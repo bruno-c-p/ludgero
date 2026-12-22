@@ -1,0 +1,38 @@
+// Quem anda em cima de duas rodas: mãos no guidão, pés na pedaleira ou no pedal, pé no chão ao parar, corpo na curva, subir, descer e carona.
+// O espaço do boneco montado é o da própria moto (origem no chão, entre as rodas), então tudo aqui está em metros da moto. Só lê o veículo; quem dá os alvos ao corpo é Human.montada() em chars.js.
+import { THREE, clamp, lerp, sstep } from './core.js';
+const { sin, cos, abs, PI } = Math, V = new THREE.Vector3(), M = new THREE.Matrix4(), E = new THREE.Vector3();
+// punho: centro da manopla (gira com a direção). pe: ponta do pé. senta: quadril de quem dirige e da carona
+const MOTO = { punho: [.318, 1.10, .352], pe: [.215, .305, -.035], pe2: [.205, .400, -.345], senta: [.985, -.20], senta2: [1.015, -.60], tronco: .20 }, BICI = { punho: [.312, 1.172, .325], senta: [1.035, -.285], tronco: .34, bb: [.29, -.06], pv: .172 };
+const lado = i => i ? -1 : 1, liso = t => t * t * (3 - 2 * t);
+// n: lugar (0 dirige, 1 carona). sobe: 0 em pé do lado esquerdo, 1 montado
+export function monta(h, v, n, dt, sobe = 1) {
+  const b = v.m.body, D = v.bici ? BICI : MOTO, k = h.mt ||= { p: [V.clone(), V.clone()], m: [V.clone(), V.clone()], q: [0, 0, 0], incl: 0, ac: 0, vf: v.vf, chao: [0, 0], olha: 0, giro: 0 }; v.m.g.updateMatrixWorld(true); b.matrixWorld.decompose(h.g.position, h.g.quaternion, E);
+  const vel = abs(v.vf), e = dt > 0 ? 1 - Math.exp(-dt * 7) : 1, incl = -b.rotation.z - v.roll; if (dt > .001) { k.ac += (clamp((v.vf - k.vf) / dt, -12, 9) - k.ac) * (1 - Math.exp(-dt * 6)); k.vf = v.vf; } k.incl += (incl - k.incl) * e; k.olha += (clamp(v.yr * .32 + v.steer * .5, -.55, .55) - k.olha) * e;
+  const s = clamp(sobe), monte = sstep(.10, .85, s), [qy, qz] = n ? D.senta2 || D.senta : D.senta, corre = v.bici ? 0 : sstep(14, 30, vel);
+  // parado desce o pé esquerdo; bem devagar os dois ficam perto do chão
+  const para = n ? 0 : 1 - sstep(.5, v.bici ? 1.3 : 2.2, vel); k.chao[0] += (para - k.chao[0]) * (1 - Math.exp(-dt * (para > k.chao[0] ? 9 : 6))); if (s < 1) k.chao[0] = 1; const pc = liso(clamp(k.chao[0]));
+  k.q[0] = lerp(.60, pc * .035, monte); k.q[1] = lerp(h.A.hq * (h.look.s || 1) - .02, qy, sstep(.15, .8, s)) + sin(PI * sstep(.1, .9, s)) * .035 - pc * monte * .02; k.q[2] = lerp(-.12, qz, monte);
+  k.a ||= {}; const a = k.a, meio = sin(PI * clamp(s)) * .30; a.pitch = (n ? .02 : D.tronco * .45) + corre * .14; a.curva = (n ? .10 : D.tronco) + corre * .22 + clamp(-k.ac * .012, -.08, .13) + meio + (1 - s) * .10; a.lado = -k.incl * (n ? .10 : .22) - pc * monte * .05; a.cabeca = -(a.pitch + a.curva) * .82 + corre * .12; a.nivel = k.incl * .55; const di = n ? 0 : clamp(v.steer, -.45, .45); a.vira = di * .85; a.curva += abs(di) * .3; a.olha = k.olha * (n ? .6 : 1) - a.vira * .5; a.pega = n ? .55 : 1;
+  // pedal: roda com a força, para na descida
+  if (v.bici && v.m.pedal && !n) { if (v.th > 0 || v.ai) v.ped = (v.ped || 0) + v.vf * dt / .335 * .42; v.m.pedal.rotation.x = v.ped || 0; }
+  const im = M.copy(b.matrixWorld).invert();
+  for (let i = 0; i < 2; i++) {
+    const l = lado(i), p = k.p[i]; let f = .02;
+    if (v.bici && !n) { const g = (v.ped || 0) + (i ? PI : 0); p.set(l * .150, D.bb[0] - sin(g) * D.pv + .022, D.bb[1] + cos(g) * D.pv + .015); f = .16 + .20 * sin(g + .5); } else { const q = n ? D.pe2 || MOTO.pe2 : D.pe; p.set(l * q[0], q[1], q[2]); f = n ? .10 : .06; }
+    if (!i && pc > .001) { const X = lerp(.40, v.bici ? .30 : .33, monte), Z = lerp(-.12, v.bici ? -.10 : -.06, monte); p.x = lerp(p.x, X, pc); p.y = lerp(p.y, .028, pc) + sin(PI * pc) * .05; p.z = lerp(p.z, Z, pc) + sin(PI * pc) * .04; f = lerp(f, lerp(.05, v.bici ? .62 : .50, monte), pc); } // ponta do pé no chão
+    if (i && s < 1) { // a perna direita passa por cima do banco, por trás
+      const t = clamp((s - .06) / .88), A = [.60 + .02, .03, -.22], B = [.30, .72, -.72], C = [-.12, 1.02, -.62], F = [p.x, p.y, p.z], u = liso(t), w = 1 - u; const g = q => w * w * w * A[q] + 3 * w * w * u * B[q] * 1.0 + 3 * w * u * u * C[q] + u * u * u * F[q]; p.set(g(0), g(1) + sin(PI * u) * .16, g(2)); f = lerp(f, .75, sin(PI * u)); }
+    (k.f ||= [0, 0])[i] = f;
+  }
+  // mãos
+  for (let i = 0; i < 2; i++) {
+    const l = lado(i), p = k.m[i]; if (n) p.set(l * .185, 1.075, -.185); else { const J = v.m.dir.children[0].children[0]; J.localToWorld(p.set(l * D.punho[0], D.punho[1], D.punho[2])).applyMatrix4(im); }
+    if (s < .75 && i && !n) { const t = sstep(.35, .72, s); p.lerp(V.set(.06, v.bici ? .96 : 1.0, v.bici ? -.10 : .20), 1 - t); } // a direita apoia no tanque até a perna passar
+  }
+  k.n = n; k.s = s; h.update(dt, 'moto', 0, { montado: k });
+}
+// ponto no chão ao lado esquerdo, onde se sobe e desce
+export const aoLado = (v, l = .60, f = -.12) => { const s = sin(v.yaw), c = cos(v.yaw); return [v.x + c * l + s * f, v.z - s * l + c * f]; };
+// caminho até lá: quem vem pela direita dá a volta por trás
+export function caminho(v, x, z) { const s = sin(v.yaw), c = cos(v.yaw), X = x - v.x, Z = z - v.z, l = X * c - Z * s, f = X * s + Z * c, P = [[x, z]]; if (l < .35) { if (f > -1.2) P.push(aoLado(v, -.75, -1.0)); P.push(aoLado(v, 0, -1.55)); } P.push(aoLado(v)); let d = 0; const D = [0]; for (let i = 1; i < P.length; i++) D.push(d += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return { P, D, d }; }

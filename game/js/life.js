@@ -2,7 +2,7 @@
 import { THREE, U, clamp, lerp, damp, wrapA, rng, hash2, pick } from './core.js';
 import { fora, piso } from './corpo.js'; import { W, H, surf, mask, ground, collide, along, nearestRoad, rayBlocked, normalAt, waterY } from './world.js';
 import { Human, randomLook, mkCow, fone } from './chars.js'; import { LEVANTA } from './golpe.js'; import { G, Veh, carCar } from './veh.js'; import { monta } from './montaria.js'; import { corpoSolto } from './player.js'; import { solto, derruba } from './solto.js'; import { Path, drive, follow, route } from './nav.js'; import { LM } from './landmarks.js'; import * as VP from './vida_praca.js'; import { Pombos } from './pombos.js'; import { FICHA } from './frota/index.js'; import { fx } from './fx.js'; import { sfx } from './audio.js'; import { vacaDe } from './vivos.js';
-import { POLICIA, PAPO, fala, vozDe } from './falas.js'; import * as BK from './ciclistas.js';
+import { POLICIA, PAPO, fala, vozDe, outraVoz } from './falas.js'; import * as BK from './ciclistas.js';
 const perto = (x, z, r) => G.perto ? G.perto(x, z, r) : false, tem = id => G.tem ? G.tem(id) : false; // numa sala: tem amigo por ali? alguém já criou este?
 const R = Math.random;
 export class Ped {
@@ -69,7 +69,7 @@ export class Life {
     for (const p of G.peds) if (p.bk && p.D < 8 && !p.remoto && !p.oi && !(p.flee > 0) && !this.pp) { p.oi = 1; if (R() < .6) p.say(pick(R, fala(p.fg, 'OI'))); break; } // cumprimenta quem está no caminho
     const c = this.pp; if (c && G.time > c.t) { if (!c.b.gone && !c.b.down && !(c.b.flee > 0)) c.b.say(c.r, 3); this.pp = null; this.ppT = G.time + 5 + R() * 7; } if (c || G.time < (this.ppT || 0)) return;
     const L = []; for (const p of G.peds) if (p.fg && !p.remoto && !p.down && !(p.flee > 0) && p.D < (p.bk ? 30 : 16)) { const b = p.lider || p.par || p.pose && p.gr && G.peds.find(q => q !== p && q.gr === p.gr && q.pose && !q.remoto); if (b && !b.gone && Math.hypot(b.x - p.x, b.z - p.z) < 3.5) L.push([p, b]); }
-    if (!L.length) return; const bi = L.filter(l => l[0].bk), [a, b] = pick(R, bi.length && this.ppU !== 've' ? bi : L); this.ppU = a.fg; const T = PAPO[a.fg], i = this.pi2 = ((this.pi2 ?? R() * 99 | 0) + 1); a.say(T[i % T.length][0], 3); this.pp = { b, r: T[i % T.length][1], t: G.time + 2.9 };
+    if (!L.length) return; const bi = L.filter(l => l[0].bk), [a, b] = pick(R, bi.length && this.ppU !== 've' ? bi : L); this.ppU = a.fg; const T = PAPO[a.fg], i = this.pi2 = ((this.pi2 ?? R() * 99 | 0) + 1); a.voz ||= vozDe(a.h.look, a.fg); b.voz ||= vozDe(b.h.look, b.fg); if (a.voz === b.voz) b.voz = outraVoz(b.voz, b.fg); a.say(T[i % T.length][0], 3); this.pp = { b, r: T[i % T.length][1], t: G.time + 2.9 };
   }
   estacionados(px, pz) {
     for (const v of this.vagas) { const D = Math.hypot(v.x - px, v.z - pz), k = v.k; if (v.n > this.vagaQ || D > 200 || this.parked.has(k) || tem('k-' + k) || this.vazia.get(k) > G.time || !(this.cheio || (D > 120 || D > 25 && !G.vePt(v.x, H(v.x, v.z) + .7, v.z)) && !perto(v.x, v.z, 60)) || this.near(v.x, v.z, 2.6)) continue; const c = new Veh('fusca', v.x, v.z, v.yaw, v.cor); c.pk = k; c.sleep = 1; this.parked.set(k, 1); }

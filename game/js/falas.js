@@ -40,5 +40,7 @@ const DE_FORA = { ve: { m: ['e1'], h: ['e2', 'e3'], velho: 'e3' }, ne: { m: ['ne
 export const VOZES = { m: ['m1', 'm2', 'm3', 'm4', 'm5'], h: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'h8'], velho: 'h7' };
 // a voz de alguém sai da aparência, que é igual em todas as telas da sala: a mesma pessoa tem sempre a mesma voz
 export function vozDe(look, de) { const V = DE_FORA[de] || VOZES; const mulher = look.av <= 5, idoso = look.av === 8; /* os corpos 0 a 5 são de mulher e o 8 é o senhor, ver chars.js */ if (idoso) return V.velho; const L = mulher ? V.m : V.h, k = (look.av ?? 0) * 7 + Math.round((look.s ?? 1) * 1000) + ((look.shirt ?? 0) >>> 3) + ((look.pants ?? 0) >>> 5); return L[Math.abs(k) % L.length]; }
+// dois que conversam não podem ter a mesma voz
+export const outraVoz = (v, de) => { const V = DE_FORA[de] || VOZES, L = V.m.includes(v) ? V.m : V.h; return L[(L.indexOf(v) + 1) % L.length]; };
 // para pipeline/vozes/gera.py
 export const listas = () => ({ todas: TODAS, ...LISTA, vozes: [VOZES, DE_FORA.ve, DE_FORA.ne].flatMap(V => [...V.m, ...V.h, ...(V === DE_FORA.ve ? [] : [V.velho])]) });

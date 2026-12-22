@@ -35,9 +35,9 @@ test('quem cai dirigindo solta o carro parado', async () => {
 test('sala vazia volta do zero', async () => {
   const s = sala(), a = await entra(s, 'A'); await a.espera('ola'); a.diz(e(pessoa(1), carro('a-1', 0, 1))); await dorme(80); a.sai(); await dorme(150); const b = await entra(s, 'B', { h: 8 }), o = await b.espera('ola'); assert.deepEqual([o.c, o.g, o.h], [[], [], 8]); b.sai();
 });
-test('soco vai só para o alvo, com teto de dano; chat, tiro e hora vão para todos', async () => {
+test('soco vai só para o alvo, com teto de dano; tiro e hora vão para todos', async () => {
   const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'), c = await entra(s, 'C'); await c.espera('ola'); a.diz({ t: 'h', a: 2, d: 9999, x: 99, z: 0 }); const h = await b.espera('h'); assert.deepEqual([h.i, h.d, h.x], [1, 60, 6]); await c.nada('h');
-  a.diz({ t: 'f', s: 'bora pro morro' }); assert.equal((await c.espera('f')).s, 'bora pro morro'); a.diz({ t: 's', p: [1, 2, 3, 4, 5, 6] }); await b.espera('s'); a.diz({ t: 'm', h: 21, c: 1 }); assert.equal((await b.espera('m')).h, 21); for (const j of [a, b, c]) j.sai();
+  a.diz({ t: 's', p: [1, 2, 3, 4, 5, 6] }); await b.espera('s'); a.diz({ t: 'm', h: 21, c: 1 }); assert.equal((await b.espera('m')).h, 21); for (const j of [a, b, c]) j.sai();
 });
 test('lixo não derruba a sala', async () => {
   const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); for (const m of ['', '{', 'null', '[]', '{"t":"e"}', '{"t":"e","ms":1,"p":[null]}', '{"t":"e","ms":1e999,"p":[]}', '{"t":"m","h":"x"}', '{"t":"x"}', '{"t":"d"}', '{"t":"s"}', JSON.stringify(e(pessoa(1), ['../x', 'fusca'], carro('ok-1', 0, 1).with(1, 'tanque')))]) a.diz(m); assert.deepEqual((await b.espera('e')).c, []); a.diz('.'); await a.espera('.'); a.sai(); b.sai();

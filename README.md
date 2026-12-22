@@ -19,7 +19,7 @@ Abre http://localhost:8000 no computador, com teclado e mouse ou controle. Se tr
 
 ## Jogar com amigos
 
-Na versão publicada, o menu tem a aba **Com amigos**: escolhe apelido e pessoa, cria a sala e manda o link. Cabem 12 por sala. Todos se veem a pé, e em qualquer veículo; dá para pegar carona (F no carro do amigo), conversar (Enter) e a hora e o clima são os mesmos. Na sala, abrir o menu de pausa não para o mundo. Trânsito, carros parados, pedestres, vacas e polícia são os mesmos para todos; a polícia só persegue quem aprontou.
+Na versão publicada, o menu tem a aba **Com amigos**: escolhe apelido e pessoa, cria a sala e manda o link. Cabem 12 por sala. Todos se veem a pé, e em qualquer veículo; dá para pegar carona (F no carro do amigo) e a hora e o clima são os mesmos. Na sala, abrir o menu de pausa não para o mundo. Trânsito, carros parados, pedestres, vacas e polícia são os mesmos para todos; a polícia só persegue quem aprontou.
 
 O servidor fica em `servidor/`: um Worker da Cloudflare que serve a pasta `game/` e um Durable Object por sala. Para rodar no computador, com node 22:
 
@@ -41,7 +41,6 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 | Shift, Espaço | correr, pular, freio de mão |
 | F, E | entrar e sair de veículo, falar com as pessoas |
 | Clique, botão direito, Q | soco ou tiro, mirar, trocar de arma |
-| Enter | falar com a sala |
 | H, C, M, P | buzina, câmera, mapa, pausa |
 
 ## Código
@@ -71,7 +70,7 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 | `centro.js`, `praca.js`, `fachada.js` | prédios do centro feitos um a um; praça; portas, vitrines, muros e letreiros |
 | `sombra.js`, `veg_*.js`, `versao.js` | sombras em cascata; partes da vegetação; número da versão |
 | `rede.js`, `vivos.js`, `remoto.js` | multiplayer: jogadores e veículos deles; trânsito, pedestres e vacas em comum; suavização do que chega |
-| `sala.js`, `../sala.css` | aba "Com amigos" e conversa |
+| `sala.js`, `../sala.css` | aba "Com amigos" e lista da sala |
 | `ui.js`, `audio.js` | HUD, minimapa e mapa; sons |
 | `medir.js` | medidor de fluidez, só baixado com `?medir` |
 | `menu.js`, `../menu.css` | carregamento, menu principal, pausa e abas: aparência, teclado e controle |

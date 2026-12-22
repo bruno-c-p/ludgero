@@ -15,10 +15,10 @@ const aberto = v => v.moto;
 class Amigo { // entra em G.peds, então soco, tiro, trânsito e buzina já enxergam
   constructor(g) {
     Object.assign(this, { i: g.i, nome: g.n, av: g.a, quest: 1, fx: 1, down: 0, hp: 100, D: 1e9, x: 0, y: -99, z: 0, yaw: 0, car: null, lugar: 0, st: 'idle', fila: new Fila([3]) }); this.h = new Human(deAmigo(g.a), 1); this.arma = mkArma(this.h); this.h.g.visible = false; G.sc.add(this.h.g); G.peds.push(this);
-    this.el = document.createElement('div'); this.el.className = 'amigo'; this.el.style.setProperty('--c', cor(g.i)); this.el.append(Object.assign(document.createElement('p'), {}), Object.assign(document.createElement('b'), { textContent: g.n })); $('amigos').append(this.el);
+    this.el = document.createElement('div'); this.el.className = 'amigo'; this.el.style.setProperty('--c', cor(g.i)); this.el.append(Object.assign(document.createElement('b'), { textContent: g.n })); $('amigos').append(this.el);
   }
   chega(ms, p) { this.pose = p; this.fila.poe(ms, [p[0], p[1], p[2], p[3], p[5], p[6]]); }
-  say() { } // o "E" fala com pedestre; amigo responde pelo chat
+  say() { } // o "E" é só para pedestre
   hurt(d, x = 0, z = 0) { rede.manda({ t: 'h', a: this.i, d: r2(d), x: r2(x), z: r2(z) }); }
   desce() { if (this.car?.drv === this) this.car.drv = null; this.car = null; }
   update(dt) {
@@ -37,12 +37,11 @@ class Amigo { // entra em G.peds, então soco, tiro, trânsito e buzina já enxe
     if (this.D > 80) return; sfx.soco_ar?.(this.x, this.y + 1.3, this.z);
     setTimeout(() => { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); for (const p of G.peds) { if (p === this) continue; const X = p.x - this.x, Z = p.z - this.z, D = Math.hypot(X, Z); if (D < 1.8 && (X * s + Z * c) / (D || 1) > .4 && Math.abs(p.y - this.y) < 1.5) { sfx.punch(p.x, p.y + 1.2, p.z); return; } } }, 60);
   }
-  // apelido e fala em cima da cabeça
+  // apelido em cima da cabeça
   placa(cam) {
     const s = this.el.style, y = this.y + (this.car ? this.car.m.h + .45 : this.st === 'down' ? .8 : 2.08); V.set(this.x, y, this.z); if (!this.pose || this.D > 900 || V.applyMatrix4(cam.matrixWorldInverse).z > -.5) { s.display = 'none'; return; } V.applyMatrix4(cam.projectionMatrix); const junto = this.lugar * 27; // no mesmo carro, um apelido em cima do outro
-    s.display = 'flex'; s.opacity = this.D < 60 ? 1 : .75; s.transform = `translate(-50%,-100%) translate(${(V.x * .5 + .5) * innerWidth}px,${(-V.y * .5 + .5) * innerHeight - junto}px) scale(${clamp(1.1 - this.D / 220, .68, 1)})`; const [q, b] = this.el.children, t = this.D > 40 ? `${this.nome} · ${Math.round(this.D)} m` : this.nome; if (b.textContent !== t) b.textContent = t; const fala = this.falaAte > agora() ? this.falou : ''; if (q.textContent !== fala) q.textContent = fala; q.style.display = fala ? '' : 'none';
+    s.display = 'flex'; s.opacity = this.D < 60 ? 1 : .75; s.transform = `translate(-50%,-100%) translate(${(V.x * .5 + .5) * innerWidth}px,${(-V.y * .5 + .5) * innerHeight - junto}px) scale(${clamp(1.1 - this.D / 220, .68, 1)})`; const b = this.el.firstChild, t = this.D > 40 ? `${this.nome} · ${Math.round(this.D)} m` : this.nome; if (b.textContent !== t) b.textContent = t;
   }
-  fala(t) { this.falou = t; this.falaAte = agora() + 3500 + t.length * 60; }
   remove() { this.desce(); G.sc.remove(this.h.g); this.h.mesh.skeleton.dispose(); this.el.remove(); const i = G.peds.indexOf(this); if (i >= 0) G.peds.splice(i, 1); this.gone = 1; }
 }
 export const roupa = av => av === 6 ? { type: 'm' } : { av, s: 1, shirt: null, pants: null, hat: 0, oculos: 0, k: av }; // 6 é o corpo de sempre do jogador
@@ -97,7 +96,6 @@ export const rede = {
       case 'dono': vivos.dono(m.i, m.ids); return; case 'some': vivos.some(m.ids); return; case 'pf': vivos.apanha(m); return; case 'acordou': vivos.acordou(); return;
       case 'chega': { const n = new Amigo(m); this.amigos.set(m.i, n); this.aviso(`${m.n} entrou`); this.ult = ''; this.lista(); this.mudou?.(); return; }
       case 'tchau': if (!a) return; if (P.carona && P.carona.v.drv === a) P.exit(1); a.remove(); this.amigos.delete(m.i); for (const v of this.frota.values()) if (v.dono === m.i) { v.dono = 0; if (v.fila?.q.length) { const u = v.fila.q.at(-1).a.slice(); u[6] = u[7] = u[8] = 0; v.fila.q = [{ ms: 0, a: u }]; } } this.aviso(`${a.nome} saiu`); this.lista(); this.mudou?.(); return;
-      case 'f': if (a) { a.fala(m.s); this.papo(a.nome, m.s, cor(m.i)); sfx.ui?.('troca'); } return;
       case 'h': if (!a || P.dead || G.pausado?.()) return; this.bateu = m.i; this.bateuEm = agora(); if (!P.car && !P.carona) { P.vx += m.x; P.vz += m.z; } P.hurt(m.d); sfx.punch(); return;
       case 'd': { const v = this.frota.get(m.id) || vivos.obj(m.id); if (v && !v.remoto) v.hurt(m.d); return; }
       case 'bt': this.empurrao(m); return;
@@ -148,8 +146,6 @@ export const rede = {
     if (!this.on) return; const L = []; for (const a of this.amigos.values()) { a.placa(cam); if (a.pose) L.push({ x: a.x, z: a.z, c: cor(a.i), l: [...a.nome][0].toUpperCase(), n: a.nome, s: 8, edge: 1 }); } G.amigos = L;
   },
   lista() { const e = $('gente'); e.replaceChildren(); if (!this.on) return; const li = (n, c) => { const s = document.createElement('span'); s.style.setProperty('--c', c); s.textContent = n; e.append(s); }; li(this.nome + ' (tu)', '#fff'); for (const a of this.amigos.values()) li(a.nome, cor(a.i)); },
-  papo(q, t, c) { const d = document.createElement('div'), b = document.createElement('b'); if (q) { b.textContent = q + ' '; b.style.color = c; d.append(b); } d.append(t); $('papo').append(d); while ($('papo').children.length > 6) $('papo').firstChild.remove(); setTimeout(() => d.classList.add('vai'), 9000); setTimeout(() => d.remove(), 10000); },
-  aviso(t) { this.papo('', t); },
-  diz(t) { t = t.replace(/\s+/g, ' ').trim().slice(0, 120); if (!t || !this.on) return; this.manda({ t: 'f', s: t }); this.papo(this.nome, t, '#fff'); },
+  aviso(t) { const e = $('avisos'), d = document.createElement('div'); d.textContent = t; e.append(d); while (e.children.length > 6) e.firstChild.remove(); setTimeout(() => d.classList.add('vai'), 9000); setTimeout(() => d.remove(), 10000); },
 };
 const POSE = { idle: 1, walk: 1, run: 1, air: 1, fall: 1, swim: 1, aim: 1, down: 1, sit: 1 };

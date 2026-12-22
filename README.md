@@ -34,6 +34,8 @@ Abre http://localhost:8000 no computador, com teclado e mouse ou controle. Se tr
 | `main.js` | início, teclado e controle, câmera, laço do jogo, códigos, progresso salvo |
 | `core.js` | materiais, utilidades, leitura dos dados |
 | `world.js` | terreno, ruas, rio, colisão |
+| `piso.js` | asfalto, lajota, calçada de cada dono, meio-fio, rampas, bueiros e pintura |
+| `mobiliario.js` | placas, lixeiras, cestos, pontos de ônibus, bancos, padrões de luz e enfeite dos postes |
 | `buildings.js`, `landmarks.js` | prédios comuns; igreja, pórtico, Morro da Cruz e outros pontos |
 | `veg.js`, `sky.js`, `post.js`, `fx.js` | vegetação, céu e hora do dia, pós-processamento, partículas e chuva |
 | `chars.js`, `player.js` | corpos e animação; jogador |

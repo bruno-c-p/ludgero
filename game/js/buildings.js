@@ -4,7 +4,7 @@ import { W, H, surf, addSolid, collide, along, mask } from './world.js';
 import * as F from './fachada.js';
 export const SIGNS = F.LETREIROS.map(l => l.nome), IND = F.INDUSTRIAS;
 const WALLC = [0xf6f5f1, 0xfaf8f2, 0xf4f4f2, 0xf1ece0, 0xf5f3ee, 0xeeeae0, 0xe9e2d2, 0xe6ddd0, 0xdfe4e6, 0xdedede, 0xd8d2c4, 0xd9cfc0, 0xd2dbe0, 0xc9ccc9, 0xb9bfc0, 0xa9b4b8, 0xc9b49a, 0xe0cfae, 0xefe0b8, 0xe8c9a8, 0xd9b59c, 0xc7d0c2, 0xaab49c, 0xb7c6cf, 0x9c5a44, 0x8f9a86];
-import { centroTem } from './centro.js'; import { MFS, MFC } from './matriz.js';
+import { centroTem } from './centro.js';
 import { REFLEXO } from './vitrine.js';
 const FS = `
 flat varying vec4 vP; varying vec2 vF; uniform sampler2D tSign; vec2 mU=vec2(0.),mV=vec2(0.); float mO=1.; uniform float uXmas;
@@ -115,12 +115,11 @@ else if(T==35.){ gR=.06; c*=.96+.06*nz2.r; gM=.0; } // vinil atrás do vidro, la
 else if(T==36.){ gR=.3; gEm+=c*uNight*1.5; } // letra acesa
 else if(T==37.){ mU=vec2(vF.x,-vF.y); esc(18,mU); c=c*mix(vec3(1.),rel(18),.7)*(.93+.12*nz2.r); gR=.16; } // granito polido
 else if(T==31.){ vec2 q=vec2(vF.x/1.25,vF.y/1.2),f=abs(fract(q)-.5)*vec2(1.25,1.2); float j=smoothstep(.003,max(.012,fw*2.),min(.625-f.x,.6-f.y)); c*=mix(mix(.45,.8,smoothstep(.006,.05,fw)),1.,j)*(.94+.1*nz.r); bh=j*.006; bs=smoothstep(.012,.004,fw); gR=.3; gM=.3; }
-${MFC}
 diffuseColor.rgb=c*mO;`;
 export function bmat() {
   const sign = F.atlas(); W.signTex = sign;
   const u = { tSign: { value: sign } };
-  return W.bmat = PERTO.mat = std({ vertexColors: true, roughness: .9, side: THREE.DoubleSide, shadowSide: THREE.BackSide }, { key: 'bld', u, vp: 'attribute vec4 aP; flat varying vec4 vP; varying vec2 vF;', vb: 'vP=aP; vF=uv;', fp: FS + MFS, fc: FC, fr: 'roughnessFactor=mix(gR,gR*.5,uWet*.7);', fm: 'metalnessFactor=gM;', fn: 'normal=normalize(normal+(viewMatrix*vec4(gTl,0.)).xyz); if(dot(mV,mV)>0.) normal=nmap(normal,mU,mV); if(bs>0.&&cdv<120.) normal=bump(normal,bh,(1.-gM)*(1.-cdv/120.));', fe: 'totalEmissiveRadiance+=gEm;' });
+  return W.bmat = PERTO.mat = std({ vertexColors: true, roughness: .9, side: THREE.DoubleSide, shadowSide: THREE.BackSide }, { key: 'bld', u, vp: 'attribute vec4 aP; flat varying vec4 vP; varying vec2 vF;', vb: 'vP=aP; vF=uv;', fp: FS, fc: FC, fr: 'roughnessFactor=mix(gR,gR*.5,uWet*.7);', fm: 'metalnessFactor=gM;', fn: 'normal=normalize(normal+(viewMatrix*vec4(gTl,0.)).xyz); if(dot(mV,mV)>0.) normal=nmap(normal,mU,mV); if(bs>0.&&cdv<120.) normal=bump(normal,bh,(1.-gM)*(1.-cdv/120.));', fe: 'totalEmissiveRadiance+=gEm;' });
 }
 const P2 = (b, u, v) => [b.x + b.c * u - b.s * v, b.z + b.s * u + b.c * v];
 function roadDist(x, z, nx, nz, m = 16) { for (let d = 1; d < m; d += 1) { const s = surf(x + nx * d, z + nz * d); if (s === 5) return 99; if (s >= 1 && s <= 4) return d; } return 99; }

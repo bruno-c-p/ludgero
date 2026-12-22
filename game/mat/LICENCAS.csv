@@ -158,5 +158,6 @@ objetos/grass_bermuda_01,Grass Bermuda 01,Rico Cilliers / Poly Haven,https://pol
 objetos/grass_medium_01,Grass Medium 01,Rob Tuytel + Rico Cilliers / Poly Haven,https://polyhaven.com/a/grass_medium_01,CC0 1.0,,"gltf, 24730 triangulos, 3.1 MB"
 arv/pombo.bin,Pombo da praça,feito para este jogo (pipeline/pombo.py no Blender),,próprio,,"malha e texturas próprias, 4532 e 728 triangulos"
 arv/fachadas.bin,Fachadas da praça,feito neste projeto (pipeline/fachadas),,próprio,,"6 construções em 2 níveis, mapa de sombra e sujeira assado no Blender; usa as texturas já listadas aqui"
+materiais/pasto_aereo__proprio,Pasto visto de cima,GTA São Ludgero (pipeline/pasto.py),,próprio; fundo com Ground023 e Grass004 (ambientCG CC0 1.0),6,Color Displacement AmbientOcclusion NormalGL Roughness
 voz/m1..m5 h1..h3 h7 h8 e1..e3 e ne-*,Falas dos pedestres (Kokoro-82M: pf_dora pm_alex pm_santa ef_dora em_alex em_santa if_sara),hexgrad (modelo Kokoro-82M); falas geradas para este jogo em pipeline/vozes,https://github.com/hexgrad/kokoro,Apache-2.0,,"voz sintética, mp3 mono 24 kHz"
 voz/h4 h5 h6 ne-h4 ne-h5,Falas dos pedestres (Piper pt_BR faber cadu jeff),Open Home Foundation (vozes Piper); falas geradas para este jogo em pipeline/vozes,https://github.com/OHF-Voice/voice-datasets,CC0 1.0,,"voz sintética, mp3 mono 24 kHz"

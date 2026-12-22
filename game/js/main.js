@@ -4,7 +4,7 @@ import { THREE, U, clamp, lerp, damp, wrapA, setAniso } from './core.js'; import
 import { noite } from './noite.js';
 const { W, H, surf, rayBlocked, ground, riverY } = WW, $ = i => document.getElementById(i);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('gtasl_' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('gtasl_' + k, JSON.stringify(v)); } catch { } } };
-const qs = new URLSearchParams(location.search), opt = { q: 1, sens: 1, vol: 1, inv: 0, ...store.get('opt', {}) }; if (qs.has('q')) opt.q = +qs.get('q'); const Q = clamp(opt.q | 0, 0, 2), TEST = qs.has('test'); setAniso([2, 6, 12][Q]);
+const qs = new URLSearchParams(location.search), opt = { q: 1, sens: 1, vol: 1, inv: 0, ...store.get('opt', {}) }; if (qs.has('q')) opt.q = +qs.get('q'); let Q = clamp(opt.q | 0, 0, 2); const TEST = qs.has('test'); setAniso([2, 6, 12][Q]);
 const I = G.I = { mx: 0, mz: 0, yaw: 2.4, pitch: -.12, run: 0, jump: 0, down: 0, aim: 0, fire: 0, kick: 0 }; const keys = {}; let state = 'load', R, sc, cam, sky, veg, post, life, P, scale = 1, dist = 5, camMode = 0, lastMouse = 0, seq = '';
 const fail = t => { $('load').textContent = t; $('bar').style.display = 'none'; };
 async function boot() {
@@ -17,6 +17,13 @@ async function boot() {
 }
 // numa sala, o menu de pausa não para o mundo: ele segue atrás, borrado, em meia resolução (o borrão esconde, e a placa de vídeo folga)
 let fundo = 0; const vivo = () => state === 'play' || state === 'pause' && !!rede.on; function meia() { const f = state === 'pause' && rede.on ? 1 : 0; if (f !== fundo) { fundo = f; size(); } }
+// troca a qualidade com o jogo aberto, sem recarregar: resolução, suavização, oclusão, sombra, distâncias da vegetação, movimento da cidade e faróis valem na hora; as texturas do chão e das paredes chegam um instante depois
+let trocaQ = 0, troca = Promise.resolve();
+function qualidade(q) {
+  q = clamp(q | 0, 0, 2); if (q === Q || !post) return; Q = q; opt.q = q; store.set('opt', opt); qb.forEach(b => b.classList.toggle('on', +b.dataset.q === Q));
+  setAniso([2, 6, 12][Q]); post.qualidade(Q); sky.qualidade(Q); veg.qualidade(Q); life.qualidade(Q); noite.qualidade(Q); size();
+  const k = ++trocaQ; troca = troca.then(() => k === trocaQ && carregaMateriais(R, Q, [2, 6, 12][Q])).catch(e => console.warn('texturas: ' + e.message));
+}
 function size() { const w = innerWidth, h = innerHeight, dp = Math.min(devicePixelRatio || 1, [1, 1.35, 1.75][Q]) * scale * (fundo ? .5 : 1); R.setPixelRatio(1); const a = Math.max(320, Math.round(w * dp)), b = Math.max(200, Math.round(h * dp)); R.setSize(a, b, false); R.domElement.style.width = w + 'px'; R.domElement.style.height = h + 'px'; cam.aspect = w / h; cam.updateProjectionMatrix(); post.size(a, b); G.rw = a; G.rh = b; }
 // ---- controles ----
 const lock = () => { try { const p = R.domElement.requestPointerLock?.(); p?.catch?.(() => { }); } catch { } };
@@ -38,7 +45,7 @@ G.drop = () => { }; G.som = (v, c) => { if (c === P.car) G.shake = Math.max(G.sh
 G.ir = m => { ui.toggleMap(false); $('fade').className = 'on'; setTimeout(() => { if (P.car || P.carona) P.exit(1); const a = Math.atan2(-m.x, -m.z); P.x = m.x + Math.sin(a) * 5; P.z = m.z + Math.cos(a) * 5; if (WW.collide(P.x, P.z, .4, H(P.x, P.z) + .4, H(P.x, P.z) + 1.6)) { P.x = m.x + 2.5; P.z = m.z + 2.5; } P.y = ground(P.x, P.z, H(P.x, P.z) + 1.5); P.vx = P.vz = P.vy = 0; P.yaw = I.yaw = Math.atan2(m.x - P.x, m.z - P.z); I.pitch = -.12; cp = null; veg.update({ x: P.x, z: P.z, copy: 0 }.x ? new THREE.Vector3(P.x, 0, P.z) : cam.position, true); life.encher(cam, fr); setTimeout(() => $('fade').className = '', 250); }, 500); lock(); };
 function pause() { if (state !== 'play') return; state = 'pause'; document.exitPointerLock?.(); $('menu').className = 'on pause'; $('play').textContent = 'Voltar pro jogo'; }
 function resume() { initAudio(); const first = state === 'menu'; state = 'play'; $('menu').className = ''; $('hud').className = 'on'; lock(); if (first) { cp = null; if (!rede.olhou) I.yaw = Math.atan2(LM.igreja.x - P.x, LM.igreja.z - P.z); P.yaw = I.yaw; dist = 5; sfx.bell(); } }
-$('play').onclick = resume; for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { for (const t of document.querySelectorAll('.tab')) t.classList.toggle('on', t.id === b.dataset.tab && !t.classList.contains('on')); }; const qb = [...document.querySelectorAll('[data-q]')]; qb.forEach(b => { b.classList.toggle('on', +b.dataset.q === Q); b.onclick = () => { opt.q = +b.dataset.q; store.set('opt', opt); location.reload(); }; }); $('sens').value = opt.sens; $('sens').oninput = e => { opt.sens = +e.target.value; store.set('opt', opt); }; $('inv').checked = !!opt.inv; $('inv').onchange = e => { opt.inv = e.target.checked ? 1 : 0; store.set('opt', opt); };
+$('play').onclick = resume; for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { for (const t of document.querySelectorAll('.tab')) t.classList.toggle('on', t.id === b.dataset.tab && !t.classList.contains('on')); }; const qb = [...document.querySelectorAll('[data-q]')]; qb.forEach(b => { b.classList.toggle('on', +b.dataset.q === Q); b.onclick = () => qualidade(+b.dataset.q); }); $('sens').value = opt.sens; $('sens').oninput = e => { opt.sens = +e.target.value; store.set('opt', opt); }; $('inv').checked = !!opt.inv; $('inv').onchange = e => { opt.inv = e.target.checked ? 1 : 0; store.set('opt', opt); };
 // ---- câmera ----
 let cp = null, cyaw = 0, sh = 0; const fw = new THREE.Vector3(), tg = new THREE.Vector3(), E = new THREE.Euler(0, 0, 0, 'YXZ');
 function look(x, y, z, yaw, pitch, roll = 0) { cam.position.set(x, y, z); E.set(pitch, yaw + Math.PI, roll); cam.quaternion.setFromEuler(E); cam.updateMatrixWorld(); }

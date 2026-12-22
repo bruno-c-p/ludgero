@@ -95,7 +95,6 @@ O relevo e o satélite são baixados na primeira vez. As releases antigas do Ove
 | `build.py` | gera terreno, ruas, prédios e textura do solo |
 | `avatares.py` | empacota os avatares e movimentos Rocketbox (MIT) em `game/gente`; precisa dos GLB e de node |
 | `vaca.py` | gera a vaca |
-| `pack.py` | converte os `.bin` para o `.json` em base64 que o jogo lê |
 
 ## Testes
 

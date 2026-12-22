@@ -131,6 +131,6 @@ const T = {
 export const TYPES = Object.keys(T);
 // raio do tronco para colisão (0 = atravessa), árvore = ganha impostor de longe, corpo e altura saem do modelo
 const RAIO = { mata: .3, rua: .2, ipe: .19, euc: .25, pin: .36, palm: .26, ligustro: .17, extremosa: .2, jeriva: .18, mata2: .25, platano: .2, figueira: .8, vasoflor: .22, vasocapim: .22, vasobuxo: .22, vasorafis: .24 };
-export function modelos() {
-  return TYPES.map((t, i) => { const P = T[t](11 + i * 7), l = [0, 1, 2, 3].map(k => P.sai(k)); l[0].computeBoundingBox(); const b = l[0].boundingBox, w = 2 * Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z); return { nome: t, l, h: b.max.y, w, raio: RAIO[t] || 0, arv: b.max.y > 2.9, tri: l.map(g => g.index.count / 3) }; });
+export function modelos(pronta = () => 0) {
+  return TYPES.map((t, i) => { if (pronta(t)) return { nome: t }; const P = T[t](11 + i * 7), l = [0, 1, 2, 3].map(k => P.sai(k)); l[0].computeBoundingBox(); const b = l[0].boundingBox, w = 2 * Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z); return { nome: t, l, h: b.max.y, w, raio: RAIO[t] || 0, arv: b.max.y > 2.9, tri: l.map(g => g.index.count / 3) }; });
 }

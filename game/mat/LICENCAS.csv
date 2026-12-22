@@ -156,3 +156,5 @@ materiais/vazamento_1__Leaking012C,Leaking012C,ambientCG (Lennart Demes),https:/
 materiais/vazamento_2__Leaking017B,Leaking017B,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Leaking017B,CC0 1.0,,Color Displacement Metalness NormalGL Roughness
 objetos/grass_bermuda_01,Grass Bermuda 01,Rico Cilliers / Poly Haven,https://polyhaven.com/a/grass_bermuda_01,CC0 1.0,,"gltf, 941 triangulos, 1.5 MB"
 objetos/grass_medium_01,Grass Medium 01,Rob Tuytel + Rico Cilliers / Poly Haven,https://polyhaven.com/a/grass_medium_01,CC0 1.0,,"gltf, 24730 triangulos, 3.1 MB"
+arv/pombo.bin,Pombo da praça,feito para este jogo (pipeline/pombo.py no Blender),,próprio,,"malha e texturas próprias, 4532 e 728 triangulos"
+arv/fachadas.bin,Fachadas da praça,feito neste projeto (pipeline/fachadas),,próprio,,"6 construções em 2 níveis, mapa de sombra e sujeira assado no Blender; usa as texturas já listadas aqui"

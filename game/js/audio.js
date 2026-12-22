@@ -2,7 +2,7 @@
 // é sintetizado ao vivo em som/motor.js. Este arquivo cuida de onde cada som está no mundo: distância, lado, abafamento
 // atrás de parede e dentro do carro, eco da praça e da igreja, e a mistura dos volumes.
 // A exceção são as falas dos pedestres: vozes sintetizadas fora do jogo e guardadas em voz/ (ver falas.js).
-import { posicao } from './falas.js';
+import { posicao } from './falas.js'; import { FROTA } from './frota/catalogo.js';
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, rnd = (a, b) => a + (b - a) * Math.random();
 export const audio = { on: false, pronto: null };
 
@@ -94,7 +94,7 @@ class Leito {
 
 // ---------- veículos ----------
 const GIRO = { fusca: [850, 4500, .8], gol: [850, 6200, .7], moto: [1400, 8000, .5], grande: [650, 2600, .7] };   // [lenta, corte de giro, volume]
-const tipoDe = v => !v || v.dmg >= 1 || v.bici ? null : v.moto ? 'moto' : v.big ? 'grande' : v.kind === 'gol' ? 'gol' : 'fusca';
+const tipoDe = v => !v || v.dmg >= 1 || v.bici ? null : FROTA[v.kind]?.som || (v.moto ? 'moto' : v.big ? 'grande' : 'fusca');
 // quanto a boca abre a cada 20 ms: o volume da própria gravação, medido uma vez por frase. Devolve uma função que diz o valor de agora, de 0 a 1, ou -1 quando acabou
 function boca(b, fim) {
   if (!b.boca) { const d = b.getChannelData(0), n = b.sampleRate * .02 | 0, e = b.boca = new Float32Array(Math.ceil(d.length / n)); let m = 1e-4; for (let i = 0; i < e.length; i++) { let s = 0, k = 0; for (let j = i * n; j < Math.min(d.length, i * n + n); j += 3, k++) s += d[j] * d[j]; e[i] = Math.sqrt(s / Math.max(1, k)); m = Math.max(m, e[i]); } for (let i = 0; i < e.length; i++) e[i] = Math.min(1, Math.max(0, e[i] / m - .06) * 1.35) ** .8; }

@@ -1,11 +1,11 @@
 // Sandbox: veículos que ficam sempre à mão pela cidade e marcas discretas no mapa. Sem missões.
-import { clamp } from './core.js'; import { W, surf, along, nearestRoad } from './world.js'; import { G, Veh } from './veh.js'; import { LM } from './landmarks.js';
+import { clamp } from './core.js'; import { W, surf, along, nearestRoad } from './world.js'; import { G, Veh } from './veh.js'; import { LM } from './landmarks.js'; import { CORES_GOL } from './frota/index.js';
 const side = (x, z) => {
   const n = nearestRoad(x, z, r => r.car && r.c !== 'service' && r.c !== 'unknown'), q = along(n.r, clamp(n.t, 5, Math.max(5, n.r.len - 5))), o = n.r.w / 2 - 1;
   const a = (x - q[0]) * -q[3] + (z - q[1]) * q[2] > 0 ? 1 : -1;
   return { x: q[0] - q[3] * o * a, z: q[1] + q[2] * o * a, yaw: Math.atan2(q[2] * a, q[3] * a) };
 };
-const LETRA = { fusca: 'F', moto: 'M', bici: 'b', bici2: 'b' };
+const LETRA = { fusca: 'F', gol: 'G', moto: 'M', bici: 'b', bici2: 'b' };
 export const mundo = {
   L: {}, t: 0,
   init() {
@@ -13,7 +13,7 @@ export const mundo = {
   },
   veiculos() { // repõe os que o jogador levou ou destruiu
     const L = this.L, põe = (k, x, z, yaw, cor, id = k) => { if (G.cars.some(v => v.fix === id && !v.gone)) return; const v = new Veh(k, x, z, yaw, cor); v.keep = 1; v.fix = id; };
-    const s = side(LM.praca.x + 30, LM.praca.z + 25); põe('fusca', s.x, s.z, s.yaw, 0x7fb6c8);
+    const s = side(LM.praca.x + 30, LM.praca.z + 25); põe('fusca', s.x, s.z, s.yaw, 0x7fb6c8); põe('gol', s.x - Math.sin(s.yaw) * 7.5, s.z - Math.cos(s.yaw) * 7.5, s.yaw, CORES_GOL.verde); // na mesma guia, atrás do Fusca
     const m = side(LM.praca.x - 25, LM.praca.z + 10); põe('moto', m.x, m.z, m.yaw, 0xa81418);
     const b = side(LM.praca.x + 6, LM.praca.z + 30); põe('bici', b.x, b.z, b.yaw, 0x2f6f8f); const b2 = side(LM.igreja.x + 18, LM.igreja.z + 30); põe('bici', b2.x, b2.z, b2.yaw, 0xa02820, 'bici2');
   },

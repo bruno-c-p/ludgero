@@ -1,0 +1,9 @@
+numpy
+scipy
+shapely
+rasterio
+pyproj
+pillow
+mapbox_earcut
+scikit-image
+pyarrow

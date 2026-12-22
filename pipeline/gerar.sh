@@ -18,4 +18,3 @@ done; done
 [ -s sat.npz ] || python3 ../sat.py
 python3 ../build.py
 python3 ../vaca.py
-python3 ../pack.py

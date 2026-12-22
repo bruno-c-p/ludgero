@@ -9,9 +9,15 @@ import { arvoreGLB, materiaisGLB } from './veg_glb.js';
 export { TYPES };
 const I = Object.fromEntries(TYPES.map((t, i) => [t, i])), LADOS = 8;
 export class Veg {
+  alcance(q) { this.q = q; this.near = [48, 92, 150][q]; this.r0 = [9, 24, 38][q]; this.far = [620, 1300, 1800][q]; this.rs = [0, 210, 300][q]; }
+  // troca de qualidade com o jogo aberto: distâncias, quantas árvores ao longe e o capim. O que foi reservado no carregamento (texturas, vagas de cada tipo) segue até abrir o jogo de novo
+  qualidade(q) {
+    if (q === this.q) return; this.alcance(q); this.bmax = Math.min(this.bi.array.length / 4, [9000, 40000, 90000][q]); this.uR.value.set(this.r0, this.near); this.uRI.value.set(this.near, this.far); this.ord = null; this.cells.clear(); this.last.x = 1e9;
+    if (q && !this.gr.length) this.gr = capim(this.scene, q, this.at); for (const o of this.gr) o.visible = q > 0;
+  }
   constructor(scene, R, q) {
     const pk = W.d.peak; W.clear = (x, z) => { const dx = x - pk[0], dz = z - pk[1], d = Math.hypot(dx, dz); return d < 34 || Math.hypot(x - 10, z + 30) < 62 || d < 130 && (dx * -pk[0] + dz * -pk[1]) / (d * Math.hypot(...pk)) > .72; };
-    this.q = q; this.scene = scene; this.near = [48, 92, 150][q]; this.r0 = [9, 24, 38][q]; this.far = [620, 1300, 1800][q]; this.rs = [0, 210, 300][q];
+    this.scene = scene; this.q0 = q; this.alcance(q);
     const at = this.at = atlas(q); this.tr = modelos(); this.mats(at);
     this.tr.forEach((t, i) => { const A = arvoreGLB(t.nome); if (A) this.tr[i] = { ...t, ...A, glb: materiaisGLB(A, this.uR) }; });
     const cap = [500, 1100, 2200][q], novo = (g, m, n, sombra) => { const o = new THREE.InstancedMesh(g, m, n); o.count = 0; o.visible = false; o.frustumCulled = false; o.castShadow = sombra; o.receiveShadow = !sombra; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(o); return o; };
@@ -61,7 +67,7 @@ export class Veg {
   impostors() {
     const N = this.bmax = [9000, 40000, 90000][this.q], g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     this.bi = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage); this.bt = new THREE.InstancedBufferAttribute(new Float32Array(N), 1).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iP', this.bi); g.setAttribute('iT', this.bt); g.instanceCount = 0; const L = this.arvs.length;
-    const m = folha({ roughness: .8, side: THREE.DoubleSide, envMapIntensity: .9, alphaToCoverage: true }, { key: 'imp', u: { tA: { value: this.ia.texture }, tB: { value: this.in.texture }, uR: { value: new THREE.Vector2(this.near, this.far) }, uWH: { value: this.arvs.map(i => new THREE.Vector2(this.tr[i].w, this.tr[i].h * 1.02)) } }, vp: `attribute vec4 iP; attribute float iT; uniform vec2 uWH[${L}]; uniform vec2 uR; varying vec2 vI; varying vec3 vRt; varying vec4 vJ; varying float vL;`,
+    const m = folha({ roughness: .8, side: THREE.DoubleSide, envMapIntensity: .9, alphaToCoverage: true }, { key: 'imp', u: { tA: { value: this.ia.texture }, tB: { value: this.in.texture }, uR: this.uRI = { value: new THREE.Vector2(this.near, this.far) }, uWH: { value: this.arvs.map(i => new THREE.Vector2(this.tr[i].w, this.tr[i].h * 1.02)) } }, vp: `attribute vec4 iP; attribute float iT; uniform vec2 uWH[${L}]; uniform vec2 uR; varying vec2 vI; varying vec3 vRt; varying vec4 vJ; varying float vL;`,
       vw: `int ti=int(floor(iT)); float ry=fract(iT)*6.28318531; vec3 dc=cameraPosition-iP.xyz; float ds=length(dc.xz); vec2 wh=uWH[ti]*iP.w; vec2 cx=dc.xz/max(ds,.01); vec3 rt=vec3(cx.y,0.,-cx.x); float incl=clamp((dc.y-wh.y*.5)/length(dc)*1.15-.12,0.,.8); vec3 up=normalize(vec3(-cx.x*incl,1.-incl*.5,-cx.y*incl)); float vis=step(uR.x-12.,ds)*(1.-smoothstep(uR.y*.88,uR.y,ds));
         vWP=iP.xyz+(rt*position.x*wh.x+up*position.y*wh.y)*vis; vWP+=vec3(cx.x,0.,cx.y)*incl*wh.y*.45; vI=vec2(position.x+.5,position.y); vRt=rt; vJ=vec4(iP.xz,ds,ry); vL=float(ti)+.01;`,
       fp: `uniform sampler2D tA,tB; uniform vec2 uR; varying vec2 vI; varying vec3 vRt; varying vec4 vJ; varying float vL; vec2 uvI; `,

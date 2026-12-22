@@ -48,7 +48,10 @@ vec3 ceu(vec3 r,out float limpo){float y=max(r.y,0.),el=asin(min(y,1.)),az=atan(
  vec3 fg=mix(uFog,uFogSun,s4*.75);c=mix(c,fg,exp(-y*mix(17.,9.,uChuva))*.92)+uCid*(exp(-y*7.)*(1.-uChuva));
  return c+uNight*vec3(.05,.07,.12)*pow(max(dot(r,uMoon),0.),60.)*(1.-uChuva);}
 `;
+// alcance das cascatas por qualidade. O número de cascatas vem do carregamento (está no shader): com duas ou com três, cada qualidade tem o seu alcance
+const CORTES = [[[36, 300], [30, 400], [30, 520]], [[30, 110, 300], [22, 85, 400], [24, 100, 520]]];
 export class Sky {
+  qualidade(q) { const s = this.sun.shadow, c = CORTES[s.cortes.length > 2 ? 1 : 0][q]; s.cortes = c; s.camera.far = c[c.length - 1]; s.mapSize.setScalar([1024, 2048, 3072][q]); if (s.map) { s.map.dispose(); s.map = null; } s.needsUpdate = true; }
   constructor(scene, R, q) {
     this.scene = scene; this.R = R; this.hour = 19.05; this.rain = 0; this.rainT = 0; this.flash = 0; this.olho = 1; // olho: a vista se acostuma ao escuro longe dos postes (noite.js)
     const n = 256, d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n, v = y / n, i = (y * n + x) * 4, w = 1 - vor(u, v, 8)[0], w2 = 1 - vor(u, v, 20)[0]; d[i] = clamp(.5 + fbm(u, v, 4, 6)) * 255; d[i + 1] = clamp(w) * 255; d[i + 2] = clamp(w2) * 255; d[i + 3] = clamp(.5 + fbm(u + .3, v, 16, 4)) * 255; }
@@ -64,7 +67,7 @@ void main(){vec3 r=normalize(vD);float limpo;vec3 c=ceu(r,limpo);
     // o mesmo céu, com um chão embaixo, vira o mapa de luz ambiente e de reflexo
     this.es = new THREE.Scene(); this.ed = new THREE.Mesh(sg, mat('void main(){float l;vec3 c=min(ceu(normalize(vD),l),vec3(9.));c=mix(vec3(dot(c,vec3(.25,.6,.15))),c,.72);gl_FragColor=vec4(max(c,0.),1.);}', { AMB: 1 })); this.ed.frustumCulled = false; this.es.add(this.ed);
     const gm = new THREE.Mesh(new THREE.CircleGeometry(9, 24).rotateX(-Math.PI / 2), this.gm = new THREE.MeshBasicMaterial({ color: 0x445533, side: THREE.DoubleSide })); gm.position.y = -.6; this.es.add(gm);
-    this.pm = new THREE.PMREMGenerator(R); cascatas(q ? 3 : 2); this.sun = new SunLight(0xffffff, 3); this.sun.shadow = new Sombra([[36, 300], [22, 85, 400], [24, 100, 520]][q]); this.sun.castShadow = true; const s = this.sun.shadow; s.mapSize.setScalar([1024, 2048, 3072][q]); s.bias = 0; s.normalBias = 1; s.radius = 1.6; scene.add(this.sun);
+    this.pm = new THREE.PMREMGenerator(R); cascatas(q ? 3 : 2); this.sun = new SunLight(0xffffff, 3); this.sun.shadow = new Sombra(CORTES[q ? 1 : 0][q]); this.sun.castShadow = true; const s = this.sun.shadow; s.mapSize.setScalar([1024, 2048, 3072][q]); s.bias = 0; s.normalBias = 1; s.radius = 1.6; scene.add(this.sun);
     this.lastE = 1e9; this.lastC = 1e9; this.elev = 0;
   }
   // baixa os três céus e junta cor e brilho num mapa de meia precisão na própria placa
@@ -108,10 +111,10 @@ void main(){vec3 r=normalize(vD);float limpo;vec3 c=ceu(r,limpo);
     // a névoa usa a cor do horizonte da própria foto, longe e perto do sol
     const cor = k => { const o = new THREE.Vector3(), w = new THREE.Vector3(); return o.fromArray(mA[k]).multiply(w.copy(u.uA0.value).lerp(u.uA1.value, .5)).lerp(w.fromArray(mB[k]).multiply(new THREE.Vector3().copy(u.uB0.value).lerp(u.uB1.value, .5)), x); }, F = cor('hor').lerp(cor('alto'), .22), Z = cor('alto');
     const cz = F.x * .3 + F.y * .55 + F.z * .15; F.lerp(new THREE.Vector3(.92, .99, 1.07).multiplyScalar(cz * lerp(1, .62, 1 - nt)), sstep(0, .7, rn)); U.uFog.value.setRGB(F.x, F.y, F.z).multiplyScalar(.92); u.uCid.value.set(.046, .034, .024).multiplyScalar(nt);
-    U.uFogSun.value.copy(FS).multiplyScalar(lerp(.95, .8, nt)).lerp(U.uFog.value, sstep(0, .6, rn)); U.uFogD.value = lerp(lerp(.00010, .00017, sstep(40, 8, e)), .0006, rn); U.uMist.value = lerp(lerp(.00003, .00015, sstep(45, 6, e)), .0006, rn);
+    U.uFogSun.value.copy(FS).multiplyScalar(lerp(.95, .8, nt)).lerp(U.uFog.value, sstep(0, .6, rn)); U.uFogD.value = lerp(lerp(.00015, .00024, sstep(40, 8, e)), .0006, rn); U.uMist.value = lerp(lerp(.00003, .00015, sstep(45, 6, e)), .0006, rn);
     const kd = this.sun.intensity * Math.max(L.y, 0), kh = this.sun.intensity * Math.sqrt(Math.max(0, 1 - L.y * L.y)); const Sn = S.clone().lerp(C(0xffffff), .45); U.uBounce.value.copy(Sn).multiply(C(0xa9ab8c)).multiplyScalar(kd * .30); U.uBounceP.value.copy(Sn).multiply(C(0xe6d6bd)).multiplyScalar((kh * .085 + kd * .035) * (e > -4 ? 1 : 0));
-    U.uExp.value = lerp(lerp(lerp(1.12, 1.04, sstep(30, 60, e)), 1.16, sstep(24, 6, e)), 1.45, nt) * (1 + rn * .85 * (1 - nt)) * lerp(1, this.olho, nt); U.uTime.value += dt; U.uWet.value = lerp(U.uWet.value, rn > .3 ? 1 : 0, 1 - Math.exp(-dt * (rn > .3 ? .25 : .05)));
+    U.uExp.value = lerp(lerp(lerp(1.12, 1.04, sstep(30, 60, e)), 1.16, sstep(24, 6, e)), 1.45, nt) * (1 + rn * .85 * (1 - nt)) * lerp(1, this.olho, nt) * (1 + .38 * sstep(9, 1, e) * (1 - nt)); U.uTime.value += dt; U.uWet.value = lerp(U.uWet.value, rn > .3 ? 1 : 0, 1 - Math.exp(-dt * (rn > .3 ? .25 : .05)));
     if (Math.abs(e - this.lastE) > 2 || Math.abs(rn - this.lastC) > .08) { this.lastE = e; this.lastC = rn; const k = Math.max(I * Math.max(s.y, 0), .02); this.gm.color.setRGB(.060, .056, .044).multiplyScalar(k * 1.1).add(C(0).setRGB(Z.x, Z.y, Z.z).multiplyScalar(.09)); const D = u.uDisc.value; u.uDisc.value = D * .25; const rt = this.pm.fromScene(this.es, 0, .1, 20, { size: 128 }); u.uDisc.value = D; if (this.rt) this.rt.dispose(); this.rt = rt; this.scene.environment = rt.texture; }
-    this.scene.environmentIntensity = lerp(.80, 3.6, nt);
+    this.scene.environmentIntensity = lerp(lerp(.68, 1.25, sstep(9, 1, e)), 3.6, nt);
   }
 }

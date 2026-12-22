@@ -4,7 +4,7 @@ export const W = { solids: [], grid: new Map(), decks: [], lamps: [], solidsById
 const S = 8192;
 export async function loadData(onp) {
   const im = u => new Promise((r, j) => { const i = new Image(); i.onload = () => { onp(); r(i); }; i.onerror = j; i.src = u; });
-  const [w, h, rd, sf, gi, mi] = await Promise.all([fetch('data/world.json').then(r => r.json()).then(j => (onp(), j)), gunzip('data/height.json', onp), gunzip('data/roads.json', onp), gunzip('data/surf.json', onp), im('data/ground.jpg'), im('data/mask.png')]);
+  const [w, h, rd, sf, gi, mi] = await Promise.all([fetch('data/world.json').then(r => r.json()).then(j => (onp(), j)), gunzip('data/height.bin', onp), gunzip('data/roads.bin', onp), gunzip('data/surf.bin', onp), im('data/ground.jpg'), im('data/mask.png')]);
   const N = w.N, H = W.H = new Float32Array(N * N); for (let y = 0; y < N; y++) { let q = 0; for (let x = 0; x < N; x++) { const i = y * N + x; q = (q + h[i] + (h[N * N + i] << 8)) & 65535; H[i] = q / 50; } }
   W.d = w; W.X0 = w.X0; W.Z0 = w.Z0; W.N = N; W.surfA = sf; W.rd = rd; W.gi = gi;
   const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(mi, 0, 0); const md = g.getImageData(0, 0, 1024, 1024).data; W.mask = md;

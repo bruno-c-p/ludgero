@@ -21,7 +21,7 @@ export const mundo = {
     põe('heli', L.heli[0], L.heli[1], .6);
     const r = W.d.river[L.ri], q = W.d.river[L.ri + 1]; põe('barco', r[0] + (L.bank[0] - r[0]) * .45, r[1] + (L.bank[1] - r[1]) * .45, Math.atan2(q[0] - r[0], q[1] - r[1]));
     const s = side(LM.praca.x + 30, LM.praca.z + 25); põe('fusca', s.x, s.z, s.yaw, 0x7fb6c8);
-    const m = side(LM.praca.x - 25, LM.praca.z + 10); põe('moto', m.x, m.z, m.yaw);
+    const m = side(LM.praca.x - 25, LM.praca.z + 10); põe('moto', m.x, m.z, m.yaw, 0xa81418);
     const b = side(LM.praca.x + 6, LM.praca.z + 30); põe('bici', b.x, b.z, b.yaw, 0x2f6f8f); const b2 = side(LM.igreja.x + 18, LM.igreja.z + 30); põe('bici', b2.x, b2.z, b2.yaw, 0xa02820, 'bici2');
     const t = side(-420, 2100); põe('trator', t.x, t.z, t.yaw);
   },

@@ -1,7 +1,7 @@
 // Multiplayer: conversa com a sala (servidor/src/sala.js), desenha os amigos e combina de quem é cada veículo.
 // Cada navegador simula o próprio jogador e os veículos que usou por último; o resto chega pronto e é só suavizado.
 // A cidade viva (trânsito, carros parados, pedestres, vacas, polícia) fica em vivos.js.
-import { THREE, clamp, wrapA } from './core.js'; import { H, ground, collide, surf } from './world.js'; import { G, Veh } from './veh.js'; import { Human } from './chars.js'; import { mkGlider } from './cars.js'; import { monta } from './montaria.js'; import { mkArma } from './player.js'; import { fx } from './fx.js'; import { sfx } from './audio.js'; import { ui } from './ui.js'; import { nasce } from './praca.js'; import { Fila, deOutro, ESTADO, corDe, agora, r2, r3 } from './remoto.js'; import { vivos } from './vivos.js';
+import { THREE, clamp, wrapA } from './core.js'; import { H, ground, collide, surf } from './world.js'; import { G, Veh } from './veh.js'; import { Human } from './chars.js'; import { mkGlider } from './cars.js'; import { monta } from './montaria.js'; import { mkArma } from './player.js'; import { fx } from './fx.js'; import { sfx } from './audio.js'; import { ui } from './ui.js'; import { nasce } from './praca.js'; import { Fila, deOutro, ESTADO, corDe, agora, r2, r3, linha } from './remoto.js'; import { empurra } from './fisica.js'; import { vivos } from './vivos.js';
 export const PROTO = 2;
 const RITMO = 1 / 12, V = new THREE.Vector3(), $ = i => document.getElementById(i);
 const CORES = ['#ff5c8f', '#4fd18b', '#5cb8ff', '#ffc53d', '#c792ff', '#ff8a4c', '#5ee0d8', '#e6e36a', '#ff7ad9', '#9ad14f', '#8fa8ff', '#ffb0a0']; const cor = i => CORES[(i - 1) % CORES.length];
@@ -52,8 +52,12 @@ export const rede = {
     const boom = G.boom; G.boom = v => { if (v.nid && !v.remoto) this.manda({ t: 'b', id: v.nid }); boom(v); }; this.boom = boom; G.manda = m => this.manda(m); vivos.init(this); document.addEventListener('visibilitychange', () => document.hidden && this.manda({ t: 'fora' })); // aba escondida não simula: a sala passa os meus para alguém
     const was = G.wasted; G.wasted = () => { if (!G.P.dead && this.on) { const por = agora() - (this.bateuEm || -1e9) < 6000 ? this.bateu : 0; this.manda({ t: 'k', por }); if (por) this.aviso(`${this.nomeDe(por)} te derrubou`); } was(); };
     G.tiro = (...p) => { if (this.on) this.manda({ t: 's', p: p.map(r2) }); };
-    setInterval(() => { if (this.on) try { this.ws.send('.'); } catch { /* onclose cuida */ } }, 25e3);
+    setInterval(() => this.on && this.pinga(), 25e3);
+    // bati num veículo que outro jogador simula: ele recebe o empurrão, e ignora se já sentiu a mesma batida
+    G.bateRemoto = (meu, ele, jx, jz, X, Z, v) => { const id = ele.nid || ele.vid, t = agora(); if (!this.on || !id || ele.btT > t) return; ele.btT = t + 350; meu.senti = { id, t }; this.manda({ t: 'bt', id, de: meu.nid || meu.vid || '', j: [jx / 10, jz / 10, X, Z, v].map(r2) }); };
   },
+  pinga() { try { this.foiPing = agora(); this.ws.send('.'); } catch { /* onclose cuida */ } }, // a volta do ponto mede a demora da linha
+  empurrao(m) { const v = this.frota.get(m.id) || vivos.obj(m.id); if (!v || v.remoto || v.senti?.id === m.de && agora() - v.senti.t < 700) return; const jx = m.j[0] * 10, jz = m.j[1] * 10, [, , X, Z, d] = m.j, L = Math.hypot(jx, jz) || 1; if (Math.hypot(X - v.x, Z - v.z) > 9) return; v.sleep = 0; empurra(v, jx, jz, X, Z); v.bateu(d, jx / L, jz / L); v.bt = { id: m.de, ate: agora() + 350 }; },
   manda(m) { if (this.on && this.ws?.readyState === 1) this.ws.send(JSON.stringify(m)); },
   nomeDe(i) { return i === this.eu ? this.nome : this.amigos.get(i)?.nome || 'Alguém'; },
 
@@ -63,7 +67,7 @@ export const rede = {
     return new Promise((ok, erro) => {
       const ws = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/sala/${this.sala}`); const lim = setTimeout(() => ws.close(), 12e3); let motivo = '';
       ws.onopen = () => ws.send(JSON.stringify({ t: 'oi', v: PROTO, n: this.nome, a: this.av, h: this.sky.hour, c: this.sky.rainT }));
-      ws.onmessage = e => { if (e.data === '.' || ws !== this.ws) return; const m = JSON.parse(e.data); if (m.t === 'nao') { motivo = m.por; return; } if (m.t === 'ola') { clearTimeout(lim); this.on = 1; this.tenta = 0; this.ola(m); ok(); return; } if (this.on) this.chegou(m); };
+      ws.onmessage = e => { if (ws !== this.ws) return; if (e.data === '.') { const d = clamp(agora() - (this.foiPing || 0), 0, 260); linha.lat = this.medi ? Math.min(d, linha.lat * 1.15 + 3) : d; this.medi = 1; return; } const m = JSON.parse(e.data); if (m.t === 'nao') { motivo = m.por; return; } if (m.t === 'ola') { clearTimeout(lim); this.on = 1; this.tenta = 0; this.medi = 0; this.ola(m); for (const s of [0, 1500, 4000]) setTimeout(() => ws === this.ws && this.on && this.pinga(), s); ok(); return; } if (this.on) this.chegou(m); };
       ws.onclose = () => { clearTimeout(lim); if (ws !== this.ws) return; const caiu = this.on; this.on = 0; this.limpa(); erro(new Error(motivo || 'fora')); if (motivo) { this.ws = null; ui.toast(motivo === 'versao' ? 'Saiu versão nova do jogo. Recarrega a página pra voltar pra sala.' : 'A sala encheu.', 8); } else if (!this.fim && (caiu || this.tenta)) this.volta(caiu); this.mudou?.(); };
     });
   },
@@ -92,6 +96,7 @@ export const rede = {
       case 'f': if (a) { a.fala(m.s); this.papo(a.nome, m.s, cor(m.i)); sfx.blip?.(); } return;
       case 'h': if (!a || P.dead || G.pausado?.()) return; this.bateu = m.i; this.bateuEm = agora(); if (!P.car && !P.carona) { P.vx += m.x; P.vz += m.z; } P.hurt(m.d); sfx.punch(); return;
       case 'd': { const v = this.frota.get(m.id) || vivos.obj(m.id); if (v && !v.remoto) v.hurt(m.d); return; }
+      case 'bt': this.empurrao(m); return;
       case 's': { const [x, y, z, X, Y, Z] = m.p, d = Math.hypot(x - P.pos[0], z - P.pos[2]); if (d < 260) { fx.flash(x, y, z); fx.hit(X, Y, Z); if (d < 130) sfx.shot(); G.scare(x, z, 45); } return; }
       case 'k': if (a) this.aviso(m.por && m.por !== m.i ? `${this.nomeDe(m.por)} derrubou ${a.nome}` : `${a.nome} se lascou`); return;
       case 'b': { const v = this.frota.get(m.id); if (v) { if (P.carona?.v === v) { P.exit(1); P.hurt(70); } else if (Math.hypot(v.x - P.pos[0], v.z - P.pos[2]) > 150) return; this.boom(v); } return; }

@@ -97,12 +97,14 @@ export class Veh {
   door(side = 1) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw), l = (this.hx + .6) * side; return [this.x + c * l, this.z - s * l]; }
   remove() { G.sc.remove(this.m.g); const i = G.cars.indexOf(this); if (i >= 0) G.cars.splice(i, 1); this.gone = 1; if (this.rider) { G.sc.remove(this.rider.g); } this.tiraMot(); }
 }
+function leva(v, jx, jz, X, Z) { if (!v.remoto) return empurra(v, jx, jz, X, Z); const { vx, vz, yr } = v; empurra(v, jx, jz, X, Z); v.fila.toma?.(v.vx - vx, v.vz - vz, v.yr - yr); }
 export function carCar(onHit) {
   const C = G.cars; for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) {
     const a = C[i], b = C[j]; if (a.sleep && b.sleep || a.remoto && b.remoto) continue; const dx = a.x - b.x, dz = a.z - b.z, R = a.hz + b.hz + .5; if (dx * dx + dz * dz > R * R || Math.abs(a.y - b.y) > 1.5) continue;
     const t = caixas(a.x, a.z, Math.sin(a.yaw), Math.cos(a.yaw), a.hx, a.hz, b.x, b.z, Math.sin(b.yaw), Math.cos(b.yaw), b.hx, b.hz); if (!t) continue;
     // o de outro jogador não sai do lugar aqui: quem mexe nele é o dono
     const [nx, nz, p] = t, ka = a.remoto ? 0 : b.remoto ? 1 : b.mass / (a.mass + b.mass), kb = b.remoto ? 0 : 1 - ka, q = Math.max(0, p - .01); a.x += nx * q * ka; a.z += nz * q * ka; b.x -= nx * q * kb; b.z -= nz * q * kb;
-    const J = trombada(a, b, t); if (J) { const [v, jx, jz, X, Z] = J; if (v > .15) { a.sleep = b.sleep = 0; if (!a.remoto) empurra(a, jx, jz, X, Z); if (!b.remoto) empurra(b, -jx, -jz, X, Z); } if (v > 2.5) { const d = 1.3 * v / (a.mass + b.mass); a.remoto ? a.crash(d * b.mass, nx, nz, X, Z) : a.bateu(d * b.mass, nx, nz, X, Z); b.remoto ? b.crash(d * a.mass, -nx, -nz, X, Z) : b.bateu(d * a.mass, -nx, -nz, X, Z); onHit && onHit(a, b, v, J); } } a.place(); b.place();
+    if (a.remoto || b.remoto) { const eu = a.remoto ? b : a, ele = a.remoto ? a : b, id = ele.nid || ele.vid; if (eu.bt?.id === id && eu.bt.ate > performance.now()) continue; } // o dono do outro já me contou esta batida
+    const J = trombada(a, b, t); if (J) { const [v, jx, jz, X, Z] = J; if (v > .15) { a.sleep = b.sleep = 0; leva(a, jx, jz, X, Z); leva(b, -jx, -jz, X, Z); } if (v > 2.5) { const d = 1.3 * v / (a.mass + b.mass); a.remoto || a.bateu(d * b.mass, nx, nz, X, Z); b.remoto || b.bateu(d * a.mass, -nx, -nz, X, Z); if (a.remoto) G.bateRemoto?.(b, a, jx, jz, X, Z, d * b.mass); if (b.remoto) G.bateRemoto?.(a, b, -jx, -jz, X, Z, d * a.mass); onHit && onHit(a, b, v, J); } } a.place(); b.place();
   }
 }

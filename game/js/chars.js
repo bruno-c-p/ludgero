@@ -108,7 +108,6 @@ export function pose(a, st, t, o) { // poses por código, para o que não tem ca
     a[9] = a[13] = dir ? -.75 : -.35; a[10] = a[14] = dir ? .12 : .1; a[12] = a[16] = dir ? .75 : .7; a[29] = a[30] = dir ? 1 : .12; }
   else if (st === 'moto') { // só o tronco; mãos e pés vão para o lugar em montada()
     const m = o.mt.a; a[35] = 1; a[1] = m.pitch; a[4] = m.curva; a[5] = m.vira; a[6] = m.lado; a[7] = m.cabeca; a[8] = m.olha; a[36] = m.nivel; a[17] = a[21] = -1.2; a[19] = a[23] = 1.4; a[18] = a[22] = .15; a[20] = o.mt.f[0] - .2; a[24] = o.mt.f[1] - .2; a[27] = -Math.max(0, o.mt.f[0]) * .8; a[28] = -Math.max(0, o.mt.f[1]) * .3; a[9] = a[13] = -.95; a[10] = a[14] = .22; a[12] = a[16] = .6; a[25] = a[26] = .02; a[29] = a[30] = m.pega; }
-  else if (st === 'glide') { a[17] = a[21] = -1.2; a[19] = a[23] = .7; a[9] = a[13] = -2.75; a[10] = a[14] = .28; a[12] = a[16] = .5; a[1] = -.25; a[29] = a[30] = 1; }
   else if (st === 'swim') { a[1] = 1.25; a[17] = s * .4; a[21] = -s * .4; a[19] = a[23] = .25; a[9] = -1.6 - s * 1.5; a[13] = -1.6 + s * 1.5; a[10] = a[14] = .35; a[7] = -.9; a[0] = -.55; a[20] = a[24] = .7; a[29] = a[30] = -.35; }
   else if (st === 'aim') { const p = o.pitch || 0; a[9] = .12; a[11] = .1; a[10] = .16; a[12] = .55; a[13] = -1.5 - p; a[15] = -.05; a[14] = -.05; a[16] = .06; a[5] = .12; a[17] = -.22; a[19] = .24; a[20] = -.02; a[21] = .18; a[23] = .15; a[24] = -.33; a[18] = a[22] = .1; a[7] = -p * .5; a[26] = .05; a[29] = .7; a[30] = 1; a[36] = -.06; a[0] = -.012; }
   else if (st === 'up') { a[9] = a[13] = -2.6; a[10] = a[14] = .4; a[12] = a[16] = .5; a[25] = a[26] = .15; a[29] = a[30] = -.3; }
@@ -162,7 +161,7 @@ function alcanca(A, q, r, [c, j, p], alvo, dobra, solta) {
   const la = P1.length(), lb = P2.length(), u = alvo.clone().sub(P0), d = clamp(u.length(), Math.abs(la - lb) + .01, (la + lb) * .995); u.normalize(); const e = (la * la + d * d - lb * lb) / (2 * d), n = dobra.clone().addScaledVector(u, -dobra.dot(u)).normalize(), k = n.multiplyScalar(Math.sqrt(Math.max(0, la * la - e * e))).addScaledVector(u, e);
   Q1.premultiply(Q4.setFromUnitVectors(P1.normalize(), P3.copy(k).normalize())); Q2.premultiply(Q4.setFromUnitVectors(P2.normalize(), u.multiplyScalar(d).sub(k).normalize())); Q4.copy(Q0).invert().multiply(Q1).toArray(q, c * 4); Q4.copy(Q1).invert().multiply(Q2).toArray(q, j * 4); if (!solta) Q4.copy(Q2).invert().multiply(Q3).toArray(q, p * 4);
 }
-const RODA = { idle: ['parado', 'parado2', 'olha', 'espera'], fala: ['fala', 'fala2', 'fala3'], ouve: ['ouve', 'ouve', 'parado2', 'ri'] }, CLIPE = { fone: 'fone', oi: 'oi', banco: 'senta', ouve: 'ouve' }, COD = { air: 1, fall: 1, sit: 1, moto: 1, glide: 1, swim: 1, aim: 1, up: 1, down: 1, dance: 1 };
+const RODA = { idle: ['parado', 'parado2', 'olha', 'espera'], fala: ['fala', 'fala2', 'fala3'], ouve: ['ouve', 'ouve', 'parado2', 'ri'] }, CLIPE = { fone: 'fone', oi: 'oi', banco: 'senta', ouve: 'ouve' }, COD = { air: 1, fall: 1, sit: 1, moto: 1, swim: 1, aim: 1, up: 1, down: 1, dance: 1 };
 let ti, tj, tr = new Float32Array(3), foneG, foneM;
 export class Human {
   constructor(look, lod = 0) {

@@ -5,7 +5,7 @@ import { SPEC, mkCar, mkMoto, mkBici, aquecer } from './cars.js';
 import { Human, randomLook } from './chars.js';
 import { fx } from './fx.js';
 import { rodar, pilotar, arrastar, solo, noChao, toque, caixas, rebate, trombada, empurra, vizinhos, maxVolante, TREME } from './fisica.js';
-export const G = { cars: [], peds: [], time: 0, sc: null, veg: null, P: null };
+export const G = { cars: [], peds: [], bicis: [], time: 0, sc: null, veg: null, P: null };
 export class Veh {
   constructor(kind, x, z, yaw = 0, col) {
     aquecer(); this.kind = kind; const m = this.m = kind === 'bici' ? mkBici(col ?? pick(Math.random, [0x2f6f8f, 0xa02820, 0x1c1d20, 0x3f7a4a, 0xc9c6bc])) : kind === 'moto' ? mkMoto(col ?? pick(Math.random, [0xa81418, 0x15161a, 0x15161a, 0xd8d8d8, 0x1c3f86])) : mkCar(SPEC[kind] ? kind : 'fusca', col);

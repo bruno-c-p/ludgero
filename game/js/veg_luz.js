@@ -10,6 +10,7 @@ void RE_Direct_Folha(const in IncidentLight dl,const in vec3 gp,const in vec3 gn
   r.directDiffuse+=E*m.diffuseColor*(fr+vec3(1.30,1.22,.52)*tr*gTr);
   if(gEsp>.01) r.directSpecular+=E*3.1416*fr*gEsp*BRDF_GGX(dl.direction,gv,gLf,m);
 }
+#define FOLHA_
 #undef RE_Direct
 #define RE_Direct RE_Direct_Folha
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }

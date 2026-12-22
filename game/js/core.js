@@ -1,4 +1,5 @@
 // Base comum: aleatórios, uniforms globais, materiais, texturas procedurais e construtor de geometria.
+import { glsl } from './mat.js';
 import * as THREE from 'three';
 export { THREE };
 export const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
@@ -12,7 +13,7 @@ export const pick = (r, a) => a[Math.floor(r() * a.length)];
 
 export const U = {
   uTime: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color() }, uFog: { value: new THREE.Color() }, uFogSun: { value: new THREE.Color() },
-  uFogD: { value: 0.00012 }, uNight: { value: 0 }, uWet: { value: 0 }, uLamp: { value: null }, uLampB: { value: new THREE.Vector4() }, uVit: { value: null }, uNoise: { value: null }, uWind: { value: 1 }, uMist: { value: 0 }, uBounce: { value: new THREE.Color() }, uBounceP: { value: new THREE.Color() }, uExp: { value: 1 }, uXmas: { value: 1 },
+  uFogD: { value: 0.00012 }, uNight: { value: 0 }, uWet: { value: 0 }, uLamp: { value: null }, uLampB: { value: new THREE.Vector4() }, uVit: { value: null }, uNoise: { value: null }, uWind: { value: 1 }, uMist: { value: 0 }, uBounce: { value: new THREE.Color() }, uBounceP: { value: new THREE.Color() }, uExp: { value: 1 }, uXmas: { value: 1 }, uPm: { value: null }, uPn: { value: null },
 };
 const PARS = `
 varying vec3 vWP;
@@ -63,7 +64,7 @@ wp_=instanceMatrix*wp_;
 vWP=(modelMatrix*wp_).xyz;
 ` + (o.vw ? o.vw + '\nvec4 mvPosition=viewMatrix*vec4(vWP,1.);gl_Position=projectionMatrix*mvPosition;' : '#include <project_vertex>'));
     if (o.vw) s.vertexShader = s.vertexShader.replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(vWP,1.);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS + (o.fp || ''))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS + glsl() + (o.fp || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fc || ''))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.fr || ''))
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (o.fm || ''))

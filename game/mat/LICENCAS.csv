@@ -1,0 +1,49 @@
+pasta,nome,autor,link,licenca,lado_real_m,mapas
+materiais/reboco_claro__PaintedPlaster017,PaintedPlaster017,ambientCG (Lennart Demes),https://ambientcg.com/view?id=PaintedPlaster017,CC0 1.0,,Color Displacement NormalGL Roughness
+materiais/reboco_claro_2__Plaster003,Plaster003,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Plaster003,CC0 1.0,,Color Displacement NormalGL Roughness
+materiais/reboco_manchado__Plaster007,Plaster007,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Plaster007,CC0 1.0,,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/reboco_manchado_2__white_plaster_02,White Plaster 02,Rob Tuytel / Poly Haven,https://polyhaven.com/a/white_plaster_02,CC0 1.0,1.00 x 1.00,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/igreja_bloco_claro__Bricks103,Bricks103,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Bricks103,CC0 1.0,,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/igreja_tijolinho_claro__Bricks093,Bricks093,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Bricks093,CC0 1.0,2.10 x 1.05,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/igreja_tijolinho_claro_2__Bricks105,Bricks105,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Bricks105,CC0 1.0,2.40 x 1.20,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/igreja_concreto_claro__Concrete046,Concrete046,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Concrete046,CC0 1.0,2.40 x 2.40,Color Displacement NormalGL Roughness
+materiais/tijolo_a_vista__Bricks101,Bricks101,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Bricks101,CC0 1.0,,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/concreto_gasto__Concrete042A,Concrete042A,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Concrete042A,CC0 1.0,,AmbientOcclusion Color Displacement Metalness NormalGL Roughness
+materiais/concreto_claro_liso__Concrete034,Concrete034,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Concrete034,CC0 1.0,1.10 x 0.55,Color Displacement NormalGL Roughness
+materiais/calcada_placa__concrete_pavement_02,Concrete Pavement 02,Charlotte Baglioni / Poly Haven,https://polyhaven.com/a/concrete_pavement_02,CC0 1.0,1.80 x 1.80,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/calcada_placa_2__PavingStones136,PavingStones136,ambientCG (Lennart Demes),https://ambientcg.com/view?id=PavingStones136,CC0 1.0,,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/paver_intertravado__concrete_pavers,Concrete Pavers,Amal Kumar / Poly Haven,https://polyhaven.com/a/concrete_pavers,CC0 1.0,1.92 x 1.92,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/paver_retangular__pavement_04,Pavement 04,Jan Burghardt / Poly Haven,https://polyhaven.com/a/pavement_04,CC0 1.0,3.10 x 3.10,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/lajota_sextavada__PavingStones075,PavingStones075,ambientCG (Lennart Demes),https://ambientcg.com/view?id=PavingStones075,CC0 1.0,,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/lajota_sextavada_2__hexagonal_concrete_paving,Hexagonal Concrete Paving,Stephan Seeliger / Poly Haven,https://polyhaven.com/a/hexagonal_concrete_paving,CC0 1.0,1.60 x 1.60,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/piso_tatil__TactilePaving003,TactilePaving003,ambientCG (Lennart Demes),https://ambientcg.com/view?id=TactilePaving003,CC0 1.0,1.20 x 1.20,Color Displacement NormalGL Roughness
+materiais/asfalto_usado__Asphalt031,Asphalt031,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Asphalt031,CC0 1.0,,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/asfalto_usado_escuro__Asphalt025C,Asphalt025C,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Asphalt025C,CC0 1.0,,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/asfalto_rachado__Asphalt026C,Asphalt026C,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Asphalt026C,CC0 1.0,,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/asfalto_rachado_2__asphalt_02,Asphalt 02,Rob Tuytel / Poly Haven,https://polyhaven.com/a/asphalt_02,CC0 1.0,3.00 x 3.00,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/telha_barro__RoofingTiles014A,RoofingTiles014A,ambientCG (Lennart Demes),https://ambientcg.com/view?id=RoofingTiles014A,CC0 1.0,2.90 x 2.90,AmbientOcclusion Color Displacement NormalGL Opacity Roughness
+materiais/telha_capa_canal__clay_roof_tiles_02,Clay Roof Tiles 02,Amal Kumar / Poly Haven,https://polyhaven.com/a/clay_roof_tiles_02,CC0 1.0,2.50 x 2.50,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/telha_ondulada__corrugated_iron,Corrugated Iron,Jenelle van Heerden + Dimitrios Savva / Poly Haven,https://polyhaven.com/a/corrugated_iron,CC0 1.0,1.12 x 1.12,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/telha_ondulada_2__CorrugatedSteel005,CorrugatedSteel005,ambientCG (Lennart Demes),https://ambientcg.com/view?id=CorrugatedSteel005,CC0 1.0,,AmbientOcclusion Color Displacement Metalness NormalGL Roughness
+materiais/granito_claro__Granite002A,Granite002A,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Granite002A,CC0 1.0,,Color Displacement NormalGL Roughness
+materiais/pastilha_branca__Tiles133A,Tiles133A,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Tiles133A,CC0 1.0,,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/pastilha_azul__Tiles132A,Tiles132A,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Tiles132A,CC0 1.0,,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/madeira_envernizada__WoodFloor064,WoodFloor064,ambientCG (Lennart Demes),https://ambientcg.com/view?id=WoodFloor064,CC0 1.0,,Color Displacement NormalGL Roughness
+materiais/madeira_porta__wood_cabinet_worn_long,Wood Cabinet Worn Long,Dimitrios Savva + Rico Cilliers / Poly Haven,https://polyhaven.com/a/wood_cabinet_worn_long,CC0 1.0,1.00 x 0.50,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/madeira_pintada__PaintedWood009C,PaintedWood009C,ambientCG (Lennart Demes),https://ambientcg.com/view?id=PaintedWood009C,CC0 1.0,,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/madeira_pintada_azul__PaintedWood007A,PaintedWood007A,ambientCG (Lennart Demes),https://ambientcg.com/view?id=PaintedWood007A,CC0 1.0,,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/metal_pintado_gasto__PaintedMetal012,PaintedMetal012,ambientCG (Lennart Demes),https://ambientcg.com/view?id=PaintedMetal012,CC0 1.0,,AmbientOcclusion Color Displacement Metalness NormalGL Roughness
+materiais/grama_aparada__Grass004,Grass004,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Grass004,CC0 1.0,1.40 x 1.40,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/grama_aparada_2__Grass001,Grass001,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Grass001,CC0 1.0,1.40 x 1.40,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/terra_com_folhas__Ground023,Ground023,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Ground023,CC0 1.0,,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/terra_com_folhas_2__forest_leaves_02,Forest Leaves 02,Rob Tuytel / Poly Haven,https://polyhaven.com/a/forest_leaves_02,CC0 1.0,3.00 x 3.00,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/casca_arvore__Bark012,Bark012,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Bark012,CC0 1.0,,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/casca_arvore_2__Bark014,Bark014,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Bark014,CC0 1.0,1.20 x 1.20,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/tronco_palmeira__palm_tree_bark,Palm Tree Bark,Dimitrios Savva + Rico Cilliers / Poly Haven,https://polyhaven.com/a/palm_tree_bark,CC0 1.0,1.30 x 1.30,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/jeans__denim_fabric_04,Denim Fabric 04,colormass + Rico Cilliers / Poly Haven,https://polyhaven.com/a/denim_fabric_04,CC0 1.0,0.27 x 0.27,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/malha_algodao__cotton_jersey,Cotton Jersey,colormass + Rico Cilliers / Poly Haven,https://polyhaven.com/a/cotton_jersey,CC0 1.0,0.26 x 0.26,AmbientOcclusion Color Displacement NormalGL Roughness
+materiais/folhas_1__LeafSet024,LeafSet024,ambientCG (Lennart Demes),https://ambientcg.com/view?id=LeafSet024,CC0 1.0,0.40 x 0.40,Color Displacement NormalGL Opacity Roughness
+materiais/folhas_2__LeafSet004,LeafSet004,ambientCG (Lennart Demes),https://ambientcg.com/view?id=LeafSet004,CC0 1.0,,AmbientOcclusion Color Displacement NormalGL Opacity Roughness
+materiais/folhas_secas__ScatteredLeaves001,ScatteredLeaves001,ambientCG (Lennart Demes),https://ambientcg.com/view?id=ScatteredLeaves001,CC0 1.0,,Color Displacement NormalGL Opacity Roughness
+materiais/vazamento_1__Leaking012C,Leaking012C,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Leaking012C,CC0 1.0,,Color Displacement Metalness NormalGL Roughness
+materiais/vazamento_2__Leaking017B,Leaking017B,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Leaking017B,CC0 1.0,,Color Displacement Metalness NormalGL Roughness

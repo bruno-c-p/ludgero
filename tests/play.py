@@ -16,7 +16,7 @@ with sync_playwright() as p:
     try: r=g.evaluate('(()=>{'+j+'})()')
     except Exception as e: r='EXC '+str(e)[:700]
     if 'shot()' in j or 'toggleMap' in j:
-      try: g.screenshot(path=f'{out}{i}.jpg',type='jpeg',quality=85,timeout=15000)
+      try: g.screenshot(path=f'{out}{i}.jpg',type='jpeg',quality=85,timeout=120000)
       except Exception: print('sem foto',i)
     print(i,r,round(time.time()-t,1),flush=True)
   b.close()

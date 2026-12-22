@@ -8,7 +8,7 @@ from scipy.ndimage import gaussian_filter,gaussian_filter1d,distance_transform_e
 from rasterio.features import rasterize
 from rasterio.transform import Affine
 import mapbox_earcut as earcut
-from dem import samp,LON,LAT,KX,KY
+from dem import samp,altura,LON,LAT,KX,KY
 t0=time.time()
 def T(*a): print(round(time.time()-t0,1),*a,flush=True)
 X0,Z0,N,C=-4296,-3196,2049,4; S=(N-1)*C; W=box(X0,Z0,X0+S,Z0+S); IN=box(X0+20,Z0+20,X0+S-20,Z0+S-20)
@@ -16,7 +16,7 @@ loc=lambda g: shapely.transform(g,lambda p:np.c_[(p[:,0]-LON)*KX,-(p[:,1]-LAT)*K
 L=lambda n:json.load(gzip.open(n+'.json.gz'))
 nm=lambda x:((x.get('names') or {}).get('primary') or '')
 g=X0+np.arange(N)*C; gx,gz=np.meshgrid(X0+np.arange(N)*C,Z0+np.arange(N)*C)
-H=gaussian_filter(samp(gx.astype(float),gz.astype(float)),3.2)
+H=gaussian_filter(samp(gx.astype(float),gz.astype(float)),.7)
 def hs(H,p): return map_coordinates(H,[(p[:,1]-Z0)/C,(p[:,0]-X0)/C],order=1,mode='nearest')
 T('dem')
 # river
@@ -203,7 +203,7 @@ idxs['curb']=L_; T('curb',sum(a[3] for a in L_))
 open('../../game/data/roads.bin','wb').write(gzip.compress(bytes(blob),9))
 # buildings filter
 rs=unary_union([road,side,decks]); shapely.prepare(rs); shapely.prepare(water_poly); parts=shapely.get_parts(rs); rt=STRtree(parts)
-OB=[];keep=[]
+OB=[];keep=[];nl=0
 cls={'industrial':1,'warehouse':1,'apartments':2,'commercial':3,'retail':3,'supermarket':3,'school':4,'church':5,'chapel':5,'cathedral':5,'civic':4,'public':4,'roof':6,'carport':6,'stable':7}
 rot=shapely.minimum_rotated_rectangle([b[0] for b in B])
 for (p,x),rr_ in zip(B,rot):
@@ -226,9 +226,12 @@ for (p,x),rr_ in zip(B,rot):
   if k==0 and 'Edifício' in n or 'Residencial' in n and k==0: k=2
   fl=x['num_floors'] or 0
   den=len(bt.query_ball_point(m,60))
+  if not fl and k not in(5,6): # altura medida pelo levantamento aéreo: parede = 60% de baixo do telhado
+    q=p.buffer(-.8); q=q if not q.is_empty else p; x0,z0,x1,z1=q.bounds; ax_,az_=np.meshgrid(np.arange(x0+.3,x1,.8),np.arange(z0+.3,z1,.8)); v=altura(ax_,az_)[shapely.contains_xy(q,ax_,az_)] if ax_.size else np.array([]); v=v[np.isfinite(v)&(v>2)]
+    if len(v)>12: h=float(np.percentile(v,60)); fl=max(1,round((h-(1.2 if rect and h<9 else .4))/3.)) if h<40 else 0; nl+=1
   OB.append([k,int(fl),den,[round(v,1) for v in m],round(math.atan2(e1[1],e1[0]),3),round(l1/2,1),round(l2/2,1),int(rect),[round(float(v),1) for v in c.ravel()] if not rect else 0,n if k in(4,5,6) or 'Museu' in n or 'Estádio' in n or 'Ginásio' in n or 'Prefeitura' in n or 'Seminário' in n else ''])
   keep.append(p)
-T('buildings',len(OB),collections.Counter(o[0] for o in OB),sum(o[7] for o in OB))
+T('buildings',len(OB),'com altura medida',nl,collections.Counter(o[1] for o in OB),collections.Counter(o[0] for o in OB),sum(o[7] for o in OB))
 # surface raster 1m
 tr1=Affine(1,0,X0,0,1,Z0); sf=np.zeros((S,S),np.uint8)
 def ras(g,v):
@@ -249,7 +252,9 @@ from PIL import Image
 Image.fromarray((np.clip(rgb,0,1)**(1/2.2)*255).astype(np.uint8)).save('../../game/data/ground.jpg',quality=88)
 bare=np.clip((.42-nd)/.2,0,1); field=np.clip((nd-.4)/.2,0,1)*(1-forest)
 Image.fromarray((np.stack([forest,bare,field],-1)*255).astype(np.uint8)).resize((1024,1024),2).save('../../game/data/mask.png')
-json.dump(dict(X0=X0,Z0=Z0,N=N,C=C,peak=[float(v) for v in pk],mesh=idxs,
+# morros além do mapa: grade de 125 m até 6 km
+fg=np.arange(-6000,6001,125.); fx,fz=np.meshgrid(fg,fg); FH=np.round(samp(fx,fz)).astype(int)
+json.dump(dict(X0=X0,Z0=Z0,N=N,C=C,longe=FH.ravel().tolist(),peak=[float(v) for v in pk],mesh=idxs,
  roads=[[r['c'],r['w'],r['s'],r['u'],r['b'],r['n'],[round(float(v),1) for v in np.array(r['l'].simplify(.25).coords)[:,:2].ravel()]] for r in R3],
  river=[[round(float(v),2) for v in p] for p in np.c_[cp,wl][::3] if W.buffer(300).contains(Point(p[:2]))],
  lakes=[[round(float(v),1) for v in np.array(l.simplify(1).exterior.coords)[:-1].ravel()] for l in lakes if l.geom_type=='Polygon' and l.area>30],

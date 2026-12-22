@@ -9,5 +9,5 @@
   "assets": { "directory": "../game", "run_worker_first": ["/sala/*"] },
   "durable_objects": { "bindings": [{ "name": "SALAS", "class_name": "Sala" }] },
   // no plano gratuito só existe Durable Object com SQLite
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala"] }]
+  "exports": { "Sala": { "type": "durable-object", "storage": "sqlite" } }
 }

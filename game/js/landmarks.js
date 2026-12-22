@@ -1,11 +1,11 @@
 // Lugares reais de São Ludgero, modelados a partir de fotos públicas.
-import { THREE, clamp, lerp, Geo, hex, canvasTex, rng, hash2, sstep, std, hook, U } from './core.js';
+import { THREE, clamp, lerp, Geo, GeoG, hex, canvasTex, rng, hash2, sstep, std, hook, U } from './core.js';
 import { W, H, surf, addSolid, along, ground } from './world.js'; import { montaPraca, PQ, livre, praçaMundo } from './praca.js'; import { buildCentro } from './centro.js'; import { igreja } from './matriz.js'; import { poeFachada } from './fachadas_glb.js';
 export const LM = {};
 const M = (x, y, z, ry, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(s, s, s));
 export function textPlane(scene, txt, w, h, x, y, z, ry, o = {}) { const t = canvasTex(1024, Math.round(1024 * h / w), (g, W_, H_) => { if (o.bg) { g.fillStyle = o.bg; g.fillRect(0, 0, W_, H_); } g.fillStyle = o.c || '#fff'; let f = H_ * .8; do { g.font = `${o.st || 'bold'} ${f}px ${o.f || 'Georgia, serif'}`; f -= 2; } while (g.measureText(txt).width > W_ * .95); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, W_ / 2, H_ * .53); }); const m = std({ map: t, transparent: !o.bg, roughness: .6, alphaTest: o.bg ? 0 : .3, side: o.bg ? 0 : 0 }, { key: 'txt' }); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x, y, z); p.rotation.y = ry; scene.add(p); return p; }
 export function buildLandmarks(scene, veg) {
-  const G = new Geo(), P = (t, c, a = 0, b = 9, d = 9) => { G.par = [t, a, b, d]; G.col = hex(c); };
+  const G = new GeoG(), P = (t, c, a = 0, b = 9, d = 9) => { G.par = [t, a, b, d]; G.col = hex(c); };
   const world = (m, x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(m);
   const solid = (m, ry, x, z, hx, hz, y0, y1) => { const p = world(m, x, 0, z); return addSolid({ x: p.x, z: p.z, c: Math.cos(ry), s: -Math.sin(ry), hx, hz, base: y0, top: y1 }); };
   // ===== Igreja Matriz: fachada a nordeste, torre separada =====

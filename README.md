@@ -58,6 +58,7 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 | `buildings.js`, `landmarks.js` | prédios comuns; igreja, pórtico, Morro da Cruz e outros pontos |
 | `noite.js` | luz dos postes e faróis, clarão das lâmpadas, vista que se acostuma ao escuro |
 | `veg.js`, `sky.js`, `post.js`, `fx.js` | vegetação, céu e hora do dia, pós-processamento, partículas e chuva |
+| `corpo.js` | corpo de quem anda: bate e pisa na malha desenhada; também a vista livre da câmera |
 | `chars.js`, `player.js` | corpos e animação; jogador |
 | `passo.js` | peso do corpo: disparada, pulo, pés presos no chão, arrancada, freada e curva |
 | `golpe.js` | poses em quadros-chave: cair, levantar, nadar e brigar |
@@ -101,6 +102,14 @@ Um robô roda o jogo no Chrome sem janela e tira fotos. Precisa de `pip install 
 ```sh
 tests/foto.sh tests/cenarios/vista-centro.js centro.jpg
 python3 tests/live.py 1   # laço real, qualidade 0, 1 ou 2
+```
+
+O robô de colisão solta o jogador em volta da Matriz e nos telhados, anda, corre, pula e cai, e compara cada passo com a malha desenhada. `dentro`, `afunda`, `preso` e `carro` têm que dar 0.
+
+```sh
+tests/robo.sh "1 2 3"                                    # entorno da praça, três sorteios
+tests/robo.sh 1 "partidas:400,cx:14,cz:-3,raio:30"       # só a igreja
+tests/robo.sh 1 "" tests/cenarios/corpo-camera.js        # e também câmera, pedestres e carros
 ```
 
 ## O que ainda não é fiel

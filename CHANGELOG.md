@@ -1,5 +1,41 @@
 # Mudanças
 
+## 0.2.0 (22/12/2026)
+
+**Jogar com amigos**
+- Salas para jogar junto, com a mesma cidade para todo mundo: trânsito, pedestres, vagas e bichos iguais em todas as telas.
+
+**Cidade**
+- Igreja Matriz nova, modelada no Blender.
+- Seis construções em volta da praça refeitas no Blender: loja de móveis, loja vermelha, torre da farmácia, seminário, capela mortuária e Rua Coberta.
+- Texturas com mais relevo e sem repetição: pasto novo nos morros, capim fino, lajota com cada peça diferente, telhado e calçada variados.
+- Luz da noite, pôr do sol e cores do pasto refeitos.
+
+**Gente**
+- A praça tem vida: gente nos bancos, conversando, no quiosque, na academia, fotografando o letreiro e entrando na igreja, e pombos que voam quando alguém chega perto.
+- Moradores venezuelanos cruzam a praça de bicicleta, em dupla ou sozinhos, conversando em espanhol. Nordestinos entre os moradores, com as falas deles.
+- Pessoas mais variadas: corpo, rosto, barba, cabelo grisalho e camisa listrada ou xadrez.
+- Pedestres e polícia falam em voz alta, com o jeito de falar da região.
+- Movimentos novos para andar, correr, pular, bater e nadar.
+
+**Carros**
+- Física nova: peso, suspensão, derrapagem, batida e objetos que saem voando.
+- Gol bolinha de duas portas, com motor AP, tração dianteira e quatro lugares, no trânsito, ao lado da praça e no código GOL. Quem dirige volta a aparecer dentro do carro.
+- Dentro do Fusca, os pés ficam no piso, as mãos no volante e a cabeça abaixo do teto.
+- Fuscas nas vagas da praça e menos engarrafamento.
+
+**Som**
+- Todos os sons refeitos: Fusca com partida e troca de marcha, buzina, porta, pneu e batida; passos por tipo de piso; sinos da Matriz batendo as horas; pássaros de dia, grilos de noite; chuva e menu.
+- O som vem do lugar certo, com distância, eco e abafamento.
+- Opções de áudio: volume geral e por grupo, e sem som.
+
+**Ajustes**
+- Mudar a qualidade do gráfico vale na hora, sem reiniciar.
+- A resolução se ajusta sozinha para buscar 60 quadros por segundo.
+- Carregamento mais leve e menos trabalho para a placa de vídeo, com a mesma imagem.
+- O corpo e a câmera não atravessam mais parede, nem bicicleta de morador.
+- Saíram as rádios, o parapente, o helicóptero, a bateira, o trator e o bate-papo escrito.
+
 ## 0.1.0-alpha.3 (22/12/2026)
 
 - Todas as árvores da praça agora são do Blender: sibipiruna, jerivá, ligustro, plátano, figueira e extremosa florida.

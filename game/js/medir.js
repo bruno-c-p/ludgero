@@ -12,11 +12,15 @@ export async function medir(T, frame, carga) {
   const some = (teste, f) => { const l = []; sc.traverse(o => { if (o.isMesh && o.visible && teste(o)) l.push([o, o.layers.mask]); }); return [() => l.forEach(([o]) => o.layers.mask = 0), () => l.forEach(([o, m]) => o.layers.mask = m)]; };
   const chave = o => { const m = Array.isArray(o.material) ? o.material[0] : o.material; return (m.customProgramCacheKey?.() || '').slice(1); }; // o jogo põe um k na frente do nome
   const luz = R.shadowMap, rt = post.rt, msaa0 = rt.samples, w = post.w, h = post.h, passe = post.pass.bind(post), msaa = n => { rt.samples = n; rt.dispose(); };
+  let cor0, amb;
   const VAR = {
     'sem sombra nova': [() => { luz.autoUpdate = false; }, () => { luz.autoUpdate = true; }],
     'sem pos': [() => { post.pass = (m, ...a) => { if (m === post.mf) passe(m, ...a); }; }, () => { delete post.pass; }],
     'sem oclusao': [() => { post.pass = (m, ...a) => { if (m !== post.mao && m !== post.mbl) passe(m, ...a); }; }, () => { delete post.pass; }],
     'sem msaa': [() => msaa(0), () => msaa(msaa0)],
+    'msaa 2': [() => msaa(2), () => msaa(msaa0)],
+    'cor de 32 bits': [() => { const t = rt.texture; cor0 = [t.type, t.format]; t.type = THREE.UnsignedInt101111Type; t.format = THREE.RGBFormat; rt.dispose(); }, () => { [rt.texture.type, rt.texture.format] = cor0; rt.dispose(); }], // metade da memória por amostra
+    'sem ambiente': [() => { amb = sc.environment; sc.environment = null; }, () => { sc.environment = amb; }],
     'meia resolucao': [() => { post.size(w >> 1, h >> 1); }, () => { post.size(w, h); }],
     'tela minima': [() => { post.size(w >> 3, h >> 3); }, () => { post.size(w, h); }], // sobra só processador, chamadas e vértices
     'cor lisa': [() => { sc.overrideMaterial = new THREE.MeshBasicMaterial({ color: 0x888888 }); }, () => { sc.overrideMaterial.dispose(); sc.overrideMaterial = null; }],

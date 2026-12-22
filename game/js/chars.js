@@ -20,7 +20,7 @@ export async function loadBodies(onp, R, Q = 1) {
   const abre = async (u, c) => { const b = await gunzip(u, c), dv = new DataView(b.buffer, b.byteOffset), n = dv.getUint32(0, true); return [JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), b.slice(4 + n)]; };
   const im = (u, k) => fetch(u).then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', ...(k < 1 ? { resizeWidth: 1024 * k, resizeHeight: 1536 * k, resizeQuality: 'high' } : {}) }));
   const fig = Array.from({ length: 15 }, (_, i) => { const n = String(i).padStart(2, '0'); return Promise.all([im(`./gente/${n}.webp`, Q ? 1 : .5), im(`./gente/n${n}.webp`, Q > 1 ? 1 : .5)]); });
-  const [[h, B], [q, C]] = await Promise.all([abre('gente/gente.json', onp), abre('data/vaca.json')]);
+  const [[h, B], [q, C]] = await Promise.all([abre('gente/gente.bin', onp), abre('data/vaca.bin')]);
   { const g = vacaG = new THREE.BufferGeometry(), nr = new Int8Array(C.buffer, q.nr, q.n * 4), r = new Uint8Array(C.buffer, q.r, q.n), rf = new Float32Array(q.n * 2); for (let i = 0; i < q.n; i++) { rf[i * 2] = r[i]; rf[i * 2 + 1] = 1; } g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(C.buffer, q.p, q.n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nr, 4, true)); g.setAttribute('aR', new THREE.BufferAttribute(rf, 2)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(C.buffer, q.ix, q.t), 1)); g.boundingSphere = new THREE.Sphere(new V3(0, 1, 0), 2.5); }
   NB = h.bones.length; D.pai = h.pai; h.bones.forEach((n, i) => I[n] = i); for (const k in NOME) BONES[k] = I[NOME[k]]; mascaras();
   for (const k in h.cl) { const c = h.cl[k], n = c.n, q3 = un(B, c.q, n, NB * 3, 1 / 16000), q4 = new Float32Array(n * NB * 4); for (let i = 0, a = 0, b = 0; i < n * NB; i++, a += 3, b += 4) { const x = q3[a], y = q3[a + 1], z = q3[a + 2]; q4[b] = x; q4[b + 1] = y; q4[b + 2] = z; q4[b + 3] = Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z)); } D.cl[k] = { nome: k, n, fps: c.fps, dur: n / c.fps, v: c.v, hq: c.hq, q: q4, r: un(B, c.r, n, 3, 1 / 8000) }; }
@@ -34,7 +34,7 @@ export async function loadBodies(onp, R, Q = 1) {
   for (const A of D.av) A.sola.dispara = A.sola.corre * .5;
   const tex = (b, s) => { const t = new THREE.Texture(b); t.flipY = false; t.colorSpace = s ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = [2, 4, 8][Q]; if (!s) t.format = THREE.RGFormat; t.needsUpdate = true; R && R.initTexture(t); b.close(); return t; };
   // as imagens abrem em segundo plano enquanto a cidade é montada; main.js espera por gentePronta() antes de criar o jogador
-  D.fim = async () => { for (let i = 0; i < 15; i++) { const [a, b] = await fig[i]; D.av[i].cor = tex(a, 1); D.av[i].nor = tex(b, 0); } };
+  const sobe = fig.map((f, i) => f.then(([a, b]) => { D.av[i].cor = tex(a, 1); D.av[i].nor = tex(b, 0); })); D.fim = () => Promise.all(sobe);
 }
 export const gentePronta = () => D.fim();
 const MAO = { L: [], R: [] }, M = {}; // listas de ossos por parte do corpo

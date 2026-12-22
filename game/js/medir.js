@@ -14,7 +14,7 @@ export async function medir(T, frame, carga) {
   const luz = R.shadowMap, rt = post.rt, msaa0 = rt.samples, w = post.w, h = post.h, passe = post.pass.bind(post), msaa = n => { rt.samples = n; rt.dispose(); };
   const VAR = {
     'sem sombra nova': [() => { luz.autoUpdate = false; }, () => { luz.autoUpdate = true; }],
-    'sem pos': [() => { post.pass = () => { }; }, () => { delete post.pass; }],
+    'sem pos': [() => { post.pass = (m, ...a) => { if (m === post.mf) passe(m, ...a); }; }, () => { delete post.pass; }],
     'sem oclusao': [() => { post.pass = (m, ...a) => { if (m !== post.mao && m !== post.mbl) passe(m, ...a); }; }, () => { delete post.pass; }],
     'sem msaa': [() => msaa(0), () => msaa(msaa0)],
     'meia resolucao': [() => { post.size(w >> 1, h >> 1); }, () => { post.size(w, h); }],

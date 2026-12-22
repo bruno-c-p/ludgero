@@ -49,23 +49,27 @@ function repouso(A) {
 // 0-5 mulheres, 6-14 homens. 6 é o jogador (camiseta clara listrada, bermuda e tênis).
 const JOGADOR = 6, HOMENS = [7, 8, 9, 10, 11, 12, 13, 14], MULHERES = [0, 1, 2, 3, 4, 5], VELHO = 8;
 const CAMISAS = [0xe4e1da, 0x2c4870, 0x8e2f2b, 0x2f5e44, 0x34363a, 0xc09a4c, 0x6f8496, 0xb97886, 0x447682, 0x75523a, 0xb5ad9b, 0x5c3b64, 0xd3d8dd, 0x98b0c2, 0x7c8465, 0xd98f6a], CALCAS = [0x2f4060, 0x232a36, 0x42546e, 0x5a6b80, 0x6f6452, 0x8d8573, 0x403c38, 0x51493f];
+// tons de pele do sul do Brasil: multiplicam a pele clara da foto. O cabelo loiro ou ruivo só fica em quem tem pele clara
+const PELES = [[1, 1, 1], [.84, .82, .79], [.63, .60, .555], [.42, .39, .355], [.255, .235, .215]], CAB_CLARO = { 0: 1, 4: 1, 5: 1, 13: 1 }, CABELOS = [[.30, .24, .20], [.20, .165, .15], [.42, .30, .22]];
+// altura da coxa sentada e da sola no clipe 'senta', medidas em cada corpo
+const SENTA = [.462, .424, .430, .435, .462, .46, .438, .452, .461, .47, .473, .451, .451, .46, .47];
 let ult = [];
 export function randomLook(r, o = {}) {
   const pm = o.hat === 'quepe', f = pm ? false : o.f ?? (o.hat === 'capacete' || o.hat === 'palha' ? r() < .2 : r() < .47); let av = o.av; if (av === undefined) { const L = pm ? [12, 9, 11] : f ? MULHERES : HOMENS.filter(i => o.hat !== 'palha' || i !== 13); for (let i = 0; i < 4; i++) { av = pick(r, L); if (!ult.includes(av)) break; } if (av === VELHO && r() < .4) av = pick(r, L); } ult.push(av); if (ult.length > 5) ult.shift();
   // uma parte fica com a roupa original; o resto troca o tom do pano, nunca da pele
-  const l = { av, s: .955 + r() * .075, shirt: r() < .3 ? null : pick(r, CAMISAS), pants: r() < .45 ? null : pick(r, CALCAS), hat: 0, oculos: +(r() < (av === VELHO ? .6 : .12)), k: r() * 9, fone: +(!pm && !o.hat && r() < .09), ...o }; if (av === VELHO && !o.shirt) l.shirt = null; if (o.hat === undefined && !f && r() < .16) l.hat = r() < .7 ? 'bone' : 'palha'; return l;
+  const l = { av, s: .955 + r() * .075, shirt: r() < .3 ? null : pick(r, CAMISAS), pants: r() < .45 ? null : pick(r, CALCAS), hat: 0, oculos: +(r() < (av === VELHO ? .6 : .12)), k: r() * 9, fone: +(!pm && !o.hat && r() < .09), ...o }; if (l.pele === undefined) { const u = r(); l.pele = u < .36 ? 0 : u < .60 ? 1 : u < .80 ? 2 : u < .93 ? 3 : 4; } if (l.cab === undefined) l.cab = l.pele > 1 || r() < .35 ? pick(r, CABELOS) : null; if (av === VELHO && !o.shirt) l.shirt = null; if (o.hat === undefined && !f && r() < .16) l.hat = r() < .7 ? 'bone' : 'palha'; return l;
 }
 
 // ---------- material: um por pessoa, com o mesmo programa ----------
 function material(A, l) {
-  const cor = c => new V3(...(c == null ? [1, 1, 1] : hex(c))), luz = m => Math.max(.02, m[0] * .2126 + m[1] * .7152 + m[2] * .0722), u = { uTop: { value: cor(l.shirt) }, uBot: { value: cor(l.pants) }, uTk: { value: new THREE.Vector4(l.shirt == null ? 0 : 1, l.pants == null ? 0 : 1, 1 / luz(A.med[0]), 1 / luz(A.med[1])) }, uCh: { value: new THREE.Vector4(9, 0, 0, 0) } };
+  const cor = c => new V3(...(c == null ? [1, 1, 1] : hex(c))), luz = m => Math.max(.02, m[0] * .2126 + m[1] * .7152 + m[2] * .0722), u = { uTop: { value: cor(l.shirt) }, uBot: { value: cor(l.pants) }, uTk: { value: new THREE.Vector4(l.shirt == null ? 0 : 1, l.pants == null ? 0 : 1, 1 / luz(A.med[0]), 1 / luz(A.med[1])) }, uCh: { value: new THREE.Vector4(9, 0, 0, 0) }, uPele: { value: new V3(...PELES[l.pele || 0]) }, uCab: { value: new V3(...(l.cab && CAB_CLARO[A.k] ? l.cab : l.pele > 1 ? [.7, .65, .62] : [1, 1, 1])) }, uTesta: { value: A.P[I.Head * 3 + 1] + A.cab[7] } };
   const m = std({ map: A.cor, normalMap: A.nor, normalScale: new THREE.Vector2(1.15, 1.15), roughness: .8, side: THREE.DoubleSide, alphaTest: .5, alphaToCoverage: true }, { key: 'avatar', u, vp: 'attribute vec4 aT; flat varying float vT; varying vec3 vL; uniform vec4 uCh;', vb: 'vT=aT.x; vL=position; if(position.y>uCh.x){ float k=smoothstep(uCh.x,uCh.x+.02,position.y); transformed.xz=mix(transformed.xz,uCh.yz+(transformed.xz-uCh.yz)*.86,k); transformed.y=mix(transformed.y,uCh.x+(transformed.y-uCh.x)*.8,k); }',
-    fp: 'flat varying float vT; varying vec3 vL; uniform vec3 uTop,uBot; uniform vec4 uTk; float gR,gK;',
+    fp: 'flat varying float vT; varying vec3 vL; uniform vec3 uTop,uBot,uPele,uCab; uniform vec4 uTk; uniform float uTesta; float gR,gK;',
     fc: `int T=int(vT+.5); gR=.86; gK=0.; vec3 b=diffuseColor.rgb; float n1=texture2D(uNoise,vL.xy*3.1+vL.z*2.3).r;
-      if(T==0){ vec2 tx=vMapUv*vec2(1024.,1536.), d1=dFdx(tx), d2=dFdy(tx); diffuseColor.a=min(1.,diffuseColor.a*(1.+.35*clamp(.5*log2(max(dot(d1,d1),dot(d2,d2))),0.,5.))); gR=.78; gK=2.; }
+      if(T==0){ vec2 tx=vMapUv*vec2(1024.,1536.), d1=dFdx(tx), d2=dFdy(tx); diffuseColor.a=min(1.,diffuseColor.a*(1.+.35*clamp(.5*log2(max(dot(d1,d1),dot(d2,d2))),0.,5.))); gR=.78; gK=2.; b*=uCab; }
       else { float m=clamp((1.-diffuseColor.a)*2.68,0.,1.); diffuseColor.a=1.; float g=dot(b,vec3(.2126,.7152,.0722));
         if(T==2) b=mix(b,uTop*(.12+.88*min(g*uTk.z,2.2)),m*uTk.x); if(T==3) b=mix(b,uBot*(.10+.90*min(g*uTk.w,2.4)),m*uTk.y);
-        if(T==4&&m<.5&&g<.12) gR=.55; if(T==5) gR=.07; else if(T==1||m<.4){ float s=max(b.r,1e-3), pele=smoothstep(1.18,1.4,b.r/max(b.g,1e-3))*smoothstep(.05,.16,g); gK=pele; gR=mix(T==1?.8:.6,.47+.1*n1,pele); } }
+        if(T==4&&m<.5&&g<.12) gR=.55; if(T==5) gR=.07; else if(T==1||m<.4){ float s=max(b.r,1e-3), pele=smoothstep(1.18,1.4,b.r/max(b.g,1e-3))*smoothstep(.05,.16,g); gK=pele; gR=mix(T==1?.8:.6,.47+.1*n1,pele); if(T!=4||m<.05){ vec3 tom=uPele; if(T==1){ float couro=smoothstep(.055,.085,vL.y-uTesta-max(0.,vL.z-.06)*.9)+smoothstep(-.01,-.05,vL.z)*smoothstep(-.06,-.02,vL.y-uTesta); tom=mix(uPele,uCab,clamp(couro,0.,1.)); pele=max(pele,clamp(couro,0.,1.)); } b*=mix(vec3(1.),tom,pele); } } }
       diffuseColor.rgb=b;`,
     fr: 'roughnessFactor=gR;',
     fl: `if(gK>.01&&gK<1.5){ float w=dot(inverseTransformDirection(normalize(vNormal),viewMatrix),uSun); reflectedLight.directDiffuse+=diffuseColor.rgb*uSunCol*vec3(.10,.028,.014)*smoothstep(-.2,.05,w)*(1.-smoothstep(.05,.5,w))*.28*gK; reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(1.05,.98,.95),gK); }
@@ -140,6 +144,18 @@ function pernas(A, q, r, k, dy, pe) {
     const ux = tx / d, uy = ty / d, uz = tz / d, ca = clamp((la * la + d * d - lb * lb) / (2 * la * d), -1, 1), sa = Math.sqrt(1 - ca * ca), e = ax * ux + ay * uy + az * uz; let nx = ax - e * ux, ny = ay - e * uy, nz = az - e * uz, n = Math.sqrt(nx * nx + ny * ny + nz * nz); if (n < .004) { nx += .004 * (1 - ux * uz); nz += .004; n = Math.sqrt(nx * nx + ny * ny + nz * nz); } nx /= n; ny /= n; nz /= n;
     const kx = (ux * ca + nx * sa) * la, ky = (uy * ca + ny * sa) * la, kz = (uz * ca + nz * sa) * la; qentre(g, 32, ax, ay, az, kx, ky, kz); qmul(g, 36, g, 32, g, 12); qentre(g, 32, bx, by, bz, tx - kx, ty - ky, tz - kz); qmul(g, 40, g, 32, g, 20); qinv(g, 44, g, 0); qmul(q, c * 4, g, 44, g, 36); qinv(g, 44, g, 36); qmul(q, j * 4, g, 44, g, 40); qinv(g, 44, g, 40); qmul(q, p * 4, g, 44, g, 28); }
 }
+// posição e giro de um osso no espaço da pessoa
+const CAD = {}, F_ = new Float32Array(64), cadeia = i => CAD[i] ||= (() => { const l = []; for (let k = D.pai[i]; k >= 0; k = D.pai[k]) l.unshift(k); return l; })();
+function fk(A, q, r, i, P, W) { let first = 1; for (const k of [...cadeia(i), i]) { if (first) { P[0] = r[0]; P[1] = r[1]; P[2] = r[2]; for (let j = 0; j < 4; j++) W[j] = q[k * 4 + j]; first = 0; continue; } qrot(F_, 0, W, 0, A.T[k * 3], A.T[k * 3 + 1], A.T[k * 3 + 2]); P[0] += F_[0]; P[1] += F_[1]; P[2] += F_[2]; qmul(F_, 4, W, 0, q, k * 4); for (let j = 0; j < 4; j++) W[j] = F_[4 + j]; } }
+// dobra um membro de dois ossos (c, j) até a ponta p chegar no alvo; (nx,ny,nz) é para onde aponta o joelho ou o cotovelo. planta = 1 mantém o giro da ponta no mundo
+const AP = [0, 0, 0], AW = new Float32Array(4);
+function alcanca(A, q, r, [c, j, p], X, Y, Z, nx, ny, nz, planta) {
+  const g = F_, T = A.T; fk(A, q, r, D.pai[c], AP, AW); for (let k = 0; k < 4; k++) g[8 + k] = AW[k]; qrot(g, 0, g, 8, T[c * 3], T[c * 3 + 1], T[c * 3 + 2]); const hx = AP[0] + g[0], hy = AP[1] + g[1], hz = AP[2] + g[2];
+  qmul(g, 12, g, 8, q, c * 4); qrot(g, 16, g, 12, T[j * 3], T[j * 3 + 1], T[j * 3 + 2]); qmul(g, 20, g, 12, q, j * 4); qrot(g, 24, g, 20, T[p * 3], T[p * 3 + 1], T[p * 3 + 2]); qmul(g, 28, g, 20, q, p * 4);
+  const ax = g[16], ay = g[17], az = g[18], bx = g[24], by = g[25], bz = g[26], la = Math.hypot(ax, ay, az), lb = Math.hypot(bx, by, bz); let ux = X - hx, uy = Y - hy, uz = Z - hz, d = Math.hypot(ux, uy, uz); ux /= d; uy /= d; uz /= d; d = clamp(d, Math.abs(la - lb) + .02, (la + lb) * .995);
+  const ca = clamp((la * la + d * d - lb * lb) / (2 * la * d), -1, 1), sa = Math.sqrt(1 - ca * ca), e = nx * ux + ny * uy + nz * uz; nx -= e * ux; ny -= e * uy; nz -= e * uz; const n = Math.hypot(nx, ny, nz) || 1, kx = (ux * ca + nx / n * sa) * la, ky = (uy * ca + ny / n * sa) * la, kz = (uz * ca + nz / n * sa) * la;
+  qentre(g, 32, ax, ay, az, kx, ky, kz); qmul(g, 36, g, 32, g, 12); qrot(g, 48, g, 32, bx, by, bz); qmul(g, 44, g, 32, g, 20); qentre(g, 32, g[48], g[49], g[50], ux * d - kx, uy * d - ky, uz * d - kz); qmul(g, 40, g, 32, g, 44); qinv(g, 44, g, 8); qmul(q, c * 4, g, 44, g, 36); qinv(g, 44, g, 36); qmul(q, j * 4, g, 44, g, 40); if (planta) { qinv(g, 44, g, 40); qmul(q, p * 4, g, 44, g, 28); }
+}
 const RODA = { idle: ['parado', 'parado2', 'olha', 'espera'], fala: ['fala', 'fala2', 'fala3'], ouve: ['ouve', 'ouve', 'parado2', 'ri'] }, CLIPE = { fone: 'fone', oi: 'oi', banco: 'senta', ouve: 'ouve' }, COD = { air: 1, fall: 1, sit: 1, moto: 1, glide: 1, swim: 1, aim: 1, up: 1, down: 1, dance: 1 };
 let ti, tj, tr = new Float32Array(3), foneG, foneM;
 export class Human {
@@ -154,6 +170,7 @@ export class Human {
     if (look.hat && hats[look.hat]) { let hm = hats.m; if (look.hat === 'bone' || look.hat === 'capacete') { hm = this.hm = hats.m.clone(); hook(hm, { key: 'chapeu' }); hm.color.set(look.hatC ?? pick(R, [0x24406e, 0x8f2a26, 0x26282b, 0xe9e7e2, 0x2c5a40, 0xb9b2a0])); if (look.hat === 'capacete') hm.roughness = .25; }
       const cz = (cb[2] + cb[5]) / 2, x = Math.max(.93, Math.min(1.12, (cb[3] - cb[0]) / 2 / .0905 * .98)), z = Math.max(.93, (cb[5] - cb[2]) / 2 / .1085 * .97); this.hat = por(look.hat, hm, h => { if (look.hat === 'capacete') { h.position.set(0, eY - .095, cz - .005); h.scale.setScalar(1.05); } else { const q = look.hat === 'quepe' ? .92 : 1; h.scale.set(x * q, q, z * q); h.position.set(0, eY + .050 - .150 * q, cz + .012 * z); } }); const b = A.P, i = I.Head * 3, bala = look.hat === 'capacete' ? -.03 : .046; this.mat.userData.u.uCh.value.set(b[i + 1] + eY + bala, b[i], b[i + 2] + cz, 0); }
     if ((look.oculos || look.escuros) && look.hat !== 'capacete') this.oc = por(look.escuros ? 'escuros' : 'oculos', look.escuros ? hats.lente ||= std({ vertexColors: true, roughness: .16, side: THREE.DoubleSide }, { key: 'chapeu' }) : hats.m, h => { h.position.set(0, eY + .001, eZ + (look.escuros ? .010 : .004)); h.scale.set(look.escuros ? 1.1 : 1.03, look.escuros ? 1.18 : 1.03, 1.06); });
+    if (this.oc) this.oc.castShadow = false;
     // estado do movimento
     this.q = A.Q.slice(); this.b = A.Q.slice(); this.s0 = A.Q.slice(); this.r = Float32Array.from([0, A.hq, 0]); this.rb = this.r.slice(); this.rs = this.r.slice(); this.w = 1; this.dw = .25; this.a = new Float32Array(N); this.at = new Float32Array(N); this.ph = R(); this.t = R() * 20; this.time = R() * 40; this.st = 'idle'; this.punch = 0; this.vv = 0; this.ry = 0; this.pis = 1 + R() * 3; this.anda = pick(R, A.s === 'm' ? ['anda', 'anda2', 'anda2', 'devagar'] : ['anda', 'anda2', 'anda', 'rapido']); if (jog) this.anda = 'anda2'; this.o = { k: this.k, L: A.L }; this.acena = R() < .4; this.oz = 0; this.oy = 0; ti ||= new Float32Array(NB * 4); tj ||= new Float32Array(NB * 4); this.update(1e-3, 'idle'); this.w = 1; this.passo();
   }
@@ -172,14 +189,15 @@ export class Human {
   update(dt, st, speed = 0, p = {}) {
     this.time += dt; const o = this.o, A = this.A; let v = speed / (this.look.s || 1); const ry = this.g.rotation.y, gi = clamp(Math.abs(wrapA(ry - this.ry)) / Math.max(dt, .001), 0, 6); this.ry = ry; this.giro = lerp(this.giro || 0, gi, 1 - Math.exp(-dt * 8)); o.time = this.time; o.steer = p.steer; o.pitch = p.pitch; o.carry = 0; o.punch = 0;
     if (st === 'idle' && this.giro > .7) { st = 'walk'; v = .30 + this.giro * .09; } // vira pisando, sem girar no próprio eixo
-    if (st === 'idle' && !this.jog && this.acena && this.dist < 3.4 && this.ac === undefined) this.ac = this.clip('oi').dur - .4; if (this.ac > 0) { this.ac -= dt; if (st === 'idle') st = 'oi'; } else if (this.dist > 14) this.ac = undefined;
+    if (st === 'idle' && !this.jog && this.acena && !p.ik && this.dist < 3.4 && this.ac === undefined) this.ac = this.clip('oi').dur - .4; if (this.ac > 0) { this.ac -= dt; if (st === 'idle') st = 'oi'; } else if (this.dist > 14) this.ac = undefined;
     const novo = st !== this.st; this.st = st; const an = st === 'walk' || st === 'run'; if (st !== 'idle' && st !== 'chat') this.L = 0;
     if (an) { this.vv = lerp(this.vv < .2 ? v : this.vv, v, 1 - Math.exp(-dt * 12)); this.muda('anda', this.ch === 'air' ? .15 : .22); this.gait(Math.max(.25, this.vv), dt); if (this.look.fone && this.vv < 1.8) { amostra(this.clip('fone'), this.time, A, ti, tr); this.parte([M.ombroR]); } }
     else {
       this.vv = 0; if (st === 'swim') this.ph += dt * (.35 + speed * .25);
       if (st === 'idle' && this.look.fone) st = 'fone'; let c;
       if (st === 'idle') c = this.roda('idle', dt); else if (st === 'chat') { const f = (this.time * .11 + (this.vez ?? this.k)) % 1 < (this.vez === undefined ? .6 : .5); c = this.roda(f ? 'fala' : 'ouve', dt); } else if (CLIPE[st]) { if (novo) this.t = st === 'oi' ? 0 : this.time; else this.t += dt; c = this.clip(CLIPE[st]); this.muda(st, .35); }
-      if (c) { amostra(c, this.t, A, this.b, this.rb); this.rb[1] -= st === 'banco' ? 0 : A.sola[c.nome.slice(2)]; if (st === 'banco') this.rb[1] += .02; }
+      if (c) { amostra(c, this.t, A, this.b, this.rb); this.rb[1] -= st === 'banco' ? 0 : A.sola[c.nome.slice(2)]; if (st === 'banco') { if (p.assento === undefined) this.rb[1] += .02; else if (p.vez !== undefined) { // conversa sentada: pernas do clipe sentado, tronco e braços de quem fala
+        const fa = (this.time * .11 + p.vez) % 1 < .5; this.fw = clamp((this.fw || 0) + (fa ? dt : -dt) * 1.6); if (this.fw > 0) { if (this.fw < .02 || !this.fc) this.fc = pick(Math.random, RODA.fala); amostra(this.clip(this.fc), this.time, A, ti, tr); const w = this.fw * this.fw * (3 - 2 * this.fw); this.parte([M.torso, M.ombroL, M.ombroR], w * .9); } } } }
       else if (st === 'sit' && !p.carro) { this.muda('sit', .3); amostra(this.clip('senta'), this.time, A, this.b, this.rb); this.codigo('sit', dt, novo); converte(this.a, A, ti, tr); this.parte([M.ombroL, M.ombroR]); this.rb[1] = ASS; this.rb[2] = 0; }
       else { const s = COD[st] ? st : 'air'; this.muda(p.carro ? 'carro' : s, s === 'down' ? .22 : s === 'air' ? .14 : .25); this.codigo(s, dt, novo); if (p.carro) { this.a[1] = -.05; this.a[4] = .02; this.a[0] = -.065; this.a[19] = this.a[23] = .52; this.a[17] = this.a[21] = -1.38; this.a[20] = this.a[24] = -.05; } converte(this.a, A, this.b, this.rb); if (s === 'sit' || s === 'moto') this.rb[1] += ASS - A.hq; }
     }
@@ -190,11 +208,20 @@ export class Human {
     const alvo = p.olha ?? 0; this.oy += (clamp(alvo, -.9, .9) - this.oy) * (1 - Math.exp(-dt * 4)); if (Math.abs(this.oy) > .01) { const q = this.b; this.b = this.q; this.curva(I.Neck, this.oy * .4, 0); this.curva(I.Head, this.oy * .5, 0); this.b = q; }
     if (this.nv < 2) { this.pis -= dt; const x = this.pis, f = st === 'down' && this.morto ? 1 : x < .16 && x > 0 ? 1 - Math.abs(x - .08) / .08 : 0; if (x < 0) this.pis = Math.random() < .15 ? .3 : 1.8 + Math.random() * 3.6; if (f > 0) { const q = this.b; this.b = this.q; for (const n of PALP) this.curva(I[n], f * PISCA); this.b = q; } }
     if (this.look.fone && !this.fo && this.nv < 2) this.fo = fone(this.bone('handR')); if (this.fo) this.fo.visible = this.nv < 2 && (st === 'fone' || an && this.vv < 1.8);
+    if (this.oc) this.oc.visible = this.nv < 2; if (p.assento !== undefined || p.ik) this.papel(p);
     this.passo();
   }
   passo() { const q = this.q, B = this.bones; for (let i = 0; i < NB; i++) { const b = B[i]; b.quaternion.set(q[i * 4], q[i * 4 + 1], q[i * 4 + 2], q[i * 4 + 3]); b.updateMatrix(); } B[0].position.set(this.r[0], this.r[1], this.r[2]); B[0].updateMatrix(); }
+  // papel da pessoa na cena: assento (altura do banco), pés e mãos em pontos fixos (metros, no espaço da pessoa), mão fechada, tronco inclinado
+  papel(p) {
+    const A = this.A, q = this.q, r = this.r, e = 1 / (this.look.s || 1), k = p.ik; let sola = 0, tz = 0;
+    if (p.assento !== undefined) { const so = A.s === 'f' ? -.134 : -.047; for (let l = 0; l < 2; l++) { fk(A, q, r, M.pe[l][2], AP, AW); X_['p' + l] = [AP[0], AP[1] - so, AP[2] + (A.s === 'f' ? .06 : 0)]; } r[1] += p.assento * e - SENTA[A.k]; for (let l = 0; l < 2; l++) { const v = X_['p' + l]; alcanca(A, q, r, M.pe[l], v[0], v[1], v[2], v[0] * .6, .5, 1, 1); } }
+    if (!k) return; if (k.y) r[1] += k.y * e; if (k.z) r[2] += k.z * e; if (k.incl) { const b = this.b; this.b = q; this.curva(I.Spine1, k.incl); this.curva(I.Neck, -k.incl * .7); this.b = b; } if (k.cab) { const b = this.b; this.b = q; this.curva(I.Neck, k.cab * .4); this.curva(I.Head, k.cab * .6); this.b = b; }
+    if (k.pL) alcanca(A, q, r, M.pe[0], k.pL[0] * e, k.pL[1] * e, k.pL[2] * e, .15, .1, 1, 1); if (k.pR) alcanca(A, q, r, M.pe[1], k.pR[0] * e, k.pR[1] * e, k.pR[2] * e, -.15, .1, 1, 1);
+    for (const [s, n, m] of [[1, 'L', k.mL], [-1, 'R', k.mR]]) if (m) { alcanca(A, q, r, [I[n + ' UpperArm'], I[n + ' Forearm'], I[n + ' Hand']], m[0] * e, m[1] * e, m[2] * e, s * (k.fora ?? .5), -.8, -.35, 0); const f = k.fecha ?? .3; G_[52] = G_[53] = 0; G_[54] = S(f / 2); G_[55] = Math.cos(f / 2); for (const i of MAO[n]) if (n !== 0 && !h_[i].p) qmul(q, i * 4, A.Q, i * 4, G_, 52); }
+  }
   bone(n) { if (this.anc[n]) return this.anc[n]; const i = BONES[n], a = new THREE.Object3D(), F = this.A.F; a.quaternion.set(-F[i * 4], -F[i * 4 + 1], -F[i * 4 + 2], F[i * 4 + 3]); this.bones[i].add(a); return this.anc[n] = a; }
 }
 const SG = [1, 1, 1], PALP = ['LEyeBlinkTop', 'REyeBlinkTop'], PISCA = -.42, ASS = .905;
-function fone(p) { foneM ||= std({ color: 0x15161a, roughness: .25 }, { key: 'fone' }); foneG ||= new THREE.BoxGeometry(.012, .145, .07); const m = new THREE.Mesh(foneG, foneM); m.position.set(.035, -.085, .015); p.add(m); return m; }
+export function fone(p) { foneM ||= std({ color: 0x15161a, roughness: .25 }, { key: 'fone' }); foneG ||= new THREE.BoxGeometry(.012, .145, .07); const m = new THREE.Mesh(foneG, foneM); m.position.set(.035, -.085, .015); p.add(m); return m; }
 let cowM; export function mkCow(r) { cowM ||= [0, 1].map(k => std({ roughness: .85 }, { key: 'vaca', u: { cA: { value: new THREE.Vector3(...hex(k ? 0x6a3218 : 0x14110f)) } }, vp: 'attribute vec2 aR; varying float vR; varying vec3 vL;', vb: `vR=aR.x; vL=position; float ph=modelMatrix[3].x+modelMatrix[3].z; float gz=smoothstep(-.2,.5,sin(uTime*.13+ph)); float n=smoothstep(.45,1.1,position.z); transformed.y-=n*gz*(.75+.45*(position.z-1.)); transformed.z-=n*gz*.12; float tl=smoothstep(-.86,-1.,position.z)*smoothstep(1.3,.6,position.y); transformed.x+=tl*sin(uTime*1.7+ph)*.16;`, fp: 'varying float vR; varying vec3 vL; uniform vec3 cA;', fc: 'float w=step(vR,.5); diffuseColor.rgb=vR<.5?vec3(.78,.74,.68):vR<1.5?cA:vR<2.5?vec3(.62,.36,.30):vR<3.5?vec3(.05,.04,.035):vec3(.6,.55,.42); diffuseColor.rgb*=.75+.4*texture2D(uNoise,vL.zy*.8).r;' })); const m = new THREE.Mesh(vacaG, r() < .75 ? cowM[0] : cowM[1]); m.castShadow = m.receiveShadow = true; m.scale.setScalar(.92 + r() * .16); return m; }

@@ -9,7 +9,7 @@ export async function glb(url) {
   const r = await fetch(url); if (!r.ok) throw Error(url + ' ' + r.status); const b = await r.arrayBuffer(), d = new DataView(b), n = d.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, n))), o = 28 + n;
   const ler = i => { const a = J.accessors[i], v = J.bufferViews[a.bufferView], T = TIPO[a.componentType], c = NC[a.type], ini = o + (v.byteOffset || 0) + (a.byteOffset || 0), tam = a.count * c, passo = v.byteStride; let q; if (passo && passo !== c * T.BYTES_PER_ELEMENT) { q = new T(tam); for (let k = 0; k < a.count; k++) q.set(new T(b.slice(ini + k * passo, ini + k * passo + c * T.BYTES_PER_ELEMENT)), k * c); } else q = new T(b.slice(ini, ini + tam * T.BYTES_PER_ELEMENT)); return new THREE.BufferAttribute(q, c, !!a.normalized); };
   const img = await Promise.all(J.images.map(async q => { const v = J.bufferViews[q.bufferView]; return createImageBitmap(new Blob([new Uint8Array(b, o + (v.byteOffset || 0), v.byteLength)], { type: q.mimeType }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }));
-  return { nos: Object.fromEntries(J.nodes.map(q => [q.name, J.meshes[q.mesh].primitives[0]])), ler, img: Object.fromEntries(J.images.map((q, i) => [q.name, img[i]])) };
+  return { extras: J.extras, nos: Object.fromEntries(J.nodes.map(q => [q.name, J.meshes[q.mesh].primitives[0]])), ler, img: Object.fromEntries(J.images.map((q, i) => [q.name, img[i]])) };
 }
 // mipmaps do recorte: mantêm a área coberta e puxam a cor da folha para fora dela, senão a copa some de longe ou ganha borda clara. A conta roda em mips_w.js, fora da linha principal
 const OP = [], FILA = new Map(); let vez = 0;

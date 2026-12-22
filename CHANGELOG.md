@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.2.1 (22/12/2026)
+
+- Na tela dos amigos, quem anda de bicicleta aparece no lugar certo, sem atraso.
+
 ## 0.2.0 (22/12/2026)
 
 **Jogar com amigos**

@@ -12,27 +12,28 @@ const frente = x => ({ em: [x, 0, -.13], quadril: .505, costas: .32, curva: .32,
 export const LUGARES = [{ ...frente(.29), volante: [.30, .955, .30, .195] }, frente(-.29), tras(.27), tras(-.27)];
 // Gol "bolinha" 1.6: motor AP na frente, tração dianteira
 export const CORES_GOL = { verde: 0x0a5236, branco: 0xe9e9e4, prata: 0xb4b8ba, vermelho: 0xa3141a, cinza: 0x5a6066, preto: 0x131417, azul: 0x1d3f78, vinho: 0x4e1220 };
-export const FICHA_GOL = { nome: 'Gol bolinha', L: 3.81, w: .82, wb: 2.47, zf: 1.04, r: .29, tw: .168, y0: .25, h: 1.41, v: 47, acc: 4.0, grip: .97, m: 935, dianteira: 1, gl: [-1.55, 1.0], sg: [-1.2, .55], hx: .82, idade: .3, cols: Object.values(CORES_GOL) };
-const frenteG = x => ({ em: [x, 0, -.13], quadril: .47, costas: .36, curva: .32, pe: [.10, .30, .56, .35] }), trasG = x => ({ em: [x, 0, -.86], quadril: .46, costas: .42, curva: .60, pe: [.10, .30, -.42, 0] });
+export const FICHA_GOL = { nome: 'Gol bolinha', L: 3.81, w: .82, wb: 2.47, zf: 1.04, r: .29, tw: .168, y0: .25, h: 1.41, v: 44, acc: 3.7, grip: .97, m: 935, dianteira: 1, gl: [-1.55, 1.0], sg: [-1.2, .55], hx: .82, idade: .3, cols: Object.values(CORES_GOL), metal: ['verde', 'prata', 'cinza', 'azul', 'vinho'].map(k => CORES_GOL[k]) };
+const frenteG = x => ({ em: [x, 0, -.13], quadril: .425, costas: .36, curva: .32, pe: [.10, .30, .56, .35] }), trasG = x => ({ em: [x, 0, -.86], quadril: .415, costas: .42, curva: .60, pe: [.10, .30, -.42, 0] });
 export const LUGARES_GOL = [{ ...frenteG(.335), volante: [.335, .905, .335, .185] }, frenteG(-.335), trasG(.30), trasG(-.30)];
 const CARROS = { fusca: { ficha: FICHA, lugares: LUGARES }, gol: { ficha: FICHA_GOL, lugares: LUGARES_GOL } };
 const VP = 'attribute vec4 aP; varying vec4 vP; varying vec3 vCar; varying vec4 vCor;', VB = 'vP=aP; vCar=position; vCor=aCor;';
-const FP = `varying vec4 vP; varying vec3 vCar; varying vec4 vCor; uniform vec3 uC; uniform float uBr,uHL,uRe,uDmg,uSi,uIda; uniform vec2 uPi; uniform vec4 uPlaca; uniform sampler2D uPlacas;
+const FP = `varying vec4 vP; varying vec3 vCar; varying vec4 vCor; uniform vec3 uC; uniform float uBr,uHL,uRe,uDmg,uSi,uIda,uMet; uniform vec2 uPi; uniform vec4 uPlaca; uniform sampler2D uPlacas;
 float R=.5,Me=0.,CC=0.; vec3 Em=vec3(0.);
 float ch_(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float cn_(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(ch_(i),ch_(i+vec3(1,0,0)),f.x),mix(ch_(i+vec3(0,1,0)),ch_(i+vec3(1,1,0)),f.x),f.y),mix(mix(ch_(i+vec3(0,0,1)),ch_(i+vec3(1,0,1)),f.x),mix(ch_(i+vec3(0,1,1)),ch_(i+vec3(1,1,1)),f.x),f.y),f.z);}
 `;
-// tipos: 0 comum, 1 pintura, 2 farol, 3 lanterna, 4 pisca, 5 mostrador, 6 roda, 7 placa, 8 lente, 9 ré
+// tipos: 0 comum, 1 pintura, 2 farol, 3 lanterna, 4 pisca, 5 mostrador, 6 roda, 7 placa, 8 lente, 9 ré, 10 refletor atrás de lente frisada
 const FC = `int kd=int(vP.w*255.+.5); vec3 c=pow(vCor.rgb,vec3(2.2)); R=vP.x; Me=vP.y; CC=vP.z; float n_=cn_(vCar*7.+uSi)*.55+cn_(vCar*23.+uSi)*.30+cn_(vCar*90.)*.15;
-if(kd==1){ c=uC; float e=cn_(vec3(vCar.x*60.,vCar.y*4.,vCar.z*60.)); float s=(smoothstep(.60,.24,vCar.y+n_*.2-.06)*.6+smoothstep(.55,.9,e)*.04+n_*.04)*uIda; c=mix(c,vec3(.23,.165,.115)*(.75+n_*.4),s); R=mix(R,.95,s); CC*=1.-s*.95;
+if(kd==1){ c=uC*(1.+uMet*(.35+(ch_(floor(vCar*900.))-.5)*.5)); Me=uMet; R=mix(R,.30,uMet); float e=cn_(vec3(vCar.x*60.,vCar.y*4.,vCar.z*60.)); float s=(smoothstep(.60,.24,vCar.y+n_*.2-.06)*.6+smoothstep(.55,.9,e)*.04+n_*.04)*uIda; c=mix(c,vec3(.23,.165,.115)*(.75+n_*.4),s); R=mix(R,.95,s); CC*=1.-s*.95;
   if(uDmg>.02){ float k=cn_(vCar*vec3(5.,34.,5.)+uSi*3.)*.62+cn_(vCar*vec3(26.,90.,26.))*.38, z=cn_(vCar*2.1+uSi*5.), a=smoothstep(.0,.05,k-(.80-uDmg*.22*z*1.6)); c=mix(c,vec3(.16,.155,.15),a*.8); R=mix(R,.7,a); CC*=1.-a; c*=1.-uDmg*.25*n_; } }
 else if(kd==6){ float s=(.03+n_*n_*.13)*uIda*1.8; c=mix(c,vec3(.16,.145,.13)*(.75+n_*.4),s); R=mix(R,.95,s); }
 else if(kd==7){ vec3 t=texture2D(uPlacas,uPlaca.xy+vCor.xy*uPlaca.zw).rgb; c=t; Em+=t*uHL*.10*step(vCar.z,0.); }
 else if(kd==2) Em+=vec3(1.,.90,.72)*uHL*2.2;
+else if(kd==10){ float s=abs(fract(vCar.x*118.)*2.-1.), t=abs(fract((vCar.y-.7)*24.)*2.-1.); c*=.68+.32*smoothstep(.1,.9,s)*(.75+.25*t); R=.16+.3*s; Em+=vec3(1.,.90,.72)*uHL*(1.2+1.6*s); }
 else if(kd==8) Em+=vec3(1.,.92,.78)*uHL*5.;
 else if(kd==3) Em+=vec3(1.,.012,.006)*(.03+uHL*.5+uBr*2.2);
 else if(kd==9) Em+=vec3(1.,.96,.9)*uRe*2.;
-else if(kd==5) Em+=c*uHL*.25;
+else if(kd==5){ vec2 d=vec2(.07*sign(vCar.x-.335)-vCar.x+.335,(vCar.y-.932)*1.05); float q=length(d),a=atan(d.x,-d.y),k=abs(a), t=step(.62,k)*step(.0215,q)*step(q,.0285)*step(.6,abs(fract(a*3.183)*2.-1.)), pt=step(abs(d.x*.6-d.y*.8),.0012)*step(d.x*.8+d.y*.6,.004)*step(q,.024); c=mix(vec3(.012),vec3(.8),t); c=mix(c,vec3(.8,.12,.02),pt); Em+=c*uHL*.6; }
 else if(kd==4) Em+=vec3(1.,.30,.02)*(.03+(vCar.x>0.?uPi.x:uPi.y)*6.);
 if(uWet>.01&&kd<7) R=mix(R,min(R,.22),uWet*.7);
 diffuseColor.rgb=c;`;
@@ -69,7 +70,7 @@ const malha = (g, m, vidro) => { const x = new THREE.Mesh(g, m); x.receiveShadow
 let mudo = null; const sombra = G => { const x = new THREE.Mesh(G.inteiro2, mudo ||= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, shadowSide: THREE.BackSide })); x.castShadow = true; x.renderOrder = -1; return x; };
 export function mkCarro(nome, cor, sd = Math.random() * 9, { placa } = {}) {
   if (!MOD[nome]) throw Error('Frota.carrega() antes de mkCarro()'); const { G, EIXO } = MOD[nome], { ficha: S, lugares } = CARROS[nome], i = placa ?? Math.floor(sd * 997) % PLACAS.length, C = new THREE.Color(cor ?? S.cols[Math.floor(sd * 131) % S.cols.length]);
-  const u = { uC: { value: C }, uBr: { value: 0 }, uHL: { value: 0 }, uRe: { value: 0 }, uPi: { value: new THREE.Vector2() }, uDmg: { value: 0 }, uSi: { value: sd }, uIda: { value: (.25 + (sd * 7.3 % 1) * .5) * S.idade * 2 }, uPlaca: { value: new THREE.Vector4(i % PX / PX, 1 - ((i / PX | 0) + 1) / PY, 1 / PX, 1 / PY) }, uPlacas: { value: placas() } };
+  const u = { uC: { value: C }, uBr: { value: 0 }, uHL: { value: 0 }, uRe: { value: 0 }, uMet: { value: S.metal?.includes(cor ?? C.getHex()) ? .62 : 0 }, uPi: { value: new THREE.Vector2() }, uDmg: { value: 0 }, uSi: { value: sd }, uIda: { value: (.25 + (sd * 7.3 % 1) * .5) * S.idade * 2 }, uPlaca: { value: new THREE.Vector4(i % PX / PX, 1 - ((i / PX | 0) + 1) / PY, 1 / PX, 1 / PY) }, uPlacas: { value: placas() } };
   const mp = mat(u, 'P'), mv = mat(u, 'V'), ml = mat(u, 'L'), g = new THREE.Group(), perto = new THREE.Group(), body = new THREE.Group(); g.name = nome;
   const dois = (a, b) => { const l = new THREE.LOD(); l.addLevel(a, 0); l.addLevel(b, NIVEL.detalhe, .08); return l; }, gr = n => { const x = new THREE.Group(); x.add(malha(G['corpo' + n], mp), malha(G['vidro' + n], mv, 1)); return x; }; body.add(dois(gr(0), gr(1)), sombra(G)); perto.add(body);
   // ordem das rodas igual à do jogo: dianteiras primeiro. children[0] gira em X, o grupo esterça em Y

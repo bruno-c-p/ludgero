@@ -5,7 +5,7 @@ for (const e of document.querySelectorAll('[data-ver]')) e.textContent = 'versã
 
 // carregamento: número ao lado da barra e dicas que se revezam
 const barf = $('barf'), pct = $('pct'); new MutationObserver(() => { pct.textContent = Math.round(parseFloat(barf.style.width) || 0) + '%'; }).observe(barf, { attributes: true, attributeFilter: ['style'] });
-const DICAS = ['F entra em qualquer veículo, até no helicóptero.', 'M abre o mapa. Clica num lugar e aperta Enter pra ir direto pra lá.', 'C troca a câmera. A roda do mouse aproxima e afasta.', 'Dentro do carro, L liga o farol e H buzina.', 'Se o jogo travar, vai em Opções e escolhe Leve.', 'Digita FUSCA no meio do jogo pra ver o que acontece.'];
+const DICAS = ['F entra e sai do carro, da moto e da bicicleta.', 'M abre o mapa. Clica num lugar e aperta Enter pra ir direto pra lá.', 'C troca a câmera. A roda do mouse aproxima e afasta.', 'Dentro do carro, L liga o farol e H buzina.', 'Se o jogo travar, vai em Opções e escolhe Leve.', 'Digita FUSCA no meio do jogo pra ver o que acontece.'];
 let nd = 0; const tip = $('tip'), td = setInterval(() => { if ($('loading').style.display === 'none') return clearInterval(td); tip.style.opacity = 0; setTimeout(() => { tip.textContent = DICAS[++nd % DICAS.length]; tip.style.opacity = 1; }, 300); }, 4500);
 
 // abas: marca o botão da aba aberta e fecha tudo quando o menu some

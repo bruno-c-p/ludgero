@@ -12,7 +12,7 @@ export function maciça(o, m) {
   const g = o.isMesh ? o.geometry : o; if (o.isMesh) { o.updateWorldMatrix(true, false); m = o.matrixWorld; } if (!g.attributes.position?.count) return;
   if (!g.boundingBox) g.computeBoundingBox(); const b = B3.copy(g.boundingBox).applyMatrix4(m), e = { g, m: m.clone(), x0: b.min.x, y0: b.min.y, z0: b.min.z, x1: b.max.x, y1: b.max.y, z1: b.max.z, cel: null, i: 0, visto: 0 };
   for (let i = Math.floor(e.x0 / QUADRA); i <= Math.floor(e.x1 / QUADRA); i++) for (let j = Math.floor(e.z0 / QUADRA); j <= Math.floor(e.z1 / QUADRA); j++) { const k = chave(i, j), l = quadras.get(k); l ? l.push(e) : quadras.set(k, [e]); }
-  if (o.isMesh) o.corpo = e;
+  if (o.isMesh) o.corpo = e; return e; // e.off = 1: saiu do lugar (lixeira derrubada), não segura ninguém
 }
 export function semCorpo(o) { const e = o.corpo; if (!e) return; o.corpo = null; prontas.delete(e); for (let i = Math.floor(e.x0 / QUADRA); i <= Math.floor(e.x1 / QUADRA); i++) for (let j = Math.floor(e.z0 / QUADRA); j <= Math.floor(e.z1 / QUADRA); j++) { const l = quadras.get(chave(i, j)), k = l ? l.indexOf(e) : -1; if (k >= 0) l.splice(k, 1); } }
 // separa os triângulos por célula de 2 m; n limita quantos por vez, para não engasgar o quadro
@@ -39,7 +39,7 @@ const T = []; let nT = 0, caixas = [], troncos = [], quem = null; // T: triângu
 function junta(x, z, r, y0, y1) {
   nT = 0; const q = new Set(); for (let i = Math.floor((x - r) / QUADRA); i <= Math.floor((x + r) / QUADRA); i++) for (let j = Math.floor((z - r) / QUADRA); j <= Math.floor((z + r) / QUADRA); j++) { const l = quadras.get(chave(i, j)); if (l) for (const e of l) q.add(e); }
   for (const e of q) {
-    if (x + r < e.x0 || x - r > e.x1 || z + r < e.z0 || z - r > e.z1 || y1 < e.y0 || y0 > e.y1) continue; if (!e.ok) indexa(e); e.visto = vez; const p = e.p, i0 = Math.floor((x - r) / CEL), j0 = Math.floor((z - r) / CEL);
+    if (e.off || x + r < e.x0 || x - r > e.x1 || z + r < e.z0 || z - r > e.z1 || y1 < e.y0 || y0 > e.y1) continue; if (!e.ok) indexa(e); e.visto = vez; const p = e.p, i0 = Math.floor((x - r) / CEL), j0 = Math.floor((z - r) / CEL);
     for (let i = i0; i <= Math.floor((x + r) / CEL); i++) for (let j = j0; j <= Math.floor((z + r) / CEL); j++) { const l = e.cel.get(chave(i, j)); if (l) for (let k = 0; k < l.length; k += 3) {
       const a = l[k], b = l[k + 1], c = l[k + 2], ya = p[a + 1], yb = p[b + 1], yc = p[c + 1]; if (ya > y1 && yb > y1 && yc > y1 || ya < y0 && yb < y0 && yc < y0) continue; const xa = p[a], xb = p[b], xc = p[c]; if (xa > x + r && xb > x + r && xc > x + r || xa < x - r && xb < x - r && xc < x - r) continue; const za = p[a + 2], zb = p[b + 2], zc = p[c + 2]; if (za > z + r && zb > z + r && zc > z + r || za < z - r && zb < z - r && zc < z - r) continue;
       const mi = Math.min(xa, xb, xc), mj = Math.min(za, zb, zc); if (Math.max(i0, Math.floor(mi / CEL)) !== i || Math.max(j0, Math.floor(mj / CEL)) !== j) continue; // uma vez só, na primeira célula
@@ -129,7 +129,7 @@ const RA = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]], tr = new Float64Array(5),
 export function vista(ax, ay, az, bx, by, bz) {
   const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz); if (L < .05) return 1; const h = Math.hypot(dx, dz) || 1e-6, ux = dz / h * LARGO, uz = -dx / h * LARGO, vx = -dx * dy / (h * L) * LARGO, vy = h / L * LARGO, vz = -dz * dy / (h * L) * LARGO; tr.fill(1);
   const f = LARGO + .05, x0 = Math.min(ax, bx) - f, x1 = Math.max(ax, bx) + f, y0 = Math.min(ay, by) - f, y1 = Math.max(ay, by) + f, z0 = Math.min(az, bz) - f, z1 = Math.max(az, bz) + f; VISTO.clear();
-  for (let i = Math.floor(x0 / QUADRA); i <= Math.floor(x1 / QUADRA); i++) for (let j = Math.floor(z0 / QUADRA); j <= Math.floor(z1 / QUADRA); j++) { const l = quadras.get(chave(i, j)); if (l) for (const e of l) if (e.ok && !(x1 < e.x0 || x0 > e.x1 || z1 < e.z0 || z0 > e.z1 || y1 < e.y0 || y0 > e.y1)) VISTO.add(e); }
+  for (let i = Math.floor(x0 / QUADRA); i <= Math.floor(x1 / QUADRA); i++) for (let j = Math.floor(z0 / QUADRA); j <= Math.floor(z1 / QUADRA); j++) { const l = quadras.get(chave(i, j)); if (l) for (const e of l) if (e.ok && !e.off && !(x1 < e.x0 || x0 > e.x1 || z1 < e.z0 || z0 > e.z1 || y1 < e.y0 || y0 > e.y1)) VISTO.add(e); }
   LT.length = 0; for (let i = Math.floor(x0 / CEL); i <= Math.floor(x1 / CEL); i++) for (let j = Math.floor(z0 / CEL); j <= Math.floor(z1 / CEL); j++) { const mx = (i + .5) * CEL, mz = (j + .5) * CEL, k = clamp(((mx - ax) * dx + (mz - az) * dz) / (h * h)); if ((ax + dx * k - mx) ** 2 + (az + dz * k - mz) ** 2 < (CEL * .71 + f) ** 2) LT.push(chave(i, j)); }
   for (const e of VISTO) { const p = e.p; for (const c of LT) { const l = e.cel.get(c); if (l) for (let k = 0; k < l.length; k += 3) {
     const a = l[k], b = l[k + 1], c = l[k + 2], X = p[a], Y = p[a + 1], Z = p[a + 2], e1x = p[b] - X, e1y = p[b + 1] - Y, e1z = p[b + 2] - Z, e2x = p[c] - X, e2y = p[c + 1] - Y, e2z = p[c + 2] - Z; if (Y > y1 && Y + e1y > y1 && Y + e2y > y1 || Y < y0 && Y + e1y < y0 && Y + e2y < y0) continue;

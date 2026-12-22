@@ -219,7 +219,7 @@ export function buildCity(scene, step) {
   const main = new Set(); for (const r of W.roads) if (r.u && (/primary|secondary|tertiary/.test(r.c) || /Avenida/.test(r.n))) for (let d = 0; d < r.len; d += 8) { const [x, z] = along(r, d); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) main.add((Math.floor(x / 14) + i) + ',' + (Math.floor(z / 14) + j)); }
   const D = W.d.bld; W.houses = []; W.verde = [];
   D.forEach((o, bi) => {
-    let [k, fl, den, [x, z], ang, hx, hz, rect, poly, name] = o; const real = REAL.find(q => Math.hypot(q[0] - x, q[1] - z) < 3); if (real) { k = real[2]; fl = real[3]; } if (/Igreja Matriz|Teresinha M|Museu da Col/.test(name) || centroTem(x, z)) return; const r = rng(bi * 7919 + 13), G = geo(x, z), b = { x, z, c: Math.cos(ang), s: Math.sin(ang), hx, hz };
+    let [k, fl, den, [x, z], ang, hx, hz, rect, poly, name] = o; const real = REAL.find(q => Math.hypot(q[0] - x, q[1] - z) < 3); if (real) { k = real[2]; fl = real[3]; } if (/Igreja Matriz|Teresinha M|Museu da Col/.test(name) || centroTem(x, z) || Math.hypot(x + 9.7, z + 78.6) < 3) return; const r = rng(bi * 7919 + 13), G = geo(x, z), b = { x, z, c: Math.cos(ang), s: Math.sin(ang), hx, hz };
     let pts; if (rect) pts = [P2(b, -hx, -hz), P2(b, hx, -hz), P2(b, hx, hz), P2(b, -hx, hz)]; else { pts = []; for (let i = 0; i < poly.length; i += 2) pts.push([poly[i], poly[i + 1]]); let A = 0; pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; A += p[0] * q[1] - q[0] * p[1]; }); if (A < 0) pts.reverse(); }
     let gmin = 1e9, gmax = -1e9; for (const p of pts) { const h = H(p[0], p[1]); gmin = Math.min(gmin, h); gmax = Math.max(gmax, h); } let base = lerp(gmin, gmax, .75) + .18; const area = hx * hz * 4;
     // fachada

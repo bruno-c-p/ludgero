@@ -5,6 +5,7 @@ import { atlas } from './veg_atlas.js';
 import { modelos, TYPES, CRESCE } from './veg_modelos.js';
 import { folha } from './veg_luz.js';
 import { capim, Folhas } from './veg_chao.js';
+import { arvoreGLB, materiaisGLB } from './veg_glb.js';
 export { TYPES };
 const I = Object.fromEntries(TYPES.map((t, i) => [t, i])), LADOS = 8;
 export class Veg {
@@ -12,9 +13,10 @@ export class Veg {
     const pk = W.d.peak; W.clear = (x, z) => { const dx = x - pk[0], dz = z - pk[1], d = Math.hypot(dx, dz); return d < 34 || Math.hypot(x - 10, z + 30) < 62 || d < 130 && (dx * -pk[0] + dz * -pk[1]) / (d * Math.hypot(...pk)) > .72; };
     this.q = q; this.scene = scene; this.near = [48, 92, 150][q]; this.r0 = [9, 24, 38][q]; this.far = [620, 1300, 1800][q]; this.rs = [0, 210, 300][q];
     const at = this.at = atlas(q); this.tr = modelos(); this.mats(at);
+    this.tr.forEach((t, i) => { const A = arvoreGLB(t.nome); if (A) this.tr[i] = { ...t, ...A, glb: materiaisGLB(A, this.uR) }; });
     const cap = [500, 1100, 2200][q], novo = (g, m, n, sombra) => { const o = new THREE.InstancedMesh(g, m, n); o.count = 0; o.visible = false; o.frustumCulled = false; o.castShadow = sombra; o.receiveShadow = !sombra; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(o); return o; };
     // por tipo: [perto, médio, sombra da 1ª cascata, da 2ª]; na 3ª todas as árvores saem numa chamada só, como copa e tronco simples
-    this.im = this.tr.map(t => [novo(t.l[0], this.lm, 320), novo(t.l[1], this.lm, cap), novo(t.l[2], this.sm, cap, true), t.arv ? novo(t.l[3], this.sm, cap, true) : null]);
+    this.im = this.tr.map(t => [novo(t.l[0], t.glb?.perto || this.lm, 320), novo(t.l[1], t.glb?.perto || this.lm, cap), novo(t.l[2], t.glb?.sombra || this.sm, cap, true), t.arv ? novo(t.l[3], t.glb?.sombra || this.sm, cap, true) : null]);
     { const G = new Geo(); G.par = [4, 0, 1, 0]; for (const [x, y, z, r, h] of [[0, .66, 0, .36, .3], [.2, .58, .12, .24, .2], [-.18, .6, -.14, .25, .22]]) G.sph(x, y, z, r, h, r, 7, 5); G.cyl([0, -.02, 0], [0, .5, 0], .035, .025, 4, false); this.im.push([null, null, null, null, q ? novo(G.build(), new THREE.MeshBasicMaterial(), cap * 2, true) : null]); }
     this.im.forEach(im => im.slice(2).forEach((o, k) => { if (!o) return; o.n = 0; o.onBeforeRender = () => { o.count = 0; }; o.onBeforeShadow = (_, __, ___, sc) => { const s = this.sol ||= scene.children.find(c => c.isSunLight); o.count = !s || s.shadow.getCamera(k) === sc ? o.n : 0; }; }));
     this.bake(R, at.cor); this.impostors(); this.cells = new Map(); this.last = new THREE.Vector3(1e9, 0, 0); this.cand = []; this.M = new THREE.Matrix4(); this.fr = new THREE.Frustum(); this.PM = new THREE.Matrix4();
@@ -39,7 +41,7 @@ export class Veg {
             // cal no pé dos troncos da praça, gasta e respingada
             cal=step(-.0005,vP.y)*step(distance(vIp.xy,vec2(10.,-30.)),95.)*(vP.x>1.5&&vP.x<2.5?0.:1.)*smoothstep(.02,-.02,vP.w-1.12-.05*n2.r); if(cal>0.){ cal*=smoothstep(.16,.36,mB.a*.5+n2.a*.35+min(vP.w,.6)*.3); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.64,.63,.58)*(.72+.38*nz.b)*mix(.7,1.,mB.b)*mix(.6,1.,smoothstep(.0,.35,vP.w)),cal*.94); } }
           else { vec4 nz=texture2D(uNoise,vec2(vWP.x+vWP.z,vWP.y)*.9); diffuseColor.rgb*=.78+.44*nz.r; if(vP.x>4.5){ float s=smoothstep(.52,.75,nz.a*.6+nz.g*.5); diffuseColor.rgb=mix(diffuseColor.rgb*.95,vec3(.5,.45,.38),s*.35); } } }
-        else { vec4 q=texture2D(map,vMapUv,-.7); diffuseColor=vec4(q.rgb*vColor.rgb,nitida(q.a)); if(diffuseColor.a<.03) discard; gCA=max(vColor.r,max(vColor.g,vColor.b)); diffuseColor.rgb=tinta(diffuseColor.rgb*1.55/max(gCA,.05)*mix(gCA,1.,.55),vIp.xy); }`,
+        else { vec4 q=texture2D(map,vMapUv,-.7); diffuseColor=vec4(q.rgb*vColor.rgb,nitida(q.a)); if(diffuseColor.a<.03) discard; gCA=max(vColor.r,max(vColor.g,vColor.b)); diffuseColor.rgb=tinta(diffuseColor.rgb*2.15/max(gCA,.05)*mix(gCA,1.,.55),vIp.xy); }`,
       fr: 'if(vP.x>.5) roughnessFactor=vP.x<3.5?mix(mA.a,.95,.4):.92; roughnessFactor*=1.-.35*uWet;',
       fn: `{ vec3 a=dFdx(vWP),b=dFdy(vWP); vec2 du=dFdx(vMapUv),dv=dFdy(vMapUv); vec3 gg=normalize(cross(a,b)); if(dot(gg,cameraPosition-vWP)<0.) gg=-gg; vec3 T=a*dv.y-b*du.y,B=b*du.x-a*dv.x; float dt=du.x*dv.y-dv.x*du.y; T=normalize(T*sign(dt)+1e-9); B=normalize(B*sign(dt)+1e-9);
         if(vP.x<.5){ vec3 t=texture2D(tNF,vMapUv).xyz*2.-1.; vec3 nl=normalize(T*t.x-B*t.y+gg*t.z); normal=normalize(vNormal); gLf=normalize((viewMatrix*vec4(nl,0.)).xyz+normal*.35); normal=normalize(normal+gLf*.35); gTr=.95; gEsp=.8; }
@@ -53,7 +55,7 @@ export class Veg {
     const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 100), sc = new THREE.Scene(), novo = () => new THREE.WebGLRenderTarget(n * LADOS, n * N, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 2, samples: 4 }); this.ia = novo(); this.in = novo();
     const M = nr => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { m: { value: tx } }, vertexShader: 'attribute vec4 color,aP;varying vec2 u;varying vec3 n,c;varying float k;void main(){u=uv;n=normal;c=color.rgb;k=aP.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `uniform sampler2D m;varying vec2 u;varying vec3 n,c;varying float k;void main(){vec4 t=texture2D(m,u);if(k>.5)t=vec4(.66,.68,.66,1.);else if(t.a<.45)discard;float a=max(c.r,max(c.g,c.b));vec3 q=k>.5?t.rgb*c:min(t.rgb*c*1.55/max(a,.05)*mix(a,1.,.55),vec3(1.))*mix(a,1.,.35);gl_FragColor=${nr ? 'vec4(normalize(n).xz/sqrt(8.*max(normalize(n).y,-.97)+8.)+.5,k>.5?0.:1.,1.)' : 'vec4(sqrt(q),1.)'};}` });
     const cc = R.getClearColor(new THREE.Color()).clone(), ca = R.getClearAlpha(), ac = R.autoClear; R.autoClear = false;
-    for (const [rt, nr] of [[this.ia, 0], [this.in, 1]]) { rt.texture.colorSpace = THREE.NoColorSpace; const mt = M(nr); rt.scissorTest = false; rt.viewport.set(0, 0, n * LADOS, n * N); R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(); rt.scissorTest = true; this.arvs.forEach((t, l) => { const q = this.tr[t]; sc.clear(); sc.add(new THREE.Mesh(q.l[0], mt)); cam.left = -q.w / 2; cam.right = q.w / 2; cam.bottom = 0; cam.top = q.h * 1.02; cam.updateProjectionMatrix(); for (let k = 0; k < LADOS; k++) { const a = k / LADOS * 6.28318; rt.viewport.set(k * n, l * n, n, n); rt.scissor.set(k * n, l * n, n, n); R.setRenderTarget(rt); cam.position.set(Math.sin(a) * 40, 0, Math.cos(a) * 40); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); R.render(sc, cam); } }); }
+    for (const [rt, nr] of [[this.ia, 0], [this.in, 1]]) { rt.texture.colorSpace = THREE.NoColorSpace; const mt = M(nr); rt.scissorTest = false; rt.viewport.set(0, 0, n * LADOS, n * N); R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(); rt.scissorTest = true; this.arvs.forEach((t, l) => { const q = this.tr[t]; sc.clear(); sc.add(new THREE.Mesh(q.l[0], q.glb ? q.glb.forno(nr) : mt)); cam.left = -q.w / 2; cam.right = q.w / 2; cam.bottom = 0; cam.top = q.h * 1.02; cam.updateProjectionMatrix(); for (let k = 0; k < LADOS; k++) { const a = k / LADOS * 6.28318; rt.viewport.set(k * n, l * n, n, n); rt.scissor.set(k * n, l * n, n, n); R.setRenderTarget(rt); cam.position.set(Math.sin(a) * 40, 0, Math.cos(a) * 40); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); R.render(sc, cam); } }); }
     R.autoClear = ac; R.setRenderTarget(null); R.setClearColor(cc, ca);
   }
   impostors() {

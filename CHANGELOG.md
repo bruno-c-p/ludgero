@@ -1,5 +1,11 @@
 # Mudanças
 
+## 0.1.0-alpha.2 (22/12/2026)
+
+- Sibipirunas e jerivás novos, modelados no Blender, com folha, casca e sombra próprias.
+- As outras árvores ficaram mais claras no fim da tarde.
+- Mais leve: 40% menos triângulos na vista da praça, com a mesma imagem.
+
 ## 0.1.0-alpha.1 (22/12/2026)
 
 Prévia da reforma. Ainda está pesada e em revisão.

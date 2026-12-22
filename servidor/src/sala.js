@@ -8,7 +8,7 @@ import { DurableObject } from 'cloudflare:workers';
 export const PROTO = 2, MAX_JOGADORES = 12, MAX_CARROS = 40, MAX_VIVOS = 1200;
 const VISTA = 350, LONGE = 180, ATIVO = 3000; // metros e ms: alcance da cidade viva, distância em que o dono pode ceder, silêncio de quem parou
 const MUDO = 150e3; // sem sinal de vida por este tempo, a conexão morreu
-const TIPOS = new Set(['fusca', 'pm', 'moto', 'bici', 'heli', 'barco', 'trator']);
+const TIPOS = new Set(['fusca', 'pm', 'moto', 'bici']);
 const POSES = new Set(['idle', 'walk', 'run', 'air', 'fall', 'swim', 'aim', 'down', 'sit']);
 
 const num = (v, lim = 1e4) => typeof v === 'number' && Number.isFinite(v) ? Math.max(-lim, Math.min(lim, v)) : null;
@@ -65,7 +65,6 @@ export class Sala extends DurableObject {
     switch (m.t) {
       case 'e': return this.estado(ws, eu, m);
       case 'x': { const k = this.carros.get(m.id); if (k && k.dono === eu.i && !k.mot) this.tiraCarro(m.id); return; }
-      case 'f': { const s = texto(m.s, 120), a = Date.now(); if (!s || a - (eu.fala || 0) < 400) return; eu.fala = a; ws.serializeAttachment(eu); return this.manda({ t: 'f', i: eu.i, s }, ws); }
       case 'h': { const alvo = this.todos.find(w => w.deserializeAttachment().i === m.a), v = nums([m.d, m.x, m.z], 0, 3); if (alvo && alvo !== ws && v) alvo.send(JSON.stringify({ t: 'h', i: eu.i, d: Math.max(0, Math.min(60, v[0])), x: Math.max(-6, Math.min(6, v[1])), z: Math.max(-6, Math.min(6, v[2])) })); return; }
       case 'd': { const k = this.carros.get(m.id) || this.vivos.get(m.id), d = num(m.d, .2), w = k && this.todos.find(w => w.deserializeAttachment().i === k.dono); if (w && w !== ws && d > 0) w.send(JSON.stringify({ t: 'd', id: m.id, d })); return; }
       case 'bt': { const k = this.carros.get(m.id) || this.vivos.get(m.id), j = nums(m.j || [], 0, 5), w = k && j && this.todos.find(w => w.deserializeAttachment().i === k.dono); if (w && w !== ws) w.send(JSON.stringify({ t: 'bt', id: m.id, de: idCarro(m.de) || '', j: [...j.slice(0, 4), Math.max(0, Math.min(60, j[4]))] })); return; } // empurrão de batida entre dois donos: só quem simula o outro carro recebe
@@ -84,7 +83,7 @@ export class Sala extends DurableObject {
     if (gente.length >= MAX_JOGADORES) { ws.send(JSON.stringify({ t: 'nao', por: 'cheia' })); return ws.close(4002, 'cheia'); }
     if (!gente.length && this.carros.size) this.zera(); // sobrou de uma sala que caiu sem avisar
     let i = 1; while (gente.some(g => g.i === i)) i++;
-    const eu = { i, n: texto(m.n, 16) || 'Visitante', a: Math.max(0, Math.min(14, m.a | 0)), p: null, fala: 0 }; ws.serializeAttachment(eu);
+    const eu = { i, n: texto(m.n, 16) || 'Visitante', a: Math.max(0, Math.min(14, m.a | 0)), p: null }; ws.serializeAttachment(eu);
     if (!gente.length) this.guardaMundo(num(m.h, 24) ?? 19, Math.max(0, num(m.c, 1) ?? 0));
     const w = this.sql.exec('SELECT hora, chuva, em FROM mundo WHERE k = 1').one();
     ws.send(JSON.stringify({ t: 'ola', i, g: gente.map(g => ({ i: g.i, n: g.n, a: g.a, p: g.p })), c: [...this.carros.values()].map(k => [...k.c, k.dono]), vs: [...this.vivos.values()].map(k => [k.dono, k.v]), h: w.hora, ch: w.chuva, ha: (Date.now() - w.em) / 1000 }));

@@ -1,5 +1,5 @@
 // Pessoas: avatares Rocketbox (MIT, ver game/gente) com movimento capturado; o que não tem captura vem de pose por código. Também as vacas.
-import { THREE, U, clamp, lerp, sstep, wrapA, pick, std, hook, Geo, hex, gunzip } from './core.js'; import { DISPARA, poseDispara, poseAr, Peso, cadeia } from './passo.js'; import { poseCai, poseLevanta, poseNada, poseBriga, LEVANTA } from './golpe.js';
+import { THREE, U, clamp, lerp, sstep, wrapA, pick, std, hook, Geo, hex, gunzip } from './core.js'; import { DISPARA, poseDispara, poseAr, Peso, cadeia } from './passo.js'; import { Ginga, mede, CANAIS } from './ginga.js'; import { poseCai, poseLevanta, poseNada, poseBriga, LEVANTA } from './golpe.js';
 const V3 = THREE.Vector3, D = { av: [], cl: {} }; let vacaG, NB = 0;
 // nomes antigos dos ossos -> osso Bip01 equivalente
 const NOME = { hips: 'Pelvis', spine: 'Spine', chest: 'Spine2', neck: 'Neck', head: 'Head', clavL: 'L Clavicle', armL: 'L UpperArm', foreL: 'L Forearm', handL: 'L Hand', clavR: 'R Clavicle', armR: 'R UpperArm', foreR: 'R Forearm', handR: 'R Hand', legL: 'L Thigh', shinL: 'L Calf', footL: 'L Foot', toeL: 'L Toe0', legR: 'R Thigh', shinR: 'R Calf', footR: 'R Foot', toeR: 'R Toe0' };
@@ -20,7 +20,7 @@ export async function loadBodies(onp, R, Q = 1) {
   const abre = async (u, c) => { const b = await gunzip(u, c), dv = new DataView(b.buffer, b.byteOffset), n = dv.getUint32(0, true); return [JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), b.slice(4 + n)]; };
   const im = (u, k) => fetch(u).then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', ...(k < 1 ? { resizeWidth: 1024 * k, resizeHeight: 1536 * k, resizeQuality: 'high' } : {}) }));
   const fig = Array.from({ length: 15 }, (_, i) => { const n = String(i).padStart(2, '0'); return Promise.all([im(`./gente/${n}.webp`, Q ? 1 : .5), im(`./gente/n${n}.webp`, Q > 1 ? 1 : .5)]); });
-  const [[h, B], [q, C]] = await Promise.all([abre('gente/gente.json', onp), abre('data/vaca.json')]);
+  const [[h, B], [q, C]] = await Promise.all([abre('gente/gente.bin', onp), abre('data/vaca.bin')]);
   { const g = vacaG = new THREE.BufferGeometry(), nr = new Int8Array(C.buffer, q.nr, q.n * 4), r = new Uint8Array(C.buffer, q.r, q.n), rf = new Float32Array(q.n * 2); for (let i = 0; i < q.n; i++) { rf[i * 2] = r[i]; rf[i * 2 + 1] = 1; } g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(C.buffer, q.p, q.n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nr, 4, true)); g.setAttribute('aR', new THREE.BufferAttribute(rf, 2)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(C.buffer, q.ix, q.t), 1)); g.boundingSphere = new THREE.Sphere(new V3(0, 1, 0), 2.5); }
   NB = h.bones.length; D.pai = h.pai; h.bones.forEach((n, i) => I[n] = i); for (const k in NOME) BONES[k] = I[NOME[k]]; mascaras();
   for (const k in h.cl) { const c = h.cl[k], n = c.n, q3 = un(B, c.q, n, NB * 3, 1 / 16000), q4 = new Float32Array(n * NB * 4); for (let i = 0, a = 0, b = 0; i < n * NB; i++, a += 3, b += 4) { const x = q3[a], y = q3[a + 1], z = q3[a + 2]; q4[b] = x; q4[b + 1] = y; q4[b + 2] = z; q4[b + 3] = Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z)); } D.cl[k] = { nome: k, n, fps: c.fps, dur: n / c.fps, v: c.v, hq: c.hq, q: q4, r: un(B, c.r, n, 3, 1 / 8000) }; }
@@ -34,7 +34,7 @@ export async function loadBodies(onp, R, Q = 1) {
   for (const A of D.av) A.sola.dispara = A.sola.corre * .5;
   const tex = (b, s) => { const t = new THREE.Texture(b); t.flipY = false; t.colorSpace = s ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = [2, 4, 8][Q]; if (!s) t.format = THREE.RGFormat; t.needsUpdate = true; R && R.initTexture(t); b.close(); return t; };
   // as imagens abrem em segundo plano enquanto a cidade é montada; main.js espera por gentePronta() antes de criar o jogador
-  D.fim = async () => { for (let i = 0; i < 15; i++) { const [a, b] = await fig[i]; D.av[i].cor = tex(a, 1); D.av[i].nor = tex(b, 0); } };
+  const sobe = fig.map((f, i) => f.then(([a, b]) => { D.av[i].cor = tex(a, 1); D.av[i].nor = tex(b, 0); })); D.fim = () => Promise.all(sobe);
 }
 export const gentePronta = () => D.fim();
 const MAO = { L: [], R: [] }, M = {}; // listas de ossos por parte do corpo
@@ -139,7 +139,7 @@ function converte(a, A, q, r) {
   for (const [s, n, x, z, k, f, j] of LEG) { E.set(a[x], 0, s * a[z] - a[31] * sol); DW.th.copy(qh).multiply(qa.setFromEuler(E)); põe(n + ' Thigh', DW.th); DW.ca.copy(DW.th).multiply(qa.setFromAxisAngle(XA, a[k])); põe(n + ' Calf', DW.ca); E.set(a[f], 0, -s * a[z] * sol * .8); DW.ft.copy(DW.ca).multiply(qa.setFromEuler(E)); põe(n + ' Foot', DW.ft); DW.to.copy(DW.ft).multiply(qa.setFromAxisAngle(XA, a[27 + j])); põe(n + ' Toe0', DW.to); }
   r[0] = a[31]; r[1] = A.hq + a[0]; r[2] = a[32];
 }
-const h_ = new Proxy({}, { get(o, i) { if (!o[i]) { const n = Object.keys(I).find(k => I[k] == i); o[i] = { p: n[8] === '0', f: n.length > 9 }; } return o[i]; } });
+const h_ = new Proxy({}, { get(o, i) { if (!o[i]) { const n = Object.keys(I).find(k => I[k] == i); o[i] = { p: n[8] === '0', f: n.length > 9, q: +n[8] }; } return o[i]; } });
 
 // ---------- movimento capturado ----------
 function amostra(c, t, A, q, r) { // quadro t (s) do clipe em q e r
@@ -193,7 +193,7 @@ export class Human {
     if ((look.oculos || look.escuros) && look.hat !== 'capacete') this.oc = por(look.escuros ? 'escuros' : 'oculos', look.escuros ? hats.lente ||= std({ vertexColors: true, roughness: .16, side: THREE.DoubleSide }, { key: 'chapeu' }) : hats.m, h => { h.position.set(0, eY + .001, eZ + (look.escuros ? .010 : .004)); h.scale.set(look.escuros ? 1.1 : 1.03, look.escuros ? 1.18 : 1.03, 1.06); });
     if (this.oc) this.oc.castShadow = false;
     // estado do movimento
-    this.q = A.Q.slice(); this.b = A.Q.slice(); this.s0 = A.Q.slice(); this.r = Float32Array.from([0, A.hq, 0]); this.rb = this.r.slice(); this.rs = this.r.slice(); this.w = 1; this.dw = .25; this.a = new Float32Array(N); this.at = new Float32Array(N); this.ph = R(); this.t = R() * 20; this.time = R() * 40; this.st = 'idle'; this.punch = 0; this.vv = 0; this.ry = 0; this.pis = 1 + R() * 3; this.anda = pick(R, A.s === 'm' ? ['anda', 'anda2', 'anda2', 'devagar'] : ['anda', 'anda2', 'anda', 'rapido']); if (jog) this.anda = 'anda2'; this.o = { maos: [[0, 0, 0, 0], [0, 0, 0, 0]], ts: 0, bruco: 0, k: this.k, L: A.L }; this.acena = R() < .4; this.oz = 0; this.oy = 0; this.ct = [0, 0]; this.gg = 0; this.qf = this.q.slice(); this.rf = this.r.slice(); this.peso = new Peso(this); this.passada = jog ? 1 : .95 + R() * .1; this.solto = jog ? 0 : R() * .55 - .3; this.postura = jog ? 0 : R() * .12 - .04 + (look.av === VELHO ? .10 : 0); ti ||= new Float32Array(NB * 4); tj ||= new Float32Array(NB * 4); this.update(1e-3, 'idle'); this.w = 1; this.passo();
+    this.q = A.Q.slice(); this.b = A.Q.slice(); this.s0 = A.Q.slice(); this.r = Float32Array.from([0, A.hq, 0]); this.rb = this.r.slice(); this.rs = this.r.slice(); this.w = 1; this.dw = .25; this.a = new Float32Array(N); this.at = new Float32Array(N); this.ph = R(); this.t = R() * 20; this.time = R() * 40; this.st = 'idle'; this.punch = 0; this.vv = 0; this.ry = 0; this.pis = 1 + R() * 3; this.anda = pick(R, A.s === 'm' ? ['anda', 'anda2', 'anda2', 'devagar'] : ['anda', 'anda2', 'anda', 'rapido']); if (jog) this.anda = 'anda2'; this.o = { maos: [[0, 0, 0, 0], [0, 0, 0, 0]], ts: 0, bruco: 0, k: this.k, L: A.L }; this.acena = R() < .4; this.oz = 0; this.oy = 0; this.ct = [0, 0]; this.gg = 0; this.qf = this.q.slice(); this.rf = this.r.slice(); this.peso = new Peso(this); this.ginga = new Ginga(jog, A.s !== 'm', look.av === VELHO); this.passada = jog ? 1 : .91 + R() * .18; this.solto = jog ? 0 : R() * .55 - .3; this.postura = jog ? 0 : R() * .12 - .04 + (look.av === VELHO ? .10 : 0); ti ||= new Float32Array(NB * 4); tj ||= new Float32Array(NB * 4); this.update(1e-3, 'idle'); this.w = 1; this.passo();
   }
   setLod(l) { this.lod = l; }
   clip(n) { return D.cl[this.A.s + '_' + n]; }
@@ -202,15 +202,19 @@ export class Human {
   roda(L, dt) { const c = this.c && this.L === L ? this.clip(this.c) : null; this.t += dt; if (!c || this.t >= c.dur * (this.nl || 1)) { const ja = !!c; let n; do n = pick(Math.random, RODA[L]); while (ja && RODA[L].length > 2 && n === this.c && Math.random() < .8); if (this.jog && n === 'espera') n = 'parado'; this.L = L; this.c = n; this.t = ja ? 0 : Math.random() * this.clip(n).dur * .8; this.muda(L + n + (this.nc = (this.nc | 0) + 1), ja ? .6 : .4); } return this.clip(this.c); }
   // andar, correr e disparar na mesma fase; passo e cadência dividem o ajuste até a velocidade pedida. re = -1 anda de costas
   gait(v, dt, re = 1) {
-    const A = this.A, e = A.hq / this.clip('anda').hq, na = v < .75 ? 'devagar' : this.anda, dis = v > 4.4 || (this.gg > .02 && v > 3.6), n1 = dis ? 'corre' : na, n2 = dis ? 'dispara' : 'corre', a = this.clip(n1), b = this.clip(n2), va = a.v * (dis ? A.hq / a.hq : e), vb = b.v * A.hq / b.hq, g = this.gg = dis ? sstep(3.6, 6.2, v) : sstep(1.9, 2.7, v), L = lerp(va * a.dur, vb * b.dur, g), T = lerp(a.dur, b.dur, g), x = v / (L / T), k = clamp(Math.sqrt(x) * this.passada, .3, dis ? lerp(1.3, 1.06, g) : lerp(1.25, 1.3, g));
+    const A = this.A, e = A.hq / this.clip('anda').hq, na = v < .75 ? 'devagar' : this.anda, dis = v > 4.4 || (this.gg > .02 && v > 3.6), n1 = this.n1 = dis ? 'corre' : na, n2 = this.n2 = dis ? 'dispara' : 'corre', a = this.clip(n1), b = this.clip(n2), va = a.v * (dis ? A.hq / a.hq : e), vb = b.v * A.hq / b.hq, g = this.gg = dis ? sstep(3.6, 6.2, v) : sstep(1.9, 2.7, v), L = lerp(va * a.dur, vb * b.dur, g), T = lerp(a.dur, b.dur, g), x = v / (L / T), k = clamp(Math.sqrt(x) * this.passada, .3, dis ? lerp(1.3, 1.06, g) : lerp(1.25, 1.3, g));
     this.ph = ((this.ph + re * dt * x / k / T) % 1 + 1) % 1; const ct = this.ct; ct[0] = ct[1] = 0; amostra(a, this.ph * a.dur, A, this.b, this.rb); this.apoio(a, 1 - g); this.balanco(a, this.b); let so = A.sola[n1]; if (g > .001) { amostra(b, this.ph * b.dur, A, ti, tr); this.apoio(b, g); this.balanco(b, ti); for (let i = 0; i < NB * 4; i += 4) mistura(this.b, this.b, ti, g, i); for (let i = 0; i < 3; i++) this.rb[i] = lerp(this.rb[i], tr[i], g); so = lerp(so, A.sola[n2], g); }
     const m = Math.max(0, k - 1) * .05; this.rb[1] -= so + m; pernas(A, this.b, this.rb, k, m); if (this.postura) { this.curva(I.Spine1, this.postura); this.curva(I.Neck, -this.postura * .7); }
+  }
+  medida(n) { // harmônicas do clipe, medidas uma vez
+    const c = this.clip(n); if (c.med) return c.med; const A = this.A, q = new Float32Array(NB * 4), r = new Float32Array(3), X = new V3(), Y = new V3(), s = Array.from({ length: CANAIS + 1 }, () => []), par = (a, b) => { junta(A, q, r, I['L ' + a], X, Q0); junta(A, q, r, I['R ' + a], Y, Q0); return X.sub(Y); };
+    for (let i = 0; i < c.n; i++) { amostra(c, i / c.fps, A, q, r); let d = par('Thigh'); s[0].push(Math.atan2(-d.z, d.x)); s[1].push(Math.atan2(d.y, Math.hypot(d.x, d.z))); d = par('UpperArm'); s[2].push(Math.atan2(-d.z, d.x)); s[3].push(Math.atan2(d.y, Math.hypot(d.x, d.z))); s[4].push(r[0]); s[5].push(par('Foot').z); } return c.med = mede(s, c.n);
   }
   apoio(c, w) { const i = (this.ph * c.n + .5 | 0) % c.n; this.ct[0] += c.ap[i * 2] * w; this.ct[1] += c.ap[i * 2 + 1] * w; }
   balanco(c, q) { if (this.solto) for (const L of [M.ombroL, M.ombroR]) for (const i of L) mistura(q, q, c.qm, -this.solto, i * 4); } // cada pessoa balança mais ou menos os braços
   curva(i, a, ax = 2) { const g = G_, q = this.b; g[52] = g[53] = g[54] = 0; g[52 + ax] = S(a / 2) * SG[ax]; g[55] = Math.cos(a / 2); qmul(g, 56, q, i * 4, g, 52); for (let k = 0; k < 4; k++) q[i * 4 + k] = g[56 + k]; }
   codigo(st, dt, first) { const o = this.o, a = this.a, b = this.at; pose(b, st, this.ph, o); const k = first || st === 'swim' || st === 'down' || st === 'levanta' ? 1 : 1 - Math.exp(-dt * 9); for (let i = 0; i < N; i++) a[i] += (b[i] - a[i]) * k; }
-  // sentado no Fusca ou no helicóptero: quadril na almofada, sola no assoalho, mãos no volante ou nas coxas. As medidas vêm do veículo (`lugares`, explicado em frota/index.js)
+  // sentado no Fusca: quadril na almofada, sola no assoalho, mãos no volante ou nas coxas. As medidas vêm do veículo (`lugares`, explicado em frota/index.js)
   noCarro(l, dt, novo) {
     const A = this.A, o = this.o, e = 1 / (this.look.s || 1), q = this.b, r = this.rb, [cx, , cz] = l.em, X = new V3(), Y = new V3(); o.lugar = l; this.codigo('carro', dt, novo); converte(this.a, A, q, r); r[0] = 0; r[1] = (l.quadril - Math.max(0, 1 / e - 1) * .9) * e; r[2] = 0;
     for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, [px, py, pz] = l.pe; alcanca(A, q, r, M.pe[i], X.set(s * px * e, py * e + A.L.h, (pz - cz) * e), Y.set(s * .12, 1, .3)); }
@@ -264,12 +268,19 @@ export class Human {
     this.briga(st, dt);
     if (this.w < 1) { this.w = Math.min(1, this.w + dt / this.dw); const w = this.w * this.w * (3 - 2 * this.w); for (let i = 0; i < NB * 4; i += 4) mistura(this.q, this.s0, this.b, w, i); for (let i = 0; i < 3; i++) this.r[i] = lerp(this.rs[i], this.rb[i], w); } else { this.q.set(this.b); this.r.set(this.rb); }
     // daqui para baixo mexe só na cópia final, para a próxima mistura partir da pose limpa
-    this.qf.set(this.q); this.rf.set(this.r); const q0 = this.b; this.b = this.qf; const alvo = p.olha ?? (an ? clamp(W.giro * .16, -.5, .5) : 0); this.oy += (clamp(alvo, -.9, .9) - this.oy) * (1 - Math.exp(-dt * (an ? 7 : 4))); if (Math.abs(this.oy) > .01) { this.curva(I.Neck, this.oy * .4, 0); this.curva(I.Head, this.oy * .5, 0); } // olha para quem chega perto e para dentro da curva
+    this.qf.set(this.q); this.rf.set(this.r); const q0 = this.b; this.b = this.qf; const gi = this.ginga, vivo = perto && (an || mira || EMPE[st]); if (vivo) gi.passo(dt, this.time, W.v, this.ph, an ? this.medida(this.n1) : null, an ? this.medida(this.n2) : null, this.gg, an && !p.carry ? 1 : 0, EMPE[st] && st !== 'aim' && !(this.gw > 0) ? (p.ik ? .4 : 1) : 0); else gi.an = gi.pa = 0; OP.ginga = vivo ? gi : null; OP.pai = D.pai;
+    const alvo = p.olha || (an ? clamp(W.giro * .16, -.5, .5) + (vivo ? gi.vis * .8 : 0) : vivo && (st === 'idle') && this.c !== 'olha' ? gi.vis : 0); this.oy += (clamp(alvo, -.9, .9) - this.oy) * (1 - Math.exp(-dt * (an ? 7 : 4))); if (Math.abs(this.oy) > .01) { this.curva(I.Neck, this.oy * .4, 0); this.curva(I.Head, this.oy * .5, 0); } // olha para quem chega perto e para dentro da curva
     if (this.nv < 2) { this.pis -= dt; const x = this.pis, f = st === 'down' && this.morto ? 1 : x < .16 && x > 0 ? 1 - Math.abs(x - .08) / .08 : 0; if (x < 0) this.pis = Math.random() < .15 ? .3 : 1.8 + Math.random() * 3.6; if (f > 0) for (const n of PALP) this.curva(I[n], f * PISCA); }
+    if (vivo && this.nv < 2) this.soltas(gi, alvo, an, st);
     this.b = q0; const chao = an || mira ? 2 : EMPE[st] ? 1 : 0; OP.I = I; OP.pe = M.pisa; OP.contato = this.ct; OP.novo = this.ts; OP.perto = this.dist < 16; OP.ar = ar; W.aplica(this.qf, this.rf, dt, perto ? chao : 0, OP);
     if (this.look.fone && !this.fo && this.nv < 2) this.fo = fone(this.bone('handR')); if (this.fo) this.fo.visible = this.nv < 2 && (st === 'fone' || an && this.vv < 1.8);
     if (this.oc) this.oc.visible = this.nv < 2; if (p.assento !== undefined || p.ik) this.papel(p);
     this.passo();
+  }
+  eixoCorpo(i, x, y, z, a) { const F = this.A.F, g = G_, s = S(a / 2); qinv(g, 0, F, i * 4); qrot(g, 4, g, 0, x, y, z); g[8] = g[4] * s; g[9] = g[5] * s; g[10] = g[6] * s; g[11] = Math.cos(a / 2); qmul(g, 12, this.b, i * 4, g, 8); for (let k = 0; k < 4; k++) this.b[i * 4 + k] = g[12 + k]; } // gira um osso num eixo dado na pose de referência
+  soltas(gi, alvo, an, st) { // olhos na frente da cabeça, dedos meio fechados que balançam com o braço
+    if (this.nv < 1) { const e = clamp((alvo - this.oy) * .7, -.38, .38) + gi.sac * (this.jog ? .4 : 1); if (Math.abs(e) > .01) for (const n of ['LEye', 'REye']) this.eixoCorpo(I[n], 0, 1, 0, e); }
+    if (!an && st !== 'idle' || this.gw > 0) return; const f = (gi.fa || 0) * PI2, w = gi.an; for (let l = 0; l < 2; l++) { const s = S(f + (l ? Math.PI : 0) - .7), m = MAO[l ? 'R' : 'L'], h = l ? I['R Hand'] : I['L Hand']; if (w > .01) this.curva(h, s * .11 * w); const b = gi.dedo * (an ? 1 : .6) + s * .06 * w; for (const i of m) { const d = h_[i]; if (!d.p) this.curva(i, b * (.7 + .13 * (d.q || 0))); } }
   }
   viraPernas(f) { const g = G_; g[48] = g[50] = 0; g[49] = S(f / 2); g[51] = Math.cos(f / 2); qmul(g, 56, g, 48, this.b, 0); for (let k = 0; k < 4; k++) this.b[k] = g[56 + k]; qrot(g, 0, g, 48, this.rb[0], this.rb[1], this.rb[2]); for (let k = 0; k < 3; k++) this.rb[k] = g[k]; }
   tronco() { // tronco e braços de ti por cima das pernas de b, sem herdar o giro do quadril

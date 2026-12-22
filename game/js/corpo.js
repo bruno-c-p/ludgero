@@ -10,7 +10,7 @@ const CEL = 2, QUADRA = 64, FOLGA = .012, EMPURRA = .45;
 const quadras = new Map(), chave = (i, j) => (i + 32768) * 65536 + j + 32768, B3 = new THREE.Box3(), P3 = new THREE.Vector3();
 export function maciça(o, m) {
   const g = o.isMesh ? o.geometry : o; if (o.isMesh) { o.updateWorldMatrix(true, false); m = o.matrixWorld; } if (!g.attributes.position?.count) return;
-  if (!g.boundingBox) g.computeBoundingBox(); const b = B3.copy(g.boundingBox).applyMatrix4(m), e = { g, m: m.clone(), x0: b.min.x, y0: b.min.y, z0: b.min.z, x1: b.max.x, y1: b.max.y, z1: b.max.z, cel: null, i: 0, visto: 0 };
+  if (!g.boundingBox) g.computeBoundingBox(); const b = B3.copy(g.boundingBox).applyMatrix4(m), e = { a: g.attributes.position, ix: g.index?.array, m: m.clone(), x0: b.min.x, y0: b.min.y, z0: b.min.z, x1: b.max.x, y1: b.max.y, z1: b.max.z, cel: null, i: 0, visto: 0 };
   for (let i = Math.floor(e.x0 / QUADRA); i <= Math.floor(e.x1 / QUADRA); i++) for (let j = Math.floor(e.z0 / QUADRA); j <= Math.floor(e.z1 / QUADRA); j++) { const k = chave(i, j), l = quadras.get(k); l ? l.push(e) : quadras.set(k, [e]); }
   if (o.isMesh) o.corpo = e; return e; // e.off = 1: saiu do lugar (lixeira derrubada), não segura ninguém
 }
@@ -18,8 +18,8 @@ export function semCorpo(o) { const e = o.corpo; if (!e) return; o.corpo = null;
 // separa os triângulos por célula de 2 m; n limita quantos por vez, para não engasgar o quadro
 const prontas = new Set();
 function indexa(e, n = 1e9) {
-  const ix = e.g.index?.array, fim = (ix ? ix.length : e.g.attributes.position.count) / 3; if (!e.cel) {
-    e.cel = new Map(); prontas.add(e); const a = e.g.attributes.position, M = e.m.elements; let id = 1; for (let i = 0; i < 16; i++) if (Math.abs(M[i] - (i % 5 ? 0 : 1)) > 1e-9) id = 0;
+  const ix = e.ix, fim = (ix ? ix.length : e.a.count) / 3; if (!e.cel) {
+    e.cel = new Map(); prontas.add(e); const a = e.a, M = e.m.elements; let id = 1; for (let i = 0; i < 16; i++) if (Math.abs(M[i] - (i % 5 ? 0 : 1)) > 1e-9) id = 0;
     if (id && a.array instanceof Float32Array && !a.isInterleavedBufferAttribute) e.p = a.array; else { e.p = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) P3.fromBufferAttribute(a, i).applyMatrix4(e.m).toArray(e.p, i * 3); }
   }
   const p = e.p, ate = Math.min(fim, e.i + n); for (let t = e.i; t < ate; t++) {
@@ -85,7 +85,7 @@ function apoio(x, z, y) {
     if (h <= lim && h > malha) malha = h;
   }
   if (malha > g) g = malha; for (const s of near(x, z)) if (s.top !== undefined && !s.tree && !s.pole && inside(s, x, z)) { let t = s.top; if (s.rh) t += s.rh * clamp(1 - Math.abs(-(x - s.x) * s.s + (z - s.z) * s.c) / s.hz); if (t <= lim && t > g && malha < t - 1.7) g = t; } // telhado sem malha
-  for (const v of caixas) if (!v.heli) { const a = Math.sin(v.yaw), b = Math.cos(v.yaw), X = x - v.x, Z = z - v.z, t = v.y + (v.boat ? .3 : v.m.h); if (t <= lim && t > g && Math.abs(X * b - Z * a) < v.hx + .1 && Math.abs(X * a + Z * b) < v.hz * .6) { g = t; sobre = v; } }
+  for (const v of caixas) { const a = Math.sin(v.yaw), b = Math.cos(v.yaw), X = x - v.x, Z = z - v.z, t = v.y + v.m.h; if (t <= lim && t > g && Math.abs(X * b - Z * a) < v.hx + .1 && Math.abs(X * a + Z * b) < v.hz * .6) { g = t; sobre = v; } }
   return g;
 }
 let sobre = null;
@@ -120,7 +120,7 @@ export function anda(p, dt, o = {}) {
     if (!solta(p.x, p.z, y, .35)) { chao = true; break; } p.x = lx; p.z = lz; p.y = y; { const h = apoio(lx, lz, y); if (h > y && invade(lx, lz, h, RAIO) <= FOLGA) { p.y = h; chao = true; break; } } // vão estreito demais para o corpo: fica apoiado na borda
   }
   const t = H(p.x, p.z); if (p.y < t - .02) { p.y = ground(p.x, p.z, p.y, true); chao = true; } if (chao) { R.queda = p.vy; p.vy = 0; }
-  R.chao = chao; R.sobre = null; if (chao) { R.piso = p.y; sobre = null; apoio(p.x, p.z, p.y); if (sobre && Math.abs(sobre.y + (sobre.boat ? .3 : sobre.m.h) - p.y) < .05) R.sobre = sobre; } else R.piso = Math.max(apoio(p.x, p.z, p.y), -1e9); return R;
+  R.chao = chao; R.sobre = null; if (chao) { R.piso = p.y; sobre = null; apoio(p.x, p.z, p.y); if (sobre && Math.abs(sobre.y + sobre.m.h - p.y) < .05) R.sobre = sobre; } else R.piso = Math.max(apoio(p.x, p.z, p.y), -1e9); return R;
 }
 
 // ---------- câmera ----------

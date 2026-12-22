@@ -1,4 +1,4 @@
-T.sky.hour=20.7;T.run(1);const v=T.G.cars.find(v=>v.fix==='fusca');enter(v);T.G.goal=[500,-300];T.ui.route();T.miss.cur={it:{next:()=>({})}, c:{}};bot(14,T.ui.gps,15);T.miss.cur=null;T.G.goal=null;T.shot();return 1
+T.sky.hour=20.7;T.run(1);const v=T.G.cars.find(v=>v.fix==='fusca');enter(v);T.G.goal=[500,-300];T.ui.route();bot(14,T.ui.gps,15);T.G.goal=null;T.shot();return 1
 ---
 T.sky.hour=15;T.sky.rainT=1;T.run(12);T.sky.rain=1;T.keys.KeyW=1;T.run(1.5);T.keys.KeyW=0;T.shot();return 1
 ---

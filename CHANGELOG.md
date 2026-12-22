@@ -31,6 +31,7 @@
 
 **Ajustes**
 - Mudar a qualidade do gráfico vale na hora, sem reiniciar.
+- A resolução se ajusta sozinha para buscar 60 quadros por segundo.
 - Carregamento mais leve e menos trabalho para a placa de vídeo, com a mesma imagem.
 - O corpo e a câmera não atravessam mais parede, nem bicicleta de morador.
 - Saíram as rádios, o parapente, o helicóptero, a bateira, o trator e o bate-papo escrito.

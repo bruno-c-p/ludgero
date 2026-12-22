@@ -7,7 +7,7 @@ const RITMO = 1 / 12, V = new THREE.Vector3(), $ = i => document.getElementById(
 const CORES = ['#ff5c8f', '#4fd18b', '#5cb8ff', '#ffc53d', '#c792ff', '#ff8a4c', '#5ee0d8', '#e6e36a', '#ff7ad9', '#9ad14f', '#8fa8ff', '#ffb0a0']; const cor = i => CORES[(i - 1) % CORES.length];
 
 // ---------- lugares: 0 é o volante, os outros são carona ----------
-const lugares = v => { const [x, y, z] = v.m.seat; return v.m.lugares ? v.m.lugares.map(l => l.em) : v.kind === 'moto' ? [[x, y, z], [x, y + .06, z - .34]] : [[x, y, z]]; };
+const lugares = v => { const [x, y, z] = v.m.seat; return v.m.lugares ? v.m.lugares.map(l => l.em) : v.moto && !v.bici ? [[x, y, z], [x, y + .06, z - .34]] : [[x, y, z]]; };
 export function senta(v, n, g) { const q = lugares(v)[n] || v.m.seat, b = v.m.body.rotation; v.m.g.updateMatrixWorld(); g.position.copy(v.m.body.localToWorld(V.set(...q))); g.rotation.order = 'YXZ'; g.rotation.set(-v.pitch + b.x, v.yaw, v.roll + b.z); }
 const aberto = v => v.moto;
 

@@ -1,7 +1,7 @@
 // Multiplayer: conversa com a sala (servidor/src/sala.js), desenha os amigos e combina de quem é cada veículo.
 // Cada navegador simula o próprio jogador e os veículos que usou por último; o resto chega pronto e é só suavizado.
 // A cidade viva (trânsito, carros parados, pedestres, vacas, polícia) fica em vivos.js.
-import { THREE, clamp, wrapA } from './core.js'; import { H, ground, collide, surf } from './world.js'; import { G, Veh } from './veh.js'; import { Human } from './chars.js'; import { mkGlider } from './cars.js'; import { monta } from './montaria.js'; import { mkArma } from './player.js'; import { fx } from './fx.js'; import { sfx } from './audio.js'; import { ui } from './ui.js'; import { nasce } from './praca.js'; import { Fila, deOutro, chegaCarro, ESTADO, corDe, agora, r2, r3 } from './remoto.js'; import { vivos } from './vivos.js';
+import { THREE, clamp, wrapA } from './core.js'; import { H, ground, collide, surf } from './world.js'; import { G, Veh } from './veh.js'; import { Human } from './chars.js'; import { monta } from './montaria.js'; import { mkArma } from './player.js'; import { fx } from './fx.js'; import { sfx } from './audio.js'; import { ui } from './ui.js'; import { nasce } from './praca.js'; import { Fila, deOutro, chegaCarro, ESTADO, corDe, agora, r2, r3 } from './remoto.js'; import { vivos } from './vivos.js';
 export const PROTO = 2;
 const RITMO = 1 / 12, V = new THREE.Vector3(), $ = i => document.getElementById(i);
 const CORES = ['#ff5c8f', '#4fd18b', '#5cb8ff', '#ffc53d', '#c792ff', '#ff8a4c', '#5ee0d8', '#e6e36a', '#ff7ad9', '#9ad14f', '#8fa8ff', '#ffb0a0']; const cor = i => CORES[(i - 1) % CORES.length];
@@ -26,10 +26,10 @@ class Amigo { // entra em G.peds, então soco, tiro, trânsito e buzina já enxe
     if (this.car && (this.car !== v || this.lugar !== p[9])) this.desce(); if (v && !this.car && !(p[9] === 0 && v.drv && v.drv !== this)) { this.car = v; this.lugar = p[9]; this.sobe = v.speed > 1.5 ? 1 : 0; if (!this.lugar) v.drv = this; }
     this.st = p[4]; this.down = this.st === 'down' ? 1 : 0; const f = p[7]; this.arma.visible = !!(f & 1) && !this.car; if (f & 2 && !this.soco) { this.h.punch = 1; this.h.pL = !this.h.pL; if (!this.car) this.bate(); } this.soco = f & 2;
     if (this.car) {
-      const v = this.car; this.x = v.x; this.y = v.y; this.z = v.z; this.yaw = v.yaw; this.vela(0); this.D = Math.hypot(this.x - P.pos[0], this.z - P.pos[2]); g.visible = this.D < 260 && (aberto(v) || this.D < 45);
+      const v = this.car; this.x = v.x; this.y = v.y; this.z = v.z; this.yaw = v.yaw; this.D = Math.hypot(this.x - P.pos[0], this.z - P.pos[2]); g.visible = this.D < 260 && (aberto(v) || this.D < 45);
       if (g.visible && (this.lugar || aberto(v))) { if (v.moto) monta(this.h, v, this.lugar, dt, this.lugar ? 1 : this.sobe = Math.min(1, (this.sobe || 0) + dt / .95)); else { senta(v, this.lugar, g); this.h.update(dt, 'sit', 0, { steer: this.lugar ? 0 : v.steer, lugar: v.m.lugares?.[this.lugar] }); } } // o motorista de carro fechado é posto por Veh.motorista
     } else {
-      [this.x, this.y, this.z, this.yaw] = a; this.D = Math.hypot(this.x - P.pos[0], this.z - P.pos[2]); const parado = e[1] > .35, st = parado && (this.st === 'walk' || this.st === 'run') ? 'idle' : this.st; g.visible = this.D < 320; g.rotation.set(0, this.yaw, 0); g.position.set(this.x, this.y, this.z); this.vela(this.st === 'glide', a[5]); if (this.D < 200) this.h.update(dt, st, a[4], { pitch: a[5] });
+      [this.x, this.y, this.z, this.yaw] = a; this.D = Math.hypot(this.x - P.pos[0], this.z - P.pos[2]); const parado = e[1] > .35, st = parado && (this.st === 'walk' || this.st === 'run') ? 'idle' : this.st; g.visible = this.D < 320; g.rotation.set(0, this.yaw, 0); g.position.set(this.x, this.y, this.z); if (this.D < 200) this.h.update(dt, st, a[4], { pitch: a[5] });
     }
   }
   // o ar cortado e, se acertou alguém que não sou eu, o baque: a mesma conta de Player.hit
@@ -37,14 +37,13 @@ class Amigo { // entra em G.peds, então soco, tiro, trânsito e buzina já enxe
     if (this.D > 80) return; sfx.soco_ar?.(this.x, this.y + 1.3, this.z);
     setTimeout(() => { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); for (const p of G.peds) { if (p === this) continue; const X = p.x - this.x, Z = p.z - this.z, D = Math.hypot(X, Z); if (D < 1.8 && (X * s + Z * c) / (D || 1) > .4 && Math.abs(p.y - this.y) < 1.5) { sfx.punch(p.x, p.y + 1.2, p.z); return; } } }, 60);
   }
-  vela(on, r = 0) { if (on && !this.gl) { this.gl = mkGlider(); this.gl.rotation.order = 'YXZ'; G.sc.add(this.gl); } if (!on && this.gl) { G.sc.remove(this.gl); this.gl.children[0]?.geometry.dispose(); this.gl = null; } if (this.gl) { this.gl.position.set(this.x, this.y - .1, this.z); this.gl.rotation.set(0, this.yaw, -r * .5); } }
   // apelido e fala em cima da cabeça
   placa(cam) {
     const s = this.el.style, y = this.y + (this.car ? this.car.m.h + .45 : this.st === 'down' ? .8 : 2.08); V.set(this.x, y, this.z); if (!this.pose || this.D > 900 || V.applyMatrix4(cam.matrixWorldInverse).z > -.5) { s.display = 'none'; return; } V.applyMatrix4(cam.projectionMatrix); const junto = this.lugar * 27; // no mesmo carro, um apelido em cima do outro
     s.display = 'flex'; s.opacity = this.D < 60 ? 1 : .75; s.transform = `translate(-50%,-100%) translate(${(V.x * .5 + .5) * innerWidth}px,${(-V.y * .5 + .5) * innerHeight - junto}px) scale(${clamp(1.1 - this.D / 220, .68, 1)})`; const [q, b] = this.el.children, t = this.D > 40 ? `${this.nome} · ${Math.round(this.D)} m` : this.nome; if (b.textContent !== t) b.textContent = t; const fala = this.falaAte > agora() ? this.falou : ''; if (q.textContent !== fala) q.textContent = fala; q.style.display = fala ? '' : 'none';
   }
   fala(t) { this.falou = t; this.falaAte = agora() + 3500 + t.length * 60; }
-  remove() { this.desce(); this.vela(0); G.sc.remove(this.h.g); this.h.mesh.skeleton.dispose(); this.el.remove(); const i = G.peds.indexOf(this); if (i >= 0) G.peds.splice(i, 1); this.gone = 1; }
+  remove() { this.desce(); G.sc.remove(this.h.g); this.h.mesh.skeleton.dispose(); this.el.remove(); const i = G.peds.indexOf(this); if (i >= 0) G.peds.splice(i, 1); this.gone = 1; }
 }
 export const roupa = av => av === 6 ? { type: 'm' } : { av, s: 1, shirt: null, pants: null, hat: 0, oculos: 0, k: av }; // 6 é o corpo de sempre do jogador
 const deAmigo = av => ({ ...roupa(av), av, s: 1, shirt: null, pants: null, hat: 0, oculos: 0, escuros: av === 6 ? 1 : 0, k: av === 6 ? 1 : av }); // sem av, Human sortearia uma pessoa
@@ -81,7 +80,7 @@ export const rede = {
     if (this.novo) { this.novo = 0; this.nasce(); } this.ult = ''; this.lista(); this.mudou?.();
   },
   nasce() { // perto de quem já está na sala; sozinho, na praça
-    const P = G.P; if (P.car || P.carona || P.gl || P.dead) return; const a = [...this.amigos.values()].find(a => a.pose && a.pose[4] !== 'glide' && !(a.pose[8] && this.frota.get(a.pose[8])?.heli)), [x, z] = a ? [a.pose[0], a.pose[2]] : nasce(), y = a ? a.pose[1] : H(x, z) + .3;
+    const P = G.P; if (P.car || P.carona || P.dead) return; const a = [...this.amigos.values()].find(a => a.pose && !(a.pose[8] && this.frota.get(a.pose[8])?.heli)), [x, z] = a ? [a.pose[0], a.pose[2]] : nasce(), y = a ? a.pose[1] : H(x, z) + .3;
     for (let k = 0; k < 24; k++) { const r = 2.4 + (k >> 3) * 1.6, t = this.eu * 1.9 + k * .785, X = x + Math.cos(t) * r, Z = z + Math.sin(t) * r, g = ground(X, Z, y + 1.5); if (surf(X, Z) === 6 || Math.abs(g - y) > 1.5 || collide(X, Z, .5, g + .3, g + 1.7)) continue; P.x = X; P.z = Z; P.y = g; P.vx = P.vy = P.vz = 0; if (a) { P.yaw = G.I.yaw = Math.atan2(x - X, z - Z); this.olhou = 1; } return; }
   },
   ceu(h, c, ha = 0) { const s = this.sky; s.hour = (h + ha / 200 * .7) % 24; s.rainT = c; this.h0 = s.hour; this.c0 = c; },
@@ -129,7 +128,7 @@ export const rede = {
   },
   envia() {
     const P = G.P, [x, y, z] = P.pos, v = P.car || P.carona?.v, st = P.dead ? 'down' : P.enter ? 'walk' : v ? 'sit' : P.st, m = (P.gun.visible ? 1 : 0) | (P.h.punch > .45 ? 2 : 0), carros = [];
-    const p = [r2(x), r2(y), r2(z), r3(wrapA(P.yaw)), st in POSE ? st : 'idle', v ? 0 : r2(P.enter ? 3 : Math.hypot(P.vx, P.vz)), r2(P.gl ? P.gr || 0 : st === 'aim' ? G.I.pitch : 0), m, v?.nid || 0, P.carona ? P.carona.n : 0];
+    const p = [r2(x), r2(y), r2(z), r3(wrapA(P.yaw)), st in POSE ? st : 'idle', v ? 0 : r2(P.enter ? 3 : Math.hypot(P.vx, P.vz)), r2(st === 'aim' ? G.I.pitch : 0), m, v?.nid || 0, P.carona ? P.carona.n : 0];
     for (const c of [...this.frota.values()]) {
       if (c.remoto) continue; if (c.gone) { this.manda({ t: 'x', id: c.nid }); this.solta(c); continue; } const dir = c === P.car ? 1 : 0; if (!dir && c.dmg >= 1 && !c.fix && c !== P.enter?.v) { if ((c.podre = (c.podre || 0) + RITMO) > 45) { this.manda({ t: 'x', id: c.nid }); this.solta(c); c.remove(); continue; } }
       const e = ESTADO(c), mc = dir ? (c.hb ? 1 : 0) | (c.th < 0 ? 2 : c.th > 0 ? 4 : 0) | (G.buzina || this.buz ? 8 : 0) : 0, k = dir ? e.join() + mc : [e[0], e[2]].map(q => q.toFixed(1)) + ',' + e[3].toFixed(1) + e[11] + (c.speed > .3); if (k === c.ultc && !c.toma) continue; c.ultc = k; if (carros.length < 6) { carros.push([c.nid, c.kind, corDe(c), dir, c.toma ? 1 : 0, ...e, mc]); c.toma = 0; } else c.ultc = '';
@@ -148,4 +147,4 @@ export const rede = {
   aviso(t) { this.papo('', t); },
   diz(t) { t = t.replace(/\s+/g, ' ').trim().slice(0, 120); if (!t || !this.on) return; this.manda({ t: 'f', s: t }); this.papo(this.nome, t, '#fff'); },
 };
-const POSE = { idle: 1, walk: 1, run: 1, air: 1, fall: 1, swim: 1, glide: 1, aim: 1, down: 1, sit: 1 };
+const POSE = { idle: 1, walk: 1, run: 1, air: 1, fall: 1, swim: 1, aim: 1, down: 1, sit: 1 };

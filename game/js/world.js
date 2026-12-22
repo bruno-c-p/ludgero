@@ -67,21 +67,22 @@ function lotes(sa, sm) {
   g.globalCompositeOperation = 'multiply'; g.fillStyle = '#000'; const P = W.d.praca; if (P) { g.beginPath(); for (let i = 0; i < P.length; i += 2) g[i ? 'lineTo' : 'moveTo'](P[i], P[i + 1]); g.fill(); }
   g.globalCompositeOperation = 'source-over'; g.fillStyle = '#c8c8c8'; g.beginPath(); calçadao().forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.fill();
   const d = g.getImageData(0, 0, n, n).data, o = new Uint8Array(n * n); for (let i = 0; i < n * n; i++) o[i] = d[i * 4];
-  for (let j = 0; j < sm; j++) for (let i = 0; i < sm; i++) { const u = ((W.X0 + i * 2 + 2600) * k) | 0, v = ((W.Z0 + j * 2 + 1700) * k) | 0; if (u >= 0 && v >= 0 && u < n && v < n && o[v * n + u] > 90) { // no quintal de grama o capim continua nascendo
-    const x = W.X0 + i * 2 + 1, z = W.Z0 + j * 2 + 1, a = Math.floor((.75 * x + .66 * z) / 15), b = Math.floor((-.66 * x + .75 * z) / 24); if (o[v * n + u] > 216 || hs(a, b) < .6) sa[j * sm + i] = 0; } }
+  for (let j = 0; j < sm; j++) { const v = ((W.Z0 + j * 2 + 1700) * k) | 0; if (v < 0 || v >= n) continue; for (let i = 0; i < sm; i++) { if (!sa[j * sm + i]) continue; const u = ((W.X0 + i * 2 + 2600) * k) | 0; if (u >= 0 && u < n && o[v * n + u] > 90) { // no quintal de grama o capim continua nascendo
+    const x = W.X0 + i * 2 + 1, z = W.Z0 + j * 2 + 1, a = Math.floor((.75 * x + .66 * z) / 15), b = Math.floor((-.66 * x + .75 * z) / 24); if (o[v * n + u] > 216 || hs(a, b) < .6) sa[j * sm + i] = 0; } } }
   return dataTex(o, n, n, { format: THREE.RedFormat, clamp: 1 });
 }
+const VZ = [0, 0, 70, 0, -70, 0, 0, 70, 0, -70, 50, 50, -50, 50, 50, -50, -50, -50];
 export function buildTerrain(scene, q) {
   pintaPraca(); const N = W.N, T = W.tex = groundTex();
   // carve: abaixa vértices sob ruas
   const Hc = new Float32Array(W.H); const r = c => c >= 1 && c <= 4;
-  for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const x = i * 4, z = j * 4, a = W.surfA; const f = (dx, dz) => r(a[Math.min(S - 1, z + dz) * S + Math.min(S - 1, x + dx)]); if (f(0, 0) || f(-1, -1) || f(1, 1)) Hc[j * N + i] -= .16; }
+  for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const k = j * 4 * S + i * 4, a = W.surfA; if (r(a[k]) || r(a[k - S - 1]) || r(a[k + S + 1])) Hc[j * N + i] -= .16; } // de 1 a N-2 o vizinho nunca sai do mapa
   const ht = dataTex(Hc, N, N, { format: THREE.RedFormat, type: THREE.FloatType, nearest: 1, clamp: 1 });
-  const nd = new Uint8Array(2048 * 2048 * 2); for (let j = 0; j < 2048; j++) for (let i = 0; i < 2048; i++) { const h = W.H, k = j * N + i, a = (h[k] - h[k + 1] + h[k + N] - h[k + N + 1]) / 8, b = (h[k] - h[k + N] + h[k + 1] - h[k + N + 1]) / 8, l = 1 / Math.hypot(a, 1, b); nd[(j * 2048 + i) * 2] = a * l * 127 + 128; nd[(j * 2048 + i) * 2 + 1] = b * l * 127 + 128; }
+  const nd = new Uint8Array(2048 * 2048 * 2); for (let j = 0; j < 2048; j++) for (let i = 0; i < 2048; i++) { const h = W.H, k = j * N + i, a = (h[k] - h[k + 1] + h[k + N] - h[k + N + 1]) / 8, b = (h[k] - h[k + N] + h[k + 1] - h[k + N + 1]) / 8, l = 1 / Math.sqrt(a * a + 1 + b * b); nd[(j * 2048 + i) * 2] = a * l * 127 + 128; nd[(j * 2048 + i) * 2 + 1] = b * l * 127 + 128; }
   const nt = dataTex(nd, 2048, 2048, { format: THREE.RGFormat, clamp: 1 }); const gt = new THREE.Texture(W.gi); gt.colorSpace = THREE.SRGBColorSpace; gt.flipY = false; gt.anisotropy = 4; gt.needsUpdate = true;
-  const mk = new Uint8Array(W.mask.buffer.slice(0)); for (let j = 0; j < 1024; j++) for (let i = 0; i < 1024; i++) { let t = 0; for (const [a, b] of [[0, 0], [70, 0], [-70, 0], [0, 70], [0, -70], [50, 50], [-50, 50], [50, -50], [-50, -50]]) t += W.urb(W.X0 + i * 8 + a, W.Z0 + j * 8 + b) ? 1 : 0; mk[(j * 1024 + i) * 4 + 3] = Math.min(255, t * 42); } // alfa = o quanto é cidade
+  const mk = new Uint8Array(W.mask.buffer.slice(0)); for (let j = 0; j < 1024; j++) for (let i = 0; i < 1024; i++) { let t = 0; for (let k = 0; k < 18; k += 2) t += W.urb(W.X0 + i * 8 + VZ[k], W.Z0 + j * 8 + VZ[k + 1]) ? 1 : 0; mk[(j * 1024 + i) * 4 + 3] = Math.min(255, t * 42); } // alfa = o quanto é cidade
   const mt = dataTex(mk, 1024, 1024, { clamp: 1 });
-  const sm = 4096, sa = new Uint8Array(sm * sm); for (let j = 0; j < sm; j++) for (let i = 0; i < sm; i++) { const o = j * 2 * S + i * 2, a = W.surfA; sa[j * sm + i] = a[o] || a[o + 1] || a[o + S] || a[o + S + 1] ? (a[o] === 8 && a[o + S + 1] === 8 ? 255 : 0) : 200; }
+  const sm = 4096, sa = new Uint8Array(sm * sm); for (let j = 0; j < sm; j++) for (let i = 0; i < sm; i++) { const o = j * 2 * S + i * 2, a = W.surfA; sa[j * sm + i] = a[o] | a[o + 1] | a[o + S] | a[o + S + 1] ? (a[o] === 8 && a[o + S + 1] === 8 ? 255 : 0) : 200; }
   W.grassT = dataTex(sa, sm, sm, { format: THREE.RedFormat, nomip: 1, clamp: 1 }); W.ht = ht; W.nt = nt; W.gt = gt; W.mt = mt;
   const u = { uHt: { value: ht }, uNt: { value: nt }, uGt: { value: gt }, uMt: { value: mt }, uO: { value: new THREE.Vector3(W.X0, W.Z0, 8192) }, uSm: { value: W.grassT }, uLot: { value: lotes(sa, sm) }, uCampo }; W.tu = u; W.grassT.needsUpdate = true;
   const TS = {

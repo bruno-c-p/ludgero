@@ -73,6 +73,7 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 | `rede.js`, `vivos.js`, `remoto.js` | multiplayer: jogadores e veículos deles; trânsito, pedestres e vacas em comum; suavização do que chega |
 | `sala.js`, `../sala.css` | aba "Com amigos" e conversa |
 | `ui.js`, `audio.js` | HUD, minimapa e mapa; sons |
+| `medir.js` | medidor de fluidez, só baixado com `?medir` |
 | `menu.js`, `../menu.css` | carregamento, menu principal, pausa e abas: aparência, teclado e controle |
 
 O mundo é um quadrado de 8192 m, em metros, com a origem na Igreja Matriz: `x` cresce para leste e `z` para sul.
@@ -105,6 +106,8 @@ Um robô roda o jogo no Chrome sem janela e tira fotos. Precisa de `pip install 
 tests/foto.sh tests/cenarios/vista-centro.js centro.jpg
 python3 tests/live.py 1   # laço real, qualidade 0, 1 ou 2
 ```
+
+Para medir a fluidez numa placa de vídeo real, abre o jogo com `?medir&q=1` (ou 0 e 2): ele passa sozinho pelas mesmas câmeras, parado, andando e dirigindo, com a resolução fixa, e mostra quanto custa cada parte do quadro. `&cena=noite` mede só essas cenas e `&rapido` pula as partes.
 
 O robô de colisão solta o jogador em volta da Matriz e nos telhados, anda, corre, pula e cai, e compara cada passo com a malha desenhada. `dentro`, `afunda`, `preso` e `carro` têm que dar 0.
 

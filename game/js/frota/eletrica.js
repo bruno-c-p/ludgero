@@ -7,4 +7,4 @@ export const FICHA = {
 };
 const [y, z] = FICHA.pose.senta, [y2, z2] = FICHA.pose.senta2;
 export const LUGARES = [{ em: [0, y - 1.045, z - .1] }, { em: [0, y2 - 1.045, z2 - .1] }];
-export default { ficha: FICHA, moto: 1, lugares: LUGARES, rua: .08, codigo: 'ELETRICA', letra: 'E', som: 'eletrica' };
+export default { ficha: FICHA, moto: 1, lugares: LUGARES, rua: .07, codigo: 'ELETRICA', letra: 'E', som: 'eletrica' };

@@ -146,7 +146,7 @@ function veiculos(o, dt) {
   for (const c of o.carros || []) if (c.bici) c._tr = bz.includes(c);
   for (const h of BZ) if (h.car) h.v.poe(h.car.x + Math.sin(h.car.yaw) * 1.6, h.car.y + .7, h.car.z + Math.cos(h.car.yaw) * 1.6, { interno: dentro && h.car === v });
   // sirenes
-  const si = []; if (o.estado === 'play') for (const c of o.carros || []) if (c.cop && c.siren && c.dmg < 1) si.push([Math.hypot(c.x - L.x, c.z - L.z), c]); si.sort((a, b) => a[0] - b[0]);
+  const si = []; if (o.estado === 'play') for (const c of o.carros || []) if ((c.cop || c.remoto) && c.siren && c.dmg < 1) si.push([Math.hypot(c.x - L.x, c.z - L.z), c]); si.sort((a, b) => a[0] - b[0]);
   SI.forEach((h, i) => { const c = si[i] && si[i][0] < 400 ? si[i][1] : null; if (c) { h.v.poe(c.x, c.y + 1.5, c.z); h.l.vol(.45, .1, i ? 1.04 : 1); } else h.l.vol(0, .2); });
 }
 
@@ -226,6 +226,7 @@ export const sfx = {
   step(sf, x, y, z) { const P = M.P, p = eu(x, y, z, 0); passoEm(p[0], p[1], p[2], sf, 1, x === undefined && P && Math.hypot(P.vx, P.vz) > 4.5); },
   // a porta do carro: abre ao começar a entrar, fecha ao sentar; ao sair, abre e fecha
   door(x, y, z) { const P = M.P, p = eu(x, y, z), v = P?.enter?.v || P?.car || P?.carona?.v, moto = v && (v.moto || v.bici || v.boat || v.kind === 'trator'); if (moto) return; const o = { vol: .55, grupo: 'veic', ref: 5, rev: .1, jit: .03 }; if (x === undefined && P?.enter) toca('porta_abre', ...p, o); else if (x === undefined && (P?.car || P?.carona)) toca('porta_fecha', ...p, { ...o, interno: 1 }); else { toca('porta_abre', ...p, o); toca('porta_fecha', ...p, { ...o, em: .5 }); } },
+  soco_ar(x, y, z) { toca('soco_ar', x, y, z, { vol: .3, ref: 5, jit: .1 }); },
   punch(x, y, z) { const P = M.P, p = eu(x, y, z); if (x === undefined && P && P.vy < -8) toca('queda', ...p, { vol: .7, ref: 5 }); else toca('soco', ...p, { vol: .7, ref: 5, jit: .08 }); },
   baque(x, y, z, forca = 1) { toca('baque', ...eu(x, y, z), { vol: .8 * forca, ref: 7, jit: .08 }); },
   shot(x, y, z) { const p = eu(x, y, z, 1.4), meu = x === undefined; toca('tiro', ...p, { vol: 1, ref: 14, rev: .35, max: 1200, jit: .04 }); if (meu && M.surf && ![0, 3, 6].includes(M.surf(p[0], p[2]))) toca('capsula', p[0], p[1] - 1.35, p[2], { vol: .2, ref: 4, em: .42 + Math.random() * .15, jit: .06 }); },

@@ -10,7 +10,7 @@ const CEL = 2, QUADRA = 64, FOLGA = .012, EMPURRA = .45;
 const quadras = new Map(), chave = (i, j) => (i + 32768) * 65536 + j + 32768, B3 = new THREE.Box3(), P3 = new THREE.Vector3();
 export function maciça(o, m) {
   const g = o.isMesh ? o.geometry : o; if (o.isMesh) { o.updateWorldMatrix(true, false); m = o.matrixWorld; } if (!g.attributes.position?.count) return;
-  if (!g.boundingBox) g.computeBoundingBox(); const b = B3.copy(g.boundingBox).applyMatrix4(m), e = { g, m: m.clone(), x0: b.min.x, y0: b.min.y, z0: b.min.z, x1: b.max.x, y1: b.max.y, z1: b.max.z, cel: null, i: 0, visto: 0 };
+  if (!g.boundingBox) g.computeBoundingBox(); const b = B3.copy(g.boundingBox).applyMatrix4(m), e = { a: g.attributes.position, ix: g.index?.array, m: m.clone(), x0: b.min.x, y0: b.min.y, z0: b.min.z, x1: b.max.x, y1: b.max.y, z1: b.max.z, cel: null, i: 0, visto: 0 };
   for (let i = Math.floor(e.x0 / QUADRA); i <= Math.floor(e.x1 / QUADRA); i++) for (let j = Math.floor(e.z0 / QUADRA); j <= Math.floor(e.z1 / QUADRA); j++) { const k = chave(i, j), l = quadras.get(k); l ? l.push(e) : quadras.set(k, [e]); }
   if (o.isMesh) o.corpo = e;
 }
@@ -18,8 +18,8 @@ export function semCorpo(o) { const e = o.corpo; if (!e) return; o.corpo = null;
 // separa os triângulos por célula de 2 m; n limita quantos por vez, para não engasgar o quadro
 const prontas = new Set();
 function indexa(e, n = 1e9) {
-  const ix = e.g.index?.array, fim = (ix ? ix.length : e.g.attributes.position.count) / 3; if (!e.cel) {
-    e.cel = new Map(); prontas.add(e); const a = e.g.attributes.position, M = e.m.elements; let id = 1; for (let i = 0; i < 16; i++) if (Math.abs(M[i] - (i % 5 ? 0 : 1)) > 1e-9) id = 0;
+  const ix = e.ix, fim = (ix ? ix.length : e.a.count) / 3; if (!e.cel) {
+    e.cel = new Map(); prontas.add(e); const a = e.a, M = e.m.elements; let id = 1; for (let i = 0; i < 16; i++) if (Math.abs(M[i] - (i % 5 ? 0 : 1)) > 1e-9) id = 0;
     if (id && a.array instanceof Float32Array && !a.isInterleavedBufferAttribute) e.p = a.array; else { e.p = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) P3.fromBufferAttribute(a, i).applyMatrix4(e.m).toArray(e.p, i * 3); }
   }
   const p = e.p, ate = Math.min(fim, e.i + n); for (let t = e.i; t < ate; t++) {

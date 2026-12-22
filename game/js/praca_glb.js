@@ -1,5 +1,5 @@
 // Objetos e canteiros da praça modelados no Blender (game/arv/objetos.bin e canteiro.bin). Cada peça é uma malha repetida, com versão de perto e versão média.
-import { THREE, std } from './core.js'; import { folha } from './veg_luz.js'; import { glb, mips, tex, umaGeo } from './veg_glb.js';
+import { THREE, std } from './core.js'; import { folha } from './veg_luz.js'; import { QUADRO, naVista, poe } from './lote.js'; import { glb, mips, tex, umaGeo } from './veg_glb.js';
 let ARQ; export const carregaPraca = async () => { const [o, c] = await Promise.all(['objetos', 'canteiro'].map(k => glb(new URL('../arv/' + k + '.bin', import.meta.url)))); ARQ = { o, c }; };
 const PLANTAS = ['buxinho', 'azaleia', 'agapanto', 'estrelitzia'], VIVAS = [], PER = { letreiro: 40, torre_tubo: 38, torre_reta: 38, balanco: 30, lagarta: 30 };
 const BASE = 'varying vec4 vV; uniform sampler2D tN,tO; vec3 orm;', VP = 'attribute vec4 aV; varying vec4 vV; varying vec3 vL;';
@@ -16,15 +16,18 @@ import { maciça } from './corpo.js';
 export function poePraca(scene, L, q) {
   const M = materiais(), por = {}; for (const [k, m] of L) (por[k] ||= []).push(m);
   for (const [k, ms] of Object.entries(por)) {
-    const pl = PLANTAS.includes(k), A = pl ? ARQ.c : ARQ.o, n = ms.length, mat = pl ? M.planta : k.startsWith('poste') ? M.luz : M.peca, [a, b] = ['perto', 'medio'].map(v => { const m = new THREE.InstancedMesh(umaGeo(A, [k + '_' + v]), mat, n); ms.forEach((x, i) => m.setMatrixAt(i, x)); m.computeBoundingSphere(); m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); return m; });
+    const pl = PLANTAS.includes(k), A = pl ? ARQ.c : ARQ.o, n = ms.length, mat = pl ? M.planta : k.startsWith('poste') ? M.luz : M.peca, [a, b] = ['perto', 'medio'].map(v => { const m = new THREE.InstancedMesh(umaGeo(A, [k + '_' + v]), mat, n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); return m; });
     // a média desenha as longes e faz a sombra de todas
     if (!pl) for (const x of ms) maciça(b.geometry, x);
-    const v = { a, b, ms, per: (PER[k] || (pl ? 11 : 16)) * [.6, 1, 1.5][q], ord: null, nl: 0 }; if (!pl || q > 1) { b.castShadow = true; if (pl) b.customDepthMaterial = M.sp; }
-    b.onBeforeShadow = () => { b.count = n; }; b.onAfterShadow = () => { b.count = v.nl; }; b.onBeforeRender = () => { b.count = v.nl; }; VIVAS.push(v);
+    b.geometry.computeBoundingSphere(); const bs = b.geometry.boundingSphere, C = new THREE.Vector3(), it = ms.map(m => { C.copy(bs.center).applyMatrix4(m); return { e: m.elements, x: C.x, y: C.y, z: C.z, r: bs.radius * m.getMaxScaleOnAxis() * 1.06 + .05, p: false }; });
+    VIVAS.push({ a, b, it, per: (PER[k] || (pl ? 11 : 16)) * [.6, 1, 1.5][q], cai: !pl || q > 1, dep: pl ? M.sp : null, s: null });
   }
+  QUADRO.push((cam, P, S) => { const c = cam.position, LA = [], LB = []; for (const v of VIVAS) { LA.length = LB.length = 0; for (const o of v.it) if (naVista(P, o.x, o.y, o.z, o.r) && o.r * 700 > Math.hypot(o.x - c.x, o.y - c.y, o.z - c.z)) (o.p ? LA : LB).push(o); poe(v.a, LA); poe(v.b, LB);
+    if (!v.cai) continue; v.s ||= S.cortes.map((_, i) => { const m = new THREE.InstancedMesh(v.b.geometry, v.b.material, v.it.length); m.castShadow = true; m.frustumCulled = m.matrixAutoUpdate = false; if (v.dep) m.customDepthMaterial = v.dep; m.onBeforeRender = () => { m.count = 0; }; m.onBeforeShadow = (r, o, k, sc) => { m.count = sc === S.getCamera(i) ? m.ult.length : 0; }; scene.add(m); return m; }); // sombra: uma lista por cascata, sempre com a peça média
+    v.s.forEach((m, i) => { LA.length = 0; for (const o of v.it) if (S.cabe(i, o.x, o.y, o.z, o.r)) LA.push(o); poe(m, LA); }); } });
 }
 let ux = 1e9, uz = 0;
 export function vePraca(x, z) {
   if (Math.hypot(x - ux, z - uz) < 1.5) return; ux = x; uz = z;
-  for (const v of VIVAS) { const P = [], F = []; for (const m of v.ms) (Math.hypot(m.elements[12] - x, m.elements[14] - z) < v.per ? P : F).push(m); const s = P.length + ':' + P.map(m => m.elements[12] | 0); if (s === v.ord) continue; v.ord = s; v.nl = F.length; v.a.count = P.length; v.a.visible = P.length > 0; P.forEach((m, i) => v.a.setMatrixAt(i, m)); [...F, ...P].forEach((m, i) => v.b.setMatrixAt(i, m)); v.a.instanceMatrix.needsUpdate = v.b.instanceMatrix.needsUpdate = true; v.b.count = v.nl; }
+  for (const v of VIVAS) for (const o of v.it) o.p = Math.hypot(o.e[12] - x, o.e[14] - z) < v.per;
 }

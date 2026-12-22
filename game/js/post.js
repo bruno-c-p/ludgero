@@ -1,5 +1,5 @@
 // Pós-processamento: SSAO, bloom, raios de sol, tonemap AgX e gradação.
-import { THREE, U } from './core.js';
+import { THREE, U } from './core.js'; import { lotear, escolhe } from './lote.js';
 const VS = 'varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
 export class Post {
   constructor(R, q) {
@@ -55,6 +55,7 @@ export class Post {
   size(w, h) { this.w = w; this.h = h; this.rt.setSize(w, h); const a = this.q > 0 ? 2 : 3; this.ao.setSize(w / a | 0, h / a | 0); this.ao2.setSize(w / a | 0, h / a | 0); this.b.forEach((b, i) => b.setSize(Math.max(2, w >> i + 1), Math.max(2, h >> i + 1))); this.ray.setSize(w >> 2, h >> 2); }
   pass(m, rt, clear = true) { this.m.material = m; this.R.setRenderTarget(rt); const ac = this.R.autoClear; this.R.autoClear = clear; this.R.render(this.sc, this.cam); this.R.autoClear = ac; }
   render(scene, cam, sunDir, night) {
+    const sol = this.sol ||= scene.children.find(o => o.isSunLight); this.lotes ||= lotear(scene, this.R, sol.shadow); escolhe(scene, cam, sol);
     const R = this.R, rev = R.capabilities.reversedDepthBuffer ? 1 : 0; R.setRenderTarget(this.rt); R.render(scene, cam); const D = this.rt.depthTexture, inf = R.info.render; this.stats = [inf.calls, inf.triangles];
     let u = this.mao.uniforms; u.tD.value = D; u.uIP.value.copy(cam.projectionMatrixInverse); u.uP.value.copy(cam.projectionMatrix); u.uPx.value.set(1 / this.w, 1 / this.h); u.uRev.value = rev; u.tC.value = this.rt.texture; u.uGI.value = this.q ? .9 + night * 2 : 0; u.uAb.value = 1 + night * .4; this.pass(this.mao, this.ao); this.mbl.uniforms.t.value = this.ao.texture; this.mbl.uniforms.uPx.value.set(1 / this.ao.width, 1 / this.ao.height); this.pass(this.mbl, this.ao2);
     let src = this.rt; this.b.forEach((b, i) => { const v = this.mdn.uniforms; v.t.value = src.texture; v.uPx.value.set(1 / src.width, 1 / src.height); v.uTh.value = i ? 0 : 1.7 / U.uExp.value; this.pass(this.mdn, b); src = b; }); for (let i = this.b.length - 1; i > 0; i--) { const v = this.mup.uniforms; v.t.value = this.b[i].texture; v.uPx.value.set(1 / this.b[i].width, 1 / this.b[i].height); this.pass(this.mup, this.b[i - 1], false); }

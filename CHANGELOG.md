@@ -1,5 +1,12 @@
 # Mudanças
 
+## 0.1.0-alpha.3 (22/12/2026)
+
+- Todas as árvores da praça agora são do Blender: sibipiruna, jerivá, ligustro, plátano, figueira e extremosa florida.
+- Bancos, lampiões, lixeiras, letreiro EU ♥ SL, floreira, totem, quiosque, academia, grade e parquinho remodelados no Blender.
+- Canteiros com azaleia, agapanto e estrelítzia.
+- Gramado com lâminas mais altas e mais longe.
+
 ## 0.1.0-alpha.2 (22/12/2026)
 
 - Sibipirunas e jerivás novos, modelados no Blender, com folha, casca e sombra próprias.

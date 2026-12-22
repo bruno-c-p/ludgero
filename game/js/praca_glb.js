@@ -19,7 +19,7 @@ export function poePraca(scene, L, q) {
     const pl = PLANTAS.includes(k), A = pl ? ARQ.c : ARQ.o, n = ms.length, mat = pl ? M.planta : k.startsWith('poste') ? M.luz : M.peca, [a, b] = ['perto', 'medio'].map(v => { const m = new THREE.InstancedMesh(umaGeo(A, [k + '_' + v]), mat, n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); return m; });
     // a média desenha as longes e faz a sombra de todas
     if (!pl) for (const x of ms) maciça(b.geometry, x);
-    b.geometry.computeBoundingSphere(); const bs = b.geometry.boundingSphere, C = new THREE.Vector3(), it = ms.map(m => { C.copy(bs.center).applyMatrix4(m); return { e: m.elements, x: C.x, y: C.y, z: C.z, r: bs.radius * m.getMaxScaleOnAxis() * 1.06 + .05, p: false }; });
+    b.geometry.computeBoundingSphere(); const bs = b.geometry.boundingSphere, C = new THREE.Vector3(), it = ms.map(m => { C.copy(bs.center).applyMatrix4(m); return { e: m.elements, x: C.x, y: C.y, z: C.z, r: bs.radius * m.getMaxScaleOnAxis() * 1.06 + .05, p: false }; }); b.userData.copias = () => it.map(o => o.e); // para os testes: todas, também as que estão fora da vista
     VIVAS.push({ a, b, it, per: (PER[k] || (pl ? 11 : 16)) * [.6, 1, 1.5][q], cai: !pl || q > 1, dep: pl ? M.sp : null, s: null });
   }
   QUADRO.push((cam, P, S) => { const c = cam.position, LA = [], LB = []; for (const v of VIVAS) { LA.length = LB.length = 0; for (const o of v.it) if (naVista(P, o.x, o.y, o.z, o.r) && o.r * 700 > Math.hypot(o.x - c.x, o.y - c.y, o.z - c.z)) (o.p ? LA : LB).push(o); poe(v.a, LA); poe(v.b, LB);

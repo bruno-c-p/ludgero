@@ -1,14 +1,14 @@
 // Física arcade dos veículos: suspensão no relevo real, derrapagem, colisão e dano.
 import { THREE, U, clamp, lerp, damp, wrapA, pick } from './core.js';
 import { W, H, surf, ground, collide, waterY } from './world.js';
-import { SPEC, mkCar, mkMoto, mkBici, aquecer } from './cars.js';
-import { Human, randomLook } from './chars.js';
+import { mkCar, mkMoto, mkBici, aquecer } from './cars.js';
+import { Human, randomLook } from './chars.js'; import { FROTA } from './frota/catalogo.js';
 import { fx } from './fx.js';
 import { rodar, pilotar, arrastar, solo, noChao, toque, caixas, rebate, trombada, empurra, vizinhos, maxVolante, TREME } from './fisica.js';
 export const G = { cars: [], peds: [], bicis: [], time: 0, sc: null, veg: null, P: null };
 export class Veh {
   constructor(kind, x, z, yaw = 0, col) {
-    aquecer(); this.kind = kind; const m = this.m = kind === 'bici' ? mkBici(col ?? pick(Math.random, [0x2f6f8f, 0xa02820, 0x1c1d20, 0x3f7a4a, 0xc9c6bc])) : kind === 'moto' ? mkMoto(col ?? pick(Math.random, [0xa81418, 0x15161a, 0x15161a, 0xd8d8d8, 0x1c3f86])) : mkCar(SPEC[kind] ? kind : 'fusca', col);
+    aquecer(); this.kind = kind; const m = this.m = kind === 'bici' ? mkBici(col ?? pick(Math.random, [0x2f6f8f, 0xa02820, 0x1c1d20, 0x3f7a4a, 0xc9c6bc])) : kind === 'moto' ? mkMoto(col ?? pick(Math.random, [0xa81418, 0x15161a, 0x15161a, 0xd8d8d8, 0x1c3f86])) : mkCar(kind === 'pm' || Object.hasOwn(FROTA, kind) ? kind : 'fusca', col);
     this.S = m.S; this.h = m.h; this.bici = !!m.bici; this.bpv = this.brv = this.bh = this.bhv = 0; this.hx = m.hx; this.hz = m.hz; this.x = x; this.z = z; this.yaw = yaw; this.vx = this.vz = this.vy = this.yr = 0; this.pitch = this.roll = this.steer = 0; this.th = 0; this.hb = 0; this.dmg = 0; this.vf = this.vl = 0; this.lat = 0; this.bp = this.br = 0; this.spin = 0; this.skid = 0; this.air = 0; this.sleep = 0; this.rpm = 0;
     this.y = ground(x, z, H(x, z) + 6, true); m.g.rotation.order = 'YXZ'; this.mass = this.S.m || 900; this.big = !!m.big; this.moto = !!m.moto; this.tomb = 0; this.inc = 0; this.pav = 0; this.spinT = 0; this.q = null; if (m.wheels) for (const w of m.wheels) w.y0 = w.position.y; G.sc.add(m.g); G.cars.push(this); this.place(); this.settle();
   }

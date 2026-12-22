@@ -59,13 +59,34 @@ export function grade(S, us, vs, sg = 1, fecha) {
 export const lin = (n, a = 0, b = 1) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n);
 export function limpa(m) { const T = []; for (let i = 0; i < m.T.length; i += 3) { const [a, b, c] = [m.T[i], m.T[i + 1], m.T[i + 2]], A = m.V[a].p; if (len(cross(sub(m.V[b].p, A), sub(m.V[c].p, A))) > 1e-9) T.push(a, b, c); } m.T = T; return m; }
 
+// Superfície por parâmetro (u, v) ou implícita (campo f = 0, veja implicita): ponto entre dois vértices e normal, sempre em cima dela.
+const entre = (S, A, B, t) => { if (S.campo) return { p: S.cola(mix3(A.p, B.p, t)) }; const u = mix(A.u, B.u, t), v = mix(A.v, B.v, t); return { p: S(u, v), u, v }; }, normalEm = (S, q, sg) => S.campo ? S.normal(q.p) : mul(normalDe(S, q.u, q.v), sg);
+export function implicita(campo) {
+  const grad = (p, e = 5e-4) => [0, 1, 2].map(k => { const a = p.slice(), b = p.slice(); a[k] += e; b[k] -= e; return (campo(a) - campo(b)) / (2 * e); });
+  const cola = (p, n = 5) => { for (let i = 0; i < n; i++) { const f = campo(p); if (Math.abs(f) < 1e-7) break; const g = grad(p), k = dot(g, g) || 1; p = add(p, g, -clamp(f / k, -.03, .03)); } return p; };
+  // primeiro ponto da pele no raio que vem de fora (o) na direção d
+  const raio = (o, d, max = 4) => { let a = 0; for (let t = 0; t < max; t += .01) { if (campo(add(o, d, t)) < 0) { let b = t; a = t - .01; for (let i = 0; i < 22; i++) { const m = (a + b) / 2; if (campo(add(o, d, m)) < 0) b = m; else a = m; } const p = add(o, d, b); return { p, n: norm(grad(p)) }; } } return null; };
+  return { campo, cola, raio, normal: (p, e) => norm(grad(p, e)) };
+}
+// Malha de um campo dentro da caixa [a, b], célula h (redes de superfície), com cada vértice levado para cima da pele.
+export function pele(S, a, b, h) {
+  const N = [0, 1, 2].map(k => Math.ceil((b[k] - a[k]) / h)), H = N.map((n, k) => (b[k] - a[k]) / n), W = [1, N[0] + 1, (N[0] + 1) * (N[1] + 1)], F = new Float64Array(W[2] * (N[2] + 1)), P = (i, j, k) => [a[0] + i * H[0], a[1] + j * H[1], a[2] + k * H[2]];
+  for (let k = 0; k <= N[2]; k++) for (let j = 0; j <= N[1]; j++) for (let i = 0; i <= N[0]; i++) F[i + j * W[1] + k * W[2]] = S.campo(P(i, j, k)); const V = [], T = [], id = new Map();
+  for (let k = 0; k < N[2]; k++) for (let j = 0; j < N[1]; j++) for (let i = 0; i < N[0]; i++) {
+    const o = i + j * W[1] + k * W[2]; let s = [0, 0, 0], n = 0; for (let e = 0; e < 3; e++) for (let q = 0; q < 4; q++) { const x = (e + 1) % 3, y = (e + 2) % 3, c = [0, 0, 0]; c[x] = q & 1; c[y] = q >> 1; const A = o + c[0] + c[1] * W[1] + c[2] * W[2], f = F[A], g = F[A + W[e]]; if (f < 0 === g < 0) continue; c[e] = f / (f - g); s = add(s, c); n++; }
+    if (!n) continue; const p = S.cola(P(i + s[0] / n, j + s[1] / n, k + s[2] / n), 8); id.set(o, V.length); V.push({ p, n: S.normal(p) });
+  }
+  for (let k = 0; k < N[2]; k++) for (let j = 0; j < N[1]; j++) for (let i = 0; i < N[0]; i++) { const c = [i, j, k], o = i + j * W[1] + k * W[2]; for (let e = 0; e < 3; e++) { const x = (e + 1) % 3, y = (e + 2) % 3; if (!c[x] || !c[y]) continue; const f = F[o] < 0; if (f === F[o + W[e]] < 0) continue; const q = [o, o - W[x], o - W[x] - W[y], o - W[y]].map(z => id.get(z)); if (!f) q.reverse(); const d = (u, v) => len(sub(V[q[u]].p, V[q[v]].p)); d(0, 2) < d(1, 3) ? T.push(q[0], q[1], q[2], q[0], q[2], q[3]) : T.push(q[0], q[1], q[3], q[1], q[2], q[3]); } }
+  return limpa({ V, T });
+}
+
 // Corta a malha pela curva f = 0. Devolve [dentro (f < 0), fora]. O vértice novo é achado sobre a superfície S, não na corda.
 export function corta(m, S, f, sg = 1) {
   const F = m.V.map(q => { let x = f(q.p, q); return Math.abs(x) < 1e-6 ? 1e-6 : x; }), nv = new Map(), out = [0, 1].map(() => ({ V: [], T: [], M: new Map() }));
   const pt = (a, b) => {
     const k = a < b ? a * 1e6 + b : b * 1e6 + a; if (nv.has(k)) return nv.get(k); const A = m.V[a], B = m.V[b]; let lo = 0, hi = 1; const s0 = Math.sign(F[a]);
-    let q; for (let i = 0; i < 14; i++) { const t = (lo + hi) / 2; const u = mix(A.u, B.u, t), v = mix(A.v, B.v, t); q = { p: S(u, v), u, v }; if (Math.sign(f(q.p, q)) === s0) lo = t; else hi = t; }
-    q.n = mul(normalDe(S, q.u, q.v), sg); q.c = 1; nv.set(k, q); return q;
+    let q; for (let i = 0; i < 14; i++) { const t = (lo + hi) / 2; q = entre(S, A, B, t); if (Math.sign(f(q.p, q)) === s0) lo = t; else hi = t; }
+    q.n = normalEm(S, q, sg); q.c = 1; nv.set(k, q); return q;
   };
   const put = (o, q) => { let i = o.M.get(q); if (i === undefined) { i = o.V.length; o.V.push(q); o.M.set(q, i); } return i; }, tri = (o, ...q) => o.T.push(...q.map(x => put(o, x)));
   for (let i = 0; i < m.T.length; i += 3) {
@@ -77,7 +98,7 @@ export function corta(m, S, f, sg = 1) {
 // Divide só os triângulos em que quer(p, vértice, lado) pede mais detalhe, sem abrir costura entre vizinhos.
 export function refina(m, S, quer, vezes = 2, sg = 1) {
   for (let z = 0; z < vezes; z++) {
-    const M = new Map(), T = [], V = m.V.slice(), ar = (a, b) => { const k = a < b ? a * 1e6 + b : b * 1e6 + a; if (M.has(k)) return M.get(k); const A = V[a], B = V[b], l = len(sub(A.p, B.p)), u = (A.u + B.u) / 2, v = (A.v + B.v) / 2; let r = -1; if (quer(S(u, v), { u, v }, l)) { r = V.length; V.push(vert(S, u, v, sg)); } M.set(k, r); return r; };
+    const M = new Map(), T = [], V = m.V.slice(), ar = (a, b) => { const k = a < b ? a * 1e6 + b : b * 1e6 + a; if (M.has(k)) return M.get(k); const A = V[a], B = V[b], l = len(sub(A.p, B.p)), q = entre(S, A, B, .5); let r = -1; if (quer(q.p, q, l)) { r = V.length; q.n = normalEm(S, q, sg); V.push(q); } M.set(k, r); return r; };
     for (let i = 0; i < m.T.length; i += 3) {
       const [a, b, c] = [m.T[i], m.T[i + 1], m.T[i + 2]], x = ar(a, b), y = ar(b, c), w = ar(c, a), n = (x >= 0) + (y >= 0) + (w >= 0);
       if (!n) T.push(a, b, c); else if (n === 3) T.push(a, x, w, x, b, y, w, y, c, x, y, w);

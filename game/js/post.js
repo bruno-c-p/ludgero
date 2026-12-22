@@ -6,6 +6,7 @@ export class Post {
     this.R = R; this.q = q; const o = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
     this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: q > 0 ? 4 : 2 }); this.rt.depthTexture = new THREE.DepthTexture(4, 4, THREE.FloatType);
     this.ao = new THREE.WebGLRenderTarget(4, 4, o); this.ao2 = this.ao.clone(); this.b = []; for (let i = 0; i < 6; i++) this.b.push(new THREE.WebGLRenderTarget(4, 4, o)); this.ray = new THREE.WebGLRenderTarget(4, 4, o);
+    this.cor(q > 1);
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.sc = new THREE.Scene(); this.m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.m.frustumCulled = false; this.sc.add(this.m);
     const M = (f, u, b) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: 'varying vec2 vUv;\n' + f, uniforms: u, depthTest: false, depthWrite: false, ...(b || {}) });
     const T = () => ({ value: null }); const lin = `uniform sampler2D tD;uniform mat4 uIP;uniform float uRev;uniform vec2 uPx;vec3 vp(vec2 u){u=(floor(u/uPx)+.5)*uPx;float d=texture2D(tD,u).r;vec4 p=uIP*vec4(u*2.-1.,uRev>.5?d:d*2.-1.,1.);return p.xyz/p.w;}bool sky(vec2 u){float d=texture2D(tD,u).r;return uRev>.5?d<1e-6:d>.999999;}`;
@@ -50,8 +51,10 @@ export class Post {
        col=mix(col,vec3(col.r*1.2+.1,col.g*.35,col.b*.3),uHurt*smoothstep(.2,.8,length(c)));col=mix(col,vec3(dot(col,vec3(.3,.6,.1)))*vec3(.9,.88,.85),uDead);gl_FragColor=vec4(col,1.);}`,
       { t: T(), tA: T(), tB: T(), tR: T(), tD: T(), uIP: { value: new THREE.Matrix4() }, uRev: { value: 0 }, uPA: { value: new THREE.Vector2() }, uPx: { value: new THREE.Vector2() }, uRay: { value: 0 }, uE: U.uExp, uTime: U.uTime, uHurt: { value: 0 }, uSp: { value: 0 }, uDead: { value: 0 }, uNight: U.uNight, uWet: U.uWet }, { defines: { QF: q } });
   }
+  // Leve e Médio guardam a cor em 32 bits por amostra em vez de 64, o que alivia a memória da placa; o grão do acabamento esconde a diferença. Ninguém lê o alfa destes alvos
+  cor(cheia) { for (const t of [this.rt, this.ray, ...this.b]) { t.texture.type = cheia ? THREE.HalfFloatType : THREE.UnsignedInt101111Type; t.texture.format = cheia ? THREE.RGBAFormat : THREE.RGBFormat; t.dispose(); } }
   // troca de qualidade com o jogo aberto: amostras do quadro, direções da oclusão e a luz rebatida
-  qualidade(q) { if (q === this.q) return; this.q = q; this.rt.samples = q > 0 ? 4 : 2; this.rt.dispose(); this.mao.defines.NA = [2, 3, 5][q]; this.mao.needsUpdate = true; if (this.w) this.size(this.w, this.h); }
+  qualidade(q) { if (q === this.q) return; this.q = q; this.rt.samples = q > 0 ? 4 : 2; this.cor(q > 1); this.mao.defines.NA = [2, 3, 5][q]; this.mao.needsUpdate = true; if (this.w) this.size(this.w, this.h); }
   aquece() { this.R.setRenderTarget(this.rt); for (const m of [this.mao, this.mbl, this.mdn, this.mup, this.mray]) { this.m.material = m; this.R.compile(this.sc, this.cam); } this.R.setRenderTarget(null); this.m.material = this.mf; this.R.compile(this.sc, this.cam); } // manda compilar sem esperar
   size(w, h) { this.w = w; this.h = h; this.rt.setSize(w, h); const a = this.q > 0 ? 2 : 3; this.ao.setSize(w / a | 0, h / a | 0); this.ao2.setSize(w / a | 0, h / a | 0); this.b.forEach((b, i) => b.setSize(Math.max(2, w >> i + 1), Math.max(2, h >> i + 1))); this.ray.setSize(w >> 2, h >> 2); }
   pass(m, rt, clear = true) { this.m.material = m; this.R.setRenderTarget(rt); const ac = this.R.autoClear; this.R.autoClear = clear; this.R.render(this.sc, this.cam); this.R.autoClear = ac; }

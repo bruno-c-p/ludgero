@@ -73,6 +73,7 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 | `rede.js`, `vivos.js`, `remoto.js` | multiplayer: jogadores e veículos deles; trânsito, pedestres e vacas em comum; suavização do que chega |
 | `sala.js`, `../sala.css` | aba "Com amigos" e lista da sala |
 | `ui.js`, `audio.js` | HUD, minimapa e mapa; sons |
+| `ritmo.js` | ajusta a resolução para buscar 60 quadros por segundo |
 | `medir.js` | medidor de fluidez, só baixado com `?medir` |
 | `menu.js`, `../menu.css` | carregamento, menu principal, pausa e abas: aparência, teclado e controle |
 

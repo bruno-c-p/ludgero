@@ -12,7 +12,7 @@ export const TL = {
 export const tuv = (t, u, v) => { const [x, y, w, h] = TL[t], p = .006; return [(x + p + u * (w - 2 * p)) / 4, (y + h - p - v * (h - 2 * p)) / 4]; };
 const TAU = 6.28318;
 const foto = async n => { const b = await createImageBitmap(await (await fetch(`./mat/${n}.webp`)).blob(), { colorSpaceConversion: 'none' }); return b; };
-const [FC, FN] = await Promise.all([foto('folhas'), foto('folhasn')]); // o módulo só termina de carregar com as fotos prontas
+let FC, FN; const fotos = Promise.all([foto('folhas'), foto('folhasn')]); export const carregaAtlas = async () => { [FC, FN] = await fotos; };
 function pinta(S) {
   const cv = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c.getContext('2d', { willReadFrequently: true }); }, g = cv(), n = cv(), k = S / 2048, r = rng(41);
   g.scale(k, k); n.scale(k, k); n.fillStyle = 'rgb(128,128,255)'; n.fillRect(0, 0, 2048, 2048); g.lineCap = n.lineCap = 'round';

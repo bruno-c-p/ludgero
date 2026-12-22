@@ -52,6 +52,7 @@ export class Post {
   }
   // troca de qualidade com o jogo aberto: amostras do quadro, direções da oclusão e a luz rebatida
   qualidade(q) { if (q === this.q) return; this.q = q; this.rt.samples = q > 0 ? 4 : 2; this.rt.dispose(); this.mao.defines.NA = [2, 3, 5][q]; this.mao.needsUpdate = true; if (this.w) this.size(this.w, this.h); }
+  aquece() { this.R.setRenderTarget(this.rt); for (const m of [this.mao, this.mbl, this.mdn, this.mup, this.mray]) { this.m.material = m; this.R.compile(this.sc, this.cam); } this.R.setRenderTarget(null); this.m.material = this.mf; this.R.compile(this.sc, this.cam); } // manda compilar sem esperar
   size(w, h) { this.w = w; this.h = h; this.rt.setSize(w, h); const a = this.q > 0 ? 2 : 3; this.ao.setSize(w / a | 0, h / a | 0); this.ao2.setSize(w / a | 0, h / a | 0); this.b.forEach((b, i) => b.setSize(Math.max(2, w >> i + 1), Math.max(2, h >> i + 1))); this.ray.setSize(w >> 2, h >> 2); }
   pass(m, rt, clear = true) { this.m.material = m; this.R.setRenderTarget(rt); const ac = this.R.autoClear; this.R.autoClear = clear; this.R.render(this.sc, this.cam); this.R.autoClear = ac; }
   render(scene, cam, sunDir, night) {

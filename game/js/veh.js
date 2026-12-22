@@ -58,7 +58,7 @@ export class Veh {
   }
   rastro(dt) {
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw), S = this.S, sf = surf(this.x, this.z), gr = this.air < .1, vf = this.vf;
-    if (this.skid > .2 && gr && this.near && !this.tomb) { const rw = (S.zf ?? S.wb / 2) - (S.wb || 2.4); for (const q of this.moto ? [0] : [-1, 1]) { const X = this.x + c * q * this.hx * .85 + s * rw, Z = this.z - s * q * this.hx * .85 + c * rw; if (sf === 1 || sf === 2) fx.skid(this, q, X, this.y + .03, Z, this.skid); if (Math.random() < dt * 40 * this.skid) sf === 1 || sf === 2 ? fx.smoke(X, this.y + .2, Z, this.skid) : fx.dust(X, this.y + .1, Z, 1); } } else this.sk = null;
+    if (this.skid > .2 && gr && this.near && !this.tomb) { const rw = (S.zf ?? S.wb / 2) - (S.wb || 2.4); for (const q of this.moto ? [0] : [-1, 1]) { const X = this.x + c * q * this.hx * .85 + s * rw, Z = this.z - s * q * this.hx * .85 + c * rw; if (sf === 1 || sf === 2) fx.skid(this, q, X, this.y + .03, Z, this.skid); if (Math.random() < dt * 70 * this.skid) sf === 1 || sf === 2 ? fx.pneu(X, this.y, Z, this.vx, this.vz, this.skid) : fx.dust(X, this.y + .1, Z, 1); } } else this.sk = null;
     if (this.tomb && this.speed > 3 && this.near && Math.random() < dt * 30) sf === 1 || sf === 2 || sf === 4 ? fx.sparks(this.x, this.y + .1, this.z, 3) : fx.dust(this.x, this.y + .1, this.z, 1);
     if (gr && this.near && (sf === 3 || sf === 0) && Math.abs(vf) > 7 && Math.random() < dt * Math.abs(vf) * 1.1 * (1 - U.uWet.value)) fx.dust(this.x - s * this.hz, this.y + .1, this.z - c * this.hz, 1);
     if (this.dmg > .62 && Math.random() < dt * 14 * this.dmg) fx.smoke(this.x + s * this.hz * .7, this.y + 1, this.z + c * this.hz * .7, .8, this.dmg > .85 ? .04 : .35);

@@ -93,7 +93,7 @@ class Leito {
 }
 
 // ---------- veículos ----------
-const GIRO = { fusca: [850, 4500, .8], gol: [850, 6200, .7], moto: [1400, 8000, .5], xre: [1300, 7800, .62], grande: [650, 2600, .7] };   // [lenta, corte de giro, volume]
+const GIRO = { fusca: [850, 4500, .8], gol: [850, 6200, .7], moto: [1400, 8000, .5], xre: [1300, 7800, .62], eletrica: [0, 1000, .16], grande: [650, 2600, .7] };   // [lenta, corte de giro, volume]
 const tipoDe = v => !v || v.dmg >= 1 || v.bici ? null : FROTA[v.kind]?.som || (v.moto ? 'moto' : v.big ? 'grande' : 'fusca');
 // quanto a boca abre a cada 20 ms: o volume da própria gravação, medido uma vez por frase. Devolve uma função que diz o valor de agora, de 0 a 1, ou -1 quando acabou
 function boca(b, fim) {
@@ -120,7 +120,7 @@ function veiculos(o, dt) {
     if (s0.car) desliga(s0, t);
     if (tipo) {
       trocaTipo(s0, tipo); s0.car = v; const [lenta, , vol] = GIRO[tipo]; for (const p of [s0.g.gain, s0.rpm, s0.fogo, s0.arr, s0.carga]) p.cancelScheduledValues(t); s0.g.gain.setTargetAtTime(vol, t, .03); s0.carga.setValueAtTime(0, t);
-      if (v.speed > 3) { s0.rpm.setValueAtTime(lenta, t); s0.fogo.setValueAtTime(1, t); s0.arr.setValueAtTime(0, t); s0.ate = t; }
+      if (v.speed > 3 || !lenta) { s0.rpm.setValueAtTime(lenta, t); s0.fogo.setValueAtTime(1, t); s0.arr.setValueAtTime(0, t); s0.ate = t; }
       else {   // o arranque gira o motor, os cilindros pegam aos poucos, o giro sobe e assenta na lenta
         const a = t + .28, d = .55 + Math.random() * .3; s0.arr.setValueAtTime(0, t); s0.arr.setValueAtTime(1, a); s0.arr.setValueAtTime(1, a + d); s0.arr.linearRampToValueAtTime(0, a + d + .08); s0.fogo.setValueAtTime(0, t); s0.fogo.setValueAtTime(0, a + d - .28); s0.fogo.linearRampToValueAtTime(1, a + d);
         s0.rpm.setValueAtTime(0, t); s0.rpm.setValueAtTime(lenta * .25, a); s0.rpm.setValueAtTime(lenta * .25, a + d); s0.rpm.linearRampToValueAtTime(lenta * 1.6, a + d + .35); s0.rpm.setTargetAtTime(lenta, a + d + .4, .3); s0.carga.setValueAtTime(.5, a + d); s0.carga.setTargetAtTime(0, a + d + .35, .1); s0.ate = a + d + .9;

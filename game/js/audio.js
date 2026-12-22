@@ -95,7 +95,12 @@ class Leito {
 // ---------- veículos ----------
 const GIRO = { fusca: [850, 4500, .8], gol: [850, 6200, .7], moto: [1400, 8000, .5], grande: [650, 2600, .7] };   // [lenta, corte de giro, volume]
 const tipoDe = v => !v || v.dmg >= 1 || v.bici ? null : FROTA[v.kind]?.som || (v.moto ? 'moto' : v.big ? 'grande' : 'fusca');
-let FALANDO = 0; let SL = null, PN, BZ = [], SI = [], CAT;
+// quanto a boca abre a cada 20 ms: o volume da própria gravação, medido uma vez por frase. Devolve uma função que diz o valor de agora, de 0 a 1, ou -1 quando acabou
+function boca(b, fim) {
+  if (!b.boca) { const d = b.getChannelData(0), n = b.sampleRate * .02 | 0, e = b.boca = new Float32Array(Math.ceil(d.length / n)); let m = 1e-4; for (let i = 0; i < e.length; i++) { let s = 0, k = 0; for (let j = i * n; j < Math.min(d.length, i * n + n); j += 3, k++) s += d[j] * d[j]; e[i] = Math.sqrt(s / Math.max(1, k)); m = Math.max(m, e[i]); } for (let i = 0; i < e.length; i++) e[i] = Math.min(1, Math.max(0, e[i] / m - .06) * 1.35) ** .8; }
+  return () => { const t = A.currentTime - (fim - b.duration); return t > b.duration ? -1 : t < 0 ? 0 : b.boca[t / .02 | 0] || 0; };
+}
+let DIZ = null, FALANDO = 0; let SL = null, PN, BZ = [], SI = [], CAT;
 function motores() {
   SL = []; for (let i = 0; i < 5; i++) { const v = new Voz('veic', 6, .06), n = new AudioWorkletNode(A, 'motor', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { tipo: 'fusca', sem: i + 3 } }), g = gn(0); n.connect(g); g.connect(v.g); const P = n.parameters; SL.push({ v, n, g, rpm: P.get('rpm'), carga: P.get('carga'), arr: P.get('arr'), fogo: P.get('fogo'), tipo: 'fusca', car: null, rol: i ? new Laco('rola_asfalto', v.g) : null, ate: 0, ur: 0, troca: 0 }); }
   const v = new Voz('veic', 6, .05); PN = { v, asfalto: new Laco('rola_asfalto', v.g), lajota: new Laco('rola_lajota', v.g), terra: new Laco('rola_terra', v.g), der: new Laco('derrapa', v.g), dert: new Laco('derrapa_terra', v.g) };
@@ -186,6 +191,7 @@ function natureza(o, dt) {
   const ng = noite * (1 - ch * .7) * fora; AMB.grilos.vol(ng * .34, 1.5); AMB.grilos.corte(corte);
   for (const g of AMB.gri) { if (ng > .05 && (!g.p || Math.hypot(g.p[0] - L.x, g.p[2] - L.z) > 45)) g.p = lugarVerde(7, 30); if (!g.p || ng <= .05) { g.l.vol(0, 1); continue; } const d = Math.hypot(g.p[0] - (o.P?.x ?? L.x), g.p[2] - (o.P?.z ?? L.z)); if (d < 3.5) g.cala = t + rnd(4, 9); g.v.poe(g.p[0], g.p[1] + .1, g.p[2]); g.l.vol(t < g.cala ? 0 : ng * .5, t < g.cala ? .05 : .8); }
   if (noite > .5 && ch > .15 && t > AMB.tSapo) { AMB.tSapo = t + rnd(1.5, 6); const p = lugarVerde(12, 50); if (p) toca(Math.random() < .6 ? 'ra' : 'sapo', p[0], p[1] + .1, p[2], { vol: .3, grupo: 'amb', ref: 8, rev: .2, jit: .08 }); }
+  if (DIZ) { if (A.currentTime > DIZ.ate || DIZ.v.ate !== DIZ.ate || DIZ.p.gone) DIZ = null; else DIZ.v.poe(DIZ.p.x, DIZ.p.y + 1.6, DIZ.p.z); } // a voz anda junto com quem fala
   // conversa: sai de quem está de papo na praça
   const papo = []; if (o.estado !== 'menu') for (const p of o.peds || []) { if (p.st !== 'chat' || p.down > 0) continue; const d = Math.hypot(p.x - L.x, p.z - L.z); if (d < 40) papo.push([d, p]); } papo.sort((a, b) => a[0] - b[0]);
   AMB.papo.forEach((e, i) => { const q = papo.find(([, p]) => p === e.ped) || papo.find(([, p]) => !AMB.papo.some(w => w.ped === p)); e.ped = q ? q[1] : null; if (e.ped) { e.v.poe(e.ped.x, e.ped.y + 1.5, e.ped.z); e.l.vol(.24, .4); } else e.l.vol(0, .4); });
@@ -237,9 +243,9 @@ export const sfx = {
   bell() { badala(); },
   moo(x, y, z) { toca('vaca', ...eu(x, y, z), { vol: .7, grupo: 'amb', ref: 9, rev: .2, jit: .06 }); },
   // fala gravada de um pedestre: voz/<voz>/<nn>.mp3, baixada na primeira vez que alguém com aquela voz diz aquela frase. Uma de cada vez, para ninguém falar em cima do outro
-  fala(voz, t, x, y, z) {
+  fala(voz, t, x, y, z, quem) {
     if (!audio.on) return; const i = posicao(voz, t); if (i < 0) return; const t0 = A.currentTime; if (Math.hypot(x - L.x, y - L.y, z - L.z) > 45 || t0 < FALANDO) return;
-    const n = 'voz_' + voz + '_' + i, toc = () => { const b = BUF[n], t = A.currentTime; if (!b || t > t0 + 1 || t < FALANDO) return; FALANDO = t + b.duration + .35; toca(n, x, y, z, { vol: .9, ref: 4, rev: .16, jit: .015, max: 45 }); };
+    const n = 'voz_' + voz + '_' + i, toc = () => { const b = BUF[n], t = A.currentTime; if (!b || t > t0 + 1 || t < FALANDO) return; FALANDO = t + b.duration + .35; const p = quem && !quem.gone ? quem : null, v = toca(n, p ? p.x : x, p ? p.y + 1.6 : y, p ? p.z : z, { vol: .9, ref: 4, rev: .16, jit: .015, max: 45 }); if (v && p) { DIZ = { v, p, ate: v.ate }; p.h.boca = boca(b, v.ate - .05); } };
     if (BUF[n]) return toc(); if (BUF[n] === undefined) { BUF[n] = null; fetch(`./voz/${voz}/${String(i).padStart(2, '0')}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(a => A.decodeAudioData(a)).then(b => { BUF[n] = b; toc(); }).catch(() => { delete BUF[n]; }); }
   },
   scream(x, y, z) { toca('grito', ...eu(x, y, z, 1.6), { vol: .55, ref: 6, rev: .2, jit: .06 }); },

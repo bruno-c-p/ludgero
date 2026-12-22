@@ -1,6 +1,6 @@
 // Gente da praça da Matriz: quem senta nos bancos, conversa, come no deque, malha, fotografa o letreiro e atravessa a esplanada. Também as vagas com Fuscas.
 import { THREE, U, clamp, lerp, wrapA, rng, pick, hash2, Geo, hex, std } from './core.js'; import { W, H, ground, collide, along } from './world.js';
-import { PQ, praçaMundo, nasce } from './praca.js'; import { classe, borda, av, altura } from './praca_chao.js'; import { randomLook } from './chars.js'; import { G } from './veh.js'; import { FICHA } from './frota/index.js';
+import { PQ, praçaMundo, nasce } from './praca.js'; import { classe, borda, av, altura } from './praca_chao.js'; import { randomLook } from './chars.js'; import { G } from './veh.js'; import fusca from './frota/fusca.js';
 export const GIN = { v: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }; // aparelhos em uso: x, z, giro da alavanca
 const ATRAS = .27; // o corpo fica atrás da coluna do aparelho
 const R = Math.random, S = Math.sin, C = Math.cos;
@@ -31,7 +31,7 @@ let gC, gP, gM, geracao = 0; export function caminho(ax, az, bx, bz, bici) { // 
 export const nVaga = [.35, .58, .72], ehVaga = k => typeof k === 'string'; // k de vaga é texto; o de rua é número
 export function vagas() {
   const L = [], T = [.7531, .6579], Nn = [-.6579, .7531], g = 50 * Math.PI / 180, dx = T[0] * C(g) + Nn[0] * S(g), dz = T[1] * C(g) + Nn[1] * S(g); let ult = -1, i = 0;
-  const cor = k => { let c = Math.floor(hash2(k, 5) * FICHA.cols.length); if (c === ult) c = (c + 3) % FICHA.cols.length; ult = c; return FICHA.cols[c]; };
+  const cor = k => { let c = Math.floor(hash2(k, 5) * fusca.ficha.cols.length); if (c === ult) c = (c + 3) % fusca.ficha.cols.length; ult = c; return fusca.ficha.cols[c]; };
   for (let s = 75.5; s > 21; s -= 2.95, i++) if (hash2(i, 77) < nVaga[2]) { const [x, z] = av(s, 6.62); L.push({ x, z, yaw: Math.atan2(dx, dz), cor: cor(i), k: 'vp' + i, n: hash2(i, 77) }); }
   for (const r of W.roads) if (r.car && r.cant && r.u && r.s === 1 && r.i !== 50 && r.i !== 236) { const m = along(r, r.len / 2); if (Math.hypot(m[0] - 20, m[1] + 45) > 125) continue; const dg = e => (W.nodes.get(W.nk(e ? r.p[r.p.length - 1] : r.p[0])) || []).length, f0 = dg(0) > 2 ? 13 : 5.7, f1 = r.len - (dg(1) > 2 ? 13 : 5.7), o = r.cant * (r.w / 2 - 1.12); for (let d = f0, n = 0; d + 5.5 <= f1; d += 5.5, n++) if (hash2(r.i, n + 3) < nVaga[2] * .62) { const [x, z, tx, tz] = along(r, d + 2.75), X = x + tz * o, Z = z - tx * o; if (collide(X, Z, 1.1, H(X, Z) + .3, H(X, Z) + 1.4)) continue; L.push({ x: X, z: Z, yaw: Math.atan2(tx, tz), cor: cor(r.i * 7 + n), k: 'vr' + r.i + '_' + n, n: hash2(r.i, n + 3) / .62 }); } }
   return L;

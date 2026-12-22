@@ -1,4 +1,4 @@
-// Aba "Com amigos" do menu, link da sala e conversa na tela. A rede em si fica em rede.js.
+// Aba "Com amigos" do menu, link da sala e quem está nela. A rede em si fica em rede.js.
 import { rede, roupa } from './rede.js'; import { G } from './veh.js'; import { ui } from './ui.js';
 const $ = i => document.getElementById(i), PESSOAS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 0, 1, 2, 3, 4, 5];
 const codigo = s => { s = s.trim(); try { s = new URL(s).searchParams.get('sala') || s; } catch { /* não é link */ } s = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-'); return /^[a-z0-9-]{3,24}$/.test(s) ? s : ''; };
@@ -17,7 +17,7 @@ export async function ligaMenu({ store, joga, estado }) {
   const mostra = () => {
     const on = !!rede.on; $('slf').hidden = on; $('sld').hidden = !on; $('slo').hidden = !!convite; $('slv').firstChild.textContent = convite ? `Entrar na sala ${convite}` : 'Criar sala';
     if (on) { $('slt').textContent = rede.sala; $('sll').value = link(rede.sala); const n = [rede.nome, ...[...rede.amigos.values()].map(a => a.nome)]; $('slq').textContent = `${n.length} de 12`; $('slg').replaceChildren(...n.map(t => Object.assign(document.createElement('span'), { textContent: t }))); }
-    $('social').classList.toggle('on', on); document.querySelector('.so-pausa').textContent = on ? 'A sala segue rolando' : 'Jogo pausado'; if (!on) fecha();
+    $('social').classList.toggle('on', on); document.querySelector('.so-pausa').textContent = on ? 'A sala segue rolando' : 'Jogo pausado';
   };
   const entra = async sala => {
     if (ocupado) return; const nome = $('sln').value.replace(/\s+/g, ' ').trim(); if (!nome) { diz('Escolhe um apelido primeiro.'); $('sln').focus(); return; } if (!sala) { diz('Esse código não parece certo. Confere o link com quem te mandou.'); $('slc').focus(); return; }
@@ -31,9 +31,5 @@ export async function ligaMenu({ store, joga, estado }) {
   $('sls').onclick = () => { rede.sai(); convite = ''; history.replaceState(null, '', link('')); diz('Tu saiu da sala.'); mostra(); };
   for (const i of ['sln', 'slc', 'sll']) for (const t of ['keydown', 'keyup']) $(i).addEventListener(t, e => { if (e.code !== 'Escape') e.stopPropagation(); }); // digitar "p" não pode despausar
 
-  // conversa: Enter abre, Enter manda, Esc desiste
-  const f = $('fala'), fecha = () => { f.classList.remove('on'); f.value = ''; f.blur(); };
-  addEventListener('keydown', e => { if (e.code !== 'Enter' && e.code !== 'NumpadEnter' || e.repeat || !rede.on || estado() !== 'play' || ui.map || e.target === f) return; e.preventDefault(); dispatchEvent(new Event('blur')); f.classList.add('on'); f.focus(); });
-  f.addEventListener('keydown', e => { e.stopPropagation(); if (e.code === 'Enter' || e.code === 'NumpadEnter') { rede.diz(f.value); fecha(); } else if (e.code === 'Escape') fecha(); }); f.addEventListener('keyup', e => e.stopPropagation()); f.addEventListener('blur', fecha);
   rede.mudou = mostra; mostra(); if (convite) $('amg').click();
 }

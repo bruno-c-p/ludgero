@@ -12,7 +12,15 @@
 3.4
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+0,
+0,
+1,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Padre Auling",
@@ -27,7 +35,15 @@
 2.0
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+3,
+0,
+0,
+1,
+0,
+2
+]
 },
 {
 "rua": "Rua Padre Auling",
@@ -42,7 +58,15 @@
 1.8
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+3,
+0,
+0,
+1,
+0,
+2
+]
 },
 {
 "rua": "Rua Padre Auling",
@@ -57,7 +81,15 @@
 1.4
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+3,
+0,
+0,
+1,
+0,
+2
+]
 },
 {
 "rua": "Rua Padre Auling",
@@ -72,7 +104,15 @@
 2.1
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+3,
+0,
+0,
+1,
+0,
+2
+]
 },
 {
 "rua": "Rua Padre Auling",
@@ -87,7 +127,15 @@
 1.4
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+3,
+0,
+0,
+1,
+0,
+2
+]
 },
 {
 "rua": "Rua Padre Auling",
@@ -102,7 +150,15 @@
 2.2
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+3,
+0,
+0,
+1,
+0,
+2
+]
 },
 {
 "rua": "Avenida Monsenhor Frederico Trombock",
@@ -117,7 +173,15 @@
 2.1
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+0,
+1,
+0,
+0,
+0,
+1
+]
 },
 {
 "rua": "Avenida Monsenhor Frederico Trombock",
@@ -132,7 +196,15 @@
 1.9
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+0,
+0,
+0,
+1
+]
 },
 {
 "rua": "Avenida Monsenhor Frederico Trombock",
@@ -147,7 +219,15 @@
 5.4
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+0,
+0,
+0,
+1
+]
 },
 {
 "rua": "Avenida Monsenhor Frederico Trombock",
@@ -162,7 +242,15 @@
 1.3
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+0,
+0,
+0,
+1
+]
 },
 {
 "rua": "Avenida Monsenhor Frederico Trombock",
@@ -177,7 +265,15 @@
 1.8
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+0,
+0,
+0,
+1
+]
 },
 {
 "rua": "Avenida Monsenhor Frederico Trombock",
@@ -192,7 +288,15 @@
 2.3
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+0,
+0,
+0,
+1
+]
 },
 {
 "rua": "Avenida Nicolau Gesing",
@@ -207,7 +311,15 @@
 2.0
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+0,
+1,
+0,
+1,
+0,
+1
+]
 },
 {
 "rua": "Avenida Nicolau Gesing",
@@ -222,7 +334,15 @@
 1.9
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+0,
+1,
+0,
+1,
+0,
+1
+]
 },
 {
 "rua": "Avenida Nicolau Gesing",
@@ -237,7 +357,15 @@
 1.4
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+0,
+1,
+0,
+1,
+0,
+1
+]
 },
 {
 "rua": "Avenida Nicolau Gesing",
@@ -252,7 +380,15 @@
 2.1
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+0,
+1,
+0,
+1
+]
 },
 {
 "rua": "Avenida Nicolau Gesing",
@@ -267,7 +403,15 @@
 1.7
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+0,
+1,
+0,
+1
+]
 },
 {
 "rua": "Avenida Nicolau Gesing",
@@ -282,7 +426,15 @@
 null
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+0,
+1,
+0,
+1
+]
 },
 {
 "rua": "Avenida Henrique Buss",
@@ -297,7 +449,15 @@ null
 2.5
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+1,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Avenida Henrique Buss",
@@ -312,7 +472,15 @@ null
 null
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+1,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Rua Padre Roher",
@@ -327,7 +495,15 @@ null,
 2.1
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+2,
+1,
+0,
+1,
+1,
+2
+]
 },
 {
 "rua": "Rua Padre Roher",
@@ -342,7 +518,15 @@ null,
 2.6
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+2,
+1,
+0,
+1,
+1,
+2
+]
 },
 {
 "rua": "Rua Padre Roher",
@@ -357,7 +541,15 @@ null,
 2.4
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+2,
+1,
+0,
+1,
+1,
+2
+]
 },
 {
 "rua": "Rua Padre Roher",
@@ -372,7 +564,15 @@ null,
 2.1
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+2,
+1,
+0,
+1,
+1,
+2
+]
 },
 {
 "rua": "Rua Padre Roher",
@@ -387,7 +587,15 @@ null,
 1.3
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+2,
+1,
+0,
+1,
+1,
+2
+]
 },
 {
 "rua": "Ponte Adolfo Schlickmann",
@@ -402,7 +610,15 @@ null,
 6.7
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+2,
+1,
+0,
+1,
+0,
+0
+]
 },
 {
 "rua": "Ponte Adolfo Schlickmann",
@@ -417,7 +633,15 @@ null,
 2.2
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+2,
+1,
+0,
+1,
+0,
+0
+]
 },
 {
 "rua": "Rua 12 de Junho",
@@ -432,7 +656,15 @@ null,
 1.4
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+1,
+1,
+1,
+1,
+1,
+2
+]
 },
 {
 "rua": "Rua 12 de Junho",
@@ -447,7 +679,15 @@ null,
 1.7
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+1,
+1,
+1,
+1,
+1,
+2
+]
 },
 {
 "rua": "Rua 12 de Junho",
@@ -462,7 +702,15 @@ null,
 2.0
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+1,
+1,
+1,
+1,
+1,
+2
+]
 },
 {
 "rua": "Rua 12 de Junho",
@@ -477,7 +725,15 @@ null,
 3.5
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+1,
+1,
+1,
+1,
+1,
+2
+]
 },
 {
 "rua": "Rua 12 de Junho",
@@ -492,7 +748,15 @@ null,
 2.7
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+1,
+1,
+1,
+1,
+1,
+2
+]
 },
 {
 "rua": "Rua 12 de Junho",
@@ -507,7 +771,15 @@ null,
 2.1
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+1,
+1,
+1,
+1,
+1,
+2
+]
 },
 {
 "rua": "Rua Henrique Hobold",
@@ -522,7 +794,15 @@ null,
 1.6
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+0,
+1,
+1,
+0,
+1,
+1
+]
 },
 {
 "rua": "Rua Henrique Hobold",
@@ -537,7 +817,15 @@ null,
 null
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+1,
+0,
+1,
+1
+]
 },
 {
 "rua": "Rua Henrique Hobold",
@@ -552,7 +840,15 @@ null
 null
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+0,
+1,
+1,
+0,
+1,
+1
+]
 },
 {
 "rua": "Rua Henrique Hobold",
@@ -567,7 +863,15 @@ null
 2.0
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+1,
+0,
+1,
+1
+]
 },
 {
 "rua": "Rua Henrique Hobold",
@@ -582,7 +886,15 @@ null
 0.7
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+1,
+0,
+1,
+1
+]
 },
 {
 "rua": "Rua Germano Niehues",
@@ -597,7 +909,15 @@ null
 1.7
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+1,
+1,
+1,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Rua Germano Niehues",
@@ -612,7 +932,15 @@ null
 1.8
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+1,
+1,
+1,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Rua Germano Niehues",
@@ -627,7 +955,15 @@ null
 2.2
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+1,
+1,
+1,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Rua Germano Niehues",
@@ -642,7 +978,15 @@ null
 1.9
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+1,
+1,
+1,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Rua Germano Niehues",
@@ -657,7 +1001,15 @@ null
 2.1
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+1,
+1,
+1,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Rua Cônego Bernardo Phillippi",
@@ -672,7 +1024,15 @@ null
 2.1
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+3,
+0,
+1,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua Cônego Bernardo Phillippi",
@@ -687,7 +1047,15 @@ null
 1.9
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+3,
+0,
+1,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua Cônego Bernardo Phillippi",
@@ -702,7 +1070,15 @@ null
 1.8
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+3,
+0,
+1,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua Cônego Bernardo Phillippi",
@@ -717,7 +1093,15 @@ null
 2.0
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+3,
+0,
+1,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua Cônego Bernardo Phillippi",
@@ -732,7 +1116,15 @@ null
 1.8
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+3,
+0,
+1,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua XV de Novembro",
@@ -747,7 +1139,15 @@ null
 2.1
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+1,
+0,
+1,
+2
+]
 },
 {
 "rua": "Rua XV de Novembro",
@@ -762,7 +1162,15 @@ null,
 null
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+1,
+0,
+1,
+2
+]
 },
 {
 "rua": "Rua XV de Novembro",
@@ -777,7 +1185,15 @@ null
 null
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+1,
+0,
+1,
+2
+]
 },
 {
 "rua": "Rua Lino Philippi",
@@ -792,7 +1208,15 @@ null
 2.1
 ],
 "piso": "paralelepipedo",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+1,
+0,
+0,
+1
+]
 },
 {
 "rua": "Rua Lino Philippi",
@@ -807,7 +1231,15 @@ null
 1.4
 ],
 "piso": "paralelepipedo",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+1,
+0,
+0,
+1
+]
 },
 {
 "rua": "Rua Lino Philippi",
@@ -822,7 +1254,15 @@ null
 1.3
 ],
 "piso": "paralelepipedo",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+1,
+0,
+0,
+1
+]
 },
 {
 "rua": "Rua Irma Teofana",
@@ -837,7 +1277,15 @@ null
 2.0
 ],
 "piso": "paralelepipedo",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+0,
+0,
+-1,
+2
+]
 },
 {
 "rua": "Rua Irma Teofana",
@@ -852,7 +1300,15 @@ null
 2.0
 ],
 "piso": "paralelepipedo",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+0,
+0,
+-1,
+2
+]
 },
 {
 "rua": "Rua Irma Teofana",
@@ -867,7 +1323,15 @@ null
 2.2
 ],
 "piso": "paralelepipedo",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+0,
+0,
+-1,
+2
+]
 },
 {
 "rua": "Rua Irma Teofana",
@@ -882,7 +1346,15 @@ null
 1.5
 ],
 "piso": "paralelepipedo",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+0,
+0,
+-1,
+2
+]
 },
 {
 "rua": "Rua Irma Teofana",
@@ -897,7 +1369,15 @@ null
 2.1
 ],
 "piso": "paralelepipedo",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+0,
+0,
+-1,
+2
+]
 },
 {
 "rua": "Rua Irma Teofana",
@@ -912,7 +1392,15 @@ null
 1.8
 ],
 "piso": "paralelepipedo",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+0,
+0,
+-1,
+2
+]
 },
 {
 "rua": "Rua Padre José",
@@ -927,7 +1415,15 @@ null,
 null
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+2,
+1,
+0,
+0,
+0,
+1
+]
 },
 {
 "rua": "Rua Padre José",
@@ -942,7 +1438,15 @@ null,
 null
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+2,
+1,
+0,
+0,
+0,
+1
+]
 },
 {
 "rua": "Rua Padre José",
@@ -957,7 +1461,15 @@ null,
 null
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+2,
+1,
+0,
+0,
+0,
+1
+]
 },
 {
 "rua": "Rua Padre José",
@@ -972,7 +1484,15 @@ null,
 null
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+2,
+1,
+0,
+0,
+0,
+1
+]
 },
 {
 "rua": "Rua Padre José",
@@ -987,7 +1507,15 @@ null,
 null
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+2,
+1,
+0,
+0,
+0,
+1
+]
 },
 {
 "rua": "Rua Dona Gertrudes",
@@ -1002,7 +1530,15 @@ null
 2.4
 ],
 "piso": "paralelepipedo",
-"conf": "media"
+"conf": "media",
+"pin": [
+1,
+0,
+1,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Dona Gertrudes",
@@ -1017,7 +1553,15 @@ null
 2.5
 ],
 "piso": "paralelepipedo",
-"conf": "media"
+"conf": "media",
+"pin": [
+1,
+0,
+1,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Dona Gertrudes",
@@ -1032,7 +1576,15 @@ null
 null
 ],
 "piso": "paralelepipedo",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+1,
+0,
+1,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Dona Gertrudes",
@@ -1047,7 +1599,15 @@ null
 2.2
 ],
 "piso": "paralelepipedo",
-"conf": "media"
+"conf": "media",
+"pin": [
+1,
+0,
+1,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Dona Gertrudes",
@@ -1062,7 +1622,15 @@ null,
 2.4
 ],
 "piso": "paralelepipedo",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+1,
+0,
+1,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Antônio Phillippi",
@@ -1077,7 +1645,15 @@ null,
 null
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+0,
+0,
+0,
+0,
+1,
+2
+]
 },
 {
 "rua": "Rua Antônio Phillippi",
@@ -1092,7 +1668,15 @@ null
 1.7
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+0,
+0,
+0,
+0,
+1,
+2
+]
 },
 {
 "rua": "Rua Antônio Phillippi",
@@ -1107,7 +1691,15 @@ null
 2.1
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+0,
+0,
+1,
+2
+]
 },
 {
 "rua": "Rua Antônio Phillippi",
@@ -1122,7 +1714,15 @@ null
 1.3
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+0,
+0,
+1,
+2
+]
 },
 {
 "rua": "Rua José Eing",
@@ -1137,7 +1737,15 @@ null
 null
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+1,
+1,
+0,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Rua José Eing",
@@ -1152,7 +1760,15 @@ null
 2.1
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+1,
+1,
+0,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Rua José Eing",
@@ -1167,7 +1783,15 @@ null,
 1.1
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+1,
+1,
+0,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Ponte Rosiney da Silva Walter",
@@ -1182,7 +1806,15 @@ null,
 2.3
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+2,
+1,
+0,
+0,
+1,
+0
+]
 },
 {
 "rua": "Rua Bárbara Backs",
@@ -1197,7 +1829,15 @@ null,
 2.2
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+0,
+1,
+1,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Bárbara Backs",
@@ -1212,7 +1852,15 @@ null,
 2.3
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+1,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Álvaro Becker",
@@ -1227,7 +1875,15 @@ null,
 2.4
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+0,
+0,
+0,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Álvaro Becker",
@@ -1242,7 +1898,15 @@ null,
 1.6
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+0,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Francisco Niehues",
@@ -1257,7 +1921,15 @@ null,
 1.7
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+1,
+0,
+0,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Francisco Niehues",
@@ -1272,7 +1944,15 @@ null,
 1.8
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+1,
+0,
+0,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Ana Wessler",
@@ -1287,7 +1967,15 @@ null,
 2.2
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+0,
+0,
+0,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua João Wessler",
@@ -1302,7 +1990,15 @@ null,
 1.8
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+2,
+1,
+1,
+1,
+1,
+2
+]
 },
 {
 "rua": "Rua João Wessler",
@@ -1317,7 +2013,15 @@ null,
 2.0
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+2,
+1,
+1,
+1,
+1,
+2
+]
 },
 {
 "rua": "Rua João Wessler",
@@ -1332,7 +2036,15 @@ null,
 null
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+2,
+1,
+1,
+1,
+1,
+2
+]
 },
 {
 "rua": "Rua João Wessler",
@@ -1347,7 +2059,15 @@ null
 2.1
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+2,
+1,
+1,
+1,
+1,
+2
+]
 },
 {
 "rua": "Rua João Wessler",
@@ -1362,7 +2082,15 @@ null
 null
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+2,
+1,
+1,
+1,
+1,
+2
+]
 },
 {
 "rua": "Rua João Wessler",
@@ -1377,7 +2105,15 @@ null
 1.8
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+2,
+1,
+1,
+1,
+1,
+2
+]
 },
 {
 "rua": "Rua Joinville",
@@ -1392,7 +2128,15 @@ null
 1.4
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+3,
+1,
+0,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Rua Joinville",
@@ -1407,7 +2151,15 @@ null
 1.0
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+3,
+1,
+0,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Rua Joinville",
@@ -1422,7 +2174,15 @@ null
 1.8
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+3,
+1,
+0,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Rua Joinville",
@@ -1437,7 +2197,15 @@ null
 1.5
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+3,
+1,
+0,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Rua Joinville",
@@ -1452,7 +2220,15 @@ null
 3.4
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+3,
+1,
+0,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Rua Joinville",
@@ -1467,7 +2243,15 @@ null
 1.6
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+3,
+1,
+0,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Rua João Fuchter",
@@ -1482,7 +2266,15 @@ null
 2.2
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+1,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua João Fuchter",
@@ -1497,7 +2289,15 @@ null
 1.7
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+1,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua João Fuchter",
@@ -1512,7 +2312,15 @@ null
 1.4
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+1,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua Reinaldo Bruninng",
@@ -1527,7 +2335,15 @@ null
 1.7
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+0,
+1,
+0,
+1,
+-1,
+0
+]
 },
 {
 "rua": "Rua Reinaldo Bruninng",
@@ -1542,7 +2358,15 @@ null
 1.9
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+0,
+1,
+-1,
+0
+]
 },
 {
 "rua": "Rua Reinaldo Bruninng",
@@ -1557,7 +2381,15 @@ null
 2.0
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+0,
+1,
+-1,
+0
+]
 },
 {
 "rua": "Rua Reinaldo Bruninng",
@@ -1572,7 +2404,15 @@ null
 2.8
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+0,
+1,
+0,
+1,
+-1,
+0
+]
 },
 {
 "rua": "Rua Orleans",
@@ -1587,7 +2427,15 @@ null
 1.9
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+0,
+1,
+1,
+1,
+-1,
+0
+]
 },
 {
 "rua": "Rua Orleans",
@@ -1602,7 +2450,15 @@ null
 1.7
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+1,
+1,
+-1,
+0
+]
 },
 {
 "rua": "Rua Jorge Lacerda",
@@ -1617,7 +2473,15 @@ null
 1.5
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+0,
+0,
+0,
+1,
+-1,
+1
+]
 },
 {
 "rua": "Rua Walter Buss",
@@ -1632,7 +2496,15 @@ null
 1.8
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+0,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua Walter Buss",
@@ -1647,7 +2519,15 @@ null
 1.7
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+0,
+1,
+0,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua Walter Buss",
@@ -1662,7 +2542,15 @@ null
 1.1
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+0,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua Tiradentes",
@@ -1677,7 +2565,15 @@ null
 1.3
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+0,
+0,
+0,
+0,
+1,
+2
+]
 },
 {
 "rua": "Rua Turíbio Schmidt",
@@ -1692,7 +2588,15 @@ null
 1.3
 ],
 "piso": "paralelepipedo",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+1,
+1,
+1,
+1,
+-1,
+1
+]
 },
 {
 "rua": "Rua Turíbio Schmidt",
@@ -1707,7 +2611,15 @@ null
 1.7
 ],
 "piso": "paralelepipedo",
-"conf": "media"
+"conf": "media",
+"pin": [
+1,
+1,
+1,
+1,
+-1,
+1
+]
 },
 {
 "rua": "Rua Turíbio Schmidt",
@@ -1722,7 +2634,15 @@ null
 1.8
 ],
 "piso": "paralelepipedo",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+1,
+1,
+1,
+1,
+-1,
+1
+]
 },
 {
 "rua": "Rua Turíbio Schmidt",
@@ -1737,7 +2657,15 @@ null
 1.2
 ],
 "piso": "paralelepipedo",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+1,
+1,
+1,
+1,
+-1,
+1
+]
 },
 {
 "rua": "Rua Turíbio Schmidt",
@@ -1752,7 +2680,15 @@ null
 2.3
 ],
 "piso": "paralelepipedo",
-"conf": "media"
+"conf": "media",
+"pin": [
+1,
+1,
+1,
+1,
+-1,
+1
+]
 },
 {
 "rua": "Rua Turíbio Schmidt",
@@ -1767,7 +2703,15 @@ null
 2.6
 ],
 "piso": "paralelepipedo",
-"conf": "media"
+"conf": "media",
+"pin": [
+1,
+1,
+1,
+1,
+-1,
+1
+]
 },
 {
 "rua": "Rua Jacó Henrique Buss",
@@ -1782,7 +2726,15 @@ null
 1.7
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+3,
+1,
+1,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Jacó Henrique Buss",
@@ -1797,7 +2749,15 @@ null
 1.6
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+3,
+1,
+1,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Jacó Henrique Buss",
@@ -1812,7 +2772,15 @@ null
 1.8
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+3,
+1,
+1,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Jacó Henrique Buss",
@@ -1827,7 +2795,15 @@ null
 1.8
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+3,
+1,
+1,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Jacó Henrique Buss",
@@ -1842,7 +2818,15 @@ null
 1.3
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+3,
+1,
+1,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Jacó Henrique Buss",
@@ -1857,7 +2841,15 @@ null
 1.7
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+3,
+1,
+1,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Huberto Peters",
@@ -1872,7 +2864,15 @@ null
 1.5
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+0,
+1,
+0,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Rua Huberto Peters",
@@ -1887,7 +2887,15 @@ null
 1.6
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+0,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Rua Huberto Peters",
@@ -1902,7 +2910,15 @@ null
 1.5
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+0,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Rua Huberto Peters",
@@ -1917,7 +2933,15 @@ null
 1.6
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+0,
+1,
+0,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Rua Huberto Peters",
@@ -1932,7 +2956,15 @@ null
 0.9
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+0,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Rua Huberto Peters",
@@ -1947,7 +2979,15 @@ null
 1.1
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+0,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Avenida Antônio Warmeling",
@@ -1962,7 +3002,15 @@ null,
 1.9
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+0,
+0,
+0,
+0
+]
 },
 {
 "rua": "Avenida Antônio Warmeling",
@@ -1977,7 +3025,15 @@ null,
 1.6
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+0,
+0,
+0,
+0
+]
 },
 {
 "rua": "Avenida Antônio Warmeling",
@@ -1992,7 +3048,15 @@ null,
 1.2
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+0,
+0,
+0,
+0
+]
 },
 {
 "rua": "Avenida Antônio Warmeling",
@@ -2007,7 +3071,15 @@ null,
 1.2
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+0,
+0,
+0,
+0,
+0,
+0
+]
 },
 {
 "rua": "Avenida Antônio Warmeling",
@@ -2022,7 +3094,15 @@ null,
 1.6
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+0,
+0,
+0,
+0
+]
 },
 {
 "rua": "Avenida Antônio Warmeling",
@@ -2037,7 +3117,15 @@ null,
 1.0
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+0,
+0,
+0,
+0
+]
 },
 {
 "rua": "Rua Luciano Bianco",
@@ -2052,7 +3140,15 @@ null,
 1.8
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+1,
+1,
+1,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua Luciano Bianco",
@@ -2067,7 +3163,15 @@ null,
 2.1
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+1,
+1,
+1,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua Luciano Bianco",
@@ -2082,7 +3186,15 @@ null,
 1.6
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+1,
+1,
+1,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua Luciano Bianco",
@@ -2097,7 +3209,15 @@ null,
 1.7
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+1,
+1,
+1,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua Luciano Bianco",
@@ -2112,7 +3232,15 @@ null,
 1.8
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+1,
+1,
+1,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua Luciano Bianco",
@@ -2127,7 +3255,15 @@ null,
 1.3
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+1,
+1,
+1,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua Reinaldo Schlikmann",
@@ -2142,7 +3278,15 @@ null,
 1.7
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+1,
+1,
+0,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Reinaldo Schlikmann",
@@ -2157,7 +3301,15 @@ null,
 null
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+1,
+1,
+0,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Reinaldo Schlikmann",
@@ -2172,7 +3324,15 @@ null
 2.2
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+1,
+1,
+0,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Reinaldo Schlikmann",
@@ -2187,7 +3347,15 @@ null,
 1.5
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+1,
+1,
+0,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Reinaldo Schlikmann",
@@ -2202,7 +3370,15 @@ null,
 2.2
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+1,
+1,
+0,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Reinaldo Schlikmann",
@@ -2217,7 +3393,15 @@ null,
 1.4
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+1,
+1,
+0,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua José Jorge Schlickmann",
@@ -2232,7 +3416,15 @@ null,
 null
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+0,
+0,
+0,
+0,
+0,
+0
+]
 },
 {
 "rua": "Rua José Jorge Schlickmann",
@@ -2247,7 +3439,15 @@ null,
 null
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+0,
+0,
+0,
+0,
+0,
+0
+]
 },
 {
 "rua": "Rua Daniel Brunning",
@@ -2262,7 +3462,15 @@ null
 1.5
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+0,
+0,
+0,
+1,
+-1,
+1
+]
 },
 {
 "rua": "Rua Daniel Brunning",
@@ -2277,7 +3485,15 @@ null
 null
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+0,
+0,
+0,
+1,
+-1,
+1
+]
 },
 {
 "rua": "Rua Daniel Brunning",
@@ -2292,7 +3508,15 @@ null
 2.0
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+0,
+1,
+-1,
+1
+]
 },
 {
 "rua": "Rua Daniel Brunning",
@@ -2307,7 +3531,15 @@ null
 1.5
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+0,
+0,
+0,
+1,
+-1,
+1
+]
 },
 {
 "rua": "Rua Daniel Brunning",
@@ -2322,7 +3554,15 @@ null
 1.4
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+0,
+0,
+0,
+1,
+-1,
+1
+]
 },
 {
 "rua": "Rua Daniel Brunning",
@@ -2337,7 +3577,15 @@ null
 2.0
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+0,
+0,
+0,
+1,
+-1,
+1
+]
 },
 {
 "rua": "Rua Dona Verônica",
@@ -2352,7 +3600,15 @@ null
 1.5
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+0,
+1,
+1,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua Dona Verônica",
@@ -2367,7 +3623,15 @@ null
 2.4
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+1,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua Araras",
@@ -2382,7 +3646,15 @@ null
 1.0
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+1,
+1,
+1,
+1,
+0,
+1
+]
 },
 {
 "rua": "Rua Araras",
@@ -2397,7 +3669,15 @@ null
 1.3
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+1,
+1,
+1,
+1,
+0,
+1
+]
 },
 {
 "rua": "Rua Castelo Branco",
@@ -2412,7 +3692,15 @@ null,
 1.4
 ],
 "piso": "paralelepipedo",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+0,
+0,
+1,
+2
+]
 },
 {
 "rua": "Rua Cônego Bernardo Fuchter",
@@ -2427,7 +3715,15 @@ null,
 null
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+1,
+1,
+0,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua Cônego Bernardo Fuchter",
@@ -2442,7 +3738,15 @@ null
 1.8
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+1,
+1,
+0,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua Cônego Bernardo Fuchter",
@@ -2457,7 +3761,15 @@ null
 1.5
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+1,
+1,
+0,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua Cônego Bernardo Fuchter",
@@ -2472,7 +3784,15 @@ null,
 null
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+1,
+1,
+0,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua Cônego Bernardo Fuchter",
@@ -2487,7 +3807,15 @@ null
 1.7
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+1,
+1,
+0,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua Cônego Bernardo Fuchter",
@@ -2502,7 +3830,15 @@ null
 1.3
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+1,
+1,
+0,
+1,
+-1,
+2
+]
 },
 {
 "rua": "Rua Princesa Isabel",
@@ -2517,7 +3853,15 @@ null
 3.2
 ],
 "piso": "paralelepipedo",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+0,
+0,
+0,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Rua Princesa Isabel",
@@ -2532,7 +3876,15 @@ null
 3.3
 ],
 "piso": "paralelepipedo",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+0,
+0,
+0,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Rua Princesa Isabel",
@@ -2547,7 +3899,15 @@ null
 2.5
 ],
 "piso": "paralelepipedo",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+0,
+0,
+0,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Rua Princesa Isabel",
@@ -2562,7 +3922,15 @@ null
 1.3
 ],
 "piso": "paralelepipedo",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+0,
+0,
+0,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Rua Princesa Isabel",
@@ -2577,7 +3945,15 @@ null
 2.6
 ],
 "piso": "paralelepipedo",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+0,
+0,
+0,
+0,
+-1,
+1
+]
 },
 {
 "rua": "Rua Huberto Niehues",
@@ -2592,7 +3968,15 @@ null,
 2.1
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+1,
+1,
+1,
+-1,
+1
+]
 },
 {
 "rua": "Rua Felipe Schlikmann",
@@ -2607,7 +3991,15 @@ null,
 1.9
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+1,
+1,
+1,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Felipe Schlikmann",
@@ -2622,7 +4014,15 @@ null,
 2.6
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+1,
+1,
+1,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Felipe Schlikmann",
@@ -2637,7 +4037,15 @@ null,
 2.1
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+1,
+1,
+1,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Felipe Schlikmann",
@@ -2652,7 +4060,15 @@ null,
 3.0
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+1,
+1,
+1,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua Felipe Schlikmann",
@@ -2667,7 +4083,15 @@ null,
 2.5
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+1,
+1,
+1,
+1,
+1,
+1
+]
 },
 {
 "rua": "Rua João Schulz",
@@ -2682,7 +4106,15 @@ null,
 0.6
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+2,
+1,
+1,
+0,
+-1,
+2
+]
 },
 {
 "rua": "Rua João Schulz",
@@ -2697,7 +4129,15 @@ null,
 0.8
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+2,
+1,
+1,
+0,
+-1,
+2
+]
 },
 {
 "rua": "Rua João Schulz",
@@ -2712,7 +4152,15 @@ null,
 1.8
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+2,
+1,
+1,
+0,
+-1,
+2
+]
 },
 {
 "rua": "Rua João Schulz",
@@ -2727,7 +4175,15 @@ null,
 1.3
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+2,
+1,
+1,
+0,
+-1,
+2
+]
 },
 {
 "rua": "Rua João Schulz",
@@ -2742,7 +4198,15 @@ null,
 0.9
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+2,
+1,
+1,
+0,
+-1,
+2
+]
 },
 {
 "rua": "Rua Munster",
@@ -2757,7 +4221,15 @@ null,
 1.9
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+0,
+0,
+1,
+1,
+-1,
+1
+]
 },
 {
 "rua": "Rua Munster",
@@ -2772,7 +4244,15 @@ null,
 2.3
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+1,
+1,
+-1,
+1
+]
 },
 {
 "rua": "Rua Munster",
@@ -2787,7 +4267,15 @@ null,
 2.1
 ],
 "piso": "asfalto",
-"conf": "baixa"
+"conf": "baixa",
+"pin": [
+0,
+0,
+1,
+1,
+-1,
+1
+]
 },
 {
 "rua": "Rua Munster",
@@ -2802,7 +4290,15 @@ null,
 1.5
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+0,
+0,
+1,
+1,
+-1,
+1
+]
 },
 {
 "rua": "Rua Munster",
@@ -2817,7 +4313,15 @@ null,
 1.8
 ],
 "piso": "asfalto",
-"conf": "alta"
+"conf": "alta",
+"pin": [
+0,
+0,
+1,
+1,
+-1,
+1
+]
 },
 {
 "rua": "Rua Munster",
@@ -2832,7 +4336,15 @@ null,
 1.4
 ],
 "piso": "asfalto",
-"conf": "media"
+"conf": "media",
+"pin": [
+0,
+0,
+1,
+1,
+-1,
+1
+]
 },
 {
 "rua": "Rua Augusto Werncke",

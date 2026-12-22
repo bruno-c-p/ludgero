@@ -33,7 +33,7 @@ vec3 lamps(vec3 p,vec3 n){
   vec2 q=(p.xz-uLampB.xy)/uLampB.z; if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) return vec3(0.);
   vec2 l=texture2D(uLamp,q).rg; float h=p.y-l.g*500.;
   vec3 vt=vec3(1.,.90,.74)*texture2D(uVit,q).r*uNight*1.15*(max(n.y,0.)*.8+.2)*(1.-smoothstep(.6,3.2,h)); // claridade das vitrines na calçada
-#ifdef STANDARD
+#if defined(STANDARD)&&!defined(LEVE)
   return vt; // o poste entra como luz de verdade em luzes()
 #endif
   if(l.r<.002) return vt;
@@ -54,20 +54,28 @@ vec3 pocas(vec3 p,vec3 n){
 // Luz da noite como luz direta do material: até 4 postes por ponto e os faróis perto da câmera (ver noite.js)
 const LUZES = `
 IncidentLight nl_; nl_.visible=true; vec3 Nw_=wN_;
+#ifndef LEVE
 { vec2 q_=(vWP.xz-uLampB.xy)/uLampB.z; if(q_.x>0.&&q_.y>0.&&q_.x<1.&&q_.y<1.){ uvec4 id_=texelFetch(uPos,ivec2(q_*2048.),0);
  for(int i=0;i<4;i++){ int j=int(id_[i]); if(j==0) break; j=(j-1)*2; uvec4 a=texelFetch(uPos,ivec2(j&2047,2048+(j>>11)),0),b=texelFetch(uPos,ivec2((j+1)&2047,2048+(j>>11)),0);
   vec3 d=vec3(float(a.x)/65535.*uLampB.z+uLampB.x,float(a.z)/64.-100.,float(a.y)/65535.*uLampB.z+uLampB.y)-vWP; float R=float(a.w)/256.,h=length(d.xz)/R; if(h>=1.) continue; float D2=dot(d,d)+.4,D=sqrt(D2),c=d.y/D; h*=h;
   float fx=smoothstep(-.05,.42,c)*min(1./max(c,.3),2.4)*(1.-h)*(1.-h); // luminária de rua joga mais luz para os lados do que para baixo
   nl_.direction=normalize((viewMatrix*vec4(d/D,0.)).xyz); nl_.color=vec3(b.xyz)/16384.*(230.*fx/D2*smoothstep(.25,.95,uNight)); RE_Direct(nl_,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); } } }
+#endif
 for(int i=0;i<10;i++){ if(i>=uFaN) break; float on=uFaP[i].w; if(on<.01) continue; vec3 d=uFaP[i].xyz-vWP; float D2=dot(d,d); if(D2>3000.) continue; vec3 f=uFaD[i].xyz; float D=sqrt(D2),fr=-dot(d,f);
  if(fr>0.){ vec3 u=-d/D; float lat=dot(u.xz,vec2(-f.z,f.x))/max(length(f.xz),.1),el=u.y-f.y; float g=exp(-lat*lat*9.)*smoothstep(.045,-.03,el)*mix(1.,.45,smoothstep(-.06,-.30,el))*smoothstep(-.62,-.22,el)*smoothstep(0.,1.2,fr);
   nl_.color=vec3(1.,.90,.72)*(on*uNight*1700.*g/(D2*.5+250.)*(1.-smoothstep(1200.,3000.,D2))); d.y+=D*.22; D=length(d); } // sobe um pouco a origem: rasante demais o asfalto some
  else { vec3 t=vWP-(uFaP[i].xyz-f*(uFaD[i].w+.1)); D2=dot(t,t); float k=-dot(t,f)/sqrt(D2+.01); if(D2>40.||k<0.) continue; d=-t; D=sqrt(D2); nl_.color=vec3(1.,.045,.02)*(on*uNight*3.2*k/(D2+.7)*(1.-D2/40.)); }
- nl_.direction=normalize((viewMatrix*vec4(d/max(D,.01),0.)).xyz); RE_Direct(nl_,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); }`;
-let kid = 0;
+ nl_.direction=normalize((viewMatrix*vec4(d/max(D,.01),0.)).xyz); 
+#ifdef LEVE
+ reflectedLight.directDiffuse+=nl_.color*max(dot(geometryNormal,nl_.direction),0.)*BRDF_Lambert(material.diffuseColor);
+#else
+ RE_Direct(nl_,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
+#endif
+ }`;
+let kid = 0; export const luz = { leve: false }; // na qualidade Leve o poste vem do mapa pronto e o farol só clareia, sem brilho (noite.js troca)
 export function hook(m, o = {}) {
   const key = 'k' + (o.key || ++kid);
-  m.customProgramCacheKey = () => key;
+  m.customProgramCacheKey = () => key + (luz.leve ? 'L' : '');
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, o.u || {});
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uTime,uWind;\n' + (o.vp || ''))
@@ -80,7 +88,7 @@ wp_=instanceMatrix*wp_;
 vWP=(modelMatrix*wp_).xyz;
 ` + (o.vw ? o.vw + '\nvec4 mvPosition=viewMatrix*vec4(vWP,1.);gl_Position=projectionMatrix*mvPosition;' : '#include <project_vertex>'));
     if (o.vw) s.vertexShader = s.vertexShader.replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(vWP,1.);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS + glsl() + (o.fp || ''))
+    s.fragmentShader = (luz.leve ? '#define LEVE\n' : '') + s.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS + glsl() + (o.fp || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fc || ''))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.fr || ''))
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (o.fm || ''))

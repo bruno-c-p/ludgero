@@ -11,6 +11,7 @@ export function poe(m, l) { const n = l.length, u = m.ult ||= []; m.count = n; m
 // planos da vista e das cascatas deste quadro, para quem escolhe cópias antes do desenho
 export function escolhe(scene, cam, sol) { sol.updateMatrixWorld(); sol.shadow.updateMatrices(sol, cam); const p = FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes; for (const f of QUADRO) f(cam, p, sol.shadow); }
 const lado = (x, z) => Math.abs(x) < 320 && Math.abs(z) < 320 ? 32 : 64; // quadra menor no centro, que é onde há mais coisa
+let MD;
 export class Lote extends THREE.Mesh {
   constructor(L, mat) { // L = malhas soltas, com os mesmos atributos
     const G = new THREE.BufferGeometry(), a0 = L[0].geometry.attributes, nv = L.reduce((t, m) => t + m.geometry.attributes.position.count, 0), ni = L.reduce((t, m) => t + m.geometry.index.count, 0);
@@ -38,7 +39,7 @@ export class Lote extends THREE.Mesh {
   }
   monta() { let n = 0, f = -1; const { ini, num } = this; for (const c of this.v) { const q = c.fim[c.k]; if (!q) continue; if (c.i === f) num[n - 1] += q; else { ini[n] = c.i; num[n++] = q; } f = c.i + q; } this.nf = n; const g = this.geometry; g.drawRange.start = n ? ini[0] : 0; g.drawRange.count = n ? num[0] : 0; for (let i = 0; i < n; i++) ini[i] *= 4; }
   resto(r) { // o three acabou de desenhar a primeira quadra; o programa e os buffers continuam ligados
-    const n = this.nf - 1; if (n < 1) return; const gl = r.getContext(), x = r.extensions.get('WEBGL_multi_draw'); let t = 0; for (let i = 1; i <= n; i++) t += this.num[i];
+    const n = this.nf - 1; if (n < 1) return; const gl = r.getContext(); if (MD === undefined) MD = r.extensions.has('WEBGL_multi_draw') ? r.extensions.get('WEBGL_multi_draw') : null; const x = this.umaUma ? null : MD; let t = 0; for (let i = 1; i <= n; i++) t += this.num[i];
     if (x) { x.multiDrawElementsWEBGL(gl.TRIANGLES, this.num, 1, gl.UNSIGNED_INT, this.ini, 1, n); r.info.update(t, gl.TRIANGLES, 1); } else for (let i = 1; i <= n; i++) { gl.drawElements(gl.TRIANGLES, this.num[i], gl.UNSIGNED_INT, this.ini[i]); r.info.update(this.num[i], gl.TRIANGLES, 1); }
   }
   onAfterRender(r) { this.resto(r); }

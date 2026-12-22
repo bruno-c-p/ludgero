@@ -13,7 +13,8 @@ class F2 {  // filtro de segunda ordem
 // tique: válvulas [volume, Hz]; sopro: ventoinha; ronco: ressonância grave do abafador; bico: ressonância da ponteira
 export const TIPOS = {
   fusca: { cil: 4, amp: [1, .74, .93, .62], desl: [0, .014, -.009, .022], cano: [5.1, 6.7], larg: .13, corte: [680, 1700, .2], tique: [.2, 2500], sopro: .1, ronco: [105, 7], bico: [560, 5], rasga: 1 },
-  moto: { cil: 1, amp: [1], desl: [0], cano: [2.9, 3.6], larg: .09, corte: [900, 2200, .12], tique: [.03, 3400], sopro: 0, ronco: [160, 4], bico: [820, 4], rasga: 1.4 },
+  // moto: um cilindro só de 150 cc, estalado, com a corrente de comando zunindo
+  moto: { cil: 1, amp: [1], desl: [0], cano: [2.9, 3.6], larg: .08, corte: [950, 2600, .15], tique: [.05, 3400], sopro: .03, ronco: [145, 5], bico: [720, 6], rasga: 1.6 },
   grande: { cil: 4, amp: [1, .9, .96, .86], desl: [0, .006, -.004, .008], cano: [9.5, 11], larg: .1, corte: [380, 700, .14], tique: [.13, 1300], sopro: .05, ronco: [72, 8], bico: [300, 3], rasga: .6 },
   heli: { cil: 2, amp: [1, .9], desl: [0, .01], cano: [12, 14], larg: .22, corte: [260, 200, .3], tique: [0, 2000], sopro: .5, ronco: [60, 5], bico: [240, 2], rasga: .3 },
 };
@@ -88,7 +89,7 @@ export class Catraca {
 if (typeof registerProcessor === 'function') {
   registerProcessor('motor', class extends AudioWorkletProcessor {
     static get parameterDescriptors() { return [{ name: 'rpm', defaultValue: 0, automationRate: 'k-rate' }, { name: 'carga', defaultValue: 0, automationRate: 'k-rate' }, { name: 'arr', defaultValue: 0, automationRate: 'k-rate' }, { name: 'fogo', defaultValue: 1, automationRate: 'k-rate' }]; }
-    constructor(o) { super(); const p = o.processorOptions || {}; this.m = new Motor(sampleRate, p.tipo, p.sem); }
+    constructor(o) { super(); const p = o.processorOptions || {}; this.m = new Motor(sampleRate, p.tipo, p.sem); this.port.onmessage = e => { if (e.data.tipo) this.m = new Motor(sampleRate, e.data.tipo, p.sem); }; }
     process(_, out, p) { this.m.proc(out[0][0], p.rpm[0], p.carga[0], p.arr[0], p.fogo[0]); return true; }
   });
   registerProcessor('catraca', class extends AudioWorkletProcessor {

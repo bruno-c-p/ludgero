@@ -1,7 +1,7 @@
 // A cidade viva numa sala: trânsito, carros parados, pedestres, vacas e polícia são os mesmos para todo mundo.
 // Cada um tem um dono, que é o navegador que simula; os outros só mostram. A sala (servidor/src/sala.js) troca o dono
 // quando ele sai, esconde a aba ou se afasta. Quem está longe daqui fica só como dado, sem modelo na cena.
-import { clamp, wrapA, rng } from './core.js'; import { H, normalAt, nearestRoad, along } from './world.js'; import { G, Veh } from './veh.js'; import { Human } from './chars.js'; import { Path } from './nav.js'; import { Ped } from './life.js'; import { Fila, deOutro, ESTADO, corDe, agora, r2, r3 } from './remoto.js';
+import { clamp, wrapA, rng } from './core.js'; import { H, normalAt, nearestRoad, along } from './world.js'; import { G, Veh } from './veh.js'; import { Human } from './chars.js'; import { Path } from './nav.js'; import { Ped } from './life.js'; import { Fila, deOutro, chegaCarro, ESTADO, corDe, agora, r2, r3 } from './remoto.js';
 const VEM = 340, VAI = 390, ATRASO = 420, POSE = ['idle', 'walk', 'run', 'chat', 'banco', 'dance', 'down', 'swim', 'aim', 'fone', 'oi'], ruaDeCarro = r => r.car && r.len > 25 && r.c !== 'service' && r.c !== 'unknown', dado = v => v !== undefined && v !== null && v !== 0;
 const semente = s => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return h; }; export const vacaDe = id => rng(semente(id)); // a mesma pinta em todas as telas
 const limpo = o => Object.fromEntries(Object.entries(o).filter(([, v]) => dado(v)));
@@ -37,7 +37,7 @@ export const vivos = {
     if (e.dono !== dono) { e.dono = dono; if (e.o && !e.o.remoto) this.cede(e); if (e.o) { e.o.fila.q.length = 0; e.o.fila.off = null; } } if (x?.t) { if (e.o) e.o.fala?.(String(x.t).slice(0, 80)); } else if (x) e.x = x; e.a = a; if (e.o) this.poe(e, ms);
   },
   chega(dono, ms, L) { for (const v of L) this.recebe(dono, ms, v); },
-  poe(e, ms) { const o = e.o, a = e.a; o.fila.poe(ms, a); if (e.t === 'c') o.marcas = a[12]; else if (e.t === 'p') { o.st = POSE[a[4]] || 'idle'; o.down = o.st === 'down' ? 1 : 0; o.morto = e.x.morto; } else o.run = a[4] === 2 ? 1 : 0; },
+  poe(e, ms) { const o = e.o, a = e.a; if (e.t === 'c') { chegaCarro(o, ms, a); o.marcas = a[12]; return; } o.fila.poe(ms, a); if (e.t === 'p') { o.st = POSE[a[4]] || 'idle'; o.down = o.st === 'down' ? 1 : 0; o.morto = e.x.morto; } else o.run = a[4] === 2 ? 1 : 0; },
   some(ids) { for (const id of ids) { const e = this.m.get(id); if (!e) continue; this.m.delete(id); if (e.o && e.o !== G.P.car) { if (G.P.enter?.v === e.o) G.P.enter = null; this.tira(e.o); } } },
   // tira da cidade viva e devolve: virou carro de jogador. Aceita o id ou o próprio veículo
   solta(q) { const porId = typeof q === 'string', id = porId ? q : q.vid, e = id && this.m.get(id); if (!e) return porId ? null : 0; this.m.delete(id); const v = e.o; if (!v) return null; if (v.rider) { G.sc.remove(v.rider.g); v.rider = null; } v.ai = v.look = null; v.tiraMot(); v.cop = v.pk = v.vid = 0; if (porId) { deOutro(v, 0); deOutro(v, 1); } return porId ? v : id; },

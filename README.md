@@ -60,6 +60,8 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 | `corpo.js` | corpo de quem anda: bate e pisa na malha desenhada; também a vista livre da câmera |
 | `chars.js`, `player.js` | corpos e animação; jogador |
 | `passo.js` | peso do corpo: disparada, pulo, pés presos no chão, arrancada, freada e curva |
+| `golpe.js` | poses em quadros-chave: cair, levantar, nadar e brigar |
+| `montaria.js` | moto e bicicleta: mãos no guidão, pés, corpo na curva, subir, descer e carona |
 | `cars.js`, `veh.js` | modelos dos veículos; física |
 | `life.js`, `nav.js` | pedestres, trânsito, polícia e vacas; rotas |
 | `mundo.js` | veículos que ficam sempre à mão e marcas do mapa |

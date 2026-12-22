@@ -32,3 +32,6 @@ Sul de Santa Catarina, colonização alemã, cidade pequena e bem cuidada. Casas
 
 ## Como testar
 `tests/foto.sh cenario.js saida.jpg [largura altura]` roda o jogo sem GPU (uns 30 s) e monta as fotos. Cada bloco do cenário é separado por `---` e só fotografa se tiver `shot()` no texto. `vw(x,z,h, alvoX,alvoZ,alvoH, abertura)` põe a câmera onde quiser. Veja `tests/cenarios/vista-centro.js`. `T.sky.hour=21` muda a hora, `T.G`, `T.P`, `T.R.info.render` ajudam a medir. Linha com `ERR`, `EXC` ou `>` é erro: tem que sair limpo.
+
+## Som
+Nenhum som é arquivo gravado: tudo é calculado. `game/js/som/sons.js` tem uma receita por som (passos, batidas, sinos, bichos, chuva), feita com as peças de `som/dsp.js` e gerada num worker enquanto o jogo carrega. O motor é sintetizado ao vivo em `som/motor.js` (AudioWorklet). `game/js/audio.js` põe cada som no mundo: `sfx.nome(x, y, z)` toca num ponto (sem posição = no jogador), com distância, abafamento atrás de parede, dentro do carro e dentro da igreja. Som novo: escreva a receita, confira nível e espectro antes de ligar, e use um dos grupos de volume (`veic`, `amb`, `gente`, `menu`) para o controle das Opções valer.

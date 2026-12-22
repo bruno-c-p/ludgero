@@ -7,7 +7,7 @@ Prévia da reforma. Ainda está pesada e em revisão.
 - Sem missões, dinheiro nem placar: agora é explorar a cidade à vontade.
 - Praça, Igreja Matriz e 32 prédios do centro refeitos a partir das imagens de rua.
 - Portas, vitrines com interior, varandas, muros e letreiros com relevo na cidade toda.
-- Gente com corpo de verdade, roupas e cabelos variados e jeito de andar novo.
+- Gente nova: 15 pessoas com rosto, roupa e cabelo de verdade e movimentos capturados (andar, correr, conversar, telefone, sentar no banco).
 - Carros, motos e ônibus refeitos, com interior, faróis e suspensão. Dá para andar de bicicleta.
 - Asfalto, lajota, calçadas, meio-fio, placas com os nomes das ruas, pontos de ônibus e fiação.
 - Árvores, grama, flores e folhas no chão refeitas.

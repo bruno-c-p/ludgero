@@ -25,8 +25,9 @@ export class Ped {
 }
 const sp1 = 1.35;
 export class Life {
+  qualidade(q) { this.q = q; this.maxT = [10, 18, 26][q]; this.maxP = [16, 32, 48][q]; this.maxK = [12, 26, 40][q]; } // quanta gente e quanto carro: vale no próximo ciclo, quem sobra some longe da vista
   constructor(q) {
-    this.q = q; this.maxT = [10, 18, 26][q]; this.maxP = [16, 32, 48][q]; this.maxK = [12, 26, 40][q]; this.t = 0; this.cops = []; this.ncop = 0; G.heat = 0; G.wanted = 0; this.lost = 0; this.parked = new Map(); this.vazia = new Map(); /* vaga de carro que alguém pegou: fica vazia por uns 10 minutos */ G.pegou = v => { if (v.pk) { this.vazia.set(v.pk, G.time + 600); this.parked.delete(v.pk); v.pk = 0; } }; this.cowC = new Map(); G.cows = []; this.fixed = [];
+    this.qualidade(q); this.t = 0; this.cops = []; this.ncop = 0; G.heat = 0; G.wanted = 0; this.lost = 0; this.parked = new Map(); this.vazia = new Map(); /* vaga de carro que alguém pegou: fica vazia por uns 10 minutos */ G.pegou = v => { if (v.pk) { this.vazia.set(v.pk, G.time + 600); this.parked.delete(v.pk); v.pk = 0; } }; this.cowC = new Map(); G.cows = []; this.fixed = [];
     this.ur = W.roads.filter(r => r.car && r.len > 25 && r.c !== 'service' && r.c !== 'unknown'); G.eject = v => { if (v.rider) { G.sc.remove(v.rider.g); v.rider = null; } const [x, z] = v.door(1); const p = new Ped(x, z, v.look); p.hurt(5, Math.cos(v.yaw) * 3, -Math.sin(v.yaw) * 3); p.down = 2.2; v.ai = null; };
     G.scare = (x, z, r) => { for (const p of G.peds) if (!p.cop && !p.quest && !p.down && Math.hypot(p.x - x, p.z - z) < r) { p.flee = 8 + R() * 4; p.path = null; p.pose = null; R() < .3 && p.say(pick(R, MEDO)); } };
     G.crime = (h, ped) => { if (G.noCrime) return; let w = 0; for (const p of G.peds) if (p !== ped && !p.down && Math.hypot(p.x - G.P.x, p.z - G.P.z) < 40) w = 1; if (this.cops.some(c => Math.hypot(c.x - G.P.x, c.z - G.P.z) < 90)) w = 1.6; if (!w && !(ped && ped.cop)) w = .4; G.heat = Math.min(110, G.heat + h * w); this.lost = 0; const s = [18, 38, 60, 82, 100].filter(v => G.heat >= v).length; if (s > G.wanted) { G.wanted = s; G.star && G.star(); } };

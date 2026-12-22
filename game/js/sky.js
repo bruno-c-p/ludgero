@@ -48,7 +48,10 @@ vec3 ceu(vec3 r,out float limpo){float y=max(r.y,0.),el=asin(min(y,1.)),az=atan(
  vec3 fg=mix(uFog,uFogSun,s4*.75);c=mix(c,fg,exp(-y*mix(17.,9.,uChuva))*.92)+uCid*(exp(-y*7.)*(1.-uChuva));
  return c+uNight*vec3(.05,.07,.12)*pow(max(dot(r,uMoon),0.),60.)*(1.-uChuva);}
 `;
+// alcance das cascatas por qualidade. O número de cascatas vem do carregamento (está no shader): com duas ou com três, cada qualidade tem o seu alcance
+const CORTES = [[[36, 300], [30, 400], [30, 520]], [[30, 110, 300], [22, 85, 400], [24, 100, 520]]];
 export class Sky {
+  qualidade(q) { const s = this.sun.shadow, c = CORTES[s.cortes.length > 2 ? 1 : 0][q]; s.cortes = c; s.camera.far = c[c.length - 1]; s.mapSize.setScalar([1024, 2048, 3072][q]); if (s.map) { s.map.dispose(); s.map = null; } s.needsUpdate = true; }
   constructor(scene, R, q) {
     this.scene = scene; this.R = R; this.hour = 19.05; this.rain = 0; this.rainT = 0; this.flash = 0; this.olho = 1; // olho: a vista se acostuma ao escuro longe dos postes (noite.js)
     const n = 256, d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n, v = y / n, i = (y * n + x) * 4, w = 1 - vor(u, v, 8)[0], w2 = 1 - vor(u, v, 20)[0]; d[i] = clamp(.5 + fbm(u, v, 4, 6)) * 255; d[i + 1] = clamp(w) * 255; d[i + 2] = clamp(w2) * 255; d[i + 3] = clamp(.5 + fbm(u + .3, v, 16, 4)) * 255; }
@@ -64,7 +67,7 @@ void main(){vec3 r=normalize(vD);float limpo;vec3 c=ceu(r,limpo);
     // o mesmo céu, com um chão embaixo, vira o mapa de luz ambiente e de reflexo
     this.es = new THREE.Scene(); this.ed = new THREE.Mesh(sg, mat('void main(){float l;vec3 c=min(ceu(normalize(vD),l),vec3(9.));c=mix(vec3(dot(c,vec3(.25,.6,.15))),c,.72);gl_FragColor=vec4(max(c,0.),1.);}', { AMB: 1 })); this.ed.frustumCulled = false; this.es.add(this.ed);
     const gm = new THREE.Mesh(new THREE.CircleGeometry(9, 24).rotateX(-Math.PI / 2), this.gm = new THREE.MeshBasicMaterial({ color: 0x445533, side: THREE.DoubleSide })); gm.position.y = -.6; this.es.add(gm);
-    this.pm = new THREE.PMREMGenerator(R); cascatas(q ? 3 : 2); this.sun = new SunLight(0xffffff, 3); this.sun.shadow = new Sombra([[36, 300], [22, 85, 400], [24, 100, 520]][q]); this.sun.castShadow = true; const s = this.sun.shadow; s.mapSize.setScalar([1024, 2048, 3072][q]); s.bias = 0; s.normalBias = 1; s.radius = 1.6; scene.add(this.sun);
+    this.pm = new THREE.PMREMGenerator(R); cascatas(q ? 3 : 2); this.sun = new SunLight(0xffffff, 3); this.sun.shadow = new Sombra(CORTES[q ? 1 : 0][q]); this.sun.castShadow = true; const s = this.sun.shadow; s.mapSize.setScalar([1024, 2048, 3072][q]); s.bias = 0; s.normalBias = 1; s.radius = 1.6; scene.add(this.sun);
     this.lastE = 1e9; this.lastC = 1e9; this.elev = 0;
   }
   // baixa os três céus e junta cor e brilho num mapa de meia precisão na própria placa

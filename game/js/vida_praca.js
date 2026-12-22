@@ -1,5 +1,5 @@
 // Gente da praça da Matriz: quem senta nos bancos, conversa, come no deque, malha, fotografa o letreiro e atravessa a esplanada. Também as vagas com Fuscas.
-import { THREE, U, clamp, lerp, wrapA, rng, hash2, Geo, hex, std } from './core.js'; import { W, H, ground, collide, along } from './world.js';
+import { THREE, U, clamp, lerp, wrapA, rng, pick, hash2, Geo, hex, std } from './core.js'; import { W, H, ground, collide, along } from './world.js';
 import { PQ, praçaMundo, nasce } from './praca.js'; import { classe, borda, av, altura } from './praca_chao.js'; import { randomLook } from './chars.js'; import { G } from './veh.js'; import { FICHA } from './frota/index.js';
 export const GIN = { v: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }; // aparelhos em uso: x, z, giro da alavanca
 const ATRAS = .27; // o corpo fica atrás da coluna do aparelho
@@ -10,18 +10,20 @@ const X0 = -92, Z0 = -112, PA = .5, NX = 384, NZ = 344, N = { y: null, f: null }
 const local = (x, z) => { const o0 = praçaMundo(0, 0), s = praçaMundo(0, 1), a = s[0] - o0[0], b = s[1] - o0[1], X = x - o0[0], Z = z - o0[1]; return [X * b - Z * a, X * a + Z * b]; }; // u para a torre, v para a avenida
 const VIZ = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
 function grade(fechados) {
-  const y = N.y = new Float32Array(NX * NZ).fill(-1e4), pode = (x, z) => { const c = classe(x, z); if (c === 1 || c === 2 || c === 3 || c === 6) return 1; if (c) return 0; const [u, v] = local(x, z); return Math.abs(u) < 11.5 && v > -.5 && v < 14.5; };
+  const y = N.y = new Float32Array(NX * NZ).fill(-1e4), pode = (x, z) => { const c = classe(x, z); { const [u, v] = local(x, z), a = Math.abs(u); if (a > 7.8 && a < 14.8 && v > -.3 && v < 13) return 0; } /* canteiros da escadaria */ if (c === 1 || c === 2 || c === 3 || c === 6) return 1; if (c) return 0; const [u, v] = local(x, z); return Math.abs(u) < 11.5 && v > -.5 && v < 14.5; };
   const s = nasce(), k0 = cel(...s), fila = [k0]; y[k0] = ground(px(k0), pz(k0), H(...s) + 1.5); const visto = new Uint8Array(NX * NZ); visto[k0] = 1;
   for (let a = 0; a < fila.length; a++) { const k = fila[a]; for (let q = 0; q < 4; q++) { const m = k + VIZ[q][0] + VIZ[q][1] * NX, i = m % NX, j = m / NX | 0; if (visto[m] === 1 || i < 1 || j < 1 || i >= NX - 1 || j >= NZ - 1) continue; const x = px(m), z = pz(m); if (!pode(x, z)) { visto[m] = 1; continue; } const h = ground(x, z, y[k] + .75); if (Math.abs(h - y[k]) > .45) continue; visto[m] = 1; if (collide(x, z, .34, h + .3, h + 1.6)) continue; if (fechados.some(f => f.r ? Math.hypot(x - f.x, z - f.z) < f.r : Math.abs((x - f.x) * f.c - (z - f.z) * f.s) < f.hx && Math.abs((x - f.x) * f.s + (z - f.z) * f.c) < f.hz)) continue; y[m] = h; fila.push(m); } }
   N.f = new Uint8Array(NX * NZ); for (const k of fila) { let f = 3; for (let d = 1; d < 3 && f === 3; d++) for (const [i, j] of VIZ) if (y[k + i * d + j * d * NX] < -999) { f = d; break; } N.f[k] = f; } N.l = fila;
 }
 export const livreEm = (x, z) => { const k = cel(x, z); return k >= 0 && N.f[k] > 0; };
 function perto(x, z) { let b = -1, bd = 1e9; for (const k of N.l) { const d = (px(k) - x) ** 2 + (pz(k) - z) ** 2 - N.f[k] * .3; if (d < bd) { bd = d; b = k; } } return b; }
-const vista = (a, b, c, d) => { const L = Math.hypot(c - a, d - b), n = Math.ceil(L / .25); for (let i = 0; i <= n; i++) { const k = cel(lerp(a, c, i / n), lerp(b, d, i / n)); if (k < 0 || N.f[k] < 2 || N.vaga[k]) return false; } return true; };
-let gC, gP, gM, geracao = 0; function caminho(ax, az, bx, bz) { // A* com folga dos obstáculos, depois linha esticada
+export const folga = (x, z) => { const k = cel(x, z); return k < 0 ? 0 : N.f[k]; };
+const DEGRAU = .17; // bicicleta não sobe escada nem passa em aperto
+const vista = (a, b, c, d, bici) => { const L = Math.hypot(c - a, d - b), n = Math.ceil(L / .25); let y; for (let i = 0; i <= n; i++) { const k = cel(lerp(a, c, i / n), lerp(b, d, i / n)); if (k < 0 || N.f[k] < 2 || N.vaga[k] || bici && (N.f[k] < 3 || Math.abs(N.y[k] - (y ?? N.y[k])) > DEGRAU)) return false; y = N.y[k]; } return true; };
+let gC, gP, gM, geracao = 0; export function caminho(ax, az, bx, bz, bici) { // A* com folga dos obstáculos, depois linha esticada
   gC ||= new Float32Array(NX * NZ); gP ||= new Int32Array(NX * NZ); gM ||= new Int32Array(NX * NZ); geracao += 2; const a = perto(ax, az), b = perto(bx, bz), hp = [], h = k => Math.hypot(px(k) - px(b), pz(k) - pz(b)) / PA; const sobe = (f, k) => { let i = hp.length; hp.push([f, k]); while (i) { const p = i - 1 >> 1; if (hp[p][0] <= f) break; hp[i] = hp[p]; i = p; } hp[i] = [f, k]; }, tira = () => { const t = hp[0], l = hp.pop(); if (hp.length) { let i = 0; for (;;) { let m = 2 * i + 1; if (m >= hp.length) break; if (m + 1 < hp.length && hp[m + 1][0] < hp[m][0]) m++; if (hp[m][0] >= l[0]) break; hp[i] = hp[m]; i = m; } hp[i] = l; } return t[1]; };
-  gC[a] = 0; gP[a] = -1; gM[a] = geracao; sobe(h(a), a); let ok = 0; while (hp.length) { const k = tira(); if (k === b) { ok = 1; break; } if (gM[k] === geracao + 1) continue; gM[k] = geracao + 1; for (const [i, j, w] of VIZ) { const m = k + i + j * NX; if (!N.f[m] || gM[m] === geracao + 1) continue; const c = gC[k] + w * (N.f[m] < 2 ? 2.6 : N.f[m] < 3 ? 1.3 : 1) * (N.vaga[m] ? 3 : 1); if (gM[m] !== geracao || c < gC[m]) { gC[m] = c; gP[m] = k; gM[m] = geracao; sobe(c + h(m), m); } } }
-  if (!ok) return null; const L = []; for (let k = b; k >= 0; k = gP[k]) L.unshift([px(k), pz(k)]); const o = []; let i = 0; while (i < L.length - 1) { let j = Math.min(L.length - 1, i + 40); while (j > i + 1 && !vista(...L[i], ...L[j])) j--; o.push(L[j]); i = j; } return o.length ? o : null;
+  gC[a] = 0; gP[a] = -1; gM[a] = geracao; sobe(h(a), a); let ok = 0; while (hp.length) { const k = tira(); if (k === b) { ok = 1; break; } if (gM[k] === geracao + 1) continue; gM[k] = geracao + 1; for (const [i, j, w] of VIZ) { const m = k + i + j * NX; if (!N.f[m] || gM[m] === geracao + 1 || bici && Math.abs(N.y[m] - N.y[k]) > DEGRAU) continue; const c = gC[k] + w * (bici ? [0, 14, 4, 1][N.f[m]] : N.f[m] < 2 ? 2.6 : N.f[m] < 3 ? 1.3 : 1) * (N.vaga[m] ? 3 : 1); if (gM[m] !== geracao || c < gC[m]) { gC[m] = c; gP[m] = k; gM[m] = geracao; sobe(c + h(m), m); } } }
+  if (!ok) return null; const L = []; for (let k = b; k >= 0; k = gP[k]) L.unshift([px(k), pz(k)]); const o = []; let i = 0; while (i < L.length - 1) { let j = Math.min(L.length - 1, i + 40); while (j > i + 1 && !vista(...L[i], ...L[j], bici)) j--; o.push(L[j]); i = j; } return o.length ? o : null;
 }
 
 // ---------- vagas ----------
@@ -58,7 +60,7 @@ export function pontos() {
   { gr++; const x = -39, z = -47.5, a = -2.319, pp = u => [x + C(a) * u, z - S(a) * u]; [[-4, 0, 3.1], [0, 1, 3.3], [-2, 2, 3.2]].forEach(([u, k, pr]) => { const [X, Z] = pp(u), y = H(X, Z) + .1; if (k < 2) add(pr, X - S(a) * ATRAS, Z - C(a) * ATRAS, 'idle', a, { sy: y, gin: k, mx: X, mz: Z, ik: { pL: [.29, .3, 0], pR: [-.29, .3, 0], mL: [.267, 1.5, .1], mR: [-.267, 1.5, .1], y: .24, fecha: 1.2, fora: .9 } }); else { const c = .565; add(pr, X + S(a) * c, Z + C(a) * c, 'banco', a + Math.PI, { sy: y, assento: .53, gin: 2, mx: X, mz: Z, ik: { mL: [.42, 1.05, .3], mR: [-.42, 1.05, .3], pL: [.17, .30, .37], pR: [-.17, .30, .37], fecha: 1.2, fora: 1 } }); } }); }
   // mais bancos e rodas, por ordem de quem se vê primeiro
   banco(3, 41, -6.4, ['fone']); roda(2.7, ...Lc(-10, 17), 2); roda(3.4, ...Lc(12.5, 29), 3); banco(3.9, 15.5, -39, [D, D]); banco(4.1, 8, -39, ['so']); roda(4.2, -2.2, -73.4, 2); banco(4.3, 50.2, -17.6, [D, D]); banco(4.7, -14, -24, ['so']); banco(4.8, 16, -62.5, [D, D]); banco(5, 54.8, -23.5, ['fone']); roda(5.1, -4.3, -30, 3); banco(5.4, -18, -34, [D, D]); banco(5.5, 18, -45.8, ['fone']); roda(5.7, 26, 2.5, 2); banco(5.8, 7, -17, ['so']); banco(5.9, -30, -20.6, [D, D]); roda(6, -44, -62.5, 3);
-  return F.sort((a, b) => a.pr - b.pr).slice(0, nPapel[2]).map((f, i) => { f.v[6].n = i; return f.v; });
+  return F.sort((a, b) => a.pr - b.pr).slice(0, nPapel[2]).map((f, i) => { const o = f.v[6]; o.n = i; if (hash2(o.gr, 61) < .15) o.fg = 'ne'; return f.v; });
 }
 export const nAndar = [4, 8, 12];
 
@@ -76,6 +78,13 @@ export function prepara(F, V) {
 }
 const escolhe = (p, sai) => { const L = (sai ? saidas : LUG).filter(l => l !== p.alvo && Math.hypot(l.x - p.x, l.z - p.z) > 9); let t = L.reduce((s, l) => s + l.w, 0) * R(); for (const l of L) if ((t -= l.w) <= 0) return l; return L[0]; };
 export function vaiPara(p, l) { if (l) { p.alvo = l; p.rota = caminho(p.x, p.z, l.x, l.z); p.ri = 0; } p.trava = 0; p.tx0 = p.x; p.tz0 = p.z; p.tt = 1.6; }
+// bicicleta entra por uma saída e quase sempre vai até outra; às vezes para no meio para conversar
+export const saida = p => { const L = R() < .22 ? LUG.filter(l => l.n === 'meio' || l.n === 'letreiro' || l.n === 'quiosque') : saidas; const q = L.filter(l => l !== p.alvo && Math.hypot(l.x - p.x, l.z - p.z) > 15); return pick(R, q.length ? q : saidas); };
+let primB = 0; export function nasceBici(cheio, vePt) {
+  const P = G.P, [jx, , jz] = P.pos, l = pick(R, saidas); if (!cheio) { const D = Math.hypot(l.x - jx, l.z - jz); return D < 20 || D < 95 && vePt(l.x, H(l.x, l.z) + 1, l.z) ? null : { x: l.x, z: l.z, y: N.y[cel(l.x, l.z)], yaw: Math.atan2(jx - l.x, jz - l.z), alvo: l }; }
+  const cena = primB < 60, b = saida({ x: l.x, z: l.z, alvo: l }), r = caminho(l.x, l.z, b.x, b.z, 1); if (!r) return null; const i = R() * r.length | 0, A = i ? r[i - 1] : [l.x, l.z], t = .1 + R() * .7, x = lerp(A[0], r[i][0], t), z = lerp(A[1], r[i][1], t), D = Math.hypot(x - jx, z - jz); if (D < 9 || cena && (D > 34 || !vePt(x, H(x, z) + 1, z))) { primB++; return null; } primB = 60;
+  const k = cel(x, z); return { x, z, y: k < 0 || N.y[k] < -999 ? H(x, z) : N.y[k], alvo: b, rota: r, ri: i, yaw: Math.atan2(r[i][0] - x, r[i][1] - z) };
+}
 const EIXO = [3.2, 1, -2, -6, -13]; // da soleira até o meio da nave
 // devolve [estado, velocidade, ângulo] a cada quadro
 export function andar(p, dt, D, vePt) {

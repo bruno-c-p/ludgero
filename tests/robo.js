@@ -2,7 +2,8 @@
 // contra os triângulos desenhados na cena. A conta daqui é própria: não usa corpo.js, addSolid nem collide, então acusa também malha nova sem colisão.
 // robo({ semente, partidas, raio, cx, cz, passos, dt }) devolve os números e os piores pontos [x, z, y, quantas vezes].
 {
-  const MOLE = /^(terr|mont|p_|agua|aterro|folha|arv|imp|capim|caidas|tapete|pqtufo|pcfol|plc|cabo|txt|chapeu)/, C = 2, K = (i, j) => i * 100003 + j;
+  // mato, água, letreiro e o que é de gente ou de bicho (chapéu, telefone, pombo) não seguram o corpo
+  const MOLE = /^(terr|mont|p_|agua|aterro|folha|arv|imp|capim|caidas|tapete|pqtufo|pcfol|plc|cabo|txt|chapeu|fone|pombo)/, C = 2, K = (i, j) => i * 100003 + j;
   // ---------- a verdade: triângulos da cena ----------
   window.cena = (cx, cz, R) => {
     const { G, THREE, cam } = T, cel = new Map(), V = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], M = new THREE.Matrix4(), carros = new Set(G.cars.map(v => v.m.g)); let n = 0; void cam; G.sc.updateMatrixWorld(true);
@@ -11,7 +12,7 @@
       const nx = (b.y - a.y) * (c.z - a.z) - (b.z - a.z) * (c.y - a.y), ny = (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z), nz = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x), L = Math.hypot(nx, ny, nz); if (L < 1e-8) continue; const t = [a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, nx / L, ny / L, nz / L, Math.min(a.y, b.y, c.y), Math.max(a.y, b.y, c.y)]; n++;
       for (let i = Math.floor(Math.max(x0, cx - R) / C); i <= Math.floor(Math.min(x1, cx + R) / C); i++) for (let j = Math.floor(Math.max(z0, cz - R) / C); j <= Math.floor(Math.min(z1, cz + R) / C); j++) { const k = K(i, j), l = cel.get(k); l ? l.push(t) : cel.set(k, [t]); } } };
     G.sc.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || o.name.startsWith('tufo')) return; for (let q = o; q; q = q.parent) if (carros.has(q) || q.isBone || q.isSkinnedMesh) return; const mt = Array.isArray(o.material) ? o.material[0] : o.material; if (mt.type !== 'MeshStandardMaterial' && mt.type !== 'MeshPhysicalMaterial') return; let ch = ''; try { ch = mt.customProgramCacheKey().replace(/^k/, ''); } catch { } if (MOLE.test(ch) || /^onBefore/.test(ch)) return;
-      if (o.isInstancedMesh) { for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); M.premultiply(o.matrixWorld); if (Math.abs(M.elements[12] - cx) < R + 5 && Math.abs(M.elements[14] - cz) < R + 5) poe(o.geometry, M); } return; }
+      if (o.isInstancedMesh) { const T_ = o.userData.copias?.(), n = T_ ? T_.length : o.count; for (let i = 0; i < n; i++) { T_ ? M.fromArray(T_[i]) : o.getMatrixAt(i, M); M.premultiply(o.matrixWorld); if (Math.abs(M.elements[12] - cx) < R + 5 && Math.abs(M.elements[14] - cz) < R + 5) poe(o.geometry, M); } return; }
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); if (b.min.x > cx + R || b.max.x < cx - R || b.min.z > cz + R || b.max.z < cz - R) return; poe(o.geometry, o.matrixWorld); });
     return { cel, n };
   };

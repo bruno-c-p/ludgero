@@ -12,24 +12,40 @@ export const pick = (r, a) => a[Math.floor(r() * a.length)];
 
 export const U = {
   uTime: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color() }, uFog: { value: new THREE.Color() }, uFogSun: { value: new THREE.Color() },
-  uFogD: { value: 0.00012 }, uNight: { value: 0 }, uWet: { value: 0 }, uLamp: { value: null }, uLampB: { value: new THREE.Vector4() }, uNoise: { value: null }, uWind: { value: 1 }, uXmas: { value: 1 },
+  uFogD: { value: 0.00012 }, uNight: { value: 0 }, uWet: { value: 0 }, uLamp: { value: null }, uLampB: { value: new THREE.Vector4() }, uVit: { value: null }, uNoise: { value: null }, uWind: { value: 1 }, uMist: { value: 0 }, uBounce: { value: new THREE.Color() }, uBounceP: { value: new THREE.Color() }, uExp: { value: 1 }, uXmas: { value: 1 },
 };
 const PARS = `
 varying vec3 vWP;
-uniform float uTime,uFogD,uNight,uWet; uniform vec3 uSun,uSunCol,uFog,uFogSun; uniform sampler2D uLamp,uNoise; uniform vec4 uLampB;
+uniform float uTime,uFogD,uNight,uWet,uMist; uniform vec3 uSun,uSunCol,uFog,uFogSun,uBounce,uBounceP; uniform sampler2D uLamp,uVit,uNoise; uniform vec4 uLampB;
+// névoa: camada geral de 240 m e bruma rasa de fundo de vale; o azul some antes do vermelho, e é isso que separa um morro do outro
+float camada(float y0,float dy,float L,float h){float a=dy*L/h; return exp(-max(y0,-60.)/h)*L*(abs(a)>1e-3?(1.-exp(-a))/a:1.);}
 vec3 atmos(vec3 c,vec3 p){
-  vec3 d=p-cameraPosition; float L=length(d); vec3 r=d/max(L,1e-3);
-  float h0=max(cameraPosition.y-30.,0.)/260., dh=r.y/260.;
-  float k=abs(dh*L)>1e-3?(1.-exp(-dh*L))/(dh):L;
-  float t=1.-exp(-uFogD*exp(-h0)*k*(1.-exp(-L/500.)*.85));
-  float s=pow(max(dot(r,uSun),0.),6.);
-  vec3 f=mix(uFog,uFogSun,s*.8);
-  return mix(c,f,clamp(t,0.,1.));
+  vec3 d=p-cameraPosition; float L=length(d); vec3 r=d/max(L,1e-3); float y0=cameraPosition.y-25.;
+  float od=uFogD*camada(y0,r.y,L,240.)+uMist*camada(y0,r.y,max(L-60.,0.),38.);
+  vec3 ex=exp(-od*vec3(.74,1.,1.42));
+  float s=max(dot(r,uSun),0.); s*=s; s*=s;
+  return c*ex+mix(uFog,uFogSun,s*.75)*(1.-ex);
 }
+// postes: o mapa guarda a soma das poças de luz no chão; a inclinação do mapa diz de que lado está o poste
 vec3 lamps(vec3 p,vec3 n){
-  vec2 q=(p.xz-uLampB.xy)/uLampB.z; if(uNight<.01||q.x<0.||q.y<0.||q.x>1.||q.y>1.) return vec3(0.);
-  vec4 l=texture2D(uLamp,q); float gy=l.g*500.; float h=p.y-gy;
-  float up=n.y*.5+.62; return vec3(1.,.66,.34)*l.r*l.r*uNight*4.2*up*exp(-max(h-3.,0.)*.16);
+  if(uNight<.01) return vec3(0.);
+  vec2 q=(p.xz-uLampB.xy)/uLampB.z; if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) return vec3(0.);
+  vec2 l=texture2D(uLamp,q).rg; float h=p.y-l.g*500.;
+  vec3 vt=vec3(1.,.90,.74)*texture2D(uVit,q).r*uNight*1.15*(max(n.y,0.)*.8+.2)*(1.-smoothstep(.6,3.2,h)); // claridade das vitrines na calçada
+  if(l.r<.002) return vt;
+  float e=3./uLampB.z; vec2 g=vec2(texture2D(uLamp,q+vec2(e,0.)).r,texture2D(uLamp,q+vec2(0.,e)).r)-l.r;
+  float gl=length(g); g*=min(1.,gl*9.)/max(gl,1e-4);
+  float up=max(n.y,0.)*.8+max(dot(n.xz,g),0.)*.36+.12;
+  return vt+vec3(1.,.74,.46)*pow(l.r,1.25)*uNight*2.9*up*(1.-smoothstep(4.5,11.,h)*.95);
+}
+// chão molhado: segue o reflexo até a altura das luminárias e lê ali o mapa, que só passa de .7 embaixo do poste
+vec3 pocas(vec3 p,vec3 n){
+  if(uNight<.01||uWet<.05||n.y<.86) return vec3(0.);
+  if(p.y-texture2D(uLamp,(p.xz-uLampB.xy)/uLampB.z).g*500.>.9) return vec3(0.); // só o chão, não a folha da palmeira
+  vec3 v=normalize(p-cameraPosition), r=reflect(v,normalize(vec3(n.x*.35,n.y,n.z*.35))); if(r.y<.02) return vec3(0.);
+  vec2 q=(p.xz+r.xz*(8.4/r.y)-uLampB.xy)/uLampB.z, q2=(p.xz+r.xz*(5./r.y)-uLampB.xy)/uLampB.z; if(min(min(q.x,q.y),min(1.-q.x,1.-q.y))<0.) return vec3(0.);
+  float a=smoothstep(.62,1.,texture2D(uLamp,q).r)+.4*smoothstep(.7,1.,texture2D(uLamp,q2).r), f=.03+.97*pow(1.-max(-dot(v,n),0.),5.);
+  return vec3(1.,.74,.46)*a*f*smoothstep(.86,.95,n.y)*uWet*uNight*3.2;
 }`;
 let kid = 0;
 export function hook(m, o = {}) {
@@ -53,9 +69,14 @@ vWP=(modelMatrix*wp_).xyz;
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (o.fm || ''))
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (o.fn || ''))
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-vec3 wN_=inverseTransformDirection(normal,viewMatrix); totalEmissiveRadiance+=diffuseColor.rgb*lamps(vWP,wN_);
+vec3 wN_=inverseTransformDirection(normal,viewMatrix); totalEmissiveRadiance+=diffuseColor.rgb*lamps(vWP,wN_)+pocas(vWP,wN_);
 ` + (o.fe || ''))
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (o.fl || ''))
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+#ifdef STANDARD
+{ // luz rebatida: o chão ao sol clareia por baixo, a parede da frente clareia quem está na sombra
+float bk_=max(-dot(wN_.xz,uSun.xz),0.); reflectedLight.indirectDiffuse+=BRDF_Lambert(material.diffuseColor)*(uBounce*(.5-.5*wN_.y)+uBounceP*(.22+bk_*(1.-abs(wN_.y)*.6))); }
+#endif
+` + (o.fl || ''))
       .replace('#include <opaque_fragment>', (o.fo || '') + '#include <opaque_fragment>\ngl_FragColor.rgb=atmos(gl_FragColor.rgb,vWP);');
   };
   return m;

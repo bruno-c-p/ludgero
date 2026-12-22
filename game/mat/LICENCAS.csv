@@ -47,3 +47,8 @@ materiais/folhas_2__LeafSet004,LeafSet004,ambientCG (Lennart Demes),https://ambi
 materiais/folhas_secas__ScatteredLeaves001,ScatteredLeaves001,ambientCG (Lennart Demes),https://ambientcg.com/view?id=ScatteredLeaves001,CC0 1.0,,Color Displacement NormalGL Opacity Roughness
 materiais/vazamento_1__Leaking012C,Leaking012C,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Leaking012C,CC0 1.0,,Color Displacement Metalness NormalGL Roughness
 materiais/vazamento_2__Leaking017B,Leaking017B,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Leaking017B,CC0 1.0,,Color Displacement Metalness NormalGL Roughness
+objetos/modular_street_seating,Modular Street Seating,Stuart Attenborrow / Poly Haven,https://polyhaven.com/a/modular_street_seating,CC0 1.0,,"gltf, 25156 triangulos, 7.6 MB"
+objetos/metal_trash_can,Metal Trash Can,GurJas Studios / Poly Haven,https://polyhaven.com/a/metal_trash_can,CC0 1.0,,"gltf, 13960 triangulos, 5.0 MB"
+objetos/planter_box_01,Planter Box 01,James Ray Cock / Poly Haven,https://polyhaven.com/a/planter_box_01,CC0 1.0,,"gltf, 8094 triangulos, 2.3 MB"
+objetos/outdoor_table_chair_set_01,Outdoor Table Chair Set 01,James Ray Cock / Poly Haven,https://polyhaven.com/a/outdoor_table_chair_set_01,CC0 1.0,,"gltf, 9828 triangulos, 1.2 MB"
+objetos/flower_gazania,Flower Gazania,James Ray Cock + Jenelle van Heerden / Poly Haven,https://polyhaven.com/a/flower_gazania,CC0 1.0,,"gltf, 14340 triangulos, 2.8 MB"

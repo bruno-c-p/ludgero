@@ -60,7 +60,7 @@ export function pontos() {
   { gr++; const x = -39, z = -47.5, a = -2.319, pp = u => [x + C(a) * u, z - S(a) * u]; [[-4, 0, 3.1], [0, 1, 3.3], [-2, 2, 3.2]].forEach(([u, k, pr]) => { const [X, Z] = pp(u), y = H(X, Z) + .1; if (k < 2) add(pr, X - S(a) * ATRAS, Z - C(a) * ATRAS, 'idle', a, { sy: y, gin: k, mx: X, mz: Z, ik: { pL: [.29, .3, 0], pR: [-.29, .3, 0], mL: [.267, 1.5, .1], mR: [-.267, 1.5, .1], y: .24, fecha: 1.2, fora: .9 } }); else { const c = .565; add(pr, X + S(a) * c, Z + C(a) * c, 'banco', a + Math.PI, { sy: y, assento: .53, gin: 2, mx: X, mz: Z, ik: { mL: [.42, 1.05, .3], mR: [-.42, 1.05, .3], pL: [.17, .30, .37], pR: [-.17, .30, .37], fecha: 1.2, fora: 1 } }); } }); }
   // mais bancos e rodas, por ordem de quem se vê primeiro
   banco(3, 41, -6.4, ['fone']); roda(2.7, ...Lc(-10, 17), 2); roda(3.4, ...Lc(12.5, 29), 3); banco(3.9, 15.5, -39, [D, D]); banco(4.1, 8, -39, ['so']); roda(4.2, -2.2, -73.4, 2); banco(4.3, 50.2, -17.6, [D, D]); banco(4.7, -14, -24, ['so']); banco(4.8, 16, -62.5, [D, D]); banco(5, 54.8, -23.5, ['fone']); roda(5.1, -4.3, -30, 3); banco(5.4, -18, -34, [D, D]); banco(5.5, 18, -45.8, ['fone']); roda(5.7, 26, 2.5, 2); banco(5.8, 7, -17, ['so']); banco(5.9, -30, -20.6, [D, D]); roda(6, -44, -62.5, 3);
-  return F.sort((a, b) => a.pr - b.pr).slice(0, nPapel[2]).map((f, i) => { const o = f.v[6]; o.n = i; if (hash2(o.gr, 61) < .26) o.fg = 'ne'; return f.v; });
+  return F.sort((a, b) => a.pr - b.pr).slice(0, nPapel[2]).map((f, i) => { const o = f.v[6]; o.n = i; if (hash2(o.gr, 61) < .15) o.fg = 'ne'; return f.v; });
 }
 export const nAndar = [4, 8, 12];
 

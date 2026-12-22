@@ -14,8 +14,8 @@ Mundo aberto de São Ludgero/SC no navegador, em português. Sandbox livre: **se
 - Tudo respeita a qualidade `q` (0 leve, 1 médio, 2 alto).
 
 ## Materiais escaneados
-`game/js/mat.js` carrega 30 camadas (lista e tamanho real em `pipeline/materiais.py`) em duas pilhas, `uPm` (cor + rugosidade) e `uPn` (normal x, y, oclusão, altura), disponíveis em TODO material feito com `std()`/`hook()`:
-- `esc(camada, metros)` enche `mA` e `mB`; `escR` faz o mesmo sem repetição visível; `rel(camada)` devolve a cor dividida pela média, para multiplicar pela cor do lugar.
+`game/js/mat.js` carrega 31 camadas (lista e tamanho real em `pipeline/materiais.py`) em duas pilhas, `uPm` (cor + rugosidade) e `uPn` (normal x, y, oclusão, altura), disponíveis em TODO material feito com `std()`/`hook()`:
+- `esc(camada, metros)` enche `mA` e `mB`; `escR` faz o mesmo sem repetição visível (gira e desloca o material a cada mancha; `escD` só desloca, para telha e tábua; `escL` sorteia cada lajota sextavada); `rel(camada)` devolve a cor dividida pela média, para multiplicar pela cor do lugar.
 - normal: `normal=nmap(normal, uv, (mB.xy*2.-1.)*força)` no `fn`, com a mesma uv passada a `esc` (use `-v` quando v sobe).
 - oclusão: multiplique a cor por `mix(1., mB.b, .8)`.
 Nada de cor lisa nem de ruído de código onde existe camada escaneada. Precisa de outra? Os 48 materiais originais estão em `/tmp/work/mat/materiais`; acrescente no fim da lista e rode só a sua camada. Limite de 16 texturas por material (Mac): conte antes de somar.

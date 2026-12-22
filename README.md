@@ -2,7 +2,7 @@
 
 <img src="game/img/capa.webp" alt="Capa do GTA São Ludgero" width="420">
 
-Mundo aberto 3D no navegador, feito em cima do mapa real de São Ludgero (SC). Ruas, prédios, rio e relevo vêm de dados reais. É um sandbox livre: anda, dirige, voa, navega e explora. Tem polícia, trânsito, barco, moto, bicicleta e helicóptero. O que mudou em cada versão está no [CHANGELOG.md](CHANGELOG.md) e o padrão de estilo no [PADRAO.md](PADRAO.md).
+Mundo aberto 3D no navegador, feito em cima do mapa real de São Ludgero (SC). Ruas, prédios, rio e relevo vêm de dados reais. É um sandbox livre: anda, dirige e explora. Tem polícia, trânsito, moto e bicicleta. O que mudou em cada versão está no [CHANGELOG.md](CHANGELOG.md) e o padrão de estilo no [PADRAO.md](PADRAO.md).
 
 Projeto de fã, sem ligação com a Rockstar Games, a prefeitura ou qualquer empresa.
 
@@ -19,7 +19,7 @@ Abre http://localhost:8000 no computador, com teclado e mouse ou controle. Se tr
 
 ## Jogar com amigos
 
-Na versão publicada, o menu tem a aba **Com amigos**: escolhe apelido e pessoa, cria a sala e manda o link. Cabem 12 por sala. Todos se veem a pé, e em qualquer veículo; dá para pegar carona (F no carro do amigo), conversar (Enter) e a hora e o clima são os mesmos. Na sala, abrir o menu de pausa não para o mundo. Trânsito, carros parados, pedestres, vacas e polícia são os mesmos para todos; a polícia só persegue quem aprontou.
+Na versão publicada, o menu tem a aba **Com amigos**: escolhe apelido e pessoa, cria a sala e manda o link. Cabem 12 por sala. Todos se veem a pé, e em qualquer veículo; dá para pegar carona (F no carro do amigo) e a hora e o clima são os mesmos. Na sala, abrir o menu de pausa não para o mundo. Trânsito, carros parados, pedestres, vacas e polícia são os mesmos para todos; a polícia só persegue quem aprontou.
 
 O servidor fica em `servidor/`: um Worker da Cloudflare que serve a pasta `game/` e um Durable Object por sala. Para rodar no computador, com node 22:
 
@@ -38,10 +38,9 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 | Tecla | Ação |
 |---|---|
 | W A S D, mouse | andar, dirigir, pilotar, olhar |
-| Shift, Espaço | correr, pular, freio de mão, subir e descer no helicóptero |
+| Shift, Espaço | correr, pular, freio de mão |
 | F, E | entrar e sair de veículo, falar com as pessoas |
 | Clique, botão direito, Q | soco ou tiro, mirar, trocar de arma |
-| Enter | falar com a sala |
 | H, C, M, P | buzina, câmera, mapa, pausa |
 
 ## Código
@@ -62,15 +61,19 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 | `chars.js`, `player.js` | corpos e animação; jogador |
 | `passo.js` | peso do corpo: disparada, pulo, pés presos no chão, arrancada, freada e curva |
 | `golpe.js` | poses em quadros-chave: cair, levantar, nadar e brigar |
+| `ginga.js` | quadril contra ombro, peso trocando de perna, respiração, olhar e mãos soltas por cima do andar, do parado e da corrida |
 | `montaria.js` | moto e bicicleta: mãos no guidão, pés, corpo na curva, subir, descer e carona |
-| `cars.js`, `veh.js` | modelos dos veículos; física |
+| `cars.js`, `veh.js` | modelos dos veículos; veículo: motor, suspensão, danos |
+| `fisica.js` | pneu, piso, tração, freio de mão e batida de veículo contra parede, objeto e outro veículo |
+| `solto.js` | cone, lixeira, cesto e placa que voam quando levam batida |
 | `life.js`, `nav.js` | pedestres, trânsito, polícia e vacas; rotas |
 | `mundo.js` | veículos que ficam sempre à mão e marcas do mapa |
 | `centro.js`, `praca.js`, `fachada.js` | prédios do centro feitos um a um; praça; portas, vitrines, muros e letreiros |
 | `sombra.js`, `veg_*.js`, `versao.js` | sombras em cascata; partes da vegetação; número da versão |
 | `rede.js`, `vivos.js`, `remoto.js` | multiplayer: jogadores e veículos deles; trânsito, pedestres e vacas em comum; suavização do que chega |
-| `sala.js`, `../sala.css` | aba "Com amigos" e conversa |
+| `sala.js`, `../sala.css` | aba "Com amigos" e lista da sala |
 | `ui.js`, `audio.js` | HUD, minimapa e mapa; sons |
+| `medir.js` | medidor de fluidez, só baixado com `?medir` |
 | `menu.js`, `../menu.css` | carregamento, menu principal, pausa e abas: aparência, teclado e controle |
 
 O mundo é um quadrado de 8192 m, em metros, com a origem na Igreja Matriz: `x` cresce para leste e `z` para sul.
@@ -93,7 +96,6 @@ O relevo e o satélite são baixados na primeira vez. As releases antigas do Ove
 | `build.py` | gera terreno, ruas, prédios e textura do solo |
 | `avatares.py` | empacota os avatares e movimentos Rocketbox (MIT) em `game/gente`; precisa dos GLB e de node |
 | `vaca.py` | gera a vaca |
-| `pack.py` | converte os `.bin` para o `.json` em base64 que o jogo lê |
 
 ## Testes
 
@@ -104,12 +106,22 @@ tests/foto.sh tests/cenarios/vista-centro.js centro.jpg
 python3 tests/live.py 1   # laço real, qualidade 0, 1 ou 2
 ```
 
+Para medir a fluidez numa placa de vídeo real, abre o jogo com `?medir&q=1` (ou 0 e 2): ele passa sozinho pelas mesmas câmeras, parado, andando e dirigindo, com a resolução fixa, e mostra quanto custa cada parte do quadro. `&cena=noite` mede só essas cenas e `&rapido` pula as partes.
+
 O robô de colisão solta o jogador em volta da Matriz e nos telhados, anda, corre, pula e cai, e compara cada passo com a malha desenhada. `dentro`, `afunda`, `preso` e `carro` têm que dar 0.
 
 ```sh
 tests/robo.sh "1 2 3"                                    # entorno da praça, três sorteios
 tests/robo.sh 1 "partidas:400,cx:14,cz:-3,raio:30"       # só a igreja
 tests/robo.sh 1 "" tests/cenarios/corpo-camera.js        # e também câmera, pedestres e carros
+```
+
+A pista de testes mede arrancada, freada, curva, freio de mão, batidas, rampa e meio-fio. `dois.py` abre dois jogadores na mesma sala, com demora de internet, e compara onde cada carro está nas duas telas (precisa de `npm install` em `servidor/`).
+
+```sh
+python3 tests/play.py /tmp/f tests/cenarios/fisica.js 320 200     # números da pista
+python3 tests/play.py /tmp/f tests/cenarios/transito.js 320 200   # 100 s de trânsito: batidas, parados, fora da rua
+python3 tests/dois.py 40                                          # dois jogadores, 40 ms de ida
 ```
 
 ## O que ainda não é fiel

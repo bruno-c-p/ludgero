@@ -1,6 +1,8 @@
-// Som do jogo. Nada é gravação: os sons são calculados em som/sons.js (batidas, passos, sinos, bichos, chuva) e o motor
+// Som do jogo. Quase nada é gravação: os sons são calculados em som/sons.js (batidas, passos, sinos, bichos, chuva) e o motor
 // é sintetizado ao vivo em som/motor.js. Este arquivo cuida de onde cada som está no mundo: distância, lado, abafamento
 // atrás de parede e dentro do carro, eco da praça e da igreja, e a mistura dos volumes.
+// A exceção são as falas dos pedestres: vozes sintetizadas fora do jogo e guardadas em voz/ (ver falas.js).
+import { TODAS } from './falas.js';
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, rnd = (a, b) => a + (b - a) * Math.random();
 export const audio = { on: false, pronto: null };
 
@@ -91,9 +93,9 @@ class Leito {
 }
 
 // ---------- veículos ----------
-const GIRO = { fusca: [850, 4500, .8], moto: [1400, 8000, .5], grande: [650, 2600, .7], heli: [560, 820, .4] };   // [lenta, corte de giro, volume]
-const tipoDe = v => !v || v.dmg >= 1 || v.bici ? null : v.heli ? 'heli' : v.moto || v.boat ? 'moto' : v.big ? 'grande' : 'fusca';
-let SL = null, PN, BZ = [], SI = [], CAT;
+const GIRO = { fusca: [850, 4500, .8], moto: [1400, 8000, .5], grande: [650, 2600, .7] };   // [lenta, corte de giro, volume]
+const tipoDe = v => !v || v.dmg >= 1 || v.bici ? null : v.moto ? 'moto' : v.big ? 'grande' : 'fusca';
+let FALANDO = 0; let SL = null, PN, BZ = [], SI = [], CAT;
 function motores() {
   SL = []; for (let i = 0; i < 5; i++) { const v = new Voz('veic', 6, .06), n = new AudioWorkletNode(A, 'motor', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { tipo: 'fusca', sem: i + 3 } }), g = gn(0); n.connect(g); g.connect(v.g); const P = n.parameters; SL.push({ v, n, g, rpm: P.get('rpm'), carga: P.get('carga'), arr: P.get('arr'), fogo: P.get('fogo'), tipo: 'fusca', car: null, rol: i ? new Laco('rola_asfalto', v.g) : null, ate: 0, ur: 0, troca: 0 }); }
   const v = new Voz('veic', 6, .05); PN = { v, asfalto: new Laco('rola_asfalto', v.g), lajota: new Laco('rola_lajota', v.g), terra: new Laco('rola_terra', v.g), der: new Laco('derrapa', v.g), dert: new Laco('derrapa_terra', v.g) };
@@ -101,10 +103,10 @@ function motores() {
   for (let i = 0; i < 3; i++) { const v = new Voz('veic', 9, .22); BZ.push({ v, l: new Laco('buzina', v.g), car: null }); }
   for (let i = 0; i < 2; i++) { const v = new Voz('veic', 14, .3); SI.push({ v, l: new Laco('sirene', v.g), car: null }); }
 }
-const poeCarro = (vz, c, interno) => { const s = Math.sin(c.yaw), k = Math.cos(c.yaw), tr = c.big || c.moto || c.heli || c.boat ? 0 : -1.5; vz.poe(c.x + s * tr, c.y + .6, c.z + k * tr, { interno }); };
+const poeCarro = (vz, c, interno) => { const s = Math.sin(c.yaw), k = Math.cos(c.yaw), tr = c.big || c.moto ? 0 : -1.5; vz.poe(c.x + s * tr, c.y + .6, c.z + k * tr, { interno }); };
 function trocaTipo(s, tipo) { if (s.tipo !== tipo) { s.tipo = tipo; s.n.port.postMessage({ tipo }); } }
 function desliga(s, t) { for (const p of [s.g.gain, s.fogo, s.rpm, s.arr]) p.cancelScheduledValues(t); s.g.gain.setTargetAtTime(0, t + .25, .12); s.fogo.setValueAtTime(0, t); s.rpm.setTargetAtTime(120, t, .22); s.arr.setValueAtTime(0, t); s.car = null; }
-function giroDe(s, c) { const [lenta, corte] = GIRO[s.tipo], r = c.rpm ?? .12 + clamp(c.speed / 30) * .6; return s.tipo === 'heli' ? lerp(lenta, corte, clamp(r)) : lerp(lenta, corte, clamp((r - .12) / .88)); }
+function giroDe(s, c) { const [lenta, corte] = GIRO[s.tipo], r = c.rpm ?? .12 + clamp(c.speed / 30) * .6; return lerp(lenta, corte, clamp((r - .12) / .88)); }
 let tVez = 0;
 function veiculos(o, dt) {
   if (!SL) return; const t = A.currentTime, v = o.estado === 'play' ? o.v : null, tipo = tipoDe(v), s0 = SL[0], dentro = !!(v && o.fp);
@@ -113,7 +115,7 @@ function veiculos(o, dt) {
     if (s0.car) desliga(s0, t);
     if (tipo) {
       trocaTipo(s0, tipo); s0.car = v; const [lenta, , vol] = GIRO[tipo]; for (const p of [s0.g.gain, s0.rpm, s0.fogo, s0.arr, s0.carga]) p.cancelScheduledValues(t); s0.g.gain.setTargetAtTime(vol, t, .03); s0.carga.setValueAtTime(0, t);
-      if (tipo === 'heli' || v.speed > 3) { s0.rpm.setValueAtTime(lenta, t); s0.fogo.setValueAtTime(1, t); s0.arr.setValueAtTime(0, t); s0.ate = t; }
+      if (v.speed > 3) { s0.rpm.setValueAtTime(lenta, t); s0.fogo.setValueAtTime(1, t); s0.arr.setValueAtTime(0, t); s0.ate = t; }
       else {   // o arranque gira o motor, os cilindros pegam aos poucos, o giro sobe e assenta na lenta
         const a = t + .28, d = .55 + Math.random() * .3; s0.arr.setValueAtTime(0, t); s0.arr.setValueAtTime(1, a); s0.arr.setValueAtTime(1, a + d); s0.arr.linearRampToValueAtTime(0, a + d + .08); s0.fogo.setValueAtTime(0, t); s0.fogo.setValueAtTime(0, a + d - .28); s0.fogo.linearRampToValueAtTime(1, a + d);
         s0.rpm.setValueAtTime(0, t); s0.rpm.setValueAtTime(lenta * .25, a); s0.rpm.setValueAtTime(lenta * .25, a + d); s0.rpm.linearRampToValueAtTime(lenta * 1.6, a + d + .35); s0.rpm.setTargetAtTime(lenta, a + d + .4, .3); s0.carga.setValueAtTime(.5, a + d); s0.carga.setTargetAtTime(0, a + d + .35, .1); s0.ate = a + d + .9;
@@ -125,7 +127,7 @@ function veiculos(o, dt) {
     set(s0.v.lp.frequency, dentro ? 3200 : 20000, .1);
   }
   // pneus do jogador: rodagem conforme o chão, derrapagem conforme o quanto escorrega
-  const roda = v && !v.heli && !v.boat && (v.air ?? 0) < .15 ? v : null, vel = roda ? roda.speed : 0, sf = roda && M.surf ? M.surf(roda.x, roda.z) : 1, chao = sf === 3 || sf === 0 ? 'terra' : sf === 2 || sf === 8 || sf === 4 ? 'lajota' : 'asfalto', fino = roda && (roda.bici || roda.moto) ? .35 : 1;
+  const roda = v && (v.air ?? 0) < .15 ? v : null, vel = roda ? roda.speed : 0, sf = roda && M.surf ? M.surf(roda.x, roda.z) : 1, chao = sf === 3 || sf === 0 ? 'terra' : sf === 2 || sf === 8 || sf === 4 ? 'lajota' : 'asfalto', fino = roda && (roda.bici || roda.moto) ? .35 : 1;
   if (roda) PN.v.poe(roda.x, roda.y + .2, roda.z, { interno: dentro });
   const gr = clamp(vel / 30) ** 1.2 * .75 * fino * (1 + (o.chuva || 0) * .5), tr = .6 + vel / 40; for (const k of ['asfalto', 'lajota', 'terra']) PN[k].vol(k === chao ? gr : 0, .12, tr);
   const sk = roda ? clamp(roda.skid || 0) : 0, mole = chao === 'terra'; PN.der.vol(mole ? 0 : sk ** 1.3 * .55 * fino * (1 - (o.chuva || 0) * .6), .05, .88 + sk * .2 + vel / 200); PN.dert.vol(mole ? sk * .9 : sk * (o.chuva || 0) * .5, .06, .8 + vel / 60);
@@ -201,7 +203,7 @@ function gente(o, dt) {
 export function tick(o) {
   if (!audio.on) return; const t = A.currentTime, dt = o.dt || 1 / 60; M.P = o.P; M.molhado = o.chuva || 0; M.hora = o.hora;
   if (o.cam) { const e = o.cam.matrixWorld.elements, li = A.listener; L.x = e[12]; L.y = e[13]; L.z = e[14]; if (li.positionX) { li.positionX.setTargetAtTime(L.x, t, .02); li.positionY.setTargetAtTime(L.y, t, .02); li.positionZ.setTargetAtTime(L.z, t, .02); li.forwardX.setTargetAtTime(-e[8], t, .02); li.forwardY.setTargetAtTime(-e[9], t, .02); li.forwardZ.setTargetAtTime(-e[10], t, .02); li.upX.setTargetAtTime(e[4], t, .02); li.upY.setTargetAtTime(e[5], t, .02); li.upZ.setTargetAtTime(e[6], t, .02); } else { li.setPosition(L.x, L.y, L.z); li.setOrientation(-e[8], -e[9], -e[10], e[4], e[5], e[6]); } }
-  L.cab = o.estado === 'play' && o.fp && o.v && !o.v.moto && !o.v.bici && !o.v.boat && o.v.kind !== 'trator' ? 1 : 0; L.int = o.interior ? 1 : 0;
+  L.cab = o.estado === 'play' && o.fp && o.v && !o.v.moto && !o.v.bici ? 1 : 0; L.int = o.interior ? 1 : 0;
   set(CONV.igreja.g.gain, L.int ? 1.5 : 0, .3); set(CONV.rua.g.gain, L.int ? .2 : 1, .3);
   // no menu só o ambiente, mais baixo; na pausa tudo continua, abaixado
   const e = o.estado; set(mundoG.gain, e === 'play' ? 1 : e === 'pause' ? .3 : .55, .25); set(G.veic.gain, e === 'menu' ? 0 : cfg.veic ** 1.6, .2); set(G.gente.gain, e === 'menu' ? 0 : cfg.gente ** 1.6, .2);
@@ -224,7 +226,7 @@ const eu = (x, y, z, dy = 1) => x === undefined ? [M.P?.x ?? L.x, (M.P?.y ?? L.y
 export const sfx = {
   step(sf, x, y, z) { const P = M.P, p = eu(x, y, z, 0); passoEm(p[0], p[1], p[2], sf, 1, x === undefined && P && Math.hypot(P.vx, P.vz) > 4.5); },
   // a porta do carro: abre ao começar a entrar, fecha ao sentar; ao sair, abre e fecha
-  door(x, y, z) { const P = M.P, p = eu(x, y, z), v = P?.enter?.v || P?.car || P?.carona?.v, moto = v && (v.moto || v.bici || v.boat || v.kind === 'trator'); if (moto) return; const o = { vol: .55, grupo: 'veic', ref: 5, rev: .1, jit: .03 }; if (x === undefined && P?.enter) toca('porta_abre', ...p, o); else if (x === undefined && (P?.car || P?.carona)) toca('porta_fecha', ...p, { ...o, interno: 1 }); else { toca('porta_abre', ...p, o); toca('porta_fecha', ...p, { ...o, em: .5 }); } },
+  door(x, y, z) { const P = M.P, p = eu(x, y, z), v = P?.enter?.v || P?.car || P?.carona?.v, moto = v && (v.moto || v.bici); if (moto) return; const o = { vol: .55, grupo: 'veic', ref: 5, rev: .1, jit: .03 }; if (x === undefined && P?.enter) toca('porta_abre', ...p, o); else if (x === undefined && (P?.car || P?.carona)) toca('porta_fecha', ...p, { ...o, interno: 1 }); else { toca('porta_abre', ...p, o); toca('porta_fecha', ...p, { ...o, em: .5 }); } },
   soco_ar(x, y, z) { toca('soco_ar', x, y, z, { vol: .3, ref: 5, jit: .1 }); },
   punch(x, y, z) { const P = M.P, p = eu(x, y, z); if (x === undefined && P && P.vy < -8) toca('queda', ...p, { vol: .7, ref: 5 }); else toca('soco', ...p, { vol: .7, ref: 5, jit: .08 }); },
   baque(x, y, z, forca = 1) { toca('baque', ...eu(x, y, z), { vol: .8 * forca, ref: 7, jit: .08 }); },
@@ -234,6 +236,12 @@ export const sfx = {
   crash(vel = 8, x, y, z) { const p = eu(x, y, z, .6), n = vel < 6 ? 'leve' : vel < 12 ? 'media' : 'forte'; toca('batida_' + n, ...p, { vol: clamp(.45 + vel / 22, .45, 1), grupo: 'veic', ref: 9, rev: .25, max: 500, jit: .08, interno: x === undefined || (M.P?.car && Math.hypot(p[0] - M.P.x, p[2] - M.P.z) < 3) }); },
   bell() { badala(); },
   moo(x, y, z) { toca('vaca', ...eu(x, y, z), { vol: .7, grupo: 'amb', ref: 9, rev: .2, jit: .06 }); },
+  // fala gravada de um pedestre: voz/<voz>/<nn>.mp3, baixada na primeira vez que alguém com aquela voz diz aquela frase. Uma de cada vez, para ninguém falar em cima do outro
+  fala(voz, t, x, y, z) {
+    if (!audio.on) return; const i = TODAS.indexOf(t); if (i < 0) return; const t0 = A.currentTime; if (Math.hypot(x - L.x, y - L.y, z - L.z) > 45 || t0 < FALANDO) return;
+    const n = 'voz_' + voz + '_' + i, toc = () => { const b = BUF[n], t = A.currentTime; if (!b || t > t0 + 1 || t < FALANDO) return; FALANDO = t + b.duration + .35; toca(n, x, y, z, { vol: .9, ref: 4, rev: .16, jit: .015, max: 45 }); };
+    if (BUF[n]) return toc(); if (BUF[n] === undefined) { BUF[n] = null; fetch(`./voz/${voz}/${String(i).padStart(2, '0')}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(a => A.decodeAudioData(a)).then(b => { BUF[n] = b; toc(); }).catch(() => { delete BUF[n]; }); }
+  },
   scream(x, y, z) { toca('grito', ...eu(x, y, z, 1.6), { vol: .55, ref: 6, rev: .2, jit: .06 }); },
   fail() { toca2('lascou', .8, 'gente'); const p = torre(); toca('sino0', L.x, L.y + 3, L.z, { vol: .35, tom: .5, jit: 0, grupo: 'gente', rev: .5 }); },
   thunder() { const a = Math.random() * 6.283, d = rnd(300, 1400); toca('trovao', L.x + Math.sin(a) * d, L.y + 300, L.z + Math.cos(a) * d, { vol: 1, grupo: 'amb', ref: 500, rev: .3, max: 5000, jit: .1 }); },

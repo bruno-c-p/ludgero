@@ -53,19 +53,24 @@ vec3 pocas(vec3 p,vec3 n){
 }`;
 // Luz da noite como luz direta do material: até 4 postes por ponto e os faróis perto da câmera (ver noite.js)
 const LUZES = `
+#ifdef FOLHA_
+#define ATRAS
+#else
+#define ATRAS if(dot(geometryNormal,nl_.direction)<=0.) continue; // luz por trás da superfície não soma nada
+#endif
 IncidentLight nl_; nl_.visible=true; vec3 Nw_=wN_;
 #ifndef LEVE
 { vec2 q_=(vWP.xz-uLampB.xy)/uLampB.z; if(q_.x>0.&&q_.y>0.&&q_.x<1.&&q_.y<1.){ uvec4 id_=texelFetch(uPos,ivec2(q_*2048.),0);
  for(int i=0;i<4;i++){ int j=int(id_[i]); if(j==0) break; j=(j-1)*2; uvec4 a=texelFetch(uPos,ivec2(j&2047,2048+(j>>11)),0),b=texelFetch(uPos,ivec2((j+1)&2047,2048+(j>>11)),0);
   vec3 d=vec3(float(a.x)/65535.*uLampB.z+uLampB.x,float(a.z)/64.-100.,float(a.y)/65535.*uLampB.z+uLampB.y)-vWP; float R=float(a.w)/256.,h=length(d.xz)/R; if(h>=1.) continue; float D2=dot(d,d)+.4,D=sqrt(D2),c=d.y/D; h*=h;
   float fx=smoothstep(-.05,.42,c)*min(1./max(c,.3),2.4)*(1.-h)*(1.-h); // luminária de rua joga mais luz para os lados do que para baixo
-  nl_.direction=normalize((viewMatrix*vec4(d/D,0.)).xyz); nl_.color=vec3(b.xyz)/16384.*(230.*fx/D2*smoothstep(.25,.95,uNight)); RE_Direct(nl_,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); } } }
+  if(fx<=0.) continue; nl_.direction=normalize((viewMatrix*vec4(d/D,0.)).xyz); ATRAS nl_.color=vec3(b.xyz)/16384.*(230.*fx/D2*smoothstep(.25,.95,uNight)); RE_Direct(nl_,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); } } }
 #endif
 for(int i=0;i<10;i++){ if(i>=uFaN) break; float on=uFaP[i].w; if(on<.01) continue; vec3 d=uFaP[i].xyz-vWP; float D2=dot(d,d); if(D2>3000.) continue; vec3 f=uFaD[i].xyz; float D=sqrt(D2),fr=-dot(d,f);
  if(fr>0.){ vec3 u=-d/D; float lat=dot(u.xz,vec2(-f.z,f.x))/max(length(f.xz),.1),el=u.y-f.y; float g=exp(-lat*lat*9.)*smoothstep(.045,-.03,el)*mix(1.,.45,smoothstep(-.06,-.30,el))*smoothstep(-.62,-.22,el)*smoothstep(0.,1.2,fr);
   nl_.color=vec3(1.,.90,.72)*(on*uNight*1700.*g/(D2*.5+250.)*(1.-smoothstep(1200.,3000.,D2))); d.y+=D*.22; D=length(d); } // sobe um pouco a origem: rasante demais o asfalto some
  else { vec3 t=vWP-(uFaP[i].xyz-f*(uFaD[i].w+.1)); D2=dot(t,t); float k=-dot(t,f)/sqrt(D2+.01); if(D2>40.||k<0.) continue; d=-t; D=sqrt(D2); nl_.color=vec3(1.,.045,.02)*(on*uNight*3.2*k/(D2+.7)*(1.-D2/40.)); }
- nl_.direction=normalize((viewMatrix*vec4(d/max(D,.01),0.)).xyz); 
+ nl_.direction=normalize((viewMatrix*vec4(d/max(D,.01),0.)).xyz); ATRAS
 #ifdef LEVE
  reflectedLight.directDiffuse+=nl_.color*max(dot(geometryNormal,nl_.direction),0.)*BRDF_Lambert(material.diffuseColor);
 #else
@@ -114,14 +119,16 @@ export const std = (p, o) => hook(new THREE.MeshStandardMaterial({ envMapIntensi
 
 // ---------- ruído periódico ----------
 const PERM = new Uint8Array(512); { const r = rng(7), a = [...Array(256).keys()]; for (let i = 255; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } for (let i = 0; i < 512; i++) PERM[i] = a[i & 255]; }
+const g = (a, b, u, v) => { const h = PERM[PERM[a & 255] + (b & 255)] & 7; return (h & 1 ? u : -u) * (h & 4 ? .7 : 1) + (h & 2 ? v : -v) * (h & 4 ? 1 : .7); };
 export function pnoise(x, y, P) { // gradiente, período P
   let X = Math.floor(x), Y = Math.floor(y); const fx = x - X, fy = y - Y; X = ((X % P) + P) % P; Y = ((Y % P) + P) % P; const X1 = (X + 1) % P, Y1 = (Y + 1) % P;
-  const g = (a, b, u, v) => { const h = PERM[PERM[a & 255] + (b & 255)] & 7; return (h & 1 ? u : -u) * (h & 4 ? .7 : 1) + (h & 2 ? v : -v) * (h & 4 ? 1 : .7); };
   const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
   return lerp(lerp(g(X, Y, fx, fy), g(X1, Y, fx - 1, fy), u), lerp(g(X, Y1, fx, fy - 1), g(X1, Y1, fx - 1, fy - 1), u), v);
 }
 export function fbm(u, v, P, o = 4) { let s = 0, a = .5; for (let i = 0; i < o; i++) { s += a * pnoise(u * P, v * P, P); P *= 2; a *= .5; } return s; }
-export function vor(u, v, P) { const x = u * P, y = v * P, X = Math.floor(x), Y = Math.floor(y); let d1 = 9, d2 = 9, id = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const a = ((X + i) % P + P) % P, b = ((Y + j) % P + P) % P, px = X + i + hash2(a, b * 3 + 1), py = Y + j + hash2(a * 5 + 2, b), d = Math.hypot(px - x, py - y); if (d < d1) { d2 = d1; d1 = d; id = hash2(a + 9, b + 4); } else if (d < d2) d2 = d; } return [d1, d2 - d1, id]; }
+const VOR = new Map(); // sorteio de cada célula, feito uma vez por período
+export function vor(u, v, P) { let T = VOR.get(P); if (!T) { T = new Float64Array(P * P * 3); for (let b = 0; b < P; b++) for (let a = 0; a < P; a++) { const k = (b * P + a) * 3; T[k] = hash2(a, b * 3 + 1); T[k + 1] = hash2(a * 5 + 2, b); T[k + 2] = hash2(a + 9, b + 4); } VOR.set(P, T); }
+  const x = u * P, y = v * P, X = Math.floor(x), Y = Math.floor(y); let d1 = 9, d2 = 9, id = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const k = ((((Y + j) % P + P) % P) * P + ((X + i) % P + P) % P) * 3, px = X + i + T[k] - x, py = Y + j + T[k + 1] - y, d = Math.sqrt(px * px + py * py); if (d < d1) { d2 = d1; d1 = d; id = T[k + 2]; } else if (d < d2) d2 = d; } return [d1, d2 - d1, id]; }
 
 let ANISO = 8; export const setAniso = a => ANISO = a;
 export function dataTex(d, w, h, o = {}) {
@@ -145,16 +152,16 @@ export function canvasTex(w, h, draw, o = {}) {
 export class Geo {
   constructor() { this.p = []; this.n = []; this.c = []; this.u = []; this.a = []; this.i = []; this.col = [1, 1, 1]; this.par = [0, 0, 0, 0]; this.m = null; }
   v(x, y, z, nx, ny, nz, u = 0, v = 0) {
-    if (this.m) { const e = this.m.elements, X = e[0] * x + e[4] * y + e[8] * z + e[12], Y = e[1] * x + e[5] * y + e[9] * z + e[13], Z = e[2] * x + e[6] * y + e[10] * z + e[14], a = e[0] * nx + e[4] * ny + e[8] * nz, b = e[1] * nx + e[5] * ny + e[9] * nz, c = e[2] * nx + e[6] * ny + e[10] * nz, l = 1 / (Math.hypot(a, b, c) || 1); x = X; y = Y; z = Z; nx = a * l; ny = b * l; nz = c * l; }
-    this.p.push(x, y, z); this.n.push(nx, ny, nz); this.c.push(...this.col); this.u.push(u, v); this.a.push(...this.par); return this.p.length / 3 - 1;
+    if (this.m) { const e = this.m.elements, X = e[0] * x + e[4] * y + e[8] * z + e[12], Y = e[1] * x + e[5] * y + e[9] * z + e[13], Z = e[2] * x + e[6] * y + e[10] * z + e[14], a = e[0] * nx + e[4] * ny + e[8] * nz, b = e[1] * nx + e[5] * ny + e[9] * nz, c = e[2] * nx + e[6] * ny + e[10] * nz, l = 1 / (Math.sqrt(a * a + b * b + c * c) || 1); x = X; y = Y; z = Z; nx = a * l; ny = b * l; nz = c * l; }
+    const c = this.col, a = this.par; this.p.push(x, y, z); this.n.push(nx, ny, nz); this.c.push(c[0], c[1], c[2]); this.u.push(u, v); this.a.push(a[0], a[1], a[2], a[3]); return this.p.length / 3 - 1;
   }
   // quad a,b,c,d anti-horário visto da frente
   quad(a, b, c, d, uv) {
-    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = 1 / (Math.hypot(nx, ny, nz) || 1); nx *= l; ny *= l; nz *= l;
-    const w = Math.hypot(ux, uy, uz), h = Math.hypot(vx, vy, vz); uv = uv || [0, 0, w, 0, w, h, 0, h];
-    const i = this.v(...a, nx, ny, nz, uv[0], uv[1]); this.v(...b, nx, ny, nz, uv[2], uv[3]); this.v(...c, nx, ny, nz, uv[4], uv[5]); this.v(...d, nx, ny, nz, uv[6], uv[7]); this.i.push(i, i + 1, i + 2, i, i + 2, i + 3); return i;
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1); nx *= l; ny *= l; nz *= l;
+    const w = Math.sqrt(ux * ux + uy * uy + uz * uz), h = Math.sqrt(vx * vx + vy * vy + vz * vz); uv = uv || [0, 0, w, 0, w, h, 0, h];
+    const i = this.v(a[0], a[1], a[2], nx, ny, nz, uv[0], uv[1]); this.v(b[0], b[1], b[2], nx, ny, nz, uv[2], uv[3]); this.v(c[0], c[1], c[2], nx, ny, nz, uv[4], uv[5]); this.v(d[0], d[1], d[2], nx, ny, nz, uv[6], uv[7]); this.i.push(i, i + 1, i + 2, i, i + 2, i + 3); return i;
   }
-  tri(a, b, c, uv = [0, 0, 1, 0, .5, 1]) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = 1 / (Math.hypot(nx, ny, nz) || 1); const i = this.v(...a, nx * l, ny * l, nz * l, uv[0], uv[1]); this.v(...b, nx * l, ny * l, nz * l, uv[2], uv[3]); this.v(...c, nx * l, ny * l, nz * l, uv[4], uv[5]); this.i.push(i, i + 1, i + 2); }
+  tri(a, b, c, uv = [0, 0, 1, 0, .5, 1]) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1); nx *= l; ny *= l; nz *= l; const i = this.v(a[0], a[1], a[2], nx, ny, nz, uv[0], uv[1]); this.v(b[0], b[1], b[2], nx, ny, nz, uv[2], uv[3]); this.v(c[0], c[1], c[2], nx, ny, nz, uv[4], uv[5]); this.i.push(i, i + 1, i + 2); }
   box(cx, cy, cz, sx, sy, sz, ry = 0, bottom = false) { // centro + tamanhos
     const c = Math.cos(ry), s = Math.sin(ry), X = sx / 2, Y = sy / 2, Z = sz / 2, P = (x, y, z) => [cx + x * c + z * s, cy + y, cz - x * s + z * c];
     this.quad(P(-X, -Y, Z), P(X, -Y, Z), P(X, Y, Z), P(-X, Y, Z)); this.quad(P(X, -Y, -Z), P(-X, -Y, -Z), P(-X, Y, -Z), P(X, Y, -Z)); this.quad(P(X, -Y, Z), P(X, -Y, -Z), P(X, Y, -Z), P(X, Y, Z)); this.quad(P(-X, -Y, -Z), P(-X, -Y, Z), P(-X, Y, Z), P(-X, Y, -Z)); this.quad(P(-X, Y, Z), P(X, Y, Z), P(X, Y, -Z), P(-X, Y, -Z)); if (bottom) this.quad(P(-X, -Y, -Z), P(X, -Y, -Z), P(X, -Y, Z), P(-X, -Y, Z));
@@ -162,7 +169,7 @@ export class Geo {
   // cilindro/cone entre dois pontos
   cyl(a, b, r0, r1 = r0, n = 8, cap = true) {
     const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d) || 1, w = d.map(x => x / L), t = Math.abs(w[1]) < .9 ? [0, 1, 0] : [1, 0, 0], u = cross(t, w), ul = Math.hypot(...u); u.forEach((_, i) => u[i] /= ul); const v = cross(w, u), s = (r0 - r1) / L; const i0 = this.p.length / 3;
-    for (let k = 0; k <= n; k++) { const A = k / n * 2 * Math.PI, c = Math.cos(A), e = Math.sin(A), N = [0, 1, 2].map(i => u[i] * c + v[i] * e); for (const [q, r, vv] of [[a, r0, 0], [b, r1, L]]) this.v(q[0] + N[0] * r, q[1] + N[1] * r, q[2] + N[2] * r, N[0] + w[0] * s, N[1] + w[1] * s, N[2] + w[2] * s, k / n * 6.28 * Math.max(r0, r1), vv); }
+    for (let k = 0; k <= n; k++) { const A = k / n * 2 * Math.PI, c = Math.cos(A), e = Math.sin(A), X = u[0] * c + v[0] * e, Y = u[1] * c + v[1] * e, Z = u[2] * c + v[2] * e, nx = X + w[0] * s, ny = Y + w[1] * s, nz = Z + w[2] * s, uu = k / n * 6.28 * Math.max(r0, r1); this.v(a[0] + X * r0, a[1] + Y * r0, a[2] + Z * r0, nx, ny, nz, uu, 0); this.v(b[0] + X * r1, b[1] + Y * r1, b[2] + Z * r1, nx, ny, nz, uu, L); }
     for (let k = 0; k < n; k++) { const i = i0 + k * 2; this.i.push(i, i + 2, i + 1, i + 1, i + 2, i + 3); }
     if (cap) for (const [q, r, sg] of [[b, r1, 1], [a, r0, -1]]) { if (r < .001) continue; const c = this.v(...q, w[0] * sg, w[1] * sg, w[2] * sg); for (let k = 0; k <= n; k++) { const A = k / n * 2 * Math.PI, x = Math.cos(A) * r, y = Math.sin(A) * r; this.v(q[0] + u[0] * x + v[0] * y, q[1] + u[1] * x + v[1] * y, q[2] + u[2] * x + v[2] * y, w[0] * sg, w[1] * sg, w[2] * sg); } for (let k = 0; k < n; k++) sg > 0 ? this.i.push(c, c + k + 1, c + k + 2) : this.i.push(c, c + k + 2, c + k + 1); }
   }
@@ -174,11 +181,30 @@ export class Geo {
     g.setAttribute('normal', new THREE.BufferAttribute(n, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(c, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.u), 2)); g.setAttribute('aP', new THREE.BufferAttribute(new Float32Array(this.a), 4)); g.setIndex(N > 65535 ? new THREE.BufferAttribute(new Uint32Array(this.i), 1) : new THREE.BufferAttribute(new Uint16Array(this.i), 1)); return g;
   }
 }
+// lista que cresce em memória corrida e já guarda no formato final: serve às malhas grandes da cidade, que passam de milhões de números.
+// Aceita push() e length como a lista comum, mas não o acesso por posição.
+class Lista { constructor(T, f) { this.d = new T(256); this.length = 0; this.f = f; }
+  cabe(n) { if (this.length + n > this.d.length) { const d = new this.d.constructor(Math.max(this.d.length * 2, this.length + n)); d.set(this.d); this.d = d; } }
+  push(...v) { this.cabe(v.length); const f = this.f; for (let i = 0; i < v.length; i++) this.d[this.length++] = f ? f(v[i]) : v[i]; return this.length; } }
+const R127 = x => Math.round(x * 127), R255 = x => Math.round(clamp(x) * 255);
+export class GeoG extends Geo {
+  constructor() { super(); this.p = new Lista(Float32Array); this.n = new Lista(Int8Array, R127); this.c = new Lista(Uint8Array, R255); this.u = new Lista(Float32Array); this.a = new Lista(Float32Array); this.i = new Lista(Uint32Array); }
+  v(x, y, z, nx, ny, nz, u = 0, v = 0) {
+    if (this.m) { const e = this.m.elements, X = e[0] * x + e[4] * y + e[8] * z + e[12], Y = e[1] * x + e[5] * y + e[9] * z + e[13], Z = e[2] * x + e[6] * y + e[10] * z + e[14], a = e[0] * nx + e[4] * ny + e[8] * nz, b = e[1] * nx + e[5] * ny + e[9] * nz, c = e[2] * nx + e[6] * ny + e[10] * nz, l = 1 / (Math.sqrt(a * a + b * b + c * c) || 1); x = X; y = Y; z = Z; nx = a * l; ny = b * l; nz = c * l; }
+    const { p, n, c, u: q, a, col, par } = this, j = p.length, k = q.length, l = a.length; p.cabe(3); n.cabe(3); c.cabe(3); q.cabe(2); a.cabe(4); let d = p.d; d[j] = x; d[j + 1] = y; d[j + 2] = z; d = n.d; d[j] = Math.round(nx * 127); d[j + 1] = Math.round(ny * 127); d[j + 2] = Math.round(nz * 127); d = c.d; d[j] = Math.round(clamp(col[0]) * 255); d[j + 1] = Math.round(clamp(col[1]) * 255); d[j + 2] = Math.round(clamp(col[2]) * 255);
+    d = q.d; d[k] = u; d[k + 1] = v; d = a.d; d[l] = par[0]; d[l + 1] = par[1]; d[l + 2] = par[2]; d[l + 3] = par[3]; p.length = n.length = c.length = j + 3; q.length = k + 2; a.length = l + 4; return j / 3;
+  }
+  build() {
+    const g = new THREE.BufferGeometry(), N = this.p.length / 3, n = new Int8Array(N * 4), c = new Uint8Array(N * 4), a = this.n.d, b = this.c.d, F = (l, k) => new THREE.BufferAttribute(l.d.slice(0, l.length), k); for (let i = 0, j = 0, k = 0; i < N; i++, j += 3, k += 4) { n[k] = a[j]; n[k + 1] = a[j + 1]; n[k + 2] = a[j + 2]; c[k] = b[j]; c[k + 1] = b[j + 1]; c[k + 2] = b[j + 2]; c[k + 3] = 255; }
+    g.setAttribute('position', F(this.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(c, 4, true)); g.setAttribute('uv', F(this.u, 2)); g.setAttribute('aP', F(this.a, 4)); g.setIndex(N > 65535 ? F(this.i, 1) : new THREE.BufferAttribute(new Uint16Array(this.i.d.subarray(0, this.i.length)), 1)); return g;
+  }
+}
 export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const SL = x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4;
 export const hex = h => [SL((h >> 16 & 255) / 255), SL((h >> 8 & 255) / 255), SL((h & 255) / 255)];
 
+// arquivo binário, com ou sem gzip por dentro: quem descompacta é o navegador, fora da linha principal
 export async function gunzip(url, onp) {
-  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const t = await r.json(); const b0 = atob(t); let b = new Uint8Array(b0.length); for (let i = 0; i < b.length; i++) b[i] = b0.charCodeAt(i); onp && onp();
-  if (b[0] === 31 && b[1] === 139) b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); return b;
+  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const z = await r.blob(), k = new Uint8Array(await z.slice(0, 2).arrayBuffer());
+  const b = new Uint8Array(k[0] === 31 && k[1] === 139 ? await new Response(z.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : await z.arrayBuffer()); onp && onp(); return b;
 }

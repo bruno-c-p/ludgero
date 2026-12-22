@@ -16,7 +16,6 @@ export const TIPOS = {
   // moto: um cilindro só de 150 cc, estalado, com a corrente de comando zunindo
   moto: { cil: 1, amp: [1], desl: [0], cano: [2.9, 3.6], larg: .08, corte: [950, 2600, .15], tique: [.05, 3400], sopro: .03, ronco: [145, 5], bico: [720, 6], rasga: 1.6 },
   grande: { cil: 4, amp: [1, .9, .96, .86], desl: [0, .006, -.004, .008], cano: [9.5, 11], larg: .1, corte: [380, 700, .14], tique: [.13, 1300], sopro: .05, ronco: [72, 8], bico: [300, 3], rasga: .6 },
-  heli: { cil: 2, amp: [1, .9], desl: [0, .01], cano: [12, 14], larg: .22, corte: [260, 200, .3], tique: [0, 2000], sopro: .5, ronco: [60, 5], bico: [240, 2], rasga: .3 },
 };
 export class Motor {
   constructor(sr, tipo = 'fusca', sem = 1) {

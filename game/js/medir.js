@@ -1,0 +1,43 @@
+// Medidor de fluidez: abre com ?medir (e ?q=0, 1 ou 2). Não faz parte do jogo; só é baixado quando pedido.
+// Cada quadro termina com a leitura de um pixel, que espera a placa de vídeo acabar: "tudo" é o custo real do quadro, "js" é a parte do processador.
+// Resolução fixa e mesmas câmeras sempre, para comparar antes e depois. O resultado fica em window.MEDIDA e no quadro da tela.
+const CENAS = [['praca dia', 41, 48, -.84, 15], ['praca noite', 41, 48, -.84, 22], ['avenida dia', 60, -85, 2, 15], ['avenida noite', 60, -85, 2, 22]];
+export async function medir(T, frame, carga) {
+  const { R, sky, post, P, I, THREE } = T, sc = T.G.sc, gl = R.getContext(), qs = new URLSearchParams(location.search), N = +qs.get('n') || 40, px = new Uint8Array(4), S = { carga, tela: [T.G.rw, T.G.rh], placa: gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL || gl.RENDERER), cenas: {} };
+  const quer = n => !qs.has('cena') || n.includes(qs.get('cena')); // ?cena=noite mede só as que têm esse nome
+  const caixa = document.createElement('pre'); caixa.style.cssText = 'position:fixed;left:0;top:0;z-index:99;background:#000c;color:#fff;font:12px monospace;padding:8px;max-height:100vh;overflow:auto'; document.body.append(caixa);
+  const respira = () => new Promise(r => setTimeout(r, 0)), espera = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px), med = a => +[...a].sort((x, y) => x - y)[a.length >> 1].toFixed(2), p95 = a => +[...a].sort((x, y) => x - y)[a.length * .95 | 0].toFixed(2);
+  const roda = async (fn, n = N) => { const js = [], tudo = []; for (let i = 0; i < Math.min(6, N); i++) fn(); espera(); for (let i = 0; i < n; i++) { const t = performance.now(); fn(); const a = performance.now(); espera(); tudo.push(performance.now() - t); js.push(a - t); if (i % 10 === 9) await respira(); } return { tudo: med(tudo), p95: p95(tudo), js: med(js) }; };
+  const so = () => { R.info.autoReset = false; R.info.reset(); T.desenha(); const o = [R.info.render.calls, Math.round(R.info.render.triangles / 1e3)]; R.info.autoReset = true; return o; };
+  const some = (teste, f) => { const l = []; sc.traverse(o => { if (o.isMesh && o.visible && teste(o)) l.push([o, o.layers.mask]); }); return [() => l.forEach(([o]) => o.layers.mask = 0), () => l.forEach(([o, m]) => o.layers.mask = m)]; };
+  const chave = o => { const m = Array.isArray(o.material) ? o.material[0] : o.material; return (m.customProgramCacheKey?.() || '').slice(1); }; // o jogo põe um k na frente do nome
+  const luz = R.shadowMap, rt = post.rt, msaa0 = rt.samples, w = post.w, h = post.h, passe = post.pass.bind(post), msaa = n => { rt.samples = n; rt.dispose(); };
+  let cor0, amb;
+  const VAR = {
+    'sem sombra nova': [() => { luz.autoUpdate = false; }, () => { luz.autoUpdate = true; }],
+    'sem pos': [() => { post.pass = (m, ...a) => { if (m === post.mf) passe(m, ...a); }; }, () => { delete post.pass; }],
+    'sem oclusao': [() => { post.pass = (m, ...a) => { if (m !== post.mao && m !== post.mbl) passe(m, ...a); }; }, () => { delete post.pass; }],
+    'sem msaa': [() => msaa(0), () => msaa(msaa0)],
+    'msaa 2': [() => msaa(2), () => msaa(msaa0)],
+    'cor de 32 bits': [() => { const t = rt.texture; cor0 = [t.type, t.format]; t.type = THREE.UnsignedInt101111Type; t.format = THREE.RGBFormat; rt.dispose(); }, () => { [rt.texture.type, rt.texture.format] = cor0; rt.dispose(); }], // metade da memória por amostra
+    'sem ambiente': [() => { amb = sc.environment; sc.environment = null; }, () => { sc.environment = amb; }],
+    'meia resolucao': [() => { post.size(w >> 1, h >> 1); }, () => { post.size(w, h); }],
+    'tela minima': [() => { post.size(w >> 3, h >> 3); }, () => { post.size(w, h); }], // sobra só processador, chamadas e vértices
+    'cor lisa': [() => { sc.overrideMaterial = new THREE.MeshBasicMaterial({ color: 0x888888 }); }, () => { sc.overrideMaterial.dispose(); sc.overrideMaterial = null; }],
+    ...Object.fromEntries([['predios', /^bld/], ['terreno', /^terr/], ['ruas', /^p_/], ['mato', /^(arv|capim|folha|imp|pcfol|pqtufo|caidas)/], ['gente', /^(avatar|chapeu)/]].map(([n, re]) => ['sem ' + n, (() => { let v; return [() => { v = some(o => re.test(chave(o))); v[0](); }, () => v[1]()]; })()])),
+  };
+  const poe = (x, z, yaw, hora) => { sky.hour = hora; if (P.car) P.exit(1); P.x = x; P.z = z; P.y = T.WW.ground(x, z, T.WW.H(x, z) + 2); P.vx = P.vz = P.vy = 0; I.yaw = yaw; I.pitch = -.12; for (const k in T.keys) T.keys[k] = 0; for (let i = 0; i < 30; i++) frame(1 / 30); };
+  T.resume(); T.ui.toggleMap(false);
+  for (const [nome, x, z, yaw, hora] of CENAS) { if (!quer(nome)) continue;
+    caixa.textContent = 'Medindo: ' + nome; poe(x, z, yaw, hora); const c = S.cenas[nome] = {}; c.jogo = await roda(() => frame(1 / 60)); c.chamadas = so(); c.desenho = await roda(T.desenha);
+    if (!qs.has('rapido')) for (const v in VAR) { VAR[v][0](); c[v] = await roda(T.desenha, Math.max(1, N >> 1)); VAR[v][1](); }
+  }
+  for (const [nome, x, z, yaw, hora] of [['andando dia', 41, 48, -.84, 15], ['andando noite', 41, 48, -.84, 22]]) { if (!quer(nome)) continue; caixa.textContent = 'Medindo: ' + nome; poe(x, z, yaw, hora); T.keys.KeyW = T.keys.ShiftLeft = 1; S.cenas[nome] = { jogo: await roda(() => frame(1 / 60), N * 6) }; T.keys.KeyW = T.keys.ShiftLeft = 0; }
+  // dirigindo: o carro é levado pela rua a 50 km/h, sempre pelo mesmo caminho
+  const { W, along } = T.WW, rua = W.roads.filter(r => r.car && !r.b && Math.hypot(r.p[0][0], r.p[0][1]) < 350).sort((a, b) => b.len - a.len)[0];
+  for (const hora of [15, 22]) {
+    const nome = 'dirigindo ' + (hora === 15 ? 'dia' : 'noite'); if (!quer(nome)) continue; caixa.textContent = 'Medindo: ' + nome; const [x, z, tx, tz] = along(rua, 0); poe(x, z, Math.atan2(tx, tz), hora); const v = new T.Veh('fusca', x, z, I.yaw); P.startEnter(v); for (let i = 0; i < 90 && !P.car; i++) frame(1 / 30);
+    let d = 0; S.cenas[nome] = { noCarro: !!P.car, rua: Math.round(rua.len), jogo: await roda(() => { d = (d + 14 / 60) % rua.len; const [x, z, tx, tz] = along(rua, d); v.x = x; v.z = z; v.yaw = Math.atan2(tx, tz); v.vx = tx * 14; v.vz = tz * 14; I.yaw = v.yaw; frame(1 / 60); }, N * 7) }; P.exit(1); v.remove();
+  }
+  window.MEDIDA = S; caixa.textContent = JSON.stringify(S, (k, v) => v && v.tudo ? `${v.tudo} ms (p95 ${v.p95}, js ${v.js})` : v, 1); console.log('MEDIDA ' + JSON.stringify(S));
+}

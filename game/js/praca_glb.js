@@ -12,11 +12,13 @@ function materiais() {
   return { peca: peca(0), luz: peca(1), planta, sp: new THREE.MeshDepthMaterial({ map: fc, alphaTest: .5, side: THREE.DoubleSide }) };
 }
 // L = [[peça, matriz]...]
+import { maciça } from './corpo.js';
 export function poePraca(scene, L, q) {
   const M = materiais(), por = {}; for (const [k, m] of L) (por[k] ||= []).push(m);
   for (const [k, ms] of Object.entries(por)) {
     const pl = PLANTAS.includes(k), A = pl ? ARQ.c : ARQ.o, n = ms.length, mat = pl ? M.planta : k.startsWith('poste') ? M.luz : M.peca, [a, b] = ['perto', 'medio'].map(v => { const m = new THREE.InstancedMesh(umaGeo(A, [k + '_' + v]), mat, n); ms.forEach((x, i) => m.setMatrixAt(i, x)); m.computeBoundingSphere(); m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); return m; });
     // a média desenha as longes e faz a sombra de todas
+    if (!pl) for (const x of ms) maciça(b.geometry, x);
     const v = { a, b, ms, per: (PER[k] || (pl ? 11 : 16)) * [.6, 1, 1.5][q], ord: null, nl: 0 }; if (!pl || q > 1) { b.castShadow = true; if (pl) b.customDepthMaterial = M.sp; }
     b.onBeforeShadow = () => { b.count = n; }; b.onAfterShadow = () => { b.count = v.nl; }; b.onBeforeRender = () => { b.count = v.nl; }; VIVAS.push(v);
   }

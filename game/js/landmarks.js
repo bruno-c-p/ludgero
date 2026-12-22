@@ -10,7 +10,7 @@ export function buildLandmarks(scene, veg) {
   const solid = (m, ry, x, z, hx, hz, y0, y1) => { const p = world(m, x, 0, z); return addSolid({ x: p.x, z: p.z, c: Math.cos(ry), s: -Math.sin(ry), hx, hz, base: y0, top: y1 }); };
   // ===== Igreja Matriz: fachada a nordeste, torre separada =====
   { // planta: cantos frontais (5.9,-11)..(21.3,4.6); eixo para sudoeste
-    const fx = 13.6, fz = -3.1, ry = Math.atan2(38.8, -40), y = H(...praçaMundo(0, 13)) + 1.2, m = M(fx, y, fz, ry), tx = 20, tz = -3; LM.igreja = { x: fx, y, z: fz, ry }; igreja(scene, veg, y, ry); // +z local = frente
+    const fx = 13.6, fz = -3.1, ry = Math.atan2(38.8, -40), y = H(...praçaMundo(0, 13)) + 1.44, m = M(fx, y, fz, ry); LM.igreja = { x: fx, y, z: fz, ry }; igreja(scene, veg, y, ry); // +z local = frente
     G.m = null; montaPraca(scene, veg, G); LM.letreiro = PQ.letreiro;
     // centro da praça; as árvores dela estão em praca.js
     const n0 = world(m, 0, 0, 34); LM.praca = { x: n0.x, z: n0.z };

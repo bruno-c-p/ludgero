@@ -15,7 +15,7 @@ const RELVA = `vec3 relva(vec2 p){ vec4 n1=texture2D(uNoise,p*.013),n2=texture2D
   vec3 c=a*.857*vec3(.60,.74,.36)*(.58+.46*n2.r); c=mix(c,c*vec3(1.42,1.13,.80),se*.62); c=mix(c,c*vec3(.62,.86,.72),tr*.75); return mix(vec3(dot(c,vec3(.35,.5,.15))),c,.74)*vec3(.98,.95,.82); }
 // o mesmo para o pasto (gc e pst em world.js)
 vec3 pasto(vec2 p,vec3 mac){ vec4 n1=texture2D(uNoise,p*.013),n2=texture2D(uNoise,p*.0021+.4),n3=texture2D(uNoise,p*.097+.2); vec3 a=textureLod(uPm,vec3(p*MS[23],23.),3.).rgb*vec3(1.1,1.2,1.25)*.85; float se=smoothstep(.50,.68,n3.r*.55+n1.r*.5),tr=smoothstep(.56,.66,n3.a*.6+n1.b*.42);
-  vec3 c=a*3.1*mix(vec3(.21,.29,.085),mac*1.35,.55)*(.72+.52*n2.r); c=mix(c,c*vec3(1.42,1.13,.80),se*.62); c=mix(c,c*vec3(.62,.86,.72),tr*.75); return mix(vec3(dot(c,vec3(.35,.5,.15))),c,.74)*vec3(.98,.95,.82)*vec3(.74,.66,.62); }`;
+  vec3 c=a*3.1*mix(vec3(.21,.29,.085),mac*1.35,.55)*(.72+.52*n2.r); c=mix(c,c*vec3(1.42,1.13,.80),se*.62); c=mix(c,c*vec3(.62,.86,.72),tr*.75); return mix(vec3(dot(c,vec3(.35,.5,.15))),c,.74)*vec3(.98,.95,.82)*vec3(1.12,.92,.70); }`;
 // a touceira pega a luz da encosta onde nasce, senão fica escura em morro virado para o sol
 const CHAO = 'vec2 nc_=texture2D(uNt,(vQ-uO.xy)/uO.z).rg*2.-1.; vec3 Nc_=normalize(vec3(nc_.x,sqrt(max(.05,1.-dot(nc_,nc_))),nc_.y));';
 const COR = `vec2 mq=(vWP.xz-uO.xy)/uO.z; vec3 mac=texture2D(uGt,mq).rgb; vec3 tom=clamp(mix(vec3(.21,.29,.085),mac*1.35,.6)/vec3(.21,.29,.085),.45,1.9);`;

@@ -1,7 +1,7 @@
 // Materiais escaneados (CC0, ver LICENCAS.csv): duas pilhas de texturas que todo o chão, as paredes e os troncos usam.
 // uPm: cor + rugosidade. uPn: normal x e y, oclusão e altura. Quem monta é pipeline/materiais.py.
 import { THREE, U } from './core.js';
-export let MAT = null;
+export let MAT = null; let PILHA = [];
 const V = 'varying vec2 u; void main(){ u=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }';
 // cada imagem traz, de cima para baixo, cor, normal x, normal y, altura e (rugosidade | oclusão)
 const F = `varying vec2 u; uniform sampler2D t; uniform float k; const float H=4.5; vec3 li(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
@@ -15,7 +15,7 @@ export async function carregaMateriais(R, Q, aniso, passo) {
     const b = await im[i], t = new THREE.Texture(b); t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; u.t.value = t;
     [A, B].forEach((T, k) => { u.k.value = k; T.texture.generateMipmaps = i === L - 1; R.setRenderTarget(T, i); R.render(sc, cam); }); t.dispose(); b.close(); passo && passo();
   }
-  R.setRenderTarget(null); mt.dispose(); q.geometry.dispose(); U.uPm.value = A.texture; U.uPn.value = B.texture; MAT = M; return M;
+  R.setRenderTarget(null); mt.dispose(); q.geometry.dispose(); PILHA.forEach(t => t.dispose()); PILHA = [A, B]; U.uPm.value = A.texture; U.uPn.value = B.texture; MAT = M; return M;
 }
 const f = x => x.toFixed(4);
 // GLSL: esc(camada, metros) enche mA e mB; rel(camada) devolve a cor dividida pela média, para pintar com a cor do lugar

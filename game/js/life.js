@@ -27,8 +27,9 @@ export class Ped {
 }
 const sp1 = 1.35;
 export class Life {
+  qualidade(q) { this.q = q; this.maxT = [10, 18, 26][q]; this.maxP = [16, 32, 48][q]; this.maxK = [12, 26, 40][q]; } // quanta gente e quanto carro: vale no próximo ciclo, quem sobra some longe da vista
   constructor(q) {
-    this.q = q; this.maxT = [10, 18, 26][q]; this.maxP = [16, 32, 48][q]; this.maxK = [12, 26, 40][q]; this.t = 0; this.cops = []; this.ncop = 0; G.heat = 0; G.wanted = 0; this.lost = 0; this.parked = new Map(); this.vazia = new Map(); /* vaga de carro que alguém pegou: fica vazia por uns 10 minutos */ G.pegou = v => { if (v.pk) { this.vazia.set(v.pk, G.time + 600); this.parked.delete(v.pk); v.pk = 0; } }; this.cowC = new Map(); G.cows = []; this.fixed = [];
+    this.qualidade(q); this.t = 0; this.cops = []; this.ncop = 0; G.heat = 0; G.wanted = 0; this.lost = 0; this.parked = new Map(); this.vazia = new Map(); /* vaga de carro que alguém pegou: fica vazia por uns 10 minutos */ G.pegou = v => { if (v.pk) { this.vazia.set(v.pk, G.time + 600); this.parked.delete(v.pk); v.pk = 0; } }; this.cowC = new Map(); G.cows = []; this.fixed = [];
     this.ur = W.roads.filter(r => r.car && r.len > 25 && r.c !== 'service' && r.c !== 'unknown'); G.eject = v => { if (v.rider) { G.sc.remove(v.rider.g); v.rider = null; } const [x, z] = v.door(1); const p = new Ped(x, z, v.look); p.hurt(5, Math.cos(v.yaw) * 3, -Math.sin(v.yaw) * 3); p.down = 2.2; v.ai = null; };
     G.derruba = derruba; G.cai = (v, vx, vz) => { if (v.drv === G.P) return G.P.cai(v, vx, vz); if (!v.rider) return; v.seat(V); G.sc.remove(v.rider.g); v.rider = null; v.ai = null; v.path = null; const p = new Ped(V.x, V.z, v.look), s = Math.hypot(vx, vz); p.y = V.y - .4; p.yaw = v.yaw; p.hurt(s * 3, vx * .85, vz * .85); p.vy = clamp(1.6 + s * .16, 1.5, 4.6); }; // quem ia na moto que caiu
     G.scare = (x, z, r) => { for (const p of G.peds) if (!p.cop && !p.quest && !p.down && Math.hypot(p.x - x, p.z - z) < r) { p.flee = 8 + R() * 4; p.path = null; p.pose = null; R() < .3 && p.say(pick(R, MEDO)); } };

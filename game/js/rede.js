@@ -7,9 +7,9 @@ const RITMO = 1 / 12, V = new THREE.Vector3(), $ = i => document.getElementById(
 const CORES = ['#ff5c8f', '#4fd18b', '#5cb8ff', '#ffc53d', '#c792ff', '#ff8a4c', '#5ee0d8', '#e6e36a', '#ff7ad9', '#9ad14f', '#8fa8ff', '#ffb0a0']; const cor = i => CORES[(i - 1) % CORES.length];
 
 // ---------- lugares: 0 é o volante, os outros são carona ----------
-const lugares = v => { const [x, y, z] = v.m.seat; return v.m.lugares ? v.m.lugares.map(l => l.em) : v.kind === 'moto' ? [[x, y, z], [x, y + .06, z - .34]] : v.boat ? [[x, y, z], [0, y, .1], [0, y, .95]] : [[x, y, z]]; };
+const lugares = v => { const [x, y, z] = v.m.seat; return v.m.lugares ? v.m.lugares.map(l => l.em) : v.kind === 'moto' ? [[x, y, z], [x, y + .06, z - .34]] : [[x, y, z]]; };
 export function senta(v, n, g) { const q = lugares(v)[n] || v.m.seat, b = v.m.body.rotation; v.m.g.updateMatrixWorld(); g.position.copy(v.m.body.localToWorld(V.set(...q))); g.rotation.order = 'YXZ'; g.rotation.set(-v.pitch + b.x, v.yaw, v.roll + b.z); }
-const aberto = v => v.moto || v.boat || v.kind === 'trator';
+const aberto = v => v.moto;
 
 // ---------- outro jogador ----------
 class Amigo { // entra em G.peds, então soco, tiro, trânsito e buzina já enxergam
@@ -80,7 +80,7 @@ export const rede = {
     if (this.novo) { this.novo = 0; this.nasce(); } this.ult = ''; this.lista(); this.mudou?.();
   },
   nasce() { // perto de quem já está na sala; sozinho, na praça
-    const P = G.P; if (P.car || P.carona || P.dead) return; const a = [...this.amigos.values()].find(a => a.pose && !(a.pose[8] && this.frota.get(a.pose[8])?.heli)), [x, z] = a ? [a.pose[0], a.pose[2]] : nasce(), y = a ? a.pose[1] : H(x, z) + .3;
+    const P = G.P; if (P.car || P.carona || P.dead) return; const a = [...this.amigos.values()].find(a => a.pose), [x, z] = a ? [a.pose[0], a.pose[2]] : nasce(), y = a ? a.pose[1] : H(x, z) + .3;
     for (let k = 0; k < 24; k++) { const r = 2.4 + (k >> 3) * 1.6, t = this.eu * 1.9 + k * .785, X = x + Math.cos(t) * r, Z = z + Math.sin(t) * r, g = ground(X, Z, y + 1.5); if (surf(X, Z) === 6 || Math.abs(g - y) > 1.5 || collide(X, Z, .5, g + .3, g + 1.7)) continue; P.x = X; P.z = Z; P.y = g; P.vx = P.vy = P.vz = 0; if (a) { P.yaw = G.I.yaw = Math.atan2(x - X, z - Z); this.olhou = 1; } return; }
   },
   ceu(h, c, ha = 0) { const s = this.sky; s.hour = (h + ha / 200 * .7) % 24; s.rainT = c; this.h0 = s.hour; this.c0 = c; },

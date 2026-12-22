@@ -1,18 +1,18 @@
 // Física arcade dos veículos: suspensão no relevo real, derrapagem, colisão, dano, helicóptero e bateira.
 import { THREE, U, clamp, lerp, damp, wrapA, pick } from './core.js';
 import { W, H, surf, ground, collide, waterY, riverY } from './world.js';
-import { SPEC, mkCar, mkMoto, mkBici, mkBig, mkHeli, mkBoat, aquecer } from './cars.js';
+import { SPEC, mkCar, mkMoto, mkBici, aquecer } from './cars.js';
 import { Human, randomLook } from './chars.js';
 import { fx } from './fx.js';
 export const G = { cars: [], peds: [], time: 0, sc: null, veg: null, P: null };
 const GR = [.62, 1, .93, .76, .95, .9, .3, 1, .9];
 export class Veh {
   constructor(kind, x, z, yaw = 0, col) {
-    aquecer(); this.kind = kind; const m = this.m = kind === 'bici' ? mkBici(col ?? pick(Math.random, [0x2f6f8f, 0xa02820, 0x1c1d20, 0x3f7a4a, 0xc9c6bc])) : kind === 'moto' ? mkMoto(col ?? pick(Math.random, [0xa81418, 0x15161a, 0x15161a, 0xd8d8d8, 0x1c3f86])) : kind === 'heli' ? mkHeli() : kind === 'barco' ? mkBoat() : SPEC[kind] ? mkCar(kind, col) : mkBig(kind);
+    aquecer(); this.kind = kind; const m = this.m = kind === 'bici' ? mkBici(col ?? pick(Math.random, [0x2f6f8f, 0xa02820, 0x1c1d20, 0x3f7a4a, 0xc9c6bc])) : kind === 'moto' ? mkMoto(col ?? pick(Math.random, [0xa81418, 0x15161a, 0x15161a, 0xd8d8d8, 0x1c3f86])) : mkCar(SPEC[kind] ? kind : 'fusca', col);
     this.S = m.S; this.h = m.h; this.bici = !!m.bici; this.bpv = this.brv = this.bh = this.bhv = 0; this.hx = m.hx; this.hz = m.hz; this.x = x; this.z = z; this.yaw = yaw; this.vx = this.vz = this.vy = this.yr = 0; this.pitch = this.roll = this.steer = 0; this.th = 0; this.hb = 0; this.dmg = 0; this.vf = this.vl = 0; this.lat = 0; this.bp = this.br = 0; this.spin = 0; this.skid = 0; this.air = 0; this.sleep = 0; this.rpm = 0;
     this.y = kind === 'barco' ? riverY(x, z) : ground(x, z, H(x, z) + 6, kind !== 'heli'); m.g.rotation.order = 'YXZ'; this.mass = this.S.m || 900; this.big = !!m.big; this.moto = !!m.moto; const n = this.big && kind !== 'trator' ? 4 : 3; this.cs = []; for (let i = 0; i < n; i++) this.cs.push(lerp(-(this.hz - this.hx), this.hz - this.hx, i / (n - 1))); if (this.moto) this.cs = [-.6, .6]; G.sc.add(m.g); G.cars.push(this); this.place(); this.settle();
   }
-  get heli() { return this.kind === 'heli'; } get boat() { return this.kind === 'barco'; } get speed() { return Math.hypot(this.vx, this.vz); }
+  get heli() { return false; } get boat() { return false; } /* helicóptero e bateira saíram do jogo: os ramos que ainda perguntam por eles somem com a física nova */ get speed() { return Math.hypot(this.vx, this.vz); }
   settle() { if (this.heli || this.boat) return; const [h, p, r] = this.wheelsG(); this.y = h; this.pitch = p; this.roll = r; this.place(); }
   wheelsG() { const s = Math.sin(this.yaw), c = Math.cos(this.yaw), f = this.S.zf ?? (this.S.wb || 2.4) / 2, b = f - (this.S.wb || 2.4), w = this.hx * .85, Y = this.y + .7, g = (l, o) => ground(this.x + c * l + s * o, this.z - s * l + c * o, Y, true); if (this.moto) { const a = g(0, f), e = g(0, b); return [(a + e) / 2, Math.atan2(a - e, f - b), 0]; } const a = g(w, f), d = g(-w, f), e = g(w, b), k = g(-w, b); return [(a + d + e + k) / 4, Math.atan2((a + d - e - k) / 2, f - b), Math.atan2((a + e - d - k) / 2, 2 * w)]; }
   step(dt) {

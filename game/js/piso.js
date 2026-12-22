@@ -110,7 +110,15 @@ export function canteiroGuia(scene, pts, G) {
 // ---------- materiais ----------
 export const HASH = `float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);} vec2 hs2(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 uniform sampler2D uCampo,tC; vec3 capim(vec2 p){ return texture(uPm,vec3(p*MS[23],23.)).rgb*vec3(.62,.70,.60); } const vec2 CO=vec2(${'%X'},${'%Z'}); vec2 cmp(vec2 p){vec2 f=texture2D(uCampo,(p-CO)/8192.).rg;return vec2(f.x*12.-6.,f.y*20.);}
-vec2 gX,gB=vec2(0.); float gR=.9,gK=1.;`;
+vec2 gX,gB=vec2(0.); float gR=.9,gK=1.;
+// junta funda de verdade perto do olho: anda o ponto pela linha de visão até a altura do material. p em metros, R = eixos de p no mundo, m = voltas por metro, f = fundura
+vec2 fundo(int l,vec2 p,mat2 R,vec2 m,float f){
+#ifdef LEVE
+ return p;
+#else
+ float d=distance(vWP,cameraPosition); if(d>14.) return p; vec3 v=(cameraPosition-vWP)/d; vec2 t=(v.xz*R)/max(v.y,.25)*f*(1.-smoothstep(8.,14.,d)),q=p,a=dFdx(p)*m,b=dFdy(p)*m; for(int i=0;i<3;i++) q=p-t*(1.-smoothstep(.08,.45,textureGrad(uPn,vec3(q*m,float(l)),a,b).a)); return q;
+#endif
+}`;
 const FN = 'vec3 wn=inverseTransformDirection(normal,viewMatrix); wn=normalize(wn+vec3(gB.x,0.,gB.y)*gK); normal=normalize((viewMatrix*vec4(wn,0.)).xyz);';
 export function matPiso(T, key, fc, o = {}) {
   return std({ roughness: .9, ...o.m }, { key: 'p_' + key, u: { uCampo, uLt, tC: { value: T.trinca }, ...o.u }, vp: o.vp, vb: o.vb,
@@ -121,9 +129,9 @@ export function matPiso(T, key, fc, o = {}) {
 export function materiais(T) {
   const M = {};
   // lajota sextavada de 25 cm de lado a lado: 5 por 6 fiadas na peça escaneada. pl = coordenada da fiada, Rj = direção dela no mundo
-  const LAJ = `escR(27,P*.4); float gm=mB.a; vec3 q=vec3(pl*vec2(.8,.7698),10.); mA=texture(uPm,q); mB=texture(uPn,q); vec4 nn=mB; vec3 br=texture(uPm,vec3(P*1.9,8.)).rgb/MC[8]; vec3 c=rel(10)*vec3(.292,.256,.206)*mix(1.,mB.b,.85)*(.76+.46*nz.r)*(.82+.34*n2.a)*(.88+.24*gm);
-    gB=Rj*(nn.xy*2.-1.)*1.35; gR=mA.a; float jt=smoothstep(.44,.18,nn.a)*(1.-smoothstep(30.,80.,cd));
-    float tr=exp(-pow((e+1.3)/.42,2.))+exp(-pow((e+2.75)/.42,2.)); tr*=.5+.8*n3.r; c*=1.+.08*tr; gR-=.12*tr; gK*=1.-.3*tr;
+  const LAJ = `escR(27,P*.4); float gm=mB.a; vec2 hp=escL(fundo(10,pl,Rj,vec2(.8,.7698),.022)*vec2(.8,.7698)); vec4 nn=mB; vec3 br=texture(uPm,vec3(P*1.9,8.)).rgb/MC[8]; vec3 c=rel(10)*vec3(.292,.256,.206)*mix(1.,mB.b,.85)*(.76+.46*nz.r)*(.82+.34*n2.a)*(.88+.24*gm)*(.80+.40*hp.x); c=mix(c,c*vec3(1.10,.97,.86),hp.y*.8); c*=1.-.34*step(.955,hp.y); // cada peça de uma fornada, e uma ou outra trocada
+    gB=Rj*((nn.xy*2.-1.)*1.9+(hp-.5)*.10*(1.-smoothstep(12.,40.,cd))); gR=mA.a; float jt=smoothstep(.44,.18,nn.a)*(1.-smoothstep(30.,80.,cd));
+    float tr=exp(-pow((e+1.3)/.42,2.))+exp(-pow((e+2.75)/.42,2.)); tr*=.5+.8*n3.r; c*=1.+.08*tr; gR-=.12*tr; gK*=1.-.3*tr; c*=1.-.30*jt;
     float ol=exp(-pow((e+2.0)/.45,2.))*smoothstep(.55,.80,n3.r+.2*(nz.a-.5)); c*=1.-.24*ol;
     vec4 k2=texture2D(tC,P*.13+.21); c*=1.-.14*k2.b*smoothstep(.45,.62,nz.a);
     vec3 ar=br*vec3(.235,.200,.150)*(.7+.6*n3.a); float te=smoothstep(.55,.72,nz.g*.5+n2.b*.5+.12*(n3.r-.5)); c=mix(c,ar,te*.22+jt*.30);
@@ -136,8 +144,8 @@ export function materiais(T) {
     by+=(n3.a-.5)*.16+(texture2D(uNoise,P*.55).r-.5)*.14;
     if(by>0.){ ${LAJ} float bd=1.-smoothstep(0.,.16,by); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.094,.084),bd*.75); }
     else {
-    escR(8,P); vec3 as=rel(8)*vec3(.172,.157,.134); gR=mix(.84,1.,mA.a); gB=(mB.xy*2.-1.)*1.25; float ga=mB.a,oc=mB.b; float vl=smoothstep(.63,.71,nz.r*.6+n2.b*.4); escR(9,Q); as=mix(as,rel(9)*vec3(.148,.138,.122),vl*.9); gR=mix(gR,mix(.84,1.,mA.a),vl); gB=mix(gB,(mB.xy*2.-1.)*mat2(.8,-.6,.6,.8)*1.1,vl); oc=mix(oc,mB.b,vl); as*=mix(1.,oc,.75);
-    vec3 c=as*mix(.88,1.14,smoothstep(.35,.7,nz.r))*mix(.86,1.12,n2.a)*(.93+.14*n3.a);
+    escR(8,P); vec3 as=rel(8)*vec3(.172,.157,.134); gR=mix(.84,1.,mA.a); gB=(mB.xy*2.-1.)*1.7; float ga=mB.a,oc=mB.b; as*=mix(.86,1.12,smoothstep(.2,.8,ga)); float vl=smoothstep(.63,.71,nz.r*.6+n2.b*.4); escR(9,Q); as=mix(as,rel(9)*vec3(.148,.138,.122),vl*.9); gR=mix(gR,mix(.84,1.,mA.a),vl); gB=mix(gB,(mB.xy*2.-1.)*mat2(.8,-.6,.6,.8)*1.7,vl); oc=mix(oc,mB.b,vl); as*=mix(1.,oc,.75);
+    vec3 c=as*mix(.78,1.20,smoothstep(.35,.7,nz.r))*mix(.86,1.12,n2.a)*(.93+.14*n3.a);
     float tr=exp(-pow((e+1.3)/.38,2.))+exp(-pow((e+2.85)/.38,2.)),ol=exp(-pow((e+2.08)/.34,2.)); tr*=.55+.7*n3.r; c*=1.-.10*tr; gK*=1.-.38*tr; gR-=.14*tr; c*=1.-.15*ol*smoothstep(.40,.80,n3.r+.3*nz.g)-.05*ol;
     vec4 k1=texture2D(tC,P*.21),k2=texture2D(tC,Q*.17+.37); float cr=max(smoothstep(.35,1.,k1.r)*smoothstep(.66,.74,nz.r)*.75,smoothstep(.35,1.,k2.r)*.6*smoothstep(.66,.76,n2.r+.18*(nz.a-.5)))*(1.-far*.6),ja=texture2D(tC,P*.42).g*smoothstep(.76,.82,n2.g*.55+nz.g*.45)*smoothstep(-.1,-1.4,e); cr=max(cr,ja*.7);
     c=mix(c,vec3(.030,.028,.025),cr*.72*mix(1.,.5,far)); gR=mix(gR,.98,cr); gB*=1.-cr*.5;
@@ -155,12 +163,14 @@ export function materiais(T) {
   // calçada: cada dono fez do seu jeito
   M.side = matPiso(T, 'side', `
     float v=vS.y,pn=max(vB.y,1.),ui=clamp(floor(vS.x*2.),0.,pn-1.),bz=floor(vB.x+.5); ivec2 it=ivec2(int(mod(bz+ui,1024.)),int((bz+ui)/1024.)); vec4 L=texelFetch(uLt,it,0); float fx=fract(vS.x*2.),uo=clamp(ui+(fx<.5?-1.:1.),0.,pn-1.); vec4 L2=texelFetch(uLt,ivec2(int(mod(bz+uo,1024.)),int((bz+uo)/1024.)),0); int ty=int(L.r*255.+.5); float sd=floor(L.g*255.+.5),tn=L.b;
-    vec2 dx=dFdx(vS),dy=dFdy(vS); float px=max(length(dx),length(dy)),fin=1.-smoothstep(.02,.09,px); vec2 p=vS; float div=distance(L.rg,L2.rg)>.003?1.-smoothstep(.009,.012+px,min(fx,1.-fx)*.5):0.;
+    vec2 dx=dFdx(vS),dy=dFdy(vS),wx=dFdx(P),wy=dFdy(P); float dz_=wx.x*wy.y-wx.y*wy.x; mat2 Rs=mat2(normalize(vec2(dx.x*wy.y-dy.x*wx.y,dy.x*wx.x-dx.x*wy.x)*dz_+1e-12),normalize(vec2(dx.y*wy.y-dy.y*wx.y,dy.y*wx.x-dx.y*wy.x)*dz_+1e-12)); float px=max(length(dx),length(dy)),fin=1.-smoothstep(.02,.09,px); vec2 p=vS; float div=distance(L.rg,L2.rg)>.003?1.-smoothstep(.009,.012+px,min(fx,1.-fx)*.5):0.;
     int la=ty==7?0:ty; float sc=MS[la].x; vec3 tint=vec3(1.); float jt=0.,tg=1.;
     if(la==1||la==2||la==4){ vec3 cz=mix(vec3(.80,.79,.77),vec3(.94,.92,.88),tn),vm=vec3(.80,.44,.33),am=vec3(.92,.76,.48),gf=vec3(.49,.475,.445); tint=sd<170.?cz:sd<205.?vm:sd<225.?am:gf; vec3 bo=sd<60.?vm*.9:sd<110.?gf:tint; float bw=la==1?.4:.44; tint=mix(tint,bo,step(v,bw)+step(2.3-bw,v)); if(la==2&&sd>120.&&sd<170.) tint=mix(tint,vm,step(.5,fract(p.x*.2841))*step(.62,fract(p.y*.4545+.2))); }
     else if(la==0) tint=mix(vec3(.80,.785,.75),vec3(.98,.965,.93),tn); else if(la==5) tint=vec3(1.);
-    vec4 a=textureGrad(uPm,vec3(p*sc,float(la==6?0:la)),dx*sc,dy*sc),nn=textureGrad(uPn,vec3(p*sc,float(la==6?0:la)),dx*sc,dy*sc); vec3 c=a.rgb/MC[la]*(la==5?vec3(.20):la==3?vec3(.40):vec3(.40))*tint*mix(1.,nn.b,.8); gB=(nn.xy*2.-1.)*1.2; gR=a.a; vec4 k1=texture2D(tC,p*.23+sd*.137);
-    if(la==0&&ty!=7){ vec2 cz=vec2(mix(1.1,1.9,fract(sd*.37)),fract(sd*.71)<.45?2.32:1.16),q=(p+vec2(sd,0.))/cz,id=floor(q),l=(fract(q)-.5)*cz; vec2 h=hs2(id+sd*3.),h2=hs2(id*3.+sd+9.); float dj=min(cz.x*.5-abs(l.x),cz.y*.5-abs(l.y)),wj=.005; jt=(1.-smoothstep(wj,wj+max(px,.004),dj))*clamp(wj*2.6/px,0.,1.); c*=.84+.30*h.x; c=mix(c,c*vec3(1.05,.99,.90),h.y); c=mix(c,a.rgb/MC[la]*.46,step(.93,h2.x)); gB+=(h2-.5)*.05*fin+normalize(l+1e-4)*(1.-smoothstep(wj,.03,dj))*.35*fin;
+    // Rs: eixos da calçada no mundo. Placa de cimento: cada uma é moldada à parte, então cada uma pega outro pedaço da foto; bloco e ladrilho só ganham a junta funda
+    vec2 cz=vec2(mix(1.1,1.9,fract(sd*.37)),fract(sd*.71)<.45?2.32:1.16),po=p; if(la==0&&ty!=7) po+=hs2(floor((p+vec2(sd,0.))/cz)+sd*3.7)*7.; else if(la==1||la==2||la==4){ p=fundo(la,p,Rs,vec2(sc),.02); po=p; }
+    vec4 a=textureGrad(uPm,vec3(po*sc,float(la==6?0:la)),dx*sc,dy*sc),nn=textureGrad(uPn,vec3(po*sc,float(la==6?0:la)),dx*sc,dy*sc); vec3 c=a.rgb/MC[la]*(la==5?vec3(.20):la==3?vec3(.40):vec3(.40))*tint*mix(1.,nn.b,.8); gB=Rs*(nn.xy*2.-1.)*(la==0?1.8:1.7); gR=a.a; vec4 k1=texture2D(tC,p*.23+sd*.137);
+    if(la==0&&ty!=7){ vec2 q=(p+vec2(sd,0.))/cz,id=floor(q),l=(fract(q)-.5)*cz; vec2 h=hs2(id+sd*3.),h2=hs2(id*3.+sd+9.); float dj=min(cz.x*.5-abs(l.x),cz.y*.5-abs(l.y)),wj=.005; jt=(1.-smoothstep(wj,wj+max(px,.004),dj))*clamp(wj*2.6/px,0.,1.); c*=.84+.30*h.x; c=mix(c,c*vec3(1.05,.99,.90),h.y); c=mix(c,a.rgb/MC[la]*.46,step(.93,h2.x)); gB+=(h2-.5)*.05*fin+normalize(l+1e-4)*(1.-smoothstep(wj,.03,dj))*.35*fin;
       float qb=step(.62,h2.y); vec2 rp=mat2(h.x,h.y,-h.y,h.x)*p; float cr=smoothstep(.35,.95,texture2D(tC,rp*.5+h).r)*qb*fin; c*=1.-.62*cr; }
     else if(ty==7){ c*=vec3(.80,.77,.71)*(.8+.4*n3.r); vec4 br=texture(uPm,vec3(p*.6,7.)); float s=smoothstep(.46,.60,n3.r*.6+nz.a*.45); c=mix(c,br.rgb*vec3(.72,.69,.63),s); gB=mix(gB,texture(uPn,vec3(p*.6,7.)).xy*2.-1.,s); float cr=k1.r*(1.-s); c*=1.-.6*cr; }
     else if(ty!=6){ jt=smoothstep(.45,.30,nn.a)*fin; float af=smoothstep(.55,.72,n3.r)*.10; gB+=(n3.ra-.5)*af; }
@@ -175,7 +185,7 @@ export function materiais(T) {
   const pq = { u: { uPq }, fp: `uniform sampler2D uPq; vec4 mCor=vec4(1.); vec2 pqd(vec2 p){ vec2 q=(p-vec2(${praça.x0}.,${praça.z0}.))/vec2(${praça.lx}.,${praça.lz}.); if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) return vec2(3.,0.); vec2 t=texture2D(uPq,q).rg; return vec2((t.r-.5)*6.,t.g*8.5); }`, m: { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 } };
   const canto = `float sujo=smoothstep(.42,.02,bd+(n3.r-.5)*.5); vec3 ar=vec3(.27,.225,.165)*(.7+.6*n3.a); c=mix(c,ar,sujo*.6*smoothstep(.25,.7,nz.a+.25)); vec2 fp=P*mat2(.8,.6,-.6,.8); vec4 fc=texture(uPm,vec3(fp*MS[28],28.)); float fa=texture(uPn,vec3(fp*MS[28],28.)).b*dt; float fm=smoothstep(.70,.80,n3.b*.55+texture2D(uNoise,P*.63).g*.35+sujo*.12); fa=smoothstep(.4,.6,fa*fm); c=mix(c,mix(vec3(dot(fc.rgb,vec3(.4))),fc.rgb,.6)*vec3(.80,.78,.66),fa); gB*=1.-fa*.7; gR=mix(gR,.85,fa);
     float gi=smoothstep(.16,.0,bd-.07+(n3.g-.62)*.34+(texture2D(uNoise,P*1.7).r-.5)*.12)*dt; c=mix(c,capim(P)*(.75+.6*n3.a),gi); gR=mix(gR,.97,gi);`;
-  M.foot = matPiso(T, 'foot', `vec2 pd=pqd(P); float bd=abs(pd.x),vaga=step(2.6,pd.y)*step(pd.y,3.4); vec2 rp=mat2(.7531,-.6579,.6579,.7531)*P; esc(10,rp); vec4 nn=mB; vec2 q10=rp*MS[10]; gR=mA.a; vec3 c=rel(10); c=mix(vec3(dot(c,vec3(.33))),c,.55)*vec3(.262,.246,.215)*mix(1.,mB.b,.9)*(.70+.56*nz.r)*(.80+.38*n2.a); gB=mat2(.7531,.6579,-.6579,.7531)*(nn.xy*2.-1.)*1.45;
+  M.foot = matPiso(T, 'foot', `vec2 pd=pqd(P); float bd=abs(pd.x),vaga=step(2.6,pd.y)*step(pd.y,3.4); vec2 rp=mat2(.7531,-.6579,.6579,.7531)*P; vec2 q10=rp*MS[10]; escL(q10); vec4 nn=mB; gR=mA.a; vec3 c=rel(10); c=mix(vec3(dot(c,vec3(.33))),c,.55)*vec3(.262,.246,.215)*mix(1.,mB.b,.9)*(.70+.56*nz.r)*(.80+.38*n2.a); gB=mat2(.7531,.6579,-.6579,.7531)*(nn.xy*2.-1.)*1.45;
     vec2 ce=hs2(floor(q10*vec2(4.,3.5))+13.); c*=.90+.20*ce.x; // cada lajota de uma fornada
     float jt=smoothstep(.40,.16,nn.a)*(1.-smoothstep(28.,75.,cd)); float mu=smoothstep(.40,.62,n3.r*.5+nz.g*.45+.12*smoothstep(1.4,.1,bd)); c=mix(c,mix(vec3(.105,.088,.066),capim(P)*vec3(.62,.72,.5),mu),jt*.82); c=mix(c,c*vec3(.74,.80,.62),smoothstep(.52,.72,n2.g*.55+nz.b*.45)*.55);
     vec4 k2=texture2D(tC,P*.17+.21); c*=1.-.26*k2.b*smoothstep(.45,.62,nz.a); float tr=texture2D(tC,P*.33).r*step(.90,ce.y); c*=1.-.55*tr*dt; c*=mix(1.,1.-.45*smoothstep(.55,.75,texture2D(uNoise,P*.31).a*.6+n3.g*.4),vaga);

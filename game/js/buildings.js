@@ -55,7 +55,7 @@ vec3 fN_; float bh=0.,bs=0.,cdv=length(vViewPosition);
 if(!gl_FrontFacing){ T=99.; c=vec3(.030,.029,.027); } // avesso de parede: a câmera que encosta vê escuro, não o vazio
 if(T<9.){
   // reboco: massa escaneada com a cor da casa por cima, manchas de umidade, escorrido de chuva e respingo de barro no pé
-  if(T!=2.){ vec2 wu=vec2(vF.x+sd*3.7,-vF.y); float liso=step(.5,h1(sd*1.3)); int l=T==6.?13:T==5.?14:T==3.?22:liso>.5?27:11; if(T==5.||T==6.||T==3.) esc(l,wu); else escR(l,wu); vec3 k=rel(l); mU=wu; mV=(mB.xy*2.-1.)*(T==5.||T==6.?1.5:1.1); mO=mix(1.,mB.b,.85); gR=mix(.82,1.,mA.a);
+  if(T!=2.){ vec2 wu=vec2(vF.x+sd*3.7,-vF.y); float liso=step(.5,h1(sd*1.3)); int l=T==6.?13:T==5.?14:T==3.?22:liso>.5?27:11; if(T==5.||T==6.||T==3.) esc(l,wu); else escR(l,wu); vec3 k=rel(l); mU=wu; mV=(mB.xy*2.-1.)*(T==5.||T==6.?2.:1.6); mO=mix(1.,mB.b,.85); gR=mix(.82,1.,mA.a);
     if(T==6.) c*=mix(vec3(dot(k,vec3(.33))),k,.35); else if(T==5.) c=mA.rgb*diffuseColor.rgb*1.9; else if(T==3.) c*=mix(vec3(1.),k,.25); else c*=mix(vec3(1.),k,.8);
     if(T!=3.){ float al=min(HH,60.); vec4 mm=texture(uPm,vec3(wu*MS[12]*.8+.3,12.)); vec3 mr=mm.rgb/MC[12]; float hu=smoothstep(.38,.66,nz.r*.55+nz2.r*.3+.28*smoothstep(1.4,0.,vF.y)); c*=mix(vec3(1.),mr,hu*(T==6.?.35:.55));
       float es=1.-texture(uPm,vec3(vec2(wu.x,(al-vF.y))*MS[29]*vec2(.8,.2),29.)).g; float tp=smoothstep(3.2,.2,al-vF.y)*step(0.,al-vF.y)*step(2.5,al); c*=1.-min(.45,es*1.15)*max(tp,.18)*(.5+.8*nz.g)*step(T,8.);
@@ -67,11 +67,11 @@ if(T<9.){
   else if(T==2.){ // vidro da loja; WW,HH = tamanho do vão
     float ct=mod(sd,4.),s=floor(sd/4.)+.37; vec2 p=vF; vec3 inn=loja(p,s,ct,vec2(WW,HH)); float lj=smoothstep(60.,95.,cdv)*(1.-aa(bx(p-vec2(WW,HH)*.5,vec2(WW,HH)*.5-.06),fw)*(1.-aa(abs(p.x-WW*.5)-.03,fw))); c=mix(vec3(.02),vec3(.2),lj); gM=.0; gR=.05; bs=0.;
     float sj=texture2D(uNoise,p*.35+s).r; gR+=.10*smoothstep(.55,.8,sj)+.12*smoothstep(.35,.0,p.y); gEm+=(1.-lj)*inn*vec3(1.,.95,.87)*(.78+uNight*1.5); }
-  else if(T==3.){ float r=sin(vF.x*18.); c*=.86+.14*r; bh=r*.02; gR=.45; gM=.25; float r2=smoothstep(.62,.85,nz.g*.6+nz.r*.5)*.35*smoothstep(2.5,0.,vF.y); c=mix(c,vec3(.16,.07,.03),r2);
+  else if(T==3.){ float r=sin(vF.x*18.)*clamp(1.4-fwidth(vF.x)*12.,0.,1.); c*=.86+.14*r; bh=r*.02; gR=.45; gM=.25; float r2=smoothstep(.62,.85,nz.g*.6+nz.r*.5)*.35*smoothstep(2.5,0.,vF.y); c=mix(c,vec3(.16,.07,.03),r2);
     float n=max(1.,floor(WW/9.)),cw=WW/n,ci=floor(vF.x/cw); vec2 p=vec2(vF.x-(ci+.5)*cw,vF.y-2.); if(sd>=0.&&h1(sd*3.+ci)<.35&&WW>8.){float d=bx(p,vec2(2.,2.)),o=aa(d,fw);float k=.5+.5*sin(p.y*22.);c=mix(c,vec3(.2,.22,.24)*(.6+.4*k),o);bh=mix(bh,k*.03,o);} else {vec2 w2=vec2(p.x,vF.y-HH+1.1);float d=bx(w2,vec2(cw*.42,.4)),o=aa(d,fw);c=mix(c,vec3(.3,.34,.36),o);gR=mix(gR,.2,o);gEm+=o*uNight*vec3(.75,.9,1.)*.45*step(.4,h1(sd));} }
 }
-else if(T==10.){ mU=vec2(vF.x,-vF.y); esc(16,mU); mV=(mB.xy*2.-1.)*1.5; mO=mix(1.,mB.b,.9); vec3 k=mA.rgb; float l=dot(k,vec3(.35,.5,.15)); k=mix(vec3(l)*vec3(1.55,.78,.50),k,.45)*1.75; c=k*diffuseColor.rgb*(.78+.4*nz.r); c=mix(c,c*vec3(.50,.52,.42),smoothstep(.50,.78,nz.g*.65+nz2.r*.35)*.6); gR=mix(.8,1.,mA.a); }
-else if(T==11.){ float r=sin(vF.x*24.); c*=(.85+.15*r)*(.75+.45*nz.r); gM=.45; gR=.42; bh=r*.02; bs=1.; }
+else if(T==10.){ mU=vec2(vF.x,-vF.y); escD(16,mU); mV=(mB.xy*2.-1.)*2.; mO=mix(1.,mB.b,.95)*mix(.70,1.12,mB.a); vec3 k=mA.rgb; float l=dot(k,vec3(.35,.5,.15)); k=mix(vec3(l)*vec3(1.50,.80,.55),k,.42)*1.75; c=k*diffuseColor.rgb*(.70+.5*nz.r); vec4 lq=texture(uPm,vec3(mU*MS[12]*.6,12.)); c*=mix(vec3(1.),lq.rgb/MC[12],.8); c=mix(c,vec3(dot(c,vec3(.4,.5,.1)))*vec3(.62,.62,.52),smoothstep(.46,.74,nz.g*.55+nz2.r*.3+.22*(1.-mB.a))*.38); gR=mix(.8,1.,mA.a); }
+else if(T==11.){ float r=sin(vF.x*24.)*clamp(1.4-fwidth(vF.x)*16.,0.,1.); c*=(.85+.15*r)*(.75+.45*nz.r); gM=.45; gR=.42; bh=r*.02; bs=1.; }
 else if(T==12.){ mU=abs(fN_.y)>.7?vWP.xz:vec2(vF.x,-vF.y); escR(15,mU); mV=(mB.xy*2.-1.)*1.2; c*=rel(15)*(.84+.22*nz.r); vec4 mm=texture(uPm,vec3(mU*MS[12]*.7,12.)); c*=mix(vec3(1.),mm.rgb/MC[12],.6*smoothstep(.35,.7,nz2.r)); gR=mix(.75,1.,mA.a); }
 else if(T==13.){ mU=vF.yx; esc(21,mU); vec3 k=rel(21); mV=(mB.xy*2.-1.)*1.; mO=mix(1.,mB.b,.8); c*=k*k*.95; gR=mix(.35,.8,mA.a); }
 else if(T==14.){ float ce_; vec3 rf_=rua(vWP,reflect(normalize(vWP-cameraPosition),fN_),ce_); gM=.75; gR=.05; gEm+=rf_*.10*(1.-ce_); c*=.5*(.25+.75*ce_); gEm+=uNight*vec3(1.,.75,.45)*.12*step(sd,.5); }

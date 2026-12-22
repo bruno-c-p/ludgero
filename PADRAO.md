@@ -3,7 +3,7 @@
 Mundo aberto de São Ludgero/SC no navegador, em português. Sandbox livre: **sem missões, sem dinheiro, sem placar**. A meta de acabamento é foto de rua: tudo que o jogador vê a 2 metros precisa ter relevo, espessura e desgaste. Caixa lisa, textura esticada, objeto flutuando ou repetição óbvia não passam.
 
 ## Técnica
-- Three.js 0.187 em `game/vendor`, módulos ES sem build e sem dependência nova. Tudo procedural: nada de imagem do Google nem asset sem licença livre.
+- Three.js 0.187 em `game/vendor`, módulos ES sem build e sem dependência nova. Só entra asset com licença livre anotada em `game/mat/LICENCAS.csv` (CC0, MIT, CC BY). Imagem do Google é só para olhar, nunca para usar.
 - Metros. Origem na Igreja Matriz, x = leste, z = sul, y = cima. `H(x,z)` altura do chão, `surf(x,z)` tipo do chão (1 asfalto, 2 lajota, 3 terra, 4 calçada, 5 prédio, 6 água, 8 praça, 0 resto), `along(rua,d)` ponto e direção numa rua, `addSolid` colisão. A calçada fica 0,17 m acima de `H`, a rua 0,05 m.
 - Geometria estática: `Geo` de `core.js` (`G.col` cor linear via `hex()`, `G.par=[tipo,semente,largura,altura]`, `G.box/cyl/sph/quad/tri/torus`, `G.m` matriz). Os prédios entram na malha do bloco de 256 m (`W.geo(x,z)`), então geometria nova ali não custa draw call. Os tipos de material ficam no shader `FC` de `buildings.js`: 1 parede com janelas, 2 vitrine, 3 metal, 4 liso, 5/6 tijolo, 10 telha, 11 telha metálica, 12 laje, 13 madeira, 14 vidro, 20 placa, 22 metal polido, 23 lâmpada, 24 plástico.
 - Objeto repetido: `InstancedMesh`, com versão simples ou sumiço por distância.
@@ -12,6 +12,17 @@ Mundo aberto de São Ludgero/SC no navegador, em português. Sandbox livre: **se
 ## Limites
 - Vista de rua no centro: até 900 draw calls e 3 milhões de triângulos somando sombra. Carregamento até 15 s num notebook comum. `game/` inteiro abaixo de 20 MB.
 - Tudo respeita a qualidade `q` (0 leve, 1 médio, 2 alto).
+
+## Materiais escaneados
+`game/js/mat.js` carrega 30 camadas (lista e tamanho real em `pipeline/materiais.py`) em duas pilhas, `uPm` (cor + rugosidade) e `uPn` (normal x, y, oclusão, altura), disponíveis em TODO material feito com `std()`/`hook()`:
+- `esc(camada, metros)` enche `mA` e `mB`; `escR` faz o mesmo sem repetição visível; `rel(camada)` devolve a cor dividida pela média, para multiplicar pela cor do lugar.
+- normal: `normal=nmap(normal, uv, (mB.xy*2.-1.)*força)` no `fn`, com a mesma uv passada a `esc` (use `-v` quando v sobe).
+- oclusão: multiplique a cor por `mix(1., mB.b, .8)`.
+Nada de cor lisa nem de ruído de código onde existe camada escaneada. Precisa de outra? Os 48 materiais originais estão em `/tmp/work/mat/materiais`; acrescente no fim da lista e rode só a sua camada. Limite de 16 texturas por material (Mac): conte antes de somar.
+
+## Foco atual
+Só o entorno da Igreja Matriz: igreja, torre, praça, avenida Tombrock e as fachadas que dão de frente para a praça (raio de uns 130 m). O resto da cidade é fundo. Relevo real do levantamento aéreo do Estado.
+Régua: a imagem `/mnt/user-data/uploads/60e9fac5-image.png` (Manhattan feita por agentes) e os quadros em `/tmp/work/v/`. Compare lado a lado, na altura do olho (1,7 m), antes de dizer que terminou.
 
 ## Cor e luz
 Manhã de dezembro, sol quente e baixo, sombra azulada, névoa leve no fundo. Paredes brancas, gelo, cinza e areia são maioria; cor forte só em detalhe (porta, placa, toldo). Telha cerâmica alaranjada, asfalto cinza escuro neutro, lajota sextavada cinza gasta.

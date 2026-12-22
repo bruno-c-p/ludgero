@@ -148,5 +148,5 @@ def avatar(k,nome,R):
   return d
 if __name__=='__main__':
   R=clipes(); AV=[avatar(k,n,R) for k,n in enumerate(NS)]; H.update(pai=PA,av=AV,cl={k:{a:b for a,b in v.items() if a!='_'} for k,v in R.items()})
-  h=json.dumps(H,separators=(',',':')).encode(); h+=b' '*(-len(h)%4); z=gzip.compress(struct.pack('<I',len(h))+h+bytes(blob),9); (OUT/'gente.json').write_text('"'+base64.b64encode(z).decode()+'"'); (OUT/'LICENSE-Rocketbox.md').write_text((SRC/'LICENSE-Rocketbox.md').read_text())
+  h=json.dumps(H,separators=(',',':')).encode(); h+=b' '*(-len(h)%4); z=gzip.compress(struct.pack('<I',len(h))+h+bytes(blob),9); (OUT/'gente.bin').write_bytes(z); (OUT/'LICENSE-Rocketbox.md').write_text((SRC/'LICENSE-Rocketbox.md').read_text())
   print('bruto',len(blob),'gzip',len(z)); print('total MB',round(sum(f.stat().st_size for f in OUT.iterdir())/1e6,2))

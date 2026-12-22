@@ -32,7 +32,7 @@ export async function loadBodies(onp, R, Q = 1) {
   });
   const tex = (b, s) => { const t = new THREE.Texture(b); t.flipY = false; t.colorSpace = s ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = [2, 4, 8][Q]; if (!s) t.format = THREE.RGFormat; t.needsUpdate = true; R && R.initTexture(t); b.close(); return t; };
   // as imagens abrem em segundo plano enquanto a cidade é montada; main.js espera por gentePronta() antes de criar o jogador
-  D.fim = async () => { for (let i = 0; i < 15; i++) { const [a, b] = await fig[i]; D.av[i].cor = tex(a, 1); D.av[i].nor = tex(b, 0); } };
+  const sobe = fig.map((f, i) => f.then(([a, b]) => { D.av[i].cor = tex(a, 1); D.av[i].nor = tex(b, 0); })); D.fim = () => Promise.all(sobe);
 }
 export const gentePronta = () => D.fim();
 const MAO = { L: [], R: [] }, M = {}; // listas de ossos por parte do corpo

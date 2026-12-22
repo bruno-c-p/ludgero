@@ -89,14 +89,16 @@ export const std = (p, o) => hook(new THREE.MeshStandardMaterial({ envMapIntensi
 
 // ---------- ruído periódico ----------
 const PERM = new Uint8Array(512); { const r = rng(7), a = [...Array(256).keys()]; for (let i = 255; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } for (let i = 0; i < 512; i++) PERM[i] = a[i & 255]; }
+const g = (a, b, u, v) => { const h = PERM[PERM[a & 255] + (b & 255)] & 7; return (h & 1 ? u : -u) * (h & 4 ? .7 : 1) + (h & 2 ? v : -v) * (h & 4 ? 1 : .7); };
 export function pnoise(x, y, P) { // gradiente, período P
   let X = Math.floor(x), Y = Math.floor(y); const fx = x - X, fy = y - Y; X = ((X % P) + P) % P; Y = ((Y % P) + P) % P; const X1 = (X + 1) % P, Y1 = (Y + 1) % P;
-  const g = (a, b, u, v) => { const h = PERM[PERM[a & 255] + (b & 255)] & 7; return (h & 1 ? u : -u) * (h & 4 ? .7 : 1) + (h & 2 ? v : -v) * (h & 4 ? 1 : .7); };
   const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
   return lerp(lerp(g(X, Y, fx, fy), g(X1, Y, fx - 1, fy), u), lerp(g(X, Y1, fx, fy - 1), g(X1, Y1, fx - 1, fy - 1), u), v);
 }
 export function fbm(u, v, P, o = 4) { let s = 0, a = .5; for (let i = 0; i < o; i++) { s += a * pnoise(u * P, v * P, P); P *= 2; a *= .5; } return s; }
-export function vor(u, v, P) { const x = u * P, y = v * P, X = Math.floor(x), Y = Math.floor(y); let d1 = 9, d2 = 9, id = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const a = ((X + i) % P + P) % P, b = ((Y + j) % P + P) % P, px = X + i + hash2(a, b * 3 + 1), py = Y + j + hash2(a * 5 + 2, b), d = Math.hypot(px - x, py - y); if (d < d1) { d2 = d1; d1 = d; id = hash2(a + 9, b + 4); } else if (d < d2) d2 = d; } return [d1, d2 - d1, id]; }
+const VOR = new Map(); // sorteio de cada célula, feito uma vez por período
+export function vor(u, v, P) { let T = VOR.get(P); if (!T) { T = new Float64Array(P * P * 3); for (let b = 0; b < P; b++) for (let a = 0; a < P; a++) { const k = (b * P + a) * 3; T[k] = hash2(a, b * 3 + 1); T[k + 1] = hash2(a * 5 + 2, b); T[k + 2] = hash2(a + 9, b + 4); } VOR.set(P, T); }
+  const x = u * P, y = v * P, X = Math.floor(x), Y = Math.floor(y); let d1 = 9, d2 = 9, id = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const k = ((((Y + j) % P + P) % P) * P + ((X + i) % P + P) % P) * 3, px = X + i + T[k] - x, py = Y + j + T[k + 1] - y, d = Math.sqrt(px * px + py * py); if (d < d1) { d2 = d1; d1 = d; id = T[k + 2]; } else if (d < d2) d2 = d; } return [d1, d2 - d1, id]; }
 
 let ANISO = 8; export const setAniso = a => ANISO = a;
 export function dataTex(d, w, h, o = {}) {

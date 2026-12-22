@@ -57,7 +57,7 @@ def ocre(p): # três pisos cor de areia: dois corpos de sacada, embaixo portão 
     laje(p, 0, L, -D, 0, 10.0); platibanda(p, 0, L, -D, 0, 9.9, .5, a, fora=1); caixadagua(p, 7, 10, -9); split(p, 7.9, 5.9, 0); suporte(p, 5.4, 6.4); medidor(p, .15, 1.3, 0, 1); solido(p, 0, L, -D, 0, -1, 10)
 def murobaixo(p): # mureta branca com grade de quadros, portãozinho e portão do estacionamento
     L = p.L; mureta(p, 0, 9.3, .75, 0xeceae4); grade_(p, 0, 9.3, .82, 1.65, 0xf3f3f0, -.07, .3, 'h', 2.3); portao_(p, 9.35, 10.5, 1.6, 0xf3f3f0, 1, -.07, .14); mureta(p, 10.55, L, .75, 0xeceae4); grade_(p, 10.55, L, .82, 1.65, 0xf3f3f0, -.07, .3, 'h', 2.3); solido(p, 0, L, -.2, 0, -1, 1.6)
-    tapete(p, 0, L, -8, -.2, 'concreto', 0xb0a895, .02); planta(p, 'ligustro', 6.4, -3.6, 1.05, 1); planta(p, 'vasobuxo', 11.5, -3.2, 1.7); planta(p, 'extremosa', 15.8, -2.8, .7, 1); planta(p, 'vasorafis', 13.2, -4.4, 1.3)
+    tapete(p, 0, L, -8, -.2, 'concreto', 0xb0a895, .02); planta(p, 'ligustro', 6.4, -3.6, 1.05, 1); canteiro(p, 9, 19, -5.8, -3.4, 8, 7); planta(p, 'ligustro', 20.6, -4.2, .7); planta(p, 'extremosa', 15.8, -2.8, .7, 1); planta(p, 'vasorafis', 13.2, -4.4, 1.3)
 def cobcarros(p): cobertura(p, 0, p.L, -5, 0, 2.7, 0xc2c6c8, 0x8d9296, 4, .3)
 def casinha(p): # casa pequena de oitão para a rua, creme, telha de barro
     L, D = p.L, p.D; corpo(p, 0, L, -D, 0, 2.95, 0xe6dcc9, [P_(1.3, .9, pc=0x7a4b2e), dict(t='j', x=4.2, y=.95, w=2.1, h=1.35, n=3, cq=0xd8d2c4), J(7.6, 1.2, 1.0, .9, n=2)], [J(2, 1, 1.4, 1.1, n=2), J(6, 1, 1.4, 1.1, n=2)], [J(2, 1, 1.4, 1.1, n=2), J(6, 1, 1.4, 1.1, n=2)]); duas_aguas(p, 0, L, -D, 0, 2.95, 1.75, .6, 0x8f7f74, parede_=0xe6dcc9); solido(p, 0, L, -D, 0, -1, 3)
@@ -84,6 +84,8 @@ def torre12(p): # nove pisos de pastilha bege: embasamento alto, sacadas envidra
         with p.em(mv(w, 0, z)): p.mat('pastilha', b); p.quad((0, 0, 0), (0, 0, 1.8), (0, N * fh, 1.8), (0, N * fh, 0))
         h = N * fh; platibanda(p, 0, L, -D, -.6, h, .9, b); p.mat('reboco', b); p.cx(4, 10, h, h + 3, -14, -8); p.mat('zinco', 0xaeb2b3); p.cx(3.9, 10.1, h + 3, h + 3.06, -14.1, -7.9)
     laje(p, 0, L, -3, 0, y1); solido(p, 0, L, -D, 0, -1, H)
+def murotijolo(p): # muro de tijolo marrom-escuro com quadrinhos creme, antes da garagem do prédio alto
+    L = p.L; mureta(p, 0, L, 2.2, 0x4a3128, 'pedra', capa=0xd9d2c4); p.mat('liso', 0xd8ccb2); [p.cx(x, x + .16, y, y + .16, 0, .012, 0, 't') for x, y in ((.5, 1.7), (1.5, .7), (2.4, 1.6), (.9, .35))]; solido(p, 0, L, -.2, 0, -1, 2.2)
 def terreno(p): # terreno vazio com carreira de pneus pintados e placa de obra sem nome
     L = p.L; tapete(p, 0, L, -26, 0, 'concreto', 0xa79a80, .015, 4); tapete(p, 7, L - 1, -9, -.9, 'grama', 0xffffff, .04, 3)
     for i in range(int(L / .68)): pneu(p, .4 + i * .68, .03, -1.3 + .12 * math.sin(i * 2.1), [0x4a4744, 0xb8b2a4, 0x3a3836, 0x8c4a3a, 0x55524e, 0x6c6a40][i * 7 % 6])
@@ -96,9 +98,9 @@ def vagas(p): # vagas cobertas da frente do prédio de escritórios: postes escu
     for i in range(9): x = 1.2 + i * 2.55; p.cx(x - .05, x + .05, .045, .055, -5.4, -.6)
     for x in np.arange(2, L, 3.1): planta(p, 'vasocapim', x, .35, .9)
 def cercabege(p): # muro de blocos de pedra com grade bege, portão de correr e jardim de pedrisco
-    L = p.L; bg = 0xd9c9ae; mureta(p, 0, 13.4, .95, 0x9b8a78, 'pedra', capa=0xcabfa9); grade_(p, 0, 13.4, 1.0, 1.95, bg, -.07, .11, 'v', 2.7, .016); portao_(p, 13.6, 18.4, 1.95, bg, 2, -.07, .11); mureta(p, 18.6, L, .75, 0x9b8a78, 'pedra', capa=0xcabfa9); grade_(p, 18.6, L, .8, 1.95, bg, -.07, .11, 'v', 2.7, .016); solido(p, 0, L, -.2, 0, -1, 1.9)
+    L = p.L; bg = 0xd9c9ae; mureta(p, 0, 13.4, .95, 0x8b8580, 'blocos', capa=0xcabfa9); grade_(p, 0, 13.4, 1.0, 1.95, bg, -.07, .11, 'v', 2.7, .016); portao_(p, 13.6, 18.4, 1.95, bg, 2, -.07, .11); mureta(p, 18.6, L, .75, 0x8b8580, 'blocos', capa=0xcabfa9); grade_(p, 18.6, L, .8, 1.95, bg, -.07, .11, 'v', 2.7, .016); solido(p, 0, L, -.2, 0, -1, 1.9)
     tapete(p, 0, 13.4, -6, -.2, 'concreto', 0xd8d3c6, .3); tapete(p, 13.4, 18.6, -14, -.1, 'concreto', 0x9a9186, .03); tapete(p, 18.6, L, -10, -.2, 'grama', 0xffffff, .05)
-    planta(p, 'jeriva', 15.0 - 3.6, -4.6, .62, 1); planta(p, 'palm', 21.4, -4.5, .55, 1); planta(p, 'vasobuxo', 8.4, -3.4, 2.0); planta(p, 'ligustro', 9.7, -3.8, .5); planta(p, 'extremosa', 6.0, -3.0, .35); planta(p, 'ligustro', 25, -7, 1, 1)
+    planta(p, 'jeriva', 15.0 - 3.6, -4.6, .62, 1); planta(p, 'palm', 21.4, -4.5, .55, 1); planta(p, 'azaleia', 6.0, -3.0, .9); planta(p, 'ligustro', 9.4, -3.6, .55); planta(p, 'mata2', 27, -11, .8, 1); planta(p, 'ligustro', 24.6, -8, 1.1, 1); planta(p, 'mata2', 13.2, -12, .6, 1); canteiro(p, 19, 28.6, -1.5, -.6, 7, 3); canteiro(p, 1, 5, -2.2, -.8, 3, 5)
 def oitao(p): # casa bege de oitão, venezianas marrons e varanda recuada
     L, D = p.L, p.D; y = .45; c = 0xe9ddca; mr = 0x4f3527; p.mat('concreto', 0xb5aa98); p.cx(-.2, L + .2, -1.4, y, -D, .4)
     with p.em(mv(0, y, 0)):
@@ -110,7 +112,7 @@ def muromoderna(p): L = p.L; mureta(p, 0, 5.2, .8, 0xe6e6e4); grade_(p, 0, 5.2, 
 def murocreme(p): # muro alto creme com pé de pedra, trecho de grade branca e quintal fechado de árvores
     L = p.L; mureta(p, 0, 17.6, 1.9, 0xe9dfc8, z=0); mureta(p, 0, 17.6, .5, 0x7d7468, 'pedra', e=.05, z=.05); mureta(p, 17.6, L, .7, 0xe9dfc8); grade_(p, 17.6, L, .75, 1.8, 0xf1f1ee, -.07, .14, 'v', 2.4); solido(p, 0, L, -.2, 0, -1, 1.9)
     tapete(p, 0, L, -8, -.2, 'grama', 0xffffff, .04, 3)
-    for t, x, z, s in (('ligustro', 14.8, -4.2, 1.5), ('bana', 9.6, -2.4, 1.0), ('bana', 7.9, -3.4, .9), ('bana', 11.2, -3.0, .85), ('mata2', 20, -9, .8), ('platano', 3.2, -7, .8), ('ligustro', 24, -4.5, .8)): planta(p, t, x, z, s, 1)
+    for t, x, z, s in (('figueira', 14.6, -5.6, .62), ('ligustro', 5.6, -2.2, 1.1), ('mata2', 11.6, -6.6, .7), ('bana', 13, -2.4, .95), ('ligustro', 17.4, -3.4, .9), ('mata2', 27, -7, .7), ('bana', 9.6, -2.4, 1.0), ('bana', 7.9, -3.4, .9), ('bana', 11.2, -3.0, .85), ('mata2', 20, -9, .8), ('platano', 3.2, -7, .8), ('ligustro', 24, -4.5, .8)): planta(p, t, x, z, s, 1)
 def ciprestes(p): # dois ciprestes colunares: folhagem em cone de gomos
     for x, h, r in ((.8, 9.5, .75), (2.6, 8.4, .68)):
         rg = np.random.default_rng(int(h * 10)); n, m = 15, 13; f = np.linspace(0, 2 * math.pi, n); t = np.linspace(0, 1, m); a = rg.random((n, m)) * .35 + .8; a[-1] = a[0]; A = np.array([[(x + math.cos(b) * r * a[i, j] * (math.sin(min(1, q * 3.2 + .25) * 1.57) * (1 - q ** 2.2) + .03), .3 + q * h, -.8 - math.sin(b) * r * a[i, j] * (math.sin(min(1, q * 3.2 + .25) * 1.57) * (1 - q ** 2.2) + .03)) for j, q in enumerate(t)] for i, b in enumerate(f)]); p.mat('grama', 0x5a6a48); p.fita(A, f, t * h, lisoi=0, lisoj=0); p.mat('madeira', 0x5a4636); p.tubo([(x, -.4, -.8), (x, .8, -.8)], .1, 7)
@@ -123,7 +125,7 @@ def sobrado(p): # sobrado branco moderno: lajes finas salientes, sacada e abrigo
     p.mat('concreto', 0x9d978b); p.quad((-.3, .03, 6.4), (L - 2, .03, 6.4), (L - 2, .03, 0), (-.3, .03, 0)); solido(p, 0, L, -D, 0, -1, 6)
 def jardim(p): # frente do sobrado e da casa amarela: calçada, mureta com quadros brancos, entrada com duas faixas de piso
     L = p.L; grade_(p, 0, 8.2, .3, 1.15, 0xeeeeec, 0, .3, 'h', 2.05); mureta(p, 0, 8.2, .25, 0xd9d5ca); p.mat('reboco', 0xeceae4); p.cx(11.6, 12.0, -.4, 1.5, -.3, .1); tapete(p, 0, 8.2, -7.6, -.2, 'grama', 0xffffff, .05, 3); [tapete(p, a, b, -13, .1, 'ladrilho', 0xd8c2ac, .05) for a, b in ((8.4, 9.3), (10.3, 11.2))]; tapete(p, 9.3, 10.3, -13, .1, 'concreto', 0x8a7f70, .045); tapete(p, 12.2, L, -7.6, .1, 'concreto', 0x9d978b, .03); grade_(p, 12.2, 15.4, .1, 2.1, 0x2b2e31, -2, .13, 'v', 1.6)
-    for t, x, z, s in (('ligustro', 1.2, -2.2, .7), ('extremosa', 4.0, -2.0, .5), ('vasobuxo', 6.4, -2.6, 2.0), ('vasobuxo', 2.6, -4.6, 1.8), ('ligustro', 7.4, -5, .42), ('extremosa', 12.8, -4.6, .55), ('vasocapim', 5.2, -1.2, 1.4)): planta(p, t, x, z, s)
+    canteiro(p, .5, 8, -1.6, -.5, 8, 11); canteiro(p, .5, 8, -4.6, -2.2, 6, 12, .8); canteiro(p, 12.1, 15.6, -5.6, -3.2, 3, 13, .7)
 def amarela(p): # casa amarela térrea de quatro águas com abrigo de carro do lado
     L, D = p.L, p.D; c = 0xeedfae; mr = 0x7a3a24; corpo(p, 0, L - 3.2, -D, 0, 2.9, c, [dict(t='l', x=1.0, y=.85, w=2.0, h=1.4, cq=mr), P_(4.2, 1.1, 2.15, pc=mr), J(5.6, .4, .45, 1.75, n=1, cq=mr), J(6.4, .4, .45, 1.75, n=1, cq=mr)], [J(6, 1, 1.3, 1.1, n=2, cq=mr)], [J(3, 1, 1.4, 1.1, n=2, cq=mr), J(8, 1, 1.4, 1.1, n=2, cq=mr)]); quatro_aguas(p, 0, L - 3.2, -D, 1.0, 2.95, 1.6, .55, 0x9a7768)
     for x in (.0, 3.6, L - 3.4): p.mat('reboco', 0xf4ecd0); p.cx(x, x + .22, -.4, 2.8, .85, 1.07, .01, 'b')
@@ -137,7 +139,7 @@ def calcada(vermelho, cor, larg, faixas=()): # piso da calçada em bloquete, com
 P = R.poe
 P('quiosque', 'e', 6, 13, 9.0, 6, quiosque); P('patio', 'e', 3, 19.4, 7.1, 7, patio, cola=1); P('muro branco', 'e', 19.4, 30.2, 7.3, 3, murobranco, cola=1); P('casa branca', 'e', 18.5, 29.8, 12.2, 7, casabranca)
 P('pizzaria', 'e', 30.8, 43.7, 8.2, 11.5, pizzaria); P('beco', 'e', 43.8, 46.2, 8.6, 12, beco); P('ocre', 'e', 46.3, 61.6, 8.2, 15.4, ocre); P('cobertura carros', 'e', 62.4, 68, 13, 5, cobcarros)
-P('muro baixo', 'e', 62.2, 86.4, 7.2, 1, murobaixo, cola=1); P('casinha', 'e', 74, 83.6, 14.5, 9, casinha); P('torre', 'e', 88, 106, 7.4, 31, torre12); P('terreno', 'e', 106.6, 130.6, 7.2, 26, terreno, cola=1); 
+P('muro baixo', 'e', 62.2, 85.0, 7.2, 1, murobaixo, cola=1); P('casinha', 'e', 74, 83.6, 14.5, 9, casinha); P('torre', 'e', 88, 106, 7.4, 31, torre12); P('muro tijolo', 'e', 85.0, 88.4, 7.05, 1, murotijolo, cola=1); P('terreno', 'e', 106.6, 130.6, 7.2, 26, terreno, cola=1); 
 P('vagas', 'd', 4, 27.5, 8.0, 9, vagas); P('cerca bege', 'd', 29, 58.4, 6.9, 14, cercabege, cola=1); P('oitao', 'd', 45.8, 55.4, 13.4, 14, oitao); P('muro moderna', 'd', 58.6, 71.4, 6.9, 2, muromoderna, cola=1); P('moderna', 'd', 59.2, 70.8, 8.8, 7, moderna)
 P('muro creme', 'd', 71.6, 101, 6.9, 8, murocreme, cola=1); P('ciprestes', 'd', 98.6, 102.2, 7.8, 2, ciprestes, cola=1); P('brasao', 'd', 72.8, 84.2, 13.6, 13, lambda p: (corpo(p, 0, p.L, -13, 0, 5.8, 0xe8dcc0, [J(1.2, 3.8, 1.6, 1.2, n=2), J(4.8, 3.8, 1.6, 1.2, n=2), J(8.2, 3.8, 1.6, 1.2, n=2), V_(1, .1, 3, 2.3, n=3, ramo=0), P_(5.2), J(8, 1, 1.8, 1.2, n=2)], [J(4, y, 1.4, 1.1, n=2) for y in (1, 3.9)], [J(4, y, 1.4, 1.1, n=2) for y in (1, 3.9)]), quatro_aguas(p, 0, p.L, -13, 0, 5.85, 2.0, .7, 0x84675b), solido(p, 0, p.L, -13, 0, -1, 6)))
 P('sobrado', 'd', 104, 115, 15.3, 13, sobrado); P('jardim', 'd', 103, 129, 6.9, 14, jardim, cola=1); P('amarela', 'd', 116.6, 129, 15.3, 12, amarela)

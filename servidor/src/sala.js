@@ -5,7 +5,7 @@
 // sobreviver fica no anexo de cada conexão (jogador) ou no banco (carros, hora e clima).
 import { DurableObject } from 'cloudflare:workers';
 
-export const PROTO = 2, MAX_JOGADORES = 12, MAX_CARROS = 40, MAX_VIVOS = 1200;
+export const PROTO = 3, MAX_JOGADORES = 12, MAX_CARROS = 40, MAX_VIVOS = 1200;
 const VISTA = 350, LONGE = 180, ATIVO = 3000; // metros e ms: alcance da cidade viva, distância em que o dono pode ceder, silêncio de quem parou
 const MUDO = 150e3; // sem sinal de vida por este tempo, a conexão morreu
 const TIPOS = new Set(['fusca', 'pm', 'moto', 'bici']);

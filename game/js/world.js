@@ -125,6 +125,7 @@ function montaGrafo() {
   const D = W.d;
   // grafo de ruas
   W.roads = D.roads.map(r => { const p = []; for (let i = 0; i < r[6].length; i += 2) p.push([r[6][i], r[6][i + 1]]); const L = [0]; for (let i = 1; i < p.length; i++) L.push(L[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return { c: r[0], w: r[1], s: r[2], u: r[3], b: r[4], n: r[5], p, L, len: L[L.length - 1] }; });
+  for (const r of W.roads) if (r.n === 'Avenida Nicolau Gesing' && Math.hypot(...r.p[0]) < 260) r.s = 1; // asfaltada de verdade; o mapa dizia lajota
   const nodes = W.nodes = new Map(), nk = p => Math.round(p[0]) + ',' + Math.round(p[1]); W.nk = nk; const car = r => r.c !== 'footway' && r.c !== 'path' && r.c !== 'steps' && r.c !== 'pedestrian' && r.c !== 'track';
   W.roads.forEach((r, i) => { r.i = i; r.car = car(r); if (!r.car) return; for (const e of [0, 1]) { const k = nk(e ? r.p[r.p.length - 1] : r.p[0]); (nodes.get(k) || nodes.set(k, []).get(k)).push([i, e]); } });
 }
@@ -163,8 +164,10 @@ export function buildRoads(scene) {
   const YE = [.70, .42, .035], WH = [.70, .695, .67], nodes = W.nodes, nk = W.nk, dc = W.dec = new Decalques(); W.faixas = []; W.bocas = [];
   const princ = r => r.c === 'primary' || r.c === 'secondary' || r.c === 'tertiary', no = (r, e) => nodes.get(nk(e ? r.p[r.p.length - 1] : r.p[0])) || [], deg = (r, e) => no(r, e).length;
   for (const r of W.roads) if (r.car && !r.b && r.s === 1 && r.len > 14) { const main = princ(r), a = deg(r, 0) > 2 ? 7 : .2, b = r.len - (deg(r, 1) > 2 ? 7 : .2); if (b - a < 4) continue;
-    if (main) { if (r.u) for (let d = a + 1; d < b - 2; d += 5) strip(r, d, Math.min(b, d + 2.4), 0, .12, YE); else { strip(r, a, b, -.12, .1, YE); strip(r, a, b, .12, .1, YE); strip(r, a, b, -r.w / 2 + .35, .1, WH); strip(r, a, b, r.w / 2 - .35, .1, WH); } }
-    if (r.u && (main || hash2(r.i, 3) < .35)) for (const e of [0, 1]) if (deg(r, e) > 2) { const d = e ? r.len - 9 : 9; if (d < 4 || d > r.len - 4) continue; for (let o = -r.w / 2 + .5; o < r.w / 2 - .3; o += .85) strip(r, d - 1.4, d + 1.4, o + .2, .42, WH); W.faixas.push({ r, d }); acesso(r, d); const s = e ? 1 : -1, x = d - s * 2.7; if (x > 1 && x < r.len - 1) strip(r, x - .2, x + .2, -s * r.w / 4, r.w / 2 - .5, WH); } }
+    // pista dupla: amarela encostada no canteiro (na Tombrock quem pinta é canteiroGuia), branca na vaga do outro lado, nada no meio
+    const cant = r.cant; if (cant) { const w = r.w / 2, f0 = deg(r, 0) > 2 ? 13 : a, f1 = r.len - (deg(r, 1) > 2 ? 13 : .2); if (!/Trombock/.test(r.n)) strip(r, deg(r, 0) > 2 ? 5 : a, r.len - (deg(r, 1) > 2 ? 5 : .2), -cant * (w - .34), .11, YE); if (f1 - f0 > 8 && r.i !== 50 && r.i !== 236) { strip(r, f0, f1, cant * (w - 2.25), .09, WH); for (let d = f0; d <= f1; d += 5.5) strip(r, d - .045, d + .045, cant * (w - 1.2), 2.1, WH); } }
+    else if (main) { if (r.u) for (let d = a + 1; d < b - 2; d += 5) strip(r, d, Math.min(b, d + 2.4), 0, .12, YE); else { strip(r, a, b, -.12, .1, YE); strip(r, a, b, .12, .1, YE); strip(r, a, b, -r.w / 2 + .35, .1, WH); strip(r, a, b, r.w / 2 - .35, .1, WH); } }
+    if (r.u && (main || cant || hash2(r.i, 3) < .35)) for (const e of [0, 1]) if (deg(r, e) > 2) { const d = e ? r.len - 9 : 9; if (d < 4 || d > r.len - 4) continue; for (let o = -r.w / 2 + .5; o < r.w / 2 - .3; o += .85) strip(r, d - 1.4, d + 1.4, o + .2, .42, WH); W.faixas.push({ r, d }); acesso(r, d); const s = e ? 1 : -1, x = d - s * 2.7; if (x > 1 && x < r.len - 1) strip(r, x - .2, x + .2, -s * r.w / 4, r.w / 2 - .5, WH); } }
   chaoUrbano(dc, princ, no); 
   // calçada e meio-fio só agora: precisam saber de todas as rampas
   // de perto a malha fina com rampas; longe a simples, sem rampa e sem aterro
@@ -181,11 +184,11 @@ function chaoUrbano(dc, princ, no) {
     for (let d = 6 + R() * 14; d < r.len - 4; d += 11 + R() * 24) { const u = R(); if (asf ? u < .42 : u < .10) { const L = 1 + R() * R() * 5, B = .7 + R() * 1.5, q = lat(r, d, (R() - .5) * (r.w - B - .8)); dc.add(0, ...q, B, L, R() * 9); } else if (u < .62) { const q = lat(r, d, (R() < .5 ? -1 : 1) * (w - 2.05 + (R() - .5) * .3)); dc.add(3, ...q, .5 + R() * .7, .7 + R() * 1.3, R() * 9); } else if (u < .70 && asf) { const q = lat(r, d, (R() < .5 ? -1 : 1) * w * .5); dc.add(11, ...q, 1.9, 5 + R() * 5, R() * 9); } }
     if (asf && r.len > 60 && R() < .3) { const d = 15 + R() * (r.len - 40), q = lat(r, d + 6, (R() < .5 ? -1 : 1) * w * .45); dc.add(0, ...q, .55, 10 + R() * 8, R() * 9); } // vala de água
     for (let d = 14 + R() * 10; d < r.len - 6; d += 38 + R() * 16) { const q = lat(r, d, (R() - .5) * 1.6); dc.add(1, ...q, .92, .92, R() * 9, .062); }
-    for (const s of [-1, 1]) for (let d = 11 + R() * 6; d < r.len - 9; d += 34 + R() * 14) { const q = lat(r, d, s * (w - .24)), c = lat(r, d, s * (w + .3)); if (surf(c[0], c[1]) !== 4 || W.rampaPerto(c[0], c[1])) continue; dc.add(2, ...q, .42, .95, R() * 9, .061); W.bocas.push([...lat(r, d, s * w), s]); }
+    for (const s of [-1, 1]) for (let d = 11 + R() * 6; d < r.len - 9; d += 34 + R() * 14) { const q = lat(r, d, s * (w - .24)), c = lat(r, d, s * (w + .3)); if (s === r.cant || surf(c[0], c[1]) !== 4 || W.rampaPerto(c[0], c[1])) continue; dc.add(2, ...q, .42, .95, R() * 9, .061); W.bocas.push([...lat(r, d, s * w), s]); }
     for (const s of [-1, 1]) for (let d = 5 + R() * 9; d < r.len - 4; d += 9 + R() * 17) { const l = .42 + R() * .3, q = lat(r, d, s * (w + .75 + R() * .9)); if (surf(q[0], q[1]) !== 4 || W.rampaPerto(q[0], q[1])) continue; dc.add(10, ...q, l, l * (R() < .4 ? 1.5 : 1), R() * 9, .179); }
     // PARE na rua que chega na preferencial
     for (const e of [0, 1]) { const l = no(r, e); if (l.length < 3 || r.len < 24) continue; const pr = l.some(([i]) => princ(W.roads[i])); if (princ(r) && asf || (!pr && hash2(r.i, 40 + e) > .3)) continue; const sg = e ? 1 : -1, k = e ? r.len : 0, fx = W.faixas.some(f => f.r === r && Math.abs(f.d - k) < 12), d = k - sg * (fx ? 13.6 : 8), [x, z, tx, tz] = lat(r, d, sg * r.w / 4); (W.pares ||= []).push({ r, d: k - sg * (fx ? 12 : 6.2), s: sg }); if (asf) dc.add(4, x, z, tx * sg, tz * sg, 1.9, 2.3, 0, .06); }
-    if (princ(r) && asf && r.len > 70) for (const s of [-1, 1]) { const [x, z, tx, tz] = lat(r, r.len * (s > 0 ? .62 : .38), s * r.w / 4); dc.add(hash2(r.i, s + 5) < .5 ? 7 : 6, x, z, tx * s, tz * s, hash2(r.i, s + 5) < .5 ? .8 : 1.9, 2.6, 0, .06); }
+    if (princ(r) && asf && r.len > 70) for (const s of [-1, 1]) { const [x, z, tx, tz] = lat(r, r.len * (s > 0 ? .62 : .38), r.cant ? r.cant * .9 : s * r.w / 4); if (!r.cant || s > 0) dc.add(hash2(r.i, s + 5) < .5 ? 7 : 6, x, z, tx * s, tz * s, hash2(r.i, s + 5) < .5 ? .8 : 1.9, 2.6, 0, .06); }
   }
 }
 export function along(r, d) { d = clamp(d, 0, r.len); let i = 1; while (i < r.L.length - 1 && r.L[i] < d) i++; const a = r.p[i - 1], b = r.p[i], l = r.L[i] - r.L[i - 1] || 1, t = (d - r.L[i - 1]) / l; return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), (b[0] - a[0]) / l, (b[1] - a[1]) / l]; }

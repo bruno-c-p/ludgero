@@ -1,10 +1,10 @@
 // Noite: cada poste e cada farol ilumina de verdade (direção, distância, brilho no molhado), sem luz dinâmica do three.
 // Postes: um mapa de índices diz quais são os 4 postes mais próximos de cada ponto do chão. Faróis: os carros mais perto da câmera entram numa lista curta.
-import { THREE, U, hash2, clamp } from './core.js';
+import { THREE, U, luz, hash2, clamp } from './core.js';
 import { W, H } from './world.js';
 import { G } from './veh.js';
 const N = 2048, TAB = 4, MAX = 4096, NF = 10; // TAB linhas no fim guardam a tabela dos postes
-const nf = [3, 6, NF];
+const nf = [2, 6, NF];
 U.uPos.value = null;
 let pt, dyn, q = 1, prontas = 0;
 const tipos = { rua: { R: 34, y: 7.62, cor: [1, .72, .43], f: 1 }, avenida: { R: 34, y: 7.62, cor: [1, .88, .72], f: 1.1 }, praca: { R: 15, y: 3.25, cor: [1, .80, .54], f: .22 } };
@@ -21,6 +21,8 @@ function monta(sc) {
       const D = Math.hypot(a + .5 - cx, j + .5 - cz) / r; if (D > 1) continue; const e = (j * N + a) * 4; let s = 3; if (D >= dist[e + 3]) continue; while (s > 0 && dist[e + s - 1] > D) { dist[e + s] = dist[e + s - 1]; d[e + s] = d[e + s - 1]; s--; } dist[e + s] = D; d[e + s] = i + 1; }
   });
   const t = new THREE.DataTexture(d, N, N + TAB, THREE.RGBAIntegerFormat, THREE.UnsignedShortType); t.internalFormat = 'RGBA16UI'; t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; U.uPos.value = t;
+  // os postes duplos da avenida também entram no mapa de clarões, que a qualidade Leve usa
+  { const m = U.uLamp.value, h = m.image.data, n = m.image.width, e = n / S, r = 21 * e, F = THREE.DataUtils; for (const [x, z, a] of W.lampioes || []) { if (a === undefined) continue; const cx = (x - B.x) * e, cz = (z - B.y) * e; for (let j = Math.max(0, Math.floor(cz - r)); j <= Math.min(n - 1, cz + r); j++) for (let i = Math.max(0, Math.floor(cx - r)); i <= Math.min(n - 1, cx + r); i++) { const D = Math.hypot(i - cx, j - cz) / r, k = (j * n + i) * 2; if (D < 1) h[k] = F.toHalfFloat(Math.min(1, F.fromHalfFloat(h[k]) + (1 - D) ** 2 * (1 - D * .3))); } } m.needsUpdate = true; }
   // clarão em volta de cada luz: some de perto, vira ponto aceso de longe
   const n = L.reduce((s, p) => s + p.c.length, 0), T = n + NF * 6, P = new Float32Array(T * 3), C = new Float32Array(T * 4), V = new Float32Array(T * 3); let i = 0;
   for (const p of L) for (const [x, z] of p.c) { P.set([x, p.y - .1, z], i * 3); const e = p.t === tipos.praca ? .5 : 1; C.set([...p.t.cor.map(c => c * e), p.t === tipos.praca ? 1.5 : 2.6], i * 4); i++; }
@@ -50,7 +52,7 @@ let lampadas = [], t0 = 0; function acostuma(c, sky) {
   if (!sky || !(U.uNight.value > .02)) return; let m = 1e9; for (const p of lampadas) { const d = (p.x - c.x) ** 2 + (p.z - c.z) ** 2 + (p.y - c.y) ** 2; if (d < m) m = d; } const alvo = 1 + .8 * clamp((Math.sqrt(m) - 24) / 60), t = performance.now(), dt = Math.min(1, (t - t0) / 1000); t0 = t; sky.olho += (alvo - sky.olho) * (1 - Math.exp(-dt * 1.4));
 }
 export const noite = {
-  qualidade(v) { q = v; U.uFaN.value = nf[v]; },
+  qualidade(v) { q = v; U.uFaN.value = nf[v]; if (luz.leve !== !v) { luz.leve = !v; if (prontas) G.sc.traverse(o => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial) m.needsUpdate = true; }); } },
   // antes de desenhar cada quadro
   pre(sc, cam, h, sky) { if (!prontas) { if (!U.uLamp.value) return; monta(sc); } pt.visible = U.uNight.value > .02; pt.material.uniforms.uPxH.value = h; farois(cam.position); acostuma(cam.position, sky); },
 };

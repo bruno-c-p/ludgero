@@ -39,17 +39,19 @@ export class Post {
 #else
        vec4 a=texture2D(tA,u);float z=a.g;
 #endif
-       float Y=dot(col,vec3(.3,.6,.1)),ao=pow(a.r,1.5);ao=mix(1.,ao,(1.-.55*smoothstep(.35,1.5,Y))*exp(-z*.0035)); // no sol a oclusão pesa menos: ali quem manda é a luz direta
+       float Y=dot(col,vec3(.3,.6,.1)),ao=pow(a.r,1.8);ao=mix(1.,ao,(1.-.55*smoothstep(.35,1.5,Y))*exp(-z*.0035)); // no sol a oclusão pesa menos: ali quem manda é a luz direta
        vec3 al=clamp(col/(max(Y,.02)+.15),0.,.85); // a quina de parede clara devolve luz da própria cor, então escurece menos e não fica encardida
        col*=ao/(1.-al*(1.-ao)*.55);
        col+=a.b*max(vec3(1.+a.a*.22,1.+a.a*.06,1.-a.a*.34),0.)*(.10+min(col/max(Y,.03),1.6)*.20);
        col+=texture2D(tB,u).rgb*mix(.045,.085,uNight);col+=texture2D(tR,u).rgb*uRay;
        col*=uE*(1.-dot(c,c)*.22);
        vec4 nb=vec4(lg(u+vec2(uPx.x,0.)),lg(u-vec2(uPx.x,0.)),lg(u+vec2(0.,uPx.y)),lg(u-vec2(0.,uPx.y)));col*=exp(clamp((log(Y+.02)-dot(nb,vec4(.25)))*.42,-.16,.16)); // nitidez limitada, sem halo
-       col=agx(col);col=mix(col,vec3(dot(col,vec3(.3,.6,.1))),uNight*.16);vec2 gs=gl_FragCoord.xy+floor(fract(uTime)*24.)*vec2(37.,17.);float gr=ha(gs)+ha(gs+91.7)-1.,gl=dot(col,vec3(.3,.6,.1));col+=gr*(.010+.022*gl*(1.-gl)*2.); // grão de filme, mais no meio-tom; também esconde degrau no céu
+       col=agx(col);col=mix(col,vec3(dot(col,vec3(.3,.6,.1))),uNight*.16);vec2 gs=gl_FragCoord.xy+floor(fract(uTime)*24.)*vec2(37.,17.);float gr=ha(gs)+ha(gs+91.7)-1.,gl=dot(col,vec3(.3,.6,.1));col+=gr*(.005+.012*gl*(1.-gl)*2.); // grão de filme, mais no meio-tom; também esconde degrau no céu
        col=mix(col,vec3(col.r*1.2+.1,col.g*.35,col.b*.3),uHurt*smoothstep(.2,.8,length(c)));col=mix(col,vec3(dot(col,vec3(.3,.6,.1)))*vec3(.9,.88,.85),uDead);gl_FragColor=vec4(col,1.);}`,
       { t: T(), tA: T(), tB: T(), tR: T(), tD: T(), uIP: { value: new THREE.Matrix4() }, uRev: { value: 0 }, uPA: { value: new THREE.Vector2() }, uPx: { value: new THREE.Vector2() }, uRay: { value: 0 }, uE: U.uExp, uTime: U.uTime, uHurt: { value: 0 }, uSp: { value: 0 }, uDead: { value: 0 }, uNight: U.uNight, uWet: U.uWet }, { defines: { QF: q } });
   }
+  // troca de qualidade com o jogo aberto: amostras do quadro, direções da oclusão e a luz rebatida
+  qualidade(q) { if (q === this.q) return; this.q = q; this.rt.samples = q > 0 ? 4 : 2; this.rt.dispose(); this.mao.defines.NA = [2, 3, 5][q]; this.mao.needsUpdate = true; if (this.w) this.size(this.w, this.h); }
   size(w, h) { this.w = w; this.h = h; this.rt.setSize(w, h); const a = this.q > 0 ? 2 : 3; this.ao.setSize(w / a | 0, h / a | 0); this.ao2.setSize(w / a | 0, h / a | 0); this.b.forEach((b, i) => b.setSize(Math.max(2, w >> i + 1), Math.max(2, h >> i + 1))); this.ray.setSize(w >> 2, h >> 2); }
   pass(m, rt, clear = true) { this.m.material = m; this.R.setRenderTarget(rt); const ac = this.R.autoClear; this.R.autoClear = clear; this.R.render(this.sc, this.cam); this.R.autoClear = ac; }
   render(scene, cam, sunDir, night) {

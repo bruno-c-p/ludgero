@@ -2,7 +2,7 @@
 import { THREE, U, clamp, lerp, damp, wrapA, rng, hash2, pick } from './core.js';
 import { fora, piso } from './corpo.js'; import { W, H, surf, mask, ground, collide, along, nearestRoad, rayBlocked, normalAt, waterY } from './world.js';
 import { Human, randomLook, mkCow, fone } from './chars.js'; import { LEVANTA } from './golpe.js'; import { G, Veh, carCar } from './veh.js'; import { monta } from './montaria.js'; import { corpoSolto } from './player.js'; import { solto, derruba } from './solto.js'; import { Path, drive, follow, route } from './nav.js'; import { LM } from './landmarks.js'; import * as VP from './vida_praca.js'; import { Pombos } from './pombos.js'; import { FICHA } from './frota/index.js'; import { fx } from './fx.js'; import { sfx } from './audio.js'; import { vacaDe } from './vivos.js';
-import { FALA, OI, MEDO, POLICIA } from './falas.js';
+import { FALA, OI, MEDO, POLICIA, vozDe } from './falas.js';
 const perto = (x, z, r) => G.perto ? G.perto(x, z, r) : false, tem = id => G.tem ? G.tem(id) : false; // numa sala: tem amigo por ali? alguém já criou este?
 const R = Math.random;
 export class Ped {
@@ -12,7 +12,9 @@ export class Ped {
   hurt(d, vx = 0, vz = 0, soft) { if (this.quest) return; this.hp -= d; this.vx = vx; this.vz = vz; if (!soft || this.hp < 20) { this.down = 5 + R() * 3; this.vy = Math.hypot(vx, vz) > 5 ? 4 : 1.5; this.tonto = LEVANTA; if (!this.drop) { this.drop = 1; if (this.hp <= 0) G.drop(this.x, this.z, 5 + (R() * 30 | 0)); } } else this.h.tranco(vx, vz); if (!this.cop) { this.flee = 9; this.path = null; } this.say(pick(R, this.hp > 0 ? FALA : MEDO)); R() < .5 && sfx.scream(this.x, this.y + 1.6, this.z); }
   // devagar só derruba; rápido joga por cima do capô, e o carro sente o peso
   atropela(v, sv, l) { const m = 72 / (72 + v.mass), k = sv > 6 ? 1.05 : .8, c = Math.cos(v.yaw), s = Math.sin(v.yaw), o = clamp(l / v.hx, -1, 1) * sv * .32 + (R() - .5); this.hurt(sv * 5, v.vx * k * (1 - m) + c * o, v.vz * k * (1 - m) - s * o); this.vy = clamp(.8 + sv * .27, 1, 6.5); this.gira = (R() - .5) * sv * .7 - o * .8; v.vx *= 1 - m; v.vz *= 1 - m; v.bpv -= .3 * clamp(sv / 10); sfx.baque(this.x, this.y + .8, this.z, clamp(sv / 12, .5, 1)); v.hurt(.008 * clamp(sv / 8, .4, 2)); if (v.moto && sv > 6.5) v.cai(); }
-  say(t, d = 2.6) { this.txt = t; this.txtT = d; }
+  // fala em voz alta, do lugar onde está. txt e txtT seguem só para a sala saber o que foi dito; não há mais balão na tela
+  say(t, d = 2.6) { this.txt = t; this.txtT = d; sfx.fala(this.voz ||= vozDe(this.h.look), t, this.x, this.y + 1.6, this.z, this); }
+  fala(t) { this.txt = t; this.txtT = 2.6; sfx.fala(this.voz ||= vozDe(this.h.look), t, this.x, this.y + 1.6, this.z, this); } // o que o dono deste pedestre mandou pela sala
   update(dt) {
     const P = G.P, dx = this.x - P.x, dz = this.z - P.z, D = this.D = Math.hypot(dx, dz); this.txtT -= dt; this.h.setLod(D < 14 ? 0 : 1); let st = 'idle', sp = 0, ty = this.yaw; const g = this.h.g;
     if (this.down > 0) { this.down -= dt; corpoSolto(this, dt); if (this.gira) { this.yaw += this.gira * dt; if (this.y <= this.gy) this.gira *= 1 - Math.min(1, 6 * dt); } this.st = 'down'; if (this.down <= 0) { if (this.hp <= 0) this.down = 99; else this.flee = 8; } }

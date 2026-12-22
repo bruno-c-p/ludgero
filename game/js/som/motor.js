@@ -17,6 +17,8 @@ export const TIPOS = {
   gol: { cil: 4, amp: [1, .96, .98, .95], desl: [0, .002, -.001, .002], cano: [7.6, 8.1], larg: .11, corte: [430, 1250, .17], tique: [.05, 3100], sopro: .025, ronco: [88, 6], bico: [410, 3.5], rasga: .8 },
   // moto: um cilindro só de 150 cc, estalado, com a corrente de comando zunindo
   moto: { cil: 1, amp: [1], desl: [0], cano: [2.9, 3.6], larg: .08, corte: [950, 2600, .15], tique: [.05, 3400], sopro: .03, ronco: [145, 5], bico: [720, 6], rasga: 1.6 },
+  // XRE: um cilindro de 291,6 cc. Batida mais espaçada e cheia que a da CG, ponteira grande: grave, com um estouro curto quando abre
+  xre: { cil: 1, amp: [1], desl: [0], cano: [4.2, 5.0], larg: .10, corte: [560, 1950, .15], tique: [.07, 2900], sopro: .03, ronco: [98, 6.5], bico: [500, 5], rasga: 1.5 },
   grande: { cil: 4, amp: [1, .9, .96, .86], desl: [0, .006, -.004, .008], cano: [9.5, 11], larg: .1, corte: [380, 700, .14], tique: [.13, 1300], sopro: .05, ronco: [72, 8], bico: [300, 3], rasga: .6 },
 };
 export class Motor {

@@ -1,7 +1,7 @@
 // Assa os carros: calcula as superfícies, tira os triângulos que não mudam nada a olho nu e grava game/data/frota/<carro>.bin.
 // npm i && npm run assa            todos; npm run assa -- gol   só um
 import { writeFileSync, mkdirSync } from 'node:fs'; import { gzipSync } from 'node:zlib'; import { MeshoptSimplifier as MS } from 'meshoptimizer'; import { junta, espelha } from './geo.js'; await MS.ready;
-const CARROS = ['fusca', 'gol', 'xre'], quais = process.argv.slice(2).filter(x => CARROS.includes(x));
+const CARROS = ['fusca', 'gol', 'xre', 'eletrica'], quais = process.argv.slice(2).filter(x => CARROS.includes(x));
 // material: [cor sRGB, rugosidade, metal, verniz, tipo, opacidade]. Tipos: 0 comum, 1 pintura, 2 farol, 3 lanterna vermelha, 4 pisca, 5 mostrador, 6 roda, 7 placa, 8 lente, 9 ré, 11 painel digital
 const T = {
   pintura: [0xffffff, .42, 0, 1, 1], pinturaDentro: [0xffffff, .42, 0, 1, 1], dobra: [0xffffff, .42, 0, 1, 1], cromo: [0xe4e7ea, .07, 1, 0, 0], borracha: [0x2a2b2e, .62, 0, 0, 0], preto: [0x26272a, .55, 0, 0, 0], fundo: [0x0c0c0d, 1, 0, 0, 0], forro: [0x9b9382, .95, 0, 0, 0], painel: [0x25221d, .7, 0, 0, 0],
@@ -11,7 +11,9 @@ const T = {
   // da moto
   cravo: [0x1f2022, .95, 0, 0, 6], aroPreto: [0x17181a, .34, .3, .5, 6], raio: [0xcfd2d5, .24, 1, 0, 0], bengala: [0xb3b6b8, .36, .75, .2, 0], aluminio: [0xb9bbbd, .34, .85, 0, 0], cromoE: [0x9a9c9e, .26, .95, 0, 0], fosco: [0x1c1d1f, .58, .1, 0, 0], manopla: [0x141415, .85, 0, 0, 0], ouro: [0xa9822f, .36, .7, .2, 0], vermelhoP: [0xb01818, .4, 0, 0, 0], paraf: [0x55585b, .32, .9, 0, 0],
   adesivo: [0x0b0c0d, .24, 0, 1, 0], filete: [0xc3c6c8, .3, .3, 1, 0], tanque: [0x0a0b0d, .16, 0, 1, 0], grafite: [0x37352f, .62, .1, 0, 0], bico: [0x1b1c1e, .60, 0, 0, 0], fume: [0x0d0e10, .30, 0, .35, 0], bancoP: [0x161617, .74, 0, 0, 0], quadro: [0x17181a, .42, .2, .3, 0], motor: [0x8f9294, .44, .75, 0, 0], motorC: [0xb4b6b8, .32, .8, .1, 0], motorE: [0x5d6062, .5, .7, 0, 0], aleta: [0x9b9d9e, .42, .75, 0, 0],
-  cano: [0x1a1a1b, .5, .4, 0, 0], escuro: [0x2a2622, .6, .6, 0, 0], mola: [0x1b1c1e, .4, .2, .3, 0], corrente: [0x4e4d49, .42, .85, 0, 0], vermelhoL: [0xa50c0c, .12, 0, 1, 3], piscaC: [0xd9d2c6, .12, .2, 1, 4], refletorX: [0x9fa4a8, .10, .95, 1, 0], farolX: [0xf2f4f5, .10, .7, 1, 2], lcd: [0x7d8b86, .22, 0, 1, 11] }, COM_UV = ['placa', 'lcd'], TRANSP = ['vidro', 'vidroF', 'vidroG', 'lente', 'lenteG'];
+  cano: [0x1a1a1b, .5, .4, 0, 0], escuro: [0x2a2622, .6, .6, 0, 0], mola: [0x1b1c1e, .4, .2, .3, 0], corrente: [0x4e4d49, .42, .85, 0, 0], vermelhoL: [0xa50c0c, .12, 0, 1, 3], piscaC: [0xd9d2c6, .12, .2, 1, 4], refletorX: [0x9fa4a8, .10, .95, 1, 0], farolX: [0xf2f4f5, .10, .7, 1, 2], lcd: [0x7d8b86, .22, 0, 1, 11],
+  // da scooter elétrica
+  ligaP: [0xb7babd, .34, .6, .5, 6], grafiteE: [0x3b3e42, .46, .15, .35, 0], costura: [0x3d3d3f, .8, 0, 0, 0], luzD: [0xf4f7fa, .2, 0, 1, 2] }, COM_UV = ['placa', 'lcd'], TRANSP = ['vidro', 'vidroF', 'vidroG', 'lente', 'lenteG'];
 // junta tudo num só conjunto de vértices, fundindo os iguais
 function solda(ms) {
   const K = new Map(), P = [], N = [], C = [], I = [], X = []; for (const [nome, m] of ms) {

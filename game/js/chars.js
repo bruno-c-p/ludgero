@@ -47,7 +47,7 @@ function repouso(A) {
 
 // ---------- escolha da pessoa ----------
 // 0-5 mulheres, 6-14 homens. 6 é o jogador (camiseta clara listrada, bermuda e tênis).
-const JOGADOR = 6, HOMENS = [7, 8, 9, 10, 11, 12, 13, 14], MULHERES = [0, 1, 2, 3, 4, 5], VELHO = 8;
+const JOGADOR = 6, HOMENS = [7, 8, 9, 10, 11, 12, 13, 14], MULHERES = [0, 1, 2, 3, 4, 5], VELHO = 8, SAIA = 1;
 const CAMISAS = [0xe4e1da, 0x2c4870, 0x8e2f2b, 0x2f5e44, 0x34363a, 0xc09a4c, 0x6f8496, 0xb97886, 0x447682, 0x75523a, 0xb5ad9b, 0x5c3b64, 0xd3d8dd, 0x98b0c2, 0x7c8465, 0xd98f6a], CALCAS = [0x2f4060, 0x232a36, 0x42546e, 0x5a6b80, 0x6f6452, 0x8d8573, 0x403c38, 0x51493f];
 let ult = [];
 export function randomLook(r, o = {}) {
@@ -95,6 +95,9 @@ export function pose(a, st, t, o) { // poses por código, para o que não tem ca
   if (st === 'air') { a[17] = -.75; a[19] = 1.15; a[20] = .25; a[21] = .18; a[23] = .65; a[24] = .5; a[9] = -.6; a[13] = .35; a[10] = a[14] = .7; a[12] = a[16] = .75; a[4] = .12; a[29] = a[30] = -.2; a[27] = a[28] = .2; }
   else if (st === 'fall') { a[1] = 1.15; a[17] = .25 + S(T * 9) * .14; a[21] = .3 - S(T * 9) * .14; a[19] = .75 + S(T * 7) * .15; a[23] = .75 - S(T * 7.4) * .15; a[9] = -.7 + S(T * 8) * .22; a[13] = -.7 - S(T * 8.6) * .22; a[10] = a[14] = 1.35; a[12] = a[16] = .5; a[7] = -.65; a[18] = a[22] = .25; a[29] = a[30] = -.4; a[20] = a[24] = .5; }
   else if (st === 'sit') { const v = o.steer || 0; a[0] = -.02; a[1] = -.16; a[4] = .05; a[17] = a[21] = -1.35; a[19] = a[23] = 1.15; a[18] = a[22] = .1; a[9] = -.95 + v * .25; a[13] = -.95 - v * .25; a[10] = a[14] = -.02; a[12] = a[16] = .62; a[7] = .1; a[8] = v * -.3; a[29] = a[30] = .95; a[20] = a[24] = .15; }
+  else if (st === 'carro') { // só o jeito do corpo; pés e mãos chegam ao lugar certo em noCarro()
+    const l = o.lugar, v = o.steer || 0, dir = l.volante ? 1 : 0; a[35] = 1; a[1] = -l.costas; a[4] = l.curva; a[7] = (l.costas - l.curva) * .8 + S(T * .5 + k) * .02; a[8] = dir ? v * .35 : S(T * .23 + k * 3) * .16; a[17] = a[21] = -1.35; a[19] = a[23] = .9; a[20] = a[24] = .45 - l.pe[3]; a[18] = a[22] = .06;
+    a[9] = a[13] = dir ? -.75 : -.35; a[10] = a[14] = dir ? .12 : .1; a[12] = a[16] = dir ? .75 : .7; a[29] = a[30] = dir ? 1 : .12; }
   else if (st === 'moto') { a[1] = .22; a[4] = .1; a[17] = a[21] = -1.35; a[19] = a[23] = 1.62; a[18] = a[22] = .24; a[9] = a[13] = -1.27; a[10] = a[14] = .25; a[12] = a[16] = .24; a[7] = -.35; a[29] = a[30] = 1; }
   else if (st === 'glide') { a[17] = a[21] = -1.2; a[19] = a[23] = .7; a[9] = a[13] = -2.75; a[10] = a[14] = .28; a[12] = a[16] = .5; a[1] = -.25; a[29] = a[30] = 1; }
   else if (st === 'swim') { a[1] = 1.25; a[17] = s * .4; a[21] = -s * .4; a[19] = a[23] = .25; a[9] = -1.6 - s * 1.5; a[13] = -1.6 + s * 1.5; a[10] = a[14] = .35; a[7] = -.9; a[0] = -.55; a[20] = a[24] = .7; a[29] = a[30] = -.35; }
@@ -140,6 +143,16 @@ function pernas(A, q, r, k, dy, pe) {
     const ux = tx / d, uy = ty / d, uz = tz / d, ca = clamp((la * la + d * d - lb * lb) / (2 * la * d), -1, 1), sa = Math.sqrt(1 - ca * ca), e = ax * ux + ay * uy + az * uz; let nx = ax - e * ux, ny = ay - e * uy, nz = az - e * uz, n = Math.sqrt(nx * nx + ny * ny + nz * nz); if (n < .004) { nx += .004 * (1 - ux * uz); nz += .004; n = Math.sqrt(nx * nx + ny * ny + nz * nz); } nx /= n; ny /= n; nz /= n;
     const kx = (ux * ca + nx * sa) * la, ky = (uy * ca + ny * sa) * la, kz = (uz * ca + nz * sa) * la; qentre(g, 32, ax, ay, az, kx, ky, kz); qmul(g, 36, g, 32, g, 12); qentre(g, 32, bx, by, bz, tx - kx, ty - ky, tz - kz); qmul(g, 40, g, 32, g, 20); qinv(g, 44, g, 0); qmul(q, c * 4, g, 44, g, 36); qinv(g, 44, g, 36); qmul(q, j * 4, g, 44, g, 40); qinv(g, 44, g, 40); qmul(q, p * 4, g, 44, g, 28); }
 }
+// leva a ponta de um membro (coxa-canela-pé ou braço-antebraço-mão) até um ponto do corpo, dobrando para o lado de `dobra`. Com `solta`, a ponta segue o membro em vez de guardar o próprio giro
+const mq = () => new THREE.Quaternion(), P0 = new V3(), P1 = new V3(), P2 = new V3(), P3 = new V3(), Q0 = mq(), Q1 = mq(), Q2 = mq(), Q3 = mq(), Q4 = mq();
+function junta(A, q, r, i, p, w) { // posição e giro de um osso
+  const L = []; for (let j = i; j > 0; j = D.pai[j]) L.push(j); p.set(r[0], r[1], r[2]); w.fromArray(q, 0); while (L.length) { const j = L.pop(); p.add(P3.fromArray(A.T, j * 3).applyQuaternion(w)); w.multiply(Q4.fromArray(q, j * 4)); } return p;
+}
+function alcanca(A, q, r, [c, j, p], alvo, dobra, solta) {
+  junta(A, q, r, c, P0, Q1); Q0.copy(Q1).multiply(Q4.fromArray(q, c * 4).invert()); Q2.copy(Q1).multiply(Q4.fromArray(q, j * 4)); Q3.copy(Q2).multiply(Q4.fromArray(q, p * 4)); P1.fromArray(A.T, j * 3).applyQuaternion(Q1); P2.fromArray(A.T, p * 3).applyQuaternion(Q2);
+  const la = P1.length(), lb = P2.length(), u = alvo.clone().sub(P0), d = clamp(u.length(), Math.abs(la - lb) + .01, (la + lb) * .995); u.normalize(); const e = (la * la + d * d - lb * lb) / (2 * d), n = dobra.clone().addScaledVector(u, -dobra.dot(u)).normalize(), k = n.multiplyScalar(Math.sqrt(Math.max(0, la * la - e * e))).addScaledVector(u, e);
+  Q1.premultiply(Q4.setFromUnitVectors(P1.normalize(), P3.copy(k).normalize())); Q2.premultiply(Q4.setFromUnitVectors(P2.normalize(), u.multiplyScalar(d).sub(k).normalize())); Q4.copy(Q0).invert().multiply(Q1).toArray(q, c * 4); Q4.copy(Q1).invert().multiply(Q2).toArray(q, j * 4); if (!solta) Q4.copy(Q2).invert().multiply(Q3).toArray(q, p * 4);
+}
 const RODA = { idle: ['parado', 'parado2', 'olha', 'espera'], fala: ['fala', 'fala2', 'fala3'], ouve: ['ouve', 'ouve', 'parado2', 'ri'] }, CLIPE = { fone: 'fone', oi: 'oi', banco: 'senta', ouve: 'ouve' }, COD = { air: 1, fall: 1, sit: 1, moto: 1, glide: 1, swim: 1, aim: 1, up: 1, down: 1, dance: 1 };
 let ti, tj, tr = new Float32Array(3), foneG, foneM;
 export class Human {
@@ -168,11 +181,20 @@ export class Human {
   }
   curva(i, a, ax = 2) { const g = G_, q = this.b; g[52] = g[53] = g[54] = 0; g[52 + ax] = S(a / 2) * SG[ax]; g[55] = Math.cos(a / 2); qmul(g, 56, q, i * 4, g, 52); for (let k = 0; k < 4; k++) q[i * 4 + k] = g[56 + k]; }
   codigo(st, dt, first) { const o = this.o, a = this.a, b = this.at; pose(b, st, this.ph, o); const k = first ? 1 : 1 - Math.exp(-dt * (this.punch > 0 ? 28 : 9)); for (let i = 0; i < N; i++) a[i] += (b[i] - a[i]) * k; }
+  // sentado num carro fechado: quadril na almofada, sola no assoalho, mãos no volante ou nas coxas. As medidas do lugar vêm do carro (frota/index.js)
+  noCarro(l, dt, novo) {
+    const A = this.A, o = this.o, e = 1 / (this.look.s || 1), q = this.b, r = this.rb, [cx, , cz] = l.em, X = new V3(), Y = new V3(); o.lugar = l; this.codigo('carro', dt, novo); converte(this.a, A, q, r); r[0] = 0; r[1] = (l.quadril - Math.max(0, 1 / e - 1) * .9) * e; r[2] = 0;
+    for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, [px, py, pz] = l.pe; alcanca(A, q, r, M.pe[i], X.set(s * px * e, py * e + A.L.h, (pz - cz) * e), Y.set(s * .12, 1, .3)); }
+    for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, m = M['ombro' + (i ? 'R' : 'L')].slice(1, 4);
+      if (l.volante) { const [vx, vy, vz, R] = l.volante, g = (i ? Math.PI - .30 : .30) - this.a[8] / .35 * .85, c = Math.cos(g) * (R + .025), h = Math.sin(g) * (R + .012); X.set((vx + c - cx) * e + s * .012, (vy + h * .864) * e - .035, (vz + h * .503 - cz) * e - .085); alcanca(A, q, r, m, X, Y.set(s * .75, -1, -.1), 1); }
+      else { junta(A, q, r, M.pe[i][0], X, Q0); junta(A, q, r, M.pe[i][1], Y, Q0); X.lerp(Y, .60); X.y += A.k === SAIA ? .15 : .095; X.x += s * .01; alcanca(A, q, r, m, X, Y.set(s * .8, -.5, -.6), 1); } }
+  }
   parte(L, w = 1) { for (const l of L) for (const i of l) mistura(this.b, this.b, ti, w, i * 4); } // cola em b uma parte do corpo que está em ti
   update(dt, st, speed = 0, p = {}) {
     this.time += dt; const o = this.o, A = this.A; let v = speed / (this.look.s || 1); const ry = this.g.rotation.y, gi = clamp(Math.abs(wrapA(ry - this.ry)) / Math.max(dt, .001), 0, 6); this.ry = ry; this.giro = lerp(this.giro || 0, gi, 1 - Math.exp(-dt * 8)); o.time = this.time; o.steer = p.steer; o.pitch = p.pitch; o.carry = 0; o.punch = 0;
     if (st === 'idle' && this.giro > .7) { st = 'walk'; v = .30 + this.giro * .09; } // vira pisando, sem girar no próprio eixo
     if (st === 'idle' && !this.jog && this.acena && this.dist < 3.4 && this.ac === undefined) this.ac = this.clip('oi').dur - .4; if (this.ac > 0) { this.ac -= dt; if (st === 'idle') st = 'oi'; } else if (this.dist > 14) this.ac = undefined;
+    if (this.look.hat === 'palha' && this.hat) this.hat.visible = !p.lugar; // a aba larga não cabe debaixo do teto
     const novo = st !== this.st; this.st = st; const an = st === 'walk' || st === 'run'; if (st !== 'idle' && st !== 'chat') this.L = 0;
     if (an) { this.vv = lerp(this.vv < .2 ? v : this.vv, v, 1 - Math.exp(-dt * 12)); this.muda('anda', this.ch === 'air' ? .15 : .22); this.gait(Math.max(.25, this.vv), dt); if (this.look.fone && this.vv < 1.8) { amostra(this.clip('fone'), this.time, A, ti, tr); this.parte([M.ombroR]); } }
     else {
@@ -180,8 +202,9 @@ export class Human {
       if (st === 'idle' && this.look.fone) st = 'fone'; let c;
       if (st === 'idle') c = this.roda('idle', dt); else if (st === 'chat') { const f = (this.time * .11 + (this.vez ?? this.k)) % 1 < (this.vez === undefined ? .6 : .5); c = this.roda(f ? 'fala' : 'ouve', dt); } else if (CLIPE[st]) { if (novo) this.t = st === 'oi' ? 0 : this.time; else this.t += dt; c = this.clip(CLIPE[st]); this.muda(st, .35); }
       if (c) { amostra(c, this.t, A, this.b, this.rb); this.rb[1] -= st === 'banco' ? 0 : A.sola[c.nome.slice(2)]; if (st === 'banco') this.rb[1] += .02; }
-      else if (st === 'sit' && !p.carro) { this.muda('sit', .3); amostra(this.clip('senta'), this.time, A, this.b, this.rb); this.codigo('sit', dt, novo); converte(this.a, A, ti, tr); this.parte([M.ombroL, M.ombroR]); this.rb[1] = ASS; this.rb[2] = 0; }
-      else { const s = COD[st] ? st : 'air'; this.muda(p.carro ? 'carro' : s, s === 'down' ? .22 : s === 'air' ? .14 : .25); this.codigo(s, dt, novo); if (p.carro) { this.a[1] = -.05; this.a[4] = .02; this.a[0] = -.065; this.a[19] = this.a[23] = .52; this.a[17] = this.a[21] = -1.38; this.a[20] = this.a[24] = -.05; } converte(this.a, A, this.b, this.rb); if (s === 'sit' || s === 'moto') this.rb[1] += ASS - A.hq; }
+      else if (st === 'sit' && p.lugar) { this.muda('carro', .25); this.noCarro(p.lugar, dt, novo); }
+      else if (st === 'sit') { this.muda('sit', .3); amostra(this.clip('senta'), this.time, A, this.b, this.rb); this.codigo('sit', dt, novo); converte(this.a, A, ti, tr); this.parte([M.ombroL, M.ombroR]); this.rb[1] = ASS; this.rb[2] = 0; }
+      else { const s = COD[st] ? st : 'air'; this.muda(s, s === 'down' ? .22 : s === 'air' ? .14 : .25); this.codigo(s, dt, novo); converte(this.a, A, this.b, this.rb); if (s === 'moto') this.rb[1] += ASS - A.hq; }
     }
     if (p.carry) { o.carry = 1; pose(this.at, 'air', 0, o); converte(this.at, A, ti, tr); this.parte([M.ombroL, M.ombroR]); }
     if (this.punch > 0) { this.punch = Math.max(0, this.punch - dt * 2.8); o.punch = this.punch; o.ph = this.pL; pose(this.at, 'aim', 0, o); this.at[17] = this.at[21] = 0; converte(this.at, A, ti, tr); const w = sstep(0, .2, this.punch); this.parte([M.ombroL, M.ombroR, M.torso], w); }

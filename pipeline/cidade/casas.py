@@ -31,12 +31,32 @@ def corpo(p, x0, x1, z0, z1, y1, cor, f=(), d=(), e=(), t=(), y0=None, mat='rebo
     with p.lado('e', x0, x1, z0, z1): parede(p, 0, D, y0, y1, cor, e, mat=mat, suj=suj)
     with p.lado('f', x0, x1, z0, z1): parede(p, 0, w, y0, y1, cor, t, mat=mat, suj=suj)
 def laje(p, x0, x1, z0, z1, y, cor=0x9b9890): p.mat('concreto', cor); p.quad((x0, y, z1), (x1, y, z1), (x1, y, z0), (x0, y, z0))
+def blocos(p, x0, x1, h, c, y0=-.4, e=.16, z=0, bw=.4, bh=.2): # muro de blocos de pedra de verdade: cada bloco com chanfro e tom próprio
+    n = max(1, round((x1 - x0) / (bw * 5))); W = (x1 - x0) / n; m = max(1, round(h / bh)); H_ = h / m; g = .016
+    def f(v):
+        def q():
+            r = np.random.default_rng(v); p.mat('concreto', 0x4f4c48); p.quad((0, y0, 0), (W, y0, 0), (W, h, 0), (0, h, 0)); w = W / 5
+            for j in range(-1, m):
+                for i in range(5 + j % 2):
+                    a, b = max(0, (i - .5 * (j % 2)) * w), min(W, (i + 1 - .5 * (j % 2)) * w); y, Y = max(y0, j * H_), (j + 1) * H_; k = float(r.uniform(.82, 1.12)); c_ = sum(min(255, int((c >> s & 255) * k)) << s for s in (16, 8, 0)); d = float(r.uniform(.022, .042)); p.mat('granito' if v % 7 == 9 else 'concreto', c_, float(r.integers(0, 90)))
+                    A, B, C_, D = (a + .004, y + .004), (b - .004, y + .004), (b - .004, Y - .004), (a + .004, Y - .004); F = [(a + g, y + g), (b - g, y + g), (b - g, Y - g), (a + g, Y - g)]; P = [A, B, C_, D]; p.quad(*((u, t, d) for u, t in F)); [p.quad((*P[t], .003), (*P[(t + 1) % 4], .003), (*F[(t + 1) % 4], d), (*F[t], d)) for t in range(4)]
+        return q
+    for i in range(n): v = i % 3; p.peca(('blo', round(W, 3), h, c, v), x0 + i * W, 0, z - .04, f(v))
+    p.mat('concreto', c); p.quad((x1, y0, z - e), (x0, y0, z - e), (x0, h, z - e), (x1, h, z - e)); [p.quad((x, y0, a), (x, y0, b), (x, h, b), (x, h, a)) for x, a, b in ((x0, z - e, z), (x1, z, z - e))]
+def canteiro(p, x0, x1, z0, z1, n, sem=1, alto=.35, tipos=('azaleia', 'hortensia', 'ligustro', 'extremosa', 'vasocapim')): # jardim cheio e irregular; alto = parte de arvoretas
+    r = np.random.default_rng(sem)
+    for i in range(n):
+        t = tipos[int(r.integers(0, len(tipos)))]; x = x0 + (x1 - x0) * (i + float(r.uniform(.15, .85))) / n; k = dict(ligustro=(.3, .55), extremosa=(.35, .6), azaleia=(.8, 1.5), hortensia=(.8, 1.5), vasocapim=(.9, 1.5)).get(t, (.7, 1.2))
+        if t in ('ligustro', 'extremosa') and r.random() > alto: t, k = 'azaleia', (.8, 1.4)
+        planta(p, t, x, float(r.uniform(z0, z1)), round(float(r.uniform(*k)), 2))
 def mureta(p, x0, x1, h, c, mat='reboco', e=.15, z=0, capa=None, y0=-.5, passo=2.): # muro que acompanha o chão, em panos curtos
+    if mat == 'blocos': blocos(p, x0, x1, h, c, y0, e, z); mat = None
     n = max(1, round((x1 - x0) / passo))
     for i in range(n):
-        a, b = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n; p.mat(mat, c, 11 if mat == 'reboco' else None, x1 - x0, h)
-        p.quad((a, y0, z), (b, y0, z), (b, h, z), (a, h, z), [(a, y0), (b, y0), (b, h), (a, h)]); p.quad((b, y0, z - e), (a, y0, z - e), (a, h, z - e), (b, h, z - e), [(b, y0), (a, y0), (a, h), (b, h)]); p.mat('concreto' if capa is None else 'reboco', capa or 0xb0aba0); p.cx(a, b, h, h + .045, z - e - .025, z + .025, 0, 'b' + ('' if i == 0 else 'e') + ('' if i == n - 1 else 'd'))
-    for x, s in ((x0, -1), (x1, 1)): p.mat(mat, c, 11 if mat == 'reboco' else None, 9, h); a, b = (z - e, z) if s < 0 else (z, z - e); p.quad((x, y0, a), (x, y0, b), (x, h, b), (x, h, a))
+        a, b = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n; 
+        if mat: p.mat(mat, c, 11 if mat == 'reboco' else None, x1 - x0, h); p.quad((a, y0, z), (b, y0, z), (b, h, z), (a, h, z), [(a, y0), (b, y0), (b, h), (a, h)]); p.quad((b, y0, z - e), (a, y0, z - e), (a, h, z - e), (b, h, z - e), [(b, y0), (a, y0), (a, h), (b, h)])
+        p.mat('concreto' if capa is None else 'reboco', capa or 0xb0aba0); p.cx(a, b, h, h + .045, z - e - .025, z + .025, 0, 'b' + ('' if i == 0 else 'e') + ('' if i == n - 1 else 'd'))
+    for x, s in ((x0, -1), (x1, 1)) if mat else (): p.mat(mat, c, 11 if mat == 'reboco' else None, 9, h); a, b = (z - e, z) if s < 0 else (z, z - e); p.quad((x, y0, a), (x, y0, b), (x, h, b), (x, h, a))
 def grade_(p, x0, x1, y0, y1, c, z=0, passo=.12, tipo='v', post=2., vara=.012): # v barras em pé; h réguas deitadas; q quadros com tela
     n = max(1, round((x1 - x0) / post)); w = (x1 - x0) / n
     def f():

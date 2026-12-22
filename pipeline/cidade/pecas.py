@@ -12,7 +12,7 @@ def parede(p, x0, x1, y0, y1, cor, vs=(), z=0, mat='reboco', suj=1., base=1, top
     if topo: ti.append(('topo', y1 - y0, suj))
     for v in vs:
         if v['t'] in 'jibl' and v['y'] > .3: ti.append(('peitoril', v['x'] - x0, v['x'] + v['w'] - x0, v['y'] - y0, suj))
-    it = p.item(x1 - x0, y1 - y0, ti); p.mat(mat, cor, int(p.R.integers(0, 90)) if mat in ('reboco', 'casca') else None, x1 - x0, y1); P, U, Lm, F = [], [], [], []
+    it = p.item(x1 - x0, y1 - y0, ti); p.mat(mat, cor, int(p.R.integers(0, 90)) if mat in ('reboco', 'casca') else None, x1 - x0, y1 if suj > 1.2 else 99); P, U, Lm, F = [], [], [], []
     def cel(a, b, ya, yb):
         if yb - ya < .004 or b - a < .002: return
         k = len(P)

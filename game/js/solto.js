@@ -14,7 +14,7 @@ export function derruba(s, v) {
   const i = s.obj, L = i && LEVE[i[0]], V0 = v.speed; if (!L || V0 < L[4] || v.kind === 'bici' && L[0] > 5) return 0; if (vivos.length > 40) volta(vivos[0]);
   s.off = 1; tiraPeca(i); const o = cria(i, L); o.s = s; vivos.push(o); const m = v.mass, q = m / (m + o.kg), dx = s.x - v.x, dz = s.z - v.z, c = Math.cos(v.yaw), n = Math.sin(v.yaw), lado = clamp((dx * c - dz * n) / v.hx, -1, 1), k = V0 * q * 1.12; // sai na frente e um pouco para o lado em que foi pego
   forca(o, s.x, i[2] + Math.min(.55, o.hc * 1.4), s.z, v.vx * q * 1.1 + c * lado * k * .28, .9 + V0 * .13, v.vz * q * 1.1 - n * lado * k * .28); o.w.x += (Math.random() - .5) * 3; o.w.y += (Math.random() - .5) * 5; o.w.z += (Math.random() - .5) * 3;
-  if (!v.remoto) { v.vx *= q; v.vz *= q; if (o.kg > 5) v.hurt(.004); if (v.moto && o.kg > 10 && V0 > 7) v.cai(); } if (v.near) { sfx.crash(o.kg > 5 ? clamp(V0 * .35, 1.5, 6) : 1.2); if (o.kg > 5) fx.sparks(s.x, i[2] + .4, s.z, 3); if (v === G.P?.car) G.shake = Math.max(G.shake || 0, o.kg > 5 ? .12 : .03); } return 1;
+  if (!v.remoto) { v.vx *= q; v.vz *= q; if (o.kg > 5) v.hurt(.004); if (v.moto && o.kg > 10 && V0 > 7) v.cai(); } if (v.near) { o.kg > 5 ? sfx.crash(clamp(V0 * .35, 1.5, 6), s.x, i[2] + .4, s.z) : sfx.baque(s.x, i[2] + .3, s.z, .5); if (o.kg > 5) fx.sparks(s.x, i[2] + .4, s.z, 3); if (v === G.P?.car) G.shake = Math.max(G.shake || 0, o.kg > 5 ? .12 : .03); } return 1;
 }
 function volta(o) { const k = vivos.indexOf(o); if (k >= 0) vivos.splice(k, 1); G.sc.remove(o.m); o.m.dispose(); o.s.off = 0; devolvePeca(o.i); }
 export const solto = {

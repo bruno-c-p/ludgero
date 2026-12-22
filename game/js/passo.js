@@ -5,10 +5,10 @@ const { sin, cos, sqrt, hypot, exp, PI, atan2, acos, abs, min, max } = Math, PI2
 let chao = null; export const poeChao = f => { chao = f; }; // altura do chão em (x, z) perto de y
 
 // ---------- quatérnios soltos ----------
-const mul = (o, a, b) => { const x = a[0], y = a[1], z = a[2], w = a[3], X = b[0], Y = b[1], Z = b[2], W = b[3]; o[0] = w * X + x * W + y * Z - z * Y; o[1] = w * Y - x * Z + y * W + z * X; o[2] = w * Z + x * Y - y * X + z * W; o[3] = w * W - x * X - y * Y - z * Z; return o; };
-const inv = (o, a) => { o[0] = -a[0]; o[1] = -a[1]; o[2] = -a[2]; o[3] = a[3]; return o; };
-const rot = (o, q, x, y, z) => { const a = q[0], b = q[1], c = q[2], w = q[3], u = 2 * (b * z - c * y), v = 2 * (c * x - a * z), t = 2 * (a * y - b * x); o[0] = x + w * u + b * t - c * v; o[1] = y + w * v + c * u - a * t; o[2] = z + w * t + a * v - b * u; return o; };
-const eixo = (o, x, y, z, a) => { const s = sin(a / 2); o[0] = x * s; o[1] = y * s; o[2] = z * s; o[3] = cos(a / 2); return o; };
+export const mul = (o, a, b) => { const x = a[0], y = a[1], z = a[2], w = a[3], X = b[0], Y = b[1], Z = b[2], W = b[3]; o[0] = w * X + x * W + y * Z - z * Y; o[1] = w * Y - x * Z + y * W + z * X; o[2] = w * Z + x * Y - y * X + z * W; o[3] = w * W - x * X - y * Y - z * Z; return o; };
+export const inv = (o, a) => { o[0] = -a[0]; o[1] = -a[1]; o[2] = -a[2]; o[3] = a[3]; return o; };
+export const rot = (o, q, x, y, z) => { const a = q[0], b = q[1], c = q[2], w = q[3], u = 2 * (b * z - c * y), v = 2 * (c * x - a * z), t = 2 * (a * y - b * x); o[0] = x + w * u + b * t - c * v; o[1] = y + w * v + c * u - a * t; o[2] = z + w * t + a * v - b * u; return o; };
+export const eixo = (o, x, y, z, a) => { const s = sin(a / 2); o[0] = x * s; o[1] = y * s; o[2] = z * s; o[3] = cos(a / 2); return o; };
 const entre = (o, ax, ay, az, bx, by, bz) => { const l = 1 / sqrt((ax * ax + ay * ay + az * az) * (bx * bx + by * by + bz * bz)), x = (ay * bz - az * by) * l, y = (az * bx - ax * bz) * l, z = (ax * by - ay * bx) * l, w = 1 + (ax * bx + ay * by + az * bz) * l, n = 1 / sqrt(x * x + y * y + z * z + w * w); o[0] = x * n; o[1] = y * n; o[2] = z * n; o[3] = w * n; return o; };
 const pega = (o, q, i) => { i *= 4; o[0] = q[i]; o[1] = q[i + 1]; o[2] = q[i + 2]; o[3] = q[i + 3]; return o; }, larga = (q, i, a) => { i *= 4; q[i] = a[0]; q[i + 1] = a[1]; q[i + 2] = a[2]; q[i + 3] = a[3]; };
 const v4 = () => new Float32Array(4), t0 = v4(), t1 = v4(), t2 = v4(), t3 = v4(), qm = v4(), qr = v4();
@@ -18,7 +18,7 @@ const v4 = () => new Float32Array(4), t0 = v4(), t1 = v4(), t2 = v4(), t3 = v4()
 const APOIO = .09, DUTY = .245, FR = .37, TR = -.45; // toca o chão, quanto dura, onde a ponta pisa e onde larga (m do quadril)
 export const DISPARA = { v: 7.2, dur: (FR - TR) / DUTY / 7.2, n: 32 };
 //          fase, z,    y,   ponta do pé para baixo (rad)
-const VOO = [[.43, -.66, .43, 1.25], [.52, -.52, .60, 1.35], [.62, -.17, .62, 1.0], [.72, .20, .55, .55], [.83, .46, .43, .12], [.93, .53, .28, -.12], [1.02, .45, .165, -.10]];
+const VOO = [[.43, -.60, .37, 1.35], [.52, -.43, .53, 1.35], [.62, -.17, .53, 1.0], [.72, .10, .43, .60], [.83, .37, .30, .15], [.93, .49, .21, -.12], [1.02, .44, .145, -.10]];
 const herm = (a, b, ma, mb, u) => { const u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * a + (u3 - 2 * u2 + u) * ma + (3 * u2 - 2 * u3) * b + (u3 - u2) * mb; };
 const pitchApoio = u => lerp(-.06, .10, sstep(0, .25, u)) + 1.0 * sstep(.38, 1.05, u); // calcanhar sobe rolando na ponta
 function apoio(L, u, o) { const f = pitchApoio(u), bz = lerp(FR, TR, u), hb = L.hb, dh = L.h - hb; o[0] = bz + dh * sin(f) - L.t * cos(f); o[1] = hb + dh * cos(f) + L.t * sin(f); o[2] = f; return o; }
@@ -83,6 +83,7 @@ export class Peso {
     const af = this.ax * sy + this.az * cy, al = this.ax * cy - this.az * sy, ca = clamp(this.v * this.giro, -16, 16), alvoF = clamp(af * .030, -.24, .22), alvoL = clamp((modo === 2 ? ca : al * .5) * .026, -.30, .30); { const w = 11; this.ux += ((alvoF - this.lx) * w * w - 1.75 * w * this.ux) * dt; this.lx += this.ux * dt; this.uz += ((alvoL - this.lz) * w * w - 1.75 * w * this.uz) * dt; this.lz += this.uz * dt; } this.lx = clamp(this.lx, -.32, .3); this.lz = clamp(this.lz, -.36, .36);
     // onde a pose põe cada pé, no espaço do corpo
     const F = PES; for (let l = 0; l < 2; l++) lePe(A, q, r, o.pe[l], F[l]);
+    if (o.ginga) o.ginga.aplica(q, r, I, o.pai);
     // inclina o corpo todo a partir do chão
     this.tomba(q, r, I);
     r[1] += this.dy / s;
@@ -96,13 +97,13 @@ export class Peso {
         else { if (!f.on) { f.on = 1; f.x = ax; f.z = az; f.ya = this.ya + f.oa; f.novo = 1; } f.ox = f.x - wx; f.oz = f.z - wz; f.oa = wrapA(f.ya - this.ya); const d = hypot(f.ox, f.oz), g = P[1 - l], alto = f.novo && p.by > .10 && o.novo < .3, falta = alto ? 9 : max(d / .075, abs(f.oa) / .42); f.falta = falta; if (falta > 1 && !g.t && !(g.falta > falta && g.on) || d > .55 && !g.t) { f.t = 1e-3; f.sx = f.x; f.sz = f.z; f.sa = f.oa; f.d = clamp(.20 + d * .22, .2, .34); f.h = clamp(.025 + d * .16, .03, .11); f.on = 0; } f.novo = 0; ax = f.x; az = f.z; }
       } else { // andando: a ponta do pé trava no apoio e a sobra some no ar
         this.leva = 0; f.t = 0; f.falta = 0; const d0 = f.on ? hypot(f.x - wx, f.z - wz) : 0; // o pé de apoio só larga quando a perna já ficou para trás
-        if (c[l] > .5 && d0 < .3 || f.on && p.by < .065 && d0 < .24) { if (!f.on) { f.on = 1; f.x = ax; f.z = az; f.ya = this.ya + f.oa; } f.ox = f.x - wx; f.oz = f.z - wz; f.oa = clamp(wrapA(f.ya - this.ya), -.9, .9); } else { f.on = 0; const k = exp(-dt * 12); f.ox *= k; f.oz *= k; f.oa *= k; sobe = min(.07, max(hypot(f.ox, f.oz) * .4, abs(f.oa) * .06)); } ax = wx + f.ox; az = wz + f.oz;
+        if (c[l] > .5 && d0 < .3 || f.on && p.by < .065 && d0 < .24) { if (!f.on) { f.on = 1; f.x = ax; f.z = az; f.ya = this.ya + f.oa; } f.ox = f.x - wx; f.oz = f.z - wz; f.oa = clamp(wrapA(f.ya - this.ya), -.9, .9); } else { f.solto = f.on ? 0 : (f.solto || 0) + dt; f.on = 0; const k = exp(-dt * min(12, 3 + f.solto * 110)); f.ox *= k; f.oz *= k; f.oa *= k; sobe = min(.07, max(hypot(f.ox, f.oz) * .4, abs(f.oa) * .06)); } sobe = f.sob = (f.sob || 0) + (sobe - (f.sob || 0)) * (1 - exp(-dt * (sobe > (f.sob || 0) ? 28 : 11))); ax = wx + f.ox; az = wz + f.oz; // entra e sai macio, senão o joelho dá um tranco quando o pé larga o chão
       }
       let gh = 0; if (chao && o.perto) { gh = clamp(chao(ax, az, this.py + .55) - this.py, -.38, .38); if (o.fora) gh = 0; } const kg = 1 - exp(-dt * (gh > f.gh ? 26 : 16)); f.gh += (gh - f.gh) * kg; f.sobe = sobe; f.lx = (f.ox * cy - f.oz * sy) / s; f.lz = (f.ox * sy + f.oz * cy) / s; if (tr || f.on) desce = min(desce, f.gh);
     }
     this.baixa += (desce - this.baixa) * (1 - exp(-dt * 12)); r[1] += (this.de < 0 ? min(this.de, this.baixa) : this.de + this.baixa) / s; // degrau e pé de baixo pedem a mesma descida: conta uma vez só
-    // alcance: abaixa o quadril até os dois pés chegarem
-    let falta = 0; for (let l = 0; l < 2; l++) { const f = P[l], p = F[l]; alvo(this, f, p, s); quadril(A, q, r, o.pe[l], CX); const L = (p.la + p.lb) * .992, dx = p.tx - CX[0], dz = p.tz - CX[2], hz = dx * dx + dz * dz, dy = CX[1] - p.ty; if (hz < L * L) falta = max(falta, dy - sqrt(L * L - hz)); } this.alc = (this.alc || 0) + (min(falta, modo === 2 ? .035 : .17) - (this.alc || 0)) * (1 - exp(-dt * 20)); r[1] -= this.alc;
+    // alcance: abaixa o quadril até os dois pés chegarem, ou sobe até a perna de apoio quase esticar (a captura anda agachada)
+    let falta = 0, sobra = 9; for (let l = 0; l < 2; l++) { const f = P[l], p = F[l]; alvo(this, f, p, s); quadril(A, q, r, o.pe[l], CX); const L = (p.la + p.lb) * (modo === 2 ? .996 : .992), dx = p.tx - CX[0], dz = p.tz - CX[2], hz = dx * dx + dz * dz, dy = CX[1] - p.ty; if (hz < L * L) falta = max(falta, dy - sqrt(L * L - hz)); f.tc = modo === 2 && c[l] > .3 ? (f.tc || 0) + dt : 0; if (f.tc) { const M = (p.la + p.lb) * (.9945 - .0085 * sin(PI * clamp(f.tc / .24))); /* o joelho cede ao receber o peso */ sobra = min(sobra, sqrt(max(0, M * M - hz)) - dy); } } if (modo === 2 && !falta && sobra < 9) falta = -clamp(sobra, 0, .034) * (1 - .6 * sstep(2, 3.2, this.v)); this.alc = (this.alc || 0) + (min(falta, modo === 2 ? .035 : .17) - (this.alc || 0)) * (1 - exp(-dt * 20)); r[1] -= this.alc;
     for (let l = 0; l < 2; l++) perna(A, q, r, o.pe[l], F[l]);
   }
   tomba(q, r, I) { if (abs(this.lx) + abs(this.lz) < .002) return; eixo(t0, 1, 0, 0, this.lx); eixo(t1, 0, 0, 1, -this.lz); mul(qr, t0, t1); rot(t2, qr, r[0], r[1], r[2]); r[0] = t2[0]; r[1] = t2[1]; r[2] = t2[2]; pega(t0, q, 0); mul(t1, qr, t0); larga(q, 0, t1); this.torce(q, I.Neck, -this.lx * .45, this.lz * .5); }

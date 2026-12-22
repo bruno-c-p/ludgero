@@ -26,5 +26,5 @@ export const mundo = {
     const t = side(-420, 2100); põe('trator', t.x, t.z, t.yaw);
   },
   marcas() { G.marks = G.cars.filter(v => v.fix && !v.drv).map(v => ({ x: v.x, z: v.z, sq: 1, s: 6, c: '#e8ece6', l: LETRA[v.fix], n: '' })); },
-  update(dt) { if ((this.t -= dt) > 0) return; this.t = 2; for (const v of G.cars) if (v.fix && v.dmg >= 1 && Math.hypot(v.x - G.P.pos[0], v.z - G.P.pos[2]) > 200) { v.keep = 0; v.fix = 0; this.veiculos(); break; } this.marcas(); },
+  update(dt) { if ((this.t -= dt) > 0) return; this.t = 2; for (const v of G.cars) if (v.fix && !v.remoto && v.dmg >= 1 && Math.hypot(v.x - G.P.pos[0], v.z - G.P.pos[2]) > 200) { v.keep = 0; v.fix = 0; this.veiculos(); break; } this.marcas(); },
 };

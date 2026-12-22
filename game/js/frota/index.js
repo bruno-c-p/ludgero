@@ -1,4 +1,4 @@
-// Fusca do jogo, modelado por código em pipeline/frota (npm run assa grava data/frota/fusca.bin.gz).
+// Fusca do jogo, modelado por código em pipeline/frota (npm run assa grava data/frota/fusca.bin).
 //   await Frota.carrega();                       no carregamento, antes do primeiro carro
 //   const m = Frota.mkFusca(cor, semente);       mesmo formato que mkCar devolve: { g, body, wheels, u, S, mats, perto, seat, hx, hz, h }
 //   Frota.reflexo(R, cena, pos, [grupos]);       uma face da rua por chamada; a cada seis, troca o reflexo da lataria
@@ -42,8 +42,8 @@ function placas() {
 }
 // ---------- malhas ----------
 let G = null, EIXO = null;
-export async function carrega(url = new URL('../../data/frota/fusca.bin.gz', import.meta.url)) {
-  if (G) return; const r = await fetch(url); if (!r.ok) throw Error('fusca.bin.gz: ' + r.status); const z = await r.arrayBuffer(), gz = new Uint8Array(z, 0, 2), b = gz[0] === 31 && gz[1] === 139 ? await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : z, n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, A = {};
+export async function carrega(url = new URL('../../data/frota/fusca.bin', import.meta.url)) {
+  if (G) return; const r = await fetch(url); if (!r.ok) throw Error('fusca.bin: ' + r.status); const z = await r.arrayBuffer(), gz = new Uint8Array(z, 0, 2), b = gz[0] === 31 && gz[1] === 139 ? await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : z, n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, A = {};
   for (const q of J.pecas) {
     const g = new THREE.BufferGeometry(), P = new Int16Array(b, o + q.p, q.n * 4), at = (a, t) => new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(a, 4), t, 0, true);
     // a posição vira metro na própria malha: colisor, sombra e recorte de câmera leem a geometria sem saber da escala

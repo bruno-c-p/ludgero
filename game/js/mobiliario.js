@@ -7,7 +7,7 @@ import { trecho, rebaixo, donoDe } from './piso.js';
 
 // ---------- atlas: nomes de rua, placas e propaganda ----------
 const AW = 2048, AH = 3072, NL = 60, PY = 1860, OY = 2376, nomes = new Map();
-const OUT = [['CUCA DA OMA', 'Quentinha todo dia, das 6h às 19h', '#c8371f', '#ffe9b8'], ['MÓVEIS TORA', 'Sob medida. Pra durar mais que tu.', '#214a34', '#f4e7c4'], ['INTERNET DO VALE', 'Fibra até na roça', '#143d78', '#ffffff'], ['AGRO VACA FELIZ', 'Ração, sal e conversa boa', '#e0a911', '#3a2408']];
+const OUT = [['PADARIA', 'Cuca quentinha todo dia, das 6h às 19h', '#c8371f', '#ffe9b8'], ['MÓVEIS', 'Sob medida', '#214a34', '#f4e7c4'], ['INTERNET', 'Fibra até na roça', '#143d78', '#ffffff'], ['AGROPECUÁRIA', 'Ração, sal e sementes', '#e0a911', '#3a2408']];
 function atlas() {
   W.roads.forEach(r => { if (r.u && r.n && !nomes.has(r.n)) nomes.set(r.n, nomes.size); });
   return canvasTex(AW, AH, g => {

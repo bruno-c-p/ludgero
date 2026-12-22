@@ -1,11 +1,11 @@
 // Sandbox: veículos que ficam sempre à mão pela cidade e marcas discretas no mapa. Sem missões.
-import { clamp } from './core.js'; import { W, surf, along, nearestRoad } from './world.js'; import { G, Veh } from './veh.js'; import { LM } from './landmarks.js'; import { CORES_GOL } from './frota/index.js';
+import { clamp } from './core.js'; import { W, surf, along, nearestRoad } from './world.js'; import { G, Veh } from './veh.js'; import { LM } from './landmarks.js'; import { FROTA } from './frota/catalogo.js'; import { CORES as CORES_GOL } from './frota/gol.js';
 const side = (x, z) => {
   const n = nearestRoad(x, z, r => r.car && r.c !== 'service' && r.c !== 'unknown'), q = along(n.r, clamp(n.t, 5, Math.max(5, n.r.len - 5))), o = n.r.w / 2 - 1;
   const a = (x - q[0]) * -q[3] + (z - q[1]) * q[2] > 0 ? 1 : -1;
   return { x: q[0] - q[3] * o * a, z: q[1] + q[2] * o * a, yaw: Math.atan2(q[2] * a, q[3] * a) };
 };
-const LETRA = { fusca: 'F', gol: 'G', moto: 'M', bici: 'b', bici2: 'b' };
+const LETRA = { ...Object.fromEntries(Object.entries(FROTA).map(([k, c]) => [k, c.letra])), moto: 'M', bici: 'b', bici2: 'b' };
 export const mundo = {
   L: {}, t: 0,
   init() {

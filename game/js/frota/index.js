@@ -6,6 +6,10 @@ import { THREE, U, hook } from '../core.js';
 export const CORES = { branco: 0xe8e4d6, bege: 0xd6c7a0, azul: 0x3b7f9e, marinho: 0x1f3355, verde: 0x5f7f5a, vermelho: 0x9c2420, amarelo: 0xd9a51c, laranja: 0xc2581d, marrom: 0x5b3a26, cinza: 0x8c9194, preto: 0x15161a };
 export const FICHA = { nome: 'Fusquinha', L: 4.0, w: .77, wb: 2.4, zf: 1.267, r: .322, tw: .142, y0: .30, h: 1.5, v: 36, acc: 3.2, grip: .9, m: 820, fusca: 1, gl: [-1.3, .74], sg: [-.95, .6], hx: .77, idade: .5, cols: Object.values(CORES) };
 export const NIVEL = { detalhe: 7, rua: 27, longe: 70 }; // metros em que cada malha cede a vez à mais leve
+// onde cada um senta, em metros do carro: em = raiz do corpo (x, chão, z do quadril); quadril = altura; costas = quanto deita; curva = quanto a coluna fecha;
+// pe = [afastamento, assoalho, z do tornozelo, ponta para cima]; volante = [x, y, z, raio]. 0 dirige, os outros são carona
+const frente = x => ({ em: [x, 0, -.13], quadril: .505, costas: .32, curva: .32, pe: [.10, .272, .56, .35] }), tras = x => ({ em: [x, 0, -.73], quadril: .48, costas: .42, curva: .60, pe: [.10, .256, -.32, 0] });
+export const LUGARES = [{ ...frente(.29), volante: [.30, .955, .30, .195] }, frente(-.29), tras(.27), tras(-.27)];
 const VP = 'attribute vec4 aP; varying vec4 vP; varying vec3 vCar; varying vec4 vCor;', VB = 'vP=aP; vCar=position; vCor=aCor;';
 const FP = `varying vec4 vP; varying vec3 vCar; varying vec4 vCor; uniform vec3 uC; uniform float uBr,uHL,uRe,uDmg,uSi,uIda; uniform vec2 uPi; uniform vec4 uPlaca; uniform sampler2D uPlacas;
 float R=.5,Me=0.,CC=0.; vec3 Em=vec3(0.);
@@ -62,7 +66,7 @@ export function mkFusca(cor, sd = Math.random() * 9, { placa } = {}) {
   // ordem das rodas igual à do jogo: dianteiras primeiro. children[0] gira em X, o grupo esterça em Y
   const wheels = [[1, EIXO.xd, EIXO.zd], [-1, EIXO.xd, EIXO.zd], [1, EIXO.xt, EIXO.zt], [-1, EIXO.xt, EIXO.zt]].map(([s, x, z]) => { const w = new THREE.Group(), l = dois(malha(G.roda0, mp), malha(G.roda1, mp)); if (s < 0) l.rotation.y = Math.PI; w.add(l); w.position.set(s * x, EIXO.r, z); w.r = EIXO.r; perto.add(w); return w; });
   const L = new THREE.LOD(), n1 = new THREE.Group(), n2 = new THREE.Group(); n1.add(malha(G.inteiro1, ml), malha(G.vidro1, mv, 1)); n2.add(malha(G.inteiro2, ml), malha(G.vidro2, mv, 1)); L.addLevel(perto, 0); L.addLevel(n1, NIVEL.rua, .06); L.addLevel(n2, NIVEL.longe, .06); g.add(L); n1.add(sombra()); n2.children[0].castShadow = true;
-  return { g, body, wheels, u, S, type: 'fusca', mats: [mp, mv, ml], perto, seat: [.29, -.36, -.12], hx: S.hx, hz: S.L / 2, h: S.h };
+  return { g, body, wheels, u, S, type: 'fusca', mats: [mp, mv, ml], perto, seat: LUGARES[0].em, lugares: LUGARES, hx: S.hx, hz: S.L / 2, h: S.h };
 }
 // ---------- reflexo da rua ----------
 let cubo = null, alvo = null, pm = null, rt = null, face = 0;

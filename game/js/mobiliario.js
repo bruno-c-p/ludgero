@@ -85,7 +85,9 @@ const PECAS = {
 
 // ---------- colocação ----------
 const M4 = new THREE.Matrix4(), cel = new Map(), C = 32, LISTA = []; let MAT, tipos = [], fol; const cabos = [];
-function poe(t, x, y, z, a, iT, esc = 1) { const D = PECAS[t], i = [t, x, y, z, Math.sin(a) * esc, Math.cos(a) * esc, iT || Z4, esc], k = Math.floor(x / C) + ',' + Math.floor(z / C); (cel.get(k) || cel.set(k, []).get(k)).push(i); LISTA.push(i); if (D.solido) addSolid({ x, z, r: D.solido, base: y - 1, top: y + D.alt, soft: D.leve }); return i; }
+function poe(t, x, y, z, a, iT, esc = 1) { const D = PECAS[t], i = [t, x, y, z, Math.sin(a) * esc, Math.cos(a) * esc, iT || Z4, esc], k = Math.floor(x / C) + ',' + Math.floor(z / C); (cel.get(k) || cel.set(k, []).get(k)).push(i); LISTA.push(i); if (D.solido) addSolid({ x, z, r: D.solido, base: y - 1, top: y + D.alt, soft: D.leve, obj: i }); return i; }
+// solto.js tira a peça do lugar quando um carro a leva, e devolve depois
+export function tiraPeca(i) { const l = cel.get(Math.floor(i[1] / C) + ',' + Math.floor(i[3] / C)), k = l ? l.indexOf(i) : -1; if (k >= 0) l.splice(k, 1); atual = null; } export function devolvePeca(i) { cel.get(Math.floor(i[1] / C) + ',' + Math.floor(i[3] / C))?.push(i); atual = null; }
 const Z4 = [0, 0, 0, 0];
 export function postes() { // mesma conta dos postes em buildings.js; só vale onde o poste existe
   const o = []; for (const r of W.roads) if (r.u && !r.b && r.len > 12) { const s = r.c === 'residential' ? (hash2(r.i, 1) < .5 ? 1 : -1) : 1, n = Math.max(1, Math.round(r.len / 32)); let pv = null; for (let i = 0; i <= n; i++) { const d = clamp(r.len * i / n, 5, r.len - 5), [x, z, tx, tz] = along(r, d), q = (r.w / 2 + .6) * s, X = x - tz * q, Z = z + tx * q; if (!near(X, Z).some(b => b.pole && Math.hypot(b.x - X, b.z - Z) < .3)) { pv = null; continue; } const p = { x: X, z: Z, y: H(X, Z), tx, tz, s, r, i, d, pv }; o.push(p); if (pv) pv.prox = 1; pv = p; } } return o;
@@ -146,5 +148,5 @@ export function mobiliario(cam) {
   for (const o of cabos) { const b = o.geometry.boundingSphere; o.visible = b.center.distanceTo(cam) - b.radius < 110; }
   for (const t of tipos) for (const m of [t.a, t.b]) if (m) { m.m.count = m.n; m.m.visible = m.n > 0; if (m.n) { m.m.instanceMatrix.clearUpdateRanges(); m.m.instanceMatrix.addUpdateRange(0, m.n * 16); m.m.instanceMatrix.needsUpdate = true; m.at.clearUpdateRanges(); m.at.addUpdateRange(0, m.n * 4); m.at.needsUpdate = true; } }
 }
-export { LISTA };
+export { LISTA, PECAS };
 export const contagem = () => { const o = {}; for (const i of LISTA) o[i[0]] = (o[i[0]] || 0) + 1; return o; };

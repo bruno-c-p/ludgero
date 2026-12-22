@@ -2,7 +2,7 @@
 // é sintetizado ao vivo em som/motor.js. Este arquivo cuida de onde cada som está no mundo: distância, lado, abafamento
 // atrás de parede e dentro do carro, eco da praça e da igreja, e a mistura dos volumes.
 // A exceção são as falas dos pedestres: vozes sintetizadas fora do jogo e guardadas em voz/ (ver falas.js).
-import { TODAS } from './falas.js';
+import { posicao } from './falas.js';
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, rnd = (a, b) => a + (b - a) * Math.random();
 export const audio = { on: false, pronto: null };
 
@@ -238,7 +238,7 @@ export const sfx = {
   moo(x, y, z) { toca('vaca', ...eu(x, y, z), { vol: .7, grupo: 'amb', ref: 9, rev: .2, jit: .06 }); },
   // fala gravada de um pedestre: voz/<voz>/<nn>.mp3, baixada na primeira vez que alguém com aquela voz diz aquela frase. Uma de cada vez, para ninguém falar em cima do outro
   fala(voz, t, x, y, z) {
-    if (!audio.on) return; const i = TODAS.indexOf(t); if (i < 0) return; const t0 = A.currentTime; if (Math.hypot(x - L.x, y - L.y, z - L.z) > 45 || t0 < FALANDO) return;
+    if (!audio.on) return; const i = posicao(voz, t); if (i < 0) return; const t0 = A.currentTime; if (Math.hypot(x - L.x, y - L.y, z - L.z) > 45 || t0 < FALANDO) return;
     const n = 'voz_' + voz + '_' + i, toc = () => { const b = BUF[n], t = A.currentTime; if (!b || t > t0 + 1 || t < FALANDO) return; FALANDO = t + b.duration + .35; toca(n, x, y, z, { vol: .9, ref: 4, rev: .16, jit: .015, max: 45 }); };
     if (BUF[n]) return toc(); if (BUF[n] === undefined) { BUF[n] = null; fetch(`./voz/${voz}/${String(i).padStart(2, '0')}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(a => A.decodeAudioData(a)).then(b => { BUF[n] = b; toc(); }).catch(() => { delete BUF[n]; }); }
   },

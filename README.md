@@ -63,7 +63,9 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 | `passo.js` | peso do corpo: disparada, pulo, pés presos no chão, arrancada, freada e curva |
 | `golpe.js` | poses em quadros-chave: cair, levantar, nadar e brigar |
 | `montaria.js` | moto e bicicleta: mãos no guidão, pés, corpo na curva, subir, descer e carona |
-| `cars.js`, `veh.js` | modelos dos veículos; física |
+| `cars.js`, `veh.js` | modelos dos veículos; veículo: motor, suspensão, danos |
+| `fisica.js` | pneu, piso, tração, freio de mão e batida de veículo contra parede, objeto e outro veículo |
+| `solto.js` | cone, lixeira, cesto e placa que voam quando levam batida |
 | `life.js`, `nav.js` | pedestres, trânsito, polícia e vacas; rotas |
 | `mundo.js` | veículos que ficam sempre à mão e marcas do mapa |
 | `centro.js`, `praca.js`, `fachada.js` | prédios do centro feitos um a um; praça; portas, vitrines, muros e letreiros |
@@ -113,6 +115,14 @@ O robô de colisão solta o jogador em volta da Matriz e nos telhados, anda, cor
 tests/robo.sh "1 2 3"                                    # entorno da praça, três sorteios
 tests/robo.sh 1 "partidas:400,cx:14,cz:-3,raio:30"       # só a igreja
 tests/robo.sh 1 "" tests/cenarios/corpo-camera.js        # e também câmera, pedestres e carros
+```
+
+A pista de testes mede arrancada, freada, curva, freio de mão, batidas, rampa e meio-fio. `dois.py` abre dois jogadores na mesma sala, com demora de internet, e compara onde cada carro está nas duas telas (precisa de `npm install` em `servidor/`).
+
+```sh
+python3 tests/play.py /tmp/f tests/cenarios/fisica.js 320 200     # números da pista
+python3 tests/play.py /tmp/f tests/cenarios/transito.js 320 200   # 100 s de trânsito: batidas, parados, fora da rua
+python3 tests/dois.py 40                                          # dois jogadores, 40 ms de ida
 ```
 
 ## O que ainda não é fiel

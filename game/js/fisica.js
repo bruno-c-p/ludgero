@@ -23,7 +23,8 @@ export function rodar(v, dt, o) { // o: { mu, muT, off, morto, dh, dl } — ader
   let ff = 0, ft = 0; // força para a frente em cada eixo
   if (th > 0 && f > -.5) { const m = marcha(v, f); if (m > (v.mar ?? m)) v.corte = .17; v.mar = m; const q = Math.max(0, f / vm); ft = S.acc * (v.boost || 1) * MARCHA[m] * th * Math.max(0, 1 - q * q * .92 - .08 * q) * (o.off ? .8 : 1) * (v.corte > 0 ? .1 : 1); }
   else if (th < 0 && f < .6) { ft = -S.acc * 1.1 * Math.max(0, 1 + f / 9) * -th; v.mar = 0; }
-  else if (th) { const q = Math.abs(th) * (v.big ? .72 : 1), d = -Math.sign(f); ff = d * q * o.mu * Nf * .98; ft = d * q * o.muT * Nt * .8; }
+  if (S.dianteira && ft) { ff = ft; ft = 0; } // ficha com dianteira: 1 puxa pela frente
+  if (ff || ft); else if (th && !(th > 0 && f > -.5) && !(th < 0 && f < .6)) { const q = Math.abs(th) * (v.big ? .72 : 1), d = -Math.sign(f); ff = d * q * o.mu * Nf * .98; ft = d * q * o.muT * Nt * .8; }
   else ft = -Math.sign(f) * Math.min(Math.abs(f) / dt, .55 + Math.abs(f) * .035 + (o.off ? 1.4 : 0)); v.corte = Math.max(0, (v.corte || 0) - dt);
   const chega = q => clamp(q, -Math.abs(f) / dt, Math.abs(f) / dt); if (th && !(th > 0 && f > -.5) && !(th < 0 && f < .6)) { const t = ff + ft, u = chega(t); if (t) { ff *= u / t; ft *= u / t; } }
   const solta = tonto ? .5 : 1; let mf = o.mu * solta * Nf, mt = o.muT * solta * Nt; ff = clamp(ff, -mf, mf);

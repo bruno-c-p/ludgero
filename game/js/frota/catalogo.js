@@ -4,11 +4,11 @@
 //   ficha    medidas e física. eixo = [meia bitola da frente, de trás]; zf = z da roda da frente; wb = entre-eixos; r e tw = raio e largura do pneu. As rodas saem daqui, não do .bin
 //   lugares  onde cada um senta, em metros do carro: em = raiz do corpo (x, chão, z do quadril); quadril = altura; costas = quanto deita; curva = quanto a coluna fecha;
 //            pe = [afastamento, assoalho, z do tornozelo, ponta para cima]; volante = [x, y, z, raio]. 0 dirige, os outros são carona
-//   rua      peso no trânsito e nas vagas (0 = só por código)     codigo  palavra que faz aparecer     letra  marca no mapa
+//   rua      peso no trânsito e nas vagas (0 = só por código)     codigo  palavra que faz aparecer, ou lista delas     letra  marca no mapa
 //   picape: gl e sg cobrem só a cabine; cacamba = { x: meia largura, z0, z1, y } na ficha diz onde dá para ficar em pé
 //   som      tipo em GIRO (audio.js) e TIPOS (som/motor.js)       moto    1 = duas rodas, com motociclista
-import gol from './gol.js'; import fusca from './fusca.js'; import p307 from './p307.js';
-export const FROTA = { gol, fusca, p307 };
+import gol from './gol.js'; import fusca from './fusca.js'; import xre from './xre.js'; import p307 from './p307.js';
+export const FROTA = { gol, fusca, xre, p307 };
 const RUA = [...Object.entries(FROTA).map(([k, c]) => [k, c.rua || 0]), ['moto', .14]], SOMA = RUA.reduce((s, r) => s + r[1], 0);
 export const daRua = u => { u *= SOMA; for (const [k, p] of RUA) if ((u -= p) < 0) return k; return 'fusca'; }; // u de 0 a 1; o mesmo sorteio dá o mesmo veículo em toda tela
 export const eMoto = k => k === 'moto' || !!FROTA[k]?.moto;

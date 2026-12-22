@@ -1,7 +1,7 @@
 // Veículos. Cada carroceria é uma superfície paramétrica (contorno em planta × perfil lateral) e tudo que vai
 // em cima dela — frisos, frestas, faróis, vidros, para-choques — é geometria amostrada na mesma superfície.
 // Dois níveis: de perto, malha opaca + vidro + rodas; de longe, uma malha só.
-import { THREE, U, clamp, lerp, pick, std, hook, Geo, hex, canvasTex, sstep, cross } from './core.js';
+import * as Frota from './frota/index.js'; import { THREE, U, clamp, lerp, pick, std, hook, Geo, hex, canvasTex, sstep, cross } from './core.js';
 const { sin, cos, abs, max, min, hypot, sign, PI } = Math;
 
 // ---------- utilidades ----------
@@ -175,7 +175,6 @@ export const SPEC = {
     gh: { F0: .80, F1: .43, R0: -1.60, R1: -.92, s0: [.50, -.86], s1: [.28, -.62], n: 2.3, nr: 2.2, bow: .055, sb: (q, sx) => q > 2 ? .13 * (1 - sx) : 0, w1: .46, roof: [[.45, 1.385], [.2, 1.465], [-.15, 1.495], [-.6, 1.465], [-.96, 1.375]], cr: .085, jb: [.42, .88], qr: .60 }, jan: [['A', -.24], [-.31, 'C']], portas: [[.50, -.28]],
     luz: null, grade: null, bump: 'tubo', roda: 'fusca', gl: [-1.3, .74], sg: [-.95, .6], hx: .765, v: 36, acc: 3.2, grip: .9, m: 820, fusca: 1, idade: .5, cols: [0xe6e2d4, 0x7fb0c0, 0x9c2f26, 0xd8cfae, 0x1f2f4a, 0x86a070, 0x8f9498] },
 };
-SPEC.pm = { ...SPEC.suv, nome: 'Viatura', pm: 1, rack: 0, v: 55, acc: 5.6, grip: 1.12, m: 1650, cols: [0xf2f2f0], idade: .1 };
 // frota brasileira: quase tudo branco, prata, cinza, preto e vermelho
 const COMUM = [[0xf1f1ef, .3], [0xaeb2b6, .2, 1], [0x767a7e, .15, 1], [0x121316, .13], [0x9b1418, .1], [0x3c4046, .06, 1], [0x24406a, .04, 1], [0x5c4a36, .02, 1]];
 const metal = new Set(COMUM.filter(c => c[2]).map(c => c[0])); metal.add(0xa9acae).add(0x6a6f73).add(0x20242a);
@@ -366,15 +365,15 @@ function niveis(g, perto, geos, u) { const L = new THREE.LOD(); L.addLevel(perto
 const mkRoda = (x, z, r, w, est) => { const g = new THREE.Group(), m = new THREE.Mesh(roda(r, w, est), dmat()); if (x < 0) m.rotation.y = PI; m.castShadow = true; g.add(m); g.position.set(x, r, z); g.r = r; return g; };
 const forma = k => cache[k] ||= { p: monta(SPEC[k], 0), m: monta(SPEC[k], 1).o, l: monta(SPEC[k], 2).o };
 // monta todos os moldes de uma vez, no carregamento, para não travar quando um tipo novo aparece na rua
-let quente = 0; export function aquecer() { if (quente) return; quente = 1; for (const k in SPEC) forma(k); mkMoto(); mkBici(); mkBig('trator'); }
+let quente = 0; export function aquecer() { if (quente) return; quente = 1; mkMoto(); mkBici(); mkBig('trator'); }
+// O jogo tem um carro só: o Fusca da frota própria. A polícia usa o mesmo, branco e com giroflex.
+Object.assign(SPEC.fusca, Frota.FICHA); SPEC.pm = { ...SPEC.fusca, nome: 'Fusca da Polícia', pm: 1, v: 42, acc: 4.4, grip: 1.05, m: 900 };
+let SG = null;
 export function mkCar(type, col, sd = Math.random() * 9) {
-  const S = SPEC[type], g = new THREE.Group(), C = forma(type), u = unis(S, col ?? corDe(S.cols), sd), perto = new THREE.Group(), body = new THREE.Group(), mp = matCarro(u, 1), mv = matVidro(u);
-  const b = new THREE.Mesh(C.p.o, mp), v = new THREE.Mesh(C.p.v, mv); b.castShadow = b.receiveShadow = true; v.renderOrder = 6; body.add(b, v); perto.add(body); const ws = []; for (const e of eixos(S)) { const w = mkRoda(...e); perto.add(w); ws.push(w); }
-  const ml = niveis(g, perto, [C.m, C.l], u); if (S.letreiro) body.add(...S.letreiro(S)); let siren; const roof = curva(S.gh.roof);
-  if (S.pm) { siren = [0xff1010, 0x1030ff].map((k, i) => { const m = new THREE.Mesh(SG ||= new THREE.BoxGeometry(.52, .085, .2), new THREE.MeshBasicMaterial({ color: k })); m.position.set(i ? -.29 : .29, roof(-.35) + .092, -.35); g.add(m); return m; }); body.add(...policia(S)); }
-  return { g, body, wheels: ws, u, S, type, siren, mats: [mp, mv, ml], perto, seat: [S.sx || .36, min(S.y0 + (S.pb ?? (S.van ? .52 : .26)) + .17, S.h - .93) - .93, (S.zb ?? (S.van ? 1.05 : S.gh.s0[0] - .92)) - .10], hx: S.hx || S.w, hz: S.L / 2, h: S.h, big: S.big };
+  const S = SPEC[type], m = Frota.mkFusca(S.pm ? 0xf2f2f0 : col, sd); m.S = S; m.type = type;
+  if (S.pm) m.siren = [0xff1010, 0x1030ff].map((k, i) => { const q = new THREE.Mesh(SG ||= new THREE.CapsuleGeometry(.05, .3, 4, 10).rotateZ(Math.PI / 2), new THREE.MeshBasicMaterial({ color: k })); q.position.set(i ? -.21 : .21, S.h + .05, -.1); m.body.add(q); return q; });
+  return m;
 }
-let SG, PMT, PMG; function policia(S) { PMT ||= std({ map: canvasTex(256, 64, x => { x.fillStyle = '#f4f4f2'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#0a1a44'; x.font = 'bold 50px Arial Black, Arial'; x.textAlign = 'center'; x.fillText('POLÍCIA', 128, 50, 240); }), roughness: .4 }, { key: 'pmt' }); PMG ||= [1, -1].map(s => { const B = casco(S), G = new K(); G.grid(rg(8, 0, 1), rg(3, 0, 1), (a, b) => { const p = B.on(B.qz(lerp(.72, -.18, s > 0 ? a : 1 - a)), lerp(.62, .80, b), .003)[0]; return [p[0] * s, p[1], p[2]]; }, { flip: s < 0 }); const g = new THREE.BufferGeometry(), q = G.fim(); g.setAttribute('position', q.attributes.position); g.setAttribute('normal', q.attributes.normal); g.setAttribute('uv', q.attributes.uv); g.setIndex(q.index); return g; }); return PMG.map(q => new THREE.Mesh(q, PMT)); }
 
 // ---------- caminhão e ônibus: mesma carroceria paramétrica, com baú e bancos ----------
 let ESC; const escolar = S => { ESC ||= { m: std({ map: canvasTex(512, 64, x => { x.fillStyle = '#141415'; x.fillRect(0, 0, 512, 64); x.fillStyle = '#f0b818'; x.font = 'bold 50px Arial'; x.textAlign = 'center'; x.fillText('E S C O L A R', 256, 50, 480); }), roughness: .5 }, { key: 'pmt' }), g: [1, -1].map(s => { const B = casco(S), G = new K(); G.grid(rg(12), [0, 1], (a, b) => { const p = B.on(B.qz(lerp(2.0, -1.5, s > 0 ? a : 1 - a)), lerp(1.06, 1.36, b), .006)[0]; return [p[0] * s, p[1], p[2]]; }, { flip: s < 0 }); const q = G.fim(); q.deleteAttribute('aP'); q.deleteAttribute('color'); return q; }) }; return ESC.g.map(q => new THREE.Mesh(q, ESC.m)); };

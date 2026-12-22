@@ -91,7 +91,9 @@ python3 tests/live.py 1   # laço real, qualidade 0, 1 ou 2
 - Ruas, prédios e rio: © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) e [Overture Maps Foundation](https://overturemaps.org), com contornos de prédios de Google e Microsoft.
 - Imagem do solo: contém dados modificados do Copernicus Sentinel-2.
 - Relevo: SRTM (NASA/USGS), via Terrain Tiles.
-- Corpos: malha base e formas do [MakeHuman](https://github.com/makehumancommunity/makehuman), CC0.
+- Relevo do centro e dos morros: Governo de Santa Catarina, SDE/SIGSC, levantamento de 2010 a 2012.
+- Pessoas e movimentos: Microsoft Rocketbox, MIT.
+- Materiais, céus e alguns objetos: ambientCG e Poly Haven, CC0. Lista completa em `game/mat/LICENCAS.csv`.
 - three.js: licença MIT.
 
-Os outros modelos, texturas, sons e músicas são gerados por código. Os créditos precisam continuar visíveis no jogo.
+O Fusca, a igreja, a praça, as fachadas, os sons e as músicas são feitos para este jogo. Os créditos precisam continuar visíveis no jogo.

@@ -1,5 +1,10 @@
 # Mudanças
 
+## Próxima versão
+
+- Moto nova: XRE 300 2016, vermelha, branca ou preta, com painel digital que funciona, som próprio, piloto e garupa. Anda no trânsito, tem uma parada ao lado da praça e vem com o código XRE.
+- Motinha elétrica: scooter pequena de banco, sem placa, em oito cores. Quase sem barulho, arranque macio e no máximo 32 km/h, com farol de LED e lugar para a garupa. Os moradores andam com ela, tem uma parada ao lado da praça e o código é ELETRICA.
+
 ## 0.2.2 (22/12/2026)
 
 - A boca mexe quando a pessoa fala, no ritmo da voz, e a voz acompanha quem está andando.

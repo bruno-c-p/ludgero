@@ -7,7 +7,7 @@ const dorme = ms => new Promise(r => setTimeout(r, ms)); let ns = 0; const sala 
 async function entra(s, n, extra = {}) {
   const ws = new WebSocket(`ws://${BASE}/sala/${s}`), msgs = []; ws.onmessage = e => msgs.push(e.data === '.' ? '.' : JSON.parse(e.data)); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
   const j = { ws, msgs, diz: m => ws.send(typeof m === 'string' ? m : JSON.stringify(m)), espera: async (t, ms = 2000) => { for (const f = Date.now() + ms; Date.now() < f; await dorme(10)) { const i = msgs.findIndex(m => m === t || m.t === t); if (i >= 0) return msgs.splice(i, 1)[0]; } throw new Error(`não chegou "${t}": ${JSON.stringify(msgs)}`); }, nada: async t => { await dorme(150); assert.equal(msgs.some(m => m.t === t), false); }, sai: () => ws.close(1000) };
-  j.diz({ t: 'oi', v: 1, n, a: 3, h: 19, c: 0, ...extra }); return j;
+  j.diz({ t: 'oi', v: 2, n, a: 3, h: 19, c: 0, ...extra }); return j;
 }
 const pessoa = (x = 0, carro = 0, lugar = 0) => [x, 1, 2, 0, carro ? 'sit' : 'walk', 3, 0, 0, carro, lugar];
 const carro = (id, dirige, toma, x = 5) => [id, 'fusca', 0x3b7f9e, dirige, toma, x, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -41,6 +41,22 @@ test('soco vai só para o alvo, com teto de dano; chat, tiro e hora vão para to
 });
 test('lixo não derruba a sala', async () => {
   const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); for (const m of ['', '{', 'null', '[]', '{"t":"e"}', '{"t":"e","ms":1,"p":[null]}', '{"t":"e","ms":1e999,"p":[]}', '{"t":"m","h":"x"}', '{"t":"x"}', '{"t":"d"}', '{"t":"s"}', JSON.stringify(e(pessoa(1), ['../x', 'fusca'], carro('ok-1', 0, 1).with(1, 'tanque')))]) a.diz(m); assert.deepEqual((await b.espera('e')).c, []); a.diz('.'); await a.espera('.'); a.sai(); b.sai();
+});
+const vivo = (id, x = 0, extra) => [id, 'p', x, 1, 2, 0, 1, 1.3, ...(extra ? [extra] : [])], cid = (x, v, mais) => ({ ...e(pessoa(x)), v, ...mais });
+test('a cidade é uma só: quem chega recebe tudo, e o repetido perde', async () => {
+  const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); a.diz(cid(0, [vivo('p1', 5, { l: { av: 3 } }), vivo('sem-extra', 5)])); const m = await b.espera('e'); assert.deepEqual(m.v.map(v => v[0]), ['p1']);
+  a.diz(cid(0, [vivo('p1', 6)])); assert.equal((await b.espera('e')).v[0].length, 8); const c = await entra(s, 'C'), o = await c.espera('ola'); assert.deepEqual(o.vs, [[1, vivo('p1', 6, { l: { av: 3 } })]]);
+  b.diz(cid(0, [vivo('p1', 99, { l: { av: 1 } })])); const n = await b.espera('e'); assert.equal(n.i, 1); assert.equal(n.v[0][2], 6); a.diz(cid(0, [], { r: ['p1'] })); await c.espera('e'); assert.deepEqual((await c.espera('e')).r, ['p1']); for (const j of [a, b, c]) j.sai();
+});
+test('a cidade troca de dono quando ele esconde a aba, se afasta ou sai; a polícia dele some junto', async () => {
+  const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); b.diz(e(pessoa(20))); a.diz(cid(0, [vivo('p1', 5, { l: {} }), vivo('pm', 5, { f: 1 }), vivo('p2', 900, { l: {} })])); await b.espera('e'); a.diz({ t: 'fora' });
+  assert.deepEqual(await b.espera('dono'), { t: 'dono', i: 2, ids: ['p1'] }); assert.deepEqual((await b.espera('some')).ids, ['pm']); a.diz(cid(10, [vivo('p1', 50)])); assert.equal((await b.espera('e')).v, undefined);
+  b.diz(cid(400, [vivo('p1', 12)])); await dorme(1050); a.diz(e(pessoa(10))); b.diz(e(pessoa(401))); assert.deepEqual((await b.espera('dono')).ids, ['p1']); a.sai(); assert.deepEqual((await b.espera('some')).ids.sort(), ['p1', 'p2']); b.sai();
+});
+test('pedir para simular, machucar o que é de outro e pegar carro da rua', async () => {
+  const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); const k = ['k-7', 'fusca', 5, 1, 2, ...Array(10).fill(0), { u: 'pk', c: 255 }]; a.diz(cid(0, [k, vivo('p1', 5, { l: {} })])); await b.espera('e');
+  b.diz({ t: 'pf', id: 'p1', d: 34, x: 2, z: 0 }); assert.equal((await a.espera('pf')).d, 34); b.diz(cid(0, [], { q: ['k-7', 'nada'] })); assert.deepEqual(await a.espera('dono'), { t: 'dono', i: 2, ids: ['k-7'] });
+  a.diz({ ...e(pessoa(5, 'k-7'), carro('k-7', 1, 1)) }); await b.espera('e'); const c = await entra(s, 'C'), o = await c.espera('ola'); assert.deepEqual([o.c.map(c => c[0]), o.vs.map(v => v[1][0])], [['k-7'], ['p1']]); b.diz(cid(0, [k])); assert.deepEqual((await b.espera('some')).ids, ['k-7']); for (const j of [a, b, c]) j.sai();
 });
 test('versão diferente e sala cheia são recusadas', async () => {
   const s = sala(), v = await entra(s, 'V', { v: 99 }); assert.equal((await v.espera('nao')).por, 'versao'); const L = []; for (let i = 0; i < 12; i++) { const j = await entra(s, 'J' + i); await j.espera('ola'); L.push(j); } const x = await entra(s, 'X'); assert.equal((await x.espera('nao')).por, 'cheia'); for (const j of L) j.sai();

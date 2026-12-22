@@ -1,6 +1,7 @@
 // Lojas por dentro (piso, forro, prateleira, produto, balcão, manequim), vidro que reflete a praça e letras em relevo.
 // Tudo em metros, no quadro da fachada: x para a direita de quem olha, y para cima, z para a rua. O interior cresce para z negativo.
 import { THREE, hex, rng, lerp, clamp, std } from './core.js';
+import { maciça } from './corpo.js';
 
 let G, r, P, T; // G = malha do quarteirão, P = sala atual, T = pilha de giros dos móveis
 const pega = a => a[Math.floor(r() * a.length)];
@@ -54,7 +55,7 @@ function pendente(x, y1, z, h = .8, R = .16, cor = 0x23252a) { M(0x222222); c([x
 const RAMO = {
   farmacia(w, d, h) {
     const vm = 0xb3241d; for (const [x, z, a, l] of [[.02, 0, 0, w - .04]]) em(x, z + .02, a, () => { const n = Math.round(l / 1.1); for (let i = 0; i < n; i++) em(i * l / n, 0, 0, () => estante(l / n, 2.15, .34, 6)); M(vm); b(0, l, 2.16, 2.42, 0, .3); M(0xf4f2ec); for (let i = 0; i < n; i++) b(i * l / n + .25, i * l / n + .7, 2.26, 2.31, .3, .304, 1); });
-    for (const s of [0, 1]) if (P.aberto !== (s ? 'd' : 'e')) em(s ? w - .02 : .02, s ? d - .7 : 1.0, s ? -Math.PI / 2 : Math.PI / 2, () => { const l = d - 1.5; em(s ? -l * 0 : -l, 0, 0, () => { const n = Math.max(1, Math.round(l / 1.1)); for (let i = 0; i < n; i++) em(i * l / n, 0, 0, () => estante(l / n, 2, .32, 5, i % 2 ? { garrafa: .7, pw: .07 } : {})); M(vm); b(0, l, 2.02, 2.24, 0, .28); }); });
+    for (const s of [0, 1]) if (P.aberto !== (s ? 'd' : 'e')) em(s ? w - .02 : .02, 1, s ? -Math.PI / 2 : Math.PI / 2, () => { const l = d - 1.5; em(s ? -l * 0 : -l, 0, 0, () => { const n = Math.max(1, Math.round(l / 1.1)); for (let i = 0; i < n; i++) em(i * l / n, 0, 0, () => estante(l / n, 2, .32, 5, i % 2 ? { garrafa: .7, pw: .07 } : {})); M(vm); b(0, l, 2.02, 2.24, 0, .28); }); });
     if (d > 3.4) em(w * .24, .95, 0, () => { balcao(Math.min(2.4, w * .52), .98, .5, 0xf2f0ea, 0xd8d5cd, { friso: vm }); monitor(.5, 1.02, .2, .15); M(0x2c2e31); b(1.2, 1.45, 1.02, 1.12, .12, .36); M(0xf4f2ec, 2, 5); for (let i = 0; i < 3; i++) b(1.62 + i * .1, 1.7 + i * .1, 1.02, 1.2, .2, .3, 15, 1); });
     const n = Math.max(1, Math.floor((w - 1.4) / 1.5)); for (let i = 0; i < n; i++) em(lerp(1.1, w - 1.1, n > 1 ? i / (n - 1) : .5), d - 1.35, 0, () => { const g = Math.min(1.5, d - 3.1); for (const s of [-1, 1]) em(s * .02, 0, s * Math.PI / 2, () => em(s > 0 ? 0 : -g, 0, 0, () => em(s > 0 ? 0 : 0, 0, 0, () => estante(g, 1.38, .3, 4, { pw: .08, garrafa: .45 })))); em(-.31, 0, 0, () => { estante(.62, 1.38, .16, 4, { garrafa: .6, pw: .07 }); }); });
     for (let i = 0; i < 2 && w > 3; i++) em(lerp(.55, w - 1.05, i), d - .5, 0, () => { M(0xf4f3ef); b(0, .5, 0, .42, 0, .34); em(.02, .02, 0, () => produtos(.46, .42, .3, .3, { garrafa: .8, pw: .085, cores: [0xf4f2ec, 0xd66f93, 0x7fb4c9, 0xe3c06a] })); });
@@ -111,7 +112,7 @@ export function vidro(scene, g) {
     fc: `vec3 vd_=normalize(vWP-cameraPosition),gn_=normalize(inverseTransformDirection(normalize(vNormal),viewMatrix)); if(!gl_FrontFacing) gn_=-gn_; vec2 id_=floor(vF/vec2(max(vP.y,.3),9.)); vec3 ti_=vec3(fract(sin(id_.x*91.7+vP.x*7.)*437.)-.5,fract(sin(id_.x*17.3+vP.x*3.)*917.)-.5,fract(sin(id_.x*53.1+vP.x)*611.)-.5)*.018; ti_+=(texture2D(uNoise,vF*.13+vP.x).rgb-.5)*.006; gTl=ti_; vec3 nn_=normalize(gn_+ti_),R_=reflect(vd_,nn_); float F_=.085+.915*pow(1.-max(dot(-vd_,nn_),0.),5.),ceu_; vec3 ru_=rua(vWP,R_,ceu_);
       float po_=texture2D(uNoise,vF*.9+vP.x).r*.5+texture2D(uNoise,vF*.17).g*.5,su_=.012+.05*smoothstep(.55,.8,po_)+.10*smoothstep(.28,.0,vF.y)*po_+.05*uWet; diffuseColor.rgb=vec3(.085)*ceu_; gA=clamp(max(F_+su_,vP.z),0.,1.);`,
     fr: 'roughnessFactor=mix(.03,.12,smoothstep(.5,.9,po_));', fn: 'normal=normalize(normal+(viewMatrix*vec4(gTl,0.)).xyz);', fe: 'totalEmissiveRadiance+=ru_*F_*(1.-ceu_)+su_*.6*(uFog*.5+uSunCol*.02)*(1.-uNight);', fo: 'diffuseColor.a=gA; outgoingLight/=max(gA,.02);\n' });
-  const q = new THREE.Mesh(g.build(), m); q.renderOrder = 3; q.receiveShadow = true; q.matrixAutoUpdate = false; scene.add(q);
+  const q = new THREE.Mesh(g.build(), m); q.renderOrder = 3; q.receiveShadow = true; q.matrixAutoUpdate = false; scene.add(q); maciça(q);
 }
 
 // ---------- letras em relevo ----------

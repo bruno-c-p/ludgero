@@ -1,6 +1,8 @@
-// Som do jogo. Nada é gravação: os sons são calculados em som/sons.js (batidas, passos, sinos, bichos, chuva) e o motor
+// Som do jogo. Quase nada é gravação: os sons são calculados em som/sons.js (batidas, passos, sinos, bichos, chuva) e o motor
 // é sintetizado ao vivo em som/motor.js. Este arquivo cuida de onde cada som está no mundo: distância, lado, abafamento
 // atrás de parede e dentro do carro, eco da praça e da igreja, e a mistura dos volumes.
+// A exceção são as falas dos pedestres: vozes sintetizadas fora do jogo e guardadas em voz/ (ver falas.js).
+import { TODAS } from './falas.js';
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, rnd = (a, b) => a + (b - a) * Math.random();
 export const audio = { on: false, pronto: null };
 
@@ -93,7 +95,7 @@ class Leito {
 // ---------- veículos ----------
 const GIRO = { fusca: [850, 4500, .8], moto: [1400, 8000, .5], grande: [650, 2600, .7] };   // [lenta, corte de giro, volume]
 const tipoDe = v => !v || v.dmg >= 1 || v.bici ? null : v.moto ? 'moto' : v.big ? 'grande' : 'fusca';
-let SL = null, PN, BZ = [], SI = [], CAT;
+let FALANDO = 0; let SL = null, PN, BZ = [], SI = [], CAT;
 function motores() {
   SL = []; for (let i = 0; i < 5; i++) { const v = new Voz('veic', 6, .06), n = new AudioWorkletNode(A, 'motor', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { tipo: 'fusca', sem: i + 3 } }), g = gn(0); n.connect(g); g.connect(v.g); const P = n.parameters; SL.push({ v, n, g, rpm: P.get('rpm'), carga: P.get('carga'), arr: P.get('arr'), fogo: P.get('fogo'), tipo: 'fusca', car: null, rol: i ? new Laco('rola_asfalto', v.g) : null, ate: 0, ur: 0, troca: 0 }); }
   const v = new Voz('veic', 6, .05); PN = { v, asfalto: new Laco('rola_asfalto', v.g), lajota: new Laco('rola_lajota', v.g), terra: new Laco('rola_terra', v.g), der: new Laco('derrapa', v.g), dert: new Laco('derrapa_terra', v.g) };
@@ -234,6 +236,12 @@ export const sfx = {
   crash(vel = 8, x, y, z) { const p = eu(x, y, z, .6), n = vel < 6 ? 'leve' : vel < 12 ? 'media' : 'forte'; toca('batida_' + n, ...p, { vol: clamp(.45 + vel / 22, .45, 1), grupo: 'veic', ref: 9, rev: .25, max: 500, jit: .08, interno: x === undefined || (M.P?.car && Math.hypot(p[0] - M.P.x, p[2] - M.P.z) < 3) }); },
   bell() { badala(); },
   moo(x, y, z) { toca('vaca', ...eu(x, y, z), { vol: .7, grupo: 'amb', ref: 9, rev: .2, jit: .06 }); },
+  // fala gravada de um pedestre: voz/<voz>/<nn>.mp3, baixada na primeira vez que alguém com aquela voz diz aquela frase. Uma de cada vez, para ninguém falar em cima do outro
+  fala(voz, t, x, y, z) {
+    if (!audio.on) return; const i = TODAS.indexOf(t); if (i < 0) return; const t0 = A.currentTime; if (Math.hypot(x - L.x, y - L.y, z - L.z) > 45 || t0 < FALANDO) return;
+    const n = 'voz_' + voz + '_' + i, toc = () => { const b = BUF[n], t = A.currentTime; if (!b || t > t0 + 1 || t < FALANDO) return; FALANDO = t + b.duration + .35; toca(n, x, y, z, { vol: .9, ref: 4, rev: .16, jit: .015, max: 45 }); };
+    if (BUF[n]) return toc(); if (BUF[n] === undefined) { BUF[n] = null; fetch(`./voz/${voz}/${String(i).padStart(2, '0')}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(a => A.decodeAudioData(a)).then(b => { BUF[n] = b; toc(); }).catch(() => { delete BUF[n]; }); }
+  },
   scream(x, y, z) { toca('grito', ...eu(x, y, z, 1.6), { vol: .55, ref: 6, rev: .2, jit: .06 }); },
   fail() { toca2('lascou', .8, 'gente'); const p = torre(); toca('sino0', L.x, L.y + 3, L.z, { vol: .35, tom: .5, jit: 0, grupo: 'gente', rev: .5 }); },
   thunder() { const a = Math.random() * 6.283, d = rnd(300, 1400); toca('trovao', L.x + Math.sin(a) * d, L.y + 300, L.z + Math.cos(a) * d, { vol: 1, grupo: 'amb', ref: 500, rev: .3, max: 5000, jit: .1 }); },

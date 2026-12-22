@@ -6,15 +6,15 @@ export const nBici = [2, 4, 6];
 
 // ---------- a bicicleta embaixo de quem pedala ----------
 class Magrela {
-  constructor(cor) { this.m = mkBici(cor); this.bici = this.ai = 1; this.roll = this.vf = this.yr = this.steer = this.th = this.inc = this.gira = this.pitch = 0; this.ped = R() * 6.28; this.m.g.rotation.order = 'YXZ'; G.sc.add(this.m.g); }
+  constructor(cor) { this.m = mkBici(cor); this.bici = this.ai = this.morador = 1; this.hx = .24; this.hz = .82; this.x = this.z = 0; this.y = -99; this.yaw = 0; this.roll = this.vf = this.yr = this.steer = this.th = this.inc = this.gira = this.pitch = 0; this.ped = R() * 6.28; this.m.g.rotation.order = 'YXZ'; G.sc.add(this.m.g); G.bicis.push(this); }
   // segue o corpo: o guidão vira e o quadro deita conforme a curva que ele fez
   segue(p, sp, dt) {
-    const m = this.m, s = S(p.yaw), c = C(p.yaw), k = 1 - Math.exp(-dt * 8); if (dt > 0) { const yr = clamp(wrapA(p.yaw - (this.y0 ?? p.yaw)) / dt, -2.5, 2.5); this.yr += (yr - this.yr) * k; } this.y0 = p.yaw; this.vf = sp;
+    const m = this.m, s = S(p.yaw), c = C(p.yaw), k = 1 - Math.exp(-dt * 8); if (dt > 0) { const yr = clamp(wrapA(p.yaw - (this.y0 ?? p.yaw)) / dt, -2.5, 2.5); this.yr += (yr - this.yr) * k; } this.y0 = this.yaw = p.yaw; this.vf = sp; this.x = p.x; this.y = p.y; this.z = p.z;
     const parado = clamp(1 - sp / 1.5), treme = (1 - parado) * clamp(1.6 - sp * .35) * .05 * S(G.time * 3.1 + p.h.k * 7); this.steer += (clamp(Math.atan(this.yr * 1.07 / Math.max(sp, 1.2)), -.6, .6) + treme - this.steer) * k; this.inc += (Math.atan(clamp(this.yr * sp / 9.8, -.5, .5)) - this.inc) * k;
     if (p.D < 70) { const f = ground(p.x + s * EIXO, p.z + c * EIXO, p.y + .5), b = ground(p.x - s * EIXO, p.z - c * EIXO, p.y + .5); this.pitch += (clamp(Math.atan2(f - b, EIXO * 2), -.3, .3) - this.pitch) * k; }
     m.g.position.set(p.x, p.y, p.z); m.g.rotation.set(-this.pitch, p.yaw, 0); m.body.rotation.z = -this.inc - .07 * parado; m.dir.rotation.y = this.steer; this.gira += sp * dt; for (const w of m.wheels) w.children[0].rotation.x = this.gira / RODA; m.u.uHL.value = U.uNight.value > .25 ? 1 : 0;
   }
-  fora() { this.m.g.removeFromParent(); }
+  fora() { this.gone = 1; this.m.g.removeFromParent(); const i = G.bicis.indexOf(this); if (i >= 0) G.bicis.splice(i, 1); }
 }
 export const sobe = p => { p.bike = new Magrela(p.bk); };
 // a cada quadro: a bicicleta sempre, o corpo no ritmo que a distância pede

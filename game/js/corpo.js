@@ -35,7 +35,7 @@ export function prepara(x, z) {
   if (vez % 600 === 0) for (const e of prontas) if (vez - e.visto > 1800) { prontas.delete(e); e.cel = e.p = null; e.i = e.ok = 0; }
 }
 // ---------- o que está em volta do corpo ----------
-const T = []; let nT = 0, caixas = [], troncos = [], quem = null; // T: triângulos (9 números, normal y e normal no chão)
+const T = []; let nT = 0, caixas = [], troncos = [], quem = null, soVer = 0; /* bicicleta de morador só barra o jogador; quem pedala não esbarra na própria */ // T: triângulos (9 números, normal y e normal no chão)
 function junta(x, z, r, y0, y1) {
   nT = 0; const q = new Set(); for (let i = Math.floor((x - r) / QUADRA); i <= Math.floor((x + r) / QUADRA); i++) for (let j = Math.floor((z - r) / QUADRA); j <= Math.floor((z + r) / QUADRA); j++) { const l = quadras.get(chave(i, j)); if (l) for (const e of l) q.add(e); }
   for (const e of q) {
@@ -47,7 +47,7 @@ function junta(x, z, r, y0, y1) {
       const t = T[nT++] ||= new Float64Array(14); t[0] = xa; t[1] = ya; t[2] = za; t[3] = xb; t[4] = yb; t[5] = zb; t[6] = xc; t[7] = yc; t[8] = zc; t[9] = nx / L; t[10] = ny / L; t[11] = nz / L; t[12] = Math.min(ya, yb, yc); t[13] = Math.max(ya, yb, yc);
     } }
   }
-  caixas = G.cars.filter(v => v !== quem && !v.gone && Math.abs(v.x - x) < v.hz + r + 1 && Math.abs(v.z - z) < v.hz + r + 1); troncos = surf(x, z) === 0 && G.veg ? G.veg.treesNear(x, z, r) : [];
+  const ali = v => v !== quem && !v.gone && Math.abs(v.x - x) < v.hz + r + 1 && Math.abs(v.z - z) < v.hz + r + 1; caixas = G.cars.filter(ali); if (!soVer) for (const v of G.bicis) if (ali(v)) caixas.push(v); troncos = surf(x, z) === 0 && G.veg ? G.veg.treesNear(x, z, r) : [];
 }
 // ponto do polígono (no plano do chão) mais perto de (x, z); cx, cz, cd saem por aqui
 let cx = 0, cz = 0, cd = 0; const PG = new Float64Array(24), PQ = new Float64Array(24);
@@ -85,14 +85,14 @@ function apoio(x, z, y) {
     if (h <= lim && h > malha) malha = h;
   }
   if (malha > g) g = malha; for (const s of near(x, z)) if (s.top !== undefined && !s.tree && !s.pole && inside(s, x, z)) { let t = s.top; if (s.rh) t += s.rh * clamp(1 - Math.abs(-(x - s.x) * s.s + (z - s.z) * s.c) / s.hz); if (t <= lim && t > g && malha < t - 1.7) g = t; } // telhado sem malha
-  for (const v of caixas) { const a = Math.sin(v.yaw), b = Math.cos(v.yaw), X = x - v.x, Z = z - v.z, t = v.y + v.m.h; if (t <= lim && t > g && Math.abs(X * b - Z * a) < v.hx + .1 && Math.abs(X * a + Z * b) < v.hz * .6) { g = t; sobre = v; } }
+  for (const v of caixas) { if (v.morador) continue; const a = Math.sin(v.yaw), b = Math.cos(v.yaw), X = x - v.x, Z = z - v.z, t = v.y + v.m.h; if (t <= lim && t > g && Math.abs(X * b - Z * a) < v.hx + .1 && Math.abs(X * a + Z * b) < v.hz * .6) { g = t; sobre = v; } }
   return g;
 }
 let sobre = null;
-export function piso(x, z, y) { junta(x, z, .4, y - 3, y + 2); return apoio(x, z, y); }
+export function piso(x, z, y) { soVer = 1; junta(x, z, .4, y - 3, y + 2); soVer = 0; return apoio(x, z, y); }
 export function livre(x, z, y, v) { quem = v || null; junta(x, z, .6, y - .5, y + 2); quem = null; return invade(x, z, y, RAIO) <= FOLGA; }
 // ajeita só o desenho de quem chega pronto pela rede: devolve [x, z] fora da parede, ou null se já está bem
-export function fora(x, z, y) { junta(x, z, .9, y - .2, y + 2); if (invade(x, z, y, RAIO) <= .03) return null; return solta(x, z, y, .5) ? [lx, lz] : null; }
+export function fora(x, z, y) { soVer = 1; junta(x, z, .9, y - .2, y + 2); soVer = 0; if (invade(x, z, y, RAIO) <= .03) return null; return solta(x, z, y, .5) ? [lx, lz] : null; }
 
 // ---------- movimento ----------
 function tenta(p, x, z, chao) { // vai para (x, z), subindo ou descendo degrau

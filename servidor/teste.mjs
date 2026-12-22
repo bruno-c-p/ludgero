@@ -1,0 +1,52 @@
+// Testa a sala de verdade: sobe o wrangler dev e conversa por WebSocket. Uso: npm test
+import { test, before, after } from 'node:test'; import assert from 'node:assert/strict'; import { spawn } from 'node:child_process'; import { request } from 'node:http';
+const PORTA = 8799, BASE = `localhost:${PORTA}`; let srv;
+before(async () => { srv = spawn('npx', ['wrangler', 'dev', '--port', PORTA, '--persist-to', `.wrangler/teste-${process.pid}`], { stdio: 'ignore', detached: true }); for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://${BASE}/sala/`)).ok) return; } catch { /* subindo */ } await dorme(250); } throw new Error('wrangler não subiu'); });
+after(() => process.kill(-srv.pid));
+const dorme = ms => new Promise(r => setTimeout(r, ms)); let ns = 0; const sala = () => `teste-${process.pid}-${++ns}`;
+async function entra(s, n, extra = {}) {
+  const ws = new WebSocket(`ws://${BASE}/sala/${s}`), msgs = []; ws.onmessage = e => msgs.push(e.data === '.' ? '.' : JSON.parse(e.data)); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
+  const j = { ws, msgs, diz: m => ws.send(typeof m === 'string' ? m : JSON.stringify(m)), espera: async (t, ms = 2000) => { for (const f = Date.now() + ms; Date.now() < f; await dorme(10)) { const i = msgs.findIndex(m => m === t || m.t === t); if (i >= 0) return msgs.splice(i, 1)[0]; } throw new Error(`não chegou "${t}": ${JSON.stringify(msgs)}`); }, nada: async t => { await dorme(150); assert.equal(msgs.some(m => m.t === t), false); }, sai: () => ws.close(1000) };
+  j.diz({ t: 'oi', v: 1, n, a: 3, h: 19, c: 0, ...extra }); return j;
+}
+const pessoa = (x = 0, carro = 0, lugar = 0) => [x, 1, 2, 0, carro ? 'sit' : 'walk', 3, 0, 0, carro, lugar];
+const carro = (id, dirige, toma, x = 5) => [id, 'fusca', 0x3b7f9e, dirige, toma, x, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+const e = (p, ...c) => ({ t: 'e', ms: 1, p, c });
+
+test('entrar, ver quem está e avisar quem sai', async () => {
+  const s = sala(), a = await entra(s, '  Ana\u0007  Maria com nome muito comprido '), oa = await a.espera('ola'); assert.equal(oa.i, 1); assert.deepEqual(oa.g, []); assert.equal(oa.h, 19);
+  a.diz(e(pessoa(7))); await dorme(60); const b = await entra(s, 'Beto'), ob = await b.espera('ola'); assert.equal(ob.i, 2); assert.equal(ob.g[0].n, 'Ana Maria com no'); assert.equal(ob.g[0].p[0], 7); assert.equal((await a.espera('chega')).n, 'Beto');
+  a.sai(); assert.equal((await b.espera('tchau')).i, 1); b.sai();
+});
+test('estado repassado só para os outros e só da mesma sala', async () => {
+  const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'), c = await entra(sala(), 'C'); await a.espera('ola'); await b.espera('ola'); await c.espera('ola'); a.diz(e(pessoa(1), carro('a-1', 0, 1))); const m = await b.espera('e'); assert.equal(m.i, 1); assert.equal(m.c[0][0], 'a-1'); await a.nada('e'); await c.nada('e'); for (const j of [a, b, c]) j.sai();
+});
+test('ninguém toma o volante de quem está dirigindo; depois que larga, pode', async () => {
+  const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); a.diz(e(pessoa(1, 'a-1'), carro('a-1', 1, 1))); await b.espera('e');
+  b.diz(e(pessoa(1, 'a-1'), carro('a-1', 1, 1, 9))); const n = await b.espera('n'); assert.equal(n.c[18], 1); assert.equal(n.c[5], 5); assert.deepEqual((await a.espera('e')).c, []);
+  b.diz(e(pessoa(1, 'a-1', 1))); await a.espera('e'); a.diz(e(pessoa(2), carro('a-1', 0, 0))); await b.espera('e'); b.diz(e(pessoa(1, 'a-1'), carro('a-1', 1, 1, 9))); assert.equal((await a.espera('e')).c[0][5], 9); a.sai(); b.sai();
+});
+test('carro largado continua lá para quem chega depois', async () => {
+  const s = sala(), a = await entra(s, 'A'); await a.espera('ola'); a.diz(e(pessoa(1, 'a-1'), carro('a-1', 1, 1))); a.diz(e(pessoa(1), carro('a-1', 0, 0, 42))); await dorme(80); const b = await entra(s, 'B'), o = await b.espera('ola'); assert.equal(o.c.length, 1); assert.equal(o.c[0][5], 42); assert.equal(o.c[0][18], 1); a.sai(); b.sai();
+});
+test('quem cai dirigindo solta o carro parado', async () => {
+  const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); const c = carro('a-1', 1, 1); c[11] = 20; a.diz(e(pessoa(1, 'a-1'), c)); await b.espera('e'); a.sai(); await b.espera('tchau'); const d = await entra(s, 'D'), o = await d.espera('ola'); assert.deepEqual([o.c[0][3], o.c[0][11], o.c[0][18]], [0, 0, 0]); b.sai(); d.sai();
+});
+test('sala vazia volta do zero', async () => {
+  const s = sala(), a = await entra(s, 'A'); await a.espera('ola'); a.diz(e(pessoa(1), carro('a-1', 0, 1))); await dorme(80); a.sai(); await dorme(150); const b = await entra(s, 'B', { h: 8 }), o = await b.espera('ola'); assert.deepEqual([o.c, o.g, o.h], [[], [], 8]); b.sai();
+});
+test('soco vai só para o alvo, com teto de dano; chat, tiro e hora vão para todos', async () => {
+  const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'), c = await entra(s, 'C'); await c.espera('ola'); a.diz({ t: 'h', a: 2, d: 9999, x: 99, z: 0 }); const h = await b.espera('h'); assert.deepEqual([h.i, h.d, h.x], [1, 60, 6]); await c.nada('h');
+  a.diz({ t: 'f', s: 'bora pro morro' }); assert.equal((await c.espera('f')).s, 'bora pro morro'); a.diz({ t: 's', p: [1, 2, 3, 4, 5, 6] }); await b.espera('s'); a.diz({ t: 'm', h: 21, c: 1 }); assert.equal((await b.espera('m')).h, 21); for (const j of [a, b, c]) j.sai();
+});
+test('lixo não derruba a sala', async () => {
+  const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); for (const m of ['', '{', 'null', '[]', '{"t":"e"}', '{"t":"e","ms":1,"p":[null]}', '{"t":"e","ms":1e999,"p":[]}', '{"t":"m","h":"x"}', '{"t":"x"}', '{"t":"d"}', '{"t":"s"}', JSON.stringify(e(pessoa(1), ['../x', 'fusca'], carro('ok-1', 0, 1).with(1, 'tanque')))]) a.diz(m); assert.deepEqual((await b.espera('e')).c, []); a.diz('.'); await a.espera('.'); a.sai(); b.sai();
+});
+test('versão diferente e sala cheia são recusadas', async () => {
+  const s = sala(), v = await entra(s, 'V', { v: 99 }); assert.equal((await v.espera('nao')).por, 'versao'); const L = []; for (let i = 0; i < 12; i++) { const j = await entra(s, 'J' + i); await j.espera('ola'); L.push(j); } const x = await entra(s, 'X'); assert.equal((await x.espera('nao')).por, 'cheia'); for (const j of L) j.sai();
+});
+test('outro site não consegue abrir a sala', async () => {
+  const pede = (caminho, origem) => new Promise((ok, no) => { const r = request({ host: 'localhost', port: PORTA, path: caminho, headers: { Upgrade: 'websocket', Connection: 'Upgrade', 'Sec-WebSocket-Version': 13, 'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==', Origin: origem } }, q => { q.resume(); ok(q.statusCode); }); r.on('upgrade', (q, k) => { k.destroy(); ok(q.statusCode); }); r.on('error', no); r.end(); });
+  assert.equal(await pede('/sala/abc', 'https://outro.example'), 403); assert.equal(await pede('/sala/abc', `http://${BASE}`), 101); assert.equal(await pede('/sala/A_B', `http://${BASE}`), 404);
+  assert.equal((await fetch(`http://${BASE}/sala/abc`)).status, 426);
+});

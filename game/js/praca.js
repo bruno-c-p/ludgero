@@ -1,7 +1,7 @@
 // Praça Daniel Bruning como ela é no Street View de 2025: esplanada de lajota até a igreja, canteiros com guia branca, bancos de ripa,
 // lampiões pretos de dois braços, letreiro, parquinho, academia, quiosque com deque e o canteiro central da avenida.
 import { porte } from './porte.js';
-import { THREE, U, lerp, clamp, hex, hash2, rng, canvasTex, std } from './core.js'; import { W, H, addSolid } from './world.js';
+import { THREE, U, lerp, clamp, hex, hash2, rng, canvasTex, std } from './core.js'; import { W, H, addSolid } from './world.js'; import { maciça } from './corpo.js';
 import { PLANTA } from './praca_planta.js'; import { chaoPraca, classe, borda, aneis, altura, av, canteiroCentral } from './praca_chao.js'; import { escaneados, matPeca, Peca } from './praca_obj.js'; import { poePraca } from './praca_glb.js';
 export const PQ = { zonas: [] };
 // frente da igreja em coordenadas locais (+z = para a avenida)
@@ -90,7 +90,7 @@ export function montaPraca(scene, veg, G) {
   { let i = 0; for (const c of canteiroCentral()) for (const [x, z, a, w] of c) { PQ.canteiro = 1; if (i % 14 === 5) { em(x, z, a, H(x, z)); E.mat(0, 0x9d988d, .95, 8); E.torno(0, 0, 0, [[.17, 1.25], [.105, 9], [0, 9.02]], 14); E.mat(0, 0xe9e7e0, .9, 12); E.torno(0, 0, 0, [[.2, -.2], [.178, 1.2], [.172, 1.26]], 14); E.mat(22, 0x9a9c9e, .4, 1); for (const s of [-1, 1]) { E.cano([[0, 8.45, 0], [s * .5, 8.85, 0], [s * 1.2, 9.05, 0], [s * 1.9, 9.1, 0]], .035, 8); E.rb(s * 2.1, 9.1, 0, .66, .1, .24, .03); E.mat(27, 0xfff4e0, .2, 2); E.rb(s * 2.13, 9.04, 0, .5, .04, .18, .01); E.mat(22, 0x9a9c9e, .4, 1); } E.torno(0, 8.38, 0, [[.13, 0], [.135, .02], [.135, .12], [.12, .14]], 12); addSolid({ x, z, r: .2, base: H(x, z) - 1, top: H(x, z) + 9 }); } else if (i % 4 === 2) i % 12 === 2 ? veg.pe(x, z, 'ligustro', .5, false) : MOI[i % 8 === 2 ? 2 : 0].push([x, z, .75, H(x, z) + .16], [x + .3, z - .25, .6, H(x + .3, z - .25) + .15]); i++; } G.m = E.m = null; }
 
   // ---- entrega ----
-  { const g = E.build(), m = porte(new THREE.Mesh(g, matPeca())); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); }
+  { const g = E.build(), m = porte(new THREE.Mesh(g, matPeca())); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); maciça(m); }
   escaneados(scene, ESC).catch(e => console.error('objetos da praça', e));
   MOI.forEach((L, k) => L.forEach(([x, z, s, y], i) => { const e = s * [.95, .92, .62][k]; OBJ.push([['agapanto', 'estrelitzia', 'azaleia'][k], mz(x, y ?? H(x, z) - .02, z, i * 2.4, [e, e * (.85 + hash2(i, k) * .3), e])]); }));
   poePraca(scene, OBJ, q);

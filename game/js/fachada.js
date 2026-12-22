@@ -1,6 +1,7 @@
 // Peças de fachada em geometria de verdade: portas, vitrines, letreiros, calhas, grades, portões, ar-condicionado.
 // O que é miúdo fica em células de 48 m montadas só quando o jogador chega perto (classe Perto).
 import { THREE, hash2, hex, Geo, dataTex, rng, pick, clamp } from './core.js';
+import { maciça, semCorpo } from './corpo.js';
 import { H } from './world.js';
 
 // ---------- detalhe por proximidade ----------
@@ -14,11 +15,11 @@ export class Perto extends THREE.Object3D {
   update(cam) {
     if (!this.mat) return; const p = this.pos.setFromMatrixPosition(cam.matrixWorld), pulo = p.distanceTo(this.ult) > 25; this.ult.copy(p); const alt = Math.max(0, p.y - H(p.x, p.z) - 12), R = this.raio;
     const dist = c => Math.hypot(Math.max(0, Math.abs(p.x - (c.i + .5) * CEL) - CEL / 2), Math.max(0, Math.abs(p.z - (c.j + .5) * CEL) - CEL / 2), alt);
-    for (const c of this.vivas) { const d = dist(c); if (c.m) for (const m of c.m) { m.visible = d < R; m.castShadow = m.sombra && d < 14; } if (d > R + 70) { this.vivas.delete(c); if (c.m) for (const m of c.m) { this.remove(m); m.geometry.dispose(); } c.A = c.B = c.m = null; c.n = 0; } }
+    for (const c of this.vivas) { const d = dist(c); if (c.m) for (const m of c.m) { m.visible = d < R; m.castShadow = m.sombra && d < 14; } if (d > R + 70) { this.vivas.delete(c); if (c.m) for (const m of c.m) { semCorpo(m); this.remove(m); m.geometry.dispose(); } c.A = c.B = c.m = null; c.n = 0; } }
     const n = Math.ceil(R / CEL), ci = Math.floor(p.x / CEL), cj = Math.floor(p.z / CEL), fila = []; for (let i = ci - n; i <= ci + n; i++) for (let j = cj - n; j <= cj + n; j++) { const c = this.cel.get(i + ',' + j); if (c && !c.m && dist(c) < R) fila.push(c); }
     if (!fila.length) return; fila.sort((a, b) => dist(a) - dist(b)); const t = performance.now();
     for (const c of fila) { this.vivas.add(c); c.A ||= new Geo(); c.B ||= new Geo(); while (c.n < c.fs.length) { if (!pulo && performance.now() - t > 3) return; c.A.m = c.B.m = null; c.fs[c.n++](c.A, c.B); }
-      c.m = []; for (const [g, s] of [[c.A, 1], [c.B, 0]]) if (g.i.length) { const m = new THREE.Mesh(g.build(), this.mat); m.sombra = !!s; m.castShadow = !!s && dist(c) < 14; m.receiveShadow = true; m.matrixAutoUpdate = false; this.add_(m); c.m.push(m); } c.A = c.B = null; if (!pulo) return; }
+      c.m = []; for (const [g, s] of [[c.A, 1], [c.B, 0]]) if (g.i.length) { const m = new THREE.Mesh(g.build(), this.mat); m.sombra = !!s; m.castShadow = !!s && dist(c) < 14; m.receiveShadow = true; m.matrixAutoUpdate = false; this.add_(m); maciça(m); c.m.push(m); } c.A = c.B = null; if (!pulo) return; }
   }
   add_(m) { super.add(m); }
 }

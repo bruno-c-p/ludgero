@@ -3,6 +3,13 @@
 import { THREE } from './core.js';
 const AREA = [.6, .16, .05, .02, 0], NF = AREA.length; // m² de cada faixa de tamanho
 const C = new THREE.Vector3(), PM = new THREE.Matrix4(), FR = new THREE.Frustum();
+// quem quer escolher suas cópias a cada quadro entra aqui: f(câmera, planos da vista, sombra do sol)
+export const QUADRO = [];
+export const naVista = (p, x, y, z, r) => { for (let i = 0; i < 6; i++) { const n = p[i].normal; if (n.x * x + n.y * y + n.z * z + p[i].constant < -r) return false; } return true; };
+// põe na malha repetida só as cópias da lista (cada uma com .e = 16 números da matriz); não toca na placa se a lista é a mesma do quadro anterior
+export function poe(m, l) { const n = l.length, u = m.ult ||= []; m.count = n; m.visible = n > 0; let igual = u.length === n; for (let i = 0; i < n && igual; i++) igual = u[i] === l[i]; if (igual) return; const A = m.instanceMatrix.array; u.length = n; for (let i = 0; i < n; i++) A.set((u[i] = l[i]).e, i * 16); m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, n * 16); m.instanceMatrix.needsUpdate = true; }
+// planos da vista e das cascatas deste quadro, para quem escolhe cópias antes do desenho
+export function escolhe(scene, cam, sol) { sol.updateMatrixWorld(); sol.shadow.updateMatrices(sol, cam); const p = FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes; for (const f of QUADRO) f(cam, p, sol.shadow); }
 const lado = (x, z) => Math.abs(x) < 320 && Math.abs(z) < 320 ? 32 : 64; // quadra menor no centro, que é onde há mais coisa
 export class Lote extends THREE.Mesh {
   constructor(L, mat) { // L = malhas soltas, com os mesmos atributos

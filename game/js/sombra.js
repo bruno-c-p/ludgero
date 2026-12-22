@@ -20,6 +20,7 @@ export class Sombra extends SunLightShadow {
     const p = this.pl[i], d = this.raio, L = Math.min(1200, Math.max(0, topo - this.piso) / Math.max(.02, -d.y)); r += 1;
     for (let k = 0; k < 24; k += 4) { const a = p[k] * x + p[k + 1] * y + p[k + 2] * z + p[k + 3], b = (p[k] * d.x + p[k + 1] * d.y + p[k + 2] * d.z) * L; if (a + (b > 0 ? b : 0) < -r) return false; } return true;
   }
+  cabe(i, x, y, z, r) { const f = this._frustums[i]; if (r < f.min) return false; for (const p of f.planes) if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -r) return false; return this.alcanca(i, x, y, z, r, y + r); }
   vista(cam) { // guarda os planos da vista cortada em fatias, uma por cascata
     const e = cam.position; if (Math.hypot(e.x - this.px, e.z - this.pz) > 24) { this.px = e.x; this.pz = e.z; let m = 1e9; const R = this.camera.far + 40; for (let i = -R; i <= R; i += 24) for (let j = -R; j <= R; j += 24) m = Math.min(m, H(e.x + i, e.z + j)); this.piso = m - 4; }
     const P = VF.setFromProjectionMatrix(VM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes; cam.getWorldDirection(VD); const o = VD.dot(e);

@@ -1,21 +1,34 @@
 // Sombra do sol em cascatas ajustadas à câmera: a primeira é curta e nítida, as outras largas e mais macias.
 import { THREE } from './core.js';
 import { SunLightShadow } from '../vendor/SunLightShadow.js';
+import { H } from './world.js';
 const O = new THREE.Matrix4(), V = new THREE.Matrix4(), D = new THREE.Vector3(), UP = new THREE.Vector3(), Z0 = new THREE.Vector3(), c = new THREE.Vector3();
-// frustum que ainda descarta o que é pequeno demais para aparecer no mapa daquela cascata
+const VF = new THREE.Frustum(), VM = new THREE.Matrix4(), VD = new THREE.Vector3(), B = new THREE.Sphere();
+// frustum que ainda descarta o que é pequeno demais para aparecer no mapa daquela cascata e aquilo cuja sombra cai fora da vista
 class Recorte extends THREE.Frustum {
-  constructor(min) { super(); this.min = min; }
-  intersectsObject(o) { if (this.min) { const g = o.geometry; if (!o.isInstancedMesh && !o.isSkinnedMesh && g) { if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < this.min) return false; } else if (o.isSkinnedMesh && this.min > 1) return false; } return super.intersectsObject(o); }
+  constructor(min, S, i) { super(); this.min = min; this.S = S; this.i = i; }
+  intersectsObject(o) { if (this.min) { const g = o.geometry; if (!o.isInstancedMesh && !o.isSkinnedMesh && g) { if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < this.min) return false; } else if (o.isSkinnedMesh && this.min > 1) return false; } if (!super.intersectsObject(o)) return false; const b = o.boundingSphere || o.geometry.boundingSphere; if (!b) return true; B.copy(b).applyMatrix4(o.matrixWorld); const c = B.center; return this.S.alcanca(this.i, c.x, c.y, c.z, B.radius, c.y + B.radius); }
 }
 export class Sombra extends SunLightShadow {
   constructor(cortes) {
     super(); this.cortes = cortes; const n = cortes.length; this._viewportCount = n; this._frameExtents.set(n, 1); this._cameras = []; this._matrices = []; this._frustums = []; this._cascadeData = []; this._viewports.length = 0;
-    for (let i = 0; i < n; i++) { this._cameras.push(new THREE.OrthographicCamera()); this._matrices.push(new THREE.Matrix4()); this._frustums.push(new Recorte((n > 2 ? [0, .3, 1.3] : [0, 1.3])[i])); this._cascadeData.push(new THREE.Vector4()); this._viewports.push(new THREE.Vector4()); }
-    this.camera.far = cortes[n - 1];
+    for (let i = 0; i < n; i++) { this._cameras.push(new THREE.OrthographicCamera()); this._matrices.push(new THREE.Matrix4()); this._frustums.push(new Recorte((n > 2 ? [0, .3, 1.3] : [0, 1.3])[i], this, i)); this._cascadeData.push(new THREE.Vector4()); this._viewports.push(new THREE.Vector4()); }
+    this.camera.far = cortes[n - 1]; this.pl = cortes.map(() => new Float64Array(24)); this.raio = new THREE.Vector3(0, -1, 0); this.piso = 0; this.px = 1e9; this.pz = 0;
+  }
+  // a sombra é o objeto arrastado na direção do sol até o chão mais baixo dos arredores: só interessa se esse rastro toca o pedaço da vista coberto pela cascata i
+  alcanca(i, x, y, z, r, topo) {
+    const p = this.pl[i], d = this.raio, L = Math.min(1200, Math.max(0, topo - this.piso) / Math.max(.02, -d.y)); r += 1;
+    for (let k = 0; k < 24; k += 4) { const a = p[k] * x + p[k + 1] * y + p[k + 2] * z + p[k + 3], b = (p[k] * d.x + p[k + 1] * d.y + p[k + 2] * d.z) * L; if (a + (b > 0 ? b : 0) < -r) return false; } return true;
+  }
+  cabe(i, x, y, z, r) { const f = this._frustums[i]; if (r < f.min) return false; for (const p of f.planes) if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -r) return false; return this.alcanca(i, x, y, z, r, y + r); }
+  vista(cam) { // guarda os planos da vista cortada em fatias, uma por cascata
+    const e = cam.position; if (Math.hypot(e.x - this.px, e.z - this.pz) > 24) { this.px = e.x; this.pz = e.z; let m = 1e9; const R = this.camera.far + 40; for (let i = -R; i <= R; i += 24) for (let j = -R; j <= R; j += 24) m = Math.min(m, H(e.x + i, e.z + j)); this.piso = m - 4; }
+    const P = VF.setFromProjectionMatrix(VM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes; cam.getWorldDirection(VD); const o = VD.dot(e);
+    this.pl.forEach((p, i) => { const c = this._cascadeData[i]; for (let k = 0; k < 4; k++) { const q = P[k]; p.set([q.normal.x, q.normal.y, q.normal.z, q.constant], k * 4); } p.set([VD.x, VD.y, VD.z, -o - Math.max(0, c.x)], 16); p.set([-VD.x, -VD.y, -VD.z, o + c.y], 20); });
   }
   updateMatrices(light, cam) {
     if (!cam) return; const n = this.cortes.length, sz = this.mapSize.x, m = 4 / sz, res = sz - 8, tx = 1 / cam.projectionMatrix.elements[0], ty = 1 / cam.projectionMatrix.elements[5], k2 = tx * tx + ty * ty;
-    D.setFromMatrixPosition(light.matrixWorld).negate().normalize(); UP.set(0, 1, 0); if (Math.abs(D.y) > .99) UP.set(0, 0, 1); O.lookAt(Z0, D, UP); V.copy(O).transpose().multiply(cam.matrixWorld); let ini = cam.near;
+    D.setFromMatrixPosition(light.matrixWorld).negate().normalize(); this.raio.copy(D); UP.set(0, 1, 0); if (Math.abs(D.y) > .99) UP.set(0, 0, 1); O.lookAt(Z0, D, UP); V.copy(O).transpose().multiply(cam.matrixWorld); let ini = cam.near;
     for (let i = 0; i < n; i++) {
       const fim = this.cortes[i], a = i ? this._cascadeData[i - 1].z : ini, fade = fim - .14 * (fim - ini), z = Math.min(fim, (a + fim) * .5 * (1 + k2));
       let r = Math.sqrt((fim - z) ** 2 + fim * fim * k2); r = Math.ceil(r * 4) / 4; const t = 2 * r / res; // menor esfera que cobre a fatia: não muda ao girar a câmera, e o mapa anda de texel em texel
@@ -24,6 +37,7 @@ export class Sombra extends SunLightShadow {
       const q = this._cameras[i]; q.position.copy(c); q.quaternion.setFromRotationMatrix(O); q.left = q.bottom = -r; q.right = q.top = r; q.near = 1; q.far = alto + r + 16; q.coordinateSystem = this.camera.coordinateSystem; q._reversedDepth = this.camera.reversedDepth; q.updateProjectionMatrix(); q.updateMatrixWorld();
       this._updateMatrix(q, this._matrices[i], this._frustums[i], this._viewports[i]); ini = fim;
     }
+    this.vista(cam);
   }
 }
 // Ajusta o shader do three: número de cascatas, folga da normal em texels de cada cascata e penumbra em metros (cascade.w = metros por texel).

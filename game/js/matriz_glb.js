@@ -6,7 +6,7 @@ const PARTES = ['pedra', 'massa', 'vitral'], IMG = { pedra: 'pedra', massa: 'igr
 // luminárias: x, y, z e força. Átrio (duas na viga, uma na porta, uma no santo) e as duas portas laterais
 const LUZ = [[-8.45, 3.9, 0, 1], [8.45, 3.9, 0, 1], [.1, 3.6, -1.3, .55], [.1, 8.6, 1.1, .5], [-11.3, 2.8, -29.65, .8], [11.3, 2.8, -29.65, .8]];
 // canteiros ao lado da escadaria: terra escaneada com mato rasteiro em manchas, em vez da textura da peça
-const TERRA = ' if(vNl.y>.8&&abs(vL.x)>8.145&&vL.z>.5){ te=true; vec3 g; escR(23,vWP.xz); g=mA.rgb; vec4 gb=mB; escR(24,vWP.xz); float m=smoothstep(.52,.66,texture2D(uNoise,vWP.xz*.071).r*.65+texture2D(uNoise,vWP.zx*.43).g*.35+(gb.a-.5)*.25); diffuseColor.rgb=mix(mA.rgb*vec3(1.05,.93,.82),g*.9,m)*mix(.5,1.,vV.r); mB=mix(mB,gb,m); diffuseColor.rgb*=mix(1.,mB.b,.7)*(1.-.35*uWet); }';
+const TERRA = ' if(vNl.y>.6&&abs(vL.x)>8.145&&vL.z>.5){ te=true; vec3 g; escR(23,vWP.xz); g=mA.rgb; vec4 gb=mB; escR(24,vWP.xz); float m=smoothstep(.52,.66,texture2D(uNoise,vWP.xz*.071).r*.65+texture2D(uNoise,vWP.zx*.43).g*.35+(gb.a-.5)*.25); diffuseColor.rgb=mix(mA.rgb*vec3(1.05,.93,.82),g*.9,m)*mix(.5,1.,vV.r); mB=mix(mB,gb,m); diffuseColor.rgb*=mix(1.,mB.b,.7)*(1.-.35*uWet); }';
 function material(k) {
   const img = t => ARQ.img[IMG[k] + '_' + t], vidro = k === 'vitral', terra = k === 'massa';
   return std({ map: tex(img('cor'), 1), roughness: .8 }, { key: 'igr' + k, u: { tN: { value: tex(img('nor')) }, tO: { value: tex(img('orm')) } },

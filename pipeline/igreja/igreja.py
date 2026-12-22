@@ -161,7 +161,7 @@ def escadaria(g):
         g.face([(-XE, y - EE, z), (XE, y - EE, z), (XE, y - .04, z), (-XE, y - .04, z)], (0, 0, 1), G2); y -= EE; z += PE_
     zE = z - PE_; g.lajotas(-XE, XE, zE, 12.7, y, 1.0, .65, G2)
     for s in (-1, 1):  # canteiro de cada lado, com guia clara que desce junto com os degraus
-        P = [(.40, YL - .02), (ZL - .2, YL - .02), (zE + .1, y - .02), (12.7, y - .06)]; X = [XE + .14, 11.2, 13.7, 15.6]; dy = [0, .06, .0, -.75]
+        P = [(.40, YL - .02), (ZL - .2, YL - .02), (zE + .1, y - .02), (12.7, y - .06)]; X = [XE + .14, 11.2, 13.5, 14.6]; dy = [0, .06, .0, -1.1]
         for (c, h0), (d, h1) in zip(P, P[1:]):
             for i, j in ((i, j) for i in range(3) for j in range(3 if g.q else 1)): J_ = 3 if g.q else 1; A, B = (lerp(X[i], X[i + 1], (j + k) / J_) for k in (0, 1)); e0, e1 = (lerp(dy[i], dy[i + 1], (j + k) / J_) for k in (0, 1)); q = [(s * A, h0 + e0, c), (s * A, h1 + e0, d), (s * B, h1 + e1, d), (s * B, h0 + e1, c)]; o = (i * 3 + j) * 1.7; g.face(q, (0, 1, 0), 'terra', [c + o, d + o, d + o, c + o], [0, 0, 1, 1] if j % 2 else [1, 1, 0, 0])
         for (c, h0), (d, h1) in (((z4, YL), (ZL - .1, YL)), ((ZL - .1, YL), (zE + .1, y)), ((zE + .1, y), (12.7, y))):

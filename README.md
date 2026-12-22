@@ -47,6 +47,7 @@ Abre http://localhost:8000 no computador, com teclado e mouse ou controle. Se tr
 | `centro.js`, `praca.js`, `fachada.js` | prédios do centro feitos um a um; praça; portas, vitrines, muros e letreiros |
 | `sombra.js`, `veg_*.js`, `versao.js` | sombras em cascata; partes da vegetação; número da versão |
 | `ui.js`, `audio.js` | HUD, minimapa e mapa; sons e rádio |
+| `menu.js`, `../menu.css` | carregamento, menu principal, pausa e abas: aparência, teclado e controle |
 
 O mundo é um quadrado de 8192 m, em metros, com a origem na Igreja Matriz: `x` cresce para leste e `z` para sul.
 

@@ -58,6 +58,7 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 | `buildings.js`, `landmarks.js` | prédios comuns; igreja, pórtico, Morro da Cruz e outros pontos |
 | `veg.js`, `sky.js`, `post.js`, `fx.js` | vegetação, céu e hora do dia, pós-processamento, partículas e chuva |
 | `chars.js`, `player.js` | corpos e animação; jogador |
+| `passo.js` | peso do corpo: disparada, pulo, pés presos no chão, arrancada, freada e curva |
 | `cars.js`, `veh.js` | modelos dos veículos; física |
 | `life.js`, `nav.js` | pedestres, trânsito, polícia e vacas; rotas |
 | `mundo.js` | veículos que ficam sempre à mão e marcas do mapa |

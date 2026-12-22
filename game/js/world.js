@@ -23,7 +23,7 @@ export function riverY(x, z) { let b = 1e9, y = -99; const a = Math.floor(x / 20
 export function deckAt(x, z, y) { for (const d of W.decks) { if (x < d.bb[0] || x > d.bb[2] || z < d.bb[1] || z > d.bb[3]) continue; for (let i = 0; i < d.p.length - 1; i++) { const a = d.p[i], b = d.p[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz, t = ((x - a[0]) * dx + (z - a[1]) * dz) / l2; if (t < -.01 || t > 1.01) continue; const off = Math.abs((x - a[0]) * dz - (z - a[1]) * dx) / Math.sqrt(l2); if (off < d.hw) { let yy = lerp(a[2], b[2], t); if (off > d.w / 2 && !d.foot) yy += .16; if (y > yy - 1.3) return yy; } } } return -1e9; }
 const SO = [0, .05, .05, .04, .17, 0, 0, 0, .0];
 export function ground(x, z, y = 1e9, skipB) {
-  const sf = surf(x, z); let g = H(x, z) + SO[sf]; if (sf === 4) g -= rebaixo(x, z); if (y < 1e8) { const d = deckAt(x, z, y); if (d > g) g = d; if (!skipB) for (const s of near(x, z)) if (s.top !== undefined && y > s.top - 1.1 && inside(s, x, z)) { const t = roofY(s, x, z); if (t > g && y > t - 1.2) g = t; } }
+  const sf = surf(x, z); let g = H(x, z) + SO[sf]; if (sf === 4) g -= rebaixo(x, z); else if (sf === 7) g += altura(x, z); if (y < 1e8) { const d = deckAt(x, z, y); if (d > g) g = d; if (!skipB) for (const s of near(x, z)) if (s.top !== undefined && y > s.top - 1.1 && inside(s, x, z)) { const t = roofY(s, x, z); if (t > g && y > t - 1.2) g = t; } }
   return g;
 }
 export function normalAt(x, z, e = 1) { const a = H(x - e, z) - H(x + e, z), b = H(x, z - e) - H(x, z + e), l = Math.hypot(a, 2 * e, b); return [a / l, 2 * e / l, b / l]; }
@@ -57,7 +57,7 @@ function groundTex() {
 }
 import { pnoise } from './core.js'; const pnoiseB = (u, v, P) => pnoise(u * P, v * P, P);
 
-import { calçadao } from './praca.js';
+import { calçadao } from './praca.js'; import { pintaPraca, foraVelho, altura } from './praca_chao.js';
 import { texPiso, campo, donos, acesso, rebaixo, refina, calcada, meioFio, materiais, Decalques, uCampo, trecho } from './piso.js';
 // pátios e calçamento em volta dos prédios da cidade: 0 = terra/grama, 255 = piso
 const fra = v => v - Math.floor(v), hs = (x, y) => { let a = fra(x * .1031), b = fra(y * .1031), c = a; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); return fra((a + b + 2 * d) * (c + d)); }; // igual ao hs() do shader
@@ -72,7 +72,7 @@ function lotes(sa, sm) {
   return dataTex(o, n, n, { format: THREE.RedFormat, clamp: 1 });
 }
 export function buildTerrain(scene, q) {
-  const N = W.N, T = W.tex = groundTex();
+  pintaPraca(); const N = W.N, T = W.tex = groundTex();
   // carve: abaixa vértices sob ruas
   const Hc = new Float32Array(W.H); const r = c => c >= 1 && c <= 4;
   for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const x = i * 4, z = j * 4, a = W.surfA; const f = (dx, dz) => r(a[Math.min(S - 1, z + dz) * S + Math.min(S - 1, x + dx)]); if (f(0, 0) || f(-1, -1) || f(1, 1)) Hc[j * N + i] -= .16; }
@@ -134,7 +134,8 @@ export function buildRoads(scene) {
   montaGrafo(); campo(); donos(); const mats = materiais(T);
   W.mats = mats; const off = { asf: .05, laj: .05, ter: .04, side: .17, foot: .1 }; const add = (g, m, c = 0) => { const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.matrixAutoUpdate = false; scene.add(o); return o; };
   const nrm = (p, n) => { const a = new Int8Array(p.length / 3 * 4); for (let i = 0; i < p.length / 3; i++) { const v = normalAt(p[i * 3], p[i * 3 + 2], 3); a[i * 4] = v[0] * 127; a[i * 4 + 1] = v[1] * 127; a[i * 4 + 2] = v[2] * 127; } return new THREE.BufferAttribute(a, 4, true); };
-  const fila = [], juntos = new Map(), nivel = []; for (const k in off) for (const [i, j, o, nv, o2, ni, big] of D.mesh[k]) { const q = new Uint16Array(dv, o, nv * 2), p = new Float32Array(nv * 3); for (let a = 0; a < nv; a++) { const x = X0 + i * 256 + (q[a * 2] - 200) / 200, z = Z0 + j * 256 + (q[a * 2 + 1] - 200) / 200; p[a * 3] = x; p[a * 3 + 1] = H(x, z) + off[k]; p[a * 3 + 2] = z; } const ind = big ? new Uint32Array(dv, o2, ni) : new Uint16Array(dv, o2, ni);
+  const fila = [], juntos = new Map(), nivel = []; for (const k in off) for (const [i, j, o, nv, o2, ni, big] of D.mesh[k]) { const q = new Uint16Array(dv, o, nv * 2), p = new Float32Array(nv * 3); for (let a = 0; a < nv; a++) { const x = X0 + i * 256 + (q[a * 2] - 200) / 200, z = Z0 + j * 256 + (q[a * 2 + 1] - 200) / 200; p[a * 3] = x; p[a * 3 + 1] = H(x, z) + off[k]; p[a * 3 + 2] = z; } let ind = big ? new Uint32Array(dv, o2, ni) : new Uint16Array(dv, o2, ni);
+    if (k === 'side' || k === 'foot') { let m = 0; for (let a = 0; a < ni; a += 3) { const [u, v, w] = [ind[a] * 3, ind[a + 1] * 3, ind[a + 2] * 3]; const cx = (p[u] + p[v] + p[w]) / 3, cz = (p[u + 2] + p[v + 2] + p[w + 2]) / 3; if (![u, v, w].some(i => [0, .5, .85].some(t => foraVelho(cx + (p[i] - cx) * t, cz + (p[i + 2] - cz) * t, k)) && (k === 'side' || foraVelho(cx, cz, k)))) { ind[m] = ind[a]; ind[m + 1] = ind[a + 1]; ind[m + 2] = ind[a + 2]; m += 3; } } if (m < ni) ind = ind.slice(0, m); }
     if (k === 'side') { fila.push([p, ind, i, j]); continue; } let q2 = p, i2 = ind; if ((k === 'asf' || k === 'laj') && W.urb(X0 + i * 256 + 128, Z0 + j * 256 + 128) | [40, 216].some(a => [40, 216].some(b => W.urb(X0 + i * 256 + a, Z0 + j * 256 + b)))) { const xz = []; for (let a = 0; a < nv; a++) xz.push(p[a * 3], p[a * 3 + 2]); i2 = refina(xz, ind, () => false); q2 = new Float32Array(xz.length * 1.5); for (let a = 0; a < xz.length / 2; a++) { q2[a * 3] = xz[a * 2]; q2[a * 3 + 1] = H(xz[a * 2], xz[a * 2 + 1]) + off[k]; q2[a * 3 + 2] = xz[a * 2 + 1]; } i2 = q2.length / 3 > 65535 ? new Uint32Array(i2) : new Uint16Array(i2); }
     const sh = k === 'ter' ? 3 : 1, guarda = (k, v) => { const kk = k + (i >> sh) + ',' + (j >> sh); (juntos.get(kk) || juntos.set(kk, [k, []]).get(kk))[1].push(v); };
     if (k === 'laj') { const L = [], A = []; for (let a = 0; a < i2.length; a += 3) { const [u, v, w] = [i2[a], i2[a + 1], i2[a + 2]], e = trecho((q2[u * 3] + q2[v * 3] + q2[w * 3]) / 3, (q2[u * 3 + 2] + q2[v * 3 + 2] + q2[w * 3 + 2]) / 3, 0, 1); (e && e.e < .6 ? A : L).push(u, v, w); } if (A.length) guarda('asf', [q2, A]); i2 = L; } // nesga de lajota espremida entre pistas vira asfalto
@@ -173,7 +174,7 @@ export function buildRoads(scene) {
   // de perto a malha fina com rampas; longe a simples, sem rampa e sem aterro
   const niv = (i, j, l) => nivel.push([X0 + i * 256 + 128, Z0 + j * 256 + 128, ...l]);
   for (const [p, ind, i, j] of fila) { const xz = []; for (let a = 0; a < p.length; a += 3) xz.push(p[a], p[a + 2]); const lon = add(calcada(xz.slice(), ind, 1), mats.side); niv(i, j, [add(calcada(xz, refina(xz, ind, W.rampaPerto)), mats.side), lon]); }
-  for (const [i, j, o, n] of D.mesh.curb) { const q = new Uint16Array(dv, o, n * 4), l = new Array(n * 4); for (let a = 0; a < n * 4; a++) l[a] = (a % 2 ? Z0 + j * 256 : X0 + i * 256) + (q[a] - 200) / 200; const [k, at] = meioFio(l), [k2] = meioFio(l, 1), at2 = at && add(at, W.matAterro); if (k) niv(i, j, [add(k, mats.curb), add(k2, mats.curb)]); if (at2) niv(i, j, [at2, null]); }
+  for (const [i, j, o, n] of D.mesh.curb) { const q = new Uint16Array(dv, o, n * 4), l = new Array(n * 4); for (let a = 0; a < n * 4; a++) l[a] = (a % 2 ? Z0 + j * 256 : X0 + i * 256) + (q[a] - 200) / 200; for (let a = 0; a < l.length; a += 4) if (foraVelho((l[a] + l[a + 2]) / 2, (l[a + 1] + l[a + 3]) / 2, 'curb')) l[a + 2] = l[a], l[a + 3] = l[a + 1]; const [k, at] = meioFio(l), [k2] = meioFio(l, 1), at2 = at && add(at, W.matAterro); if (k) niv(i, j, [add(k, mats.curb), add(k2, mats.curb)]); if (at2) niv(i, j, [at2, null]); }
   W.upRuas = c => { for (const [x, z, a, b] of nivel) { const p = Math.hypot(Math.max(0, Math.abs(c.x - x) - 128), Math.max(0, Math.abs(c.z - z) - 128), Math.max(0, c.y - H(x, z) - 20)) < 190; a.visible = p; if (b) b.visible = !p; } };
   const lines = add(Lm.build(), mats.tinta); lines.renderOrder = 1; scene.add(dc.build(T));
 }

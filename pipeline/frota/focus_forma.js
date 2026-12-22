@@ -25,7 +25,7 @@ export const OMBRO = z => .845 + .028 * suave(.6, -1.8, z); // vinco que passa p
 function pele(p, choque) {
   const x = Math.abs(p[0]), [, y, z] = p, x2 = x * x;
   const cab = suave(.98, 1.20, y), L0 = lado(y) + planta(z) - cab * .055 * suave(-.5, -1.6, z) - cab * .012 * suave(.0, .7, z);
-  const L = x - L0 - .008 * suave(.030, -.012, y - OMBRO(z)) * suave(.14, .0, OMBRO(z) - y) * suave(1.45, 1.0, z);
+  const L = x - L0 - .011 * suave(.030, -.012, y - OMBRO(z)) * suave(.14, .0, OMBRO(z) - y) * suave(1.45, 1.0, z);
   const vinco = .012 * suave(.030, -.010, x - vincoX(z)) * suave(2.06, 1.85, z) * suave(1.02, 1.20, z);
   const C = (y - vinco - (capo(z) - .070 * x2 - .16 * x2 * x2)) * .95, F = (z - (frente(y) - recuoFrente(x))) * .93, baixo = smax(C, F, .070);
   const T = y - (teto(z) - .115 * x2), B = (z - (brisa(y) - recuoBrisa(x))) * incl(brisa, y), cima = smax(smax(T, B, .070), .86 - y, .02);
@@ -33,7 +33,7 @@ function pele(p, choque) {
   let f = smax(smin(baixo, cima, .035), R, mix(.12, .060, cab)); f = smax(f, L, mix(z > 0 ? .11 : .085, z > 0 ? .085 : .11, suave(.95, 1.10, y)));
   // para-choque de trás: degrau de um palmo para fora, com a borda de cima arredondada
   if (choque) f -= .070 * suave(-1.72, -2.00, z) * suave(.002, .085, linhaT(x, z) - y) * suave(.0, .12, y - .10) - .030 * suave(.44, .28, y) * suave(-1.8, -2.0, z);
-  else if (z < -1.8 && y > .69) f += .015 * suave(.004, -.020, rebaixo(p)) + .013 * Math.exp(-(((y - .955) / .022) ** 2)) * suave(.60, .36, x) - .010 * suave(.003, -.003, friso(p[0], y));
+  else if (z < -1.8 && y > .69) f += .024 * suave(.004, -.020, rebaixo(p)) + .021 * Math.exp(-(((y - .955) / .022) ** 2)) * suave(.60, .36, x) - .012 * suave(.006, -.010, friso(p[0], y));
   if (choque) f += .012 * suave(.512, .478, y) * suave(-1.75, -1.98, z) - .010 * suave(.330, .290, y) * suave(1.50, 1.66, z);
   if (x > .6) for (const [a, b] of MACANETA) { const d = Math.hypot(z - a, y - b + .004) / .058; if (d < 1.4) f += .014 * suave(1.05, .35, d); }
   // para-lamas estufados em volta das rodas, com a quina do lado de fora, e soleira

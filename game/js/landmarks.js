@@ -12,10 +12,8 @@ export function buildLandmarks(scene, veg) {
   { // planta: cantos frontais (5.9,-11)..(21.3,4.6); eixo para sudoeste
     const fx = 13.6, fz = -3.1, ry = Math.atan2(38.8, -40), y = H(...praçaMundo(0, 13)) + 1.2, m = M(fx, y, fz, ry), tx = 20, tz = -3; LM.igreja = { x: fx, y, z: fz, ry }; igreja(scene, veg, y, ry); // +z local = frente
     G.m = null; montaPraca(scene, veg, G); LM.letreiro = PQ.letreiro;
-    // centro da praça
-    const n0 = world(m, 0, 0, 34); LM.praca = { x: n0.x, z: n0.z }; const r = rng(3);
-    // palmeiras e árvores da praça
-    for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const p = world(m, s * (14.2 + (i % 2) * 1.8), 0, 18 + i * 5.6); if (!livre(p.x, p.z) && !surf(p.x, p.z) | surf(p.x, p.z) === 8) veg.add(p.x, p.z, i % 3 === 1 ? 1 : 5, 1.15 + r() * .35); } const pr = W.d.praca; let tries = 0, k = 0; while (k < 44 && tries++ < 900) { const i = Math.floor(r() * pr.length / 2) * 2, j = Math.floor(r() * pr.length / 2) * 2, t = r(), x = lerp(pr[i], pr[j], t), z = lerp(pr[i + 1], pr[j + 1], t); if (surf(x, z) !== 8 || livre(x, z)) continue; const lp = new THREE.Vector3(x, 0, z).applyMatrix4(m.clone().invert()); if (Math.abs(lp.x) < 12.5 && lp.z > -60 && lp.z < 60 || lp.distanceTo(new THREE.Vector3(tx, lp.y, tz)) < 7 || lp.z < 14 && lp.z > -64 && Math.abs(lp.x) < 20) continue; veg.add(x, z, [1, 1, 5, 1, 2, 7][k % 6], 1 + r() * .45); k++; }
+    // centro da praça; as árvores dela estão em praca.js
+    const n0 = world(m, 0, 0, 34); LM.praca = { x: n0.x, z: n0.z };
   }
   // ===== Rua Coberta =====
   { const a = [-33.5, -72.5], b = [-83, -13]; void a; void b; const o = W.d.bld.find(o => /Teresinha M/.test(o[9])); if (o) { const [, , , [x, z], ang, hx, hz] = o; const y = H(x, z), m = M(x, y, z, -ang); G.m = m; const n = 11; for (let i = 0; i <= n; i++) { const u = lerp(-hx, hx, i / n); P(22, 0xe8e8e8); for (const s of [-1, 1]) { G.cyl([u, -.5, s * (hz - .3)], [u, 4.5, s * (hz - .3)], .11, .11, 8); const p = world(m, u, 0, s * (hz - .3)); addSolid({ x: p.x, z: p.z, r: .15, base: y - 1, top: y + 4.6 }); } P(4, 0xf0efeb); const A = [u, 4.5, -hz], B = [u, 4.5, hz], C = [u, 6.3, 0]; for (const [p, q] of [[A, B], [A, C], [B, C]]) G.cyl(p, q, .07, .07, 6, false); for (const s of [-.5, 0, .5]) G.cyl([u, 4.5, s * hz], [u, 6.3 - Math.abs(s) * 1.8, s * hz], .045, .045, 5, false); }

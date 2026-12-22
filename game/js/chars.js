@@ -181,7 +181,7 @@ export class Human {
   }
   curva(i, a, ax = 2) { const g = G_, q = this.b; g[52] = g[53] = g[54] = 0; g[52 + ax] = S(a / 2) * SG[ax]; g[55] = Math.cos(a / 2); qmul(g, 56, q, i * 4, g, 52); for (let k = 0; k < 4; k++) q[i * 4 + k] = g[56 + k]; }
   codigo(st, dt, first) { const o = this.o, a = this.a, b = this.at; pose(b, st, this.ph, o); const k = first ? 1 : 1 - Math.exp(-dt * (this.punch > 0 ? 28 : 9)); for (let i = 0; i < N; i++) a[i] += (b[i] - a[i]) * k; }
-  // sentado num carro fechado: quadril na almofada, sola no assoalho, mãos no volante ou nas coxas. As medidas do lugar vêm do carro (frota/index.js)
+  // sentado no Fusca ou no helicóptero: quadril na almofada, sola no assoalho, mãos no volante ou nas coxas. As medidas vêm do veículo (`lugares`, explicado em frota/index.js)
   noCarro(l, dt, novo) {
     const A = this.A, o = this.o, e = 1 / (this.look.s || 1), q = this.b, r = this.rb, [cx, , cz] = l.em, X = new V3(), Y = new V3(); o.lugar = l; this.codigo('carro', dt, novo); converte(this.a, A, q, r); r[0] = 0; r[1] = (l.quadril - Math.max(0, 1 / e - 1) * .9) * e; r[2] = 0;
     for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, [px, py, pz] = l.pe; alcanca(A, q, r, M.pe[i], X.set(s * px * e, py * e + A.L.h, (pz - cz) * e), Y.set(s * .12, 1, .3)); }

@@ -19,7 +19,7 @@ Abre http://localhost:8000 no computador, com teclado e mouse ou controle. Se tr
 
 ## Jogar com amigos
 
-Na versão publicada, o menu tem a aba **Com amigos**: escolhe apelido e pessoa, cria a sala e manda o link. Cabem 12 por sala. Todos se veem a pé, em qualquer veículo e de parapente; dá para pegar carona (F no carro do amigo), conversar (Enter) e a hora e o clima são os mesmos. Pedestres, trânsito, vacas e polícia são de cada um.
+Na versão publicada, o menu tem a aba **Com amigos**: escolhe apelido e pessoa, cria a sala e manda o link. Cabem 12 por sala. Todos se veem a pé, em qualquer veículo e de parapente; dá para pegar carona (F no carro do amigo), conversar (Enter) e a hora e o clima são os mesmos. Na sala, abrir o menu de pausa não para o mundo. Pedestres, trânsito, vacas e polícia são de cada um.
 
 O servidor fica em `servidor/`: um Worker da Cloudflare que serve a pasta `game/` e um Durable Object por sala. Para rodar no computador, com node 22:
 

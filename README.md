@@ -19,7 +19,7 @@ Abre http://localhost:8000 no computador, com teclado e mouse ou controle. Se tr
 
 ## Jogar com amigos
 
-Na versão publicada, o menu tem a aba **Com amigos**: escolhe apelido e pessoa, cria a sala e manda o link. Cabem 12 por sala. Todos se veem a pé, em qualquer veículo e de parapente; dá para pegar carona (F no carro do amigo), conversar (Enter) e a hora e o clima são os mesmos. Na sala, abrir o menu de pausa não para o mundo. Pedestres, trânsito, vacas e polícia são de cada um.
+Na versão publicada, o menu tem a aba **Com amigos**: escolhe apelido e pessoa, cria a sala e manda o link. Cabem 12 por sala. Todos se veem a pé, em qualquer veículo e de parapente; dá para pegar carona (F no carro do amigo), conversar (Enter) e a hora e o clima são os mesmos. Na sala, abrir o menu de pausa não para o mundo. Trânsito, carros parados, pedestres, vacas e polícia são os mesmos para todos; a polícia só persegue quem aprontou.
 
 O servidor fica em `servidor/`: um Worker da Cloudflare que serve a pasta `game/` e um Durable Object por sala. Para rodar no computador, com node 22:
 
@@ -63,7 +63,8 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 | `mundo.js` | veículos que ficam sempre à mão e marcas do mapa |
 | `centro.js`, `praca.js`, `fachada.js` | prédios do centro feitos um a um; praça; portas, vitrines, muros e letreiros |
 | `sombra.js`, `veg_*.js`, `versao.js` | sombras em cascata; partes da vegetação; número da versão |
-| `rede.js`, `sala.js`, `../sala.css` | multiplayer: sincronia dos jogadores e veículos; aba "Com amigos" e conversa |
+| `rede.js`, `vivos.js`, `remoto.js` | multiplayer: jogadores e veículos deles; trânsito, pedestres e vacas em comum; suavização do que chega |
+| `sala.js`, `../sala.css` | aba "Com amigos" e conversa |
 | `ui.js`, `audio.js` | HUD, minimapa e mapa; sons e rádio |
 | `menu.js`, `../menu.css` | carregamento, menu principal, pausa e abas: aparência, teclado e controle |
 

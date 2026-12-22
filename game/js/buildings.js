@@ -1,5 +1,5 @@
 // Prédios procedurais sobre as plantas reais + mobiliário urbano. Nomes comerciais são fictícios.
-import { THREE, U, clamp, lerp, sstep, hash2, rng, pick, std, Geo, hex, canvasTex, pbrTex, fbm, vor, dataTex } from './core.js';
+import { THREE, U, clamp, lerp, sstep, hash2, rng, pick, std, Geo, GeoG, hex, canvasTex, pbrTex, fbm, vor, dataTex } from './core.js';
 import { W, H, surf, addSolid, collide, along, mask } from './world.js';
 import * as F from './fachada.js';
 export const SIGNS = F.LETREIROS.map(l => l.nome), IND = F.INDUSTRIAS;
@@ -70,7 +70,7 @@ if(T<9.){
   else if(T==3.){ float r=sin(vF.x*18.)*clamp(1.4-fwidth(vF.x)*12.,0.,1.); c*=.86+.14*r; bh=r*.02; gR=.45; gM=.25; float r2=smoothstep(.62,.85,nz.g*.6+nz.r*.5)*.35*smoothstep(2.5,0.,vF.y); c=mix(c,vec3(.16,.07,.03),r2);
     float n=max(1.,floor(WW/9.)),cw=WW/n,ci=floor(vF.x/cw); vec2 p=vec2(vF.x-(ci+.5)*cw,vF.y-2.); if(sd>=0.&&h1(sd*3.+ci)<.35&&WW>8.){float d=bx(p,vec2(2.,2.)),o=aa(d,fw);float k=.5+.5*sin(p.y*22.);c=mix(c,vec3(.2,.22,.24)*(.6+.4*k),o);bh=mix(bh,k*.03,o);} else {vec2 w2=vec2(p.x,vF.y-HH+1.1);float d=bx(w2,vec2(cw*.42,.4)),o=aa(d,fw);c=mix(c,vec3(.3,.34,.36),o);gR=mix(gR,.2,o);gEm+=o*uNight*vec3(.75,.9,1.)*.45*step(.4,h1(sd));} }
 }
-else if(T==10.){ mU=vec2(vF.x,-vF.y); escD(16,mU); mV=(mB.xy*2.-1.)*2.; mO=mix(1.,mB.b,.95)*mix(.70,1.12,mB.a); vec3 k=mA.rgb; float l=dot(k,vec3(.35,.5,.15)); k=mix(vec3(l)*vec3(1.50,.80,.55),k,.42)*1.75; c=k*diffuseColor.rgb*(.70+.5*nz.r); vec4 lq=texture(uPm,vec3(mU*MS[12]*.6,12.)); c*=mix(vec3(1.),lq.rgb/MC[12],.8); c=mix(c,vec3(dot(c,vec3(.4,.5,.1)))*vec3(.62,.62,.52),smoothstep(.46,.74,nz.g*.55+nz2.r*.3+.22*(1.-mB.a))*.38); gR=mix(.8,1.,mA.a); }
+else if(T==10.){ mU=vec2(vF.x,-vF.y); escD(16,mU); mV=(mB.xy*2.-1.)*2.; mO=mix(1.,mB.b,.95)*mix(.70,1.12,mB.a); vec3 k=mA.rgb; float l=dot(k,vec3(.35,.5,.15)); k=mix(vec3(l)*vec3(1.50,.80,.55),k,.42)*1.75; c=k*diffuseColor.rgb*(.70+.5*nz.r);  c=mix(c,vec3(dot(c,vec3(.4,.5,.1)))*vec3(.62,.62,.52),smoothstep(.46,.74,nz.g*.55+nz2.r*.3+.22*(1.-mB.a))*.38); gR=mix(.8,1.,mA.a); }
 else if(T==11.){ float r=sin(vF.x*24.)*clamp(1.4-fwidth(vF.x)*16.,0.,1.); c*=(.85+.15*r)*(.75+.45*nz.r); gM=.45; gR=.42; bh=r*.02; bs=1.; }
 else if(T==12.){ mU=abs(fN_.y)>.7?vWP.xz:vec2(vF.x,-vF.y); escR(15,mU); mV=(mB.xy*2.-1.)*1.2; c*=rel(15)*(.84+.22*nz.r); vec4 mm=texture(uPm,vec3(mU*MS[12]*.7,12.)); c*=mix(vec3(1.),mm.rgb/MC[12],.6*smoothstep(.35,.7,nz2.r)); gR=mix(.75,1.,mA.a); }
 else if(T==13.){ mU=vF.yx; esc(21,mU); vec3 k=rel(21); mV=(mB.xy*2.-1.)*1.; mO=mix(1.,mB.b,.8); c*=k*k*.95; gR=mix(.35,.8,mA.a); }
@@ -238,7 +238,7 @@ function muroFrente({ r, G, e, L, o, col, porta, gar, perto, num, corG, hz, base
 // prédios do centro conferidos nas imagens de rua: posição, tipo, andares, cor
 const REAL = [[-11.2, -161.3, 0, 4, 0xdfe3e6], [-112, -57.9, 3, 2, 0xd2dbe0], [88.2, -117.4, 0, 1, 0xf1ece0]];
 export function buildCity(scene, step) {
-  const tiles = new Map(), geo = (x, z) => { const k = Math.floor((x - W.X0) / 256) + ',' + Math.floor((z - W.Z0) / 256); return tiles.get(k) || tiles.set(k, new Geo()).get(k); }; W.geo = geo; const perto = PERTO = new F.Perto(), muros = []; W.perto = perto; scene.add(perto);
+  const tiles = new Map(), geo = (x, z) => { const k = Math.floor((x - W.X0) / 256) + ',' + Math.floor((z - W.Z0) / 256); return tiles.get(k) || tiles.set(k, new GeoG()).get(k); }; W.geo = geo; const perto = PERTO = new F.Perto(), muros = []; W.perto = perto; scene.add(perto);
   const main = new Set(); for (const r of W.roads) if (r.u && (/primary|secondary|tertiary/.test(r.c) || /Avenida/.test(r.n))) for (let d = 0; d < r.len; d += 8) { const [x, z] = along(r, d); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) main.add((Math.floor(x / 14) + i) + ',' + (Math.floor(z / 14) + j)); }
   const D = W.d.bld; W.houses = []; W.verde = [];
   D.forEach((o, bi) => {
@@ -282,7 +282,7 @@ export function buildCity(scene, step) {
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3)); const wm = new THREE.LineSegments(wg, wireMat()); wm.matrixAutoUpdate = false; wm.frustumCulled = false; scene.add(wm); W.wires = wm;
 }
 function wireMat() { const m = new THREE.LineBasicMaterial({ color: 0x0a0a0b, transparent: true }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vD;').replace('#include <project_vertex>', '#include <project_vertex>\nvD=-mvPosition.z;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vD;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a=.85*exp(-max(vD-15.,0.)*.018);if(gl_FragColor.a<.02)discard;'); }; return m; }
-export function lampMap() { const n = 2048, S = 4600, x0 = -2600, z0 = -1700, k = n / S, f = new Float32Array(n * n * 2); const R = 21; for (const [x, y, z] of W.lamps) { const cx = (x - x0) * k, cz = (z - z0) * k, r = R * k; for (let j = Math.floor(cz - r); j <= cz + r; j++) for (let i = Math.floor(cx - r); i <= cx + r; i++) { if (i < 0 || j < 0 || i >= n || j >= n) continue; const d = Math.hypot(i - cx, j - cz) / r; if (d < 1) { const q = (j * n + i) * 2; f[q] += (1 - d) ** 2 * (1 - d * .3); } } }
-  const h = new Uint16Array(n * n * 2); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = (j * n + i) * 2; h[q] = THREE.DataUtils.toHalfFloat(Math.min(1, f[q])); h[q + 1] = THREE.DataUtils.toHalfFloat(H(x0 + i / k, z0 + j / k) / 500); }
+export function lampMap() { const n = 2048, S = 4600, x0 = -2600, z0 = -1700, k = n / S, f = new Float32Array(n * n * 2); const R = 21; for (const [x, y, z] of W.lamps) { const cx = (x - x0) * k, cz = (z - z0) * k, r = R * k; for (let j = Math.floor(cz - r); j <= cz + r; j++) for (let i = Math.floor(cx - r); i <= cx + r; i++) { if (i < 0 || j < 0 || i >= n || j >= n) continue; const d = Math.sqrt((i - cx) * (i - cx) + (j - cz) * (j - cz)) / r; if (d < 1) { const q = (j * n + i) * 2; f[q] += (1 - d) ** 2 * (1 - d * .3); } } }
+  const h = new Uint16Array(n * n * 2); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = (j * n + i) * 2; if (f[q]) h[q] = THREE.DataUtils.toHalfFloat(Math.min(1, f[q])); h[q + 1] = THREE.DataUtils.toHalfFloat(H(x0 + i / k, z0 + j / k) / 500); }
   U.uLamp.value = dataTex(h, n, n, { format: THREE.RGFormat, type: THREE.HalfFloatType, nomip: 1, clamp: 1 }); U.uLampB.value.set(x0, z0, S, 0); }
 export function finishCity(scene, mat) { W.cityTiles = []; for (const [, G] of W.tilesMap || []) ; return mat; }

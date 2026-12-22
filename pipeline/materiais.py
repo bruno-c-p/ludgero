@@ -18,7 +18,7 @@ CAMADAS = [
     ('reboco liso', 'reboco_claro', 2.4, 2.4), ('folhas', 'folhas_secas', 1.6, 1.6), ('escorrido', 'vazamento_1', 2.4, 2.4),
     ('pasto', 'pasto_aereo', 6, 6),  # desenhado por pasto.py
 ]
-src, out = sys.argv[1:3]; os.makedirs(out, exist_ok=True); proc = sys.argv[3:5]; so = int(proc.pop()[3:]) if proc and proc[0].startswith('so=') else None
+src, out = sys.argv[1:3]; os.makedirs(f'{out}/m', exist_ok=True); proc = sys.argv[3:5]; so = int(proc.pop()[3:]) if proc and proc[0].startswith('so=') else None
 def le(p, modo, n=N):
     im = Image.open(p); im = im.point(lambda v: v / 257).convert('L') if im.mode.startswith('I') else im.convert(modo)
     if im.width >= im.height * 1.8: a = im.resize((N, N // 2), Image.LANCZOS); im = Image.new(modo, (N, N)); im.paste(a, (0, 0)); im.paste(a, (0, N // 2))
@@ -40,6 +40,9 @@ for i, (nome, pasta, w, h) in enumerate(CAMADAS):
     for k, p in enumerate((nx, ny, alt)): im[N * (k + 1):N * (k + 2)] = p[..., None]
     im[N * 4:, :512] = ru[..., None]; im[N * 4:, 512:] = ao[..., None]
     Image.fromarray(im).save(f'{out}/{i:02d}.webp', quality=82, method=4)
+    # m/: a mesma folha em metade do tamanho, que é o que os níveis 0 e 1 usam
+    a = np.asarray(Image.open(f'{out}/{i:02d}.webp').convert('RGB')).astype(np.float32); a = np.round((a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2]) / 4).astype(np.uint8)
+    Image.fromarray(a).save(f'{out}/m/{i:02d}.webp', quality=95, method=6, use_sharp_yuv=True)
     lin = np.where(cor / 255. <= .04045, cor / 255. / 12.92, ((cor / 255. + .055) / 1.055) ** 2.4).reshape(-1, 3).mean(0)
     meta.append([nome, w, h, *(round(float(x), 4) for x in lin)]); print(i, nome, os.path.getsize(f'{out}/{i:02d}.webp') // 1024, 'KB', meta[-1][3:])
 if so is not None: meta += json.load(open(f'{out}/mat.json'))[so + 1:]

@@ -2,7 +2,7 @@
 
 <img src="game/img/capa.webp" alt="Capa do GTA São Ludgero" width="420">
 
-Mundo aberto 3D no navegador, feito em cima do mapa real de São Ludgero (SC). Ruas, prédios, rio e relevo vêm de dados reais. É um sandbox livre: anda, dirige, voa, navega e explora. Tem polícia, trânsito, barco, moto, bicicleta e helicóptero. O que mudou em cada versão está no [CHANGELOG.md](CHANGELOG.md) e o padrão de estilo no [PADRAO.md](PADRAO.md).
+Mundo aberto 3D no navegador, feito em cima do mapa real de São Ludgero (SC). Ruas, prédios, rio e relevo vêm de dados reais. É um sandbox livre: anda, dirige e explora. Tem polícia, trânsito, moto e bicicleta. O que mudou em cada versão está no [CHANGELOG.md](CHANGELOG.md) e o padrão de estilo no [PADRAO.md](PADRAO.md).
 
 Projeto de fã, sem ligação com a Rockstar Games, a prefeitura ou qualquer empresa.
 
@@ -38,7 +38,7 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 | Tecla | Ação |
 |---|---|
 | W A S D, mouse | andar, dirigir, pilotar, olhar |
-| Shift, Espaço | correr, pular, freio de mão, subir e descer no helicóptero |
+| Shift, Espaço | correr, pular, freio de mão |
 | F, E | entrar e sair de veículo, falar com as pessoas |
 | Clique, botão direito, Q | soco ou tiro, mirar, trocar de arma |
 | H, C, M, P | buzina, câmera, mapa, pausa |

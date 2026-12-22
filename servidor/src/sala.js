@@ -8,7 +8,7 @@ import { DurableObject } from 'cloudflare:workers';
 export const PROTO = 2, MAX_JOGADORES = 12, MAX_CARROS = 40, MAX_VIVOS = 1200;
 const VISTA = 350, LONGE = 180, ATIVO = 3000; // metros e ms: alcance da cidade viva, distância em que o dono pode ceder, silêncio de quem parou
 const MUDO = 150e3; // sem sinal de vida por este tempo, a conexão morreu
-const TIPOS = new Set(['fusca', 'pm', 'moto', 'bici', 'heli', 'barco', 'trator']);
+const TIPOS = new Set(['fusca', 'pm', 'moto', 'bici']);
 const POSES = new Set(['idle', 'walk', 'run', 'air', 'fall', 'swim', 'aim', 'down', 'sit']);
 
 const num = (v, lim = 1e4) => typeof v === 'number' && Number.isFinite(v) ? Math.max(-lim, Math.min(lim, v)) : null;

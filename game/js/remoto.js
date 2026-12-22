@@ -32,6 +32,13 @@ export class Previsao extends Fila {
   }
 }
 
+// pedestre de bicicleta anda rápido demais para ser mostrado no passado: usa a mesma previsão dos veículos.
+// O estado dele tem ângulo e velocidade [x, y, z, ângulo, pose, vel]; aqui vira posição e vetor
+export class PrevisaoPed extends Previsao {
+  poe(ms, a) { super.poe(ms, [a[0], a[1], a[2], a[3], 0, 0, Math.sin(a[3]) * a[5], 0, Math.cos(a[3]) * a[5], a[4]]); }
+  le(dt) { const r = super.le(dt); if (!r) return null; const a = r[0]; return [[a[0], a[1], a[2], a[3], a[9], Math.hypot(a[6], a[8])], 0]; }
+}
+
 // ---------- veículos ----------
 export const corDe = v => v.m.u?.uC?.value.getHex?.() ?? null;
 export const ESTADO = v => [r2(v.x), r2(v.y), r2(v.z), r3(wrapA(v.yaw)), r3(v.pitch), r3(v.roll), r2(v.vx), r2(v.vy), r2(v.vz), r3(v.steer), r2(v.rpm), r2(v.dmg)];

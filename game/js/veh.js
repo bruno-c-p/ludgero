@@ -38,7 +38,7 @@ export class Veh {
       if (this.tomb) arrastar(this, dt, ma); else if (this.moto) pilotar(this, dt, o); else rodar(this, dt, o);
     } else { this.yr *= 1 - dt * .25; this.vf = this.vx * s + this.vz * c; this.vl = this.vx * c - this.vz * s; }
     this.yaw += this.yr * dt; this.x += this.vx * dt; this.z += this.vz * dt; const L = W.X0 + 40, R = W.X0 + 8150, T = W.Z0 + 40, B = W.Z0 + 8150; if (this.x < L || this.x > R) { this.x = clamp(this.x, L, R); this.vx *= -.3; } if (this.z < T || this.z > B) { this.z = clamp(this.z, T, B); this.vz *= -.3; }
-    for (const o of perto) { if (o.off) continue; const t = toque(this, o); if (!t) continue; if (o.obj && G.derruba?.(o, this)) continue; const v = rebate(this, t); if (v > 2.5) this.bateu(v, t[0], t[1], t[3], t[4]); }
+    for (const o of perto) { if (o.off) continue; const t = toque(this, o); if (!t) continue; if (o.obj && G.derruba?.(o, this)) continue; const v = rebate(this, t); if (v > 2.5) this.pancada(v, t[0], t[1], t[3], t[4]); }
     this.altura(dt, chao, sf); this.mola(dt, chao, no); this.spin += this.vf * dt; if (!this.hb) this.spinT += this.vf * dt;
   }
   // sobe e desce com o chão, voa em lombada e cai com peso
@@ -66,7 +66,7 @@ export class Veh {
   // moto e bicicleta vão ao chão e quem estava em cima sai voando
   cai(vx = this.vx, vz = this.vz) { if (!this.moto || this.tomb || this.god) return; const quem = this.drv || this.rider; this.tomb = Math.sign(this.inc || this.vl || (Math.random() - .5)) || 1; this.tomb *= -1; this.yr += (Math.random() - .5) * 3; if (quem) G.cai?.(this, vx, vz); this.th = this.hb = this.steer = 0; }
   // a batida em si: v = velocidade no ponto; (nx,nz) aponta para fora do obstáculo
-  bateu(v, nx, nz, X = this.x - nx * this.hx, Z = this.z - nz * this.hx) { this.crash(v, nx, nz, X, Z); if (this.near && !(this.somT > G.time)) { this.somT = G.time + .12; G.som?.(v, this); } this.tonto = Math.max(this.tonto || 0, clamp(v * .045, 0, .5) * (this.drv ? .4 : 1)); if (this.moto && v > (this.bici ? 4.2 : 5.5)) this.cai(this.vx - nx * v * 1.1, this.vz - nz * v * 1.1); }
+  pancada(v, nx, nz, X = this.x - nx * this.hx, Z = this.z - nz * this.hx) { this.crash(v, nx, nz, X, Z); this.tonto = Math.max(this.tonto || 0, clamp(v * .045, 0, .5) * (this.drv ? .4 : 1)); if (this.moto && v > (this.bici ? 4.2 : 5.5)) this.cai(this.vx - nx * v * 1.1, this.vz - nz * v * 1.1); }
   // quem dirige aparece atrás do vidro, só de perto
   motorista(dt) {
     if (this.moto || this.kind === 'trator') return; const P = this.drv; if (P?.h) { const g = P.h.g; if (!G.I?.fp) { g.visible = true; P.h.update(dt, 'sit', 0, { steer: this.steer, lugar: this.m.lugares?.[0] }); this.poe(g); } }
@@ -75,7 +75,7 @@ export class Veh {
   poe(g) { this.seat(g.position); const b = this.m.body.rotation; g.rotation.order = 'YXZ'; g.rotation.set(-this.pitch + b.x, this.yaw, this.roll + b.z); }
   tiraMot() { if (!this.mot) return; G.sc.remove(this.mot.g); this.mot.mesh.skeleton.dispose(); this.mot = null; }
   hurt(d) { if (this.god) return; this.dmg = clamp(this.dmg + d / (this.big ? 2.2 : 1)); }
-  crash(v, nx = 0, nz = 0, X = this.x - nx * this.hx, Z = this.z - nz * this.hx) { this.hurt(Math.max(0, v - 3) * .011); fx.sparks(X, this.y + .5, Z, clamp(v, 3, 16)); this.onCrash && this.onCrash(v); }
+  crash(v, nx = 0, nz = 0, X = this.x - nx * this.hx, Z = this.z - nz * this.hx) { this.hurt(Math.max(0, v - 3) * .011); fx.sparks(X, this.y + .5, Z, clamp(v, 3, 16)); if (!(this.somT > G.time)) { this.somT = G.time + .12; this.onCrash && this.onCrash(v); G.som?.(v, this); } }
   stepHeli(dt) {
     this.motorista(dt);
     const on = this.drv && this.dmg < 1 ? 1 : 0; this.rpm = damp(this.rpm, on, on ? .9 : .35, dt); this.spin += this.rpm * 34 * dt; this.m.rotor.rotation.y = this.spin; this.m.tail.rotation.x = this.spin * 2.3; const gy = ground(this.x, this.z, this.y + 1), wy = waterY(this.x, this.z), fl = Math.max(gy, wy); const s = Math.sin(this.yaw), c = Math.cos(this.yaw); const lift = this.rpm > .82; this.air = this.y - fl;
@@ -105,6 +105,6 @@ export function carCar(onHit) {
     // o de outro jogador não sai do lugar aqui: quem mexe nele é o dono
     const [nx, nz, p] = t, ka = a.remoto ? 0 : b.remoto ? 1 : b.mass / (a.mass + b.mass), kb = b.remoto ? 0 : 1 - ka, q = Math.max(0, p - .01); a.x += nx * q * ka; a.z += nz * q * ka; b.x -= nx * q * kb; b.z -= nz * q * kb;
     if (a.remoto || b.remoto) { const eu = a.remoto ? b : a, ele = a.remoto ? a : b, id = ele.nid || ele.vid; if (eu.bt?.id === id && eu.bt.ate > performance.now()) continue; } // o dono do outro já me contou esta batida
-    const J = trombada(a, b, t); if (J) { const [v, jx, jz, X, Z] = J; if (v > .15) { a.sleep = b.sleep = 0; leva(a, jx, jz, X, Z); leva(b, -jx, -jz, X, Z); } if (v > 2.5) { const d = 1.3 * v / (a.mass + b.mass); a.remoto || a.bateu(d * b.mass, nx, nz, X, Z); b.remoto || b.bateu(d * a.mass, -nx, -nz, X, Z); if (a.remoto) G.bateRemoto?.(b, a, jx, jz, X, Z, d * b.mass); if (b.remoto) G.bateRemoto?.(a, b, -jx, -jz, X, Z, d * a.mass); onHit && onHit(a, b, v, J); } } a.place(); b.place();
+    const J = trombada(a, b, t); if (J) { const [v, jx, jz, X, Z] = J; if (v > .15) { a.sleep = b.sleep = 0; leva(a, jx, jz, X, Z); leva(b, -jx, -jz, X, Z); } if (v > 2.5) { const d = 1.3 * v / (a.mass + b.mass); a.remoto || a.pancada(d * b.mass, nx, nz, X, Z); b.remoto || b.pancada(d * a.mass, -nx, -nz, X, Z); if (a.remoto) G.bateRemoto?.(b, a, jx, jz, X, Z, d * b.mass); if (b.remoto) G.bateRemoto?.(a, b, -jx, -jz, X, Z, d * a.mass); onHit && onHit(a, b, v, J); } } a.place(); b.place();
   }
 }

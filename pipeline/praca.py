@@ -5,7 +5,7 @@ from pathlib import Path
 from shapely.geometry import Polygon, LineString, Point, MultiPolygon, box
 from shapely.ops import unary_union
 D = Path(__file__).resolve().parent.parent / 'game'
-W = json.load(open(D / 'data/world.json')); rd = json.load(open(D / 'data/roads.json')); rd = base64.b64decode(rd); rd = gzip.decompress(rd) if rd[:2] == b'\x1f\x8b' else rd
+W = json.load(open(D / 'data/world.json')); rd = (D / 'data/roads.bin').read_bytes(); rd = gzip.decompress(rd) if rd[:2] == b'\x1f\x8b' else rd
 def malha(k, junta=1):
     T = []
     for i, j, o, nv, o2, ni, big in W['mesh'][k]:

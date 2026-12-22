@@ -93,7 +93,7 @@ class Leito {
 }
 
 // ---------- veículos ----------
-const GIRO = { fusca: [850, 4500, .8], gol: [850, 6200, .7], moto: [1400, 8000, .5], grande: [650, 2600, .7] };   // [lenta, corte de giro, volume]
+const GIRO = { fusca: [850, 4500, .8], gol: [850, 6200, .7], onix: [830, 6300, .62], moto: [1400, 8000, .5], grande: [650, 2600, .7] };   // [lenta, corte de giro, volume]
 const tipoDe = v => !v || v.dmg >= 1 || v.bici ? null : FROTA[v.kind]?.som || (v.moto ? 'moto' : v.big ? 'grande' : 'fusca');
 let FALANDO = 0; let SL = null, PN, BZ = [], SI = [], CAT;
 function motores() {

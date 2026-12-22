@@ -1,6 +1,7 @@
 // Prédios procedurais sobre as plantas reais + mobiliário urbano. Nomes comerciais são fictícios.
 import { THREE, U, clamp, lerp, sstep, hash2, rng, pick, std, Geo, hex, canvasTex, pbrTex, fbm, vor, dataTex } from './core.js';
 import { W, H, surf, addSolid, collide, along, mask } from './world.js';
+import { centroTem } from './centro.js';
 export const SIGNS = ['PADARIA DA OMA', 'MERCADO ZÉ DA CUCA', 'AÇOUGUE BOI BRAVO', 'BAR DO ALEMÃO', 'FARMÁCIA SARA LOGO', 'LOTÉRICA PÉ QUENTE', 'BARBEARIA NAVALHA', 'PIZZARIA DO NONO', 'AGROPECUÁRIA VACA FELIZ', 'AUTO PEÇAS CAPOTEI', 'SORVETERIA GELADÃO', 'ÓTICA OLHO VIVO', 'LOJA TUDO POR 10', 'CONFECÇÕES DA TIA', 'MÓVEIS TORA', 'BANCO DO COLONO', 'CHOPERIA EIN PROSIT', 'PET SHOP BICHO SOLTO', 'MECÂNICA GAMBIARRA', 'PAPELARIA RISCADINHO', 'LANCHES X-MONSTRO', 'ACADEMIA FRANGO NUNCA', 'IMOBILIÁRIA LOTE BOM', 'FLORICULTURA DA VÓ', 'CAFÉ COLONIAL', 'BORRACHARIA FURÔ', 'CELULAR & CIA', 'MATERIAIS TIJOLÃO', 'CALÇADOS PISA FIRME', 'ELETRO CHOQUE', 'RESTAURANTE KILO BOM', 'ADVOCACIA & PEPINOS'];
 const SB = ['#b3261e', '#0d5c9e', '#116b3a', '#e2a90c', '#222831', '#7a1f5c', '#d9541e', '#f4f1e8'];
 export const IND = ['COPÃO PLÁSTICOS', 'EMBALA TUDO S.A.', 'PLASTVALE DO SUL', 'MADEIREIRA TORA', 'DESCARTÁVEIS LUDGERO', 'SACOLÃO IND.', 'METAL VALE', 'RAÇÕES BOM COCHO'];
@@ -102,13 +103,13 @@ function detalhes(o) {
   }
 }
 // prédios do centro conferidos nas imagens de rua: posição, tipo, andares, cor
-const REAL = [[106.2, -37.1, 2, 10, 0xf7f7f4], [-18.2, -144, 2, 10, 0xdfe3e6], [125.5, -132, 2, 9, 0xe9e4da], [68.4, -69.5, 3, 2, 0xf4f4f2], [71.4, -89.8, 3, 2, 0x8f9a86], [81.9, -85.7, 3, 3, 0xa9b4b8], [50.5, -85.7, 3, 2, 0xffffff], [93.8, -99, 3, 2, 0x9c5a44], [22.2, -117.3, 3, 3, 0xe9e2d2], [7.8, -123.9, 3, 3, 0x6d747a], [128.3, -21.8, 3, 2, 0xffffff], [133, -9.3, 3, 2, 0xa9b4b8], [-58.2, -128.1, 3, 2, 0xf4f4f2], [-111.8, -58.5, 3, 2, 0xd2dbe0], [38.8, 59.9, 0, 2, 0xf1ece0]];
+const REAL = [[-11.2, -161.3, 0, 4, 0xdfe3e6], [-112, -57.9, 3, 2, 0xd2dbe0], [88.2, -117.4, 0, 1, 0xf1ece0]];
 export function buildCity(scene, step) {
   const tiles = new Map(), geo = (x, z) => { const k = Math.floor((x - W.X0) / 256) + ',' + Math.floor((z - W.Z0) / 256); return tiles.get(k) || tiles.set(k, new Geo()).get(k); }; W.geo = geo;
   const main = new Set(); for (const r of W.roads) if (r.u && (/primary|secondary|tertiary/.test(r.c) || /Avenida/.test(r.n))) for (let d = 0; d < r.len; d += 8) { const [x, z] = along(r, d); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) main.add((Math.floor(x / 14) + i) + ',' + (Math.floor(z / 14) + j)); }
   const D = W.d.bld; W.houses = []; W.verde = [];
   D.forEach((o, bi) => {
-    let [k, fl, den, [x, z], ang, hx, hz, rect, poly, name] = o; const real = REAL.find(q => Math.hypot(q[0] - x, q[1] - z) < 3); if (real) { k = real[2]; fl = real[3]; } if (/Igreja Matriz|Teresinha M|Museu da Col/.test(name)) return; const r = rng(bi * 7919 + 13), G = geo(x, z), b = { x, z, c: Math.cos(ang), s: Math.sin(ang), hx, hz };
+    let [k, fl, den, [x, z], ang, hx, hz, rect, poly, name] = o; const real = REAL.find(q => Math.hypot(q[0] - x, q[1] - z) < 3); if (real) { k = real[2]; fl = real[3]; } if (/Igreja Matriz|Teresinha M|Museu da Col/.test(name) || centroTem(x, z)) return; const r = rng(bi * 7919 + 13), G = geo(x, z), b = { x, z, c: Math.cos(ang), s: Math.sin(ang), hx, hz };
     let pts; if (rect) pts = [P2(b, -hx, -hz), P2(b, hx, -hz), P2(b, hx, hz), P2(b, -hx, hz)]; else { pts = []; for (let i = 0; i < poly.length; i += 2) pts.push([poly[i], poly[i + 1]]); let A = 0; pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; A += p[0] * q[1] - q[0] * p[1]; }); if (A < 0) pts.reverse(); }
     let gmin = 1e9, gmax = -1e9; for (const p of pts) { const h = H(p[0], p[1]); gmin = Math.min(gmin, h); gmax = Math.max(gmax, h); } const base = lerp(gmin, gmax, .75) + .18; const area = hx * hz * 4;
     // fachada

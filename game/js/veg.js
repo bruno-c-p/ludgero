@@ -1,7 +1,7 @@
 // Vegetação: modelos 3D em três distâncias, impostores de oito lados longe, capim e folhas caídas (veg_chao.js).
-import { THREE, U, hash2 } from './core.js';
+import { THREE, U, Geo, hash2 } from './core.js';
 import { W, H, surf, mask, addSolid, along, ground, near } from './world.js';
-import { atlas, casca } from './veg_atlas.js';
+import { atlas } from './veg_atlas.js';
 import { modelos, TYPES, CRESCE } from './veg_modelos.js';
 import { folha } from './veg_luz.js';
 import { capim, Folhas } from './veg_chao.js';
@@ -9,45 +9,49 @@ export { TYPES };
 const I = Object.fromEntries(TYPES.map((t, i) => [t, i])), LADOS = 8;
 export class Veg {
   constructor(scene, R, q) {
-    const pk = W.d.peak; W.clear = (x, z) => { const dx = x - pk[0], dz = z - pk[1], d = Math.hypot(dx, dz); return d < 34 || d < 130 && (dx * -pk[0] + dz * -pk[1]) / (d * Math.hypot(...pk)) > .72; };
+    const pk = W.d.peak; W.clear = (x, z) => { const dx = x - pk[0], dz = z - pk[1], d = Math.hypot(dx, dz); return d < 34 || Math.hypot(x - 10, z + 30) < 62 || d < 130 && (dx * -pk[0] + dz * -pk[1]) / (d * Math.hypot(...pk)) > .72; };
     this.q = q; this.scene = scene; this.near = [48, 92, 150][q]; this.r0 = [9, 24, 38][q]; this.far = [620, 1300, 1800][q]; this.rs = [0, 210, 300][q];
     const at = this.at = atlas(q); this.tr = modelos(); this.mats(at);
     const cap = [500, 1100, 2200][q], novo = (g, m, n, sombra) => { const o = new THREE.InstancedMesh(g, m, n); o.count = 0; o.visible = false; o.frustumCulled = false; o.castShadow = sombra; o.receiveShadow = !sombra; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(o); return o; };
-    // por tipo: [perto, médio, sombra da 1ª cascata, sombra da 2ª]
-    this.im = this.tr.map(t => [novo(t.l[0], this.lm, 320), novo(t.l[1], this.lm, cap), novo(t.l[2], this.sm, cap, true), t.arv ? novo(t.l[2], this.sm, cap, true) : null]);
-    this.im.forEach(([, , a, b]) => [a, b].forEach((o, k) => { if (!o) return; o.n = 0; o.onBeforeRender = () => { o.count = 0; }; o.onBeforeShadow = (_, __, ___, sc) => { const s = this.sol ||= scene.children.find(c => c.isSunLight); o.count = !s || s.shadow.getCamera(k) === sc ? o.n : 0; }; }));
+    // por tipo: [perto, médio, sombra da 1ª cascata, da 2ª]; na 3ª todas as árvores saem numa chamada só, como copa e tronco simples
+    this.im = this.tr.map(t => [novo(t.l[0], this.lm, 320), novo(t.l[1], this.lm, cap), novo(t.l[2], this.sm, cap, true), t.arv ? novo(t.l[3], this.sm, cap, true) : null]);
+    { const G = new Geo(); G.par = [4, 0, 1, 0]; for (const [x, y, z, r, h] of [[0, .66, 0, .36, .3], [.2, .58, .12, .24, .2], [-.18, .6, -.14, .25, .22]]) G.sph(x, y, z, r, h, r, 7, 5); G.cyl([0, -.02, 0], [0, .5, 0], .035, .025, 4, false); this.im.push([null, null, null, null, q ? novo(G.build(), new THREE.MeshBasicMaterial(), cap * 2, true) : null]); }
+    this.im.forEach(im => im.slice(2).forEach((o, k) => { if (!o) return; o.n = 0; o.onBeforeRender = () => { o.count = 0; }; o.onBeforeShadow = (_, __, ___, sc) => { const s = this.sol ||= scene.children.find(c => c.isSunLight); o.count = !s || s.shadow.getCamera(k) === sc ? o.n : 0; }; }));
     this.bake(R, at.cor); this.impostors(); this.cells = new Map(); this.last = new THREE.Vector3(1e9, 0, 0); this.cand = []; this.M = new THREE.Matrix4(); this.fr = new THREE.Frustum(); this.PM = new THREE.Matrix4();
     this.gr = capim(scene, q, at); this.folhas = new Folhas(scene, q, at, (x, z, r) => this.copas(x, z, r));
     const ant = scene.onBeforeRender; scene.onBeforeRender = (...a) => { ant && ant.apply(scene, a); if (a[2].isPerspectiveCamera) this.monta(a[2]); };
   }
   mats(at) {
-    const vb = `vec3 ip=instanceMatrix[3].xyz; float ds=distance(ip.xz,cameraPosition.xz); vIp=vec3(ip.xz,ds); vP=aP; float mo=smoothstep(uR.x*.62,uR.x*.96,ds);
+    const vb = `vec3 ip=instanceMatrix[3].xyz; float ds=distance(ip.xz,cameraPosition.xz); vIp=vec3(ip.xz,ds); vP=aP; if(aP.x>.5) vP.w=position.y*length(instanceMatrix[1].xyz); float mo=smoothstep(uR.x*.62,uR.x*.96,ds);
       if(aP.x<.5&&aP.z<1.5) transformed=aC+(transformed-aC)*(aP.z>.5?mix(1.,${CRESCE.toFixed(2)},mo):1.-mo);
       { float fa=ip.x*.13+ip.z*.17, y=max(position.y,0.), v=uWind*(.55+.45*sin(uTime*.37+ip.x*.021+ip.z*.017)); // rajada
         float tr=y*y*.0011*v; transformed.x+=tr*(.6+sin(uTime*1.1+fa)); transformed.z+=tr*.6*sin(uTime*.83+fa*1.7);
         float b=aP.y*v; transformed+=vec3(sin(uTime*1.9+fa+aP.w*23.),sin(uTime*2.3+aP.w*31.)*.6,cos(uTime*1.7+aP.w*17.))*b*.035+vec3(sin(uTime*6.3+aP.w*61.+uv.x*7.),cos(uTime*7.1+aP.w*47.),sin(uTime*5.7+uv.y*9.))*b*.008; }`;
     this.uR = { value: new THREE.Vector2(this.r0, this.near) };
     this.lm = folha({ map: at.cor, alphaToCoverage: true, side: THREE.DoubleSide, vertexColors: true, roughness: .58, envMapIntensity: .9 }, {
-      key: 'folha', u: { uR: this.uR, tNF: { value: at.nor }, tBk: { value: casca() } }, vp: 'attribute vec4 aP; attribute vec3 aC; uniform vec2 uR; varying vec4 vP; varying vec3 vIp;', vb,
-      fp: 'varying vec4 vP; varying vec3 vIp; uniform vec2 uR; uniform sampler2D tNF,tBk; float hB(vec2 u,vec3 k){ return dot(texture2D(tBk,u).rgb,k); }',
+      key: 'folha', u: { uR: this.uR, tNF: { value: at.nor } }, vp: 'attribute vec4 aP; attribute vec3 aC; uniform vec2 uR; varying vec4 vP; varying vec3 vIp;', vb,
+      fp: 'varying vec4 vP; varying vec3 vIp; uniform vec2 uR; uniform sampler2D tNF; vec2 bu; float cal=0.;',
       fc: `float pf=smoothstep(uR.y-12.,uR.y,vIp.z); if(pf>0.&&ign(gl_FragCoord.xy)<pf) discard;
-        vec3 kB=vP.x<1.5?vec3(1.,0.,0.):vP.x<2.5?vec3(0.,1.,0.):vec3(0.,0.,1.); float hb=0.;
-        if(vP.x>.5){ gFol=0.; gCA=1.; diffuseColor=vec4(vColor.rgb,1.); if(vP.x<3.5){ vec4 bk=texture2D(tBk,vMapUv); hb=dot(bk.rgb,kB); vec4 nz=texture2D(uNoise,vWP.xz*.21+vWP.y*.13);
-            diffuseColor.rgb*=vP.x<1.5?mix(.22,1.28,hb):vP.x<2.5?mix(.55,1.35,hb):mix(.5,1.2,hb); float li=smoothstep(.56,.72,bk.a+(nz.r-.5)*.5); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.36,.29),li*(vP.x<2.5?.42:.25)); }
+        if(vP.x>.5){ gFol=0.; gCA=1.; diffuseColor=vec4(vColor.rgb,1.); bu=vec2(vMapUv.x,-vMapUv.y);
+          if(vP.x<3.5){ vec4 nz=texture2D(uNoise,vWP.xz*.31+vWP.y*.17),n2=texture2D(uNoise,vec2(vMapUv.x*.7,vMapUv.y*.23)); vec3 rc; // casca escaneada
+            if(vP.x>2.5){ esc(26,bu); rc=rel(26)*mix(.35,1.,mB.b); } else { esc(25,bu); rc=rel(25)*mix(.3,1.,mB.b); } if(vP.x>1.5&&vP.x<2.5) rc=mix(vec3(.72+.56*n2.r),rc,.42);
+            diffuseColor.rgb*=rc*(.74+.52*nz.r); float li=smoothstep(.55,.70,n2.g*.6+nz.a*.45); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.32,.27)*(.6+.5*mB.a),li*.45); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.06,.022),smoothstep(.35,.0,vP.w)*.5*smoothstep(.35,.6,nz.g));
+            // cal no pé dos troncos da praça, gasta e respingada
+            cal=step(-.0005,vP.y)*step(distance(vIp.xy,vec2(10.,-30.)),95.)*(vP.x>1.5&&vP.x<2.5?0.:1.)*smoothstep(.02,-.02,vP.w-1.12-.05*n2.r); if(cal>0.){ cal*=smoothstep(.16,.36,mB.a*.5+n2.a*.35+min(vP.w,.6)*.3); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.64,.63,.58)*(.72+.38*nz.b)*mix(.7,1.,mB.b)*mix(.6,1.,smoothstep(.0,.35,vP.w)),cal*.94); } }
           else { vec4 nz=texture2D(uNoise,vec2(vWP.x+vWP.z,vWP.y)*.9); diffuseColor.rgb*=.78+.44*nz.r; if(vP.x>4.5){ float s=smoothstep(.52,.75,nz.a*.6+nz.g*.5); diffuseColor.rgb=mix(diffuseColor.rgb*.95,vec3(.5,.45,.38),s*.35); } } }
-        else { diffuseColor.a=nitida(diffuseColor.a); if(diffuseColor.a<.03) discard; gCA=max(vColor.r,max(vColor.g,vColor.b)); diffuseColor.rgb=tinta(diffuseColor.rgb*1.75/max(gCA,.05)*mix(gCA,1.,.7),vIp.xy); }`,
-      fr: 'if(vP.x>.5) roughnessFactor=.92; roughnessFactor*=1.-.35*uWet;',
+        else { vec4 q=texture2D(map,vMapUv,-.7); diffuseColor=vec4(q.rgb*vColor.rgb,nitida(q.a)); if(diffuseColor.a<.03) discard; gCA=max(vColor.r,max(vColor.g,vColor.b)); diffuseColor.rgb=tinta(diffuseColor.rgb*1.55/max(gCA,.05)*mix(gCA,1.,.55),vIp.xy); }`,
+      fr: 'if(vP.x>.5) roughnessFactor=vP.x<3.5?mix(mA.a,.95,.4):.92; roughnessFactor*=1.-.35*uWet;',
       fn: `{ vec3 a=dFdx(vWP),b=dFdy(vWP); vec2 du=dFdx(vMapUv),dv=dFdy(vMapUv); vec3 gg=normalize(cross(a,b)); if(dot(gg,cameraPosition-vWP)<0.) gg=-gg; vec3 T=a*dv.y-b*du.y,B=b*du.x-a*dv.x; float dt=du.x*dv.y-dv.x*du.y; T=normalize(T*sign(dt)+1e-9); B=normalize(B*sign(dt)+1e-9);
         if(vP.x<.5){ vec3 t=texture2D(tNF,vMapUv).xyz*2.-1.; vec3 nl=normalize(T*t.x-B*t.y+gg*t.z); normal=normalize(vNormal); gLf=normalize((viewMatrix*vec4(nl,0.)).xyz+normal*.35); normal=normalize(normal+gLf*.35); gTr=.95; gEsp=.8; }
-        else if(vP.x<3.5){ float am=vP.x<1.5?.022:.008; float h1=hB(vMapUv+du,kB)-hb,h2=hB(vMapUv+dv,kB)-hb; vec3 vn=normalize(inverseTransformDirection(vNormal,viewMatrix)); vec3 R1=cross(b,vn),R2=cross(vn,a); float D=dot(a,R1); vec3 gd=sign(D)*(h1*R1+h2*R2)*am*(1.-smoothstep(8.,30.,vIp.z)); normal=normalize((viewMatrix*vec4(normalize(abs(D)*vn-gd),0.)).xyz); }
+        else if(vP.x<3.5) normal=nmap(normalize(vNormal),bu,(mB.xy*2.-1.)*(vP.x<1.5?1.7:vP.x<2.5?.6:1.5)*(1.-.45*cal));
         else normal=normalize(vNormal); }` });
     this.sm = new THREE.MeshBasicMaterial({ map: at.cor, alphaTest: .5, side: THREE.DoubleSide });
   }
-  meshes() { return [...this.im.flat().filter(Boolean), this.bm, ...this.gr, this.folhas.m]; }
+  meshes() { return [...this.im.flat().filter(Boolean), this.bm, ...this.gr, this.folhas.m, this.folhas.t]; }
   bake(R, tx) { // atlas de impostores: 8 lados por árvore, cor + normal
     this.arvs = this.tr.map((t, i) => t.arv ? i : -1).filter(i => i >= 0); const n = [112, 144, 192][this.q], N = this.arvs.length; this.linha = this.tr.map((_, i) => this.arvs.indexOf(i));
     const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 100), sc = new THREE.Scene(), novo = () => new THREE.WebGLRenderTarget(n * LADOS, n * N, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 2, samples: 4 }); this.ia = novo(); this.in = novo();
-    const M = nr => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { m: { value: tx } }, vertexShader: 'attribute vec4 color,aP;varying vec2 u;varying vec3 n,c;varying float k;void main(){u=uv;n=normal;c=color.rgb;k=aP.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `uniform sampler2D m;varying vec2 u;varying vec3 n,c;varying float k;void main(){vec4 t=texture2D(m,u);if(k>.5)t=vec4(.66,.68,.66,1.);else if(t.a<.45)discard;float a=max(c.r,max(c.g,c.b));vec3 q=k>.5?t.rgb*c:min(t.rgb*c*1.75/max(a,.05)*mix(a,1.,.7),vec3(1.))*mix(a,1.,.35);gl_FragColor=${nr ? 'vec4(normalize(n).xz/sqrt(8.*max(normalize(n).y,-.97)+8.)+.5,k>.5?0.:1.,1.)' : 'vec4(sqrt(q),1.)'};}` });
+    const M = nr => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { m: { value: tx } }, vertexShader: 'attribute vec4 color,aP;varying vec2 u;varying vec3 n,c;varying float k;void main(){u=uv;n=normal;c=color.rgb;k=aP.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `uniform sampler2D m;varying vec2 u;varying vec3 n,c;varying float k;void main(){vec4 t=texture2D(m,u);if(k>.5)t=vec4(.66,.68,.66,1.);else if(t.a<.45)discard;float a=max(c.r,max(c.g,c.b));vec3 q=k>.5?t.rgb*c:min(t.rgb*c*1.55/max(a,.05)*mix(a,1.,.55),vec3(1.))*mix(a,1.,.35);gl_FragColor=${nr ? 'vec4(normalize(n).xz/sqrt(8.*max(normalize(n).y,-.97)+8.)+.5,k>.5?0.:1.,1.)' : 'vec4(sqrt(q),1.)'};}` });
     const cc = R.getClearColor(new THREE.Color()).clone(), ca = R.getClearAlpha(), ac = R.autoClear; R.autoClear = false;
     for (const [rt, nr] of [[this.ia, 0], [this.in, 1]]) { rt.texture.colorSpace = THREE.NoColorSpace; const mt = M(nr); rt.scissorTest = false; rt.viewport.set(0, 0, n * LADOS, n * N); R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(); rt.scissorTest = true; this.arvs.forEach((t, l) => { const q = this.tr[t]; sc.clear(); sc.add(new THREE.Mesh(q.l[0], mt)); cam.left = -q.w / 2; cam.right = q.w / 2; cam.bottom = 0; cam.top = q.h * 1.02; cam.updateProjectionMatrix(); for (let k = 0; k < LADOS; k++) { const a = k / LADOS * 6.28318; rt.viewport.set(k * n, l * n, n, n); rt.scissor.set(k * n, l * n, n, n); R.setRenderTarget(rt); cam.position.set(Math.sin(a) * 40, 0, Math.cos(a) * 40); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); R.render(sc, cam); } }); }
     R.autoClear = ac; R.setRenderTarget(null); R.setClearColor(cc, ca);
@@ -65,6 +69,7 @@ export class Veg {
       fn: `vec3 b3=tb.xyz/max(tb.a,.05); vec2 fe=b3.xy*4.-2.; float ff=dot(fe,fe),fg=sqrt(max(0.,1.-ff*.25)); vec3 bn=vec3(fe.x*fg,1.-ff*.5,fe.y*fg); float cr2=cos(vJ.w),sr2=sin(vJ.w); bn=normalize(vec3(bn.x*cr2+bn.z*sr2,bn.y,-bn.x*sr2+bn.z*cr2)); normal=normalize((viewMatrix*vec4(bn,0.)).xyz); gLf=normal; gCA=.62;` });
     this.bm = new THREE.Mesh(g, m); this.bm.frustumCulled = false; this.scene.add(this.bm);
   }
+  pe(x, z, nome, ...a) { this.add(x, z, I[nome], ...a); } // o mesmo que add, pelo nome
   // x, z em metros; t índice de TYPES; s escala; solid = tronco bate; rot em radianos (sebe segue o eixo x local); y opcional para varanda ou canteiro alto
   add(x, z, t, s = 1, solid = true, rot, y) {
     const k = Math.floor(x / 64) + ',' + Math.floor(z / 64), T = this.tr[t], g = y ?? (T.arv ? H(x, z) - .05 + (surf(x, z) === 4 ? .17 : 0) : ground(x, z)); (this.fixed ||= new Map()); (this.fixed.get(k) || this.fixed.set(k, []).get(k)).push([x, g, z, t, s, rot ?? hash2(x * 10, z * 10) * 6.28]); this.cells && this.cells.delete(k);
@@ -96,10 +101,11 @@ export class Veg {
     this.bm.geometry.instanceCount = b; for (const [a, n] of [[this.bi, 4], [this.bt, 1]]) { a.clearUpdateRanges(); a.addUpdateRange(0, b * n); a.needsUpdate = true; } this.n = b; this.folhas.update(cam.x, cam.z);
   }
   monta(cam) { // a cada quadro: corte pela câmera, escolha da versão e das sombras
-    const cp = cam.position; if (this.off) return; if ((cp.x - this.last.x) ** 2 + (cp.z - this.last.z) ** 2 > 144) this.update(cp, true); const P = this.fr.setFromProjectionMatrix(this.PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes, IM = this.im, n = this.cn ||= IM.map(() => [0, 0, 0, 0]), M = this.M, e = M.elements; for (const c of n) c.fill(0); const sy = Math.max(.18, Math.abs(U.uSun.value.y)), alc = Math.min(4.5, 1 / sy), noite = U.uNight.value > .97;
+    const cp = cam.position; if (this.off) return; if ((cp.x - this.last.x) ** 2 + (cp.z - this.last.z) ** 2 > 144) this.update(cp, true); const P = this.fr.setFromProjectionMatrix(this.PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes, IM = this.im, n = this.cn ||= IM.map(() => [0, 0, 0, 0, 0]), M = this.M, e = M.elements; for (const c of n) c.fill(0); const sy = Math.max(.18, Math.abs(U.uSun.value.y)), alc = Math.min(4.5, 1 / sy), noite = U.uNight.value > .97, ct = (this.sol ||= this.scene.children.find(c => c.isSunLight))?.shadow.cortes || [24, 90, 400];
     const poe = (t, k, s, D) => { const o = IM[t[3]][k], c = n[t[3]]; if (c[k] >= o.instanceMatrix.count) return; const co = Math.cos(t[5]) * s, si = Math.sin(t[5]) * s; e[0] = co; e[2] = -si; e[5] = s; e[8] = si; e[10] = co; e[12] = t[0]; e[13] = t[1]; e[14] = t[2]; o.setMatrixAt(c[k]++, M); };
+    const sopro = (t, T, s) => { const o = IM[IM.length - 1][4], c = n[IM.length - 1]; if (!o || c[4] >= o.instanceMatrix.count) return; const co = Math.cos(t[5]) * T.w * s, si = Math.sin(t[5]) * T.w * s; e[0] = co; e[2] = -si; e[5] = T.h * s; e[8] = si; e[10] = co; e[12] = t[0]; e[13] = t[1]; e[14] = t[2]; o.setMatrixAt(c[4]++, M); };
     for (const t of this.cand) { const T = this.tr[t[3]], D = Math.hypot(t[0] - cp.x, t[2] - cp.z), lim = t[6] || this.near; if (!T.arv && D > lim) continue; const s = T.arv ? t[4] : t[4] * Math.min(1, (lim - D) / (lim * .22)); const hy = t[1] + T.h * s * .5, r = Math.max(T.h, T.w) * s * .62; let m = 1e9; for (let i = 0; i < 4; i++) { const p = P[i]; m = Math.min(m, p.normal.x * t[0] + p.normal.y * hy + p.normal.z * t[2] + p.constant); }
-      if (D < lim && m > -r) poe(t, D < this.r0 ? 0 : 1, s); if (noite && D > 60) continue; const L = r + T.h * s * alc; if (m > -L) { if (D < 120 && (T.arv || D < 60) && !(t[6] && D > 25)) poe(t, 2, s); if (T.arv && D > 78 && D < this.rs && t[3] !== 6) poe(t, 3, s); } }
+      if (D < lim && m > -r) poe(t, D < this.r0 ? 0 : 1, s); if (noite && D > 60) continue; const L = r + T.h * s * alc; if (m > -L) { if (D - L < ct[0] && !(t[6] && D > 25) && (T.arv || D < ct[0] + 6)) poe(t, 2, s); if (T.arv && D + r > ct[0] * .7 && D - L < Math.min(ct[1], 110)) poe(t, 3, s); if (T.arv && ct[2] && D + r > ct[1] * .8 && D < this.rs) sopro(t, T, s); } }
     IM.forEach((im, i) => im.forEach((o, k) => { if (!o) return; const c = n[i][k]; o.visible = c > 0; if (k > 1) o.n = c; o.count = c; if (c) { o.instanceMatrix.clearUpdateRanges(); o.instanceMatrix.addUpdateRange(0, c * 16); o.instanceMatrix.needsUpdate = true; } }));
   }
 }

@@ -35,3 +35,5 @@ Sul de Santa Catarina, colonização alemã, cidade pequena e bem cuidada. Casas
 
 ## Som
 Nenhum som é arquivo gravado: tudo é calculado. `game/js/som/sons.js` tem uma receita por som (passos, batidas, sinos, bichos, chuva), feita com as peças de `som/dsp.js` e gerada num worker enquanto o jogo carrega. O motor é sintetizado ao vivo em `som/motor.js` (AudioWorklet). `game/js/audio.js` põe cada som no mundo: `sfx.nome(x, y, z)` toca num ponto (sem posição = no jogador), com distância, abafamento atrás de parede, dentro do carro e dentro da igreja. Som novo: escreva a receita, confira nível e espectro antes de ligar, e use um dos grupos de volume (`veic`, `amb`, `gente`, `menu`) para o controle das Opções valer.
+
+Prédios usam dois programas de vídeo a partir do mesmo `FC` de `buildings.js`. O curto (`#define LISO`) desenha parede, telha, metal e madeira; o completo também tem loja, letreiro, janela com reflexo e pedra. Tipo novo e pesado leva número acima de 32 e fica dentro de `#ifndef LISO`; tipo leve e comum fica fora dele.

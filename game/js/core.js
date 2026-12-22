@@ -53,19 +53,24 @@ vec3 pocas(vec3 p,vec3 n){
 }`;
 // Luz da noite como luz direta do material: até 4 postes por ponto e os faróis perto da câmera (ver noite.js)
 const LUZES = `
+#ifdef FOLHA_
+#define ATRAS
+#else
+#define ATRAS if(dot(geometryNormal,nl_.direction)<=0.) continue; // luz por trás da superfície não soma nada
+#endif
 IncidentLight nl_; nl_.visible=true; vec3 Nw_=wN_;
 #ifndef LEVE
 { vec2 q_=(vWP.xz-uLampB.xy)/uLampB.z; if(q_.x>0.&&q_.y>0.&&q_.x<1.&&q_.y<1.){ uvec4 id_=texelFetch(uPos,ivec2(q_*2048.),0);
  for(int i=0;i<4;i++){ int j=int(id_[i]); if(j==0) break; j=(j-1)*2; uvec4 a=texelFetch(uPos,ivec2(j&2047,2048+(j>>11)),0),b=texelFetch(uPos,ivec2((j+1)&2047,2048+(j>>11)),0);
   vec3 d=vec3(float(a.x)/65535.*uLampB.z+uLampB.x,float(a.z)/64.-100.,float(a.y)/65535.*uLampB.z+uLampB.y)-vWP; float R=float(a.w)/256.,h=length(d.xz)/R; if(h>=1.) continue; float D2=dot(d,d)+.4,D=sqrt(D2),c=d.y/D; h*=h;
   float fx=smoothstep(-.05,.42,c)*min(1./max(c,.3),2.4)*(1.-h)*(1.-h); // luminária de rua joga mais luz para os lados do que para baixo
-  nl_.direction=normalize((viewMatrix*vec4(d/D,0.)).xyz); nl_.color=vec3(b.xyz)/16384.*(230.*fx/D2*smoothstep(.25,.95,uNight)); RE_Direct(nl_,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); } } }
+  if(fx<=0.) continue; nl_.direction=normalize((viewMatrix*vec4(d/D,0.)).xyz); ATRAS nl_.color=vec3(b.xyz)/16384.*(230.*fx/D2*smoothstep(.25,.95,uNight)); RE_Direct(nl_,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); } } }
 #endif
 for(int i=0;i<10;i++){ if(i>=uFaN) break; float on=uFaP[i].w; if(on<.01) continue; vec3 d=uFaP[i].xyz-vWP; float D2=dot(d,d); if(D2>3000.) continue; vec3 f=uFaD[i].xyz; float D=sqrt(D2),fr=-dot(d,f);
  if(fr>0.){ vec3 u=-d/D; float lat=dot(u.xz,vec2(-f.z,f.x))/max(length(f.xz),.1),el=u.y-f.y; float g=exp(-lat*lat*9.)*smoothstep(.045,-.03,el)*mix(1.,.45,smoothstep(-.06,-.30,el))*smoothstep(-.62,-.22,el)*smoothstep(0.,1.2,fr);
   nl_.color=vec3(1.,.90,.72)*(on*uNight*1700.*g/(D2*.5+250.)*(1.-smoothstep(1200.,3000.,D2))); d.y+=D*.22; D=length(d); } // sobe um pouco a origem: rasante demais o asfalto some
  else { vec3 t=vWP-(uFaP[i].xyz-f*(uFaD[i].w+.1)); D2=dot(t,t); float k=-dot(t,f)/sqrt(D2+.01); if(D2>40.||k<0.) continue; d=-t; D=sqrt(D2); nl_.color=vec3(1.,.045,.02)*(on*uNight*3.2*k/(D2+.7)*(1.-D2/40.)); }
- nl_.direction=normalize((viewMatrix*vec4(d/max(D,.01),0.)).xyz); 
+ nl_.direction=normalize((viewMatrix*vec4(d/max(D,.01),0.)).xyz); ATRAS
 #ifdef LEVE
  reflectedLight.directDiffuse+=nl_.color*max(dot(geometryNormal,nl_.direction),0.)*BRDF_Lambert(material.diffuseColor);
 #else

@@ -50,6 +50,7 @@ export class Post {
        col=mix(col,vec3(col.r*1.2+.1,col.g*.35,col.b*.3),uHurt*smoothstep(.2,.8,length(c)));col=mix(col,vec3(dot(col,vec3(.3,.6,.1)))*vec3(.9,.88,.85),uDead);gl_FragColor=vec4(col,1.);}`,
       { t: T(), tA: T(), tB: T(), tR: T(), tD: T(), uIP: { value: new THREE.Matrix4() }, uRev: { value: 0 }, uPA: { value: new THREE.Vector2() }, uPx: { value: new THREE.Vector2() }, uRay: { value: 0 }, uE: U.uExp, uTime: U.uTime, uHurt: { value: 0 }, uSp: { value: 0 }, uDead: { value: 0 }, uNight: U.uNight, uWet: U.uWet }, { defines: { QF: q } });
   }
+  aquece() { this.R.setRenderTarget(this.rt); for (const m of [this.mao, this.mbl, this.mdn, this.mup, this.mray]) { this.m.material = m; this.R.compile(this.sc, this.cam); } this.R.setRenderTarget(null); this.m.material = this.mf; this.R.compile(this.sc, this.cam); } // manda compilar sem esperar
   size(w, h) { this.w = w; this.h = h; this.rt.setSize(w, h); const a = this.q > 0 ? 2 : 3; this.ao.setSize(w / a | 0, h / a | 0); this.ao2.setSize(w / a | 0, h / a | 0); this.b.forEach((b, i) => b.setSize(Math.max(2, w >> i + 1), Math.max(2, h >> i + 1))); this.ray.setSize(w >> 2, h >> 2); }
   pass(m, rt, clear = true) { this.m.material = m; this.R.setRenderTarget(rt); const ac = this.R.autoClear; this.R.autoClear = clear; this.R.render(this.sc, this.cam); this.R.autoClear = ac; }
   render(scene, cam, sunDir, night) {

@@ -1,5 +1,5 @@
 // Prédios procedurais sobre as plantas reais + mobiliário urbano. Nomes comerciais são fictícios.
-import { THREE, U, clamp, lerp, sstep, hash2, rng, pick, std, Geo, hex, canvasTex, pbrTex, fbm, vor, dataTex } from './core.js';
+import { THREE, U, clamp, lerp, sstep, hash2, rng, pick, std, Geo, GeoG, hex, canvasTex, pbrTex, fbm, vor, dataTex } from './core.js';
 import { W, H, surf, addSolid, collide, along, mask } from './world.js';
 import * as F from './fachada.js';
 export const SIGNS = F.LETREIROS.map(l => l.nome), IND = F.INDUSTRIAS;
@@ -238,7 +238,7 @@ function muroFrente({ r, G, e, L, o, col, porta, gar, perto, num, corG, hz, base
 // prédios do centro conferidos nas imagens de rua: posição, tipo, andares, cor
 const REAL = [[-11.2, -161.3, 0, 4, 0xdfe3e6], [-112, -57.9, 3, 2, 0xd2dbe0], [88.2, -117.4, 0, 1, 0xf1ece0]];
 export function buildCity(scene, step) {
-  const tiles = new Map(), geo = (x, z) => { const k = Math.floor((x - W.X0) / 256) + ',' + Math.floor((z - W.Z0) / 256); return tiles.get(k) || tiles.set(k, new Geo()).get(k); }; W.geo = geo; const perto = PERTO = new F.Perto(), muros = []; W.perto = perto; scene.add(perto);
+  const tiles = new Map(), geo = (x, z) => { const k = Math.floor((x - W.X0) / 256) + ',' + Math.floor((z - W.Z0) / 256); return tiles.get(k) || tiles.set(k, new GeoG()).get(k); }; W.geo = geo; const perto = PERTO = new F.Perto(), muros = []; W.perto = perto; scene.add(perto);
   const main = new Set(); for (const r of W.roads) if (r.u && (/primary|secondary|tertiary/.test(r.c) || /Avenida/.test(r.n))) for (let d = 0; d < r.len; d += 8) { const [x, z] = along(r, d); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) main.add((Math.floor(x / 14) + i) + ',' + (Math.floor(z / 14) + j)); }
   const D = W.d.bld; W.houses = []; W.verde = [];
   D.forEach((o, bi) => {

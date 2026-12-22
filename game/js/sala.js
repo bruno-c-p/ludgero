@@ -17,7 +17,7 @@ export async function ligaMenu({ store, joga, estado }) {
   const mostra = () => {
     const on = !!rede.on; $('slf').hidden = on; $('sld').hidden = !on; $('slo').hidden = !!convite; $('slv').firstChild.textContent = convite ? `Entrar na sala ${convite}` : 'Criar sala';
     if (on) { $('slt').textContent = rede.sala; $('sll').value = link(rede.sala); const n = [rede.nome, ...[...rede.amigos.values()].map(a => a.nome)]; $('slq').textContent = `${n.length} de 12`; $('slg').replaceChildren(...n.map(t => Object.assign(document.createElement('span'), { textContent: t }))); }
-    $('social').classList.toggle('on', on); if (!on) fecha();
+    $('social').classList.toggle('on', on); document.querySelector('.so-pausa').textContent = on ? 'A sala segue rolando' : 'Jogo pausado'; if (!on) fecha();
   };
   const entra = async sala => {
     if (ocupado) return; const nome = $('sln').value.replace(/\s+/g, ' ').trim(); if (!nome) { diz('Escolhe um apelido primeiro.'); $('sln').focus(); return; } if (!sala) { diz('Esse código não parece certo. Confere o link com quem te mandou.'); $('slc').focus(); return; }

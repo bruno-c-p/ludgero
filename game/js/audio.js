@@ -7,11 +7,37 @@ export function initAudio() {
   if (A) { A.resume(); return; } try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } M = A.createGain(); M.gain.value = .8; const c = A.createDynamicsCompressor(); M.connect(c); c.connect(A.destination); MU = A.createGain(); MU.gain.value = .32; MU.connect(M); FX = A.createGain(); FX.connect(M);
   NB = A.createBuffer(1, A.sampleRate * 2, A.sampleRate); const d = NB.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { d[i] = Math.random() * 2 - 1; } const loop = (f, q, type, g) => { const s = A.createBufferSource(); s.buffer = NB; s.loop = true; const fl = A.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const gn = A.createGain(); gn.gain.value = g; s.connect(fl); fl.connect(gn); gn.connect(FX); s.start(0, Math.random()); return { fl, gn }; };
   audio.wind = loop(420, .6, 'bandpass', 0); audio.rain = loop(3800, .4, 'bandpass', 0); audio.river = loop(700, .5, 'bandpass', 0); audio.tire = loop(1500, 5, 'bandpass', 0); audio.roll = loop(260, .7, 'lowpass', 0);
-  const e = audio.eng = { o: [], g: A.createGain(), f: A.createBiquadFilter() }; e.g.gain.value = 0; e.f.type = 'lowpass'; e.f.frequency.value = 600; for (const [t, m, v] of [['sawtooth', 1, .5], ['square', .5, .32], ['sawtooth', 2.01, .16]]) { const o = A.createOscillator(), g = A.createGain(); o.type = t; g.gain.value = v; o.connect(g); g.connect(e.f); o.start(); e.o.push([o, m]); } const ws = A.createWaveShaper(), cv = new Float32Array(256); for (let i = 0; i < 256; i++) cv[i] = Math.tanh((i / 128 - 1) * 2.4); ws.curve = cv; e.f.connect(ws); ws.connect(e.g); e.g.connect(FX);
+  audio.pronto = motorNovo();
   const s = audio.sir = { o: A.createOscillator(), g: A.createGain() }; s.o.type = 'square'; s.g.gain.value = 0; const sf = A.createBiquadFilter(); sf.frequency.value = 1800; s.o.connect(sf); sf.connect(s.g); s.g.connect(FX); s.o.start(); const h = audio.horn = { g: A.createGain() }; h.g.gain.value = 0; for (const f of [392, 494]) { const o = A.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(h.g); o.start(); } const hf = A.createBiquadFilter(); hf.frequency.value = 2200; h.g.connect(hf); hf.connect(FX); audio.on = true; audio.next = A.currentTime + .1; audio.step = 0;
 }
+// ---- motor: sintetizado no AudioWorklet (som/motor.js), um por tipo de veículo ----
+// giro de verdade para cada tipo: [lenta, corte de giro, volume]
+const GIRO = { fusca: [850, 4500, .85], moto: [1400, 7500, .4], grande: [650, 2600, .7], heli: [560, 820, .4] };
+async function motorNovo() { try { await A.audioWorklet.addModule(new URL('./som/motor.js', import.meta.url)); } catch (e) { console.warn('motor sem som:', e); return; } audio.mot = {}; }
+function pegaMotor(tipo) {
+  const M = audio.mot; if (M[tipo]) return M[tipo]; const n = new AudioWorkletNode(A, 'motor', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { tipo, sem: 3 } }), g = A.createGain(); g.gain.value = 0; n.connect(g); g.connect(FX);
+  return M[tipo] = { n, g, rpm: n.parameters.get('rpm'), carga: n.parameters.get('carga'), arr: n.parameters.get('arr'), fogo: n.parameters.get('fogo') };
+}
+let mAtual = null, mAte = 0, mRpm = 0, mTroca = 0;
+function motor(veh, heli, rpm, load) {
+  if (!audio.mot) return; const t = A.currentTime, tipo = !veh ? null : heli ? 'heli' : veh === 'moto' ? 'moto' : veh === 'big' ? 'grande' : 'fusca';
+  if (tipo !== mAtual) {
+    if (mAtual) { const m = audio.mot[mAtual]; m.g.gain.cancelScheduledValues(t); m.g.gain.setTargetAtTime(0, t + .25, .12); m.fogo.cancelScheduledValues(t); m.fogo.setValueAtTime(0, t); m.rpm.cancelScheduledValues(t); m.rpm.setTargetAtTime(120, t, .22); m.arr.cancelScheduledValues(t); m.arr.setValueAtTime(0, t); }   // desliga: para de queimar e o giro morre
+    mAtual = tipo; if (tipo) {
+      const m = pegaMotor(tipo), [lenta, , vol] = GIRO[tipo]; for (const p of [m.g.gain, m.rpm, m.fogo, m.arr, m.carga]) p.cancelScheduledValues(t); m.g.gain.setTargetAtTime(vol, t, .03); m.carga.setValueAtTime(0, t);
+      if (tipo === 'heli') { m.rpm.setValueAtTime(lenta, t); m.fogo.setValueAtTime(1, t); mAte = t; }
+      else {   // partida: o arranque gira o motor, os cilindros pegam aos poucos, o giro sobe e assenta na lenta
+        const d = .55 + Math.random() * .3; m.arr.setValueAtTime(1, t); m.arr.setValueAtTime(1, t + d); m.arr.linearRampToValueAtTime(0, t + d + .08); m.fogo.setValueAtTime(0, t); m.fogo.setValueAtTime(0, t + d - .28); m.fogo.linearRampToValueAtTime(1, t + d);
+        m.rpm.setValueAtTime(lenta * .25, t); m.rpm.setValueAtTime(lenta * .25, t + d); m.rpm.linearRampToValueAtTime(lenta * 1.6, t + d + .35); m.rpm.setTargetAtTime(lenta, t + d + .4, .3); m.carga.setValueAtTime(.5, t + d); m.carga.setTargetAtTime(0, t + d + .35, .1); mAte = t + d + .9;
+      }
+    }
+  }
+  if (!tipo || t < mAte) { mRpm = rpm; return; } const m = audio.mot[tipo], [lenta, corte] = GIRO[tipo];
+  if (rpm < mRpm - .025 && load > .2) mTroca = t + .16; mRpm = rpm;   // o giro despencou com o pé embaixo: trocou de marcha, alivia o acelerador um instante
+  m.rpm.setTargetAtTime(tipo === 'heli' ? lerp(lenta, corte, clamp(rpm)) : lerp(lenta, corte, clamp((rpm - .12) / .88)), t, .035); m.carga.setTargetAtTime(t < mTroca ? 0 : clamp(load), t, .03);
+}
 const set = (p, v, t = .06) => p.setTargetAtTime(v, A.currentTime, t);
-export function tick(o) { if (!audio.on) return; const { rpm = 0, load = 0, veh, speed = 0, skid = 0, rain = 0, river = 0, wind = 0, siren = 0, horn = 0, time = 0, mute, heli } = o; set(M.gain, mute ? 0 : .8, .1); const e = audio.eng; set(e.g.gain, veh ? (.07 + load * .09) : 0); const f = heli ? 34 + rpm * 10 : lerp(34, 165, rpm) * (veh === 'moto' ? 1.7 : veh === 'big' ? .6 : 1); for (const [q, m] of e.o) set(q.frequency, f * m, .04); set(e.f.frequency, 260 + rpm * 1500 + load * 900); set(audio.tire.gn.gain, skid * .3); set(audio.roll.gn.gain, veh ? clamp(speed / 40) * .5 : 0); set(audio.rain.gn.gain, rain * .22); set(audio.river.gn.gain, river * .12); set(audio.wind.gn.gain, .012 + wind * .4); set(audio.sir.g.gain, siren * .05); if (siren) audio.sir.o.frequency.setValueAtTime(900 + 420 * Math.sin(time * (Math.floor(time / 4) % 2 ? 14 : 3.4)), A.currentTime); set(audio.horn.g.gain, horn ? .12 : 0, .01); music(); amb(o); }
+export function tick(o) { if (!audio.on) return; const { rpm = 0, load = 0, veh, speed = 0, skid = 0, rain = 0, river = 0, wind = 0, siren = 0, horn = 0, time = 0, mute, heli } = o; set(M.gain, mute ? 0 : .8, .1); motor(veh, heli, rpm, load); set(audio.tire.gn.gain, skid * .3); set(audio.roll.gn.gain, veh ? clamp(speed / 40) * .22 : 0); set(audio.rain.gn.gain, rain * .22); set(audio.river.gn.gain, river * .12); set(audio.wind.gn.gain, .012 + wind * .4); set(audio.sir.g.gain, siren * .05); if (siren) audio.sir.o.frequency.setValueAtTime(900 + 420 * Math.sin(time * (Math.floor(time / 4) % 2 ? 14 : 3.4)), A.currentTime); set(audio.horn.g.gain, horn ? .12 : 0, .01); music(); amb(o); }
 function env(g, t, a, d, v) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
 function note(t, f, d, v, type = 'triangle', dst = MU, cut = 3000, a = .008) { const o = A.createOscillator(), g = A.createGain(), l = A.createBiquadFilter(); o.type = type; o.frequency.value = f; l.frequency.value = cut; o.connect(l); l.connect(g); g.connect(dst); env(g, t, a, d, v); o.start(t); o.stop(t + a + d + .05); return o; }
 function noise(t, d, v, f = 6000, type = 'highpass', dst = MU, q = .7) { const s = A.createBufferSource(), g = A.createGain(), l = A.createBiquadFilter(); s.buffer = NB; l.type = type; l.frequency.value = f; l.Q.value = q; s.connect(l); l.connect(g); g.connect(dst); env(g, t, .002, d, v); s.start(t, Math.random()); s.stop(t + d + .05); return l; }

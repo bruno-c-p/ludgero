@@ -1,21 +1,11 @@
-// Carros do jogo, modelados por código em pipeline/frota (npm run assa grava data/frota/fusca.bin e gol.bin).
-//   await Frota.carrega();                       no carregamento, antes do primeiro carro
+// Carros do jogo, modelados por código em pipeline/frota (npm run assa grava data/frota/<nome>.bin). A lista está em catalogo.js.
+//   await Frota.carrega();                       no carregamento: só o Fusca, que está em toda rua. Os outros são baixados quando o primeiro aparece
+//   Frota.pede('gol', 1)                         baixa já, na frente da fila (o jogador vai ver de perto); a promessa cumpre quando o modelo está na cena
 //   const m = Frota.mkCarro('gol', cor, semente);  mesmo formato que mkCar devolve: { g, body, wheels, u, S, mats, perto, seat, hx, hz, h }
 //   Frota.reflexo(R, cena, pos, [grupos]);       uma face da rua por chamada; a cada seis, troca o reflexo da lataria
-import { THREE, U, hook } from '../core.js';
-export const CORES = { branco: 0xe8e4d6, bege: 0xd6c7a0, azul: 0x3b7f9e, marinho: 0x1f3355, verde: 0x5f7f5a, vermelho: 0x9c2420, amarelo: 0xd9a51c, laranja: 0xc2581d, marrom: 0x5b3a26, cinza: 0x8c9194, preto: 0x15161a };
-export const FICHA = { nome: 'Fusquinha', L: 4.0, w: .77, wb: 2.4, zf: 1.267, r: .322, tw: .142, y0: .30, h: 1.5, v: 36, acc: 3.2, grip: .9, m: 820, fusca: 1, gl: [-1.3, .74], sg: [-.95, .6], hx: .77, idade: .5, cols: Object.values(CORES) };
+import { THREE, U, hook } from '../core.js'; import { FROTA } from './catalogo.js'; import { vulto, vazia } from './vulto.js';
+export { FROTA, daRua, eMoto } from './catalogo.js';
 export const NIVEL = { detalhe: 7, rua: 27, longe: 70 }; // metros em que cada malha cede a vez à mais leve
-// onde cada um senta, em metros do carro: em = raiz do corpo (x, chão, z do quadril); quadril = altura; costas = quanto deita; curva = quanto a coluna fecha;
-// pe = [afastamento, assoalho, z do tornozelo, ponta para cima]; volante = [x, y, z, raio]. 0 dirige, os outros são carona
-const frente = x => ({ em: [x, 0, -.13], quadril: .505, costas: .32, curva: .32, pe: [.10, .272, .56, .35] }), tras = x => ({ em: [x, 0, -.73], quadril: .48, costas: .42, curva: .60, pe: [.10, .256, -.32, 0] });
-export const LUGARES = [{ ...frente(.29), volante: [.30, .955, .30, .195] }, frente(-.29), tras(.27), tras(-.27)];
-// Gol "bolinha" 1.6: motor AP na frente, tração dianteira
-export const CORES_GOL = { verde: 0x0a5236, branco: 0xe9e9e4, prata: 0xb4b8ba, vermelho: 0xa3141a, cinza: 0x5a6066, preto: 0x131417, azul: 0x1d3f78, vinho: 0x4e1220 };
-export const FICHA_GOL = { nome: 'Gol bolinha', L: 3.81, w: .82, wb: 2.47, zf: 1.04, r: .29, tw: .168, y0: .25, h: 1.41, v: 44, acc: 3.7, grip: .97, m: 935, dianteira: 1, gl: [-1.55, 1.0], sg: [-1.2, .55], hx: .82, idade: .3, cols: Object.values(CORES_GOL), metal: ['verde', 'prata', 'cinza', 'azul', 'vinho'].map(k => CORES_GOL[k]) };
-const frenteG = x => ({ em: [x, 0, -.13], quadril: .425, costas: .36, curva: .32, pe: [.10, .30, .56, .35] }), trasG = x => ({ em: [x, 0, -.86], quadril: .415, costas: .42, curva: .60, pe: [.10, .30, -.42, 0] });
-export const LUGARES_GOL = [{ ...frenteG(.335), volante: [.335, .905, .335, .185] }, frenteG(-.335), trasG(.30), trasG(-.30)];
-const CARROS = { fusca: { ficha: FICHA, lugares: LUGARES }, gol: { ficha: FICHA_GOL, lugares: LUGARES_GOL } };
 const VP = 'attribute vec4 aP; varying vec4 vP; varying vec3 vCar; varying vec4 vCor;', VB = 'vP=aP; vCar=position; vCor=aCor;';
 const FP = `varying vec4 vP; varying vec3 vCar; varying vec4 vCor; uniform vec3 uC; uniform float uBr,uHL,uRe,uDmg,uSi,uIda,uMet; uniform vec2 uPi; uniform vec4 uPlaca; uniform sampler2D uPlacas;
 float R=.5,Me=0.,CC=0.; vec3 Em=vec3(0.);
@@ -38,7 +28,7 @@ else if(kd==4) Em+=vec3(1.,.30,.02)*(.03+(vCar.x>0.?uPi.x:uPi.y)*6.);
 if(uWet>.01&&kd<7) R=mix(R,min(R,.22),uWet*.7);
 diffuseColor.rgb=c;`;
 const refs = new Set(); let env = null, envI = 1.15;
-function mat(u, tipo) {
+export function mat(u, tipo) {
   const p = { side: THREE.DoubleSide, shadowSide: THREE.BackSide, envMapIntensity: envI }, o = { key: 'fusca' + tipo, u, vp: 'attribute vec4 aCor;' + VP, vb: VB, fp: FP, fc: FC + (tipo === 'V' ? 'diffuseColor.a=min(1.,vCor.a+uHL*.5*step(7.5,vP.w*255.));' : ''), fr: 'roughnessFactor=R;', fm: 'metalnessFactor=Me;', fe: 'totalEmissiveRadiance+=Em-diffuseColor.rgb*lamps(vWP,wN_)*Me*.85;' };
   if (tipo === 'V') Object.assign(p, { transparent: true, depthWrite: false }); const m = hook(tipo === 'L' ? new THREE.MeshStandardMaterial(p) : new THREE.MeshPhysicalMaterial({ ...p, clearcoat: 1, clearcoatRoughness: .035 }), o);
   if (tipo !== 'L') { const h = m.onBeforeCompile; m.onBeforeCompile = s => { h(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=CC;'); }; } else o.fr = 'roughnessFactor=mix(R,.16,CC*.7);';
@@ -54,27 +44,50 @@ function placas() {
   tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; return tex;
 }
 // ---------- malhas ----------
-const MOD = {}; // por carro: { G: geometrias, EIXO }
-export const carrega = () => Promise.all(Object.keys(CARROS).map(baixa));
+// As geometrias de cada veículo são objetos fixos, criados com o vulto; quando o .bin chega, só o conteúdo muda. Todo carro que já está na cena troca junto.
+const MOD = {}, VEM = {}, PRONTO = new Set(), fila = []; let baixando = 0; const dorme = ms => new Promise(r => setTimeout(r, ms));
+export const pecas = nome => MOD[nome] ||= vulto(FROTA[nome].ficha, FROTA[nome].moto);
+export const peca = (nome, parte) => pecas(nome)[parte] ||= vazia();
+export const tem = nome => PRONTO.has(nome);
+export const carrega = todos => Promise.all((todos ? Object.keys(FROTA) : ['fusca']).map(k => pede(k, 1, 1)));
+export const quieto = () => Promise.all(Object.values(VEM).map(v => v.p)); // nada mais por chegar
+// um de cada vez, para não disputar a rede com o resto; quem tem pressa não espera a fila. severo = falha vira erro em vez de nova tentativa
+export function pede(nome, pressa = 0, severo = 0) {
+  let v = VEM[nome]; if (!v) { v = VEM[nome] = { nome }; v.p = new Promise((ok, erro) => { v.ok = ok; v.erro = erro; }); fila.push(v); }
+  if (pressa && fila.includes(v)) { fila.splice(fila.indexOf(v), 1); traz(v, severo); } else anda(); return v.p;
+}
+async function anda() { if (baixando || !fila.length) return; baixando = 1; await traz(fila.shift()); baixando = 0; anda(); }
+async function traz(v, severo) {
+  for (let n = 0; ; n++) try { await baixa(v.nome); PRONTO.add(v.nome); v.ok(); return; } catch (e) { if (severo) { delete VEM[v.nome]; v.erro(e); return; } console.warn('frota: ' + e.message); if (n > 5) { delete VEM[v.nome]; v.ok(); return; } await dorme(3000 * 2 ** n); }
+}
 async function baixa(nome) {
-  if (MOD[nome]) return; const url = new URL(`../../data/frota/${nome}.bin`, import.meta.url), r = await fetch(url); if (!r.ok) throw Error(nome + '.bin: ' + r.status); const z = await r.arrayBuffer(), gz = new Uint8Array(z, 0, 2), b = gz[0] === 31 && gz[1] === 139 ? await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : z, n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, A = {};
+  const url = new URL(`../../data/frota/${nome}.bin`, import.meta.url), r = await fetch(url); if (!r.ok) throw Error(nome + '.bin: ' + r.status); const z = await r.arrayBuffer(), gz = new Uint8Array(z, 0, 2), b = gz[0] === 31 && gz[1] === 139 ? await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : z, n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, A = [];
+  const at = (a, t) => new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(a, 4), t, 0, true);
   for (const q of J.pecas) {
-    const g = new THREE.BufferGeometry(), P = new Int16Array(b, o + q.p, q.n * 4), at = (a, t) => new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(a, 4), t, 0, true);
+    const g = new THREE.BufferGeometry(), P = new Int16Array(b, o + q.p, q.n * 4);
     // a posição vira metro na própria malha: colisor, sombra e recorte de câmera leem a geometria sem saber da escala
     const F = new Float32Array(q.n * 3); for (let i = 0; i < q.n; i++) for (let k = 0; k < 3; k++) F[i * 3 + k] = P[i * 4 + k] / 32767 * J.L; g.setAttribute('position', new THREE.BufferAttribute(F, 3)); g.setAttribute('normal', at(new Int16Array(b, o + q.q, q.n * 4), 3)); g.setAttribute('aCor', at(new Uint8Array(b, o + q.c, q.n * 4), 4)); g.setAttribute('aP', at(new Uint8Array(b, o + q.a, q.n * 4), 4));
-    g.setIndex(new THREE.BufferAttribute(q.n < 65536 ? new Uint16Array(b, o + q.i, q.ni) : new Uint32Array(b, o + q.i, q.ni), 1)); g.computeBoundingSphere(); g.computeBoundingBox(); A[q.nome] = g;
-  } MOD[nome] = { G: A, EIXO: J.eixo }; placas();
+    g.setIndex(new THREE.BufferAttribute(q.n < 65536 ? new Uint16Array(b, o + q.i, q.ni) : new Uint32Array(b, o + q.i, q.ni), 1)); g.computeBoundingSphere(); g.computeBoundingBox(); A.push([q.nome, g]); await dorme(0); // uma peça por vez, para o jogo não engasgar
+  }
+  for (const [parte, n] of A) { const g = peca(nome, parte); g.dispose(); for (const k in n.attributes) g.setAttribute(k, n.attributes[k]); g.setIndex(n.index); g.boundingSphere = n.boundingSphere; g.boundingBox = n.boundingBox; } // tudo de uma vez: meio vulto, meio carro ficaria pior
 }
-const malha = (g, m, vidro) => { const x = new THREE.Mesh(g, m); x.receiveShadow = !vidro; if (vidro) x.renderOrder = 6; return x; };
+export const malha = (g, m, vidro) => { const x = new THREE.Mesh(g, m); x.receiveShadow = !vidro; if (vidro) x.renderOrder = 6; return x; };
 // de perto e na rua quem faz sombra é a malha de longe, que não aparece: mesma silhueta por uma fração do custo
-let mudo = null; const sombra = G => { const x = new THREE.Mesh(G.inteiro2, mudo ||= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, shadowSide: THREE.BackSide })); x.castShadow = true; x.renderOrder = -1; return x; };
+let mudo = null; export const sombra = G => { const x = new THREE.Mesh(G.inteiro2 ||= vazia(), mudo ||= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, shadowSide: THREE.BackSide })); x.castShadow = true; x.renderOrder = -1; return x; };
+// cor, semente, luzes e placa de um veículo; é o u que mat() recebe
+export function uniformes(S, cor, sd = 0, placa) {
+  const i = placa ?? Math.floor(sd * 997) % PLACAS.length, C = new THREE.Color(cor ?? S.cols[Math.floor(sd * 131) % S.cols.length]);
+  return { uC: { value: C }, uBr: { value: 0 }, uHL: { value: 0 }, uRe: { value: 0 }, uMet: { value: S.metal?.includes(cor ?? C.getHex()) ? .62 : 0 }, uPi: { value: new THREE.Vector2() }, uDmg: { value: 0 }, uSi: { value: sd }, uIda: { value: (.25 + (sd * 7.3 % 1) * .5) * S.idade * 2 }, uPlaca: { value: new THREE.Vector4(i % PX / PX, 1 - ((i / PX | 0) + 1) / PY, 1 / PX, 1 / PY) }, uPlacas: { value: placas() } };
+}
+// quem monta veículo de duas rodas (moto: 1 no catálogo) se registra aqui: MONTA.duas = (nome, cor, semente) => mesmo formato de duasRodas em cars.js, com moto: 1
+export const MONTA = {};
 export function mkCarro(nome, cor, sd = Math.random() * 9, { placa } = {}) {
-  if (!MOD[nome]) throw Error('Frota.carrega() antes de mkCarro()'); const { G, EIXO } = MOD[nome], { ficha: S, lugares } = CARROS[nome], i = placa ?? Math.floor(sd * 997) % PLACAS.length, C = new THREE.Color(cor ?? S.cols[Math.floor(sd * 131) % S.cols.length]);
-  const u = { uC: { value: C }, uBr: { value: 0 }, uHL: { value: 0 }, uRe: { value: 0 }, uMet: { value: S.metal?.includes(cor ?? C.getHex()) ? .62 : 0 }, uPi: { value: new THREE.Vector2() }, uDmg: { value: 0 }, uSi: { value: sd }, uIda: { value: (.25 + (sd * 7.3 % 1) * .5) * S.idade * 2 }, uPlaca: { value: new THREE.Vector4(i % PX / PX, 1 - ((i / PX | 0) + 1) / PY, 1 / PX, 1 / PY) }, uPlacas: { value: placas() } };
+  if (!PRONTO.has(nome)) pede(nome); const G = pecas(nome), { ficha: S, lugares } = FROTA[nome], [xd, xt] = S.eixo, zt = S.zf - S.wb;
+  const u = uniformes(S, cor, sd, placa);
   const mp = mat(u, 'P'), mv = mat(u, 'V'), ml = mat(u, 'L'), g = new THREE.Group(), perto = new THREE.Group(), body = new THREE.Group(); g.name = nome;
   const dois = (a, b) => { const l = new THREE.LOD(); l.addLevel(a, 0); l.addLevel(b, NIVEL.detalhe, .08); return l; }, gr = n => { const x = new THREE.Group(); x.add(malha(G['corpo' + n], mp), malha(G['vidro' + n], mv, 1)); return x; }; body.add(dois(gr(0), gr(1)), sombra(G)); perto.add(body);
   // ordem das rodas igual à do jogo: dianteiras primeiro. children[0] gira em X, o grupo esterça em Y
-  const wheels = [[1, EIXO.xd, EIXO.zd], [-1, EIXO.xd, EIXO.zd], [1, EIXO.xt, EIXO.zt], [-1, EIXO.xt, EIXO.zt]].map(([s, x, z]) => { const w = new THREE.Group(), l = dois(malha(G.roda0, mp), malha(G.roda1, mp)); if (s < 0) l.rotation.y = Math.PI; w.add(l); w.position.set(s * x, EIXO.r, z); w.r = EIXO.r; perto.add(w); return w; });
+  const wheels = [[1, xd, S.zf], [-1, xd, S.zf], [1, xt, zt], [-1, xt, zt]].map(([s, x, z]) => { const w = new THREE.Group(), l = dois(malha(G.roda0, mp), malha(G.roda1, mp)); if (s < 0) l.rotation.y = Math.PI; w.add(l); w.position.set(s * x, S.r, z); w.r = S.r; perto.add(w); return w; });
   const L = new THREE.LOD(), n1 = new THREE.Group(), n2 = new THREE.Group(); n1.add(malha(G.inteiro1, ml), malha(G.vidro1, mv, 1)); n2.add(malha(G.inteiro2, ml), malha(G.vidro2, mv, 1)); L.addLevel(perto, 0); L.addLevel(n1, NIVEL.rua, .06); L.addLevel(n2, NIVEL.longe, .06); g.add(L); n1.add(sombra(G)); n2.children[0].castShadow = true;
   return { g, body, wheels, u, S, type: nome, mats: [mp, mv, ml], perto, seat: lugares[0].em, lugares, hx: S.hx, hz: S.L / 2, h: S.h };
 }

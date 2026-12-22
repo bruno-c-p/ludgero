@@ -14,7 +14,7 @@ for _ in range(120):
 time.sleep(1)
 REDE='''(()=>{const W=WebSocket,L=%d;const s=W.prototype.send;W.prototype.send=function(m){setTimeout(()=>{try{s.call(this,m)}catch{}},L*(.85+Math.random()*.3))};const d=Object.getOwnPropertyDescriptor(W.prototype,'onmessage');Object.defineProperty(W.prototype,'onmessage',{set(f){let u=0;d.set.call(this,e=>{const t=Math.max(u,performance.now()+L*(.85+Math.random()*.3));u=t;setTimeout(()=>f(e),t-performance.now())})}})})()'''%IDA
 CENA=(RAIZ/'tests/cenarios/fisica.js').read_text().split('\n---\n')[0]
-LACO='''window.LOG={};let u=performance.now();setInterval(()=>{const n=performance.now(),dt=Math.min(.1,(n-u)/1000);if(dt<.004)return;u=n;const k=Math.ceil(dt/.02);T.run(dt,dt/k);const q=Date.now();for(const v of T.G.cars){const id=v.nid||v.vid;if(id)(LOG[id]||=[]).push([q,v.x,v.z,v.yaw,v.remoto?1:0,v.speed,v.kind,v.roll])}},8)'''
+LACO='''window.LOG={};let u=performance.now();setInterval(()=>{const n=performance.now(),dt=Math.min(.1,(n-u)/1000);if(dt<.004)return;u=n;const k=Math.ceil(dt/.02);T.run(dt,dt/k);const q=Date.now();for(const v of T.G.cars){const id=v.nid||v.vid;if(id)(LOG[id]||=[]).push([q,v.x,v.z,v.yaw,v.remoto?1:0,v.speed,v.kind,v.roll])}for(const p of T.G.peds)if(p.vid&&p.bk)(LOG[p.vid]||=[]).push([q,p.x,p.z,p.yaw,p.remoto?1:0,p.vel||0,'ciclista',0])},8)'''
 FIM={}
 def compara(A,B,filtro=lambda s:True):
   d=[]
@@ -37,7 +37,7 @@ try:
     A,B=P; ev=lambda g,j:g.evaluate('()=>{'+j+'}')
     # 1. trânsito da cidade visto pelos dois
     for i,g in enumerate(P): ev(g,f'const P=T.P;P.x=30+{i}*4;P.z=-20;P.y=T.WW.H(P.x,P.z)+.5;P.hp=1e9'); 
-    time.sleep(5); [ev(g,'LOG={}') for g in P]; time.sleep(8); a,c=[ev(g,'return LOG') for g in P]; print('trânsito (m de diferença):',compara(a,c,lambda s:s[5]>2),flush=True)
+    time.sleep(5); [ev(g,'LOG={}') for g in P]; time.sleep(8); a,c=[ev(g,'return LOG') for g in P]; print('trânsito (m de diferença):',compara(a,c,lambda s:s[5]>2 and s[6]!='ciclista'),flush=True); print('ciclistas (m de diferença):',compara(a,c,lambda s:s[5]>1 and s[6]=='ciclista'),flush=True)
     # 2. na pista plana: A dirige fazendo S, B olha
     for g in P: ev(g,CENA.rsplit('return [',1)[0]+';for(const c of [...T.G.cars])if(!c.fix&&!c.remoto)c.remove()')
     ev(B,'T.P.x=CX+20;T.P.z=CZ;T.P.y=60'); ev(A,"const v=poe('fusca',0,-60,0,0);T.keys.KeyW=1;let n=0;window.S=setInterval(()=>{n++;T.keys.KeyA=n%4==1?1:0;T.keys.KeyD=n%4==3?1:0},900)"); time.sleep(2); [ev(g,'LOG={}') for g in P]; time.sleep(8); a,c=[ev(g,'return LOG') for g in P]; ev(A,'clearInterval(S);tecla()'); print('amigo dirigindo em S:',compara(a,c,lambda s:s[5]>2),flush=True)

@@ -103,8 +103,8 @@ export function passo(l, h, vezes = 1) {
 const tang = (l, i) => { const n = l.length, a = l.fechado ? l[(i + n - 1) % n] : l[Math.max(0, i - 1)], b = l.fechado ? l[(i + 1) % n] : l[Math.min(n - 1, i + 1)]; return norm(sub(b.p, a.p)); };
 // Dobra da chapa para dentro na borda: raio r e depois aba reta até prof. É isso que faz a folga da porta ter sombra e um fio de brilho.
 export function dobra(l, prof = .014, r = .0022) {
-  const V = [], T = [], n = l.length, C = [[0, 0, 0], [r * .3, r * .3 * .3, 45], [r, r, 90], [r, prof, 90]], w = C.length;
-  for (let i = 0; i < n; i++) { const q = l[i], t = tang(l, i), o = norm(cross(t, q.n)); for (const [a, b, g] of C) { const c = Math.cos(g * Math.PI / 180), s = Math.sin(g * Math.PI / 180); V.push({ p: add(add(q.p, o, a), q.n, -b), n: norm(add(mul(q.n, c), o, s)), u: q.u, v: q.v }); } }
+  const V = [], T = [], n = l.length, C = [[0, 0, 0], [r * .7, r * .6, 60], [r, prof, 90]], w = C.length;
+  for (let i = 0; i < n; i++) { const q = l[i], t = tang(l, i), o = norm(cross(t, q.n)); for (const [a, b, g] of C) { const c = Math.cos(g * Math.PI / 180), s = Math.sin(g * Math.PI / 180); V.push({ p: add(add(q.p, o, a), q.n, -b), n: norm(add(mul(q.n, c), o, s)), u: q.u, v: q.v, c: 1 }); } }
   const m = l.fechado ? n : n - 1; for (let i = 0; i < m; i++) for (let j = 0; j < w - 1; j++) { const a = i * w + j, b = ((i + 1) % n) * w + j; T.push(a, a + 1, b, a + 1, b + 1, b); } return { V, T };
 }
 // Varre um perfil 2D [x para fora do contorno, y ao longo da normal, ...] pelo contorno. suaveP: normais contínuas no perfil.

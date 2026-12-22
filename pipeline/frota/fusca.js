@@ -1,5 +1,5 @@
 // Fusca: montagem. As formas estão em fusca_forma.js, as peças comuns em pecas.js.
-import * as THREE from 'three'; import * as g from './geo.js'; import * as F from './fusca_forma.js'; import * as Pc from './pecas.js'; import { MAT, pintura, placa } from './materiais.js';
+import * as g from './geo.js'; import * as F from './fusca_forma.js'; import * as Pc from './pecas.js';
 const { add, norm, mix } = g, poli = (p, r) => g.poli(g.macia(p, 2), r), { corpo, gruda, arco, EIXO } = F;
 // Recortes. Lado em (z, y); para-brisa e vigia em (x, y); capô e tampa em (x, comprimento da linha de centro).
 const vPorta = poli([[.505, .995], [-.205, .995], [-.205, 1.306], [.04, 1.299], [.17, 1.285], [.27, 1.260], [.35, 1.215], [.42, 1.15], [.47, 1.075]], .022), vTras = poli([[-.345, .995], [-.90, .995], [-.945, 1.02], [-.962, 1.07], [-.945, 1.125], [-.89, 1.18], [-.80, 1.232], [-.69, 1.272], [-.56, 1.298], [-.45, 1.306], [-.345, 1.306]], .022);
@@ -15,8 +15,9 @@ const fenda = (x, y, a, b, r) => Math.hypot(Math.max(Math.abs(x) - a, 0), Math.m
 const grelhaMotor = (p, q) => { if (p[2] > -1) return 1; const s = A(q.u) - m0; let d = 1; for (let i = 0; i < 5; i++) d = Math.min(d, fenda(Math.abs(p[0]) - .155, s - .125 - i * .024, .075, .0, .0042)); return d; }, sv = A(uDe(-1.45, 1.068));
 const grelhaVigia = (p, q) => { if (p[2] > -1) return 1; const s = A(q.u) - sv, x = Math.abs(p[0]) - .055, i = Math.max(0, Math.min(11, Math.round(x / .0225))); return fenda(x - i * .0225, s + Math.pow(i / 11, 2) * .012, 0, .021, .0035); };
 
-export function carro({ nivel = 0, cor = 0x3b7f9e, chapa = 'GSL1C73', tinta } = {}) {
-  const k = [1, .45, .2][nivel], G = new THREE.Group(), O = new Pc.Obra(), R = n => Math.max(4, Math.round(n * k)), fino = nivel === 0; G.name = 'fusca';
+// Devolve { corpo: { material: malha }, roda: { material: malha } } de um nível: 0 perto, 1 rua, 2 longe.
+export function carro(nivel = 0) {
+  const k = [1, .45, .2][nivel], O = new Pc.Obra(), R = n => Math.max(4, Math.round(n * k)), fino = nivel === 0;
   const vidros = [brisa, vigia, lado(vPorta), lado(vTras)], linhas = nivel < 2 ? [...vidros, lado(porta), capo, motor] : vidros;
   let m = g.grade(corpo, R(96), g.lin(R(32) * 2, -1, 1)); m = g.refina(m, corpo, (p, q, l) => l > .02 / k && linhas.some(f => Math.abs(f(p, q)) < l * .6), nivel < 2 ? 2 : 1); const inteiro = m;
   if (nivel < 2) for (const a of [F.arcoD, F.arcoT]) { const f = poli([...a, [a.at(-1)[0], .1], [a[0][0], .1]], .01); m = g.corta(m, corpo, p => Math.max(f(p[2], p[1]) - .035, .3 - Math.abs(p[0])))[1]; for (const q of m.V) q.c = 0; }
@@ -71,8 +72,5 @@ export function carro({ nivel = 0, cor = 0x3b7f9e, chapa = 'GSL1C73', tinta } = 
   O.poe('fundo', g.poe(g.bloco(.60, .06, 1.62, .05, 2), g.M4([0, .27, -.03])), Pc.tubo([[-.6, .30, EIXO.zd], [0, .29, EIXO.zd], [.6, .30, EIXO.zd]], .035, { n: 4, up: [0, 0, 1] }), Pc.tubo([[-.6, .31, EIXO.zt], [0, .33, EIXO.zt], [.6, .31, EIXO.zt]], .04, { n: 4, up: [0, 0, 1] }), Pc.tubo([[-.42, .29, -1.72], [.42, .29, -1.72]], .07, { n: 3, up: [0, 0, 1] })); for (const x of [-.135, .135]) O.poe('cromo', Pc.aponta(g.torno([[.0145, -.18], [.0145, .0], [.0125, .001], [.012, -.10]], R(24), { quebra: 60 }), [x, .315, -1.90], norm([0, -.05, -1])));
   // placas
   { O.poe('placa', Pc.chapa(.40, .13, [0, .425, 1.959], norm([0, .02, 1]))); const q = gruda([0, .625, -1.78]); O.poe('placa', Pc.chapa(.40, .13, add(q.p, q.n, .022), norm([0, .10, -1]))); O.poe('preto', Pc.aponta(g.bloco(.010, .064, .198, .004, 1), add(q.p, q.n, .010), norm([0, .10, -1]))); const h = gruda([0, .745, -1.72]); O.poe('pintura', Pc.aponta(g.bloco(.030, .022, .085, .02, fino ? 6 : 2), add(h.p, h.n, .004), h.n)); O.poe('cromo', Pc.aponta(g.bloco(.014, .009, .035, .008, 4), add(gruda([0, .50, -1.79]).p, [0, 0, -.004]), [0, 0, -1])); }
-  if (globalThis.CONTA) for (const n in O.m) console.log(n, O.m[n].map(m => m.T.length / 3).join(' '));
-  tinta = tinta || pintura(cor); const M = { ...MAT, pintura: tinta, pinturaDentro: tinta, placa: placa(chapa) }; const cs = O.grupo(M, 'carroceria'); G.add(cs);
-  const rd = new Pc.Obra(), pr = Pc.roda({ r: EIXO.r, k }); for (const n in pr) rd.poe(n, pr[n]); const r1 = rd.grupo(M); for (const [n, x, z] of [['roda_DE', EIXO.xd, EIXO.zd], ['roda_DD', -EIXO.xd, EIXO.zd], ['roda_TE', EIXO.xt, EIXO.zt], ['roda_TD', -EIXO.xt, EIXO.zt]]) { const w = new THREE.Group(), i = r1.clone(); if (x < 0) i.rotation.y = Math.PI; w.add(i); w.name = n; w.position.set(x, EIXO.r, z); G.add(w); }
-  return G;
+  return { corpo: O.malhas(), roda: Object.fromEntries(Object.entries(Pc.roda({ r: EIXO.r, k })).filter(x => x[1])), eixo: EIXO };
 }

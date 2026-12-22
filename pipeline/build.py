@@ -150,7 +150,7 @@ PISO=dict(asfalto=1,lajota=2,paralelepipedo=2,paver=2,terra=3); LAJ=dict(paralel
 prc=[loc(SW.loads(x['wkt'])) for x in L('landuse') if 'Daniel Bruning' in nm(x)][0].buffer(14)
 mv=collections.defaultdict(list); nmed=0
 for r in R3:
-  r['cal']=[2.3,2.3] if r['u'] else [0,0]; r['tl']=0; ms=MR.get(r['n'])
+  r['cal']=[2.3,2.3] if r['u'] else [0,0]; r['tl']=0; r['pin']=0; ms=MR.get(r['n'])
   if not ms or not isc(r) or r['b'] or r['l'].intersection(prc).length>12: 
     if isc(r): [mv[kk(p)].append((0,0)) for p in(r['l'].coords[0],r['l'].coords[-1])]
     continue
@@ -161,6 +161,7 @@ for r in R3:
   if r['u']:
     for s_ in(0,1):
       v=[q['calcada'][s_] for q in(ms if not(perto and m['calcada'][s_] is not None) else[m]) if q['calcada'][s_] is not None]; r['cal'][s_]=round(min(max(float(np.median(v)),1.2),3.2),1) if v else 1.8
+  r['pin']=m.get('pin') or 0 # [linha do meio: 1 amarela 2 dupla 3 branca, bordas, trilha tátil esq, dir, lado do poste, carros parados]
   if m['piso']: r['s']=PISO[m['piso']]; r['tl']=LAJ.get(m['piso'],0)
   e=m['eixo'] if perto and m['eixo'] is not None and .5<abs(m['eixo'])<3.6 else 0; r['eixo']=e
   q=np.array(r['l'].coords)[:,:2]; 
@@ -289,7 +290,7 @@ Image.fromarray((np.stack([forest,bare,field],-1)*255).astype(np.uint8)).resize(
 # morros além do mapa: grade de 125 m até 6 km
 fg=np.arange(-6000,6001,125.); fx,fz=np.meshgrid(fg,fg); FH=np.round(samp(fx,fz)).astype(int)
 json.dump(dict(X0=X0,Z0=Z0,N=N,C=C,longe=FH.ravel().tolist(),peak=[float(v) for v in pk],mesh=idxs,
- roads=[[r['c'],r['w'],r['s'],r['u'],r['b'],r['n'],[round(float(v),1) for v in np.array(r['l'].simplify(.25).coords)[:,:2].ravel()],*r.get('cal',[0,0]),r.get('tl',0)] for r in R3],
+ roads=[[r['c'],r['w'],r['s'],r['u'],r['b'],r['n'],[round(float(v),1) for v in np.array(r['l'].simplify(.25).coords)[:,:2].ravel()],*r.get('cal',[0,0]),r.get('tl',0),r.get('pin',0)] for r in R3],
  river=[[round(float(v),2) for v in p] for p in np.c_[cp,wl][::3] if W.buffer(300).contains(Point(p[:2]))],
  lakes=[[round(float(v),1) for v in np.array(l.simplify(1).exterior.coords)[:-1].ravel()] for l in lakes if l.geom_type=='Polygon' and l.area>30],
  praca=[round(float(v),1) for v in np.array(praca.exterior.coords)[:-1].ravel()],

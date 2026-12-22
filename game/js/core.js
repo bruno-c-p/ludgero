@@ -13,11 +13,11 @@ export const pick = (r, a) => a[Math.floor(r() * a.length)];
 
 export const U = {
   uTime: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color() }, uFog: { value: new THREE.Color() }, uFogSun: { value: new THREE.Color() },
-  uFogD: { value: 0.00012 }, uNight: { value: 0 }, uWet: { value: 0 }, uLamp: { value: null }, uLampB: { value: new THREE.Vector4() }, uVit: { value: null }, uNoise: { value: null }, uWind: { value: 1 }, uMist: { value: 0 }, uBounce: { value: new THREE.Color() }, uBounceP: { value: new THREE.Color() }, uExp: { value: 1 }, uXmas: { value: 1 }, uPm: { value: null }, uPn: { value: null },
+  uFogD: { value: 0.00012 }, uNight: { value: 0 }, uWet: { value: 0 }, uLamp: { value: null }, uLampB: { value: new THREE.Vector4() }, uVit: { value: null }, uNoise: { value: null }, uWind: { value: 1 }, uMist: { value: 0 }, uBounce: { value: new THREE.Color() }, uBounceP: { value: new THREE.Color() }, uExp: { value: 1 }, uXmas: { value: 1 }, uPos: { value: null }, uFaN: { value: 6 }, uFaP: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) }, uFaD: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) }, uPm: { value: null }, uPn: { value: null },
 };
 const PARS = `
 varying vec3 vWP;
-uniform float uTime,uFogD,uNight,uWet,uMist; uniform vec3 uSun,uSunCol,uFog,uFogSun,uBounce,uBounceP; uniform sampler2D uLamp,uVit,uNoise; uniform vec4 uLampB;
+uniform float uTime,uFogD,uNight,uWet,uMist; uniform vec3 uSun,uSunCol,uFog,uFogSun,uBounce,uBounceP; uniform sampler2D uLamp,uVit,uNoise; uniform vec4 uLampB; uniform highp usampler2D uPos; uniform int uFaN; uniform vec4 uFaP[10],uFaD[10];
 // névoa: camada geral de 240 m e bruma rasa de fundo de vale; o azul some antes do vermelho, e é isso que separa um morro do outro
 float camada(float y0,float dy,float L,float h){float a=dy*L/h; return exp(-max(y0,-60.)/h)*L*(abs(a)>1e-3?(1.-exp(-a))/a:1.);}
 vec3 atmos(vec3 c,vec3 p){
@@ -33,6 +33,9 @@ vec3 lamps(vec3 p,vec3 n){
   vec2 q=(p.xz-uLampB.xy)/uLampB.z; if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) return vec3(0.);
   vec2 l=texture2D(uLamp,q).rg; float h=p.y-l.g*500.;
   vec3 vt=vec3(1.,.90,.74)*texture2D(uVit,q).r*uNight*1.15*(max(n.y,0.)*.8+.2)*(1.-smoothstep(.6,3.2,h)); // claridade das vitrines na calçada
+#ifdef STANDARD
+  return vt; // o poste entra como luz de verdade em luzes()
+#endif
   if(l.r<.002) return vt;
   float e=3./uLampB.z; vec2 g=vec2(texture2D(uLamp,q+vec2(e,0.)).r,texture2D(uLamp,q+vec2(0.,e)).r)-l.r;
   float gl=length(g); g*=min(1.,gl*9.)/max(gl,1e-4);
@@ -48,6 +51,19 @@ vec3 pocas(vec3 p,vec3 n){
   float a=smoothstep(.62,1.,texture2D(uLamp,q).r)+.4*smoothstep(.7,1.,texture2D(uLamp,q2).r), f=.03+.97*pow(1.-max(-dot(v,n),0.),5.);
   return vec3(1.,.74,.46)*a*f*smoothstep(.86,.95,n.y)*uWet*uNight*1.5;
 }`;
+// Luz da noite como luz direta do material: até 4 postes por ponto e os faróis perto da câmera (ver noite.js)
+const LUZES = `
+IncidentLight nl_; nl_.visible=true; vec3 Nw_=wN_;
+{ vec2 q_=(vWP.xz-uLampB.xy)/uLampB.z; if(q_.x>0.&&q_.y>0.&&q_.x<1.&&q_.y<1.){ uvec4 id_=texelFetch(uPos,ivec2(q_*2048.),0);
+ for(int i=0;i<4;i++){ int j=int(id_[i]); if(j==0) break; j=(j-1)*2; uvec4 a=texelFetch(uPos,ivec2(j&2047,2048+(j>>11)),0),b=texelFetch(uPos,ivec2((j+1)&2047,2048+(j>>11)),0);
+  vec3 d=vec3(float(a.x)/65535.*uLampB.z+uLampB.x,float(a.z)/64.-100.,float(a.y)/65535.*uLampB.z+uLampB.y)-vWP; float R=float(a.w)/256.,h=length(d.xz)/R; if(h>=1.) continue; float D2=dot(d,d)+.4,D=sqrt(D2),c=d.y/D; h*=h;
+  float fx=smoothstep(-.05,.42,c)*min(1./max(c,.3),2.4)*(1.-h)*(1.-h); // luminária de rua joga mais luz para os lados do que para baixo
+  nl_.direction=normalize((viewMatrix*vec4(d/D,0.)).xyz); nl_.color=vec3(b.xyz)/16384.*(230.*fx/D2*smoothstep(.25,.95,uNight)); RE_Direct(nl_,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); } } }
+for(int i=0;i<10;i++){ if(i>=uFaN) break; float on=uFaP[i].w; if(on<.01) continue; vec3 d=uFaP[i].xyz-vWP; float D2=dot(d,d); if(D2>3000.) continue; vec3 f=uFaD[i].xyz; float D=sqrt(D2),fr=-dot(d,f);
+ if(fr>0.){ vec3 u=-d/D; float lat=dot(u.xz,vec2(-f.z,f.x))/max(length(f.xz),.1),el=u.y-f.y; float g=exp(-lat*lat*9.)*smoothstep(.045,-.03,el)*mix(1.,.45,smoothstep(-.06,-.30,el))*smoothstep(-.62,-.22,el)*smoothstep(0.,1.2,fr);
+  nl_.color=vec3(1.,.90,.72)*(on*uNight*1700.*g/(D2*.5+250.)*(1.-smoothstep(1200.,3000.,D2))); d.y+=D*.22; D=length(d); } // sobe um pouco a origem: rasante demais o asfalto some
+ else { vec3 t=vWP-(uFaP[i].xyz-f*(uFaD[i].w+.1)); D2=dot(t,t); float k=-dot(t,f)/sqrt(D2+.01); if(D2>40.||k<0.) continue; d=-t; D=sqrt(D2); nl_.color=vec3(1.,.045,.02)*(on*uNight*3.2*k/(D2+.7)*(1.-D2/40.)); }
+ nl_.direction=normalize((viewMatrix*vec4(d/max(D,.01),0.)).xyz); RE_Direct(nl_,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); }`;
 let kid = 0;
 export function hook(m, o = {}) {
   const key = 'k' + (o.key || ++kid);
@@ -77,6 +93,7 @@ totalEmissiveRadiance+=pocas(vWP,wN_)*(1.-smoothstep(1.1,1.35,diffuseColor.g*2./
 ` + (o.fe || ''))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 #ifdef STANDARD
+if(uNight>.01){ ${LUZES} }
 { // luz rebatida: o chão ao sol clareia por baixo, a parede da frente clareia quem está na sombra
 float bk_=max(-dot(wN_.xz,uSun.xz),0.); reflectedLight.indirectDiffuse+=BRDF_Lambert(material.diffuseColor)*(uBounce*(.5-.5*wN_.y)+uBounceP*(.22+bk_*(1.-abs(wN_.y)*.6))); }
 #endif

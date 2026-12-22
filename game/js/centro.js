@@ -1,7 +1,7 @@
 // Quarteirões em volta da praça, modelados um a um olhando as ruas de verdade. Letreiros comerciais são inventados;
 // só lugar público (igreja, escola, seminário, salão, ginásio) mantém o nome.
 import { THREE, Geo, clamp, lerp, hex, canvasTex, rng, hash2, std } from './core.js';
-import { W, H, surf, addSolid } from './world.js';
+import { W, H, surf, addSolid } from './world.js'; import { maciça } from './corpo.js';
 import * as Fa from './fachada.js'; import { sala, vidro, letras } from './vitrine.js'; import { TYPES } from './veg_modelos.js';
 
 // plantas (centro x,z) que saem do gerador genérico porque estão modeladas aqui (ou porque o lote é vazio de verdade)
@@ -177,7 +177,7 @@ function fazPlacas(scene) {
   const mk = luz => { const p = [], n = [], u = [], ix = []; for (const e of q) { if (!!e.p.o.luz !== luz) continue; const { m, x0, x1, y0, y1, z } = e.p, N = V(0, 0, 1).transformDirection(m), i = p.length / 3; for (const [a, b, s, v] of [[x0, y0, 0, 1], [x1, y0, 1, 1], [x1, y1, 1, 0], [x0, y1, 0, 0]]) { const w = V(a, b, z).applyMatrix4(m); p.push(w.x, w.y, w.z); n.push(N.x, N.y, N.z); u.push((e.X + s * e.w) / S, 1 - (e.Y + v * e.h) / S); } ix.push(i, i + 1, i + 2, i, i + 2, i + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); const o = new THREE.Mesh(g, std({ map: t, alphaTest: .4, roughness: .55 }, { key: 'plc' + luz, fe: luz ? 'totalEmissiveRadiance+=diffuseColor.rgb*uNight*.75;' : '' })); o.receiveShadow = true; scene.add(o); };
   mk(true); mk(false); vidro(scene, GV);
-  for (const g of MI.values()) { const b = g.build(); b.computeBoundingSphere(); const c = b.boundingSphere.center.clone(); b.translate(-c.x, -c.y, -c.z); const l = new THREE.LOD(), m = new THREE.Mesh(b, W.bmat); m.receiveShadow = true; l.position.copy(c); l.addLevel(m, 0); l.addLevel(new THREE.Object3D(), b.boundingSphere.radius + 75); scene.add(l); } MI.clear();
+  for (const g of MI.values()) { const b = g.build(); b.computeBoundingSphere(); const c = b.boundingSphere.center.clone(); b.translate(-c.x, -c.y, -c.z); const l = new THREE.LOD(), m = new THREE.Mesh(b, W.bmat); m.receiveShadow = true; l.position.copy(c); l.addLevel(m, 0); l.addLevel(new THREE.Object3D(), b.boundingSphere.radius + 75); scene.add(l); maciça(m); } MI.clear();
 }
 
 // ---------- chão dos lotes (pinta as texturas do terreno) ----------

@@ -46,7 +46,7 @@ vec3 pocas(vec3 p,vec3 n){
   vec3 v=normalize(p-cameraPosition), r=reflect(v,normalize(vec3(n.x*.35,n.y,n.z*.35))); if(r.y<.02) return vec3(0.);
   vec2 q=(p.xz+r.xz*(8.4/r.y)-uLampB.xy)/uLampB.z, q2=(p.xz+r.xz*(5./r.y)-uLampB.xy)/uLampB.z; if(min(min(q.x,q.y),min(1.-q.x,1.-q.y))<0.) return vec3(0.);
   float a=smoothstep(.62,1.,texture2D(uLamp,q).r)+.4*smoothstep(.7,1.,texture2D(uLamp,q2).r), f=.03+.97*pow(1.-max(-dot(v,n),0.),5.);
-  return vec3(1.,.74,.46)*a*f*smoothstep(.86,.95,n.y)*uWet*uNight*3.2;
+  return vec3(1.,.74,.46)*a*f*smoothstep(.86,.95,n.y)*uWet*uNight*1.5;
 }`;
 let kid = 0;
 export function hook(m, o = {}) {
@@ -70,7 +70,10 @@ vWP=(modelMatrix*wp_).xyz;
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (o.fm || ''))
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (o.fn || ''))
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-vec3 wN_=inverseTransformDirection(normal,viewMatrix); totalEmissiveRadiance+=diffuseColor.rgb*lamps(vWP,wN_)+pocas(vWP,wN_);
+vec3 wN_=inverseTransformDirection(normal,viewMatrix); totalEmissiveRadiance+=diffuseColor.rgb*lamps(vWP,wN_);
+#ifdef STANDARD
+totalEmissiveRadiance+=pocas(vWP,wN_)*(1.-smoothstep(1.1,1.35,diffuseColor.g*2./(diffuseColor.r+diffuseColor.b+1e-3))); // grama molhada não espelha
+#endif
 ` + (o.fe || ''))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 #ifdef STANDARD

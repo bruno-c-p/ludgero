@@ -1,28 +1,24 @@
-// Céu, sol, nuvens, clima e luz ambiente.
-import { THREE, U, clamp, lerp, sstep, dataTex, fbm, vor, rng } from './core.js';
+// Céu fotografado (HDRI CC0, ver pipeline/ceus.py), sol, clima e luz ambiente.
+import { THREE, U, clamp, lerp, sstep, dataTex, fbm, vor } from './core.js';
 import { SunLight } from '../vendor/SunLight.js';
 import { Sombra, cascatas } from './sombra.js';
-const C = h => new THREE.Color(h);
-//        elev°   zênite     horizonte   sol(cor)  int   névoa-sol
+const C = h => new THREE.Color(h), RAD = Math.PI / 180, NOMES = ['dia', 'tarde', 'poente'];
+//        elev°  sol(cor)  int   clarão em volta do sol
 const K = [
-  [-18, 0x05070c, 0x10141d, 0xa9b8e6, .34, 0x12161f],
-  [-8, 0x0c1226, 0x322c42, 0xa9b8e6, .28, 0x4e3340],
-  [-2, 0x24386e, 0xb8667a, 0xff7a3a, .25, 0xff8a4a],
-  [3, 0x5a6ea6, 0xeaa684, 0xff9a55, 3.0, 0xffb468],
-  [10, 0x5480ba, 0xe6c49e, 0xffb26c, 6.0, 0xffcf92],
-  [24, 0x477dc0, 0xccd5d8, 0xffd7a6, 6.4, 0xffe3b8],
-  [60, 0x2c66b4, 0xb4cee2, 0xffedd2, 6.4, 0xe8ebe6],
-  [90, 0x2c66b4, 0xb4cee2, 0xfff0da, 6.5, 0xe8ebe6]].map(k => [k[0], C(k[1]), C(k[2]), C(k[3]), k[4], C(k[5])]);
+  [-18, 0xa9b8e6, .34, 0x12161f],
+  [-8, 0xa9b8e6, .28, 0x4e3340],
+  [-2, 0xff7a3a, .25, 0xff7a4a],
+  [3, 0xff8a45, 3.2, 0xffa058],
+  [10, 0xffa95e, 7.6, 0xffbe7c],
+  [18, 0xffbd7a, 8.6, 0xffd09a],
+  [32, 0xffdcb0, 7.4, 0xffe3b8],
+  [62, 0xffedd2, 6.8, 0xe8ebe6]].map(k => [k[0], C(k[1]), k[2], C(k[3])]);
+// Tinta do céu por altura do sol: [elev, céu limpo, nuvem]. A nuvem pega a cor do sol e o azul fica quieto.
+const TD = [[-90, [.026, .038, .064], [.060, .068, .090]], [16, [1.06, 1.0, .90], [1.12, 1.0, .86]], [40, [.88, 1.08, 1.13], [1.10, 1.09, 1.06]]];
+const TT = [[2, [1.1, .84, .82], [1.35, .86, .72]], [10, [1.10, .94, .84], [1.26, .88, .60]], [20, [1.08, .98, .88], [1.18, .95, .74]]];
+const TP = [[-9, [.055, .052, .115], [.12, .055, .10]], [-3, [.42, .25, .40], [.80, .34, .34]], [2, [1.05, .66, .74], [1.45, .70, .55]], [9, [1.2, .9, .84], [1.35, .92, .74]]];
+const tinta = (T, e, k, o) => { let i = 0; while (i < T.length - 2 && T[i + 1][0] < e) i++; const a = T[i], b = T[i + 1], t = clamp((e - a[0]) / (b[0] - a[0])); return o.set(lerp(a[k][0], b[k][0], t), lerp(a[k][1], b[k][1], t), lerp(a[k][2], b[k][2], t)); };
 
-// ruído 3D periódico: R = massa da nuvem (gradiente com bolhas), G = detalhe miúdo (só bolhas)
-function ruido3(n = 64) {
-  const wor = P => { const r = rng(P * 31 + 5), f = new Float32Array(P * P * P * 3).map(() => r()), o = new Float32Array(n * n * n); const s = P / n; let i = 0;
-    for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const X = x * s, Y = y * s, Z = z * s, a = X | 0, b = Y | 0, c = Z | 0; let m = 9; for (let k = -1; k < 2; k++) for (let j = -1; j < 2; j++) for (let l = -1; l < 2; l++) { const q = (((c + k + P) % P) * P * P + ((b + j + P) % P) * P + (a + l + P) % P) * 3, dx = a + l + f[q] - X, dy = b + j + f[q + 1] - Y, dz = c + k + f[q + 2] - Z, d = dx * dx + dy * dy + dz * dz; if (d < m) m = d; } o[i++] = 1 - Math.min(1, Math.sqrt(m)); } return o; };
-  const val = P => { const r = rng(P * 17 + 3), f = new Float32Array(P * P * P).map(() => r()), o = new Float32Array(n * n * n), s = P / n, S = t => t * t * (3 - 2 * t); let i = 0; for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const X = x * s, Y = y * s, Z = z * s, a = X | 0, b = Y | 0, c = Z | 0, u = S(X - a), v = S(Y - b), w = S(Z - c), a1 = (a + 1) % P, b1 = (b + 1) % P * P, c1 = (c + 1) % P * P * P, b0 = b * P, c0 = c * P * P; o[i++] = lerp(lerp(lerp(f[c0 + b0 + a], f[c0 + b0 + a1], u), lerp(f[c0 + b1 + a], f[c0 + b1 + a1], u), v), lerp(lerp(f[c1 + b0 + a], f[c1 + b0 + a1], u), lerp(f[c1 + b1 + a], f[c1 + b1 + a1], u), v), w); } return o; };
-  const w4 = wor(4), w8 = wor(8), w16 = wor(16), v4 = val(4), v8 = val(8), v16 = val(16), d = new Uint8Array(n * n * n * 2);
-  for (let i = 0; i < n * n * n; i++) { const p = v4[i] * .55 + v8[i] * .3 + v16[i] * .15, w = w4[i] * .6 + w8[i] * .28 + w16[i] * .12; d[i * 2] = clamp((p * .85 + w * .55 - .36) * 1.5) * 255; d[i * 2 + 1] = clamp((w8[i] * .55 + w16[i] * .45 - .15) * 1.5) * 255; }
-  const t = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RGFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t;
-}
 const VS = `varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p;
 #ifdef USE_REVERSED_DEPTH_BUFFER
 gl_Position.z=1e-7*p.w;
@@ -30,76 +26,65 @@ gl_Position.z=1e-7*p.w;
 gl_Position.z=p.w*.9999999;
 #endif
 }`;
-// marcha nas nuvens: devolve (luz direta, luz do céu, opacidade, distância média), sem cor, para a cor mudar com a hora sem refazer o mapa
-const MARCHA = `precision highp sampler3D;uniform sampler3D tV;uniform sampler2D uNoise;uniform vec3 uSD;uniform float uCov,uT;
-const float B0=1150.,B1=1500.;
-float tempo(vec2 x){vec2 q=x*.00006+uT*.00012;return textureLod(uNoise,q,0.).g*.62+textureLod(uNoise,q*.43+.31,0.).r*.62-.08;}
-float dens(vec3 p,float m,float fino){float h=(p.y-B0)/B1;if(h<=0.||h>=1.)return 0.;
- float topo=mix(.30,1.,m);float v=smoothstep(0.,.05,h)*(1.-smoothstep(topo*.25,topo,h));
- vec3 k=p*vec3(.00023,.00027,.00023)+uT*.0003;float f=textureLod(tV,k,0.).r*.72+textureLod(tV,k*2.7+.4,0.).r*.28;float d=(f-1.+m*.62+v*.30)*3.2*smoothstep(0.,.05,h);if(d<=0.)return 0.;d=min(d,1.);
- if(fino>.5){vec3 q=p*.00125+uT*.0007;float e=textureLod(tV,q,0.).g*.6+textureLod(tV,q*2.6,0.).g*.4;d-=(1.-e)*.62*(1.-d*.62)*mix(.75,1.,h);if(fino>1.5&&d>0.)d-=(1.-textureLod(tV,q*7.1,0.).g)*.16*(1.-d);}
- return clamp(d*1.9,0.,1.);}
-float forca(vec2 x){return clamp((tempo(x)-(1.-uCov)*.86)*2.7,0.,1.);}
-vec4 marcha(vec3 r,float jit){if(r.y<.012)return vec4(0.);float t0=B0/r.y,t1=min((B0+B1)/r.y,t0+9000.),st=(t1-t0)/float(ST),T=1.,t=t0+st*jit,fi=st*FI;vec4 o=vec4(0.);int vaz=9;
- // passo largo no ar limpo; ao bater na nuvem volta um passo e segue miúdo, assim a borda sai lisa sem granulado
- for(int i=0;i<ST*3;i++){if(t>t1)break;vec3 p=r*t;float m=forca(p.xz);bool den=vaz<5;float d=m>0.?dens(p,m,den?DET:0.):0.;
-  if(!den){if(d>0.){t-=st-fi;vaz=0;}else t+=st;continue;}
-  if(d<=.004){vaz++;t+=fi;continue;}vaz=0;
-  float s=0.;s+=dens(p+uSD*40.,m,1.)*60.;s+=dens(p+uSD*120.,m,0.)*100.;
-#if LS>2
-  s+=dens(p+uSD*270.,m,0.)*190.;vec3 q=p+uSD*560.;s+=dens(q,forca(q.xz),0.)*350.;q=p+uSD*1050.;s+=dens(q,forca(q.xz),0.)*500.;
+// uGA/uGB: (azimute do sol na foto menos o do sol no jogo, curvatura da altura para o sol da foto cair no sol do jogo)
+const CEU = `varying vec3 vD;uniform sampler2D tA,tB,uNoise;uniform vec2 uGA,uGB;uniform vec3 uA0,uA1,uB0,uB1,uSun,uSunCol,uFog,uFogSun,uMoon,uCid;uniform float uTime,uNight,uDisc,uFlash,uMix,uChuva;
+#ifdef AMB
+vec3 foto(sampler2D t,vec2 u){return textureLod(t,u,0.).rgb;}
 #else
-  s*=2.2;
+// ampliação por spline cúbica: a foto tem 5 pixels por grau e a ampliação comum deixa losangos
+vec3 foto(sampler2D t,vec2 u){const vec2 S=vec2(2048.,512.);vec2 q=u*S-.5,f=fract(q);q-=f;vec2 f2=f*f,f3=f2*f,w0=(1.-f)*(1.-f)*(1.-f)/6.,w1=(4.-6.*f2+3.*f3)/6.,w3=f3/6.,w2=1.-w0-w1-w3,g0=w0+w1,g1=w2+w3,h0=(q-.5+w1/g0)/S,h1=(q+1.5+w3/g1)/S;
+ vec3 a=(textureLod(t,vec2(h0.x,h0.y),0.).rgb*g0.x+textureLod(t,vec2(h1.x,h0.y),0.).rgb*g1.x)*g0.y+(textureLod(t,vec2(h0.x,h1.y),0.).rgb*g0.x+textureLod(t,vec2(h1.x,h1.y),0.).rgb*g1.x)*g1.y;
+ return max(a,0.);}
 #endif
-  float a=1.-exp(-d*fi*.026),h=(p.y-B0)/B1;
-  float e=.60*exp(-s*.017)+.27*exp(-s*.0048)+.13*exp(-s*.0014);e*=.60+.40*(1.-exp(-d*5.));
-  o.x+=T*a*e;o.y+=T*a*(.42+.58*smoothstep(-.05,.55,h))*(1.-.2*d);o.w+=T*a*t;T*=1.-a;if(T<.012){T=0.;break;}t+=fi;}
- o.z=1.-T;o.w=o.w/45000.;return o;}`;
-const CEU = `uniform vec3 uZ,uH,uSun,uSunCol,uFog,uFogSun,uMoon,uSD,uCS;uniform float uTime,uNight,uDisc,uFlash,uMist;
-vec3 ceu(vec3 r,out float sd){float y=max(r.y,0.);float t=pow(1.-y,3.6);sd=max(dot(r,uSun),0.);vec3 c=mix(uZ,uH,t*.92);c*=1.-.10*(1.-sd)*(1.-t);
- c+=uFogSun*(pow(sd,5.)*.24*t+pow(sd,32.)*.20+pow(sd,350.)*.8)*uDisc;
- float s4=sd*sd;s4*=s4;vec3 fg=mix(uFog,uFogSun,s4*.75);c=mix(c,fg,exp(-max(r.y,0.)*(uMist>0.?14.:19.))*.9);
- c+=uNight*vec3(.12,.15,.22)*pow(max(dot(r,uMoon),0.),90.);return c;}
-vec3 nuvens(vec3 c,vec4 n,vec3 r,float sd){if(n.z<.002)return c;float s=dot(r,uSD);s=max(s,0.);float s2=s*s,s8=s2*s2;s8*=s8;float fino=1.-n.z;float ph=.86+.55*s8+(.5+2.6*fino)*pow(s,40.);
- vec3 L=(uSunCol*n.x*.30*ph+uCS*n.y)/n.z;float D=n.w/n.z*45000.;L=mix(c,L,exp(-D*.000048));
- return mix(c,L,n.z*smoothstep(.012,.085,r.y));}
+vec3 um(sampler2D t,vec2 g,vec3 c0,vec3 c1,float az,float el,vec2 d){vec2 u=vec2(az*.15915494+g.x,1.-pow(clamp(el*.63661977,0.,1.),g.y));vec3 c=foto(t,u+d);return c*mix(c0,c1,smoothstep(.58,1.,c.r/max(c.b,1e-3)));}
+vec3 ceu(vec3 r,out float limpo){float y=max(r.y,0.),el=asin(min(y,1.)),az=atan(r.z,r.x),sd=max(dot(r,uSun),0.);vec2 d=vec2(0.);
+#ifndef AMB
+ vec2 p=r.xz/(y+.22);vec4 n=textureLod(uNoise,p*.9+uTime*.0004,0.)*.6+textureLod(uNoise,p*3.1-uTime*.0007,0.)*.4;d=(n.xw-.5)*vec2(.0021,.0052)*smoothstep(0.,.12,y); // fiapo miúdo na beira da nuvem, abaixo do que a foto resolve
+#endif
+ vec3 c=mix(um(tA,uGA,uA0,uA1,az,el,d),um(tB,uGB,uB0,uB1,az,el,d),uMix);limpo=1.-smoothstep(.014,.040,c.r)*step(.02,uNight);
+ if(uChuva>.01){vec2 q=r.xz/(y+.13)*.10;float m=textureLod(uNoise,q+uTime*.0016,0.).r*.6+textureLod(uNoise,q*2.7-uTime*.0011,0.).r*.3+textureLod(uNoise,q*7.+uTime*.002,0.).w*.1;
+  vec3 k=uFog*(.62+.75*smoothstep(.25,.8,m))*mix(1.,.80,y)+uCid*(.35+m);c=mix(c,k,uChuva);limpo*=1.-uChuva;}
+ float s4=sd*sd;s4*=s4;c+=uFogSun*(s4*sd*.16*pow(1.-y,5.)+pow(sd,24.)*.16+pow(sd,300.)*.55)*uDisc;
+ vec3 fg=mix(uFog,uFogSun,s4*.75);c=mix(c,fg,exp(-y*mix(17.,9.,uChuva))*.92);
+ return c+uNight*vec3(.05,.07,.12)*pow(max(dot(r,uMoon),0.),60.)*(1.-uChuva);}
 `;
 export class Sky {
   constructor(scene, R, q) {
-    this.scene = scene; this.R = R; this.hour = 7.7; this.rain = 0; this.cloud = .42; this.rainT = 0; this.flash = 0;
+    this.scene = scene; this.R = R; this.hour = 19.05; this.rain = 0; this.rainT = 0; this.flash = 0;
     const n = 256, d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n, v = y / n, i = (y * n + x) * 4, w = 1 - vor(u, v, 8)[0], w2 = 1 - vor(u, v, 20)[0]; d[i] = clamp(.5 + fbm(u, v, 4, 6)) * 255; d[i + 1] = clamp(w) * 255; d[i + 2] = clamp(w2) * 255; d[i + 3] = clamp(.5 + fbm(u + .3, v, 16, 4)) * 255; }
-    U.uNoise.value = dataTex(d, n, n);
-    this.u = { uZ: { value: C(0) }, uH: { value: C(0) }, uCov: { value: .5 }, uT: { value: 0 }, uMoon: { value: new THREE.Vector3(.3, .6, -.5).normalize() }, uSD: { value: new THREE.Vector3(0, 1, 0) }, uDisc: { value: 1 }, uCS: { value: new THREE.Vector3() }, uFlash: { value: 0 }, tV: { value: ruido3() }, tA: { value: null }, tB: { value: null }, uMix: { value: 1 } };
-    // Mapa das nuvens: azimute x altura, refeito uma faixa vertical por quadro e misturado com o anterior. Sem granulado e igual em toda qualidade.
-    const W = this.mw = [2048, 3072, 4096][q], Hh = [512, 768, 1024][q]; this.nf = 64; const o = { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping };
-    this.mapas = [0, 1, 2].map(() => { const t = new THREE.WebGLRenderTarget(W, Hh, o); t.scissorTest = true; return t; }); this.ok = new Uint8Array(this.nf); this.prox = 0; this.snap = { h: -99, r: -99 };
-    this.mu = { ...U, tV: this.u.tV, uCov: { value: .5 }, uT: { value: 0 }, uSD: { value: new THREE.Vector3(0, 1, 0) } };
-    this.mm = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: this.mu, defines: { ST: [36, 52, 64][q], LS: 5, FI: '.3', DET: '2.' }, vertexShader: 'varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 vUv;' + MARCHA + `
-void main(){float a=(vUv.x-.5)*6.2831853,e=pow(vUv.y,1.4286)*1.5707963;vec3 r=vec3(cos(e)*cos(a),sin(e),cos(e)*sin(a));gl_FragColor=marcha(r,.5);}` });
-    this.ms = new THREE.Scene(); const mq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mm); mq.frustumCulled = false; this.ms.add(mq); this.mc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    const sg = new THREE.SphereGeometry(1, 32, 24);
-    const dm = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { ...U, ...this.u }, vertexShader: VS, fragmentShader: `varying vec3 vD;uniform sampler2D tA,tB,uNoise;uniform float uMix;
-float h13(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}` + CEU + `
-void main(){vec3 r=normalize(vD);float sd;vec3 c=ceu(r,sd);float T=1.;
- if(r.y>.0){vec2 u=vec2(atan(r.z,r.x)*.15915494+.5,pow(asin(min(r.y,1.))*.63661977,.7));
-  vec4 n=mix(textureLod(tA,u,0.),textureLod(tB,u,0.),uMix);T=1.-n.z*smoothstep(.012,.085,r.y);
-  if(uNight>.02){vec3 g=floor(r*190.);float q=h13(g);vec3 o=fract(r*190.)-.5;c+=step(.9965,q)*smoothstep(.35,.0,length(o))*uNight*(.35+.65*fract(q*917.))*(.75+.25*sin(uTime*3.+q*999.))*smoothstep(0.,.2,r.y)*1.3;
-   float md=dot(r,uMoon);c+=smoothstep(.99955,.99965,md)*vec3(1.,.96,.88)*(1.1-.5*texture2D(uNoise,r.xz*9.).r)*uNight;}
-  c+=T*smoothstep(.99988,.99994,dot(r,uSun))*uSunCol*14.*uDisc;
-  c=nuvens(c,n,r,sd);}
- c+=uFlash*vec3(.6,.7,1.)*(.4+.6*(1.-max(r.y,0.)));gl_FragColor=vec4(max(c,0.),1.);}` });
-    this.dome = new THREE.Mesh(sg, dm); this.dome.frustumCulled = false; this.dome.renderOrder = 5; scene.add(this.dome);
-    // céu simplificado só para o mapa de luz ambiente (128 px por face, de vez em quando)
-    this.es = new THREE.Scene(); this.ed = new THREE.Mesh(sg, new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { ...U, ...this.u, uT: this.mu.uT, uCov: this.u.uCov }, defines: { ST: 10, LS: 2, FI: '.5', DET: '1.' }, vertexShader: VS, fragmentShader: 'varying vec3 vD;' + MARCHA + CEU.replace('uSD,', '') + 'void main(){vec3 r=normalize(vD);float sd;vec3 c=ceu(r,sd);c=nuvens(c,marcha(r,.5),r,sd);c=mix(c,vec3(dot(c,vec3(.25,.6,.15)))*vec3(1.05,1.,.95),.60);gl_FragColor=vec4(max(c,0.),1.);}' })); this.ed.frustumCulled = false; this.es.add(this.ed);
+    U.uNoise.value = dataTex(d, n, n); const V = () => ({ value: new THREE.Vector3() });
+    this.u = { tA: { value: null }, tB: { value: null }, uGA: { value: new THREE.Vector2(0, 1) }, uGB: { value: new THREE.Vector2(0, 1) }, uA0: V(), uA1: V(), uB0: V(), uB1: V(), uMix: { value: 0 }, uChuva: { value: 0 }, uCid: V(), uMoon: { value: new THREE.Vector3(.3, .6, -.5).normalize() }, uDisc: { value: 1 }, uFlash: { value: 0 } };
+    const sg = new THREE.SphereGeometry(1, 48, 32), mat = (f, defines = {}) => new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { ...U, ...this.u }, defines, vertexShader: VS, fragmentShader: CEU + f });
+    this.dome = new THREE.Mesh(sg, mat(`float h13(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+void main(){vec3 r=normalize(vD);float limpo;vec3 c=ceu(r,limpo);
+ if(r.y>0.){if(uNight>.02){vec3 g=floor(r*190.);float q=h13(g);vec3 o=fract(r*190.)-.5;c+=step(.9965,q)*smoothstep(.35,.0,length(o))*uNight*limpo*(.35+.65*fract(q*917.))*(.75+.25*sin(uTime*3.+q*999.))*smoothstep(0.,.2,r.y)*1.3;
+   float md=dot(r,uMoon);c+=smoothstep(.99955,.99965,md)*vec3(1.,.96,.88)*(1.1-.5*texture2D(uNoise,r.xz*9.).r)*uNight*(1.-uChuva);}
+  c+=smoothstep(.99988,.99994,dot(r,uSun))*uSunCol*10.*uDisc*smoothstep(0.,.03,r.y);}
+ c+=uFlash*vec3(.6,.7,1.)*(.4+.6*(1.-max(r.y,0.)));gl_FragColor=vec4(max(c,0.),1.);}`)); this.dome.frustumCulled = false; this.dome.renderOrder = 5; scene.add(this.dome);
+    // o mesmo céu, com um chão embaixo, vira o mapa de luz ambiente e de reflexo
+    this.es = new THREE.Scene(); this.ed = new THREE.Mesh(sg, mat('void main(){float l;vec3 c=min(ceu(normalize(vD),l),vec3(9.));c=mix(vec3(dot(c,vec3(.25,.6,.15))),c,.72);gl_FragColor=vec4(max(c,0.),1.);}', { AMB: 1 })); this.ed.frustumCulled = false; this.es.add(this.ed);
     const gm = new THREE.Mesh(new THREE.CircleGeometry(9, 24).rotateX(-Math.PI / 2), this.gm = new THREE.MeshBasicMaterial({ color: 0x445533, side: THREE.DoubleSide })); gm.position.y = -.6; this.es.add(gm);
     this.pm = new THREE.PMREMGenerator(R); cascatas(q ? 3 : 2); this.sun = new SunLight(0xffffff, 3); this.sun.shadow = new Sombra([[36, 300], [22, 85, 400], [24, 100, 520]][q]); this.sun.castShadow = true; const s = this.sun.shadow; s.mapSize.setScalar([1024, 2048, 3072][q]); s.bias = 0; s.normalBias = 1; s.radius = 1.6; scene.add(this.sun);
     this.lastE = 1e9; this.lastC = 1e9; this.elev = 0;
   }
-  dir(h) { // dezembro a 28°S: sol nasce 5h20, se põe 20h10
-    const a = (h - 12.75) / 24 * 2 * Math.PI, la = -28.33 * Math.PI / 180, de = -23.2 * Math.PI / 180; const y = Math.sin(la) * Math.sin(de) + Math.cos(la) * Math.cos(de) * Math.cos(a), x = -Math.cos(de) * Math.sin(a), z = -(Math.cos(la) * Math.sin(de) - Math.sin(la) * Math.cos(de) * Math.cos(a)); return new THREE.Vector3(x, y, z).normalize();
+  // baixa os três céus e junta cor e brilho num mapa de meia precisão na própria placa
+  async carrega() {
+    const im = f => fetch('./ceu/' + f + '.webp').then(r => { if (!r.ok) throw new Error('céu ' + f + ' ' + r.status); return r.blob(); }).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }));
+    const [M, ...I] = await Promise.all([fetch('./ceu/ceu.json').then(r => r.json()), ...NOMES.flatMap(n => [im(n), im(n + '_g')])]); this.M = M; const R = this.R, u = { t: { value: null }, g: { value: null }, f: { value: new THREE.Vector2() } };
+    const m = new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 vUv;uniform sampler2D t,g;uniform vec2 f;vec3 q(float x,float y){vec2 u=vUv+vec2(x/2048.,y/512.);return pow(texture2D(t,u).rgb,vec3(2.2))*2.*exp2(mix(f.x,f.y,texture2D(g,u).g));}\n// tira de antemão o borrão que a spline da ampliação põe\nvoid main(){vec3 c=q(0.,0.),m=min(min(q(1.,0.),q(-1.,0.)),min(q(0.,1.),q(0.,-1.))),M=max(max(q(1.,0.),q(-1.,0.)),max(q(0.,1.),q(0.,-1.))),b=(q(1.,0.)+q(-1.,0.)+q(0.,1.)+q(0.,-1.))*.25;float k=smoothstep(.015,.05,abs(dot(c-b,vec3(.333)))/dot(c,vec3(.333)));gl_FragColor=vec4(clamp(mix(mix(c,b,.5),c*2.1-b*1.1,k),m*.8,M*1.2),1.);}' });
+    const sc = new THREE.Scene(), pl = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); pl.frustumCulled = false; sc.add(pl);
+    this.ceus = NOMES.map((n, i) => {
+      const T = I.slice(i * 2, i * 2 + 2).map(b => { const t = new THREE.Texture(b); t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t; });
+      const rt = new THREE.WebGLRenderTarget(2048, 512, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping });
+      u.t.value = T[0]; u.g.value = T[1]; u.f.value.set(M[n].lo, M[n].hi); R.setRenderTarget(rt); R.render(sc, cam); T.forEach(t => { t.dispose(); t.image.close(); }); return rt.texture;
+    }); R.setRenderTarget(null); m.dispose(); pl.geometry.dispose();
   }
-  faixa(rt, i) { const w = this.mw / this.nf, R = this.R, ac = R.autoClear; rt.scissor.set(i * w, 0, w, rt.height); R.autoClear = false; R.setRenderTarget(rt); R.render(this.ms, this.mc); R.autoClear = ac; }
-  retrato() { const u = this.u, m = this.mu; m.uCov.value = u.uCov.value; m.uT.value = U.uTime.value; m.uSD.value.copy(u.uSD.value); this.snap = { h: this.hour, r: this.rain }; }
+  // Sol: nasce 5h20 a leste, passa pelo norte ao meio-dia a 62° e se põe 20h10. A tarde é licença de cena: o sol fica no nor-noroeste
+  // (no real iria para oés-sudoeste, atrás da igreja) para bater de lado na frente da Matriz, que olha para nordeste.
+  dir(h) {
+    const N = 5.33, P = 20.17, D = P - N; h = (h % 24 + 24) % 24; const dia = h > N && h < P, e = (dia ? 62 * Math.sin(Math.PI * (h - N) / D) : -40 * Math.sin(Math.PI * ((h - P + 24) % 24) / (24 - D))) * RAD;
+    const m = 12.75, a = (h < m && h > N ? lerp(98, 8, (h - N) / (m - N)) : h >= m && h < P ? lerp(8, -4, sstep(m, 17, h)) - (h > 17 ? (h - 17) * 2.2 : 0) : lerp(-11, -262, ((h - P + 24) % 24) / (24 - D))) * RAD; return new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).normalize();
+  }
   // Lê as vitrines (material 2) da malha pronta e pinta num mapa a luz que cada uma joga na calçada. Roda uma vez, sem luz dinâmica.
   vitrines() {
     const b = U.uLampB.value, S = b.z, n = 2048, k = n / S, m = new Uint8Array(n * n);
@@ -108,30 +93,25 @@ void main(){vec3 r=normalize(vD);float sd;vec3 c=ceu(r,sd);float T=1.;
         for (let j = Math.floor((Math.min(...zs) - b.y - 3) * k); j <= (Math.max(...zs) - b.y + 3) * k; j++) for (let q = Math.floor((Math.min(...xs) - b.x - 3) * k); q <= (Math.max(...xs) - b.x + 3) * k; q++) { if (q < 0 || j < 0 || q >= n || j >= n) continue; const X = (q + .5) / k + b.x - x0, Z = (j + .5) / k + b.y - z0, d = X * nx + Z * nz, u = X * tx + Z * tz; if (d < -3 || d > 9) continue; const D = Math.max(d, 0), v = (1 - D / Math.sqrt(D * D + 7)) * sstep(9, 5, D) * sstep(-2.5, 1, Math.min(u, L - u)) * 255, w = j * n + q; if (v > m[w]) m[w] = v; } } });
     U.uVit.value = dataTex(m, n, n, { format: THREE.RedFormat, nomip: 1, clamp: 1 });
   }
-  pre(cam) {
-    if (!U.uVit.value) this.vitrines();
-    // chamada antes de desenhar: adianta uma faixa do próximo mapa; se a hora pulou, refaz na hora só o que a câmera vê
-    const N = this.nf, M = this.mapas, dh = Math.abs(this.hour - this.snap.h); if (Math.min(dh, 24 - dh) > .25 || Math.abs(this.rain - this.snap.r) > .2) { this.retrato(); this.ok.fill(0); this.prox = 0; this.duro = 1; }
-    if (this.duro) { const f = cam.getWorldDirection(new THREE.Vector3()), a = Math.atan2(f.z, f.x), vf = cam.fov * .00873, top = Math.abs(Math.asin(clamp(f.y, -1, 1))) + vf, h = top > 1.15 ? 9 : Math.atan(Math.tan(vf) * cam.aspect / Math.cos(top)) + .12; let falta = 0;
-      for (let i = 0; i < N; i++) { if (this.ok[i]) continue; let d = Math.abs(((i + .5) / N - .5) * 6.28319 - a); d = Math.min(d, 6.28319 - d); if (d < h) { this.faixa(M[1], i); this.ok[i] = 1; } else falta = i + 1; }
-      if (falta) { this.faixa(M[1], falta - 1); this.ok[falta - 1] = 1; } else { this.duro = 0; this.prox = 0; this.retrato(); } this.u.tA.value = this.u.tB.value = M[1].texture; this.u.uMix.value = 1; return; }
-    this.faixa(M[2], this.prox++); if (this.prox === N) { M.push(M.shift()); this.prox = 0; this.retrato(); }
-    this.u.tA.value = M[0].texture; this.u.tB.value = M[1].texture; this.u.uMix.value = this.prox / N;
-  }
+  pre() { if (!U.uVit.value) this.vitrines(); }
   update(dt, cam, speed = 1) {
-    this.hour = (this.hour + dt / 200 * speed) % 24; const s = this.dir(this.hour), e = Math.asin(s.y) * 57.3; this.elev = e;
-    this.rain = lerp(this.rain, this.rainT, 1 - Math.exp(-dt * .35)); const rn = this.rain;
-    let i = 0; while (i < K.length - 2 && K[i + 1][0] < e) i++; const a = K[i], b = K[i + 1], t = clamp((e - a[0]) / (b[0] - a[0])); const mix = k => a[k].clone().lerp(b[k], t);
-    const Z = mix(1), H = mix(2), S = mix(3), FS = mix(5); let I = lerp(a[4], b[4], t); const g = (c, k) => { const l = c.r * .3 + c.g * .55 + c.b * .15; c.lerp(C(0).setRGB(l * .82, l * .9, l), k); return c; };
-    const nt = sstep(1, -7, e); g(Z, rn * .85).multiplyScalar(1 - rn * .35 * (1 - nt)); g(H, rn * .85).multiplyScalar(1 - rn * .45 * (1 - nt * 1.4)); g(FS, rn * .9).multiplyScalar(1 - rn * .5); I *= 1 - rn * .86;
-    U.uNight.value = Math.max(nt, rn * .25 * (e < 20 ? 1 : .5)); const moon = this.u.uMoon.value;
-    const L = e > -4 ? s : moon; U.uSun.value.copy(s); this.sun.position.copy(L); this.sun.color.copy(S); this.sun.intensity = I * (e > -4 ? sstep(-4, 2, e) * .97 + .03 : sstep(-4, -9, e)); U.uSunCol.value.copy(S).multiplyScalar(this.sun.intensity);
+    this.hour = (this.hour + dt / 200 * speed * lerp(1, .4, sstep(-1, 4, this.elev) * sstep(26, 18, this.elev))) % 24; const s = this.dir(this.hour), e = Math.asin(s.y) / RAD; this.elev = e; // a hora dourada passa mais devagar
+    this.rain = lerp(this.rain, this.rainT, 1 - Math.exp(-dt * .35)); const rn = this.rain, u = this.u, M = this.M, T = this.ceus;
+    let i = 0; while (i < K.length - 2 && K[i + 1][0] < e) i++; const a = K[i], b = K[i + 1], t = clamp((e - a[0]) / (b[0] - a[0])), S = a[1].clone().lerp(b[1], t), FS = a[3].clone().lerp(b[3], t);
+    const nt = sstep(1, -7, e), I = lerp(a[2], b[2], t) * (1 - rn * .9);
+    U.uNight.value = Math.max(nt, rn * .25 * sstep(20, 8, e)); const moon = u.uMoon.value, L = e > -4 ? s : moon; U.uSun.value.copy(s); this.sun.position.copy(L); this.sun.color.copy(S); this.sun.intensity = I * (e > -4 ? sstep(-4, 2, e) * .97 + .03 : sstep(-4, -9, e)); U.uSunCol.value.copy(S).multiplyScalar(this.sun.intensity);
     this.flash = Math.max(0, this.flash - dt * 4); if (rn > .7 && Math.random() < dt * .05) { this.flash = 1; this.onThunder && this.onThunder(); }
-    const u = this.u; u.uZ.value.copy(Z); u.uH.value.copy(H); u.uSD.value.copy(L); u.uDisc.value = (1 - rn) * sstep(-5, 0, e); u.uFlash.value = this.flash * (Math.random() * .5 + .5); u.uCov.value = lerp(this.cloud, .98, rn); const cs = H.clone().lerp(Z, .45).multiplyScalar(.78); const cid = nt * (.006 + rn * .022); u.uCS.value.set(cs.r + cid * 1.25, cs.g + cid, cs.b + cid * .85); // de noite a cidade clareia a barriga das nuvens
-    U.uFog.value.copy(H).lerp(Z, .30).multiplyScalar(.80); U.uFogSun.value.copy(FS).multiplyScalar(.95); U.uFogD.value = lerp(lerp(.00011, .00015, sstep(40, 6, e)), .0006, rn); U.uMist.value = lerp(lerp(.00003, .00017, sstep(45, 4, e) * (this.hour < 12 ? 1 : .55)), .0006, rn);
-    const kd = this.sun.intensity * Math.max(L.y, 0), kh = this.sun.intensity * Math.sqrt(Math.max(0, 1 - L.y * L.y)); const Sn = S.clone().lerp(C(0xffffff), .55); U.uBounce.value.copy(Sn).multiply(C(0xa9ab8c)).multiplyScalar(kd * .26); U.uBounceP.value.copy(Sn).multiply(C(0xe6d6bd)).multiplyScalar((kh * .085 + kd * .035) * (e > -4 ? 1 : 0));
-    U.uExp.value = lerp(lerp(lerp(1.18, .92, sstep(30, 65, e)), 1.24, sstep(24, 4, e)), 1.45, nt) * (1 + rn * .75 * (1 - nt)); U.uTime.value += dt; U.uWet.value = lerp(U.uWet.value, rn > .3 ? 1 : 0, 1 - Math.exp(-dt * (rn > .3 ? .25 : .05)));
-    if (Math.abs(e - this.lastE) > 2 || Math.abs(rn - this.lastC) > .08) { this.lastE = e; this.lastC = rn; const k = Math.max(I * Math.max(s.y, 0), .02); this.gm.color.setRGB(.060, .056, .044).multiplyScalar(k * 1.1).add(Z.clone().multiplyScalar(.05)); const D = u.uDisc.value; u.uDisc.value = D * .25; const rt = this.pm.fromScene(this.es, 0, .1, 20, { size: 128 }); u.uDisc.value = D; if (this.rt) this.rt.dispose(); this.rt = rt; this.scene.environment = rt.texture; }
-    this.scene.environmentIntensity = lerp(1.16, 2.6, nt);
+    // dois céus por vez: noite (o de dia, sob a lua) ‹ poente ‹ tarde ‹ dia
+    const [A, B, x] = e < -1 ? ['noite', 'poente', sstep(-9, -2, e)] : e < 12 ? ['poente', 'tarde', sstep(1, 9, e)] : ['tarde', 'dia', sstep(19, 34, e)], tab = { noite: TD, dia: TD, tarde: TT, poente: TP };
+    const lado = (n, tx, g, c0, c1) => { const f = n === 'noite' ? 'dia' : n, m = M[f], D = n === 'noite' ? moon : s, h = Math.max(Math.asin(D.y) / RAD, 1); tx.value = T[NOMES.indexOf(f)]; g.value.set(m.solU - Math.atan2(D.z, D.x) / 6.2831853, clamp(Math.log(m.solE / 90) / Math.log(h / 90), .8, 1.3)); const q = n === 'noite' ? -90 : e; tinta(tab[n], q, 1, c0.value); tinta(tab[n], q, 2, c1.value); return m; };
+    const mA = lado(A, u.tA, u.uGA, u.uA0, u.uA1), mB = lado(B, u.tB, u.uGB, u.uB0, u.uB1); u.uMix.value = x; u.uChuva.value = sstep(0, .7, rn) * .97; u.uDisc.value = (1 - sstep(0, .5, rn)) * sstep(-5, 0, e); u.uFlash.value = this.flash * (Math.random() * .5 + .5);
+    // a névoa usa a cor do horizonte da própria foto, longe e perto do sol
+    const cor = k => { const o = new THREE.Vector3(), w = new THREE.Vector3(); return o.fromArray(mA[k]).multiply(w.copy(u.uA0.value).lerp(u.uA1.value, .5)).lerp(w.fromArray(mB[k]).multiply(new THREE.Vector3().copy(u.uB0.value).lerp(u.uB1.value, .5)), x); }, F = cor('hor').lerp(cor('alto'), .22), Z = cor('alto');
+    const cz = F.x * .3 + F.y * .55 + F.z * .15; F.lerp(new THREE.Vector3(.92, .99, 1.07).multiplyScalar(cz * lerp(1, .62, 1 - nt)), sstep(0, .7, rn)); U.uFog.value.setRGB(F.x, F.y, F.z).multiplyScalar(.92); u.uCid.value.set(.030, .023, .017).multiplyScalar(nt);
+    U.uFogSun.value.copy(FS).multiplyScalar(lerp(.95, .8, nt)).lerp(U.uFog.value, sstep(0, .6, rn)); U.uFogD.value = lerp(lerp(.00010, .00017, sstep(40, 8, e)), .0006, rn); U.uMist.value = lerp(lerp(.00003, .00015, sstep(45, 6, e)), .0006, rn);
+    const kd = this.sun.intensity * Math.max(L.y, 0), kh = this.sun.intensity * Math.sqrt(Math.max(0, 1 - L.y * L.y)); const Sn = S.clone().lerp(C(0xffffff), .45); U.uBounce.value.copy(Sn).multiply(C(0xa9ab8c)).multiplyScalar(kd * .30); U.uBounceP.value.copy(Sn).multiply(C(0xe6d6bd)).multiplyScalar((kh * .085 + kd * .035) * (e > -4 ? 1 : 0));
+    U.uExp.value = lerp(lerp(lerp(1.12, 1.04, sstep(30, 60, e)), 1.16, sstep(24, 6, e)), 1.45, nt) * (1 + rn * .85 * (1 - nt)); U.uTime.value += dt; U.uWet.value = lerp(U.uWet.value, rn > .3 ? 1 : 0, 1 - Math.exp(-dt * (rn > .3 ? .25 : .05)));
+    if (Math.abs(e - this.lastE) > 2 || Math.abs(rn - this.lastC) > .08) { this.lastE = e; this.lastC = rn; const k = Math.max(I * Math.max(s.y, 0), .02); this.gm.color.setRGB(.060, .056, .044).multiplyScalar(k * 1.1).add(C(0).setRGB(Z.x, Z.y, Z.z).multiplyScalar(.09)); const D = u.uDisc.value; u.uDisc.value = D * .25; const rt = this.pm.fromScene(this.es, 0, .1, 20, { size: 128 }); u.uDisc.value = D; if (this.rt) this.rt.dispose(); this.rt = rt; this.scene.environment = rt.texture; }
+    this.scene.environmentIntensity = lerp(.80, 2.4, nt);
   }
 }

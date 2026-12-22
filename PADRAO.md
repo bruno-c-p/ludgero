@@ -25,7 +25,7 @@ Só o entorno da Igreja Matriz: igreja, torre, praça, avenida Tombrock e as fac
 Régua: a imagem `/mnt/user-data/uploads/60e9fac5-image.png` (Manhattan feita por agentes) e os quadros em `/tmp/work/v/`. Compare lado a lado, na altura do olho (1,7 m), antes de dizer que terminou.
 
 ## Cor e luz
-Manhã de dezembro, sol quente e baixo, sombra azulada, névoa leve no fundo. Paredes brancas, gelo, cinza e areia são maioria; cor forte só em detalhe (porta, placa, toldo). Telha cerâmica alaranjada, asfalto cinza escuro neutro, lajota sextavada cinza gasta.
+O jogo começa no fim de tarde (19h, sol a 14° no nor-noroeste, licença de cena para a frente da Matriz pegar luz de lado). Céu de foto HDRI (`game/ceu`, `pipeline/ceus.py`), que também dá a luz de ambiente e o reflexo. Sol quente, sombra com a cor do céu, névoa leve no fundo. Paredes brancas, gelo, cinza e areia são maioria; cor forte só em detalhe (porta, placa, toldo). Telha cerâmica alaranjada, asfalto cinza escuro neutro, lajota sextavada cinza gasta.
 
 ## A cidade de verdade
 Sul de Santa Catarina, colonização alemã, cidade pequena e bem cuidada. Casas de alvenaria com telhado de quatro águas, varanda, grade ou muro baixo com portão, garagem com portão de alumínio, ar-condicionado split, antena, caixa-d'água azul. Comércio de um a três andares com platibanda, marquise, letreiro em caixa, vidro e porta de enrolar. Prédios de uns dez andares com sacada no centro. Poste de concreto com base pintada de branco e muita fiação. Avenida Mons. Frederico Tombrock asfaltada, com canteiro central. Calçada de paver ou cimento, com rampa na garagem. Morros verdes no fundo, rio Braço do Norte a oeste.

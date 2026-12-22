@@ -1,40 +1,51 @@
 // Prédios procedurais sobre as plantas reais + mobiliário urbano. Nomes comerciais são fictícios.
 import { THREE, U, clamp, lerp, sstep, hash2, rng, pick, std, Geo, hex, canvasTex, pbrTex, fbm, vor, dataTex } from './core.js';
-import { W, H, surf, addSolid, along, mask } from './world.js';
+import { W, H, surf, addSolid, collide, along, mask } from './world.js';
 export const SIGNS = ['PADARIA DA OMA', 'MERCADO ZÉ DA CUCA', 'AÇOUGUE BOI BRAVO', 'BAR DO ALEMÃO', 'FARMÁCIA SARA LOGO', 'LOTÉRICA PÉ QUENTE', 'BARBEARIA NAVALHA', 'PIZZARIA DO NONO', 'AGROPECUÁRIA VACA FELIZ', 'AUTO PEÇAS CAPOTEI', 'SORVETERIA GELADÃO', 'ÓTICA OLHO VIVO', 'LOJA TUDO POR 10', 'CONFECÇÕES DA TIA', 'MÓVEIS TORA', 'BANCO DO COLONO', 'CHOPERIA EIN PROSIT', 'PET SHOP BICHO SOLTO', 'MECÂNICA GAMBIARRA', 'PAPELARIA RISCADINHO', 'LANCHES X-MONSTRO', 'ACADEMIA FRANGO NUNCA', 'IMOBILIÁRIA LOTE BOM', 'FLORICULTURA DA VÓ', 'CAFÉ COLONIAL', 'BORRACHARIA FURÔ', 'CELULAR & CIA', 'MATERIAIS TIJOLÃO', 'CALÇADOS PISA FIRME', 'ELETRO CHOQUE', 'RESTAURANTE KILO BOM', 'ADVOCACIA & PEPINOS'];
 const SB = ['#b3261e', '#0d5c9e', '#116b3a', '#e2a90c', '#222831', '#7a1f5c', '#d9541e', '#f4f1e8'];
 export const IND = ['COPÃO PLÁSTICOS', 'EMBALA TUDO S.A.', 'PLASTVALE DO SUL', 'MADEIREIRA TORA', 'DESCARTÁVEIS LUDGERO', 'SACOLÃO IND.', 'METAL VALE', 'RAÇÕES BOM COCHO'];
-const WALLC = [0xf1ece0, 0xe9e2d2, 0xf3e3b8, 0xe8c9a0, 0xe0b49a, 0xcfd8cf, 0xc3d3de, 0xf5f3ee, 0xd9cfc0, 0xe7d79a, 0xc9b49a, 0xb9c7a6, 0xdedede, 0xf0d9c8, 0xe6ddd0, 0xd8d2c4];
+const WALLC = [0xffffff, 0xfaf8f2, 0xf4f4f2, 0xdfe4e6, 0xa9b4b8, 0x8f9a86, 0x9c5a44, 0xd2dbe0, 0xf1ece0, 0xe9e2d2, 0xf3e3b8, 0xe8c9a0, 0xe0b49a, 0xcfd8cf, 0xc3d3de, 0xf5f3ee, 0xd9cfc0, 0xe7d79a, 0xc9b49a, 0xb9c7a6, 0xdedede, 0xf0d9c8, 0xe6ddd0, 0xd8d2c4];
 const FS = `
 flat varying vec4 vP; varying vec2 vF; uniform sampler2D tRoof,tRoofN,tSign,tBrick,tBrickN; uniform float uXmas;
 float gM=0.,gR=.9,gE=0.; vec3 gEm=vec3(0.),gBn=vec3(0.);
 float h1(float n){return fract(sin(n)*43758.5453);} float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float bx(vec2 p,vec2 b){vec2 d=abs(p)-b;return max(d.x,d.y);}
 float aa(float d,float w){return clamp(.5-d/max(w,1e-4),0.,1.);}
-void win(vec2 p,vec2 b,float sd,float w,inout vec3 c,float tp){ // janela centrada, meia-largura b
-  float d=bx(p,b); float o=aa(d,w); if(d>.35) return;
-  float sill=aa(bx(p+vec2(0.,b.y+.06),vec2(b.x+.1,.05)),w); c=mix(c,vec3(.62,.6,.56),sill);
-  c*=1.-.35*aa(bx(p+vec2(0.,b.y+.35),vec2(b.x,.24)),.25)*.4;
-  if(o<=0.) return; vec2 q=p; float fr=1.-aa(d+.055,w); float mx=aa(abs(q.x)-.028,w); if(b.x>1.) mx=max(mx,aa(abs(abs(q.x)-b.x*.5)-.022,w));
-  vec3 fc=tp<.3?vec3(.75):tp<.6?vec3(.05):tp<.8?vec3(.16,.07,.03):vec3(.5); float cu=h1(sd*7.3); vec3 g=vec3(.03,.035,.04); float m=.75,r=.07;
-  float cur=smoothstep(.02,.0,abs(q.x)-b.x*(.25+cu*.7)); if(cu>.45){ float f=.5+.5*sin(q.x*46.); vec3 cc=mix(vec3(.5,.47,.4),vec3(.62,.6,.58),h1(sd*3.1))*(.35+.3*f); float side=step(b.x*(1.1-cu),abs(q.x)); g=mix(g,cc,side*.75); m=mix(m,.25,side);}
-  if(h1(sd*1.7)<.28){ float s=.5+.5*sin(q.y*62.); g=(tp>.6?vec3(.13,.06,.025):vec3(.42))*(.55+.45*s); m=0.; r=.6; }
-  float fm=max(fr,mx); vec3 k=mix(g,fc,fm); m*=1.-fm; r=mix(r,.45,fm); float sh=smoothstep(b.y,b.y-.22,q.y)*.6+.4; k*=mix(1.,sh,.7);
-  float lit=step(h1(sd*5.7),.42); vec3 wc=mix(vec3(1.,.62,.28),vec3(.8,.9,1.),step(.82,h1(sd*2.9))); if(h1(sd*8.8)>.96) wc=vec3(.35,.55,1.2)*(.7+.3*sin(uTime*7.+sd*50.)*sin(uTime*3.1));
-  gEm+=o*(1.-fm)*lit*uNight*wc*(.35+.5*h1(sd))*(m>.1?1.:.18)*1.5; c=mix(c,k,o); gM=mix(gM,m,o); gR=mix(gR,r,o); }
+vec3 rd=vec3(0.,0.,1.),sd3=vec3(0.,0.,-1.);
+// janela embutida na parede: raio da câmera entra no vão, bate no marco lateral ou na esquadria
+void win(vec2 p,vec2 b,float sd,float w,inout vec3 c,float tp){
+  float d=bx(p,b); if(d>.4) return; vec3 wall=c;
+  float sill=aa(bx(p+vec2(0.,b.y+.045),vec2(b.x+.07,.045)),w); c*=1.-.45*aa(bx(p+vec2(0.,b.y+.15),vec2(b.x+.05,.08)),.09); c=mix(c,vec3(.6,.58,.54),sill);
+  float o=aa(d,w); if(o<=0.) return; float DP=.17; vec2 of=rd.xy/max(rd.z,.12); vec2 q=p+of*DP; float dq=bx(q,b); vec3 k; float m=0.,r=.8,glow=0.;
+  if(dq>0.){ vec2 e=(b*sign(of)-p)/(of+1e-5); k=e.x<e.y?wall*.62:(of.y>0.?wall*.34:vec3(.5,.48,.45)); }
+  else {
+    vec3 fc=tp<.42?vec3(.72):tp<.66?vec3(.035):tp<.82?vec3(.17,.075,.03):vec3(.42); float cu=h1(sd*7.3);
+    float n=b.x>1.05?4.:2.,cw=2.*b.x/n; float mx=aa(abs(mod(q.x+b.x+cw*.5,cw)-cw*.5)-.022,w),fr=1.-aa(dq+.045,w); fr=max(fr,mx); if(b.y>.7) fr=max(fr,aa(abs(q.y-b.y+.42)-.018,w));
+    vec3 g=vec3(.085,.10,.115); m=.92; r=.045+.05*h1(sd*2.2); vec2 qc=q+of*.16; 
+    if(h1(sd*1.7)<.24){ float s=.5+.5*sin(q.y*70.); g=(tp>.66?vec3(.13,.06,.025):vec3(.46,.45,.43))*(.6+.4*s); m=0.; r=.6; }
+    else { vec2 qr=q+of*2.2; vec3 room=mix(vec3(.05,.045,.04),vec3(.13,.115,.095),step(abs(qr.x),b.x*1.8)*smoothstep(1.6,-.8,qr.y)); if(cu>.38){ float f=.5+.5*sin(qc.x*38.+sin(qc.y*2.)); float side=smoothstep(b.x*(1.12-cu)-.03,b.x*(1.12-cu)+.03,abs(qc.x)); vec3 cc=mix(vec3(.55,.52,.46),vec3(.66,.65,.63),h1(sd*3.1))*(.5+.4*f); g=mix(g,cc*.8,side*.62); m=mix(m,.35,side); } g+=room*.35; glow=1.; }
+    k=mix(g,fc,fr); m*=1.-fr; r=mix(r,.42,fr); if(sd3.z>.03){ vec2 z=q+sd3.xy/sd3.z*DP; k*=1.-.62*smoothstep(-.03,.03,bx(z,b)); } k*=1.-.35*smoothstep(-.12,0.,dq);
+    float lit=step(h1(sd*5.7),.42); vec3 wc=mix(vec3(1.,.62,.28),vec3(.8,.9,1.),step(.82,h1(sd*2.9))); if(h1(sd*8.8)>.96) wc=vec3(.35,.55,1.2)*(.7+.3*sin(uTime*7.+sd*50.)*sin(uTime*3.1));
+    gEm+=o*(1.-fr)*lit*uNight*wc*(.35+.5*h1(sd))*(glow>.5?1.:.18)*1.5; }
+  c=mix(c,k,o); gM=mix(gM,m,o); gR=mix(gR,r,o); }
 vec3 bump(vec3 n,float h,float s){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec3 r1=cross(dy,n),r2=cross(n,dx);float d=dot(dx,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2)*s;return normalize(abs(d)*n-g);}
 `;
 const FC = `
 float T=floor(vP.x+.5),sd=vP.y,WW=vP.z,HH=vP.w; vec3 c=diffuseColor.rgb; float fw=max(fwidth(vF.x),fwidth(vF.y)); vec4 nz=texture2D(uNoise,vec2(vWP.x+vWP.z,vWP.y)*.07+sd),nz2=texture2D(uNoise,vec2(vWP.x-vWP.z,vWP.y)*.35+sd*.3);
 float bh=0.,bs=0.,cdv=length(vViewPosition);
+{ vec3 fN=normalize(inverseTransformDirection(normalize(vNormal),viewMatrix)),fT=normalize(cross(vec3(0.,1.,0.),fN)+vec3(1e-5)),vd=normalize(vWP-cameraPosition); rd=vec3(dot(vd,fT),vd.y,-dot(vd,fN)); sd3=vec3(dot(uSun,fT),uSun.y,dot(uSun,fN)); }
 if(T<9.){
-  c*=.86+.22*nz.r+.1*(nz2.a-.5); float st=smoothstep(.55,.8,nz.g)*smoothstep(0.,1.6,vF.y)*.12; c*=1.-st; c*=.8+.2*smoothstep(0.,.7,vF.y); bh=0.; bs=1.;
-  if(T==1.){ c=mix(c*vec3(.55,.5,.46),c,aa(.42-vF.y,fw)); float n=max(1.,floor(WW/3.1)),cw=WW/n,fl=floor(vF.y/2.95),ci=floor(vF.x/cw); float fm=floor(HH/2.95+.15); vec2 p=vec2(vF.x-(ci+.5)*cw,vF.y-fl*2.95-1.55); float s=sd*31.+ci*7.+fl*13.; float tp=h1(sd*9.1);
-    if(WW>2.2&&fl<fm&&fl>=0.){ float k=h1(s); vec2 b=vec2(min(cw*.4,.55+.45*h1(sd*4.+ci)),.58); if(k>.86) b=vec2(.35,.3),p.y-=.28; if(k>.1||n<2.) win(p,b,s,fw,c,tp); }
-    if(fm>1.) c*=1.-.25*aa(abs(vF.y-2.95*floor(vF.y/2.95+.5))-.05,fw)*step(1.,vF.y); }
+  c*=.93+.09*nz.r; vec4 gz=texture2D(uNoise,vec2(vF.x*1.9+sd,vF.y*.11)); float topo=HH-vF.y; c*=1.-.2*smoothstep(.52,.8,gz.r)*smoothstep(2.6,0.,topo)*step(0.,topo); c*=1.-.22*smoothstep(.75,0.,vF.y)*(.5+nz2.r*.8); bh=(texture2D(uNoise,vF*2.3).a)*.004; bs=1.;
+  if(T==1.){ if(h1(sd*2.7)<.22) c=mix(c*vec3(.6,.57,.54),c,aa(.8-vF.y,fw)); float n=max(1.,floor(WW/3.1)),cw=WW/n,fl=floor(vF.y/2.95),ci=floor(vF.x/cw); float fm=floor(HH/2.95+.15); vec2 p=vec2(vF.x-(ci+.5)*cw,vF.y-fl*2.95-1.55); float s=sd*31.+ci*7.+fl*13.; float tp=h1(sd*9.1);
+    if(WW>2.2&&fl<fm&&fl>=0.){ float k=h1(s); vec2 b=vec2(min(cw*.4,.62+.4*h1(floor(sd)*4.)),.6); if(k>.86) b=vec2(.35,.3),p.y-=.28; if(k>.1||n<2.) win(p,b,s,fw,c,tp); }
+    if(fm>1.&&h1(sd*6.1)<.5) c*=1.-.16*aa(abs(vF.y-2.95*floor(vF.y/2.95+.5))-.03,fw)*step(1.,vF.y); }
   else if(T==2.){ // loja
     float n=max(1.,floor(WW/3.6)),cw=WW/n,ci=floor(vF.x/cw); vec2 p=vec2(vF.x-(ci+.5)*cw,vF.y-1.35); float s=sd*17.+ci*5.; vec2 b=vec2(cw*.5-.2,1.3); float d=bx(p,b),o=aa(d,fw); float open=step(.3,h1(s)); 
-    vec3 g; float m=0.; if(open>.5){ float fr=max(1.-aa(d+.05,fw),aa(abs(p.x)-.03,fw)); vec2 iv=vec2(p.x*.9,p.y); float sh=.5+.5*sin(p.y*9.+s); vec3 inn=mix(vec3(.09,.075,.06),vec3(.3,.2,.12)*(.4+.6*h2(floor(iv*vec2(5.,4.))+s)),smoothstep(-.1,-.35,p.y)*step(.35,sh)); g=mix(inn,vec3(.28),fr); m=.5*(1.-fr); gR=mix(gR,.06,o); gEm+=o*(1.-fr)*(inn*3.+vec3(.24,.2,.14))*uNight*1.3; }
+    vec3 g; float m=0.; if(open>.5){ float fr=max(1.-aa(d+.05,fw),aa(abs(p.x)-.03,fw)); // interior visto pelo vidro: caixa de 3,2 m com prateleiras
+      vec3 ro=vec3(p.x,p.y,0.),rr=vec3(rd.xy,max(rd.z,.05)); vec3 bb=vec3(cw*.5,1.45,3.2); vec3 th=vec3((sign(rr.x)*bb.x-ro.x)/(rr.x+sign(rr.x)*1e-4),(sign(rr.y)*bb.y-ro.y)/(rr.y+sign(rr.y)*1e-4),bb.z/rr.z); float tt=min(th.x,min(th.y,th.z)); vec3 hp=ro+rr*tt; vec3 pa=mix(vec3(.52,.49,.43),mix(vec3(.36,.45,.42),vec3(.5,.36,.27),h1(s*4.4)),step(.5,h1(s*2.2)));
+      vec3 inn; if(tt==th.y) inn=rr.y<0.?vec3(.27,.25,.22)*(.8+.2*step(.5,fract((floor(hp.x*2.)+floor(hp.z*2.))*.5))):vec3(.62)+1.2*aa(bx(vec2(mod(hp.x+cw*.5,1.6)-.8,hp.z-1.6),vec2(.12,.9)),.03);
+      else { float hx=tt==th.x?hp.z:hp.x; vec2 st=vec2(hx*5.5,(hp.y+1.4)*2.6); vec2 id=floor(st),f=fract(st); float hh=.35+.5*h2(id+s); vec3 pr=.25+.6*vec3(h2(id+s+1.),h2(id+s+2.),h2(id+s+3.)); pr=mix(vec3(dot(pr,vec3(.33))),pr,.7); inn=hp.y<.75?mix(pa*.3,pr*.6,step(f.y,hh)*step(.08,f.x)*step(.08,f.y)*step(.12,h2(id+7.+s))):pa*.8; if(f.y<.08&&hp.y<.75) inn=vec3(.4); }
+      inn*=.42*exp(-hp.z*.16); vec2 sq=p+sd3.xy/max(sd3.z,.05)*.0; g=mix(inn,vec3(.24,.25,.26),fr); m=.3*(1.-fr); gR=mix(gR,.06,o); gEm+=o*(1.-fr)*inn*vec3(1.,.93,.8)*(.55+uNight*3.2); }
     else { float r=.5+.5*sin(p.y*42.); g=mix(vec3(.32,.33,.34),vec3(.14,.2,.3),step(.6,h1(s*3.)))*(.65+.35*r); gR=mix(gR,.4,o); m=.4; bh=r*.02*o; }
     c=mix(c,g,o); gM=mix(gM,m,o); }
   else if(T==3.){ float r=sin(vF.x*18.); c*=.86+.14*r; bh=r*.02; gR=.45; gM=.25; float r2=smoothstep(.62,.85,nz.g*.6+nz.r*.5)*.35*smoothstep(2.5,0.,vF.y); c=mix(c,vec3(.16,.07,.03),r2);
@@ -44,7 +55,7 @@ if(T<9.){
 }
 else if(T==10.){ vec2 u=vF*vec2(.42,.31); vec4 b=texture2D(tRoof,u); c=b.rgb*diffuseColor.rgb*(.55+.8*nz.r)*1.35; c=mix(c,c*vec3(.42,.46,.36),smoothstep(.5,.75,nz.g*.7+nz2.r*.35)*.55); gR=.82; vec3 bn=texture2D(tRoofN,u).xyz*2.-1.; bh=b.a*.05; bs=1.; }
 else if(T==11.){ float r=sin(vF.x*24.); c*=(.85+.15*r)*(.75+.45*nz.r); gM=.45; gR=.42; bh=r*.02; bs=1.; }
-else if(T==12.){ c*=.6+.6*nz.r; c*=1.-.35*smoothstep(.5,.7,nz2.r); }
+else if(T==12.){ c*=.84+.22*nz.r; c*=1.-.14*smoothstep(.5,.75,nz2.r); }
 else if(T==13.){ float r=nz2.r+.3*sin(vF.y*9.+nz.r*8.); c*=.7+.4*r; gR=.75; }
 else if(T==14.){ gM=.75; gR=.05; c*=.5; gEm+=uNight*vec3(1.,.75,.45)*.12; }
 else if(T==16.){ c*=.8+.4*nz.r; gR=mix(.85,.2,uWet); }
@@ -56,7 +67,7 @@ else if(T==24.){ gR=.25; }
 diffuseColor.rgb=c;`;
 export function bmat() {
   const roof = pbrTex(256, (u, v) => { const n = 6, r = 5, X = u * n * 2, row = Math.floor(v * r), y = v * r - row, x = X % 2, id = hash2(Math.floor(X / 2) % n + 3, row % r), k = Math.floor(X) % 2; const wave = k ? Math.sin((X % 1) * Math.PI) : .25 * (1 - Math.sin((X % 1) * Math.PI)); const h = wave * .7 + (1 - y) * .3, sh = .55 + wave * .4 - sstep(.86, 1, y) * .35, a = fbm(u, v, 8, 3) * .2; return [(.70 + id * .16 + a) * sh, (.40 + id * .1 + a) * sh, (.28 + id * .08 + a) * sh, h, .8]; }, 2);
-  const brick = pbrTex(256, (u, v) => { const r = 10, X0 = u * 5, row = Math.floor(v * r), X = X0 + (row % 2) * .5, c = Math.floor(X), fx = X - c, fy = v * r - row, m = Math.min(Math.min(fx, 1 - fx) * 2.2, Math.min(fy, 1 - fy)), j = sstep(.05, .1, m), id = hash2(c % 5, row), a = fbm(u, v, 12, 3) * .25; const k = .75 + id * .3 + a; return [lerp(.62, .66 * k, j), lerp(.58, .36 * k, j), lerp(.52, .25 * k, j), j, j]; }, 2);
+  const brick = pbrTex(256, (u, v) => { const r = 10, X0 = u * 5, row = Math.floor(v * r), X = X0 + (row % 2) * .5, c = Math.floor(X), fx = X - c, fy = v * r - row, m = Math.min(Math.min(fx, 1 - fx) * 2.2, Math.min(fy, 1 - fy)), j = sstep(.05, .1, m), id = hash2(c % 5, row), a = fbm(u, v, 12, 3) * .25; const k = .75 + id * .3 + a; return [lerp(.55, .56 * k, j), lerp(.52, .37 * k, j), lerp(.48, .285 * k, j), j, j]; }, 2);
   const sign = canvasTex(2048, 2048, (g, w) => { g.fillStyle = '#ddd'; g.fillRect(0, 0, w, w); SIGNS.concat(IND).forEach((t, i) => { const x = (i % 4) * 512, y = Math.floor(i / 4) * 128, b = i >= SIGNS.length ? ['#f2f2f2', '#0c4a86'][i % 2] : SB[(i * 5 + 1) % 8], lt = b === '#f4f1e8' || b === '#e2a90c' || b === '#f2f2f2'; g.fillStyle = b; g.fillRect(x, y, 512, 128); g.fillStyle = lt ? '#1a1a1a22' : '#ffffff18'; g.beginPath(); g.moveTo(x + 330, y); g.lineTo(x + 512, y); g.lineTo(x + 512, y + 128); g.lineTo(x + 250, y + 128); g.fill(); g.fillStyle = lt ? ['#7a1208', '#0a3560'][i % 2] : '#fff'; let f = 62; const ff = ['Arial Black, Impact', 'Georgia', 'Impact, Arial Black', 'Trebuchet MS'][i % 4]; do g.font = `bold ${f}px ${ff}, sans-serif`; while (g.measureText(t).width > 470 && f-- > 20); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + 256, y + 62); g.fillStyle = lt ? '#00000055' : '#ffffff77'; g.fillRect(x + 20, y + 110, 472, 5); }); });
   sign.flipY = false; sign.needsUpdate = true; W.signTex = sign;
   const u = { tRoof: { value: roof.map }, tRoofN: { value: roof.nor }, tSign: { value: sign }, tBrick: { value: brick.map }, tBrickN: { value: brick.nor } };
@@ -64,25 +75,53 @@ export function bmat() {
 }
 const P2 = (b, u, v) => [b.x + b.c * u - b.s * v, b.z + b.s * u + b.c * v];
 function roadDist(x, z, nx, nz, m = 16) { for (let d = 1; d < m; d += 1) { const s = surf(x + nx * d, z + nz * d); if (s === 5) return 99; if (s >= 1 && s <= 4) return d; } return 99; }
+// volumes que tiram a cara de caixa: marquise, rufo, painel de fachada, varanda, garagem, calha
+function detalhes(o) {
+  const { r, G, k, nf, fh, top, base, gmin, col, sd, edges, bf, bd, flat, ph, shop, hz, area } = o; G.m = null;
+  const barra = (e, t0, t1, y, h, d0, d1, c, ty = 4) => { const t = (t0 + t1) / 2, d = (d0 + d1) / 2, a = -Math.atan2(e.q[1] - e.p[1], e.q[0] - e.p[0]); G.col = c; G.par = [ty, sd, t1 - t0, h]; G.box(e.p[0] + (e.q[0] - e.p[0]) * t / e.l + e.nx * d, y + h / 2, e.p[1] + (e.q[1] - e.p[1]) * t / e.l + e.nz * d, t1 - t0, h, d1 - d0, a, true); };
+  const claro = hex(0xe9e6de), cinza = hex(pick(r, [0x55585b, 0x6b6a66, 0x3e4246, 0x7a6f62, 0x8a4a34])), metal = hex(0xb9bcbd);
+  if (flat && k !== 1) for (const e of edges) if (e.l > .6) barra(e, -.05, e.l + .05, top + ph, .06, -.24, .07, metal);
+  if (k === 1 || k === 7) { if (bf >= 0) { const e = edges[bf]; if (e.l > 9) { barra(e, e.l * .3 - 2.4, e.l * .3 + 2.4, base + 4.2, .14, 0, 1.6, metal); barra(e, 0, e.l, gmin - .3, base - gmin + 1.1, 0, .05, hex(0x9b978e)); } } return; }
+  for (const e of edges) { if (e.l < 3 || r() < .5) continue; const t = r() < .5 ? .18 : e.l - .18, x = e.p[0] + (e.q[0] - e.p[0]) * t / e.l + e.nx * .07, z = e.p[1] + (e.q[1] - e.p[1]) * t / e.l + e.nz * .07; G.col = claro; G.par = [4, 0, 1, 1]; G.cyl([x, base, z], [x, top - .05, z], .045, .045, 6, false); }
+  if (bf < 0) return; const e = edges[bf], L = e.l; if (L < 4) return;
+  if (nf > 1 && k !== 2 && r() < .4) barra(e, -.04, L + .04, base + fh - .08, .16, 0, .09, claro);
+  if (shop) { // comércio: marquise, testeira e pilares
+    if (bd > 1.6 && r() < .6) barra(e, 0, L, base + 2.86, .17, 0, Math.min(1.5, bd - .3), r() < .5 ? claro : cinza);
+    barra(e, 0, .28, gmin - .3, base - gmin + 3.2, 0, .1, cinza); barra(e, L - .28, L, gmin - .3, base - gmin + 3.2, 0, .1, cinza);
+    if (nf === 1) barra(e, 0, L, base + 2.95, top + ph - base - 2.95 + .15, 0, .12, r() < .6 ? cinza : col);
+    if (nf > 1 && flat && L > 7 && r() < .65) { const w = 1.5 + r() * 1.6, t = r() < .5 ? .1 : L - w - .1; barra(e, t, t + w, base + 2.95, top + ph - base - 2.4, 0, .22, cinza); }
+    if (nf > 1 && L > 6 && r() < .5) for (let f = 1; f < nf; f++) { const w = Math.min(4.4, L * .5), t = L / 2 - w / 2; barra(e, t, t + w, base + f * fh - .05, .13, 0, 1.15, claro); barra(e, t, t + w, base + f * fh + .08, .92, 1.08, 1.12, hex(0x9fb6bd), 14); barra(e, t, t + w, base + f * fh + 1, .05, 1.06, 1.14, metal, 22); }
+  } else if (k === 2) { const w = Math.min(3.4, L * .25), t = L * .5 - w / 2; barra(e, t, t + w, base + fh, top + ph + .9 - base - fh, 0, .3, cinza); barra(e, t - 1, t + w + 1, base + 2.75, .2, 0, 1.9, claro); for (const q of [t - .8, t + w + .6]) barra(e, q, q + .2, gmin - .2, base - gmin + 2.95, 1.6, 1.8, claro); for (const q of edges) if (q !== e && q.l > 8 && r() < .7) barra(q, q.l * .5 - .9, q.l * .5 + .9, base, top + ph - base, 0, .12, cinza); }
+  else if (k === 0) {
+    if (bd > 4.2 && L > 6 && r() < .55) { // varanda com pilares
+      const w = Math.min(L, 3.6 + r() * 4), t = r() < .5 ? 0 : L - w, d = Math.min(2.6, bd - 1.6), y = base + 2.55; barra(e, t, t + w, gmin - .3, base - gmin + .2, 0, d, hex(0xa9988a));
+      if (flat) barra(e, t - .1, t + w + .1, y, .22, 0, d + .15, claro); else { const P = (q, f, h) => [e.p[0] + (e.q[0] - e.p[0]) * q / L + e.nx * f, h, e.p[1] + (e.q[1] - e.p[1]) * q / L + e.nz * f]; G.col = hex(0xe9b9a0); G.par = [10, sd, 1, 1]; const D = d + .35, y0 = y - .02, y1 = y + .75; G.quad(P(t + w + .2, D, y0), P(t - .2, D, y0), P(t - .2, 0, y1), P(t + w + .2, 0, y1), [0, 0, w, 0, w, D, 0, D]); G.col = hex(0xb08a66); G.par = [13, sd, 1, 1]; G.quad(P(t - .2, D, y0 - .05), P(t + w + .2, D, y0 - .05), P(t + w + .2, 0, y1 - .05), P(t - .2, 0, y1 - .05)); barra(e, t - .2, t + w + .2, y0 - .14, .16, D - .07, D, hex(0x5a4030), 13); }
+      const n = Math.max(2, Math.round(w / 2.6) + 1); for (let i = 0; i < n; i++) { const q = t + .12 + (w - .24) * i / (n - 1); barra(e, q - .1, q + .1, base, 2.6, d - .24, d - .04, claro); }
+    } else if (L > 7.5 && bd < 13 && r() < .5) { const w = 2.7, t = r() < .5 ? .5 : L - w - .5; barra(e, t, t + w, base - .05, 2.35, 0, .05, hex(pick(r, [0xdad8d2, 0x6b4a34, 0x4a4d50])), 3); barra(e, t - .12, t + w + .12, base + 2.3, .12, 0, .12, claro); }
+    if (nf > 1 && L > 6 && r() < .6) { const w = Math.min(4, L * .5), t = L * .5 - w / 2; barra(e, t, t + w, base + fh - .06, .14, 0, 1.2, claro); for (let q = 0; q <= w; q += .14) barra(e, t + q - .012, t + q + .012, base + fh + .08, .9, 1.12, 1.15, hex(0x3a3a3a), 22); barra(e, t, t + w, base + fh + .98, .05, 1.1, 1.17, hex(0x3a3a3a), 22); }
+  }
+}
+// prédios do centro conferidos nas imagens de rua: posição, tipo, andares, cor
+const REAL = [[106.2, -37.1, 2, 10, 0xf7f7f4], [-18.2, -144, 2, 10, 0xdfe3e6], [125.5, -132, 2, 9, 0xe9e4da], [68.4, -69.5, 3, 2, 0xf4f4f2], [71.4, -89.8, 3, 2, 0x8f9a86], [81.9, -85.7, 3, 3, 0xa9b4b8], [50.5, -85.7, 3, 2, 0xffffff], [93.8, -99, 3, 2, 0x9c5a44], [22.2, -117.3, 3, 3, 0xe9e2d2], [7.8, -123.9, 3, 3, 0x6d747a], [128.3, -21.8, 3, 2, 0xffffff], [133, -9.3, 3, 2, 0xa9b4b8], [-58.2, -128.1, 3, 2, 0xf4f4f2], [-111.8, -58.5, 3, 2, 0xd2dbe0], [38.8, 59.9, 0, 2, 0xf1ece0]];
 export function buildCity(scene, step) {
   const tiles = new Map(), geo = (x, z) => { const k = Math.floor((x - W.X0) / 256) + ',' + Math.floor((z - W.Z0) / 256); return tiles.get(k) || tiles.set(k, new Geo()).get(k); }; W.geo = geo;
   const main = new Set(); for (const r of W.roads) if (r.u && (/primary|secondary|tertiary/.test(r.c) || /Avenida/.test(r.n))) for (let d = 0; d < r.len; d += 8) { const [x, z] = along(r, d); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) main.add((Math.floor(x / 14) + i) + ',' + (Math.floor(z / 14) + j)); }
-  const D = W.d.bld; W.houses = [];
+  const D = W.d.bld; W.houses = []; W.verde = [];
   D.forEach((o, bi) => {
-    let [k, fl, den, [x, z], ang, hx, hz, rect, poly, name] = o; if (/Igreja Matriz|Teresinha M|Museu da Col/.test(name)) return; const r = rng(bi * 7919 + 13), G = geo(x, z), b = { x, z, c: Math.cos(ang), s: Math.sin(ang), hx, hz };
+    let [k, fl, den, [x, z], ang, hx, hz, rect, poly, name] = o; const real = REAL.find(q => Math.hypot(q[0] - x, q[1] - z) < 3); if (real) { k = real[2]; fl = real[3]; } if (/Igreja Matriz|Teresinha M|Museu da Col/.test(name)) return; const r = rng(bi * 7919 + 13), G = geo(x, z), b = { x, z, c: Math.cos(ang), s: Math.sin(ang), hx, hz };
     let pts; if (rect) pts = [P2(b, -hx, -hz), P2(b, hx, -hz), P2(b, hx, hz), P2(b, -hx, hz)]; else { pts = []; for (let i = 0; i < poly.length; i += 2) pts.push([poly[i], poly[i + 1]]); let A = 0; pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; A += p[0] * q[1] - q[0] * p[1]; }); if (A < 0) pts.reverse(); }
     let gmin = 1e9, gmax = -1e9; for (const p of pts) { const h = H(p[0], p[1]); gmin = Math.min(gmin, h); gmax = Math.max(gmax, h); } const base = lerp(gmin, gmax, .75) + .18; const area = hx * hz * 4;
     // fachada
     let bf = -1, bd = 99; const nE = pts.length; const edges = pts.map((p, i) => { const q = pts[(i + 1) % nE], l = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = (q[1] - p[1]) / l, nz = -(q[0] - p[0]) / l; const d = l > 2.5 ? roadDist((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, nx, nz) : 99; if (d < bd || (d === bd && bf >= 0 && l > 9)) { bd = d; bf = i; } return { p, q, l, nx, nz, d }; });
     const onMain = main.has(Math.floor(x / 14) + ',' + Math.floor(z / 14)); const cen = Math.hypot(x - 60, z + 160) < 420;
-    if (k === 0 && onMain && den > 14 && r() < (cen ? .75 : .45)) k = 3; if (k === 0 && den < 8 && area > 260) k = r() < .5 ? 1 : 7; if (k === 1 && Math.hypot(x, z) < 260) k = 4;
+    if (k === 0 && onMain && den > 14 && r() < (cen ? .75 : .45)) k = 3; if (k === 0 && den < 8 && area > 260) k = r() < .5 ? 1 : 7; if (k === 1 && Math.hypot(x, z) < 260) k = 4; if (real) k = real[2];
     let nf = fl || (k === 2 ? 4 + Math.floor(r() * 4) : k === 3 ? (area > 700 ? 1 + (r() * 2 | 0) : 1 + Math.floor(r() * (cen ? 3.6 : 2.4))) : k === 4 ? 2 : area > 90 && r() < .35 ? 2 : 1); if (area < 32) nf = 1; if (k === 5) nf = 2;
     const fh = 2.95, ht = k === 1 ? 5.5 + r() * 3.5 : k === 7 ? 3.2 : k === 6 ? 4 : nf * fh + (k === 3 && nf === 1 ? 1.1 : .15), top = base + ht, sd = Math.floor(r() * 900) / 10;
-    let col = hex(k === 1 ? pick(r, [0xdfe3e4, 0xe8e8e2, 0xb9c4cb, 0x9fb2c0, 0xd8d3c4]) : pick(r, WALLC)); if (den < 10 && k === 0 && r() < .25) col = hex(pick(r, [0x8a6a4a, 0xb98d62, 0x6d8a8f])); G.m = null;
+    let col = hex(k === 1 ? pick(r, [0xdfe3e4, 0xe8e8e2, 0xb9c4cb, 0x9fb2c0, 0xd8d3c4]) : pick(r, WALLC)); if (den < 10 && k === 0 && r() < .25) col = hex(pick(r, [0x8a6a4a, 0xb98d62, 0x6d8a8f])); if (real) col = hex(real[4]); G.m = null;
     const Q = (e, a, b_, y0, y1, u0 = 0, out = 0) => { const X = t => [e.p[0] + (e.q[0] - e.p[0]) * t / e.l + e.nx * out, 0, e.p[1] + (e.q[1] - e.p[1]) * t / e.l + e.nz * out], A = X(a), B = X(b_); return G.quad([B[0], y0, B[2]], [A[0], y0, A[2]], [A[0], y1, A[2]], [B[0], y1, B[2]], [u0, y0 - base, b_ - a + u0, y0 - base, b_ - a + u0, y1 - base, u0, y1 - base]); };
     const brick = k === 0 && nf === 1 && r() < .07, shop = k === 3 && bf >= 0 && bd < 12; const wt = k === 1 || k === 7 ? 3 : 1;
     edges.forEach((e, i) => { G.col = brick ? hex(0xa88a78) : col; const fr = i === bf; if (k === 6) { return; } if (shop && fr) { G.par = [2, sd, e.l, 2.95]; Q(e, 0, e.l, gmin - .4, base + 2.95); G.par = [1, sd, e.l, ht]; if (ht > 3.1) { G.par = [nf > 1 ? 1 : 4, sd, e.l, ht]; Q(e, 0, e.l, base + 2.95, top); } } else { const blind = (shop || den > 20) && !fr && e.l > 6 && r() < .3 && nf > 1; G.par = [brick ? 5 : blind ? 4 : wt, sd + i * 3.7, e.l, ht]; Q(e, 0, e.l, gmin - .4, top); } });
-    const flat = k === 2 || k === 3 && r() < .75 || k === 4 && !rect || k === 0 && (r() < .13 || !rect) || nf > 3; const rc = pick(r, [0xffffff, 0xffe2cc, 0xe9b9a0, 0xd0a898, 0xb8a49c]); let rh = 0;
+    const flat = k === 2 || k === 3 && r() < .75 || k === 4 && !rect || k === 0 && (r() < .13 || !rect) || nf > 3; const rc = pick(r, [0xffffff, 0xffe2cc, 0xe9b9a0, 0xd0a898, 0xb8a49c]); let rh = 0, PH = 0;
     // topo plano com triangulação
     const cap = (y, c, ty) => { G.col = c; G.par = [ty, sd, 1, 1]; const sh = THREE.ShapeUtils.triangulateShape(pts.map(p => new THREE.Vector2(p[0], p[1])), []); const i0 = G.p.length / 3; for (const p of pts) G.v(p[0], y, p[1], 0, 1, 0, p[0], p[1]); for (const t of sh) G.i.push(i0 + t[0], i0 + t[2], i0 + t[1]); };
     const roofG = (o, h, ty, c, hip) => { // telhado sobre retângulo com beiral
@@ -93,7 +132,7 @@ export function buildCity(scene, step) {
       G.col = ty === 10 ? hex(0x5a4030) : c.map(v => v * .7); G.par = [13, sd, 1, 1]; const t = .13; for (const s of [1, -1]) { const A = P(X * s, Z * s, y0 - t), B = P(-X * s, Z * s, y0 - t), C = P(-X * s, Z * s, y0), D_ = P(X * s, Z * s, y0); G.quad(B, A, D_, C); G.quad(P(X * s, Z * s, y0 - t), P(-X * s, Z * s, y0 - t), P(-hx * s, hz * s, top - .06), P(hx * s, hz * s, top - .06)); if (hip) { G.quad(P(X * s, Z * s, y0 - t), P(X * s, -Z * s, y0 - t), P(X * s, -Z * s, y0), P(X * s, Z * s, y0)); } else { for (const q of [1, -1]) { const e0 = P(X * s, Z * q, y0 - t), e1 = P(X * s, 0, yr - t), e2 = P(X * s, 0, yr), e3 = P(X * s, Z * q, y0); s * q > 0 ? G.quad(e0, e1, e2, e3) : G.quad(e1, e0, e3, e2); } } } };
     if (k === 6) { cap(top, hex(0xc9ced2), 11); G.col = hex(0xd0d0cc); G.par = [4, sd, 1, 1]; for (const p of pts) G.box(p[0] * .97 + x * .03, (base + top) / 2, p[1] * .97 + z * .03, .3, ht, .3); }
     else if (k === 1 || k === 7) rect ? roofG(.3, hz * .22 + .2, 11, hex(k === 7 ? 0x9a7f6a : pick(r, [0xb8bcc0, 0xc8ccd0, 0x9aa6ae, 0xa9b8a9])), false) : cap(top, hex(0xaeb3b6), 11);
-    else if (flat) { const ph = .55 + r() * .7; cap(top - .02, hex(0x8f8c86), 12); G.par = [4, sd, 1, 1]; G.col = col; for (const e of edges) { Q(e, 0, e.l, top, top + ph); const a = [e.p[0] - e.nx * .16, e.p[1] - e.nz * .16], c = [e.q[0] - e.nx * .16, e.q[1] - e.nz * .16]; G.quad([a[0], top - .1, a[1]], [c[0], top - .1, c[1]], [c[0], top + ph, c[1]], [a[0], top + ph, a[1]]); G.quad([e.q[0], top + ph, e.q[1]], [e.p[0], top + ph, e.p[1]], [a[0], top + ph, a[1]], [c[0], top + ph, c[1]]); } }
+    else if (flat) { const ph = PH = .55 + r() * .7; cap(top - .02, hex(0x8f8c86), 12); G.par = [4, sd, 1, 1]; G.col = col; for (const e of edges) { Q(e, 0, e.l, top, top + ph); const a = [e.p[0] - e.nx * .16, e.p[1] - e.nz * .16], c = [e.q[0] - e.nx * .16, e.q[1] - e.nz * .16]; G.quad([a[0], top - .1, a[1]], [c[0], top - .1, c[1]], [c[0], top + ph, c[1]], [a[0], top + ph, a[1]]); G.quad([e.q[0], top + ph, e.q[1]], [e.p[0], top + ph, e.p[1]], [a[0], top + ph, a[1]], [c[0], top + ph, c[1]]); } }
     else if (rect) roofG(.35 + r() * .35, hz * (.42 + r() * .16), r() < .82 ? 10 : 11, hex(rc), r() < .62 && hx > hz * 1.02); else cap(top, hex(0xb0aca4), 11);
     if (k === 2) { G.col = col; G.par = [4, sd, 1, 1]; G.box(x, top + 1.4, z, 4, 3, 3.4, -ang); for (const e of edges) if (e.l > 7 && (e.d < 40 || r() < .5)) for (let f = 1; f < nf; f++) for (let t = 3.2; t < e.l - 2; t += 6.2) { const X = e.p[0] + (e.q[0] - e.p[0]) * t / e.l, Z = e.p[1] + (e.q[1] - e.p[1]) * t / e.l, a = -Math.atan2(e.q[1] - e.p[1], e.q[0] - e.p[0]); G.col = hex(0xe9e6de); G.par = [4, 0, 1, 1]; G.box(X + e.nx * .6, base + f * fh + .02, Z + e.nz * .6, 2.9, .14, 1.2, a, true); G.col = hex(0x9fb6bd); G.par = [14, 0, 1, 1]; G.box(X + e.nx * 1.15, base + f * fh + .6, Z + e.nz * 1.15, 2.9, .95, .05, a); } }
     // caixa d'água, ar-condicionado, antena
@@ -107,7 +146,11 @@ export function buildCity(scene, step) {
       else if (k === 0 || k === 2) { // porta e degrau
         const t = Math.min(e.l - .8, e.l * (.3 + r() * .4)), m = mid(t); G.par = [13, sd, 1, 1]; G.col = hex(pick(r, [0x6b4226, 0x8a5a34, 0xe8e6e0, 0x3f5a48, 0x4a4a4e])); G.box(m[0] + e.nx * .03, base + 1.05, m[1] + e.nz * .03, .95, 2.1, .1, a); G.par = [4, 0, 1, 1]; G.col = hex(0xa39e94); G.box(m[0] + e.nx * .5, (gmin + base) / 2 - .1, m[1] + e.nz * .5, 1.5, base - gmin + .2, 1, a);
         // muro/grade na frente
-        if (bd > 3.4 && bd < 15 && den > 9 && r() < .72) { const o = bd - .7, wy = 1 + r() * .9, sty = r(); const A = mid(-1.2), B = mid(e.l + 1.2), gate = e.l * .72; const seg = (t0, t1, ty) => { const p = mid(t0), q = mid(t1), X = (p[0] + q[0]) / 2 + e.nx * o, Z = (p[1] + q[1]) / 2 + e.nz * o; for (const w of [0, .5, 1]) if (surf(lerp(p[0], q[0], w) + e.nx * o, lerp(p[1], q[1], w) + e.nz * o)) return; const g0 = H(X, Z), L = t1 - t0; if (ty) { G.par = [4, sd, 1, 1]; G.col = sty < .5 ? col : hex(0xd6d2c8); G.box(X, g0 + (sty < .4 ? .3 : wy / 2) - .15, Z, L, sty < .4 ? .9 : wy + .3, .16, a); if (sty < .4) { G.par = [22, 0, 1, 1]; G.col = hex(sty < .2 ? 0x2a2a2a : 0xcfcfcf); for (let i = .1; i < L; i += .16) { const k_ = (i / L - .5) * L, tx = (e.q[0] - e.p[0]) / e.l, tz = (e.q[1] - e.p[1]) / e.l; G.box(X + tx * k_, g0 + 1.15, Z + tz * k_, .025, .9, .025, a); } G.box(X, g0 + 1.58, Z, L, .04, .04, a); } } else { G.par = [22, 0, 1, 1]; G.col = hex(0x55595c); G.box(X, g0 + .8, Z, L, 1.5, .05, a); } addSolid({ x: X, z: Z, c: b.c && Math.cos(-a), s: Math.sin(-a), hx: L / 2, hz: .1, base: g0 - 1, top: g0 + (ty && sty >= .4 ? wy : 1.55), soft: 1 }); }; seg(-1.2, gate - 1.6, 1); seg(gate - 1.6, gate + 1.4, 0); if (e.l + 1.2 - gate - 1.4 > .5) seg(gate + 1.4, e.l + 1.2, 1); } } }
+        if (bd > 3.4 && bd < 15 && den > 9 && r() < .86) { const o = bd - .7, wy = 1 + r() * .9, sty = r(); const A = mid(-1.2), B = mid(e.l + 1.2), gate = e.l * .72; const seg = (t0, t1, ty) => { const p = mid(t0), q = mid(t1), X = (p[0] + q[0]) / 2 + e.nx * o, Z = (p[1] + q[1]) / 2 + e.nz * o; for (const w of [0, .5, 1]) if (surf(lerp(p[0], q[0], w) + e.nx * o, lerp(p[1], q[1], w) + e.nz * o)) return; const g0 = H(X, Z), L = t1 - t0; if (ty) { G.par = [4, sd, 1, 1]; G.col = sty < .5 ? col : hex(0xd6d2c8); G.box(X, g0 + (sty < .4 ? .3 : wy / 2) - .15, Z, L, sty < .4 ? .9 : wy + .3, .16, a); if (sty < .4) { G.par = [22, 0, 1, 1]; G.col = hex(sty < .2 ? 0x2a2a2a : 0xcfcfcf); for (let i = .1; i < L; i += .16) { const k_ = (i / L - .5) * L, tx = (e.q[0] - e.p[0]) / e.l, tz = (e.q[1] - e.p[1]) / e.l; G.box(X + tx * k_, g0 + 1.15, Z + tz * k_, .025, .9, .025, a); } G.box(X, g0 + 1.58, Z, L, .04, .04, a); } } else { G.par = [22, 0, 1, 1]; G.col = hex(0x55595c); G.box(X, g0 + .8, Z, L, 1.5, .05, a); } addSolid({ x: X, z: Z, c: b.c && Math.cos(-a), s: Math.sin(-a), hx: L / 2, hz: .1, base: g0 - 1, top: g0 + (ty && sty >= .4 ? wy : 1.55), soft: 1 }); }; seg(-1.2, gate - 1.6, 1); seg(gate - 1.6, gate + 1.4, 0); if (e.l + 1.2 - gate - 1.4 > .5) seg(gate + 1.4, e.l + 1.2, 1);
+          // divisas do lote e verde no recuo
+          const mu = hex(pick(r, [0xc9c3b6, 0xb7b0a3, 0xd9d3c5, 0xa9a398])); for (const t of [-1.25, e.l + 1.25]) { const n = Math.ceil((o + hz * 1.5) / 3); for (let i = 0; i < n; i++) { const f = o - (i + .5) * 3, p = mid(t), X = p[0] + e.nx * f, Z = p[1] + e.nz * f; if (surf(X, Z) || collide(X, Z, .25, base + .3, base + 1.5)) continue; const g0 = H(X, Z); G.par = [4, sd, 1, 1]; G.col = mu; G.box(X, g0 + .75, Z, .15, 2.1, 3.02, a); G.box(X, g0 + 1.83, Z, .22, .07, 3.02, a); addSolid({ x: X, z: Z, c: Math.cos(-a), s: Math.sin(-a), hx: .08, hz: 1.5, base: g0 - 1, top: g0 + 1.8, soft: 1 }); } }
+          for (let i = 0, n = 2 + (r() * 4 | 0); i < n; i++) { const p = mid(r() * e.l), f = 1 + r() * Math.max(.3, o - 1.8); W.verde.push([p[0] + e.nx * f, p[1] + e.nz * f, [7, 7, 7, 5, 6, 1][r() * 6 | 0], .3 + r() * .35]); } } } }
+    if (den > 8 && k !== 6) detalhes({ r, G, b, k, nf, fh, ht, top, base, gmin, col, sd, edges, bf, bd, flat, ph: PH, shop, rect, hx, hz, den, area, cen });
     const so = rect ? { x, z, c: b.c, s: b.s, hx, hz } : { x, z, poly: pts, hx: 1, hz: 1 }; if (k !== 6) addSolid({ ...so, base: gmin - 1, top, rh: rect ? rh : 0, b: bi }); W.houses.push([x, z, k, bf >= 0 ? edges[bf].nx : 0, bf >= 0 ? edges[bf].nz : 1, base]);
   });
   // postes de concreto, fiação e iluminação

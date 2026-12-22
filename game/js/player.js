@@ -4,8 +4,8 @@ import { W, H, surf, ground, collide, waterY, riverY, rayBlocked } from './world
 import { Human } from './chars.js'; import { mkGlider } from './cars.js'; import { G, Veh } from './veh.js'; import { fx } from './fx.js'; import { sfx } from './audio.js';
 const V = new THREE.Vector3();
 export class Player {
-  constructor(x, z) { this.x = x; this.z = z; this.y = ground(x, z, H(x, z) + 2); this.vx = this.vz = this.vy = 0; this.yaw = 2.4; this.hp = 100; this.arm = 0; this.money = 50; this.car = null; this.wpn = 0; this.ammo = 48; this.gl = null; this.cd = 0; this.st = 'idle'; this.pt = 0; this.safe = 0;
-    this.h = new Human({ type: 'm', skin: 0xdba585, hair: 0x2a1c12, shirt: 0xf2c21a, pants: 0x24344f, shoes: 0xeeeeee, sleeve: 0, shorts: 0, hat: 'bone', hatC: 0xb3201c, s: 1.02 }); G.sc.add(this.h.g);
+  constructor(x, z) { this.x = x; this.z = z; this.y = ground(x, z, H(x, z) + 2); this.vx = this.vz = this.vy = 0; this.yaw = 2.4; this.hp = 100; this.arm = 0; this.car = null; this.wpn = 0; this.ammo = 48; this.gl = null; this.cd = 0; this.st = 'idle'; this.pt = 0; this.safe = 0;
+    this.h = new Human({ type: 'm', skin: 0xdba585, hair: 0x2a1c12, shirt: 0x2f3d38, pants: 0x3d4654, shoes: 0xd9d5cc, sleeve: 0, shorts: 0, hat: 0, s: 1.02 }); G.sc.add(this.h.g);
     const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: .35, metalness: .7 }); const a = new THREE.Mesh(new THREE.BoxGeometry(.03, .04, .19), m), b = new THREE.Mesh(new THREE.BoxGeometry(.028, .1, .04), m); a.position.set(0, .03, .06); b.position.set(0, -.03, -.02); g.add(a, b); this.gun = g; g.visible = false; this.h.bone('handR').add(g); g.position.set(-.05, -.07, .03); g.rotation.set(1.45, 0, 0); }
   get pos() { return this.car ? [this.car.x, this.car.y, this.car.z] : [this.x, this.y, this.z]; }
   update(dt, I) {

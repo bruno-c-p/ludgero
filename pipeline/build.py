@@ -53,6 +53,7 @@ for x in L('seg'):
       elif x['class'] in('residential','service') and urb: s=2
       elif x['class']=='residential': s=3
     if s==3 and urb and x['class'] in('residential','tertiary','secondary','primary'): s=2
+    if 'Trombock' in str(x.get('names')): s=1 # avenida asfaltada, conferida nas imagens de rua
     fl=[f for r in x['road_flags'] or [] for f in r['values']]
     R.append(dict(l=l,w=w,s=s,c=x['class'],n=nm(x),u=int(urb and x['class'] in('primary','secondary','tertiary','residential')),b=0))
 # extend dirt road to Morro da Cruz peak

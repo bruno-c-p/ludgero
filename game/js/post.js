@@ -17,10 +17,10 @@ export class Post {
     this.mray = M(`uniform sampler2D t,tD;uniform vec2 uS;uniform float uRev;void main(){vec2 d=(uS-vUv)/22.;vec2 p=vUv+d*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));vec3 s=vec3(0.);float w=1.;for(int i=0;i<22;i++){float z=texture2D(tD,p).r;bool k=uRev>.5?z<1e-6:z>.999999;if(k)s+=min(texture2D(t,p).rgb,vec3(6.))*w;w*=.955;p+=d;}gl_FragColor=vec4(s/22.,1.);}`, { t: T(), tD: T(), uS: { value: new THREE.Vector2() }, uRev: { value: 0 } });
     this.mf = M(`uniform sampler2D t,tA,tB,tR;uniform float uRay,uE,uTime,uHurt,uSp,uAsp,uDead,uRain;
       vec3 agx(vec3 v){const mat3 A=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104);v=A*max(v,vec3(1e-6));v=clamp((log2(v)+12.47393)/(4.026069+12.47393),0.,1.);vec3 x2=v*v,x4=x2*x2;v=15.5*x4*x2-40.14*x4*v+31.96*x4-6.868*x2*v+.4298*x2+.1191*v-.00232;
-        float l=dot(v,vec3(.2126,.7152,.0722));v=pow(max(v,0.),vec3(1.22))*1.06;v=l+(v-l)*1.32;const mat3 B=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116);return clamp(B*v,0.,1.);}
+        float l=dot(v,vec3(.2126,.7152,.0722));v=pow(max(v,0.),vec3(1.22))*1.06;v=l+(v-l)*1.2;const mat3 B=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116);return clamp(B*v,0.,1.);}
       void main(){vec2 u=vUv;vec2 c=u-.5;vec3 col=texture2D(t,u).rgb;
        if(uSp>.02){vec3 s=col;for(int i=1;i<7;i++){s+=texture2D(t,u-c*uSp*float(i)*.011*smoothstep(.1,.6,length(c))).rgb;}col=s/7.;}
-       float a=texture2D(tA,u).r;col*=mix(1.,a,.92);col+=texture2D(tB,u).rgb*.075;col+=texture2D(tR,u).rgb*uRay;
+       float a=texture2D(tA,u).r;col*=mix(1.,a,.85);col+=texture2D(tB,u).rgb*.075;col+=texture2D(tR,u).rgb*uRay;
        col*=uE;col*=1.-dot(c,c)*.55;col=agx(col);float g=fract(sin(dot(u*vec2(1331.,977.)+uTime,vec2(12.9898,78.233)))*43758.5);col+=(g-.5)*.018;
        col=mix(col,vec3(col.r*1.2+.1,col.g*.35,col.b*.3),uHurt*smoothstep(.2,.8,length(c)));col=mix(col,vec3(dot(col,vec3(.3,.6,.1)))*vec3(.9,.88,.85),uDead);gl_FragColor=vec4(col,1.);}`,
       { t: T(), tA: T(), tB: T(), tR: T(), uRay: { value: 0 }, uE: { value: 1 }, uTime: U.uTime, uHurt: { value: 0 }, uSp: { value: 0 }, uAsp: { value: 1 }, uDead: { value: 0 }, uRain: U.uWet });

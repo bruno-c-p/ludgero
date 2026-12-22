@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.2.2 (22/12/2026)
+
+- A boca mexe quando a pessoa fala, no ritmo da voz, e a voz acompanha quem está andando.
+
 ## 0.2.1 (22/12/2026)
 
 - Na tela dos amigos, quem anda de bicicleta aparece no lugar certo, sem atraso.

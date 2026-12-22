@@ -1,0 +1,7 @@
+pipeline/raw/dem/
+pipeline/raw/sat.*
+pipeline/raw/dem.png
+__pycache__/
+*.pyc
+/fotos/
+.DS_Store

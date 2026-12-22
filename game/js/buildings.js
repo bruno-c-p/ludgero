@@ -4,6 +4,7 @@ import { W, H, surf, addSolid, collide, along, mask } from './world.js';
 import * as F from './fachada.js';
 export const SIGNS = F.LETREIROS.map(l => l.nome), IND = F.INDUSTRIAS;
 const WALLC = [0xf6f5f1, 0xfaf8f2, 0xf4f4f2, 0xf1ece0, 0xf5f3ee, 0xeeeae0, 0xe9e2d2, 0xe6ddd0, 0xdfe4e6, 0xdedede, 0xd8d2c4, 0xd9cfc0, 0xd2dbe0, 0xc9ccc9, 0xb9bfc0, 0xa9b4b8, 0xc9b49a, 0xe0cfae, 0xefe0b8, 0xe8c9a8, 0xd9b59c, 0xc7d0c2, 0xaab49c, 0xb7c6cf, 0x9c5a44, 0x8f9a86];
+import { centroTem } from './centro.js';
 const FS = `
 flat varying vec4 vP; varying vec2 vF; uniform sampler2D tRoof,tRoofN,tSign,tBrick,tBrickN; uniform float uXmas;
 float gM=0.,gR=.9,gE=0.; vec3 gEm=vec3(0.),gBn=vec3(0.);
@@ -81,6 +82,7 @@ else if(T==21.){ float b=.5+.5*sin(uTime*3.+sd*40.); gEm+=diffuseColor.rgb*(.25+
 else if(T==22.){ gR=.3; gM=.9; }
 else if(T==23.){ gEm+=diffuseColor.rgb*uNight*9.; }
 else if(T==24.){ gR=.25; }
+else if(T==32.){ vec2 gq=vWP.xz; vec4 a_=texture2D(uNoise,gq*.9),b_=texture2D(uNoise,gq*3.7+.3),e_=texture2D(uNoise,gq*.11); c=mix(vec3(.052,.085,.018),vec3(.155,.185,.052),clamp(a_.a*.55+b_.a*.6-.08,0.,1.)); c=mix(c,vec3(.21,.18,.09),smoothstep(.55,.75,e_.r*.6+a_.r*.4)*.55); c*=.75+.5*b_.r; bh=b_.a*.03; bs=1.; gR=.97; } // grama aparada
 else if(T==17.){ float hz_=step(.5,WW)*step(HH,1.5)*0.; float pas=sd>.5?.2:.105,yy=vF.y/pas,f=fract(yy); if(sd>.5){ float g=smoothstep(.0,max(.07,fw*9.),min(f,1.-f)); g=mix(g,.85,smoothstep(.02,.06,fw)); float vv=abs(fract(vF.x/.9)-.5); c*=.55+.45*g; bh=g*.012; } else { float g=1.-abs(f*2.-1.); g=smoothstep(0.,.55,g); c*=mix(.8,.5+.5*g,smoothstep(.12,.03,fw)); bh=g*.016; } bs=smoothstep(.05,.015,fw); c*=.86+.22*nz.r; c=mix(c,c*vec3(.55,.48,.4),smoothstep(.7,0.,vF.y)*(.25+.5*nz2.r)); gM=.35; gR=.44+.15*nz2.r; }
 else if(T==19.){ float li=step(.5,fract(vF.x/.6)); if(mod(sd,3.)>1.) c=mix(c,vec3(.72,.7,.66),li); float tr=texture2D(uNoise,vF*6.).a; c*=.86+.14*tr; c*=.8+.3*nz.r; bh=tr*.002; bs=1.; gR=.93; }
 else if(T==26.){ if(sd<.5){ float f=fract(vF.y/.058),g=smoothstep(0.,.3,f)*smoothstep(1.,.75,f); c*=mix(.62,.28+.8*f*g,smoothstep(.04,.012,fw)); bh=f*.012; bs=smoothstep(.03,.01,fw); } else { c*=.92+.14*nz2.r; } gR=.5; }
@@ -89,7 +91,6 @@ else if(T==28.){ float g1=texture2D(uNoise,vF*7.3).a,g2=texture2D(uNoise,vF*13.1
 else if(T==29.){ vec2 q=vF/(sd>=3.&&sd<3.1?.33:.1),id=floor(q),f=abs(fract(q)-.5); float j=smoothstep(.5,.455,max(f.x,f.y)); float ft=smoothstep(.55,.15,fw/.1); c*=.8+.34*h2(id+.3); c=mix(c*.97,mix(vec3(.42,.4,.37),c,j),ft); bh=j*.003; bs=smoothstep(.014,.004,fw); gR=mix(.8,.22+.2*h2(id),j); }
 else if(T==30.){ float ry=vF.y/.055,iy=floor(ry),l=.16+.22*h1(iy*1.7),x=vF.x+vWP.z*.0+h1(iy*3.1)*3.,ix=floor(x/l); vec2 f=vec2(fract(x/l)*l,fract(ry)*.055); float e=min(min(f.x,l-f.x),min(f.y,.055-f.y)),j=smoothstep(.001,.007,e),q=h2(vec2(ix,iy)); float ft=smoothstep(.03,.008,fw); vec3 k=c*(.78+.36*q)*mix(vec3(1.),vec3(1.1,.96,.8),h2(vec2(iy,ix))); c=mix(c*.85,k*mix(.42,1.,j),ft)*(.85+.25*nz2.r); bh=(j*(.5+.6*q))*.010; bs=smoothstep(.014,.004,fw); gR=.88; }
 else if(T==31.){ vec2 q=vec2(vF.x/1.25,vF.y/1.2),f=abs(fract(q)-.5)*vec2(1.25,1.2); float j=smoothstep(.003,max(.012,fw*2.),min(.625-f.x,.6-f.y)); c*=mix(.45,1.,j)*(.94+.1*nz.r); bh=j*.006; bs=smoothstep(.012,.004,fw); gR=.3; gM=.3; }
-if(fN_.y<-.6) c*=mix(vec3(1.),vec3(1.12,.84,1.2),.8); // o céu refletido pinta de verde o que olha para baixo
 diffuseColor.rgb=c;`;
 export function bmat() {
   const roof = pbrTex(256, (u, v) => { const n = 6, r = 5, X = u * n * 2, row = Math.floor(v * r), y = v * r - row, id = hash2(Math.floor(X / 2) % n + 3, row % r), k = Math.floor(X) % 2; const m = Math.sin((X % 1) * Math.PI), wave = k ? .35 + .65 * m : .35 * (1 - m); const h = wave * .75 + (1 - y) * .25, sh = (.62 + wave * .38) * (1 - sstep(.88, 1, y) * .42), a = fbm(u, v, 8, 3) * .16; return [(.80 + id * .14 + a) * sh, (.47 + id * .1 + a) * sh, (.32 + id * .08 + a) * sh, h, .8]; }, 2);
@@ -212,13 +213,13 @@ function muroFrente({ r, G, e, L, o, col, porta, gar, perto, num, corG, hz, base
   for (let i = 0, n = 2 + (r() * 4 | 0); i < n; i++) { const X = r() * L, f = 1 + r() * Math.max(.3, o - 1.8); if (pts.some(g => X > g.a - .5 && X < g.b + .5) && r() < .9) continue; const p = F.noMundo(e, X, f); W.verde.push([p[0], p[1], [7, 7, 7, 5, 6, 1][r() * 6 | 0], .3 + r() * .35]); }
 }
 // prédios do centro conferidos nas imagens de rua: posição, tipo, andares, cor
-const REAL = [[106.2, -37.1, 2, 10, 0xf7f7f4], [-18.2, -144, 2, 10, 0xdfe3e6], [125.5, -132, 2, 9, 0xe9e4da], [68.4, -69.5, 3, 2, 0xf4f4f2], [71.4, -89.8, 3, 2, 0x8f9a86], [81.9, -85.7, 3, 3, 0xa9b4b8], [50.5, -85.7, 3, 2, 0xffffff], [93.8, -99, 3, 2, 0x9c5a44], [22.2, -117.3, 3, 3, 0xe9e2d2], [7.8, -123.9, 3, 3, 0x6d747a], [128.3, -21.8, 3, 2, 0xffffff], [133, -9.3, 3, 2, 0xa9b4b8], [-58.2, -128.1, 3, 2, 0xf4f4f2], [-111.8, -58.5, 3, 2, 0xd2dbe0], [38.8, 59.9, 0, 2, 0xf1ece0]];
+const REAL = [[-11.2, -161.3, 0, 4, 0xdfe3e6], [-112, -57.9, 3, 2, 0xd2dbe0], [88.2, -117.4, 0, 1, 0xf1ece0]];
 export function buildCity(scene, step) {
   const tiles = new Map(), geo = (x, z) => { const k = Math.floor((x - W.X0) / 256) + ',' + Math.floor((z - W.Z0) / 256); return tiles.get(k) || tiles.set(k, new Geo()).get(k); }; W.geo = geo; const perto = PERTO = new F.Perto(), muros = []; W.perto = perto; scene.add(perto);
   const main = new Set(); for (const r of W.roads) if (r.u && (/primary|secondary|tertiary/.test(r.c) || /Avenida/.test(r.n))) for (let d = 0; d < r.len; d += 8) { const [x, z] = along(r, d); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) main.add((Math.floor(x / 14) + i) + ',' + (Math.floor(z / 14) + j)); }
   const D = W.d.bld; W.houses = []; W.verde = [];
   D.forEach((o, bi) => {
-    let [k, fl, den, [x, z], ang, hx, hz, rect, poly, name] = o; const real = REAL.find(q => Math.hypot(q[0] - x, q[1] - z) < 3); if (real) { k = real[2]; fl = real[3]; } if (/Igreja Matriz|Teresinha M|Museu da Col/.test(name)) return; const r = rng(bi * 7919 + 13), G = geo(x, z), b = { x, z, c: Math.cos(ang), s: Math.sin(ang), hx, hz };
+    let [k, fl, den, [x, z], ang, hx, hz, rect, poly, name] = o; const real = REAL.find(q => Math.hypot(q[0] - x, q[1] - z) < 3); if (real) { k = real[2]; fl = real[3]; } if (/Igreja Matriz|Teresinha M|Museu da Col/.test(name) || centroTem(x, z)) return; const r = rng(bi * 7919 + 13), G = geo(x, z), b = { x, z, c: Math.cos(ang), s: Math.sin(ang), hx, hz };
     let pts; if (rect) pts = [P2(b, -hx, -hz), P2(b, hx, -hz), P2(b, hx, hz), P2(b, -hx, hz)]; else { pts = []; for (let i = 0; i < poly.length; i += 2) pts.push([poly[i], poly[i + 1]]); let A = 0; pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; A += p[0] * q[1] - q[0] * p[1]; }); if (A < 0) pts.reverse(); }
     let gmin = 1e9, gmax = -1e9; for (const p of pts) { const h = H(p[0], p[1]); gmin = Math.min(gmin, h); gmax = Math.max(gmax, h); } let base = lerp(gmin, gmax, .75) + .18; const area = hx * hz * 4;
     // fachada

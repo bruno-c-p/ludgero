@@ -1,6 +1,6 @@
 # GTA São Ludgero
 
-Mundo aberto 3D no navegador, feito em cima do mapa real de São Ludgero (SC). Ruas, prédios, rio e relevo vêm de dados reais. Tem 7 missões, 20 cucas escondidas, polícia, trânsito, barco, moto, helicóptero e parapente.
+Mundo aberto 3D no navegador, feito em cima do mapa real de São Ludgero (SC). Ruas, prédios, rio e relevo vêm de dados reais. É um sandbox livre: anda, dirige, voa, navega e explora. Tem polícia, trânsito, barco, moto, bicicleta, helicóptero e parapente. O que mudou em cada versão está no [CHANGELOG.md](CHANGELOG.md) e o padrão de estilo no [PADRAO.md](PADRAO.md).
 
 Projeto de fã, sem ligação com a Rockstar Games, a prefeitura ou qualquer empresa.
 
@@ -21,7 +21,7 @@ Abre http://localhost:8000 no computador, com teclado e mouse ou controle. Se tr
 |---|---|
 | W A S D, mouse | andar, dirigir, pilotar, olhar |
 | Shift, Espaço | correr, pular, freio de mão, subir e descer no helicóptero |
-| F, E | entrar e sair de veículo, falar e pegar missão |
+| F, E | entrar e sair de veículo, falar com as pessoas |
 | Clique, botão direito, Q | soco ou tiro, mirar, trocar de arma |
 | R, H, C, M, P | rádio, buzina, câmera, mapa, pausa |
 
@@ -41,7 +41,9 @@ Abre http://localhost:8000 no computador, com teclado e mouse ou controle. Se tr
 | `chars.js`, `player.js` | corpos e animação; jogador |
 | `cars.js`, `veh.js` | modelos dos veículos; física |
 | `life.js`, `nav.js` | pedestres, trânsito, polícia e vacas; rotas |
-| `miss.js` | missões e cucas |
+| `mundo.js` | veículos que ficam sempre à mão e marcas do mapa |
+| `centro.js`, `praca.js`, `fachada.js` | prédios do centro feitos um a um; praça; portas, vitrines, muros e letreiros |
+| `sombra.js`, `veg_*.js`, `versao.js` | sombras em cascata; partes da vegetação; número da versão |
 | `ui.js`, `audio.js` | HUD, minimapa e mapa; sons e rádio |
 
 O mundo é um quadrado de 8192 m, em metros, com a origem na Igreja Matriz: `x` cresce para leste e `z` para sul.
@@ -62,22 +64,22 @@ O relevo e o satélite são baixados na primeira vez. As releases antigas do Ove
 |---|---|
 | `q.py`, `sat.py`, `dem.py` | baixa o mapa; baixa o satélite; lê o relevo |
 | `build.py` | gera terreno, ruas, prédios e textura do solo |
-| `body.py` | gera os corpos das pessoas e da vaca |
+| `body.py` | empacota os corpos das pessoas e gera a vaca |
+| `gente.py` | veste e penteia os corpos feitos da malha do MakeHuman (CC0) |
 | `pack.py` | converte os `.bin` para o `.json` em base64 que o jogo lê |
 
 ## Testes
 
-Um robô joga as missões no Chrome sem janela e tira fotos. Precisa de `pip install playwright` e `playwright install chromium` (ou `CHROME=/caminho/do/chrome`).
+Um robô roda o jogo no Chrome sem janela e tira fotos. Precisa de `pip install playwright` e `playwright install chromium` (ou `CHROME=/caminho/do/chrome`).
 
 ```sh
-mkdir -p fotos
-python3 tests/play.py fotos/cuca_ tests/cenarios/missao-cuca.js
+tests/foto.sh tests/cenarios/vista-centro.js centro.jpg
 python3 tests/live.py 1   # laço real, qualidade 0, 1 ou 2
 ```
 
 ## O que ainda não é fiel
 
-- As fachadas das casas e prédios comuns são inventadas. Só a planta e a posição são reais.
+- Uns 30 prédios em volta da praça e na Tombrock foram feitos pelas imagens de rua. As outras fachadas são inventadas: só a planta e a posição são reais.
 - O Morro da Cruz e o pórtico estão em posição aproximada.
 - A fluidez ainda não foi medida numa placa de vídeo real.
 
@@ -86,6 +88,7 @@ python3 tests/live.py 1   # laço real, qualidade 0, 1 ou 2
 - Ruas, prédios e rio: © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) e [Overture Maps Foundation](https://overturemaps.org), com contornos de prédios de Google e Microsoft.
 - Imagem do solo: contém dados modificados do Copernicus Sentinel-2.
 - Relevo: SRTM (NASA/USGS), via Terrain Tiles.
+- Corpos: malha base e formas do [MakeHuman](https://github.com/makehumancommunity/makehuman), CC0.
 - three.js: licença MIT.
 
-Modelos, texturas, sons e músicas são gerados por código. Os créditos precisam continuar visíveis no jogo.
+Os outros modelos, texturas, sons e músicas são gerados por código. Os créditos precisam continuar visíveis no jogo.

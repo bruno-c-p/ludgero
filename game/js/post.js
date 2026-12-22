@@ -33,7 +33,7 @@ export class Post {
 #endif
        float Y=dot(col,vec3(.3,.6,.1)),ao=pow(a.r,1.25);ao=mix(1.,ao,(1.-.50*smoothstep(.25,1.3,Y))*exp(-z*.0035)); // no sol a oclusão pesa menos: ali quem manda é a luz direta
        col*=ao;
-       col+=a.b*max(vec3(1.+a.a*.55,1.,1.-a.a*.55),0.)*(.10+min(col/max(Y,.03),1.6)*.20);
+       col+=a.b*max(vec3(1.+a.a*.22,1.+a.a*.06,1.-a.a*.34),0.)*(.10+min(col/max(Y,.03),1.6)*.20);
        col+=texture2D(tB,u).rgb*mix(.045,.085,uNight);col+=texture2D(tR,u).rgb*uRay;
        col*=uE*(1.-dot(c,c)*.22);col=agx(col);col=mix(col,vec3(dot(col,vec3(.3,.6,.1))),uNight*.16);float gr=fract(52.9829*fract(dot(gl_FragCoord.xy+fract(uTime)*61.,vec2(.0671106,.0058372))));col+=(gr-.5)*.0055;
        col=mix(col,vec3(col.r*1.2+.1,col.g*.35,col.b*.3),uHurt*smoothstep(.2,.8,length(c)));col=mix(col,vec3(dot(col,vec3(.3,.6,.1)))*vec3(.9,.88,.85),uDead);gl_FragColor=vec4(col,1.);}`,

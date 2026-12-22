@@ -77,7 +77,7 @@ vec3 wN_=inverseTransformDirection(normal,viewMatrix); totalEmissiveRadiance+=di
 float bk_=max(-dot(wN_.xz,uSun.xz),0.); reflectedLight.indirectDiffuse+=BRDF_Lambert(material.diffuseColor)*(uBounce*(.5-.5*wN_.y)+uBounceP*(.22+bk_*(1.-abs(wN_.y)*.6))); }
 #endif
 ` + (o.fl || ''))
-      .replace('#include <opaque_fragment>', (o.fo || '') + '#include <opaque_fragment>\ngl_FragColor.rgb=atmos(gl_FragColor.rgb,vWP);');
+      .replace('#include <opaque_fragment>', (o.fo || '') + '#include <opaque_fragment>\ngl_FragColor.rgb=atmos(gl_FragColor.rgb,vWP); if(!(dot(gl_FragColor.rgb,vec3(1.))<1e4)) gl_FragColor.rgb=vec3(.02);');
   };
   return m;
 }

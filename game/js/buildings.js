@@ -70,12 +70,8 @@ if(T<9.){
   else if(T==2.){ // vidro da loja; WW,HH = tamanho do vão
     float ct=mod(sd,4.),s=floor(sd/4.)+.37; vec2 p=vF; vec3 inn=loja(p,s,ct,vec2(WW,HH)); float lj=smoothstep(60.,95.,cdv)*(1.-aa(bx(p-vec2(WW,HH)*.5,vec2(WW,HH)*.5-.06),fw)*(1.-aa(abs(p.x-WW*.5)-.03,fw))); c=mix(vec3(.02),vec3(.2),lj); gM=.0; gR=.05; bs=0.;
     float sj=texture2D(uNoise,p*.35+s).r; gR+=.10*smoothstep(.55,.8,sj)+.12*smoothstep(.35,.0,p.y); gEm+=(1.-lj)*inn*vec3(1.,.95,.87)*(.78+uNight*1.5); }
-<<<<<<< HEAD
-  else if(T==3.){ float r=sin(vF.x*18.)*clamp(1.4-fwidth(vF.x)*12.,0.,1.); c*=.86+.14*r; bh=r*.02; gR=.45; gM=.25; float r2=smoothstep(.62,.85,nz.g*.6+nz.r*.5)*.35*smoothstep(2.5,0.,vF.y); c=mix(c,vec3(.16,.07,.03),r2);
-=======
 #endif
-  else if(T==3.){ float r=sin(vF.x*18.); c*=.86+.14*r; bh=r*.02; gR=.45; gM=.25; float r2=smoothstep(.62,.85,nz.g*.6+nz.r*.5)*.35*smoothstep(2.5,0.,vF.y); c=mix(c,vec3(.16,.07,.03),r2);
->>>>>>> origin/main
+  else if(T==3.){ float r=sin(vF.x*18.)*clamp(1.4-fwidth(vF.x)*12.,0.,1.); c*=.86+.14*r; bh=r*.02; gR=.45; gM=.25; float r2=smoothstep(.62,.85,nz.g*.6+nz.r*.5)*.35*smoothstep(2.5,0.,vF.y); c=mix(c,vec3(.16,.07,.03),r2);
     float n=max(1.,floor(WW/9.)),cw=WW/n,ci=floor(vF.x/cw); vec2 p=vec2(vF.x-(ci+.5)*cw,vF.y-2.); if(sd>=0.&&h1(sd*3.+ci)<.35&&WW>8.){float d=bx(p,vec2(2.,2.)),o=aa(d,fw);float k=.5+.5*sin(p.y*22.);c=mix(c,vec3(.2,.22,.24)*(.6+.4*k),o);bh=mix(bh,k*.03,o);} else {vec2 w2=vec2(p.x,vF.y-HH+1.1);float d=bx(w2,vec2(cw*.42,.4)),o=aa(d,fw);c=mix(c,vec3(.3,.34,.36),o);gR=mix(gR,.2,o);gEm+=o*uNight*vec3(.75,.9,1.)*.45*step(.4,h1(sd));} }
 }
 else if(T==10.){ mU=vec2(vF.x,-vF.y); escD(16,mU); mV=(mB.xy*2.-1.)*2.; mO=mix(1.,mB.b,.95)*mix(.70,1.12,mB.a); vec3 k=mA.rgb; float l=dot(k,vec3(.35,.5,.15)); k=mix(vec3(l)*vec3(1.50,.80,.55),k,.42)*1.75; c=k*diffuseColor.rgb*(.70+.5*nz.r);  c=mix(c,vec3(dot(c,vec3(.4,.5,.1)))*vec3(.62,.62,.52),smoothstep(.46,.74,nz.g*.55+nz2.r*.3+.22*(1.-mB.a))*.38); gR=mix(.8,1.,mA.a); }

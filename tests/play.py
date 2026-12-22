@@ -6,11 +6,11 @@ RAIZ=Path(__file__).resolve().parent.parent
 class Q(http.server.SimpleHTTPRequestHandler):
   def log_message(s,*a): pass
 S=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory=RAIZ/'game')); threading.Thread(target=S.serve_forever,daemon=True).start()
-out=sys.argv[1]; js=[(RAIZ/'tests/bot.js').read_text()+';T.resume();T.run(.2);return 1']+open(sys.argv[2]).read().split('\n---\n'); W,H=(int(sys.argv[3]),int(sys.argv[4])) if len(sys.argv)>3 else (1000,560)
+pronto=[]; out=sys.argv[1]; js=[(RAIZ/'tests/bot.js').read_text()+';T.resume();T.run(.2);return 1']+open(sys.argv[2]).read().split('\n---\n'); W,H=(int(sys.argv[3]),int(sys.argv[4])) if len(sys.argv)>3 else (1000,560)
 with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME'),args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']); g=b.new_page(viewport=dict(width=W,height=H))
-  g.on('console',lambda m:None if 'ReadPixels' in m.text or '404' in m.text else print('>',m.text[:900])); g.on('pageerror',lambda e:print('ERR',str(e)[:900]))
-  g.goto(f'http://127.0.0.1:{S.server_port}/index.html?test=1&q={os.environ.get('Q','1')}'); g.wait_for_function('window.READY',timeout=300000)
+  g.on('console',lambda m:None if 'ReadPixels' in m.text or '404' in m.text else print('>',m.text[:900])); g.on('pageerror',lambda e:(print('ERR',str(e)[:900],flush=True),pronto or os._exit(3)))
+  g.goto(f'http://127.0.0.1:{S.server_port}/index.html?test=1&q={os.environ.get('Q','1')}'); g.wait_for_function('window.READY',timeout=300000); pronto.append(1)
   for i,j in enumerate(js):
     t=time.time()
     try: r=g.evaluate('(()=>{'+j+'})()')

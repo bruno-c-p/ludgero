@@ -19,6 +19,8 @@ export const TIPOS = {
   moto: { cil: 1, amp: [1], desl: [0], cano: [2.9, 3.6], larg: .08, corte: [950, 2600, .15], tique: [.05, 3400], sopro: .03, ronco: [145, 5], bico: [720, 6], rasga: 1.6 },
   // XRE: um cilindro de 291,6 cc. Batida mais espaçada e cheia que a da CG, ponteira grande: grave, com um estouro curto quando abre
   xre: { cil: 1, amp: [1], desl: [0], cano: [4.2, 5.0], larg: .10, corte: [560, 1950, .15], tique: [.07, 2900], sopro: .03, ronco: [98, 6.5], bico: [500, 5], rasga: 1.5 },
+  // dois tempos de 80 cc: explode a cada volta (dois pulsos iguais no ciclo de quatro tempos), sem válvulas, cano curto quase sem abafador: agudo e zunido
+  dois: { cil: 2, amp: [1, .97], desl: [0, 0], cano: [1.7, 1.7], larg: .06, corte: [1500, 3600, .22], tique: [0, 3000], sopro: .02, ronco: [210, 3], bico: [1150, 7], rasga: 2 },
   grande: { cil: 4, amp: [1, .9, .96, .86], desl: [0, .006, -.004, .008], cano: [9.5, 11], larg: .1, corte: [380, 700, .14], tique: [.13, 1300], sopro: .05, ronco: [72, 8], bico: [300, 3], rasga: .6 },
 };
 export class Motor {

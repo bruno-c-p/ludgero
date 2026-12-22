@@ -75,17 +75,17 @@ export class Peso {
   aplica(q, r, dt, modo, o) {
     const h = this.h, A = h.A, s = h.g.scale.x, I = o.I, T = A.T, sy = sin(this.ya), cy = cos(this.ya), P = this.pe; if (dt > .1) dt = .1;
     if (!modo) { // no ar: o que sobrou de agachar e inclinar some aos poucos, sem tranco na saída do chão
-      const lx = this.lx, lz = this.lz, k = exp(-dt * 12); if (o.ar && this.antes) this.resto = this.dy + this.de + this.baixa - (this.alc || 0); this.antes = 0; this.solta(); this.dy = this.dv = this.de = this.alc = this.degrau = 0; if (!o.ar) { this.resto = 0; return; } this.resto *= k; this.lx = lx * k; this.lz = lz * k; this.tomba(q, r, I); r[1] += this.resto / s; return;
+      const lx = this.lx, lz = this.lz, k = exp(-dt * 12); if (o.ar && this.antes) this.resto = this.dy + (this.de < 0 ? min(this.de, this.baixa) : this.de + this.baixa) - (this.alc || 0); this.antes = 0; this.solta(); this.dy = this.dv = this.de = this.alc = this.degrau = 0; if (!o.ar) { this.resto = 0; return; } this.resto *= k; this.lx = lx * k; this.lz = lz * k; this.tomba(q, r, I); r[1] += this.resto / s; return;
     } this.antes = 1;
     // mola da descida e degrau
-    { let n = max(1, Math.ceil(dt / .012)), e = dt / n; for (let i = 0; i < n; i++) { this.dv += (-190 * this.dy - 21 * this.dv) * e; this.dy += this.dv * e; } this.dy = clamp(this.dy, -.30, .06); } if (modo && !o.ar && abs(this.degrau) < .45) this.de = clamp(this.de - (this.degrau || 0), -.32, .32); this.degrau = 0; this.de *= exp(-dt * 11);
+    { let n = max(1, Math.ceil(dt / .012)), e = dt / n; for (let i = 0; i < n; i++) { this.dv += (-190 * this.dy - 21 * this.dv) * e; this.dy += this.dv * e; } this.dy = clamp(this.dy, -.30, .06); } if (modo && !o.ar && abs(this.degrau) < .45) this.de = clamp(this.de - (this.degrau || 0), -.22, .22); this.degrau = 0; this.de *= exp(-dt * 13);
     // aceleração vira inclinação, com uma mola para o tronco chegar um pouco depois
     const af = this.ax * sy + this.az * cy, al = this.ax * cy - this.az * sy, ca = clamp(this.v * this.giro, -16, 16), alvoF = clamp(af * .030, -.24, .22), alvoL = clamp((modo === 2 ? ca : al * .5) * .026, -.30, .30); { const w = 11; this.ux += ((alvoF - this.lx) * w * w - 1.75 * w * this.ux) * dt; this.lx += this.ux * dt; this.uz += ((alvoL - this.lz) * w * w - 1.75 * w * this.uz) * dt; this.lz += this.uz * dt; } this.lx = clamp(this.lx, -.32, .3); this.lz = clamp(this.lz, -.36, .36);
     // onde a pose põe cada pé, no espaço do corpo
     const F = PES; for (let l = 0; l < 2; l++) lePe(A, q, r, o.pe[l], F[l]);
     // inclina o corpo todo a partir do chão
     this.tomba(q, r, I);
-    r[1] += (this.dy + this.de) / s;
+    r[1] += this.dy / s;
     // chão embaixo de cada pé e trava no mundo
     const tr = modo === 1 ? 1 : 0; let desce = 0; const c = o.contato;
     for (let l = 0; l < 2; l++) {
@@ -98,9 +98,9 @@ export class Peso {
         this.leva = 0; f.t = 0; f.falta = 0; const d0 = f.on ? hypot(f.x - wx, f.z - wz) : 0; // o pé de apoio só larga quando a perna já ficou para trás
         if (c[l] > .5 && d0 < .3 || f.on && p.by < .065 && d0 < .24) { if (!f.on) { f.on = 1; f.x = ax; f.z = az; f.ya = this.ya + f.oa; } f.ox = f.x - wx; f.oz = f.z - wz; f.oa = clamp(wrapA(f.ya - this.ya), -.9, .9); } else { f.on = 0; const k = exp(-dt * 12); f.ox *= k; f.oz *= k; f.oa *= k; sobe = min(.07, max(hypot(f.ox, f.oz) * .4, abs(f.oa) * .06)); } ax = wx + f.ox; az = wz + f.oz;
       }
-      let gh = 0; if (chao && o.perto) { gh = clamp(chao(ax, az, this.py + .55) - this.py, -.38, .38); if (o.fora) gh = 0; } const kg = 1 - exp(-dt * (gh > f.gh ? 26 : 16)); f.gh += (gh - f.gh) * kg; f.sobe = sobe; f.lx = (f.ox * cy - f.oz * sy) / s; f.lz = (f.ox * sy + f.oz * cy) / s; desce = min(desce, f.gh);
+      let gh = 0; if (chao && o.perto) { gh = clamp(chao(ax, az, this.py + .55) - this.py, -.38, .38); if (o.fora) gh = 0; } const kg = 1 - exp(-dt * (gh > f.gh ? 26 : 16)); f.gh += (gh - f.gh) * kg; f.sobe = sobe; f.lx = (f.ox * cy - f.oz * sy) / s; f.lz = (f.ox * sy + f.oz * cy) / s; if (tr || f.on) desce = min(desce, f.gh);
     }
-    this.baixa += (desce - this.baixa) * (1 - exp(-dt * 12)); r[1] += this.baixa / s;
+    this.baixa += (desce - this.baixa) * (1 - exp(-dt * 12)); r[1] += (this.de < 0 ? min(this.de, this.baixa) : this.de + this.baixa) / s; // degrau e pé de baixo pedem a mesma descida: conta uma vez só
     // alcance: abaixa o quadril até os dois pés chegarem
     let falta = 0; for (let l = 0; l < 2; l++) { const f = P[l], p = F[l]; alvo(this, f, p, s); quadril(A, q, r, o.pe[l], CX); const L = (p.la + p.lb) * .992, dx = p.tx - CX[0], dz = p.tz - CX[2], hz = dx * dx + dz * dz, dy = CX[1] - p.ty; if (hz < L * L) falta = max(falta, dy - sqrt(L * L - hz)); } this.alc = (this.alc || 0) + (min(falta, modo === 2 ? .035 : .17) - (this.alc || 0)) * (1 - exp(-dt * 20)); r[1] -= this.alc;
     for (let l = 0; l < 2; l++) perna(A, q, r, o.pe[l], F[l]);

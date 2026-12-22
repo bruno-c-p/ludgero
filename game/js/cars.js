@@ -366,11 +366,12 @@ const mkRoda = (x, z, r, w, est) => { const g = new THREE.Group(), m = new THREE
 const forma = k => cache[k] ||= { p: monta(SPEC[k], 0), m: monta(SPEC[k], 1).o, l: monta(SPEC[k], 2).o };
 // monta todos os moldes de uma vez, no carregamento, para não travar quando um tipo novo aparece na rua
 let quente = 0; export function aquecer() { if (quente) return; quente = 1; mkMoto(); mkBici(); }
-// Os carros do jogo são os da frota própria: o Fusca e o Gol. A polícia usa o Fusca, branco e com giroflex.
-Object.assign(SPEC.fusca, Frota.FICHA); SPEC.gol = Frota.FICHA_GOL; SPEC.pm = { ...SPEC.fusca, nome: 'Fusca da Polícia', pm: 1, v: 42, acc: 4.4, grip: 1.05, m: 900 };
+// Os carros do jogo são os da frota própria (frota/catalogo.js). A polícia usa o Fusca, branco e com giroflex.
+for (const k in Frota.FROTA) SPEC[k] = Object.assign(SPEC[k] || {}, Frota.FROTA[k].ficha); SPEC.pm = { ...SPEC.fusca, nome: 'Fusca da Polícia', pm: 1, v: 42, acc: 4.4, grip: 1.05, m: 900 };
 let SG = null;
 export function mkCar(type, col, sd = Math.random() * 9) {
-  const S = SPEC[type], m = Frota.mkCarro(type === 'gol' ? 'gol' : 'fusca', S.pm ? 0xf2f2f0 : col, sd); m.S = S; m.type = type;
+  if (Frota.eMoto(type)) { const m = Frota.MONTA.duas?.(type, col, sd) || mkMoto(col); m.S = SPEC[type]; m.type = type; return m; }
+  const S = SPEC[type], m = Frota.mkCarro(Object.hasOwn(Frota.FROTA, type) ? type : 'fusca', S.pm ? 0xf2f2f0 : col, sd); m.S = S; m.type = type;
   if (S.pm) m.siren = [0xff1010, 0x1030ff].map((k, i) => { const q = new THREE.Mesh(SG ||= new THREE.CapsuleGeometry(.05, .3, 4, 10).rotateZ(Math.PI / 2), new THREE.MeshBasicMaterial({ color: k })); q.position.set(i ? -.21 : .21, S.h + .05, -.1); m.body.add(q); return q; });
   return m;
 }

@@ -1,0 +1,23 @@
+// Menus e carregamento: porcentagem, dicas, teclado e controle. A ligação com o jogo (jogar, pausar, opções) fica no main.js.
+import { VERSAO } from './versao.js';
+const $ = i => document.getElementById(i), menu = $('menu'), abas = [...menu.querySelectorAll('.tab')], bot = () => [...menu.querySelectorAll('nav button')].filter(b => b.offsetParent);
+for (const e of document.querySelectorAll('[data-ver]')) e.textContent = 'versão ' + VERSAO;
+
+// carregamento: número ao lado da barra e dicas que se revezam
+const barf = $('barf'), pct = $('pct'); new MutationObserver(() => { pct.textContent = Math.round(parseFloat(barf.style.width) || 0) + '%'; }).observe(barf, { attributes: true, attributeFilter: ['style'] });
+const DICAS = ['F entra em qualquer veículo, até no helicóptero.', 'M abre o mapa. Clica num lugar e aperta Enter pra ir direto pra lá.', 'Caiu de muito alto? Espaço abre o parapente.', 'C troca a câmera. A roda do mouse aproxima e afasta.', 'Dentro do carro, R troca a rádio e L liga o farol.', 'Se o jogo travar, vai em Opções e escolhe Leve.', 'Digita FUSCA no meio do jogo pra ver o que acontece.'];
+let nd = 0; const tip = $('tip'), td = setInterval(() => { if ($('loading').style.display === 'none') return clearInterval(td); tip.style.opacity = 0; setTimeout(() => { tip.textContent = DICAS[++nd % DICAS.length]; tip.style.opacity = 1; }, 300); }, 4500);
+
+// abas: marca o botão da aba aberta e fecha tudo quando o menu some
+const fecha = () => { for (const t of abas) t.classList.remove('on'); }, aberta = () => abas.find(t => t.classList.contains('on'));
+const marca = () => { for (const b of menu.querySelectorAll('[data-tab]')) b.classList.toggle('ab', $(b.dataset.tab).classList.contains('on')); };
+for (const t of abas) new MutationObserver(marca).observe(t, { attributes: true, attributeFilter: ['class'] });
+for (const b of menu.querySelectorAll('[data-fechar]')) b.addEventListener('click', () => { const t = aberta(); fecha(); menu.querySelector(`[data-tab=${t?.id}]`)?.focus(); });
+let ligado = false; new MutationObserver(() => { const on = menu.classList.contains('on'); if (on === ligado) return; ligado = on; if (on) { $('play').focus({ preventScroll: true }); requestAnimationFrame(pad); } else fecha(); }).observe(menu, { attributes: true, attributeFilter: ['class'] });
+
+// teclado: setas ou W e S escolhem, Enter confirma (é o clique do botão em foco), Esc fecha a aba
+const anda = d => { const b = bot(), i = b.indexOf(document.activeElement); b[(i < 0 ? (d > 0 ? 0 : b.length - 1) : i + d + b.length) % b.length].focus({ preventScroll: true }); };
+addEventListener('keydown', e => { if (!ligado) return; const k = e.code, campo = /^(INPUT|SELECT)$/.test(e.target.tagName); if (k === 'Escape' && aberta()) { $('ctl').parentNode.querySelector('.tab.on [data-fechar]').click(); return; } if (campo && k !== 'ArrowUp' && k !== 'ArrowDown') return; if (k === 'ArrowDown' || (k === 'KeyS' && !campo)) { e.preventDefault(); anda(1); } else if (k === 'ArrowUp' || (k === 'KeyW' && !campo)) { e.preventDefault(); anda(-1); } });
+
+// controle: direcional ou analógico escolhem, A confirma, B fecha a aba
+let ant = {}; function pad() { if (!ligado) return; requestAnimationFrame(pad); const g = navigator.getGamepads?.()?.[0]; if (!g) return; const y = g.axes[1] || 0, a = { c: g.buttons[12]?.pressed || y < -.6, b: g.buttons[13]?.pressed || y > .6, ok: g.buttons[0]?.pressed, v: g.buttons[1]?.pressed }; if (a.c && !ant.c) anda(-1); if (a.b && !ant.b) anda(1); if (a.ok && !ant.ok && ant.ok !== undefined) (bot().includes(document.activeElement) ? document.activeElement : $('play')).click(); if (a.v && !ant.v && aberta()) fecha(); ant = a; }

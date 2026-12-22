@@ -12,6 +12,7 @@ Prévia da reforma. Ainda está pesada e em revisão.
 - Asfalto, lajota, calçadas, meio-fio, placas com os nomes das ruas, pontos de ônibus e fiação.
 - Árvores, grama, flores e folhas no chão refeitas.
 - Nuvens, sombras e luz novas.
+- Carregamento, menu, pausa, controles e opções refeitos no estilo da capa, com setas do teclado e controle.
 
 ## 0.0.1 (22/12/2026)
 

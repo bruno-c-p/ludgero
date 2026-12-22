@@ -132,14 +132,14 @@ export function matPiso(T, key, fc, o = {}) {
 export function materiais(T) {
   const M = {};
   // lajota sextavada de 25 cm de lado a lado: 5 por 6 fiadas na peça escaneada. pl = coordenada da fiada, Rj = direção dela no mundo
-  const LAJ = `escR(27,P*.4); float gm=mB.a; vec2 hp=escL(fundo(10,pl,Rj,vec2(.8,.7698),.022)*vec2(.8,.7698)); vec4 nn=mB; vec3 br=texture(uPm,vec3(P*1.9,8.)).rgb/MC[8]; vec3 c=rel(10)*vec3(.292,.256,.206)*mix(1.,mB.b,.85)*(.76+.46*nz.r)*(.82+.34*n2.a)*(.88+.24*gm)*(.80+.40*hp.x); c=mix(c,c*vec3(1.10,.97,.86),hp.y*.8); c*=1.-.34*step(.955,hp.y); // cada peça de uma fornada, e uma ou outra trocada
+  const LAJ = `float gm=texture(uPn,vec3(P*.4*MS[27],27.)).a; vec2 hp=escL(fundo(10,pl,Rj,vec2(.8,.7698),.022)*vec2(.8,.7698)); vec4 nn=mB; vec3 br=texture(uPm,vec3(P*1.9,8.)).rgb/MC[8]; vec3 c=rel(10)*vec3(.292,.256,.206)*mix(1.,mB.b,.85)*(.76+.46*nz.r)*(.82+.34*n2.a)*(.88+.24*gm)*(.80+.40*hp.x); c=mix(c,c*vec3(1.10,.97,.86),hp.y*.8); c*=1.-.34*step(.955,hp.y); // cada peça de uma fornada, e uma ou outra trocada
     gB=Rj*((nn.xy*2.-1.)*1.9+(hp-.5)*.10*(1.-smoothstep(12.,40.,cd))); gR=mA.a; float jt=smoothstep(.44,.18,nn.a)*(1.-smoothstep(30.,80.,cd));
     float tr=exp(-pow((e+1.3)/.42,2.))+exp(-pow((e+2.75)/.42,2.)); tr*=.5+.8*n3.r; c*=1.+.08*tr; gR-=.12*tr; gK*=1.-.3*tr; c*=1.-.30*jt;
     float ol=exp(-pow((e+2.0)/.45,2.))*smoothstep(.55,.80,n3.r+.2*(nz.a-.5)); c*=1.-.24*ol;
     vec4 k2=texture2D(tC,P*.13+.21); c*=1.-.14*k2.b*smoothstep(.45,.62,nz.a);
     vec3 ar=br*vec3(.235,.200,.150)*(.7+.6*n3.a); float te=smoothstep(.55,.72,nz.g*.5+n2.b*.5+.12*(n3.r-.5)); c=mix(c,ar,te*.22+jt*.30);
     float bo=smoothstep(-.80,-.04,e+(n3.r-.5)*.9); c=mix(c,ar,bo*(.25+.45*n3.a)); gB*=1.-.5*bo;
-    float gr=max(jt,smoothstep(.70,.98,bo)*smoothstep(.56,.68,n3.r)*.7)*smoothstep(.46,.66,bo*.62+n3.r*.35+.12*n2.r)*(1.-.75*tr); if(gr>0.){ vec3 gv=capim(P)*vec3(1.05,.95,.9); c=mix(c,gv,gr*.85); gR=mix(gR,.97,gr); gB+=gr*(texture2D(tC,P*2.3).ab-.5)*.7; }
+    float gr=max(jt,smoothstep(.70,.98,bo)*smoothstep(.56,.68,n3.r)*.7)*smoothstep(.46,.66,bo*.62+n3.r*.35+.12*n2.r)*(1.-.75*tr); if(gr>0.){ if(gr>.01){ c=mix(c,capim(P)*vec3(1.05,.95,.9),gr*.85); gR=mix(gR,.97,gr); gB+=gr*(texture2D(tC,P*2.3).ab-.5)*.7; } }
     pud=max(smoothstep(.52,.62,n2.r*.55+nz.g*.45),smoothstep(-.6,-.12,e)*smoothstep(.42,.55,nz.r))*(.55+.45*jt); diffuseColor.rgb=c;`;
   M.asf = matPiso(T, 'asf', `
     vec2 f=cmp(P); float e=f.x,far=smoothstep(40.,160.,cd); vec2 Q=mat2(.8,.6,-.6,.8)*P;
@@ -147,13 +147,8 @@ export function materiais(T) {
     by+=(n3.a-.5)*.16+(texture2D(uNoise,P*.55).r-.5)*.14;
     if(by>0.){ ${LAJ} float bd=1.-smoothstep(0.,.16,by); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.094,.084),bd*.75); }
     else {
-<<<<<<< HEAD
-    escR(8,P); vec3 as=rel(8)*vec3(.172,.157,.134); gR=mix(.84,1.,mA.a); gB=(mB.xy*2.-1.)*1.7; float ga=mB.a,oc=mB.b; as*=mix(.86,1.12,smoothstep(.2,.8,ga)); float vl=smoothstep(.63,.71,nz.r*.6+n2.b*.4); escR(9,Q); as=mix(as,rel(9)*vec3(.148,.138,.122),vl*.9); gR=mix(gR,mix(.84,1.,mA.a),vl); gB=mix(gB,(mB.xy*2.-1.)*mat2(.8,-.6,.6,.8)*1.7,vl); oc=mix(oc,mB.b,vl); as*=mix(1.,oc,.75);
+    escR(8,P); vec3 as=rel(8)*vec3(.172,.157,.134); gR=mix(.84,1.,mA.a); gB=(mB.xy*2.-1.)*1.7; float ga=mB.a,oc=mB.b; as*=mix(.86,1.12,smoothstep(.2,.8,ga)); float vl=smoothstep(.63,.71,nz.r*.6+n2.b*.4); if(vl>0.){ escR(9,Q); as=mix(as,rel(9)*vec3(.148,.138,.122),vl*.9); gR=mix(gR,mix(.84,1.,mA.a),vl); gB=mix(gB,(mB.xy*2.-1.)*mat2(.8,-.6,.6,.8)*1.7,vl); oc=mix(oc,mB.b,vl); } as*=mix(1.,oc,.75);
     vec3 c=as*mix(.78,1.20,smoothstep(.35,.7,nz.r))*mix(.86,1.12,n2.a)*(.93+.14*n3.a);
-=======
-    escR(8,P); vec3 as=rel(8)*vec3(.172,.157,.134); gR=mix(.84,1.,mA.a); gB=(mB.xy*2.-1.)*1.25; float ga=mB.a,oc=mB.b; float vl=smoothstep(.63,.71,nz.r*.6+n2.b*.4); if(vl>0.){ escR(9,Q); as=mix(as,rel(9)*vec3(.148,.138,.122),vl*.9); gR=mix(gR,mix(.84,1.,mA.a),vl); gB=mix(gB,(mB.xy*2.-1.)*mat2(.8,-.6,.6,.8)*1.1,vl); oc=mix(oc,mB.b,vl); } as*=mix(1.,oc,.75);
-    vec3 c=as*mix(.88,1.14,smoothstep(.35,.7,nz.r))*mix(.86,1.12,n2.a)*(.93+.14*n3.a);
->>>>>>> origin/main
     float tr=exp(-pow((e+1.3)/.38,2.))+exp(-pow((e+2.85)/.38,2.)),ol=exp(-pow((e+2.08)/.34,2.)); tr*=.55+.7*n3.r; c*=1.-.10*tr; gK*=1.-.38*tr; gR-=.14*tr; c*=1.-.15*ol*smoothstep(.40,.80,n3.r+.3*nz.g)-.05*ol;
     vec4 k1=texture2D(tC,P*.21),k2=texture2D(tC,Q*.17+.37); float cr=max(smoothstep(.35,1.,k1.r)*smoothstep(.66,.74,nz.r)*.75,smoothstep(.35,1.,k2.r)*.6*smoothstep(.66,.76,n2.r+.18*(nz.a-.5)))*(1.-far*.6),ja=texture2D(tC,P*.42).g*smoothstep(.76,.82,n2.g*.55+nz.g*.45)*smoothstep(-.1,-1.4,e); cr=max(cr,ja*.7);
     c=mix(c,vec3(.030,.028,.025),cr*.72*mix(1.,.5,far)); gR=mix(gR,.98,cr); gB*=1.-cr*.5;

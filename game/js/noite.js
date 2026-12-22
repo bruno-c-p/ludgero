@@ -38,10 +38,10 @@ void main(){ vec3 d=cameraPosition-position; float L=length(d); vec3 p=position+
 const V = [], rank = [];
 function farois(cam) {
   const n = nf[q], A = U.uFaP.value, D = U.uFaD.value, g = pt.geometry, P = g.attributes.position, C = g.attributes.aC, S = g.attributes.aV; rank.length = 0; let i = dyn;
-  if (U.uNight.value > .02) for (const v of G.cars) { if (v.boat || v.heli || v.bici || v.gone || v.dmg >= 1) continue; const on = v.m.u?.uHL ? v.m.u.uHL.value : v.drv || v.ai || v.rider ? 1 : 0; if (on < .05) continue; const d = Math.hypot(v.x - cam.x, v.z - cam.z); if (d > 260) continue; const s = Math.sin(v.yaw), c = Math.cos(v.yaw); rank.push([d - (v === G.P?.car ? 1e3 : 0) - 12 * clamp((s * (cam.x - v.x) + c * (cam.z - v.z)) / (d + 1)), v, s, c, on]); }
+  if (U.uNight.value > .02) for (const v of G.cars) { if (v.bici || v.gone || v.dmg >= 1) continue; const on = v.m.u?.uHL ? v.m.u.uHL.value : v.drv || v.ai || v.rider ? 1 : 0; if (on < .05) continue; const d = Math.hypot(v.x - cam.x, v.z - cam.z); if (d > 260) continue; const s = Math.sin(v.yaw), c = Math.cos(v.yaw); rank.push([d - (v === G.P?.car ? 1e3 : 0) - 12 * clamp((s * (cam.x - v.x) + c * (cam.z - v.z)) / (d + 1)), v, s, c, on]); }
   rank.sort((a, b) => a[0] - b[0]);
   for (let k = 0; k < NF; k++) {
-    const r = rank[k]; if (!r) { if (k < n) A[k].w = 0; continue; } const [, v, s, c, on] = r, fu = v.S.wb && !v.moto && v.kind !== 'trator', y = v.y + (v.moto ? .8 : .66), t = Math.sin(v.pitch), h = Math.cos(v.pitch);
+    const r = rank[k]; if (!r) { if (k < n) A[k].w = 0; continue; } const [, v, s, c, on] = r, fu = v.S.wb && !v.moto, y = v.y + (v.moto ? .8 : .66), t = Math.sin(v.pitch), h = Math.cos(v.pitch);
     if (k < n) { A[k].set(v.x + s * (v.hz - .1), y + t * v.hz, v.z + c * (v.hz - .1), on * (v.moto ? .6 : 1)); D[k].set(s * h, t, c * h, 2 * v.hz); }
     const l = v.moto ? 0 : fu ? .555 : v.hx * .6; for (const f of v.moto ? [0] : [-l, l]) for (const e of [1, -1]) { const z = e > 0 && fu ? 1.80 : (v.hz - .05) * e; P.setXYZ(i, v.x + s * z + c * f, y + t * z + (e < 0 ? .1 : 0), v.z + c * z - s * f); e > 0 ? C.setXYZW(i, on * 1.5, on * 1.35, on * 1.05, 1.5) : C.setXYZW(i, on * .55, on * .03, on * .015, .8); S.setXYZ(i, s * e, 0, c * e); i++; }
   }

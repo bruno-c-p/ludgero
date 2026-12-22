@@ -85,7 +85,7 @@ function apoio(x, z, y) {
     if (h <= lim && h > malha) malha = h;
   }
   if (malha > g) g = malha; for (const s of near(x, z)) if (s.top !== undefined && !s.tree && !s.pole && inside(s, x, z)) { let t = s.top; if (s.rh) t += s.rh * clamp(1 - Math.abs(-(x - s.x) * s.s + (z - s.z) * s.c) / s.hz); if (t <= lim && t > g && malha < t - 1.7) g = t; } // telhado sem malha
-  for (const v of caixas) if (!v.heli) { const a = Math.sin(v.yaw), b = Math.cos(v.yaw), X = x - v.x, Z = z - v.z, t = v.y + (v.boat ? .3 : v.m.h); if (t <= lim && t > g && Math.abs(X * b - Z * a) < v.hx + .1 && Math.abs(X * a + Z * b) < v.hz * .6) { g = t; sobre = v; } }
+  for (const v of caixas) { const a = Math.sin(v.yaw), b = Math.cos(v.yaw), X = x - v.x, Z = z - v.z, t = v.y + v.m.h; if (t <= lim && t > g && Math.abs(X * b - Z * a) < v.hx + .1 && Math.abs(X * a + Z * b) < v.hz * .6) { g = t; sobre = v; } }
   return g;
 }
 let sobre = null;
@@ -120,7 +120,7 @@ export function anda(p, dt, o = {}) {
     if (!solta(p.x, p.z, y, .35)) { chao = true; break; } p.x = lx; p.z = lz; p.y = y; { const h = apoio(lx, lz, y); if (h > y && invade(lx, lz, h, RAIO) <= FOLGA) { p.y = h; chao = true; break; } } // vão estreito demais para o corpo: fica apoiado na borda
   }
   const t = H(p.x, p.z); if (p.y < t - .02) { p.y = ground(p.x, p.z, p.y, true); chao = true; } if (chao) { R.queda = p.vy; p.vy = 0; }
-  R.chao = chao; R.sobre = null; if (chao) { R.piso = p.y; sobre = null; apoio(p.x, p.z, p.y); if (sobre && Math.abs(sobre.y + (sobre.boat ? .3 : sobre.m.h) - p.y) < .05) R.sobre = sobre; } else R.piso = Math.max(apoio(p.x, p.z, p.y), -1e9); return R;
+  R.chao = chao; R.sobre = null; if (chao) { R.piso = p.y; sobre = null; apoio(p.x, p.z, p.y); if (sobre && Math.abs(sobre.y + sobre.m.h - p.y) < .05) R.sobre = sobre; } else R.piso = Math.max(apoio(p.x, p.z, p.y), -1e9); return R;
 }
 
 // ---------- câmera ----------

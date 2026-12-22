@@ -20,7 +20,7 @@ export class Post {
       float R=(1.7+min(-p.z*.05,3.6))*uAb,o=0.;vec3 gi=vec3(0.);vec2 k=vec2(uP[0][0],uP[1][1])*.5*R/-p.z;
       for(int s=0;s<2;s++){float f=(float(s)+a)*HP;vec2 d=vec2(cos(f),sin(f));vec3 D=vec3(d,0.),E=normalize(cross(D,v)),q=n-E*dot(n,E);float ql=max(length(q),1e-4),cn=clamp(dot(q,v)/ql,-1.,1.),nn=sign(dot(D-v*dot(D,v),q))*acos(cn),H[2];
        for(int l=0;l<2;l++){float sd=l==0?1.:-1.,b0=cos(nn+sd*HP),h=b0;for(int i=0;i<NA;i++){float r=(float(i)+b)/float(NA);r=r*r;vec2 u=c0+sd*d*max(r*k,uPx*(1.5+float(i)));if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)break;vec3 w=vp(u)-p;float L=max(length(w),1e-3),c=dot(w,v)/L;h=max(h,mix(b0,c-.02,1.-smoothstep(R*.35,R,L)));
-         if(uGI>.01&&L<14.)gi+=min(texture2D(tC,u).rgb,vec3(5.))*max(dot(n,w)/L-.05,0.)/(1.+L*L*.10);}H[l]=acos(clamp(h,-1.,1.));}
+         if(uGI>.01&&L<14.)gi+=min(texture2D(tC,u).rgb,vec3(1.8))*max(dot(n,w)/L-.05,0.)/(1.+L*L*.10);}H[l]=acos(clamp(h,-1.,1.));}
        float h1=nn+min(H[0]-nn,HP),h0=nn+max(-H[1]-nn,-HP);o+=ql*.25*(arco(h1,nn,cn)+arco(h0,nn,cn));}
       gi*=uGI/float(NA*4);float Y=dot(gi,vec3(.3,.6,.1));gl_FragColor=vec4(clamp(o*.5,0.,1.),-p.z,Y,(gi.r-gi.b)/max(Y,1e-4));}`, { tD: T(), tC: T(), uIP: { value: new THREE.Matrix4() }, uP: { value: new THREE.Matrix4() }, uPx: { value: new THREE.Vector2() }, uRev: { value: 0 }, uGI: { value: 0 }, uAb: { value: 1 } }, { defines: { NA: [2, 3, 5][q] } });
     this.mbl = M(`uniform sampler2D t;uniform vec2 uPx;void main(){float z=texture2D(t,vUv).g;vec3 s=vec3(0.);float w=1e-4,q=.05+z*.03;for(int y=-2;y<2;y++)for(int x=-2;x<2;x++){vec4 c=texture2D(t,vUv+vec2(x,y)*uPx);float k=max(0.,1.-abs(c.g-z)/q);k+=1e-5;s+=c.rba*k;w+=k;}s/=w;gl_FragColor=vec4(s.x,z,s.y,s.z);}`, { t: T(), uPx: { value: new THREE.Vector2() } });

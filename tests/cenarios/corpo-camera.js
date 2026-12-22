@@ -1,4 +1,4 @@
-// tests/robo.sh 1 "" tests/cenarios/corpo-camera.js: câmera tapada, pedestres, parapente, saída de carro e corpo contra carro
+// tests/robo.sh 1 "" tests/cenarios/corpo-camera.js: câmera tapada, pedestres, saída de carro e corpo contra carro
 T.G.wt=1e9;const c=cena(60,-20,200),{THREE}=T,u=[];
 window.tapa=()=>{const C=T.cam.position,v=T.P.car,t=v?[v.x,v.y+1.35,v.z]:[T.P.x,T.P.y+1.5,T.P.z];const d=[C.x-t[0],C.y-t[1],C.z-t[2]],L=Math.hypot(...d),n=Math.ceil(L/.1);let r=0;const hit=(ox,oy)=>{for(let i=0;i<=n;i++){}};
  // raio central e 4 laterais na ponta da câmera contra a verdade
@@ -11,12 +11,11 @@ let perto=0;{const v=T.G.cars.find(v=>v.kind==='fusca'&&!v.ai);v.keep=1;P.x=v.x+
 let pe=0,pt=0;const pw={};P.x=20;P.z=-40;P.y=T.WW.ground(20,-40);for(let i=0;i<400;i++){T.run(1/10,1/30);for(const p of T.G.peds)if(!p.down&&p.D<45&&p.st!=='banco'&&!p.pose){pt++;const t=dentro(c,p.x,p.z,p.y);if(t){pe++;const k=[p.x|0,p.z|0,p.st];pw[k]=(pw[k]||0)+1}}}
 return 'a pé tapada '+tp+'/'+n+' | em veículo tapada '+ct+'/'+cv+', dentro do carro '+perto+' | pedestres dentro '+pe+'/'+pt+' '+JSON.stringify(Object.entries(pw).sort((a,b)=>b[1]-a[1]).slice(0,12))+JSON.stringify(on.slice(0,14))
 ---
-// parapente: salta do alto na direção de paredes, e voa; saída de carro colado na parede; carro parando em cima
-const c=cena(20,-40,170),{P,I,G,WW}=T,R=(()=>{let s=9;return()=>(s=s*16807%2147483647)/2147483647})();P.god=1;P.carona=null;if(P.car)P.exit(1);let v0=0,vd=0,lig=0;const o=[];
-for(let i=0;i<60;i++){const a=R()*6.28,r=110;P.x=20+Math.cos(a)*r;P.z=-40+Math.sin(a)*r;P.y=WW.H(P.x,P.z)+22+R()*20;P.yaw=Math.atan2(20-P.x,-40-P.z);P.vx=P.vz=0;P.launch();I.yaw=P.yaw;I.use=0;for(let k=0;k<420&&P.gl;k++){P.update(1/30,{...I,mx:0,mz:1,jump:0,use:0});v0++;const t=dentro(c,P.x,P.z,P.y);if(t){vd++;o.push([P.x|0,P.z|0,P.st])}}if(P.gl)P.close();else lig++}
+// saída de carro colado na parede; carro parando em cima
+const c=cena(20,-40,170),{P,I,G,WW}=T,R=(()=>{let s=9;return()=>(s=s*16807%2147483647)/2147483647})();P.god=1;P.carona=null;if(P.car)P.exit(1);const o=[];
 let s0=0,sd=0;const v=G.cars.find(v=>v.kind==='fusca'&&!v.ai);v.keep=1;for(let i=0;i<4000&&s0<120;i++){const a=R()*6.28,r=10+R()*100,x=20+Math.cos(a)*r,z=-40+Math.sin(a)*r,h=WW.H(x,z);if(WW.surf(x,z)===6||WW.collide(x,z,1,h+.3,h+1.7)||!WW.collide(x,z,2,h+.5,h+1.7))continue;v.x=x;v.z=z;v.y=WW.ground(x,z,h+1,true);v.yaw=R()*6.28;v.vx=v.vz=v.vf=0;P.car=v;P.exit();for(let k=0;k<20;k++)P.update(1/30,{...I,mx:0,mz:0,jump:0});s0++;if(dentro(c,P.x,P.z,P.y)){sd++;o.push(['saida',P.x|0,P.z|0])}}
 // anda contra o carro, pula em cima
 let a0=0,ad=0,alto=0;v.x=60;v.z=-20;v.y=WW.ground(60,-20);v.yaw=.4;for(let i=0;i<80;i++){const a=R()*6.28;P.x=v.x+Math.cos(a)*5;P.z=v.z+Math.sin(a)*5;P.y=WW.ground(P.x,P.z);P.vx=P.vz=P.vy=0;const y=Math.atan2(v.x-P.x,v.z-P.z);for(let k=0;k<70;k++){P.update(1/30,{...I,yaw:y,mx:0,mz:1,run:1,jump:i%2&&k%15===8?1:0});a0++;const s=Math.sin(v.yaw),C=Math.cos(v.yaw),X=P.x-v.x,Z=P.z-v.z;if(Math.abs(X*C-Z*s)<v.hx+.1&&Math.abs(X*s+Z*C)<v.hz+.1&&P.y+.3<v.y+v.m.h)ad++;if(P.y>v.y+v.m.h-.1&&P.vy===0)alto++}}
-return `parapente dentro ${vd}/${v0} pousos ${lig}/60 | saida do carro dentro ${sd}/${s0} | contra o carro dentro ${ad}/${a0}, em cima ${alto} `+JSON.stringify(o.slice(0,12))
+return `saida do carro dentro ${sd}/${s0} | contra o carro dentro ${ad}/${a0}, em cima ${alto} `+JSON.stringify(o.slice(0,12))
 ---
 T.run(1);let t=performance.now();for(let i=0;i<300;i++)T.run(1/30);return 'ms por quadro simulado '+((performance.now()-t)/300).toFixed(2)

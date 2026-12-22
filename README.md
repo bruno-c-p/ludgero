@@ -2,7 +2,7 @@
 
 <img src="game/img/capa.webp" alt="Capa do GTA São Ludgero" width="420">
 
-Mundo aberto 3D no navegador, feito em cima do mapa real de São Ludgero (SC). Ruas, prédios, rio e relevo vêm de dados reais. É um sandbox livre: anda, dirige, voa, navega e explora. Tem polícia, trânsito, barco, moto, bicicleta, helicóptero e parapente. O que mudou em cada versão está no [CHANGELOG.md](CHANGELOG.md) e o padrão de estilo no [PADRAO.md](PADRAO.md).
+Mundo aberto 3D no navegador, feito em cima do mapa real de São Ludgero (SC). Ruas, prédios, rio e relevo vêm de dados reais. É um sandbox livre: anda, dirige, voa, navega e explora. Tem polícia, trânsito, barco, moto, bicicleta e helicóptero. O que mudou em cada versão está no [CHANGELOG.md](CHANGELOG.md) e o padrão de estilo no [PADRAO.md](PADRAO.md).
 
 Projeto de fã, sem ligação com a Rockstar Games, a prefeitura ou qualquer empresa.
 
@@ -19,7 +19,7 @@ Abre http://localhost:8000 no computador, com teclado e mouse ou controle. Se tr
 
 ## Jogar com amigos
 
-Na versão publicada, o menu tem a aba **Com amigos**: escolhe apelido e pessoa, cria a sala e manda o link. Cabem 12 por sala. Todos se veem a pé, em qualquer veículo e de parapente; dá para pegar carona (F no carro do amigo), conversar (Enter) e a hora e o clima são os mesmos. Na sala, abrir o menu de pausa não para o mundo. Trânsito, carros parados, pedestres, vacas e polícia são os mesmos para todos; a polícia só persegue quem aprontou.
+Na versão publicada, o menu tem a aba **Com amigos**: escolhe apelido e pessoa, cria a sala e manda o link. Cabem 12 por sala. Todos se veem a pé, e em qualquer veículo; dá para pegar carona (F no carro do amigo), conversar (Enter) e a hora e o clima são os mesmos. Na sala, abrir o menu de pausa não para o mundo. Trânsito, carros parados, pedestres, vacas e polícia são os mesmos para todos; a polícia só persegue quem aprontou.
 
 O servidor fica em `servidor/`: um Worker da Cloudflare que serve a pasta `game/` e um Durable Object por sala. Para rodar no computador, com node 22:
 
@@ -42,7 +42,7 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 | F, E | entrar e sair de veículo, falar com as pessoas |
 | Clique, botão direito, Q | soco ou tiro, mirar, trocar de arma |
 | Enter | falar com a sala |
-| R, H, C, M, P | rádio, buzina, câmera, mapa, pausa |
+| H, C, M, P | buzina, câmera, mapa, pausa |
 
 ## Código
 
@@ -56,6 +56,7 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 | `piso.js` | asfalto, lajota, calçada de cada dono, meio-fio, rampas, bueiros e pintura |
 | `mobiliario.js` | placas, lixeiras, cestos, pontos de ônibus, bancos, padrões de luz e enfeite dos postes |
 | `buildings.js`, `landmarks.js` | prédios comuns; igreja, pórtico, Morro da Cruz e outros pontos |
+| `noite.js` | luz dos postes e faróis, clarão das lâmpadas, vista que se acostuma ao escuro |
 | `veg.js`, `sky.js`, `post.js`, `fx.js` | vegetação, céu e hora do dia, pós-processamento, partículas e chuva |
 | `corpo.js` | corpo de quem anda: bate e pisa na malha desenhada; também a vista livre da câmera |
 | `chars.js`, `player.js` | corpos e animação; jogador |
@@ -69,7 +70,7 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 | `sombra.js`, `veg_*.js`, `versao.js` | sombras em cascata; partes da vegetação; número da versão |
 | `rede.js`, `vivos.js`, `remoto.js` | multiplayer: jogadores e veículos deles; trânsito, pedestres e vacas em comum; suavização do que chega |
 | `sala.js`, `../sala.css` | aba "Com amigos" e conversa |
-| `ui.js`, `audio.js` | HUD, minimapa e mapa; sons e rádio |
+| `ui.js`, `audio.js` | HUD, minimapa e mapa; sons |
 | `menu.js`, `../menu.css` | carregamento, menu principal, pausa e abas: aparência, teclado e controle |
 
 O mundo é um quadrado de 8192 m, em metros, com a origem na Igreja Matriz: `x` cresce para leste e `z` para sul.
@@ -108,7 +109,7 @@ O robô de colisão solta o jogador em volta da Matriz e nos telhados, anda, cor
 ```sh
 tests/robo.sh "1 2 3"                                    # entorno da praça, três sorteios
 tests/robo.sh 1 "partidas:400,cx:14,cz:-3,raio:30"       # só a igreja
-tests/robo.sh 1 "" tests/cenarios/corpo-camera.js        # e também câmera, parapente, pedestres e carros
+tests/robo.sh 1 "" tests/cenarios/corpo-camera.js        # e também câmera, pedestres e carros
 ```
 
 ## O que ainda não é fiel

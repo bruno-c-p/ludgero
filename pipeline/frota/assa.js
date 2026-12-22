@@ -1,11 +1,13 @@
-// Assa o Fusca: calcula as superfícies, tira os triângulos que não mudam nada a olho nu e grava game/data/frota/fusca.bin.
-// npm i && npm run assa
-import { writeFileSync, mkdirSync } from 'node:fs'; import { gzipSync } from 'node:zlib'; import { MeshoptSimplifier as MS } from 'meshoptimizer'; import { carro } from './fusca.js'; import { junta, espelha } from './geo.js'; await MS.ready;
-// material: [cor sRGB, rugosidade, metal, verniz, tipo, opacidade]. Tipos: 0 comum, 1 pintura, 2 farol, 3 lanterna vermelha, 4 pisca, 6 roda, 7 placa, 8 lente
+// Assa os carros: calcula as superfícies, tira os triângulos que não mudam nada a olho nu e grava game/data/frota/<carro>.bin.
+// npm i && npm run assa            os dois; npm run assa -- gol   só um
+import { writeFileSync, mkdirSync } from 'node:fs'; import { gzipSync } from 'node:zlib'; import { MeshoptSimplifier as MS } from 'meshoptimizer'; import { junta, espelha } from './geo.js'; await MS.ready;
+const CARROS = ['fusca', 'gol'], quais = process.argv.slice(2).filter(x => CARROS.includes(x));
+// material: [cor sRGB, rugosidade, metal, verniz, tipo, opacidade]. Tipos: 0 comum, 1 pintura, 2 farol, 3 lanterna vermelha, 4 pisca, 5 mostrador, 6 roda, 7 placa, 8 lente, 9 ré
 const T = {
-  pintura: [0xffffff, .42, 0, 1, 1], pinturaDentro: [0xffffff, .42, 0, 1, 1], cromo: [0xe4e7ea, .07, 1, 0, 0], borracha: [0x2a2b2e, .62, 0, 0, 0], preto: [0x26272a, .55, 0, 0, 0], fundo: [0x0c0c0d, 1, 0, 0, 0], forro: [0x9b9382, .95, 0, 0, 0], painel: [0x25221d, .7, 0, 0, 0],
-  banco: [0x33271f, .5, 0, 0, 0], esmalte: [0x0c5a33, .25, 0, 1, 0], espelho: [0xffffff, .02, 1, 0, 0], refletor: [0xe9ebed, .12, 1, 0, 2], lampada: [0xfff2d8, .3, 0, 0, 2], ambar: [0xe06a08, .16, 0, 1, 4], vermelho: [0xa30b0b, .16, 0, 1, 3], placa: [0xffffff, .4, 0, 0, 7],
-  pneu: [0x26282b, .92, 0, 0, 6], roda: [0xb9bdc0, .38, .35, .5, 6], vidro: [0x0f1a17, .02, 0, 1, 0, .28], lente: [0xffffff, .06, 0, 1, 8, .28] }, TRANSP = ['vidro', 'lente'];
+  pintura: [0xffffff, .42, 0, 1, 1], pinturaDentro: [0xffffff, .42, 0, 1, 1], dobra: [0xffffff, .42, 0, 1, 1], cromo: [0xe4e7ea, .07, 1, 0, 0], borracha: [0x2a2b2e, .62, 0, 0, 0], preto: [0x26272a, .55, 0, 0, 0], fundo: [0x0c0c0d, 1, 0, 0, 0], forro: [0x9b9382, .95, 0, 0, 0], painel: [0x25221d, .7, 0, 0, 0],
+  banco: [0x33271f, .5, 0, 0, 0], esmalte: [0x0c5a33, .25, 0, 1, 0], espelho: [0xffffff, .02, 1, 0, 0], refletor: [0xe9ebed, .12, 1, 0, 2], lampada: [0xfff2d8, .3, 0, 0, 2], ambar: [0xe06a08, .16, 0, 1, 4], vermelho: [0x8c0909, .16, 0, 1, 3], placa: [0xffffff, .4, 0, 0, 7],
+  pneu: [0x26282b, .92, 0, 0, 6], roda: [0xb9bdc0, .38, .35, .5, 6], vidro: [0x0f1a17, .02, 0, 1, 0, .28], lente: [0xffffff, .06, 0, 1, 8, .28],
+  vidroG: [0x0c1110, .02, 0, 1, 0, .55], farolG: [0xd9d3bd, .30, .6, 0, 2], vidroF: [0x16211d, .02, 0, 1, 0, .24], verniz: [0x08090a, .12, 0, 1, 0], plastico: [0x1d1e20, .68, 0, 0, 0], grade: [0x222427, .45, 0, .3, 0], re: [0xd9d6d0, .14, 0, 1, 9], ambarT: [0x9c3a08, .16, 0, 1, 4], escape: [0x6a6661, .45, .8, 0, 0], mostrador: [0xb9b6a8, .5, 0, 0, 5], liga: [0x4d5055, .34, .55, .6, 6], disco: [0x77736e, .4, .8, 0, 0], cromoR: [0xc9ccd0, .2, 1, 0, 0] }, TRANSP = ['vidro', 'vidroF', 'vidroG', 'lente'];
 // junta tudo num só conjunto de vértices, fundindo os iguais
 function solda(ms) {
   const K = new Map(), P = [], N = [], C = [], I = [], X = []; for (const [nome, m] of ms) {
@@ -22,16 +24,19 @@ function alivia(m, erro, peso, trava = 1) {
   const e = MS.getScale(m.P, 3); const [I] = MS.simplifyWithAttributes(m.I, m.P, 3, m.N, 3, [peso, peso, peso], trava ? m.X : null, 0, erro / e, []); const M = new Map(), P = [], N = [], C = [], J = [];
   for (const i of I) { let j = M.get(i); if (j === undefined) { j = P.length / 3; M.set(i, j); P.push(...m.P.subarray(i * 3, i * 3 + 3)); N.push(...m.N.subarray(i * 3, i * 3 + 3)); C.push(...m.C.subarray(i * 8, i * 8 + 8)); } J.push(j); } return { P, N, C, I: J, antes: m.I.length / 3 };
 }
-const pecas = [], gira = m => ({ V: m.V.map(q => ({ ...q, p: [-q.p[0], q.p[1], -q.p[2]], n: [-q.n[0], q.n[1], -q.n[2]] })), T: m.T }), anda = (m, x, y, z) => ({ V: m.V.map(q => ({ ...q, p: [q.p[0] + x, q.p[1] + y, q.p[2] + z] })), T: m.T });
+let pecas = []; const gira = m => ({ V: m.V.map(q => ({ ...q, p: [-q.p[0], q.p[1], -q.p[2]], n: [-q.n[0], q.n[1], -q.n[2]] })), T: m.T }), anda = (m, x, y, z) => ({ V: m.V.map(q => ({ ...q, p: [q.p[0] + x, q.p[1] + y, q.p[2] + z] })), T: m.T });
 const poe = (nome, ms, erro, peso, trava) => { const m = alivia(solda(ms), erro, peso, trava); pecas.push([nome, m]); console.log(nome.padEnd(10), m.antes, '->', m.I.length / 3, 'triângulos,', m.P.length / 3, 'vértices'); };
-const ERRO = process.env.ERRO ? process.env.ERRO.split(',').map(Number) : [.0004, .0015, .008], PESO = process.env.PESO ? process.env.PESO.split(',').map(Number) : [.005, .005, .008];
+const ERRO0 = process.env.ERRO ? process.env.ERRO.split(',').map(Number) : [.0004, .0015, .008], PESO0 = process.env.PESO ? process.env.PESO.split(',').map(Number) : [.005, .005, .008];
+for (const nomeC of quais.length ? quais : CARROS) {
+const { carro, ALIVIO = {} } = await import(`./${nomeC}.js`), solta = ALIVIO.solta, ERRO = ALIVIO.erro || ERRO0, PESO = ALIVIO.peso || PESO0; pecas = []; console.log('---', nomeC);
 for (const n of [0, 1, 2]) {
   const c = carro(n), e = Object.entries(c.corpo), r = Object.entries(c.roda), op = e.filter(x => !TRANSP.includes(x[0])), tr = e.filter(x => TRANSP.includes(x[0])), X = c.eixo;
-  if (n < 2) { poe('corpo' + n, op, ERRO[n], PESO[n]); poe('roda' + n, r, ERRO[n], PESO[n]); }
+  if (n < 2) { poe('corpo' + n, op, ERRO[n], PESO[n], solta ? 0 : 1); poe('roda' + n, r, ERRO[n], PESO[n]); }
   if (n) poe('inteiro' + n, [...op, ...r.flatMap(([k, m]) => [[X.xd, X.zd], [X.xt, X.zt]].flatMap(([x, z]) => [[k, anda(m, x, X.r, z)], [k, anda(gira(m), -x, X.r, z)]]))], ERRO[n] * (n < 2 ? 2.4 : 1), PESO[n], 0);
   poe('vidro' + n, tr, ERRO[n], PESO[n]);
 }
 // arquivo: tamanho do cabeçalho, cabeçalho JSON, e para cada peça posição int16x4, normal int16x4, cor u8x4, propriedades u8x4, índice
 const L = 2.3, h = [], bl = []; let o = 0; const guarda = a => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength), r = o; bl.push(b); o += b.length; const s = (4 - o % 4) % 4; if (s) { bl.push(Buffer.alloc(s)); o += s; } return r; };
 for (const [nome, m] of pecas) { const n = m.P.length / 3, p = new Int16Array(n * 4), q = new Int16Array(n * 4), c = new Uint8Array(n * 4), a = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { p[i * 4 + k] = Math.round(m.P[i * 3 + k] / L * 32767); q[i * 4 + k] = Math.round(m.N[i * 3 + k] * 32767); } for (let k = 0; k < 4; k++) { c[i * 4 + k] = m.C[i * 8 + k]; a[i * 4 + k] = m.C[i * 8 + 4 + k]; } } h.push({ nome, n, ni: m.I.length, p: guarda(p), q: guarda(q), c: guarda(c), a: guarda(a), i: guarda(n < 65536 ? new Uint16Array(m.I) : new Uint32Array(m.I)) }); }
-const j = Buffer.from(JSON.stringify({ L, eixo: carro(2).eixo, pecas: h })), f = Buffer.alloc((4 - (j.length + 4) % 4) % 4, 32), t = Buffer.alloc(4); t.writeUInt32LE(j.length + f.length); const dir = new URL('../../game/data/frota/', import.meta.url); mkdirSync(dir, { recursive: true }); const tudo = Buffer.concat([t, j, f, ...bl]); const gz = gzipSync(tudo, { level: 9 }); writeFileSync(new URL('fusca.bin', dir), tudo); console.log((tudo.length / 1e6).toFixed(2), 'MB na memória,', (gz.length / 1e6).toFixed(2), 'MB no arquivo');
+const j = Buffer.from(JSON.stringify({ L, eixo: carro(2).eixo, pecas: h })), f = Buffer.alloc((4 - (j.length + 4) % 4) % 4, 32), t = Buffer.alloc(4); t.writeUInt32LE(j.length + f.length); const dir = new URL('../../game/data/frota/', import.meta.url); mkdirSync(dir, { recursive: true }); const tudo = Buffer.concat([t, j, f, ...bl]); const gz = gzipSync(tudo, { level: 9 }); writeFileSync(new URL(nomeC + '.bin', dir), tudo); console.log((tudo.length / 1e6).toFixed(2), 'MB na memória,', (gz.length / 1e6).toFixed(2), 'MB no arquivo');
+}

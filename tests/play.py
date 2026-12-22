@@ -10,7 +10,7 @@ out=sys.argv[1]; js=[(RAIZ/'tests/bot.js').read_text()+';T.resume();T.run(.2);re
 with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME'),args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']); g=b.new_page(viewport=dict(width=W,height=H))
   g.on('console',lambda m:None if 'ReadPixels' in m.text or '404' in m.text else print('>',m.text[:900])); g.on('pageerror',lambda e:print('ERR',str(e)[:900]))
-  g.goto(f'http://127.0.0.1:{S.server_port}/index.html?test=1&q={os.environ.get('Q','1')}'); g.wait_for_function('window.READY',timeout=90000)
+  g.goto(f'http://127.0.0.1:{S.server_port}/index.html?test=1&q={os.environ.get('Q','1')}'); g.wait_for_function('window.READY',timeout=300000)
   for i,j in enumerate(js):
     t=time.time()
     try: r=g.evaluate('(()=>{'+j+'})()')

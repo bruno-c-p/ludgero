@@ -1,7 +1,7 @@
 // Piso da cidade: campo de distância das ruas, lotes da calçada, rebaixos de garagem, meio-fio com espessura,
 // pavimentos (asfalto, lajota, calçadas de cada dono) e tudo que fica pintado ou encaixado no chão.
 import { THREE, U, Geo, hex, clamp, lerp, sstep, hash2, rng, std, dataTex, pbrTex, fbm, vor, pnoise, canvasTex } from './core.js';
-import { W, H, surf, along, normalAt } from './world.js';
+import { W, H, surf, along, normalAt } from './world.js'; import { uPq, praça } from './praca_chao.js';
 
 // ---------- texturas ----------
 const s3 = Math.sqrt(3), md = (a, n) => ((a % n) + n) % n;
@@ -68,9 +68,9 @@ export function acesso(r, d) { const [x, z, tx, tz] = along(r, d); for (const s 
 
 // ---------- malhas ----------
 // divide sempre pelo meio as arestas de mais de 5,7 m (0,8 m onde lim() disser); a regra só olha a aresta, então vizinhos continuam colados
-export function refina(P, I, lim, max = 6) {
+export function refina(P, I, lim, max = 6, mn = .64) {
   const F = []; // triângulo sem aresta para dividir está pronto e não volta para a fila
-  for (let g = 0; g < max; g++) { const mid = new Map(), O = [], nI = I.length; let mudou = 0; const M = (a, b) => { const k = a < b ? a * 4194304 + b : b * 4194304 + a; let m = mid.get(k); if (m === undefined) { const dx = P[a * 2] - P[b * 2], dz = P[a * 2 + 1] - P[b * 2 + 1], l = dx * dx + dz * dz, x = P[b * 2] + dx / 2, z = P[b * 2 + 1] + dz / 2; if (l > .64 && (l > 32.5 || lim(x, z))) { m = P.length / 2; P.push(x, z); mudou = 1; } else m = -1; mid.set(k, m); } return m; };
+  for (let g = 0; g < max; g++) { const mid = new Map(), O = [], nI = I.length; let mudou = 0; const M = (a, b) => { const k = a < b ? a * 4194304 + b : b * 4194304 + a; let m = mid.get(k); if (m === undefined) { const dx = P[a * 2] - P[b * 2], dz = P[a * 2 + 1] - P[b * 2 + 1], l = dx * dx + dz * dz, x = P[b * 2] + dx / 2, z = P[b * 2 + 1] + dz / 2; if (l > mn && (l > 32.5 || lim(x, z))) { m = P.length / 2; P.push(x, z); mudou = 1; } else m = -1; mid.set(k, m); } return m; };
     for (let i = 0; i < nI; i += 3) { let a = I[i], b = I[i + 1], c = I[i + 2], x = M(a, b), y = M(b, c), z = M(c, a); const q = (x >= 0) + (y >= 0) + (z >= 0); if (!q) { F.push(a, b, c); continue; } if (q === 3) { O.push(a, x, z, x, b, y, z, y, c, x, y, z); continue; }
       if (q === 1) { while (x < 0) [a, b, c, x, y, z] = [b, c, a, y, z, x]; O.push(a, x, c, x, b, c); } else { while (z >= 0) [a, b, c, x, y, z] = [b, c, a, y, z, x]; O.push(x, b, y, a, x, y, a, y, c); } }
     I = O; if (!mudou) break; } for (const i of I) F.push(i); return F;
@@ -171,8 +171,22 @@ export function materiais(T) {
     if(ty==6){ float tl=exp(-pow((v-1.2+.35*(n2.r-.5))/.34,2.)); gr=clamp(1.-tl*1.1+.5*(n3.r-.5),0.,1.); c=mix(texture(uPm,vec3(p*.5,7.)).rgb*vec3(.42,.36,.28),vec3(.30,.255,.19)*(.7+.6*n3.a),.6); }
     vec3 gv=capim(P)*(.75+.6*n3.a); c=mix(c,gv,gr*.92); gR=mix(gR,.97,gr); gB+=gr*(texture2D(tC,P*2.3).ab-.5)*.7*fin; c=mix(c,vec3(.15,.13,.10),jt*(1.-gr)*(la==0?.62:.15));
     pud=smoothstep(.55,.64,n2.r*.45+nz.g*.35+n3.g*.2)*(1.-gr); gK=1.05*fin+.15; diffuseColor.rgb=c;`, { vp: 'attribute vec2 aS,aB; varying vec2 vS; flat varying vec2 vB;', vb: 'vS=aS; vB=aB;', fp: 'varying vec2 vS; flat varying vec2 vB;' });
-  // trilhas da praça: paver cor de areia
-  M.foot = matPiso(T, 'foot', `escR(2,P); vec4 nn=mB; gB=(nn.xy*2.-1.)*1.3; gR=mA.a; vec3 c=rel(2)*vec3(.30,.255,.205)*mix(1.,mB.b,.8)*(.74+.5*nz.r)*(.84+.32*n2.a); float jt=smoothstep(.45,.30,nn.a)*dt; c=mix(c,capim(P),jt*smoothstep(.52,.66,n3.r)); c*=1.-.25*texture2D(tC,P*.37).b*dt; pud=smoothstep(.54,.64,n2.r*.5+nz.g*.5); diffuseColor.rgb=c;`);
+  // praça: lajota sextavada gasta, junta com musgo, areia e folha no pé da guia, grama entrando pela borda
+  const pq = { u: { uPq }, fp: `uniform sampler2D uPq; vec4 mCor=vec4(1.); vec2 pqd(vec2 p){ vec2 q=(p-vec2(${praça.x0}.,${praça.z0}.))/vec2(${praça.lx}.,${praça.lz}.); if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) return vec2(3.,0.); vec2 t=texture2D(uPq,q).rg; return vec2((t.r-.5)*6.,t.g*8.5); }`, m: { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 } };
+  const canto = `float sujo=smoothstep(.42,.02,bd+(n3.r-.5)*.5); vec3 ar=vec3(.27,.225,.165)*(.7+.6*n3.a); c=mix(c,ar,sujo*.6*smoothstep(.25,.7,nz.a+.25)); vec2 fp=P*mat2(.8,.6,-.6,.8); vec4 fc=texture(uPm,vec3(fp*MS[28],28.)); float fa=texture(uPn,vec3(fp*MS[28],28.)).b*dt; float fm=smoothstep(.70,.80,n3.b*.55+texture2D(uNoise,P*.63).g*.35+sujo*.12); fa=smoothstep(.4,.6,fa*fm); c=mix(c,mix(vec3(dot(fc.rgb,vec3(.4))),fc.rgb,.6)*vec3(.80,.78,.66),fa); gB*=1.-fa*.7; gR=mix(gR,.85,fa);
+    float gi=smoothstep(.16,.0,bd-.07+(n3.g-.62)*.34+(texture2D(uNoise,P*1.7).r-.5)*.12)*dt; c=mix(c,capim(P)*(.75+.6*n3.a),gi); gR=mix(gR,.97,gi);`;
+  M.foot = matPiso(T, 'foot', `vec2 pd=pqd(P); float bd=abs(pd.x),vaga=step(2.6,pd.y)*step(pd.y,3.4); vec2 rp=mat2(.7531,-.6579,.6579,.7531)*P; esc(10,rp); vec4 nn=mB; vec2 q10=rp*MS[10]; gR=mA.a; vec3 c=rel(10); c=mix(vec3(dot(c,vec3(.33))),c,.55)*vec3(.262,.246,.215)*mix(1.,mB.b,.9)*(.70+.56*nz.r)*(.80+.38*n2.a); gB=mat2(.7531,.6579,-.6579,.7531)*(nn.xy*2.-1.)*1.45;
+    vec2 ce=hs2(floor(q10*vec2(4.,3.5))+13.); c*=.90+.20*ce.x; // cada lajota de uma fornada
+    float jt=smoothstep(.40,.16,nn.a)*(1.-smoothstep(28.,75.,cd)); float mu=smoothstep(.40,.62,n3.r*.5+nz.g*.45+.12*smoothstep(1.4,.1,bd)); c=mix(c,mix(vec3(.105,.088,.066),capim(P)*vec3(.62,.72,.5),mu),jt*.82); c=mix(c,c*vec3(.74,.80,.62),smoothstep(.52,.72,n2.g*.55+nz.b*.45)*.55);
+    vec4 k2=texture2D(tC,P*.17+.21); c*=1.-.26*k2.b*smoothstep(.45,.62,nz.a); float tr=texture2D(tC,P*.33).r*step(.90,ce.y); c*=1.-.55*tr*dt; c*=mix(1.,1.-.45*smoothstep(.55,.75,texture2D(uNoise,P*.31).a*.6+n3.g*.4),vaga);
+    c*=1.+.12*smoothstep(1.,2.8,bd)*(1.-vaga)*smoothstep(.4,.6,nz.r); // onde o povo pisa fica mais claro
+    ${canto} pud=smoothstep(.53,.63,n2.r*.5+nz.g*.5)*(1.-gi); diffuseColor.rgb=c;`, pq);
+  // calçada da praça: ladrilho cinza quadriculado, com a faixa tátil vermelha corrida
+  M.ladrilho = matPiso(T, 'ladr', `vec2 pd=pqd(P); float bd=abs(pd.x); vec2 rp=mat2(.7531,-.6579,.6579,.7531)*P,o=vec2(dot(P-vec2(65.8,-38.5),vec2(-.7531,-.6579)),dot(P-vec2(65.8,-38.5),vec2(-.6579,.7531))); esc(15,o*1.3); vec4 nn=mB; float px=fwidth(o.x)+fwidth(o.y),fin=1.-smoothstep(.012,.05,px); vec2 tl=floor(o/.2),tq=(fract(o/.2)-.5)*.2,gq=(fract(o/.05)-.5)*.05; vec2 h=hs2(tl+7.); float verm=step(abs(o.y-10.75),.2)*step(o.x,93.);
+    vec3 c=rel(15)*mix(1.,nn.b,.8)*mix(vec3(.205,.200,.192),vec3(.40,.125,.085),verm)*(.84+.32*h.x)*(.78+.42*nz.r)*(.86+.28*n2.a); gR=.9; gB=(nn.xy*2.-1.)*.8;
+    float sul=smoothstep(.0205,.0235,max(abs(gq.x),abs(gq.y))),jun=smoothstep(.0955,.0985,max(abs(tq.x),abs(tq.y))); if(verm>.5){ vec2 bq=(fract(o/.05)-.5)*.05; float r=length(bq); sul=smoothstep(.012,.017,r)*.5; gB+=normalize(bq+1e-5)*smoothstep(.008,.013,r)*(1.-smoothstep(.015,.018,r))*.9*fin; } else { vec2 s=step(vec2(.018),abs(gq))*sign(gq); gB+=s*.55*fin; } c*=1.-sul*.42*fin; float mu=smoothstep(.45,.65,n3.r*.55+nz.g*.45); c=mix(c,mix(vec3(.10,.085,.065),capim(P)*.7,mu),jun*fin*.8);
+    gB+=(h-.5)*.05*fin; vec4 k2=texture2D(tC,P*.21+.4); c*=1.-.3*k2.b*smoothstep(.42,.62,nz.a); c=mix(c,c*vec3(.72,.78,.62),smoothstep(.55,.72,n2.g*.5+nz.b*.5)*.5);
+    ${canto} pud=smoothstep(.55,.64,n2.r*.5+nz.g*.5)*(1.-gi); diffuseColor.rgb=c;`, pq);
   // guia: pedra de concreto de 1 m, com lasca na quina, cal ou tinta amarela gasta mostrando o concreto
   M.curb = matPiso(T, 'curb', `
     float x=vK.x,t=vK.y,sd=vK.w,px=fwidth(x)+fwidth(t),fin=1.-smoothstep(.02,.10,px); float xs=x+sd*7.+(texture2D(uNoise,vec2(x*.7,sd)).r-.5)*.03,id=floor(xs),fj=abs(fract(xs)-.5); vec2 h=hs2(vec2(id,sd*511.)); vec2 q=vec2(x,t*1.25)+h*3.; esc(15,q); vec4 nn=mB; float a15=mB.a; vec3 k0=rel(15); esc(0,q*1.7); vec3 c=mix(k0,rel(0),.6)*vec3(.330,.312,.280)*(.76+.42*h.x)*mix(1.,nn.b,.7); gB=(nn.xy*2.-1.)*1.2+(mB.xy*2.-1.)*.8;

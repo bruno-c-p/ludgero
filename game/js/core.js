@@ -13,7 +13,7 @@ export const pick = (r, a) => a[Math.floor(r() * a.length)];
 
 export const U = {
   uTime: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color() }, uFog: { value: new THREE.Color() }, uFogSun: { value: new THREE.Color() },
-  uFogD: { value: 0.00012 }, uNight: { value: 0 }, uWet: { value: 0 }, uLamp: { value: null }, uLampB: { value: new THREE.Vector4() }, uVit: { value: null }, uNoise: { value: null }, uWind: { value: 1 }, uMist: { value: 0 }, uBounce: { value: new THREE.Color() }, uBounceP: { value: new THREE.Color() }, uExp: { value: 1 }, uXmas: { value: 1 }, uPos: { value: null }, uFaN: { value: 6 }, uFaP: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) }, uFaD: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) }, uPm: { value: null }, uPn: { value: null },
+  uFogD: { value: 0.00012 }, uNight: { value: 0 }, uWet: { value: 0 }, uLamp: { value: null }, uLampB: { value: new THREE.Vector4() }, uVit: { value: null }, uNoise: { value: null }, uWind: { value: 1 }, uMist: { value: 0 }, uBounce: { value: new THREE.Color() }, uBounceP: { value: new THREE.Color() }, uExp: { value: 1 }, uXmas: { value: 1 }, uPos: { value: null }, uFaN: { value: 6 }, uFun: { value: 0 }, uFaP: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) }, uFaD: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) }, uPm: { value: null }, uPn: { value: null },
 };
 const PARS = `
 varying vec3 vWP;

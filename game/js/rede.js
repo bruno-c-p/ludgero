@@ -1,7 +1,7 @@
 // Multiplayer: conversa com a sala (servidor/src/sala.js), desenha os amigos e combina de quem é cada veículo.
 // Cada navegador simula o próprio jogador e os veículos que usou por último; o resto chega pronto e é só suavizado.
 // A cidade viva (trânsito, carros parados, pedestres, vacas, polícia) fica em vivos.js.
-import { THREE, clamp, wrapA } from './core.js'; import { H, ground, collide, surf } from './world.js'; import { G, Veh } from './veh.js'; import { Human } from './chars.js'; import { monta } from './montaria.js'; import { mkArma } from './player.js'; import { fx } from './fx.js'; import { sfx } from './audio.js'; import { ui } from './ui.js'; import { nasce } from './praca.js'; import { Fila, deOutro, chegaCarro, ESTADO, corDe, agora, r2, r3, linha } from './remoto.js'; import { empurra } from './fisica.js'; import { vivos } from './vivos.js';
+import { THREE, clamp, wrapA } from './core.js'; import { H, ground, collide, surf } from './world.js'; import { G, Veh } from './veh.js'; import { Human } from './chars.js'; import { monta } from './montaria.js'; import { mkArma } from './player.js'; import { fx } from './fx.js'; import { sfx } from './audio.js'; import { ui } from './ui.js'; import { nasce } from './praca.js'; import { Fila, deOutro, chegaCarro, ESTADO, corDe, agora, r2, r3, linha } from './remoto.js'; import { empurra } from './fisica.js'; import { vivos } from './vivos.js'; import { fora } from './corpo.js';
 export const PROTO = 2;
 const RITMO = 1 / 12, V = new THREE.Vector3(), $ = i => document.getElementById(i);
 const CORES = ['#ff5c8f', '#4fd18b', '#5cb8ff', '#ffc53d', '#c792ff', '#ff8a4c', '#5ee0d8', '#e6e36a', '#ff7ad9', '#9ad14f', '#8fa8ff', '#ffb0a0']; const cor = i => CORES[(i - 1) % CORES.length];
@@ -29,7 +29,7 @@ class Amigo { // entra em G.peds, então soco, tiro, trânsito e buzina já enxe
       const v = this.car; this.x = v.x; this.y = v.y; this.z = v.z; this.yaw = v.yaw; this.D = Math.hypot(this.x - P.pos[0], this.z - P.pos[2]); g.visible = this.D < 260 && (aberto(v) || this.D < 45);
       if (g.visible && (this.lugar || aberto(v))) { if (v.moto) monta(this.h, v, this.lugar, dt, this.lugar ? 1 : this.sobe = Math.min(1, (this.sobe || 0) + dt / .95)); else { senta(v, this.lugar, g); this.h.update(dt, 'sit', 0, { steer: this.lugar ? 0 : v.steer, lugar: v.m.lugares?.[this.lugar] }); } } // o motorista de carro fechado é posto por Veh.motorista
     } else {
-      [this.x, this.y, this.z, this.yaw] = a; this.D = Math.hypot(this.x - P.pos[0], this.z - P.pos[2]); const parado = e[1] > .35, st = parado && (this.st === 'walk' || this.st === 'run') ? 'idle' : this.st; g.visible = this.D < 320; g.rotation.set(0, this.yaw, 0); g.position.set(this.x, this.y, this.z); if (this.D < 200) this.h.update(dt, st, a[4], { pitch: a[5] });
+      [this.x, this.y, this.z, this.yaw] = a; this.D = Math.hypot(this.x - P.pos[0], this.z - P.pos[2]); const parado = e[1] > .35, st = parado && (this.st === 'walk' || this.st === 'run') ? 'idle' : this.st; g.visible = this.D < 320; if (this.D < 45 && this.st !== 'swim' && this.st !== 'glide' && this.st !== 'down') { const q = fora(this.x, this.z, this.y); if (q) [this.x, this.z] = q; } g.rotation.set(0, this.yaw, 0); g.position.set(this.x, this.y, this.z); if (this.D < 200) this.h.update(dt, st, a[4], { pitch: a[5] });
     }
   }
   // o ar cortado e, se acertou alguém que não sou eu, o baque: a mesma conta de Player.hit

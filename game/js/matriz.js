@@ -1,7 +1,7 @@
 // Igreja Matriz e torre, conferidas na rua: fachada de telhado dobrado com lâminas de pedra, átrio coberto, muros de pedra que descem
 // com o telhado, nave de vitrais estreitos, varandas laterais, torre de quatro cantos dobrados com sinos, e o interior de verdade.
 // x = direita de quem olha da praça, z = para a avenida, y = 0 no piso da igreja.
-import { THREE, U, lerp, hex, rng, Geo, std } from './core.js'; import { kit } from './centro.js'; import { praçaMundo } from './praca.js';
+import { THREE, U, lerp, hex, rng, Geo, std } from './core.js'; import { kit } from './centro.js'; import { praçaMundo } from './praca.js'; import { maciça } from './corpo.js';
 const NB = 13, ZA = -6, ZB = -47, PB = (ZA - ZB) / NB, XW = 10.9; // vãos da nave
 const uMz = { value: new THREE.Vector4() }, uMr = { value: new THREE.Vector2(1, 0) };
 
@@ -220,6 +220,6 @@ export function igreja(scene, veg, y0, ry) {
       P(8, 0xcfcac0); torno([[0, .22, .22], [.06, .2, .2], [.12, .09, .09], [.75, .08, .08], [.85, .2, .2], [.95, .26, .26], [.98, .26, .26], [.95, .2, .2], [.9, .02, .02]].map(q => [q[0], q[1], q[2], 2.2, -4.2]), 20); S(1.98, 2.42, -4.42, -3.98, 0, .95); P(2, 0x7d4828, 1); bx(-9.9, -8.3, 0, 2.5, -5.4, -4.2); P(2, 0x5a3a26, 1); for (const x of [-9.75, -9.05]) bx(x, x + .55, .15, 2.3, -5.44, -5.4); S(-9.9, -8.3, -5.4, -4.2, 0, 2.5);
     } G = kit.G; G.m = M0;
     const mi = std({ vertexColors: true, roughness: 1, envMapIntensity: 0 }, { key: 'matriz', u: { uMz, uMr }, vp: 'attribute vec4 aP; flat varying vec4 vP; varying vec2 vF;', vb: 'vP=aP; vF=uv;', fp: IFS, fc: IFC, fn: 'if(dot(mV,mV)>0.) normal=nmap(normal,mU,mV);', fl: 'reflectedLight.directDiffuse=reflectedLight.indirectDiffuse=reflectedLight.directSpecular=reflectedLight.indirectSpecular=vec3(0.);', fe: IFE });
-    const me = new THREE.Mesh(Gi.build(), mi); me.name = 'matriz'; const cx = praçaMundo(0, -25), lod = new THREE.LOD(); lod.position.set(cx[0], y0, cx[1]); me.position.copy(lod.position).negate(); lod.addLevel(me, 0); lod.addLevel(new THREE.Object3D(), 170); scene.add(lod); // de longe a porta é um pontinho: o interior sai da conta
+    const me = new THREE.Mesh(Gi.build(), mi); me.name = 'matriz'; const cx = praçaMundo(0, -25), lod = new THREE.LOD(); lod.position.set(cx[0], y0, cx[1]); me.position.copy(lod.position).negate(); lod.addLevel(me, 0); lod.addLevel(new THREE.Object3D(), 170); scene.add(lod); maciça(me); // de longe a porta é um pontinho: o interior sai da conta
   }, y0);
 }

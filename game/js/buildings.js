@@ -4,7 +4,7 @@ import { W, H, surf, addSolid, collide, along, mask } from './world.js';
 import * as F from './fachada.js';
 export const SIGNS = F.LETREIROS.map(l => l.nome), IND = F.INDUSTRIAS;
 const WALLC = [0xf6f5f1, 0xfaf8f2, 0xf4f4f2, 0xf1ece0, 0xf5f3ee, 0xeeeae0, 0xe9e2d2, 0xe6ddd0, 0xdfe4e6, 0xdedede, 0xd8d2c4, 0xd9cfc0, 0xd2dbe0, 0xc9ccc9, 0xb9bfc0, 0xa9b4b8, 0xc9b49a, 0xe0cfae, 0xefe0b8, 0xe8c9a8, 0xd9b59c, 0xc7d0c2, 0xaab49c, 0xb7c6cf, 0x9c5a44, 0x8f9a86];
-import { centroTem } from './centro.js';
+import { centroTem } from './centro.js'; import { MFS, MFC } from './matriz.js';
 const FS = `
 flat varying vec4 vP; varying vec2 vF; uniform sampler2D tSign; vec2 mU=vec2(0.),mV=vec2(0.); float mO=1.; uniform float uXmas;
 float gM=0.,gR=.9,gE=0.; vec3 gEm=vec3(0.),gBn=vec3(0.);
@@ -93,11 +93,12 @@ else if(T==28.){ float g1=texture2D(uNoise,vF*7.3).a,g2=texture2D(uNoise,vF*13.1
 else if(T==29.){ vec2 q=vF/(sd>=3.&&sd<3.1?.33:.1),id=floor(q),f=abs(fract(q)-.5); float j=smoothstep(.5,.455,max(f.x,f.y)); float ft=smoothstep(.55,.15,fw/.1); c*=.8+.34*h2(id+.3); c=mix(c*.97,mix(vec3(.42,.4,.37),c,j),ft); bh=j*.003; bs=smoothstep(.014,.004,fw); gR=mix(.8,.22+.2*h2(id),j); }
 else if(T==30.){ float ry=vF.y/.055,iy=floor(ry),l=.16+.22*h1(iy*1.7),x=vF.x+vWP.z*.0+h1(iy*3.1)*3.,ix=floor(x/l); vec2 f=vec2(fract(x/l)*l,fract(ry)*.055); float e=min(min(f.x,l-f.x),min(f.y,.055-f.y)),j=smoothstep(.001,.007,e),q=h2(vec2(ix,iy)); float ft=smoothstep(.03,.008,fw); vec3 k=c*(.78+.36*q)*mix(vec3(1.),vec3(1.1,.96,.8),h2(vec2(iy,ix))); c=mix(c*.85,k*mix(.42,1.,j),ft)*(.85+.25*nz2.r); bh=(j*(.5+.6*q))*.010; bs=smoothstep(.014,.004,fw); gR=.88; }
 else if(T==31.){ vec2 q=vec2(vF.x/1.25,vF.y/1.2),f=abs(fract(q)-.5)*vec2(1.25,1.2); float j=smoothstep(.003,max(.012,fw*2.),min(.625-f.x,.6-f.y)); c*=mix(.45,1.,j)*(.94+.1*nz.r); bh=j*.006; bs=smoothstep(.012,.004,fw); gR=.3; gM=.3; }
+${MFC}
 diffuseColor.rgb=c*mO;`;
 export function bmat() {
   const sign = F.atlas(); W.signTex = sign;
   const u = { tSign: { value: sign } };
-  return PERTO.mat = std({ vertexColors: true, roughness: .9 }, { key: 'bld', u, vp: 'attribute vec4 aP; flat varying vec4 vP; varying vec2 vF;', vb: 'vP=aP; vF=uv;', fp: FS, fc: FC, fr: 'roughnessFactor=mix(gR,gR*.5,uWet*.7);', fm: 'metalnessFactor=gM;', fn: 'if(dot(mV,mV)>0.) normal=nmap(normal,mU,mV); if(bs>0.&&cdv<120.) normal=bump(normal,bh,(1.-gM)*(1.-cdv/120.));', fe: 'totalEmissiveRadiance+=gEm;' });
+  return PERTO.mat = std({ vertexColors: true, roughness: .9 }, { key: 'bld', u, vp: 'attribute vec4 aP; flat varying vec4 vP; varying vec2 vF;', vb: 'vP=aP; vF=uv;', fp: FS + MFS, fc: FC, fr: 'roughnessFactor=mix(gR,gR*.5,uWet*.7);', fm: 'metalnessFactor=gM;', fn: 'if(dot(mV,mV)>0.) normal=nmap(normal,mU,mV); if(bs>0.&&cdv<120.) normal=bump(normal,bh,(1.-gM)*(1.-cdv/120.));', fe: 'totalEmissiveRadiance+=gEm;' });
 }
 const P2 = (b, u, v) => [b.x + b.c * u - b.s * v, b.z + b.s * u + b.c * v];
 function roadDist(x, z, nx, nz, m = 16) { for (let d = 1; d < m; d += 1) { const s = surf(x + nx * d, z + nz * d); if (s === 5) return 99; if (s >= 1 && s <= 4) return d; } return 99; }

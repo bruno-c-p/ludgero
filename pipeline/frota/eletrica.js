@@ -61,7 +61,7 @@ export function direcao(n) {
   // painel oval com o mostrador de LED
   { const M = M4([0, 1.022, .335], [.75, 0, 0]); O.poe('plastico', poe(junta(bloco(.058, .034, .013, .013, n ? 1 : 4), poe(bloco(.020, .026, .012, .008, 2), M4([0, -.030, .012]))), M)); if (n < 2) { const V = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => ({ p: [-x * .043, y * .022, -.0134], n: [0, 0, -1], u: (x + 1) / 2, v: (y + 1) / 2 })); O.poe('lcd', poe({ V, T: [0, 1, 2, 0, 2, 3] }, M)); } }
   // espelhos pequenos, ovais
-  { const h = e(.185, [0, .012, .004]), ec = [.268, 1.178, .238], ne = [32, 14, 8][n]; O.poe('fosco', par(tubo([h, add(h, [.004, .055, .002]), add(h, [.034, .088, -.008]), add(ec, [-.012, -.038, .012])], .0050, { n: n > 1 ? 3 : 14, m: n ? 5 : 8 }))); const t = torno([[0, .021], [.020, .020], [.038, .014], [.047, .004], [.049, -.003], [.047, -.006], [.045, -.005]], ne, { quebra: 40 }), Me = M4(ec, [.04, PI / 2 * -1 - .18, 0], [1, .60, .92]); O.poe('plastico', par(poe(t, Me))); O.poe('espelho', par(poe(g.vira(torno([[0, -.004], [.0455, -.0045]], ne)), Me))); }
+  { const h = e(.185, [0, .012, .004]), ec = [.268, 1.178, .238], ne = [32, 14, 8][n]; O.poe('fosco', par(tubo([h, add(h, [.004, .055, .002]), add(h, [.034, .088, -.008]), add(ec, [-.008, -.022, .012])], .0050, { n: n > 1 ? 3 : 14, m: n ? 5 : 8 }))); const t = torno([[0, .021], [.020, .020], [.038, .014], [.047, .004], [.049, -.003], [.047, -.006], [.045, -.005]], ne, { quebra: 40 }), Me = M4(ec, [.04, PI / 2 * -1 - .18, 0], [1, .60, .92]); O.poe('plastico', par(poe(t, Me))); O.poe('espelho', par(poe(g.vira(torno([[0, -.004], [.0455, -.0045]], ne)), Me))); }
   return O.malhas();
 }
 

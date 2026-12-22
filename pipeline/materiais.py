@@ -1,4 +1,4 @@
-# Empacota os materiais escaneados para o jogo. Uso: python3 -I pipeline/materiais.py PASTA_DOS_MATERIAIS game/mat [pm.bin pn.bin]
+# Empacota os materiais escaneados para o jogo. Uso: python3 -I pipeline/materiais.py PASTA_DOS_MATERIAIS game/mat [pm.bin pn.bin | so=30]  (so= refaz só essa camada)
 # Cada camada vira um .webp em pé: cor (1024), normal x (1024), normal y (1024), altura (1024) e, lado a lado, rugosidade e oclusão (512).
 # Os planos vão em tons de cinza porque o webp guarda a cor com metade da resolução.
 # pm.bin/pn.bin são os pisos gerados por código (piso.js), usados só onde não há material escaneado.
@@ -16,14 +16,16 @@ CAMADAS = [
     ('pastilha', 'pastilha_branca', 1.2, 1.2), ('madeira', 'madeira_porta', 1, 1), ('madeira pintada', 'madeira_pintada', 1.4, 1.4), ('metal', 'metal_pintado_gasto', 2, 2),
     ('grama', 'grama_aparada', 1.4, 1.4), ('terra', 'terra_com_folhas', 2, 2), ('casca', 'casca_arvore_2', 1.2, 1.2), ('palmeira', 'tronco_palmeira', 1.3, 2.6),
     ('reboco liso', 'reboco_claro', 2.4, 2.4), ('folhas', 'folhas_secas', 1.6, 1.6), ('escorrido', 'vazamento_1', 2.4, 2.4),
+    ('pasto', 'pasto_aereo', 6, 6),  # desenhado por pasto.py
 ]
-src, out = sys.argv[1:3]; os.makedirs(out, exist_ok=True); proc = sys.argv[3:5]
+src, out = sys.argv[1:3]; os.makedirs(out, exist_ok=True); proc = sys.argv[3:5]; so = int(proc.pop()[3:]) if proc and proc[0].startswith('so=') else None
 def le(p, modo, n=N):
     im = Image.open(p); im = im.point(lambda v: v / 257).convert('L') if im.mode.startswith('I') else im.convert(modo)
     if im.width >= im.height * 1.8: a = im.resize((N, N // 2), Image.LANCZOS); im = Image.new(modo, (N, N)); im.paste(a, (0, 0)); im.paste(a, (0, N // 2))
     return np.asarray(im.resize((n, n), Image.LANCZOS))
-meta = []
+meta = [] if so is None else json.load(open(f'{out}/mat.json'))[:so]
 for i, (nome, pasta, w, h) in enumerate(CAMADAS):
+    if so is not None and i != so: continue
     if isinstance(pasta, int):
         n = 512; A, B = (np.fromfile(p, np.uint8).reshape(-1, n, n, 4)[pasta] for p in proc)
         up = lambda a: np.asarray(Image.fromarray(a).resize((N, N), Image.BICUBIC)); dn = lambda a: np.asarray(Image.fromarray(a).resize((512, 512)))
@@ -40,4 +42,5 @@ for i, (nome, pasta, w, h) in enumerate(CAMADAS):
     Image.fromarray(im).save(f'{out}/{i:02d}.webp', quality=82, method=4)
     lin = np.where(cor / 255. <= .04045, cor / 255. / 12.92, ((cor / 255. + .055) / 1.055) ** 2.4).reshape(-1, 3).mean(0)
     meta.append([nome, w, h, *(round(float(x), 4) for x in lin)]); print(i, nome, os.path.getsize(f'{out}/{i:02d}.webp') // 1024, 'KB', meta[-1][3:])
+if so is not None: meta += json.load(open(f'{out}/mat.json'))[so + 1:]
 json.dump(meta, open(f'{out}/mat.json', 'w'), ensure_ascii=False)

@@ -157,3 +157,5 @@ materiais/vazamento_2__Leaking017B,Leaking017B,ambientCG (Lennart Demes),https:/
 objetos/grass_bermuda_01,Grass Bermuda 01,Rico Cilliers / Poly Haven,https://polyhaven.com/a/grass_bermuda_01,CC0 1.0,,"gltf, 941 triangulos, 1.5 MB"
 objetos/grass_medium_01,Grass Medium 01,Rob Tuytel + Rico Cilliers / Poly Haven,https://polyhaven.com/a/grass_medium_01,CC0 1.0,,"gltf, 24730 triangulos, 3.1 MB"
 arv/pombo.bin,Pombo da praça,feito para este jogo (pipeline/pombo.py no Blender),,próprio,,"malha e texturas próprias, 4532 e 728 triangulos"
+voz/m1..m5 h1..h3 h7 h8,Falas dos pedestres (Kokoro-82M: pf_dora pm_alex pm_santa ef_dora if_sara),hexgrad (modelo Kokoro-82M); falas geradas para este jogo em pipeline/vozes,https://github.com/hexgrad/kokoro,Apache-2.0,,"voz sintética, mp3 mono 24 kHz"
+voz/h4 h5 h6,Falas dos pedestres (Piper pt_BR faber cadu jeff),Open Home Foundation (vozes Piper); falas geradas para este jogo em pipeline/vozes,https://github.com/OHF-Voice/voice-datasets,CC0 1.0,,"voz sintética, mp3 mono 24 kHz"

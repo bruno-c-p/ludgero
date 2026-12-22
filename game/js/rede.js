@@ -7,14 +7,14 @@ const RITMO = 1 / 12, V = new THREE.Vector3(), $ = i => document.getElementById(
 const CORES = ['#ff5c8f', '#4fd18b', '#5cb8ff', '#ffc53d', '#c792ff', '#ff8a4c', '#5ee0d8', '#e6e36a', '#ff7ad9', '#9ad14f', '#8fa8ff', '#ffb0a0']; const cor = i => CORES[(i - 1) % CORES.length];
 
 // ---------- lugares: 0 é o volante, os outros são carona ----------
-const lugares = v => { const [x, y, z] = v.m.seat; return v.kind === 'fusca' || v.kind === 'pm' ? [[x, y, z], [-x, y, z], [.27, y + .05, z - .76], [-.27, y + .05, z - .76]] : v.kind === 'moto' ? [[x, y, z], [x, y + .06, z - .34]] : v.heli ? [[x, y, z], [-x, y, z]] : v.boat ? [[x, y, z], [0, y, .1], [0, y, .95]] : [[x, y, z]]; };
+const lugares = v => { const [x, y, z] = v.m.seat; return v.m.lugares ? v.m.lugares.map(l => l.em) : v.kind === 'moto' ? [[x, y, z], [x, y + .06, z - .34]] : v.boat ? [[x, y, z], [0, y, .1], [0, y, .95]] : [[x, y, z]]; };
 export function senta(v, n, g) { const q = lugares(v)[n] || v.m.seat, b = v.m.body.rotation; v.m.g.updateMatrixWorld(); g.position.copy(v.m.body.localToWorld(V.set(...q))); g.rotation.order = 'YXZ'; g.rotation.set(-v.pitch + b.x, v.yaw, v.roll + b.z); }
 const aberto = v => v.moto || v.boat || v.kind === 'trator';
 
 // ---------- outro jogador ----------
 class Amigo { // entra em G.peds, então soco, tiro, trânsito e buzina já enxergam
   constructor(g) {
-    Object.assign(this, { i: g.i, nome: g.n, av: g.a, quest: 1, fx: 1, down: 0, hp: 100, D: 1e9, x: 0, y: -99, z: 0, yaw: 0, car: null, lugar: 0, st: 'idle', fila: new Fila([3]) }); this.h = new Human(roupa(g.a), 1); this.arma = mkArma(this.h); this.h.g.visible = false; G.sc.add(this.h.g); G.peds.push(this);
+    Object.assign(this, { i: g.i, nome: g.n, av: g.a, quest: 1, fx: 1, down: 0, hp: 100, D: 1e9, x: 0, y: -99, z: 0, yaw: 0, car: null, lugar: 0, st: 'idle', fila: new Fila([3]) }); this.h = new Human(deAmigo(g.a), 1); this.arma = mkArma(this.h); this.h.g.visible = false; G.sc.add(this.h.g); G.peds.push(this);
     this.el = document.createElement('div'); this.el.className = 'amigo'; this.el.style.setProperty('--c', cor(g.i)); this.el.append(Object.assign(document.createElement('p'), {}), Object.assign(document.createElement('b'), { textContent: g.n })); $('amigos').append(this.el);
   }
   chega(ms, p) { this.pose = p; this.fila.poe(ms, [p[0], p[1], p[2], p[3], p[5], p[6]]); }
@@ -27,7 +27,7 @@ class Amigo { // entra em G.peds, então soco, tiro, trânsito e buzina já enxe
     this.st = p[4]; this.down = this.st === 'down' ? 1 : 0; const f = p[7]; this.arma.visible = !!(f & 1) && !this.car; if (f & 2 && !this.soco) { this.h.punch = 1; this.h.pL = !this.h.pL; } this.soco = f & 2;
     if (this.car) {
       const v = this.car; this.x = v.x; this.y = v.y; this.z = v.z; this.yaw = v.yaw; this.vela(0); this.D = Math.hypot(this.x - P.pos[0], this.z - P.pos[2]); g.visible = this.D < 260 && (aberto(v) || this.D < 45);
-      if (g.visible && (this.lugar || aberto(v))) { senta(v, this.lugar, g); this.h.update(dt, v.moto ? 'moto' : 'sit', 0, { steer: this.lugar ? 0 : v.steer }); } // o motorista de carro fechado é posto por Veh.motorista
+      if (g.visible && (this.lugar || aberto(v))) { senta(v, this.lugar, g); this.h.update(dt, v.moto ? 'moto' : 'sit', 0, { steer: this.lugar ? 0 : v.steer, lugar: v.m.lugares?.[this.lugar] }); } // o motorista de carro fechado é posto por Veh.motorista
     } else {
       [this.x, this.y, this.z, this.yaw] = a; this.D = Math.hypot(this.x - P.pos[0], this.z - P.pos[2]); const parado = e[1] > .35, st = parado && (this.st === 'walk' || this.st === 'run') ? 'idle' : this.st; g.visible = this.D < 320; g.rotation.set(0, this.yaw, 0); g.position.set(this.x, this.y, this.z); this.vela(this.st === 'glide', a[5]); if (this.D < 200) this.h.update(dt, st, a[4], { pitch: a[5] });
     }
@@ -42,6 +42,7 @@ class Amigo { // entra em G.peds, então soco, tiro, trânsito e buzina já enxe
   remove() { this.desce(); this.vela(0); G.sc.remove(this.h.g); this.h.mesh.skeleton.dispose(); this.el.remove(); const i = G.peds.indexOf(this); if (i >= 0) G.peds.splice(i, 1); this.gone = 1; }
 }
 export const roupa = av => av === 6 ? { type: 'm' } : { av, s: 1, shirt: null, pants: null, hat: 0, oculos: 0, k: av }; // 6 é o corpo de sempre do jogador
+const deAmigo = av => ({ ...roupa(av), av, s: 1, shirt: null, pants: null, hat: 0, oculos: 0, escuros: av === 6 ? 1 : 0, k: av === 6 ? 1 : av }); // sem av, Human sortearia uma pessoa
 
 export const rede = {
   vivos, on: 0, eu: 0, sala: '', amigos: new Map(), frota: new Map(), ws: null, t: 0, n: 0, dica: 0,
@@ -112,7 +113,7 @@ export const rede = {
   // ---------- a cada passo do jogo, depois de life.update ----------
   update(dt) {
     if (!this.on) return; const P = G.P, sky = this.sky;
-    vivos.update(dt); if (P.carona) { const { v, n } = P.carona; if (v.gone || !(v.drv instanceof Amigo) || v.dmg >= 1) P.exit(1); else { P.h.g.visible = !G.I.fp; senta(v, n, P.h.g); P.h.update(dt, v.moto ? 'moto' : 'sit', 0, {}); } }
+    vivos.update(dt); if (P.carona) { const { v, n } = P.carona; if (v.gone || !(v.drv instanceof Amigo) || v.dmg >= 1) P.exit(1); else { P.h.g.visible = !G.I.fp; senta(v, n, P.h.g); P.h.update(dt, v.moto ? 'moto' : 'sit', 0, { lugar: v.m.lugares?.[n] }); } }
     // de quem é cada veículo
     for (const v of G.cars) if (v.fix && !v.nid && this.frota.has('f-' + v.fix)) this.assume(v, 'f-' + v.fix); // mundo.js repôs um destruído
     const c = P.car; if (c && (!c.nid || c.remoto)) this.assume(c, c.nid || vivos.solta(c) || (c.fix ? 'f-' + c.fix : `${this.sess}-${++this.n}`));

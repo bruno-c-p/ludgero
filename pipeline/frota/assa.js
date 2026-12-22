@@ -8,7 +8,7 @@ const T = {
   banco: [0x33271f, .5, 0, 0, 0], esmalte: [0x0c5a33, .25, 0, 1, 0], espelho: [0xffffff, .02, 1, 0, 0], refletor: [0xe9ebed, .12, 1, 0, 2], lampada: [0xfff2d8, .3, 0, 0, 2], ambar: [0xe06a08, .16, 0, 1, 4], vermelho: [0xa30b0b, .16, 0, 1, 3], vermelhoG: [0x8c0909, .16, 0, 1, 3], placa: [0xffffff, .4, 0, 0, 7],
   pneu: [0x26282b, .92, 0, 0, 6], roda: [0xb9bdc0, .38, .35, .5, 6], vidro: [0x0f1a17, .02, 0, 1, 0, .28], lente: [0xffffff, .06, 0, 1, 8, .28],
   vidroG: [0x0c1110, .02, 0, 1, 0, .55], farolG: [0xa9aaa4, .22, .92, 0, 10], moldura: [0xb5a878, .40, .1, 0, 0], lenteG: [0xf2efe2, .06, 0, 1, 8, .10], vidroF: [0x16211d, .02, 0, 1, 0, .24], verniz: [0x08090a, .12, 0, 1, 0], plastico: [0x1d1e20, .68, 0, 0, 0], grade: [0x222427, .45, 0, .3, 0], re: [0xd9d6d0, .14, 0, 1, 9], ambarT: [0x9c3a08, .16, 0, 1, 4], escape: [0x6a6661, .45, .8, 0, 0], mostrador: [0xb9b6a8, .5, 0, 0, 5], liga: [0x4d5055, .34, .55, .6, 6], disco: [0x77736e, .4, .8, 0, 0], cromoR: [0xc9ccd0, .2, 1, 0, 0],
-  lenteC: [0xffffff, .04, 0, 1, 8, .09], fundoF: [0xc9ccd0, .26, .6, 0, 0], piscaT: [0xb9bdc0, .16, .25, 1, 4], folga: [0x08080a, 1, 0, 0, 0], azul: [0x12234f, .25, .3, 1, 0], prata: [0x9fa2a6, .34, .6, .6, 6], tecido: [0x2b2d31, .92, 0, 0, 0], forroC: [0xb3b0a8, .95, 0, 0, 0] }, TRANSP = ['vidro', 'vidroF', 'vidroG', 'lente', 'lenteG', 'lenteC'];
+  lenteC: [0xffffff, .04, 0, 1, 8, .09], fundoF: [0xb4b8bd, .17, 1, 0, 0], piscaT: [0x9da2a6, .14, .55, 1, 4], folga: [0x08080a, 1, 0, 0, 0], azul: [0x12234f, .25, .3, 1, 0], prata: [0x9fa2a6, .34, .6, .6, 6], tecido: [0x2b2d31, .92, 0, 0, 0], forroC: [0x918e87, .95, 0, 0, 0] }, TRANSP = ['vidro', 'vidroF', 'vidroG', 'lente', 'lenteG', 'lenteC'];
 // junta tudo num só conjunto de vértices, fundindo os iguais
 function solda(ms) {
   const K = new Map(), P = [], N = [], C = [], I = [], X = []; for (const [nome, m] of ms) {
@@ -28,7 +28,7 @@ function alivia(m, erro, peso, trava = 1) {
 let pecas = []; const gira = m => ({ V: m.V.map(q => ({ ...q, p: [-q.p[0], q.p[1], -q.p[2]], n: [-q.n[0], q.n[1], -q.n[2]] })), T: m.T }), anda = (m, x, y, z) => ({ V: m.V.map(q => ({ ...q, p: [q.p[0] + x, q.p[1] + y, q.p[2] + z] })), T: m.T });
 // ALIVIO.lataria (opcional: [erro, peso] por nível): a pintura e o que brilha são aliviados à parte, com erro menor e normal mais pesada, para o reflexo correr liso; o resto do carro paga a conta
 const emenda = (a, b) => { const k = a.P.length / 3, P = [], N = [], C = [], I = []; for (const m of [a, b]) { for (const x of m.P) P.push(x); for (const x of m.N) N.push(x); for (const x of m.C) C.push(x); } for (const i of a.I) I.push(i); for (const i of b.I) I.push(i + k); return { P, N, C, I, antes: a.antes + b.antes }; };
-const LISOS = ['pintura', 'folga', 'cromo', 'azul', 'refletor'];
+const LISOS = ['pintura', 'cromo', 'azul', 'refletor'];
 const poe = (nome, ms, erro, peso, trava, lat) => { const tinta = lat && ms.filter(x => LISOS.includes(x[0])), m = tinta?.length ? emenda(alivia(solda(tinta), lat[0], lat[1], trava), alivia(solda(ms.filter(x => !LISOS.includes(x[0]))), erro, peso, trava)) : alivia(solda(ms), erro, peso, trava); pecas.push([nome, m]); console.log(nome.padEnd(10), m.antes, '->', m.I.length / 3, 'triângulos,', m.P.length / 3, 'vértices'); };
 const ERRO0 = process.env.ERRO ? process.env.ERRO.split(',').map(Number) : [.0004, .0015, .008], PESO0 = process.env.PESO ? process.env.PESO.split(',').map(Number) : [.005, .005, .008];
 for (const nomeC of quais.length ? quais : CARROS) {

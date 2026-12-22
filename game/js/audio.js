@@ -2,8 +2,7 @@
 // é sintetizado ao vivo em som/motor.js. Este arquivo cuida de onde cada som está no mundo: distância, lado, abafamento
 // atrás de parede e dentro do carro, eco da praça e da igreja, e a mistura dos volumes.
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, rnd = (a, b) => a + (b - a) * Math.random();
-export const audio = { on: false, st: 0, pronto: null };
-export const STATIONS = [{ n: 'Rádio desligada' }];   // as rádios saíram; fica só até o main.js parar de importar
+export const audio = { on: false, pronto: null };
 
 // ---------- volumes do jogador, guardados no navegador ----------
 const PADRAO = { geral: .8, veic: 1, amb: 1, gente: 1, menu: 1, mudo: 0 };

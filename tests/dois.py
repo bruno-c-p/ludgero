@@ -3,6 +3,7 @@
 import os,sys,json,time,signal,socket,subprocess
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+signal.signal(signal.SIGTERM,lambda *a:sys.exit(1))
 RAIZ=Path(__file__).resolve().parent.parent; IDA=int(sys.argv[1]) if len(sys.argv)>1 else 40
 def livre():
   s=socket.socket(); s.bind(('127.0.0.1',0)); p=s.getsockname()[1]; s.close(); return p

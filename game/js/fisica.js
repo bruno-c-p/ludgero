@@ -51,7 +51,7 @@ export function pilotar(v, dt, o) {
   if (th > 0 && f > -.5) { const m = marcha(v, f); if (m > (v.mar ?? m) && !v.bici) v.corte = .13; v.mar = m; const q = Math.max(0, f / vm); f += S.acc * (v.boost || 1) * (v.bici ? 1 : .8 + MARCHA[m] * .25) * th * Math.max(0, 1 - q * q * .92 - .08 * q) * (o.off ? .8 : 1) * (v.corte > 0 ? .15 : 1) * dt; }
   else if (th < 0 && f < .5) f = Math.max(-2.2, f - 2.5 * dt); else if (th < 0) f -= Math.min(f, (v.bici ? 6 : 9.6) * o.mu * -th * dt); else f -= Math.sign(f) * Math.min(Math.abs(f), (.5 + Math.abs(f) * .03 + (o.off ? 1.3 : 0)) * dt); v.corte = Math.max(0, (v.corte || 0) - dt);
   if (mao) f -= Math.sign(f) * Math.min(Math.abs(f), 4.6 * o.mu * dt); if (o.off) f -= f * .12 * dt;
-  const V = Math.abs(f), gm = Math.tan(v.bici ? .55 : .81) * Math.min(1, o.mu), lim = g0 * gm / Math.max(3, V), yt = clamp(f * Math.tan(v.steer) / wb, -lim, lim), alvo = Math.atan(yt * f / g0), p = clamp((V - 2) / 4);
+  const V = Math.abs(f), gm = Math.tan(v.bici ? .5 : .72) * Math.min(1, o.mu), lim = g0 * gm / Math.max(3, V), yt = clamp(f * Math.tan(v.steer) / wb, -lim, lim), alvo = Math.atan(yt * f / g0), p = clamp((V - 2) / 4);
   v.incv = (v.incv || 0) + ((alvo - (v.inc || 0)) * 62 - (v.incv || 0) * 12.5) * dt; v.inc = clamp((v.inc || 0) + v.incv * dt, -1, 1); const yi = g0 * Math.tan(clamp(v.inc, -.95, .95)) / Math.max(3, V) * Math.sign(f || 1);
   let w = yt * (1 - p) + yi * p; if (v.hb && V > 4) w += clamp(v.steer * 6, -1, 1) * 1.1 * clamp(V / 14); v.yr = damp(v.yr, w, 16, dt);
   const seg = o.mu * (v.hb ? 3.6 : 13) * dt; l -= clamp(l, -seg, seg); f -= o.dh * g0 * dt; if ((mao || !th && Math.abs(o.dh) < .035) && Math.hypot(f, l) < .3) f = l = v.yr = 0;

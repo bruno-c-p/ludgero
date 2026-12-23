@@ -1,10 +1,10 @@
 // Carros do jogo, modelados por código em pipeline/frota (npm run assa grava data/frota/<nome>.bin). A lista está em catalogo.js.
-//   await Frota.carrega();                       no carregamento: só o Fusca, que está em toda rua. Os outros são baixados quando o primeiro aparece
+//   await Frota.carrega();                       no carregamento: só o Fusca, que está em toda rua. Os outros são baixados quando o primeiro aparece, e o detalhe e o interior quando alguém chega perto
 //   Frota.pede('gol', 1)                         baixa já, na frente da fila (o jogador vai ver de perto); a promessa cumpre quando o modelo está na cena
 //   const m = Frota.mkCarro('gol', cor, semente);  mesmo formato que mkCar devolve: { g, body, wheels, u, S, mats, perto, seat, hx, hz, h }
 //   o que a lataria reflete está em rua.js
-import { THREE, U, hook, gunzip } from '../core.js'; import { FROTA } from './catalogo.js'; import { vulto, vazia } from './vulto.js'; import { comRua, BRILHO } from './rua.js';
-export { FROTA, daRua, eMoto } from './catalogo.js';
+import { THREE, U, hook, gunzip } from '../core.js'; import { FROTA, daRua } from './catalogo.js'; import { vulto, vazia } from './vulto.js'; import { comRua, BRILHO } from './rua.js';
+export { FROTA, ELENCO, elenco, daRua, eMoto } from './catalogo.js';
 export const NIVEL = { detalhe: 7, rua: 27, longe: 70 }; // metros em que cada malha cede a vez à mais leve
 const VP = 'attribute vec4 aP; varying vec4 vP; varying vec3 vCar; varying vec4 vCor;', VB = 'vP=aP; vCar=position; vCor=aCor;';
 const FP = `varying vec4 vP; varying vec3 vCar; varying vec4 vCor; uniform vec3 uC,uC2; uniform float uBr,uHL,uRe,uDmg,uSi,uIda,uMet; uniform vec2 uPi; uniform vec3 uLcd,uMo; uniform vec4 uPlaca; uniform sampler2D uPlacas; uniform vec3 uCab;
@@ -74,24 +74,37 @@ function placas() {
 }
 // ---------- malhas ----------
 // As geometrias de cada veículo são objetos fixos, criados com o vulto; quando o .bin chega, só o conteúdo muda. Todo carro que já está na cena troca junto.
-const MOD = {}, VIVO = {}, VEM = {}, PRONTO = new Set(), fila = []; let baixando = 0; const dorme = ms => new Promise(r => setTimeout(r, ms));
+const PERTO = '.perto', MOD = {}, VIVO = {}, VEM = {}, PRONTO = new Set(), fila = []; let baixando = 0; const dorme = ms => new Promise(r => setTimeout(r, ms));
 export const pecas = nome => MOD[nome] ||= vulto(FROTA[nome].ficha, FROTA[nome].moto);
 export const peca = (nome, parte) => pecas(nome)[parte] ||= vazia();
-export const vivo = nome => VIVO[nome]; // o que se mexe do lado de dentro (pipeline/frota/dentro.js), quando o modelo já chegou
+export const vivo = nome => VIVO[nome]; // o que se mexe do lado de dentro (pipeline/frota/dentro.js), quando o detalhe já chegou
 export const tem = nome => PRONTO.has(nome);
-export const carrega = todos => Promise.all((todos ? Object.keys(FROTA) : ['fusca']).map(k => pede(k, 1, 1)));
+export const temPerto = nome => PRONTO.has(nome + PERTO);
+// na abertura só o Fusca, que está em toda rua; todos = 1 é para os testes
+export const carrega = todos => Promise.all((todos ? Object.keys(FROTA) : ['fusca']).map(k => pedePerto(k, 1, 1)));
 export const quieto = () => Promise.all(Object.values(VEM).map(v => v.p)); // nada mais por chegar
+// Cada veículo vem em dois arquivos. pede() traz o que se vê da rua; pedePerto() traz também o detalhe e o interior, que cuida() pede quando alguém chega perto
 // um de cada vez, para não disputar a rede com o resto; quem tem pressa não espera a fila. severo = falha vira erro em vez de nova tentativa
 export function pede(nome, pressa = 0, severo = 0) {
   let v = VEM[nome]; if (!v) { v = VEM[nome] = { nome }; v.p = new Promise((ok, erro) => { v.ok = ok; v.erro = erro; }); fila.push(v); }
   if (pressa && fila.includes(v)) { fila.splice(fila.indexOf(v), 1); traz(v, severo); } else anda(); return v.p;
 }
+export const pedePerto = (nome, pressa = 0, severo = 0) => pede(nome, pressa, severo).then(() => pede(nome + PERTO, pressa, severo));
 async function anda() { if (baixando || !fila.length) return; baixando = 1; await traz(fila.shift()); baixando = 0; anda(); }
 async function traz(v, severo) {
   for (let n = 0; ; n++) try { await baixa(v.nome); PRONTO.add(v.nome); v.ok(); return; } catch (e) { if (severo) { delete VEM[v.nome]; v.erro(e); return; } console.warn('frota: ' + e.message); if (n > 5) { delete VEM[v.nome]; v.ok(); return; } await dorme(3000 * 2 ** n); }
 }
-async function baixa(nome) {
-  const url = new URL(`../../data/frota/${nome}.bin`, import.meta.url), b = (await gunzip(url)).buffer, n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, A = [];
+// troca o conteúdo de uma peça que já pode estar na cena
+const veste = (nome, parte, n) => { const g = peca(nome, parte); g.dispose(); for (const k in n.attributes) g.setAttribute(k, n.attributes[k]); g.setIndex(n.index); g.boundingSphere = n.boundingSphere; g.boundingBox = n.boundingBox; };
+// os mesmos números em outra malha: cada peça precisa da sua cópia na placa, senão soltar uma apaga a outra
+const copia = g => { const n = new THREE.BufferGeometry(), b = a => a.isInterleavedBufferAttribute ? new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(a.data.array, a.data.stride), a.itemSize, a.offset, a.normalized) : new THREE.BufferAttribute(a.array, a.itemSize, a.normalized); for (const k in g.attributes) n.setAttribute(k, b(g.attributes[k])); n.setIndex(b(g.index)); n.boundingSphere = g.boundingSphere; n.boundingBox = g.boundingBox; return n; };
+// sem o detalhe, de perto aparece a malha do meio. A moto do meio é uma peça só: ela fica no lugar do corpo, e garfo, rodas e pedais somem até o detalhe chegar
+function semDetalhe(nome) {
+  const G = pecas(nome); if (!FROTA[nome].moto) { for (const k of ['corpo', 'roda', 'vidro']) veste(nome, k + 0, copia(G[k + 1])); for (const k of ['interior0', 'volante0', 'limpador0', 'limpador1']) if (G[k]) veste(nome, k, vazia()); return; }
+  for (const k in G) if (!/[12]$/.test(k)) veste(nome, k, k === 'corpo0' ? copia(G.inteiro1) : vazia());
+}
+async function baixa(arq) {
+  const url = new URL(`../../data/frota/${arq}.bin`, import.meta.url), b = (await gunzip(url)).buffer, n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, A = [], perto = arq.endsWith(PERTO), nome = perto ? arq.slice(0, -PERTO.length) : arq;
   const at = (a, t) => new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(a, 4), t, 0, true);
   for (const q of J.pecas) {
     const g = new THREE.BufferGeometry(), P = new Int16Array(b, o + q.p, q.n * 4);
@@ -99,8 +112,21 @@ async function baixa(nome) {
     const F = new Float32Array(q.n * 3); for (let i = 0; i < q.n; i++) for (let k = 0; k < 3; k++) F[i * 3 + k] = P[i * 4 + k] / 32767 * J.L; g.setAttribute('position', new THREE.BufferAttribute(F, 3)); g.setAttribute('normal', at(new Int16Array(b, o + q.q, q.n * 4), 3)); g.setAttribute('aCor', at(new Uint8Array(b, o + q.c, q.n * 4), 4)); g.setAttribute('aP', at(new Uint8Array(b, o + q.a, q.n * 4), 4));
     g.setIndex(new THREE.BufferAttribute(q.n < 65536 ? new Uint16Array(b, o + q.i, q.ni) : new Uint32Array(b, o + q.i, q.ni), 1)); g.computeBoundingSphere(); g.computeBoundingBox(); A.push([q.nome, g]); await dorme(0); // uma peça por vez, para o jogo não engasgar
   }
-  VIVO[nome] = J.vivo; for (const [parte, n] of A) { const g = peca(nome, parte); g.dispose(); for (const k in n.attributes) g.setAttribute(k, n.attributes[k]); g.setIndex(n.index); g.boundingSphere = n.boundingSphere; g.boundingBox = n.boundingBox; } // tudo de uma vez: meio vulto, meio carro ficaria pior
+  if (perto && !FROTA[nome].moto) { for (const [k, g] of A) { veste(nome, k, g); await dorme(30); } VIVO[nome] = J.vivo; return; } // peça por peça, para a placa não receber cinco megas num quadro só
+  for (const [k, g] of A) veste(nome, k, g); if (!perto && !PRONTO.has(nome + PERTO)) semDetalhe(nome); // a malha da rua e a moto trocam de uma vez: meio vulto, meio carro ficaria pior
 }
+// ---------- memória ----------
+// Chamado umas quatro vezes por segundo com os veículos da cena e o lugar da câmera: pede o detalhe de quem está perto e solta o que faz tempo ninguém usa.
+// Modelo que está em algum veículo da cena nunca é solto; o detalhe só sai de quem está longe, onde ele nem aparece. O Fusca fica sempre.
+export const GUARDA = { rua: 20, perto: 12, chega: 32, longe: 80 }; const USO = {};
+export function cuida(carros, x, z, rapido) {
+  const D = {}, t = performance.now(), velho = (a, b) => (USO[a] || 0) - (USO[b] || 0); for (const v of carros) { const k = v.m.g.name; if (!Object.hasOwn(FROTA, k)) continue; const d = v.drv ? 0 : Math.hypot(v.x - x, v.z - z); if (!(D[k] < d)) D[k] = d; }
+  for (const k in D) { USO[k] = t; if (!temPerto(k) && PRONTO.has(k) && D[k] < (rapido ? 8 : GUARDA.chega)) pedePerto(k, D[k] < 10); } // correndo não dá para ver o detalhe de quem passa
+  const P = [...PRONTO].filter(k => k.endsWith(PERTO)).map(k => k.slice(0, -PERTO.length)); if (P.length > GUARDA.perto) { const k = P.filter(k => k !== 'fusca' && !(D[k] < GUARDA.longe)).sort(velho)[0]; if (k) { PRONTO.delete(k + PERTO); delete VEM[k + PERTO]; delete VIVO[k]; semDetalhe(k); } }
+  if (PRONTO.size - P.length > GUARDA.rua) { const k = [...PRONTO].filter(k => !k.endsWith(PERTO) && k !== 'fusca' && !(k in D) && !(VEM[k + PERTO] && !temPerto(k))).sort(velho)[0]; if (k) { for (const q of Object.values(MOD[k])) q.dispose(); for (const n of [k, k + PERTO]) { PRONTO.delete(n); delete VEM[n]; } delete MOD[k]; delete VIVO[k]; } }
+}
+// quem vai aparecer na rua: um do elenco que já chegou. O sorteado que falta é pedido e fica para a próxima; já = aceita o vulto, no povoamento da abertura
+export function escolhe(u, ja) { const k = daRua(u); if (!Object.hasOwn(FROTA, k) || PRONTO.has(k)) return k; pede(k); return ja ? k : daRua(u, tem); }
 export const malha = (g, m, vidro) => { const x = new THREE.Mesh(g, m); x.receiveShadow = !vidro; if (vidro) x.renderOrder = 6; return x; };
 // de perto e na rua quem faz sombra é a malha de longe, que não aparece: mesma silhueta por uma fração do custo
 let mudo = null; export const sombra = G => { const x = new THREE.Mesh(G.inteiro2 ||= vazia(), mudo ||= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, shadowSide: THREE.BackSide })); x.castShadow = true; x.renderOrder = -1; return x; };

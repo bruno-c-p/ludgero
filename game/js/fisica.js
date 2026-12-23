@@ -5,39 +5,72 @@ const g0 = 9.8, ATR = [.56, 1, .88, .62, .95, .9, .3, 1, .9], CHUVA = [.35, .2, 
 export const TREME = [.9, 0, .3, 1, .06, 0, .3, 0, .12]; // quanto cada chão sacode a carroceria: grama, asfalto, lajota, terra…
 export const solo = (sf, molhado) => ATR[sf] * (1 - molhado * CHUVA[sf]);
 const pneu = a => Math.sin(1.5 * Math.atan(11 * a)); // cresce até uns 9 graus de escorregamento e depois solta devagar
-const inercia = v => v.k2 ||= ((2 * v.hz) ** 2 + (2 * v.hx) ** 2) / 12;
+const inercia = v => v.k2 ||= ((2 * v.hz) ** 2 + (2 * v.hx) ** 2) / 12 * v.J.inercia;
 const marcha = (v, f) => { const q = Math.max(0, f) / v.S.v * 4.2, m = Math.min(4, Math.floor(q)), a = v.mar || 0; return m < a && q > a - .22 ? a : m; }; // só reduz com folga, senão fica trocando sem parar na ladeira
+// ---------- o jeito de cada carro ----------
+// Tudo aqui é opcional: a ficha do veículo traz só o que muda, em jeito: { … }. O que falta vale isto, que é o Fusca.
+export const PADRAO = {
+  mola: 74, amort: 6.2, curso: .085, // dureza (menos = balança devagar), amortecedor (menos = continua balançando), quanto a carroceria sobe e desce, em metros
+  mergulho: 1, rola: 1, treme: 1,    // quanto afunda a frente na freada, quanto deita na curva (barra grossa = menos), quanto o chão ruim sacode
+  peso: 0,                           // parte do peso no eixo da frente (.6 = tração dianteira comum); 0 calcula pela roda (zf)
+  cg: .5,                            // altura do peso, em metros: quanto o peso muda de eixo na arrancada e na freada
+  inercia: 1,                        // resistência a girar: menos = muda de direção na hora, mais = demora
+  freio: 1, volante: 1,              // força do freio (1.2 já é disco nas quatro) e rapidez da direção
+  frente: 1, tras: 1, solta: .8,     // aderência de cada eixo; o que sobra na traseira quando acelera de lado (menos = rabeia mais)
+  morro: 0,                          // força a mais na subida: primeira curta, reduzida
+  alta: 0,                           // quanto a traseira perde de aderência acima de 80 km/h (.15 = arisco na reta)
+  piso: 1, vao: .15,                 // aderência que sobra em lajota, terra e grama; altura livre do chão, em metros: baixo raspa e perde velocidade em lombada e guia
+  resiste: 1,                        // quanto aguenta de pancada
+  quatro: 0,                         // 4x4: parte da força que vai para a frente (.4). Sem isto vale dianteira: 1 da ficha, ou traseira
+  marchas: null,                     // relações de verdade, da primeira à última. Sem elas, cinco marchas iguais em velocidade
+  torque: [.7, .92, 1, .96, .82],    // força do motor da lenta ao corte, em partes iguais. Só com marchas
+  folga: 1.05, cambio: .17,          // giro que sobra na última marcha a toda; tempo da troca, em segundos
+  turbo: null,                       // { ganho: quanto da força é dele, atraso: segundos para encher }
+};
+export const jeito = S => ({ ...PADRAO, ...S.jeito });
+const giro = (v, f, m) => { const R = v.J.marchas; return Math.max(0, f) * R[m] / (v.S.v * v.J.folga * R[R.length - 1]); }; // 0 parado, 1 no corte
+const curva = (T, x) => { x = clamp(x) * (T.length - 1); const i = Math.min(T.length - 2, Math.floor(x)); return T[i] + (T[i + 1] - T[i]) * (x - i); };
+// escolhe a marcha: pé leve troca cedo, pé no fundo leva até perto do corte
+function cambio(v, f, th, dt) { const R = v.J.marchas, pe = v.pe = damp(v.pe ?? 0, Math.max(0, th), 1.6, dt), T = .5 + .46 * pe; let m = Math.min(v.mar ?? 0, R.length - 1); if (v.corte > 0) return m; if (m < R.length - 1 && giro(v, f, m) > T) { m++; if (th > 0) v.corte = v.J.cambio; } else if (m > 0 && giro(v, f, m - 1) < T * .8) m--; return v.mar = m; }
+// força do motor no chão (m/s²) com o pé em th
+function motor(v, f, th, vm, dt) {
+  const S = v.S, J = v.J, q = Math.max(0, f / vm), ar = Math.max(0, 1 - q * q * .92 - .08 * q); if (!J.marchas) { const m = marcha(v, f); if (m > (v.mar ?? m)) v.corte = J.cambio; v.mar = m; return S.acc * MARCHA[m] * th * ar; }
+  const m = v.mar || 0, e = giro(v, f, m); let F = S.acc * 1.22 * Math.sqrt(J.marchas[m] / J.marchas[0]) * curva(J.torque, Math.max(e, m ? 0 : .22)) * th * ar; if (J.turbo) F *= 1 - J.turbo.ganho * (1 - (v.sopro || 0)); return F;
+}
+// ponteiro do giro, de 0 a 1, para o som e o painel. Sem marchas na ficha é a conta antiga, que o som do Fusca usa
+export function contaGiro(v) { const V = Math.abs(v.vf), q = V / v.S.v; return v.J.marchas && !v.moto ? clamp(.12 + .86 * Math.max(giro(v, V, v.mar || 0), v.th > 0 ? .16 : 0) + (v.th > 0 ? .02 : 0)) : clamp(.12 + ((q * 4.2) % 1) * .62 + q * .3 + (v.th > 0 ? .08 : 0)); }
 // distância do peso até cada eixo. cm só existe na ficha quando o zero do modelo não é o centro de massa (carro de traseira comprida)
-const eixos = v => { const wb = v.S.wb || 2.4, a = v.S.cm ?? v.S.zf ?? wb / 2; return [a, wb - a, wb]; };
+const eixos = v => { const wb = v.S.wb || 2.4, a = v.J.peso ? wb * (1 - v.J.peso) : v.S.cm ?? v.S.zf ?? wb / 2; return [a, wb - a, wb]; };
 
 // até onde vale virar a roda nesta velocidade: passar disso só arrasta o pneu da frente
 export function maxVolante(v, vf, mu = 1) { const wb = v.S.wb || 2.4; return Math.min(.62, Math.atan(wb * g0 * mu / Math.max(4, vf * vf)) + .15); }
 
 // ---------- carro ----------
 export function rodar(v, dt, o) { // o: { mu, muT, off, morto, dh, dl } — aderência na frente e atrás, inclinação do chão para a frente e para o lado
-  const [a, b, wb] = eixos(v), k2 = inercia(v), S = v.S, s = Math.sin(v.yaw), c = Math.cos(v.yaw); let f = v.vx * s + v.vz * c, l = v.vx * c - v.vz * s, w = v.yr; const f0 = f, l0 = l;
+  const [a, b, wb] = eixos(v), k2 = inercia(v), S = v.S, J = v.J, s = Math.sin(v.yaw), c = Math.cos(v.yaw); let f = v.vx * s + v.vz * c, l = v.vx * c - v.vz * s, w = v.yr; const f0 = f, l0 = l;
   const tonto = v.tonto > 0, so = !v.drv && !v.ai, th = o.morto || tonto ? 0 : v.th, mao = v.hb || so, vm = S.v * (o.off ? S.terra || .62 : 1) * (1 - v.dmg * .25) * (v.boost || 1);
   const desvio = Math.abs(f) > 2 && f > 0 ? Math.atan2(l, f) : 0, aj = v.drv ? clamp(Math.abs(desvio) * 4 - .25) : 0; // de lado, a roda da frente procura o rumo sozinha
   const lim = maxVolante(v, f, o.mu) + Math.abs(desvio) * .9; const st = clamp(v.steer + desvio * .62 * aj, -Math.min(.7, lim), Math.min(.7, lim)), cs = Math.cos(st), sn = Math.sin(st);
+  if (J.marchas) cambio(v, f, th, dt); if (J.turbo) v.sopro = damp(v.sopro || 0, th > 0 && giro(v, f, v.mar || 0) > .22 ? th : 0, th > 0 ? 2.3 / J.turbo.atraso : 5, dt);
   // peso vai para trás na arrancada e para a frente na freada
-  const tr = clamp((v.axs || 0) * .5 / wb, -2.6, 2.2), Nf = g0 * b / wb - tr, Nt = g0 * a / wb + tr;
+  const tr = clamp((v.axs || 0) * J.cg / wb, -2.6, 2.2), Nf = g0 * b / wb - tr, Nt = g0 * a / wb + tr;
   let ff = 0, ft = 0; // força para a frente em cada eixo
-  if (th > 0 && f > -.5) { const m = marcha(v, f); if (m > (v.mar ?? m)) v.corte = .17; v.mar = m; const q = Math.max(0, f / vm); ft = S.acc * (v.boost || 1) * MARCHA[m] * th * Math.max(0, 1 - q * q * .92 - .08 * q) * (o.off ? .8 : 1) * (v.corte > 0 ? .1 : 1); }
+  if (th > 0 && f > -.5) { ft = motor(v, f, th, vm, dt); ft *= (v.boost || 1) * (1 + J.morro * clamp(o.dh * 4)) * (o.off ? Math.min(1, .8 * J.piso * J.piso) : 1) * (v.corte > 0 ? .1 : 1); }
   else if (th < 0 && f < .6) { ft = -S.acc * 1.1 * Math.max(0, 1 + f / 9) * -th; v.mar = 0; }
-  else if (th) { const q = Math.abs(th) * (v.big ? .72 : 1), d = -Math.sign(f); ff = d * q * o.mu * Nf * .98; ft = d * q * o.muT * Nt * .8; }
+  else if (th) { const q = Math.abs(th) * (v.big ? .72 : 1), d = -Math.sign(f); ff = d * q * o.mu * Nf * .98 * Math.min(1, J.freio); ft = d * q * o.muT * Nt * Math.min(.97, .8 * J.freio); }
   else ft = -Math.sign(f) * Math.min(Math.abs(f) / dt, .55 + Math.abs(f) * .035 + (o.off ? 1.4 : 0)); v.corte = Math.max(0, (v.corte || 0) - dt);
-  if (S.dianteira && (th > 0 && f > -.5 || th < 0 && f < .6)) { ff = ft; ft = 0; } // ficha com dianteira: 1 puxa pela frente
+  if ((J.quatro || S.dianteira) && (th > 0 && f > -.5 || th < 0 && f < .6)) { ff = ft * (J.quatro || 1); ft -= ff; } // 4x4 divide; dianteira puxa só pela frente
   const chega = q => clamp(q, -Math.abs(f) / dt, Math.abs(f) / dt); if (th && !(th > 0 && f > -.5) && !(th < 0 && f < .6)) { const t = ff + ft, u = chega(t); if (t) { ff *= u / t; ft *= u / t; } }
-  const solta = tonto ? .5 : 1; let mf = o.mu * solta * Nf, mt = o.muT * solta * Nt; ff = clamp(ff, -mf, mf);
+  const solta = tonto ? .5 : 1; let mf = o.mu * J.frente * solta * Nf, mt = o.muT * J.tras * (1 - J.alta * clamp((f - 22) / 16)) * solta * Nt; ff = clamp(ff, -mf, mf);
   if (!mao) ft = clamp(ft, -mt, mt);
   // frente
   { const ul = f * cs + (l + a * w) * sn, ua = -f * sn + (l + a * w) * cs; let F = -pneu(Math.atan2(ua, Math.abs(ul) + .4)) * mf * Math.sqrt(Math.max(.12, 1 - (ff / mf) ** 2 * .85)); const kill = Math.abs(ua) / dt / (1 + a * a / k2); F = clamp(F, -kill, kill); const Fl = F * cs + ff * sn, Ff = -F * sn + ff * cs; f += Ff * dt; l += Fl * dt; w += Fl * a / k2 * dt; }
   // trás: travada pelo freio de mão, escorrega para onde o carro já ia
   { const ua = l - b * w; let F, X = ft;
     if (mao) { const V = Math.hypot(f, ua) || 1, reto = 1 - clamp(Math.abs(desvio) * 5 + Math.abs(v.steer) * 4), q = mt * (v.drv ? .68 + .4 * reto : .72), kf = Math.abs(f) / dt, kl = Math.abs(ua) / dt / (1 + b * b / k2); X = clamp(-f / V * q * (v.drv ? .8 + .2 * reto : 1), -kf, kf); F = clamp(-ua / V * q * 1.05, -kl, kl); if (th > 0 && v.drv) X += ft * .5; }
-    else { F = -pneu(Math.atan2(ua, Math.abs(f) + .4)) * mt * Math.sqrt(Math.max(.2, 1 - (X / mt) ** 2 * .7)); if (th > 0 && Math.abs(desvio) > .16) F *= v.drv ? .8 : 1; const kill = Math.abs(ua) / dt / (1 + b * b / k2); F = clamp(F, -kill, kill); }
+    else { F = -pneu(Math.atan2(ua, Math.abs(f) + .4)) * mt * Math.sqrt(Math.max(.2, 1 - (X / mt) ** 2 * .7)); if (th > 0 && Math.abs(desvio) > .16) F *= v.drv ? J.solta : 1; const kill = Math.abs(ua) / dt / (1 + b * b / k2); F = clamp(F, -kill, kill); }
     f += X * dt; l += F * dt; w -= F * b / k2 * dt; }
-  f -= o.dh * g0 * dt; l -= o.dl * g0 * dt; if (o.off) f -= f * .13 * dt;
+  f -= o.dh * g0 * dt; l -= o.dl * g0 * dt; if (o.off) f -= f * .13 / J.piso * dt;
   // não deixa rodar feito pião: de lado demais, puxa de volta (menos com o freio de mão puxado)
   if (v.drv && f > 0 && Math.abs(desvio) > .75 && !v.hb) w += (desvio - Math.sign(desvio) * .75) * 7 * dt; w -= w * (tonto ? .5 : .9) * dt;
   // parado é parado: sem isso o carro desce a rua sozinho
@@ -54,10 +87,10 @@ export function pilotar(v, dt, o) {
   if (S.eletrica && th > 0 && f > -.5) { const q = Math.max(0, f / vm); f += S.acc * (v.boost || 1) * th * v.puxa * Math.max(0, 1 - q ** 5) * (o.off ? .7 : 1) * dt; } // sem marcha: puxa igual até perto do limite e corta
   else if (S.pedala && th > 0 && f > -.5) f += impulso(v, f, th, vm) * (v.boost || 1) * (o.off ? .8 : 1) * dt;
   else if (th > 0 && f > -.5) { const m = marcha(v, f); if (m > (v.mar ?? m) && !v.bici) v.corte = .13; v.mar = m; const q = Math.max(0, f / vm); f += S.acc * (v.boost || 1) * (v.bici ? 1 : .8 + MARCHA[m] * .25) * th * Math.max(0, 1 - q * q * .92 - .08 * q) * (o.off ? .8 : 1) * (v.corte > 0 ? .15 : 1) * dt; }
-  else if (th < 0 && f < .5) f = Math.max(-2.2, f - 2.5 * dt); else if (th < 0) f -= Math.min(f, (lv ? 6 : 9.6) * o.mu * -th * dt); else f -= Math.sign(f) * Math.min(Math.abs(f), (.5 + Math.abs(f) * .03 + (o.off ? 1.3 : 0)) * dt); v.corte = Math.max(0, (v.corte || 0) - dt);
+  else if (th < 0 && f < .5) f = Math.max(-2.2, f - 2.5 * dt); else if (th < 0) f -= Math.min(f, (lv ? 6 : 9.6) * v.J.freio * o.mu * -th * dt); else f -= Math.sign(f) * Math.min(Math.abs(f), (.5 + Math.abs(f) * .03 + (o.off ? 1.3 : 0)) * dt); v.corte = Math.max(0, (v.corte || 0) - dt);
   if (mao) f -= Math.sign(f) * Math.min(Math.abs(f), 4.6 * o.mu * dt); if (o.off) f -= f * .12 * dt;
   const V = Math.abs(f), gm = Math.tan(lv ? .5 : .72) * Math.min(1, o.mu), lim = g0 * gm / Math.max(3, V), yt = clamp(f * Math.tan(v.steer) / wb, -lim, lim), alvo = Math.atan(yt * f / g0), p = clamp((V - 2) / 4);
-  v.incv = (v.incv || 0) + ((alvo - (v.inc || 0)) * 62 - (v.incv || 0) * 12.5) * dt; v.inc = clamp((v.inc || 0) + v.incv * dt, -1, 1); const yi = g0 * Math.tan(clamp(v.inc, -.95, .95)) / Math.max(3, V) * Math.sign(f || 1);
+  v.incv = (v.incv || 0) + ((alvo - (v.inc || 0)) * 62 * v.J.volante - (v.incv || 0) * 12.5 * Math.sqrt(v.J.volante)) * dt; v.inc = clamp((v.inc || 0) + v.incv * dt, -1, 1); const yi = g0 * Math.tan(clamp(v.inc, -.95, .95)) / Math.max(3, V) * Math.sign(f || 1);
   let w = yt * (1 - p) + yi * p; if (v.hb && V > 4) w += clamp(v.steer * 6, -1, 1) * 1.1 * clamp(V / 14); v.yr = damp(v.yr, w, 16, dt);
   const seg = o.mu * (v.hb ? 3.6 : 13) * dt; l -= clamp(l, -seg, seg); f -= o.dh * g0 * dt; if ((mao || !th && Math.abs(o.dh) < .035) && Math.hypot(f, l) < .3) f = l = v.yr = 0;
   v.af = (f - f0) / dt + o.dh * g0; v.al = v.yr * f; v.vf = f; v.vl = l; v.vx = s * f + c * l; v.vz = c * f - s * l; v.skid = Math.abs(l) > 1.4 ? clamp((Math.abs(l) - 1) / 4) : 0; if (v.hb && V > 4) v.skid = Math.max(v.skid, .5); if (th < -.8 && f > 8) v.skid = Math.max(v.skid, .35);

@@ -1,7 +1,7 @@
 // Fora da linha principal: baixa uma quadra da cidade, desfaz o aperto e monta a malha pronta para a placa. Quem manda e recebe é quadras.js.
 //   { t: 'baixa', nome, url }                      só adianta a rede
 //   { t: 'monta', id, nome, url, alturas, chao }   alturas[i] = piso da obra i; chao = pedaço do relevo { u, v, w, h, X0, Z0, a } para obra que segue o chão
-import { abre } from './aperto.js'; import { fatia, raro } from './fatia.js';
+import { abre } from './aperto.js'; import { fatia, raro } from './fatia.js'; import { comum } from './comum.js';
 const VEM = new Map(), baixa = (nome, url) => VEM.get(nome) || VEM.set(nome, abre(url)).get(nome);
 onmessage = async ({ data: d }) => {
   if (d.t === 'baixa') { baixa(d.nome, d.url).catch(() => VEM.delete(d.nome)); return; }
@@ -10,7 +10,7 @@ onmessage = async ({ data: d }) => {
 const relevo = ({ u: iu, v: iv, w, X0, Z0, a }) => (x, z) => { const u = (x - X0) / 4, v = (z - Z0) / 4, i = u | 0, j = v | 0, f = u - i, g = v - j, k = (j - iv) * w + i - iu, h00 = a[k], h10 = a[k + 1], h01 = a[k + w], h11 = a[k + w + 1]; return f + g < 1 ? h00 + (h10 - h00) * f + (h01 - h00) * g : h11 + (h01 - h11) * (1 - f) + (h10 - h11) * (1 - g); }; // a mesma conta de H() em world.js
 const R255 = x => Math.round((x < 0 ? 0 : x > 1 ? 1 : x) * 255), UM = [[1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]];
 function monta(b, alturas, chao) {
-  const t = new DataView(b.buffer, b.byteOffset).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + t))), buf = b.slice(4 + t).buffer, H = chao && relevo(chao); let nv = 0, ni = 0;
+  const t = new DataView(b.buffer, b.byteOffset).getUint32(0, true), J = comum(JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + t)))), buf = b.slice(4 + t).buffer, H = chao && relevo(chao); let nv = 0, ni = 0;
   for (const o of J.obras) for (const g of o.malhas) { const k = (g.M || UM).length; nv += g.n * k; ni += g.t * k; }
   const P = new Float32Array(nv * 3), Nn = new Int8Array(nv * 4), Cc = new Uint8Array(nv * 4), Uu = new Float32Array(nv * 2), Aa = new Float32Array(nv * 4), ix = new Uint32Array(ni); let v = 0, f = 0;
   J.obras.forEach((o, io) => {

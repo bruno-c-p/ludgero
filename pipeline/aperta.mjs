@@ -12,7 +12,8 @@ function listas(b) {
   }
   const n = b.readUInt32LE(0), J = json(b, 4, n), o = 4 + n, ix = q => q < 65536 ? 2 : 4;
   if (J.pecas) return J.pecas.flatMap(q => [[o + q.p, q.n, 4, 2], [o + q.q, q.n, 4, 2], [o + q.c, q.n, 4, 1], [o + q.a, q.n, 4, 1], indice(o + q.i, q.ni, ix(q.n))]);
-  if (J.obras) return J.obras.flatMap(q => q.malhas).flatMap(g => { const col = (i, k, w) => Array.from({ length: k }, (_, c) => [o + i + c * g.n * w, g.n, 1, w]); return [...col(g.p, 3, 2), ...col(g.N, 3, 1), ...col(g.c, 3, 1), ...col(g.u, 2, 2), ...col(g.k, 1, 2), indice(o + g.i, g.t, ix(g.n))]; });
+  const so = L => J.comum ? [...new Map(L.map(q => [q[0], q])).values()] : L; // com peças divididas, duas malhas podem apontar para o mesmo trecho
+  if (J.obras) return so((J.comum || []).concat(J.obras.flatMap(q => q.malhas).filter(g => g.de === undefined)).flatMap(g => { if (J.comum) return [[o + g.p, g.n * 3, 1, 2], [o + g.N, g.n * 3, 1, 1], [o + g.c, g.n * 3, 1, 1], [o + g.u, g.n * 2, 1, 2], [o + g.k, g.n, 1, 2], indice(o + g.i, g.t, ix(g.n))]; const col = (i, k, w) => Array.from({ length: k }, (_, c) => [o + i + c * g.n * w, g.n, 1, w]); return [...col(g.p, 3, 2), ...col(g.N, 3, 1), ...col(g.c, 3, 1), ...col(g.u, 2, 2), ...col(g.k, 1, 2), indice(o + g.i, g.t, ix(g.n))]; }));
   throw Error('formato desconhecido');
 }
 function troca(s, d, [ini, n, c, w], volta) {

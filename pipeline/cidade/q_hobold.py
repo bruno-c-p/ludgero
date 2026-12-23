@@ -331,9 +331,12 @@ def cica(p, x, z, r, sem): # coroa de folhas de pena arqueadas
         for j in range(3):
             for u in (1, -1): Q = [q[j], q[j + 1], q[j + 1] + s * u * w[j + 1] + [0, .05, 0], q[j] + s * u * w[j] + [0, .05, 0]]; p.quad(*Q); p.quad(*Q[::-1])
 # ---------- lado do rio e a pista ----------
+def talude(p, l): # capa de grama por cima do passeio do jogo: sobe logo atrás da guia e desce para o rio, em malha miúda para seguir o morro
+    X = sorted({0, l.L, *np.linspace(0, l.L, round(l.L / .7) + 1), *(a for a, _ in l.p if 0 < a < l.L)}); f = np.interp(X, [a for a, _ in l.p], [b for _, b in l.p]); W = ((-.02, .2), (-.2, .34), (-.8, .4), (-1.4, .4), (-2.0, .36), (-2.6, .02)); p.mat('grama', 0xe6dcc2); m = len(W)
+    P = [(x, y, b + z) for x, b in zip(X, f) for z, y in W]; p._p(P, [(0, 1, 0)] * len(P), [(q[0], -q[2]) for q in P], [t for i in range(len(X) - 1) for j in range(m - 1) for a in (i * m + j,) for t in ((a, a + m, a + m + 1), (a, a + m + 1, a + 1))])
 def margem(sem, plantas, mato=0): # grama e terra no lugar da calçada, capim e arvoredo da beira
     def f(p, l):
-        L = l.L; g = np.random.default_rng(sem); l.chao(p, 0, L, -.02, 2.0, 'grama', 0xe6dcc2, .235, .8, .5); mato and l.chao(p, 0, L, -1.95, 13, 'grama', 0xffffff, .13, 1.6, 1.4)
+        L = l.L; g = np.random.default_rng(sem); talude(p, l); mato and l.chao(p, 0, L, -1.95, 13, 'grama', 0xffffff, .13, 1.6, 1.4)
         for i in range(round(L / 1.5)): planta(p, 'tufo', float(g.uniform(.3, L - .3)), float(np.interp(L / 2, *zip(*l.p))) - float(g.uniform(1.6, 5.5)), round(float(g.uniform(.6, 1.2)), 2))
         for t, x, z, s in plantas: planta(p, t, x * L, z, s, 1)
     return f

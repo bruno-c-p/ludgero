@@ -72,9 +72,8 @@ def canteiro_av(p): # canteiro de grama com guia de concreto, postes escuros de 
 def arvoreta(p, x, h): # arvorezinha podada em bola: tronco fino e copa cerrada, folha virada para fora
     p.mat('madeira', 0x5d4a3a); p.tubo([(x, -.1, 0), (x + .04, h * .3, .03), (x, h * .6, 0)], .04, 6); solido(p, x - .08, x + .08, -.08, .08, -1, 2)
     def f():
-        q = np.random.default_rng(8); p.mat('grama', 0x7f9148); A = np.array([[(.9 * math.sin(a) * math.cos(b), -.94 * math.cos(a), -.9 * math.sin(a) * math.sin(b)) for a in np.linspace(0, math.pi, 7)] for b in np.linspace(0, 2 * math.pi, 11)]); p.fita(A, np.arange(11) * .3, np.arange(7) * .3)
-        for k in range(100):
-            v = nz(q.normal(size=3)); c = v * [1, 1.06, 1] * float(q.uniform(.84, .97)); w = nz(v + .28 * nz(q.normal(size=3))); t = nz(np.cross(w, q.normal(size=3))); u = np.cross(w, t); s = float(q.uniform(.09, .16)); p.mat('grama', [0xb3c65c, 0x9fb552, 0xc4d068, 0x86a044][k % 4]); p._p([c - t * s, c + u * -s * .6, c + t * s, c + u * s * .6], [nz(v + [0, .35, 0])] * 4, [(0, 0), (.2, 0), (.2, .2), (0, .2)], [(0, 1, 2), (0, 2, 3)])
+        q = np.random.default_rng(8); n, m = 17, 11; R_ = q.uniform(.9, 1.07, (n, m)); R_[-1] = R_[0]; R_[:, 0] = R_[:, -1] = .96; T_ = np.linspace(0, math.pi, m); B_ = np.linspace(0, 2 * math.pi, n) # copa cerrada de contorno torto, sem folha solta
+        p.mat('grama', 0x93a854); p.fita(np.array([[(.92 * R_[i, j] * math.sin(a) * math.cos(b), -.96 * R_[i, j] * math.cos(a), -.92 * R_[i, j] * math.sin(a) * math.sin(b)) for j, a in enumerate(T_)] for i, b in enumerate(B_)]), np.arange(n) * .3, np.arange(m) * .26)
     M = np.eye(4); M[:3, :3] *= h * .27; p.peca(('copa',), x, h * .72, 0, f, M)
 # ---------- lado sul ----------
 def casapedra(p): # a casa 1194: ala branca à esquerda, torre de pedra com laje inclinada, varanda de telha com pilar de pedra e porta larga (captura 169)

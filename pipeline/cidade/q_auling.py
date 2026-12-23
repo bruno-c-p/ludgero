@@ -345,10 +345,11 @@ def canavial(p): # d4: terreno sem casa atrás do muro de tijolo baiano de reboc
     L = p.L; tapete(p, 0, L, -15.8, -.16, 'grama', 0xc9c79a, .05, 4); h = 1.5
     def muro(a, b, sem): # reboco preto manchado e, onde caiu, o tijolo laranja em buracos irregulares
         mureta(p, a, b, h, 0x4a4642, 'concreto', capa=0x57534e, passo=2.6); g = np.random.default_rng(sem); x = a + .4
-        while x < b - .9:
-            w = min(float(g.uniform(.7, 2.0)), b - x - .1); n = int(g.integers(2, 5)); y = float(g.choice([-.02, .2, .6, h - .2 * n])); p.mat('tijolo', (0x9a7866, 0x8c6b5a)[int(g.integers(0, 2))]) # fiadas de comprimento desigual, como o reboco cai de verdade
-            for k in range(n): u, v = x + w * float(g.uniform(0, .3)), x + w * float(g.uniform(.65, 1)); q0, q1 = y + .2 * k, min(h - .005, y + .2 * (k + 1)); p.quad((u, q0, .015), (v, q0, .015), (v + float(g.uniform(-.08, .05)), q1, .015), (u + float(g.uniform(-.05, .08)), q1, .015), [(u, q0), (v, q0), (v, q1), (u, q1)])
-            x += w + float(g.uniform(.2, .9))
+        while x < b - .7: # buracos irregulares: contorno quebrado, tijolo aparecendo por trás
+            w = min(float(g.uniform(.35, 1.7)), b - x - .1); k = float(g.uniform(.12, .42)); yc = float(g.choice([.05, .3, .75, h - .2, h - .05])); N = 21; t = np.arange(N) * 2 * math.pi / N; R_ = g.uniform(.62, 1.15, N); X = x + w / 2 + w / 2 * np.cos(t) * R_; Y = np.clip(yc + k * np.sin(t) * R_, -.03, h - .01)
+            for M_, e, c_, m_ in ((1.0, .012, 0x6e675f, 'concreto'), (.93, .018, (0xb09080, 0xa08272)[int(g.integers(0, 2))], 'tijolo')): # beirada clara do reboco velho e o tijolo
+                q = [(x + w / 2, float(np.clip(yc, .05, h - .06)))] + [(float(x + w / 2 + (u - x - w / 2) * M_), float(yc + (v - yc) * M_)) for u, v in zip(X, Y)]; p.mat(m_, c_); p._p([(u, v, e) for u, v in q], [(0, 0, 1)] * (N + 1), q, [(0, r_ + 1, (r_ + 1) % N + 1) for r_ in range(N)])
+            x += w * float(g.uniform(.7, 1.1)) + float(g.uniform(0, .45))
         solido(p, a, b, -.18, 0, -1, h)
     muro(0, L, 3)
     with p.lado('d', 0, L, -16, -.02): muro(0, 15.9, 8)
@@ -356,10 +357,10 @@ def canavial(p): # d4: terreno sem casa atrás do muro de tijolo baiano de reboc
     def cana(v): # touça de cana: colmos altos com folha comprida caindo dos dois lados
         def f():
             q = np.random.default_rng(70 + v)
-            for t in range(4):
+            for t in range(3):
                 bx, bz, H = float(q.uniform(-.45, .45)), float(q.uniform(-.4, .4)), float(q.uniform(1.7, 2.4)); p.mat('liso', 0x8f8d55); dx = float(q.uniform(-.25, .25)); p.tubo([(bx, -.1, bz), (bx + dx, H, bz)], .022, 3)
-                for k in range(5):
-                    a = k * 2.4 + t * 1.3; y = H * (.42 + .115 * k); l = float(q.uniform(.7, 1.1)); c, s = math.cos(a), math.sin(a); x = bx + dx * y / H; C = [(x, y, bz), (x + c * l * .4, y + .55, bz + s * l * .4), (x + c * l, y + .1, bz + s * l)]; W_ = [.02, .04, .004]; Q = np.array([[(X - s * w, Y, Z + c * w), (X + s * w, Y, Z - c * w)] for (X, Y, Z), w in zip(C, W_)]).reshape(-1, 3); T_ = [(0, 1, 3), (0, 3, 2), (2, 3, 5), (2, 5, 4)]; p.mat('liso', (0x7f9a50, 0x6d8742, 0x989a58)[(k + t) % 3]); N_ = [nz([c * .6, .7, s * .6])] * 6; U_ = [(0, 0)] * 6; p._p(Q, N_, U_, T_ + [(a_, c_, b_) for a_, b_, c_ in T_])
+                for k in range(4):
+                    a = k * 2.4 + t * 1.3; y = H * (.42 + .15 * k); l = float(q.uniform(.7, 1.1)); c, s = math.cos(a), math.sin(a); x = bx + dx * y / H; C = [(x, y, bz), (x + c * l * .5, y + .5, bz + s * l * .5), (x + c * l, y + .22, bz + s * l)]; W_ = [.014, .026, .003]; Q = np.array([[(X - s * w, Y, Z + c * w), (X + s * w, Y, Z - c * w)] for (X, Y, Z), w in zip(C, W_)]).reshape(-1, 3); T_ = [(0, 1, 3), (0, 3, 2), (2, 3, 5), (2, 5, 4)]; p.mat('grama', (0xe6f5b4, 0xcbe09a, 0xf2ecb0)[(k + t) % 3]); N_ = [nz([c * .25, 1, s * .25])] * 6; U_ = [(0, 0), (.06, 0), (0, .5), (.06, .5), (0, 1), (.06, 1)]; p._p(Q, N_, U_, T_); p._p(Q + np.array(N_[0]) * .018, N_, U_, [(a_, c_, b_) for a_, b_, c_ in T_])
         return f
     for j in range(4):
         for i in range(9): v = (i + j) % 3; M = mv(0, 0, 0, float(r.uniform(0, 6.3))); M[:3, :3] *= float(r.uniform(1.12, 1.38)); p.peca(('cana', v), .8 + (L - 1.6) * (i + .5 + float(r.uniform(-.25, .25))) / 9, 0, -.95 - j * 1.25 - float(r.uniform(0, .4)), cana(v), M)

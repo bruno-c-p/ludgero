@@ -16,14 +16,21 @@ export async function comeca(q) {
 export const marca = t => { D.n++; D.etapa = t; grava(); };
 const LUGARES = [['praça de dia', 41, 48, -.84, 15], ['praça à noite', 41, 48, -.84, 22], ['avenida à noite', 60, -85, 2, 22], ['bairro à noite', -123.1, -429.7, .88, 22], ['andando à noite', 41, 48, -.84, 22, 1]];
 const espera = s => new Promise(r => setTimeout(r, s * 1000));
-const quadros = s => new Promise(r => { const l = [], t0 = performance.now(); let a = t0; requestAnimationFrame(function f(t) { if (t > a) l.push(t - a); a = t; if (performance.now() - t0 < s * 1000) requestAnimationFrame(f); else r(l.slice(2)); }); });
+// o tempo em que o navegador ficou sem desenhar não conta
+const quadros = s => new Promise(r => { const l = []; let a = performance.now(), d = 0; requestAnimationFrame(function f(t) { if (t > a && t - a < 5000) { l.push(t - a); d += t - a; } a = t; if (d < s * 1000) requestAnimationFrame(f); else r(l.slice(2)); }); });
+// com a janela coberta, a aba escondida ou a tela apagada o navegador para de desenhar, e o teste espera calado. Aqui ele diz por que parou e anota quanto tempo ficou assim
+function vigia() {
+  let t = performance.now(), parou = 0, anda = 1; requestAnimationFrame(function f() { t = performance.now(); if (parou) { D.avisos.push(`ficou ${Math.round((t - parou) / 1000)} s sem desenhar em: ${D.etapa}`); parou = 0; caixa?.remove(); caixa = null; grava(); } if (anda) requestAnimationFrame(f); });
+  const i = setInterval(() => { if (parou || performance.now() - t < 5000) return; parou = t; mostra('O teste está parado', ['O navegador parou de desenhar a página há mais de 5 segundos.', 'Deixa esta janela na frente, com a tela acesa, que o teste continua sozinho.', '', `Parou em: ${D.etapa}`]); }, 1000);
+  return () => { anda = 0; clearInterval(i); };
+}
 export async function roda(T, soma) {
   const abriu = agora(), { P, I, sky, R, G, keys } = T; R.domElement.addEventListener('webglcontextlost', () => { D.avisos.push('a placa de vídeo reiniciou em: ' + D.etapa); grava(); });
-  T.resume(); T.ui.toggleMap(false);
+  T.resume(); T.ui.toggleMap(false); const chega = vigia();
   for (const [nome, x, z, yaw, hora, anda] of LUGARES) {
     marca(nome); sky.hour = hora; if (P.car) P.exit(1); P.x = x; P.z = z; P.y = T.WW.ground(x, z, T.WW.H(x, z) + 2); P.vx = P.vy = P.vz = 0; I.yaw = yaw; I.pitch = -.12; await espera(5); keys.KeyW = keys.ShiftLeft = anda ? 1 : 0; const l = await quadros(6); keys.KeyW = keys.ShiftLeft = 0;
     if (!l.length) { D.cenas.push(nome + ': nenhum quadro'); continue; } const o = [...l].sort((a, b) => a - b); D.cenas.push(`${nome}: ${(1000 * l.length / l.reduce((a, b) => a + b)).toFixed(1).replace('.', ',')} fps · 95% dos quadros até ${Math.round(o[o.length * .95 | 0])} ms · ${G.rw}×${G.rh}`); grava();
   }
-  D.fim = 1; D.etapa = 'fim'; grava(); T.pause?.();
+  chega(); D.fim = 1; D.etapa = 'fim'; grava(); T.pause?.();
   mostra('Teste completo', [`Abriu em ${(abriu / 1000).toFixed(0)} s, sem fechar`, ...D.cenas, soma.n ? `texturas comprimidas: ${soma.n}, de ${Math.round(soma.antes / 1048576)} para ${Math.round(soma.depois / 1048576)} MB, em ${(soma.ms / 1000).toFixed(1)} s` : 'texturas sem compressão', ...D.avisos, D.aparelho, `qualidade ${D.q}`, '', 'Manda um print deste quadro.'], ['Jogar', () => { location.search = ''; }]);
 }

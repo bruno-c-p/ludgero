@@ -8,7 +8,13 @@
 - Gente de perto: cabelo e barba com fio e volume, olho com brilho e cor própria, pele com poro, e rosto que sorri, franze a testa, aperta os olhos no sol e mexe a boca quando fala.
 - Quem dirige fecha os dedos em volta do volante, com o polegar ao longo do aro.
 
+**Drone**
+- Z solta um drone: o boneco tira, ergue na mão e solta, e a câmera vai junto. WASD voa, o mouse olha, Espaço sobe, Q desce, Shift acelera e C troca para a lente dele. Z de novo chama de volta para a mão.
+- Vai até 300 m de quem comanda e 100 m de altura, bate em parede sem atravessar e passa por cima dos prédios na volta. Funciona no toque e no controle, e os amigos da sala veem o drone voando.
+
 **Celular**
+- O jogo não fecha mais sozinho no Safari ao entrar na cidade: o navegador gastava 4,5 GB copiando a lista de triângulos.
+- Abrir a cidade gasta menos memória: cada imagem abre, vai para a placa de vídeo e é solta antes da próxima.
 - `?teste` no endereço mede o jogo no celular sozinho e mostra o resultado num quadro.
 - As texturas ficam comprimidas na placa de vídeo do celular: ocupam menos da metade da memória e a imagem continua a mesma.
 - Dá para jogar com o dedo: direcional que nasce onde o polegar encosta, pedais, botões de moto e de briga, mapa que arrasta e amplia, e menus que cabem na tela do celular. No iPhone, abre em tela cheia pela Tela de Início.
@@ -106,6 +112,7 @@
 
 **Fluidez**
 - Em teste: desenho pelo WebGPU, o jeito mais novo de usar a placa de vídeo no navegador. Só liga com `?gpu` no fim do endereço, e volta sozinho ao de sempre quando o navegador não tem.
+- A imagem não para mais na primeira vez que se passa para a câmera de dentro do carro, nem quando a primeira chuva molha o chão: essa preparação agora acontece atrás da tela de carregar.
 - O menu abre logo, sem esperar a cidade, que continua sendo preparada por trás. Se apertar Jogar antes, a tela de carregar mostra quanto falta.
 - O jogo ocupa bem menos memória: o que a placa de vídeo já recebeu não fica mais copiado. No Médio, uns 720 MB a menos ao abrir.
 - Todos os veículos desenham mais leve por dentro e de perto, com a mesma imagem.

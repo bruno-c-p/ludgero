@@ -161,6 +161,8 @@ R.derrapa = () => {
   for (let i = 0; i < d.length; i++) d[i] *= .65 + .6 * tr[i]; soma(d, filtra(rosa(s, r), 'bp', 3000, .5), 0, pico(d) * .6); return LACO(satura(normaliza(d, 1), 1.4), .3);
 };
 R.derrapa_terra = () => { const r = rng(215), s = 3.4, d = filtra(chuvisco(s, 1100, r), 'bp', 1400, .4), m = lento(s, 8, r); for (let i = 0; i < d.length; i++) d[i] *= .7 + .6 * m[i]; return LACO(mistura([d, 1], [filtra(rosa(s, r), 'bp', 600, .5), .5]), .3); };
+// rabeta raspando no chão num grau: chapa e plástico arranhando, com o metal cantando por baixo e tranco em cada emenda da lajota
+R.raspa = () => { const r = rng(216), s = 3.2, g = chuvisco(s, 900, r), m = lento(s, 14, r), o = vazio(s); for (const [f, q, a] of [[620, 5, .7], [1480, 9, 1], [2350, 12, .8], [3900, 10, .5], [6100, 6, .3]]) { const b = filtra(Float32Array.from(g), 'bp', f, q); soma(o, b, 0, a / (rms(b) || 1)); } for (let i = 0; i < o.length; i++) o[i] *= .45 + .9 * m[i]; return LACO(satura(normaliza(mistura([o, 1], [filtra(rosa(s, r), 'bp', 2600, .5), .55]), 1), 1.6), .3); };
 
 // ---------------- sinos da Matriz ----------------
 // Um sino de igreja não soa uma nota só: soa o zumbido uma oitava abaixo, a nota, a terça menor, a quinta, a oitava (que é o que

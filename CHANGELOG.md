@@ -8,6 +8,7 @@
 - O drone sai e volta apoiado nos dedos, em vez de flutuar um pouco acima da mão.
 
 **Celular**
+- Meio-fio, cabos e pintura das ruas ocupam menos memória, com a mesma forma.
 - As casas ocupam menos memória na placa de vídeo, e a memória das que ficaram para trás é devolvida enquanto se anda.
 - O jogo não fecha mais sozinho no Safari ao entrar na cidade: o navegador gastava 4,5 GB copiando a lista de triângulos.
 - Abrir a cidade gasta menos memória: cada imagem abre, vai para a placa de vídeo e é solta antes da próxima.

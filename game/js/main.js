@@ -12,11 +12,11 @@ let pronto = 0, quer = 0, chegou; const cidade = new Promise(r => chegou = r), C
 const fail = t => { $('menu').className = ''; $('loading').style.display = ''; $('load').textContent = t; $('bar').style.display = 'none'; };
 let teste = null; // ?teste: medição no celular (teste_cel.js)
 // O WebGPU é o padrão onde já foi medido e saiu mais rápido: Chrome e parecidos, em Mac com placa da Apple e 8 GB ou mais. ?gpu liga nos outros, ?gl força o WebGL, e os testes e o ?medir só usam com ?gpu.
-// Se ele falhar, a página volta sozinha no WebGL. Erro de programa vale até a próxima versão do jogo, porque aconteceria de novo; placa que caiu, só desta vez.
+// Se ele falhar, a página volta sozinha no WebGL. Erro de programa vale por três dias, para não falhar a cada visita e ainda pegar o conserto; placa que caiu, só desta vez.
 async function abreGPU() {
   const pede = qs.has('gpu'), ua = navigator.userAgentData, op = qs.get('gpu') || ''; let mem; try { mem = localStorage.semGpu; } catch {}
-  if (qs.has('gl') || !pede && !(CEDO && ua && !ua.mobile && ua.platform === 'macOS' && ua.brands.some(b => b.brand === 'Chromium') && navigator.deviceMemory >= 8 && mem !== VERSAO)) return null;
-  const perdeu = m => { sessionStorage.gpuErro = m.slice(0, 900); if (!m.startsWith('perdido')) try { localStorage.semGpu = VERSAO; } catch {} const u = new URL(location); u.searchParams.delete('gpu'); u.searchParams.set('gl', ''); location.replace(u); };
+  if (qs.has('gl') || !pede && !(CEDO && ua && !ua.mobile && ua.platform === 'macOS' && ua.brands.some(b => b.brand === 'Chromium') && navigator.deviceMemory >= 8 && !(Date.now() - mem < 3 * 864e5))) return null;
+  const perdeu = m => { sessionStorage.gpuErro = m.slice(0, 900); if (!m.startsWith('perdido')) try { localStorage.semGpu = Date.now(); } catch {} const u = new URL(location); u.searchParams.delete('gpu'); u.searchParams.set('gl', ''); location.replace(u); };
   try { return await (await import('./webgpu/gl.js')).abrePlaca(document.createElement('canvas'), { tempos: op.includes('tempos'), fora: op.includes('fora'), so: pede ? null : 'apple', perdeu }); } catch (e) { console.warn('WebGPU não abriu, vai no WebGL:', e); return null; }
 }
 async function boot() {

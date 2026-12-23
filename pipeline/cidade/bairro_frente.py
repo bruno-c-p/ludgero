@@ -4,7 +4,7 @@ from bairro_casas import plano, um, MADEIRAS
 PISOS = dict(cimento=('concreto', 0xa8a49a), bloquete=('ladrilho', 0x8f8a82), ladrilho=('ladrilho', 0xa98673), brita=('concreto', 0x8b8780), trilho=('concreto', 0xaaa69b))
 def frente(p, l): frente_(p, l); PERTO[0] = 0; enxuga(p, l.H)
 def frente_(p, l):
-    e = l.e; L, D = l.L, l.D; r = np.random.default_rng(e['sd'] + 77); p.chao = l.H; tp = e['tipo']; c = l.casas[0] if l.casas else None; G = plano(l, c) if c else None; vaz = tp == 'vazio'; m = e['muro']; gal = tp in ('galpao', 'loja', 'predio')
+    e = l.e; L, D = l.L, l.D; r = np.random.default_rng(e['sd'] + 77); p.chao = l.H; p.mundo = l.w; tp = e['tipo']; c = l.casas[0] if l.casas else None; G = plano(l, c) if c else None; vaz = tp == 'vazio'; m = e['muro']; gal = tp in ('galpao', 'loja', 'predio')
     loc = lambda x, z: l.lo(c['a'] + c['u'] * x + c['v'] * z); zf = min(0, max(q[1] for q in c['lp'])) if c else -min(D, 9.); zf_ = max(min(loc(*q)[1] for q in ((G['porta']['x'], G['porta']['z']),)), -40) if c else zf
     # ---- aberturas do muro ----
     ab = []; car = soc = None; ga = G and G['gar']
@@ -38,7 +38,7 @@ def frente_(p, l):
     PERTO[0] = 0
     dl = max(6., D); gr = 0x8b9a5e if not vaz else 0x7f9a4a; y0c = c['y0'] if c else 0
     if gal and c: piso(p, 0, L, min(zf - .5, -1), .02, 'concreto' if e['sd'] % 2 else 'ladrilho', um(r, (0xa09c93, 0x96928a, 0x8d8a84)), .165); zf < -D + 3 or piso(p, 0, L, -dl, min(zf - .5, -1), 'grama' if e['sd'] % 3 else 'concreto', gr if e['sd'] % 3 else 0x8d887c, .08)
-    else: piso(p, 0, L, -dl, .02, 'grama', gr, .1 if not vaz else .12, passo=6, tol=.095)
+    elif not vaz: piso(p, 0, L, -dl, .02, 'grama', gr, .11, passo=6, tol=.07) # no terreno vago fica o chão do próprio jogo: o tapete em cima do barranco riscava de listras
     def alvo(z1, ali): # do nível da calçada até o piso da casa
         def f(x, z): t = min(1, max(0, -z / max(.5, -z1))); h = l.H(x, z); return max(.115, (l.H(x, 0) + .165) * (1 - t) + ((y0c - .03) if ali else l.H(x, z1) + .12) * t - h)
         return f

@@ -17,7 +17,7 @@ const paraF = p => p[2] < 1.35 ? 1 : p[1] - (p[2] > 1.57 ? mix(.638, .674, suave
 const nicho = p => p[2] > -1.5 ? 1 : Math.max(Math.abs(p[0]) - mix(.215, .345, suave(.672, .86, p[1])), .674 - p[1], p[1] - .862), tanque = p => p[0] > 0 || p[2] > -1.2 ? Math.hypot(p[2] + 1.468, p[1] - .797) - .080 : 1;
 const barriga = p => p[1] - mix(mix(.248, .225, suave(1.35, 1.6, p[2])), .285, suave(-1.25, -1.5, p[2]));
 const arcos = [ARCO.d, ARCO.t].map(a => p => Math.max(a.f(p[2], p[1]), .5 - Math.abs(p[0])));
-export const MATERIAIS = { fundoF: [0xc4c8cc, .2, .9, 0, 2], lenteD: [0xe8ecee, .05, 0, 1, 8, .20], ambarD: [0xc25a08, .14, 0, 1, 4], vermelhoD: [0x8c0a12, .12, 0, 1, 3], fume: [0x35171a, .12, 0, 1, 3], plastico: [0x232427, .62, 0, 0, 0], liga: [0xb4b7ba, .30, .75, .3, 6], ligaE: [0x34363a, .5, .4, 0, 6],
+export const MATERIAIS = { fundoF: [0xb6bbc0, .12, .95, 0, 2], lenteD: [0x30363a, .05, 0, 1, 8, .10], ambarD: [0xc25a08, .14, 0, 1, 4], vermelhoD: [0x8c0a12, .12, 0, 1, 3], fume: [0x35171a, .12, 0, 1, 3], plastico: [0x232427, .62, 0, 0, 0], liga: [0xb4b7ba, .30, .75, .3, 6], ligaE: [0x34363a, .5, .4, 0, 6],
   // de dentro: tampo cinza-escuro, painel cinza-claro, tecido cinza de trama e carpete
   cinzaT: [0x2f3135, .7, 0, 0, 19], cinzaM: [0x62625f, .62, 0, 0, 19], forroF: [0x9a9a94, .85, 0, 0, 19], tramaF: [0x55565c, .95, 0, 0, 17], ladoF: [0x2a2c31, .95, 0, 0, 17], carpeteF: [0x25262a, 1, 0, 0, 18], pratinha: [0x9da1a4, .35, .6, 0, 0] };
 export const ALIVIO = { solta: 1, roda: [.00025, .0015], erro: [.0006, .0021, .010], peso: [.012, .012, .012], miudo: { erro: [.0005, .0012], peso: [.20, .14], de: ['pintura'] }, grosso: { erro: [.0015, .004], peso: .001, de: ['fundo'] } };

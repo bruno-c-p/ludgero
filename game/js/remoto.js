@@ -5,7 +5,7 @@ export const agora = () => performance.now(), r2 = v => Math.round(v * 100) / 10
 // ---------- fila de estados de um dono, no relógio dele ----------
 export class Fila {
   constructor(ang, atraso = 140) { this.atraso = atraso; this.ang = ang; this.q = []; this.off = null; }
-  acerta(ms) { const o = agora() - ms; this.off = this.off === null || Math.abs(o - this.off) > 2000 ? o : Math.min(this.off + (agora() - (this.em || 0)) * .005, o); this.em = agora(); }
+  acerta(ms) { const o = agora() - ms; this.off = this.off === null || Math.abs(o - this.off) > 2000 ? o : Math.min(this.off + (agora() - (this.em || 0)) * .0022, o); this.em = agora(); }
   poe(ms, a) { this.acerta(ms); const u = this.q[this.q.length - 1]; if (u && ms <= u.ms) this.q.length = 0; else if (u && ms - u.ms > 600) this.q.push({ ms: ms - 200, a: u.a }); /* estava parado até agora há pouco */ this.q.push({ ms, a }); if (this.q.length > 30) this.q.shift(); }
   // devolve [estado misturado, segundos além do último estado]
   le() {
@@ -30,12 +30,12 @@ export class Passos extends Fila {
 // ---------- veículo: em vez de mostrar o passado, calcula onde ele já está agora ----------
 // lat: quanto a mensagem demora para chegar (ms), medido por rede.js. O erro de cada previsão some aos poucos, sem pulo
 export const linha = { lat: 40 };
-// onde um veículo no estado a estará daqui a T segundos, girando a w e acelerando a ac. Quem manda usa a mesma conta para saber se ainda precisa avisar
+// onde um veículo no estado a estará daqui a T segundos, com o caminho curvando a w e acelerando a ac. Escorregando, o caminho curva diferente do bico, por isso as duas curvas vão na mensagem. Quem manda usa a mesma conta para saber se ainda precisa avisar
 export function adiante(a, w, ac, T) {
   let x = a[0], z = a[2], vx = a[6], vz = a[8]; const N = 4, h = T / N, cw = Math.cos(w * h), sw = Math.sin(w * h);
   for (let i = 0; i < N && h; i++) { const q = Math.hypot(vx, vz) || 1, k = Math.max(0, q + ac * h) / q, X = (vx * cw + vz * sw) * k, Z = (vz * cw - vx * sw) * k; x += (vx + X) / 2 * h; z += (vz + Z) / 2 * h; vx = X; vz = Z; } return [x, z, vx, vz];
 }
-export const PREV = .45, giroDe = (a, V) => V > 1 ? clamp(a[12], -2.2, 2.2) : 0;
+export const PREV = .45, giroDe = (a, V, i = 12) => V > 1 ? clamp(a[i], -2.2, 2.2) : 0; // 12 é o giro do bico, 14 a curva do caminho
 export class Previsao extends Fila {
   constructor(max) { super([3, 4, 5], 0); this.max = max; this.e = [0, 0, 0, 0]; this.n = 0; this.v = 0; this.ex = null; }
   poe(ms, a) { const u = this.q.at(-1); super.poe(ms, a); const n = this.q.at(-1); this.ant = u && n.ms - u.ms < 700 && n.ms > u.ms ? u : null; this.ult = n; this.q = [n]; this.n++; if (this.ex && ms > this.ex.ms) this.ex = null; }
@@ -44,7 +44,7 @@ export class Previsao extends Fila {
   le(dt = 0) {
     const u = this.q.at(-1); if (!u) return null; const a = u.a, p = this.ant && this.ult === u ? this.ant : null, idade = Math.max(0, (agora() - (this.off ?? agora()) + linha.lat - u.ms) / 1000), V = Math.hypot(a[6], a[8]), T = V < .35 ? 0 : Math.min(idade, this.max), vivo = idade > this.max + .5 ? 0 : 1, d = p ? (u.ms - p.ms) / 1000 : 1;
     const dito = a.length > 12, w = dito ? giroDe(a, V) : p && V > 1 ? clamp(wrapA(a[3] - p.a[3]) / d, -2.2, 2.2) : 0, ac = dito ? a[13] : p ? clamp((V - Math.hypot(p.a[6], p.a[8])) / d, -9, 5) * .6 : 0; // veículo conta o giro e a aceleração; ciclista, só dá para tirar de dois estados
-    let [x, z, vx, vz] = adiante(a, w, ac, T);
+    let [x, z, vx, vz] = adiante(a, dito ? giroDe(a, V, 14) : w, ac, T);
     let yaw = a[3] + w * T, y = a[1]; if (T) { const g = ground(a[0], a[2], a[1] + .7, true); if (Math.abs(a[1] - g) < .3) y += clamp(ground(x, z, a[1] + 1.2, true) - g, -2, 2); } if (!vivo) vx = vz = 0;
     const E = this.ex; if (E) { const m = Math.max(0, 1 - 1.1 * dt); E.px += E.x * dt; E.pz += E.z * dt; E.pw += E.w * dt; E.x *= m; E.z *= m; E.w *= m; x += E.px; z += E.pz; yaw += E.pw; vx += E.x; vz += E.z; if (agora() - E.t > 900) this.ex = null; }
     const e = this.e, S = this.s; if (S && this.v !== this.n) { e[0] = S[0] + S[4] * dt - x; e[1] = S[1] - y; e[2] = S[2] + S[5] * dt - z; e[3] = wrapA(S[3] + S[6] * dt - yaw); if (Math.hypot(e[0], e[2]) > 12) e.fill(0); } this.v = this.n; const k = Math.exp(-dt * (Math.hypot(e[0], e[2]) > 2 ? 4 : 7)); for (let i = 0; i < 4; i++) e[i] *= k;
@@ -60,9 +60,9 @@ export class PrevisaoPed extends Previsao {
 }
 
 // ---------- veículos ----------
-// giro e aceleração que o veículo está mostrando de verdade, medidos do que ele andou
-export function sente(v, dt) { const V = v.speed; if (v.yawA !== undefined && dt > 0) { const k = 1 - Math.exp(-dt * 40); v.giroM += (wrapA(v.yaw - v.yawA) / dt - v.giroM) * k; v.acel += (clamp((V - v.velA) / dt, -9, 5) - v.acel) * k; } else v.giroM = v.acel = 0; v.yawA = v.yaw; v.velA = V; }
-export const RUMO = v => [r2(clamp(v.giroM || 0, -9, 9)), r2(v.acel || 0)];
+// giro, aceleração e curva do caminho, medidos do que o veículo andou
+export function sente(v, dt) { const V = v.speed; if (v.yawA !== undefined && dt > 0) { const k = 1 - Math.exp(-dt * 40); const g = wrapA(v.yaw - v.yawA) / dt, r = Math.atan2(v.vx, v.vz); v.giroM += (g - v.giroM) * k; v.curso += ((V > 3 && v.velA > 3 ? wrapA(r - v.rumoA) / dt : g) - v.curso) * k; v.acel += (clamp((V - v.velA) / dt, -9, 5) - v.acel) * k; } else v.giroM = v.acel = v.curso = 0; v.yawA = v.yaw; v.velA = V; v.rumoA = Math.atan2(v.vx, v.vz); }
+export const RUMO = v => [r2(clamp(v.giroM || 0, -9, 9)), r2(v.acel || 0), r2(clamp(v.curso || 0, -9, 9))];
 export const corDe = v => v.m.u?.uC?.value.getHex?.() ?? null;
 export const ESTADO = v => [r2(v.x), r2(v.y), r2(v.z), r3(wrapA(v.yaw)), r3(v.pitch), r3(v.roll), r2(v.vx), r2(v.vy), r2(v.vz), r3(v.steer), r2(v.rpm), r2(v.dmg)];
 function passo(dt) { // no lugar de Veh.step quando o veículo é de outro

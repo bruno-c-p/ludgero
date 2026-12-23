@@ -26,16 +26,16 @@ export function lePessoa(p) {
   const s = p.length > 10 && idCarro(p[10]), l = s && nums(p, 11, 4);
   return [...a, p[4], ...b, c, c ? Math.min(3, Math.max(0, p[9] | 0)) : 0, ...(l ? [s, ...l] : [])];
 }
-// [id, tipo, cor, dirigindo, tomando, x, y, z, giro, arfagem, rolagem, vx, vy, vz, direção, rotação, dano, marcas, velocidade do giro, aceleração]
+// [id, tipo, cor, dirigindo, tomando, x, y, z, giro, arfagem, rolagem, vx, vy, vz, direção, rotação, dano, marcas, velocidade do giro, aceleração, curva do caminho]
 export function leCarro(c) {
-  if (!Array.isArray(c) || c.length !== 20 || !idCarro(c[0]) || !TIPOS.has(c[1])) return null;
-  const n = nums(c, 5, 15); if (!n) return null;
+  if (!Array.isArray(c) || c.length !== 21 || !idCarro(c[0]) || !TIPOS.has(c[1])) return null;
+  const n = nums(c, 5, 16); if (!n) return null;
   return [c[0], c[1], c[2] === null ? null : (c[2] >>> 0) & 0xffffff, c[3] ? 1 : 0, c[4] ? 1 : 0, ...n];
 }
 
-// carro: [id, tipo, 15 números, extra?]; gente: [id, 'p', 6 números, extra?]; vaca: [id, 'v', 6 números, extra?]. Começam por x, y, z, giro.
+// carro: [id, tipo, 16 números, extra?]; gente: [id, 'p', 6 números, extra?]; vaca: [id, 'v', 6 números, extra?]. Começam por x, y, z, giro.
 export function leVivo(v) {
-  if (!Array.isArray(v) || !idCarro(v[0])) return null; const q = TIPOS.has(v[1]) ? 15 : v[1] === 'p' || v[1] === 'v' ? 6 : 0; if (!q || v.length < q + 2 || v.length > q + 3) return null;
+  if (!Array.isArray(v) || !idCarro(v[0])) return null; const q = TIPOS.has(v[1]) ? 16 : v[1] === 'p' || v[1] === 'v' ? 6 : 0; if (!q || v.length < q + 2 || v.length > q + 3) return null;
   const n = nums(v, 2, q), x = v[q + 2]; if (!n) return null; if (x === undefined) return [v[0], v[1], ...n]; if (!x || typeof x !== 'object' || Array.isArray(x) || JSON.stringify(x).length > 700) return null; return [v[0], v[1], ...n, x];
 }
 const temExtra = v => typeof v[v.length - 1] === 'object';
@@ -175,7 +175,7 @@ export class Sala extends DurableObject {
 
   sai(ws) {
     const eu = ws.deserializeAttachment(); if (!eu?.i) return; ws.serializeAttachment({ i: 0 });
-    for (const k of this.carros.values()) { if (k.mot === eu.i) { k.mot = 0; k.c[3] = 0; k.c[11] = k.c[12] = k.c[13] = k.c[18] = k.c[19] = 0; } if (k.dono === eu.i) k.dono = 0; }
+    for (const k of this.carros.values()) { if (k.mot === eu.i) { k.mot = 0; k.c[3] = 0; k.c[11] = k.c[12] = k.c[13] = k.c[18] = k.c[19] = k.c[20] = 0; } if (k.dono === eu.i) k.dono = 0; }
     this.visto.delete(eu.i); this.olho.delete(eu.i); for (const k of this.vivos.values()) k.sabe.delete(eu.i); this.manda({ t: 'tchau', i: eu.i }); if (!this.todos.length) this.zera(); else this.revisa(eu.i);
   }
   webSocketClose(ws, codigo) { this.sai(ws); try { ws.close(codigo === 1005 || codigo === 1006 ? 1000 : codigo); } catch { /* já fechada */ } }

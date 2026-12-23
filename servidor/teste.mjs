@@ -70,3 +70,7 @@ test('outro site não consegue abrir a sala', async () => {
   assert.equal(await pede('/sala/abc', 'https://outro.example'), 403); assert.equal(await pede('/sala/abc', `http://${BASE}`), 101); assert.equal(await pede('/sala/A_B', `http://${BASE}`), 404);
   assert.equal((await fetch(`http://${BASE}/sala/abc`)).status, 426);
 });
+test('drone vai junto do estado, conferido, e some quando é guardado', async () => {
+  const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); const diz = async d => { a.diz({ ...e(pessoa(1)), d }); return (await b.espera('e')).d; };
+  assert.deepEqual(await diz([2, 1, 30, 3, .5, 4, 0, -2]), [2, 1, 30, 3, .5, 4, 0, -2]); for (const ruim of [undefined, 'x', [2, 1], [9, 0, 0, 0, 0, 0, 0, 0], [2, null, 0, 0, 0, 0, 0, 0]]) assert.equal(await diz(ruim), undefined); a.sai(); b.sai();
+});

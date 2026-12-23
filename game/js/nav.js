@@ -1,6 +1,8 @@
 // Grafo de ruas: rotas, GPS e motoristas.
 import { clamp, wrapA } from './core.js';
 import { W, along, nearestRoad } from './world.js';
+// distância do eixo ao meio da faixa; com vaga na rua, o carro anda mais perto do eixo para não raspar nos parados
+export const faixa = r => r.cant ? .3 : r.pin?.[5] ? Math.max(.9, (r.w / 2 - 1.55) / 2) : r.w > 4.6 ? r.w * .25 : .4;
 export const endP = (r, e) => e ? r.p[r.p.length - 1] : r.p[0];
 export const deg = (r, e) => (W.nodes.get(W.nk(endP(r, e))) || []).length;
 export function route(ax, az, bx, bz) {
@@ -14,7 +16,7 @@ export class Path {
   constructor(r, d, dir) { this.r = r; this.d = d; this.dir = dir; this.turn = 0; this.nx = null; }
   pick() { const e = this.dir > 0 ? 1 : 0, L = W.nodes.get(W.nk(endP(this.r, e))) || []; const q = this.dir > 0 ? along(this.r, this.r.len) : along(this.r, 0), hx = q[2] * this.dir, hz = q[3] * this.dir; let bw = -1, b = null; for (const [ri, en] of L) { const r = W.roads[ri]; if (ri === this.r.i) continue; const p = along(r, en ? r.len : 0), s = en ? -1 : 1, dot = hx * p[2] * s + hz * p[3] * s; if (dot < -.75) continue; let w = Math.random() + (dot > .8 ? .35 : 0); if (r.c === 'service' || r.c === 'unknown') w *= .12; else if (r.s === 3) w *= .5; if (r.cant && en) w *= .001; if (deg(r, 1 - en) < 2 && r.len < 150) w *= .15; if (w > bw) { bw = w; b = [r, en, dot]; } } return b; }
   target(x, z, look) {
-    let g = 0; for (;;) { const [px, pz, tx, tz] = along(this.r, this.d); const o = this.r.cant ? .3 : this.r.w > 4.6 ? this.r.w * .25 : .4, X = px - tz * this.dir * o, Z = pz + tx * this.dir * o; const D = Math.hypot(X - x, Z - z); if (D > look || g++ > 60) { return [X, Z]; } this.d += this.dir * 1.2; const left = this.dir > 0 ? this.r.len - this.d : this.d; if (left < 14 && !this.nx) this.nx = this.pick() || [this.r, this.dir > 0 ? 1 : 0, -1]; if (left <= 0) { const n = this.nx || this.pick() || [this.r, this.dir > 0 ? 1 : 0, -1]; this.r = n[0]; this.dir = n[1] ? -1 : 1; this.d = n[1] ? this.r.len - .5 : .5; this.nx = null; } }
+    let g = 0; for (;;) { const [px, pz, tx, tz] = along(this.r, this.d); const o = faixa(this.r), X = px - tz * this.dir * o, Z = pz + tx * this.dir * o; const D = Math.hypot(X - x, Z - z); if (D > look || g++ > 60) { return [X, Z]; } this.d += this.dir * 1.2; const left = this.dir > 0 ? this.r.len - this.d : this.d; if (left < 14 && !this.nx) this.nx = this.pick() || [this.r, this.dir > 0 ? 1 : 0, -1]; if (left <= 0) { const n = this.nx || this.pick() || [this.r, this.dir > 0 ? 1 : 0, -1]; this.r = n[0]; this.dir = n[1] ? -1 : 1; this.d = n[1] ? this.r.len - .5 : .5; this.nx = null; } }
   }
   get slow() { return this.nx ? this.nx[2] : 1; }
 }

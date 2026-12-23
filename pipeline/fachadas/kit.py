@@ -4,7 +4,7 @@
 import numpy as np, math
 I4 = np.eye(4)
 # material -> (número no shader)
-MT = dict(reboco=0, concreto=1, telha=2, alu=3, granito=4, liso=5, madeira=6, pastilha=7, pedra=8, fibro=9, zinco=10, luz=11, tijovidro=12, borracha=13, ladrilho=14, caiado=15)
+MT = dict(reboco=0, concreto=1, telha=2, alu=3, granito=4, liso=5, madeira=6, pastilha=7, pedra=8, fibro=9, zinco=10, luz=11, tijovidro=12, borracha=13, ladrilho=14, caiado=15, tijolo=16)
 def hx(c): c = np.array([(c >> 16) & 255, (c >> 8) & 255, c & 255]) / 255.; return np.sqrt(np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4))  # raiz do linear: cabe em 8 bits
 def mv(x=0, y=0, z=0, ry=0):
     c, s = math.cos(ry), math.sin(ry); return np.array([[c, 0, s, x], [0, 1, 0, y], [-s, 0, c, z], [0, 0, 0, 1.]])

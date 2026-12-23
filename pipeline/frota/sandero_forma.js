@@ -23,7 +23,7 @@ export const vincoX = z => .300 - (z - .975) * .45; // vinco do capô: um V que 
 // linha viva que levanta h e some em l para cada lado; e é o raio da ponta
 const crista = (d, h, l, e = .004) => h * Math.exp(-(Math.sqrt(d * d + e * e) - e) / l);
 export const MACANETA = [[-.289, .893], [-1.233, .939]]; // z, y do meio de cada maçaneta
-const aba = z => mix(.60, .705, suave(1.60, 1.32, z)); // onde o capô vira para o farol
+export const aba = z => mix(.60, .705, suave(1.60, 1.32, z)); // onde o capô vira para o farol
 // Plástico preto: para-choques (altos no meio, baixos na quina), molduras dos arcos e soleira
 const bordaF = x => mix(.566, .395, suave(.46, .76, x)), bordaT = x => mix(.662, .538, suave(.49, .67, x));
 const anel = (p, a) => (p[1] > a.y ? Math.hypot(p[2] - a.z, p[1] - a.y) : Math.abs(p[2] - a.z)) - a.r - ABA;
@@ -41,7 +41,7 @@ export function cria(P) {
     const vinco = .007 * suave(.018, -.010, x - vincoX(z)) * suave(1.42, 1.22, z) * suave(.80, .95, z) + (z > 1.2 ? crista(x - aba(z), .0035, .045) * suave(1.24, 1.36, z) : 0);
     const C = (y - vinco - capo(z) + k.c2 * x2 + k.c4 * x2 * x2) * incl(capo, z), F = (z - frente(y) + k.f2 * x2 + k.f4 * x2 * x2) * incl(frente, y) - crista(y - .585 - .175 * x2 - .17 * x2 * x2, .006, .030);
     const T = y - teto(z) + k.t2 * x2 + k.t4 * x2 * x2, B = (z - brisa(y) + recuoBrisa(x)) * incl(brisa, y);
-    const salto = k.bp * mix(1, .45, suave(.50, .80, x)) * suave(.012, -.030, y - beiraT(x)), R = smax((tampa(y) + recuoTras(x) - salto - z) * incl(tampa, y), (vigia(y) + recuoVigia(x) - z) * incl(vigia, y), mix(.030, .10, suave(.52, .66, x)));
+    const salto = k.bp * mix(1, .45, suave(.50, .80, x)) * suave(.018, -.040, y - beiraT(x)), R = smax((tampa(y) + recuoTras(x) - salto - z) * incl(tampa, y), (vigia(y) + recuoVigia(x) - z) * incl(vigia, y), mix(.030, .10, suave(.52, .66, x)));
     const cima = smax(smax(T, B, k.tb), .92 - y, .02); let f = smin(smax(C, F, k.cf), cima, .040); f = smax(f, R, mix(.05, k.tv, cab));
     const alto = suave(1.0, 1.14, y), kb = mix(mix(k.cl, k.fl, suave(1.15, 1.55, z)), k.rl, suave(-1.2, -1.7, z)), kc = mix(mix(k.bl, k.tl, suave(.15, -.30, z)), k.vl, suave(-1.45, -1.75, z));
     f = smax(f, L, mix(kb, kc, alto));

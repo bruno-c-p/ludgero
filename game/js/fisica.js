@@ -15,7 +15,7 @@ export function maxVolante(v, vf, mu = 1) { const wb = v.S.wb || 2.4; return Mat
 // ---------- carro ----------
 export function rodar(v, dt, o) { // o: { mu, muT, off, morto, dh, dl } — aderência na frente e atrás, inclinação do chão para a frente e para o lado
   const [a, b, wb] = eixos(v), k2 = inercia(v), S = v.S, s = Math.sin(v.yaw), c = Math.cos(v.yaw); let f = v.vx * s + v.vz * c, l = v.vx * c - v.vz * s, w = v.yr; const f0 = f, l0 = l;
-  const tonto = v.tonto > 0, so = !v.drv && !v.ai, th = o.morto || tonto ? 0 : v.th, mao = v.hb || so, vm = S.v * (o.off ? .62 : 1) * (1 - v.dmg * .25) * (v.boost || 1);
+  const tonto = v.tonto > 0, so = !v.drv && !v.ai, th = o.morto || tonto ? 0 : v.th, mao = v.hb || so, vm = S.v * (o.off ? S.terra || .62 : 1) * (1 - v.dmg * .25) * (v.boost || 1);
   const desvio = Math.abs(f) > 2 && f > 0 ? Math.atan2(l, f) : 0, aj = v.drv ? clamp(Math.abs(desvio) * 4 - .25) : 0; // de lado, a roda da frente procura o rumo sozinha
   const lim = maxVolante(v, f, o.mu) + Math.abs(desvio) * .9; const st = clamp(v.steer + desvio * .62 * aj, -Math.min(.7, lim), Math.min(.7, lim)), cs = Math.cos(st), sn = Math.sin(st);
   // peso vai para trás na arrancada e para a frente na freada
@@ -48,7 +48,7 @@ export function rodar(v, dt, o) { // o: { mu, muT, off, morto, dh, dl } — ader
 // ---------- moto e bicicleta ----------
 // primeiro deita, depois vira: o giro sai da inclinação, como numa moto de verdade
 export function pilotar(v, dt, o) {
-  const S = v.S, wb = S.wb || 1.3, s = Math.sin(v.yaw), c = Math.cos(v.yaw); let f = v.vx * s + v.vz * c, l = v.vx * c - v.vz * s; const f0 = f, l0 = l; const so = !v.drv && !v.ai, th = o.morto ? 0 : v.th, mao = v.hb || so, vm = S.v * (o.off ? .62 : 1) * (1 - v.dmg * .25) * (v.boost || 1);
+  const S = v.S, wb = S.wb || 1.3, s = Math.sin(v.yaw), c = Math.cos(v.yaw); let f = v.vx * s + v.vz * c, l = v.vx * c - v.vz * s; const f0 = f, l0 = l; const so = !v.drv && !v.ai, th = o.morto ? 0 : v.th, mao = v.hb || so, vm = S.v * (o.off ? S.terra || .62 : 1) * (1 - v.dmg * .25) * (v.boost || 1);
   if (th > 0 && f > -.5) { const m = marcha(v, f); if (m > (v.mar ?? m) && !v.bici) v.corte = .13; v.mar = m; const q = Math.max(0, f / vm); f += S.acc * (v.boost || 1) * (v.bici ? 1 : .8 + MARCHA[m] * .25) * th * Math.max(0, 1 - q * q * .92 - .08 * q) * (o.off ? .8 : 1) * (v.corte > 0 ? .15 : 1) * dt; }
   else if (th < 0 && f < .5) f = Math.max(-2.2, f - 2.5 * dt); else if (th < 0) f -= Math.min(f, (v.bici ? 6 : 9.6) * o.mu * -th * dt); else f -= Math.sign(f) * Math.min(Math.abs(f), (.5 + Math.abs(f) * .03 + (o.off ? 1.3 : 0)) * dt); v.corte = Math.max(0, (v.corte || 0) - dt);
   if (mao) f -= Math.sign(f) * Math.min(Math.abs(f), 4.6 * o.mu * dt); if (o.off) f -= f * .12 * dt;

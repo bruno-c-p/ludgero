@@ -1,5 +1,9 @@
 # Mudanças
 
+## Próxima versão
+
+- Moto nova: XRE 300 2016, vermelha, branca ou preta, com painel digital que funciona, som próprio, piloto e garupa. Anda no trânsito, tem uma parada ao lado da praça e vem com o código XRE.
+
 ## 0.2.2 (22/12/2026)
 
 - A boca mexe quando a pessoa fala, no ritmo da voz, e a voz acompanha quem está andando.

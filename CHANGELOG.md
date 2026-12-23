@@ -15,13 +15,31 @@
   - Kadett SL (KADETT): firme em alta e com boa retomada, mas duro no buraco.
   - Corsa Wind 1.0 (CORSA): vira em qualquer canto, mas anda pouco e inclina bastante.
   - Omega CD 3.0 (OMEGA): seis cilindros, cola na estrada e viaja calado, mas é comprido e solta a traseira com pé fundo na saída da curva.
+  - Celta 1.0 (CELTA): curto, leve e esperto na cidade, mas seco no buraco e sem fôlego na estrada.
+  - Astra 2.0 (ASTRA): tem força em qualquer marcha e é firme na estrada, mas abre na curva apertada.
+  - Vectra GLS 2.2 (VECTRA): macio, calado e firme na curva, mas demora a retomar.
+  - D-20 Custom de Luxe (D20): puxa forte em baixa e não liga para buraco, mas é lenta e demora a parar. Dá para subir na caçamba.
+  - S10 De Luxe 2.2 (S10): anda como carro de passeio, mas falta motor na subida e, vazia, a traseira escapa na terra. Dá para subir na caçamba.
   - Uno Mille (UNO): leve e aguenta lombada e estrada de chão, mas perde fôlego no morro.
   - Palio EDX 1996 (PALIO): macio no calçamento, mas demora a embalar e deita na curva.
+  - Fiat 147 L 1979 (F147): curto e firme de frente, mas a alavanca é dura e a marcha demora a entrar.
+  - Tempra 16V 1993 (TEMPRA): o mais forte dos Fiat, assentado na estrada, mas pesado na frente e preguiçoso em giro baixo.
   - Strada Working 2001 (STRADA): cabine simples, com caçamba em que dá para subir e viajar como na Hilux. A traseira vazia agarra menos na curva.
   - Gol quadrado CL 1991 (GOLQUADRADO): leve e puxa bem desde embaixo, mas demora a parar.
+  - Voyage quadrado CL 1991 (VOYAGE): faz curva longa sem susto, mas perde fôlego na subida.
+  - Parati quadrada GL 1991 (PARATI): firme na estrada, mas a traseira comprida demora a obedecer no desvio rápido.
+  - Saveiro quadrada CL 1991 (SAVEIRO): boa em estrada de chão, mas a traseira vazia pula na lombada. Dá para subir na caçamba.
+  - Santana GLS 1989 (SANTANA): macio e assentado na estrada, mas mole na cidade e mergulha na freada.
+  - Passat GTS Pointer 1987 (PASSAT): sai e retoma forte, mas escapa de frente e alonga a freada.
+  - Kombi 1.4 (KOMBI): leva seis pessoas, mas é alta, lerda e inclina muito na curva.
   - Del Rey Ghia (DELREY): o mais macio na lombada e o mais silencioso, mas deita muito na curva.
   - Corcel II LDO 1.6 (CORCEL): macio e bom na estrada de chão, mas fraco e demora a parar.
   - Escort XR3 1.8 (ESCORT): o que mais anda e faz curva entre os antigos, mas é duro e perde aderência no buraco.
+  - Fiesta 1.6 (FIESTA): a frente obedece e o motor é cheio em baixa, mas balança e solta a traseira quando freia na curva.
+  - EcoSport XLT 1.6 2009 (ECO): passa por lombada, guia e barro quase sem sentir, mas deita muito e demora a parar.
+  - Civic LXS 2007 (CIVIC): crava na curva e freia curto, mas raspa em lombada e só acorda em giro alto.
+  - Corolla XEi 2006 (COROLLA): macio e puxa em qualquer giro, mas deita na curva e tem a direção mole.
+  - HB20 1.0 2013 (HB20): firme e assentado na curva, mas toda lombada entra na cabine.
 - Motos novas, também medidas em fotos, com painel, som próprio, garupa e grau. Andam no trânsito e vêm com o código:
   - CG 125 Titan 1995 (TITAN): ágil e boa no chão batido, com tambor nas duas rodas que demora a parar.
   - CG 160 Fan 2022 (CG160 ou FAN): freia curto, mas falta fôlego no fim da reta.
@@ -29,6 +47,10 @@
   - YBR 125 Factor 2010 (YBR ou FACTOR): leve de guiar e treme pouco, mas é fraca no morro.
   - CBX 250 Twister 2008 (TWISTER ou CBX250): fôlego de sobra na estrada, mas pesada de virar no trânsito.
   - XTZ 250 Lander 2021 (LANDER ou XTZ250): a melhor das motos novas em terra e lombada, mas muda de lado mais devagar que as CG.
+  - Hornet 600 2008 (HORNET ou CB600): a que mais arranca, corre e freia entre as motos novas, mas escorrega na terra e abre muito a curva.
+  - CB 400 1980 (CB400): macia, sacode pouco e chega a 160 km/h, mas freia mal.
+  - RD 350 1987 (RD350 ou VIUVA): leve e brava, vai a 183 km/h, mas demora a parar, sacode no buraco e empina fácil.
+- À noite, a cabine dos carros não tem mais mancha branca no banco nem lanterna acesa por dentro.
 - O limpador do lado do motorista não some mais quando se chega perto do carro.
 
 **Câmera**

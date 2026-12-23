@@ -3,7 +3,7 @@
 //   Frota.pede('gol', 1)                         baixa já, na frente da fila (o jogador vai ver de perto); a promessa cumpre quando o modelo está na cena
 //   const m = Frota.mkCarro('gol', cor, semente);  mesmo formato que mkCar devolve: { g, body, wheels, u, S, mats, perto, seat, hx, hz, h }
 //   o que a lataria reflete está em rua.js
-import { THREE, U, hook, gunzip } from '../core.js'; import { FROTA, daRua } from './catalogo.js'; import { vulto, vazia } from './vulto.js'; import { comRua, BRILHO } from './rua.js';
+import { THREE, U, hook, gunzip, marca } from '../core.js'; import { FROTA, daRua } from './catalogo.js'; import { vulto, vazia } from './vulto.js'; import { comRua, BRILHO } from './rua.js';
 export { FROTA, ELENCO, elenco, daRua, eMoto } from './catalogo.js';
 export const NIVEL = { detalhe: 7, rua: 27, longe: 70 }; // metros em que cada malha cede a vez à mais leve
 const VP = 'attribute vec4 aP; varying vec4 vP; varying vec3 vCar; varying vec4 vCor;', VB = 'vP=aP; vCar=position; vCor=aCor;';
@@ -98,7 +98,7 @@ export function pede(nome, pressa = 0, severo = 0) {
 export const pedePerto = (nome, pressa = 0, severo = 0) => pede(nome, pressa, severo).then(() => pede(nome + PERTO, pressa, severo));
 async function anda() { if (baixando || !fila.length) return; baixando = 1; await traz(fila.shift()); baixando = 0; anda(); }
 async function traz(v, severo) {
-  for (let n = 0; ; n++) try { await baixa(v.nome); PRONTO.add(v.nome); v.ok(); return; } catch (e) { if (severo) { delete VEM[v.nome]; v.erro(e); return; } console.warn('frota: ' + e.message); if (n > 5) { delete VEM[v.nome]; v.ok(); return; } await dorme(3000 * 2 ** n); }
+  for (let n = 0; ; n++) try { await baixa(v.nome); PRONTO.add(v.nome); marca('veículo ' + v.nome); v.ok(); return; } catch (e) { if (severo) { delete VEM[v.nome]; v.erro(e); return; } console.warn('frota: ' + e.message); if (n > 5) { delete VEM[v.nome]; v.ok(); return; } await dorme(3000 * 2 ** n); }
 }
 // troca o conteúdo de uma peça que já pode estar na cena
 const veste = (nome, parte, n) => { const g = peca(nome, parte); g.dispose(); for (const k in n.attributes) g.setAttribute(k, n.attributes[k]); g.setIndex(n.index); g.boundingSphere = n.boundingSphere; g.boundingBox = n.boundingBox; };

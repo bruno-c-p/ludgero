@@ -30,7 +30,7 @@ function obra(o, veg) {
 }
 // põe na cidade as paredes, plantas e luzes de todas e manda montar as de perto; prontas() espera por elas
 export function montaQuadras(sc, veg, x, z) { cena = sc; for (const q of L) { q.alturas = q.obras.map(o => obra(o, veg)); }
-  const B = L.filter(q => q.bairro); if (B.length) { const d = fundo(B); if (d.I.length) { const t = guarda(d); B.forEach((q, i) => { d.q[i].m = q.fundo = { visible: true }; }); refaz(t.P); } } for (const q of L) q.obras = null;
+  const B = L.filter(q => q.bairro); if (B.length) { const d = fundo(B); if (d.I.length) { const t = guarda(d); B.forEach((q, i) => { d.q[i].m = q.fundo = { visible: true }; d.q[i].ms = [q.fundo]; }); refaz(t.P); } } for (const q of L) q.obras = null;
   for (const q of L) if (tudo || falta(q, x, z) < abre(q)) traz(q); }
 export const prontas = async () => { while (L.some(q => q.vem)) await Promise.all(L.map(q => q.vem)); };
 // ---------- malhas ----------
@@ -46,17 +46,17 @@ function pagina(nv, ni) {
   marca('malha grande nova'); const G = new THREE.BufferGeometry(), V = Math.max(VERT, nv), I = Math.max(IND, ni), at = (n, T, k, u) => G.setAttribute(n, new THREE.BufferAttribute(new T(V * k), k, u)); at('position', Float32Array, 3); at('normal', Int8Array, 4, true); at('color', Uint8Array, 4, true); at('uv', Float32Array, 2); at('aP', Float32Array, 4); G.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1));
   sombra ||= cena.children.find(o => o.isSunLight).shadow; const P = { G, m: Lote.vazio(G, W.bmat), v: new Vaga(V), i: new Vaga(I), t: [] }; for (const m of P.m) { m.sombra = sombra; cena.add(m); } PAG.push(P); return P;
 }
-const refaz = P => P.m.forEach((m, k) => m.celulas(P.t.flatMap(t => t.q).filter(c => !c.ra === !!k)));
+const refaz = P => P.m.forEach((m, k) => m.celulas(P.t.flatMap(t => t.q).filter(c => !c.ra === !!k), P.t.flatMap(t => t.b).filter(b => !b.ra === !!k)));
 const sobe = (a, i, x) => { a.array.set(x, i); a.addUpdateRange(i, x.length); a.needsUpdate = true; };
 // acha lugar nas malhas grandes e copia para lá
 function guarda(d) {
   const nv = d.p.length / 3, ni = d.I.length; let P, v, i; for (P of PAG) { v = P.v.pega(nv); if (v < 0) continue; i = P.i.pega(ni); if (i >= 0) break; P.v.solta(v, nv); v = -1; } if (!(v >= 0)) { P = pagina(nv, ni); v = P.v.pega(nv); i = P.i.pega(ni); }
-  const A = P.G.attributes, t = { P, v, nv, i, ni, q: d.q, m: { visible: true }, corpo: null }, I = new Uint32Array(ni); for (let k = 0; k < ni; k++) I[k] = d.I[k] + v; sobe(A.position, v * 3, d.p); sobe(A.normal, v * 4, d.n); sobe(A.color, v * 4, d.c); sobe(A.uv, v * 2, d.u); sobe(A.aP, v * 4, d.a); sobe(P.G.index, i, I);
-  for (const c of d.q) { c.i += i; c.m = t.m; } P.t.push(t); refaz(P); return t;
+  const A = P.G.attributes, m = { visible: true }, t = { P, v, nv, i, ni, q: d.q, b: d.b || d.q.map(c => { c.l = [c]; c.ms = [m]; return c; }), m, corpo: null }, I = new Uint32Array(ni); for (let k = 0; k < ni; k++) I[k] = d.I[k] + v; sobe(A.position, v * 3, d.p); sobe(A.normal, v * 4, d.n); sobe(A.color, v * 4, d.c); sobe(A.uv, v * 2, d.u); sobe(A.aP, v * 4, d.a); sobe(P.G.index, i, I);
+  for (const c of d.q) { c.i += i; c.m = t.m; } if (d.b) for (const b of d.b) { b.i += i; b.ms = [m]; } P.t.push(t); refaz(P); return t;
 }
 function poe(q, d, longe) {
   marca('quadra ' + q.nome + (longe ? ' de longe' : '')); const t = guarda(d);
-  if (longe) q.longe = t; else { q.perto = t; const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(d.p, 3)); G.setIndex(new THREE.BufferAttribute(d.I, 1)); t.corpo = new THREE.Mesh(G); maciça(t.corpo); } vale(q); // a malha de corpo não vai para a cena: só segura gente e câmera
+  if (longe) q.longe = t; else { q.perto = t; const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(d.p, 3)); G.setIndex(new THREE.BufferAttribute(d.I.subarray(0, d.nt), 1)); t.corpo = new THREE.Mesh(G); maciça(t.corpo); } vale(q); // a malha de corpo não vai para a cena: só segura gente e câmera
 }
 const vale = q => { if (q.longe) q.longe.m.visible = !q.perto; if (q.fundo) q.fundo.visible = !q.perto && !q.longe; };
 function tira(q, qual) { const t = q[qual], P = t.P; if (t.corpo) semCorpo(t.corpo); P.t.splice(P.t.indexOf(t), 1); P.v.solta(t.v, t.nv); P.i.solta(t.i, t.ni); refaz(P); q[qual] = null; vale(q); }

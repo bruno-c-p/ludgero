@@ -1,6 +1,6 @@
 // Lotes: tudo o que é parado e usa o mesmo material vira uma malha só. Ela é cortada em quadras pequenas e, a cada passe, só as quadras que aparecem
 // saem num desenho múltiplo, da mais perto para a mais longe. Miudeza vai por último em cada quadra e fica de fora quando não chegaria a um pixel.
-import { THREE } from './core.js'; import { fatia } from './fatia.js';
+import { THREE } from './core.js'; import { fatia, blocos } from './fatia.js';
 const C = new THREE.Vector3(), PM = new THREE.Matrix4(), FR = new THREE.Frustum();
 // quem quer escolher suas cópias a cada quadro entra aqui: f(câmera, planos da vista, sombra do sol)
 export const QUADRO = [];
@@ -10,33 +10,37 @@ export function poe(m, l) { const n = l.length, u = m.ult ||= []; m.count = n; m
 // planos da vista e das cascatas deste quadro, para quem escolhe cópias antes do desenho
 export function escolhe(scene, cam, sol) { sol.updateMatrixWorld(); sol.shadow.updateMatrices(sol, cam); const p = FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes; for (const f of QUADRO) f(cam, p, sol.shadow); }
 let MD;
+const LONGE = 420, INTEIRO = 150; // LONGE: de onde as quadras com porte só mostram as faixas 0 e 1, e o bloco sai inteiro; INTEIRO: o mesmo para o chão, que não tem faixas
+const longe = (c, e) => Math.hypot(Math.max(0, c.x0 - e.x, e.x - c.x1), Math.max(0, c.y0 - e.y, e.y - c.y1), Math.max(0, c.z0 - e.z, e.z - c.z1)), ligada = m => m.visible;
 export class Lote extends THREE.Mesh {
   constructor(L, mat) { // L = malhas soltas, com os mesmos atributos
     const G = new THREE.BufferGeometry(), a0 = L[0].geometry.attributes, nv = L.reduce((t, m) => t + m.geometry.attributes.position.count, 0), ni = L.reduce((t, m) => t + m.geometry.index.count, 0);
     for (const k in a0) { const s = a0[k], A = new s.array.constructor(nv * s.itemSize); let o = 0; for (const m of L) { A.set(m.geometry.attributes[k].array, o); o += m.geometry.attributes[k].array.length; } G.setAttribute(k, new THREE.BufferAttribute(A, s.itemSize, s.normalized)); }
     const P = G.attributes.position.array, ix = new Uint32Array(ni), de = new Uint16Array(ni / 3), porte = !!L[0].porte, raro = mat.userData.liso?.raro, tp = raro && G.attributes.aP; let b = 0, o = 0;
     L.forEach((m, im) => { const g = m.geometry, I = g.index.array, n = g.attributes.position.count, e = m.matrixWorld.elements; if (e[12] || e[13] || e[14]) for (let i = b * 3; i < (b + n) * 3; i += 3) { P[i] += e[12]; P[i + 1] += e[13]; P[i + 2] += e[14]; } for (let i = 0; i < I.length; i++) ix[o + i] = I[i] + b; de.fill(im, o / 3, (o + I.length) / 3); o += I.length; b += n; });
-    const { I, q } = fatia(P, ix, t => de[t], tp && (v => raro(Math.floor(tp.getX(v) + .5))), porte); for (const c of q) c.m = L[c.im]; G.setIndex(new THREE.BufferAttribute(I, 1)); super(G, mat); this.arma(q, L[0], porte);
+    const { I, q } = fatia(P, ix, t => de[t], tp && (v => raro(Math.floor(tp.getX(v) + .5))), porte); for (const c of q) c.m = L[c.im]; const [J, B] = mat.transparent ? [I, null] : blocos(I, q, porte, !porte || L.some(m => !m.visible)); G.setIndex(new THREE.BufferAttribute(J, 1)); super(G, mat); this.arma(q, L[0], porte); this.b = B; // transparente fica na ordem em que veio
     for (const m of L) { const g = m.geometry; for (const k in g.attributes) g.deleteAttribute(k); g.index = null; } // as malhas soltas ficam só como interruptor: quem liga e desliga .visible continua mandando
   }
   arma(q, m0, porte) {
-    this.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); this.isLote = true; this.frustumCulled = false; this.matrixAutoUpdate = false; this.castShadow = m0.castShadow; this.receiveShadow = m0.receiveShadow; this.renderOrder = m0.renderOrder; this.porte = porte; this.q = q; this.v = []; this.ini = new Int32Array(q.length); this.num = new Int32Array(q.length); this.nf = 0;
+    this.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); this.isLote = true; this.frustumCulled = false; this.matrixAutoUpdate = false; this.castShadow = m0.castShadow; this.receiveShadow = m0.receiveShadow; this.renderOrder = m0.renderOrder; this.porte = porte; this.q = q; this.b = null; this.v = []; this.ini = new Int32Array(q.length); this.num = new Int32Array(q.length); this.nf = 0;
   }
   // lote que recebe quadras prontas de fatia() e pode trocá-las com o jogo aberto (quadras.js). Devolve o lote do material completo e o do curto
   static vazio(G, mat) { const m = { castShadow: true, receiveShadow: true, renderOrder: 0 }, l = Object.setPrototypeOf(new THREE.Mesh(G, mat), Lote.prototype); l.arma([], m, true); return [l, new Irmao(l, mat.userData.liso.mat)]; }
-  celulas(q) { this.q = q; if (q.length > this.ini.length) { this.ini = new Int32Array(q.length * 2); this.num = new Int32Array(q.length * 2); } }
+  celulas(q, b) { this.q = q; this.b = b; if (q.length > this.ini.length) { this.ini = new Int32Array(q.length * 2); this.num = new Int32Array(q.length * 2); } }
   // os triângulos de tipo comum passam para o programa curto do material; as duas malhas usam os mesmos vértices e índices
   divide() {
-    const L = this.material.userData.liso, a = L ? this.q.filter(c => !c.ra) : []; if (!a.length) return null; const l = new Irmao(this, L.mat); l.q = a; this.q = this.q.filter(c => c.ra); return l;
+    const L = this.material.userData.liso, a = L ? this.q.filter(c => !c.ra) : []; if (!a.length) return null; const l = new Irmao(this, L.mat); l.q = a; this.q = this.q.filter(c => c.ra); if (this.b) { l.b = this.b.filter(b => !b.ra); this.b = this.b.filter(b => b.ra); } return l;
   }
   onBeforeRender(r, s, cam) { // a mesma câmera pode vir de vários desenhos: a conta é barata e fica sempre certa
     const p = FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes, e = cam.position, v = this.v; v.length = 0;
-    for (const c of this.q) { if (!c.m.visible || !dentro(p, c)) continue; c.d = Math.hypot(Math.max(0, c.x0 - e.x, e.x - c.x1), Math.max(0, c.y0 - e.y, e.y - c.y1), Math.max(0, c.z0 - e.z, e.z - c.z1)); c.k = this.porte ? c.d > 900 ? 0 : c.d > 420 ? 1 : c.d > 210 ? 2 : c.d > 95 ? 3 : 4 : 4; v.push(c); }
+    const porte = this.porte, ve = l => { for (const c of l) { if (!c.m.visible || !dentro(p, c)) continue; c.d = longe(c, e); c.k = porte ? c.d > 900 ? 0 : c.d > LONGE ? 1 : c.d > 210 ? 2 : c.d > 95 ? 3 : 4 : 4; v.push(c); } };
+    if (!this.b) ve(this.q); else for (const b of this.b) { if (!b.ms.some(ligada) || !dentro(p, b)) continue; b.d = longe(b, e); if (b.d > (porte ? LONGE : INTEIRO) && b.ms.every(ligada)) { b.k = porte ? b.d > 900 ? 0 : 1 : 4; v.push(b); } else ve(b.l); }
     if (!this.material.transparent) v.sort((a, b) => a.d - b.d); this.monta();
   }
   onBeforeShadow(r, o, cam, sc) {
     const S = this.sombra, i = S._cameras.indexOf(sc), p = S._frustums[i].planes, min = S._frustums[i].min, L = sc.right - sc.left, k = this.porte ? L > 500 ? 0 : L > 120 ? 1 : 2 : 4, v = this.v; v.length = 0;
-    for (const c of this.q) { if (!c.m.visible || c.r < min || !dentro(p, c) || !S.alcanca(i, c.x, c.y, c.z, c.r, c.y1)) continue; c.k = k; v.push(c); } this.monta();
+    const ve = l => { for (const c of l) { if (!c.m.visible || c.r < min || !dentro(p, c) || !S.alcanca(i, c.x, c.y, c.z, c.r, c.y1)) continue; c.k = k; v.push(c); } };
+    if (!this.b) ve(this.q); else for (const b of this.b) if (b.ms.some(ligada) && dentro(p, b) && S.alcanca(i, b.x, b.y, b.z, b.r, b.y1)) ve(b.l); this.monta();
   }
   monta() { let n = 0, f = -1; const { ini, num } = this; for (const c of this.v) { const q = c.fim[c.k]; if (!q) continue; if (c.i === f) num[n - 1] += q; else { ini[n] = c.i; num[n++] = q; } f = c.i + q; } this.nf = n; const g = this.geometry; g.drawRange.start = n ? ini[0] : 0; g.drawRange.count = n ? num[0] : 0; for (let i = 0; i < n; i++) ini[i] *= 4; }
   resto(r) { // o three acabou de desenhar a primeira quadra; o programa e os buffers continuam ligados

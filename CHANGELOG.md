@@ -58,6 +58,8 @@
 - Câmera de dentro do carro, na tecla C depois da câmera do capô. No Fusca, no Gol, no Peugeot 307, no Focus, no Onix e na Hilux as mãos giram com o volante, o painel funciona e acende à noite, os retrovisores mostram a rua, o limpador liga na chuva e as gotas escorrem no vidro. O mouse olha para os lados e para trás, e o carona também usa. Em moto e bicicleta, a terceira câmera agora mostra o guidão e as mãos.
 
 **Cidade**
+- Lombadas e travessias elevadas com relevo de verdade em 10 ruas: o carro sobe e balança, e o trânsito reduz antes delas. Têm placa.
+- Placa de rua não fica mais na beira da pista, e o trânsito não sobe mais no degrau da esquina da Padre Auling.
 - A grama não fura mais o asfalto, o calçamento e as estradas de terra nas ladeiras.
 - Quase toda a área urbana agora é casa por casa: mais 134 quadras e umas 640 casas, entre elas Zezo Dacio, João Lucas Weber, Antônio Bett, Santa Catarina, Belo Horizonte, Hercílio Luz de cima e o bairro Divina Providência. 285 seguem a rua real e 357 são dedução.
 - À mão: a escola CEU Benício Warmeling com o ginásio, a escola e a capela da Divina Providência, o Cristo, o salão e o campo.

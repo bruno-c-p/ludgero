@@ -1,0 +1,7 @@
+// Palio por dentro: painel em onda de palio_painel.js, bancos altos de tecido estampado e banco de trás inteiriço.
+import { norm } from './geo.js'; import { cabine } from './molde_dentro.js'; import { cria } from './palio_painel.js';
+const X0 = .350, pe = x => 1.050 - .012 * (x / .6) ** 2, PA = cria({ zf: .435, y: 1.010, x: X0, w: .690, pe });
+export const dentro = (F, C, X) => cabine(F, C, X, { painel: PA.painel, pe, vc: [X0, .905, .255], vn: norm([0, .42, -.90]), vr: .188, raios: [[1.70, .034], [-1.70, .034], [3.14, .040]], cubo: [.066, .078, -.008], piso: .278, lp: .745, alto: .880, pinta: .930, portas: [.620, -.300], laterais: [-.325, -1.05], cinto: [-.370, 1.250], braco: .665, tecidoPorta: 'tecido', manivela: [.06, .690], manivelaT: [-.62, .700],
+  mats: ['tecido', 'plasticoB', 'tecidoE'], bancos: { x: X0, y: .435, z: -.170, w: .245, f: .245, alt: .300, deita: .28 }, tras: { y: .435, z: -.920, w: .575, f: .225, alt: .280 }, bagagito: [.950, -1.16, -1.66, .575], cz: .20, manopla: [0, .655, .130], fundo: .80, pz: .58, tunel: [.100, .090],
+  limp: [[.090, -.520], [.560, .02]], sol: .12, luz: .06, olho: [X0, 1.225, -.160], espelho: { c: [0, 1.305, .170], w: .100, h: .027 }, fora: [{ c: [.876, 1.014, .387], w: .072, h: .044, s: 1 }, { c: [-.876, 1.014, .387], w: .072, h: .044, s: -1 }],
+  mostradores: [...PA.mostradores('palio'), PA.luz('farol', 0), PA.luz('pisca', 1), PA.luz('freio', 2), PA.luz('oleo', 3), PA.luz('bateria', 4)] });

@@ -1,1 +1,8 @@
-export default null; // reservado: o veículo entra trocando só este arquivo (formato em catalogo.js)
+// Fiat 147 L 1979, três portas: motor 1.05 deitado na frente, tração dianteira. Curto e firme de frente, cola na curva mais que os outros da época, mas a alavanca é dura e o câmbio demora a engatar.
+export const CORES = { bege: 0xc2b28a, branco: 0xe6e4da, amarelo: 0xc99a1c, vermelho: 0x9e1b12, verde: 0x5a7a3c, azul: 0x2a5186, marrom: 0x5a3622, prata: 0x9a9f9f };
+const ficha = { nome: 'Fiat 147', L: 3.62, w: .75, wb: 2.225, zf: 1.010, eixo: [.652, .652], r: .275, tw: .150, y0: .26, h: 1.35, v: 38, acc: 3.2, grip: .98, m: 785, dianteira: 1, terra: .66, jeito: { mola: 70, amort: 4.6, curso: .09, mergulho: 1.1, rola: 1.05, treme: 1.15, volante: 1.45, inercia: .54, piso: 1.22, vao: .150, resiste: .9, marchas: [3.9, 2.2, 1.46, 1.02], torque: [.68, .94, 1, .90, .70], folga: 1.09, cambio: .42 }, farol: [.50, 1.64, .69], lanterna: [.54, -1.75, .63], gl: [-1.45, .54], sg: [-1.05, .20], hx: .74, idade: .5, cols: Object.values(CORES), metal: ['prata'].map(k => CORES[k]) };
+const frente = x => ({ em: [x, 0, -.205], quadril: .450, costas: .32, curva: .34, pe: [.10, .28, .45, .35] }), tras = x => ({ em: [x, 0, -.875], quadril: .440, costas: .40, curva: .62, pe: [.10, .28, -.46, 0] });
+export default { ficha, lugares: [{ ...frente(.320), volante: [.320, .868, .245, .192] }, frente(-.320), tras(.28), tras(-.28)], rua: .07, codigo: 'F147', letra: 'F',
+  // carburado: ronco metálico e seco, com o tique das válvulas bem à mostra
+  motor: { cil: 4, amp: [1, .90, .97, .88], desl: [0, .004, -.003, .004], cano: [3.9, 4.3], larg: .16, corte: [620, 2050, .28], tique: [.16, 3700], sopro: .030, ronco: [142, 7], bico: [540, 6], rasga: 1.20 }, giro: [880, 5900, .66],
+  mostrador: { fundo: '#0d0d0e', tinta: '#e9e6da', luz: 0xb8d8a0, pont: 0xf0e8d8, fonte: '700 %px Arial,sans-serif' } };

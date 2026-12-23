@@ -18,7 +18,7 @@ export function fundo(L) {
         const lx = eixo ? eixo === 1 : x1 - x0 >= z1 - z0, D = (l, y, t) => lx ? [l, y, t] : [t, y, l], l0 = (lx ? x0 : z0) - BEIRAL, l1 = (lx ? x1 : z1) + BEIRAL, t0 = (lx ? z0 : x0) - BEIRAL, t1 = (lx ? z1 : x1) + BEIRAL, tm = (t0 + t1) / 2, g = (t1 - t0) / 2, r = Math.hypot(g, topo - h), w = eixo ? 0 : Math.min(g, (l1 - l0) / 2);
         for (const t of [t0, t1]) face([D(l0, h, t), D(l1, h, t), D(l1 - w, topo, tm), D(l0 + w, topo, tm)], m, telha, T, [[l0, 0], [l1, 0], [l1 - w, r], [l0 + w, r]]);
         for (const [l, k] of eixo ? [[l0 + BEIRAL, l0 + BEIRAL], [l1 - BEIRAL, l1 - BEIRAL]] : [[l0, l0 + w], [l1, l1 - w]]) face([D(l, h, t0), D(l, h, t1), D(k, topo, tm)], m, eixo ? oitao : telha, eixo ? [4, sd, t1 - t0, topo] : T, [[t0, 0], [t1, 0], [tm, r]]); } });
-    b.i = i0; b.fim = new Uint32Array(NF).fill(I.length - i0); b.x = (b.x0 + b.x1) / 2; b.y = (b.y0 + b.y1) / 2; b.z = (b.z0 + b.z1) / 2; b.r = Math.hypot(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0) / 2; q.push(b);
+    b.i = i0; b.fim = Array(NF).fill(I.length - i0); b.x = (b.x0 + b.x1) / 2; b.y = (b.y0 + b.y1) / 2; b.z = (b.z0 + b.z1) / 2; b.r = Math.hypot(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0) / 2; q.push(b);
   }
   return { p: new Float32Array(p), n: new Int8Array(n), c: new Uint8Array(c), u: new Float32Array(u), a: new Float32Array(a), I: new Uint32Array(I), q };
 }

@@ -151,6 +151,11 @@ function montaGrafo() {
   for (const r of W.roads) if (r.n === 'Avenida Nicolau Gesing' && Math.hypot(...r.p[0]) < 260) r.s = 1; // asfaltada de verdade; o mapa dizia lajota
   const nodes = W.nodes = new Map(), nk = p => Math.round(p[0]) + ',' + Math.round(p[1]); W.nk = nk; const car = r => r.c !== 'footway' && r.c !== 'path' && r.c !== 'steps' && r.c !== 'pedestrian' && r.c !== 'track';
   W.roads.forEach((r, i) => { r.i = i; r.car = car(r); if (!r.car) return; for (const e of [0, 1]) { const k = nk(e ? r.p[r.p.length - 1] : r.p[0]); (nodes.get(k) || nodes.set(k, []).get(k)).push([i, e]); } });
+  for (const [k, l] of [...nodes]) { // ponta de rua que ficou a um palmo do cruzamento: cola nele, senão o trânsito acha que a rua acaba ali e faz a volta
+    if (l.length > 1) continue; const [i, e] = l[0], p = W.roads[i].p, a = p[e ? p.length - 1 : 0]; let m = 1.5, b = null;
+    for (let x = -2; x < 3; x++) for (let z = -2; z < 3; z++) for (const [j, f] of (x || z) && nodes.get((Math.round(a[0]) + x) + ',' + (Math.round(a[1]) + z)) || []) { const q = W.roads[j].p, c = q[f ? q.length - 1 : 0], d = Math.hypot(c[0] - a[0], c[1] - a[1]); if (j !== i && d < m) { m = d; b = c; } }
+    if (b) { nodes.delete(k); a[0] = b[0]; a[1] = b[1]; nodes.get(nk(a)).push(l[0]); }
+  }
 }
 export function buildRoads(scene) {
   const T = W.tex, D = W.d, dv = W.rd.buffer, X0 = W.X0, Z0 = W.Z0;

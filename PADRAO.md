@@ -18,8 +18,8 @@ Mundo aberto de São Ludgero/SC no navegador, em português. Sandbox livre: **se
 
 ## Só o que aparece
 - `tapado.js` lê a profundidade reduzida do quadro anterior, e o que está todo atrás dela não é desenhado. Vale sozinho para lotes, terreno e árvores. Coisa nova e parada que não entra em lote pergunta `tapada(cam, x0, y0, z0, x1, y1, z1)` com uma caixa que a contenha inteira, antes de se pôr na cena daquele quadro.
-- Folha com recorte: material com `folha2()` e, junto da malha, `previa(malha)`. O `fc` tem de terminar com o recorte pronto em `diffuseColor.a`.
-- Para comparar: `?medir` traz "sem descarte", e `?tapa=0` e `?previa=0` desligam cada um na abertura.
+- Folha com recorte: material com `folha2()` e, junto da malha, `previa(malha)`. O `fc` tem de terminar com o recorte pronto em `diffuseColor.a`. Essa `previa` é a primeira coisa do quadro, antes das paredes, para nada ser pintado atrás da copa.
+- Para comparar: `?medir&par=sem descarte,sem previa,folha depois` alterna cada versão com o jogo normal na mesma rodada e dá a mediana da diferença (`dif`, em ms; se `meio` não cruza o zero, é de verdade). `&cena=bairro noite&em=x,z,ângulo` escolhe o lugar, e `?tapa=0` e `?previa=0` desligam cada um na abertura.
 
 ## Materiais escaneados
 `game/js/mat.js` carrega 31 camadas (lista e tamanho real em `pipeline/materiais.py`) em duas pilhas, `uPm` (cor + rugosidade) e `uPn` (normal x, y, oclusão, altura), disponíveis em TODO material feito com `std()`/`hook()`:

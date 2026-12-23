@@ -32,6 +32,7 @@ export async function medir(T, frame, carga) {
     'ordem antiga': [() => R.setOpaqueSort(null), () => R.setOpaqueSort(ordem)],
     'sem descarte': [() => { T.TAPA.liga = false; }, () => { T.TAPA.liga = true; }], // desenha também o que está tapado; fica o que ele custa no processador
     'sem previa': [() => T.PREVIA.troca(false), () => T.PREVIA.troca(true)], // folha numa passada só, com recorte
+    'folha depois': [() => T.PREVIA.vez(6), () => T.PREVIA.vez(-1)], // grava a folha depois das paredes e do chão, que então são pintados também atrás da copa
     'sem sombra nova': [() => { luz.autoUpdate = false; }, () => { luz.autoUpdate = true; }],
     'sem pos': [() => { post.pass = (m, ...a) => { if (m === post.mf) passe(m, ...a); }; }, () => { delete post.pass; }],
     'sem oclusao': [() => { post.pass = (m, ...a) => { if (m !== post.mao && m !== post.mbl) passe(m, ...a); }; }, () => { delete post.pass; }],

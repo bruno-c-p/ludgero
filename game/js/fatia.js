@@ -17,13 +17,14 @@ export function fatia(P, ix, dono, raroV, porte) {
   return { I, q };
 }
 // Na placa cada quadra é um desenho, e a cidade ao fundo tem milhares. As quadras de um bloco de BLOCO metros ficam seguidas nos índices, e os triângulos grandes delas (faixas 0 e 1)
-// vão repetidos no fim, juntos: de longe o bloco inteiro sai num desenho só, com os mesmos triângulos. Bloco fora da vista poupa a conta das quadras dele.
-// porIm: um bloco por malha de origem, para as que ligam e desligam com a distância. Devolve os índices novos (muda c.i de cada quadra) e os blocos { ra, ms: malhas de origem, l: quadras, i, fim, caixa }
+// vão repetidos no fim: a faixa 0 de todos (i, fim) e depois a 1 (j, nj). De longe o bloco inteiro sai em um ou dois desenhos, com os mesmos triângulos. Bloco fora da vista poupa a conta das quadras dele.
+// porIm: um bloco por malha de origem, para as que ligam e desligam com a distância. Devolve os índices novos (muda c.i de cada quadra) e os blocos { ra, ms: malhas de origem, l: quadras, i, fim, j, nj, caixa }
 const BLOCO = 256;
 export function blocos(I, q, porte, porIm) {
   const M = new Map(); for (const c of q) { const k = [Math.floor(c.x / BLOCO), Math.floor(c.z / BLOCO), c.ra, porIm ? c.im : 0].join(); (M.get(k) || M.set(k, []).get(k)).push(c); }
+  const G = [...M.values()], fila = v => Math.floor(v / BLOCO); G.sort(([a], [b]) => a.ra - b.ra || (a.m?.fundo | 0) - (b.m?.fundo | 0) || fila(a.z) - fila(b.z) || fila(a.x) - fila(b.x)); // vizinhos no mapa ficam vizinhos nos índices (malha simples, .fundo, separada da fina), e os que aparecem juntos saem num desenho só
   let n = I.length, o = 0; if (porte) for (const c of q) n += c.fim[1]; const J = new Uint32Array(n), B = [];
-  for (const l of M.values()) { const b = { ra: l[0].ra, ms: [...new Set(l.map(c => c.m))], l, i: o, fim: null, d: 0, k: 4, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 }; for (const c of l) { const t = c.fim[NF - 1]; J.set(I.subarray(c.i, c.i + t), o); c.i = o; o += t; for (const e of ['x', 'y', 'z']) { b[e + 0] = Math.min(b[e + 0], c[e + 0]); b[e + 1] = Math.max(b[e + 1], c[e + 1]); } } b.fim = l[0].fim.map(() => o - b.i); for (const e of ['x', 'y', 'z']) b[e] = (b[e + 0] + b[e + 1]) / 2; b.r = Math.hypot(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0) / 2; B.push(b); }
-  if (porte) for (const b of B) { b.i = o; for (const f of [0, 1]) { for (const c of b.l) { const a = c.i + (f ? c.fim[0] : 0), e = c.i + c.fim[f]; J.set(J.subarray(a, e), o); o += e - a; } b.fim[f] = o - b.i; } }
+  for (const l of G) { const b = { ra: l[0].ra, ms: [...new Set(l.map(c => c.m))], l, i: o, fim: null, d: 0, k: 4, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 }; for (const c of l) { const t = c.fim[NF - 1]; J.set(I.subarray(c.i, c.i + t), o); c.i = o; o += t; for (const e of ['x', 'y', 'z']) { b[e + 0] = Math.min(b[e + 0], c[e + 0]); b[e + 1] = Math.max(b[e + 1], c[e + 1]); } } b.fim = l[0].fim.map(() => o - b.i); for (const e of ['x', 'y', 'z']) b[e] = (b[e + 0] + b[e + 1]) / 2; b.r = Math.hypot(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0) / 2; B.push(b); }
+  if (porte) for (const f of [0, 1]) for (const b of B) { const i = o; for (const c of b.l) { const a = c.i + (f ? c.fim[0] : 0), e = c.i + c.fim[f]; J.set(J.subarray(a, e), o); o += e - a; } if (f) { b.j = i; b.nj = o - i; } else { b.i = i; b.fim.fill(o - i); } }
   return [J, B];
 }

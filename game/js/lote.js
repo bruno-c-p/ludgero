@@ -23,27 +23,27 @@ export class Lote extends THREE.Mesh {
     for (const m of L) { const g = m.geometry; for (const k in g.attributes) g.deleteAttribute(k); g.index = null; } // as malhas soltas ficam só como interruptor: quem liga e desliga .visible continua mandando
   }
   arma(q, m0, porte) {
-    this.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); this.isLote = true; this.frustumCulled = false; this.matrixAutoUpdate = false; this.castShadow = m0.castShadow; this.receiveShadow = m0.receiveShadow; this.renderOrder = m0.renderOrder; this.porte = porte; this.q = q; this.b = null; this.v = []; this.ini = new Int32Array(q.length); this.num = new Int32Array(q.length); this.nf = 0;
+    this.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); this.isLote = true; this.frustumCulled = false; this.matrixAutoUpdate = false; this.castShadow = m0.castShadow; this.receiveShadow = m0.receiveShadow; this.renderOrder = m0.renderOrder; this.porte = porte; this.q = q; this.b = null; this.v = []; this.ini = new Int32Array(q.length * 2); this.num = new Int32Array(q.length * 2); this.nf = 0; // cada pedaço dá no máximo dois desenhos
   }
   // lote que recebe quadras prontas de fatia() e pode trocá-las com o jogo aberto (quadras.js). Devolve o lote do material completo e o do curto
   static vazio(G, mat) { const m = { castShadow: true, receiveShadow: true, renderOrder: 0 }, l = Object.setPrototypeOf(new THREE.Mesh(G, mat), Lote.prototype); l.arma([], m, true); return [l, new Irmao(l, mat.userData.liso.mat)]; }
-  celulas(q, b) { this.q = q; this.b = b; if (q.length > this.ini.length) { this.ini = new Int32Array(q.length * 2); this.num = new Int32Array(q.length * 2); } }
+  celulas(q, b) { this.q = q; this.b = b; if (q.length * 2 > this.ini.length) { this.ini = new Int32Array(q.length * 3); this.num = new Int32Array(q.length * 3); } }
   // os triângulos de tipo comum passam para o programa curto do material; as duas malhas usam os mesmos vértices e índices
   divide() {
     const L = this.material.userData.liso, a = L ? this.q.filter(c => !c.ra) : []; if (!a.length) return null; const l = new Irmao(this, L.mat); l.q = a; this.q = this.q.filter(c => c.ra); if (this.b) { l.b = this.b.filter(b => !b.ra); this.b = this.b.filter(b => b.ra); } return l;
   }
   onBeforeRender(r, s, cam) { // a mesma câmera pode vir de vários desenhos: a conta é barata e fica sempre certa
-    const p = FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes, e = cam.position, v = this.v; v.length = 0;
-    const porte = this.porte, ve = l => { for (const c of l) { if (!c.m.visible || !dentro(p, c)) continue; c.d = longe(c, e); c.k = porte ? c.d > 900 ? 0 : c.d > LONGE ? 1 : c.d > 210 ? 2 : c.d > 95 ? 3 : 4 : 4; v.push(c); } };
-    if (!this.b) ve(this.q); else for (const b of this.b) { if (!b.ms.some(ligada) || !dentro(p, b)) continue; b.d = longe(b, e); if (b.d > (porte ? LONGE : INTEIRO) && b.ms.every(ligada)) { b.k = porte ? b.d > 900 ? 0 : 1 : 4; v.push(b); } else ve(b.l); }
-    if (!this.material.transparent) v.sort((a, b) => a.d - b.d); this.monta();
+    const p = FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes, e = cam.position, v = this.v, some = this.material.userData.some || 1e9; v.length = 0; // some: a quantos metros a coisa fica mais fina que um ponto da tela
+    const porte = this.porte, ve = l => { for (const c of l) { if (!c.m.visible || !dentro(p, c)) continue; c.d = longe(c, e); if (c.d > some) continue; c.k = porte ? c.d > 900 ? 0 : c.d > LONGE ? 1 : c.d > 210 ? 2 : c.d > 95 ? 3 : 4 : 4; v.push(c); } };
+    if (!this.b) ve(this.q); else for (const b of this.b) { if (!b.ms.some(ligada) || !dentro(p, b)) continue; b.d = longe(b, e); if (b.d > some) continue; if (b.d > (porte ? LONGE : INTEIRO) && b.ms.every(ligada)) { b.k = porte ? b.d > 900 ? 0 : 1 : 4; v.push(b); } else ve(b.l); }
+    if (!this.material.transparent) { const F = porte ? 900 : LONGE; v.sort((a, b) => a.d > F ? b.d > F ? a.i - b.i : 1 : b.d > F ? -1 : a.d - b.d); } this.monta(); // ao fundo a ordem é a dos índices: pedaços seguidos viram um só
   }
   onBeforeShadow(r, o, cam, sc) {
     const S = this.sombra, i = S._cameras.indexOf(sc), p = S._frustums[i].planes, min = S._frustums[i].min, L = sc.right - sc.left, k = this.porte ? L > 500 ? 0 : L > 120 ? 1 : 2 : 4, v = this.v; v.length = 0;
     const ve = l => { for (const c of l) { if (!c.m.visible || c.r < min || !dentro(p, c) || !S.alcanca(i, c.x, c.y, c.z, c.r, c.y1)) continue; c.k = k; v.push(c); } };
     if (!this.b) ve(this.q); else for (const b of this.b) if (b.ms.some(ligada) && dentro(p, b) && S.alcanca(i, b.x, b.y, b.z, b.r, b.y1)) ve(b.l); this.monta();
   }
-  monta() { let n = 0, f = -1; const { ini, num } = this; for (const c of this.v) { const q = c.fim[c.k]; if (!q) continue; if (c.i === f) num[n - 1] += q; else { ini[n] = c.i; num[n++] = q; } f = c.i + q; } this.nf = n; const g = this.geometry; g.drawRange.start = n ? ini[0] : 0; g.drawRange.count = n ? num[0] : 0; for (let i = 0; i < n; i++) ini[i] *= 4; }
+  monta() { let n = 0, f = -1; const { ini, num } = this, sai = (i, q) => { if (!q) return; if (i === f) num[n - 1] += q; else { ini[n] = i; num[n++] = q; } f = i + q; }; for (const c of this.v) { sai(c.i, c.fim[c.k]); if (c.nj && c.k) sai(c.j, c.nj); } this.nf = n; const g = this.geometry; g.drawRange.start = n ? ini[0] : 0; g.drawRange.count = n ? num[0] : 0; for (let i = 0; i < n; i++) ini[i] *= 4; }
   resto(r) { // o three acabou de desenhar a primeira quadra; o programa e os buffers continuam ligados
     const n = this.nf - 1; if (n < 1) return; const gl = r.getContext(); if (MD === undefined) MD = r.extensions.has('WEBGL_multi_draw') ? r.extensions.get('WEBGL_multi_draw') : null; const x = this.umaUma ? null : MD; let t = 0; for (let i = 1; i <= n; i++) t += this.num[i];
     if (x) { x.multiDrawElementsWEBGL(gl.TRIANGLES, this.num, 1, gl.UNSIGNED_INT, this.ini, 1, n); r.info.update(t, gl.TRIANGLES, 1); } else for (let i = 1; i <= n; i++) { gl.drawElements(gl.TRIANGLES, this.num[i], gl.UNSIGNED_INT, this.ini[i]); r.info.update(this.num[i], gl.TRIANGLES, 1); }

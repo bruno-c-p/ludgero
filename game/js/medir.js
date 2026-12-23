@@ -7,7 +7,7 @@ export async function medir(T, frame, carga) {
   const quer = n => !qs.has('cena') || n.includes(qs.get('cena')); // ?cena=noite mede só as que têm esse nome; ?cortes mede só os cortes do programa dos materiais
   const caixa = document.createElement('pre'); caixa.style.cssText = 'position:fixed;left:0;top:0;z-index:99;background:#000c;color:#fff;font:12px monospace;padding:8px;max-height:100vh;overflow:auto'; document.body.append(caixa);
   const respira = () => new Promise(r => setTimeout(r, 0)), espera = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px), med = a => +[...a].sort((x, y) => x - y)[a.length >> 1].toFixed(2), p95 = a => +[...a].sort((x, y) => x - y)[a.length * .95 | 0].toFixed(2);
-  const roda = async (fn, n = N) => { const js = [], tudo = []; for (let i = 0; i < Math.min(6, N); i++) fn(); espera(); for (let i = 0; i < n; i++) { const t = performance.now(); fn(); const a = performance.now(); espera(); tudo.push(performance.now() - t); js.push(a - t); if (i % 10 === 9) await respira(); } return { tudo: med(tudo), p95: p95(tudo), js: med(js) }; };
+  const roda = async (fn, n = N) => { const js = [], tudo = []; for (let i = 0; i < Math.min(6, N); i++) fn(); espera(); for (let i = 0; i < n; i++) { const t = performance.now(); fn(); const a = performance.now(); espera(); tudo.push(performance.now() - t); js.push(a - t); if (i % 10 === 9) await respira(); } return { tudo: med(tudo), p95: p95(tudo), pior: +Math.max(...tudo).toFixed(1), js: med(js) }; };
   const so = () => { R.info.autoReset = false; R.info.reset(); T.desenha(); const o = [R.info.render.calls, Math.round(R.info.render.triangles / 1e3)]; R.info.autoReset = true; return o; };
   const some = (teste, f) => { const l = []; sc.traverse(o => { if (o.isMesh && o.visible && teste(o)) l.push([o, o.layers.mask]); }); return [() => l.forEach(([o]) => o.layers.mask = 0), () => l.forEach(([o, m]) => o.layers.mask = m)]; };
   const chave = o => { const m = Array.isArray(o.material) ? o.material[0] : o.material; return (m.customProgramCacheKey?.() || '').slice(1); }; // o jogo põe um k na frente do nome
@@ -39,9 +39,14 @@ export async function medir(T, frame, carga) {
     ...(qs.has('cortes') ? Object.fromEntries(Object.entries(CORTES).map(([n, f]) => [n, corta(n, f)])) : {}),
   };
   const poe = (x, z, yaw, hora) => { sky.hour = hora; if (P.car) P.exit(1); P.x = x; P.z = z; P.y = T.WW.ground(x, z, T.WW.H(x, z) + 2); P.vx = P.vz = P.vy = 0; I.yaw = yaw; I.pitch = -.12; for (const k in T.keys) T.keys[k] = 0; for (let i = 0; i < 30; i++) frame(1 / 30); };
+  // a quadra completa chega por distância: espera tudo o que o lugar pede entrar, até ficar 2 s sem mudar
+  const assenta = async () => { let antes = '', t = performance.now(), fim = t + 60000; while (performance.now() < fim && performance.now() - t < 2000) { frame(1 / 60); await new Promise(r => setTimeout(r, 50)); await T.Quadras.prontas(); const c = JSON.stringify(T.Quadras.conta()); if (c !== antes) { antes = c; t = performance.now(); } } return T.Quadras.conta(); };
+  // ?cena=bairro: a rua com mais casas novas em volta; com &em=x,z,ângulo mede em outro lugar. Fica fora da medição comum, que já é longa
+  const BAI = (qs.get('em') || '-123.1,-429.7,.88').split(',').map(Number), bairro = (qs.get('cena') || '').includes('bairro'), novas = new Set(['bairro dia', 'bairro noite']);
+  if (bairro) CENAS.push(['bairro dia', ...BAI, 15], ['bairro noite', ...BAI, 22]);
   T.resume(); T.ui.toggleMap(false);
   for (const [nome, x, z, yaw, hora] of CENAS) { if (!quer(nome)) continue;
-    caixa.textContent = 'Medindo: ' + nome; poe(x, z, yaw, hora); const c = S.cenas[nome] = {}; c.jogo = await roda(() => frame(1 / 60)); c.chamadas = so(); c.desenho = await roda(T.desenha);
+    caixa.textContent = 'Medindo: ' + nome; poe(x, z, yaw, hora); const c = S.cenas[nome] = {}; if (novas.has(nome)) c.quadras = await assenta(); c.jogo = await roda(() => frame(1 / 60)); c.chamadas = so(); c.desenho = await roda(T.desenha);
     if (!qs.has('rapido')) for (const v in VAR) { if (qs.has('cortes') && !(v in CORTES)) continue; VAR[v][0](); c[v] = await roda(T.desenha, Math.max(1, N >> 1)); VAR[v][1](); }
   }
   for (const [nome, x, z, yaw, hora] of [['andando dia', 41, 48, -.84, 15], ['andando noite', 41, 48, -.84, 22]]) { if (!quer(nome)) continue; caixa.textContent = 'Medindo: ' + nome; poe(x, z, yaw, hora); T.keys.KeyW = T.keys.ShiftLeft = 1; S.cenas[nome] = { jogo: await roda(() => frame(1 / 60), N * 6) }; T.keys.KeyW = T.keys.ShiftLeft = 0; }
@@ -51,6 +56,16 @@ export async function medir(T, frame, carga) {
     const nome = 'dirigindo ' + (hora === 15 ? 'dia' : 'noite'); if (!quer(nome)) continue; caixa.textContent = 'Medindo: ' + nome; const [x, z, tx, tz] = along(rua, 0); poe(x, z, Math.atan2(tx, tz), hora); const v = new T.Veh('fusca', x, z, I.yaw); P.startEnter(v); for (let i = 0; i < 90 && !P.car; i++) frame(1 / 30);
     let d = 0; S.cenas[nome] = { noCarro: !!P.car, rua: Math.round(rua.len), jogo: await roda(() => { d = (d + 14 / 60) % rua.len; const [x, z, tx, tz] = along(rua, d); v.x = x; v.z = z; v.yaw = Math.atan2(tx, tz); v.vx = tx * 14; v.vz = tz * 14; I.yaw = v.yaw; frame(1 / 60); }, N * 7) }; P.exit(1); v.remove();
   }
+  // dirigindo pela rua do bairro a 50 km/h: começa 120 m antes do ponto e passa por ele, com as quadras chegando no caminho como no jogo
+  if (bairro) for (const hora of [15, 22]) {
+    const nome = 'dirigindo bairro ' + (hora === 15 ? 'dia' : 'noite'); if (!quer(nome)) continue; caixa.textContent = 'Medindo: ' + nome;
+    const rs = W.roads.filter(r => r.car && !r.b), r0 = T.WW.nearestRoad(BAI[0], BAI[1], r => r.car && !r.b).r, usadas = new Set([r0]), junto = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1; let c = r0.p.map(p => [p[0], p[1]]);
+    for (let i = 0; i < 2; i++) { for (let n; (n = rs.find(r => !usadas.has(r) && r.n === r0.n && (junto(r.p[0], c.at(-1)) || junto(r.p.at(-1), c.at(-1)))));) { usadas.add(n); c.push(...(junto(n.p[0], c.at(-1)) ? n.p : [...n.p].reverse()).slice(1).map(p => [p[0], p[1]])); } c.reverse(); }
+    const L = [0]; for (let i = 1; i < c.length; i++) L.push(L[i - 1] + Math.hypot(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1])); const em = d => { let i = 1; while (i < c.length - 1 && L[i] < d) i++; const a = c[i - 1], b = c[i], l = L[i] - L[i - 1] || 1, tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l, k = d - L[i - 1]; return [a[0] + tx * k, a[1] + tz * k, tx, tz]; }, fim = L.at(-1);
+    let meio = 0, md = 1e9; for (let d = 0; d < fim; d += 2) { const [x, z] = em(d), D = Math.hypot(x - BAI[0], z - BAI[1]); if (D < md) { md = D; meio = d; } }
+    let d = Math.max(0, meio - 120); const [x, z, tx, tz] = em(d), d0 = d; poe(x, z, Math.atan2(tx, tz), hora); await assenta(); const v = new T.Veh('fusca', x, z, I.yaw); P.startEnter(v); for (let i = 0; i < 90 && !P.car; i++) frame(1 / 30);
+    const jogo = await roda(() => { d = Math.min(fim, d + 14 / 60); const [x, z, tx, tz] = em(d); v.x = x; v.z = z; v.yaw = Math.atan2(tx, tz); v.vx = tx * 14; v.vz = tz * 14; I.yaw = v.yaw; frame(1 / 60); }, N * 25); S.cenas[nome] = { noCarro: !!P.car, rua: r0.n, metros: Math.round(d - d0), jogo }; P.exit(1); v.remove();
+  }
   // de dentro do Fusca, parado na rua: o carro inteiro e cada parte dele fora do desenho
   for (const hora of [15, 22]) {
     const nome = 'dentro ' + (hora === 15 ? 'dia' : 'noite'); if (!quer(nome)) continue; caixa.textContent = 'Medindo: ' + nome; const [x, z, tx, tz] = along(rua, 60); poe(x, z, Math.atan2(tx, tz), hora); const v = new T.Veh('fusca', x, z, I.yaw); P.startEnter(v); for (let i = 0; i < 90 && !P.car; i++) frame(1 / 30); T.setCam(3); for (let i = 0; i < 20; i++) frame(1 / 30);
@@ -58,5 +73,5 @@ export async function medir(T, frame, carga) {
     for (const [n, f] of [['sem carro', meu], ['sem lataria', o => meu(o) && chave(o) === 'fuscaP'], ['sem vidro', o => meu(o) && chave(o) === 'fuscaV'], ['sem forro', o => meu(o) && chave(o) === 'fuscaI'], ['so carro', o => !meu(o)]]) { const [tira, volta] = some(f); tira(); c[n] = await roda(T.desenha, Math.max(1, N >> 1)); volta(); }
     T.setCam(0); P.exit(1); v.remove();
   }
-  window.MEDIDA = S; caixa.textContent = JSON.stringify(S, (k, v) => v && v.tudo ? `${v.tudo} ms (p95 ${v.p95}, js ${v.js})` : v, 1); console.log('MEDIDA ' + JSON.stringify(S));
+  window.MEDIDA = S; caixa.textContent = JSON.stringify(S, (k, v) => v && v.tudo ? `${v.tudo} ms (p95 ${v.p95}, pior ${v.pior}, js ${v.js})` : v, 1); console.log('MEDIDA ' + JSON.stringify(S));
 }

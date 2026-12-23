@@ -1,7 +1,8 @@
 // Efeitos do quadro que dependem da junção (post.js): sombra de contato, reflexo do que está na tela, luz no ar, borrão de movimento e a vista que se acostuma à claridade.
 // Cada um tem um interruptor em FX. ?sem=contato,reflexo,ar,borrao,olho desliga na abertura; ?medir mede quanto cada um custa. Em tela de toque começam desligados.
 import * as THREE from 'three'; import { U } from './core.js';
-const qs = new URLSearchParams(location.search), toque = matchMedia('(pointer:coarse)').matches, sem = (qs.get('sem') || '').split(',');
+const qs = new URLSearchParams(location.search), sem = (qs.get('sem') || '').split(',');
+export const toque = qs.has('toque') || matchMedia('(pointer:coarse)').matches; // ?toque faz o computador abrir como o celular
 export const FX = Object.fromEntries(['contato', 'reflexo', 'ar', 'borrao', 'olho'].map(k => [k, !toque && !sem.includes(k)]));
 export const JUNTA = qs.has('junta') ? qs.get('junta') !== '0' : !toque; // junção de quadros: ligada no computador, ?junta=0 volta ao MSAA
 const RUIDO = 'float ig_(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}';

@@ -1,4 +1,4 @@
-// Interior por medida, para os carros de molde.js: painel, capela dos relógios, console, portas, bancos, volante e limpadores saem de uma ficha (E) com as medidas de cada carro.
+// Interior por medida, para os carros de oficina.js: painel, capela dos relógios, console, portas, bancos, volante e limpadores saem de uma ficha (E) com as medidas de cada carro.
 // O que cada campo é está ao lado de onde se usa; delrey_dentro.js é o exemplo completo. O formato devolvido está no alto de dentro.js.
 import * as g from './geo.js'; import * as Pc from './pecas.js'; import * as D from './dentro.js';
 const { add, mul, norm, mix, clamp, sub, suave } = g, { bl, gira, botao } = D;

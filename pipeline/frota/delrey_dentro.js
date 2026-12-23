@@ -1,5 +1,5 @@
 // Del Rey Ghia por dentro: painel cinza-azulado de tampo largo, seis relógios num quadro preto retangular, volante de miolo em trapézio, console alto e veludo de gomos.
-import * as g from './geo.js'; import * as F from './delrey_forma.js'; import * as D from './dentro.js'; import { cabine } from './molde_dentro.js';
+import * as g from './geo.js'; import * as F from './delrey_forma.js'; import * as D from './dentro.js'; import { cabine } from './oficina_dentro.js';
 const { add, mix } = g, x = .345;
 export const dentro = () => cabine(F, {
   cores: { topo: 'cinzaP', baixo: 'cinzaE', capela: 'cinzaP', porta: 'cinzaP', pano: 'veludo', lado: 'veludoE', volante: 'plasticoB', chao: 'carpete', forro: 'cinzaC' },

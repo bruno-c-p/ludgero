@@ -1,5 +1,5 @@
 // Ford Del Rey Ghia 1.8 (1989 a 1991), duas portas: a pele do carro. Medidas reais: 4,50 x 1,68 x 1,34 m, entre-eixos 2,44 m.
-import { criaForma } from './molde_forma.js';
+import { criaForma } from './oficina_forma.js';
 import { implicita, poli, macia, suave } from './geo.js';
 // contorno dos arcos em (z, y), de trás para a frente do vão, medido dos dois lados do carro; a chapa salta uma aba larga em volta deles
 export const ARCO = { d: { z: 1.30, y: .30, l: [[.952, .32], [.98, .455], [1.055, .557], [1.17, .617], [1.30, .636], [1.42, .620], [1.51, .572], [1.588, .488], [1.632, .33]] }, t: { z: -1.10, y: .30, l: [[-1.432, .345], [-1.392, .478], [-1.312, .575], [-1.205, .632], [-1.09, .645], [-.965, .622], [-.862, .565], [-.79, .470], [-.752, .33]] } };

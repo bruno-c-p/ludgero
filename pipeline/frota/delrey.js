@@ -1,6 +1,6 @@
-// Ford Del Rey Ghia 1.8, duas portas (1989 a 1991): montagem. A pele está em delrey_forma.js e as peças comuns em molde.js.
+// Ford Del Rey Ghia 1.8, duas portas (1989 a 1991): montagem. A pele está em delrey_forma.js e as peças comuns em oficina.js.
 // Vidros, porta, farol, grade e lanterna foram riscados em seis fotos do mesmo carro e levados para a pele pela câmera de cada foto.
-import * as g from './geo.js'; import * as F from './delrey_forma.js'; import * as Pc from './pecas.js'; import * as M from './molde.js'; import { dentro } from './delrey_dentro.js';
+import * as g from './geo.js'; import * as F from './delrey_forma.js'; import * as Pc from './pecas.js'; import * as M from './oficina.js'; import { dentro } from './delrey_dentro.js';
 const { add, mul, norm, mix, suave, sub } = g, { S, EIXO, ARCO } = F, { lado, visto, sim } = M;
 const DLO = [[.739, .944], [.450, 1.140], [.161, 1.320], [-.380, 1.325], [-.898, 1.323], [-1.012, 1.124], [-1.130, .911], [-.519, .911], [.145, .908], [.634, .908]].map(([z, y]) => [z, y]);
 const dlo = lado(DLO, .018, 1), vD = lado([[.600, .930], [.380, 1.118], [.133, 1.291], [-.140, 1.302], [-.415, 1.302], [-.443, 1.117], [-.468, .928], [.075, .926]], .014, 1), vT = lado([[-.499, 1.300], [-.691, 1.302], [-.883, 1.300], [-.988, 1.123], [-1.094, .934], [-.825, .930], [-.563, .928]], .014, 1);

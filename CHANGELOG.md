@@ -59,6 +59,7 @@
 - Câmera de dentro do carro, na tecla C depois da câmera do capô. No Fusca, no Gol, no Peugeot 307, no Focus, no Onix e na Hilux as mãos giram com o volante, o painel funciona e acende à noite, os retrovisores mostram a rua, o limpador liga na chuva e as gotas escorrem no vidro. O mouse olha para os lados e para trás, e o carona também usa. Em moto e bicicleta, a terceira câmera agora mostra o guidão e as mãos.
 
 **Cidade**
+- Carro em pátio, entrada de garagem e calçada de casa roda em cima do piso que se vê. Antes as rodas afundavam de 11 a 40 cm.
 - Ruas macias: o perfil de todas as ruas da cidade e do interior foi refeito junto. Sumiram as quebras secas nas subidas, nos cruzamentos e nas emendas, e as ladeiras de verdade continuam. A rua lateral sai no plano da principal antes de pegar a própria ladeira.
 - Barrancos mais suaves na beira das ruas e estradas: a encosta agora desce aos poucos até a rua, no lugar do paredão. Ruas, casas e rio ficaram na mesma altura.
 - Pontes: a rua chega reta no tabuleiro, sem afundar no barranco, e o asfalto da ponte é o mesmo da rua. A Adolfo Schlickmann ganhou o SC-108 pintado no chão.

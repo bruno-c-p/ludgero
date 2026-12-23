@@ -90,6 +90,14 @@ function apoio(x, z, y) {
 }
 let sobre = null, sobreY = 0;
 export function piso(x, z, y) { soVer = 1; junta(x, z, .4, y - 3, y + 2); soVer = 0; return apoio(x, z, y); }
+// piso desenhado embaixo da roda (pátio, entrada de garagem, calçada de quadra), até a altura lim. Só malha já separada em células, para o carro nunca travar o quadro; pronto() diz se já dá
+const emVolta = (x, z) => quadras.get(chave(Math.floor(x / QUADRA), Math.floor(z / QUADRA))) || [], cobre = (e, x, z) => !e.off && x > e.x0 && x < e.x1 && z > e.z0 && z < e.z1;
+G.pronto = (x, z) => emVolta(x, z).every(e => e.ok || !cobre(e, x, z));
+G.roda = (x, z, g, lim) => {
+  const k0 = chave(Math.floor(x / CEL), Math.floor(z / CEL)); for (const e of emVolta(x, z)) { if (!e.ok || !cobre(e, x, z) || e.y0 > lim || e.y1 < g) continue; e.visto = vez; const l = e.cel.get(k0), p = e.p; if (l) for (let k = 0; k < l.length; k += 3) {
+    const a = l[k], b = l[k + 1], c = l[k + 2], ax = p[a], az = p[a + 2], ux = p[b] - ax, uz = p[b + 2] - az, vx = p[c] - ax, vz = p[c + 2] - az, D = ux * vz - uz * vx; if (Math.abs(D) < 1e-6) continue; const s = ((x - ax) * vz - (z - az) * vx) / D, t = ((z - az) * ux - (x - ax) * uz) / D; if (s < 0 || t < 0 || s + t > 1) continue;
+    const uy = p[b + 1] - p[a + 1], vy = p[c + 1] - p[a + 1], h = p[a + 1] + uy * s + vy * t; if (h <= g || h > lim) continue; if (Math.hypot(uy * vz - uz * vy, uy * vx - ux * vy) > Math.abs(D) * .6) continue; g = h; } } // mais de 31 graus não é piso
+  return g; };
 export function livre(x, z, y, v) { quem = v || null; junta(x, z, .6, y - .5, y + 2); quem = null; return invade(x, z, y, RAIO) <= FOLGA; }
 // ajeita só o desenho de quem chega pronto pela rede: devolve [x, z] fora da parede, ou null se já está bem
 export function fora(x, z, y) { soVer = 1; junta(x, z, .9, y - .2, y + 2); soVer = 0; if (invade(x, z, y, RAIO) <= .03) return null; return solta(x, z, y, .5) ? [lx, lz] : null; }

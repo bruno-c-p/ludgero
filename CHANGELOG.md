@@ -3,6 +3,7 @@
 ## Próxima versão
 
 **Celular**
+- As texturas ficam comprimidas na placa de vídeo do celular: ocupam menos da metade da memória e a imagem continua a mesma.
 - Dá para jogar com o dedo: direcional que nasce onde o polegar encosta, pedais, botões de moto e de briga, mapa que arrasta e amplia, e menus que cabem na tela do celular. No iPhone, abre em tela cheia pela Tela de Início.
 
 **Veículos**

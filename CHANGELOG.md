@@ -94,6 +94,7 @@
 - O trânsito do centro voltou a andar: uma grade atravessava a Rua Álvaro Becker e segurava os carros. Carro estacionado também não fica mais dentro do cruzamento.
 
 **Fluidez**
+- O jogo não desenha mais o que está escondido atrás de morro, casa ou árvore, e pinta as folhas uma vez só por ponto, com a mesma imagem.
 - Todos os veículos desenham mais leve por dentro e de perto, com a mesma imagem.
 - As casas de bairro chegam com todos os detalhes só mais perto, para a cidade poder crescer sem pesar. A troca não aparece. As do fundo da paisagem são bem simples e aparecem desde o início.
 - A cidade ao fundo sai em bem menos desenhos por quadro, para os bairros novos caberem.

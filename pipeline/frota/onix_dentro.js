@@ -9,7 +9,7 @@ export function dentro() {
   const O = new Pc.Obra(), W = new Pc.Obra(), P = (m, c, d) => Pc.aponta(m, c, d);
   // ---------- painel ----------
   const frente = x => .528 - .066 * Math.pow(Math.abs(x) / .70, 4), LX = .700;
-  { const sob = p => p[2] < .60 ? p : [p[0], Math.min(p[1], teto(p[0], p[2]).p[1] - .030), p[2]]; // nada passa da lata nos cantos
+  { const sob = p => p[2] < .60 ? p : [p[0], Math.min(p[1], teto(p[0], p[2]).p[1] - mix(.005, .012, g.suave(.58, .70, Math.abs(p[0])))), p[2]]; // encosta no vidro sem passar da lata nos cantos
     const nu = 72, fim = x => .992 - .012 * g.suave(.45, .70, Math.abs(x)), pe = x => vidro(x, fim(x)).p[2] - .009, perfil = x => { const a = pe(x), f = frente(x); return g.curva([[fim(x), a], [.968, a - .050], [.966, mix(a, f, .5)], [.962, f + .06], [.944, f + .013], [.916, f + .006], [.880, f + .022], [.860, f + .040], [.800, f + .036], [.715, f + .062], [.690, f + .10], [.700, .74]]); };
     const cs = g.lin(nu).map(u => perfil(mix(-LX, LX, u))); O.poe('plasticoP', g.grade((u, v) => { const x = mix(-LX, LX, u), i = u * nu, k = Math.min(nu - 1, i | 0), t = i - k, a = cs[k](v), b = cs[k + 1](v); return sob([x, mix(a[0], b[0], t), mix(a[1], b[1], t)]); }, nu, 50));
     O.poe('fundo', g.grade((u, v) => { const x = mix(-.72, .72, u); return sob([x, mix(.24, fim(x), v), pe(x) + .003 - .06 * (1 - v)]); }, 24, 3)); O.poe('tapete', g.grade((u, v) => [mix(-.66, .66, u), mix(.242, .72, v), mix(.90, .76, v)], 8, 6)); }

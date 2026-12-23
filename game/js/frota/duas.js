@@ -5,14 +5,14 @@
 //   pose, lida por montaria.js: punho (centro da manopla esquerda, direção reta); pe, pe2 (ponta do pé de quem dirige e da garupa); senta, senta2 (quadril: [y, z]); tronco (quanto a coluna vai para a frente);
 //     bb e pv (só bicicleta: centro do pé de vela [y, z] e tamanho do braço; aí o .bin traz também manivela0 e estribo0); mao2 (mãos da garupa); tanque (onde a direita apoia ao montar); chao [x, z] do pé esquerdo parado; passa (altura da perna ao passar por cima: começo e meio); olho [y, z] da câmera de dentro; parado (quanto deita apoiada no pé)
 // Peças: corpo0, garfo0, roda0, roda0t, pezinho (se houver), inteiro1, inteiro2. Devolve o mesmo que mkMoto em cars.js.
-import { THREE } from '../core.js';
+import { THREE, solta } from '../core.js';
 import { FROTA, MONTA, PLACAS, uniformes, mat, malha, sombra, peca, pecas, pede, tem } from './index.js';
 const PX = 4, PY = 8, W = 200, H = 160; let tex = null;
 // placa de moto: as mesmas letras das placas de carro, em duas linhas
 function placas() {
   if (tex) return tex; const c = document.createElement('canvas'); c.width = PX * W; c.height = PY * H; const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle';
   PLACAS.forEach((t, i) => { g.save(); g.translate(i % PX * W, (i / PX | 0) * H); g.fillStyle = '#e9e9e4'; g.fillRect(0, 0, W, H); g.fillStyle = '#14389a'; g.fillRect(0, 0, W, 24); g.fillStyle = '#fff'; g.font = '700 16px sans-serif'; g.fillText('BRASIL', W / 2, 13); g.fillStyle = '#111'; g.font = '700 62px "Liberation Sans Narrow","Arial Narrow",Arial,sans-serif'; for (let k = 0; k < 3; k++) g.fillText(t[k], 52 + k * 48, 57, 40); for (let k = 0; k < 4; k++) g.fillText(t[3 + k], 34 + k * 44, 121, 38); g.strokeStyle = '#111'; g.lineWidth = 4; g.strokeRect(2, 2, W - 4, H - 4); g.restore(); });
-  tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; return tex;
+  tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; return solta(tex);
 }
 MONTA.duas = (nome, cor, sd = Math.random() * 9) => {
   if (!tem(nome)) pede(nome); const { ficha: S, lugares } = FROTA[nome], G = k => peca(nome, k), u = uniformes(S, cor, sd); u.uPlacas.value = placas(); u.uLcd = { value: new THREE.Vector3() }; const mp = mat(u, 'P'), ml = mat(u, 'L');

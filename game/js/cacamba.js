@@ -35,7 +35,7 @@ export function pisa(v, x, z, lim) {
 // parado do lado de fora e virado para a caçamba: devolve a picape em que o pulo entra
 export function mira(p, carros, dx, dz) {
   for (const v of carros) {
-    const c = v.S.cacamba; if (!c || v.gone || v.speed > 3 || Math.abs(v.x - p.x) + Math.abs(v.z - p.z) > 6) continue; const e = quadro(v), q = local(e, p.x, p.y, p.z); if (q.y > c.y - .1 || q.y < -.8 || q.z > c.z1 || Math.abs(q.x) > v.hx + .8 || q.z < -v.hz - .8) continue;
+    const c = v.S?.cacamba; if (!c || v.gone || v.speed > 3 || Math.abs(v.x - p.x) + Math.abs(v.z - p.z) > 6) continue; const e = quadro(v), q = local(e, p.x, p.y, p.z); if (q.y > c.y - .1 || q.y < -.8 || q.z > c.z1 || Math.abs(q.x) > v.hx + .8 || q.z < -v.hz - .8) continue;
     const [X, Z] = dentro(v, q); if ((e[0] * X + e[8] * Z) * dx + (e[2] * X + e[10] * Z) * dz > .5 * Math.hypot(X, Z) * Math.hypot(dx, dz)) return v;
   } return null;
 }

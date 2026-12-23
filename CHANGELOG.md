@@ -9,6 +9,27 @@
 - Carro novo: Onix LT Turbo 2020, hatch de cinco portas, desenhado em cima de fotos do carro real, com interior, quatro lugares, som próprio de três cilindros com o assobio do turbo e seis cores. É o que mais acelera e retoma entre os populares, mas o turbo demora a encher na saída e a frente baixa raspa na guia. Fica estacionado perto da praça, anda no trânsito e vem com o código ONIX. Na câmera de dentro funcionam os ponteiros, o visor de velocidade, os retrovisores e os limpadores.
 - Picape nova: Hilux SRV 3.0 turbodiesel 2006, cabine dupla e 4x4, desenhada em cima de fotos da real, com interior completo na câmera de dentro, quatro lugares e som de diesel com turbina. Forte no morro e na terra, pesada para frear e para virar. Anda no trânsito, tem uma prata de frente para a praça, ao lado das motos, e vem com o código HILUX.
 - Dá para subir na caçamba da Hilux com Espaço, ficar em pé e andar nela enquanto um amigo dirige. Quem pula com ela correndo rola no chão e se machuca.
+- Carros novos dos anos 80, 90 e 2000, todos medidos em cima de fotos do carro real, com interior completo, som próprio, uma qualidade e um defeito. Andam no trânsito e vêm com o código:
+  - Chevette SL 1985 (CHEVETTE): leve, tração atrás e rápido de mudar de direção, mas anda pouco e solta a traseira.
+  - Monza SL/E (MONZA): macio, forte em baixa e firme na estrada, mas pesado de frente.
+  - Kadett SL (KADETT): firme em alta e com boa retomada, mas duro no buraco.
+  - Corsa Wind 1.0 (CORSA): vira em qualquer canto, mas anda pouco e inclina bastante.
+  - Omega CD 3.0 (OMEGA): seis cilindros, cola na estrada e viaja calado, mas é comprido e solta a traseira com pé fundo na saída da curva.
+  - Uno Mille (UNO): leve e aguenta lombada e estrada de chão, mas perde fôlego no morro.
+  - Palio EDX 1996 (PALIO): macio no calçamento, mas demora a embalar e deita na curva.
+  - Strada Working 2001 (STRADA): cabine simples, com caçamba em que dá para subir e viajar como na Hilux. A traseira vazia agarra menos na curva.
+  - Gol quadrado CL 1991 (GOLQUADRADO): leve e puxa bem desde embaixo, mas demora a parar.
+  - Del Rey Ghia (DELREY): o mais macio na lombada e o mais silencioso, mas deita muito na curva.
+  - Corcel II LDO 1.6 (CORCEL): macio e bom na estrada de chão, mas fraco e demora a parar.
+  - Escort XR3 1.8 (ESCORT): o que mais anda e faz curva entre os antigos, mas é duro e perde aderência no buraco.
+- Motos novas, também medidas em fotos, com painel, som próprio, garupa e grau. Andam no trânsito e vêm com o código:
+  - CG 125 Titan 1995 (TITAN): ágil e boa no chão batido, com tambor nas duas rodas que demora a parar.
+  - CG 160 Fan 2022 (CG160 ou FAN): freia curto, mas falta fôlego no fim da reta.
+  - Bros 150 2009 (BROS ou NXR): boa na estrada de chão e na lombada, mas no asfalto acaba nos 106 km/h.
+  - YBR 125 Factor 2010 (YBR ou FACTOR): leve de guiar e treme pouco, mas é fraca no morro.
+  - CBX 250 Twister 2008 (TWISTER ou CBX250): fôlego de sobra na estrada, mas pesada de virar no trânsito.
+  - XTZ 250 Lander 2021 (LANDER ou XTZ250): a melhor das motos novas em terra e lombada, mas muda de lado mais devagar que as CG.
+- O limpador do lado do motorista não some mais quando se chega perto do carro.
 
 **Câmera**
 - Câmera de dentro do carro, na tecla C depois da câmera do capô. No Fusca, no Gol, no Peugeot 307, no Focus, no Onix e na Hilux as mãos giram com o volante, o painel funciona e acende à noite, os retrovisores mostram a rua, o limpador liga na chuva e as gotas escorrem no vidro. O mouse olha para os lados e para trás, e o carona também usa. Em moto e bicicleta, a terceira câmera agora mostra o guidão e as mãos.
@@ -23,6 +44,7 @@
 - O trânsito do centro voltou a andar: uma grade atravessava a Rua Álvaro Becker e segurava os carros. Carro estacionado também não fica mais dentro do cruzamento.
 
 **Fluidez**
+- Todos os veículos desenham mais leve por dentro e de perto, com a mesma imagem.
 - As casas de bairro chegam com todos os detalhes só mais perto, para a cidade poder crescer sem pesar. A troca não aparece.
 - Chão e paredes ficaram mais leves de desenhar, com as mesmas texturas.
 - O jogo não trava mais logo depois de apertar jogar: o primeiro desenho da cidade termina atrás da tela de carregar.

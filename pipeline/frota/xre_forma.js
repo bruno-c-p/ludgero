@@ -4,9 +4,11 @@ import * as THREE from 'three'; import * as g from './geo.js'; const { clamp, mi
 export const RF = .3477, RT = .3246, ZF = .7085, ZT = -.7085, RK = .431, PV = [1.0, .345]; // RK: caster; PV: ponto do eixo de direção [y, z]
 // ponto da foto -> [y, z] de verdade, descontando a perspectiva de quem está x metros mais perto da câmera
 export const Q = (px, py, x = 0) => { const k = 1 + x / 3.2; px = 1447 + (px - 1447) / k; py = 454 + (py - 454) / k; return [(652 - py) / 536 + .325, (px - 260) / 536 + ZT]; };
-export const P = (px, py, x = 0, lado = 1) => { const [y, z] = Q(px, py, Math.abs(x)); return [x * lado, y, z]; };
+// as ferramentas de forma para outra foto: comFoto(Q) devolve P, gaiola e painel lendo os pontos por aquele Q
+export const comFoto = Q => {
+const P = (px, py, x = 0, lado = 1) => { const [y, z] = Q(px, py, Math.abs(x)); return [x * lado, y, z]; };
 // gaiola: triângulos entre pontos de controle, com as dobras amaciadas. É o que dá as facetas da carenagem.
-export function gaiola(pts, r = .007) {
+function gaiola(pts, r = .007) {
   const p = pts.map(([a, b, x]) => { const [y, z] = Q(a, b, x); return [z, y, x]; }), n = p.length, T = [];
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) for (let k = j + 1; k < n; k++) {
     const [a, b, c] = [p[i], p[j], p[k]], D = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1])); if (Math.abs(D) / 2 / Math.max(Math.hypot(a[0] - b[0], a[1] - b[1]), Math.hypot(b[0] - c[0], b[1] - c[1]), Math.hypot(a[0] - c[0], a[1] - c[1])) < .003) continue; // lasca na beirada não diz a inclinação de nada
@@ -25,11 +27,14 @@ function virada(l, prof, r) {
   for (let i = 0; i < (l.fechado ? n : n - 1); i++) for (let j = 0; j < 2; j++) { const a = i * 3 + j, b = (i + 1) % n * 3 + j; T.push(a, a + 1, b, a + 1, b + 1, b); } return { V, T };
 }
 // chapa de lado: contorno na foto, altura x pela gaiola. Devolve { S, m, aba, f } já do lado esquerdo (+X)
-export function painel(cont, X, { h = .009, aba = .012, macia = 2, ang = 40, k = 1, r = .002 } = {}) {
+function painel(cont, X, { h = .009, aba = .012, macia = 2, ang = 40, k = 1, r = .002 } = {}) {
   const C = g.macia(cont.map(([a, b]) => { let x = .15, q; for (let i = 0; i < 5; i++) { q = Q(a, b, x); x = X(q[1], q[0]); } return [q[1], q[0]]; }), macia, ang), f = g.poli(C), a = [0, 1].map(i => Math.min(...C.map(c => c[i])) - .004), b = [0, 1].map(i => Math.max(...C.map(c => c[i])) + .004), W = b[0] - a[0], H = b[1] - a[1];
   const S = (u, v) => { const z = a[0] + u * W, y = a[1] + v * H; return [X(z, y), y, z]; }; let m = g.grade(S, Math.ceil(W / h), Math.ceil(H / h)); if (k > .6) m = g.refina(m, S, (p, q, l) => l > .006 && Math.abs(f(p[2], p[1])) < l * .6, 1);
   m = g.corta(m, S, p => f(p[2], p[1]))[0]; const ab = aba ? g.bordas(m, q => q.c).map(l => virada(g.passo(l, k > .6 ? .006 : .018, 0), aba, r)) : []; return { S, m, aba: ab, f, X };
 }
+return { P, gaiola, painel };
+};
+export const { P, gaiola, painel } = comFoto(Q);
 // recorta da chapa o que está dentro de cada contorno [z, y] (adesivo, letra): [adesivo, resto]
 export const adesivo = (m, S, conts, folga = 0) => { const F = conts.map(c => g.poli(c)); return g.corta(m, S, p => Math.min(...F.map(f => f(p[2], p[1]))) - folga); };
 // contorno [z, y] com espessura de x0 a x1 e quina chanfrada
@@ -62,8 +67,14 @@ const L = {
   E: [[[0, 0], [1.1, 0], [1.0, .22], [.26, .22], [.26, .39], [.84, .39], [.84, .60], [.26, .60], [.26, .78], [1.0, .78], [1.1, 1], [0, 1]]],
   3: [[[0, 0], [.9, 0], [.9, 1], [0, 1], [0, .78], [.62, .78], [.62, .61], [.15, .61], [.15, .39], [.62, .39], [.62, .22], [0, .22]]],
   0: [[[0, 0], [.9, 0], [.9, 1], [0, 1], [0, .22], [.28, .22], [.28, .78], [.62, .78], [.62, .22], [0, .215]]],
+  B: [[[0, 0], [.80, 0], [.96, .14], [.96, .40], [.86, .50], [.96, .60], [.96, .86], [.80, 1], [0, 1], [0, .78], [.68, .78], [.68, .61], [0, .61], [0, .39], [.68, .39], [.68, .22], [.26, .22], [.26, .385], [0, .385]]],
+  I: [[[0, 0], [.27, 0], [.27, 1], [0, 1]]],
+  Z: [[[0, 0], [1, 0], [1.05, .22], [.40, .22], [1, .78], [1, 1], [0, 1], [-.05, .78], [.60, .78], [0, .22]]],
+  1: [[[.30, 0], [.58, 0], [.58, 1], [.34, 1], [.12, .82], [.12, .68], [.30, .74]]],
+  2: [[[0, 0], [.9, 0], [.9, .22], [.28, .22], [.28, .39], [.9, .39], [.9, 1], [0, 1], [0, .78], [.62, .78], [.62, .61], [0, .61]]],
+  5: [[[0, 0], [.9, 0], [.9, .61], [.28, .61], [.28, .78], [.9, .78], [.9, 1], [0, 1], [0, .39], [.62, .39], [.62, .22], [0, .22]]],
 };
 // texto -> contornos [z, y]. o: começo; dz, dy: direção da linha; h: altura; lado: -1 lê do lado direito, 1 do esquerdo
 export function letras(t, o, incl, h, { larg = .8, esp = .14, ital = .35, sobe = 0 } = {}) {
-  const R = [], c = Math.cos(incl), s = Math.sin(incl); let x = 0; for (const ch of t) { for (const k of L[ch]) R.push(k.map(([a, b]) => { const X = (x + a * larg + b * ital) * h, Y = (b + sobe * (x + a * larg)) * h; return [o[0] + X * c - Y * s, o[1] + X * s + Y * c]; })); x += larg + esp; } R.larg = x * h; return R;
+  const R = [], c = Math.cos(incl), s = Math.sin(incl); let x = 0; for (const ch of t) { for (const k of L[ch]) R.push(k.map(([a, b]) => { const X = (x + a * (ch === 'I' ? Math.min(1, larg) : larg) + b * ital) * h, Y = (b + sobe * (x + a * larg)) * h; return [o[0] + X * c - Y * s, o[1] + X * s + Y * c]; })); x += larg * (ch === 'I' ? .42 : 1) + esp; } R.larg = x * h; return R;
 }

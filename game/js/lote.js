@@ -54,7 +54,7 @@ export class Lote extends THREE.Mesh {
 }
 class Irmao extends THREE.Mesh {
   constructor(o, mat) {
-    const G = new THREE.BufferGeometry(), g = o.geometry; for (const k in g.attributes) G.setAttribute(k, g.attributes[k]); G.setIndex(g.index); G.boundingSphere = g.boundingSphere; super(G, mat);
+    const G = new THREE.BufferGeometry(), g = o.geometry; for (const k in g.attributes) G.setAttribute(k, g.attributes[k]); G.setIndex(g.index); G.boundingSphere = g.boundingSphere; G.userData = g.userData; super(G, mat);
     for (const k of ['isLote', 'frustumCulled', 'matrixAutoUpdate', 'castShadow', 'receiveShadow', 'renderOrder', 'porte']) this[k] = o[k]; this.v = []; this.ini = new Int32Array(o.ini.length); this.num = new Int32Array(o.num.length); this.nf = this.perto = 0;
   }
 }

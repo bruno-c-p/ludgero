@@ -1,5 +1,5 @@
 // Pessoas: avatares Rocketbox (MIT, ver game/gente) com movimento capturado; o que não tem captura vem de pose por código. Também as vacas.
-import { THREE, U, clamp, lerp, sstep, wrapA, pick, std, hook, Geo, hex, gunzip, solta } from './core.js'; import { DISPARA, poseDispara, poseAr, Peso, cadeia } from './passo.js'; import { Ginga, mede, CANAIS } from './ginga.js'; import { poseCai, poseLevanta, poseNada, poseBriga, LEVANTA } from './golpe.js';
+import { THREE, U, clamp, lerp, sstep, wrapA, pick, std, hook, Geo, hex, gunzip, doArquivo, texturas, CRUA } from './core.js'; import { DISPARA, poseDispara, poseAr, Peso, cadeia } from './passo.js'; import { Ginga, mede, CANAIS } from './ginga.js'; import { poseCai, poseLevanta, poseNada, poseBriga, LEVANTA } from './golpe.js';
 const V3 = THREE.Vector3, D = { av: [], cl: {} }; let vacaG, NB = 0;
 // nomes antigos dos ossos -> osso Bip01 equivalente
 const NOME = { hips: 'Pelvis', spine: 'Spine', chest: 'Spine2', neck: 'Neck', head: 'Head', clavL: 'L Clavicle', armL: 'L UpperArm', foreL: 'L Forearm', handL: 'L Hand', clavR: 'R Clavicle', armR: 'R UpperArm', foreR: 'R Forearm', handR: 'R Hand', legL: 'L Thigh', shinL: 'L Calf', footL: 'L Foot', toeL: 'L Toe0', legR: 'R Thigh', shinR: 'R Calf', footR: 'R Foot', toeR: 'R Toe0' };
@@ -18,7 +18,7 @@ function qentre(o, i, ax, ay, az, bx, by, bz) { const l = 1 / Math.sqrt((ax * ax
 function un(b, o, n, c, s = 1, T = Float32Array) { const N = n * c, r = new T(N); for (let q = 0; q < c; q++) { let a = 0; for (let i = 0; i < n; i++) { const j = o + q * n + i, z = b[j] | b[j + N] << 8; a += (z >>> 1) ^ -(z & 1); r[i * c + q] = a * s; } } return r; }
 export async function loadBodies(onp, R, Q = 1) {
   const abre = async (u, c) => { const b = await gunzip(u, c), dv = new DataView(b.buffer, b.byteOffset), n = dv.getUint32(0, true); return [JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), b.slice(4 + n)]; };
-  const im = (u, k) => fetch(u).then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', ...(k < 1 ? { resizeWidth: 1024 * k, resizeHeight: 1536 * k, resizeQuality: 'high' } : {}) }));
+  const im = (u, k) => fetch(u).then(r => r.blob()).then(b => [b, { ...CRUA, ...(k < 1 ? { resizeWidth: 1024 * k, resizeHeight: 1536 * k, resizeQuality: 'high' } : {}) }]);
   const fig = Array.from({ length: 15 }, (_, i) => { const n = String(i).padStart(2, '0'); return Promise.all([im(`./gente/${n}.webp`, Q ? 1 : .5), im(`./gente/n${n}.webp`, Q > 1 ? 1 : .5)]); });
   const [[h, B], [q, C]] = await Promise.all([abre('gente/gente.bin', onp), abre('data/vaca.bin')]);
   { const g = vacaG = new THREE.BufferGeometry(), nr = new Int8Array(C.buffer, q.nr, q.n * 4), r = new Uint8Array(C.buffer, q.r, q.n), rf = new Float32Array(q.n * 2); for (let i = 0; i < q.n; i++) { rf[i * 2] = r[i]; rf[i * 2 + 1] = 1; } g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(C.buffer, q.p, q.n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nr, 4, true)); g.setAttribute('aR', new THREE.BufferAttribute(rf, 2)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(C.buffer, q.ix, q.t), 1)); g.boundingSphere = new THREE.Sphere(new V3(0, 1, 0), 2.5); }
@@ -32,11 +32,11 @@ export async function loadBodies(onp, R, Q = 1) {
   });
   for (const s of 'fm') { const A = D.av.find(a => a.s === s), n = DISPARA.n, c = D.cl[s + '_dispara'] = { nome: s + '_dispara', n, fps: n / DISPARA.dur, dur: DISPARA.dur, v: DISPARA.v, hq: A.hq, q: new Float32Array(n * NB * 4), r: new Float32Array(n * 3) }, a = new Float32Array(N); for (let i = 0; i < n; i++) converte(poseDispara(a, i / n, A.L, ik), A, c.q.subarray(i * NB * 4, (i + 1) * NB * 4), c.r.subarray(i * 3, i * 3 + 3)); for (const k of CICLO) apoios(D.cl[s + '_' + k], A); }
   for (const A of D.av) A.sola.dispara = A.sola.corre * .5;
-  const tex = (b, s) => { const t = new THREE.Texture(b); t.flipY = false; t.colorSpace = s ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = [2, 4, 8][Q]; if (!s) t.format = THREE.RGFormat; t.needsUpdate = true; solta(t); if (R) R.initTexture(t); else b.close(); return t; };
+  const tex = ([b, o], s) => { const t = new THREE.Texture(); t.flipY = false; t.colorSpace = s ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = [2, 4, 8][Q]; if (!s) t.format = THREE.RGFormat; return doArquivo(t, b, o); };
   // as imagens abrem em segundo plano enquanto a cidade é montada; main.js espera por gentePronta() antes de criar o jogador
   const sobe = fig.map((f, i) => f.then(([a, b]) => { D.av[i].cor = tex(a, 1); D.av[i].nor = tex(b, 0); })); D.fim = () => Promise.all(sobe);
 }
-export const gentePronta = () => D.fim();
+export const gentePronta = () => D.fim().then(texturas);
 const MAO = { L: [], R: [] }, M = {}; // listas de ossos por parte do corpo
 function mascaras() { for (const s of 'LR') { for (const n in I) if (n.startsWith(s + ' Finger')) MAO[s].push(I[n]); M['braco' + s] = [I[s + ' UpperArm'], I[s + ' Forearm'], I[s + ' Hand'], ...MAO[s]]; M['ombro' + s] = [I[s + ' Clavicle'], ...M['braco' + s]]; } M.cabeca = [I.Neck, I.Head]; M.torso = [I.Spine1, I.Spine2, I.Neck, I.Head]; M.pernas = ['L Thigh', 'L Calf', 'L Foot', 'L Toe0', 'R Thigh', 'R Calf', 'R Foot', 'R Toe0'].map(n => I[n]); M.pe = [[I['L Thigh'], I['L Calf'], I['L Foot']], [I['R Thigh'], I['R Calf'], I['R Foot']]]; M.pisa = [[...M.pe[0], I['L Toe0']], [...M.pe[1], I['R Toe0']]]; M.troncoBraco = [I.Spine2, I.Neck, I.Head, ...M.ombroL, ...M.ombroR]; cadeia([I.Pelvis, I.Spine]); }
 const CICLO = ['devagar', 'anda', 'anda2', 'rapido', 'corre', 'dispara'];

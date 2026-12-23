@@ -4,8 +4,10 @@
 //   q/NOME.bin         completa. Chega quando o jogador está a PERTO metros e sai a LARGA metros. A troca acontece onde as duas desenham igual
 // q/lista.json (npm: node pipeline/quadras.mjs) traz desde o início o que não pode esperar: prédios genéricos a não criar, paredes, plantas e luzes de todas as quadras.
 // Cada obra traz a malha em coordenadas da fachada (x da esquerda para a direita de quem olha, z para a rua). Obra "cola" (muro, calçada) segue o chão ponto a ponto.
-import { THREE, lerp, marca } from './core.js'; import { W, H, addSolid } from './world.js'; import { Lote } from './lote.js'; import { maciça, semCorpo } from './corpo.js';
-const PERTO = 460, LARGA = 640, ABRE = 260; // ABRE: o que tem de estar pronto quando o jogo abre
+import { THREE, lerp, marca } from './core.js'; import { W, H, addSolid } from './world.js'; import { Lote } from './lote.js'; import { fundo } from './fundo.js'; import { maciça, semCorpo } from './corpo.js';
+// Quadra de bairro (q.bairro, com peças repetidas) são casas baixas, que somem atrás das vizinhas: a completa só vem a 230 m, e a de longe dela guarda triângulos menores para a troca não aparecer.
+// Como são milhares, a de longe também sai da memória, a mais de MEIO metros, e no lugar fica a caixa com telhado de fundo.js, que nunca sai.
+const PERTO = 460, LARGA = 640, ABRE = 260, perto = q => q.bairro ? 230 : PERTO, larga = q => q.bairro ? 330 : LARGA, abre = q => Math.min(ABRE, perto(q)), MEIO = 800, FIM = 950; // ABRE: o que tem de estar pronto quando o jogo abre
 const pasta = new URL('../arv/q/', import.meta.url), TIRA = new Map(), chave = (i, j) => i * 4096 + j; let L = [], cena, sombra, tudo = 0;
 // ---------- operários ----------
 const OP = [], ESPERA = new Map(); let nid = 0;
@@ -14,7 +16,7 @@ const url = (q, longe) => new URL((longe ? 'longe/' : '') + q.nome + '.bin', pas
 // x, z: onde o jogador começa. As quadras de perto já começam a descer enquanto o resto do jogo carrega
 export async function carregaQuadras(x, z, todas) {
   const r = await fetch(new URL('lista.json', pasta)); if (!r.ok) throw Error('lista das quadras ' + r.status); L = (await r.json()).filter(q => q); tudo = todas;
-  L.forEach((q, i) => { q.i = i; if (todas || falta(q, x, z) < ABRE) operario(dono(q)).postMessage({ t: 'baixa', nome: q.nome, url: url(q) }); for (const [x, z] of q.tira) { const k = chave(Math.floor(x / 16), Math.floor(z / 16)); (TIRA.get(k) || TIRA.set(k, []).get(k)).push([x, z]); } });
+  L.forEach((q, i) => { q.i = i; if (todas || falta(q, x, z) < abre(q)) operario(dono(q)).postMessage({ t: 'baixa', nome: q.nome, url: url(q) }); for (const [x, z] of q.tira) { const k = chave(Math.floor(x / 16), Math.floor(z / 16)); (TIRA.get(k) || TIRA.set(k, []).get(k)).push([x, z]); } });
 }
 // prédio genérico que uma quadra pronta substituiu
 export const quadraTem = (x, z) => { const i = Math.floor(x / 16), j = Math.floor(z / 16); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const l = TIRA.get(chave(i + a, j + b)); if (l && l.some(q => Math.hypot(q[0] - x, q[1] - z) < 2.5)) return true; } return false; };
@@ -27,7 +29,9 @@ function obra(o, veg) {
   for (const [x, y, z] of o.luzes) W.lamps.push([PX(x, z), y0 + y, PZ(x, z)]); return y0;
 }
 // põe na cidade as paredes, plantas e luzes de todas e manda montar as de perto; prontas() espera por elas
-export function montaQuadras(sc, veg, x, z) { cena = sc; for (const q of L) { q.alturas = q.obras.map(o => obra(o, veg)); q.obras = null; } for (const q of L) if (tudo || falta(q, x, z) < ABRE) traz(q); }
+export function montaQuadras(sc, veg, x, z) { cena = sc; for (const q of L) { q.alturas = q.obras.map(o => obra(o, veg)); }
+  const B = L.filter(q => q.bairro); if (B.length) { const d = fundo(B); if (d.I.length) { const t = guarda(d); B.forEach((q, i) => { d.q[i].m = q.fundo = { visible: true }; }); refaz(t.P); } } for (const q of L) q.obras = null;
+  for (const q of L) if (tudo || falta(q, x, z) < abre(q)) traz(q); }
 export const prontas = async () => { while (L.some(q => q.vem)) await Promise.all(L.map(q => q.vem)); };
 // ---------- malhas ----------
 // pedaço do relevo que cobre a quadra, com folga
@@ -44,20 +48,23 @@ function pagina(nv, ni) {
 }
 const refaz = P => P.m.forEach((m, k) => m.celulas(P.t.flatMap(t => t.q).filter(c => !c.ra === !!k)));
 const sobe = (a, i, x) => { a.array.set(x, i); a.addUpdateRange(i, x.length); a.needsUpdate = true; };
-function poe(q, d, longe) {
-  marca('quadra ' + q.nome + (longe ? ' de longe' : ''));
+// acha lugar nas malhas grandes e copia para lá
+function guarda(d) {
   const nv = d.p.length / 3, ni = d.I.length; let P, v, i; for (P of PAG) { v = P.v.pega(nv); if (v < 0) continue; i = P.i.pega(ni); if (i >= 0) break; P.v.solta(v, nv); v = -1; } if (!(v >= 0)) { P = pagina(nv, ni); v = P.v.pega(nv); i = P.i.pega(ni); }
   const A = P.G.attributes, t = { P, v, nv, i, ni, q: d.q, m: { visible: true }, corpo: null }, I = new Uint32Array(ni); for (let k = 0; k < ni; k++) I[k] = d.I[k] + v; sobe(A.position, v * 3, d.p); sobe(A.normal, v * 4, d.n); sobe(A.color, v * 4, d.c); sobe(A.uv, v * 2, d.u); sobe(A.aP, v * 4, d.a); sobe(P.G.index, i, I);
-  for (const c of d.q) { c.i += i; c.m = t.m; } P.t.push(t); refaz(P);
+  for (const c of d.q) { c.i += i; c.m = t.m; } P.t.push(t); refaz(P); return t;
+}
+function poe(q, d, longe) {
+  marca('quadra ' + q.nome + (longe ? ' de longe' : '')); const t = guarda(d);
   if (longe) q.longe = t; else { q.perto = t; const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(d.p, 3)); G.setIndex(new THREE.BufferAttribute(d.I, 1)); t.corpo = new THREE.Mesh(G); maciça(t.corpo); } vale(q); // a malha de corpo não vai para a cena: só segura gente e câmera
 }
-const vale = q => { if (q.longe) q.longe.m.visible = !q.perto; };
-function tira(q) { const t = q.perto, P = t.P; semCorpo(t.corpo); P.t.splice(P.t.indexOf(t), 1); P.v.solta(t.v, t.nv); P.i.solta(t.i, t.ni); refaz(P); q.perto = null; vale(q); }
+const vale = q => { if (q.longe) q.longe.m.visible = !q.perto; if (q.fundo) q.fundo.visible = !q.perto && !q.longe; };
+function tira(q, qual) { const t = q[qual], P = t.P; if (t.corpo) semCorpo(t.corpo); P.t.splice(P.t.indexOf(t), 1); P.v.solta(t.v, t.nv); P.i.solta(t.i, t.ni); refaz(P); q[qual] = null; vale(q); }
 // para testes: quantas completas, quantas de longe, malhas na placa e triângulos à mostra
-export const conta = () => { const n = t => t.q.reduce((s, c) => s + c.fim[c.fim.length - 1] / 3, 0), p = L.filter(q => q.perto), l = L.filter(q => q.longe); return { perto: p.length, longe: l.length, malhas: PAG.length, tri: p.reduce((s, q) => s + n(q.perto), 0) + l.reduce((s, q) => s + (q.longe.m.visible ? n(q.longe) : 0), 0) }; };
+export const conta = () => { const n = t => t.q.reduce((s, c) => s + c.fim[c.fim.length - 1] / 3, 0), p = L.filter(q => q.perto), l = L.filter(q => q.longe); return { perto: p.length, longe: l.length, fundo: L.filter(q => q.fundo?.visible).length, malhas: PAG.length, tri: p.reduce((s, q) => s + n(q.perto), 0) + l.reduce((s, q) => s + (q.longe.m.visible ? n(q.longe) : 0), 0) }; };
 // chamado durante o jogo com a posição de quem joga: pede uma de cada vez, a mais perto primeiro
 let prazo = 0; export function veQuadras(x, z) {
   const t = performance.now(); if (t < prazo || !cena || tudo) return; prazo = t + 250; let m = null, md = 1e9;
-  for (const q of L) { const d = falta(q, x, z); if (q.perto && q.longe && d > LARGA) tira(q); if (q.vem || q.erros && t < q.depois) continue; const quer = !q.perto && d < PERTO ? 1 : !q.longe && (!q.perto || d > PERTO + 60) ? 2 : 0; if (quer && d + (quer - 1) * 200 < md) { md = d + (quer - 1) * 200; m = [q, quer]; } }
+  for (const q of L) { const d = falta(q, x, z); if (q.perto && q.longe && d > larga(q)) tira(q, 'perto'); if (q.fundo && q.longe && d > FIM) tira(q, 'longe'); if (q.vem || q.erros && t < q.depois) continue; const quer = !q.perto && d < perto(q) ? 1 : !q.longe && (!q.perto || d > perto(q) + 60) && !(q.fundo && d > MEIO) ? 2 : 0; if (quer && d + (quer - 1) * 200 < md) { md = d + (quer - 1) * 200; m = [q, quer]; } }
   if (m && ESPERA.size < 2) { traz(m[0], m[1] === 2 ? 1 : 0); prazo = t + 60; }
 }

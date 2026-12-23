@@ -62,7 +62,10 @@ const LUZES = `
 #define TUDO_ RE_Direct(nl_,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
 #ifdef PAREDE_
 #define LUZ_ if(fosco_) reflectedLight.directDiffuse+=nl_.color*dot(geometryNormal,nl_.direction)*(material.diffuseContribution*.303+.007); else TUDO_
-bool fosco_=material.roughness>.74&&material.metalness<.05;
+#ifndef FOSCO_
+#define FOSCO_ .74 // no interior dos carros é menos: o poste não pode espelhar no banco através do teto
+#endif
+bool fosco_=material.roughness>FOSCO_&&material.metalness<.05;
 #else
 #define LUZ_ TUDO_
 #endif
@@ -115,7 +118,7 @@ totalEmissiveRadiance+=pocas(vWP,wN_)*(1.-smoothstep(1.1,1.35,diffuseColor.g*2./
 ` + (o.fe || ''))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 #ifdef STANDARD
-if(uNight>.01){ ${LUZES} }
+if(uNight>.01${o.semLuz ? `&&!(${o.semLuz})` : ''}){ ${LUZES} } // semLuz: onde poste e farol não chegam
 { // luz rebatida: o chão ao sol clareia por baixo, a parede da frente clareia quem está na sombra
 float bk_=max(-dot(wN_.xz,uSun.xz),0.); reflectedLight.indirectDiffuse+=BRDF_Lambert(material.diffuseColor)*(uBounce*(.5-.5*wN_.y)+uBounceP*(.22+bk_*(1.-abs(wN_.y)*.6))); }
 #endif

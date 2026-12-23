@@ -30,11 +30,11 @@ const barriga = p => p[1] - mix(mix(.215, .185, suave(.90, 1.35, p[2])), .250, s
 // anda pela pele: pontos lançados de fora para dentro
 const deLado = (z, y, s = 1) => S.raio([s * 1.2, y, z], [-s, 0, 0]), deFrente = (x, y) => S.raio([x, y, 2.6], [0, 0, -1]), deTras = (x, y) => S.raio([x, y, -2.6], [0, 0, 1]), deCima = (x, z) => S.raio([x, 1.8, z], [0, -1, 0]), daQuina = (s, a, y, r = 1) => S.raio([s * 1.35, y, r * (1.35 - a)], [-s * .7071, 0, -r * .7071]); // a = q na frente (r = 1), qt atrás (r = -1)
 
-export const ALIVIO = { solta: 1, roda: [.00018, .0008], inteiro: 3.2, erro: [.00042, .0014, .0105], peso: [.045, .02, .012], miudo: { erro: [.0002, .0010, .008], peso: .05, de: ['pinturaF', 'cromo', 'mascara', 'refletor', 'reR', 'vermelhoC', 'vermelhoG'] }, grosso: { erro: [.0020, .005, .008], peso: .008, de: ['fundo', 'painelE', 'forroC', 'couro', 'plastico', 'preto', 'prata', 'borracha', 'verniz', 'grade', 'visor'] } }; // ver alivia() em assa.js
+export const ALIVIO = { solta: 1, roda: [.00018, .0008], inteiro: 3.2, erro: [.00048, .00148, .0108], peso: [.045, .02, .012], miudo: { erro: [.0002, .0010, .008], peso: .05, de: ['pinturaF', 'cromo', 'mascara', 'refletor', 'reR', 'vermelhoC', 'vermelhoF', 'vermelhoG'] }, grosso: { erro: [.0020, .005, .008], peso: .008, de: ['fundo', 'painelE', 'forroC', 'couro', 'plastico', 'preto', 'prata', 'borracha', 'verniz', 'grade', 'visor'] } }; // ver alivia() em assa.js
 export function carro(nivel = 0) {
   const k = [1, .5, .2][nivel], O = new Pc.Obra(), R = n => Math.max(4, Math.round(n * k)), fino = nivel === 0, med = nivel < 2;
   const vidros = [brisa, vigia, vPorta, vTras], luzes = [farol, lanterna], altos = [batente, escudo, ...friso, cantoD, cantoT], secas = [coluna, solar, labio, neblina];
-  const linhas = med ? [...vidros, porta1, porta2, capo, tampa, tanque, ...luzes, grade, choqueD, choqueT, ...altos, ...secas, ...arcos, ...[.03, .06].flatMap(d => arcos.map(f => p => f(p) - d)), ...[-.02, .02, .06].map(d => p => p[2] < .98 || p[1] < .7 ? 1 : Math.abs(p[0]) - F.vincoX(p[2]) - d), p => p[2] > .95 || p[2] < -1.6 ? 1 : p[1] - F.vinco(p[2]), ...[.29, .315, .34, .365, .385].map(d => p => p[1] - d)] : [...vidros, ...luzes, grade, coluna, batente, ...arcos];
+  const linhas = med ? [...[.3, .65, 1].flatMap(r => F.CONCHA.map(([a, b]) => p => Math.abs(p[0]) < .6 ? 1 : (Math.hypot((p[2] - a) / .052, (p[1] - b) / .033) - r) * .035)), ...vidros, porta1, porta2, capo, tampa, tanque, ...luzes, grade, choqueD, choqueT, ...altos, ...secas, ...arcos, ...[.03, .06].flatMap(d => arcos.map(f => p => f(p) - d)), ...[-.02, .02, .06].map(d => p => p[2] < .98 || p[1] < .7 ? 1 : Math.abs(p[0]) - F.vincoX(p[2]) - d), p => p[2] > .95 || p[2] < -1.6 ? 1 : p[1] - F.vinco(p[2]), ...[.285, .30, .315, .33, .345, .365, .385, .70, .715, .73, .745].map(d => p => p[1] - d)] : [...vidros, ...luzes, grade, coluna, batente, ...arcos];
   let inteiro = g.pele(S, [-.94, .13, -2.18], [.94, 1.56, 2.18], [.042, .062, .11][nivel]); inteiro = g.refina(inteiro, S, (p, _, l) => l > [.012, .028, .07][nivel] && linhas.some(f => Math.abs(f(p)) < l * .6), med ? 3 : 1); inteiro = g.corta(inteiro, S, barriga)[1]; for (const v of inteiro.V) v.c = 0;
   let m = inteiro; for (const f of [...arcos, ...vidros, ...luzes, grade]) m = g.corta(m, S, f)[1]; // buracos
   const vao = (x, f, l = .0021) => { const [a, r] = g.corta(x, S, p => f(p) + l); return [a, g.corta(r, S, p => f(p) - l)[1]]; }, pecas = [];
@@ -87,7 +87,7 @@ export function carro(nivel = 0) {
 }
 // farol comprido de lente lisa: máscara prateada funda, dois refletores redondos com lente de projeção e o pisca na ponta
 function farois(O, inteiro, fino, med, R) {
-  let [h] = g.corta(inteiro, S, p => farol(p) + .0018); if (fino) h = g.refina(h, S, (p, _, l) => l > .010, 2); O.poe('lenteG', g.afunda(h, -.0012)); if (!med) { O.poe('refletor', g.afunda(h, -.02)); return; }
+  let [h] = g.corta(inteiro, S, p => farol(p) + .0018); if (fino) h = g.refina(h, S, (p, _, l) => l > .010, 2); O.poe('lenteP', g.afunda(h, -.0012)); if (!med) { O.poe('refletor', g.afunda(h, -.02)); return; }
   const poços = [[-1.115, .728, .060], [-1.375, .690, .041], [-.915, .806, .025]], K = .80; // [q, y, raio]; a volta da quina é mais curta que q
   const furo = p => Math.min(...poços.map(([a, y, r]) => Math.hypot((q(p) - a) * K, p[1] - y) - r)), fundoM = .020; let b = fino ? g.refina(h, S, (p, _, l) => l > .004 && Math.abs(furo(p)) < l * .7, 2) : h; b = g.corta(b, S, furo)[1]; O.poe('mascara', g.afunda(b, -fundoM)); for (const l of g.bordas(b, v => v.c && furo(v.p) < .001)) O.poe('refletor', g.dobra(l.map(v => ({ ...v, p: add(v.p, v.n, -fundoM) })).reduce((s, v) => (s.push(v), s), Object.assign([], { fechado: l.fechado })), .034, .0015));
   const [bf] = g.corta(inteiro, S, p => farol(p) + .0018); for (const l of g.bordas(bf, v => v.c)) O.poe('mascara', g.dobra(l, fundoM + .001, .0005)); for (const l0 of g.bordas(g.corta(inteiro, S, farol)[0], v => v.c)) O.poe('preto', g.varre(g.passo(l0, fino ? .012 : .03, 1), g.elipse(.0034, .0026, 6, -.004)));
@@ -99,15 +99,15 @@ function farois(O, inteiro, fino, med, R) {
 }
 // lanterna: vermelho com três círculos moldados por dentro; a ré e o pisca são os de baixo
 function lanternas(O, inteiro, fino, med) {
-  const [h] = g.corta(inteiro, S, p => lanterna(p) + .0018), K = .78, C = [[-1.265, .862, .070, 'vermelhoG'], [-1.425, .828, .046, 'reR'], [-1.235, .772, .021, 'ambarR']], f = c => p => Math.hypot((qt(p) - c[0]) * K, p[1] - c[1]) - c[2]; O.poe('fundo', g.afunda(h, -.035));
+  const [h] = g.corta(inteiro, S, p => lanterna(p) + .0018), K = .78, C = [[-1.265, .862, .070, 'vermelhoF'], [-1.425, .828, .046, 'reR'], [-1.235, .772, .021, 'ambarR']], f = c => p => Math.hypot((qt(p) - c[0]) * K, p[1] - c[1]) - c[2]; O.poe('fundo', g.afunda(h, -.035));
   let r = fino ? g.refina(h, S, (p, _, l) => l > .006 && C.some(c => Math.abs(f(c)(p)) < l), 2) : h; for (const c of C) { let a; [a, r] = g.corta(r, S, p => f(c)(p) + (c[3] === 'reR' ? .012 : 0)); O.poe(c[3], g.afunda(a, .0012)); } O.poe('vermelhoC', g.afunda(r, .0012)); if (!med) return;
   // anéis moldados na lente
-  for (const s of [1, -1]) for (const [a, y, R0] of C.slice(0, 2)) for (const e of [1, .74, .48]) { const l = g.lin(fino ? 44 : 20).slice(0, -1).map(t => daQuina(s, a + Math.cos(t * 6.28319) * R0 * e / K, y + Math.sin(t * 6.28319) * R0 * e, -1)).filter(Boolean); l.fechado = 1; O.poe('vermelhoG', g.varre(l, g.elipse(.0030, .0022, fino ? 6 : 4, .0014))); }
+  for (const s of [1, -1]) for (const [a, y, R0] of C.slice(0, 2)) for (const e of [1, .74, .48]) { const l = g.lin(fino ? 44 : 20).slice(0, -1).map(t => daQuina(s, a + Math.cos(t * 6.28319) * R0 * e / K, y + Math.sin(t * 6.28319) * R0 * e, -1)).filter(Boolean); l.fechado = 1; O.poe('vermelhoF', g.varre(l, g.elipse(.0030, .0022, fino ? 6 : 4, .0014))); }
   for (const l0 of g.bordas(g.corta(inteiro, S, lanterna)[0], v => v.c)) O.poe('preto', g.varre(g.passo(l0, fino ? .012 : .03, 1), g.elipse(.0034, .0030, 6, -.004)));
 }
 function detalhes(O, fino, R) {
   // maçanetas na cor do carro, com a concha
-  for (const s of [1, -1]) for (const [z, y] of [[-.075, .862], [-1.010, .900]]) { const h = deLado(z, y, s), a = h.n, t = .045; O.poe('fundo', Pc.aponta(g.bloco(.0015, .015, .050, .0015, 2), h.p, a, t * s)); O.poe('pintura', Pc.aponta(g.bloco(.0105, .0150, .086, .0100, fino ? 5 : 2), add(h.p, a, .017), a, t * s), ...[-.068, .068].map(d => Pc.aponta(g.bloco(.012, .012, .014, .010, 2), add(add(h.p, a, .006), [0, -d * t, d]), a))); }
+  for (const s of [1, -1]) for (const [z, y] of [[-.075, .862], [-1.010, .900]]) { const h0 = deLado(z + .068, y, s), h1 = deLado(z - .068, y, s), h = { p: mul(add(h0.p, h1.p), .5), n: norm(add(h0.n, h1.n)) }, a = h.n, t = .045; O.poe('pintura', Pc.aponta(g.bloco(.0105, .0150, .086, .0100, fino ? 5 : 2), add(h.p, a, .017), a, t * s), ...[-.068, .068].map(d => Pc.aponta(g.bloco(.012, .012, .014, .010, 2), add(add(h.p, a, .006), [0, -d * t, d]), a))); }
   { const f = deLado(-.190, .867, 1); O.poe('cromo', Pc.aponta(g.torno([[0, .003], [.007, .003], [.0095, .0], [.0095, -.002]], 16), f.p, f.n)); }
   // limpadores: dois grandes que abrem do meio para os lados, e o de trás
   const noVidro = (x, y, e) => { const a = S.raio([x, y, 1.95], [0, 0, -1]); return add(a.p, a.n, e); }, mix3 = g.mix3;

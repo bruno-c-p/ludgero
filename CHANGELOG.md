@@ -62,7 +62,6 @@
 - O trânsito não acelera mais antes de acabar a curva, nem fica dando voltas no mesmo ponto: para de raspar na esquina da Padre Auling e na curva da Francisco Niehues.
 - Lombadas e travessias elevadas com relevo de verdade em 11 ruas: o carro sobe e balança, e o trânsito reduz antes delas. Têm placa.
 - Beira-rio refeita: a água está na altura medida pelo Estado (uns 2 m acima de antes), reflete a mata das margens e encosta no barro sem recorte. As margens ganharam bambuzal, árvore e capim. Na Henrique Hobold saíram as lascas de calçada que furavam a grama: o lado do rio agora é guia branca, grama e barranco, como na rua de verdade.
-- Lombadas e travessias elevadas com relevo de verdade em 10 ruas: o carro sobe e balança, e o trânsito reduz antes delas. Têm placa.
 - Placa de rua não fica mais na beira da pista, e o trânsito não sobe mais no degrau da esquina da Padre Auling.
 - A grama não fura mais o asfalto, o calçamento e as estradas de terra nas ladeiras.
 - Quase toda a área urbana agora é casa por casa: mais 134 quadras e umas 640 casas, entre elas Zezo Dacio, João Lucas Weber, Antônio Bett, Santa Catarina, Belo Horizonte, Hercílio Luz de cima e o bairro Divina Providência. 285 seguem a rua real e 357 são dedução.

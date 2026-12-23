@@ -32,6 +32,7 @@
 **Veículos**
 - Opala 78 cupê: quatro cilindros e tração traseira. Fica estacionado perto da praça, anda no trânsito e vem com o código OPALA.
 - Moto nova: XRE 300 2016, vermelha, branca ou preta, com painel digital que funciona, som próprio, piloto e garupa. Anda no trânsito, tem uma parada ao lado da praça e vem com o código XRE.
+- Dá para dar grau com moto e bicicleta: segura Shift e acelera, equilibra no W e no S, e raspa a rabeta soltando faísca. Passou do ponto, cai. Funciona com amigo na garupa e aparece igual na tela de todo mundo.
 - Motinha elétrica: scooter pequena de banco, sem placa, em oito cores. Quase sem barulho, arranque macio e no máximo 32 km/h, com farol de LED e lugar para a garupa. Os moradores andam com ela, tem uma parada ao lado da praça e o código é ELETRICA.
 - Bicicleta motorizada: barra circular com motor de 80 cc. Sai no pedal, o motor pega no embalo e leva a 50 km/h, com som de dois tempos e fumacinha. Tem morador usando no trânsito, uma parada ao lado da praça e o código MOTORIZADA.
 - Os veículos refletem o céu e a rua.

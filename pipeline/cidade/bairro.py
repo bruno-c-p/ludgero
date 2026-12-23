@@ -50,6 +50,10 @@ def cor_de(t): # primeira cor escrita: #rrggbb ou o nome
     m = re.search(r'#([0-9a-fA-F]{6})', t or ''); 
     if m: return min(int(m[1], 16), 0xe8e8e4) if m[1].lower().startswith('ff') else int(m[1], 16)
     l = [(t.lower().find(n), c) for n, c in CORES if t and n in t.lower()]; return min(l)[1] if l else None
+def tinta(c): # tinta de parede ao sol: a cor da foto sai viva demais no jogo
+    import colorsys; h, q, v = colorsys.rgb_to_hsv(*[(c >> k & 255) / 255 for k in (16, 8, 0)]); m = .55 if v > .45 else .7
+    if q <= m: return c
+    r = colorsys.hsv_to_rgb(h, m + (q - m) * .2, min(1, v + (.08 if v < .75 else 0))); return sum(round(x * 255) << k for x, k in zip(r, (16, 8, 0)))
 tem = lambda t, *k: any(q in (t or '').lower() for q in k)
 def telhado_de(t):
     if not t: return None
@@ -75,12 +79,19 @@ def tipo_de(l): # tipo de casa pelo texto do lote
     if tem(t, 'escola', 'colegio', 'pousada', 'igreja', 'sede', 'camara'): return 'publico'
     if tem(t, 'modern') or tem(l.get('telhado'), 'platib'): return 'moderna'
     return 'sobrado' if fl > 1 or 'sobrado' in t else 'alvenaria'
+LETREIROS = {'faixas PADARIA e ACOUGUE': 'PADARIA E AÇOUGUE', 'PRA... (cortado); embaixo': 'LANCHONETE', 'TITE Chapeacao': 'TITE CHAPEAÇÃO E PINTURA', 'CONSULTORIO ODONTOLOGICO': 'CONSULTÓRIO ODONTOLÓGICO', 'PRECO BAIXO': 'PREÇO BAIXO É AQUI', 'GRANO BISTRO': 'GRANO BISTRÔ', 'CH Automacao': 'CH AUTOMAÇÃO', 'BAR DO SALEZIO': 'BAR DO SALÉZIO', 'Farmacia Sao Pedro': 'FARMÁCIA SÃO PEDRO', 'FARMACIA': 'FARMÁCIA', 'Rodrigues Casa': 'RODRIGUES CASA & CONSTRUÇÃO', 'J. ALVES': None, 'TIDAO': None, 'VENDA TERRENO': None, 'Construcao Unidade': None, 'JW.ORG': None, 'Rota Caminhos': 'ROTA CAMINHOS E SABORES'}
+def nome_de(t): # o que vai pintado na fachada: só o nome lido inteiro, sem os comentários de quem fez a ficha
+    if not t: return None
+    for k, v in LETREIROS.items():
+        if t.startswith(k): return v
+    if tem(t, 'ilegiv', 'legivel', 'tirado do mapa', 'placa', 'letras', 'faixa', 'nome pint', 'parte de um', 'nao lid') and not re.match(r'[A-ZÀ-Ú]{4}', t): return None
+    t = re.split(r'[;|]| / ', re.sub(r'\(.*?\)', '', t))[0]; t = ' '.join(p for p in t.split() if '...' not in p and '…' not in p).strip(' -,'); return t if len(t) > 3 else None
 def forca_de(l): # o que a ficha manda no lote de destaque
     f = dict(tipo=tipo_de(l)); P = l.get('parede') or ''; M = l.get('muro'); X = ' '.join(str(l.get(k) or '') for k in ('extras', 'terreo', 'muro')); T = l.get('terreo') or ''
     if f['tipo'] != 'vazio' and l.get('andares'): f['fl'] = l['andares']
     if l.get('altura_m') and f['tipo'] in ('galpao', 'loja', 'publico'): f['alt'] = l['altura_m']
     for k, v in (('cor', cor_de(P)), ('cor2', cor_de(P.split(' e ', 1)[1]) if ' e ' in P else cor_de(P.split(' com ', 1)[1]) if ' com ' in P else None), ('telhado', telhado_de(l.get('telhado'))), ('tel', cobertura_de(l.get('telhado'))), ('mc', cor_de(M)), ('recuo', l.get('recuo'))):
-        if v is not None: f[k] = v
+        if v is not None: f[k] = tinta(v) if k in ('cor', 'cor2', 'mc') else v
     f['muro'] = muro_de(M) if l.get('certeza') != 'visto de lado' or M else None
     if f['muro'] is None: del f['muro']
     h = re.search(r'(\d(?:[.,]\d)?)(?: a \d(?:[.,]\d)?)? m\b', M or ''); 
@@ -91,13 +102,16 @@ def forca_de(l): # o que a ficha manda no lote de destaque
     if tem(M, 'gradil preto'): f['gc'] = 0x26282a
     if tem(l.get('cima'), 'sacada'): f['sacada'] = 'vidro' if tem(l.get('cima'), 'vidro') else 'grade'
     f['plantas'] = [(n, q) for k, n, q in (('palmeira-imper', 'jeriva', 3), ('jeriva', 'jeriva', 4), ('palmeira', 'jeriva', 2), ('areca', 'touceira', 2), ('arvore de flor', 'extremosa', 1), ('mangueira', 'mata2', 2), ('amendoeira', 'rua', 1), ('dracena', 'touceira', 1), ('conifer', 'tuia', 2), ('arbusto', 'buxinho', 2)) if tem(X, k)][:2]
-    t = l.get('letreiro')
-    if t and t.get('texto') and not tem(t['texto'], 'ilegiv', 'tirado do mapa', 'placa virada'): f['letreiro'] = dict(t=re.sub(r'\(.*?\)', '', t['texto']).strip(), f=cor_de(t.get('fundo')) or 0xe4e3de, l=cor_de(t.get('letra')) or 0x2c2f33)
+    t = l.get('letreiro'); n = nome_de(t and t.get('texto'))
+    if n: f['letreiro'] = dict(t=n, f=cor_de(t.get('fundo')) or 0xe4e3de, l=cor_de(t.get('letra')) or 0x2c2f33)
     return f
 def tipos_de(T): # as proporções da ficha: [(peso, tipo, dicas)]
     r = []
     for t in T:
-        k = tipo_de(dict(volume=t.get('casa'), telhado=t.get('telhado'), andares=1)); d = dict(cores=[int(c.strip('#')[:6], 16) for c in t.get('cores', []) if re.match(r'#?[0-9a-fA-F]{6}', c)])
+        t = dict(t); v = t.get('parte'); c = t.get('cores') or [] # tem ficha que escreve por extenso
+        if not isinstance(v, (int, float)): m = re.search(r'(\d+)\s*%', str(v)); q = re.search(r'(\d)/(\d)', str(v)); t['parte'] = float(m[1]) / 100 if m else int(q[1]) / int(q[2]) if q else .5 if 'metade' in str(v) else 1 / len(T)
+        t['cores'] = ['%06x' % k for k in map(cor_de, re.split(r',| e |;|/', c)) if k is not None] if isinstance(c, str) else [k if re.match(r'#?[0-9a-fA-F]{6}', str(k)) else '%06x' % (cor_de(str(k)) or 0xe8e6e0) for k in c]
+        k = tipo_de(dict(volume=t.get('casa'), telhado=t.get('telhado'), andares=1)); d = dict(cores=[tinta(int(c.strip('#')[:6], 16)) for c in t.get('cores', []) if re.match(r'#?[0-9a-fA-F]{6}', c)])
         for a, b in (('telhado', telhado_de(t.get('telhado'))), ('tel', cobertura_de(t.get('telhado'))), ('muro', muro_de(t['muro']) if t.get('muro') else None)):
             if b: d[a] = b
         if tem(t.get('casa'), 'sobrado') and k == 'alvenaria': r += [(t['parte'] / 2, 'alvenaria', d), (t['parte'] / 2, 'sobrado', d)]
@@ -108,12 +122,35 @@ COMUNS = [(.34, 'alvenaria', {}), (.2, 'madeira', {}), (.17, 'moderna', {}), (.1
 class Lote: pass
 class Bairro:
     # nome = __name__; ficha = nome do arquivo da ficha (eixo, tipos e lotes vêm dela); eixo = nome da rua no mapa ou lista de pontos; lim = trecho em s; forca = {id do lote ou nº do prédio: dict ou None}; especiais = {id: função(p) da casa}; lados = 'ed'
-    def __init__(b, nome, ficha=None, eixo=None, tipos=None, lotes=(), lim=None, semente=1, forca=None, especiais=None, lados='ed', fundo=35, vagos=1, mistura=.35):
-        b.nome = nome; F = json.load(open(ficha if os.path.isfile(str(ficha)) else FICHAS + ficha + '.json')) if ficha else {}; F = F.get('ficha', F); b.W = W = mundo(); b.sem = semente; b.forca = forca or {}; b.esp = especiais or {}; b.lados = lados; b.fundo = fundo; b.vagos = vagos; b.mist = mistura
+    def __init__(b, nome, ficha=None, eixo=None, tipos=None, lotes=(), lim=None, semente=1, forca=None, especiais=None, lados='ed', fundo=35, vagos=1, mistura=.35, sem=()):
+        b.nome = nome; b.sem_ = set(sem); F = json.load(open(ficha if os.path.isfile(str(ficha)) else FICHAS + ficha + '.json')) if ficha else {}; F = F.get('ficha', F); b.W = W = mundo(); b.sem = semente; b.forca = forca or {}; b.esp = especiais or {}; b.lados = lados; b.fundo = fundo; b.vagos = vagos; b.mist = mistura
         E = eixo if eixo is not None else F.get('eixo') or [F['A'], F['B']]; b.P = np.array(b._emenda(E) if isinstance(E, str) else E, float); d = np.diff(b.P, axis=0); b.l = np.linalg.norm(d, axis=1); b.d = d / b.l[:, None]; b.S = np.concatenate([[0], np.cumsum(b.l)]); b.lim = lim or (0, float(b.S[-1]))
-        b.tipos = tipos_de(tipos or F.get('tipos') or []) or COMUNS; b.tipos = [t for t in b.tipos if t[1] != 'vazio'] or COMUNS; b.fichas = [*F.get('lotes', []), *lotes]; b.nossas = [v for v in W.vias if len(v['P']) > 1 and max(dseg(q, b.P) for q in (v['P'][0], v['P'][-1])) < 3 and v['c'] not in ('service', 'footway', 'path')]; ids = {id(v) for v in b.nossas}; x0, z0 = b.P.min(0) - 160; x1, z1 = b.P.max(0) + 160
+        b.tipos = tipos_de(b._trecho(tipos or F.get('tipos') or [])) or COMUNS; b.tipos = [t for t in b.tipos if t[1] != 'vazio'] or COMUNS; b.fichas = [*F.get('lotes', []), *lotes]; b.nossas = b._nossas(); isinstance(E, str) or b._assenta(); ids = {id(v) for v in b.nossas}; x0, z0 = b.P.min(0) - 160; x1, z1 = b.P.max(0) + 160
         b.outras = [v for v in W.vias if id(v) not in ids and v['c'] not in ('footway', 'path', 'service', 'track', 'steps', 'unknown', 'cycleway') and len(v['P']) > 1 and v['P'][:, 0].max() > x0 and v['P'][:, 0].min() < x1 and v['P'][:, 1].max() > z0 and v['P'][:, 1].min() < z1]
         b.T, b.R, b.sol = gravada(nome); b.R = [r for r in b.R if x0 < r[0][0] < x1 and z0 < r[0][1] < z1]; b.Rb = np.array([[*r.min(0), *r.max(0)] for r in b.R]).reshape(-1, 4); s = open(JOGO + 'js/centro.js').read(); b.T = b.T + [m[:2] for m in eval(re.search(r'const MEUS = (\[\[.*?\]\]);', s, re.S)[1])]; b.lotes = []; b.tira = []
+    def _trecho(b, T): # ficha que reparte os tipos por trecho ('s 370-750'): só os que valem aqui
+        q = lambda t: re.search(r's (\d+)\D+(\d+)', str(t.get('parte'))); V = [t for t in T if not q(t) or min(int(q(t)[2]), b.lim[1]) - max(int(q(t)[1]), b.lim[0]) > .3 * (b.lim[1] - b.lim[0])]; return V or T
+    def _pontos(b, passo=3.): # pontos ao longo do eixo
+        s = np.linspace(0, b.S[-1], max(2, int(b.S[-1] / passo) + 1)); return s, np.array([b.em(v, 0) for v in s])
+    def _nossas(b): # trechos do mapa por onde o eixo passa
+        q = b._pontos()[1]; x0, z0 = b.P.min(0) - 5; x1, z1 = b.P.max(0) + 5; R = []
+        for v in b.W.vias:
+            P = v['P']
+            if len(P) < 2 or v['c'] in ('service', 'footway', 'path') or P[:, 0].max() < x0 or P[:, 0].min() > x1 or P[:, 1].max() < z0 or P[:, 1].min() > z1: continue
+            if max(dseg(P[0], b.P), dseg(P[-1], b.P)) < 3 or sum(dseg(t, P) < 3.5 for t in q) >= 5: R.append(v)
+        return R
+    def _assenta(b): # eixo da ficha desenhado a olho: encosta no eixo do mapa
+        if not b.nossas: return
+        s, q = b._pontos(4.); N = []
+        for t in q:
+            m = min(b.nossas, key=lambda v: dseg(t, v['P'])); A, B = m['P'][:-1], m['P'][1:]; d = B - A; k = np.clip(((t - A) * d).sum(1) / np.maximum((d * d).sum(1), 1e-9), 0, 1); c = A + d * k[:, None]; i = int(np.argmin(np.linalg.norm(c - t, axis=1))); N.append(c[i] if np.linalg.norm(c[i] - t) < 6 else t)
+        L = [N[0]] # tira os pontos em linha reta
+        for i in range(1, len(N) - 1):
+            u, v = N[i] - L[-1], N[i + 1] - N[i]
+            if np.linalg.norm(u) > 1 and np.linalg.norm(v) > .5 and abs(u[0] * v[1] - u[1] * v[0]) > .015 * np.linalg.norm(u) * np.linalg.norm(v): L.append(N[i])
+        if np.linalg.norm(N[-1] - L[-1]) > .5: L.append(N[-1])
+        P = np.array(L); d = np.diff(P, axis=0); l = np.linalg.norm(d, axis=1)
+        if len(P) > 1 and l.min() > .3: b.P, b.l, b.d = P, l, d / l[:, None]; b.S = np.concatenate([[0], np.cumsum(l)])
     def _emenda(b, n): # junta os trechos do mapa com este nome numa linha só
         V = [v['P'] for v in b.W.vias if v['n'] == n]
         if not V: raise SystemExit('rua não está no mapa: ' + n)
@@ -253,7 +290,7 @@ class Bairro:
         for i, c in enumerate(l.casas): fn = b.esp.get(l.id); O.append(dict(nome=f'casa {l.id}' + ('' if not i else str(i)), a=r2(c['a']), b=r2(c['b']), L=c['w'], D=c['d'], low=c['low'], alt=c['alt'], fn=(lambda p, l=l, c=c, fn=fn: fn(p, l, c)) if fn else (lambda p, l=l, c=c, i=i: monta_casa(p, l, c, i))))
         for i, r in enumerate(l.fundos): c = b._casa(l, r['P'], r); l.casas_fundo = 1; O.append(dict(nome=f'fundos {l.id}{i}', a=r2(c['a']), b=r2(c['b']), L=c['w'], D=c['d'], low=c['low'], alt=c['alt'], fn=lambda p, l=l, c=c, i=i: monta_casa(p, l, c, i + 1, fundo=1)))
         from bairro_frente import frente
-        O.append(dict(nome=f'frente {l.id}', a=r2(l.a), b=r2(l.b), L=l.L, D=l.D, cola=1, fn=lambda p, l=l: frente(p, l))); l.obras = O
+        O.append(dict(nome=f'frente {l.id}', a=r2(l.a), b=r2(l.b), L=l.L, D=l.D, cola=1, fn=lambda p, l=l: frente(p, l))); O = [o for o in O if o['nome'] not in b.sem_]; l.obras = O # sem: obras que não cabem no lugar
         for o in O: o['fonte'] = 'deduzida' if o['nome'].startswith('fundos') else l.fonte # só no pipeline: monta.py não grava
         return O
 def decompoe(P, w, d, q=.5): # contorno recortado -> até três retângulos (x0, x1, z0, z1)
@@ -325,7 +362,7 @@ def confere(nome, peso=1, lista=1):
                 if a[1] != c[1] and a[2].intersection(c[2]).area > 1: diz('sobrepostos:', a[1], c[1], '%.1f m²' % a[2].intersection(c[2]).area)
             for n, q, y0, y1 in B.sol:
                 if abs(q[0] - a[2].centroid.coords[0]).max() < 60 and y1 > 1 and a[2].intersection(Polygon(q)).area > 1: diz('sobre a quadra', n + ':', a[1])
-        t = [o['tri'] for l in L for o in l.obras]; print(f"  {sum(t)} triângulos, {sum(t) / max(1, len(L)):.0f} por lote; o mais pesado {max(t)}")
+        t = [o['tri'] for l in L for o in l.obras] or [0]; print(f"  {sum(t)} triângulos, {sum(t) / max(1, len(L)):.0f} por lote; o mais pesado {max(t)}")
         N = [l.e for l in L if l.e['tipo'] != 'vazio']; print('  combinações diferentes de volume, telhado e cor:', len({assina(e) for e in N}), 'em', len(N), 'casas')
         n = max(1, len(L)); s = lambda k: sum(o.get(k, 0) for l in L for o in l.obras) / n; M = dict(tri=s('tri'), vert=s('vert'), solidos=s('sol'), plantas=s('pla')); print('  por lote:', '  '.join(f'{k} {v:.1f}' for k, v in M.items()), ' de ficha', sum(l.fonte == 'ficha' for l in L), 'deduzidos', sum(l.fonte != 'ficha' for l in L))
         for k, v in M.items(): peso and v > LIM[k] and diz('pesado:', k, f'{v:.1f} por lote, limite', LIM[k])

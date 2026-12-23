@@ -45,6 +45,7 @@
 
 **Fluidez**
 - Todos os veículos desenham mais leve por dentro e de perto, com a mesma imagem.
+- As casas de bairro chegam com todos os detalhes só mais perto, para a cidade poder crescer sem pesar. A troca não aparece.
 - Chão e paredes ficaram mais leves de desenhar, com as mesmas texturas.
 - O jogo não trava mais logo depois de apertar jogar: o primeiro desenho da cidade termina atrás da tela de carregar.
 - Quando a resolução automática muda, o jogo não recria mais as imagens da placa de vídeo, o que podia dar um engasgo ao dirigir.

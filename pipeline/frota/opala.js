@@ -29,7 +29,7 @@ const barriga = p => p[1] - mix(mix(.268, .300, suave(1.9, 2.15, p[2])), .372, s
 const deLado = (z, y, s = 1) => S.raio([s * 1.2, y, z], [-s, 0, 0]), deFrente = (x, y) => S.raio([x, y, 2.8], [0, 0, -1]), deTras = (x, y) => S.raio([x, y, -2.8], [0, 0, 1]), deCima = (x, z) => S.raio([x, 1.8, z], [0, -1, 0]);
 
 // lanterna de dentro que pisca em vermelho, aro de aço prateado e a faixa do painel
-export const MATERIAIS = { piscaV: [0x8c0909, .16, 0, 1, 4], rodaP: [0x9a9da0, .34, .6, .3, 6], madeira: [0x4a2814, .35, 0, .6, 0], madeiraE: [0x2c160b, .35, 0, .6, 0], madeiraC: [0x5f371d, .35, 0, .6, 0], courino: [0x2c2927, .46, 0, 0, 12], courinoC: [0x282624, .5, 0, 0, 12], courinoV: [0x121111, .5, 0, 0, 0], quebraSol: [0x77705f, .8, 0, 0, 15] };
+export const MATERIAIS = { piscaV: [0x8c0909, .16, 0, 1, 4], rodaP: [0x9a9da0, .34, .6, .3, 6], madeira: [0x4a2814, .35, 0, .6, 0], madeiraE: [0x2c160b, .35, 0, .6, 0], madeiraC: [0x5f371d, .35, 0, .6, 0], courino: [0x2c2927, .46, 0, 0, 16], courinoC: [0x282624, .5, 0, 0, 16], courinoV: [0x121111, .5, 0, 0, 0], quebraSol: [0x77705f, .8, 0, 0, 19] };
 export const ALIVIO = { solta: 1, erro: [.0004, .0015, .012], peso: [.024, .024, .012] }; // ver alivia() em assa.js
 export function carro(nivel = 0) {
   const k = [1, .5, .2][nivel], O = new Pc.Obra(), R = n => Math.max(4, Math.round(n * k)), fino = nivel === 0, med = nivel < 2, vidros = [brisa, vigia, janela];

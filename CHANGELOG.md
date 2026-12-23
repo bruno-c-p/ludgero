@@ -2,6 +2,10 @@
 
 ## Próxima versão
 
+**Veículos**
+- Carro novo: Peugeot 307 2.0 manual de 2008, quatro portas, completo, em oito cores, com interior, quatro lugares, tração dianteira e som próprio. Anda no trânsito, tem um prata na rua ao lado da praça e vem com o código 307 ou PEUGEOT.
+
+**Câmera**
 - Câmera de dentro do carro, na tecla C depois da câmera do capô. No Fusca e no Gol as mãos giram com o volante, o painel funciona e acende à noite, os retrovisores mostram a rua, o limpador liga na chuva e as gotas escorrem no vidro. O mouse olha para os lados e para trás, e o carona também usa. Em moto e bicicleta, a terceira câmera agora mostra o guidão e as mãos.
 
 ## 0.4.0 (22/12/2026)

@@ -24,7 +24,7 @@ float es_(vec3 p){ return mix(.52,1.,smoothstep(.30,1.02,p.y))*mix(.62,1.,smooth
 const FV = `uniform float uGota,uLf; uniform vec4 uLp[2],uLe[2]; uniform vec3 uLn; uniform vec2 uLr;
 float go_(vec2 p,float cel,float q,out vec2 d){ vec2 i=floor(p/cel),f=fract(p/cel)-.5; float h=ch_(vec3(i,3.)),t=uTime*(.10+.16*h)+h*31.,n=floor(t); vec2 o=(vec2(ch_(vec3(i,n)),ch_(vec3(i,n+7.)))-.5)*.55; float r=(.10+.24*ch_(vec3(i,n+3.)))*smoothstep(0.,.10,fract(t))*step(ch_(vec3(i,n+11.)),q); d=(f-o)/max(r,.001); d.y*=.86; return r>.01?1.-smoothstep(.86,1.,length(d)):0.; }
 `;
-// tipos: 0 comum, 1 pintura, 2 farol, 3 lanterna, 4 pisca, 5 mostrador, 6 roda, 7 placa, 8 lente, 9 ré, 11 painel digital, 12 farol de LED, 10 refletor atrás de lente frisada, 14 segunda cor (dentro, na ficha), 15 decalque; de dentro: 16 courino, 17 tecido, 18 tapete, 19 plástico granulado
+// tipos: 0 comum, 1 pintura, 2 farol, 3 lanterna, 4 pisca, 5 mostrador, 6 roda, 7 placa, 8 lente, 9 ré, 11 painel digital, 12 farol de LED, 10 refletor atrás de lente frisada, 13 mostrador claro desenhado pela posição na peça, 14 segunda cor (dentro, na ficha), 15 decalque; de dentro: 16 courino, 17 tecido, 18 tapete, 19 plástico granulado
 const FC = `int kd=int(vP.w*255.+.5); vec3 c=pow(vCor.rgb,vec3(2.2)); R=vP.x; Me=vP.y; CC=vP.z; float n_=cn_(vCar*7.+uSi)*.55+cn_(vCar*23.+uSi)*.30+cn_(vCar*90.)*.15;
 if(kd==1){ float fl_=(ch_(floor(vCar*900.))-.5)*clamp(1.6-length(fwidth(vCar))*700.,0.,1.); c=uC*mix(.84,1.25+fl_*.6,uMet); Me=uMet; R=mix(R,.32+.10*fl_,uMet); float e=cn_(vec3(vCar.x*60.,vCar.y*4.,vCar.z*60.)); float s=(smoothstep(.60,.24,vCar.y+n_*.2-.06)*.6+smoothstep(.55,.9,e)*.04+n_*.04)*uIda; c=mix(c,vec3(.23,.165,.115)*(.75+n_*.4),s); R=mix(R,.95,s); CC*=1.-s*.95;
   if(uDmg>.02){ float k=cn_(vCar*vec3(5.,34.,5.)+uSi*3.)*.62+cn_(vCar*vec3(26.,90.,26.))*.38, z=cn_(vCar*2.1+uSi*5.), a=smoothstep(.0,.05,k-(.80-uDmg*.22*z*1.6)); c=mix(c,vec3(.16,.155,.15),a*.8); R=mix(R,.7,a); CC*=1.-a; c*=1.-uDmg*.25*n_; } }
@@ -44,6 +44,7 @@ else if(kd==16){ c*=.80+.35*n_; R+=(cn_(vCar*140.)-.5)*.12; }
 else if(kd==17){ c*=.72+.5*cn_(vCar*420.); }
 else if(kd==18){ c*=.6+.8*cn_(vCar*380.); c=mix(c,vec3(.20,.13,.085)*.6,smoothstep(.45,.75,n_)*.35*uIda); }
 else if(kd==19){ c*=.90+.2*n_; }
+else if(kd==13){ vec2 d=vCor.xy*2.-1.; float q=length(d),a=atan(d.x,-d.y),k=abs(a),m=step(.62,k), g1=step(.70,q)*step(q,.90)*step(.72,abs(fract(a*4.775+.5)*2.-1.)), g2=step(.80,q)*step(q,.90)*step(.6,abs(fract(a*19.1+.5)*2.-1.)), pt=step(abs(d.x*.6-d.y*.8),.035)*step(d.x*.8+d.y*.6,.12)*step(q,.80); c=mix(vec3(.62,.62,.59),vec3(.03),m*max(g1,g2)); c=mix(c,vec3(.75,.04,.02),max(pt,step(q,.11))); c=mix(c,vec3(.05),step(.94,q)); Em+=mix(vec3(1.,.20,.04),c,.35)*step(q,.94)*uHL*.35*c.r; }
 else if(kd==4) Em+=vec3(1.,.30,.02)*(.03+(vCar.x>0.?uPi.x:uPi.y)*6.);
 if(uWet>.01&&kd<7) R=mix(R,min(R,.22),uWet*.7);
 diffuseColor.rgb=c;`;

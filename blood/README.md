@@ -1,0 +1,36 @@
+# GTA São Ludgero em Blood
+
+Versão experimental do jogo escrita em [Blood](https://blood-lang.org/) (0.0.20) e compilada para WebAssembly. É separada do jogo normal: lê os mesmos dados de `game/data` e `game/arv`, mas não usa nada de `game/js`.
+
+Abre em `/blood/`. `?fps` mostra quadros por segundo e tempo de processador, `?escala=0.7` baixa a resolução.
+
+## O que é Blood e o que é JavaScript
+
+O navegador só deixa o WebAssembly chegar na placa de vídeo, na rede e no teclado por meio do JavaScript. Por isso existe `game/blood/ponte.js`, que só repassa: chama o WebGL2, busca arquivos, abre imagens e entrega as teclas. Mapa, malhas, física, câmera, céu, sombras, o que desenhar e os shaders ficam em Blood.
+
+| Arquivo | O que faz |
+| --- | --- |
+| `placa/gl.blood` | as funções que a ponte oferece |
+| `jogo/jogo.blood` | estado, carga das quadras, entrada e câmera |
+| `jogo/quadro.blood`, `pintor.blood`, `sombreado.blood` | o desenho de cada quadro e os shaders |
+| `jogo/mundo.blood`, `cidade.blood`, `ruas.blood`, `avulsas.blood`, `bosque.blood` | relevo, prédios, ruas, árvores |
+| `jogo/fisica.blood` | Fusca e pessoa a pé |
+
+`jogo/praca_planta.blood` copia as medidas de `game/js/praca_planta.js`: se a praça mudar lá, muda aqui também.
+
+## Compilar
+
+Precisa da Blood e do LLVM 20 (`clang-20` e `wasm-ld-20`; o 18 não lê o que ela gera).
+
+```sh
+cd blood
+export BLOOD_CC=/usr/bin/clang-20 BLOOD_WASM_LD=/usr/bin/wasm-ld-20
+blood check .
+blood build jogo --cdylib --target wasm32-unknown-unknown --opt 3 -o ../game/blood/jogo.wasm
+```
+
+O `jogo.wasm` fica no repositório para o jogo publicar sem etapa de build. Com `--symbols`, um defeito mostra o nome da função no console.
+
+## Falta
+
+Trânsito, pedestres, polícia, salas, som, chuva, minimapa, outros veículos, letreiros com texto e os prédios que o jogo normal modela em código (aqui são caixas com telhado e janelas).

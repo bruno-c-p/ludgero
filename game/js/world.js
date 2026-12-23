@@ -1,5 +1,5 @@
 // Terreno, ruas, rio, pontes, postes, consultas de altura e colisão. Dados reais (OSM/Overture, Sentinel-2, SRTM).
-import { THREE, U, solta, clamp, lerp, sstep, hash2, rng, std, hook, dataTex, pbrTex, fbm, vor, gunzip, Geo, hex } from './core.js';
+import { THREE, U, solta, ladrilha, clamp, lerp, sstep, hash2, rng, std, hook, dataTex, pbrTex, fbm, vor, gunzip, Geo, hex } from './core.js';
 export const W = { solids: [], grid: new Map(), decks: [], lamps: [], solidsById: 0 };
 const S = 8192;
 export async function loadData(onp) {
@@ -18,13 +18,9 @@ export function H(x, z) { // interpolação triangular, igual à malha
   return a + b < 1 ? h00 + (h10 - h00) * a + (h01 - h00) * b : h11 + (h01 - h11) * (1 - a) + (h10 - h11) * (1 - b);
 }
 // Tipo do chão de cada metro. Enquanto a cidade é montada é uma lista corrida de 64 MB (W.surfA), que praca_chao.js e marcos.js ainda pintam; dobraSurf() troca por
-// ladrilhos de 32 m em que os iguais são guardados uma vez só, e quase todo o mapa é ladrilho de um tipo só
-let LAD = null, QUAL = null; export const surfEm = (i, j) => i < 0 || j < 0 || i >= S || j >= S ? 0 : LAD ? LAD[QUAL[(j >> 5) * 256 + (i >> 5)] * 1024 + (j & 31) * 32 + (i & 31)] : W.surfA[j * S + i];
-export function dobraSurf() {
-  if (LAD) return; const a = W.surfA, q = new Uint16Array(65536), tem = new Map(), l = []; let b = new Uint8Array(1024);
-  for (let v = 0; v < 256; v++) for (let u = 0; u < 256; u++) { let h = 0; for (let j = 0; j < 32; j++) { const o = (v * 32 + j) * S + u * 32; for (let i = 0; i < 32; i++) h = Math.imul(h, 31) + (b[j * 32 + i] = a[o + i]) | 0; } let c = tem.get(h); if (!c) tem.set(h, c = []); let k = c.find(k => { const x = l[k]; for (let i = 0; i < 1024; i++) if (x[i] !== b[i]) return false; return true; }); if (k === undefined) { k = l.length; l.push(b); c.push(k); b = new Uint8Array(1024); } q[v * 256 + u] = k; }
-  const L = new Uint8Array(l.length * 1024); l.forEach((x, k) => L.set(x, k * 1024)); LAD = L; QUAL = q; W.surfA = null;
-}
+// ladrilhos de 16 m (ladrilha, em core.js), e quase todo o mapa é ladrilho de um tipo só
+let LAD = null, QUAL = null; export const surfEm = (i, j) => i < 0 || j < 0 || i >= S || j >= S ? 0 : LAD ? LAD[QUAL[(j >> 4) * 512 + (i >> 4)] * 256 + (j & 15) * 16 + (i & 15)] : W.surfA[j * S + i];
+export function dobraSurf() { if (!LAD) [LAD, QUAL] = ladrilha(W.surfA, S), W.surfA = null; }
 // onde nasce capim, um bit a cada 2 m: roda com a cidade montada, antes de a textura ir para a placa
 export function guardaCapim() { const s = W.grassT.image.data, b = W.capim = new Uint32Array(s.length / 32); for (let i = 0; i < s.length; i++) if (s[i] > 150) b[i >> 5] |= 1 << (i & 31); }
 export const surf = (x, z) => surfEm(Math.floor(x - W.X0), Math.floor(z - W.Z0));
@@ -178,7 +174,7 @@ export function buildRoads(scene, q = 1) {
     const sh = k === 'ter' ? 3 : 1, guarda = (k, v) => { const kk = k + (i >> sh) + ',' + (j >> sh); (juntos.get(kk) || juntos.set(kk, [k, []]).get(kk))[1].push(v); };
     if (k === 'laj') { const L = [], A = []; for (let a = 0; a < i2.length; a += 3) { const [u, v, w] = [i2[a], i2[a + 1], i2[a + 2]], e = trecho((q2[u * 3] + q2[v * 3] + q2[w * 3]) / 3, (q2[u * 3 + 2] + q2[v * 3 + 2] + q2[w * 3 + 2]) / 3, 0, 1); (e && e.e < .6 ? A : L).push(u, v, w); } if (A.length) guarda('asf', [q2, A]); i2 = L; } // nesga de lajota espremida entre pistas vira asfalto
     guarda(k, [q2, i2]); } // blocos vizinhos viram uma malha só: menos chamadas de desenho
-  for (const [k, l] of juntos.values()) { let nv = 0, ni = 0; for (const [p, i] of l) { nv += p.length; ni += i.length; } const P = new Float32Array(nv), I = nv / 3 > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let a = 0, b = 0; for (const [p, i] of l) { P.set(p, a); for (let q = 0; q < i.length; q++) I[b + q] = i[q] + a / 3; a += p.length; b += i.length; } if (k !== 'foot') { reparte(P, I, k); continue; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', nrm(P)); g.setIndex(new THREE.BufferAttribute(I, 1)); add(g, mats[k]); }
+  for (const [k, l] of juntos.values()) { let nv = 0, ni = 0; for (const [p, i] of l) { nv += p.length; ni += i.length; } const P = new Float32Array(nv), I = nv / 3 > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let a = 0, b = 0; for (const [p, i] of l) { P.set(p, a); for (let q = 0; q < i.length; q++) I[b + q] = i[q] + a / 3; a += p.length; b += i.length; } if (k !== 'foot') { reparte(P, I, k); continue; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', nrm(P)); g.setIndex(new THREE.BufferAttribute(I, 1)); add(g, mats[k]); } juntos.clear();
   add(acostamento(), mats.acost);
   // água
   const wm = std({ color: 0x3a4a34, roughness: .07, metalness: 0, transparent: true, opacity: .93 }, { key: 'agua', fc: 'float fk=texture2D(uNoise,vWP.xz*.03+uTime*vec2(.004,.012)).r; diffuseColor.rgb=mix(vec3(.030,.040,.022),vec3(.062,.066,.034),fk);',

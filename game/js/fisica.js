@@ -7,7 +7,8 @@ export const solo = (sf, molhado) => ATR[sf] * (1 - molhado * CHUVA[sf]);
 const pneu = a => Math.sin(1.5 * Math.atan(11 * a)); // cresce até uns 9 graus de escorregamento e depois solta devagar
 const inercia = v => v.k2 ||= ((2 * v.hz) ** 2 + (2 * v.hx) ** 2) / 12;
 const marcha = (v, f) => { const q = Math.max(0, f) / v.S.v * 4.2, m = Math.min(4, Math.floor(q)), a = v.mar || 0; return m < a && q > a - .22 ? a : m; }; // só reduz com folga, senão fica trocando sem parar na ladeira
-const eixos = v => { const wb = v.S.wb || 2.4, a = v.S.zf ?? wb / 2; return [a, wb - a, wb]; };
+// distância do peso até cada eixo. cm só existe na ficha quando o zero do modelo não é o centro de massa (carro de traseira comprida)
+const eixos = v => { const wb = v.S.wb || 2.4, a = v.S.cm ?? v.S.zf ?? wb / 2; return [a, wb - a, wb]; };
 
 // até onde vale virar a roda nesta velocidade: passar disso só arrasta o pneu da frente
 export function maxVolante(v, vf, mu = 1) { const wb = v.S.wb || 2.4; return Math.min(.62, Math.atan(wb * g0 * mu / Math.max(4, vf * vf)) + .15); }

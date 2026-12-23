@@ -7,7 +7,7 @@ import { THREE, U, hook } from '../core.js'; import { FROTA } from './catalogo.j
 export { FROTA, daRua, eMoto } from './catalogo.js';
 export const NIVEL = { detalhe: 7, rua: 27, longe: 70 }; // metros em que cada malha cede a vez à mais leve
 const VP = 'attribute vec4 aP; varying vec4 vP; varying vec3 vCar; varying vec4 vCor;', VB = 'vP=aP; vCar=position; vCor=aCor;';
-const FP = `varying vec4 vP; varying vec3 vCar; varying vec4 vCor; uniform vec3 uC; uniform float uBr,uHL,uRe,uDmg,uSi,uIda,uMet; uniform vec2 uPi; uniform vec3 uLcd; uniform vec4 uPlaca; uniform sampler2D uPlacas;
+const FP = `varying vec4 vP; varying vec3 vCar; varying vec4 vCor; uniform vec3 uC,uC2; uniform float uBr,uHL,uRe,uDmg,uSi,uIda,uMet; uniform vec2 uPi; uniform vec3 uLcd; uniform vec4 uPlaca; uniform sampler2D uPlacas;
 float R=.5,Me=0.,CC=0.; vec3 Em=vec3(0.);
 float ch_(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float cn_(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(ch_(i),ch_(i+vec3(1,0,0)),f.x),mix(ch_(i+vec3(0,1,0)),ch_(i+vec3(1,1,0)),f.x),f.y),mix(mix(ch_(i+vec3(0,0,1)),ch_(i+vec3(1,0,1)),f.x),mix(ch_(i+vec3(0,1,1)),ch_(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -16,7 +16,7 @@ float sg_(vec2 p,vec2 a,vec2 b){ vec2 d=abs(p-(a+b)*.5)-abs(b-a)*.5-.075; return
 float dg_(vec2 p,int n){ int m[10]=int[10](119,36,93,109,46,107,123,37,127,111); int b=m[n]; float s=0.; if((b&1)>0)s+=sg_(p,vec2(.2,.92),vec2(.8,.92)); if((b&2)>0)s+=sg_(p,vec2(.1,.58),vec2(.1,.84)); if((b&4)>0)s+=sg_(p,vec2(.9,.58),vec2(.9,.84)); if((b&8)>0)s+=sg_(p,vec2(.2,.5),vec2(.8,.5)); if((b&16)>0)s+=sg_(p,vec2(.1,.16),vec2(.1,.42)); if((b&32)>0)s+=sg_(p,vec2(.9,.16),vec2(.9,.42)); if((b&64)>0)s+=sg_(p,vec2(.2,.08),vec2(.8,.08)); return min(s,1.); }
 vec3 lcd_(vec2 p){ float s=0.; int v=int(clamp(uLcd.x,0.,199.)+.5); for(int i=0;i<3;i++){ int d=v; for(int j=0;j<i;j++)d/=10; if(i>0&&d==0)break; vec2 q=(p-vec2(.80-float(i)*.17,.18))/vec2(.13,.50); if(q.x>-.05&&q.x<1.05&&q.y>0.&&q.y<1.) s=dg_(q,d%10); } float g=(p.x-.06)/.86*20.; if(p.y>.80&&p.y<.85+.08*p.x&&fract(g)<.7&&g>0.&&g<20.) s=g<uLcd.y*20.?1.:.12; vec3 c=vec3(.55,.62,.60)*s; if(uLcd.x<.8){ vec2 q=(p-vec2(.10,.25))/vec2(.08,.32); if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.) c+=vec3(.05,.8,.15)*max(max(step(q.x,.24),step(.76,q.x)),step(abs(q.x+q.y-1.),.2)); } return c*uLcd.z; }
 `;
-// tipos: 0 comum, 1 pintura, 2 farol, 3 lanterna, 4 pisca, 5 mostrador, 6 roda, 7 placa, 8 lente, 9 ré, 11 painel digital, 12 farol de LED, 10 refletor atrás de lente frisada
+// tipos: 0 comum, 1 pintura, 2 farol, 3 lanterna, 4 pisca, 5 mostrador, 6 roda, 7 placa, 8 lente, 9 ré, 11 painel digital, 12 farol de LED, 10 refletor atrás de lente frisada, 14 segunda cor (dentro, na ficha), 15 decalque
 const FC = `int kd=int(vP.w*255.+.5); vec3 c=pow(vCor.rgb,vec3(2.2)); R=vP.x; Me=vP.y; CC=vP.z; float n_=cn_(vCar*7.+uSi)*.55+cn_(vCar*23.+uSi)*.30+cn_(vCar*90.)*.15;
 if(kd==1){ float fl_=(ch_(floor(vCar*900.))-.5)*clamp(1.6-length(fwidth(vCar))*700.,0.,1.); c=uC*mix(.84,1.25+fl_*.6,uMet); Me=uMet; R=mix(R,.32+.10*fl_,uMet); float e=cn_(vec3(vCar.x*60.,vCar.y*4.,vCar.z*60.)); float s=(smoothstep(.60,.24,vCar.y+n_*.2-.06)*.6+smoothstep(.55,.9,e)*.04+n_*.04)*uIda; c=mix(c,vec3(.23,.165,.115)*(.75+n_*.4),s); R=mix(R,.95,s); CC*=1.-s*.95;
   if(uDmg>.02){ float k=cn_(vCar*vec3(5.,34.,5.)+uSi*3.)*.62+cn_(vCar*vec3(26.,90.,26.))*.38, z=cn_(vCar*2.1+uSi*5.), a=smoothstep(.0,.05,k-(.80-uDmg*.22*z*1.6)); c=mix(c,vec3(.16,.155,.15),a*.8); R=mix(R,.7,a); CC*=1.-a; c*=1.-uDmg*.25*n_; } }
@@ -28,6 +28,8 @@ else if(kd==8) Em+=vec3(1.,.92,.78)*uHL*5.;
 else if(kd==3) Em+=vec3(1.,.012,.006)*(.03+uHL*.5+uBr*2.2);
 else if(kd==12) Em+=vec3(.86,.94,1.)*uHL*2.6;
 else if(kd==11){ vec3 t=lcd_(vCor.xy); c=vec3(.018,.022,.022)+t*.35; Em+=t*(.22+uHL*.25); }
+else if(kd==14){ float s=(.02+n_*n_*.10)*uIda; c=mix(uC2*c,vec3(.23,.165,.115)*(.75+n_*.4),s); R=min(1.,R+(ch_(floor(vCar*700.))-.5)*.10); }
+else if(kd==15) c=dot(uC,vec3(.3,.6,.1))>.35?uC2:vec3(.80);
 else if(kd==9) Em+=vec3(1.,.96,.9)*uRe*2.;
 else if(kd==5){ vec2 d=vec2(.07*sign(vCar.x-.335)-vCar.x+.335,(vCar.y-.932)*1.05); float q=length(d),a=atan(d.x,-d.y),k=abs(a), t=step(.62,k)*step(.0215,q)*step(q,.0285)*step(.6,abs(fract(a*3.183)*2.-1.)), pt=step(abs(d.x*.6-d.y*.8),.0012)*step(d.x*.8+d.y*.6,.004)*step(q,.024); c=mix(vec3(.012),vec3(.8),t); c=mix(c,vec3(.8,.12,.02),pt); Em+=c*uHL*.6; }
 else if(kd==4) Em+=vec3(1.,.30,.02)*(.03+(vCar.x>0.?uPi.x:uPi.y)*6.);
@@ -84,7 +86,7 @@ let mudo = null; export const sombra = G => { const x = new THREE.Mesh(G.inteiro
 // cor, semente, luzes e placa de um veículo; é o u que mat() recebe
 export function uniformes(S, cor, sd = 0, placa) {
   const i = placa ?? Math.floor(sd * 997) % PLACAS.length, C = new THREE.Color(cor ?? S.cols[Math.floor(sd * 131) % S.cols.length]);
-  return { uC: { value: C }, uBr: { value: 0 }, uHL: { value: 0 }, uRe: { value: 0 }, uMet: { value: S.metal?.includes(cor ?? C.getHex()) ? .80 : 0 }, uPi: { value: new THREE.Vector2() }, uDmg: { value: 0 }, uSi: { value: sd }, uIda: { value: (.25 + (sd * 7.3 % 1) * .5) * S.idade * 2 }, uPlaca: { value: new THREE.Vector4(i % PX / PX, 1 - ((i / PX | 0) + 1) / PY, 1 / PX, 1 / PY) }, uPlacas: { value: placas() } };
+  return { uC: { value: C }, uC2: { value: new THREE.Color(S.dentro?.[cor ?? C.getHex()] ?? 0x1b1c1e) }, uBr: { value: 0 }, uHL: { value: 0 }, uRe: { value: 0 }, uMet: { value: S.metal?.includes(cor ?? C.getHex()) ? .80 : 0 }, uPi: { value: new THREE.Vector2() }, uDmg: { value: 0 }, uSi: { value: sd }, uIda: { value: (.25 + (sd * 7.3 % 1) * .5) * S.idade * 2 }, uPlaca: { value: new THREE.Vector4(i % PX / PX, 1 - ((i / PX | 0) + 1) / PY, 1 / PX, 1 / PY) }, uPlacas: { value: placas() } };
 }
 // quem monta veículo de duas rodas (moto: 1 no catálogo) se registra aqui: MONTA.duas = (nome, cor, semente) => mesmo formato de duasRodas em cars.js, com moto: 1
 export const MONTA = {};

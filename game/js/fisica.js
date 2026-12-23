@@ -39,7 +39,8 @@ function motor(v, f, th, vm, dt) {
 }
 // ponteiro do giro, de 0 a 1, para o som e o painel. Sem marchas na ficha é a conta antiga, que o som do Fusca usa
 export function contaGiro(v) { const V = Math.abs(v.vf), q = V / v.S.v; return v.J.marchas && !v.moto ? clamp(.12 + .86 * Math.max(giro(v, V, v.mar || 0), v.th > 0 ? .16 : 0) + (v.th > 0 ? .02 : 0)) : clamp(.12 + ((q * 4.2) % 1) * .62 + q * .3 + (v.th > 0 ? .08 : 0)); }
-const eixos = v => { const wb = v.S.wb || 2.4, a = v.J.peso ? wb * (1 - v.J.peso) : v.S.zf ?? wb / 2; return [a, wb - a, wb]; };
+// distância do peso até cada eixo. cm só existe na ficha quando o zero do modelo não é o centro de massa (carro de traseira comprida)
+const eixos = v => { const wb = v.S.wb || 2.4, a = v.J.peso ? wb * (1 - v.J.peso) : v.S.cm ?? v.S.zf ?? wb / 2; return [a, wb - a, wb]; };
 
 // até onde vale virar a roda nesta velocidade: passar disso só arrasta o pneu da frente
 export function maxVolante(v, vf, mu = 1) { const wb = v.S.wb || 2.4; return Math.min(.62, Math.atan(wb * g0 * mu / Math.max(4, vf * vf)) + .15); }

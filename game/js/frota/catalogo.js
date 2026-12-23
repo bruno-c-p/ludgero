@@ -7,8 +7,8 @@
 //   rua      peso no trânsito e nas vagas (0 = só por código)     codigo  palavra que faz aparecer     letra  marca no mapa
 //   picape: gl e sg cobrem só a cabine; cacamba = { x: meia largura, z0, z1, y } na ficha diz onde dá para ficar em pé
 //   som      tipo em GIRO (audio.js) e TIPOS (som/motor.js)       moto    1 = duas rodas, com motociclista
-import gol from './gol.js'; import fusca from './fusca.js'; import opala from './opala.js'; import xre from './xre.js'; import motorizada from './motorizada.js'; import eletrica from './eletrica.js';
-export const FROTA = { gol, fusca, opala, xre, motorizada, eletrica };
+import gol from './gol.js'; import fusca from './fusca.js'; import opala from './opala.js'; import xre from './xre.js'; import motorizada from './motorizada.js'; import eletrica from './eletrica.js'; import biz from './biz.js';
+export const FROTA = { gol, fusca, opala, xre, motorizada, eletrica, biz };
 const RUA = [...Object.entries(FROTA).map(([k, c]) => [k, c.rua || 0]), ['moto', .14]], SOMA = RUA.reduce((s, r) => s + r[1], 0);
 export const daRua = u => { u *= SOMA; for (const [k, p] of RUA) if ((u -= p) < 0) return k; return 'fusca'; }; // u de 0 a 1; o mesmo sorteio dá o mesmo veículo em toda tela
 export const eMoto = k => k === 'moto' || !!FROTA[k]?.moto;

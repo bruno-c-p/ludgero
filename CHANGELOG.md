@@ -3,6 +3,20 @@
 ## Próxima versão
 
 **Veículos**
+- Carro novo: Peugeot 307 2.0 manual de 2008, quatro portas, completo, em oito cores, com interior, quatro lugares, tração dianteira e som próprio. Anda no trânsito, tem um prata na rua ao lado da praça e vem com o código 307 ou PEUGEOT.
+
+**Câmera**
+- Câmera de dentro do carro, na tecla C depois da câmera do capô. No Fusca e no Gol as mãos giram com o volante, o painel funciona e acende à noite, os retrovisores mostram a rua, o limpador liga na chuva e as gotas escorrem no vidro. O mouse olha para os lados e para trás, e o carona também usa. Em moto e bicicleta, a terceira câmera agora mostra o guidão e as mãos.
+
+## 0.4.0 (22/12/2026)
+
+**Lugares marcantes, refeitos olhando as fotos reais**
+- Pórtico da Rodovia Daniel Bruning, em enxaimel, agora no lugar certo, com o letreiro em alemão e português.
+- Ponte Rosiney da Silva Walter e ponte Adolfo Schlickmann, com muretas, passeio separado, grade e postes.
+- Semáforo da Padre Roher com a Monsenhor Tombrock: os carros param no vermelho, igual na tela de todos os amigos.
+- Morro da Cruz com a capela, a cruz, a escadaria de pedra e a mata de eucalipto.
+
+**Veículos**
 - Cada veículo tem o seu jeito de dirigir, com uma qualidade e um defeito: Fusca bom de morro e lento, Gol rápido no volante e arisco em alta, CG ágil e de freio fraco, Opala forte de arrancada mas ruim de freio e de traseira solta, Biz leve de guiar e fraca em chão ruim, XRE boa de terra e mais lenta para deitar. Marchas, torque, mola, freio e volante agora são de cada um.
 - Moto nova: Biz 125 2023, vermelha, branca, marrom, pérola ou cinza, com a capa interna e o banco na cor de cada versão, câmbio sem embreagem, som próprio, piloto e garupa. É a moto que mais aparece no trânsito, tem uma parada ao lado da praça e vem com o código BIZ.
 

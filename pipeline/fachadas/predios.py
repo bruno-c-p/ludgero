@@ -255,4 +255,5 @@ def coberta(p): # Rua Coberta: pórticos treliçados de aço, terças, telha tra
         with p.em(mv(s * e, 0, 0, s * math.pi / 2)): p.mat('alu', br); [p.fita([[(c, alt(c) - .22, 0), (c, alt(c) + .03, 0)], [(d, alt(d) - .22, 0), (d, alt(d) + .03, 0)]], [0, w], [0, .25]) for c, d in ((-w, 0), (0, w))]
     def lum(): p.mat('alu', 0xd5d7d6); p.cx(-.6, .6, .03, .08, -.07, .07, .008); [p.tubo([(a, .08, 0), (a, .5, 0)], .006, 4) for a in (-.5, .5)]; p.mat('luz', 0xfff0d8); p.quad((-.57, .029, -.055), (.57, .029, -.055), (.57, .029, .055), (-.57, .029, .055))
     for a, c in zip(X, X[1:]): [p.peca(('lum',), (a + c) / 2, alt(z) - .62, z, lum) for z in (-2.2, 2.2)]
-PREDIOS = dict(moveis=(moveis, 26.83, 41.8, -1.6), vermelha=(vermelha, 30.555, 22, -1.6), torre=(torre, 32.893, 21.4, -2), seminario=(seminario, 47.38, 11.9, -2), coberta=(coberta, 48.8, 4.7, -.6), capela=(capela, 19.6, 14.6, -1.7))
+from marcos import portico, santacruz
+PREDIOS = dict(moveis=(moveis, 26.83, 41.8, -1.6), vermelha=(vermelha, 30.555, 22, -1.6), torre=(torre, 32.893, 21.4, -2), seminario=(seminario, 47.38, 11.9, -2), coberta=(coberta, 48.8, 4.7, -.6), capela=(capela, 19.6, 14.6, -1.7), portico=(portico, 11, 3, -.6), santacruz=(santacruz, 12, 10, -.6))

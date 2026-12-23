@@ -85,7 +85,7 @@ function lotes(sa, sm) {
   const d = g.getImageData(0, 0, n, n).data, o = new Uint8Array(n * n); for (let i = 0; i < n * n; i++) o[i] = d[i * 4];
   for (let j = 0; j < sm; j++) { const v = ((W.Z0 + j * 2 + 1700) * k) | 0; if (v < 0 || v >= n) continue; for (let i = 0; i < sm; i++) { if (!sa[j * sm + i]) continue; const u = ((W.X0 + i * 2 + 2600) * k) | 0; if (u >= 0 && u < n && o[v * n + u] > 90) { // no quintal de grama o capim continua nascendo
     const x = W.X0 + i * 2 + 1, z = W.Z0 + j * 2 + 1, a = Math.floor((.75 * x + .66 * z) / 15), b = Math.floor((-.66 * x + .75 * z) / 24); if (o[v * n + u] > 216 || hs(a, b) < .6) sa[j * sm + i] = 0; } } }
-  return dataTex(o, n, n, { format: THREE.RedFormat, clamp: 1 });
+  const t = dataTex(o, n, n, { format: THREE.RedFormat, clamp: 1 }); t.userData.espera = 1; return t; // centro.js ainda pinta por cima
 }
 const VZ = [0, 0, 70, 0, -70, 0, 0, 70, 0, -70, 50, 50, -50, 50, 50, -50, -50, -50];
 export function buildTerrain(scene, q) {
@@ -101,7 +101,7 @@ export function buildTerrain(scene, q) {
   const mk = new Uint8Array(W.mask.buffer.slice(0)); for (let j = 0; j < 1024; j++) for (let i = 0; i < 1024; i++) { let t = 0; for (let k = 0; k < 18; k += 2) t += W.urb(W.X0 + i * 8 + VZ[k], W.Z0 + j * 8 + VZ[k + 1]) ? 1 : 0; mk[(j * 1024 + i) * 4 + 3] = Math.min(255, t * 42); } // alfa = o quanto é cidade
   const mt = dataTex(mk, 1024, 1024, { clamp: 1 });
   const sm = 4096, sa = new Uint8Array(sm * sm); for (let j = 0; j < sm; j++) for (let i = 0; i < sm; i++) { const o = j * 2 * S + i * 2, a = W.surfA; sa[j * sm + i] = a[o] | a[o + 1] | a[o + S] | a[o + S + 1] ? (a[o] === 8 && a[o + S + 1] === 8 ? 255 : 0) : 200; }
-  W.grassT = dataTex(sa, sm, sm, { format: THREE.RedFormat, nomip: 1, clamp: 1 }); W.ht = ht; W.nt = nt; W.gt = gt; W.mt = mt;
+  W.grassT = dataTex(sa, sm, sm, { format: THREE.RedFormat, nomip: 1, clamp: 1 }); W.grassT.userData.espera = 1; W.ht = ht; W.nt = nt; W.gt = gt; W.mt = mt;
   const u = { uHt: { value: ht }, uNt: { value: nt }, uGt: { value: gt }, uMt: { value: mt }, uO: { value: new THREE.Vector3(W.X0, W.Z0, 8192) }, uSm: { value: W.grassT }, uLot: { value: lotes(sa, sm) }, uCampo }; W.tu = u; W.grassT.needsUpdate = true;
   const TS = {
     key: 'terr', u, vp: 'uniform highp sampler2D uHt; uniform sampler2D uMt; uniform vec3 uO; varying float vRio;',

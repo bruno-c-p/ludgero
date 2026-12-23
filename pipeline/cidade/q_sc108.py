@@ -1,4 +1,4 @@
-# SC-108 (Rua João Wessler) da cabeceira da ponte até a Rua Princesa Isabel. Vista de rua de junho de 2025 na ponte, no cruzamento com a Irma Teofana e na sorveteria; do cruzamento com a Joinville em diante só há vista aérea.
+# SC-108 (Rua João Wessler) da cabeceira da ponte até a Rua Joinville. Vista de rua de junho de 2025. Daqui saem as peças; o trecho depois da Joinville está em q_sc108b.py.
 # A = ponte -> Irma Teofana; B = Irma Teofana -> Joinville; C = Joinville -> Luciano Bianco. Lado 'e' = sudeste, 'd' = noroeste. o = distância do eixo.
 import os, casas, pecas; os.environ.setdefault("AM", "400") # sombra sem grão: o arquivo comprime melhor
 from casas import *
@@ -59,7 +59,7 @@ def corpo(p, x0, x1, z0, z1, y1, cor, f=(), d=(), e=(), t=(), y0=None, mat='rebo
 def lados(l): return [v | dict(t='s') if v['t'] == 'j' else v for v in l]
 A = Rua((-224.6, 31), (-272.6, 83.1)); B = Rua((-272.6, 83.1), (-325.8, 135.1)); C = Rua((-325.8, 135.1), (-369.6, 178.7)); E_ = Rua((-385.1, 191.9), (-414.6, 210.1)); OBRAS = A.obras
 for r_ in (B, C, E_): r_.obras = OBRAS
-TIRA = [[-217.4, 66.7], [-245.6, 80.8], [-271.4, 44.5], [-295.3, 88.1], [-305.8, 78.6], [-317.5, 88.4], [-325.6, 116.2], [-330.8, 110.6], [-268.2, 103.5], [-269.8, 117.3], [-279.7, 110.9], [-290.5, 127], [-301.8, 141.6], [-332.6, 162], [-326.4, 156.7], [-316.7, 175.3], [-340.7, 169], [-351.5, 178.4], [-339.6, 185], [-352.2, 115.6], [-368.6, 128.3], [-373.4, 151.9], [-370.9, 203.4], [-380.9, 216], [-412, 224.1], [-402.8, 174.5], [-408, 183.1], [-418.4, 189], [-438.5, 206.5]]
+TIRA = [[-217.4, 66.7], [-245.6, 80.8], [-271.4, 44.5], [-295.3, 88.1], [-305.8, 78.6], [-317.5, 88.4], [-325.6, 116.2], [-330.8, 110.6], [-268.2, 103.5], [-269.8, 117.3], [-279.7, 110.9], [-290.5, 127], [-301.8, 141.6]]
 PR, BR, CI = 0x23262a, 0xe8e6e0, 0xb9bbbb
 def lote(nome, a, b, D, fn, rec=0, u0=0, u1=None, **k): # obra pela frente do lote (a = esquerda de quem olha), recuada rec e cortada de u0 a u1
     a, b = np.array(a, float), np.array(b, float); d = nz(b - a); n = np.array([-d[1], d[0]]); u1 = np.linalg.norm(b - a) if u1 is None else u1; q = lambda t: [round(float(v), 3) for v in a + d * t - n * rec]; OBRAS.append(dict(nome=nome, a=q(u0), b=q(u1), L=float(u1 - u0), D=D, fn=fn, **k))
@@ -249,46 +249,6 @@ def feira(p): # casa comprida de telha de barro virada para a rua, varanda de es
     quatro_aguas(p, 0, L, -D + 6, 0, 3.4, 2.2, .5, 0x8c7266); telha(p, (0, 3.3, -D), (0, 3.3, -D + 5.6), (L, 3.6, -D + 5.6), (L, 3.6, -D), 0x4d7da6, 'fibro'); fx(p, 0xb5aa98, 0, L, -1, .14, -1.6, 0, mt='concreto', t='b')
     for x in np.linspace(.1, L - .1, 5): fx(p, md, x - .08, x + .08, .1, 3.25, -.18, -.02, mt='madeira', t='bc')
     fx(p, 0x4e3a2b, 3.4, 8.6, 2.7, 3.2, -.02, .04, mt='madeira'); recado(p, 4.4, 7.6, 2.8, 3.1, .04, 0xd8cfae, 1); [fx(p, c, x, x + .6, .14, .5, -1.4, -.9, mt='madeira', t='b') for x, c in ((3.4, 0x8a6a44), (4.1, 0x7a5c3a), (9.2, 0x8a6a44))]; solido(p, 0, L, -D, -1.6, -1, 3.4)
-# ---------- Joinville -> Princesa Isabel: só a aérea serve de base ----------
-def apto(b, m, tipo): # três pisos e lojas: telhado de laje; tipo muda sacada, janelas e entrada
-    def f(p):
-        L, D = p.L, p.D; H = 10.4; ys = (4.2, 7.3)
-        if tipo: g = [R_(1, 3.2, 2.7, pc=0x7d8286), R_(4.8, 3.2, 2.7, pc=0x7d8286), P_(8.6, 1.2, 2.5, pc=0x5a3c2a), V_(10.6, .05, 5.6, 2.6, n=4, pf=2, ramo=3)] + [q for y in ys for q in jan((1.2, 13.6), y + .85, 2.2, 1.3, 3) + jan((8.4,), y + 1.3, .9, .7, 1)] + [dict(t='o', x=x, y=y - .15, w=3.4, h=2.55, d=1.35, fc=m, piso=0xa8a49b, vs=[J(x + .5, y - .1, 2.3, 2.1, n=3, cq=PR, ps=0, fino=1)]) for x in (4.4, 9.9) for y in ys]
-        else: g = [V_(.8, .05, 5.0, 2.6, n=4, pf=2, ramo=1), P_(6.6, 1.2, 2.5, pc=0x3d4145), V_(8.6, .05, 4.2, 2.6, n=3, pf=1, ramo=2), R_(13.8, 3.4, 2.7, pc=0xb4b7b7)] + [q for y in ys for q in [J(2.0, y, 2.4, 2.1, n=3, cq=PR, ps=0, fino=1), J(12.4, y, 2.4, 2.1, n=3, cq=PR, ps=0, fino=1)] + jan((6.3, 8.8), y + .9, 1.5, 1.2)]
-        lat = lados([q for y in ys for q in jan(np.arange(2.5, D - 2, 5.2), y + .9, 1.4, 1.1)]); corpo(p, 0, L, -D, 0, H, b, g, lat, lat, lat[:6], suj=.7)
-        if tipo: [grade_(p, x, x + 3.4, y - .1, y + .85, 0xd4d6d6, -.05, .14, 'v', 1.7) for x in (4.4, 9.9) for y in ys]; fx(p, m, 8.1, 9.6, 3.4, H + .9, 0, .12, mt='reboco', t='t')
-        else:
-            for x in (1.2, 11.6):
-                for y in ys: fx(p, m, x, x + 4, y - .25, y - .02, 0, 1.3, mt='reboco', t='t'); fx(p, b, x, x + 4, y - .02, y + .5, 1.2, 1.3, mt='reboco'); [fx(p, b, x + q, x + q + .1, y - .02, y + .5, 0, 1.2, mt='reboco') for q in (0, 3.9)]; p.mat('alu', 0x8d9194); p.tubo([(x, y + .95, 1.25), (x + 4, y + .95, 1.25)], .025, 5); [p.tubo([(x + q, y + .5, 1.25), (x + q, y + .95, 1.25)], .018, 4) for q in (.05, 1.3, 2.7, 3.95)]
-        platibanda(p, 0, L, -D, 0, H - .1, .8, b); fx(p, 0xc4c2bb, 5, 9, H, H + 2.6, -D * .5, -D * .5 + 4.5, mt='reboco', t='b'); caixadagua(p, 12, H, -D * .55); fx(p, m, 0, L, 2.85, 3.4, 0, .5, mt='reboco', t='t'); x0, x1 = (10.8, 16) if tipo else (1, 5.6); fx(p, 0x2f5c74 if tipo else 0x7a3230, x0, x1, 2.92, 3.34, .5, .56, t='t'); recado(p, x0 + .5, x1 - 1, 3.0, 3.26, .56, n=1); [split(p, x, y, 0, longe=1) for x, y in ((10.9 if not tipo else 3.9, 4.3), (7.4, 7.4))]; solido(p, 0, L, -D, 0, -2, H)
-    return f
-def casa(b, tel, h, inc, f, fr=0, mt='telha', beira=0x4a3528, extra=None, frente4=0): # casa térrea: vãos da frente dados; fr=1 oitão para a rua; frente4 = quatro águas
-    def g(p):
-        L, D = p.L, p.D; lat = lados(jan([x for x in (1.8, 6) if x + 1.4 < D - .5], 1, 1.4, 1.1, c=f[0].get('cq', 0xd4d6d6))); corpo(p, 0, L, -D, 0, h, b, f, lat, lat, lat[:1])
-        quatro_aguas(p, 0, L, -D, 0, h + .05, inc, .6, tel, mt) if frente4 else duas_aguas(p, 0, L, -D, 0, h, inc, .55, tel, mt, b, fr, beira)
-        if extra: extra(p)
-        solido(p, 0, L, -D, 0, -1, h)
-    return g
-def lojadois(b, m, cb, seed): # sobrado de loja embaixo e moradia em cima
-    def g(p):
-        L, D = p.L, p.D; r = np.random.default_rng(seed); n = max(2, int(L // 4.6)); w = L / n; f = []
-        for i in range(n): x = i * w; f.append(V_(x + .5, .05, w - 1, 2.6, n=max(2, round(w / 1.4)), pf=1, ramo=int(r.integers(0, 4))) if (i + seed) % 3 else R_(x + .6, min(w - 1.2, 3.4), 2.7, pc=[0x8b8f92, 0xb9bbb9, 0x5d6b62][seed % 3])); f += [J(x + w * .5 - .9, 4.4, 1.8, 1.25, n=2, cq=0xd4d6d6, fino=1)] if (i + seed) % 2 else [dict(t='o', x=x + .5, y=3.45, w=w - 1, h=2.5, d=1.2, fc=m, piso=0xa8a49b, vs=[J(x + 1.0, 3.5, 2.0, 2.1, n=2, cq=0xd4d6d6, ps=0, fino=1)])]
-        lat = lados(jan(np.arange(2, D - 2, 4.6), 4.4, 1.4, 1.1)); corpo(p, 0, L, -D, 0, 6.4, b, f, lat, lat, lat[:3]); [grade_(p, i * w + .5, i * w + w - .5, 3.5, 4.4, 0xc9cbca if seed % 2 else 0x3a3d40, -.04, .14, 'v', (w - 1) / 2) for i in range(n) if not (i + seed) % 2]
-        fx(p, m, -.05, L + .05, 2.8, 3.35, 0, .7, mt='reboco', t='t'); [(fx(p, cb, i * w + .6, i * w + w - .6, 2.87, 3.28, .7, .75, t='t'), recado(p, i * w + 1.1, i * w + w - 1.5, 2.96, 3.2, .75, n=1)) for i in range(n) if (i + seed) % 3]
-        if seed % 2: platibanda(p, 0, L, -D, 0, 6.3, .7, b); caixadagua(p, L * .7, 6.3, -D * .6)
-        else: duas_aguas(p, 0, L, -D, 0, 6.4, 1.7, .5, 0x8b8f90, 'fibro', b, 0, 0x77797a)
-        split(p, w - .1, 3.9 + .2, 0, longe=1); solido(p, 0, L, -D, 0, -1, 6.4)
-    return g
-def quintal(L_, cor, h, grade=None, port=(0, 0), pl=(), chao=0xa29a8c): # muro baixo com grade e portão, piso e plantas
-    def f(p):
-        L = p.L; a, b = port; tapete(p, 0, L, -p.D, -.2, 'grama' if chao is None else 'concreto', 0xffffff if chao is None else chao, .04, 3)
-        for x0, x1 in ((0, a), (b, L)):
-            if x1 - x0 < .4: continue
-            mureta(p, x0, x1, h, cor); solido(p, x0, x1, -.2, 0, -1, h + (.9 if grade else 0)); 
-            if grade: grade_(p, x0, x1, h + .06, h + .95, grade, -.07, .14, 'v', 2.4)
-        if b > a: tapete(p, a, b, -p.D, -.1, 'concreto', 0xa09a8e, .055, 3)
-        for t, x, z, s in pl: planta(p, t, x, z, s, 1 if s > .5 and t not in ('azaleia', 'hortensia') else 0)
-    return f
 P = lote
 P('academia', (-225.7, 40.5), (-244.4, 61.9), 47, academia, .6, low=-9); P('balcoes', (-246.7, 64.5), (-261.9, 80.9), 18, balcoes, 6.6, low=-5)
 P('benoit', (-275.3, 71.0), (-245.1, 39.5), 28, benoit, 3.6, 0, 13.6, low=-3); P('castelo', (-275.3, 71.0), (-245.1, 39.5), 26, castelo, 3.6, 13.62, 43.6, low=-8)
@@ -298,16 +258,4 @@ A.poe('placa ponte', 'd', 36.0, 37.0, 6.4, .2, placa_braco(vol, 2.9, 5.2), cola=
 P('mata direita', (-247, 30), (-232, 14), 30, matinha([('mata2', 2, -3, .9), ('mata2', 7, -7, 1.05), ('figueira', 13, -10, .7), ('mata2', 18, -5, .95), ('mata2', 4, -14, 1.1), ('mata2', 11, -19, 1.05), ('ligustro', 1, -9, 1.1), ('mata2', 17, -17, 1.0), ('mata2', 21, -11, .9), ('ligustro', 14, -2, 1.0)]), cola=1); P('mata esquerda', (-205, 44), (-215, 56), 20, matinha([('ligustro', 0, -4, 1.0), ('mata2', 4, -9, .7), ('ligustro', 8, -3, .9), ('mata2', 11, -12, .75)]), cola=1)
 B.poe('sorveteria', 'd', 8.5, 29.5, 7.15, 20, sorveteria, low=-2); B.poe('patio', 'd', 29.7, 48.4, 7.1, 12, patio, cola=1); B.poe('galpao branco', 'd', 30.4, 39.4, 19.4, 18, galpao(0xd9d7d0, 0xd2cfc8, 4.2, 1.2, [R_(2.4, 4.2, 3.2, pc=0xa9acac)])); B.poe('lanchonete', 'd', 48.8, 58.4, 7.3, 11, lanchonete); B.poe('trailer', 'd', 42.4, 47.4, 17.4, 4.3, trailer, cola=1); B.poe('terra', 'd', 58.6, 69.4, 7.1, 20, terra(0xa5977c), cola=1)
 P('esquina', (-272.6, 92.4), (-279.6, 99.8), 21, dizco, .4); P('fritzen', (-281.9, 100.9), (-289.9, 109.9), 15, fritzen, 1.9); P('casarao', (-290.3, 112.3), (-305.2, 128), 20, casarao, .8, .6); P('feira', (-308.1, 127.1), (-316.5, 135.9), 28.5, feira, .4); B.poe('vagas', 'e', 32, 55, 7.1, 2.6, terra(0xa39d92, .18, 'ladrilho'), cola=1)
-P('predio branco', (-346.1, 134.8), (-333.1, 122.1), 36, apto(0xdedcd5, 0x9fa3a3, 0), .3, low=-2); P('predio areia', (-362.4, 147.3), (-350, 135.4), 36, apto(0xcfc3aa, 0x8a6a52, 1), .3, low=-2)
-C.poe('frente predios', 'd', 2, 38.5, 6.9, 7, terra(0x9c978d, .06), cola=1)
-P('casa amarela', (-373.8, 165.3), (-360, 152.5), 12, casa(0xdcc98e, 0x84736a, 3.0, 1.9, [J(1.2, .95, 1.8, 1.25, n=2, cq=0x6b4630, fino=1), P_(4.6, .95, 2.15, pc=0x6b4630), J(7, .95, 1.8, 1.25, n=2, cq=0x6b4630, fino=1), R_(11, 3.0, 2.4, pc=0xc9c4b4), J(15.6, .95, 1.6, 1.25, n=2, cq=0x6b4630, fino=1)], frente4=1), 2.5)
-P('jardim amarela', (-373.8, 165.3), (-360, 152.5), 7, quintal(0, 0xd8ccac, .7, 0x6b6e70, (10.8, 14.2), [('extremosa', 3, -3.5, .8), ('azaleia', 6.4, -2, 1.1), ('azaleia', 8.6, -4, 1.0), ('ligustro', 17, -2.6, .8), ('hortensia', 1.4, -1.6, 1.2)], None), -5.0, cola=1)
-P('galpao esquina', (-318.9, 158.5), (-333.6, 174.1), 26, galpao(0xc9c7bf, 0x85898b, 5.2, 1.6, [R_(2.4, 4.4, 3.8, pc=0x6f7a80), R_(9, 4.4, 3.8, pc=0x6f7a80), P_(15, 1, 2.2, pc=0x55595c)], jan((17,), 1.2, 2.4, 1.1, 3), viga=0x4a6a80)); P('quiosque', (-327, 153.7), (-329.4, 156.2), 4.6, casa(0xcbbda6, 0x86736a, 2.6, .8, [J(.9, 1, 1.5, 1.1, n=2, cq=0xe0ddd4, fino=1)], 1), .2)
-P('loja telha', (-334.1, 154.8), (-339.8, 160.9), 12, casa(0xe2dccd, 0x90776b, 3.2, 1.7, [V_(.8, .05, 3.4, 2.45, n=3, pf=1, ramo=1), P_(5.2, .9, pc=0x5a3c2a), J(6.5, 1, 1.2, 1.1, n=2, cq=0xd4d6d6, fino=1)], 1, extra=lambda p: (telhadinho(p, .4, 5.0, 2.75, 0, 1.2, 0x3f6b52, .35),)), .3); P('loja cinza', (-341.4, 161.8), (-347.9, 167.8), 11.5, lambda p: (corpo(p, 0, p.L, -p.D, 0, 3.6, 0xaeb0ae, [R_(.7, 3.4, 2.8, pc=0xd2d3d0), V_(4.9, .05, 3.2, 2.6, n=2, pf=1, ramo=2)], [], lados(jan((3, 7), 1.4, 1.4, .8))), platibanda(p, 0, p.L, -p.D, 0, 3.5, .8, 0xaeb0ae), fx(p, 0x31526e, .4, 8.4, 3.1, 3.9, 0, .1, t='t'), recado(p, 1.4, 6.6, 3.25, 3.75, .1), solido(p, 0, p.L, -p.D, 0, -1, 4)), .3)
-P('casa marrom', (-349.3, 168.7), (-361.3, 180.2), 11, casa(0xcdbfa8, 0x74625a, 3.2, 2.0, [V_(1, .05, 4, 2.45, n=3, pf=2, ramo=1), P_(6.2, 1.0, pc=0x4a3528), J(8.4, .95, 2.0, 1.2, n=3, cq=0x4a3528, fino=1), R_(11.6, 3.4, 2.5, pc=0x9a8f80)], frente4=1, extra=lambda p: (telhadinho(p, .6, 5.4, 2.7, 0, 1.3, 0x8a4a3c, .4), fx(p, 0xe0dccc, 1, 5, 3.2 - .42, 3.1, .0, .05, t='t'))), .4); P('galpao fundo', (-335.5, 173.1), (-351.6, 188.9), 11, galpao(0xbcb5a6, 0x8b8f8e, 3.8, 1.3, [R_(3, 3.6, 3, pc=0x8b8f92), R_(12, 3.6, 3, pc=0x8b8f92)], jan((8.2, 17.5), 1.4, 2, .9)), .3)
-C.poe('patio esquina', 'e', 5.5, 15, 6.9, 14, terra(0xa3957c), cola=1)
-P('oficina', (-372.1, 190.3), (-383.7, 200.4), 21, lambda p: (corpo(p, 0, p.L, -p.D, 0, 4.4, 0xd2cec3, [R_(1, 3.8, 3.4, pc=0x4f6f84), R_(5.8, 3.8, 3.4, pc=0x4f6f84), V_(10.6, .05, 3.8, 2.6, n=3, pf=1, ramo=2)], lados(jan((4, 10, 16), 2.6, 2, .8)), lados(jan((4, 10, 16), 2.6, 2, .8))), platibanda(p, 0, p.L, -p.D, 0, 4.3, .9, 0xd2cec3), fx(p, 0x4f6f84, 0, p.L, 4.5, 5.1, 0, .05, t='t'), fx(p, 0xc9ccc9, 10.4, 14.8, 3.0, 3.7, 0, .1, t='t'), recado(p, 11, 14, 3.1, 3.6, .1, 0x3d4d5c), caixadagua(p, 10, 4.3, -12), solido(p, 0, p.L, -p.D, 0, -1, 5)), .4)
-P('deposito', (-384.1, 203.3), (-393, 211), 23, galpao(0xb7ae9c, 0x7f8384, 4.6, 1.5, [R_(1.4, 4.2, 3.4, pc=0x9aa09c), P_(7.4, .95, pc=0x4a4d50)], jan((9,), 1.4, 1.8, 1, 2))); P('sobrado lojas', (-405.7, 211.3), (-426.3, 223.9), 14.5, lojadois(0xd9d5c9, 0x9a8468, 0x3f5b6e, 2), .7)
-P('frente deposito', (-384.1, 203.3), (-393, 211), 4, quintal(0, 0xb5b0a4, .6, 0x8b8f92, (.8, 6.4), [('azaleia', 8, -1.6, 1), ('hortensia', 10, -2, 1)]), -4.2, cola=1)
-P('sobrado estreito', (-398.8, 190), (-389.3, 183.1), 29, lojadois(0xc9d0cc, 0x7f8f8a, 0x6b3a3a, 1), .2); P('barracao', (-406.7, 194.5), (-398.9, 190), 14, galpao(0xa9a397, 0x77797a, 3.6, 1.0, [R_(1.2, 3.6, 2.8, pc=0x6b5a4a)], ()), 1.6, .8, 7.6); P('sobrado azulado', (-420.5, 200.3), (-410, 196.9), 19.5, lojadois(0xb9c4cc, 0x5f7280, 0x8a6a3a, 3), .4); P('guarita', (-441.6, 209.6), (-434.2, 207.6), 4.2, casa(0xd6cfbf, 0x86746a, 2.7, .9, [J(1, 1, 1.4, 1.1, n=2, cq=0x5a4436, fino=1), P_(3.4, .85, pc=0x5a4436), J(5.2, 1, 1.4, 1.1, n=2, cq=0x5a4436, fino=1)]), .3)
 B.poe('lado sorveteria', 'd', 5.2, 8.5, 7.0, 20, terra(0x9c978d, .17), cola=1); A.poe('pracinha', 'd', 20, 65, 4.75, 8.7, pracinha, cola=1); A.poe('calcada se', 'e', 34.6, 62, 4.8, 8.4, guia, cola=1); A.poe('calcada academia', 'e', 5.5, 34.6, 4.8, 2.2, guia, cola=1); A.poe('faixa', 'e', 44, 48, 0, 1, None, cola=1); OBRAS.pop(); q_ = lambda s, o: [round(float(v), 3) for v in A.A + A.d * s + A.n * o]; OBRAS.append(dict(nome='faixa', a=q_(44, 4.45), b=q_(44, -4.45), L=8.9, D=4, fn=faixa_ped, cola=1))

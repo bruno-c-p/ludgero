@@ -11,6 +11,7 @@ export async function loadData(onp) {
   // rio em grade p/ busca rápida
   const ug = new Uint8Array(128 * 128); for (const b of w.bld) { const i = ((b[3][0] - W.X0) / 64) | 0, j = ((b[3][1] - W.Z0) / 64) | 0; ug[j * 128 + i]++; } W.urb = (x, z) => ug[clamp(((z - W.Z0) / 64) | 0, 0, 127) * 128 + clamp(((x - W.X0) / 64) | 0, 0, 127)] >= 3;
   W.rg = new Map(); w.river.forEach((p, i) => { const k = Math.floor(p[0] / 200) + ',' + Math.floor(p[1] / 200); (W.rg.get(k) || W.rg.set(k, []).get(k)).push(i); });
+  W.roads = w.roads.map(r => { const p = []; for (let i = 0; i < r[6].length; i += 2) p.push([r[6][i], r[6][i + 1]]); const L = [0]; for (let i = 1; i < p.length; i++) L.push(L[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return { c: r[0], w: r[1], s: r[2], u: r[3], b: r[4], n: r[5], cal: [r[7] ?? 2.3, r[8] ?? 2.3], tl: r[9] || 0, pin: r[10] || null, p, L, len: L[L.length - 1] }; });
 }
 export function H(x, z) { // interpolação triangular, igual à malha
   let u = (x - W.X0) / 4, v = (z - W.Z0) / 4; const N = W.N; u = clamp(u, 0, N - 1.001); v = clamp(v, 0, N - 1.001); const i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * N + i, h = W.H; const h00 = h[k], h10 = h[k + 1], h01 = h[k + N], h11 = h[k + N + 1];
@@ -58,7 +59,7 @@ function groundTex() {
 }
 import { pnoise } from './core.js'; const pnoiseB = (u, v, P) => pnoise(u * P, v * P, P);
 
-import { calçadao } from './praca.js'; import { pintaPraca, foraVelho, altura } from './praca_chao.js';
+import { calçadao } from './praca.js'; import { cabeceira, pintaMarcos, acostamento, tabuleiro } from './marcos.js'; import { pintaPraca, foraVelho, altura } from './praca_chao.js';
 import { texPiso, campo, donos, acesso, rebaixo, refina, calcada, meioFio, materiais, Decalques, uCampo, trecho } from './piso.js';
 // pátios e calçamento em volta dos prédios da cidade: 0 = terra/grama, 255 = piso
 const fra = v => v - Math.floor(v), hs = (x, y) => { let a = fra(x * .1031), b = fra(y * .1031), c = a; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); return fra((a + b + 2 * d) * (c + d)); }; // igual ao hs() do shader
@@ -74,7 +75,7 @@ function lotes(sa, sm) {
 }
 const VZ = [0, 0, 70, 0, -70, 0, 0, 70, 0, -70, 50, 50, -50, 50, 50, -50, -50, -50];
 export function buildTerrain(scene, q) {
-  pintaPraca(); const N = W.N, T = W.tex = groundTex();
+  pintaPraca(); pintaMarcos(); const N = W.N, T = W.tex = groundTex();
   // carve: abaixa vértices sob ruas
   const Hc = new Float32Array(W.H); const r = c => c >= 1 && c <= 4;
   for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const k = j * 4 * S + i * 4, a = W.surfA; if (r(a[k]) || r(a[k - S - 1]) || r(a[k + S + 1])) Hc[j * N + i] -= .16; } // de 1 a N-2 o vizinho nunca sai do mapa
@@ -142,7 +143,6 @@ vec3 gN,gT=vec3(0.),Dx,Dy; float ing=0.;
 function montaGrafo() {
   const D = W.d;
   // grafo de ruas
-  W.roads = D.roads.map(r => { const p = []; for (let i = 0; i < r[6].length; i += 2) p.push([r[6][i], r[6][i + 1]]); const L = [0]; for (let i = 1; i < p.length; i++) L.push(L[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return { c: r[0], w: r[1], s: r[2], u: r[3], b: r[4], n: r[5], p, L, len: L[L.length - 1] }; });
   for (const r of W.roads) if (r.n === 'Avenida Nicolau Gesing' && Math.hypot(...r.p[0]) < 260) r.s = 1; // asfaltada de verdade; o mapa dizia lajota
   const nodes = W.nodes = new Map(), nk = p => Math.round(p[0]) + ',' + Math.round(p[1]); W.nk = nk; const car = r => r.c !== 'footway' && r.c !== 'path' && r.c !== 'steps' && r.c !== 'pedestrian' && r.c !== 'track';
   W.roads.forEach((r, i) => { r.i = i; r.car = car(r); if (!r.car) return; for (const e of [0, 1]) { const k = nk(e ? r.p[r.p.length - 1] : r.p[0]); (nodes.get(k) || nodes.set(k, []).get(k)).push([i, e]); } });
@@ -159,6 +159,7 @@ export function buildRoads(scene) {
     if (k === 'laj') { const L = [], A = []; for (let a = 0; a < i2.length; a += 3) { const [u, v, w] = [i2[a], i2[a + 1], i2[a + 2]], e = trecho((q2[u * 3] + q2[v * 3] + q2[w * 3]) / 3, (q2[u * 3 + 2] + q2[v * 3 + 2] + q2[w * 3 + 2]) / 3, 0, 1); (e && e.e < .6 ? A : L).push(u, v, w); } if (A.length) guarda('asf', [q2, A]); i2 = L; } // nesga de lajota espremida entre pistas vira asfalto
     guarda(k, [q2, i2]); } // blocos vizinhos viram uma malha só: menos chamadas de desenho
   for (const [k, l] of juntos.values()) { let nv = 0, ni = 0; for (const [p, i] of l) { nv += p.length; ni += i.length; } const P = new Float32Array(nv), I = nv / 3 > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let a = 0, b = 0; for (const [p, i] of l) { P.set(p, a); for (let q = 0; q < i.length; q++) I[b + q] = i[q] + a / 3; a += p.length; b += i.length; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', nrm(P)); g.setIndex(new THREE.BufferAttribute(I, 1)); add(g, mats[k]); }
+  add(acostamento(), mats.acost);
   // água
   const wm = std({ color: 0x3a4a34, roughness: .07, metalness: 0, transparent: true, opacity: .93 }, { key: 'agua', fc: 'float fk=texture2D(uNoise,vWP.xz*.03+uTime*vec2(.004,.012)).r; diffuseColor.rgb=mix(vec3(.030,.040,.022),vec3(.062,.066,.034),fk);',
     fn: `float wd=distance(vWP,cameraPosition); vec2 a1=texture2D(uNoise,vWP.xz*.11+uTime*vec2(.03,.05)).ra-.5,a2=texture2D(uNoise,vWP.zx*.31-uTime*vec2(.05,.03)).ar-.5,a3=texture2D(uNoise,vWP.xz*.017+uTime*.01).ra-.5; vec2 aa=(a1*.35+a2*.3)*exp(-wd*.006)+a3*.12+(a1+a2)*uWet*.3; normal=normalize((viewMatrix*vec4(normalize(vec3(aa.x,1.,aa.y)),0.)).xyz);` });
@@ -171,22 +172,29 @@ export function buildRoads(scene) {
     for (let i = 0; i < n; i++) { const p = P[i], e = P[i + 1], l = Math.hypot(e[0] - p[0], e[1] - p[1]), tx = (e[0] - p[0]) / l, tz = (e[1] - p[1]) / l, sx = -tz, sz = tx; const Q = (o, y, k) => { const v = k ? e : p; return [v[0] + sx * o, v[2] + y, v[1] + sz * o]; };
       const strip = (o0, o1, y, c, ty) => { G.col = c; G.par = [ty, 0, 9, 9]; G.quad(Q(o0, y, 0), Q(o1, y, 0), Q(o1, y, 1), Q(o0, y, 1)); };
       if (foot) { G.col = hex(i % 2 ? 0x8a6a48 : 0x7a5c3e); G.par = [13, i, 2, 2]; strip(-.85, .85, 0, G.col, 13); strip(.85, -.85, -.12, G.col, 13); for (const s of [-.85, .85]) { G.par = [4, 0, 1, 1]; G.col = hex(0x3a3a3a); G.cyl(Q(s, 1.1, 0), Q(s, 1.1, 1), .025, .025, 5, false); G.cyl(Q(s, 0, 0), Q(s, 1.1, 0), .012, .012, 4, false); const t = i / n, cy = t2 => 1.1 + 5.2 * (2 * t2 - 1) ** 2 + 1.5 * Math.sin(Math.PI * t2); G.cyl(Q(s * 1.15, cy(t), 0), Q(s * 1.15, cy((i + 1) / n), 1), .04, .04, 5, false); G.cyl(Q(s, 1.1, 0), Q(s * 1.15, cy(t), 0), .01, .01, 4, false); } }
+      else if (/Rosiney|Schlickmann/.test(r.n)) tabuleiro(G, Lm, i, n, r, hw, Q, y0, i % 7 === 4 && riverY(p[0], p[1]) - 4);
       else { const w = r.w / 2; strip(-w, w, 0, hex(0x4c4c4e), 16); strip(w, hw, .16, hex(0xa09c92), 4); strip(-hw, -w, .16, hex(0xa09c92), 4); strip(hw, -hw, -.9, hex(0x77736a), 4); G.par = [4, 0, 9, 9]; G.col = hex(0x9a968c); G.quad(Q(hw, -.9, 0), Q(hw, -.9, 1), Q(hw, .3, 1), Q(hw, .3, 0)); G.quad(Q(-hw, -.9, 1), Q(-hw, -.9, 0), Q(-hw, .3, 0), Q(-hw, .3, 1)); G.quad(Q(w, 0, 1), Q(w, 0, 0), Q(w, .16, 0), Q(w, .16, 1)); G.quad(Q(-w, 0, 0), Q(-w, 0, 1), Q(-w, .16, 1), Q(-w, .16, 0));
         for (const s of [-hw + .1, hw - .1]) { G.col = hex(0xd8d4c8); G.box(...Q(s, .75, 0), .16, 1.1, .16, 0); G.col = hex(0x2f6f4a); G.cyl(Q(s, 1.15, 0), Q(s, 1.15, 1), .045, .045, 6, false); G.cyl(Q(s, .72, 0), Q(s, .72, 1), .03, .03, 6, false); }
         if (i % 7 === 4) { const y = riverY(p[0], p[1]) - 4; for (const s of [-w * .6, w * .6]) { G.col = hex(0x8c887e); const q = Q(s, 0, 0); G.cyl([q[0], y, q[2]], [q[0], p[2] - .85, q[2]], .55, .55, 12, false); } }
         if (i % 2 && i) { Lm.quad(Q(-.07, .02, 0), Q(.07, .02, 0), Q(.07, .02, 1), Q(-.07, .02, 1)); } } }
     if (foot) for (const k of [0, n]) { const p = P[k], q = P[k ? n - 1 : 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]), sx = -(q[1] - p[1]) / l, sz = (q[0] - p[0]) / l; for (const s of [-1.05, 1.05]) { G.col = hex(0xa8a49a); G.par = [4, 0, 1, 1]; G.box(p[0] + sx * s, p[2] + 2.8, p[1] + sz * s, .4, 7.4, .4); } G.box(p[0], p[2] + 6.2, p[1], Math.abs(sx) * 2.4 + .3, .35, Math.abs(sz) * 2.4 + .3); }
-    if (!foot) for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const p = P[i], e = P[i + 1], l = Math.hypot(e[0] - p[0], e[1] - p[1]), tx = (e[0] - p[0]) / l, tz = (e[1] - p[1]) / l; addSolid({ x: (p[0] + e[0]) / 2 - tz * s * hw, z: (p[1] + e[1]) / 2 + tx * s * hw, c: tx, s: tz, hx: l / 2, hz: .15, base: p[2] - .5, top: p[2] + 1.2 }); } }
+    if (/Rosiney|Schlickmann/.test(r.n)) add(cabeceira(P, hw, r.w / 2), mats.asf);
+    if (!foot) for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const p = P[i], e = P[i + 1], l = Math.hypot(e[0] - p[0], e[1] - p[1]), tx = (e[0] - p[0]) / l, tz = (e[1] - p[1]) / l; addSolid({ x: (p[0] + e[0]) / 2 - tz * s * hw, z: (p[1] + e[1]) / 2 + tx * s * hw, c: tx, s: tz, hx: l / 2, hz: .15, base: p[2] - .5, top: p[2] + 1.2 }); if (/Rosiney|Schlickmann/.test(r.n)) { const o = r.w / 2 + .26; addSolid({ x: (p[0] + e[0]) / 2 - tz * s * o, z: (p[1] + e[1]) / 2 + tx * s * o, c: tx, s: tz, hx: l / 2, hz: .16, base: p[2] - .5, top: p[2] + 1.02 }); } } }
   W.bridgeGeo = G;
   // pintura das vias
-  const strip = (r, d0, d1, o, w, col) => { Lm.col = col; const n = Math.max(1, Math.ceil((d1 - d0) / 3)); let pv = null; for (let i = 0; i <= n; i++) { const [x, z, tx, tz] = along(r, lerp(d0, d1, i / n)), y = (a, b) => H(a, b) + .075; const l = [x + tz * (o - w / 2), 0, z - tx * (o - w / 2)], q = [x + tz * (o + w / 2), 0, z - tx * (o + w / 2)]; l[1] = y(l[0], l[2]); q[1] = y(q[0], q[2]); if (pv) Lm.quad(pv[1], pv[0], l, q); pv = [l, q]; } };
+  const strip = (r, d0, d1, o, w, col, alt = .075) => { Lm.col = col; const n = Math.max(1, Math.ceil((d1 - d0) / 3)); let pv = null; for (let i = 0; i <= n; i++) { const [x, z, tx, tz] = along(r, lerp(d0, d1, i / n)), y = (a, b) => H(a, b) + alt; const l = [x + tz * (o - w / 2), 0, z - tx * (o - w / 2)], q = [x + tz * (o + w / 2), 0, z - tx * (o + w / 2)]; l[1] = y(l[0], l[2]); q[1] = y(q[0], q[2]); if (pv) Lm.quad(pv[1], pv[0], l, q); pv = [l, q]; } };
   const YE = [.70, .42, .035], WH = [.70, .695, .67], nodes = W.nodes, nk = W.nk, dc = W.dec = new Decalques(); W.faixas = []; W.bocas = [];
   const princ = r => r.c === 'primary' || r.c === 'secondary' || r.c === 'tertiary', no = (r, e) => nodes.get(nk(e ? r.p[r.p.length - 1] : r.p[0])) || [], deg = (r, e) => no(r, e).length;
   for (const r of W.roads) if (r.car && !r.b && r.s === 1 && r.len > 14) { const main = princ(r), a = deg(r, 0) > 2 ? 7 : .2, b = r.len - (deg(r, 1) > 2 ? 7 : .2); if (b - a < 4) continue;
     // pista dupla: amarela encostada no canteiro (na Tombrock quem pinta é canteiroGuia), branca na vaga do outro lado, nada no meio
     const cant = r.cant; if (cant) { const w = r.w / 2, f0 = deg(r, 0) > 2 ? 13 : a, f1 = r.len - (deg(r, 1) > 2 ? 13 : .2); if (!/Trombock/.test(r.n)) strip(r, deg(r, 0) > 2 ? 5 : a, r.len - (deg(r, 1) > 2 ? 5 : .2), -cant * (w - .34), .11, YE); if (f1 - f0 > 8 && r.i !== 50 && r.i !== 236) { strip(r, f0, f1, cant * (w - 2.25), .09, WH); for (let d = f0; d <= f1; d += 5.5) strip(r, d - .045, d + .045, cant * (w - 1.2), 2.1, WH); } }
     else if (main) { if (r.u) for (let d = a + 1; d < b - 2; d += 5) strip(r, d, Math.min(b, d + 2.4), 0, .12, YE); else { strip(r, a, b, -.12, .1, YE); strip(r, a, b, .12, .1, YE); strip(r, a, b, -r.w / 2 + .35, .1, WH); strip(r, a, b, r.w / 2 - .35, .1, WH); } }
-    if (r.u && (main || cant || hash2(r.i, 3) < .35)) for (const e of [0, 1]) if (deg(r, e) > 2) { const d = e ? r.len - 9 : 9; if (d < 4 || d > r.len - 4) continue; for (let o = -r.w / 2 + .5; o < r.w / 2 - .3; o += .85) strip(r, d - 1.4, d + 1.4, o + .2, .42, WH); W.faixas.push({ r, d }); acesso(r, d); const s = e ? 1 : -1, x = d - s * 2.7; if (x > 1 && x < r.len - 1) strip(r, x - .2, x + .2, -s * r.w / 4, r.w / 2 - .5, WH); } }
+    if (r.pin && !cant) { const [ce, bo] = r.pin, w = r.w / 2; // o que está pintado de verdade em cada rua
+      if (!main) { if (ce === 1) strip(r, a, b, 0, .12, YE); else if (ce === 2) { strip(r, a, b, -.12, .1, YE); strip(r, a, b, .12, .1, YE); } else if (ce === 3) for (let d = a + 1; d < b - 2; d += 6) strip(r, d, d + 3, 0, .1, WH); if (bo && !r.pin[5]) for (const s of [-1, 1]) strip(r, a, b, s * (w - .35), .1, WH); }
+      if (r.pin[5] && r.w > 7.4 && !main) for (const s of r.pin[5] > 1 ? [-1, 1] : [1]) strip(r, a, b, s * (w - 2.1), .1, WH); }
+    if (r.u && (main || cant || (r.pin ? r.w > 5 : hash2(r.i, 3) < .35))) for (const e of [0, 1]) if (deg(r, e) > 2) { const d = e ? r.len - 9 : 9; if (d < 4 || d > r.len - 4) continue; for (let o = -r.w / 2 + .5; o < r.w / 2 - .3; o += .85) strip(r, d - 1.4, d + 1.4, o + .2, .42, WH); W.faixas.push({ r, d }); acesso(r, d); const s = e ? 1 : -1, x = d - s * 2.7; if (x > 1 && x < r.len - 1) strip(r, x - .2, x + .2, -s * r.w / 4, r.w / 2 - .5, WH); } }
+  // trilha tátil vermelha da calçada, só nas ruas e nos lados em que ela existe
+  const TV = [.36, .115, .085]; for (const r of W.roads) if (r.pin && r.u && !r.b && r.len > 16) for (const k of [0, 1]) if (r.pin[2 + k] && r.cal[k] > 1.1) { const s = k ? -1 : 1, o = s * (r.w / 2 + r.cal[k] * .55); for (let d = 3; d < r.len - 5; d += 2) { const m = along(r, d + 1), x = m[0] + m[3] * o, z = m[1] - m[2] * o, q = (a, b) => surf(x + m[2] * a + m[3] * b, z + m[3] * a - m[2] * b) === 4; if (q(-1, 0) && q(1, 0) && q(0, .3) && q(0, -.3) && !W.rampaPerto(x, z)) strip(r, d, d + 2, o, .4, TV, .192); } }
   chaoUrbano(dc, princ, no); 
   // calçada e meio-fio só agora: precisam saber de todas as rampas
   // de perto a malha fina com rampas; longe a simples, sem rampa e sem aterro

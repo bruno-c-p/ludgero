@@ -7,7 +7,7 @@ const RITMO = 1 / 12, V = new THREE.Vector3(), $ = i => document.getElementById(
 const CORES = ['#ff5c8f', '#4fd18b', '#5cb8ff', '#ffc53d', '#c792ff', '#ff8a4c', '#5ee0d8', '#e6e36a', '#ff7ad9', '#9ad14f', '#8fa8ff', '#ffb0a0']; const cor = i => CORES[(i - 1) % CORES.length];
 
 // ---------- lugares: 0 é o volante, os outros são carona ----------
-const lugares = v => { const [x, y, z] = v.m.seat; return v.m.lugares ? v.m.lugares.map(l => l.em) : v.kind === 'moto' ? [[x, y, z], [x, y + .06, z - .34]] : [[x, y, z]]; };
+const lugares = v => { const [x, y, z] = v.m.seat; return v.m.lugares ? v.m.lugares.map(l => l.em) : v.moto && !v.bici ? [[x, y, z], [x, y + .06, z - .34]] : [[x, y, z]]; };
 export function senta(v, n, g) { const q = lugares(v)[n] || v.m.seat, b = v.m.body.rotation; v.m.g.updateMatrixWorld(); g.position.copy(v.m.body.localToWorld(V.set(...q))); g.rotation.order = 'YXZ'; g.rotation.set(-v.pitch + b.x, v.yaw, v.roll + b.z); }
 const aberto = v => v.moto;
 
@@ -145,7 +145,7 @@ export const rede = {
   tela(cam) {
     if (!this.on) return; const L = []; for (const a of this.amigos.values()) { a.placa(cam); if (a.pose) L.push({ x: a.x, z: a.z, c: cor(a.i), l: [...a.nome][0].toUpperCase(), n: a.nome, s: 8, edge: 1 }); } G.amigos = L;
   },
-  lista() { const e = $('gente'); e.replaceChildren(); if (!this.on) return; const li = (n, c) => { const s = document.createElement('span'); s.style.setProperty('--c', c); s.textContent = n; e.append(s); }; li(this.nome + ' (tu)', '#fff'); for (const a of this.amigos.values()) li(a.nome, cor(a.i)); },
+  lista() { const e = $('gente'); e.replaceChildren(); if (!this.on) return; const li = (n, c) => { const s = document.createElement('span'); s.style.setProperty('--c', c); s.textContent = [...n][0].toUpperCase(); s.title = n; e.append(s); }; li(this.nome, '#fff'); for (const a of this.amigos.values()) li(a.nome, cor(a.i)); },
   aviso(t) { const e = $('avisos'), d = document.createElement('div'); d.textContent = t; e.append(d); while (e.children.length > 6) e.firstChild.remove(); setTimeout(() => d.classList.add('vai'), 9000); setTimeout(() => d.remove(), 10000); },
 };
 const POSE = { idle: 1, walk: 1, run: 1, air: 1, fall: 1, swim: 1, aim: 1, down: 1, sit: 1 };

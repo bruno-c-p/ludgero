@@ -1,14 +1,14 @@
 // Física arcade dos veículos: suspensão no relevo real, derrapagem, colisão e dano.
 import { THREE, U, clamp, lerp, damp, wrapA, pick } from './core.js';
 import { W, H, surf, ground, collide, waterY } from './world.js';
-import { SPEC, mkCar, mkMoto, mkBici, aquecer } from './cars.js';
-import { Human, randomLook } from './chars.js';
-import { fx } from './fx.js';
+import { mkCar, mkMoto, mkBici, aquecer } from './cars.js';
+import { Human, randomLook } from './chars.js'; import { FROTA } from './frota/catalogo.js';
+import { fx } from './fx.js'; import { leve, motor, giro, fumaca } from './pedalada.js';
 import { rodar, pilotar, arrastar, solo, noChao, toque, caixas, rebate, trombada, empurra, vizinhos, maxVolante, TREME } from './fisica.js';
-export const G = { cars: [], peds: [], time: 0, sc: null, veg: null, P: null };
+export const G = { cars: [], peds: [], bicis: [], time: 0, sc: null, veg: null, P: null };
 export class Veh {
   constructor(kind, x, z, yaw = 0, col) {
-    aquecer(); this.kind = kind; const m = this.m = kind === 'bici' ? mkBici(col ?? pick(Math.random, [0x2f6f8f, 0xa02820, 0x1c1d20, 0x3f7a4a, 0xc9c6bc])) : kind === 'moto' ? mkMoto(col ?? pick(Math.random, [0xa81418, 0x15161a, 0x15161a, 0xd8d8d8, 0x1c3f86])) : mkCar(SPEC[kind] ? kind : 'fusca', col);
+    aquecer(); this.kind = kind; const m = this.m = kind === 'bici' ? mkBici(col ?? pick(Math.random, [0x2f6f8f, 0xa02820, 0x1c1d20, 0x3f7a4a, 0xc9c6bc])) : kind === 'moto' ? mkMoto(col ?? pick(Math.random, [0xa81418, 0x15161a, 0x15161a, 0xd8d8d8, 0x1c3f86])) : mkCar(kind === 'pm' || Object.hasOwn(FROTA, kind) ? kind : 'fusca', col);
     this.S = m.S; this.h = m.h; this.bici = !!m.bici; this.bpv = this.brv = this.bh = this.bhv = 0; this.hx = m.hx; this.hz = m.hz; this.x = x; this.z = z; this.yaw = yaw; this.vx = this.vz = this.vy = this.yr = 0; this.pitch = this.roll = this.steer = 0; this.th = 0; this.hb = 0; this.dmg = 0; this.vf = this.vl = 0; this.lat = 0; this.bp = this.br = 0; this.spin = 0; this.skid = 0; this.air = 0; this.sleep = 0; this.rpm = 0;
     this.y = ground(x, z, H(x, z) + 6, true); m.g.rotation.order = 'YXZ'; this.mass = this.S.m || 900; this.big = !!m.big; this.moto = !!m.moto; this.tomb = 0; this.inc = 0; this.pav = 0; this.spinT = 0; this.q = null; if (m.wheels) for (const w of m.wheels) w.y0 = w.position.y; G.sc.add(m.g); G.cars.push(this); this.place(); this.settle();
   }
@@ -26,7 +26,8 @@ export class Veh {
     this.motorista(dt); const n = clamp(Math.ceil(dt / (this.near || this.drv ? .0095 : .02)), 1, 6), h = dt / n; this.tonto = Math.max(0, (this.tonto || 0) - dt); if (this.levanta()) this.tomb = 0;
     const perto = vizinhos(this, this.speed * dt + .5).slice(); if (G.veg && surf(this.x, this.z) === 0) for (const t of G.veg.treesNear(this.x, this.z, this.hz + 1.5)) perto.push({ x: t[0], z: t[2], r: .2 * t[4] });
     for (let i = 0; i < n; i++) this.passo(h, perto);
-    this.rpm = damp(this.rpm, clamp(.12 + ((Math.abs(this.vf) / this.S.v * 4.2) % 1) * .62 + Math.abs(this.vf) / this.S.v * .3 + (this.th > 0 ? .08 : 0)), 9, dt); this.place(dt); this.rastro(dt);
+    if (this.S.pedala) motor(this, dt);
+    this.rpm = this.S.pedala ? this.pegou ? damp(Math.max(this.rpm, .09), giro(this), 9, dt) : 0 : damp(this.rpm, this.S.eletrica ? .12 + .88 * clamp(Math.abs(this.vf) / this.S.v) : clamp(.12 + ((Math.abs(this.vf) / this.S.v * 4.2) % 1) * .62 + Math.abs(this.vf) / this.S.v * .3 + (this.th > 0 ? .08 : 0)), 9, dt); this.place(dt); this.rastro(dt);
     if (this.speed < .05 && Math.abs(this.yr) < .05 && this.air === 0 && !this.drv && !this.ai && (this.tomb || !this.moto || Math.abs(this.roll) < .1) && Math.abs(this.bhv) + Math.abs(this.bpv) + Math.abs(this.brv) < .01) { this.sleep = 1; this.vx = this.vz = this.vy = this.yr = 0; }
   }
   levanta() { const P = G.P; return this.tomb && (this.drv || P?.enter?.v === this && Math.hypot(P.x - this.x, P.z - this.z) < 1.5); } // quem vai montar põe a moto de pé
@@ -61,11 +62,12 @@ export class Veh {
     if (this.tomb && this.speed > 3 && this.near && Math.random() < dt * 30) sf === 1 || sf === 2 || sf === 4 ? fx.sparks(this.x, this.y + .1, this.z, 3) : fx.dust(this.x, this.y + .1, this.z, 1);
     if (gr && this.near && (sf === 3 || sf === 0) && Math.abs(vf) > 7 && Math.random() < dt * Math.abs(vf) * 1.1 * (1 - U.uWet.value)) fx.dust(this.x - s * this.hz, this.y + .1, this.z - c * this.hz, 1);
     if (this.dmg > .62 && Math.random() < dt * 14 * this.dmg) fx.smoke(this.x + s * this.hz * .7, this.y + 1, this.z + c * this.hz * .7, .8, this.dmg > .85 ? .04 : .35);
+    if (S.pedala) fumaca(this, dt);
   }
   // moto e bicicleta vão ao chão e quem estava em cima sai voando
   cai(vx = this.vx, vz = this.vz) { if (!this.moto || this.tomb || this.god) return; const quem = this.drv || this.rider; this.tomb = Math.sign(this.inc || this.vl || (Math.random() - .5)) || 1; this.tomb *= -1; this.yr += (Math.random() - .5) * 3; if (quem) G.cai?.(this, vx, vz); this.th = this.hb = this.steer = 0; }
   // a batida em si: v = velocidade no ponto; (nx,nz) aponta para fora do obstáculo
-  pancada(v, nx, nz, X = this.x - nx * this.hx, Z = this.z - nz * this.hx) { this.crash(v, nx, nz, X, Z); this.tonto = Math.max(this.tonto || 0, clamp(v * .045, 0, .5) * (this.drv ? .4 : 1)); if (this.moto && v > (this.bici ? 4.2 : 5.5)) this.cai(this.vx - nx * v * 1.1, this.vz - nz * v * 1.1); }
+  pancada(v, nx, nz, X = this.x - nx * this.hx, Z = this.z - nz * this.hx) { this.crash(v, nx, nz, X, Z); this.tonto = Math.max(this.tonto || 0, clamp(v * .045, 0, .5) * (this.drv ? .4 : 1)); if (this.moto && v > (leve(this) ? 4.2 : 5.5)) this.cai(this.vx - nx * v * 1.1, this.vz - nz * v * 1.1); }
   // quem dirige aparece atrás do vidro, só de perto
   motorista(dt) {
     if (this.moto) return; const P = this.drv; if (P?.h) { const g = P.h.g; if (!G.I?.fp) { g.visible = true; P.h.update(dt, 'sit', 0, { steer: this.steer, lugar: this.m.lugares?.[0] }); this.poe(g); } }
@@ -76,8 +78,8 @@ export class Veh {
   hurt(d) { if (this.god) return; this.dmg = clamp(this.dmg + d / (this.big ? 2.2 : 1)); }
   crash(v, nx = 0, nz = 0, X = this.x - nx * this.hx, Z = this.z - nz * this.hx) { this.hurt(Math.max(0, v - 3) * .011); fx.sparks(X, this.y + .5, Z, clamp(v, 3, 16)); if (!(this.somT > G.time)) { this.somT = G.time + .12; this.onCrash && this.onCrash(v); G.som?.(v, this); } }
   place(dt) {
-    const g = this.m.g, b = this.m.body; g.position.set(this.x, this.y, this.z); g.rotation.set(-this.pitch, this.yaw, this.roll); b.rotation.x = -this.bp; if (!this.moto) b.position.y = this.bh; if (this.moto) { const parada = clamp(1 - this.speed / 1.5), dono = this.drv || this.rider; b.rotation.z = Math.abs(this.roll) > .7 ? 0 : -(this.remoto ? Math.atan(clamp(this.yr * this.vf / 9.8, -1.1, 1.1)) : this.inc) - (dono ? .07 : .12 * (1 - (this.sobe || 0))) * parada; g.position.y += Math.abs(Math.sin(this.roll)) > .6 ? .2 * Math.abs(Math.sin(this.roll)) : 0; } else b.rotation.z = this.br; const w = this.m.wheels, tr = this.remoto ? this.spin : this.spinT, tt = this.torto || 0; for (let i = 0; i < w.length; i++) { const f = this.moto ? i === 0 : i < 2; if (f) (this.m.dir || w[i]).rotation.y = this.m.dir ? clamp(this.steer, -.45, .45) : this.steer; w[i].children[0].rotation.x = (f ? this.spin : tr) / (w[i].r || this.S.r); if (tt && !this.moto) w[i].position.y = w[i].y0 + clamp(tt * (w[i].position.x > 0 ? 1 : -1) * (f ? 1 : -1), -.07, .07); }
-    const u = this.m.u; if (u) { const on = this.drv || this.ai; u.uBr.value = on && (this.th < 0 && this.vf > .3 || this.hb) ? 1 : 0; u.uRe.value = on && this.th < 0 && this.vf < -.1 ? 1 : 0; u.uHL.value = damp(u.uHL.value, (this.drv || this.ai) && this.dmg < 1 && (U.uNight.value > .25 || this.drv && G.lights) ? 1 : 0, 6, dt || .1); u.uDmg.value = this.dmg; } if (this.m.siren) { const on = this.siren && this.dmg < 1; this.m.siren.forEach((m, i) => { const f = on ? (Math.sin(G.time * 13 + i * Math.PI) > 0 ? 7 : .25) : .25; m.material.color.setRGB(i ? .1 * f : 1 * f, .06 * f, i ? 1 * f : .06 * f); }); }
+    const g = this.m.g, b = this.m.body; g.position.set(this.x, this.y, this.z); g.rotation.set(-this.pitch, this.yaw, this.roll); b.rotation.x = -this.bp; if (!this.moto) b.position.y = this.bh; if (this.moto) { const parada = clamp(1 - this.speed / 1.5), dono = this.drv || this.rider; b.rotation.z = Math.abs(this.roll) > .7 ? 0 : -(this.remoto ? Math.atan(clamp(this.yr * this.vf / 9.8, -1.1, 1.1)) : this.inc) - (dono ? this.m.pose?.parado ?? .07 : .12 * (1 - (this.sobe || 0))) * parada; g.position.y += Math.abs(Math.sin(this.roll)) > .6 ? (this.S.caida ?? .2) * Math.abs(Math.sin(this.roll)) : 0; } else b.rotation.z = this.br; const w = this.m.wheels, tr = this.remoto ? this.spin : this.spinT, tt = this.torto || 0; for (let i = 0; i < w.length; i++) { const f = this.moto ? i === 0 : i < 2; if (f) (this.m.dir || w[i]).rotation.y = this.m.dir ? clamp(this.steer, -.45, .45) : this.steer; w[i].children[0].rotation.x = (f ? this.spin : tr) / (w[i].r || this.S.r); if (tt && !this.moto) w[i].position.y = w[i].y0 + clamp(tt * (w[i].position.x > 0 ? 1 : -1) * (f ? 1 : -1), -.07, .07); }
+    const u = this.m.u; if (u) { const on = this.drv || this.ai; u.uBr.value = on && (this.th < 0 && this.vf > .3 || this.hb) ? 1 : 0; u.uRe.value = on && this.th < 0 && this.vf < -.1 ? 1 : 0; u.uHL.value = damp(u.uHL.value, (this.drv || this.ai) && this.dmg < 1 && (U.uNight.value > .25 || this.drv && G.lights) ? 1 : 0, 6, dt || .1); u.uDmg.value = this.dmg; } if (u?.uLcd) u.uLcd.value.set(this.speed * 3.6, this.rpm, this.drv || this.ai ? 1 : 0); if (this.m.pezinho) this.m.pezinho.visible = !(this.drv || this.rider || this.tomb); if (this.m.siren) { const on = this.siren && this.dmg < 1; this.m.siren.forEach((m, i) => { const f = on ? (Math.sin(G.time * 13 + i * Math.PI) > 0 ? 7 : .25) : .25; m.material.color.setRGB(i ? .1 * f : 1 * f, .06 * f, i ? 1 * f : .06 * f); }); }
   }
   // assento do motorista em coordenadas do mundo
   seat(o) { const q = this.m.seat; o.set(q[0], q[1], q[2]); return this.m.body.localToWorld(o); }

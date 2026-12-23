@@ -7,6 +7,7 @@ const WALLC = [0xf6f5f1, 0xfaf8f2, 0xf4f4f2, 0xf1ece0, 0xf5f3ee, 0xeeeae0, 0xe9e
 import { centroTem } from './centro.js'; import { quadraTem } from './quadras.js';
 import { REFLEXO } from './vitrine.js';
 const FS = `
+#define PAREDE_
 flat varying vec4 vP; varying vec2 vF; uniform sampler2D tSign; vec2 mU=vec2(0.),mV=vec2(0.); float mO=1.; uniform float uXmas;
 float gM=0.,gR=.9,gE=0.; vec3 gEm=vec3(0.),gBn=vec3(0.);
 float h1(float n){return fract(sin(n)*43758.5453);} float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}

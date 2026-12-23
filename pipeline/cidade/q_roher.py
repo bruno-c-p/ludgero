@@ -7,7 +7,8 @@ J = lambda x, y, w, h, **k: dict(t='j', x=x, y=y, w=w, h=h, **{'fino': 1, **k}) 
 PR = 0x23262a; CH = 0x4b5058; CZ = 0x9d9a92; CR = 0xe6dbc4; MR = 0x6a4632
 PF = lambda x, w=.9, c=0xb9bcbe: J(x, .04, w, 2.1, n=1, cq=c, ps=0) # porta de fundos simples
 _t = texto
-def texto(p, *a, **k): # letra do kit com os vértices repetidos juntados, para o arquivo caber
+def texto(p, *a, **k): return # nomes vinham do rótulo do mapa, não da fachada: placas ficam sem nome até alguém ler na rua
+def texto_(p, *a, **k): # letra do kit com os vértices repetidos juntados, para o arquivo caber
     _t(p, *a, **k); m = p.m; P, N, U = m.P[-1], m.N[-1], m.U[-1]; q, i, v = np.unique(np.round(np.hstack([P, N]), 3), axis=0, return_index=True, return_inverse=True); n = len(P); b = m.k - n; m.P[-1], m.N[-1], m.U[-1], m.C[-1], m.T[-1], m.L[-1] = (x[i] for x in (P, N, U, m.C[-1], m.T[-1], m.L[-1])); F = v.ravel()[m.F[-1] - b]; m.k = b + len(i)
     if a[3] < .31: F = F[N[i][F].mean(1)[:, 2] > .5]; u, F = np.unique(F, return_inverse=True); F = F.reshape(-1, 3); m.k = b + len(u); [L_.__setitem__(-1, L_[-1][u]) for L_ in (m.P, m.N, m.U, m.C, m.T, m.L)] # letra pequena: só a frente
     m.F[-1] = F + b

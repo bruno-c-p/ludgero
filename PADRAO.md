@@ -37,3 +37,17 @@ Sul de Santa Catarina, colonização alemã, cidade pequena e bem cuidada. Casas
 Nenhum som é arquivo gravado: tudo é calculado. `game/js/som/sons.js` tem uma receita por som (passos, batidas, sinos, bichos, chuva), feita com as peças de `som/dsp.js` e gerada num worker enquanto o jogo carrega. O motor é sintetizado ao vivo em `som/motor.js` (AudioWorklet). `game/js/audio.js` põe cada som no mundo: `sfx.nome(x, y, z)` toca num ponto (sem posição = no jogador), com distância, abafamento atrás de parede, dentro do carro e dentro da igreja. Som novo: escreva a receita, confira nível e espectro antes de ligar, e use um dos grupos de volume (`veic`, `amb`, `gente`, `menu`) para o controle das Opções valer.
 
 Prédios usam dois programas de vídeo a partir do mesmo `FC` de `buildings.js`. O curto (`#define LISO`) desenha parede, telha, metal e madeira; o completo também tem loja, letreiro, janela com reflexo e pedra. Tipo novo e pesado leva número acima de 32 e fica dentro de `#ifndef LISO`; tipo leve e comum fica fora dele.
+
+## Materiais de veículo
+
+Todo veículo usa o mesmo material (`mat(u, tipo)` em `game/js/frota/index.js`) e o mesmo reflexo (`game/js/frota/rua.js`): uma rua de mentira com céu da hora, casas, asfalto e postes, refeita junto com o céu. Por quadro não custa nada. Veículo que monta material próprio passa por `comRua(material)` e põe `fl: BRILHO` no gancho.
+
+No gerador (`pipeline/frota/assa.js`, tabela `T`) escolha pelo nome, sem inventar cor de metal:
+
+- `pintura`: verniz por cima da cor da ficha. Cor metálica entra na lista `metal` da ficha.
+- `cromo`: para-choque, friso, calota, aro de farol. `cromoR`: cromado gasto. `espelho`: só o vidro do retrovisor.
+- `rodaLiga`: roda de liga clara. `rodaEscura` ou `liga`: roda escura. `aluminio`, `motor`, `raio` e `bengala`: peças de moto. `roda`: aro de aço pintado. Nunca `cromo` nem branco em roda de liga.
+- `vidro`, `vidroF`, `vidroG`: janelas, do mais claro ao mais escuro. `lente` e `lenteG`: farol. `refletor` atrás da lente. `vermelho`, `ambar`, `re`: lanternas.
+- `borracha`, `plastico`, `preto`, `grade`, `pneu`: foscos, sem verniz.
+
+Para conferir, fotografe dentro do jogo, numa rua: num fundo vazio o cromado não tem o que refletir e sai branco.

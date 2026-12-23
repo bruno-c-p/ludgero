@@ -1,5 +1,5 @@
 # Gente do jogo: lê os avatares e os movimentos Rocketbox (GLB, MIT) e grava game/gente/ (malha, esqueleto, clipes e um atlas por pessoa).
-# uso: avatares.py [pasta com os GLB]        precisa de numpy, scipy, Pillow e node (só para a redução de malha) Depois dele roda rosto.py, que acrescenta expressões, cabelo e barba.
+# uso: avatares.py [pasta com os GLB]        precisa de numpy, scipy, Pillow e node (só para a redução de malha). Depois dele roda rosto.py, que acrescenta expressões, cabelo e barba.
 import numpy as np,struct,json,sys,io,base64,gzip,subprocess,tempfile,os
 from pathlib import Path
 from PIL import Image,ImageDraw

@@ -1,6 +1,6 @@
 // Materiais escaneados (CC0, ver LICENCAS.csv): duas pilhas de texturas que todo o chão, as paredes e os troncos usam.
 // uPm: cor + rugosidade. uPn: normal x e y, oclusão e altura. Quem monta é pipeline/materiais.py.
-import { THREE, U } from './core.js'; import { comprimeAlvo } from './astc.js';
+import { THREE, U, CRUA } from './core.js'; import { comprimeAlvo } from './astc.js';
 export let MAT = null; let PILHA = [];
 const V = 'varying vec2 u; void main(){ u=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }';
 // cada imagem traz, de cima para baixo, cor, normal x, normal y, altura e (rugosidade | oclusão)
@@ -13,9 +13,9 @@ async function carrega(R, Q, aniso, passo, ok) {
   const M = await (await fetch('./mat/mat.json')).json(), n = Q > 1 ? 1024 : 512, L = M.length, mk = s => { const t = new THREE.WebGLArrayRenderTarget(n, n, L, { depthBuffer: false, format: THREE.RGBAFormat, type: THREE.UnsignedByteType, colorSpace: s ? THREE.SRGBColorSpace : THREE.NoColorSpace, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: s || aniso > 6 ? aniso : Math.min(aniso, 3) }); t.texture.generateMipmaps = false; return t; };
   const A = mk(1), B = mk(0), /* fora do Bonito, o relevo visto de lado se contenta com 3 amostras; a cor não */ u = { t: { value: null }, k: { value: 0 } }, mt = new THREE.ShaderMaterial({ vertexShader: V, fragmentShader: F, uniforms: u, depthTest: false, depthWrite: false }), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mt), sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1); q.frustumCulled = false; sc.add(q);
   if (!U.uPm.value) { U.uPm.value = A.texture; U.uPn.value = B.texture; } MAT = M; ok(); // na troca de qualidade a pilha antiga fica até a nova estar completa
-  const im = M.map((_, i) => fetch(`./mat/${Q > 1 ? '' : 'm/'}${String(i).padStart(2, '0')}.webp`).then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })));
+  const im = M.map((_, i) => fetch(`./mat/${Q > 1 ? '' : 'm/'}${String(i).padStart(2, '0')}.webp`).then(r => r.blob()));
   for (let i = 0; i < L; i++) {
-    const b = await im[i], t = new THREE.Texture(b); t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; u.t.value = t;
+    const b = await createImageBitmap(await im[i], CRUA), t = new THREE.Texture(b); t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; u.t.value = t;
     [A, B].forEach((T, k) => { u.k.value = k; T.texture.generateMipmaps = i === L - 1; R.setRenderTarget(T, i); R.render(sc, cam); }); R.setRenderTarget(null); t.dispose(); b.close(); passo && passo();
   }
   mt.dispose(); q.geometry.dispose(); PILHA.forEach(t => t.dispose()); PILHA = [A, B]; PILHA.forEach(comprimeAlvo); U.uPm.value = A.texture; U.uPn.value = B.texture; return M;

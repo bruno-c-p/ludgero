@@ -162,6 +162,9 @@ function veiculos(o, dt) {
   SI.forEach((h, i) => { const c = si[i] && si[i][0] < 400 ? si[i][1] : null; if (c) { h.v.poe(c.x, c.y + 1.5, c.z); h.l.vol(.45, .1, i ? 1.04 : 1); } else h.l.vol(0, .2); });
 }
 
+// zumbido de drone: uma voz por aparelho (q guarda a dele), calada quando ele está guardado
+export function zumbido(q, x, y, z, v, tom) { if (!audio.on || !q.voz && v <= 0) return; if (!q.voz) { q.voz = new Voz('veic', 3, .08); q.laco = new Laco('drone', q.voz.g); } if (v > 0) q.voz.poe(x, y, z); q.laco.vol(v, .1, tom); }
+
 // ---------- ambiente ----------
 let AMB = null;
 const AVES = [   // [som, volume, pausa entre cantos (s), quanto canta de dia, ao amanhecer e entardecer, de noite]

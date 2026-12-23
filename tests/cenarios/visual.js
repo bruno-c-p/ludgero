@@ -45,4 +45,4 @@ hora(17.5);{const w=T.WW.nearestRoad(41,30),q=T.WW.along(w.r,w.t);vai(q[0],q[1],
 hora(16);hud(0);const v=fu;enter(v);T.setCam(3);T.run(1.5);T.keys.KeyW=1;T.run(1.2);T.keys.KeyW=0;T.shot();T.shot();return 1
 ---
 // 14 dirigindo rápido na avenida: borrão de movimento
-hora(17);T.setCam(0);{const P=T.P,v=P.car||fu;if(!P.car)enter(v);const w=T.WW.nearestRoad(60,-85),q=T.WW.along(w.r,w.t);v.x=q[0]+q[3]*2.2;v.z=q[1]-q[2]*2.2;v.yaw=Math.atan2(q[2],q[3]);T.run(.6);T.keys.KeyW=1;T.run(.3);T.junta=1;T.post.ob=.55;for(let i=0;i<9;i++){v.vx=Math.sin(v.yaw)*19;v.vz=Math.cos(v.yaw)*19;T.run(1/60,1/60);T.shot()}T.keys.KeyW=0;T.junta=8;T.post.ob=null}return 1/*shot()*/
+hora(17);T.setCam(0);{const P=T.P,v=P.car||fu;if(!P.car)enter(v);const w=T.WW.nearestRoad(60,-85),q=T.WW.along(w.r,w.t);v.x=q[0]+q[3]*2.2;v.z=q[1]-q[2]*2.2;v.yaw=Math.atan2(q[2],q[3]);T.run(.6);T.keys.KeyW=1;T.run(.3);T.junta=1;for(let i=0;i<9;i++){v.vx=Math.sin(v.yaw)*19;v.vz=Math.cos(v.yaw)*19;T.run(1/60,1/60);T.shot()}T.keys.KeyW=0;T.junta=8;T.post.ob=null}return 1/*shot()*/

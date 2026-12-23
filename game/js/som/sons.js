@@ -230,6 +230,10 @@ R.grilos = () => {
 R.ra = () => { const r = rng(520), d = vazio(1.2); for (const t of [0, .3, .42, .82]) soma(d, tom(.03, x => 2300 - 9000 * x, x => Math.sin(Math.PI * x / .03) ** .5, [.4, .2]), t, r.f(.6, 1)); return pontas(normaliza(d, .5), .001, .01); };
 R.sapo = () => { const d = tom(1.7, t => 690 + 30 * Math.sin(TAU * 1.5 * t), t => Math.sin(Math.PI * t / 1.7) ** .6 * Math.sin(Math.PI * ((t * 22) % 1)) ** 1.5, [.45, .25, .1]); return pontas(normaliza(d, .5), .002, .02); };
 
+// ---------------- drone ----------------
+// quatro motores quase no mesmo tom, que batem entre si, com o ar que as pás cortam por cima
+R.drone = () => { const r = rng(733), s = 3.4, n = vazio(s), ar = filtra(rosa(s, r), 'bp', 2300, .7); for (const f of [184, 189.3, 193.1, 199.6]) { const w = lento(s, 5, r); let p = r(); const F = Array.from({ length: 16 }, (_, h) => [h + 1, r() * TAU, (h % 2 ? 1 : .62) / (h + 1) ** .85]); for (let i = 0; i < n.length; i++) { p += f * (1 + (w[i] - .5) * .012) / SR; let v = 0; for (const [h, a, g] of F) v += Math.sin(TAU * p * h + a) * g; n[i] += v; } } filtra(n, 'hp', 160); filtra(n, 'pk', 1500, 1.1, 5); return LACO(mistura([n, 1], [ar, .42]), .5); };
+
 // ---------------- vento ----------------
 // folhas: milhares de batidinhas, um chiado de 2 a 9 kHz que treme depressa e respira devagar
 R.folhas = () => { const r = rng(601), s = 8.6, d = filtra(rosa(s, r), 'hp', 1700, .7, 0, SR, 2); filtra(d, 'pk', 5200, .6, 5); filtra(d, 'lp', 10500); soma(d, filtra(rosa(s, r), 'bp', 750, .5), 0, .22); const a = lento(s, 15, r), b = lento(s, 1.4, r); for (let i = 0; i < d.length; i++) d[i] *= (.75 + .5 * a[i]) * (.65 + .7 * b[i]); return LACO(d, .6); };

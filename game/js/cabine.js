@@ -109,4 +109,9 @@ export function primeiro(v) {
   if (frente === v) return; for (const o of pintadas) o.renderOrder = 0; pintadas = []; frente = v;
   v?.m.g.traverse(o => { if (o.isMesh && !o.renderOrder && ![].concat(o.material).some(m => m.transparent)) { o.renderOrder = -.5; pintadas.push(o); } });
 }
+// um painel de mentira, com um mostrador, uma luz, um espelho e o terço, para o ensaio da tela de carregar montar os programas de dentro do carro; sem ele a imagem para na primeira vez que se passa para a câmera de dentro
+export function painelDeEnsaio(q) {
+  const c = new Cabine(q), n = [0, 0, 1], m = [0, 0, 0]; c.g = new THREE.Group(); c.pont = []; c.luz = {}; c.esp = [];
+  c.painel({ mostradores: [{ t: 'vel', max: 180, passo: 20, estilo: 'gol', a: [-2, 2], r: .02, c: m, n }, { t: 'luz', q: 'oleo', c: m, n }], espelhos: [{ c: m, n, w: .1, h: .04, olha: [0, 0, 20] }], pendura: m }); return c.g;
+}
 const cantos = m => { const r = Math.min(m.w, m.h) * .35, o = []; for (const [sx, sy, a0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let i = 0; i <= 5; i++) { const a = (a0 + i / 5) * PI / 2; o.push([(sx * (m.w - r) + cos(a) * r) / m.w, (sy * (m.h - r) + sin(a) * r) / m.h]); } return o; };

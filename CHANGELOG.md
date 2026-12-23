@@ -106,6 +106,7 @@
 
 **Fluidez**
 - Em teste: desenho pelo WebGPU, o jeito mais novo de usar a placa de vídeo no navegador. Só liga com `?gpu` no fim do endereço, e volta sozinho ao de sempre quando o navegador não tem.
+- A imagem não para mais na primeira vez que se passa para a câmera de dentro do carro, nem quando a primeira chuva molha o chão: essa preparação agora acontece atrás da tela de carregar.
 - O menu abre logo, sem esperar a cidade, que continua sendo preparada por trás. Se apertar Jogar antes, a tela de carregar mostra quanto falta.
 - O jogo ocupa bem menos memória: o que a placa de vídeo já recebeu não fica mais copiado. No Médio, uns 720 MB a menos ao abrir.
 - Todos os veículos desenham mais leve por dentro e de perto, com a mesma imagem.

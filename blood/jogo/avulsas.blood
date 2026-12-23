@@ -1,0 +1,226 @@
+/// O que não vem nas quadras: prédios do mapa que ninguém modelou e o desenho da Praça Daniel Bruning.
+namespace jogo
+
+/// Levanta em `f` os prédios do mapa que ficaram sem modelo, com paredes, laje ou telhado.
+pub fn avulsas(mut f: Malha, mut p: Paredes, m: Mundo, w: Json, lista: Json) {
+    // pontos onde já existe construção, em quadrados de 8 m
+    let ja: Vec<(f32, f32)> = []
+    for q in lista.itens(0) { for t in lista.itens(lista.em(q, "tira")) { ja.push((lista.f(lista.item(t, 0)), lista.f(lista.item(t, 1)))) } }
+    let cab: Vec<u32> = Vec.filled(1024 * 1024, 0)
+    let prox: Vec<u32> = [0u32]
+    for (x, z) in ja {
+        let k = casa8(x, z)
+        prox.push(cab[k])
+        cab[k] = (prox.len() - 1).to_u32()
+    }
+    let n: u32 = 0
+    for b in w.itens(w.em(0, "bld")) {
+        n += 1
+        let tipo = w.num(w.item(b, 0))
+        let x = w.f(w.item(w.item(b, 3), 0))
+        let z = w.f(w.item(w.item(b, 3), 1))
+        // a igreja e o que está dentro dela têm modelo próprio; o tipo 6 é só cobertura
+        if tipo == 6.0 || hip(x + 5.8, z - 14.3) < 18.0 { continue }
+        let tem = false
+        for (dx, dz) in [(-2.5f32, -2.5f32), (2.5f32, -2.5f32), (-2.5f32, 2.5f32), (2.5f32, 2.5f32)] {
+            let k = cab[casa8(x + dx, z + dz)]
+            while k != 0 {
+                let (a, c) = ja[k.to_u64() - 1]
+                if hip(a - x, c - z) < 2.5 { tem = true }
+                k = prox[k.to_u64()]
+            }
+        }
+        if tem { continue }
+        let (s, c) = std.f32.sin_cos(w.f(w.item(b, 4)))
+        let hx = w.f(w.item(b, 5))
+        let hz = w.f(w.item(b, 6))
+        let planta: Vec<f32> = []
+        if w.num(w.item(b, 7)) == 0.0 { planta = w.nums(w.item(b, 8)) }
+        let reto = planta.len() < 8
+        if reto {
+            planta = []
+            for (i, j) in [(-1.0f32, -1.0f32), (1.0f32, -1.0f32), (1.0f32, 1.0f32), (-1.0f32, 1.0f32)] {
+                planta.push(x + c * hx * i - s * hz * j)
+                planta.push(z + s * hx * i + c * hz * j)
+            }
+        }
+        let y0: f32 = 9999.0
+        let alto: f32 = -9999.0
+        for k in 0..planta.len() / 2 {
+            let h = m.altura(planta[k * 2], planta[k * 2 + 1])
+            y0 = std.f32.min(y0, h)
+            alto = std.f32.max(alto, h)
+        }
+        let topo = alto + std.f32.max(1.0, w.f(w.item(b, 1))) * 2.95 + 0.5
+        let a = acaso(n.to_i32(), 5)
+        let cor = CORES[(a * 5.99).to_u64()]
+        let t = Tinta { tipo: 1, cor: hexa(cor), semente: n & 255 }
+        for k in 0..planta.len() / 2 {
+            let q = (k + 1) % (planta.len() / 2)
+            let xa = planta[k * 2]
+            let za = planta[k * 2 + 1]
+            let xb = planta[q * 2]
+            let zb = planta[q * 2 + 1]
+            let l = hip(xb - xa, zb - za)
+            if l < 0.2 { continue }
+            let tt = Tinta { larg: l, alt: topo - alto, ..t }
+            // a parede enterra até o ponto mais baixo; a janela conta do mais alto
+            let d = y0 - alto - 0.3
+            f.face([xa, y0 - 0.3, za, xb, y0 - 0.3, zb, xb, topo, zb, xa, topo, za], [0.0, d, l, d, l, topo - alto, 0.0, topo - alto], tt, x, y0, z)
+            if !reto { p.poe(Solido { x: (xa + xb) / 2.0, z: (za + zb) / 2.0, c: (xb - xa) / l, s: (zb - za) / l, hx: l / 2.0, hz: 0.3, base: y0 - 1.0, topo, r: 0.0 }) }
+        }
+        if reto { p.poe(Solido { x, z, c, s, hx, hz, base: y0 - 1.0, topo, r: 0.0 }) }
+        if reto && hz < 9.0 && tipo != 1.0 {
+            // quatro águas, com beiral
+            let e: f32 = 0.6
+            let v = std.f32.min(hx, hz) + e
+            let sobe_ = v * 0.42
+            let te = Tinta { tipo: 10, cor: 0xC0C0C8, semente: n & 255, larg: 2.0 * hx, alt: 2.0 * hz }
+            let ao_x = hx >= hz
+            let lx = if ao_x { hx - hz } else { 0.0f32 }
+            let lz = if ao_x { 0.0f32 } else { hz - hx }
+            telhado(mut f, x, z, c, s, topo, hx + e, hz + e, lx, lz, sobe_, te)
+        } else { tampa(mut f, planta, topo - 0.02, Tinta { tipo: 12, cor: 0xB4BCC0 }) }
+    }
+}
+
+const CORES: [u32; 6] = [0xE9E3D4, 0xD8CDB6, 0xE6DCC0, 0xCFD6D4, 0xE3CFAE, 0xDAD8D0]
+
+priv fn casa8(x: f32, z: f32) -> u64 { limita((z - Z0) / 8.0, 0.0, 1023.0).to_u64() * 1024 + limita((x - X0) / 8.0, 0.0, 1023.0).to_u64() }
+
+priv fn telhado(mut f: Malha, x: f32, z: f32, c: f32, s: f32, y: f32, hx: f32, hz: f32, lx: f32, lz: f32, h: f32, t: Tinta) {
+    // cantos do beiral e as duas pontas da cumeeira
+    let u: [f32; 6] = [0.0f32 - hx, hx, hx, 0.0f32 - hx, 0.0f32 - lx, lx]
+    let v: [f32; 6] = [0.0f32 - hz, 0.0f32 - hz, hz, hz, 0.0f32 - lz, lz]
+    let aguas: [[u64; 4]; 4] = if lz == 0.0 { [[0, 1, 5, 4], [2, 3, 4, 5], [1, 2, 5, 5], [3, 0, 4, 4]] } else { [[0, 1, 4, 4], [2, 3, 5, 5], [1, 2, 5, 4], [3, 0, 4, 5]] }
+    for a in aguas {
+        let n: u64 = if a[2] == a[3] { 3 } else { 4 }
+        let p: [f32; 12] = [0.0f32; 12]
+        let uv: [f32; 8] = [0.0f32; 8]
+        let du = u[a[1]] - u[a[0]]
+        let dv = v[a[1]] - v[a[0]]
+        let l = hip(du, dv) + 0.001
+        for k in 0..n {
+            let i = a[k]
+            p[k * 3] = x + c * u[i] - s * v[i]
+            p[k * 3 + 1] = if i > 3 { y + h } else { y }
+            p[k * 3 + 2] = z + s * u[i] + c * v[i]
+            uv[k * 2] = ((u[i] - u[a[0]]) * du + (v[i] - v[a[0]]) * dv) / l
+            uv[k * 2 + 1] = modulo((u[i] - u[a[0]]) * dv - (v[i] - v[a[0]]) * du) / l
+        }
+        f.face(p[0..n * 3], uv[0..n * 2], t, x, y - 50.0, z)
+    }
+    f.face([x + c * u[0] - s * v[0], y, z + s * u[0] + c * v[0], x + c * u[1] - s * v[1], y, z + s * u[1] + c * v[1], x + c * u[2] - s * v[2], y, z + s * u[2] + c * v[2], x + c * u[3] - s * v[3], y, z + s * u[3] + c * v[3]], [0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0], Tinta { tipo: 4, cor: 0xE0E0E0 }, x, y + 50.0, z)
+}
+
+/// Fecha um contorno qualquer com triângulos, cortando uma orelha por vez.
+priv fn tampa(mut f: Malha, p: [f32], y: f32, t: Tinta) {
+    let v0 = f.conta()
+    let area: f32 = 0.0
+    let resta: Vec<u32> = []
+    let n = p.len() / 2
+    for k in 0..n {
+        let q = (k + 1) % n
+        area += p[k * 2] * p[q * 2 + 1] - p[q * 2] * p[k * 2 + 1]
+        resta.push(k.to_u32())
+        f.ponto(p[k * 2], y, p[k * 2 + 1], normal(0.0, 1.0, 0.0), t, p[k * 2], p[k * 2 + 1])
+    }
+    let lado: f32 = if area > 0.0 { 1.0 } else { -1.0 }
+    let voltas: u64 = 0
+    while resta.len() > 3 && voltas < 400 {
+        voltas += 1
+        let m = resta.len()
+        let corte: u64 = 0
+        for i in 0..m {
+            let a = resta[(i + m - 1) % m].to_u64()
+            let b = resta[i].to_u64()
+            let c = resta[(i + 1) % m].to_u64()
+            if vira(p, a, b, c) * lado <= 0.0 { continue }
+            let livre = true
+            for r in resta {
+                let q = r.to_u64()
+                if q != a && q != b && q != c && vira(p, a, b, q) * lado >= 0.0 && vira(p, b, c, q) * lado >= 0.0 && vira(p, c, a, q) * lado >= 0.0 { livre = false }
+            }
+            if livre {
+                corte = i
+                break
+            }
+        }
+        f.tri(v0 + resta[(corte + m - 1) % m], v0 + resta[corte], v0 + resta[(corte + 1) % m])
+        let novo: Vec<u32> = []
+        for i in 0..m { if i != corte { novo.push(resta[i]) } }
+        resta = novo
+    }
+    f.tri(v0 + resta[0], v0 + resta[1], v0 + resta[2])
+}
+
+priv fn vira(p: [f32], a: u64, b: u64, c: u64) -> f32 { (p[b * 2] - p[a * 2]) * (p[c * 2 + 1] - p[a * 2 + 1]) - (p[b * 2 + 1] - p[a * 2 + 1]) * (p[c * 2] - p[a * 2]) }
+
+pub const PRACA_X: f32 = -90.0
+pub const PRACA_Z: f32 = -95.0
+pub const PRACA_LADO: f32 = 180.0
+
+/// A praça vista de cima, em 1024 x 1024: um canal diz onde é canteiro, o outro onde a praça acaba.
+pub fn planta_da_praca() -> Vec<u8> {
+    let v: Vec<u8> = Vec.filled(1024 * 1024 * 2, 0)
+    pinta(mut v, 1, CONTORNO)
+    let ini: u64 = 0
+    for fim in FIM_CANTEIRO {
+        pinta(mut v, 0, CANTEIROS[ini..fim])
+        ini = fim
+    }
+    // um borrão curto deixa a beira lisa e dá a largura da guia
+    let w: Vec<u8> = Vec.filled(1024 * 1024 * 2, 0)
+    for y in 2..1022u64 {
+        for x in 2..1022u64 {
+            for c in 0..2u64 {
+                let s: u32 = 0
+                for b in 0..5u64 { for a in 0..5u64 { s += v[((y + b - 2) * 1024 + x + a - 2) * 2 + c].to_u32() } }
+                w[(y * 1024 + x) * 2 + c] = (s / 25).to_u8()
+            }
+        }
+    }
+    w
+}
+
+/// Preenche um contorno, linha por linha.
+priv fn pinta(mut v: Vec<u8>, canal: u64, p: [f32]) {
+    let e = 1024.0 / PRACA_LADO
+    let n = p.len() / 2
+    for y in 0..1024u64 {
+        let z = PRACA_Z + (y.to_f32() + 0.5) / e
+        let corta: Vec<f32> = []
+        for k in 0..n {
+            let q = (k + 1) % n
+            let za = p[k * 2 + 1]
+            let zb = p[q * 2 + 1]
+            if (za <= z) != (zb <= z) { corta.push(p[k * 2] + (z - za) / (zb - za) * (p[q * 2] - p[k * 2])) }
+        }
+        corta.sort_unstable_by { a, b => if a < b { Ordering.Less } else if a > b { Ordering.Greater } else { Ordering.Equal } }
+        for k in 0..corta.len() / 2 {
+            let a = limita((corta[k * 2] - PRACA_X) * e, 0.0, 1024.0).to_u64()
+            let b = limita((corta[k * 2 + 1] - PRACA_X) * e, 0.0, 1024.0).to_u64()
+            for x in a..b { v[(y * 1024 + x) * 2 + canal] = 255 }
+        }
+    }
+}
+
+pub fn na_praca(x: f32, z: f32) -> bool {
+    let dentro = false
+    let n = CONTORNO.len() / 2
+    for k in 0..n {
+        let q = (k + 1) % n
+        let za = CONTORNO[k * 2 + 1]
+        let zb = CONTORNO[q * 2 + 1]
+        if (za <= z) != (zb <= z) && x < CONTORNO[k * 2] + (z - za) / (zb - za) * (CONTORNO[q * 2] - CONTORNO[k * 2]) { dentro = !dentro }
+    }
+    dentro
+}
+
+/// Árvores da praça: x, z, tipo, tamanho.
+pub const ARVORES: [(f32, f32, u8, f32); 24] = [
+    (28.0, -60.0, 3, 0.98), (22.5, -48.5, 3, 0.82), (34.5, -52.0, 0, 0.74), (21.0, -37.0, 0, 0.78), (20.0, -43.5, 1, 0.9), (14.5, -27.5, 0, 0.74),
+    (9.0, -16.5, 2, 1.02), (-22.0, -8.3, 2, 1.0), (-32.0, -36.0, 0, 0.82), (-37.6, -30.0, 0, 0.7), (-39.9, -14.8, 0, 0.85), (-56.5, -13.7, 0, 0.78),
+    (-20.0, -25.0, 5, 0.95), (-48.0, -26.0, 1, 0.9), (56.0, -9.0, 1, 1.05), (52.0, -12.5, 1, 0.92), (49.5, -3.5, 0, 0.82), (61.0, -3.0, 0, 0.92),
+    (44.0, 9.0, 0, 1.12), (32.0, 6.0, 2, 1.08), (62.0, 9.0, 0, 0.95), (54.0, 17.0, 0, 0.82), (38.0, 21.0, 0, 0.85), (28.0, 27.0, 2, 1.0),
+]

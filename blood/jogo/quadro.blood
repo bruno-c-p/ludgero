@@ -1,0 +1,422 @@
+/// O desenho de um quadro: tabela de números, sombras, cidade, árvores, carros, céu e fechamento.
+namespace jogo
+
+priv fn Jogo.grava(mut j: Jogo, k: u64, x: f32, y: f32, z: f32, w: f32) {
+    j.tabela[k * 4] = x
+    j.tabela[k * 4 + 1] = y
+    j.tabela[k * 4 + 2] = z
+    j.tabela[k * 4 + 3] = w
+}
+
+priv fn Jogo.tinta(mut j: Jogo, k: u64, c: Cor, w: f32) { j.grava(k, c.r, c.g, c.b, w) }
+
+priv fn Jogo.manda(j: Jogo, p: Prog) needs { placa.Gl } {
+    placa.Gl.usa(p.p)
+    placa.Gl.uv4(p.uc, j.tabela)
+}
+
+priv fn Jogo.tri(mut j: Jogo, n: u32, off: u32, copias: i32) needs { placa.Gl } {
+    if n == 0 || copias == 0 { return }
+    placa.Gl.elementos(n.to_i32(), (off * 4).to_i32(), copias)
+    j.chamadas += 1
+    j.tris += (n / 3).to_u64() * copias.to_u64()
+}
+
+const RAIO: [f32; 3] = [28.0, 105.0, 380.0]
+
+/// Caixa de luz de uma faixa de sombra, presa na grade de pontos para a beira não tremer.
+priv fn luz_de(c: Ceu, x: f32, y: f32, z: f32, r: f32) -> [f32; 16] {
+    let l = c.luz
+    let h = hip(l[0], l[2]) + 0.00001
+    let ax = l[2] / h
+    let az = 0.0f32 - l[0] / h
+    // cima = luz x lado
+    let bx = l[1] * az
+    let by = l[2] * ax - l[0] * az
+    let bz = 0.0f32 - l[1] * ax
+    let g = 2.0 * r / SOMBRA_LADO.to_f32()
+    let u = std.f32.floor((x * ax + z * az) / g) * g
+    let v = std.f32.floor((x * bx + y * by + z * bz) / g) * g
+    let w = x * l[0] + y * l[1] + z * l[2]
+    let f = std.f32.max(260.0, r * 1.6)
+    [ax / r, bx / r, 0.0f32 - l[0] / f, 0.0, 0.0, by / r, 0.0f32 - l[1] / f, 0.0, az / r, bz / r, 0.0f32 - l[2] / f, 0.0, 0.0f32 - u / r, 0.0f32 - v / r, w / f, 1.0]
+}
+
+/// A caixa encosta na faixa de sombra?
+priv fn na_faixa(m: [f32; 16], c: Caixa) -> bool {
+    let x = (c.x0 + c.x1) / 2.0
+    let y = (c.y0 + c.y1) / 2.0
+    let z = (c.z0 + c.z1) / 2.0
+    for k in 0..2u64 {
+        let q = m[k] * x + m[4 + k] * y + m[8 + k] * z + m[12 + k]
+        let r = modulo(m[k]) * (c.x1 - c.x0) / 2.0 + modulo(m[4 + k]) * (c.y1 - c.y0) / 2.0 + modulo(m[8 + k]) * (c.z1 - c.z0) / 2.0
+        if modulo(q) > 1.0 + r { return false }
+    }
+    true
+}
+
+pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl } {
+    j.chamadas = 0
+    j.tris = 0
+    let c = Ceu.as(j.hora)
+    // câmera
+    let (sy, cy) = std.f32.sin_cos(j.e.yaw)
+    let (sp, cp) = std.f32.sin_cos(j.e.pitch)
+    let f: [f32; 3] = [sy * cp, sp, cy * cp]
+    let r: [f32; 3] = [0.0f32 - cy, 0.0, sy]
+    let u: [f32; 3] = [0.0f32 - sy * sp, cp, 0.0f32 - cy * sp]
+    let tg = std.f32.tan(j.fov * 0.0087266)
+    let ta = tg * w.to_f32() / h.to_f32()
+    let x = j.cam[0]
+    let y = j.cam[1]
+    let z = j.cam[2]
+    let perto: f32 = 0.2
+    let longe: f32 = 12000.0
+    let dr = r[0] * x + r[1] * y + r[2] * z
+    let du = u[0] * x + u[1] * y + u[2] * z
+    let df = f[0] * x + f[1] * y + f[2] * z
+    let a = (longe + perto) / (longe - perto)
+    let b = 2.0 * longe * perto / (longe - perto)
+    let vp: [f32; 16] = [
+        r[0] / ta, u[0] / tg, a * f[0], f[0], r[1] / ta, u[1] / tg, a * f[1], f[1], r[2] / ta, u[2] / tg, a * f[2], f[2],
+        0.0f32 - dr / ta, 0.0f32 - du / tg, 0.0f32 - a * df - b, 0.0f32 - df,
+    ]
+    let pl = planos_de(vp)
+    j.grava(0, x, y, z, j.tempo)
+    j.grava(1, c.sol[0], c.sol[1], c.sol[2], c.noite)
+    j.tinta(2, c.cor, 1.0)
+    j.tinta(3, c.nevoa, c.densa)
+    j.tinta(4, c.clarao, c.exposicao)
+    j.grava(5, c.bruma, 0.0, c.ambiente, c.elev)
+    for k in 0..16u64 { j.tabela[24 + k] = vp[k] }
+    j.grava(23, j.lamp_x, j.lamp_z, 1.0 / 256.0, 0.0)
+    let aceso = j.farol != (c.noite > 0.35)
+    match j.dirige {
+        .Some(i) => {
+            let v = j.carros[i]
+            let (s, co) = std.f32.sin_cos(v.yaw)
+            j.grava(24, v.x + s * 1.9, v.y + 0.62, v.z + co * 1.9, if aceso { 1.0 } else { 0.0 })
+            let q = v.pitch + v.bp - 0.07
+            j.grava(25, s * std.f32.cos(q), std.f32.sin(q), co * std.f32.cos(q), 0.0)
+        }
+        .None => j.grava(24, 0.0, 0.0, 0.0, 0.0)
+    }
+    j.grava(26, r[0] * ta, r[1] * ta, r[2] * ta, 0.0)
+    j.grava(27, u[0] * tg, u[1] * tg, u[2] * tg, 0.0)
+    j.grava(28, f[0], f[1], f[2], 0.0)
+    j.grava(29, c.a.gu, c.a.gv, c.b.gu, c.b.gv)
+    j.tinta(30, c.a.limpo, c.mistura_)
+    j.tinta(31, c.a.nuvem, 0.0)
+    j.tinta(32, c.b.limpo, 0.0)
+    j.tinta(33, c.b.nuvem, 0.0)
+    j.grava(34, c.luz[0], c.luz[1], c.luz[2], c.disco)
+    j.tinta(35, Cor { r: 0.046, g: 0.034, b: 0.024 }.vezes(c.noite), 0.0)
+    j.grava(36, c.lua[0], c.lua[1], c.lua[2], 0.0)
+    j.tinta(38, c.chao, 0.0)
+    j.tinta(39, c.rebate, 0.0)
+    j.tinta(22, c.rebate_parede, 0.0)
+    // o céu vira luz ambiente quando o sol anda um grau
+    if modulo(c.elev - j.ceu_visto) > 1.0 {
+        j.ceu_visto = c.elev
+        j.tabela[34 * 4 + 3] = c.disco * 0.25
+        j.manda(j.p.ambiente)
+        j.tabela[34 * 4 + 3] = c.disco
+        placa.Gl.desliga(placa.PROFUNDIDADE)
+        placa.Gl.desliga(placa.FACES)
+        placa.Gl.liga_vao(j.p.nada)
+        placa.Gl.liga_tex(12, placa.T2, j.p.ceus[c.a.foto])
+        placa.Gl.liga_tex(13, placa.T2, j.p.ceus[c.b.foto])
+        placa.Gl.liga_alvo(placa.ALVO, j.p.a_env)
+        placa.Gl.janela(0, 0, 256, 128)
+        placa.Gl.pontos(placa.TRI, 3)
+        placa.Gl.liga_tex(4, placa.T2, j.p.env)
+        placa.Gl.mips(placa.T2)
+    }
+    j.bosque.escolhe(pl, x, y, z)
+    placa.Gl.liga_buffer(placa.VBO, j.p.copias)
+    placa.Gl.dados_f(placa.VBO, j.bosque.copias, placa.MUDA)
+    pose(mut j)
+    sombras(mut j, c, x, y, z, f)
+    // cena
+    placa.Gl.liga_alvo(placa.ALVO, j.p.a_ms)
+    placa.Gl.janela(0, 0, w, h)
+    placa.Gl.limpa(0x4100)
+    placa.Gl.liga(placa.PROFUNDIDADE)
+    placa.Gl.compara(0x0203)
+    placa.Gl.escreve_z(1)
+    placa.Gl.liga_tex(3, placa.T2A, j.p.t_sombra)
+    placa.Gl.liga_tex(4, placa.T2, j.p.env)
+    placa.Gl.liga_tex(5, placa.T2, j.p.t_lamp)
+    placa.Gl.liga_tex(6, placa.T2, j.p.t_ruido)
+    placa.Gl.liga_tex(7, placa.T2A, j.p.mat_a)
+    placa.Gl.liga_tex(8, placa.T2A, j.p.mat_b)
+    placa.Gl.liga_tex(9, placa.T2, j.p.t_alt)
+    placa.Gl.liga_tex(10, placa.T2, j.p.t_mata)
+    placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
+    placa.Gl.desliga(placa.FACES)
+    placa.Gl.liga_tex(0, placa.T2, j.p.t_praca)
+    j.manda(j.p.cidade)
+    quadras(mut j, pl, x, z)
+    carros(mut j, pl, x, z, aceso, false)
+    arvores(mut j, false)
+    terreno(mut j, pl, x, z)
+    placa.Gl.liga(placa.COBERTURA)
+    j.manda(j.p.cartaz)
+    j.bosque.longe(j.p, pl, x, z)
+    placa.Gl.desliga(placa.COBERTURA)
+    // céu só onde nada foi desenhado
+    j.manda(j.p.ceu)
+    placa.Gl.liga_vao(j.p.nada)
+    placa.Gl.liga_tex(12, placa.T2, j.p.ceus[c.a.foto])
+    placa.Gl.liga_tex(13, placa.T2, j.p.ceus[c.b.foto])
+    placa.Gl.escreve_z(0)
+    placa.Gl.pontos(placa.TRI, 3)
+    placa.Gl.liga(placa.MISTURA)
+    placa.Gl.mistura(0x0302, 0x0303)
+    carros(mut j, pl, x, z, aceso, true)
+    placa.Gl.desliga(placa.MISTURA)
+    placa.Gl.escreve_z(1)
+    j.manda(j.p.final_)
+    j.p.fecha()
+}
+
+/// Dobra a pele do jogador na pose deste quadro.
+priv fn pose(mut j: Jogo) needs { placa.Gl } {
+    match j.dirige {
+        .Some(_) => return
+        .None => {}
+    }
+    if j.mix_corre > 0.01 { j.gente.veste(1, j.eu.tb, 2, j.eu.tb, j.mix_corre, mut j.pele) } else { j.gente.veste(0, j.eu.ta, 1, j.eu.tb, j.mix_anda, mut j.pele) }
+    placa.Gl.liga_buffer(placa.VBO, j.vbo_pele)
+    placa.Gl.dados(placa.VBO, j.pele.v, placa.MUDA)
+}
+
+priv fn sombras(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) needs { placa.Gl } {
+    placa.Gl.liga(placa.PROFUNDIDADE)
+    placa.Gl.compara(0x0203)
+    placa.Gl.escreve_z(1)
+    placa.Gl.desliga(placa.FACES)
+    placa.Gl.janela(0, 0, SOMBRA_LADO, SOMBRA_LADO)
+    placa.Gl.liga(placa.EMPURRA)
+    placa.Gl.empurra_z(1.6, 2.5)
+    for k in 0..3u64 {
+        // as faixas de longe mudam pouco: revezam os quadros
+        let vez = k == 0 || (k == 1 && j.quadro % 2 == 0) || (k == 2 && j.quadro % 6 == 1) || j.sombras[k][15] == 0.0 || !j.pronto
+        if vez {
+            let r = RAIO[k]
+            let m = luz_de(c, x + f[0] * r * 0.65, y, z + f[2] * r * 0.65, r)
+            j.sombras[k] = m
+            placa.Gl.liga_alvo(placa.ALVO, j.p.a_sombra[k])
+            placa.Gl.limpa(0x100)
+            placa.Gl.usa(j.p.sombra.p)
+            placa.Gl.um4(j.p.sombra.ul, m)
+            placa.Gl.um4(j.p.sombra.um, IGUAL)
+            for i in 0..j.cid.quadras.len() {
+                let q = j.cid.quadras[i]
+                let pc = if q.perto.fase == .Pronta { q.perto } else { q.longe }
+                if pc.vao == 0 || !na_faixa(m, pc.caixa) { continue }
+                placa.Gl.liga_vao(pc.vao)
+                j.tri(pc.fim[if k == 0 { 3u64 } else if k == 1 { 1u64 } else { 0u64 }], 0, 1)
+            }
+            placa.Gl.liga_vao(j.longe.vao)
+            j.tri(j.longe.fim[0] - j.longe.fim[1], j.longe.fim[1], 1)
+            if k < 2 {
+                for i in 0..j.ruas3d.len() {
+                    let q = j.ruas3d[i]
+                    if q.peca.vao == 0 || !na_faixa(m, q.b.caixa) { continue }
+                    placa.Gl.liga_vao(q.peca.vao)
+                    j.tri(q.b.fim - q.b.ini, q.b.ini, 1)
+                }
+                placa.Gl.liga_vao(j.carro.vao)
+                for i in 0..j.carros.len() {
+                    let v = j.carros[i]
+                    if hip(v.x - x, v.z - z) > r * 1.8 { continue }
+                    placa.Gl.um4(j.p.sombra.um, corpo(v))
+                    let pt = j.carro.partes[if k == 0 { 3 } else { 5 }]
+                    j.tri(pt.n, pt.ini, 1)
+                }
+            }
+            j.manda(j.p.sombra_modelo)
+            placa.Gl.um4(j.p.sombra_modelo.ul, m)
+            arvores(mut j, true)
+        }
+        for i in 0..16u64 { j.tabela[40 + k * 16 + i] = j.sombras[k][i] }
+    }
+    placa.Gl.desliga(placa.EMPURRA)
+}
+
+const IGUAL: [f32; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+
+priv fn corpo(v: Carrinho) -> [f32; 16] { lugar(v.x, v.y + v.bh, v.z, v.yaw, v.pitch + v.bp, v.roll + v.br) }
+
+priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
+    if j.longe.vao != 0 {
+        placa.Gl.liga_vao(j.longe.vao)
+        j.tri(j.longe.fim[0], 0, 1)
+    }
+    for i in 0..j.cid.quadras.len() {
+        let q = j.cid.quadras[i]
+        let pc = if q.perto.fase == .Pronta { q.perto } else { q.longe }
+        if pc.fase == .Pronta {
+            if pc.vao == 0 || !ve_caixa(pl, pc.caixa) { continue }
+            let d = pc.caixa.longe(x, z)
+            // de longe só os triângulos que ainda aparecem
+            let n: u64 = if d < 25.0 { 4 } else if d < 60.0 { 3 } else if d < 130.0 { 2 } else if d < 260.0 { 1 } else { 0 }
+            placa.Gl.liga_vao(pc.vao)
+            j.tri(pc.fim[n], 0, 1)
+        }
+    }
+    // quadras ainda sem malha: as caixas, emendando as vizinhas da lista num desenho só
+    placa.Gl.liga_vao(j.fundo.vao)
+    let ini: u32 = 0
+    let fim: u32 = 0
+    for i in 0..j.cid.quadras.len() {
+        let q = j.cid.quadras[i]
+        if q.perto.fase == .Pronta || q.longe.fase == .Pronta || q.fundo_fim == q.fundo_ini || q.caixa.longe(x, z) > 3000.0 || !ve_caixa(pl, q.caixa) { continue }
+        if q.fundo_ini != fim {
+            j.tri(fim - ini, ini, 1)
+            ini = q.fundo_ini
+        }
+        fim = q.fundo_fim
+    }
+    j.tri(fim - ini, ini, 1)
+    for i in 0..j.ruas3d.len() {
+        let q = j.ruas3d[i]
+        if q.peca.vao == 0 || q.b.caixa.longe(x, z) > ALCANCE_RUA + 200.0 || !ve_caixa(pl, q.b.caixa) { continue }
+        placa.Gl.liga_vao(q.peca.vao)
+        j.tri(q.b.agua_fim - q.b.ini, q.b.ini, 1)
+    }
+}
+
+/// Terreno em árvore de quatro: ladrilho pequeno perto, grande longe, tudo num desenho só.
+priv fn terreno(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
+    j.chao_n.clear()
+    ladrilha(mut j.chao_n, pl, x, z, X0, Z0, LADO)
+    placa.Gl.liga_vao(j.p.grade)
+    placa.Gl.liga_buffer(placa.VBO, j.chao_buf)
+    placa.Gl.dados_f(placa.VBO, j.chao_n, placa.MUDA)
+    placa.Gl.atributo(6, 4, placa.FLOAT, 0, 16, 0, 1)
+    j.manda(j.p.chao)
+    j.tri(32 * 32 * 6 + 128 * 6, 0, (j.chao_n.len() / 4).to_i32())
+}
+
+priv fn ladrilha(mut v: Vec<f32>, pl: [f32; 24], x: f32, z: f32, x0: f32, z0: f32, lado: f32) {
+    let c = Caixa { x0, x1: x0 + lado, y0: 0.0, y1: 420.0, z0, z1: z0 + lado }
+    if !ve_caixa(pl, c) { return }
+    if lado > 130.0 && c.longe(x, z) < lado * 1.6 {
+        let m = lado / 2.0
+        ladrilha(mut v, pl, x, z, x0, z0, m)
+        ladrilha(mut v, pl, x, z, x0 + m, z0, m)
+        ladrilha(mut v, pl, x, z, x0, z0 + m, m)
+        ladrilha(mut v, pl, x, z, x0 + m, z0 + m, m)
+        return
+    }
+    v.push(x0)
+    v.push(z0)
+    v.push(lado)
+    v.push(0.0)
+}
+
+priv fn arvores(mut j: Jogo, sombra: bool) needs { placa.Gl } {
+    let p = if sombra { j.p.sombra_modelo } else { j.p.modelo }
+    if !sombra {
+        j.manda(p)
+        placa.Gl.liga(placa.COBERTURA)
+    }
+    let de = if sombra { j.bosque.sombra } else { 0 }
+    let ate = if sombra { j.bosque.lotes.len() } else { j.bosque.sombra }
+    for k in de..ate {
+        let l = j.bosque.lotes[k]
+        let vao = j.modelos[l.muda.modelo].vao
+        placa.Gl.liga_vao(vao)
+        copias_em(j.p.copias, l.off)
+        for q in 0..2u64 {
+            let parte = if q == 0 { l.muda.casca } else { l.muda.folha }
+            if parte == NAO { continue }
+            let t = if l.muda.modelo == 4 { 0 } else { q }
+            placa.Gl.liga_tex(0, placa.T2, j.modelos[l.muda.modelo].cor[t])
+            if !sombra {
+                placa.Gl.liga_tex(1, placa.T2, j.modelos[l.muda.modelo].nor[t])
+                placa.Gl.liga_tex(2, placa.T2, j.modelos[l.muda.modelo].orm[t])
+            }
+            placa.Gl.u4f(p.uj, if q == 1 { 0.45 } else { 0.0 }, l.vento, 1.0, 0.0)
+            let pt = j.modelos[l.muda.modelo].partes[parte]
+            j.tri(pt.n, pt.ini, l.n)
+        }
+    }
+    if !sombra { placa.Gl.desliga(placa.COBERTURA) }
+    // igreja e jogador entram com uma cópia só cada
+    let um: [f32; 16] = [13.6, 49.7017, -3.1, 1.0, 2.37142, 1.0, 0.0, 0.0, j.eu.x, j.eu.y, j.eu.z, 1.0, j.eu.yaw, 1.0, 0.0, 0.0]
+    placa.Gl.liga_buffer(placa.VBO, j.chao_buf)
+    placa.Gl.dados_f(placa.VBO, um, placa.MUDA)
+    let nivel = if hip(j.cam[0], j.cam[2]) < 140.0 { "perto" } else { "medio" }
+    let ig = j.modelos[3].vao
+    placa.Gl.liga_vao(ig)
+    copias_em(j.chao_buf, 0)
+    let nomes: [str; 3] = ["massa", "pedra", "vitral"]
+    for k in 0..3u64 {
+        let parte = j.modelos[3].acha("igreja_${nivel}_${nomes[k]}")
+        if parte == NAO { continue }
+        placa.Gl.liga_tex(0, placa.T2, j.modelos[3].cor[k])
+        placa.Gl.liga_tex(1, placa.T2, j.modelos[3].nor[k])
+        placa.Gl.liga_tex(2, placa.T2, j.modelos[3].orm[k])
+        placa.Gl.u4f(p.uj, 0.0, 0.0, 1.0, if k == 2 { 2.5 } else { 0.04 })
+        let pt = j.modelos[3].partes[parte]
+        j.tri(pt.n, pt.ini, 1)
+    }
+    if j.dirige != .None { return }
+    placa.Gl.liga_vao(j.vao_pele)
+    copias_em(j.chao_buf, 32)
+    placa.Gl.liga_tex(0, placa.T2, j.p.t_pele)
+    placa.Gl.liga_tex(1, placa.T2, j.p.reta)
+    placa.Gl.liga_tex(2, placa.T2, j.p.fosca)
+    placa.Gl.u4f(p.uj, -0.5, 0.0, 1.0, 0.0)
+    j.tri(j.pele.i.len().to_u32(), 0, 1)
+}
+
+priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: bool) needs { placa.Gl } {
+    j.manda(j.p.carro)
+    placa.Gl.liga_vao(j.carro.vao)
+    for i in 0..j.carros.len() {
+        let v = j.carros[i]
+        let d = hip(v.x - x, v.z - z)
+        if d > 260.0 || !ve_bola(pl, v.x, v.y + 0.7, v.z, 2.4) { continue }
+        let meu = j.dirige == .Some(i)
+        let m = corpo(v)
+        let c = cor_de(v.cor)
+        placa.Gl.u4f(j.p.carro.ut, c.r, c.g, c.b, if vidro { 1.0 } else { 0.0 })
+        placa.Gl.u4f(j.p.carro.ue, if meu && aceso { 1.0 } else { 0.0 }, if meu && (v.pe < 0.0 && v.vf > 0.5 || v.mao) { 1.0 } else { 0.0 }, 0.0, 0.0)
+        placa.Gl.um4(j.p.carro.um, m)
+        // partes: limpador1, corpo1, roda1, inteiro1, vidro1, inteiro2, vidro2
+        if vidro {
+            let pt = j.carro.partes[if d < 40.0 { 4 } else { 6 }]
+            j.tri(pt.n, pt.ini, 1)
+            continue
+        }
+        if d > 40.0 {
+            let pt = j.carro.partes[5]
+            j.tri(pt.n, pt.ini, 1)
+            continue
+        }
+        if d > 14.0 && !meu {
+            let pt = j.carro.partes[3]
+            j.tri(pt.n, pt.ini, 1)
+            continue
+        }
+        for k in 0..2u64 {
+            let pt = j.carro.partes[k]
+            j.tri(pt.n, pt.ini, 1)
+        }
+        let pt = j.carro.partes[2]
+        let casco = lugar(v.x, v.y, v.z, v.yaw, v.pitch, v.roll)
+        for k in 0..4u64 {
+            let esq: f32 = if k % 2 == 0 { 1.0 } else { -1.0 }
+            let frente = k < 2
+            let lx = esq * (if frente { 0.652f32 } else { 0.64f32 })
+            let lz: f32 = if frente { 1.267 } else { -1.133 }
+            let vira = (if frente { v.volante } else { 0.0f32 }) + (if esq < 0.0 { 3.14159265f32 } else { 0.0f32 })
+            placa.Gl.um4(j.p.carro.um, vezes(casco, lugar(lx, 0.322, lz, vira, 0.0f32 - v.roda * esq, 0.0)))
+            j.tri(pt.n, pt.ini, 1)
+        }
+    }
+}

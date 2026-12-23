@@ -1,6 +1,6 @@
 // Focus hatch de quatro portas (segunda geração, a vendida aqui de 2008 a 2013): a pele do carro como campo implícito. Medidas reais: 4,35 x 1,84 x 1,50 m, entre-eixos 2,64 m.
 // Mesma receita do Gol: cada vista vira uma curva e o carro é o encontro suave delas.
-import { spline, suave, mix, implicita, poli } from './geo.js';
+import { spline, suave, mix, implicita, poli, M4 } from './geo.js';
 export const EIXO = { zd: 1.24, zt: -1.40, r: .316, xd: .768, xt: .768 };
 export const ARCO = { d: { z: 1.243, y: .318, r: .356 }, t: { z: -1.405, y: .322, r: .358 } };
 // curva por pontos, reta para fora das pontas
@@ -41,3 +41,5 @@ function pele(p, choque) {
   return f;
 }
 export const S = implicita(p => pele(p, 0)), SC = implicita(p => pele(p, 1)), choque = p => p[2] > ARCO.d.z ? p[1] - linhaF(p[2]) : p[2] < -1.45 ? p[1] - linhaT(p[0], p[2]) : 1, SR = implicita(p => pele(p, choque(p) < 0)); // carroceria, para-choques e as duas juntas (só para lançar raios)
+// retrovisor de fora, no lado s: a capa e, preso nela, o plano do vidro (olha para -z)
+export const CAPA = s => M4([s * .975, 1.016, .612], [.02, s * .14, s * .03]), ESPELHO = s => CAPA(s).multiply(M4([s * .004, .005, -.0555], [0, s * .07, 0]));

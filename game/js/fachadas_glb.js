@@ -2,8 +2,7 @@
 // que aqui viram uma malha só por nível. O mapa de cada prédio guarda sombra de canto (R), escorrido (G) e encardido (B). O vidro continua no material antigo, com a luz da noite.
 import { THREE, std, U } from './core.js'; import { glb } from './veg_glb.js'; import { porte } from './porte.js'; import { maciça } from './corpo.js';
 let ARQ, MAT, LM; const VIVAS = [];
-// o arquivo vem comprimido (gzip): abre aqui e entrega ao leitor comum por um endereço temporário
-export const carregaFachadas = async () => { const r = await fetch(new URL('../arv/fachadas.bin', import.meta.url)); if (!r.ok) throw Error('fachadas.bin ' + r.status); const u = URL.createObjectURL(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).blob()); ARQ = await glb(u); URL.revokeObjectURL(u); };
+export const carregaFachadas = async () => { ARQ = await glb(new URL('../arv/fachadas.bin', import.meta.url)); };
 export const fachada = n => ARQ?.extras[n];
 function material() {
   const N = Object.keys(ARQ.extras), T = ARQ.img[N[0]].width, d = new Uint8Array(T * T * 4 * N.length), c = new OffscreenCanvas(T, T).getContext('2d', { willReadFrequently: true });

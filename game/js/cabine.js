@@ -9,6 +9,7 @@ const ESTILO = {
   fusca: { fundo: '#0b0c0b', tinta: '#e9e6d6', luz: 0x9fd0a0, pont: 0xe9e6d6, fonte: '600 %px "Helvetica Neue",Arial,sans-serif' },
   mini: { fundo: '#0b0c0b', tinta: '#e9e6d6', luz: 0x9fd0a0, pont: 0xe9e6d6, fonte: '600 %px Arial,sans-serif' },
   gol: { fundo: '#101113', tinta: '#eceae2', luz: 0x86d89a, pont: 0xf0480c, fonte: '700 %px Arial,sans-serif' },
+  focus: { fundo: '#0a0b0d', tinta: '#f1f2f2', luz: 0xff4a2a, pont: 0xff3a12, fonte: '600 %px Arial,sans-serif' },
   p307: { fundo: '#e4e5e1', tinta: '#1b1c1f', luz: 0xff9a4a, pont: 0xd4200c, fonte: '700 %px Arial,sans-serif' },
   sandero: { fundo: '#0d0e10', tinta: '#eceeef', luz: 0xff7a48, pont: 0xf1f1ec, fonte: '700 %px Arial,sans-serif', limpo: 1 }
 };
@@ -90,5 +91,11 @@ export class Cabine {
     }
     R.setRenderTarget(rq); R.shadowMap.autoUpdate = sa; W.upTerrain(cam.position, fr);
   }
+}
+// O veículo de quem joga é pintado antes do mundo: o que ele tapa (de dentro, meia tela) nem chega a ser calculado. A imagem é a mesma, só muda a ordem.
+let frente = null, pintadas = [];
+export function primeiro(v) {
+  if (frente === v) return; for (const o of pintadas) o.renderOrder = 0; pintadas = []; frente = v;
+  v?.m.g.traverse(o => { if (o.isMesh && !o.renderOrder && ![].concat(o.material).some(m => m.transparent)) { o.renderOrder = -.5; pintadas.push(o); } });
 }
 const cantos = m => { const r = Math.min(m.w, m.h) * .35, o = []; for (const [sx, sy, a0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let i = 0; i <= 5; i++) { const a = (a0 + i / 5) * PI / 2; o.push([(sx * (m.w - r) + cos(a) * r) / m.w, (sy * (m.h - r) + sin(a) * r) / m.h]); } return o; };

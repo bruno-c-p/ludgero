@@ -1,12 +1,12 @@
 // Árvores modeladas no Blender (game/arv/*.bin, que são GLB com outro nome): lê o arquivo, monta os três níveis e os materiais que entram no lugar do tipo antigo em veg.js.
-import { THREE, U } from './core.js'; import { folha } from './veg_luz.js';
+import { THREE, U, gunzip } from './core.js'; import { folha } from './veg_luz.js';
 // tipo de veg.js -> arquivo, escala que deixa o tamanho igual ao do tipo antigo, raio do tronco e ganho de cor da folha
 const LISTA = { rua: { arq: 'sibipiruna', k: .8, raio: .24, ganho: 1.25 }, jeriva: { arq: 'jeriva', k: 1, h: 10.4, raio: .17, ganho: 1.25 },
   ligustro: { arq: 'arvores', no: 'ligustro_', k: .8, raio: .17, ganho: 1.25 }, platano: { arq: 'arvores', no: 'platano_', k: .76, raio: .2, ganho: 1.25 }, figueira: { arq: 'arvores', no: 'figueira_', k: 1.15, raio: .8, ganho: 1.3 }, extremosa: { arq: 'arvores', no: 'extremosa_', k: .9, raio: .16, ganho: 1.15 } };
 const PRONTAS = {};
 const TIPO = { 5126: Float32Array, 5123: Uint16Array, 5125: Uint32Array, 5121: Uint8Array, 5120: Int8Array, 5122: Int16Array }, NC = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 export async function glb(url) {
-  const r = await fetch(url); if (!r.ok) throw Error(url + ' ' + r.status); const b = await r.arrayBuffer(), d = new DataView(b), n = d.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, n))), o = 28 + n;
+  const b = (await gunzip(url)).buffer, d = new DataView(b), n = d.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, n))), o = 28 + n;
   const ler = i => { const a = J.accessors[i], v = J.bufferViews[a.bufferView], T = TIPO[a.componentType], c = NC[a.type], ini = o + (v.byteOffset || 0) + (a.byteOffset || 0), tam = a.count * c, passo = v.byteStride; let q; if (passo && passo !== c * T.BYTES_PER_ELEMENT) { q = new T(tam); for (let k = 0; k < a.count; k++) q.set(new T(b.slice(ini + k * passo, ini + k * passo + c * T.BYTES_PER_ELEMENT)), k * c); } else q = new T(b.slice(ini, ini + tam * T.BYTES_PER_ELEMENT)); return new THREE.BufferAttribute(q, c, !!a.normalized); };
   const img = await Promise.all(J.images.map(async q => { const v = J.bufferViews[q.bufferView]; return createImageBitmap(new Blob([new Uint8Array(b, o + (v.byteOffset || 0), v.byteLength)], { type: q.mimeType }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }));
   return { extras: J.extras, nos: Object.fromEntries(J.nodes.map(q => [q.name, J.meshes[q.mesh].primitives[0]])), ler, img: Object.fromEntries(J.images.map((q, i) => [q.name, img[i]])) };

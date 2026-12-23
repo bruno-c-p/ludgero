@@ -95,7 +95,7 @@ function draw() { if (cab.v && post.lotes) cab.espelhos(R, sc, cam, fr); else if
 // Desenha o menu e a primeira vista do jogo ainda atrás da tela de carregar, e espera a placa terminar: ela só recebe as malhas e apronta os programas no primeiro desenho, e isso travava o jogo quase um segundo logo depois do botão
 async function placa() { const gl = R.getContext(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), t = performance.now(); gl.flush(); while (performance.now() - t < 8000 && gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED) await new Promise(r => setTimeout(r, 4)); gl.deleteSync(f); }
 async function esquenta(aq) {
-  frame0(); await placa(); if (!rede.olhou) I.yaw = Math.atan2(LM.igreja.x - P.x, LM.igreja.z - P.z); state = 'play'; camera(.001); life.pombos.update(0, cam); frame0(); aq.passa(); state = 'menu'; cp = null; await aq.pronto(); aq.texturas(); await placa(); menuCam(0); frame0(); await placa();
+  frame0(); await placa(); if (!rede.olhou) I.yaw = Math.atan2(LM.igreja.x - P.x, LM.igreja.z - P.z); state = 'play'; camera(.001); life.pombos.update(0, cam); frame0(); aq.passa(); state = 'menu'; cp = null; await aq.pronto(); aq.texturas(); aq.ensaia(); await aq.pronto(); await placa(); menuCam(0); frame0(); await placa();
 }
 function frame0() { visuals(.001); veg.update(cam.position, true); vePraca(cam.position.x, cam.position.z); veIgreja(cam.position); draw(); }
 function sim(dt) {

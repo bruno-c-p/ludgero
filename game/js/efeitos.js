@@ -21,7 +21,7 @@ export const CONTATO = `if(uCt>.5&&z<70.){float fs=1.-clamp(c4.a,0.,1.);if(fs>.0
 export const ESP_PARS = `uniform highp sampler2D uEc; uniform mat4 uEm; uniform vec4 uEs; // cor e distância do quadro anterior, em meia resolução, numa imagem só: o material já usa quase as 16 permitidas
  uniform float uEl; float eD_=1e3; // até onde o raio foi
 vec4 espelha(vec3 p,vec3 r,float ru,float d,float nv){ // nv: quanto a superfície encara a câmera. Rasante, um ponto da imagem guardada cobre metros de chão, e sem essa folga a água acerta a si mesma em pontinhos
-  vec3 h=fract(vec3(52.9829189,31.17,71.31)*fract(dot(floor(gl_FragCoord.xy*.5)+uSor*5.588238,vec2(.06711056,.00583715)))+vec3(.25,.5,.75)*dot(mod(floor(gl_FragCoord.xy),2.),vec2(1.,2.))); /* os quatro pontos que vizinhos() junta sorteiam cada um a sua quarta parte */ r=normalize(r+(h-.5)*ru*ru*1.1);
+  vec3 h=fract(vec3(52.9829189,31.17,71.31)*fract(dot(floor(gl_FragCoord.xy*.5)+uSor*5.588238,vec2(.06711056,.00583715)))+vec3(.25,.5,.75)*dot(mod(floor(gl_FragCoord.xy)+vec2(uSor,floor(uSor*.5)),2.),vec2(1.,2.))); /* os quatro pontos que vizinhos() junta sorteiam cada um a sua quarta parte */ r=normalize(r+(h-.5)*ru*ru*1.1);
   float fo=d*1.3/(uEs.w*max(nv,.02)),s=.06+d*.006+fo*.6,a=0.; s*=.75+.5*h.x;
   for(int i=0;i<ESP_N;i++){ vec4 k=uEm*vec4(p+r*s,1.); if(k.w<.1) break; vec2 w=k.xy/k.w*.5+.5; if(w.x<0.||w.y<0.||w.x>1.||w.y>1.) break;
     float e=k.w-texelFetch(uEc,ivec2(w*uEs.zw),0).a;

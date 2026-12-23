@@ -30,6 +30,7 @@
 ## 0.3.0 (22/12/2026)
 
 **Veículos**
+- Focus 2013: hatch de quatro portas com quatro lugares, em seis cores. O melhor de curva e de freio, mas sai devagar e raspa na guia. Fica estacionado perto da praça, anda no trânsito e vem com o código FOCUS.
 - Opala 78 cupê: quatro cilindros e tração traseira. Fica estacionado perto da praça, anda no trânsito e vem com o código OPALA.
 - Moto nova: XRE 300 2016, vermelha, branca ou preta, com painel digital que funciona, som próprio, piloto e garupa. Anda no trânsito, tem uma parada ao lado da praça e vem com o código XRE.
 - Dá para dar grau com moto e bicicleta: segura Shift e acelera, equilibra no W e no S, e raspa a rabeta soltando faísca. Passou do ponto, cai. Funciona com amigo na garupa e aparece igual na tela de todo mundo.

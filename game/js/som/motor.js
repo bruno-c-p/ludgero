@@ -19,6 +19,8 @@ export const TIPOS = {
   sandero: { cil: 4, amp: [1, .98, .99, .97], desl: [0, .001, -.001, .001], cano: [6.3, 6.8], larg: .10, corte: [480, 1520, .20], tique: [.065, 3700], sopro: .03, ronco: [97, 5], bico: [480, 4], rasga: .75 },
   // Peugeot 307: 2.0 de 16 válvulas. Pulsos iguais e lenta macia, abafador maior que o do Gol; acima de meio giro a admissão aparece e o som fica cheio e mais aberto
   p307: { cil: 4, amp: [1, .98, .99, .97], desl: [0, .001, -.001, .001], cano: [8.4, 8.8], larg: .10, corte: [390, 1650, .21], tique: [.03, 3600], sopro: .035, ronco: [96, 5], bico: [470, 4], rasga: .7 },
+  // Focus: 2.0 de comando duplo, todo em alumínio. Mais liso e abafado que o Gol, com o assobio da admissão no lugar do estalo do escape
+  focus: { cil: 4, amp: [1, .985, .99, .98], desl: [0, .001, -.0005, .001], cano: [8.6, 9.4], larg: .10, corte: [340, 1500, .15], tique: [.022, 3900], sopro: .045, ronco: [96, 5], bico: [470, 2.6], rasga: .62 },
   // Opala: 151 de 2,5 litros. Quatro cilindros grandes e lentos, comando no bloco com tucho batendo, cano comprido: mais grave e mais áspero que os outros dois
   opala: { cil: 4, amp: [1, .88, .97, .84], desl: [0, .005, -.004, .006], cano: [9.0, 10.1], larg: .135, corte: [390, 1150, .16], tique: [.10, 1750], sopro: .04, ronco: [66, 8.5], bico: [330, 4.5], rasga: 1 },
   // moto: um cilindro só de 150 cc, estalado, com a corrente de comando zunindo

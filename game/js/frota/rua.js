@@ -33,7 +33,7 @@ function monta(R, ceu, tam) {
 }
 // ceu: a abóbada que o mapa de ambiente já usa; sol (direção), luz (cor vezes força), alto (cor do céu), noite de 0 a 1, brilho = environmentIntensity da cena
 export function refazRua(R, ceu, sol, luz, alto, noite, brilho, tam = 256) {
-  if (!cena) monta(R, ceu, tam); const u = anel.material.uniforms; u.uS.value.copy(sol); u.uL.value.copy(luz); u.uA.value.copy(alto).multiplyScalar(.55); u.uN.value = noite; luzes.visible = noite > .3;
+  if (!cena) { const v = R.getRenderTarget(); monta(R, ceu, tam); cubo.update(R, cena); R.setRenderTarget(v); } /* a primeira volta sai com as luzes da noite: elas estreavam com o jogo andando, ao anoitecer */ const u = anel.material.uniforms; u.uS.value.copy(sol); u.uL.value.copy(luz); u.uA.value.copy(alto).multiplyScalar(.55); u.uN.value = noite; luzes.visible = noite > .3;
   const v = R.getRenderTarget(), x = R.xr.enabled; cubo.update(R, cena); const rt = pm.fromCubemap(alvo.texture, env ? pm.meu : null); pm.meu = rt; env = rt.texture; R.setRenderTarget(v); R.xr.enabled = x; brilhoRua(brilho);
 }
 export function brilhoRua(b) { forca = b; for (const w of usam) { const m = w.deref(); m ? poe(m) : usam.delete(w); } }

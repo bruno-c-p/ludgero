@@ -2,6 +2,12 @@
 
 ## Próxima versão
 
+**Cidade**
+- Ruas com a largura medida na cidade real, cada uma com sua calçada, pintura, lado dos postes e vagas (347 trechos).
+- Nove quadras do centro modeladas no Blender, casa por casa: Rua 12 de Junho (duas), Padre Roher, Henrique Buss, Nicolau Gesing, Bernardo Phillippi, Padre Auling, Trombock e SC-108 na saída da ponte.
+- Bernardo Phillippi volta a ser calçada, sem asfalto.
+- Carro no trânsito anda mais perto do meio onde há vaga dos dois lados.
+
 ## 0.3.0 (22/12/2026)
 
 **Veículos**

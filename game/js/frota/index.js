@@ -7,11 +7,7 @@ import { THREE, U, hook, gunzip, marca } from '../core.js'; import { FROTA, daRu
 export { FROTA, ELENCO, elenco, daRua, eMoto } from './catalogo.js';
 export const NIVEL = { detalhe: 7, rua: 27, longe: 70 }; // metros em que cada malha cede a vez à mais leve
 const VP = 'attribute vec4 aP; varying vec4 vP; varying vec3 vCar; varying vec4 vCor;', VB = 'vP=aP; vCar=position; vCor=aCor;';
-<<<<<<< HEAD
-const FP = `varying vec4 vP; varying vec3 vCar; varying vec4 vCor; uniform vec3 uC,uC2; uniform float uBr,uHL,uRe,uDmg,uSi,uIda,uMet; uniform vec2 uPi; uniform vec3 uLcd,uMo; uniform float uRel; uniform vec4 uPlaca; uniform sampler2D uPlacas; uniform vec3 uCab; uniform highp sampler3D uRuido;
-=======
-const FP = `varying vec4 vP; varying vec3 vCar; varying vec4 vCor; uniform vec3 uC,uC2; uniform float uBr,uHL,uRe,uDmg,uSi,uIda,uMet; uniform vec2 uPi; uniform vec3 uLcd,uMo; uniform vec4 uPlaca; uniform sampler2D uPlacas; uniform vec3 uCab;
->>>>>>> parent of 1d019b1 (Ruído dos veículos lido de uma textura pronta em vez de calculado por ponto)
+const FP = `varying vec4 vP; varying vec3 vCar; varying vec4 vCor; uniform vec3 uC,uC2; uniform float uBr,uHL,uRe,uDmg,uSi,uIda,uMet; uniform vec2 uPi; uniform vec3 uLcd,uMo; uniform float uRel; uniform vec4 uPlaca; uniform sampler2D uPlacas; uniform vec3 uCab;
 float R=.5,Me=0.,CC=0.; vec3 Em=vec3(0.);
 float ch_(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float cn_(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(ch_(i),ch_(i+vec3(1,0,0)),f.x),mix(ch_(i+vec3(0,1,0)),ch_(i+vec3(1,1,0)),f.x),f.y),mix(mix(ch_(i+vec3(0,0,1)),ch_(i+vec3(1,0,1)),f.x),mix(ch_(i+vec3(0,1,1)),ch_(i+vec3(1,1,1)),f.x),f.y),f.z);}

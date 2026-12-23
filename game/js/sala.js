@@ -16,14 +16,14 @@ export async function ligaMenu({ store, joga, estado }) {
   const marca = () => { for (const b of $('slp').children) { b.classList.toggle('on', b.a === av); b.setAttribute('aria-checked', b.a === av); } }; marca();
   const mostra = () => {
     const on = !!rede.on; $('slf').hidden = on; $('sld').hidden = !on; $('slo').hidden = !!convite; $('slv').firstChild.textContent = convite ? `Entrar na sala ${convite}` : 'Criar sala';
-    if (on) { $('slt').textContent = rede.sala; $('sll').value = link(rede.sala); const n = [rede.nome, ...[...rede.amigos.values()].map(a => a.nome)]; $('slq').textContent = `${n.length} de 12`; $('slg').replaceChildren(...n.map(t => Object.assign(document.createElement('span'), { textContent: t }))); }
+    if (on) { $('slt').textContent = rede.sala; $('sll').value = link(rede.sala); const n = [rede.nome, ...[...rede.amigos.values()].map(a => a.nome)]; $('slq').textContent = `${n.length} de 6`; $('slg').replaceChildren(...n.map(t => Object.assign(document.createElement('span'), { textContent: t }))); }
     $('social').classList.toggle('on', on); document.querySelector('.so-pausa').textContent = on ? 'A sala segue rolando' : 'Jogo pausado';
   };
   const entra = async sala => {
     if (ocupado) return; const nome = $('sln').value.replace(/\s+/g, ' ').trim(); if (!nome) { diz('Escolhe um apelido primeiro.'); $('sln').focus(); return; } if (!sala) { diz('Esse código não parece certo. Confere o link com quem te mandou.'); $('slc').focus(); return; }
     ocupado = 1; store.set('nome', nome); diz('Entrando na sala…'); veste();
     try { await rede.entra(sala, nome, av); history.replaceState(null, '', link(sala)); convite = sala; diz(''); mostra(); const so = !rede.amigos.size; if (so && estado() === 'menu') { diz('Sala criada. Copia o link, manda pra turma e fecha aqui pra jogar.'); $('slk').focus(); } else { joga(); if (!so) ui.toast(`Tu entrou na sala ${sala}.`); } }
-    catch (e) { rede.sai(); diz({ cheia: 'Essa sala já tem 12 pessoas.', versao: 'Saiu versão nova do jogo. Recarrega a página e entra de novo.' }[e.message] || 'Não consegui entrar na sala. Tenta de novo daqui a pouco.'); }
+    catch (e) { rede.sai(); diz({ cheia: 'Sala cheia: já tem 6 pessoas, que é o máximo. Espera alguém sair e tenta de novo.', versao: 'Saiu versão nova do jogo. Recarrega a página e entra de novo.' }[e.message] || 'Não consegui entrar na sala. Tenta de novo daqui a pouco.'); }
     ocupado = 0;
   };
   $('slf').onsubmit = e => { e.preventDefault(); entra(convite || sorteia()); }; $('sle').onclick = () => entra(codigo($('slc').value)); $('slc').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('sle').click(); } });

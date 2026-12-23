@@ -6,7 +6,9 @@ T.keys.KeyW=T.keys.KeyA=0;const f=T.P.car;T.P.exit(1);T.run(.2);const e=[];if(T.
 T.sky.rain=T.sky.rainT=0;T.U.uWet.value=0;T.sky.hour=21;T.sky.lastE=1e9;T.shot();T.run(1);T.shot();T.shot();return T.cab.brilho[0].emissiveIntensity>.5?'noite ok':'FALHOU painel apagado'
 ---
 const o=[];for(let i=0;i<5;i++){dispatchEvent(new KeyboardEvent('keydown',{code:'KeyC',key:'c'}));T.run(.1);o.push(T.G.dentro|0)}return o.join('')==='00010'?'tecla C ok':'FALHOU tecla '+o
-
+---
+// o interior de cada carro vem da rede: espera chegar antes de entrar
+return import('/js/frota/index.js').then(F=>Promise.all(['p307','sandero','focus','onix'].map(k=>F.pedePerto(k,1)))).then(()=>new Promise(r=>setTimeout(()=>r('interiores prontos'),500)))
 ---
 T.P.exit(1);T.run(.2);T.sky.hour=15.5;const f=T.P,p=new T.Veh('p307',f.x+3,f.z,0);p.keep=1;enter(p);T.setCam(3);T.run(1);T.shot();T.shot();const e=[];if(T.G.dentro!==1)e.push('não entrou no 307');if(T.cab.esp.length!==3)e.push('espelhos '+T.cab.esp.length);if(T.cab.pont.length!==4)e.push('ponteiros '+T.cab.pont.length);return e.length?'FALHOU '+e:'307 ok'
 ---
@@ -15,5 +17,8 @@ T.P.exit(1);T.run(.2);const f=T.P,p=new T.Veh('sandero',f.x+3,f.z,0);p.keep=1;en
 T.P.exit(1);T.run(.2);const f=T.P,p=new T.Veh('focus',f.x+3,f.z,0);p.keep=1;enter(p);T.setCam(3);T.run(1);T.shot();T.shot();const e=[];if(T.G.dentro!==1)e.push('não entrou no Focus');if(T.cab.esp.length!==3)e.push('espelhos '+T.cab.esp.length);if(T.cab.pont.length!==4)e.push('ponteiros '+T.cab.pont.length);return e.length?'FALHOU '+e:'focus ok'
 ---
 T.P.exit(1);T.run(.2);const f=T.P,p=new T.Veh('onix',f.x+3,f.z,0);p.keep=1;enter(p);T.setCam(3);T.run(1);T.shot();T.shot();const e=[];if(T.G.dentro!==1)e.push('não entrou no Onix');if(T.cab.esp.length!==3)e.push('espelhos '+T.cab.esp.length);if(T.cab.pont.length!==2)e.push('ponteiros '+T.cab.pont.length);return e.length?'FALHOU '+e:'onix ok'
+---
+// pede na hora: um interior parado pode sair da memória enquanto os outros rodam
+return import('/js/frota/index.js').then(F=>F.pedePerto('c3',1)).then(()=>new Promise(r=>setTimeout(()=>r('interior pronto'),500)))
 ---
 T.P.exit(1);T.run(.2);const f=T.P,p=new T.Veh('c3',f.x+3,f.z,0);p.keep=1;enter(p);T.setCam(3);T.run(1);T.shot();T.shot();const e=[];if(T.G.dentro!==1)e.push('não entrou no C3');if(T.G.painel!==1)e.push('visor não conta como painel');if(T.cab.esp.length!==3)e.push('espelhos '+T.cab.esp.length);if(T.cab.pont.length!==1)e.push('ponteiros '+T.cab.pont.length);if(!T.cab.lcd)e.push('sem visor');return e.length?'FALHOU '+e:'c3 ok'

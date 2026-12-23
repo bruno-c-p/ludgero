@@ -414,7 +414,14 @@ priv fn estaciona(mut j: Jogo) {
                 let pz = za + dz * t - dx / c * lado * (q.larg / 2.0 + 1.5)
                 if j.m.piso(px, pz) == 1 || j.m.piso(px, pz) == 2 { livre = false }
                 j.cid.paredes.perto(x, z, 2.2, mut j.perto)
-                if !livre || j.perto.len() > 0 { continue }
+                for id in j.perto {
+                    for e in [1.4f32, 0.0f32, -1.4f32] {
+                        let (_, _, f) = j.cid.paredes.l[id.to_u64()].empurra(x + dx / c * e, z + dz / c * e, 1.0)
+                        if f > 0.0 { livre = false }
+                    }
+                }
+                for o in j.carros { if hip(o.x - x, o.z - z) < 6.0 { livre = false } }
+                if !livre { continue }
                 let v = Carrinho { x, z, yaw: std.f32.atan2(dx * lado, dz * lado) , mao: true, cor: TINTAS[(acaso(n, 11) * 7.99).to_u64()], sorte: n.to_u32() }
                 v.assenta(j.m)
                 j.carros.push(v)
@@ -771,6 +778,10 @@ priv fn camera(mut j: Jogo, dt: f32) {
         s = q
     }
     let q = std.f32.max(s, 0.7)
+    let cx = alvo[0] - sy * cp * q
+    let cz = alvo[2] - cy * cp * q
+    let fundo = j.m.altura(cx, cz) + 0.25
+    if j.m.piso(cx, cz) == 6 { fundo = std.f32.max(fundo, j.m.agua(cx, cz) + 0.3) }
     let t = j.tranco * 0.12
-    j.cam = [alvo[0] - sy * cp * q + t * std.f32.sin(j.tempo * 71.0), std.f32.max(alvo[1] - sp * q, j.m.altura(alvo[0] - sy * cp * q, alvo[2] - cy * cp * q) + 0.25) + t * std.f32.sin(j.tempo * 57.0), alvo[2] - cy * cp * q]
+    j.cam = [cx + t * std.f32.sin(j.tempo * 71.0), std.f32.max(alvo[1] - sp * q, fundo) + t * std.f32.sin(j.tempo * 57.0), cz]
 }

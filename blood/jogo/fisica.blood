@@ -219,6 +219,10 @@ priv fn Carrinho.passo(mut c: Carrinho, m: Mundo, p: Paredes, outros: [Carrinho]
         c.vf = c.vx * s + c.vz * co
         c.vl = c.vx * co - c.vz * s
     }
+    if piso == 6 && m.agua(c.x, c.z) > c.y + 0.6 {
+        c.vx *= 1.0f32 - 2.2 * dt
+        c.vz *= 1.0f32 - 2.2 * dt
+    }
     c.yaw += c.yr * dt
     c.x = limita(c.x + c.vx * dt, X0 + 40.0, X0 + 8150.0)
     c.z = limita(c.z + c.vz * dt, Z0 + 40.0, Z0 + 8150.0)
@@ -413,7 +417,10 @@ pub struct Pessoa {
 
 /// `mx`, `mz`: para onde quer ir, no mundo, já com a força de 0 a 1.
 pub fn Pessoa.anda(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: f32, mz: f32, corre: bool, pula: bool, dt: f32, mut perto: Vec<u32>) {
-    let v: f32 = if corre { 7.4 } else { 3.1 }
+    // no fundo do rio nada: a água segura no peito
+    let boia: f32 = if m.piso(p.x, p.z) == 6 { m.agua(p.x, p.z) - 1.3 } else { -9999.0 }
+    let nada = m.pisa(p.x, p.z, p.y + 0.6) < boia && p.y < boia + 0.4
+    let v: f32 = if nada { if corre { 2.9 } else { 1.9 } } else if corre { 7.4 } else { 3.1 }
     let k: f32 = if p.no_ar { 1.5 } else { 11.0 }
     p.vx = chega(p.vx, mx * v, k, dt)
     p.vz = chega(p.vz, mz * v, k, dt)
@@ -439,7 +446,8 @@ pub fn Pessoa.anda(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: 
         let s = w.l[id.to_u64()]
         if s.topo > h && s.topo < p.y + 0.4 && s.empurra(p.x, p.z, 0.05).2 > 0.0 { h = s.topo }
     }
-    if !p.no_ar && pula {
+    if nada { h = std.f32.max(h, boia) }
+    if !p.no_ar && pula && !nada {
         p.vy = 5.4
         p.no_ar = true
     }

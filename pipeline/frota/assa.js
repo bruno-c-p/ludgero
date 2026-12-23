@@ -40,7 +40,7 @@ if (moto) for (const n of [0, 1, 2]) { // moto: perto são quatro peças que se 
   const c = moto(n), X = c.eixo, P = { corpo: c.corpo, garfo: c.garfo, roda: c.roda, rodat: c.rodat }; if (!n) { for (const k in P) poe(k === 'rodat' ? 'roda0t' : k + 0, Object.entries(P[k]), ERRO[0], PESO[0], 1); poe('pezinho', Object.entries(pezinho()), ERRO[1], PESO[1], 0); for (const k in c.extra) poe(k, Object.entries(c.extra[k]), ERRO[0], PESO[0], 1); }
   else poe('inteiro' + n, Object.entries(P).flatMap(([k, m]) => Object.entries(m).map(([a, b]) => [a, k === 'roda' ? anda(b, 0, X.rf, X.zf) : k === 'rodat' ? anda(b, 0, X.rt, X.zt) : b])), ERRO[n], PESO[n], 0);
 } else for (const n of [0, 1, 2]) {
-  const c = carro(n), e = Object.entries(c.corpo), r = Object.entries(c.roda), op = e.filter(x => !TRANSP.includes(x[0])), tr = e.filter(x => TRANSP.includes(x[0])), X = c.eixo;
+  const c = carro(n), e = Object.entries(c.corpo), r = Object.entries(c.roda), vaza = x => TRANSP.includes(x[0]) || T[x[0]]?.[5] < 1, op = e.filter(x => !vaza(x)), tr = e.filter(vaza), X = c.eixo;
   if (n < 2) { poe('corpo' + n, op, ERRO[n], PESO[n], solta ? 0 : 1, ALIVIO.partes, n); poe('roda' + n, r, (ALIVIO.roda || ERRO)[n], PESO[n]); }
   if (n) poe('inteiro' + n, [...op, ...r.flatMap(([k, m]) => [[X.xd, X.zd], [X.xt, X.zt]].flatMap(([x, z]) => [[k, anda(m, x, X.r, z)], [k, anda(gira(m), -x, X.r, z)]]))], ERRO[n] * (n < 2 ? 2.4 : 1), PESO[n], 0);
   poe('vidro' + n, tr, ERRO[n], PESO[n]);

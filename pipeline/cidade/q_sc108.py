@@ -97,7 +97,9 @@ def balcoes(p): # prédio branco de cinco pisos: sacadas de grade preta com cant
     L, D = p.L, p.D; b = 0xe8e6e1; ap = [3.75 + 2.9 * i for i in range(4)]; H = 15.35
     f = [V_(1.2, .1, 8.0, 2.75, n=5, ramo=1), V_(10.6, .06, 3.6, 2.8, n=3, pf=2, ramo=1), V_(17.9, .06, 4.0, 2.5, n=3, pf=1, ramo=0)]
     for y in ap: f += [J(1.0, y + .95, 1.5, 1.15, n=2, cq=PR, fino=1), J(5.4, y + .05, 3.4, 2.15, n=3, cq=PR, ps=0, fino=1), J(10.8, y + .05, 3.4, 2.15, n=3, cq=PR, ps=0, fino=1), J(15.0, y + .95 if y > 4 else y + 1.5, 1.25, 1.15 if y > 4 else .6, n=2, cq=PR, fino=1), J(17.9, y + .95, 1.35, 1.15, n=2, cq=PR, fino=1), J(20.4, y + .95, 1.35, 1.15, n=2, cq=PR, fino=1)]
-    lat = [J(x, y + .95, 1.4, 1.15, n=2, cq=PR, fino=1) for x in (2, 6.5, 11, 15) for y in ap]; lat = lados(lat); corpo(p, 0, L, -D, 0, H, b, f, lat, lat, lat[:12], suj=.7)
+    lat = [J(x, y + .95, 1.4, 1.15, n=2, cq=PR, fino=1) for x in (2, 6.5, 11, 15) for y in ap]; lat = lados(lat); ld = [J(10.4, .1, 1.3, 3.1, n=1, cq=PR, ps=0, fino=1), J(12.1, .5, 5.2, 2.5, n=5, cq=PR, ps=0, fino=1)]
+    for y in ap: ld += [J(2.2, y + .05, 2.6, 2.15, n=3, cq=PR, ps=0, fino=1), J(5.6, y + .95, 1.3, 1.15, n=2, cq=PR, fino=1)] + lados([J(x, y + .95, 1.35, 1.15, n=2, cq=PR, fino=1) for x in (9.4, 11.2, 14.0, 15.8)])
+    corpo(p, 0, L, -D, 0, H, b, f, ld, lat, lat[:12], suj=.7)
     for y in ap: # sacada: frente reta e canto direito chanfrado voltando para a parede
         T = [(4.6, 0), (4.6, 1.35), (12.0, 1.35), (14.7, .1)]; P_t = lambda h: [(x, h, z) for x, z in T]; p.mat('reboco', b)
         p.corre([(0, y - .22), (0, y + .06)], T, 0, 0); p._p(P_t(y), [(0, 1, 0)] * 4, T, [(0, 1, 2), (0, 2, 3)]); p._p(P_t(y - .22), [(0, -1, 0)] * 4, T, [(0, 2, 1), (0, 3, 2)])
@@ -108,7 +110,22 @@ def balcoes(p): # prédio branco de cinco pisos: sacadas de grade preta com cant
     fx(p, 0x1f2124, 9.0, 14.6, 2.86, 3.5, 0, .14, t='t'); recado(p, 10, 13.4, 3.0, 3.36, .14, 0xb59a5e, 1); telhadinho(p, 1.0, 9.0, 2.95, 0, 1.5, 0x5a5c5e, .3)
     p.mat('grama', 0x86a070); p.cx(14.9, 17.3, -.6, 2.3, .05, .7, .1); planta(p, 'azaleia', 15.4, 1.1, .8); planta(p, 'azaleia', 16.9, 1.1, .7); split(p, 15.4, 2.6, 0); split(p, 16.7, 2.6, 0)
     fx(p, b, 17.4, 17.7, -1, 3.0, 0, 1.0, mt='reboco'); telhadinho(p, 17.5, L + .1, 2.75, 0, 1.5, 0x2b2c30, .4); fx(p, 0x23232b, 18.0, 21.8, 2.25, 2.72, .9, 1.0); recado(p, 18.8, 21, 2.36, 2.62, 1.0, n=1); p.mat('grama', 0x7d9a68); p.cx(L - .9, L + .3, -.6, 1.7, .4, 1.4, .1)
-    with p.lado('d'): telhadinho(p, 12, D, 2.6, 0, 1.6, 0x4a2f2c, .5)
+    with p.lado('d'): # Irmã Teofana: loja em caixa de madeira escura e vidro vinho sobre deck, entrada alta preta e sacadas de canto chanfrado
+        md, vi = 0x3e2f28, 0x5a1f33
+        for y in ap:
+            T = [(.9, 0), (1.9, 1.15), (6.2, 1.15), (7.2, 0)]; p.mat('reboco', b); p.corre([(0, y - .22), (0, y + .06)], T, 0, 0); p._p([(x, y, z) for x, z in T], [(0, 1, 0)] * 4, T, [(0, 1, 2), (0, 2, 3)]); p._p([(x, y - .22, z) for x, z in T], [(0, -1, 0)] * 4, T, [(0, 2, 1), (0, 3, 2)])
+            for (xa, za), (xb, zb) in zip(T, T[1:]):
+                with p.em(mv(xa, 0, za, math.atan2(-(zb - za), xb - xa))): grade_(p, .03, math.dist((xa, za), (xb, zb)) - .03, y + .12, y + 1.02, 0x2a2c2f, -.05, .14, 'v', 2.5, .009)
+            split(p, 8.6, y + .3, 0, longe=1)
+        for i in range(3): p.mat('madeira', (0x7a6250, 0x857060, 0x7a6250)[i]); p.cx(1.0, 9.4 - i * .3, -.6, .15 * (i + 1), 0, 2.35 - i * .3, 0, 'tb')
+        p.mat('madeira', md); p.cx(1.2, 7.0, 3.1, 3.5, 0, 1.6, 0, 't'); p.cx(1.2, 1.5, .45, 3.1, 0, 1.6, 0, 'tcb'); p.cx(6.7, 7.0, .45, 3.1, 0, 1.6, 0, 'tcb'); p.cx(1.5, 6.7, .45, .75, 0, 1.5, 0, 'tb'); p.mat('vitrine', 0xffffff, 7, 5.2, 2.35); 
+        with p.em(mv(0, 0, 1.45)): vitrine_(p, dict(n=4, cq=vi, pf=2, ramo=0), 1.5, .75, 0, 5.2, 2.35)
+        fx(p, 0x17181b, 1.6, 6.6, 3.0, 3.75, 1.6, 1.72); texto(p, 'CENTURIA', 3.35, 3.24, .32, 1.72, 0xe0772a, larg=2.3, e=.015); texto(p, 'MOTOS', 5.5, 3.24, .32, 1.72, 0xe8e6df, larg=1.35, e=.015)
+        fx(p, vi, 7.05, 9.6, .45, 3.3, .02, .1, mt='reboco', t='t'); r = np.random.default_rng(5); p.mat('grama', 0x6f8f4e)
+        for i in range(46): x, y_, k, a = float(r.uniform(7.2, 9.5)), .5 + 2.6 * float(r.uniform(0, 1)) ** 1.6, float(r.uniform(.12, .22)), float(r.uniform(0, 6.3)); c_, s_ = k * math.cos(a), k * math.sin(a); z_ = .12 + float(r.uniform(0, .08)); p.quad((x - c_, y_ - s_, z_), (x + s_, y_ - c_, z_ + .03), (x + c_, y_ + s_, z_), (x - s_, y_ + c_, z_ + .03))
+        p.mat('grama', 0x7d9a68); p.cx(.1, .95, -.6, 1.3, .1, 1.0, .1); fx(p, 0xd9d7d1, 9.9, D - .1, 3.3, 3.5, 0, 1.3, mt='reboco', t='t'); fx(p, 0x2a2c2f, 9.8, 12.0, .02, .1, 0, 1.0, mt='concreto', t='b')
+        with p.em(mv(9.9, 0, 2.0)): p.mat('liso', 0x2a2c2f); p.quad((-.32, .0, .22), (.32, .0, .22), (.32, 1.05, .0), (-.32, 1.05, .0)); p.quad((.32, .0, -.22), (-.32, .0, -.22), (-.32, 1.05, -.02), (.32, 1.05, -.02)); p.mat('liso', 0xe6ae2a); p.quad((-.28, .1, .215), (.28, .1, .215), (.28, .98, .03), (-.28, .98, .03))
+        solido(p, 1.2, 7.0, 0, 1.6, -1, 3.5)
     quatro_aguas(p, 0, L, -D, 0, H + .18, 2.5, .75, 0x8a7065, calhas=0); fx(p, 0xdedbd4, 9, 12.4, H + 1, H + 4.0, -11, -7.6, mt='reboco'); solido(p, 0, L, -D, 0, -4, H)
 VM = 0xb8242c
 def benoit(p): # loja térrea de faixa vermelha alta; o nome fica atrás do poste na referência, por isso não vai escrito

@@ -92,13 +92,27 @@ def terreiro(p, l, c, r, livre): # em volta da casa: cerca de mourão, pomar, ho
 
 # ---------- o sítio ----------
 class Sitio:
-    def __init__(b, nome, C, semente=1, sem=()):
-        b.nome, b.W, b.sem, b.fora = nome, mundo(), semente, set(sem); b.pontos = C
+    def __init__(b, nome, C, semente=1, sem=(), aperta=False):
+        b.nome, b.W, b.sem, b.fora, b.aperta = nome, mundo(), semente, set(sem), aperta; b.pontos = C
+    def bate(b, P, G): # o contorno pega rua, quadra pronta ou vizinho?
+        g = Polygon(P).buffer(0); return g.area < 5 or any(dseg(q, v['P']) < v['w'] / 2 + (v['cal'][0] if v['c'] not in ('service', 'track', 'unknown') and b.W.surf(*q) == 4 else 0) + .1 for v in b.V for q in [*P, P.mean(0)]) or any(y1 > 1 and g.intersection(Polygon(q).buffer(0)).area > 1 for _, q, y0, y1 in b.sol) or any(g.intersection(o['g']).area > 1 for o in G)
+    def encolhe(b, P, G): # o maior pedaço do contorno que cabe no lugar; None se só couber menos de 60%
+        m = np.array(Polygon(P).minimum_rotated_rectangle.exterior.coords)[:4]; e = np.array([m[1] - m[0], m[3] - m[0]]); L = np.linalg.norm(e, axis=1); e = e / L[:, None]; t = (P - m[0]) @ e.T; F = (1, .97, .94, .9, .85, .8, .74, .68, .62)
+        for fx, fz in sorted(((x, z) for x in F for z in F if x * z >= .6), key=lambda f: -f[0] * f[1]):
+            for ax in ((0, .5, 1) if fx < 1 else (0,)):
+                for az in ((0, .5, 1) if fz < 1 else (0,)):
+                    q = m[0] + (t * (fx, fz) + L * (1 - fx, 1 - fz) * (ax, az)) @ e
+                    if not b.bate(q, G): return q
     def faz(b):
         W = b.W; B = np.array([x[3] for x in W.b], float); ids = [int(np.hypot(*(B - q).T).argmin()) for q in b.pontos]; ct = B[ids].mean(0); T, R, sol = gravada(b.nome); b.sol = [s for s in sol if abs(s[1][0] - ct).max() < 260]; V = [v for v in W.vias if len(v['P']) > 1 and v['c'] not in FORA and np.abs(v['P'] - ct).max(1).min() < 900 and dseg(ct, v['P']) < 420]; b.V = V; O = []; tira = []; G = []; fant = None
         for i in ids:
             P = W.planta(W.b[i]); g = Polygon(P).buffer(0)
-            if g.area < 5 or any(dseg(q, v['P']) < v['w'] / 2 + (v['cal'][0] if v['c'] not in ('service', 'track', 'unknown') and W.surf(*q) == 4 else 0) + .1 for v in V for q in [*P, P.mean(0)]) or any(y1 > 1 and g.intersection(Polygon(q).buffer(0)).area > 1 for _, q, y0, y1 in b.sol) or any(g.intersection(o['g']).area > 1 for o in G): continue
+            if b.bate(P, G):
+                if not b.aperta or g.area < 5: continue
+                if sum(g.intersection(Polygon(q).buffer(0)).area for _, q, y0, y1 in b.sol if y1 > 1) > .3 * g.area: tira.append(i); continue # já tem construção nova no lugar: só sai a caixa antiga
+                P = b.encolhe(P, G)
+                if P is None: continue
+                g = Polygon(P).buffer(0)
             q = P.mean(0); v = min(V, key=lambda v: dseg(q, v['P']), default=None); m = np.array(g.minimum_rotated_rectangle.exterior.coords); e = sorted((float(np.hypot(*(m[1] - m[0]))), float(np.hypot(*(m[2] - m[1])))))
             G.append(dict(i=i, P=P, g=g, q=q, r=W.b[i], c=e[0], L=e[1], A=g.area, est=dseg(q, v['P']) if v else 99, v=v))
         for o in G: # a casa de cada terreiro: a que tem tamanho de casa e está mais perto da estrada
@@ -149,6 +163,11 @@ def planeja(lado=330.):
     W = mundo(); T = np.array([t[:2] for q in json.load(open(JOGO + 'arv/q/lista.json')) if q and not q['nome'].startswith('b_sitio') for t in q['tira']]); B = np.array([b[3] for b in W.b], float); I = np.array([i for i, p in enumerate(B) if np.hypot(*(T - p).T).min() > 2.5 and np.hypot(p[0] - 60, p[1]) > 260]); c = fcluster(linkage(B[I], 'complete'), lado, 'distance'); C = [I[c == k] for k in np.unique(c)]; C.sort(key=lambda g: float(np.hypot(*B[g].mean(0))))
     for n, g in enumerate(C, 1): open(f'q_b_sitio{n}.py', 'w').write(f'from rural import *\nS = Sitio(__name__, {[[round(float(v), 1) for v in B[i]] for i in g]}, semente={n})\nTIRA, OBRAS = S.faz()\n')
     print(len(C), 'sítios', len(I), 'construções')
+def resto(lado=300.): # o que ficou de fora de todas as quadras: encolhe para caber, ou só tira a caixa antiga que está embaixo de construção nova
+    from scipy.cluster.hierarchy import fcluster, linkage
+    W = mundo(); T = np.array([t[:2] for q in json.load(open(JOGO + 'arv/q/lista.json')) if q and not q['nome'].startswith('b_resto') for t in q['tira']]); B = np.array([b[3] for b in W.b], float); I = np.array([i for i, p in enumerate(B) if np.hypot(*(T - p).T).min() > 2.5 and np.hypot(p[0] - 60, p[1]) > 260]); c = fcluster(linkage(B[I], 'complete'), lado, 'distance'); C = [I[c == k] for k in np.unique(c)]; C.sort(key=lambda g: float(np.hypot(*B[g].mean(0))))
+    for n, g in enumerate(C, 1): open(f'q_b_resto{n}.py', 'w').write(f'from rural import *\nS = Sitio(__name__, {[[round(float(v), 1) for v in B[i]] for i in g]}, semente={n + 500}, aperta=True)\nTIRA, OBRAS = S.faz()\n')
+    print(len(C), 'grupos', len(I), 'construções')
 def confere_(nome): # avisos de lugar e peso, sem Blender
     import importlib; Q = importlib.import_module(nome); S = Q.S; W = S.W; A = []; C = []; tri = vert = 0
     for o in Q.OBRAS:
@@ -166,4 +185,4 @@ def gera(nomes): # confere, tira o que não cabe, monta e anota uma linha por s�
         except Exception as e: print(json.dumps(dict(q=n, erro=repr(e)[:200])), flush=True); continue
         if A: s = open(n + '.py').read(); fora = sorted({a[1] for a in A}); open(n + '.py', 'w').write(s.replace(')\nTIRA', f', sem={fora!r})\nTIRA', 1) if ', sem=' not in s else s)
         q = subprocess.run([sys.executable, 'monta.py', n], capture_output=True, text=True, env=dict(os.environ, SEMLISTA='1')); print(json.dumps(dict(q=n, monta=(q.stdout.strip().split('\n') or [''])[-1] if not q.returncode else q.stderr[-300:], falhou=q.returncode), ensure_ascii=False), flush=True)
-if __name__ == '__main__': planeja(*map(float, sys.argv[2:])) if sys.argv[1] == 'planeja' else gera(sys.argv[2:]) if sys.argv[1] == 'gera' else [confere_(n) for n in sys.argv[2:]]
+if __name__ == '__main__': planeja(*map(float, sys.argv[2:])) if sys.argv[1] == 'planeja' else resto() if sys.argv[1] == 'resto' else gera(sys.argv[2:]) if sys.argv[1] == 'gera' else [confere_(n) for n in sys.argv[2:]]

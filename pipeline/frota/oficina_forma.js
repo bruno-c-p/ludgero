@@ -14,10 +14,12 @@ const mistura = (a, ra, b, rb, c, rc, l = .05) => { const m = Math.max(a, b, c),
 export function criaForma(D) {
   const { k, EIXO, hatch, relevo } = D, c = {}; for (const n in D.P) c[n] = fn(D.P[n]); const { W, G, Pb, Pc, cin, topo, teto, frente, tras, brisa, vigia } = c, zm = (EIXO.zd + EIXO.zt) / 2, zb = brisa(cin(.8)), zv = vigia(cin(-1.2));
   const curva = n => { const a = k[n + '2'] || 0, b = k[n + '4'] || 0; return x => { x = Math.abs(x); return a * x * x + b * x ** 4; }; }, cc = curva('c'), cm = curva('m'), cf = curva('f'), cr = curva('r'), ct = curva('t'), cb = curva('b'), cv = curva('v');
-  const lado = (y, z) => mix(W(y) + Pb(z), G(y) + Pc(z), suave(cin(z) - k.sc, cin(z) + k.sc, y));
+  // meia largura da cabine: nasce da largura da lataria na cintura (nunca mais larga que ela) e só depois segue a curva própria, senão a troca vira um degrau
+  const cabine = (y, z) => { const ci = cin(z), d = W(ci) + Pb(z) - G(ci) - Pc(z); return G(y) + Pc(z) + Math.min(0, d - .002) * suave(ci + .30, ci, y); };
+  const lado = (y, z) => mix(W(y) + Pb(z), cabine(y, z), suave(cin(z) - k.sc, cin(z) + k.sc, y));
   const pele = p => {
     const x = Math.abs(p[0]), [, y, z] = p, at = suave(zm + .3, zm - .3, z), ci = cin(z), zona = suave(zb + .28, zb - .02, z) * (hatch ? 1 : suave(zv - .30, zv + .02, z)), cab = suave(ci - k.sc, ci + k.sc, y) * zona; // fora da cabine o lado é um só
-    const L = (x - mix(W(y) + Pb(z), G(y) + Pc(z), cab)) * mix(1, .95, cab);
+    const L = (x - mix(W(y) + Pb(z), cab ? cabine(y, z) : 0, cab)) * mix(1, .95, cab);
     const C = (y - topo(z) + mix(cc(x), cm(x), at)) * incl(topo, z), F = (z - frente(y) + cf(x)) * incl(frente, y), R = (tras(y) + cr(x) - z) * incl(tras, y);
     const T = y - teto(z) + ct(x), B = (z - brisa(y) + cb(x)) * incl(brisa, y), V = (vigia(y) + cv(x) - z) * incl(vigia, y);
     let cima = smax(T, B, k.tb), baixo = smax(C, F, k.cf); if (!hatch) { cima = smax(cima, V, k.tv); baixo = smax(baixo, R, k.mr); }

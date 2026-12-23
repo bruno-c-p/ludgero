@@ -22,7 +22,7 @@ function material(k) {
 }
 export function poeIgreja(scene, m, q) {
   const M = PARTES.map(material), [perto, medio] = ['perto', 'medio'].map(n => { const o = new THREE.Mesh(umaGeo(ARQ, PARTES.map(k => `igreja_${n}_${k}`)), M); o.name = 'igreja_' + n; o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.matrix.copy(m); o.updateMatrixWorld(true); scene.add(o); return o; });
-  maciça(perto); perto.visible = false; V = { perto, medio, i: m.clone().invert(), per: [22, 40, 60][q] }; ARQ = null;
+  maciça(perto); perto.visible = false; V = { perto, medio, i: m.clone().invert(), per: [22, 40, 60][q] }; ARQ.fecha(); ARQ = null;
 }
 const P = new THREE.Vector3();
 export function veIgreja(c) { if (!V) return; P.copy(c).applyMatrix4(V.i); const d = Math.hypot(Math.max(0, Math.abs(P.x) - 25), Math.max(0, P.z - 13, -56 - P.z), Math.max(0, P.y - 16)); V.perto.visible = d < V.per; V.medio.visible = !V.perto.visible; }

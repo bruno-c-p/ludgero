@@ -27,7 +27,7 @@ export function poePraca(scene, L, q) {
     if (!v.cai) continue; v.s ||= S.cortes.map((_, i) => { const m = new THREE.InstancedMesh(v.b.geometry, v.b.material, v.it.length); m.castShadow = true; m.frustumCulled = m.matrixAutoUpdate = false; if (v.dep) m.customDepthMaterial = v.dep; m.onBeforeRender = () => { m.count = 0; }; m.onBeforeShadow = (r, o, k, sc) => { m.count = sc === S.getCamera(i) ? m.ult.length : 0; }; scene.add(m); return m; }); // sombra: uma lista por cascata, sempre com a peça média
     v.s.forEach((m, i) => { LA.length = 0; for (const o of v.it) if (S.cabe(i, o.x, o.y, o.z, o.r)) LA.push(o); poe(m, LA); }); } });
 }
-let ux = 1e9, uz = 0;
+let ux = 1e9, uz = 0; export const fechaPraca = () => { ARQ?.o.fecha(); ARQ?.c.fecha(); ARQ = null; };
 export function vePraca(x, z) {
   if (Math.hypot(x - ux, z - uz) < 1.5) return; ux = x; uz = z;
   for (const v of VIVAS) for (const o of v.it) o.p = Math.hypot(o.e[12] - x, o.e[14] - z) < v.per;

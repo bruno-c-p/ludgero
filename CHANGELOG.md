@@ -5,6 +5,8 @@
 **Visual**
 - Borrão de movimento de verdade, sombra de contato debaixo de pneu e sapato, reflexo do que está na tela em vidro, lataria, água e rua molhada, feixe de sol no ar e vista que se acostuma ao claro e ao escuro. `?sem=contato,reflexo,ar,borrao,olho` desliga cada um.
 - Os quadros se juntam no tempo no computador: borda, fio e folha não piscam. `?junta=0` volta ao jeito antigo.
+- Noite mais escura, chuva em riscos finos, reflexo do rio e das poças sem pontinhos, serra com relevo de verdade, capim no barranco do rio e grama até mais longe nos canteiros.
+- Nas ruas em volta da praça param carros variados; na praça continuam só os Fuscas.
 
 **Drone**
 - Z solta um drone: o boneco tira, ergue na mão e solta, e a câmera vai junto. WASD voa, o mouse olha, Espaço sobe, Q desce, Shift acelera e C troca para a lente dele. Z de novo chama de volta para a mão.

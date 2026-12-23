@@ -48,6 +48,7 @@ export async function medir(T, frame, carga) {
   T.resume(); T.ui.toggleMap(false);
   for (const [nome, x, z, yaw, hora] of CENAS) { if (!quer(nome)) continue;
     caixa.textContent = 'Medindo: ' + nome; poe(x, z, yaw, hora); const c = S.cenas[nome] = {}; if (novas.has(nome)) c.quadras = await assenta(); c.jogo = await roda(() => frame(1 / 60)); c.chamadas = so(); c.desenho = await roda(T.desenha);
+    if (gl.qs) { const M = {}; gl.tempos = t => { (M['tudo na placa'] ||= []).push(t.tudo); const s = {}; for (const [n, v] of t.passes) s[n] = (s[n] || 0) + v; for (const n in s) (M[n] ||= []).push(s[n]); }; for (let i = 0; i < 20; i++) { T.desenha(); await espera(); await respira(); } gl.tempos = null; c.passes = Object.fromEntries(Object.entries(M).map(([n, l]) => [n, med(l)])); } // ?gpu=tempos: quanto a placa leva em cada passe
     if (!qs.has('rapido')) for (const v in VAR) { if (qs.has('cortes') && !(v in CORTES)) continue; VAR[v][0](); c[v] = await roda(T.desenha, Math.max(1, N >> 1)); VAR[v][1](); }
   }
   for (const [nome, x, z, yaw, hora] of [['andando dia', 41, 48, -.84, 15], ['andando noite', 41, 48, -.84, 22]]) { if (!quer(nome)) continue; caixa.textContent = 'Medindo: ' + nome; poe(x, z, yaw, hora); T.keys.KeyW = T.keys.ShiftLeft = 1; S.cenas[nome] = { jogo: await roda(() => frame(1 / 60), N * 6) }; T.keys.KeyW = T.keys.ShiftLeft = 0; }

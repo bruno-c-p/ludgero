@@ -340,10 +340,7 @@ def margem(sem, plantas, mato=0): # grama e terra no lugar da calçada, capim e 
         for i in range(round(L / 1.5)): planta(p, 'tufo', float(g.uniform(.3, L - .3)), float(np.interp(L / 2, *zip(*l.p))) - float(g.uniform(1.6, 5.5)), round(float(g.uniform(.6, 1.2)), 2))
         for t, x, z, s in plantas: planta(p, t, x * L, z, s, 1)
     return f
-def lombada(p): # lombada baixa com faixas amarelas e a placa
-    L = p.L; pf = [(0, .05), (-.4, .11), (-.85, .135), (-1.3, .11), (-1.7, .05)]; n = 8; w = L / n
-    for i in range(n): p.mat('liso' if i % 2 else 'concreto', 0xc79a2e if i % 2 else 0x4f4e4c); p.fita(np.array([[(x, y, z) for z, y in pf] for x in (i * w, (i + 1) * w)]), [0, w], [0, .4, .85, 1.3, 1.7], lisoj=1)
-def placalomb(p):
+def placalomb(p): # a lombada em si é do jogo: game/js/lombadas.js
     p.mat('zinco', 0x9a9da0); p.tubo([(0, -.4, 0), (0, 2.6, 0)], .03, 6)
     with p.em(mv(0, 2.35, .04) @ giro(math.pi / 4)): fx(p, 0x26282a, -.3, .3, -.3, .3, -.01, .004); fx(p, 0xd3a326, -.27, .27, -.27, .27, .004, .01, t='t')
     p.mat('liso', 0x1c1d1f); t = np.linspace(0, math.pi, 7); A = [(-.2, 2.28, .056)] + [(.13 * math.cos(math.pi - a), 2.28 + .1 * math.sin(a), .056) for a in t] + [(.2, 2.28, .056)]; p._p([(0, 2.24, .056)] + A, [(0, 0, 1)] * (len(A) + 1), [(0, 0)] * (len(A) + 1), [(0, i + 1, i) for i in range(1, len(A))]); solido(p, -.05, .05, -.05, .05, -1, 2.5)
@@ -360,4 +357,4 @@ D8 = Lote(149.8, 164.8); D8.casa('casa roxa', 4.7, 14.3, -4, 14, roxa, alt=-0.4)
 D9 = Lote(165, 177.8); D9.casa('casa menta', 1.0, 8.8, -6.5, 13, menta, alt=-0.4); D9.frente('muro filete', 18, filete)
 D10 = Lote(178, 190.2); D10.casa('casa gelo', 1.3, 10.6, -3, 8.6, gelo, alt=-0.1); D10.frente('mureta laranja', 13, muretalaranja)
 for i, (a, b, q) in enumerate(((36, 62, [('mata2', .1, -9, .8), ('touceira', .3, -5, 1.1), ('mata2', .45, -8, .75), ('bana', .62, -6, .9), ('ligustro', .75, -5, 1.0), ('mata2', .92, -9, .85)]), (62, 92, [('arb', .06, -4.6, .7), ('mata2', .2, -8, .8), ('ligustro', .36, -5, 1.1), ('touceira', .5, -4.6, 1.2), ('mata2', .62, -8.5, .9), ('bana', .78, -6, 1.0), ('mata2', .93, -7.6, .75)]), (92, 122, [('mata2', .08, -7.4, .8), ('touceira', .22, -4.6, 1.1), ('ligustro', .36, -5.4, 1.0), ('mata2', .52, -8, .85), ('arb', .66, -4.4, .8), ('mata2', .82, -7, .7), ('ligustro', .95, -5, .9)]), (122, 158, [('touceira', .05, -4.8, 1.2), ('mata2', .17, -7.6, .85), ('ligustro', .3, -5, 1.1), ('mata2', .43, -7.2, .75), ('bana', .56, -5.6, .9), ('mata2', .7, -8, .9), ('arb', .82, -4.6, .8), ('ligustro', .94, -5.4, 1.0)]), (158, 192, [('mata2', .08, -7.4, .8), ('ligustro', .22, -5, 1.0), ('touceira', .36, -4.6, 1.1), ('mata2', .5, -7.6, .85), ('arb', .63, -4.6, .8), ('mata2', .77, -7.8, .8), ('ligustro', .92, -5.2, .9)]))): Lote(a, b, 3.5, 1).frente(f'margem {i}', 13, margem(i + 1, q, i < 2))
-_c, _d = anda(G, noeixo(170)); _n = np.array([-_d[1], _d[0]]); P('lombada', _c + _n * 3.3 + _d * .85, _c - _n * 3.3 + _d * .85, 1.7, lombada, cola=1); P('placa lombada', _c + _n * 3.75 - _d * 2.2, _c + _n * 4.75 - _d * 2.2, 1, placalomb, cola=1)
+_c, _d = anda(G, noeixo(170)); _n = np.array([-_d[1], _d[0]]); P('placa lombada', _c + _n * 3.75 - _d * 2.2, _c + _n * 4.75 - _d * 2.2, 1, placalomb, cola=1)

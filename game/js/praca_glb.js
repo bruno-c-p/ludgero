@@ -1,6 +1,6 @@
 // Objetos e canteiros da praça modelados no Blender (game/arv/objetos.bin e canteiro.bin). Cada peça é uma malha repetida, com versão de perto e versão média.
 import { THREE, std } from './core.js'; import { folha } from './veg_luz.js'; import { QUADRO, naVista, poe } from './lote.js'; import { glb, mips, tex, umaGeo } from './veg_glb.js'; import { GIN } from './vida_praca.js';
-let ARQ; export const carregaPraca = async () => { const [o, c] = await Promise.all(['objetos', 'canteiro'].map(k => glb(new URL('../arv/' + k + '.bin', import.meta.url)))); ARQ = { o, c, fc: await mips(c.img.folha_cor) }; };
+let ARQ; export const carregaPraca = async () => { const [o, c] = await Promise.all(['objetos', 'canteiro'].map(k => glb(new URL('../arv/' + k + '.bin', import.meta.url)))); ARQ = { o, c, fc: mips(c.img.folha_cor) }; };
 const PLANTAS = ['buxinho', 'azaleia', 'agapanto', 'estrelitzia'], VIVAS = [], PER = { letreiro: 40, torre_tubo: 38, torre_reta: 38, balanco: 30, lagarta: 30 };
 const BASE = 'varying vec4 vV; uniform sampler2D tN,tO; vec3 orm;', VP = 'attribute vec4 aV; varying vec4 vV; varying vec3 vL;';
 function materiais() {

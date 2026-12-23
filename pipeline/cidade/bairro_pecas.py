@@ -259,6 +259,32 @@ def premold(p, x0, x1, h, c=0xaaa69c, z=0): # muro de placas de cimento entre mo
     for i in range(n): p.peca(('pre', h, c), x0 + i * w, 0, z, f, esp(k))
     p.mat('concreto', c); p.cx(x1 - .07, x1 + .07, -.4, h + .06, z - .12, z + .02, 0, 'bt')
     with p.em(mv(x0, 0, z)): solidos(p, x1 - x0, -.12, .02, h)
+def recorte(p, x0, x1, z0, z1, y): # o retângulo cortado nos triângulos de 4 m do chão do jogo: acompanha o barranco sem furar nem riscar
+    from bairro import mundo
+    W = mundo(); C = np.array([p.mundo(x, z) for x, z in ((x0, z0), (x1, z0), (x1, z1), (x0, z1))]); A = np.array(p.mundo(0, 0)); u, v = np.array(p.mundo(1, 0)) - A, np.array(p.mundo(0, 1)) - A; ids, P, T = {}, [], []
+    (i0, j0), (i1, j1) = np.floor((C.min(0) - (W.X0, W.Z0)) / 4).astype(int), np.floor((C.max(0) - (W.X0, W.Z0)) / 4).astype(int)
+    def vert(q):
+        k = (round(q[0], 2), round(q[1], 2))
+        if k not in ids: ids[k] = len(P); P.append((float(q[0]), y, float(q[1])))
+        return ids[k]
+    for i in range(i0, i1 + 1):
+        for j in range(j0, j1 + 1):
+            g = lambda a, b: np.array([W.X0 + (i + a) * 4, W.Z0 + (j + b) * 4])
+            for t in ((g(0, 0), g(1, 0), g(0, 1)), (g(1, 0), g(1, 1), g(0, 1))):
+                Q = [((q - A) @ u, (q - A) @ v) for q in t]
+                for k, lim, sg in ((0, x0, 1), (0, x1, -1), (1, z0, 1), (1, z1, -1)):
+                    R = []
+                    for a, b in zip(Q, Q[1:] + Q[:1]):
+                        da, db = (a[k] - lim) * sg, (b[k] - lim) * sg
+                        if da >= 0: R.append(a)
+                        if (da > 0) != (db > 0) and da != db: h = da / (da - db); R.append((a[0] + (b[0] - a[0]) * h, a[1] + (b[1] - a[1]) * h))
+                    Q = R
+                    if len(Q) < 3: break
+                if len(Q) < 3: continue
+                n = list(dict.fromkeys(vert(q) for q in Q)); ar = sum(P[a][0] * P[b][2] - P[b][0] * P[a][2] for a, b in zip(n, n[1:] + n[:1]))
+                if len(n) < 3 or abs(ar) < .02: continue
+                n = n if ar < 0 else n[::-1]; T += [(n[0], n[k], n[k + 1]) for k in range(1, len(n) - 1)]
+    return P, T
 def piso(p, x0, x1, z0, z1, mt, c, y=.1, alvo=None, passo=4., tol=.045): # piso do lote; alvo(x, z) = altura acima do chão quando ele não acompanha o terreno. Só quebra onde o chão pede
     n, m = max(1, math.ceil((x1 - x0) / passo - .05)), max(1, math.ceil((z1 - z0) / passo - .05)); f = (lambda x, z: alvo(x, z)) if alvo else (lambda x, z: y)
     if hasattr(p, 'chao'):
@@ -269,6 +295,7 @@ def piso(p, x0, x1, z0, z1, mt, c, y=.1, alvo=None, passo=4., tol=.045): # piso 
                 g = np.linspace(0, len(us) - 1, k + 1); o = np.arange(len(us)); q = np.array([np.interp(o, g, np.array([np.interp(t, o, l) for t in g])) for l in A.T]); e = max(e, np.abs(q - A.T).max())
             return e
         n, m = min(((i, j) for i in range(1, n + 1) for j in range(1, m + 1) if (i, j) == (n, m) or erro(i, j) < tol), key=lambda q: q[0] * q[1])
+        if not alvo and hasattr(p, 'mundo') and (x1 - x0) * abs(z1 - z0) > 30 and erro(n, m) > tol: P, T = recorte(p, x0, x1, min(z0, z1), max(z0, z1), y); p.mat(mt, c); p._p(P, [(0, 1, 0)] * len(P), [(q[0], -q[2]) for q in P], T); return
     X, Z = np.linspace(x0, x1, n + 1), np.linspace(z1, z0, m + 1); P = [(x, f(x, z), z) for x in X for z in Z]; p.mat(mt, c); p._p(P, [(0, 1, 0)] * len(P), [(q[0], -q[2]) for q in P], [t for i in range(n) for j in range(m) for a in (i * (m + 1) + j,) for t in ((a, a + m + 1, a + m + 2), (a, a + m + 2, a + 1))])
 # ---------- miudezas ----------
 def caixadagua2(p, x, y, z, tipo=0): # 0 azul de plástico, 1 fibrocimento cinza, 2 torre pequena de alvenaria fica por conta de plat()

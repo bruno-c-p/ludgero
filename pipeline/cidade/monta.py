@@ -43,7 +43,9 @@ def malha(g, ao, vale=None, casca=0): # posição 16 bits, normal e cor 8, metro
     return d, len(F)
 for o in Q.OBRAS:
     if SO and o['nome'] not in SO: continue
-    p = Predio(o['nome'], o['L'], o['D'], o.get('low', -1.8), 1); p.cola = o.get('cola', 0); o['fn'](p); av = assa(p); c, n = malha(p.casca.junta(), av['casca'], longe_(p.casca), 1) if p.casca.P else (None, 0); pc = []
+    p = Predio(o['nome'], o['L'], o['D'], o.get('low', -1.8), 1); p.cola = o.get('cola', 0); o['fn'](p); tem = p.casca.P or any(p.usos.values())
+    if not tem and not p.plantas: continue # terreno aberto, sem cerca nem planta
+    av = assa(p) if tem else {}; c, n = malha(p.casca.junta(), av['casca'], longe_(p.casca), 1) if p.casca.P else (None, 0); pc = []
     for k, m in p.pecas.items():
         h = m.junta()
         if COM is not None:

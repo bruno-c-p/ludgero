@@ -30,6 +30,10 @@ const barriga = p => p[1] - mix(mix(.215, .185, suave(.90, 1.35, p[2])), .250, s
 // anda pela pele: pontos lançados de fora para dentro
 const deLado = (z, y, s = 1) => S.raio([s * 1.2, y, z], [-s, 0, 0]), deFrente = (x, y) => S.raio([x, y, 2.6], [0, 0, -1]), deTras = (x, y) => S.raio([x, y, -2.6], [0, 0, 1]), deCima = (x, z) => S.raio([x, 1.8, z], [0, -1, 0]), daQuina = (s, a, y, r = 1) => S.raio([s * 1.35, y, r * (1.35 - a)], [-s * .7071, 0, -r * .7071]); // a = q na frente (r = 1), qt atrás (r = -1)
 
+// acabamentos só deste carro; o formato está em assa.js
+export const MATERIAIS = {
+  pinturaF: [0xffffff, .42, 0, 1, 1], fundoR: [0x3a3b3d, .6, .4, 0, 0], painelE: [0x1f2022, .72, 0, 0, 0], couro: [0x1b1b1d, .46, 0, 0, 0], forroC: [0xa3a29c, .95, 0, 0, 0],
+  lenteP: [0xe9edf0, .04, 0, 1, 0, .10], vermelhoF: [0x6a0704, .12, 0, 1, 3], vermelhoC: [0xa81a05, .10, 0, 1, 3], mascara: [0xb2b6b9, .20, .9, 0, 0], projetor: [0x93a3ac, .04, .55, 1, 2], ambarR: [0xa82008, .10, 0, 1, 4], ambarC: [0xe8c9a0, .10, 0, 1, 4], reR: [0xb8918c, .14, 0, 1, 9], prata: [0xa9acae, .42, .55, 0, 0], mostradorC: [0xffffff, .5, 0, 0, 12], visor: [0x2a0f08, .2, 0, 1, 0], perigo: [0xb01510, .4, 0, 0, 0] };
 export const ALIVIO = { solta: 1, roda: [.00018, .0008], inteiro: 3.2, erro: [.00048, .00148, .0108], peso: [.045, .02, .012], miudo: { erro: [.0002, .0010, .008], peso: .05, de: ['pinturaF', 'cromo', 'mascara', 'refletor', 'reR', 'vermelhoC', 'vermelhoF', 'vermelhoG'] }, grosso: { erro: [.0020, .005, .008], peso: .008, de: ['fundo', 'painelE', 'forroC', 'couro', 'plastico', 'preto', 'prata', 'borracha', 'verniz', 'grade', 'visor'] } }; // ver alivia() em assa.js
 export function carro(nivel = 0) {
   const k = [1, .5, .2][nivel], O = new Pc.Obra(), R = n => Math.max(4, Math.round(n * k)), fino = nivel === 0, med = nivel < 2;
@@ -165,5 +169,5 @@ function roda(k) {
   d = g.refina(d, D, (p, _, l) => l > .005 / Math.max(k, .6) && Math.abs(furo(p)) < l * .6, k > .6 ? 2 : 1, -1); d = g.corta(d, D, furo, -1)[1]; const ab = g.bordas(d, v => v.c).map(l => g.dobra(l, .034, .0040));
   const tambor = g.torno([[aro - .004, -h + .02], [aro - .010, h - .02], [aro - .012, h - .100], [.05, h - .101]], N, { quebra: 60 }), disco = g.torno([[.140, h - .088], [.140, h - .072], [.076, h - .071], [.074, h - .050], [0, h - .050]], N, { quebra: 40 }), pinca = g.poe(g.bloco(.026, .030, .062, .012, 2), g.M4([h - .082, .098, .070], [-.62, 0, 0]));
   const tampinha = g.torno([[0, h - .0110], [.026, h - .0120], [.0325, h - .0165]], Math.max(14, Math.round(36 * k))), par = g.lin(5).slice(0, 5).map(t => { const a = t * Math.PI * 2 + P5 / 2; return g.poe(g.torno([[0, .004], [.0065, .004], [.0075, -.008]], 8), g.M4([h - .029, Math.cos(a) * .052, Math.sin(a) * .052])); });
-  return { pneu: base.pneu, ligaP: g.junta(d, ab, tampinha), fundo: tambor, disco, fundoR: pinca, cromoR: k > .6 ? g.junta(par) : null };
+  return { pneu: base.pneu, rodaLiga: g.junta(d, ab, tampinha), fundo: tambor, disco, fundoR: pinca, cromoR: k > .6 ? g.junta(par) : null };
 }

@@ -1,7 +1,7 @@
 // Veículos. Cada carroceria é uma superfície paramétrica (contorno em planta × perfil lateral) e tudo que vai
 // em cima dela — frisos, frestas, faróis, vidros, para-choques — é geometria amostrada na mesma superfície.
 // Dois níveis: de perto, malha opaca + vidro + rodas; de longe, uma malha só.
-import * as Frota from './frota/index.js'; import { THREE, U, clamp, lerp, pick, std, hook, Geo, hex, canvasTex, sstep, cross } from './core.js';
+import * as Frota from './frota/index.js'; import './frota/duas.js'; import { THREE, U, clamp, lerp, pick, std, hook, Geo, hex, canvasTex, sstep, cross } from './core.js';
 const { sin, cos, abs, max, min, hypot, sign, PI } = Math;
 
 // ---------- utilidades ----------

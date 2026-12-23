@@ -95,10 +95,10 @@ export function corta(m, S, f, sg = 1) {
   }
   return out.map(o => limpa({ V: o.V, T: o.T }));
 }
-// Divide só os triângulos em que quer(p, vértice, lado) pede mais detalhe, sem abrir costura entre vizinhos.
+// Divide só os triângulos em que quer(p, vértice, lado, A, B) pede mais detalhe (A e B: as pontas do lado), sem abrir costura entre vizinhos.
 export function refina(m, S, quer, vezes = 2, sg = 1) {
   for (let z = 0; z < vezes; z++) {
-    const M = new Map(), T = [], V = m.V.slice(), ar = (a, b) => { const k = a < b ? a * 1e6 + b : b * 1e6 + a; if (M.has(k)) return M.get(k); const A = V[a], B = V[b], l = len(sub(A.p, B.p)), q = entre(S, A, B, .5); let r = -1; if (quer(q.p, q, l)) { r = V.length; q.n = normalEm(S, q, sg); V.push(q); } M.set(k, r); return r; };
+    const M = new Map(), T = [], V = m.V.slice(), ar = (a, b) => { const k = a < b ? a * 1e6 + b : b * 1e6 + a; if (M.has(k)) return M.get(k); const A = V[a], B = V[b], l = len(sub(A.p, B.p)), q = entre(S, A, B, .5); let r = -1; if (quer(q.p, q, l, A, B)) { r = V.length; q.n = normalEm(S, q, sg); V.push(q); } M.set(k, r); return r; };
     for (let i = 0; i < m.T.length; i += 3) {
       const [a, b, c] = [m.T[i], m.T[i + 1], m.T[i + 2]], x = ar(a, b), y = ar(b, c), w = ar(c, a), n = (x >= 0) + (y >= 0) + (w >= 0);
       if (!n) T.push(a, b, c); else if (n === 3) T.push(a, x, w, x, b, y, w, y, c, x, y, w);

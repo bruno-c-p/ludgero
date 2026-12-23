@@ -29,7 +29,7 @@ function pele(p) {
   if (x > .55) { for (const a of [ARCO.d, ARCO.t]) { const d = Math.hypot(z - a.z, y - a.y) - a.r; f -= .017 * suave(.075, .0, d) * suave(.58, .74, x); } f -= .014 * suave(.392, .335, y) * suave(-1.06, -.98, z) * suave(.87, .80, z); }
   if (y < .4 && x > .2 && z > 1.4) f -= .030 * suave(.338, .296, y) * suave(.22, .56, x) * suave(1.50, 1.64, z);
   if (y < .4 && z < -1.5) f -= .024 * suave(.345, .304, y) * suave(-1.62, -1.78, z);
-  for (const [a, b] of CONCHA) { const d = Math.hypot((z - a) / .052, (y - b) / .033); if (d < 1 && x > .6) f += .015 * (1 - d * d) ** 2; } // concha atrás da maçaneta
+  for (const [a, b] of CONCHA) { const d = Math.hypot((z - a) / .062, (y - b) / .040); if (d < 1 && x > .6) f += .015 * (1 - d * d) ** 2; } // concha atrás da maçaneta
   return f;
 }
 export const S = implicita(pele);

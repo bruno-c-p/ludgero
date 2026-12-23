@@ -47,6 +47,8 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 
 No celular e no tablet os botões aparecem sozinhos, com a tela deitada. `?toque` mostra os botões em qualquer aparelho, até com o mouse. As texturas também ficam comprimidas na placa: `?astc=1` liga isso num computador que tenha o formato, `?astc=0` desliga no celular.
 
+`?teste` carrega o jogo, passa sozinho por cinco lugares e mostra um quadro com quadros por segundo e tempo de abertura. Se o navegador fechar a página no meio, ao voltar o quadro diz em que etapa foi.
+
 | Dedo | Ação |
 |---|---|
 | Lado esquerdo | andar, até a borda corre; no veículo é o volante |

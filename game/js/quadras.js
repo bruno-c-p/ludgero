@@ -33,13 +33,27 @@ export const prontas = async () => { while (L.some(q => q.vem)) await Promise.al
 // pedaço do relevo que cobre a quadra, com folga
 function chao(q) { if (!q.cola) return null; const N = W.N, f = q.r + 12, m = (v, o) => Math.min(N - 2, Math.max(0, Math.floor((v - o) / 4))), u = m(q.c[0] - f, W.X0), v = m(q.c[1] - f, W.Z0), w = m(q.c[0] + f, W.X0) - u + 2, h = m(q.c[1] + f, W.Z0) - v + 2, a = new Float32Array(w * h); for (let j = 0; j < h; j++) a.set(W.H.subarray((v + j) * N + u, (v + j) * N + u + w), j * w); return { u, v, w, h, X0: W.X0, Z0: W.Z0, a }; }
 function traz(q, longe = 0) { return q.vem ||= new Promise((ok, ruim) => { const id = nid++; ESPERA.set(id, [ok, ruim]); operario(dono(q)).postMessage({ t: 'monta', id, nome: (longe ? 'longe/' : '') + q.nome, url: url(q, longe), alturas: q.alturas, chao: chao(q) }); }).then(d => { q.vem = null; q.erros = 0; poe(q, d, longe); }, e => { q.vem = null; q.erros = (q.erros || 0) + 1; q.depois = performance.now() + 2000 * 2 ** Math.min(q.erros, 6); console.warn('quadra ' + q.nome + ': ' + e.message); }); }
-function poe(q, d, longe) {
-  const G = new THREE.BufferGeometry(), at = (n, a, k, u) => G.setAttribute(n, new THREE.BufferAttribute(a, k, u)); at('position', d.p, 3); at('normal', d.n, 4, true); at('color', d.c, 4, true); at('uv', d.u, 2); at('aP', d.a, 4); G.setIndex(new THREE.BufferAttribute(d.I, 1));
-  const l = Lote.pronto(G, d.q, W.bmat), b = l.divide(), M = b ? [l, b] : [l]; sombra ||= cena.children.find(o => o.isSunLight).shadow; for (const m of M) { m.sombra = sombra; cena.add(m); }
-  if (longe) q.longe = M; else { q.perto = M; maciça(l); } vale(q);
+// As quadras dividem poucas malhas grandes, de tamanho fixo: a placa recebe só o pedaço que mudou, e a cidade inteira sai em poucos desenhos por mais quadras que haja.
+const VERT = 6e5, IND = 18e5, PAG = [];
+class Vaga { constructor(n) { this.l = [[0, n]]; } // pedaços livres [início, tamanho], em ordem
+  pega(n) { const k = this.l.findIndex(p => p[1] >= n); if (k < 0) return -1; const p = this.l[k], i = p[0]; p[0] += n; p[1] -= n; if (!p[1]) this.l.splice(k, 1); return i; }
+  solta(i, n) { let k = this.l.findIndex(p => p[0] > i); if (k < 0) k = this.l.length; this.l.splice(k, 0, [i, n]); const l = this.l; for (const a of [k, k - 1]) if (a >= 0 && l[a + 1] && l[a][0] + l[a][1] === l[a + 1][0]) { l[a][1] += l[a + 1][1]; l.splice(a + 1, 1); } } }
+function pagina(nv, ni) {
+  const G = new THREE.BufferGeometry(), V = Math.max(VERT, nv), I = Math.max(IND, ni), at = (n, T, k, u) => G.setAttribute(n, new THREE.BufferAttribute(new T(V * k), k, u)); at('position', Float32Array, 3); at('normal', Int8Array, 4, true); at('color', Uint8Array, 4, true); at('uv', Float32Array, 2); at('aP', Float32Array, 4); G.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1));
+  sombra ||= cena.children.find(o => o.isSunLight).shadow; const P = { G, m: Lote.vazio(G, W.bmat), v: new Vaga(V), i: new Vaga(I), t: [] }; for (const m of P.m) { m.sombra = sombra; cena.add(m); } PAG.push(P); return P;
 }
-const vale = q => { for (const m of q.longe || []) m.visible = !q.perto; };
-function tira(q) { semCorpo(q.perto[0]); for (const m of q.perto) { m.removeFromParent(); m.geometry.dispose(); } q.perto = null; vale(q); }
+const refaz = P => P.m.forEach((m, k) => m.celulas(P.t.flatMap(t => t.q).filter(c => !c.ra === !!k)));
+const sobe = (a, i, x) => { a.array.set(x, i); a.addUpdateRange(i, x.length); a.needsUpdate = true; };
+function poe(q, d, longe) {
+  const nv = d.p.length / 3, ni = d.I.length; let P, v, i; for (P of PAG) { v = P.v.pega(nv); if (v < 0) continue; i = P.i.pega(ni); if (i >= 0) break; P.v.solta(v, nv); v = -1; } if (!(v >= 0)) { P = pagina(nv, ni); v = P.v.pega(nv); i = P.i.pega(ni); }
+  const A = P.G.attributes, t = { P, v, nv, i, ni, q: d.q, m: { visible: true }, corpo: null }, I = new Uint32Array(ni); for (let k = 0; k < ni; k++) I[k] = d.I[k] + v; sobe(A.position, v * 3, d.p); sobe(A.normal, v * 4, d.n); sobe(A.color, v * 4, d.c); sobe(A.uv, v * 2, d.u); sobe(A.aP, v * 4, d.a); sobe(P.G.index, i, I);
+  for (const c of d.q) { c.i += i; c.m = t.m; } P.t.push(t); refaz(P);
+  if (longe) q.longe = t; else { q.perto = t; const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(d.p, 3)); G.setIndex(new THREE.BufferAttribute(d.I, 1)); t.corpo = new THREE.Mesh(G); maciça(t.corpo); } vale(q); // a malha de corpo não vai para a cena: só segura gente e câmera
+}
+const vale = q => { if (q.longe) q.longe.m.visible = !q.perto; };
+function tira(q) { const t = q.perto, P = t.P; semCorpo(t.corpo); P.t.splice(P.t.indexOf(t), 1); P.v.solta(t.v, t.nv); P.i.solta(t.i, t.ni); refaz(P); q.perto = null; vale(q); }
+// para testes: quantas completas, quantas de longe, malhas na placa e triângulos à mostra
+export const conta = () => { const n = t => t.q.reduce((s, c) => s + c.fim[c.fim.length - 1] / 3, 0), p = L.filter(q => q.perto), l = L.filter(q => q.longe); return { perto: p.length, longe: l.length, malhas: PAG.length, tri: p.reduce((s, q) => s + n(q.perto), 0) + l.reduce((s, q) => s + (q.longe.m.visible ? n(q.longe) : 0), 0) }; };
 // chamado durante o jogo com a posição de quem joga: pede uma de cada vez, a mais perto primeiro
 let prazo = 0; export function veQuadras(x, z) {
   const t = performance.now(); if (t < prazo || !cena || tudo) return; prazo = t + 250; let m = null, md = 1e9;

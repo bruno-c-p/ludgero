@@ -22,8 +22,9 @@ export class Lote extends THREE.Mesh {
   arma(q, m0, porte) {
     this.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); this.isLote = true; this.frustumCulled = false; this.matrixAutoUpdate = false; this.castShadow = m0.castShadow; this.receiveShadow = m0.receiveShadow; this.renderOrder = m0.renderOrder; this.porte = porte; this.q = q; this.v = []; this.ini = new Int32Array(q.length); this.num = new Int32Array(q.length); this.nf = 0;
   }
-  // malha que já vem cortada por fatia() de outro lugar (quadras.js)
-  static pronto(G, q, mat) { const l = Object.setPrototypeOf(new THREE.Mesh(G, mat), Lote.prototype); l.arma(q, { castShadow: true, receiveShadow: true, renderOrder: 0 }, true); for (const c of q) c.m = l; return l; }
+  // lote que recebe quadras prontas de fatia() e pode trocá-las com o jogo aberto (quadras.js). Devolve o lote do material completo e o do curto
+  static vazio(G, mat) { const m = { castShadow: true, receiveShadow: true, renderOrder: 0 }, l = Object.setPrototypeOf(new THREE.Mesh(G, mat), Lote.prototype); l.arma([], m, true); return [l, new Irmao(l, mat.userData.liso.mat)]; }
+  celulas(q) { this.q = q; if (q.length > this.ini.length) { this.ini = new Int32Array(q.length * 2); this.num = new Int32Array(q.length * 2); } }
   // os triângulos de tipo comum passam para o programa curto do material; as duas malhas usam os mesmos vértices e índices
   divide() {
     const L = this.material.userData.liso, a = L ? this.q.filter(c => !c.ra) : []; if (!a.length) return null; const l = new Irmao(this, L.mat); l.q = a; this.q = this.q.filter(c => c.ra); return l;
@@ -51,7 +52,7 @@ class Irmao extends THREE.Mesh {
     for (const k of ['isLote', 'frustumCulled', 'matrixAutoUpdate', 'castShadow', 'receiveShadow', 'renderOrder', 'porte']) this[k] = o[k]; this.v = []; this.ini = new Int32Array(o.ini.length); this.num = new Int32Array(o.num.length); this.nf = 0;
   }
 }
-for (const k of ['onBeforeRender', 'onBeforeShadow', 'monta', 'resto', 'onAfterRender', 'onAfterShadow']) Irmao.prototype[k] = Lote.prototype[k];
+for (const k of ['celulas', 'onBeforeRender', 'onBeforeShadow', 'monta', 'resto', 'onAfterRender', 'onAfterShadow']) Irmao.prototype[k] = Lote.prototype[k];
 const dentro = (p, c) => { for (let i = 0; i < 6; i++) { const n = p[i].normal; if (n.x * (n.x > 0 ? c.x1 : c.x0) + n.y * (n.y > 0 ? c.y1 : c.y0) + n.z * (n.z > 0 ? c.z1 : c.z0) + p[i].constant < 0) return false; } return true; };
 // troca as malhas paradas da cena por lotes; roda uma vez, antes do primeiro quadro
 export function lotear(scene, R, sombra) {

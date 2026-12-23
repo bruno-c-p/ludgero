@@ -1,18 +1,9 @@
 from bairro import *
 from dest2_pecas import *
 AM, BC_ = 0xe0b93a, 0xe8e6de
-def posto(p): # e7: cobertura plana de borda amarela e branca, duas ilhas de bombas e a fila de ciprestes; marca não lida, sem nome. x = s - 202
-    L = p.L; tapete(p, 0, L, -18.8, .02, 'concreto', 0xa3a097, .16, 5); x0, x1, z0, z1, y = 1., 13., -18., -9.2, 4.7
-    p.mat('liso', BC_); p.cx(x0, x1, y, y + .8, z0, z1); p.mat('liso', AM); p.cx(x0 - .04, x1 + .04, y + .36, y + .84, z0 - .04, z1 + .04, 0, ''); m = (z0 + z1) / 2
-    for x in (x0 + 2.8, x1 - 2.8):
-        p.mat('concreto', 0xb9b5aa); p.cx(x - .6, x + .6, -.4, .3, z0 + 1.2, z1 - 1.2, 0, 'b'); p.mat('liso', AM); p.cx(x - .62, x + .62, .1, .2, z0 + 1.18, z1 - 1.18, 0, 'cb'); p.mat('liso', 0xdcdad2); p.cx(x - .18, x + .18, 0, y, m - .18, m + .18, 0, 'bc'); solido(p, x - .2, x + .2, m - .2, m + .2, -1, y)
-        for z in (m - 1.9, m + 1.9):
-            def bomba(): # bomba com visor, bicos e mangueira
-                p.mat('liso', BC_); p.cx(-.32, .32, .25, 1.9, -.5, .5, 0, 'b'); p.mat('liso', AM); p.cx(-.33, .33, 1.55, 1.92, -.51, .51, 0, 'b'); [fx(p, 0x23272b, *((-.335, -.325) if s < 0 else (.325, .335)), 1.05, 1.45, -.35, .35) for s in (-1, 1)]; p.mat('borracha', 0x1f2022); [p.tubo([(s * .36, 1.0, .4), (s * .42, .55, .3), (s * .36, 1.35, .1)], .025, 4) for s in (-1, 1)]
-            p.peca(('bomba',), x, 0, z, bomba); solido(p, x - .33, x + .33, z - .5, z + .5, -1, 1.9)
-    p.mat('luz', 0xfff3d8); [p.quad((x - .5, y - .012, z - .2), (x + .5, y - .012, z - .2), (x + .5, y - .012, z + .2), (x - .5, y - .012, z + .2)) for x in (3., 7., 11.) for z in (-16, -11.2)]
+def posto(p): # e7: pátio e fila de ciprestes do posto da esquina; a cobertura e as bombas são as de q_b_henriquebruning2 (é o mesmo posto, e a aérea só mostra uma). x = s - 202
+    L = p.L; tapete(p, 0, L, -18.8, .02, 'concreto', 0xa3a097, .16, 5)
     tapete(p, .3, 8.6, -1.7, -.2, 'grama', 0x8b9a5e, .2, 4); [cipreste(p, x, -.95, 3.6, .55) for x in (1.2, 2.9, 4.6, 6.3, 8.)]
-    p.mat('liso', BC_); p.cx(11.6, 12.6, -.4, 4.6, -1.3, -1., 0, 'b'); p.mat('liso', AM); p.cx(11.55, 12.65, 3.7, 4.65, -1.35, -.95, 0, 'b'); fx(p, 0x3c4044, 11.75, 12.45, 1.5, 3.4, -.99, -.98, t='t'); solido(p, 11.6, 12.6, -1.3, -1, -1, 4.6)
 def oficina(p, l, c): # e11: painel azul na largura toda, porta e janela de vidro; à esquerda o portão cinza recuado
     W, D = c['w'], c['d']; CI_ = 0xa9b6bf
     if c is not l.casas[0]: 

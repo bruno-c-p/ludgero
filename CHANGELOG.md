@@ -1,5 +1,56 @@
 # Mudanças
 
+## Próxima versão
+
+- Moto nova: XRE 300 2016, vermelha, branca ou preta, com painel digital que funciona, som próprio, piloto e garupa. Anda no trânsito, tem uma parada ao lado da praça e vem com o código XRE.
+- Motinha elétrica: scooter pequena de banco, sem placa, em oito cores. Quase sem barulho, arranque macio e no máximo 32 km/h, com farol de LED e lugar para a garupa. Os moradores andam com ela, tem uma parada ao lado da praça e o código é ELETRICA.
+- Bicicleta motorizada: barra circular com motor de 80 cc. Sai no pedal, o motor pega no embalo e leva a 50 km/h, com som de dois tempos e fumacinha. Tem morador usando no trânsito, uma parada ao lado da praça e o código MOTORIZADA.
+- O código MOTO voltou a funcionar: a letra M abria o mapa e cortava a palavra.
+
+## 0.2.2 (22/12/2026)
+
+- A boca mexe quando a pessoa fala, no ritmo da voz, e a voz acompanha quem está andando.
+
+## 0.2.1 (22/12/2026)
+
+- Na tela dos amigos, quem anda de bicicleta aparece no lugar certo, sem atraso.
+
+## 0.2.0 (22/12/2026)
+
+**Jogar com amigos**
+- Salas para jogar junto, com a mesma cidade para todo mundo: trânsito, pedestres, vagas e bichos iguais em todas as telas.
+
+**Cidade**
+- Igreja Matriz nova, modelada no Blender.
+- Seis construções em volta da praça refeitas no Blender: loja de móveis, loja vermelha, torre da farmácia, seminário, capela mortuária e Rua Coberta.
+- Texturas com mais relevo e sem repetição: pasto novo nos morros, capim fino, lajota com cada peça diferente, telhado e calçada variados.
+- Luz da noite, pôr do sol e cores do pasto refeitos.
+
+**Gente**
+- A praça tem vida: gente nos bancos, conversando, no quiosque, na academia, fotografando o letreiro e entrando na igreja, e pombos que voam quando alguém chega perto.
+- Moradores venezuelanos cruzam a praça de bicicleta, em dupla ou sozinhos, conversando em espanhol. Nordestinos entre os moradores, com as falas deles.
+- Pessoas mais variadas: corpo, rosto, barba, cabelo grisalho e camisa listrada ou xadrez.
+- Pedestres e polícia falam em voz alta, com o jeito de falar da região.
+- Movimentos novos para andar, correr, pular, bater e nadar.
+
+**Carros**
+- Física nova: peso, suspensão, derrapagem, batida e objetos que saem voando.
+- Gol bolinha de duas portas, com motor AP, tração dianteira e quatro lugares, no trânsito, ao lado da praça e no código GOL. Quem dirige volta a aparecer dentro do carro.
+- Dentro do Fusca, os pés ficam no piso, as mãos no volante e a cabeça abaixo do teto.
+- Fuscas nas vagas da praça e menos engarrafamento.
+
+**Som**
+- Todos os sons refeitos: Fusca com partida e troca de marcha, buzina, porta, pneu e batida; passos por tipo de piso; sinos da Matriz batendo as horas; pássaros de dia, grilos de noite; chuva e menu.
+- O som vem do lugar certo, com distância, eco e abafamento.
+- Opções de áudio: volume geral e por grupo, e sem som.
+
+**Ajustes**
+- Mudar a qualidade do gráfico vale na hora, sem reiniciar.
+- A resolução se ajusta sozinha para buscar 60 quadros por segundo.
+- Carregamento mais leve e menos trabalho para a placa de vídeo, com a mesma imagem.
+- O corpo e a câmera não atravessam mais parede, nem bicicleta de morador.
+- Saíram as rádios, o parapente, o helicóptero, a bateira, o trator e o bate-papo escrito.
+
 ## 0.1.0-alpha.3 (22/12/2026)
 
 - Todas as árvores da praça agora são do Blender: sibipiruna, jerivá, ligustro, plátano, figueira e extremosa florida.

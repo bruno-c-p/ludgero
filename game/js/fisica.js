@@ -81,22 +81,13 @@ export function rodar(v, dt, o) { // o: { mu, muT, off, morto, dh, dl } — ader
 // ---------- moto e bicicleta ----------
 // primeiro deita, depois vira: o giro sai da inclinação, como numa moto de verdade
 export function pilotar(v, dt, o) {
-<<<<<<< HEAD
-  const S = v.S, wb = S.wb || 1.3, s = Math.sin(v.yaw), c = Math.cos(v.yaw); let f = v.vx * s + v.vz * c, l = v.vx * c - v.vz * s; const f0 = f, l0 = l; const so = !v.drv && !v.ai, th = o.morto ? 0 : v.th, mao = v.hb || so, vm = S.v * (o.off ? S.terra || .62 : 1) * (1 - v.dmg * .25) * (v.boost || 1);
-  if (th > 0 && f > -.5) { const m = marcha(v, f); if (m > (v.mar ?? m) && !v.bici) v.corte = .13; v.mar = m; const q = Math.max(0, f / vm); f += S.acc * (v.boost || 1) * (v.bici ? 1 : .8 + MARCHA[m] * .25) * th * Math.max(0, 1 - q * q * .92 - .08 * q) * (o.off ? .8 : 1) * (v.corte > 0 ? .15 : 1) * dt; }
-  else if (th < 0 && f < .5) f = Math.max(-2.2, f - 2.5 * dt); else if (th < 0) f -= Math.min(f, (v.bici ? 6 : 9.6 * v.J.freio) * o.mu * -th * dt); else f -= Math.sign(f) * Math.min(Math.abs(f), (.5 + Math.abs(f) * .03 + (o.off ? 1.3 : 0)) * dt); v.corte = Math.max(0, (v.corte || 0) - dt);
-  if (mao) f -= Math.sign(f) * Math.min(Math.abs(f), 4.6 * o.mu * dt); if (o.off) f -= f * .12 * dt;
-  const V = Math.abs(f), gm = Math.tan(v.bici ? .5 : .72) * Math.min(1, o.mu), lim = g0 * gm / Math.max(3, V), yt = clamp(f * Math.tan(v.steer) / wb, -lim, lim), alvo = Math.atan(yt * f / g0), p = clamp((V - 2) / 4);
-  v.incv = (v.incv || 0) + ((alvo - (v.inc || 0)) * 62 * v.J.volante - (v.incv || 0) * 12.5 * Math.sqrt(v.J.volante)) * dt; v.inc = clamp((v.inc || 0) + v.incv * dt, -1, 1); const yi = g0 * Math.tan(clamp(v.inc, -.95, .95)) / Math.max(3, V) * Math.sign(f || 1);
-=======
   const S = v.S, lv = leve(v), wb = S.wb || 1.3, s = Math.sin(v.yaw), c = Math.cos(v.yaw); let f = v.vx * s + v.vz * c, l = v.vx * c - v.vz * s; const f0 = f, l0 = l; const so = !v.drv && !v.ai, th = o.morto ? 0 : v.th, mao = v.hb || so, vm = S.v * (o.off ? S.terra || .62 : 1) * (1 - v.dmg * .25) * (v.boost || 1);
   if (S.pedala && th > 0 && f > -.5) f += impulso(v, f, th, vm) * (v.boost || 1) * (o.off ? .8 : 1) * dt;
   else if (th > 0 && f > -.5) { const m = marcha(v, f); if (m > (v.mar ?? m) && !v.bici) v.corte = .13; v.mar = m; const q = Math.max(0, f / vm); f += S.acc * (v.boost || 1) * (v.bici ? 1 : .8 + MARCHA[m] * .25) * th * Math.max(0, 1 - q * q * .92 - .08 * q) * (o.off ? .8 : 1) * (v.corte > 0 ? .15 : 1) * dt; }
-  else if (th < 0 && f < .5) f = Math.max(-2.2, f - 2.5 * dt); else if (th < 0) f -= Math.min(f, (lv ? 6 : 9.6) * o.mu * -th * dt); else f -= Math.sign(f) * Math.min(Math.abs(f), (.5 + Math.abs(f) * .03 + (o.off ? 1.3 : 0)) * dt); v.corte = Math.max(0, (v.corte || 0) - dt);
+  else if (th < 0 && f < .5) f = Math.max(-2.2, f - 2.5 * dt); else if (th < 0) f -= Math.min(f, (lv ? 6 : 9.6) * v.J.freio * o.mu * -th * dt); else f -= Math.sign(f) * Math.min(Math.abs(f), (.5 + Math.abs(f) * .03 + (o.off ? 1.3 : 0)) * dt); v.corte = Math.max(0, (v.corte || 0) - dt);
   if (mao) f -= Math.sign(f) * Math.min(Math.abs(f), 4.6 * o.mu * dt); if (o.off) f -= f * .12 * dt;
   const V = Math.abs(f), gm = Math.tan(lv ? .5 : .72) * Math.min(1, o.mu), lim = g0 * gm / Math.max(3, V), yt = clamp(f * Math.tan(v.steer) / wb, -lim, lim), alvo = Math.atan(yt * f / g0), p = clamp((V - 2) / 4);
-  v.incv = (v.incv || 0) + ((alvo - (v.inc || 0)) * 62 - (v.incv || 0) * 12.5) * dt; v.inc = clamp((v.inc || 0) + v.incv * dt, -1, 1); const yi = g0 * Math.tan(clamp(v.inc, -.95, .95)) / Math.max(3, V) * Math.sign(f || 1);
->>>>>>> origin/main
+  v.incv = (v.incv || 0) + ((alvo - (v.inc || 0)) * 62 * v.J.volante - (v.incv || 0) * 12.5 * Math.sqrt(v.J.volante)) * dt; v.inc = clamp((v.inc || 0) + v.incv * dt, -1, 1); const yi = g0 * Math.tan(clamp(v.inc, -.95, .95)) / Math.max(3, V) * Math.sign(f || 1);
   let w = yt * (1 - p) + yi * p; if (v.hb && V > 4) w += clamp(v.steer * 6, -1, 1) * 1.1 * clamp(V / 14); v.yr = damp(v.yr, w, 16, dt);
   const seg = o.mu * (v.hb ? 3.6 : 13) * dt; l -= clamp(l, -seg, seg); f -= o.dh * g0 * dt; if ((mao || !th && Math.abs(o.dh) < .035) && Math.hypot(f, l) < .3) f = l = v.yr = 0;
   v.af = (f - f0) / dt + o.dh * g0; v.al = v.yr * f; v.vf = f; v.vl = l; v.vx = s * f + c * l; v.vz = c * f - s * l; v.skid = Math.abs(l) > 1.4 ? clamp((Math.abs(l) - 1) / 4) : 0; if (v.hb && V > 4) v.skid = Math.max(v.skid, .5); if (th < -.8 && f > 8) v.skid = Math.max(v.skid, .35);

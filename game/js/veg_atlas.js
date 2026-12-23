@@ -74,5 +74,6 @@ function mips(im, alfa, corte) {
 }
 export function atlas(q) {
   const [c, n] = pinta(q ? 2048 : 1024), mk = (im, a, srgb) => { const m = mips(im, a, 128), t = dataTex(m[0].data, im.width, im.width, { clamp: 1, srgb }); t.generateMipmaps = false; t.mipmaps = m; t.anisotropy = q ? 4 : 1; return t; };
+  FC.close(); FN.close(); // já estão pintadas
   return { cor: mk(c, 1, 1), nor: mk(n, 0, 0) };
 }

@@ -126,9 +126,9 @@ function material(A, l) {
       else if(T==1){ float hm=1.-diffuseColor.a,g=dot(b,vec3(.2126,.7152,.0722)); diffuseColor.a=1.; gH=hm;
         if(vF.x>0.){ // camada de fio: só sobra o que é mais alto que ela
           float h; if(vF.y>1.5){ gF=pelo(vL,px); h=smoothstep(.05,1.,barba(vL,gF))*.70; b=corBarba(gF)*(.45+.20*vF.x+1.*gF); } else { gF=fio(vL,px); h=smoothstep(.12,.90,hm); b=corFio(b,gF)*(.50+.16*vF.x+.80*gF); }
-          float o=smoothstep(vF.x*.80-.24,vF.x*.80+.22,h*(.22+1.*gF))*smoothstep(.02,.25,h); if(uSor>.5){ if(o<=fract(52.9829189*fract(dot(gl_FragCoord.xy+uSor*5.588238+vF.x*37.,vec2(.06711056,.00583715))))) discard; o=1.; } diffuseColor.a=o; gH=1.; gR=.8; } // meio fio é sorteado, e a junção dos quadros faz a média
+          float o=smoothstep(vF.x*.80-.24,vF.x*.80+.22,h*(.22+1.*gF))*(vF.y>1.5?smoothstep(.02,.25,h):h*h*h); if(uSor>.5){ if(o<=fract(52.9829189*fract(dot(gl_FragCoord.xy+uSor*5.588238+vF.x*37.,vec2(.06711056,.00583715))))) discard; o=1.; } diffuseColor.a=o; gH=1.; gR=.8; } // meio fio é sorteado, e a junção dos quadros faz a média
         else {
-          if(hm>.02){ gF=fio(vL,px); hm=smoothstep(.78-.62*gF,1.05-.62*gF,hm+.12); } else hm=0.; gH=hm; // na beirada os fios vão rareando
+          if(hm>.02){ gF=fio(vL,px); hm=smoothstep(.78-.62*gF-.36*smoothstep(.00015,.0006,px),1.05-.62*gF,hm+.12); } else hm=0.; gH=hm; // na beirada os fios vão rareando
           float pele=smoothstep(1.18,1.4,b.r/max(b.g,1e-3))*smoothstep(.05,.16,g)*(1.-hm); float y=vL.y-uRos.y,x=abs(vL.x-uRos.x); vec3 p0=b;
           b=mix(b,mix(vec3(dot(b,vec3(.3,.6,.1))),b,.72)*vec3(1.03,1.04,1.06),pele); // a foto de origem veio com a pele laranja
           float boca=(1.-smoothstep(.7,1.2,length(vec2(x/.027,(y+.0735)/.0105))))*smoothstep(uRos.z,uRos.z+.03,vL.z); // sangue perto da pele: ponta do nariz, maçã do rosto e orelha mais coradas, testa mais clara

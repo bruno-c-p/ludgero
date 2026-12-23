@@ -171,12 +171,6 @@ def placa_braco(linhas, larg, y0): # poste cinza com braço sobre a pista e plac
                 y = y0 + H - (i + 1) * h; fx(p, c, 0, larg, y + .015, y + h - .01, 0, .012, t='t'); recado(p, .5, larg - .5, y + .08, y + h - .08, .012, n=1) if not s else texto(p, s, larg / 2 - .12 * d, y + .11, .2, .012, 0xe8e8e2, e=.006, larg=min(larg - .75, .115 * len(s))); x = larg - .2 if d > 0 else .2; p.mat('liso', 0xe8e8e2); p.cx(x - .12, x + .1, y + .19, y + .22, .012, .018, 0, 't'); [p.tubo([(x + .12 * d, y + .205, .016), (x + .02 * d, y + .205 + k, .016)], .014, 4) for k in (-.08, .08)]
         solido(p, -.12, .12, -.12, .12, 0, 5)
     return f
-def faixa_ped(p): # travessia elevada pintada: listras e fila de triângulos dos dois lados
-    L = p.L; p.mat('liso', 0xb9b8b3)
-    for i in range(11): x = .35 + i * (L - 1.1) / 10; tapete(p, x, x + .42, -4, 0, 'liso', 0xb9b8b3, .1, 2)
-    for i in range(7):
-        x = .5 + i * (L - 1.9) / 6
-        for z, k in ((1.35, 1), (-5.35, -1)): p._p([(x, .1, z), (x + .9, .1, z), (x + .45, .1, z - 1.05 * k)], [(0, 1, 0)] * 3, [(0, 0)] * 3, [(0, 1, 2) if k > 0 else (0, 2, 1)])
 def matinha(ks): return lambda p: (tapete(p, 1, 2, -3, -2, 'grama', 0xffffff, .01), [planta(p, t, x, z, s, 1) for t, x, z, s in ks])
 # ---------- Irma Teofana -> Joinville ----------
 def sorveteria(p): # prédio claro de quatro pisos: panos de vidro entre pilares; embaixo a sorveteria azul e uma loja preta, sob marquise que faz o letreiro
@@ -275,4 +269,4 @@ A.poe('placa ponte', 'd', 36.0, 37.0, 6.4, .2, placa_braco(vol, 2.9, 5.2), cola=
 P('mata direita', (-247, 30), (-232, 14), 30, matinha([('mata2', 2, -3, .9), ('mata2', 7, -7, 1.05), ('figueira', 13, -10, .7), ('mata2', 18, -5, .95), ('mata2', 4, -14, 1.1), ('mata2', 11, -19, 1.05), ('ligustro', 1, -9, 1.1), ('mata2', 17, -17, 1.0), ('mata2', 21, -11, .9), ('ligustro', 14, -2, 1.0)]), cola=1); P('mata esquerda', (-205, 44), (-215, 56), 20, matinha([('ligustro', 0, -4, 1.0), ('mata2', 4, -9, .7), ('ligustro', 8, -3, .9), ('mata2', 11, -12, .75)]), cola=1)
 B.poe('sorveteria', 'd', 8.5, 29.5, 7.15, 20, sorveteria, low=-2); B.poe('patio', 'd', 29.7, 48.4, 7.1, 12, patio, cola=1); B.poe('galpao branco', 'd', 30.4, 39.4, 19.4, 18, galpao(0xd9d7d0, 0xd2cfc8, 4.2, 1.2, [R_(2.4, 4.2, 3.2, pc=0xa9acac)])); B.poe('lanchonete', 'd', 48.8, 58.4, 7.3, 11, lanchonete); B.poe('trailer', 'd', 42.4, 47.4, 17.4, 4.3, trailer, cola=1); B.poe('terra', 'd', 58.6, 69.4, 7.1, 20, terra(0xa5977c), cola=1)
 P('esquina', (-272.6, 92.4), (-279.6, 99.8), 21, dizco, .4); P('fritzen', (-281.9, 100.9), (-289.9, 109.9), 15, fritzen, 1.9); P('casarao', (-290.3, 112.3), (-305.2, 128), 20, casarao, .8, .6); B.poe('vagas', 'e', 32, 55, 7.1, 2.6, terra(0xa39d92, .18, 'ladrilho'), cola=1)
-B.poe('lado sorveteria', 'd', 5.2, 8.5, 7.0, 20, terra(0x9c978d, .17), cola=1); A.poe('pracinha', 'd', 20, 65, 4.75, 8.7, pracinha, cola=1); A.poe('calcada se', 'e', 34.6, 62, 4.8, 8.4, guia, cola=1); A.poe('calcada academia', 'e', 5.5, 34.6, 4.8, 2.2, guia, cola=1); A.poe('faixa', 'e', 44, 48, 0, 1, None, cola=1); OBRAS.pop(); q_ = lambda s, o: [round(float(v), 3) for v in A.A + A.d * s + A.n * o]; OBRAS.append(dict(nome='faixa', a=q_(44, 4.45), b=q_(44, -4.45), L=8.9, D=4, fn=faixa_ped, cola=1))
+B.poe('lado sorveteria', 'd', 5.2, 8.5, 7.0, 20, terra(0x9c978d, .17), cola=1); A.poe('pracinha', 'd', 20, 65, 4.75, 8.7, pracinha, cola=1); A.poe('calcada se', 'e', 34.6, 62, 4.8, 8.4, guia, cola=1); A.poe('calcada academia', 'e', 5.5, 34.6, 4.8, 2.2, guia, cola=1); A.poe('faixa', 'e', 44, 48, 0, 1, None, cola=1); OBRAS.pop(); q_ = lambda s, o: [round(float(v), 3) for v in A.A + A.d * s + A.n * o]; pass

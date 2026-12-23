@@ -24,7 +24,7 @@ export function riverY(x, z) { let b = 1e9, y = -99; const a = Math.floor(x / 20
 export function deckAt(x, z, y) { for (const d of W.decks) { if (x < d.bb[0] || x > d.bb[2] || z < d.bb[1] || z > d.bb[3]) continue; for (let i = 0; i < d.p.length - 1; i++) { const a = d.p[i], b = d.p[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz, t = ((x - a[0]) * dx + (z - a[1]) * dz) / l2; if (t < -.01 || t > 1.01) continue; const off = Math.abs((x - a[0]) * dz - (z - a[1]) * dx) / Math.sqrt(l2); if (off < d.hw) { let yy = lerp(a[2], b[2], t); if (off > d.w / 2 && !d.foot) yy += .16; if (y > yy - 1.3) return yy; } } } return -1e9; }
 const SO = [0, .05, .05, .04, .17, 0, 0, 0, .0];
 export function ground(x, z, y = 1e9, skipB) {
-  const sf = surf(x, z); let g = H(x, z) + SO[sf]; if (sf === 4) g -= rebaixo(x, z); else if (sf === 7) g += altura(x, z); if (y < 1e8) { const d = deckAt(x, z, y); if (d > g) g = d; if (!skipB) for (const s of near(x, z)) if (s.top !== undefined && y > s.top - 1.1 && inside(s, x, z)) { const t = roofY(s, x, z); if (t > g && y > t - 1.2) g = t; } }
+  const sf = surf(x, z); let g = H(x, z) + SO[sf]; if (sf === 4) g -= rebaixo(x, z); else if (sf === 7) g += altura(x, z); else if (sf) g += relevo(x, z); if (y < 1e8) { const d = deckAt(x, z, y); if (d > g) g = d; if (!skipB) for (const s of near(x, z)) if (s.top !== undefined && y > s.top - 1.1 && inside(s, x, z)) { const t = roofY(s, x, z); if (t > g && y > t - 1.2) g = t; } }
   return g;
 }
 export function normalAt(x, z, e = 1) { const a = H(x - e, z) - H(x + e, z), b = H(x, z - e) - H(x, z + e), l = Math.hypot(a, 2 * e, b); return [a / l, 2 * e / l, b / l]; }
@@ -60,6 +60,7 @@ function groundTex() {
 import { pnoise } from './core.js'; const pnoiseB = (u, v, P) => pnoise(u * P, v * P, P);
 
 import { calçadao } from './praca.js'; import { cabeceira, pintaMarcos, acostamento, tabuleiro } from './marcos.js'; import { pintaPraca, foraVelho, altura } from './praca_chao.js';
+import { relevo, preparaLombadas } from './lombadas.js';
 import { texPiso, campo, donos, acesso, rebaixo, refina, fura, calcada, meioFio, materiais, Decalques, uCampo, trecho } from './piso.js';
 // pátios e calçamento em volta dos prédios da cidade: 0 = terra/grama, 255 = piso
 const fra = v => v - Math.floor(v), hs = (x, y) => { let a = fra(x * .1031), b = fra(y * .1031), c = a; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); return fra((a + b + 2 * d) * (c + d)); }; // igual ao hs() do shader
@@ -149,7 +150,7 @@ function montaGrafo() {
 }
 export function buildRoads(scene) {
   const T = W.tex, D = W.d, dv = W.rd.buffer, X0 = W.X0, Z0 = W.Z0;
-  montaGrafo(); campo(); donos(); const mats = materiais(T);
+  montaGrafo(); preparaLombadas(); campo(); donos(); const mats = materiais(T);
   W.mats = mats; const off = { asf: .05, laj: .05, ter: .04, side: .17, foot: .1 }; const add = (g, m, c = 0) => { const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.matrixAutoUpdate = false; scene.add(o); return o; };
   const nrm = (p, n) => { const a = new Int8Array(p.length / 3 * 4); for (let i = 0; i < p.length / 3; i++) { const v = normalAt(p[i * 3], p[i * 3 + 2], 3); a[i * 4] = v[0] * 127; a[i * 4 + 1] = v[1] * 127; a[i * 4 + 2] = v[2] * 127; } return new THREE.BufferAttribute(a, 4, true); };
   const fila = [], juntos = new Map(), nivel = []; for (const k in off) for (const [i, j, o, nv, o2, ni, big] of D.mesh[k]) { const q = new Uint16Array(dv, o, nv * 2), p = new Float32Array(nv * 3); for (let a = 0; a < nv; a++) { const x = X0 + i * 256 + (q[a * 2] - 200) / 200, z = Z0 + j * 256 + (q[a * 2 + 1] - 200) / 200; p[a * 3] = x; p[a * 3 + 1] = H(x, z) + off[k]; p[a * 3 + 2] = z; } let ind = big ? new Uint32Array(dv, o2, ni) : new Uint16Array(dv, o2, ni);

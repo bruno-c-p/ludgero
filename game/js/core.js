@@ -176,8 +176,15 @@ export function vor(u, v, P) { let T = VOR.get(P); if (!T) { T = new Float64Arra
 let ANISO = 8; export const setAniso = a => ANISO = a;
 // a placa recebeu a textura: os pontos dela saem da memória do jogo, que só guarda o tamanho. Quem precisar deles depois tem de guardar a própria cópia (a placa que reinicia recarrega a página, ver main.js).
 // Uma imagem usada por mais de uma textura só fecha na última
-const USOS = new WeakMap();
-export const solta = t => { const m = t.image; if (m) USOS.set(m, (USOS.get(m) || 0) + 1); t.onUpdate = () => { t.onUpdate = null; const i = t.image, n = (USOS.get(i) || 1) - 1; USOS.set(i, n); t.source.data = { width: i.width, height: i.height, depth: i.depth }; t.mipmaps = []; if (n) return; if (i.close) i.close(); else if (i.getContext) i.width = i.height = 0; }; return t; };
+const USOS = new WeakMap(); export const subiu = { f: null }; // f recebe cada textura que acabou de subir: no celular é quem a comprime (astc.js)
+// mapa quadrado de n x n bytes em ladrilhos de 16 x 16 em que os iguais são guardados uma vez só. Devolve [ladrilhos, qual ladrilho está em cada casa]
+export function ladrilha(a, n) {
+  const m = n >> 4, q = new Uint32Array(m * m), tem = new Map(), l = []; let b = new Uint8Array(256), w = new Uint32Array(b.buffer);
+  for (let v = 0; v < m; v++) for (let u = 0; u < m; u++) { for (let j = 0, o = v * 16 * n + u * 16; j < 16; j++, o += n) for (let i = 0; i < 16; i++) b[j * 16 + i] = a[o + i]; let h = 0; for (let i = 0; i < 64; i++) { h = Math.imul(h ^ w[i], 0x9E3779B1); h ^= h >>> 15; }
+    let c = tem.get(h); if (!c) tem.set(h, c = []); let k = c.find(k => l[k].every((x, i) => x === w[i])); if (k === undefined) { k = l.length; l.push(w); c.push(k); b = new Uint8Array(256); w = new Uint32Array(b.buffer); } q[v * m + u] = k; }
+  const L = new Uint32Array(l.length * 64); l.forEach((x, k) => L.set(x, k * 64)); return [new Uint8Array(L.buffer), q];
+}
+export const solta = t => { const m = t.image; if (m) USOS.set(m, (USOS.get(m) || 0) + 1); t.onUpdate = () => { t.onUpdate = null; subiu.f?.(t); const i = t.image, n = (USOS.get(i) || 1) - 1; USOS.set(i, n); t.source.data = { width: i.width, height: i.height, depth: i.depth }; t.mipmaps = []; if (n) return; if (i.close) i.close(); else if (i.getContext) i.width = i.height = 0; }; return t; };
 export function dataTex(d, w, h, o = {}) {
   const t = new THREE.DataTexture(d, w, h, o.format || THREE.RGBAFormat, o.type || THREE.UnsignedByteType);
   t.wrapS = t.wrapT = o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.magFilter = o.nearest ? THREE.NearestFilter : THREE.LinearFilter; t.minFilter = o.nearest ? THREE.NearestFilter : o.nomip ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;

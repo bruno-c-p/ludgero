@@ -15,11 +15,12 @@ function lugares() {
 }
 const ESC = 38, LE = 1.6; // comprimento e meia largura da escadaria
 export function pintaMarcos() { // acostamento de terra e escadaria: sem capim nem árvore em cima
-  lugares(); const A = W.surfA, poe = (x, z, c) => { const k = chao(x, z); if (!A[k]) A[k] = c; };
+  lugares(); let A = W.surfA; const poe = (x, z, c) => { const k = chao(x, z); if (!A[k]) A[k] = c; };
   for (let v = -46; v <= 46; v += .5) for (const s of [-1, 1]) for (let u = PT.w; u < largura(v, s) - .4; u += .5) { const p = em(PT.m, s * u, 0, v); poe(p.x, p.z, 3); }
   for (let v = 0; v <= ESC; v += .5) for (let u = -LE; u <= LE; u += .5) poe(CZ.x + u, CZ.z + v, 4); for (let v = -9; v < 0; v += .5) for (let u = -6.2; u < 3.3; u += .5) poe(CZ.x + u, CZ.z + v, 3);
   const u0 = W.urb; W.urb = (a, b) => u0(a, b) || (a - CZ.x) ** 2 + (b - CZ.z - 14) ** 2 < 6400; // roçado como na cidade
   for (let v = -30; v < 60; v += 4) for (let u = -44; u <= 44; u += 4) if ((u / 40) ** 2 + ((v - 14) / 42) ** 2 < 1) { const i = Math.floor((CZ.x + u - W.X0) / 8), j = Math.floor((CZ.z + v - W.Z0) / 8), k = (j * 1024 + i) * 4; W.mask[k] = W.mask[k + 1] = 0; } // alto do morro é gramado, a mata fica em volta
+  A = null; // W.urb continua vivo e seguraria os 64 MB do mapa junto
 }
 const largura = (v, s) => PT.w + 8.6 * Math.min(1, (46 - Math.abs(v)) / 22) + Math.sin(v * .31 + s * 2) * .5 + Math.sin(v * .83 + s) * .25;
 export function acostamento() { // malha de terra batida dos dois lados da rodovia, no material das estradas de chão

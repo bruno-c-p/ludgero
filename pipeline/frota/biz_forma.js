@@ -36,3 +36,10 @@ export function lisa(pts, rig = 1e-5) {
   for (let c = 0; c < n + 3; c++) { let m = c; for (let r = c; r < n + 3; r++) if (Math.abs(A[r][c]) > Math.abs(A[m][c])) m = r; [A[c], A[m]] = [A[m], A[c]]; for (let r = 0; r < n + 3; r++) if (r !== c) { const f = A[r][c] / A[c][c]; if (f) for (let k = c; k < n + 4; k++) A[r][k] -= f * A[c][k]; } }
   const w = A.map((l, i) => l[n + 3] / l[i]); return (z, y) => { let s = w[n] + w[n + 1] * z + w[n + 2] * y; for (let i = 0; i < n; i++) s += w[i] * U((z - p[i][0]) ** 2 + (y - p[i][1]) ** 2); return s; };
 }
+// chapa sem ondas: a cúbica de z e y que passa mais perto dos pontos (mínimos quadrados). Para lateral grande, em que 2 mm de barriga já entortam o reflexo
+export function cubica(pts) {
+  const p = pts.map(([a, b, x]) => [...zy(a, b, x), x]), e = [], z0 = p.reduce((s, q) => s + q[0], 0) / p.length, y0 = p.reduce((s, q) => s + q[1], 0) / p.length; for (let i = 0; i < 4; i++) for (let j = 0; j < 4 - i; j++) e.push([i, j]);
+  const f = (z, y) => e.map(([i, j]) => ((z - z0) * 3) ** i * ((y - y0) * 6) ** j), n = e.length, L = p.map(q => f(q[0], q[1])), A = e.map((_, i) => [...e.map((_, j) => L.reduce((s, l) => s + l[i] * l[j], i === j ? 1e-6 : 0)), L.reduce((s, l, k) => s + l[i] * p[k][2], 0)]);
+  for (let c = 0; c < n; c++) for (let r = 0; r < n; r++) if (r !== c) { const k = A[r][c] / A[c][c]; for (let m = c; m <= n; m++) A[r][m] -= k * A[c][m]; }
+  const w = A.map((l, i) => l[n] / l[i]); return (z, y) => f(z, y).reduce((s, v, i) => s + v * w[i], 0);
+}

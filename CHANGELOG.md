@@ -2,6 +2,9 @@
 
 ## Próxima versão
 
+**Veículos**
+- Carro novo: Peugeot 307 2.0 manual de 2008, quatro portas, completo, em oito cores, com interior, quatro lugares, tração dianteira e som próprio. Anda no trânsito, tem um prata na rua ao lado da praça e vem com o código 307 ou PEUGEOT.
+
 ## 0.4.0 (22/12/2026)
 
 **Lugares marcantes, refeitos olhando as fotos reais**

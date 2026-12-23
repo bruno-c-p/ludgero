@@ -12,6 +12,7 @@ Mundo aberto de São Ludgero/SC no navegador, em português. Sandbox livre: **se
 ## Limites
 - Vista de rua no centro: até 900 draw calls e 3 milhões de triângulos somando sombra. Carregamento até 15 s num notebook comum. `game/` inteiro abaixo de 20 MB.
 - Tudo respeita a qualidade `q` (0 leve, 1 médio, 2 alto).
+- Malha nova em `game/arv`, `game/arv/q` ou `game/data/frota` passa por `node pipeline/aperta.mjs arquivo.bin`: fica com um terço do tamanho sem perder nada, e quem lê com `gunzip()`, `glb()` ou `Frota` já desfaz sozinho. `npm run assa` e `monta.py` fazem isso no fim.
 
 ## Materiais escaneados
 `game/js/mat.js` carrega 31 camadas (lista e tamanho real em `pipeline/materiais.py`) em duas pilhas, `uPm` (cor + rugosidade) e `uPn` (normal x, y, oclusão, altura), disponíveis em TODO material feito com `std()`/`hook()`:

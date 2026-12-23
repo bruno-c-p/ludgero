@@ -87,6 +87,8 @@
 - Todos os veículos desenham mais leve por dentro e de perto, com a mesma imagem.
 - As casas de bairro chegam com todos os detalhes só mais perto, para a cidade poder crescer sem pesar. A troca não aparece. As do fundo da paisagem são bem simples e aparecem desde o início.
 - A cidade ao fundo sai em bem menos desenhos por quadro, para os bairros novos caberem.
+- De onde se vê a cidade inteira, como na Antônio Bett, o jogo desenha bem menos ao fundo.
+- Andando para longe do centro, o jogo não engasga mais quando aparecem as primeiras lixeiras e placas.
 - O jogo ocupa uns 300 MB a menos de memória.
 - Chão e paredes ficaram mais leves de desenhar, com as mesmas texturas.
 - O jogo não trava mais logo depois de apertar jogar: o primeiro desenho da cidade termina atrás da tela de carregar.

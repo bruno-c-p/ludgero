@@ -27,13 +27,17 @@ vec4 espelha(vec3 p,vec3 r,float ru,float d,float nv){ // nv: quanto a superfíc
     if(e>.015+s*.01+fo&&e<.25+s*.45+fo*2.){ float l=a,m=s; for(int j=0;j<4;j++){ float q=(l+m)*.5; k=uEm*vec4(p+r*q,1.); vec2 x=k.xy/k.w*.5+.5; if(k.w-texelFetch(uEc,ivec2(x*uEs.zw),0).a>0.){ m=q; w=x; } else l=q; }
       eD_=m; vec2 b=min(w,1.-w); return vec4(min(textureLod(uEc,w*uEs.xy,0.).rgb,vec3(12.)),smoothstep(0.,.08,b.x)*smoothstep(0.,.10,b.y)*(1.-smoothstep(60.,140.,s))); }
     a=s; s*=ESP_K; }
-  return vec4(0.); }`;
+  return vec4(0.); }
+// média com os três pontos vizinhos, sem ler nada: folha que ora pega o raio, ora não, vira meio-tom em vez de sal e pimenta. Devolve a cor já vezes o alfa
+vec4 vizinhos(vec4 v){ v.rgb*=v.a; vec2 l=1.-2.*mod(floor(gl_FragCoord.xy),2.); v+=.5*l.x*dFdx(v); v+=.5*l.y*dFdy(v); return max(v,0.); }`;
 export const ESP = `#if defined(STANDARD)&&defined(RE_IndirectSpecular)&&!defined(FOLHA_)&&!defined(LEVE)
 vec4 esp_=vec4(0.); if(uEl>.5){ float cd_=distance(vWP,cameraPosition);
 #ifdef USE_CLEARCOAT
- if(cd_<60.){ esp_=espelha(vWP,inverseTransformDirection(reflect(-geometryViewDir,geometryClearcoatNormal),viewMatrix),material.clearcoatRoughness,cd_,1.); esp_.a*=smoothstep(.35,.9,eD_); /* a lataria não reflete a si mesma: de tão perto o raio acerta a própria curva e risca */ clearcoatRadiance=mix(clearcoatRadiance,esp_.rgb*.7,esp_.a); if(material.roughness<.3) radiance=mix(radiance,esp_.rgb*.7,esp_.a*.8); }
+ if(cd_<60.){ esp_=espelha(vWP,inverseTransformDirection(reflect(-geometryViewDir,geometryClearcoatNormal),viewMatrix),material.clearcoatRoughness,cd_,1.); esp_.a*=smoothstep(.35,.9,eD_); } /* a lataria não reflete a si mesma: de tão perto o raio acerta a própria curva e risca */
+ esp_=vizinhos(esp_); clearcoatRadiance=clearcoatRadiance*(1.-esp_.a)+esp_.rgb*.7; if(material.roughness<.3) radiance=radiance*(1.-esp_.a*.8)+esp_.rgb*.56;
 #else
- float el_=1.-smoothstep(.45,.70,material.roughness); if(el_>.01&&cd_<160.){ esp_=espelha(vWP,inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix),material.roughness,cd_,dot(geometryViewDir,normalize(vNormal))); esp_.a*=el_; radiance=mix(radiance,esp_.rgb,esp_.a); }
+ float el_=1.-smoothstep(mix(.24,.45,uWet),mix(.44,.70,uWet),material.roughness); /* piso seco não espelha */ if(el_>.01&&cd_<160.){ esp_=espelha(vWP,inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix),material.roughness,cd_,dot(geometryViewDir,normalize(vNormal))); esp_.a*=el_; }
+ esp_=vizinhos(esp_); radiance=radiance*(1.-esp_.a)+esp_.rgb;
 #endif
  gEs_=esp_.a; totalEmissiveRadiance-=gPo_*gEs_; }
 #endif

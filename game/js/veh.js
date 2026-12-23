@@ -2,7 +2,7 @@
 import { THREE, U, clamp, lerp, damp, wrapA, pick } from './core.js';
 import { W, H, surf, ground, collide, waterY } from './world.js';
 import { mkCar, mkMoto, mkBici, aquecer } from './cars.js';
-import { Human, randomLook } from './chars.js'; import { FROTA } from './frota/catalogo.js';
+import { Human, randomLook } from './chars.js'; import { FROTA } from './frota/catalogo.js'; import * as Frota from './frota/index.js';
 import { fx } from './fx.js';
 import { rodar, pilotar, arrastar, solo, noChao, toque, caixas, rebate, trombada, empurra, vizinhos, maxVolante, TREME } from './fisica.js';
 export const G = { cars: [], peds: [], bicis: [], time: 0, sc: null, veg: null, P: null };
@@ -68,15 +68,17 @@ export class Veh {
   pancada(v, nx, nz, X = this.x - nx * this.hx, Z = this.z - nz * this.hx) { this.crash(v, nx, nz, X, Z); this.tonto = Math.max(this.tonto || 0, clamp(v * .045, 0, .5) * (this.drv ? .4 : 1)); if (this.moto && v > (this.bici ? 4.2 : 5.5)) this.cai(this.vx - nx * v * 1.1, this.vz - nz * v * 1.1); }
   // quem dirige aparece atrás do vidro, só de perto
   motorista(dt) {
-    if (this.moto) return; const P = this.drv; if (P?.h) { const g = P.h.g; if (!G.I?.fp) { g.visible = true; P.h.update(dt, 'sit', 0, { steer: this.steer, lugar: this.m.lugares?.[0] }); this.poe(g); } }
-    const c = G.I?.cam?.position, D = c ? Math.hypot(c.x - this.x, c.z - this.z) : 1e9; if (this.ai && this.dmg < 1 && D < 27) { if (!this.mot) { this.look ||= randomLook(Math.random, this.cop ? { hat: 'quepe', shirt: 0x8a7a55, sleeve: 1 } : { hat: 0 }); this.mot = new Human(this.look, 1); G.sc.add(this.mot.g); } this.mot.update(dt, 'sit', 0, { steer: this.steer, lugar: this.m.lugares?.[0] }); this.poe(this.mot.g); } else if (this.mot && (D > 31 || !this.ai)) this.tiraMot();
+    if (this.moto) return; const P = this.drv; if (P?.h) { const g = P.h.g; g.visible = !G.I?.fp || G.dentro; if (g.visible) { P.h.update(dt, 'sit', 0, this.aoVolante()); this.poe(g); } }
+    const c = G.I?.cam?.position, D = c ? Math.hypot(c.x - this.x, c.z - this.z) : 1e9; if (this.ai && this.dmg < 1 && D < 27) { if (!this.mot) { this.look ||= randomLook(Math.random, this.cop ? { hat: 'quepe', shirt: 0x8a7a55, sleeve: 1 } : { hat: 0 }); this.mot = new Human(this.look, 1); G.sc.add(this.mot.g); } this.mot.update(dt, 'sit', 0, this.aoVolante()); this.poe(this.mot.g); } else if (this.mot && (D > 31 || !this.ai)) this.tiraMot();
   }
+  aoVolante() { const V = this.m.dentro && Frota.vivo(this.m.dentro.nome); return { steer: this.steer, lugar: this.m.lugares?.[0], giro: V ? Frota.VOLTA : undefined, vn: V?.volante.n }; }
   poe(g) { this.seat(g.position); const b = this.m.body.rotation; g.rotation.order = 'YXZ'; g.rotation.set(-this.pitch + b.x, this.yaw, this.roll + b.z); }
   tiraMot() { if (!this.mot) return; G.sc.remove(this.mot.g); this.mot.mesh.skeleton.dispose(); this.mot = null; }
   hurt(d) { if (this.god) return; this.dmg = clamp(this.dmg + d / (this.big ? 2.2 : 1)); }
   crash(v, nx = 0, nz = 0, X = this.x - nx * this.hx, Z = this.z - nz * this.hx) { this.hurt(Math.max(0, v - 3) * .011); fx.sparks(X, this.y + .5, Z, clamp(v, 3, 16)); if (!(this.somT > G.time)) { this.somT = G.time + .12; this.onCrash && this.onCrash(v); G.som?.(v, this); } }
   place(dt) {
     const g = this.m.g, b = this.m.body; g.position.set(this.x, this.y, this.z); g.rotation.set(-this.pitch, this.yaw, this.roll); b.rotation.x = -this.bp; if (!this.moto) b.position.y = this.bh; if (this.moto) { const parada = clamp(1 - this.speed / 1.5), dono = this.drv || this.rider; b.rotation.z = Math.abs(this.roll) > .7 ? 0 : -(this.remoto ? Math.atan(clamp(this.yr * this.vf / 9.8, -1.1, 1.1)) : this.inc) - (dono ? this.m.pose?.parado ?? .07 : .12 * (1 - (this.sobe || 0))) * parada; g.position.y += Math.abs(Math.sin(this.roll)) > .6 ? .2 * Math.abs(Math.sin(this.roll)) : 0; } else b.rotation.z = this.br; const w = this.m.wheels, tr = this.remoto ? this.spin : this.spinT, tt = this.torto || 0; for (let i = 0; i < w.length; i++) { const f = this.moto ? i === 0 : i < 2; if (f) (this.m.dir || w[i]).rotation.y = this.m.dir ? clamp(this.steer, -.45, .45) : this.steer; w[i].children[0].rotation.x = (f ? this.spin : tr) / (w[i].r || this.S.r); if (tt && !this.moto) w[i].position.y = w[i].y0 + clamp(tt * (w[i].position.x > 0 ? 1 : -1) * (f ? 1 : -1), -.07, .07); }
+    if (this.m.dentro && (this.near || this.drv)) { const ch = U.uWet.value > .05 && (this.drv || this.ai); let f = this.limpa || 0; if (dt && (ch || f)) { f += dt * (U.uWet.value > .6 ? 5.6 : 3.4); if (f >= 6.2832) f = ch ? f - 6.2832 : 0; } this.limpa = f; Frota.mexe(this.m, this.steer, f); }
     const u = this.m.u; if (u) { const on = this.drv || this.ai; u.uBr.value = on && (this.th < 0 && this.vf > .3 || this.hb) ? 1 : 0; u.uRe.value = on && this.th < 0 && this.vf < -.1 ? 1 : 0; u.uHL.value = damp(u.uHL.value, (this.drv || this.ai) && this.dmg < 1 && (U.uNight.value > .25 || this.drv && G.lights) ? 1 : 0, 6, dt || .1); u.uDmg.value = this.dmg; } if (u?.uLcd) u.uLcd.value.set(this.speed * 3.6, this.rpm, this.drv || this.ai ? 1 : 0); if (this.m.pezinho) this.m.pezinho.visible = !(this.drv || this.rider || this.tomb); if (this.m.siren) { const on = this.siren && this.dmg < 1; this.m.siren.forEach((m, i) => { const f = on ? (Math.sin(G.time * 13 + i * Math.PI) > 0 ? 7 : .25) : .25; m.material.color.setRGB(i ? .1 * f : 1 * f, .06 * f, i ? 1 * f : .06 * f); }); }
   }
   // assento do motorista em coordenadas do mundo

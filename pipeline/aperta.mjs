@@ -28,6 +28,8 @@ export function aperta(b) {
   const d = Buffer.from(b); for (const q of L) troca(b, d, q); const v = Buffer.from(d); for (const q of L) troca(d, v, q, 1); if (!v.equals(b)) throw Error('não voltou igual');
   const j = Buffer.from(JSON.stringify(L)), f = Buffer.alloc((4 - j.length % 4) % 4, 32), h = Buffer.from('PLN1\0\0\0\0', 'latin1'); h.writeUInt32LE(j.length + f.length, 4); return gzipSync(Buffer.concat([h, j, f, d]), { level: 9 });
 }
+// o caminho de volta: b já sem gzip
+export function desaperta(b) { const n = b.readUInt32LE(4), L = json(b, 8, n), s = b.subarray(8 + n), v = Buffer.from(s); for (const q of L) troca(s, v, q, 1); return v; }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) for (const f of process.argv.slice(2)) {
   let b = readFileSync(f); const era = b.length; if (b[0] === 31 && b[1] === 139) b = gunzipSync(b); if (b.toString('latin1', 0, 4) === 'PLN1') { console.log(f, 'já apertado'); continue; }
   const z = aperta(b); writeFileSync(f, z); console.log(f, (era / 1e6).toFixed(2), '>', (z.length / 1e6).toFixed(2), 'MB');

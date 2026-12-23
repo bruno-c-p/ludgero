@@ -13,6 +13,7 @@ Mundo aberto de São Ludgero/SC no navegador, em português. Sandbox livre: **se
 - Vista de rua no centro: até 900 draw calls e 3 milhões de triângulos somando sombra. Carregamento até 15 s num notebook comum. `game/` inteiro abaixo de 20 MB.
 - Tudo respeita a qualidade `q` (0 leve, 1 médio, 2 alto).
 - Malha nova em `game/arv`, `game/arv/q` ou `game/data/frota` passa por `node pipeline/aperta.mjs arquivo.bin`: fica com um terço do tamanho sem perder nada, e quem lê com `gunzip()`, `glb()` ou `Frota` já desfaz sozinho. `npm run assa` e `monta.py` fazem isso no fim.
+- Quadra da cidade: `monta.py` já refaz a versão de longe e `game/arv/q/lista.json` (`node pipeline/quadras.mjs NOME`). O jogo descobre as quadras por essa lista; não há nome para acrescentar no código. Conflito na lista ou em `q/longe/`? Rode `node pipeline/quadras.mjs` sem nomes. A malha só está na cena a menos de 460 m do jogador; parede, planta e luz valem sempre. Teste que depende de todas: `?test=1` já abre com tudo, e `T.Quadras.prontas()` espera o que falta (`&aos_poucos=1` liga a chegada por distância).
 
 ## Materiais escaneados
 `game/js/mat.js` carrega 31 camadas (lista e tamanho real em `pipeline/materiais.py`) em duas pilhas, `uPm` (cor + rugosidade) e `uPn` (normal x, y, oclusão, altura), disponíveis em TODO material feito com `std()`/`hook()`:

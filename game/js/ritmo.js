@@ -1,6 +1,6 @@
 // Ritmo: ajusta a resolução para o jogo ficar em 60 quadros por segundo. Só sabe o tempo entre quadros, que na tela de 60 Hz nunca passa de 60:
 // por isso, para subir, experimenta; se o quadro atrasar, volta e espera o dobro antes de tentar de novo.
-const JANELA = 45, FORA = 3, ALVO = 1 / 60, TARDE = .0177, PESADO = .0192, FIRME = .0173; // PESADO: abaixo do piso a resolução só cai se o jogo estiver a menos de 52 quadros
+const JANELA = 45, FORA = 3, ALVO = 1 / 60, TARDE = .0177, PESADO = .0182, FIRME = .0173; // PESADO: abaixo do piso a resolução só cai se o jogo estiver a menos de 55 quadros
 export class Ritmo {
   constructor() { this.t = []; this.js = 0; this.zera(1); }
   zera(e = this.escala) { this.escala = e; this.t.length = 0; this.js = 0; this.bom = 0; this.espera = 8; this.prova = 0; this.idade = 0; }

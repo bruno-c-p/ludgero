@@ -39,5 +39,12 @@ export async function medir(T, frame, carga) {
     const nome = 'dirigindo ' + (hora === 15 ? 'dia' : 'noite'); if (!quer(nome)) continue; caixa.textContent = 'Medindo: ' + nome; const [x, z, tx, tz] = along(rua, 0); poe(x, z, Math.atan2(tx, tz), hora); const v = new T.Veh('fusca', x, z, I.yaw); P.startEnter(v); for (let i = 0; i < 90 && !P.car; i++) frame(1 / 30);
     let d = 0; S.cenas[nome] = { noCarro: !!P.car, rua: Math.round(rua.len), jogo: await roda(() => { d = (d + 14 / 60) % rua.len; const [x, z, tx, tz] = along(rua, d); v.x = x; v.z = z; v.yaw = Math.atan2(tx, tz); v.vx = tx * 14; v.vz = tz * 14; I.yaw = v.yaw; frame(1 / 60); }, N * 7) }; P.exit(1); v.remove();
   }
+  // de dentro do Fusca, parado na rua: o carro inteiro e cada parte dele fora do desenho
+  for (const hora of [15, 22]) {
+    const nome = 'dentro ' + (hora === 15 ? 'dia' : 'noite'); if (!quer(nome)) continue; caixa.textContent = 'Medindo: ' + nome; const [x, z, tx, tz] = along(rua, 60); poe(x, z, Math.atan2(tx, tz), hora); const v = new T.Veh('fusca', x, z, I.yaw); P.startEnter(v); for (let i = 0; i < 90 && !P.car; i++) frame(1 / 30); T.setCam(3); for (let i = 0; i < 20; i++) frame(1 / 30);
+    const meu = o => { for (; o; o = o.parent) if (o === v.m.g) return true; return false; }, c = S.cenas[nome] = { dentro: !!T.cab.v, jogo: await roda(() => frame(1 / 60)), desenho: await roda(T.desenha) };
+    for (const [n, f] of [['sem carro', meu], ['sem lataria', o => meu(o) && chave(o) === 'fuscaP'], ['sem vidro', o => meu(o) && chave(o) === 'fuscaV'], ['sem forro', o => meu(o) && chave(o) === 'fuscaI'], ['so carro', o => !meu(o)]]) { const [tira, volta] = some(f); tira(); c[n] = await roda(T.desenha, Math.max(1, N >> 1)); volta(); }
+    T.setCam(0); P.exit(1); v.remove();
+  }
   window.MEDIDA = S; caixa.textContent = JSON.stringify(S, (k, v) => v && v.tudo ? `${v.tudo} ms (p95 ${v.p95}, js ${v.js})` : v, 1); console.log('MEDIDA ' + JSON.stringify(S));
 }

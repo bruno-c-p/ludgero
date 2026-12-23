@@ -58,13 +58,22 @@ const LUZES = `
 #else
 #define ATRAS if(dot(geometryNormal,nl_.direction)<=0.) continue; // luz por trás da superfície não soma nada
 #endif
+// parede fosca: em vez do brilho completo por poste, a média dele, que custa uma fração. O chão fica com a conta inteira, porque nele o brilho rasante aparece
+#define TUDO_ RE_Direct(nl_,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
+#ifdef PAREDE_
+#define LUZ_ if(fosco_) reflectedLight.directDiffuse+=nl_.color*dot(geometryNormal,nl_.direction)*(material.diffuseContribution*.303+.007); else TUDO_
+bool fosco_=material.roughness>.74&&material.metalness<.05;
+#else
+#define LUZ_ TUDO_
+#endif
 IncidentLight nl_; nl_.visible=true; vec3 Nw_=wN_;
 #ifndef LEVE
-{ vec2 q_=(vWP.xz-uLampB.xy)/uLampB.z; if(q_.x>0.&&q_.y>0.&&q_.x<1.&&q_.y<1.){ uvec4 id_=texelFetch(uPos,ivec2(q_*2048.),0);
- for(int i=0;i<4;i++){ int j=int(id_[i]); if(j==0) break; j=(j-1)*2; uvec4 a=texelFetch(uPos,ivec2(j&2047,2048+(j>>11)),0),b=texelFetch(uPos,ivec2((j+1)&2047,2048+(j>>11)),0);
+{ vec2 q_=(vWP.xz-uLampB.xy)/uLampB.z; float acende=smoothstep(.25,.95,uNight); if(acende>0.&&q_.x>0.&&q_.y>0.&&q_.x<1.&&q_.y<1.){ uvec4 id_=texelFetch(uPos,ivec2(q_*2048.),0);
+ for(int i=0;i<4;i++){ int j=int(id_[i]); if(j==0) break; j=(j-1)*2; uvec4 a=texelFetch(uPos,ivec2(j&2047,2048+(j>>11)),0);
   vec3 d=vec3(float(a.x)/65535.*uLampB.z+uLampB.x,float(a.z)/64.-100.,float(a.y)/65535.*uLampB.z+uLampB.y)-vWP; float R=float(a.w)/256.,h=length(d.xz)/R; if(h>=1.) continue; float D2=dot(d,d)+.4,D=sqrt(D2),c=d.y/D; h*=h;
   float fx=smoothstep(-.05,.42,c)*min(1./max(c,.3),2.4)*(1.-h)*(1.-h); // luminária de rua joga mais luz para os lados do que para baixo
-  if(fx<=0.) continue; nl_.direction=normalize((viewMatrix*vec4(d/D,0.)).xyz); ATRAS nl_.color=vec3(b.xyz)/16384.*(230.*fx/D2*smoothstep(.25,.95,uNight)); RE_Direct(nl_,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); } } }
+  float E=230.*fx/D2*acende; if(E<.004) continue; nl_.direction=normalize((viewMatrix*vec4(d/D,0.)).xyz); ATRAS // poste que não muda nem um nível da cor nem é somado
+  uvec4 b=texelFetch(uPos,ivec2((j+1)&2047,2048+(j>>11)),0); nl_.color=vec3(b.xyz)/16384.*E; LUZ_ } } }
 #endif
 for(int i=0;i<10;i++){ if(i>=uFaN) break; float on=uFaP[i].w; if(on<.01) continue; vec3 d=uFaP[i].xyz-vWP; float D2=dot(d,d); if(D2>3000.) continue; vec3 f=uFaD[i].xyz; float D=sqrt(D2),fr=-dot(d,f);
  if(fr>0.){ vec3 u=-d/D; float lat=dot(u.xz,vec2(-f.z,f.x))/max(length(f.xz),.1),el=u.y-f.y; float g=exp(-lat*lat*9.)*smoothstep(.045,-.03,el)*mix(1.,.45,smoothstep(-.06,-.30,el))*smoothstep(-.62,-.22,el)*smoothstep(0.,1.2,fr);
@@ -74,7 +83,7 @@ for(int i=0;i<10;i++){ if(i>=uFaN) break; float on=uFaP[i].w; if(on<.01) continu
 #ifdef LEVE
  reflectedLight.directDiffuse+=nl_.color*max(dot(geometryNormal,nl_.direction),0.)*BRDF_Lambert(material.diffuseColor);
 #else
- RE_Direct(nl_,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
+ LUZ_
 #endif
  }`;
 let kid = 0; export const luz = { leve: false }; // na qualidade Leve o poste vem do mapa pronto e o farol só clareia, sem brilho (noite.js troca)

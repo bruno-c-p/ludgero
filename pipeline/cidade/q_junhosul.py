@@ -74,10 +74,14 @@ def vasos(p, x0, x1, z, n, sem=1): # vasinhos de suculenta
     r = np.random.default_rng(sem); [p.peca(('vaso',), float(x), .03, z + float(r.uniform(-.12, .12)), f, est(1) * [[k], [k], [k], [1]]) for x in np.linspace(x0, x1, n) for k in [float(r.uniform(.8, 1.7))]]
 def poste(p, x, z, h=5.2): p.mat('concreto', 0xb9b5aa); p.tubo([(x, -.4, z), (x, h, z)], [.075, .06], 6, 0, 1); medidor(p, x - .2, 1.2, z + .06); solido(p, x - .1, x + .1, z - .1, z + .1, -1, h)
 def pilar(p, x, z, h, c, r=.11, mt='reboco', y0=-.5): p.mat(mt, c); p.cx(x - r, x + r, y0, h, z - r, z + r, 0, 'b')
-def hera(p, x0, x1, y0, y1, z, sem=3): # trepadeira na parede: folhagem em manchas recortadas, umas por cima das outras
-    r = np.random.default_rng(sem)
-    for i in range(7):
-        k = float(r.uniform(.25, .42)); cx = float(r.uniform(x0 + (x1 - x0) * k, x1 - (x1 - x0) * k)); cy = float(r.uniform(y0 + (y1 - y0) * k, y1 - (y1 - y0) * k)); poli(p, [(cx + (x1 - x0) * k * math.cos(a) * u, cy + (y1 - y0) * k * math.sin(a) * u) for n, a in enumerate(np.linspace(0, 2 * math.pi, 19)[:-1]) for u in [float(r.uniform(.88, 1.08)) if n % 2 else float(r.uniform(.72, .9))]], z + .012 * i, 'grama', (0x9fb873, 0x86a55a, 0xb0c07e)[i % 3])
+def hera(p, x0, x1, y0, y1, z, sem=3): # trepadeira na parede: ramos que descem, com tufos de folha miúda
+    def tufo():
+        r = np.random.default_rng(9)
+        for i in range(11):
+            a, k = i * 2.4, .42 * math.sqrt((i + .5) / 11); x, y, w, t = k * math.cos(a), k * math.sin(a), float(r.uniform(.08, .15)), float(r.uniform(0, 6.3)); f = float(r.uniform(.02, .09)); c, s_ = w * math.cos(t), w * math.sin(t); p.mat('grama', (0x9fb873, 0x7d9a50, 0xb0c07e)[i % 3]); p.quad((x - c, y - s_, f), (x + s_ * .6, y - c * .6, f + .02), (x + c, y + s_, f), (x - s_ * .6, y + c * .6, f + .03))
+    r = np.random.default_rng(sem); n = max(8, round((x1 - x0) * (y1 - y0) * 1.1)); x = x0; k = 0
+    for i in range(n):
+        u = (i + .5) / n; v = (i % 4) / 4; X = x0 + (x1 - x0) * min(1, max(0, u + float(r.uniform(-.06, .06)))); Y = y1 - (y1 - y0) * (.15 + .5 * u + .32 * v * float(r.uniform(.5, 1.2))); e = float(r.uniform(.7, 1.25)); m = giro(float(r.uniform(0, 6.3))); m[:3, :3] = m[:3, :3] * e; p.peca(('hera',), X, max(y0, Y), z, tufo, m)
 def paredes(p, x0, x1, z0, z1, y0, y1, cores, vs, mats=('reboco',) * 4): # caixa com cor própria em cada face: frente, direita, esquerda, fundo
     for q, c, v, m in zip('adef', cores, vs, mats):
         W = x1 - x0 if q in 'af' else z1 - z0
@@ -250,12 +254,22 @@ def terreiro(p): # e10: terra, resto de cerca de ripas, tocos, mamoeiro na divis
     p.mat('madeira', 0x857866); p.cx(1.4, 4.6, .55, .61, -.42, -.39); p.mat('casca', 0x8b7c68); [p.tubo([(x, -.2, z), (x, h, z)], .16, 8, 0, 1) for x, z, h in ((7.4, -2.4, .4), (10.4, -1.6, .3))]
     tronco(p, .7, -3.2, 3.6, .1, 0x9a9482); leque(p, .7, 3.55, -3.2, 1.05, 15, 7, 0x86a55a); planta(p, 'rua', 12.8, -3.4, 1.05, 1); p.mat('grama', 0x4c6a2c); p.tubo([(12.8, -.1, -3.4), (12.84, 1.2, -3.4), (12.8, 2.6, -3.4)], [.36, .3, .24], 8)
     p.mat('zinco', 0x8f9496); p.tubo([(14.6, -.4, -.5), (14.6, 2.9, -.5)], .03, 6); p.mat('liso', 0xb9b09a); p.cx(14.05, 15.15, 1.7, 2.25, -.46, -.44); recado(p, 14.15, 15.05, 1.78, 2.17, -.44, 0x8a5a48, 2); planta(p, 'arb', .9, -5.2, .8); planta(p, 'arb', 1.4, -1.6, .6); mato(p, .5, L - 1, -7.5, -.8, 14, 17)
-def cinza(p): # conferido da 12 de Junho por cima de e9 e e10: prédio de cimento sem pintura de três pisos, o de cima recuado sob laje larga; a frente para a Germano não foi vista
-    L, D = p.L, p.D; c = 0xb4b4b1; h = 8.6; co = ('concreto',) * 4; g = lambda x, y, w=1.3, k=1.5: Jl(x, y, w, k, n=2, cq=0x5b5f60, ps=0); T = 3.1
-    paredes(p, 0, L, -D, 0, -1.6, h, (c, c, tom(c, .97), c), ([R_(1.2, 4, 2.7, pc=0x8f9290), R_(6.4, 4, 2.7, pc=0x8f9290), g(1.6, 5.0, 2.0), g(6.6, 5.0, 2.0), g(12, 5.0, 2.0)], [g(4, 5), g(12, 5)], [g(2.0, 5.2), g(4.4, 5.2, 1.0, 1.2), g(14, 5.4, 1.6, 1.0)], [g(4, 5), g(10, 5)]), co); platibanda(p, 0, L, -D, 0, h, .45, c, 0x9a968d)
-    paredes(p, 1.2, L, -D + 3, -2.6, h, h + T, (0xb9b8b3, c, c, c), ([g(3, h + .5, 2.4, 2.1), g(9, h + .5, 2.4, 2.1)], [], [g(2.4, h + 1.0, 1.0, 1.0), dict(t='o', x=5.4, y=h + .5, w=4.2, h=2.1, d=1.8, fc=0x6f6e6a), dict(t='p', x=11.4, y=h + .5, w=3.2, h=2.1, pc=0xc9d2d4, n=2)], []), co); p.mat('concreto', 0xb5b3ad); p.cx(.3, L + .4, h + T, h + T + .35, -D + 2, -1.4); p.mat('concreto', c); [p.cx(-.06, 0, 3.4 + k, 3.65 + k, -D, 0, 0, 'd') for k in (0,)]; [p.cx(-.05, .0, 0, h, z - .15, z + .15, 0, 'd') for z in (-D + .15, -D / 2, -.15)]; solido(p, 0, L, -D, 0, -1, h); solido(p, 1.2, L, -D + 3, -2.6, h, h + T)
-def patiogermano(p): # captura 105: frente de terra clara e calçada estreita na Germano Niehues
-    L = p.L; tapete(p, 0, L, -6.8, -.1, 'concreto', 0xb8a88c, .03, 3); mato(p, 1, L - 1, -6, -4, 5, 19)
+def cinza(p): # e6 da Germano: casa inacabada de dois andares: garagem aberta entre pilares de reboco, caixa branca em cima com varanda corrida de vidro, laje de concreto manchado; laterais e fundos sem pintura (vistos da 12 de Junho)
+    L, D = p.L, p.D; b = 0xe6e5e1; c = 0xb0afab; cl = 0x9d9a93; g = 3.35; H = 7.1; G_ = 7.5; xb = L - 4.2; za = -1.9; jc = lambda x, y, w=1.3, h=1.1: Jl(x, y, w, h, n=2, cq=0x5b5f60, ps=0); co = ('concreto',) * 4
+    corpo(p, 0, 2.7, -G_, 0, g, b, [P_(.95, .8, 2.3, pc=0x23262a)], suj=.4) # bloco branco com a porta preta estreita
+    paredes(p, 0, L, -D, -G_, -1.6, g, (tom(c, .92), c, c, c), ([dict(t='o', x=6.2, y=.05, w=1.1, h=2.15, d=.4, fc=0x5f5c57, piso=0x8d887e), dict(t='o', x=10.4, y=.05, w=1.1, h=2.15, d=.4, fc=0x5f5c57, piso=0x8d887e)], [jc(5, 1.2)], [jc(3, 1.2)], [jc(4, 1.0), jc(10, 1.0)]), co)
+    p.mat('concreto', c); p.cx(L - .2, L, -1.6, g, -G_, 0, 0, 'b'); [p.cx(x, x + .3, -.6, g, z - .3, z, 0, 'bc') for x in (6.9, 11.2, L - .5) for z in (0, -4.2)]; p.cx(2.7, L, g - .3, g, -.3, -.05, 0, 't'); p.quad((2.7, g, -G_), (L, g, -G_), (L, g, 0), (2.7, g, 0)); p.mat('concreto', 0x8f8a80); p.quad((2.7, .05, 0), (L, .05, 0), (L, .05, -G_), (2.7, .05, -G_))
+    p.mat('concreto', cl); p.cx(-.1, L + .1, g, g + .28, -.3, .75); p.cx(-.1, L + .1, g, g + .28, -D, -.3, 0, 'cb') # laje do piso de cima
+    y = g + .28; vs = [Jl(1.0, y + .5, 3.3, 1.75, n=3, cq=0x33373b, ps=0), Vz(5.6, y + .02, 1.7, 2.3, 0xdcdcd8), Jl(8.3, y + .02, 2.6, 2.3, n=2, cq=0x33373b, ps=0)]
+    paredes(p, 0, L, -D, za, y, H, (b, c, c, c), (vs, [jc(3, y + .9), jc(9, y + .9, 1.0, .7)], [jc(4, y + .9), jc(11, y + .9, 1.6)], [jc(3, y + .9), jc(11, y + .9)]), ('reboco',) + co[1:])
+    corpo(p, xb, L, za, .7, H, b, [Jl(1.5, y + 1.15, .9, .7, n=1, cq=0x33373b, ps=0)], y0=y, suj=.4); p.mat('reboco', b); p.cx(0, .22, y, H, za, .7, 0, 'tcb')
+    with p.em(mv(.22, y, .6)): w = xb - .22; p.mat('tijovidro', 0x9fc0c0); p.quad((0, .06, .01), (w, .06, .01), (w, 1.0, .01), (0, 1.0, .01)); p.quad((w, .06, -.01), (0, .06, -.01), (0, 1.0, -.01), (w, 1.0, -.01)); p.mat('alu', 0xc4c8c8); p.cx(0, w, 1.0, 1.05, -.03, .03, 0, 'ed'); [p.cx(x - .02, x + .02, 0, 1.0, -.03, .03, 0, 'bc') for x in np.linspace(.02, w - .02, 8)]
+    p.mat('concreto', cl); p.cx(-.35, L + .35, H, H + .34, -D * .55, 1.05); platibanda(p, 0, L, -D, .6, H + .34, .6, 0x99958d, 0x8f8b83); p.mat('concreto', c); p.cx(1.5, 5.2, H + .3, H + 2.5, -D + 1, -D + 5.2, 0, 'b'); p.cx(1.3, 5.4, H + 2.5, H + 2.68, -D + .8, -D + 5.4)
+    solido(p, 0, 2.7, -G_, 0, -1, g); solido(p, 0, L, -D, -G_, -1, g); solido(p, L - .2, L, -G_, 0, -1, g); [solido(p, x, x + .3, z - .3, z, -1, g) for x in (6.9, 11.2) for z in (0, -4.2)]; solido(p, 0, L, -D, za, g, H)
+def patiogermano(p): # e6: chão de terra, monte de areia com lona preta e mureta cinza na divisa esquerda
+    L = p.L; tapete(p, 0, L, -8.2, -.1, 'concreto', 0xb3a083, .03, 3); murolado(p, .05, -.3, -6.6, 1.3, 0xa09d97, 'concreto'); mato(p, 5, L - 1, -6, -1, 6, 19)
+    r = np.random.default_rng(6); t = np.linspace(0, 2 * math.pi, 15); k = r.uniform(.88, 1.12, 15); k[-1] = k[0]; mt = lambda R, h, y, rs: np.array([[(3.6 + math.cos(a) * R * q * k[i], y + h * (1 - q ** 1.5) - (.12 if q == 1 else 0), -3.4 - math.sin(a) * R * .8 * q * k[(i * 4) % 14 if i < 14 else 0]) for q in rs] for i, a in enumerate(t)])
+    p.mat('concreto', 0xc0aa85); p.fita(mt(2.1, 1.0, 0, (1, .72, .42, .02)), t * 2, [0, .6, 1.2, 1.8]); p.mat('borracha', 0x26282a); p.fita(mt(1.75, .86, .2, (1, .7, .4, .02)), t * 2, [0, .6, 1.2, 1.8], lisoi=0); p.mat('tijolo', 0xb0694a); [p.cx(3.6 + x, 3.85 + x, .5 + y, .64 + y, -3.4 + z, -3.2 + z) for x, y, z in ((-1.0, .02, .7), (.75, 0, .75), (.1, .3, .45))]; solido(p, 2.2, 5.0, -4.5, -2.3, -1, .9)
 # ---------- lado sudoeste: x = s1 - s ----------
 def terrenoesquina(p): # d1: terra clara com moitas, mureta velha com gradil enferrujado e portão preto baixo à esquerda
     L = p.L; tapete(p, 0, L, -18.2, 0, 'concreto', 0xc0ab8a, .08, 2.5); portao(p, .1, 3.9, 1.05, 0x2b2c2d, 2, -.07, .14); muro(p, 4.1, L, .6, 0xaaa496, 'concreto', 1.0); gradil(p, 4.1, L, .62, 1.0, 0x6a4c3e, -.07, .16)
@@ -379,7 +393,7 @@ P('lote fundo', 'e', 79.5, 94.9, 6.6, 14, lotefundo, cola=1); P('casa pequena', 
 P('arcos', 'e', 95.5, 104.5, 10.8, 12.4, arcos); P('frente arcos', 'e', 95.1, 105.0, 6.7, 4, frentearcos, cola=1); P('azulada', 'e', 105.5, 113.7, 9.9, 14.4, azulada); P('frente azulada', 'e', 105.1, 114.0, 6.75, 3, frenteazulada, cola=1)
 P('frente obra', 'e', 114.2, 133.9, 6.8, 24, frenteobra, cola=1); P('obra', 'e', 99.5, 130.3, 36.0, 17.5, obra); P('barraco obra', 'e', 114.4, 118.8, 31.4, 3.6, galpaozinho(0xb99c8a, 0x8d8a80, 'telha', 2.2, 'tijolo'))
 P('tabuas', 'e', 134.8, 146.6, 13.0, 9.2, tabuas); P('frente tabuas', 'e', 134.1, 147.0, 6.9, 6, frentetabuas, cola=1)
-P('velha', 'e', 152.6, 160.6, 15.0, 8.6, velha); P('anexo velho', 'e', 148.5, 152.5, 15.8, 6, anexovelho); P('terreiro', 'e', 147.2, 162.8, 6.95, 9, terreiro, cola=1); G.poe('cinza', 'e', 23.4, 39.4, 11.6, 21, cinza); G.poe('patio germano', 'e', 19.6, 40.6, 4.8, 7, patiogermano, cola=1)
+P('velha', 'e', 152.6, 160.6, 15.0, 8.6, velha); P('anexo velho', 'e', 148.5, 152.5, 15.8, 6, anexovelho); P('terreiro', 'e', 147.2, 162.8, 6.95, 9, terreiro, cola=1); G.poe('cinza', 'e', 23.4, 39.4, 13.0, 19.6, cinza); G.poe('patio germano', 'e', 19.6, 40.6, 4.8, 8.2, patiogermano, cola=1)
 P('terreno esquina', 'd', 5.0, 24.0, 6.4, 18, terrenoesquina, cola=1); P('muro terreno', 'd', 5.4, 22.6, 24.7, 1, murofundo, cola=1); P('fundos sobrado', 'd', 24.4, 34.6, 29.4, 9, tijolofundos)
 P('casa ripado', 'd', 27.4, 35.8, 9.5, 14, casaripado); P('frente ripado', 'd', 24.2, 40.0, 6.4, 3, frenteripado, cola=1); P('casa vitral', 'd', 41.0, 54.2, 11.5, 14.6, casavitral); P('frente vitral', 'd', 40.2, 54.8, 6.4, 5, frentevitral, cola=1)
 P('casa laranja', 'd', 55.8, 68.8, 11.4, 14.6, casalaranja); P('frente laranja', 'd', 55.0, 69.3, 6.3, 5, frentelaranja, cola=1); P('rosada', 'd', 70.0, 77.8, 12.2, 13.6, rosada); P('pergolado', 'd', 77.9, 81.0, 12.2, 5.6, pergolado); P('frente rosada', 'd', 69.5, 81.1, 6.2, 6, frenterosada, cola=1)

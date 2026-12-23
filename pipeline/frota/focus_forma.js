@@ -40,4 +40,4 @@ function pele(p, choque) {
   if (x > .50) { for (const [a, l] of [[ARCO.d, .125], [ARCO.t, .150]]) { const d = Math.hypot(z - a.z, y - a.y) - a.r; f -= .020 * suave(l + .012, l - .045, d) * suave(.50, .70, x) * suave(-.30, .0, y - .05); } f -= .012 * suave(.300, .262, y) * suave(-1.10, -1.02, z) * suave(.84, .74, z); }
   return f;
 }
-export const S = implicita(p => pele(p, 0)), SC = implicita(p => pele(p, 1)), choque = p => p[2] > 1 ? p[1] - linhaF(p[2]) : p[2] < -1.45 ? p[1] - linhaT(p[0], p[2]) : 1, SR = implicita(p => pele(p, choque(p) < 0)); // carroceria, para-choques e as duas juntas (só para lançar raios)
+export const S = implicita(p => pele(p, 0)), SC = implicita(p => pele(p, 1)), choque = p => p[2] > ARCO.d.z ? p[1] - linhaF(p[2]) : p[2] < -1.45 ? p[1] - linhaT(p[0], p[2]) : 1, SR = implicita(p => pele(p, choque(p) < 0)); // carroceria, para-choques e as duas juntas (só para lançar raios)

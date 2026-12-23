@@ -93,6 +93,13 @@ export function farolDe(T, f, { prof = .055, friso = 230, alto = .0009, lente = 
 }
 // lente de lanterna: casca colorida com frisos por dentro. eixo 0 = frisos em pé, 1 = deitados
 export function lente(T, f, mat, { d = -.002, friso = 330, alto = .0008, eixo = 1, fundo = 1 } = {}) { const { O, S, fino, med } = T; let [q] = g.corta(T.inteiro, S, p => f(p) + (med ? .0010 : 0)); if (fino) { q = g.refina(q, S, (p, _, l, A, B) => l > .0045 && Math.abs(A.p[eixo] - B.p[eixo]) > .004, 3); const e = eixo ? [0, 1, 0] : [1, 0, 0]; q = { T: q.T, V: q.V.map(v => ({ ...v, p: add(v.p, v.n, d + alto * Math.sin(v.p[eixo] * friso)), n: norm(add(v.n, e, -alto * friso * .6 * Math.cos(v.p[eixo] * friso))) })) }; O.poe(mat, q); if (fundo) O.poe('fundo', g.bordas(g.corta(T.inteiro, S, f)[0], v => v.c).map(l => g.dobra(l, .010, .001))); } else O.poe(mat, g.afunda(q, d)); }
+// lanterna de várias cores numa peça só: a casca inteira é refinada e depois repartida, então faixa fina não some. partes = [[f, material], …], na ordem do corte; o que sobra leva `resto`
+export function lanternaDe(T, f, partes, resto, { d = -.002, friso = 330, alto = .0007 } = {}) {
+  const { O, S, fino } = T; let [q] = g.corta(T.inteiro, S, f); q = g.refina(q, S, (p, _, l) => l > (fino ? .012 : .035), fino ? 3 : 2);
+  const lisa = (m, r) => ({ T: m.T, V: m.V.map(v => ({ ...v, p: add(v.p, v.n, d + (r ? alto * Math.sin(v.p[1] * friso) : 0)), n: r ? norm(add(v.n, [0, 1, 0], -alto * friso * .6 * Math.cos(v.p[1] * friso))) : v.n })) });
+  for (const [h, mat] of partes) { let a; [a, q] = g.corta(q, S, h); if (fino) a = g.refina(a, S, (p, _, l, A, B) => l > .0045 && Math.abs(A.p[1] - B.p[1]) > .004, 2); O.poe(mat, lisa(a, fino)); }
+  O.poe(resto, lisa(q, 0)); if (fino) O.poe('fundo', g.bordas(g.corta(T.inteiro, S, f)[0], v => v.c).map(l => g.dobra(l, .010, .001)));
+}
 // barras deitadas de grade, seguindo a pele e parando na beira do recorte
 export function barras(T, f, ys, { larg = .004, fundo = .010, d = -.012, mat = 'grade', x0 = -.8, x1 = .8, n = 60, lado = T.fr, r = .0015, eixo } = {}) { for (const y of ys) { let l = []; const solta = () => { if (l.length > 1) T.O.poe(mat, g.varre(l, g.retR(larg, fundo, r, T.fino ? 2 : 1))); l = []; }; for (const x of g.lin(T.R(n), x0, x1)) { const h = eixo ? lado(y, x) : lado(x, y); if (h && f(h.p) < 0) l.push({ p: add(h.p, h.n, d), n: h.n }); else solta(); } solta(); } }
 // lâmina que dá a volta na frente ou na traseira por raios de dentro para fora, paralela à pele a `fora` metros. pf = perfil [para cima, para fora]; ang = até onde vai na lateral

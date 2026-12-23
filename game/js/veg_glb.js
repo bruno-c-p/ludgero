@@ -1,5 +1,5 @@
 // Árvores modeladas no Blender (game/arv/*.bin, que são GLB com outro nome): lê o arquivo, monta os três níveis e os materiais que entram no lugar do tipo antigo em veg.js.
-import { THREE, U, gunzip, solta } from './core.js'; import { folha } from './veg_luz.js';
+import { THREE, U, gunzip, solta, sobe, emFila, doArquivo, CRUA } from './core.js'; import { folha } from './veg_luz.js';
 // tipo de veg.js -> arquivo, escala que deixa o tamanho igual ao do tipo antigo, raio do tronco e ganho de cor da folha
 const LISTA = { rua: { arq: 'sibipiruna', k: .8, raio: .24, ganho: 1.25 }, jeriva: { arq: 'jeriva', k: 1, h: 10.4, raio: .17, ganho: 1.25 },
   ligustro: { arq: 'arvores', no: 'ligustro_', k: .8, raio: .17, ganho: 1.25 }, platano: { arq: 'arvores', no: 'platano_', k: .76, raio: .2, ganho: 1.25 }, figueira: { arq: 'arvores', no: 'figueira_', k: 1.15, raio: .8, ganho: 1.3 }, extremosa: { arq: 'arvores', no: 'extremosa_', k: .9, raio: .16, ganho: 1.15 } };
@@ -8,17 +8,20 @@ const TIPO = { 5126: Float32Array, 5123: Uint16Array, 5125: Uint32Array, 5121: U
 export async function glb(url) {
   let b = (await gunzip(url)).buffer; const d = new DataView(b.slice(0, 20)), n = d.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, n))), o = 28 + n;
   const ler = i => { const a = J.accessors[i], v = J.bufferViews[a.bufferView], T = TIPO[a.componentType], c = NC[a.type], ini = o + (v.byteOffset || 0) + (a.byteOffset || 0), tam = a.count * c, passo = v.byteStride; let q; if (passo && passo !== c * T.BYTES_PER_ELEMENT) { q = new T(tam); for (let k = 0; k < a.count; k++) q.set(new T(b.slice(ini + k * passo, ini + k * passo + c * T.BYTES_PER_ELEMENT)), k * c); } else q = new T(b.slice(ini, ini + tam * T.BYTES_PER_ELEMENT)); return new THREE.BufferAttribute(q, c, !!a.normalized); };
-  const img = await Promise.all(J.images.map(async q => { const v = J.bufferViews[q.bufferView]; return createImageBitmap(new Blob([new Uint8Array(b, o + (v.byteOffset || 0), v.byteLength)], { type: q.mimeType }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }));
+  const img = J.images.map(q => { const v = J.bufferViews[q.bufferView]; return new Blob([new Uint8Array(b, o + (v.byteOffset || 0), v.byteLength)], { type: q.mimeType }); }); // fechadas: quem abre é tex() ou mips()
   return { fecha() { b = null; }, extras: J.extras, nos: Object.fromEntries(J.nodes.map(q => [q.name, J.meshes[q.mesh].primitives[0]])), ler, img: Object.fromEntries(J.images.map((q, i) => [q.name, img[i]])) };
 }
 // mipmaps do recorte: mantêm a área coberta e puxam a cor da folha para fora dela, senão a copa some de longe ou ganha borda clara. A conta roda em mips_w.js, fora da linha principal
 const OP = [], FILA = new Map(); let vez = 0;
-export async function mips(im) {
-  const w = OP[vez % 2] ||= Object.assign(new Worker(new URL('./mips_w.js', import.meta.url)), { onmessage: e => { FILA.get(e.data.n)(e.data.L); FILA.delete(e.data.n); if (!FILA.size) { for (const o of OP) o.terminate(); OP.length = vez = 0; } } }), n = vez++;
-  const L = await new Promise((ok, ruim) => { FILA.set(n, ok); w.onerror = e => ruim(Error('mips: ' + e.message)); w.postMessage({ n, im }, [im]); });
-  const t = new THREE.DataTexture(L[0].data, L[0].width, L[0].height); t.mipmaps = L; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.needsUpdate = true; return solta(t);
+export function mips(blob, q = 1) {
+  const t = new THREE.DataTexture(null, 1, 1); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.version = 0;
+  emFila(async () => { const L = await niveis(await reduz(await createImageBitmap(blob, CRUA), q)); t.image = L[0]; t.mipmaps = L; t.needsUpdate = true; solta(t); sobe(); }); return t;
 }
-export const tex = (im, cor) => { const t = new THREE.Texture(im); t.flipY = false; if (cor) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; return solta(t); };
+async function niveis(im) {
+  const w = OP[vez % 2] ||= Object.assign(new Worker(new URL('./mips_w.js', import.meta.url)), { onmessage: e => { FILA.get(e.data.n)(e.data.L); FILA.delete(e.data.n); if (!FILA.size) { for (const o of OP) o.terminate(); OP.length = vez = 0; } } }), n = vez++;
+  return new Promise((ok, ruim) => { FILA.set(n, ok); w.onerror = e => ruim(Error('mips: ' + e.message)); w.postMessage({ n, im }, [im]); });
+}
+export const tex = (blob, cor) => { const t = new THREE.Texture(); t.flipY = false; if (cor) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return doArquivo(t, blob); };
 const reduz = (im, q) => q ? im : createImageBitmap(im, { resizeWidth: im.width / 2, resizeHeight: im.height / 2, resizeQuality: 'high', premultiplyAlpha: 'none' });
 // junta os nós pedidos numa geometria, com um grupo de material para cada um quando há mais de um
 export function umaGeo(A, nomes) {
@@ -28,7 +31,7 @@ export function umaGeo(A, nomes) {
   const ix = new Uint32Array(L.reduce((t, q) => t + q.i.count, 0)); let o = 0, b = 0; L.forEach((q, k) => { for (let i = 0; i < q.i.count; i++) ix[o + i] = q.i.array[i] + b; if (L.length > 1) g.addGroup(o, q.i.count, k); o += q.i.count; b += q.p.count; }); g.setIndex(new THREE.BufferAttribute(ix, 1)); return g;
 }
 export async function carregaArvores(q) {
-  const arqs = {}, abre = async arq => { const A = await glb(new URL('../arv/' + arq + '.bin', import.meta.url)); return { A, t: { fc: await mips(await reduz(A.img.folha_cor, q)), fn: tex(A.img.folha_nor), fo: tex(A.img.folha_orm), cc: tex(A.img.casca_cor, 1), cn: tex(A.img.casca_nor), co: tex(A.img.casca_orm) } }; };
+  const arqs = {}, abre = async arq => { const A = await glb(new URL('../arv/' + arq + '.bin', import.meta.url)); return { A, t: { fc: mips(A.img.folha_cor, q), fn: tex(A.img.folha_nor), fo: tex(A.img.folha_orm), cc: tex(A.img.casca_cor, 1), cn: tex(A.img.casca_nor), co: tex(A.img.casca_orm) } }; };
   await Promise.all(Object.entries(LISTA).map(async ([tipo, c]) => {
     const { A, t } = await (arqs[c.arq] ||= abre(c.arq)), geo = nivel => umaGeo(A, ['casca', 'folha'].map(k => (c.no || '') + nivel + '_' + k));
     const l = ['perto', 'medio', 'longe'].map(geo); l[0].computeBoundingBox(); const k = c.h ? c.h / l[0].boundingBox.max.y : c.k; for (const g of l) { g.scale(k, k, k); g.computeBoundingBox(); g.computeBoundingSphere(); } const b = l[0].boundingBox;

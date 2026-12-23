@@ -28,6 +28,8 @@ const arcos = [ARCO.d, ARCO.t].map(a => p => Math.max(p[1] > a.y ? F.arco(a, p[2
 const barriga = p => p[1] - mix(mix(.268, .300, suave(1.9, 2.15, p[2])), .372, suave(-1.45, -2.25, p[2]));
 const deLado = (z, y, s = 1) => S.raio([s * 1.2, y, z], [-s, 0, 0]), deFrente = (x, y) => S.raio([x, y, 2.8], [0, 0, -1]), deTras = (x, y) => S.raio([x, y, -2.8], [0, 0, 1]), deCima = (x, z) => S.raio([x, 1.8, z], [0, -1, 0]);
 
+// lanterna de dentro que pisca em vermelho, aro de aço prateado e a faixa do painel
+export const MATERIAIS = { piscaV: [0x8c0909, .16, 0, 1, 4], rodaP: [0x9a9da0, .34, .6, .3, 6], madeira: [0x4a2814, .35, 0, .6, 0] };
 export const ALIVIO = { solta: 1, erro: [.0004, .0015, .012], peso: [.024, .024, .012] }; // ver alivia() em assa.js
 export function carro(nivel = 0) {
   const k = [1, .5, .2][nivel], O = new Pc.Obra(), R = n => Math.max(4, Math.round(n * k)), fino = nivel === 0, med = nivel < 2, vidros = [brisa, vigia, janela];

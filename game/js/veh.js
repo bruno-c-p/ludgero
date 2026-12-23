@@ -27,7 +27,7 @@ export class Veh {
     const perto = vizinhos(this, this.speed * dt + .5).slice(); if (G.veg && surf(this.x, this.z) === 0) for (const t of G.veg.treesNear(this.x, this.z, this.hz + 1.5)) perto.push({ x: t[0], z: t[2], r: .2 * t[4] });
     for (let i = 0; i < n; i++) this.passo(h, perto);
     if (this.S.pedala) motor(this, dt);
-    this.rpm = this.S.pedala ? this.pegou ? damp(Math.max(this.rpm, .09), giro(this), 9, dt) : 0 : damp(this.rpm, clamp(.12 + ((Math.abs(this.vf) / this.S.v * 4.2) % 1) * .62 + Math.abs(this.vf) / this.S.v * .3 + (this.th > 0 ? .08 : 0)), 9, dt); this.place(dt); this.rastro(dt);
+    this.rpm = this.S.pedala ? this.pegou ? damp(Math.max(this.rpm, .09), giro(this), 9, dt) : 0 : damp(this.rpm, this.S.eletrica ? .12 + .88 * clamp(Math.abs(this.vf) / this.S.v) : clamp(.12 + ((Math.abs(this.vf) / this.S.v * 4.2) % 1) * .62 + Math.abs(this.vf) / this.S.v * .3 + (this.th > 0 ? .08 : 0)), 9, dt); this.place(dt); this.rastro(dt);
     if (this.speed < .05 && Math.abs(this.yr) < .05 && this.air === 0 && !this.drv && !this.ai && (this.tomb || !this.moto || Math.abs(this.roll) < .1) && Math.abs(this.bhv) + Math.abs(this.bpv) + Math.abs(this.brv) < .01) { this.sleep = 1; this.vx = this.vz = this.vy = this.yr = 0; }
   }
   levanta() { const P = G.P; return this.tomb && (this.drv || P?.enter?.v === this && Math.hypot(P.x - this.x, P.z - this.z) < 1.5); } // quem vai montar põe a moto de pé

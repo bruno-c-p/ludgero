@@ -1,6 +1,7 @@
 # Gerador de bairro: refaz os lotes comuns de uma rua a partir do mapa (game/data/world.json) e da ficha de fachadas. Guia de uso: BAIRRO.md.
 #   no q_NOME.py:  from bairro import *; B = Bairro(__name__, ficha='antonio_phillippi', lim=(144, 372)); TIRA, OBRAS = B.faz()
-#   python3 bairro.py confere q_NOME    acusa vizinhos iguais, sólido na pista, casas sobrepostas e obra que passa do lote
+#   python3 bairro.py confere q_NOME        acusa vizinhos iguais, sólido na pista, casas sobrepostas, obra que passa do lote e peso acima do limite
+#   python3 bairro.py lote q_A q_B ...      confere e monta várias em sequência e imprime a tabela de peso por lote
 # Cada lote vira duas obras: a casa (nível do piso) e a frente (segue o chão: muro, portão, pisos, jardim). As peças são divididas entre todos os lotes (COMUM em monta.py).
 import sys, json, gzip, re
 from shapely.geometry import Polygon
@@ -26,9 +27,10 @@ def mundo(): _M or _M.append(Mundo()); return _M[0]
 def dseg(q, P): # menor distância de um ponto a uma linha
     A, B = P[:-1], P[1:]; d = B - A; t = np.clip(((q - A) * d).sum(1) / np.maximum((d * d).sum(1), 1e-9), 0, 1); return float(np.min(np.linalg.norm(A + d * t[:, None] - q, axis=1)))
 def dentro(q, P): # ponto dentro do contorno
-    x, z = q; r = False
-    for (a, b), (c, d) in zip(P, np.roll(P, -1, 0)):
+    x, z = float(q[0]), float(q[1]); r = False; L = P.tolist() if hasattr(P, 'tolist') else P; a, b = L[-1]
+    for c, d in L:
         if (b > z) != (d > z) and x < (c - a) * (z - b) / (d - b) + a: r = not r
+        a, b = c, d
     return r
 def gravada(nome): # as outras quadras já prontas: prédios que tiraram e o chão que ocupam
     irma = lambda n: re.sub(r'\d+[a-z]?$', '', n) == re.sub(r'\d+[a-z]?$', '', nome[2:] if nome.startswith('q_') else nome); T, R, S = [], [], []
@@ -111,7 +113,7 @@ class Bairro:
         E = eixo if eixo is not None else F.get('eixo') or [F['A'], F['B']]; b.P = np.array(b._emenda(E) if isinstance(E, str) else E, float); d = np.diff(b.P, axis=0); b.l = np.linalg.norm(d, axis=1); b.d = d / b.l[:, None]; b.S = np.concatenate([[0], np.cumsum(b.l)]); b.lim = lim or (0, float(b.S[-1]))
         b.tipos = tipos_de(tipos or F.get('tipos') or []) or COMUNS; b.tipos = [t for t in b.tipos if t[1] != 'vazio'] or COMUNS; b.fichas = [*F.get('lotes', []), *lotes]; b.nossas = [v for v in W.vias if len(v['P']) > 1 and max(dseg(q, b.P) for q in (v['P'][0], v['P'][-1])) < 3 and v['c'] not in ('service', 'footway', 'path')]; ids = {id(v) for v in b.nossas}; x0, z0 = b.P.min(0) - 160; x1, z1 = b.P.max(0) + 160
         b.outras = [v for v in W.vias if id(v) not in ids and v['c'] not in ('footway', 'path', 'service', 'track', 'steps', 'unknown', 'cycleway') and len(v['P']) > 1 and v['P'][:, 0].max() > x0 and v['P'][:, 0].min() < x1 and v['P'][:, 1].max() > z0 and v['P'][:, 1].min() < z1]
-        b.T, b.R, b.sol = gravada(nome); b.R = [r for r in b.R if x0 < r[0][0] < x1 and z0 < r[0][1] < z1]; s = open(JOGO + 'js/centro.js').read(); b.T = b.T + [m[:2] for m in eval(re.search(r'const MEUS = (\[\[.*?\]\]);', s, re.S)[1])]; b.lotes = []; b.tira = []
+        b.T, b.R, b.sol = gravada(nome); b.R = [r for r in b.R if x0 < r[0][0] < x1 and z0 < r[0][1] < z1]; b.Rb = np.array([[*r.min(0), *r.max(0)] for r in b.R]).reshape(-1, 4); s = open(JOGO + 'js/centro.js').read(); b.T = b.T + [m[:2] for m in eval(re.search(r'const MEUS = (\[\[.*?\]\]);', s, re.S)[1])]; b.lotes = []; b.tira = []
     def _emenda(b, n): # junta os trechos do mapa com este nome numa linha só
         V = [v['P'] for v in b.W.vias if v['n'] == n]
         if not V: raise SystemExit('rua não está no mapa: ' + n)
@@ -121,6 +123,7 @@ class Bairro:
             if k > 25: continue
             L = np.concatenate([L, v[1:]]) if f == 0 else np.concatenate([L, v[::-1][1:]]) if f == 1 else np.concatenate([v[:-1], L]) if f == 2 else np.concatenate([v[::-1][:-1], L])
         return L
+    def pronta(b, q): return any(dentro(q, b.R[i]) for i in np.where((b.Rb[:, 0] <= q[0]) & (b.Rb[:, 1] <= q[1]) & (b.Rb[:, 2] >= q[0]) & (b.Rb[:, 3] >= q[1]))[0]) # chão de quadra já gravada
     def em(b, s, o): # ponto a s metros do começo e o metros para o lado 'e'
         i = int(np.clip(np.searchsorted(b.S, s) - 1, 0, len(b.d) - 1)); d = b.d[i]; return b.P[i] + d * (s - b.S[i]) + np.array([d[1], -d[0]]) * o
     def so(b, q): # o contrário: ponto do mapa em (s, o)
@@ -133,7 +136,7 @@ class Bairro:
         o = b.divisa(s, lado)
         for u in (.5, 3.5, 8):
             q = b.em(s, (o + u) * k)
-            if any(dentro(q, r) for r in b.R): return False
+            if b.pronta(q): return False
             if u < 5 and any(dseg(q, v['P']) < v['w'] / 2 + max(v['cal']) + .3 for v in b.outras): return False
         return b.W.surf(*b.em(s, (o + 2) * k)) not in (1, 2, 6)
     def faz(b):
@@ -154,7 +157,7 @@ class Bairro:
         b.tira = sorted({r['i'] for r in b.usados}); return [[round(v, 1) for v in W.b[i][3]] for i in b.tira], O
     usados = ()
     def poe(b, nome, lado, s0, s1, recuo, D, fn, cola=1, **k): # obra avulsa, feita à mão: x = 0 na esquerda de quem olha da rua, z = 0 a recuo metros da divisa
-        q = lambda s: b.em(s, (b.divisa(s, lado) + recuo) * (1 if lado == 'e' else -1)); A, B = q(s0), q(s1); A, B = (A, B) if lado == 'e' else (B, A); return dict(nome=nome, a=[round(float(v), 3) for v in A], b=[round(float(v), 3) for v in B], L=float(np.linalg.norm(B - A)), D=D, fn=fn, cola=cola, **k)
+        q = lambda s: b.em(s, (b.divisa(s, lado) + recuo) * (1 if lado == 'e' else -1)); A, B = q(s0), q(s1); A, B = (A, B) if lado == 'e' else (B, A); return dict(nome=nome, a=[round(float(v), 3) for v in A], b=[round(float(v), 3) for v in B], L=float(np.linalg.norm(B - A)), D=D, fn=fn, cola=cola, fonte='ficha', **k)
     def _lado(b, lado, n):
         k = 1 if lado == 'e' else -1; b.usados = list(b.usados); s = np.arange(b.lim[0], b.lim[1] + .01, .5); L = [b.livre(v, k, lado) for v in s]; vaos = []; a = None
         for v, q in zip([*s, s[-1] + .5], [*L, False]):
@@ -212,7 +215,7 @@ class Bairro:
         fim = min([z for c in l.casas for _, z in c['lp']], default=-14 if tp == 'vazio' else -10); alem = -6.; D = -fim
         for t in np.arange(1, 24 if tp == 'vazio' and not l.casas else 7, 1.): # o quintal vai até o vizinho de trás, outra rua ou 6 m
             z = fim - t if l.casas else -5 - t; pts = [l.w(x, z - .6) for x in np.linspace(.5, l.L - .5, 5)]
-            if any(dentro(q, r['P']) for r in b.todos if not any(r is y for y in l.r + l.fundos) for q in pts) or any(dentro(q, r) for r in b.R for q in pts) or any(dseg(q, v['P']) < v['w'] / 2 + max(v['cal']) + .3 for v in b.outras for q in pts): break
+            if any(dentro(q, r['P']) for r in b.todos if not any(r is y for y in l.r + l.fundos) for q in pts) or any(b.pronta(q) for q in pts) or any(dseg(q, v['P']) < v['w'] / 2 + max(v['cal']) + .3 for v in b.outras for q in pts): break
             D = -z
         l.D = D; l.rua = lambda x, z: any(dseg(l.w(x, z), v['P']) < v['w'] / 2 + max(v['cal']) + .15 for v in b.outras); l.ocupa = [np.array(c['lp']) for c in l.casas] + [np.array([l.lo(q) for q in r['P']]) for r in b.todos if not any(r is y for y in l.r)]
     def _casa(b, l, P, r): # planta real -> retângulo virado para a rua e, se for recortada, até três corpos
@@ -231,7 +234,7 @@ class Bairro:
         hs = [b.W.H(*(o + u * x + v * z)) for x, z in ((0, 0), (w, 0), (0, -d), (w, -d), (w / 2, 0))]; lo, hi = min(hs), max(hs); y = max(hs[4] + .19, lo + (hi - lo) * .7 + .12); quer = max(hs[4] + .19, lo + (hi - lo) * .5 + .1); c['alt'] = round(quer - y, 3); c['y0'] = quer; c['low'] = round(min(-.5, lo - quer - .35), 2); return c
     def _sorteia(b): # escolhe cada casa sem repetir os vizinhos
         for i, l in enumerate(b.lotes):
-            perto = [o for o in b.lotes[:i] if o.lado != l.lado and min(o.s1, l.s1) - max(o.s0, l.s0) > -6] + [o for o in b.lotes[:i] if o.lado == l.lado][-3:]; lado = [o for o in b.lotes[:i] if o.lado == l.lado][-1:]; r = np.random.default_rng([b.sem, int(l.s0 * 10) + 99999, l.k + 1]); l.e = None; gem = l.g and l.n and next((o for o in b.lotes[:i] if o.f is l.f and o.g), None)
+            perto = [o for o in b.lotes[:i] if o.lado != l.lado and min(o.s1, l.s1) - max(o.s0, l.s0) > -6] + [o for o in b.lotes[:i] if o.lado == l.lado][-3:]; lado = [o for o in b.lotes[:i] if o.lado == l.lado][-1:]; l.fonte = 'ficha' if l.f or any(b.forca.get(q['i']) for q in l.r) else 'deduzida'; r = np.random.default_rng([b.sem, int(l.s0 * 10) + 99999, l.k + 1]); l.e = None; gem = l.g and l.n and next((o for o in b.lotes[:i] if o.f is l.f and o.g), None)
             if gem: l.e = dict(gem.e, espelho=l.n % 2) | {k: v[l.n] for k, v in l.fz.get('cada', {}).items()}; continue
             for t in range(90):
                 e = escolhe(r, l, b.tipos, b.mist, t)
@@ -250,7 +253,9 @@ class Bairro:
         for i, c in enumerate(l.casas): fn = b.esp.get(l.id); O.append(dict(nome=f'casa {l.id}' + ('' if not i else str(i)), a=r2(c['a']), b=r2(c['b']), L=c['w'], D=c['d'], low=c['low'], alt=c['alt'], fn=(lambda p, l=l, c=c, fn=fn: fn(p, l, c)) if fn else (lambda p, l=l, c=c, i=i: monta_casa(p, l, c, i))))
         for i, r in enumerate(l.fundos): c = b._casa(l, r['P'], r); l.casas_fundo = 1; O.append(dict(nome=f'fundos {l.id}{i}', a=r2(c['a']), b=r2(c['b']), L=c['w'], D=c['d'], low=c['low'], alt=c['alt'], fn=lambda p, l=l, c=c, i=i: monta_casa(p, l, c, i + 1, fundo=1)))
         from bairro_frente import frente
-        O.append(dict(nome=f'frente {l.id}', a=r2(l.a), b=r2(l.b), L=l.L, D=l.D, cola=1, fn=lambda p, l=l: frente(p, l))); l.obras = O; return O
+        O.append(dict(nome=f'frente {l.id}', a=r2(l.a), b=r2(l.b), L=l.L, D=l.D, cola=1, fn=lambda p, l=l: frente(p, l))); l.obras = O
+        for o in O: o['fonte'] = 'deduzida' if o['nome'].startswith('fundos') else l.fonte # só no pipeline: monta.py não grava
+        return O
 def decompoe(P, w, d, q=.5): # contorno recortado -> até três retângulos (x0, x1, z0, z1)
     n, m = max(1, round(w / q)), max(1, round(d / q)); G = np.array([[dentro(((i + .5) * w / n, -(j + .5) * d / m), np.array(P)) for j in range(m)] for i in range(n)]); R = []
     for _ in range(3):
@@ -266,12 +271,33 @@ def decompoe(P, w, d, q=.5): # contorno recortado -> até três retângulos (x0,
         i0, i1, j0, j1 = best[1]; G[i0:i1, j0:j1] = False; R.append((i0 * w / n, i1 * w / n, -j1 * d / m, -j0 * d / m))
     return R or None
 # ---------- conferência ----------
-def confere(nome):
+LIM = dict(tri=1200, vert=1700, kb=3.5, triLonge=150, kbLonge=1.2, solidos=5, plantas=2); RAIO = 110 # média por lote e metros
+def arquivo(nome, longe=0): # triângulos, vértices e KB do que foi gravado; com COMUM a obra só aponta para a peça
+    c = os.path.join(JOGO, 'arv/q', 'longe' if longe else '', nome[2:] + '.bin')
+    if not os.path.isfile(c): return None
+    z = open(c, 'rb').read(); b = gzip.decompress(z); b = b[8 + int.from_bytes(b[4:8], 'little'):] if b[:4] == b'PLN1' else b; J = json.loads(b[4:4 + int.from_bytes(b[:4], 'little')]); G = J.get('comum'); t = v = 0
+    for o in J['obras']:
+        for g in o['malhas']: h = G[g['de']] if 'de' in g else g; k = len(g.get('M') or [1]); t += h['t'] / 3 * k; v += h['n'] * k
+    return t, v, len(z) / 1024
+def mede(nome, Q, Bs): # a linha da tabela, a partir dos arquivos gravados
+    a, l = arquivo(nome), arquivo(nome, 1); L = [q for B in Bs for q in B.lotes]; n = max(1, len(L)); f = sum(q.fonte == 'ficha' for q in L); q = next((q for q in json.load(open(JOGO + 'arv/q/lista.json')) if q and q['nome'] == nome[2:]), None)
+    if not a or not l or not q: return None
+    return dict(lotes=len(L), ficha=f, deduzidos=len(L) - f, tri=a[0] / n, vert=a[1] / n, kb=a[2] / n, triLonge=l[0] / n, kbLonge=l[2] / n, solidos=sum(len(o['solidos']) for o in q['obras']) / n, plantas=sum(len(o['plantas']) for o in q['obras']) / n, raio=q['r'])
+def flutua(p, folga=.12): # sólido cujo topo passa do que está desenhado: quem subir ali fica no ar
+    T = [(m.junta(), p.usos[k]) for k, m in p.pecas.items() if m.P] + ([(p.casca.junta(), [np.eye(4)])] if p.casca.P else []); V = [(g[0] @ M[:3, :3].T + M[:3, 3])[g[6].astype(int)] for g, Ms in T for M in Ms]; V = np.concatenate(V) if V else np.zeros((0, 3, 3)); a, u, v = V[:, 0], V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]; d = u[:, 0] * v[:, 2] - u[:, 2] * v[:, 0]; ok = abs(d) > 1e-4; a, u, v, d = a[ok], u[ok], v[ok], d[ok]; R = []
+    for s in p.solidos:
+        if min(s[1] - s[0], s[3] - s[2]) < 1.2 or s[5] < 1.5: continue
+        for x in (.04, .2, .5, .8, .96):
+            for z in (.04, .2, .5, .8, .97):
+                q = np.array([s[0] + (s[1] - s[0]) * x, s[2] + (s[3] - s[2]) * z]) - a[:, [0, 2]]; m = (q[:, 0] * v[:, 2] - q[:, 1] * v[:, 0]) / d; n = (u[:, 0] * q[:, 1] - u[:, 2] * q[:, 0]) / d; k = (m >= 0) & (n >= 0) & (m + n <= 1); y = (a[:, 1] + m * u[:, 1] + n * v[:, 1])[k]
+                if not len(y) or y.max() < s[5] - folga: R.append(round(float(s[5] - (y.max() if len(y) else 0)), 2))
+    return max(R, default=0)
+def confere(nome, peso=1, lista=1):
     import importlib; Q = importlib.import_module(nome); ruim = 0; Bs = [v for v in vars(Q).values() if isinstance(v, Bairro)]; W = mundo()
     def diz(*a): nonlocal ruim; ruim += 1; print('  !', *a)
     for B in Bs:
         L = B.lotes; print(f"{nome}: {len(L)} lotes, {len(B.tira)} prédios do mapa trocados"); rep = 0
-        for l in L: print(f"  {l.id:7} s {l.s0:5.0f}-{l.s1:<5.0f}{l.lado} {l.e['tipo']:9} {l.e['fl']} and. {l.e['volume']:9} {l.e['telhado']:5}{l.e['tel']:7} cor {l.e['cor']:06x} muro {l.e['muro']:8} portão {l.e['portao']}")
+        for l in L if lista else (): print(f"  {l.id:7} s {l.s0:5.0f}-{l.s1:<5.0f}{l.lado} {l.e['tipo']:9} {l.e['fl']} and. {l.e['volume']:9} {l.e['telhado']:5}{l.e['tel']:7} cor {l.e['cor']:06x} muro {l.e['muro']:8} portão {l.e['portao']:6} {l.fonte}")
         for i, l in enumerate(L):
             for o in L[i + 1:]:
                 if l.g and l.f is o.f: continue
@@ -280,7 +306,7 @@ def confere(nome):
         C = []; pista = [v for v in W.vias if v['c'] not in ('footway', 'path', 'service', 'track', 'steps') and dseg(v['P'].mean(0), B.P) < 900]
         for l in L:
             for o in l.obras:
-                p = Predio(o['nome'], o['L'], o['D'], o.get('low', -1.8), 1); o['fn'](p); a = np.array(o['a']); u = (np.array(o['b']) - a) / o['L']; v = np.array([-u[1], u[0]]); o['tri'] = len(np.concatenate(p.casca.F)) if p.casca.F else 0; o['tri'] += sum(len(np.concatenate(m.F)) * len(p.usos[k]) for k, m in p.pecas.items())
+                p = Predio(o['nome'], o['L'], o['D'], o.get('low', -1.8), 1); o['fn'](p); a = np.array(o['a']); u = (np.array(o['b']) - a) / o['L']; v = np.array([-u[1], u[0]]); o['tri'] = len(np.concatenate(p.casca.F)) if p.casca.F else 0; o['tri'] += sum(len(np.concatenate(m.F)) * len(p.usos[k]) for k, m in p.pecas.items()); o['vert'] = sum(map(len, p.casca.P)) + sum(sum(map(len, m.P)) * len(p.usos[k]) for k, m in p.pecas.items()); o['sol'], o['pla'] = len(p.solidos), len(p.plantas); y = flutua(p); y and diz('sólido acima do telhado, boneco no ar:', o['nome'], y, 'm')
                 for s in p.solidos:
                     q = np.array([a + u * x + v * z for x, z in ((s[0], s[2]), (s[1], s[2]), (s[1], s[3]), (s[0], s[3]))]); g = Polygon(q)
                     if s[5] > .3:
@@ -301,5 +327,29 @@ def confere(nome):
                 if abs(q[0] - a[2].centroid.coords[0]).max() < 60 and y1 > 1 and a[2].intersection(Polygon(q)).area > 1: diz('sobre a quadra', n + ':', a[1])
         t = [o['tri'] for l in L for o in l.obras]; print(f"  {sum(t)} triângulos, {sum(t) / max(1, len(L)):.0f} por lote; o mais pesado {max(t)}")
         N = [l.e for l in L if l.e['tipo'] != 'vazio']; print('  combinações diferentes de volume, telhado e cor:', len({assina(e) for e in N}), 'em', len(N), 'casas')
+        n = max(1, len(L)); s = lambda k: sum(o.get(k, 0) for l in L for o in l.obras) / n; M = dict(tri=s('tri'), vert=s('vert'), solidos=s('sol'), plantas=s('pla')); print('  por lote:', '  '.join(f'{k} {v:.1f}' for k, v in M.items()), ' de ficha', sum(l.fonte == 'ficha' for l in L), 'deduzidos', sum(l.fonte != 'ficha' for l in L))
+        for k, v in M.items(): peso and v > LIM[k] and diz('pesado:', k, f'{v:.1f} por lote, limite', LIM[k])
+    if peso:
+        m = mede(nome, Q, Bs)
+        if not m: print('  ainda sem arquivo: KB, peso de longe e raio saem depois de montar')
+        else: ruim += passou(m, diz)
     print('tudo certo' if not ruim else f'{ruim} avisos'); return ruim
-if __name__ == '__main__' and len(sys.argv) > 2: sys.path.insert(0, AQUI); import bairro; sys.exit(1 if bairro.confere(sys.argv[2]) else 0)
+def passou(m, diz): # KB, de longe e raio, que só o arquivo gravado diz
+    for k in ('kb', 'triLonge', 'kbLonge'): m[k] > LIM[k] and diz('pesado:', k, f'{m[k]:.2f} por lote, limite', LIM[k])
+    m['raio'] > RAIO and diz('raio de', m['raio'], 'm, limite', RAIO); return 0
+def lote(nomes): # confere e monta uma por uma; a que tem defeito de lugar não é montada
+    import importlib, subprocess, time; R = []; ruim = 0
+    for n in nomes:
+        n = n if n.startswith('q_') else 'q_' + n; t = time.time(); e = confere(n, 0, 0); R.append((n, None, e))
+        if e: ruim = 1; continue
+        r = subprocess.run([sys.executable, 'monta.py', n], cwd=AQUI, capture_output=True, text=True)
+        if r.returncode: print(r.stderr[-1500:]); ruim = 1; continue
+        Q = sys.modules[n]; m = mede(n, Q, [v for v in vars(Q).values() if isinstance(v, Bairro)]); m['s'] = time.time() - t; R[-1] = (n, m, 0)
+    C = ('lotes', 'ficha', 'deduzidos', 'tri', 'vert', 'kb', 'triLonge', 'kbLonge', 'solidos', 'plantas', 'raio'); print('\n' + f"{'por lote':14}" + ''.join(f'{c:>10}' for c in C) + '         s')
+    for n, m, e in R: print(f'{n[2:]:14}' + (''.join(f"{('%.2f' if 'kb' in c else '%.1f' if c in ('solidos', 'plantas') else '%.0f') % m[c]:>10}" for c in C) + f"{m['s']:10.0f}" if m else f'  não montada: {e} avisos acima' if e else '  erro ao montar'))
+    B = [m for _, m, _ in R if m]
+    if len(B) > 1: n = sum(m['lotes'] for m in B); print(f"{'média':14}" + ''.join(f"{('%.2f' if 'kb' in c else '%.1f' if c in ('solidos', 'plantas') else '%.0f') % (sum(m[c] * m['lotes'] for m in B) / n) if c in LIM else '':>10}" for c in C)); print(f"{'limite':14}" + ''.join(f"{LIM.get(c, RAIO if c == 'raio' else ''):>10}" for c in C))
+    for n, m, _ in R:
+        if m: P = [f'{c} {m[c]:.2f}' for c in LIM if m[c] > LIM[c]] + ([f"raio {m['raio']}"] if m['raio'] > RAIO else []); P and print('  PASSOU', n[2:], ', '.join(P)); ruim |= bool(P)
+    return ruim
+if __name__ == '__main__' and len(sys.argv) > 2: sys.path.insert(0, AQUI); import bairro; sys.exit(int(bool(bairro.lote(sys.argv[2:]) if sys.argv[1] == 'lote' else bairro.confere(sys.argv[2]))))

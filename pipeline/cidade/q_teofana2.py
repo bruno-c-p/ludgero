@@ -384,11 +384,11 @@ P('e9 frente', 'e', 167.5, 180.4, 7.9, 10, frente9, cola=1); P('e9 agua', 'e', 1
 P('e10 frente', 'e', 180.5, 202.6, 7.9, 22, frente10, cola=1); P('e10 casa', 'e', 191.3, 202.4, 12.3, 14, marromclaro); P('e10 caminhao', 'e', 184.2, 186.7, 21.0, 7, caminhao)
 P('e11 frente', 'e', 202.7, 222.3, 7.9, 13, frente11, cola=1); P('e11 azul', 'e', 205.2, 221.9, 11.0, 9.6, azulzinha); P('e11 garagem', 'e', 202.8, 205.0, 12.0, 6, garagem11)
 P('e12 frente', 'e', 222.4, 238.3, 7.9, 24, frente12, cola=1); P('e12 pedra', 'e', 228.6, 237.9, 11.4, 12, pedra12)
-P('e13 frente', 'e', 238.4, 254.2, 7.9, 8, frente13, cola=1); P('e13 porao', 'e', 239.0, 253.9, 10.1, 9.8, porao); P('e14 frente', 'e', 254.4, 268.2, 7.9, 6, frente14, cola=1); P('e14 casa', 'e', 258.0, 266.9, 10.2, 8.6, discreta)
+P('e13 frente', 'e', 238.4, 254.2, 7.9, 8, frente13, cola=1); P('e13 porao', 'e', 239.0, 253.9, 10.1, 9.8, porao)
 P('d8 torre', 'd', 138.6, 157.0, 10.3, 25, torre8, alt=-.1); P('d8 frente', 'd', 138.6, 157.0, 7.8, 3, frente8d, cola=1); P('d9 frente', 'd', 157.1, 171.0, 7.9, 8, frente9d, cola=1); P('d9 cinza', 'd', 159.2, 170.4, 15.4, 13, cinza9); P('d9 edicula', 'd', 161.2, 172.4, 33.2, 4.6, edicula9)
 P('d10 igreja', 'd', 174.3, 186.0, 11.4, 20, igreja10); P('d10 garagem', 'd', 171.2, 174.2, 12.0, 9, garagem10); P('d10 frente', 'd', 171.1, 186.0, 7.9, 5, frente10d, cola=1)
 P('d11 horta', 'd', 186.4, 221.4, 7.9, 14, horta, cola=1); P('d11 subida', 'd', 221.5, 226.0, 7.9, 14, subida, cola=1); P('d12 pomar', 'd', 226.1, 239.2, 7.9, 14, pomar12, cola=1); P('d12 vinho', 'd', 226.8, 236.6, 12.4, 8.4, vinho12, alt=.42)
-P('d13 frente', 'd', 239.3, 252.4, 7.9, 4, frente13d, cola=1); P('d13 verde', 'd', 240.2, 251.6, 11.6, 13, verde13); P('d14 frente', 'd', 252.5, 268.0, 7.9, 9, frente14d, cola=1); P('d14 casa', 'd', 259.6, 267.6, 11.2, 12, discreta)
+P('d13 frente', 'd', 239.3, 252.4, 7.9, 4, frente13d, cola=1); P('d13 verde', 'd', 240.2, 251.6, 11.6, 13, verde13)
 lad, cim, blq = 'ladrilho', 'concreto', 'ladrilho'; ce = lambda s: 1.92 + 4.45 - .0137 * (s - 134); cd = lambda s: -(4.48 - 1.85 + .0140 * (s - 134)) # meio-fio dos dois lados
 livre('calcada e', (134.5, ce(134.5)), (268.5, ce(268.5)), 3, passeio(((0, 20.6, lad, 0x9b978e, 1), (20.6, 46, cim, 0x8f897d, 0), (46, 65.5, cim, 0x988f81, 0), (65.5, 119.7, blq, 0xa49c8f, 0), (119.7, 134, cim, 0xa39b8d, 0)), 7.86 - ce(134.5), 7.86 - ce(268.5)), cola=1)
 livre('calcada d', (268.5, cd(268.5)), (139.0, cd(139)), 3, passeio(((0, 16.1, cim, 0x99948a, 0), (16.1, 29.2, cim, 0xb0a99c, 0), (29.2, 82.4, blq, 0x969188, 0), (82.4, 97.4, lad, 0x8d8a85, 1), (97.4, 111.5, cim, 0xa8a196, 0), (111.5, 129.4, lad, 0xb0a89b, 0)), 7.86 + cd(268.5), 7.86 + cd(139)), cola=1)

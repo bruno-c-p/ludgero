@@ -20,7 +20,7 @@ class Amigo { // entra em G.peds, então soco, tiro, trânsito e buzina já enxe
   chega(ms, p) { this.pose = p; this.fila.poe(ms, [p[0], p[1], p[2], p[3], p[5], p[6]]); }
   say() { } // o "E" é só para pedestre
   hurt(d, x = 0, z = 0) { rede.manda({ t: 'h', a: this.i, d: r2(d), x: r2(x), z: r2(z) }); }
-  desce() { if (this.car?.drv === this) this.car.drv = null; this.car = null; }
+  desce() { this.h.costas = +(this.car?.emp > .5); if (this.car?.drv === this) this.car.drv = null; this.car = null; }
   update(dt) {
     const P = G.P, p = this.pose, e = p && this.fila.le(); if (!e) return; const g = this.h.g, a = e[0], id = p[8], v = id ? rede.frota.get(id) : null;
     if (this.car && (this.car !== v || this.lugar !== p[9])) this.desce(); if (v && !this.car && !(p[9] === 0 && v.drv && v.drv !== this)) { this.car = v; this.lugar = p[9]; this.sobe = v.speed > 1.5 ? 1 : 0; if (!this.lugar) v.drv = this; }

@@ -48,7 +48,7 @@ export class Player {
   naSela(dt) { const v = this.car, h = this.h; h.g.visible = !G.I.fp; if (v.moto) monta(h, v, 0, dt, this.saindo || 1); }
   // caiu da moto: voa, bate, rola no chão e levanta
   cai(v, vx, vz) {
-    v.seat(V); v.drv = null; this.car = null; this.saindo = 0; v.sobe = 0; this.x = V.x; this.y = Math.max(v.y + .3, V.y - .5); this.z = V.z; const s = Math.hypot(vx, vz); this.vx = vx * .85; this.vz = vz * .85; this.vy = clamp(1.6 + s * .16, 1.5, 4.6); this.caido = .9 + s * .04; this.gun.visible = false; this.wpn = this.wasWpn || 0; this.h.g.visible = true; this.hurt(Math.max(0, s - 4) * 1.7); sfx.baque(this.x, this.y, this.z, clamp(s / 12, .5, 1)); G.shake = .4; G.onExit?.(v);
+    v.seat(V); v.drv = null; this.car = null; this.saindo = 0; v.sobe = 0; this.x = V.x; this.y = Math.max(v.y + .3, V.y - .5); this.z = V.z; const s = Math.hypot(vx, vz); this.vx = vx * .85; this.vz = vz * .85; this.vy = clamp(1.6 + s * .16, 1.5, 4.6); if (this.h.costas = +(v.emp > .5)) this.vy = .9; this.caido = .9 + s * .04; this.gun.visible = false; this.wpn = this.wasWpn || 0; this.h.g.visible = true; this.hurt(Math.max(0, s - 4) * 1.7); sfx.baque(this.x, this.y, this.z, clamp(s / 12, .5, 1)); G.shake = .4; G.onExit?.(v);
   }
   rola(dt) {
     if (this.lev > 0) { this.lev -= dt; this.vx = this.vz = 0; this.h.update(dt, this.st = 'idle', 0); return; } // levantando: fica parado até o boneco terminar

@@ -12,7 +12,7 @@ def mercado(p, l, c): # térreo rosa e andar branco; a fachada de vidro olha par
     p.mat('reboco', RE, 3); p.cx(-.05, W + .05, h1 - .1, h1 + .1, -D - .05, .05, 0, ''); cobre(p, 'plat', 0, W, -D, 0, h2, 'fibro', 0xe8e5de, pl=.6, capa=RE, forro=0); caixadagua2(p, W * .3, h2 + .18, -D * .6, 1)
     toldo2(p, W * .36 - .2, 2.85, 4.8, 0x8a3a34)
     with p.lado('d', 0, W, -D, 0):
-        [coluna(p, x) for x in (.35, e, 2 * e, D - .35)]; p.mat('reboco', 0xe6e2da, 3); p.cx(0, D, 3.35, 3.55, 0, 1.3, 0, 't'); p.mat('liso', AM); p.cx(.3, D - .3, 4.0, 5.5, 0, .14, 0, 't'); p.mat('liso', AZ); [p.cx(.3, D - .3, *y, .14, .16, 0, 't') for y in ((4.0, 4.1), (5.4, 5.5))]; nome(p, 'SUPERMERCADO', D / 2, 4.42, .68, .14, AZ, D - 2.4)
+        [coluna(p, x) for x in (.35, e, 2 * e, D - .35)]; p.mat('reboco', 0xe6e2da, 3); p.cx(0, D, 3.35, 3.55, 0, 1.3, 0, 't'); p.mat('liso', AM); p.cx(.3, D - .3, 4.0, 5.5, 0, .14, 0, 't'); p.mat('liso', AZ); [p.cx(.3, D - .3, *y, .14, .16, 0, 't') for y in ((4.0, 4.1), (5.4, 5.5))]; nome(p, 'SUPERMERCADO MEDEIROS', D / 2, 4.78, .5, .14, AZ, D - 1.4); nome(p, 'Bom Atendimento e Qualidade', D / 2, 4.28, .28, .14, AZ, D - 5)
     p.mat('liso', AM); p.cx(W - 11.4, W - .3, 4.0, 5.2, 0, .14, 0, 't'); p.mat('liso', AZ); [p.cx(W - 11.4, W - .3, *y, .14, .16, 0, 't') for y in ((4.0, 4.1), (5.1, 5.2))]; nome(p, 'SUPERMERCADO', W - 5.85, 4.36, .56, .14, AZ, 9.4)
 B = Bairro(__name__, ficha='conego_bernardo_fuchter', lim=(323, 431), semente=750, especiais={'d17': mercado})
 TIRA, OBRAS = B.faz()

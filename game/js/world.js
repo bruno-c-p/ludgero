@@ -20,7 +20,8 @@ export function H(x, z) { // interpolação triangular, igual à malha
 export const surf = (x, z) => { const i = Math.floor(x - W.X0), j = Math.floor(z - W.Z0); return i < 0 || j < 0 || i >= S || j >= S ? 0 : W.surfA[j * S + i]; };
 export const mask = (x, z, c = 0) => { const i = clamp(((x - W.X0) / 8) | 0, 0, 1023), j = clamp(((z - W.Z0) / 8) | 0, 0, 1023); return W.mask[(j * 1024 + i) * 4 + c] / 255; };
 export function waterY(x, z) { const s = surf(x, z); if (s !== 6) return -99; return riverY(x, z); }
-export function riverY(x, z) { let b = 1e9, y = -99; const a = Math.floor(x / 200), c = Math.floor(z / 200); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const l = W.rg.get((a + i) + ',' + (c + j)); if (l) for (const k of l) { const p = W.d.river[k], d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < b) { b = d; y = p[2]; } } } return b < 160 * 160 ? y : H(x, z) + .9; }
+export function riverY(x, z) { let b = 1e9, n = -1; const R = W.d.river, a = Math.floor(x / 200), c = Math.floor(z / 200); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const l = W.rg.get((a + i) + ',' + (c + j)); if (l) for (const k of l) { const p = R[k], d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < b) { b = d; n = k; } } } if (b >= 160 * 160) return H(x, z) + .9;
+  let y = R[n][2], m = 1e9; for (const k of [n - 1, n]) { const p = R[k], q = R[k + 1]; if (!p || !q) continue; const dx = q[0] - p[0], dz = q[1] - p[1], t = clamp(((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz)), d = (p[0] + dx * t - x) ** 2 + (p[1] + dz * t - z) ** 2; if (d < m) { m = d; y = lerp(p[2], q[2], t); } } return y; } // a água desce em reta de um ponto do eixo ao outro
 export function deckAt(x, z, y) { for (const d of W.decks) { if (x < d.bb[0] || x > d.bb[2] || z < d.bb[1] || z > d.bb[3]) continue; for (let i = 0; i < d.p.length - 1; i++) { const a = d.p[i], b = d.p[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz, t = ((x - a[0]) * dx + (z - a[1]) * dz) / l2; if (t < -.01 || t > 1.01) continue; const off = Math.abs((x - a[0]) * dz - (z - a[1]) * dx) / Math.sqrt(l2); if (off < d.hw) { let yy = lerp(a[2], b[2], t); if (off > d.w / 2 && !d.foot) yy += .16; if (y > yy - 1.3) return yy; } } } return -1e9; }
 const SO = [0, .05, .05, .04, .17, 0, 0, 0, .0];
 export function ground(x, z, y = 1e9, skipB) {
@@ -59,14 +60,14 @@ function groundTex() {
 }
 import { pnoise } from './core.js'; const pnoiseB = (u, v, P) => pnoise(u * P, v * P, P);
 
-import { calçadao } from './praca.js'; import { cabeceira, pintaMarcos, acostamento, tabuleiro } from './marcos.js'; import { pintaPraca, foraVelho, altura } from './praca_chao.js';
+import { preparaBeira, semCalcada, semPatio, agua } from './beira.js'; import { calçadao } from './praca.js'; import { cabeceira, pintaMarcos, acostamento, tabuleiro } from './marcos.js'; import { pintaPraca, foraVelho, altura } from './praca_chao.js';
 import { relevo, preparaLombadas } from './lombadas.js';
 import { texPiso, campo, donos, acesso, rebaixo, refina, fura, calcada, meioFio, materiais, Decalques, uCampo, trecho } from './piso.js';
 // pátios e calçamento em volta dos prédios da cidade: 0 = terra/grama, 255 = piso
 const fra = v => v - Math.floor(v), hs = (x, y) => { let a = fra(x * .1031), b = fra(y * .1031), c = a; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); return fra((a + b + 2 * d) * (c + d)); }; // igual ao hs() do shader
 function lotes(sa, sm) {
   const n = 4096, k = n / 4600, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#000'; g.fillRect(0, 0, n, n); g.scale(k, k); g.translate(2600, 1700); g.lineJoin = 'round'; g.fillStyle = g.strokeStyle = '#fff';
-  for (const [t, , den, [x, z], ang, hx, hz, rect, poly] of W.d.bld) { if (den < 10) continue; const l = t === 0 ? 2.2 + hash2(x * 3, z * 3) * 3.4 : 9; g.lineWidth = l * 2; g.beginPath(); if (rect) { const a = Math.cos(ang), s = Math.sin(ang); [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].forEach(([u, v], i) => g[i ? 'lineTo' : 'moveTo'](x + a * u - s * v, z + s * u + a * v)); } else for (let i = 0; i < poly.length; i += 2) g[i ? 'lineTo' : 'moveTo'](poly[i], poly[i + 1]); g.closePath(); g.fill(); g.stroke(); }
+  for (const [t, , den, [x, z], ang, hx, hz, rect, poly] of W.d.bld) { if (den < 10 || semPatio(x, z)) continue; const l = t === 0 ? 2.2 + hash2(x * 3, z * 3) * 3.4 : 9; g.lineWidth = l * 2; g.beginPath(); if (rect) { const a = Math.cos(ang), s = Math.sin(ang); [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].forEach(([u, v], i) => g[i ? 'lineTo' : 'moveTo'](x + a * u - s * v, z + s * u + a * v)); } else for (let i = 0; i < poly.length; i += 2) g[i ? 'lineTo' : 'moveTo'](poly[i], poly[i + 1]); g.closePath(); g.fill(); g.stroke(); }
   g.globalCompositeOperation = 'multiply'; g.fillStyle = '#000'; const P = W.d.praca; if (P) { g.beginPath(); for (let i = 0; i < P.length; i += 2) g[i ? 'lineTo' : 'moveTo'](P[i], P[i + 1]); g.fill(); }
   g.globalCompositeOperation = 'source-over'; g.fillStyle = '#c8c8c8'; g.beginPath(); calçadao().forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.fill();
   const d = g.getImageData(0, 0, n, n).data, o = new Uint8Array(n * n); for (let i = 0; i < n * n; i++) o[i] = d[i * 4];
@@ -76,11 +77,13 @@ function lotes(sa, sm) {
 }
 const VZ = [0, 0, 70, 0, -70, 0, 0, 70, 0, -70, 50, 50, -50, 50, 50, -50, -50, -50];
 export function buildTerrain(scene, q) {
-  pintaPraca(); pintaMarcos(); const N = W.N, T = W.tex = groundTex();
+  pintaPraca(); pintaMarcos(); preparaBeira(); const N = W.N, T = W.tex = groundTex();
   // carve: abaixa vértices sob ruas
   const Hc = new Float32Array(W.H); const r = c => c >= 1 && c <= 4;
   for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const k = j * 4 * S + i * 4, a = W.surfA; if (r(a[k]) || r(a[k - S - 1]) || r(a[k + S + 1])) Hc[j * N + i] -= .16; } // de 1 a N-2 o vizinho nunca sai do mapa
-  const ht = dataTex(Hc, N, N, { format: THREE.RedFormat, type: THREE.FloatType, nearest: 1, clamp: 1 });
+  const Hr = new Float32Array(N * N * 2); for (let k = 0; k < N * N; k++) { Hr[k * 2] = Hc[k]; Hr[k * 2 + 1] = 9; } // segundo canal: quanto o chão está acima da água do rio
+  for (const [x, z] of W.d.river) { const i0 = Math.round((x - W.X0) / 4), j0 = Math.round((z - W.Z0) / 4); for (let j = Math.max(0, j0 - 18); j <= Math.min(N - 1, j0 + 18); j++) for (let i = Math.max(0, i0 - 18); i <= Math.min(N - 1, i0 + 18); i++) { const k = j * N + i; if (Hr[k * 2 + 1] === 9) Hr[k * 2 + 1] = clamp(W.H[k] - riverY(W.X0 + i * 4, W.Z0 + j * 4), -4, 8.9); } }
+  const ht = dataTex(Hr, N, N, { format: THREE.RGFormat, type: THREE.FloatType, nearest: 1, clamp: 1 });
   const nd = new Uint8Array(2048 * 2048 * 2); for (let j = 0; j < 2048; j++) for (let i = 0; i < 2048; i++) { const h = W.H, k = j * N + i, a = (h[k] - h[k + 1] + h[k + N] - h[k + N + 1]) / 8, b = (h[k] - h[k + N] + h[k + 1] - h[k + N + 1]) / 8, l = 1 / Math.sqrt(a * a + 1 + b * b); nd[(j * 2048 + i) * 2] = a * l * 127 + 128; nd[(j * 2048 + i) * 2 + 1] = b * l * 127 + 128; }
   const nt = dataTex(nd, 2048, 2048, { format: THREE.RGFormat, clamp: 1 }); const gt = new THREE.Texture(W.gi); gt.colorSpace = THREE.SRGBColorSpace; gt.flipY = false; gt.anisotropy = 4; gt.needsUpdate = true;
   const mk = new Uint8Array(W.mask.buffer.slice(0)); for (let j = 0; j < 1024; j++) for (let i = 0; i < 1024; i++) { let t = 0; for (let k = 0; k < 18; k += 2) t += W.urb(W.X0 + i * 8 + VZ[k], W.Z0 + j * 8 + VZ[k + 1]) ? 1 : 0; mk[(j * 1024 + i) * 4 + 3] = Math.min(255, t * 42); } // alfa = o quanto é cidade
@@ -89,10 +92,10 @@ export function buildTerrain(scene, q) {
   W.grassT = dataTex(sa, sm, sm, { format: THREE.RedFormat, nomip: 1, clamp: 1 }); W.ht = ht; W.nt = nt; W.gt = gt; W.mt = mt;
   const u = { uHt: { value: ht }, uNt: { value: nt }, uGt: { value: gt }, uMt: { value: mt }, uO: { value: new THREE.Vector3(W.X0, W.Z0, 8192) }, uSm: { value: W.grassT }, uLot: { value: lotes(sa, sm) }, uCampo }; W.tu = u; W.grassT.needsUpdate = true;
   const TS = {
-    key: 'terr', u, vp: 'uniform highp sampler2D uHt; uniform sampler2D uMt; uniform vec3 uO;',
-    vw: `vec2 gi=(vWP.xz-uO.xy)/4.; float hh=texelFetch(uHt,ivec2(clamp(gi+.5,vec2(0.),vec2(${N - 1}.))),0).r; float cd=distance(vWP.xz,cameraPosition.xz);
+    key: 'terr', u, vp: 'uniform highp sampler2D uHt; uniform sampler2D uMt; uniform vec3 uO; varying float vRio;',
+    vw: `vec2 gi=(vWP.xz-uO.xy)/4.; vec2 hr=texelFetch(uHt,ivec2(clamp(gi+.5,vec2(0.),vec2(${N - 1}.))),0).rg; float hh=hr.x; vRio=hr.y; float cd=distance(vWP.xz,cameraPosition.xz);
       float fo=textureLod(uMt,(vWP.xz-uO.xy)/uO.z,0.).r; vWP.y=hh+position.y*8.+fo*fo*9.*smoothstep(${q > 0 ? '900.,1500.' : '500.,900.'},cd)-smoothstep(500.,3000.,cd)*.5;`,
-    fp: `uniform sampler2D uMt; uniform sampler2D uNt,uGt,uSm,uLot,uCampo; vec3 nG,nD; float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);} float lot=0.,duro=0.; uniform vec3 uO;
+    fp: `varying float vRio; uniform sampler2D uMt; uniform sampler2D uNt,uGt,uSm,uLot,uCampo; vec3 nG,nD; float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);} float lot=0.,duro=0.; uniform vec3 uO;
 #ifdef LEVE
 #define RENTE town>.05
 #else
@@ -111,6 +114,7 @@ vec3 gN,gT=vec3(0.),Dx,Dy; float ing=0.;
       float lum=dot(mac,vec3(.3,.55,.15)); mac=mix(mac,lum*vec3(.88,1.12,.44),town*.72); vec3 tn=mac/max(lum,.02);
       float ur=texture2D(uSm,q).r; float bare=clamp(mk.g*.62+(n1.r-.5)*1.5+(n2.r-.5)*1.2+(1.-gN.y)*.8-.42,0.,1.); bare=smoothstep(.25,.6,bare)*(1.-.92*town);
       float ey=texture2D(uCampo,q).r*12.-6.; bare=max(bare,smoothstep(1.7,.2,ey+(n3.r-.5)*2.4)*.85*step(.25,ur));
+      float lodo=smoothstep(.95,.25,vRio+(n3.r-.5)*.9+(n1.g-.5)*.5); bare=max(bare,lodo); // barro na linha d'água
       float seco=smoothstep(.50,.68,n3.r*.55+n1.r*.5),trevo=smoothstep(.56,.66,n3.a*.6+n1.b*.42); // capim seco e trevo em manchas
       vec3 gc=gr*3.1*mix(vec3(.21,.29,.085),mac*1.35,.55)*(.72+.52*n2.r); gc=mix(gc,a.rgb*mix(vec3(1.),b.rgb*4.2,.5)*vec3(.60,.74,.36)*(.58+.46*n2.r),town*.75); gc=mix(gc,gc*vec3(1.42,1.13,.80),seco*.62); gc=mix(gc,gc*vec3(.62,.86,.72),trevo*.75); gc=mix(vec3(dot(gc,vec3(.35,.5,.15))),gc,.74)*vec3(.98,.95,.82);
       vec3 pst=mix(vec3(1.),vec3(1.05,.84,.66),cp); gc*=pst; // pasto: menos limão
@@ -126,10 +130,10 @@ vec3 gN,gT=vec3(0.),Dx,Dy; float ing=0.;
         else if(t<.60){ cz=vec3(0.); if(pt_) cz=texture(uPm,vec3(vWP.xz*.5,7.)).rgb*.62; float cg=smoothstep(.52,.62,n3.r*.6+n1.a*.4); cz=mix(cz,gc,cg); cf=mix(vec3(.24,.235,.22),mac,.4); duro=1.-cg; }
         else { cz=mix(gc,dc,smoothstep(.60,.72,n3.r*.6+n1.g*.4)*.6); cf=farC*.95; }
         float mu=smoothstep(.52,.70,n1.r*.5+n3.a*.5); cz*=.78+.42*n1.r; cz=mix(cz,cz*vec3(.62,.64,.58),mu*duro*.6); near=mix(near,cz,lot); farC=mix(farC,cf*(.76+.45*n1.r),lot*.85); duro*=lot; }
-      diffuseColor.rgb=mix(near,farC,ft);`,
+      farC=mix(farC,vec3(.115,.088,.056)*(.75+.5*n1.r),lodo); near*=1.-.5*smoothstep(.45,.05,vRio); farC*=1.-.5*smoothstep(.45,.05,vRio); diffuseColor.rgb=mix(near,farC,ft);`,
     fr: `float pdt=smoothstep(.54,.64,n1.r*.5+n1.g*.5)*max(duro,bare*.8); roughnessFactor=mix(.96,mix(mix(.8,.45,duro),.06,pdt),uWet*max(duro,bare*.8)); diffuseColor.rgb*=1.-mix(.28,.5,duro)*uWet;`,
     fn: `vec3 dt=mix(nG*1.2,nD,bare)*(1.-.45*ft)*(1.-duro*.88); vec3 fb=vec3(n1.b-.5,0.,texture2D(uNoise,vWP.xz*.013+.37).b-.5)*mk.r*ft*2.4; vec3 wn=normalize(gN+dt*.8*(1.-pdt*uWet)+fb); normal=normalize((viewMatrix*vec4(wn,0.)).xyz);`
-  }, mat = std({ roughness: .95, color: 0xffffff }, TS); W.matAterro = std({ roughness: .95, color: 0xffffff }, { ...TS, key: 'aterro', vp: '', vw: '' });
+  }, mat = std({ roughness: .95, color: 0xffffff }, TS); W.matAterro = std({ roughness: .95, color: 0xffffff }, { ...TS, key: 'aterro', vp: 'varying float vRio;', vw: 'vRio=9.;' });
   mat.vertexColors = false; const geos = [1, 2, 4, 8, 16].map(st => { const n = 64 / st, p = [], ix = []; for (let j = -1; j <= n + 1; j++) for (let i = -1; i <= n + 1; i++) { const sk = i < 0 || j < 0 || i > n || j > n; p.push(clamp(i, 0, n) * st * 4, sk ? -st * .6 : 0, clamp(j, 0, n) * st * 4); } const w = n + 3; for (let j = 0; j < w - 1; j++) for (let i = 0; i < w - 1; i++) { const a = j * w + i; ix.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(ix); return g; });
   const ch = []; for (let j = 0; j < 32; j++) for (let i = 0; i < 32; i++) { let a = 1e9, b = -1e9; for (let y = 0; y <= 64; y += 4) for (let x = 0; x <= 64; x += 4) { const h = W.H[(j * 64 + y) * N + i * 64 + x]; if (h < a) a = h; if (h > b) b = h; } const x = W.X0 + i * 256, z = W.Z0 + j * 256; ch.push({ x, z, y: b, n: -1, bb: new THREE.Box3(new THREE.Vector3(x, a - 12, z), new THREE.Vector3(x + 256, b + 14, z + 256)) }); }
   // um desenho por nível de detalhe, com as quadras à vista em fila da mais perto para a mais longe; o chão sai por último, já tapado por casa e rua
@@ -154,7 +158,7 @@ export function buildRoads(scene) {
   W.mats = mats; const off = { asf: .05, laj: .05, ter: .04, side: .17, foot: .1 }; const add = (g, m, c = 0) => { const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.matrixAutoUpdate = false; scene.add(o); return o; };
   const nrm = (p, n) => { const a = new Int8Array(p.length / 3 * 4); for (let i = 0; i < p.length / 3; i++) { const v = normalAt(p[i * 3], p[i * 3 + 2], 3); a[i * 4] = v[0] * 127; a[i * 4 + 1] = v[1] * 127; a[i * 4 + 2] = v[2] * 127; } return new THREE.BufferAttribute(a, 4, true); };
   const fila = [], juntos = new Map(), nivel = []; for (const k in off) for (const [i, j, o, nv, o2, ni, big] of D.mesh[k]) { const q = new Uint16Array(dv, o, nv * 2), p = new Float32Array(nv * 3); for (let a = 0; a < nv; a++) { const x = X0 + i * 256 + (q[a * 2] - 200) / 200, z = Z0 + j * 256 + (q[a * 2 + 1] - 200) / 200; p[a * 3] = x; p[a * 3 + 1] = H(x, z) + off[k]; p[a * 3 + 2] = z; } let ind = big ? new Uint32Array(dv, o2, ni) : new Uint16Array(dv, o2, ni);
-    if (k === 'side' || k === 'foot') { let m = 0; for (let a = 0; a < ni; a += 3) { const [u, v, w] = [ind[a] * 3, ind[a + 1] * 3, ind[a + 2] * 3]; const cx = (p[u] + p[v] + p[w]) / 3, cz = (p[u + 2] + p[v + 2] + p[w + 2]) / 3; if (![u, v, w].some(i => [0, .5, .85].some(t => foraVelho(cx + (p[i] - cx) * t, cz + (p[i + 2] - cz) * t, k)) && (k === 'side' || foraVelho(cx, cz, k)))) { ind[m] = ind[a]; ind[m + 1] = ind[a + 1]; ind[m + 2] = ind[a + 2]; m += 3; } } if (m < ni) ind = ind.slice(0, m); }
+    if (k === 'side' || k === 'foot') { let m = 0; for (let a = 0; a < ni; a += 3) { const [u, v, w] = [ind[a] * 3, ind[a + 1] * 3, ind[a + 2] * 3]; const cx = (p[u] + p[v] + p[w]) / 3, cz = (p[u + 2] + p[v + 2] + p[w + 2]) / 3; if (![u, v, w].some(i => [0, .5, .85].some(t => foraVelho(cx + (p[i] - cx) * t, cz + (p[i + 2] - cz) * t, k)) && (k === 'side' || foraVelho(cx, cz, k))) && !(k === 'side' && semCalcada(cx, cz))) { ind[m] = ind[a]; ind[m + 1] = ind[a + 1]; ind[m + 2] = ind[a + 2]; m += 3; } } if (m < ni) ind = ind.slice(0, m); }
     if (k === 'side') { fila.push([p, ind, i, j]); continue; } let q2 = p, i2 = ind; if (k !== 'foot') { const cid = k !== 'ter' && (W.urb(X0 + i * 256 + 128, Z0 + j * 256 + 128) | [40, 216].some(a => [40, 216].some(b => W.urb(X0 + i * 256 + a, Z0 + j * 256 + b)))); const xz = []; for (let a = 0; a < nv; a++) xz.push(p[a * 3], p[a * 3 + 2]); i2 = refina(xz, ind, fura, 6, .64, cid ? 32.5 : 1e9); q2 = new Float32Array(xz.length * 1.5); for (let a = 0; a < xz.length / 2; a++) { q2[a * 3] = xz[a * 2]; q2[a * 3 + 1] = H(xz[a * 2], xz[a * 2 + 1]) + off[k]; q2[a * 3 + 2] = xz[a * 2 + 1]; } i2 = q2.length / 3 > 65535 ? new Uint32Array(i2) : new Uint16Array(i2); }
     const sh = k === 'ter' ? 3 : 1, guarda = (k, v) => { const kk = k + (i >> sh) + ',' + (j >> sh); (juntos.get(kk) || juntos.set(kk, [k, []]).get(kk))[1].push(v); };
     if (k === 'laj') { const L = [], A = []; for (let a = 0; a < i2.length; a += 3) { const [u, v, w] = [i2[a], i2[a + 1], i2[a + 2]], e = trecho((q2[u * 3] + q2[v * 3] + q2[w * 3]) / 3, (q2[u * 3 + 2] + q2[v * 3 + 2] + q2[w * 3 + 2]) / 3, 0, 1); (e && e.e < .6 ? A : L).push(u, v, w); } if (A.length) guarda('asf', [q2, A]); i2 = L; } // nesga de lajota espremida entre pistas vira asfalto
@@ -164,7 +168,7 @@ export function buildRoads(scene) {
   // água
   const wm = std({ color: 0x3a4a34, roughness: .07, metalness: 0, transparent: true, opacity: .93 }, { key: 'agua', fc: 'float fk=texture2D(uNoise,vWP.xz*.03+uTime*vec2(.004,.012)).r; diffuseColor.rgb=mix(vec3(.030,.040,.022),vec3(.062,.066,.034),fk);',
     fn: `float wd=distance(vWP,cameraPosition); vec2 a1=texture2D(uNoise,vWP.xz*.11+uTime*vec2(.03,.05)).ra-.5,a2=texture2D(uNoise,vWP.zx*.31-uTime*vec2(.05,.03)).ar-.5,a3=texture2D(uNoise,vWP.xz*.017+uTime*.01).ra-.5; vec2 aa=(a1*.35+a2*.3)*exp(-wd*.006)+a3*.12+(a1+a2)*uWet*.3; normal=normalize((viewMatrix*vec4(normalize(vec3(aa.x,1.,aa.y)),0.)).xyz);` });
-  W.waterMat = wm; for (const [i, j, o, nv, o2, ni, big] of D.mesh.water) { const q = new Uint16Array(dv, o, nv * 2), p = new Float32Array(nv * 3), n = new Int8Array(nv * 4); for (let a = 0; a < nv; a++) { const x = X0 + i * 256 + (q[a * 2] - 200) / 200, z = Z0 + j * 256 + (q[a * 2 + 1] - 200) / 200; p.set([x, riverY(x, z), z], a * 3); n[a * 4 + 1] = 127; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n, 4, true)); g.setIndex(new THREE.BufferAttribute(big ? new Uint32Array(dv, o2, ni) : new Uint16Array(dv, o2, ni), 1)); add(g, wm).renderOrder = 2; }
+  W.waterMat = wm; agua(scene);
   for (const l of D.lakes) { const sh = new THREE.Shape(); let sx = 0, sz = 0; for (let i = 0; i < l.length; i += 2) { sh[i ? 'lineTo' : 'moveTo'](l[i], -l[i + 1]); sx += l[i]; sz += l[i + 1]; } sx /= l.length / 2; sz /= l.length / 2; const g = new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2); g.deleteAttribute('uv'); let mn = 1e9; for (let i = 0; i < l.length; i += 2) mn = Math.min(mn, H(l[i], l[i + 1])); const m = add(g, wm); m.position.y = Math.max(mn + .1, H(sx, sz) + .5); m.updateMatrix(); m.renderOrder = 2; }
   // pontes
   const G = new Geo(), Lm = new Geo();

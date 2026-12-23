@@ -2,7 +2,10 @@
 
 ## Próxima versão
 
+- Cada veículo tem o seu jeito de dirigir, com uma qualidade e um defeito: Fusca bom de morro e lento, Gol rápido no volante e arisco em alta, CG ágil e de freio fraco, XRE boa de terra e mais lenta para deitar. Marchas, torque, mola, freio e volante agora são de cada um.
 - Moto nova: XRE 300 2016, vermelha, branca ou preta, com painel digital que funciona, som próprio, piloto e garupa. Anda no trânsito, tem uma parada ao lado da praça e vem com o código XRE.
+- Bicicleta motorizada: barra circular com motor de 80 cc. Sai no pedal, o motor pega no embalo e leva a 50 km/h, com som de dois tempos e fumacinha. Tem morador usando no trânsito, uma parada ao lado da praça e o código MOTORIZADA.
+- O código MOTO voltou a funcionar: a letra M abria o mapa e cortava a palavra.
 
 ## 0.2.2 (22/12/2026)
 

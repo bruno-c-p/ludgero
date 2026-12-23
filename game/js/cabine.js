@@ -8,7 +8,8 @@ const OLHAR = [-.15, -.30]; // para onde se olha dirigindo, de carro e em duas r
 const ESTILO = {
   fusca: { fundo: '#0b0c0b', tinta: '#e9e6d6', luz: 0x9fd0a0, pont: 0xe9e6d6, fonte: '600 %px "Helvetica Neue",Arial,sans-serif' },
   mini: { fundo: '#0b0c0b', tinta: '#e9e6d6', luz: 0x9fd0a0, pont: 0xe9e6d6, fonte: '600 %px Arial,sans-serif' },
-  gol: { fundo: '#101113', tinta: '#eceae2', luz: 0x86d89a, pont: 0xf0480c, fonte: '700 %px Arial,sans-serif' }
+  gol: { fundo: '#101113', tinta: '#eceae2', luz: 0x86d89a, pont: 0xf0480c, fonte: '700 %px Arial,sans-serif' },
+  focus: { fundo: '#0a0b0d', tinta: '#f1f2f2', luz: 0xff4a2a, pont: 0xff3a12, fonte: '600 %px Arial,sans-serif' }
 };
 const TEXTO = { vel: 'km/h', giro: 'x1000/min' }, LUZ = { pisca: [0x18ff50, '⇆'], farol: [0x2a62ff, ''], oleo: [0xff2a12, ''], bateria: [0xff2a12, ''], freio: [0xff2a12, ''] };
 const Fc = {}; function face(m) {

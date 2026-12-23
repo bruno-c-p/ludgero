@@ -12,7 +12,7 @@ export async function medir(T, frame, carga) {
   const some = (teste, f) => { const l = []; sc.traverse(o => { if (o.isMesh && o.visible && teste(o)) l.push([o, o.layers.mask]); }); return [() => l.forEach(([o]) => o.layers.mask = 0), () => l.forEach(([o, m]) => o.layers.mask = m)]; };
   const chave = o => { const m = Array.isArray(o.material) ? o.material[0] : o.material; return (m.customProgramCacheKey?.() || '').slice(1); }; // o jogo põe um k na frente do nome
   const luz = R.shadowMap, rt = post.rt, msaa0 = rt.samples, w = post.w, h = post.h, fim = post.taa ? [post.W, post.H, ...post.AB] : [], passe = post.pass.bind(post), msaa = n => { rt.samples = n; rt.dispose(); };
-  let amb, fa, po;
+  let amb, po;
   // corta um pedaço do programa dos materiais, para saber quanto cada conta por ponto da tela custa. f(texto, nome do material) devolve o texto novo
   const entre = (t, a, b, novo = '') => { const i = t.indexOf(a), j = t.indexOf(b, i); return i < 0 || j < 0 ? t : t.slice(0, i + a.length) + '\n' + novo + '\n' + t.slice(j); }, inc = n => `#include <${n}>`;
   const corta = (nome, f) => { let l; return [() => { l = new Map(); let n = 0; sc.traverse(o => { for (const m of [o.material].flat()) { if (!m?.customProgramCacheKey || l.has(m) || !/^k/.test(m.customProgramCacheKey() || '')) continue; const a = m.onBeforeCompile, b = m.customProgramCacheKey, k = b.call(m).slice(1); l.set(m, [a, b]); m.onBeforeCompile = (s, r) => { a.call(m, s, r); const t = f(s.fragmentShader, k); if (t !== s.fragmentShader) n++; s.fragmentShader = t; }; m.customProgramCacheKey = () => b.call(m) + nome; m.needsUpdate = true; } }); T.desenha(); S.cortes = { ...S.cortes, [nome]: n }; }, () => { for (const [m, [a, b]] of l) { m.onBeforeCompile = a; m.customProgramCacheKey = b; m.needsUpdate = true; } T.desenha(); }]; };
@@ -31,7 +31,7 @@ export async function medir(T, frame, carga) {
     'msaa 2': [() => msaa(2), () => msaa(msaa0)],
     'cor de 64 bits': [() => post.cor(true), () => post.cor(post.q > 1)],
     'sem ambiente': [() => { amb = sc.environment; sc.environment = null; }, () => { sc.environment = amb; }],
-    'sem farois': [() => { fa = T.U.uFaN.value; T.U.uFaN.value = 0; }, () => { T.U.uFaN.value = fa; }],
+    'sem farois': [() => { T.noite.semFarol = 1; }, () => { T.noite.semFarol = 0; }],
     'sem postes': [() => { po = T.U.uLampB.value.x; T.U.uLampB.value.x = 1e7; }, () => { T.U.uLampB.value.x = po; }],
     'sem leitura de sombra': [() => { sc.traverse(o => { if (o.isMesh && o.receiveShadow) { o.receiveShadow = false; o.leu = 1; } }); }, () => { sc.traverse(o => { if (o.leu) { o.receiveShadow = true; delete o.leu; } }); }],
     'meia resolucao': [() => { post.size(w >> 1, h >> 1, ...fim); }, () => { post.size(w, h, ...fim); }],

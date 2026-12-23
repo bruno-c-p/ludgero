@@ -45,7 +45,7 @@ const une = (a, b) => { const M = new Map(), V = [], T = []; for (const m of [a,
 const MACANETAS = [[-.172, .894], [-1.100, .936]];
 const vincos = [p => p[2] < .95 || p[1] < .72 ? 1 : Math.abs(p[0]) - F.vincoX(p[2]) - .010, p => Math.abs(p[0]) < .6 || p[2] > 1.7 ? 1 : p[1] - F.ombro(p[2]), p => Math.abs(p[0]) < .6 || p[2] > .8 || p[2] < -1.05 ? 1 : p[1] - F.concha(p[2]), p => p[2] < 1.45 ? 1 : p[1] - F.cristaF(Math.abs(p[0])), p => p[2] < 1.45 ? 1 : p[1] - F.queixo(Math.abs(p[0])), p => p[2] > -1.7 ? 1 : p[1] - F.cristaT(Math.abs(p[0])), p => p[2] > -1.7 ? 1 : p[1] - F.cristaB(Math.abs(p[0])), p => p[2] > -1.76 || Math.abs(p[0]) > .66 ? 1 : p[1] - F.degrau(Math.abs(p[0])),
   p => p[2] > -1.62 || Math.abs(p[0]) > .58 ? 1 : p[1] - 1.350 + .036 * p[0] * p[0], p => p[2] > -1.62 || Math.abs(p[0]) > .58 ? 1 : p[1] - 1.374 + .055 * p[0] * p[0]];
-export const ALIVIO = { solta: 1, erro: [.0009, .0036, .014], peso: [.018, .12, .012], fino: [{ nomes: ['pintura', 'refletor', 'vermelhoG', 'vermelho'], erro: .0004, peso: 1 }, { nomes: ['pintura', 'dobra', 'preto', 'verniz'], erro: .0012, peso: .40 }] }; // ver alivia() em assa.js
+export const ALIVIO = { solta: 1, erro: [.0009, .0036, .014], peso: [.018, .12, .012], miudo: { de: ['pintura', 'refletor', 'vermelhoG', 'vermelho'], erro: [.0004, .0012], peso: [1, .4] }, grosso: { de: ['dobra', 'preto', 'verniz'], erro: [.0009, .0012], peso: [.018, .4] } }; // ver alivia() em assa.js
 export function carro(nivel = 0) {
   const k = [1, .5, .2][nivel], O = new Pc.Obra(), R = n => Math.max(4, Math.round(n * k)), fino = nivel === 0, med = nivel < 2;
   const vidros = [brisa, vigia, vPorta, vTras, vFixo], luzes = [farol, lanterna], bocas = [gradeA, gradeB, neblina];

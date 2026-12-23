@@ -2,7 +2,7 @@
 // Cada navegador simula o próprio jogador e os veículos que usou por último; o resto chega pronto e é só suavizado.
 // A cidade viva (trânsito, carros parados, pedestres, vacas, polícia) fica em vivos.js.
 import { THREE, clamp, wrapA } from './core.js'; import { H, ground, collide, surf } from './world.js'; import { G, Veh } from './veh.js'; import { Human } from './chars.js'; import { monta } from './montaria.js'; import { mkArma } from './player.js'; import { fx } from './fx.js'; import { sfx } from './audio.js'; import { ui } from './ui.js'; import { nasce } from './praca.js'; import { Fila, deOutro, chegaCarro, ESTADO, corDe, agora, r2, r3, linha } from './remoto.js'; import { empurra } from './fisica.js'; import { vivos } from './vivos.js'; import { fora } from './corpo.js';
-export const PROTO = 2;
+export const PROTO = 3;
 const RITMO = 1 / 12, V = new THREE.Vector3(), $ = i => document.getElementById(i);
 const CORES = ['#ff5c8f', '#4fd18b', '#5cb8ff', '#ffc53d', '#c792ff', '#ff8a4c', '#5ee0d8', '#e6e36a', '#ff7ad9', '#9ad14f', '#8fa8ff', '#ffb0a0']; const cor = i => CORES[(i - 1) % CORES.length];
 
@@ -120,7 +120,7 @@ export const rede = {
   // ---------- a cada passo do jogo, depois de life.update ----------
   update(dt) {
     if (!this.on) return; const P = G.P, sky = this.sky;
-    vivos.update(dt); if (P.carona) { const { v, n } = P.carona; if (v.gone || !(v.drv instanceof Amigo) || v.dmg >= 1) P.exit(1); else { P.h.g.visible = !G.I.fp; if (v.moto) monta(P.h, v, n, dt); else { senta(v, n, P.h.g); P.h.update(dt, 'sit', 0, { lugar: v.m.lugares?.[n] }); } } }
+    vivos.update(dt); if (P.carona) { const { v, n } = P.carona; if (v.gone || !(v.drv instanceof Amigo) || v.dmg >= 1) P.exit(1); else { P.h.g.visible = !G.I.fp || !!G.dentro; if (v.moto) monta(P.h, v, n, dt); else { senta(v, n, P.h.g); P.h.update(dt, 'sit', 0, { lugar: v.m.lugares?.[n] }); } } }
     // de quem é cada veículo
     for (const v of G.cars) if (v.fix && !v.nid && this.frota.has('f-' + v.fix)) this.assume(v, 'f-' + v.fix); // mundo.js repôs um destruído
     const c = P.car; if (c && (!c.nid || c.remoto)) this.assume(c, c.nid || vivos.solta(c) || (c.fix ? 'f-' + c.fix : `${this.sess}-${++this.n}`));

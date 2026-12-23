@@ -57,6 +57,7 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 | `buildings.js`, `landmarks.js` | prédios comuns; igreja, pórtico, Morro da Cruz e outros pontos |
 | `noite.js` | luz dos postes e faróis, clarão das lâmpadas, vista que se acostuma ao escuro |
 | `veg.js`, `sky.js`, `post.js`, `fx.js` | vegetação, céu e hora do dia, pós-processamento, partículas e chuva |
+| `cabine.js` | câmera de dentro: cabeça, painel com ponteiros, retrovisores, gotas no vidro; capacete em duas rodas |
 | `corpo.js` | corpo de quem anda: bate e pisa na malha desenhada; também a vista livre da câmera |
 | `chars.js`, `player.js` | corpos e animação; jogador |
 | `passo.js` | peso do corpo: disparada, pulo, pés presos no chão, arrancada, freada e curva |
@@ -122,6 +123,7 @@ A pista de testes mede arrancada, freada, curva, freio de mão, batidas, rampa e
 
 ```sh
 python3 tests/play.py /tmp/f tests/cenarios/fisica.js 320 200     # números da pista
+python3 tests/play.py /tmp/f tests/cenarios/carros.js 320 200     # todos os veículos no mesmo percurso
 python3 tests/play.py /tmp/f tests/cenarios/transito.js 320 200   # 100 s de trânsito: batidas, parados, fora da rua
 python3 tests/dois.py 40                                          # dois jogadores, 40 ms de ida
 ```
@@ -142,4 +144,4 @@ python3 tests/dois.py 40                                          # dois jogador
 - Materiais, céus e alguns objetos: ambientCG e Poly Haven, CC0. Lista completa em `game/mat/LICENCAS.csv`.
 - three.js: licença MIT.
 
-O Fusca, o Gol, o Onix, a XRE, a bicicleta motorizada, a motinha elétrica, a igreja, a praça, as fachadas, os sons e as músicas são feitos para este jogo. Os créditos precisam continuar visíveis no jogo.
+O Fusca, o Gol, o Opala, o Peugeot 307, o Onix, a XRE, a Biz, a bicicleta motorizada, a motinha elétrica, a igreja, a praça, as fachadas, os sons e as músicas são feitos para este jogo. Os créditos precisam continuar visíveis no jogo.

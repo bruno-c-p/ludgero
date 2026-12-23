@@ -2,9 +2,36 @@
 
 ## Próxima versão
 
+**Veículos**
+- Cada veículo tem o seu jeito de dirigir, com uma qualidade e um defeito: Fusca bom de morro e lento, Gol rápido no volante e arisco em alta, CG ágil e de freio fraco, Opala forte de arrancada mas ruim de freio e de traseira solta, Biz leve de guiar e fraca em chão ruim, XRE boa de terra e mais lenta para deitar, Sandero que passa em guia e terra sem sofrer mas deita muito na curva. Marchas, torque, mola, freio e volante agora são de cada um.
+- Carro novo: Sandero Stepway 2010, 1.6 de tração dianteira, desenhado em cima de fotos do carro real, com interior, quatro lugares, som próprio e oito cores. Fica estacionado perto da praça, anda no trânsito e vem com o código SANDERO.
+- Moto nova: Biz 125 2023, vermelha, branca, marrom, pérola ou cinza, com a capa interna e o banco na cor de cada versão, câmbio sem embreagem, som próprio, piloto e garupa. É a moto que mais aparece no trânsito, tem uma parada ao lado da praça e vem com o código BIZ.
+
+**Cidade**
+- Ruas com a largura medida na cidade real, cada uma com sua calçada, pintura, lado dos postes e vagas (347 trechos).
+- Nove quadras do centro modeladas no Blender, casa por casa: Rua 12 de Junho (duas), Padre Roher, Henrique Buss, Nicolau Gesing, Bernardo Phillippi, Padre Auling, Trombock e SC-108 na saída da ponte.
+- Bernardo Phillippi volta a ser calçada, sem asfalto.
+- Carro no trânsito anda mais perto do meio onde há vaga dos dois lados.
+
+## 0.3.0 (22/12/2026)
+
+**Veículos**
+- Opala 78 cupê: quatro cilindros e tração traseira. Fica estacionado perto da praça, anda no trânsito e vem com o código OPALA.
 - Moto nova: XRE 300 2016, vermelha, branca ou preta, com painel digital que funciona, som próprio, piloto e garupa. Anda no trânsito, tem uma parada ao lado da praça e vem com o código XRE.
 - Motinha elétrica: scooter pequena de banco, sem placa, em oito cores. Quase sem barulho, arranque macio e no máximo 32 km/h, com farol de LED e lugar para a garupa. Os moradores andam com ela, tem uma parada ao lado da praça e o código é ELETRICA.
 - Bicicleta motorizada: barra circular com motor de 80 cc. Sai no pedal, o motor pega no embalo e leva a 50 km/h, com som de dois tempos e fumacinha. Tem morador usando no trânsito, uma parada ao lado da praça e o código MOTORIZADA.
+- Os veículos refletem o céu e a rua.
+- As motos da praça saem reto da vaga, e o Gol tem folga para manobrar.
+- Cada veículo só é baixado quando vai aparecer, então o jogo abre com menos espera.
+
+**Cidade e imagem**
+- Asfalto molhado com reflexo quando chove.
+- Luz da rua corrigida de dia, e noite mais leve para a placa de vídeo.
+- A pedra da igreja continua legível de longe.
+
+**Tela e amigos**
+- Tela mais limpa enquanto se joga.
+- O nome dos amigos voltou a aparecer em cima de cada um.
 - O código MOTO voltou a funcionar: a letra M abria o mapa e cortava a palavra.
 
 ## 0.2.2 (22/12/2026)

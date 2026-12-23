@@ -2,7 +2,7 @@
 // Os contornos (vidros, portas, farol, lanterna, tampa) foram riscados em cima das fotos e levados para a pele pela câmera de cada foto.
 import * as g from './geo.js'; import * as F from './sandero_forma.js'; import * as Pc from './pecas.js';
 const { add, sub, mul, norm, cross, dot, mix, mix3, suave, clamp } = g, { S, SC, SR, EIXO, ARCO, plastico, recuoBrisa } = F, poli = (p, r, v = 2) => g.poli(g.macia(p, v), r), sim = P => [...P, ...P.slice().reverse().map(p => [-p[0], ...p.slice(1)]).filter(p => p[0] !== 0)];
-export const ALCANCE = 2.4; // metade do cubo em que assa.js grava as posições: o carro passa de 2,3 m para trás do centro
+// metade do cubo em que assa.js grava as posições: o carro passa de 2,3 m para trás do centro
 // recorte de lado em (z, y)
 const lado = f => p => Math.max(f(p[2], p[1]), .45 - Math.abs(p[0]));
 // recorte visto da direção d: contorno em 3D projetado num plano; meio = 1 quando o contorno é só do lado esquerdo e vale espelhado

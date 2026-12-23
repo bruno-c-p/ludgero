@@ -1,6 +1,6 @@
 // Lotes: tudo o que é parado e usa o mesmo material vira uma malha só. Ela é cortada em quadras pequenas e, a cada passe, só as quadras que aparecem
 // saem num desenho múltiplo, da mais perto para a mais longe. Miudeza vai por último em cada quadra e fica de fora quando não chegaria a um pixel.
-import { THREE } from './core.js'; import { fatia, blocos } from './fatia.js'; import { tapada } from './tapado.js';
+import { THREE } from './core.js'; import { fatia, blocos } from './fatia.js'; import { tapada, tapando } from './tapado.js';
 const C = new THREE.Vector3(), PM = new THREE.Matrix4(), FR = new THREE.Frustum();
 // quem quer escolher suas cópias a cada quadro entra aqui: f(câmera, planos da vista, sombra do sol)
 export const QUADRO = [];
@@ -9,6 +9,15 @@ export const naVista = (p, x, y, z, r) => { for (let i = 0; i < 6; i++) { const 
 export function poe(m, l) { const n = l.length, u = m.ult ||= []; m.count = n; m.visible = n > 0; let igual = u.length === n; for (let i = 0; i < n && igual; i++) igual = u[i] === l[i]; if (igual) return; const A = m.instanceMatrix.array; u.length = n; for (let i = 0; i < n; i++) A.set((u[i] = l[i]).e, i * 16); m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, n * 16); m.instanceMatrix.needsUpdate = true; }
 // planos da vista e das cascatas deste quadro, para quem escolhe cópias antes do desenho
 export function escolhe(scene, cam, sol) { sol.updateMatrixWorld(); sol.shadow.updateMatrices(sol, cam); const p = FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes; for (const f of QUADRO) f(cam, p, sol.shadow); }
+// Malha de muitas cópias guardadas em grupos seguidos: a cada passe só saem os grupos que aparecem, sem mandar nada de novo para a placa. nomes: os atributos por cópia, todos em float.
+// grupos: [{ i, n, x0, x1, y0, y1, z0, z1 }], com o primeiro sempre o mais perto, que é desenhado de qualquer jeito
+export function porGrupos(o, nomes) {
+  const g = o.geometry, F = []; o.grupos = [];
+  o.onBeforeRender = (r, s, cam) => { const G = o.grupos; if (!G.length) return; const p = FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes; F.length = 0; let u = null;
+    G.forEach((c, k) => { if (k && (!dentro(p, c) || tapada(cam, c.x0, c.y0, c.z0, c.x1, c.y1, c.z1))) return; if (u && u[0] + u[1] === c.i) u[1] += c.n; else F.push(u = [c.i, c.n]); }); g.instanceCount = F[0][1]; };
+  o.onAfterRender = (r, s, cam, _, m) => { if (F.length < 2) return; const gl = r.getContext(), A = r.properties.get(m).currentProgram.getAttributes(), L = nomes.filter(n => A[n]).map(n => { const a = g.attributes[n], l = A[n].location; return [l, a.itemSize, a.placa ||= gl.getVertexAttrib(l, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING)]; }), n = g.index.count, T = g.index.array.BYTES_PER_ELEMENT === 4 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
+    const aponta = i => { for (const [l, k, b] of L) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.vertexAttribPointer(l, k, gl.FLOAT, false, 0, i * k * 4); } }; for (let q = 1; q < F.length; q++) { aponta(F[q][0]); gl.drawElementsInstanced(gl.TRIANGLES, n, T, 0, F[q][1]); r.info.update(n, gl.TRIANGLES, F[q][1]); } aponta(0); }; // o three conta com o começo em zero
+}
 let MD; const GUARDA = new URLSearchParams(location.search).has('test'); function solta() { if (!GUARDA) this.array = null; } // no teste o robô precisa ler as paredes
 const LONGE = 420, INTEIRO = 150; // LONGE: de onde as quadras com porte só mostram as faixas 0 e 1, e o bloco sai inteiro; INTEIRO: o mesmo para o chão, que não tem faixas
 const longe = (c, e) => Math.hypot(Math.max(0, c.x0 - e.x, e.x - c.x1), Math.max(0, c.y0 - e.y, e.y - c.y1), Math.max(0, c.z0 - e.z, e.z - c.z1)), ligada = m => m.visible;
@@ -35,7 +44,9 @@ export class Lote extends THREE.Mesh {
   onBeforeRender(r, s, cam) { // a mesma câmera pode vir de vários desenhos: a conta é barata e fica sempre certa
     const p = FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes, e = cam.position, v = this.v, some = this.material.userData.some || 1e9; v.length = 0; // some: a quantos metros a coisa fica mais fina que um ponto da tela
     const porte = this.porte, ve = l => { for (const c of l) { if (!c.m.visible || !dentro(p, c)) continue; c.d = longe(c, e); if (c.d > some || tapada(cam, c.x0, c.y0, c.z0, c.x1, c.y1, c.z1)) continue; c.k = porte ? c.d > 900 ? 0 : c.d > LONGE ? 1 : c.d > 210 ? 2 : c.d > 95 ? 3 : 4 : 4; v.push(c); } };
-    if (!this.b) ve(this.q); else for (const b of this.b) { if (!b.ms.some(ligada) || !dentro(p, b)) continue; b.d = longe(b, e); if (b.d > some || tapada(cam, b.x0, b.y0, b.z0, b.x1, b.y1, b.z1)) continue; if (b.d > (porte ? LONGE : INTEIRO) && b.ms.every(ligada)) { b.k = porte ? b.d > 900 ? 0 : 1 : 4; v.push(b); } else ve(b.l); }
+    // bloco ao longe sai de uma vez, a não ser que mais de um terço dele esteja tapado ou fora da vista: aí vale mandar só as quadras que aparecem
+    const inteiro = (b, k) => { b.k = k; if (tapando(cam) && b.l.length > 1) { const n0 = v.length; let t = 0, n = 0; for (const c of b.l) { const m = c.fim[k]; t += m; if (!dentro(p, c) || tapada(cam, c.x0, c.y0, c.z0, c.x1, c.y1, c.z1)) continue; c.d = longe(c, e); c.k = k; v.push(c); n += m; } if (n < t * .66) return; v.length = n0; } v.push(b); };
+    if (!this.b) ve(this.q); else for (const b of this.b) { if (!b.ms.some(ligada) || !dentro(p, b)) continue; b.d = longe(b, e); if (b.d > some || tapada(cam, b.x0, b.y0, b.z0, b.x1, b.y1, b.z1)) continue; if (b.d > (porte ? LONGE : INTEIRO) && b.ms.every(ligada)) inteiro(b, porte ? b.d > 900 ? 0 : 1 : 4); else ve(b.l); }
     if (!this.material.transparent) { const F = porte ? 900 : LONGE; v.sort((a, b) => a.d > F ? b.d > F ? a.i - b.i : 1 : b.d > F ? -1 : a.d - b.d); } this.monta(); // ao fundo a ordem é a dos índices: pedaços seguidos viram um só
     this.perto = v.length ? v[0].d : 1e9; // vale para a ordem dos lotes no próximo quadro
   }

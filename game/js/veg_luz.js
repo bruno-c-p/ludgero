@@ -32,5 +32,5 @@ const NADA = new THREE.MeshBasicMaterial({ visible: false });
 export function previa(o) {
   const L = Array.isArray(o.material) ? o.material : null, mat = L ? L.map(m => m.previa || NADA) : o.material.previa; if (!mat || L && !L.some(m => m.previa)) return null;
   const p = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, mat, 0) : new THREE.Mesh(o.geometry, mat); if (o.isInstancedMesh) { p.instanceMatrix = o.instanceMatrix; Object.defineProperty(p, 'count', { get: () => o.count, set() { } }); }
-  Object.defineProperty(p, 'visible', { get: () => o.visible, set() { } }); p.fonte = o; p.frustumCulled = o.frustumCulled; p.matrixAutoUpdate = false; p.renderOrder = o.renderOrder; return p;
+  Object.defineProperty(p, 'visible', { get: () => o.visible, set() { } }); p.fonte = o; if (o.grupos) { p.onBeforeRender = o.onBeforeRender; p.onAfterRender = o.onAfterRender; } p.frustumCulled = o.frustumCulled; p.matrixAutoUpdate = false; p.renderOrder = o.renderOrder; return p;
 }

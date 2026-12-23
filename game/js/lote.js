@@ -64,13 +64,23 @@ const dentro = (p, c) => { for (let i = 0; i < 6; i++) { const n = p[i].normal; 
 // detalhada, gente, mobiliário e, no fim, folha e capim. Entre os lotes de um material, o mais perto vai antes e tapa os outros.
 const VEZ = [[/^kbldL/, 1], [/^k(p_|aterro|fachada|pqpeca|pqesc|lombada)/, 2], [/^kbld/, 3], [/^k(arv|imp|capim|folha|caidas|tapete|pcfol|pqtufo)/, 6]], vez = m => m.vez ??= (VEZ.find(([r]) => r.test(m.customProgramCacheKey())) || [0, /^kfusca/.test(m.customProgramCacheKey()) ? 0 : 5])[1];
 export const ordem = (a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || vez(a.material) - vez(b.material) || a.material.id - b.material.id || (a.object.isLote && b.object.isLote ? a.object.perto - b.object.perto : a.z - b.z) || a.id - b.id;
+// pelo alvo COPY_WRITE nada do que o three deixou ligado muda
+export const aloja = (gl, n, tipo, k, bytes, norma, indice) => { const b = gl.createBuffer(); if (indice) { const antes = gl.getParameter(gl.VERTEX_ARRAY_BINDING), v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b); gl.bindVertexArray(antes); gl.deleteVertexArray(v); } /* o primeiro alvo diz que ele é de índices */ gl.bindBuffer(gl.COPY_WRITE_BUFFER, b); gl.bufferData(gl.COPY_WRITE_BUFFER, n * k * bytes, gl.STATIC_DRAW); return new THREE.GLBufferAttribute(b, tipo, k, bytes, n, norma); };
+// Lote pronto vai já para a placa, um por vez, e a cópia do processador sai antes de o próximo ser montado: esperando o primeiro desenho, todos ficavam na memória juntos, no pico da abertura
+const GLT = { Float32Array: 5126, Uint32Array: 5125, Uint16Array: 5123, Int16Array: 5122, Uint8Array: 5121, Int8Array: 5120 };
+function manda(G, gl) {
+  if (GUARDA) return; for (const [k, a] of [...Object.entries(G.attributes), [null, G.index]]) {
+    const n = a.array.BYTES_PER_ELEMENT, t = GLT[a.array.constructor.name]; if (!t || n < 4 && (!a.normalized || a.itemSize * n % 4)) continue; // este o WebGPU converte a partir da cópia do processador, então segue o caminho do three
+    const b = aloja(gl, a.count, t, a.itemSize, n, a.normalized, !k); gl.bindBuffer(gl.COPY_WRITE_BUFFER, b.buffer); gl.bufferSubData(gl.COPY_WRITE_BUFFER, 0, a.array); k ? G.setAttribute(k, b) : G.setIndex(b);
+  }
+}
 // troca as malhas paradas da cena por lotes; roda uma vez, antes do primeiro quadro
 export function lotear(scene, R, sombra) {
   const por = new Map(); scene.updateMatrixWorld(); R.setOpaqueSort(ordem); sombra.arma(R);
   for (const o of scene.children) { const g = o.geometry; if (!o.isMesh || o.isLote || o.isInstancedMesh || o.isSkinnedMesh || o.matrixAutoUpdate && !o.porte || o.children.length || Array.isArray(o.material) || !g.index || g.isInstancedBufferGeometry || Object.hasOwn(o, 'onBeforeRender')) continue;
     const e = o.matrixWorld.elements; if (Math.abs(e[0] - 1) + Math.abs(e[5] - 1) + Math.abs(e[10] - 1) + Math.abs(e[1]) + Math.abs(e[2]) + Math.abs(e[6]) > 1e-6) continue;
     const k = [o.material.uuid, o.castShadow, o.receiveShadow, o.renderOrder, !!o.porte, ...Object.entries(g.attributes).map(([n, a]) => n + a.itemSize + a.array.constructor.name + a.normalized)].join(); (por.get(k) || por.set(k, []).get(k)).push(o); }
-  const out = []; for (const L of por.values()) { const n = L.reduce((t, m) => t + m.geometry.index.count, 0); if (L.length < 2 && n < 9000) continue; const l = new Lote(L, L[0].material); l.sombra = sombra; for (const m of L) scene.remove(m); scene.add(l); out.push(l); const b = l.divide(); if (b) { b.sombra = sombra; scene.add(b); out.push(b); } }
+  const out = []; for (const L of por.values()) { const n = L.reduce((t, m) => t + m.geometry.index.count, 0); if (L.length < 2 && n < 9000) continue; const l = new Lote(L, L[0].material); manda(l.geometry, R.getContext()); l.sombra = sombra; for (const m of L) scene.remove(m); scene.add(l); out.push(l); const b = l.divide(); if (b) { b.sombra = sombra; scene.add(b); out.push(b); } }
   // malha repetida sem nenhuma cópia, ou lote sem quadra à vista, não chega à placa
   const d = R.renderBufferDirect; R.renderBufferDirect = (c, s, g, m, o, gr) => { if (o.isInstancedMesh ? !o.count : o.isLote ? !o.nf : g.isInstancedBufferGeometry && !g.instanceCount) return; d(c, s, g, m, o, gr); };
   return out;

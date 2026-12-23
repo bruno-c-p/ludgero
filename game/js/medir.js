@@ -21,7 +21,8 @@ export async function medir(T, frame, carga) {
     'corta sol': t => t.replace(inc('lights_fragment_begin'), '#define NADA_(a,b,c,d,e,f,g)\n' + semSol), 'corta ambiente': t => t.replace(inc('lights_fragment_maps'), '').replace(inc('lights_fragment_end'), ''), 'corta nevoa': t => t.replace('gl_FragColor.rgb=atmos(gl_FragColor.rgb,vWP);', ''),
     ...Object.fromEntries([['vitrines', /^bld(?!L)/], ['paredes', /^bldL/], ['ruas', /^p_/], ['terreno', /^terr/], ['tudo', /^(bld|p_|terr)/]].map(([n, re]) => ['so luz ' + n, (t, k) => re.test(k) ? [['color_fragment', 'alphamap_fragment'], ['roughnessmap_fragment', 'metalnessmap_fragment'], ['metalnessmap_fragment', 'normal_fragment_begin'], ['normal_fragment_maps', 'clearcoat_normal_fragment_begin']].reduce((t, [a, b]) => entre(t, inc(a), inc(b)), t).replace('totalEmissiveRadiance+=gEm;', '') : t])),
   };
-  const VAR = {
+  const { ordem } = await import('./lote.js'), VAR = {
+    'ordem antiga': [() => R.setOpaqueSort(null), () => R.setOpaqueSort(ordem)],
     'sem sombra nova': [() => { luz.autoUpdate = false; }, () => { luz.autoUpdate = true; }],
     'sem pos': [() => { post.pass = (m, ...a) => { if (m === post.mf) passe(m, ...a); }; }, () => { delete post.pass; }],
     'sem oclusao': [() => { post.pass = (m, ...a) => { if (m !== post.mao && m !== post.mbl) passe(m, ...a); }; }, () => { delete post.pass; }],

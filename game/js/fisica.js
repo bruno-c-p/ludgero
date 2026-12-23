@@ -5,14 +5,16 @@ const g0 = 9.8, ATR = [.56, 1, .88, .62, .95, .9, .3, 1, .9], CHUVA = [.35, .2, 
 export const TREME = [.9, 0, .3, 1, .06, 0, .3, 0, .12]; // quanto cada chão sacode a carroceria: grama, asfalto, lajota, terra…
 export const solo = (sf, molhado) => ATR[sf] * (1 - molhado * CHUVA[sf]);
 const pneu = a => Math.sin(1.5 * Math.atan(11 * a)); // cresce até uns 9 graus de escorregamento e depois solta devagar
-const inercia = v => v.k2 ||= ((2 * v.hz) ** 2 + (2 * v.hx) ** 2) / 12;
+const inercia = v => v.k2 ||= ((2 * v.hz) ** 2 + (2 * v.hx) ** 2) / 12 * v.J.inercia;
 const marcha = (v, f) => { const q = Math.max(0, f) / v.S.v * 4.2, m = Math.min(4, Math.floor(q)), a = v.mar || 0; return m < a && q > a - .22 ? a : m; }; // só reduz com folga, senão fica trocando sem parar na ladeira
 // ---------- o jeito de cada carro ----------
 // Tudo aqui é opcional: a ficha do veículo traz só o que muda, em jeito: { … }. O que falta vale isto, que é o Fusca.
 export const PADRAO = {
   mola: 74, amort: 6.2, curso: .085, // dureza (menos = balança devagar), amortecedor (menos = continua balançando), quanto a carroceria sobe e desce, em metros
   mergulho: 1, rola: 1, treme: 1,    // quanto afunda a frente na freada, quanto deita na curva (barra grossa = menos), quanto o chão ruim sacode
+  peso: 0,                           // parte do peso no eixo da frente (.6 = tração dianteira comum); 0 calcula pela roda (zf)
   cg: .5,                            // altura do peso, em metros: quanto o peso muda de eixo na arrancada e na freada
+  inercia: 1,                        // resistência a girar: menos = muda de direção na hora, mais = demora
   freio: 1, volante: 1,              // força do freio (1.2 já é disco nas quatro) e rapidez da direção
   frente: 1, tras: 1, solta: .8,     // aderência de cada eixo; o que sobra na traseira quando acelera de lado (menos = rabeia mais)
   morro: 0,                          // força a mais na subida: primeira curta, reduzida
@@ -37,7 +39,7 @@ function motor(v, f, th, vm, dt) {
 }
 // ponteiro do giro, de 0 a 1, para o som e o painel. Sem marchas na ficha é a conta antiga, que o som do Fusca usa
 export function contaGiro(v) { const V = Math.abs(v.vf), q = V / v.S.v; return v.J.marchas && !v.moto ? clamp(.12 + .86 * Math.max(giro(v, V, v.mar || 0), v.th > 0 ? .16 : 0) + (v.th > 0 ? .02 : 0)) : clamp(.12 + ((q * 4.2) % 1) * .62 + q * .3 + (v.th > 0 ? .08 : 0)); }
-const eixos = v => { const wb = v.S.wb || 2.4, a = v.S.zf ?? wb / 2; return [a, wb - a, wb]; };
+const eixos = v => { const wb = v.S.wb || 2.4, a = v.J.peso ? wb * (1 - v.J.peso) : v.S.zf ?? wb / 2; return [a, wb - a, wb]; };
 
 // até onde vale virar a roda nesta velocidade: passar disso só arrasta o pneu da frente
 export function maxVolante(v, vf, mu = 1) { const wb = v.S.wb || 2.4; return Math.min(.62, Math.atan(wb * g0 * mu / Math.max(4, vf * vf)) + .15); }

@@ -1,7 +1,7 @@
 // Veículos. Cada carroceria é uma superfície paramétrica (contorno em planta × perfil lateral) e tudo que vai
 // em cima dela — frisos, frestas, faróis, vidros, para-choques — é geometria amostrada na mesma superfície.
 // Dois níveis: de perto, malha opaca + vidro + rodas; de longe, uma malha só.
-import * as Frota from './frota/index.js'; import { THREE, U, clamp, lerp, pick, std, hook, Geo, hex, canvasTex, sstep, cross } from './core.js';
+import * as Frota from './frota/index.js'; import './frota/duas.js'; import { comRua, BRILHO } from './frota/rua.js'; import { THREE, U, clamp, lerp, pick, std, hook, Geo, hex, canvasTex, sstep, cross } from './core.js';
 const { sin, cos, abs, max, min, hypot, sign, PI } = Math;
 
 // ---------- utilidades ----------
@@ -63,12 +63,6 @@ class K extends Geo {
 // retângulo arredondado (4 cantos quaisquer) amostrado: usado nos vidros
 function canto(C, r, k = 5, e = 5) { const o = []; for (let i = 0; i < 4; i++) { const a = C[(i + 3) % 4], b = C[i], c = C[(i + 1) % 4], la = hypot(a[0] - b[0], a[1] - b[1]), lc = hypot(c[0] - b[0], c[1] - b[1]), q = min((Array.isArray(r) ? r[i] : r), la * .45, lc * .45), p0 = [lerp(b[0], a[0], q / la), lerp(b[1], a[1], q / la)], p1 = [lerp(b[0], c[0], q / lc), lerp(b[1], c[1], q / lc)]; for (let j = 0; j <= k; j++) { const t = j / k; o.push([(1 - t) ** 2 * p0[0] + 2 * t * (1 - t) * b[0] + t * t * p1[0], (1 - t) ** 2 * p0[1] + 2 * t * (1 - t) * b[1] + t * t * p1[1]]); } const d = C[(i + 2) % 4], ld = hypot(d[0] - c[0], d[1] - c[1]), q2 = min((Array.isArray(r) ? r[(i + 1) % 4] : r), lc * .45, ld * .45), p2 = [lerp(c[0], b[0], q2 / lc), lerp(c[1], b[1], q2 / lc)]; for (let j = 1; j < e; j++) o.push([lerp(p1[0], p2[0], j / e), lerp(p1[1], p2[1], j / e)]); } return o; }
 
-// o ambiente do céu tem chão verde; embaixo do carro o que se reflete é rua, então perde a cor
-const FL = `{ float ny=dot(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz); vec3 rv=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix); float sk=.07+.30*texture2D(uNoise,vec2(atan(rv.z,rv.x)*.35,.3)).r, ob=1.-.62*smoothstep(sk+.025,sk-.025,rv.y)*smoothstep(-.35,-.02,rv.y); float a=smoothstep(.10,-.25,rv.y),b=smoothstep(.5,-.4,ny); reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,vec3(dot(reflectedLight.indirectDiffuse,vec3(.333)))*vec3(1.03,1.,.96)*(diffuseColor.rgb/max(dot(diffuseColor.rgb,vec3(.333)),.004)),b*.8); reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,vec3(dot(reflectedLight.indirectSpecular,vec3(.333)))*.9,a)*mix(ob,1.,smoothstep(.2,.6,roughnessFactor)*.6);
-#ifdef USE_CLEARCOAT
-clearcoatSpecularIndirect=mix(clearcoatSpecularIndirect,vec3(dot(clearcoatSpecularIndirect,vec3(.333)))*vec3(1.02,1.,.97)*.85,a)*ob;
-#endif
-}`;
 // ---------- materiais ----------
 const LET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'; let ATL; const atlas = () => ATL ||= canvasTex(576, 320, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 576, 320); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold 66px "Arial Narrow","Liberation Sans Narrow",Arial'; for (let i = 0; i < 36; i++) { g.save(); g.translate(i % 9 * 64 + 32, (i / 9 | 0) * 64 + 56); const w = g.measureText(LET[i]).width; g.scale(min(1.15, 54 / w), 1); g.fillText(LET[i], 0, 0); g.restore(); } g.font = 'bold 50px Arial'; g.fillText('B R A S I L', 288, 306); }, { linear: 1 });
 const VPAR = 'attribute vec4 aP; flat varying vec4 vP; varying vec3 vL,vE; varying vec2 vQ;', VB = 'vP=aP; vL=position; vQ=uv; vE=position-(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;';
@@ -99,13 +93,13 @@ if(uWet>.01&&kd<2) R=mix(R,min(R,.25),uWet*.7);
 diffuseColor.rgb=c;`;
 const FN = `if(Fl>.01&&gl_FrontFacing){ vec3 fk=texture2D(uNoise,vL.zy*23.+vL.x*17.).rgb-.5; normal=normalize(normal+fk*.10*Fl); } if(uDmg>.05&&vP.z>.5&&vP.z<1.5){ vec3 q=vL*1.9; float f=texture2D(uNoise,q.zy*.5+uSi).r; vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition); vec3 r1=cross(dy,normal),r2=cross(normal,dx); float d=dot(dx,r1); normal=normalize(abs(d)*normal-sign(d)*.09*uDmg*(dFdx(f)*r1+dFdy(f)*r2)); }`;
 function matCarro(u, perto) {
-  const o = { key: perto ? 'carroP' : 'carroL', u, vp: VPAR, vb: VB, fp: FP, fc: FC, fr: 'roughnessFactor=R;', fm: 'metalnessFactor=Me;', fn: perto ? FN : '', fl: FL, fe: 'totalEmissiveRadiance+=Em;' }, p = { vertexColors: true, side: THREE.DoubleSide, shadowSide: THREE.BackSide, envMapIntensity: 1.15 }; if (!perto) return std(p, o);
-  const m = hook(new THREE.MeshPhysicalMaterial({ ...p, clearcoat: 1, clearcoatRoughness: .045 }), o), h = m.onBeforeCompile; m.onBeforeCompile = s => { h(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=CC;'); }; return m;
+  const o = { key: perto ? 'carroP' : 'carroL', u, vp: VPAR, vb: VB, fp: FP, fc: FC, fr: 'roughnessFactor=R;', fm: 'metalnessFactor=Me;', fn: perto ? FN : '', fl: BRILHO, fe: 'totalEmissiveRadiance+=Em;' }, p = { vertexColors: true, side: THREE.DoubleSide, shadowSide: THREE.BackSide, envMapIntensity: 1.15 }; if (!perto) return comRua(std(p, o), 1.15);
+  const m = hook(new THREE.MeshPhysicalMaterial({ ...p, clearcoat: 1, clearcoatRoughness: .045 }), o), h = m.onBeforeCompile; m.onBeforeCompile = s => { h(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=CC;'); }; return comRua(m, 1.15);
 }
 // vidro: tinge o fundo e soma o reflexo por cima
-const matVidro = u => std({ color: 0x0b100e, roughness: .04, transparent: true, depthWrite: false, envMapIntensity: 1.3 }, { key: 'vidroCarro', u, fp: 'uniform float uFi;', fo: 'vec3 S_=reflectedLight.directSpecular+reflectedLight.indirectSpecular; diffuseColor.a=uFi; outgoingLight=(outgoingLight-S_)+S_/uFi;\n' });
+const matVidro = u => comRua(std({ color: 0x0b100e, roughness: .04, transparent: true, depthWrite: false, envMapIntensity: 1.3 }, { key: 'vidroCarro', u, fp: 'uniform float uFi;', fo: 'vec3 S_=reflectedLight.directSpecular+reflectedLight.indirectSpecular; diffuseColor.a=uFi; outgoingLight=(outgoingLight-S_)+S_/uFi;\n' }), 1.3);
 // material genérico das peças sem cor por veículo (rodas, moto, asa)
-let detM; export const dmat = () => detM ||= std({ vertexColors: true, roughness: .5, side: THREE.DoubleSide }, { key: 'cdet', vp: 'attribute vec4 aP; flat varying vec4 vP; varying vec3 vL;', vb: 'vP=aP; vL=position;', fp: 'flat varying vec4 vP; varying vec3 vL;', fc: 'if(vP.w>.5){ float r=length(vL.yz),a=atan(vL.z,vL.y); float s=smoothstep(.0,.35,abs(fract(a*vP.w+abs(vL.x)*22.)-.5)); diffuseColor.rgb*=mix(1.,.45+.55*s,step(vP.y,.5)*step(vP.z,r)); diffuseColor.rgb+=.012*texture2D(uNoise,vL.yz*3.).r; }', fr: 'roughnessFactor=vP.x;', fm: 'metalnessFactor=vP.y;', fl: FL, fe: 'if(vP.w<.5) totalEmissiveRadiance+=diffuseColor.rgb*vP.z;' });
+let detM; export const dmat = () => detM ||= comRua(std({ vertexColors: true, roughness: .5, side: THREE.DoubleSide }, { key: 'cdet', vp: 'attribute vec4 aP; flat varying vec4 vP; varying vec3 vL;', vb: 'vP=aP; vL=position;', fp: 'flat varying vec4 vP; varying vec3 vL;', fc: 'if(vP.w>.5){ float r=length(vL.yz),a=atan(vL.z,vL.y); float s=smoothstep(.0,.35,abs(fract(a*vP.w+abs(vL.x)*22.)-.5)); diffuseColor.rgb*=mix(1.,.45+.55*s,step(vP.y,.5)*step(vP.z,r)); diffuseColor.rgb+=.012*texture2D(uNoise,vL.yz*3.).r; }', fr: 'roughnessFactor=vP.x;', fm: 'metalnessFactor=vP.y;', fl: BRILHO, fe: 'if(vP.w<.5) totalEmissiveRadiance+=diffuseColor.rgb*vP.z;' }));
 
 // ---------- rodas ----------
 // estilo: liga (5 raios duplos), calota (plástico), ferro (aço furado), fusca (aço + calota cromada), pesada, trator

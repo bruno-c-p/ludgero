@@ -2,14 +2,13 @@
 // O nome é minúsculo, começa com letra e tem de 2 a 12 letras ou números; não pode ser moto, bici nem pm, que são de casa.
 // Trânsito, vaga, código, letra no mapa, som e sala leem daqui; o modelo só é baixado quando o primeiro aparece.
 //   ficha    medidas e física. eixo = [meia bitola da frente, de trás]; zf = z da roda da frente; wb = entre-eixos; r e tw = raio e largura do pneu. As rodas saem daqui, não do .bin
-//            painel = [x, y, afastamento] dos dois mostradores, quando não ficam onde ficam no Gol
 //   lugares  onde cada um senta, em metros do carro: em = raiz do corpo (x, chão, z do quadril); quadril = altura; costas = quanto deita; curva = quanto a coluna fecha;
 //            pe = [afastamento, assoalho, z do tornozelo, ponta para cima]; volante = [x, y, z, raio]. 0 dirige, os outros são carona
 //   rua      peso no trânsito e nas vagas (0 = só por código)     codigo  palavra que faz aparecer     letra  marca no mapa
 //   picape: gl e sg cobrem só a cabine; cacamba = { x: meia largura, z0, z1, y } na ficha diz onde dá para ficar em pé
 //   som      tipo em GIRO (audio.js) e TIPOS (som/motor.js)       moto    1 = duas rodas, com motociclista
-import focus from './focus.js'; import gol from './gol.js'; import fusca from './fusca.js';
-export const FROTA = { focus, gol, fusca };
+import focus from './focus.js'; import gol from './gol.js'; import fusca from './fusca.js'; import xre from './xre.js'; import motorizada from './motorizada.js'; import eletrica from './eletrica.js';
+export const FROTA = { focus, gol, fusca, xre, motorizada, eletrica };
 const RUA = [...Object.entries(FROTA).map(([k, c]) => [k, c.rua || 0]), ['moto', .14]], SOMA = RUA.reduce((s, r) => s + r[1], 0);
 export const daRua = u => { u *= SOMA; for (const [k, p] of RUA) if ((u -= p) < 0) return k; return 'fusca'; }; // u de 0 a 1; o mesmo sorteio dá o mesmo veículo em toda tela
 export const eMoto = k => k === 'moto' || !!FROTA[k]?.moto;

@@ -14,6 +14,8 @@
 - Câmera de dentro do carro, na tecla C depois da câmera do capô. No Fusca, no Gol, no Peugeot 307, no Focus, no Onix e na Hilux as mãos giram com o volante, o painel funciona e acende à noite, os retrovisores mostram a rua, o limpador liga na chuva e as gotas escorrem no vidro. O mouse olha para os lados e para trás, e o carona também usa. Em moto e bicicleta, a terceira câmera agora mostra o guidão e as mãos.
 
 **Cidade**
+- Mais onze trechos refeitos olhando a rua real: as quatro esquinas do semáforo, a Monsenhor Tombrock do semáforo até depois da creche e também para o lado oeste, a XV de Novembro até a Germano Niehues, a Germano Niehues, a João Wessler, a Irmã Teofana, a Henrique Hobold e a SC-108 depois da Joinville.
+- As primeiras quadras ganharam as fachadas de verdade: Banco do Brasil com o painel amarelo, Câmara de Vereadores, Praça da Família, posto de saúde, laboratório e as casas uma a uma. Saíram nomes de loja inventados que ainda sobravam no centro.
 - Mais oito quadras do centro refeitas prédio por prédio, olhando a rua real: Padre Roher dos dois lados, 12 de Junho até a Álvaro Becker, Padre José, XV de Novembro, Cônego Bernardo Phillippi e Padre Auling.
 - O trânsito do centro voltou a andar: uma grade atravessava a Rua Álvaro Becker e segurava os carros. Carro estacionado também não fica mais dentro do cruzamento.
 

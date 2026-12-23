@@ -8,9 +8,10 @@
 - O drone sai e volta apoiado nos dedos, em vez de flutuar um pouco acima da mão.
 
 **Celular**
+- As casas ocupam menos memória na placa de vídeo, e a memória das que ficaram para trás é devolvida enquanto se anda.
 - O jogo não fecha mais sozinho no Safari ao entrar na cidade: o navegador gastava 4,5 GB copiando a lista de triângulos.
 - Abrir a cidade gasta menos memória: cada imagem abre, vai para a placa de vídeo e é solta antes da próxima.
-- `?teste` no endereço mede o jogo no celular sozinho e mostra o resultado num quadro.
+- `?teste` no endereço mede o jogo no celular sozinho e mostra o resultado num quadro, com o tempo de processador de cada quadro.
 - As texturas ficam comprimidas na placa de vídeo do celular: ocupam menos da metade da memória e a imagem continua a mesma.
 - Dá para jogar com o dedo: direcional que nasce onde o polegar encosta, pedais, botões de moto e de briga, mapa que arrasta e amplia, e menus que cabem na tela do celular. No iPhone, abre em tela cheia pela Tela de Início.
 

@@ -47,7 +47,7 @@ function junta(x, z, r, y0, y1) {
       const t = T[nT++] ||= new Float64Array(14); t[0] = xa; t[1] = ya; t[2] = za; t[3] = xb; t[4] = yb; t[5] = zb; t[6] = xc; t[7] = yc; t[8] = zc; t[9] = nx / L; t[10] = ny / L; t[11] = nz / L; t[12] = Math.min(ya, yb, yc); t[13] = Math.max(ya, yb, yc);
     } }
   }
-  const ali = v => v !== quem && !v.gone && Math.abs(v.x - x) < v.hz + r + 1 && Math.abs(v.z - z) < v.hz + r + 1; caixas = G.cars.filter(ali); if (!soVer) for (const v of G.bicis) if (ali(v)) caixas.push(v); for (const v of caixas) if (v.S.cacamba) quadro(v); troncos = surf(x, z) === 0 && G.veg ? G.veg.treesNear(x, z, r) : [];
+  const ali = v => v !== quem && !v.gone && Math.abs(v.x - x) < v.hz + r + 1 && Math.abs(v.z - z) < v.hz + r + 1; caixas = G.cars.filter(ali); if (!soVer) for (const v of G.bicis) if (ali(v)) caixas.push(v); for (const v of caixas) if (v.S?.cacamba) quadro(v); troncos = surf(x, z) === 0 && G.veg ? G.veg.treesNear(x, z, r) : [];
 }
 // ponto do polígono (no plano do chão) mais perto de (x, z); cx, cz, cd saem por aqui
 let cx = 0, cz = 0, cd = 0; const PG = new Float64Array(24), PQ = new Float64Array(24);
@@ -68,7 +68,7 @@ function invade(x, z, y, r) {
   }
   const s = collide(x, z, r, y + DEGRAU - .35, y1, y); if (s && s[2] > f) { f = s[2]; nx = s[0]; nz = s[1]; }
   for (const t of troncos) { const X = x - t[0], Z = z - t[2], D = Math.hypot(X, Z) || .01, p = r + .2 * t[4] - D; if (p > f && y < t[1] + 6) { f = p; nx = X / D; nz = Z / D; } }
-  for (const v of caixas) { if (v.S.cacamba) { if (bate(v, x, z, y, r, DEGRAU, ALTO, f)) { f = saida.f; nx = saida.x; nz = saida.z; } continue; } if (v.y + v.m.h <= y0 || v.y + .15 >= y1) continue; const a = Math.sin(v.yaw), b = Math.cos(v.yaw), X = x - v.x, Z = z - v.z, fo = X * a + Z * b, la = X * b - Z * a, ex = v.hx + r - Math.abs(la), ey = v.hz + r - Math.abs(fo); if (ex <= 0 || ey <= 0) continue; const p = Math.min(ex, ey); if (p <= f) continue; f = p; const q = Math.sign(ex < ey ? la : fo) || 1; if (ex < ey) { nx = b * q; nz = -a * q; } else { nx = a * q; nz = b * q; } }
+  for (const v of caixas) { if (v.S?.cacamba) { if (bate(v, x, z, y, r, DEGRAU, ALTO, f)) { f = saida.f; nx = saida.x; nz = saida.z; } continue; } if (v.y + v.m.h <= y0 || v.y + .15 >= y1) continue; const a = Math.sin(v.yaw), b = Math.cos(v.yaw), X = x - v.x, Z = z - v.z, fo = X * a + Z * b, la = X * b - Z * a, ex = v.hx + r - Math.abs(la), ey = v.hz + r - Math.abs(fo); if (ex <= 0 || ey <= 0) continue; const p = Math.min(ex, ey); if (p <= f) continue; f = p; const q = Math.sign(ex < ey ? la : fo) || 1; if (ex < ey) { nx = b * q; nz = -a * q; } else { nx = a * q; nz = b * q; } }
   return f;
 }
 // empurra para fora de tudo; o resultado fica em lx, lz. Devolve se ficou livre
@@ -85,7 +85,7 @@ function apoio(x, z, y) {
     if (h <= lim && h > malha) malha = h;
   }
   if (malha > g) g = malha; for (const s of near(x, z)) if (s.top !== undefined && !s.tree && !s.pole && inside(s, x, z)) { let t = s.top; if (s.rh) t += s.rh * clamp(1 - Math.abs(-(x - s.x) * s.s + (z - s.z) * s.c) / s.hz); if (t <= lim && t > g && malha < t - 1.7) g = t; } // telhado sem malha
-  for (const v of caixas) { if (v.morador) continue; if (v.S.cacamba) { const t = pisa(v, x, z, lim); if (t > g) { sobreY = g = t; sobre = v; } continue; } const a = Math.sin(v.yaw), b = Math.cos(v.yaw), X = x - v.x, Z = z - v.z, t = v.y + v.m.h; if (t <= lim && t > g && Math.abs(X * b - Z * a) < v.hx + .1 && Math.abs(X * a + Z * b) < v.hz * .6) { sobreY = g = t; sobre = v; } }
+  for (const v of caixas) { if (v.morador) continue; if (v.S?.cacamba) { const t = pisa(v, x, z, lim); if (t > g) { sobreY = g = t; sobre = v; } continue; } const a = Math.sin(v.yaw), b = Math.cos(v.yaw), X = x - v.x, Z = z - v.z, t = v.y + v.m.h; if (t <= lim && t > g && Math.abs(X * b - Z * a) < v.hx + .1 && Math.abs(X * a + Z * b) < v.hz * .6) { sobreY = g = t; sobre = v; } }
   return g;
 }
 let sobre = null, sobreY = 0;

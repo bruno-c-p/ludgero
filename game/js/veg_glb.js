@@ -14,7 +14,7 @@ export async function glb(url) {
 // mipmaps do recorte: mantêm a área coberta e puxam a cor da folha para fora dela, senão a copa some de longe ou ganha borda clara. A conta roda em mips_w.js, fora da linha principal
 const OP = [], FILA = new Map(); let vez = 0;
 export async function mips(im) {
-  const w = OP[vez % 2] ||= Object.assign(new Worker(new URL('./mips_w.js', import.meta.url)), { onmessage: e => { FILA.get(e.data.n)(e.data.L); FILA.delete(e.data.n); if (!FILA.size) { for (const o of OP) o.terminate(); OP.length = 0; } } }), n = vez++;
+  const w = OP[vez % 2] ||= Object.assign(new Worker(new URL('./mips_w.js', import.meta.url)), { onmessage: e => { FILA.get(e.data.n)(e.data.L); FILA.delete(e.data.n); if (!FILA.size) { for (const o of OP) o.terminate(); OP.length = vez = 0; } } }), n = vez++;
   const L = await new Promise((ok, ruim) => { FILA.set(n, ok); w.onerror = e => ruim(Error('mips: ' + e.message)); w.postMessage({ n, im }, [im]); });
   const t = new THREE.DataTexture(L[0].data, L[0].width, L[0].height); t.mipmaps = L; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.needsUpdate = true; return t;
 }

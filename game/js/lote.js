@@ -9,7 +9,7 @@ export const naVista = (p, x, y, z, r) => { for (let i = 0; i < 6; i++) { const 
 export function poe(m, l) { const n = l.length, u = m.ult ||= []; m.count = n; m.visible = n > 0; let igual = u.length === n; for (let i = 0; i < n && igual; i++) igual = u[i] === l[i]; if (igual) return; const A = m.instanceMatrix.array; u.length = n; for (let i = 0; i < n; i++) A.set((u[i] = l[i]).e, i * 16); m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, n * 16); m.instanceMatrix.needsUpdate = true; }
 // planos da vista e das cascatas deste quadro, para quem escolhe cópias antes do desenho
 export function escolhe(scene, cam, sol) { sol.updateMatrixWorld(); sol.shadow.updateMatrices(sol, cam); const p = FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes; for (const f of QUADRO) f(cam, p, sol.shadow); }
-let MD;
+let MD; function solta() { this.array = null; }
 const LONGE = 420, INTEIRO = 150; // LONGE: de onde as quadras com porte só mostram as faixas 0 e 1, e o bloco sai inteiro; INTEIRO: o mesmo para o chão, que não tem faixas
 const longe = (c, e) => Math.hypot(Math.max(0, c.x0 - e.x, e.x - c.x1), Math.max(0, c.y0 - e.y, e.y - c.y1), Math.max(0, c.z0 - e.z, e.z - c.z1)), ligada = m => m.visible;
 export class Lote extends THREE.Mesh {
@@ -19,6 +19,7 @@ export class Lote extends THREE.Mesh {
     const P = G.attributes.position.array, ix = new Uint32Array(ni), de = new Uint16Array(ni / 3), porte = !!L[0].porte, raro = mat.userData.liso?.raro, tp = raro && G.attributes.aP; let b = 0, o = 0;
     L.forEach((m, im) => { const g = m.geometry, I = g.index.array, n = g.attributes.position.count, e = m.matrixWorld.elements; if (e[12] || e[13] || e[14]) for (let i = b * 3; i < (b + n) * 3; i += 3) { P[i] += e[12]; P[i + 1] += e[13]; P[i + 2] += e[14]; } for (let i = 0; i < I.length; i++) ix[o + i] = I[i] + b; de.fill(im, o / 3, (o + I.length) / 3); o += I.length; b += n; });
     const { I, q } = fatia(P, ix, t => de[t], tp && (v => raro(Math.floor(tp.getX(v) + .5))), porte); for (const c of q) c.m = L[c.im]; const [J, B] = mat.transparent ? [I, null] : blocos(I, q, porte, !porte || L.some(m => !m.visible)); G.setIndex(new THREE.BufferAttribute(J, 1)); super(G, mat); this.arma(q, L[0], porte); this.b = B; // transparente fica na ordem em que veio
+    for (const x of [...Object.values(G.attributes), G.index]) x.onUpload(solta); // lote pronto não muda mais: depois que a placa recebe, a cópia do processador sai da memória
     for (const m of L) { const g = m.geometry; for (const k in g.attributes) g.deleteAttribute(k); g.index = null; } // as malhas soltas ficam só como interruptor: quem liga e desliga .visible continua mandando
   }
   arma(q, m0, porte) {

@@ -3,6 +3,7 @@
 import sys, os, math, json, glob
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bairro import *
+import aereo
 from bairro_pecas import *
 from bairro_casas import um, plano, FAM, MADEIRAS
 from bairro_frente import cercamoirao
@@ -139,6 +140,7 @@ class Sitio:
             for t in range(60):
                 l.e = escolhe(r, l, T_, 0., t); l.e['x'] = [x for x in l.e['x'] if x not in ('lixeira', 'medidor')]; l.e['letreiro'] = None
                 if k != 'casa' or l.e['fam'] not in ('laranja', 'chumbo', 'tijolo') and not any(q is not o and q.get('k') == 'casa' and np.hypot(*(q['q'] - o['q'])) < 90 and (assina(q['l'].e) == assina(l.e) or q['l'].e['fam'] == l.e['fam']) for q in G if 'l' in q): break
+            if k in ('casa', 'galpao'): aereo.ajusta(l, o['i'], lambda r: escolhe(r, l, T_, 0., 0)); l.e['letreiro'] = None; l.e['x'] = [x for x in l.e['x'] if x not in ('lixeira', 'medidor')]
             if k == 'galpao': Bairro._separa(b, l)
             r2 = lambda q: [round(float(v), 3) for v in q]; fn = dict(aviario=aviario, rancho=rancho, aberto=aberto, miudo=miudo_).get(k); sd = int(r.integers(1 << 30)); tira.append(o['i'])
             for j, c_ in enumerate(l.casas): O.append(dict(nome=f"{k} {o['i']}" + (f'x{j}' if j else ''), a=r2(c_['a']), b=r2(c_['b']), L=c_['w'], D=c_['d'], low=c_['low'], alt=c_['alt'], fonte='deduzida', fn=(lambda p, l=l, c=c_, fn=fn, sd=sd, j=j: (fn(p, c, np.random.default_rng(sd)), enxuga(p)) if fn else monta_casa(p, l, c, j))))

@@ -146,7 +146,8 @@ python3 tests/dois.py 40                                          # dois jogador
 - Ruas, prédios e rio: © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) e [Overture Maps Foundation](https://overturemaps.org), com contornos de prédios de Google e Microsoft.
 - Imagem do solo: contém dados modificados do Copernicus Sentinel-2.
 - Relevo: SRTM (NASA/USGS), via Terrain Tiles.
-- Relevo do centro e dos morros: Governo de Santa Catarina, SDE/SIGSC, levantamento de 2010 a 2012.
+- Relevo do centro e dos morros, e cor, forma e altura de casas sem ficha: Governo de Santa Catarina, SDE/SIGSC, levantamento de 2010 a 2012.
+- Altura de outras casas sem ficha: [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), com valores ajustados.
 - Pessoas e movimentos: Microsoft Rocketbox, MIT.
 - Materiais, céus e alguns objetos: ambientCG e Poly Haven, CC0. Lista completa em `game/mat/LICENCAS.csv`.
 - three.js: licença MIT.

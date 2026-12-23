@@ -136,7 +136,7 @@ tests/foto.sh tests/cenarios/vista-centro.js centro.jpg
 python3 tests/live.py 1   # laço real, qualidade 0, 1 ou 2
 ```
 
-Para medir a fluidez numa placa de vídeo real, abre o jogo com `?medir&q=1` (ou 0 e 2): ele passa sozinho pelas mesmas câmeras, parado, andando e dirigindo, com a resolução fixa, e mostra quanto custa cada parte do quadro. `&cena=noite` mede só essas cenas e `&rapido` pula as partes. Com `&gpu` mede o desenho pelo WebGPU, e com `&gpu=tempos` mostra também quanto a placa leva em cada passe. Em navegador sem placa, `?gpu=fora` desenha sem mostrar na tela, para teste.
+Para medir a fluidez numa placa de vídeo real, abre o jogo com `?medir&q=1` (ou 0 e 2): ele passa sozinho pelas mesmas câmeras, parado, andando e dirigindo, com a resolução fixa, e mostra quanto custa cada parte do quadro. `&cena=noite` mede só essas cenas e `&rapido` pula as partes. `corrido` é o tempo por quadro com processador e placa trabalhando juntos, como no jogo. Com `&gpu` mede o desenho pelo WebGPU, e com `&gpu=tempos` mostra também quanto a placa leva em cada passe. Em navegador sem placa, `?gpu=fora` desenha sem mostrar na tela, para teste.
 
 O robô de colisão solta o jogador em volta da Matriz e nos telhados, anda, corre, pula e cai, e compara cada passo com a malha desenhada. `dentro`, `afunda`, `preso` e `carro` têm que dar 0.
 

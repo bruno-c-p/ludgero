@@ -28,14 +28,7 @@ const CAB = { sx: 1.02, dy: .010, dz: .055 };
 export const MATERIAIS = { ambarC: [0xf08c14, .14, 0, 1, 4], fioV: [0xb3221c, .5, 0, 0, 0], consoleC: [0x2c2d30, .7, 0, 0, 19], tecidoC: [0x3b3d42, .95, 0, 0, 17], tecidoF: [0x55585e, .95, 0, 0, 17] };
 export const ALIVIO = { solta: 1, roda: [.0011, .0042], erro: [.0006, .0030, .0110], peso: [.05, .45, .012], lisa: { pintura: .6 } };
 // roda de liga do GTS: dois aros ligados por seis pares de raios paralelos, miolo fundo e escuro
-function liga(k) {
-  const r = EIXO.r, aro = .184, larg = .165, h = larg / 2, base = Pc.roda({ r, aro, larg, k: Math.max(k, .3), calota: 0, flanco: (r - aro) / .132 }); if (k < .3) return { pneu: Pc.roda({ r, aro, larg, k, calota: 0, flanco: (r - aro) / .132 }).pneu, roda: g.torno([[aro, h - .006], [aro - .020, h - .010], [aro - .024, h - .050], [.095, h - .050], [.093, h - .008], [.070, h - .008], [.066, h - .034], [0, h - .034]], 18) };
-  const N = Math.max(24, Math.round(108 * k)), pf = [[aro + .010, h - .012], [aro + .0125, h - .006], [aro + .009, h - .002], [aro, h - .003], [aro - .014, h - .005], [aro - .021, h - .009], [.112, h - .010], [.097, h - .009], [.092, h - .005], [.074, h - .005], [.070, h - .009], [.067, h - .036]], D = (u, v) => { const j = Math.max(0, Math.min(pf.length - 2, Math.floor(v * (pf.length - 1)))), w = v * (pf.length - 1) - j, R = mix(pf[j][0], pf[j + 1][0], w), x = mix(pf[j][1], pf[j + 1][1], w), t = u * Math.PI * 2; return [x, Math.cos(t) * R, Math.sin(t) * R]; };
-  const furo = p => { const R = Math.hypot(p[1], p[2]), s = Math.PI / 3; let a = Math.atan2(p[2], p[1]) + .22; a -= Math.round(a / s) * s; const v = Math.abs(R * Math.sin(a)); return Math.max(R - (aro - .020), .0945 - R, .0058 - Math.abs(v - .0365)); };
-  let d = g.grade(D, N, (pf.length - 1) * (k > .6 ? 2 : 1), -1); d = g.refina(d, D, (p, _, l) => l > .0045 / Math.max(k, .5) && Math.abs(furo(p)) < l * .6, k > .6 ? 3 : 2, -1); d = g.corta(d, D, furo, -1)[1];
-  const ab = g.bordas(d, v => v.c).map(l => g.dobra(l, .018, .0012)), tras = g.torno([[aro - .014, h - .012], [aro - .018, h - .058], [.03, h - .060]], N, { quebra: 30 }), miolo = g.torno([[.069, h - .030], [.044, h - .032], [.040, h - .020], [.018, h - .018], [0, h - .018]], N, { quebra: 40 });
-  return { pneu: base.pneu, roda: g.junta(d, ...ab), fundo: tras, preto: miolo };
-}
+const raios = aro => p => { const R = Math.hypot(p[1], p[2]), s = Math.PI / 3; let a = Math.atan2(p[2], p[1]) + .22; a -= Math.round(a / s) * s; const v = Math.abs(R * Math.sin(a)); return Math.max(R - (aro - .020), .0945 - R, .0058 - Math.abs(v - .0365)); };
 export function carro(nivel = 0) {
   const vid = (f, mat, frita, w, o = {}) => ({ f, mat, frita, borr: [w, .0055, 0], ...o });
   const c = Q.obra({ S, caixa: CAIXA, arcos: ARCO, cintura: .918, vincoMeio: .012, fundoZ: -1.72, frio, barriga, tinta: [{ f: janela, mat: 'plastico' }, { f: soleira, mat: 'plastico' }], linhas: [janela, soleira, far1, far2], vincos: [p => Math.abs(p[0]) < .6 || p[1] < .3 ? 1 : Math.min(...ARCO.map(a => Math.abs(Math.hypot(p[2] - a.z, p[1] - a.y) - a.r - .066))) - .018, p => Math.abs(p[0]) < .6 ? 1 : Math.abs(p[1] - vinco(p[2])) - .012, p => p[2] < 1.75 ? 1 : Math.abs(p[1] - .780) - .014],
@@ -69,5 +62,5 @@ export function carro(nivel = 0) {
   const cab = { S, carro: 'passat', lat: -1.45, banco2: -.86, prat: [-1.46, .925, .27, .02], giro: 1, arco: [ARCO[1].z - CAB.dz, ARCO[1].y - CAB.dy] }; B.dentroDeLonge({ ...c, O: { poe: (m, ...a) => O.poe(m, ...a.map(x => ({ ...x, V: x.V.map(v => ({ ...v, p: [v.p[0] * CAB.sx, v.p[1] + CAB.dy, v.p[2] + CAB.dz] })) }))) } }, cab);
   const den = fino ? encaixa(cab, CAB, [.822, .996, .4815]) : {}; if (fino) { // forro do canto dos pés, entre a porta e a parede do motor
     const P = [1, -1].map(s => { const m = g.grade((u, v) => { const z = mix(.625, .775, u), y = mix(.29, .895, v), h = c.deLado(z, y, s); return [s * ((h ? Math.abs(h.p[0]) : .74) - .030), y, z]; }, 6, 10); return { V: m.V.map(v => ({ ...v, n: [-s, 0, 0] })), T: m.T }; }); den.interior.tapete = g.junta(...[den.interior.tapete].filter(Boolean), ...P.map(m => ({ V: [...m.V, ...m.V], T: [...m.T, ...m.T.map((_, i) => m.V.length + m.T[i - i % 3 + 2 - i % 3])] }))); }
-  return { ...den, corpo: O.malhas(), roda: Object.fromEntries(Object.entries(liga([1, .5, .2][nivel])).filter(x => x[1])), eixo: EIXO };
+  return { ...den, corpo: O.malhas(), roda: Object.fromEntries(Object.entries(Q.rodaLiga([1, .5, .2][nivel], { r: EIXO.r, aro: .184, larg: .165, furo: raios(.184) })).filter(x => x[1])), eixo: EIXO };
 }

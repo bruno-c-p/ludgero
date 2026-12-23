@@ -23,7 +23,9 @@ const barriga = p => p[1] - mix(mix(.292, .350, suave(1.55, 1.80, p[2])), .345, 
 const vinco = fn(PAR.vinco), calha = fn([[.40, 1.232], [.30, 1.312], [.20, 1.345], [.05, 1.358], [-.40, 1.362], [-.80, 1.358], [-1.12, 1.346]]);
 const CAB = { sx: 1.05, dy: .012, dz: .27 };
 export const MATERIAIS = { plasticoP: [0x37393b, .66, 0, 0, 19], ambarC: [0xf08c14, .14, 0, 1, 4], consoleC: [0x3a3c3f, .7, 0, 0, 19], tecidoC: [0x44474c, .95, 0, 0, 17], tecidoF: [0x5a5e64, .95, 0, 0, 17] };
-export const ALIVIO = { solta: 1, roda: [.0013, .0042], erro: [.0006, .0027, .0110], peso: [.05, .45, .012], lisa: { pintura: .6 } };
+export const ALIVIO = { solta: 1, roda: [.0014, .0070], erro: [.0006, .0028, .0110], peso: [.05, .45, .012], lisa: { pintura: .6 } };
+// roda de liga do GLS: duas famílias de raios finos e retos que se cruzam em trama
+const trama = p => { const R = Math.hypot(p[1], p[2]), t = Math.atan2(p[2], p[1]), s = Math.PI / 8, d = Math.min(.999, .044 / R), i = Math.asin(d), c = R * Math.sqrt(1 - d * d), f = a => c * Math.abs(a - Math.round(a / s) * s); return Math.max(R - .164, .060 - R, .0031 - f(t - i), .0031 - f(t + i)); };
 export function carro(nivel = 0) {
   const vid = (f, mat, frita, w) => ({ f, mat, frita, borr: [w, .0055, 0] });
   const c = Q.obra({ S, caixa: CAIXA, arcos: ARCO, cintura: .925, vincoMeio: .013, fundoZ: -1.74, frio, barriga, tinta: [{ f: coluna, mat: 'plastico' }, { f: coluna2, mat: 'plastico' }], linhas: [coluna, coluna2], vincos: [p => Math.abs(p[0]) < .6 || p[1] < .3 ? 1 : Math.min(...ARCO.map(a => Math.abs(Math.hypot(p[2] - a.z, p[1] - a.y) - a.r - .070))) - .018, p => Math.abs(p[0]) < .6 ? 1 : Math.abs(p[1] - vinco(p[2])) - .012, p => p[2] < 1.85 ? 1 : Math.abs(p[1] - .806) - .016],
@@ -52,5 +54,5 @@ export function carro(nivel = 0) {
   if (med) { const f = c.deTras(0, .880); O.poe('cromo', Pc.aponta(g.torno([[0, .006], [.012, .006], [.0155, .001], [.0155, -.002]], 18), f.p, f.n)); Q.escreve(c, 'SANTANA', .022, (x, y) => c.deTras(-.38 - x, .636 + y), { mat: 'cromo' }); Q.escreve(c, 'GLS', .022, (x, y) => c.deTras(.60 - x, .636 + y), { mat: 'cromo' }); }
   Q.porBaixo(c, EIXO, { z0: -2.20, z1: 2.06, x: .72, esc: [.42, .02] });
   const cab = { S, carro: 'santana', lat: -1.75, banco2: -1.09, prat: [-1.63, .945, .24, 0], giro: 1, largo: 1, arco: [-1.525, .328] }; B.dentroDeLonge({ ...c, O: { poe: (m, ...a) => O.poe(m, ...a.map(x => ({ ...x, V: x.V.map(v => ({ ...v, p: [v.p[0] * CAB.sx, v.p[1] + CAB.dy, v.p[2] + CAB.dz] })) }))) } }, cab);
-  return { ...(fino ? encaixa(cab, CAB, [.885, 1.005, .6235]) : {}), corpo: O.malhas(), roda: Object.fromEntries(Object.entries(Q.rodaAco([1, .5, .2][nivel], { r: EIXO.r, aro: .186, larg: .165, furos: 5, fw: .058, fh: .0095, rm: .142 })).filter(x => x[1])), eixo: EIXO };
+  return { ...(fino ? encaixa(cab, CAB, [.885, 1.005, .6235]) : {}), corpo: O.malhas(), roda: Object.fromEntries(Object.entries(Q.rodaLiga([1, .5, .2][nivel], { r: EIXO.r, aro: .186, larg: .165, furo: trama, passo: [.0040, .0070, 1][nivel], aba: nivel < 1, pf: h => [[.196, h - .012], [.1985, h - .006], [.195, h - .002], [.186, h - .003], [.172, h - .005], [.165, h - .013], [.120, h - .017], [.085, h - .013], [.058, h - .008], [.040, h - .003], [.034, h - .003], [.030, h - .008]], miolo: h => [[.032, h - .005], [.030, h - .0035], [.004, h - .0025], [0, h - .0025]] })).filter(x => x[1])), eixo: EIXO };
 }

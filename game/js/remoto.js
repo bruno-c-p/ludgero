@@ -1,5 +1,5 @@
 // O que chega pronto pela rede: fila de estados suavizada e veículo conduzido por outro navegador.
-import { clamp, wrapA, damp } from './core.js'; import { surf, ground } from './world.js'; import { G } from './veh.js'; import { fx } from './fx.js'; import { noChao, vizinhos, toque } from './fisica.js';
+import { clamp, wrapA, damp } from './core.js'; import { surf, ground } from './world.js'; import { G } from './veh.js'; import { fx } from './fx.js'; import { deLonge, fumaca } from './pedalada.js'; import { noChao, vizinhos, toque } from './fisica.js';
 export const agora = () => performance.now(), r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
 
 // ---------- fila de estados de um dono, no relógio dele ----------
@@ -47,6 +47,7 @@ function passo(dt) { // no lugar de Veh.step quando o veículo é de outro
   const s = Math.sin(this.yaw), c = Math.cos(this.yaw), m = this.marcas | 0; this.vf = this.vx * s + this.vz * c; this.vl = this.vx * c - this.vz * s; this.yr = damp(this.yr, w + (this.fila.ex?.w || 0), 9, dt); this.hb = m & 1; this.th = m & 2 ? -1 : m & 4 ? 1 : 0; this.skid = Math.abs(this.vl) > 2.4 || this.hb && Math.abs(this.vf) > 4 ? .6 : 0; this.air = 0;
   { this.spin += this.vf * dt; const f = this.vf; this.af = clamp((f - (this.vfa ?? f)) / Math.max(dt, .004), -10, 8); this.vfa = this.vfa === undefined ? f : this.vfa + (f - this.vfa) * Math.min(1, dt * 8); this.af *= .35; this.al = clamp(this.yr * f, -10, 10); this.mola(dt, noChao(this, surf(this.x, this.z)), true); }
   if (this.near && Math.abs(this.vf) > .6) for (const o of vizinhos(this).slice()) if (o.obj && toque(this, o)) G.derruba?.(o, this); // cone e lixeira voam em todas as telas
+  if (this.S.pedala) { deLonge(this, dt); fumaca(this, dt); }
   this.motorista(dt); this.place(dt); if (this.near && this.skid && Math.random() < dt * 25) fx.pneu(this.x - s * this.hz * .7, this.y, this.z - c * this.hz * .7, this.vx, this.vz, .5); if (this.near && this.dmg > .62 && Math.random() < dt * 14 * this.dmg) fx.smoke(this.x + s * this.hz * .7, this.y + 1, this.z + c * this.hz * .7, .8, this.dmg > .85 ? .04 : .35); this.buz = m & 8 && this.drv && agora() - this.drv.fila.em < 2500 ? 1 : 0; if (this.m.siren) this.siren = m & 16 ? 1 : 0;
 }
 // batida no carro de outro: ninguém manda mensagem por ela. Quando o dano sobe junto com um tranco na velocidade, foi batida;

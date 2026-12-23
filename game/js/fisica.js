@@ -1,6 +1,6 @@
 // Física dos veículos de rua: pneu, peso, batida e moto. É arcade: as forças são de verdade, os números são de diversão.
 // Convenção: giro cresce de z para x; frente = (sen, cos), lado = (cos, -sen). Forças por quilo (m/s²). Quem chama é veh.js.
-import { clamp, damp } from './core.js'; import { W, H, surf, inside } from './world.js';
+import { clamp, damp } from './core.js'; import { W, H, surf, inside } from './world.js'; import { leve, impulso } from './pedalada.js';
 const g0 = 9.8, ATR = [.56, 1, .88, .62, .95, .9, .3, 1, .9], CHUVA = [.35, .2, .32, .3, .25, .2, 0, .2, .3], MARCHA = [1.22, 1.12, 1, .88, .8];
 export const TREME = [.9, 0, .3, 1, .06, 0, .3, 0, .12]; // quanto cada chão sacode a carroceria: grama, asfalto, lajota, terra…
 export const solo = (sf, molhado) => ATR[sf] * (1 - molhado * CHUVA[sf]);
@@ -49,11 +49,12 @@ export function rodar(v, dt, o) { // o: { mu, muT, off, morto, dh, dl } — ader
 // ---------- moto e bicicleta ----------
 // primeiro deita, depois vira: o giro sai da inclinação, como numa moto de verdade
 export function pilotar(v, dt, o) {
-  const S = v.S, wb = S.wb || 1.3, s = Math.sin(v.yaw), c = Math.cos(v.yaw); let f = v.vx * s + v.vz * c, l = v.vx * c - v.vz * s; const f0 = f, l0 = l; const so = !v.drv && !v.ai, th = o.morto ? 0 : v.th, mao = v.hb || so, vm = S.v * (o.off ? S.terra || .62 : 1) * (1 - v.dmg * .25) * (v.boost || 1);
-  if (th > 0 && f > -.5) { const m = marcha(v, f); if (m > (v.mar ?? m) && !v.bici) v.corte = .13; v.mar = m; const q = Math.max(0, f / vm); f += S.acc * (v.boost || 1) * (v.bici ? 1 : .8 + MARCHA[m] * .25) * th * Math.max(0, 1 - q * q * .92 - .08 * q) * (o.off ? .8 : 1) * (v.corte > 0 ? .15 : 1) * dt; }
-  else if (th < 0 && f < .5) f = Math.max(-2.2, f - 2.5 * dt); else if (th < 0) f -= Math.min(f, (v.bici ? 6 : 9.6) * o.mu * -th * dt); else f -= Math.sign(f) * Math.min(Math.abs(f), (.5 + Math.abs(f) * .03 + (o.off ? 1.3 : 0)) * dt); v.corte = Math.max(0, (v.corte || 0) - dt);
+  const S = v.S, lv = leve(v), wb = S.wb || 1.3, s = Math.sin(v.yaw), c = Math.cos(v.yaw); let f = v.vx * s + v.vz * c, l = v.vx * c - v.vz * s; const f0 = f, l0 = l; const so = !v.drv && !v.ai, th = o.morto ? 0 : v.th, mao = v.hb || so, vm = S.v * (o.off ? S.terra || .62 : 1) * (1 - v.dmg * .25) * (v.boost || 1);
+  if (S.pedala && th > 0 && f > -.5) f += impulso(v, f, th, vm) * (v.boost || 1) * (o.off ? .8 : 1) * dt;
+  else if (th > 0 && f > -.5) { const m = marcha(v, f); if (m > (v.mar ?? m) && !v.bici) v.corte = .13; v.mar = m; const q = Math.max(0, f / vm); f += S.acc * (v.boost || 1) * (v.bici ? 1 : .8 + MARCHA[m] * .25) * th * Math.max(0, 1 - q * q * .92 - .08 * q) * (o.off ? .8 : 1) * (v.corte > 0 ? .15 : 1) * dt; }
+  else if (th < 0 && f < .5) f = Math.max(-2.2, f - 2.5 * dt); else if (th < 0) f -= Math.min(f, (lv ? 6 : 9.6) * o.mu * -th * dt); else f -= Math.sign(f) * Math.min(Math.abs(f), (.5 + Math.abs(f) * .03 + (o.off ? 1.3 : 0)) * dt); v.corte = Math.max(0, (v.corte || 0) - dt);
   if (mao) f -= Math.sign(f) * Math.min(Math.abs(f), 4.6 * o.mu * dt); if (o.off) f -= f * .12 * dt;
-  const V = Math.abs(f), gm = Math.tan(v.bici ? .5 : .72) * Math.min(1, o.mu), lim = g0 * gm / Math.max(3, V), yt = clamp(f * Math.tan(v.steer) / wb, -lim, lim), alvo = Math.atan(yt * f / g0), p = clamp((V - 2) / 4);
+  const V = Math.abs(f), gm = Math.tan(lv ? .5 : .72) * Math.min(1, o.mu), lim = g0 * gm / Math.max(3, V), yt = clamp(f * Math.tan(v.steer) / wb, -lim, lim), alvo = Math.atan(yt * f / g0), p = clamp((V - 2) / 4);
   v.incv = (v.incv || 0) + ((alvo - (v.inc || 0)) * 62 - (v.incv || 0) * 12.5) * dt; v.inc = clamp((v.inc || 0) + v.incv * dt, -1, 1); const yi = g0 * Math.tan(clamp(v.inc, -.95, .95)) / Math.max(3, V) * Math.sign(f || 1);
   let w = yt * (1 - p) + yi * p; if (v.hb && V > 4) w += clamp(v.steer * 6, -1, 1) * 1.1 * clamp(V / 14); v.yr = damp(v.yr, w, 16, dt);
   const seg = o.mu * (v.hb ? 3.6 : 13) * dt; l -= clamp(l, -seg, seg); f -= o.dh * g0 * dt; if ((mao || !th && Math.abs(o.dh) < .035) && Math.hypot(f, l) < .3) f = l = v.yr = 0;

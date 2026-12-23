@@ -3,6 +3,8 @@
 ## Próxima versão
 
 **Celular**
+- `?teste` no endereço mede o jogo no celular sozinho e mostra o resultado num quadro.
+- As texturas ficam comprimidas na placa de vídeo do celular: ocupam menos da metade da memória e a imagem continua a mesma.
 - Dá para jogar com o dedo: direcional que nasce onde o polegar encosta, pedais, botões de moto e de briga, mapa que arrasta e amplia, e menus que cabem na tela do celular. No iPhone, abre em tela cheia pela Tela de Início.
 
 **Veículos**
@@ -97,6 +99,9 @@
 - O trânsito do centro voltou a andar: uma grade atravessava a Rua Álvaro Becker e segurava os carros. Carro estacionado também não fica mais dentro do cruzamento.
 
 **Fluidez**
+- Em teste: desenho pelo WebGPU, o jeito mais novo de usar a placa de vídeo no navegador. Só liga com `?gpu` no fim do endereço, e volta sozinho ao de sempre quando o navegador não tem.
+- O menu abre logo, sem esperar a cidade, que continua sendo preparada por trás. Se apertar Jogar antes, a tela de carregar mostra quanto falta.
+- O jogo ocupa bem menos memória: o que a placa de vídeo já recebeu não fica mais copiado. No Médio, uns 720 MB a menos ao abrir.
 - Todos os veículos desenham mais leve por dentro e de perto, com a mesma imagem.
 - As casas de bairro chegam com todos os detalhes só mais perto, para a cidade poder crescer sem pesar. A troca não aparece. As do fundo da paisagem são bem simples e aparecem desde o início.
 - A cidade ao fundo sai em bem menos desenhos por quadro, para os bairros novos caberem.

@@ -122,3 +122,4 @@ export function corpo(n) {
 }
 export function pezinho() { const O = new Obra(); O.poe('quadro', barra([0, 0, 0], [.095, -.168, .045], .0080, 10), poe(bloco(.016, .010, .014, .005, 1), M4([0, 0, 0])), poe(bloco(.018, .0035, .014, .003, 1), M4([.098, -.1715, .046]))); return O.malhas(); }
 export const moto = n => ({ corpo: corpo(n), garfo: direcao(n), roda: roda(0, n), rodat: roda(1, n), eixo: { rf: R, rt: R, zf: ZF, zt: ZT, rk: RK, pv: PV, pez: PEZ } });
+export const MATERIAIS = { ligaP: [0x74787c, .34, .7, .5, 6], grafiteE: [0x3b3e42, .46, .15, .35, 0], costura: [0x3d3d3f, .8, 0, 0, 0], luzD: [0xf4f7fa, .2, 0, 1, 12], ledE: [0xeef3f6, .10, .5, 1, 12] };

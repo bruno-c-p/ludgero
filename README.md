@@ -63,6 +63,7 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 | `golpe.js` | poses em quadros-chave: cair, levantar, nadar e brigar |
 | `ginga.js` | quadril contra ombro, peso trocando de perna, respiração, olhar e mãos soltas por cima do andar, do parado e da corrida |
 | `montaria.js` | moto e bicicleta: mãos no guidão, pés, corpo na curva, subir, descer e carona |
+| `pedalada.js` | bicicleta motorizada: pedal, motor que pega no embalo, giro e fumaça |
 | `cars.js`, `veh.js` | modelos dos veículos; veículo: motor, suspensão, danos |
 | `fisica.js` | pneu, piso, tração, freio de mão e batida de veículo contra parede, objeto e outro veículo |
 | `solto.js` | cone, lixeira, cesto e placa que voam quando levam batida |
@@ -141,4 +142,4 @@ python3 tests/dois.py 40                                          # dois jogador
 - Materiais, céus e alguns objetos: ambientCG e Poly Haven, CC0. Lista completa em `game/mat/LICENCAS.csv`.
 - three.js: licença MIT.
 
-O Fusca, o Gol, a XRE, a motinha elétrica, a igreja, a praça, as fachadas, os sons e as músicas são feitos para este jogo. Os créditos precisam continuar visíveis no jogo.
+O Fusca, o Gol, a XRE, a bicicleta motorizada, a motinha elétrica, a igreja, a praça, as fachadas, os sons e as músicas são feitos para este jogo. Os créditos precisam continuar visíveis no jogo.

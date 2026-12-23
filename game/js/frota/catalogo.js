@@ -23,6 +23,8 @@ import golq from './golq.js'; import kombi from './kombi.js'; import saveiro fro
 import uno from './uno.js'; import strada from './strada.js'; import palio from './palio.js'; import f147 from './f147.js'; import tempra from './tempra.js';
 // Chevrolet
 import chevette from './chevette.js'; import corsa from './corsa.js'; import monza from './monza.js'; import kadett from './kadett.js'; import omega from './omega.js'; import d20 from './d20.js'; import celta from './celta.js'; import astra from './astra.js'; import vectra from './vectra.js'; import s10 from './s10.js';
+// Citroën
+import c3 from './c3.js';
 // Ford, Honda, Toyota e Hyundai
 import escort from './escort.js'; import delrey from './delrey.js'; import corcel from './corcel.js'; import f1000 from './f1000.js'; import fiesta from './fiesta.js'; import ecosport from './ecosport.js'; import civic from './civic.js'; import corolla from './corolla.js'; import hb20 from './hb20.js';
 const TODOS = {
@@ -31,6 +33,7 @@ const TODOS = {
   golq, kombi, saveiro, santana, parati, voyage, passat,
   uno, strada, palio, f147, tempra,
   chevette, corsa, monza, kadett, omega, d20, celta, astra, vectra, s10,
+  c3,
   escort, delrey, corcel, f1000, fiesta, ecosport, civic, corolla, hb20,
 };
 export const FROTA = Object.fromEntries(Object.entries(TODOS).filter(([, c]) => c)); for (const k in FROTA) if (FROTA[k].motor) FROTA[k].som ||= k;

@@ -21,6 +21,12 @@ export function H(x, z) { // interpolação triangular, igual à malha
 // ladrilhos de 16 m (ladrilha, em core.js), e quase todo o mapa é ladrilho de um tipo só
 let LAD = null, QUAL = null; export const surfEm = (i, j) => i < 0 || j < 0 || i >= S || j >= S ? 0 : LAD ? LAD[QUAL[(j >> 4) * 512 + (i >> 4)] * 256 + (j & 15) * 16 + (i & 15)] : W.surfA[j * S + i];
 export function dobraSurf() { if (!LAD) [LAD, QUAL] = ladrilha(W.surfA, S), W.surfA = null; }
+// pinta um retângulo depois de dobrado; só a pista de provas dos testes usa. Ladrilho coberto inteiro é um só para todos
+export function pintaSurf(x0, x1, z0, z1, tipo) {
+  const a = Math.floor(x0 - W.X0), b = Math.floor(x1 - W.X0), c = Math.floor(z0 - W.Z0), d = Math.floor(z1 - W.Z0), novos = [new Uint8Array(256).fill(tipo)], n0 = LAD.length / 256;
+  for (let v = c >> 4; v <= d - 1 >> 4; v++) for (let u = a >> 4; u <= b - 1 >> 4; u++) { const q = v * 512 + u, i0 = Math.max(a, u * 16), i1 = Math.min(b, u * 16 + 16), j0 = Math.max(c, v * 16), j1 = Math.min(d, v * 16 + 16); if (i1 - i0 === 16 && j1 - j0 === 16) { QUAL[q] = n0; continue; } const l = LAD.slice(QUAL[q] * 256, QUAL[q] * 256 + 256); for (let j = j0; j < j1; j++) l.fill(tipo, (j & 15) * 16 + i0 - u * 16, (j & 15) * 16 + i1 - u * 16); QUAL[q] = n0 + novos.push(l) - 1; }
+  const L = new Uint8Array(LAD.length + novos.length * 256); L.set(LAD); novos.forEach((x, k) => L.set(x, LAD.length + k * 256)); LAD = L;
+}
 // onde nasce capim, um bit a cada 2 m: roda com a cidade montada, antes de a textura ir para a placa
 export function guardaCapim() { const s = W.grassT.image.data, b = W.capim = new Uint32Array(s.length / 32); for (let i = 0; i < s.length; i++) if (s[i] > 150) b[i >> 5] |= 1 << (i & 31); }
 export const surf = (x, z) => surfEm(Math.floor(x - W.X0), Math.floor(z - W.Z0));

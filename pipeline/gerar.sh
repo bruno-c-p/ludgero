@@ -19,4 +19,5 @@ done; done
 python3 ../build.py
 python3 ../margem.py
 python3 ../perfil_ruas.py
+python3 ../barranco.py
 python3 ../vaca.py

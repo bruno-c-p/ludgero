@@ -60,6 +60,7 @@
 
 **Cidade**
 - Ruas macias: o perfil de todas as ruas da cidade e do interior foi refeito junto. Sumiram as quebras secas nas subidas, nos cruzamentos e nas emendas, e as ladeiras de verdade continuam. A rua lateral sai no plano da principal antes de pegar a própria ladeira.
+- Barrancos mais suaves na beira das ruas e estradas: a encosta agora desce aos poucos até a rua, no lugar do paredão. Ruas, casas e rio ficaram na mesma altura.
 - Pontes: a rua chega reta no tabuleiro, sem afundar no barranco, e o asfalto da ponte é o mesmo da rua. A Adolfo Schlickmann ganhou o SC-108 pintado no chão.
 - Rua com relevo pequeno: caimento para o meio-fio, remendo, buraco, tampa de poço, lajota afundada e trilho de roda na terra. O carro sente na suspensão e um pouco no volante, e a água da chuva empoça nas baixadas.
 - A área rural inteira foi refeita: casas de madeira e de alvenaria, aviários com silo, paióis, barracões, cercas, pomares e hortas no lugar das caixas lisas. O desenho é deduzido do contorno do mapa e do que é comum na região.

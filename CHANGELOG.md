@@ -2,6 +2,10 @@
 
 ## Próxima versão
 
+**Drone**
+- Z solta um drone: o boneco tira, ergue na mão e solta, e a câmera vai junto. WASD voa, o mouse olha, Espaço sobe, Q desce, Shift acelera e C troca para a lente dele. Z de novo chama de volta para a mão.
+- Vai até 300 m de quem comanda e 100 m de altura, bate em parede sem atravessar e passa por cima dos prédios na volta. Funciona no toque e no controle, e os amigos da sala veem o drone voando.
+
 **Celular**
 - O jogo não fecha mais sozinho no Safari ao entrar na cidade: o navegador gastava 4,5 GB copiando a lista de triângulos.
 - Abrir a cidade gasta menos memória: cada imagem abre, vai para a placa de vídeo e é solta antes da próxima.

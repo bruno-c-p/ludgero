@@ -20,6 +20,7 @@
 - O trânsito do centro voltou a andar: uma grade atravessava a Rua Álvaro Becker e segurava os carros. Carro estacionado também não fica mais dentro do cruzamento.
 
 **Fluidez**
+- Quando a resolução automática muda, o jogo não recria mais as imagens da placa de vídeo, o que podia dar um engasgo ao dirigir.
 - Cada carro e cada moto baixa em duas partes: primeiro o que se vê da rua, e o detalhe com o interior só quando se chega perto. A rua mostra alguns modelos por vez e vai trocando, igual na tela de todos, então a frota pode crescer sem pesar.
 - Dentro do carro o jogo fica mais leve: o que o painel e a lataria tapam não é mais calculado. E a resolução automática não fica mais presa com o jogo abaixo de 52 quadros por segundo.
 - O jogo baixa bem menos antes de abrir: os modelos dos carros e do centro ficaram com um terço do tamanho, sem perder nenhum detalhe.

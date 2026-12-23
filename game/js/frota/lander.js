@@ -3,7 +3,7 @@ export const CORES = { azul: 0x0a24c8, vermelho: 0xc4101a, preto: 0x131417, arei
 const ficha = {
   nome: 'XTZ 250 Lander', L: 2.13, w: .34, hx: .34, wb: 1.385, zf: .6925, r: .339, rt: .325, tw: .10, y0: .27, h: 1.21, v: 36, acc: 5.0, grip: .98, m: 236, idade: .16, vidros: 1, cols: Object.values(CORES),
   jeito: { volante: .96, freio: 1.02, piso: 1.62, treme: .80, mola: 34 },
-  farol: [.975, .56], lanterna: [.985, -.99], garfo: { pv: [.95, .317], rk: .4625 }, pezinho: [.110, .315, -.110],
+  garfo: { pv: [.95, .317], rk: .4625 }, pezinho: [.110, .315, -.110],
   grau: { eq: .76, raspa: 1.24, cauda: [.69, -1.12], sobe: 8.6, cai: 4.5, segura: 3.4 },
   pose: { punho: [.334, 1.164, .216], pe: [.250, .372, -.170], pe2: [.205, .532, -.428], senta: [.910, -.29], senta2: [1.028, -.640], tronco: .08, mao2: [.165, .985, -.72], tanque: [.06, 1.12, .02], chao: [.34, -.16], passa: [.84, 1.16], olho: [1.42, -.17], parado: .12 },
 };

@@ -4,7 +4,7 @@ const ficha = {
   nome: 'RD 350', L: 2.10, w: .33, hx: .33, wb: 1.385, zf: .6925, r: .305, rt: .312, tw: .11, y0: .22, h: 1.21, v: 51, acc: 7.0, grip: 1.08, m: 238, idade: .3, vidros: 1, relogio: 220, cols: Object.values(CORES),
   dentro: { [CORES.branca]: 0xb80d14, [CORES.preta]: 0x101113 }, // bico, alto do tanque, para-lama e rodas
   jeito: { volante: 1.02, freio: .92, piso: .84, treme: 1.15, mola: 66 },
-  farol: [.892, .72], lanterna: [.850, -1.05], garfo: { pv: [.90, .350], rk: .454 }, pezinho: [.120, .250, -.150],
+  garfo: { pv: [.90, .350], rk: .454 }, pezinho: [.120, .250, -.150],
   grau: { eq: .80, raspa: 1.20, cauda: [.58, -1.10], sobe: 11.5, cai: 4.6, segura: 2.4 },
   pose: { punho: [.272, .940, .302], pe: [.250, .382, -.272], pe2: [.215, .560, -.610], senta: [.826, -.36], senta2: [.892, -.690], tronco: .32, mao2: [.115, .930, -.80], tanque: [.06, .960, .02], chao: [.33, -.24], passa: [.70, 1.02], olho: [1.27, -.10], parado: .12 },
 };

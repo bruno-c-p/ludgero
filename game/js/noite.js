@@ -1,6 +1,6 @@
 // Noite: cada poste e cada farol ilumina de verdade (direção, distância, brilho no molhado), sem luz dinâmica do three.
 // Postes: um mapa de índices diz quais são os 4 postes mais próximos de cada ponto do chão. Faróis: os carros mais perto da câmera entram numa lista curta.
-import { ponto } from './grau.js'; import { THREE, U, luz, hash2, clamp } from './core.js';
+import { lente } from './frota/luzes.js'; import { THREE, U, luz, hash2, clamp } from './core.js';
 import { W, H } from './world.js';
 import { G } from './veh.js';
 const N = 2048, TAB = 4, MAX = 4096, NF = 10; // TAB linhas no fim guardam a tabela dos postes
@@ -35,15 +35,16 @@ void main(){ vec3 d=cameraPosition-position; float L=length(d); vec3 p=position+
     fragmentShader: 'varying vec3 c; void main(){ float r=length(gl_PointCoord-.5)*2.; if(r>1.) discard; float a=1.-r; gl_FragColor=vec4(c*(a*a*a*.30+smoothstep(.17,.0,r)*2.2),1.); }' }));
   pt.frustumCulled = false; pt.renderOrder = 7; sc.add(pt); prontas = 1;
 }
-const V = [], rank = [];
+const V = new THREE.Vector3(), rank = [];
 function farois(cam) {
   const n = nf[q], A = U.uFaP.value, D = U.uFaD.value, g = pt.geometry, P = g.attributes.position, C = g.attributes.aC, S = g.attributes.aV; rank.length = 0; let i = dyn;
   if (U.uNight.value > .02) for (const v of G.cars) { if (v.bici || v.gone || v.dmg >= 1) continue; const on = v.m.u?.uHL ? v.m.u.uHL.value : v.drv || v.ai || v.rider ? 1 : 0; if (on < .05) continue; const d = Math.hypot(v.x - cam.x, v.z - cam.z); if (d > 260) continue; const s = Math.sin(v.yaw), c = Math.cos(v.yaw); rank.push([d - (v === G.P?.car ? 1e3 : 0) - 12 * clamp((s * (cam.x - v.x) + c * (cam.z - v.z)) / (d + 1)), v, s, c, on]); }
   rank.sort((a, b) => a[0] - b[0]);
   for (let k = 0; k < NF; k++) {
-    const r = rank[k]; if (!r) { if (k < n) A[k].w = 0; continue; } const [, v, s, c, on] = r, fu = v.S.wb && !v.moto, y = v.y + (v.moto ? .8 : .66), t = Math.sin(v.pitch), h = Math.cos(v.pitch);
+    const r = rank[k]; if (!r) { if (k < n) A[k].w = 0; continue; } const [, v, s, c, on] = r, y = v.y + (v.moto ? .8 : .66), t = Math.sin(v.pitch), h = Math.cos(v.pitch);
     if (k < n) { A[k].set(v.x + s * (v.hz - .1), y + t * v.hz, v.z + c * (v.hz - .1), on * (v.moto ? .6 : 1)); D[k].set(s * h, t, c * h, 2 * v.hz); }
-    const l = v.moto ? 0 : fu ? .555 : v.hx * .6; for (const lado of v.moto ? [0] : [-1, 1]) for (const e of [1, -1]) { const L = e > 0 ? v.S.farol : v.S.lanterna, f = lado * (L?.[2] ?? l), z = L ? L[1] : e > 0 && fu ? 1.80 : (v.hz - .05) * e; const q = v.emp ? ponto(v, L ? L[0] : y + (e < 0 ? .1 : 0) - v.y, z) : null, u = q ? q[1] : z; P.setXYZ(i, v.x + s * u + c * f, (q ? v.y + q[0] : L ? v.y + L[0] : y + (e < 0 ? .1 : 0)) + t * u, v.z + c * u - s * f); e > 0 ? C.setXYZW(i, on * 1.5, on * 1.35, on * 1.05, 1.5) : C.setXYZW(i, on * .55, on * .03, on * .015, .8); S.setXYZ(i, s * e, 0, c * e); i++; }
+    v.m.body.updateWorldMatrix(true, false); // o clarão acompanha a lente na suspensão, na inclinação e no grau
+    for (const e of [1, -1]) { const [[x, Y, z], em] = lente(v.m, e); if (em !== v.m.body) em.updateWorldMatrix(true, false); for (const lado of v.moto ? [0] : [-1, 1]) { V.set(x * lado, Y, z).applyMatrix4(em.matrixWorld); P.setXYZ(i, V.x, V.y, V.z); e > 0 ? C.setXYZW(i, on * 1.5, on * 1.35, on * 1.05, 1.5) : C.setXYZW(i, on * .55, on * .03, on * .015, .8); S.setXYZ(i, s * e, 0, c * e); i++; } }
   }
   for (const a of [P, C, S]) { a.clearUpdateRanges(); a.addUpdateRange(dyn * a.itemSize, (NF * 6) * a.itemSize); a.needsUpdate = true; } g.setDrawRange(0, i);
 }

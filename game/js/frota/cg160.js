@@ -3,7 +3,7 @@ export const CORES = { vermelho: 0xc20f14, azul: 0x0a1888, preto: 0x131417 };
 const ficha = {
   nome: 'CG 160 Fan', L: 2.03, w: .32, hx: .32, wb: 1.318, zf: .659, r: .313, rt: .313, tw: .085, y0: .2, h: 1.13, v: 32, acc: 4.9, grip: 1.02, m: 192, idade: .16, vidros: 1, cols: Object.values(CORES),
   jeito: { volante: 1.08, freio: 1.14, piso: 1, treme: .8, mola: 66 },
-  farol: [.872, .57], lanterna: [.855, -.95], garfo: { pv: [.80, .360], rk: .463 }, pezinho: [.105, .285, -.135],
+  garfo: { pv: [.80, .360], rk: .463 }, pezinho: [.105, .285, -.135],
   grau: { eq: .80, raspa: 1.22, cauda: [.49, -1.03], sobe: 8.0, cai: 4.8, segura: 3.2 },
   pose: { punho: [.300, 1.088, .162], pe: [.245, .350, -.098], pe2: [.205, .533, -.468], senta: [.818, -.31], senta2: [.888, -.640], tronco: .12, mao2: [.165, .885, -.76], tanque: [.06, .99, .02], chao: [.32, -.12], passa: [.74, 1.07], olho: [1.32, -.19], parado: .11 },
 };

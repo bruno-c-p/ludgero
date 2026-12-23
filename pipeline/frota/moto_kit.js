@@ -7,6 +7,7 @@ export { add, par, junta, espelha, poe, M4, bloco, mix }; export { g, Obra, tubo
 export const { gaiola, painel } = comFoto((z, y) => [y, z]);
 // letras que faltavam para os nomes destas motos
 Object.assign(L, {
+  ' ': [],
   C: [[[.12, 0], [1, 0], [1, .24], [.30, .24], [.26, .28], [.26, .72], [.30, .76], [1, .76], [1, 1], [.12, 1], [0, .88], [0, .12]]],
   G: [[[.12, 0], [1, 0], [1, .56], [.50, .56], [.50, .36], [.74, .36], [.74, .22], [.30, .22], [.26, .27], [.26, .73], [.30, .78], [1, .78], [1, 1], [.12, 1], [0, .88], [0, .12]]],
   T: [[[.36, 0], [.64, 0], [.64, .76], [1, .76], [1, 1], [0, 1], [0, .76], [.36, .76]]],
@@ -24,8 +25,12 @@ Object.assign(L, {
   4: [[[.58, 0], [.84, 0], [.84, .24], [1, .24], [1, .46], [.84, .46], [.84, 1], [.58, 1], [.58, .46], [.27, .46], [.27, 1], [0, 1], [0, .24], [.58, .24]]],
   6: [[[0, 0], [.9, 0], [.9, .61], [.28, .61], [.28, .78], [.9, .78], [.9, 1], [0, 1], [0, .40], [.62, .40], [.62, .22], [.28, .22], [.28, .39], [0, .39]]],
 });
+// B com os dois olhos fechados
+Object.assign(L, {
+  ' ': [], b: [[[0, 0], [.82, 0], [.98, .14], [.98, .40], [.88, .50], [.98, .60], [.98, .86], [.82, 1], [0, 1], [0, .612], [.28, .612], [.28, .78], [.70, .78], [.70, .61], [0, .61], [0, .392], [.28, .392], [.70, .39], [.70, .22], [.28, .22], [.28, .39], [0, .39]]] });
 // C e G gordos, de fenda fina
-Object.assign(L, { c: [[[.1, 0], [1, 0], [1, .34], [.44, .34], [.40, .38], [.40, .62], [.44, .66], [1, .66], [1, 1], [.1, 1], [0, .9], [0, .1]]], g: [[[.1, 0], [1, 0], [1, .58], [.52, .58], [.52, .42], [.68, .42], [.68, .32], [.44, .32], [.38, .37], [.38, .64], [.44, .69], [1, .69], [1, 1], [.1, 1], [0, .9], [0, .1]]] });
+Object.assign(L, {
+  ' ': [], c: [[[.1, 0], [1, 0], [1, .34], [.44, .34], [.40, .38], [.40, .62], [.44, .66], [1, .66], [1, 1], [.1, 1], [0, .9], [0, .1]]], g: [[[.1, 0], [1, 0], [1, .58], [.52, .58], [.52, .42], [.68, .42], [.68, .32], [.44, .32], [.38, .37], [.38, .64], [.44, .69], [1, .69], [1, 1], [.1, 1], [0, .9], [0, .1]]] });
 export const N = n => [18, 10, 6][n];
 export const aponta = (m, c, d) => aponta0(m, c, Math.hypot(d[0], d[2]) < 1e-3 * Math.abs(d[1]) ? [0, d[1], 1e-3 * Math.abs(d[1])] : d);
 export const barra = (a, b, r, n = 12, r2 = r) => { const d = sub(b, a), l = len(d); return aponta(torno([[0, l], [r2 - .0015, l], [r2, l - .0015], [r, .0015], [r - .0015, 0], [0, 0]], n, { quebra: 30 }), a, d); };
@@ -71,7 +76,8 @@ export function pneu(O, n, { R, aro, l, banda = 'rua', np = 56 }) {
   const bl = (pts, up) => { const o = V.length, pt = ([a, x], e) => { const r = h(x) + e; return [x, Math.cos(a) * r, Math.sin(a) * r]; }, k = pts.length, c = pts.reduce((s, p) => [s[0] + p[0] / k, s[1] + p[1] / k], [0, 0]), nn = norm([c[1] / l * .8, Math.cos(c[0]), Math.sin(c[0])]); V.push({ p: pt(c, up), n: nn }); for (const p of pts) V.push({ p: pt(p, up), n: norm([p[1] / l * .8, Math.cos(p[0]), Math.sin(p[0])]) }); for (let i = 0; i < k; i++) T.push(o, o + 1 + i, o + 1 + (i + 1) % k);
     for (let i = 0; i < k; i++) { const j = (i + 1) % k, z = V.length, a = pt(pts[i], up), b = pt(pts[j], up), m = norm(sub(mul(add(a, b), .5), pt(c, up))); V.push({ p: a, n: m }, { p: b, n: m }, { p: pt(pts[j], -.002), n: m }, { p: pt(pts[i], -.002), n: m }); T.push(z, z + 1, z + 2, z, z + 2, z + 3); } };
   for (let i = 0; i < np; i++) { const a = i / np * 2 * PI, d = PI / np; for (const s of [1, -1]) {
-    if (banda === 'friso') { bl([[a - d * .92, s * l * .05], [a + d * .92, s * l * .05], [a + d * .92 + d * .3, s * l * .24], [a - d * .92 + d * .3, s * l * .24]], .0024); bl([[a - d * .80, s * l * .31], [a + d * .80, s * l * .31], [a + d * 1.2, s * l * .52], [a - d * .4, s * l * .52]], .0022); bl([[a - d * .7, s * l * .60], [a + d * .7, s * l * .60], [a + d * 1.1, s * l * (i % 2 ? .90 : .84)], [a - d * .2, s * l * (i % 2 ? .90 : .84)]], .0020); }
+    if (banda === 'misto') { const f = s > 0 ? 0 : d; bl([[a - d * .74 + f, s * l * .05], [a + d * .60 + f, s * l * .05], [a + d * .86 + f, s * l * .40], [a - d * .48 + f, s * l * .40]], .0040); bl([[a - d * .60 + f, s * l * .50], [a + d * .66 + f, s * l * .50], [a + d * .80 + f, s * l * .78], [a + d * .2 + f, s * l * (i % 2 ? 1.0 : .90)], [a - d * .50 + f, s * l * (i % 2 ? 1.0 : .90)]], .0044); }
+    else if (banda === 'friso') { bl([[a - d * .92, s * l * .05], [a + d * .92, s * l * .05], [a + d * .92 + d * .3, s * l * .24], [a - d * .92 + d * .3, s * l * .24]], .0024); bl([[a - d * .80, s * l * .31], [a + d * .80, s * l * .31], [a + d * 1.2, s * l * .52], [a - d * .4, s * l * .52]], .0022); bl([[a - d * .7, s * l * .60], [a + d * .7, s * l * .60], [a + d * 1.1, s * l * (i % 2 ? .90 : .84)], [a - d * .2, s * l * (i % 2 ? .90 : .84)]], .0020); }
     else if (banda === 'liso') { if (i % 2 === 0) { bl([[a - d * 1.7, s * l * .04], [a + d * 1.5, s * l * .04], [a + d * 2.3, s * l * .50], [a - d * .9, s * l * .50]], .0020); bl([[a - d * .8, s * l * .56], [a + d * 2.2, s * l * .56], [a + d * 3.0, s * l * .90], [a, s * l * .90]], .0018); } }
     else { const f = s > 0 ? 0 : d; bl([[a - d * .72 + f, s * l * .10], [a + d * .72 + f, s * l * .10], [a + d * 1.22 + f, s * l * .42], [a + d * .5 + f, s * l * .46], [a - d * .22 + f, s * l * .42]], .0024); bl([[a - d * .2 - f, s * l * .52], [a + d * 1.2 - f, s * l * .52], [a + d * 1.6 - f, s * l * (i % 2 ? .90 : .83)], [a + d * .2 - f, s * l * (i % 2 ? .90 : .83)]], .0021); }
   } } O.poe('cravo', { V, T });
@@ -146,7 +152,7 @@ export function espelho(O, n, { base, haste, c, w, h, q = 3, rot = [.05, -.18, -
 // relógio que funciona: tipo 20 = velocidade, 21 = giro. Aro, face e vidro olhando para d
 export function relogio(O, n, { c, d, r, mat = 'relV', aro = 'fosco', fundo = .030, corpo = 'plastico' }) {
   const Nn = [40, 18, 8][n], up = norm(sub([0, 1, 0], mul(d, dot([0, 1, 0], d)))), X = cross(up, d); O.poe(corpo, aponta(torno([[r + .002, .004], [r + .004, .002], [r + .004, -fundo * .5], [r * .7, -fundo], [0, -fundo - .002]], Nn, { quebra: 40 }), c, d)); O.poe(aro, aponta(torno([[r - .002, .0035], [r - .001, .0060], [r + .0030, .0060], [r + .0045, .003]], Nn, { quebra: 40 }), c, d));
-  if (n < 2) O.poe(mat, { V: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => ({ p: add(add(add(c, d, .0030), X, x * r), up, y * r), n: d, u: (1 + x) / 2, v: (y + 1) / 2 })), T: [0, 1, 2, 0, 2, 3] }); else O.poe('verniz', aponta(torno([[0, .003], [r, .003]], Nn), c, d));
+  if (n < 2) O.poe(mat, (() => { const m = n ? 14 : 36, L = [[0, 0], ...Array.from({ length: m }, (_, i) => [Math.cos(i / m * 2 * PI), Math.sin(i / m * 2 * PI)])]; return { V: L.map(([x, y]) => ({ p: add(add(add(c, d, .0030), X, x * r), up, y * r), n: d, u: (1 + x) / 2, v: (y + 1) / 2 })), T: L.slice(1).flatMap((_, i) => [0, 1 + i, 1 + (i + 1) % m]) }; })()); else O.poe('verniz', aponta(torno([[0, .003], [r, .003]], Nn), c, d));
 }
 // para-lama em volta da roda: linhas [ângulo a partir de cima, para a frente +; raio; meia largura; quanto a beirada desce]
 export function paraLama(O, n, { c, est, mat = 'pintura', nu = 48, nv = 20, exp = 2.6, espess = .006 }) {
@@ -162,8 +168,8 @@ export function farolRet(O, n, { c, w, h, prof = .07, q = 6, inc = 0, aro = 'cro
 }
 // farol redondo cromado ou preto
 export function farolRed(O, n, { c, r, prof = .09, aro = 'cromo', caixa = 'plastico', inc = 0 }) {
-  const Nn = [64, 28, 12][n], d = [0, -Math.sin(inc), Math.cos(inc)], A = m => aponta(m, c, d); O.poe(caixa, A(torno([[r + .004, -.004], [r + .004, -.016], [r * .96, -prof * .45], [r * .74, -prof * .8], [r * .40, -prof], [0, -prof - .004]], Nn, { quebra: 40 }))); O.poe(aro, A(torno([[r - .004, -.004], [r - .004, .004], [r - .001, .009], [r + .004, .010], [r + .008, .005], [r + .0085, -.006], [r + .004, -.010]], Nn, { quebra: 60 })));
-  const k = n > 1 ? 2 : n ? 6 : 14, rf = comLado((u, v) => { const t = u * 2 * PI, q = v * (r - .004); return [-Math.cos(t) * q, Math.sin(t) * q, -.004 - .030 * (1 - v * v) - (n ? 0 : .0012 * Math.sin(Math.cos(t) * q * 260))]; }, Nn, k, [0, 0, -.5]).m, M = M4(c, [inc, 0, 0]); O.poe('farolG', poe(rf, M)); if (n < 2) O.poe('refletorX', poe(bloco(.011, .011, .010, .009, 2), M4(add(c, d, -.018))));
+  const Nn = [64, 28, 12][n], d = [0, -Math.sin(inc), Math.cos(inc)], A = m => aponta(m, c, d), k0 = m => aponta(m, add(c, d, -.034), d); O.poe(caixa, A(torno([[r + .004, -.004], [r + .004, -.016], [r * .96, -prof * .45], [r * .74, -prof * .8], [r * .40, -prof], [0, -prof - .004]], Nn, { quebra: 40 }))); O.poe(aro, A(torno([[r - .004, -.004], [r - .004, .004], [r - .001, .009], [r + .004, .010], [r + .008, .005], [r + .0085, -.006], [r + .004, -.010]], Nn, { quebra: 60 })));
+  const k = n > 1 ? 2 : n ? 6 : 14, rf = comLado((u, v) => { const t = u * 2 * PI, q = v * (r - .004); return [-Math.cos(t) * q, Math.sin(t) * q, -.004 - .030 * (1 - v * v) - (n ? 0 : .0012 * Math.sin(Math.cos(t) * q * 260))]; }, Nn, k, [0, 0, -.5]).m, M = M4(c, [inc, 0, 0]); O.poe('farolG', poe(rf, M)); if (n < 2) O.poe('cromoE', k0(g.torno([[0, .026], [.007, .024], [.011, .018], [.012, 0]], [20, 8][n], { quebra: 40 })));
   if (!n) O.poe('lenteM', poe(comLado((u, v) => { const t = u * 2 * PI, q = v * (r - .003); return [Math.cos(t) * q, Math.sin(t) * q, .003 + .013 * (1 - v * v)]; }, Nn, 8, [0, 0, -.5]).m, M));
 }
 // pisca de haste: c = centro da lente do lado esquerdo, s = de onde sai a haste, w h meia largura e altura; frente 1 ou trás -1
@@ -224,6 +230,8 @@ export function corpoZ(n, { z0, z1, topo, base, w, e = 2.6, eb = e, m = .4, nu =
   const S = (u, v) => { u = clamp(u, 0, 1); const z = z0 + (z1 - z0) * (u - Math.sin(u * 2 * PI) / (2 * PI) * .75), a = v * 2 * PI - PI / 2, c = Math.cos(a), s = Math.sin(a), T0 = t(z), B0 = b(z), y0 = mix(B0, T0, M(z)), x = s > 0 ? E(z) : B(z), r = (Math.abs(c) ** x + Math.abs(s) ** x) ** (-1 / x), p = [c * r * W(z), y0 + s * r * (s > 0 ? T0 - y0 : y0 - B0), z]; return mais ? mais(p) : p; };
   return comLado(S, Math.ceil(nu * k), Math.ceil(nv * k / 4) * 4, p => [0, mix(b(p[2]), t(p[2]), M(p[2])), clamp(p[2], Math.min(z0, z1) + .03, Math.max(z0, z1) - .03)]);
 }
+// meia largura do corpoZ num ponto [z, y] visto de lado: serve para encostar uma chapa por cima
+export function ladoZ({ topo, base, w, e = 2.6, eb = e, m = .4 }) { const [t, b, W, E, B, M] = [topo, base, w, e, eb, m].map(porZ); return (z, y) => { const T0 = t(z), B0 = b(z), y0 = mix(B0, T0, M(z)), q = clamp(y > y0 ? (y - y0) / (T0 - y0) : (y0 - y) / (y0 - B0)), x = y > y0 ? E(z) : B(z); return W(z) * (1 - q ** x) ** (1 / x); }; }
 // guarda só o que está dentro (ou fora) de um contorno visto de lado, com a beirada fina
 export function apara(q, cont, n, { fora = 0, fino = .006 } = {}) { const c = g.poli(g.macia(cont, 2, 50)), f = p => (fora ? -1 : 1) * c(p[2], p[1]); if (n < 2) q.m = g.refina(q.m, q.S, (p, _, l) => l > fino * (n ? 3 : 1) && Math.abs(f(p)) < l * .8, n ? 1 : 2, q.sg); q.m = g.corta(q.m, q.S, f, q.sg)[0]; return q; }
 // parte a pele em faixas de cor ao longo de z: cortes em ordem, do começo do texto para o fim

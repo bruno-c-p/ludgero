@@ -40,7 +40,7 @@ export class Sombra extends SunLightShadow {
       const fim = this.cortes[i], a = i ? this._cascadeData[i - 1].z : ini, fade = fim - .14 * (fim - ini), z = Math.min(fim, (a + fim) * .5 * (1 + k2));
       let r = Math.sqrt((fim - z) ** 2 + fim * fim * k2); r = Math.ceil(r * 4) / 4; const g = g0 && i ? this.G[i] : null; this.faz[i] = true;
       if (g) { // ainda serve a que está guardada?
-        c.set(0, 0, -z).applyMatrix4(cam.matrixWorld).sub(g.c); const l = c.dot(g.d), fora = Math.sqrt(Math.max(0, c.lengthSq() - l * l)) + r - g.r; g.idade++; const velha = g.idade > IDADE[i] && !feito;
+        c.set(0, 0, -z).applyMatrix4(cam.matrixWorld).sub(g.c); const l = c.dot(g.d), fora = Math.sqrt(Math.max(0, c.lengthSq() - l * l)) + r - g.r; g.idade++; const velha = !feito && (g.idade > IDADE[i] || i > 1 && fora > -.03 * g.r); // a maior sai um pouco antes de precisar, num quadro em que a outra não sai
         if (!velha && fora <= 0 && r > g.r * .7 && Math.abs(l) < 14 && g.d.dot(D) > GIRO && g.map && g.map.width === sz) { this.faz[i] = false; const e = this._cascadeData[i]; e.set(a, fim, fade, e.w); ini = fim; continue; }
         feito = true; r = Math.ceil(r * FOLGA * 4) / 4; g.r = r; g.idade = 0; g.d.copy(D); g.c.set(0, 0, -z).applyMatrix4(cam.matrixWorld); }
       const t = 2 * r / res; // menor esfera que cobre a fatia: não muda ao girar a câmera, e o mapa anda de texel em texel

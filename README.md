@@ -144,4 +144,4 @@ python3 tests/dois.py 40                                          # dois jogador
 - Materiais, céus e alguns objetos: ambientCG e Poly Haven, CC0. Lista completa em `game/mat/LICENCAS.csv`.
 - three.js: licença MIT.
 
-O Fusca, o Gol, o Focus, o Sandero, o Opala, o Peugeot 307, a XRE, a Biz, a bicicleta motorizada, a motinha elétrica, a igreja, a praça, as fachadas, os sons e as músicas são feitos para este jogo. Os créditos precisam continuar visíveis no jogo.
+O Fusca, o Gol, o Focus, o Sandero, o Opala, o Peugeot 307, o Onix, a XRE, a Biz, a bicicleta motorizada, a motinha elétrica, a igreja, a praça, as fachadas, os sons e as músicas são feitos para este jogo. Os créditos precisam continuar visíveis no jogo.

@@ -17,6 +17,8 @@ export const TIPOS = {
   gol: { cil: 4, amp: [1, .96, .98, .95], desl: [0, .002, -.001, .002], cano: [7.6, 8.1], larg: .11, corte: [430, 1250, .17], tique: [.05, 3100], sopro: .025, ronco: [88, 6], bico: [410, 3.5], rasga: .8 },
   // Peugeot 307: 2.0 de 16 válvulas. Pulsos iguais e lenta macia, abafador maior que o do Gol; acima de meio giro a admissão aparece e o som fica cheio e mais aberto
   p307: { cil: 4, amp: [1, .98, .99, .97], desl: [0, .001, -.001, .001], cano: [8.4, 8.8], larg: .10, corte: [390, 1650, .21], tique: [.03, 3600], sopro: .035, ronco: [96, 5], bico: [470, 4], rasga: .7 },
+  // Opala: 151 de 2,5 litros. Quatro cilindros grandes e lentos, comando no bloco com tucho batendo, cano comprido: mais grave e mais áspero que os outros dois
+  opala: { cil: 4, amp: [1, .88, .97, .84], desl: [0, .005, -.004, .006], cano: [9.0, 10.1], larg: .135, corte: [390, 1150, .16], tique: [.10, 1750], sopro: .04, ronco: [66, 8.5], bico: [330, 4.5], rasga: 1 },
   // moto: um cilindro só de 150 cc, estalado, com a corrente de comando zunindo
   moto: { cil: 1, amp: [1], desl: [0], cano: [2.9, 3.6], larg: .08, corte: [950, 2600, .15], tique: [.05, 3400], sopro: .03, ronco: [145, 5], bico: [720, 6], rasga: 1.6 },
   // XRE: um cilindro de 291,6 cc. Batida mais espaçada e cheia que a da CG, ponteira grande: grave, com um estouro curto quando abre

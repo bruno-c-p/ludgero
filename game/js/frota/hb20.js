@@ -1,1 +1,8 @@
-export default null; // reservado: o veículo entra trocando só este arquivo (formato em catalogo.js)
+// Hyundai HB20 1.0 Comfort 2013, cinco portas: motor 1.0 de três cilindros, tração dianteira. Assentado e firme, segura bem na curva e responde embaixo, mas a mola é curta e seca: toda lombada e todo buraco entram na cabine.
+export const CORES = { vermelho: 0xa5150f, branco: 0xeceeed, preto: 0x141517, prata: 0xb0b4b7, cinza: 0x55595d, azul: 0x1d3f73, marrom: 0x4a3a31 };
+const ficha = { nome: 'HB20', L: 3.90, w: .84, wb: 2.50, zf: 1.235, eixo: [.728, .720], r: .298, tw: .172, y0: .22, h: 1.47, v: 48.6, acc: 3.35, grip: 1.00, m: 990, dianteira: 1, terra: .60, jeito: { mola: 74, amort: 7.4, curso: .085, mergulho: .90, rola: .95, treme: .80, volante: .95, inercia: .72, piso: 1.18, vao: .140, resiste: .95, marchas: [3.77, 2.05, 1.29, .95, .73], torque: [.72, .95, 1, .95, .80], folga: .80, cambio: .15 }, farol: [.70, 1.72, .79], lanterna: [.62, -1.62, .93], gl: [-1.55, .92], sg: [-1.20, .50], hx: .82, idade: .12, cols: Object.values(CORES), metal: ['prata', 'cinza', 'azul', 'marrom'].map(k => CORES[k]) };
+const frente = x => ({ em: [x, 0, -.155], quadril: .505, costas: .28, curva: .32, pe: [.10, .30, .50, .35] }), tras = x => ({ em: [x, 0, -.930], quadril: .495, costas: .38, curva: .55, pe: [.10, .30, -.48, 0] });
+export default { ficha, lugares: [{ ...frente(.365), volante: [.365, .915, .350, .184] }, frente(-.365), tras(.32), tras(-.32)], rua: .12, codigo: 'HB20', letra: 'H',
+  // três cilindros: ronco rouco e descompassado embaixo, que vira um zumbido grosso quando sobe
+  motor: { cil: 3, amp: [1, .90, .96], desl: [0, .004, -.003], cano: [4.4, 5.1], larg: .13, corte: [330, 1500, .22], tique: [.035, 5000], sopro: .050, ronco: [96, 6], bico: [560, 4], rasga: .90 }, giro: [780, 6500, .56],
+  mostrador: { fundo: '#0c0e12', tinta: '#f2f4f6', luz: 0x5aa0ff, pont: 0xf03018, fonte: '700 %px Arial,sans-serif' } };

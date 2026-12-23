@@ -1,7 +1,7 @@
 // Piso da cidade: campo de distância das ruas, lotes da calçada, rebaixos de garagem, meio-fio com espessura,
 // pavimentos (asfalto, lajota, calçadas de cada dono) e tudo que fica pintado ou encaixado no chão.
 import { semCalcada } from './beira.js'; import { THREE, U, Geo, hex, clamp, lerp, sstep, hash2, rng, std, dataTex, pbrTex, fbm, vor, pnoise, canvasTex } from './core.js';
-import { W, H, surf, along, normalAt } from './world.js'; import { uPq, praça } from './praca_chao.js';
+import { W, H, surf, along, normalAt } from './world.js'; import { uPq, praça } from './praca_chao.js'; import { pista, normalPista } from './pista.js';
 
 // ---------- texturas ----------
 const s3 = Math.sqrt(3), md = (a, n) => ((a % n) + n) % n;
@@ -23,6 +23,7 @@ const G16 = 16; const segs = new Map(), kc = (i, j) => (i + 4096) * 8192 + j;
 export const uCampo = { value: null }, uLt = { value: null };
 // recuo de estacionamento em lajota do lado da praça: eixo da pista (ax,az,bx,bz); a lajota fica à direita, do eixo até o meio-fio
 const uB = { value: [[3.0, -93.5, 55.9, -47.1], [102.7, -5.9, 110.7, 1.5], [110.7, 1.5, 196.5, 75.2]].map(v => new THREE.Vector4(...v)) };
+export const vagaDeLajota = (x, z) => uB.value.some(v => { const a = v.z - v.x, b = v.w - v.y, L = Math.hypot(a, b), X = x - v.x, Z = z - v.y, t = (X * a + Z * b) / L, o = (Z * a - X * b) / L; return t > -1 && t < L + 1 && o > -1 && o < 6; });
 export function campo() { // distância até a borda da rua mais próxima e até o cruzamento, em textura do mapa todo
   const n = 4096, S = 8192, k = n / S, F = new Float32Array(n * n).fill(6), D = new Uint8Array(n * n * 2); W.cruz = []; W.rampas = []; W.rampaPerto = (x, z) => pertoRampa(x, z, 1.5);
   for (const [key, l] of W.nodes) if (l.length > 2) { const [ri, e] = l[0], r = W.roads[ri], p = e ? r.p[r.p.length - 1] : r.p[0]; W.cruz.push([p[0], p[1], l.some(q => W.roads[q[0]].u) ? 1 : 0]); }
@@ -134,16 +135,17 @@ export function matPiso(T, key, fc, o = {}) {
 }
 export function materiais(T) {
   const M = {};
+  const VH = { vp: 'attribute float aH; varying float vH;', vb: 'vH=aH;' }, FH = 'varying float vH;'; // vH: baixada (-) ou calombo (+) da pista, de pista.js; -1 = 8 cm
   // lajota sextavada de 25 cm de lado a lado: 5 por 6 fiadas na peça escaneada. pl = coordenada da fiada, Rj = direção dela no mundo
   const LAJ = `vec2 hp=escL(fundo(10,pl,Rj,vec2(.8,.7698),.022)*vec2(.8,.7698)); vec4 nn=mB; vec3 c=rel(10)*vec3(.283,.262,.228)*mix(1.,mB.b,.85)*(.76+.46*nz.r)*(.82+.34*n2.a)*(.88+.24*n3.b)*(.80+.40*hp.x); c=mix(c,c*vec3(1.10,.97,.86),hp.y*.8); c*=1.-.34*step(.955,hp.y); // cada peça de uma fornada, e uma ou outra trocada
-    gB=Rj*((nn.xy*2.-1.)*1.9+(hp-.5)*.10*(1.-smoothstep(12.,40.,cd))); gR=mA.a; float jt=smoothstep(.44,.18,nn.a)*(1.-smoothstep(30.,80.,cd));
+    gB=Rj*((nn.xy*2.-1.)*1.9+(hp-.5)*.17*(1.-smoothstep(12.,40.,cd))); gR=mA.a; float jt=smoothstep(.44,.18,nn.a)*(1.-smoothstep(30.,80.,cd));
     float tr=exp(-pow((e+1.3)/.42,2.))+exp(-pow((e+2.75)/.42,2.)); tr*=.5+.8*n3.r; c*=1.+.08*tr; gR-=.12*tr; gK*=1.-.3*tr; c*=1.-.30*jt;
     float ol=exp(-pow((e+2.0)/.45,2.))*smoothstep(.55,.80,n3.r+.2*(nz.a-.5)); c*=1.-.24*ol;
     vec4 k2=texture2D(tC,P*.13+.21); c*=1.-.14*k2.b*smoothstep(.45,.62,nz.a);
     vec3 ar=(.72+.56*mB.a)*vec3(.230,.203,.162)*(.7+.6*n3.a); float te=smoothstep(.55,.72,nz.g*.5+n2.b*.5+.12*(n3.r-.5)); c=mix(c,ar,te*.22+jt*.30);
     float bo=smoothstep(-.80,-.04,e+(n3.r-.5)*.9); c=mix(c,ar,bo*(.25+.45*n3.a)); gB*=1.-.5*bo;
     float gr=max(jt,smoothstep(.70,.98,bo)*smoothstep(.56,.68,n3.r)*.7)*smoothstep(.46,.66,bo*.62+n3.r*.35+.12*n2.r)*(1.-.75*tr); if(gr>0.){ if(gr>.01){ c=mix(c,capim(P)*vec3(1.05,.95,.9),gr*.85); gR=mix(gR,.97,gr); gB+=gr*(texture2D(tC,P*2.3).ab-.5)*.7; } }
-    pud=max(smoothstep(.52,.62,n2.r*.55+nz.g*.45),smoothstep(-.6,-.12,e)*smoothstep(.42,.55,nz.r))*(.55+.45*jt); diffuseColor.rgb=c;`;
+    pud=max(smoothstep(.52,.62,n2.r*.55+nz.g*.45),smoothstep(-.6,-.12,e)*smoothstep(.42,.55,nz.r))*(.55+.45*jt); float bx_=smoothstep(.10,.60,-vH); c=mix(c,ar,bx_*.30)*(1.-.16*bx_)*(1.+.12*smoothstep(.1,.5,vH)); pud=max(pud,smoothstep(.12,.42,-vH+(n3.r-.5)*.2)); diffuseColor.rgb=c;`;
   M.asf = matPiso(T, 'asf', `
     vec2 f=cmp(P); float e=f.x,far=smoothstep(40.,160.,cd); vec2 Q=mat2(.8,.6,-.6,.8)*P;
     float by=-9.; vec2 pl=P; mat2 Rj=mat2(1.); for(int i=0;i<3;i++){ vec2 d=uB[i].zw-uB[i].xy,r=P-uB[i].xy; float L=length(d); d/=L; vec2 n=vec2(-d.y,d.x); float t=dot(r,d),l=dot(r,n); if(l>-.6&&l<5.5&&t>-.5&&t<L+.5){ float b=min(l-.1,i==1?t:i==2?L-t:min(t,L-t)); if(b>by){ by=b; pl=vec2(t,l); Rj=mat2(d,n); } } }
@@ -160,12 +162,12 @@ export function materiais(T) {
     float gz=e+(n3.r-.5)*.42+(texture2D(uNoise,P*.61).a-.5)*.18,su=smoothstep(-.42,-.05,gz)*(.45+.55*smoothstep(.3,.6,nz.g)); if(su>0.){ vec3 br=texture(uPm,vec3(P*1.9,8.)).rgb/MC[8]; br=mix(br,texture(uPm,vec3(P*.8,24.)).rgb/MC[24],.35); vec3 ar=br*vec3(.255,.222,.168)*(.75+.45*n3.a); c=mix(c,ar,su*(.55+.35*ga)); } gR=mix(gR,.97,su); gB*=1.-.4*su;
     float um=smoothstep(-.34,-.12,gz)*smoothstep(.52,.62,n2.g*.6+nz.r*.4)*smoothstep(.06,-.06,e); c*=1.-.50*um; gR=mix(gR,.20,um*.85); gK*=1.-.7*um;
     float gr=smoothstep(-.16,-.02,gz)*smoothstep(.60,.70,n3.a*.5+nz.a*.5)*(1.-um); if(gr>0.) c=mix(c,capim(P),gr*.8);
-    pud=max(smoothstep(.50,.60,n2.r*.55+nz.g*.45),smoothstep(-.55,-.12,e)*smoothstep(.40,.55,nz.r)); diffuseColor.rgb=c; }`, { u: { uB }, fp: 'uniform vec4 uB[3];' });
-  M.laj = matPiso(T, 'laj', `vec2 f=cmp(P),pl=P; float e=f.x; mat2 Rj=mat2(1.); ${LAJ}`);
+    pud=max(smoothstep(.50,.60,n2.r*.55+nz.g*.45),smoothstep(-.55,-.12,e)*smoothstep(.40,.55,nz.r)); float bx_=smoothstep(.08,.45,-vH+(n3.r-.5)*.12); c=mix(c,c*vec3(.74,.72,.70),bx_)*(1.+.14*smoothstep(.06,.4,vH)); pud=max(pud,smoothstep(.10,.32,-vH+(n3.r-.5)*.12)); diffuseColor.rgb=c; }`, { ...VH, u: { uB }, fp: FH + 'uniform vec4 uB[3];' });
+  M.laj = matPiso(T, 'laj', `vec2 f=cmp(P),pl=P; float e=f.x; mat2 Rj=mat2(1.); ${LAJ}`, { ...VH, fp: FH });
   M.ter = matPiso(T, 'ter', `
     vec2 f=cmp(P); float e=f.x; escR(24,P); gB=(mB.xy*2.-1.)*1.; vec3 c=rel(24)*vec3(.23,.165,.105)*mix(1.,mB.b,.7)*(.8+.45*nz.r); float l=dot(c,vec3(.33)); c=mix(vec3(l),c,.72); vec4 br=texture(uPm,vec3(P*.5,7.)); float pd=smoothstep(.42,.62,n3.r*.6+nz.a*.45); c=mix(c,br.rgb*.42*vec3(1.,.95,.86),pd*.65*dt); gB+=(texture(uPn,vec3(P*.5,7.)).xy*2.-1.)*pd*.7*dt;
     float tr=exp(-pow((e+1.15)/.40,2.))+exp(-pow((e+2.6)/.40,2.)); c*=1.+.13*tr*(.5+n3.r); gK*=1.-.4*tr;
-    float gr=smoothstep(.50,.68,smoothstep(-.9,.05,e)*.62+n3.r*.45)+.75*smoothstep(-.35,.1,.3-abs(e+1.9))*smoothstep(.55,.70,n3.r*.6+nz.r*.45)*step(e,-1.); gr=clamp(gr*(1.-tr*.8),0.,1.); c=mix(c,capim(P)*(.7+.5*nz.r),gr*.9); gR=.97; pud=tr*smoothstep(.45,.62,nz.g*.5+n3.r*.5); diffuseColor.rgb=c*vec3(1.,.96,.89)*.86;`);
+    float gr=smoothstep(.50,.68,smoothstep(-.9,.05,e)*.62+n3.r*.45)+.75*smoothstep(-.35,.1,.3-abs(e+1.9))*smoothstep(.55,.70,n3.r*.6+nz.r*.45)*step(e,-1.); gr=clamp(gr*(1.-tr*.8),0.,1.); c=mix(c,capim(P)*(.7+.5*nz.r),gr*.9); gR=.97; pud=tr*smoothstep(.45,.62,nz.g*.5+n3.r*.5); float bx_=smoothstep(.10,.65,-vH); c*=1.-.30*bx_; gB*=1.-.4*bx_; pud=max(pud,smoothstep(.18,.5,-vH+(n3.r-.5)*.2)); diffuseColor.rgb=c*vec3(1.,.96,.89)*.86;`, { ...VH, fp: FH });
   // acostamento de areia batida, com pedrisco e marca de pneu ao comprido
   M.acost = matPiso(T, 'acost', `escR(24,P); gB=mB.xy*2.-1.; vec3 c=mix(vec3(dot(rel(24),vec3(.33))),rel(24),.6)*vec3(.50,.365,.25)*mix(1.,mB.b,.7)*(.82+.3*nz.r); vec4 br=texture(uPm,vec3(P*.5,7.)); float pd=smoothstep(.50,.66,n3.r*.6+nz.a*.42); c=mix(c,br.rgb*.55*vec3(1.,.90,.74),pd*.35*dt); gR=.97; pud=smoothstep(.55,.66,nz.g*.5+n3.r*.5); diffuseColor.rgb=c;`);
   // calçada: cada dono fez do seu jeito
@@ -222,10 +224,10 @@ export function materiais(T) {
 // ---------- decalques: remendo, bueiro, grelha, óleo, letreiro no chão ----------
 export class Decalques {
   constructor() { this.p = []; this.n = []; this.a = []; this.u = []; this.i = []; }
-  add(t, x, z, tx, tz, w, h, sd = 0, y = .058, max = 2.1) { const nx = -tz, nz = tx, a = Math.max(1, Math.ceil(w / max)), b = Math.max(1, Math.ceil(h / max)), o = this.p.length / 3; for (let j = 0; j <= b; j++) for (let i = 0; i <= a; i++) { const u = i / a, v = j / b, X = x + nx * (u - .5) * w + tx * (v - .5) * h, Z = z + nz * (u - .5) * w + tz * (v - .5) * h, n = normalAt(X, Z, 3); this.p.push(X, H(X, Z) + y - (y > .1 ? rebaixo(X, Z) : 0), Z); this.n.push(n[0] * 127, n[1] * 127, n[2] * 127, 0); this.u.push(u, v, w, h); this.a.push(t, sd, tx, tz); } for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) { const q = o + j * (a + 1) + i, r = q + a + 1; this.i.push(q, q + 1, r + 1, q, r + 1, r); } }
+  add(t, x, z, tx, tz, w, h, sd = 0, y = .058, max = y < .1 ? 1.1 : 2.1, laje) { const nx = -tz, nz = tx, a = Math.max(1, Math.ceil(w / max)), b = Math.max(1, Math.ceil(h / max)), o = this.p.length / 3; for (let j = 0; j <= b; j++) for (let i = 0; i <= a; i++) { const u = i / a, v = j / b, X = x + nx * (u - .5) * w + tx * (v - .5) * h, Z = z + nz * (u - .5) * w + tz * (v - .5) * h, n = laje || y > .1 ? normalAt(X, Z, 3) : normalPista(X, Z); this.p.push(X, laje ? laje(X, Z) : H(X, Z) + y + (y > .1 ? -rebaixo(X, Z) : pista(X, Z)), Z); this.n.push(n[0] * 127, n[1] * 127, n[2] * 127, 0); this.u.push(u, v, w, h); this.a.push(t, sd, tx, tz); } for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) { const q = o + j * (a + 1) + i, r = q + a + 1; this.i.push(q, q + 1, r + 1, q, r + 1, r); } }
   build(T) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(this.n), 4, true)); g.setAttribute('aU', new THREE.Float32BufferAttribute(this.u, 4)); g.setAttribute('aD', new THREE.Float32BufferAttribute(this.a, 4)); g.setIndex(new THREE.Uint32BufferAttribute(this.i, 1));
-    const tx = canvasTex(1024, 512, c => { c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; const t = (s, x, y, w) => { c.save(); c.translate(x, y); c.scale(1, 1.5); c.font = '900 150px Arial, sans-serif'; c.fillText(s, 0, 0, w); c.restore(); }; t('PARE', 256, 128, 480); t('ESCOLA', 768, 128, 490); t('DEVAGAR', 256, 384, 490);
+    const tx = canvasTex(1024, 768, c => { c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; const t = (s, x, y, w) => { c.save(); c.translate(x, y); c.scale(1, 1.5); c.font = '900 150px Arial, sans-serif'; c.fillText(s, 0, 0, w); c.restore(); }; t('PARE', 256, 128, 480); t('ESCOLA', 768, 128, 490); t('DEVAGAR', 256, 384, 490); t('SC-108', 256, 640, 480);
       const seta = (x, f) => { c.save(); c.translate(x, 384); c.fillRect(-11, -30, 22, 150); f(); c.restore(); }, pt = (...q) => { c.beginPath(); q.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](...p)); c.fill(); }; seta(600, () => pt([-38, -30], [38, -30], [0, -120])); seta(730, () => { c.fillRect(0, -30, 60, 22); pt([50, -62], [50, 24], [92, -19]); }); seta(860, () => { pt([-38, -30], [38, -30], [0, -120]); c.fillRect(0, 20, 48, 22); pt([44, -8], [44, 70], [82, 31]); }); }, { linear: 1 });
     const m = matPiso(T, 'decal', `
       int ty=int(vD.x+.5); float sd=vD.y; vec2 uv=vU.xy,sz=vU.zw,q=(uv-.5)*sz; float px=fwidth(q.x)+fwidth(q.y)+1e-4,al=0.; vec2 dt_=vD.zw,dn_=vec2(-vD.w,vD.z); vec3 vd=normalize(vWP-cameraPosition); vec2 vq=vec2(dot(vd.xz,dn_),dot(vd.xz,dt_))/max(-vd.y,.06); vec3 c=vec3(0.); gR=.9; vec4 a=vec4(texture(uPm,vec3(P*MS[8]+sd,8.)).rgb/MC[8]*vec3(.122,.119,.113),1.),b=texture(uPn,vec3(P*MS[8]+sd,8.)); float bx=max(abs(q.x)-sz.x*.5,abs(q.y)-sz.y*.5),ru=(n3.a-.5)*.09+(texture2D(uNoise,P*.5).r-.5)*.09;
@@ -234,11 +236,13 @@ export class Decalques {
       else if(ty==2){ al=step(bx,0.); float lod=1.-smoothstep(.010,.034,px),pt=.055,bw=.021; float ys=(q.y+.5)/pt,fy=fract(ys)*pt,quadro=smoothstep(-.052,-.046,bx),bar=step(fy,bw); // barras de ferro com o vão fundo: segue o olhar até a lateral da barra seguinte ou o fundo
         float s0=vq.y>0.?pt-fy:fy-bw,dep=s0/max(abs(vq.y),.02); vec3 aco=vec3(.155,.128,.102)*(.7+.6*n3.r); aco=mix(aco,vec3(.17,.082,.038),.65*smoothstep(.42,.68,n3.a)); vec3 fundo=mix(aco*.42*exp(-dep*28.),vec3(.010,.009,.007),smoothstep(.05,.07,dep)); float topo=max(bar,quadro); topo=max(topo,step(abs(q.x),.012)); c=mix(aco*.42,mix(fundo,aco,topo),lod); gR=mix(.95,.55,topo); gB=dt_*(bar*(1.-quadro)*(fy/bw-.5)*.9*lod); c=mix(c,vec3(.19,.16,.115),smoothstep(-.10,-.02,bx+ru*.8)*.55); }
       else if(ty==3){ float d=length(q/sz)*2.+(n3.r-.5)*.8+(texture2D(uNoise,P*.45).r-.5)*.7; al=(1.-smoothstep(.25,.95,d))*.62; c=vec3(.016,.015,.014); gR=.42; float go=texture2D(tC,P*.8+sd).b*(1.-smoothstep(.6,1.1,length(q/sz)*2.)); al=max(al,go*.6); }
-      else if(ty>=4&&ty<=9){ vec2 o=ty<7?vec2(float(ty-4)*.5,.5):vec2(.5225+float(ty-7)*.127,0.); if(ty==6) o=vec2(0.); vec2 s=ty<7?vec2(.5,.5):vec2(.127,.5); float t=texture2D(tT,o+vec2(uv.x,uv.y)*s).r; float w=n3.r*.45+b.a*.55+.22*nz.a; al=t*smoothstep(.50,.60,w+.12)*.9; c=vec3(.66,.655,.63)*(.8+.3*n3.a); gR=.7; }
+      else if(ty>=4&&ty<=9){ vec2 o=ty<7?vec2(float(ty-4)*.5,.5):vec2(.5225+float(ty-7)*.127,0.); if(ty==6) o=vec2(0.); vec2 s=ty<7?vec2(.5,.5):vec2(.127,.5); o+=uv*s; float t=texture2D(tT,vec2(o.x,(o.y*2.+1.)/3.)).r; float w=n3.r*.45+b.a*.55+.22*nz.a; al=t*smoothstep(.50,.60,w+.12)*.9; c=vec3(.66,.655,.63)*(.8+.3*n3.a); gR=.7; }
       else if(ty==10){ float d=bx; al=1.-smoothstep(-.004,px,d); float ab=smoothstep(-.035,-.03,d); c=texture(uPm,vec3(P*.7+sd,0.)).rgb/MC[0]*mix(.27,.19,ab)*(.8+.4*fract(sd*3.3)); c=mix(c,vec3(.02),smoothstep(-.046,-.040,d)*(1.-smoothstep(-.034,-.030,d))); float al2=step(length(q-vec2(0.,sz.y*.28)),.022); c=mix(c,vec3(.02),al2); gR=.85; }
       else if(ty==11){ float r1=min(abs(q.x-.72*sz.x*.5),abs(q.x+.72*sz.x*.5)); al=(1.-smoothstep(.05,.10,r1))*smoothstep(0.,.25,uv.y)*smoothstep(1.,.6,uv.y)*.34*smoothstep(.3,.6,n3.a+.2); c=vec3(.022,.020,.018); gR=.8; }
+      else if(ty==14){ float t=texture2D(tT,vec2(uv.x*.5,uv.y/3.)).r,w=n3.r*.45+b.a*.55+.22*nz.a; al=t*smoothstep(.46,.58,w+.12)*.9; c=vec3(.66,.655,.63)*(.8+.3*n3.a); gR=.7; }
+      else if(ty==13){ vec2 h=q/(sz*.4); float r=length(h)+(n3.a-.5)*.5+(texture2D(uNoise,P*.9+sd).r-.5)*.45; al=1.-smoothstep(.98,1.02+px*2.,r); vec4 br=texture(uPm,vec3(P*.9+sd,7.)),bn=texture(uPn,vec3(P*.9+sd,7.)); c=br.rgb*mix(vec3(.50,.43,.34),vec3(.62,.54,.43),n3.r)*mix(1.,bn.b,.9); float pa=smoothstep(.58,.92,r); c=mix(c,vec3(.040,.037,.033)*(.6+.9*b.a),pa); vec2 rd=(dn_*h.x+dt_*h.y)/max(length(h),.01); gB=(bn.xy*2.-1.)*1.6*(1.-pa)-rd*pa*(1.-smoothstep(.94,1.,r))*.9; gR=.95; } // buraco: capa quebrada na borda e brita no fundo
       else { al=1.-smoothstep(-.03,0.,bx); c=vec3(.10,.16,.42)*(.8+.4*n3.r); gR=.7; }
-      al*=1.-smoothstep(120.,220.,cd); if(al<.01) discard; pud=0.; diffuseColor=vec4(c,al);`, { m: { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }, u: { tT: { value: tx } }, vp: 'attribute vec4 aU; attribute vec4 aD; varying vec4 vU; flat varying vec4 vD;', vb: 'vU=aU; vD=aD;', fp: `varying vec4 vU; flat varying vec4 vD; uniform sampler2D tT;
+      al*=1.-smoothstep(120.,220.,cd); if(al<.01) discard; pud=ty==13?1.-smoothstep(.45,.8,length(q/sz)*2.):0.; diffuseColor=vec4(c,al);`, { m: { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }, u: { tT: { value: tx } }, vp: 'attribute vec4 aU; attribute vec4 aD; varying vec4 vU; flat varying vec4 vD;', vb: 'vU=aU; vD=aD;', fp: `varying vec4 vU; flat varying vec4 vD; uniform sampler2D tT;
 float hB(vec2 q){ float r=length(q),an=atan(q.y,q.x); float a=max(smoothstep(.30,.42,abs(fract(r*15.)-.5)),smoothstep(.36,.44,abs(fract(an*3.8197)-.5))*step(r,.225)*step(.07,r)); a=max(a,step(r,.05)); return a*.006*step(r,.262)+.006*smoothstep(.262,.270,r)-.03*smoothstep(.283,.288,r)*(1.-smoothstep(.298,.303,r))+.004*smoothstep(.300,.306,r); }` });
     const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.matrixAutoUpdate = false; o.frustumCulled = false; o.renderOrder = 1.5; return o;
   }

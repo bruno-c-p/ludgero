@@ -56,6 +56,7 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 | `world.js` | terreno, ruas, rio, colisão |
 | `beira.js` | rio: água com reflexo das margens, bambuzal e mato do barranco, lado da Henrique Hobold sem calçada |
 | `piso.js` | asfalto, lajota, calçada de cada dono, meio-fio, rampas, bueiros e pintura |
+| `pista.js` | relevo da pista: curva lisa por cima do terreno, caimento, remendo, buraco, e a malha fina da rua de perto |
 | `mobiliario.js` | placas, lixeiras, cestos, pontos de ônibus, bancos, padrões de luz e enfeite dos postes |
 | `buildings.js`, `landmarks.js` | prédios comuns; igreja, pórtico, Morro da Cruz e outros pontos |
 | `noite.js` | luz dos postes e faróis, clarão das lâmpadas, vista que se acostuma ao escuro |
@@ -101,6 +102,7 @@ O relevo e o satélite são baixados na primeira vez. As releases antigas do Ove
 | `q.py`, `sat.py`, `dem.py` | baixa o mapa; baixa o satélite; lê o relevo |
 | `build.py` | gera terreno, ruas, prédios e textura do solo |
 | `margem.py` | leito, barranco, nível e linha d'água do rio, por cima do que `build.py` gravou |
+| `perfil_ruas.py` | alisa o perfil de todas as ruas juntas em `height.bin` e acerta a chegada das pontes; roda depois do `margem.py` |
 | `avatares.py` | empacota os avatares e movimentos Rocketbox (MIT) em `game/gente`; precisa dos GLB e de node |
 | `vaca.py` | gera a vaca |
 

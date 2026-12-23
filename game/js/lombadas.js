@@ -1,6 +1,6 @@
 // Lombadas e travessias elevadas com relevo de verdade: a roda sobe, o pé sobe e o trânsito reduz.
 // Onde só a placa aparece, a lombada fica perto dela (placa: 1 = lugar deduzido pela placa).
-import { THREE, std, canvasTex, clamp } from './core.js'; import { W, H, along } from './world.js';
+import { THREE, std, canvasTex, clamp } from './core.js'; import { W, H, along } from './world.js'; import { pista } from './pista.js';
 const LISTA = [ // [x, z, tipo, rua, opções]; l = lombada, t = travessia branca, a = travessia amarela; duas = as duas pistas da avenida
   [-45.7, 201.4, 'l', 'Hobold', { semPlaca: 1 }], [-266.5, 981.5, 'l', 'Duque de Caxias'], [-267.7, 1042.2, 'l', 'Duque de Caxias'], [-187, -272, 'l', 'Trombock'],
   [167.8, -152.8, 'a', 'Nicolau', { duas: 1 }], [208, -196.5, 'a', 'Nicolau', { duas: 1 }], [-255.8, 64.9, 't', 'Ponte Adolfo'], [-386.3, 192.6, 't', 'Wessler'],
@@ -29,7 +29,7 @@ const PINTA = {
 export function montaLombadas(scene) {
   for (const t of ['l', 't', 'a']) {
     const L = lombadas.filter(l => l.t === t); if (!L.length) continue; const p = [], n = [], uv = [], ix = []; for (const l of L) {
-      const nu = t === 'l' ? 12 : 20, nv = Math.max(4, Math.ceil(l.hw * 2 / .7)), o = p.length / 3, passo = t === 'l' ? 1 : .9, rep = Math.max(1, Math.round(l.hw * 2 / passo)), y = (x, z) => H(x, z) + .062 + relevo(x, z), M = l.M;
+      const nu = t === 'l' ? 12 : 20, nv = Math.max(4, Math.ceil(l.hw * 2 / .7)), o = p.length / 3, passo = t === 'l' ? 1 : .9, rep = Math.max(1, Math.round(l.hw * 2 / passo)), y = (x, z) => H(x, z) + .062 + relevo(x, z) + pista(x, z), M = l.M;
       for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv + 2; j++) { const u = -M + 2 * M * i / nu, v = j === 0 ? -l.hw : j === nv + 2 ? l.hw : (-l.hw + BORDA) + (l.hw - BORDA) * 2 * (j - 1) / nv, x = l.x + l.tx * u - l.tz * v, z = l.z + l.tz * u + l.tx * v; p.push(x, y(x, z), z); const e = .08, a = y(x - e, z) - y(x + e, z), b = y(x, z - e) - y(x, z + e), k = Math.hypot(a, 2 * e, b); n.push(a / k, 2 * e / k, b / k); uv.push((v / l.hw + 1) / 2 * rep, i / nu); }
       const w = nv + 3; for (let i = 0; i < nu; i++) for (let j = 0; j < w - 1; j++) { const a = o + i * w + j, b = a + 1, c = a + w, d = c + 1; ix.push(a, b, c, b, d, c); }
     }

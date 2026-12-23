@@ -30,7 +30,7 @@ export const TIPOS = {
   // scooter elétrica: zumbido do motor no cubo, que sobe com a velocidade, e um fio agudo do controlador quando puxa. Parada, silêncio
   eletrica: { cil: 1, amp: [1], desl: [0], cano: [3, 3], larg: .1, corte: [900, 0, 0], tique: [0, 3000], sopro: 0, ronco: [120, 0], bico: [900, 0], rasga: 0, eletrica: 1 },
   // Hilux: 3.0 turbodiesel de injeção direta. Pulsos cheios e curtos com a batida seca da combustão (bate: [volume, Hz]), giro baixo, abafador grande e o assobio da turbina (turbina: volume) que cresce com o pé embaixo
-  hilux: { cil: 4, amp: [1, .93, .97, .90], desl: [0, .003, -.002, .004], cano: [8.4, 9.3], larg: .085, corte: [470, 1050, .17], tique: [.12, 2050], sopro: .05, ronco: [78, 8], bico: [360, 4], rasga: .7, bate: [.55, 1450], turbina: .022 },
+  hilux: { cil: 4, amp: [1, .93, .97, .90], desl: [0, .003, -.002, .004], cano: [8.4, 9.3], larg: .085, corte: [470, 1050, .17], tique: [.12, 2050], sopro: .05, ronco: [78, 8], bico: [360, 4], rasga: .7, bate: [.5, 1450], turbina: .022 },
   grande: { cil: 4, amp: [1, .9, .96, .86], desl: [0, .006, -.004, .008], cano: [9.5, 11], larg: .1, corte: [380, 700, .14], tique: [.13, 1300], sopro: .05, ronco: [72, 8], bico: [300, 3], rasga: .6 },
 };
 export class Motor {
@@ -92,7 +92,7 @@ export class Motor {
       const giro = Math.min(1.3, rpm / 4500), vent = this.ven.p(w) * T.sopro * giro ** 1.6 * 1.1; this.fv += rpm / 60 * 15.7 / sr; const apito = Math.sin(TAU * this.fv) * T.sopro * .1 * giro;
       const adm = this.adm.p(w) * envs * c * .5, gas = this.gas2.p(this.gas.p(w)) * envs * (.3 + .5 * c);
       let y = esc + tq + vent + apito + adm + gas;
-      if (T.bate) y += (this.b1.p(estalo) + this.b2.p(estalo) * .55) * T.bate[0];
+      if (T.bate) y += (this.b1.p(estalo) + this.b2.p(estalo) * .55) * T.bate[0] * 14;
       if (T.turbina) { this.sp += (Math.min(1, rpm / 2600) * (.12 + .88 * c) - this.sp) * (c > this.sp ? 2.2 : 3.5) / sr; this.ft += (2300 + 5200 * this.sp) / sr; if (this.ft >= 1) this.ft -= 1; y += Math.sin(TAU * this.ft) * T.turbina * this.sp * this.sp; }
       if (arr > 0) {                                                                           // motor de arranque: engrenagem gemendo e o sopro da compressão
         this.fa += fc * 130 * 2 / sr * (1 + (this.r() - .5) * .5); const d = this.fa % 1, serra = d * 2 - 1;

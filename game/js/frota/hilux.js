@@ -7,7 +7,7 @@ export default {
     // picape de trabalho: alta, pesada, mola de curso longo, tração nas quatro com marcha curta. O turbo demora a encher
     jeito: { peso: .54, mola: 46, amort: 4.4, curso: .14, mergulho: 1.4, rola: 1.35, treme: .95, cg: .7, freio: .8, volante: .74, inercia: 1.22, vao: .21, piso: 1.28, resiste: 2, quatro: .4, morro: .35, marchas: [4.31, 2.33, 1.44, 1, .79], torque: [.9, 1, .95, .8, .55], folga: 1.06, cambio: .22, turbo: { ganho: .2, atraso: .5 } },
     gl: [-.83, 1.5], sg: [-.80, .70], cacamba: { x: .735, z0: -2.418, z1: -.870, y: .842, borda: 1.30, roda: [.555, 1.067, -1.7725, -.9125], cabine: 1.05, capo: 1.2 },
-    farol: [.96, 2.42, .62], lanterna: [1.02, -2.60, .80],
+    
     idade: .45, cols: Object.values(CORES), metal: ['prata', 'chumbo', 'preto', 'bege', 'vermelho', 'azul'].map(k => CORES[k]),
   },
   lugares: [{ ...senta(.375, .51), volante: [.375, 1.195, .990, .192] }, senta(-.375, .51), ...[.36, -.36].map(x => senta(x, -.44, { quadril: .775, costas: .22, curva: .50, pe: [.10, .600, .50, 0] }))],

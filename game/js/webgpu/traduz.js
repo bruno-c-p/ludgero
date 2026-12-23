@@ -50,7 +50,9 @@ const SAMP = /^([iu]?)sampler(2D|3D|Cube|2DArray)(Shadow)?$/, dim = { '2D': '2d'
 const tz = m => m[3] ? '_tz' : '_t'; // textura de sombra leva outro fim de nome: o naga perde o tipo dela dentro das funções, e wgsl() repõe
 // o naga copia cada tabela constante para dentro da função a cada ponto da tela; aqui o índice volta a ler a tabela direto
 const tabelas = t => { const T = new Map(); t = t.replace(/^\s*var (\w+): array<.*> = (\w+);\n/gm, (l, v, c) => t.includes(`const ${c}: array<`) ? (T.set(v, c), '') : l); for (const [v, c] of T) t = t.replace(new RegExp(`\\b${v}\\b`, 'g'), c); return t; };
-export const wgsl = t => 'diagnostic(off,derivative_uniformity);\n' + tabelas(t).replace(/(\b\w+_tz\w*): texture_(2d_array|2d|cube)<f32>/g, '$1: texture_depth_$2');
+// struct dentro do bloco de uniformes: o WGSL pede começo e tamanho múltiplos de 16, como o std140 que o three preenche. O Chrome perdoa, o Safari recusa o programa
+const alinha = t => t.replace(/^struct (?!Bloco_?\b|VertexOutput\b|FragmentOutput\b)(\w+) \{\n(\s*)(?=\w+:)/gm, 'struct $1 {\n$2@align(16) ');
+export const wgsl = t => 'diagnostic(off,derivative_uniformity);\n' + alinha(tabelas(t)).replace(/(\b\w+_tz\w*): texture_(2d_array|2d|cube)<f32>/g, '$1: texture_depth_$2');
 const LEITURA = new Set(['texture', 'textureLod', 'textureGrad', 'texelFetch', 'textureSize', 'textureProj', 'textureProjLod', 'textureOffset', 'textureLodOffset', 'texelFetchOffset', 'textureGradOffset']);
 function estagio(D, vs, P) {
   const S = new Map(D.filter(d => d.q === 'struct').map(d => [d.n, d])), C = new Map(D.filter(d => d.q === 'const').map(d => [d.n, d])), out = ['#version 450'], G = new Map(), bl = [], B = P[vs ? 'v' : 'f'] = { tam: 0, u: [] }, bools = new Set(), LS = new Set();

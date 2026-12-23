@@ -37,7 +37,7 @@ export function rodaDe({ r, aro, larg, k, pf, furo, mat = 'roda', prof = .012, c
 }
 
 export function serie(C) {
-  const { forma, EIXO, ARCO } = C, { S } = forma, L2 = C.comp / 2 + .12, topo = C.alt + .06;
+  const { forma, EIXO, ARCO } = C, { S } = forma, L2 = C.comp / 2 + .12, topo = C.alt + .06, XM = Math.max(.98, C.larg + .06);
   const lat = (z, y, s = 1) => S.raio([s * 1.3, y, z], [-s, 0, 0]), fr = (x, y) => S.raio([x, y, L2 + .3], [0, 0, -1]), tr = (x, y) => S.raio([x, y, -L2 - .3], [0, 0, 1]), ci = (x, z) => S.raio([x, topo + .4, z], [0, -1, 0]);
   const arcos = [ARCO.d, ARCO.t].map(a => p => Math.max(p[1] > a.y ? arcoD(a, p[2], p[1]) : Math.abs(p[2] - a.z) - a.r, .45 - AB(p)));
   const barriga = p => p[1] - C.barriga(p[2]);
@@ -45,16 +45,16 @@ export function serie(C) {
   function carro(nivel = 0) {
     const k = [1, .5, .2][nivel], O = new Pc.Obra(), R = n => Math.max(4, Math.round(n * k)), fino = nivel === 0, med = nivel < 2;
     const linhas = med ? [...vidros, ...paineis, ...furos, ...zonas.map(z => z[0]), ...arcos, ...(C.vincos || []), ...arcos.flatMap(f => [p => f(p) - .02, p => f(p) - .05])] : [...vidros, ...furos, ...zonas.map(z => z[0]), ...arcos], finos = [...furos, ...zonas.map(z => z[0]), ...(C.finos || [])];
-    let inteiro = g.pele(S, [-.98, .16, -L2], [.98, topo, L2], [.038, .060, .115][nivel]);
+    let inteiro = g.pele(S, [-XM, .16, -L2], [XM, topo, L2], [.038, .060, .115][nivel]);
     inteiro = g.refina(inteiro, S, (p, _, l) => l > [.013, .030, .075][nivel] && linhas.some(f => Math.abs(f(p)) < l * .6), med ? 3 : 1); if (med) inteiro = g.refina(inteiro, S, (p, _, l) => l > (fino ? .0055 : .016) && finos.some(f => Math.abs(f(p)) < l * .6), 2);
     inteiro = g.corta(inteiro, S, barriga)[1]; if (C.fora) inteiro = g.corta(inteiro, S, C.fora)[1]; for (const v of inteiro.V) v.c = 0;
     const porZona = l => { const M = l.map(q => zonas.find(z => z[0](q.p) < .001)?.[1] || 'dobra'), i0 = M.findIndex((m, i) => m !== M[(i + M.length - 1) % M.length]); if (i0 < 0) return [[M[0], l]]; const n = l.length, o = []; for (let j = 0; j < (l.fechado ? n : n - 1); j++) { const i = l.fechado ? (i0 + j) % n : j, r = o.at(-1), q = l[(i + 1) % n]; if (r && r[0] === M[i]) r[1].push(q); else o.push([M[i], [l[i], q]]); } return o; }; // a dobra da chapa tem a cor da zona: plástico no para-choque, tinta no resto
     let m = inteiro; for (const f of [...arcos, ...vidros, ...furos]) m = g.corta(m, S, f)[1];
     const vao = (x, f, l) => { const [a, r] = g.corta(x, S, p => f(p) + l); return [a, g.corta(r, S, p => f(p) - l)[1]]; }; let pecas = [m]; const meio = C.vao || .0030;
-    if (med) for (const f of paineis) pecas = pecas.flatMap(q => vao(q, f, meio)).filter(q => q.T.length);
+    if (med) for (const f of paineis) pecas = pecas.flatMap(q => vao(q, f, f.meio || meio)).filter(q => q.T.length);
     for (const q0 of pecas) { let q = q0; for (const [f, mat] of zonas) { const [a, r] = g.corta(q, S, f); O.poe(mat, a); q = r; } O.poe('pintura', q); if (med) for (const l of g.bordas(q0, v => v.c)) for (const [mat, r] of porZona(l)) O.poe(mat, g.dobra(r, .013, .0024)); }
     // casca de dentro
-    let c = g.refina(g.pele(S, [-.98, .16, -L2], [.98, topo, L2], [.062, .085, .125][nivel]), S, (p, _, l) => l > .034 && vidros.some(f => Math.abs(f(p)) < l * .6), med ? 1 : 0), zc = p => p[2] + forma.recuoBrisa(p[0]);
+    let c = g.refina(g.pele(S, [-XM, .16, -L2], [XM, topo, L2], [.062, .085, .125][nivel]), S, (p, _, l) => l > .034 && vidros.some(f => Math.abs(f(p)) < l * .6), med ? 1 : 0), zc = p => p[2] + forma.recuoBrisa(p[0]);
     c = g.corta(c, S, p => Math.max(C.barriga(p[2]) + .012 - p[1], p[1] < C.cintura ? p[2] - C.fogo : zc(p) - forma.brisa(C.cintura - .02) - .03, C.costas(p[1]) - p[2]))[0]; for (const f of [...vidros, ...arcos]) c = g.corta(c, S, p => f(p) - .003)[1];
     const [cima, baixo] = g.corta(c, S, p => C.cintura + .035 - p[1]).map(x => g.afunda(x, med ? -.026 : -.05)); const emb = (o, e, r) => emblema(o, e, r, fino, R), T = { O, k, R, fino, med, nivel, inteiro, S, C, lat, fr, tr, ci, forma, EIXO, ARCO, emb };
     let por = {}; if (!fino || !C.dentro) O.poe('forro', cima).poe('painel', baixo, g.poe(g.bloco(C.larg - .20, .12, .14, .04, 2), g.M4([0, C.cintura - .14, C.fogo - .32])), g.poe(g.bloco(C.larg - .16, .30, .01, .008, 1), g.M4([0, C.cintura - .33, C.fogo - .12]))); else por = C.dentro({ ...T, cima, baixo });
@@ -103,6 +103,9 @@ export function lamina(T, { frente = 1, y, ang = .95, fora = .02, pf, mat, zc = 
 // friso de lado a lado, dos dois lados do carro. ys = altura fixa ou função de z
 export function friso(T, z0, z1, ys, pf, mat, { d = 0, n = 40, um } = {}) { const Y = typeof ys === 'function' ? ys : () => ys; for (const s of um ? [um] : [1, -1]) { const l = g.lin(T.R(n), z0, z1).map(z => T.lat(z, Y(z), s)).filter(Boolean).map(q => ({ p: add(q.p, q.n, d), n: q.n })); T.O.poe(mat, g.varre(l, pf.map(a => [a[0] * s, a[1]]))); } }
 export const perfilFriso = (h, e, r = .3) => [[-h, -.003], [-h, e * .5], [-h * (1 - r), e], [h * (1 - r), e], [h, e * .5], [h, -.003]];
+// faixa pintada na lateral, dos dois lados: P em (z, y), h meia-altura
+export function faixa(T, P, h, mat, { e = .0022, passo = .035, lado } = {}) { const l0 = []; for (let i = 0; i < P.length - 1; i++) { const [a, b] = [P[i], P[i + 1]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / (T.fino ? passo : .16))); for (let j = i ? 1 : 0; j <= n; j++) l0.push([mix(a[0], b[0], j / n), mix(a[1], b[1], j / n)]); }
+  for (const s of lado ? [lado] : [1, -1]) { const l = l0.map(([z, y]) => T.lat(z, y, s)).filter(Boolean).map(q => ({ p: add(q.p, q.n, e), n: q.n })); if (l.length > 1) T.O.poe(mat, g.varre(l, [[-h * s, 0], [h * s, 0]], { aberto: 1 })); } }
 export function espelhos(T, { c, w = .085, h = .050, f = .032, base, giro = .16, mat = 'plastico', r = .018, haste = .013, aro }) { const { O, fino, med } = T; for (const s of [1, -1]) { const p = [s * c[0], c[1], c[2]], M = g.M4(p, [0, s * giro, 0]), b = T.lat(base[0], base[1], s); O.poe(mat, g.poe(g.bloco(w, h, f, r, fino ? 5 : 1), M)); if (med) O.poe('espelho', g.poe(Pc.chapa(w * 1.76, h * 1.62, [0, 0, -f - .0005], [0, 0, -1]), M)).poe(aro || mat, Pc.tubo([add(b.p, b.n, -.006), g.mix3(b.p, [p[0] - s * w * .7, p[1] - h * .4, p[2]], .55), [p[0] - s * w * .6, p[1] - h * .35, p[2]]], haste), Pc.aponta(g.bloco(.010, .030, .036, .009, 3), b.p, b.n)); } }
 // maçaneta. tipo 'puxa' = concha com aba; 'barra' = barra em cima de dois pés
 export function macaneta(T, z, y, { w = .060, h = .013, tipo = 'puxa', mat = 'preto', fundo = 'preto' } = {}) { const { O, fino } = T; for (const s of [1, -1]) { const a = T.lat(z, y, s), P = (m, q = [0, 0, 0], d = 0) => Pc.aponta(m, add(add(a.p, a.n, d), q), a.n);

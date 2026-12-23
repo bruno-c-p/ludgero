@@ -5,6 +5,8 @@
 **Visual**
 - Borrão de movimento de verdade, sombra de contato debaixo de pneu e sapato, reflexo do que está na tela em vidro, lataria, água e rua molhada, feixe de sol no ar e vista que se acostuma ao claro e ao escuro. `?sem=contato,reflexo,ar,borrao,olho` desliga cada um.
 - Os quadros se juntam no tempo no computador: borda, fio e folha não piscam. `?junta=0` volta ao jeito antigo.
+- Gente de perto: cabelo e barba com fio e volume, olho com brilho e cor própria, pele com poro, e rosto que sorri, franze a testa, aperta os olhos no sol e mexe a boca quando fala.
+- Quem dirige fecha os dedos em volta do volante, com o polegar ao longo do aro.
 
 **Celular**
 - `?teste` no endereço mede o jogo no celular sozinho e mostra o resultado num quadro.

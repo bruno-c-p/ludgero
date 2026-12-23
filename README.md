@@ -2,7 +2,9 @@
 
 <img src="game/img/capa.webp" alt="Capa do GTA São Ludgero" width="420">
 
-Mundo aberto 3D no navegador, feito em cima do mapa real de São Ludgero (SC). Ruas, prédios, rio e relevo vêm de dados reais. É um sandbox livre: anda, dirige e explora. Tem polícia, trânsito, moto e bicicleta. O que mudou em cada versão está no [CHANGELOG.md](CHANGELOG.md) e o padrão de estilo no [PADRAO.md](PADRAO.md).
+**[Jogar no navegador](https://gta-sao-ludgero.bruno-cardozo-pereira.workers.dev)**
+
+Mundo aberto 3D no navegador, feito em cima do mapa real de São Ludgero (SC). Ruas, prédios, rio e relevo vêm de dados reais. É um sandbox livre: anda, dirige e explora. Tem polícia, trânsito, carros e motos brasileiros, bicicleta e salas para jogar com os amigos. O que mudou em cada versão está no [CHANGELOG.md](CHANGELOG.md) e o padrão de estilo no [PADRAO.md](PADRAO.md).
 
 Projeto de fã, sem ligação com a Rockstar Games, a prefeitura ou qualquer empresa.
 

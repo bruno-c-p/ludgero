@@ -51,3 +51,7 @@ No gerador (`pipeline/frota/assa.js`, tabela `T`) escolha pelo nome, sem inventa
 - `borracha`, `plastico`, `preto`, `grade`, `pneu`: foscos, sem verniz.
 
 Para conferir, fotografe dentro do jogo, numa rua: num fundo vazio o cromado não tem o que refletir e sai branco.
+
+## Carro visto de dentro
+
+O jogo tem câmera de dentro, então o interior é visto a uns 30 cm. O padrão está no começo de `pipeline/frota/dentro.js` e os exemplos são `fusca_dentro.js` e `gol_dentro.js`: `carro(0)` devolve também `interior`, `volante`, `limpadores` e `vivo`, e `npm run assa` grava tudo no `.bin`. O jogo desenha a face dos relógios, os ponteiros, os espelhos e as gotas (`game/js/cabine.js`). Carro sem `vivo` abre a câmera do mesmo jeito, sem ponteiro nem espelho. Confere com `tests/foto.sh tests/cenarios/dentro.js saida.jpg`.

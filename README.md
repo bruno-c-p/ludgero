@@ -57,6 +57,7 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 | `buildings.js`, `landmarks.js` | prédios comuns; igreja, pórtico, Morro da Cruz e outros pontos |
 | `noite.js` | luz dos postes e faróis, clarão das lâmpadas, vista que se acostuma ao escuro |
 | `veg.js`, `sky.js`, `post.js`, `fx.js` | vegetação, céu e hora do dia, pós-processamento, partículas e chuva |
+| `cabine.js` | câmera de dentro: cabeça, painel com ponteiros, retrovisores, gotas no vidro; capacete em duas rodas |
 | `corpo.js` | corpo de quem anda: bate e pisa na malha desenhada; também a vista livre da câmera |
 | `chars.js`, `player.js` | corpos e animação; jogador |
 | `passo.js` | peso do corpo: disparada, pulo, pés presos no chão, arrancada, freada e curva |

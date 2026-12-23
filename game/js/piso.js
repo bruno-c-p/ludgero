@@ -163,6 +163,8 @@ export function materiais(T) {
     vec2 f=cmp(P); float e=f.x; escR(24,P); gB=(mB.xy*2.-1.)*1.; vec3 c=rel(24)*vec3(.23,.165,.105)*mix(1.,mB.b,.7)*(.8+.45*nz.r); float l=dot(c,vec3(.33)); c=mix(vec3(l),c,.72); vec4 br=texture(uPm,vec3(P*.5,7.)); float pd=smoothstep(.42,.62,n3.r*.6+nz.a*.45); c=mix(c,br.rgb*.42*vec3(1.,.95,.86),pd*.65*dt); gB+=(texture(uPn,vec3(P*.5,7.)).xy*2.-1.)*pd*.7*dt;
     float tr=exp(-pow((e+1.15)/.40,2.))+exp(-pow((e+2.6)/.40,2.)); c*=1.+.13*tr*(.5+n3.r); gK*=1.-.4*tr;
     float gr=smoothstep(.50,.68,smoothstep(-.9,.05,e)*.62+n3.r*.45)+.75*smoothstep(-.35,.1,.3-abs(e+1.9))*smoothstep(.55,.70,n3.r*.6+nz.r*.45)*step(e,-1.); gr=clamp(gr*(1.-tr*.8),0.,1.); c=mix(c,capim(P)*(.7+.5*nz.r),gr*.9); gR=.97; pud=tr*smoothstep(.45,.62,nz.g*.5+n3.r*.5); diffuseColor.rgb=c*vec3(1.,.96,.89)*.86;`);
+  // acostamento de areia batida, com pedrisco e marca de pneu ao comprido
+  M.acost = matPiso(T, 'acost', `escR(24,P); gB=mB.xy*2.-1.; vec3 c=mix(vec3(dot(rel(24),vec3(.33))),rel(24),.6)*vec3(.50,.365,.25)*mix(1.,mB.b,.7)*(.82+.3*nz.r); vec4 br=texture(uPm,vec3(P*.5,7.)); float pd=smoothstep(.50,.66,n3.r*.6+nz.a*.42); c=mix(c,br.rgb*.55*vec3(1.,.90,.74),pd*.35*dt); gR=.97; pud=smoothstep(.55,.66,nz.g*.5+n3.r*.5); diffuseColor.rgb=c;`);
   // calçada: cada dono fez do seu jeito
   M.side = matPiso(T, 'side', `
     float v=vS.y,pn=max(vB.y,1.),ui=clamp(floor(vS.x*2.),0.,pn-1.),bz=floor(vB.x+.5); ivec2 it=ivec2(int(mod(bz+ui,1024.)),int((bz+ui)/1024.)); vec4 L=texelFetch(uLt,it,0); float fx=fract(vS.x*2.),uo=clamp(ui+(fx<.5?-1.:1.),0.,pn-1.); vec4 L2=texelFetch(uLt,ivec2(int(mod(bz+uo,1024.)),int((bz+uo)/1024.)),0); int ty=int(L.r*255.+.5); float sd=floor(L.g*255.+.5),tn=L.b;

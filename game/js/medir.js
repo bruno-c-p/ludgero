@@ -4,7 +4,7 @@
 const CENAS = [['praca dia', 41, 48, -.84, 15], ['praca noite', 41, 48, -.84, 22], ['avenida dia', 60, -85, 2, 15], ['avenida noite', 60, -85, 2, 22], ['semaforo dia', -42, -140, -2.1, 15], ['semaforo noite', -42, -140, -2.1, 22]];
 export async function medir(T, frame, carga) {
   const { R, sky, post, P, I, THREE } = T, sc = T.G.sc, gl = R.getContext(), qs = new URLSearchParams(location.search), N = +qs.get('n') || 40, px = new Uint8Array(4), S = { carga, tela: [T.G.rw, T.G.rh], placa: gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL || gl.RENDERER), cenas: {} };
-  const quer = n => !qs.has('cena') || n.includes(qs.get('cena')); // ?cena=noite mede só as que têm esse nome
+  const quer = n => !qs.has('cena') || n.includes(qs.get('cena')); // ?cena=noite mede só as que têm esse nome; ?cortes mede só os cortes do programa dos materiais
   const caixa = document.createElement('pre'); caixa.style.cssText = 'position:fixed;left:0;top:0;z-index:99;background:#000c;color:#fff;font:12px monospace;padding:8px;max-height:100vh;overflow:auto'; document.body.append(caixa);
   const respira = () => new Promise(r => setTimeout(r, 0)), espera = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px), med = a => +[...a].sort((x, y) => x - y)[a.length >> 1].toFixed(2), p95 = a => +[...a].sort((x, y) => x - y)[a.length * .95 | 0].toFixed(2);
   const roda = async (fn, n = N) => { const js = [], tudo = []; for (let i = 0; i < Math.min(6, N); i++) fn(); espera(); for (let i = 0; i < n; i++) { const t = performance.now(); fn(); const a = performance.now(); espera(); tudo.push(performance.now() - t); js.push(a - t); if (i % 10 === 9) await respira(); } return { tudo: med(tudo), p95: p95(tudo), js: med(js) }; };
@@ -13,6 +13,14 @@ export async function medir(T, frame, carga) {
   const chave = o => { const m = Array.isArray(o.material) ? o.material[0] : o.material; return (m.customProgramCacheKey?.() || '').slice(1); }; // o jogo põe um k na frente do nome
   const luz = R.shadowMap, rt = post.rt, msaa0 = rt.samples, w = post.w, h = post.h, passe = post.pass.bind(post), msaa = n => { rt.samples = n; rt.dispose(); };
   let amb, fa, po;
+  // corta um pedaço do programa dos materiais, para saber quanto cada conta por ponto da tela custa. f(texto, nome do material) devolve o texto novo
+  const entre = (t, a, b, novo = '') => { const i = t.indexOf(a), j = t.indexOf(b, i); return i < 0 || j < 0 ? t : t.slice(0, i + a.length) + '\n' + novo + '\n' + t.slice(j); }, inc = n => `#include <${n}>`;
+  const corta = (nome, f) => { let l; return [() => { l = new Map(); let n = 0; sc.traverse(o => { for (const m of [o.material].flat()) { if (!m?.customProgramCacheKey || l.has(m) || !/^k/.test(m.customProgramCacheKey() || '')) continue; const a = m.onBeforeCompile, b = m.customProgramCacheKey, k = b.call(m).slice(1); l.set(m, [a, b]); m.onBeforeCompile = (s, r) => { a.call(m, s, r); const t = f(s.fragmentShader, k); if (t !== s.fragmentShader) n++; s.fragmentShader = t; }; m.customProgramCacheKey = () => b.call(m) + nome; m.needsUpdate = true; } }); T.desenha(); S.cortes = { ...S.cortes, [nome]: n }; }, () => { for (const [m, [a, b]] of l) { m.onBeforeCompile = a; m.customProgramCacheKey = b; m.needsUpdate = true; } T.desenha(); }]; };
+  const semSol = THREE.ShaderChunk.lights_fragment_begin.replaceAll('RE_Direct( directLight', 'NADA_( directLight'), CORTES = {
+    'corta postes': t => t.replace('if(acende>0.&&q_.x>0.', 'if(false&&q_.x>0.'), 'corta farois': t => t.replace('for(int i=0;i<10;i++){ if(i>=uFaN) break;', 'for(int i=0;i<0;i++){'),
+    'corta sol': t => t.replace(inc('lights_fragment_begin'), '#define NADA_(a,b,c,d,e,f,g)\n' + semSol), 'corta ambiente': t => t.replace(inc('lights_fragment_maps'), '').replace(inc('lights_fragment_end'), ''), 'corta nevoa': t => t.replace('gl_FragColor.rgb=atmos(gl_FragColor.rgb,vWP);', ''),
+    ...Object.fromEntries([['vitrines', /^bld(?!L)/], ['paredes', /^bldL/], ['ruas', /^p_/], ['terreno', /^terr/], ['tudo', /^(bld|p_|terr)/]].map(([n, re]) => ['so luz ' + n, (t, k) => re.test(k) ? [['color_fragment', 'alphamap_fragment'], ['roughnessmap_fragment', 'metalnessmap_fragment'], ['metalnessmap_fragment', 'normal_fragment_begin'], ['normal_fragment_maps', 'clearcoat_normal_fragment_begin']].reduce((t, [a, b]) => entre(t, inc(a), inc(b)), t).replace('totalEmissiveRadiance+=gEm;', '') : t])),
+  };
   const VAR = {
     'sem sombra nova': [() => { luz.autoUpdate = false; }, () => { luz.autoUpdate = true; }],
     'sem pos': [() => { post.pass = (m, ...a) => { if (m === post.mf) passe(m, ...a); }; }, () => { delete post.pass; }],
@@ -28,12 +36,13 @@ export async function medir(T, frame, carga) {
     'tela minima': [() => { post.size(w >> 3, h >> 3); }, () => { post.size(w, h); }], // sobra só processador, chamadas e vértices
     'cor lisa': [() => { sc.overrideMaterial = new THREE.MeshBasicMaterial({ color: 0x888888 }); }, () => { sc.overrideMaterial.dispose(); sc.overrideMaterial = null; }],
     ...Object.fromEntries([['predios', /^bld/], ['terreno', /^terr/], ['ruas', /^p_/], ['mato', /^(arv|capim|folha|imp|pcfol|pqtufo|caidas)/], ['gente', /^(avatar|chapeu)/], ['carros', /^(fusca|carro)/], ['agua', /^agua/], ['copas', /^(arv|imp|pcfol)/], ['capim', /^(capim|folha|pqtufo|caidas)/]].map(([n, re]) => ['sem ' + n, (() => { let v; return [() => { v = some(o => re.test(chave(o))); v[0](); }, () => v[1]()]; })()])),
+    ...(qs.has('cortes') ? Object.fromEntries(Object.entries(CORTES).map(([n, f]) => [n, corta(n, f)])) : {}),
   };
   const poe = (x, z, yaw, hora) => { sky.hour = hora; if (P.car) P.exit(1); P.x = x; P.z = z; P.y = T.WW.ground(x, z, T.WW.H(x, z) + 2); P.vx = P.vz = P.vy = 0; I.yaw = yaw; I.pitch = -.12; for (const k in T.keys) T.keys[k] = 0; for (let i = 0; i < 30; i++) frame(1 / 30); };
   T.resume(); T.ui.toggleMap(false);
   for (const [nome, x, z, yaw, hora] of CENAS) { if (!quer(nome)) continue;
     caixa.textContent = 'Medindo: ' + nome; poe(x, z, yaw, hora); const c = S.cenas[nome] = {}; c.jogo = await roda(() => frame(1 / 60)); c.chamadas = so(); c.desenho = await roda(T.desenha);
-    if (!qs.has('rapido')) for (const v in VAR) { VAR[v][0](); c[v] = await roda(T.desenha, Math.max(1, N >> 1)); VAR[v][1](); }
+    if (!qs.has('rapido')) for (const v in VAR) { if (qs.has('cortes') && !(v in CORTES)) continue; VAR[v][0](); c[v] = await roda(T.desenha, Math.max(1, N >> 1)); VAR[v][1](); }
   }
   for (const [nome, x, z, yaw, hora] of [['andando dia', 41, 48, -.84, 15], ['andando noite', 41, 48, -.84, 22]]) { if (!quer(nome)) continue; caixa.textContent = 'Medindo: ' + nome; poe(x, z, yaw, hora); T.keys.KeyW = T.keys.ShiftLeft = 1; S.cenas[nome] = { jogo: await roda(() => frame(1 / 60), N * 6) }; T.keys.KeyW = T.keys.ShiftLeft = 0; }
   // dirigindo: o carro é levado pela rua a 50 km/h, sempre pelo mesmo caminho

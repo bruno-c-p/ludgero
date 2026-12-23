@@ -7,10 +7,10 @@ import { THREE, U, hook, gunzip, marca } from '../core.js'; import { FROTA, daRu
 export { FROTA, ELENCO, elenco, daRua, eMoto } from './catalogo.js';
 export const NIVEL = { detalhe: 7, rua: 27, longe: 70 }; // metros em que cada malha cede a vez à mais leve
 const VP = 'attribute vec4 aP; varying vec4 vP; varying vec3 vCar; varying vec4 vCor;', VB = 'vP=aP; vCar=position; vCor=aCor;';
-const FP = `varying vec4 vP; varying vec3 vCar; varying vec4 vCor; uniform vec3 uC,uC2; uniform float uBr,uHL,uRe,uDmg,uSi,uIda,uMet; uniform vec2 uPi; uniform vec3 uLcd,uMo; uniform float uRel; uniform vec4 uPlaca; uniform sampler2D uPlacas; uniform vec3 uCab;
+const FP = `varying vec4 vP; varying vec3 vCar; varying vec4 vCor; uniform vec3 uC,uC2; uniform float uBr,uHL,uRe,uDmg,uSi,uIda,uMet; uniform vec2 uPi; uniform vec3 uLcd,uMo; uniform float uRel; uniform vec4 uPlaca; uniform sampler2D uPlacas; uniform vec3 uCab; uniform highp sampler3D uRuido;
 float R=.5,Me=0.,CC=0.; vec3 Em=vec3(0.);
 float ch_(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
-float cn_(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(ch_(i),ch_(i+vec3(1,0,0)),f.x),mix(ch_(i+vec3(0,1,0)),ch_(i+vec3(1,1,0)),f.x),f.y),mix(mix(ch_(i+vec3(0,0,1)),ch_(i+vec3(1,0,1)),f.x),mix(ch_(i+vec3(0,1,1)),ch_(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float cn_(vec3 p){ vec3 i=floor(p),f=p-i; return textureLod(uRuido,(i+f*f*(3.-2.*f)+.5)/64.,0.).r; } // o filtro da placa mistura os oito cantos numa leitura só
 // painel digital da moto: velocidade, barra de giro e o N do ponto morto. uLcd = km/h, giro 0..1, ligado
 float sg_(vec2 p,vec2 a,vec2 b){ vec2 d=abs(p-(a+b)*.5)-abs(b-a)*.5-.075; return step(max(d.x,d.y),0.); }
 float dg_(vec2 p,int n){ int m[10]=int[10](119,36,93,109,46,107,123,37,127,111); int b=m[n]; float s=0.; if((b&1)>0)s+=sg_(p,vec2(.2,.92),vec2(.8,.92)); if((b&2)>0)s+=sg_(p,vec2(.1,.58),vec2(.1,.84)); if((b&4)>0)s+=sg_(p,vec2(.9,.58),vec2(.9,.84)); if((b&8)>0)s+=sg_(p,vec2(.2,.5),vec2(.8,.5)); if((b&16)>0)s+=sg_(p,vec2(.1,.16),vec2(.1,.42)); if((b&32)>0)s+=sg_(p,vec2(.9,.16),vec2(.9,.42)); if((b&64)>0)s+=sg_(p,vec2(.2,.08),vec2(.8,.08)); return min(s,1.); }
@@ -62,7 +62,10 @@ const VIDRO = `{ float cv_=max(dot(normal,normalize(vViewPosition)),0.),fz_=.04+
 // o verniz só é calculado onde existe: borracha, forro e plástico usam o mesmo material da pintura, com verniz zero
 const CH = THREE.ShaderChunk, SO = 'if(material.clearcoat>0.) ', troca = (t, a) => { if (!CH[t].includes(a)) throw Error('verniz: o three mudou em ' + t); return CH[t].replaceAll(a, SO + a); };
 const VERNIZ = [['lights_physical_pars_fragment', troca('lights_physical_pars_fragment', 'clearcoatSpecularDirect +=').replace('clearcoatSpecularIndirect +=', SO + 'clearcoatSpecularIndirect +=')], ['lights_fragment_maps', troca('lights_fragment_maps', 'clearcoatRadiance +=')]];
+// acaso em 64 x 64 x 64, que se repete sem emenda: calcular na hora custava caro no forro, que enche a tela
+let ruido = null; const RUIDO = () => { if (ruido) return ruido; const n = 64, d = new Uint8Array(n ** 3); let s = 90017; for (let i = 0; i < d.length; i++) { s = Math.imul(s ^ s >>> 15, 1 | s) + 0x6D2B79F5 | 0; d[i] = (s ^ s >>> 14) >>> 24; } const t = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RedFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return ruido = { value: t }; };
 export function mat(u, tipo) {
+  u.uRuido = RUIDO();
   const p = { side: THREE.DoubleSide, shadowSide: THREE.BackSide }, o = { key: 'fusca' + tipo, u, vp: 'attribute vec4 aCor;' + VP, vb: VB, fp: (tipo === 'I' ? '#define PAREDE_\n' : '') + FP + (tipo === 'V' ? FV : tipo === 'I' ? FI : ''), fc: FC + (tipo === 'V' ? 'diffuseColor.a=min(1.,vCor.a+uHL*.5*step(7.5,vP.w*255.));' + GOTA : ''), fl: BRILHO, fr: 'roughnessFactor=R;', fm: 'metalnessFactor=Me;', ...(tipo === 'V' ? { fo: VIDRO } : {}), fe: 'totalEmissiveRadiance+=Em-diffuseColor.rgb*lamps(vWP,wN_)*Me*.85;' };
   if (tipo === 'V') Object.assign(p, { transparent: true, depthWrite: false }); const m = hook(tipo === 'L' || tipo === 'I' ? new THREE.MeshStandardMaterial(p) : new THREE.MeshPhysicalMaterial({ ...p, clearcoat: 1, clearcoatRoughness: .035 }), o);
   if (tipo === 'I') { const h = m.onBeforeCompile; m.onBeforeCompile = s => { h(s); s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', 'worldPosition=modelMatrix*vec4(position*vec3(.86,1.,.95)+vec3(0.,.04,0.),1.);\n#include <shadowmap_vertex>'); }; /* a sombra é lida mais para dentro: encostado na chapa, o vulto que faz a sombra riscaria o forro */

@@ -149,7 +149,7 @@ export function espelho(O, n, { base, haste, c, w, h, q = 3, rot = [.05, -.18, -
 // relógio que funciona: tipo 20 = velocidade, 21 = giro. Aro, face e vidro olhando para d
 export function relogio(O, n, { c, d, r, mat = 'relV', aro = 'fosco', fundo = .030, corpo = 'plastico' }) {
   const Nn = [40, 18, 8][n], up = norm(sub([0, 1, 0], mul(d, dot([0, 1, 0], d)))), X = cross(up, d); O.poe(corpo, aponta(torno([[r + .002, .004], [r + .004, .002], [r + .004, -fundo * .5], [r * .7, -fundo], [0, -fundo - .002]], Nn, { quebra: 40 }), c, d)); O.poe(aro, aponta(torno([[r - .002, .0035], [r - .001, .0060], [r + .0030, .0060], [r + .0045, .003]], Nn, { quebra: 40 }), c, d));
-  if (n < 2) O.poe(mat, { V: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => ({ p: add(add(add(c, d, .0030), X, x * r), up, y * r), n: d, u: (1 + x) / 2, v: (y + 1) / 2 })), T: [0, 1, 2, 0, 2, 3] }); else O.poe('verniz', aponta(torno([[0, .003], [r, .003]], Nn), c, d));
+  if (n < 2) O.poe(mat, (() => { const m = n ? 14 : 36, L = [[0, 0], ...Array.from({ length: m }, (_, i) => [Math.cos(i / m * 2 * PI), Math.sin(i / m * 2 * PI)])]; return { V: L.map(([x, y]) => ({ p: add(add(add(c, d, .0030), X, x * r), up, y * r), n: d, u: (1 + x) / 2, v: (y + 1) / 2 })), T: L.slice(1).flatMap((_, i) => [0, 1 + i, 1 + (i + 1) % m]) }; })()); else O.poe('verniz', aponta(torno([[0, .003], [r, .003]], Nn), c, d));
 }
 // para-lama em volta da roda: linhas [ângulo a partir de cima, para a frente +; raio; meia largura; quanto a beirada desce]
 export function paraLama(O, n, { c, est, mat = 'pintura', nu = 48, nv = 20, exp = 2.6, espess = .006 }) {
@@ -165,8 +165,8 @@ export function farolRet(O, n, { c, w, h, prof = .07, q = 6, inc = 0, aro = 'cro
 }
 // farol redondo cromado ou preto
 export function farolRed(O, n, { c, r, prof = .09, aro = 'cromo', caixa = 'plastico', inc = 0 }) {
-  const Nn = [64, 28, 12][n], d = [0, -Math.sin(inc), Math.cos(inc)], A = m => aponta(m, c, d); O.poe(caixa, A(torno([[r + .004, -.004], [r + .004, -.016], [r * .96, -prof * .45], [r * .74, -prof * .8], [r * .40, -prof], [0, -prof - .004]], Nn, { quebra: 40 }))); O.poe(aro, A(torno([[r - .004, -.004], [r - .004, .004], [r - .001, .009], [r + .004, .010], [r + .008, .005], [r + .0085, -.006], [r + .004, -.010]], Nn, { quebra: 60 })));
-  const k = n > 1 ? 2 : n ? 6 : 14, rf = comLado((u, v) => { const t = u * 2 * PI, q = v * (r - .004); return [-Math.cos(t) * q, Math.sin(t) * q, -.004 - .030 * (1 - v * v) - (n ? 0 : .0012 * Math.sin(Math.cos(t) * q * 260))]; }, Nn, k, [0, 0, -.5]).m, M = M4(c, [inc, 0, 0]); O.poe('farolG', poe(rf, M)); if (n < 2) O.poe('refletorX', poe(bloco(.011, .011, .010, .009, 2), M4(add(c, d, -.018))));
+  const Nn = [64, 28, 12][n], d = [0, -Math.sin(inc), Math.cos(inc)], A = m => aponta(m, c, d), k0 = m => aponta(m, add(c, d, -.034), d); O.poe(caixa, A(torno([[r + .004, -.004], [r + .004, -.016], [r * .96, -prof * .45], [r * .74, -prof * .8], [r * .40, -prof], [0, -prof - .004]], Nn, { quebra: 40 }))); O.poe(aro, A(torno([[r - .004, -.004], [r - .004, .004], [r - .001, .009], [r + .004, .010], [r + .008, .005], [r + .0085, -.006], [r + .004, -.010]], Nn, { quebra: 60 })));
+  const k = n > 1 ? 2 : n ? 6 : 14, rf = comLado((u, v) => { const t = u * 2 * PI, q = v * (r - .004); return [-Math.cos(t) * q, Math.sin(t) * q, -.004 - .030 * (1 - v * v) - (n ? 0 : .0012 * Math.sin(Math.cos(t) * q * 260))]; }, Nn, k, [0, 0, -.5]).m, M = M4(c, [inc, 0, 0]); O.poe('farolG', poe(rf, M)); if (n < 2) O.poe('cromoE', k0(g.torno([[0, .026], [.007, .024], [.011, .018], [.012, 0]], [20, 8][n], { quebra: 40 })));
   if (!n) O.poe('lenteM', poe(comLado((u, v) => { const t = u * 2 * PI, q = v * (r - .003); return [Math.cos(t) * q, Math.sin(t) * q, .003 + .013 * (1 - v * v)]; }, Nn, 8, [0, 0, -.5]).m, M));
 }
 // pisca de haste: c = centro da lente do lado esquerdo, s = de onde sai a haste, w h meia largura e altura; frente 1 ou trás -1

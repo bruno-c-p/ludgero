@@ -2,7 +2,6 @@
 // Os contornos (vidros, portas, farol, lanterna, tampa) foram riscados em cima das fotos e levados para a pele pela câmera de cada foto.
 import * as g from './geo.js'; import * as F from './sandero_forma.js'; import * as Pc from './pecas.js';
 const { add, sub, mul, norm, cross, dot, mix, mix3, suave, clamp } = g, { S, SC, SR, EIXO, ARCO, plastico, recuoBrisa } = F, poli = (p, r, v = 2) => g.poli(g.macia(p, v), r), sim = P => [...P, ...P.slice().reverse().map(p => [-p[0], ...p.slice(1)]).filter(p => p[0] !== 0)];
-// metade do cubo em que assa.js grava as posições: o carro passa de 2,3 m para trás do centro
 // recorte de lado em (z, y)
 const lado = f => p => Math.max(f(p[2], p[1]), .45 - Math.abs(p[0]));
 // recorte visto da direção d: contorno em 3D projetado num plano; meio = 1 quando o contorno é só do lado esquerdo e vale espelhado
@@ -192,7 +191,7 @@ function interior(O, fino, R) {
 }
 // Roda de liga aro 16 do Stepway: seis braços largos; entre eles, uma concha em gota que desce até o vazado. Eixo X, lado de fora em +X.
 function roda(k) {
-  const r = EIXO.r, aro = .203, ARO = .2225, larg = .190, h = larg / 2, base = Pc.roda({ r, aro: ARO, larg, k, calota: 0, flanco: .73 }), abre = m => ({ ...m, V: m.V.map(q => ({ ...q, p: [q.p[0], q.p[1] * ARO / aro, q.p[2] * ARO / aro] })) }); if (k < .3) return { pneu: base.pneu, rodaLiga: abre(g.torno([[aro, h - .006], [aro - .015, h - .015], [.05, h - .010], [0, h - .006]], 16)), fundo: null };
+  const r = EIXO.r, aro = .203, ARO = .2225, larg = .190, h = larg / 2, base = Pc.roda({ r, aro: ARO, larg, k, calota: 0, flanco: .73 }), abre = m => ({ ...m, V: m.V.map(q => ({ ...q, c: 0, p: [q.p[0], q.p[1] * ARO / aro, q.p[2] * ARO / aro] })) }); if (k < .3) return { pneu: base.pneu, rodaLiga: abre(g.torno([[aro, h - .006], [aro - .015, h - .015], [.05, h - .010], [0, h - .006]], 16)), fundo: null };
   const N = Math.max(36, Math.round(144 * k)), pf = g.curva([[aro + .005, h - .008], [aro + .0035, h - .002], [aro - .002, h + .0005], [aro - .008, h - .0025], [aro - .0135, h - .011], [aro - .020, h - .0145], [.165, h - .0110], [.140, h - .0070], [.110, h - .0040], [.085, h - .0030], [.074, h - .0035]]);
   const arco = p => { const R = Math.hypot(p[1], p[2]); let a = Math.atan2(p[2], p[1]) / (Math.PI / 3); return [R, Math.abs(a - Math.round(a)) * Math.PI / 3 * R]; }, larga = g.spline([.074, .080, .090, .110, .140, .165, .182, .190], [[-.004], [.012], [.026], [.037], [.045], [.050], [.052], [.052]]), vaza = R => (R - .108) * .68, fim = aro - .0175;
   // por dentro da gota a face desce em rampa até o vazado; por fora fica lisa: duas superfícies que se encontram numa quina viva

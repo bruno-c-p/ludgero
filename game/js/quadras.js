@@ -4,7 +4,7 @@
 //   q/NOME.bin         completa. Chega quando o jogador está a PERTO metros e sai SOBRA metros depois. A troca acontece onde as duas desenham igual
 // q/lista.json (npm: node pipeline/quadras.mjs) traz desde o início o que não pode esperar: prédios genéricos a não criar, paredes, plantas e luzes de todas as quadras.
 // Cada obra traz a malha em coordenadas da fachada (x da esquerda para a direita de quem olha, z para a rua). Obra "cola" (muro, calçada) segue o chão ponto a ponto.
-import { THREE, U, lerp, marca } from './core.js'; import { W, H, addSolid } from './world.js'; import { Lote } from './lote.js'; import { fundo } from './fundo.js'; import { maciça, semCorpo } from './corpo.js';
+import { THREE, U, lerp, marca } from './core.js'; import { W, H, addSolid } from './world.js'; import { Lote } from './lote.js'; import { fundo } from './fundo.js'; import { linhas } from './paleta.js'; import { maciça, semCorpo } from './corpo.js';
 // Quadra de bairro (q.bairro, com peças repetidas) são casas baixas, que somem atrás das vizinhas: a completa só vem a 230 m, e a de longe dela guarda triângulos menores para a troca não aparecer.
 // Como são milhares, a de longe também sai da memória, a mais de MEIO metros, e no lugar fica a caixa com telhado de fundo.js, que nunca sai.
 const PERTO = 460, SOBRA = 60, ABRE = 260, perto = q => q.bairro ? 230 : PERTO, larga = q => perto(q) + SOBRA, abre = q => Math.min(ABRE, perto(q)), MEIO = 800, FIM = 950; // ABRE: o que tem de estar pronto quando o jogo abre
@@ -46,12 +46,6 @@ const aloja = (n, tipo, k, bytes, norma, indice) => { const b = gl.createBuffer(
 class Vaga { constructor(n) { this.l = [[0, n]]; } // pedaços livres [início, tamanho], em ordem
   pega(n) { const k = this.l.findIndex(p => p[1] >= n); if (k < 0) return -1; const p = this.l[k], i = p[0]; p[0] += n; p[1] -= n; if (!p[1]) this.l.splice(k, 1); return i; }
   solta(i, n) { let k = this.l.findIndex(p => p[0] > i); if (k < 0) k = this.l.length; this.l.splice(k, 0, [i, n]); const l = this.l; for (const a of [k, k - 1]) if (a >= 0 && l[a + 1] && l[a][0] + l[a][1] === l[a + 1][0]) { l[a][1] += l[a + 1][1]; l.splice(a + 1, 1); } } }
-// Tabela dos materiais das quadras (quadra_w.js, aperta): uma linha por combinação de quatro números, dividida por todas. No vértice vai -(linha + 1) no lugar do tipo; buildings.js lê a linha
-const PALW = 128, PALH = 256, LINHA = new Map(), PAL = new Float32Array(PALW * PALH * 4); W.paleta = new THREE.DataTexture(PAL, PALW, PALH, THREE.RGBAFormat, THREE.FloatType); W.paleta.needsUpdate = true;
-function linhas(t) { // número de cada linha de t na tabela da cidade; null se a tabela encheu
-  const o = new Float32Array(t.length / 4); let nova = 0; for (let i = 0, j = 0; j < t.length; i++, j += 4) { const c = t[j] + ' ' + t[j + 1] + ' ' + t[j + 2] + ' ' + t[j + 3]; let k = LINHA.get(c); if (k === undefined) { if ((k = LINHA.size) >= PALW * PALH) return null; LINHA.set(c, k); PAL.set(t.subarray(j, j + 4), k * 4); nova = 1; } o[i] = -1 - k; }
-  if (nova) W.paleta.needsUpdate = true; return o;
-}
 const largo = ({ u, a, t }) => { const U = Float32Array.from(u, x => x / 256), A = new Float32Array(a.length * 4); for (let i = 0; i < a.length; i++) for (let k = 0; k < 4; k++) A[i * 4 + k] = t[a[i] * 4 + k]; return { u: U, a: A }; };
 function pagina(nv, ni, curto) {
   marca('malha grande nova'); const G = new THREE.BufferGeometry(), V = curto ? Math.max(VERT, nv) : nv, I = curto ? Math.max(IND, ni) : ni, at = (n, ...x) => G.setAttribute(n, aloja(V, ...x)); at('position', gl.FLOAT, 3, 4); at('normal', gl.BYTE, 4, 1, true); at('color', gl.UNSIGNED_BYTE, 4, 1, true); if (curto) { at('uv', gl.SHORT, 2, 2, true); at('aP', gl.FLOAT, 1, 4); } else { at('uv', gl.FLOAT, 2, 4); at('aP', gl.FLOAT, 4, 4); } G.setIndex(aloja(I, gl.UNSIGNED_INT, 1, 4, false, true));

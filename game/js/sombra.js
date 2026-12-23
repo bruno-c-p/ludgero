@@ -18,7 +18,7 @@ export class Sombra extends SunLightShadow {
   constructor(cortes) {
     super(); this.cortes = cortes; const n = cortes.length; this._viewportCount = n; this._frameExtents.set(n, 1); this._cameras = []; this._matrices = []; this._frustums = []; this._cascadeData = []; this._viewports.length = 0;
     for (let i = 0; i < n; i++) { this._cameras.push(new THREE.OrthographicCamera()); this._matrices.push(new THREE.Matrix4()); this._frustums.push(new Recorte((n > 2 ? [0, .3, 1.3] : [0, 1.3])[i], this, i)); this._cascadeData.push(new THREE.Vector4()); this._viewports.push(new THREE.Vector4()); }
-    this.camera.far = cortes[n - 1]; this.pl = cortes.map(() => new Float64Array(24)); this.raio = new THREE.Vector3(0, -1, 0); this.piso = 0; this.px = 1e9; this.pz = 0; this.guarda = true; this.fresca = this.dentro = this.fixo = false; this.faz = cortes.map(() => true); this.G = cortes.map(() => ({ c: new THREE.Vector3(), d: new THREE.Vector3(), r: 0, idade: 1e9, limpa: false, map: null })); this.faces = null;
+    this.camera.far = cortes[n - 1]; this.pl = cortes.map(() => new Float64Array(24)); this.raio = new THREE.Vector3(0, -1, 0); this.piso = 0; this.px = 1e9; this.pz = 0; this.guarda = true; this.fresca = this.dentro = this.fixo = false; this.faz = cortes.map(() => true); this.G = cortes.map(() => ({ c: new THREE.Vector3(), d: new THREE.Vector3(), r: 0, idade: 1e9, map: null })); this.faces = null;
   }
   // a sombra é o objeto arrastado na direção do sol até o chão mais baixo dos arredores: só interessa se esse rastro toca o pedaço da vista coberto pela cascata i
   alcanca(i, x, y, z, r, topo) {
@@ -66,9 +66,9 @@ export class Sombra extends SunLightShadow {
       moveis.length = 0; let paradas = null; if (S.faz.indexOf(true, 1) > 0) paradas = []; for (const o of cena.children) { if (o.visible === false) continue; if (o.isLote || !o.movel && (o.isInstancedMesh || o.isMesh && !o.matrixAutoUpdate)) paradas && o.castShadow && paradas.push(o); else if (o.isMesh ? o.castShadow : o.children.length) moveis.push(o); }
       passa(l, cena, cam, [0], () => canto(0, () => limpa.call(R)));
       for (let i = 1; i < n; i++) {
-        const g = S.G[i]; if (S.faz[i]) { S.fixo = S.so = true; S.map = g.map; S._frameExtents.set(1, 1); dono.children = paradas; passa(l, dono, cam, [i]); g.map = S.map; S.map = mapa; S._frameExtents.set(n, 1); S.fixo = S.so = false; g.limpa = false; }
+        const g = S.G[i]; if (S.faz[i]) { S.fixo = S.so = true; S.map = g.map; S._frameExtents.set(1, 1); dono.children = paradas; passa(l, dono, cam, [i]); g.map = S.map; S.map = mapa; S._frameExtents.set(n, 1); S.fixo = S.so = false; }
         dono.children = moveis.filter(o => { const e = o.matrixWorld.elements, r = o.isMesh && o.geometry.boundingSphere?.radius || 9; const f = S._frustums[i]; for (const p of f.planes) if (p.normal.x * e[12] + p.normal.y * e[13] + p.normal.z * e[14] + p.constant < -r) return false; return S.alcanca(i, e[12], e[13], e[14], r, e[13] + r); });
-        if (!dono.children.length && g.limpa) continue; g.limpa = !dono.children.length; // nada anda ali e a imagem já é só a guardada
+        // a cópia sai todo quadro, mesmo sem nada andando ali: a limpeza da primeira faixa, no WebGPU, apaga o mapa inteiro
         passa(l, dono, cam, [i], () => { const p = R.properties, D = p.get(mapa).__webglFramebuffer; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, p.get(g.map).__webglFramebuffer); gl.blitFramebuffer(0, 0, sz, sz, i * sz, 0, (i + 1) * sz, sz, gl.DEPTH_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, D); });
       }
       S.dentro = false;

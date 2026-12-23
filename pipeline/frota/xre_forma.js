@@ -61,7 +61,7 @@ export function luva(A, B, est, nu, nv) {
   const S = (u, v) => { const t = mix(est[0][0], est.at(-1)[0], clamp(u)), [a, b, n, o] = s(t), [c, q] = se(v * Math.PI * 2, n), p = g.add(A, g.sub(B, A), t); return g.add(g.add(p, X, c * Math.max(a, 1e-4)), Y, q * Math.max(b, 1e-4) + (o || 0)); }; return { S, m: g.grade(S, nu, nv, -1), d, X, Y };
 }
 // letras de traço reto num quadrado de 1 x 1, desenhadas para esta moto
-const L = {
+export const L = {
   X: [[[0, 0], [.30, 0], [.52, .34], [.80, 0], [1.12, 0], [.68, .52], [1.02, 1], [.72, 1], [.50, .68], [.24, 1], [-.08, 1], [.34, .50]]],
   R: [[[0, 0], [.24, 0], [.24, .30], [.46, .30], [.68, 0], [.98, 0], [.70, .36], [.90, .52], [.90, .84], [.74, 1], [0, 1], [0, .76], [.64, .76], [.64, .54], [0, .54]]],
   E: [[[0, 0], [1.1, 0], [1.0, .22], [.26, .22], [.26, .39], [.84, .39], [.84, .60], [.26, .60], [.26, .78], [1.0, .78], [1.1, 1], [0, 1]]],

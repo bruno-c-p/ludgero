@@ -74,7 +74,7 @@ export function emblema(c, p, n, e = 1, mat = 'cromo', fundo = 'preto') {
 // planta: meia volta em (x, z), do meio para a caixa de roda; y: meio da peça; perfil: [altura a partir do meio, saliência]; s: 1 frente, -1 traseira
 export function parachoque(c, { planta, y, perfil, s = 1, mat = 'plasticoC', n = 60, cai = null }) {
   const P = planta.map(([x, z]) => [x, z]), cv = g.curva([...P.slice().reverse().map(([x, z]) => [-x, z]), ...(P[0][0] === 0 ? P.slice(1) : P)]), l = g.lin(c.R(n) * 2).map(t => { const a = cv(t), b = cv(Math.min(1, t + .001)), e = cv(Math.max(0, t - .001)), d = norm([b[0] - e[0], 0, b[1] - e[1]]); let N = [d[2], 0, -d[0]]; if (N[2] * s < 0 || Math.abs(N[2]) < .02 && N[0] * a[0] < 0) N = mul(N, -1); return { p: [a[0], y + (cai ? cai(Math.abs(a[0]), a[1]) : 0), a[1]], n: N }; }); if (s < 0) l.reverse();
-  c.O.poe(mat, g.varre(l, perfil)); return l;
+  c.O.poe(mat, g.varre(l, perfil.map(([h, d]) => [-h, d]).reverse())); return l; // neste sentido de varredura a altura sai para baixo: vira, para o perfil valer como está escrito (+ é para cima)
 }
 // faixa que corre pela lataria do lado: z de a até b na altura y
 export function faixa(c, { z0, z1, y, perfil, mat = 'plastico', n = 40 }) { for (const s of [1, -1]) { const l = g.lin(c.R(n), z0, z1).map(z => { const h = c.deLado(z, typeof y === 'function' ? y(z) : y, s); return h && { p: h.p, n: norm([h.n[0], h.n[1] * .3, h.n[2] * .5]) }; }).filter(Boolean); if (s > 0) l.reverse(); c.O.poe(mat, g.varre(l, perfil, { escala: undefined })); } }

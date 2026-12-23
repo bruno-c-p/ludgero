@@ -70,13 +70,13 @@ def muro_de(t):
     return 'liso'
 def tipo_de(l): # tipo de casa pelo texto do lote
     t = ' '.join(str(l.get(k) or '') for k in ('volume', 'casa')).lower(); fl = l.get('andares') or 1
-    if tem(t, 'terreno', 'vazio', 'quintal murado', 'praca'): return 'vazio'
-    if tem(t, 'galp', 'oficina de', 'pavilh', 'industrial'): return 'galpao'
+    if l.get('andares') == 0 or tem(t, 'terreno', 'vazio', 'quintal murado', 'praca', 'estufa', 'subesta', 'cemiterio', 'parquinho', 'estacionamento') and not tem(t, 'igreja'): return 'vazio' # pasto, mata, campo, pátio: a ficha põe 0 andares
+    if tem(t, 'galp', 'oficina de', 'pavilh', 'industrial', 'ginasio', 'fabrica', 'deposito', 'garagem de onibus', 'telheiro de'): return 'galpao'
     if tem(t, 'em obra', 'constru'): return 'obra'
     if fl >= 3 or tem(t, 'apartament'): return 'predio'
     if tem(t, 'loja', 'comerc', 'estudio', 'mercado'): return 'loja'
     if tem(t, 'madeira'): return 'madeira'
-    if tem(t, 'escola', 'colegio', 'pousada', 'igreja', 'sede', 'camara'): return 'publico'
+    if tem(t, 'escola', 'colegio', 'pousada', 'igreja', 'capela', 'sede', 'camara', 'publico', 'publica', 'delegacia', 'educacao', 'creche', 'aquatico'): return 'publico'
     if tem(t, 'modern') or tem(l.get('telhado'), 'platib'): return 'moderna'
     return 'sobrado' if fl > 1 or 'sobrado' in t else 'alvenaria'
 LETREIROS = {'faixas PADARIA e ACOUGUE': 'PADARIA E AÇOUGUE', 'PRA... (cortado); embaixo': 'LANCHONETE', 'TITE Chapeacao': 'TITE CHAPEAÇÃO E PINTURA', 'CONSULTORIO ODONTOLOGICO': 'CONSULTÓRIO ODONTOLÓGICO', 'PRECO BAIXO': 'PREÇO BAIXO É AQUI', 'GRANO BISTRO': 'GRANO BISTRÔ', 'CH Automacao': 'CH AUTOMAÇÃO', 'BAR DO SALEZIO': 'BAR DO SALÉZIO', 'Farmacia Sao Pedro': 'FARMÁCIA SÃO PEDRO', 'FARMACIA': 'FARMÁCIA', 'Rodrigues Casa': 'RODRIGUES CASA & CONSTRUÇÃO', 'J. ALVES': None, 'TIDAO': None, 'VENDA TERRENO': None, 'Construcao Unidade': None, 'JW.ORG': None, 'Rota Caminhos': 'ROTA CAMINHOS E SABORES'}
@@ -95,6 +95,7 @@ def forca_de(l): # o que a ficha manda no lote de destaque
     f['muro'] = muro_de(M) if l.get('certeza') != 'visto de lado' or M else None
     if f['muro'] is None: del f['muro']
     h = re.search(r'(\d(?:[.,]\d)?)(?: a \d(?:[.,]\d)?)? m\b', M or ''); 
+    if f['tipo'] == 'vazio' and f.get('muro') == 'liso' and not tem(M, 'muro', 'alto', 'liso', 'reboco'): f['muro'] = 'cerca' # texto sem muro nenhum: barranco, capim
     if h: f['mh'] = float(h[1].replace(',', '.'))
     if tem(X, 'garagem', 'portao', 'portoes'): f['garagem'] = 'porta2' if tem(X, '2 port') else 'porta'
     if tem(X, 'enrolar'): f['portaria'] = 'enrolar'
@@ -102,7 +103,10 @@ def forca_de(l): # o que a ficha manda no lote de destaque
     if tem(M, 'gradil preto'): f['gc'] = 0x26282a
     if tem(l.get('cima'), 'sacada'): f['sacada'] = 'vidro' if tem(l.get('cima'), 'vidro') else 'grade'
     f['plantas'] = [(n, q) for k, n, q in (('palmeira-imper', 'jeriva', 3), ('jeriva', 'jeriva', 4), ('palmeira', 'jeriva', 2), ('areca', 'touceira', 2), ('arvore de flor', 'extremosa', 1), ('mangueira', 'mata2', 2), ('amendoeira', 'rua', 1), ('dracena', 'touceira', 1), ('conifer', 'tuia', 2), ('arbusto', 'buxinho', 2)) if tem(X, k)][:2]
-    t = l.get('letreiro'); n = nome_de(t and t.get('texto'))
+    if f['tipo'] == 'vazio' and l.get('s'): # o que cresce no terreno
+        if not M: f['muro'] = 'cerca' if tem(l.get('volume'), 'pasto', 'roca', 'horta', 'planta', 'lavoura', 'milharal') else 'nenhum'
+        V = str(l.get('volume')); n = max(1, round((l['s'][1] - l['s'][0]) / 14)); f['plantas'] = next(([(q, min(8, round(n * m) + 1)) for q, m in P] for k, P in ((('mata', 'bosque'), (('mata2', 1), ('touceira', .5))), (('palmeir',), (('jeriva', 1),)), (('capoeira', 'mato', 'bananal', 'bambu', 'cana', 'margem'), (('touceira', 1), ('mata2', .4))), (('arvore', 'platano', 'pomar'), (('mata2', .7),))) if tem(V, *k)), f['plantas'])
+    t = l.get('letreiro'); t = dict(texto=t.split(', ')[0] if re.match(r'[A-ZÀ-Ú.]{3}', t) else 'ilegivel') if isinstance(t, str) and t else t; n = nome_de(t and t.get('texto'))
     if n: f['letreiro'] = dict(t=n, f=cor_de(t.get('fundo')) or 0xe4e3de, l=cor_de(t.get('letra')) or 0x2c2f33)
     return f
 def tipos_de(T): # as proporções da ficha: [(peso, tipo, dicas)]
@@ -236,6 +240,8 @@ class Bairro:
                 else: cheio[-1]['s1'] = max(cheio[-1]['s1'], v1) if v1 >= cheio[-1]['s1'] - 1 else v1
             elif b.vagos and v1 - v0 > 6: cheio = [dict(s0=v0, s1=v1, r=[], fz=dict(tipo='vazio'))]
             cheio = [t for t in cheio if t['s1'] - t['s0'] > 3]
+            for t in cheio: # vão grande sem nada no mapa é campo, não quintal murado
+                if 'f' not in t and t['fz'].get('tipo') == 'vazio' and t['s1'] - t['s0'] > 28: t['fz'] = dict(t['fz'], muro='cerca' if int(t['s0']) % 3 else 'nenhum', portao='nenhum')
             for i, t in enumerate(cheio):
                 l = Lote(); l.lado, l.k, l.s0, l.s1, l.f, l.fz, l.n, l.g = lado, k, max(v0, t['s0']), min(v1, t['s1']), t.get('f'), t['fz'], t.get('n', 0), t.get('g', 0); l.r = t['r']; l.id = f"{l.f['id'] if l.f else lado + str(round((l.s0 + l.s1) / 2))}{'abcdefgh'[l.n] if l.g or (l.f and l.n) else ''}"; l.fz = dict(l.fz, muro='nenhum') if l.s1 - l.s0 < 6 and l.fz.get('tipo') == 'vazio' else l.fz; l.maior = not (l.f and any(o is not t and o.get('f') is l.f and o['s1'] - o['s0'] > t['s1'] - t['s0'] for o in cheio)); l.pri, l.ult = i == 0, i == len(cheio) - 1; l.fundos = [r for r in atras if l.s0 <= (r['s0'] + r['s1']) / 2 < l.s1]; b.usados += l.r + l.fundos; b._geo(l); b.lotes.append(l)
     def _forca(b, t):
@@ -248,7 +254,7 @@ class Bairro:
         for r in l.r: l.casas.append(b._casa(l, r['P'], r))
         fz = l.fz; tp = fz.get('tipo')
         if not l.r and tp not in (None, 'vazio'): # lote da ficha sem prédio no mapa: planta comum no recuo da ficha
-            rc = max(fz.get('recuo') or 0, .3 if tp in ('loja', 'predio', 'galpao') else 2.5); f = fz.get('folga', 0 if l.g else 1.2); w = l.L - 2 * f; d = fz.get('prof', min(14, max(8, w * .8)) if tp != 'galpao' else 16); P = [l.w(x, z) for x, z in ((f, -rc - d), (l.L - f, -rc - d), (l.L - f, -rc), (f, -rc))]; l.casas = [b._casa(l, np.array(P), dict(fl=fz.get('fl', 1), tipo=0, i=-1, rect=1))]
+            rc = max(fz.get('recuo') or 0, .3 if tp in ('loja', 'predio', 'galpao') else 2.5); f = fz.get('folga', 0 if l.g else 1.2); w = l.L - 2 * f; m = dict(alvenaria=14, madeira=11, moderna=16, sobrado=13, obra=14, predio=26, loja=26, publico=32).get(tp, 45); f, w = (f, w) if w <= m or l.g else (f + (w - m) / 2, m); d = fz.get('prof', min(14, max(8, w * .8)) if tp != 'galpao' else 16); P = [l.w(x, z) for x, z in ((f, -rc - d), (l.L - f, -rc - d), (l.L - f, -rc), (f, -rc))]; l.casas = [b._casa(l, np.array(P), dict(fl=fz.get('fl', 1), tipo=0, i=-1, rect=1))]
         fim = min([z for c in l.casas for _, z in c['lp']], default=-14 if tp == 'vazio' else -10); alem = -6.; D = -fim
         for t in np.arange(1, 24 if tp == 'vazio' and not l.casas else 7, 1.): # o quintal vai até o vizinho de trás, outra rua ou 6 m
             z = fim - t if l.casas else -5 - t; pts = [l.w(x, z - .6) for x in np.linspace(.5, l.L - .5, 5)]

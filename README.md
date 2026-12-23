@@ -99,6 +99,7 @@ No Android o jogo abre em tela cheia ao tocar em Jogar. No iPhone, usa Compartil
 | `../manifest.webmanifest`, `../img/icone-*.png` | instalar na tela de início do celular |
 | `ui.js`, `audio.js` | HUD, minimapa e mapa; sons |
 | `ritmo.js` | ajusta a resolução para buscar 60 quadros por segundo |
+| `tempo.js` | com `?junta`: desloca a câmera uma fração de ponto por quadro e diz de onde cada coisa veio, para `post.js` juntar os quadros |
 | `medir.js` | medidor de fluidez, só baixado com `?medir` |
 | `webgpu/` | desenho pelo WebGPU, só baixado com `?gpu`: `gl.js` recebe os comandos WebGL do three.js e `traduz.js` converte os programas da placa |
 | `menu.js`, `../menu.css` | carregamento, menu principal, pausa e abas: aparência, teclado e controle |

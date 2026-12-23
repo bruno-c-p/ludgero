@@ -113,6 +113,9 @@
 - O jogo baixa bem menos antes de abrir: os modelos dos carros e do centro ficaram com um terço do tamanho, sem perder nenhum detalhe.
 - As quadras novas da cidade carregam por região, conforme se anda. Dá para a cidade crescer sem pesar na abertura.
 
+**Jogar com amigos**
+- Cada sala agora cabe 6 pessoas. Quem chega com ela cheia recebe um aviso claro.
+
 ## 0.4.0 (22/12/2026)
 
 **Lugares marcantes, refeitos olhando as fotos reais**

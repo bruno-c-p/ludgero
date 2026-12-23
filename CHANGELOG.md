@@ -3,6 +3,7 @@
 ## Próxima versão
 
 - Moto nova: XRE 300 2016, vermelha, branca ou preta, com painel digital que funciona, som próprio, piloto e garupa. Anda no trânsito, tem uma parada ao lado da praça e vem com o código XRE.
+- Motinha elétrica: scooter pequena de banco, sem placa, em oito cores. Quase sem barulho, arranque macio e no máximo 32 km/h, com farol de LED e lugar para a garupa. Os moradores andam com ela, tem uma parada ao lado da praça e o código é ELETRICA.
 - Bicicleta motorizada: barra circular com motor de 80 cc. Sai no pedal, o motor pega no embalo e leva a 50 km/h, com som de dois tempos e fumacinha. Tem morador usando no trânsito, uma parada ao lado da praça e o código MOTORIZADA.
 - O código MOTO voltou a funcionar: a letra M abria o mapa e cortava a palavra.
 

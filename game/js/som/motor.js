@@ -19,6 +19,12 @@ export const TIPOS = {
   onix: { cil: 3, amp: [1, .90, .80], desl: [0, .004, -.003], cano: [6.4, 7.3], larg: .12, corte: [400, 1150, .16], tique: [.035, 3600], sopro: .02, ronco: [98, 6], bico: [470, 3.5], rasga: .75, turbo: .05 },
   // moto: um cilindro só de 150 cc, estalado, com a corrente de comando zunindo
   moto: { cil: 1, amp: [1], desl: [0], cano: [2.9, 3.6], larg: .08, corte: [950, 2600, .15], tique: [.05, 3400], sopro: .03, ronco: [145, 5], bico: [720, 6], rasga: 1.6 },
+  // XRE: um cilindro de 291,6 cc. Batida mais espaçada e cheia que a da CG, ponteira grande: grave, com um estouro curto quando abre
+  xre: { cil: 1, amp: [1], desl: [0], cano: [4.2, 5.0], larg: .10, corte: [560, 1950, .15], tique: [.07, 2900], sopro: .03, ronco: [98, 6.5], bico: [500, 5], rasga: 1.5 },
+  // dois tempos de 80 cc: explode a cada volta (dois pulsos iguais no ciclo de quatro tempos), sem válvulas, cano curto quase sem abafador: agudo e zunido
+  dois: { cil: 2, amp: [1, .97], desl: [0, 0], cano: [1.7, 1.7], larg: .045, corte: [1900, 4600, .3], tique: [0, 3000], sopro: .02, ronco: [420, 3], bico: [1500, 10], rasga: 2 },
+  // scooter elétrica: zumbido do motor no cubo, que sobe com a velocidade, e um fio agudo do controlador quando puxa. Parada, silêncio
+  eletrica: { cil: 1, amp: [1], desl: [0], cano: [3, 3], larg: .1, corte: [900, 0, 0], tique: [0, 3000], sopro: 0, ronco: [120, 0], bico: [900, 0], rasga: 0, eletrica: 1 },
   grande: { cil: 4, amp: [1, .9, .96, .86], desl: [0, .006, -.004, .008], cano: [9.5, 11], larg: .1, corte: [380, 700, .14], tique: [.13, 1300], sopro: .05, ronco: [72, 8], bico: [300, 3], rasga: .6 },
 };
 export class Motor {
@@ -32,7 +38,17 @@ export class Motor {
   }
   r() { let s = this.s; s ^= s << 13; s ^= s >>> 17; s ^= s << 5; this.s = s >>>= 0; return s / 4294967296; }
   // out: Float32Array; rpm do virabrequim; carga 0..1 (pé no acelerador); arr 0..1 (motor de arranque girando); fogo 0..1 (chance de cada cilindro queimar)
+  zumbe(out, rpmA, carga) {
+    const sr = this.sr, kr = 1 - Math.exp(-1 / (.03 * sr)); this.fa2 ||= 0;
+    for (let i = 0; i < out.length; i++) {
+      this.rpm += (rpmA - this.rpm) * kr; this.carga += (carga - this.carga) * kr; const g = Math.min(1, this.rpm / 1000), c = this.carga, w = this.r() * 2 - 1;   // g: fração da velocidade máxima
+      this.fase = (this.fase + (34 + 300 * g) / sr) % 1; this.fa2 = (this.fa2 + (2100 + 500 * g) / sr) % 1; const f = TAU * this.fase, liga = Math.min(1, g * 9);
+      const zum = Math.sin(f) * .5 + Math.sin(f * 2 + .6) * .30 + Math.sin(f * 3 + 1.1) * .16 * (.4 + c) + Math.sin(f * 6) * .10 * (.3 + c), fio = Math.sin(TAU * this.fa2) * .022 * c * (1 - g * .6);
+      out[i] = (zum * (.16 + .55 * c) * (1 - .35 * g) + fio + this.arq.p(w) * .10 * g) * liga * .6;
+    }
+  }
   proc(out, rpmA, carga, arr, fogo) {
+    if (this.T.eletrica) return this.zumbe(out, fogo > 0 ? rpmA : 0, carga);
     const T = this.T, sr = this.sr, n = T.cil, N = out.length, kr = 1 - Math.exp(-1 / (.02 * sr)), kc = 1 - Math.exp(-1 / (.03 * sr));
     for (let i = 0; i < N; i++) {
       if (!(this.cont++ & 63)) {   // ajustes lentos, a cada 64 amostras

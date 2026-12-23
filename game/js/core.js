@@ -13,11 +13,13 @@ export const pick = (r, a) => a[Math.floor(r() * a.length)];
 
 export const U = {
   uTime: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color() }, uFog: { value: new THREE.Color() }, uFogSun: { value: new THREE.Color() },
-  uFogD: { value: 0.00012 }, uNight: { value: 0 }, uWet: { value: 0 }, uLamp: { value: null }, uLampB: { value: new THREE.Vector4() }, uVit: { value: null }, uNoise: { value: null }, uWind: { value: 1 }, uMist: { value: 0 }, uBounce: { value: new THREE.Color() }, uBounceP: { value: new THREE.Color() }, uExp: { value: 1 }, uXmas: { value: 1 }, uPos: { value: null }, uFaN: { value: 6 }, uFun: { value: 0 }, uFaP: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) }, uFaD: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) }, uPm: { value: null }, uPn: { value: null },
+  uFogD: { value: 0.00012 }, uNight: { value: 0 }, uWet: { value: 0 }, uLamp: { value: null }, uLampB: { value: new THREE.Vector4() }, uVit: { value: null }, uNoise: { value: null }, uWind: { value: 1 }, uMist: { value: 0 }, uBounce: { value: new THREE.Color() }, uBounceP: { value: new THREE.Color() }, uExp: { value: 1 }, uXmas: { value: 1 }, uPos: { value: null }, uFaN: { value: 6 }, uFun: { value: 0 }, uFaP: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) }, uFaD: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) }, uPm: { value: null }, uPn: { value: null }, uSor: { value: 0 }, uLs: { value: 1 }, uLb: { value: 0 },
 };
 const PARS = `
 varying vec3 vWP;
-uniform float uTime,uFogD,uNight,uWet,uMist; uniform vec3 uSun,uSunCol,uFog,uFogSun,uBounce,uBounceP; uniform sampler2D uLamp,uVit,uNoise; uniform vec4 uLampB; uniform highp usampler2D uPos; uniform int uFaN; uniform vec4 uFaP[10],uFaD[10];
+uniform float uTime,uFogD,uNight,uWet,uMist,uSor,uLs,uLb;
+#define fw_(x) (fwidth(x)*uLs)
+ uniform vec3 uSun,uSunCol,uFog,uFogSun,uBounce,uBounceP; uniform sampler2D uLamp,uVit,uNoise; uniform vec4 uLampB; uniform highp usampler2D uPos; uniform int uFaN; uniform vec4 uFaP[10],uFaD[10];
 // névoa: camada geral de 240 m e bruma rasa de fundo de vale; o azul some antes do vermelho, e é isso que separa um morro do outro
 float camada(float y0,float dy,float L,float h){float a=dy*L/h; return exp(-max(y0,-60.)/h)*L*(abs(a)>1e-3?(1.-exp(-a))/a:1.);}
 vec3 atmos(vec3 c,vec3 p){
@@ -51,45 +53,69 @@ vec3 pocas(vec3 p,vec3 n){
   float a=smoothstep(.62,1.,texture2D(uLamp,q).r)+.4*smoothstep(.7,1.,texture2D(uLamp,q2).r), f=.03+.97*pow(1.-max(-dot(v,n),0.),5.);
   return vec3(1.,.74,.46)*a*f*smoothstep(.86,.95,n.y)*uWet*uNight*1.5;
 }`;
-// Luz da noite como luz direta do material: até 4 postes por ponto e os faróis perto da câmera (ver noite.js)
+// Luz da noite como luz direta do material: até 4 postes por ponto e os faróis perto da câmera (ver noite.js).
+// É a mesma conta do RE_Direct do three, mas o que não muda de uma luz para a outra sai uma vez só: cada luz só soma quatro cores, e o material entra no fim.
+// Folha e pintura com verniz têm conta própria e vão pelo caminho inteiro do three.
 const LUZES = `
+#if defined(FOLHA_)||defined(USE_CLEARCOAT)||defined(USE_SHEEN)||defined(USE_ANISOTROPY)||defined(USE_IRIDESCENCE)||defined(USE_RETROREFLECTION)||defined(USE_DIFFUSE_ROUGHNESS)
+#define INTEIRA_
+#endif
 #ifdef FOLHA_
 #define ATRAS
 #else
-#define ATRAS if(dot(geometryNormal,nl_.direction)<=0.) continue; // luz por trás da superfície não soma nada
+#define ATRAS if(dot(wN_,d)<=0.) continue; // luz por trás da superfície não soma nada
 #endif
+#ifdef LEVE
+#define LUZ_ E_+=c_*max(dot(wN_,L_),0.);
+#elif defined(INTEIRA_)
+#define LUZ_ nl_.direction=normalize((viewMatrix*vec4(L_,0.)).xyz); nl_.color=c_; RE_Direct(nl_,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
+IncidentLight nl_; nl_.visible=true;
+#else
 // parede fosca: em vez do brilho completo por poste, a média dele, que custa uma fração. O chão fica com a conta inteira, porque nele o brilho rasante aparece
-#define TUDO_ RE_Direct(nl_,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
 #ifdef PAREDE_
-#define LUZ_ if(fosco_) reflectedLight.directDiffuse+=nl_.color*dot(geometryNormal,nl_.direction)*(material.diffuseContribution*.303+.007); else TUDO_
 #ifndef FOSCO_
 #define FOSCO_ .74 // no interior dos carros é menos: o poste não pode espelhar no banco através do teto
 #endif
 bool fosco_=material.roughness>FOSCO_&&material.metalness<.05;
 #else
-#define LUZ_ TUDO_
+const bool fosco_=false;
 #endif
-IncidentLight nl_; nl_.visible=true; vec3 Nw_=wN_;
+vec3 V_=inverseTransformDirection(geometryViewDir,viewMatrix),Ef_=vec3(0.),B0_=vec3(0.),B1_=vec3(0.); float a2_=pow2(pow2(max(material.roughness,.045))),nV_=dot(wN_,V_),nv_=saturate(nV_),gv_=sqrt(a2_+(1.-a2_)*nv_*nv_);
+#define LUZ_ float n_=saturate(dot(wN_,L_)); c_*=n_; E_+=c_; if(!fosco_){ float v_=dot(V_,L_),i_=inversesqrt(max(2.+2.*v_,1e-6)),h_=saturate((n_+nV_)*i_),w_=saturate((1.+v_)*i_),f_=exp2((-5.55473*w_-6.98316)*w_),q_=h_*h_*(a2_-1.)+1.; vec3 b_=c_*(a2_*.5*RECIPROCAL_PI/(q_*q_*max(n_*gv_+nv_*sqrt(a2_+(1.-a2_)*n_*n_),EPSILON))); Ef_+=c_*f_; B0_+=b_*(1.-f_); B1_+=b_*f_; }
+#endif
+vec3 E_=vec3(0.);
 #ifndef LEVE
-{ vec2 q_=(vWP.xz-uLampB.xy)/uLampB.z; float acende=smoothstep(.25,.95,uNight); if(acende>0.&&q_.x>0.&&q_.y>0.&&q_.x<1.&&q_.y<1.){ uvec4 id_=texelFetch(uPos,ivec2(q_*2048.),0);
- for(int i=0;i<4;i++){ int j=int(id_[i]); if(j==0) break; j=(j-1)*2; uvec4 a=texelFetch(uPos,ivec2(j&2047,2048+(j>>11)),0);
-  vec3 d=vec3(float(a.x)/65535.*uLampB.z+uLampB.x,float(a.z)/64.-100.,float(a.y)/65535.*uLampB.z+uLampB.y)-vWP; float R=float(a.w)/256.,h=length(d.xz)/R; if(h>=1.) continue; float D2=dot(d,d)+.4,D=sqrt(D2),c=d.y/D; h*=h;
+{ vec2 q_=(vWP.xz-uLampB.xy)/uLampB.z; float acende=smoothstep(.25,.95,uNight); if(acende>0.&&q_.x>0.&&q_.y>0.&&q_.x<1.&&q_.y<1.){ ivec2 c4_=ivec2(q_*2048.); int fl_=int(texelFetch(uPos,c4_>>4,0).r)-1; if(fl_>=0){ uvec4 id_=texelFetch(uPos,ivec2((fl_&127)<<4,144+((fl_>>7)<<4))+(c4_&15),0); // folha do pedaço da cidade (noite.js)
+ for(int i=0;i<4;i++){ int j=int(id_[i]); if(j==0) break; j--; uvec4 a=texelFetch(uPos,ivec2(j&2047,128+(j>>11)),0); uint k=a.w>>14; // k: 0 rua, 1 avenida, 2 praça
+  vec3 d=vec3(float(a.x)/65535.*uLampB.z+uLampB.x,float(a.z)/64.-100.,float(a.y)/65535.*uLampB.z+uLampB.y)-vWP; float h=length(d.xz)*(k==2u?1./15.:1./34.); if(h>=1.) continue; ATRAS
+  float D2=dot(d,d)+.4,D=sqrt(D2),c=d.y/D; h*=h;
   float fx=smoothstep(-.05,.42,c)*min(1./max(c,.3),2.4)*(1.-h)*(1.-h); // luminária de rua joga mais luz para os lados do que para baixo
-  float E=230.*fx/D2*acende; if(E<.004) continue; nl_.direction=normalize((viewMatrix*vec4(d/D,0.)).xyz); ATRAS // poste que não muda nem um nível da cor nem é somado
-  uvec4 b=texelFetch(uPos,ivec2((j+1)&2047,2048+(j>>11)),0); nl_.color=vec3(b.xyz)/16384.*E; LUZ_ } } }
+  float E=230.*fx/D2*acende; if(E<.004) continue; // poste que não muda nem um nível da cor nem é somado
+  vec3 L_=normalize(d),c_=(k==0u?vec3(1.,.72,.43):k==1u?vec3(1.,.88,.72):vec3(1.,.80,.54))*(float(a.w&16383u)/8000.*E); LUZ_ } } } }
 #endif
-for(int i=0;i<10;i++){ if(i>=uFaN) break; float on=uFaP[i].w; if(on<.01) continue; vec3 d=uFaP[i].xyz-vWP; float D2=dot(d,d); if(D2>3000.) continue; vec3 f=uFaD[i].xyz; float D=sqrt(D2),fr=-dot(d,f);
- if(fr>0.){ vec3 u=-d/D; float lat=dot(u.xz,vec2(-f.z,f.x))/max(length(f.xz),.1),el=u.y-f.y; float g=exp(-lat*lat*9.)*smoothstep(.045,-.03,el)*mix(1.,.45,smoothstep(-.06,-.30,el))*smoothstep(-.62,-.22,el)*smoothstep(0.,1.2,fr);
-  nl_.color=vec3(1.,.90,.72)*(on*uNight*1700.*g/(D2*.5+250.)*(1.-smoothstep(1200.,3000.,D2))); d.y+=D*.22; D=length(d); } // sobe um pouco a origem: rasante demais o asfalto some
- else { vec3 t=vWP-(uFaP[i].xyz-f*(uFaD[i].w+.1)); D2=dot(t,t); float k=-dot(t,f)/sqrt(D2+.01); if(D2>40.||k<0.) continue; d=-t; D=sqrt(D2); nl_.color=vec3(1.,.045,.02)*(on*uNight*3.2*k/(D2+.7)*(1.-D2/40.)); }
- nl_.direction=normalize((viewMatrix*vec4(d/max(D,.01),0.)).xyz); ATRAS
+for(int i=0;i<10;i++){ if(i>=uFaN) break; float on=uFaP[i].w; vec3 d=uFaP[i].xyz-vWP,c_; float D2=dot(d,d); if(D2>3000.) continue; vec3 f=uFaD[i].xyz; float D=sqrt(D2),fr=-dot(d,f);
+ if(fr>0.){ vec3 u=-d/D; float lat=dot(u.xz,vec2(-f.z,f.x))/max(length(f.xz),.1),el=u.y-f.y; float g=exp(-lat*lat*9.)*smoothstep(.045,-.03,el)*mix(1.,.45,smoothstep(-.06,-.30,el))*smoothstep(-.62,-.22,el)*smoothstep(0.,1.2,fr); if(g<=0.) continue;
+  c_=vec3(1.,.90,.72)*(on*uNight*1700.*g/(D2*.5+250.)*(1.-smoothstep(1200.,3000.,D2))); d.y+=D*.22; } // sobe um pouco a origem: rasante demais o asfalto some
+ else { vec3 t=vWP-(uFaP[i].xyz-f*(uFaD[i].w+.1)); D2=dot(t,t); float k=-dot(t,f)/sqrt(D2+.01); if(D2>40.||k<0.) continue; d=-t; c_=vec3(1.,.045,.02)*(on*uNight*3.2*k/(D2+.7)*(1.-D2/40.)); }
+ ATRAS vec3 L_=normalize(d); LUZ_ }
 #ifdef LEVE
- reflectedLight.directDiffuse+=nl_.color*max(dot(geometryNormal,nl_.direction),0.)*BRDF_Lambert(material.diffuseColor);
-#else
- LUZ_
+reflectedLight.directDiffuse+=E_*BRDF_Lambert(material.diffuseColor);
+#elif !defined(INTEIRA_)
+if(fosco_) reflectedLight.directDiffuse+=E_*(material.diffuseContribution*.303+.007);
+else { reflectedLight.directSpecular+=(B0_*material.specularColorBlended+B1_*material.specularF90)*material.multiScatteringCompensation;
+ reflectedLight.directDiffuse+=BRDF_Lambert(material.diffuseContribution)*(E_-(E_-Ef_)*material.specularColor-Ef_*material.specularF90); }
 #endif
- }`;
-let kid = 0; export const luz = { leve: false }; // na qualidade Leve o poste vem do mapa pronto e o farol só clareia, sem brilho (noite.js troca)
+`;
+// A cena é desenhada com menos pontos que a tela e a junção dos quadros (post.js) devolve o detalhe, desde que a textura seja lida como se a cena fosse do
+// tamanho da tela: uLb é o quanto a leitura vai para um nível mais nítido, uLs o mesmo em proporção. Vale para toda leitura comum dos materiais.
+const LISAS = /^(uNoise|uLamp|uVit|uPos)$/;
+function nitido(f) {
+  f = f.replaceAll('fwidth(', 'fw_(').replace('(fw_(x)*uLs)', '(fwidth(x)*uLs)'); let o = '', i = 0; const re = /\b(texture2D|texture|textureGrad)\(/g;
+  for (let m; (m = re.exec(f));) { let j = re.lastIndex, n = 1; const a = [j]; for (; n && j < f.length; j++) { const c = f[j]; if (c === '(' || c === '[') n++; else if (c === ')' || c === ']') n--; else if (c === ',' && n === 1) a.push(j + 1); } if (n) continue; const fim = j - 1, amostra = f.slice(a[0], a[1] - 1).trim(); if (LISAS.test(amostra) || a.length < 2) continue;
+    if (m[1] === 'textureGrad') { if (a.length !== 4) continue; o += f.slice(i, a[2]) + '(' + f.slice(a[2], a[3] - 1) + ')*uLs,(' + f.slice(a[3], fim) + ')*uLs'; } else if (a.length === 2) o += f.slice(i, fim) + ',uLb'; else o += f.slice(i, a[2]) + 'uLb+(' + f.slice(a[2], fim) + ')'; i = fim; }
+  return o + f.slice(i);
+}
+let kid = 0; export const luz = { leve: false, junta: false }; // na qualidade Leve o poste vem do mapa pronto e o farol só clareia, sem brilho (noite.js troca)
 export function hook(m, o = {}) {
   const key = 'k' + (o.key || ++kid);
   m.customProgramCacheKey = () => key + (luz.leve ? 'L' : '');
@@ -123,7 +149,12 @@ if(uNight>.01${o.semLuz ? `&&!(${o.semLuz})` : ''}){ ${LUZES} } // semLuz: onde 
 float bk_=max(-dot(wN_.xz,uSun.xz),0.); reflectedLight.indirectDiffuse+=BRDF_Lambert(material.diffuseColor)*(uBounce*(.5-.5*wN_.y)+uBounceP*(.22+bk_*(1.-abs(wN_.y)*.6))); }
 #endif
 ` + (o.fl || ''))
-      .replace('#include <opaque_fragment>', (o.fo || '') + '#include <opaque_fragment>\ngl_FragColor.rgb=atmos(gl_FragColor.rgb,vWP); if(!(dot(gl_FragColor.rgb,vec3(1.))<1e4)) gl_FragColor.rgb=vec3(.02);');
+      .replace('#include <opaque_fragment>', (o.fo || '') + `#include <opaque_fragment>
+#ifdef ALPHA_TO_COVERAGE
+if(uSor>.5){ if(gl_FragColor.a<fract(52.9829189*fract(dot(gl_FragCoord.xy+uSor*5.588238,vec2(.06711056,.00583715))))) discard; gl_FragColor.a=1.; } // sem MSAA a beirada da folha é sorteada, e a junção dos quadros faz a média
+#endif
+gl_FragColor.rgb=atmos(gl_FragColor.rgb,vWP); if(!(dot(gl_FragColor.rgb,vec3(1.))<1e4)) gl_FragColor.rgb=vec3(.02);`);
+    if (luz.junta) s.fragmentShader = nitido(s.fragmentShader.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment));
   };
   return m;
 }

@@ -8,6 +8,7 @@ const OLHAR = [-.15, -.30]; // para onde se olha dirigindo, de carro e em duas r
 const ESTILO = {
   fusca: { fundo: '#0b0c0b', tinta: '#e9e6d6', luz: 0x9fd0a0, pont: 0xe9e6d6, fonte: '600 %px "Helvetica Neue",Arial,sans-serif' },
   mini: { fundo: '#0b0c0b', tinta: '#e9e6d6', luz: 0x9fd0a0, pont: 0xe9e6d6, fonte: '600 %px Arial,sans-serif' },
+  hilux: { fundo: '#0d0f12', tinta: '#f0f1ee', luz: 0xf0a050, pont: 0xff3a10, fonte: '700 %px Arial,sans-serif' },
   gol: { fundo: '#101113', tinta: '#eceae2', luz: 0x86d89a, pont: 0xf0480c, fonte: '700 %px Arial,sans-serif' },
   focus: { fundo: '#0a0b0d', tinta: '#f1f2f2', luz: 0xff4a2a, pont: 0xff3a12, fonte: '600 %px Arial,sans-serif' },
   p307: { fundo: '#e4e5e1', tinta: '#1b1c1f', luz: 0xff9a4a, pont: 0xd4200c, fonte: '700 %px Arial,sans-serif' },

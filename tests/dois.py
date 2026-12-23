@@ -56,5 +56,9 @@ try:
     batida('A a 50 km/h bate atrás de B parado',"poe('fusca',0,-12,0,0);window.va=13.9","poe('fusca',0,0,0,0);window.vb=0")
     batida('de frente, 40 km/h cada',"poe('fusca',0,-14,0,0);window.va=11.1","poe('fusca',.4,14,Math.PI,0);window.vb=-11.1")
     batida('A acerta a traseira de B de lado, a 50',"poe('fusca',1.4,-12,0,0);window.va=13.9","poe('fusca',0,0,-Math.PI/2,0);window.vb=0")
+    # 4. A dirige a Hilux com B em pé na caçamba: os dois têm que ver B no mesmo lugar dela, mesmo na curva
+    ev(A,"const v=poe('hilux',0,-200,0,0);tecla()"); time.sleep(1); ev(B,"if(T.P.car){const c=T.P.car;T.P.exit(1);c.remove()}const v=T.G.cars.find(v=>v.kind==='hilux'&&v.remoto&&v.drv);T.P.caido=T.P.lev=0;T.P.x=v.x;T.P.z=v.z-1.6;T.P.y=v.y+.95;T.P.vx=T.P.vz=T.P.vy=0;tecla()"); time.sleep(1.5)
+    ONDE="window.OND=[];window.O=setInterval(()=>{const p=%s,e=p?.em;OND.push(e?[e.x,e.y,e.z].map(r2):0)},60)"; ev(B,ONDE%'T.P'); ev(A,ONDE%'[...T.rede.amigos.values()][0]'+";T.keys.KeyW=1;let n=0;window.S=setInterval(()=>{n++;T.keys.KeyA=n%4==1?1:0;T.keys.KeyD=n%4==3?1:0},900)"); time.sleep(7); vel=ev(A,'const s=T.P.car.speed*3.6;clearInterval(S);tecla();return r1(s)')
+    q=[ev(g,'clearInterval(O);return OND') for g in P]; faixa=lambda L:dict(fora=sum(1 for e in L if not e),n=len(L),de=[min(e[i] for e in L if e) for i in range(3)],ate=[max(e[i] for e in L if e) for i in range(3)]) if any(L) else 'ninguém na caçamba'; print('caçamba a',vel,'km/h\n   A vê B:',faixa(q[0]),'\n   B se vê:',faixa(q[1]),flush=True)
     b.close()
 finally: os.killpg(srv.pid,signal.SIGTERM)

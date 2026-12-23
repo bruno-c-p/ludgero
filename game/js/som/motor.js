@@ -35,6 +35,8 @@ export const TIPOS = {
   biz: { cil: 1, amp: [1], desl: [0], cano: [3.3, 4.1], larg: .09, corte: [760, 2050, .13], tique: [.075, 3900], sopro: .025, ronco: [128, 5.5], bico: [610, 5], rasga: 1.15 },
   // scooter elétrica: zumbido do motor no cubo, que sobe com a velocidade, e um fio agudo do controlador quando puxa. Parada, silêncio
   eletrica: { cil: 1, amp: [1], desl: [0], cano: [3, 3], larg: .1, corte: [900, 0, 0], tique: [0, 3000], sopro: 0, ronco: [120, 0], bico: [900, 0], rasga: 0, eletrica: 1 },
+  // Hilux: 3.0 turbodiesel de injeção direta. Pulsos cheios e curtos com a batida seca da combustão (bate: [volume, Hz]), giro baixo, abafador grande e o assobio da turbina
+  hilux: { cil: 4, amp: [1, .93, .97, .90], desl: [0, .003, -.002, .004], cano: [8.4, 9.3], larg: .085, corte: [470, 1050, .17], tique: [.12, 2050], sopro: .05, ronco: [78, 8], bico: [360, 4], rasga: .7, bate: [.5, 1450], turbo: .045 },
   grande: { cil: 4, amp: [1, .9, .96, .86], desl: [0, .006, -.004, .008], cano: [9.5, 11], larg: .1, corte: [380, 700, .14], tique: [.13, 1300], sopro: .05, ronco: [72, 8], bico: [300, 3], rasga: .6 },
 };
 export class Motor {
@@ -43,7 +45,7 @@ export class Motor {
     const n = this.T.cil; this.pt = new Float32Array(n).fill(-1); this.pa = new Float32Array(n); this.pw = new Float32Array(n).fill(1);
     this.dl = [new Float32Array(2048), new Float32Array(2048)]; this.di = 0; this.lz = [0, 0];
     this.aba = new F2(sr); this.aba2 = new F2(sr); this.ron = new F2(sr).set('pk', this.T.ronco[0], 1.6, this.T.ronco[1]); this.bic = new F2(sr).set('pk', this.T.bico[0], 3.5, this.T.bico[1]); this.hp = new F2(sr).set('hp', 32, .707); this.ras = new F2(sr).set('bp', 1900, 1.1);
-    this.t1 = new F2(sr).set('bp', this.T.tique[1], 9); this.t2 = new F2(sr).set('bp', this.T.tique[1] * 1.62, 7); this.ven = new F2(sr); this.adm = new F2(sr).set('lp', 520, .8);
+    this.t1 = new F2(sr).set('bp', this.T.tique[1], 9); this.t2 = new F2(sr).set('bp', this.T.tique[1] * 1.62, 7); this.ven = new F2(sr); this.b1 = new F2(sr).set('bp', this.T.bate?.[1] || 1500, 2.6); this.b2 = new F2(sr).set('bp', (this.T.bate?.[1] || 1500) * 1.9, 3.4); this.adm = new F2(sr).set('lp', 520, .8);
     this.arq = new F2(sr).set('bp', 950, 1.2); this.arq2 = new F2(sr).set('pk', 2300, 2, 8); this.chu = new F2(sr).set('lp', 280, .7); this.fa = 0; this.fv = 0; this.ft = 0; this.pre = 0; this.ult = 0; this.gas = new F2(sr).set('bp', 1100, .45); this.gas2 = new F2(sr).set('hp', 250, .7); this.tr = new Float32Array(n); this.mid = new F2(sr).set('bp', 520, .55);
   }
   r() { let s = this.s; s ^= s << 13; s ^= s >>> 17; s ^= s << 5; this.s = s >>>= 0; return s / 4294967296; }
@@ -66,7 +68,7 @@ export class Motor {
         const fm = T.corte[0] + T.corte[1] * this.carga + T.corte[2] * this.rpm; this.aba.set('lp', fm, .9); this.aba2.set('lp', fm * 1.7, .6); this.ven.set('bp', 480 + this.rpm * .3, 1.1);
       }
       this.rpm += (rpmA - this.rpm) * kr; this.carga += (carga - this.carga) * kc; const c = this.carga;
-      const lenta = Math.max(0, 1 - this.rpm / 1500), rpm = Math.max(0, this.rpm * (1 + .014 * this.vaga * lenta));
+      let estalo = 0; const lenta = Math.max(0, 1 - this.rpm / 1500), rpm = Math.max(0, this.rpm * (1 + .014 * this.vaga * lenta));
       // no arranque o giro cai a cada compressão: é o "ruh-ruh-ruh"
       const comp = arr > 0 ? Math.max(0, Math.cos(TAU * n * this.fase)) ** 2 : 0, fc = rpm / 120 * (1 - .3 * comp * arr), f0 = this.fase; this.fase += fc / sr; let virou = 0; if (this.fase >= 1) { this.fase -= 1; virou = 1; for (let k = 0; k < n; k++) this.tr[k] = (this.r() - .5) * (.012 + .03 * lenta) / n; }
       for (let k = 0; k < n; k++) {
@@ -76,6 +78,7 @@ export class Motor {
             let a = T.amp[k] * (1 + (this.r() + this.r() - 1) * (.1 + .3 * lenta) * (1 - c * .6)) * (.34 + .66 * c);
             if (c < .06 && rpm > 1800) a *= this.r() < .07 ? 2.4 : .55;                     // freio-motor: abafa, com um estouro de vez em quando
             if (lenta > .5 && this.r() < .025) a *= .4;                                       // falha de lenta
+            if (T.bate) estalo += (.55 + .45 * this.r()) * (.62 + .38 * lenta + .25 * c);                 // diesel: o combustível pega de uma vez e o bloco inteiro bate
             this.pa[k] = a; this.pt[k] = 0; this.pw[k] = (.0022 + T.larg * .3 / Math.max(fc, 2)) * sr;
           }
           this.ult = .5 + this.r() * .5;                                                       // válvula fechando
@@ -95,6 +98,7 @@ export class Motor {
       const giro = Math.min(1.3, rpm / 4500), vent = this.ven.p(w) * T.sopro * giro ** 1.6 * 1.1; this.fv += rpm / 60 * 15.7 / sr; const apito = Math.sin(TAU * this.fv) * T.sopro * .1 * giro;
       const adm = this.adm.p(w) * envs * c * .5, gas = this.gas2.p(this.gas.p(w)) * envs * (.3 + .5 * c);
       let y = esc + tq + vent + apito + adm + gas;
+      if (T.bate) y += (this.b1.p(estalo) + this.b2.p(estalo) * .55) * T.bate[0] * 14;
       if (T.turbo) { // a turbina demora a encher e a esvaziar: a pressão segue a carga com atraso, e o assobio sobe com ela
         const quer = c * Math.min(1, Math.max(0, (rpm - 1100) / 1900)); this.pre += (quer - this.pre) / ((quer > this.pre ? .35 : .18) * sr); const h = 2600 + 4200 * this.pre; this.ft = (this.ft + h / sr) % 1; y += (Math.sin(TAU * this.ft) * .5 + w * .22) * T.turbo * this.pre * this.pre;
       }

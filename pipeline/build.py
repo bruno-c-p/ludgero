@@ -124,7 +124,7 @@ for p in lakes:
   if m.sum()>1: H[m]=H[m].min()-1.2
 pi=((pk-[X0,Z0])/C).round().astype(int); rr=np.hypot(gx-pk[0],gz-pk[1]); f=np.clip((60-rr)/30,0,1); f=f*f*(3-2*f); H=H*(1-f)+H[pi[1],pi[0]]*f
 T('height',H.min(),H.max())
-q=np.clip(np.round(H*50),0,65535).astype(np.uint16); dl=q.copy(); dl[:,1:]=q[:,1:]-q[:,:-1]; 
+q=np.clip(np.round(H*50),0,65535).astype(np.uint16); e=np.diff(np.diff(q.astype(np.int32),axis=0,prepend=0),axis=1,prepend=0).astype(np.int16).astype(np.int32); dl=np.where(e<0,-2*e-1,2*e).astype(np.uint16)
 by=dl.astype('<u2').view(np.uint8).reshape(-1,2); open('../../game/data/height.bin','wb').write(gzip.compress(by[:,0].tobytes()+by[:,1].tobytes(),9))
 # polygons for roads
 vc=collections.Counter()
@@ -286,7 +286,7 @@ rgb=np.stack([b['B04'],b['B03'],b['B02']],-1)/10000; rgb=np.clip(rgb*np.array([1
 from PIL import Image
 Image.fromarray((np.clip(rgb,0,1)**(1/2.2)*255).astype(np.uint8)).save('../../game/data/ground.jpg',quality=88)
 bare=np.clip((.42-nd)/.2,0,1); field=np.clip((nd-.4)/.2,0,1)*(1-forest)
-Image.fromarray((np.stack([forest,bare,field],-1)*255).astype(np.uint8)).resize((1024,1024),2).save('../../game/data/mask.png')
+Image.fromarray((np.stack([forest,bare,field],-1)*255).astype(np.uint8)).resize((1024,1024),2).save('../../game/data/mask.webp',lossless=True,quality=100,method=6)
 # morros além do mapa: grade de 125 m até 6 km
 fg=np.arange(-6000,6001,125.); fx,fz=np.meshgrid(fg,fg); FH=np.round(samp(fx,fz)).astype(int)
 json.dump(dict(X0=X0,Z0=Z0,N=N,C=C,longe=FH.ravel().tolist(),peak=[float(v) for v in pk],mesh=idxs,

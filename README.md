@@ -121,6 +121,7 @@ A pista de testes mede arrancada, freada, curva, freio de mão, batidas, rampa e
 
 ```sh
 python3 tests/play.py /tmp/f tests/cenarios/fisica.js 320 200     # números da pista
+python3 tests/play.py /tmp/f tests/cenarios/carros.js 320 200     # todos os veículos no mesmo percurso
 python3 tests/play.py /tmp/f tests/cenarios/transito.js 320 200   # 100 s de trânsito: batidas, parados, fora da rua
 python3 tests/dois.py 40                                          # dois jogadores, 40 ms de ida
 ```

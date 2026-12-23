@@ -1,10 +1,10 @@
 // Objetos da praça: os escaneados (game/mat/objetos.*, feitos por pipeline/objetos.mjs) e as peças modeladas à mão com material escaneado.
-import { THREE, Geo, hex, std, lerp, clamp, rng, canvasTex, solta } from './core.js'; import { maciça } from './corpo.js';
+import { THREE, Geo, hex, std, lerp, clamp, rng, canvasTex, doArquivo } from './core.js'; import { maciça } from './corpo.js';
 // ---------- escaneados ----------
-const pego = Promise.all([fetch('./mat/objetos.json').then(r => r.json()), fetch('./mat/objetos.bin').then(r => r.arrayBuffer()), ...['cor', 'nor'].map(k => fetch(`./mat/objetos_${k}.webp`).then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })))]);
+const pego = Promise.all([fetch('./mat/objetos.json').then(r => r.json()), fetch('./mat/objetos.bin').then(r => r.arrayBuffer()), ...['cor', 'nor'].map(k => fetch(`./mat/objetos_${k}.webp`).then(r => r.blob()))]);
 // L = [[peça, matriz, cor multiplicadora]...]: tudo vira uma malha só
 export async function escaneados(scene, L) {
-  const [J, B, ic, im] = await pego, tx = (b, s) => { const t = new THREE.Texture(b); t.flipY = false; t.anisotropy = 8; if (s) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return solta(t); };
+  const [J, B, ic, im] = await pego, tx = (b, s) => { const t = new THREE.Texture(); t.flipY = false; t.anisotropy = 8; if (s) t.colorSpace = THREE.SRGBColorSpace; return doArquivo(t, b); };
   let nv = 0, ni = 0; for (const [k] of L) { nv += J[k].n; ni += J[k].i; } const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), U = new Uint16Array(nv * 2), C = new Uint8Array(nv * 4), I = new Uint32Array(ni), v = new THREE.Vector3(), m3 = new THREE.Matrix3(); let o = 0, q = 0;
   for (const [k, m, cor] of L) { const M = J[k], p = new Int16Array(B, M.p, M.n * 3), n = new Int8Array(B, M.nr, M.n * 4), uv = new Uint16Array(B, M.uv, M.n * 2), ix = new Uint16Array(B, M.ix, M.i), e = M.e / 32767; m3.getNormalMatrix(m); for (let i = 0; i < M.n; i++) { v.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).multiplyScalar(e).applyMatrix4(m).toArray(P, (o + i) * 3); v.set(n[i * 4], n[i * 4 + 1], n[i * 4 + 2]).applyMatrix3(m3).normalize(); N.set([v.x * 127, v.y * 127, v.z * 127], (o + i) * 4); C.set([cor[0] * 100, cor[1] * 100, cor[2] * 100, 255], (o + i) * 4); } U.set(uv, o * 2); for (let i = 0; i < M.i; i++) I[q + i] = ix[i] + o; o += M.n; q += M.i; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); g.setIndex(new THREE.BufferAttribute(I, 1));

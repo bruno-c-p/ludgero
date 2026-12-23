@@ -1,7 +1,7 @@
 // Chão vivo: capim lâmina a lâmina perto do jogador, touceiras com trevo e florzinha até 30 m, folhas caídas no meio-fio e debaixo das árvores.
 import { THREE, U, hash2, rng, clamp } from './core.js';
 import { W, H, surf, ground } from './world.js';
-import { QUADRO, naVista } from './lote.js';
+import { QUADRO, naVista, porGrupos } from './lote.js';
 import { folha, folha2, previa, H21 } from './veg_luz.js';
 import { tuv, TL } from './veg_atlas.js';
 const LA = 4; // cada cópia é um ladrilho de 4x4 tufos; só vão para a placa os que estão à vista e têm grama
@@ -62,7 +62,7 @@ export class Folhas {
     const m = folha({ map: at.cor, alphaToCoverage: true, roughness: .8, side: THREE.DoubleSide }, { key: 'caidas', vp: 'attribute vec4 iA,iB; varying vec4 vF;',
       vw: `vec3 p=position*iB.x*(1.-smoothstep(${(this.R * .75).toFixed(1)},${this.R}.,distance(iA.xz,cameraPosition.xz))); float t1=(iB.w-.5)*.9; p.y=max(p.y+p.x*t1*.6+abs(p.x*t1)*.4,.002); float c=cos(iA.w),s=sin(iA.w); p.xz=mat2(c,-s,s,c)*p.xz; vWP=iA.xyz+p; vec3 pc=cameraPosition-vWP; float dc=length(pc); vWP+=pc/dc*min(.16,dc*.045); vec2 qd=vec2(mod(iB.y,2.),floor(iB.y*.5)); vMapUv=vec2(${f(x / 4)},${f(y / 4)})+(qd+vec2(.1+uv.x*.82,.12+uv.y*.76))*${f(w / 8)}; vF=vec4(iB.z,iB.w,0.,0.); vec2 nr=mat2(c,-s,s,c)*normal.xz; vNormal=normalize((viewMatrix*vec4(nr.x,normal.y,nr.y,0.)).xyz);`,
       fp: 'varying vec4 vF;', fc: 'diffuseColor.a=nitida(diffuseColor.a); if(diffuseColor.a<.03) discard; diffuseColor.rgb*=.7+.6*vF.y; if(vF.x>.5) diffuseColor.rgb=(vF.x>1.5?vec3(.75,.16,.34):vec3(.85,.56,.03))*(.7+.4*vF.y);', fn: 'gLf=normal; gTr=.35; gEsp=.4;' });
-    this.m = new THREE.Mesh(g, m); this.m.frustumCulled = false; this.m.receiveShadow = true; scene.add(this.m); this.u = [1e9, 0];
+    this.m = new THREE.Mesh(g, m); this.m.frustumCulled = false; this.m.receiveShadow = true; scene.add(this.m); porGrupos(this.m, ['iA', 'iB']); this.u = [1e9, 0];
     { // tapete de folhas secas (camada 28; a oclusão dela é o recorte): pedaços de 1,5 m debaixo das copas
       const n = this.tmax = [500, 1400, 2600][q], g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, -1, 1, 0, -1, -1, 0, 1, 1, 0, 1], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 2, 1, 1, 2, 3]); const at4 = k => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; }; this.ta = at4('iA'); this.tb = at4('iB'); g.instanceCount = 0;
       const m = folha({ alphaToCoverage: true, roughness: .85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }, { key: 'tapete', vp: 'attribute vec4 iA,iB; varying vec4 vF;',
@@ -84,8 +84,8 @@ export class Folhas {
     this.cel.set(k, c); return c;
   }
   update(x, z) {
-    if (Math.hypot(x - this.u[0], z - this.u[1]) < 6) return; this.u = [x, z]; if (this.cel.size > 400) this.cel.clear(); const R = this.R + 6, A = this.a.array, B = this.b.array; let n = 0; const ci = Math.floor(x / LADO), cj = Math.floor(z / LADO), rc = Math.ceil(R / LADO), L = []; for (let i = -rc; i <= rc; i++) for (let j = -rc; j <= rc; j++) L.push([ci + i, cj + j, Math.hypot((ci + i + .5) * LADO - x, (cj + j + .5) * LADO - z)]); L.sort((a, b) => a[2] - b[2]);
-    for (const [i, j, d] of L) if (d < R + 23) for (const f of this.celula(i, j)) if (n < this.max && Math.abs(f[0] - x) < R && Math.abs(f[2] - z) < R) { A[n * 4] = f[0]; A[n * 4 + 1] = f[1]; A[n * 4 + 2] = f[2]; A[n * 4 + 3] = f[3]; B[n * 4] = f[4]; B[n * 4 + 1] = f[5]; B[n * 4 + 2] = f[6]; B[n * 4 + 3] = f[7]; n++; }
+    if (Math.hypot(x - this.u[0], z - this.u[1]) < 6) return; this.u = [x, z]; if (this.cel.size > 400) this.cel.clear(); const R = this.R + 6, A = this.a.array, B = this.b.array; let n = 0; const GR = this.m.grupos; GR.length = 0; const ci = Math.floor(x / LADO), cj = Math.floor(z / LADO), rc = Math.ceil(R / LADO), L = []; for (let i = -rc; i <= rc; i++) for (let j = -rc; j <= rc; j++) L.push([ci + i, cj + j, Math.hypot((ci + i + .5) * LADO - x, (cj + j + .5) * LADO - z)]); L.sort((a, b) => a[2] - b[2]);
+    for (const [i, j, d] of L) if (d < R + 23) { const c = { i: n, n: 0, x0: i * LADO - 12, x1: i * LADO + LADO + 12, y0: 1e9, y1: -1e9, z0: j * LADO - 12, z1: j * LADO + LADO + 12 }; for (const f of this.celula(i, j)) if (n < this.max && Math.abs(f[0] - x) < R && Math.abs(f[2] - z) < R) { if (f[1] < c.y0) c.y0 = f[1]; if (f[1] > c.y1) c.y1 = f[1]; A[n * 4] = f[0]; A[n * 4 + 1] = f[1]; A[n * 4 + 2] = f[2]; A[n * 4 + 3] = f[3]; B[n * 4] = f[4]; B[n * 4 + 1] = f[5]; B[n * 4 + 2] = f[6]; B[n * 4 + 3] = f[7]; n++; } if (n > c.i) { c.n = n - c.i; c.y0 -= .3; c.y1 += .5; GR.push(c); } }
     let m = 0; for (const [i, j, d] of L) if (d < R + 23) for (const f of this.celula(i, j).t) if (m < this.tmax && Math.abs(f[0] - x) < R && Math.abs(f[1] - z) < R) { this.ta.array.set(f.slice(0, 4), m * 4); this.tb.array.set(f.slice(4), m * 4); m++; } this.t.geometry.instanceCount = m; for (const a of [this.ta, this.tb]) { a.clearUpdateRanges(); a.addUpdateRange(0, m * 4); a.needsUpdate = true; }
     this.m.geometry.instanceCount = n; for (const a of [this.a, this.b]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; }
   }

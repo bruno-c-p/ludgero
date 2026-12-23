@@ -29,7 +29,7 @@ class Leitura {
     if (!bom) return null; const { info, n, buf } = bom; info.d = this.d?.length === n ? this.d : (this.d = new Uint8Array(n)); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, info.d); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); this.livre.push(bom); return info; }
 }
 // ---------- a parte do processador ----------
-let L = null, q = 0, I = null, vale = false, olho = null, NX = 0, NY = 0, longe, perto, E, F, raio, niveis = [], cx0, cx1, cy0, cy1; const PV = new Float64Array(16);
+let L = null, q = 0, I = null, vale = false, olho = null, NX = 0, NY = 0, longe, perto, E, F, raio, lista, niveis = [], cx0, cx1, cy0, cy1; const PV = new Float64Array(16);
 export const TAPA = { liga: new URLSearchParams(location.search).get('tapa') !== '0', testes: 0, tapados: 0, idade: 0, carros: () => [] };
 // depois do desenho da cena
 export function guarda(R, prof, w, h, cam) { if (!TAPA.liga) return; L ||= new Leitura(R); L.pede(prof, w, h, Math.max(2, Math.ceil(w / COL)), cam, { q, w, h, S: Math.max(2, Math.ceil(w / COL)), e: cam.position.clone(), vp: M4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).clone(), f: cam.projectionMatrix.elements[5] * h / 2, carros: TAPA.carros().map(v => [v, v.x, v.z]) }); }
@@ -43,20 +43,27 @@ export function prepara(cam) {
 }
 export const acaba = () => { olho = null; };
 function abre() {
-  const n = I.nx * I.ny; if (NX !== I.nx || NY !== I.ny) { NX = I.nx; NY = I.ny; longe = new Float32Array(n); perto = new Float32Array(n); E = new Float32Array(n); F = new Float32Array(n); raio = new Uint8Array(n); niveis = []; for (let a = NX, b = NY; a > 1 || b > 1;) { a = a + 1 >> 1; b = b + 1 >> 1; niveis.push([a, b, new Float32Array(a * b)]); } niveis.unshift([NX, NY, E]); }
+  const n = I.nx * I.ny; if (NX !== I.nx || NY !== I.ny) { NX = I.nx; NY = I.ny; longe = new Float32Array(n); perto = new Float32Array(n); E = new Float32Array(n); F = new Float32Array(n); raio = new Uint8Array(n); lista = new Int32Array(n); niveis = []; for (let a = NX, b = NY; a > 1 || b > 1;) { a = a + 1 >> 1; b = b + 1 >> 1; niveis.push([a, b, new Float32Array(a * b)]); } niveis.unshift([NX, NY, E]); }
   const d = I.d; for (let i = 0, k = 0; i < n; i++, k += 4) { longe[i] = Z[d[k] * 256 + d[k + 1]]; perto[i] = Z[d[k + 2] * 256 + d[k + 3]]; }
 }
 // Quantos ladrilhos a beira de cada tapume pode ter andado desde a imagem, e o recuo dela: o ladrilho fica com o ponto mais longe de todos os vizinhos até aquela distância
 function recua(dl, dx, dz) {
   const n = NX * NY, k = I.f / I.S, MAX = 48; let m = 0; E.set(longe); const kd = (dl + .01) * k; for (let i = 0; i < n; i++) { const r = Math.min(MAX, kd / perto[i] + .7 | 0); raio[i] = r; if (r > m) m = r; } // menos de um terço de ladrilho não conta
-  // veículo anda por conta própria: vale o quanto ele se mexeu em relação à câmera
-  for (const [v, x, z] of I.carros) { const mx = v.x - x, mz = v.z - z, dv = Math.hypot(mx - dx, mz - dz) + dl * .5; if (Math.hypot(mx, mz) < .02) continue; const R = v.hz + .6, t = retangulo(x - R, v.y - .3, z - R, x + R, v.y + (v.m?.h || 2) + .4, z + R); if (!t) continue; const [a, b, c, d, zm] = t; if (zm > 90) continue; const zi = Math.max(.5, zm), r = Math.min(MAX, dv * k / zi + .7 | 0); if (r > m) m = r;
-    for (let y = Math.max(0, c); y <= Math.min(NY - 1, d); y++) for (let i = y * NX + Math.max(0, a), f = y * NX + Math.min(NX - 1, b); i <= f; i++) if (perto[i] < zm + 2 * R + 1) raio[i] = r; }
-  if (!m) return;
+  if (m) recuo(n); soltos(dl, dx, dz, k, MAX);
+}
+function recuo(n) {
   // o tapume mais perto manda também nos ladrilhos em volta dele
   for (let y = 0, i = 0; y < NY; y++) for (let x = 0; x < NX; x++, i++) { let r = raio[i]; if (x && raio[i - 1] > r + 1) r = raio[i - 1] - 1; if (y) { if (raio[i - NX] > r + 1) r = raio[i - NX] - 1; if (x && raio[i - NX - 1] > r + 1) r = raio[i - NX - 1] - 1; if (x < NX - 1 && raio[i - NX + 1] > r + 1) r = raio[i - NX + 1] - 1; } raio[i] = r; }
   for (let y = NY - 1, i = n - 1; y >= 0; y--) for (let x = NX - 1; x >= 0; x--, i--) { let r = raio[i]; if (x < NX - 1 && raio[i + 1] > r + 1) r = raio[i + 1] - 1; if (y < NY - 1) { if (raio[i + NX] > r + 1) r = raio[i + NX] - 1; if (x && raio[i + NX - 1] > r + 1) r = raio[i + NX - 1] - 1; if (x < NX - 1 && raio[i + NX + 1] > r + 1) r = raio[i + NX + 1] - 1; } raio[i] = r; }
-  for (let p = 1; p <= m; p++) { F.set(E); for (let y = 0, i = 0; y < NY; y++) for (let x = 0; x < NX; x++, i++) { if (raio[i] < p) continue; let v = F[i]; const a = x ? -1 : 0, b = x < NX - 1 ? 1 : 0; for (let j = y ? -NX : 0, f = y < NY - 1 ? NX : 0; j <= f; j += NX) for (let k = a; k <= b; k++) { const w = F[i + j + k]; if (w > v) v = w; } E[i] = v; } }
+  // cada volta alarga um ladrilho e só passa por quem ainda tem o que alargar
+  let q = 0; for (let i = 0; i < n; i++) if (raio[i]) lista[q++] = i; for (let p = 1; q; p++) { for (let t = 0; t < q; t++) { const i = lista[t], x = i % NX, a = x ? -1 : 0, b = x < NX - 1 ? 1 : 0, c = i >= NX ? -NX : 0, d = i < n - NX ? NX : 0; let v = E[i], w; if ((w = E[i + a]) > v) v = w; if ((w = E[i + b]) > v) v = w; if ((w = E[i + c]) > v) v = w; if ((w = E[i + d]) > v) v = w; if ((w = E[i + c + a]) > v) v = w; if ((w = E[i + c + b]) > v) v = w; if ((w = E[i + d + a]) > v) v = w; if ((w = E[i + d + b]) > v) v = w; F[t] = v; } let o = 0; for (let t = 0; t < q; t++) { const i = lista[t]; E[i] = F[t]; if (raio[i] > p) lista[o++] = i; } q = o; }
+}
+// Veículo anda por conta própria e descobre só o que estava atrás dele: a faixa da beira que ele pode ter deixado vazia, medida pelo quanto se mexeu em relação à câmera, não tapa nada
+function soltos(dl, dx, dz, k, MAX) {
+  for (const [v, x, z] of I.carros) { const mx = v.x - x, mz = v.z - z; if (Math.hypot(mx, mz) < .02) continue; const R = v.hz + .6, t = retangulo(x - R, v.y - .3, z - R, x + R, v.y + (v.m?.h || 2) + .4, z + R); if (!t) continue; const [a, b, c, d, zm] = t, r = Math.min(MAX, (Math.hypot(mx - dx, mz - dz) + dl * .5) * k / Math.max(.5, zm + R - v.hz) + 1.7 | 0); if (zm > 90) continue;
+    // a caixa é folgada: a beira de verdade é onde o ladrilho do veículo encontra um que não é dele
+    const x0 = Math.max(0, a), x1 = Math.min(NX - 1, b), y0 = Math.max(0, c), y1 = Math.min(NY - 1, d), z1 = zm + 2 * R + 1; for (let y = y0; y <= y1; y++) { let u = -1e9; for (let x = x0; x <= x1 + 1; x++) { const i = y * NX + x, dele = x <= x1 && perto[i] < z1 && longe[i] < z1; if (dele) { if (x - u <= r) E[i] = 1e9; } else { for (let q = Math.max(x0, x - r); q < x; q++) if (perto[y * NX + q] < z1) E[y * NX + q] = 1e9; u = x; } } }
+  }
 }
 // cada nível guarda o mais longe de 2x2 do anterior
 function sobe() { for (let l = 1; l < niveis.length; l++) { const [A, B, D] = niveis[l], [a, b, d] = niveis[l - 1]; for (let y = 0, i = 0; y < B; y++) { const o = y * 2 * a, u = y * 2 + 1 < b ? a : 0; for (let x = 0; x < A; x++, i++) { const j = o + x * 2, v = x * 2 + 1 < a ? 1 : 0; D[i] = Math.max(d[j], d[j + v], d[j + u], d[j + u + v]); } } } }

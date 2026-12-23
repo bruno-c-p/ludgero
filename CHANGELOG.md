@@ -40,6 +40,7 @@
   - Civic LXS 2007 (CIVIC): crava na curva e freia curto, mas raspa em lombada e só acorda em giro alto.
   - Corolla XEi 2006 (COROLLA): macio e puxa em qualquer giro, mas deita na curva e tem a direção mole.
   - HB20 1.0 2013 (HB20): firme e assentado na curva, mas toda lombada entra na cabine.
+  - Citroën C3 1.6 16V 2008 (C3): direção leve e fôlego de carro maior, com a velocidade em números num visor laranja, mas é alto e inclina na curva.
 - Motos novas, também medidas em fotos, com painel, som próprio, garupa e grau. Andam no trânsito e vêm com o código:
   - CG 125 Titan 1995 (TITAN): ágil e boa no chão batido, com tambor nas duas rodas que demora a parar.
   - CG 160 Fan 2022 (CG160 ou FAN): freia curto, mas falta fôlego no fim da reta.

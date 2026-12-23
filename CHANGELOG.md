@@ -53,6 +53,7 @@
   - RD 350 1987 (RD350 ou VIUVA): leve e brava, vai a 183 km/h, mas demora a parar, sacode no buraco e empina fácil.
 - À noite, a cabine dos carros não tem mais mancha branca no banco nem lanterna acesa por dentro.
 - O limpador do lado do motorista não some mais quando se chega perto do carro.
+- À noite o brilho do farol e da lanterna sai de dentro da lente em todos os carros e motos. Antes, em vários deles, ele ficava solto do lado de fora da lataria.
 
 **Câmera**
 - Câmera de dentro do carro, na tecla C depois da câmera do capô. No Fusca, no Gol, no Peugeot 307, no Focus, no Onix e na Hilux as mãos giram com o volante, o painel funciona e acende à noite, os retrovisores mostram a rua, o limpador liga na chuva e as gotas escorrem no vidro. O mouse olha para os lados e para trás, e o carona também usa. Em moto e bicicleta, a terceira câmera agora mostra o guidão e as mãos.

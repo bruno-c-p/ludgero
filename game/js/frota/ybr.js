@@ -3,7 +3,7 @@ export const CORES = { roxo: 0x360d4a, vermelho: 0xb30f16, preto: 0x131417, prat
 const ficha = {
   nome: 'YBR 125 Factor', L: 1.98, w: .30, hx: .30, wb: 1.29, zf: .645, r: .302, rt: .303, tw: .08, y0: .19, h: 1.05, v: 29, acc: 3.7, grip: 1.03, m: 186, idade: .3, vidros: 1, cols: Object.values(CORES), relogio: 140,
   jeito: { volante: 1.26, freio: 1.0, piso: 1, treme: .72, mola: 60 },
-  farol: [.868, .56], lanterna: [.838, -.94], garfo: { pv: [.80, .362], rk: .457 }, pezinho: [.105, .275, -.130],
+  garfo: { pv: [.80, .362], rk: .457 }, pezinho: [.105, .275, -.130],
   grau: { eq: .80, raspa: 1.22, cauda: [.54, -.98], sobe: 7.2, cai: 4.8, segura: 3.2 },
   pose: { punho: [.294, 1.031, .176], pe: [.245, .322, -.110], pe2: [.198, .422, -.465], senta: [.778, -.31], senta2: [.838, -.620], tronco: .12, mao2: [.150, .83, -.74], tanque: [.06, .93, 0], chao: [.32, -.13], passa: [.70, 1.03], olho: [1.28, -.19], parado: .11 },
 };

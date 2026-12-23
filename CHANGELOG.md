@@ -60,6 +60,7 @@
 
 **Cidade**
 - Carro em pátio, entrada de garagem e calçada de casa roda em cima do piso que se vê. Antes as rodas afundavam de 11 a 40 cm.
+- Cerca de mil casas e galpões que não aparecem no Google Street View ganharam a cor e a posição do telhado vistas na foto aérea do Estado, e a altura medida de cima: muita casa que estava com dois andares voltou a ser térrea.
 - Ruas macias: o perfil de todas as ruas da cidade e do interior foi refeito junto. Sumiram as quebras secas nas subidas, nos cruzamentos e nas emendas, e as ladeiras de verdade continuam. A rua lateral sai no plano da principal antes de pegar a própria ladeira.
 - Barrancos mais suaves na beira das ruas e estradas: a encosta agora desce aos poucos até a rua, no lugar do paredão. Ruas, casas e rio ficaram na mesma altura.
 - Pontes: a rua chega reta no tabuleiro, sem afundar no barranco, e o asfalto da ponte é o mesmo da rua. A Adolfo Schlickmann ganhou o SC-108 pintado no chão.

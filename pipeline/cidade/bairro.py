@@ -7,6 +7,7 @@ import sys, json, gzip, re
 from shapely.geometry import Polygon
 from leve import *
 from bairro_pecas import *
+import aereo
 from bairro_casas import TIPOS, monta_casa, escolhe, assina
 COMUM = 1; AQUI = os.path.dirname(os.path.abspath(__file__)); JOGO = os.path.join(AQUI, '../../game/'); FICHAS = os.environ.get('FICHAS', '/mnt/project-files/gta-sao-ludgero/referencias/ruas/')
 # ---------- o mapa do jogo ----------
@@ -284,7 +285,10 @@ class Bairro:
                 if t < 80 and any(assina(o.e) == assina(e) for o in perto) or t < 60 and any(o.e['fam'] == e['fam'] and e['tipo'] != 'vazio' for o in lado) or t < 40 and any((o.e['muro'], o.e['portao']) == (e['muro'], e['portao']) for o in lado) or t < 30 and any(o.e['volume'] == e['volume'] and o.e['telhado'] == e['telhado'] for o in lado): continue
                 break
             if l.g: e.update({k: v[0] for k, v in l.fz.get('cada', {}).items()})
-            l.e = e; e['tipo'] in ('obra', 'loja', 'predio', 'galpao') and b._separa(l)
+            l.e = e
+        for l in b.lotes:
+            if l.fonte == 'deduzida' and l.casas and l.r and not l.g: aereo.ajusta(l, max(l.r, key=lambda q: Polygon(q['P']).buffer(0).area)['i'], lambda r, l=l: escolhe(r, l, b.tipos, b.mist, 0))
+            if not (l.g and l.n) and l.e['tipo'] in ('obra', 'loja', 'predio', 'galpao'): b._separa(l)
     def _separa(b, l): # nestes tipos cada pedaço da planta recortada é um prédio à parte
         N = []
         for c in l.casas:

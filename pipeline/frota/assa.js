@@ -1,8 +1,8 @@
 // Assa os carros: calcula as superfícies, tira os triângulos que não mudam nada a olho nu e grava game/data/frota/<carro>.bin.
 // npm i && npm run assa            todos; npm run assa -- gol   só um
 import { writeFileSync, mkdirSync } from 'node:fs'; import { gzipSync } from 'node:zlib'; import { MeshoptSimplifier as MS } from 'meshoptimizer'; import { junta, espelha } from './geo.js'; await MS.ready;
-const CARROS = ['fusca', 'gol', 'xre', 'motorizada'], quais = process.argv.slice(2).filter(x => CARROS.includes(x));
-// material: [cor sRGB, rugosidade, metal, verniz, tipo, opacidade]. Tipos: 0 comum, 1 pintura, 2 farol, 3 lanterna vermelha, 4 pisca, 5 mostrador, 6 roda, 7 placa, 8 lente, 9 ré, 11 painel digital
+const CARROS = ['fusca', 'gol', 'xre', 'motorizada', 'eletrica'], quais = process.argv.slice(2).filter(x => CARROS.includes(x));
+// material: [cor sRGB, rugosidade, metal, verniz, tipo, opacidade]. Tipos: 0 comum, 1 pintura, 2 farol, 3 lanterna vermelha, 4 pisca, 5 mostrador, 6 roda, 7 placa, 8 lente, 9 ré, 11 painel digital, 12 farol de LED
 const BASE = {
   pintura: [0xffffff, .42, 0, 1, 1], pinturaDentro: [0xffffff, .42, 0, 1, 1], dobra: [0xffffff, .42, 0, 1, 1], cromo: [0xe4e7ea, .07, 1, 0, 0], borracha: [0x2a2b2e, .62, 0, 0, 0], preto: [0x26272a, .55, 0, 0, 0], fundo: [0x0c0c0d, 1, 0, 0, 0], forro: [0x9b9382, .95, 0, 0, 0], painel: [0x25221d, .7, 0, 0, 0],
   banco: [0x33271f, .5, 0, 0, 0], esmalte: [0x0c5a33, .25, 0, 1, 0], espelho: [0xffffff, .02, 1, 0, 0], refletor: [0xe9ebed, .12, 1, 0, 2], lampada: [0xfff2d8, .3, 0, 0, 2], ambar: [0xe06a08, .16, 0, 1, 4], vermelho: [0xa30b0b, .16, 0, 1, 3], vermelhoG: [0x8c0909, .16, 0, 1, 3], placa: [0xffffff, .4, 0, 0, 7],

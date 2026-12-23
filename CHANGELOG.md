@@ -3,6 +3,7 @@
 ## Próxima versão
 
 **Celular**
+- `?teste` no endereço mede o jogo no celular sozinho e mostra o resultado num quadro.
 - As texturas ficam comprimidas na placa de vídeo do celular: ocupam menos da metade da memória e a imagem continua a mesma.
 - Dá para jogar com o dedo: direcional que nasce onde o polegar encosta, pedais, botões de moto e de briga, mapa que arrasta e amplia, e menus que cabem na tela do celular. No iPhone, abre em tela cheia pela Tela de Início.
 
@@ -99,7 +100,7 @@
 
 **Fluidez**
 - O jogo não desenha mais o que está escondido atrás de morro, casa ou árvore, e pinta as folhas uma vez só por ponto, com a mesma imagem.
-- O jogo ocupa bem menos memória: o que a placa de vídeo já recebeu não fica mais copiado. No Médio, uns 550 MB a menos ao abrir.
+- O jogo ocupa bem menos memória: o que a placa de vídeo já recebeu não fica mais copiado. No Médio, uns 720 MB a menos ao abrir.
 - Todos os veículos desenham mais leve por dentro e de perto, com a mesma imagem.
 - As casas de bairro chegam com todos os detalhes só mais perto, para a cidade poder crescer sem pesar. A troca não aparece. As do fundo da paisagem são bem simples e aparecem desde o início.
 - A cidade ao fundo sai em bem menos desenhos por quadro, para os bairros novos caberem.

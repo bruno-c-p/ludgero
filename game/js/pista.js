@@ -1,13 +1,14 @@
 // Relevo da pista: o que falta entre a altura do terreno (H, de 4 em 4 m) e o chão que a roda sente.
 // Caimento do meio para a guia, ondulação, trilho de roda na terra, afundado, remendo, buraco e tampa de poço. A mesma conta serve à física, à malha, à pintura e aos decalques.
-import { THREE, clamp, hash2, rng, sstep, marca } from './core.js'; import { W, H, surf, along } from './world.js'; import { refina, vagaDeLajota } from './piso.js'; import { relevo } from './lombadas.js';
-const T = 256, V = new Float32Array(T * T), G = 8, MAPA = new Map(), ck = (i, j) => (i + 4096) * 8192 + j + 4096; let campo = null, pontas = [];
+import { THREE, clamp, hash2, rng, sstep, marca, ladrilha } from './core.js'; import { W, H, surf, along } from './world.js'; import { refina, vagaDeLajota } from './piso.js'; import { relevo } from './lombadas.js';
+const T = 256, V = new Float32Array(T * T), G = 8, MAPA = new Map(), ck = (i, j) => (i + 4096) * 8192 + j + 4096; let campo = null, qual = null, pontas = [];
 export const defeitos = [];
 // quanto ondula cada chão: asfalto pouco, lajota mais, terra muito
 const ONDA = [.6, .5, 1.1, 2.1, .6, .6, .6, .6, .6];
 function ruido(x, z) { const i = Math.floor(x), j = Math.floor(z); let a = x - i, b = z - j; a *= a * (3 - 2 * a); b *= b * (3 - 2 * b); const u = i & 255, v = (j & 255) * T, U = i + 1 & 255, Q = (j + 1 & 255) * T, p = V[v + u], q = V[Q + u]; return p + (V[v + U] - p) * a + (q - p + (V[Q + U] - q - V[v + U] + p) * a) * b; }
 // distância até a borda da rua, negativa dentro dela
-export function borda(x, z) { const n = 4096, u = clamp((x - W.X0) / 2 - .5, 0, n - 1.01), v = clamp((z - W.Z0) / 2 - .5, 0, n - 1.01), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * n + i, d = campo, p = d[k] + (d[k + 1] - d[k]) * a, q = d[k + n] + (d[k + n + 1] - d[k + n]) * a; return (p + (q - p) * b) / 255 * 12 - 6; }
+const le = (i, j) => campo[qual[(j >> 4) * 256 + (i >> 4)] * 256 + (j & 15) * 16 + (i & 15)];
+export function borda(x, z) { const n = 4096, u = clamp((x - W.X0) / 2 - .5, 0, n - 1.01), v = clamp((z - W.Z0) / 2 - .5, 0, n - 1.01), i = u | 0, j = v | 0, a = u - i, b = v - j, p0 = le(i, j), q0 = le(i, j + 1), p = p0 + (le(i + 1, j) - p0) * a, q = q0 + (le(i + 1, j + 1) - q0) * a; return (p + (q - p) * b) / 255 * 12 - 6; }
 const deQue = (x, z) => { const u = x / 2, v = z / 2, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, o = (p, q) => ONDA[surf(p * 2, q * 2)]; return (o(i, j) * (1 - a) + o(i + 1, j) * a) * (1 - b) + (o(i, j + 1) * (1 - a) + o(i + 1, j + 1) * a) * b; };
 function defeito(d, x, z) { const X = x - d.x, Z = z - d.z, u = Math.abs(X * d.tx + Z * d.tz), v = Math.abs(Z * d.tx - X * d.tz); if (d.t === 'r') { const q = Math.max(u - d.hl, v - d.hw); return q > .1 ? 0 : d.h * (1 - sstep(-.12, .1, q)); } const r = Math.hypot(u / d.hl, v / d.hw); if (r > 1.05) return 0; return d.h * (d.t === 'a' ? (1 - Math.min(1, r * r)) ** 2 : 1 - sstep(.5, 1.05, r)); }
 // A altura do terreno é feita de triângulos de 4 m, com uma dobra em cada emenda. A pista segue uma curva por cima dos mesmos pontos (B-spline cúbica), sem dobra nenhuma.
@@ -27,7 +28,7 @@ export function normalPista(x, z, k = 1.8) { // k: a luz exagera um pouco, senã
 function poe(t, q, hw, hl, h, extra) { const [x, z, tx, tz] = q; if (t !== 'a' && t !== 'p' && vagaDeLajota(x, z) || relevo(x + tx * 3, z + tz * 3) || relevo(x - tx * 3, z - tz * 3) || relevo(x, z)) return; const d = { t, x, z, tx, tz, hw, hl, h, ...extra }, R = Math.hypot(hw, hl) + .4; defeitos.push(d); for (let i = Math.floor((x - R) / G); i <= (x + R) / G; i++) for (let j = Math.floor((z - R) / G); j <= (z + R) / G; j++) { const k = ck(i, j), l = MAPA.get(k); l ? l.push(d) : MAPA.set(k, [d]); } }
 // sorteio sempre igual: o que cada rua tem, conforme o piso e o movimento
 export function preparaPista(D) {
-  for (let i = 0; i < T * T; i++) V[i] = hash2(i % T + 511, (i / T | 0) + 77); campo = new Uint8Array(D.length / 2); for (let i = 0; i < campo.length; i++) campo[i] = D[i * 2]; defeitos.length = 0; MAPA.clear(); pontas = []; for (const r of W.roads) if (r.b && r.c !== 'footway') pontas.push(r.p[0], r.p[r.p.length - 1]);
+  for (let i = 0; i < T * T; i++) V[i] = hash2(i % T + 511, (i / T | 0) + 77); const so = new Uint8Array(D.length / 2); for (let i = 0; i < so.length; i++) so[i] = D[i * 2]; [campo, qual] = ladrilha(so, 4096); defeitos.length = 0; MAPA.clear(); pontas = []; for (const r of W.roads) if (r.b && r.c !== 'footway') pontas.push(r.p[0], r.p[r.p.length - 1]);
   const lat = (r, d, o) => { const [x, z, tx, tz] = along(r, d); return [x - tz * o, z + tx * o, tx, tz]; }, perto = q => pontas.some(p => Math.hypot(p[0] - q[0], p[1] - q[1]) < 11);
   for (const r of W.roads) if (r.car && !r.b && r.len > 12) { const R = rng(r.i * 131 + 9), w = r.w / 2, asf = r.s === 1, gasta = .6 + 1.1 * hash2(r.i, 19), nobre = /primary|secondary/.test(r.c) || Math.hypot(...r.p[0]) < 170, bota = (t, q, ...a) => perto(q) || poe(t, q, ...a);
     if (r.s === 3) { for (let d = 5 + R() * 12; d < r.len - 4; d += 9 + R() * 26) bota('a', lat(r, d, (R() < .5 ? -1 : 1) * (w - 1.3 + (R() - .5) * .8)), .45 + R() * .4, .5 + R() * .8, -.03 - R() * .045); continue; }

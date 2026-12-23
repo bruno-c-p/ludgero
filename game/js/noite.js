@@ -1,6 +1,6 @@
 // Noite: cada poste e cada farol ilumina de verdade (direção, distância, brilho no molhado), sem luz dinâmica do three.
 // Postes: um mapa de índices diz quais são os 4 postes mais próximos de cada ponto do chão. Faróis: os carros mais perto da câmera entram numa lista curta.
-import { lente } from './frota/luzes.js'; import { THREE, U, luz, hash2, clamp } from './core.js';
+import { lente } from './frota/luzes.js'; import { THREE, U, luz, hash2, clamp, solta } from './core.js';
 import { W, H } from './world.js';
 import { G } from './veh.js';
 const N = 2048, TAB = 4, MAX = 4096, NF = 10; // TAB linhas no fim guardam a tabela dos postes
@@ -20,7 +20,7 @@ function monta(sc) {
     const cx = (p.x - B.x) * k, cz = (p.z - B.y) * k, r = R * k + 1; for (let j = Math.max(0, Math.floor(cz - r)); j <= Math.min(N - 1, cz + r); j++) for (let a = Math.max(0, Math.floor(cx - r)); a <= Math.min(N - 1, cx + r); a++) {
       const D = Math.hypot(a + .5 - cx, j + .5 - cz) / r; if (D > 1) continue; const e = (j * N + a) * 4; let s = 3; if (D >= dist[e + 3]) continue; while (s > 0 && dist[e + s - 1] > D) { dist[e + s] = dist[e + s - 1]; d[e + s] = d[e + s - 1]; s--; } dist[e + s] = D; d[e + s] = i + 1; }
   });
-  const t = new THREE.DataTexture(d, N, N + TAB, THREE.RGBAIntegerFormat, THREE.UnsignedShortType); t.internalFormat = 'RGBA16UI'; t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; U.uPos.value = t;
+  const t = new THREE.DataTexture(d, N, N + TAB, THREE.RGBAIntegerFormat, THREE.UnsignedShortType); t.internalFormat = 'RGBA16UI'; t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; U.uPos.value = solta(t);
   // os postes duplos da avenida também entram no mapa de clarões, que a qualidade Leve usa
   { const m = U.uLamp.value, h = m.image.data, n = m.image.width, e = n / S, r = 21 * e, F = THREE.DataUtils; for (const [x, z, a] of W.lampioes || []) { if (a === undefined) continue; const cx = (x - B.x) * e, cz = (z - B.y) * e; for (let j = Math.max(0, Math.floor(cz - r)); j <= Math.min(n - 1, cz + r); j++) for (let i = Math.max(0, Math.floor(cx - r)); i <= Math.min(n - 1, cx + r); i++) { const D = Math.hypot(i - cx, j - cz) / r, k = (j * n + i) * 2; if (D < 1) h[k] = F.toHalfFloat(Math.min(1, F.fromHalfFloat(h[k]) + (1 - D) ** 2 * (1 - D * .3))); } } m.needsUpdate = true; }
   // clarão em volta de cada luz: some de perto, vira ponto aceso de longe

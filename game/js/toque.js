@@ -101,7 +101,7 @@ export function liga(jogo) { // jogo: o que o main.js empresta (estado, olha, us
   // ---- menus ----
   for (const s of document.querySelectorAll('#ctl .cods span')) s.addEventListener('click', () => ligado() && jogo.estado() === 'pause' && jogo.codigo(s.textContent));
   for (const i of ['sln', 'slc', 'sll']) $(i).addEventListener('blur', () => scrollTo(0, 0)); // o teclado do celular empurra a página
-  const tip = cria('span', { class: 'so-dedo' }, DICAS[0]); $('tip').after(tip); let nd = 0; const td = setInterval(() => { if ($('loading').style.display === 'none') clearInterval(td); else tip.textContent = DICAS[++nd % DICAS.length]; }, 4800);
+  const tip = cria('span', { class: 'so-dedo' }, DICAS[0]); $('tip').after(tip); let nd = 0; const td = setInterval(() => { if (window.READY) clearInterval(td); else tip.textContent = DICAS[++nd % DICAS.length]; }, 4800);
 
   // quem tem dedo e mouse troca de um para o outro na hora
   function usa(on) { if (on === ligado()) return; solta(); G.toque = on ? api : null; raiz.classList.toggle('toque', on); mapat.classList.toggle('on', on && !!ui.map); if (!on) vira.className = ''; }

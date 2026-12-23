@@ -1,7 +1,7 @@
 # Rua Henrique Hobold entre a Irmã Teofana e a Lino Philippi, pelo Street View de junho de 2025 (ficha hobold.json e oito vistas de frente) e a aérea do Estado: casinhas de madeira de um lado, beira do rio do outro.
 # A rua é curva: s corre pela linha das câmeras do Google (C) e cada lote é posto no eixo do jogo (G). No lote, x = metros a partir da divisa esquerda de quem olha (s maior), z = 0 na cerca, negativo para o fundo.
 from leve import *
-TIRA = [[-142.8, 156.9], [-149.4, 152.3], [-128.6, 156.9], [-115.7, 163.6], [-100.4, 168.6], [-89.2, 179.2], [-77.6, 192.3], [-66.2, 203.7], [-54.4, 213.4], [-44.5, 217.4], [-121.7, 135.1], [-110.8, 140.9], [-136.3, 129.8]]
+TIRA = [[-142.8, 156.9], [-149.4, 152.3], [-128.6, 156.9], [-115.7, 163.6], [-100.4, 168.6], [-89.2, 179.2], [-77.6, 192.3], [-66.2, 203.7], [-54.4, 213.4], [-44.5, 217.4], [-121.7, 135.1], [-110.8, 140.9], [-136.3, 129.8], [-127.5, 119.7]]
 BC = 0xe4e4e0; TB = 'liso'; OBRAS = []
 J = lambda x, y, w, h, **k: dict(dict(t='j', x=x, y=y, w=w, h=h, n=2, cq=0xd9d8d2, fino=1), **k)
 esc = lambda c, k: sum(min(255, int((c >> s & 255) * k)) << s for s in (16, 8, 0))
@@ -331,12 +331,9 @@ def cica(p, x, z, r, sem): # coroa de folhas de pena arqueadas
         for j in range(3):
             for u in (1, -1): Q = [q[j], q[j + 1], q[j + 1] + s * u * w[j + 1] + [0, .05, 0], q[j] + s * u * w[j] + [0, .05, 0]]; p.quad(*Q); p.quad(*Q[::-1])
 # ---------- lado do rio e a pista ----------
-def talude(p, l): # capa de grama por cima do passeio do jogo: sobe logo atrás da guia e desce para o rio, em malha miúda para seguir o morro
-    X = sorted({0, l.L, *np.linspace(0, l.L, round(l.L / .7) + 1), *(a for a, _ in l.p if 0 < a < l.L)}); f = np.interp(X, [a for a, _ in l.p], [b for _, b in l.p]); W = ((-.02, .2), (-.2, .34), (-.8, .4), (-1.4, .4), (-2.0, .36), (-2.6, .02)); p.mat('grama', 0xe6dcc2); m = len(W)
-    P = [(x, y, b + z) for x, b in zip(X, f) for z, y in W]; p._p(P, [(0, 1, 0)] * len(P), [(q[0], -q[2]) for q in P], [t for i in range(len(X) - 1) for j in range(m - 1) for a in (i * m + j,) for t in ((a, a + m, a + m + 1), (a, a + m + 1, a + 1))])
-def margem(sem, plantas, mato=0): # grama e terra no lugar da calçada, capim e arvoredo da beira
+def margem(sem, plantas): # capim e arvoredo da beira; a grama que encosta na guia é do jogo (game/js/beira.js)
     def f(p, l):
-        L = l.L; g = np.random.default_rng(sem); talude(p, l); mato and l.chao(p, 0, L, -1.95, 13, 'grama', 0xffffff, .13, 1.6, 1.4)
+        L = l.L; g = np.random.default_rng(sem)
         for i in range(round(L / 1.5)): planta(p, 'tufo', float(g.uniform(.3, L - .3)), float(np.interp(L / 2, *zip(*l.p))) - float(g.uniform(1.6, 5.5)), round(float(g.uniform(.6, 1.2)), 2))
         for t, x, z, s in plantas: planta(p, t, x * L, z, s, 1)
     return f
@@ -356,5 +353,5 @@ D7 = Lote(134, 149.6); D7.casa('casa limao', .7, 10.0, -5, 13.5, limao, alt=-0.4
 D8 = Lote(149.8, 164.8); D8.casa('casa roxa', 4.7, 14.3, -4, 14, roxa, alt=-0.4); D8.frente('patio roxa', 18, patioroxa)
 D9 = Lote(165, 177.8); D9.casa('casa menta', 1.0, 8.8, -6.5, 13, menta, alt=-0.4); D9.frente('muro filete', 18, filete)
 D10 = Lote(178, 190.2); D10.casa('casa gelo', 1.3, 10.6, -3, 8.6, gelo, alt=-0.1); D10.frente('mureta laranja', 13, muretalaranja)
-for i, (a, b, q) in enumerate(((36, 62, [('mata2', .1, -9, .8), ('touceira', .3, -5, 1.1), ('mata2', .45, -8, .75), ('bana', .62, -6, .9), ('ligustro', .75, -5, 1.0), ('mata2', .92, -9, .85)]), (62, 92, [('arb', .06, -4.6, .7), ('mata2', .2, -8, .8), ('ligustro', .36, -5, 1.1), ('touceira', .5, -4.6, 1.2), ('mata2', .62, -8.5, .9), ('bana', .78, -6, 1.0), ('mata2', .93, -7.6, .75)]), (92, 122, [('mata2', .08, -7.4, .8), ('touceira', .22, -4.6, 1.1), ('ligustro', .36, -5.4, 1.0), ('mata2', .52, -8, .85), ('arb', .66, -4.4, .8), ('mata2', .82, -7, .7), ('ligustro', .95, -5, .9)]), (122, 158, [('touceira', .05, -4.8, 1.2), ('mata2', .17, -7.6, .85), ('ligustro', .3, -5, 1.1), ('mata2', .43, -7.2, .75), ('bana', .56, -5.6, .9), ('mata2', .7, -8, .9), ('arb', .82, -4.6, .8), ('ligustro', .94, -5.4, 1.0)]), (158, 192, [('mata2', .08, -7.4, .8), ('ligustro', .22, -5, 1.0), ('touceira', .36, -4.6, 1.1), ('mata2', .5, -7.6, .85), ('arb', .63, -4.6, .8), ('mata2', .77, -7.8, .8), ('ligustro', .92, -5.2, .9)]))): Lote(a, b, 3.5, 1).frente(f'margem {i}', 13, margem(i + 1, q, i < 2))
+for i, (a, b, q) in enumerate(((36, 62, [('mata2', .1, -9, .8), ('touceira', .3, -5, 1.1), ('mata2', .45, -8, .75), ('bana', .62, -6, .9), ('ligustro', .75, -5, 1.0), ('mata2', .92, -9, .85)]), (62, 92, [('arb', .06, -4.6, .7), ('mata2', .2, -8, .8), ('ligustro', .36, -5, 1.1), ('touceira', .5, -4.6, 1.2), ('mata2', .62, -8.5, .9), ('bana', .78, -6, 1.0), ('mata2', .93, -7.6, .75)]), (92, 122, [('mata2', .08, -7.4, .8), ('touceira', .22, -4.6, 1.1), ('ligustro', .36, -5.4, 1.0), ('mata2', .52, -8, .85), ('arb', .66, -4.4, .8), ('mata2', .82, -7, .7), ('ligustro', .95, -5, .9)]), (122, 158, [('touceira', .05, -4.8, 1.2), ('mata2', .17, -7.6, .85), ('ligustro', .3, -5, 1.1), ('mata2', .43, -7.2, .75), ('bana', .56, -5.6, .9), ('mata2', .7, -8, .9), ('arb', .82, -4.6, .8), ('ligustro', .94, -5.4, 1.0)]), (158, 192, [('mata2', .08, -7.4, .8), ('ligustro', .22, -5, 1.0), ('touceira', .36, -4.6, 1.1), ('mata2', .5, -7.6, .85), ('arb', .63, -4.6, .8), ('mata2', .77, -7.8, .8), ('ligustro', .92, -5.2, .9)]))): Lote(a, b, 3.5, 1).frente(f'margem {i}', 13, margem(i + 1, q))
 _c, _d = anda(G, noeixo(170)); _n = np.array([-_d[1], _d[0]]); P('placa lombada', _c + _n * 3.75 - _d * 2.2, _c + _n * 4.75 - _d * 2.2, 1, placalomb, cola=1)

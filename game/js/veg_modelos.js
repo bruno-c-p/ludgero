@@ -126,11 +126,15 @@ const T = {
   figueira: s => arvore(s + 9, { h: 10, tronco: 2.3, R: .62, raiz: .75, gomo: 24, nr: 11, lr: 2.6, kind: 2, de: .5, f: [11, 5, 4], a: [1.12, .75, .7], l: [5.6, 3.0, 1.7], trop: .1, casca: 0x6b6256, tile: 'lig', tile2: 'mata', p2: .15, card: .98, n: 7, ao: .85, torto: .22, sobe: .25 }),
   // capim alto que a roçadeira não pega: pé de tronco e beira de muro
   tufo: s => { const P = new Planta(s), r = P.r; for (let i = 0; i < 9; i++) { const a = i * 2.4, k = .15 + r() * .5, o = .05 + r() * .13; P.ramo(V(Math.cos(a) * o, -.03, Math.sin(a) * o), V(Math.cos(a) * k, 1, Math.sin(a) * k), .2 + r() * .12, .2, 'capim', { n: V(Math.cos(a * 3), .3, Math.sin(a * 3)), N: V(Math.cos(a) * .4, .9, Math.sin(a) * .4).normalize(), ao: .9, queda: .3, seg: 1 }); } return P; },
+  // moita de bambu da beira do rio: varas que saem juntas, abrem e deitam na ponta
+  bambu: s => { const P = new Planta(s), r = P.r; for (let i = 0; i < 24; i++) { const a = i * 2.4, k = Math.sqrt(i / 24), b = V(Math.cos(a) * k * .85, -.3, Math.sin(a) * k * .85), h = 8.2 + r() * 3.4 - k * 1.6, o = .5 + k * 2.2 + r() * 1.1, az = a + (r() - .5) * .7, pts = []; for (let j = 0; j <= 7; j++) { const f = j / 7; pts.push(V(b.x + Math.cos(az) * o * f * f * 1.25, b.y + h * (f - .24 * f ** 4), b.z + Math.sin(az) * o * f * f * 1.25)); }
+    P.tubo(pts, pts.map((_, j) => .046 * (1 - j / 7 * .8)), { kind: 2, col: hex([0x59652c, 0x4b5a26, 0x6b6a34][i % 3]), n: 5, lvl: i % 3 ? 1 : 0, fl: .25 });
+    for (let j = 0; j < 19; j++) { const f = .1 + .9 * Math.pow(r(), .85), q = f * 7, m = Math.min(6, q | 0), c = pts[m].clone().lerp(pts[m + 1], q - m), e = V(Math.cos(az + (r() - .5) * 4.4), .25 - f * .55, Math.sin(az + (r() - .5) * 4.4)), l = 1.05 + r() * .55, g = .85 + r() * .4; P.ramo(c, e, l, l * .72, 'euc', { n: P.rv().addScaledVector(UP, .6), queda: .35, gr: i >> 2, col: [1.05 * g, 1.12 * g, .62 * g] }); } } P.sombreia(1.9, .42); return P; },
 };
 // índices usados por veg.add: 0 a 7 são os antigos; os novos entram sempre no fim
 export const TYPES = Object.keys(T);
 // raio do tronco para colisão (0 = atravessa), árvore = ganha impostor de longe, corpo e altura saem do modelo
-const RAIO = { mata: .3, rua: .2, ipe: .19, euc: .25, pin: .36, palm: .26, ligustro: .17, extremosa: .2, jeriva: .18, mata2: .25, platano: .2, figueira: .8, vasoflor: .22, vasocapim: .22, vasobuxo: .22, vasorafis: .24 };
+const RAIO = { bambu: .7, mata: .3, rua: .2, ipe: .19, euc: .25, pin: .36, palm: .26, ligustro: .17, extremosa: .2, jeriva: .18, mata2: .25, platano: .2, figueira: .8, vasoflor: .22, vasocapim: .22, vasobuxo: .22, vasorafis: .24 };
 export function modelos(pronta = () => 0) {
   return TYPES.map((t, i) => { if (pronta(t)) return { nome: t }; const P = T[t](11 + i * 7), l = [0, 1, 2, 3].map(k => P.sai(k)); l[0].computeBoundingBox(); const b = l[0].boundingBox, w = 2 * Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z); return { nome: t, l, h: b.max.y, w, raio: RAIO[t] || 0, arv: b.max.y > 2.9, tri: l.map(g => g.index.count / 3) }; });
 }

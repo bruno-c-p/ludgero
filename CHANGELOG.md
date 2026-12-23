@@ -58,6 +58,7 @@
 - Câmera de dentro do carro, na tecla C depois da câmera do capô. No Fusca, no Gol, no Peugeot 307, no Focus, no Onix e na Hilux as mãos giram com o volante, o painel funciona e acende à noite, os retrovisores mostram a rua, o limpador liga na chuva e as gotas escorrem no vidro. O mouse olha para os lados e para trás, e o carona também usa. Em moto e bicicleta, a terceira câmera agora mostra o guidão e as mãos.
 
 **Cidade**
+- Beira-rio refeita: a água está na altura medida pelo Estado (uns 2 m acima de antes), reflete a mata das margens e encosta no barro sem recorte. As margens ganharam bambuzal, árvore e capim. Na Henrique Hobold saíram as lascas de calçada que furavam a grama: o lado do rio agora é guia branca, grama e barranco, como na rua de verdade.
 - Lombadas e travessias elevadas com relevo de verdade em 10 ruas, onde o Google mostra: o carro sobe e balança, e o trânsito reduz antes delas. Têm placa.
 - Placa de rua não fica mais na beira da pista, e o trânsito não sobe mais no degrau da esquina da Padre Auling.
 - A grama não fura mais o asfalto, o calçamento e as estradas de terra nas ladeiras.

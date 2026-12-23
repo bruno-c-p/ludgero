@@ -23,7 +23,7 @@ export function criaForma(D) {
     const C = (y - topo(z) + mix(cc(x), cm(x), at)) * incl(topo, z), F = (z - frente(y) + cf(x)) * incl(frente, y), R = (tras(y) + cr(x) - z) * incl(tras, y);
     const T = y - teto(z) + ct(x), B = (z - brisa(y) + cb(x)) * incl(brisa, y), V = (vigia(y) + cv(x) - z) * incl(vigia, y);
     let cima = smax(T, B, k.tb), baixo = smax(C, F, k.cf); if (!hatch) { cima = smax(cima, V, k.tv); baixo = smax(baixo, R, k.mr); }
-    cima = smax(cima, ci - .12 - y, .02); let f = smin(baixo, cima, k.u); if (hatch) f = smax(f, smax(R, V, k.mr), mix(k.mr, k.tv, cab));
+    cima = smax(cima, ci - .12 - y, .02); cima = smax(cima, z - EIXO.zd - .35, .02); /* o plano do para-brisa não passa para a frente do capô */ let f = smin(baixo, cima, k.u); if (hatch) f = smax(f, smax(R, V, k.mr), mix(k.mr, k.tv, cab));
     const alto = suave(ci - .02, ci + .10, y) * zona, kb = mistura(C, mix(k.cl, k.ml ?? k.cl, at), F, k.fl, R, k.rl), kc = mistura(T, k.tl, B, k.bl, V, k.vl);
     f = smax(f, L, mix(kb, kc, alto)); return relevo ? relevo(f, p, x) : f;
   };

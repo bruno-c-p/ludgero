@@ -100,7 +100,7 @@ export function buildTerrain(scene, q) {
   const TS = {
     key: 'terr', semEsp: 1, /* já usa as 16 texturas permitidas */ u, vp: 'uniform highp sampler2D uHt; uniform sampler2D uMt; uniform vec3 uO; varying float vRio;',
     vw: `vec2 gi=(vWP.xz-uO.xy)/4.; vec2 hr=texelFetch(uHt,ivec2(clamp(gi+.5,vec2(0.),vec2(${N - 1}.))),0).rg; float hh=hr.x; vRio=hr.y; float cd=distance(vWP.xz,cameraPosition.xz);
-      float fo=textureLod(uMt,(vWP.xz-uO.xy)/uO.z,0.).r; vWP.y=hh+position.y*8.+fo*fo*9.*smoothstep(${q > 0 ? '900.,1500.' : '500.,900.'},cd)-smoothstep(500.,3000.,cd)*.5;`,
+      float fo=smoothstep(.15,.75,textureLod(uMt,(vWP.xz-uO.xy)/uO.z,2.5).r); vWP.y=hh+position.y*8.+fo*fo*9.*smoothstep(${['545.,620.', '1144.,1300.', '1584.,1800.'][q]},cd)-smoothstep(500.,3000.,cd)*.5;`,
     fp: `varying float vRio; uniform sampler2D uMt; uniform sampler2D uNt,uGt,uSm,uLot,uCampo; vec3 nG,nD; float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);} float lot=0.,duro=0.; uniform vec3 uO;
 #ifdef LEVE
 #define RENTE town>.05
@@ -111,11 +111,12 @@ vec3 gN,gT=vec3(0.),Dx,Dy; float ing=0.;
       // material no chão; na encosta íngreme entra também projetado de lado, senão estica. gT acumula a inclinação do relevo no mundo. e = quantas vezes maior que o real
       void solo(int l,float e){ vec3 p=vWP/e,x=Dx/e,y=Dy/e; escG(l,p.xz,x.xz,y.xz,1.); vec2 n=mB.xy*2.-1.; gT=vec3(n.x,0.,n.y); if(ing>.01){ vec4 a=mA,b=mB; vec3 g=gT; bool lx=abs(gN.x)>abs(gN.z); if(lx) escG(l,p.zy,x.zy,y.zy,1.); else escG(l,p.xy,x.xy,y.xy,1.); n=mB.xy*2.-1.; mA=mix(a,mA,ing); mB=mix(b,mB,ing); gT=mix(g,lx?vec3(0.,n.y,n.x):vec3(n.x,n.y,0.),ing); } }`,
     fc: `vec2 q=(vWP.xz-uO.xy)/uO.z; vec3 mac=texture2D(uGt,q).rgb; vec4 mk=texture2D(uMt,q); float cd=distance(vWP,cameraPosition),town=mk.a;
+      float fe=smoothstep(.40,.60,textureLod(uMt,q,3.).r)*smoothstep(300.,900.,cd); mk.r=max(mk.r,fe); mac=mix(mac,min(mac,textureLod(uGt,q,4.).rgb*.92),fe); // mata fechada ao longe: clareira miúda da foto vira risco claro
       vec4 n1=texture2D(uNoise,vWP.xz*.013),n2=texture2D(uNoise,vWP.xz*.0021+.4),n3=texture2D(uNoise,vWP.xz*.097+.2);
       vec2 g2=mat2(.8,.6,-.6,.8)*vWP.xz*.083+.3,nn=texture2D(uNt,q).rg*2.-1.; gN=normalize(vec3(nn.x,sqrt(max(.05,1.-dot(nn,nn))),nn.y)); ing=smoothstep(.76,.60,gN.y); Dx=dFdx(vWP); Dy=dFdy(vWP); float cp=1.-town,ft=smoothstep(60.,420.,cd); bool pt_=ft<1.;
       // pasto: o desenho das touceiras vem em três tamanhos, e a distância escolhe qual o olho ainda separa
       float oi=log2(max(cd,24.)/24.)/2.3,o0=min(floor(oi),2.),of=min(smoothstep(.6,.95,oi-o0),step(o0,1.5)); vec3 pc_=vec3(.93),pn=vec3(0.); float pa=.35; if(pt_||cp>.1){ solo(30,pow(4.6,o0)); pc_=rel(30)*mix(.62,1.,mB.b); pn=gT; pa=mB.a; if(of>.01){ solo(30,pow(4.6,o0+1.)); pc_=mix(pc_,rel(30)*mix(.62,1.,mB.b),of); pn=mix(pn,gT,of); pa=mix(pa,mB.a,of); } }
-      vec4 a=vec4(MC[23]*vec3(1.1,1.2,1.25)*.85,1.); nG=vec3(0.); if(cd<70.&&RENTE){ solo(23,1.); a.rgb=mix(a.rgb,mA.rgb*mix(.55,1.,mB.b)*vec3(1.1,1.2,1.25),1.-smoothstep(45.,70.,cd)); nG=gT*(1.-smoothstep(45.,70.,cd)); }
+      pc_=mix(pc_,vec3(.8),fe); pn*=1.-fe; vec4 a=vec4(MC[23]*vec3(1.1,1.2,1.25)*.85,1.); nG=vec3(0.); if(cd<70.&&RENTE){ solo(23,1.); a.rgb=mix(a.rgb,mA.rgb*mix(.55,1.,mB.b)*vec3(1.1,1.2,1.25),1.-smoothstep(45.,70.,cd)); nG=gT*(1.-smoothstep(45.,70.,cd)); }
       a.rgb*=mix(vec3(1.),pc_,mix(.45,1.,cp)); nG=mix(nG,pn*1.3,mix(.35,.8,cp)); vec4 b=vec4(vec3(.17+.12*(texture2D(uNoise,g2*.6).r-.5)),1.); vec3 gr=a.rgb;
       float lum=dot(mac,vec3(.3,.55,.15)); mac=mix(mac,lum*vec3(.88,1.12,.44),town*.72); vec3 tn=mac/max(lum,.02);
       float ur=texture2D(uSm,q).r; float bare=clamp(mk.g*.62+(n1.r-.5)*1.5+(n2.r-.5)*1.2+(1.-gN.y)*.8-.42,0.,1.); bare=smoothstep(.25,.6,bare)*(1.-.72*town);

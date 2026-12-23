@@ -30,7 +30,7 @@ function obra(o, veg) {
 }
 // põe na cidade as paredes, plantas e luzes de todas e manda montar as de perto; prontas() espera por elas
 export function montaQuadras(sc, veg, x, z) { cena = sc; for (const q of L) { q.alturas = q.obras.map(o => obra(o, veg)); }
-  const B = L.filter(q => q.bairro); if (B.length) { const d = fundo(B); if (d.I.length) { const t = guarda(d); B.forEach((q, i) => { d.q[i].m = q.fundo = { visible: true }; d.q[i].ms = [q.fundo]; }); refaz(t.P); } } for (const q of L) q.obras = null;
+  const B = L.filter(q => q.bairro).sort((a, b) => Math.floor(a.c[1] / 256) - Math.floor(b.c[1] / 256) || a.c[0] - b.c[0]); if (B.length) { const d = fundo(B); if (d.I.length) { const t = guarda(d); B.forEach((q, i) => { d.q[i].m = q.fundo = { visible: true }; d.q[i].ms = [q.fundo]; }); refaz(t.P); } } for (const q of L) q.obras = null;
   for (const q of L) if (tudo || falta(q, x, z) < abre(q)) traz(q); }
 export const prontas = async () => { while (L.some(q => q.vem)) await Promise.all(L.map(q => q.vem)); };
 // ---------- malhas ----------
@@ -52,7 +52,7 @@ const sobe = (a, i, x) => { a.array.set(x, i); a.addUpdateRange(i, x.length); a.
 function guarda(d) {
   const nv = d.p.length / 3, ni = d.I.length; let P, v, i; for (P of PAG) { v = P.v.pega(nv); if (v < 0) continue; i = P.i.pega(ni); if (i >= 0) break; P.v.solta(v, nv); v = -1; } if (!(v >= 0)) { P = pagina(nv, ni); v = P.v.pega(nv); i = P.i.pega(ni); }
   const A = P.G.attributes, m = { visible: true }, t = { P, v, nv, i, ni, q: d.q, b: d.b || d.q.map(c => { c.l = [c]; c.ms = [m]; return c; }), m, corpo: null }, I = new Uint32Array(ni); for (let k = 0; k < ni; k++) I[k] = d.I[k] + v; sobe(A.position, v * 3, d.p); sobe(A.normal, v * 4, d.n); sobe(A.color, v * 4, d.c); sobe(A.uv, v * 2, d.u); sobe(A.aP, v * 4, d.a); sobe(P.G.index, i, I);
-  for (const c of d.q) { c.i += i; c.m = t.m; } if (d.b) for (const b of d.b) { b.i += i; b.ms = [m]; } P.t.push(t); refaz(P); return t;
+  for (const c of d.q) { c.i += i; c.m = t.m; } if (d.b) for (const b of d.b) { b.i += i; b.j += i; b.ms = [m]; } P.t.push(t); refaz(P); return t;
 }
 function poe(q, d, longe) {
   marca('quadra ' + q.nome + (longe ? ' de longe' : '')); const t = guarda(d);

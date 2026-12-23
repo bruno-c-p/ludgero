@@ -122,7 +122,7 @@ export const rede = {
   // ---------- a cada passo do jogo, depois de life.update ----------
   update(dt) {
     if (!this.on) return; const P = G.P, sky = this.sky;
-    vivos.update(dt); if (P.carona) { const { v, n } = P.carona; if (v.gone || !(v.drv instanceof Amigo) || v.dmg >= 1) P.exit(1); else { P.h.g.visible = !G.I.fp; if (v.moto) monta(P.h, v, n, dt); else { senta(v, n, P.h.g); P.h.update(dt, 'sit', 0, { lugar: v.m.lugares?.[n] }); } } }
+    vivos.update(dt); if (P.carona) { const { v, n } = P.carona; if (v.gone || !(v.drv instanceof Amigo) || v.dmg >= 1) P.exit(1); else { P.h.g.visible = !G.I.fp || !!G.dentro; if (v.moto) monta(P.h, v, n, dt); else { senta(v, n, P.h.g); P.h.update(dt, 'sit', 0, { lugar: v.m.lugares?.[n] }); } } }
     // de quem é cada veículo
     for (const v of G.cars) if (v.fix && !v.nid && this.frota.has('f-' + v.fix)) this.assume(v, 'f-' + v.fix); // mundo.js repôs um destruído
     const c = P.car; if (c && (!c.nid || c.remoto)) this.assume(c, c.nid || vivos.solta(c) || (c.fix ? 'f-' + c.fix : `${this.sess}-${++this.n}`));

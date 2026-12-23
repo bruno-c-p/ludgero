@@ -1,5 +1,5 @@
 // Gol "bolinha": montagem. A pele está em gol_forma.js, as peças comuns em pecas.js.
-import * as g from './geo.js'; import * as F from './gol_forma.js'; import * as Pc from './pecas.js';
+import * as g from './geo.js'; import * as F from './gol_forma.js'; import * as Pc from './pecas.js'; import { dentro as cabine } from './gol_dentro.js';
 const { add, sub, mul, norm, mix, suave, clamp } = g, { S, SC, SR, EIXO, ARCO, LINHA } = F, poli = (p, r, v = 2) => g.poli(g.macia(p, v), r), sim = P => [...P, ...P.slice().reverse().map(p => [-p[0], p[1]]).filter(p => p[0] !== 0)];
 // Recortes. Lado em (z, y); para-brisa, vigia e tampa em (x, y); capô em (x, z somado ao recuo do para-brisa); faróis, grade e lanternas em (volta da quina, y).
 const lado = f => p => Math.max(f(p[2], p[1]), .45 - Math.abs(p[0]));
@@ -78,16 +78,16 @@ export function carro(nivel = 0) {
   if (med) {
     // maçanetas, com o rebaixo
     for (const s of [1, -1]) { const h = deLado(-.485, .782, s), a = norm([h.n[0], h.n[1], h.n[2]]); O.poe('verniz', Pc.aponta(g.bloco(.0018, .021, .098, .0018, 2), h.p, a)).poe('plastico', Pc.aponta(g.bloco(.010, .0125, .088, .009, fino ? 5 : 2), add(h.p, a, .010), a)); const f = deLado(-.592, .775, s); O.poe('cromo', Pc.aponta(g.torno([[0, .003], [.008, .003], [.0105, .0], [.0105, -.002]], 16), f.p, f.n)); }
-    // limpadores
+    // limpadores: de perto vêm soltos, de gol_dentro.js
     const nb = (x, y, e) => { const z = 1.2, a = S.raio([x, y + 1.2 * .86, z + .8 * .0 + .55], norm([0, -.86, -.51])); return a ? add(a.p, a.n, e) : [x, y, .9]; }, noVidro = (x, y, e) => { const a = S.raio([x, y, 1.9], [0, 0, -1]); let p = a.p; return add(p, a.n, e); };
-    for (const [x0, x1, y1] of [[.26, -.24, 1.030], [-.22, -.60, 1.022]]) { const b = noVidro(x0, 1.0, .012), A = noVidro(mix(x0, x1, .52), mix(1.012, y1, .6), .020), a0 = noVidro(mix(x0, x1, .12), 1.018, .007), a1 = noVidro(mix(x0, x1, .55), y1 - .002, .007), a2 = noVidro(x1, y1 + .004, .007); O.poe('preto', Pc.tubo([b, mix3(b, A, .5), A], .005, { a: .007, b: .004 }), Pc.tubo([a0, a1, a2], .0035, { a: .003, b: .007 }), Pc.aponta(g.torno([[0, .012], [.012, .010], [.015, .002], [.015, -.012]], 14), b, [0, .8, .55])); }
+    if (!fino) for (const [x0, x1, y1] of [[.26, -.24, 1.030], [-.22, -.60, 1.022]]) { const b = noVidro(x0, 1.0, .012), A = noVidro(mix(x0, x1, .52), mix(1.012, y1, .6), .020), a0 = noVidro(mix(x0, x1, .12), 1.018, .007), a1 = noVidro(mix(x0, x1, .55), y1 - .002, .007), a2 = noVidro(x1, y1 + .004, .007); O.poe('preto', Pc.tubo([b, mix3(b, A, .5), A], .005, { a: .007, b: .004 }), Pc.tubo([a0, a1, a2], .0035, { a: .003, b: .007 }), Pc.aponta(g.torno([[0, .012], [.012, .010], [.015, .002], [.015, -.012]], 14), b, [0, .8, .55])); }
     { const h = deTras(0, 1.022), a = deTras(.30, 1.055); O.poe('preto', Pc.tubo([add(h.p, h.n, .012), add(deTras(.15, 1.035).p, h.n, .016), add(a.p, a.n, .010)], .005), Pc.aponta(g.torno([[0, .020], [.014, .017], [.018, .002], [.018, -.01]], 16), h.p, h.n)); }
     // emblema e fecho da tampa, nome do carro
     { const e = deTras(0, .905); O.poe('cromo', Pc.aponta(g.torno([[.036, -.002], [.036, .003], [.0335, .0055], [.0305, .003], [.030, .001]], R(40)), e.p, e.n)); O.poe('preto', Pc.aponta(g.torno([[0, .0015], [.0305, .001]], R(30)), e.p, e.n)); const f = deTras(0, .765); O.poe('preto', Pc.aponta(g.torno([[0, .006], [.012, .006], [.0155, .001], [.0155, -.002]], 18), f.p, f.n));
       const X = -.33, ls = [g.lin(14).map(t => { const a = mix(.7, 5.9, t); return [Math.cos(a) * .017, Math.sin(a) * .019]; }).concat([[.017, 0], [.004, 0]]), g.lin(18).map(t => { const a = t * 6.283; return [.046 + Math.cos(a) * .016, Math.sin(a) * .019]; }), [[.074, .020], [.074, 0], [.074, -.0185], [.088, -.0185], [.098, -.0185]]]; for (const l of ls) { const pt = l.map(([a, b]) => { const h = deTras(X - a, .845 + b); return { p: h.p, n: h.n }; }); O.poe('cromo', g.varre(pt, g.retR(.0032, .0022, .001, 1))); } }
-    interior(O, fino, R);
+    if (!fino) interior(O, fino, R);
   } else O.poe('banco', cx(.60, .20, .30, [0, .58, -.05]), cx(.60, .20, .25, [0, .60, -.85]));
-  return { corpo: O.malhas(), roda: Object.fromEntries(Object.entries(roda(k)).filter(x => x[1])), eixo: EIXO };
+  return { ...(fino ? cabine() : {}), corpo: O.malhas(), roda: Object.fromEntries(Object.entries(roda(k)).filter(x => x[1])), eixo: EIXO };
 }
 const mix3 = g.mix3;
 // painel, volante, bancos, alavanca, forro das portas

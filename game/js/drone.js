@@ -49,16 +49,18 @@ export class Aparelho {
 
 // ---------- os braços ----------
 // Mãos em metros no espaço da pessoa (x esquerda, y cima, z frente), entregues a Human.papel; a mão parte de onde está e volta para o lado do corpo
-const POSE = { tira: { mR: [-.12, 1.08, .36], mL: [.17, 1.02, .28], cab: .34 }, ergue: { mR: [-.25, 1.93, .33], mL: [.17, 1.08, .28], cab: -.26 }, controla: { mR: [-.093, 1.10, .315], mL: [.093, 1.10, .315], cab: .30 }, pega: { mR: [-.26, 1.90, .35], cab: -.2 }, guarda: { mR: [-.14, 1.06, .34], cab: .2 } };
+const POSE = { tira: { mR: [-.12, 1.08, .36], mL: [.17, 1.02, .28], cab: .34 }, ergue: { mR: [-.25, 1.93, .33], mL: [.17, 1.08, .28], cab: -.26, fecha: .1 }, controla: { mR: [-.093, 1.10, .315], mL: [.093, 1.10, .315], cab: .30 }, pega: { mR: [-.26, 1.90, .35], cab: -.2, fecha: .1 }, guarda: { mR: [-.14, 1.06, .34], cab: .2 } };
 class Bracos {
   constructor() { this.ik = null; }
   passo(dt, h, nome) {
-    const A = nome && POSE[nome]; if (!A && !this.ik) return null; const k = this.ik ||= { fecha: .45, fora: .55, cab: 0 }; k.cab = damp(k.cab, A?.cab || 0, 7, dt); let n = 0;
+    const A = nome && POSE[nome]; if (!A && !this.ik) return null; const k = this.ik ||= { fecha: .45, fora: .55, cab: 0 }; k.cab = damp(k.cab, A?.cab || 0, 7, dt); k.fecha = damp(k.fecha, A?.fecha ?? .45, 7, dt); let n = 0;
     for (const [m, s] of [['mR', -1], ['mL', 1]]) { const a = A?.[m] || [s * .25, .86, .06]; if (!k[m]) { if (!A?.[m]) continue; mao(h, s < 0 ? 'handR' : 'handL', V); h.g.worldToLocal(V).multiplyScalar(h.g.scale.x); k[m] = V.toArray(); } const q = k[m]; let d = 0; for (let i = 0; i < 3; i++) { q[i] = damp(q[i], a[i], A?.[m] ? 7.5 : 9, dt); d += abs(q[i] - a[i]); } if (!A?.[m] && d < .05) k[m] = null; else n++; }
     if (!A && !n && abs(k.cab) < .02) this.ik = null; return this.ik;
   }
 }
-const mao = (h, n, v) => h.bone(n).getWorldPosition(v), naMao = h => { mao(h, 'handR', V); V.y += .155; V.x += sin(h.g.rotation.y) * .03; V.z += cos(h.g.rotation.y) * .03; return V; };
+const mao = (h, n, v) => h.bone(n).getWorldPosition(v), W = new THREE.Vector3(), DEDOS = ['R Finger01', 'R Finger11', 'R Finger21', 'R Finger31'];
+// onde fica o drone preso: a barriga dele (BARRIGA abaixo do centro) apoiada nos dedos, em qualquer altura de pessoa e ângulo do braço
+const BARRIGA = .034, naMao = h => { let y = -1e9; V.set(0, 0, 0); for (const o of h.dedos ||= DEDOS.map(n => h.bones.find(b => b.name === n))) { o.getWorldPosition(W); y = max(y, W.y); V.addScaledVector(W, 1 / DEDOS.length); } V.y = y + BARRIGA; return V; };
 
 // ---------- voo ----------
 // quanto do passo está livre, contando a folga. Onde a malha ainda não está separada em células, valem as paredes simples
@@ -144,5 +146,6 @@ export class DroneAmigo {
     }
     this.a.poe(this.x, this.y, this.z, this.yaw, this.pit, this.rol, this.giro, this.k, dt); this.a.controle(h, aPe && (e === 2 || e === 1 && this.t > .5)); zumbido(this, this.x, this.y, this.z, this.est ? this.giro * this.k * .5 : 0, .8 + this.giro * .16 + drone.forca.call(this) * .3); if (!this.est) this.a.some(); return this.br.passo(dt, h, pose);
   }
+  agarra(h) { if (this.est !== 1 && this.est !== 4) return; drone.presa.call(this, h); this.a.g.position.set(this.x, this.y, this.z); } // depois do corpo: a mão andou neste quadro
   tira() { zumbido(this, this.x, this.y, this.z, 0, 1); this.a.tira(); }
 }

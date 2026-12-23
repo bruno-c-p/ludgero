@@ -3,7 +3,7 @@
 import json, subprocess, os, numpy as np
 from shapely import STRtree
 from shapely.geometry import Point, Polygon
-from scipy.ndimage import distance_transform_edt
+from scipy.ndimage import distance_transform_edt, grey_opening
 from perfil_ruas import le, grava, rio, D
 from barranco import distancias, BEIRA
 ENTERRA, FOLGA, INC, ALC, PASSA, PERTO = 1., 3., .6, 44., .12, 12. # canto enterrado a partir do qual aplaina; sobra plana em volta; subida da encosta; até onde ela vai; mudança de chão a partir da qual o piso é acertado; vizinha que entra junto
@@ -34,6 +34,14 @@ def fixas(w): # o que não pode sair do lugar: tudo das quadras de rua, pátio i
         c, u = np.array(b[3]), np.array([np.cos(b[4]), np.sin(b[4])]); v = np.array([-u[1], u[0]]); yield dict(a=c - u * b[5] + v * b[6], u=u, v=v, L=2 * b[5], D=2 * b[6])
 def cantos(A, w, o): P = np.array([o['a'] + o['u'] * x + o['v'] * z for x, z in ((0, 0), (o['L'], 0), (0, -o['D']), (o['L'], -o['D']), (o['L'] / 2, 0))]); return altura(A, w, P[:, 0], P[:, 1])
 
+def alisa(B, A, preso): # acabamento do que sobrou solto em volta dos platôs: tira morrinho com menos de uns 20 m entre dois pisos e deita o degrau onde a encosta acabava de repente
+    solto = ~preso & (distance_transform_edt(abs(B - A) < .1) > 0); solto = ~preso & (distance_transform_edt(~solto) <= 3); solto[:4] = solto[-4:] = solto[:, :4] = solto[:, -4:] = False; O = grey_opening(B, 5); B = np.where(solto & (B - O > .8), O, B); viz = [(1, 0), (-1, 0), (0, 1), (0, -1)]; era = np.maximum(3.4, np.max([abs(np.roll(A, k, (0, 1)) - A) for k in viz], 0) + .4) # morro que já era íngreme continua
+    for _ in range(400):
+        V = [np.roll(B, k, (0, 1)) for k in viz]; ingreme = solto & (np.max([abs(v - B) for v in V], 0) > era)
+        if not ingreme.any(): break
+        B = np.where(ingreme, B * .4 + sum(V) * .15, B)
+    for _ in range(2): B = np.where(solto & (abs(B - A) > .1), B * .5 + sum(np.roll(B, k, (0, 1)) for k in viz) * .125, B)
+    return B
 def aplaina(A, w):
     N = w['N']; gx, gz = np.meshgrid(w['X0'] + np.arange(N) * 4., w['Z0'] + np.arange(N) * 4.); beira, _, _ = distancias(w, rio(w)); O = list(obras())
     agua = distance_transform_edt(~rio(w)) * 4 < 8
@@ -61,7 +69,9 @@ def aplaina(A, w):
         for o in M: o['nivel'] = float(np.clip(o['nivel'], o['lo'], o['hi'])) if o['lo'] < o['hi'] else (o['lo'] + o['hi']) / 2
     for o in M:
         q = janela(o, ALC); d = longe(o, q); m = d < dono[q]; m &= d < FOLGA + 1.5; nivel[q] = np.where(m, o['nivel'], nivel[q]); dono[q] = np.where(m, d, dono[q]); e = np.maximum(0, d - FOLGA) * INC; m = d < ALC; teto[q] = np.where(m, np.minimum(teto[q], o['nivel'] + e), teto[q]); chao[q] = np.where(m, np.maximum(chao[q], o['nivel'] - e), chao[q])
-    B = np.where(teto >= chao, np.clip(A, chao, teto), (teto + chao) / 2); B = np.where(dono < 1e8, nivel, B); return np.where(preso, A, B), O, n0
+    B = np.where(teto >= chao, np.clip(A, chao, teto), (teto + chao) / 2); B = np.where(dono < 1e8, nivel, B); B = np.where(preso, A, B); firme = preso.copy()
+    for o in O: q = janela(o, 8); firme[q] |= longe(o, q) < 5.7 # o canto do quadrado de 4 m embaixo da obra também não mexe
+    return alisa(B, A, firme), O, n0
 
 if __name__ == '__main__':
     w, A = le(); B, O, M = aplaina(A, w); d = B - A; muda = {}; antes, depois = [], []

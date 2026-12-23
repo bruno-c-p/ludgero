@@ -13,11 +13,13 @@ export const pick = (r, a) => a[Math.floor(r() * a.length)];
 
 export const U = {
   uTime: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color() }, uFog: { value: new THREE.Color() }, uFogSun: { value: new THREE.Color() },
-  uFogD: { value: 0.00012 }, uNight: { value: 0 }, uWet: { value: 0 }, uLamp: { value: null }, uLampB: { value: new THREE.Vector4() }, uVit: { value: null }, uNoise: { value: null }, uWind: { value: 1 }, uMist: { value: 0 }, uBounce: { value: new THREE.Color() }, uBounceP: { value: new THREE.Color() }, uExp: { value: 1 }, uXmas: { value: 1 }, uPos: { value: null }, uFaN: { value: 6 }, uFun: { value: 0 }, uFaP: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) }, uFaD: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) }, uPm: { value: null }, uPn: { value: null },
+  uFogD: { value: 0.00012 }, uNight: { value: 0 }, uWet: { value: 0 }, uLamp: { value: null }, uLampB: { value: new THREE.Vector4() }, uVit: { value: null }, uNoise: { value: null }, uWind: { value: 1 }, uMist: { value: 0 }, uBounce: { value: new THREE.Color() }, uBounceP: { value: new THREE.Color() }, uExp: { value: 1 }, uXmas: { value: 1 }, uPos: { value: null }, uFaN: { value: 6 }, uFun: { value: 0 }, uFaP: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) }, uFaD: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) }, uPm: { value: null }, uPn: { value: null }, uSor: { value: 0 }, uLs: { value: 1 }, uLb: { value: 0 },
 };
 const PARS = `
 varying vec3 vWP;
-uniform float uTime,uFogD,uNight,uWet,uMist; uniform vec3 uSun,uSunCol,uFog,uFogSun,uBounce,uBounceP; uniform sampler2D uLamp,uVit,uNoise; uniform vec4 uLampB; uniform highp usampler2D uPos; uniform int uFaN; uniform vec4 uFaP[10],uFaD[10];
+uniform float uTime,uFogD,uNight,uWet,uMist,uSor,uLs,uLb;
+#define fw_(x) (fwidth(x)*uLs)
+ uniform vec3 uSun,uSunCol,uFog,uFogSun,uBounce,uBounceP; uniform sampler2D uLamp,uVit,uNoise; uniform vec4 uLampB; uniform highp usampler2D uPos; uniform int uFaN; uniform vec4 uFaP[10],uFaD[10];
 // névoa: camada geral de 240 m e bruma rasa de fundo de vale; o azul some antes do vermelho, e é isso que separa um morro do outro
 float camada(float y0,float dy,float L,float h){float a=dy*L/h; return exp(-max(y0,-60.)/h)*L*(abs(a)>1e-3?(1.-exp(-a))/a:1.);}
 vec3 atmos(vec3 c,vec3 p){
@@ -89,7 +91,16 @@ for(int i=0;i<10;i++){ if(i>=uFaN) break; float on=uFaP[i].w; if(on<.01) continu
  LUZ_
 #endif
  }`;
-let kid = 0; export const luz = { leve: false }; // na qualidade Leve o poste vem do mapa pronto e o farol só clareia, sem brilho (noite.js troca)
+// A cena é desenhada com menos pontos que a tela e a junção dos quadros (post.js) devolve o detalhe, desde que a textura seja lida como se a cena fosse do
+// tamanho da tela: uLb é o quanto a leitura vai para um nível mais nítido, uLs o mesmo em proporção. Vale para toda leitura comum dos materiais.
+const LISAS = /^(uNoise|uLamp|uVit|uPos)$/;
+function nitido(f) {
+  f = f.replaceAll('fwidth(', 'fw_(').replace('(fw_(x)*uLs)', '(fwidth(x)*uLs)'); let o = '', i = 0; const re = /\b(texture2D|texture|textureGrad)\(/g;
+  for (let m; (m = re.exec(f));) { let j = re.lastIndex, n = 1; const a = [j]; for (; n && j < f.length; j++) { const c = f[j]; if (c === '(' || c === '[') n++; else if (c === ')' || c === ']') n--; else if (c === ',' && n === 1) a.push(j + 1); } if (n) continue; const fim = j - 1, amostra = f.slice(a[0], a[1] - 1).trim(); if (LISAS.test(amostra) || a.length < 2) continue;
+    if (m[1] === 'textureGrad') { if (a.length !== 4) continue; o += f.slice(i, a[2]) + '(' + f.slice(a[2], a[3] - 1) + ')*uLs,(' + f.slice(a[3], fim) + ')*uLs'; } else if (a.length === 2) o += f.slice(i, fim) + ',uLb'; else o += f.slice(i, a[2]) + 'uLb+(' + f.slice(a[2], fim) + ')'; i = fim; }
+  return o + f.slice(i);
+}
+let kid = 0; export const luz = { leve: false, junta: false }; // na qualidade Leve o poste vem do mapa pronto e o farol só clareia, sem brilho (noite.js troca)
 export function hook(m, o = {}) {
   const key = 'k' + (o.key || ++kid);
   m.customProgramCacheKey = () => key + (luz.leve ? 'L' : '');
@@ -123,7 +134,12 @@ if(uNight>.01${o.semLuz ? `&&!(${o.semLuz})` : ''}){ ${LUZES} } // semLuz: onde 
 float bk_=max(-dot(wN_.xz,uSun.xz),0.); reflectedLight.indirectDiffuse+=BRDF_Lambert(material.diffuseColor)*(uBounce*(.5-.5*wN_.y)+uBounceP*(.22+bk_*(1.-abs(wN_.y)*.6))); }
 #endif
 ` + (o.fl || ''))
-      .replace('#include <opaque_fragment>', (o.fo || '') + '#include <opaque_fragment>\ngl_FragColor.rgb=atmos(gl_FragColor.rgb,vWP); if(!(dot(gl_FragColor.rgb,vec3(1.))<1e4)) gl_FragColor.rgb=vec3(.02);');
+      .replace('#include <opaque_fragment>', (o.fo || '') + `#include <opaque_fragment>
+#ifdef ALPHA_TO_COVERAGE
+if(uSor>.5){ if(gl_FragColor.a<fract(52.9829189*fract(dot(gl_FragCoord.xy+uSor*5.588238,vec2(.06711056,.00583715))))) discard; gl_FragColor.a=1.; } // sem MSAA a beirada da folha é sorteada, e a junção dos quadros faz a média
+#endif
+gl_FragColor.rgb=atmos(gl_FragColor.rgb,vWP); if(!(dot(gl_FragColor.rgb,vec3(1.))<1e4)) gl_FragColor.rgb=vec3(.02);`);
+    if (luz.junta) s.fragmentShader = nitido(s.fragmentShader.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment));
   };
   return m;
 }

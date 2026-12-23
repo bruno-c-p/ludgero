@@ -80,6 +80,7 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 | `sala.js`, `../sala.css` | aba "Com amigos" e lista da sala |
 | `ui.js`, `audio.js` | HUD, minimapa e mapa; sons |
 | `ritmo.js` | ajusta a resolução para buscar 60 quadros por segundo |
+| `tempo.js` | com `?junta`: desloca a câmera uma fração de ponto por quadro e diz de onde cada coisa veio, para `post.js` juntar os quadros |
 | `medir.js` | medidor de fluidez, só baixado com `?medir` |
 | `menu.js`, `../menu.css` | carregamento, menu principal, pausa e abas: aparência, teclado e controle |
 

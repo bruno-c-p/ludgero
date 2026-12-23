@@ -8,18 +8,26 @@ const OLHAR = [-.15, -.30]; // para onde se olha dirigindo, de carro e em duas r
 const ESTILO = {
   fusca: { fundo: '#0b0c0b', tinta: '#e9e6d6', luz: 0x9fd0a0, pont: 0xe9e6d6, fonte: '600 %px "Helvetica Neue",Arial,sans-serif' },
   mini: { fundo: '#0b0c0b', tinta: '#e9e6d6', luz: 0x9fd0a0, pont: 0xe9e6d6, fonte: '600 %px Arial,sans-serif' },
-  gol: { fundo: '#101113', tinta: '#eceae2', luz: 0x86d89a, pont: 0xf0480c, fonte: '700 %px Arial,sans-serif' }
+  gol: { fundo: '#101113', tinta: '#eceae2', luz: 0x86d89a, pont: 0xf0480c, fonte: '700 %px Arial,sans-serif' },
+  focus: { fundo: '#0a0b0d', tinta: '#f1f2f2', luz: 0xff4a2a, pont: 0xff3a12, fonte: '600 %px Arial,sans-serif' },
+  p307: { fundo: '#e4e5e1', tinta: '#1b1c1f', luz: 0xff9a4a, pont: 0xd4200c, fonte: '700 %px Arial,sans-serif' },
+  sandero: { fundo: '#0d0e10', tinta: '#eceeef', luz: 0xff7a48, pont: 0xf1f1ec, fonte: '700 %px Arial,sans-serif', limpo: 1 }
 };
 const TEXTO = { vel: 'km/h', giro: 'x1000/min' }, LUZ = { pisca: [0x18ff50, '⇆'], farol: [0x2a62ff, ''], oleo: [0xff2a12, ''], bateria: [0xff2a12, ''], freio: [0xff2a12, ''] };
 const Fc = {}; function face(m) {
   const k = [m.t, m.max, m.passo, m.estilo, m.a].join(); if (Fc[k]) return Fc[k]; const S = m.r > .03 ? 512 : 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), e = ESTILO[m.estilo] || ESTILO.gol, R = S / 2, [a0, a1] = m.a;
   g.translate(R, R); g.fillStyle = e.fundo; g.fillRect(-R, -R, S, S); g.strokeStyle = g.fillStyle = e.tinta; g.textAlign = 'center'; g.textBaseline = 'middle'; const p = (a, r) => [sin(a) * r * R, -cos(a) * r * R], risco = (a, r0, r1, w) => { g.lineWidth = w * R; g.beginPath(); g.moveTo(...p(a, r0)); g.lineTo(...p(a, r1)); g.stroke(); };
   if (m.t === 'vel' || m.t === 'giro') {
-    const n = Math.round(m.max / m.passo), s = m.t === 'giro' ? 5 : m.passo >= 20 ? 4 : 2; for (let i = 0; i <= n * s; i++) { const a = lerp(a0, a1, i / n / s); if (m.t === 'giro' && i / s >= n - 1.5) g.strokeStyle = '#d8301a'; risco(a, i % s ? .86 : .80, .94, i % s ? .012 : .024); } g.strokeStyle = e.tinta;
-    g.font = e.fonte.replace('%', R * (n > 8 ? .155 : .18)); for (let i = 0; i <= n; i++) g.fillText(String(i * m.passo), ...p(lerp(a0, a1, i / n), .64)); g.font = e.fonte.replace('%', R * .10); g.fillText(TEXTO[m.t], 0, m.t === 'vel' && m.estilo === 'fusca' ? -R * .30 : R * .34);
-    if (m.t === 'vel') { g.fillStyle = '#050505'; g.fillRect(-R * .24, R * .68, R * .48, R * .14); g.fillStyle = e.tinta; g.font = e.fonte.replace('%', R * .12); g.fillText('0 7 3 4 1', 0, R * .755); }
+    const n = Math.round(m.max / m.passo), s = m.t === 'giro' ? 5 : m.passo >= 20 ? 4 : 2; for (let i = 0; i <= n * s; i++) { const a = lerp(a0, a1, i / n / s); if (m.t === 'giro' && !e.limpo && i / s >= n - 1.5) g.strokeStyle = '#d8301a'; risco(a, i % s ? .86 : .80, .94, i % s ? .012 : .024); } g.strokeStyle = e.tinta;
+    g.font = e.fonte.replace('%', R * (n > 8 ? e.limpo ? .135 : .155 : .18)); for (let i = e.limpo || 0; i <= n; i++) g.fillText(String(i * m.passo), ...p(lerp(a0, a1, i / n), .64)); g.font = e.fonte.replace('%', R * .10); g.fillText(TEXTO[m.t], 0, m.t === 'vel' && m.estilo === 'fusca' || e.limpo ? -R * .30 : R * .34);
+    if (m.t === 'vel' && !e.limpo) { g.fillStyle = '#050505'; g.fillRect(-R * .24, R * .68, R * .48, R * .14); g.fillStyle = e.tinta; g.font = e.fonte.replace('%', R * .12); g.fillText('0 7 3 4 1', 0, R * .755); }
   } else { g.lineWidth = R * .05; g.beginPath(); g.arc(0, 0, R * .74, a0 - PI / 2, a1 - PI / 2); g.stroke(); for (let i = 0; i <= 4; i++) risco(lerp(a0, a1, i / 4), .56, .78, i % 2 ? .035 : .06); g.strokeStyle = '#d8301a'; g.beginPath(); m.t === 'gas' ? g.arc(0, 0, R * .74, a0 - PI / 2, lerp(a0, a1, .14) - PI / 2) : g.arc(0, 0, R * .74, lerp(a0, a1, .86) - PI / 2, a1 - PI / 2); g.stroke(); g.font = e.fonte.replace('%', R * .26); const [x, y] = p(a0, .86), [X, Y] = p(a1, .86); g.fillText(m.t === 'gas' ? 'R' : 'C', x * .62, y + R * .30); g.fillText(m.t === 'gas' ? 'M' : 'H', X * .62, Y + R * .30); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return Fc[k] = t;
+}
+// computador de bordo: cristal líquido âmbar com a gasolina e a temperatura em barras, o parcial e o total
+let bordoT; function bordo() {
+  if (bordoT) return bordoT; const c = document.createElement('canvas'); c.width = 256; c.height = 150; const g = c.getContext('2d'); g.fillStyle = '#d9640f'; g.fillRect(0, 0, 256, 150); g.fillStyle = '#2b0e03'; for (const [x, n] of [[10, 5], [216, 4]]) for (let i = 0; i < 8; i++) { g.globalAlpha = i < n ? 1 : .22; g.fillRect(x, 100 - i * 12, 30, 7); } g.globalAlpha = 1; g.fillRect(13, 116, 20, 24); g.fillRect(222, 116, 20, 24);
+  g.textAlign = 'right'; g.font = '700 40px "Courier New",monospace'; g.fillText('20.4', 200, 62); g.fillText('73412', 200, 122); g.font = '700 16px Arial,sans-serif'; g.textAlign = 'left'; g.fillText('km', 62, 62); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return bordoT = t;
 }
 // base virada para n, com o alto para cima; +x é a direita de quem olha
 const vira = (o, c, n, d = 0) => { const z = v3(n).normalize(), x = new V3(0, 1, 0).cross(z).normalize(), y = new V3().crossVectors(z, x); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); o.position.fromArray(c).addScaledVector(z, d); return o; };
@@ -41,6 +49,7 @@ export class Cabine {
     const g = this.g, add = o => { g.add(o); o.receiveShadow = true; return o; }; this.brilho = [];
     for (const m of V.mostradores || []) {
       if (m.t === 'luz') { const [cor] = LUZ[m.q] || LUZ.oleo, M = new THREE.MeshBasicMaterial({ color: cor }); M.cor = new THREE.Color(cor); this.luz[m.q] = M; vira(add(new THREE.Mesh(new THREE.CircleGeometry(m.r || .0032, 14), M)), m.c, m.n, .0006); continue; }
+      if (m.t === 'bordo') { const M = std({ map: bordo(), emissiveMap: bordo(), emissive: 0xffffff, emissiveIntensity: 0, roughness: .3 }, { key: 'mostrador' }); this.brilho.push(M); vira(add(new THREE.Mesh(new THREE.PlaneGeometry(m.w * 2, m.h * 2), M)), m.c, m.n, 0); continue; }
       const e = ESTILO[m.estilo] || ESTILO.gol, t = face(m), M = std({ map: t, emissiveMap: t, emissive: e.luz, emissiveIntensity: 0, roughness: .75, envMapIntensity: .4 }, { key: 'mostrador' }); this.brilho.push(M); vira(add(new THREE.Mesh(new THREE.CircleGeometry(m.r, 48), M)), m.c, m.n, 0);
       const s = m.r, G2 = new THREE.BufferGeometry(); G2.setAttribute('position', new THREE.Float32BufferAttribute([-.022 * s, -.20 * s, 0, .022 * s, -.20 * s, 0, .030 * s, 0, .03 * s, -.030 * s, 0, .03 * s, .006 * s, .84 * s, 0, -.006 * s, .84 * s, 0], 3)); G2.setIndex([0, 1, 2, 0, 2, 3, 3, 2, 4, 3, 4, 5]); G2.computeVertexNormals();
       const Mp = std({ color: e.pont, emissive: e.pont, emissiveIntensity: 0, roughness: .5, side: THREE.DoubleSide }, { key: 'ponteiro' }); this.brilho.push(Mp); const eixo = vira(new THREE.Group(), m.c, m.n, .0035), pt = new THREE.Mesh(G2, Mp), cub = new THREE.Mesh(new THREE.CylinderGeometry(s * .10, s * .12, .003, 20).rotateX(PI / 2), std({ color: 0x0c0c0d, roughness: .4 }, { key: 'cubo' })); eixo.add(pt, cub); g.add(eixo); this.pont.push({ m, pt, x: 0 });
@@ -62,7 +71,7 @@ export class Cabine {
     if (dt > 0) { const af = clamp((v.vf - this.vf) / dt, -14, 10), al = clamp(v.yr * v.vf, -11, 11); this.vf = v.vf; const alvo = [-al * .0032, -clamp(v.bh || 0, -.08, .08) * .55, -af * .0045], n = Math.min(4, Math.ceil(dt / .012)), h = dt / n; for (let s = 0; s < n; s++) for (let i = 0; i < 3; i++) { m[i + 3] += ((alvo[i] - m[i]) * 130 - m[i + 3] * 15) * h; m[i] += m[i + 3] * h; } }
     const o = A.copy(this.olho), a = Math.abs(this.y), tras = clamp((a - 1.2) / 1.2); o.x += clamp(m[0], -.05, .05) - Math.sign(this.y) * tras * (this.n ? .03 : .10) * (this.olho.x * this.y > 0 ? -.5 : 1); o.y += clamp(m[1], -.03, .03); o.z += clamp(m[2], -.05, .06) + tras * .05; if (sh > .01) { o.x += (Math.random() - .5) * sh * .05; o.y += (Math.random() - .5) * sh * .05; }
     b.localToWorld(o); b.getWorldQuaternion(Q); // o olho segura um pouco o horizonte
-    E.setFromQuaternion(Q, 'YXZ'); E.z *= this.duas ? .5 : .75; Q.setFromEuler(E); E.set(this.p, this.y + PI, m[0] * .5); Q.multiply(Q2.setFromEuler(E)); cam.position.copy(o); cam.quaternion.copy(Q); cam.updateMatrixWorld(); I.yaw = this.uy = wrapA(v.yaw + this.y); I.pitch = this.up = this.p; G.camYaw = I.yaw;
+    E.setFromQuaternion(Q, 'YXZ'); E.z *= this.duas ? .5 : .75; if (this.duas) E.x += (v.emp || 0) * .55; /* no grau a cabeça abaixa para enxergar a rua */ Q.setFromEuler(E); E.set(this.p, this.y + PI, m[0] * .5); Q.multiply(Q2.setFromEuler(E)); cam.position.copy(o); cam.quaternion.copy(Q); cam.updateMatrixWorld(); I.yaw = this.uy = wrapA(v.yaw + this.y); I.pitch = this.up = this.p; G.camYaw = I.yaw;
   }
   update(dt) {
     const v = this.v, u = v.m.u, V = this.V; if (!V) return; const on = v.drv && v.dmg < 1 ? 1 : 0, hl = u.uHL.value, noite = Math.max(hl, 0); this.liga = damp(this.liga, on, 4, dt); u.uGota.value = Math.max(.001, clamp(U.uWet.value * 1.15)); u.uLf.value = this.v.limpa || 0; if (!v.limpa) u.uLf.value = -1;
@@ -82,5 +91,11 @@ export class Cabine {
     }
     R.setRenderTarget(rq); R.shadowMap.autoUpdate = sa; W.upTerrain(cam.position, fr);
   }
+}
+// O veículo de quem joga é pintado antes do mundo: o que ele tapa (de dentro, meia tela) nem chega a ser calculado. A imagem é a mesma, só muda a ordem.
+let frente = null, pintadas = [];
+export function primeiro(v) {
+  if (frente === v) return; for (const o of pintadas) o.renderOrder = 0; pintadas = []; frente = v;
+  v?.m.g.traverse(o => { if (o.isMesh && !o.renderOrder && ![].concat(o.material).some(m => m.transparent)) { o.renderOrder = -.5; pintadas.push(o); } });
 }
 const cantos = m => { const r = Math.min(m.w, m.h) * .35, o = []; for (const [sx, sy, a0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let i = 0; i <= 5; i++) { const a = (a0 + i / 5) * PI / 2; o.push([(sx * (m.w - r) + cos(a) * r) / m.w, (sy * (m.h - r) + sin(a) * r) / m.h]); } return o; };

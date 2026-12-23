@@ -15,10 +15,14 @@ export const TIPOS = {
   fusca: { cil: 4, amp: [1, .74, .93, .62], desl: [0, .014, -.009, .022], cano: [5.1, 6.7], larg: .13, corte: [680, 1700, .2], tique: [.2, 2500], sopro: .1, ronco: [105, 7], bico: [560, 5], rasga: 1 },
   // Gol: AP 1.6 refrigerado a água. Quatro em linha com pulsos iguais, um cano só e comprido, abafador grande: ronco liso e grave, sem ventoinha e quase sem tique
   gol: { cil: 4, amp: [1, .96, .98, .95], desl: [0, .002, -.001, .002], cano: [7.6, 8.1], larg: .11, corte: [430, 1250, .17], tique: [.05, 3100], sopro: .025, ronco: [88, 6], bico: [410, 3.5], rasga: .8 },
+  // Sandero Stepway: 1.6 de 16 válvulas com injeção. Mais liso e mais agudo que o Gol, comando duplo chiando de leve e ponteira aberta
+  sandero: { cil: 4, amp: [1, .98, .99, .97], desl: [0, .001, -.001, .001], cano: [6.3, 6.8], larg: .10, corte: [480, 1520, .20], tique: [.065, 3700], sopro: .03, ronco: [97, 5], bico: [480, 4], rasga: .75 },
   // Onix: 1.0 turbo de três cilindros. Um pulso a cada 240 graus, um deles mais fraco: o ronco pulsado e mais grossinho de três bocas, bem abafado; o turbo só assobia baixinho com pé e giro
   onix: { cil: 3, amp: [1, .90, .80], desl: [0, .004, -.003], cano: [6.4, 7.3], larg: .12, corte: [400, 1150, .16], tique: [.035, 3600], sopro: .02, ronco: [98, 6], bico: [470, 3.5], rasga: .75, turbo: .05 },
   // Peugeot 307: 2.0 de 16 válvulas. Pulsos iguais e lenta macia, abafador maior que o do Gol; acima de meio giro a admissão aparece e o som fica cheio e mais aberto
   p307: { cil: 4, amp: [1, .98, .99, .97], desl: [0, .001, -.001, .001], cano: [8.4, 8.8], larg: .10, corte: [390, 1650, .21], tique: [.03, 3600], sopro: .035, ronco: [96, 5], bico: [470, 4], rasga: .7 },
+  // Focus: 2.0 de comando duplo, todo em alumínio. Mais liso e abafado que o Gol, com o assobio da admissão no lugar do estalo do escape
+  focus: { cil: 4, amp: [1, .985, .99, .98], desl: [0, .001, -.0005, .001], cano: [8.6, 9.4], larg: .10, corte: [340, 1500, .15], tique: [.022, 3900], sopro: .045, ronco: [96, 5], bico: [470, 2.6], rasga: .62 },
   // Opala: 151 de 2,5 litros. Quatro cilindros grandes e lentos, comando no bloco com tucho batendo, cano comprido: mais grave e mais áspero que os outros dois
   opala: { cil: 4, amp: [1, .88, .97, .84], desl: [0, .005, -.004, .006], cano: [9.0, 10.1], larg: .135, corte: [390, 1150, .16], tique: [.10, 1750], sopro: .04, ronco: [66, 8.5], bico: [330, 4.5], rasga: 1 },
   // moto: um cilindro só de 150 cc, estalado, com a corrente de comando zunindo

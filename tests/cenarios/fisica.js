@@ -12,7 +12,7 @@ window.quina=(v,s)=>{let m=0;const a=Math.sin(v.yaw),b=Math.cos(v.yaw);for(const
 return [T.WW.H(CX,CZ),T.WW.surf(CX,CZ)]
 ---
 window.arranca=(k)=>{const v=poe(k,0,-600);tecla('KeyW');const o={k};let a=0;anda(t=>{const s=v.speed*3.6;if(!o.t60&&s>=60)o.t60=r1(t);if(!o.t100&&s>=100)o.t100=r1(t);a=Math.max(a,s);return v.z>CZ+640},45);o.vmax=r1(a);return o};
-return JSON.stringify([arranca('fusca'),arranca('gol'),arranca('opala'),arranca('p307'),arranca('pm'),arranca('moto')])
+return JSON.stringify([arranca('fusca'),arranca('gol'),arranca('opala'),arranca('p307'),arranca('sandero'),arranca('onix'),arranca('pm'),arranca('moto')])
 ---
 window.freia=(k,tec,s=1,wet=0,v0=60/3.6)=>{piso(CX-700,CX+700,CZ-700,CZ+700,s);const v=poe(k,0,-300,0,v0);T.sky.rainT=wet;if(!wet)T.U.uWet.value=0;tecla();anda(()=>{if(wet)T.U.uWet.value=1;},.2);v.vx=0;v.vz=v0;const z0=v.z;tecla(tec);const t=anda(()=>{if(wet)T.U.uWet.value=1;return v.speed<.4},12);T.sky.rainT=0;T.U.uWet.value=0;piso(CX-700,CX+700,CZ-700,CZ+700,1);return r1(v.z-z0)+'m/'+r1(t)+'s'};
 return JSON.stringify({asfalto:freia('fusca','KeyS'),mao:freia('fusca','Space'),lajota:freia('fusca','KeyS',2),terra:freia('fusca','KeyS',3),chuva:freia('fusca','KeyS',1,1),moto:freia('moto','KeyS')})

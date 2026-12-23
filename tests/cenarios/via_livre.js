@@ -1,0 +1,4 @@
+// Nada sólido na faixa de rodagem: varre as ruas de carro a cada 1,5 m, no meio de cada faixa, e lista o que barra um carro. Sai [0] quando está tudo livre.
+const W=T.W,F=r=>r.cant?.3:r.pin?.[5]?Math.max(.9,(r.w/2-1.55)/2):r.w>4.6?r.w*.25:.4,out=new Map();
+for(const r of W.roads){if(!r.car||r.b||r.c==='service'||r.c==='unknown')continue;for(let d=1;d<r.len-1;d+=1.5){const [x,z,tx,tz]=T.WW.along(r,d);for(const l of r.cant?[1]:[-1,1]){const o=F(r)*l,X=x-tz*o,Z=z+tx*o,y=T.WW.H(X,Z),c=T.WW.collide(X,Z,.8,y+.4,y+1.5,0);if(c){const s=c[3];if(!out.has(s))out.set(s,[r.i,r.n,+X.toFixed(1),+Z.toFixed(1),'s',+s.x.toFixed(1),+s.z.toFixed(1),s.r?'r'+s.r.toFixed(2):s.poly?'poly':s.hx.toFixed(1)+'x'+s.hz.toFixed(1),+(s.top-y).toFixed(1),+c[2].toFixed(2)])}}}}
+return JSON.stringify([out.size,...out.values()])

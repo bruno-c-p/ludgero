@@ -10,8 +10,9 @@ const RUIDO = 'float ig_(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711
 // Um raio curto até o sol, pela profundidade da tela: pega o que o mapa de sombra não resolve (sapato no chão, pneu, soleira, folha, grade).
 // O alfa da cena guarda quanto da luz do ponto não vem do sol: só a parte do sol escurece, e o que já está na sombra não escurece duas vezes.
 export const CONTATO_PARS = RUIDO + `uniform vec3 uSv,uSc;uniform mat4 uP;uniform float uCt,uFr;float vz(vec2 w){float d=texture2D(tD,w).r;d=uRev>.5?max(d,1e-7):d*2.-1.;return -(uIP[2][2]*d+uIP[3][2])/(uIP[2][3]*d+uIP[3][3]);}`;
+// fz_ é a folga de um ponto: com a resolução baixa, o chão rasante fazia sombra nele mesmo, em trama
 export const CONTATO = `if(uCt>.5&&z<70.){float fs=1.-clamp(c4.a,0.,1.);if(fs>.03){float j=ig_(gl_FragCoord.xy+uFr*5.588238),R=.28+min(z*.035,1.3),sh=0.;
-  for(int i=0;i<NS;i++){float k=(float(i)+j)/float(NS),s=.012+z*.0016+R*k*k;vec3 q=p+uSv*s;vec4 h=uP*vec4(q,1.);vec2 w=h.xy/h.w*.5+.5;if(w.x<0.||w.y<0.||w.x>1.||w.y>1.)break;float e=-q.z-vz(w);if(e>.006+s*.05+z*.0008&&e<.10+s*.55){sh=1.-smoothstep(.55,1.,k);break;}}
+  for(int i=0;i<NS;i++){float k=(float(i)+j)/float(NS),s=.012+z*.0016+R*k*k;vec3 q=p+uSv*s;vec4 h=uP*vec4(q,1.);vec2 w=h.xy/h.w*.5+.5;if(w.x<0.||w.y<0.||w.x>1.||w.y>1.)break;float e=-q.z-vz(w);if(e>.006+s*.05+z*.0008+fz_&&e<.10+s*.55+fz_){sh=1.-smoothstep(.55,1.,k);break;}}
   sh*=(1.-smoothstep(45.,70.,z))*smoothstep(.7,1.6,z);vec3 sc=uSc/max(dot(uSc,vec3(.3,.6,.1)),1e-4);col=max(col*(1.-fs*sh*mix(vec3(1.),sc,.35)),col*.04);}}`;
 
 // ---------- reflexo do que está na tela, dentro do material ----------

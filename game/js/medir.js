@@ -6,8 +6,8 @@ export async function medir(T, frame, carga) {
   const { R, sky, post, P, I, THREE } = T, sc = T.G.sc, gl = R.getContext(), qs = new URLSearchParams(location.search), N = +qs.get('n') || 40, px = new Uint8Array(4), S = { carga, tela: [T.G.rw, T.G.rh], placa: gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL || gl.RENDERER), cenas: {} };
   const quer = n => !qs.has('cena') || n.includes(qs.get('cena')); // ?cena=noite mede só as que têm esse nome; ?cortes mede só os cortes do programa dos materiais
   const caixa = document.createElement('pre'); caixa.style.cssText = 'position:fixed;left:0;top:0;z-index:99;background:#000c;color:#fff;font:12px monospace;padding:8px;max-height:100vh;overflow:auto'; document.body.append(caixa);
-  const respira = () => new Promise(r => setTimeout(r, 0)), espera = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px), med = a => +[...a].sort((x, y) => x - y)[a.length >> 1].toFixed(2), p95 = a => +[...a].sort((x, y) => x - y)[a.length * .95 | 0].toFixed(2);
-  const roda = async (fn, n = N) => { const js = [], tudo = []; for (let i = 0; i < Math.min(6, N); i++) fn(); espera(); for (let i = 0; i < n; i++) { const t = performance.now(); fn(); const a = performance.now(); espera(); tudo.push(performance.now() - t); js.push(a - t); if (i % 10 === 9) await respira(); } return { tudo: med(tudo), p95: p95(tudo), pior: +Math.max(...tudo).toFixed(1), js: med(js) }; };
+  const canal = new MessageChannel(), respira = () => new Promise(r => { canal.port1.onmessage = r; canal.port2.postMessage(0); }), espera = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px), med = a => +[...a].sort((x, y) => x - y)[a.length >> 1].toFixed(2), p95 = a => +[...a].sort((x, y) => x - y)[a.length * .95 | 0].toFixed(2);
+  const roda = async (fn, n = N) => { const js = [], tudo = []; for (let i = 0; i < Math.min(6, N); i++) { fn(); await respira(); } espera(); for (let i = 0; i < n; i++) { const t = performance.now(); fn(); const a = performance.now(); espera(); tudo.push(performance.now() - t); js.push(a - t); await respira(); } return { tudo: med(tudo), p95: p95(tudo), pior: +Math.max(...tudo).toFixed(1), js: med(js) }; };
   const so = () => { R.info.autoReset = false; R.info.reset(); T.desenha(); const o = [R.info.render.calls, Math.round(R.info.render.triangles / 1e3)]; R.info.autoReset = true; return o; };
   const some = (teste, f) => { const l = []; sc.traverse(o => { if (o.isMesh && o.visible && teste(o)) l.push([o, o.layers.mask]); }); return [() => l.forEach(([o]) => o.layers.mask = 0), () => l.forEach(([o, m]) => o.layers.mask = m)]; };
   const chave = o => { const m = Array.isArray(o.material) ? o.material[0] : o.material; return (m.customProgramCacheKey?.() || '').slice(1); }; // o jogo põe um k na frente do nome
@@ -23,6 +23,7 @@ export async function medir(T, frame, carga) {
   };
   const { ordem } = await import('./lote.js'), VAR = {
     'ordem antiga': [() => R.setOpaqueSort(null), () => R.setOpaqueSort(ordem)],
+    'sem descarte': [() => { T.TAPA.liga = false; }, () => { T.TAPA.liga = true; }], // desenha também o que está tapado; ?previa=0 na abertura tira a passada curta das folhas
     'sem sombra nova': [() => { luz.autoUpdate = false; }, () => { luz.autoUpdate = true; }],
     'sem pos': [() => { post.pass = (m, ...a) => { if (m === post.mf) passe(m, ...a); }; }, () => { delete post.pass; }],
     'sem oclusao': [() => { post.pass = (m, ...a) => { if (m !== post.mao && m !== post.mbl) passe(m, ...a); }; }, () => { delete post.pass; }],

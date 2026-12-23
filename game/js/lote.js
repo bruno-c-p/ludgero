@@ -1,6 +1,6 @@
 // Lotes: tudo o que é parado e usa o mesmo material vira uma malha só. Ela é cortada em quadras pequenas e, a cada passe, só as quadras que aparecem
 // saem num desenho múltiplo, da mais perto para a mais longe. Miudeza vai por último em cada quadra e fica de fora quando não chegaria a um pixel.
-import { THREE } from './core.js'; import { fatia, blocos } from './fatia.js';
+import { THREE } from './core.js'; import { fatia, blocos } from './fatia.js'; import { tapada } from './tapado.js';
 const C = new THREE.Vector3(), PM = new THREE.Matrix4(), FR = new THREE.Frustum();
 // quem quer escolher suas cópias a cada quadro entra aqui: f(câmera, planos da vista, sombra do sol)
 export const QUADRO = [];
@@ -34,8 +34,8 @@ export class Lote extends THREE.Mesh {
   }
   onBeforeRender(r, s, cam) { // a mesma câmera pode vir de vários desenhos: a conta é barata e fica sempre certa
     const p = FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes, e = cam.position, v = this.v, some = this.material.userData.some || 1e9; v.length = 0; // some: a quantos metros a coisa fica mais fina que um ponto da tela
-    const porte = this.porte, ve = l => { for (const c of l) { if (!c.m.visible || !dentro(p, c)) continue; c.d = longe(c, e); if (c.d > some) continue; c.k = porte ? c.d > 900 ? 0 : c.d > LONGE ? 1 : c.d > 210 ? 2 : c.d > 95 ? 3 : 4 : 4; v.push(c); } };
-    if (!this.b) ve(this.q); else for (const b of this.b) { if (!b.ms.some(ligada) || !dentro(p, b)) continue; b.d = longe(b, e); if (b.d > some) continue; if (b.d > (porte ? LONGE : INTEIRO) && b.ms.every(ligada)) { b.k = porte ? b.d > 900 ? 0 : 1 : 4; v.push(b); } else ve(b.l); }
+    const porte = this.porte, ve = l => { for (const c of l) { if (!c.m.visible || !dentro(p, c)) continue; c.d = longe(c, e); if (c.d > some || tapada(cam, c.x0, c.y0, c.z0, c.x1, c.y1, c.z1)) continue; c.k = porte ? c.d > 900 ? 0 : c.d > LONGE ? 1 : c.d > 210 ? 2 : c.d > 95 ? 3 : 4 : 4; v.push(c); } };
+    if (!this.b) ve(this.q); else for (const b of this.b) { if (!b.ms.some(ligada) || !dentro(p, b)) continue; b.d = longe(b, e); if (b.d > some || tapada(cam, b.x0, b.y0, b.z0, b.x1, b.y1, b.z1)) continue; if (b.d > (porte ? LONGE : INTEIRO) && b.ms.every(ligada)) { b.k = porte ? b.d > 900 ? 0 : 1 : 4; v.push(b); } else ve(b.l); }
     if (!this.material.transparent) { const F = porte ? 900 : LONGE; v.sort((a, b) => a.d > F ? b.d > F ? a.i - b.i : 1 : b.d > F ? -1 : a.d - b.d); } this.monta(); // ao fundo a ordem é a dos índices: pedaços seguidos viram um só
     this.perto = v.length ? v[0].d : 1e9; // vale para a ordem dos lotes no próximo quadro
   }

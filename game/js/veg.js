@@ -1,9 +1,10 @@
 // Vegetação: modelos 3D em três distâncias, impostores de oito lados longe, capim e folhas caídas (veg_chao.js).
 import { THREE, U, Geo, hash2 } from './core.js';
 import { W, H, surf, mask, addSolid, along, ground, near } from './world.js';
+import { tapada } from './tapado.js';
 import { atlas } from './veg_atlas.js';
 import { modelos, TYPES, CRESCE } from './veg_modelos.js';
-import { folha } from './veg_luz.js';
+import { folha2, previa } from './veg_luz.js';
 import { capim, Folhas } from './veg_chao.js';
 import { arvoreGLB, materiaisGLB } from './veg_glb.js';
 export { TYPES };
@@ -20,7 +21,7 @@ export class Veg {
     this.scene = scene; this.q0 = q; this.alcance(q);
     const at = this.at = atlas(q); this.tr = modelos(arvoreGLB); this.mats(at);
     this.tr.forEach((t, i) => { const A = arvoreGLB(t.nome); if (A) this.tr[i] = { ...t, ...A, glb: materiaisGLB(A, this.uR) }; });
-    const cap = [500, 1100, 2200][q], novo = (g, m, n, sombra) => { const o = new THREE.InstancedMesh(g, m, n); o.count = 0; o.visible = false; o.frustumCulled = false; o.castShadow = sombra; o.receiveShadow = !sombra; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(o); return o; };
+    const cap = [500, 1100, 2200][q], novo = (g, m, n, sombra) => { const o = new THREE.InstancedMesh(g, m, n); o.count = 0; o.visible = false; o.frustumCulled = false; o.castShadow = sombra; o.receiveShadow = !sombra; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(o); const p = !sombra && previa(o); if (p) scene.add(p); return o; };
     // por tipo: [perto, médio, sombra da 1ª cascata, da 2ª]; na 3ª todas as árvores saem numa chamada só, como copa e tronco simples
     this.im = this.tr.map(t => [novo(t.l[0], t.glb?.perto || this.lm, 320), novo(t.l[1], t.glb?.perto || this.lm, cap), novo(t.l[2], t.glb?.sombra || this.sm, cap, true), t.arv ? novo(t.l[3], t.glb?.sombra || this.sm, cap, true) : null]);
     { const G = new Geo(); G.par = [4, 0, 1, 0]; for (const [x, y, z, r, h] of [[0, .66, 0, .36, .3], [.2, .58, .12, .24, .2], [-.18, .6, -.14, .25, .22]]) G.sph(x, y, z, r, h, r, 7, 5); G.cyl([0, -.02, 0], [0, .5, 0], .035, .025, 4, false); this.im.push([null, null, null, null, q ? novo(G.build(), new THREE.MeshBasicMaterial(), cap * 2, true) : null]); }
@@ -36,7 +37,7 @@ export class Veg {
         float tr=y*y*.0011*v; transformed.x+=tr*(.6+sin(uTime*1.1+fa)); transformed.z+=tr*.6*sin(uTime*.83+fa*1.7);
         float b=aP.y*v; transformed+=vec3(sin(uTime*1.9+fa+aP.w*23.),sin(uTime*2.3+aP.w*31.)*.6,cos(uTime*1.7+aP.w*17.))*b*.035+vec3(sin(uTime*6.3+aP.w*61.+uv.x*7.),cos(uTime*7.1+aP.w*47.),sin(uTime*5.7+uv.y*9.))*b*.008; }`;
     this.uR = { value: new THREE.Vector2(this.r0, this.near) };
-    this.lm = folha({ map: at.cor, alphaToCoverage: true, side: THREE.DoubleSide, vertexColors: true, roughness: .58, envMapIntensity: .9 }, {
+    this.lm = folha2({ map: at.cor, alphaToCoverage: true, side: THREE.DoubleSide, vertexColors: true, roughness: .58, envMapIntensity: .9 }, {
       key: 'folha', u: { uR: this.uR, tNF: { value: at.nor } }, vp: 'attribute vec4 aP; attribute vec3 aC; uniform vec2 uR; varying vec4 vP; varying vec3 vIp;', vb,
       fp: 'varying vec4 vP; varying vec3 vIp; uniform vec2 uR; uniform sampler2D tNF; vec2 bu; float cal=0.;',
       fc: `float pf=smoothstep(uR.y-12.,uR.y,vIp.z); if(pf>0.&&ign(gl_FragCoord.xy)<pf) discard;
@@ -70,7 +71,7 @@ export class Veg {
   impostors() {
     const N = this.bmax = [9000, 40000, 90000][this.q], g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     this.bi = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage); this.bt = new THREE.InstancedBufferAttribute(new Float32Array(N), 1).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iP', this.bi); g.setAttribute('iT', this.bt); g.instanceCount = 0; const L = this.arvs.length;
-    const m = folha({ roughness: .8, side: THREE.DoubleSide, envMapIntensity: .9, alphaToCoverage: true }, { key: 'imp', u: { tA: { value: this.ia.texture }, tB: { value: this.in.texture }, uR: this.uRI = { value: new THREE.Vector2(this.near, this.far) }, uWH: { value: this.arvs.map(i => new THREE.Vector2(this.tr[i].w, this.tr[i].h * 1.02)) } }, vp: `attribute vec4 iP; attribute float iT; uniform vec2 uWH[${L}]; uniform vec2 uR; varying vec2 vI; varying vec3 vRt; varying vec4 vJ; varying float vL;`,
+    const m = folha2({ roughness: .8, side: THREE.DoubleSide, envMapIntensity: .9, alphaToCoverage: true }, { key: 'imp', u: { tA: { value: this.ia.texture }, tB: { value: this.in.texture }, uR: this.uRI = { value: new THREE.Vector2(this.near, this.far) }, uWH: { value: this.arvs.map(i => new THREE.Vector2(this.tr[i].w, this.tr[i].h * 1.02)) } }, vp: `attribute vec4 iP; attribute float iT; uniform vec2 uWH[${L}]; uniform vec2 uR; varying vec2 vI; varying vec3 vRt; varying vec4 vJ; varying float vL;`,
       vw: `int ti=int(floor(iT)); float ry=fract(iT)*6.28318531; vec3 dc=cameraPosition-iP.xyz; float ds=length(dc.xz); vec2 wh=uWH[ti]*iP.w; vec2 cx=dc.xz/max(ds,.01); vec3 rt=vec3(cx.y,0.,-cx.x); float incl=clamp((dc.y-wh.y*.5)/length(dc)*1.15-.12,0.,.8); vec3 up=normalize(vec3(-cx.x*incl,1.-incl*.5,-cx.y*incl)); float vis=step(uR.x-12.,ds)*(1.-smoothstep(uR.y*.88,uR.y,ds));
         vWP=iP.xyz+(rt*position.x*wh.x+up*position.y*wh.y)*vis; vWP+=vec3(cx.x,0.,cx.y)*incl*wh.y*.45; vI=vec2(position.x+.5,position.y); vRt=rt; vJ=vec4(iP.xz,ds,ry); vL=float(ti)+.01;`,
       fp: `uniform sampler2D tA,tB; uniform vec2 uR; varying vec2 vI; varying vec3 vRt; varying vec4 vJ; varying float vL; vec2 uvI; `,
@@ -78,7 +79,7 @@ export class Veg {
         vec2 cx=vec2(-vRt.z,vRt.x); float az=(atan(cx.x,cx.y)-vJ.w)/6.28318531*8.; float vz=mod(floor(az+.5+(dt-.5)*.5),8.); vec2 bd=vec2(.5)/vec2(textureSize(tA,0))*vec2(8.,${L}.); uvI=(vec2(vz,floor(vL))+clamp(vI,bd,1.-bd))/vec2(8.,${L}.); vec2 cont=vI/vec2(8.,${L}.); vec2 g1=dFdx(cont),g2=dFdy(cont);
         vec4 ta=textureGrad(tA,uvI,g1,g2); vec2 px=vec2(textureSize(tA,0)); float lod=max(0.,.5*log2(max(dot(g1*px,g1*px),dot(g2*px,g2*px)))); vec3 cr=ta.rgb/max(ta.a,.05); diffuseColor.a=smoothstep(.34,.66,ta.a*(1.+lod*.25)); if(diffuseColor.a<.03) discard; vec4 tb=textureGrad(tB,uvI,g1,g2); gFol=step(.5,tb.z/max(tb.a,.05)); diffuseColor.rgb=gFol>.5?tinta(cr*cr,vJ.xy):cr*cr; gMed=1.; gEsp=0.; gTr=.95;`,
       fn: `vec3 b3=tb.xyz/max(tb.a,.05); vec2 fe=b3.xy*4.-2.; float ff=dot(fe,fe),fg=sqrt(max(0.,1.-ff*.25)); vec3 bn=vec3(fe.x*fg,1.-ff*.5,fe.y*fg); float cr2=cos(vJ.w),sr2=sin(vJ.w); bn=normalize(vec3(bn.x*cr2+bn.z*sr2,bn.y,-bn.x*sr2+bn.z*cr2)); normal=normalize((viewMatrix*vec4(bn,0.)).xyz); gLf=normal; gCA=.62;` });
-    this.bm = new THREE.Mesh(g, m); this.bm.frustumCulled = false; this.scene.add(this.bm);
+    this.bm = new THREE.Mesh(g, m); this.bm.frustumCulled = false; this.scene.add(this.bm); { const p = previa(this.bm); if (p) this.scene.add(p); }
   }
   indice(nome) { return I[nome]; }
   pe(x, z, nome, ...a) { this.add(x, z, I[nome], ...a); } // o mesmo que add, pelo nome
@@ -117,7 +118,7 @@ export class Veg {
     const poe = (t, k, s, D) => { const o = IM[t[3]][k], c = n[t[3]]; if (c[k] >= o.instanceMatrix.count) return; const co = Math.cos(t[5]) * s, si = Math.sin(t[5]) * s; e[0] = co; e[2] = -si; e[5] = s; e[8] = si; e[10] = co; e[12] = t[0]; e[13] = t[1]; e[14] = t[2]; o.setMatrixAt(c[k]++, M); };
     const sopro = (t, T, s) => { const o = IM[IM.length - 1][4], c = n[IM.length - 1]; if (!o || c[4] >= o.instanceMatrix.count) return; const co = Math.cos(t[5]) * T.w * s, si = Math.sin(t[5]) * T.w * s; e[0] = co; e[2] = -si; e[5] = T.h * s; e[8] = si; e[10] = co; e[12] = t[0]; e[13] = t[1]; e[14] = t[2]; o.setMatrixAt(c[4]++, M); };
     for (const t of this.cand) { const T = this.tr[t[3]], D = Math.hypot(t[0] - cp.x, t[2] - cp.z), lim = t[6] || this.near; if (!T.arv && D > lim) continue; const s = T.arv ? t[4] : t[4] * Math.min(1, (lim - D) / (lim * .22)); const hy = t[1] + T.h * s * .5, r = Math.max(T.h, T.w) * s * .62; let m = 1e9; for (let i = 0; i < 4; i++) { const p = P[i]; m = Math.min(m, p.normal.x * t[0] + p.normal.y * hy + p.normal.z * t[2] + p.constant); }
-      if (D < lim && m > -r) poe(t, D < this.r0 ? 0 : 1, s); if (noite && D > 60) continue; const L = r + T.h * s * alc; if (m > -L) { if (D - L < ct[0] && !(t[6] && D > 25) && (T.arv || D < ct[0] + 6)) poe(t, 2, s); if (T.arv && D + r > ct[0] * .7 && D - L < Math.min(ct[1], 110)) poe(t, 3, s); if (T.arv && ct[2] && D + r > ct[1] * .8 && D < this.rs) sopro(t, T, s); } }
+      if (D < lim && m > -r && !tapada(cam, t[0] - r, t[1] - .3, t[2] - r, t[0] + r, t[1] + T.h * s * 1.12, t[2] + r)) poe(t, D < this.r0 ? 0 : 1, s); if (noite && D > 60) continue; const L = r + T.h * s * alc; if (m > -L) { if (D - L < ct[0] && !(t[6] && D > 25) && (T.arv || D < ct[0] + 6)) poe(t, 2, s); if (T.arv && D + r > ct[0] * .7 && D - L < Math.min(ct[1], 110)) poe(t, 3, s); if (T.arv && ct[2] && D + r > ct[1] * .8 && D < this.rs) sopro(t, T, s); } }
     IM.forEach((im, i) => im.forEach((o, k) => { if (!o) return; const c = n[i][k]; o.visible = c > 0; if (k > 1) o.n = c; o.count = c; if (c) { o.instanceMatrix.clearUpdateRanges(); o.instanceMatrix.addUpdateRange(0, c * 16); o.instanceMatrix.needsUpdate = true; } }));
   }
 }

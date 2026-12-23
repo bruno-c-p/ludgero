@@ -5,6 +5,8 @@
 **Veículos**
 - Carro novo: Peugeot 307 2.0 manual de 2008, quatro portas, completo, em oito cores, com interior, quatro lugares, tração dianteira e som próprio. Anda no trânsito, tem um prata na rua ao lado da praça e vem com o código 307 ou PEUGEOT.
 - Carro novo: Sandero Stepway 2010, 1.6 de tração dianteira, desenhado em cima de fotos do carro real, com interior, quatro lugares, som próprio e oito cores. Fica estacionado perto da praça, anda no trânsito e vem com o código SANDERO. Passa em guia e terra sem sofrer, mas deita muito na curva.
+- Picape nova: Hilux SRV 3.0 turbodiesel 2006, cabine dupla e 4x4, desenhada em cima de fotos da real, com interior completo na câmera de dentro, quatro lugares e som de diesel com turbina. Forte no morro e na terra, pesada para frear e para virar. Anda no trânsito, tem uma prata de frente para a praça, ao lado das motos, e vem com o código HILUX.
+- Dá para subir na caçamba da Hilux com Espaço, ficar em pé e andar nela enquanto um amigo dirige. Quem pula com ela correndo rola no chão e se machuca.
 
 **Câmera**
 - Câmera de dentro do carro, na tecla C depois da câmera do capô. No Fusca e no Gol as mãos giram com o volante, o painel funciona e acende à noite, os retrovisores mostram a rua, o limpador liga na chuva e as gotas escorrem no vidro. O mouse olha para os lados e para trás, e o carona também usa. Em moto e bicicleta, a terceira câmera agora mostra o guidão e as mãos.

@@ -106,7 +106,7 @@ const veste = (nome, parte, n) => { const g = peca(nome, parte); g.dispose(); fo
 const copia = g => { const n = new THREE.BufferGeometry(), b = a => a.isInterleavedBufferAttribute ? new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(a.data.array, a.data.stride), a.itemSize, a.offset, a.normalized) : new THREE.BufferAttribute(a.array, a.itemSize, a.normalized); for (const k in g.attributes) n.setAttribute(k, b(g.attributes[k])); n.setIndex(b(g.index)); n.boundingSphere = g.boundingSphere; n.boundingBox = g.boundingBox; return n; };
 // sem o detalhe, de perto aparece a malha do meio. A moto do meio é uma peça só: ela fica no lugar do corpo, e garfo, rodas e pedais somem até o detalhe chegar
 function semDetalhe(nome) {
-  const G = pecas(nome); if (!FROTA[nome].moto) { for (const k of ['corpo', 'roda', 'vidro']) veste(nome, k + 0, copia(G[k + 1])); for (const k of ['interior0', 'volante0', 'limpador0', 'limpador1']) if (G[k]) veste(nome, k, vazia()); return; }
+  const G = pecas(nome); if (!FROTA[nome].moto) { for (const k of ['corpo', 'roda', 'vidro']) veste(nome, k + 0, copia(G[k + 1])); for (const k of ['interior0', 'volante0', 'limpador0']) if (G[k]) veste(nome, k, vazia()); return; } // o limpador1 vem no arquivo da rua, pelo número no fim do nome: esvaziado aqui, não voltava mais
   for (const k in G) if (!/[12]$/.test(k)) veste(nome, k, k === 'corpo0' ? copia(G.inteiro1) : vazia());
 }
 async function baixa(arq) {

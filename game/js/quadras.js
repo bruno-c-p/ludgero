@@ -1,13 +1,13 @@
 // Quadras modeladas no Blender (pipeline/cidade -> game/arv/q): prédios, muros, grades e pisos no lugar dos genéricos, no material comum da cidade.
 // A cidade não cabe toda na memória nem na primeira abertura, então cada quadra tem dois arquivos e entra por distância:
 //   q/longe/NOME.bin   só os triângulos grandes, os mesmos que a completa desenha a mais de 420 m. Fica na cena para sempre depois que chega
-//   q/NOME.bin         completa. Chega quando o jogador está a PERTO metros e sai a LARGA metros. A troca acontece onde as duas desenham igual
+//   q/NOME.bin         completa. Chega quando o jogador está a PERTO metros e sai SOBRA metros depois. A troca acontece onde as duas desenham igual
 // q/lista.json (npm: node pipeline/quadras.mjs) traz desde o início o que não pode esperar: prédios genéricos a não criar, paredes, plantas e luzes de todas as quadras.
 // Cada obra traz a malha em coordenadas da fachada (x da esquerda para a direita de quem olha, z para a rua). Obra "cola" (muro, calçada) segue o chão ponto a ponto.
 import { THREE, U, lerp, marca } from './core.js'; import { W, H, addSolid } from './world.js'; import { Lote } from './lote.js'; import { fundo } from './fundo.js'; import { maciça, semCorpo } from './corpo.js';
 // Quadra de bairro (q.bairro, com peças repetidas) são casas baixas, que somem atrás das vizinhas: a completa só vem a 230 m, e a de longe dela guarda triângulos menores para a troca não aparecer.
 // Como são milhares, a de longe também sai da memória, a mais de MEIO metros, e no lugar fica a caixa com telhado de fundo.js, que nunca sai.
-const PERTO = 460, LARGA = 640, ABRE = 260, perto = q => q.bairro ? 230 : PERTO, larga = q => q.bairro ? 330 : LARGA, abre = q => Math.min(ABRE, perto(q)), MEIO = 800, FIM = 950; // ABRE: o que tem de estar pronto quando o jogo abre
+const PERTO = 460, SOBRA = 60, ABRE = 260, perto = q => q.bairro ? 230 : PERTO, larga = q => perto(q) + SOBRA, abre = q => Math.min(ABRE, perto(q)), MEIO = 800, FIM = 950; // ABRE: o que tem de estar pronto quando o jogo abre
 const pasta = new URL('../arv/q/', import.meta.url), TIRA = new Map(), chave = (i, j) => i * 4096 + j; let L = [], cena, sombra, tudo = 0, gl;
 // ---------- operários ----------
 const OP = [], ESPERA = new Map(); let nid = 0;
@@ -39,25 +39,35 @@ function chao(q) { if (!q.cola) return null; const N = W.N, f = q.r + 12, m = (v
 function traz(q, longe = 0) { return q.vem ||= new Promise((ok, ruim) => { const id = nid++; ESPERA.set(id, [ok, ruim]); operario(dono(q)).postMessage({ t: 'monta', id, nome: (longe ? 'longe/' : '') + q.nome, url: url(q, longe), alturas: q.alturas, chao: chao(q) }); }).then(d => { q.vem = null; q.erros = 0; poe(q, d, longe); }, e => { q.vem = null; q.erros = (q.erros || 0) + 1; q.depois = performance.now() + 2000 * 2 ** Math.min(q.erros, 6); console.warn('quadra ' + q.nome + ': ' + e.message); }); }
 // As quadras dividem poucas malhas grandes, de tamanho fixo: a placa recebe só o pedaço que mudou, e a cidade inteira sai em poucos desenhos por mais quadras que haja.
 // Os vértices moram só na placa: a malha nasce lá, vazia, sem mandar 33 MB de zeros de uma vez, o que travava o jogo uns 60 ms, e sem cópia na memória do jogo.
-const VERT = 6e5, IND = 18e5, PAG = [], ROBO = new URLSearchParams(location.search).has('test'); // o robô de colisão lê as posições: no teste fica uma cópia delas
+// Cada uma tem uns 11 MB: no celular, pedir 33 MB de uma vez no meio da rua podia fechar a página. A que fica vazia é devolvida.
+const VERT = 3e5, IND = 65e4, PAG = [], ROBO = new URLSearchParams(location.search).has('test'); // o robô de colisão lê as posições: no teste fica uma cópia delas
 // pelo alvo COPY_WRITE nada do que o three deixou ligado muda
 const aloja = (n, tipo, k, bytes, norma, indice) => { const b = gl.createBuffer(); if (indice) { const antes = gl.getParameter(gl.VERTEX_ARRAY_BINDING), v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b); gl.bindVertexArray(antes); gl.deleteVertexArray(v); } /* o primeiro alvo diz que ele é de índices */ gl.bindBuffer(gl.COPY_WRITE_BUFFER, b); gl.bufferData(gl.COPY_WRITE_BUFFER, n * k * bytes, gl.STATIC_DRAW); return new THREE.GLBufferAttribute(b, tipo, k, bytes, n, norma); };
 class Vaga { constructor(n) { this.l = [[0, n]]; } // pedaços livres [início, tamanho], em ordem
   pega(n) { const k = this.l.findIndex(p => p[1] >= n); if (k < 0) return -1; const p = this.l[k], i = p[0]; p[0] += n; p[1] -= n; if (!p[1]) this.l.splice(k, 1); return i; }
   solta(i, n) { let k = this.l.findIndex(p => p[0] > i); if (k < 0) k = this.l.length; this.l.splice(k, 0, [i, n]); const l = this.l; for (const a of [k, k - 1]) if (a >= 0 && l[a + 1] && l[a][0] + l[a][1] === l[a + 1][0]) { l[a][1] += l[a + 1][1]; l.splice(a + 1, 1); } } }
-function pagina(nv, ni) {
-  marca('malha grande nova'); const G = new THREE.BufferGeometry(), V = Math.max(VERT, nv), I = Math.max(IND, ni), at = (n, ...x) => G.setAttribute(n, aloja(V, ...x)); at('position', gl.FLOAT, 3, 4); at('normal', gl.BYTE, 4, 1, true); at('color', gl.UNSIGNED_BYTE, 4, 1, true); at('uv', gl.FLOAT, 2, 4); at('aP', gl.FLOAT, 4, 4); G.setIndex(aloja(I, gl.UNSIGNED_INT, 1, 4, false, true));
+// Tabela dos materiais das quadras (quadra_w.js, aperta): uma linha por combinação de quatro números, dividida por todas. No vértice vai -(linha + 1) no lugar do tipo; buildings.js lê a linha
+const PALW = 128, PALH = 256, LINHA = new Map(), PAL = new Float32Array(PALW * PALH * 4); W.paleta = new THREE.DataTexture(PAL, PALW, PALH, THREE.RGBAFormat, THREE.FloatType); W.paleta.needsUpdate = true;
+function linhas(t) { // número de cada linha de t na tabela da cidade; null se a tabela encheu
+  const o = new Float32Array(t.length / 4); let nova = 0; for (let i = 0, j = 0; j < t.length; i++, j += 4) { const c = t[j] + ' ' + t[j + 1] + ' ' + t[j + 2] + ' ' + t[j + 3]; let k = LINHA.get(c); if (k === undefined) { if ((k = LINHA.size) >= PALW * PALH) return null; LINHA.set(c, k); PAL.set(t.subarray(j, j + 4), k * 4); nova = 1; } o[i] = -1 - k; }
+  if (nova) W.paleta.needsUpdate = true; return o;
+}
+const largo = ({ u, a, t }) => { const U = Float32Array.from(u, x => x / 256), A = new Float32Array(a.length * 4); for (let i = 0; i < a.length; i++) for (let k = 0; k < 4; k++) A[i * 4 + k] = t[a[i] * 4 + k]; return { u: U, a: A }; };
+function pagina(nv, ni, curto) {
+  marca('malha grande nova'); const G = new THREE.BufferGeometry(), V = curto ? Math.max(VERT, nv) : nv, I = curto ? Math.max(IND, ni) : ni, at = (n, ...x) => G.setAttribute(n, aloja(V, ...x)); at('position', gl.FLOAT, 3, 4); at('normal', gl.BYTE, 4, 1, true); at('color', gl.UNSIGNED_BYTE, 4, 1, true); if (curto) { at('uv', gl.SHORT, 2, 2, true); at('aP', gl.FLOAT, 1, 4); } else { at('uv', gl.FLOAT, 2, 4); at('aP', gl.FLOAT, 4, 4); } G.setIndex(aloja(I, gl.UNSIGNED_INT, 1, 4, false, true));
   if (!U.uVit.value) G.userData.partes = []; // sky.js ainda vai ler as vitrines
   if (ROBO) { const c = G.userData.copia = new THREE.BufferGeometry(); c.setAttribute('position', new THREE.BufferAttribute(new Float32Array(V * 3), 3)); c.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1)); }
-  sombra ||= cena.children.find(o => o.isSunLight).shadow; const P = { G, m: Lote.vazio(G, W.bmat), v: new Vaga(V), i: new Vaga(I), t: [] }; for (const m of P.m) { m.sombra = sombra; cena.add(m); } PAG.push(P); return P;
+  sombra ||= cena.children.find(o => o.isSunLight).shadow; const P = { curto, G, m: Lote.vazio(G, W.bmat), v: new Vaga(V), i: new Vaga(I), t: [] }; for (const m of P.m) { m.sombra = sombra; cena.add(m); } PAG.push(P); return P;
 }
+function devolve(P) { PAG.splice(PAG.indexOf(P), 1); for (const m of P.m) cena.remove(m); const G = P.G, l = [...Object.values(G.attributes), G.index]; for (const m of P.m) m.geometry.dispose(); for (const a of l) gl.deleteBuffer(a.buffer); }
 const refaz = P => P.m.forEach((m, k) => m.celulas(P.t.flatMap(t => t.q).filter(c => !c.ra === !!k), P.t.flatMap(t => t.b).filter(b => !b.ra === !!k)));
 const sobe = (a, i, x) => { gl.bindBuffer(gl.COPY_WRITE_BUFFER, a.buffer); gl.bufferSubData(gl.COPY_WRITE_BUFFER, i * a.elementSize, x); };
 // acha lugar nas malhas grandes e copia para lá
 function guarda(d) {
-  const nv = d.p.length / 3, ni = d.I.length; let P, v, i; for (P of PAG) { v = P.v.pega(nv); if (v < 0) continue; i = P.i.pega(ni); if (i >= 0) break; P.v.solta(v, nv); v = -1; } if (!(v >= 0)) { P = pagina(nv, ni); v = P.v.pega(nv); i = P.i.pega(ni); }
-  const A = P.G.attributes, m = { visible: true }, t = { P, v, nv, i, ni, q: d.q, b: d.b || d.q.map(c => { c.l = [c]; c.ms = [m]; return c; }), m, corpo: null }, I = new Uint32Array(ni); for (let k = 0; k < ni; k++) I[k] = d.I[k] + v; sobe(A.position, v * 3, d.p); sobe(A.normal, v * 4, d.n); sobe(A.color, v * 4, d.c); sobe(A.uv, v * 2, d.u); sobe(A.aP, v * 4, d.a); sobe(P.G.index, i, I);
-  P.G.userData.partes?.push(d); if (ROBO) { const c = P.G.userData.copia; c.attributes.position.array.set(d.p, v * 3); c.index.array.set(I, i); }
+  let curto = !!d.t?.length, { u, a } = d; if (curto) { const l = linhas(d.t); if (l) a = Float32Array.from(d.a, k => l[k]); else { ({ u, a } = largo(d)); curto = false; } } // fundo.js vem comprido e fica numa malha só dele
+  const nv = d.p.length / 3, ni = d.I.length; let P, v, i; for (P of PAG) { if (P.curto !== curto) continue; v = P.v.pega(nv); if (v < 0) continue; i = P.i.pega(ni); if (i >= 0) break; P.v.solta(v, nv); v = -1; } if (!(v >= 0)) { P = pagina(nv, ni, curto); v = P.v.pega(nv); i = P.i.pega(ni); }
+  const A = P.G.attributes, m = { visible: true }, t = { P, v, nv, i, ni, q: d.q, b: d.b || d.q.map(c => { c.l = [c]; c.ms = [m]; return c; }), m, corpo: null }, I = new Uint32Array(ni); for (let k = 0; k < ni; k++) I[k] = d.I[k] + v; sobe(A.position, v * 3, d.p); sobe(A.normal, v * 4, d.n); sobe(A.color, v * 4, d.c); sobe(A.uv, v * 2, u); sobe(A.aP, v * A.aP.itemSize, a); sobe(P.G.index, i, I);
+  P.G.userData.partes?.push({ p: d.p, n: d.n, a: () => d.t?.length ? largo(d).a : d.a }); if (ROBO) { const c = P.G.userData.copia; c.attributes.position.array.set(d.p, v * 3); c.index.array.set(I, i); }
   for (const c of d.q) { c.i += i; c.m = t.m; } if (d.b) for (const b of d.b) { b.i += i; b.j += i; b.ms = [m]; } P.t.push(t); refaz(P); return t;
 }
 function poe(q, d, longe) {
@@ -65,12 +75,12 @@ function poe(q, d, longe) {
   if (longe) q.longe = t; else { q.perto = t; const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(d.p, 3)); G.setIndex(new THREE.BufferAttribute(d.I.subarray(0, d.nt), 1)); t.corpo = new THREE.Mesh(G); maciça(t.corpo); } vale(q); // a malha de corpo não vai para a cena: só segura gente e câmera
 }
 const vale = q => { if (q.longe) q.longe.m.visible = !q.perto; if (q.fundo) q.fundo.visible = !q.perto && !q.longe; };
-function tira(q, qual) { const t = q[qual], P = t.P; if (t.corpo) semCorpo(t.corpo); P.t.splice(P.t.indexOf(t), 1); P.v.solta(t.v, t.nv); P.i.solta(t.i, t.ni); refaz(P); q[qual] = null; vale(q); }
+function tira(q, qual) { const t = q[qual], P = t.P; if (t.corpo) semCorpo(t.corpo); P.t.splice(P.t.indexOf(t), 1); P.v.solta(t.v, t.nv); P.i.solta(t.i, t.ni); if (P.t.length) refaz(P); else devolve(P); q[qual] = null; vale(q); }
 // para testes: quantas completas, quantas de longe, malhas na placa e triângulos à mostra
 export const conta = () => { const n = t => t.q.reduce((s, c) => s + c.fim[c.fim.length - 1] / 3, 0), p = L.filter(q => q.perto), l = L.filter(q => q.longe); return { perto: p.length, longe: l.length, fundo: L.filter(q => q.fundo?.visible).length, malhas: PAG.length, tri: p.reduce((s, q) => s + n(q.perto), 0) + l.reduce((s, q) => s + (q.longe.m.visible ? n(q.longe) : 0), 0) }; };
 // chamado durante o jogo com a posição de quem joga: pede uma de cada vez, a mais perto primeiro
 let prazo = 0; export function veQuadras(x, z) {
   const t = performance.now(); if (t < prazo || !cena || tudo) return; prazo = t + 250; let m = null, md = 1e9;
-  for (const q of L) { const d = falta(q, x, z); if (q.perto && q.longe && d > larga(q)) tira(q, 'perto'); if (q.fundo && q.longe && d > FIM) tira(q, 'longe'); if (q.vem || q.erros && t < q.depois) continue; const quer = !q.perto && d < perto(q) ? 1 : !q.longe && (!q.perto || d > perto(q) + 60) && !(q.fundo && d > MEIO) ? 2 : 0; if (quer && d + (quer - 1) * 200 < md) { md = d + (quer - 1) * 200; m = [q, quer]; } }
+  for (const q of L) { const d = falta(q, x, z); if (q.perto && q.longe && d > larga(q)) tira(q, 'perto'); if (q.fundo && q.longe && d > FIM) tira(q, 'longe'); if (q.vem || q.erros && t < q.depois) continue; const quer = !q.perto && d < perto(q) ? 1 : !q.longe && (!q.perto || d >= larga(q)) && !(q.fundo && d > MEIO) ? 2 : 0; if (quer && d + (quer - 1) * 200 < md) { md = d + (quer - 1) * 200; m = [q, quer]; } }
   if (m && ESPERA.size < 2) { traz(m[0], m[1] === 2 ? 1 : 0); prazo = t + 60; }
 }

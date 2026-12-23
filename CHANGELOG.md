@@ -20,6 +20,7 @@
   - Strada Working 2001 (STRADA): cabine simples, com caçamba em que dá para subir e viajar como na Hilux. A traseira vazia agarra menos na curva.
   - Gol quadrado CL 1991 (GOLQUADRADO): leve e puxa bem desde embaixo, mas demora a parar.
   - Del Rey Ghia (DELREY): o mais macio na lombada e o mais silencioso, mas deita muito na curva.
+  - Corcel II LDO 1.6 (CORCEL): macio e bom na estrada de chão, mas fraco e demora a parar.
   - Escort XR3 1.8 (ESCORT): o que mais anda e faz curva entre os antigos, mas é duro e perde aderência no buraco.
 - Motos novas, também medidas em fotos, com painel, som próprio, garupa e grau. Andam no trânsito e vêm com o código:
   - CG 125 Titan 1995 (TITAN): ágil e boa no chão batido, com tambor nas duas rodas que demora a parar.

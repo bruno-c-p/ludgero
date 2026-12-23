@@ -85,13 +85,13 @@ vec3 V_=inverseTransformDirection(geometryViewDir,viewMatrix),Ef_=vec3(0.),B0_=v
 #endif
 vec3 E_=vec3(0.);
 #ifndef LEVE
-{ vec2 q_=(vWP.xz-uLampB.xy)/uLampB.z; float acende=smoothstep(.25,.95,uNight); if(acende>0.&&q_.x>0.&&q_.y>0.&&q_.x<1.&&q_.y<1.){ uvec4 id_=texelFetch(uPos,ivec2(q_*2048.),0);
- for(int i=0;i<4;i++){ int j=int(id_[i]); if(j==0) break; j--; uvec4 a=texelFetch(uPos,ivec2(j&2047,2048+(j>>11)),0); uint k=a.w>>14; // k: 0 rua, 1 avenida, 2 praça
+{ vec2 q_=(vWP.xz-uLampB.xy)/uLampB.z; float acende=smoothstep(.25,.95,uNight); if(acende>0.&&q_.x>0.&&q_.y>0.&&q_.x<1.&&q_.y<1.){ ivec2 c4_=ivec2(q_*2048.); int fl_=int(texelFetch(uPos,c4_>>4,0).r)-1; if(fl_>=0){ uvec4 id_=texelFetch(uPos,ivec2((fl_&127)<<4,144+((fl_>>7)<<4))+(c4_&15),0); // folha do pedaço da cidade (noite.js)
+ for(int i=0;i<4;i++){ int j=int(id_[i]); if(j==0) break; j--; uvec4 a=texelFetch(uPos,ivec2(j&2047,128+(j>>11)),0); uint k=a.w>>14; // k: 0 rua, 1 avenida, 2 praça
   vec3 d=vec3(float(a.x)/65535.*uLampB.z+uLampB.x,float(a.z)/64.-100.,float(a.y)/65535.*uLampB.z+uLampB.y)-vWP; float h=length(d.xz)*(k==2u?1./15.:1./34.); if(h>=1.) continue; ATRAS
   float D2=dot(d,d)+.4,D=sqrt(D2),c=d.y/D; h*=h;
   float fx=smoothstep(-.05,.42,c)*min(1./max(c,.3),2.4)*(1.-h)*(1.-h); // luminária de rua joga mais luz para os lados do que para baixo
   float E=230.*fx/D2*acende; if(E<.004) continue; // poste que não muda nem um nível da cor nem é somado
-  vec3 L_=normalize(d),c_=(k==0u?vec3(1.,.72,.43):k==1u?vec3(1.,.88,.72):vec3(1.,.80,.54))*(float(a.w&16383u)/8000.*E); LUZ_ } } }
+  vec3 L_=normalize(d),c_=(k==0u?vec3(1.,.72,.43):k==1u?vec3(1.,.88,.72):vec3(1.,.80,.54))*(float(a.w&16383u)/8000.*E); LUZ_ } } } }
 #endif
 for(int i=0;i<10;i++){ if(i>=uFaN) break; float on=uFaP[i].w; vec3 d=uFaP[i].xyz-vWP,c_; float D2=dot(d,d); if(D2>3000.) continue; vec3 f=uFaD[i].xyz; float D=sqrt(D2),fr=-dot(d,f);
  if(fr>0.){ vec3 u=-d/D; float lat=dot(u.xz,vec2(-f.z,f.x))/max(length(f.xz),.1),el=u.y-f.y; float g=exp(-lat*lat*9.)*smoothstep(.045,-.03,el)*mix(1.,.45,smoothstep(-.06,-.30,el))*smoothstep(-.62,-.22,el)*smoothstep(0.,1.2,fr); if(g<=0.) continue;

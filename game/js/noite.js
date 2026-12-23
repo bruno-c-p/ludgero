@@ -3,7 +3,9 @@
 import { lente } from './frota/luzes.js'; import { THREE, U, luz, hash2, clamp, solta } from './core.js';
 import { W, H } from './world.js';
 import { G } from './veh.js';
-const N = 2048, TAB = 4, MAX = 4096, NF = 10; // TAB linhas no fim guardam a tabela dos postes
+// A textura uPos tem três partes, de cima para baixo: 128 linhas com o número da folha de cada pedaço de 16x16 pontos da cidade (0 é pedaço sem poste),
+// 16 linhas com a tabela dos postes, e as folhas, que só existem onde há poste.
+const N = 2048, PG = 16, LP = N / PG, TAB = 16, MAX = 4096, NF = 10;
 const nf = [2, 6, NF];
 U.uPos.value = null;
 let pt, dyn, q = 1, prontas = 0;
@@ -14,14 +16,17 @@ function postes() {
   return L.slice(0, MAX);
 }
 function monta(sc) {
-  const L = lampadas = postes(), B = U.uLampB.value, S = B.z, k = N / S, d = new Uint16Array(N * (N + TAB) * 4), dist = new Float32Array(N * N * 4).fill(1e9), u16 = v => clamp(Math.round(v), 0, 65535);
+  const L = lampadas = postes(), B = U.uLampB.value, S = B.z, k = N / S, d = new Uint16Array(N * N * 4), tab = new Uint16Array(MAX * 4), dist = new Float32Array(N * N * 4).fill(1e9), u16 = v => clamp(Math.round(v), 0, 65535);
   L.forEach((p, i) => {
     // um texel por poste: lugar, tipo (2 bits; cor e raio estão no shader, em core.js) e força
-    const { R, f } = p.t, F = p.f * f; d.set([u16((p.x - B.x) / S * 65535), u16((p.z - B.y) / S * 65535), u16((p.y + 100) * 64), Object.values(tipos).indexOf(p.t) << 14 | Math.min(16383, Math.round(F * 8000))], (N * N + i) * 4);
+    const { R, f } = p.t, F = p.f * f; tab.set([u16((p.x - B.x) / S * 65535), u16((p.z - B.y) / S * 65535), u16((p.y + 100) * 64), Object.values(tipos).indexOf(p.t) << 14 | Math.min(16383, Math.round(F * 8000))], i * 4);
     const cx = (p.x - B.x) * k, cz = (p.z - B.y) * k, r = R * k + 1; for (let j = Math.max(0, Math.floor(cz - r)); j <= Math.min(N - 1, cz + r); j++) for (let a = Math.max(0, Math.floor(cx - r)); a <= Math.min(N - 1, cx + r); a++) {
       const D = Math.hypot(a + .5 - cx, j + .5 - cz) / r; if (D > 1) continue; const e = (j * N + a) * 4; let s = 3; if (D >= dist[e + 3]) continue; while (s > 0 && dist[e + s - 1] > D) { dist[e + s] = dist[e + s - 1]; d[e + s] = d[e + s - 1]; s--; } dist[e + s] = D; d[e + s] = i + 1; }
   });
-  const t = new THREE.DataTexture(d, N, N + TAB, THREE.RGBAIntegerFormat, THREE.UnsignedShortType); t.internalFormat = 'RGBA16UI'; t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; U.uPos.value = solta(t);
+  const fs = []; for (let b = 0; b < LP; b++) for (let a = 0; a < LP; a++) { let tem = 0; for (let j = 0; j < PG && !tem; j++) for (let i = 0; i < PG && !tem; i++) tem = d[((b * PG + j) * N + a * PG + i) * 4]; if (tem) fs.push([a, b]); }
+  const alt = LP + TAB + Math.ceil(fs.length / LP) * PG, o = new Uint16Array(N * alt * 4); o.set(tab, N * LP * 4);
+  fs.forEach(([a, b], f) => { o[(b * N + a) * 4] = f + 1; for (let j = 0; j < PG; j++) { const e = ((b * PG + j) * N + a * PG) * 4; o.set(d.subarray(e, e + PG * 4), ((LP + TAB + Math.floor(f / LP) * PG + j) * N + f % LP * PG) * 4); } });
+  const t = new THREE.DataTexture(o, N, alt, THREE.RGBAIntegerFormat, THREE.UnsignedShortType); t.internalFormat = 'RGBA16UI'; t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; U.uPos.value = solta(t);
   // os postes duplos da avenida também entram no mapa de clarões, que a qualidade Leve usa
   { const m = U.uLamp.value, h = m.image.data, n = m.image.width, e = n / S, r = 21 * e, F = THREE.DataUtils; for (const [x, z, a] of W.lampioes || []) { if (a === undefined) continue; const cx = (x - B.x) * e, cz = (z - B.y) * e; for (let j = Math.max(0, Math.floor(cz - r)); j <= Math.min(n - 1, cz + r); j++) for (let i = Math.max(0, Math.floor(cx - r)); i <= Math.min(n - 1, cx + r); i++) { const D = Math.hypot(i - cx, j - cz) / r, k = (j * n + i) * 2; if (D < 1) h[k] = F.toHalfFloat(Math.min(1, F.fromHalfFloat(h[k]) + (1 - D) ** 2 * (1 - D * .3))); } } m.needsUpdate = true; }
   // clarão em volta de cada luz: some de perto, vira ponto aceso de longe

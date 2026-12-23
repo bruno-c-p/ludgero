@@ -13,6 +13,8 @@ class Recorte extends THREE.Frustum {
   intersectsObject(o) { if (this.min) { const g = o.geometry; if (!o.isInstancedMesh && !o.isSkinnedMesh && g) { if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < this.min) return false; } else if (o.isSkinnedMesh && this.min > 1) return false; } if (!super.intersectsObject(o)) return false; const b = o.boundingSphere || o.geometry.boundingSphere; if (!b) return true; B.copy(b).applyMatrix4(o.matrixWorld); const c = B.center; return this.S.alcanca(this.i, c.x, c.y, c.z, B.radius, c.y + B.radius); }
 }
 export class Sombra extends SunLightShadow {
+  // só a profundidade é lida: a imagem de cor que o three cria junto fica com um byte por ponto em vez de quatro
+  get map() { return this.mapa_; } set map(v) { if (v && v !== this.mapa_) v.texture.format = THREE.RedFormat; this.mapa_ = v; }
   constructor(cortes) {
     super(); this.cortes = cortes; const n = cortes.length; this._viewportCount = n; this._frameExtents.set(n, 1); this._cameras = []; this._matrices = []; this._frustums = []; this._cascadeData = []; this._viewports.length = 0;
     for (let i = 0; i < n; i++) { this._cameras.push(new THREE.OrthographicCamera()); this._matrices.push(new THREE.Matrix4()); this._frustums.push(new Recorte((n > 2 ? [0, .3, 1.3] : [0, 1.3])[i], this, i)); this._cascadeData.push(new THREE.Vector4()); this._viewports.push(new THREE.Vector4()); }

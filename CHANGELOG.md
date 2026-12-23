@@ -20,6 +20,7 @@
 - O trânsito do centro voltou a andar: uma grade atravessava a Rua Álvaro Becker e segurava os carros. Carro estacionado também não fica mais dentro do cruzamento.
 
 **Fluidez**
+- Chão e paredes ficaram mais leves de desenhar, com as mesmas texturas.
 - O jogo não trava mais logo depois de apertar jogar: o primeiro desenho da cidade termina atrás da tela de carregar.
 - Quando a resolução automática muda, o jogo não recria mais as imagens da placa de vídeo, o que podia dar um engasgo ao dirigir.
 - Cada carro e cada moto baixa em duas partes: primeiro o que se vê da rua, e o detalhe com o interior só quando se chega perto. A rua mostra alguns modelos por vez e vai trocando, igual na tela de todos, então a frota pode crescer sem pesar.

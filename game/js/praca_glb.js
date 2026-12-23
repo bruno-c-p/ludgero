@@ -24,7 +24,7 @@ export function poePraca(scene, L, q) {
     VIVAS.push({ a, b, it, per: (PER[k] || (pl ? 11 : 16)) * [.6, 1, 1.5][q], cai: !pl || q > 1, dep: pl ? M.sp : null, s: null });
   }
   QUADRO.push((cam, P, S) => { const c = cam.position, LA = [], LB = []; for (const v of VIVAS) { LA.length = LB.length = 0; for (const o of v.it) if (naVista(P, o.x, o.y, o.z, o.r) && o.r * 700 > Math.hypot(o.x - c.x, o.y - c.y, o.z - c.z)) (o.p ? LA : LB).push(o); poe(v.a, LA); poe(v.b, LB);
-    if (!v.cai) continue; v.s ||= S.cortes.map((_, i) => { const m = new THREE.InstancedMesh(v.b.geometry, v.b.material, v.it.length); m.castShadow = true; m.frustumCulled = m.matrixAutoUpdate = false; if (v.dep) m.customDepthMaterial = v.dep; m.onBeforeRender = () => { m.count = 0; }; m.onBeforeShadow = (r, o, k, sc) => { m.count = sc === S.getCamera(i) ? m.ult.length : 0; }; scene.add(m); return m; }); // sombra: uma lista por cascata, sempre com a peça média
+    if (!v.cai) continue; v.s ||= S.cortes.map((_, i) => { const m = new THREE.InstancedMesh(v.b.geometry, v.b.material, v.it.length); m.castShadow = true; m.frustumCulled = m.matrixAutoUpdate = false; if (v.dep) m.customDepthMaterial = v.dep; m.onBeforeRender = () => { m.count = 0; }; m.onBeforeShadow = (r, o, k, sc) => { m.count = sc === S._cameras[i] ? m.ult.length : 0; }; scene.add(m); return m; }); // sombra: uma lista por cascata, sempre com a peça média
     v.s.forEach((m, i) => { LA.length = 0; for (const o of v.it) if (S.cabe(i, o.x, o.y, o.z, o.r)) LA.push(o); poe(m, LA); }); } });
 }
 let ux = 1e9, uz = 0; export const fechaPraca = () => { ARQ?.o.fecha(); ARQ?.c.fecha(); ARQ = null; };

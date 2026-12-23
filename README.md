@@ -2,7 +2,9 @@
 
 <img src="game/img/capa.webp" alt="Capa do GTA São Ludgero" width="420">
 
-Mundo aberto 3D no navegador, feito em cima do mapa real de São Ludgero (SC). Ruas, prédios, rio e relevo vêm de dados reais. É um sandbox livre: anda, dirige e explora. Tem polícia, trânsito, moto e bicicleta. O que mudou em cada versão está no [CHANGELOG.md](CHANGELOG.md) e o padrão de estilo no [PADRAO.md](PADRAO.md).
+**[Jogar no navegador](https://gta-sao-ludgero.bruno-cardozo-pereira.workers.dev)**
+
+Mundo aberto 3D no navegador, feito em cima do mapa real de São Ludgero (SC). Ruas, prédios, rio e relevo vêm de dados reais. É um sandbox livre: anda, dirige e explora. Tem polícia, trânsito, carros e motos brasileiros, bicicleta e salas para jogar com os amigos. O que mudou em cada versão está no [CHANGELOG.md](CHANGELOG.md) e o padrão de estilo no [PADRAO.md](PADRAO.md).
 
 Projeto de fã, sem ligação com a Rockstar Games, a prefeitura ou qualquer empresa.
 
@@ -52,6 +54,7 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 | `main.js` | início, teclado e controle, câmera, laço do jogo, códigos, progresso salvo |
 | `core.js` | materiais, utilidades, leitura dos dados |
 | `world.js` | terreno, ruas, rio, colisão |
+| `beira.js` | rio: água com reflexo das margens, bambuzal e mato do barranco, lado da Henrique Hobold sem calçada |
 | `piso.js` | asfalto, lajota, calçada de cada dono, meio-fio, rampas, bueiros e pintura |
 | `mobiliario.js` | placas, lixeiras, cestos, pontos de ônibus, bancos, padrões de luz e enfeite dos postes |
 | `buildings.js`, `landmarks.js` | prédios comuns; igreja, pórtico, Morro da Cruz e outros pontos |
@@ -97,6 +100,7 @@ O relevo e o satélite são baixados na primeira vez. As releases antigas do Ove
 |---|---|
 | `q.py`, `sat.py`, `dem.py` | baixa o mapa; baixa o satélite; lê o relevo |
 | `build.py` | gera terreno, ruas, prédios e textura do solo |
+| `margem.py` | leito, barranco, nível e linha d'água do rio, por cima do que `build.py` gravou |
 | `avatares.py` | empacota os avatares e movimentos Rocketbox (MIT) em `game/gente`; precisa dos GLB e de node |
 | `vaca.py` | gera a vaca |
 
@@ -144,4 +148,4 @@ python3 tests/dois.py 40                                          # dois jogador
 - Materiais, céus e alguns objetos: ambientCG e Poly Haven, CC0. Lista completa em `game/mat/LICENCAS.csv`.
 - three.js: licença MIT.
 
-O Fusca, o Gol, o Focus, o Sandero, o Opala, a Hilux, o Peugeot 307, o Onix, o Chevette, o Monza, o Kadett, o Corsa, o Omega, o Uno, o Palio, a Strada, o Gol quadrado, o Del Rey, o Corcel, o Escort, o Celta, o Astra, o Vectra, a D-20, a S10, o Fiat 147, o Tempra, o Voyage, a Parati, a Saveiro, o Santana, o Passat, a Kombi, o Fiesta, a EcoSport, o Civic, o Corolla, o HB20, a XRE, a Biz, a Titan, a CG 160, a Bros, a YBR, a Twister, a Lander, a Hornet, a CB 400, a RD 350, a bicicleta motorizada, a motinha elétrica, a igreja, a praça, as fachadas, os sons e as músicas são feitos para este jogo. Os créditos precisam continuar visíveis no jogo.
+O Fusca, o Gol, o Focus, o Sandero, o Opala, a Hilux, o Peugeot 307, o Onix, o Chevette, o Monza, o Kadett, o Corsa, o Omega, o Uno, o Palio, a Strada, o Gol quadrado, o Del Rey, o Corcel, o Escort, o Celta, o Astra, o Vectra, a D-20, a S10, o Fiat 147, o Tempra, o Voyage, a Parati, a Saveiro, o Santana, o Passat, a Kombi, o Fiesta, a EcoSport, o Civic, o Corolla, o HB20, o C3, a XRE, a Biz, a Titan, a CG 160, a Bros, a YBR, a Twister, a Lander, a Hornet, a CB 400, a RD 350, a bicicleta motorizada, a motinha elétrica, a igreja, a praça, as fachadas, os sons e as músicas são feitos para este jogo. Os créditos precisam continuar visíveis no jogo.

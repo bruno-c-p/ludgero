@@ -57,7 +57,7 @@ def frente_(p, l):
     if m != 'nenhum':
         for a, b in segs:
             if m in ('liso', 'chapisco', 'bloco', 'tijolo'):
-                muro(p, a, b, h, dict(bloco=0xa9adb2, tijolo=0xb06e50).get(m, mc), dict(liso='reboco', chapisco='casca').get(m, 'tijolo'), capa=0xa9a59b if m in ('liso', 'chapisco') else None)
+                muro(p, a, b, h, dict(bloco=0xa9adb2, tijolo=0x9b7565).get(m, mc), dict(liso='reboco', chapisco='casca').get(m, 'tijolo'), capa=0xa9a59b if m in ('liso', 'chapisco') else None)
                 if m == 'liso' and e['sd'] % 4 == 0 and b - a > 2: # faixa de outra cor ou friso
                     with p.em(mv(a, 0, .012)): X = cortes(p, b - a); p.mat('reboco', e['cor2'], 4); PERTO[0] = 1; p.fita(np.array([[(x, -.3, 0), (x, h * .3, 0)] for x in X]), X, [0, 1]); PERTO[0] = 0
                 if m == 'liso' and e['sd'] % 4 == 1 and b - a > 3.5: grade2(p, a, b, h, h + .45, gc, 'l' if e['grade'] in 'vlxa' else 'h', dd=dd); hp = h
@@ -132,7 +132,7 @@ def frente_(p, l):
         if 'churras' in F and livre(L - 1.2, -D + 1, .4): p.mat('tijolo', 0xb07a5c); p.cx(L - 1.7, L - .7, -.3, 1.3, -D + .5, -D + 1.2, 0, 'b'); p.cx(L - 1.45, L - .95, 1.3, 2.7, -D + .5, -D + .95, 0, 'b'); None
 def divisoria(p, L, t, h, e): # muro de lado: corre para +x a partir da rua
     if t == 'nada' or L < .5: return
-    if t in ('bloco', 'reboco', 'chapisco', 'tijolo'): muro(p, 0, L, h, dict(bloco=0xa5a9ae, tijolo=0xa9684b, reboco=e['mc'], chapisco=0xa8a499)[t], dict(bloco='tijolo', tijolo='tijolo', reboco='reboco', chapisco='casca')[t], capa=None, e=.12, fim=0)
+    if t in ('bloco', 'reboco', 'chapisco', 'tijolo'): muro(p, 0, L, h, dict(bloco=0xa5a9ae, tijolo=0x97705f, reboco=e['mc'], chapisco=0xa8a499)[t], dict(bloco='tijolo', tijolo='tijolo', reboco='reboco', chapisco='casca')[t], capa=None, e=.12, fim=0)
     elif t == 'pre': muro(p, 0, L, h, 0xaaa69c, 'concreto', capa=None, e=.08, fim=0)
     elif t == 'tela': grade2(p, 0, L, .1, 1.4, 0x858a86, 't', 0, 4.); solidos(p, L, -.05, .05, 1.4)
     else: cercamoirao(p, 0, L, 0)

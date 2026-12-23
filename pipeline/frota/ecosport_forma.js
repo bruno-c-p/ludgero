@@ -25,7 +25,7 @@ export const relevo = (x, y, z) => { let o = 0; const a = PAR.arcos, rd = Math.h
   if (x > .55) { const faixa = suave(.738, .722, y) * suave(1.0, .85, z) * suave(-1.0, -.85, z), arco = Math.max(suave(.535, .505, rd), suave(.505, .475, rt)) * suave(.36, .50, y);
     o += .013 * Math.max(faixa * .55 * suave(.40, .46, y), arco) + M.crista(y - 1.010, .0030, .055, .012) * suave(1.5, 1.1, z) - .012 * (cova(z, y, MAC[0]) + cova(z, y, MAC[1])) + .005 * suave(.405, .390, y) * suave(.40, .46, Math.min(rd, rt)); } // faixa das portas, bojo dos arcos, ombro, covas, soleira
   if (z > 1.45) { const q = suave(1.50, 1.66, z); o += q * (.016 * suave(.796, .766, y) + .010 * suave(.356, .392, x) * suave(.796, .766, y) + .008 * suave(.490, .530, x) * suave(.782, .756, y)); } // degraus do para-choque da frente
-  if (z > .9 && y > 1) o += .008 * suave(-.03, .03, x - .400 - (1.95 - z) * .10) * suave(1.0, 1.25, z) * suave(1.92, 1.80, z); // ombros do capô
+  if (z > .9 && y > .9) o += .008 * suave(.92, 1.04, y) * suave(-.03, .03, x - .400 - (1.95 - z) * .10) * suave(1.0, 1.25, z) * suave(1.92, 1.80, z); // ombros do capô
   if (z < -1.42) o += .034 * suave(-1.42, -1.60, z) * suave(topoT(x) + .010, topoT(x) - .018, y) - .006 * suave(.585, .570, y) * suave(-1.6, -1.7, z); // para-choque de trás
   return o; };
 export const cria = P => M.forma(P, relevo); export default cria(PAR);

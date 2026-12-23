@@ -1,7 +1,7 @@
 // Quadras modeladas no Blender (pipeline/cidade -> game/arv/q/*.bin): prédios, muros, grades e pisos no lugar dos genéricos, no material comum da cidade.
 // Cada obra traz a malha em coordenadas da fachada (x da esquerda para a direita de quem olha, z para a rua). Obra "cola" (muro, calçada) segue o chão ponto a ponto.
 import { lerp, gunzip } from './core.js'; import { W, H, surf, addSolid } from './world.js';
-export const QUADRAS = ['12junho', 'roher', 'buss', 'nicolau', 'junhosul', 'phillippi', 'auling', 'tromb', 'sc108']; const D = []; const TIRA = new Map(), chave = (i, j) => i * 4096 + j;
+export const QUADRAS = ['12junho', 'roher', 'buss', 'nicolau', 'junhosul', 'phillippi', 'auling', 'tromb', 'sc108', 'roher2', 'junhonw', 'junhonw2', 'padrejose', 'xv', 'phillippio', 'auling2', 'rohern']; const D = []; const TIRA = new Map(), chave = (i, j) => i * 4096 + j;
 export const carregaQuadras = () => Promise.all(QUADRAS.map(async n => { const b = await gunzip(new URL(`../arv/q/${n}.bin`, import.meta.url)), t = new DataView(b.buffer, b.byteOffset).getUint32(0, true), j = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + t))); j.b = b.slice(4 + t).buffer; D.push(j);
   for (const [x, z] of j.tira) { const k = chave(Math.floor(x / 16), Math.floor(z / 16)); (TIRA.get(k) || TIRA.set(k, []).get(k)).push([x, z]); } }));
 // prédio genérico que uma quadra pronta substituiu

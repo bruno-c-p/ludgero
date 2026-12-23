@@ -49,7 +49,7 @@ export function carro(nivel = 0) {
   // lanternas: seta âmbar em cima com a ré no meio, vermelho embaixo, frisadas ao comprido
   { const [h] = g.corta(inteiro, S, p => lant(p) + .0025); if (med) for (const l of E.risco(inteiro, lant, .012)) O.poe('preto', g.varre(l, g.elipse(.0045, .0040, 6, -.001))); const fr = m => { if (!fino) return m; const q = g.refina(m, S, (p, _, l) => l > .0065, 3); return { T: q.T, V: q.V.map(v => { const t = Math.sin(v.p[1] * 520), e = Math.cos(v.p[1] * 520); return { ...v, p: add(v.p, v.n, .002 + t * .0007), n: norm(add(v.n, [0, -e * .30, 0])) }; }) }; };
     const [em, de] = g.corta(h, S, meiaL); O.poe('vermelhoD', fr(g.corta(de, S, p => meiaL(p) - .003)[1])); const [r, a] = g.corta(em, S, re); O.poe('ambarD', fr(a)).poe('re', med ? fr(r) : r); O.poe('preto', g.corta(de, S, p => meiaL(p) - .003)[0]); if (med) for (const l of g.bordas(r, v => v.c)) O.poe('preto', g.varre(l, g.elipse(.0018, .0030, 5))); }
-  for (const [k, a] of [['d', ARCO.d], ['t', ARCO.t]]) E.caixaRoda(g.macia([[a.l[0][0], .2], ...a.l, [a.l.at(-1)[0], .2]], 2).slice(0, -1), a, .47);
+  for (const [k, a] of [['d', ARCO.d], ['t', ARCO.t]]) E.caixaRoda(g.macia([[a.l[0][0], .315], ...a.l, [a.l.at(-1)[0], .315]], 2).slice(0, -1), a, .47);
   E.embaixo({ y: .285, zF: 1.0, zT: -.85, w: .64, yT: .36, cano: [-.40, .355, -2.03] }); E.placa(.440, 1, { e: .062 }); E.placa(.672, 0, { e: .012 });
   E.retrovisor({ c: [.868, .985, .455], w: .088, h: .052, f: .070, q: 5, vira: .14, base: [.520, .945], braco: [.030, .022] }); if (med) O.poe('preto', ...[1, -1].map(s => { const b = deLado(.560, .950, s); return P(g.bloco(.006, .026, .050, .006, 2), b.p, b.n); }));
   if (med) {

@@ -12,6 +12,7 @@
 
 **Fluidez**
 - Dentro do carro o jogo fica mais leve: o que o painel e a lataria tapam não é mais calculado. E a resolução automática não fica mais presa com o jogo abaixo de 52 quadros por segundo.
+- O jogo baixa bem menos antes de abrir: os modelos dos carros e do centro ficaram com um terço do tamanho, sem perder nenhum detalhe.
 
 ## 0.4.0 (22/12/2026)
 

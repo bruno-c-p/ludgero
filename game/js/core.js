@@ -1,6 +1,6 @@
 // Base comum: aleatórios, uniforms globais, materiais, texturas procedurais e construtor de geometria.
 import { glsl } from './mat.js';
-import * as THREE from 'three';
+import * as THREE from 'three'; import { abre } from './aperto.js';
 export { THREE };
 export const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -212,8 +212,5 @@ export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * 
 const SL = x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4;
 export const hex = h => [SL((h >> 16 & 255) / 255), SL((h >> 8 & 255) / 255), SL((h & 255) / 255)];
 
-// arquivo binário, com ou sem gzip por dentro: quem descompacta é o navegador, fora da linha principal
-export async function gunzip(url, onp) {
-  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const z = await r.blob(), k = new Uint8Array(await z.slice(0, 2).arrayBuffer());
-  const b = new Uint8Array(k[0] === 31 && k[1] === 139 ? await new Response(z.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : await z.arrayBuffer()); onp && onp(); return b;
-}
+// arquivo binário, com ou sem gzip ou aperto por dentro
+export async function gunzip(url, onp) { const b = await abre(url); onp && onp(); return b; }

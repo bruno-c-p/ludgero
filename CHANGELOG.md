@@ -3,6 +3,7 @@
 ## Próxima versão
 
 - Moto nova: XRE 300 2016, vermelha, branca ou preta, com painel digital que funciona, som próprio, piloto e garupa. Anda no trânsito, tem uma parada ao lado da praça e vem com o código XRE.
+- Dá para dar grau com moto e bicicleta: segura Shift e acelera, equilibra no W e no S, e raspa a rabeta soltando faísca. Passou do ponto, cai. Funciona com amigo na garupa e aparece igual na tela de todo mundo.
 
 ## 0.2.2 (22/12/2026)
 

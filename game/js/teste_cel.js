@@ -25,12 +25,13 @@ function vigia() {
   return () => { anda = 0; clearInterval(i); };
 }
 export async function roda(T, soma) {
-  const abriu = agora(), { P, I, sky, R, G, keys } = T; R.domElement.addEventListener('webglcontextlost', () => { D.avisos.push('a placa de vídeo reiniciou em: ' + D.etapa); grava(); });
+  const abriu = agora(), { P, I, sky, R, G, keys, ritmo } = T, JS = [], q0 = ritmo.quadro; ritmo.quadro = function (dt, js, piso) { JS.push(js * 1000); return q0.call(this, dt, js, piso); }; /* JS: quanto de cada quadro foi do processador */
+  R.domElement.addEventListener('webglcontextlost', () => { D.avisos.push('a placa de vídeo reiniciou em: ' + D.etapa); grava(); });
   T.resume(); T.ui.toggleMap(false); const chega = vigia();
   for (const [nome, x, z, yaw, hora, anda] of LUGARES) {
-    marca(nome); sky.hour = hora; if (P.car) P.exit(1); P.x = x; P.z = z; P.y = T.WW.ground(x, z, T.WW.H(x, z) + 2); P.vx = P.vy = P.vz = 0; I.yaw = yaw; I.pitch = -.12; await espera(5); keys.KeyW = keys.ShiftLeft = anda ? 1 : 0; const l = await quadros(6); keys.KeyW = keys.ShiftLeft = 0;
-    if (!l.length) { D.cenas.push(nome + ': nenhum quadro'); continue; } const o = [...l].sort((a, b) => a - b); D.cenas.push(`${nome}: ${(1000 * l.length / l.reduce((a, b) => a + b)).toFixed(1).replace('.', ',')} fps · 95% dos quadros até ${Math.round(o[o.length * .95 | 0])} ms · ${G.rw}×${G.rh}`); grava();
+    marca(nome); sky.hour = hora; if (P.car) P.exit(1); P.x = x; P.z = z; P.y = T.WW.ground(x, z, T.WW.H(x, z) + 2); P.vx = P.vy = P.vz = 0; I.yaw = yaw; I.pitch = -.12; await espera(5); keys.KeyW = keys.ShiftLeft = anda ? 1 : 0; JS.length = 0; const l = await quadros(6), m = [...JS].sort((a, b) => a - b)[JS.length >> 1] || 0; keys.KeyW = keys.ShiftLeft = 0;
+    if (!l.length) { D.cenas.push(nome + ': nenhum quadro'); continue; } const o = [...l].sort((a, b) => a - b); D.cenas.push(`${nome}: ${(1000 * l.length / l.reduce((a, b) => a + b)).toFixed(1).replace('.', ',')} fps · 95% dos quadros até ${Math.round(o[o.length * .95 | 0])} ms · processador ${m.toFixed(1).replace('.', ',')} ms · ${G.rw}×${G.rh} · ${T.Quadras.conta().malhas} malhas de casas`); grava();
   }
-  chega(); D.fim = 1; D.etapa = 'fim'; grava(); T.pause?.();
+  chega(); ritmo.quadro = q0; D.fim = 1; D.etapa = 'fim'; grava(); T.pause?.();
   mostra('Teste completo', [`Abriu em ${(abriu / 1000).toFixed(0)} s, sem fechar`, ...D.cenas, soma.n ? `texturas comprimidas: ${soma.n}, de ${Math.round(soma.antes / 1048576)} para ${Math.round(soma.depois / 1048576)} MB, em ${(soma.ms / 1000).toFixed(1)} s` : 'texturas sem compressão', ...D.avisos, D.aparelho, `qualidade ${D.q}`, '', 'Manda um print deste quadro.'], ['Jogar', () => { location.search = ''; }]);
 }

@@ -7,16 +7,16 @@ const brisa = (() => { const f = s.poli(s.sim([[0, 1.186], [.35, 1.180], [.742, 
 const vigia = (() => { const f = s.poli(s.sim([[0, 1.232], [.630, 1.232], [.478, 1.566], [0, 1.574]]), .034); return p => p[2] > -.05 || p[2] < -.56 ? 1 : f(p[0], p[1]); })();
 const porta = s.deLado([[.968, .452], [.972, .730], [.950, .960], [.872, 1.128], [.690, 1.292], [.310, 1.612], [-.214, 1.620], [-.240, 1.160], [-.264, .950], [-.264, .452]], .022);
 const corte = Object.assign(p => Math.max(p[2] + .434, p[1] - 1.166), { meio: .0055 }), capo = s.porCima(s.sim([[0, 1.120], [.35, 1.085], [.690, .985], [.704, 1.240], [.674, 1.560], [.672, 1.850], [.648, 2.6], [0, 2.6]]), .02, .915), tampa = s.atras(s.sim([[0, .762], [.752, .762], [.752, 1.4], [0, 1.4]]), .012), paraF = p => Math.max(p[1] - .7135, 1.765 - p[2]);
-const farol = s.naFrente2([[.385, .776], [.399, .906], [.662, .911], [.686, .780]], .008), pisca = s.naFrente2([[.694, .780], [.670, .911], [.742, .913], [.752, .782]], .008);
-const grade = s.naFrente(s.sim([[0, .764], [.234, .764], [.296, .892], [0, .896]]), .014), entrada = s.naFrente(s.sim([[0, .492], [.214, .492], [.274, .572], [0, .574]]), .010), neblina = s.naFrente2([[.424, .512], [.424, .580], [.612, .578], [.600, .510]], .010);
+const farol = s.naFrente2([[.394, .771], [.374, .796], [.400, .910], [.664, .915], [.688, .776]], .012), pisca = s.naFrente2([[.695, .776], [.671, .915], [.744, .917], [.754, .778]], .008);
+const grade = s.naFrente(s.sim([[0, .754], [.196, .755], [.248, .786], [.316, .902], [0, .906]]), .014), entrada = s.naFrente(s.sim([[0, .490], [.232, .490], [.206, .574], [0, .576]]), .008), boca = s.naFrente2([[.316, .490], [.300, .574], [.622, .572], [.600, .488]], .010);
 const lanterna = p => Math.max(p[1] - 1.122 + .21 * (p[2] + 2.40), .921 - p[1], .764 - AB(p), p[2] + 2.186), yF = z => .6735 - .0165 * z;
 function pecas(T) {
   const { O, fino, med, fr, tr, lat } = T, cx = (a, b, c, p, q = [0, 0, 0], r = .008) => g.poe(g.bloco(a, b, c, r, fino ? 3 : 1), g.M4(p, q));
-  // frente: grade pequena com travessas pintadas, farol inclinado com o pisca âmbar na ponta, neblina no para-choque
-  s.nicho(T, grade, .045, 'fundo', 'plastico'); if (med) { s.barras(T, grade, [.806, .852], { mat: 'pintura', larg: .0065, fundo: .014, d: -.010 }); for (const x of [-.150, 0, .150]) O.poe('plastico', g.varre(g.lin(8, .768, .892).map(y => fr(x, y)).filter(Boolean).map(h => ({ p: add(h.p, h.n, -.012), n: h.n })), g.retR(.0045, .014, .0012, 1))); }
+  // frente: grade pequena com travessas pintadas, farol inclinado com o pisca âmbar na ponta, três vãos no para-choque
+  s.nicho(T, grade, .045, 'fundo', 'plastico'); if (med) { s.barras(T, grade, [.830], { mat: 'pintura', larg: .0060, fundo: .014, d: -.008 }); for (const x of [-.150, 0, .150]) O.poe('plastico', g.varre(g.lin(8, .760, .900).map(y => fr(x, y)).filter(Boolean).map(h => ({ p: add(h.p, h.n, -.012), n: h.n })), g.retR(.0045, .014, .0012, 1))); }
   { const h = fr(0, .830); T.emb(O, { p: add(h.p, h.n, .004), n: h.n }, .040); }
   s.farolDe(T, farol, { prof: .070, conchas: [[.545, .846, .054]] }); s.lente(T, pisca, 'ambar', { eixo: 0 }); if (med) for (const f of [farol, pisca]) s.moldura(T, f, .0020, .0026, 'preto', { vezes: 0, passo: .006 });
-  s.nicho(T, entrada, .050, 'fundo', 'plastico'); s.farolDe(T, neblina, { prof: .040, lampada: [[.515, .546]], friso: 300 }); if (med) s.moldura(T, neblina, .0050, .0030, 'plastico', { vezes: 0 });
+  s.nicho(T, entrada, .050, 'fundo', 'plastico'); s.nicho(T, boca, .055, 'fundo', 'plastico'); // vãos abertos onde iriam os faróis de neblina, que eram opcionais
   // friso de borracha da lateral, um por peça
   const est = [[-.027, -.003], [-.027, .006], [-.021, .012], [-.004, .012], [-.002, .009], [.002, .009], [.004, .012], [.021, .012], [.027, .006], [.027, -.003]]; for (const [a, b] of [[.950, -.250], [-.446, -.905]]) s.friso(T, a, b, yF, fino ? est : s.perfilFriso(.027, .012), 'plastico', { n: 22 });
   // traseira: lanterna que dobra a quina, tampa com puxador preto, para-choque de aço com ponteira de plástico
@@ -38,12 +38,12 @@ function pecas(T) {
 const roda = k => s.rodaDe({ r: EIXO.r, aro: .204, larg: .225, k, flanco: .98, passos: 96, pf: [[.214, -.016], [.2165, -.007], [.212, -.002], [.204, -.010], [.196, -.034], [.180, -.034], [.150, -.022], [.110, -.012], [.080, -.012], [.055, -.020], [.030, -.022]], mat: 'rodaP',
   furo: (r, a) => { const n = 6, P = Math.PI * 2 / n, d = (.5 - Math.abs(((a / P) % 1 + 1) % 1 - .5)) * P, u = r * Math.cos(d), v = r * Math.sin(d), w = mix(.022, .062, suave(.098, .165, u)); return Math.max(v - w, .106 - u, r - .184); },
   centro: (h, N) => ({ preto: g.junta(...g.lin(7).slice(0, 6).map(t => { const a = (t + 1 / 12) * Math.PI * 2; return g.poe(g.torno([[0, .0010], [.011, .0010], [.012, -.004]], 12), g.M4([h - .008, Math.cos(a) * .066, Math.sin(a) * .066])); })), cromoE: g.torno([[0, h + .006], [.028, h + .005], [.034, h - .002], [.036, h - .020]], 28) }) });
-export const MATERIAIS = { rodaP: [0xb9bbbc, .30, .60, .40, 6], tecido: [0x6c6d70, .95, 0, 0, 17], tecidoE: [0x4b4c4f, .95, 0, 0, 17], forroV: [0xb4b1aa, .85, 0, 0, 19] };
+export const MATERIAIS = { rodaP: [0xb9bbbc, .30, .60, .40, 6], tecido: [0x6c6d70, .95, 0, 0, 17], tecidoE: [0x4b4c4f, .95, 0, 0, 17], plasticoP: [0x6b6d70, .66, 0, 0, 19], plasticoC: [0x74767a, .68, 0, 0, 19], forroV: [0xb4b1aa, .85, 0, 0, 19] };
 export const ALIVIO = { solta: 1, erro: [.0005, .0016, .010], peso: [.02, .02, .012], lisa: { pintura: .20 } };
 export const carro = s.serie({ forma, EIXO, ARCO, comp: 4.80, alt: 1.66, larg: .87, cintura: 1.13, fogo: 1.08, rigido: 1, escape: [-.55, .365, -2.12, .026],
   barriga: z => mix(mix(.418, .424, suave(1.75, 1.85, z)), .440, suave(-1.72, -1.78, z)), costas: y => y > 1.186 || y < .52 ? -.535 : -.412,
   janelas: [vPorta], brisa, vigia, frisoJ: { borracha: .012 }, frisoB: { borracha: .014 },
-  paineis: [porta, corte, capo, tampa, paraF], furos: [farol, pisca, grade, entrada, neblina, lanterna], beico: 'pintura', finos: [p => p[2] < -.46 && p[1] > 1.0 ? p[1] - 1.108 : 1],
+  paineis: [porta, corte, capo, tampa, paraF], furos: [farol, pisca, grade, entrada, boca, lanterna], beico: 'pintura', finos: [p => p[2] < -.46 && p[1] > 1.0 ? p[1] - 1.108 : 1, p => p[2] > 1.60 ? p[1] - .722 : 1, p => p[2] > 1.60 ? p[1] - .706 : 1, p => p[2] > 1.60 ? p[1] - .690 : 1, ...[ARCO.d, ARCO.t].flatMap(a => [.036, .050].map(e => p => AB(p) > .6 && p[1] > a.y ? Math.hypot(p[2] - a.z, p[1] - a.y) - a.r - e : 1))],
   limpa: [{ x0: .430, y0: 1.188, x1: -.060, y1: 1.202 }, { x0: -.100, y0: 1.190, x1: -.580, y1: 1.190 }], roda, pecas,
   // painel cinza alto e reto, relógios sob uma capela larga, dois bancos com encosto de cabeça
   dentro: T => dentro(T, { cx: .355, vy: 1.030, vz: .500, vr: .192, vinc: .42, raios: 4, almofada: 'larga', topo: 1.142, pe: .845, face: .640, gordo: .028, puxa: .10, capela: { w: .210, h: .088, y: 1.082 }, mostra: [['vel', .062, -.002, .056], ['giro', -.062, -.002, .050], ['gas', .150, .010, .026], ['temp', -.146, .010, .026]], max: 200, giro: 7, luzY: -.060,

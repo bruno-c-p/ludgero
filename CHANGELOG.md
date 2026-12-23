@@ -100,6 +100,7 @@
 - De onde se vê a cidade inteira, como na Antônio Bett, o jogo desenha bem menos ao fundo.
 - O que está escondido atrás das casas é desenhado depois delas, e a placa de vídeo trabalha menos.
 - Andando para longe do centro, o jogo não engasga mais quando aparecem as primeiras lixeiras e placas.
+- Árvores e capim custam menos para a placa de vídeo, com a mesma imagem.
 - Coisas que só aparecem longe da praça, como ponte, vaca, fiação e placas, não dão mais um tranco na primeira vez que entram na tela.
 - O jogo não engasga mais ao abrir lugar na memória para casas novas, e ocupa uns 500 MB a menos.
 - Chão e paredes ficaram mais leves de desenhar, com as mesmas texturas.

@@ -26,6 +26,7 @@ else if(K==9){ escR(12,mU); c*=mix(vec3(1.),rel(12),.8)*(.8+.35*nz.r); mV=(mB.xy
 else if(K==10){ esc(22,mU); c*=mix(vec3(1.),rel(22),.5); gM=.55; gR=.42+.15*nz2.r; }
 else if(K==11){ gE=c*uNight*7.; }
 else if(K==12){ gM=.35; gR=.07; }
+else if(K==16){ esc(14,mU); c*=mix(vec3(dot(rel(14),vec3(.33))),rel(14),.6)*(.9+.2*nz.r); mV=(mB.xy*2.-1.)*1.3; mo=mix(1.,mB.b,.85); gR=.88; }
 else if(K==15){ escR(27,mU); c*=mix(vec3(1.),rel(27),.75)*(.95+.09*nz.r); mV=(mB.xy*2.-1.)*1.1; mo=mix(1.,mB.b,.8); gR=mix(.8,1.,mA.a);
   float n=texture2D(uNoise,vF*vec2(.31,.43)).r*.55+texture2D(uNoise,vF*1.7+.3).g*.3+texture2D(uNoise,vF*6.1).b*.15,q=n+lm.b*.26-.735,e=smoothstep(0.,.018,q); /* tinta que solta e mostra o cimento */
   c=mix(c*(1.+.10*smoothstep(-.03,0.,q)*(1.-e)),vec3(.36,.345,.32)*(.75+.5*nz2.r),e*.9); mV+=vec2(dFdx(e),-dFdy(e))*-.8; gR=mix(gR,1.,e); }

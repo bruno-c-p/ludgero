@@ -1,12 +1,12 @@
 // Frota: peças que todo carro usa. k = densidade (1 perto, .5 médio, .25 longe).
 import * as THREE from 'three'; import * as g from './geo.js'; const { add, sub, mul, norm, cross, mix } = g;
 // Pneu, aro furado e calota. Eixo X, lado de fora em +X, centro na origem.
-export function roda({ r = .322, aro = .190, larg = .142, furos = 15, k = 1, calota = 1, flanco = 1 } = {}) {
+export function roda({ r = .322, aro = .190, larg = .142, furos = 15, k = 1, calota = 1, gomos = 1, flanco = 1 } = {}) {
   if (k < .3) { const h = larg / 2, n = 16, q = { quebra: 50 }; return { pneu: g.torno([[aro, -h + .01], [r - .02, -h], [r, -h + .02], [r, h - .02], [r - .02, h], [aro, h - .01]], n, q), roda: g.torno([[aro, h - .01], [aro - .02, h - .04], [.12, h - .02]], n, q), cromo: g.torno([[0, h + .012], [.07, h + .003], [.12, h - .02]], n, q) }; }
   const h = larg / 2, N = Math.max(12, Math.round(k > .6 ? 96 : k > .3 ? 40 : 14)), sul = k > .4 ? [-.036, -.0125, .0125, .036].flatMap(x => [[r - .0004 * 0 - Math.abs(x) * .06, x - .004], [r - .008, x - .0032], [r - .008, x + .0032], [r - Math.abs(x) * .06, x + .004]]) : [];
   const lado = s => [[aro - .004, s * (h - .022)], [aro + .004, s * (h - .010)], [aro + .012, s * (h - .006)], [aro + .016, s * (h - .0075)], [aro + .034 * flanco, s * (h + .0015)], [aro + .058 * flanco, s * (h + .004)], [aro + .080 * flanco, s * (h + .001)], [aro + .083 * flanco, s * (h + .0015)], [aro + .0865 * flanco, s * (h + .0005)], [aro + .102 * flanco, s * (h - .006)], [r - .018, s * (h - .0105)], [r - .008, s * (h - .017)], [r - .0035, s * (h - .023)]];
   const pn = g.torno([...lado(-1), ...sul, ...lado(1).reverse()], N, { quebra: 50 });
-  if (k > .6) for (const q of pn.V) { const R = Math.hypot(q.p[1], q.p[2]); if (R > r - .02 && R < r - .003 && Math.abs(q.p[0]) > h - .024) { const i = Math.round(q.u * N) % 4; if (i > 1) { const f = (R - .0022) / R; q.p = [q.p[0] - Math.sign(q.p[0]) * .0018, q.p[1] * f, q.p[2] * f]; } } }
+  if (gomos && k > .6) for (const q of pn.V) { const R = Math.hypot(q.p[1], q.p[2]); if (R > r - .02 && R < r - .003 && Math.abs(q.p[0]) > h - .024) { const i = Math.round(q.u * N) % 4; if (i > 1) { const f = (R - .0022) / R; q.p = [q.p[0] - Math.sign(q.p[0]) * .0018, q.p[1] * f, q.p[2] * f]; } } }
   // aro: disco por curva, furado de verdade
   const pf = g.curva([[aro + .010, h - .012], [aro + .0125, h - .006], [aro + .009, h - .002], [aro + .002, h - .006], [aro - .004, h - .016], [aro - .009, h - .034], [aro - .020, h - .042], [aro - .032, h - .038], [aro - .046, h - .026], [aro - .062, h - .019], [aro - .078, h - .020], [aro - .10, h - .026]]);
   const S = (u, v) => { const [R, x] = pf(v), t = u * Math.PI * 2; return [x, Math.cos(t) * R, Math.sin(t) * R]; }; let d = g.grade(S, k > .4 ? Math.round(90 * k) : N, Math.round(26 * Math.max(k, .4)), -1), ab = null;

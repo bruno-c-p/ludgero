@@ -72,9 +72,11 @@ export function acesso(r, d) { const [x, z, tx, tz] = along(r, d); for (const s 
 // tabela de pares de inteiros (aresta -> ponto do meio), bem mais rápida que Map com chave grande; -2 = ainda não visto
 class Pares { constructor(n) { let c = 64; while (c < n * 2) c *= 2; this.m = c - 1; this.a = new Int32Array(c).fill(-1); this.b = new Int32Array(c); this.v = new Int32Array(c).fill(-2); }
   acha(a, b) { let h = Math.imul(a, 0x9E3779B1) ^ Math.imul(b, 0x85EBCA6B); h = (h ^ h >>> 15) & this.m; while (this.a[h] !== -1) { if (this.a[h] === a && this.b[h] === b) return h; h = h + 1 & this.m; } this.a[h] = a; this.b[h] = b; return h; } }
-export function refina(P, I, lim, max = 6, mn = .64) {
+// o terreno sobe acima da reta entre os dois pontos? então a grama furaria o piso ali
+export const fura = (x, z, ax, az, bx, bz) => { const a = H(ax, az), b = H(bx, bz); return H(x, z) - (a + b) / 2 > .03 || H(ax * .75 + bx * .25, az * .75 + bz * .25) - (a * .75 + b * .25) > .03 || H(ax * .25 + bx * .75, az * .25 + bz * .75) - (a * .25 + b * .75) > .03; };
+export function refina(P, I, lim, max = 6, mn = .64, maior = 32.5) {
   const F = []; // triângulo sem aresta para dividir está pronto e não volta para a fila
-  for (let g = 0; g < max; g++) { const mid = new Pares(I.length), O = [], nI = I.length; let mudou = 0; const M = (a, b) => { const k = a < b ? mid.acha(a, b) : mid.acha(b, a); let m = mid.v[k]; if (m === -2) { const dx = P[a * 2] - P[b * 2], dz = P[a * 2 + 1] - P[b * 2 + 1], l = dx * dx + dz * dz, x = P[b * 2] + dx / 2, z = P[b * 2 + 1] + dz / 2; if (l > mn && (l > 32.5 || lim(x, z))) { m = P.length / 2; P.push(x, z); mudou = 1; } else m = -1; mid.v[k] = m; } return m; };
+  for (let g = 0; g < max; g++) { const mid = new Pares(I.length), O = [], nI = I.length; let mudou = 0; const M = (a, b) => { const k = a < b ? mid.acha(a, b) : mid.acha(b, a); let m = mid.v[k]; if (m === -2) { const dx = P[a * 2] - P[b * 2], dz = P[a * 2 + 1] - P[b * 2 + 1], l = dx * dx + dz * dz, x = P[b * 2] + dx / 2, z = P[b * 2 + 1] + dz / 2; if (l > mn && (l > maior || lim(x, z, P[a * 2], P[a * 2 + 1], P[b * 2], P[b * 2 + 1]))) { m = P.length / 2; P.push(x, z); mudou = 1; } else m = -1; mid.v[k] = m; } return m; };
     for (let i = 0; i < nI; i += 3) { let a = I[i], b = I[i + 1], c = I[i + 2], x = M(a, b), y = M(b, c), z = M(c, a); const q = (x >= 0) + (y >= 0) + (z >= 0); if (!q) { F.push(a, b, c); continue; } if (q === 3) { O.push(a, x, z, x, b, y, z, y, c, x, y, z); continue; }
       if (q === 1) { while (x < 0) [a, b, c, x, y, z] = [b, c, a, y, z, x]; O.push(a, x, c, x, b, c); } else { while (z >= 0) [a, b, c, x, y, z] = [b, c, a, y, z, x]; O.push(x, b, y, a, x, y, a, y, c); } }
     I = O; if (!mudou) break; } for (const i of I) F.push(i); return F;

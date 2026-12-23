@@ -2,8 +2,8 @@
 //   await Frota.carrega();                       no carregamento: só o Fusca, que está em toda rua. Os outros são baixados quando o primeiro aparece
 //   Frota.pede('gol', 1)                         baixa já, na frente da fila (o jogador vai ver de perto); a promessa cumpre quando o modelo está na cena
 //   const m = Frota.mkCarro('gol', cor, semente);  mesmo formato que mkCar devolve: { g, body, wheels, u, S, mats, perto, seat, hx, hz, h }
-//   Frota.reflexo(R, cena, pos, [grupos]);       uma face da rua por chamada; a cada seis, troca o reflexo da lataria
-import { THREE, U, hook } from '../core.js'; import { FROTA } from './catalogo.js'; import { vulto, vazia } from './vulto.js';
+//   o que a lataria reflete está em rua.js
+import { THREE, U, hook } from '../core.js'; import { FROTA } from './catalogo.js'; import { vulto, vazia } from './vulto.js'; import { comRua, BRILHO } from './rua.js';
 export { FROTA, daRua, eMoto } from './catalogo.js';
 export const NIVEL = { detalhe: 7, rua: 27, longe: 70 }; // metros em que cada malha cede a vez à mais leve
 const VP = 'attribute vec4 aP; varying vec4 vP; varying vec3 vCar; varying vec4 vCor;', VB = 'vP=aP; vCar=position; vCor=aCor;';
@@ -18,7 +18,7 @@ vec3 lcd_(vec2 p){ float s=0.; int v=int(clamp(uLcd.x,0.,199.)+.5); for(int i=0;
 `;
 // tipos: 0 comum, 1 pintura, 2 farol, 3 lanterna, 4 pisca, 5 mostrador, 6 roda, 7 placa, 8 lente, 9 ré, 11 painel digital, 10 refletor atrás de lente frisada
 const FC = `int kd=int(vP.w*255.+.5); vec3 c=pow(vCor.rgb,vec3(2.2)); R=vP.x; Me=vP.y; CC=vP.z; float n_=cn_(vCar*7.+uSi)*.55+cn_(vCar*23.+uSi)*.30+cn_(vCar*90.)*.15;
-if(kd==1){ c=uC*(1.+uMet*(.35+(ch_(floor(vCar*900.))-.5)*.5)); Me=uMet; R=mix(R,.30,uMet); float e=cn_(vec3(vCar.x*60.,vCar.y*4.,vCar.z*60.)); float s=(smoothstep(.60,.24,vCar.y+n_*.2-.06)*.6+smoothstep(.55,.9,e)*.04+n_*.04)*uIda; c=mix(c,vec3(.23,.165,.115)*(.75+n_*.4),s); R=mix(R,.95,s); CC*=1.-s*.95;
+if(kd==1){ float fl_=(ch_(floor(vCar*900.))-.5)*clamp(1.6-length(fwidth(vCar))*700.,0.,1.); c=uC*mix(.84,1.25+fl_*.6,uMet); Me=uMet; R=mix(R,.32+.10*fl_,uMet); float e=cn_(vec3(vCar.x*60.,vCar.y*4.,vCar.z*60.)); float s=(smoothstep(.60,.24,vCar.y+n_*.2-.06)*.6+smoothstep(.55,.9,e)*.04+n_*.04)*uIda; c=mix(c,vec3(.23,.165,.115)*(.75+n_*.4),s); R=mix(R,.95,s); CC*=1.-s*.95;
   if(uDmg>.02){ float k=cn_(vCar*vec3(5.,34.,5.)+uSi*3.)*.62+cn_(vCar*vec3(26.,90.,26.))*.38, z=cn_(vCar*2.1+uSi*5.), a=smoothstep(.0,.05,k-(.80-uDmg*.22*z*1.6)); c=mix(c,vec3(.16,.155,.15),a*.8); R=mix(R,.7,a); CC*=1.-a; c*=1.-uDmg*.25*n_; } }
 else if(kd==6){ float s=(.03+n_*n_*.13)*uIda*1.8; c=mix(c,vec3(.16,.145,.13)*(.75+n_*.4),s); R=mix(R,.95,s); }
 else if(kd==7){ vec3 t=texture2D(uPlacas,uPlaca.xy+vCor.xy*uPlaca.zw).rgb; c=t; Em+=t*uHL*.10*step(vCar.z,0.); }
@@ -32,12 +32,13 @@ else if(kd==5){ vec2 d=vec2(.07*sign(vCar.x-.335)-vCar.x+.335,(vCar.y-.932)*1.05
 else if(kd==4) Em+=vec3(1.,.30,.02)*(.03+(vCar.x>0.?uPi.x:uPi.y)*6.);
 if(uWet>.01&&kd<7) R=mix(R,min(R,.22),uWet*.7);
 diffuseColor.rgb=c;`;
-const refs = new Set(); let env = null, envI = 1.15;
+// vidro e lente: o reflexo não pode sumir com a transparência; ele soma por cima e tapa o fundo no ângulo raso
+const VIDRO = `{ float cv_=max(dot(normal,normalize(vViewPosition)),0.),fz_=.04+.96*pow(1.-cv_,5.); vec3 S_=max(outgoingLight-totalDiffuse-totalEmissiveRadiance,vec3(0.)),D_=outgoingLight-S_; float a_=diffuseColor.a+(1.-diffuseColor.a)*fz_; outgoingLight=(D_*diffuseColor.a+S_)/a_; diffuseColor.a=a_; }\n`;
 export function mat(u, tipo) {
-  const p = { side: THREE.DoubleSide, shadowSide: THREE.BackSide, envMapIntensity: envI }, o = { key: 'fusca' + tipo, u, vp: 'attribute vec4 aCor;' + VP, vb: VB, fp: FP, fc: FC + (tipo === 'V' ? 'diffuseColor.a=min(1.,vCor.a+uHL*.5*step(7.5,vP.w*255.));' : ''), fr: 'roughnessFactor=R;', fm: 'metalnessFactor=Me;', fe: 'totalEmissiveRadiance+=Em-diffuseColor.rgb*lamps(vWP,wN_)*Me*.85;' };
+  const p = { side: THREE.DoubleSide, shadowSide: THREE.BackSide }, o = { key: 'fusca' + tipo, u, vp: 'attribute vec4 aCor;' + VP, vb: VB, fp: FP, fc: FC + (tipo === 'V' ? 'diffuseColor.a=min(1.,vCor.a+uHL*.5*step(7.5,vP.w*255.));' : ''), fl: BRILHO, fr: 'roughnessFactor=R;', fm: 'metalnessFactor=Me;', ...(tipo === 'V' ? { fo: VIDRO } : {}), fe: 'totalEmissiveRadiance+=Em-diffuseColor.rgb*lamps(vWP,wN_)*Me*.85;' };
   if (tipo === 'V') Object.assign(p, { transparent: true, depthWrite: false }); const m = hook(tipo === 'L' ? new THREE.MeshStandardMaterial(p) : new THREE.MeshPhysicalMaterial({ ...p, clearcoat: 1, clearcoatRoughness: .035 }), o);
-  if (tipo !== 'L') { const h = m.onBeforeCompile; m.onBeforeCompile = s => { h(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=CC;'); }; } else o.fr = 'roughnessFactor=mix(R,.16,CC*.7);';
-  if (env) m.envMap = env; refs.add(new WeakRef(m)); return m;
+  if (tipo !== 'L') { const h = m.onBeforeCompile; m.onBeforeCompile = s => { h(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=CC; material.clearcoatF0=vec3(.065);'); }; } else o.fr = 'roughnessFactor=mix(R,.16,CC*.7);';
+  return comRua(m, 1.1);
 }
 // ---------- placas: 32 sorteadas numa textura só ----------
 const PX = 4, PY = 8, W = 384, H = 124; let tex = null;
@@ -82,7 +83,7 @@ let mudo = null; export const sombra = G => { const x = new THREE.Mesh(G.inteiro
 // cor, semente, luzes e placa de um veículo; é o u que mat() recebe
 export function uniformes(S, cor, sd = 0, placa) {
   const i = placa ?? Math.floor(sd * 997) % PLACAS.length, C = new THREE.Color(cor ?? S.cols[Math.floor(sd * 131) % S.cols.length]);
-  return { uC: { value: C }, uBr: { value: 0 }, uHL: { value: 0 }, uRe: { value: 0 }, uMet: { value: S.metal?.includes(cor ?? C.getHex()) ? .62 : 0 }, uPi: { value: new THREE.Vector2() }, uDmg: { value: 0 }, uSi: { value: sd }, uIda: { value: (.25 + (sd * 7.3 % 1) * .5) * S.idade * 2 }, uPlaca: { value: new THREE.Vector4(i % PX / PX, 1 - ((i / PX | 0) + 1) / PY, 1 / PX, 1 / PY) }, uPlacas: { value: placas() } };
+  return { uC: { value: C }, uBr: { value: 0 }, uHL: { value: 0 }, uRe: { value: 0 }, uMet: { value: S.metal?.includes(cor ?? C.getHex()) ? .80 : 0 }, uPi: { value: new THREE.Vector2() }, uDmg: { value: 0 }, uSi: { value: sd }, uIda: { value: (.25 + (sd * 7.3 % 1) * .5) * S.idade * 2 }, uPlaca: { value: new THREE.Vector4(i % PX / PX, 1 - ((i / PX | 0) + 1) / PY, 1 / PX, 1 / PY) }, uPlacas: { value: placas() } };
 }
 // quem monta veículo de duas rodas (moto: 1 no catálogo) se registra aqui: MONTA.duas = (nome, cor, semente) => mesmo formato de duasRodas em cars.js, com moto: 1
 export const MONTA = {};
@@ -95,13 +96,4 @@ export function mkCarro(nome, cor, sd = Math.random() * 9, { placa } = {}) {
   const wheels = [[1, xd, S.zf], [-1, xd, S.zf], [1, xt, zt], [-1, xt, zt]].map(([s, x, z]) => { const w = new THREE.Group(), l = dois(malha(G.roda0, mp), malha(G.roda1, mp)); if (s < 0) l.rotation.y = Math.PI; w.add(l); w.position.set(s * x, S.r, z); w.r = S.r; perto.add(w); return w; });
   const L = new THREE.LOD(), n1 = new THREE.Group(), n2 = new THREE.Group(); n1.add(malha(G.inteiro1, ml), malha(G.vidro1, mv, 1)); n2.add(malha(G.inteiro2, ml), malha(G.vidro2, mv, 1)); L.addLevel(perto, 0); L.addLevel(n1, NIVEL.rua, .06); L.addLevel(n2, NIVEL.longe, .06); g.add(L); n1.add(sombra(G)); n2.children[0].castShadow = true;
   return { g, body, wheels, u, S, type: nome, mats: [mp, mv, ml], perto, seat: lugares[0].em, lugares, hx: S.hx, hz: S.L / 2, h: S.h };
-}
-// ---------- reflexo da rua ----------
-let cubo = null, alvo = null, pm = null, rt = null, face = 0;
-export function reflexo(R, cena, p, esconde = [], tam = 128) {
-  if (!cubo) { alvo = new THREE.WebGLCubeRenderTarget(tam, { type: THREE.HalfFloatType }); cubo = new THREE.CubeCamera(.3, 9000, alvo); pm = new THREE.PMREMGenerator(R); }
-  if (cubo.coordinateSystem !== R.coordinateSystem) { cubo.coordinateSystem = R.coordinateSystem; cubo.updateCoordinateSystem(); }
-  if (face === 0) { cubo.position.set(p.x, p.y + 1, p.z); cubo.updateMatrixWorld(true); } const vis = esconde.map(o => o.visible), velho = R.getRenderTarget(), sombra = R.shadowMap.autoUpdate; esconde.forEach(o => o.visible = false); R.shadowMap.autoUpdate = false;
-  R.setRenderTarget(alvo, face); R.clear(); R.render(cena, cubo.children[face]); esconde.forEach((o, i) => o.visible = vis[i]); R.shadowMap.autoUpdate = sombra; face = (face + 1) % 6;
-  if (face === 0) { rt = pm.fromCubemap(alvo.texture, rt); envI = 1.1 * cena.environmentIntensity; const nova = !env; env = rt.texture; for (const w of refs) { const m = w.deref(); if (!m) { refs.delete(w); continue; } m.envMapIntensity = envI; if (nova || m.envMap !== env) { m.envMap = env; m.needsUpdate = true; } } } R.setRenderTarget(velho); return face === 0;
 }

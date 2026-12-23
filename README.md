@@ -103,6 +103,7 @@ O relevo e o satélite são baixados na primeira vez. As releases antigas do Ove
 | `build.py` | gera terreno, ruas, prédios e textura do solo |
 | `margem.py` | leito, barranco, nível e linha d'água do rio, por cima do que `build.py` gravou |
 | `perfil_ruas.py` | alisa o perfil de todas as ruas juntas em `height.bin` e acerta a chegada das pontes; roda depois do `margem.py` |
+| `barranco.py` | abranda o barranco da beira das ruas onde ele é bem mais íngreme que o morro medido; roda uma vez, depois do `perfil_ruas.py` |
 | `avatares.py` | empacota os avatares e movimentos Rocketbox (MIT) em `game/gente`; precisa dos GLB e de node |
 | `vaca.py` | gera a vaca |
 

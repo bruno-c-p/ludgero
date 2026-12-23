@@ -1,4 +1,5 @@
 // Céu fotografado (HDRI CC0, ver pipeline/ceus.py), sol, clima e luz ambiente.
+import { refazRua, brilhoRua } from './frota/rua.js';
 import { THREE, U, clamp, lerp, sstep, dataTex, fbm, vor } from './core.js';
 import { SunLight } from '../vendor/SunLight.js';
 import { Sombra, cascatas } from './sombra.js';
@@ -10,12 +11,12 @@ const K = [
   [-2, 0xff7a3a, .25, 0xff7a4a],
   [3, 0xff8a45, 3.2, 0xffa058],
   [10, 0xffa95e, 7.6, 0xffbe7c],
-  [18, 0xffbd7a, 8.6, 0xffd09a],
-  [32, 0xffdcb0, 7.4, 0xffe3b8],
-  [62, 0xffedd2, 6.8, 0xe8ebe6]].map(k => [k[0], C(k[1]), k[2], C(k[3])]);
+  [18, 0xffc88c, 9.2, 0xffd09a],
+  [32, 0xffe9cc, 9.0, 0xffe9c8],
+  [62, 0xfff7ea, 8.8, 0xe6ecee]].map(k => [k[0], C(k[1]), k[2], C(k[3])]);
 // Tinta do céu por altura do sol: [elev, céu limpo, nuvem]. A nuvem pega a cor do sol e o azul fica quieto.
-const TD = [[-90, [.034, .050, .080], [.078, .088, .112]], [16, [1.06, 1.0, .90], [1.12, 1.0, .86]], [40, [.88, 1.08, 1.13], [1.10, 1.09, 1.06]]];
-const TT = [[2, [1.1, .84, .82], [1.35, .86, .72]], [10, [1.10, .94, .84], [1.26, .88, .60]], [20, [1.08, .98, .88], [1.18, .95, .74]]];
+const TD = [[-90, [.034, .050, .080], [.078, .088, .112]], [16, [1.06, 1.0, .90], [1.12, 1.0, .86]], [40, [.66, 1.0, 1.30], [1.16, 1.15, 1.13]]];
+const TT = [[2, [1.1, .84, .82], [1.35, .86, .72]], [10, [1.10, .94, .84], [1.26, .88, .60]], [20, [1.02, 1.14, 1.20], [1.20, 1.0, .82]]];
 const TP = [[-9, [.055, .052, .115], [.12, .055, .10]], [-3, [.42, .25, .40], [.80, .34, .34]], [2, [1.05, .66, .74], [1.45, .70, .55]], [9, [1.2, .9, .84], [1.35, .92, .74]]];
 const tinta = (T, e, k, o) => { let i = 0; while (i < T.length - 2 && T[i + 1][0] < e) i++; const a = T[i], b = T[i + 1], t = clamp((e - a[0]) / (b[0] - a[0])); return o.set(lerp(a[k][0], b[k][0], t), lerp(a[k][1], b[k][1], t), lerp(a[k][2], b[k][2], t)); };
 
@@ -112,9 +113,10 @@ void main(){vec3 r=normalize(vD);float limpo;vec3 c=ceu(r,limpo);
     const cor = k => { const o = new THREE.Vector3(), w = new THREE.Vector3(); return o.fromArray(mA[k]).multiply(w.copy(u.uA0.value).lerp(u.uA1.value, .5)).lerp(w.fromArray(mB[k]).multiply(new THREE.Vector3().copy(u.uB0.value).lerp(u.uB1.value, .5)), x); }, F = cor('hor').lerp(cor('alto'), .22), Z = cor('alto');
     const cz = F.x * .3 + F.y * .55 + F.z * .15; F.lerp(new THREE.Vector3(.92, .99, 1.07).multiplyScalar(cz * lerp(1, .62, 1 - nt)), sstep(0, .7, rn)); U.uFog.value.setRGB(F.x, F.y, F.z).multiplyScalar(.92); u.uCid.value.set(.046, .034, .024).multiplyScalar(nt);
     U.uFogSun.value.copy(FS).multiplyScalar(lerp(.95, .8, nt)).lerp(U.uFog.value, sstep(0, .6, rn)); U.uFogD.value = lerp(lerp(.00015, .00024, sstep(40, 8, e)), .0006, rn); U.uMist.value = lerp(lerp(.00003, .00015, sstep(45, 6, e)), .0006, rn);
-    const kd = this.sun.intensity * Math.max(L.y, 0), kh = this.sun.intensity * Math.sqrt(Math.max(0, 1 - L.y * L.y)); const Sn = S.clone().lerp(C(0xffffff), .45); U.uBounce.value.copy(Sn).multiply(C(0xa9ab8c)).multiplyScalar(kd * .30); U.uBounceP.value.copy(Sn).multiply(C(0xe6d6bd)).multiplyScalar((kh * .085 + kd * .035) * (e > -4 ? 1 : 0));
+    const kd = this.sun.intensity * Math.max(L.y, 0), kh = this.sun.intensity * Math.sqrt(Math.max(0, 1 - L.y * L.y)); const Sn = S.clone().lerp(C(0xffffff), .45); U.uBounce.value.copy(Sn).multiply(C(0xa9ab8c)).multiplyScalar(kd * .30); U.uBounceP.value.copy(Sn).multiply(C(0xe6d6bd)).multiplyScalar((kh * .105 + kd * .045) * (e > -4 ? 1 : 0));
     U.uExp.value = lerp(lerp(lerp(1.12, 1.04, sstep(30, 60, e)), 1.16, sstep(24, 6, e)), 1.45, nt) * (1 + rn * .85 * (1 - nt)) * lerp(1, this.olho, nt) * (1 + .38 * sstep(9, 1, e) * (1 - nt)); U.uTime.value += dt; U.uWet.value = lerp(U.uWet.value, rn > .3 ? 1 : 0, 1 - Math.exp(-dt * (rn > .3 ? .25 : .05)));
-    if (Math.abs(e - this.lastE) > 2 || Math.abs(rn - this.lastC) > .08) { this.lastE = e; this.lastC = rn; const k = Math.max(I * Math.max(s.y, 0), .02); this.gm.color.setRGB(.060, .056, .044).multiplyScalar(k * 1.1).add(C(0).setRGB(Z.x, Z.y, Z.z).multiplyScalar(.09)); const D = u.uDisc.value; u.uDisc.value = D * .25; const rt = this.pm.fromScene(this.es, 0, .1, 20, { size: 128 }); u.uDisc.value = D; if (this.rt) this.rt.dispose(); this.rt = rt; this.scene.environment = rt.texture; }
-    this.scene.environmentIntensity = lerp(lerp(.68, 1.25, sstep(9, 1, e)), 3.6, nt);
+    if (Math.abs(e - this.lastE) > 2 || Math.abs(rn - this.lastC) > .08) { this.lastE = e; this.lastC = rn; const k = Math.max(I * Math.max(s.y, 0), .02); this.gm.color.setRGB(.060, .056, .044).multiplyScalar(k * 1.1).add(C(0).setRGB(Z.x, Z.y, Z.z).multiplyScalar(.09)); const D = u.uDisc.value; u.uDisc.value = D * .25; const rt = this.pm.fromScene(this.es, 0, .1, 20, { size: 128 }); u.uDisc.value = D; if (this.rt) this.rt.dispose(); this.rt = rt; this.scene.environment = rt.texture; this.rua = 1; }
+    const ei = this.scene.environmentIntensity = lerp(lerp(lerp(.68, .62, sstep(10, 26, e)), 1.25, sstep(9, 1, e)), 3.6, nt);
+    if (this.rua) { this.rua = 0; const D = u.uDisc.value; u.uDisc.value = D * .25; refazRua(this.R, this.ed, s, new THREE.Color().copy(S).multiplyScalar(e > -4 ? this.sun.intensity : 0), new THREE.Color(Z.x, Z.y, Z.z), nt, ei); u.uDisc.value = D; } else brilhoRua(ei);
   }
 }

@@ -1,7 +1,7 @@
 // Assa os carros: calcula as superfícies, tira os triângulos que não mudam nada a olho nu e grava game/data/frota/<carro>.bin.
 // npm i && npm run assa            todos; npm run assa -- gol   só um
 import { writeFileSync, mkdirSync } from 'node:fs'; import { gzipSync } from 'node:zlib'; import { MeshoptSimplifier as MS } from 'meshoptimizer'; import { junta, espelha } from './geo.js'; await MS.ready;
-const CARROS = ['fusca', 'gol', 'xre', 'motorizada', 'eletrica'], quais = process.argv.slice(2).filter(x => CARROS.includes(x));
+const CARROS = ['fusca', 'gol', 'hilux', 'xre', 'motorizada', 'eletrica'], quais = process.argv.slice(2).filter(x => CARROS.includes(x));
 // material: [cor sRGB, rugosidade, metal, verniz, tipo, opacidade]. Tipos: 0 comum, 1 pintura, 2 farol, 3 lanterna vermelha, 4 pisca, 5 mostrador, 6 roda, 7 placa, 8 lente, 9 ré, 11 painel digital, 12 farol de LED
 const BASE = {
   pintura: [0xffffff, .42, 0, 1, 1], pinturaDentro: [0xffffff, .42, 0, 1, 1], dobra: [0xffffff, .42, 0, 1, 1], cromo: [0xe4e7ea, .07, 1, 0, 0], borracha: [0x2a2b2e, .62, 0, 0, 0], preto: [0x26272a, .55, 0, 0, 0], fundo: [0x0c0c0d, 1, 0, 0, 0], forro: [0x9b9382, .95, 0, 0, 0], painel: [0x25221d, .7, 0, 0, 0],
@@ -44,7 +44,7 @@ if (moto) for (const n of [0, 1, 2]) { // moto: perto são quatro peças que se 
   poe('vidro' + n, tr, ERRO[n], PESO[n]);
 }
 // arquivo: tamanho do cabeçalho, cabeçalho JSON, e para cada peça posição int16x4, normal int16x4, cor u8x4, propriedades u8x4, índice
-const L = 2.3, h = [], bl = []; let o = 0; const guarda = a => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength), r = o; bl.push(b); o += b.length; const s = (4 - o % 4) % 4; if (s) { bl.push(Buffer.alloc(s)); o += s; } return r; };
+const L = ALIVIO.alcance || 2.3, h = [], bl = []; let o = 0; const guarda = a => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength), r = o; bl.push(b); o += b.length; const s = (4 - o % 4) % 4; if (s) { bl.push(Buffer.alloc(s)); o += s; } return r; };
 for (const [nome, m] of pecas) { const n = m.P.length / 3, p = new Int16Array(n * 4), q = new Int16Array(n * 4), c = new Uint8Array(n * 4), a = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { p[i * 4 + k] = Math.round(m.P[i * 3 + k] / L * 32767); q[i * 4 + k] = Math.round(m.N[i * 3 + k] * 32767); } for (let k = 0; k < 4; k++) { c[i * 4 + k] = m.C[i * 8 + k]; a[i * 4 + k] = m.C[i * 8 + 4 + k]; } } h.push({ nome, n, ni: m.I.length, p: guarda(p), q: guarda(q), c: guarda(c), a: guarda(a), i: guarda(n < 65536 ? new Uint16Array(m.I) : new Uint32Array(m.I)) }); }
 const j = Buffer.from(JSON.stringify({ L, eixo: (moto || carro)(2).eixo, pecas: h })), f = Buffer.alloc((4 - (j.length + 4) % 4) % 4, 32), t = Buffer.alloc(4); t.writeUInt32LE(j.length + f.length); const dir = new URL('../../game/data/frota/', import.meta.url); mkdirSync(dir, { recursive: true }); const tudo = Buffer.concat([t, j, f, ...bl]); const gz = gzipSync(tudo, { level: 9 }); writeFileSync(new URL(nomeC + '.bin', dir), tudo); console.log((tudo.length / 1e6).toFixed(2), 'MB na memória,', (gz.length / 1e6).toFixed(2), 'MB no arquivo');
 }

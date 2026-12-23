@@ -1,6 +1,6 @@
 // Montagem de qualquer veículo de duas rodas feito em pipeline/frota. Tudo vem da ficha, em metros do veículo (origem no chão, entre as rodas; frente +Z, esquerda +X):
 //   rt raio da roda de trás; garfo { pv: [y, z] de um ponto do eixo de direção, rk: ângulo do garfo }; pezinho [x, y, z] do pino do descanso
-//   farol, lanterna: [y, z] do clarão à noite, lidos por noite.js
+//   farol, lanterna: [y, z, x] do clarão à noite, lidos por noite.js
 //   pose, lida por montaria.js: punho (centro da manopla esquerda, direção reta); pe, pe2 (ponta do pé de quem dirige e da garupa); senta, senta2 (quadril: [y, z]); tronco (quanto a coluna vai para a frente);
 //     bb e pv (só bicicleta: centro do pé de vela [y, z] e tamanho do braço; aí o .bin traz também manivela0 e estribo0); mao2 (mãos da garupa); tanque (onde a direita apoia ao montar); chao [x, z] do pé esquerdo parado; passa (altura da perna ao passar por cima: começo e meio); olho [y, z] da câmera de dentro; parado (quanto deita apoiada no pé)
 // Peças: corpo0, garfo0, roda0, roda0t, pezinho (se houver), inteiro1, inteiro2. Devolve o mesmo que mkMoto em cars.js.

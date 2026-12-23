@@ -52,8 +52,8 @@ export function folha(L, nu, nv, ref, { meio = 1, mais } = {}) {
   return comLado(S, nu, nv, ref);
 }
 // adesivo recortado na própria pele: q = { m, S, sg }; conts = contornos [z, y]; lado = 1 esquerda, -1 direita. Devolve a parte de dentro e troca q.m pelo resto
-export function decal(q, conts, lado, n, fino = .004) {
-  const F = conts.map(c => g.poli(c)), d = p => p[0] * lado > .02 ? Math.min(...F.map(f => f(p[2], p[1]))) : 1; let m = q.m; if (n < 2) m = g.refina(m, q.S, (p, _, l) => l > (n ? fino * 2 : fino) && Math.abs(d(p)) < l, n ? 2 : 4, q.sg ?? 1);
+export function decal(q, conts, lado, n, fino = .004, folga = 0) {
+  const F = conts.map(c => g.poli(c)), d = p => p[0] * lado > .02 ? Math.min(...F.map(f => f(p[2], p[1]))) - folga : 1; let m = q.m; if (n < 2) m = g.refina(m, q.S, (p, _, l) => l > (n ? fino * 2 : fino) && Math.abs(d(p)) < l, n ? 2 : 4, q.sg ?? 1);
   const [a, r] = g.corta(m, q.S, d, q.sg ?? 1); for (const x of [a, r]) for (const v of x.V) v.c = 0; q.m = r; return a;
 }
 // texto espelhado para ler certo dos dois lados: [direita, esquerda]. o = começo do texto visto da direita [z, y], fim = z do outro lado
@@ -211,7 +211,7 @@ export const pedaleira = (n, p, c = .098, r = .0170) => aponta(torno([[0, c], [r
 export const separa = (p, k = 'lenteM') => { const { [k]: v, ...r } = p; return [r, v || { V: [], T: [] }]; };
 // pezinho lateral que gira em volta do pino: ponta no chão, em metros a partir dele
 export const descanso = (ponta, mat = 'quadro') => () => { const O = new Obra(), p = [ponta[0], ponta[1] + .008, ponta[2]]; O.poe(mat, barra([0, 0, 0], p, .0090, 10), cx(.018, .011, .018, .006, 1, [0, 0, 0]), cx(.024, .004, .017, .003, 1, add(p, [.004, -.004, 0]))); O.poe('cromoE', barra([.016, -.02, 0], g.mix3([.016, -.02, 0], p, .4), .005, 6)); return O.malhas(); };
-export const MATERIAIS = { lenteM: [0xffffff, .04, 0, 1, 0, .10], relV: [0x0b0c0d, .35, 0, 0, 20], relG: [0x0b0c0d, .35, 0, 0, 21] };
+export const MATERIAIS = { farolB: [0xc6cbcf, .16, .9, 0, 10], lenteM: [0xffffff, .04, 0, 1, 0, .10], relV: [0x0b0c0d, .35, 0, 0, 20], relG: [0x0b0c0d, .35, 0, 0, 21] };
 // curva que passa pelos pontos [z, valor] sem passar do ponto (pchip): serve para as silhuetas
 export function porZ(pts) {
   if (!Array.isArray(pts)) return () => pts; const p = pts.slice().sort((a, b) => a[0] - b[0]), n = p.length, h = [], d = [], m = []; for (let i = 0; i < n - 1; i++) { h.push(p[i + 1][0] - p[i][0]); d.push((p[i + 1][1] - p[i][1]) / h[i]); }
@@ -228,3 +228,16 @@ export function corpoZ(n, { z0, z1, topo, base, w, e = 2.6, eb = e, m = .4, nu =
 export function apara(q, cont, n, { fora = 0, fino = .006 } = {}) { const c = g.poli(g.macia(cont, 2, 50)), f = p => (fora ? -1 : 1) * c(p[2], p[1]); if (n < 2) q.m = g.refina(q.m, q.S, (p, _, l) => l > fino * (n ? 3 : 1) && Math.abs(f(p)) < l * .8, n ? 1 : 2, q.sg); q.m = g.corta(q.m, q.S, f, q.sg)[0]; return q; }
 // parte a pele em faixas de cor ao longo de z: cortes em ordem, do começo do texto para o fim
 export const faixas = (m, q, cortes, inc = 0) => { const R = []; let r = m; for (const [z, s] of cortes) { const [a, b] = g.corta(r, q.S, p => s * (p[2] - z - inc * p[1]), q.sg ?? 1); R.push(a); r = b; } R.push(r); for (const x of R) for (const v of x.V) v.c = 0; return R; };
+// máscara do farol: seção vista de cima que se fecha na frente. zf = frente no meio, zr = beirada de trás, w = meia largura, por altura
+export function mascara(n, { y0, y1, zf, zr, w, e = 2.6, nu = 40, nv = 48, mais }) {
+  const [F, R, W, E] = [zf, zr, w, e].map(porZ), k = [1, .42, .2][n], S = (u, v) => { const y = mix(y0, y1, clamp(u)), a = (v - .5) * PI, x = E(y), c = Math.cos(a), s = Math.sin(a), r = (Math.abs(c) ** x + Math.abs(s) ** x) ** (-1 / x), p = [s * r * W(y), y, R(y) + (F(y) - R(y)) * c * r]; return mais ? mais(p) : p; };
+  return comLado(S, Math.ceil(nu * k), Math.ceil(nv * k / 2) * 2, p => [p[0] * .5, p[1], R(p[1]) - .02]);
+}
+// recorta da máscara o contorno visto de frente [x, y]; devolve o de dentro e deixa o resto em q.m
+export function recorta(q, cont, n, { fino = .004, zmin = -9 } = {}) { const c = g.poli(g.macia(cont, 2, 50)), f = p => p[2] > zmin ? c(p[0], p[1]) : 1; if (n < 2) q.m = g.refina(q.m, q.S, (p, _, l) => l > fino * (n ? 3 : 1) && Math.abs(f(p)) < l * .8, n ? 1 : 2, q.sg); const [a, r] = g.corta(q.m, q.S, f, q.sg); q.m = r; return a; }
+// farol de lente recortada: refletor facetado no fundo, lâmpada e lente lisa
+export function farolLente(O, n, q, m, { fundo = .030, c, r = .034 }) {
+  if (n > 1) return O.poe('refletorX', m); const a = g.afunda(n ? m : g.refina(m, q.S, (p, _, l) => l > .006, 2, q.sg), -.012); for (const v of a.V) { const d = Math.hypot(v.p[0] - c[0], v.p[1] - c[1]) / r, b = Math.max(0, 1 - d * d); v.p = add(v.p, [0, 0, -1], fundo * b); v.n = norm(add(v.n, b ? [-(v.p[0] - c[0]) / r * .9, -(v.p[1] - c[1]) / r * .9, 0] : [.35 * Math.sin(v.p[0] * 240), .20 * Math.sin(v.p[1] * 150), 0])); }
+  O.poe('refletorX', a); O.poe('farolB', ...g.bordas(m).map(l => g.dobra(g.passo(l, .008, 0), .016, .0006))); if (!n) O.poe('lenteM', g.afunda(m, -.0012));
+  O.poe('fosco', ...g.bordas(m).map(l => g.varre(g.passo(l, .008, 0), [[-.0018, -.006], [.0030, -.006], [.0030, .0004], [-.0018, .0004]])));
+}

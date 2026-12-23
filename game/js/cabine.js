@@ -84,4 +84,10 @@ export class Cabine {
     R.setRenderTarget(rq); R.shadowMap.autoUpdate = sa; W.upTerrain(cam.position, fr);
   }
 }
+// O veículo de quem joga é pintado antes do mundo: o que ele tapa (de dentro, meia tela) nem chega a ser calculado. A imagem é a mesma, só muda a ordem.
+let frente = null, pintadas = [];
+export function primeiro(v) {
+  if (frente === v) return; for (const o of pintadas) o.renderOrder = 0; pintadas = []; frente = v;
+  v?.m.g.traverse(o => { if (o.isMesh && !o.renderOrder && ![].concat(o.material).some(m => m.transparent)) { o.renderOrder = -.5; pintadas.push(o); } });
+}
 const cantos = m => { const r = Math.min(m.w, m.h) * .35, o = []; for (const [sx, sy, a0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let i = 0; i <= 5; i++) { const a = (a0 + i / 5) * PI / 2; o.push([(sx * (m.w - r) + cos(a) * r) / m.w, (sy * (m.h - r) + sin(a) * r) / m.h]); } return o; };

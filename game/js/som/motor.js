@@ -10,13 +10,15 @@ class F2 {  // filtro de segunda ordem
 }
 // cil: cilindros; amp/desl: força e atraso de cada pulso (a desigualdade); cano: ida e volta nos dois canos (ms);
 // larg: duração do pulso em fração do ciclo; corte: abafador (Hz parado, Hz a mais com pé embaixo, Hz por rpm);
-// tique: válvulas [volume, Hz]; sopro: ventoinha; ronco: ressonância grave do abafador; bico: ressonância da ponteira
+// tique: válvulas [volume, Hz]; sopro: ventoinha; ronco: ressonância grave do abafador; turbo: assobio da turbina; bico: ressonância da ponteira
 export const TIPOS = {
   fusca: { cil: 4, amp: [1, .74, .93, .62], desl: [0, .014, -.009, .022], cano: [5.1, 6.7], larg: .13, corte: [680, 1700, .2], tique: [.2, 2500], sopro: .1, ronco: [105, 7], bico: [560, 5], rasga: 1 },
   // Gol: AP 1.6 refrigerado a água. Quatro em linha com pulsos iguais, um cano só e comprido, abafador grande: ronco liso e grave, sem ventoinha e quase sem tique
   gol: { cil: 4, amp: [1, .96, .98, .95], desl: [0, .002, -.001, .002], cano: [7.6, 8.1], larg: .11, corte: [430, 1250, .17], tique: [.05, 3100], sopro: .025, ronco: [88, 6], bico: [410, 3.5], rasga: .8 },
   // Sandero Stepway: 1.6 de 16 válvulas com injeção. Mais liso e mais agudo que o Gol, comando duplo chiando de leve e ponteira aberta
   sandero: { cil: 4, amp: [1, .98, .99, .97], desl: [0, .001, -.001, .001], cano: [6.3, 6.8], larg: .10, corte: [480, 1520, .20], tique: [.065, 3700], sopro: .03, ronco: [97, 5], bico: [480, 4], rasga: .75 },
+  // Onix: 1.0 turbo de três cilindros. Um pulso a cada 240 graus, um deles mais fraco: o ronco pulsado e mais grossinho de três bocas, bem abafado; o turbo só assobia baixinho com pé e giro
+  onix: { cil: 3, amp: [1, .90, .80], desl: [0, .004, -.003], cano: [6.4, 7.3], larg: .12, corte: [400, 1150, .16], tique: [.035, 3600], sopro: .02, ronco: [98, 6], bico: [470, 3.5], rasga: .75, turbo: .05 },
   // Peugeot 307: 2.0 de 16 válvulas. Pulsos iguais e lenta macia, abafador maior que o do Gol; acima de meio giro a admissão aparece e o som fica cheio e mais aberto
   p307: { cil: 4, amp: [1, .98, .99, .97], desl: [0, .001, -.001, .001], cano: [8.4, 8.8], larg: .10, corte: [390, 1650, .21], tique: [.03, 3600], sopro: .035, ronco: [96, 5], bico: [470, 4], rasga: .7 },
   // Focus: 2.0 de comando duplo, todo em alumínio. Mais liso e abafado que o Gol, com o assobio da admissão no lugar do estalo do escape
@@ -33,8 +35,8 @@ export const TIPOS = {
   biz: { cil: 1, amp: [1], desl: [0], cano: [3.3, 4.1], larg: .09, corte: [760, 2050, .13], tique: [.075, 3900], sopro: .025, ronco: [128, 5.5], bico: [610, 5], rasga: 1.15 },
   // scooter elétrica: zumbido do motor no cubo, que sobe com a velocidade, e um fio agudo do controlador quando puxa. Parada, silêncio
   eletrica: { cil: 1, amp: [1], desl: [0], cano: [3, 3], larg: .1, corte: [900, 0, 0], tique: [0, 3000], sopro: 0, ronco: [120, 0], bico: [900, 0], rasga: 0, eletrica: 1 },
-  // Hilux: 3.0 turbodiesel de injeção direta. Pulsos cheios e curtos com a batida seca da combustão (bate: [volume, Hz]), giro baixo, abafador grande e o assobio da turbina (turbina: volume) que cresce com o pé embaixo
-  hilux: { cil: 4, amp: [1, .93, .97, .90], desl: [0, .003, -.002, .004], cano: [8.4, 9.3], larg: .085, corte: [470, 1050, .17], tique: [.12, 2050], sopro: .05, ronco: [78, 8], bico: [360, 4], rasga: .7, bate: [.5, 1450], turbina: .022 },
+  // Hilux: 3.0 turbodiesel de injeção direta. Pulsos cheios e curtos com a batida seca da combustão (bate: [volume, Hz]), giro baixo, abafador grande e o assobio da turbina
+  hilux: { cil: 4, amp: [1, .93, .97, .90], desl: [0, .003, -.002, .004], cano: [8.4, 9.3], larg: .085, corte: [470, 1050, .17], tique: [.12, 2050], sopro: .05, ronco: [78, 8], bico: [360, 4], rasga: .7, bate: [.5, 1450], turbo: .045 },
   grande: { cil: 4, amp: [1, .9, .96, .86], desl: [0, .006, -.004, .008], cano: [9.5, 11], larg: .1, corte: [380, 700, .14], tique: [.13, 1300], sopro: .05, ronco: [72, 8], bico: [300, 3], rasga: .6 },
 };
 export class Motor {
@@ -43,8 +45,8 @@ export class Motor {
     const n = this.T.cil; this.pt = new Float32Array(n).fill(-1); this.pa = new Float32Array(n); this.pw = new Float32Array(n).fill(1);
     this.dl = [new Float32Array(2048), new Float32Array(2048)]; this.di = 0; this.lz = [0, 0];
     this.aba = new F2(sr); this.aba2 = new F2(sr); this.ron = new F2(sr).set('pk', this.T.ronco[0], 1.6, this.T.ronco[1]); this.bic = new F2(sr).set('pk', this.T.bico[0], 3.5, this.T.bico[1]); this.hp = new F2(sr).set('hp', 32, .707); this.ras = new F2(sr).set('bp', 1900, 1.1);
-    this.t1 = new F2(sr).set('bp', this.T.tique[1], 9); this.t2 = new F2(sr).set('bp', this.T.tique[1] * 1.62, 7); this.ven = new F2(sr); this.b1 = new F2(sr).set('bp', this.T.bate?.[1] || 1500, 2.6); this.b2 = new F2(sr).set('bp', (this.T.bate?.[1] || 1500) * 1.9, 3.4); this.ft = this.sp = 0; this.adm = new F2(sr).set('lp', 520, .8);
-    this.arq = new F2(sr).set('bp', 950, 1.2); this.arq2 = new F2(sr).set('pk', 2300, 2, 8); this.chu = new F2(sr).set('lp', 280, .7); this.fa = 0; this.fv = 0; this.ult = 0; this.gas = new F2(sr).set('bp', 1100, .45); this.gas2 = new F2(sr).set('hp', 250, .7); this.tr = new Float32Array(n); this.mid = new F2(sr).set('bp', 520, .55);
+    this.t1 = new F2(sr).set('bp', this.T.tique[1], 9); this.t2 = new F2(sr).set('bp', this.T.tique[1] * 1.62, 7); this.ven = new F2(sr); this.b1 = new F2(sr).set('bp', this.T.bate?.[1] || 1500, 2.6); this.b2 = new F2(sr).set('bp', (this.T.bate?.[1] || 1500) * 1.9, 3.4); this.adm = new F2(sr).set('lp', 520, .8);
+    this.arq = new F2(sr).set('bp', 950, 1.2); this.arq2 = new F2(sr).set('pk', 2300, 2, 8); this.chu = new F2(sr).set('lp', 280, .7); this.fa = 0; this.fv = 0; this.ft = 0; this.pre = 0; this.ult = 0; this.gas = new F2(sr).set('bp', 1100, .45); this.gas2 = new F2(sr).set('hp', 250, .7); this.tr = new Float32Array(n); this.mid = new F2(sr).set('bp', 520, .55);
   }
   r() { let s = this.s; s ^= s << 13; s ^= s >>> 17; s ^= s << 5; this.s = s >>>= 0; return s / 4294967296; }
   // out: Float32Array; rpm do virabrequim; carga 0..1 (pé no acelerador); arr 0..1 (motor de arranque girando); fogo 0..1 (chance de cada cilindro queimar)
@@ -97,7 +99,9 @@ export class Motor {
       const adm = this.adm.p(w) * envs * c * .5, gas = this.gas2.p(this.gas.p(w)) * envs * (.3 + .5 * c);
       let y = esc + tq + vent + apito + adm + gas;
       if (T.bate) y += (this.b1.p(estalo) + this.b2.p(estalo) * .55) * T.bate[0] * 14;
-      if (T.turbina) { this.sp += (Math.min(1, rpm / 2600) * (.12 + .88 * c) - this.sp) * (c > this.sp ? 2.2 : 3.5) / sr; this.ft += (2300 + 5200 * this.sp) / sr; if (this.ft >= 1) this.ft -= 1; y += Math.sin(TAU * this.ft) * T.turbina * this.sp * this.sp; }
+      if (T.turbo) { // a turbina demora a encher e a esvaziar: a pressão segue a carga com atraso, e o assobio sobe com ela
+        const quer = c * Math.min(1, Math.max(0, (rpm - 1100) / 1900)); this.pre += (quer - this.pre) / ((quer > this.pre ? .35 : .18) * sr); const h = 2600 + 4200 * this.pre; this.ft = (this.ft + h / sr) % 1; y += (Math.sin(TAU * this.ft) * .5 + w * .22) * T.turbo * this.pre * this.pre;
+      }
       if (arr > 0) {                                                                           // motor de arranque: engrenagem gemendo e o sopro da compressão
         this.fa += fc * 130 * 2 / sr * (1 + (this.r() - .5) * .5); const d = this.fa % 1, serra = d * 2 - 1;
         y += (this.arq2.p(this.arq.p(serra + w * .5)) * (1 - .35 * comp) * .11 + this.chu.p(w) * comp * .5) * arr;

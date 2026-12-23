@@ -27,7 +27,7 @@ export const relevo = (x, y, z) => { let o = 0;
     o += M.crista(y - .957 - .030 * suave(.2, 1.1, z), .0065, .055, .010) * suave(1.35, .9, z) * suave(-1.45, -1.15, z); // vinco do ombro, da lanterna ao farol
     if (z > -1.1 && z < .78 && y < .85) { const d = -FUNDA(z, y); o -= .010 * suave(-.016, .018, d) * suave(.24, .05, d) * suave(.82, .68, y) * suave(.76, .30, z); }
     o += .006 * suave(.330, .300, y) * fora - .013 * (cova(z, y, MAC[0]) + cova(z, y, MAC[1])); } // soleira para fora; covas das maçanetas
-  if (z > .95 && y > .70) o += .010 * suave(-.030, .030, x - .330 - (1.95 - z) * .22) * suave(.98, 1.25, z) * suave(2.0, 1.85, z); // o capô sobe dos lados, na linha do farol
+  if (z > .95 && y > .60) o += .010 * suave(.62, .76, y) * suave(-.030, .030, x - .330 - (1.95 - z) * .22) * suave(.98, 1.25, z) * suave(2.0, 1.85, z); // o capô sobe dos lados, na linha do farol
   if (z < -1.5) o += .007 * suave(.655, .640, y - .03 * (x / .45) ** 2) * suave(.60, .48, y) + M.crista(y - .790, .004, .040, .010) * suave(.55, .40, x); // degrau do para-choque e vinco da tampa
   return o; };
 export const cria = P => M.forma(P, relevo); export default cria(PAR);

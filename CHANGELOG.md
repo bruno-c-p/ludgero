@@ -40,6 +40,7 @@
   - Civic LXS 2007 (CIVIC): crava na curva e freia curto, mas raspa em lombada e só acorda em giro alto.
   - Corolla XEi 2006 (COROLLA): macio e puxa em qualquer giro, mas deita na curva e tem a direção mole.
   - HB20 1.0 2013 (HB20): firme e assentado na curva, mas toda lombada entra na cabine.
+  - Citroën C3 1.6 16V 2008 (C3): direção leve e fôlego de carro maior, com a velocidade em números num visor laranja, mas é alto e inclina na curva.
 - Motos novas, também medidas em fotos, com painel, som próprio, garupa e grau. Andam no trânsito e vêm com o código:
   - CG 125 Titan 1995 (TITAN): ágil e boa no chão batido, com tambor nas duas rodas que demora a parar.
   - CG 160 Fan 2022 (CG160 ou FAN): freia curto, mas falta fôlego no fim da reta.
@@ -57,7 +58,10 @@
 - Câmera de dentro do carro, na tecla C depois da câmera do capô. No Fusca, no Gol, no Peugeot 307, no Focus, no Onix e na Hilux as mãos giram com o volante, o painel funciona e acende à noite, os retrovisores mostram a rua, o limpador liga na chuva e as gotas escorrem no vidro. O mouse olha para os lados e para trás, e o carona também usa. Em moto e bicicleta, a terceira câmera agora mostra o guidão e as mãos.
 
 **Cidade**
-- Lombadas e travessias elevadas com relevo de verdade em 10 ruas, onde o Google mostra: o carro sobe e balança, e o trânsito reduz antes delas. Têm placa.
+- A área rural começou a ser refeita: casas de madeira e de alvenaria, aviários com silo, paióis, barracões, cercas, pomares e hortas no lugar das caixas lisas. O Google não mostra esses sítios, então o desenho é deduzido do contorno do mapa e do que é comum na região.
+- O trânsito não acelera mais antes de acabar a curva, nem fica dando voltas no mesmo ponto: para de raspar na esquina da Padre Auling e na curva da Francisco Niehues.
+- Lombadas e travessias elevadas com relevo de verdade em 11 ruas, onde o Google mostra: o carro sobe e balança, e o trânsito reduz antes delas. Têm placa.
+- Beira-rio refeita: a água está na altura medida pelo Estado (uns 2 m acima de antes), reflete a mata das margens e encosta no barro sem recorte. As margens ganharam bambuzal, árvore e capim. Na Henrique Hobold saíram as lascas de calçada que furavam a grama: o lado do rio agora é guia branca, grama e barranco, como na rua de verdade.
 - Placa de rua não fica mais na beira da pista, e o trânsito não sobe mais no degrau da esquina da Padre Auling.
 - A grama não fura mais o asfalto, o calçamento e as estradas de terra nas ladeiras.
 - Quase toda a área urbana agora é casa por casa: mais 134 quadras e umas 640 casas, entre elas Zezo Dacio, João Lucas Weber, Antônio Bett, Santa Catarina, Belo Horizonte, Hercílio Luz de cima e o bairro Divina Providência. 285 seguem a rua real e 357 são dedução, quase todas em ruas que o Google não mostra.

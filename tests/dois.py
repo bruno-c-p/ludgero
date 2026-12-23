@@ -14,7 +14,7 @@ for _ in range(120):
 time.sleep(1)
 REDE='''(()=>{const W=WebSocket,L=%d;const s=W.prototype.send;W.prototype.send=function(m){setTimeout(()=>{try{s.call(this,m)}catch{}},L*(.85+Math.random()*.3))};const d=Object.getOwnPropertyDescriptor(W.prototype,'onmessage');Object.defineProperty(W.prototype,'onmessage',{set(f){let u=0;d.set.call(this,e=>{const t=Math.max(u,performance.now()+L*(.85+Math.random()*.3));u=t;setTimeout(()=>f(e),t-performance.now())})}})})()'''%IDA
 CENA=(RAIZ/'tests/cenarios/fisica.js').read_text().split('\n---\n')[0]
-LACO='''window.LOG={};let u=performance.now();setInterval(()=>{const n=performance.now(),dt=Math.min(.1,(n-u)/1000);if(dt<.004)return;u=n;const k=Math.ceil(dt/.02);T.run(dt,dt/k);const q=Date.now();for(const v of T.G.cars){const id=v.nid||v.vid;if(id)(LOG[id]||=[]).push([q,v.x,v.z,v.yaw,v.remoto?1:0,v.speed,v.kind,v.roll])}for(const p of T.G.peds)if(p.vid&&p.bk)(LOG[p.vid]||=[]).push([q,p.x,p.z,p.yaw,p.remoto?1:0,p.vel||0,'ciclista',0])},8)'''
+LACO='''window.LOG={};let u=performance.now();setInterval(()=>{const n=performance.now(),dt=Math.min(.1,(n-u)/1000);if(dt<.004)return;u=n;const k=Math.ceil(dt/.02);T.run(dt,dt/k);const q=Date.now();for(const v of T.G.cars){const id=v.nid||v.vid;if(id)(LOG[id]||=[]).push([q,v.x,v.z,v.yaw,v.remoto?1:0,v.speed,v.kind,v.roll,v.emp||0])}for(const p of T.G.peds)if(p.vid&&p.bk)(LOG[p.vid]||=[]).push([q,p.x,p.z,p.yaw,p.remoto?1:0,p.vel||0,'ciclista',0])},8)'''
 FIM={}
 def compara(A,B,filtro=lambda s:True):
   d=[]
@@ -41,6 +41,13 @@ try:
     # 2. na pista plana: A dirige fazendo S, B olha
     for g in P: ev(g,CENA.rsplit('return [',1)[0]+';for(const c of [...T.G.cars])if(!c.fix&&!c.remoto)c.remove()')
     ev(B,'T.P.x=CX+20;T.P.z=CZ;T.P.y=60'); ev(A,"const v=poe('fusca',0,-60,0,0);T.keys.KeyW=1;let n=0;window.S=setInterval(()=>{n++;T.keys.KeyA=n%4==1?1:0;T.keys.KeyD=n%4==3?1:0},900)"); time.sleep(2); [ev(g,'LOG={}') for g in P]; time.sleep(8); a,c=[ev(g,'return LOG') for g in P]; ev(A,'clearInterval(S);tecla()'); print('amigo dirigindo em S:',compara(a,c,lambda s:s[5]>2),flush=True)
+    # 2b. grau: A empina a moto e B vê a mesma altura; depois B sobe na garupa e tudo segue igual
+    def grau(nome):
+      [ev(g,'LOG={}') for g in P]; time.sleep(7); a,c=[ev(g,'return LOG') for g in P]; ang=lambda L:{k:[[s[0],s[8],0,0,s[4],s[5]] for s in v if s[6]=='moto'] for k,v in L.items()}
+      print(nome,'(rad de diferença):',compara(ang(a),ang(c)),'altura máxima em cada tela:',[round(max((s[1] for v in ang(L).values() for s in v),default=0),2) for L in (a,c)],flush=True)
+    ev(A,"tecla();const v=poe('moto',0,-60,0,0,4);window.M=v;let p=0;T.keys.ShiftLeft=1;window.S=setInterval(()=>{const e=v.emp+v.empv*.3,q=v.dois?.62:.74;T.keys.KeyW=e<q?1:0;T.keys.KeyS=e>q+.15?1:0},30)"); time.sleep(2); grau('grau visto pelo amigo')
+    ev(B,"const v=T.G.cars.find(v=>v.drv&&v.remoto&&v.moto);T.P.embarca(v)"); time.sleep(.5); ev(A,"M.emp=M.empv=0"); time.sleep(2); grau('com o amigo na garupa'); print('   garupa sentida por quem pilota:',ev(A,'return M.dois'),'| segue montado:',ev(A,'return !!T.P.car'),ev(B,'return !!T.P.carona'),flush=True)
+    ev(A,"clearInterval(S);T.keys.ShiftLeft=0;tecla()"); ev(B,'T.P.exit(1)'); time.sleep(.5)
     # 3. batidas entre dois jogadores
     def batida(nome,ja,jb,tempo=3.5):
       ev(A,ja); ev(B,jb); time.sleep(1.2); ev(A,'T.P.car.vz=(window.va||0);tecla()'); ev(B,'T.P.car.vz=(window.vb||0);tecla()'); [ev(g,'LOG={};window.d0=T.P.car.dmg') for g in P]; time.sleep(tempo); a,c=[ev(g,'return LOG') for g in P]; r=[ev(g,"const f=v=>[r2(v.x-CX),r2(v.z-CZ),r1(v.yaw*57.3)];const o={};for(const v of T.G.cars)if(Math.hypot(v.x-CX,v.z-CZ)<200&&v.drv)o[v.remoto?'outro':'meu']=f(v);o.dano=r2(T.P.car?T.P.car.dmg-d0:-1);return o") for g in P]

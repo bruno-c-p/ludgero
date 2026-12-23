@@ -1,7 +1,7 @@
 // Assa os carros: calcula as superfícies, tira os triângulos que não mudam nada a olho nu e grava game/data/frota/<carro>.bin.
 // npm i && npm run assa            todos; npm run assa -- gol   só um
 import { writeFileSync, mkdirSync } from 'node:fs'; import { gzipSync } from 'node:zlib'; import { MeshoptSimplifier as MS } from 'meshoptimizer'; import { junta, espelha } from './geo.js'; await MS.ready;
-const CARROS = ['fusca', 'gol', 'opala', 'xre', 'motorizada', 'eletrica', 'biz', 'p307'], quais = process.argv.slice(2).filter(x => CARROS.includes(x));
+const CARROS = ['fusca', 'gol', 'focus', 'opala', 'xre', 'motorizada', 'eletrica', 'biz', 'p307', 'sandero'], quais = process.argv.slice(2).filter(x => CARROS.includes(x));
 // material: [cor sRGB, rugosidade, metal, verniz, tipo, opacidade]. Tipos: 0 comum, 1 pintura, 2 farol, 3 lanterna vermelha, 4 pisca, 5 mostrador, 6 roda, 7 placa, 8 lente, 9 ré, 11 painel digital, 12 farol de LED, 13 mostrador claro, 14 segunda cor, 15 decalque
 const BASE = {
   pintura: [0xffffff, .42, 0, 1, 1], pinturaDentro: [0xffffff, .42, 0, 1, 1], dobra: [0xffffff, .42, 0, 1, 1], cromo: [0xe4e7ea, .07, 1, 0, 0], borracha: [0x2a2b2e, .62, 0, 0, 0], preto: [0x26272a, .55, 0, 0, 0], fundo: [0x0c0c0d, 1, 0, 0, 0], forro: [0x9b9382, .95, 0, 0, 0], painel: [0x25221d, .7, 0, 0, 0],
@@ -32,7 +32,7 @@ function alivia(m, erro, peso, trava = 1) {
   for (const i of I) { let j = M.get(i); if (j === undefined) { j = P.length / 3; M.set(i, j); P.push(...m.P.subarray(i * 3, i * 3 + 3)); N.push(...m.N.subarray(i * 3, i * 3 + 3)); C.push(...m.C.subarray(i * 8, i * 8 + 8)); } J.push(j); } return { P, N, C, I: J, antes: m.I.length / 3 };
 }
 let pecas = [], vivo; const gira = m => ({ V: m.V.map(q => ({ ...q, p: [-q.p[0], q.p[1], -q.p[2]], n: [-q.n[0], q.n[1], -q.n[2]] })), T: m.T }), anda = (m, x, y, z) => ({ V: m.V.map(q => ({ ...q, p: [q.p[0] + x, q.p[1] + y, q.p[2] + z] })), T: m.T });
-// miudo e grosso: listas de materiais com erro próprio. Forro, assoalho e fundos aceitam erro maior; farol, lanterna e frisos pedem menor
+// miudo e grosso: listas de materiais com erro próprio. Forro, assoalho e fundos aceitam erro maior; farol, lanterna e frisos pedem menor. O peso pode ser um só ou um por nível
 // ALIVIO.lisa = { material: peso }: chapa brilhante com vinco raso é aliviada à parte, com a normal pesando mais, senão o reflexo sai serrilhado
 let lisas = {}; const soma = ms => { const r = { P: [], N: [], C: [], I: [], antes: 0 }; for (const m of ms) { const o = r.P.length / 3; for (const k of ['P', 'N', 'C']) for (const x of m[k]) r[k].push(x); for (const i of m.I) r.I.push(i + o); r.antes += m.antes; } return r; };
 const poe = (nome, ms, erro, peso, trava, G = []) => { const de = x => G.findIndex(q => q.de.includes(x[0])), sep = nome.endsWith('0') ? ms.filter(([k]) => lisas[k]) : [], m = G.length ? soma([-1, ...G.keys()].map(i => { const p = ms.filter(x => de(x) === i); return p.length ? alivia(solda(p), G[i]?.e ?? erro, G[i]?.peso ?? peso, trava) : null; }).filter(Boolean)) : sep.length ? soma([alivia(solda(ms.filter(([k]) => !lisas[k])), erro, peso, trava), ...sep.map(x => alivia(solda([x]), erro, lisas[x[0]], trava))]) : alivia(solda(ms), erro, peso, trava); pecas.push([nome, m]); console.log(nome.padEnd(10), m.antes, '->', m.I.length / 3, 'triângulos,', m.P.length / 3, 'vértices'); };
@@ -43,8 +43,8 @@ if (moto) for (const n of [0, 1, 2]) { // moto: perto são quatro peças que se 
   const c = moto(n), X = c.eixo, P = { corpo: c.corpo, garfo: c.garfo, roda: c.roda, rodat: c.rodat }; if (!n) { for (const k in P) poe(k === 'rodat' ? 'roda0t' : k + 0, Object.entries(P[k]), ERRO[0], PESO[0], 1); poe('pezinho', Object.entries(pezinho()), ERRO[1], PESO[1], 0); for (const k in c.extra) poe(k, Object.entries(c.extra[k]), ERRO[0], PESO[0], 1); }
   else poe('inteiro' + n, Object.entries(P).flatMap(([k, m]) => Object.entries(m).map(([a, b]) => [a, k === 'roda' ? anda(b, 0, X.rf, X.zf) : k === 'rodat' ? anda(b, 0, X.rt, X.zt) : b])), ERRO[n], PESO[n], 0);
 } else for (const n of [0, 1, 2]) {
-  const c = carro(n), e = Object.entries(c.corpo), r = Object.entries(c.roda), op = e.filter(x => !TRANSP.includes(x[0])), tr = e.filter(x => TRANSP.includes(x[0])), X = c.eixo;
-  if (n < 2) { poe('corpo' + n, op, ERRO[n], PESO[n], solta ? 0 : 1, [ALIVIO.miudo, ALIVIO.grosso].filter(Boolean).map(G => ({ ...G, e: G.erro[n] }))); poe('roda' + n, r, ALIVIO.roda?.[n] ?? ERRO[n], PESO[n], 1); }
+  const c = carro(n), e = Object.entries(c.corpo), r = Object.entries(c.roda), vaza = x => TRANSP.includes(x[0]) || T[x[0]]?.[5] < 1, op = e.filter(x => !vaza(x)), tr = e.filter(vaza), X = c.eixo;
+  if (n < 2) { poe('corpo' + n, op, ERRO[n], PESO[n], solta ? 0 : 1, [ALIVIO.miudo, ALIVIO.grosso].filter(Boolean).map(G => ({ ...G, e: G.erro[n], peso: G.peso?.[n] ?? G.peso }))); poe('roda' + n, r, ALIVIO.roda?.[n] ?? ERRO[n], PESO[n], 1); }
   if (!n && c.interior) { const D = m => Object.entries(m); poe('interior0', D(c.interior), .0003, .006, 0); poe('volante0', D(c.volante), .0002, .008, 0); c.limpadores.forEach((m, i) => poe('limpador' + i, D(m), .0003, .005, 0)); vivo = c.vivo; }
   if (n) poe('inteiro' + n, [...op, ...r.flatMap(([k, m]) => [[X.xd, X.zd], [X.xt, X.zt]].flatMap(([x, z]) => [[k, anda(m, x, X.r, z)], [k, anda(gira(m), -x, X.r, z)]]))], ERRO[n] * (n < 2 ? ALIVIO.inteiro || 2.4 : 1), PESO[n], 0);
   poe('vidro' + n, tr, ERRO[n], PESO[n]);

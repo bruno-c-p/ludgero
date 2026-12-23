@@ -1,5 +1,5 @@
 // Sandbox: veículos que ficam sempre à mão pela cidade e marcas discretas no mapa. Sem missões.
-import { clamp } from './core.js'; import { W, surf, along, nearestRoad } from './world.js'; import { G, Veh } from './veh.js'; import { LM } from './landmarks.js'; import { FROTA } from './frota/catalogo.js'; import { CORES as CORES_GOL } from './frota/gol.js'; import { CORES as CORES_SANDERO } from './frota/sandero.js';
+import { clamp } from './core.js'; import { W, surf, along, nearestRoad } from './world.js'; import { G, Veh } from './veh.js'; import { LM } from './landmarks.js'; import { FROTA } from './frota/catalogo.js'; import { CORES as CORES_GOL } from './frota/gol.js'; import { CORES as CORES_SANDERO } from './frota/sandero.js'; import { CORES as CORES_MOT } from './frota/motorizada.js';
 const side = (x, z) => {
   const n = nearestRoad(x, z, r => r.car && r.c !== 'service' && r.c !== 'unknown'), q = along(n.r, clamp(n.t, 5, Math.max(5, n.r.len - 5))), o = n.r.w / 2 - 1;
   const a = (x - q[0]) * -q[3] + (z - q[1]) * q[2] > 0 ? 1 : -1;
@@ -15,7 +15,8 @@ export const mundo = {
     const L = this.L, põe = (k, x, z, yaw, cor, id = k) => { if (G.cars.some(v => v.fix === id && !v.gone)) return; const v = new Veh(k, x, z, yaw, cor); v.keep = 1; v.fix = id; };
     const s = side(LM.praca.x + 30, LM.praca.z + 25); põe('fusca', s.x, s.z, s.yaw, 0x7fb6c8); põe('gol', s.x - Math.sin(s.yaw) * 7.5, s.z - Math.cos(s.yaw) * 7.5, s.yaw, CORES_GOL.verde); // na mesma guia, atrás do Fusca
     põe('sandero', s.x - Math.sin(s.yaw) * 15, s.z - Math.cos(s.yaw) * 15, s.yaw, CORES_SANDERO.vermelho);
-    const m = side(LM.praca.x - 25, LM.praca.z + 10); põe('moto', m.x, m.z, m.yaw, 0xa81418); põe('xre', m.x - Math.sin(m.yaw) * 2.6, m.z - Math.cos(m.yaw) * 2.6, m.yaw, 0x9c1008); // logo atrás da CG
+    const m = side(LM.praca.x - 25, LM.praca.z + 10); põe('moto', m.x, m.z, m.yaw, 0xa81418); põe('xre', m.x - Math.sin(m.yaw) * 2.6, m.z - Math.cos(m.yaw) * 2.6, m.yaw, 0x9c1008); põe('motorizada', m.x - Math.sin(m.yaw) * 6.6, m.z - Math.cos(m.yaw) * 6.6, m.yaw, CORES_MOT.azul); // em fila atrás da CG
+    põe('eletrica', m.x + Math.sin(m.yaw) * 2.8, m.z + Math.cos(m.yaw) * 2.8, m.yaw, 0x7fb8a8); // na frente da CG
     const b = side(LM.praca.x + 6, LM.praca.z + 30); põe('bici', b.x, b.z, b.yaw, 0x2f6f8f); const b2 = side(LM.igreja.x + 18, LM.igreja.z + 30); põe('bici', b2.x, b2.z, b2.yaw, 0xa02820, 'bici2');
   },
   marcas() { G.marks = G.cars.filter(v => v.fix && !v.drv).map(v => ({ x: v.x, z: v.z, sq: 1, s: 6, c: '#e8ece6', l: LETRA[v.fix], n: '' })); },

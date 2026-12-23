@@ -54,8 +54,8 @@ const meio = l => mul(l.reduce((a, v) => add(a, v.p), [0, 0, 0]), 1 / l.length);
 const deLado = (z, y, s = 1) => SR.raio([s * 1.2, y, z], [-s, 0, 0]), deFrente = (x, y) => SR.raio([x, y, 2.4], [0, 0, -1]), deTras = (x, y) => SR.raio([x, y, -2.8], [0, 0, 1]), deCima = (x, z) => S.raio([x, 2.0, z], [0, -1, 0]);
 
 // materiais só deste carro (mesmo formato da lista de assa.js)
-export const MATERIAIS = { casca: [0x2b2d30, .66, 0, 0, 0], aluminio: [0x9ea2a6, .36, .72, .2, 0], letra: [0xb9bcbe, .4, .2, 0, 0], mascara: [0x3c4148, .30, .6, 0, 0], mascaraC: [0x5a6068, .22, .7, 0, 0], farolC: [0xc4cad2, .16, .92, 0, 10], tela: [0x3b3e42, .5, .2, 0, 0], ligaP: [0x808386, .34, .66, .5, 6], piscaC: [0x9a9690, .14, .3, 1, 4], vermelhoE: [0x7a0609, .10, 0, 1, 3], reC: [0x9a9a9a, .14, .3, 1, 9], tecido: [0x33363b, .92, 0, 0, 0], forroC: [0x76797b, .95, 0, 0, 0] };
-export const ALIVIO = { solta: 1, roda: [.00020, .0014], erro: [.00055, .0017, .010], peso: [.014, .012, .012], tinta: [.045, .025] }; // ver alivia() em assa.js
+export const MATERIAIS = { casca: [0x2b2d30, .66, 0, 0, 0], aluminio: [0x9ea2a6, .36, .72, .2, 0], letra: [0xb9bcbe, .4, .2, 0, 0], mascara: [0x3c4148, .30, .6, 0, 0], mascaraC: [0x5a6068, .22, .7, 0, 0], farolC: [0xc4cad2, .16, .92, 0, 10], tela: [0x3b3e42, .5, .2, 0, 0], piscaC: [0x9a9690, .14, .3, 1, 4], vermelhoE: [0x7a0609, .10, 0, 1, 3], reC: [0x9a9a9a, .14, .3, 1, 9], tecido: [0x33363b, .92, 0, 0, 0], forroC: [0x76797b, .95, 0, 0, 0] };
+export const ALIVIO = { solta: 1, roda: [.00020, .0014], erro: [.00055, .0017, .010], peso: [.014, .012, .012], partes: [[/^(pintura|casca|vermelhoE)/, [.0005, .20], [.0016, .06]], [/^fundo/, [.0015, .001], [.004, .001]]] }; // ver alivia() em assa.js
 export function carro(nivel = 0) {
   const k = [1, .5, .2][nivel], O = new Pc.Obra(), R = n => Math.max(4, Math.round(n * k)), fino = nivel === 0, med = nivel < 2, A0 = [-.96, .16, -2.36], B0 = [.96, 1.68, 1.92];
   const vidros = [brisa, vigia, vD, vT], luzes = [farol, lanterna], portas = [portaD, portaT, capo, tampa, tanque];
@@ -115,7 +115,7 @@ export function carro(nivel = 0) {
       const [em, de] = g.corta(cl, S, p => .985 - p[1]); for (const [m, mat, lam] of [[em, 'piscaC', 'ambar'], [de, 'reC', 'lampada']]) for (const l0 of g.bordas(m, v => v.c)) { const l = g.passo(l0, fino ? .006 : .02, 0), e = Math.sign(l[0].p[0]), d = norm([e * .42, .10, -.90]), c = meio(l); O.poe(mat, tigela(l, c, d, .003, .034, fino ? 9 : 4, 2)); O.poe(lam, Pc.aponta(g.torno([[0, .010], [.0045, .009], [.0070, .004], [.0070, -.01]], 16), add(c, d, -.032), d)); }
     } else { const [em, de] = g.corta(cl, S, p => .985 - p[1]); O.poe('piscaC', em).poe('reC', de); } }
   // caixas de roda; atrás da roda de trás a parede sobe junto com o para-choque
-  const chaoR = z => mix(.268, .400, suave(-1.66, -1.74, z));
+  const chaoR = z => mix(.268, .400, suave(-1.56, -1.66, z));
   for (const a of [ARCO.d, ARCO.t]) { const L = (u, v) => { const t = mix(-.42, Math.PI + .42, u), z = a.z + Math.cos(t) * (a.r + .002), y = Math.max(chaoR(z), a.y + Math.sin(t) * (a.r + .002)), s = deLado(clamp(z, -2.05, 1.55), Math.max(y, .28)); return [mix((s ? s.p[0] : .82) - .004, .48, v), y, z]; }; O.poe('fundo', g.par(g.grade(L, R(48), med ? 5 : 2))); const D = (u, v) => { const t = u * Math.PI * 2; const z = a.z + Math.cos(t) * (a.r + .004) * v; return [.482, Math.max(chaoR(z), a.y + Math.sin(t) * (a.r + .004) * v), z]; }; O.poe('fundo', g.par(g.grade(D, R(32), 1))); }
   // estribo prateado
   for (const s of [1, -1]) { const l = g.lin(R(14), .545, -.985).map(z => { const a = deLado(z, .335, s); return { p: a.p, n: norm([a.n[0], 0, 0]) }; }); if (s < 0) l.reverse(); O.poe('aluminio', g.varre(l, [[-.022, -.010], [-.022, .010], [-.017, .017], [.010, .021], [.020, .016], [.022, -.010]])); }
@@ -182,7 +182,7 @@ function interior(O, fino, R) {
 }
 // Roda de liga aro 16 do Stepway: seis braços largos; entre eles, uma concha em gota que desce até o vazado. Eixo X, lado de fora em +X.
 function roda(k) {
-  const r = EIXO.r, aro = .203, larg = .190, h = larg / 2, base = Pc.roda({ r, aro, larg, k, calota: 0 }); if (k < .3) return { pneu: base.pneu, ligaP: g.torno([[aro, h - .006], [aro - .015, h - .015], [.05, h - .010], [0, h - .006]], 16), fundo: null };
+  const r = EIXO.r, aro = .203, larg = .190, h = larg / 2, base = Pc.roda({ r, aro, larg, k, calota: 0 }); if (k < .3) return { pneu: base.pneu, rodaLiga: g.torno([[aro, h - .006], [aro - .015, h - .015], [.05, h - .010], [0, h - .006]], 16), fundo: null };
   const N = Math.max(36, Math.round(144 * k)), pf = g.curva([[aro + .005, h - .008], [aro + .0035, h - .002], [aro - .002, h + .0005], [aro - .008, h - .0025], [aro - .0135, h - .011], [aro - .020, h - .0145], [.165, h - .0110], [.140, h - .0070], [.110, h - .0040], [.085, h - .0030], [.074, h - .0035]]);
   const arco = p => { const R = Math.hypot(p[1], p[2]); let a = Math.atan2(p[2], p[1]) / (Math.PI / 3); return [R, Math.abs(a - Math.round(a)) * Math.PI / 3 * R]; }, larga = g.spline([.074, .080, .090, .110, .140, .165, .182, .190], [[-.004], [.012], [.026], [.037], [.045], [.050], [.052], [.052]]), vaza = R => (R - .108) * .68, fim = aro - .0175;
   // por dentro da gota a face desce em rampa até o vazado; por fora fica lisa: duas superfícies que se encontram numa quina viva
@@ -191,5 +191,5 @@ function roda(k) {
   let d = g.grade(D, N, Math.round(34 * Math.max(k, .5)), -1); d = g.refina(d, D, (p, _, l) => l > .0045 / Math.max(k, .6) && Math.min(Math.abs(furo(p)), Math.abs(concha(p))) < l * .7, k > .6 ? 2 : 1, -1); const [den, fora] = g.corta(d, D, concha, -1), rampa = g.corta({ V: den.V.map(q => ({ p: D1(q.u, q.v), n: mul(g.normalDe(D1, q.u, q.v, 2e-4), -1), u: q.u, v: q.v })), T: den.T }, D1, furo, -1)[1], ab = g.bordas(rampa, v => v.c).map(l => g.dobra(l, .022, .0018)); d = g.junta(fora, rampa);
   const tambor = g.torno([[aro - .004, -h + .02], [aro - .010, h - .02], [aro - .012, h - .085], [.05, h - .086]], N, { quebra: 60 }), disco = g.torno([[.128, h - .078], [.128, h - .064], [.070, h - .063], [.068, h - .052], [0, h - .052]], N, { quebra: 40 });
   const tampinha = g.torno([[0, h + .0040], [.030, h + .0032], [.056, h + .0008], [.0685, h - .0022], [.0715, h - .0048], [.0725, h - .0085]], Math.max(18, Math.round(56 * k))), sulco = g.torno([[.0712, h - .0060], [.0765, h - .0058]], N); const O = new Pc.Obra(); if (k > .6) emblema(O, [h + .0042, 0, 0], [1, 0, 0], .62, n => Math.max(12, Math.round(n * k)));
-  return { pneu: base.pneu, ligaP: g.junta(d, ab, tampinha, Object.values(O.malhas())), fundo: g.junta(tambor, sulco), disco };
+  return { pneu: base.pneu, rodaLiga: g.junta(d, ab, tampinha, Object.values(O.malhas())), fundo: g.junta(tambor, sulco), disco };
 }

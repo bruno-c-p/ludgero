@@ -45,7 +45,7 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 | Clique, botão direito, Q | soco ou tiro, mirar, trocar de arma |
 | H, C, M, P | buzina, câmera, mapa, pausa |
 
-No celular e no tablet os botões aparecem sozinhos, com a tela deitada. `?toque` mostra os botões em qualquer aparelho, até com o mouse.
+No celular e no tablet os botões aparecem sozinhos, com a tela deitada. `?toque` mostra os botões em qualquer aparelho, até com o mouse. As texturas também ficam comprimidas na placa: `?astc=1` liga isso num computador que tenha o formato, `?astc=0` desliga no celular.
 
 | Dedo | Ação |
 |---|---|
@@ -92,6 +92,7 @@ No Android o jogo abre em tela cheia ao tocar em Jogar. No iPhone, usa Compartil
 | `sombra.js`, `veg_*.js`, `versao.js` | sombras em cascata; partes da vegetação; número da versão |
 | `rede.js`, `vivos.js`, `remoto.js` | multiplayer: jogadores e veículos deles; trânsito, pedestres e vacas em comum; suavização do que chega |
 | `sala.js`, `../sala.css` | aba "Com amigos" e lista da sala |
+| `astc.js` | comprime as texturas em ASTC 4x4 na própria placa, logo depois de cada uma subir; só em tela de toque ou com `?astc=1` |
 | `toque.js`, `../toque.css` | controles de toque, mapa com o dedo, tela cheia e HUD de celular; só baixam em tela de toque ou com `?toque` |
 | `../manifest.webmanifest`, `../img/icone-*.png` | instalar na tela de início do celular |
 | `ui.js`, `audio.js` | HUD, minimapa e mapa; sons |

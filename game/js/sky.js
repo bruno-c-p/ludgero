@@ -6,8 +6,8 @@ import { Sombra, cascatas } from './sombra.js';
 const C = h => new THREE.Color(h), RAD = Math.PI / 180, NOMES = ['dia', 'tarde', 'poente'];
 //        elev°  sol(cor)  int   clarão em volta do sol
 const K = [
-  [-18, 0x93abea, 1.15, 0x12161f],
-  [-8, 0x93abea, .95, 0x4e3340],
+  [-18, 0x93abea, .62, 0x12161f],
+  [-8, 0x93abea, .55, 0x4e3340],
   [-2, 0xff7a3a, .25, 0xff7a4a],
   [3, 0xff8a45, 3.2, 0xffa058],
   [10, 0xffa95e, 7.6, 0xffbe7c],
@@ -15,7 +15,7 @@ const K = [
   [32, 0xffe9cc, 9.0, 0xffe9c8],
   [62, 0xfff7ea, 8.8, 0xe6ecee]].map(k => [k[0], C(k[1]), k[2], C(k[3])]);
 // Tinta do céu por altura do sol: [elev, céu limpo, nuvem]. A nuvem pega a cor do sol e o azul fica quieto.
-const TD = [[-90, [.034, .050, .080], [.078, .088, .112]], [16, [1.06, 1.0, .90], [1.12, 1.0, .86]], [40, [.66, 1.0, 1.30], [1.16, 1.15, 1.13]]];
+const TD = [[-90, [.024, .034, .054], [.058, .064, .080]], [16, [1.06, 1.0, .90], [1.12, 1.0, .86]], [40, [.80, .98, 1.14], [1.16, 1.15, 1.13]]];
 const TT = [[2, [1.1, .84, .82], [1.35, .86, .72]], [10, [1.10, .94, .84], [1.26, .88, .60]], [20, [1.02, 1.14, 1.20], [1.20, 1.0, .82]]];
 const TP = [[-9, [.055, .052, .115], [.12, .055, .10]], [-3, [.42, .25, .40], [.80, .34, .34]], [2, [1.05, .66, .74], [1.45, .70, .55]], [9, [1.2, .9, .84], [1.35, .92, .74]]];
 const tinta = (T, e, k, o) => { let i = 0; while (i < T.length - 2 && T[i + 1][0] < e) i++; const a = T[i], b = T[i + 1], t = clamp((e - a[0]) / (b[0] - a[0])); return o.set(lerp(a[k][0], b[k][0], t), lerp(a[k][1], b[k][1], t), lerp(a[k][2], b[k][2], t)); };
@@ -62,7 +62,7 @@ export class Sky {
     const sg = new THREE.SphereGeometry(1, 48, 32), mat = (f, defines = {}) => new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { ...U, ...this.u }, defines, vertexShader: VS, fragmentShader: CEU + f });
     this.dome = new THREE.Mesh(sg, mat(`float h13(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 void main(){vec3 r=normalize(vD);float limpo;vec3 c=ceu(r,limpo);
- if(r.y>0.){if(uNight>.02){vec3 g=floor(r*190.);float q=h13(g);vec3 o=fract(r*190.)-.5;c+=step(.9965,q)*smoothstep(.35,.0,length(o))*uNight*limpo*(.35+.65*fract(q*917.))*(.75+.25*sin(uTime*3.+q*999.))*smoothstep(0.,.2,r.y)*1.3;
+ if(r.y>0.){if(uNight>.02){vec3 g=floor(r*430.);float q=h13(g);vec3 o=fract(r*430.)-.5;c+=step(.9982,q)*smoothstep(.42,.0,length(o))*uNight*limpo*(.35+.65*fract(q*917.))*(.75+.25*sin(uTime*3.+q*999.))*smoothstep(0.,.2,r.y)*1.3;
    float md=dot(r,uMoon);c+=smoothstep(.99955,.99965,md)*vec3(1.,.96,.88)*(1.1-.5*texture2D(uNoise,r.xz*9.).r)*uNight*(1.-uChuva);}
   c+=smoothstep(.99988,.99994,dot(r,uSun))*uSunCol*10.*uDisc*smoothstep(0.,.03,r.y);}
  c+=uFlash*vec3(.6,.7,1.)*(.4+.6*(1.-max(r.y,0.)));gl_FragColor=vec4(max(c,0.),1.);}`)); this.dome.frustumCulled = false; this.dome.renderOrder = 5; scene.add(this.dome);
@@ -104,7 +104,7 @@ void main(){vec3 r=normalize(vD);float limpo;vec3 c=ceu(r,limpo);
     this.hour = (this.hour + dt / 200 * speed * lerp(1, .4, sstep(-1, 4, this.elev) * sstep(26, 18, this.elev))) % 24; const s = this.dir(this.hour), e = Math.asin(s.y) / RAD; this.elev = e; // a hora dourada passa mais devagar
     this.rain = lerp(this.rain, this.rainT, 1 - Math.exp(-dt * .35)); const rn = this.rain, u = this.u, M = this.M, T = this.ceus;
     let i = 0; while (i < K.length - 2 && K[i + 1][0] < e) i++; const a = K[i], b = K[i + 1], t = clamp((e - a[0]) / (b[0] - a[0])), S = a[1].clone().lerp(b[1], t), FS = a[3].clone().lerp(b[3], t);
-    const nt = sstep(1, -7, e), I = lerp(a[2], b[2], t) * (1 - rn * .9);
+    const nt = sstep(1, -7, e), I = lerp(a[2], b[2], t) * (1 - rn * .975);
     U.uNight.value = Math.max(nt, rn * .25 * sstep(20, 8, e)); const moon = u.uMoon.value, L = e > -4 ? s : moon; U.uSun.value.copy(s); this.sun.position.copy(L); this.sun.color.copy(S); this.sun.intensity = I * (e > -4 ? sstep(-4, 2, e) * .97 + .03 : sstep(-4, -9, e)); U.uSunCol.value.copy(S).multiplyScalar(this.sun.intensity);
     this.flash = Math.max(0, this.flash - dt * 4); if (rn > .7 && Math.random() < dt * .05) { this.flash = 1; this.onThunder && this.onThunder(); }
     // dois céus por vez: noite (o de dia, sob a lua) ‹ poente ‹ tarde ‹ dia
@@ -118,7 +118,7 @@ void main(){vec3 r=normalize(vD);float limpo;vec3 c=ceu(r,limpo);
     const kd = this.sun.intensity * Math.max(L.y, 0), kh = this.sun.intensity * Math.sqrt(Math.max(0, 1 - L.y * L.y)); const Sn = S.clone().lerp(C(0xffffff), .45); U.uBounce.value.copy(Sn).multiply(C(0xa9ab8c)).multiplyScalar(kd * .30); U.uBounceP.value.copy(Sn).multiply(C(0xe6d6bd)).multiplyScalar((kh * .105 + kd * .045) * (e > -4 ? 1 : 0));
     U.uExp.value = lerp(lerp(lerp(1.12, 1.04, sstep(30, 60, e)), 1.16, sstep(24, 6, e)), 1.45, nt) * (1 + rn * .85 * (1 - nt)) * lerp(1, this.olho, nt) * (1 + .38 * sstep(9, 1, e) * (1 - nt)); U.uTime.value += dt; U.uWet.value = lerp(U.uWet.value, rn > .3 ? 1 : 0, 1 - Math.exp(-dt * (rn > .3 ? .25 : .05)));
     if (Math.abs(e - this.lastE) > 2 || Math.abs(rn - this.lastC) > .08) { this.lastE = e; this.lastC = rn; const k = Math.max(I * Math.max(s.y, 0), .02); this.gm.color.setRGB(.060, .056, .044).multiplyScalar(k * 1.1).add(C(0).setRGB(Z.x, Z.y, Z.z).multiplyScalar(.09)); const D = u.uDisc.value; u.uDisc.value = D * .25; const rt = this.pm.fromScene(this.es, 0, .1, 20, { size: 128 }); u.uDisc.value = D; if (this.rt) this.rt.dispose(); this.rt = rt; this.scene.environment = rt.texture; this.rua = 1; }
-    const ei = this.scene.environmentIntensity = lerp(lerp(lerp(.68, .62, sstep(10, 26, e)), 1.25, sstep(9, 1, e)), 3.6, nt);
+    const ei = this.scene.environmentIntensity = lerp(lerp(lerp(.68, .62, sstep(10, 26, e)), 1.25, sstep(9, 1, e)), 1.9, nt) * (1 + .3 * rn * (1 - nt));
     if (this.rua) { this.rua = 0; const D = u.uDisc.value; u.uDisc.value = D * .25; refazRua(this.R, this.ed, s, new THREE.Color().copy(S).multiplyScalar(e > -4 ? this.sun.intensity : 0), new THREE.Color(Z.x, Z.y, Z.z), nt, ei); u.uDisc.value = D; } else brilhoRua(ei);
   }
 }

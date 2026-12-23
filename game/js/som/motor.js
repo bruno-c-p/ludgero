@@ -2,6 +2,7 @@
 // Modelo: cada cilindro solta um pulso de gás no escapamento quando a válvula abre. No boxer do Fusca os canos
 // dos dois lados têm comprimentos diferentes, então os pulsos chegam desiguais ao abafador: é isso que dá o
 // "pó-pó-pó" embolado. Por cima vêm o tique das válvulas, o sopro da ventoinha e a aspiração do carburador.
+import { FROTA } from '../frota/catalogo.js';
 const TAU = Math.PI * 2;
 class F2 {  // filtro de segunda ordem
   constructor(sr) { this.sr = sr; this.x1 = this.x2 = this.y1 = this.y2 = 0; this.b0 = 1; this.b1 = this.b2 = this.a1 = this.a2 = 0; }
@@ -39,6 +40,7 @@ export const TIPOS = {
   hilux: { cil: 4, amp: [1, .93, .97, .90], desl: [0, .003, -.002, .004], cano: [8.4, 9.3], larg: .085, corte: [470, 1050, .17], tique: [.12, 2050], sopro: .05, ronco: [78, 8], bico: [360, 4], rasga: .7, bate: [.5, 1450], turbo: .045 },
   grande: { cil: 4, amp: [1, .9, .96, .86], desl: [0, .006, -.004, .008], cano: [9.5, 11], larg: .1, corte: [380, 700, .14], tique: [.13, 1300], sopro: .05, ronco: [72, 8], bico: [300, 3], rasga: .6 },
 };
+for (const k in FROTA) if (FROTA[k].motor) TIPOS[FROTA[k].som] = FROTA[k].motor; // veículo novo traz o som no próprio arquivo
 export class Motor {
   constructor(sr, tipo = 'fusca', sem = 1) {
     this.sr = sr; this.T = TIPOS[tipo] || TIPOS.fusca; this.s = (sem * 7919 + 13) >>> 0 || 1; this.fase = 0; this.rpm = 0; this.carga = 0; this.vaga = 0; this.vagaAlvo = 0; this.cont = 0;

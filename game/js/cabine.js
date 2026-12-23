@@ -15,6 +15,7 @@ const ESTILO = {
   sandero: { fundo: '#0d0e10', tinta: '#eceeef', luz: 0xff7a48, pont: 0xf1f1ec, fonte: '700 %px Arial,sans-serif', limpo: 1 },
   opala: { fundo: '#0b0c0b', tinta: '#ece9da', luz: 0x9fd0a0, pont: 0xf2a01a, fonte: '600 %px "Helvetica Neue",Arial,sans-serif', alto: 1 } // alto: hodômetro em cima; combustível e temperatura com nome e escala verde e vermelha
 };
+for (const k in Frota.FROTA) if (Frota.FROTA[k].mostrador) ESTILO[k] = Frota.FROTA[k].mostrador; // veículo novo traz o seu no próprio arquivo
 const TEXTO = { vel: 'km/h', giro: 'x1000/min' }, LUZ = { pisca: [0x18ff50, '⇆'], farol: [0x2a62ff, ''], oleo: [0xff2a12, ''], bateria: [0xff2a12, ''], freio: [0xff2a12, ''] };
 const Fc = {}; function face(m) {
   const k = [m.t, m.max, m.passo, m.estilo, m.a].join(); if (Fc[k]) return Fc[k]; const S = m.r > .03 ? 512 : 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), e = ESTILO[m.estilo] || ESTILO.gol, R = S / 2, [a0, a1] = m.a;

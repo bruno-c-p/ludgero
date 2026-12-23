@@ -17,7 +17,7 @@ function aplica() { if (!A) return; const t = A.currentTime; saida.gain.setTarge
 // ---------- forja: os sons são gerados uma vez, num worker, enquanto o jogo carrega ----------
 const BRUTO = {}, BUF = {}, VAR = {}, ULT = {}; let fimForja; const forjado = new Promise(r => fimForja = r);
 function recebe(m) { BRUTO[m.n] = m; const q = /^(.*?)(\d+)$/.exec(m.n); if (q) VAR[q[1]] = Math.max(VAR[q[1]] || 0, +q[2] + 1); if (A) monta(m.n); }
-function monta(n) { const { d, d2, sr } = BRUTO[n], b = A.createBuffer(d2 ? 2 : 1, d.length, sr); b.copyToChannel(d, 0); if (d2) b.copyToChannel(d2, 1); BUF[n] = b; if (n.startsWith('ir_')) sala(n); }
+function monta(n) { const { d, d2, sr } = BRUTO[n]; if (!d) return; BRUTO[n] = { n }; const b = A.createBuffer(d2 ? 2 : 1, d.length, sr); b.copyToChannel(d, 0); if (d2) b.copyToChannel(d2, 1); BUF[n] = b; if (n.startsWith('ir_')) sala(n); }
 async function naMao() { const { R } = await import('./som/sons.js'), { SR } = await import('./som/dsp.js'); for (const n in R) if (!BRUTO[n]) { const o = R[n](); recebe({ n, d: o.d || o, d2: o.d2, sr: o.sr || SR }); await new Promise(r => setTimeout(r)); } fimForja(); }
 (function forja() { try { const w = new Worker(new URL('./som/forja.js', import.meta.url), { type: 'module' }); w.onmessage = e => { if (e.data.fim) { w.terminate(); fimForja(); } else recebe(e.data); }; w.onerror = () => { w.terminate(); naMao(); }; w.postMessage(1); } catch { naMao(); } })();
 

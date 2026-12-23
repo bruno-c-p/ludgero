@@ -10,6 +10,9 @@
 **Câmera**
 - Câmera de dentro do carro, na tecla C depois da câmera do capô. No Fusca, no Gol, no Peugeot 307 e no Focus as mãos giram com o volante, o painel funciona e acende à noite, os retrovisores mostram a rua, o limpador liga na chuva e as gotas escorrem no vidro. O mouse olha para os lados e para trás, e o carona também usa. Em moto e bicicleta, a terceira câmera agora mostra o guidão e as mãos.
 
+**Fluidez**
+- Dentro do carro o jogo fica mais leve: o que o painel e a lataria tapam não é mais calculado. E a resolução automática não fica mais presa com o jogo abaixo de 52 quadros por segundo.
+
 ## 0.4.0 (22/12/2026)
 
 **Lugares marcantes, refeitos olhando as fotos reais**

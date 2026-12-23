@@ -4,7 +4,7 @@ import * as k from './moto_kit.js'; const { g, Obra, barra, paraf, T, N, cx, par
 const RF = .3015, RT = .3095, ZF = .65, ZT = -.65, RK = .463, PV = [.80, .355], PEZ = [.105, .285, -.115];
 export const ALIVIO = { erro: [.00055, .0021, .014], peso: [.006, .008, .010], lisa: { pintura: .25, farolG: .06, lenteM: .02 } };
 // lcd e mostradorC são os nomes que levam desenho: aqui viram conta-giros (21) e velocímetro (20) de ponteiro
-export const MATERIAIS = { ...k.MATERIAIS, mostradorC: [0x0b0c0d, .35, 0, 0, 20], lcd: [0x0b0c0d, .35, 0, 0, 21], motor: [0x6d6e70, .50, .75, 0, 0], motorC: [0x85878a, .40, .8, .1, 0], aleta: [0x707275, .46, .75, 0, 0], bengala: [0x95989b, .34, .8, .2, 0], aluminio: [0x9b9ea1, .36, .85, 0, 0], dVerm: [0xd8261c, .3, 0, 1, 0], dLar: [0xee6a14, .3, 0, 1, 0], dAma: [0xf5bd1a, .3, 0, 1, 0], dCinza: [0xa9adb4, .35, .2, 1, 0] };
+export const MATERIAIS = { ...k.MATERIAIS, mostradorC: [0x0b0c0d, .35, 0, 0, 20], lcd: [0x0b0c0d, .35, 0, 0, 21], motor: [0x808183, .50, .75, 0, 0], motorC: [0x98999b, .40, .8, .1, 0], aleta: [0x7e8082, .46, .75, 0, 0], bengala: [0x95989b, .34, .8, .2, 0], aluminio: [0x9b9ea1, .36, .85, 0, 0], dVerm: [0xd8261c, .3, 0, 1, 0], dLar: [0xee6a14, .3, 0, 1, 0], dAma: [0xf5bd1a, .3, 0, 1, 0], dCinza: [0xa9adb4, .35, .2, 1, 0] };
 const cores = (O, m, q, z0, z1, esq) => { const s = esq ? -1 : 1, a = esq ? z1 : z0, l = (z1 - z0) * s; k.faixas(m, q, [[a + l * .44, s], [a + l * .68, s]], .5 * (esq ? 1 : -1) * 0).forEach((x, i) => O.poe(['dVerm', 'dLar', 'dAma'][i], O.lado ? O.lado(x) : x)); };
 
 export function roda(tras, n) {

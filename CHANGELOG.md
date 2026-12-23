@@ -35,6 +35,9 @@
 - Câmera de dentro do carro, na tecla C depois da câmera do capô. No Fusca, no Gol, no Peugeot 307, no Focus, no Onix e na Hilux as mãos giram com o volante, o painel funciona e acende à noite, os retrovisores mostram a rua, o limpador liga na chuva e as gotas escorrem no vidro. O mouse olha para os lados e para trás, e o carona também usa. Em moto e bicicleta, a terceira câmera agora mostra o guidão e as mãos.
 
 **Cidade**
+- Bairros do leste e do norte refeitos casa por casa: 1.344 casas em 167 quadras, entre elas Dona Gertrudes, Felipe Schlickmann, Joinville, Duque de Caxias, Munster, Jacó Huberto Buss e Santos Dumont. 1.053 seguem o que se vê na rua real e 291 são dedução.
+- Pasto, mata, campo e pátio que tinham virado casarão agora são terreno, com cerca e mato. Paredes com menos sujeira igual, e a linha amarela saiu das ruas que não têm.
+- À mão no lado oeste: complexo aquático, ginásio, posto, campo, supermercado e o jardim da igreja.
 - Bairros do lado oeste refeitos casa por casa: 382 casas na Luciano Bianco, Princesa Isabel, Daniel Bruning, Cônego Bernardo Fuchter, Francisco Buss, Reinaldo Schlickmann e nas ruas curtas em volta. Andares, telhado, cor, muro e portão vêm do que se vê na rua real; 43 delas são dedução, porque não dava para ver.
 - Mais seis trechos do centro casa por casa: a Bárbara Backs com o cemitério e a capela, Lino Philippi, Álvaro Becker, Francisco Niehues, o norte da Nicolau Gesing e as ruas em volta da igreja nova.
 - Segunda rua de bairro, a Reinaldo Bruninng, com 21 casas tiradas do que se vê na rua real.

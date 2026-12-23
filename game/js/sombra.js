@@ -49,4 +49,7 @@ export function cascatas(n) {
   t('float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;', 'const float phi = .6;'); // raio de pouco mais de um texel: disco fixo já sai liso, girar por pixel só punha trama
   const i = s.indexOf('float cascadeShadow'), j = s.indexOf('sunLightShadow.shadowRadius', i); s = s.slice(0, j) + 'max( 1.35, .036 / cascade.w )' + s.slice(j + 27);
   S.shadowmap_pars_fragment = s;
+  // parede de costas para o sol (ou para a lua) já não recebe luz dele: nem consulta o mapa de sombra. Folha fica de fora, porque a luz passa por ela
+  const L = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getSunShadow('; if (!S.lights_fragment_begin.includes(L)) console.error('sombra: trecho não achado: ' + L);
+  S.lights_fragment_begin = '#ifdef FOLHA_\n#define DE_FRENTE true\n#else\n#define DE_FRENTE dot( geometryNormal, directLight.direction ) > 0.0\n#endif\n' + S.lights_fragment_begin.replace(L, 'directLight.color *= ( directLight.visible && receiveShadow && DE_FRENTE ) ? getSunShadow(');
 }

@@ -1,13 +1,14 @@
 // Fachadas em volta da praça modeladas no Blender (pipeline/fachadas -> game/arv/fachadas.bin). Cada prédio tem casca própria e peças repetidas (janela, porta, ar-condicionado),
 // que aqui viram uma malha só por nível. O mapa de cada prédio guarda sombra de canto (R), escorrido (G) e encardido (B). O vidro continua no material antigo, com a luz da noite.
-import { THREE, std, U } from './core.js'; import { glb } from './veg_glb.js'; import { porte } from './porte.js'; import { maciça } from './corpo.js';
+import { THREE, std, U, solta } from './core.js'; import { glb } from './veg_glb.js'; import { porte } from './porte.js'; import { maciça } from './corpo.js';
 let ARQ, MAT, LM; const VIVAS = [];
 export const carregaFachadas = async () => { ARQ = await glb(new URL('../arv/fachadas.bin', import.meta.url)); };
+export const fechaFachadas = () => ARQ?.fecha(); // todas montadas: o arquivo sai da memória
 export const fachada = n => ARQ?.extras[n];
 function material() {
   const N = Object.keys(ARQ.extras), T = ARQ.img[N[0]].width, d = new Uint8Array(T * T * 4 * N.length), c = new OffscreenCanvas(T, T).getContext('2d', { willReadFrequently: true });
   N.forEach((n, i) => { c.drawImage(ARQ.img[n], 0, 0); d.set(c.getImageData(0, 0, T, T).data, i * T * T * 4); ARQ.extras[n].camada = i; ARQ.img[n].close(); });
-  LM = new THREE.DataArrayTexture(d, T, T, N.length); LM.generateMipmaps = true; LM.minFilter = THREE.LinearMipmapLinearFilter; LM.magFilter = THREE.LinearFilter; LM.anisotropy = 4; LM.needsUpdate = true;
+  LM = new THREE.DataArrayTexture(d, T, T, N.length); LM.generateMipmaps = true; LM.minFilter = THREE.LinearMipmapLinearFilter; LM.magFilter = THREE.LinearFilter; LM.anisotropy = 4; LM.needsUpdate = true; solta(LM);
   return std({ roughness: .9, side: THREE.DoubleSide, shadowSide: THREE.BackSide }, { key: 'fachada', u: { tLm: { value: LM } }, vp: 'attribute vec4 aC,aL; varying vec4 vC; varying vec2 vF,vU; flat varying vec2 vK;', vb: 'vC=aC; vF=uv; vU=aL.xy; vK=aL.zw;',
     fp: '#define PAREDE_\nvarying vec4 vC; varying vec2 vF,vU; flat varying vec2 vK; uniform mediump sampler2DArray tLm; vec2 mU=vec2(0.),mV=vec2(0.); float gR=.8,gM=0.; vec3 gE=vec3(0.);',
     fc: `int K=int(vK.y+.5); vec3 c=vC.rgb*vC.rgb,lm=texture(tLm,vec3(vU,max(vK.x,0.))).rgb; if(vK.x<-.5) lm=vec3(1.,0.,0.); float ao=vC.a*lm.r,mo=1.; mU=vec2(vF.x,-vF.y);

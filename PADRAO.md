@@ -46,7 +46,7 @@ No gerador (`pipeline/frota/assa.js`, tabela `T`) escolha pelo nome, sem inventa
 
 - `pintura`: verniz por cima da cor da ficha. Cor metálica entra na lista `metal` da ficha.
 - `cromo`: para-choque, friso, calota, aro de farol. `cromoR`: cromado gasto. `espelho`: só o vidro do retrovisor.
-- `aluminio`: roda de liga clara. `grafite` ou `liga`: roda escura. `roda`: aro de aço pintado. Nunca `cromo` nem branco em roda de liga.
+- `rodaLiga`: roda de liga clara. `rodaEscura` ou `liga`: roda escura. `aluminio`, `motor`, `raio` e `bengala`: peças de moto. `roda`: aro de aço pintado. Nunca `cromo` nem branco em roda de liga.
 - `vidro`, `vidroF`, `vidroG`: janelas, do mais claro ao mais escuro. `lente` e `lenteG`: farol. `refletor` atrás da lente. `vermelho`, `ambar`, `re`: lanternas.
 - `borracha`, `plastico`, `preto`, `grade`, `pneu`: foscos, sem verniz.
 

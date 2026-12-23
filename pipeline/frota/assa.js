@@ -30,7 +30,9 @@ function alivia(m, erro, peso, trava = 1) {
   for (const i of I) { let j = M.get(i); if (j === undefined) { j = P.length / 3; M.set(i, j); P.push(...m.P.subarray(i * 3, i * 3 + 3)); N.push(...m.N.subarray(i * 3, i * 3 + 3)); C.push(...m.C.subarray(i * 8, i * 8 + 8)); } J.push(j); } return { P, N, C, I: J, antes: m.I.length / 3 };
 }
 let pecas = []; const gira = m => ({ V: m.V.map(q => ({ ...q, p: [-q.p[0], q.p[1], -q.p[2]], n: [-q.n[0], q.n[1], -q.n[2]] })), T: m.T }), anda = (m, x, y, z) => ({ V: m.V.map(q => ({ ...q, p: [q.p[0] + x, q.p[1] + y, q.p[2] + z] })), T: m.T });
-const poe = (nome, ms, erro, peso, trava) => { const m = alivia(solda(ms), erro, peso, trava); pecas.push([nome, m]); console.log(nome.padEnd(10), m.antes, '->', m.I.length / 3, 'triângulos,', m.P.length / 3, 'vértices'); };
+const soma = (a, b) => { const k = a.P.length / 3, r = { P: a.P.slice(), N: a.N.slice(), C: a.C.slice(), I: a.I.slice(), antes: a.antes + b.antes }; for (const x of 'PNC') for (const v of b[x]) r[x].push(v); for (const i of b.I) r.I.push(i + k); return r; };
+// tinta = peso próprio da normal na lataria pintada, que é onde o reflexo mostra qualquer quina; o resto do carro fica com o peso comum
+const poe = (nome, ms, erro, peso, trava, tinta) => { const eT = x => /^(pintura|casca|vermelhoE)/.test(x[0]), m = tinta ? soma(alivia(solda(ms.filter(eT)), erro, tinta, trava), alivia(solda(ms.filter(x => !eT(x))), erro, peso, trava)) : alivia(solda(ms), erro, peso, trava); pecas.push([nome, m]); console.log(nome.padEnd(10), m.antes, '->', m.I.length / 3, 'triângulos,', m.P.length / 3, 'vértices'); };
 const ERRO0 = process.env.ERRO ? process.env.ERRO.split(',').map(Number) : [.0004, .0015, .008], PESO0 = process.env.PESO ? process.env.PESO.split(',').map(Number) : [.005, .005, .008];
 for (const nomeC of quais.length ? quais : CARROS) {
 const { carro, moto, pezinho, ALIVIO = {}, ALCANCE = 2.3, MATERIAIS } = await import(`./${nomeC}.js`), solta = ALIVIO.solta, ERRO = ALIVIO.erro || ERRO0, PESO = ALIVIO.peso || PESO0; pecas = []; MAT = { ...T, ...MATERIAIS }; console.log('---', nomeC);
@@ -39,7 +41,7 @@ if (moto) for (const n of [0, 1, 2]) { // moto: perto são quatro peças que se 
   else poe('inteiro' + n, Object.entries(P).flatMap(([k, m]) => Object.entries(m).map(([a, b]) => [a, k === 'roda' ? anda(b, 0, X.rf, X.zf) : k === 'rodat' ? anda(b, 0, X.rt, X.zt) : b])), ERRO[n], PESO[n], 0);
 } else for (const n of [0, 1, 2]) {
   const c = carro(n), e = Object.entries(c.corpo), r = Object.entries(c.roda), op = e.filter(x => !TRANSP.includes(x[0])), tr = e.filter(x => TRANSP.includes(x[0])), X = c.eixo;
-  if (n < 2) { poe('corpo' + n, op, ERRO[n], PESO[n], solta ? 0 : 1); poe('roda' + n, r, ERRO[n], PESO[n]); }
+  if (n < 2) { poe('corpo' + n, op, ERRO[n], PESO[n], solta ? 0 : 1, ALIVIO.tinta?.[n]); poe('roda' + n, r, (ALIVIO.roda || ERRO)[n], PESO[n]); }
   if (n) poe('inteiro' + n, [...op, ...r.flatMap(([k, m]) => [[X.xd, X.zd], [X.xt, X.zt]].flatMap(([x, z]) => [[k, anda(m, x, X.r, z)], [k, anda(gira(m), -x, X.r, z)]]))], ERRO[n] * (n < 2 ? 2.4 : 1), PESO[n], 0);
   poe('vidro' + n, tr, ERRO[n], PESO[n]);
 }

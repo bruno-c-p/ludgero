@@ -54,5 +54,6 @@ export function mataCiliar(veg) {
       else if (k < 5) { d = 2.2 + a * 5; if (c > [.55, .72, .22][tipo]) continue; t = b < .42 ? 'ligustro' : b < .74 ? 'mata2' : b < .82 ? 'bana' : 'arb'; s = t === 'mata2' ? .5 + a * .28 : t === 'ligustro' ? .75 + a * .45 : t === 'arb' ? 1.5 : 1; }
       else { d = 3 + a * 4.5; if (tipo ? c > .22 || k === 6 : c > .8) continue; t = tipo ? 'mata2' : 'bambu'; s = tipo ? .7 + a * .3 : 1 + a * .45; }
       const X = x + nx * d - nz * v, Z = z + nz * d + nx * v, T = veg.tr[veg.indice(t)], r = t === 'bambu' ? 4.2 : T.arv ? 3.6 : 1.3; if (!livre(X, Z, T.arv ? 2.4 : .9) || !cabe(X, Z, r)) continue;
-      const y = H(X, Z); if (y < riverY(X, Z) + .12) continue; veg.pe(X, Z, t, s, T.arv); } }
+      const y = H(X, Z); if (y < riverY(X, Z) + .12) continue; veg.pe(X, Z, t, s, T.arv); }
+    for (let k = 0; k < 5; k++) { const a = hash2(x * 2.9 + k * 7, z * 3.7 - k), b = hash2(x * 4.3 - k * 3, z * 1.3 + k * 11), c = hash2(x + k * 19, z - k * 23), d = .5 + a * 7.5, v = (b - .5) * 6, X = x + nx * d - nz * v, Z = z + nz * d + nx * v; if (c > .85 || !livre(X, Z, .8) || H(X, Z) < riverY(X, Z) + .1) continue; veg.pe(X, Z, c < .16 ? 'touceira' : 'tufo', c < .16 ? .7 + a * .5 : 2.4 + b * 2.4, 0); } } // capim alto no barranco: sem ele a terra nua mostra os degraus do relevo
 }

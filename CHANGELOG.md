@@ -2,6 +2,9 @@
 
 ## Próxima versão
 
+**Celular**
+- Dá para jogar com o dedo: direcional que nasce onde o polegar encosta, pedais, botões de moto e de briga, mapa que arrasta e amplia, e menus que cabem na tela do celular. No iPhone, abre em tela cheia pela Tela de Início.
+
 **Veículos**
 - Carro novo: Peugeot 307 2.0 manual de 2008, quatro portas, completo, em oito cores, com interior, quatro lugares, tração dianteira e som próprio. Anda no trânsito, tem um prata na rua ao lado da praça e vem com o código 307 ou PEUGEOT.
 - Carro novo: Sandero Stepway 2010, 1.6 de tração dianteira, desenhado em cima de fotos do carro real, com interior, quatro lugares, som próprio e oito cores. Fica estacionado perto da praça, anda no trânsito e vem com o código SANDERO. Passa em guia e terra sem sofrer, mas deita muito na curva. Na câmera de dentro tem o painel de 2010 completo, com conta-giros, velocímetro, computador de bordo, retrovisores e limpadores funcionando.

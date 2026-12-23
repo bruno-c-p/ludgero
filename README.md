@@ -17,7 +17,7 @@ cd game
 python3 -m http.server 8000
 ```
 
-Abre http://localhost:8000 no computador, com teclado e mouse ou controle. Se travar, usa Opções > Leve, ou `?q=0` no endereço. `?fps=1` mostra os quadros por segundo.
+Abre http://localhost:8000 no computador, com teclado e mouse ou controle, ou no celular (aí é o endereço do computador na rede, em vez de localhost). Se travar, usa Opções > Leve, ou `?q=0` no endereço. `?fps=1` mostra os quadros por segundo.
 
 ## Jogar com amigos
 
@@ -44,6 +44,20 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 | F, E | entrar e sair de veículo, falar com as pessoas |
 | Clique, botão direito, Q | soco ou tiro, mirar, trocar de arma |
 | H, C, M, P | buzina, câmera, mapa, pausa |
+
+No celular e no tablet os botões aparecem sozinhos, com a tela deitada. `?toque` mostra os botões em qualquer aparelho, até com o mouse.
+
+| Dedo | Ação |
+|---|---|
+| Lado esquerdo | andar, até a borda corre; no veículo é o volante |
+| Arrastar no lado direito | olhar |
+| Entrar, Falar | aparecem perto de veículo e de gente |
+| Soco ou Tiro, Mirar, Arma, Pular | segura o Tiro e arrasta pra acertar a mira |
+| Acelera, Freio, Freio de mão, Buzina, Sair | dá pra escorregar o dedo entre os pedais |
+| Grau | empina moto e bicicleta: escorrega o dedo pra baixo pra equilibrar |
+| Mapinha, Câmera, Pausa | no mapa, um dedo arrasta, dois dão zoom, um toque marca e **Ir pra lá** viaja |
+
+No Android o jogo abre em tela cheia ao tocar em Jogar. No iPhone, usa Compartilhar > Adicionar à Tela de Início e abre pelo ícone.
 
 ## Código
 
@@ -78,6 +92,8 @@ Para publicar sozinho a cada mudança no `main`: no painel da Cloudflare, Worker
 | `sombra.js`, `veg_*.js`, `versao.js` | sombras em cascata; partes da vegetação; número da versão |
 | `rede.js`, `vivos.js`, `remoto.js` | multiplayer: jogadores e veículos deles; trânsito, pedestres e vacas em comum; suavização do que chega |
 | `sala.js`, `../sala.css` | aba "Com amigos" e lista da sala |
+| `toque.js`, `../toque.css` | controles de toque, mapa com o dedo, tela cheia e HUD de celular; só baixam em tela de toque ou com `?toque` |
+| `../manifest.webmanifest`, `../img/icone-*.png` | instalar na tela de início do celular |
 | `ui.js`, `audio.js` | HUD, minimapa e mapa; sons |
 | `ritmo.js` | ajusta a resolução para buscar 60 quadros por segundo |
 | `medir.js` | medidor de fluidez, só baixado com `?medir` |

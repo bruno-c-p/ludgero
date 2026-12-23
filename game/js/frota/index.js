@@ -3,7 +3,7 @@
 //   Frota.pede('gol', 1)                         baixa já, na frente da fila (o jogador vai ver de perto); a promessa cumpre quando o modelo está na cena
 //   const m = Frota.mkCarro('gol', cor, semente);  mesmo formato que mkCar devolve: { g, body, wheels, u, S, mats, perto, seat, hx, hz, h }
 //   o que a lataria reflete está em rua.js
-import { THREE, U, hook } from '../core.js'; import { FROTA } from './catalogo.js'; import { vulto, vazia } from './vulto.js'; import { comRua, BRILHO } from './rua.js';
+import { THREE, U, hook, gunzip } from '../core.js'; import { FROTA } from './catalogo.js'; import { vulto, vazia } from './vulto.js'; import { comRua, BRILHO } from './rua.js';
 export { FROTA, daRua, eMoto } from './catalogo.js';
 export const NIVEL = { detalhe: 7, rua: 27, longe: 70 }; // metros em que cada malha cede a vez à mais leve
 const VP = 'attribute vec4 aP; varying vec4 vP; varying vec3 vCar; varying vec4 vCor;', VB = 'vP=aP; vCar=position; vCor=aCor;';
@@ -53,11 +53,14 @@ const GOTA = `if(uGota>.01&&kd==0){ vec3 gn=normalize(cross(dFdx(vCar),dFdy(vCar
   vec2 d1,d2; float g1=go_(q,.013,qt*.62,d1),g2=go_(q+.4,.0062,qt*.8,d2); vec2 gd=g1>g2?d1:d2; float g=max(g1,g2); float lu=smoothstep(.75,-.9,gd.y); vec3 gc=uFog*(.18+1.05*lu*lu); Em+=gc*g*.9; c*=1.-g; R=mix(R,.6,g); diffuseColor.a=max(diffuseColor.a,g*(.40+.45*dot(gd,gd))); }`;
 // vidro e lente: o reflexo não pode sumir com a transparência; ele soma por cima e tapa o fundo no ângulo raso
 const VIDRO = `{ float cv_=max(dot(normal,normalize(vViewPosition)),0.),fz_=.04+.96*pow(1.-cv_,5.); vec3 S_=max(outgoingLight-totalDiffuse-totalEmissiveRadiance,vec3(0.)),D_=outgoingLight-S_; float a_=diffuseColor.a+(1.-diffuseColor.a)*fz_; outgoingLight=(D_*diffuseColor.a+S_)/a_; diffuseColor.a=a_; }\n`;
+// o verniz só é calculado onde existe: borracha, forro e plástico usam o mesmo material da pintura, com verniz zero
+const CH = THREE.ShaderChunk, SO = 'if(material.clearcoat>0.) ', troca = (t, a) => { if (!CH[t].includes(a)) throw Error('verniz: o three mudou em ' + t); return CH[t].replaceAll(a, SO + a); };
+const VERNIZ = [['lights_physical_pars_fragment', troca('lights_physical_pars_fragment', 'clearcoatSpecularDirect +=').replace('clearcoatSpecularIndirect +=', SO + 'clearcoatSpecularIndirect +=')], ['lights_fragment_maps', troca('lights_fragment_maps', 'clearcoatRadiance +=')]];
 export function mat(u, tipo) {
-  const p = { side: THREE.DoubleSide, shadowSide: THREE.BackSide }, o = { key: 'fusca' + tipo, u, vp: 'attribute vec4 aCor;' + VP, vb: VB, fp: FP + (tipo === 'V' ? FV : tipo === 'I' ? FI : ''), fc: FC + (tipo === 'V' ? 'diffuseColor.a=min(1.,vCor.a+uHL*.5*step(7.5,vP.w*255.));' + GOTA : ''), fl: BRILHO, fr: 'roughnessFactor=R;', fm: 'metalnessFactor=Me;', ...(tipo === 'V' ? { fo: VIDRO } : {}), fe: 'totalEmissiveRadiance+=Em-diffuseColor.rgb*lamps(vWP,wN_)*Me*.85;' };
+  const p = { side: THREE.DoubleSide, shadowSide: THREE.BackSide }, o = { key: 'fusca' + tipo, u, vp: 'attribute vec4 aCor;' + VP, vb: VB, fp: (tipo === 'I' ? '#define PAREDE_\n' : '') + FP + (tipo === 'V' ? FV : tipo === 'I' ? FI : ''), fc: FC + (tipo === 'V' ? 'diffuseColor.a=min(1.,vCor.a+uHL*.5*step(7.5,vP.w*255.));' + GOTA : ''), fl: BRILHO, fr: 'roughnessFactor=R;', fm: 'metalnessFactor=Me;', ...(tipo === 'V' ? { fo: VIDRO } : {}), fe: 'totalEmissiveRadiance+=Em-diffuseColor.rgb*lamps(vWP,wN_)*Me*.85;' };
   if (tipo === 'V') Object.assign(p, { transparent: true, depthWrite: false }); const m = hook(tipo === 'L' || tipo === 'I' ? new THREE.MeshStandardMaterial(p) : new THREE.MeshPhysicalMaterial({ ...p, clearcoat: 1, clearcoatRoughness: .035 }), o);
   if (tipo === 'I') { const h = m.onBeforeCompile; m.onBeforeCompile = s => { h(s); s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', 'worldPosition=modelMatrix*vec4(position*vec3(.86,1.,.95)+vec3(0.,.04,0.),1.);\n#include <shadowmap_vertex>'); }; /* a sombra é lida mais para dentro: encostado na chapa, o vulto que faz a sombra riscaria o forro */
-    o.fn = FN; o.fe = 'float eS_=es_(vCar); totalEmissiveRadiance=totalEmissiveRadiance*eS_*.35+Em;'; o.fl = 'reflectedLight.indirectDiffuse*=eS_; reflectedLight.indirectSpecular*=eS_*eS_;'; o.fr = 'roughnessFactor=mix(R,.16,CC*.7);'; } else if (tipo !== 'L') { const h = m.onBeforeCompile; m.onBeforeCompile = s => { h(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=CC; material.clearcoatF0=vec3(.065);'); }; } else o.fr = 'roughnessFactor=mix(R,.16,CC*.7);';
+    o.fn = FN; o.fe = 'float eS_=es_(vCar); totalEmissiveRadiance=totalEmissiveRadiance*eS_*.35+Em;'; o.fl = 'reflectedLight.indirectDiffuse*=eS_; reflectedLight.indirectSpecular*=eS_*eS_;'; o.fr = 'roughnessFactor=mix(R,.16,CC*.7);'; } else if (tipo !== 'L') { const h = m.onBeforeCompile; m.onBeforeCompile = s => { h(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=CC; material.clearcoatF0=vec3(.065);'); for (const [k, t] of VERNIZ) s.fragmentShader = s.fragmentShader.replace('#include <' + k + '>', () => t); }; } else o.fr = 'roughnessFactor=mix(R,.16,CC*.7);';
   return tipo === 'I' ? m : comRua(m, 1.1);
 }
 // ---------- placas: 32 sorteadas numa textura só ----------
@@ -88,7 +91,7 @@ async function traz(v, severo) {
   for (let n = 0; ; n++) try { await baixa(v.nome); PRONTO.add(v.nome); v.ok(); return; } catch (e) { if (severo) { delete VEM[v.nome]; v.erro(e); return; } console.warn('frota: ' + e.message); if (n > 5) { delete VEM[v.nome]; v.ok(); return; } await dorme(3000 * 2 ** n); }
 }
 async function baixa(nome) {
-  const url = new URL(`../../data/frota/${nome}.bin`, import.meta.url), r = await fetch(url); if (!r.ok) throw Error(nome + '.bin: ' + r.status); const z = await r.arrayBuffer(), gz = new Uint8Array(z, 0, 2), b = gz[0] === 31 && gz[1] === 139 ? await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : z, n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, A = [];
+  const url = new URL(`../../data/frota/${nome}.bin`, import.meta.url), b = (await gunzip(url)).buffer, n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, A = [];
   const at = (a, t) => new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(a, 4), t, 0, true);
   for (const q of J.pecas) {
     const g = new THREE.BufferGeometry(), P = new Int16Array(b, o + q.p, q.n * 4);

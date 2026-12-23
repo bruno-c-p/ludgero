@@ -8,6 +8,7 @@
 //     volante      { c: centro, n: eixo apontando para quem dirige }
 //     limpadores   [{ p: eixo no vidro, n: normal do vidro para fora, e: direção da palheta no descanso, r: [começo, fim da borracha], ang: quanto varre }]; ang negativo varre para o outro lado
 //     mostradores  [{ t, c, n, r, ... }] face virada para n. t: vel (max, passo), giro (max em mil), gas, temp; a = [ângulo do zero, do fim] em radianos a partir de cima, sentido do relógio; estilo: ver ESTILO em cabine.js
+//                  t: 'bordo', w, h (meia largura e meia altura): computador de bordo; cor: 'ambar' (padrão) ou 'vermelho'
 //                  t: 'luz', q: pisca | farol | oleo | bateria | freio;  t: 'lcd', w, h: painel digital (velocidade e giro)
 //     espelhos     [{ c, n, w, h, o (1 = oval), olha: [para o lado, para cima, abertura em graus] }] o de dentro primeiro; olha é medido a partir de trás do carro
 //     pendura      [x, y, z] de onde balança o terço, se tiver

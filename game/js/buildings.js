@@ -4,7 +4,7 @@ import { W, H, surf, addSolid, collide, along, mask } from './world.js';
 import * as F from './fachada.js';
 export const SIGNS = F.LETREIROS.map(l => l.nome), IND = F.INDUSTRIAS;
 const WALLC = [0xf6f5f1, 0xfaf8f2, 0xf4f4f2, 0xf1ece0, 0xf5f3ee, 0xeeeae0, 0xe9e2d2, 0xe6ddd0, 0xdfe4e6, 0xdedede, 0xd8d2c4, 0xd9cfc0, 0xd2dbe0, 0xc9ccc9, 0xb9bfc0, 0xa9b4b8, 0xc9b49a, 0xe0cfae, 0xefe0b8, 0xe8c9a8, 0xd9b59c, 0xc7d0c2, 0xaab49c, 0xb7c6cf, 0x9c5a44, 0x8f9a86];
-import { centroTem } from './centro.js'; import { quadraTem } from './quadras.js';
+import { centroTem } from './centro.js'; import { quadraTem } from './quadras.js'; import { raro } from './fatia.js';
 import { REFLEXO } from './vitrine.js';
 const FS = `
 #define PAREDE_
@@ -132,7 +132,7 @@ export function bmat() {
   const u = { tSign: { value: sign } };
   const novo = liso => std({ vertexColors: true, roughness: .9, side: THREE.DoubleSide, shadowSide: THREE.BackSide }, { key: liso ? 'bldL' : 'bld', u, vp: 'attribute vec4 aP; flat varying vec4 vP; varying vec2 vF;', vb: 'vP=aP; vF=uv;', fp: liso ? '#define LISO\n' + FS : FS, fc: FC, fr: 'roughnessFactor=mix(gR,gR*.5,uWet*.7);', fm: 'metalnessFactor=gM;', fn: 'normal=normalize(normal+(viewMatrix*vec4(gTl,0.)).xyz); if(dot(mV,mV)>0.) normal=nmap(normal,mU,mV); if(bs>0.&&cdv<120.) normal=bump(normal,bh,(1.-gM)*(1.-cdv/120.));', fe: 'totalEmissiveRadiance+=gEm;' });
   // os tipos comuns (parede, telha, metal, madeira) têm um programa próprio, curto e sem discard: a placa descarta sozinha o que está tapado. lote.js separa os triângulos
-  const m = novo(0); m.userData.liso = { mat: W.bmatL = novo(1), raro: T => T === 2 || T === 14 || T === 20 || T > 32 }; return W.bmat = PERTO.mat = m;
+  const m = novo(0); m.userData.liso = { mat: W.bmatL = novo(1), raro }; return W.bmat = PERTO.mat = m;
 }
 const P2 = (b, u, v) => [b.x + b.c * u - b.s * v, b.z + b.s * u + b.c * v];
 function roadDist(x, z, nx, nz, m = 16) { for (let d = 1; d < m; d += 1) { const s = surf(x + nx * d, z + nz * d); if (s === 5) return 99; if (s >= 1 && s <= 4) return d; } return 99; }

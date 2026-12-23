@@ -4,12 +4,22 @@
 
 **Veículos**
 - Carro novo: Peugeot 307 2.0 manual de 2008, quatro portas, completo, em oito cores, com interior, quatro lugares, tração dianteira e som próprio. Anda no trânsito, tem um prata na rua ao lado da praça e vem com o código 307 ou PEUGEOT.
-- Carro novo: Sandero Stepway 2010, 1.6 de tração dianteira, desenhado em cima de fotos do carro real, com interior, quatro lugares, som próprio e oito cores. Fica estacionado perto da praça, anda no trânsito e vem com o código SANDERO. Passa em guia e terra sem sofrer, mas deita muito na curva.
+- Carro novo: Sandero Stepway 2010, 1.6 de tração dianteira, desenhado em cima de fotos do carro real, com interior, quatro lugares, som próprio e oito cores. Fica estacionado perto da praça, anda no trânsito e vem com o código SANDERO. Passa em guia e terra sem sofrer, mas deita muito na curva. Na câmera de dentro tem o painel de 2010 completo, com conta-giros, velocímetro, computador de bordo, retrovisores e limpadores funcionando.
+- Carro novo: Focus 2013, hatch de quatro portas com quatro lugares, em seis cores. O melhor de curva e de freio, mas sai devagar e raspa na guia. Fica estacionado perto da praça, anda no trânsito e vem com o código FOCUS.
 - Picape nova: Hilux SRV 3.0 turbodiesel 2006, cabine dupla e 4x4, desenhada em cima de fotos da real, com interior completo na câmera de dentro, quatro lugares e som de diesel com turbina. Forte no morro e na terra, pesada para frear e para virar. Anda no trânsito, tem uma prata de frente para a praça, ao lado das motos, e vem com o código HILUX.
 - Dá para subir na caçamba da Hilux com Espaço, ficar em pé e andar nela enquanto um amigo dirige. Quem pula com ela correndo rola no chão e se machuca.
 
 **Câmera**
-- Câmera de dentro do carro, na tecla C depois da câmera do capô. No Fusca, no Gol, no Peugeot 307 e na Hilux as mãos giram com o volante, o painel funciona e acende à noite, os retrovisores mostram a rua, o limpador liga na chuva e as gotas escorrem no vidro. O mouse olha para os lados e para trás, e o carona também usa. Em moto e bicicleta, a terceira câmera agora mostra o guidão e as mãos.
+- Câmera de dentro do carro, na tecla C depois da câmera do capô. No Fusca, no Gol, no Peugeot 307, no Focus e na Hilux as mãos giram com o volante, o painel funciona e acende à noite, os retrovisores mostram a rua, o limpador liga na chuva e as gotas escorrem no vidro. O mouse olha para os lados e para trás, e o carona também usa. Em moto e bicicleta, a terceira câmera agora mostra o guidão e as mãos.
+
+**Cidade**
+- Mais oito quadras do centro refeitas prédio por prédio, olhando a rua real: Padre Roher dos dois lados, 12 de Junho até a Álvaro Becker, Padre José, XV de Novembro, Cônego Bernardo Phillippi e Padre Auling.
+- O trânsito do centro voltou a andar: uma grade atravessava a Rua Álvaro Becker e segurava os carros. Carro estacionado também não fica mais dentro do cruzamento.
+
+**Fluidez**
+- Dentro do carro o jogo fica mais leve: o que o painel e a lataria tapam não é mais calculado. E a resolução automática não fica mais presa com o jogo abaixo de 52 quadros por segundo.
+- O jogo baixa bem menos antes de abrir: os modelos dos carros e do centro ficaram com um terço do tamanho, sem perder nenhum detalhe.
+- As quadras novas da cidade carregam por região, conforme se anda. Dá para a cidade crescer sem pesar na abertura.
 
 ## 0.4.0 (22/12/2026)
 
@@ -32,7 +42,6 @@
 ## 0.3.0 (22/12/2026)
 
 **Veículos**
-- Focus 2013: hatch de quatro portas com quatro lugares, em seis cores. O melhor de curva e de freio, mas sai devagar e raspa na guia. Fica estacionado perto da praça, anda no trânsito e vem com o código FOCUS.
 - Opala 78 cupê: quatro cilindros e tração traseira. Fica estacionado perto da praça, anda no trânsito e vem com o código OPALA.
 - Moto nova: XRE 300 2016, vermelha, branca ou preta, com painel digital que funciona, som próprio, piloto e garupa. Anda no trânsito, tem uma parada ao lado da praça e vem com o código XRE.
 - Dá para dar grau com moto e bicicleta: segura Shift e acelera, equilibra no W e no S, e raspa a rabeta soltando faísca. Passou do ponto, cai. Funciona com amigo na garupa e aparece igual na tela de todo mundo.

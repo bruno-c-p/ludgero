@@ -96,7 +96,7 @@
 - De onde se vê a cidade inteira, como na Antônio Bett, o jogo desenha bem menos ao fundo.
 - O que está escondido atrás das casas é desenhado depois delas, e a placa de vídeo trabalha menos.
 - Andando para longe do centro, o jogo não engasga mais quando aparecem as primeiras lixeiras e placas.
-- O jogo ocupa uns 300 MB a menos de memória.
+- O jogo não engasga mais ao abrir lugar na memória para casas novas, e ocupa uns 500 MB a menos.
 - Chão e paredes ficaram mais leves de desenhar, com as mesmas texturas.
 - O jogo não trava mais logo depois de apertar jogar: o primeiro desenho da cidade termina atrás da tela de carregar.
 - Quando a resolução automática muda, o jogo não recria mais as imagens da placa de vídeo, o que podia dar um engasgo ao dirigir.

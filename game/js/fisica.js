@@ -49,7 +49,9 @@ export function rodar(v, dt, o) { // o: { mu, muT, off, morto, dh, dl } — ader
 // primeiro deita, depois vira: o giro sai da inclinação, como numa moto de verdade
 export function pilotar(v, dt, o) {
   const S = v.S, lv = leve(v), wb = S.wb || 1.3, s = Math.sin(v.yaw), c = Math.cos(v.yaw); let f = v.vx * s + v.vz * c, l = v.vx * c - v.vz * s; const f0 = f, l0 = l; const so = !v.drv && !v.ai, th = o.morto ? 0 : v.th, mao = v.hb || so, vm = S.v * (o.off ? S.terra || .62 : 1) * (1 - v.dmg * .25) * (v.boost || 1);
-  if (S.pedala && th > 0 && f > -.5) f += impulso(v, f, th, vm) * (v.boost || 1) * (o.off ? .8 : 1) * dt;
+  if (S.eletrica) v.puxa = th > 0 ? Math.min(1, (v.puxa || 0) + dt * 1.5) : 0; // controlador solta a força aos poucos
+  if (S.eletrica && th > 0 && f > -.5) { const q = Math.max(0, f / vm); f += S.acc * (v.boost || 1) * th * v.puxa * Math.max(0, 1 - q ** 5) * (o.off ? .7 : 1) * dt; } // sem marcha: puxa igual até perto do limite e corta
+  else if (S.pedala && th > 0 && f > -.5) f += impulso(v, f, th, vm) * (v.boost || 1) * (o.off ? .8 : 1) * dt;
   else if (th > 0 && f > -.5) { const m = marcha(v, f); if (m > (v.mar ?? m) && !v.bici) v.corte = .13; v.mar = m; const q = Math.max(0, f / vm); f += S.acc * (v.boost || 1) * (v.bici ? 1 : .8 + MARCHA[m] * .25) * th * Math.max(0, 1 - q * q * .92 - .08 * q) * (o.off ? .8 : 1) * (v.corte > 0 ? .15 : 1) * dt; }
   else if (th < 0 && f < .5) f = Math.max(-2.2, f - 2.5 * dt); else if (th < 0) f -= Math.min(f, (lv ? 6 : 9.6) * o.mu * -th * dt); else f -= Math.sign(f) * Math.min(Math.abs(f), (.5 + Math.abs(f) * .03 + (o.off ? 1.3 : 0)) * dt); v.corte = Math.max(0, (v.corte || 0) - dt);
   if (mao) f -= Math.sign(f) * Math.min(Math.abs(f), 4.6 * o.mu * dt); if (o.off) f -= f * .12 * dt;

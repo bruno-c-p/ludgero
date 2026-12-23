@@ -4,7 +4,7 @@
 //   q/NOME.bin         completa. Chega quando o jogador está a PERTO metros e sai a LARGA metros. A troca acontece onde as duas desenham igual
 // q/lista.json (npm: node pipeline/quadras.mjs) traz desde o início o que não pode esperar: prédios genéricos a não criar, paredes, plantas e luzes de todas as quadras.
 // Cada obra traz a malha em coordenadas da fachada (x da esquerda para a direita de quem olha, z para a rua). Obra "cola" (muro, calçada) segue o chão ponto a ponto.
-import { THREE, lerp } from './core.js'; import { W, H, addSolid } from './world.js'; import { Lote } from './lote.js'; import { maciça, semCorpo } from './corpo.js';
+import { THREE, lerp, marca } from './core.js'; import { W, H, addSolid } from './world.js'; import { Lote } from './lote.js'; import { maciça, semCorpo } from './corpo.js';
 const PERTO = 460, LARGA = 640, ABRE = 260; // ABRE: o que tem de estar pronto quando o jogo abre
 const pasta = new URL('../arv/q/', import.meta.url), TIRA = new Map(), chave = (i, j) => i * 4096 + j; let L = [], cena, sombra, tudo = 0;
 // ---------- operários ----------
@@ -39,12 +39,13 @@ class Vaga { constructor(n) { this.l = [[0, n]]; } // pedaços livres [início, 
   pega(n) { const k = this.l.findIndex(p => p[1] >= n); if (k < 0) return -1; const p = this.l[k], i = p[0]; p[0] += n; p[1] -= n; if (!p[1]) this.l.splice(k, 1); return i; }
   solta(i, n) { let k = this.l.findIndex(p => p[0] > i); if (k < 0) k = this.l.length; this.l.splice(k, 0, [i, n]); const l = this.l; for (const a of [k, k - 1]) if (a >= 0 && l[a + 1] && l[a][0] + l[a][1] === l[a + 1][0]) { l[a][1] += l[a + 1][1]; l.splice(a + 1, 1); } } }
 function pagina(nv, ni) {
-  const G = new THREE.BufferGeometry(), V = Math.max(VERT, nv), I = Math.max(IND, ni), at = (n, T, k, u) => G.setAttribute(n, new THREE.BufferAttribute(new T(V * k), k, u)); at('position', Float32Array, 3); at('normal', Int8Array, 4, true); at('color', Uint8Array, 4, true); at('uv', Float32Array, 2); at('aP', Float32Array, 4); G.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1));
+  marca('malha grande nova'); const G = new THREE.BufferGeometry(), V = Math.max(VERT, nv), I = Math.max(IND, ni), at = (n, T, k, u) => G.setAttribute(n, new THREE.BufferAttribute(new T(V * k), k, u)); at('position', Float32Array, 3); at('normal', Int8Array, 4, true); at('color', Uint8Array, 4, true); at('uv', Float32Array, 2); at('aP', Float32Array, 4); G.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1));
   sombra ||= cena.children.find(o => o.isSunLight).shadow; const P = { G, m: Lote.vazio(G, W.bmat), v: new Vaga(V), i: new Vaga(I), t: [] }; for (const m of P.m) { m.sombra = sombra; cena.add(m); } PAG.push(P); return P;
 }
 const refaz = P => P.m.forEach((m, k) => m.celulas(P.t.flatMap(t => t.q).filter(c => !c.ra === !!k)));
 const sobe = (a, i, x) => { a.array.set(x, i); a.addUpdateRange(i, x.length); a.needsUpdate = true; };
 function poe(q, d, longe) {
+  marca('quadra ' + q.nome + (longe ? ' de longe' : ''));
   const nv = d.p.length / 3, ni = d.I.length; let P, v, i; for (P of PAG) { v = P.v.pega(nv); if (v < 0) continue; i = P.i.pega(ni); if (i >= 0) break; P.v.solta(v, nv); v = -1; } if (!(v >= 0)) { P = pagina(nv, ni); v = P.v.pega(nv); i = P.i.pega(ni); }
   const A = P.G.attributes, t = { P, v, nv, i, ni, q: d.q, m: { visible: true }, corpo: null }, I = new Uint32Array(ni); for (let k = 0; k < ni; k++) I[k] = d.I[k] + v; sobe(A.position, v * 3, d.p); sobe(A.normal, v * 4, d.n); sobe(A.color, v * 4, d.c); sobe(A.uv, v * 2, d.u); sobe(A.aP, v * 4, d.a); sobe(P.G.index, i, I);
   for (const c of d.q) { c.i += i; c.m = t.m; } P.t.push(t); refaz(P);

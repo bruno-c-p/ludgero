@@ -2,6 +2,22 @@
 
 ## Próxima versão
 
+## 0.4.0 (22/12/2026)
+
+**Lugares marcantes, refeitos olhando as fotos reais**
+- Pórtico da Rodovia Daniel Bruning, em enxaimel, agora no lugar certo, com o letreiro em alemão e português.
+- Ponte Rosiney da Silva Walter e ponte Adolfo Schlickmann, com muretas, passeio separado, grade e postes.
+- Semáforo da Padre Roher com a Monsenhor Tombrock: os carros param no vermelho, igual na tela de todos os amigos.
+- Morro da Cruz com a capela, a cruz, a escadaria de pedra e a mata de eucalipto.
+
+**Veículos**
+- Moto nova: Biz 125 2023, vermelha, branca, marrom, pérola ou cinza, com a capa interna e o banco na cor de cada versão, câmbio sem embreagem, som próprio, piloto e garupa. É a moto que mais aparece no trânsito, tem uma parada ao lado da praça e vem com o código BIZ.
+**Cidade**
+- Ruas com a largura medida na cidade real, cada uma com sua calçada, pintura, lado dos postes e vagas (347 trechos).
+- Nove quadras do centro modeladas no Blender, casa por casa: Rua 12 de Junho (duas), Padre Roher, Henrique Buss, Nicolau Gesing, Bernardo Phillippi, Padre Auling, Trombock e SC-108 na saída da ponte.
+- Bernardo Phillippi volta a ser calçada, sem asfalto.
+- Carro no trânsito anda mais perto do meio onde há vaga dos dois lados.
+
 ## 0.3.0 (22/12/2026)
 
 **Veículos**

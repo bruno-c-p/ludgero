@@ -1,8 +1,8 @@
 // Assa os carros: calcula as superfícies, tira os triângulos que não mudam nada a olho nu e grava game/data/frota/<carro>.bin.
 // npm i && npm run assa            todos; npm run assa -- gol   só um
 import { writeFileSync, mkdirSync } from 'node:fs'; import { gzipSync } from 'node:zlib'; import { MeshoptSimplifier as MS } from 'meshoptimizer'; import { junta, espelha } from './geo.js'; await MS.ready;
-const CARROS = ['fusca', 'gol', 'opala', 'xre', 'motorizada', 'eletrica'], quais = process.argv.slice(2).filter(x => CARROS.includes(x));
-// material: [cor sRGB, rugosidade, metal, verniz, tipo, opacidade]. Tipos: 0 comum, 1 pintura, 2 farol, 3 lanterna vermelha, 4 pisca, 5 mostrador, 6 roda, 7 placa, 8 lente, 9 ré, 11 painel digital, 12 farol de LED
+const CARROS = ['fusca', 'gol', 'opala', 'xre', 'motorizada', 'eletrica', 'biz'], quais = process.argv.slice(2).filter(x => CARROS.includes(x));
+// material: [cor sRGB, rugosidade, metal, verniz, tipo, opacidade]. Tipos: 0 comum, 1 pintura, 2 farol, 3 lanterna vermelha, 4 pisca, 5 mostrador, 6 roda, 7 placa, 8 lente, 9 ré, 11 painel digital, 12 farol de LED, 14 segunda cor, 15 decalque
 const BASE = {
   pintura: [0xffffff, .42, 0, 1, 1], pinturaDentro: [0xffffff, .42, 0, 1, 1], dobra: [0xffffff, .42, 0, 1, 1], cromo: [0xe4e7ea, .07, 1, 0, 0], borracha: [0x2a2b2e, .62, 0, 0, 0], preto: [0x26272a, .55, 0, 0, 0], fundo: [0x0c0c0d, 1, 0, 0, 0], forro: [0x9b9382, .95, 0, 0, 0], painel: [0x25221d, .7, 0, 0, 0],
   banco: [0x33271f, .5, 0, 0, 0], esmalte: [0x0c5a33, .25, 0, 1, 0], espelho: [0xffffff, .02, 1, 0, 0], refletor: [0xe9ebed, .12, 1, 0, 2], lampada: [0xfff2d8, .3, 0, 0, 2], ambar: [0xe06a08, .16, 0, 1, 4], vermelho: [0xa30b0b, .16, 0, 1, 3], vermelhoG: [0x8c0909, .16, 0, 1, 3], placa: [0xffffff, .4, 0, 0, 7],
@@ -30,10 +30,12 @@ function alivia(m, erro, peso, trava = 1) {
   for (const i of I) { let j = M.get(i); if (j === undefined) { j = P.length / 3; M.set(i, j); P.push(...m.P.subarray(i * 3, i * 3 + 3)); N.push(...m.N.subarray(i * 3, i * 3 + 3)); C.push(...m.C.subarray(i * 8, i * 8 + 8)); } J.push(j); } return { P, N, C, I: J, antes: m.I.length / 3 };
 }
 let pecas = []; const gira = m => ({ V: m.V.map(q => ({ ...q, p: [-q.p[0], q.p[1], -q.p[2]], n: [-q.n[0], q.n[1], -q.n[2]] })), T: m.T }), anda = (m, x, y, z) => ({ V: m.V.map(q => ({ ...q, p: [q.p[0] + x, q.p[1] + y, q.p[2] + z] })), T: m.T });
-const poe = (nome, ms, erro, peso, trava) => { const m = alivia(solda(ms), erro, peso, trava); pecas.push([nome, m]); console.log(nome.padEnd(10), m.antes, '->', m.I.length / 3, 'triângulos,', m.P.length / 3, 'vértices'); };
+// ALIVIO.lisa = { material: peso }: chapa brilhante com vinco raso é aliviada à parte, com a normal pesando mais, senão o reflexo sai serrilhado
+let lisas = {}; const soma = ms => { const r = { P: [], N: [], C: [], I: [], antes: 0 }; for (const m of ms) { const o = r.P.length / 3; for (const k of ['P', 'N', 'C']) for (const x of m[k]) r[k].push(x); for (const i of m.I) r.I.push(i + o); r.antes += m.antes; } return r; };
+const poe = (nome, ms, erro, peso, trava) => { const sep = nome.endsWith('0') ? ms.filter(([k]) => lisas[k]) : [], m = sep.length ? soma([alivia(solda(ms.filter(([k]) => !lisas[k])), erro, peso, trava), ...sep.map(x => alivia(solda([x]), erro, lisas[x[0]], trava))]) : alivia(solda(ms), erro, peso, trava); pecas.push([nome, m]); console.log(nome.padEnd(10), m.antes, '->', m.I.length / 3, 'triângulos,', m.P.length / 3, 'vértices'); };
 const ERRO0 = process.env.ERRO ? process.env.ERRO.split(',').map(Number) : [.0004, .0015, .008], PESO0 = process.env.PESO ? process.env.PESO.split(',').map(Number) : [.005, .005, .008];
 for (const nomeC of quais.length ? quais : CARROS) {
-const { carro, moto, pezinho, ALIVIO = {}, MATERIAIS } = await import(`./${nomeC}.js`), solta = ALIVIO.solta, ERRO = ALIVIO.erro || ERRO0, PESO = ALIVIO.peso || PESO0; pecas = []; T = { ...BASE, ...MATERIAIS }; console.log('---', nomeC); // MATERIAIS: acabamentos que só este modelo usa
+const { carro, moto, pezinho, ALIVIO = {}, MATERIAIS } = await import(`./${nomeC}.js`), solta = ALIVIO.solta, ERRO = ALIVIO.erro || ERRO0, PESO = ALIVIO.peso || PESO0; pecas = []; lisas = ALIVIO.lisa || {}; T = { ...BASE, ...MATERIAIS }; console.log('---', nomeC); // MATERIAIS: acabamentos que só este modelo usa
 if (moto) for (const n of [0, 1, 2]) { // moto: perto são quatro peças que se mexem; dali para longe, uma só
   const c = moto(n), X = c.eixo, P = { corpo: c.corpo, garfo: c.garfo, roda: c.roda, rodat: c.rodat }; if (!n) { for (const k in P) poe(k === 'rodat' ? 'roda0t' : k + 0, Object.entries(P[k]), ERRO[0], PESO[0], 1); poe('pezinho', Object.entries(pezinho()), ERRO[1], PESO[1], 0); for (const k in c.extra) poe(k, Object.entries(c.extra[k]), ERRO[0], PESO[0], 1); }
   else poe('inteiro' + n, Object.entries(P).flatMap(([k, m]) => Object.entries(m).map(([a, b]) => [a, k === 'roda' ? anda(b, 0, X.rf, X.zf) : k === 'rodat' ? anda(b, 0, X.rt, X.zt) : b])), ERRO[n], PESO[n], 0);

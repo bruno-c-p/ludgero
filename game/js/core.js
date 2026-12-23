@@ -212,5 +212,7 @@ export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * 
 const SL = x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4;
 export const hex = h => [SL((h >> 16 & 255) / 255), SL((h >> 8 & 255) / 255), SL((h & 255) / 255)];
 
+// o que pode atrasar um quadro (resolução nova, malha que chega) se anuncia aqui; ?fps junta com os quadros que travaram
+export const MARCAS = []; export const marca = n => { MARCAS.push([performance.now(), n]); if (MARCAS.length > 40) MARCAS.shift(); };
 // arquivo binário, com ou sem gzip ou aperto por dentro
 export async function gunzip(url, onp) { const b = await abre(url); onp && onp(); return b; }

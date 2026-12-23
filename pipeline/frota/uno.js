@@ -22,7 +22,7 @@ export const C = { caixa: [[-.96, .16, -2.0], [.96, 1.62, 2.05]], cinta: .955, c
   vidros: [{ f: brisa, mat: 'vidroF', beira: [.0125, .0050], folga: .004 }, { f: vigia, beira: [.0125, .0050] }, { f: vD, lado: 1, beira: [.0100, .0042], pilares: [p => Math.max(p[2] < .30 ? 1 : p[1] - 1.090 - (.400 - p[2]) * .1, .345 - p[2])] }, { f: vT, lado: 1, beira: [.0115, .0048] }],
   portas: [[porta], [tampa, .0030], [tanque, .0022], [capo], [paralama]], luzes: [farol, pisca, lant], furos: [grade], furosC: [boca], linhas: [], linhasC: [p => p[2] < 1.5 ? 1 : (Math.abs(p[1] - .452) - .004)],
   faixas: [p => Math.abs(p[0]) < .6 ? 1 : (p[1] - .592) / 4, p => p[2] < 1.4 || p[1] > .5 ? 1 : (p[1] - .452) / 3, p => p[2] < .6 || p[1] < .7 ? 1 : (Math.abs(p[0]) - .446) / 3, p => p[2] > -1.5 || p[1] > .9 ? 1 : Math.max(p[1] - .832, Math.abs(p[0]) - .47) / 2] };
-export const MATERIAIS = { ...M.MATERIAIS, casca: [0x232528, .58, 0, 0, 0], tecido: [0x9a9ca0, .95, 0, 0, 17], tecidoE: [0x36383d, .95, 0, 0, 17], plasticoP: [0x3e4145, .60, 0, 0, 19], plasticoC: [0x3a3c40, .66, 0, 0, 19], painel: [0x33353a, .7, 0, 0, 0], tapete: [0x2a2a2b, 1, 0, 0, 18], roda: [0x9da2a6, .36, .45, .4, 6], vermelhoG: [0x7c0a0c, .18, 0, .4, 3], ambar: [0xc4570a, .18, 0, .4, 4], vermelhoE: [0x8d0a0c, .18, 0, .4, 3], extintor: [0xa8120f, .3, 0, .6, 0] };
+export const MATERIAIS = { ...M.MATERIAIS, casca: [0x232528, .58, 0, 0, 0], tecido: [0x9a9ca0, .95, 0, 0, 17], tecidoE: [0x36383d, .95, 0, 0, 17], plasticoP: [0x3e4145, .60, 0, 0, 19], plasticoC: [0x3a3c40, .66, 0, 0, 19], painel: [0x33353a, .7, 0, 0, 0], tapete: [0x2a2a2b, 1, 0, 0, 18], roda: [0x9da2a6, .36, .45, .4, 6], vermelhoG: [0x4e0507, .16, 0, .4, 3], ambar: [0xc4600a, .18, 0, .4, 4], vermelhoE: [0x8d0a0c, .18, 0, .4, 3], extintor: [0xa8120f, .3, 0, .6, 0] };
 export const ALIVIO = M.ALIVIO;
 export function carro(nivel = 0) {
   const O = new Pc.Obra(), X = M.ferramentas(F, C), c = M.carroceria(O, F, C, nivel, X), { med, fino, R, S } = c, { deLado, deFrente, deTras } = X;
@@ -31,9 +31,9 @@ export function carro(nivel = 0) {
   M.lanterna(O, c, pisca, { resto: 'ambarT', eixo: [0, 1, 0], passo: .0065, onda: .20 });
   M.grade(O, c, grade, { ys: med ? [.604, .625, .646, .667, .688, .709, .730, .751, .772] : [], w: .424, perfil: [[-.0070, -.040], [-.0072, -.012], [-.0050, -.008], [.0045, -.010], [.0068, -.016], [.0068, -.040]], fundo: .046, moldura: .004, colunas: [[-.22, .598, .778], [.22, .598, .778]], pe: .0015 });
   for (const i of med ? [-2, -1, 0, 1, 2] : []) { const l = g.lin(8).map(t => { const y = mix(.601, .774, t), x = -.039 + i * .0407 + (y - .601) * .345, a = S.raio([x, y, 2.75], [0, 0, -1]); return { p: add(a.p, [0, 0, -.004]), n: [0, 0, 1] }; }); O.poe('cromo', g.varre(l, g.retR(.0052, .0035, .0015, 2))); }
-  // traseira: ré e pisca em cima, vermelho embaixo; a peça passa da quina e vira a lateral
+  // traseira, com moldura preta: ré e pisca em cima, vermelho embaixo; a peça passa da quina e vira a lateral
   const dentroR = p => Math.max(Math.abs(p[0]) - .566, .748 - p[1]), dentroA = p => .748 - p[1];
-  M.lanterna(O, c, lant, { partes: [[dentroR, 're', .006], [dentroA, 'ambar', .005]], eixo: [1, 0, 0], passo: .0060, onda: .18, borda: .0042 });
+  M.lanterna(O, c, lant, { partes: [[p => -.0085 - lant(p), 'preto', .001], [p => Math.abs(p[1] - .748) - .0022, 'preto', .003], [dentroR, 're', .006], [dentroA, 'ambar', .005]], eixo: [1, 0, 0], passo: .0060, onda: .18, borda: .0042 });
   if (med) { // calha preta que sobe a coluna e corre o teto até a tampa
     const P = [[.712, 1.022, .546], [.655, 1.160, .398], [.600, 1.290, .258], [.560, 1.378, .165], [.542, 1.420, .095], [.541, 1.440, -.05], [.540, 1.447, -.30], [.525, 1.447, -.60], [.500, 1.436, -1.0], [.486, 1.406, -1.325]];
     for (const s of [1, -1]) { const G = g.curva(P), l = g.lin(R(90)).map(t => { const p = G(t), a = S.raio([s * (p[0] + .3), p[1] + .3, p[2]], [-s * .7071, -.7071, 0]); return { p: a.p, n: a.n }; }); if (s < 0) l.reverse(); O.poe('preto', g.varre(l, [[-.0055, -.004], [-.0055, .0030], [-.0030, .0050], [.0030, .0050], [.0055, .0030], [.0055, -.004]])); }

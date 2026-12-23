@@ -43,7 +43,7 @@ export const tigela = (l, c, d, boca, fundo, n = 8, cx = 2) => { const A = []; f
 // frisos em pé ou deitados na lente: só a normal ondula. eixo: direção em que as ondas se repetem
 export const frisa = (m, eixo, passo, a) => ({ T: m.T, V: m.V.map(v => ({ ...v, n: norm(add(v.n, eixo.map((e, i) => i ? e : e * (Math.sign(v.p[0]) || 1)), a * Math.sin(dot([Math.abs(v.p[0]), v.p[1], v.p[2]], eixo) / passo * 6.283))) })) });
 // ---------- carroceria ----------
-// F: o que forma() devolve. C: { caixa: [a, b], vidros: [{ f, mat, frita, beira, folga, pilares: [f] }], portas: [[f, meia fresta]], luzes: [f], furos: [f], linhas: [f], choque: f, furosC: [f], corC: f ou nada, barriga: f, teto do para-choque: altoC, piso, cinta, frenteI, trasI }
+// F: o que forma() devolve. C: { caixa: [a, b], vidros: [{ f, mat, frita, beira, folga, pilares: [f] }], portas: [[f, meia fresta]], luzes: [f], furos: [f], linhas: [f], partes: [[f, material]] que não são da cor do carro, choque: f, furosC: [f], corC: f ou nada, barriga: f, teto do para-choque: altoC, piso, cinta, frenteI, trasI }
 // Devolve os raios e as peles, para pendurar as peças
 export function ferramentas(F, C) {
   const S = g.implicita(p => F.pele(p, 0)), SC = g.implicita(p => F.pele(p, 1)), SR = g.implicita(p => F.pele(p, C.choque(p) < 0));
@@ -55,7 +55,7 @@ export function carroceria(O, F, C, nivel, X) {
   const casca = (S, alto, L) => { let m = g.pele(S, A0, [B0[0], alto, B0[2]], [.036, .058, .110][nivel]); m = g.refina(m, S, (p, _, l) => l > [.012, .028, .07][nivel] && (L.some(f => Math.abs(f(p)) < l * .6) || faixas.some(f => Math.abs(f(p)) < l * .6)), med ? 3 : 1); if (med) m = g.refina(m, S, (p, _, l, a, b) => l > (fino ? .010 : .024) && dot(a.n, b.n) < (fino ? .9985 : .990), fino ? 2 : 1); m = g.corta(m, S, barriga)[1]; for (const v of m.V) v.c = 0; return m; };
   const inteiro = casca(S, B0[1], linhas), preto0 = g.corta(casca(SC, C.altoC, [C.choque, ...C.furosC, ...arcos, ...(C.corC ? [C.corC] : []), ...(C.linhasC || [])]), SC, C.choque)[0]; let m = g.corta(inteiro, S, p => C.choque(p) + (C.sob ?? .006))[1], pc = preto0;
   for (const f of arcos) { m = g.corta(m, S, f)[1]; pc = g.corta(pc, SC, f)[1]; } if (med) for (const f of C.furosC) pc = g.corta(pc, SC, f)[1]; for (const f of [...vid, ...C.luzes, ...C.furos]) m = g.corta(m, S, f)[1];
-  const vao = (x, f, l) => { const [a, r] = g.corta(x, S, p => f(p) + l); return [a, g.corta(r, S, p => f(p) - l)[1]]; }, pecas = []; let ralo; if (C.ralo) { [ralo, m] = g.corta(m, S, C.ralo); O.poe('preto', g.afunda(ralo, -.006)); }
+  const vao = (x, f, l) => { const [a, r] = g.corta(x, S, p => f(p) + l); return [a, g.corta(r, S, p => f(p) - l)[1]]; }, pecas = []; let ralo; if (C.ralo) { [ralo, m] = g.corta(m, S, C.ralo); O.poe('preto', g.afunda(ralo, -.006)); } for (const [f, mat] of C.partes || []) { let a; [a, m] = g.corta(m, S, f); O.poe(mat, a); }
   if (med) for (const [f, l] of C.portas) { let a; [a, m] = vao(m, f, l || .0026); pecas.push(a); } pecas.push(m);
   for (const p of pecas) { O.poe('pintura', p); if (med) for (const l of g.bordas(p, v => v.c)) O.poe('dobra', g.dobra(l, .0030, .0018)).poe('fundo', g.dobra(desce(l, -.0028), .016, .0019)); }
   if (C.corC) { const [a, b] = g.corta(pc, SC, C.corC); O.poe('pintura', a).poe(C.matC || 'casca', b); } else O.poe(C.matC || 'casca', pc); if (med) O.poe(C.matC || 'casca', g.bordas(pc, v => v.c).map(l => g.dobra(l, C.abaC || .020, .0030)));

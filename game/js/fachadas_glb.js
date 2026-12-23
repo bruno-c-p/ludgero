@@ -10,7 +10,7 @@ function material() {
   N.forEach((n, i) => { c.drawImage(ARQ.img[n], 0, 0); d.set(c.getImageData(0, 0, T, T).data, i * T * T * 4); ARQ.extras[n].camada = i; ARQ.img[n].close(); });
   LM = new THREE.DataArrayTexture(d, T, T, N.length); LM.generateMipmaps = true; LM.minFilter = THREE.LinearMipmapLinearFilter; LM.magFilter = THREE.LinearFilter; LM.anisotropy = 4; LM.needsUpdate = true;
   return std({ roughness: .9, side: THREE.DoubleSide, shadowSide: THREE.BackSide }, { key: 'fachada', u: { tLm: { value: LM } }, vp: 'attribute vec4 aC,aL; varying vec4 vC; varying vec2 vF,vU; flat varying vec2 vK;', vb: 'vC=aC; vF=uv; vU=aL.xy; vK=aL.zw;',
-    fp: 'varying vec4 vC; varying vec2 vF,vU; flat varying vec2 vK; uniform mediump sampler2DArray tLm; vec2 mU=vec2(0.),mV=vec2(0.); float gR=.8,gM=0.; vec3 gE=vec3(0.);',
+    fp: '#define PAREDE_\nvarying vec4 vC; varying vec2 vF,vU; flat varying vec2 vK; uniform mediump sampler2DArray tLm; vec2 mU=vec2(0.),mV=vec2(0.); float gR=.8,gM=0.; vec3 gE=vec3(0.);',
     fc: `int K=int(vK.y+.5); vec3 c=vC.rgb*vC.rgb,lm=texture(tLm,vec3(vU,max(vK.x,0.))).rgb; if(vK.x<-.5) lm=vec3(1.,0.,0.); float ao=vC.a*lm.r,mo=1.; mU=vec2(vF.x,-vF.y);
 vec4 nz=texture2D(uNoise,vec2(vWP.x+vWP.z,vWP.y)*.07),nz2=texture2D(uNoise,vec2(vWP.x-vWP.z,vWP.y)*.41);
 if(K==0){ escR(27,mU); c*=mix(vec3(1.),rel(27),.75)*(.95+.09*nz.r); mV=(mB.xy*2.-1.)*1.1; mo=mix(1.,mB.b,.8); gR=mix(.8,1.,mA.a); }

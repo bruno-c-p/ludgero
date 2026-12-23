@@ -1,0 +1,3 @@
+from rural import *
+S = Sitio(__name__, [[-473.9, -420.6], [-405.8, -584.0], [-325.8, -413.1], [-321.3, -356.5], [-331.4, -345.4]], semente=508, aperta=True)
+TIRA, OBRAS = S.faz()

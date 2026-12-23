@@ -222,8 +222,20 @@ def frente8d(p): # mureta marrom, pórtico com degraus, gramado, parede de cobog
     p.mat('concreto', 0xb9b2a8); [p.cx(12.85, 14.65, -.3, .2 + i * .03, -5.0, -.3 - i * .9, 0, 'b') for i in range(3)]; tapete(p, 15.2, L - .1, -5.8, 0, 'ladrilho', 0x9d9a95, Y + .03, 3); tapete(p, 5.3, 12.8, -5.4, -.1, 'grama', 0xffffff, Y + .1, 2.5); tapete(p, 0, 5.2, -17, -.1, 'grama', 0xffffff, Y, 3); divisa(p, L, 0, -14, 1.5, 0x9c8f84)
     with p.em(mv(3.0, 0, -.9)): # cobogó cinza de 2,5 m
         w, h = 3.3, 2.5; p.mat('borracha', 0x4d4844); p.quad((0, .2, -.1), (w, .2, -.1), (w, h, -.1), (0, h, -.1)); p.quad((w, .2, -.12), (0, .2, -.12), (0, h, -.12), (w, h, -.12)); p.mat('concreto', 0x918579); [p.cx(0, w, y - .035, y + .035, -.2, 0) for y in np.linspace(.2, h, 8)]; [p.cx(x - .035, x + .035, .2, h, -.2, 0, 0, 'cb') for x in np.linspace(.035, w - .035, 10)]; p.cx(0, w, -.4, .2, -.2, 0, 0, 'b'); solido(p, 0, w, -.2, 0, -1, h)
-    planta(p, 'palm', 8.8, -2.4, .3); folhagem(p, 6, 8, -4.6, -4.1, 3, 41, ('azaleia', 'buxinho'), (.6, .8)); [planta(p, 'bana', x, z, s) for x, z, s in ((1.7, -3.2, 1.15), (2.3, -4.2, 1.0), (1.2, -4.6, .9))]; planta(p, 'ligustro', 2.4, -9.6, .8, 1)
+    planta(p, 'palm', 8.8, -2.4, .3); folhagem(p, 6, 8, -4.6, -4.1, 3, 41, ('azaleia', 'buxinho'), (.6, .8)); [planta(p, 'bana', x, z, s) for x, z, s in ((1.3, -1.9, 1.05), (2.3, -2.2, .9))]
     with p.em(mv(.5, 0, -.6)): p.mat('liso', 0x5f6365); [p.cx(x, x + .1, -.4, 4.2, -.1, 0, 0, 'b') for x in (.2, 2.2)]; p.mat('liso', 0xd6d8d6); p.cx(-.2, 2.7, 2.5, 4.3, 0, .06); recado(p, .1, 2.4, 2.8, 4.0, .062, 0xa9b0b4, 3); solido(p, .2, 2.3, -.1, 0, -1, 4.2)
+def ladogermano(p): # e8 e e7 da Germano, na lateral da mesma casa: muro cinza-lilás com cobogó, parede cega de 3 luminárias em moldura de madeira, entrada recuada de porta dupla; frente = Germano, x corre para a XV
+    L = p.L; c = 0x918584; m = 0x957a60; a, b = 12.0, 18.2; H = 4.1; muro_h = 1.0
+    mureta(p, 0, a, muro_h, c, capa=0x857876); n = 16; w = a / n # cobogó em xadrez
+    def g():
+        p.mat('concreto', 0xa39c97); [p.cx(i * w / 4, (i + 1) * w / 4, j * .2, (j + 1) * .2, -.13, -.02, 0, '') for i in range(4) for j in range(6) if (i + j) % 2]; p.cx(0, w, 1.2, 1.26, -.15, 0, 0, 'ed')
+    [p.peca(('cobg',), i * w, muro_h + .045, 0, g) for i in range(n)]; p.mat('concreto', 0x6b6461); p.quad((0, 1.0, -.075), (a, 1.0, -.075), (a, 2.25, -.075), (0, 2.25, -.075)); p.quad((a, 1.0, -.078), (0, 1.0, -.078), (0, 2.25, -.078), (a, 2.25, -.078)); solido(p, 0, a, -.15, 0, -1, 2.25)
+    corpo(p, a, b, -3.0, 0, H, c, suj=.3); p.mat('madeira', m); p.cx(a - .06, b + .06, H, H + .2, -3.05, .22); p.cx(a - .06, a + .16, -.5, H, 0, .22, 0, 'tcb'); p.cx(b - .16, b + .06, -.5, H, 0, .22, 0, 'tcb'); laje(p, a, b, -3, 0, H + .2)
+    for x in (a + 1.5, a + 3.1, a + 4.7): p.mat('liso', 0x1d1e20); p.cx(x - .07, x + .07, 2.05, 2.4, 0, .13); p.mat('luz', 0xffe6b8); p.quad((x - .05, 2.045, .02), (x + .05, 2.045, .02), (x + .05, 2.045, .11), (x - .05, 2.045, .11)) if 0 else None
+    zi = -1.6; e = b + 3.0; corpo(p, b, e, -2.2, zi, 2.95, m, [dict(t='p', x=.75, y=.12, w=1.6, h=2.2, pc=0x6b4128, n=2)], mat='madeira', suj=0); p.mat('madeira', m); p.cx(b, e + .1, 2.95, 3.25, -2.25, .05); p.mat('reboco', c); p.cx(e - .22, e + .1, -.5, 2.95, -.5, .05, 0, 'bc'); p.mat('concreto', 0xb0a99f); p.cx(b, e, -.5, .12, zi, -.05, 0, 'b')
+    p.mat('liso', 0x5a3f2b); p.cx(b - .95, b - .45, .75, 3.55, 0, .05, 0, 't')
+    for i, l in enumerate('ADVOCACIA'): texto(p, l, b - .7, 3.2 - i * .29, .19, .05, 0xc9a45c, e=.01)
+    solido(p, a, b, -3, 0, -1, H); solido(p, b, e, -2.2, zi, -1, 3); solido(p, e - .22, e + .1, -.5, .05, -1, 3); tapete(p, b, L, zi, 1.0, 'concreto', 0xa9a298, .05, 2.5)
 # ---------- lugares ----------
 CZ, CM = 0x827f79, 0x8d877d
 P('calcada e1', 'e', 5.6, 40, 4.45, 3.4, calcada(3.4, 'ladrilho', CZ), cola=1); P('calcada e2', 'e', 40, 67.5, 4.32, 4.1, calcada(4.1, 'ladrilho', CZ), cola=1); P('calcada e3', 'e', 67.5, 88.3, 4.32, 4.1, calcada(4.1, 'concreto', CM, ((3, 5.6, -4.1, -.02, 'concreto', 0x8f897e), (12.5, 14, -2, -.02, 'concreto', 0xaba598)), 0), cola=1); P('calcada e4', 'e', 88.3, 133, 4.32, 4.1, calcada(4.1, 'ladrilho', CZ), cola=1); P('calcada e5', 'e', 133, 163, 4.32, 4.1, calcada(4.1, 'concreto', CM, tuple((k, k + .05, -4.05, -.05, 'concreto', 0x7d776c) for k in range(3, 29, 3)), 0), cola=1)
@@ -235,4 +247,4 @@ P('frente 2', 'd', 9.6, 24, 8.35, 3.4, frente2, cola=1); P('patio caminhao', 'd'
 P('maquinas', 'd', 58.8, 87, 8.35, 22.8, maquinas, cola=1); P('galpao', 'd', 59.2, 84, 31.6, 6.6, galpao); P('estande', 'd', 87.1, 96, 8.35, 4.4, estande); P('canteiro', 'd', 96, 132, 8.35, 21, canteiro_, cola=1)
 P('casa 7d', 'd', 133.6, 143.4, 14.0, 11.6, casa7d); P('frente 7d', 'd', 132.1, 144, 8.35, 6, frente7d, cola=1); P('moderna', 'd', 144.9, 158, 14.2, 11.8, moderna); P('frente 8d', 'd', 144.1, 163, 8.35, 17, frente8d, cola=1)
 OBRAS = R.obras; q = lambda s, o: [round(float(v), 3) for v in R.A + R.d * s + R.n * o]
-OBRAS.append(dict(nome='empena', a=q(90.62, -9.4), b=q(90.62, -29.9), L=20.5, D=.1, fn=empena))
+OBRAS.append(dict(nome='lado germano', a=q(161.6, -32.4), b=q(161.6, -8.6), L=23.8, D=4, fn=ladogermano, cola=1)); OBRAS.append(dict(nome='empena', a=q(90.62, -9.4), b=q(90.62, -29.9), L=20.5, D=.1, fn=empena))

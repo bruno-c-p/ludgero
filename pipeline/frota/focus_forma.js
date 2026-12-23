@@ -18,7 +18,7 @@ export const recuoBrisa = x => .27 * x * x, recuoFrente = x => .30 * x * x + .42
 // junta de cima dos para-choques: na frente sobe da caixa de roda até o farol; atrás corre reta na lateral e desce um degrau debaixo da tampa
 export const linhaF = z => mix(.618, .697, suave(1.48, 1.72, z)) + .032 * suave(1.80, 1.88, z), linhaT = (x, z) => mix(mix(.600, .708, suave(-1.57, -1.72, z)), .667, suave(.668, .628, Math.abs(x)));
 // relevo da tampa de trás: rebaixo da placa e o friso em cima dele; maçanetas: [z, y]
-const sim = P => [...P, ...P.slice().reverse().map(p => [-p[0], p[1]])], trapezio = poli(sim([[.465, .885], [.462, .868], [.335, .734], [.280, .718]]), .02);
+const sim = P => [...P, ...P.slice().reverse().map(p => [-p[0], p[1]])], trapezio = poli(sim([[.450, .900], [.446, .868], [.330, .734], [.280, .718]]), .02);
 export const friso = poli(sim([[.512, .925], [.474, .869]]), .004), rebaixo = p => p[2] < -1.8 ? Math.max(trapezio(p[0], p[1]), p[1] - .869) : 1, MACANETA = [[-.115, .832], [-1.065, .872]];
 export const vincoX = z => mix(.60, .40, suave(1.05, 2.00, z)); // ressalto do capô: uma linha de cada lado, fechando para a grade
 export const OMBRO = z => .845 + .028 * suave(.6, -1.8, z); // vinco que passa pelas maçanetas
@@ -33,7 +33,7 @@ function pele(p, choque) {
   let f = smax(smin(baixo, cima, .035), R, mix(.12, .060, cab)); f = smax(f, L, mix(z > 0 ? .11 : .085, z > 0 ? .085 : .11, suave(.95, 1.10, y)));
   // para-choque de trás: degrau de um palmo para fora, com a borda de cima arredondada
   if (choque) f -= .070 * suave(-1.72, -2.00, z) * suave(.002, .085, linhaT(x, z) - y) * suave(.0, .12, y - .10) - .030 * suave(.44, .28, y) * suave(-1.8, -2.0, z);
-  else if (z < -1.8 && y > .69) f += .024 * suave(.004, -.020, rebaixo(p)) + .021 * Math.exp(-(((y - .955) / .022) ** 2)) * suave(.60, .36, x) - .012 * suave(.006, -.010, friso(p[0], y));
+  else if (z < -1.8 && y > .69) f += .024 * suave(.004, -.020, rebaixo(p)) * suave(.872, .850, y) + .021 * Math.exp(-(((y - .955) / .022) ** 2)) * suave(.60, .36, x) - .012 * suave(.006, -.010, friso(p[0], y));
   if (choque) f += .012 * suave(.512, .478, y) * suave(-1.75, -1.98, z) - .010 * suave(.330, .290, y) * suave(1.50, 1.66, z);
   if (x > .6) for (const [a, b] of MACANETA) { const d = Math.hypot(z - a, y - b + .004) / .058; if (d < 1.4) f += .014 * suave(1.05, .35, d); }
   // para-lamas estufados em volta das rodas, com a quina do lado de fora, e soleira

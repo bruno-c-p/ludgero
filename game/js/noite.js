@@ -43,7 +43,7 @@ function farois(cam) {
   for (let k = 0; k < NF; k++) {
     const r = rank[k]; if (!r) { if (k < n) A[k].w = 0; continue; } const [, v, s, c, on] = r, fu = v.S.wb && !v.moto, y = v.y + (v.moto ? .8 : .66), t = Math.sin(v.pitch), h = Math.cos(v.pitch);
     if (k < n) { A[k].set(v.x + s * (v.hz - .1), y + t * v.hz, v.z + c * (v.hz - .1), on * (v.moto ? .6 : 1)); D[k].set(s * h, t, c * h, 2 * v.hz); }
-    const l = v.moto ? 0 : fu ? .555 : v.hx * .6; for (const f of v.moto ? [0] : [-l, l]) for (const e of [1, -1]) { const L = e > 0 ? v.S.farol : v.S.lanterna, z = L ? L[1] : e > 0 && fu ? 1.80 : (v.hz - .05) * e; P.setXYZ(i, v.x + s * z + c * f, (L ? v.y + L[0] : y + (e < 0 ? .1 : 0)) + t * z, v.z + c * z - s * f); e > 0 ? C.setXYZW(i, on * 1.5, on * 1.35, on * 1.05, 1.5) : C.setXYZW(i, on * .55, on * .03, on * .015, .8); S.setXYZ(i, s * e, 0, c * e); i++; }
+    const l = v.moto ? 0 : fu ? .555 : v.hx * .6; for (const lado of v.moto ? [0] : [-1, 1]) for (const e of [1, -1]) { const L = e > 0 ? v.S.farol : v.S.lanterna, f = lado * (L?.[2] ?? l), z = L ? L[1] : e > 0 && fu ? 1.80 : (v.hz - .05) * e; P.setXYZ(i, v.x + s * z + c * f, (L ? v.y + L[0] : y + (e < 0 ? .1 : 0)) + t * z, v.z + c * z - s * f); e > 0 ? C.setXYZW(i, on * 1.5, on * 1.35, on * 1.05, 1.5) : C.setXYZW(i, on * .55, on * .03, on * .015, .8); S.setXYZ(i, s * e, 0, c * e); i++; }
   }
   for (const a of [P, C, S]) { a.clearUpdateRanges(); a.addUpdateRange(dyn * a.itemSize, (NF * 6) * a.itemSize); a.needsUpdate = true; } g.setDrawRange(0, i);
 }

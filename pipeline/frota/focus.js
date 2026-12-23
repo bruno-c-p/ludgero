@@ -39,7 +39,7 @@ const deLado = (z, y, s = 1) => SR.raio([s * 1.2, y, z], [-s, 0, 0]), deFrente =
 
 // acabamentos que só o Focus usa
 export const MATERIAIS = { lenteC: [0xffffff, .04, 0, 1, 0, .10], fundoF: [0x9a9ea3, .18, 1, 0, 0], ambarF: [0xd9780c, .2, 0, 1, 4], fundoE: [0x3c4045, .3, .7, 0, 0], piscaT: [0xc9cdd1, .12, .8, 1, 4], vermelhoF: [0x5c0606, .22, .3, 1, 3], folga: [0x08080a, 1, 0, 0, 0], azul: [0x12234f, .25, .3, 1, 0], prata: [0x9fa2a6, .34, .6, .6, 0], tecido: [0x2b2d31, .92, 0, 0, 0], forroC: [0x918e87, .95, 0, 0, 0] };
-export const ALIVIO = { solta: 1, erro: [.0005, .0024, .0095], peso: [.02, .014, .012], lataria: [[.0012, 1], [.0034, 1]] }; // ver alivia() em assa.js
+export const ALIVIO = { solta: 1, erro: [.0005, .0024, .0095], peso: [.02, .014, .012], lisa: Object.fromEntries(['pintura', 'cromo', 'azul', 'refletor'].map(k => [k, [[.0012, 1], [.0034, 1]]])) }; // ver alivia() em assa.js
 export function carro(nivel = 0) {
   const k = [1, .5, .2][nivel], O = new Pc.Obra(), R = n => Math.max(4, Math.round(n * k)), fino = nivel === 0, med = nivel < 2;
   const vidros = [brisa, vigia, vPorta, vPortaT, vTras], furos = [brisa, vigia, janela], luzes = [farol, lanterna], linhas = med ? [...vidros, janela, porta, portaT, capo, tampa, tanque, ...luzes, miolo, grade, cromado, choque, ...arcos, ...GROSSO] : [...vidros, janela, ...luzes, grade, ...arcos];

@@ -6,7 +6,8 @@ RAIZ=Path(__file__).resolve().parent.parent
 class Q(http.server.SimpleHTTPRequestHandler):
   def log_message(s,*a): pass
 S=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory=RAIZ/'game')); threading.Thread(target=S.serve_forever,daemon=True).start()
-pronto=[]; out=sys.argv[1]; js=[(RAIZ/'tests/bot.js').read_text()+';T.resume();T.run(.2);return 1']+open(sys.argv[2]).read().split('\n---\n'); W,H=(int(sys.argv[3]),int(sys.argv[4])) if len(sys.argv)>3 else (1000,560)
+cena=open(sys.argv[2]).read().replace('//PISTA',(RAIZ/'tests/cenarios/fisica.js').read_text().split('\n---\n')[0]) # //PISTA: a pista de provas de fisica.js
+pronto=[]; out=sys.argv[1]; js=[(RAIZ/'tests/bot.js').read_text()+';T.resume();T.run(.2);return 1']+cena.split('\n---\n'); W,H=(int(sys.argv[3]),int(sys.argv[4])) if len(sys.argv)>3 else (1000,560)
 with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME'),args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']); g=b.new_page(viewport=dict(width=W,height=H))
   g.on('console',lambda m:None if 'ReadPixels' in m.text or '404' in m.text else print('>',m.text[:900])); g.on('pageerror',lambda e:(print('ERR',str(e)[:900],flush=True),pronto or os._exit(3)))

@@ -3,7 +3,7 @@
 //   Frota.pede('gol', 1)                         baixa já, na frente da fila (o jogador vai ver de perto); a promessa cumpre quando o modelo está na cena
 //   const m = Frota.mkCarro('gol', cor, semente);  mesmo formato que mkCar devolve: { g, body, wheels, u, S, mats, perto, seat, hx, hz, h }
 //   o que a lataria reflete está em rua.js
-import { THREE, U, hook } from '../core.js'; import { FROTA } from './catalogo.js'; import { vulto, vazia } from './vulto.js'; import { comRua, BRILHO } from './rua.js';
+import { THREE, U, hook, gunzip } from '../core.js'; import { FROTA } from './catalogo.js'; import { vulto, vazia } from './vulto.js'; import { comRua, BRILHO } from './rua.js';
 export { FROTA, daRua, eMoto } from './catalogo.js';
 export const NIVEL = { detalhe: 7, rua: 27, longe: 70 }; // metros em que cada malha cede a vez à mais leve
 const VP = 'attribute vec4 aP; varying vec4 vP; varying vec3 vCar; varying vec4 vCor;', VB = 'vP=aP; vCar=position; vCor=aCor;';
@@ -88,7 +88,7 @@ async function traz(v, severo) {
   for (let n = 0; ; n++) try { await baixa(v.nome); PRONTO.add(v.nome); v.ok(); return; } catch (e) { if (severo) { delete VEM[v.nome]; v.erro(e); return; } console.warn('frota: ' + e.message); if (n > 5) { delete VEM[v.nome]; v.ok(); return; } await dorme(3000 * 2 ** n); }
 }
 async function baixa(nome) {
-  const url = new URL(`../../data/frota/${nome}.bin`, import.meta.url), r = await fetch(url); if (!r.ok) throw Error(nome + '.bin: ' + r.status); const z = await r.arrayBuffer(), gz = new Uint8Array(z, 0, 2), b = gz[0] === 31 && gz[1] === 139 ? await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : z, n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, A = [];
+  const url = new URL(`../../data/frota/${nome}.bin`, import.meta.url), b = (await gunzip(url)).buffer, n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, A = [];
   const at = (a, t) => new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(a, 4), t, 0, true);
   for (const q of J.pecas) {
     const g = new THREE.BufferGeometry(), P = new Int16Array(b, o + q.p, q.n * 4);

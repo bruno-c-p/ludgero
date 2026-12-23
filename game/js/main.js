@@ -5,7 +5,8 @@ import { noite } from './noite.js'; import { Cabine, primeiro } from './cabine.j
 const { W, H, surf, rayBlocked, ground, riverY } = WW, $ = i => document.getElementById(i);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('gtasl_' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('gtasl_' + k, JSON.stringify(v)); } catch { } } };
 const qs = new URLSearchParams(location.search), opt = { q: 1, sens: 1, vol: 1, inv: 0, ...store.get('opt', {}) }; if (qs.has('q')) opt.q = +qs.get('q'); let Q = clamp(opt.q | 0, 0, 2); const TEST = qs.has('test'), MEDIR = qs.has('medir'), CARGA = []; setAniso([2, 6, 12][Q]);
-const I = G.I = { mx: 0, mz: 0, yaw: 2.4, pitch: -.12, run: 0, jump: 0, down: 0, aim: 0, fire: 0, kick: 0 }; const keys = {}, ritmo = G.ritmo = new Ritmo(); let state = 'load', R, sc, cam, sky, veg, post, life, P, dist = 5, camMode = 0, lastMouse = 0, seq = '';
+const I = G.I = { mx: 0, mz: 0, yaw: 2.4, pitch: -.12, run: 0, jump: 0, down: 0, aim: 0, fire: 0, kick: 0 }; const keys = {}, ritmo = G.ritmo = new Ritmo(); if (qs.has('res')) { ritmo.escala = clamp(+qs.get('res') || 1, .3, 1); ritmo.fixa = 1; } // ?res=0.6 trava a resolução, para medir
+let state = 'load', R, sc, cam, sky, veg, post, life, P, dist = 5, camMode = 0, lastMouse = 0, seq = '';
 const fail = t => { $('load').textContent = t; $('bar').style.display = 'none'; };
 async function boot() {
   try { R = new THREE.WebGLRenderer({ antialias: false, reversedDepthBuffer: true, powerPreference: 'high-performance', preserveDrawingBuffer: TEST }); } catch (e) { fail('Teu navegador não liberou WebGL 2. Tenta no Chrome ou no Edge com aceleração de hardware ligada.'); return; }

@@ -59,6 +59,9 @@
 - Câmera de dentro do carro, na tecla C depois da câmera do capô. No Fusca, no Gol, no Peugeot 307, no Focus, no Onix e na Hilux as mãos giram com o volante, o painel funciona e acende à noite, os retrovisores mostram a rua, o limpador liga na chuva e as gotas escorrem no vidro. O mouse olha para os lados e para trás, e o carona também usa. Em moto e bicicleta, a terceira câmera agora mostra o guidão e as mãos.
 
 **Cidade**
+- Ruas macias: o perfil de todas as ruas da cidade e do interior foi refeito junto. Sumiram as quebras secas nas subidas, nos cruzamentos e nas emendas, e as ladeiras de verdade continuam. A rua lateral sai no plano da principal antes de pegar a própria ladeira.
+- Pontes: a rua chega reta no tabuleiro, sem afundar no barranco, e o asfalto da ponte é o mesmo da rua. A Adolfo Schlickmann ganhou o SC-108 pintado no chão.
+- Rua com relevo pequeno: caimento para o meio-fio, remendo, buraco, tampa de poço, lajota afundada e trilho de roda na terra. O carro sente na suspensão e um pouco no volante, e a água da chuva empoça nas baixadas.
 - A área rural inteira foi refeita: casas de madeira e de alvenaria, aviários com silo, paióis, barracões, cercas, pomares e hortas no lugar das caixas lisas. O Google não mostra esses sítios, então o desenho é deduzido do contorno do mapa e do que é comum na região.
 - Saíram as caixas lisas que ainda sobravam na cidade: galpões grandes, casas coladas na rua e prédios antigos escondidos embaixo dos novos.
 - O trânsito não acelera mais antes de acabar a curva, nem fica dando voltas no mesmo ponto: para de raspar na esquina da Padre Auling e na curva da Francisco Niehues.

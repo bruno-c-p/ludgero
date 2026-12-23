@@ -7,7 +7,7 @@
 - Carro novo: Sandero Stepway 2010, 1.6 de tração dianteira, desenhado em cima de fotos do carro real, com interior, quatro lugares, som próprio e oito cores. Fica estacionado perto da praça, anda no trânsito e vem com o código SANDERO. Passa em guia e terra sem sofrer, mas deita muito na curva.
 
 **Câmera**
-- Câmera de dentro do carro, na tecla C depois da câmera do capô. No Fusca e no Gol as mãos giram com o volante, o painel funciona e acende à noite, os retrovisores mostram a rua, o limpador liga na chuva e as gotas escorrem no vidro. O mouse olha para os lados e para trás, e o carona também usa. Em moto e bicicleta, a terceira câmera agora mostra o guidão e as mãos.
+- Câmera de dentro do carro, na tecla C depois da câmera do capô. No Fusca, no Gol e no Peugeot 307 as mãos giram com o volante, o painel funciona e acende à noite, os retrovisores mostram a rua, o limpador liga na chuva e as gotas escorrem no vidro. O mouse olha para os lados e para trás, e o carona também usa. Em moto e bicicleta, a terceira câmera agora mostra o guidão e as mãos.
 
 ## 0.4.0 (22/12/2026)
 

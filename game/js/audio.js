@@ -93,7 +93,7 @@ class Leito {
 }
 
 // ---------- veículos ----------
-const GIRO = { fusca: [850, 4500, .8], gol: [850, 6200, .7], moto: [1400, 8000, .5], grande: [650, 2600, .7] };   // [lenta, corte de giro, volume]
+const GIRO = { fusca: [850, 4500, .8], gol: [850, 6200, .7], sandero: [780, 6400, .66], moto: [1400, 8000, .5], grande: [650, 2600, .7] };   // [lenta, corte de giro, volume]
 const tipoDe = v => !v || v.dmg >= 1 || v.bici ? null : FROTA[v.kind]?.som || (v.moto ? 'moto' : v.big ? 'grande' : 'fusca');
 // quanto a boca abre a cada 20 ms: o volume da própria gravação, medido uma vez por frase. Devolve uma função que diz o valor de agora, de 0 a 1, ou -1 quando acabou
 function boca(b, fim) {

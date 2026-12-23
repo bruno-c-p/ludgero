@@ -26,11 +26,13 @@ export const H21 = 'float h21v(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(
 const DUAS = new URLSearchParams(location.search).get('previa') !== '0', INV = s => { s.vertexShader = 'invariant gl_Position;\n' + s.vertexShader; }, junto = (m, f, vez) => { const a = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { a(s, r); f(s); }; m.vez = vez; return m; }; // vez: a ordem de lote.js
 export function folha2(p, o) {
   if (!DUAS) return folha(p, o); const { alphaToCoverage, ...q } = p, m = junto(folha({ ...q, depthFunc: THREE.EqualDepth, depthWrite: false }, { ...o, key: o.key + '_2' }), s => { INV(s); s.fragmentShader = s.fragmentShader.replaceAll('discard;', ';'); }, 7);
-  m.previa = junto(folha({ ...p, colorWrite: false }, { ...o, key: o.key + '_1', fc: o.fc + '\ngl_FragColor=vec4(0.,0.,0.,diffuseColor.a); return;' }), INV, 6); return m;
+  let solo; m.solo = () => solo ||= folha(p, o); m.previa = junto(folha({ ...p, colorWrite: false }, { ...o, key: o.key + '_1', fc: o.fc + '\ngl_FragColor=vec4(0.,0.,0.,diffuseColor.a); return;' }), INV, 6); return m;
 }
+// troca(false) volta à passada única com o jogo aberto, para medir. Fora disso é sempre a mesma coisa
+const PARES = []; export const PREVIA = { liga: true, troca(v) { if (this.liga === v) return; this.liga = v; for (const [o, m, s] of PARES) o.material = v ? m : s(); } };
 const NADA = new THREE.MeshBasicMaterial({ visible: false });
 export function previa(o) {
   const L = Array.isArray(o.material) ? o.material : null, mat = L ? L.map(m => m.previa || NADA) : o.material.previa; if (!mat || L && !L.some(m => m.previa)) return null;
   const p = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, mat, 0) : new THREE.Mesh(o.geometry, mat); if (o.isInstancedMesh) { p.instanceMatrix = o.instanceMatrix; Object.defineProperty(p, 'count', { get: () => o.count, set() { } }); }
-  Object.defineProperty(p, 'visible', { get: () => o.visible, set() { } }); p.fonte = o; if (o.grupos) { p.onBeforeRender = o.onBeforeRender; p.onAfterRender = o.onAfterRender; } p.frustumCulled = o.frustumCulled; p.matrixAutoUpdate = false; p.renderOrder = o.renderOrder; return p;
+  Object.defineProperty(p, 'visible', { get: () => o.visible && PREVIA.liga, set() { } }); const M = o.material, um = m => m.solo ? m.solo() : m; let S; PARES.push([o, M, () => S ||= L ? M.map(um) : um(M)]); p.fonte = o; if (o.grupos) { p.onBeforeRender = o.onBeforeRender; p.onAfterRender = o.onAfterRender; } p.frustumCulled = o.frustumCulled; p.matrixAutoUpdate = false; p.renderOrder = o.renderOrder; return p;
 }

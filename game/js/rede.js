@@ -83,7 +83,7 @@ export const rede = {
   limpa() { G.P.carona && G.P.exit(1); for (const a of this.amigos.values()) a.remove(); this.ev = []; this.amigos.clear(); for (const v of this.frota.values()) { deOutro(v, 0); v.nid = 0; if (!v.fix) v.keep = 0; } this.frota.clear(); vivos.limpa(); G.amigos = []; this.lista(); },
 
   ola(m) {
-    this.eu = m.i; for (const g of m.g) { const a = new Amigo(g); this.amigos.set(g.i, a); if (g.p) a.chega(0, g.p); } for (const c of m.c) this.carro(c.slice(0, 20), c[20], 0); this.ceu(m.h, m.ch, m.ha); vivos.ola(m.vs);
+    this.eu = m.i; for (const g of m.g) { const a = new Amigo(g); this.amigos.set(g.i, a); if (g.p) a.chega(0, g.p); } for (const c of m.c) this.carro(c.slice(0, 21), c[21], 0); this.ceu(m.h, m.ch, m.ha); vivos.ola(m.vs);
     if (this.novo) { this.novo = 0; this.nasce(); } this.ult = ''; this.foi = 0; this.lista(); this.mudou?.();
   },
   nasce() { // perto de quem já está na sala; sozinho, na praça
@@ -99,7 +99,7 @@ export const rede = {
       case 'e': if (!a) return; for (const c of m.c) this.carro(c, m.i, m.ms); if (m.v) vivos.chega(m.i, m.ms, m.v); if (m.r) vivos.some(m.r); if (m.p) a.chega(m.ms, m.p, m.u); return; case 'vs': for (const [d, v] of m.vs) vivos.recebe(d, 0, v); return;
       case 'dono': vivos.dono(m.i, m.ids); return; case 'some': vivos.some(m.ids); return; case 'pf': vivos.apanha(m); return; case 'acordou': vivos.acordou(); return;
       case 'chega': { const n = new Amigo(m); this.amigos.set(m.i, n); this.aviso(`${m.n} entrou`); this.ult = ''; this.foi = 0; this.lista(); this.mudou?.(); return; }
-      case 'tchau': if (!a) return; if (P.carona && P.carona.v.drv === a) P.exit(1); a.remove(); this.amigos.delete(m.i); for (const v of this.frota.values()) if (v.dono === m.i) { v.dono = 0; if (v.fila?.q.length) { const u = v.fila.q.at(-1).a.slice(); u[6] = u[7] = u[8] = u[12] = u[13] = 0; v.fila.q = [{ ms: 0, a: u }]; } } this.aviso(`${a.nome} saiu`); this.lista(); this.mudou?.(); return;
+      case 'tchau': if (!a) return; if (P.carona && P.carona.v.drv === a) P.exit(1); a.remove(); this.amigos.delete(m.i); for (const v of this.frota.values()) if (v.dono === m.i) { v.dono = 0; if (v.fila?.q.length) { const u = v.fila.q.at(-1).a.slice(); u[6] = u[7] = u[8] = u[12] = u[13] = u[14] = 0; v.fila.q = [{ ms: 0, a: u }]; } } this.aviso(`${a.nome} saiu`); this.lista(); this.mudou?.(); return;
       case 'h': if (!a || P.dead || G.pausado?.()) return; this.bateu = m.i; this.bateuEm = agora(); if (!P.car && !P.carona) { P.vx += m.x; P.vz += m.z; } P.hurt(m.d); sfx.punch(); return;
       case 'd': { const v = this.frota.get(m.id) || vivos.obj(m.id); if (v && !v.remoto) v.hurt(m.d); return; }
       case 'bt': this.empurrao(m); return;
@@ -107,7 +107,7 @@ export const rede = {
       case 'k': if (a) this.aviso(m.por && m.por !== m.i ? `${this.nomeDe(m.por)} derrubou ${a.nome}` : `${a.nome} se lascou`); return;
       case 'b': { const v = this.frota.get(m.id); if (v) { if (P.carona?.v === v) { P.exit(1); P.hurt(70); } else if (Math.hypot(v.x - P.pos[0], v.z - P.pos[2]) > 150) return; this.boom(v); } return; }
       case 'x': { const v = this.frota.get(m.id); if (!v) return; this.solta(v); if (P.carona?.v === v) P.exit(1); if (v.fix) return; if (v === P.car || P.enter?.v === v) { v.keep = 0; return; } v.remove(); return; }
-      case 'n': { const v = this.frota.get(m.id); if (v && P.car === v) { P.exit(1); ui.toast('Pegaram esse antes de ti.'); } this.carro(m.c.slice(0, 20), m.c[20], 0, 1); return; }
+      case 'n': { const v = this.frota.get(m.id); if (v && P.car === v) { P.exit(1); ui.toast('Pegaram esse antes de ti.'); } this.carro(m.c.slice(0, 21), m.c[21], 0, 1); return; }
       case 'm': this.ceu(m.h, m.c); return;
     }
   },
@@ -116,7 +116,7 @@ export const rede = {
   carro(c, dono, ms, forca) {
     const [id, tipo, cor, dirige] = c; let v = this.frota.get(id); if (v && !forca && v === G.P.car) return; // quem decide disputa é o servidor
     if (!v) { v = vivos.solta(id) || (id.startsWith('f-') ? G.cars.find(q => q.fix === id.slice(2) && !q.gone) : null); if (!v) { v = new Veh(tipo, c[5], c[7], c[8], cor ?? undefined); if (tipo === 'pm') v.siren = 0; } if (v === G.P.car) { G.P.exit(1); } v.nid = id; v.keep = 1; v.pk = 0; this.frota.set(id, v); }
-    if (id.startsWith('k-')) window.LIFE.vazia.set(+id.slice(2), G.time + 600); deOutro(v, 1); if (v.dono !== dono) { v.dono = dono; v.fila.q.length = 0; v.fila.off = null; } v.marcas = c[17]; if (!dirige && v.drv instanceof Amigo) v.drv.desce(); chegaCarro(v, ms, [...c.slice(5, 17), c[18], c[19]]);
+    if (id.startsWith('k-')) window.LIFE.vazia.set(+id.slice(2), G.time + 600); deOutro(v, 1); if (v.dono !== dono) { v.dono = dono; v.fila.q.length = 0; v.fila.off = null; } v.marcas = c[17]; if (!dirige && v.drv instanceof Amigo) v.drv.desce(); chegaCarro(v, ms, [...c.slice(5, 17), c[18], c[19], c[20]]);
   },
   // passa a ser meu: entrei nele ou estou encostando nele com o meu
   assume(v, id) { deOutro(v, 0); v.ai = null; if (id && v.nid !== id) { const velho = this.frota.get(id); if (velho && velho !== v) this.solta(velho); v.nid = id; this.frota.set(id, v); } v.dono = this.eu; v.keep = 1; v.pk = 0; v.toma = 1; v.ultc = ''; },
@@ -151,8 +151,8 @@ export const rede = {
     const h = this.pe; if (u.id !== h.id || u.f !== this.mao()) return true; const e = reto(u.a, u.w, (t - u.ms) / 1000); return Math.hypot(e[0] - h.a[0], e[2] - h.a[2]) > tol + .03 || Math.abs(e[1] - h.a[1]) > .11 + tol || Math.abs(wrapA(u.yaw - (h.id ? P.em.yaw : P.yaw))) > .25 + D * .0015 || u.st === 'aim' && Math.abs(u.mira - G.I.pitch) > .08;
   },
   fugiu(v, t, tol) {
-    const u = v.foi; if (!u) return true; const a = u.a, V = Math.hypot(a[6], a[8]), T = V < .35 ? 0 : Math.min((t - u.ms) / 1000, PREV), w = giroDe(a, V), e = adiante(a, w, a[13], T);
-    return Math.hypot(e[0] - v.x, e[1] - v.z) > tol || Math.abs(wrapA(a[3] + w * T - v.yaw)) > .02 + tol * .05 || Math.hypot(e[2] - v.vx, e[3] - v.vz) > .3 + tol * 2 || Math.abs(a[9] - v.steer) > .6 || Math.abs(a[4] - v.pitch) > .08 || Math.abs(wrapA(a[5] - v.roll)) > .12 || v.air && Math.abs(a[1] - v.y) > tol * 3;
+    const u = v.foi; if (!u) return true; const a = u.a, V = Math.hypot(a[6], a[8]), T = V < .35 ? 0 : Math.min((t - u.ms) / 1000, PREV), w = giroDe(a, V), e = adiante(a, giroDe(a, V, 14), a[13], T);
+    return Math.hypot(e[0] - v.x, e[1] - v.z) > tol || Math.abs(wrapA(a[3] + w * T - v.yaw)) > .02 + tol * .05 || Math.hypot(e[2] - v.vx, e[3] - v.vz) > .2 + tol * 2 || Math.abs(a[9] - v.steer) > .6 || Math.abs(a[4] - v.pitch) > .08 || Math.abs(wrapA(a[5] - v.roll)) > .12 || v.air && Math.abs(a[1] - v.y) > tol * 3;
   },
   pose() { const P = G.P, st = P.dead ? 'down' : P.enter ? 'walk' : P.car || P.carona ? 'sit' : P.st; return st in POSE ? st : 'idle'; },
   mao: () => (G.P.gun.visible ? 1 : 0) | (G.P.h.punch > .45 ? 2 : 0),

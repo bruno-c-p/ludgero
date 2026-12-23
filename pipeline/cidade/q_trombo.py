@@ -328,7 +328,7 @@ def passeio(l, a, b, o, mt, c, faixa=1):
         def f(p, D=D, u=u): tapete(p, 0, p.L, -D, 0, mt, c, .178, 2.5); faixa and tapete(p, 0, p.L, -D * .5 - .2, -D * .5 + .2, 'ladrilho', 0x96564c, .186, 2.5)
         P(f'passeio {l}{int(u)}', l, u, v, m, D, f, cola=1)
 # ---------- lugares ----------
-P('predio e4', 'e', 62.4, 73.6, 25.2, 10.5, predioe4); P('muro e4', 'e', 62.0, 79.0, 14.05, 9, alto(muroe4), cola=1); P('casa branca', 'e', 81.0, 100.6, 36.4, 9.8, casabranca); P('muro e5', 'e', 79.0, 104.3, 14.15, 19, alto(muroe5), cola=1)
+P('predio e4', 'e', 62.4, 73.6, 25.2, 10.5, predioe4); P('muro e4', 'e', 62.0, 79.0, 14.05, 9, alto(muroe4), cola=1); P('casa branca', 'e', 81.0, 100.6, 24.6, 9.8, casabranca); P('muro e5', 'e', 79.0, 104.3, 14.15, 19, alto(muroe5), cola=1)
 P('muro e6', 'e', 117.4, 149.0, 14.35, 20, alto(muroe6), cola=1); P('casa e6', 'e', 134, 143.5, 36.5, 7.5, casae6); P('casa e7', 'e', 150.6, 161.6, 19.4, 13, casae7); P('frente e7', 'e', 149.2, 163.2, 14.35, 20, alto(frentee7), cola=1); P('terreno e8', 'e', 163.4, 179.6, 14.4, 22, alto(terrenoe8), cola=1)
 P('casa e9', 'e', 194.4, 206.4, 18.6, 15, casae9); P('frente e9', 'e', 193.4, 207.3, 13.95, 20, alto(frentee9), cola=1); P('predio 4', 'e', 194.6, 205.8, 37.6, 10.4, predio4)
 P('samae a', 'e', 207.4, 222.4, 14.0, 20, samaea); P('samae b', 'e', 222.4, 240.95, 14.0, 22, samaeb); P('samae c', 'e', 240.95, 252.6, 14.0, 15, samaec); P('piso samae', 'e', 207.5, 252.5, 13.75, 4, pisosamae, cola=1)

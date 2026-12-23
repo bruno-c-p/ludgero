@@ -1,4 +1,4 @@
-// Oficina: o que todo carro feito por molde_forma.js usa para virar malha. Cada carro traz os riscos dele (vidro, porta, farol, grade) e chama as peças daqui.
+// Oficina: o que todo carro feito por oficina_forma.js usa para virar malha. Cada carro traz os riscos dele (vidro, porta, farol, grade) e chama as peças daqui.
 // oficina(F, nivel) devolve as ferramentas já presas à pele F.S e à densidade do nível (0 perto, 1 na rua, 2 longe). O.poe(material, malha) junta tudo.
 import * as g from './geo.js'; import * as Pc from './pecas.js';
 const { add, sub, mul, norm, cross, dot, mix, mix3, suave, clamp } = g;

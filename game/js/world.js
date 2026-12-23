@@ -72,7 +72,7 @@ import { texPiso, campo, donos, acesso, rebaixo, refina, fura, calcada, meioFio,
 // pátios e calçamento em volta dos prédios da cidade: 0 = terra/grama, 255 = piso
 const fra = v => v - Math.floor(v), hs = (x, y) => { let a = fra(x * .1031), b = fra(y * .1031), c = a; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); return fra((a + b + 2 * d) * (c + d)); }; // igual ao hs() do shader
 function lotes(sa, sm) {
-  const n = 4096, k = n / 4600, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#000'; g.fillRect(0, 0, n, n); g.scale(k, k); g.translate(2600, 1700); g.lineJoin = 'round'; g.fillStyle = g.strokeStyle = '#fff';
+  const n = 4096, k = n / 4600, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#000'; g.fillRect(0, 0, n, n); g.scale(k, k); g.translate(2600, 1700); g.lineJoin = 'miter'; g.miterLimit = 1.6; /* piso em volta da casa tem canto, não é mancha */ g.fillStyle = g.strokeStyle = '#fff';
   for (const [t, , den, [x, z], ang, hx, hz, rect, poly] of W.d.bld) { if (den < 10 || semPatio(x, z)) continue; const l = t === 0 ? 2.2 + hash2(x * 3, z * 3) * 3.4 : 9; g.lineWidth = l * 2; g.beginPath(); if (rect) { const a = Math.cos(ang), s = Math.sin(ang); [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].forEach(([u, v], i) => g[i ? 'lineTo' : 'moveTo'](x + a * u - s * v, z + s * u + a * v)); } else for (let i = 0; i < poly.length; i += 2) g[i ? 'lineTo' : 'moveTo'](poly[i], poly[i + 1]); g.closePath(); g.fill(); g.stroke(); }
   g.globalCompositeOperation = 'multiply'; g.fillStyle = '#000'; const P = W.d.praca; if (P) { g.beginPath(); for (let i = 0; i < P.length; i += 2) g[i ? 'lineTo' : 'moveTo'](P[i], P[i + 1]); g.fill(); }
   g.globalCompositeOperation = 'source-over'; g.fillStyle = '#c8c8c8'; g.beginPath(); calçadao().forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.fill();
@@ -118,7 +118,7 @@ vec3 gN,gT=vec3(0.),Dx,Dy; float ing=0.;
       vec4 a=vec4(MC[23]*vec3(1.1,1.2,1.25)*.85,1.); nG=vec3(0.); if(cd<70.&&RENTE){ solo(23,1.); a.rgb=mix(a.rgb,mA.rgb*mix(.55,1.,mB.b)*vec3(1.1,1.2,1.25),1.-smoothstep(45.,70.,cd)); nG=gT*(1.-smoothstep(45.,70.,cd)); }
       a.rgb*=mix(vec3(1.),pc_,mix(.45,1.,cp)); nG=mix(nG,pn*1.3,mix(.35,.8,cp)); vec4 b=vec4(vec3(.17+.12*(texture2D(uNoise,g2*.6).r-.5)),1.); vec3 gr=a.rgb;
       float lum=dot(mac,vec3(.3,.55,.15)); mac=mix(mac,lum*vec3(.88,1.12,.44),town*.72); vec3 tn=mac/max(lum,.02);
-      float ur=texture2D(uSm,q).r; float bare=clamp(mk.g*.62+(n1.r-.5)*1.5+(n2.r-.5)*1.2+(1.-gN.y)*.8-.42,0.,1.); bare=smoothstep(.25,.6,bare)*(1.-.92*town);
+      float ur=texture2D(uSm,q).r; float bare=clamp(mk.g*.62+(n1.r-.5)*1.5+(n2.r-.5)*1.2+(1.-gN.y)*.8-.42,0.,1.); bare=smoothstep(.25,.6,bare)*(1.-.72*town);
       float ey=texture2D(uCampo,q).r*12.-6.; bare=max(bare,smoothstep(1.7,.2,ey+(n3.r-.5)*2.4)*.85*step(.25,ur));
       float lodo=smoothstep(.95,.25,vRio+(n3.r-.5)*.9+(n1.g-.5)*.5); bare=max(bare,lodo); // barro na linha d'água
       float seco=smoothstep(.50,.68,n3.r*.55+n1.r*.5),trevo=smoothstep(.56,.66,n3.a*.6+n1.b*.42); // capim seco e trevo em manchas
@@ -128,13 +128,14 @@ vec3 gN,gT=vec3(0.),Dx,Dy; float ing=0.;
       bare=max(bare,seco*smoothstep(.50,.74,n3.r*.40+n3.a*.35+(1.-pa)*.38)*.42*(1.-town*.6)); vec3 di=vec3(.25,.185,.12)*.88; nD=vec3(0.); if(cd<220.&&bare>.02){ solo(24,1.); float dl=1.-smoothstep(150.,220.,cd); di=mix(di,rel(24)*vec3(.25,.185,.12)*mix(.6,1.,mB.b),dl); nD=gT*dl; } // a terra só é lida onde aparece
       vec3 dc=di*mix(vec3(1.),tn,.35)*(.72+.5*n1.g)*.72; dc=mix(vec3(dot(dc,vec3(.33))),dc,.60)*vec3(1.,.97,.92); vec3 near=mix(gc,dc,bare); near=mix(near,near*vec3(.42,.46,.36),mk.r*.75);
       vec3 farC=mac*1.12*(.72+.56*n2.r)*(.85+.3*n1.r); farC=mix(farC,farC*vec3(1.25,1.08,.82),seco*.35); farC*=pst*mix(vec3(1.),pc_,mix(.5,1.,cp))*mix(1.,1.12,cp); farC*=mix(1.,.62+.75*n1.b,mk.r*.8);
-      vec2 lq=(vWP.xz-vec2(-2600.,-1700.))/4600.; if(lq.x>0.&&lq.y>0.&&lq.x<1.&&lq.y<1.){ float lv=texture2D(uLot,lq).r; lot=smoothstep(.38,.6,lv+(n1.a-.5)*.3);
+      vec2 lq=(vWP.xz-vec2(-2600.,-1700.))/4600.; if(lq.x>0.&&lq.y>0.&&lq.x<1.&&lq.y<1.){ float lv=texture2D(uLot,lq).r; lot=smoothstep(.44,.56,lv+(n1.a-.5)*.05);
         // quintal: cada pedaço tem um dono e um piso
         vec2 lr=mat2(.75,-.66,.66,.75)*vWP.xz,lc=floor(lr/vec2(15.,24.)); float t=hs(lc),t2=hs(lc+37.),pc=step(.85,lv); vec2 l=lr/mix(1.,2.,step(.5,t2)); vec3 cz,cf; float vis=1.-smoothstep(25.,80.,cd);
         if(pc>.5||t<.30){ cz=vec3(0.); if(pt_) cz=(texture(uPm,vec3(lr*MS[0],0.)).rgb/MC[0]*.68)*(.62+.2*t2)*vec3(1.,.98,.94)*.72; vec2 fq=abs(fract(lr/mix(1.5,3.,t2))-.5)*mix(1.5,3.,t2); float px=fwidth(lr.x)+fwidth(lr.y); cz*=1.-.5*smoothstep(mix(1.5,3.,t2)*.5-.012-px,mix(1.5,3.,t2)*.5-.006,max(fq.x,fq.y))*vis; cf=vec3(.30,.29,.27); duro=1.; }
         else if(t<.46){ cz=vec3(0.); if(pt_) cz=(t2<.5?texture(uPm,vec3(lr*MS[1],1.)).rgb/MC[1]:texture(uPm,vec3(lr*MS[2],2.)).rgb/MC[2])*.62*mix(vec3(.60,.59,.57),vec3(.60,.36,.28),step(.75,t2))*.78; cf=mix(vec3(.27,.265,.25),vec3(.27,.17,.13),step(.75,t2)); duro=1.; }
         else if(t<.60){ cz=vec3(0.); if(pt_) cz=texture(uPm,vec3(vWP.xz*.5,7.)).rgb*.62; float cg=smoothstep(.52,.62,n3.r*.6+n1.a*.4); cz=mix(cz,gc,cg); cf=mix(vec3(.24,.235,.22),mac,.4); duro=1.-cg; }
         else { cz=mix(gc,dc,smoothstep(.60,.72,n3.r*.6+n1.g*.4)*.6); cf=farC*.95; }
+        { float tq=mix(1.,.90+.20*t2,town*(1.-lot)); near*=tq; farC*=tq; } // cada terreno tem o seu capim
         float mu=smoothstep(.52,.70,n1.r*.5+n3.a*.5); cz*=.78+.42*n1.r; cz=mix(cz,cz*vec3(.62,.64,.58),mu*duro*.6); near=mix(near,cz,lot); farC=mix(farC,cf*(.76+.45*n1.r),lot*.85); duro*=lot; }
       farC=mix(farC,vec3(.115,.088,.056)*(.75+.5*n1.r),lodo); near*=1.-.5*smoothstep(.45,.05,vRio); farC*=1.-.5*smoothstep(.45,.05,vRio); diffuseColor.rgb=mix(near,farC,ft);`,
     fr: `float pdt=smoothstep(.54,.64,n1.r*.5+n1.g*.5)*max(duro,bare*.8); roughnessFactor=mix(.96,mix(mix(.8,.45,duro),.06,pdt),uWet*max(duro,bare*.8)); diffuseColor.rgb*=1.-mix(.28,.5,duro)*uWet;`,

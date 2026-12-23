@@ -2,6 +2,7 @@
 // O nome é minúsculo, começa com letra e tem de 2 a 12 letras ou números; não pode ser moto, bici nem pm, que são de casa.
 // Trânsito, vaga, código, letra no mapa, som e sala leem daqui; o modelo só é baixado quando o primeiro aparece.
 //   ficha    medidas e física. eixo = [meia bitola da frente, de trás]; zf = z da roda da frente; wb = entre-eixos; r e tw = raio e largura do pneu. As rodas saem daqui, não do .bin
+//            jeito = { … } é o caráter: o que muda em relação a PADRAO, em fisica.js (mola, marchas, torque, freio, volante, turbo, 4x4). Todo veículo tem um ponto forte e um fraco; tests/cenarios/carros.js compara todos
 //   lugares  onde cada um senta, em metros do carro: em = raiz do corpo (x, chão, z do quadril); quadril = altura; costas = quanto deita; curva = quanto a coluna fecha;
 //            pe = [afastamento, assoalho, z do tornozelo, ponta para cima]; volante = [x, y, z, raio]. 0 dirige, os outros são carona
 //   rua      peso no trânsito e nas vagas (0 = só por código)     codigo  palavra que faz aparecer, ou lista delas     letra  marca no mapa

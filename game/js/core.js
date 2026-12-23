@@ -201,7 +201,15 @@ export function ladrilha(a, n) {
     let c = tem.get(h); if (!c) tem.set(h, c = []); let k = c.find(k => l[k].every((x, i) => x === w[i])); if (k === undefined) { k = l.length; l.push(w); c.push(k); b = new Uint8Array(256); w = new Uint32Array(b.buffer); } q[v * m + u] = k; }
   const L = new Uint32Array(l.length * 64); l.forEach((x, k) => L.set(x, k * 64)); return [new Uint8Array(L.buffer), q];
 }
-export const solta = t => { const m = t.image; if (m) USOS.set(m, (USOS.get(m) || 0) + 1); t.onUpdate = () => { t.onUpdate = null; subiu.f?.(t); const i = t.image, n = (USOS.get(i) || 1) - 1; USOS.set(i, n); t.source.data = { width: i.width, height: i.height, depth: i.depth }; t.mipmaps = []; if (n) return; if (i.close) i.close(); else if (i.getContext) i.width = i.height = 0; }; return t; };
+// Texturas que esperam para ir para a placa. sobe() manda as prontas a cada passo do carregamento, senão a cópia de todas ficaria na memória até o primeiro desenho.
+// userData.espera: ainda vai ser pintada por alguém. 1 segue em sobe(1), com a cidade pronta; 2 só no primeiro desenho (noite.js acrescenta os lampiões à luz dos postes)
+const PEND = new Set(); let PLACA = null; export const ligaPlaca = r => PLACA = r;
+export function sobe(tudo) { if (PLACA) for (const t of [...PEND]) if (t.version > 0 && t.image && (t.userData.espera | 0) <= (tudo ? 1 : 0)) { PLACA.initTexture(t); PEND.delete(t); } }
+// imagens abrem uma de cada vez e já seguem para a placa: aberta, uma de 2048 ocupa 16 MB, e são dezenas
+let fila = Promise.resolve(); export const emFila = f => fila = fila.then(f), texturas = () => fila, CRUA = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
+// textura que nasce vazia e recebe a imagem do arquivo (blob) quando chegar a vez dela
+export function doArquivo(t, blob, o = CRUA) { emFila(async () => { t.image = await createImageBitmap(await blob, o); t.needsUpdate = true; solta(t); sobe(); }); return t; }
+export const solta = t => { PEND.add(t); const m = t.image; if (m) USOS.set(m, (USOS.get(m) || 0) + 1); t.onUpdate = () => { t.onUpdate = null; PEND.delete(t); subiu.f?.(t); const i = t.image, n = (USOS.get(i) || 1) - 1; USOS.set(i, n); t.source.data = { width: i.width, height: i.height, depth: i.depth }; t.mipmaps = []; if (n) return; if (i.close) i.close(); else if (i.getContext) i.width = i.height = 0; }; return t; };
 export function dataTex(d, w, h, o = {}) {
   const t = new THREE.DataTexture(d, w, h, o.format || THREE.RGBAFormat, o.type || THREE.UnsignedByteType);
   t.wrapS = t.wrapT = o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.magFilter = o.nearest ? THREE.NearestFilter : THREE.LinearFilter; t.minFilter = o.nearest ? THREE.NearestFilter : o.nomip ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;

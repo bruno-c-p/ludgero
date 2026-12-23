@@ -98,7 +98,7 @@ export function buildTerrain(scene, q) {
   W.grassT = dataTex(sa, sm, sm, { format: THREE.RedFormat, nomip: 1, clamp: 1 }); W.ht = ht; W.nt = nt; W.gt = gt; W.mt = mt;
   const u = { uHt: { value: ht }, uNt: { value: nt }, uGt: { value: gt }, uMt: { value: mt }, uO: { value: new THREE.Vector3(W.X0, W.Z0, 8192) }, uSm: { value: W.grassT }, uLot: { value: lotes(sa, sm) }, uCampo }; W.tu = u; W.grassT.needsUpdate = true;
   const TS = {
-    key: 'terr', u, vp: 'uniform highp sampler2D uHt; uniform sampler2D uMt; uniform vec3 uO; varying float vRio;',
+    key: 'terr', semEsp: 1, /* já usa as 16 texturas permitidas */ u, vp: 'uniform highp sampler2D uHt; uniform sampler2D uMt; uniform vec3 uO; varying float vRio;',
     vw: `vec2 gi=(vWP.xz-uO.xy)/4.; vec2 hr=texelFetch(uHt,ivec2(clamp(gi+.5,vec2(0.),vec2(${N - 1}.))),0).rg; float hh=hr.x; vRio=hr.y; float cd=distance(vWP.xz,cameraPosition.xz);
       float fo=textureLod(uMt,(vWP.xz-uO.xy)/uO.z,0.).r; vWP.y=hh+position.y*8.+fo*fo*9.*smoothstep(${q > 0 ? '900.,1500.' : '500.,900.'},cd)-smoothstep(500.,3000.,cd)*.5;`,
     fp: `varying float vRio; uniform sampler2D uMt; uniform sampler2D uNt,uGt,uSm,uLot,uCampo; vec3 nG,nD; float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);} float lot=0.,duro=0.; uniform vec3 uO;

@@ -14,13 +14,16 @@ export function route(ax, az, bx, bz) {
 // caminhante de rua: mantém um alvo à frente do carro
 export class Path {
   constructor(r, d, dir) { this.r = r; this.d = d; this.dir = dir; this.turn = 0; this.nx = null; }
-  pick() { const e = this.dir > 0 ? 1 : 0, L = W.nodes.get(W.nk(endP(this.r, e))) || []; const q = this.dir > 0 ? along(this.r, this.r.len) : along(this.r, 0), hx = q[2] * this.dir, hz = q[3] * this.dir; let bw = -1, b = null; for (const [ri, en] of L) { const r = W.roads[ri]; if (ri === this.r.i) continue; const p = along(r, en ? r.len : 0), s = en ? -1 : 1, dot = hx * p[2] * s + hz * p[3] * s; if (dot < -.75) continue; let w = Math.random() + (dot > .8 ? .35 : 0); if (r.c === 'service' || r.c === 'unknown') w *= .12; else if (r.s === 3) w *= .5; if (r.cant && en) w *= .001; if (deg(r, 1 - en) < 2 && r.len < 150) w *= .15; if (w > bw) { bw = w; b = [r, en, dot]; } } return b; }
+  pick() { const e = this.dir > 0 ? 1 : 0, L = W.nodes.get(W.nk(endP(this.r, e))) || []; const q = this.dir > 0 ? along(this.r, this.r.len) : along(this.r, 0), hx = q[2] * this.dir, hz = q[3] * this.dir; let bw = -1, b = null; for (const [ri, en] of L) { const r = W.roads[ri]; if (ri === this.r.i) continue; const p = along(r, en ? r.len : 0), s = en ? -1 : 1, dot = hx * p[2] * s + hz * p[3] * s; if (dot < -.75) continue; let w = Math.random() + (dot > .8 ? .35 : 0); if (r.c === 'service' || r.c === 'unknown') w *= .12; else if (r.s === 3) w *= .5; if (r.cant && en) w *= .001; if (deg(r, 1 - en) < 2) w *= .02; /* rua sem saída: quase ninguém entra, a volta no fim é apertada */ if (w > bw) { bw = w; b = [r, en, dot, hx * p[3] * s - hz * p[2] * s]; } } return b; }
   target(x, z, look) {
-    let g = 0; for (;;) { const [px, pz, tx, tz] = along(this.r, this.d); const o = faixa(this.r), X = px - tz * this.dir * o, Z = pz + tx * this.dir * o; const D = Math.hypot(X - x, Z - z); if (D > look || g++ > 60) { return [X, Z]; } this.d += this.dir * 1.2; const left = this.dir > 0 ? this.r.len - this.d : this.d; if (left < 14 && !this.nx) this.nx = this.pick() || [this.r, this.dir > 0 ? 1 : 0, -1]; if (left <= 0) { const n = this.nx || this.pick() || [this.r, this.dir > 0 ? 1 : 0, -1]; this.r = n[0]; this.dir = n[1] ? -1 : 1; this.d = n[1] ? this.r.len - .5 : .5; this.nx = null; this.saiu = n[2]; } }
+    let g = 0; for (;;) { const [px, pz, tx, tz] = along(this.r, this.d); const o = faixa(this.r), X = px - tz * this.dir * o, Z = pz + tx * this.dir * o; const D = Math.hypot(X - x, Z - z); if (D > look || g++ > 60) { return [X, Z]; } this.d += this.dir * 1.2; const left = this.dir > 0 ? this.r.len - this.d : this.d; if (left < 14 && !this.nx) this.nx = this.pick() || [this.r, this.dir > 0 ? 1 : 0, -1]; if (left <= 0) { const n = this.nx || this.pick() || [this.r, this.dir > 0 ? 1 : 0, -1]; this.r = n[0]; this.dir = n[1] ? -1 : 1; this.d = n[1] ? this.r.len - .5 : .5; this.nx = null; this.saiu = n[2]; this.lado = n[3] || 0; } }
   }
   // quanto a pista vira perto do alvo: 1 é reta, 0 é esquina de 90 graus. Conta a esquina que vem, a que o carro ainda está fazendo e a curva fechada no meio da rua
+  get feito() { return this.dir > 0 ? this.d : this.r.len - this.d; }
+  get direita() { return (this.nx ? this.nx[3] || 0 : this.feito < 9 ? this.lado || 0 : 0) > .4; } // curva para a direita, junto da guia: o alvo fica mais perto para o carro não cortar por cima da esquina
+  get volta() { return this.saiu === -1 && this.feito < 14; } // rua sem saída: está fazendo a volta
   get slow() {
-    const r = this.r, feito = this.dir > 0 ? this.d : r.len - this.d, a = along(r, clamp(this.d - this.dir * 9, 0, r.len)), b = along(r, clamp(this.d + this.dir * 6, 0, r.len));
+    const r = this.r, feito = this.feito, a = along(r, clamp(this.d - this.dir * 9, 0, r.len)), b = along(r, clamp(this.d + this.dir * 6, 0, r.len));
     return Math.min(this.nx ? this.nx[2] : 1, feito < 9 ? this.saiu ?? 1 : 1, a[2] * b[2] + a[3] * b[3]);
   }
 }

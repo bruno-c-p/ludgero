@@ -100,10 +100,11 @@ function boca(b, fim) {
   if (!b.boca) { const d = b.getChannelData(0), n = b.sampleRate * .02 | 0, e = b.boca = new Float32Array(Math.ceil(d.length / n)); let m = 1e-4; for (let i = 0; i < e.length; i++) { let s = 0, k = 0; for (let j = i * n; j < Math.min(d.length, i * n + n); j += 3, k++) s += d[j] * d[j]; e[i] = Math.sqrt(s / Math.max(1, k)); m = Math.max(m, e[i]); } for (let i = 0; i < e.length; i++) e[i] = Math.min(1, Math.max(0, e[i] / m - .06) * 1.35) ** .8; }
   return () => { const t = A.currentTime - (fim - b.duration); return t > b.duration ? -1 : t < 0 ? 0 : b.boca[t / .02 | 0] || 0; };
 }
-let DIZ = null, FALANDO = 0; let SL = null, PN, BZ = [], SI = [], CAT;
+let DIZ = null, FALANDO = 0; let SL = null, PN, BZ = [], SI = [], CAT, RP;
 function motores() {
   SL = []; for (let i = 0; i < 5; i++) { const v = new Voz('veic', 6, .06), n = new AudioWorkletNode(A, 'motor', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { tipo: 'fusca', sem: i + 3 } }), g = gn(0); n.connect(g); g.connect(v.g); const P = n.parameters; SL.push({ v, n, g, rpm: P.get('rpm'), carga: P.get('carga'), arr: P.get('arr'), fogo: P.get('fogo'), tipo: 'fusca', car: null, rol: i ? new Laco('rola_asfalto', v.g) : null, ate: 0, ur: 0, troca: 0 }); }
   const v = new Voz('veic', 6, .05); PN = { v, asfalto: new Laco('rola_asfalto', v.g), lajota: new Laco('rola_lajota', v.g), terra: new Laco('rola_terra', v.g), der: new Laco('derrapa', v.g), dert: new Laco('derrapa_terra', v.g) };
+  const w = new Voz('veic', 6, .1); RP = { v: w, l: new Laco('raspa', w.g) };
   const c = new AudioWorkletNode(A, 'catraca', { numberOfInputs: 0, outputChannelCount: [1] }), cv = new Voz('veic', 4, .05), cg = gn(0); c.connect(cg); cg.connect(cv.g); CAT = { v: cv, g: cg, vel: c.parameters.get('vel'), pedal: c.parameters.get('pedal') };
   for (let i = 0; i < 3; i++) { const v = new Voz('veic', 9, .22); BZ.push({ v, l: new Laco('buzina', v.g), car: null }); }
   for (let i = 0; i < 2; i++) { const v = new Voz('veic', 14, .3); SI.push({ v, l: new Laco('sirene', v.g), car: null }); }
@@ -112,7 +113,7 @@ const poeCarro = (vz, c, interno) => { const s = Math.sin(c.yaw), k = Math.cos(c
 function trocaTipo(s, tipo) { if (s.tipo !== tipo) { s.tipo = tipo; s.n.port.postMessage({ tipo }); } }
 function desliga(s, t) { for (const p of [s.g.gain, s.fogo, s.rpm, s.arr]) p.cancelScheduledValues(t); s.g.gain.setTargetAtTime(0, t + .25, .12); s.fogo.setValueAtTime(0, t); s.rpm.setTargetAtTime(120, t, .22); s.arr.setValueAtTime(0, t); s.car = null; }
 function giroDe(s, c) { const [lenta, corte] = GIRO[s.tipo], r = c.rpm ?? .12 + clamp(c.speed / 30) * .6; return lerp(lenta, corte, clamp((r - .12) / .88)); }
-let tVez = 0;
+let tVez = 0; const surfMole = c => { const s = M.surf ? M.surf(c.x, c.z) : 1; return s === 0 || s === 3; };
 function veiculos(o, dt) {
   if (!SL) return; const t = A.currentTime, v = o.estado === 'play' ? o.v : null, tipo = tipoDe(v), s0 = SL[0], dentro = !!(v && o.fp);
   // o carro do jogador: dá a partida ao entrar e morre ao sair
@@ -136,6 +137,8 @@ function veiculos(o, dt) {
   if (roda) PN.v.poe(roda.x, roda.y + .2, roda.z, { interno: dentro });
   const gr = clamp(vel / 30) ** 1.2 * .75 * fino * (1 + (o.chuva || 0) * .5), tr = .6 + vel / 40; for (const k of ['asfalto', 'lajota', 'terra']) PN[k].vol(k === chao ? gr : 0, .12, tr);
   const sk = roda ? clamp(roda.skid || 0) : 0, mole = chao === 'terra'; PN.der.vol(mole ? 0 : sk ** 1.3 * .55 * fino * (1 - (o.chuva || 0) * .6), .05, .88 + sk * .2 + vel / 200); PN.dert.vol(mole ? sk * .9 : sk * (o.chuva || 0) * .5, .06, .8 + vel / 60);
+  // grau: a rabeta de quem estiver raspando mais perto
+  let rp = v?.raspa ? v : null, rd = 60; if (!rp && o.estado === 'play') for (const c of o.carros || []) if (c.raspa) { const d = Math.hypot(c.x - L.x, c.z - L.z); if (d < rd) { rd = d; rp = c; } } if (rp) RP.v.poe(rp.x, rp.y + .2, rp.z, { interno: rp === v && dentro }); RP.l.vol(rp ? rp.raspa * (surfMole(rp) ? .2 : .6) : 0, .04, rp ? .8 + rp.speed / 45 : 1);
   // bicicleta: catraca solta quando não pedala
   const bi = v && v.bici ? v : null; set(CAT.g.gain, bi ? 1.3 : 0, .1); if (bi) { CAT.v.poe(bi.x, bi.y + .4, bi.z); set(CAT.vel, bi.speed, .05); set(CAT.pedal, bi.th > 0 ? 1 : 0, .05); } else set(CAT.vel, 0, .05);
   // os outros: os quatro motores ligados mais perto

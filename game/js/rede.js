@@ -1,7 +1,7 @@
 // Multiplayer: conversa com a sala (servidor/src/sala.js), desenha os amigos e combina de quem é cada veículo.
 // Cada navegador simula o próprio jogador e os veículos que usou por último; o resto chega pronto e é só suavizado.
 // A cidade viva (trânsito, carros parados, pedestres, vacas, polícia) fica em vivos.js.
-import { THREE, clamp, wrapA } from './core.js'; import { H, ground, collide, surf } from './world.js'; import { G, Veh } from './veh.js'; import { Human } from './chars.js'; import { monta } from './montaria.js'; import { mkArma } from './player.js'; import { fx } from './fx.js'; import { sfx } from './audio.js'; import { ui } from './ui.js'; import { nasce } from './praca.js'; import { Fila, deOutro, chegaCarro, ESTADO, corDe, agora, r2, r3, linha } from './remoto.js'; import { empurra } from './fisica.js'; import { vivos } from './vivos.js'; import { fora } from './corpo.js';
+import { THREE, clamp, wrapA } from './core.js'; import { H, ground, collide, surf } from './world.js'; import { G, Veh } from './veh.js'; import { Human } from './chars.js'; import { monta } from './montaria.js'; import { mkArma } from './player.js'; import { fx } from './fx.js'; import { sfx } from './audio.js'; import { ui } from './ui.js'; import { nasce } from './praca.js'; import { Fila, deOutro, chegaCarro, ESTADO, corDe, agora, r2, r3, linha } from './remoto.js'; import { marcaGrau } from './grau.js'; import { empurra } from './fisica.js'; import { vivos } from './vivos.js'; import { fora } from './corpo.js';
 export const PROTO = 2;
 const RITMO = 1 / 12, V = new THREE.Vector3(), $ = i => document.getElementById(i);
 const CORES = ['#ff5c8f', '#4fd18b', '#5cb8ff', '#ffc53d', '#c792ff', '#ff8a4c', '#5ee0d8', '#e6e36a', '#ff7ad9', '#9ad14f', '#8fa8ff', '#ffb0a0']; const cor = i => CORES[(i - 1) % CORES.length];
@@ -52,7 +52,7 @@ export const rede = {
   // ---------- ligação com o jogo ----------
   init(sky) {
     this.sky = sky; this.sess = Math.random().toString(36).slice(2, 7).padEnd(5, 'x');
-    const boom = G.boom; G.boom = v => { if (v.nid && !v.remoto) this.manda({ t: 'b', id: v.nid }); boom(v); }; this.boom = boom; G.manda = m => this.manda(m); vivos.init(this); document.addEventListener('visibilitychange', () => document.hidden && this.manda({ t: 'fora' })); // aba escondida não simula: a sala passa os meus para alguém
+    const boom = G.boom; G.boom = v => { if (v.nid && !v.remoto) this.manda({ t: 'b', id: v.nid }); boom(v); }; this.boom = boom; G.manda = m => this.manda(m); G.garupa = v => [...this.amigos.values()].some(a => a.car === v && a.lugar); vivos.init(this); document.addEventListener('visibilitychange', () => document.hidden && this.manda({ t: 'fora' })); // aba escondida não simula: a sala passa os meus para alguém
     const was = G.wasted; G.wasted = () => { if (!G.P.dead && this.on) { const por = agora() - (this.bateuEm || -1e9) < 6000 ? this.bateu : 0; this.manda({ t: 'k', por }); if (por) this.aviso(`${this.nomeDe(por)} te derrubou`); } was(); };
     G.tiro = (...p) => { if (this.on) this.manda({ t: 's', p: p.map(r2) }); };
     setInterval(() => this.on && this.pinga(), 25e3);
@@ -134,7 +134,7 @@ export const rede = {
     const p = [r2(x), r2(y), r2(z), r3(wrapA(P.yaw)), st in POSE ? st : 'idle', v ? 0 : r2(P.enter ? 3 : Math.hypot(P.vx, P.vz)), r2(st === 'aim' ? G.I.pitch : 0), m, v?.nid || 0, P.carona ? P.carona.n : 0];
     for (const c of [...this.frota.values()]) {
       if (c.remoto) continue; if (c.gone) { this.manda({ t: 'x', id: c.nid }); this.solta(c); continue; } const dir = c === P.car ? 1 : 0; if (!dir && c.dmg >= 1 && !c.fix && c !== P.enter?.v) { if ((c.podre = (c.podre || 0) + RITMO) > 45) { this.manda({ t: 'x', id: c.nid }); this.solta(c); c.remove(); continue; } }
-      const e = ESTADO(c), mc = dir ? (c.hb ? 1 : 0) | (c.th < 0 ? 2 : c.th > 0 ? 4 : 0) | (G.buzina || this.buz ? 8 : 0) : 0, k = dir ? e.join() + mc : [e[0], e[2]].map(q => q.toFixed(1)) + ',' + e[3].toFixed(1) + e[11] + (c.speed > .3); if (k === c.ultc && !c.toma) continue; c.ultc = k; if (carros.length < 6) { carros.push([c.nid, c.kind, corDe(c), dir, c.toma ? 1 : 0, ...e, mc]); c.toma = 0; } else c.ultc = '';
+      const e = ESTADO(c), mc = dir ? (c.hb ? 1 : 0) | (c.th < 0 ? 2 : c.th > 0 ? 4 : 0) | (G.buzina || this.buz ? 8 : 0) | (c.moto ? marcaGrau(c) : 0) : 0, k = dir ? e.join() + mc : [e[0], e[2]].map(q => q.toFixed(1)) + ',' + e[3].toFixed(1) + e[11] + (c.speed > .3); if (k === c.ultc && !c.toma) continue; c.ultc = k; if (carros.length < 6) { carros.push([c.nid, c.kind, corDe(c), dir, c.toma ? 1 : 0, ...e, mc]); c.toma = 0; } else c.ultc = '';
     }
     if (v && !P.carona) p[0] = p[1] = p[2] = p[3] = 0; const k = p.join(), cid = vivos.envia(); if (k === this.ult && !carros.length && !cid && agora() - (this.foi || 0) < 1000) return; this.ult = k; this.foi = agora(); if (v && !P.carona) { p[0] = r2(x); p[1] = r2(y); p[2] = r2(z); p[3] = r3(wrapA(v.yaw)); } this.manda({ t: 'e', ms: Math.round(agora()), p, c: carros, ...cid });
   },

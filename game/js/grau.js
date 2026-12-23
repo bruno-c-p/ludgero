@@ -2,10 +2,10 @@
 // v.emp é o ângulo da frente fora do chão (rad), v.empv a velocidade dele, v.grau se quem pilota está puxando. Ficha em S.grau:
 //   eq: ponto de equilíbrio. raspa: ângulo em que a rabeta toca o chão (medido no modelo), em cauda [y, z]
 //   sobe: força da puxada. cai: quanto o peso puxa, para a frente antes do equilíbrio e para trás depois. segura: o quanto ela é mansa. min: velocidade mínima (m/s)
-import { U, clamp, lerp } from './core.js'; import { surf } from './world.js'; import { fx } from './fx.js'; import { sfx } from './audio.js';
+import { U, clamp, lerp } from './core.js'; import { surf } from './world.js'; import { leve } from './pedalada.js'; import { fx } from './fx.js'; import { sfx } from './audio.js';
 const { sin, cos, abs } = Math;
 const MOTO = { eq: .80, raspa: 1.10, cauda: [.35, -.98], sobe: 8, cai: 5, segura: 3.2, min: 1.5 }, BICI = { eq: .70, raspa: .96, cauda: [.26, -.88], sobe: 7.2, cai: 4.6, segura: 3.4, min: 1 };
-export const fichaGrau = v => v.fg_ ||= { ...(v.bici ? BICI : MOTO), ...v.S.grau };
+export const fichaGrau = v => v.fg_ ||= { ...(leve(v) ? BICI : MOTO), ...v.S.grau };
 export const alto = v => clamp((v.emp || 0) / .5); // 0 com as duas rodas no chão, 1 com a frente bem no alto
 
 // um passo da física, com a roda de trás no chão. o: o mesmo de pilotar
@@ -40,5 +40,5 @@ export function faisca(v, dt) {
 }
 // rede: o ângulo viaja nos bits de cima das marcas do veículo, então a sala não precisa saber dele
 export const marcaGrau = v => Math.round(clamp(v.emp || 0, 0, 1.6) * 100) << 5;
-export function deLonge(v, marcas, dt) { const alvo = (marcas >> 5) / 100, a = v.emp || 0; v.emp = a + (alvo - a) * (1 - Math.exp(-dt * 13)); if (v.emp < .01 && !alvo) { if (v.emp) pousa(v, 1); v.emp = 0; } v.raspa = v.emp > fichaGrau(v).raspa - .02 && abs(v.vf) > .5 ? clamp(abs(v.vf) / 7, .25, 1) : 0; }
+export function grauDeLonge(v, marcas, dt) { const alvo = (marcas >> 5) / 100, a = v.emp || 0; v.emp = a + (alvo - a) * (1 - Math.exp(-dt * 13)); if (v.emp < .01 && !alvo) { if (v.emp) pousa(v, 1); v.emp = 0; } v.raspa = v.emp > fichaGrau(v).raspa - .02 && abs(v.vf) > .5 ? clamp(abs(v.vf) / 7, .25, 1) : 0; }
 let G_ = {}; export const ligaGrau = g => G_ = g; // veh.js entrega o estado do jogo; importar de lá daria volta

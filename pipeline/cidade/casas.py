@@ -97,7 +97,9 @@ def pneu(p, x, y, z, c, r=.3): # pneu pintado, meio enterrado
         A = np.array([[((r - .09 + .1 * math.cos(b)) * math.cos(a), (r - .09 + .1 * math.cos(b)) * math.sin(a), .1 * math.sin(b)) for b in np.linspace(0, 2 * math.pi, 7)] for a in np.linspace(-.3, math.pi + .3, 11)]); p.mat('borracha', c); p.fita(A, np.arange(11) * .1, np.arange(7) * .1)
     p.peca(('pneu', c), x, y, z, f)
 def planta(p, t, x, z, s=1., solta=0): p.plantas.append([t, round(x, 2), round(z, 2), s, solta])
-def solido(p, x0, x1, z0, z1, y0, y1): p.solidos.append([x0, x1, z0, z1, y0, y1])
+def solido(p, x0, x1, z0, z1, y0, y1): # acompanha p.em e p.lado no plano; a altura quem acerta é a obra
+    q = [(p.M @ np.array([x, 0, z, 1.]))[[0, 2]] for x in (x0, x1) for z in (z0, z1)]; a, b = np.min(q, 0), np.max(q, 0)
+    p.solidos.append([round(float(v), 3) for v in (a[0], b[0], a[1], b[1])] + [y0, y1])
 J = lambda x, y, w, h, **k: dict(t='j', x=x, y=y, w=w, h=h, **k)
 P_ = lambda x, w=.9, h=2.15, **k: dict(t='p', x=x, y=.02, w=w, h=h, **k)
 R_ = lambda x, w, h=2.7, **k: dict(t='r', x=x, y=.02, w=w, h=h, **k)

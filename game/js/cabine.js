@@ -11,7 +11,8 @@ const ESTILO = {
   gol: { fundo: '#101113', tinta: '#eceae2', luz: 0x86d89a, pont: 0xf0480c, fonte: '700 %px Arial,sans-serif' },
   focus: { fundo: '#0a0b0d', tinta: '#f1f2f2', luz: 0xff4a2a, pont: 0xff3a12, fonte: '600 %px Arial,sans-serif' },
   p307: { fundo: '#e4e5e1', tinta: '#1b1c1f', luz: 0xff9a4a, pont: 0xd4200c, fonte: '700 %px Arial,sans-serif' },
-  sandero: { fundo: '#0d0e10', tinta: '#eceeef', luz: 0xff7a48, pont: 0xf1f1ec, fonte: '700 %px Arial,sans-serif', limpo: 1 }
+  sandero: { fundo: '#0d0e10', tinta: '#eceeef', luz: 0xff7a48, pont: 0xf1f1ec, fonte: '700 %px Arial,sans-serif', limpo: 1 },
+  opala: { fundo: '#0b0c0b', tinta: '#ece9da', luz: 0x9fd0a0, pont: 0xf2a01a, fonte: '600 %px "Helvetica Neue",Arial,sans-serif', alto: 1 } // alto: hodômetro em cima; combustível e temperatura com nome e escala verde e vermelha
 };
 const TEXTO = { vel: 'km/h', giro: 'x1000/min' }, LUZ = { pisca: [0x18ff50, '⇆'], farol: [0x2a62ff, ''], oleo: [0xff2a12, ''], bateria: [0xff2a12, ''], freio: [0xff2a12, ''] };
 const Fc = {}; function face(m) {
@@ -19,8 +20,9 @@ const Fc = {}; function face(m) {
   g.translate(R, R); g.fillStyle = e.fundo; g.fillRect(-R, -R, S, S); g.strokeStyle = g.fillStyle = e.tinta; g.textAlign = 'center'; g.textBaseline = 'middle'; const p = (a, r) => [sin(a) * r * R, -cos(a) * r * R], risco = (a, r0, r1, w) => { g.lineWidth = w * R; g.beginPath(); g.moveTo(...p(a, r0)); g.lineTo(...p(a, r1)); g.stroke(); };
   if (m.t === 'vel' || m.t === 'giro') {
     const n = Math.round(m.max / m.passo), s = m.t === 'giro' ? 5 : m.passo >= 20 ? 4 : 2; for (let i = 0; i <= n * s; i++) { const a = lerp(a0, a1, i / n / s); if (m.t === 'giro' && !e.limpo && i / s >= n - 1.5) g.strokeStyle = '#d8301a'; risco(a, i % s ? .86 : .80, .94, i % s ? .012 : .024); } g.strokeStyle = e.tinta;
-    g.font = e.fonte.replace('%', R * (n > 8 ? e.limpo ? .135 : .155 : .18)); for (let i = e.limpo || 0; i <= n; i++) g.fillText(String(i * m.passo), ...p(lerp(a0, a1, i / n), .64)); g.font = e.fonte.replace('%', R * .10); g.fillText(TEXTO[m.t], 0, m.t === 'vel' && m.estilo === 'fusca' || e.limpo ? -R * .30 : R * .34);
-    if (m.t === 'vel' && !e.limpo) { g.fillStyle = '#050505'; g.fillRect(-R * .24, R * .68, R * .48, R * .14); g.fillStyle = e.tinta; g.font = e.fonte.replace('%', R * .12); g.fillText('0 7 3 4 1', 0, R * .755); }
+    g.font = e.fonte.replace('%', R * (n > 8 ? e.limpo ? .135 : .155 : .18)); for (let i = e.limpo || e.alto || 0; i <= n; i++) g.fillText(String(i * m.passo), ...p(lerp(a0, a1, i / n), .64)); g.font = e.fonte.replace('%', R * .10); g.fillText(e.alto ? 'KM' : TEXTO[m.t], 0, m.t === 'vel' && m.estilo === 'fusca' || e.limpo ? -R * .30 : R * .34);
+    if (m.t === 'vel' && !e.limpo) { const y = e.alto ? -R * .38 : R * .68; g.fillStyle = '#050505'; g.fillRect(-R * .24, y, R * .48, R * .14); g.fillStyle = e.tinta; g.font = e.fonte.replace('%', R * .12); g.fillText('0 7 3 4 1', 0, y + R * .075); }
+  } else if (e.alto) { const ga = m.t === 'gas'; g.lineWidth = R * .13; for (const [a, b, cor] of ga ? [[0, .18, '#c8321c'], [.18, 1, '#4f9a4a']] : [[0, .8, '#4f9a4a'], [.8, 1, '#c8321c']]) { g.strokeStyle = cor; g.beginPath(); g.arc(0, 0, R * .74, lerp(a0, a1, a) - PI / 2, lerp(a0, a1, b) - PI / 2); g.stroke(); } g.strokeStyle = e.tinta; for (let i = 0; i <= 4; i++) risco(lerp(a0, a1, i / 4), .60, .84, i % 2 ? .03 : .06); g.font = e.fonte.replace('%', R * .26); g.fillText(ga ? 'COMB' : 'TEMP', 0, R * .36);
   } else { g.lineWidth = R * .05; g.beginPath(); g.arc(0, 0, R * .74, a0 - PI / 2, a1 - PI / 2); g.stroke(); for (let i = 0; i <= 4; i++) risco(lerp(a0, a1, i / 4), .56, .78, i % 2 ? .035 : .06); g.strokeStyle = '#d8301a'; g.beginPath(); m.t === 'gas' ? g.arc(0, 0, R * .74, a0 - PI / 2, lerp(a0, a1, .14) - PI / 2) : g.arc(0, 0, R * .74, lerp(a0, a1, .86) - PI / 2, a1 - PI / 2); g.stroke(); g.font = e.fonte.replace('%', R * .26); const [x, y] = p(a0, .86), [X, Y] = p(a1, .86); g.fillText(m.t === 'gas' ? 'R' : 'C', x * .62, y + R * .30); g.fillText(m.t === 'gas' ? 'M' : 'H', X * .62, Y + R * .30); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return Fc[k] = t;
 }

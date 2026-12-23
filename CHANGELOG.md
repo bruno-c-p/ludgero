@@ -4,7 +4,7 @@
 
 **Veículos**
 - Carro novo: Peugeot 307 2.0 manual de 2008, quatro portas, completo, em oito cores, com interior, quatro lugares, tração dianteira e som próprio. Anda no trânsito, tem um prata na rua ao lado da praça e vem com o código 307 ou PEUGEOT.
-- Carro novo: Sandero Stepway 2010, 1.6 de tração dianteira, desenhado em cima de fotos do carro real, com interior, quatro lugares, som próprio e oito cores. Fica estacionado perto da praça, anda no trânsito e vem com o código SANDERO. Passa em guia e terra sem sofrer, mas deita muito na curva.
+- Carro novo: Sandero Stepway 2010, 1.6 de tração dianteira, desenhado em cima de fotos do carro real, com interior, quatro lugares, som próprio e oito cores. Fica estacionado perto da praça, anda no trânsito e vem com o código SANDERO. Passa em guia e terra sem sofrer, mas deita muito na curva. Na câmera de dentro tem o painel de 2010 completo, com conta-giros, velocímetro, computador de bordo, retrovisores e limpadores funcionando.
 
 **Câmera**
 - Câmera de dentro do carro, na tecla C depois da câmera do capô. No Fusca e no Gol as mãos giram com o volante, o painel funciona e acende à noite, os retrovisores mostram a rua, o limpador liga na chuva e as gotas escorrem no vidro. O mouse olha para os lados e para trás, e o carona também usa. Em moto e bicicleta, a terceira câmera agora mostra o guidão e as mãos.

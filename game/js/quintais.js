@@ -1,9 +1,9 @@
 // Quintal: muro de divisa nos lados e nos fundos de cada casa, varal, horta e pé de fruta. A frente, virada para a rua, fica aberta ou com o muro que a casa já tem.
 // Nada nasce onde já existe parede, piso, rua ou mata, então as quadras prontas ficam como foram modeladas.
-import { hex, hash2 } from './core.js'; import { W, H, surf, mask, addSolid, collide } from './world.js'; import { semPatio } from './beira.js';
+import { hex, hash2 } from './core.js'; import { W, H, surf, mask, addSolid, collide } from './world.js'; import { semPatio } from './beira.js'; import { toque } from './efeitos.js';
 const CORES = [0xc9c3b6, 0xb7b0a3, 0xd9d3c5, 0xa39d92, 0x9c948a, 0xcfc2a8].map(hex), CAPA = hex(0x8f897f), PANO = [0xe9e6df, 0x9fb6c9, 0xc9726a, 0xe6d39a, 0x6f8f86, 0xd9d9dc].map(hex), PASSO = 2.8;
 export function montaQuintais(veg, q) {
-  const LONGE = [600, 1100, 1500][q]; let lances = 0;
+  const pede = new URLSearchParams(location.search).get('quintais'), LONGE = pede !== null ? +pede : toque ? 0 : [600, 1100, 1500][q]; let lances = 0; if (!LONGE) return 0; // no celular a memória não dá para eles; ?quintais=300 muda o alcance em metros
   for (const [t, , , [x, z], ang, hx, hz, rect] of W.d.bld) {
     if (t !== 0 || !rect || hx * hz < 10 || hx * hz > 110 || Math.hypot(x, z) > LONGE || semPatio(x, z)) continue;
     const s0 = hash2(x * 3.1, z * 2.7), s1 = hash2(z * 5.3, x * 1.9); if (s0 < .12) continue;

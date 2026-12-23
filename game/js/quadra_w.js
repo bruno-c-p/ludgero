@@ -1,7 +1,7 @@
 // Fora da linha principal: baixa uma quadra da cidade, desfaz o aperto e monta a malha pronta para a placa. Quem manda e recebe é quadras.js.
 //   { t: 'baixa', nome, url }                      só adianta a rede
 //   { t: 'monta', id, nome, url, alturas, chao }   alturas[i] = piso da obra i; chao = pedaço do relevo { u, v, w, h, X0, Z0, a } para obra que segue o chão
-import { abre } from './aperto.js'; import { fatia, raro } from './fatia.js'; import { comum } from './comum.js';
+import { abre } from './aperto.js'; import { fatia, raro, blocos } from './fatia.js'; import { comum } from './comum.js';
 const VEM = new Map(), baixa = (nome, url) => VEM.get(nome) || VEM.set(nome, abre(url)).get(nome);
 onmessage = async ({ data: d }) => {
   if (d.t === 'baixa') { baixa(d.nome, d.url).catch(() => VEM.delete(d.nome)); return; }
@@ -27,5 +27,5 @@ function monta(b, alturas, chao) {
       }
     }
   });
-  const { I, q } = fatia(P, ix, null, i => raro(Math.floor(Aa[i * 4] + .5)), 1); return { p: P, n: Nn, c: Cc, u: Uu, a: Aa, I, q };
+  const { I, q } = fatia(P, ix, null, i => raro(Math.floor(Aa[i * 4] + .5)), 1), [I2, B] = blocos(I, q, 1); return { p: P, n: Nn, c: Cc, u: Uu, a: Aa, I: I2, q, b: B, nt: I.length };
 }

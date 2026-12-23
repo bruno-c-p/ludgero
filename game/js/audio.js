@@ -2,7 +2,7 @@
 // é sintetizado ao vivo em som/motor.js. Este arquivo cuida de onde cada som está no mundo: distância, lado, abafamento
 // atrás de parede e dentro do carro, eco da praça e da igreja, e a mistura dos volumes.
 // A exceção são as falas dos pedestres: vozes sintetizadas fora do jogo e guardadas em voz/ (ver falas.js).
-import { posicao } from './falas.js'; import { FROTA } from './frota/catalogo.js';
+import { semMotor } from './pedalada.js'; import { posicao } from './falas.js'; import { FROTA } from './frota/catalogo.js';
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, rnd = (a, b) => a + (b - a) * Math.random();
 export const audio = { on: false, pronto: null };
 
@@ -93,8 +93,8 @@ class Leito {
 }
 
 // ---------- veículos ----------
-const GIRO = { fusca: [850, 4500, .8], gol: [850, 6200, .7], moto: [1400, 8000, .5], xre: [1300, 7800, .62], grande: [650, 2600, .7] };   // [lenta, corte de giro, volume]
-const tipoDe = v => !v || v.dmg >= 1 || v.bici ? null : FROTA[v.kind]?.som || (v.moto ? 'moto' : v.big ? 'grande' : 'fusca');
+const GIRO = { fusca: [850, 4500, .8], gol: [850, 6200, .7], opala: [720, 4900, .8], moto: [1400, 8000, .5], xre: [1300, 7800, .62], dois: [1500, 7200, .55], eletrica: [0, 1000, .16], biz: [1400, 8200, .42], grande: [650, 2600, .7] };   // [lenta, corte de giro, volume]
+const tipoDe = v => !v || v.dmg >= 1 || semMotor(v) ? null : FROTA[v.kind]?.som || (v.moto ? 'moto' : v.big ? 'grande' : 'fusca');
 // quanto a boca abre a cada 20 ms: o volume da própria gravação, medido uma vez por frase. Devolve uma função que diz o valor de agora, de 0 a 1, ou -1 quando acabou
 function boca(b, fim) {
   if (!b.boca) { const d = b.getChannelData(0), n = b.sampleRate * .02 | 0, e = b.boca = new Float32Array(Math.ceil(d.length / n)); let m = 1e-4; for (let i = 0; i < e.length; i++) { let s = 0, k = 0; for (let j = i * n; j < Math.min(d.length, i * n + n); j += 3, k++) s += d[j] * d[j]; e[i] = Math.sqrt(s / Math.max(1, k)); m = Math.max(m, e[i]); } for (let i = 0; i < e.length; i++) e[i] = Math.min(1, Math.max(0, e[i] / m - .06) * 1.35) ** .8; }
@@ -120,7 +120,10 @@ function veiculos(o, dt) {
     if (s0.car) desliga(s0, t);
     if (tipo) {
       trocaTipo(s0, tipo); s0.car = v; const [lenta, , vol] = GIRO[tipo]; for (const p of [s0.g.gain, s0.rpm, s0.fogo, s0.arr, s0.carga]) p.cancelScheduledValues(t); s0.g.gain.setTargetAtTime(vol, t, .03); s0.carga.setValueAtTime(0, t);
-      if (v.speed > 3) { s0.rpm.setValueAtTime(lenta, t); s0.fogo.setValueAtTime(1, t); s0.arr.setValueAtTime(0, t); s0.ate = t; }
+      if (v.speed > 3 || !lenta) { s0.rpm.setValueAtTime(lenta, t); s0.fogo.setValueAtTime(1, t); s0.arr.setValueAtTime(0, t); s0.ate = t; }
+      else if (v.S.pedala) {   // pega no tranco: a roda gira o motor, a vela falha umas vezes e firma
+        s0.arr.setValueAtTime(0, t); s0.rpm.setValueAtTime(lenta * .7, t); s0.rpm.linearRampToValueAtTime(lenta * 1.5, t + .5); s0.fogo.setValueAtTime(.35, t); s0.fogo.linearRampToValueAtTime(1, t + .55); s0.carga.setValueAtTime(.7, t); s0.ate = t + .55;
+      }
       else {   // o arranque gira o motor, os cilindros pegam aos poucos, o giro sobe e assenta na lenta
         const a = t + .28, d = .55 + Math.random() * .3; s0.arr.setValueAtTime(0, t); s0.arr.setValueAtTime(1, a); s0.arr.setValueAtTime(1, a + d); s0.arr.linearRampToValueAtTime(0, a + d + .08); s0.fogo.setValueAtTime(0, t); s0.fogo.setValueAtTime(0, a + d - .28); s0.fogo.linearRampToValueAtTime(1, a + d);
         s0.rpm.setValueAtTime(0, t); s0.rpm.setValueAtTime(lenta * .25, a); s0.rpm.setValueAtTime(lenta * .25, a + d); s0.rpm.linearRampToValueAtTime(lenta * 1.6, a + d + .35); s0.rpm.setTargetAtTime(lenta, a + d + .4, .3); s0.carga.setValueAtTime(.5, a + d); s0.carga.setTargetAtTime(0, a + d + .35, .1); s0.ate = a + d + .9;
@@ -137,7 +140,7 @@ function veiculos(o, dt) {
   const gr = clamp(vel / 30) ** 1.2 * .75 * fino * (1 + (o.chuva || 0) * .5), tr = .6 + vel / 40; for (const k of ['asfalto', 'lajota', 'terra']) PN[k].vol(k === chao ? gr : 0, .12, tr);
   const sk = roda ? clamp(roda.skid || 0) : 0, mole = chao === 'terra'; PN.der.vol(mole ? 0 : sk ** 1.3 * .55 * fino * (1 - (o.chuva || 0) * .6), .05, .88 + sk * .2 + vel / 200); PN.dert.vol(mole ? sk * .9 : sk * (o.chuva || 0) * .5, .06, .8 + vel / 60);
   // bicicleta: catraca solta quando não pedala
-  const bi = v && v.bici ? v : null; set(CAT.g.gain, bi ? 1.3 : 0, .1); if (bi) { CAT.v.poe(bi.x, bi.y + .4, bi.z); set(CAT.vel, bi.speed, .05); set(CAT.pedal, bi.th > 0 ? 1 : 0, .05); } else set(CAT.vel, 0, .05);
+  const bi = v && semMotor(v) ? v : null; set(CAT.g.gain, bi ? 1.3 : 0, .1); if (bi) { CAT.v.poe(bi.x, bi.y + .4, bi.z); set(CAT.vel, bi.speed, .05); set(CAT.pedal, bi.th > 0 ? 1 : 0, .05); } else set(CAT.vel, 0, .05);
   // os outros: os quatro motores ligados mais perto
   if (t > tVez) {
     tVez = t + .4; const perto = []; if (o.estado === 'play') for (const c of o.carros || []) { if (c === v || !tipoDe(c) || !(c.ai || c.drv || c.rider || c.remoto) || c.sleep) continue; const d = Math.hypot(c.x - L.x, c.z - L.z); if (d < 90) perto.push([d, c]); } perto.sort((a, b) => a[0] - b[0]); const quer = perto.slice(0, 4).map(q => q[1]);

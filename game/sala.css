@@ -11,7 +11,10 @@
 #sld #slg{margin-top:.7em}#slg span{font-size:1.05em;overflow-wrap:anywhere}
 
 /* na tela do jogo */
-#amigos{display:none;position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:4}#hud.on~#amigos{display:block}#menu.on~#amigos,#menu.on~/* HUD Limpo: avisos em cima à esquerda, a turma em bolinhas com a inicial em cima à direita */
+#amigos{display:none;position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:4}#hud.on~#amigos{display:block}#menu.on~#amigos,#menu.on~#social{display:none!important}
+.amigo{display:none;position:absolute;left:0;top:0;flex-direction:column;align-items:center;gap:5px;transform-origin:50% 100%}
+.amigo b{font:500 16px/1.2 Oswald,sans-serif;color:#fff;background:rgba(10,6,16,.72);border-bottom:3px solid var(--c);padding:1px 8px 2px;white-space:nowrap}
+/* HUD Limpo: avisos em cima à esquerda, a turma em bolinhas com a inicial em cima à direita */
 #social{display:none;position:fixed;left:1.4em;top:1.25em;width:min(19em,34vw);z-index:6;pointer-events:none;color:#fff;font:400 clamp(12px,2.2222vh,28px)/1.25 Oswald,sans-serif;text-shadow:0 .09em .16em rgba(0,0,0,.85)}#hud.on~#social.on{display:block}
 #gente{position:fixed;right:1.7em;top:1.25em;display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:40vw}#gente span{display:grid;place-items:center;width:1.75em;height:1.75em;margin-right:-.3em;border-radius:50%;background:var(--c);color:#111;font-size:.9em;font-weight:600;text-shadow:none;box-shadow:0 0 0 .12em #10151c}
 #avisos div{width:fit-content;max-width:100%;font-size:.9em;margin-bottom:.2em;overflow-wrap:anywhere;transition:opacity .9s}#avisos div.vai{opacity:0}

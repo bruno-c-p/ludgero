@@ -2,6 +2,7 @@
 // Tudo o que é medida vem de Frota.vivo(nome) (campos explicados em pipeline/frota/dentro.js). Carro sem `vivo` ainda funciona: olho calculado do assento, sem painel nem espelho.
 import { THREE, U, clamp, lerp, damp, wrapA, std } from './core.js'; import * as Frota from './frota/index.js'; import { W } from './world.js'; import { G } from './veh.js';
 const V3 = THREE.Vector3, { sin, cos, PI } = Math, v3 = a => new V3().fromArray(a), A = new V3(), B = new V3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ');
+const OLHAR = [-.15, -.30]; // para onde se olha dirigindo, de carro e em duas rodas: abaixo do horizonte, para o painel e o guidão entrarem na parte de baixo da tela
 // ---------- mostradores ----------
 // cada estilo: fundo, tinta, cor do número, luz da noite, ponteiro
 const ESTILO = {
@@ -28,12 +29,14 @@ export class Cabine {
   constructor(q) { this.q = q; this.g = null; this.v = null; this.y = this.p = 0; this.uy = this.up = 0; this.bal = [0, 0, 0, 0]; this.m = [0, 0, 0, 0, 0, 0]; this.vez = 0; this.fr = 0; this.liga = 0; }
   // entra no veículo v, no lugar n (0 dirige)
   entra(v, n, h) {
-    this.sai(); this.v = v; this.n = n; this.h = h; const V = this.V = v.m.dentro ? Frota.vivo(v.m.dentro.nome) : null; this.y = this.p = this.lean = 0; this.uy = null; this.bal.fill(0); this.m.fill(0); this.vf = v.vf; h.semCabeca(1); h.mesh.frustumCulled = false; G.dentro = 1; G.painel = V?.mostradores?.some(m => m.t === 'vel') ? 1 : 0;
-    const L = v.m.lugares, l = L?.[n], o = this.olho = new V3(); if (V) { o.fromArray(V.olho); if (n) { const a = L[0]; o.x = l.em[0]; o.y += l.quadril - a.quadril - (n > 1 ? .02 : 0); o.z += l.em[2] - a.em[2]; } } else if (l) o.set(l.em[0], l.quadril + .73, l.em[2] - .01);
+    this.sai(); this.v = v; this.n = n; this.h = h; const V = this.V = v.m.dentro ? Frota.vivo(v.m.dentro.nome) : null; this.y = this.p = this.lean = 0; this.uy = null; this.bal.fill(0); this.m.fill(0); this.vf = v.vf; h.semCabeca(1); h.mesh.frustumCulled = false; const D = this.duas = v.moto || v.bici ? 1 : 0; G.dentro = D ? 2 : 1; document.body.classList.toggle('dentro', !D); document.body.classList.toggle('capacete', !!D && !v.bici && !v.S.pedala); G.painel = V?.mostradores?.some(m => m.t === 'vel') ? 1 : 0; document.body.classList.toggle('semrelogio', !G.painel);
+    const L = v.m.lugares, l = L?.[n], o = this.olho = new V3(); if (V) { o.fromArray(V.olho); if (n) { const a = L[0]; o.x = l.em[0]; o.y += l.quadril - a.quadril - (n > 1 ? .02 : 0); o.z += l.em[2] - a.em[2]; } } else if (D) this.cabeca(1); else if (l) o.set(l.em[0], l.quadril + .73, l.em[2] - .01);
     this.g = new THREE.Group(); this.pont = []; this.luz = {}; this.esp = []; if (V) this.painel(V); v.m.body.add(this.g);
     if (V && v.m.u) { const u = v.m.u; u.uGota.value = .001; V.limpadores.forEach((l, i) => { u.uLp.value[i].set(...l.p, 0); u.uLe.value[i].set(...l.e, l.ang); u.uLn.value.fromArray(l.n); u.uLr.value.fromArray(l.r); }); }
   }
-  sai() { if (!this.v) return; const v = this.v; this.g.removeFromParent(); this.g.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); if (v.m.u?.uGota) v.m.u.uGota.value = 0; this.h.semCabeca(0); this.h.mesh.frustumCulled = true; this.v = this.g = null; G.dentro = G.painel = 0; }
+  sai() { if (!this.v) return; const v = this.v; this.g.removeFromParent(); this.g.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); if (v.m.u?.uGota) v.m.u.uGota.value = 0; this.h.semCabeca(0); this.h.mesh.frustumCulled = true; this.v = this.g = null; G.dentro = G.painel = 0; document.body.classList.remove('dentro', 'capacete'); }
+  // em duas rodas o corpo se mexe muito (deita na curva, abaixa correndo): o olho vai com a cabeça do boneco
+  cabeca(dt) { const a = this.h.bone('head').getWorldPosition(B); this.v.m.body.worldToLocal(a); a.y += .099; a.z += .10; dt >= 1 ? this.olho.copy(a) : this.olho.lerp(a, 1 - Math.exp(-dt * 12)); }
   painel(V) {
     const g = this.g, add = o => { g.add(o); o.receiveShadow = true; return o; }; this.brilho = [];
     for (const m of V.mostradores || []) {
@@ -53,13 +56,13 @@ export class Cabine {
   }
   // posição da câmera; I.yaw e I.pitch seguem mandando, mas aqui valem em relação ao carro
   camera(cam, I, dt, livre, sh) {
-    const v = this.v, b = v.m.body, m = this.m; v.m.g.updateMatrixWorld(true); if (this.uy === null) { I.yaw = v.yaw; I.pitch = -.05; } else { this.y = clamp(this.y + wrapA(I.yaw - this.uy), -2.75, 2.75); this.p = clamp(this.p + I.pitch - this.up, -1.05, .8); }
-    if (!livre && this.uy !== null) { const alvo = clamp(v.steer * .30 + v.yr * .10, -.28, .28) * clamp(v.vf / 4, -.3, 1), k = 1 - Math.exp(-dt * (v.speed > 1.5 ? 3.6 : 1.6)); this.y += (alvo - this.y) * k; this.p += (-.05 - this.p) * k; }
+    const v = this.v, b = v.m.body, m = this.m; v.m.g.updateMatrixWorld(true); if (this.duas) { this.h.g.updateMatrixWorld(true); this.cabeca(dt); } if (this.uy === null) { I.yaw = v.yaw; I.pitch = this.p = OLHAR[this.duas]; } else { this.y = clamp(this.y + wrapA(I.yaw - this.uy), -2.75, 2.75); this.p = clamp(this.p + I.pitch - this.up, -1.05, .8); }
+    if (!livre && this.uy !== null) { const alvo = clamp(v.steer * .30 + v.yr * .10, -.28, .28) * clamp(v.vf / 4, -.3, 1), k = 1 - Math.exp(-dt * (v.speed > 1.5 ? 3.6 : 1.6)); this.y += (alvo - this.y) * k; this.p += (OLHAR[this.duas] - this.p) * k; }
     // a cabeça vai para o lado contrário da força: freia e ela cai para a frente, faz curva e ela sai para fora
     if (dt > 0) { const af = clamp((v.vf - this.vf) / dt, -14, 10), al = clamp(v.yr * v.vf, -11, 11); this.vf = v.vf; const alvo = [-al * .0032, -clamp(v.bh || 0, -.08, .08) * .55, -af * .0045], n = Math.min(4, Math.ceil(dt / .012)), h = dt / n; for (let s = 0; s < n; s++) for (let i = 0; i < 3; i++) { m[i + 3] += ((alvo[i] - m[i]) * 130 - m[i + 3] * 15) * h; m[i] += m[i + 3] * h; } }
     const o = A.copy(this.olho), a = Math.abs(this.y), tras = clamp((a - 1.2) / 1.2); o.x += clamp(m[0], -.05, .05) - Math.sign(this.y) * tras * (this.n ? .03 : .10) * (this.olho.x * this.y > 0 ? -.5 : 1); o.y += clamp(m[1], -.03, .03); o.z += clamp(m[2], -.05, .06) + tras * .05; if (sh > .01) { o.x += (Math.random() - .5) * sh * .05; o.y += (Math.random() - .5) * sh * .05; }
     b.localToWorld(o); b.getWorldQuaternion(Q); // o olho segura um pouco o horizonte
-    E.setFromQuaternion(Q, 'YXZ'); E.z *= .75; Q.setFromEuler(E); E.set(this.p, this.y + PI, m[0] * .5); Q.multiply(Q2.setFromEuler(E)); cam.position.copy(o); cam.quaternion.copy(Q); cam.updateMatrixWorld(); I.yaw = this.uy = wrapA(v.yaw + this.y); I.pitch = this.up = this.p; G.camYaw = I.yaw;
+    E.setFromQuaternion(Q, 'YXZ'); E.z *= this.duas ? .5 : .75; Q.setFromEuler(E); E.set(this.p, this.y + PI, m[0] * .5); Q.multiply(Q2.setFromEuler(E)); cam.position.copy(o); cam.quaternion.copy(Q); cam.updateMatrixWorld(); I.yaw = this.uy = wrapA(v.yaw + this.y); I.pitch = this.up = this.p; G.camYaw = I.yaw;
   }
   update(dt) {
     const v = this.v, u = v.m.u, V = this.V; if (!V) return; const on = v.drv && v.dmg < 1 ? 1 : 0, hl = u.uHL.value, noite = Math.max(hl, 0); this.liga = damp(this.liga, on, 4, dt); u.uGota.value = Math.max(.001, clamp(U.uWet.value * 1.15)); u.uLf.value = this.v.limpa || 0; if (!v.limpa) u.uLf.value = -1;

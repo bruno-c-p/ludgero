@@ -1,8 +1,8 @@
 // Montagem de qualquer veículo de duas rodas feito em pipeline/frota. Tudo vem da ficha, em metros do veículo (origem no chão, entre as rodas; frente +Z, esquerda +X):
 //   rt raio da roda de trás; garfo { pv: [y, z] de um ponto do eixo de direção, rk: ângulo do garfo }; pezinho [x, y, z] do pino do descanso
-//   farol, lanterna: [y, z] do clarão à noite, lidos por noite.js
+//   farol, lanterna: [y, z, x] do clarão à noite, lidos por noite.js
 //   pose, lida por montaria.js: punho (centro da manopla esquerda, direção reta); pe, pe2 (ponta do pé de quem dirige e da garupa); senta, senta2 (quadril: [y, z]); tronco (quanto a coluna vai para a frente);
-//     mao2 (mãos da garupa); tanque (onde a direita apoia ao montar); chao [x, z] do pé esquerdo parado; passa (altura da perna ao passar por cima: começo e meio); olho [y, z] da câmera de dentro; parado (quanto deita apoiada no pé)
+//     bb e pv (só bicicleta: centro do pé de vela [y, z] e tamanho do braço; aí o .bin traz também manivela0 e estribo0); mao2 (mãos da garupa); tanque (onde a direita apoia ao montar); chao [x, z] do pé esquerdo parado; passa (altura da perna ao passar por cima: começo e meio); olho [y, z] da câmera de dentro; parado (quanto deita apoiada no pé)
 // Peças: corpo0, garfo0, roda0, roda0t, pezinho (se houver), inteiro1, inteiro2. Devolve o mesmo que mkMoto em cars.js.
 import { THREE } from '../core.js';
 import { FROTA, MONTA, PLACAS, uniformes, mat, malha, sombra, peca, pecas, pede, tem } from './index.js';
@@ -20,6 +20,8 @@ MONTA.duas = (nome, cor, sd = Math.random() * 9) => {
   const E = N(), dir = N(), I = N(), J = N(); E.position.set(0, py, pz); E.rotation.x = -rk; I.rotation.x = rk; J.position.set(0, -py, -pz); E.add(dir); dir.add(I); I.add(J); J.add(malha(G('garfo0'), mp)); perto.add(malha(G('corpo0'), mp), E, sombra(pecas(nome)));
   const wheels = [[J, 'roda0', S.r, S.zf], [perto, 'roda0t', S.rt ?? S.r, S.zf - S.wb]].map(([pai, k, r, z]) => { const w = N(); w.add(malha(G(k), mp)); w.position.set(0, r, z); w.r = r; pai.add(w); return w; });
   let pezinho = null; if (S.pezinho) { pezinho = malha(G('pezinho'), mp); pezinho.position.set(...S.pezinho); perto.add(pezinho); }
+  // pé de vela gira em X; cada pedal desfaz o giro e fica deitado
+  let pedal = null; if (S.pose.bb) { pedal = N(); pedal.position.set(0, ...S.pose.bb); pedal.add(malha(G('manivela0'), mp)); pedal.estribos = [1, -1].map(s => { const e = malha(G('estribo0'), mp); e.position.z = s * S.pose.pv; e.rotation.order = 'YXZ'; if (s < 0) e.rotation.y = Math.PI; pedal.add(e); return e; }); perto.add(pedal); }
   const L = new THREE.LOD(), n1 = N(), n2 = malha(G('inteiro2'), ml); n1.add(malha(G('inteiro1'), ml), sombra(pecas(nome))); n2.castShadow = true; L.addLevel(perto, 0); L.addLevel(n1, 14, .06); L.addLevel(n2, 55, .06); body.add(L);
-  const p = S.pose; return { g, body, wheels, dir, pezinho, u, S, type: nome, mats: [mp, ml], perto, pose: p, lugares, seat: [0, p.senta[0] - 1.045, p.senta[1] - .1], hx: S.w, hz: S.L / 2, h: S.h, moto: 1, bici: 0 };
+  const p = S.pose; return { g, body, wheels, dir, pezinho, pedal, u, S, type: nome, mats: [mp, ml], perto, pose: p, lugares, seat: [0, p.senta[0] - 1.045, p.senta[1] - .1], hx: S.w, hz: S.L / 2, h: S.h, moto: 1, bici: 0 };
 };

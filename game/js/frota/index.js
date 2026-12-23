@@ -2,12 +2,12 @@
 //   await Frota.carrega();                       no carregamento: só o Fusca, que está em toda rua. Os outros são baixados quando o primeiro aparece
 //   Frota.pede('gol', 1)                         baixa já, na frente da fila (o jogador vai ver de perto); a promessa cumpre quando o modelo está na cena
 //   const m = Frota.mkCarro('gol', cor, semente);  mesmo formato que mkCar devolve: { g, body, wheels, u, S, mats, perto, seat, hx, hz, h }
-//   Frota.reflexo(R, cena, pos, [grupos]);       uma face da rua por chamada; a cada seis, troca o reflexo da lataria
-import { THREE, U, hook } from '../core.js'; import { FROTA } from './catalogo.js'; import { vulto, vazia } from './vulto.js';
+//   o que a lataria reflete está em rua.js
+import { THREE, U, hook } from '../core.js'; import { FROTA } from './catalogo.js'; import { vulto, vazia } from './vulto.js'; import { comRua, BRILHO } from './rua.js';
 export { FROTA, daRua, eMoto } from './catalogo.js';
 export const NIVEL = { detalhe: 7, rua: 27, longe: 70 }; // metros em que cada malha cede a vez à mais leve
 const VP = 'attribute vec4 aP; varying vec4 vP; varying vec3 vCar; varying vec4 vCor;', VB = 'vP=aP; vCar=position; vCor=aCor;';
-const FP = `varying vec4 vP; varying vec3 vCar; varying vec4 vCor; uniform vec3 uC; uniform float uBr,uHL,uRe,uDmg,uSi,uIda,uMet; uniform vec2 uPi; uniform vec3 uLcd; uniform vec4 uPlaca; uniform sampler2D uPlacas; uniform vec3 uCab;
+const FP = `varying vec4 vP; varying vec3 vCar; varying vec4 vCor; uniform vec3 uC,uC2; uniform float uBr,uHL,uRe,uDmg,uSi,uIda,uMet; uniform vec2 uPi; uniform vec3 uLcd; uniform vec4 uPlaca; uniform sampler2D uPlacas; uniform vec3 uCab;
 float R=.5,Me=0.,CC=0.; vec3 Em=vec3(0.);
 float ch_(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float cn_(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(ch_(i),ch_(i+vec3(1,0,0)),f.x),mix(ch_(i+vec3(0,1,0)),ch_(i+vec3(1,1,0)),f.x),f.y),mix(mix(ch_(i+vec3(0,0,1)),ch_(i+vec3(1,0,1)),f.x),mix(ch_(i+vec3(0,1,1)),ch_(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -17,16 +17,16 @@ float dg_(vec2 p,int n){ int m[10]=int[10](119,36,93,109,46,107,123,37,127,111);
 vec3 lcd_(vec2 p){ float s=0.; int v=int(clamp(uLcd.x,0.,199.)+.5); for(int i=0;i<3;i++){ int d=v; for(int j=0;j<i;j++)d/=10; if(i>0&&d==0)break; vec2 q=(p-vec2(.80-float(i)*.17,.18))/vec2(.13,.50); if(q.x>-.05&&q.x<1.05&&q.y>0.&&q.y<1.) s=dg_(q,d%10); } float g=(p.x-.06)/.86*20.; if(p.y>.80&&p.y<.85+.08*p.x&&fract(g)<.7&&g>0.&&g<20.) s=g<uLcd.y*20.?1.:.12; vec3 c=vec3(.55,.62,.60)*s; if(uLcd.x<.8){ vec2 q=(p-vec2(.10,.25))/vec2(.08,.32); if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.) c+=vec3(.05,.8,.15)*max(max(step(q.x,.24),step(.76,q.x)),step(abs(q.x+q.y-1.),.2)); } return c*uLcd.z; }
 `;
 // de dentro. gr_: relevo em metros do courino, tecido, tapete e plástico. es_: quanto do céu chega até ali dentro: pouco no assoalho e no fundo, mais perto do para-brisa e das janelas
-const FI = `float gr_(vec3 p,int k){ if(k==12) return cn_(p*520.)*.00016+cn_(p*1300.)*.00007; if(k==13){ vec2 q=vec2(p.x+p.z*.5,p.y+p.z)*560.; return (sin(q.x*3.14)*sin(q.y*3.14)*.5+.5)*.00022+cn_(p*300.)*.00012; } if(k==14) return cn_(p*430.)*.0011; return cn_(p*760.)*.00013+cn_(p*250.)*.00005; }
-float es_(vec3 p){ return mix(.34,1.,smoothstep(.30,1.02,p.y))*mix(.62,1.,smoothstep(-.55,.45,p.z))*(1.-.42*step(.44,p.z)*step(p.y,1.004))*(1.-.45*smoothstep(uCab.x-.16,uCab.x,p.y)); }
-`, FN = `{ int kn=int(vP.w*255.+.5); float px=length(fwidth(vCar)), fa=1.-smoothstep(.0009,.0032,px); if(kn>=12&&kn<=15&&fa>.01){ vec3 ax=dFdx(vCar),ay=dFdy(vCar),sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition); float h0=gr_(vCar,kn); vec2 dh=vec2(gr_(vCar+ax,kn)-h0,gr_(vCar+ay,kn)-h0)*fa; vec3 r1=cross(sy,normal),r2=cross(normal,sx); float dt=dot(sx,r1); normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2)); } }`;
+const FI = `float gr_(vec3 p,int k){ if(k==16) return cn_(p*520.)*.00016+cn_(p*1300.)*.00007; if(k==17){ vec2 q=vec2(p.x+p.z*.5,p.y+p.z)*560.; return (sin(q.x*3.14)*sin(q.y*3.14)*.5+.5)*.00022+cn_(p*300.)*.00012; } if(k==18) return cn_(p*430.)*.0011; return cn_(p*760.)*.00013+cn_(p*250.)*.00005; }
+float es_(vec3 p){ return mix(.52,1.,smoothstep(.30,1.02,p.y))*mix(.62,1.,smoothstep(-.55,.45,p.z))*(1.-.42*step(.44,p.z)*step(p.y,1.004))*(1.-.45*smoothstep(uCab.x-.16,uCab.x,p.y)); }
+`, FN = `{ int kn=int(vP.w*255.+.5); float px=length(fwidth(vCar)), fa=1.-smoothstep(.0009,.0032,px); if(kn>=16&&kn<=19&&fa>.01){ vec3 ax=dFdx(vCar),ay=dFdy(vCar),sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition); float h0=gr_(vCar,kn); vec2 dh=vec2(gr_(vCar+ax,kn)-h0,gr_(vCar+ay,kn)-h0)*fa; vec3 r1=cross(sy,normal),r2=cross(normal,sx); float dt=dot(sx,r1); normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2)); } }`;
 // gota no vidro, só do carro em que se está: uGota = quanto chove; uLimp = as duas palhetas (eixo e quanto varrem), uLf = fase da varrida
 const FV = `uniform float uGota,uLf; uniform vec4 uLp[2],uLe[2]; uniform vec3 uLn; uniform vec2 uLr;
 float go_(vec2 p,float cel,float q,out vec2 d){ vec2 i=floor(p/cel),f=fract(p/cel)-.5; float h=ch_(vec3(i,3.)),t=uTime*(.10+.16*h)+h*31.,n=floor(t); vec2 o=(vec2(ch_(vec3(i,n)),ch_(vec3(i,n+7.)))-.5)*.55; float r=(.10+.24*ch_(vec3(i,n+3.)))*smoothstep(0.,.10,fract(t))*step(ch_(vec3(i,n+11.)),q); d=(f-o)/max(r,.001); d.y*=.86; return r>.01?1.-smoothstep(.86,1.,length(d)):0.; }
 `;
-// tipos: 0 comum, 1 pintura, 2 farol, 3 lanterna, 4 pisca, 5 mostrador, 6 roda, 7 placa, 8 lente, 9 ré, 11 painel digital, 10 refletor atrás de lente frisada
+// tipos: 0 comum, 1 pintura, 2 farol, 3 lanterna, 4 pisca, 5 mostrador, 6 roda, 7 placa, 8 lente, 9 ré, 11 painel digital, 12 farol de LED, 10 refletor atrás de lente frisada, 14 segunda cor (dentro, na ficha), 15 decalque; de dentro: 16 courino, 17 tecido, 18 tapete, 19 plástico granulado
 const FC = `int kd=int(vP.w*255.+.5); vec3 c=pow(vCor.rgb,vec3(2.2)); R=vP.x; Me=vP.y; CC=vP.z; float n_=cn_(vCar*7.+uSi)*.55+cn_(vCar*23.+uSi)*.30+cn_(vCar*90.)*.15;
-if(kd==1){ c=uC*(1.+uMet*(.35+(ch_(floor(vCar*900.))-.5)*.5)); Me=uMet; R=mix(R,.30,uMet); float e=cn_(vec3(vCar.x*60.,vCar.y*4.,vCar.z*60.)); float s=(smoothstep(.60,.24,vCar.y+n_*.2-.06)*.6+smoothstep(.55,.9,e)*.04+n_*.04)*uIda; c=mix(c,vec3(.23,.165,.115)*(.75+n_*.4),s); R=mix(R,.95,s); CC*=1.-s*.95;
+if(kd==1){ float fl_=(ch_(floor(vCar*900.))-.5)*clamp(1.6-length(fwidth(vCar))*700.,0.,1.); c=uC*mix(.84,1.25+fl_*.6,uMet); Me=uMet; R=mix(R,.32+.10*fl_,uMet); float e=cn_(vec3(vCar.x*60.,vCar.y*4.,vCar.z*60.)); float s=(smoothstep(.60,.24,vCar.y+n_*.2-.06)*.6+smoothstep(.55,.9,e)*.04+n_*.04)*uIda; c=mix(c,vec3(.23,.165,.115)*(.75+n_*.4),s); R=mix(R,.95,s); CC*=1.-s*.95;
   if(uDmg>.02){ float k=cn_(vCar*vec3(5.,34.,5.)+uSi*3.)*.62+cn_(vCar*vec3(26.,90.,26.))*.38, z=cn_(vCar*2.1+uSi*5.), a=smoothstep(.0,.05,k-(.80-uDmg*.22*z*1.6)); c=mix(c,vec3(.16,.155,.15),a*.8); R=mix(R,.7,a); CC*=1.-a; c*=1.-uDmg*.25*n_; } }
 else if(kd==6){ float s=(.03+n_*n_*.13)*uIda*1.8; c=mix(c,vec3(.16,.145,.13)*(.75+n_*.4),s); R=mix(R,.95,s); }
 else if(kd==7){ vec3 t=texture2D(uPlacas,uPlaca.xy+vCor.xy*uPlaca.zw).rgb; c=t; Em+=t*uHL*.10*step(vCar.z,0.); }
@@ -34,26 +34,30 @@ else if(kd==2) Em+=vec3(1.,.90,.72)*uHL*2.2;
 else if(kd==10){ float s=abs(fract(vCar.x*118.)*2.-1.), t=abs(fract((vCar.y-.7)*24.)*2.-1.); c*=.68+.32*smoothstep(.1,.9,s)*(.75+.25*t); R=.16+.3*s; Em+=vec3(1.,.90,.72)*uHL*(1.2+1.6*s); }
 else if(kd==8) Em+=vec3(1.,.92,.78)*uHL*5.;
 else if(kd==3) Em+=vec3(1.,.012,.006)*(.03+uHL*.5+uBr*2.2);
+else if(kd==12) Em+=vec3(.86,.94,1.)*uHL*2.6;
 else if(kd==11){ vec3 t=lcd_(vCor.xy); c=vec3(.018,.022,.022)+t*.35; Em+=t*(.22+uHL*.25); }
+else if(kd==14){ float s=(.02+n_*n_*.10)*uIda; c=mix(uC2*c,vec3(.23,.165,.115)*(.75+n_*.4),s); R=min(1.,R+(ch_(floor(vCar*700.))-.5)*.10); }
+else if(kd==15) c=dot(uC,vec3(.3,.6,.1))>.35?uC2:vec3(.80);
 else if(kd==9) Em+=vec3(1.,.96,.9)*uRe*2.;
 else if(kd==5){ vec2 d=vec2(.07*sign(vCar.x-.335)-vCar.x+.335,(vCar.y-.932)*1.05); float q=length(d),a=atan(d.x,-d.y),k=abs(a), t=step(.62,k)*step(.0215,q)*step(q,.0285)*step(.6,abs(fract(a*3.183)*2.-1.)), pt=step(abs(d.x*.6-d.y*.8),.0012)*step(d.x*.8+d.y*.6,.004)*step(q,.024); c=mix(vec3(.012),vec3(.8),t); c=mix(c,vec3(.8,.12,.02),pt); Em+=c*uHL*.6; }
-else if(kd==12){ c*=.80+.35*n_; R+=(cn_(vCar*140.)-.5)*.12; }
-else if(kd==13){ c*=.72+.5*cn_(vCar*420.); }
-else if(kd==14){ c*=.6+.8*cn_(vCar*380.); c=mix(c,vec3(.20,.13,.085)*.6,smoothstep(.45,.75,n_)*.35*uIda); }
-else if(kd==15){ c*=.90+.2*n_; }
+else if(kd==16){ c*=.80+.35*n_; R+=(cn_(vCar*140.)-.5)*.12; }
+else if(kd==17){ c*=.72+.5*cn_(vCar*420.); }
+else if(kd==18){ c*=.6+.8*cn_(vCar*380.); c=mix(c,vec3(.20,.13,.085)*.6,smoothstep(.45,.75,n_)*.35*uIda); }
+else if(kd==19){ c*=.90+.2*n_; }
 else if(kd==4) Em+=vec3(1.,.30,.02)*(.03+(vCar.x>0.?uPi.x:uPi.y)*6.);
 if(uWet>.01&&kd<7) R=mix(R,min(R,.22),uWet*.7);
 diffuseColor.rgb=c;`;
 const GOTA = `if(uGota>.01&&kd==0){ vec3 gn=normalize(cross(dFdx(vCar),dFdy(vCar))); bool la=abs(gn.x)>.75; vec2 q=vec2(la?vCar.z:vCar.x,vCar.y+(la?0.:abs(vCar.z)*.4)); float qt=uGota;
   if(!la&&vCar.z>0.) for(int i=0;i<2;i++){ if(uLe[i].w==0.) continue; vec3 v=vCar-uLp[i].xyz; float x=dot(v,uLe[i].xyz),y=dot(v,cross(uLe[i].xyz,uLn))*sign(uLe[i].w),r=length(vec2(x,y)),a=atan(y,x)/abs(uLe[i].w); if(r>uLr.x&&r<uLr.y&&a>0.&&a<1.&&uLf>=0.){ float f=acos(1.-2.*a),s=min(mod(uLf-f,6.2832),mod(uLf+f,6.2832)); qt*=.04+.5*s/6.2832; } }
   vec2 d1,d2; float g1=go_(q,.013,qt*.62,d1),g2=go_(q+.4,.0062,qt*.8,d2); vec2 gd=g1>g2?d1:d2; float g=max(g1,g2); float lu=smoothstep(.75,-.9,gd.y); vec3 gc=uFog*(.18+1.05*lu*lu); Em+=gc*g*.9; c*=1.-g; R=mix(R,.6,g); diffuseColor.a=max(diffuseColor.a,g*(.40+.45*dot(gd,gd))); }`;
-const refs = new Set(); let env = null, envI = 1.15;
+// vidro e lente: o reflexo não pode sumir com a transparência; ele soma por cima e tapa o fundo no ângulo raso
+const VIDRO = `{ float cv_=max(dot(normal,normalize(vViewPosition)),0.),fz_=.04+.96*pow(1.-cv_,5.); vec3 S_=max(outgoingLight-totalDiffuse-totalEmissiveRadiance,vec3(0.)),D_=outgoingLight-S_; float a_=diffuseColor.a+(1.-diffuseColor.a)*fz_; outgoingLight=(D_*diffuseColor.a+S_)/a_; diffuseColor.a=a_; }\n`;
 export function mat(u, tipo) {
-  const p = { side: THREE.DoubleSide, shadowSide: THREE.BackSide, envMapIntensity: envI }, o = { key: 'fusca' + tipo, u, vp: 'attribute vec4 aCor;' + VP, vb: VB, fp: FP + (tipo === 'V' ? FV : tipo === 'I' ? FI : ''), fc: FC + (tipo === 'V' ? 'diffuseColor.a=min(1.,vCor.a+uHL*.5*step(7.5,vP.w*255.));' + GOTA : ''), fr: 'roughnessFactor=R;', fm: 'metalnessFactor=Me;', fe: 'totalEmissiveRadiance+=Em-diffuseColor.rgb*lamps(vWP,wN_)*Me*.85;' };
+  const p = { side: THREE.DoubleSide, shadowSide: THREE.BackSide }, o = { key: 'fusca' + tipo, u, vp: 'attribute vec4 aCor;' + VP, vb: VB, fp: FP + (tipo === 'V' ? FV : tipo === 'I' ? FI : ''), fc: FC + (tipo === 'V' ? 'diffuseColor.a=min(1.,vCor.a+uHL*.5*step(7.5,vP.w*255.));' + GOTA : ''), fl: BRILHO, fr: 'roughnessFactor=R;', fm: 'metalnessFactor=Me;', ...(tipo === 'V' ? { fo: VIDRO } : {}), fe: 'totalEmissiveRadiance+=Em-diffuseColor.rgb*lamps(vWP,wN_)*Me*.85;' };
   if (tipo === 'V') Object.assign(p, { transparent: true, depthWrite: false }); const m = hook(tipo === 'L' || tipo === 'I' ? new THREE.MeshStandardMaterial(p) : new THREE.MeshPhysicalMaterial({ ...p, clearcoat: 1, clearcoatRoughness: .035 }), o);
   if (tipo === 'I') { const h = m.onBeforeCompile; m.onBeforeCompile = s => { h(s); s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', 'worldPosition=modelMatrix*vec4(position*vec3(.86,1.,.95)+vec3(0.,.04,0.),1.);\n#include <shadowmap_vertex>'); }; /* a sombra é lida mais para dentro: encostado na chapa, o vulto que faz a sombra riscaria o forro */
-    o.fn = FN; o.fe = 'float eS_=es_(vCar); totalEmissiveRadiance=totalEmissiveRadiance*eS_*.35+Em;'; o.fl = 'reflectedLight.indirectDiffuse*=eS_; reflectedLight.indirectSpecular*=eS_*eS_;'; o.fr = 'roughnessFactor=mix(R,.16,CC*.7);'; } else if (tipo !== 'L') { const h = m.onBeforeCompile; m.onBeforeCompile = s => { h(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=CC;'); }; } else o.fr = 'roughnessFactor=mix(R,.16,CC*.7);';
-  if (env) m.envMap = env; refs.add(new WeakRef(m)); return m;
+    o.fn = FN; o.fe = 'float eS_=es_(vCar); totalEmissiveRadiance=totalEmissiveRadiance*eS_*.35+Em;'; o.fl = 'reflectedLight.indirectDiffuse*=eS_; reflectedLight.indirectSpecular*=eS_*eS_;'; o.fr = 'roughnessFactor=mix(R,.16,CC*.7);'; } else if (tipo !== 'L') { const h = m.onBeforeCompile; m.onBeforeCompile = s => { h(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=CC; material.clearcoatF0=vec3(.065);'); }; } else o.fr = 'roughnessFactor=mix(R,.16,CC*.7);';
+  return tipo === 'I' ? m : comRua(m, 1.1);
 }
 // ---------- placas: 32 sorteadas numa textura só ----------
 const PX = 4, PY = 8, W = 384, H = 124; let tex = null;
@@ -99,7 +103,7 @@ let mudo = null; export const sombra = G => { const x = new THREE.Mesh(G.inteiro
 // cor, semente, luzes e placa de um veículo; é o u que mat() recebe
 export function uniformes(S, cor, sd = 0, placa) {
   const i = placa ?? Math.floor(sd * 997) % PLACAS.length, C = new THREE.Color(cor ?? S.cols[Math.floor(sd * 131) % S.cols.length]);
-  return { uC: { value: C }, uBr: { value: 0 }, uHL: { value: 0 }, uRe: { value: 0 }, uMet: { value: S.metal?.includes(cor ?? C.getHex()) ? .62 : 0 }, uPi: { value: new THREE.Vector2() }, uLcd: { value: new THREE.Vector3() }, uCab: { value: new THREE.Vector3(S.h, 0, 0) }, uGota: { value: 0 }, uLf: { value: -1 }, uLp: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uLe: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uLn: { value: new THREE.Vector3(0, 0, 1) }, uLr: { value: new THREE.Vector2() }, uDmg: { value: 0 }, uSi: { value: sd }, uIda: { value: (.25 + (sd * 7.3 % 1) * .5) * S.idade * 2 }, uPlaca: { value: new THREE.Vector4(i % PX / PX, 1 - ((i / PX | 0) + 1) / PY, 1 / PX, 1 / PY) }, uPlacas: { value: placas() } };
+  return { uC: { value: C }, uC2: { value: new THREE.Color(S.dentro?.[cor ?? C.getHex()] ?? 0x1b1c1e) }, uBr: { value: 0 }, uHL: { value: 0 }, uRe: { value: 0 }, uMet: { value: S.metal?.includes(cor ?? C.getHex()) ? .80 : 0 }, uPi: { value: new THREE.Vector2() }, uLcd: { value: new THREE.Vector3() }, uCab: { value: new THREE.Vector3(S.h, 0, 0) }, uGota: { value: 0 }, uLf: { value: -1 }, uLp: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uLe: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uLn: { value: new THREE.Vector3(0, 0, 1) }, uLr: { value: new THREE.Vector2() }, uDmg: { value: 0 }, uSi: { value: sd }, uIda: { value: (.25 + (sd * 7.3 % 1) * .5) * S.idade * 2 }, uPlaca: { value: new THREE.Vector4(i % PX / PX, 1 - ((i / PX | 0) + 1) / PY, 1 / PX, 1 / PY) }, uPlacas: { value: placas() } };
 }
 // quem monta veículo de duas rodas (moto: 1 no catálogo) se registra aqui: MONTA.duas = (nome, cor, semente) => mesmo formato de duasRodas em cars.js, com moto: 1
 export const MONTA = {};
@@ -119,13 +123,4 @@ const gira = (o, c, n, a) => { o.quaternion.setFromAxisAngle(Vn.fromArray(n), a)
 export function mexe(m, steer, t) {
   const V = VIVO[m.dentro.nome], d = m.dentro; if (!V) return; if (d.s !== steer) { d.s = steer; gira(d.volante, V.volante.c, V.volante.n, steer * VOLTA); }
   if (d.t !== t) { d.t = t; V.limpadores.forEach((l, i) => gira(d.limpa[i], l.p, l.n, -l.ang * (.5 - .5 * Math.cos(t)))); }
-}
-// ---------- reflexo da rua ----------
-let cubo = null, alvo = null, pm = null, rt = null, face = 0;
-export function reflexo(R, cena, p, esconde = [], tam = 128) {
-  if (!cubo) { alvo = new THREE.WebGLCubeRenderTarget(tam, { type: THREE.HalfFloatType }); cubo = new THREE.CubeCamera(.3, 9000, alvo); pm = new THREE.PMREMGenerator(R); }
-  if (cubo.coordinateSystem !== R.coordinateSystem) { cubo.coordinateSystem = R.coordinateSystem; cubo.updateCoordinateSystem(); }
-  if (face === 0) { cubo.position.set(p.x, p.y + 1, p.z); cubo.updateMatrixWorld(true); } const vis = esconde.map(o => o.visible), velho = R.getRenderTarget(), sombra = R.shadowMap.autoUpdate; esconde.forEach(o => o.visible = false); R.shadowMap.autoUpdate = false;
-  R.setRenderTarget(alvo, face); R.clear(); R.render(cena, cubo.children[face]); esconde.forEach((o, i) => o.visible = vis[i]); R.shadowMap.autoUpdate = sombra; face = (face + 1) % 6;
-  if (face === 0) { rt = pm.fromCubemap(alvo.texture, rt); envI = 1.1 * cena.environmentIntensity; const nova = !env; env = rt.texture; for (const w of refs) { const m = w.deref(); if (!m) { refs.delete(w); continue; } m.envMapIntensity = envI; if (nova || m.envMap !== env) { m.envMap = env; m.needsUpdate = true; } } } R.setRenderTarget(velho); return face === 0;
 }

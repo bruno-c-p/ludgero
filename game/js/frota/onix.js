@@ -5,4 +5,4 @@ const ficha = { nome: 'Onix LT Turbo', L: 4.16, w: .87, wb: 2.551, zf: 1.14, eix
   jeito: { peso: .61, mola: 92, amort: 8.2, curso: .075, mergulho: .85, rola: .8, volante: 1.08, vao: .13, piso: .95, resiste: .95, marchas: [4.27, 2.35, 1.48, 1.05, .8, .67], torque: [.75, 1, 1, .96, .8], folga: 1.2, cambio: .13, turbo: { ganho: .5, atraso: .9 } },
   cols: Object.values(CORES), metal: ['prata', 'cinza', 'preto', 'vermelho', 'azul'].map(k => CORES[k]) };
 const frente = x => ({ em: [x, 0, -.13], quadril: .437, costas: .36, curva: .32, pe: [.10, .270, .58, .35] }), tras = x => ({ em: [x, 0, -.93], quadril: .420, costas: .42, curva: .60, pe: [.10, .270, -.46, 0] });
-export default { ficha, lugares: [{ ...frente(.335), volante: [.335, .925, .385, .185] }, frente(-.335), tras(.32), tras(-.32)], rua: .20, codigo: 'ONIX', letra: 'X', som: 'onix' };
+export default { ficha, lugares: [{ ...frente(.335), volante: [.335, .908, .380, .185] }, frente(-.335), tras(.32), tras(-.32)], rua: .20, codigo: 'ONIX', letra: 'X', som: 'onix' };

@@ -32,7 +32,7 @@ function alivia(m, erro, peso, trava = 1) {
   for (const i of I) { let j = M.get(i); if (j === undefined) { j = P.length / 3; M.set(i, j); P.push(...m.P.subarray(i * 3, i * 3 + 3)); N.push(...m.N.subarray(i * 3, i * 3 + 3)); C.push(...m.C.subarray(i * 8, i * 8 + 8)); } J.push(j); } return { P, N, C, I: J, antes: m.I.length / 3 };
 }
 let pecas = [], vivo; const gira = m => ({ V: m.V.map(q => ({ ...q, p: [-q.p[0], q.p[1], -q.p[2]], n: [-q.n[0], q.n[1], -q.n[2]] })), T: m.T }), anda = (m, x, y, z) => ({ V: m.V.map(q => ({ ...q, p: [q.p[0] + x, q.p[1] + y, q.p[2] + z] })), T: m.T });
-// miudo e grosso: listas de materiais com erro próprio, e peso se quiser, um por malha. Forro, assoalho e fundos aceitam erro maior; farol, lanterna e frisos pedem menor
+// miudo e grosso: listas de materiais com erro próprio, e peso se quiser, um por malha. Forro, assoalho e fundos aceitam erro maior; farol, lanterna e frisos pedem menor. dentro: [erro, peso] do interior
 // ALIVIO.lisa = { material: peso }: chapa brilhante com vinco raso é aliviada à parte, com a normal pesando mais, senão o reflexo sai serrilhado
 let lisas = {}; const soma = ms => { const r = { P: [], N: [], C: [], I: [], antes: 0 }; for (const m of ms) { const o = r.P.length / 3; for (const k of ['P', 'N', 'C']) for (const x of m[k]) r[k].push(x); for (const i of m.I) r.I.push(i + o); r.antes += m.antes; } return r; };
 const poe = (nome, ms, erro, peso, trava, G = []) => { const de = x => G.findIndex(q => q.de.includes(x[0])), sep = nome.endsWith('0') ? ms.filter(([k]) => lisas[k]) : [], m = G.length ? soma([-1, ...G.keys()].map(i => { const p = ms.filter(x => de(x) === i); return p.length ? alivia(solda(p), G[i]?.e ?? erro, G[i]?.peso ?? peso, trava) : null; }).filter(Boolean)) : sep.length ? soma([alivia(solda(ms.filter(([k]) => !lisas[k])), erro, peso, trava), ...sep.map(x => alivia(solda([x]), erro, lisas[x[0]], trava))]) : alivia(solda(ms), erro, peso, trava); pecas.push([nome, m]); console.log(nome.padEnd(10), m.antes, '->', m.I.length / 3, 'triângulos,', m.P.length / 3, 'vértices'); };
@@ -45,7 +45,7 @@ if (moto) for (const n of [0, 1, 2]) { // moto: perto são quatro peças que se 
 } else for (const n of [0, 1, 2]) {
   const c = carro(n), e = Object.entries(c.corpo), r = Object.entries(c.roda), op = e.filter(x => !TRANSP.includes(x[0])), tr = e.filter(x => TRANSP.includes(x[0])), X = c.eixo;
   if (n < 2) { poe('corpo' + n, op, ERRO[n], PESO[n], solta ? 0 : 1, [ALIVIO.miudo, ALIVIO.grosso].filter(Boolean).map(G => ({ ...G, e: G.erro[n], peso: G.peso?.[n] ?? G.peso }))); poe('roda' + n, r, ALIVIO.roda?.[n] ?? ERRO[n], PESO[n], 1); }
-  if (!n && c.interior) { const D = m => Object.entries(m); poe('interior0', D(c.interior), .0003, .006, 0); poe('volante0', D(c.volante), .0002, .008, 0); c.limpadores.forEach((m, i) => poe('limpador' + i, D(m), .0003, .005, 0)); vivo = c.vivo; }
+  if (!n && c.interior) { const D = m => Object.entries(m); poe('interior0', D(c.interior), ...(ALIVIO.dentro || [.0003, .006]), 0); poe('volante0', D(c.volante), .0002, .008, 0); c.limpadores.forEach((m, i) => poe('limpador' + i, D(m), .0003, .005, 0)); vivo = c.vivo; }
   if (n) poe('inteiro' + n, [...op, ...r.flatMap(([k, m]) => [[X.xd, X.zd], [X.xt, X.zt]].flatMap(([x, z]) => [[k, anda(m, x, X.r, z)], [k, anda(gira(m), -x, X.r, z)]]))], ERRO[n] * (n < 2 ? ALIVIO.inteiro || 2.4 : 1), PESO[n], 0);
   poe('vidro' + n, tr, ERRO[n], PESO[n]);
 }

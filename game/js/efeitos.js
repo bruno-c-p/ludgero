@@ -18,20 +18,20 @@ export const CONTATO = `if(uCt>.5&&z<70.){float fs=1.-clamp(c4.a,0.,1.);if(fs>.0
 // Quem é liso (vidro, lataria, poça, água, metal) segue o raio refletido pela profundidade do quadro anterior e troca o céu do mapa de ambiente pelo que a tela mostra ali.
 // Fica no material, e não num passe por cima, porque assim vale a normal de verdade, a rugosidade e o Fresnel de cada um.
 export const ESP_PARS = `uniform highp sampler2D uEc; uniform mat4 uEm; uniform vec4 uEs; // cor e distância do quadro anterior, em meia resolução, numa imagem só: o material já usa quase as 16 permitidas
- uniform float uEl;
+ uniform float uEl; float eD_=1e3; // até onde o raio foi
 vec4 espelha(vec3 p,vec3 r,float ru,float d){
   vec3 h=fract(vec3(52.9829189,31.17,71.31)*fract(dot(gl_FragCoord.xy+uSor*5.588238,vec2(.06711056,.00583715)))); r=normalize(r+(h-.5)*ru*ru*1.1);
   float s=.06+d*.006,a=0.; s*=.75+.5*h.x;
   for(int i=0;i<ESP_N;i++){ vec4 k=uEm*vec4(p+r*s,1.); if(k.w<.1) break; vec2 w=k.xy/k.w*.5+.5; if(w.x<0.||w.y<0.||w.x>1.||w.y>1.) break;
     float e=k.w-texelFetch(uEc,ivec2(w*uEs.zw),0).a;
     if(e>.015+s*.01&&e<.25+s*.45){ float l=a,m=s; for(int j=0;j<4;j++){ float q=(l+m)*.5; k=uEm*vec4(p+r*q,1.); vec2 x=k.xy/k.w*.5+.5; if(k.w-texelFetch(uEc,ivec2(x*uEs.zw),0).a>0.){ m=q; w=x; } else l=q; }
-      vec2 b=min(w,1.-w); return vec4(min(textureLod(uEc,w*uEs.xy,0.).rgb,vec3(12.)),smoothstep(0.,.08,b.x)*smoothstep(0.,.10,b.y)*(1.-smoothstep(60.,140.,s))); }
+      eD_=m; vec2 b=min(w,1.-w); return vec4(min(textureLod(uEc,w*uEs.xy,0.).rgb,vec3(12.)),smoothstep(0.,.08,b.x)*smoothstep(0.,.10,b.y)*(1.-smoothstep(60.,140.,s))); }
     a=s; s*=ESP_K; }
   return vec4(0.); }`;
 export const ESP = `#if defined(STANDARD)&&defined(RE_IndirectSpecular)&&!defined(FOLHA_)&&!defined(LEVE)
 vec4 esp_=vec4(0.); if(uEl>.5){ float cd_=distance(vWP,cameraPosition);
 #ifdef USE_CLEARCOAT
- if(cd_<60.){ esp_=espelha(vWP,inverseTransformDirection(reflect(-geometryViewDir,geometryClearcoatNormal),viewMatrix),material.clearcoatRoughness,cd_); clearcoatRadiance=mix(clearcoatRadiance,esp_.rgb*.7,esp_.a); if(material.roughness<.3) radiance=mix(radiance,esp_.rgb*.7,esp_.a*.8); }
+ if(cd_<60.){ esp_=espelha(vWP,inverseTransformDirection(reflect(-geometryViewDir,geometryClearcoatNormal),viewMatrix),material.clearcoatRoughness,cd_); esp_.a*=smoothstep(.35,.9,eD_); /* a lataria não reflete a si mesma: de tão perto o raio acerta a própria curva e risca */ clearcoatRadiance=mix(clearcoatRadiance,esp_.rgb*.7,esp_.a); if(material.roughness<.3) radiance=mix(radiance,esp_.rgb*.7,esp_.a*.8); }
 #else
  float el_=1.-smoothstep(.45,.70,material.roughness); if(el_>.01&&cd_<160.){ esp_=espelha(vWP,inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix),material.roughness,cd_); esp_.a*=el_; radiance=mix(radiance,esp_.rgb,esp_.a); }
 #endif

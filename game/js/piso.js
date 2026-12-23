@@ -117,6 +117,7 @@ export function canteiroGuia(scene, pts, G) {
 // ---------- materiais ----------
 export const HASH = `float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);} vec2 hs2(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 uniform sampler2D uCampo,tC; vec3 capim(vec2 p){ return texture(uPm,vec3(p*MS[23],23.)).rgb*vec3(.62,.70,.60); } const vec2 CO=vec2(${'%X'},${'%Z'}); vec2 cmp(vec2 p){vec2 f=texture2D(uCampo,(p-CO)/8192.).rg;return vec2(f.x*12.-6.,f.y*20.);}
+vec2 anel(vec2 p,float f){ vec2 c=floor(p),q=p-c-.5; float h=hs(c+f*31.),t=fract(uTime*(1.1+.7*h)+h*7.+f); q+=(vec2(h,fract(h*91.7))-.5)*.45; float r=length(q),R=t*.5,w=(r-R)*22.; return q/max(r,.02)*sin(w)*exp(-w*w*.12)*(1.-t)*.16*step(.35,h); }
 vec2 gX,gB=vec2(0.); float gR=.9,gK=1.;
 uniform float uFun; // junta funda de verdade perto do olho, só no Bonito: anda o ponto pela linha de visão até a altura do material. p em metros, R = eixos de p no mundo, m = voltas por metro, f = fundura
 vec2 fundo(int l,vec2 p,mat2 R,vec2 m,float f){
@@ -126,7 +127,7 @@ vec2 fundo(int l,vec2 p,mat2 R,vec2 m,float f){
  float d=distance(vWP,cameraPosition); if(uFun<.5||d>14.) return p; vec3 v=(cameraPosition-vWP)/d; vec2 t=(v.xz*R)/max(v.y,.25)*f*(1.-smoothstep(8.,14.,d)),q=p,a=dFdx(p)*m,b=dFdy(p)*m; for(int i=0;i<3;i++) q=p-t*(1.-smoothstep(.08,.45,textureGrad(uPn,vec3(q*m,float(l)),a,b).a)); return q;
 #endif
 }`;
-const FN = 'vec3 wn=inverseTransformDirection(normal,viewMatrix); wn=normalize(wn+vec3(gB.x,0.,gB.y)*gK); normal=normalize((viewMatrix*vec4(wn,0.)).xyz);';
+const FN = 'vec3 wn=inverseTransformDirection(normal,viewMatrix); wn=normalize(wn+vec3(gB.x,0.,gB.y)*gK); if(uWet>.3){ float cr_=distance(vWP,cameraPosition); if(cr_<24.){ vec2 o_=(anel(vWP.xz*2.6,0.)+anel(vWP.xz*3.7+7.3,.43))*uWet*pud*(1.-smoothstep(10.,24.,cr_)); wn=normalize(wn+vec3(o_.x,0.,o_.y)); } } normal=normalize((viewMatrix*vec4(wn,0.)).xyz);'; // anel: a gota que cai na poça
 export function matPiso(T, key, fc, o = {}) {
   return std({ roughness: .9, ...o.m }, { key: 'p_' + key, u: { uCampo, uLt, tC: { value: T.trinca }, ...o.u }, vp: o.vp, vb: o.vb,
     fp: HASH.replace('%X', W.X0.toFixed(1)).replace('%Z', W.Z0.toFixed(1)) + 'uniform sampler2D uLt;' + (o.fp || ''),

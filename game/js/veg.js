@@ -80,6 +80,7 @@ export class Veg {
       fn: `vec3 b3=tb.xyz/max(tb.a,.05); vec2 fe=b3.xy*4.-2.; float ff=dot(fe,fe),fg=sqrt(max(0.,1.-ff*.25)); vec3 bn=vec3(fe.x*fg,1.-ff*.5,fe.y*fg); float cr2=cos(vJ.w),sr2=sin(vJ.w); bn=normalize(vec3(bn.x*cr2+bn.z*sr2,bn.y,-bn.x*sr2+bn.z*cr2)); normal=normalize((viewMatrix*vec4(bn,0.)).xyz); gLf=normal; gCA=.62;` });
     this.bm = new THREE.Mesh(g, m); this.bm.frustumCulled = false; this.scene.add(this.bm);
   }
+  indice(nome) { return I[nome]; }
   pe(x, z, nome, ...a) { this.add(x, z, I[nome], ...a); } // o mesmo que add, pelo nome
   // x, z em metros; t índice de TYPES; s escala; solid = tronco bate; rot em radianos (sebe segue o eixo x local); y opcional para varanda ou canteiro alto
   add(x, z, t, s = 1, solid = true, rot, y) {

@@ -17,4 +17,5 @@ for x in $(seq 5950 5958); do for y in $(seq 9532 9541); do
 done; done
 [ -s sat.npz ] || python3 ../sat.py
 python3 ../build.py
+python3 ../margem.py
 python3 ../vaca.py

@@ -3,7 +3,7 @@
 // robo({ semente, partidas, raio, cx, cz, passos, dt }) devolve os números e os piores pontos [x, z, y, quantas vezes].
 {
   // mato, água, letreiro e o que é de gente ou de bicho (chapéu, telefone, pombo) não seguram o corpo
-  const MOLE = /^(terr|mont|p_|agua|aterro|folha|arv|imp|capim|caidas|tapete|pqtufo|pcfol|plc|cabo|txt|chapeu|fone|pombo)/, C = 2, K = (i, j) => i * 100003 + j;
+  const MOLE = /^(terr|mont|p_|agua|rio|aterro|folha|arv|imp|capim|caidas|tapete|pqtufo|pcfol|plc|cabo|txt|chapeu|fone|pombo)/, C = 2, K = (i, j) => i * 100003 + j;
   // ---------- a verdade: triângulos da cena ----------
   window.cena = (cx, cz, R) => {
     const { G, THREE, cam } = T, cel = new Map(), V = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], M = new THREE.Matrix4(), carros = new Set([...G.cars, ...G.bicis].map(v => v.m.g)); let n = 0; void cam; G.sc.updateMatrixWorld(true);

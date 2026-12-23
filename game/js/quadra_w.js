@@ -12,8 +12,9 @@ const R255 = x => Math.round((x < 0 ? 0 : x > 1 ? 1 : x) * 255), UM = [[1, 0, 0,
 function monta(b, alturas, chao) {
   const t = new DataView(b.buffer, b.byteOffset).getUint32(0, true), J = comum(JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + t)))), buf = b.slice(4 + t).buffer, H = chao && relevo(chao); let nv = 0, ni = 0;
   for (const o of J.obras) for (const g of o.malhas) { const k = (g.M || UM).length; nv += g.n * k; ni += g.t * k; }
-  const P = new Float32Array(nv * 3), Nn = new Int8Array(nv * 4), Cc = new Uint8Array(nv * 4), Uu = new Float32Array(nv * 2), Aa = new Float32Array(nv * 4), ix = new Uint32Array(ni); let v = 0, f = 0;
+  let P = new Float32Array(nv * 3), Nn = new Int8Array(nv * 4), Cc = new Uint8Array(nv * 4), Uu = new Float32Array(nv * 2), Aa = new Float32Array(nv * 4), ix = new Uint32Array(ni), piso = []; let v = 0, f = 0;
   J.obras.forEach((o, io) => {
+    const f0 = f;
     const [xl, zl] = o.a, L = Math.hypot(o.b[0] - xl, o.b[1] - zl), a = (o.b[0] - xl) / L, s = (o.b[1] - zl) / L, y0 = alturas[io];
     for (const g of o.malhas) {
       const n = g.n, n2 = n * 2, p = new Uint16Array(buf, g.p, n * 3), N = new Int8Array(buf, g.N, n * 3), c = new Uint8Array(buf, g.c, n * 3), u = new Int16Array(buf, g.u, n * 2), k = new Uint16Array(buf, g.k, n), ig = new (n < 65536 ? Uint16Array : Uint32Array)(buf, g.i, g.t), E = g.e.map(q => q / 65535);
@@ -26,6 +27,19 @@ function monta(b, alturas, chao) {
         for (let i = 0; i < ig.length; i++) ix[f++] = ig[i] + i0;
       }
     }
+    if (o.cola) piso.push([f0, f]);
   });
+  let m = { p: P, n: Nn, c: Cc, u: Uu, a: Aa, I: ix }; if (H && piso.length) m = dobra(m, piso, H); ({ p: P, n: Nn, c: Cc, u: Uu, a: Aa, I: ix } = m);
   const { I, q } = fatia(P, ix, null, i => raro(Math.floor(Aa[i * 4] + .5)), 1), [I2, B] = blocos(I, q, 1); return { p: P, n: Nn, c: Cc, u: Uu, a: Aa, I: I2, q, b: B, nt: I.length };
+}
+// Calçada e entrada de carro são placas compridas, coladas no chão só pelos cantos: onde a rua faz curva para cima, o chão passaria por cima do meio delas.
+// A aresta que se afasta do chão ganha um ponto no meio. A conta é por aresta, então as duas placas vizinhas dobram juntas, sem fresta.
+function dobra({ p, n, c, u, a, I }, partes, H) {
+  const N = p.length / 3, X = { p: [], n: [], c: [], u: [], a: [] }, K = { p: 3, n: 4, c: 4, u: 2, a: 4 }, O = { p, n, c, u, a }, le = (k, i, j) => i < N ? O[k][i * K[k] + j] : X[k][(i - N) * K[k] + j]; let nv = N; const meio = new Map(), J = [];
+  const corta = (i, j) => { if (i > j) [i, j] = [j, i]; const x0 = le('p', i, 0), z0 = le('p', i, 2), x1 = le('p', j, 0), z1 = le('p', j, 2); if (Math.hypot(x1 - x0, z1 - z0) < 1.2) return -1; const k = i * 4194304 + j; let v = meio.get(k); if (v !== undefined) return v; v = -1;
+    let pior = 0; for (const t of [.25, .5, .75]) { const q = H(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t) - H(x0, z0) * (1 - t) - H(x1, z1) * t; pior = Math.max(pior, q, -q / 4); } if (pior > .015) { v = nv++; for (const q in K) for (let e = 0; e < K[q]; e++) X[q].push(q === 'a' ? le(q, i, e) : (le(q, i, e) + le(q, j, e)) / 2); const e = (v - N) * 3, x = (x0 + x1) / 2, z = (z0 + z1) / 2; X.p[e + 1] += H(x, z) - (H(x0, z0) + H(x1, z1)) / 2; } meio.set(k, v); return v; };
+  const tri = (i, j, k, d) => { const A = d ? corta(i, j) : -1, B = d ? corta(j, k) : -1, C = d ? corta(k, i) : -1, m = (A >= 0) + (B >= 0) + (C >= 0); d--; if (!m) J.push(i, j, k); else if (m === 3) { tri(i, A, C, d); tri(A, j, B, d); tri(C, B, k, d); tri(A, B, C, d); } else if (m === 1) A >= 0 ? (tri(i, A, k, d), tri(A, j, k, d)) : B >= 0 ? (tri(i, j, B, d), tri(i, B, k, d)) : (tri(i, j, C, d), tri(C, j, k, d)); else A < 0 ? (tri(i, j, B, d), tri(i, B, C, d), tri(C, B, k, d)) : B < 0 ? (tri(i, A, C, d), tri(A, j, k, d), tri(A, k, C, d)) : (tri(A, j, B, d), tri(i, A, B, d), tri(i, B, k, d)); };
+  const rente = i => n[i * 4 + 1] > 114 && p[i * 3 + 1] - H(p[i * 3], p[i * 3 + 2]) < .3; // só o piso: a tampa do muro continua reta, como o muro
+  let f = 0; const passa = ate => { for (; f < ate; f++) J.push(I[f]); }; for (const [f0, f1] of partes) { passa(f0); for (; f < f1; f += 3) { const [i, j, k] = [I[f], I[f + 1], I[f + 2]]; rente(i) && rente(j) && rente(k) ? tri(i, j, k, 4) : J.push(i, j, k); } } passa(I.length); if (nv === N) return { p, n, c, u, a, I };
+  const S = {}; for (const q in K) { S[q] = new O[q].constructor(nv * K[q]); S[q].set(O[q]); S[q].set(X[q], N * K[q]); } return { ...S, I: Uint32Array.from(J) };
 }

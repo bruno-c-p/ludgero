@@ -200,10 +200,10 @@ export function buildRoads(scene) {
   // calçada e meio-fio só agora: precisam saber de todas as rampas
   // de perto a malha fina com rampas; longe a simples, sem rampa e sem aterro
   const niv = (i, j, l) => nivel.push([X0 + i * 256 + 128, Z0 + j * 256 + 128, ...l]);
-  for (const [p, ind, i, j] of fila) { const xz = []; for (let a = 0; a < p.length; a += 3) xz.push(p[a], p[a + 2]); const lon = add(calcada(xz.slice(), ind, 1), mats.side); niv(i, j, [add(calcada(xz, refina(xz, ind, (x, z, ...ab) => W.rampaPerto(x, z) || fura(x, z, ...ab))), mats.side), lon]); }
-  for (const [i, j, o, n] of D.mesh.curb) { const q = new Uint16Array(dv, o, n * 4), l = new Array(n * 4); for (let a = 0; a < n * 4; a++) l[a] = (a % 2 ? Z0 + j * 256 : X0 + i * 256) + (q[a] - 200) / 200; for (let a = 0; a < l.length; a += 4) if (foraVelho((l[a] + l[a + 2]) / 2, (l[a + 1] + l[a + 3]) / 2, 'curb')) l[a + 2] = l[a], l[a + 3] = l[a + 1]; const [k, at] = meioFio(l), [k2] = meioFio(l, 1), at2 = at && add(at, W.matAterro); if (k) niv(i, j, [add(k, mats.curb), add(k2, mats.curb)]); if (at2) niv(i, j, [at2, null]); }
+  for (const [p, ind, i, j] of fila) { const xz = []; for (let a = 0; a < p.length; a += 3) xz.push(p[a], p[a + 2]); const lon = add(calcada(xz.slice(), ind, 1), mats.side); lon.fundo = 1; niv(i, j, [add(calcada(xz, refina(xz, ind, (x, z, ...ab) => W.rampaPerto(x, z) || fura(x, z, ...ab))), mats.side), lon]); }
+  for (const [i, j, o, n] of D.mesh.curb) { const q = new Uint16Array(dv, o, n * 4), l = new Array(n * 4); for (let a = 0; a < n * 4; a++) l[a] = (a % 2 ? Z0 + j * 256 : X0 + i * 256) + (q[a] - 200) / 200; for (let a = 0; a < l.length; a += 4) if (foraVelho((l[a] + l[a + 2]) / 2, (l[a + 1] + l[a + 3]) / 2, 'curb')) l[a + 2] = l[a], l[a + 3] = l[a + 1]; const [k, at] = meioFio(l), [k2] = meioFio(l, 1), at2 = at && add(at, W.matAterro); if (k) { const lon = add(k2, mats.curb); lon.fundo = 1; niv(i, j, [add(k, mats.curb), lon]); } if (at2) niv(i, j, [at2, null]); }
   W.upRuas = c => { for (const [x, z, a, b] of nivel) { const p = Math.hypot(Math.max(0, Math.abs(c.x - x) - 128), Math.max(0, Math.abs(c.z - z) - 128), Math.max(0, c.y - H(x, z) - 20)) < 190; a.visible = p; if (b) b.visible = !p; } };
-  const lines = add(Lm.build(), mats.tinta); lines.renderOrder = 1; scene.add(dc.build(T));
+  const lines = add(Lm.build(), mats.tinta); lines.renderOrder = 1; mats.curb.userData.some = mats.tinta.userData.some = 900; scene.add(dc.build(T));
 }
 // remendos, bueiros, bocas de lobo, óleo e palavras pintadas, tudo por regra e sempre igual
 function chaoUrbano(dc, princ, no) {

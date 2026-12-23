@@ -2,6 +2,10 @@
 
 ## Próxima versão
 
+- Moto nova: Biz 125 2023, vermelha, branca, marrom, pérola ou cinza, com a capa interna e o banco na cor de cada versão, câmbio sem embreagem, som próprio, piloto e garupa. É a moto que mais aparece no trânsito, tem uma parada ao lado da praça e vem com o código BIZ.
+
+## Próxima versão
+
 ## 0.3.0 (22/12/2026)
 
 **Veículos**

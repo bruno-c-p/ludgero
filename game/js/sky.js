@@ -56,7 +56,7 @@ export class Sky {
   constructor(scene, R, q) {
     this.scene = scene; this.R = R; this.hour = 19.05; this.rain = 0; this.rainT = 0; this.flash = 0; this.olho = 1; // olho: a vista se acostuma ao escuro longe dos postes (noite.js)
     const n = 256, d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n, v = y / n, i = (y * n + x) * 4, w = 1 - vor(u, v, 8)[0], w2 = 1 - vor(u, v, 20)[0]; d[i] = clamp(.5 + fbm(u, v, 4, 6)) * 255; d[i + 1] = clamp(w) * 255; d[i + 2] = clamp(w2) * 255; d[i + 3] = clamp(.5 + fbm(u + .3, v, 16, 4)) * 255; }
-    U.uNoise.value = dataTex(d, n, n); U.uNoise.value.anisotropy = 1; // mancha suave: lida de lado com mais amostras não muda a imagem, e quase todo material lê três ou mais
+    U.uNoise.value = dataTex(d, n, n); U.uNoise.value.anisotropy = 1; U.uNoise.value.userData.cru = 1; // mancha suave: lida de lado com mais amostras não muda a imagem, e quase todo material lê três ou mais
     const V = () => ({ value: new THREE.Vector3() });
     this.u = { tA: { value: null }, tB: { value: null }, uGA: { value: new THREE.Vector2(0, 1) }, uGB: { value: new THREE.Vector2(0, 1) }, uA0: V(), uA1: V(), uB0: V(), uB1: V(), uMix: { value: 0 }, uChuva: { value: 0 }, uCid: V(), uMoon: { value: new THREE.Vector3(.3, .6, -.5).normalize() }, uDisc: { value: 1 }, uFlash: { value: 0 } };
     const sg = new THREE.SphereGeometry(1, 48, 32), mat = (f, defines = {}) => new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { ...U, ...this.u }, defines, vertexShader: VS, fragmentShader: CEU + f });

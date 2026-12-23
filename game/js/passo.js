@@ -70,6 +70,8 @@ export class Peso {
     this.degrau = dy;
   }
   solta() { for (const f of this.pe) { f.on = 0; f.t = 0; f.ox = f.oz = f.oa = 0; f.gh = 0; } this.lx = this.lz = this.ux = this.uz = 0; this.baixa = 0; }
+  // o chão andou com a pessoa em cima (caçamba): o que está guardado em metros do mundo vai junto, senão o corpo inclina e os pés ficam para trás
+  vai(x, y, z, da) { const s = sin(da), c = cos(da); for (const f of this.pe) { let X = f.x - this.x, Z = f.z - this.z; f.x = x + X * c + Z * s; f.z = z + Z * c - X * s; X = f.sx - this.x; Z = f.sz - this.z; f.sx = x + X * c + Z * s; f.sz = z + Z * c - X * s; f.ya += da; } this.x = x; this.py = y; this.z = z; this.ya += da; }
   cai(vy) { this.dv -= clamp(-vy, 0, 13) * .62; } // aterrissou: os joelhos seguram
   // q, r: pose já misturada (altera no lugar). modo: 2 andando, 1 parado, 0 sem chão
   aplica(q, r, dt, modo, o) {

@@ -17,12 +17,13 @@ const nums = (a, i, n) => { const o = []; for (let k = i; k < i + n; k++) { cons
 const texto = (s, n) => typeof s === 'string' ? s.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n) : '';
 const idCarro = s => typeof s === 'string' && /^[a-z0-9_-]{1,24}$/.test(s) ? s : null;
 
-// [x, y, z, giro, pose, velocidade, inclinação, marcas, carro, lugar]
+// [x, y, z, giro, pose, velocidade, inclinação, marcas, carro, lugar] e, para quem está em pé em cima de um veículo (caçamba), [veículo, x, y, z, giro no sistema dele]
 export function lePessoa(p) {
-  if (!Array.isArray(p) || p.length !== 10 || !POSES.has(p[4])) return null;
+  if (!Array.isArray(p) || p.length !== 10 && p.length !== 15 || !POSES.has(p[4])) return null;
   const a = nums(p, 0, 4), b = nums(p, 5, 3); if (!a || !b) return null;
   const c = p[8] === 0 ? 0 : idCarro(p[8]); if (c === null) return null;
-  return [...a, p[4], ...b, c, c ? Math.min(3, Math.max(0, p[9] | 0)) : 0];
+  const s = p.length > 10 && idCarro(p[10]), l = s && nums(p, 11, 4);
+  return [...a, p[4], ...b, c, c ? Math.min(3, Math.max(0, p[9] | 0)) : 0, ...(l ? [s, ...l] : [])];
 }
 // [id, tipo, cor, dirigindo, tomando, x, y, z, giro, arfagem, rolagem, vx, vy, vz, direção, rotação, dano, marcas]
 export function leCarro(c) {

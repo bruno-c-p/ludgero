@@ -25,6 +25,8 @@ export const TIPOS = {
   xre: { cil: 1, amp: [1], desl: [0], cano: [4.2, 5.0], larg: .10, corte: [560, 1950, .15], tique: [.07, 2900], sopro: .03, ronco: [98, 6.5], bico: [500, 5], rasga: 1.5 },
   // dois tempos de 80 cc: explode a cada volta (dois pulsos iguais no ciclo de quatro tempos), sem válvulas, cano curto quase sem abafador: agudo e zunido
   dois: { cil: 2, amp: [1, .97], desl: [0, 0], cano: [1.7, 1.7], larg: .045, corte: [1900, 4600, .3], tique: [0, 3000], sopro: .02, ronco: [420, 3], bico: [1500, 10], rasga: 2 },
+  // Biz: um cilindro de 124,9 cc com ponteira comprida e bem abafada. Miúda e redonda, mais mansa que a CG, com a corrente e as válvulas aparecendo na lenta
+  biz: { cil: 1, amp: [1], desl: [0], cano: [3.3, 4.1], larg: .09, corte: [760, 2050, .13], tique: [.075, 3900], sopro: .025, ronco: [128, 5.5], bico: [610, 5], rasga: 1.15 },
   // scooter elétrica: zumbido do motor no cubo, que sobe com a velocidade, e um fio agudo do controlador quando puxa. Parada, silêncio
   eletrica: { cil: 1, amp: [1], desl: [0], cano: [3, 3], larg: .1, corte: [900, 0, 0], tique: [0, 3000], sopro: 0, ronco: [120, 0], bico: [900, 0], rasga: 0, eletrica: 1 },
   grande: { cil: 4, amp: [1, .9, .96, .86], desl: [0, .006, -.004, .008], cano: [9.5, 11], larg: .1, corte: [380, 700, .14], tique: [.13, 1300], sopro: .05, ronco: [72, 8], bico: [300, 3], rasga: .6 },

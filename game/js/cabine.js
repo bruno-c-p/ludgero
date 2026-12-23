@@ -9,6 +9,7 @@ const ESTILO = {
   fusca: { fundo: '#0b0c0b', tinta: '#e9e6d6', luz: 0x9fd0a0, pont: 0xe9e6d6, fonte: '600 %px "Helvetica Neue",Arial,sans-serif' },
   mini: { fundo: '#0b0c0b', tinta: '#e9e6d6', luz: 0x9fd0a0, pont: 0xe9e6d6, fonte: '600 %px Arial,sans-serif' },
   gol: { fundo: '#101113', tinta: '#eceae2', luz: 0x86d89a, pont: 0xf0480c, fonte: '700 %px Arial,sans-serif' },
+  p307: { fundo: '#e4e5e1', tinta: '#1b1c1f', luz: 0xff9a4a, pont: 0xd4200c, fonte: '700 %px Arial,sans-serif' },
   sandero: { fundo: '#0d0e10', tinta: '#eceeef', luz: 0xff7a48, pont: 0xf1f1ec, fonte: '700 %px Arial,sans-serif', limpo: 1 }
 };
 const TEXTO = { vel: 'km/h', giro: 'x1000/min' }, LUZ = { pisca: [0x18ff50, '⇆'], farol: [0x2a62ff, ''], oleo: [0xff2a12, ''], bateria: [0xff2a12, ''], freio: [0xff2a12, ''] };
@@ -69,7 +70,7 @@ export class Cabine {
     if (dt > 0) { const af = clamp((v.vf - this.vf) / dt, -14, 10), al = clamp(v.yr * v.vf, -11, 11); this.vf = v.vf; const alvo = [-al * .0032, -clamp(v.bh || 0, -.08, .08) * .55, -af * .0045], n = Math.min(4, Math.ceil(dt / .012)), h = dt / n; for (let s = 0; s < n; s++) for (let i = 0; i < 3; i++) { m[i + 3] += ((alvo[i] - m[i]) * 130 - m[i + 3] * 15) * h; m[i] += m[i + 3] * h; } }
     const o = A.copy(this.olho), a = Math.abs(this.y), tras = clamp((a - 1.2) / 1.2); o.x += clamp(m[0], -.05, .05) - Math.sign(this.y) * tras * (this.n ? .03 : .10) * (this.olho.x * this.y > 0 ? -.5 : 1); o.y += clamp(m[1], -.03, .03); o.z += clamp(m[2], -.05, .06) + tras * .05; if (sh > .01) { o.x += (Math.random() - .5) * sh * .05; o.y += (Math.random() - .5) * sh * .05; }
     b.localToWorld(o); b.getWorldQuaternion(Q); // o olho segura um pouco o horizonte
-    E.setFromQuaternion(Q, 'YXZ'); E.z *= this.duas ? .5 : .75; Q.setFromEuler(E); E.set(this.p, this.y + PI, m[0] * .5); Q.multiply(Q2.setFromEuler(E)); cam.position.copy(o); cam.quaternion.copy(Q); cam.updateMatrixWorld(); I.yaw = this.uy = wrapA(v.yaw + this.y); I.pitch = this.up = this.p; G.camYaw = I.yaw;
+    E.setFromQuaternion(Q, 'YXZ'); E.z *= this.duas ? .5 : .75; if (this.duas) E.x += (v.emp || 0) * .55; /* no grau a cabeça abaixa para enxergar a rua */ Q.setFromEuler(E); E.set(this.p, this.y + PI, m[0] * .5); Q.multiply(Q2.setFromEuler(E)); cam.position.copy(o); cam.quaternion.copy(Q); cam.updateMatrixWorld(); I.yaw = this.uy = wrapA(v.yaw + this.y); I.pitch = this.up = this.p; G.camYaw = I.yaw;
   }
   update(dt) {
     const v = this.v, u = v.m.u, V = this.V; if (!V) return; const on = v.drv && v.dmg < 1 ? 1 : 0, hl = u.uHL.value, noite = Math.max(hl, 0); this.liga = damp(this.liga, on, 4, dt); u.uGota.value = Math.max(.001, clamp(U.uWet.value * 1.15)); u.uLf.value = this.v.limpa || 0; if (!v.limpa) u.uLf.value = -1;

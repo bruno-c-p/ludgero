@@ -145,7 +145,7 @@ export const rede = {
   tela(cam) {
     if (!this.on) return; const L = []; for (const a of this.amigos.values()) { a.placa(cam); if (a.pose) L.push({ x: a.x, z: a.z, c: cor(a.i), l: [...a.nome][0].toUpperCase(), n: a.nome, s: 8, edge: 1 }); } G.amigos = L;
   },
-  lista() { const e = $('gente'); e.replaceChildren(); if (!this.on) return; const li = (n, c) => { const s = document.createElement('span'); s.style.setProperty('--c', c); s.textContent = n; e.append(s); }; li(this.nome + ' (tu)', '#fff'); for (const a of this.amigos.values()) li(a.nome, cor(a.i)); },
+  lista() { const e = $('gente'); e.replaceChildren(); if (!this.on) return; const li = (n, c) => { const s = document.createElement('span'); s.style.setProperty('--c', c); s.textContent = [...n][0].toUpperCase(); s.title = n; e.append(s); }; li(this.nome, '#fff'); for (const a of this.amigos.values()) li(a.nome, cor(a.i)); },
   aviso(t) { const e = $('avisos'), d = document.createElement('div'); d.textContent = t; e.append(d); while (e.children.length > 6) e.firstChild.remove(); setTimeout(() => d.classList.add('vai'), 9000); setTimeout(() => d.remove(), 10000); },
 };
 const POSE = { idle: 1, walk: 1, run: 1, air: 1, fall: 1, swim: 1, aim: 1, down: 1, sit: 1 };

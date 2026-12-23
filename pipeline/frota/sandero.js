@@ -53,6 +53,8 @@ const meio = l => mul(l.reduce((a, v) => add(a, v.p), [0, 0, 0]), 1 / l.length);
 // anda pela pele: pontos lançados de fora para dentro
 const deLado = (z, y, s = 1) => SR.raio([s * 1.2, y, z], [-s, 0, 0]), deFrente = (x, y) => SR.raio([x, y, 2.4], [0, 0, -1]), deTras = (x, y) => SR.raio([x, y, -2.8], [0, 0, 1]), deCima = (x, z) => S.raio([x, 2.0, z], [0, -1, 0]);
 
+// materiais só deste carro (mesmo formato da lista de assa.js)
+export const MATERIAIS = { casca: [0x2b2d30, .66, 0, 0, 0], aluminio: [0x9ea2a6, .36, .72, .2, 0], letra: [0xb9bcbe, .4, .2, 0, 0], mascara: [0x3c4148, .30, .6, 0, 0], mascaraC: [0x5a6068, .22, .7, 0, 0], farolC: [0xc4cad2, .16, .92, 0, 10], tela: [0x3b3e42, .5, .2, 0, 0], ligaP: [0x808386, .34, .66, .5, 6], piscaC: [0x9a9690, .14, .3, 1, 4], vermelhoE: [0x7a0609, .10, 0, 1, 3], reC: [0x9a9a9a, .14, .3, 1, 9], tecido: [0x33363b, .92, 0, 0, 0], forroC: [0x76797b, .95, 0, 0, 0] };
 export const ALIVIO = { solta: 1, erro: [.00055, .0017, .010], peso: [.028, .018, .012] }; // ver alivia() em assa.js
 export function carro(nivel = 0) {
   const k = [1, .5, .2][nivel], O = new Pc.Obra(), R = n => Math.max(4, Math.round(n * k)), fino = nivel === 0, med = nivel < 2, A0 = [-.96, .16, -2.36], B0 = [.96, 1.68, 1.92];

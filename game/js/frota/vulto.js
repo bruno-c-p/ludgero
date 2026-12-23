@@ -14,6 +14,6 @@ const nada = () => malha(() => { });
 export function vulto(S, moto) {
   const h = S.L / 2, cintura = S.y0 + (S.h - S.y0) * .56, corpo = q => { if (moto) { tronco(q, [.13, -h * .75, h * .45], S.y0 + .2, [.10, -h * .8, h * .35], S.h * .75, TINTA, PRETO, 1, 0); return; } const m = S.y0 + (cintura - S.y0) * .72; tronco(q, [S.w * .94, -h * .96, h * .96], S.y0, [S.w, -h, h], m, TINTA, TINTA, 1, 1); tronco(q, [S.w, -h, h], m, [S.w * .93, Math.max(-h * .93, S.gl[0] - .25), S.gl[1] + .1], cintura, TINTA, TINTA, 1, 1); tronco(q, [S.w * .92, S.gl[0], S.gl[1]], cintura, [S.w * .74, S.sg[0], S.sg[1]], S.h, VIDRO, TINTA, 0, 1); };
   const zt = S.zf - S.wb, [xd, xt] = moto ? [0, 0] : S.eixo, onde = moto ? [[0, S.zf], [0, zt]] : [[xd, S.zf], [-xd, S.zf], [xt, zt], [-xt, zt]], c = malha(corpo), i = malha(q => { corpo(q); for (const [x, z] of onde) pneu(q, S.r, S.tw, x, S.r, z, 10); }), r = malha(q => pneu(q, S.r, S.tw));
-  return { corpo0: c, corpo1: c.clone(), roda0: r, roda1: r.clone(), vidro0: nada(), vidro1: nada(), vidro2: nada(), inteiro1: i, inteiro2: i.clone() };
+  return { corpo0: c, corpo1: c.clone(), roda0: r, roda0t: r.clone(), roda1: r.clone(), vidro0: nada(), vidro1: nada(), vidro2: nada(), inteiro1: i, inteiro2: i.clone() };
 }
 export const vazia = nada;

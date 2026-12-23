@@ -11,12 +11,20 @@ let state = 'load', R, sc, cam, sky, veg, post, life, P, dist = 5, camMode = 0, 
 let pronto = 0, quer = 0, chegou; const cidade = new Promise(r => chegou = r), CEDO = !TEST && !MEDIR && !qs.has('teste');
 const fail = t => { $('menu').className = ''; $('loading').style.display = ''; $('load').textContent = t; $('bar').style.display = 'none'; };
 let teste = null; // ?teste: medição no celular (teste_cel.js)
+// O WebGPU é o padrão onde já foi medido e saiu mais rápido: Chrome e parecidos, em Mac com placa da Apple e 8 GB ou mais. ?gpu liga nos outros, ?gl força o WebGL, e os testes e o ?medir só usam com ?gpu.
+// Se ele falhar, a página volta sozinha no WebGL. Erro de programa vale até a próxima versão do jogo, porque aconteceria de novo; placa que caiu, só desta vez.
+async function abreGPU() {
+  const pede = qs.has('gpu'), ua = navigator.userAgentData, op = qs.get('gpu') || ''; let mem; try { mem = localStorage.semGpu; } catch {}
+  if (qs.has('gl') || !pede && !(CEDO && ua && !ua.mobile && ua.platform === 'macOS' && ua.brands.some(b => b.brand === 'Chromium') && navigator.deviceMemory >= 8 && mem !== VERSAO)) return null;
+  const perdeu = m => { sessionStorage.gpuErro = m.slice(0, 900); if (!m.startsWith('perdido')) try { localStorage.semGpu = VERSAO; } catch {} const u = new URL(location); u.searchParams.delete('gpu'); u.searchParams.set('gl', ''); location.replace(u); };
+  try { return await (await import('./webgpu/gl.js')).abrePlaca(document.createElement('canvas'), { tempos: op.includes('tempos'), fora: op.includes('fora'), so: pede ? null : 'apple', perdeu }); } catch (e) { console.warn('WebGPU não abriu, vai no WebGL:', e); return null; }
+}
 async function boot() {
   if (CEDO) { $('loading').style.display = 'none'; $('menu').className = 'on carrega'; ligaMenu({ store, joga: () => state !== 'play' && resume(), estado: () => pronto ? state : 'load', cidade }); await new Promise(r => setTimeout(r, 60)); }
   if (qs.has('teste')) { teste = await import('./teste_cel.js'); await teste.comeca(Q); }
   if (sessionStorage.gpuErro) { console.warn('O WebGPU falhou e o jogo voltou para o WebGL: ' + sessionStorage.gpuErro); delete sessionStorage.gpuErro; }
-  let gpu = null, tela; if (qs.has('gpu')) try { tela = document.createElement('canvas'); gpu = await (await import('./webgpu/gl.js')).abrePlaca(tela, { tempos: qs.get('gpu').includes('tempos'), fora: qs.get('gpu').includes('fora'), perdeu: m => { sessionStorage.gpuErro = m.slice(0, 900); const u = new URL(location); u.searchParams.delete('gpu'); location.replace(u); } }); } catch (e) { console.warn('WebGPU não abriu, vai no WebGL:', e); } // ?gpu desenha pelo WebGPU; sem ele, ou se a placa cair, WebGL
-  try { R = new THREE.WebGLRenderer({ ...(gpu ? { canvas: tela, context: gpu } : {}), antialias: false, reversedDepthBuffer: true, powerPreference: 'high-performance', preserveDrawingBuffer: TEST }); } catch (e) { fail('Teu navegador não liberou WebGL 2. Tenta no Chrome ou no Edge com aceleração de hardware ligada.'); return; }
+  const gpu = await abreGPU();
+  try { R = new THREE.WebGLRenderer({ ...(gpu ? { canvas: gpu.canvas, context: gpu } : {}), antialias: false, reversedDepthBuffer: true, powerPreference: 'high-performance', preserveDrawingBuffer: TEST }); } catch (e) { fail('Teu navegador não liberou WebGL 2. Tenta no Chrome ou no Edge com aceleração de hardware ligada.'); return; }
   // Valor "flat" sai do primeiro vértice do triângulo. O padrão do WebGL é o último, e aí o Safari copia os índices a cada pedaço de cidade desenhado: eram 4,5 GB, e ele fechava a página. ?pv=0 deixa no padrão, para comparar
   { const pv = qs.get('pv') !== '0' && R.getContext().getExtension('WEBGL_provoking_vertex'); if (pv) pv.provokingVertexWEBGL(pv.FIRST_VERTEX_CONVENTION_WEBGL); }
   espelhoIgual(!!gpu);

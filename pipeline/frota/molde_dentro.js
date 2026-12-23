@@ -23,7 +23,7 @@ export function cabine(F, C, X, D) {
   const cz = D.cz ?? .24; D0.cambio(O, [0, tunel(0, cz) - .004, cz], D.manopla || [0, .600, cz - .06], { bola: .022, sanf: .046, mat: 'plasticoP' }); if (D.freio !== 0) D0.freioDeMao(O, [0, tunel(0, -.2) + .015, -.17], [0, tunel(0, -.2) + .095, .045]);
   const pz = D.pz ?? .60; for (const x of [.225, .325]) D0.pedal(O, [x, piso + .150, pz], .026, .028, .50, [[x, piso + .25, pz + .05], [x, piso + .41, pz + .06]]); D0.pedal(O, [.425, piso + .105, pz + .02], .022, .058, .70, [[.425, piso + .19, pz + .06], [.425, piso + .33, pz + .08]]);
   // ---------- portas e laterais ----------
-  const Q0 = s => (z, y, e) => { const a = lado(z, Math.min(y, D.alto + .02), s), p = add(a.p, a.n, -.030 - e); return [s * Math.min(Math.abs(p[0]), D.lp - .01), y, z]; };
+  const Q0 = s => (z, y, e) => { const a = lado(z, Math.min(y, D.alto + .02), s), p = add(a.p, a.n, -.030 - e); return [s * Math.min(Math.abs(p[0]), D.lp - .01 - e), y, z]; };
   for (const s of [1, -1]) {
     const Q = Q0(s), n = [-s, 0, 0], [z0, z1] = D.portas, pl = (z0, z1, y0, y1, e, mat, nu = 18, nv = 14) => O.poe(mat, g.grade((u, v) => { const b = Math.pow(1 - Math.pow(Math.abs(u * 2 - 1), 14), .5) * Math.pow(1 - Math.pow(Math.abs(v * 2 - 1), 10), .5); return Q(mix(z0, z1, u), mix(y0, y1, v), e * b); }, nu * 2, nv * 2));
     const zm = (z0 + z1) / 2, dz = z0 - z1, ya = D.alto; pl(z0, z1, piso, ya, .012, 'plasticoC', 22, 14); if (D.tecidoPorta) pl(z0 - dz * .2, z1 + dz * .06, ya - .24, ya - .06, .020, D.tecidoPorta, 22, 8);

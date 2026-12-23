@@ -22,14 +22,15 @@ export const folha = (p, o) => { const m = std(p, { ...o, fl: `if(gFol>.5){ refl
 export const H21 = 'float h21v(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }';
 // Folha recortada em duas passadas. A primeira só grava a profundidade, com um programa curto que faz o recorte; a segunda pinta com teste de igualdade e sem recorte, então a placa descarta
 // sozinha o que está tapado e a conta da luz roda uma vez por ponto, não uma por camada de folha. Os pontos cobertos são os mesmos, e a imagem também.
+// A primeira passada vem antes de tudo: assim a parede, a rua e o morro atrás da copa também não são pintados à toa.
 // folha2() é folha() com .previa, o material da primeira passada; previa(malha) põe na cena a malha dela, com as mesmas cópias.
 const DUAS = new URLSearchParams(location.search).get('previa') !== '0', INV = s => { s.vertexShader = 'invariant gl_Position;\n' + s.vertexShader; }, junto = (m, f, vez) => { const a = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { a(s, r); f(s); }; m.vez = vez; return m; }; // vez: a ordem de lote.js
 export function folha2(p, o) {
   if (!DUAS) return folha(p, o); const { alphaToCoverage, ...q } = p, m = junto(folha({ ...q, depthFunc: THREE.EqualDepth, depthWrite: false }, { ...o, key: o.key + '_2' }), s => { INV(s); s.fragmentShader = s.fragmentShader.replaceAll('discard;', ';'); }, 7);
-  let solo; m.solo = () => solo ||= folha(p, o); m.previa = junto(folha({ ...p, colorWrite: false }, { ...o, key: o.key + '_1', fc: o.fc + '\ngl_FragColor=vec4(0.,0.,0.,diffuseColor.a); return;' }), INV, 6); return m;
+  let solo; m.solo = () => solo ||= folha(p, o); m.previa = junto(folha({ ...p, colorWrite: false }, { ...o, key: o.key + '_1', fc: o.fc + '\ngl_FragColor=vec4(0.,0.,0.,diffuseColor.a); return;' }), INV, -1); return m;
 }
 // troca(false) volta à passada única com o jogo aberto, para medir. Fora disso é sempre a mesma coisa
-const PARES = []; export const PREVIA = { liga: true, troca(v) { if (this.liga === v) return; this.liga = v; for (const [o, m, s] of PARES) o.material = v ? m : s(); } };
+const PARES = []; export const PREVIA = { liga: true, vez(v) { for (const [o] of PARES) for (const m of [o.material].flat()) if (m.previa) m.previa.vez = v; }, troca(v) { if (this.liga === v) return; this.liga = v; for (const [o, m, s] of PARES) o.material = v ? m : s(); } };
 const NADA = new THREE.MeshBasicMaterial({ visible: false });
 export function previa(o) {
   const L = Array.isArray(o.material) ? o.material : null, mat = L ? L.map(m => m.previa || NADA) : o.material.previa; if (!mat || L && !L.some(m => m.previa)) return null;

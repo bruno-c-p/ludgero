@@ -83,7 +83,7 @@ export const tapando = cam => cam === olho;
 export function tapada(cam, x0, y0, z0, x1, y1, z1) {
   if (cam !== olho) return false; TAPA.testes++; if (!projeta(x0, y0, z0, x1, y1, z1)) return false; const f = .02; // folga nas bordas da vista
   const X0 = Math.max(rx0, cx0 - f), X1 = Math.min(rx1, cx1 + f), Y0 = Math.max(ry0, cy0 - f), Y1 = Math.min(ry1, cy1 + f); if (X0 > X1 || Y0 > Y1) return false; // só os planos da vista dizem que está fora
-  if (X0 < -1 - f - .001 || X1 > 1 + f + .001 || Y0 < -1 - f - .001 || Y1 > 1 + f + .001) return false; // a câmera antiga não via esse lado
+  if (X0 < -1 && cx0 < -1.0005 || X1 > 1 && cx1 > 1.0005 || Y0 < -1 && cy0 < -1.0005 || Y1 > 1 && cy1 > 1.0005) return false; // a câmera antiga não via esse lado
   const z = rz * .997 - .06; let a = Math.max(0, lx(X0)), b = Math.min(NX - 1, lx(X1)), c = Math.max(0, ly(Y0)), d = Math.min(NY - 1, ly(Y1)), l = 0; while (b - a > 7 || d - c > 7) { a >>= 1; b >>= 1; c >>= 1; d >>= 1; l++; }
   const N = niveis[l], A = N[0], D = N[2]; if (D[(c + d >> 1) * A + (a + b >> 1)] >= z) return false; for (let y = c; y <= d; y++) for (let i = y * A + a, e = y * A + b; i <= e; i++) if (D[i] >= z) return false; TAPA.tapados++; return true;
 }

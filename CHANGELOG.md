@@ -105,7 +105,7 @@
 - O trânsito do centro voltou a andar: uma grade atravessava a Rua Álvaro Becker e segurava os carros. Carro estacionado também não fica mais dentro do cruzamento.
 
 **Fluidez**
-- Em teste: desenho pelo WebGPU, o jeito mais novo de usar a placa de vídeo no navegador. Só liga com `?gpu` no fim do endereço, e volta sozinho ao de sempre quando o navegador não tem.
+- No Chrome do Mac o jogo agora desenha pelo WebGPU, o jeito mais novo de usar a placa de vídeo no navegador, e o quadro sai uns 40% mais rápido nas ruas à noite, com a mesma imagem. Se falhar, volta sozinho ao de sempre. `?gl` no fim do endereço força o de sempre, e `?gpu` liga o novo nos outros computadores.
 - A imagem não para mais na primeira vez que se passa para a câmera de dentro do carro, nem quando a primeira chuva molha o chão: essa preparação agora acontece atrás da tela de carregar.
 - O menu abre logo, sem esperar a cidade, que continua sendo preparada por trás. Se apertar Jogar antes, a tela de carregar mostra quanto falta.
 - O jogo ocupa bem menos memória: o que a placa de vídeo já recebeu não fica mais copiado. No Médio, uns 720 MB a menos ao abrir.

@@ -13,15 +13,17 @@ export class Veh {
     this.y = ground(x, z, H(x, z) + 6, true); m.g.rotation.order = 'YXZ'; this.emp = this.empv = this.raspa = this.grau = 0; if (m.moto) m.body.rotation.order = 'ZXY'; this.mass = this.S.m || 900; this.big = !!m.big; this.moto = !!m.moto; this.tomb = 0; this.inc = 0; this.pav = 0; this.spinT = 0; this.q = null; if (m.wheels) for (const w of m.wheels) w.y0 = w.position.y; G.sc.add(m.g); G.cars.push(this); this.place(); this.settle();
   }
   get speed() { return Math.hypot(this.vx, this.vz); }
+  perto() { const p = G.P; return !!(p && G.roda) && Math.abs(this.x - p.x) < 45 && Math.abs(this.z - p.z) < 45; } // só aqui a roda sente o piso desenhado das casas (corpo.js); longe basta o terreno
   settle() { this.q = null; const [h, p, r] = this.apoio(0); this.y = h; this.pitch = p; this.roll = r; this.gv = 0; this.place(); }
   // chão embaixo de cada roda. O pneu engole a quina do meio-fio: a altura sobe no ritmo em que a roda anda
   apoio(dt) {
-    const s = Math.sin(this.yaw), c = Math.cos(this.yaw), wb = this.S.wb || 2.4, f = this.S.zf ?? wb / 2, b = f - wb, w = this.moto ? 0 : this.hx * .85, Y = this.y + .7, q = this.q, k = q ? 1 - Math.exp(-dt * clamp(Math.abs(this.vf) / .16, 14, 75)) : 1, L = this.moto ? [[0, f], [0, b]] : [[w, f], [-w, f], [w, b], [-w, b]], n = L.length;
-    this.q = L.map(([o, l], i) => { const g = ground(this.x + c * o + s * l, this.z - s * o + c * l, Y, true); return q ? q[i] + clamp(g - q[i], -1.2, 1.2) * k : g; }); const Q = this.q; if (n === 2) return [(Q[0] + Q[1]) / 2, Math.atan2(Q[0] - Q[1], wb), 0]; this.torto = (Q[0] - Q[1] - Q[2] + Q[3]) / 4; return [(Q[0] + Q[1] + Q[2] + Q[3]) / 4, Math.atan2((Q[0] + Q[1] - Q[2] - Q[3]) / 2, wb), Math.atan2((Q[0] + Q[2] - Q[1] - Q[3]) / 2, 2 * w)];
+    const s = Math.sin(this.yaw), c = Math.cos(this.yaw), wb = this.S.wb || 2.4, f = this.S.zf ?? wb / 2, b = f - wb, w = this.moto ? 0 : this.hx * .85, Y = this.y + .7, q = this.q, k = q ? 1 - Math.exp(-dt * clamp(Math.abs(this.vf) / .16, 14, 75)) : 1, L = this.moto ? [[0, f], [0, b]] : [[w, f], [-w, f], [w, b], [-w, b]], n = L.length, ao = this.perto();
+    this.q = L.map(([o, l], i) => { const X = this.x + c * o + s * l, Z = this.z - s * o + c * l; let g = ground(X, Z, Y, true); if (ao) { const sf = surf(X, Z); if (!sf || sf === 4) g = G.roda(X, Z, g, q ? Math.max(g, q[i]) + .25 : g + .45); } return q ? q[i] + clamp(g - q[i], -1.2, 1.2) * k : g; }); const Q = this.q; if (n === 2) return [(Q[0] + Q[1]) / 2, Math.atan2(Q[0] - Q[1], wb), 0]; this.torto = (Q[0] - Q[1] - Q[2] + Q[3]) / 4; return [(Q[0] + Q[1] + Q[2] + Q[3]) / 4, Math.atan2((Q[0] + Q[1] - Q[2] - Q[3]) / 2, wb), Math.atan2((Q[0] + Q[2] - Q[1] - Q[3]) / 2, 2 * w)];
   }
   // volante do jogador: mx de -1 (esquerda) a 1. Vira mais devagar com velocidade e volta rápido ao centro
   vira(mx, dt) { const v = Math.abs(this.vf), t = -mx * maxVolante(this, v, this.moto ? 1.15 : 1), r = dt * (mx ? lerp(3.4, 1.9, clamp(v / 30)) : 4.5) * this.J.volante * (this.steer * t < 0 ? 1.7 : 1); this.steer += clamp(t - this.steer, -r, r); }
   step(dt) {
+    if (!this.drv && !this.ai && this.speed < .05) { if (!this.perto()) this.noPiso = 0; else if (!this.noPiso && G.pronto(this.x, this.z)) { this.noPiso = 1; const sf = surf(this.x, this.z); if (!sf || sf === 4) this.settle(); } } // parado no pátio de alguém: assenta quando o piso de lá está pronto
     if (this.sleep && !this.drv && !this.ai) { if (this.speed < .05 && Math.abs(this.yr) < .05 && !this.levanta()) return; this.sleep = 0; }
     this.motorista(dt); const n = clamp(Math.ceil(dt / (this.near || this.drv ? .0095 : .02)), 1, 6), h = dt / n; this.tonto = Math.max(0, (this.tonto || 0) - dt); if (this.levanta()) this.tomb = 0;
     const perto = vizinhos(this, this.speed * dt + .5).slice(); if (G.veg && surf(this.x, this.z) === 0) for (const t of G.veg.treesNear(this.x, this.z, this.hz + 1.5)) perto.push({ x: t[0], z: t[2], r: .2 * t[4] });

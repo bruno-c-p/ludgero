@@ -6,7 +6,7 @@ const NOMES = ['fusca', 'cuca', 'praca', 'matriz', 'ponte', 'sino', 'morro', 'po
 const sorteia = () => { const n = crypto.getRandomValues(new Uint32Array(2)); return `${NOMES[n[0] % NOMES.length]}-${1000 + n[1] % 9000}`; };
 const link = s => { const u = new URL(location.href); u.search = ''; u.hash = ''; if (s) u.searchParams.set('sala', s); return u.href; };
 
-export async function ligaMenu({ store, joga, estado }) {
+export async function ligaMenu({ store, joga, estado, cidade }) {
   // só aparece onde existe servidor de salas; aberto de um arquivo ou de outra hospedagem, o jogo segue igual
   try { const r = await fetch('./sala/', { cache: 'no-store' }); if (!r.ok || (await r.json()).gtasl !== 1) return; } catch { return; }
   let av = store.get('av', 6), convite = codigo(new URLSearchParams(location.search).get('sala') || ''), ocupado = 0; if (!PESSOAS.includes(av)) av = 6;
@@ -21,7 +21,7 @@ export async function ligaMenu({ store, joga, estado }) {
   };
   const entra = async sala => {
     if (ocupado) return; const nome = $('sln').value.replace(/\s+/g, ' ').trim(); if (!nome) { diz('Escolhe um apelido primeiro.'); $('sln').focus(); return; } if (!sala) { diz('Esse código não parece certo. Confere o link com quem te mandou.'); $('slc').focus(); return; }
-    ocupado = 1; store.set('nome', nome); diz('Entrando na sala…'); veste();
+    ocupado = 1; store.set('nome', nome); if (estado() === 'load') { diz('Preparando a cidade. Tu entra na sala assim que ela ficar pronta.'); await cidade; } diz('Entrando na sala…'); veste();
     try { await rede.entra(sala, nome, av); history.replaceState(null, '', link(sala)); convite = sala; diz(''); mostra(); const so = !rede.amigos.size; if (so && estado() === 'menu') { diz('Sala criada. Copia o link, manda pra turma e fecha aqui pra jogar.'); $('slk').focus(); } else { joga(); if (!so) ui.toast(`Tu entrou na sala ${sala}.`); } }
     catch (e) { rede.sai(); diz({ cheia: 'Sala cheia: já tem 6 pessoas, que é o máximo. Espera alguém sair e tenta de novo.', versao: 'Saiu versão nova do jogo. Recarrega a página e entra de novo.' }[e.message] || 'Não consegui entrar na sala. Tenta de novo daqui a pouco.'); }
     ocupado = 0;

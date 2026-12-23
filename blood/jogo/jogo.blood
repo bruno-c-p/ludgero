@@ -1,0 +1,776 @@
+/// O jogo: o que a página chama e o que acontece em cada quadro.
+namespace jogo
+
+/// Uma peça da cidade que chegou e espera a vez de ser montada.
+struct Chegada { id: u32, dados: Vec<u8> }
+
+struct Rua3d { peca: Peca, b: Bloco, i: u64, j: u64 }
+
+pub struct Entrada {
+    pub teclas: Vec<bool>
+    pub mx: f32 = 0.0, pub mz: f32 = 0.0
+    pub yaw: f32 = -0.84, pub pitch: f32 = -0.12
+    pub parado: f32 = 9.0
+}
+
+pub const FRENTE: u64 = 0
+pub const TRAS_: u64 = 1
+pub const ESQUERDA: u64 = 2
+pub const DIREITA: u64 = 3
+pub const CORRE: u64 = 4
+pub const PULA: u64 = 5
+pub const ENTRA: u64 = 6
+pub const HORA: u64 = 7
+pub const FAROL: u64 = 8
+
+const FOTOS_FIXAS: u64 = 22
+
+pub struct Jogo {
+    m: Mundo, ruas: Ruas, cid: Cidade, bosque: Bosque
+    mundo_json: Json, roads: Vec<u8>, surf: Vec<u8>, lista: Vec<u8>, mascara: Vec<u8>, altura_: Vec<u8>
+    p: Pintor
+    modelos: Vec<Modelo>, carro: Carro, gente: Gente, pele: Malha
+    vao_pele: u32, vbo_pele: u32
+    fase: u32, fotos: u64, fotos_pedidas: u64, pronto: bool
+    chegadas: Vec<Chegada>, obra: Vec<Obrando>, pedidos: u32
+    ruas3d: Vec<Rua3d>
+    fundo: Peca, fundo_fora: u64
+    longe: Peca
+    e: Entrada
+    eu: Pessoa, carros: Vec<Carrinho>, dirige: Option<u64>
+    perto: Vec<u32>
+    cam: [f32; 3], fov: f32, dist: f32
+    hora: f32, tempo: f32, quadro: u64, farol: bool, tranco: f32
+    ceu_visto: f32
+    lamp_x: f32, lamp_z: f32
+    luzes: Vec<f32>
+    tabela: Vec<f32>
+    sombras: Vec<[f32; 16]>
+    chao_n: Vec<f32>, chao_buf: u32
+    chamadas: u32, tris: u64
+    mix_anda: f32, mix_corre: f32
+}
+
+@export("jogo_novo")
+pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
+    let j = Jogo {
+        m: Mundo.novo(), ruas: Ruas { ruas: [], postes: [] }, cid: Cidade.nova(), bosque: Bosque.novo(),
+        mundo_json: Json { texto: [], nos: [] }, roads: [], surf: [], lista: [], mascara: [], altura_: [],
+        p: Pintor.novo(), modelos: [], carro: Carro { partes: [], vao: 0 }, gente: Gente.nova(), pele: Malha.nova(),
+        vao_pele: 0, vbo_pele: 0, fase: 0, fotos: 0, fotos_pedidas: FOTOS_FIXAS, pronto: false,
+        chegadas: [], obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(),
+        e: Entrada { teclas: Vec.filled(16, false) }, eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], dirige: .None, perto: [],
+        cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, hora: 16.4, tempo: 0.0, quadro: 0, farol: false, tranco: 0.0, ceu_visto: 999.0,
+        lamp_x: 1.0e9, lamp_z: 0.0, luzes: [], tabela: Vec.filled(160, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), chao_n: [], chao_buf: placa.Gl.buffer(),
+        chamadas: 0, tris: 0, mix_anda: 0.0, mix_corre: 0.0,
+    }
+    for _ in 0..5u64 { j.modelos.push(Modelo.vazio()) }
+    let l: [(u32, str); 11] = [(1, "data/world.json"), (2, "data/height.bin"), (3, "data/roads.bin"), (4, "data/surf.bin"), (5, "arv/q/lista.json"), (7, "arv/arvores.bin"), (8, "arv/sibipiruna.bin"), (9, "arv/jeriva.bin"), (10, "arv/igreja.bin"), (11, "arv/canteiro.bin"), (12, "data/frota/fusca.bin")]
+    for (id, u) in l { placa.Pagina.pede(id, "../$u") }
+    placa.Pagina.pede(13, "../gente/gente.bin")
+    placa.Pagina.pede_pontos(6, "../data/mask.webp")
+    std.hot.box_new(move j)
+}
+
+@export("jogo_chegou")
+pub fn chegou(h: u64, id: u32, d: [u8]) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j => j.chegadas.push(Chegada { id, dados: d.to_vec() }) }
+}
+
+@export("jogo_foto")
+pub fn foto(h: u64, id: u32, ok: u32) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j => if id < 1000 { j.fotos += 1 } }
+}
+
+@export("jogo_tecla")
+pub fn tecla(h: u64, k: u32, sim: u32) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j => aperta(mut j, k.to_u64(), sim != 0) }
+}
+
+/// Dedo no comando da tela: para onde anda, de -1 a 1.
+@export("jogo_anda")
+pub fn anda(h: u64, x: f32, z: f32) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        j.e.mx = x
+        j.e.mz = z
+    }
+}
+
+@export("jogo_olha")
+pub fn olha(h: u64, dx: f32, dy: f32) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        j.e.yaw = volta(j.e.yaw - dx)
+        j.e.pitch = limita(j.e.pitch - dy, -1.2, 0.7)
+        j.e.parado = 0.0
+    }
+}
+
+@export("jogo_aproxima")
+pub fn aproxima(h: u64, d: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.dist = limita(j.dist * (1.0f32 + d), 3.0, 14.0) } }
+
+/// Leva o jogador para um lugar, olhando para `yaw`, numa hora do dia (para as medições).
+@export("jogo_vai")
+pub fn vai(h: u64, x: f32, z: f32, yaw: f32, hora: f32) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        j.dirige = .None
+        j.eu = Pessoa { x, z, yaw, y: j.m.chao(x, z) }
+        j.e.yaw = yaw
+        j.e.pitch = -0.12
+        j.hora = hora
+        j.pronto = false
+        j.lamp_x = 1.0e9
+    }
+}
+
+/// Bota o jogador no carro mais perto.
+@export("jogo_carro")
+pub fn no_carro(h: u64) { std.hot.with_box_mut<Jogo, ()>(h) { j => aperta(mut j, ENTRA, true) } }
+
+/// Números para conferir de fora: 0 pronto, 1 desenhos, 2 triângulos, 3 e 4 lugar, 5 velocidade, 6 altura, 7 a pé, 11 a 13 o Fusca do jogador.
+@export("jogo_numero")
+pub fn numero(h: u64, k: u32) -> f64 {
+    std.hot.with_box_mut<Jogo, f64>(h) { j => mede(j, k) }
+}
+
+priv fn mede(j: Jogo, k: u32) -> f64 {
+    let (x, y, z) = j.onde_esta()
+    match k {
+        0 => if j.pronto { 1.0 } else { 0.0 }
+        1 => j.chamadas.to_f64()
+        2 => j.tris.to_f64()
+        3 => x.to_f64()
+        4 => z.to_f64()
+        5 => (match j.dirige {
+            .Some(c) => j.carros[c].rapidez()
+            .None => hip(j.eu.vx, j.eu.vz)
+        }).to_f64()
+        6 => y.to_f64()
+        7 => match j.dirige {
+            .Some(_) => 0.0
+            .None => 1.0
+        }
+        8 => j.pedidos.to_f64()
+        9 => j.fase.to_f64()
+        10 => j.fotos.to_f64()
+        11 => j.carros[j.carros.len() - 1].x.to_f64()
+        12 => j.carros[j.carros.len() - 1].z.to_f64()
+        13 => j.carros[j.carros.len() - 1].yaw.to_f64()
+        14 => j.carros.len().to_f64()
+        15 => j.hora.to_f64()
+        _ => 0.0
+    }
+}
+
+@export("jogo_passo")
+pub fn passo(h: u64, dt: f32, w: u32, a: u32) needs { placa.Gl, placa.Pagina } {
+    std.hot.with_box_mut<Jogo, ()>(h) { j => um_quadro(mut j, dt, w.to_i32(), a.to_i32()) }
+}
+
+/// Só o mundo anda, sem desenhar (para as medições).
+@export("jogo_simula")
+pub fn simula(h: u64, dt: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => if j.fase == 3 { mexe(mut j, dt) } } }
+
+priv fn Jogo.onde_esta(j: Jogo) -> (f32, f32, f32) {
+    match j.dirige {
+        .Some(c) => (j.carros[c].x, j.carros[c].y, j.carros[c].z)
+        .None => (j.eu.x, j.eu.y, j.eu.z)
+    }
+}
+
+priv fn aperta(mut j: Jogo, k: u64, sim: bool) {
+    if k > 15 { return }
+    let novo = sim && !j.e.teclas[k]
+    j.e.teclas[k] = sim
+    if !novo { return }
+    if k == HORA { j.hora = if j.hora > 23.0 { j.hora - 23.0 } else { j.hora + 1.0 } }
+    if k == FAROL { j.farol = !j.farol }
+    if k != ENTRA { return }
+    match j.dirige {
+        .Some(c) => {
+            let v = j.carros[c]
+            let (s, co) = std.f32.sin_cos(v.yaw)
+            j.carros[c].pe = 0.0
+            j.carros[c].mao = true
+            j.eu = Pessoa { x: v.x + co * 1.35, y: v.y, z: v.z - s * 1.35, yaw: v.yaw }
+            j.dirige = .None
+        }
+        .None => {
+            let melhor: f32 = 4.0
+            for i in 0..j.carros.len() {
+                let d = hip(j.carros[i].x - j.eu.x, j.carros[i].z - j.eu.z)
+                if d < melhor {
+                    melhor = d
+                    j.dirige = .Some(i)
+                }
+            }
+            match j.dirige {
+                .Some(c) => {
+                    j.carros[c].mao = false
+                    j.e.yaw = j.carros[c].yaw
+                }
+                .None => {}
+            }
+        }
+    }
+}
+
+// ---------- carregar ----------
+
+/// Trabalha nas chegadas por até `ms` milésimos.
+priv fn recebe(mut j: Jogo, ms: f64) needs { placa.Gl, placa.Pagina } {
+    let t0 = placa.Pagina.agora()
+    loop {
+        if j.obra.len() == 0 {
+            if j.chegadas.len() == 0 { return }
+            let c = try { j.chegadas.remove(0)? } catch { _ => return }
+            abre_um(mut j, c.id, move c.dados)
+        } else if !anda_obra(mut j) { monta(mut j) }
+        if placa.Pagina.agora() - t0 > ms { return }
+    }
+}
+
+/// Mais uma construção da quadra que está sendo montada.
+priv fn anda_obra(mut j: Jogo) -> bool {
+    let q = j.obra[0].quadra
+    j.obra[0].anda(j.m, j.cid.quadras[q].obras)
+}
+
+/// Quadra completa: sobe para a placa.
+priv fn monta(mut j: Jogo) needs { placa.Gl } {
+    let b = try { j.obra.remove(0)? } catch { _ => return }
+    let pc = Peca.vazia()
+    pc.fase = .Pronta
+    if b.malha.i.len() > 0 {
+        for k in 0..b.malha.conta() { pc.caixa.junta(b.malha.x(k), b.malha.y(k), b.malha.z(k)) }
+        pc.fim = b.malha.ordena()
+        let (vao, vbo, ibo) = sobe(b.malha, false)
+        pc.vao = vao
+        pc.vbo = vbo
+        pc.ibo = ibo
+    }
+    if b.longe { j.cid.quadras[b.quadra].longe = pc } else { j.cid.quadras[b.quadra].perto = pc }
+}
+
+priv fn aberto(d: [u8]) -> Vec<u8> { try { abre(d)? } catch { _ => [] } }
+
+priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.Pagina } {
+    if id >= 1000 {
+        let q = ((id - 1000) / 2).to_u64()
+        let longe = id % 2 == 1
+        if j.pedidos > 0 { j.pedidos -= 1 }
+        let v = aberto(d)
+        if v.len() < 8 {
+            let pc = Peca.vazia()
+            pc.fase = .Pronta
+            if longe { j.cid.quadras[q].longe = pc } else { j.cid.quadras[q].perto = pc }
+            return
+        }
+        j.obra.push(Obrando.comeca(q, longe, move v))
+        return
+    }
+    match id {
+        1 => j.mundo_json = Json.le(d)
+        2 => j.altura_ = aberto(d)
+        3 => j.roads = aberto(d)
+        4 => j.surf = d
+        5 => j.lista = d
+        6 => j.mascara = d
+        7 => poe_modelo(mut j, 0, aberto(d), 200)
+        8 => poe_modelo(mut j, 1, aberto(d), 220)
+        9 => poe_modelo(mut j, 2, aberto(d), 240)
+        10 => poe_modelo(mut j, 3, aberto(d), 260)
+        11 => poe_modelo(mut j, 4, aberto(d), 280)
+        12 => {
+            let (c, f) = le_carro(aberto(d))
+            j.carro = c
+            let (vao, _, _) = sobe(f, true)
+            j.carro.vao = vao
+        }
+        13 => {
+            j.gente = le_gente(aberto(d))
+            j.pele.i = j.gente.ix.clone()
+            j.gente.veste(0, 0.0, 0, 0.0, 0.0, mut j.pele)
+            let (vao, vbo, _) = sobe(j.pele, false)
+            j.vao_pele = vao
+            j.vbo_pele = vbo
+        }
+        _ => {}
+    }
+    j.fase += 0x100
+}
+
+priv fn poe_modelo(mut j: Jogo, k: u64, d: Vec<u8>, foto: u32) needs { placa.Gl, placa.Pagina } {
+    let (m, f) = le_glb(d, foto)
+    j.fotos_pedidas += if k == 3 { 9 } else if k == 4 { 3 } else { 6 }
+    let (vao, _, _) = sobe(f, false)
+    j.modelos[k] = m
+    j.modelos[k].vao = vao
+}
+
+/// Treze arquivos em mãos: monta o mundo.
+priv fn assenta_mundo(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
+    j.m.relevo(j.altura_)
+    j.altura_ = []
+    let pisos = std.mem.take(mut j.surf)
+    try { abre_aos_pedacos(pisos, 8192 * 16) { _, d => j.m.fita(d) }? } catch { _ => placa.Pagina.texto(9, "mapa de pisos com defeito") }
+    for i in 0..1024u64 * 1024 { j.m.mata.push(j.mascara[i * 4]) }
+    j.p.mata(j.mascara)
+    j.mascara = []
+    j.ruas = Ruas.le(mut j.m, j.mundo_json)
+    j.ruas.vaos(mut j.m)
+    j.ruas.finca(j.m)
+    j.p.relevo(j.m)
+    let l = Json.le(j.lista)
+    j.lista = []
+    j.cid.lista(j.m, l)
+    for q in l.itens(0) {
+        for o in l.itens(l.em(q, "obras")) { for z in l.itens(l.em(o, "luzes")) { for k in 0..3u64 { j.luzes.push(l.f(l.item(z, k))) } } }
+    }
+    let (vao, vbo, ibo) = sobe(j.cid.fundo, false)
+    j.fundo = Peca { vao, vbo, ibo, fase: .Pronta, ..Peca.vazia() }
+    j.cid.fundo = Malha.nova()
+    serra(mut j, l)
+    for (x, z, tipo, k) in ARVORES { j.cid.plantas.push(Planta { x, y: j.m.altura(x, z), z, k, giro: 0.0, tipo }) }
+    j.bosque.planta(j.cid.plantas)
+    // Igreja Matriz
+    j.cid.paredes.poe(Solido { x: -5.8, z: 14.3, c: std.f32.cos(-0.80), s: std.f32.sin(-0.80), hx: 26.0, hz: 9.6, base: 40.0, topo: 80.0, r: 0.0 })
+    for k in 0..j.ruas.postes.len() / 5 {
+        let y = j.ruas.postes[k * 5 + 1]
+        j.cid.paredes.poe(Solido { x: j.ruas.postes[k * 5], z: j.ruas.postes[k * 5 + 2], c: 1.0, s: 0.0, hx: 0.0, hz: 0.0, base: y - 1.0, topo: y + 9.0, r: 0.15 })
+    }
+    estaciona(mut j)
+    for b in 0..32u64 { for a in 0..32u64 { j.ruas3d.push(Rua3d { peca: Peca.vazia(), b: Bloco { ini: 0, fim: 0, agua_ini: 0, agua_fim: 0, caixa: Caixa.vazia() }, i: a, j: b }) } }
+    j.eu.y = j.m.chao(j.eu.x, j.eu.z)
+}
+
+/// A serra em volta do mapa, num quadriculado de 125 m, e os prédios avulsos.
+priv fn serra(mut j: Jogo, lista: Json) needs { placa.Gl } {
+    let l = j.mundo_json.nums(j.mundo_json.em(0, "longe"))
+    if l.len() < 97 * 97 { return }
+    let f = Malha.nova()
+    for b in 0..97u64 {
+        for a in 0..97u64 {
+            let x = -6000.0f32 + a.to_f32() * 125.0
+            let z = -6000.0f32 + b.to_f32() * 125.0
+            let h = l[b * 97 + a]
+            let dentro = x > X0 + 60.0 && x < X0 + LADO - 60.0 && z > Z0 + 60.0 && z < Z0 + LADO - 60.0
+            let a0 = std.num.max(a, 1) - 1
+            let a1 = std.num.min(a + 1, 96)
+            let b0 = std.num.max(b, 1) - 1
+            let b1 = std.num.min(b + 1, 96)
+            let nx = l[b * 97 + a0] - l[b * 97 + a1]
+            let nz = l[b0 * 97 + a] - l[b1 * 97 + a]
+            let q = std.f32.sqrt(nx * nx + nz * nz + 62500.0)
+            let mato = acaso(a.to_i32(), b.to_i32())
+            f.ponto(x, if dentro { h - 60.0 } else { h - 4.0 }, z, normal(nx / q, 250.0 / q, nz / q), Tinta { tipo: 44, cor: if mato > 0.4 { 0x284038 } else { 0x305848 } }, x / 20.0, z / 20.0)
+        }
+    }
+    for b in 0..96u32 {
+        for a in 0..96u32 {
+            let k = b * 97 + a
+            f.tri(k, k + 97, k + 1)
+            f.tri(k + 98, k + 1, k + 97)
+        }
+    }
+    j.longe.fim[1] = f.i.len().to_u32()
+    avulsas(mut f, mut j.cid.paredes, j.m, j.mundo_json, lista)
+    let (vao, _, _) = sobe(f, false)
+    j.longe.vao = vao
+    j.longe.fim[0] = f.i.len().to_u32()
+}
+
+const TINTAS: [u32; 8] = [0xE8E4D8, 0x9C2A20, 0x2A5A8C, 0xC8B070, 0x3C6E50, 0x6A9AB8, 0xB8B4AC, 0x202226]
+
+/// Fuscas parados na beira das ruas largas da cidade.
+priv fn estaciona(mut j: Jogo) {
+    let n: i32 = 0
+    for q in j.ruas.ruas {
+        if !q.carro || q.larg < 7.0 || q.ponte || q.piso > 2 { continue }
+        let anda: f32 = 0.0
+        let prox: f32 = 14.0
+        for k in 0..q.p.len() / 2 - 1 {
+            let xa = q.p[k * 2]
+            let za = q.p[k * 2 + 1]
+            let dx = q.p[k * 2 + 2] - xa
+            let dz = q.p[k * 2 + 3] - za
+            let c = hip(dx, dz)
+            while c > 0.01 && prox < anda + c {
+                let t = (prox - anda) / c
+                prox += 22.0
+                n += 1
+                let a = acaso(n, 7)
+                let lado: f32 = if acaso(n, 3) > 0.5 { 1.0 } else { -1.0 }
+                let o = lado * (q.larg / 2.0 - 1.15)
+                let x = xa + dx * t + dz / c * o
+                let z = za + dz * t - dx / c * o
+                if a > 0.42 || !j.m.cidade(x, z) || j.carros.len() > 700 { continue }
+                let livre = true
+                for (e, l) in [(2.4f32, 0.0f32), (-2.4f32, 0.0f32), (0.0f32, 0.0f32)] {
+                    let p = j.m.piso(x + dx / c * e + dz / c * l, z + dz / c * e)
+                    if p != 1 && p != 2 { livre = false }
+                }
+                // longe das esquinas
+                let px = xa + dx * t - dz / c * lado * 0.0 + dz / c * lado * (q.larg / 2.0 + 1.5)
+                let pz = za + dz * t - dx / c * lado * (q.larg / 2.0 + 1.5)
+                if j.m.piso(px, pz) == 1 || j.m.piso(px, pz) == 2 { livre = false }
+                j.cid.paredes.perto(x, z, 2.2, mut j.perto)
+                if !livre || j.perto.len() > 0 { continue }
+                let v = Carrinho { x, z, yaw: std.f32.atan2(dx * lado, dz * lado) , mao: true, cor: TINTAS[(acaso(n, 11) * 7.99).to_u64()], sorte: n.to_u32() }
+                v.assenta(j.m)
+                j.carros.push(v)
+            }
+            anda += c
+        }
+    }
+    // um esperando o jogador
+    let v = Carrinho { x: 47.0, z: 52.0, yaw: -0.84, mao: true, cor: 0x9C2A20 }
+    let d: f32 = 60.0
+    for r in j.ruas.ruas {
+        if !r.carro || r.piso != 1 || r.larg < 6.0 { continue }
+        for k in 0..r.p.len() / 2 - 1 {
+            let mx = (r.p[k * 2] + r.p[k * 2 + 2]) / 2.0
+            let mz = (r.p[k * 2 + 1] + r.p[k * 2 + 3]) / 2.0
+            let e = hip(mx - j.eu.x, mz - j.eu.z)
+            let dx = r.p[k * 2 + 2] - r.p[k * 2]
+            let dz = r.p[k * 2 + 3] - r.p[k * 2 + 1]
+            let c = hip(dx, dz)
+            if e < d && c > 6.0 {
+                d = e
+                v.yaw = std.f32.atan2(dx, dz)
+                v.x = mx - dz / c * 1.8
+                v.z = mz + dx / c * 1.8
+            }
+        }
+    }
+    v.assenta(j.m)
+    j.carros.push(v)
+}
+
+/// Fotografa cada espécie de lado e monta a folha de cartazes.
+priv fn cartazes(mut j: Jogo) needs { placa.Gl } {
+    let nomes: [(str, u64); 12] = [("", 1), ("", 2), ("ligustro_", 0), ("platano_", 0), ("figueira_", 0), ("extremosa_", 0), ("", 9), ("azaleia", 4), ("buxinho", 4), ("agapanto", 4), ("estrelitzia", 4), ("estrelitzia", 4)]
+    for (nome, k) in nomes {
+        for nivel in ["perto", "medio", "longe"] {
+            let mu = Muda { modelo: NAO, casca: NAO, folha: NAO }
+            if k < 9 {
+                mu.modelo = k
+                if k == 4 {
+                    mu.folha = j.modelos[4].acha("${nome}_$nivel")
+                    if mu.folha == NAO { mu.folha = j.modelos[4].acha("${nome}_medio") }
+                } else {
+                    mu.casca = j.modelos[k].acha("$nome${nivel}_casca")
+                    mu.folha = j.modelos[k].acha("$nome${nivel}_folha")
+                }
+            }
+            j.bosque.mudas.push(mu)
+        }
+    }
+    j.p.t_cartaz = textura_2d(placa.RGBA8, 2048, 256, 7, placa.BORDA)
+    let a = placa.Gl.alvo()
+    placa.Gl.liga_alvo(placa.ALVO, a)
+    placa.Gl.alvo_tex(placa.COR0, j.p.t_cartaz, 0)
+    let z = placa.Gl.alvo_amostras(placa.FUNDO, 0, placa.Z24, 2048, 256)
+    placa.Gl.limpa(0x4100)
+    placa.Gl.usa(j.p.foto.p)
+    placa.Gl.liga(placa.PROFUNDIDADE)
+    placa.Gl.compara(0x0203)
+    placa.Gl.escreve_z(1)
+    placa.Gl.desliga(placa.FACES)
+    for t in 0..6u64 {
+        let mu = j.bosque.mudas[t * 3 + 1]
+        let mo = j.modelos[mu.modelo]
+        placa.Gl.janela((t * 256).to_i32(), 0, 256, 256)
+        placa.Gl.liga_vao(mo.vao)
+        for (parte, tex, corte, ganho) in [(mu.casca, mo.cor[0], 0.0f32, 1.0f32), (mu.folha, mo.cor[1], 0.45f32, 1.25f32)] {
+            if parte == NAO { continue }
+            placa.Gl.liga_tex(0, placa.T2, tex)
+            placa.Gl.u4f(j.p.foto.uj, corte, ganho, 1.0, MEIO_CARTAZ)
+            placa.Gl.elementos(mo.partes[parte].n.to_i32(), (mo.partes[parte].ini * 4).to_i32(), 1)
+        }
+    }
+    placa.Gl.liga_vao(0)
+    placa.Gl.apaga_alvo(a)
+    placa.Gl.apaga_amostras(z)
+    placa.Gl.liga_tex(0, placa.T2, j.p.t_cartaz)
+    placa.Gl.mips(placa.T2)
+}
+
+/// Pede as quadras que faltam e solta as que ficaram para trás.
+priv fn traz(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
+    let (x, _, z) = j.onde_esta()
+    let max: u32 = if j.pronto { 4 } else { 16 }
+    for passo in 0..2u64 {
+        loop {
+            if j.pedidos >= max { return }
+            let melhor: f32 = 9.0
+            let qual: u64 = NAO
+            for i in 0..j.cid.quadras.len() {
+                let q = j.cid.quadras[i]
+                let d = std.f32.max(0.0, hip(q.x - x, q.z - z) - q.r)
+                let ate: f32 = if passo == 1 { 560.0 } else if q.bairro { 170.0 } else { 330.0 }
+                let pc = if passo == 1 { q.longe } else { q.perto }
+                if pc.fase == .Fora && d < ate && d / ate < melhor {
+                    melhor = d / ate
+                    qual = i
+                }
+            }
+            if qual == NAO { break }
+            let nome = j.cid.quadras[qual].nome.clone()
+            if passo == 1 {
+                j.cid.quadras[qual].longe.fase = .Pedida
+                placa.Pagina.pede(1001 + qual.to_u32() * 2, "../arv/q/longe/$nome.bin")
+            } else {
+                j.cid.quadras[qual].perto.fase = .Pedida
+                placa.Pagina.pede(1000 + qual.to_u32() * 2, "../arv/q/$nome.bin")
+            }
+            j.pedidos += 1
+        }
+    }
+    if j.quadro % 30 != 0 { return }
+    for i in 0..j.cid.quadras.len() {
+        let d = hip(j.cid.quadras[i].x - x, j.cid.quadras[i].z - z) - j.cid.quadras[i].r
+        if d > 420.0 && j.cid.quadras[i].perto.fase == .Pronta {
+            solta_peca(j.cid.quadras[i].perto)
+            j.cid.quadras[i].perto = Peca.vazia()
+        }
+        if d > 760.0 && j.cid.quadras[i].longe.fase == .Pronta {
+            solta_peca(j.cid.quadras[i].longe)
+            j.cid.quadras[i].longe = Peca.vazia()
+        }
+    }
+}
+
+priv fn solta_peca(p: Peca) needs { placa.Gl } {
+    if p.vao == 0 { return }
+    placa.Gl.apaga_vao(p.vao)
+    placa.Gl.apaga_buffer(p.vbo)
+    placa.Gl.apaga_buffer(p.ibo)
+}
+
+const ALCANCE_RUA: f32 = 1100.0
+
+/// Monta o bloco de rua que falta mais perto; falso quando está tudo pronto.
+priv fn calca(mut j: Jogo, ate: f32) -> bool needs { placa.Gl } {
+    let (x, _, z) = j.onde_esta()
+    let melhor = ate
+    let qual: u64 = NAO
+    for k in 0..j.ruas3d.len() {
+        let r = j.ruas3d[k]
+        let x0 = X0 + r.i.to_f32() * 256.0
+        let z0 = Z0 + r.j.to_f32() * 256.0
+        let d = Caixa { x0, x1: x0 + 256.0, y0: 0.0, y1: 0.0, z0, z1: z0 + 256.0 }.longe(x, z)
+        if r.peca.fase == .Fora && d < melhor {
+            melhor = d
+            qual = k
+        }
+        if r.peca.fase == .Pronta && d > ALCANCE_RUA + 500.0 {
+            solta_peca(r.peca)
+            j.ruas3d[k].peca = Peca.vazia()
+        }
+    }
+    if qual == NAO { return false }
+    let f = Malha.nova()
+    let b = bloco(mut f, j.m, j.ruas, j.roads, j.mundo_json, j.ruas3d[qual].i, j.ruas3d[qual].j)
+    let pc = Peca.vazia()
+    if f.i.len() > 0 {
+        let (vao, vbo, ibo) = sobe(f, false)
+        pc = Peca { vao, vbo, ibo, ..pc }
+    }
+    pc.fase = .Pronta
+    j.ruas3d[qual].peca = pc
+    j.ruas3d[qual].b = b
+    true
+}
+
+/// Mapa de luz dos postes em volta do jogador, um ponto por metro.
+priv fn acende(mut j: Jogo, x: f32, z: f32) needs { placa.Gl } {
+    j.lamp_x = std.f32.floor(x) - 128.0
+    j.lamp_z = std.f32.floor(z) - 128.0
+    let f: Vec<f32> = Vec.filled(256 * 256 * 3, 0.0)
+    for k in 0..j.ruas.postes.len() / 5 { pinga(mut f, j.ruas.postes[k * 5] + j.ruas.postes[k * 5 + 3] * 2.0 - j.lamp_x, j.ruas.postes[k * 5 + 2] + j.ruas.postes[k * 5 + 4] * 2.0 - j.lamp_z, 7.8, 17.0, 1.0) }
+    for k in 0..j.luzes.len() / 3 { pinga(mut f, j.luzes[k * 3] - j.lamp_x, j.luzes[k * 3 + 2] - j.lamp_z, 3.0, 7.0, 0.35) }
+    let d: Vec<u8> = Vec.with_capacity(256 * 256 * 4)
+    for i in 0..256u64 * 256 {
+        let s = f[i * 3]
+        d.push((std.f32.sqrt(limita(s, 0.0, 1.0)) * 255.0).to_u8())
+        d.push(((limita(f[i * 3 + 1] / (s + 0.001), -1.0, 1.0) * 0.5 + 0.5) * 255.0).to_u8())
+        d.push(((limita(f[i * 3 + 2] / (s + 0.001), -1.0, 1.0) * 0.5 + 0.5) * 255.0).to_u8())
+        d.push(255)
+    }
+    placa.Gl.liga_tex(5, placa.T2, j.p.t_lamp)
+    placa.Gl.sobe_tex(placa.T2, 0, 0, 256, 256, placa.RGBA, d)
+}
+
+priv fn pinga(mut f: Vec<f32>, x: f32, z: f32, h: f32, r: f32, forca: f32) {
+    if x < 0.0f32 - r || z < 0.0f32 - r || x > 256.0 + r || z > 256.0 + r { return }
+    for j in limita(z - r, 0.0, 255.0).to_u64()..=limita(z + r, 0.0, 255.0).to_u64() {
+        for i in limita(x - r, 0.0, 255.0).to_u64()..=limita(x + r, 0.0, 255.0).to_u64() {
+            let dx = x - i.to_f32() - 0.5
+            let dz = z - j.to_f32() - 0.5
+            let d2 = dx * dx + dz * dz
+            if d2 > r * r { continue }
+            let l = std.f32.sqrt(d2 + h * h)
+            let borda = 1.0f32 - d2 / (r * r)
+            let q = forca * h * h / (l * l) * (h / l) * borda
+            let k = (j * 256 + i) * 3
+            f[k] += q
+            f[k + 1] += q * dx / l
+            f[k + 2] += q * dz / l
+        }
+    }
+}
+
+// ---------- um quadro ----------
+
+priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
+    let dt = limita(dt0, 0.0, 0.1)
+    j.quadro += 1
+    if j.fase != 3 {
+        recebe(mut j, 200.0)
+        let n = j.fase >> 8
+        placa.Pagina.texto(0, "Carregando a cidade ${n * 100 / 13}%")
+        if n < 13 || j.fotos < j.fotos_pedidas { return }
+        assenta_mundo(mut j)
+        j.p.prepara()
+        cartazes(mut j)
+        j.fase = 3
+        return
+    }
+    mexe(mut j, dt)
+    let (x, y, z) = j.onde_esta()
+    traz(mut j)
+    let t0 = placa.Pagina.agora()
+    if j.pronto {
+        recebe(mut j, 3.0)
+        if j.quadro % 3 == 0 && placa.Pagina.agora() - t0 < 2.0 && !calca(mut j, ALCANCE_RUA) { j.bosque.semeia(j.m, x, z, j.quadro) }
+    } else {
+        recebe(mut j, 120.0)
+        let falta = calca(mut j, 420.0)
+        while placa.Pagina.agora() - t0 < 250.0 && falta { falta = calca(mut j, 420.0) }
+        while placa.Pagina.agora() - t0 < 300.0 && j.bosque.semeia(j.m, x, z, j.quadro) {}
+        if !falta && j.obra.len() == 0 && j.pedidos == 0 && j.chegadas.len() == 0 {
+            j.pronto = true
+            placa.Pagina.texto(0, "")
+        } else { placa.Pagina.texto(0, "Montando as ruas") }
+    }
+    if !j.pronto { return }
+    if hip(x - j.lamp_x - 128.0, z - j.lamp_z - 128.0) > 28.0 { acende(mut j, x, z) }
+    j.p.tamanho(w, h)
+    desenha(mut j, w, h)
+    painel(j)
+}
+
+priv fn painel(j: Jogo) needs { placa.Pagina } {
+    if j.quadro % 6 != 0 { return }
+    match j.dirige {
+        .Some(c) => {
+            placa.Pagina.texto(1, "${(j.carros[c].rapidez() * 3.6).to_u32()}")
+            placa.Pagina.texto(2, "W A S D dirige · Espaço freio de mão · E sai · F farol · T passa uma hora")
+        }
+        .None => {
+            placa.Pagina.texto(1, "")
+            let perto = false
+            for v in j.carros { if hip(v.x - j.eu.x, v.z - j.eu.z) < 4.0 { perto = true } }
+            placa.Pagina.texto(2, if perto { "E entra no Fusca" } else { "W A S D anda · Shift corre · Espaço pula · T passa uma hora" })
+        }
+    }
+    let hh = j.hora.to_u32()
+    let mm = ((j.hora - hh.to_f32()) * 60.0).to_u32()
+    placa.Pagina.texto(3, "$hh:${if mm < 10 { "0" } else { "" }}$mm")
+}
+
+priv fn mexe(mut j: Jogo, dt: f32) {
+    j.tempo += dt
+    j.hora += dt / 200.0
+    if j.hora >= 24.0 { j.hora -= 24.0 }
+    j.e.parado += dt
+    let t = j.e.teclas
+    let mx = limita((if t[DIREITA] { 1.0f32 } else { 0.0f32 }) - (if t[ESQUERDA] { 1.0f32 } else { 0.0f32 }) + j.e.mx, -1.0, 1.0)
+    let mz = limita((if t[FRENTE] { 1.0f32 } else { 0.0f32 }) - (if t[TRAS_] { 1.0f32 } else { 0.0f32 }) + j.e.mz, -1.0, 1.0)
+    let corre = t[CORRE] || hip(j.e.mx, j.e.mz) > 0.92
+    let pula = t[PULA]
+    match j.dirige {
+        .Some(i) => {
+            let c = j.carros[i]
+            c.pe = mz
+            c.mao = pula
+            c.vira(mx, dt)
+            let v = c.anda(j.m, j.cid.paredes, j.carros, i, dt, mut j.perto)
+            if v > 2.5 { j.tranco = std.f32.min(1.0, v / 12.0) }
+            j.carros[i] = c
+            j.eu.x = c.x
+            j.eu.y = c.y
+            j.eu.z = c.z
+        }
+        .None => {
+            let (s, c) = std.f32.sin_cos(j.e.yaw)
+            // a direita de quem olha para (s, c) é (-c, s)
+            let wx = s * mz - c * mx
+            let wz = c * mz + s * mx
+            let l = std.f32.max(1.0, hip(wx, wz))
+            j.eu.anda(j.m, j.cid.paredes, j.carros, wx / l, wz / l, corre, pula, dt, mut j.perto)
+            let v = hip(j.eu.vx, j.eu.vz)
+            j.mix_anda = chega(j.mix_anda, limita(v / 1.2, 0.0, 1.0), 10.0, dt)
+            j.mix_corre = chega(j.mix_corre, limita((v - 3.2) / 2.0, 0.0, 1.0), 8.0, dt)
+            j.eu.tb += dt * (if j.mix_corre > 0.5 { v / 2.9 } else { v / 1.4 })
+        }
+    }
+    // carro largado continua até parar
+    for i in 0..j.carros.len() {
+        if j.dirige == .Some(i) || (j.carros[i].rapidez() < 0.02 && modulo(j.carros[i].yr) < 0.02 && modulo(j.carros[i].bpv) < 0.01) { continue }
+        let c = j.carros[i]
+        c.anda(j.m, j.cid.paredes, j.carros, i, dt, mut j.perto)
+        j.carros[i] = c
+    }
+    camera(mut j, dt)
+}
+
+priv fn camera(mut j: Jogo, dt: f32) {
+    let alvo: [f32; 3] = [0.0f32; 3]
+    let d: f32 = 4.0
+    let fov: f32 = 62.0
+    match j.dirige {
+        .Some(i) => {
+            let v = j.carros[i]
+            let r = v.rapidez()
+            if j.e.parado > 1.6 {
+                let rumo = if r > 3.0 && v.vf > 0.0 { v.yaw + limita(volta(std.f32.atan2(v.vx, v.vz) - v.yaw), -0.7, 0.7) * 0.6 } else { v.yaw }
+                j.e.yaw = volta(j.e.yaw + volta(rumo - j.e.yaw) * (1.0f32 - std.f32.exp((if r > 1.5 { -3.4f32 } else { -1.2f32 }) * dt)))
+                j.e.pitch = chega(j.e.pitch, -0.17f32 + limita(v.pitch, -0.3, 0.3) * 0.5, 2.4, dt)
+            }
+            fov = 62.0f32 + limita(r / 50.0, 0.0, 1.0) * 17.0
+            d = 6.2 * j.dist / 5.0 * (1.0f32 + limita(r / 60.0, 0.0, 1.0) * 0.12)
+            alvo = [v.x, v.y + 1.35, v.z]
+        }
+        .None => {
+            d = j.dist * 0.78
+            if j.e.teclas[CORRE] && hip(j.eu.vx, j.eu.vz) > 5.0 { fov = 67.0 }
+            alvo = [j.eu.x - std.f32.cos(j.e.yaw) * 0.28, j.eu.y + 1.5, j.eu.z + std.f32.sin(j.e.yaw) * 0.28]
+        }
+    }
+    j.fov = chega(j.fov, fov, 6.0, dt)
+    j.tranco *= std.f32.exp(-5.0f32 * dt)
+    let (sy, cy) = std.f32.sin_cos(j.e.yaw)
+    let (sp, cp) = std.f32.sin_cos(j.e.pitch)
+    // anda para trás até achar parede ou chão
+    j.cid.paredes.perto(alvo[0], alvo[2], d + 0.5, mut j.perto)
+    let s: f32 = 0.0
+    while s < d {
+        let q = std.f32.min(s + 0.25, d)
+        let x = alvo[0] - sy * cp * q
+        let y = alvo[1] - sp * q
+        let z = alvo[2] - cy * cp * q
+        if y < j.m.pisa(x, z, y) + 0.25 { break }
+        let bate = false
+        for id in j.perto {
+            let o = j.cid.paredes.l[id.to_u64()]
+            if o.r > 0.0 || o.topo < y - 0.1 || o.base > y + 0.1 { continue }
+            if o.empurra(x, z, 0.22).2 > 0.0 { bate = true }
+        }
+        if bate { break }
+        s = q
+    }
+    let q = std.f32.max(s, 0.7)
+    let t = j.tranco * 0.12
+    j.cam = [alvo[0] - sy * cp * q + t * std.f32.sin(j.tempo * 71.0), std.f32.max(alvo[1] - sp * q, j.m.altura(alvo[0] - sy * cp * q, alvo[2] - cy * cp * q) + 0.25) + t * std.f32.sin(j.tempo * 57.0), alvo[2] - cy * cp * q]
+}

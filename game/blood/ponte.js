@@ -1,0 +1,69 @@
+// O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
+// WebAssembly e nada mais: cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
+const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), diga = (i, s) => { const e = document.getElementById('t' + i); if (e.textContent !== s) e.textContent = s; };
+const gl = tela.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
+if (!gl) { diga(0, 'Este navegador não abriu a placa de vídeo (WebGL2).'); throw new Error('sem WebGL2'); }
+gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear'); const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+let e, jogo = null; const O = [null], livre = [], texto = new TextDecoder();
+const poe = o => { const i = livre.pop() ?? O.length; O[i] = o; return i; }, tira = i => { const o = O[i]; if (i) { O[i] = null; livre.push(i); } return o; };
+const u8 = (p, n) => new Uint8Array(e.memory.buffer, p >>> 0, n >>> 0), u32 = (p, n) => new Uint32Array(e.memory.buffer, p >>> 0, n >>> 0), f32 = (p, n) => new Float32Array(e.memory.buffer, p >>> 0, n >>> 0), str = (p, n) => texto.decode(u8(p, n));
+const fila = []; let tarefas = 0; // o que chega da rede espera o quadro terminar: o WebAssembly nunca é chamado no meio de uma chamada dele
+const entrega = (id, b) => fila.push(() => { const p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_chegou(jogo, id, p, b.length); e.blood_free(p, b.length); });
+const busca = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r; });
+const abre = b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+const sobe = (id, t, fmt) => b => fila.push(() => {
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, O[t]); const n = Math.floor(Math.log2(Math.max(b.width, b.height))) + 1; gl.texStorage2D(gl.TEXTURE_2D, n, fmt, b.width, b.height); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, b); b.close(); gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (aniso) gl.texParameteri(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4); e.jogo_foto(jogo, id, 1);
+});
+const falha = id => x => { console.error(x); diga(0, 'Não consegui baixar uma parte da cidade. Recarrega a página.'); };
+const env = {
+  gl_programa: (a, b, c, d) => { const p = gl.createProgram(), f = (t, s) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); return h; }, v = f(gl.VERTEX_SHADER, str(a, b)), g = f(gl.FRAGMENT_SHADER, str(c, d)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error('programa', gl.getShaderInfoLog(v), gl.getShaderInfoLog(g), gl.getProgramInfoLog(p)); return poe(p); },
+  gl_usa: p => gl.useProgram(O[p]),
+  gl_uniforme: (p, a, n) => { const l = gl.getUniformLocation(O[p], str(a, n)); return l ? poe(l) : -1; },
+  gl_u1i: (l, x) => l > 0 && gl.uniform1i(O[l], x), gl_u1f: (l, x) => l > 0 && gl.uniform1f(O[l], x), gl_u4f: (l, x, y, z, w) => l > 0 && gl.uniform4f(O[l], x, y, z, w),
+  gl_um4: (l, p, n) => l > 0 && gl.uniformMatrix4fv(O[l], false, f32(p, n)), gl_uv4: (l, p, n) => l > 0 && gl.uniform4fv(O[l], f32(p, n)),
+  gl_buffer: () => poe(gl.createBuffer()), gl_liga_buffer: (a, b) => gl.bindBuffer(a, O[b]), gl_dados: (a, p, n, u) => gl.bufferData(a, u32(p, n), u), gl_dados_f: (a, p, n, u) => gl.bufferData(a, f32(p, n), u), gl_apaga_buffer: b => gl.deleteBuffer(tira(b)),
+  gl_vao: () => poe(gl.createVertexArray()), gl_liga_vao: v => gl.bindVertexArray(O[v]), gl_apaga_vao: v => gl.deleteVertexArray(tira(v)),
+  gl_atributo: (i, n, t, norma, passo, off, copia) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, t, !!norma, passo, off); gl.vertexAttribDivisor(i, copia); },
+  gl_textura: () => poe(gl.createTexture()), gl_liga_tex: (u, a, t) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(a, O[t]); },
+  gl_guarda_2d: (a, n, f, w, h) => gl.texStorage2D(a, n, f, w, h), gl_guarda_3d: (a, n, f, w, h, d) => gl.texStorage3D(a, n, f, w, h, d),
+  gl_sobe_tex: (a, x, y, w, h, f, p, n) => gl.texSubImage2D(a, 0, x, y, w, h, f, gl.UNSIGNED_BYTE, u8(p, n)), gl_sobe_tex_f: (a, x, y, w, h, f, p, n) => gl.texSubImage2D(a, 0, x, y, w, h, f, gl.FLOAT, f32(p, n)),
+  gl_tex_param: (a, p, v) => p === 0x84FE ? aniso && gl.texParameteri(a, p, Math.min(v, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT))) : gl.texParameteri(a, p, v), gl_mips: a => gl.generateMipmap(a), gl_apaga_tex: t => gl.deleteTexture(tira(t)),
+  gl_alvo: () => poe(gl.createFramebuffer()), gl_liga_alvo: (a, f) => gl.bindFramebuffer(a, O[f]), gl_alvo_tex: (a, t, n) => gl.framebufferTexture2D(gl.FRAMEBUFFER, a, gl.TEXTURE_2D, O[t], n), gl_alvo_camada: (a, t, c) => gl.framebufferTextureLayer(gl.FRAMEBUFFER, a, O[t], 0, c),
+  gl_alvo_amostras: (a, n, f, w, h) => { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, f, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, a, gl.RENDERBUFFER, r); return poe(r); },
+  gl_apaga_alvo: f => gl.deleteFramebuffer(tira(f)), gl_apaga_amostras: r => gl.deleteRenderbuffer(tira(r)), gl_copia_alvo: (w, h) => gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST), gl_sem_cor: () => { gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); },
+  gl_liga: x => gl.enable(x), gl_desliga: x => gl.disable(x), gl_face: x => gl.cullFace(x), gl_compara: x => gl.depthFunc(x), gl_escreve_z: x => gl.depthMask(!!x), gl_mistura: (a, b) => gl.blendFunc(a, b), gl_empurra_z: (a, b) => gl.polygonOffset(a, b), gl_janela: (x, y, w, h) => gl.viewport(x, y, w, h), gl_limpa: b => gl.clear(b),
+  gl_elementos: (n, off, c) => gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_INT, off, c), gl_pontos: (m, n) => gl.drawArrays(m, 0, n),
+  pagina_pede: (id, p, n) => { busca(str(p, n)).then(r => r.arrayBuffer()).then(b => entrega(id, new Uint8Array(b))).catch(falha(id)); },
+  pagina_pede_foto: (id, p, n, t, f) => { busca(str(p, n)).then(r => r.blob()).then(abre).then(sobe(id, t, f)).catch(falha(id)); },
+  pagina_abre_foto: (id, p, n, t, f) => { abre(new Blob([u8(p, n).slice()])).then(sobe(id, t, f)).catch(falha(id)); },
+  pagina_pede_pontos: (id, p, n) => { busca(str(p, n)).then(r => r.blob()).then(abre).then(b => { const c = new OffscreenCanvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); entrega(id, new Uint8Array(g.getImageData(0, 0, b.width, b.height).data.buffer)); }).catch(falha(id)); },
+  pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_agora: () => performance.now(),
+};
+const w = await WebAssembly.instantiateStreaming(fetch('jogo.wasm'), { env }).catch(async () => WebAssembly.instantiate(await (await fetch('jogo.wasm')).arrayBuffer(), { env })); e = w.instance.exports; e.__wasm_call_ctors?.(); jogo = e.jogo_novo();
+// ---- teclado, mouse e dedo ----
+const T = { KeyW: 0, ArrowUp: 0, KeyS: 1, ArrowDown: 1, KeyA: 2, ArrowLeft: 2, KeyD: 3, ArrowRight: 3, ShiftLeft: 4, ShiftRight: 4, Space: 5, KeyE: 6, KeyT: 7, KeyF: 8 };
+const tecla = (c, s) => { if (c in T) { fila.push(() => e.jogo_tecla(jogo, T[c], s)); return true; } };
+addEventListener('keydown', v => { if (!v.repeat && !v.metaKey && !v.ctrlKey && tecla(v.code, 1)) v.preventDefault(); }); addEventListener('keyup', v => tecla(v.code, 0)); addEventListener('blur', () => Object.keys(T).forEach(k => tecla(k, 0)));
+tela.addEventListener('click', () => { if (!matchMedia('(pointer:coarse)').matches) tela.requestPointerLock?.(); });
+addEventListener('mousemove', v => { if (document.pointerLockElement === tela) fila.push(() => e.jogo_olha(jogo, v.movementX * .0021, v.movementY * .0021)); });
+addEventListener('wheel', v => fila.push(() => e.jogo_aproxima(jogo, Math.sign(v.deltaY) * .1)), { passive: true });
+const D = {}; // metade esquerda anda, metade direita olha
+tela.addEventListener('touchstart', v => { v.preventDefault(); document.body.classList.add('dedo'); for (const t of v.changedTouches) D[t.identifier] = { x: t.clientX, y: t.clientY, a: t.clientX < innerWidth / 2 }; }, { passive: false });
+tela.addEventListener('touchmove', v => { v.preventDefault(); for (const t of v.changedTouches) { const d = D[t.identifier]; if (!d) continue; const x = t.clientX - d.x, y = t.clientY - d.y; if (d.a) { const l = Math.max(1, Math.hypot(x, y) / 60); fila.push(() => e.jogo_anda(jogo, x / 60 / l, -y / 60 / l)); } else { d.x = t.clientX; d.y = t.clientY; fila.push(() => e.jogo_olha(jogo, x * .006, y * .006)); } } }, { passive: false });
+for (const n of ['touchend', 'touchcancel']) tela.addEventListener(n, v => { for (const t of v.changedTouches) { if (D[t.identifier]?.a) fila.push(() => e.jogo_anda(jogo, 0, 0)); delete D[t.identifier]; } });
+for (const b of document.querySelectorAll('button')) { b.addEventListener('pointerdown', v => { v.preventDefault(); tecla(b.dataset.k, 1); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => tecla(b.dataset.k, 0)); }
+// ---- quadros ----
+const escala = +(qs.get('escala') || 1), mede = qs.has('fps') || qs.has('teste'); let antes = performance.now(), soma = 0, conta = 0, custo = 0, morreu = 0;
+const esvazia = () => { for (const f of fila.splice(0)) f(); };
+function quadro(dt) {
+  const r = Math.min(devicePixelRatio, 2) * escala, W = Math.max(1, Math.round(innerWidth * r)), H = Math.max(1, Math.round(innerHeight * r)); if (tela.width !== W || tela.height !== H) { tela.width = W; tela.height = H; }
+  const t = performance.now(); try { esvazia(); e.jogo_passo(jogo, dt, W, H); } catch (x) { morreu = 1; diga(0, 'O jogo parou por um defeito. Recarrega a página.'); const p = e.__blood_last_trap_ptr?.() >>> 0; if (p) { const v = new DataView(e.memory.buffer), q = v.getUint32(p + 8, true), n = v.getInt32(p + 12, true); console.error('parou em', n > 0 && n < 500 ? str(q, n) : q, 'tipo', v.getInt32(p, true), 'expr', v.getInt32(p + 4, true)); } throw x; } custo += performance.now() - t; window.READY = e.jogo_numero(jogo, 0) === 1;
+}
+function gira(t) {
+  requestAnimationFrame(gira); if (window.PARADO || morreu) return; const dt = (t - antes) / 1000; antes = t; quadro(Math.max(0, dt)); soma += dt; conta++;
+  if (soma > .5) { if (mede) diga(4, `${Math.round(conta / soma)} fps · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, 1)} desenhos · ${(e.jogo_numero(jogo, 2) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = 0; }
+}
+if (qs.has('teste')) window.PARADO = 1, window.T = { e, gl, quadro, get jogo() { return jogo; }, n: k => e.jogo_numero(jogo, k) };
+requestAnimationFrame(gira);

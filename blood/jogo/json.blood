@@ -1,0 +1,198 @@
+/// Leitor de JSON em fita: uma passada só, um nó por valor, cada nó sabe onde acaba. Serve para os índices do jogo,
+/// que são nossos e bem formados; o que falta responde vazio em vez de falhar.
+namespace jogo
+
+@derive(Copy, Eq)
+pub enum Tipo { Nada, Numero, Texto, Lista, Objeto }
+
+@derive(Copy)
+pub struct No {
+    pub tipo: Tipo
+    /// Número, ou onde o texto começa e acaba.
+    pub n: f64
+    pub ini: u32
+    pub fim: u32
+    /// Primeiro nó depois deste valor inteiro.
+    pub prox: u32
+}
+
+pub struct Json { pub texto: Vec<u8>, pub nos: Vec<No> }
+
+/// Endereço de valor que não existe.
+pub const NAO: u64 = 0xFFFFFFFF
+
+pub fn Json.le(d: [u8]) -> Json {
+    let j = Json { texto: d.to_vec(), nos: Vec.with_capacity(d.len() / 5 + 4) }
+    let at: u64 = 0
+    valor(d, mut at, mut j.nos)
+    j
+}
+
+priv fn pula(d: [u8], mut at: u64) {
+    while at < d.len() && (d[at] <= 32 || d[at] == ',' || d[at] == ':') { at += 1 }
+}
+
+priv fn texto(d: [u8], mut at: u64, mut nos: Vec<No>) {
+    at += 1
+    let ini = at
+    while d[at] != '"' {
+        if d[at] == '\\' { at += 1 }
+        at += 1
+    }
+    let k = nos.len().to_u32() + 1
+    nos.push(No { tipo: .Texto, n: 0.0, ini: ini.to_u32(), fim: at.to_u32(), prox: k })
+    at += 1
+}
+
+priv fn le_numero(d: [u8], mut at: u64) -> f64 {
+    let neg = d[at] == '-'
+    if neg { at += 1 }
+    let m: u64 = 0
+    let casas: i64 = 0
+    let ponto = false
+    while at < d.len() {
+        let c = d[at]
+        if c == '.' { ponto = true } else if c >= '0' && c <= '9' {
+            if m < 100_000_000_000_000_000 {
+                m = m * 10 + (c - '0').to_u64()
+                if ponto { casas -= 1 }
+            } else if !ponto { casas += 1 }
+        } else { break }
+        at += 1
+    }
+    if at < d.len() && (d[at] == 'e' || d[at] == 'E') {
+        at += 1
+        let menos = d[at] == '-'
+        if d[at] == '-' || d[at] == '+' { at += 1 }
+        let e: i64 = 0
+        while at < d.len() && d[at] >= '0' && d[at] <= '9' {
+            e = e * 10 + (d[at] - '0').to_i64()
+            at += 1
+        }
+        casas += if menos { -e } else { e }
+    }
+    let x = m.to_f64()
+    let k: f64 = 1.0
+    let vezes = if casas < 0 { -casas } else { casas }
+    for _ in 0..vezes { k *= 10.0 }
+    if casas < 0 { x /= k } else { x *= k }
+    if neg { 0.0 - x } else { x }
+}
+
+priv fn valor(d: [u8], mut at: u64, mut nos: Vec<No>) {
+    pula(d, mut at)
+    if at >= d.len() { return }
+    let c = d[at]
+    if c == '"' {
+        texto(d, mut at, mut nos)
+        return
+    }
+    let eu = nos.len()
+    if c == '[' || c == '{' {
+        let fecha: u8 = if c == '[' { ']' } else { '}' }
+        nos.push(No { tipo: if c == '[' { .Lista } else { .Objeto }, n: 0.0, ini: 0, fim: 0, prox: 0 })
+        at += 1
+        let quantos: u32 = 0
+        loop {
+            pula(d, mut at)
+            if at >= d.len() { break }
+            if d[at] == fecha {
+                at += 1
+                break
+            }
+            if c == '{' {
+                texto(d, mut at, mut nos)
+            }
+            valor(d, mut at, mut nos)
+            quantos += 1
+        }
+        nos[eu].prox = nos.len().to_u32()
+        nos[eu].fim = quantos
+        return
+    }
+    let no = No { tipo: .Numero, n: 0.0, ini: 0, fim: 0, prox: eu.to_u32() + 1 }
+    if c == '-' || (c >= '0' && c <= '9') { no.n = le_numero(d, mut at) } else {
+        if c == 't' { no.n = 1.0 } else if c == 'n' { no.tipo = .Nada }
+        while at < d.len() && d[at] >= 'a' && d[at] <= 'z' { at += 1 }
+    }
+    nos.push(no)
+}
+
+pub fn Json.num(j: Json, i: u64) -> f64 { if i < j.nos.len() { j.nos[i].n } else { 0.0 } }
+
+pub fn Json.f(j: Json, i: u64) -> f32 { j.num(i).to_f32() }
+
+pub fn Json.tipo(j: Json, i: u64) -> Tipo { if i < j.nos.len() { j.nos[i].tipo } else { .Nada } }
+
+/// Quantos itens a lista ou o objeto tem.
+pub fn Json.conta(j: Json, i: u64) -> u64 {
+    match j.tipo(i) {
+        .Lista => j.nos[i].fim.to_u64(),
+        .Objeto => j.nos[i].fim.to_u64(),
+        _ => 0,
+    }
+}
+
+pub fn Json.eh(j: Json, i: u64, s: str) -> bool {
+    if j.tipo(i) != .Texto { return false }
+    let n = j.nos[i]
+    j.texto.view_of()[n.ini.to_u64()..n.fim.to_u64()].eq(s)
+}
+
+pub fn Json.str(j: Json, i: u64) -> str {
+    if j.tipo(i) != .Texto { return "" }
+    let n = j.nos[i]
+    std.text.from_utf8_lossy(j.texto.view_of()[n.ini.to_u64()..n.fim.to_u64()])
+}
+
+/// O k-ésimo item de uma lista.
+pub fn Json.item(j: Json, i: u64, k: u64) -> u64 {
+    if j.tipo(i) != .Lista || k >= j.nos[i].fim { return NAO }
+    let q = i + 1
+    for _ in 0..k { q = j.nos[q].prox.to_u64() }
+    q
+}
+
+/// O valor de uma chave.
+pub fn Json.em(j: Json, i: u64, nome: str) -> u64 {
+    if j.tipo(i) != .Objeto { return NAO }
+    let q = i + 1
+    for _ in 0..j.nos[i].fim {
+        if j.eh(q, nome) { return q + 1 }
+        q = j.nos[q + 1].prox.to_u64()
+    }
+    NAO
+}
+
+/// Endereço de cada item de uma lista, para percorrer.
+pub fn Json.itens(j: Json, i: u64) -> Vec<u64> {
+    let v: Vec<u64> = []
+    if j.tipo(i) != .Lista { return v }
+    let q = i + 1
+    for _ in 0..j.nos[i].fim {
+        v.push(q)
+        q = j.nos[q].prox.to_u64()
+    }
+    v
+}
+
+/// Lista só de números.
+pub fn Json.nums(j: Json, i: u64) -> Vec<f32> {
+    let v: Vec<f32> = []
+    if j.tipo(i) != .Lista { return v }
+    for k in 0..j.nos[i].fim.to_u64() { v.push(j.f(i + 1 + k)) }
+    v
+}
+
+test "lê listas, objetos, números e textos" {
+    let j = Json.le("{\"a\":[1,-2.5,3e2],\"b\":{\"c\":\"oi\",\"d\":null},\"e\":[[1,2],[3]]}")
+    let a = j.em(0, "a")
+    assert j.conta(a) == 3
+    assert j.num(j.item(a, 1)) == -2.5
+    assert j.num(j.item(a, 2)) == 300.0
+    let b = j.em(0, "b")
+    assert j.eh(j.em(b, "c"), "oi")
+    assert j.tipo(j.em(b, "d")) == .Nada
+    assert j.em(b, "z") == NAO
+    assert j.num(j.item(j.item(j.em(0, "e"), 1), 0)) == 3.0
+}

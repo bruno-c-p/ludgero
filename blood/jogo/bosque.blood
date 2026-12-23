@@ -1,0 +1,232 @@
+/// Árvores: as plantadas nas quadras e as da mata, em quadrados de 256 m. De perto é o modelo, de longe é o cartaz.
+namespace jogo
+
+pub const LADO_BOSQUE: f32 = 256.0
+/// Tamanho de cada modelo, na ordem de TIPOS.
+pub const ESCALA: [f32; 12] = [0.8, 1.0, 0.8, 0.76, 1.15, 0.9, 1.0, 1.0, 1.0, 1.2, 1.3, 2.2]
+pub const MEIO_CARTAZ: f32 = 8.0
+const PERTO_CIDADE: f32 = 150.0
+const PERTO_MATA: f32 = 60.0
+const ALCANCE: f32 = 1300.0
+
+pub struct Moita {
+    pub i: i32, pub j: i32
+    /// x, y, z, tipo * 8 + tamanho
+    pub cidade: Vec<f32>, pub mata: Vec<f32>
+    pub miudas: Vec<Planta>
+    pub pronta: bool
+    pub buf: u32
+    pub usada: u64
+    pub caixa: Caixa
+}
+
+/// Onde está cada parte de cada árvore: modelo, primeira parte (casca) e segunda (folha).
+@derive(Copy)
+pub struct Muda { pub modelo: u64, pub casca: u64, pub folha: u64 }
+
+/// Uma remessa de cópias iguais, já na ordem em que estão no buffer.
+@derive(Copy)
+pub struct Lote { pub muda: Muda, pub off: i32, pub n: i32, pub vento: f32 }
+
+pub struct Bosque {
+    pub moitas: Vec<Moita>
+    /// tipo * 3 + detalhe (0 perto, 1 médio, 2 longe)
+    pub mudas: Vec<Muda>
+    pub baldes: Vec<Vec<f32>>
+    pub copias: Vec<f32>
+    pub lotes: Vec<Lote>
+    /// a partir daqui, os lotes que só fazem sombra
+    pub sombra: u64
+}
+
+pub fn Bosque.novo() -> Bosque {
+    let b = Bosque { moitas: [], mudas: [], baldes: [], copias: [], lotes: [], sombra: 0 }
+    for _ in 0..72u64 { b.baldes.push([]) }
+    b
+}
+
+@inline
+priv fn casa(x: f32) -> i32 { std.f32.floor(x / LADO_BOSQUE).to_i32() }
+
+priv fn Bosque.acha(mut b: Bosque, i: i32, j: i32) -> u64 {
+    for k in 0..b.moitas.len() { if b.moitas[k].i == i && b.moitas[k].j == j { return k } }
+    let x = i.to_f32() * LADO_BOSQUE
+    let z = j.to_f32() * LADO_BOSQUE
+    b.moitas.push(Moita { i, j, cidade: [], mata: [], miudas: [], pronta: false, buf: 0, usada: 0, caixa: Caixa { x0: x, x1: x + LADO_BOSQUE, y0: 1.0e9, y1: -1.0e9, z0: z, z1: z + LADO_BOSQUE } })
+    b.moitas.len() - 1
+}
+
+pub fn Bosque.planta(mut b: Bosque, plantas: [Planta]) {
+    for p in plantas {
+        let q = p
+        // a mata plantada dentro das quadras é de espécies misturadas
+        if q.tipo == 6 {
+            q.tipo = especie(acaso((q.x * 7.0).to_i32(), (q.z * 7.0).to_i32()))
+            q.k *= 0.8
+        }
+        let k = b.acha(casa(q.x), casa(q.z))
+        if q.tipo >= 7 {
+            b.moitas[k].miudas.push(q)
+            continue
+        }
+        b.moitas[k].cidade.push(q.x)
+        b.moitas[k].cidade.push(q.y)
+        b.moitas[k].cidade.push(q.z)
+        b.moitas[k].cidade.push(q.tipo.to_f32() * 8.0 + limita(q.k * ESCALA[q.tipo.to_u64()], 0.2, 3.0))
+    }
+}
+
+priv fn especie(a: f32) -> u8 { if a < 0.36 { 2 } else if a < 0.52 { 0 } else if a < 0.68 { 3 } else if a < 0.80 { 4 } else if a < 0.90 { 5 } else { 1 } }
+
+/// Semeia a mata de um quadrado; devolve falso quando não havia nada por fazer.
+pub fn Bosque.semeia(mut b: Bosque, m: Mundo, x: f32, z: f32, quadro: u64) -> bool needs { placa.Gl } {
+    let r = std.f32.ceil(ALCANCE / LADO_BOSQUE).to_i32()
+    let melhor: f32 = ALCANCE
+    let bi: i32 = 0
+    let bj: i32 = 0
+    for dj in 0i32 - r..=r {
+        for di in 0i32 - r..=r {
+            let i = casa(x) + di
+            let j = casa(z) + dj
+            let d = hip((i.to_f32() + 0.5) * LADO_BOSQUE - x, (j.to_f32() + 0.5) * LADO_BOSQUE - z)
+            if d >= melhor { continue }
+            let feito = false
+            for q in b.moitas { if q.i == i && q.j == j && q.pronta { feito = true } }
+            if feito { continue }
+            melhor = d
+            bi = i
+            bj = j
+        }
+    }
+    if melhor >= ALCANCE { return false }
+    let k = b.acha(bi, bj)
+    let passo: f32 = 7.0
+    let n = (LADO_BOSQUE / passo).to_i32()
+    let v: Vec<f32> = []
+    for a in 0..n {
+        for c in 0..n {
+            let gx = bi * 64 + a
+            let gz = bj * 64 + c
+            let px = bi.to_f32() * LADO_BOSQUE + (a.to_f32() + acaso(gx * 13 + 5, gz * 17 + 3)) * passo
+            let pz = bj.to_f32() * LADO_BOSQUE + (c.to_f32() + acaso(gx * 7 + 1, gz * 11 + 8)) * passo
+            if m.verde(px, pz) < 0.3 || m.piso(px, pz) != 0 { continue }
+            let h = acaso(gx * 3 + 77, gz * 5 + 4)
+            let t = especie(acaso(gx + 9, gz * 3))
+            v.push(px)
+            v.push(m.altura(px, pz) - 0.15)
+            v.push(pz)
+            v.push(t.to_f32() * 8.0 + (0.75f32 + h * 0.6) * ESCALA[t.to_u64()])
+        }
+    }
+    let todos = b.moitas[k].cidade.clone()
+    todos.append_copy(v)
+    let cx = b.moitas[k].caixa
+    for i in 0..todos.len() / 4 {
+        cx.y0 = std.f32.min(cx.y0, todos[i * 4 + 1])
+        cx.y1 = std.f32.max(cx.y1, todos[i * 4 + 1] + 24.0)
+    }
+    b.moitas[k].caixa = cx
+    b.moitas[k].mata = v
+    b.moitas[k].pronta = true
+    b.moitas[k].usada = quadro
+    if todos.len() > 0 {
+        b.moitas[k].buf = placa.Gl.buffer()
+        placa.Gl.liga_buffer(placa.VBO, b.moitas[k].buf)
+        placa.Gl.dados_f(placa.VBO, todos, placa.FIXO)
+    }
+    // solta o que ficou longe
+    let i: u64 = 0
+    while i < b.moitas.len() {
+        let c = b.moitas[i].caixa
+        if b.moitas[i].pronta && c.longe(x, z) > ALCANCE + 500.0 {
+            if b.moitas[i].buf != 0 { placa.Gl.apaga_buffer(b.moitas[i].buf) }
+            b.moitas[i].buf = 0
+            b.moitas[i].pronta = false
+            b.moitas[i].mata = []
+        }
+        i += 1
+    }
+    true
+}
+
+/// Separa em baldes as árvores de perto, para a câmera e para a sombra, e junta tudo num buffer.
+pub fn Bosque.escolhe(mut b: Bosque, pl: [f32; 24], x: f32, y: f32, z: f32) {
+    for k in 0..b.baldes.len() { b.baldes[k].clear() }
+    for m in b.moitas {
+        if m.caixa.longe(x, z) > PERTO_CIDADE { continue }
+        for lado in 0..2u64 {
+            let l = if lado == 0 { m.cidade.view_of() } else { m.mata.view_of() }
+            let ate = if lado == 0 { PERTO_CIDADE } else { PERTO_MATA }
+            let k: u64 = 0
+            while k < l.len() {
+                let d = hip(l[k] - x, l[k + 2] - z)
+                if d < ate {
+                    let t = (l[k + 3] / 8.0).to_u64()
+                    let e = l[k + 3] - t.to_f32() * 8.0
+                    let nivel: u64 = if d < (if lado == 0 { 16.0f32 } else { 9.0f32 }) { 0 } else if d < (if lado == 0 { 60.0f32 } else { 24.0f32 }) { 1 } else { 2 }
+                    let c = Copia { x: l[k], y: l[k + 1], z: l[k + 2], k: e }
+                    if ve_bola(pl, c.x, c.y + 6.0 * e, c.z, 9.0 * e) { bota(mut b.baldes[t * 3 + nivel], c) }
+                    if d < 110.0 { bota(mut b.baldes[36 + t * 3 + (if d < 22.0 { 1u64 } else { 2u64 })], c) }
+                }
+                k += 4
+            }
+        }
+        for q in m.miudas {
+            let d = hip(q.x - x, q.z - z)
+            if d > 70.0 { continue }
+            let t = q.tipo.to_u64()
+            let c = Copia { x: q.x, y: q.y, z: q.z, k: q.k * ESCALA[t] }
+            if ve_bola(pl, c.x, c.y + 0.7, c.z, 2.0 * c.k) { bota(mut b.baldes[t * 3 + (if d < 12.0 { 0u64 } else { 1u64 })], c) }
+            if d < 30.0 { bota(mut b.baldes[36 + t * 3 + 1], c) }
+        }
+    }
+    b.copias.clear()
+    b.lotes.clear()
+    for k in 0..72u64 {
+        if k == 36 { b.sombra = b.lotes.len() }
+        let n = b.baldes[k].len() / 8
+        if n == 0 { continue }
+        let mu = b.mudas[k % 36]
+        if mu.modelo == NAO { continue }
+        b.lotes.push(Lote { muda: mu, off: (b.copias.len() * 4).to_i32(), n: n.to_i32(), vento: if k % 36 < 21 { 1.0 } else { 0.5 } })
+        b.copias.append_copy(b.baldes[k])
+    }
+}
+
+@derive(Copy)
+struct Copia { x: f32, y: f32, z: f32, k: f32 }
+
+@inline
+priv fn bota(mut v: Vec<f32>, c: Copia) {
+    let s = acaso((c.x * 10.0).to_i32(), (c.z * 10.0).to_i32())
+    v.push(c.x)
+    v.push(c.y)
+    v.push(c.z)
+    v.push(c.k)
+    v.push(s * 6.28)
+    v.push(1.05f32 + s * 0.4)
+    v.push(0.0)
+    v.push(0.0)
+}
+
+/// Os cartazes: todos os quadrados à vista.
+pub fn Bosque.longe(b: Bosque, p: Pintor, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
+    placa.Gl.usa(p.cartaz.p)
+    placa.Gl.liga_vao(p.quadro)
+    placa.Gl.liga_tex(0, placa.T2, p.t_cartaz)
+    for m in b.moitas {
+        if m.buf == 0 || m.caixa.longe(x, z) > ALCANCE || !ve_caixa(pl, m.caixa) { continue }
+        placa.Gl.liga_buffer(placa.VBO, m.buf)
+        let n = m.cidade.len() / 4
+        if n > 0 {
+            placa.Gl.atributo(6, 4, placa.FLOAT, 0, 16, 0, 1)
+            placa.Gl.u4f(p.cartaz.uj, MEIO_CARTAZ, PERTO_CIDADE, ALCANCE, 0.0)
+            placa.Gl.elementos(6, 0, n.to_i32())
+        }
+        if m.mata.len() > 0 {
+            placa.Gl.atributo(6, 4, placa.FLOAT, 0, 16, (n * 16).to_i32(), 1)
+            placa.Gl.u4f(p.cartaz.uj, MEIO_CARTAZ, PERTO_MATA, ALCANCE, 0.0)
+            placa.Gl.elementos(6, 0, (m.mata.len() / 4).to_i32())
+        }
+    }
+}

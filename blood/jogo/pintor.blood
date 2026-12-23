@@ -1,0 +1,387 @@
+/// O lado da placa: programas, texturas, alvos e a ordem em que o quadro é desenhado.
+namespace jogo
+
+/// Um programa e onde ficam os seus números.
+@derive(Copy)
+pub struct Prog { pub p: u32, pub uc: i32, pub uj: i32, pub ul: i32, pub um: i32, pub ut: i32, pub ue: i32 }
+
+const FOTOS: [str; 14] = ["uCor", "uNor", "uOrm", "uSombra", "uEnv", "uLamp", "uRuido", "uMatA", "uMatB", "uAlt", "uMata", "uFoto", "tA", "tB"]
+
+pub fn Prog.novo(vs: [str], fs: [str]) -> Prog needs { placa.Gl } {
+    let v = CABECA.clone()
+    for s in vs { v.push(s) }
+    let f = CABECA.clone()
+    for s in fs { f.push(s) }
+    let p = placa.Gl.programa(v, f)
+    placa.Gl.usa(p)
+    for i in 0..14u64 { placa.Gl.u1i(placa.Gl.uniforme(p, FOTOS[i]), i.to_i32()) }
+    Prog { p, uc: placa.Gl.uniforme(p, "uC"), uj: placa.Gl.uniforme(p, "uJ"), ul: placa.Gl.uniforme(p, "uL"), um: placa.Gl.uniforme(p, "uM"), ut: placa.Gl.uniforme(p, "uT"), ue: placa.Gl.uniforme(p, "uE") }
+}
+
+pub const SOMBRA_LADO: i32 = 2048
+
+pub struct Pintor {
+    pub cidade: Prog, pub chao: Prog, pub modelo: Prog, pub cartaz: Prog, pub carro: Prog, pub ceu: Prog
+    pub ambiente: Prog, pub junta: Prog, pub corta: Prog, pub desce: Prog, pub final_: Prog, pub foto: Prog
+    pub sombra: Prog, pub sombra_modelo: Prog
+    pub nada: u32, pub grade: u32, pub quadro: u32, pub copias: u32
+    pub t_alt: u32, pub t_mata: u32, pub t_foto: u32, pub t_ruido: u32, pub t_lamp: u32, pub t_ceu: [u32; 6]
+    pub ceus: [u32; 3], pub env: u32, pub a_env: u32, pub mat_a: u32, pub mat_b: u32, pub tiras: [u32; 14]
+    pub t_cartaz: u32, pub t_pele: u32, pub t_praca: u32, pub reta: u32, pub fosca: u32
+    pub t_sombra: u32, pub a_sombra: [u32; 3]
+    // alvos do tamanho da tela
+    pub w: i32, pub h: i32, pub a_ms: u32, pub r_cor: u32, pub r_z: u32, pub a_cor: u32, pub t_cor: u32
+    pub a_brilho: [u32; 4], pub t_brilho: [u32; 4]
+    pub n: u32
+}
+
+const TIRAS: [u32; 14] = [8, 10, 24, 0, 23, 30, 11, 27, 14, 15, 16, 21, 1, 13]
+const CEUS: [str; 3] = ["dia", "tarde", "poente"]
+
+/// Textura vazia de um nível, com filtro suave.
+pub fn textura_2d(fmt: u32, w: i32, h: i32, niveis: i32, volta_: i32) -> u32 needs { placa.Gl } {
+    let t = placa.Gl.textura()
+    placa.Gl.liga_tex(0, placa.T2, t)
+    placa.Gl.guarda_2d(placa.T2, niveis, fmt, w, h)
+    placa.Gl.tex_param(placa.T2, placa.MIN, if niveis > 1 { placa.TRILINEAR } else { placa.LINEAR })
+    placa.Gl.tex_param(placa.T2, placa.MAG, placa.LINEAR)
+    placa.Gl.tex_param(placa.T2, placa.WRAP_S, volta_)
+    placa.Gl.tex_param(placa.T2, placa.WRAP_T, volta_)
+    t
+}
+
+priv fn alvo_de(t: u32) -> u32 needs { placa.Gl } {
+    let a = placa.Gl.alvo()
+    placa.Gl.liga_alvo(placa.ALVO, a)
+    placa.Gl.alvo_tex(placa.COR0, t, 0)
+    a
+}
+
+/// Liga os atributos da malha de 28 bytes no VAO aberto.
+pub fn atributos() needs { placa.Gl } {
+    placa.Gl.atributo(0, 3, placa.FLOAT, 0, 28, 0, 0)
+    placa.Gl.atributo(1, 3, placa.BYTE, 1, 28, 12, 0)
+    placa.Gl.atributo(2, 1, placa.UBYTE, 0, 28, 15, 0)
+    placa.Gl.atributo(3, 4, placa.UBYTE, 1, 28, 16, 0)
+    placa.Gl.atributo(4, 2, placa.SHORT, 0, 28, 20, 0)
+}
+
+/// Sobe uma malha. `carro`: o último número é material, não tamanho.
+pub fn sobe(m: Malha, carro: bool) -> (u32, u32, u32) needs { placa.Gl } {
+    let vao = placa.Gl.vao()
+    placa.Gl.liga_vao(vao)
+    let v = placa.Gl.buffer()
+    placa.Gl.liga_buffer(placa.VBO, v)
+    placa.Gl.dados(placa.VBO, m.v, placa.FIXO)
+    atributos()
+    if carro { placa.Gl.atributo(5, 4, placa.UBYTE, 1, 28, 24, 0) } else { placa.Gl.atributo(5, 2, placa.SHORT, 0, 28, 24, 0) }
+    let i = placa.Gl.buffer()
+    placa.Gl.liga_buffer(placa.IBO, i)
+    placa.Gl.dados(placa.IBO, m.i, placa.FIXO)
+    placa.Gl.liga_vao(0)
+    (vao, v, i)
+}
+
+/// Aponta os números de cada cópia para o pedaço que começa em `off` bytes.
+pub fn copias_em(buffer: u32, off: i32) needs { placa.Gl } {
+    placa.Gl.liga_buffer(placa.VBO, buffer)
+    placa.Gl.atributo(6, 4, placa.FLOAT, 0, 32, off, 1)
+    placa.Gl.atributo(7, 4, placa.FLOAT, 0, 32, off + 16, 1)
+}
+
+pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
+    let tela = VS_TELA.replace("ZTELA", "0.")
+    let tela_fundo = VS_TELA.replace("ZTELA", ".9999999")
+    let sombra_mod = "#define SOMBRA\n"
+    let p = Pintor {
+        cidade: Prog.novo([VS_CIDADE], [LUZES, MATERIAIS, FS_CIDADE]),
+        chao: Prog.novo([VS_CHAO], [LUZES, MATERIAIS, FS_CHAO]),
+        modelo: Prog.novo([VS_MODELO], [LUZES, MATERIAIS, FS_MODELO]),
+        cartaz: Prog.novo([VS_CARTAZ], [LUZES, FS_CARTAZ]),
+        carro: Prog.novo([VS_CARRO], [LUZES, FS_CARRO]),
+        ceu: Prog.novo([tela_fundo], [CEU]),
+        ambiente: Prog.novo([tela.clone()], ["#define AMB\n", CEU]),
+        junta: Prog.novo([tela.clone()], [FS_JUNTA]),
+        corta: Prog.novo([tela.clone()], [FS_CORTA]),
+        desce: Prog.novo([tela.clone()], [FS_DESCE]),
+        final_: Prog.novo([tela.clone()], [FS_FINAL]),
+        foto: Prog.novo([VS_FOTO], [FS_FOTO]),
+        sombra: Prog.novo([VS_SOMBRA], [FS_NADA]),
+        sombra_modelo: Prog.novo([sombra_mod, VS_MODELO], [FS_SOMBRA]),
+        nada: placa.Gl.vao(), grade: 0, quadro: 0, copias: placa.Gl.buffer(),
+        t_alt: 0, t_mata: 0, t_foto: 0, t_ruido: 0, t_lamp: 0, t_ceu: [0u32; 6], ceus: [0u32; 3], env: 0, a_env: 0, mat_a: 0, mat_b: 0, tiras: [0u32; 14],
+        t_cartaz: 0, t_pele: 0, t_praca: 0, reta: 0, fosca: 0, t_sombra: 0, a_sombra: [0u32; 3],
+        w: 0, h: 0, a_ms: 0, r_cor: 0, r_z: 0, a_cor: 0, t_cor: 0, a_brilho: [0u32; 4], t_brilho: [0u32; 4], n: 0,
+    }
+    p.malhas_fixas()
+    p.t_ruido = ruido()
+    // normal sem relevo e material fosco sem metal, para quem não traz os seus
+    p.reta = textura_2d(placa.RGBA8, 1, 1, 1, placa.REPETE)
+    placa.Gl.sobe_tex(placa.T2, 0, 0, 1, 1, placa.RGBA, b"\x80\x80\xff\xff")
+    p.fosca = textura_2d(placa.RGBA8, 1, 1, 1, placa.REPETE)
+    placa.Gl.sobe_tex(placa.T2, 0, 0, 1, 1, placa.RGBA, b"\xff\xb8\x00\xff")
+    p.t_praca = textura_2d(placa.RG8, 1024, 1024, 6, placa.BORDA)
+    placa.Gl.sobe_tex(placa.T2, 0, 0, 1024, 1024, placa.RG, planta_da_praca())
+    placa.Gl.mips(placa.T2)
+    p.t_lamp = textura_2d(placa.RGBA8, 256, 256, 1, placa.BORDA)
+    p.env = textura_2d(placa.RGBA16F, 256, 128, 7, placa.REPETE)
+    p.a_env = alvo_de(p.env)
+    // sombra: três camadas de profundidade
+    p.t_sombra = placa.Gl.textura()
+    placa.Gl.liga_tex(0, placa.T2A, p.t_sombra)
+    placa.Gl.guarda_3d(placa.T2A, 1, placa.Z24, SOMBRA_LADO, SOMBRA_LADO, 3)
+    placa.Gl.tex_param(placa.T2A, placa.MIN, placa.LINEAR)
+    placa.Gl.tex_param(placa.T2A, placa.MAG, placa.LINEAR)
+    placa.Gl.tex_param(placa.T2A, placa.WRAP_S, placa.BORDA)
+    placa.Gl.tex_param(placa.T2A, placa.WRAP_T, placa.BORDA)
+    placa.Gl.tex_param(placa.T2A, 0x884C, 0x884E)
+    for k in 0..3u64 {
+        p.a_sombra[k] = placa.Gl.alvo()
+        placa.Gl.liga_alvo(placa.ALVO, p.a_sombra[k])
+        placa.Gl.alvo_camada(placa.FUNDO, p.t_sombra, k.to_i32())
+        placa.Gl.sem_cor()
+    }
+    for k in 0..3u64 {
+        p.t_ceu[k * 2] = placa.Gl.textura()
+        p.t_ceu[k * 2 + 1] = placa.Gl.textura()
+        placa.Pagina.pede_foto((100 + k * 2).to_u32(), "../ceu/${CEUS[k]}.webp", p.t_ceu[k * 2], placa.RGBA8)
+        placa.Pagina.pede_foto((101 + k * 2).to_u32(), "../ceu/${CEUS[k]}_g.webp", p.t_ceu[k * 2 + 1], placa.RGBA8)
+    }
+    for k in 0..14u64 {
+        p.tiras[k] = placa.Gl.textura()
+        let n = TIRAS[k]
+        let zero = if n < 10 { "0" } else { "" }
+        placa.Pagina.pede_foto((120 + k).to_u32(), "../mat/m/$zero$n.webp", p.tiras[k], placa.RGBA8)
+    }
+    p.t_foto = placa.Gl.textura()
+    placa.Pagina.pede_foto(140, "../data/ground.jpg", p.t_foto, placa.RGBA8)
+    p.t_pele = placa.Gl.textura()
+    placa.Pagina.pede_foto(141, "../gente/06.webp", p.t_pele, placa.SRGBA8)
+    p
+}
+
+priv fn Pintor.malhas_fixas(mut p: Pintor) needs { placa.Gl } {
+    // grade de 32 x 32 com uma saia em volta, que tapa a fresta entre ladrilhos de tamanhos diferentes
+    let v: Vec<f32> = []
+    let i: Vec<u32> = []
+    for z in 0..33u32 {
+        for x in 0..33u32 {
+            v.push(x.to_f32())
+            v.push(z.to_f32())
+            v.push(0.0)
+        }
+    }
+    for z in 0..32u32 {
+        for x in 0..32u32 {
+            let a = z * 33 + x
+            for k in [a, a + 33, a + 1, a + 34, a + 1, a + 33] { i.push(k) }
+        }
+    }
+    for lado in 0..4u32 {
+        for k in 0..32u32 {
+            let ini = (v.len() / 3).to_u32()
+            for q in [k, k + 1] {
+                let (x, z) = if lado == 0 { (q, 0u32) } else if lado == 1 { (32u32, q) } else if lado == 2 { (32u32 - q, 32u32) } else { (0u32, 32u32 - q) }
+                for f in [0.0f32, 1.0] {
+                    v.push(x.to_f32())
+                    v.push(z.to_f32())
+                    v.push(f)
+                }
+            }
+            for q in [ini, ini + 2, ini + 1, ini + 1, ini + 2, ini + 3] { i.push(q) }
+        }
+    }
+    p.grade = placa.Gl.vao()
+    placa.Gl.liga_vao(p.grade)
+    placa.Gl.liga_buffer(placa.VBO, placa.Gl.buffer())
+    placa.Gl.dados_f(placa.VBO, v, placa.FIXO)
+    placa.Gl.atributo(0, 3, placa.FLOAT, 0, 12, 0, 0)
+    placa.Gl.liga_buffer(placa.IBO, placa.Gl.buffer())
+    placa.Gl.dados(placa.IBO, i, placa.FIXO)
+    p.quadro = placa.Gl.vao()
+    placa.Gl.liga_vao(p.quadro)
+    placa.Gl.liga_buffer(placa.VBO, placa.Gl.buffer())
+    placa.Gl.dados_f(placa.VBO, [-1.0f32, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, -1.0, 1.0, 0.0], placa.FIXO)
+    placa.Gl.atributo(0, 3, placa.FLOAT, 0, 12, 0, 0)
+    placa.Gl.liga_buffer(placa.IBO, placa.Gl.buffer())
+    placa.Gl.dados(placa.IBO, [0u32, 1, 2, 0, 2, 3], placa.FIXO)
+    placa.Gl.liga_vao(0)
+}
+
+/// Ruído que repete, em quatro tamanhos de mancha.
+priv fn ruido() -> u32 needs { placa.Gl } {
+    let d: Vec<u8> = Vec.with_capacity(256 * 256 * 4)
+    for y in 0..256u32 {
+        for x in 0..256u32 {
+            for c in 0..4u32 {
+                let s: f32 = 0.0
+                let a: f32 = 0.5
+                let n: u32 = [4u32, 8, 20, 32][c.to_u64()]
+                for _ in 0..4u64 {
+                    s += a * mancha(x, y, n, c)
+                    a *= 0.55
+                    n *= 2
+                }
+                d.push((limita(0.5f32 + (s / 0.93 - 0.5) * 1.7, 0.0, 1.0) * 255.0).to_u8())
+            }
+        }
+    }
+    let t = textura_2d(placa.RGBA8, 256, 256, 8, placa.REPETE)
+    placa.Gl.sobe_tex(placa.T2, 0, 0, 256, 256, placa.RGBA, d)
+    placa.Gl.mips(placa.T2)
+    t
+}
+
+priv fn mancha(x: u32, y: u32, n: u32, c: u32) -> f32 {
+    let u = (x * n).to_f32() / 256.0
+    let v = (y * n).to_f32() / 256.0
+    let i = u.to_u32()
+    let j = v.to_u32()
+    let a = u - i.to_f32()
+    let b = v - j.to_f32()
+    let s = a * a * (3.0f32 - 2.0 * a)
+    let t = b * b * (3.0f32 - 2.0 * b)
+    let k = (c * 1009 + n * 31).to_i32()
+    let p = (i % n).to_i32()
+    let q = (j % n).to_i32()
+    let r = ((i + 1) % n).to_i32()
+    let w = ((j + 1) % n).to_i32()
+    mistura(mistura(acaso(p + k, q), acaso(r + k, q), s), mistura(acaso(p + k, w), acaso(r + k, w), s), t)
+}
+
+/// Alturas na placa, dois bytes por ponto. Embaixo da rua o terreno desce um palmo para não furar o asfalto.
+pub fn Pintor.relevo(mut p: Pintor, m: Mundo) needs { placa.Gl } {
+    let d: Vec<u8> = Vec.with_capacity(N * N * 2)
+    for j in 0..N {
+        for i in 0..N {
+            let k = m.h[j * N + i] * 50.0 + 0.5
+            let rua = false
+            for (a, b) in [(-1i32, -1i32), (1i32, -1i32), (-1i32, 1i32), (1i32, 1i32), (-3i32, 0i32), (3i32, 0i32), (0i32, 3i32), (0i32, -3i32)] {
+                let t = m.piso_em((i * 4).to_i32() + a, (j * 4).to_i32() + b)
+                if (t >= 1 && t <= 4) || t == 8 { rua = true }
+            }
+            let v = std.f32.max(0.0, if rua { k - 8.0 } else { k }).to_u32()
+            d.push((v & 255).to_u8())
+            d.push((v >> 8).to_u8())
+        }
+    }
+    p.t_alt = placa.Gl.textura()
+    placa.Gl.liga_tex(0, placa.T2, p.t_alt)
+    placa.Gl.guarda_2d(placa.T2, 1, placa.RG8, 2049, 2049)
+    placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
+    placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)
+    placa.Gl.sobe_tex(placa.T2, 0, 0, 2049, 2049, placa.RG, d)
+}
+
+pub fn Pintor.mata(mut p: Pintor, d: [u8]) needs { placa.Gl } {
+    p.t_mata = textura_2d(placa.RGBA8, 1024, 1024, 8, placa.BORDA)
+    placa.Gl.sobe_tex(placa.T2, 0, 0, 1024, 1024, placa.RGBA, d)
+    placa.Gl.mips(placa.T2)
+}
+
+/// Com as fotos todas aqui: monta os três céus, corta os materiais e solta o que só serviu de passagem.
+pub fn Pintor.prepara(mut p: Pintor) needs { placa.Gl } {
+    placa.Gl.desliga(placa.PROFUNDIDADE)
+    placa.Gl.desliga(placa.FACES)
+    placa.Gl.liga_vao(p.nada)
+    placa.Gl.usa(p.junta.p)
+    placa.Gl.janela(0, 0, 2048, 512)
+    for k in 0..3u64 {
+        p.ceus[k] = textura_2d(placa.RGBA16F, 2048, 512, 1, placa.BORDA)
+        placa.Gl.tex_param(placa.T2, placa.WRAP_S, placa.REPETE)
+        let a = alvo_de(p.ceus[k])
+        placa.Gl.liga_tex(0, placa.T2, p.t_ceu[k * 2])
+        placa.Gl.liga_tex(1, placa.T2, p.t_ceu[k * 2 + 1])
+        placa.Gl.u4f(p.junta.uj, FOTO[k][2], FOTO[k][3], 0.0, 0.0)
+        placa.Gl.pontos(placa.TRI, 3)
+        placa.Gl.apaga_alvo(a)
+        placa.Gl.apaga_tex(p.t_ceu[k * 2])
+        placa.Gl.apaga_tex(p.t_ceu[k * 2 + 1])
+    }
+    placa.Gl.usa(p.corta.p)
+    placa.Gl.janela(0, 0, 512, 512)
+    for q in 0..2u64 {
+        let t = placa.Gl.textura()
+        placa.Gl.liga_tex(0, placa.T2A, t)
+        placa.Gl.guarda_3d(placa.T2A, 10, if q == 0 { placa.SRGBA8 } else { placa.RGBA8 }, 512, 512, 14)
+        placa.Gl.tex_param(placa.T2A, placa.MIN, placa.TRILINEAR)
+        placa.Gl.tex_param(placa.T2A, placa.MAG, placa.LINEAR)
+        placa.Gl.tex_param(placa.T2A, placa.ANISO, 8)
+        let a = placa.Gl.alvo()
+        placa.Gl.u4f(p.corta.uj, q.to_f32(), 0.0, 0.0, 0.0)
+        for k in 0..14u64 {
+            placa.Gl.liga_alvo(placa.ALVO, a)
+            placa.Gl.alvo_camada(placa.COR0, t, k.to_i32())
+            placa.Gl.liga_tex(0, placa.T2, p.tiras[k])
+            placa.Gl.pontos(placa.TRI, 3)
+        }
+        placa.Gl.apaga_alvo(a)
+        placa.Gl.liga_tex(0, placa.T2A, t)
+        placa.Gl.mips(placa.T2A)
+        if q == 0 { p.mat_a = t } else { p.mat_b = t }
+    }
+    for k in 0..14u64 { placa.Gl.apaga_tex(p.tiras[k]) }
+    placa.Gl.liga_vao(0)
+}
+
+/// Refaz os alvos quando a tela muda de tamanho.
+pub fn Pintor.tamanho(mut p: Pintor, w: i32, h: i32) needs { placa.Gl } {
+    if p.w == w && p.h == h { return }
+    if p.w != 0 {
+        for a in [p.a_ms, p.a_cor, p.a_brilho[0], p.a_brilho[1], p.a_brilho[2], p.a_brilho[3]] { placa.Gl.apaga_alvo(a) }
+        for t in [p.t_cor, p.t_brilho[0], p.t_brilho[1], p.t_brilho[2], p.t_brilho[3]] { placa.Gl.apaga_tex(t) }
+        placa.Gl.apaga_amostras(p.r_cor)
+        placa.Gl.apaga_amostras(p.r_z)
+    }
+    p.w = w
+    p.h = h
+    p.t_cor = textura_2d(placa.R11F, w, h, 1, placa.BORDA)
+    p.a_cor = alvo_de(p.t_cor)
+    p.a_ms = placa.Gl.alvo()
+    placa.Gl.liga_alvo(placa.ALVO, p.a_ms)
+    p.r_cor = placa.Gl.alvo_amostras(placa.COR0, 4, placa.R11F, w, h)
+    p.r_z = placa.Gl.alvo_amostras(placa.FUNDO, 4, placa.Z24, w, h)
+    for k in 0..4u64 {
+        let q = 4i32 << k.to_i32()
+        p.t_brilho[k] = textura_2d(placa.R11F, std.num.max(1, w / q), std.num.max(1, h / q), 1, placa.BORDA)
+        p.a_brilho[k] = alvo_de(p.t_brilho[k])
+    }
+}
+
+/// Copia as amostras para uma textura, espalha o que brilha e fecha a imagem na tela.
+pub fn Pintor.fecha(mut p: Pintor) needs { placa.Gl } {
+    placa.Gl.liga_alvo(placa.ALVO_LE, p.a_ms)
+    placa.Gl.liga_alvo(placa.ALVO_ESCREVE, p.a_cor)
+    placa.Gl.copia_alvo(p.w, p.h)
+    placa.Gl.desliga(placa.PROFUNDIDADE)
+    placa.Gl.desliga(placa.FACES)
+    placa.Gl.liga_vao(p.nada)
+    placa.Gl.usa(p.desce.p)
+    for k in 0..4u64 {
+        let q = 4i32 << k.to_i32()
+        placa.Gl.liga_alvo(placa.ALVO, p.a_brilho[k])
+        placa.Gl.janela(0, 0, std.num.max(1, p.w / q), std.num.max(1, p.h / q))
+        placa.Gl.liga_tex(0, placa.T2, if k == 0 { p.t_cor } else { p.t_brilho[k - 1] })
+        let e = (if k == 0 { 2i32 } else { q / 2 }).to_f32()
+        placa.Gl.u4f(p.desce.uj, e / p.w.to_f32(), e / p.h.to_f32(), if k == 0 { 1.1f32 } else { 0.0f32 }, 0.0)
+        placa.Gl.pontos(placa.TRI, 3)
+    }
+    placa.Gl.liga(placa.MISTURA)
+    placa.Gl.mistura(1, 1)
+    for k in [2u64, 1, 0] {
+        let q = 4i32 << k.to_i32()
+        placa.Gl.liga_alvo(placa.ALVO, p.a_brilho[k])
+        placa.Gl.janela(0, 0, std.num.max(1, p.w / q), std.num.max(1, p.h / q))
+        placa.Gl.liga_tex(0, placa.T2, p.t_brilho[k + 1])
+        placa.Gl.u4f(p.desce.uj, (q * 2).to_f32() / p.w.to_f32(), (q * 2).to_f32() / p.h.to_f32(), 0.0, 0.0)
+        placa.Gl.pontos(placa.TRI, 3)
+    }
+    placa.Gl.desliga(placa.MISTURA)
+    placa.Gl.liga_alvo(placa.ALVO, 0)
+    placa.Gl.janela(0, 0, p.w, p.h)
+    placa.Gl.usa(p.final_.p)
+    placa.Gl.liga_tex(0, placa.T2, p.t_cor)
+    placa.Gl.liga_tex(1, placa.T2, p.t_brilho[0])
+    placa.Gl.u4f(p.final_.uj, 0.10, 0.0, 0.0, 0.0)
+    placa.Gl.pontos(placa.TRI, 3)
+}

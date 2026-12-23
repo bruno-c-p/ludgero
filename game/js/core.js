@@ -143,10 +143,21 @@ export function vor(u, v, P) { let T = VOR.get(P); if (!T) { T = new Float64Arra
   const x = u * P, y = v * P, X = Math.floor(x), Y = Math.floor(y); let d1 = 9, d2 = 9, id = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const k = ((((Y + j) % P + P) % P) * P + ((X + i) % P + P) % P) * 3, px = X + i + T[k] - x, py = Y + j + T[k + 1] - y, d = Math.sqrt(px * px + py * py); if (d < d1) { d2 = d1; d1 = d; id = T[k + 2]; } else if (d < d2) d2 = d; } return [d1, d2 - d1, id]; }
 
 let ANISO = 8; export const setAniso = a => ANISO = a;
+// a placa recebeu a textura: os pontos dela saem da memória do jogo, que só guarda o tamanho. Quem precisar deles depois tem de guardar a própria cópia (a placa que reinicia recarrega a página, ver main.js).
+// Uma imagem usada por mais de uma textura só fecha na última
+const USOS = new WeakMap(); export const subiu = { f: null }; // f recebe cada textura que acabou de subir: no celular é quem a comprime (astc.js)
+// mapa quadrado de n x n bytes em ladrilhos de 16 x 16 em que os iguais são guardados uma vez só. Devolve [ladrilhos, qual ladrilho está em cada casa]
+export function ladrilha(a, n) {
+  const m = n >> 4, q = new Uint32Array(m * m), tem = new Map(), l = []; let b = new Uint8Array(256), w = new Uint32Array(b.buffer);
+  for (let v = 0; v < m; v++) for (let u = 0; u < m; u++) { for (let j = 0, o = v * 16 * n + u * 16; j < 16; j++, o += n) for (let i = 0; i < 16; i++) b[j * 16 + i] = a[o + i]; let h = 0; for (let i = 0; i < 64; i++) { h = Math.imul(h ^ w[i], 0x9E3779B1); h ^= h >>> 15; }
+    let c = tem.get(h); if (!c) tem.set(h, c = []); let k = c.find(k => l[k].every((x, i) => x === w[i])); if (k === undefined) { k = l.length; l.push(w); c.push(k); b = new Uint8Array(256); w = new Uint32Array(b.buffer); } q[v * m + u] = k; }
+  const L = new Uint32Array(l.length * 64); l.forEach((x, k) => L.set(x, k * 64)); return [new Uint8Array(L.buffer), q];
+}
+export const solta = t => { const m = t.image; if (m) USOS.set(m, (USOS.get(m) || 0) + 1); t.onUpdate = () => { t.onUpdate = null; subiu.f?.(t); const i = t.image, n = (USOS.get(i) || 1) - 1; USOS.set(i, n); t.source.data = { width: i.width, height: i.height, depth: i.depth }; t.mipmaps = []; if (n) return; if (i.close) i.close(); else if (i.getContext) i.width = i.height = 0; }; return t; };
 export function dataTex(d, w, h, o = {}) {
   const t = new THREE.DataTexture(d, w, h, o.format || THREE.RGBAFormat, o.type || THREE.UnsignedByteType);
   t.wrapS = t.wrapT = o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.magFilter = o.nearest ? THREE.NearestFilter : THREE.LinearFilter; t.minFilter = o.nearest ? THREE.NearestFilter : o.nomip ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
-  t.generateMipmaps = !o.nomip && !o.nearest; t.anisotropy = o.nomip ? 1 : ANISO; if (o.srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
+  t.generateMipmaps = !o.nomip && !o.nearest; t.anisotropy = o.nomip ? 1 : ANISO; if (o.srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return solta(t);
 }
 // fn(u,v) -> [r,g,b,altura,rugosidade] em 0..1 (cor em sRGB)
 export function pbrTex(n, fn, bump = 2) {
@@ -157,7 +168,7 @@ export function pbrTex(n, fn, bump = 2) {
 }
 export function canvasTex(w, h, draw, o = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h);
-  const t = new THREE.CanvasTexture(c); if (!o.linear) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+  const t = new THREE.CanvasTexture(c); if (!o.linear) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return solta(t);
 }
 
 // ---------- construtor de geometria ----------
@@ -187,6 +198,7 @@ export class Geo {
   }
   sph(cx, cy, cz, rx, ry = rx, rz = rx, n = 10, m = 7) { const i0 = this.p.length / 3; for (let j = 0; j <= m; j++) { const t = j / m * Math.PI, s = Math.sin(t), c = Math.cos(t); for (let k = 0; k <= n; k++) { const f = k / n * 2 * Math.PI, x = s * Math.cos(f), z = s * Math.sin(f); this.v(cx + x * rx, cy + c * ry, cz + z * rz, x / rx, c / ry, z / rz, k / n, j / m); } } for (let j = 0; j < m; j++) for (let k = 0; k < n; k++) { const a = i0 + j * (n + 1) + k, b = a + n + 1; this.i.push(a, a + 1, b, b, a + 1, b + 1); } }
   torus(cx, cy, cz, R, r, axis = 'x', n = 20, m = 10) { const i0 = this.p.length / 3; for (let j = 0; j <= n; j++) { const A = j / n * 6.28319, c = Math.cos(A), s = Math.sin(A); for (let k = 0; k <= m; k++) { const B = k / m * 6.28319, q = Math.cos(B), w = Math.sin(B); const a = [w, c * q, s * q], pz = [w * r, c * (R + q * r), s * (R + q * r)]; const M = axis === 'x' ? v => v : axis === 'z' ? v => [v[1], v[2], v[0]] : v => [v[1], v[0], -v[2]]; const p = M(pz), N = M(a); this.v(cx + p[0], cy + p[1], cz + p[2], ...N, j / n, k / m); } } for (let j = 0; j < n; j++) for (let k = 0; k < m; k++) { const a = i0 + j * (m + 1) + k, b = a + m + 1; this.i.push(a, b, a + 1, a + 1, b, b + 1); } }
+  esvazia() { this.p = []; this.n = []; this.c = []; this.u = []; this.a = []; this.i = []; } // a malha já saiu daqui
   build() {
     const g = new THREE.BufferGeometry(), N = this.p.length / 3; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.p), 3)); const n = new Int8Array(N * 4), c = new Uint8Array(N * 4);
     for (let i = 0; i < N; i++) { for (let k = 0; k < 3; k++) { n[i * 4 + k] = Math.round(this.n[i * 3 + k] * 127); c[i * 4 + k] = Math.round(clamp(this.c[i * 3 + k]) * 255); } c[i * 4 + 3] = 255; }

@@ -1,5 +1,5 @@
 // Pessoas: avatares Rocketbox (MIT, ver game/gente) com movimento capturado; o que não tem captura vem de pose por código. Também as vacas.
-import { THREE, U, clamp, lerp, sstep, wrapA, pick, std, hook, Geo, hex, gunzip } from './core.js'; import { DISPARA, poseDispara, poseAr, Peso, cadeia } from './passo.js'; import { Ginga, mede, CANAIS } from './ginga.js'; import { poseCai, poseLevanta, poseNada, poseBriga, LEVANTA } from './golpe.js';
+import { THREE, U, clamp, lerp, sstep, wrapA, pick, std, hook, Geo, hex, gunzip, solta } from './core.js'; import { DISPARA, poseDispara, poseAr, Peso, cadeia } from './passo.js'; import { Ginga, mede, CANAIS } from './ginga.js'; import { poseCai, poseLevanta, poseNada, poseBriga, LEVANTA } from './golpe.js';
 const V3 = THREE.Vector3, D = { av: [], cl: {} }; let vacaG, NB = 0;
 // nomes antigos dos ossos -> osso Bip01 equivalente
 const NOME = { hips: 'Pelvis', spine: 'Spine', chest: 'Spine2', neck: 'Neck', head: 'Head', clavL: 'L Clavicle', armL: 'L UpperArm', foreL: 'L Forearm', handL: 'L Hand', clavR: 'R Clavicle', armR: 'R UpperArm', foreR: 'R Forearm', handR: 'R Hand', legL: 'L Thigh', shinL: 'L Calf', footL: 'L Foot', toeL: 'L Toe0', legR: 'R Thigh', shinR: 'R Calf', footR: 'R Foot', toeR: 'R Toe0' };
@@ -32,7 +32,7 @@ export async function loadBodies(onp, R, Q = 1) {
   });
   for (const s of 'fm') { const A = D.av.find(a => a.s === s), n = DISPARA.n, c = D.cl[s + '_dispara'] = { nome: s + '_dispara', n, fps: n / DISPARA.dur, dur: DISPARA.dur, v: DISPARA.v, hq: A.hq, q: new Float32Array(n * NB * 4), r: new Float32Array(n * 3) }, a = new Float32Array(N); for (let i = 0; i < n; i++) converte(poseDispara(a, i / n, A.L, ik), A, c.q.subarray(i * NB * 4, (i + 1) * NB * 4), c.r.subarray(i * 3, i * 3 + 3)); for (const k of CICLO) apoios(D.cl[s + '_' + k], A); }
   for (const A of D.av) A.sola.dispara = A.sola.corre * .5;
-  const tex = (b, s) => { const t = new THREE.Texture(b); t.flipY = false; t.colorSpace = s ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = [2, 4, 8][Q]; if (!s) t.format = THREE.RGFormat; t.needsUpdate = true; R && R.initTexture(t); b.close(); return t; };
+  const tex = (b, s) => { const t = new THREE.Texture(b); t.flipY = false; t.colorSpace = s ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = [2, 4, 8][Q]; if (!s) t.format = THREE.RGFormat; t.needsUpdate = true; solta(t); if (R) R.initTexture(t); else b.close(); return t; };
   // as imagens abrem em segundo plano enquanto a cidade é montada; main.js espera por gentePronta() antes de criar o jogador
   const sobe = fig.map((f, i) => f.then(([a, b]) => { D.av[i].cor = tex(a, 1); D.av[i].nor = tex(b, 0); })); D.fim = () => Promise.all(sobe);
 }

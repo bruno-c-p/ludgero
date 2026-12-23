@@ -1,7 +1,7 @@
 // O que a lataria reflete: uma rua de mentira em volta do carro (céu da hora, casas e árvores no horizonte, asfalto com guia, postes acesos de noite).
 // É um mapa só, pequeno, igual para todos os veículos, refeito junto com o céu: por quadro não custa nada.
 //   const m = comRua(material)      liga o reflexo num material padrão ou físico; daí em diante ele acompanha a hora sozinho
-import { THREE } from '../core.js';
+import { THREE, solta } from '../core.js';
 const usam = new Set(); let env = null, forca = 1, cena = null, cubo, alvo, pm, chao, anel, luzes;
 const poe = m => { m.envMapIntensity = forca * (m.userData.reflexo ?? 1); if (m.envMap !== env) { m.envMap = env; m.needsUpdate = true; } };
 // GLSL do gancho `fl`: de dia o ambiente do jogo é mais fraco que o céu de verdade; no brilho a força volta, senão a pintura parece plástico
@@ -19,7 +19,7 @@ function silhueta() {
     if (t < .68) { g.fillStyle = paredes[r() * 7 | 0]; g.fillRect(x, y, w, h); g.fillStyle = r() < .6 ? '#8e4a30' : '#77736c'; g.beginPath(); g.moveTo(x - 5, y + 2); g.lineTo(x + w * .5, y - 8 - r() * 16 * (1 - aberto)); g.lineTo(x + w + 5, y + 2); g.fill(); g.fillStyle = '#20262b'; for (let i = 12; i < w - 18; i += 30) if (h > 40) g.fillRect(x + i, y + h * .32, 15, h * .26); }
     else { g.fillStyle = '#6d6a62'; g.fillRect(x, 256 - h * .35, w, h * .35); g.fillStyle = '#2f4a22'; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(x + r() * w, y + h * (.05 + r() * .4), h * (.16 + r() * .14), 0, 7); g.fill(); } }
     if (r() < .35) { g.fillStyle = '#5d5a54'; g.fillRect(x + w * .1, 70, 5, 186); } x += w * (.92 + r() * .3); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; return solta(t);
 }
 function monta(R, ceu, tam) {
   cena = new THREE.Scene(); const d = new THREE.Mesh(ceu.geometry, ceu.material); d.frustumCulled = false; d.renderOrder = -2; cena.add(d);

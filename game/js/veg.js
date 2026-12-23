@@ -1,5 +1,5 @@
 // Vegetação: modelos 3D em três distâncias, impostores de oito lados longe, capim e folhas caídas (veg_chao.js).
-import { THREE, U, Geo, hash2 } from './core.js';
+import { comprimeAlvo } from './astc.js'; import { THREE, U, Geo, hash2 } from './core.js';
 import { W, H, surf, mask, addSolid, along, ground, near } from './world.js';
 import { atlas } from './veg_atlas.js';
 import { modelos, TYPES, CRESCE } from './veg_modelos.js';
@@ -58,13 +58,16 @@ export class Veg {
   meshes() { return [...this.im.flat().filter(Boolean), this.bm, ...this.gr, this.folhas.m, this.folhas.t]; }
   bake(R, tx) { // atlas de impostores: 8 lados por árvore, cor + normal
     this.arvs = this.tr.map((t, i) => t.arv ? i : -1).filter(i => i >= 0); const n = [112, 144, 192][this.q], N = this.arvs.length; this.linha = this.tr.map((_, i) => this.arvs.indexOf(i));
-    const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 100), novo = () => new THREE.WebGLRenderTarget(n * LADOS, n * N, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 2, samples: 4 }); this.ia = novo(); this.in = novo();
+    const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 100), novo = o => new THREE.WebGLRenderTarget(n * LADOS, n * N, o); this.ia = novo({ generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 2, depthBuffer: false }); this.in = this.ia.clone();
     const M = nr => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { m: { value: tx } }, vertexShader: 'attribute vec4 color,aP;varying vec2 u;varying vec3 n,c;varying float k;void main(){u=uv;n=normal;c=color.rgb;k=aP.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `uniform sampler2D m;varying vec2 u;varying vec3 n,c;varying float k;void main(){vec4 t=texture2D(m,u);if(k>.5)t=vec4(.66,.68,.66,1.);else if(t.a<.45)discard;float a=max(c.r,max(c.g,c.b));vec3 q=k>.5?t.rgb*c:min(t.rgb*c*1.55/max(a,.05)*mix(a,1.,.55),vec3(1.))*mix(a,1.,.35);gl_FragColor=${nr ? 'vec4(normalize(n).xz/sqrt(8.*max(normalize(n).y,-.97)+8.)+.5,k>.5?0.:1.,1.)' : 'vec4(sqrt(q),1.)'};}` });
     // os programas são pedidos já; as fotos das árvores saem em assa(), no fim do carregamento, quando a placa terminou de compilar
     const F = [[this.ia, 0], [this.in, 1]].map(([rt, nr]) => { rt.texture.colorSpace = THREE.NoColorSpace; const mt = M(nr), sc = new THREE.Scene(); this.arvs.forEach(t => { const q = this.tr[t]; sc.add(new THREE.Mesh(q.l[0], q.glb ? q.glb.forno(nr) : mt)); }); R.setRenderTarget(rt); R.compile(sc, cam); R.setRenderTarget(null); return [rt, [...sc.children], sc]; });
     this.assa = () => {
     const cc = R.getClearColor(new THREE.Color()).clone(), ca = R.getClearAlpha(), ac = R.autoClear; R.autoClear = false;
-    for (const [rt, ms, sc] of F) { rt.scissorTest = false; rt.viewport.set(0, 0, n * LADOS, n * N); R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(); rt.scissorTest = true; this.arvs.forEach((t, l) => { const q = this.tr[t]; sc.clear(); sc.add(ms[l]); cam.left = -q.w / 2; cam.right = q.w / 2; cam.bottom = 0; cam.top = q.h * 1.02; cam.updateProjectionMatrix(); for (let k = 0; k < LADOS; k++) { const a = k / LADOS * 6.28318; rt.viewport.set(k * n, l * n, n, n); rt.scissor.set(k * n, l * n, n, n); R.setRenderTarget(rt); cam.position.set(Math.sin(a) * 40, 0, Math.cos(a) * 40); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); R.render(sc, cam); } }); }
+    // a foto sai com suavização num alvo provisório e passa, ponto por ponto, para o definitivo: as amostras e a profundidade não ficam na placa
+    const pv = novo({ samples: 4, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), cp = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { t: { value: pv.texture } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform sampler2D t;void main(){gl_FragColor=texelFetch(t,ivec2(gl_FragCoord.xy),0);}' })), cs = new THREE.Scene(); cp.frustumCulled = false; cs.add(cp);
+    for (const [fim, ms, sc] of F) { const rt = pv; rt.scissorTest = false; rt.viewport.set(0, 0, n * LADOS, n * N); R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(); rt.scissorTest = true; this.arvs.forEach((t, l) => { const q = this.tr[t]; sc.clear(); sc.add(ms[l]); cam.left = -q.w / 2; cam.right = q.w / 2; cam.bottom = 0; cam.top = q.h * 1.02; cam.updateProjectionMatrix(); for (let k = 0; k < LADOS; k++) { const a = k / LADOS * 6.28318; rt.viewport.set(k * n, l * n, n, n); rt.scissor.set(k * n, l * n, n, n); R.setRenderTarget(rt); cam.position.set(Math.sin(a) * 40, 0, Math.cos(a) * 40); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); R.render(sc, cam); } }); R.setRenderTarget(fim); R.render(cs, cam); comprimeAlvo(fim); }
+    pv.dispose(); cp.geometry.dispose(); cp.material.dispose();
     R.autoClear = ac; R.setRenderTarget(null); R.setClearColor(cc, ca); };
   }
   impostors() {

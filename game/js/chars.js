@@ -245,8 +245,8 @@ export class Human {
     const A = this.A, o = this.o, e = 1 / (this.look.s || 1), q = this.b, r = this.rb, [cx, , cz] = l.em, X = new V3(), Y = new V3(); o.lugar = l; this.codigo('carro', dt, novo); converte(this.a, A, q, r); r[0] = 0; r[1] = (l.quadril - Math.max(0, 1 / e - 1) * .9) * e; r[2] = 0;
     for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, [px, py, pz] = l.pe; alcanca(A, q, r, M.pe[i], X.set(s * px * e, py * e + A.L.h, (pz - cz) * e), Y.set(s * .12, 1, .3)); }
     for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, m = M['ombro' + (i ? 'R' : 'L')].slice(1, 4);
-      if (l.volante) { // mãos no aro, girando com ele: a palma encosta por fora e os dedos fecham por trás
-        const [vx, vy, vz, R] = l.volante, [, ny, nz] = o.vn || [0, .503, -.864], g = (i ? Math.PI - .24 : .24) - (o.steer || 0) * (o.giro ?? .85), c = Math.cos(g), h = Math.sin(g), f = new V3(-c * .42, -ny - h * -nz * .42, -nz - h * ny * .42).normalize(), t = new V3(-h, c * -nz, c * ny).multiplyScalar(s), b = new V3().crossVectors(f, t).multiplyScalar(s).normalize();
+      if (l.volante) { // mãos no aro, girando com ele: a palma encosta por fora e os dedos fecham por trás. Passando de uns 30 graus o aro corre na mão, senão o braço cruza na frente do painel
+        const [vx, vy, vz, R] = l.volante, [, ny, nz] = o.vn || [0, .503, -.864], g = (i ? Math.PI - .24 : .24) - (o.giro ? .55 * Math.tanh((o.steer || 0) * o.giro / .55) : (o.steer || 0) * .85), c = Math.cos(g), h = Math.sin(g), f = new V3(-c * .42, -ny - h * -nz * .42, -nz - h * ny * .42).normalize(), t = new V3(-h, c * -nz, c * ny).multiplyScalar(s), b = new V3().crossVectors(f, t).multiplyScalar(s).normalize();
         X.set((vx + c * R - cx) * e, (vy + h * R * -nz) * e, (vz + h * R * ny - cz) * e).addScaledVector(f, -.082).addScaledVector(b, -.030); alcanca(A, q, r, m, X, Y.set(s * .75, -1, -.1), 1); pega(A, q, r, i, f, t); }
       else { junta(A, q, r, M.pe[i][0], X, Q0); junta(A, q, r, M.pe[i][1], Y, Q0); X.lerp(Y, .60); X.y += A.k === SAIA ? .15 : .095; X.x += s * .01; alcanca(A, q, r, m, X, Y.set(s * .8, -.5, -.6), 1); } }
   }

@@ -20,7 +20,12 @@ export function porGrupos(o, nomes) {
 }
 let MD; const GUARDA = new URLSearchParams(location.search).has('test'); function solta() { if (!GUARDA) this.array = null; } // no teste o robô precisa ler as paredes
 const LONGE = 420, INTEIRO = 150; // LONGE: de onde as quadras com porte só mostram as faixas 0 e 1, e o bloco sai inteiro; INTEIRO: o mesmo para o chão, que não tem faixas
-const longe = (c, e) => Math.hypot(Math.max(0, c.x0 - e.x, e.x - c.x1), Math.max(0, c.y0 - e.y, e.y - c.y1), Math.max(0, c.z0 - e.z, e.z - c.z1)), ligada = m => m.visible;
+// as caixas de uma lista em fila (x0 y0 z0 x1 y1 z1) e os planos da vista soltos: são milhares de contas por quadro, e ler objeto por objeto custava mais que a conta
+const CX = new WeakMap(), caixas = l => { let A = CX.get(l); if (!A) { A = new Float32Array(l.length * 6); l.forEach((c, i) => A.set([c.x0 - .01, c.y0 - .01, c.z0 - .01, c.x1 + .01, c.y1 + .01, c.z1 + .01], i * 6)); CX.set(l, A); } return A; }, PL = new Float64Array(24), LADO = new Uint8Array(18);
+const planos = p => { for (let i = 0; i < 6; i++) { const n = p[i].normal, k = i * 4; PL[k] = n.x; PL[k + 1] = n.y; PL[k + 2] = n.z; PL[k + 3] = p[i].constant; LADO[i * 3] = n.x > 0 ? 3 : 0; LADO[i * 3 + 1] = n.y > 0 ? 4 : 1; LADO[i * 3 + 2] = n.z > 0 ? 5 : 2; } };
+const fora = (A, o) => { for (let i = 0, k = 0, j = 0; i < 6; i++, k += 4, j += 3) if (PL[k] * A[o + LADO[j]] + PL[k + 1] * A[o + LADO[j + 1]] + PL[k + 2] * A[o + LADO[j + 2]] + PL[k + 3] < 0) return true; return false; };
+const ate = (A, o, x, y, z) => { const a = Math.max(0, A[o] - x, x - A[o + 3]), b = Math.max(0, A[o + 1] - y, y - A[o + 4]), c = Math.max(0, A[o + 2] - z, z - A[o + 5]); return Math.sqrt(a * a + b * b + c * c); };
+const ligada = m => m.visible;
 export class Lote extends THREE.Mesh {
   constructor(L, mat) { // L = malhas soltas, com os mesmos atributos
     const G = new THREE.BufferGeometry(), a0 = L[0].geometry.attributes, nv = L.reduce((t, m) => t + m.geometry.attributes.position.count, 0), ni = L.reduce((t, m) => t + m.geometry.index.count, 0);
@@ -43,17 +48,18 @@ export class Lote extends THREE.Mesh {
   }
   onBeforeRender(r, s, cam) { // a mesma câmera pode vir de vários desenhos: a conta é barata e fica sempre certa
     const p = FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes, e = cam.position, v = this.v, some = this.material.userData.some || 1e9; v.length = 0; // some: a quantos metros a coisa fica mais fina que um ponto da tela
-    const porte = this.porte, ve = l => { for (const c of l) { if (!c.m.visible || !dentro(p, c)) continue; c.d = longe(c, e); if (c.d > some || tapada(cam, c.x0, c.y0, c.z0, c.x1, c.y1, c.z1)) continue; c.k = porte ? c.d > 900 ? 0 : c.d > LONGE ? 1 : c.d > 210 ? 2 : c.d > 95 ? 3 : 4 : 4; v.push(c); } };
+    const porte = this.porte, T = tapando(cam), ex = e.x, ey = e.y, ez = e.z; planos(p);
+    const ve = l => { const A = caixas(l); for (let i = 0, o = 0; i < l.length; i++, o += 6) { if (fora(A, o)) continue; const c = l[i]; if (!c.m.visible) continue; const d = ate(A, o, ex, ey, ez); if (d > some || T && tapada(cam, A[o], A[o + 1], A[o + 2], A[o + 3], A[o + 4], A[o + 5])) continue; c.d = d; c.k = porte ? d > 900 ? 0 : d > LONGE ? 1 : d > 210 ? 2 : d > 95 ? 3 : 4 : 4; v.push(c); } };
     // bloco ao longe sai de uma vez, a não ser que mais de um terço dele esteja tapado ou fora da vista: aí vale mandar só as quadras que aparecem
-    const inteiro = (b, k) => { b.k = k; if (tapando(cam) && b.l.length > 1) { const n0 = v.length; let t = 0, n = 0; for (const c of b.l) { const m = c.fim[k]; t += m; if (!dentro(p, c) || tapada(cam, c.x0, c.y0, c.z0, c.x1, c.y1, c.z1)) continue; c.d = longe(c, e); c.k = k; v.push(c); n += m; } if (n < t * .66) return; v.length = n0; } v.push(b); };
-    if (!this.b) ve(this.q); else for (const b of this.b) { if (!b.ms.some(ligada) || !dentro(p, b)) continue; b.d = longe(b, e); if (b.d > some || tapada(cam, b.x0, b.y0, b.z0, b.x1, b.y1, b.z1)) continue; if (b.d > (porte ? LONGE : INTEIRO) && b.ms.every(ligada)) inteiro(b, porte ? b.d > 900 ? 0 : 1 : 4); else ve(b.l); }
+    const inteiro = (b, k) => { b.k = k; const l = b.l; if (T && l.length > 1) { const n0 = v.length, A = caixas(l); let t = 0, n = 0; for (let i = 0, o = 0; i < l.length; i++, o += 6) { const c = l[i], m = c.fim[k]; t += m; if (!m || fora(A, o) || tapada(cam, A[o], A[o + 1], A[o + 2], A[o + 3], A[o + 4], A[o + 5])) continue; c.d = ate(A, o, ex, ey, ez); c.k = k; v.push(c); n += m; } if (n < t * .66) return; v.length = n0; } v.push(b); };
+    if (!this.b) ve(this.q); else { const B = this.b, A = caixas(B); for (let i = 0, o = 0; i < B.length; i++, o += 6) { if (fora(A, o)) continue; const b = B[i]; if (!b.ms.some(ligada)) continue; const d = b.d = ate(A, o, ex, ey, ez); if (d > some || T && tapada(cam, A[o], A[o + 1], A[o + 2], A[o + 3], A[o + 4], A[o + 5])) continue; if (d > (porte ? LONGE : INTEIRO) && b.ms.every(ligada)) inteiro(b, porte ? d > 900 ? 0 : 1 : 4); else ve(b.l); } }
     if (!this.material.transparent) { const F = porte ? 900 : LONGE; v.sort((a, b) => a.d > F ? b.d > F ? a.i - b.i : 1 : b.d > F ? -1 : a.d - b.d); } this.monta(); // ao fundo a ordem é a dos índices: pedaços seguidos viram um só
     this.perto = v.length ? v[0].d : 1e9; // vale para a ordem dos lotes no próximo quadro
   }
   onBeforeShadow(r, o, cam, sc) {
     const S = this.sombra, i = S._cameras.indexOf(sc), p = S._frustums[i].planes, min = S._frustums[i].min, L = sc.right - sc.left, k = this.porte ? L > 500 ? 0 : L > 120 ? 1 : 2 : 4, v = this.v; v.length = 0;
-    const ve = l => { for (const c of l) { if (!c.m.visible || c.r < min || !dentro(p, c) || !S.alcanca(i, c.x, c.y, c.z, c.r, c.y1)) continue; c.k = k; v.push(c); } };
-    if (!this.b) ve(this.q); else for (const b of this.b) if (b.ms.some(ligada) && dentro(p, b) && S.alcanca(i, b.x, b.y, b.z, b.r, b.y1)) ve(b.l); this.monta();
+    planos(p); const ve = l => { const A = caixas(l); for (let q = 0, o = 0; q < l.length; q++, o += 6) { if (fora(A, o)) continue; const c = l[q]; if (!c.m.visible || c.r < min || !S.alcanca(i, c.x, c.y, c.z, c.r, c.y1)) continue; c.k = k; v.push(c); } };
+    if (!this.b) ve(this.q); else { const B = this.b, A = caixas(B); for (let q = 0, o = 0; q < B.length; q++, o += 6) { if (fora(A, o)) continue; const b = B[q]; if (b.ms.some(ligada) && S.alcanca(i, b.x, b.y, b.z, b.r, b.y1)) ve(b.l); } } this.monta();
   }
   monta() { let n = 0, f = -1; const { ini, num } = this, sai = (i, q) => { if (!q) return; if (i === f) num[n - 1] += q; else { ini[n] = i; num[n++] = q; } f = i + q; }; for (const c of this.v) { sai(c.i, c.fim[c.k]); if (c.nj && c.k) sai(c.j, c.nj); } this.nf = n; const g = this.geometry; g.drawRange.start = n ? ini[0] : 0; g.drawRange.count = n ? num[0] : 0; for (let i = 0; i < n; i++) ini[i] *= 4; }
   resto(r) { // o three acabou de desenhar a primeira quadra; o programa e os buffers continuam ligados

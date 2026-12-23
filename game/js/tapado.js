@@ -3,7 +3,7 @@
 // A imagem chega um ou dois quadros atrasada: a câmera já andou, e a beira do tapume descobre um pouco do que estava atrás. Por isso cada ladrilho recua o tanto que a beira dele pode ter andado
 // (mais para o que está perto), e o que a câmera antiga não via conta como visível. Sem imagem recente, tudo aparece.
 import { THREE } from './core.js';
-const COL = 256, LN = Math.log(4e4 / .05), PASSO = LN / 65535, Z = new Float32Array(65536).map((_, i) => .05 * Math.exp(i * PASSO)); Z[65535] = 1e9; // 16 bits em escala logarítmica: erro de .02%
+const COL = 160, LN = Math.log(4e4 / .05), PASSO = LN / 65535, Z = new Float32Array(65536).map((_, i) => .05 * Math.exp(i * PASSO)); Z[65535] = 1e9; // 16 bits em escala logarítmica: erro de .02%
 const M4 = new THREE.Matrix4(), V3 = new THREE.Vector3(), ANTIGO = 12; // quadros até a imagem não valer mais
 // ---------- a parte da placa: reduz e lê de volta (WebGL 2). Em outra placa troque só esta classe ----------
 class Leitura {
@@ -69,8 +69,12 @@ function soltos(dl, dx, dz, k, MAX) {
 function sobe() { for (let l = 1; l < niveis.length; l++) { const [A, B, D] = niveis[l], [a, b, d] = niveis[l - 1]; for (let y = 0, i = 0; y < B; y++) { const o = y * 2 * a, u = y * 2 + 1 < b ? a : 0; for (let x = 0; x < A; x++, i++) { const j = o + x * 2, v = x * 2 + 1 < a ? 1 : 0; D[i] = Math.max(d[j], d[j + v], d[j + u], d[j + u + v]); } } } }
 // ladrilhos que a caixa ocupa na imagem antiga e a distância do canto mais perto; null se chega na câmera
 const RET = [0, 0, 0, 0, 0]; let rx0, rx1, ry0, ry1, rz;
+// os oito cantos saem de um só, somando as três arestas
+const X4 = new Float64Array(4), Y4 = new Float64Array(4), W4 = new Float64Array(4);
 function projeta(x0, y0, z0, x1, y1, z1) {
-  rx0 = ry0 = rz = 1e9; rx1 = ry1 = -1e9; const p = PV; for (let i = 0; i < 8; i++) { const x = i & 1 ? x1 : x0, y = i & 2 ? y1 : y0, z = i & 4 ? z1 : z0, w = p[3] * x + p[7] * y + p[11] * z + p[15]; if (w < .3) return false; const X = (p[0] * x + p[4] * y + p[8] * z + p[12]) / w, Y = (p[1] * x + p[5] * y + p[9] * z + p[13]) / w; if (X < rx0) rx0 = X; if (X > rx1) rx1 = X; if (Y < ry0) ry0 = Y; if (Y > ry1) ry1 = Y; if (w < rz) rz = w; } return true;
+  const p = PV, a = x1 - x0, h = y1 - y0, b = z1 - z0, X = p[0] * x0 + p[4] * y0 + p[8] * z0 + p[12], Y = p[1] * x0 + p[5] * y0 + p[9] * z0 + p[13], W = p[3] * x0 + p[7] * y0 + p[11] * z0 + p[15], aX = p[0] * a, aY = p[1] * a, aW = p[3] * a, bX = p[8] * b, bY = p[9] * b, bW = p[11] * b, hX = p[4] * h, hY = p[5] * h, hW = p[7] * h;
+  rz = W + (aW < 0 ? aW : 0) + (bW < 0 ? bW : 0) + (hW < 0 ? hW : 0); if (rz < .3) return false; X4[0] = X; Y4[0] = Y; W4[0] = W; X4[1] = X + aX; Y4[1] = Y + aY; W4[1] = W + aW; X4[2] = X + bX; Y4[2] = Y + bY; W4[2] = W + bW; X4[3] = X + aX + bX; Y4[3] = Y + aY + bY; W4[3] = W + aW + bW;
+  rx0 = ry0 = 1e9; rx1 = ry1 = -1e9; for (let i = 0; i < 4; i++) { const u = X4[i], v = Y4[i], w = W4[i], k = 1 / w, l = 1 / (w + hW), A = u * k, B = v * k, C = (u + hX) * l, D = (v + hY) * l; if (A < rx0) rx0 = A; if (A > rx1) rx1 = A; if (C < rx0) rx0 = C; if (C > rx1) rx1 = C; if (B < ry0) ry0 = B; if (B > ry1) ry1 = B; if (D < ry0) ry0 = D; if (D > ry1) ry1 = D; } return true;
 }
 const lx = X => Math.floor((X * .5 + .5) * I.w / I.S), ly = Y => Math.floor((Y * .5 + .5) * I.h / I.S);
 function retangulo(...c) { if (!projeta(...c)) return null; RET[0] = lx(rx0); RET[1] = lx(rx1); RET[2] = ly(ry0); RET[3] = ly(ry1); RET[4] = rz; return RET; }
@@ -81,5 +85,5 @@ export function tapada(cam, x0, y0, z0, x1, y1, z1) {
   const X0 = Math.max(rx0, cx0 - f), X1 = Math.min(rx1, cx1 + f), Y0 = Math.max(ry0, cy0 - f), Y1 = Math.min(ry1, cy1 + f); if (X0 > X1 || Y0 > Y1) return false; // só os planos da vista dizem que está fora
   if (X0 < -1 - f - .001 || X1 > 1 + f + .001 || Y0 < -1 - f - .001 || Y1 > 1 + f + .001) return false; // a câmera antiga não via esse lado
   const z = rz * .997 - .06; let a = Math.max(0, lx(X0)), b = Math.min(NX - 1, lx(X1)), c = Math.max(0, ly(Y0)), d = Math.min(NY - 1, ly(Y1)), l = 0; while (b - a > 7 || d - c > 7) { a >>= 1; b >>= 1; c >>= 1; d >>= 1; l++; }
-  const N = niveis[l], A = N[0], D = N[2]; for (let y = c; y <= d; y++) for (let i = y * A + a, e = y * A + b; i <= e; i++) if (D[i] >= z) return false; TAPA.tapados++; return true;
+  const N = niveis[l], A = N[0], D = N[2]; if (D[(c + d >> 1) * A + (a + b >> 1)] >= z) return false; for (let y = c; y <= d; y++) for (let i = y * A + a, e = y * A + b; i <= e; i++) if (D[i] >= z) return false; TAPA.tapados++; return true;
 }

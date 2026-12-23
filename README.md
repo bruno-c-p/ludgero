@@ -19,6 +19,10 @@ python3 -m http.server 8000
 
 Abre http://localhost:8000 no computador, com teclado e mouse ou controle, ou no celular (aí é o endereço do computador na rede, em vez de localhost). Se travar, usa Opções > Leve, ou `?q=0` no endereço. `?fps=1` mostra os quadros por segundo.
 
+## Versão em Blood
+
+Em `/blood/` fica uma versão experimental escrita em [Blood](https://blood-lang.org/) e compilada para WebAssembly. O código, o que falta e como compilar estão em [blood/README.md](blood/README.md).
+
 ## Jogar com amigos
 
 Na versão publicada, o menu tem a aba **Com amigos**: escolhe apelido e pessoa, cria a sala e manda o link. Cabem 6 por sala. Todos se veem a pé, e em qualquer veículo; dá para pegar carona (F no carro do amigo) e a hora e o clima são os mesmos. Na sala, abrir o menu de pausa não para o mundo. Trânsito, carros parados, pedestres, vacas e polícia são os mesmos para todos; a polícia só persegue quem aprontou.

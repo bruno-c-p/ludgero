@@ -37,9 +37,9 @@ export function dentro(op) {
     for (let i = 0; i < 3; i++) O.poe('preto', bl(.040, .0085, .003, .002, [-.030, .643 - i * .019, .411 - i * .0117], [-.55, 0, 0], 2)); for (let i = 0; i < 3; i++) O.poe('plasticoB', bl(.0095, .026, .003, .002, [.066 - i * .022, .625, .397], [-.55, 0, 0], 2)); O.poe('plasticoB', bl(.052, .004, .045, .004, [0, .528, .357], [-.86, 0, 0], 3)); }
   D.cambio(O, [0, .418, .115], [0, .600, .105], { bola: .021, sanf: .056, mat: 'preto' }); D.freioDeMao(O, [.0, .400, -.20], [.0, .485, .020]);
   for (const x of [.235, .325]) D.pedal(O, [x, .415, .585], .025, .028, .50, [[x, .52, .63], [x, .68, .64]]); D.pedal(O, [.425, .375, .605], .022, .060, .70, [[.425, .46, .64], [.425, .60, .66]]);
-  // ---------- portas e laterais ----------
+  // ---------- portas e laterais; em volta da roda de trás o forro recua para não furar a caixa de roda ----------
   for (const s of [1, -1]) {
-    const Q = (z, y, e) => { const h = lado(z, clamp(y, .40, .89), s); return [s * Math.min(Math.abs(h.p[0]) - .034 - e, .752 - e), y, z]; }, n = [-s, 0, 0];
+    const Q = (z, y, e) => { const h = lado(z, clamp(y, .40, .89), s); const X = Math.min(Math.abs(h.p[0]) - .034, .752); return [s * (mix(.44, X, g.suave(.365, .400, Math.hypot(z + 1.243, y - .325))) - e), y, z]; }, n = [-s, 0, 0];
     const painel = (z0, z1, y0, y1, e, mat, nu = 18, nv = 14) => O.poe(mat, g.grade((u, v) => { const b = Math.pow(1 - Math.pow(Math.abs(u * 2 - 1), 16), .5) * Math.pow(1 - Math.pow(Math.abs(v * 2 - 1), 12), .5); return Q(mix(z0, z1, u), mix(y0, y1, v), e * b); }, nu * 2, nv * 2));
     painel(.600, -.530, .285, .922, .012, 'plasticoP', 22, 14); painel(.50, -.500, .505, .845, .020, 'tecidoC', 22, 8); painel(.50, -.500, .300, .492, .019, 'tapete', 18, 6); const zl = op.lat; if (zl < -.70) { painel(-.545, zl, .285, .922, .012, 'plasticoP', 16, 14); painel(-.60, zl + .10, .50, .845, .020, 'tecidoC', 14, 8); }
     O.poe('borrachaM', g.varre(g.lin(30).map(t => ({ p: Q(mix(.50, -.44, t), .926, .008), n: [0, 1, 0] })), g.elipse(.006, .008, 8))); // pestana do vidro

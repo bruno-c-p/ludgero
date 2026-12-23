@@ -35,6 +35,8 @@
 - Câmera de dentro do carro, na tecla C depois da câmera do capô. No Fusca, no Gol, no Peugeot 307, no Focus, no Onix e na Hilux as mãos giram com o volante, o painel funciona e acende à noite, os retrovisores mostram a rua, o limpador liga na chuva e as gotas escorrem no vidro. O mouse olha para os lados e para trás, e o carona também usa. Em moto e bicicleta, a terceira câmera agora mostra o guidão e as mãos.
 
 **Cidade**
+- Mais seis trechos do centro casa por casa: a Bárbara Backs com o cemitério e a capela, Lino Philippi, Álvaro Becker, Francisco Niehues, o norte da Nicolau Gesing e as ruas em volta da igreja nova.
+- Segunda rua de bairro, a Reinaldo Bruninng, com 21 casas tiradas do que se vê na rua real.
 - Mais nove ruas do centro feitas casa por casa: Ana Wessler, José Eing com a capela e a praça, João Fuchter, Henrique Hobold até o fim, Bernardo Phillippi norte, Germano Niehues norte e os finais da Padre José e da Padre Auling. A cabeceira da Ponte Rosiney ganhou mato e árvores.
 - Primeira rua de bairro, a Antônio Phillippi: 36 casas, cada uma diferente da vizinha em volume, telhado, cor, muro e portão.
 - Conserto nas quadras já prontas: casa em obra na Niehues, muros, fachadas lisas e calçadas que furavam a grama.
@@ -46,7 +48,6 @@
 **Fluidez**
 - Todos os veículos desenham mais leve por dentro e de perto, com a mesma imagem.
 - As casas de bairro chegam com todos os detalhes só mais perto, para a cidade poder crescer sem pesar. A troca não aparece. As do fundo da paisagem são bem simples e aparecem desde o início.
-- A resolução automática reage um pouco antes, para ficar mais perto dos 60 quadros por segundo nos lugares pesados.
 - Chão e paredes ficaram mais leves de desenhar, com as mesmas texturas.
 - O jogo não trava mais logo depois de apertar jogar: o primeiro desenho da cidade termina atrás da tela de carregar.
 - Quando a resolução automática muda, o jogo não recria mais as imagens da placa de vídeo, o que podia dar um engasgo ao dirigir.

@@ -1,7 +1,7 @@
 // Medidor de fluidez: abre com ?medir (e ?q=0, 1 ou 2). Não faz parte do jogo; só é baixado quando pedido.
 // Cada quadro termina com a leitura de um pixel, que espera a placa de vídeo acabar: "tudo" é o custo real do quadro, "js" é a parte do processador.
 // Resolução fixa e mesmas câmeras sempre, para comparar antes e depois. O resultado fica em window.MEDIDA e no quadro da tela.
-const CENAS = [['praca dia', 41, 48, -.84, 15], ['praca noite', 41, 48, -.84, 22], ['avenida dia', 60, -85, 2, 15], ['avenida noite', 60, -85, 2, 22]];
+const CENAS = [['praca dia', 41, 48, -.84, 15], ['praca noite', 41, 48, -.84, 22], ['avenida dia', 60, -85, 2, 15], ['avenida noite', 60, -85, 2, 22], ['semaforo dia', -42, -140, -2.1, 15], ['semaforo noite', -42, -140, -2.1, 22]];
 export async function medir(T, frame, carga) {
   const { R, sky, post, P, I, THREE } = T, sc = T.G.sc, gl = R.getContext(), qs = new URLSearchParams(location.search), N = +qs.get('n') || 40, px = new Uint8Array(4), S = { carga, tela: [T.G.rw, T.G.rh], placa: gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL || gl.RENDERER), cenas: {} };
   const quer = n => !qs.has('cena') || n.includes(qs.get('cena')); // ?cena=noite mede só as que têm esse nome
@@ -12,7 +12,7 @@ export async function medir(T, frame, carga) {
   const some = (teste, f) => { const l = []; sc.traverse(o => { if (o.isMesh && o.visible && teste(o)) l.push([o, o.layers.mask]); }); return [() => l.forEach(([o]) => o.layers.mask = 0), () => l.forEach(([o, m]) => o.layers.mask = m)]; };
   const chave = o => { const m = Array.isArray(o.material) ? o.material[0] : o.material; return (m.customProgramCacheKey?.() || '').slice(1); }; // o jogo põe um k na frente do nome
   const luz = R.shadowMap, rt = post.rt, msaa0 = rt.samples, w = post.w, h = post.h, passe = post.pass.bind(post), msaa = n => { rt.samples = n; rt.dispose(); };
-  let amb;
+  let amb, fa, po;
   const VAR = {
     'sem sombra nova': [() => { luz.autoUpdate = false; }, () => { luz.autoUpdate = true; }],
     'sem pos': [() => { post.pass = (m, ...a) => { if (m === post.mf) passe(m, ...a); }; }, () => { delete post.pass; }],
@@ -21,10 +21,13 @@ export async function medir(T, frame, carga) {
     'msaa 2': [() => msaa(2), () => msaa(msaa0)],
     'cor de 64 bits': [() => post.cor(true), () => post.cor(post.q > 1)],
     'sem ambiente': [() => { amb = sc.environment; sc.environment = null; }, () => { sc.environment = amb; }],
+    'sem farois': [() => { fa = T.U.uFaN.value; T.U.uFaN.value = 0; }, () => { T.U.uFaN.value = fa; }],
+    'sem postes': [() => { po = T.U.uLampB.value.x; T.U.uLampB.value.x = 1e7; }, () => { T.U.uLampB.value.x = po; }],
+    'sem leitura de sombra': [() => { sc.traverse(o => { if (o.isMesh && o.receiveShadow) { o.receiveShadow = false; o.leu = 1; } }); }, () => { sc.traverse(o => { if (o.leu) { o.receiveShadow = true; delete o.leu; } }); }],
     'meia resolucao': [() => { post.size(w >> 1, h >> 1); }, () => { post.size(w, h); }],
     'tela minima': [() => { post.size(w >> 3, h >> 3); }, () => { post.size(w, h); }], // sobra só processador, chamadas e vértices
     'cor lisa': [() => { sc.overrideMaterial = new THREE.MeshBasicMaterial({ color: 0x888888 }); }, () => { sc.overrideMaterial.dispose(); sc.overrideMaterial = null; }],
-    ...Object.fromEntries([['predios', /^bld/], ['terreno', /^terr/], ['ruas', /^p_/], ['mato', /^(arv|capim|folha|imp|pcfol|pqtufo|caidas)/], ['gente', /^(avatar|chapeu)/]].map(([n, re]) => ['sem ' + n, (() => { let v; return [() => { v = some(o => re.test(chave(o))); v[0](); }, () => v[1]()]; })()])),
+    ...Object.fromEntries([['predios', /^bld/], ['terreno', /^terr/], ['ruas', /^p_/], ['mato', /^(arv|capim|folha|imp|pcfol|pqtufo|caidas)/], ['gente', /^(avatar|chapeu)/], ['carros', /^(fusca|carro)/], ['agua', /^agua/], ['copas', /^(arv|imp|pcfol)/], ['capim', /^(capim|folha|pqtufo|caidas)/]].map(([n, re]) => ['sem ' + n, (() => { let v; return [() => { v = some(o => re.test(chave(o))); v[0](); }, () => v[1]()]; })()])),
   };
   const poe = (x, z, yaw, hora) => { sky.hour = hora; if (P.car) P.exit(1); P.x = x; P.z = z; P.y = T.WW.ground(x, z, T.WW.H(x, z) + 2); P.vx = P.vz = P.vy = 0; I.yaw = yaw; I.pitch = -.12; for (const k in T.keys) T.keys[k] = 0; for (let i = 0; i < 30; i++) frame(1 / 30); };
   T.resume(); T.ui.toggleMap(false);

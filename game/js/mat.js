@@ -27,8 +27,9 @@ vec4 mA,mB; void esc(int l,vec2 p){ vec3 q=vec3(p*MS[l],float(l)); mA=texture(uP
 // a mesma coisa sem repetição visível: a cada mancha o material entra girado e deslocado de outro jeito, e na divisa o que é mais alto cobre o mais baixo. dx e dy são as derivadas de p
 mat2 giro(float i,float g){ float a=fract(sin(i*91.7+3.)*437.5)*6.2832*g,c=cos(a),s=sin(a); return mat2(c,s,-s,c); }
 void escG(int l,vec2 p,vec2 dx,vec2 dy,float g){ float k=textureLod(uNoise,p*.017,0.).r*5.,i=floor(k),h=k-i,L=float(l); vec2 m=MS[l]; mat2 A=giro(i,g),B=giro(i+1.,g); vec2 a=fract(sin(vec2(i*3.1+1.,i*7.7+2.))*437.5),b=fract(sin(vec2(i*3.1+4.1,i*7.7+9.7))*437.5);
-  if(h<.7){ mA=textureGrad(uPm,vec3(A*p*m+a,L),A*dx*m,A*dy*m); mB=textureGrad(uPn,vec3(A*p*m+a,L),A*dx*m,A*dy*m); mB.xy=((mB.xy*2.-1.)*A)*.5+.5; }
-  if(h>.3){ vec4 a2=textureGrad(uPm,vec3(B*p*m+b,L),B*dx*m,B*dy*m),b2=textureGrad(uPn,vec3(B*p*m+b,L),B*dx*m,B*dy*m); b2.xy=((b2.xy*2.-1.)*B)*.5+.5; float w=h>=.7?1.:smoothstep(.2,.8,(h-.3)*2.5+(b2.a-mB.a)*.6*(1.-abs(h-.5)*5.)); mA=mix(mA,a2,w); mB=mix(mB,b2,w); } } // fora da divisa lê uma vez só
+  float z=max(dot(dx,dx),dot(dy,dy))*max(m.x*m.x,m.y*m.y),f=z>.02?0.:.1; // metade da faixa em que as duas caras se misturam. Longe, onde um ponto da tela já cobre um pedaço grande da textura, não há o que misturar
+  if(h<.5+f){ mA=textureGrad(uPm,vec3(A*p*m+a,L),A*dx*m,A*dy*m); mB=textureGrad(uPn,vec3(A*p*m+a,L),A*dx*m,A*dy*m); mB.xy=((mB.xy*2.-1.)*A)*.5+.5; }
+  if(h>=.5-f){ vec4 a2=textureGrad(uPm,vec3(B*p*m+b,L),B*dx*m,B*dy*m),b2=textureGrad(uPn,vec3(B*p*m+b,L),B*dx*m,B*dy*m); b2.xy=((b2.xy*2.-1.)*B)*.5+.5; if(h>=.5+f){ mA=a2; mB=b2; } else { float w=smoothstep(.2,.8,(h-.5+f)*5.+(b2.a-mB.a)*.6*(1.-abs(h-.5)*10.)); mA=mix(mA,a2,w); mB=mix(mB,b2,w); } } } // fora da divisa lê uma vez só
 void escR(int l,vec2 p){ escG(l,p,dFdx(p),dFdy(p),1.); }
 void escD(int l,vec2 p){ escG(l,p,dFdx(p),dFdy(p),0.); } // sem girar: telha, tábua, o que tem sentido
 // lajota sextavada (camada 10, q em voltas da textura): cada peça recebe a cara de outra das 30 da foto, às vezes virada, então nunca se repete. Devolve o sorteio da peça

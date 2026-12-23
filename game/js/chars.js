@@ -87,7 +87,7 @@ function material(A, l) {
         float na=exp(-pow(q.x/.017,2.)-pow((y+.036)/.022,2.))*smoothstep(uRos.w-.005,uRos.w+.02,q.z); transformed.z+=pe*na*uC2.y*.007; transformed.x+=q.x*pe*na*uC2.y*.22; }
       if(position.y>uCh.x){ float k=smoothstep(uCh.x,uCh.x+.02,position.y); transformed.xz=mix(transformed.xz,uCh.yz+(transformed.xz-uCh.yz)*.86,k); transformed.y=mix(transformed.y,uCh.x+(transformed.y-uCh.x)*.8,k); }`,
     fp: 'flat varying float vT; varying vec3 vL; uniform vec3 uTop,uBot,uPele,uCab; uniform vec4 uTk; uniform float uTesta; uniform vec4 uRos,uBa; uniform vec3 uTr,uE2; float gR,gK; vec3 grisa(vec3 b,float n){ float g=dot(b,vec3(.2126,.7152,.0722)); return mix(b,vec3(.95,.97,1.)*(g*1.7+.10),uBa.y*mix(.72,1.,smoothstep(.25,.7,n))); }',
-    fc: `int T=int(vT+.5); gR=.86; gK=0.; vec3 b=diffuseColor.rgb; float n1=texture2D(uNoise,vL.xy*3.1+vL.z*2.3).r;
+    fc: `int T=int(vT+.5); if(uBa.w>.5&&(T==0||T==1||T==5)) discard; gR=.86; gK=0.; vec3 b=diffuseColor.rgb; float n1=texture2D(uNoise,vL.xy*3.1+vL.z*2.3).r;
       if(T==0){ vec2 tx=vMapUv*vec2(1024.,1536.), d1=dFdx(tx), d2=dFdy(tx); diffuseColor.a=min(1.,diffuseColor.a*(1.+.35*clamp(.5*log2(max(dot(d1,d1),dot(d2,d2))),0.,5.))); gR=.78; gK=2.; b=grisa(b*uCab,texture2D(uNoise,vL.xy*vec2(9.,2.3)).r); }
       else { float m=clamp((1.-diffuseColor.a)*2.68,0.,1.); diffuseColor.a=1.; float g=dot(b,vec3(.2126,.7152,.0722));
         vec3 top=uTop; if(T==2&&uBa.z>.5){ float al=(vL.y-uTr.x), ax=abs(vL.x), co=ax>.215?ax:al; vec2 w=vec2(co,ax>.215?al:vL.x+vL.z)/.052, fw=fwidth(w)+.001; vec2 f=smoothstep(vec2(.25)-fw,vec2(.25)+fw,abs(fract(w)-.5));
@@ -185,6 +185,12 @@ function alcanca(A, q, r, [c, j, p], alvo, dobra, solta) {
   const la = P1.length(), lb = P2.length(), u = alvo.clone().sub(P0), d = clamp(u.length(), Math.abs(la - lb) + .01, (la + lb) * .995); u.normalize(); const e = (la * la + d * d - lb * lb) / (2 * d), n = dobra.clone().addScaledVector(u, -dobra.dot(u)).normalize(), k = n.multiplyScalar(Math.sqrt(Math.max(0, la * la - e * e))).addScaledVector(u, e);
   Q1.premultiply(Q4.setFromUnitVectors(P1.normalize(), P3.copy(k).normalize())); Q2.premultiply(Q4.setFromUnitVectors(P2.normalize(), u.multiplyScalar(d).sub(k).normalize())); Q4.copy(Q0).invert().multiply(Q1).toArray(q, c * 4); Q4.copy(Q1).invert().multiply(Q2).toArray(q, j * 4); if (!solta) Q4.copy(Q2).invert().multiply(Q3).toArray(q, p * 4);
 }
+// vira a mão: f = para onde vão os nós dos dedos, t = lado do polegar (os dois no espaço da pessoa)
+const base3 = (m, f, t) => { const z = f.clone().normalize(), y = t.clone().addScaledVector(z, -t.dot(z)).normalize(); return m.makeBasis(new V3().crossVectors(y, z), y, z); }, MA = new THREE.Matrix4(), MB = new THREE.Matrix4();
+function pega(A, q, r, i, f, t) {
+  const s = i ? 'R ' : 'L ', h = I[s + 'Hand'], a = I[s + 'Forearm'], B = (A.pega ||= [])[i] ||= (() => { const p = n => new V3().fromArray(A.P, I[s + n] * 3); return base3(new THREE.Matrix4(), p('Finger2').sub(p('Hand')), p('Finger1').sub(p('Finger4'))).transpose(); })();
+  junta(A, q, r, a, P0, Q1); Q2.setFromRotationMatrix(base3(MA, f, t).multiply(MB.copy(B))).multiply(Q3.fromArray(A.W, h * 4)); Q1.invert().multiply(Q2).toArray(q, h * 4);
+}
 // posição e giro de um osso no espaço da pessoa
 const CAD = {}, F_ = new Float32Array(64), ossosAte = i => CAD[i] ||= (() => { const l = []; for (let k = D.pai[i]; k >= 0; k = D.pai[k]) l.unshift(k); return l; })();
 function fk(A, q, r, i, P, W) { let first = 1; for (const k of [...ossosAte(i), i]) { if (first) { P[0] = r[0]; P[1] = r[1]; P[2] = r[2]; for (let j = 0; j < 4; j++) W[j] = q[k * 4 + j]; first = 0; continue; } qrot(F_, 0, W, 0, A.T[k * 3], A.T[k * 3 + 1], A.T[k * 3 + 2]); P[0] += F_[0]; P[1] += F_[1]; P[2] += F_[2]; qmul(F_, 4, W, 0, q, k * 4); for (let j = 0; j < 4; j++) W[j] = F_[4 + j]; } }
@@ -239,9 +245,13 @@ export class Human {
     const A = this.A, o = this.o, e = 1 / (this.look.s || 1), q = this.b, r = this.rb, [cx, , cz] = l.em, X = new V3(), Y = new V3(); o.lugar = l; this.codigo('carro', dt, novo); converte(this.a, A, q, r); r[0] = 0; r[1] = (l.quadril - Math.max(0, 1 / e - 1) * .9) * e; r[2] = 0;
     for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, [px, py, pz] = l.pe; alcanca(A, q, r, M.pe[i], X.set(s * px * e, py * e + A.L.h, (pz - cz) * e), Y.set(s * .12, 1, .3)); }
     for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, m = M['ombro' + (i ? 'R' : 'L')].slice(1, 4);
-      if (l.volante) { const [vx, vy, vz, R] = l.volante, g = (i ? Math.PI - .30 : .30) - this.a[8] / .35 * .85, c = Math.cos(g) * (R + .025), h = Math.sin(g) * (R + .012); X.set((vx + c - cx) * e + s * .012, (vy + h * .864) * e - .035, (vz + h * .503 - cz) * e - .085); alcanca(A, q, r, m, X, Y.set(s * .75, -1, -.1), 1); }
+      if (l.volante) { // mãos no aro, girando com ele: a palma encosta por fora e os dedos fecham por trás
+        const [vx, vy, vz, R] = l.volante, [, ny, nz] = o.vn || [0, .503, -.864], g = (i ? Math.PI - .24 : .24) - (o.steer || 0) * (o.giro ?? .85), c = Math.cos(g), h = Math.sin(g), f = new V3(-c * .42, -ny - h * -nz * .42, -nz - h * ny * .42).normalize(), t = new V3(-h, c * -nz, c * ny).multiplyScalar(s), b = new V3().crossVectors(f, t).multiplyScalar(s).normalize();
+        X.set((vx + c * R - cx) * e, (vy + h * R * -nz) * e, (vz + h * R * ny - cz) * e).addScaledVector(f, -.082).addScaledVector(b, -.030); alcanca(A, q, r, m, X, Y.set(s * .75, -1, -.1), 1); pega(A, q, r, i, f, t); }
       else { junta(A, q, r, M.pe[i][0], X, Q0); junta(A, q, r, M.pe[i][1], Y, Q0); X.lerp(Y, .60); X.y += A.k === SAIA ? .15 : .095; X.x += s * .01; alcanca(A, q, r, m, X, Y.set(s * .8, -.5, -.6), 1); } }
   }
+  // na câmera de dentro o corpo aparece, a cabeça não
+  semCabeca(on) { this.mesh.material.userData.u.uBa.value.w = on ? 1 : 0; this.bone('head').visible = !on; }
   // em cima de moto ou bicicleta: alvos vindos de montaria.js, já no espaço do boneco
   montada(k, dt, novo) {
     const A = this.A, o = this.o, e = 1 / (this.look.s || 1), q = this.b, r = this.rb, X = new V3(), Y = new V3(), Z = new V3(); o.mt = k; this.codigo('moto', dt, novo); converte(this.a, A, q, r); for (let i = 0; i < 3; i++) r[i] = k.q[i] * e;
@@ -261,7 +271,7 @@ export class Human {
   rebase() { const g = this.g, s = g.scale.x, iq = g.quaternion.clone().invert(), d = this.gq.clone().premultiply(iq), v = new V3(); for (const [q, r] of [[this.q, this.r], [this.s0, this.rs]]) { v.fromArray(r).multiplyScalar(s).applyQuaternion(this.gq).add(this.gp).sub(g.position).applyQuaternion(iq).multiplyScalar(1 / s).toArray(r); Q4.fromArray(q, 0).premultiply(d).toArray(q, 0); } }
   parte(L, w = 1) { for (const l of L) for (const i of l) mistura(this.b, this.b, ti, w, i * 4); } // cola em b uma parte do corpo que está em ti
   update(dt, st, speed = 0, p = {}) {
-    this.time += dt; const o = this.o, A = this.A, W = this.peso; let v = speed / (this.look.s || 1); W.mede(dt); const perto = this.pesa = (this.jog || this.dist < 22) && dt < .09; o.time = this.time; o.steer = p.steer; o.pitch = p.pitch; o.carry = 0;
+    this.time += dt; const o = this.o, A = this.A, W = this.peso; let v = speed / (this.look.s || 1); W.mede(dt); const perto = this.pesa = (this.jog || this.dist < 22) && dt < .09; o.time = this.time; o.steer = p.steer; o.giro = p.giro; o.vn = p.vn; o.pitch = p.pitch; o.carry = 0;
     if (st === 'idle' && !perto && Math.abs(W.giro) > .7) { st = 'walk'; v = .30 + Math.min(6, Math.abs(W.giro)) * .09; } // de longe, vira pisando; de perto quem cuida é passo.js
     if (st === 'idle' && !this.jog && this.acena && !p.ik && this.dist < 3.4 && this.ac === undefined) this.ac = this.clip('oi').dur - .4; if (this.ac > 0) { this.ac -= dt; if (st === 'idle') st = 'oi'; } else if (this.dist > 14) this.ac = undefined;
     if ((st === 'moto') !== (this.st === 'moto') && this.gp && this.gp.distanceTo(this.g.position) < 4) this.rebase(); (this.gp ||= new V3()).copy(this.g.position); (this.gq ||= mq()).copy(this.g.quaternion);

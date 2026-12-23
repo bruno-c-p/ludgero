@@ -3,7 +3,7 @@
 //   Frota.pede('gol', 1)                         baixa já, na frente da fila (o jogador vai ver de perto); a promessa cumpre quando o modelo está na cena
 //   const m = Frota.mkCarro('gol', cor, semente);  mesmo formato que mkCar devolve: { g, body, wheels, u, S, mats, perto, seat, hx, hz, h }
 //   o que a lataria reflete está em rua.js
-import { THREE, U, hook, gunzip, marca } from '../core.js'; import { FROTA, daRua } from './catalogo.js'; import { vulto, vazia } from './vulto.js'; import { comRua, BRILHO } from './rua.js';
+import { THREE, U, hook, gunzip, marca, solta } from '../core.js'; import { FROTA, daRua } from './catalogo.js'; import { vulto, vazia } from './vulto.js'; import { comRua, BRILHO } from './rua.js';
 export { FROTA, ELENCO, elenco, daRua, eMoto } from './catalogo.js';
 export const NIVEL = { detalhe: 7, rua: 27, longe: 70 }; // metros em que cada malha cede a vez à mais leve
 const VP = 'attribute vec4 aP; varying vec4 vP; varying vec3 vCar; varying vec4 vCor;', VB = 'vP=aP; vCar=position; vCor=aCor;';
@@ -81,7 +81,7 @@ export const PLACAS = Array.from({ length: PX * PY }, (_, i) => sorteia(i)); PLA
 function placas() {
   if (tex) return tex; const c = document.createElement('canvas'); c.width = PX * W; c.height = PY * H; const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle';
   PLACAS.forEach((t, i) => { g.save(); g.translate(i % PX * W, (i / PX | 0) * H); g.fillStyle = '#e9e9e4'; g.fillRect(0, 0, W, H); g.fillStyle = '#14389a'; g.fillRect(0, 0, W, 28); g.fillStyle = '#fff'; g.font = '700 20px sans-serif'; g.fillText('BRASIL', W / 2, 15); g.fillStyle = '#1d8a3a'; g.fillRect(342, 6, 27, 17); g.fillStyle = '#f4cf1c'; g.beginPath(); g.moveTo(355, 7); g.lineTo(367, 14.5); g.lineTo(355, 22); g.lineTo(344, 14.5); g.fill(); g.fillStyle = '#14389a'; g.beginPath(); g.arc(355, 14.5, 4, 0, 7); g.fill(); g.fillStyle = '#111'; g.font = '700 84px "Liberation Sans Narrow","Arial Narrow",Arial,sans-serif'; for (let k = 0; k < 7; k++) g.fillText(t[k], 35 + k * 52.3, 79, 47); g.strokeStyle = '#111'; g.lineWidth = 4; g.strokeRect(3, 3, W - 6, H - 6); g.restore(); });
-  tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; return tex;
+  tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; return solta(tex);
 }
 // ---------- malhas ----------
 // As geometrias de cada veículo são objetos fixos, criados com o vulto; quando o .bin chega, só o conteúdo muda. Todo carro que já está na cena troca junto.

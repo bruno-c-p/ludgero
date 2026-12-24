@@ -156,6 +156,7 @@ class Placa {
   getBufferSubData(a, o, d) { const b = this.alvoB(a); if (!b.lido) throw Error('leitura de buffer'); bytes(d).set(b.lido.subarray(o, o + d.byteLength)); }
   createVertexArray() { return { id: ++serie, a: [], ib: null }; } deleteVertexArray(v) { if (v === this.vao) this.bindVertexArray(null); } bindVertexArray(v) { v ||= this.vao0; if (v !== this.vao) { this.vao = v; this.vsujo = 1; } }
   atr(i) { this.vsujo = 1; this.vao.lay = null; return this.vao.a[i] ||= { on: 0, div: 0, v: [0, 0, 0, 1] }; } enableVertexAttribArray(i) { this.atr(i).on = 1; } disableVertexAttribArray(i) { this.atr(i).on = 0; } vertexAttribDivisor(i, d) { this.atr(i).div = d; }
+  getVertexAttrib(i, k) { if (k !== K.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING) throw Error('getVertexAttrib ' + k); return this.vao.a[i]?.b || null; }
   vertexAttribPointer(i, n, ty, nm, st, o) { Object.assign(this.atr(i), { b: this.bufs[K.ARRAY_BUFFER], n, ty, nm, st: st || n * VETOR[ty][3], o, int: 0 }); } vertexAttribIPointer(i, n, ty, st, o) { this.vertexAttribPointer(i, n, ty, false, st, o); this.atr(i).int = 1; }
   vertexAttrib1fv(i, v) { this.atr(i).v = [v[0], 0, 0, 1]; } vertexAttrib2fv(i, v) { this.atr(i).v = [v[0], v[1], 0, 1]; } vertexAttrib3fv(i, v) { this.atr(i).v = [v[0], v[1], v[2], 1]; } vertexAttrib4fv(i, v) { this.atr(i).v = [...v]; }
   // formato que o WebGPU entende, ou null quando é preciso converter para float

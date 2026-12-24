@@ -12,6 +12,7 @@ function arquivo(J, corpo, pecas, arq) {
   const bl = []; let o = 0; const h = pecas.map(q => { const r = { ...q }; tam(q).forEach(([i, n], k) => { const c = Buffer.alloc(n + 3 & ~3); corpo.copy(c, 0, i, i + n); r['pqcai'[k]] = o; bl.push(c); o += c.length; }); return r; });
   const j = Buffer.from(JSON.stringify({ ...J, pecas: h })), f = Buffer.alloc((4 - j.length % 4) % 4, 32), t = Buffer.alloc(4); t.writeUInt32LE(j.length + f.length); const z = aperta(Buffer.concat([t, j, f, ...bl])); writeFileSync(new URL(arq, PASTA), z); return z.length;
 }
+export const regrava = (arq, { J, corpo }) => arquivo(J, corpo, J.pecas, arq); // o mesmo arquivo depois de mexer em `corpo`, no lugar
 export function grava(nome, J, corpo) {
   const { vivo, ...R } = J, a = arquivo(R, corpo, J.pecas.filter(q => daRua(q.nome)), nome + '.bin'), b = arquivo(J, corpo, J.pecas.filter(q => !daRua(q.nome)), nome + '.perto.bin'); console.log(nome, (a / 1e6).toFixed(2), 'MB da rua e', (b / 1e6).toFixed(2), 'MB de perto');
 }

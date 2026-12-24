@@ -4,11 +4,11 @@ import { implicita, poli, macia, suave } from './geo.js';
 // contorno dos arcos em (z, y), de trás para a frente do vão, medido dos dois lados do carro; a chapa salta uma aba larga em volta deles
 export const ARCO = { d: { z: 1.30, y: .307, l: [[.935, .26], [.955, .44], [1.03, .57], [1.14, .650], [1.29, .678], [1.43, .650], [1.545, .57], [1.625, .44], [1.655, .28]] }, t: { z: -1.30, y: .307, l: [[-1.655, .28], [-1.625, .44], [-1.55, .57], [-1.44, .650], [-1.30, .680], [-1.16, .645], [-1.05, .565], [-.975, .43], [-.945, .26]] } };
 const fecho = a => { const l = a.l; return [...l, [l.at(-1)[0], .05], [l[0][0], .05]]; }; for (const a of [ARCO.d, ARCO.t]) a.f = poli(macia(fecho(a), 3), .001);
-const relevo = (f, p, x) => { if (x > .6 && p[1] < .85) for (const a of [ARCO.d, ARCO.t]) if (Math.abs(p[2] - a.z) < .5) f -= .006 * suave(.080, .035, a.f(p[2], p[1])) * suave(.60, .74, x); return f; };
+const relevo = (f, p, x) => { if (x > .6 && p[1] < .85) for (const a of [ARCO.d, ARCO.t]) if (Math.abs(p[2] - a.z) < .5) f -= .014 * suave(.080, .035, a.f(p[2], p[1])) * suave(.60, .74, x); return f; };
 export const FORMA = {
   relevo,
   solto: { W: .02, Pb: .03, G: .05, Pc: .04 },
-  EIXO: { zd: 1.300, zt: -1.300, r: .307, xd: .740, xt: .730 }, zmin: -2.36, zmax: 2.20, ymax: 1.47, zc: -1.93,
+  EIXO: { zd: 1.300, zt: -1.300, r: .307, xd: .722, xt: .722 }, zmin: -2.36, zmax: 2.20, ymax: 1.47, zc: -1.93,
   P: {
   /*P*/
   W: [[0.2, 0.750], [0.35, 0.843], [0.5, 0.888], [0.65, 0.850], [0.8, 0.840], [0.92, 0.831], [1, 0.809]],

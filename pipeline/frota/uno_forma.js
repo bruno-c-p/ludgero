@@ -1,7 +1,7 @@
 // Uno Mille (1990 a 1994), três portas, a frente original de grade preta com cinco riscos: a pele do carro. Medidas de fábrica: 3,64 x 1,55 x 1,45 m, entre-eixos 2,36 m.
 // Os números de PAR saem de quatro fotos de fábrica: pontos achados em 3D e a silhueta. molde.js explica cada curva.
 import * as M from './molde.js'; import { suave, mix } from './geo.js';
-export const EIXO = { zd: 1.115, zt: -1.246, r: .278, xd: .668, xt: .678 };
+export const EIXO = { zd: 1.115, zt: -1.246, r: .278, xd: .668, xt: .671 };
 export const PAR = {
   W: [[0.2, 0.725], [0.34, 0.757], [0.5, 0.775], [0.62, 0.779], [0.76, 0.776], [0.88, 0.746], [1, 0.706], [1.15, 0.643], [1.3, 0.582], [1.42, 0.545]],
   Pb: [[-1.9, -0.144], [-1.6, -0.082], [-1.2, -0.027], [-0.6, -0.002], [0, -0.006], [0.6, 0.029], [1.1, 0.024], [1.4, 0.007], [1.75, -0.015]],

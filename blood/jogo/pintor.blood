@@ -387,14 +387,15 @@ pub fn Pintor.prepara(mut p: Pintor) needs { placa.Gl } {
 }
 
 /// Refaz a foto de uma folha com a cor já multiplicada pelo recorte.
-pub fn Pintor.folha(p: Pintor, t: u32) -> u32 needs { placa.Gl } {
-    let n = textura_2d(placa.SRGBA8, 2048, 2048, 12, placa.REPETE)
+pub fn Pintor.folha(p: Pintor, t: u32) -> u32 needs { placa.Gl, placa.Pagina } {
+    let lado: i32 = if placa.Pagina.celular() == 1 { 1024 } else { 2048 }
+    let n = textura_2d(placa.SRGBA8, lado, lado, if lado == 2048 { 12 } else { 11 }, placa.REPETE)
     placa.Gl.tex_param(placa.T2, placa.ANISO, 8)
     let a = alvo_de(n)
     placa.Gl.liga_vao(p.nada)
     placa.Gl.usa(p.copia.p)
     placa.Gl.u4f(p.copia.uj, 1.0, 0.0, 0.0, 0.0)
-    placa.Gl.janela(0, 0, 2048, 2048)
+    placa.Gl.janela(0, 0, lado, lado)
     placa.Gl.liga_tex(0, placa.T2, t)
     placa.Gl.pontos(placa.TRI, 3)
     placa.Gl.apaga_alvo(a)

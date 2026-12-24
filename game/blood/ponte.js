@@ -16,6 +16,7 @@ const sobe = (id, t, fmt) => b => fila.push(() => {
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, O[t]); const n = Math.floor(Math.log2(Math.max(b.width, b.height))) + 1; gl.texStorage2D(gl.TEXTURE_2D, n, fmt, b.width, b.height); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, b); b.close(); gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (aniso) gl.texParameteri(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4); e.jogo_foto(jogo, id, 1);
 });
+const celular = matchMedia('(pointer:coarse)').matches || qs.has('leve'), encolhe = k => async b => { if (k < 2) return b; const c = await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', resizeWidth: b.width / k, resizeHeight: b.height / k, resizeQuality: 'medium' }); b.close(); return c; };
 const falha = id => x => { console.error(x); diga(0, 'Não consegui baixar uma parte da cidade. Recarrega a página.'); };
 const env = {
   gl_programa: (a, b, c, d) => { const p = gl.createProgram(), f = (t, s) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); return h; }, v = f(gl.VERTEX_SHADER, str(a, b)), g = f(gl.FRAGMENT_SHADER, str(c, d)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error('programa', gl.getShaderInfoLog(v), gl.getShaderInfoLog(g), gl.getProgramInfoLog(p)); return poe(p); },
@@ -37,9 +38,9 @@ const env = {
   gl_elementos: (n, off, c) => gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_INT, off, c), gl_pontos: (m, n) => gl.drawArrays(m, 0, n),
   pagina_pede: (id, p, n) => { busca(str(p, n)).then(r => r.arrayBuffer()).then(b => entrega(id, new Uint8Array(b))).catch(falha(id)); },
   pagina_pede_foto: (id, p, n, t, f) => { busca(str(p, n)).then(r => r.blob()).then(abre).then(sobe(id, t, f)).catch(falha(id)); },
-  pagina_abre_foto: (id, p, n, t, f) => { abre(new Blob([u8(p, n).slice()])).then(sobe(id, t, f)).catch(falha(id)); },
+  pagina_abre_foto: (id, p, n, t, f, k) => { abre(new Blob([u8(p, n).slice()])).then(encolhe(k)).then(sobe(id, t, f)).catch(falha(id)); },
   pagina_pede_pontos: (id, p, n) => { busca(str(p, n)).then(r => r.blob()).then(abre).then(b => { const c = new OffscreenCanvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); entrega(id, new Uint8Array(g.getImageData(0, 0, b.width, b.height).data.buffer)); }).catch(falha(id)); },
-  pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_agora: () => performance.now(), pagina_data: () => Date.now() / 1000,
+  pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_celular: () => +celular, pagina_agora: () => performance.now(), pagina_data: () => Date.now() / 1000,
 };
 const w = await WebAssembly.instantiateStreaming(fetch('jogo.wasm'), { env }).catch(async () => WebAssembly.instantiate(await (await fetch('jogo.wasm')).arrayBuffer(), { env })); e = w.instance.exports; e.__wasm_call_ctors?.(); jogo = e.jogo_novo(); if (qs.has('q')) e.jogo_qualidade(jogo, +qs.get('q'));
 // ---- teclado, mouse e dedo ----

@@ -27,12 +27,14 @@ pub fn le_glb(d: [u8], foto: u32) -> (Modelo, Malha) needs { placa.Gl, placa.Pag
     let mats = j.em(0, "materials")
     let imgs = j.em(0, "images")
     let vis = j.em(0, "bufferViews")
+    // aspereza e oclusão variam devagar: metade do lado basta. No celular tudo cai pela metade
+    let corte = placa.Pagina.celular() + 1
     for k in 0..std.num.min(j.conta(mats), 3) {
         let mat = j.item(mats, k)
         let pbr = j.em(mat, "pbrMetallicRoughness")
-        m.nor[k] = foto_de(j, b, imgs, vis, j.em(j.em(mat, "normalTexture"), "index"), foto, false)
-        m.cor[k] = foto_de(j, b, imgs, vis, j.em(j.em(pbr, "baseColorTexture"), "index"), foto, true)
-        m.orm[k] = foto_de(j, b, imgs, vis, j.em(j.em(pbr, "metallicRoughnessTexture"), "index"), foto, false)
+        m.nor[k] = foto_de(j, b, imgs, vis, j.em(j.em(mat, "normalTexture"), "index"), foto, false, corte)
+        m.cor[k] = foto_de(j, b, imgs, vis, j.em(j.em(pbr, "baseColorTexture"), "index"), foto, true, corte)
+        m.orm[k] = foto_de(j, b, imgs, vis, j.em(j.em(pbr, "metallicRoughnessTexture"), "index"), foto, false, corte * 2)
     }
     for q in j.itens(j.em(0, "nodes")) {
         let malha = j.item(j.em(0, "meshes"), j.num(j.em(q, "mesh")).to_u64())
@@ -70,7 +72,7 @@ priv fn onde(j: Json, ref_: u64) -> (u64, u64) {
     ((j.num(j.em(v, "byteOffset")) + j.num(j.em(a, "byteOffset"))).to_u64(), j.num(j.em(a, "count")).to_u64())
 }
 
-priv fn foto_de(j: Json, b: [u8], imgs: u64, vis: u64, indice: u64, foto: u32, cor: bool) -> u32 needs { placa.Gl, placa.Pagina } {
+priv fn foto_de(j: Json, b: [u8], imgs: u64, vis: u64, indice: u64, foto: u32, cor: bool, menor: u32) -> u32 needs { placa.Gl, placa.Pagina } {
     if indice == NAO { return 0 }
     let i = j.num(indice).to_u64()
     // neste arquivo a textura k usa a foto k
@@ -78,7 +80,7 @@ priv fn foto_de(j: Json, b: [u8], imgs: u64, vis: u64, indice: u64, foto: u32, c
     let o = j.num(j.em(v, "byteOffset")).to_u64()
     let n = j.num(j.em(v, "byteLength")).to_u64()
     let t = placa.Gl.textura()
-    placa.Pagina.abre_foto(foto + i.to_u32(), b[o..o + n], t, if cor { placa.SRGBA8 } else { placa.RGBA8 })
+    placa.Pagina.abre_foto(foto + i.to_u32(), b[o..o + n], t, if cor { placa.SRGBA8 } else { placa.RGBA8 }, menor)
     t
 }
 

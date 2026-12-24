@@ -3,7 +3,7 @@
 ## Próxima versão
 
 **Versão em Blood**
-- Em `/blood/` tem uma versão experimental do jogo reescrita na linguagem Blood e compilada para WebAssembly. Usa o mesmo mapa e dá para andar, nadar, entrar no Fusca e dirigir, de dia e de noite. Ainda não tem trânsito, gente, polícia, som nem salas. O jogo normal não muda.
+- Em `/blood/` tem uma versão experimental do jogo reescrita na linguagem Blood e compilada para WebAssembly. Usa o mesmo mapa e dá para andar, nadar, dirigir os carros do jogo no meio do trânsito e de pessoas, de dia e de noite. Ainda não tem motos, polícia, som nem salas. O jogo normal não muda.
 
 **Drone**
 - Z solta um drone: o boneco tira, ergue na mão e solta, e a câmera vai junto. WASD voa, o mouse olha, Espaço sobe, Q desce, Shift acelera e C troca para a lente dele. Z de novo chama de volta para a mão.

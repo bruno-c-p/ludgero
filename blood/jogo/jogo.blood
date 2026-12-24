@@ -543,7 +543,7 @@ priv fn guarda_fusca(mut j: Jogo) {
 }
 
 /// Fotografa cada espécie de lado e monta a folha de cartazes.
-priv fn cartazes(mut j: Jogo) needs { placa.Gl } {
+priv fn cartazes(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     for (k, q) in [(0u64, 1u64), (1, 1), (2, 1), (4, 0)] { j.modelos[k].cor[q] = j.p.folha(j.modelos[k].cor[q]) }
     let nomes: [(str, u64); 12] = [("", 1), ("", 2), ("ligustro_", 0), ("platano_", 0), ("figueira_", 0), ("extremosa_", 0), ("", 9), ("azaleia", 4), ("buxinho", 4), ("agapanto", 4), ("estrelitzia", 4), ("estrelitzia", 4)]
     for (nome, k) in nomes {

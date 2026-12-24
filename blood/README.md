@@ -2,7 +2,7 @@
 
 Versão experimental do jogo escrita em [Blood](https://blood-lang.org/) (0.0.20) e compilada para WebAssembly. É separada do jogo normal: lê os mesmos dados de `game/data` e `game/arv`, mas não usa nada de `game/js`.
 
-Abre em `/blood/`. `?fps` mostra quadros por segundo e tempo de processador, `?escala=0.7` baixa a resolução.
+Abre em `/blood/`. `?fps` mostra quadros por segundo e tempo de processador, `?escala=0.7` baixa a resolução, `?leve` usa as fotos menores que vão para o celular.
 
 ## O que é Blood e o que é JavaScript
 
@@ -14,7 +14,9 @@ O navegador só deixa o WebAssembly chegar na placa de vídeo, na rede e no tecl
 | `jogo/jogo.blood` | estado, carga das quadras, entrada e câmera |
 | `jogo/quadro.blood`, `pintor.blood`, `sombreado.blood` | o desenho de cada quadro e os shaders |
 | `jogo/mundo.blood`, `cidade.blood`, `ruas.blood`, `avulsas.blood`, `bosque.blood` | relevo, prédios, ruas, árvores |
-| `jogo/fisica.blood` | Fusca e pessoa a pé |
+| `jogo/fisica.blood`, `frota.blood` | veículos e pessoa a pé |
+| `jogo/transito.blood`, `vida.blood`, `povo.blood`, `gente.blood` | trânsito, carros parados e pessoas |
+| `jogo/lugares.blood` | lugares gravados por `pipeline/blood/lugares.mjs` |
 
 `jogo/praca_planta.blood` copia as medidas de `game/js/praca_planta.js`: se a praça mudar lá, muda aqui também.
 
@@ -33,4 +35,4 @@ O `jogo.wasm` fica no repositório para o jogo publicar sem etapa de build. Com 
 
 ## Falta
 
-Trânsito, pedestres, polícia, salas, som, chuva, minimapa, outros veículos, letreiros com texto e os prédios que o jogo normal modela em código (aqui são caixas com telhado e janelas).
+Motos e bicicleta, prédios do centro modelados em código (aqui são caixas com telhado e janelas), móveis da praça, placas, semáforo, faixa de pedestre, fios, canteiro da avenida, interior da igreja, polícia, salas, som, chuva, minimapa e drone. Os carros ainda andam sem motorista à vista.

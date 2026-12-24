@@ -43,14 +43,14 @@ export function pintaPraca() {
 export const foraVelho = (x, z, k) => { const c = classe(x, z); return k === 'foot' ? c > 0 || dentro(x, z) : c === 3 || k === 'curb' && [[.5, 0], [-.5, 0], [0, .5], [0, -.5]].some(([a, b]) => classe(x + a, z + b) === 3); };
 const dentro = (x, z) => { const P = W.d.praca; let c = false; for (let i = 0, j = P.length - 2; i < P.length; j = i, i += 2) if ((P[i + 1] > z) !== (P[j + 1] > z) && x < (P[j] - P[i]) * (z - P[i + 1]) / (P[j + 1] - P[i + 1]) + P[i]) c = !c; return c; };
 
-function malha(l, y, onda_) {
+function malha(l, y, K) {
   const P = [], I = []; for (const an of l) { const R = an.map(r => pares(r).map(q => new THREE.Vector2(...q))), o = P.length / 2; if (THREE.ShapeUtils.isClockWise(R[0])) R[0].reverse(); for (let i = 1; i < R.length; i++) if (!THREE.ShapeUtils.isClockWise(R[i])) R[i].reverse(); const F = THREE.ShapeUtils.triangulateShape(R[0], R.slice(1)); for (const r of R) for (const v of r) P.push(v.x, v.y); for (const [a, b, c] of F) I.push(o + a, o + c, o + b); }
-  const i2 = Array.from(refina(P, I, () => true, 9, 3.2)), nt = P.length / 2;
-  // saia na beirada: o piso fica acima da rua, e sem lateral sobrava uma faixa preta comprida entre os dois
-  const ar = new Map(), kA = (a, b) => a * 1048576 + b, lado = []; for (let i = 0; i < i2.length; i += 3) for (let k = 0; k < 3; k++) ar.set(kA(i2[i + k], i2[i + (k + 1) % 3]), 1);
-  for (const k of ar.keys()) { const a = Math.floor(k / 1048576), b = k % 1048576; if (ar.has(kA(b, a))) continue; const x0 = P[a * 2], z0 = P[a * 2 + 1], x1 = P[b * 2], z1 = P[b * 2 + 1], L = Math.hypot(x1 - x0, z1 - z0); if (L < .01) continue; const q = nt + lado.length; for (const [x, z, f] of [[x0, z0, 0], [x1, z1, 0], [x0, z0, .3], [x1, z1, .3]]) { lado.push([f, -(z1 - z0) / L, (x1 - x0) / L]); P.push(x, z); } i2.push(q + 1, q, q + 2, q + 1, q + 2, q + 3); }
-  const n = P.length / 2, p = new Float32Array(n * 3), nr = new Int8Array(n * 4), alt = (x, z) => H(x, z) + y(x, z);
-  for (let i = 0; i < n; i++) { const x = P[i * 2], z = P[i * 2 + 1], e = .3, a = alt(x - e, z) - alt(x + e, z), b = alt(x, z - e) - alt(x, z + e), L = Math.hypot(a, 2 * e, b); p.set([x, alt(x, z), z], i * 3); nr.set([a / L * 127, 2 * e / L * 127, b / L * 127], i * 4); const l = lado[i - nt]; if (l) { p[i * 3 + 1] -= l[0]; nr.set([l[1] * 127, 0, l[2] * 127], i * 4); } }
+  const i2 = Array.from(refina(P, I, () => true, 9, 3.2)), n = P.length / 2, p = new Float32Array(n * 3), nr = new Int8Array(n * 4), alt = (x, z) => H(x, z) + y(x, z);
+  // lateral de concreto na beirada, junto com as guias: o piso fica acima da rua, e sem ela sobrava uma faixa preta comprida entre os dois
+  const ar = new Set(), kA = (a, b) => a * 1048576 + b; for (let i = 0; i < i2.length; i += 3) for (let k = 0; k < 3; k++) ar.add(kA(i2[i + k], i2[i + (k + 1) % 3]));
+  for (const k of ar) { const a = Math.floor(k / 1048576), b = k % 1048576; if (ar.has(kA(b, a))) continue; const x0 = P[a * 2], z0 = P[a * 2 + 1], x1 = P[b * 2], z1 = P[b * 2 + 1], L = Math.hypot(x1 - x0, z1 - z0); if (L < .01) continue; const ux = (x1 - x0) / L, uz = (z1 - z0) / L, s = x0 * ux + z0 * uz, q = K.p.length / 3;
+    for (const [x, z, d, f] of [[x0, z0, s, 0], [x1, z1, s + L, 0], [x0, z0, s, .3], [x1, z1, s + L, .3]]) { K.p.push(x, alt(x, z) - f, z); K.n.push(-uz * 127, 0, ux * 127, 0); K.a.push(d, f ? 0 : .16, 2, .4); } K.i.push(q + 1, q, q + 2, q + 1, q + 2, q + 3); }
+  for (let i = 0; i < n; i++) { const x = P[i * 2], z = P[i * 2 + 1], e = .3, a = alt(x - e, z) - alt(x + e, z), b = alt(x, z - e) - alt(x, z + e), L = Math.hypot(a, 2 * e, b); p.set([x, alt(x, z), z], i * 3); nr.set([a / L * 127, 2 * e / L * 127, b / L * 127], i * 4); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nr, 4, true)); g.setIndex(n > 65535 ? new THREE.Uint32BufferAttribute(i2, 1) : new THREE.Uint16BufferAttribute(i2, 1)); return g;
 }
 // guia de concreto em peças de um metro: cada uma um pouco torta, com junta e quina gasta. pts em metros, fora(x,z) diz de que lado é o piso
@@ -67,8 +67,8 @@ export function guia(K, pts, fecha, o) {
 }
 export function chaoPraca(scene, q) {
   const add = (g, m, o = {}) => { const e = new THREE.Mesh(g, m); e.receiveShadow = true; e.matrixAutoUpdate = false; Object.assign(e, o); scene.add(e); return e; }, M = W.mats;
-  add(malha(PLANTA.piso, (x, z) => PISO + onda(x, z)), M.foot); add(malha(PLANTA.vaga, () => .05), M.foot); add(malha(PLANTA.ladrilho, altL), M.ladrilho);
-  const K = { p: [], n: [], a: [], i: [] }; for (const r of aneis()) { let v = 0; const m = r.length; for (let i = 0; i < m && Math.abs(v) < 3; i++) { const a = r[i], b = r[(i + 1) % m], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .5) continue; const nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L, x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2; v += Math.sign(borda(x + nx * .35, z + nz * .35)); } guia(K, r, true, { lado: v >= 0 ? 1 : -1 }); }
+  const K = { p: [], n: [], a: [], i: [] }; add(malha(PLANTA.piso, (x, z) => PISO + onda(x, z), K), M.foot); add(malha(PLANTA.vaga, () => .05, K), M.foot); add(malha(PLANTA.ladrilho, altL, K), M.ladrilho);
+  for (const r of aneis()) { let v = 0; const m = r.length; for (let i = 0; i < m && Math.abs(v) < 3; i++) { const a = r[i], b = r[(i + 1) % m], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .5) continue; const nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L, x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2; v += Math.sign(borda(x + nx * .35, z + nz * .35)); } guia(K, r, true, { lado: v >= 0 ? 1 : -1 }); }
   { const g = PLANTA.guiaVaga, p = []; for (let i = 0; i < g.length; i += 2) p.push([g[i], g[i + 1]]); guia(K, p, false, { l: .15, h: .185, lado: -1, cor: (x, z) => { const s = (x - A[0]) * T[0] + (z - A[1]) * T[1]; return s < 29 ? 1 : 2; } }); }
   // canteiro central da avenida: contorno fechado com ponta arredondada
   const G = new Geo(); for (const c of canteiroCentral()) { const m = c.length; if (m < 3) continue; const L = [], R = []; c.forEach(([x, z, a, w], i) => { const e = Math.min(i, m - 1 - i), k = w * (e === 0 ? .45 : e === 1 ? .9 : 1), nx = Math.cos(a), nz = -Math.sin(a); L.push([x + nx * k, z + nz * k]); R.push([x - nx * k, z - nz * k]); }); const an = [...L, ...R.reverse()]; let ar = 0; for (let i = 0; i < an.length; i++) { const a = an[i], b = an[(i + 1) % an.length]; ar += a[0] * b[1] - b[0] * a[1]; } guia(K, an, true, { l: .15, h: .2, lado: ar > 0 ? -1 : 1, passo: .8 });

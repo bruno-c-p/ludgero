@@ -8,6 +8,8 @@ pub struct Piloto {
     pub tem: bool = false, pub lin: u64 = 0, pub av: u64 = 6, pub s: f32 = 1.0, pub capacete: u32 = 0
     ac: f32 = 0.0, vf: f32 = 0.0, tr: f32 = 9.0, trv: f32 = 0.0, olha: f32 = 0.0, chao: f32 = 0.0, er: f32 = 0.0
     pub visto: bool = false, pub dist: f32 = 999.0
+    /// 0 em pé do lado esquerdo da moto, 1 montado
+    pub sobe: f32 = 1.0
 }
 
 /// Alvos do corpo montado, em metros da moto: quadril, tronco, pés e mãos (esquerdo primeiro).
@@ -235,6 +237,9 @@ priv fn Piloto.tronco(mut k: Piloto, incl: f32, vel: f32, quanto: f32, w: f32, d
     limita(k.tr - incl, -0.38, 0.16)
 }
 
+/// Altura do quadril de quem está em pé.
+const EM_PE: f32 = 0.93
+
 /// Para onde vai cada pé, cada mão e o tronco de quem dirige.
 pub fn Piloto.monta(mut k: Piloto, v: Carrinho, dt: f32) -> Montado {
     let fi = FROTA[v.tipo]
@@ -254,7 +259,10 @@ pub fn Piloto.monta(mut k: Piloto, v: Carrinho, dt: f32) -> Montado {
     // parado, desce o pé esquerdo
     let para = if v.emp > 0.08 { 0.0f32 } else { 1.0f32 - suave(0.5, if fi.pedala { 1.3 } else { 2.2 }, vel) }
     k.chao += (para - k.chao) * (1.0f32 - std.f32.exp(0.0f32 - dt * (if para > k.chao { 9.0f32 } else { 6.0f32 })))
+    let s = k.sobe
+    if s < 1.0 { k.chao = 1.0 }
     let pc = suave(0.0, 1.0, k.chao)
+    let monte = suave(0.1, 0.85, s)
     let di = limita(v.volante, -0.45, 0.45)
     let t = Montado { q: [pc * 0.035, fi.senta[0] - pc * 0.02, fi.senta[1]], pitch: fi.tronco * 0.45 + corre * 0.14, curva: fi.tronco + corre * 0.22 + limita(k.ac * -0.012, -0.08, 0.13), vira: di * 0.7, lado: rel * -0.5, cabeca: 0.0, olha: k.olha - di * 0.35, nivel: limita(incl * 0.72 + rel, -0.5, 0.5), p: [fi.pe, fi.pe], f: [0.06f32, 0.06], m: [fi.punho, fi.punho] }
     t.cabeca = (t.pitch + t.curva) * -0.82 + corre * 0.12
@@ -272,6 +280,14 @@ pub fn Piloto.monta(mut k: Piloto, v: Carrinho, dt: f32) -> Montado {
     let joga = limita(incl * suave(7.0, 18.0, vel), -0.6, 0.6)
     t.q[0] += joga * 0.07
     t.abre = [std.f32.max(0.0, joga) * 0.8, std.f32.max(0.0, 0.0f32 - joga) * 0.8]
+    if s < 1.0 {
+        // em pé ao lado da moto, o quadril sobe, passa por cima do banco e senta
+        t.q[0] = mistura(0.6, pc * 0.035, monte)
+        t.q[1] = mistura(EM_PE, fi.senta[0], suave(0.15, 0.8, s)) + std.f32.sin(3.14159265 * suave(0.1, 0.9, s)) * 0.035 - pc * monte * 0.02
+        t.q[2] = mistura(-0.12, t.q[2], monte)
+        t.curva += std.f32.sin(3.14159265 * s) * 0.3 + (1.0f32 - s) * 0.1
+        t.cabeca = (t.pitch + t.curva) * -0.82
+    }
     let guidao = garfo(lugar(0.0, 0.0, 0.0, 0.0, 0.0, 0.0), fi, v.volante)
     for i in 0..2u64 {
         let lado: f32 = if i == 0 { 1.0 } else { -1.0 }
@@ -284,11 +300,26 @@ pub fn Piloto.monta(mut k: Piloto, v: Carrinho, dt: f32) -> Montado {
         }
         if i == 0 && pc > 0.001 {
             let s = std.f32.sin(3.14159265 * pc)
-            t.p[0] = [mistura(t.p[0][0], fi.chao[0], pc), mistura(t.p[0][1], 0.028, pc) + s * 0.05, mistura(t.p[0][2], fi.chao[1], pc) + s * 0.04]
-            t.f[0] = mistura(t.f[0], if fi.pedala { 0.62 } else { 0.5 }, pc)
+            t.p[0] = [mistura(t.p[0][0], mistura(0.4, fi.chao[0], monte), pc), mistura(t.p[0][1], 0.028, pc) + s * 0.05, mistura(t.p[0][2], mistura(-0.12, fi.chao[1], monte), pc) + s * 0.04]
+            t.f[0] = mistura(t.f[0], mistura(0.05, if fi.pedala { 0.62 } else { 0.5 }, monte), pc)
+        }
+        if i == 1 && s < 1.0 {
+            // a perna direita passa por cima do banco, por trás
+            let u = suave(0.0, 1.0, (s - 0.06) / 0.88)
+            let w = 1.0f32 - u
+            let (a, b, c, f): ([f32; 3], [f32; 3], [f32; 3], [f32; 3]) = ([0.62, 0.03, -0.22], [0.3, fi.passa[0], -0.72], [-0.12, fi.passa[1], -0.62], t.p[1])
+            for n in 0..3u64 { t.p[1][n] = w * w * w * a[n] + 3.0f32 * w * w * u * b[n] + 3.0f32 * w * u * u * c[n] + u * u * u * f[n] }
+            let alto = std.f32.sin(3.14159265 * u)
+            t.p[1][1] += alto * 0.16
+            t.f[1] = mistura(t.f[1], 0.75, alto)
         }
         let h: [f32; 3] = [fi.punho[0] * lado, fi.punho[1], fi.punho[2]]
         for n in 0..3u64 { t.m[i][n] = guidao[n] * h[0] + guidao[4 + n] * h[1] + guidao[8 + n] * h[2] + guidao[12 + n] }
+        if i == 1 && s < 0.75 {
+            // a direita apoia no tanque até a perna passar
+            let k = suave(0.35, 0.72, s)
+            for n in 0..3u64 { t.m[1][n] = mistura(fi.tanque[n], t.m[1][n], k) }
+        }
     }
     t
 }
@@ -468,6 +499,7 @@ pub fn pilotos(mut j: Jogo, dt: f32) {
             // de longe a pose muda menos vezes
             let n: u64 = if k.dist < 25.0 { 1 } else if k.dist < 60.0 { 2 } else { 4 }
             if v.dono == .Jogador || (j.quadro + lin) % n == 0 {
+                if v.dono == .Jogador { k.sobe = limita(j.sobe, 0.0, 1.0) } else { k.sobe = std.f32.min(1.0, k.sobe + dt * n.to_f32() / 0.95) }
                 let t = if moto { k.monta(v, dt * n.to_f32()) } else { k.senta(v, dt * n.to_f32()) }
                 let casco = if moto { casco_moto(v, true) } else { lugar_no_carro(v) }
                 j.gente.posa_montado(if v.dono == .Jogador { j.av } else { k.av }, if v.dono == .Jogador { 1.0 } else { k.s }, t, casco, lin)

@@ -8,6 +8,8 @@ onmessage = async ({ data: d }) => {
   try { const b = await baixa(d.nome, d.url); VEM.delete(d.nome); const r = monta(b, d.alturas, d.chao); postMessage({ id: d.id, ...r }, [r.p, r.n, r.c, r.u, r.a, r.t, r.I].map(x => x.buffer)); } catch (e) { VEM.delete(d.nome); postMessage({ id: d.id, erro: e.message }); }
 };
 const relevo = ({ u: iu, v: iv, w, X0, Z0, a }) => (x, z) => { const u = (x - X0) / 4, v = (z - Z0) / 4, i = u | 0, j = v | 0, f = u - i, g = v - j, k = (j - iv) * w + i - iu, h00 = a[k], h10 = a[k + 1], h01 = a[k + w], h11 = a[k + w + 1]; return f + g < 1 ? h00 + (h10 - h00) * f + (h01 - h00) * g : h11 + (h01 - h11) * (1 - f) + (h10 - h11) * (1 - g); }; // a mesma conta de H() em world.js
+// quanto a calçada desce na guia rebaixada: a mesma conta de rebaixo() em piso.js
+const liso = (a, b, x) => { const t = x < a ? 0 : x > b ? 1 : (x - a) / (b - a); return t * t * (3 - 2 * t); }, desce = l => (x, z) => { let m = 0; for (const [rx, rz, tx, tz, nx, nz, hw] of l) { const X = x - rx, Z = z - rz, u = Math.abs(X * tx + Z * tz), v = X * nx + Z * nz; if (u < hw + .5 && v < 1.3 && v > -.6) m = Math.max(m, .115 * (1 - liso(hw, hw + .45, u)) * (1 - liso(.18, 1.3, v))); } return m; };
 const R255 = x => Math.round((x < 0 ? 0 : x > 1 ? 1 : x) * 255), UM = [[1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]];
 function monta(b, alturas, chao) {
   const t = new DataView(b.buffer, b.byteOffset).getUint32(0, true), J = comum(JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + t)))), buf = b.slice(4 + t).buffer, H = chao && relevo(chao); let nv = 0, ni = 0;
@@ -29,7 +31,7 @@ function monta(b, alturas, chao) {
     }
     if (o.cola) piso.push([f0, f]);
   });
-  let m = { p: P, n: Nn, c: Cc, u: Uu, a: Aa, I: ix }; if (H && piso.length) m = dobra(m, piso, H); ({ p: P, n: Nn, c: Cc, u: Uu, a: Aa, I: ix } = m);
+  let m = { p: P, n: Nn, c: Cc, u: Uu, a: Aa, I: ix }; if (H && piso.length) m = dobra(m, piso, H, desce(chao.rampas || []), chao.rampas || []); ({ p: P, n: Nn, c: Cc, u: Uu, a: Aa, I: ix } = m);
   const { I, q } = fatia(P, ix, null, i => raro(Math.floor(Aa[i * 4] + .5)), 1), [I2, B] = blocos(I, q, 1); return { p: P, n: Nn, c: Cc, ...aperta(Uu, Aa), I: I2, q, b: B, nt: I.length };
 }
 // Para a placa cada vértice vai com 28 bytes, não 44. Os quatro números do material se repetem muito: vão uma vez só em t, e a guarda o número da linha. A posição na textura já vem do
@@ -41,13 +43,15 @@ function aperta(u, a) {
   return K.size > 65535 ? { u, a, t: new Float32Array(0) } : { u: S, a: I, t: new Float32Array(t) };
 }
 // Calçada e entrada de carro são placas compridas, coladas no chão só pelos cantos: onde a rua faz curva para cima, o chão passaria por cima do meio delas.
+// Na guia rebaixada a placa desce junto com o meio-fio; sem isso sobrava uma fresta preta entre os dois.
 // A aresta que se afasta do chão ganha um ponto no meio. A conta é por aresta, então as duas placas vizinhas dobram juntas, sem fresta.
-function dobra({ p, n, c, u, a, I }, partes, H) {
-  const N = p.length / 3, X = { p: [], n: [], c: [], u: [], a: [] }, K = { p: 3, n: 4, c: 4, u: 2, a: 4 }, O = { p, n, c, u, a }, le = (k, i, j) => i < N ? O[k][i * K[k] + j] : X[k][(i - N) * K[k] + j]; let nv = N; const meio = new Map(), J = [];
-  const corta = (i, j) => { if (i > j) [i, j] = [j, i]; const x0 = le('p', i, 0), z0 = le('p', i, 2), x1 = le('p', j, 0), z1 = le('p', j, 2); if (Math.hypot(x1 - x0, z1 - z0) < 1.2) return -1; const k = i * 4194304 + j; let v = meio.get(k); if (v !== undefined) return v; v = -1;
-    let pior = 0; for (const t of [.25, .5, .75]) { const q = H(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t) - H(x0, z0) * (1 - t) - H(x1, z1) * t; pior = Math.max(pior, q, -q / 4); } if (pior > .015) { v = nv++; for (const q in K) for (let e = 0; e < K[q]; e++) X[q].push(q === 'a' ? le(q, i, e) : (le(q, i, e) + le(q, j, e)) / 2); const e = (v - N) * 3, x = (x0 + x1) / 2, z = (z0 + z1) / 2; X.p[e + 1] += H(x, z) - (H(x0, z0) + H(x1, z1)) / 2; } meio.set(k, v); return v; };
+function dobra({ p, n, c, u, a, I }, partes, H, R, rampas) {
+  const N = p.length / 3, X = { p: [], n: [], c: [], u: [], a: [] }, K = { p: 3, n: 4, c: 4, u: 2, a: 4 }, O = { p, n, c, u, a }, le = (k, i, j) => i < N ? O[k][i * K[k] + j] : X[k][(i - N) * K[k] + j]; let nv = N; const meio = new Map(), J = [], baixo = new Set();
+  const corta = (i, j) => { if (i > j) [i, j] = [j, i]; const x0 = le('p', i, 0), z0 = le('p', i, 2), x1 = le('p', j, 0), z1 = le('p', j, 2); const l = Math.hypot(x1 - x0, z1 - z0), ram = l > .2 && rampas.some(r => { const t = Math.max(0, Math.min(1, ((r[0] - x0) * (x1 - x0) + (r[1] - z0) * (z1 - z0)) / (l * l))); return Math.hypot(x0 + (x1 - x0) * t - r[0], z0 + (z1 - z0) * t - r[1]) < r[6] + 1.4; }); if (l < 1.2 && !ram) return -1; const k = i * 4194304 + j; let v = meio.get(k); if (v !== undefined) return v; v = -1;
+    let pior = 0; for (const t of [.25, .5, .75]) { const q = H(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t) - H(x0, z0) * (1 - t) - H(x1, z1) * t; pior = Math.max(pior, q, -q / 4); } if (ram) { const a = R(x0, z0), b = R(x1, z1), m = Math.max(4, Math.ceil(l / .3)); for (let k = 1; k < m; k++) if (Math.abs(R(x0 + (x1 - x0) * k / m, z0 + (z1 - z0) * k / m) - a - (b - a) * k / m) > .004) { pior = 1; break; } } if (pior > .015) { v = nv++; for (const q in K) for (let e = 0; e < K[q]; e++) X[q].push(q === 'a' ? le(q, i, e) : (le(q, i, e) + le(q, j, e)) / 2); const e = (v - N) * 3, x = (x0 + x1) / 2, z = (z0 + z1) / 2; X.p[e + 1] += H(x, z) - (H(x0, z0) + H(x1, z1)) / 2; } meio.set(k, v); return v; };
   const tri = (i, j, k, d) => { const A = d ? corta(i, j) : -1, B = d ? corta(j, k) : -1, C = d ? corta(k, i) : -1, m = (A >= 0) + (B >= 0) + (C >= 0); d--; if (!m) J.push(i, j, k); else if (m === 3) { tri(i, A, C, d); tri(A, j, B, d); tri(C, B, k, d); tri(A, B, C, d); } else if (m === 1) A >= 0 ? (tri(i, A, k, d), tri(A, j, k, d)) : B >= 0 ? (tri(i, j, B, d), tri(i, B, k, d)) : (tri(i, j, C, d), tri(C, j, k, d)); else A < 0 ? (tri(i, j, B, d), tri(i, B, C, d), tri(C, B, k, d)) : B < 0 ? (tri(i, A, C, d), tri(A, j, k, d), tri(A, k, C, d)) : (tri(A, j, B, d), tri(i, A, B, d), tri(i, B, k, d)); };
   const rente = i => n[i * 4 + 1] > 114 && p[i * 3 + 1] - H(p[i * 3], p[i * 3 + 2]) < .3; // só o piso: a tampa do muro continua reta, como o muro
-  let f = 0; const passa = ate => { for (; f < ate; f++) J.push(I[f]); }; for (const [f0, f1] of partes) { passa(f0); for (; f < f1; f += 3) { const [i, j, k] = [I[f], I[f + 1], I[f + 2]]; rente(i) && rente(j) && rente(k) ? tri(i, j, k, 4) : J.push(i, j, k); } } passa(I.length); if (nv === N) return { p, n, c, u, a, I };
+  let f = 0; const passa = ate => { for (; f < ate; f++) J.push(I[f]); }; for (const [f0, f1] of partes) { passa(f0); for (; f < f1; f += 3) { const [i, j, k] = [I[f], I[f + 1], I[f + 2]]; if (!(rente(i) && rente(j) && rente(k))) { J.push(i, j, k); continue; } const o = J.length; tri(i, j, k, rampas.length ? 7 : 4); if (rampas.length) for (let q = o; q < J.length; q++) baixo.add(J[q]); } } passa(I.length);
+  for (const i of baixo) { const d = R(le('p', i, 0), le('p', i, 2)); if (!d) continue; if (i < N) p[i * 3 + 1] -= d * .95; else X.p[(i - N) * 3 + 1] -= d * .95; /* um tico menos que a calçada de baixo, senão ela aparece por cima */ } if (nv === N) return { p, n, c, u, a, I };
   const S = {}; for (const q in K) { S[q] = new O[q].constructor(nv * K[q]); S[q].set(O[q]); S[q].set(X[q], N * K[q]); } return { ...S, I: Uint32Array.from(J) };
 }

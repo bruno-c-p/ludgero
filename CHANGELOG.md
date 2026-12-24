@@ -131,7 +131,7 @@
 - No Chrome do Mac, a cidade não pisca mais em preto quando uma textura muda no meio do desenho do quadro.
 - A imagem não para mais na primeira vez que se passa para a câmera de dentro do carro, nem quando a primeira chuva molha o chão: essa preparação agora acontece atrás da tela de carregar.
 - O menu abre logo, sem esperar a cidade, que continua sendo preparada por trás. Se apertar Jogar antes, a tela de carregar mostra quanto falta.
-- No computador, o jogo não desenha mais o que está escondido atrás de morro, casa ou árvore, e pinta as folhas uma vez só por ponto, com a mesma imagem.
+- No computador, o jogo pinta as folhas uma vez só por ponto, com a mesma imagem.
 - O jogo ocupa bem menos memória: o que a placa de vídeo já recebeu não fica mais copiado. No Médio, uns 720 MB a menos ao abrir.
 - Todos os veículos desenham mais leve por dentro e de perto, com a mesma imagem.
 - As casas de bairro chegam com todos os detalhes só mais perto, para a cidade poder crescer sem pesar. A troca não aparece. As do fundo da paisagem são bem simples e aparecem desde o início.

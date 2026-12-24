@@ -167,6 +167,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     }
     // o clarão do raio entra depois, para não virar luz ambiente
     j.tabela[32 * 4 + 3] = raio
+    if j.la_dentro() && !j.montado() { j.olha_para_tras(c, pl, aceso) } else if j.esp.tipo != NAO { j.esp.novo = true }
     j.bosque.escolhe(j.m, pl, x, z, j.quadro % 6 == 1 || j.sombras[2][15] == 0.0 || !j.pronto)
     placa.Gl.liga_buffer(placa.VBO, j.p.copias)
     placa.Gl.dados_f(placa.VBO, j.bosque.copias, placa.MUDA)
@@ -179,20 +180,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     // cena
     placa.Gl.liga_alvo(placa.ALVO, if junta { j.junta[0].a_cena } else { j.p.a_ms })
     placa.Gl.janela(0, 0, w, h)
-    placa.Gl.limpa(0x4100)
-    placa.Gl.liga(placa.PROFUNDIDADE)
-    placa.Gl.compara(0x0203)
-    placa.Gl.escreve_z(1)
-    placa.Gl.liga_tex(3, placa.T2A, j.p.t_sombra)
-    placa.Gl.liga_tex(4, placa.T2, j.p.env)
-    placa.Gl.liga_tex(5, placa.T2, j.p.t_lamp)
-    placa.Gl.liga_tex(6, placa.T2, j.p.t_ruido)
-    placa.Gl.liga_tex(7, placa.T2A, j.p.mat_a)
-    placa.Gl.liga_tex(8, placa.T2A, j.p.mat_b)
-    placa.Gl.liga_tex(9, placa.T2, j.p.t_alt)
-    placa.Gl.liga_tex(10, placa.T2, j.p.t_mata)
-    placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
-    placa.Gl.desliga(placa.FACES)
+    prepara_cena(j)
     if junta { placa.Gl.liga_tex(15, placa.T2, j.junta[0].guardada()) }
     j.noite.acompanha(x, z)
     placa.Gl.liga_tex(14, placa.T2, j.noite.tex)
@@ -257,6 +245,67 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
         j.junta[0].fecha(j.tabela, j.p.nada, j.p.t_sombra, j.em() != .None, [dor, if j.pol.fim > 0.0 { 1.0 } else { 0.0 }])
     } else { j.p.fecha(j.tabela, tw, th) }
     j.carta_na_tela(tw, th)
+}
+
+/// Limpa o alvo aberto e liga as fotos que todos os programas usam.
+priv fn prepara_cena(j: Jogo) needs { placa.Gl } {
+    placa.Gl.limpa(0x4100)
+    placa.Gl.liga(placa.PROFUNDIDADE)
+    placa.Gl.compara(0x0203)
+    placa.Gl.escreve_z(1)
+    placa.Gl.liga_tex(3, placa.T2A, j.p.t_sombra)
+    placa.Gl.liga_tex(4, placa.T2, j.p.env)
+    placa.Gl.liga_tex(5, placa.T2, j.p.t_lamp)
+    placa.Gl.liga_tex(6, placa.T2, j.p.t_ruido)
+    placa.Gl.liga_tex(7, placa.T2A, j.p.mat_a)
+    placa.Gl.liga_tex(8, placa.T2A, j.p.mat_b)
+    placa.Gl.liga_tex(9, placa.T2, j.p.t_alt)
+    placa.Gl.liga_tex(10, placa.T2, j.p.t_mata)
+    placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
+    placa.Gl.desliga(placa.FACES)
+}
+
+/// O que se vê num retrovisor: a mesma cidade, sem gente, bichos e efeitos.
+pub fn cena_de_tras(mut j: Jogo, c: Ceu, pl: [f32; 24], x: f32, z: f32, aceso: bool) needs { placa.Gl, placa.Pagina } {
+    prepara_cena(j)
+    placa.Gl.liga_tex(14, placa.T2, j.noite.tex)
+    placa.Gl.liga_tex(0, placa.T2, j.p.t_praca)
+    for k in 0..2u64 { placa.Gl.liga_tex(12 + k.to_u32(), placa.T2, j.p.placas[k]) }
+    j.tons.liga(2)
+    j.manda(j.p.parede)
+    quadras(mut j, pl, x, z, COMUM)
+    detalhe(mut j, pl, x, z, COMUM)
+    j.manda(j.p.vitrine)
+    quadras(mut j, pl, x, z, VITRINE)
+    detalhe(mut j, pl, x, z, VITRINE)
+    j.manda(j.p.cidade)
+    ruas_de_pe(mut j, pl, x, z)
+    detalhe(mut j, pl, x, z, RESTO)
+    soltas(mut j, false)
+    carros(mut j, pl, x, z, aceso, false)
+    arvores(mut j, false, 0)
+    mato(mut j, false, 0)
+    pisos(mut j, pl, x, z, 0, COURO_RIO)
+    j.piso.mapas()
+    placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
+    terreno(mut j, pl, x, z)
+    placa.Gl.liga(placa.MISTURA)
+    placa.Gl.mistura(0x0302, 0x0303)
+    j.tabela[38 * 4 + 3] = 1.0
+    pisos(mut j, pl, x, z, COURO_RIO, COUROS)
+    j.tabela[38 * 4 + 3] = 0.0
+    placa.Gl.desliga(placa.MISTURA)
+    placa.Gl.liga_vao(j.p.nada)
+    j.manda(j.p.ceu)
+    placa.Gl.liga_tex(12, placa.T2, j.p.ceus[c.a.foto])
+    placa.Gl.liga_tex(13, placa.T2, j.p.ceus[c.b.foto])
+    placa.Gl.escreve_z(0)
+    placa.Gl.pontos(placa.TRI, 3)
+    placa.Gl.liga(placa.MISTURA)
+    placa.Gl.liga_tex(12, placa.T2, j.p.placas[0])
+    carros(mut j, pl, x, z, aceso, true)
+    placa.Gl.desliga(placa.MISTURA)
+    placa.Gl.escreve_z(1)
 }
 
 /// Quem aparece, em lotes do mesmo corpo e da mesma malha: um desenho por lote.
@@ -711,12 +760,15 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
         // painel digital e relógios das motos: velocidade, giro, se está ligado e até quanto marca
         placa.Gl.u4f(j.p.carro.uj, v.rapidez() * 3.6, if v.dono == .Ninguem { 0.0 } else { 0.09f32 + limita(v.gira_motor(), 0.0, 1.0) * 0.78 }, if v.dono == .Ninguem { 0.0 } else { 1.0 }, FROTA[v.tipo].relogio)
         placa.Gl.um4(j.p.carro.um, casco_de(v))
+        // segunda cor: capa interna da Biz, saia da Kombi, bico da RD
+        let c2 = cor_de(FROTA[v.tipo].segunda_cor(v.cor))
+        placa.Gl.u4f(j.p.carro.ud, c2.r, c2.g, c2.b, 0.0)
         if FROTA[v.tipo].moto {
             vao = moto(mut j, v, d, vidro, vao)
             continue
         }
         if meu && j.la_dentro() && j.de_perto[v.tipo].vao != 0 {
-            cabine(mut j, v, vidro, noite)
+            cabine(mut j, v, vidro, noite, aceso)
             vao = 0
             if vidro { continue }
             placa.Gl.liga_vao(mo.vao)
@@ -754,7 +806,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
 
 /// Uma moto: de perto em peças, com garfo e rodas soltas; de longe inteira. Devolve a malha que ficou ligada.
 /// O carro do jogador visto de dentro: lataria, painel, volante que gira e ponteiros que andam.
-priv fn cabine(mut j: Jogo, v: Carrinho, vidro: bool, noite: bool) needs { placa.Gl } {
+priv fn cabine(mut j: Jogo, v: Carrinho, vidro: bool, noite: bool, aceso: bool) needs { placa.Gl } {
     let mo = j.de_perto[v.tipo]
     let m = casco_de(v)
     let c = cor_de(v.cor)
@@ -763,11 +815,15 @@ priv fn cabine(mut j: Jogo, v: Carrinho, vidro: bool, noite: bool) needs { placa
     placa.Gl.um4(um, m)
     if vidro {
         placa.Gl.u4f(j.p.carro.ut, c.r, c.g, c.b, 2.0)
+        placa.Gl.uv4(j.p.carro.uv, j.agua_no_vidro(mo))
         let q = mo.acha("vidro0")
         j.tri(q.n, q.ini, 1)
         return
     }
-    for nome in ["corpo0", "limpador0", "interior0"] {
+    let alto: [f32; 24] = [0.0f32; 24]
+    alto[0] = FROTA[v.tipo].h
+    placa.Gl.uv4(j.p.carro.uv, alto)
+    for nome in ["corpo0", "interior0"] {
         placa.Gl.u4f(j.p.carro.ut, c.r, c.g, c.b, if nome == "interior0" { 0.4 } else { 0.0 })
         let q = mo.acha(nome)
         j.tri(q.n, q.ini, 1)
@@ -775,14 +831,43 @@ priv fn cabine(mut j: Jogo, v: Carrinho, vidro: bool, noite: bool) needs { placa
     placa.Gl.um4(um, vezes(m, em_volta(mo.aro, v.volante * 2.2)))
     let q = mo.acha("volante0")
     j.tri(q.n, q.ini, 1)
+    // uma palheta vem com o detalhe e a outra com a malha do meio
+    for k in 0..std.num.min(2u64, mo.palhetas.len()) {
+        placa.Gl.um4(um, vezes(m, mo.palhetas[k].agora(j.esp.limpa)))
+        if k == 1 { placa.Gl.liga_vao(j.frota[v.tipo].vao) }
+        let q = if k == 0 { mo.acha("limpador0") } else { j.frota[v.tipo].acha("limpador1") }
+        j.tri(q.n, q.ini, 1)
+    }
+    if mo.tem_terco {
+        placa.Gl.liga_vao(j.miudos.vao)
+        placa.Gl.u4f(j.p.carro.ue, 0.0, 0.0, 0.0, 0.0)
+        miudo(mut j, "terco", vezes(m, lugar(mo.pendura[0], mo.pendura[1], mo.pendura[2], 0.0, j.esp.terco[0] - v.pitch, j.esp.terco[1])), [1.0f32; 3])
+    }
     placa.Gl.liga_vao(j.relogio)
+    j.pinta_espelhos(v.tipo, m)
+    placa.Gl.liga_tex(11, placa.T2, mo.t_painel)
+    let claro = 1.0f32 - j.tabela[7]
     for r in mo.relogios {
-        let k = if r.tipo == 4 { 0.0f32 } else if r.tipo == 0 { j.ponteiros[0] / r.max } else { j.ponteiros[r.tipo.to_u64()] }
-        placa.Gl.u4f(j.p.carro.ut, mistura(r.a0, r.a1, limita(k, 0.0, 1.03)), r.a0, r.a1, 0.0)
-        placa.Gl.u4f(j.p.carro.ue, r.riscos, r.tipo.to_f32(), if noite { 1.0 } else { 0.0 }, if r.tipo < 2 { r.max / r.riscos } else { 0.0 })
+        let w = MOSTRADORES[MOSTRADOR_DE[v.tipo].to_u64() + r.vez]
+        let k = if r.tipo > 3 { 0.0f32 } else if r.tipo == 0 { j.ponteiros[0] / r.max } else { j.ponteiros[r.tipo.to_u64()] }
+        // cor da luz e a do ponteiro; aviso aceso: farol, óleo, bateria e freio de mão
+        let cor: [f32; 24] = [0.0f32; 24]
+        for n in 0..3u64 {
+            cor[n] = w[5 + n]
+            cor[4 + n] = w[8 + n]
+        }
+        if r.tipo == 6 {
+            let q = w[8]
+            let ligado = (q == 1.0 && aceso) || (q == 2.0 && v.dano > 0.7) || (q == 3.0 && v.dano > 0.85) || (q == 4.0 && v.mao)
+            cor[3] = if ligado { 0.9 + 1.2 * claro } else { 0.035 + 0.04 * claro }
+        }
+        placa.Gl.uv4(j.p.carro.uv, cor)
+        placa.Gl.u4f(j.p.carro.ut, w[1], w[2], w[3], w[4])
+        placa.Gl.u4f(j.p.carro.ue, mistura(r.a0, r.a1, limita(k, 0.0, 1.03)), w[0], if noite { 0.95 } else { 0.0 }, 0.0)
         placa.Gl.um4(um, vezes(m, r.m))
         j.tri(6, 0, 1)
     }
+    placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
 }
 
 priv fn moto(mut j: Jogo, v: Carrinho, d: f32, vidro: bool, vao0: u32) -> u32 needs { placa.Gl } {

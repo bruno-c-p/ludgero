@@ -16,7 +16,7 @@ const linhas = [], nomes = [], titulos = []; for (const [k, c] of Object.entries
   const V3 = `pezinho: ${lista(S.pezinho || [], 3)}, punho: ${lista(P.punho, 3)}, pe: ${lista(P.pe, 3)}, senta: ${lista(P.senta, 2)}, chao: ${lista(P.chao, 2)}, passa: ${lista(P.passa || [.72, 1.02], 2)}, tanque: ${lista(P.tanque || [.06, 1, .2], 3)}, cacamba: ${lista(S.cacamba ? [S.cacamba.x, S.cacamba.z0, S.cacamba.z1, S.cacamba.y, S.cacamba.borda, ...S.cacamba.roda, S.cacamba.cabine, S.cacamba.capo] : [], 11)}, banco: ${lista(L0 ? [L0.em[0], L0.quadril, L0.em[2], L0.costas, L0.curva, ...L0.pe] : [], 9)}, volta: ${lista(L0 ? L0.volante : [], 4)}, eletrica: ${!!S.eletrica}, pedala: ${!!S.pedala}`;
   const assento = l => l ? [l.em[0], l.quadril, l.em[2], l.costas, l.curva, ...l.pe] : [], cabem = Math.min(4, c.lugares?.length || 1), G3 = `, cabem: ${cabem}, caronas: [${[1, 2, 3].map(k => lista(c.moto ? [] : assento(c.lugares[k]), 9)).join(', ')}], senta2: ${lista(P.senta2 || [], 2)}, pe2: ${lista(P.pe2 || [], 3)}, mao2: ${lista(P.mao2 || [], 3)}`; // o servidor de salas conta até 4 lugares
   F.puxa = J.quatro || (S.dianteira ? 1 : 0); const met = (S.metal || []).reduce((s, x) => s | 1 << S.cols.indexOf(x), 0);
-  linhas.push(`    // ${S.nome}\n    Ficha { ${Object.entries(F).map(([a, b]) => `${a}: ${n(b)}`).join(', ')}, moto: ${!!c.moto}, marchas: ${lista(m, 6)}, nm: ${m.length}, torque: ${lista(t, 5)}, cores: ${lista(S.cols, 11, 1)}, nc: ${Math.min(11, S.cols.length)}, metal: ${met}, ${V3}${G3} },`); nomes.push(k); titulos.push(S.nome);
+  linhas.push(`    // ${S.nome}\n    Ficha { ${Object.entries(F).map(([a, b]) => `${a}: ${n(b)}`).join(', ')}, moto: ${!!c.moto}, marchas: ${lista(m, 6)}, nm: ${m.length}, torque: ${lista(t, 5)}, cores: ${lista(S.cols, 11, 1)}, dentro: ${lista(S.cols.slice(0, 11).map(c => S.dentro?.[c] ?? 0x1b1c1e), 11, 1)}, nc: ${Math.min(11, S.cols.length)}, metal: ${met}, ${V3}${G3} },`); nomes.push(k); titulos.push(S.nome);
 }
 const N = nomes.length; fs.writeFileSync(new URL('../../blood/jogo/frota.blood', import.meta.url), `/// Os veículos do jogo. Este arquivo é gravado por pipeline/blood/frota.mjs a partir de game/js/frota: não edite aqui.
 namespace jogo
@@ -33,7 +33,7 @@ pub struct Ficha {
     pub rt: f32, pub gy: f32, pub gz: f32, pub rk: f32, pub caida: f32, pub parado: f32, pub tronco: f32, pub bby: f32, pub bbz: f32, pub pv: f32
     pub geq: f32, pub graspa: f32, pub gsobe: f32, pub gcai: f32, pub gsegura: f32, pub gmin: f32
     pub pezinho: [f32; 3], pub punho: [f32; 3], pub pe: [f32; 3], pub senta: [f32; 2], pub chao: [f32; 2], pub passa: [f32; 2], pub tanque: [f32; 3], pub cacamba: [f32; 11], pub banco: [f32; 9], pub volta: [f32; 4], pub eletrica: bool, pub pedala: bool
-    pub moto: bool, pub marchas: [f32; 6], pub nm: u64, pub torque: [f32; 5], pub cores: [u32; 11], pub nc: u32, pub metal: u32
+    pub moto: bool, pub marchas: [f32; 6], pub nm: u64, pub torque: [f32; 5], pub cores: [u32; 11], pub dentro: [u32; 11], pub nc: u32, pub metal: u32
     /// quantos cabem; onde sentam os outros (como \`banco\`); na moto, quadril, pé e mão da garupa
     pub cabem: u32, pub caronas: [[f32; 9]; 3], pub senta2: [f32; 2], pub pe2: [f32; 3], pub mao2: [f32; 3]
     /// na câmera do capô, quantos metros à frente do meio do carro ela fica

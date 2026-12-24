@@ -31,6 +31,8 @@ O navegador só deixa o WebAssembly chegar na placa de vídeo, na rede e no tecl
 | `jogo/capim.blood` | grama aparada na cidade e capim alto no mato, em volta da câmera |
 | `jogo/beira.blood` | tufos na beira da calçada e no canteiro, folhas caídas e o tapete de folhas da copa; as faixas de grama vêm de `beira.bin`, feito por `pipeline/blood/beira.mjs` |
 | `jogo/pombos.blood` | pombos da praça: bicam, andam e levantam voo quando alguém corre ou um carro passa |
+| `jogo/cabine.blood` | dentro do carro: retrovisores, água no vidro, limpador e terço |
+| `jogo/relogios.blood` | mostradores do painel, gravados por `pipeline/blood/relogios.mjs` a partir de `game/js/cabine.js` |
 | `jogo/serra.blood` | montanhas em volta do mapa, prontas em `serra.bin` por `pipeline/blood/serra.mjs` |
 | `jogo/cantos.blood` | sombra nos cantos e reflexo no chão molhado |
 | `jogo/junta.blood` | no computador: junta os quadros no tempo, sombra de contato, luz no ar, raios de sol, borrão de movimento, brilho e a vista que se acostuma à claridade |
@@ -66,4 +68,4 @@ Até 6 amigos na mesma cidade, no mesmo servidor do jogo em JavaScript (`servido
 
 ## Falta
 
-Gente sentada na igreja. Sombra de contato bem junto dos pés e das rodas. Na câmera de dentro, o retrovisor só reflete o céu, não há gota no vidro nem terço balançando.
+Gente sentada na igreja. Sombra de contato bem junto dos pés e das rodas. Nos retrovisores não aparecem pessoas nem bichos.

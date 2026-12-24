@@ -78,7 +78,7 @@ pub struct Jogo {
     /// onde está cada veículo de FIXOS quando ficou longe demais para existir: x, z, giro e estrago
     pub fixos: Vec<[f32; 4]>
     /// veículo de um amigo em que o jogador vai sem dirigir, o lugar dele (1 a 3) e o que muda aos poucos no corpo
-    pub carona: Option<u64>, pub embarque: Embarque, pub em_cima: EmCima, pub sobe: f32, pub descendo: bool, pub lugar: u64, pub garupa: Piloto, pub caronas: Vec<(u64, f32, [f32; 6])>
+    pub carona: Option<u64>, pub esp: Espelhos, pub embarque: Embarque, pub em_cima: EmCima, pub sobe: f32, pub descendo: bool, pub lugar: u64, pub garupa: Piloto, pub caronas: Vec<(u64, f32, [f32; 6])>
     vida: Vida, planos: [f32; 24], sinal: f32
     perto: Vec<u32>
     cam: [f32; 3], fov: f32, dist: f32
@@ -109,7 +109,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
         p: Pintor.novo(), junta: [], modelos: [], frota: [], de_perto: [], capacete: Peca.vazia(), miudos: Carro.vazio(), relogio: 0, modo: 0, modo_carro: 0, largura: 1.6, estado: JOGANDO, gira_menu: 0.0, some_eu: false, olhava: 9.0, cabeca: [0.0f32; 3], cabeca_v: [0.0f32; 3], vf_antes: 0.0, ponteiros: [0.0f32; 4], nave: (0, 0), pol: Policia.nova(), sala: Sala.nova(), av: 6, drone: Drone {}, bateu_crime: -9.0, tem: Vec.filled(VEICULOS, false), gente: Gente.nova(), povo: Povo.novo(), corpo: Corpo {}, copias_gente: [], buf_gente: placa.Gl.buffer(), lotes_gente: [],
          fase: 0, abertos: 0, escala: 1.0, pronto: false, aquece: 6,
         chegadas: [], obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), montes: (0u32, 0u32), capim: Capim.novo(), beira: Beira.nova(), pombos: Pombos.novos(), vacas: Vacas.novas(), soltos: Soltos.novos(), turnos: Turnos.novo(), det: Detalhe.novo(), tons: Tons.novos(), noite: Noite.nova(), piso: Piso.novo(),
-        e: Entrada { teclas: Vec.filled(TECLAS, false) }, quedas: Quedas.novas(), eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, fixos: [], dirige: .None, carona: .None, embarque: Embarque {}, em_cima: EmCima {}, sobe: 1.0, descendo: false, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
+        e: Entrada { teclas: Vec.filled(TECLAS, false) }, quedas: Quedas.novas(), eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, fixos: [], dirige: .None, carona: .None, esp: Espelhos.nenhum(), embarque: Embarque {}, em_cima: EmCima {}, sobe: 1.0, descendo: false, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
         cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, hora: 19.05, tempo: 0.0, posou: 0.0, foco: 0.0, quadro: 0, farol: false, tranco: 0.0, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], mapinha: [0.0f32; 4], destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
         lamp_x: 1.0e9, lamp_z: 0.0, luzes: [], luzes_praca: [], tabela: Vec.filled(260, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), chao_n: [], chao_buf: placa.Gl.buffer(),
         chamadas: 0, tris: 0,
@@ -844,6 +844,13 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
         j.de_perto[k].vao = vao
         j.de_perto[k].vbo = vbo
         j.de_perto[k].ibo = ibo
+        let (ini, fim) = (MOSTRADOR_DE[k].to_u64(), MOSTRADOR_DE[k + 1].to_u64())
+        let tem = false
+        for q in ini..fim { if MOSTRADORES[q][0] < 3.0 { tem = true } }
+        if tem {
+            j.de_perto[k].t_painel = placa.Gl.textura()
+            placa.Pagina.pede_foto(143, "relogios/${NOMES[k]}.webp", j.de_perto[k].t_painel, placa.SRGBA8)
+        }
         return
     }
     if id >= 500 {
@@ -943,6 +950,7 @@ priv fn Jogo.detalha_motos(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
             placa.Gl.apaga_vao(j.de_perto[k].vao)
             placa.Gl.apaga_buffer(j.de_perto[k].vbo)
             placa.Gl.apaga_buffer(j.de_perto[k].ibo)
+            if j.de_perto[k].t_painel != 0 { placa.Gl.apaga_tex(j.de_perto[k].t_painel) }
             j.de_perto[k] = Carro.vazio()
         }
     }
@@ -1718,6 +1726,7 @@ priv fn camera(mut j: Jogo, dt: f32) {
     j.deita = chega(j.deita, rolo, 4.0, dt)
     if j.la_dentro() {
         de_dentro(mut j, dt)
+        j.vive_cabine(dt)
         return
     }
     j.olhava = 9.0

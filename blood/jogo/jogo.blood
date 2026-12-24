@@ -31,6 +31,8 @@ pub struct Jogo {
     p: Pintor
     modelos: Vec<Modelo>, frota: Vec<Carro>, tem: Vec<bool>, gente: Gente, povo: Povo, corpo: Corpo, copias_gente: Vec<f32>, buf_gente: u32, lotes_gente: Vec<LoteGente>
     fase: u32, fotos: u64, fotos_pedidas: u64, pronto: bool
+    /// quadros desenhados por trás do aviso de abertura: a placa termina de montar cada shader na primeira vez que ele desenha
+    aquece: u32
     chegadas: Vec<Chegada>, obra: Vec<Obrando>, pedidos: u32
     ruas3d: Vec<Rua3d>
     fundo: Peca, fundo_fora: u64
@@ -56,7 +58,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
         m: Mundo.novo(), ruas: Ruas.vazia(), cid: Cidade.nova(), bosque: Bosque.novo(),
         mundo_json: Json { texto: [], nos: [] }, roads: [], surf: [], lista: [], mascara: [], altura_: [],
         p: Pintor.novo(), modelos: [], frota: [], tem: Vec.filled(VEICULOS, false), gente: Gente.nova(), povo: Povo.novo(), corpo: Corpo {}, copias_gente: [], buf_gente: placa.Gl.buffer(), lotes_gente: [],
-         fase: 0, fotos: 0, fotos_pedidas: FOTOS_FIXAS, pronto: false,
+         fase: 0, fotos: 0, fotos_pedidas: FOTOS_FIXAS, pronto: false, aquece: 6,
         chegadas: [], obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(),
         e: Entrada { teclas: Vec.filled(16, false) }, eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, dirige: .None, vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
         cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, hora: 16.4, tempo: 0.0, quadro: 0, farol: false, tranco: 0.0, ceu_visto: 999.0,
@@ -186,7 +188,7 @@ pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
 priv fn mede(j: Jogo, k: u32) -> f64 {
     let (x, y, z) = j.onde_esta()
     match k {
-        0 => if j.pronto { 1.0 } else { 0.0 }
+        0 => if j.pronto && j.aquece == 0 { 1.0 } else { 0.0 }
         1 => j.chamadas.to_f64()
         2 => j.tris.to_f64()
         3 => x.to_f64()
@@ -758,13 +760,17 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
             let noite = Ceu.as(j.hora).noite
             for _ in 0..90u64 { povoa(mut j, true, noite) }
             j.pronto = true
-            placa.Pagina.texto(0, "")
+            if j.aquece == 0 { placa.Pagina.texto(0, "") }
         } else { placa.Pagina.texto(0, "Montando as ruas") }
     }
     if !j.pronto { return }
     if hip(x - j.lamp_x - 128.0, z - j.lamp_z - 128.0) > 28.0 { acende(mut j, x, z) }
     j.p.tamanho(w, h)
     desenha(mut j, w, h)
+    if j.aquece > 0 {
+        j.aquece -= 1
+        if j.aquece == 0 { placa.Pagina.texto(0, "") }
+    }
     painel(j)
 }
 

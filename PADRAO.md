@@ -19,6 +19,7 @@ Mundo aberto de São Ludgero/SC no navegador, em português. Sandbox livre: **se
 ## Só o que aparece
 - `tapado.js` lê, quadro sim, quadro não, a profundidade reduzida do que foi desenhado, e o que está todo atrás dela não é desenhado. Vale sozinho para lotes, terreno e árvores. Coisa nova e parada que não entra em lote pergunta `tapada(cam, x0, y0, z0, x1, y1, z1)` com uma caixa que a contenha inteira, antes de se pôr na cena daquele quadro.
 - Folha com recorte: material com `folha2()` e, junto da malha, `previa(malha)`. O `fc` tem de terminar com o recorte pronto em `diffuseColor.a`. Essa `previa` é a primeira coisa do quadro, antes das paredes, para nada ser pintado atrás da copa.
+- Mexeu em material ou programa? Rode `node tests/webgpu.mjs` antes de juntar: o WebGPU, padrão no Chrome do Mac, recusa coisas que o WebGL aceita (código depois de um `return` solto no `main`, por exemplo). Ao medir com `&gpu`, confira que `gpu` continua no endereço: se um programa falha, a página recarrega sozinha no WebGL.
 - Para comparar: `?medir&par=sem descarte,sem previa,folha depois` alterna cada versão com o jogo normal na mesma rodada e dá a mediana da diferença (`dif`, em ms; se `meio` não cruza o zero, é de verdade). `&cena=bairro noite&em=x,z,ângulo` escolhe o lugar, e `?tapa=0` e `?previa=0` desligam cada um na abertura. Em tela de toque os dois começam desligados até serem medidos no celular; `?tapa=1` e `?previa=1` ligam.
 
 ## Materiais escaneados

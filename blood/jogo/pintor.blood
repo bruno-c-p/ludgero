@@ -36,7 +36,7 @@ pub struct Pintor {
     pub nada: u32, pub grade: u32, pub quadro: u32, pub copias: u32
     pub t_alt: u32, pub t_mata: u32, pub t_foto: u32, pub t_ruido: u32, pub t_lamp: u32, pub t_ceu: [u32; 6]
     pub ceus: [u32; 3], pub env: u32, pub a_env: u32, pub env_rua: u32, pub a_env_rua: u32, pub irr: [u32; 2], pub a_irr: [u32; 2], pub t_rua: u32, pub mat_a: u32, pub mat_b: u32, pub tiras: [u32; 31]
-    pub t_mato: [u32; 2], pub t_retrato: [u32; 2], pub t_pele: u32, pub t_poro: u32, pub fotos_gente: [u32; 30], pub corpos: [u32; 2], pub t_ossos: u32, pub t_praca: u32, pub placas: [u32; 2], pub reta: u32, pub fosca: u32
+    pub t_mato: [u32; 2], pub mato_feito: [bool; 3] = [false, false, false], pub t_retrato: [u32; 2], pub t_pele: u32, pub t_poro: u32, pub fotos_gente: [u32; 30], pub corpos: [u32; 2], pub t_ossos: u32, pub t_praca: u32, pub placas: [u32; 2], pub reta: u32, pub fosca: u32
     pub t_sombra: u32, pub a_sombra: [u32; 3]
     // alvos do tamanho da tela
     pub w: i32, pub h: i32, pub a_ms: u32, pub r_cor: u32, pub r_z: u32, pub a_cor: u32, pub t_cor: u32
@@ -469,28 +469,51 @@ pub fn Pintor.folha(p: Pintor, t: u32) -> u32 needs { placa.Gl, placa.Pagina } {
 }
 
 /// Junta cor e recorte numa textura só, com as versões menores certas na beira. A foto original é solta.
+/// Devolve 0, e guarda a original, se a textura saiu vazia: planta sem folha não se conserta depois.
 priv fn Pintor.recortada(p: Pintor, t: u32, fmt: u32, w: i32, h: i32, cor: bool) -> u32 needs { placa.Gl } {
-    let n = textura_2d(fmt, w, h, if h > 2047 { 12 } else { 11 }, placa.BORDA)
+    let niveis: i32 = if h > 2047 { 12 } else { 11 }
+    let n = textura_2d(fmt, w, h, niveis, placa.BORDA)
     placa.Gl.tex_param(placa.T2, placa.ANISO, 8)
     let a = alvo_de(n)
+    placa.Gl.desliga(placa.PROFUNDIDADE)
+    placa.Gl.desliga(placa.FACES)
+    placa.Gl.desliga(placa.MISTURA)
     placa.Gl.liga_vao(p.nada)
     placa.Gl.usa(p.recorta.p)
     placa.Gl.u4f(p.recorta.uj, if cor { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0)
     placa.Gl.janela(0, 0, w, h)
     placa.Gl.liga_tex(0, placa.T2, t)
     placa.Gl.pontos(placa.TRI, 3)
-    placa.Gl.apaga_alvo(a)
-    placa.Gl.apaga_tex(t)
     placa.Gl.liga_tex(0, placa.T2, n)
     placa.Gl.mips(placa.T2)
-    n
+    // a versão menor é a média da foto inteira
+    placa.Gl.alvo_tex(placa.COR0, n, niveis - 1)
+    let cheia = placa.Gl.ponto_do_alvo() > 0
+    placa.Gl.apaga_alvo(a)
+    placa.Gl.apaga_tex(if cheia { t } else { n })
+    if cheia { n } else { 0 }
 }
 
-/// Folhas e retratos de mato.bin, prontos para desenhar.
-pub fn Pintor.folhagem(mut p: Pintor) needs { placa.Gl, placa.Pagina } {
+/// Folhas e retratos de mato.bin, prontos para desenhar. Devolve falso, e pede a foto outra vez, se alguma veio vazia.
+pub fn Pintor.folhagem(mut p: Pintor) -> bool needs { placa.Gl, placa.Pagina } {
     let menor: i32 = if placa.Pagina.celular() == 1 { 2 } else { 1 }
-    p.t_mato[0] = p.recortada(p.t_mato[0], placa.SRGBA8, 2048 / menor, 2048 / menor, true)
-    for k in 0..2u64 { p.t_retrato[k] = p.recortada(p.t_retrato[k], placa.RGBA8, 1152, 2160, false) }
+    let certo = true
+    for k in 0..3u64 {
+        if p.mato_feito[k] { continue }
+        let velha = if k == 0 { p.t_mato[0] } else { p.t_retrato[k - 1] }
+        let n = if k == 0 { p.recortada(velha, placa.SRGBA8, 2048 / menor, 2048 / menor, true) } else { p.recortada(velha, placa.RGBA8, 1152, 2160, false) }
+        p.mato_feito[k] = n != 0
+        let t = n
+        if n == 0 {
+            certo = false
+            placa.Gl.apaga_tex(velha)
+            t = placa.Gl.textura()
+            let foto: u64 = if k == 0 { 0 } else { k + 1 }
+            placa.Pagina.pede_foto((144 + foto).to_u32(), "mato$foto.webp", t, placa.RGBA8)
+        }
+        if k == 0 { p.t_mato[0] = t } else { p.t_retrato[k - 1] = t }
+    }
+    certo
 }
 
 /// No celular: refaz os alvos quando a tela muda de tamanho.

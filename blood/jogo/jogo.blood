@@ -1221,10 +1221,13 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         for c in j.chegadas { if c.id < 21 { n += 1 } }
         placa.Pagina.texto(0, "Carregando a cidade ${n * 100 / ABERTURA.len()}%")
         if j.abertos < ABERTURA.len() || !j.elenco_aqui() || placa.Pagina.fotos() > 0 { return }
+        if !j.p.folhagem() {
+            placa.Pagina.texto(0, "Carregando as árvores")
+            return
+        }
         assenta_mundo(mut j)
         j.p.prepara()
         for (k, q) in [(0u64, 1u64), (1, 1), (2, 1), (4, 0)] { j.modelos[k].cor[q] = j.p.folha(j.modelos[k].cor[q]) }
-        j.p.folhagem()
         j.fase = 3
         return
     }

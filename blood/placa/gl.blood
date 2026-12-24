@@ -59,6 +59,7 @@ pub extern service Gl {
     fn janela(x: i32, y: i32, w: i32, h: i32) = "gl_janela";
     fn limpa(bits: u32) = "gl_limpa";
     fn elementos(n: i32, off: i32, copias: i32) = "gl_elementos";
+    fn ponto_do_alvo() -> u32 = "gl_ponto_do_alvo";
     fn pontos(modo: u32, n: i32) = "gl_pontos";
 }
 

@@ -84,6 +84,21 @@ pub fn Efeitos.faiscas(mut e: Efeitos, x: f32, y: f32, z: f32, v: f32) {
     }
 }
 
+/// Boca da arma: clarão de um instante e um fio de fumaça.
+pub fn Efeitos.clarao(mut e: Efeitos, x: f32, y: f32, z: f32) {
+    e.solta_grao(Grao { x, y, z, s: 0.5, l: 0.05, c: [1.0, 0.7, 0.3, -1.0] })
+    let g = Grao { x, y, z, vy: 0.6, vx: e.em_volta(0.3), vz: e.em_volta(0.3), s: 0.25, cresce: 1.2, l: 0.7, c: [0.8, 0.8, 0.8, 0.12] }
+    e.solta_grao(g)
+}
+
+/// Pedaços que saltam de onde a bala pegou.
+pub fn Efeitos.lasca(mut e: Efeitos, x: f32, y: f32, z: f32) {
+    for _ in 0..5u64 {
+        let g = Grao { x, y, z, vx: e.em_volta(1.5), vy: e.so.u() * 3.0, vz: e.em_volta(1.5), s: 0.08, cresce: 0.4, l: 0.4, peso: 8.0, c: [0.8, 0.75, 0.7, 0.5] }
+        e.solta_grao(g)
+    }
+}
+
 /// Metal raspando: três pontos na mesma linha, jogados para trás de quem passa.
 pub fn Efeitos.fagulha(mut e: Efeitos, x: f32, y: f32, z: f32, vx: f32, vz: f32) {
     let a = vx * (0.15f32 + e.so.u() * 0.5) + e.em_volta(1.1)
@@ -215,8 +230,8 @@ pub fn Jogo.pinta_efeitos(mut j: Jogo, tg: f32, h: f32) needs { placa.Gl, placa.
         j.tris += n.to_u64() * 2
         placa.Gl.liga_vao(rosto)
     }
-    if j.efeitos.vivos == 0 { return }
     j.efeitos.copias.clear()
+    j.brilhos()
     for i in 0..GRAOS {
         let g = j.efeitos.graos[i]
         if g.l <= 0.0 { continue }
@@ -229,4 +244,19 @@ pub fn Jogo.pinta_efeitos(mut j: Jogo, tg: f32, h: f32) needs { placa.Gl, placa.
     placa.Gl.dados_f(placa.VBO, j.efeitos.copias, placa.MUDA)
     copias_em(j.efeitos.buf, 0)
     j.tri(6, 0, (j.efeitos.copias.len() / 8).to_i32())
+}
+
+/// Halo das luzes pequenas: giroflex e pontas do drone.
+priv fn Jogo.brilhos(mut j: Jogo) {
+    let noite = limita(j.tabela[7] * 1.5, 0.15, 1.0)
+    for i in 0..j.carros.len() {
+        let v = j.carros[i]
+        if !v.sirene || !ve_bola(j.planos, v.x, v.y + 1.5, v.z, 2.0) { continue }
+        let (s, c) = std.f32.sin_cos(v.yaw)
+        let a = std.f32.sin(j.tempo * 13.0) > 0.0
+        let l: f32 = if a { 0.21 } else { -0.21 }
+        let cor: [f32; 3] = if a { [1.0, 0.05, 0.04] } else { [0.08, 0.16, 1.0] }
+        for (tam, forca) in [(1.1f32, 0.10f32), (4.5f32, 0.022f32)] { for q in [v.x + c * l - s * 0.1, v.y + v.bh + FROTA[v.tipo].h + 0.08, v.z - s * l - c * 0.1, tam, cor[0], cor[1], cor[2], 0.0f32 - forca * noite] { j.efeitos.copias.push(q) } }
+    }
+    if j.drone.est != .Guardado && !j.drone.filma() && j.drone.acesa() { for q in [j.drone.x, j.drone.y, j.drone.z, 0.7f32, 0.9f32, 1.0f32, 0.95f32, -0.07f32 * noite] { j.efeitos.copias.push(q) } }
 }

@@ -1,8 +1,10 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
-import { liga as ligaSom } from './som.js?v=bb84490ea786';
+import { liga as ligaSom } from './som.js?v=df04472962de';
 import { compressorDe } from './aperta.js?v=c8a25cd9d5a5';
-const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), diga = (i, s) => { const e = document.getElementById('t' + i); if (e.textContent !== s) e.textContent = s; };
+const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
+// texto na tela; de 40 em diante é marca no corpo da página e de 60 em diante, medida: o resto é com o estilo
+const diga = (i, s) => { if (ditos[i] === s) return; ditos[i] = s; if (i >= 60) document.body.style.setProperty('--m' + i, s); else if (i >= 40) document.body.dataset['m' + i] = s; else document.getElementById('t' + i).textContent = s; };
 const gl = tela.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
 if (!gl) { diga(0, 'Este navegador não abriu a placa de vídeo (WebGL2).'); throw new Error('sem WebGL2'); }
 gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear'); const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
@@ -13,9 +15,9 @@ const poe = o => { const i = livre.pop() ?? O.length; O[i] = o; return i; }, tir
 const u8 = (p, n) => new Uint8Array(e.memory.buffer, p >>> 0, n >>> 0), u32 = (p, n) => new Uint32Array(e.memory.buffer, p >>> 0, n >>> 0), f32 = (p, n) => new Float32Array(e.memory.buffer, p >>> 0, n >>> 0), str = (p, n) => texto.decode(u8(p, n));
 const fila = []; let tarefas = 0; // o que chega da rede espera o quadro terminar: o WebAssembly nunca é chamado no meio de uma chamada dele
 const entrega = (id, b) => fila.push(() => { const p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_chegou(jogo, id, p, b.length); e.blood_free(p, b.length); });
-// somas do jogo.wasm e do detalhe.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
-const VERSAO = 'a36dbfa895ae', DETALHE = '36249002650a';
-const busca = u => fetch(u === 'detalhe.bin' ? u + '?v=' + DETALHE : u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r; });
+// somas do jogo.wasm, do detalhe.bin e do pecinhas.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
+const VERSAO = 'f336bcfaa520', DETALHE = '36249002650a', MIUDOS = '3e5d3189da1e';
+const busca = u => fetch(u === 'detalhe.bin' ? u + '?v=' + DETALHE : u === 'pecinhas.bin' ? u + '?v=' + MIUDOS : u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r; });
 const abre = b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 // foto aberta ocupa 4 bytes por ponto: três por vez, e a próxima só abre depois que uma destas subiu para a placa
 const espera = []; let abertas = 0; const vez = () => { while (abertas < 3 && espera.length) { abertas++; espera.shift()(); } }, naVez = f => new Promise((ok, ruim) => { espera.push(() => f().then(ok, x => { solta(); ruim(x); })); vez(); }), solta = () => { abertas--; vez(); };
@@ -59,11 +61,12 @@ const somaDe = async b => crypto.subtle ? [...new Uint8Array(await crypto.subtle
 const pega = async k => { const r = await fetch(`jogo.wasm?v=${VERSAO}${k ? '.' + k : ''}`, k ? { cache: 'reload' } : {}), b = r.ok ? await r.arrayBuffer() : null; if (b && await somaDe(b) === VERSAO) return b; if (k > 14) { diga(0, 'Saiu uma versão nova. Recarrega a página.'); throw new Error('jogo.wasm não é o desta página'); } diga(0, 'Chegando a versão nova'); await new Promise(ok => setTimeout(ok, 1500)); return pega(k + 1); };
 const w = await WebAssembly.instantiate(await pega(0), { env }); e = w.instance.exports; e.__wasm_call_ctors?.(); jogo = e.jogo_novo(); if (qs.has('q')) e.jogo_qualidade(jogo, +qs.get('q'));
 // ---- teclado, mouse e dedo ----
-const T = { KeyW: 0, ArrowUp: 0, KeyS: 1, ArrowDown: 1, KeyA: 2, ArrowLeft: 2, KeyD: 3, ArrowRight: 3, ShiftLeft: 4, ShiftRight: 4, Space: 5, KeyE: 6, KeyT: 7, KeyF: 8, KeyH: 9, KeyR: 10 };
-const tecla = (c, s) => { if (c in T) { fila.push(() => e.jogo_tecla(jogo, T[c], s)); return true; } };
+const T = { KeyW: 0, ArrowUp: 0, KeyS: 1, ArrowDown: 1, KeyA: 2, ArrowLeft: 2, KeyD: 3, ArrowRight: 3, ShiftLeft: 4, ShiftRight: 4, Space: 5, KeyE: 6, KeyT: 7, KeyF: 8, KeyH: 9, KeyR: 10, Fogo: 11, Mira: 12, KeyQ: 13, KeyZ: 14, Desce: 15, KeyC: 16 };
+const tecla = (c, s) => { if (c === 'KeyQ') tecla('Desce', s); if (c in T) { fila.push(() => e.jogo_tecla(jogo, T[c], s)); return true; } };
 addEventListener('keydown', v => { if (!v.repeat && !v.metaKey && !v.ctrlKey && tecla(v.code, 1)) v.preventDefault(); }); addEventListener('keyup', v => tecla(v.code, 0)); addEventListener('keydown', v => v.code === 'KeyN' && !v.repeat && som?.cala()); addEventListener('blur', () => Object.keys(T).forEach(k => tecla(k, 0)));
 if (celular) document.body.classList.add('dedo');
-tela.addEventListener('click', () => { if (!matchMedia('(pointer:coarse)').matches) tela.requestPointerLock?.(); });
+tela.addEventListener('mousedown', v => { if (matchMedia('(pointer:coarse)').matches) return; if (document.pointerLockElement !== tela) return void tela.requestPointerLock?.(); if (v.button === 0) tecla('Fogo', 1); if (v.button === 2) tecla('Mira', 1); });
+addEventListener('mouseup', v => { if (v.button === 0) tecla('Fogo', 0); if (v.button === 2) tecla('Mira', 0); }); addEventListener('contextmenu', v => v.preventDefault());
 addEventListener('mousemove', v => { if (document.pointerLockElement === tela) fila.push(() => e.jogo_olha(jogo, v.movementX * .0021, v.movementY * .0021)); });
 addEventListener('wheel', v => fila.push(() => e.jogo_aproxima(jogo, Math.sign(v.deltaY) * .1)), { passive: true });
 const D = {}; // metade esquerda anda, metade direita olha

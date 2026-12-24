@@ -30,6 +30,8 @@ pub struct Motorista {
     pub vaga: u32 = 0
     /// quem está no volante: corpo e roupa
     pub gente: u32 = 0
+    /// policiais dentro da viatura
+    pub dentro: u32 = 0
     /// ainda buzinando, em segundos
     pub buzina: f32 = 0.0
     /// na moto, quem vai em cima aparece
@@ -104,8 +106,8 @@ priv fn Motorista.reta(q: Motorista, r: Ruas) -> f32 {
     std.f32.min(std.f32.min(if q.prox != NAO { q.preto } else { 1.0f32 }, if q.feito(r) < 9.0 { q.saiu } else { 1.0f32 }), ax * bx + az * bz)
 }
 
-/// Pé e volante para chegar a (tx, tz) na velocidade `v`.
-priv fn guia(mut c: Carrinho, mut q: Motorista, tx: f32, tz: f32, v: f32, dt: f32) {
+/// Pé e volante para chegar a (tx, tz) na velocidade `v`. `bruto`: pisa fundo e puxa o freio de mão na curva fechada.
+pub fn guia(mut c: Carrinho, mut q: Motorista, tx: f32, tz: f32, v: f32, dt: f32, bruto: bool) {
     let a = volta(std.f32.atan2(tx - c.x, tz - c.z) - c.yaw)
     c.mao = false
     if q.re > 0.0 {
@@ -118,7 +120,8 @@ priv fn guia(mut c: Carrinho, mut q: Motorista, tx: f32, tz: f32, v: f32, dt: f3
     let m: f32 = if modulo(vf) > 18.0 { 0.22 } else { 0.6 }
     c.volante += limita(limita(a * 1.25, 0.0f32 - m, m) - c.volante, -4.0f32 * dt, 4.0 * dt)
     let s = v * (1.0f32 - std.f32.min(0.72, modulo(a) * 0.62))
-    c.pe = if vf < s - 0.5 { 0.62 } else if vf > s + 1.5 { if vf > s + 5.0 || s < 0.5 { -1.0f32 } else { -0.45f32 } } else if s < 0.3 { if modulo(vf) > 0.3 { -0.6f32 } else { 0.0f32 } } else { 0.1 }
+    if bruto && modulo(a) > 1.1 && vf > 10.0 { c.mao = true }
+    c.pe = if vf < s - 0.5 { if bruto { 1.0f32 } else { 0.62f32 } } else if vf > s + 1.5 { if vf > s + 5.0 || s < 0.5 { -1.0f32 } else { -0.45f32 } } else if s < 0.3 { if modulo(vf) > 0.3 { -0.6f32 } else { 0.0f32 } } else { 0.1 }
     if v > 2.0 && modulo(vf) < 0.6 {
         q.emperra += dt
         if q.emperra > 1.6 {
@@ -340,7 +343,7 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
             }
         }
     } else { q.preso = std.f32.max(0.0, q.preso - dt) }
-    guia(mut c, mut q, tx, tz, sp, dt)
+    guia(mut c, mut q, tx, tz, sp, dt, false)
     if sp < 0.4 { q.emperra = 0.0 }
 }
 

@@ -115,8 +115,9 @@ priv fn Jogo.pinta_faixa(mut j: Jogo, q: u64) needs { placa.Gl } {
 /// Desenha a placa do mapinha por cima da imagem pronta.
 pub fn Jogo.carta_na_tela(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
     if !j.carta.pronta { return }
-    let (x, _, z) = j.onde_esta()
-    let mira = j.eu.yaw
+    let (x, z) = j.foco()
+    let voa = j.drone.est == .Voando
+    let mira = if voa { j.drone.yaw } else { j.eu.yaw }
     let quer: f32 = 2.2
     match j.dirige {
         .Some(c) => {
@@ -143,7 +144,14 @@ pub fn Jogo.carta_na_tela(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.P
     // o Fusca do jogador e para onde ele mesmo olha
     let v = j.carros[j.meu]
     placa.Gl.u4f(p.ue, v.x - x, v.z - z, mira, if j.dirige == .Some(j.meu) { 0.0 } else { 1.0 })
-    placa.Gl.u4f(placa.Gl.uniforme(p.p, "uW"), w.to_f32(), h.to_f32(), 0.0, 0.0)
+    // viatura, policial, drone e, com o drone no ar, o próprio jogador
+    let l: Vec<f32> = []
+    let sinal: f32 = if std.f32.sin(j.tempo * 10.0) > 0.0 { 2.0 } else { 3.0 }
+    for v in j.carros { if v.sirene && l.len() < 48 && hip(v.x - x, v.z - z) < 400.0 { for q in [v.x - x, v.z - z, sinal, 7.0] { l.push(q) } } }
+    for p in j.povo.l { if p.pm && p.faz == .Policial && l.len() < 48 { for q in [p.x - x, p.z - z, 1.0, 5.0] { l.push(q) } } }
+    if voa { for q in [j.eu.x - x, j.eu.z - z, 5.0, 7.0] { l.push(q) } } else if j.drone.est == .Voltando { for q in [j.drone.x - x, j.drone.z - z, 4.0, 6.0] { l.push(q) } }
+    placa.Gl.u4f(placa.Gl.uniforme(p.p, "uW"), w.to_f32(), h.to_f32(), if j.pol.estrelas == 0 { 0.0 } else if std.f32.sin(j.tempo * 9.0) < 0.0 { 2.0 } else { 1.0 }, (l.len() / 4).to_f32())
+    if l.len() > 0 { placa.Gl.uv4(placa.Gl.uniforme(p.p, "uI"), l) }
     placa.Gl.liga_tex(0, placa.T2, j.carta.t[k])
     placa.Gl.liga_vao(j.p.nada)
     placa.Gl.pontos(placa.TRI, 6)

@@ -19,6 +19,9 @@ O navegador só deixa o WebAssembly chegar na placa de vídeo, na rede e no tecl
 | `jogo/fisica.blood`, `frota.blood` | veículos e pessoa a pé |
 | `jogo/efeitos.blood` | chuva, chão molhado, raio, fumaça, poeira, faísca e marca de pneu |
 | `jogo/carta.blood` | o mapinha do canto e o nome da rua |
+| `jogo/policia.blood` | crime, estrelas, viaturas, policiais, soco, pistola, saúde e acordar depois |
+| `jogo/rota.blood` | caminho mais curto pelas ruas, usado pelas viaturas |
+| `jogo/drone.blood` | soltar, voar, voltar para a mão e as poses dos braços |
 | `jogo/relato.blood` | o que a página precisa saber para tocar o som (`game/blood/som.js` usa os sons do jogo atual) |
 | `jogo/motos.blood` | deitar, empinar, cair e o corpo de quem pilota |
 | `jogo/transito.blood`, `vida.blood`, `povo.blood`, `gente.blood` | trânsito, carros parados e pessoas |
@@ -43,4 +46,4 @@ O `jogo.wasm` fica no repositório para o jogo publicar sem etapa de build. Com 
 
 ## Falta
 
-Bicicleta comum, garupa, subir e descer da moto com calma (hoje é na hora), PARE pintado no chão, interior da igreja, polícia, drone, mapa grande com nomes e rota, câmera de dentro do carro e salas. Os carros ainda andam sem motorista à vista e não amassam.
+Bicicleta comum, garupa, subir e descer da moto com calma (hoje é na hora), PARE pintado no chão, interior da igreja, chapéu e óculos nas pessoas, mapa grande com nomes e rota, câmera de dentro do carro e salas. Os carros ainda andam sem motorista à vista e não amassam: tiro na lataria só solta lasca.

@@ -21,14 +21,14 @@ pub fn Prog.novo(vs: [str], fs: [str]) -> Prog needs { placa.Gl } {
 pub const SOMBRA_LADO: i32 = 2048
 
 pub struct Pintor {
-    pub cidade: Prog, pub peca: Prog, pub chao: Prog, pub modelo: Prog, pub cartaz: Prog, pub carro: Prog, pub ceu: Prog
-    pub ambiente: Prog, pub junta: Prog, pub corta: Prog, pub desce: Prog, pub final_: Prog, pub foto: Prog
+    pub cidade: Prog, pub peca: Prog, pub chao: Prog, pub modelo: Prog, pub mato: Prog, pub sombra_mato: Prog, pub retrato: Prog, pub recorta: Prog, pub carro: Prog, pub ceu: Prog
+    pub ambiente: Prog, pub junta: Prog, pub corta: Prog, pub desce: Prog, pub final_: Prog
     pub sombra: Prog, pub sombra_modelo: Prog, pub gente: Prog, pub sombra_gente: Prog, pub copia: Prog
     pub risco: Prog, pub grao: Prog, pub chuva: Prog, pub nave: Prog, pub pingo: Prog, pub carta: Prog
     pub nada: u32, pub grade: u32, pub quadro: u32, pub copias: u32
     pub t_alt: u32, pub t_mata: u32, pub t_foto: u32, pub t_ruido: u32, pub t_lamp: u32, pub t_ceu: [u32; 6]
-    pub ceus: [u32; 3], pub env: u32, pub a_env: u32, pub mat_a: u32, pub mat_b: u32, pub tiras: [u32; 14]
-    pub t_cartaz: u32, pub t_pele: u32, pub t_poro: u32, pub fotos_gente: [u32; 30], pub corpos: [u32; 2], pub t_ossos: u32, pub t_praca: u32, pub placas: [u32; 2], pub reta: u32, pub fosca: u32
+    pub ceus: [u32; 3], pub env: u32, pub a_env: u32, pub mat_a: u32, pub mat_b: u32, pub tiras: [u32; 16]
+    pub t_mato: [u32; 2], pub t_retrato: [u32; 2], pub t_pele: u32, pub t_poro: u32, pub fotos_gente: [u32; 30], pub corpos: [u32; 2], pub t_ossos: u32, pub t_praca: u32, pub placas: [u32; 2], pub reta: u32, pub fosca: u32
     pub t_sombra: u32, pub a_sombra: [u32; 3]
     // alvos do tamanho da tela
     pub w: i32, pub h: i32, pub a_ms: u32, pub r_cor: u32, pub r_z: u32, pub a_cor: u32, pub t_cor: u32
@@ -36,7 +36,9 @@ pub struct Pintor {
     pub n: u32
 }
 
-const TIRAS: [u32; 14] = [8, 10, 24, 0, 23, 30, 11, 27, 14, 15, 16, 21, 1, 13]
+/// Quais materiais do jogo entram na pilha, na ordem em que os programas os chamam.
+const PILHA: u64 = 16
+const TIRAS: [u32; 16] = [8, 10, 24, 0, 23, 30, 11, 27, 14, 15, 16, 21, 1, 13, 25, 26]
 const CEUS: [str; 3] = ["dia", "tarde", "poente"]
 
 /// Textura vazia de um nível, com filtro suave.
@@ -106,8 +108,11 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         cidade: Prog.novo([VS_CIDADE], [LUZES, MATERIAIS, FS_CIDADE]),
         peca: Prog.novo(["#define PECA\n", VS_CIDADE], [LUZES, MATERIAIS, FS_CIDADE]),
         chao: Prog.novo([VS_CHAO], [LUZES, MATERIAIS, FS_CHAO]),
-        modelo: Prog.novo([VS_MODELO], [LUZES, MATERIAIS, FS_MODELO]),
-        cartaz: Prog.novo([VS_CARTAZ], [LUZES, FS_CARTAZ]),
+        modelo: Prog.novo([VS_MODELO], [LUZES, MATERIAIS, FOLHA, FS_MODELO]),
+        mato: Prog.novo([VS_MATO], [LUZES, MATERIAIS, FOLHA, FS_MATO]),
+        sombra_mato: Prog.novo([sombra_mod.clone(), VS_MATO], [FS_SOMBRA_MATO]),
+        retrato: Prog.novo([VS_RETRATO], [LUZES, FOLHA, FS_RETRATO]),
+        recorta: Prog.novo([tela.clone()], [FS_RECORTA]),
         carro: Prog.novo([VS_CARRO], [LUZES, FS_CARRO]),
         ceu: Prog.novo([tela_fundo], [CEU]),
         ambiente: Prog.novo([tela.clone()], ["#define AMB\n", CEU]),
@@ -115,7 +120,6 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         corta: Prog.novo([tela.clone()], [FS_CORTA]),
         desce: Prog.novo([tela.clone()], [FS_DESCE]),
         final_: Prog.novo([tela.clone()], [FS_FINAL]),
-        foto: Prog.novo([VS_FOTO], [FS_FOTO]),
         sombra: Prog.novo([VS_SOMBRA], [FS_NADA]),
         sombra_modelo: Prog.novo([sombra_mod.clone(), VS_MODELO], [FS_SOMBRA]),
         gente: Prog.novo([VS_GENTE], [LUZES, MATERIAIS, FS_GENTE]),
@@ -128,8 +132,8 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         pingo: Prog.novo([VS_PINGO], [FS_PINGO]),
         carta: Prog.novo([VS_CARTA], [FS_CARTA]),
         nada: placa.Gl.vao(), grade: 0, quadro: 0, copias: placa.Gl.buffer(),
-        t_alt: 0, t_mata: 0, t_foto: 0, t_ruido: 0, t_lamp: 0, t_ceu: [0u32; 6], ceus: [0u32; 3], env: 0, a_env: 0, mat_a: 0, mat_b: 0, tiras: [0u32; 14],
-        t_cartaz: 0, t_pele: 0, t_poro: 0, fotos_gente: [0u32; 30], corpos: [0u32; 2], t_ossos: 0, t_praca: 0, placas: [0u32; 2], reta: 0, fosca: 0, t_sombra: 0, a_sombra: [0u32; 3],
+        t_alt: 0, t_mata: 0, t_foto: 0, t_ruido: 0, t_lamp: 0, t_ceu: [0u32; 6], ceus: [0u32; 3], env: 0, a_env: 0, mat_a: 0, mat_b: 0, tiras: [0u32; 16],
+        t_mato: [0u32; 2], t_retrato: [0u32; 2], t_pele: 0, t_poro: 0, fotos_gente: [0u32; 30], corpos: [0u32; 2], t_ossos: 0, t_praca: 0, placas: [0u32; 2], reta: 0, fosca: 0, t_sombra: 0, a_sombra: [0u32; 3],
         w: 0, h: 0, a_ms: 0, r_cor: 0, r_z: 0, a_cor: 0, t_cor: 0, a_brilho: [0u32; 4], t_brilho: [0u32; 4], n: 0,
     }
     p.malhas_fixas()
@@ -166,7 +170,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         placa.Pagina.pede_foto((100 + k * 2).to_u32(), "../ceu/${CEUS[k]}.webp", p.t_ceu[k * 2], placa.RGBA8)
         placa.Pagina.pede_foto((101 + k * 2).to_u32(), "../ceu/${CEUS[k]}_g.webp", p.t_ceu[k * 2 + 1], placa.RGBA8)
     }
-    for k in 0..14u64 {
+    for k in 0..PILHA {
         p.tiras[k] = placa.Gl.textura()
         let n = TIRAS[k]
         let zero = if n < 10 { "0" } else { "" }
@@ -177,6 +181,10 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         p.placas[k] = placa.Gl.textura()
         placa.Pagina.pede_foto((141 + k).to_u32(), "placas$k.webp", p.placas[k], placa.SRGBA8)
     }
+    // folhas (cor e relevo) e retratos das árvores (cor e relevo)
+    p.t_mato = [placa.Gl.textura(), placa.Gl.textura()]
+    p.t_retrato = [placa.Gl.textura(), placa.Gl.textura()]
+    for k in 0..4u64 { placa.Pagina.pede_foto((144 + k).to_u32(), "mato$k.webp", if k < 2 { p.t_mato[k] } else { p.t_retrato[k - 2] }, placa.RGBA8) }
     p.t_foto = placa.Gl.textura()
     placa.Pagina.pede_foto(140, "../data/ground.jpg", p.t_foto, placa.RGBA8)
     // ossos e roupa de cada pessoa, uma por linha
@@ -378,13 +386,13 @@ pub fn Pintor.prepara(mut p: Pintor) needs { placa.Gl } {
     for q in 0..2u64 {
         let t = placa.Gl.textura()
         placa.Gl.liga_tex(0, placa.T2A, t)
-        placa.Gl.guarda_3d(placa.T2A, 10, if q == 0 { placa.SRGBA8 } else { placa.RGBA8 }, 512, 512, 14)
+        placa.Gl.guarda_3d(placa.T2A, 10, if q == 0 { placa.SRGBA8 } else { placa.RGBA8 }, 512, 512, PILHA.to_i32())
         placa.Gl.tex_param(placa.T2A, placa.MIN, placa.TRILINEAR)
         placa.Gl.tex_param(placa.T2A, placa.MAG, placa.LINEAR)
         placa.Gl.tex_param(placa.T2A, placa.ANISO, 8)
         let a = placa.Gl.alvo()
         placa.Gl.u4f(p.corta.uj, q.to_f32(), 0.0, 0.0, 0.0)
-        for k in 0..14u64 {
+        for k in 0..PILHA {
             placa.Gl.liga_alvo(placa.ALVO, a)
             placa.Gl.alvo_camada(placa.COR0, t, k.to_i32())
             placa.Gl.liga_tex(0, placa.T2, p.tiras[k])
@@ -395,7 +403,7 @@ pub fn Pintor.prepara(mut p: Pintor) needs { placa.Gl } {
         placa.Gl.mips(placa.T2A)
         if q == 0 { p.mat_a = t } else { p.mat_b = t }
     }
-    for k in 0..14u64 { placa.Gl.apaga_tex(p.tiras[k]) }
+    for k in 0..PILHA { placa.Gl.apaga_tex(p.tiras[k]) }
     placa.Gl.liga_vao(0)
 }
 
@@ -416,6 +424,31 @@ pub fn Pintor.folha(p: Pintor, t: u32) -> u32 needs { placa.Gl, placa.Pagina } {
     placa.Gl.liga_tex(0, placa.T2, n)
     placa.Gl.mips(placa.T2)
     n
+}
+
+/// Junta cor e recorte numa textura só, com as versões menores certas na beira. A foto original é solta.
+priv fn Pintor.recortada(p: Pintor, t: u32, fmt: u32, w: i32, h: i32, cor: bool) -> u32 needs { placa.Gl } {
+    let n = textura_2d(fmt, w, h, if h > 2047 { 12 } else { 11 }, placa.BORDA)
+    placa.Gl.tex_param(placa.T2, placa.ANISO, 8)
+    let a = alvo_de(n)
+    placa.Gl.liga_vao(p.nada)
+    placa.Gl.usa(p.recorta.p)
+    placa.Gl.u4f(p.recorta.uj, if cor { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0)
+    placa.Gl.janela(0, 0, w, h)
+    placa.Gl.liga_tex(0, placa.T2, t)
+    placa.Gl.pontos(placa.TRI, 3)
+    placa.Gl.apaga_alvo(a)
+    placa.Gl.apaga_tex(t)
+    placa.Gl.liga_tex(0, placa.T2, n)
+    placa.Gl.mips(placa.T2)
+    n
+}
+
+/// Folhas e retratos de mato.bin, prontos para desenhar.
+pub fn Pintor.folhagem(mut p: Pintor) needs { placa.Gl, placa.Pagina } {
+    let menor: i32 = if placa.Pagina.celular() == 1 { 2 } else { 1 }
+    p.t_mato[0] = p.recortada(p.t_mato[0], placa.SRGBA8, 2048 / menor, 2048 / menor, true)
+    for k in 0..2u64 { p.t_retrato[k] = p.recortada(p.t_retrato[k], placa.RGBA8, 1152, 2160, false) }
 }
 
 /// Refaz os alvos quando a tela muda de tamanho.

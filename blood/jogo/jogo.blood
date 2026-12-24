@@ -32,12 +32,12 @@ pub const DRONE: u64 = 14
 pub const DESCE: u64 = 15
 pub const CAMERA: u64 = 16
 const TECLAS: u64 = 20
-const ARQUIVOS: u32 = 17
+const ARQUIVOS: u32 = 18
 
-const FOTOS_FIXAS: u64 = 53
+const FOTOS_FIXAS: u64 = 59
 
 pub struct Jogo {
-    m: Mundo, ruas: Ruas, cid: Cidade, bosque: Bosque
+    m: Mundo, ruas: Ruas, cid: Cidade, bosque: Bosque, alto_jeriva: f32
     mundo_json: Json, roads: Vec<u8>, surf: Vec<u8>, lista: Vec<u8>, mascara: Vec<u8>, altura_: Vec<u8>
     p: Pintor
     modelos: Vec<Modelo>, frota: Vec<Carro>, de_perto: Vec<Carro>, capacete: Peca, miudos: Carro, relogio: u32
@@ -79,7 +79,7 @@ pub struct Jogo {
 @export("jogo_novo")
 pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
     let j = Jogo {
-        m: Mundo.novo(), ruas: Ruas.vazia(), cid: Cidade.nova(), bosque: Bosque.novo(),
+        m: Mundo.novo(), ruas: Ruas.vazia(), cid: Cidade.nova(), bosque: Bosque.novo(), alto_jeriva: 1.0,
         mundo_json: Json { texto: [], nos: [] }, roads: [], surf: [], lista: [], mascara: [], altura_: [],
         p: Pintor.novo(), modelos: [], frota: [], de_perto: [], capacete: Peca.vazia(), miudos: Carro.vazio(), relogio: 0, dentro: false, olhava: 9.0, cabeca: [0.0f32; 3], cabeca_v: [0.0f32; 3], vf_antes: 0.0, ponteiros: [0.0f32; 4], nave: (0, 0), pol: Policia.nova(), sala: Sala.nova(), av: 6, drone: Drone {}, bateu_crime: -9.0, tem: Vec.filled(VEICULOS, false), gente: Gente.nova(), povo: Povo.novo(), corpo: Corpo {}, copias_gente: [], buf_gente: placa.Gl.buffer(), lotes_gente: [],
          fase: 0, fotos: 0, fotos_pedidas: FOTOS_FIXAS, pronto: false, aquece: 6,
@@ -106,6 +106,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
     placa.Pagina.pede(14, "detalhe.bin")
     placa.Pagina.pede(16, "pecinhas.bin")
     placa.Pagina.pede(17, "nave.bin")
+    placa.Pagina.pede(18, "mato.bin")
     placa.Pagina.pede_pontos(6, "../data/mask.webp")
     std.hot.box_new(move j)
 }
@@ -621,6 +622,7 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
         10 => poe_modelo(mut j, 3, aberto(d), 260)
         11 => poe_modelo(mut j, 4, aberto(d), 280)
         14 => j.det.le(move d)
+        18 => j.bosque.le(d)
         16 => {
             let (c, f) = le_pecinhas(d)
             let (vao, _, _) = sobe(f, .Material)
@@ -689,8 +691,19 @@ priv fn Jogo.poe_carro(mut j: Jogo, k: u64, d: Vec<u8>) needs { placa.Gl } {
     j.tem[k] = true
 }
 
+/// Altura da árvore no arquivo, pela malha de perto.
+priv fn topo_de(m: Modelo, f: Malha) -> f32 {
+    let y: f32 = 0.1
+    for q in m.partes {
+        if q.nome != "perto_casca" && q.nome != "perto_folha" { continue }
+        for k in q.ini.to_u64()..(q.ini + q.n).to_u64() { y = std.f32.max(y, f.y(f.i[k])) }
+    }
+    y
+}
+
 priv fn poe_modelo(mut j: Jogo, k: u64, d: Vec<u8>, foto: u32) needs { placa.Gl, placa.Pagina } {
     let (m, f) = le_glb(d, foto)
+    if k == 2 { j.alto_jeriva = topo_de(m, f) }
     j.fotos_pedidas += if k == 3 { 9 } else if k >= 4 { 3 } else { 6 }
     let (vao, _, _) = sobe(f, .Textura)
     j.modelos[k] = m
@@ -703,7 +716,10 @@ priv fn assenta_mundo(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     j.altura_ = []
     let pisos = std.mem.take(mut j.surf)
     try { abre_aos_pedacos(pisos, 8192 * 16) { _, d => j.m.fita(d) }? } catch { _ => placa.Pagina.texto(9, "mapa de pisos com defeito") }
-    for i in 0..1024u64 * 1024 { j.m.mata.push(j.mascara[i * 4]) }
+    for i in 0..1024u64 * 1024 {
+        j.m.mata.push(j.mascara[i * 4])
+        j.m.terra.push(j.mascara[i * 4 + 1])
+    }
     j.p.mata(j.mascara)
     j.mascara = []
     j.ruas = Ruas.le(mut j.m, j.mundo_json)
@@ -721,9 +737,9 @@ priv fn assenta_mundo(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     j.fundo = Peca { vao, vbo, ibo, fase: .Pronta, ..Peca.vazia() }
     j.cid.fundo = Malha.nova()
     serra(mut j, l)
-    for (x, z, tipo, k) in ARVORES { j.cid.plantas.push(Planta { x, y: j.m.altura(x, z), z, k, giro: 0.0, tipo }) }
-    j.det.finca(mut j.cid, j.modelos[5], mut j.luzes_praca)
-    j.bosque.planta(j.cid.plantas)
+    j.bosque.liga_modelos(j.modelos, j.alto_jeriva)
+    j.det.finca(mut j.cid, mut j.bosque, j.modelos[5], mut j.luzes_praca)
+    j.bosque.troncos(mut j.cid.paredes)
     // Igreja Matriz
     let (si, co) = std.f32.sin_cos(2.37142)
     for (x0, x1, z0, z1, base, topo) in IGREJA {
@@ -820,56 +836,6 @@ priv fn guarda_fusca(mut j: Jogo) {
     v.assenta(j.m, j.cid.paredes)
     j.carros.push(v)
     j.mots.push(Motorista {})
-}
-
-/// Fotografa cada espécie de lado e monta a folha de cartazes.
-priv fn cartazes(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
-    for (k, q) in [(0u64, 1u64), (1, 1), (2, 1), (4, 0)] { j.modelos[k].cor[q] = j.p.folha(j.modelos[k].cor[q]) }
-    let nomes: [(str, u64); 12] = [("", 1), ("", 2), ("ligustro_", 0), ("platano_", 0), ("figueira_", 0), ("extremosa_", 0), ("", 9), ("azaleia", 4), ("buxinho", 4), ("agapanto", 4), ("estrelitzia", 4), ("estrelitzia", 4)]
-    for (nome, k) in nomes {
-        for nivel in ["perto", "medio", "longe"] {
-            let mu = Muda { modelo: NAO, casca: NAO, folha: NAO }
-            if k < 9 {
-                mu.modelo = k
-                if k == 4 {
-                    mu.folha = j.modelos[4].acha("${nome}_$nivel")
-                    if mu.folha == NAO { mu.folha = j.modelos[4].acha("${nome}_medio") }
-                } else {
-                    mu.casca = j.modelos[k].acha("$nome${nivel}_casca")
-                    mu.folha = j.modelos[k].acha("$nome${nivel}_folha")
-                }
-            }
-            j.bosque.mudas.push(mu)
-        }
-    }
-    j.p.t_cartaz = textura_2d(placa.RGBA8, 2048, 256, 7, placa.BORDA)
-    let a = placa.Gl.alvo()
-    placa.Gl.liga_alvo(placa.ALVO, a)
-    placa.Gl.alvo_tex(placa.COR0, j.p.t_cartaz, 0)
-    let z = placa.Gl.alvo_amostras(placa.FUNDO, 0, placa.Z24, 2048, 256)
-    placa.Gl.limpa(0x4100)
-    placa.Gl.usa(j.p.foto.p)
-    placa.Gl.liga(placa.PROFUNDIDADE)
-    placa.Gl.compara(0x0203)
-    placa.Gl.escreve_z(1)
-    placa.Gl.desliga(placa.FACES)
-    for t in 0..6u64 {
-        let mu = j.bosque.mudas[t * 3 + 1]
-        let mo = j.modelos[mu.modelo]
-        placa.Gl.janela((t * 256).to_i32(), 0, 256, 256)
-        placa.Gl.liga_vao(mo.vao)
-        for (parte, tex, corte, ganho) in [(mu.casca, mo.cor[0], 0.0f32, 1.0f32), (mu.folha, mo.cor[1], 0.45f32, 1.25f32)] {
-            if parte == NAO { continue }
-            placa.Gl.liga_tex(0, placa.T2, tex)
-            placa.Gl.u4f(j.p.foto.uj, corte, ganho, 1.0, MEIO_CARTAZ)
-            placa.Gl.elementos(mo.partes[parte].n.to_i32(), (mo.partes[parte].ini * 4).to_i32(), 1)
-        }
-    }
-    placa.Gl.liga_vao(0)
-    placa.Gl.apaga_alvo(a)
-    placa.Gl.apaga_amostras(z)
-    placa.Gl.liga_tex(0, placa.T2, j.p.t_cartaz)
-    placa.Gl.mips(placa.T2)
 }
 
 /// Pede as quadras que faltam e solta as que ficaram para trás.
@@ -1011,7 +977,8 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         if n < ARQUIVOS || j.fotos < j.fotos_pedidas || !j.elenco_aqui() { return }
         assenta_mundo(mut j)
         j.p.prepara()
-        cartazes(mut j)
+        for (k, q) in [(0u64, 1u64), (1, 1), (2, 1), (4, 0)] { j.modelos[k].cor[q] = j.p.folha(j.modelos[k].cor[q]) }
+        j.p.folhagem()
         j.fase = 3
         return
     }
@@ -1032,18 +999,19 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     traz(mut j)
     if j.quadro % 12 == 0 {
         j.detalha_motos()
+        j.bosque.enraiza(mut j.cid.paredes, x, z)
         if j.sala.on { for c in j.carros { if c.longe > 0 { j.pede_carro(c.tipo) } } }
     }
     let t0 = placa.Pagina.agora()
     if j.pronto {
         recebe(mut j, 3.0)
         j.det.traz(x, z, 1)
-        if j.quadro % 3 == 0 && placa.Pagina.agora() - t0 < 2.0 && !calca(mut j, ALCANCE_RUA) { j.bosque.semeia(j.m, x, z, j.quadro) }
+        if j.quadro % 3 == 0 && placa.Pagina.agora() - t0 < 2.0 && !calca(mut j, ALCANCE_RUA) { j.bosque.semeia(j.m, x, z) }
     } else {
         recebe(mut j, 120.0)
         let falta = calca(mut j, 420.0)
         while placa.Pagina.agora() - t0 < 250.0 && falta { falta = calca(mut j, 420.0) }
-        while placa.Pagina.agora() - t0 < 300.0 && j.bosque.semeia(j.m, x, z, j.quadro) {}
+        while placa.Pagina.agora() - t0 < 300.0 && j.bosque.semeia(j.m, x, z) {}
         let detalhe = j.det.traz(x, z, 24)
         if !falta && !detalhe && j.obra.len() == 0 && j.pedidos == 0 && j.chegadas.len() == 0 {
             // povoa o lugar antes de o jogador ver

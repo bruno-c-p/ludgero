@@ -283,12 +283,11 @@ priv fn Jogo.anda_drone(mut j: Jogo, mut d: Drone, dt: f32) -> f32 {
     bateu
 }
 
-/// As mãos do jogador neste quadro: comando do drone, arma apontada, soco ou rendido. Em metros, no espaço dele: x para a
+/// As mãos do jogador neste quadro: comando do drone ou rendido. Soco e mira são de atleta.blood. Em metros, no espaço dele: x para a
 /// esquerda, y para cima, z para a frente.
 pub fn Jogo.maos(mut j: Jogo, dt: f32) {
     let c = j.corpo
     let d = j.drone
-    let mira = j.pol.arma && (j.e.teclas[MIRA] || j.pol.tiro < 0.6)
     let nada: [f32; 3] = [0.0f32; 3]
     if j.pol.fim > 0.0 && j.pol.motivo == PRESO {
         c.leva([0.30, 1.86, 0.10], [-0.30, 1.86, 0.10], true, true, 0.0, 0.1, 9.0, dt)
@@ -298,19 +297,7 @@ pub fn Jogo.maos(mut j: Jogo, dt: f32) {
         c.leva([0.093, 1.10, 0.315], [-0.093, 1.10, 0.315], true, true, 0.30, 0.45, 7.5, dt)
     } else if d.est == .NaMao || (d.est == .Voltando && j.longe_do_drone() < 4.5 && j.em() == .None && d.y < j.eu.y + 6.0) {
         if d.est == .NaMao && d.t > 0.45 { c.leva(nada, [-0.14, 1.06, 0.34], false, true, 0.2, 0.45, 7.5, dt) } else { c.leva(nada, [-0.26, 1.90, 0.35], false, true, -0.2, 0.1, 7.5, dt) }
-    } else if j.pol.soco < 0.3 {
-        // um braço vai, o outro guarda o rosto
-        let k = std.f32.sin(limita(j.pol.soco / 0.3, 0.0, 1.0) * 3.14159265)
-        let vai: [f32; 3] = [0.03, 1.43, 0.22f32 + 0.46 * k]
-        let fica: [f32; 3] = [0.10, 1.36, 0.24]
-        if j.pol.canhota { c.leva(vai, [-0.10, fica[1], fica[2]], true, true, 0.05, 1.0, 28.0, dt) } else { c.leva(fica, [-0.03, vai[1], vai[2]], true, true, 0.05, 1.0, 28.0, dt) }
-    } else if mira {
-        let a = limita(j.e.pitch, -0.9, 0.7)
-        let (s, co) = std.f32.sin_cos(a)
-        // o coice sobe a arma um pouco
-        let coice = std.f32.max(0.0, 1.0f32 - j.pol.tiro * 7.0) * 0.06
-        c.leva([-0.02, 1.38f32 + s * 0.46 + coice, 0.46f32 * co], [-0.09, 1.42f32 + s * 0.52 + coice, 0.52f32 * co], true, true, 0.0f32 - a * 0.4, 0.8, 16.0, dt)
-    } else { c.leva(nada, nada, false, false, 0.0, if j.pol.arma { 0.8 } else { 0.0 }, 8.0, dt) }
+    } else { c.leva(nada, nada, false, false, 0.0, if j.pol.arma && !j.apontando() { 0.8 } else { 0.0 }, 8.0, dt) }
     j.corpo = c
 }
 

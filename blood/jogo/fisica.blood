@@ -584,20 +584,56 @@ pub struct Pessoa {
     pub x: f32 = 0.0, pub y: f32 = 0.0, pub z: f32 = 0.0, pub yaw: f32 = 0.0
     pub vx: f32 = 0.0, pub vy: f32 = 0.0, pub vz: f32 = 0.0
     pub no_ar: bool = false
+    /// a pé, a rapidez que as pernas pedem; dentro da água fundo o bastante para nadar
+    pub vs: f32 = 0.0, pub nada: bool = false
+    /// o que a câmera ainda não subiu ou desceu do último degrau
+    pub folga: f32 = 0.0
     /// tempo do passo parado e do passo andando
     pub ta: f32 = 0.0, pub tb: f32 = 0.0
 }
 
-/// `mx`, `mz`: para onde quer ir, no mundo, já com a força de 0 a 1.
-pub fn Pessoa.anda(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: f32, mz: f32, ritmo: f32, pula: bool, dt: f32, mut perto: Vec<u32>) {
+/// O corpo vira primeiro e a velocidade segue para onde ele aponta: curva em vez de escorregar de lado. Arranca, embala e freia com peso.
+priv fn Pessoa.guia(mut p: Pessoa, dx: f32, dz: f32, sp: f32, dt: f32) {
+    let v = hip(p.vx, p.vz)
+    if p.no_ar {
+        p.vs = v
+        p.vx = chega(p.vx, dx * sp, 1.6, dt)
+        p.vz = chega(p.vz, dz * sp, 1.6, dt)
+        if sp > 0.1 { p.yaw = volta(p.yaw + volta(std.f32.atan2(dx, dz) - p.yaw) * (1.0f32 - std.f32.exp(-3.0f32 * dt))) }
+        return
+    }
+    let alvo: f32 = 0.0
+    if sp > 0.1 {
+        let d = volta(std.f32.atan2(dx, dz) - p.yaw)
+        let g = mistura(14.0, 7.0, limita(v / 7.4, 0.0, 1.0))
+        p.yaw = volta(p.yaw + limita(d * 13.0, 0.0f32 - g, g) * dt)
+        alvo = sp * limita((std.f32.cos(d) + 0.3) / 1.25, 0.12, 1.0)
+    }
+    let s = std.f32.min(p.vs, v + 1.6)
+    let a: f32 = if s < alvo { if s < 3.0 { 17.0 } else { 7.5 } } else { 19.0 }
+    s += limita(alvo - s, a * dt * -1.0, a * dt)
+    p.vs = s
+    let (sy, cy) = std.f32.sin_cos(p.yaw)
+    p.vx = chega(p.vx, sy * s, 17.0, dt)
+    p.vz = chega(p.vz, cy * s, 17.0, dt)
+}
+
+/// `mx`, `mz`: para onde quer ir, no mundo, já com a força de 0 a 1. `mira`: anda para qualquer lado sem virar o corpo.
+pub fn Pessoa.anda(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: f32, mz: f32, ritmo: f32, mira: bool, pula: bool, dt: f32, mut perto: Vec<u32>) {
     // no fundo do rio nada: a água segura no peito
-    let boia: f32 = if m.piso(p.x, p.z) == 6 { m.agua(p.x, p.z) - 1.3 } else { -9999.0 }
-    let nada = m.pisa(p.x, p.z, p.y + 0.6) < boia && p.y < boia + 0.4
+    let tona: f32 = if m.piso(p.x, p.z) == 6 { m.agua(p.x, p.z) } else { -9999.0 }
+    let nada = m.pisa(p.x, p.z, p.y + 0.6) + 1.15 < tona && p.y < tona - 0.9
+    p.nada = nada
     let v: f32 = if nada { std.f32.min(ritmo, if ritmo > 5.0 { 2.9f32 } else { 1.9f32 }) } else { ritmo }
-    let k: f32 = if p.no_ar { 1.5 } else { 11.0 }
-    p.vx = chega(p.vx, mx * v, k, dt)
-    p.vz = chega(p.vz, mz * v, k, dt)
-    if hip(mx, mz) > 0.1 { p.yaw = volta(p.yaw + volta(std.f32.atan2(mx, mz) - p.yaw) * (1.0f32 - std.f32.exp(-11.0f32 * dt))) }
+    let l = hip(mx, mz)
+    let anda = l > 0.1
+    if nada || (mira && !p.no_ar) {
+        let k: f32 = if nada { 5.0 } else { 9.0 }
+        p.vx = chega(p.vx, if anda { mx * v } else { 0.0 }, k, dt)
+        p.vz = chega(p.vz, if anda { mz * v } else { 0.0 }, k, dt)
+        p.vs = hip(p.vx, p.vz)
+        if nada && anda { p.yaw = volta(p.yaw + volta(std.f32.atan2(mx, mz) - p.yaw) * (1.0f32 - std.f32.exp(-5.0f32 * dt))) }
+    } else { p.guia(if anda { mx / l } else { 0.0 }, if anda { mz / l } else { 0.0 }, if anda { v } else { 0.0 }, dt) }
     p.x += p.vx * dt
     p.z += p.vz * dt
     w.perto(p.x, p.z, 1.0, mut perto)
@@ -618,8 +654,14 @@ pub fn Pessoa.anda(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: 
         let s = w.l[id.to_u64()]
         if s.topo > h && s.topo < p.y + 0.4 && s.empurra(p.x, p.z, 0.05).2 > 0.0 { h = s.topo }
     }
-    if nada { h = std.f32.max(h, boia) }
-    if !p.no_ar && pula && !nada {
+    p.folga *= std.f32.exp(-18.0f32 * dt)
+    if nada {
+        p.no_ar = false
+        p.vy = 0.0
+        p.y = std.f32.max(h, chega(p.y, tona - 1.42, 6.0, dt))
+        return
+    }
+    if !p.no_ar && pula {
         p.vy = 5.4
         p.no_ar = true
     }
@@ -635,7 +677,8 @@ pub fn Pessoa.anda(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: 
         p.no_ar = true
         p.vy = 0.0
     } else {
-        p.y = chega(p.y, h, 18.0, dt)
+        p.folga = limita(p.folga + p.y - h, -0.6, 0.6)
+        p.y = h
     }
     p.ta += dt
 }

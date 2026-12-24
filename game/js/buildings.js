@@ -77,6 +77,11 @@ if(T<9.){
 }
 else if(T==10.){ mU=vec2(vF.x,-vF.y); escD(16,mU); mV=(mB.xy*2.-1.)*2.; mO=mix(1.,mB.b,.95)*mix(.70,1.12,mB.a); vec3 k=mA.rgb; float l=dot(k,vec3(.35,.5,.15)); k=mix(vec3(l)*vec3(1.50,.80,.55),k,.42)*1.75; c=k*diffuseColor.rgb*(.70+.5*nz.r);  c=mix(c,vec3(dot(c,vec3(.4,.5,.1)))*vec3(.62,.62,.52),smoothstep(.46,.74,nz.g*.55+nz2.r*.3+.22*(1.-mB.a))*.38); gR=mix(.8,1.,mA.a); }
 else if(T==11.){ float r=sin(vF.x*24.)*clamp(1.4-fwidth(vF.x)*16.,0.,1.); c*=(.85+.15*r)*(.75+.45*nz.r); gM=.45; gR=.42; bh=r*.02; bs=1.; }
+else if(T==12.&&fN_.y>.7&&c.b<.695*c.g&&c.b>.28*c.g&&c.r<1.7*c.g){ // chão de terra batida e mancha de capim dos terrenos: a cor diz qual é. O mato nasce por ilhas, no mesmo sorteio nos dois, e a beira reta da malha some
+  mU=vWP.xz; float cap=step(c.r,1.17*c.g)*step(c.b,.62*c.g); vec4 g1=textureLod(uNoise,mU*.013,0.),g3=textureLod(uNoise,mU*.097+.2,0.); vec4 fi=texture2D(uNoise,mU*1.3),md=texture2D(uNoise,mU.yx*.23+.3); float q=texture2D(uNoise,mU*.047).r*.46+md.g*.22+fi.r*.17+fi.a*.15,lim=mix(HH>90.&&fN_.y>.95?.575:2.,.475,cap),m=smoothstep(lim-.07,lim+.07,q); vec3 te=mix(c,vec3(.300,.236,.158),cap)*(.80+.34*g1.r),gc=vec3(0.); vec4 gb=vec4(.5,.5,1.,.5);
+  if(m>.01){ escR(23,mU); gc=mA.rgb*mix(.45,1.,mB.b)*vec3(.80,.86,.46)*(.62+.5*nz.r); gc=mix(gc,gc*vec3(1.55,1.15,.80),smoothstep(.44,.66,g3.r*.55+g1.r*.5)*.8); gc=mix(vec3(dot(gc,vec3(.35,.5,.15))),gc,.78); gb=mB; m=smoothstep(.12,.88,m+(gb.a-.5)*.7*step(m,.99)); }
+  if(m<.99){ escR(24,mU); te*=mix(vec3(1.),rel(24),.42)*mix(.75,1.,mB.b)*mix(vec3(1.),vec3(.80,.78,.76),smoothstep(.50,.70,g3.g*.6+nz2.g*.4)); }
+  c=mix(te,gc,m); mB=mix(mB,gb,m); mV=(mB.xy*2.-1.)*1.3; gR=.96; }
 else if(T==12.){ mU=abs(fN_.y)>.7?vWP.xz:vec2(vF.x,-vF.y); escR(15,mU); mV=(mB.xy*2.-1.)*1.2; c*=rel(15)*(.84+.22*nz.r); vec4 mm=texture(uPm,vec3(mU*MS[12]*.7,12.)); c*=mix(vec3(1.),mm.rgb/MC[12],.6*smoothstep(.35,.7,nz2.r)); gR=mix(.75,1.,mA.a); }
 else if(T==13.){ mU=vF.yx; esc(21,mU); vec3 k=rel(21); mV=(mB.xy*2.-1.)*1.; mO=mix(1.,mB.b,.8); c*=k*k*.95; gR=mix(.35,.8,mA.a); }
 #ifndef LISO

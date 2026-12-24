@@ -8,6 +8,7 @@
 - O drone sai e volta apoiado nos dedos, em vez de flutuar um pouco acima da mão.
 
 **Celular**
+- `?teste` diz no fim o que pesa no aparelho: no mesmo lugar, desliga sombra, brilho, casas, mato e outras partes, uma de cada vez, e mostra o tempo do quadro.
 - Abrir a cidade gasta menos memória de novo: cada parte dela vai para a placa de vídeo e é solta antes de a próxima ser montada.
 - Na tela do celular, as texturas grandes ficam na placa sem o nível mais fino, que ali quase não aparece: uns 144 MB a menos. Gente e letreiros continuam inteiros.
 - Meio-fio, cabos e pintura das ruas ocupam menos memória, com a mesma forma.

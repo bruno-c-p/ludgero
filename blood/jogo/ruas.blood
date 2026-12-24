@@ -16,9 +16,25 @@ pub const LUZ: u32 = 50
 @derive(Copy)
 pub struct Bloco { pub ini: u32, pub fim: u32, pub agua_ini: u32, pub agua_fim: u32, pub caixa: Caixa }
 
-pub struct Rua { pub p: Vec<f32>, pub larg: f32, pub piso: u8, pub nome: str, pub carro: bool, pub ponte: bool, pub principal: bool }
+pub struct Rua {
+    pub p: Vec<f32>, pub larg: f32, pub piso: u8, pub nome: str, pub carro: bool, pub ponte: bool, pub principal: bool
+    /// metros andados até cada ponto e no total
+    pub l: Vec<f32>, pub len: f32
+    pub classe: Classe, pub cidade: bool, pub canteiro: bool
+    /// carros param nela: 0 não, 1 de um lado, 2 dos dois
+    pub vaga: u32
+}
 
-pub struct Ruas { pub ruas: Vec<Rua>, pub postes: Vec<f32> }
+@derive(Copy, Eq)
+pub enum Classe { Tronco, Media, Comum, Servico, Pe }
+
+pub struct Ruas {
+    pub ruas: Vec<Rua>, pub postes: Vec<f32>
+    /// cruzamento em cada ponta (duas por rua) e, por cruzamento, as pontas que se encontram: rua * 2 + ponta
+    pub no: Vec<u32>, pub pontas: Vec<Vec<u32>>
+}
+
+pub fn Ruas.vazia() -> Ruas { Ruas { ruas: [], postes: [], no: [], pontas: [] } }
 
 /// Lê o índice da cidade: rio, prédios por quadrado e eixos das ruas.
 pub fn Ruas.le(mut m: Mundo, j: Json) -> Ruas {
@@ -29,17 +45,112 @@ pub fn Ruas.le(mut m: Mundo, j: Json) -> Ruas {
         let q = limita((j.f(j.item(c, 1)) - Z0) / 64.0, 0.0, 127.0).to_u64()
         if m.casas[q * 128 + i] < 200 { m.casas[q * 128 + i] += 1 }
     }
-    let r = Ruas { ruas: [], postes: [] }
+    let r = Ruas.vazia()
     for q in j.itens(j.em(0, "roads")) {
         let classe = j.str(j.item(q, 0))
-        let pe = classe == "footway" || classe == "steps" || classe == "path"
+        let pe = classe == "footway" || classe == "steps" || classe == "path" || classe == "pedestrian" || classe == "track"
         let principal = classe == "primary" || classe == "secondary" || classe == "tertiary"
+        let p = j.nums(j.item(q, 6))
+        let l: Vec<f32> = [0.0]
+        let len: f32 = 0.0
+        for k in 1..p.len() / 2 {
+            len += hip(p[k * 2] - p[k * 2 - 2], p[k * 2 + 1] - p[k * 2 - 1])
+            l.push(len)
+        }
+        let pin = j.item(q, 10)
         r.ruas.push(Rua {
-            p: j.nums(j.item(q, 6)), larg: j.f(j.item(q, 1)), piso: j.num(j.item(q, 2)).to_u8(), nome: j.str(j.item(q, 5)),
-            carro: !pe, ponte: j.num(j.item(q, 4)) != 0.0, principal,
+            l, len, canteiro: false, cidade: j.num(j.item(q, 3)) != 0.0, vaga: if j.conta(pin) > 5 { j.num(j.item(pin, 5)).to_u32() } else { 0 },
+            classe: if pe { .Pe } else if classe == "primary" || classe == "secondary" { .Tronco } else if classe == "tertiary" { .Media } else if classe == "service" || classe == "unknown" { .Servico } else { .Comum },
+            p, larg: j.f(j.item(q, 1)), piso: j.num(j.item(q, 2)).to_u8(), nome: j.str(j.item(q, 5)),
+            carro: classe != "footway" && classe != "steps" && classe != "path", ponte: j.num(j.item(q, 4)) != 0.0, principal,
         })
     }
     r
+}
+
+/// Junta as pontas de rua que se encontram num cruzamento.
+pub fn Ruas.emenda(mut r: Ruas) {
+    for i in CANTEIRO { r.ruas[i.to_u64()].canteiro = true }
+    let lugar: Vec<f32> = []
+    for i in 0..r.ruas.len() {
+        for e in 0..2u64 {
+            if r.ruas[i].classe == .Pe {
+                r.no.push(0xFFFFFFFF)
+                continue
+            }
+            let k = if e == 1 { r.ruas[i].p.len() - 2 } else { 0 }
+            let x = r.ruas[i].p[k]
+            let z = r.ruas[i].p[k + 1]
+            let qual = NAO
+            let perto: f32 = 1.5
+            for n in 0..r.pontas.len() {
+                let dx = modulo(lugar[n * 2] - x)
+                if dx > 1.5 { continue }
+                let d = hip(dx, lugar[n * 2 + 1] - z)
+                if d < perto {
+                    perto = d
+                    qual = n
+                }
+            }
+            if qual == NAO {
+                qual = r.pontas.len()
+                r.pontas.push([])
+                lugar.push(x)
+                lugar.push(z)
+            }
+            r.no.push(qual.to_u32())
+            r.pontas[qual].push((i * 2 + e).to_u32())
+        }
+    }
+}
+
+/// Quantas ruas se encontram na ponta `e` da rua `i`.
+pub fn Ruas.grau(r: Ruas, i: u64, e: u64) -> u64 { r.pontas[r.no[i * 2 + e].to_u64()].len() }
+
+/// Lugar e direção a `d` metros do começo: x, z, dx, dz.
+pub fn Rua.em(r: Rua, d0: f32) -> (f32, f32, f32, f32) {
+    let d = limita(d0, 0.0, r.len)
+    let i: u64 = 1
+    while i < r.l.len() - 1 && r.l[i] < d { i += 1 }
+    let ax = r.p[i * 2 - 2]
+    let az = r.p[i * 2 - 1]
+    let bx = r.p[i * 2]
+    let bz = r.p[i * 2 + 1]
+    let c = std.f32.max(0.001, r.l[i] - r.l[i - 1])
+    let t = (d - r.l[i - 1]) / c
+    (mistura(ax, bx, t), mistura(az, bz, t), (bx - ax) / c, (bz - az) / c)
+}
+
+/// Do eixo ao meio da faixa; onde há vaga o carro anda mais perto do eixo para não raspar nos parados.
+pub fn Rua.faixa_de(r: Rua) -> f32 {
+    if r.canteiro { 0.3 } else if r.vaga > 0 { std.f32.max(0.9, (r.larg / 2.0 - 1.55) / 2.0) } else if r.larg > 4.6 { r.larg * 0.25 } else { 0.4 }
+}
+
+/// Rua de carro mais perto de um lugar: qual, a quantos metros do começo e a que distância.
+pub fn Ruas.perto(r: Ruas, x: f32, z: f32, so_cidade: bool, menos: u64) -> (u64, f32, f32) {
+    let qual = NAO
+    let onde: f32 = 0.0
+    let bd: f32 = 1.0e18
+    for i in 0..r.ruas.len() {
+        let q = r.ruas[i]
+        if q.classe == .Pe || i == menos || (so_cidade && !q.cidade) { continue }
+        for k in 1..q.p.len() / 2 {
+            let ax = q.p[k * 2 - 2]
+            let az = q.p[k * 2 - 1]
+            let dx = q.p[k * 2] - ax
+            let dz = q.p[k * 2 + 1] - az
+            let t = limita(((x - ax) * dx + (z - az) * dz) / std.f32.max(0.0001, dx * dx + dz * dz), 0.0, 1.0)
+            let ex = ax + dx * t - x
+            let ez = az + dz * t - z
+            let d = ex * ex + ez * ez
+            if d < bd {
+                bd = d
+                qual = i
+                onde = q.l[k - 1] + t * (q.l[k] - q.l[k - 1])
+            }
+        }
+    }
+    (qual, onde, std.f32.sqrt(bd))
 }
 
 /// Os vãos das pontes, para as rodas e os pés. Precisa do relevo.

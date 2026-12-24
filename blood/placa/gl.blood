@@ -69,6 +69,8 @@ pub extern service Pagina {
     fn texto(id: u32, s: [u8]) = "pagina_texto";
     /// Relógio, em milésimos.
     fn agora() -> f64 = "pagina_agora";
+    /// Data e hora do mundo, em segundos.
+    fn data() -> f64 = "pagina_data";
 }
 
 pub const TRI: u32 = 4

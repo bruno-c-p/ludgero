@@ -82,6 +82,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl } {
         0.0f32 - dr / ta, 0.0f32 - du / tg, 0.0f32 - a * df - b, 0.0f32 - df,
     ]
     let pl = planos_de(vp)
+    j.planos = pl
     j.grava(0, x, y, z, j.tempo)
     j.grava(1, c.sol[0], c.sol[1], c.sol[2], c.noite)
     j.tinta(2, c.cor, 1.0)
@@ -227,12 +228,12 @@ priv fn sombras(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) needs 
                     placa.Gl.liga_vao(q.peca.vao)
                     j.tri(q.b.fim - q.b.ini, q.b.ini, 1)
                 }
-                placa.Gl.liga_vao(j.carro.vao)
                 for i in 0..j.carros.len() {
                     let v = j.carros[i]
                     if hip(v.x - x, v.z - z) > r * 1.8 { continue }
+                    placa.Gl.liga_vao(j.frota[v.tipo].vao)
                     placa.Gl.um4(j.p.sombra.um, corpo(v))
-                    let pt = j.carro.partes[if k == 0 { 3 } else { 5 }]
+                    let pt = j.frota[v.tipo].acha("inteiro2")
                     j.tri(pt.n, pt.ini, 1)
                 }
             }
@@ -376,47 +377,54 @@ priv fn arvores(mut j: Jogo, sombra: bool) needs { placa.Gl } {
 
 priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: bool) needs { placa.Gl } {
     j.manda(j.p.carro)
-    placa.Gl.liga_vao(j.carro.vao)
+    let noite = j.tabela[7] > 0.25
+    let vao: u32 = 0
     for i in 0..j.carros.len() {
         let v = j.carros[i]
         let d = hip(v.x - x, v.z - z)
-        if d > 260.0 || !ve_bola(pl, v.x, v.y + 0.7, v.z, 2.4) { continue }
-        let meu = j.dirige == .Some(i)
-        let m = corpo(v)
+        if d > 330.0 || !ve_bola(pl, v.x, v.y + 0.7, v.z, 3.0) { continue }
+        let meu = v.dono == .Jogador
+        let ocupado = v.dono != .Ninguem
+        let mo = j.frota[v.tipo]
+        if mo.vao == 0 { continue }
+        if mo.vao != vao {
+            vao = mo.vao
+            placa.Gl.liga_vao(vao)
+        }
         let c = cor_de(v.cor)
+        let q = j.mots[i]
+        // pisca para o lado da próxima esquina
+        let pisca: f32 = if v.dono != .Transito || q.prox == NAO || modulo(q.plado) < 0.4 || (j.tempo * 1.5 + q.sorte) % 1.0 > 0.5 { 0.0 } else if q.plado > 0.0 { 2.0 } else { 1.0 }
         placa.Gl.u4f(j.p.carro.ut, c.r, c.g, c.b, if vidro { 1.0 } else { 0.0 })
-        placa.Gl.u4f(j.p.carro.ue, if meu && aceso { 1.0 } else { 0.0 }, if meu && (v.pe < 0.0 && v.vf > 0.5 || v.mao) { 1.0 } else { 0.0 }, 0.0, 0.0)
-        placa.Gl.um4(j.p.carro.um, m)
-        // partes: limpador1, corpo1, roda1, inteiro1, vidro1, inteiro2, vidro2
+        placa.Gl.u4f(j.p.carro.ue, if (meu && aceso) || (v.dono == .Transito && noite) { 1.0 } else { 0.0 }, if ocupado && (v.pe < 0.0 && v.vf > 0.3 || v.mao) { 1.0 } else { 0.0 }, pisca, v.metalico())
+        placa.Gl.um4(j.p.carro.um, corpo(v))
         if vidro {
-            let pt = j.carro.partes[if d < 40.0 { 4 } else { 6 }]
+            let pt = mo.acha(if d < 45.0 { "vidro1" } else { "vidro2" })
             j.tri(pt.n, pt.ini, 1)
             continue
         }
-        if d > 40.0 {
-            let pt = j.carro.partes[5]
-            j.tri(pt.n, pt.ini, 1)
-            continue
-        }
-        if d > 14.0 && !meu {
-            let pt = j.carro.partes[3]
-            j.tri(pt.n, pt.ini, 1)
-            continue
-        }
-        for k in 0..2u64 {
-            let pt = j.carro.partes[k]
-            j.tri(pt.n, pt.ini, 1)
-        }
-        let pt = j.carro.partes[2]
+        let rodando = d < 27.0 || meu
+        let pt = mo.acha(if d > 70.0 { "inteiro2" } else if rodando { "corpo1" } else { "inteiro1" })
+        j.tri(pt.n, pt.ini, 1)
+        if !rodando { continue }
+        let lp = mo.acha("limpador1")
+        j.tri(lp.n, lp.ini, 1)
+        let rd = mo.acha("roda1")
+        let fi = FROTA[v.tipo]
         let casco = lugar(v.x, v.y, v.z, v.yaw, v.pitch, v.roll)
         for k in 0..4u64 {
             let esq: f32 = if k % 2 == 0 { 1.0 } else { -1.0 }
             let frente = k < 2
-            let lx = esq * (if frente { 0.652f32 } else { 0.64f32 })
-            let lz: f32 = if frente { 1.267 } else { -1.133 }
             let vira = (if frente { v.volante } else { 0.0f32 }) + (if esq < 0.0 { 3.14159265f32 } else { 0.0f32 })
-            placa.Gl.um4(j.p.carro.um, vezes(casco, lugar(lx, 0.322, lz, vira, 0.0f32 - v.roda * esq, 0.0)))
-            j.tri(pt.n, pt.ini, 1)
+            placa.Gl.um4(j.p.carro.um, vezes(casco, lugar(esq * (if frente { fi.ef } else { fi.et }), fi.r, if frente { fi.zf } else { fi.zf - fi.wb }, vira, 0.0f32 - v.roda * esq, 0.0)))
+            j.tri(rd.n, rd.ini, 1)
         }
     }
+}
+
+/// Tinta metálica ou lisa, conforme a cor na ficha.
+priv fn Carrinho.metalico(v: Carrinho) -> f32 {
+    let f = FROTA[v.tipo]
+    for k in 0..f.nc { if f.cores[k.to_u64()] == v.cor && f.metal >> k & 1 == 1 { return 1.0 } }
+    0.0
 }

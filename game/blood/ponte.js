@@ -39,9 +39,9 @@ const env = {
   pagina_pede_foto: (id, p, n, t, f) => { busca(str(p, n)).then(r => r.blob()).then(abre).then(sobe(id, t, f)).catch(falha(id)); },
   pagina_abre_foto: (id, p, n, t, f) => { abre(new Blob([u8(p, n).slice()])).then(sobe(id, t, f)).catch(falha(id)); },
   pagina_pede_pontos: (id, p, n) => { busca(str(p, n)).then(r => r.blob()).then(abre).then(b => { const c = new OffscreenCanvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); entrega(id, new Uint8Array(g.getImageData(0, 0, b.width, b.height).data.buffer)); }).catch(falha(id)); },
-  pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_agora: () => performance.now(),
+  pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_agora: () => performance.now(), pagina_data: () => Date.now() / 1000,
 };
-const w = await WebAssembly.instantiateStreaming(fetch('jogo.wasm'), { env }).catch(async () => WebAssembly.instantiate(await (await fetch('jogo.wasm')).arrayBuffer(), { env })); e = w.instance.exports; e.__wasm_call_ctors?.(); jogo = e.jogo_novo();
+const w = await WebAssembly.instantiateStreaming(fetch('jogo.wasm'), { env }).catch(async () => WebAssembly.instantiate(await (await fetch('jogo.wasm')).arrayBuffer(), { env })); e = w.instance.exports; e.__wasm_call_ctors?.(); jogo = e.jogo_novo(); if (qs.has('q')) e.jogo_qualidade(jogo, +qs.get('q'));
 // ---- teclado, mouse e dedo ----
 const T = { KeyW: 0, ArrowUp: 0, KeyS: 1, ArrowDown: 1, KeyA: 2, ArrowLeft: 2, KeyD: 3, ArrowRight: 3, ShiftLeft: 4, ShiftRight: 4, Space: 5, KeyE: 6, KeyT: 7, KeyF: 8 };
 const tecla = (c, s) => { if (c in T) { fila.push(() => e.jogo_tecla(jogo, T[c], s)); return true; } };

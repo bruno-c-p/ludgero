@@ -82,7 +82,7 @@ pub struct Jogo {
     vida: Vida, planos: [f32; 24], sinal: f32
     perto: Vec<u32>
     cam: [f32; 3], fov: f32, dist: f32
-    hora: f32, tempo: f32, posou: f32, foco: f32, quadro: u64, farol: bool, tranco: f32, caido: f32, deita: f32, olho: f32
+    hora: f32, tempo: f32, posou: f32, foco: f32, foco_em: [f32; 3], quadro: u64, farol: bool, tranco: f32, caido: f32, deita: f32, olho: f32
     ceu_visto: f32, chuva_vista: f32
     tempo_: Tempo, efeitos: Efeitos, carta: Carta
     pol: Policia, sala: Sala, av: u64, atl: Atleta, quer_andar: bool, drone: Drone, bateu_crime: f32
@@ -110,7 +110,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
          fase: 0, abertos: 0, escala: 1.0, pronto: false, aquece: 6,
         chegadas: [], obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), montes: (0u32, 0u32), capim: Capim.novo(), beira: Beira.nova(), pombos: Pombos.novos(), vacas: Vacas.novas(), soltos: Soltos.novos(), turnos: Turnos.novo(), det: Detalhe.novo(), tons: Tons.novos(), noite: Noite.nova(), piso: Piso.novo(),
         e: Entrada { teclas: Vec.filled(TECLAS, false) }, quedas: Quedas.novas(), eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, fixos: [], dirige: .None, carona: .None, esp: Espelhos.nenhum(), embarque: Embarque {}, em_cima: EmCima {}, sobe: 1.0, descendo: false, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
-        cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, hora: 19.05, tempo: 0.0, posou: 0.0, foco: 0.0, quadro: 0, farol: false, tranco: 0.0, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], mapinha: [0.0f32; 4], destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
+        cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, hora: 19.05, tempo: 0.0, posou: 0.0, foco: 0.0, foco_em: [0.0f32; 3], quadro: 0, farol: false, tranco: 0.0, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], mapinha: [0.0f32; 4], destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
         lamp_x: 1.0e9, lamp_z: 0.0, luzes: [], luzes_praca: [], tabela: Vec.filled(260, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), chao_n: [], chao_buf: placa.Gl.buffer(),
         chamadas: 0, tris: 0,
     }
@@ -191,6 +191,16 @@ pub fn retrato(h: u64, av: u32, pele: u32, barba: f32, chapeu: u32, oculos: u32,
         } }, 0)
         j.foco = d
         j.e.yaw = volta(j.eu.yaw + 3.14159265 + giro)
+    }
+}
+
+/// Para conferir de perto: a câmera olha para (x, y, z) na direção `yaw`, a `d` metros. Com `d` 0 volta ao normal.
+@export("jogo_olho")
+pub fn olho_em(h: u64, x: f32, y: f32, z: f32, yaw: f32, d: f32) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        j.foco = d
+        j.foco_em = [x, y, z]
+        j.e.yaw = yaw
     }
 }
 
@@ -1843,7 +1853,7 @@ priv fn camera(mut j: Jogo, dt: f32) {
     }
     let q = std.f32.max(s, 0.3)
     // colada no boneco: ele some
-    if j.em() == .None && j.drone.est != .Voando && q < 0.75 { j.some_eu = true }
+    if j.em() == .None && j.drone.est != .Voando && j.foco <= 0.0 && q < 0.75 { j.some_eu = true }
     let cx = alvo[0] - sy * cp * q
     let cz = alvo[2] - cy * cp * q
     let fundo = j.m.altura(cx, cz) + 0.25

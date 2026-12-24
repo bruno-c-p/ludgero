@@ -341,13 +341,13 @@ pub fn Piloto.senta(mut k: Piloto, v: Carrinho, dt: f32) -> Montado {
         t.p[i][0] = b[0] + lado * b[5]
         let (s, c) = std.f32.sin_cos((if i == 0 { 0.24f32 } else { 2.9f32 }) - vira)
         // a palma encosta por fora do aro e os dedos fecham por trás
-        let f: [f32; 3] = [c * -0.42, -0.503f32 - s * 0.363, 0.864f32 - s * 0.211]
+        let f: [f32; 3] = [c * -0.02, -0.503f32 - s * 0.0173, 0.864f32 - s * 0.0101]
         let l = std.f32.sqrt(f[0] * f[0] + f[1] * f[1] + f[2] * f[2])
         for n in 0..3u64 { f[n] /= l }
         let d: [f32; 3] = [0.0f32 - s * lado, c * 0.864 * lado, c * 0.503 * lado]
         let b: [f32; 3] = [f[1] * d[2] - f[2] * d[1], f[2] * d[0] - f[0] * d[2], f[0] * d[1] - f[1] * d[0]]
         let aro: [f32; 3] = [a[0] + c * a[3], a[1] + s * a[3] * 0.864, a[2] + s * a[3] * 0.503]
-        for n in 0..3u64 { t.m[i][n] = aro[n] - f[n] * 0.08 - b[n] * lado * 0.022 }
+        for n in 0..3u64 { t.m[i][n] = aro[n] - f[n] * 0.073 - b[n] * lado * 0.024 }
         t.nos[i] = f
         t.dedao[i] = d
     }

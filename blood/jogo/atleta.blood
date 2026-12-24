@@ -50,6 +50,8 @@ pub struct Atleta {
     pe: [Pe; 2]
     // quanto falta do aceno; -1 antes do primeiro
     ac: f32 = -1.0
+    // número da pessoa e quanto é cheia, para o jeito de soltar os braços; quem joga não tem jeito sorteado
+    kk: f32 = 0.0, gordo: f32 = 0.0, eu: bool = true
 }
 
 priv fn sem_pose() -> Vec<f32> { Vec.filled(OSSOS * 4, 0.0) }
@@ -373,19 +375,38 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
         curva(mut a.qf, 5, 0, a.oy * 0.4)
         curva(mut a.qf, 6, 0, a.oy * 0.5)
     }
+    if anda || faz == .Parado || faz == .Conversa { a.solta(g, if faz == .Conversa { 0.6 } else { 1.0f32 - a.gg }) }
     if vivo { a.soltas(g, alvo, anda) }
     a.pesa(g, m, w, perto, dt, if o.solto { 0 } else if anda || mira { 2 } else if em_pe || faz == .Mira { 1 } else { 0 })
 }
 
+/// Gira um osso num eixo dado na pose de referência.
+priv fn Atleta.no_eixo(mut a: Atleta, g: Gente, i: u64, e: [f32; 3], ang: f32) {
+    let x = roda_v(inverso(g.av[a.av].caido_de_pe(i)), e)
+    let (s, c) = std.f32.sin_cos(ang / 2.0)
+    poe_giro(mut a.qf, i, junta_giro(le_giro(a.qf, i), [x[0] * s, x[1] * s, x[2] * s, c]))
+}
+
+/// A captura abre os braços como quem veste casaco grosso: aqui eles caem ao lado do corpo, cada um do seu jeito, com um ombro mais
+/// baixo e a cabeça um pouco de lado.
+priv fn Atleta.solta(mut a: Atleta, g: Gente, w: f32) {
+    let meu: [f32; 2] = if a.eu { [0.0, 0.01] } else { [((a.kk * 4.3 + 1.591) % 1.0 - 0.5) * 0.05, ((a.kk * 6.1 + 2.257) % 1.0 - 0.5) * 0.09 * w] }
+    let ab = ((if g.av[a.av].homem { 0.092f32 } else { 0.04 }) + meu[0] - std.f32.max(0.0, a.gordo) * 0.05) * w
+    for l in 0..2u64 {
+        let s: f32 = if l == 0 { 1.0 } else { -1.0 }
+        let o = 7 + l * 4
+        a.no_eixo(g, o + 1, [0.0, 0.0, 1.0], 0.0f32 - s * ab)
+        a.no_eixo(g, o, [0.0, 0.0, 1.0], meu[1] - s * 0.03 * w)
+        a.no_eixo(g, o + 2, [1.0, 0.0, 0.0], -0.07 * w)
+    }
+    a.no_eixo(g, 6, [0.0, 0.0, 1.0], meu[1] * -1.1)
+}
+
 /// Olhos na frente da cabeça e dedos meio fechados que balançam com o braço.
 priv fn Atleta.soltas(mut a: Atleta, g: Gente, alvo: f32, anda: bool) {
-    let e = limita((alvo - a.oy) * 0.7, -0.38, 0.38) + a.g.sac * 0.4
+    let e = limita((alvo - a.oy) * 0.7, -0.38, 0.38) + a.g.sac * (if a.eu { 0.4f32 } else { 1.0 })
     if modulo(e) > 0.01 {
-        for i in [23u64, 24] {
-            let x = roda_v(inverso(g.av[a.av].caido_de_pe(i)), [0.0, 1.0, 0.0])
-            let (s, c) = std.f32.sin_cos(e / 2.0)
-            poe_giro(mut a.qf, i, junta_giro(le_giro(a.qf, i), [x[0] * s, x[1] * s, x[2] * s, c]))
-        }
+        for i in [23u64, 24] { a.no_eixo(g, i, [0.0, 1.0, 0.0], e) }
     }
     if (!anda && a.faz != .Parado && a.faz != .Conversa) || a.gw > 0.0 { return }
     let f = a.g.fa * VOLTA_

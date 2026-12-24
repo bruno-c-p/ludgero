@@ -159,6 +159,12 @@ tests/robo.sh 1 "partidas:1" tests/cenarios/queda.js      # joga gente no chão,
 
 No robô das quedas, `atravessa` (o corpo passou por uma parede), `estica` (uma junta abriu) e `invalido` têm que dar 0.
 
+`pancada.js` dá soco, tiro e explosão em quem passeia, pedala, anda na calçada ou está parado, e passa de bicicleta por cima de quem caiu. Roda em um minuto, e tudo depois de `levou` e `passou` tem que dar 0.
+
+```sh
+python3 tests/play.py /tmp/f tests/cenarios/pancada.js 320 200
+```
+
 A pista de testes mede arrancada, freada, curva, freio de mão, batidas, rampa e meio-fio. `dois.py` abre dois jogadores na mesma sala, com demora de internet, e compara onde cada carro está nas duas telas (precisa de `npm install` em `servidor/`).
 
 ```sh

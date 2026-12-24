@@ -17,6 +17,7 @@
 - Rua molhada volta a espelhar muro, poste e carro também fora das poças, e farol de frente não estoura em branco no asfalto.
 - Capô e vidro de carro debaixo de árvore sem chuvisco, e morro de mata sem manchinhas claras.
 - Nas ruas em volta da praça param carros variados; na praça continuam só os Fuscas.
+- O motorista não fica mais parado na rua quando o carro se afasta.
 
 **Tombos**
 - Quem cai agora cai de verdade: o corpo tem peso, juntas com limite e músculo, dobra no capô, voa por cima do carro, rola na escada, para encostado na parede e se ajeita no degrau. Antes ele deitava duro e escorregava.
@@ -106,6 +107,7 @@
 
 **Cidade**
 - Os 157 carros de mentira parados em pátios, garagens e revendas, aqueles quadrados em que não dava para entrar, viraram carros de verdade do jogo: dá para entrar e dirigir. São 156 vagas; no Leve, no Médio e no celular enche só uma parte.
+- Pátio cheio de carros pesa cerca de metade: só os mais próximos usam a malha completa. Os carros já estão lá quando se chega, mesmo a 90 km/h, e vaga que ficava marcada como ocupada sem carro se libera sozinha.
 - Na área rural, casas, galpões e aviários de encosta não ficam mais com um canto enterrado no morro: o terreno embaixo deles foi aplainado, como numa terraplenagem, e a encosta em volta sai lisa.
 - Carro em pátio, entrada de garagem e calçada de casa roda em cima do piso que se vê. Antes as rodas afundavam de 11 a 40 cm.
 - Cerca de mil casas e galpões sem ficha da rua ganharam a cor e a posição do telhado vistas na foto aérea do Estado, e a altura medida de cima: muita casa que estava com dois andares voltou a ser térrea.

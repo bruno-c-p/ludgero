@@ -539,8 +539,8 @@ priv fn Pintor.passo(p: Pintor, q: Prog, tab: [f32], k: u64) needs { placa.Gl } 
     placa.Gl.pontos(placa.TRI, 3)
 }
 
-/// Copia as amostras para uma textura, espalha o que brilha e fecha a imagem na tela.
-pub fn Pintor.fecha(mut p: Pintor, tab: [f32], molhado: f32) needs { placa.Gl } {
+/// Copia as amostras para uma textura, espalha o que brilha e fecha a imagem na tela, de `w` por `h` pontos.
+pub fn Pintor.fecha(mut p: Pintor, tab: [f32], molhado: f32, w: i32, h: i32) needs { placa.Gl } {
     placa.Gl.liga_alvo(placa.ALVO_LE, p.a_ms)
     placa.Gl.liga_alvo(placa.ALVO_ESCREVE, p.a_cor)
     placa.Gl.copia_alvo(p.w, p.h, if p.rapido { 0 } else { 1 })
@@ -595,7 +595,7 @@ pub fn Pintor.fecha(mut p: Pintor, tab: [f32], molhado: f32) needs { placa.Gl } 
     }
     placa.Gl.desliga(placa.MISTURA)
     placa.Gl.liga_alvo(placa.ALVO, 0)
-    placa.Gl.janela(0, 0, p.w, p.h)
+    placa.Gl.janela(0, 0, w, h)
     placa.Gl.usa(p.final_.p)
     placa.Gl.liga_tex(0, placa.T2, p.t_cor)
     placa.Gl.liga_tex(1, placa.T2, p.t_brilho[0])

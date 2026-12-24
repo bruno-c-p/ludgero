@@ -5,7 +5,7 @@ namespace jogo
 @derive(Copy)
 pub struct Prog { pub p: u32, pub uc: i32, pub uj: i32, pub ul: i32, pub um: i32, pub ut: i32, pub ue: i32 }
 
-const FOTOS: [str; 14] = ["uCor", "uNor", "uOrm", "uSombra", "uEnv", "uLamp", "uRuido", "uMatA", "uMatB", "uAlt", "uMata", "uFoto", "tA", "tB"]
+const FOTOS: [str; 15] = ["uCor", "uNor", "uOrm", "uSombra", "uEnv", "uLamp", "uRuido", "uMatA", "uMatB", "uAlt", "uMata", "uFoto", "tA", "tB", "uPos"]
 
 pub fn Prog.novo(vs: [str], fs: [str]) -> Prog needs { placa.Gl } {
     let v = CABECA.clone()
@@ -14,14 +14,14 @@ pub fn Prog.novo(vs: [str], fs: [str]) -> Prog needs { placa.Gl } {
     for s in fs { f.push(s) }
     let p = placa.Gl.programa(v, f)
     placa.Gl.usa(p)
-    for i in 0..14u64 { placa.Gl.u1i(placa.Gl.uniforme(p, FOTOS[i]), i.to_i32()) }
+    for i in 0..15u64 { placa.Gl.u1i(placa.Gl.uniforme(p, FOTOS[i]), i.to_i32()) }
     Prog { p, uc: placa.Gl.uniforme(p, "uC"), uj: placa.Gl.uniforme(p, "uJ"), ul: placa.Gl.uniforme(p, "uL"), um: placa.Gl.uniforme(p, "uM"), ut: placa.Gl.uniforme(p, "uT"), ue: placa.Gl.uniforme(p, "uE") }
 }
 
 pub const SOMBRA_LADO: i32 = 2048
 
 pub struct Pintor {
-    pub cidade: Prog, pub parede: Prog, pub vitrine: Prog, pub peca: Prog, pub chao: Prog, pub modelo: Prog, pub mato: Prog, pub sombra_mato: Prog, pub retrato: Prog, pub recorta: Prog, pub carro: Prog, pub ceu: Prog
+    pub cidade: Prog, pub clarao: Prog, pub parede: Prog, pub vitrine: Prog, pub peca: Prog, pub chao: Prog, pub modelo: Prog, pub mato: Prog, pub sombra_mato: Prog, pub retrato: Prog, pub recorta: Prog, pub carro: Prog, pub ceu: Prog
     pub ambiente: Prog, pub junta: Prog, pub corta: Prog, pub desce: Prog, pub final_: Prog
     pub sombra: Prog, pub sombra_modelo: Prog, pub gente: Prog, pub sombra_gente: Prog, pub copia: Prog
     pub risco: Prog, pub grao: Prog, pub chuva: Prog, pub nave: Prog, pub pingo: Prog, pub carta: Prog
@@ -116,8 +116,9 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     let p = Pintor {
         cidade: Prog.novo([VS_CIDADE], [LUZES, MATERIAIS, FS_CIDADE]),
         peca: Prog.novo(["#define PECA\n", VS_CIDADE], [LUZES, MATERIAIS, FS_CIDADE]),
-        parede: Prog.novo([VS_PAREDE], ["#define LISO\n", LUZES, PELE_BASE, FS_PAREDE]),
-        vitrine: Prog.novo([VS_PAREDE], [LUZES, PELE_BASE, FS_PAREDE]),
+        clarao: Prog.novo([VS_CLARAO], [FS_CLARAO]),
+        parede: Prog.novo([VS_PAREDE], ["#define PAREDE_\n#define LISO\n", LUZES, PELE_BASE, FS_PAREDE]),
+        vitrine: Prog.novo([VS_PAREDE], ["#define PAREDE_\n", LUZES, PELE_BASE, FS_PAREDE]),
         chao: Prog.novo([VS_CHAO], [LUZES, PELE_BASE, PELE_TERRENO]),
         modelo: Prog.novo([VS_MODELO], [LUZES, MATERIAIS, FOLHA, FS_MODELO]),
         mato: Prog.novo([VS_MATO], [LUZES, MATERIAIS, FOLHA, FS_MATO]),

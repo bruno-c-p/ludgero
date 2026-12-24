@@ -26,6 +26,8 @@ O navegador só deixa o WebAssembly chegar na placa de vídeo, na rede e no tecl
 | `jogo/equilibrio.blood`, `motos.blood` | deitar, empinar, cair e o corpo de quem pilota |
 | `jogo/transito.blood`, `vida.blood`, `povo.blood`, `gente.blood` | trânsito, carros parados e pessoas |
 | `jogo/piso.blood`, `pele.blood` | asfalto, calçada, guia, pintura, rio e grama com a malha e os shaders do jogo, gravados por `pipeline/blood/pele.mjs` |
+| `jogo/noite.blood` | luz de cada poste e farol, clarão em volta das lâmpadas e a vista que se acostuma ao escuro |
+| `jogo/tons.blood`, `parede.blood` | paredes, telhados, vidros e vitrines com o shader do jogo, gravado por `pipeline/blood/parede.mjs` |
 | `jogo/detalhe.blood` | centro, praça, móveis da rua e fios, gravados por `pipeline/blood/detalhe.mjs` |
 | `jogo/lugares.blood` | lugares gravados por `pipeline/blood/lugares.mjs` |
 
@@ -49,6 +51,10 @@ O `jogo.wasm` fica no repositório para o jogo publicar sem etapa de build. Com 
 
 Até 6 amigos na mesma cidade, no mesmo servidor do jogo em JavaScript (`servidor/src/sala.js`, sem mudança). `game/blood/sala.js` cuida da conexão, do painel e dos nomes; `blood/jogo/rede.blood` escreve e lê os recados. Cada carro e cada pessoa da rua é simulado por um jogador só, os outros adivinham o caminho entre dois avisos, e a sala entrega para outro quando o dono se afasta ou sai. As salas daqui levam `blood-` no nome, porque os dois jogos contam a rua de jeitos diferentes e não se entendem. Falta nelas: o drone dos amigos.
 
+## Teste longo
+
+`node tests/blood/horas.mjs` roda muitos minutos de jogo em segundos, sem desenhar, e acusa conta que estoura com o tempo. Rode antes de publicar.
+
 ## Falta
 
-Capim alto, tufos na margem do rio e a grade colorida da ponte. Subir e descer da moto com calma (hoje é na hora), gente sentada na igreja, vitrines iluminadas das lojas, pombos na praça. Os carros não amassam: tiro na lataria só solta lasca. Na câmera de dentro, o retrovisor só reflete o céu, não há gota no vidro nem terço balançando.
+Capim alto, tufos na margem do rio e a grade colorida da ponte. Subir e descer da moto com calma (hoje é na hora), gente sentada na igreja e pombos na praça. Sombra nos cantos e reflexo de poste, gente e carro no chão molhado. Interior das lojas visto de longe, muros de quintal e parte dos fios de cima. Os carros não amassam: tiro na lataria só solta lasca. Na câmera de dentro, o retrovisor só reflete o céu, não há gota no vidro nem terço balançando.

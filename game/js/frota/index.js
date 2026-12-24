@@ -66,12 +66,20 @@ const VIDRO = `{ float cv_=max(dot(normal,normalize(vViewPosition)),0.),fz_=.04+
 const CH = THREE.ShaderChunk, SO = 'if(material.clearcoat>0.) ', troca = (t, a) => { if (!CH[t].includes(a)) throw Error('verniz: o three mudou em ' + t); return CH[t].replaceAll(a, SO + a); };
 const VERNIZ = [['lights_physical_pars_fragment', troca('lights_physical_pars_fragment', 'clearcoatSpecularDirect +=').replace('clearcoatSpecularIndirect +=', SO + 'clearcoatSpecularIndirect +=')], ['lights_fragment_maps', troca('lights_fragment_maps', 'clearcoatRadiance +=')]];
 // acaso em 64 x 64 x 64, que se repete sem emenda: calcular na hora custava caro no forro, que enche a tela
+// para o carro parado que sai junto com os outros do mesmo modelo (parados.js): cores, semente, placa, idade e metalizado vêm em cada cópia, e não no material
+const FILA = { uC2: 'vC_', uC: 'vA_.rgb', uSi: 'vA_.w', uPlaca: 'vec4(vB_.xy,PLW_)', uIda: 'vB_.z', uMet: 'vB_.w' };
+function emFila(o) {
+  o.key += 'i'; o.vp = 'attribute vec4 iA,iB; attribute vec3 iC; varying vec4 vA_,vB_; varying vec3 vC_;' + o.vp; o.vb += 'vA_=iA; vB_=iB; vC_=iC;'; o.fp = o.fp.replace('uniform vec3 uC,uC2;', '').replace('uniform float uBr,uHL,uRe,uDmg,uSi,uIda,uMet;', 'uniform float uBr,uHL,uRe,uDmg;').replace('uniform vec4 uPlaca;', '');
+  for (const k in o) if (k[0] === 'f' || k === 'semLuz') o[k] = o[k].replace(/\b(uC2|uC|uSi|uPlaca|uIda|uMet)\b/g, n => FILA[n].replace('PLW_', `${(1 / PX).toFixed(4)},${(1 / PY).toFixed(4)}`)); o.fp = 'varying vec4 vA_,vB_; varying vec3 vC_;' + o.fp;
+}
+export const matParado = (u, tipo) => mat(u, tipo, 1);
 let ruido = null; const RUIDO = () => { if (ruido) return ruido; const n = 64, d = new Uint8Array(n ** 3); let s = 90017; for (let i = 0; i < d.length; i++) { s = Math.imul(s ^ s >>> 15, 1 | s) + 0x6D2B79F5 | 0; d[i] = (s ^ s >>> 14) >>> 24; } const t = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RedFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return ruido = { value: t }; };
-export function mat(u, tipo) {
+export function mat(u, tipo, junta) {
   u.uRuido = RUIDO();
   const p = { side: THREE.DoubleSide, shadowSide: THREE.BackSide }, o = { key: 'fusca' + tipo, u, vp: 'attribute vec4 aCor;' + VP, vb: VB, fp: (tipo === 'I' ? '#define PAREDE_\n#define FOSCO_ .3\n' : '') + FP + (tipo === 'V' ? FV : tipo === 'I' ? FI : ''), fc: FC + (tipo === 'V' ? 'diffuseColor.a=min(1.,vCor.a+uHL*.5*step(7.5,vP.w*255.));' + GOTA : '') + (tipo === 'V' ? '' : FORRO), fl: BRILHO, fr: 'roughnessFactor=R;', fm: 'metalnessFactor=Me;', ...(tipo === 'V' ? { fo: VIDRO } : {}), fe: 'totalEmissiveRadiance+=Em-diffuseColor.rgb*lamps(vWP,wN_)*Me*.85;' };
   // da rua se vê a cabine pelo vidro: poste e farol não atravessam o teto, e farol e lanterna só acendem do lado de fora. uCab: altura do carro, começo e fim dos vidros, com 30 cm a mais para o tampão (na moto, zero e zero)
   if (tipo === 'P' || tipo === 'L') { o.semLuz = '(kd==0||kd>15)&&CC<.01&&Me<.5&&abs(vCar.x)<.66&&vCar.y<uCab.x-.10&&vCar.z>uCab.y-.3*step(.85,vCar.y)&&vCar.z<uCab.z'; o.fe = 'if(!gl_FrontFacing&&kd!=7&&uCab.z>uCab.y) Em=vec3(0.); ' + o.fe; }
+  if (junta) emFila(o);
   if (tipo === 'V') Object.assign(p, { transparent: true, depthWrite: false }); const m = hook(tipo === 'L' || tipo === 'I' ? new THREE.MeshStandardMaterial(p) : new THREE.MeshPhysicalMaterial({ ...p, clearcoat: 1, clearcoatRoughness: .035 }), o);
   if (tipo === 'I') { const h = m.onBeforeCompile; m.onBeforeCompile = s => { h(s); s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', 'worldPosition=modelMatrix*vec4(position*vec3(.86,1.,.95)+vec3(0.,.04,0.),1.);\n#include <shadowmap_vertex>'); }; /* a sombra é lida mais para dentro: encostado na chapa, o vulto que faz a sombra riscaria o forro */
     o.fn = FN; o.fe = 'float eS_=es_(vCar); totalEmissiveRadiance=totalEmissiveRadiance*eS_*.35+Em;'; o.fl = 'reflectedLight.indirectDiffuse*=eS_; reflectedLight.indirectSpecular*=eS_*eS_;'; o.fr = 'roughnessFactor=mix(R,.16,CC*.7);'; } else if (tipo !== 'L') { const h = m.onBeforeCompile; m.onBeforeCompile = s => { h(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=CC; material.clearcoatF0=vec3(.065);'); for (const [k, t] of VERNIZ) s.fragmentShader = s.fragmentShader.replace('#include <' + k + '>', () => t); }; } else o.fr = 'roughnessFactor=mix(R,.16,CC*.7);';
@@ -149,7 +157,8 @@ export function cuida(carros, x, z, rapido) {
 export function escolhe(u, ja) { const k = daRua(u); if (!Object.hasOwn(FROTA, k) || PRONTO.has(k)) return k; pede(k); return ja ? k : daRua(u, tem); }
 export const malha = (g, m, vidro) => { const x = new THREE.Mesh(g, m); x.receiveShadow = !vidro; if (vidro) x.renderOrder = 6; return x; };
 // de perto e na rua quem faz sombra é a malha de longe, que não aparece: mesma silhueta por uma fração do custo
-let mudo = null; export const sombra = G => { const x = new THREE.Mesh(G.inteiro2 ||= vazia(), mudo ||= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, shadowSide: THREE.BackSide })); x.castShadow = true; x.renderOrder = -1; return x; };
+let mudo_ = null; export const mudo = () => mudo_ ||= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, shadowSide: THREE.BackSide });
+export const sombra = G => { const x = new THREE.Mesh(G.inteiro2 ||= vazia(), mudo()); x.castShadow = true; x.renderOrder = -1; return x; };
 // cor, semente, luzes e placa de um veículo; é o u que mat() recebe
 export function uniformes(S, cor, sd = 0, placa) {
   const i = placa ?? Math.floor(sd * 997) % PLACAS.length, C = new THREE.Color(cor ?? S.cols[Math.floor(sd * 131) % S.cols.length]);

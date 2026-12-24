@@ -120,6 +120,8 @@ function nitido(f) {
     if (m[1] === 'textureGrad') { if (a.length !== 4) continue; o += f.slice(i, a[2]) + '(' + f.slice(a[2], a[3] - 1) + ')*uLs,(' + f.slice(a[3], fim) + ')*uLs'; } else if (a.length === 2) o += f.slice(i, fim) + ',uLb'; else o += f.slice(i, a[2]) + 'uLb+(' + f.slice(a[2], fim) + ')'; i = fim; }
   return o + f.slice(i);
 }
+// Só quem tem vidro, lataria polida ou água carrega no programa o reflexo do que está na tela (ESP, em efeitos.js): são 16 passos de raio que pesam no material inteiro, mesmo onde ele é fosco
+const POLIDO = /^(bld|rio|agua|igrvitral|vidroLoja|fusca[PVL]|carro[PL])$/;
 let kid = 0; export const luz = { leve: false, junta: false }; // na qualidade Leve o poste vem do mapa pronto e o farol só clareia, sem brilho (noite.js troca)
 export function hook(m, o = {}) {
   const key = 'k' + (o.key || ++kid);
@@ -136,7 +138,7 @@ wp_=instanceMatrix*wp_;
 vWP=(modelMatrix*wp_).xyz;
 ` + (o.vw ? o.vw + '\nvec4 mvPosition=viewMatrix*vec4(vWP,1.);gl_Position=projectionMatrix*mvPosition;' : '#include <project_vertex>'));
     if (o.vw) s.vertexShader = s.vertexShader.replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(vWP,1.);');
-    const fosco = m.roughness >= .75 && !o.fr && !m.roughnessMap && !m.clearcoat, esp = luz.junta && FX.reflexo && !o.semEsp && !fosco; // semEsp: o que nunca é liso não carrega o reflexo no programa
+    const esp = luz.junta && FX.reflexo && !o.semEsp && (POLIDO.test(o.key) || m.clearcoat > 0);
     s.fragmentShader = (luz.leve ? '#define LEVE\n' : '') + s.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS + glsl() + (luz.junta ? 'float sol_=0.;\n' + (!esp ? '' : '#define ESP_N 16\n#define ESP_K 1.42\n' + ESP_PARS + '\nfloat gEs_=0.; vec3 gPo_=vec3(0.);\n') : '') + (o.fp || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fc || ''))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.fr || ''))

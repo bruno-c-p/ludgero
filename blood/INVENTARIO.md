@@ -86,7 +86,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Trânsito, semáforo, lombada | `nav.js`, `life.js` | Igual |
 | Polícia, estrelas, prisão | `life.js` | Ver |
 | Recados de cada estrela | `life.js` | Igual |
-| Gente da praça: bancos, deque, academia, fotos | `vida_praca.js` | Falta: só as rodas de conversa em pé aparecem; bancos, quiosque, deque, academia e fotos estão vazios |
+| Gente da praça: bancos, deque, academia, fotos | `vida_praca.js` | Igual: bancos, celular, quiosque, deque com mesas e louça, academia com os aparelhos se mexendo e foto no letreiro. O interior do quiosque e a noite não foram comparados lado a lado |
 | Moradores de bicicleta | `ciclistas.js` | Ver |
 | Pombos | `pombos.js` | Igual |
 | Vacas nos pastos | `life.js`, `chars.js` | Igual, menos nas salas: cada um vê as suas |

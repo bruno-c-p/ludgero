@@ -11,7 +11,10 @@ export const TIRA = async () => {
 };
 const d = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), n = (x, c = 2) => { const s = String(+(+x).toFixed(c)); return /[.e]/.test(s) ? s : s + '.0'; }, tab = (nome, tipo, L, por = 4) => `pub const ${nome}: [${tipo}; ${L.length}] = [\n${Array.from({ length: Math.ceil(L.length / por) }, (_, i) => '    ' + L.slice(i * por, i * por + por).join(', ')).join(',\n')}\n]\n`;
 const SM = [-55, -148], AP = [[-.707, .707, 0], [.707, -.707, 0], [-.75, -.66, 1], [.75, .66, 1]].map(([dx, dz, g]) => { let para = 11; for (const f of d.faixas) { const k = -((f[0] - SM[0]) * dx + (f[1] - SM[1]) * dz), o = Math.abs((f[0] - SM[0]) * dz - (f[1] - SM[1]) * dx); if (k > 5 && k < 24 && o < 8) para = k + 2.6; } return `(${n(dx, 3)}, ${n(dz, 3)}, ${g}, ${n(para)})`; });
-const P = d.fixed.map(([x, z, pose, a, o]) => `Papel { x: ${n(x)}, z: ${n(z)}, yaw: ${n(a)}, y: ${n(o.sy ?? 0)}, assento: ${n(o.assento ?? 0)}, grupo: ${o.gr ?? 99}, vez: ${n(o.vez ?? 0)}, fala: ${pose === 'chat' || o.vez !== undefined}, senta: ${pose === 'banco'}, noite: ${!!o.noite}, fone: ${!!(o.ik && o.ik.fone)} }`);
+// o que as mãos, os pés e o tronco fazem em cada papel (`ik` de vida_praca.js) e o gesto: 1 fotografa, 2 mexe no celular, 3 posa, 4 a 6 aparelho da academia
+const v3 = v => `[${v.map(x => n(x, 3)).join(', ')}]`, gesto = o => o.foto ? 1 : o.ik && o.ik.fone ? 2 : o.posa ? 3 : o.gin !== undefined ? 4 + o.gin : 0;
+const maos = o => { const k = o.ik || {}, g = gesto(o), L = []; if (k.mL) L.push(`me: ${v3(k.mL)}, tem_e: true`); if (k.mR) L.push(`md: ${v3(k.mR)}, tem_d: true`); if (k.pL) L.push(`pe: ${v3(k.pL)}, pd: ${v3(k.pR)}, pes: true`); for (const [a, b] of [['fecha', 'fecha'], ['cab', 'cab'], ['incl', 'incl'], ['fora', 'fora'], ['y', 'sobe']]) if (k[a]) L.push(`${b}: ${n(k[a], 3)}`); if (k.fone) L.push(`fone: ${v3(k.fone)}`); if (g) L.push(`gesto: ${g}`); if (o.gin !== undefined) L.push(`mx: ${n(o.mx)}, mz: ${n(o.mz)}`); return L.length ? `, k: Maos { ${L.join(', ')} }` : ''; };
+const P = d.fixed.map(([x, z, pose, a, o]) => `Papel { x: ${n(x)}, z: ${n(z)}, yaw: ${n(a)}, y: ${n(o.sy ?? 0)}, assento: ${n(o.assento ?? 0, 3)}, grupo: ${o.gr ?? 99}, vez: ${n(o.vez ?? 0)}, fala: ${pose === 'chat' || o.vez !== undefined}, senta: ${pose === 'banco'}, noite: ${!!o.noite}, seco: ${!!o.seco}, ne: ${o.fg === 'ne'}, ordem: ${o.n}${maos(o)} }`);
 fs.writeFileSync(new URL('../../blood/jogo/lugares.blood', import.meta.url), `/// Lugares que o jogo em JavaScript calcula ao abrir. Este arquivo é gravado por pipeline/blood/lugares.mjs: não edite aqui.
 namespace jogo
 
@@ -27,7 +30,21 @@ ${tab('FAIXAS_PE', '(f32, f32, f32, f32, f32)', d.faixas.map(f => `(${n(f[0])}, 
 ${tab('VAGAS', '(f32, f32, f32, u32, f32)', d.vagas.map(v => `(${n(v.x)}, ${n(v.z)}, ${n(v.yaw)}, 0x${v.cor.toString(16).toUpperCase()}, ${n(v.n)})`))}
 /// Quem fica na praça: em roda conversando, no banco, no quiosque, no letreiro.
 @derive(Copy)
-pub struct Papel { pub x: f32, pub z: f32, pub yaw: f32, pub y: f32, pub assento: f32, pub grupo: u32, pub vez: f32, pub fala: bool, pub senta: bool, pub noite: bool, pub fone: bool }
+pub struct Papel {
+    pub x: f32, pub z: f32, pub yaw: f32, pub y: f32, pub assento: f32, pub grupo: u32, pub vez: f32, pub fala: bool, pub senta: bool, pub noite: bool
+    /// fica na chuva (está debaixo de um abrigo); fala como nordestino; quem aparece primeiro
+    pub seco: bool, pub ne: bool, pub ordem: u64
+    pub k: Maos = Maos {}
+}
+
+/// Mãos, pés e tronco em lugares fixos. O gesto: 1 fotografa, 2 mexe no celular, 3 posa, 4 a 6 usa o aparelho da academia em (mx, mz).
+@derive(Copy)
+pub struct Maos {
+    pub me: [f32; 3] = [0.0f32; 3], pub md: [f32; 3] = [0.0f32; 3], pub tem_e: bool = false, pub tem_d: bool = false
+    pub pe: [f32; 3] = [0.0f32; 3], pub pd: [f32; 3] = [0.0f32; 3], pub pes: bool = false
+    pub fecha: f32 = 0.3, pub cab: f32 = 0.0, pub incl: f32 = 0.0, pub fora: f32 = 0.5, pub sobe: f32 = 0.0
+    pub fone: [f32; 3] = [0.0f32; 3], pub gesto: u32 = 0, pub mx: f32 = 0.0, pub mz: f32 = 0.0
+}
 
 ${tab('PAPEIS', 'Papel', P, 1)}
 /// Destinos de quem passeia na praça: lugar, vontade de ir e se é saída. O primeiro é a porta da igreja.

@@ -72,6 +72,10 @@ pub struct Corpo {
     pub ex: [f32; 4] = [0.0f32; 4], pub ideia: u64 = 0, pub dura: f32 = 0.5, pub pisca: f32 = 2.0
     /// lugar que cada mão procura (esquerda e direita), com que força, quanto os dedos fecham e quanto a cabeça baixa
     pub esq: [f32; 3] = [0.0f32; 3], pub dir: [f32; 3] = [0.0f32; 3], pub fe: f32 = 0.0, pub fd: f32 = 0.0, pub fecha: f32 = 0.0, pub cab: f32 = 0.0
+    /// pés em lugares fixos (aparelho da academia), quanto o corpo sobe, o tronco inclinado e os cotovelos para fora
+    pub pe: [f32; 3] = [0.0f32; 3], pub pd: [f32; 3] = [0.0f32; 3], pub fp: f32 = 0.0, pub sobe: f32 = 0.0, pub incl: f32 = 0.0, pub fora: f32 = 0.55
+    /// ao telefone, andando: o braço direito leva o aparelho ao ouvido
+    pub fone: f32 = 0.0
 }
 
 /// Leva as mãos para `e` e `d`, ou as solta, no ritmo `k`.
@@ -362,6 +366,13 @@ pub fn Gente.posa(mut g: Gente, c: Corpo, lin: u64) {
         s = 1.0f32 / std.f32.sqrt(s + 0.0000001)
         for m in 0..4u64 { g.l[i * 4 + m] *= s }
     }
+    if c.sobe != 0.0 { raiz[1] += c.sobe }
+    if modulo(c.incl) > 0.005 {
+        for (i, a) in [(2u64, c.incl), (5u64, c.incl * -0.7)] {
+            let r = junta_giro([g.l[i * 4], g.l[i * 4 + 1], g.l[i * 4 + 2], g.l[i * 4 + 3]], giro_xyz(0.0, 0.0, a))
+            for m in 0..4u64 { g.l[i * 4 + m] = r[m] }
+        }
+    }
     if modulo(c.olha) > 0.01 {
         // pescoço e cabeça dividem o giro, em torno do eixo do próprio osso
         for i in [5u64, 6] {
@@ -414,12 +425,17 @@ pub fn Gente.posa(mut g: Gente, c: Corpo, lin: u64) {
             if forca < 0.02 { continue }
             let o = (k + 2) * 3
             let f = suave(0.0, 1.0, forca)
-            g.alcanca(k, [mistura(g.p[o], alvo[0], f), mistura(g.p[o + 1], alvo[1], f), mistura(g.p[o + 2], alvo[2], f)], [lado * 0.55, -1.0, -0.25], true)
+            g.alcanca(k, [mistura(g.p[o], alvo[0], f), mistura(g.p[o + 1], alvo[1], f), mistura(g.p[o + 2], alvo[2], f)], [lado * c.fora, -1.0, -0.3], true)
         }
         g.estica(t)
     }
+    if c.fp > 0.0 {
+        g.alcanca(15, c.pe, [0.15, 0.1, 1.0], false)
+        g.alcanca(19, c.pd, [-0.15, 0.1, 1.0], false)
+        g.estica(t)
+    }
     g.av[av].t = t
-    if sentado { for p in [15u64, 19] { g.planta(p, av, c.assento - COXA[av]) } }
+    if sentado && c.fp == 0.0 { for p in [15u64, 19] { g.planta(p, av, c.assento - COXA[av]) } }
     g.grava(av, lin)
 }
 

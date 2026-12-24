@@ -90,6 +90,8 @@ function apoio(x, z, y) {
 }
 let sobre = null, sobreY = 0;
 export function piso(x, z, y) { soVer = 1; junta(x, z, .4, y - 3, y + 2); soVer = 0; return apoio(x, z, y); }
+// faces desenhadas e árvores em volta de um ponto, para o corpo mole (queda.js). Valem até a próxima consulta
+const VOLTA = { T, n: 0, troncos }; export function faces(x, y, z, r) { soVer = 1; junta(x, z, r, y - r, y + r); soVer = 0; VOLTA.n = nT; VOLTA.troncos = troncos; return VOLTA; }
 // piso desenhado embaixo da roda (pátio, entrada de garagem, calçada de quadra), até a altura lim. Só malha já separada em células, para o carro nunca travar o quadro; pronto() diz se já dá
 const emVolta = (x, z) => quadras.get(chave(Math.floor(x / QUADRA), Math.floor(z / QUADRA))) || [], cobre = (e, x, z) => !e.off && x > e.x0 && x < e.x1 && z > e.z0 && z < e.z1;
 G.pronto = (x, z) => emVolta(x, z).every(e => e.ok || !cobre(e, x, z));

@@ -117,6 +117,12 @@ function semDetalhe(nome) {
   const G = pecas(nome); if (!FROTA[nome].moto) { for (const k of ['corpo', 'roda', 'vidro']) veste(nome, k + 0, copia(G[k + 1])); for (const k of ['interior0', 'volante0', 'limpador0']) if (G[k]) veste(nome, k, vazia()); return; } // o limpador1 vem no arquivo da rua, pelo número no fim do nome: esvaziado aqui, não voltava mais
   for (const k in G) if (!/[12]$/.test(k)) veste(nome, k, k === 'corpo0' ? copia(G.inteiro1) : vazia());
 }
+// alguns vértices vêm com normal zero do arquivo (pedaços muito finos), e zero não tem direção: a conta da luz daria um ponto inválido. Ganham a normal dos triângulos em volta
+function semBuraco(g) {
+  const N = g.attributes.normal.data.array, P = g.attributes.position.array, I = g.index.array, z = new Map(); for (let i = 0; i < N.length; i += 4) if (Math.abs(N[i]) + Math.abs(N[i + 1]) + Math.abs(N[i + 2]) < 3000) z.set(i / 4, [0, 0, 0]); if (!z.size) return;
+  for (let t = 0; t < I.length; t += 3) { const v = [I[t], I[t + 1], I[t + 2]]; if (!v.some(i => z.has(i))) continue; const [a, b, c] = v.map(i => i * 3), x = P[b] - P[a], y = P[b + 1] - P[a + 1], w = P[b + 2] - P[a + 2], X = P[c] - P[a], Y = P[c + 1] - P[a + 1], W = P[c + 2] - P[a + 2]; for (const i of v) { const n = z.get(i); if (n) { n[0] += y * W - w * Y; n[1] += w * X - x * W; n[2] += x * Y - y * X; } } }
+  for (const [i, n] of z) { const l = Math.hypot(...n); if (l < 1e-12) n[1] = 1; const k = 32767 / (l < 1e-12 ? 1 : l); for (let j = 0; j < 3; j++) N[i * 4 + j] = Math.round(n[j] * k); }
+}
 async function baixa(arq) {
   const url = new URL(`../../data/frota/${arq}.bin`, import.meta.url), b = (await gunzip(url)).buffer, n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, A = [], perto = arq.endsWith(PERTO), nome = perto ? arq.slice(0, -PERTO.length) : arq;
   const at = (a, t) => new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(a, 4), t, 0, true);
@@ -124,7 +130,7 @@ async function baixa(arq) {
     const g = new THREE.BufferGeometry(), P = new Int16Array(b, o + q.p, q.n * 4);
     // a posição vira metro na própria malha: colisor, sombra e recorte de câmera leem a geometria sem saber da escala
     const F = new Float32Array(q.n * 3); for (let i = 0; i < q.n; i++) for (let k = 0; k < 3; k++) F[i * 3 + k] = P[i * 4 + k] / 32767 * J.L; g.setAttribute('position', new THREE.BufferAttribute(F, 3)); g.setAttribute('normal', at(new Int16Array(b, o + q.q, q.n * 4), 3)); g.setAttribute('aCor', at(new Uint8Array(b, o + q.c, q.n * 4), 4)); g.setAttribute('aP', at(new Uint8Array(b, o + q.a, q.n * 4), 4));
-    g.setIndex(new THREE.BufferAttribute(q.n < 65536 ? new Uint16Array(b, o + q.i, q.ni) : new Uint32Array(b, o + q.i, q.ni), 1)); g.computeBoundingSphere(); g.computeBoundingBox(); A.push([q.nome, g]); await dorme(0); // uma peça por vez, para o jogo não engasgar
+    g.setIndex(new THREE.BufferAttribute(q.n < 65536 ? new Uint16Array(b, o + q.i, q.ni) : new Uint32Array(b, o + q.i, q.ni), 1)); semBuraco(g); g.computeBoundingSphere(); g.computeBoundingBox(); A.push([q.nome, g]); await dorme(0); // uma peça por vez, para o jogo não engasgar
   }
   if (perto && !FROTA[nome].moto) { for (const [k, g] of A) { veste(nome, k, g); await dorme(30); } VIVO[nome] = J.vivo; return; } // peça por peça, para a placa não receber cinco megas num quadro só
   for (const [k, g] of A) veste(nome, k, g); if (!perto && !PRONTO.has(nome + PERTO)) semDetalhe(nome); // a malha da rua e a moto trocam de uma vez: meio vulto, meio carro ficaria pior

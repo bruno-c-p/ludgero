@@ -170,7 +170,8 @@ if(uSor>.5){ if(gl_FragColor.a<fract(52.9829189*fract(dot(gl_FragCoord.xy+uSor*5
 #ifdef OPAQUE
 gl_FragColor.a=1.-clamp(sol_/max(dot(gl_FragColor.rgb,vec3(.3,.6,.1)),1e-4),0.,1.); // quanto da luz não é do sol: a sombra de contato (efeitos.js) lê daqui
 #endif
-`:'')+`gl_FragColor.rgb=atmos(gl_FragColor.rgb,vWP); if(!(dot(gl_FragColor.rgb,vec3(1.))<1e4)) gl_FragColor.rgb=vec3(.02);`);
+`:'')+`gl_FragColor.rgb=atmos(gl_FragColor.rgb,vWP); uvec4 ruim_=floatBitsToUint(gl_FragColor)&0x7f800000u; // NaN e infinito pelos bits: a comparação comum o compilador do Windows joga fora, e um ponto inválido virava risco preto com halo branco
+if(any(equal(ruim_.rgb,uvec3(0x7f800000u)))||dot(gl_FragColor.rgb,vec3(1.))>1e4) gl_FragColor.rgb=${/[?&]nan\b/.test(globalThis.location?.search)?'vec3(9.,0.,9.)':'vec3(.02)'}; if(ruim_.a==0x7f800000u) gl_FragColor.a=1.;`);
     if (luz.junta) s.fragmentShader = nitido(s.fragmentShader.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment));
   };
   return m;

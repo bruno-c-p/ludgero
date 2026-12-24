@@ -40,6 +40,7 @@ export async function medir(T, frame, carga) {
     'sombra num passe': [() => { T.sky.sun.shadow.passe = !T.sky.sun.shadow.passe; }, () => { T.sky.sun.shadow.passe = !T.sky.sun.shadow.passe; }],
     'sem pos': [() => { post.pass = (m, ...a) => { if (m === post.mf) passe(m, ...a); }; }, () => { delete post.pass; }],
     'sem oclusao': [() => { post.pass = (m, ...a) => { if (m !== post.mao && m !== post.mbl) passe(m, ...a); }; }, () => { delete post.pass; }],
+    ...(post.taa ? Object.fromEntries(Object.keys(post.fx).map(k => ['sem ' + k, [() => { post.fx[k] = false; }, () => { post.fx[k] = true; }]])) : {}), // um por efeito de efeitos.js
     'sem msaa': [() => msaa(0), () => msaa(msaa0)],
     'msaa 2': [() => msaa(2), () => msaa(msaa0)],
     'cor de 64 bits': [() => post.cor(true), () => post.cor(post.q > 1)],

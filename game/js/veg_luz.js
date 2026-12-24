@@ -1,5 +1,5 @@
 // Luz nas folhas: frente, verso translúcido, sombra própria da copa e brilho de folha lisa. Usada por perto, impostor e capim.
-import { THREE, std } from './core.js';
+import { THREE, std, SORTEIO } from './core.js';
 const PARS = `
 vec3 gLf; float gCA=1., gTr=1., gFol=1., gMed=0., gEsp=1.;
 void RE_Direct_Folha(const in IncidentLight dl,const in vec3 gp,const in vec3 gn,const in vec3 gv,const in vec3 gc,const in PhysicalMaterial m,inout ReflectedLight r){
@@ -7,7 +7,7 @@ void RE_Direct_Folha(const in IncidentLight dl,const in vec3 gp,const in vec3 gn
   float d=dot(gLf,dl.direction), c=dot(gn,dl.direction), fr=max(d,0.), tr=max(-d,0.);
   if(gMed>.5){ float q=dot(gv,dl.direction); fr=mix(.30*(1.+q),max(c,0.),.25); tr=.30*(1.-q); fr*=.6; tr*=.6; } // impostor: média de folhas viradas ao acaso
   vec3 E=dl.color*clamp(c*.5+.62,.08,1.)*mix(gCA,1.,.45)*RECIPROCAL_PI;
-  r.directDiffuse+=E*m.diffuseColor*(fr+vec3(1.30,1.22,.52)*tr*gTr);
+  r.directDiffuse+=E*m.diffuseColor*(fr+vec3(1.75,1.60,.66)*tr*gTr);
   if(gEsp>.01) r.directSpecular+=E*3.1416*fr*gEsp*BRDF_GGX(dl.direction,gv,gLf,m);
 }
 #define FOLHA_
@@ -17,7 +17,7 @@ float ign(vec2 p){ p+=uSor*5.588238; return fract(52.9829189*fract(dot(p,vec2(.0
 float nitida(float a){ return clamp((a-.5)/max(fwidth(a),.002)+.5,0.,1.); }
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 vec3 tinta(vec3 c,vec2 ip){ float a=h21(ip),b=h21(ip+17.3); return c*mix(vec3(.88,.95,.96),vec3(1.12,1.05,.90),a)*(.84+.30*b); }`;
-export const folha = (p, o) => { const m = std(p, { ...o, fl: `if(gFol>.5){ reflectedLight.indirectDiffuse*=mix(gCA,mix(2.1,1.2,uNight),.55); reflectedLight.indirectSpecular*=gCA*.35*gEsp; } ${o.fl || ''}` }), a = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { a(s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + PARS); }; return m; };
+export const folha = (p, o) => { const m = std(p, { ...o, fc: (o.fc || '') + ' if(gFol>.5) diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.72)*vec3(1.05,.99,1.02);', fl: `if(gFol>.5){ reflectedLight.indirectDiffuse*=mix(gCA,mix(3.5,1.2,uNight),.55); reflectedLight.indirectSpecular*=gCA*.35*gEsp; } ${o.fl || ''}` }), a = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { a(s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + PARS); }; return m; };
 // hash no vértice, igual ao do fragmento
 export const H21 = 'float h21v(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }';
 // Folha recortada em duas passadas. A primeira só grava a profundidade, com um programa curto que faz o recorte; a segunda pinta com teste de igualdade e sem recorte, então a placa descarta
@@ -26,8 +26,8 @@ export const H21 = 'float h21v(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(
 // folha2() é folha() com .previa, o material da primeira passada; previa(malha) põe na cena a malha dela, com as mesmas cópias.
 const DUAS = new URLSearchParams(location.search).get('previa') !== '0', INV = s => { s.vertexShader = 'invariant gl_Position;\n' + s.vertexShader; }, junto = (m, f, vez) => { const a = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { a(s, r); f(s); }; m.vez = vez; return m; }; // vez: a ordem de lote.js
 export function folha2(p, o) {
-  if (!DUAS) return folha(p, o); const { alphaToCoverage, ...q } = p, m = junto(folha({ ...q, depthFunc: THREE.EqualDepth, depthWrite: false }, { ...o, key: o.key + '_2' }), s => { INV(s); s.fragmentShader = s.fragmentShader.replaceAll('discard;', ';'); }, 7);
-  let solo; m.solo = () => solo ||= folha(p, o); m.previa = junto(folha({ ...p, colorWrite: false }, { ...o, key: o.key + '_1', fc: o.fc + '\ngl_FragColor=vec4(0.,0.,0.,diffuseColor.a); return;' }), INV, -1); return m;
+  if (!DUAS) return folha(p, o); const { alphaToCoverage, ...q } = p, m = junto(folha({ ...q, depthFunc: THREE.EqualDepth, depthWrite: false }, { ...o, key: o.key + '_2' }), s => { INV(s); s.fragmentShader = '#define FOLHA2\n' + s.fragmentShader.replaceAll('discard;', ';'); }, 7);
+  let solo; m.solo = () => solo ||= folha(p, o); m.previa = junto(folha({ ...p, colorWrite: false }, { ...o, key: o.key + '_1', fc: o.fc + '\nif(uSor>.5){ if(diffuseColor.a<' + SORTEIO + ') discard; diffuseColor.a=1.; } gl_FragColor=vec4(0.,0.,0.,diffuseColor.a); return;' }), INV, -1); return m;
 }
 // troca(false) volta à passada única com o jogo aberto, para medir. Fora disso é sempre a mesma coisa
 const PARES = []; export const PREVIA = { liga: true, vez(v) { for (const [o] of PARES) for (const m of [o.material].flat()) if (m.previa) m.previa.vez = v; }, troca(v) { if (this.liga === v) return; this.liga = v; for (const [o, m, s] of PARES) o.material = v ? m : s(); } };

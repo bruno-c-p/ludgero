@@ -3,7 +3,7 @@
 // uso: node tests/webgpu.mjs [endereços]    ex.: node tests/webgpu.mjs "q=1" "q=2&junta=0"    Sem nada: Médio, Alto, Médio sem junção, e celular no Leve e no Médio.
 // Sai com erro se algum programa não passar. PASTA=/tmp/x guarda ali o código dos que falharam. RAIZ=pasta confere outra cópia do jogo.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url';
-const AQUI = path.dirname(fileURLToPath(import.meta.url)), RAIZ = path.resolve(process.env.RAIZ || path.join(AQUI, '../game')), VER = process.argv.length > 2 ? process.argv.slice(2) : ['q=1', 'q=2', 'q=1&junta=0', 'q=0&toque', 'q=1&toque&previa=1&tapa=1'];
+const AQUI = path.dirname(fileURLToPath(import.meta.url)), RAIZ = path.resolve(process.env.RAIZ || path.join(AQUI, '../game')), VER = process.argv.length > 2 ? process.argv.slice(2) : ['q=1&tapa=1', 'q=2', 'q=1&junta=0', 'q=0&toque', 'q=1&toque&previa=1&tapa=1'];
 let pw; for (const r of [AQUI + '/x.js', '/opt/x.js', process.execPath]) try { pw = createRequire(r)('playwright'); break; } catch { } if (!pw) throw Error('falta o Playwright para Node');
 const MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.wasm': 'application/wasm' };
 const srv = http.createServer((q, r) => { const f = path.join(RAIZ, path.normalize(decodeURIComponent(q.url.split('?')[0]))); fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); }); await new Promise(r => srv.listen(0, '127.0.0.1', r));

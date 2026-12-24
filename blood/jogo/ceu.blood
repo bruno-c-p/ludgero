@@ -102,7 +102,7 @@ pub fn Ceu.as(hora: f32, chuva: f32) -> Ceu {
     let cinza = (horizonte.r * 0.3 + horizonte.g * 0.55 + horizonte.b * 0.15) * mistura(0.62, 1.0, noite)
     let nublado = suave(0.0, 0.7, chuva)
     let nevoa = horizonte.mais(Cor { r: 0.92f32 * cinza, g: 0.99f32 * cinza, b: 1.07f32 * cinza }, nublado).vezes(0.92)
-    let amb = mistura(mistura(mistura(0.68, 0.62, suave(10.0, 26.0, e)), 1.25, 1.0f32 - suave(1.0, 9.0, e)), 1.9, noite) * (1.0f32 + 0.3 * chuva * (1.0f32 - noite))
+    let amb = mistura(mistura(mistura(0.68, 0.62, suave(10.0, 26.0, e)), 1.25, 1.0f32 - suave(1.0, 9.0, e)), 1.05, noite) * (1.0f32 + 0.3 * chuva * (1.0f32 - noite))
     let k = std.f32.max(brilho * std.f32.max(s[1], 0.0), 0.02) * 1.1
     let chao = Cor { r: 0.060f32 * k + alto.r * 0.09, g: 0.056f32 * k + alto.g * 0.09, b: 0.044f32 * k + alto.b * 0.09 }
     // o que o chão e as paredes ao sol devolvem para a sombra

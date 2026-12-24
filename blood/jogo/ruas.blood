@@ -27,6 +27,9 @@ pub struct Rua {
 @derive(Copy, Eq)
 pub enum Classe { Tronco, Media, Comum, Servico, Pe }
 
+/// Quanto movimento a rua tem: avenida e rua de ligação puxam carro e gente, rua de bairro fica calma.
+pub fn Rua.movimento(r: Rua) -> f32 { if r.classe == .Tronco { 1.0 } else if r.classe == .Media { 0.7 } else { 0.2 } }
+
 pub struct Ruas {
     pub ruas: Vec<Rua>, pub postes: Vec<f32>
     /// cruzamento em cada ponta (duas por rua) e, por cruzamento, as pontas que se encontram: rua * 2 + ponta

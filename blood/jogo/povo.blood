@@ -315,9 +315,10 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
     let da_praca = hip(x, z + 30.0)
     // calçada: algumas tentativas por vez, como quem sorteia rua a cada quadro
     let max = (if da_praca < 130.0 { PERTO_DA_PRACA[q] } else { NA_CALCADA[q] }) * mistura(1.0, 0.4, noite) * (1.0f32 - j.tempo_.molhado * 0.6)
-    for _ in 0..6u64 {
+    for _ in 0..12u64 {
         if na_calcada >= max || j.vida.urbanas.len() == 0 { break }
         let r = j.vida.urbanas[j.vida.so.ate(j.vida.urbanas.len())]
+        if j.vida.so.u() > (if j.vida.e_aqui(j.ruas, r) { 1.0f32 } else { 0.1f32 + j.ruas.ruas[r].movimento() * 0.25 }) { continue }
         let d = j.vida.so.u() * j.ruas.ruas[r].len
         let (px, pz, tx, tz) = j.ruas.ruas[r].em(d)
         let e = hip(px - x, pz - z)

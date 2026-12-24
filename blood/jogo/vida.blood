@@ -23,9 +23,11 @@ pub struct Vida {
     pub motos: Vec<u64>
     pub vazias: Vec<(u32, f32)>
     pub vez: u64
+    /// rua em que o jogador está, ou NAO
+    pub aqui: u64
 }
 
-pub fn Vida.nova() -> Vida { Vida { so: Sorte { s: 12345 }, q: 1, relogio: 0.0, ruas: [], urbanas: [], x: 1.0e9, z: 0.0, elenco: [], motos: [], minuto: 0, vazias: [], vez: 0 } }
+pub fn Vida.nova() -> Vida { Vida { so: Sorte { s: 12345 }, q: 1, relogio: 0.0, ruas: [], urbanas: [], x: 1.0e9, z: 0.0, elenco: [], motos: [], minuto: 0, vazias: [], vez: 0, aqui: NAO } }
 
 /// Oito modelos por vez; cada um entra e sai com o passar dos minutos, e o peso na rua diz com que frequência.
 pub fn Vida.escala(mut v: Vida, segundos: f64) {
@@ -142,9 +144,11 @@ pub fn Jogo.entra_carro(mut j: Jogo, c: Carrinho, m: Motorista) {
 /// Quem aparece e quem some, cinco vezes por segundo. `cheio`: o lugar está sendo povoado antes de o jogador ver.
 pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
     let (x, _, z) = j.onde_esta()
-    if hip(j.vida.x - x, j.vida.z - z) > 60.0 {
+    if hip(j.vida.x - x, j.vida.z - z) > 40.0 {
         j.vida.x = x
         j.vida.z = z
+        let (aqui, _, _) = j.ruas.perto(x, z, false, NAO)
+        j.vida.aqui = aqui
         j.vida.ruas.clear()
         j.vida.urbanas.clear()
         for i in 0..j.ruas.ruas.len() {
@@ -157,6 +161,7 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
             if r.cidade { j.vida.urbanas.push(i) }
         }
     }
+    let urbano = j.m.cidade(x, z)
     let i: u64 = 0
     let na_rua: f32 = 0.0
     let parados: u64 = 0
@@ -164,7 +169,7 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
         let v = j.carros[i]
         let d = hip(v.x - x, v.z - z)
         let q = j.mots[i]
-        let fora = if i == j.meu || v.sala || v.longe > 0 || v.dono == .Jogador || v.dono == .Policia { false } else if v.dono == .Morador { d > 190.0 || (q.passa.some && !j.visto(v.x, v.z)) } else if v.dono == .Transito { d > 330.0 || (d > 90.0 && q.preso > 9.0 && !j.visto(v.x, v.z)) || (d > 120.0 && v.morreu()) } else if q.vaga > 0 { d > 230.0 } else { d > 320.0 }
+        let fora = if i == j.meu || v.sala || v.longe > 0 || v.dono == .Jogador || v.dono == .Policia { false } else if v.dono == .Morador { d > 190.0 || (q.passa.some && !j.visto(v.x, v.z)) } else if v.dono == .Transito { d > 330.0 || (urbano && d > 235.0 && !j.visto(v.x, v.z)) || (d > 90.0 && q.preso > 9.0 && !j.visto(v.x, v.z)) || (d > 120.0 && v.morreu()) } else if q.vaga > 0 { d > 230.0 } else { d > 320.0 }
         if fora {
             j.some(i)
             continue
@@ -178,8 +183,9 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
         return
     }
     let qual = j.vida.q
-    if na_rua < TRANSITO[qual] * (if j.m.cidade(x, z) { 1.0f32 } else { 0.55f32 }) * mistura(1.0, 0.55, noite) { solta_um(mut j, x, z, cheio) }
-    if parados < PARADOS[qual] { estaciona_um(mut j, x, z, cheio) }
+    if na_rua < TRANSITO[qual] * (if urbano { 1.0f32 } else { 0.55f32 }) * mistura(1.0, 0.55, noite) { solta_um(mut j, x, z, cheio, if urbano { 215.0 } else { 300.0 }) }
+    // quatro ruas por vez: com uma só, quem vinha dirigindo achava a rua do bairro vazia
+    for k in 0..4u64 { if parados + k < PARADOS[qual] { estaciona_um(mut j, x, z, cheio) } }
     povoa_gente(mut j, cheio, noite)
     if noite < 0.8 { solta_ciclista(mut j, cheio) }
     if !cheio { j.chama_policia() }
@@ -274,20 +280,25 @@ priv fn Jogo.fixo_na_rua(j: Jogo, k: u64) -> bool {
     false
 }
 
+/// É a rua em que o jogador está?
+pub fn Vida.e_aqui(v: Vida, r: Ruas, i: u64) -> bool { v.aqui != NAO && r.ruas[i].nome.len() > 0 && r.ruas[i].nome == r.ruas[v.aqui].nome }
+
 /// Mais um carro no trânsito, longe e fora da vista.
-priv fn solta_um(mut j: Jogo, x: f32, z: f32, cheio: bool) {
+priv fn solta_um(mut j: Jogo, x: f32, z: f32, cheio: bool, max: f32) {
     if j.vida.ruas.len() == 0 { return }
-    for _ in 0..14u64 {
+    for _ in 0..30u64 {
         let i = j.vida.ruas[j.vida.so.ate(j.vida.ruas.len())]
+        // o trânsito que importa é o da rua em que se está
+        if j.vida.so.u() > (if j.vida.e_aqui(j.ruas, i) { 1.0f32 } else { j.ruas.ruas[i].movimento() * 0.3 }) { continue }
         let len = j.ruas.ruas[i].len
         let d = j.vida.so.u() * len
         let (px, pz, _, _) = j.ruas.ruas[i].em(d)
         let e = hip(px - x, pz - z)
-        if e < (if cheio { 25.0f32 } else { 95.0f32 }) || e > 300.0 || (!cheio && e < 240.0 && j.visto(px, pz)) { continue }
+        if e < (if cheio { 25.0f32 } else { 95.0f32 }) || e > max || (!cheio && e < max * 0.8 && j.visto(px, pz)) { continue }
         if j.tem_perto(px, pz, 16.0) { return }
         let tipo = j.vida.modelo(j.vida.so.u(), j.tem)
         let cor = cor_nova(tipo, j.carros, mut j.vida.so)
-        let (c, m) = sai_na_rua(j.ruas, i, d, tipo, cor, mut j.vida.so)
+        let (c, m) = sai_na_rua(j.ruas, i, d, tipo, cor, x, z, mut j.vida.so)
         c.assenta(j.m, j.cid.paredes)
         j.entra_carro(c, m)
         return

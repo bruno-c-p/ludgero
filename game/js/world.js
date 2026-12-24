@@ -89,7 +89,9 @@ export function buildTerrain(scene, q) {
   for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const k = j * 4 * S + i * 4, a = W.surfA; if (r(a[k]) || r(a[k - S - 1]) || r(a[k + S + 1])) Hc[j * N + i] -= .16; } // de 1 a N-2 o vizinho nunca sai do mapa
   const Hr = new Float32Array(N * N * 2); for (let k = 0; k < N * N; k++) { Hr[k * 2] = Hc[k]; Hr[k * 2 + 1] = 9; } // segundo canal: quanto o chão está acima da água do rio
   for (const [x, z] of W.d.river) { const i0 = Math.round((x - W.X0) / 4), j0 = Math.round((z - W.Z0) / 4); for (let j = Math.max(0, j0 - 18); j <= Math.min(N - 1, j0 + 18); j++) for (let i = Math.max(0, i0 - 18); i <= Math.min(N - 1, i0 + 18); i++) { const k = j * N + i; if (Hr[k * 2 + 1] === 9) Hr[k * 2 + 1] = clamp(W.H[k] - riverY(W.X0 + i * 4, W.Z0 + j * 4), -4, 8.9); } }
-  const ht = dataTex(Hr, N, N, { format: THREE.RGFormat, type: THREE.FloatType, nearest: 1, clamp: 1 });
+  // na placa, altura em centímetros, que é como o arquivo a traz, e água em milímetros a partir de -4 m: dois inteiros de 16 bits no lugar de dois números de 32
+  const Hu = new Uint16Array(N * N * 2); for (let k = 0; k < N * N; k++) { Hu[k * 2] = Math.round(Hr[k * 2] * 100); Hu[k * 2 + 1] = Math.round((Hr[k * 2 + 1] + 4) * 1000); }
+  const ht = dataTex(Hu, N, N, { format: THREE.RGIntegerFormat, type: THREE.UnsignedShortType, nearest: 1, clamp: 1 }); ht.internalFormat = 'RG16UI';
   const nd = new Uint8Array(2048 * 2048 * 2); for (let j = 0; j < 2048; j++) for (let i = 0; i < 2048; i++) { const h = W.H, k = j * N + i, a = (h[k] - h[k + 1] + h[k + N] - h[k + N + 1]) / 8, b = (h[k] - h[k + N] + h[k + 1] - h[k + N + 1]) / 8, l = 1 / Math.sqrt(a * a + 1 + b * b); nd[(j * 2048 + i) * 2] = a * l * 127 + 128; nd[(j * 2048 + i) * 2 + 1] = b * l * 127 + 128; }
   const nt = dataTex(nd, 2048, 2048, { format: THREE.RGFormat, clamp: 1 }); const gt = new THREE.Texture(W.gi); gt.colorSpace = THREE.SRGBColorSpace; gt.flipY = false; gt.anisotropy = 4; gt.needsUpdate = true; solta(gt);
   const mk = new Uint8Array(W.mask.buffer.slice(0)); for (let j = 0; j < 1024; j++) for (let i = 0; i < 1024; i++) { let t = 0; for (let k = 0; k < 18; k += 2) t += W.urb(W.X0 + i * 8 + VZ[k], W.Z0 + j * 8 + VZ[k + 1]) ? 1 : 0; mk[(j * 1024 + i) * 4 + 3] = Math.min(255, t * 42); } // alfa = o quanto é cidade
@@ -98,8 +100,8 @@ export function buildTerrain(scene, q) {
   W.grassT = dataTex(sa, sm, sm, { format: THREE.RedFormat, nomip: 1, clamp: 1 }); W.grassT.userData.espera = 1; W.ht = ht; W.nt = nt; W.gt = gt; W.mt = mt;
   const u = { uHt: { value: ht }, uNt: { value: nt }, uGt: { value: gt }, uMt: { value: mt }, uO: { value: new THREE.Vector3(W.X0, W.Z0, 8192) }, uSm: { value: W.grassT }, uLot: { value: lotes(sa, sm) }, uCampo }; W.tu = u; W.grassT.needsUpdate = true;
   const TS = {
-    key: 'terr', u, vp: 'uniform highp sampler2D uHt; uniform sampler2D uMt; uniform vec3 uO; varying float vRio;',
-    vw: `vec2 gi=(vWP.xz-uO.xy)/4.; vec2 hr=texelFetch(uHt,ivec2(clamp(gi+.5,vec2(0.),vec2(${N - 1}.))),0).rg; float hh=hr.x; vRio=hr.y; float cd=distance(vWP.xz,cameraPosition.xz);
+    key: 'terr', u, vp: 'uniform highp usampler2D uHt; uniform sampler2D uMt; uniform vec3 uO; varying float vRio;',
+    vw: `vec2 gi=(vWP.xz-uO.xy)/4.; vec2 hr=vec2(texelFetch(uHt,ivec2(clamp(gi+.5,vec2(0.),vec2(${N - 1}.))),0).rg)*vec2(.01,.001)-vec2(0.,4.); float hh=hr.x; vRio=hr.y; float cd=distance(vWP.xz,cameraPosition.xz);
       float fo=textureLod(uMt,(vWP.xz-uO.xy)/uO.z,0.).r; vWP.y=hh+position.y*8.+fo*fo*9.*smoothstep(${q > 0 ? '900.,1500.' : '500.,900.'},cd)-smoothstep(500.,3000.,cd)*.5;`,
     fp: `varying float vRio; uniform sampler2D uMt; uniform sampler2D uNt,uGt,uSm,uLot,uCampo; vec3 nG,nD; float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);} float lot=0.,duro=0.; uniform vec3 uO;
 #ifdef LEVE

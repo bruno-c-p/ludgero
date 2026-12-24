@@ -1,6 +1,6 @@
 // Ford Corcel II LDO 1.6 (1980 a 1983), duas portas: motor CHT na frente, tração dianteira. Modelo em pipeline/frota/corcel.js
 export const CORES = { bronze: 0x94591c, bege: 0xb9a987, branco: 0xe4e0d4, marrom: 0x4a2c20, verde: 0x3e4f33, vermelho: 0x8e1c1c, prata: 0xa3a6a6, azul: 0x2b4668 };
-const ficha = { nome: 'Corcel II', L: 4.47, w: .83, wb: 2.435, zf: 1.325, eixo: [.682, .676], r: .293, tw: .175, y0: .27, h: 1.37, v: 40, acc: 3.6, grip: .90, m: 945, dianteira: 1,
+const ficha = { nome: 'Corcel II', L: 4.47, w: .83, wb: 2.435, zf: 1.325, eixo: [.676, .668], r: .293, tw: .175, y0: .27, h: 1.37, v: 40, acc: 3.6, grip: .90, m: 945, dianteira: 1,
   // econômico e bom de estrada de chão: roda leve, suspensão comprida e pouco arrasto; em troca é fraco de motor e freia comprido
   jeito: { peso: .61, mola: 47, amort: 3.7, curso: .125, mergulho: 1.35, rola: 1.35, treme: .75, cg: .51, freio: .76, volante: .84, inercia: 1.02, vao: .165, piso: 1.10, resiste: .92, marchas: [3.60, 2.05, 1.32, .92], torque: [.98, 1, .92, .78, .58], folga: 1.12, cambio: .22 },
   gl: [-1.60, .90], sg: [-.98, .32], hx: .83, idade: .5, cols: Object.values(CORES), metal: ['bronze', 'marrom', 'verde', 'prata', 'azul'].map(k => CORES[k]) };

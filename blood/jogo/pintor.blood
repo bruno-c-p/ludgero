@@ -5,7 +5,7 @@ namespace jogo
 @derive(Copy)
 pub struct Prog { pub p: u32, pub uc: i32, pub uj: i32, pub ul: i32, pub um: i32, pub ut: i32, pub ue: i32 }
 
-const FOTOS: [str; 15] = ["uCor", "uNor", "uOrm", "uSombra", "uEnv", "uLamp", "uRuido", "uMatA", "uMatB", "uAlt", "uMata", "uFoto", "tA", "tB", "uPos"]
+const FOTOS: [str; 16] = ["uCor", "uNor", "uOrm", "uSombra", "uEnv", "uLamp", "uRuido", "uMatA", "uMatB", "uAlt", "uMata", "uFoto", "tA", "tB", "uPos", "uEc"]
 
 pub fn Prog.novo(vs: [str], fs: [str]) -> Prog needs { placa.Gl } {
     Prog.de(placa.Gl.programa(cabeca("", vs), cabeca("", fs)))
@@ -22,7 +22,7 @@ pub fn cabeca(marca: str, l: [str]) -> str {
 /// Um programa já compilado, com os seus nomes procurados.
 pub fn Prog.de(p: u32) -> Prog needs { placa.Gl } {
     placa.Gl.usa(p)
-    for i in 0..15u64 { placa.Gl.u1i(placa.Gl.uniforme(p, FOTOS[i]), i.to_i32()) }
+    for i in 0..16u64 { placa.Gl.u1i(placa.Gl.uniforme(p, FOTOS[i]), i.to_i32()) }
     Prog { p, uc: placa.Gl.uniforme(p, "uC"), uj: placa.Gl.uniforme(p, "uJ"), ul: placa.Gl.uniforme(p, "uL"), um: placa.Gl.uniforme(p, "uM"), ut: placa.Gl.uniforme(p, "uT"), ue: placa.Gl.uniforme(p, "uE") }
 }
 

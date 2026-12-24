@@ -16,6 +16,10 @@ const sorteio = s => s.replace(/\bh1\(/g, 'hs1(').replace(/\bh2\(/g, 'hs2(');
 const corpo = `void main(){vec3 normal=normalize(vN),vNormal=normal;if(!gl_FrontFacing)normal=-normal;vec4 diffuseColor=vec4(vC,1.);
 ${limpa(sorteio(fc))}
 normal=normalize(normal+gTl);if(dot(mV,mV)>0.)normal=nmap(normal,mU,mV);if(bs>0.&&cdv<120.)normal=bump(normal,bh,(1.-gM)*(1.-cdv/120.));
+
+#ifdef ESPELHA_
+gFace_=normalize(vN);
+#endif
 saida=vec4(nevoa(luz(vP,normal,diffuseColor.rgb,mix(gR,gR*.5,uWet*.7),gM,1.)+gEm,vP),1.);}`;
 const cru = t => { if (t.includes('"')) throw Error('aspas no GLSL'); return `r"\n${t}\n"`; };
 const VS = `layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=3) in vec4 aC;layout(location=4) in vec2 aU;layout(location=5) in vec2 aW;

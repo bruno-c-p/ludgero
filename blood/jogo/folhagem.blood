@@ -7,9 +7,10 @@ pub const FOLHA: str = r"
 // postes e faróis que alcançam a folha, já somados por ESPALHA: quanto chega e de onde vem
 #ifdef NOITE
 in vec3 vLA;in vec3 vLD;
-vec3 chega(vec3 N){return vLA*(max(dot(N,vLD),0.)+.25*(1.-min(length(vLD),1.)));}
+vec3 chega(vec3 N,vec3 Lf,vec3 V,float CA,float TR,bool med){float k=length(vLD),s=.25*(1.-min(k,1.)),d=dot(Lf,vLD),c=dot(N,vLD),fr=max(d,0.),tr=max(-d,0.);
+ if(med){float q=dot(V,vLD);fr=mix(.30*(k+q),max(c,0.),.25)*.6;tr=.18*(k-q);}return vLA*clamp(c*.5+.62,.08,1.)*mix(CA,1.,.45)*(fr+s+vec3(2.15,1.85,.62)*(tr+s)*TR);}
 #else
-#define chega(N) vec3(0.)
+#define chega(N,Lf,V,CA,TR,med) vec3(0.)
 #endif
 float ign(vec2 p){p+=uC[33].w*5.588238;return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 vec3 tinta(vec3 c,vec2 ip){float a=h2(ip),b=h2(ip+17.3);return c*mix(vec3(.86,.95,.86),vec3(1.20,1.06,.80),a)*(.78+.40*b);}
@@ -22,7 +23,7 @@ vec3 folha(vec3 P,vec3 N,vec3 Lf,vec3 alb,float R,float CA,float TR,float ES,boo
  if(ES>.01&&fr>0.){vec3 H=normalize(L+V);float nh=max(dot(Lf,H),0.),nv=max(dot(Lf,V),.05),k=(R+1.)*(R+1.)/8.;r+=E*PI*fr*ES*min(.05*ggx(nh,R)/((fr*(1.-k)+k)*(nv*(1.-k)+k)*4.),.045);}
  float bk=max(-dot(N.xz,uSun.xz),0.);r+=alb*(env(N,5.)*uAmb+(uC[39].rgb*(.5-.5*N.y)+uC[22].rgb*(.22+bk*(1.-abs(N.y)*.6)))/PI)*mix(CA,mix(1.35,1.1,uNight),.55)*amb;
  r+=env(reflect(-V,N),R*5.)*uAmb*.04*CA*.35*ES;
- return r+alb/PI*chega(N)*mix(CA,1.,.45);}
+ return r+alb/PI*chega(N,Lf,V,CA,TR,med);}
 // cal no pé dos troncos em volta da praça; `y`: altura no tronco, `f`: fundo da casca
 float caiado(vec2 pe,float y,float f,vec4 nz){float c=step(distance(pe,vec2(10.,-30.)),95.)*smoothstep(.02,-.02,y-1.12-.05*nz.a);return c*smoothstep(.10,.30,f*.4+nz.a*.35+min(y,.6)*.3);}
 vec3 cal_(vec3 c,float k,float y,float f,vec4 nz){return mix(c,vec3(.64,.63,.58)*(.72+.38*nz.b)*mix(.6,1.,f)*mix(.6,1.,smoothstep(.0,.35,y)),k*.94);}

@@ -4,7 +4,7 @@ namespace jogo
 
 pub const CABECA: str = r"#version 300 es
 precision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DArrayShadow;
-uniform vec4 uC[60];
+uniform vec4 uC[65];
 #define uCam uC[0].xyz
 #define uTime uC[0].w
 #define uSun uC[1].xyz
@@ -73,12 +73,36 @@ vec3 pocas(vec3 P,vec3 N){if(uNight<.01||uWet<.05||N.y<.86)return vec3(0.);vec3 
 #define pocas(P,N) vec3(0.)
 #endif
 float ggx(float nh,float r){float a=r*r;a*=a;float d=nh*nh*(a-1.)+1.;return a/(PI*d*d);}
+// `gMa`: quanto do espelho é a mata da margem, folha escura; `gFace_`: para onde a superfície olha, sem o relevo; `gEs_`: quanto do espelho veio da tela
+float gMa=0.,gEs_=0.;
+#ifdef ESPELHA_
+vec3 gFace_=vec3(0.,1.,0.);
+// quem é liso segue o raio refletido pela distância do quadro anterior e troca o céu pelo que a tela mostrava ali. uC[60..63]: do lugar em volta da câmera para a tela de antes; uC[64].zw: lados da imagem guardada, 0 quando não há
+uniform highp sampler2D uEc;float eD_=1e3;
+vec4 espelha(vec3 p,vec3 r,float ru,float d,float nv){vec2 g=floor(gl_FragCoord.xy);
+ // os quatro pontos que vizinhos() junta sorteiam cada um a sua quarta parte
+ vec3 h=fract(vec3(52.9829189,31.17,71.31)*fract(dot(floor(gl_FragCoord.xy*.5)+uC[33].w*5.588238,vec2(.06711056,.00583715)))+vec3(.25,.5,.75)*dot(mod(g+vec2(uC[33].w,floor(uC[33].w*.5)),2.),vec2(1.,2.)));r=normalize(r+(h-.5)*ru*ru*1.1);
+ mat4 m4=mat4(uC[60],uC[61],uC[62],uC[63]);float fo=d*1.3/(uC[64].w*max(nv,.02)),s=.06+d*.006+fo*.6,a=0.;s*=.75+.5*h.x;
+ for(int i=0;i<16;i++){vec4 k=m4*vec4(p+r*s,1.);if(k.w<.1)break;vec2 w=k.xy/k.w*.5+.5;if(w.x<0.||w.y<0.||w.x>1.||w.y>1.)break;
+  float e=k.w-texelFetch(uEc,ivec2(w*uC[64].zw),0).a;
+  if(e>.015+s*.01+fo&&e<.25+s*.45+fo*2.){float l=a,m=s;for(int j=0;j<4;j++){float q=(l+m)*.5;k=m4*vec4(p+r*q,1.);vec2 x=k.xy/k.w*.5+.5;if(k.w-texelFetch(uEc,ivec2(x*uC[64].zw),0).a>0.){m=q;w=x;}else l=q;}
+   eD_=m;vec2 b=min(w,1.-w);return vec4(min(textureLod(uEc,w,0.).rgb,vec3(12.)),smoothstep(0.,.08,b.x)*smoothstep(0.,.10,b.y)*(1.-smoothstep(60.,140.,s)));}
+  a=s;s*=1.42;}
+ return vec4(0.);}
+vec4 vizinhos(vec4 v){v.rgb*=v.a;vec2 l=1.-2.*mod(floor(gl_FragCoord.xy),2.);v+=.5*l.x*dFdx(v);v+=.5*l.y*dFdy(v);return max(v,0.);}
+#endif
 vec3 luz(vec3 P,vec3 N,vec3 alb,float R,float M,float ao){
  vec3 V=normalize(uCam-P),L=uLuzDir;float nv=max(dot(N,V),1e-3),nl=max(dot(N,L),0.);vec3 F0=mix(vec3(.04),alb,M),dif=alb*(1.-M);
  vec3 c=dif*env(N,5.)*uAmb*ao;float bk=max(-dot(N.xz,uSun.xz),0.);c+=dif/PI*ao*(uC[39].rgb*(.5-.5*N.y)+uC[22].rgb*(.22+bk*(1.-abs(N.y)*.6)));float f=pow(1.-nv,5.);vec3 Fe=F0+(max(vec3(1.-R),F0)-F0)*f;
- c+=env(reflect(-V,N),R*5.)*uAmb*Fe*ao*mix(1.,.5,R);
+ {vec3 rf=reflect(-V,N),es=env(rf,R*5.)*uAmb;
+#if defined(ESPELHA_)&&!defined(SO_VERNIZ)
+  // piso seco não espelha
+  vec4 q=vec4(0.);if(uC[64].w>0.){float el=1.-smoothstep(mix(.24,.45,uWet),mix(.44,.70,uWet),R),cd=distance(P,uCam);if(el>.01&&cd<160.){q=espelha(P-uCam,rf,R,cd,dot(V,gFace_));q.a*=el;}q=vizinhos(q);}
+  gEs_=q.a;gMa*=1.-gEs_;es=es*(1.-q.a)+q.rgb;
+#endif
+  c+=es*mix(vec3(1.),vec3(.135,.15,.09),gMa)*Fe*ao*mix(1.,.5,R);}
  if(nl>0.){float s=sombra(P,N);if(s>0.){vec3 H=normalize(L+V);float nh=max(dot(N,H),0.),vh=max(dot(V,H),0.),k=(R+1.)*(R+1.)/8.;vec3 F=F0+(1.-F0)*pow(1.-vh,5.);
-  float g=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.);vec3 d=uSunCol*nl*s*(dif/PI+min(F*ggx(nh,max(R,.06))*g,vec3(6.)));c+=d;sol_=lumen_(d);}}
+  float g=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.);vec3 d=uSunCol*nl*s*(dif/PI+min(F*ggx(nh,max(R,.06))*g,vec3(6.))*(1.-.9*gMa));c+=d;sol_=lumen_(d);}}
 #ifdef NOITE
  {vec3 E,Ef,B0,B1;
 #ifdef PAREDE_
@@ -121,7 +145,7 @@ void main(){vP=aP;vN=aN;vT=aT;vC=vec4(aC.rgb*aC.rgb,1.);vS=aC.a*255.;vU=aT>50.5&
  if(aT>50.5&&aT<54.5){vec2 s=aT<52.5?vec2(.25,60./3072.):aT<53.5?vec2(.125,256./3072.):vec2(.5,342./3072.);float k=aT>51.5&&aT<52.5?aG.z:aG.y,x=floor(k/4096.);vU=vec2(x/2048.,(k-x*4096.)/3072.)+vU*s;}
  float s=sin(aG.x),c=cos(aG.x);vec3 q=aP*aI.w;if(aT>57.5&&aT<58.5)q.xz+=vec2(sin(uTime*1.9+aI.x*.8),cos(uTime*1.6+aI.z*.7))*q.y*q.y*.1;vP=roda_(vec3(c*q.x+s*q.z,q.y,c*q.z-s*q.x))+aI.xyz;vN=roda_(vec3(c*aN.x+s*aN.z,aN.y,c*aN.z-s*aN.x));vS=mod(vS+aG.w*250.,250.);
 #endif
- if(aT>58.5&&aT<59.5){vec3 v=normalize(vP-uCam);vP+=normalize(cross(aN,v))*(vS>99.?1.:-1.)*max(aU.x*1e-4,distance(vP,uCam)*.0006);vN=normalize(vec3(0.,1.,0.)-v*.3);}
+ if(aT>58.5&&aT<59.5){vec3 v=normalize(vP-uCam);vP+=normalize(cross(aN,v))*(vS>99.?1.:-1.)*(aU.x<60.5?distance(vP,uCam)*.0007:max(aU.x*1e-4,distance(vP,uCam)*.0006));vN=normalize(aN*dot(v,aN)-v);}
  vec3 p=vP;float d=distance(vP,uCam);if(aT>39.5&&aT<43.5||aT>44.5&&aT<48.5||aT>65.5&&aT<72.5)p.y+=max(0.,d-50.)*(aT>65.5?.0044:aT>45.5&&aT<46.5?.0042:.0035);gl_Position=VP()*vec4(p,1.);}
 ";
 
@@ -162,7 +186,10 @@ void main(){
  else if(T==55||T==56){vec4 t=texture(tB,vec2(vU.x,1.-vU.y));if(t.a<.4)discard;c=t.rgb;R=.55;if(T==56)E+=c*uNight*.75;}
  else if(T==57){vec3 V=normalize(vP-uCam);if(dot(V,N)>0.)N=-N;float F_=.085+.915*pow(1.-max(dot(-V,N),0.),5.),po=n2.r*.5+nz.g*.5;al_=clamp(max(F_+.012+.05*smoothstep(.55,.8,po),HH),0.,1.);o=vec4(nevoa(env(reflect(V,N),.5)*uAmb*F_/al_,vP),al_);return;}
  else if(T==58){c*=.75+.5*n2.r;R=.75;}
- else if(T==59){c=vec3(.012);R=.7;}
+ else if(T==59){
+  // fio da rua: um ponto de largura, sem luz, e some com a distância
+  if(vU.x<.236){float a=.85*exp(-max(distance(vP,uCam)-15.,0.)*.018);if(a<.02)discard;o=vec4(vec3(.0033),a);return;}
+  if(distance(vP,uCam)>120.)discard;c=vec3(.0033);R=1.;}
  else if(T>=60&&T<=65){int g=(T-60)/3,k=(T-60)%3;int a=int(uC[23].w+.5);if((g==0?a%3:a/3)!=k)discard;c=vec3(0.);E+=k==0?vec3(.15,3.2,1.1):k==1?vec3(3.6,1.7,.12):vec3(4.,.22,.12);}
  else if(T==50){E+=vec3(1.,.74,.45)*uNight*9.;}
  else if(T==44){c*=.7+.6*texture(uRuido,vP.xz*.0011).r+.35*(texture(uRuido,vP.xz*.006).b-.5);R=1.;}
@@ -502,7 +529,12 @@ void main(){int kd=int(vT+.5);vec3 N=normalize(vN),V=normalize(uCam-vP);if(!gl_F
  if(kd==7){vec2 q=vC.xy;c=vec3(.80,.81,.80);R=.45;if(q.y>.74)c=vec3(.012,.05,.27);else{const int L[7]=int[7](31183,18727,31087,11415,31695,31215,29671);vec2 a=vec2((q.x-.07)/.86*7.,(q.y-.12)/.52);int i=int(clamp(a.x,0.,6.));vec2 g=(vec2(fract(a.x),a.y)-vec2(.12,0.))/vec2(.76,1.)*vec2(3.,5.);if(a.x>0.&&a.x<7.&&g.x>0.&&g.x<3.&&g.y>0.&&g.y<5.&&(L[i]>>(int(g.y)*3+2-int(g.x))&1)==1)c=vec3(.02);}}
  if(kd==2||kd==8||kd==10)E+=vec3(1.,.92,.75)*uE.x*4.;if(kd==3)E+=vec3(1.,.03,.01)*(uE.x*.8+uE.y*4.);if(kd==4&&uE.z>.5&&(uE.z>1.5)==(vQ.x<0.))E+=vec3(1.,.30,.02)*5.;
  if(uT.a>.5){float F=.08+.92*pow(1.-abs(dot(N,V)),5.);vec3 r=env(reflect(-V,N),0.)*uAmb*F;float s=sombra(vP,N);vec3 H=normalize(uLuzDir+V);r+=uSunCol*s*pow(max(dot(N,H),0.),600.)*3.;if(uT.a>1.5){o=vec4(nevoa(r*.35,vP),clamp(.05+F*.35,0.,1.));return;}o=vec4(nevoa(r+vec3(.006)*uAmb,vP),clamp(.42+F,0.,1.));return;}
- vec3 r=luz(vP,N,c,max(R,.12),M,ao);if(K>.1){float F=.04+.96*pow(1.-max(dot(N,V),0.),5.);vec3 q=reflect(-V,N);r=r*(1.-F*K)+env(q,.4)*uAmb*F*K*mix(.45,1.,smoothstep(-.1,.25,q.y));vec3 H=normalize(uLuzDir+V);r+=uSunCol*K*F*sombra(vP,N)*min(ggx(max(dot(N,H),0.),.09)*.25,14.);}
+ vec3 r=luz(vP,N,c,max(R,.12),M,ao);if(K>.1){float F=.04+.96*pow(1.-max(dot(N,V),0.),5.);vec3 q=reflect(-V,N),ve=env(q,.4)*uAmb*mix(.45,1.,smoothstep(-.1,.25,q.y));
+#ifdef ESPELHA_
+  // raio que sobe acerta copa de árvore furada e vira chuvisco no capô: ali fica o céu. De tão perto a lata acertaria a própria curva
+  {vec4 e=vec4(0.);float cd=distance(vP,uCam),bx=1.-smoothstep(.12,.34,q.y);if(uC[64].w>0.&&cd<60.&&bx>0.){e=espelha(vP-uCam,q,.045,cd,1.);e.a*=smoothstep(.35,.9,eD_)*bx*.65;}e=vizinhos(e);ve=ve*(1.-e.a)+e.rgb*.7;}
+#endif
+  r=r*(1.-F*K)+ve*F*K;vec3 H=normalize(uLuzDir+V);r+=uSunCol*K*F*sombra(vP,N)*min(ggx(max(dot(N,H),0.),.09)*.25,14.);}
  o=vec4(nevoa(r+E,vP),1.);}
 ";
 

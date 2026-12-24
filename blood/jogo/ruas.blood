@@ -186,10 +186,6 @@ pub fn bloco(mut f: Malha, m: Mundo, r: Ruas, d: [u8], j: Json, bi: u64, bj: u64
     let v0 = f.conta()
     let x0 = X0 + bi.to_f32() * 256.0
     let z0 = Z0 + bj.to_f32() * 256.0
-    for q in r.ruas {
-        if q.p.len() < 4 || !q.carro { continue }
-        if q.ponte { ponte(mut f, m, q, x0, z0) }
-    }
     for k in 0..r.postes.len() / 5 {
         let x = r.postes[k * 5]
         let z = r.postes[k * 5 + 2]
@@ -205,46 +201,6 @@ pub fn bloco(mut f: Malha, m: Mundo, r: Ruas, d: [u8], j: Json, bi: u64, bj: u64
 pub fn tabuleiro(m: Mundo, r: Rua, t: f32) -> f32 {
     let n = r.p.len()
     mistura(m.altura(r.p[0], r.p[1]), m.altura(r.p[n - 2], r.p[n - 1]), t) + 0.06 + std.f32.sin(t * 3.14159) * 0.5
-}
-
-priv fn ponte(mut f: Malha, m: Mundo, r: Rua, x0: f32, z0: f32) {
-    if r.p[0] < x0 || r.p[0] >= x0 + 256.0 || r.p[1] < z0 || r.p[1] >= z0 + 256.0 { return }
-    let total: f32 = 0.0
-    let n = r.p.len() / 2
-    for k in 0..n - 1 { total += hip(r.p[k * 2 + 2] - r.p[k * 2], r.p[k * 2 + 3] - r.p[k * 2 + 1]) }
-    let anda: f32 = 0.0
-    let asf = Tinta { tipo: ASFALTO, cor: 0x303030 }
-    let cimento = Tinta { tipo: 12, cor: 0xB0B4B8 }
-    let hw = r.larg / 2.0 + 1.2
-    for k in 0..n - 1 {
-        let l = hip(r.p[k * 2 + 2] - r.p[k * 2], r.p[k * 2 + 3] - r.p[k * 2 + 1])
-        if l < 0.01 { continue }
-        let tx = (r.p[k * 2 + 2] - r.p[k * 2]) / l
-        let tz = (r.p[k * 2 + 3] - r.p[k * 2 + 1]) / l
-        let partes = std.f32.ceil(l / 4.0).to_u64()
-        for q in 0..partes {
-            let a = l * q.to_f32() / partes.to_f32()
-            let b = l * (q + 1).to_f32() / partes.to_f32()
-            let xa = r.p[k * 2] + tx * a
-            let za = r.p[k * 2 + 1] + tz * a
-            let xb = r.p[k * 2] + tx * b
-            let zb = r.p[k * 2 + 1] + tz * b
-            let ya = tabuleiro(m, r, (anda + a) / total)
-            let yb = tabuleiro(m, r, (anda + b) / total)
-            let sx = tz * hw
-            let sz = 0.0f32 - tx * hw
-            f.face([xa - sx, ya, za - sz, xa + sx, ya, za + sz, xb + sx, yb, zb + sz, xb - sx, yb, zb - sz], [0.0, a, hw, a, hw, b, 0.0, b], asf, xa, -99.0, za)
-            for s in [-1.0f32, 1.0] {
-                let px = xa + sx * s
-                let pz = za + sz * s
-                let qx = xb + sx * s
-                let qz = zb + sz * s
-                f.face([px, ya - 0.9, pz, qx, yb - 0.9, qz, qx, yb + 0.85, qz, px, ya + 0.85, pz], [a, 0.0, b, 0.0, b, 1.75, a, 1.75], cimento, xa, ya, za)
-                f.face([px, ya - 0.1, pz, qx, yb - 0.1, qz, qx, yb + 0.85, qz, px, ya + 0.85, pz], [a, 0.0, b, 0.0, b, 1.0, a, 1.0], cimento, px + sx * s, ya, pz + sz * s)
-            }
-        }
-        anda += l
-    }
 }
 
 priv fn cano(mut f: Malha, xa: f32, ya: f32, za: f32, xb: f32, yb: f32, zb: f32, ra: f32, rb: f32, t: Tinta) {

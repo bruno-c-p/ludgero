@@ -574,11 +574,11 @@ priv fn nave(mut j: Jogo, x: f32, z: f32) needs { placa.Gl } {
 priv fn detalhe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) needs { placa.Gl } {
     for i in 0..j.det.blocos.len() {
         let b = j.det.blocos[i]
-        if b.peca.vao == 0 || (b.tipo == VIDRO) != (g == NAO) { continue }
+        if b.peca.vao == 0 || b.vaza() != (g == NAO) { continue }
         let d = b.peca.caixa.longe(x, z)
         if !b.aparece(d) || !ve_caixa(pl, b.peca.caixa) { continue }
         let q = if g == NAO { RESTO } else { g }
-        let n = b.peca.fatias.quantos(q, if b.tipo >= PINTADO { 4u64 } else { faixa_de(d) })
+        let n = b.peca.fatias.quantos(q, if b.tipo >= PINTADO && b.tipo < MURO { 4u64 } else { faixa_de(d) })
         if n == 0 { continue }
         placa.Gl.liga_vao(b.peca.vao)
         j.tri(n, b.peca.fatias.ini[q], 1)

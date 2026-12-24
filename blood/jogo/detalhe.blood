@@ -2,13 +2,15 @@
 /// detalhe.bin, gravado por pipeline/blood/detalhe.mjs. O arquivo fica compactado na memória e só abre o que está perto.
 namespace jogo
 
-/// Tipos de bloco: sempre, só de perto, no lugar do anterior quando está longe, vidro, pintura, fio e o que fica por cima do chão (remendo, tampa, óleo).
+/// Tipos de bloco: sempre, só de perto, no lugar do anterior quando está longe, vidro, pintura, fio o que fica por cima do chão (remendo, tampa, óleo), muro de quintal e alambrado de ponte.
 const SEMPRE: u64 = 0
 const RENTE: u64 = 1
 const VULTO: u64 = 2
 pub const VIDRO: u64 = 3
 pub const PINTADO: u64 = 4
-const ATE: [f32; 7] = [1500.0, 75.0, 1500.0, 160.0, 420.0, 120.0, 90.0]
+const MURO: u64 = 7
+const TELA: u64 = 8
+const ATE: [f32; 9] = [1500.0, 75.0, 1500.0, 160.0, 420.0, 160.0, 90.0, 500.0, 420.0]
 const TROCA: f32 = 60.0
 
 @derive(Copy)
@@ -21,8 +23,11 @@ pub fn Bloco3d.aparece(b: Bloco3d, d: f32) -> bool {
     if b.tipo == RENTE { d < TROCA } else if b.tipo == VULTO { d >= TROCA } else { d < ATE[b.tipo] }
 }
 
+/// Vidro e alambrado deixam ver o que está atrás e vão depois de tudo.
+pub fn Bloco3d.vaza(b: Bloco3d) -> bool { b.tipo == VIDRO || b.tipo == TELA }
+
 /// Na sombra de perto entra a malha fina; nas outras, a simples. Pintura, fio e vidro não fazem sombra.
-pub fn Bloco3d.em_sombra(b: Bloco3d, faixa: u64) -> bool { b.tipo == SEMPRE || b.tipo == (if faixa == 0 { RENTE } else { VULTO }) }
+pub fn Bloco3d.em_sombra(b: Bloco3d, faixa: u64) -> bool { b.tipo == SEMPRE || b.tipo == MURO || b.tipo == (if faixa == 0 { RENTE } else { VULTO }) }
 
 @derive(Copy)
 struct Monte { x: f32, y: f32, z: f32, ini: u64, n: u64 }
@@ -89,8 +94,10 @@ priv fn Detalhe.forma(t: Detalhe, q: u64) -> Forma needs { placa.Gl } {
 
 /// Põe paredes, plantas e luzes no mundo e separa as peças soltas em quadrados.
 pub fn Detalhe.finca(mut t: Detalhe, mut c: Cidade, mut b: Bosque, objetos: Modelo, mut luzes: Vec<f32>) needs { placa.Gl } {
-    for q in t.j.itens(t.j.em(0, "solidos")) {
-        let v = t.j.nums(q)
+    let duros = t.abre(t.trecho(t.j.em(0, "solidos")))
+    for k in 0..duros.len() / 36 {
+        let v = [0.0f32; 9]
+        for i in 0..9u64 { v[i] = u32le(duros, (k * 9 + i) * 4).to_i32().to_f32() / 1000.0 }
         c.paredes.poe(Solido { x: v[0], z: v[1], c: v[2], s: v[3], hx: v[4], hz: v[5], base: v[6], topo: v[7], r: v[8] })
     }
     for q in t.j.itens(t.j.em(0, "blocos")) {

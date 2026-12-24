@@ -37,7 +37,7 @@ export async function carregaArvores(q) {
     const l = ['perto', 'medio', 'longe'].map(geo); l[0].computeBoundingBox(); const k = c.h ? c.h / l[0].boundingBox.max.y : c.k; for (const g of l) { g.scale(k, k, k); g.computeBoundingBox(); g.computeBoundingSphere(); }
     { const ini = l.map(g => { let m = 1e9; const x = g.index.array; for (let i = g.groups[1].start; i < x.length; i++) if (x[i] < m) m = x[i]; return m; }), ve = campo(areas(l[0], ini[0], .4)); l.forEach((g, i) => { assenta(g, ini[i], ve, tipo === 'jeriva' ? 1 : .2); const c = g.attributes.aV.array; for (let k = 3; k < c.length; k += 4) c[k] = i ? 0 : 255; }); if (globalThis.VECOPA) console.log(tipo, ve.faixa.join(' ')); } // aV.a diz se é a versão de perto
     const b = l[0].boundingBox;
-    PRONTAS[tipo] = { l: [l[0], l[1], l[2], l[2]], w: 2 * Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z), h: b.max.y, raio: c.raio, arv: true, ganho: c.ganho, t };
+    PRONTAS[tipo] = { l: [l[0], l[1], l[2], l[2]], w: 2 * Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z), h: b.max.y, raio: c.raio, arv: true, ganho: c.ganho, palma: tipo === 'jeriva', t };
   })); for (const a of Object.values(arqs)) (await a).A.fecha();
 }
 export const arvoreGLB = tipo => PRONTAS[tipo];
@@ -50,8 +50,8 @@ export function materiaisGLB(A, uR) {
     fc: `${SOME} gFol=0.; gCA=1.; orm=texture2D(tO,vMapUv).rgb; vec4 nz=texture2D(uNoise,vWP.xz*.31+vWP.y*.17); diffuseColor.rgb*=mix(.4,1.,orm.r)*mix(.55,1.,vV.r)*(.8+.4*nz.r);
       cal=step(distance(vIp.xy,vec2(10.,-30.)),95.)*smoothstep(.02,-.02,vAl-1.12-.05*nz.a); if(cal>0.){ cal*=smoothstep(.10,.30,orm.r*.4+nz.a*.35+min(vAl,.6)*.3); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.64,.63,.58)*(.72+.38*nz.b)*mix(.6,1.,orm.r)*mix(.6,1.,smoothstep(.0,.35,vAl)),cal*.94); }`,
     fr: 'roughnessFactor=orm.g*(1.-.35*uWet);', fn: 'normal=nmap(normalize(vNormal),vec2(vMapUv.x,-vMapUv.y),(texture2D(tN,vMapUv).xy*2.-1.)*vec2(1.,-1.)*1.2*(1.-.5*cal));' });
-  const fol = folha2({ map: A.t.fc, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .6, envMapIntensity: .9 }, { key: 'arvF', u: { uR, tN: { value: A.t.fn }, tO: { value: A.t.fo }, uGan: { value: A.ganho } }, vp: VP, vb: VB, fp: FP + ' uniform float uGan;',
-    fc: `${SOME} vec4 q=texture2D(map,vMapUv,-.8); placa(q.a); diffuseColor=vec4(q.rgb*uGan,nitida(q.a)); if(diffuseColor.a<.03) discard; orm=texture2D(tO,vMapUv).rgb; gCopa=1.; gCA=vV.r*mix(1.,orm.r,.6); diffuseColor.rgb=tinta(diffuseColor.rgb*manchas(vV.b),vIp.xy);`,
+  const fol = folha2({ map: A.t.fc, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .6, envMapIntensity: .9 }, { key: 'arvF' + (A.palma ? 'P' : ''), u: { uR, tN: { value: A.t.fn }, tO: { value: A.t.fo }, uGan: { value: A.ganho } }, vp: VP, vb: VB, fp: FP + ' uniform float uGan;',
+    fc: `${SOME} vec4 q=texture2D(map,vMapUv,-.8); placa(q.a);${A.palma ? ' { float x_=abs(vMapUv.x-.2515); if(vMapUv.x<.48&&vMapUv.y>.5&&vMapUv.y<.87){ float s_=(vMapUv.y+1.35*x_)*84.,f_=fwidth(s_); s_=abs(fract(s_)-.5)*2.; q.a*=1.-(1.-smoothstep(.30,.30+max(f_,.12),s_))*smoothstep(.004,.035,x_)*(1.-smoothstep(.35,.9,f_))*.75; } } /* vão entre os folíolos */' : ''} diffuseColor=vec4(q.rgb*uGan,nitida(q.a)); if(diffuseColor.a<.03) discard; orm=texture2D(tO,vMapUv).rgb; gCopa=1.; gCA=vV.r*mix(1.,orm.r,.6); diffuseColor.rgb=tinta(diffuseColor.rgb*manchas(vV.b),vIp.xy);`,
     fr: 'roughnessFactor=mix(.5,orm.g,.7)*(1.-.35*uWet);', fl: 'reflectedLight.indirectSpecular*=0.;',
     fn: 'normal=normalize(vNormal); gLf=viraFolha(texture2D(tN,vMapUv).xyz,vMapUv,normal); normal=normalize(normal+gLf*.25); gEsp=.7; gTr=orm.b*1.35;' });
   return { perto: [casca, fol], sombra: [new THREE.MeshBasicMaterial(), new THREE.MeshBasicMaterial({ map: A.t.fc, alphaTest: .5, side: THREE.DoubleSide })],

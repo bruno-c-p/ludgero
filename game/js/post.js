@@ -2,7 +2,7 @@
 // A cena sai com menos pontos que a tela e com a câmera deslocada uma fração de ponto diferente a cada quadro. O passe `mta` junta os quadros na resolução
 // cheia: é ele que alisa as bordas (não há MSAA) e devolve o detalhe. Cada ponto é buscado onde estava no quadro anterior (tempo.js).
 import { THREE, U } from './core.js'; import { lotear, escolhe } from './lote.js'; import { Tempo, NC } from './tempo.js';
-import { FX, ESPU, passes, CONTATO, CONTATO_PARS } from './efeitos.js';
+import { FX, ESPU, passes, CONTATO, CONTATO_PARS } from './efeitos.js'; import { prepara, guarda, acaba } from './tapado.js';
 const VS = 'varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
 export class Post {
   constructor(R, q) {
@@ -132,9 +132,9 @@ export class Post {
   canto(t, w, h, W, H) { const n = v => Math.max(2, v | 0); w = n(w); h = n(h); W = n(W); H = n(H); if (t.width !== W || t.height !== H) t.setSize(W, H); t.viewport.set(0, 0, w, h); t.uso = [w, h]; for (const x of t.textures) x.alvo = t; if (t.depthTexture) t.depthTexture.alvo = t; }
   pass(m, rt, clear = true) { const v = m.uniforms; for (const k in v) { const e = v[k + '_e'], t = e && v[k].value?.alvo; if (t) { const [w, h] = t.uso; e.value.set(w / t.width, h / t.height, (w - .5) / t.width, (h - .5) / t.height); } } this.m.material = m; this.R.setRenderTarget(rt); const ac = this.R.autoClear; this.R.autoClear = clear; this.R.render(this.sc, this.cam); this.R.autoClear = ac; }
   render(scene, cam, sunDir, night) {
-    const sol = this.sol ||= scene.children.find(o => o.isSunLight); this.lotes ||= lotear(scene, this.R, sol.shadow); escolhe(scene, cam, sol);
+    const sol = this.sol ||= scene.children.find(o => o.isSunLight); this.lotes ||= lotear(scene, this.R, sol.shadow); prepara(cam); escolhe(scene, cam, sol);
     const R = this.R, T = this.tempo, rev = R.capabilities.reversedDepthBuffer ? 1 : 0, px = [1 / this.w, 1 / this.h]; const X = this.taa ? this.fx : {}; if (this.taa) { T.antes(cam, this.w, this.h, this.W); const e = ESPU; e.uEl.value = X.reflexo && this.q && !T.novo && this.pronto ? 1 : 0; if (e.uEl.value) { const c = this.es, u = c.uso; e.uEc.value = c.texture; e.uEm.value.copy(T.pv); e.uEs.value.set(u[0] / c.width, u[1] / c.height, u[0], u[1]); } }
-    R.setRenderTarget(this.rt); R.render(scene, cam); if (this.taa) { T.acena(); ESPU.uEl.value = 0; } const D = this.rt.depthTexture, inf = R.info.render; this.stats = [inf.calls, inf.triangles];
+    R.setRenderTarget(this.rt); R.render(scene, cam); acaba(); guarda(R, this.rt.depthTexture, this.w, this.h, cam); if (this.taa) { T.acena(); ESPU.uEl.value = 0; } const D = this.rt.depthTexture, inf = R.info.render; this.stats = [inf.calls, inf.triangles];
     let u = this.mao.uniforms; u.tD.value = D; u.uIP.value.copy(cam.projectionMatrixInverse); u.uP.value.copy(cam.projectionMatrix); u.uPx.value.set(...px); u.uRev.value = rev; u.tC.value = this.rt.texture; u.uGI.value = this.q ? .9 + night * 2 : 0; u.uAb.value = 1 + night * .4; this.pass(this.mao, this.ao); this.mbl.uniforms.t.value = this.ao.texture; this.mbl.uniforms.uPx.value.set(1 / this.ao.uso[0], 1 / this.ao.uso[1]); this.pass(this.mbl, this.ao2);
     const s = sunDir.clone().multiplyScalar(1000).add(cam.position).project(cam), f = this.mf.uniforms, c = this.taa ? this.mcj.uniforms : f; const front = sunDir.dot(cam.getWorldDirection(new THREE.Vector3())); const k = Math.max(0, front) * Math.max(0, 1 - night * 2) * Math.max(0, 1 - Math.max(0, sunDir.y - .35) * 2.5); c.uRay.value = k * (X.ar ? .03 : .075); c.uDia.value = f.uDia.value = Math.min(1, Math.max(0, (sunDir.y - .1) / .25)) * (1 - U.uWet.value) * (1 - night); /* contraste de sol alto: some no poente, na noite e na chuva */ if (k > .01) { const v = this.mray.uniforms; v.t.value = this.rt.texture; v.tD.value = D; v.uS.value.set(s.x * .5 + .5, s.y * .5 + .5); v.uRev.value = rev; this.pass(this.mray, this.ray); }
     c.uRf.value = this.q ? U.uWet.value : 0; // o chão molhado reflete aqui, em imagem menor; vidro, lataria e água, no material (efeitos.js)

@@ -8,7 +8,7 @@ void RE_Direct_Folha(const in IncidentLight dl,const in vec3 gp,const in vec3 gn
   if(gMed>.5){ float q=dot(gv,dl.direction); fr=mix(.30*(1.+q),max(c,0.),.25); tr=.30*(1.-q); fr*=.6; tr*=.6; } // impostor: média de folhas viradas ao acaso
   vec3 E=dl.color*clamp(c*.5+.62,.08,1.)*mix(gCA,1.,.45)*RECIPROCAL_PI;
   r.directDiffuse+=E*m.diffuseColor*(fr+vec3(2.15,1.85,.62)*tr*gTr);
-  if(gEsp>.01) r.directSpecular+=E*3.1416*fr*gEsp*BRDF_GGX(dl.direction,gv,gLf,m);
+  if(gEsp>.01) r.directSpecular+=E*3.1416*fr*gEsp*min(BRDF_GGX(dl.direction,gv,gLf,m),vec3(.045)); /* contra o sol rasante a folha virava um papel branco */
 }
 #define FOLHA_
 #undef RE_Direct

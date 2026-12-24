@@ -14,6 +14,7 @@ pub fn Jogo.manda(j: Jogo, p: Prog) needs { placa.Gl } {
     placa.Gl.usa(p.p)
     placa.Gl.uv4(p.uc, j.tabela)
     placa.Gl.liga_tex(4, placa.T2, if p.p == j.p.carro.p { j.p.env_rua } else { j.p.env })
+    placa.Gl.liga_tex(16, placa.T2, j.p.irr[if p.p == j.p.carro.p { 1u64 } else { 0u64 }])
 }
 
 pub fn Jogo.tri(mut j: Jogo, n: u32, off: u32, copias: i32) needs { placa.Gl } {
@@ -164,6 +165,14 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
         placa.Gl.pontos(placa.TRI, 3)
         placa.Gl.liga_tex(4, placa.T2, j.p.env_rua)
         placa.Gl.mips(placa.T2)
+        placa.Gl.usa(j.p.irradia.p)
+        placa.Gl.janela(0, 0, 32, 16)
+        for k in 0..2u64 {
+            placa.Gl.liga_tex(4, placa.T2, if k == 0 { j.p.env } else { j.p.env_rua })
+            placa.Gl.liga_alvo(placa.ALVO, j.p.a_irr[k])
+            placa.Gl.u4f(j.p.irradia.uj, if k == 0 { 3.0 } else { 5.0 }, 0.0, 0.0, 0.0)
+            placa.Gl.pontos(placa.TRI, 3)
+        }
     }
     // o clarão do raio entra depois, para não virar luz ambiente
     j.tabela[32 * 4 + 3] = raio
@@ -255,6 +264,7 @@ priv fn prepara_cena(j: Jogo) needs { placa.Gl } {
     placa.Gl.escreve_z(1)
     placa.Gl.liga_tex(3, placa.T2A, j.p.t_sombra)
     placa.Gl.liga_tex(4, placa.T2, j.p.env)
+    placa.Gl.liga_tex(16, placa.T2, j.p.irr[0])
     placa.Gl.liga_tex(5, placa.T2, j.p.t_lamp)
     placa.Gl.liga_tex(6, placa.T2, j.p.t_ruido)
     placa.Gl.liga_tex(7, placa.T2A, j.p.mat_a)

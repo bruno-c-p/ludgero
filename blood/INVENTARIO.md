@@ -43,7 +43,6 @@ Só vale o computador; o que é de celular ficou de fora.
 | Nome do veículo ao entrar e dica do grau | `main.js` | Igual |
 | Recado de recorde de grau | `grau.js` | Ver: escrito, falta comparar |
 | "F: entrar" e "pegar carona com" | `ui.js` | Igual |
-| Legenda do que as pessoas dizem | `falas.js` | Falta |
 | Mira | `ui.js` | Ver: escrito, falta comparar |
 | Tela do drone | `drone.js` | Ver: escrito, falta comparar |
 
@@ -87,7 +86,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Polícia, estrelas, prisão | `life.js` | Ver |
 | Recados de cada estrela | `life.js` | Igual |
 | Gente da praça: bancos, deque, academia, fotos | `vida_praca.js` | Igual: bancos, celular, quiosque, deque com mesas e louça, academia com os aparelhos se mexendo e foto no letreiro. O interior do quiosque e a noite não foram comparados lado a lado |
-| Moradores de bicicleta | `ciclistas.js` | Ver |
+| Moradores de bicicleta | `ciclistas.js` | Igual, também em dupla e conversando |
 | Pombos | `pombos.js` | Igual |
 | Vacas nos pastos | `life.js`, `chars.js` | Igual, menos nas salas: cada um vê as suas |
 | Cone, lixeira, cesto e placa que voam na batida | `solto.js` | Igual |
@@ -98,9 +97,11 @@ Só vale o computador; o que é de celular ficou de fora.
 
 | Item | No jogo | Na Blood |
 |---|---|---|
-| Terreno, ruas, calçadas, lombadas, pontes | `world.js`, `piso.js` | Igual |
-| Prédios, casas, lojas por dentro, letreiros | `quadras.js`, `centro.js`, `vitrine.js` | Igual de dia |
-| Clarão das vitrines na calçada à noite | `noite.js` | Falta |
+| Terreno, ruas, calçadas, lombadas, pontes | `world.js`, `piso.js` | Igual, com as rampas nas faixas de pedestre |
+| Postes de concreto e travessas dos fios | `buildings.js` | Igual: 1.908 postes |
+| Móveis de rua e da praça | `mobiliario.js`, `praca_obj.js` | Igual: mesmo material, desgaste e ferrugem |
+| Prédios, casas, lojas por dentro, letreiros | `quadras.js`, `centro.js`, `vitrine.js` | Igual de dia e à noite nos pontos comparados |
+| Clarão das vitrines na calçada à noite | `noite.js` | Igual |
 | Muros e quintais | `quintais.js` | Ver: numa rua do bairro bate com o jogo; faltam outras |
 | Igreja por dentro e por fora | `matriz.js` | Igual |
 | Canteiros da praça | `praca_chao.js` | Diferente: faixa preta no jardim do letreiro |
@@ -123,5 +124,5 @@ Só vale o computador; o que é de celular ficou de fora.
 |---|---|---|
 | Motor, passos, batidas, chuva, sirene, sino, bichos | `audio.js`, `som/` | Igual: usa os mesmos arquivos |
 | Vozes de cumprimento, medo e polícia | `falas.js` | Igual |
-| Conversa das rodas de gente | `falas.js` | Falta |
-| Sino na abertura | `main.js` | Falta |
+| Conversa das rodas de gente | `falas.js` | Igual: voz, resposta com outra voz e boca mexendo |
+| Sino na abertura | `main.js` | Igual |

@@ -20,13 +20,15 @@ pub struct Noite {
     pub postes: Vec<Lampada>
     /// x, y, z e tipo de cada lâmpada que se vê
     pub claroes: Vec<f32>
+    /// vitrines que clareiam a calçada: ponta, comprimento e para onde olham
+    pub vitrines: Vec<f32>
     pub tex: u32, x0: f32, z0: f32, subiu: bool
     farois: Vec<FarolPerto>, copias: Vec<f32>
     /// a vista se acostuma ao escuro longe dos postes
     pub olho: f32
 }
 
-pub fn Noite.nova() -> Noite { Noite { postes: [], claroes: [], tex: 0, x0: 1.0e9, z0: 0.0, subiu: false, farois: [], copias: [], olho: 1.0 } }
+pub fn Noite.nova() -> Noite { Noite { postes: [], claroes: [], vitrines: [], tex: 0, x0: 1.0e9, z0: 0.0, subiu: false, farois: [], copias: [], olho: 1.0 } }
 
 /// Lê os postes que detalhe.bin traz.
 pub fn Noite.le(mut n: Noite, j: Json) {
@@ -35,6 +37,7 @@ pub fn Noite.le(mut n: Noite, j: Json) {
         if v.len() > 4 && n.postes.len() < CASAS_LUZ * FILEIRAS_LUZ { n.postes.push(Lampada { x: v[0], y: v[1], z: v[2], tipo: v[3].to_u64(), forca: v[4] }) }
     }
     n.claroes = j.nums(j.em(0, "claroes"))
+    n.vitrines = j.nums(j.em(0, "vitrines"))
 }
 
 priv fn alcance_da_luz(tipo: u64) -> f32 { if tipo == 2 { 15.0 } else { 34.0 } }
@@ -204,4 +207,46 @@ test "cada casa guarda os postes do mais perto para o mais longe" {
     let c = n.casas()
     let e = (4 * 512 + 4) * 4u64
     assert c[e] == 2 && c[e + 1] == 1 && c[e + 2] == 0
+}
+
+/// Luz que as vitrines jogam na calçada, somada em `f` (três números por metro: força, claridade da vitrine e altura do chão), num
+/// quadrado de 256 m que começa em (x0, z0). A conta é a de `vitrines` em game/js/sky.js.
+pub fn Noite.clareia(n: Noite, m: Mundo, x0: f32, z0: f32, mut f: Vec<f32>) {
+    let l = n.vitrines
+    for k in 0..l.len() / 6 {
+        let (px, pz) = (l[k * 6] - x0, l[k * 6 + 1] - z0)
+        let (ex, ez) = (l[k * 6 + 2], l[k * 6 + 3])
+        let (nx, nz) = (l[k * 6 + 4], l[k * 6 + 5])
+        let c = hip(ex, ez)
+        if px < -60.0 || pz < -60.0 || px > 316.0 || pz > 316.0 || c < 1.0 { continue }
+        let ax = std.f32.min(px, px + ex) + std.f32.min(0.0, nx * 8.0) - 3.0
+        let bx = std.f32.max(px, px + ex) + std.f32.max(0.0, nx * 8.0) + 3.0
+        let az = std.f32.min(pz, pz + ez) + std.f32.min(0.0, nz * 8.0) - 3.0
+        let bz = std.f32.max(pz, pz + ez) + std.f32.max(0.0, nz * 8.0) + 3.0
+        if bx < 0.0 || bz < 0.0 || ax > 255.0 || az > 255.0 { continue }
+        for j in limita(az, 0.0, 255.0).to_u64()..=limita(bz, 0.0, 255.0).to_u64() {
+            for i in limita(ax, 0.0, 255.0).to_u64()..=limita(bx, 0.0, 255.0).to_u64() {
+                let x = i.to_f32() + 0.5 - px
+                let z = j.to_f32() + 0.5 - pz
+                let d = x * nx + z * nz
+                let u = (x * ex + z * ez) / c
+                if d < -3.0 || d > 9.0 { continue }
+                let r = std.f32.max(d, 0.0)
+                let v = (1.0f32 - r / std.f32.sqrt(r * r + 7.0)) * (1.0f32 - suave(5.0, 9.0, r)) * suave(-2.5, 1.0, std.f32.min(u, c - u))
+                let o = (j * 256 + i) * 3
+                if v <= f[o + 1] { continue }
+                if f[o + 1] == 0.0 { f[o + 2] = m.altura(x0 + i.to_f32() + 0.5, z0 + j.to_f32() + 0.5) }
+                f[o + 1] = v
+            }
+        }
+    }
+    // a altura vaza um metro para fora da poça, para a leitura entre dois pontos não cair para zero
+    let g = f.clone()
+    for j in 1..255u64 {
+        for i in 1..255u64 {
+            let o = (j * 256 + i) * 3
+            if g[o + 1] > 0.0 { continue }
+            for q in [o - 3, o + 3, o - 768, o + 768] { if g[q + 1] > 0.0 { f[o + 2] = g[q + 2] } }
+        }
+    }
 }

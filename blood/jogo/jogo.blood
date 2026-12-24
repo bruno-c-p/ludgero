@@ -1179,16 +1179,15 @@ priv fn acende(mut j: Jogo, x: f32, z: f32) needs { placa.Gl } {
     for k in 0..j.ruas.postes.len() / 5 { pinga(mut f, j.ruas.postes[k * 5] + j.ruas.postes[k * 5 + 3] * 2.0 - j.lamp_x, j.ruas.postes[k * 5 + 2] + j.ruas.postes[k * 5 + 4] * 2.0 - j.lamp_z, 7.8, 17.0, 1.0) }
     for k in 0..j.luzes.len() / 3 { pinga(mut f, j.luzes[k * 3] - j.lamp_x, j.luzes[k * 3 + 2] - j.lamp_z, 3.0, 7.0, 0.35) }
     for k in 0..j.luzes_praca.len() / 2 { pinga(mut f, j.luzes_praca[k * 2] - j.lamp_x, j.luzes_praca[k * 2 + 1] - j.lamp_z, 3.25, 15.0, 0.5) }
-    let d: Vec<u8> = Vec.with_capacity(256 * 256 * 4)
+    let v: Vec<f32> = Vec.filled(256 * 256 * 3, 0.0)
+    j.noite.clareia(j.m, j.lamp_x, j.lamp_z, mut v)
+    // força dos postes, claridade das vitrines e altura do chão embaixo delas
+    let d: Vec<f32> = Vec.with_capacity(256 * 256 * 4)
     for i in 0..256u64 * 256 {
-        let s = f[i * 3]
-        d.push((std.f32.sqrt(limita(s, 0.0, 1.0)) * 255.0).to_u8())
-        d.push(((limita(f[i * 3 + 1] / (s + 0.001), -1.0, 1.0) * 0.5 + 0.5) * 255.0).to_u8())
-        d.push(((limita(f[i * 3 + 2] / (s + 0.001), -1.0, 1.0) * 0.5 + 0.5) * 255.0).to_u8())
-        d.push(255)
+        for q in [std.f32.sqrt(limita(f[i * 3], 0.0, 1.0)), v[i * 3 + 1], v[i * 3 + 2], 1.0] { d.push(q) }
     }
     placa.Gl.liga_tex(5, placa.T2, j.p.t_lamp)
-    placa.Gl.sobe_tex(placa.T2, 0, 0, 256, 256, placa.RGBA, d)
+    placa.Gl.sobe_tex_f(placa.T2, 0, 0, 256, 256, placa.RGBA, d)
 }
 
 priv fn pinga(mut f: Vec<f32>, x: f32, z: f32, h: f32, r: f32, forca: f32) {

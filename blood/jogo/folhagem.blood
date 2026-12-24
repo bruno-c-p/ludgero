@@ -21,8 +21,8 @@ vec3 folha(vec3 P,vec3 N,vec3 Lf,vec3 alb,float R,float CA,float TR,float ES,boo
  vec3 V=normalize(uCam-P),L=uLuzDir;float d=dot(Lf,L),c=dot(N,L),fr=max(d,0.),tr=max(-d,0.);if(med){float q=dot(V,L);fr=mix(.30*(1.+q),max(c,0.),.25)*.6;tr=.18*(1.-q);}
  vec3 E=uSunCol*sombra(P,N)*clamp(c*.5+.62,.08,1.)*mix(CA,1.,.45)/PI,r=E*alb*(fr+vec3(2.15,1.85,.62)*tr*TR);
  if(ES>.01&&fr>0.){vec3 H=normalize(L+V);float nh=max(dot(Lf,H),0.),nv=max(dot(Lf,V),.05),k=(R+1.)*(R+1.)/8.;r+=E*PI*fr*ES*min(.05*ggx(nh,R)/((fr*(1.-k)+k)*(nv*(1.-k)+k)*4.),.045);}
- float bk=max(-dot(N.xz,uSun.xz),0.);r+=alb*(env(N,5.)*uAmb+(uC[39].rgb*(.5-.5*N.y)+uC[22].rgb*(.22+bk*(1.-abs(N.y)*.6)))/PI)*mix(CA,mix(1.35,1.1,uNight),.55)*amb;
- r+=env(reflect(-V,N),R*5.)*uAmb*.04*CA*.35*ES;
+ float bk=max(-dot(N.xz,uSun.xz),0.);r+=alb*(irr(N)*uAmb+(uC[39].rgb*(.5-.5*N.y)+uC[22].rgb*(.22+bk*(1.-abs(N.y)*.6)))/PI)*mix(CA,mix(1.35,1.1,uNight),.55)*amb;
+ r+=brilho_(reflect(-V,N),R)*uAmb*.04*CA*.35*ES;
  return r+alb/PI*chega(N,Lf,V,CA,TR,med);}
 // cal no pé dos troncos em volta da praça; `y`: altura no tronco, `f`: fundo da casca
 float caiado(vec2 pe,float y,float f,vec4 nz){float c=step(distance(pe,vec2(10.,-30.)),95.)*smoothstep(.02,-.02,y-1.12-.05*nz.a);return c*smoothstep(.10,.30,f*.4+nz.a*.35+min(y,.6)*.3);}

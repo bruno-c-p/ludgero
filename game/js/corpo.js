@@ -35,20 +35,22 @@ export function prepara(x, z) {
   if (vez % 600 === 0) for (const e of prontas) if (vez - e.visto > 1800) { prontas.delete(e); e.cel = e.p = null; e.i = e.ok = 0; }
 }
 // ---------- o que está em volta do corpo ----------
-const T = []; let nT = 0, caixas = [], troncos = [], quem = null, soVer = 0; /* bicicleta de morador só barra o jogador; quem pedala não esbarra na própria */ // T: triângulos (9 números, normal y e normal no chão)
+const T = [], NADA = []; let junto = 0, nT = 0, caixas = [], troncos = [], quem = null, soVer = 0; /* bicicleta de morador só barra o jogador; quem pedala não esbarra na própria */ // T: triângulos (9 números, normal y e normal no chão)
 function junta(x, z, r, y0, y1) {
-  nT = 0; const q = new Set(); for (let i = Math.floor((x - r) / QUADRA); i <= Math.floor((x + r) / QUADRA); i++) for (let j = Math.floor((z - r) / QUADRA); j <= Math.floor((z + r) / QUADRA); j++) { const l = quadras.get(chave(i, j)); if (l) for (const e of l) q.add(e); }
-  for (const e of q) {
-    if (e.off || x + r < e.x0 || x - r > e.x1 || z + r < e.z0 || z - r > e.z1 || y1 < e.y0 || y0 > e.y1) continue; if (!e.ok) indexa(e); e.visto = vez; const p = e.p, i0 = Math.floor((x - r) / CEL), j0 = Math.floor((z - r) / CEL);
-    for (let i = i0; i <= Math.floor((x + r) / CEL); i++) for (let j = j0; j <= Math.floor((z + r) / CEL); j++) { const l = e.cel.get(chave(i, j)); if (l) for (let k = 0; k < l.length; k += 3) {
+  nT = 0; junto++; const a0 = Math.floor((x - r) / QUADRA), a1 = Math.floor((x + r) / QUADRA), b0 = Math.floor((z - r) / QUADRA), b1 = Math.floor((z + r) / QUADRA);
+  for (let A = a0; A <= a1; A++) for (let B = b0; B <= b1; B++) { const lista = quadras.get(chave(A, B)); if (lista) for (let n = 0; n < lista.length; n++) {
+    const e = lista[n]; if (e.junto === junto) continue; e.junto = junto; // a mesma peça aparece em mais de uma quadra
+    if (e.off || x + r < e.x0 || x - r > e.x1 || z + r < e.z0 || z - r > e.z1 || y1 < e.y0 || y0 > e.y1) continue; if (!e.ok) indexa(e); e.visto = vez; const p = e.p, i0 = Math.floor((x - r) / CEL), j0 = Math.floor((z - r) / CEL), i1 = Math.floor((x + r) / CEL), j1 = Math.floor((z + r) / CEL);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const l = e.cel.get(chave(i, j)); if (l) for (let k = 0; k < l.length; k += 3) {
       const a = l[k], b = l[k + 1], c = l[k + 2], ya = p[a + 1], yb = p[b + 1], yc = p[c + 1]; if (ya > y1 && yb > y1 && yc > y1 || ya < y0 && yb < y0 && yc < y0) continue; const xa = p[a], xb = p[b], xc = p[c]; if (xa > x + r && xb > x + r && xc > x + r || xa < x - r && xb < x - r && xc < x - r) continue; const za = p[a + 2], zb = p[b + 2], zc = p[c + 2]; if (za > z + r && zb > z + r && zc > z + r || za < z - r && zb < z - r && zc < z - r) continue;
       const mi = Math.min(xa, xb, xc), mj = Math.min(za, zb, zc); if (Math.max(i0, Math.floor(mi / CEL)) !== i || Math.max(j0, Math.floor(mj / CEL)) !== j) continue; // uma vez só, na primeira célula
       const nx = (yb - ya) * (zc - za) - (zb - za) * (yc - ya), ny = (zb - za) * (xc - xa) - (xb - xa) * (zc - za), nz = (xb - xa) * (yc - ya) - (yb - ya) * (xc - xa), L = Math.hypot(nx, ny, nz); if (L < 1e-9) continue;
       const t = T[nT++] ||= new Float64Array(14); t[0] = xa; t[1] = ya; t[2] = za; t[3] = xb; t[4] = yb; t[5] = zb; t[6] = xc; t[7] = yc; t[8] = zc; t[9] = nx / L; t[10] = ny / L; t[11] = nz / L; t[12] = Math.min(ya, yb, yc); t[13] = Math.max(ya, yb, yc);
     } }
-  }
-  const ali = v => v !== quem && !v.gone && Math.abs(v.x - x) < v.hz + r + 1 && Math.abs(v.z - z) < v.hz + r + 1; caixas = G.cars.filter(ali); if (!soVer) for (const v of G.bicis) if (ali(v)) caixas.push(v); for (const v of caixas) if (v.S?.cacamba) quadro(v); troncos = surf(x, z) === 0 && G.veg ? G.veg.treesNear(x, z, r) : [];
+  } }
+  caixas.length = 0; perto(G.cars, x, z, r); if (!soVer) perto(G.bicis, x, z, r); for (const v of caixas) if (v.S?.cacamba) quadro(v); troncos = surf(x, z) === 0 && G.veg ? G.veg.treesNear(x, z, r) : NADA;
 }
+function perto(L, x, z, r) { for (let i = 0; i < L.length; i++) { const v = L[i], d = v.hz + r + 1; if (v !== quem && !v.gone && Math.abs(v.x - x) < d && Math.abs(v.z - z) < d) caixas.push(v); } }
 // ponto do polígono (no plano do chão) mais perto de (x, z); cx, cz, cd saem por aqui
 let cx = 0, cz = 0, cd = 0; const PG = new Float64Array(24), PQ = new Float64Array(24);
 function maisPerto(P, n, x, z) {

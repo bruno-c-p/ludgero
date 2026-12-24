@@ -12,16 +12,19 @@ html,body{margin:0;height:100%;background:#0c0f12;overflow:hidden;color:#f3efe6;
 #t1{right:28px;bottom:22px;font-size:54px;font-weight:650;font-variant-numeric:tabular-nums}#t1:not(:empty)::after{content:" km/h";font-size:16px}
 #t2{left:0;right:0;bottom:22px;text-align:center;opacity:.85}
 #t3{right:24px;top:18px;font-variant-numeric:tabular-nums}
-#t4{left:20px;top:18px;font-size:13px;font-variant-numeric:tabular-nums}
-.b{display:none;position:fixed;right:18px;bottom:90px;gap:10px}
+#t4{right:24px;top:46px;font-size:13px;font-variant-numeric:tabular-nums}
+#t5{left:33vmin;bottom:calc(2vmin + 18px);font-size:18px}#t6{left:33vmin;bottom:2vmin;font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.dedo #t5{left:47vmin;top:3vmin;bottom:auto;font-size:15px}.dedo #t6{left:47vmin;top:calc(3vmin + 21px);bottom:auto;font-size:10px}
+.b{display:none;position:fixed;right:18px;bottom:90px;gap:10px;flex-wrap:wrap;justify-content:flex-end;width:210px}
 .dedo .b{display:flex}.dedo #t2{display:none}
 button{width:62px;height:62px;border-radius:50%;border:1px solid #fff6;background:#0006;color:inherit;font:inherit;font-size:12px;touch-action:none}
 </style>
 </head>
 <body>
 <canvas id="tela"></canvas>
-<div class="t" id="t0">Carregando</div><div class="t" id="t9"></div><div class="t" id="t1"></div><div class="t" id="t2"></div><div class="t" id="t3"></div><div class="t" id="t4"></div>
-<div class="b"><button data-k="KeyT">Hora</button><button data-k="Space">Freio</button><button data-k="ShiftLeft">Grau</button><button data-k="KeyE">Entrar</button></div>
-<script type="module" src="ponte.js?v=9251d099bde4"></script>
+<div class="t" id="t0">Carregando</div><div class="t" id="t9"></div><div class="t" id="t1"></div><div class="t" id="t2"></div><div class="t" id="t3"></div><div class="t" id="t4"></div><div class="t" id="t5"></div><div class="t" id="t6"></div>
+<div class="b"><button data-k="KeyT">Hora</button><button data-k="KeyR">Chuva</button><button data-k="KeyH">Buzina</button><button data-k="Space">Freio</button><button data-k="ShiftLeft">Grau</button><button data-k="KeyE">Entrar</button></div>
+<script type="importmap">{"imports":{"../js/pedalada.js":"./pedalada.js"}}</script>
+<script type="module" src="ponte.js?v=c02bb5c31358"></script>
 </body>
 </html>

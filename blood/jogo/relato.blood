@@ -1,0 +1,130 @@
+/// O que a página precisa saber para fazer o som: onde está cada carro e cada pessoa e o que acabou de acontecer. O navegador
+/// só toca som por JavaScript, então game/blood/som.js recebe estes números a cada quadro.
+namespace jogo
+
+// o que aconteceu, na ordem de ECOS em som.js
+pub const PASSO_: f32 = 0.0
+pub const PORTA: f32 = 1.0
+pub const BATIDA: f32 = 2.0
+pub const ATROPELO: f32 = 3.0
+pub const TROVAO: f32 = 4.0
+pub const SINO: f32 = 5.0
+pub const TOMBO: f32 = 6.0
+/// alguém reclama, cumprimenta ou se assusta; o valor é o número de quem fala
+pub const XINGA: f32 = 7.0
+pub const CUMPRIMENTA: f32 = 8.0
+pub const SUSTO: f32 = 9.0
+pub const AGUA_: f32 = 10.0
+
+pub fn Jogo.eco(mut j: Jogo, tipo: f32, x: f32, y: f32, z: f32, v: f32) {
+    if j.ecos.len() < 200 { for q in [tipo, x, y, z, v] { j.ecos.push(q) } }
+}
+
+/// Manda tudo: 28 números do quadro, 20 por carro, 10 por pessoa e 5 por acontecimento.
+pub fn Jogo.relata(mut j: Jogo) needs { placa.Pagina } {
+    let (x, y, z) = j.onde_esta()
+    let r = std.mem.take(mut j.relato)
+    r.clear()
+    let (sy, cy) = std.f32.sin_cos(j.e.yaw)
+    let (sp, cp) = std.f32.sin_cos(j.e.pitch)
+    let meu: f32 = match j.dirige {
+        .Some(c) => c.to_f32()
+        .None => -1.0
+    }
+    let vento = match j.dirige {
+        .Some(c) => j.carros[c].rapidez() / 60.0
+        .None => 0.0
+    }
+    for v in [
+        j.cam[0], j.cam[1], j.cam[2], sy * cp, sp, cy * cp, 0.0f32 - sy * sp, cp, 0.0f32 - cy * sp,
+        x, y, z, j.eu.vx, j.eu.vz, meu, j.hora, j.tabela[7], j.tempo_.molhado, limita(vento + limita((y - 150.0) / 600.0, 0.0, 1.0), 0.0, 1.0), j.rio_perto(x, z),
+        j.carros.len().to_f32(), j.povo.l.len().to_f32(), (j.ecos.len() / 5).to_f32(), if j.e.teclas[BUZINA] { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0, 0.0,
+    ] { r.push(v) }
+    for i in 0..j.carros.len() {
+        if j.carros[i].num == 0 {
+            j.numero_carro += 1
+            j.carros[i].num = j.numero_carro
+        }
+        let v = j.carros[i]
+        for q in [
+            v.num.to_f32(), v.tipo.to_f32(), v.x, v.y, v.z, v.yaw, v.rapidez(), modulo(v.pe), v.rpm(), v.derrapa,
+            if v.dono == .Ninguem { 0.0 } else if v.dono == .Jogador { 1.0 } else { 2.0 }, v.ar, if v.pegou { 1.0 } else { 0.0 }, v.raspando(), j.mots[i].buzina, if v.dorme() { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0, 0.0,
+        ] { r.push(q) }
+    }
+    for p in j.povo.l {
+        let faz: f32 = if p.faz == .Caido { 3.0 } else if p.faz == .Foge { 2.0 } else if p.sv > 0.3 { 1.0 } else if p.faz == .Papel { 4.0 } else { 0.0 }
+        for q in [p.id.to_f32(), p.x, p.y, p.z, faz, p.corpo.av.to_f32(), p.s, p.camisa.to_f32(), 0.0, 0.0] { r.push(q) }
+    }
+    for q in j.ecos { r.push(q) }
+    j.ecos.clear()
+    placa.Pagina.relato(0, r)
+    // árvores em volta, para o vento nas folhas e os passarinhos
+    if j.quadro % 90 == 0 {
+        r.clear()
+        for m in j.bosque.moitas {
+            if m.caixa.longe(x, z) > 70.0 { continue }
+            for k in 0..m.cidade.len() / 4 { if hip(m.cidade[k * 4] - x, m.cidade[k * 4 + 2] - z) < 70.0 { for i in 0..3u64 { r.push(m.cidade[k * 4 + i]) } } }
+        }
+        placa.Pagina.relato(1, r)
+    }
+    j.relato = r
+}
+
+/// Quanto se ouve do rio daqui, de 0 a 1.
+priv fn Jogo.rio_perto(j: Jogo, x: f32, z: f32) -> f32 {
+    if j.m.piso(x, z) == 6 { return 1.0 }
+    let a: f32 = 0.0
+    for r in [12.0f32, 26.0] {
+        for k in 0..6u64 {
+            let (s, c) = std.f32.sin_cos(k.to_f32() * 1.05)
+            if j.m.piso(x + c * r, z + s * r) == 6 { a = std.f32.max(a, 1.0f32 - r / 40.0) }
+        }
+    }
+    a
+}
+
+/// Giro do motor para o som: 0,12 na lenta, 1 no corte.
+pub fn Carrinho.rpm(c: Carrinho) -> f32 {
+    let fi = FROTA[c.tipo]
+    let f = std.f32.max(0.0, modulo(c.vf))
+    if fi.nm > 0 { return limita(std.f32.max(0.12, giro(fi, f, std.num.min(c.marcha.to_u64(), fi.nm - 1))), 0.12, 1.05) }
+    // sem câmbio na ficha: as mesmas cinco faixas da conta da força
+    let e = limita(f / fi.v * 5.0, 0.0, 4.999)
+    let q = e - std.f32.floor(e)
+    limita(if e < 1.0 { 0.12f32 + 0.88 * q } else { 0.5f32 + 0.5 * q }, 0.12, 1.0)
+}
+
+/// Rabeta no asfalto, quando a moto empina demais.
+priv fn Carrinho.raspando(c: Carrinho) -> f32 {
+    if c.tomb != 0.0 { return if c.rapidez() > 1.0 { limita(c.rapidez() / 12.0, 0.2, 1.0) } else { 0.0 } }
+    if c.emp > 0.92 && c.rapidez() > 1.5 { 0.6 } else { 0.0 }
+}
+
+@export("jogo_piso")
+pub fn piso_ali(h: u64, x: f32, z: f32) -> u32 { std.hot.with_box_mut<Jogo, u32>(h) { j => j.m.piso(x, z).to_u32() } }
+
+@export("jogo_altura")
+pub fn altura_ali(h: u64, x: f32, z: f32) -> f32 { std.hot.with_box_mut<Jogo, f32>(h) { j => j.m.chao(x, z) } }
+
+/// Até que parte do caminho entre dois pontos dá para ir sem parede: 1 quando está livre.
+@export("jogo_parede")
+pub fn parede_entre(h: u64, x0: f32, y0: f32, z0: f32, x1: f32, y1: f32, z1: f32) -> f32 {
+    std.hot.with_box_mut<Jogo, f32>(h) { j =>
+        let n = limita(std.f32.ceil(hip(x1 - x0, z1 - z0) / 2.0), 1.0, 130.0).to_u64()
+        let r: f32 = 1.0
+        let v: Vec<u32> = []
+        for k in 1..n {
+            if r < 1.0 { break }
+            let t = k.to_f32() / n.to_f32()
+            let x = mistura(x0, x1, t)
+            let y = mistura(y0, y1, t)
+            let z = mistura(z0, z1, t)
+            j.cid.paredes.perto(x, z, 0.5, mut v)
+            for id in v {
+                let s = j.cid.paredes.l[id.to_u64()]
+                if s.r == 0.0 && s.topo > y && s.base < y && s.empurra(x, z, 0.0).2 > 0.0 { r = t }
+            }
+        }
+        r
+    }
+}

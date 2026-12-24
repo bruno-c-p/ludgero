@@ -70,6 +70,8 @@ pub extern service Pagina {
     /// Pede uma foto e devolve os pontos dela por `jogo_chegou`, quatro bytes cada.
     fn pede_pontos(id: u32, url: [u8]) = "pagina_pede_pontos";
     fn texto(id: u32, s: [u8]) = "pagina_texto";
+    /// Números para o som; `tipo` 0 é o quadro e 1 as árvores em volta (ver relato.blood).
+    fn relato(tipo: u32, d: [f32]) = "pagina_relato";
     /// Relógio, em milésimos.
     fn agora() -> f64 = "pagina_agora";
     /// Data e hora do mundo, em segundos.

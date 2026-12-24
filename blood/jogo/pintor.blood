@@ -24,6 +24,7 @@ pub struct Pintor {
     pub cidade: Prog, pub peca: Prog, pub chao: Prog, pub modelo: Prog, pub cartaz: Prog, pub carro: Prog, pub ceu: Prog
     pub ambiente: Prog, pub junta: Prog, pub corta: Prog, pub desce: Prog, pub final_: Prog, pub foto: Prog
     pub sombra: Prog, pub sombra_modelo: Prog, pub gente: Prog, pub sombra_gente: Prog, pub copia: Prog
+    pub risco: Prog, pub grao: Prog, pub chuva: Prog, pub pingo: Prog, pub carta: Prog
     pub nada: u32, pub grade: u32, pub quadro: u32, pub copias: u32
     pub t_alt: u32, pub t_mata: u32, pub t_foto: u32, pub t_ruido: u32, pub t_lamp: u32, pub t_ceu: [u32; 6]
     pub ceus: [u32; 3], pub env: u32, pub a_env: u32, pub mat_a: u32, pub mat_b: u32, pub tiras: [u32; 14]
@@ -120,6 +121,11 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         gente: Prog.novo([VS_GENTE], [LUZES, MATERIAIS, FS_GENTE]),
         sombra_gente: Prog.novo([sombra_mod, VS_GENTE], [FS_NADA]),
         copia: Prog.novo([tela.clone()], [FS_COPIA]),
+        risco: Prog.novo([VS_RISCO], [FS_RISCO]),
+        grao: Prog.novo([VS_GRAO], [FS_GRAO]),
+        chuva: Prog.novo([VS_CHUVA], [FS_CHUVA]),
+        pingo: Prog.novo([VS_PINGO], [FS_PINGO]),
+        carta: Prog.novo([VS_CARTA], [FS_CARTA]),
         nada: placa.Gl.vao(), grade: 0, quadro: 0, copias: placa.Gl.buffer(),
         t_alt: 0, t_mata: 0, t_foto: 0, t_ruido: 0, t_lamp: 0, t_ceu: [0u32; 6], ceus: [0u32; 3], env: 0, a_env: 0, mat_a: 0, mat_b: 0, tiras: [0u32; 14],
         t_cartaz: 0, t_pele: 0, t_poro: 0, fotos_gente: [0u32; 30], corpos: [0u32; 2], t_ossos: 0, t_praca: 0, placas: [0u32; 2], reta: 0, fosca: 0, t_sombra: 0, a_sombra: [0u32; 3],

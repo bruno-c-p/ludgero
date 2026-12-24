@@ -17,6 +17,9 @@ O navegador só deixa o WebAssembly chegar na placa de vídeo, na rede e no tecl
 | `jogo/quadro.blood`, `pintor.blood`, `sombreado.blood` | o desenho de cada quadro e os shaders |
 | `jogo/mundo.blood`, `cidade.blood`, `ruas.blood`, `avulsas.blood`, `bosque.blood` | relevo, prédios, ruas, árvores |
 | `jogo/fisica.blood`, `frota.blood` | veículos e pessoa a pé |
+| `jogo/efeitos.blood` | chuva, chão molhado, raio, fumaça, poeira, faísca e marca de pneu |
+| `jogo/carta.blood` | o mapinha do canto e o nome da rua |
+| `jogo/relato.blood` | o que a página precisa saber para tocar o som (`game/blood/som.js` usa os sons do jogo atual) |
 | `jogo/motos.blood` | deitar, empinar, cair e o corpo de quem pilota |
 | `jogo/transito.blood`, `vida.blood`, `povo.blood`, `gente.blood` | trânsito, carros parados e pessoas |
 | `jogo/detalhe.blood` | centro, praça, móveis da rua, pintura e fios, gravados por `pipeline/blood/detalhe.mjs` |
@@ -40,4 +43,4 @@ O `jogo.wasm` fica no repositório para o jogo publicar sem etapa de build. Com 
 
 ## Falta
 
-Bicicleta comum, garupa, subir e descer da moto com calma (hoje é na hora), PARE pintado no chão, interior da igreja, polícia, salas, som, chuva, minimapa e drone. Os carros ainda andam sem motorista à vista.
+Bicicleta comum, garupa, subir e descer da moto com calma (hoje é na hora), PARE pintado no chão, interior da igreja, polícia, drone, mapa grande com nomes e rota, câmera de dentro do carro e salas. Os carros ainda andam sem motorista à vista e não amassam.

@@ -10,12 +10,12 @@ priv fn Jogo.grava(mut j: Jogo, k: u64, x: f32, y: f32, z: f32, w: f32) {
 
 priv fn Jogo.tinta(mut j: Jogo, k: u64, c: Cor, w: f32) { j.grava(k, c.r, c.g, c.b, w) }
 
-priv fn Jogo.manda(j: Jogo, p: Prog) needs { placa.Gl } {
+pub fn Jogo.manda(j: Jogo, p: Prog) needs { placa.Gl } {
     placa.Gl.usa(p.p)
     placa.Gl.uv4(p.uc, j.tabela)
 }
 
-priv fn Jogo.tri(mut j: Jogo, n: u32, off: u32, copias: i32) needs { placa.Gl } {
+pub fn Jogo.tri(mut j: Jogo, n: u32, off: u32, copias: i32) needs { placa.Gl } {
     if n == 0 || copias == 0 { return }
     placa.Gl.elementos(n.to_i32(), (off * 4).to_i32(), copias)
     j.chamadas += 1
@@ -55,10 +55,10 @@ priv fn na_faixa(m: [f32; 16], c: Caixa) -> bool {
     true
 }
 
-pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl } {
+pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
     j.chamadas = 0
     j.tris = 0
-    let c = Ceu.as(j.hora)
+    let c = Ceu.as(j.hora, j.tempo_.chuva)
     // câmera
     let (sy, cy) = std.f32.sin_cos(j.e.yaw)
     let (sp, cp) = std.f32.sin_cos(j.e.pitch)
@@ -88,7 +88,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl } {
     j.tinta(2, c.cor, 1.0)
     j.tinta(3, c.nevoa, c.densa)
     j.tinta(4, c.clarao, c.exposicao)
-    j.grava(5, c.bruma, 0.0, c.ambiente, c.elev)
+    j.grava(5, c.bruma, j.tempo_.molhado, c.ambiente, c.elev)
     for k in 0..16u64 { j.tabela[24 + k] = vp[k] }
     j.grava(23, j.lamp_x, j.lamp_z, 1.0 / 256.0, (cor_do_sinal(0, j.sinal) + cor_do_sinal(1, j.sinal) * 3).to_f32())
     let aceso = j.farol != (c.noite > 0.35)
@@ -107,8 +107,9 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl } {
     j.grava(28, f[0], f[1], f[2], 0.0)
     j.grava(29, c.a.gu, c.a.gv, c.b.gu, c.b.gv)
     j.tinta(30, c.a.limpo, c.mistura_)
-    j.tinta(31, c.a.nuvem, 0.0)
+    j.tinta(31, c.a.nuvem, c.nublado)
     j.tinta(32, c.b.limpo, 0.0)
+    let raio = j.tempo_.raio * (j.efeitos.sorte() * 0.5 + 0.5)
     j.tinta(33, c.b.nuvem, 0.0)
     j.grava(34, c.luz[0], c.luz[1], c.luz[2], c.disco)
     j.tinta(35, Cor { r: 0.046, g: 0.034, b: 0.024 }.vezes(c.noite), 0.0)
@@ -117,8 +118,9 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl } {
     j.tinta(39, c.rebate, 0.0)
     j.tinta(22, c.rebate_parede, 0.0)
     // o céu vira luz ambiente quando o sol anda um grau
-    if modulo(c.elev - j.ceu_visto) > 1.0 {
+    if modulo(c.elev - j.ceu_visto) > 1.0 || modulo(j.tempo_.chuva - j.chuva_vista) > 0.08 {
         j.ceu_visto = c.elev
+        j.chuva_vista = j.tempo_.chuva
         j.tabela[34 * 4 + 3] = c.disco * 0.25
         j.manda(j.p.ambiente)
         j.tabela[34 * 4 + 3] = c.disco
@@ -133,6 +135,8 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl } {
         placa.Gl.liga_tex(4, placa.T2, j.p.env)
         placa.Gl.mips(placa.T2)
     }
+    // o clarão do raio entra depois, para não virar luz ambiente
+    j.tabela[32 * 4 + 3] = raio
     j.bosque.escolhe(pl, x, y, z)
     placa.Gl.liga_buffer(placa.VBO, j.p.copias)
     placa.Gl.dados_f(placa.VBO, j.bosque.copias, placa.MUDA)
@@ -183,10 +187,12 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl } {
     j.manda(j.p.cidade)
     detalhe(mut j, pl, x, z, true)
     carros(mut j, pl, x, z, aceso, true)
+    j.pinta_efeitos(tg, h.to_f32())
     placa.Gl.desliga(placa.MISTURA)
     placa.Gl.escreve_z(1)
     j.manda(j.p.final_)
     j.p.fecha()
+    j.carta_na_tela(w, h)
 }
 
 /// Quem aparece, em lotes do mesmo corpo e da mesma malha: um desenho por lote.

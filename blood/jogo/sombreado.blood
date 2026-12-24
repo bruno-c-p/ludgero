@@ -36,6 +36,9 @@ vec3 env(vec3 d,float l){return textureLod(uEnv,eq(d),l).rgb;}
 vec3 postes(vec3 P,vec3 N){if(uNight<.02)return vec3(0.);vec2 u=(P.xz-uC[23].xy)*uC[23].z;vec2 b=abs(u-.5);float w=smoothstep(.5,.42,max(b.x,b.y));if(w<=0.)return vec3(0.);vec4 l=texture(uLamp,u);vec3 L=normalize(vec3((l.gb-.5)*2.,.55));L=vec3(L.x,abs(L.z)+.15,L.y);
  return vec3(1.,.72,.42)*l.r*l.r*w*uNight*6.*(.25+.75*max(dot(N,normalize(L)),0.));}
 vec3 farol(vec3 P,vec3 N){if(uC[24].w<.01)return vec3(0.);vec3 q=P-uC[24].xyz;float d=length(q);q/=d;float c=dot(q,uC[25].xyz);return vec3(1.,.93,.78)*uC[24].w*smoothstep(.80,.985,c)*max(dot(N,-q),.0)*42./(d*d*.16+4.)*smoothstep(75.,30.,d);}
+// chão molhado: segue o reflexo até a altura das luminárias e lê ali o mapa de luz, que só passa de .8 embaixo do poste
+vec3 pocas(vec3 P,vec3 N){if(uNight<.01||uWet<.05||N.y<.86)return vec3(0.);vec3 v=normalize(P-uCam),r=reflect(v,normalize(vec3(N.x*.2,N.y,N.z*.2)));if(r.y<.02)return vec3(0.);vec2 q=(P.xz+r.xz*(8.4/r.y)-uC[23].xy)*uC[23].z,s=(P.xz+r.xz*(5./r.y)-uC[23].xy)*uC[23].z;if(min(min(q.x,q.y),min(1.-q.x,1.-q.y))<0.)return vec3(0.);
+ float a=smoothstep(.80,1.,texture(uLamp,q).r)+.4*smoothstep(.84,1.,texture(uLamp,s).r),f=.03+.97*pow(1.-max(-dot(v,N),0.),5.);return vec3(1.,.74,.46)*a*f*smoothstep(.86,.95,N.y)*uWet*uNight*.8;}
 float ggx(float nh,float r){float a=r*r;a*=a;float d=nh*nh*(a-1.)+1.;return a/(PI*d*d);}
 vec3 luz(vec3 P,vec3 N,vec3 alb,float R,float M,float ao){
  vec3 V=normalize(uCam-P),L=uLuzDir;float nv=max(dot(N,V),1e-3),nl=max(dot(N,L),0.);vec3 F0=mix(vec3(.04),alb,M),dif=alb*(1.-M);
@@ -137,9 +140,57 @@ void main(){
  else if(T==35||T==24){R=.2;}
  else c*=.85+.3*nz.r;
  if(dot(d,d)>0.)N=torto(N,vP,mu,d,smoothstep(90.,20.,dist));
+ if(T==40||T==41||T==43||T==47)E+=pocas(vP,N);
  // junto do chão entra menos céu
  if(T<40&&abs(N.y)<.5)AO*=mix(.72,1.,smoothstep(0.,1.2,F.y+step(60.,HH)*9.));
  o=vec4(nevoa(luz(vP,N,c,R,M,AO)+E,vP),1.);}
+";
+
+/// Marca de pneu no chão: cada cópia é um pedaço, de `aI` até `aG`, com a força no último número.
+pub const VS_RISCO: str = r"
+layout(location=0) in vec3 aP;layout(location=6) in vec4 aI;layout(location=7) in vec4 aG;out float vA;
+void main(){vec4 p=mix(aI,aG,aP.y);vec2 d=aG.xz-aI.xz;d/=max(length(d),1e-3);p.xz+=vec2(-d.y,d.x)*aP.x*.1;vA=p.w;gl_Position=VP()*vec4(p.xyz,1.);}
+";
+
+pub const FS_RISCO: str = r"
+in float vA;layout(location=0) out vec4 o;void main(){o=vec4(vec3(.012),vA*.62);}
+";
+
+/// Fumaça, poeira e faísca: um quadro virado para a câmera. `aG.a` negativo é luz própria.
+pub const VS_GRAO: str = r"
+layout(location=0) in vec3 aP;layout(location=6) in vec4 aI;layout(location=7) in vec4 aG;out vec2 vG;out vec4 vC;flat out float vS;
+void main(){vG=vec2(aP.x*.5,aP.y-.5);vC=aG;vS=fract(float(gl_InstanceID)*.61803);gl_Position=VP()*vec4(aI.xyz+(normalize(uC[26].xyz)*vG.x+normalize(uC[27].xyz)*vG.y)*aI.w*.62,1.);vec4 q=VP()*vec4(aI.xyz,1.);gl_Position.z=q.z/q.w*gl_Position.w;}
+";
+
+pub const FS_GRAO: str = r"
+in vec2 vG;in vec4 vC;flat in float vS;uniform sampler2D uRuido;layout(location=0) out vec4 o;
+void main(){float d=length(vG)*2.,a=smoothstep(1.,.1,d);if(vC.a>0.)a*=.35+1.3*smoothstep(.25,.75,texture(uRuido,vG*.22+vec2(vS,vS*7.3)).r+(1.-d)*.25);a*=abs(vC.a);if(a<.004)discard;o=vec4(vC.a<0.?vC.rgb*8.:vC.rgb*(uFog*1.1+uSunCol*(.24+.16*max(uSun.y,0.)*(.5+vG.y)*2.)),a);}
+";
+
+/// Gota: fita fina de frente para a câmera, com a largura real de 2 mm até ficar menor que um ponto; daí em diante mantém o ponto e
+/// perde força. À noite só aparece onde há luz de poste. `uJ`: força, tamanho do ponto a um metro.
+pub const VS_CHUVA: str = r"
+uniform vec4 uJ;uniform sampler2D uLamp;out float vA;out float vL;out vec2 vU;
+void main(){float n=float(gl_VertexID/6);int k=gl_VertexID%6;vec2 e=vec2(k==2||k==4||k==5?1.:0.,k==1||k==3||k==5?1.:-1.);if(k==4)e=vec2(1.,-1.);if(k==3)e=vec2(0.,1.);if(k==5)e=vec2(1.,1.);
+ vec3 a=vec3(h1(n*1.13+.7),h1(n*2.71+9.1),h1(n*3.37+4.3)),b=vec3(36.,20.,36.),p=a*b;float h=fract(a.x*57.3),v=7.5+3.*h;p.y-=uTime*v;p.x+=uTime*1.1;vec3 c=uCam-b*.5;p=c+mod(p-c,b);float ds=distance(p,uCam);
+ vec3 d=normalize(vec3(-1.1,v,.3*(h-.5))),s=normalize(cross(d,p-uCam));float w=max(.0011,ds*uJ.y*.55);float l=textureLod(uLamp,(p.xz-uC[23].xy)*uC[23].z,0.).r;vL=uNight*l*l;
+ vA=min(1.,.0011/w*1.9)*(1.-smoothstep(10.,18.,ds))*smoothstep(.5,1.6,ds)*(.5+.5*h);p+=d*e.x*(.16+.14*h)+s*e.y*w;vU=e;gl_Position=VP()*vec4(p,1.);}
+";
+
+pub const FS_CHUVA: str = r"
+in float vA;in float vL;in vec2 vU;uniform vec4 uJ;layout(location=0) out vec4 o;
+void main(){float k=(1.-vU.y*vU.y)*smoothstep(0.,.25,vU.x)*(1.-smoothstep(.6,1.,vU.x));o=vec4(uFog*1.25+vec3(1.,.82,.6)*vL*1.6+.02,vA*uJ.x*k*mix(.75,.35+.6*vL,uNight));}
+";
+
+/// Respingo: coroa curta onde a gota bate no chão.
+pub const VS_PINGO: str = r"
+layout(location=0) in vec3 aP;layout(location=6) in vec4 aI;uniform sampler2D uLamp;out vec2 vG;out float vT;out float vL;
+void main(){vG=vec2(aP.x,aP.y*2.-1.);vT=aI.w;float l=textureLod(uLamp,(aI.xz-uC[23].xy)*uC[23].z,0.).r;vL=uNight*l*l;gl_Position=VP()*vec4(aI.xyz+(normalize(uC[26].xyz)*vG.x+normalize(uC[27].xyz)*vG.y)*.045,1.);vec4 q=VP()*vec4(aI.xyz,1.);gl_Position.z=q.z/q.w*gl_Position.w;}
+";
+
+pub const FS_PINGO: str = r"
+in vec2 vG;in float vT;in float vL;uniform vec4 uJ;layout(location=0) out vec4 o;
+void main(){vec2 g=vec2(vG.x,vG.y+.8);float t=vT,r=.25+.65*t,y=g.y-(.9*t*(1.-t)*3.)*(abs(g.x)/r)*.6,c=smoothstep(.16,.0,abs(abs(g.x)-r*.75))*smoothstep(.16,.0,abs(y-.1)),b=smoothstep(.10,.0,abs(length(vec2(g.x,g.y*3.2))-r));float a=max(c,b*.55)*(1.-t);if(a<.02)discard;o=vec4(uFog*1.2+vec3(1.,.82,.6)*vL*1.6+.02,a*uJ.x*mix(.55,.25+.6*vL,uNight));}
 ";
 
 /// Terreno: uma grade só, repetida em ladrilhos de tamanhos diferentes; a altura vem de uma textura.
@@ -312,16 +363,17 @@ vec3 foto(sampler2D t,vec2 u){const vec2 S=vec2(2048.,512.);vec2 q=u*S-.5,f=frac
 vec3 um(sampler2D t,vec2 g,vec3 c0,vec3 c1,float az,float el){vec2 u=vec2(az*.15915494+g.x,1.-pow(clamp(el*.63661977,0.,1.),g.y));vec3 c=foto(t,u);return c*mix(c0,c1,smoothstep(.58,1.,c.r/max(c.b,1e-3)));}
 vec3 ceu(vec3 r,out float limpo){float y=max(r.y,0.),el=asin(min(y,1.)),az=atan(r.z,r.x),sd=max(dot(r,uSun),0.);float D=uC[34].w;
  vec3 c=mix(um(tA,uC[29].xy,uC[30].rgb,uC[31].rgb,az,el),um(tB,uC[29].zw,uC[32].rgb,uC[33].rgb,az,el),uC[30].w);limpo=1.-smoothstep(.014,.040,c.r)*step(.02,uNight);
- float s4=sd*sd;s4*=s4;c+=uFogSun*(s4*sd*.16*pow(1.-y,5.)+pow(sd,24.)*.16+pow(sd,300.)*.55)*D;vec3 fg=mix(uFog,uFogSun,s4*.75);c=mix(c,fg,exp(-y*17.)*.92)+uC[35].rgb*exp(-y*7.);
- return c+uNight*vec3(.05,.07,.12)*pow(max(dot(r,uC[36].xyz),0.),60.);}
+ float nub=uC[31].w;if(nub>.01){vec2 q=r.xz/(y+.13)*.10;float m=textureLod(uRuido,q+uTime*.0016,0.).r*.6+textureLod(uRuido,q*2.7-uTime*.0011,0.).r*.3+textureLod(uRuido,q*7.+uTime*.002,0.).a*.1;c=mix(c,uFog*(.62+.75*smoothstep(.25,.8,m))*mix(1.,.80,y)+uC[35].rgb*(.35+m),nub);limpo*=1.-nub;}
+ float s4=sd*sd;s4*=s4;c+=uFogSun*(s4*sd*.16*pow(1.-y,5.)+pow(sd,24.)*.16+pow(sd,300.)*.55)*D;vec3 fg=mix(uFog,uFogSun,s4*.75);c=mix(c,fg,exp(-y*mix(17.,9.,nub))*.92)+uC[35].rgb*exp(-y*7.)*(1.-nub);
+ return c+uNight*vec3(.05,.07,.12)*pow(max(dot(r,uC[36].xyz),0.),60.)*(1.-nub);}
 float h13(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 void main(){float limpo;
 #ifdef AMB
  float a=vU.x*6.2831853,e=(.5-vU.y)*PI;vec3 r=vec3(cos(a)*cos(e),sin(e),sin(a)*cos(e));vec3 c=min(ceu(r,limpo),vec3(9.));c=mix(vec3(dot(c,vec3(.25,.6,.15))),c,.72);c=mix(c,uC[38].rgb,smoothstep(.02,-.06,r.y));o=vec4(max(c,0.),1.);
 #else
  vec2 q=vU*2.-1.;vec3 r=normalize(uC[28].xyz+uC[26].xyz*q.x+uC[27].xyz*q.y);vec3 c=ceu(r,limpo);
- if(r.y>0.){if(uNight>.02){vec3 g=floor(r*190.);float k=h13(g);vec3 f=fract(r*190.)-.5;c+=step(.9965,k)*smoothstep(.35,0.,length(f))*uNight*limpo*(.35+.65*fract(k*917.))*(.75+.25*sin(uTime*3.+k*999.))*smoothstep(0.,.2,r.y)*1.3;c+=smoothstep(.99955,.99965,dot(r,uC[36].xyz))*vec3(1.,.96,.88)*.9*uNight;}
-  c+=smoothstep(.99988,.99994,dot(r,uSun))*uSunCol*10.*uC[34].w*smoothstep(0.,.03,r.y);}o=vec4(max(c,0.),1.);
+ if(r.y>0.){if(uNight>.02){vec3 g=floor(r*190.);float k=h13(g);vec3 f=fract(r*190.)-.5;c+=step(.9965,k)*smoothstep(.35,0.,length(f))*uNight*limpo*(.35+.65*fract(k*917.))*(.75+.25*sin(uTime*3.+k*999.))*smoothstep(0.,.2,r.y)*1.3;c+=smoothstep(.99955,.99965,dot(r,uC[36].xyz))*vec3(1.,.96,.88)*.9*uNight*(1.-uC[31].w);}
+  c+=smoothstep(.99988,.99994,dot(r,uSun))*uSunCol*10.*uC[34].w*smoothstep(0.,.03,r.y);}c+=uC[32].w*vec3(.6,.7,1.)*(.4+.6*(1.-max(r.y,0.)));o=vec4(max(c,0.),1.);
 #endif
 }
 ";
@@ -349,4 +401,21 @@ in vec2 vU;uniform sampler2D uCor,uNor;uniform vec4 uJ;layout(location=0) out ve
 vec3 agx(vec3 v){const mat3 A=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104);v=A*max(v,vec3(1e-6));v=clamp((log2(v)+12.47393)/(4.026069+12.47393),0.,1.);vec3 x2=v*v,x4=x2*x2;v=15.5*x4*x2-40.14*x4*v+31.96*x4-6.868*x2*v+.4298*x2+.1191*v-.00232;
  float d=1.-uNight;const vec3 Y=vec3(.2126,.7152,.0722);v=max(v,0.);v=pow(v,vec3(1.40,1.39,1.37))*1.08;v=mix(v,v*v*(3.-2.*v),mix(.30,.50,d));float l=dot(v,Y);v=l+(v-l)*mix(mix(1.30,mix(1.40,1.06,smoothstep(.04,.30,v.r-v.b)),d),1.16-.10*d*smoothstep(.04,.30,v.r-v.b),l);const mat3 B=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116);return clamp(B*v,0.,1.);}
 void main(){vec3 c=texture(uCor,vU).rgb;vec3 b=texture(uNor,vU).rgb;c+=b*uJ.x;c*=uExp;vec2 q=vU-.5;c*=1.-dot(q,q)*.45;c=agx(c);o=vec4(c+(h2(gl_FragCoord.xy+fract(uTime)*60.)-.5)/255.,1.);}
+";
+
+/// A placa do mapinha. `uJ`: canto e tamanho na tela; `uT`: centro na carta, metros por ponto e giro; `uE`: o Fusca, em metros do
+/// jogador, para onde ele olha e se o Fusca aparece; `uW`: tamanho da tela.
+pub const VS_CARTA: str = r"
+uniform vec4 uJ,uW;out vec2 vG;void main(){int k=gl_VertexID%6;vec2 e=vec2(k==1||k==2||k==4?1.:0.,k==2||k==4||k==5?1.:0.);if(k==3)e=vec2(0.);if(k==5)e=vec2(0.,1.);if(k==4)e=vec2(1.,1.);vG=e*uJ.zw;gl_Position=vec4((uJ.xy+vG)/uW.xy*2.-1.,0.,1.);}
+";
+
+pub const FS_CARTA: str = r"
+in vec2 vG;uniform vec4 uJ,uT,uE;uniform sampler2D uCor;layout(location=0) out vec4 o;
+float seta(vec2 p,float s){p/=s;float a=max(abs(p.x)*.93+p.y*.37-.40,-p.y-.62+abs(p.x)*.55);return a*s;}
+void main(){vec2 T=uJ.zw;float u=T.y/160.;vec2 q=abs(vG-T*.5)-T*.5+14.*u;float b=length(max(q,0.))+min(max(q.x,q.y),0.)-14.*u,al=clamp(.5-b,0.,1.);if(al<=0.)discard;
+ // para cima na placa é para onde a câmera olha; a direita dela é (-cos, sen)
+ vec2 p=vG-vec2(T.x*.5,T.y*.38);float s=sin(uT.w),c=cos(uT.w);vec2 m=(p.x*vec2(-c,s)+p.y*vec2(s,c))*uT.z;vec3 k=texture(uCor,(uT.xy+m)/1024.).rgb;
+ if(uE.w>.5){vec2 v=uE.xy,g=vec2(dot(v,vec2(-c,s)),dot(v,vec2(s,c)))/uT.z;vec2 lo=vec2(12.*u)-vec2(T.x*.5,T.y*.38),hi=T-vec2(12.*u)-vec2(T.x*.5,T.y*.38);g*=min(1.,min(g.x>0.?hi.x/g.x:lo.x/min(g.x,-1e-3),g.y>0.?hi.y/g.y:lo.y/min(g.y,-1e-3)));float d=length(p-g);k=mix(k,vec3(.07),clamp(8.5*u-d+.5,0.,1.));k=mix(k,vec3(.95,.76,.10),clamp(6.5*u-d+.5,0.,1.));}
+ float a=uE.z-uT.w,sa=sin(a),ca=cos(a);vec2 f=vec2(ca*p.x+sa*p.y,-sa*p.x+ca*p.y);float d=seta(f,20.*u);k=mix(k,vec3(0.),clamp(1.5*u-d+.5,0.,1.)*.8);k=mix(k,vec3(1.),clamp(.5-d,0.,1.));
+ k=mix(k,vec3(1.),clamp(b+1.3*u+.5,0.,1.)*.35);o=vec4(k,al*.94);}
 ";

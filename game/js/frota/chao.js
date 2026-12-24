@@ -17,11 +17,12 @@ void main(){ vec2 d=abs(vQ)-vT.xy+.35; float r=length(max(d,0.))+min(max(d.x,d.y
   im = new THREE.InstancedMesh(g, m, MAX); im.frustumCulled = im.matrixAutoUpdate = false; im.renderOrder = 1.6; im.name = 'chao dos carros'; G.sc.add(im);
 }
 QUADRO.push((cam, P) => {
-  if (!LIGADO || !G.cars.length) return; if (!im) monta(); const c = cam.position, M = im.instanceMatrix; let n = 0;
+  if (!LIGADO || !G.cars.length) return; const s = U.uSunCol.value, k = 1 - clamp((s.r * .3 + s.g * .6 + s.b * .1) / 2, 0, 1); if (k < .02) { if (im) im.visible = false; return; } // com sol aberto o vulto do carro faz o serviço sozinho, e isto custava 0,3 ms na avenida
+  if (!im) monta(); const c = cam.position, M = im.instanceMatrix; let n = 0;
   for (const v of G.cars) {
     if (v.moto || v.bici || v.air || v.tomb || n === MAX) continue; const d = Math.hypot(v.x - c.x, v.y - c.y, v.z - c.z); if (d > LONGE || !naVista(P, v.x, v.y, v.z, v.hz + FORA)) continue;
     v.m.g.updateMatrixWorld(); M.array.set(v.m.g.matrixWorld.elements, n * 16); tam.setXYZ(n++, v.hx, v.hz, clamp((LONGE - d) / 30, 0, 1));
   }
   im.count = n; im.visible = n > 0; if (!n) return; for (const [a, k] of [[M, 16], [tam, 3]]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * k); a.needsUpdate = true; }
-  const s = U.uSunCol.value; im.material.uniforms.uK.value = 1 - .55 * clamp((s.r * .3 + s.g * .6 + s.b * .1) / 2, 0, 1); // ao sol o vulto dele já faz quase todo o serviço
+  im.material.uniforms.uK.value = k;
 });

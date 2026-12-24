@@ -1,5 +1,5 @@
 // Base comum: aleatórios, uniforms globais, materiais, texturas procedurais e construtor de geometria.
-import { glsl } from './mat.js'; import { ESP, ESP_PARS, ESPU } from './efeitos.js';
+import { glsl } from './mat.js'; import { ESP, ESP_PARS, ESPU, FX } from './efeitos.js';
 import * as THREE from 'three'; import { abre } from './aperto.js';
 export { THREE };
 export const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
@@ -103,8 +103,9 @@ reflectedLight.directDiffuse+=E_*BRDF_Lambert(material.diffuseColor);
 #elif !defined(INTEIRA_)
 if(fosco_) reflectedLight.directDiffuse+=E_*(material.diffuseContribution*.303+.007);
 else {
+B0_=min(B0_,vec3(5.)); B1_=min(B1_,vec3(5.)); // farol de frente no asfalto molhado não estoura em branco
 #ifdef ESP_N
-float ta_=1.-gEs_*.9; vec3 T_=min(B0_,vec3(5.)); B0_=T_*ta_; B1_=min(B1_,vec3(5.))*ta_; // o reflexo do poste some quando o raio refletido bate num carro ou num muro
+float ta_=1.-gEs_*.9; B0_*=ta_; B1_*=ta_; // o reflexo do poste some quando o raio refletido bate num carro ou num muro
 #endif
  reflectedLight.directSpecular+=(B0_*material.specularColorBlended+B1_*material.specularF90)*material.multiScatteringCompensation;
  reflectedLight.directDiffuse+=BRDF_Lambert(material.diffuseContribution)*(E_-(E_-Ef_)*material.specularColor-Ef_*material.specularF90); }
@@ -119,6 +120,9 @@ function nitido(f) {
     if (m[1] === 'textureGrad') { if (a.length !== 4) continue; o += f.slice(i, a[2]) + '(' + f.slice(a[2], a[3] - 1) + ')*uLs,(' + f.slice(a[3], fim) + ')*uLs'; } else if (a.length === 2) o += f.slice(i, fim) + ',uLb'; else o += f.slice(i, a[2]) + 'uLb+(' + f.slice(a[2], fim) + ')'; i = fim; }
   return o + f.slice(i);
 }
+export const SORTEIO = 'fract(52.9829189*fract(dot(gl_FragCoord.xy+uSor*5.588238,vec2(.06711056,.00583715))))'; // muda de ponto para ponto e de quadro para quadro; a primeira passada das folhas (veg_luz.js) usa o mesmo
+// Só quem tem vidro, lataria polida ou água carrega no programa o reflexo do que está na tela (ESP, em efeitos.js): são 16 passos de raio que pesam no material inteiro, mesmo onde ele é fosco
+const POLIDO = /^(bld|rio|agua|igrvitral|vidroLoja|fusca[PVL]i?|carro[PL])$/;
 let kid = 0; export const luz = { leve: false, junta: false }; // na qualidade Leve o poste vem do mapa pronto e o farol só clareia, sem brilho (noite.js troca)
 export function hook(m, o = {}) {
   const key = 'k' + (o.key || ++kid);
@@ -135,7 +139,8 @@ wp_=instanceMatrix*wp_;
 vWP=(modelMatrix*wp_).xyz;
 ` + (o.vw ? o.vw + '\nvec4 mvPosition=viewMatrix*vec4(vWP,1.);gl_Position=projectionMatrix*mvPosition;' : '#include <project_vertex>'));
     if (o.vw) s.vertexShader = s.vertexShader.replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(vWP,1.);');
-    s.fragmentShader = (luz.leve ? '#define LEVE\n' : '') + s.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS + glsl() + (luz.junta ? 'float sol_=0.;\n' + (o.semEsp ? '' : '#define ESP_N 16\n#define ESP_K 1.42\n' + ESP_PARS + '\nfloat gEs_=0.; vec3 gPo_=vec3(0.);\n') : '') + (o.fp || ''))
+    const esp = luz.junta && FX.reflexo && !o.semEsp && (POLIDO.test(o.key) || m.clearcoat > 0);
+    s.fragmentShader = (luz.leve ? '#define LEVE\n' : '') + s.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS + glsl() + (luz.junta ? 'float sol_=0.;\n' + (!esp ? '' : '#define ESP_N 16\n#define ESP_K 1.42\n' + ESP_PARS + '\nfloat gEs_=0.; vec3 gPo_=vec3(0.);\n') : '') + (o.fp || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fc || ''))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.fr || ''))
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (o.fm || ''))
@@ -154,7 +159,7 @@ gPo_=q_;
 #ifdef STANDARD
 sol_=dot(reflectedLight.directDiffuse+reflectedLight.directSpecular,vec3(.3,.6,.1));
 #endif` : '#include <lights_fragment_begin>')
-      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + (luz.junta && !o.semEsp ? ESP : ''))
+      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + (esp ? ESP : ''))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 #ifdef STANDARD
 if(uNight>.01${o.semLuz ? `&&!(${o.semLuz})` : ''}){ ${LUZES} } // semLuz: onde poste e farol não chegam
@@ -164,10 +169,10 @@ float bk_=max(-dot(wN_.xz,uSun.xz),0.); reflectedLight.indirectDiffuse+=BRDF_Lam
 ` + (o.fl || ''))
       .replace('#include <opaque_fragment>', (o.fo || '') + `#include <opaque_fragment>
 #ifdef ALPHA_TO_COVERAGE
-if(uSor>.5){ if(gl_FragColor.a<fract(52.9829189*fract(dot(gl_FragCoord.xy+uSor*5.588238,vec2(.06711056,.00583715))))) discard; gl_FragColor.a=1.; } // sem MSAA a beirada da folha é sorteada, e a junção dos quadros faz a média
+if(uSor>.5){ if(gl_FragColor.a<${SORTEIO}) discard; gl_FragColor.a=1.; } // sem MSAA a beirada da folha é sorteada, e a junção dos quadros faz a média
 #endif
 `+(luz.junta?`
-#ifdef OPAQUE
+#if defined(OPAQUE)&&!defined(FOLHA2)
 gl_FragColor.a=1.-clamp(sol_/max(dot(gl_FragColor.rgb,vec3(.3,.6,.1)),1e-4),0.,1.); // quanto da luz não é do sol: a sombra de contato (efeitos.js) lê daqui
 #endif
 `:'')+`gl_FragColor.rgb=atmos(gl_FragColor.rgb,vWP); uvec4 ruim_=floatBitsToUint(gl_FragColor)&0x7f800000u; // NaN e infinito pelos bits: a comparação comum o compilador do Windows joga fora, e um ponto inválido virava risco preto com halo branco

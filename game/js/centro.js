@@ -163,7 +163,7 @@ function caixaDagua(x, y, z) { mat(24, 0x2f6fb0); G.cyl([x, y, z], [x, y + 1.05,
 // cipreste (modelo da vegetação) e cerca viva: miolo escuro coberto de módulos de folhagem
 function tuia(u, v, h) { const p = mundo(u, v); veg.add(p[0], p[1], IV.tuia, h / 7, false); }
 function viva(x0, x1, y0, y1, z0, z1) {
-  y0 = Math.max(y0, -.42); const deitado = x1 - x0 >= z1 - z0, L = deitado ? x1 - x0 : z1 - z0, E = deitado ? z1 - z0 : x1 - x0, g = .09; mat(16, 0x1f3213); cx(x0 + g, x1 - g, y0, y1 - g, z0 + g, z1 - g);
+  y0 = Math.max(y0, -.42); const deitado = x1 - x0 >= z1 - z0, L = deitado ? x1 - x0 : z1 - z0, E = deitado ? z1 - z0 : x1 - x0, g = .09; mat(16, 0x161b10); cx(x0 + g, x1 - g, y0, y1 - g, z0 + g, z1 - g);
   const s = 1.06, n = Math.max(1, Math.round(L / (s * .93))), m = Math.max(1, Math.ceil((y1 - y0) / .78)), k = Math.max(1, Math.round(E / .52)), rot = -Math.atan2(F.b, F.a) + (deitado ? 0 : Math.PI / 2);
   for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) for (let q = 0; q < k; q++) { const a = lerp(s * .46, L - s * .46, n > 1 ? i / (n - 1) : .5), b = E * (q + .5) / k, e = Math.min(s, y1 - y0 + .06), p = deitado ? mundo(x0 + a, z0 + b) : mundo(x0 + b, z0 + a); veg.add(p[0], p[1], IV.sebe, e, false, rot + ((i + j) % 2 ? Math.PI : 0), F.y + y0 + j * (y1 - y0 - e) / Math.max(1, m - 1)); }
 }

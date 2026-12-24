@@ -5,8 +5,14 @@
 **Visual**
 - Borrão de movimento de verdade, sombra de contato debaixo de pneu e sapato, reflexo do que está na tela em vidro, lataria, água e rua molhada, feixe de sol no ar e vista que se acostuma ao claro e ao escuro. `?sem=contato,reflexo,ar,borrao,olho` desliga cada um.
 - Os quadros se juntam no tempo no computador: borda, fio e folha não piscam. `?junta=0` volta ao jeito antigo.
+- Gente de perto: cabelo e barba com fio e volume, olho com brilho e cor própria, pele com poro, e rosto que sorri, franze a testa, aperta os olhos no sol e mexe a boca quando fala. Boné de pano, com gomos e pesponto.
+- Quem dirige fecha os dedos em volta do volante, com o polegar ao longo do aro.
 - Noite mais escura, chuva em riscos finos, reflexo do rio e das poças sem pontinhos, serra com relevo de verdade, capim no barranco do rio e grama até mais longe nos canteiros.
 - Os quintais das casas ganharam muro de divisa, varal com roupa, horta e pé de fruta. No celular eles ficam de fora, para poupar memória, e serra, cerca viva, capim e chuva seguem com o peso de antes (`?quintais=300` liga até 300 m do centro). As árvores de rua têm folha menor, e o gramado tem trecho seco e falha de terra.
+- Asfalto com vala remendada, emenda de piche e mais trinca, faixa de pedestre gasta, parede com escorrido de chuva e capim alto em manchas nos gramados fora da praça. No celular o remendo e as manchas ficam de fora. Folha de árvore com verde menos carregado e mais luz atravessando.
+- Canteiro da avenida com uma guia só, sem cacos brancos na grama, e com capim de verdade; palmeira e cerca viva com cor mais natural.
+- Rua molhada volta a espelhar muro, poste e carro também fora das poças, e farol de frente não estoura em branco no asfalto.
+- Capô e vidro de carro debaixo de árvore sem chuvisco, e morro de mata sem manchinhas claras.
 - Nas ruas em volta da praça param carros variados; na praça continuam só os Fuscas.
 
 **Drone**
@@ -89,6 +95,7 @@
 - Câmera de dentro do carro, na tecla C depois da câmera do capô. No Fusca, no Gol, no Peugeot 307, no Focus, no Onix e na Hilux as mãos giram com o volante, o painel funciona e acende à noite, os retrovisores mostram a rua, o limpador liga na chuva e as gotas escorrem no vidro. O mouse olha para os lados e para trás, e o carona também usa. Em moto e bicicleta, a terceira câmera agora mostra o guidão e as mãos.
 
 **Cidade**
+- Os 157 carros de mentira parados em pátios, garagens e revendas, aqueles quadrados em que não dava para entrar, viraram carros de verdade do jogo: dá para entrar e dirigir. São 156 vagas; no Leve, no Médio e no celular enche só uma parte.
 - Na área rural, casas, galpões e aviários de encosta não ficam mais com um canto enterrado no morro: o terreno embaixo deles foi aplainado, como numa terraplenagem, e a encosta em volta sai lisa.
 - Carro em pátio, entrada de garagem e calçada de casa roda em cima do piso que se vê. Antes as rodas afundavam de 11 a 40 cm.
 - Cerca de mil casas e galpões sem ficha da rua ganharam a cor e a posição do telhado vistas na foto aérea do Estado, e a altura medida de cima: muita casa que estava com dois andares voltou a ser térrea.
@@ -125,8 +132,10 @@
 
 **Fluidez**
 - No Chrome do Mac o jogo agora desenha pelo WebGPU, o jeito mais novo de usar a placa de vídeo no navegador, e o quadro sai uns 40% mais rápido nas ruas à noite, com a mesma imagem. Se falhar, volta sozinho ao de sempre. `?gl` no fim do endereço força o de sempre, e `?gpu` liga o novo nos outros computadores.
+- No Chrome do Mac, a cidade não pisca mais em preto quando uma textura muda no meio do desenho do quadro.
 - A imagem não para mais na primeira vez que se passa para a câmera de dentro do carro, nem quando a primeira chuva molha o chão: essa preparação agora acontece atrás da tela de carregar.
 - O menu abre logo, sem esperar a cidade, que continua sendo preparada por trás. Se apertar Jogar antes, a tela de carregar mostra quanto falta.
+- No computador, o jogo pinta as folhas uma vez só por ponto, com a mesma imagem.
 - O jogo ocupa bem menos memória: o que a placa de vídeo já recebeu não fica mais copiado. No Médio, uns 720 MB a menos ao abrir.
 - Todos os veículos desenham mais leve por dentro e de perto, com a mesma imagem.
 - As casas de bairro chegam com todos os detalhes só mais perto, para a cidade poder crescer sem pesar. A troca não aparece. As do fundo da paisagem são bem simples e aparecem desde o início.

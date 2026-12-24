@@ -30,6 +30,8 @@ pub struct Motorista {
     pub vaga: u32 = 0
     /// quem está no volante: corpo e roupa
     pub gente: u32 = 0
+    /// na moto, quem vai em cima aparece
+    pub pil: Piloto = Piloto {}
 }
 
 /// Rua que sai do cruzamento à frente: prefere seguir reto, evita rua sem saída e rua de serviço.

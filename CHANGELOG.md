@@ -3,7 +3,7 @@
 ## Próxima versão
 
 **Versão em Blood**
-- Em `/blood/` tem uma versão experimental do jogo reescrita na linguagem Blood e compilada para WebAssembly. Usa o mesmo mapa e dá para andar, nadar, dirigir os carros do jogo no meio do trânsito e de pessoas, de dia e de noite. Ainda não tem motos, polícia, som nem salas. O jogo normal não muda.
+- Em `/blood/` tem uma versão experimental do jogo reescrita na linguagem Blood e compilada para WebAssembly. Usa o mesmo mapa e dá para andar, nadar, dirigir os carros e as motos do jogo no meio do trânsito e de pessoas, de dia e de noite. Ainda não tem polícia, som nem salas. O jogo normal não muda.
 
 **Visual**
 - Borrão de movimento de verdade, sombra de contato debaixo de pneu e sapato, reflexo do que está na tela em vidro, lataria, água e rua molhada, feixe de sol no ar e vista que se acostuma ao claro e ao escuro. `?sem=contato,reflexo,ar,borrao,olho` desliga cada um.

@@ -15,6 +15,7 @@ O navegador só deixa o WebAssembly chegar na placa de vídeo, na rede e no tecl
 | `jogo/quadro.blood`, `pintor.blood`, `sombreado.blood` | o desenho de cada quadro e os shaders |
 | `jogo/mundo.blood`, `cidade.blood`, `ruas.blood`, `avulsas.blood`, `bosque.blood` | relevo, prédios, ruas, árvores |
 | `jogo/fisica.blood`, `frota.blood` | veículos e pessoa a pé |
+| `jogo/motos.blood` | deitar, empinar, cair e o corpo de quem pilota |
 | `jogo/transito.blood`, `vida.blood`, `povo.blood`, `gente.blood` | trânsito, carros parados e pessoas |
 | `jogo/detalhe.blood` | centro, praça, móveis da rua, pintura e fios, gravados por `pipeline/blood/detalhe.mjs` |
 | `jogo/lugares.blood` | lugares gravados por `pipeline/blood/lugares.mjs` |
@@ -30,10 +31,11 @@ cd blood
 export BLOOD_CC=/usr/bin/clang-20 BLOOD_WASM_LD=/usr/bin/wasm-ld-20
 blood check .
 blood build jogo --cdylib --target wasm32-unknown-unknown --opt 3 -o ../game/blood/jogo.wasm
+node ../pipeline/blood/versao.mjs   # amarra a página a este jogo.wasm
 ```
 
 O `jogo.wasm` fica no repositório para o jogo publicar sem etapa de build. Com `--symbols`, um defeito mostra o nome da função no console.
 
 ## Falta
 
-Motos e bicicleta, PARE pintado no chão, interior da igreja, polícia, salas, som, chuva, minimapa e drone. Os carros ainda andam sem motorista à vista.
+Bicicleta comum, garupa, subir e descer da moto com calma (hoje é na hora), PARE pintado no chão, interior da igreja, polícia, salas, som, chuva, minimapa e drone. Os carros ainda andam sem motorista à vista.

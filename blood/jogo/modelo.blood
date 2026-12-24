@@ -85,14 +85,17 @@ priv fn foto_de(j: Json, b: [u8], imgs: u64, vis: u64, indice: u64, foto: u32, c
 }
 
 /// Um carro. O material (aspereza, metal, verniz) ocupa o lugar do tamanho da peça; o tipo fica junto da normal.
-pub struct Carro { pub partes: Vec<Parte>, pub vao: u32, pub pedido: bool }
+pub struct Carro { pub partes: Vec<Parte>, pub vao: u32, pub vbo: u32, pub ibo: u32, pub pedido: bool }
+
+pub fn Carro.vazio() -> Carro { Carro { partes: [], vao: 0, vbo: 0, ibo: 0, pedido: false } }
 
 pub fn le_carro(d: [u8]) -> (Carro, Malha) {
     let n = u32le(d, 0).to_u64()
     let j = Json.le(d[4..4 + n])
     let b = d[4 + n..]
     let l = j.f(j.em(0, "L")) / 32767.0
-    let c = Carro { partes: [], vao: 0, pedido: true }
+    let c = Carro.vazio()
+    c.pedido = true
     let f = Malha.nova()
     for q in j.itens(j.em(0, "pecas")) {
         let nv = j.num(j.em(q, "n")).to_u64()

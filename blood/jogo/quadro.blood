@@ -196,13 +196,17 @@ pub struct LoteGente { pub av: u64, pub nivel: u64, pub ini: i32, pub n: i32 }
 priv fn pose(mut j: Jogo) needs { placa.Gl } {
     j.copias_gente.clear()
     j.lotes_gente.clear()
-    let a_pe = j.dirige == .None
-    if a_pe {
+    if j.dirige == .None {
         let c = j.corpo
         j.gente.posa(c, 0)
         for v in [j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 1.0, 0.0, 0.0] { j.copias_gente.push(v) }
+    } else if j.montado() {
+        // a pose de quem dirige já vem pronta de `pilotos`
+        for v in [j.eu.x, j.eu.y, j.eu.z, j.carros[j.volante_de()].yaw, 0.0, 1.0, 0.0, 0.0] { j.copias_gente.push(v) }
     }
     let ult: u64 = 0
+    // corpo, distância e cópia de cada um que aparece, a pé ou de moto
+    let todos: Vec<(u64, f32, [f32; 6])> = []
     for i in 0..j.povo.l.len() {
         let p = j.povo.l[i]
         ult = std.num.max(ult, p.lin)
@@ -213,17 +217,26 @@ priv fn pose(mut j: Jogo) needs { placa.Gl } {
             j.gente.posa(p.corpo, p.lin)
             j.povo.l[i].nova = false
         }
+        if p.visto { todos.push((p.corpo.av, p.dist, [p.x, p.y, p.z, p.yaw, p.lin.to_f32(), p.s])) }
+    }
+    for i in 0..j.carros.len() {
+        let k = j.mots[i].pil
+        if !k.tem { continue }
+        ult = std.num.max(ult, k.lin)
+        let v = j.carros[i]
+        if k.visto && k.dist < 140.0 { todos.push((k.av, k.dist, [v.x, v.y, v.z, v.yaw, k.lin.to_f32(), k.s])) }
     }
     let n = j.copias_gente.len() / 8
     for av in 0..CORPOS {
         for nivel in 0..3u64 {
             let ini = n
-            for i in 0..j.povo.l.len() {
-                let p = j.povo.l[i]
-                if p.corpo.av != av || !p.visto { continue }
-                let q: u64 = if p.dist < 7.0 { 0 } else if p.dist < 26.0 { 1 } else { 2 }
+            for (qual, dist, c) in todos {
+                if qual != av { continue }
+                let q: u64 = if dist < 7.0 { 0 } else if dist < 26.0 { 1 } else { 2 }
                 if q != nivel { continue }
-                for v in [p.x, p.y, p.z, p.yaw, p.lin.to_f32(), p.s, 0.0, 0.0] { j.copias_gente.push(v) }
+                for v in c { j.copias_gente.push(v) }
+                j.copias_gente.push(0.0)
+                j.copias_gente.push(0.0)
                 n += 1
             }
             if n > ini { j.lotes_gente.push(LoteGente { av, nivel, ini: ini.to_i32(), n: (n - ini).to_i32() }) }
@@ -257,7 +270,7 @@ priv fn povo(mut j: Jogo, faixa: u64) needs { placa.Gl } {
         let nivel: u64 = if faixa == 3 { l.nivel } else { 2 }
         j.tri(j.gente.av[l.av].n[nivel], j.gente.av[l.av].ini[nivel], l.n)
     }
-    if j.dirige == .None {
+    if j.dirige == .None || j.montado() {
         placa.Gl.u4f(p.uj, 1.0, 0.0, 0.0, 0.0)
         copias_em(j.buf_gente, 0)
         let nivel: u64 = if faixa == 3 { 0 } else { 1 }
@@ -330,7 +343,25 @@ priv fn sombras(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) needs 
 
 const IGUAL: [f32; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
 
-priv fn corpo(v: Carrinho) -> [f32; 16] { lugar(v.x, v.y + v.bh, v.z, v.yaw, v.pitch + v.bp, v.roll + v.br) }
+/// O jogador está em cima de uma moto?
+pub fn Jogo.montado(j: Jogo) -> bool {
+    match j.dirige {
+        .Some(i) => FROTA[j.carros[i].tipo].moto
+        .None => false
+    }
+}
+
+priv fn Jogo.volante_de(j: Jogo) -> u64 {
+    match j.dirige {
+        .Some(i) => i
+        .None => 0
+    }
+}
+
+priv fn corpo(v: Carrinho) -> [f32; 16] {
+    if FROTA[v.tipo].moto { return casco_moto(v, false) }
+    lugar(v.x, v.y + v.bh, v.z, v.yaw, v.pitch + v.bp, v.roll + v.br)
+}
 
 priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     if j.longe.vao != 0 {
@@ -506,6 +537,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
             vao = mo.vao
             placa.Gl.liga_vao(vao)
         }
+        if FROTA[v.tipo].moto && d > (if vidro { 30.0f32 } else { 330.0f32 }) { continue }
         let c = cor_de(v.cor)
         let q = j.mots[i]
         // pisca para o lado da próxima esquina
@@ -513,6 +545,10 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
         placa.Gl.u4f(j.p.carro.ut, c.r, c.g, c.b, if vidro { 1.0 } else { 0.0 })
         placa.Gl.u4f(j.p.carro.ue, if (meu && aceso) || (v.dono == .Transito && noite) { 1.0 } else { 0.0 }, if ocupado && (v.pe < 0.0 && v.vf > 0.3 || v.mao) { 1.0 } else { 0.0 }, pisca, v.metalico())
         placa.Gl.um4(j.p.carro.um, corpo(v))
+        if FROTA[v.tipo].moto {
+            vao = moto(mut j, v, d, vidro, vao)
+            continue
+        }
         if vidro {
             let pt = mo.acha(if d < 45.0 { "vidro1" } else { "vidro2" })
             j.tri(pt.n, pt.ini, 1)
@@ -535,7 +571,80 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
             j.tri(rd.n, rd.ini, 1)
         }
     }
+    if !vidro { capacetes(mut j) }
 }
+
+/// Uma moto: de perto em peças, com garfo e rodas soltas; de longe inteira. Devolve a malha que ficou ligada.
+priv fn moto(mut j: Jogo, v: Carrinho, d: f32, vidro: bool, vao0: u32) -> u32 needs { placa.Gl } {
+    let fi = FROTA[v.tipo]
+    let mo = j.de_perto[v.tipo]
+    let um = j.p.carro.um
+    if (d > 16.0 && v.dono != .Jogador) || mo.vao == 0 {
+        if vidro { return vao0 }
+        let pt = j.frota[v.tipo].acha(if d > 55.0 { "inteiro2" } else { "inteiro1" })
+        j.tri(pt.n, pt.ini, 1)
+        return vao0
+    }
+    placa.Gl.liga_vao(mo.vao)
+    let casco = casco_moto(v, false)
+    let guidao = garfo(casco, fi, v.volante)
+    if vidro {
+        let a = mo.acha("vidro0")
+        if a.n > 0 { j.tri(a.n, a.ini, 1) }
+        let b = mo.acha("vidroG0")
+        if b.n > 0 {
+            placa.Gl.um4(um, guidao)
+            j.tri(b.n, b.ini, 1)
+        }
+        return mo.vao
+    }
+    let a = mo.acha("corpo0")
+    j.tri(a.n, a.ini, 1)
+    if v.dono == .Ninguem && v.tomb == 0.0 {
+        let p = mo.acha("pezinho")
+        placa.Gl.um4(um, vezes(casco, lugar(fi.pezinho[0], fi.pezinho[1], fi.pezinho[2], 0.0, 0.0, 0.0)))
+        if p.n > 0 { j.tri(p.n, p.ini, 1) }
+    }
+    let r = mo.acha("roda0t")
+    placa.Gl.um4(um, vezes(casco, lugar(0.0, fi.rt, fi.zf - fi.wb, 0.0, 0.0f32 - v.roda * fi.r / fi.rt, 0.0)))
+    j.tri(r.n, r.ini, 1)
+    if fi.pedala {
+        let m = vezes(casco, lugar(0.0, fi.bby, fi.bbz, 0.0, 0.0f32 - v.ped, 0.0))
+        let p = mo.acha("manivela0")
+        placa.Gl.um4(um, m)
+        j.tri(p.n, p.ini, 1)
+        let e = mo.acha("estribo0")
+        for (lado, vira, gira) in [(1.0f32, 0.0f32, v.ped), (-1.0f32, 3.14159265f32, 0.0f32 - v.ped)] {
+            placa.Gl.um4(um, vezes(m, lugar(0.0, 0.0, lado * fi.pv, vira, gira, 0.0)))
+            j.tri(e.n, e.ini, 1)
+        }
+    }
+    let g = mo.acha("garfo0")
+    placa.Gl.um4(um, guidao)
+    j.tri(g.n, g.ini, 1)
+    let r = mo.acha("roda0")
+    placa.Gl.um4(um, vezes(guidao, lugar(0.0, fi.r, fi.zf, 0.0, 0.0f32 - v.roda, 0.0)))
+    j.tri(r.n, r.ini, 1)
+    mo.vao
+}
+
+/// O capacete de quem anda de moto no trânsito.
+priv fn capacetes(mut j: Jogo) needs { placa.Gl } {
+    placa.Gl.liga_vao(j.capacete.vao)
+    for i in 0..j.carros.len() {
+        let k = j.mots[i].pil
+        if !k.tem || !k.visto || k.capacete == 0 || k.dist > 120.0 { continue }
+        let v = j.carros[i]
+        let c = cor_de(k.capacete)
+        placa.Gl.u4f(j.p.carro.ut, c.r, c.g, c.b, 0.0)
+        placa.Gl.u4f(j.p.carro.ue, 0.0, 0.0, 0.0, 0.0)
+        let m = vezes(lugar(v.x, v.y, v.z, v.yaw, 0.0, 0.0), escala(k.s))
+        placa.Gl.um4(j.p.carro.um, vezes(m, j.gente.na_cabeca(k.av, k.lin)))
+        j.tri(6 * 20 * 12 * 2, 0, 1)
+    }
+}
+
+priv fn escala(s: f32) -> [f32; 16] { [s, 0.0, 0.0, 0.0, 0.0, s, 0.0, 0.0, 0.0, 0.0, s, 0.0, 0.0, 0.0, 0.0, 1.0] }
 
 /// Tinta metálica ou lisa, conforme a cor na ficha.
 priv fn Carrinho.metalico(v: Carrinho) -> f32 {

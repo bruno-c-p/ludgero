@@ -15,48 +15,63 @@ pub struct Vida {
     /// carros na rua nesta meia hora: linhas de FROTA, o Fusca primeiro
     pub elenco: Vec<u64>, pub minuto: u64
     /// vaga de onde alguém levou o carro e até quando fica vazia
+    /// motos na rua agora: a CG primeiro
+    pub motos: Vec<u64>
     pub vazias: Vec<(u32, f32)>
     pub vez: u64
 }
 
-pub fn Vida.nova() -> Vida { Vida { so: Sorte { s: 12345 }, q: 1, relogio: 0.0, ruas: [], urbanas: [], x: 1.0e9, z: 0.0, elenco: [], minuto: 0, vazias: [], vez: 0 } }
+pub fn Vida.nova() -> Vida { Vida { so: Sorte { s: 12345 }, q: 1, relogio: 0.0, ruas: [], urbanas: [], x: 1.0e9, z: 0.0, elenco: [], motos: [], minuto: 0, vazias: [], vez: 0 } }
 
 /// Oito modelos por vez; cada um entra e sai com o passar dos minutos, e o peso na rua diz com que frequência.
 pub fn Vida.escala(mut v: Vida, segundos: f64) {
     let m = (segundos / 60.0).to_u64()
     if m == v.minuto && v.elenco.len() > 0 { return }
     v.minuto = m
+    v.elenco = sorteados(m, false, 7)
+    v.motos = sorteados(m, true, 3)
+}
+
+priv fn sorteados(m: u64, moto: bool, n: u64) -> Vec<u64> {
     let notas: Vec<(f32, u64)> = []
     for i in 0..VEICULOS {
         let f = FROTA[i]
-        if f.moto || f.rua <= 0.0 || i == FUSCA { continue }
+        if f.moto != moto || f.rua <= 0.0 || i == FUSCA || i == CG { continue }
         let turno = (m.to_f64() / 40.0 + acaso(i.to_i32(), -5).to_f64()).to_i32()
         notas.push((std.f32.pow(std.f32.max(acaso(i.to_i32(), turno), 0.000001), 1.0f32 / std.f32.sqrt(f.rua)), i))
     }
-    v.elenco = [FUSCA]
-    for _ in 0..7u64 {
+    let l: Vec<u64> = [if moto { CG } else { FUSCA }]
+    for _ in 0..n {
         let k: u64 = 0
         for i in 0..notas.len() { if notas[i].0 > notas[k].0 { k = i } }
-        v.elenco.push(notas[k].1)
+        l.push(notas[k].1)
         notas[k].0 = -1.0
     }
+    l
 }
 
 /// Um dos modelos da rua, na proporção do catálogo inteiro.
 pub fn Vida.modelo(v: Vida, u: f32, tem: [bool]) -> u64 {
-    let total: f32 = 0.0
-    for i in 0..VEICULOS { if !FROTA[i].moto { total += FROTA[i].rua } }
-    let f = FROTA[FUSCA].rua / total
-    if u < f { return FUSCA }
+    let carros: f32 = 0.0
+    // a CG vale por ela e pela moto antiga do jogo
+    let motos: f32 = 0.14
+    for i in 0..VEICULOS { if FROTA[i].moto { motos += FROTA[i].rua } else { carros += FROTA[i].rua } }
+    let parte = motos / (motos + carros)
+    if u < parte { reparte(v.motos, u / parte, (FROTA[CG].rua + 0.14) / motos, tem) } else { reparte(v.elenco, (u - parte) / (1.0f32 - parte), FROTA[FUSCA].rua / carros, tem) }
+}
+
+/// O primeiro da lista sai na proporção dele no catálogo; os outros dividem o resto.
+priv fn reparte(l: [u64], u: f32, f: f32, tem: [bool]) -> u64 {
+    if u < f && tem[l[0]] { return l[0] }
     let soma: f32 = 0.0
-    for i in 1..v.elenco.len() { if tem[v.elenco[i]] { soma += FROTA[v.elenco[i]].rua } }
+    for i in 1..l.len() { if tem[l[i]] { soma += FROTA[l[i]].rua } }
     let q = (u - f) / (1.0f32 - f) * soma
-    for i in 1..v.elenco.len() {
-        if !tem[v.elenco[i]] { continue }
-        q -= FROTA[v.elenco[i]].rua
-        if q < 0.0 { return v.elenco[i] }
+    for i in 1..l.len() {
+        if !tem[l[i]] { continue }
+        q -= FROTA[l[i]].rua
+        if q < 0.0 { return l[i] }
     }
-    FUSCA
+    if tem[l[0]] { l[0] } else { FUSCA }
 }
 
 priv fn cor_nova(tipo: u64, carros: [Carrinho], mut so: Sorte) -> u32 {
@@ -80,6 +95,7 @@ pub fn Jogo.visto(j: Jogo, x: f32, z: f32) -> bool { ve_bola(j.planos, x, j.m.al
 
 /// Tira um carro da cena e acerta quem guardava o número dele.
 priv fn Jogo.some(mut j: Jogo, i: u64) {
+    if j.mots[i].pil.tem { j.povo.larga_linha(j.mots[i].pil.lin) }
     try { j.carros.remove(i)? } catch { _ => return }
     try { j.mots.remove(i)? } catch { _ => return }
     if j.meu > i { j.meu -= 1 }
@@ -237,6 +253,13 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
         let b = c.anda(j.m, j.cid.paredes, dt, d > 130.0, mut j.perto)
         if c.dono == .Jogador { forte = b }
         j.carros[i] = c
+    }
+    for i in 0..n {
+        // quem estava em cima da moto que caiu
+        if j.carros[i].tomb == 0.0 || j.carros[i].dono == .Ninguem { continue }
+        if j.carros[i].dono == .Jogador { j.derruba() } else { j.expulsa(i) }
+        j.carros[i].dono = .Ninguem
+        j.mots[i] = Motorista {}
     }
     for i in 0..n {
         for k in i + 1..n {

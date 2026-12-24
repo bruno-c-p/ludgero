@@ -131,8 +131,7 @@ priv fn Corpo.fixo(mut c: Corpo, k: u64, conversa: bool, vez: f32, tempo: f32, d
 
 /// Uma pessoa que não se parece com quem já está por perto.
 priv fn Jogo.nova_pessoa(mut j: Jogo, x: f32, z: f32) -> u32 {
-    let lin = NAO
-    for i in 1..LINHAS { if lin == NAO && !j.povo.linhas[i] { lin = i } }
+    let lin = j.povo.ocupa_linha()
     if lin == NAO { return 0 }
     let v = Jeito.qualquer(mut j.vida.so)
     for k in 0..16u64 {
@@ -145,13 +144,25 @@ priv fn Jogo.nova_pessoa(mut j: Jogo, x: f32, z: f32) -> u32 {
         v = Jeito.qualquer(mut j.vida.so)
     }
     j.gente.arruma(v, lin)
-    j.povo.linhas[lin] = true
     j.povo.id += 1
     let id = j.povo.id
     let y = j.m.pisa(x, z, j.m.altura(x, z) + 1.3)
     j.povo.l.push(Alguem { id, lin, x, y, z, s: v.s, yaw: j.vida.so.u() * 6.28, pv: 1.05f32 + j.vida.so.u() * 0.4, corpo: Corpo { av: v.av }, camisa: v.camisa, pele: v.pele, t: j.vida.so.u() * 4.0 + 6.0, tx: x, tz: z, vez: j.vida.so.u() })
     id
 }
+
+/// Uma linha livre da tabela de ossos, já reservada.
+pub fn Povo.ocupa_linha(mut p: Povo) -> u64 {
+    for i in 1..LINHAS {
+        if !p.linhas[i] {
+            p.linhas[i] = true
+            return i
+        }
+    }
+    NAO
+}
+
+pub fn Povo.larga_linha(mut p: Povo, lin: u64) { p.linhas[lin] = false }
 
 priv fn Povo.acha(p: Povo, id: u32) -> u64 {
     for i in 0..p.l.len() { if p.l[i].id == id { return i } }
@@ -337,7 +348,27 @@ pub fn Jogo.expulsa(mut j: Jogo, c: u64) {
     if j.nova_pessoa(v.x + co * l, v.z - s * l) == 0 { return }
     let k = j.povo.l.len() - 1
     j.povo.l[k].y = j.m.pisa(j.povo.l[k].x, j.povo.l[k].z, v.y + 0.8)
-    j.povo.l[k].cai(co * 2.5, 0.0f32 - s * 2.5, 1.2, 2.2)
+    if FROTA[v.tipo].moto {
+        j.povo.l[k].x = v.x
+        j.povo.l[k].z = v.z
+        j.povo.l[k].yaw = v.yaw
+    }
+    let q = j.mots[c].pil
+    if q.tem {
+        // desce a mesma pessoa que estava em cima
+        let lin = j.povo.l[k].lin
+        let so = Sorte { s: j.mots[c].gente * 7919 + 13 }
+        let r = Jeito.qualquer(mut so)
+        j.gente.arruma(r, lin)
+        j.povo.l[k].s = r.s
+        j.povo.l[k].corpo = Corpo { av: r.av }
+        j.povo.l[k].camisa = r.camisa
+        j.povo.l[k].pele = r.pele
+        j.povo.larga_linha(q.lin)
+        j.mots[c].pil.tem = false
+    }
+    let r = v.rapidez()
+    if FROTA[v.tipo].moto && r > 2.0 { j.povo.l[k].cai(v.vx * 0.85, v.vz * 0.85, limita(1.6f32 + r * 0.16, 1.5, 4.6), 2.2f32 + r * 0.06) } else { j.povo.l[k].cai(co * 2.5, 0.0f32 - s * 2.5, 1.2, 2.2) }
 }
 
 priv fn Alguem.cai(mut p: Alguem, vx: f32, vz: f32, vy: f32, t: f32) {

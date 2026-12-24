@@ -1,0 +1,7 @@
+// Amarra a página ao jogo.wasm que saiu junto com ela: node pipeline/blood/versao.mjs, depois de cada compilação da versão em Blood.
+// Logo após uma troca de versão a rede pode entregar arquivos de épocas diferentes; a ponte confere a soma e pede de novo até bater.
+import fs from 'fs'; import { createHash } from 'crypto';
+const R = new URL('../../game/blood/', import.meta.url), soma = f => createHash('sha256').update(fs.readFileSync(new URL(f, R))).digest('hex').slice(0, 12);
+const troca = (f, de, por) => { const u = new URL(f, R), t = fs.readFileSync(u, 'utf8'); if (!de.test(t)) throw Error(f + ' mudou: não achei ' + de); fs.writeFileSync(u, t.replace(de, por)); };
+troca('ponte.js', /VERSAO = '[^']*'/, `VERSAO = '${soma('jogo.wasm')}'`); troca('ponte.js', /DETALHE = '[^']*'/, `DETALHE = '${soma('detalhe.bin')}'`);
+troca('index.html', /ponte\.js(\?v=\w+)?"/, `ponte.js?v=${soma('ponte.js')}"`); console.log('versão', soma('jogo.wasm'));

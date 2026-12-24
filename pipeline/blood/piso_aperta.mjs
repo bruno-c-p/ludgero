@@ -20,10 +20,10 @@ export function apertaPiso(v, I, larg) {
 // Tira os triângulos que não mudam a forma: o piso do jogo vem picado de metro em metro mesmo onde é reto. A borda de cada quadrado não se mexe, para não abrir fresta
 // com o vizinho, e nada sai do lugar mais que ERRO metros. alem: valores do ponto que também contam, [byte, tipo, quantos metros de erro vale cada unidade]
 const ERRO = .015, LE = { INT: 'getInt32', SHORT: 'getInt16', BYTE: 'getInt8', UBYTE: 'getUint8' };
-export async function enxugaPiso(v, I, alem) {
+export async function enxugaPiso(v, I, alem, erro = ERRO) {
   await Simplifica.ready; const nv = v.length / 7, d = new DataView(v.buffer, v.byteOffset, v.byteLength), nA = 3 + alem.length, P = new Float32Array(nv * 3), A = new Float32Array(nv * nA), zero = alem.map(([b, t]) => d[LE[t]](b, true));
   for (let k = 0; k < nv; k++) for (let c = 0; c < nA; c++) { if (c < 3) { P[k * 3 + c] = ((v[k * 7 + c] | 0) - (v[c] | 0)) / 1024; A[k * nA + c] = d.getInt8(k * 28 + 12 + c) / 127; } else { const [b, t, m] = alem[c - 3]; A[k * nA + c] = (d[LE[t]](k * 28 + b, true) - zero[c - 3]) * m; } }
-  const [R] = Simplifica.simplifyWithAttributes(I, P, 3, A, nA, [.05, .05, .05, ...alem.map(() => 1)], null, 0, ERRO, ['LockBorder', 'ErrorAbsolute']);
+  const [R] = Simplifica.simplifyWithAttributes(I, P, 3, A, nA, [.05, .05, .05, ...alem.map(() => 1)], null, 0, erro, ['LockBorder', 'ErrorAbsolute']);
   const novo = new Map(), f = new Uint32Array(R.length), l = []; for (let k = 0; k < R.length; k++) { let n = novo.get(R[k]); if (n === undefined) { novo.set(R[k], n = novo.size); l.push(...v.subarray(R[k] * 7, R[k] * 7 + 7)); } f[k] = n; }
   return [Uint32Array.from(l), f];
 }

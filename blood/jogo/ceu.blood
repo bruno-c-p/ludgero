@@ -49,7 +49,7 @@ priv fn lado(noite: bool, foto: u64, e: f32, d: [f32; 3]) -> Lado {
 @derive(Copy)
 pub struct Ceu {
     pub sol: [f32; 3], pub lua: [f32; 3], pub luz: [f32; 3]
-    pub cor: Cor, pub nevoa: Cor, pub clarao: Cor, pub chao: Cor, pub rebate: Cor, pub rebate_parede: Cor
+    pub cor: Cor, pub alto: Cor, pub nevoa: Cor, pub clarao: Cor, pub chao: Cor, pub rebate: Cor, pub rebate_parede: Cor
     pub elev: f32, pub noite: f32, pub exposicao: f32, pub ambiente: f32
     pub densa: f32, pub bruma: f32, pub disco: f32, pub nublado: f32
     pub a: Lado, pub b: Lado, pub mistura_: f32
@@ -111,7 +111,7 @@ pub fn Ceu.as(hora: f32, chuva: f32) -> Ceu {
     let kh = forca * hip(luz[0], luz[2])
     Ceu {
         rebate: palida.pinta(cor_de(0xa9ab8c)).vezes(kd * 0.30), rebate_parede: palida.pinta(cor_de(0xe6d6bd)).vezes(if e > -4.0 { kh * 0.105 + kd * 0.045 } else { 0.0 }),
-        sol: s, lua, luz, cor: cor.vezes(forca), nevoa, clarao: volta_.vezes(mistura(0.95, 0.8, noite)).mais(nevoa, suave(0.0, 0.6, chuva)), chao, elev: e, noite: std.f32.max(noite, chuva * 0.25 * (1.0f32 - suave(8.0, 20.0, e))),
+        sol: s, lua, luz, cor: cor.vezes(forca), alto, nevoa, clarao: volta_.vezes(mistura(0.95, 0.8, noite)).mais(nevoa, suave(0.0, 0.6, chuva)), chao, elev: e, noite: std.f32.max(noite, chuva * 0.25 * (1.0f32 - suave(8.0, 20.0, e))),
         exposicao: mistura(mistura(mistura(1.12, 1.04, suave(30.0, 60.0, e)), 1.16, 1.0f32 - suave(6.0, 24.0, e)), 1.45, noite) * (1.0f32 + chuva * 0.85 * (1.0f32 - noite)) * (1.0f32 + 0.38 * (1.0f32 - suave(1.0, 9.0, e)) * (1.0f32 - noite)),
         ambiente: amb, densa: mistura(mistura(0.00015, 0.00024, 1.0f32 - suave(8.0, 40.0, e)), 0.0006, chuva), bruma: mistura(mistura(0.00003, 0.00015, 1.0f32 - suave(6.0, 45.0, e)), 0.0006, chuva),
         disco: suave(-5.0, 0.0, e) * (1.0f32 - suave(0.0, 0.5, chuva)), nublado: nublado * 0.97, a: la, b: lb, mistura_: x,

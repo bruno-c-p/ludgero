@@ -25,7 +25,7 @@ O navegador só deixa o WebAssembly chegar na placa de vídeo, na rede e no tecl
 | `jogo/relato.blood` | o que a página precisa saber para tocar o som (`game/blood/som.js` usa os sons do jogo atual) |
 | `jogo/equilibrio.blood`, `motos.blood` | deitar, empinar, cair e o corpo de quem pilota |
 | `jogo/transito.blood`, `vida.blood`, `povo.blood`, `gente.blood` | trânsito, carros parados e pessoas |
-| `jogo/piso.blood`, `pele.blood` | asfalto, calçada, guia, pintura, rio e grama com a malha e os shaders do jogo, gravados por `pipeline/blood/pele.mjs` |
+| `jogo/piso.blood`, `pele.blood` | asfalto, calçada, guia, pintura, rio e grama com a malha e os shaders do jogo, gravados por `pipeline/blood/pele.mjs`. A rua sai com a malha fina, que no jogo só existe perto de quem olha |
 | `jogo/noite.blood` | luz de cada poste e farol, clarão em volta das lâmpadas e a vista que se acostuma ao escuro |
 | `jogo/turnos.blood` | programas do dia, sem a conta dos postes, e da noite, compilados com o jogo aberto e trocados um por quadro |
 | `jogo/capim.blood` | grama aparada na cidade e capim alto no mato, em volta da câmera |

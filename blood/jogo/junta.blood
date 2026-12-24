@@ -90,7 +90,7 @@ void main(){vec2 L=uL.xy,q=vU*L+uT.xy*L,b=floor(q)+.5;vec3 s=vec3(0.),m=vec3(0.)
   if(i==0||j==0){vec4 h=texelFetch(uNor,x,0);if(h.z<v.z)v=h;}}
  s/=w;m/=g;n=sqrt(max(n/g-m*m,0.));float pf=clamp(w,0.,1.);vec2 u=vU-v.xy;float an=length(v.xy*C_);vec4 h=hist(u);float N=h.a*64.;if(uT.z>.5||u.x<0.||u.y<0.||u.x>1.||u.y>1.)N=0.;
  // vista parada: confia mais no que já juntou, e fio e folha fina não piscam
- vec3 H=vai(h.rgb);float par=(1.-smoothstep(.0,.6,an))*(1.-v.w);
+ vec3 H=vai(h.rgb);float par=(1.-smoothstep(.0,.6,an))*(1.-.55*v.w);
  vec3 G=n*mix(1.15,2.4,par)+.002,A=max(m-G,mix(lo,m-G,par)),B=min(m+G,mix(hi,m+G,par)),k=H-m,D=max(abs(k)/max(max(B-m,m-A),1e-4),0.);float f=max(D.x,max(D.y,D.z));if(f>1.){H=m+k/f;N*=mix(.55,.9,par);}
  N=min(N,mix(9.,24.,par));H=mix(H,s,N<.01?1.:pf/(N+pf));o=vec4(vem(H),min(N+pf,64.)/64.);}
 ";
@@ -130,7 +130,7 @@ const FS_BORRA: str = r"
 in vec2 vU;uniform sampler2D uCor,uOrm;uniform highp sampler2D uNor;uniform vec4 uT;layout(location=0) out vec4 o;
 void main(){vec3 c=texture(uCor,vU).rgb;vec2 C=uT.xy,m=texture(uOrm,vU).xy;float L=length(m),ob=uT.z;if(L<.6){o=vec4(c,1.);return;}int n=clamp(int(ceil(L*.5))+2,3,10);
  vec4 a=texture(uNor,vU);float z=a.z,l=max(min(length(a.xy*C*ob),42.),.5),j=fract(52.9829189*fract(dot(gl_FragCoord.xy+uT.w*5.588238,vec2(.06711056,.00583715))))-.5,w=1./l;vec3 s=c*w;
- for(int i=0;i<10;i++){if(i>=n)break;float k=(float(i)+.5+j)/float(n)*2.-1.;vec2 u=vU+m*k*.5/C;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)continue;vec4 b=texture(uNor,u);float d=abs(k)*L*.5,lb=min(length(b.xy*C*ob),42.),f=clamp(1.-(b.z-z)/(.05*z+.05),0.,1.),t2=clamp(1.-(z-b.z)/(.05*z+.05),0.,1.);
+ for(int i=0;i<10;i++){if(i>=n)break;float k=(float(i)+.5+j)/float(n)*2.-1.;vec2 u=vU+m*k*.5/C;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)continue;vec4 b=texture(uNor,u);float d=abs(k)*L*.5,lb=min(length(b.xy*C*ob),42.);if(max(l,lb)<1.)continue;/* parado ao lado de parado: o sorteio só pontilhava a borda */float f=clamp(1.-(b.z-z)/(.05*z+.05),0.,1.),t2=clamp(1.-(z-b.z)/(.05*z+.05),0.,1.);
   float g=f*clamp(1.-d*2./max(lb,.5)+1.,0.,1.)/max(lb,.5)+t2*clamp(1.-d*2./l+1.,0.,1.)/l;s+=textureLod(uCor,u,0.).rgb*g;w+=g;}
  o=vec4(s/w,1.);}
 ";

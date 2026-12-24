@@ -1,5 +1,5 @@
 // Base comum: aleatórios, uniforms globais, materiais, texturas procedurais e construtor de geometria.
-import { glsl } from './mat.js'; import { ESP, ESP_PARS, ESPU } from './efeitos.js';
+import { glsl } from './mat.js'; import { ESP, ESP_PARS, ESPU, FX } from './efeitos.js';
 import * as THREE from 'three'; import { abre } from './aperto.js';
 export { THREE };
 export const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
@@ -135,7 +135,8 @@ wp_=instanceMatrix*wp_;
 vWP=(modelMatrix*wp_).xyz;
 ` + (o.vw ? o.vw + '\nvec4 mvPosition=viewMatrix*vec4(vWP,1.);gl_Position=projectionMatrix*mvPosition;' : '#include <project_vertex>'));
     if (o.vw) s.vertexShader = s.vertexShader.replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(vWP,1.);');
-    s.fragmentShader = (luz.leve ? '#define LEVE\n' : '') + s.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS + glsl() + (luz.junta ? 'float sol_=0.;\n' + (o.semEsp ? '' : '#define ESP_N 16\n#define ESP_K 1.42\n' + ESP_PARS + '\nfloat gEs_=0.; vec3 gPo_=vec3(0.);\n') : '') + (o.fp || ''))
+    const esp = luz.junta && FX.reflexo && !o.semEsp; // semEsp: o que nunca é liso não carrega o reflexo no programa
+    s.fragmentShader = (luz.leve ? '#define LEVE\n' : '') + s.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS + glsl() + (luz.junta ? 'float sol_=0.;\n' + (!esp ? '' : '#define ESP_N 16\n#define ESP_K 1.42\n' + ESP_PARS + '\nfloat gEs_=0.; vec3 gPo_=vec3(0.);\n') : '') + (o.fp || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fc || ''))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.fr || ''))
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (o.fm || ''))
@@ -154,7 +155,7 @@ gPo_=q_;
 #ifdef STANDARD
 sol_=dot(reflectedLight.directDiffuse+reflectedLight.directSpecular,vec3(.3,.6,.1));
 #endif` : '#include <lights_fragment_begin>')
-      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + (luz.junta && !o.semEsp ? ESP : ''))
+      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + (esp ? ESP : ''))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 #ifdef STANDARD
 if(uNight>.01${o.semLuz ? `&&!(${o.semLuz})` : ''}){ ${LUZES} } // semLuz: onde poste e farol não chegam

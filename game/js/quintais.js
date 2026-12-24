@@ -1,18 +1,18 @@
 // Quintal: muro de divisa nos lados e nos fundos de cada casa, varal, horta e pé de fruta. A frente, virada para a rua, fica aberta ou com o muro que a casa já tem.
 // Nada nasce onde já existe parede, piso, rua ou mata, então as quadras prontas ficam como foram modeladas.
-import { hex, hash2 } from './core.js'; import { W, H, surf, mask, addSolid, collide } from './world.js'; import { semPatio } from './beira.js'; import { toque } from './efeitos.js';
+import { hex, hash2 } from './core.js'; import { W, H, surf, mask, addSolid, collide } from './world.js'; import { semPatio } from './beira.js'; import { toque } from './efeitos.js'; import { patios } from './patios.js';
 const CORES = [0xc9c3b6, 0xb7b0a3, 0xd9d3c5, 0xa39d92, 0x9c948a, 0xcfc2a8].map(hex), CAPA = hex(0x8f897f), PANO = [0xe9e6df, 0x9fb6c9, 0xc9726a, 0xe6d39a, 0x6f8f86, 0xd9d9dc].map(hex), PASSO = 2.8;
 export function montaQuintais(veg, q) {
   const pede = new URLSearchParams(location.search).get('quintais'), LONGE = pede !== null ? +pede : toque ? 0 : [600, 1100, 1500][q]; let lances = 0; if (!LONGE) return 0; // no celular a memória não dá para eles; ?quintais=300 muda o alcance em metros
-  for (const [t, , , [x, z], ang, hx, hz, rect] of W.d.bld) {
+  const vagas = patios(); for (const [t, , , [x, z], ang, hx, hz, rect] of W.d.bld) {
     if (t !== 0 || !rect || hx * hz < 10 || hx * hz > 110 || Math.hypot(x, z) > LONGE || semPatio(x, z)) continue;
     const s0 = hash2(x * 3.1, z * 2.7), s1 = hash2(z * 5.3, x * 1.9); if (s0 < .12) continue;
-    const c = Math.cos(ang), s = Math.sin(ang), P = (u, v) => [x + c * u - s * v, z + s * u + c * v], G = W.geo(x, z);
+    const c = Math.cos(ang), s = Math.sin(ang), P = (u, v) => [x + c * u - s * v, z + s * u + c * v], G = W.geo(x, z), VG = vagas.filter(v => Math.hypot(v.x - x, v.z - z) < 45); // o muro não fecha vaga nem saída de pátio
     // a face mais perto da rua é a frente
     let f = -1, fd = 26; for (let k = 0; k < 4; k++) { const ux = [1, 0, -1, 0][k], uz = [0, 1, 0, -1][k]; for (let d = 1; d < fd; d++) { const p = P(ux * (hx + d), uz * (hz + d)), g = surf(p[0], p[1]); if (g > 0 && g < 5) { fd = d; f = k; break; } } } if (f < 0) continue;
     // eixos do lote: v foge da rua
     const vx = [-1, 0, 1, 0][f], vz = [0, -1, 0, 1][f], a = vx ? hz : hx, b = vx ? hx : hz, L = (u, v) => P(vx ? vx * v : u, vx ? u : vz * v), lado = a + 1.5 + s0 * 1.4, fundo = b + 5 + s1 * 5, al = 1.55 + s0 * .5, sd = s1 * 90, cor = CORES[(s0 * 97 | 0) % CORES.length];
-    const livre = (p, r = .3) => !surf(p[0], p[1]) && mask(p[0], p[1]) < .3 && !collide(p[0], p[1], r, H(p[0], p[1]) + .2, H(p[0], p[1]) + 1.5);
+    const livre = (p, r = .3) => !surf(p[0], p[1]) && mask(p[0], p[1]) < .3 && !collide(p[0], p[1], r, H(p[0], p[1]) + .2, H(p[0], p[1]) + 1.5) && !VG.some(v => Math.hypot(v.x - p[0], v.z - p[1]) < 10);
     const lances_ = []; const muro = (u0, v0, u1, v1) => { const l = Math.hypot(u1 - u0, v1 - v0), n = Math.max(1, Math.round(l / PASSO)); let ant = null; for (let i = 0; i < n; i++) { const A = ant || L(u0, v0), B = L(u0 + (u1 - u0) * (i + 1) / n, v0 + (v1 - v0) * (i + 1) / n), M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; if ([A, M, B].every(p => livre(p, .75))) lances_.push([A, B, M]); ant = B; } };
     muro(-lado, -b * .4, -lado, fundo); muro(-lado, fundo, lado, fundo); muro(lado, fundo, lado, -b * .4);
     G.m = null; for (const [i, [A, B, M]] of lances_.entries()) {

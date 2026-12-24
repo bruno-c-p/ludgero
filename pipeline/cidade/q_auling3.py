@@ -5,7 +5,6 @@
 from leve import *
 from q_auling import jv, folhagem, lanca, corpo, P_, patas
 from q_hobold import sulcos, pau, fechada, aberta, dracena, cica, telha, esc
-from q_wessler import carro
 R = Rua((-314, -214), (-453, -328))
 TIRA = [[-357.1, -226.9], [-383.0, -246.9], [-375.1, -237.8], [-398.7, -246.7], [-401.0, -261.9], [-450.4, -306.4], [-445.6, -291.2], [-435.6, -286.3], [-429.5, -275.1], [-344.4, -214.8]]
 GB, TB, BG, VB = 0xe6e6e2, 'liso', 0xc4a48c, 0xe4e2da # grade branca, tábua pintada, telha bege, veneziana branca
@@ -127,9 +126,8 @@ def vazado(p, x0, x1, h, c): # mureta de tijolo vazado: duas fiadas de quadros a
     n = round((x1 - x0) / 2.0); w = (x1 - x0) / n; m = 8; e = w / m
     def f(): p.mat('caiado', c); p.cx(0, w, -.4, .1, -.12, 0, 0, 'bed'); p.cx(0, w, h - .05, h, -.13, .01, 0, 'ed'); p.cx(0, w, h / 2 + .01, h / 2 + .05, -.11, -.01, 0, 'ed'); [p.cx(i * e, i * e + .05, .1, h - .05, -.11, -.01, 0, 'bc') for i in range(m)]
     [p.peca(('vz', round(w, 2)), x0 + i * w, 0, 0, f) for i in range(n)]; p.mat('caiado', c); p.cx(x1 - .06, x1 + .02, -.4, h, -.13, .01, 0, 'b'); solido(p, x0, x1, -.12, 0, -1, h)
-def estacionae8(p): # x = s - 103,3. Estacionamento de brita com mureta vazada branca, uns dez carros e árvores grandes no fundo e à direita
+def estacionae8(p): # x = s - 103,3. Estacionamento de brita com mureta vazada branca e árvores grandes no fundo e à direita
     L = p.L; vazado(p, 0, 13.6, .5, 0xe6e4de); tapete(p, 0, L, -20, .0, 'casca', 0xb0a694, .045, 3, 4); tapete(p, 0, L, -26, -20, 'grama', 0xffffff, .04, 4)
-    for i, (x, z, r, c, k) in enumerate(((1.4, -3.6, 1.57, 0xd9dbdc, 0), (4.0, -3.4, 1.55, 0x3a3f45, 1), (6.6, -3.7, -1.57, 0xd9dbdc, 1), (9.2, -3.5, 1.6, 0x8e9498, 0), (11.8, -3.6, 1.57, 0xd9dbdc, 0), (1.6, -13.8, 1.5, 0x8e9498, 1), (4.4, -14.2, 1.6, 0x7c2a2a, 0), (7.2, -14.4, -1.5, 0x3a3f45, 0), (10.2, -14.6, 1.57, 0xd9dbdc, 1), (13.4, -14.0, 1.65, 0x8e9498, 0))): carro(p, x, z, r, c, k)
     mudas(p, (('mata', 2.4, -21.5, 1.1), ('mata2', 8, -22.5, 1.1), ('mata', 13.6, -21.8, 1.15), ('figueira', 17.0, -16.6, .8), ('ligustro', 17.2, -11.2, 1.3), ('jeriva', .8, -9.0, .95), ('mata2', 5.4, -26, 1.1), ('mata', 11.2, -27, 1.1)), 1)
 def casae9(p): # casa creme de cantoneiras escuras, janela de madeira vermelho-marrom, telha marrom-escura
     L, D = p.L, p.D; c = 0xe3ddcf; y = .45; t = 0x6e4a3a; m = 0x63392f; patas(p, L, D, y, 0x9a8c74, .1)

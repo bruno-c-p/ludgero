@@ -58,15 +58,10 @@ def escritorio(p): # sem referência: casinha de telhado claro atrás das cobert
     L, D = p.L, p.D; c = 0xd5d1c6; corpo(p, 0, L, -D, 0, 2.8, c, [J(1.2, 1, 1.6, 1.1), P_(4.4), J(7.4, 1, 1.6, 1.1)], lados([J(1.6, 1, 1.3, 1.1)]), lados([J(1.6, 1, 1.3, 1.1)])); duas_aguas(p, 0, L, -D, 0, 2.8, .9, .4, 0xb3a68f, 'fibro', c, 0); solido(p, 0, L, -D, 0, -1, 2.9)
 S('escritorio', (61.5, -33.4), (50, -33.4), 5, escritorio)
 D2 = ((98, -9.9), (36.4, -9.9)); FG = ((69.4, -42.8), (98.0, -12.0))
-def patiorevenda(p): # brita, mureta com alambrado e as fileiras de carros
+def patiorevenda(p): # brita, mureta com alambrado
     q = loc(*D2); chao(p, [q(36.4, -10.1), q(97.4, -10.1), q(97.6, -12.2), q(69.2, -42.6), q(36.4, -42.6)], 'casca', 0x9a907f, .1, 4, sd=8); L = p.L; T = q(36.4, 0)[0]
     for u, w in ((0, q(84.6, 0)[0]), (q(80.4, 0)[0], T)): mureta(p, u, w, .4, 0xa8a49a, 'concreto', z=.0); tela_(p, u, w, .42, 1.75, -.07); solido(p, u, w, -.16, 0, -1, 1.8); [p.peca(('pfe',), x, 0, -.07, lambda: fx(p, 0x7f8486, -.03, .03, -.4, 1.8, -.03, .03, mt='zinco', t='b')) for x in np.linspace(u + .05, w - .05, max(2, round((w - u) / 2.6)))]
     solido(p, q(84.6, 0)[0], q(80.4, 0)[0], -.2, 0, -1, 1.6); portao_(p, q(84.6, 0)[0], q(80.4, 0)[0], 1.6, 0x8a8f91, 2, -.07, .14); mureta(p, 0, q(15.6, 0)[0] if 0 else T, .13, 0x9a958b, 'concreto', z=2.3, e=.14)
-    cs = (BRA, PRA, PRE, VER, AZU, 0xc9cbc8, 0x5c6165, BRA, 0x8f969b, PRE); r = np.random.default_rng(12); C = []
-    for i, s in enumerate(np.arange(39.6, 71.5, 2.75)): C.append((s, -13.7, 1)); 
-    for i, s in enumerate(np.arange(41.2, 71.5, 3.3)): C.append((s, -24.0, 1))
-    C += [(76.6 + 2.9 * i, -14.4, 1) for i in range(5)] + [(77 + 2.9 * i, -20.6, -1) for i in range(3)]
-    for i, (s, o, k) in enumerate(C): carro(p, *q(s, o), -k * math.pi / 2 + float(r.uniform(-.04, .04)), cs[int(r.integers(0, len(cs)))], int(r.integers(0, 2)), .1)
     semmato(p, q, ((63.0, -13.7), (79.6, 16.6))); T_ = lambda t, s, o, k, so=0: planta(p, t, *q(s, o), k, so); [T_('palm', s, -18.6, .6, 1) for s in (46, 58, 70)]; T_('platano', 44.4, -37.5, .8, 1); T_('ligustro', 65.2, -36.8, .9, 1); T_('ligustro', 40.8, -32.5, .7, 1)
     for i, (s, k) in enumerate(((40, 1.0), (47.5, 1.3), (56, 1.1), (64, 1.4), (76, 1.2), (92.5, 1.3), (95.8, 1.5))): T_(('azaleia', 'touceira', 'samambaia')[i % 3], s, -8.8, k)
 S('patiorevenda', *D2, 33, patiorevenda, cola=1)
@@ -145,7 +140,7 @@ S('galpao', (173.2, -48.7), (154.2, -30.7), 10.4, galpao, low=-2.8)
 D5 = ((180, -7), (130, -7))
 def patioterra(p): # pátio de terra e brita entre a padaria e a loja de motos
     q = loc(*D5); chao(p, [q(133.2, -7.0), q(179.6, -7.0), q(175.8, -24), q(153.6, -28.6), q(135.0, -10.9)], 'casca', 0x9f927b, .08, 4, sd=7); chao(p, [q(153.6, -28.6), q(175.8, -24), q(180, -40), q(173.8, -47.8)], 'casca', 0x9f927b, .08, 4, sd=7)
-    semmato(p, q, ((155.9, -13.0), (159.3, -14.7), (163.4, -20.7), (163.6, -23.3), (172.3, -41.1), (179.6, -8.4))); mancha(p, 4, 30, 2.6, 6.5, 0xb3a68d, .1, 5, .9); carros(p, [(*q(143.0, -14.6), .75, BRA), (*q(146.2, -17.4), .75, PRA), (*q(150.6, -21.2), .8, VER)], .1)
+    semmato(p, q, ((155.9, -13.0), (159.3, -14.7), (163.4, -20.7), (163.6, -23.3), (172.3, -41.1), (179.6, -8.4))); mancha(p, 4, 30, 2.6, 6.5, 0xb3a68d, .1, 5, .9)
     (x0, z0), (x1, z1) = q(136.2, -8.2), q(141.6, -8.2); sebe(p, x1, x0, .7, z0, .8); [planta(p, 'tufo', *q(s, o), 1.3) for s, o in ((176.9, -9), (177.0, -13.5), (175.4, -20), (176, -30), (178, -37), (160, -8.0))]
 S('patioterra', *D5, 41, patioterra, cola=1)
 D67 = ((206, -6.6), (178, -6.6))
@@ -193,7 +188,7 @@ D8 = ((214, -8), (205, -8))
 def frenteescapes(p): # pátio de brita, mureta de bloco e a placa igual
     q = loc(*D8); chao(p, [q(204.6, -7.6), q(213.8, -7.6), q(212.6, -16.2), q(205.4, -14.8)], 'casca', 0x948d82, .1, sd=2); x = q(208.6, 0)[0]; bloco_(p, 0, x, .4, 0x8b877e); solido(p, 0, x, -.16, 0, -1, .4); X = 1.1
     for u in (X - .7, X + .7): fx(p, 0x4a4d50, u - .03, u + .03, -.5, 2.3, -.5, -.44, mt='zinco', t='b')
-    fx(p, 0x141518, X - 1.0, X + 1.0, 1.2, 2.3, -.44, -.38); texto(p, 'Bruno', X - .25, 1.85, .28, -.38, 0xf0efea, larg=1.1, deita=.2); texto(p, 'ESCAPAMENTOS', X, 1.35, .2, -.38, 0xf0efea, larg=1.8); bandeira(p, X + .5, 1.75, .39, 3, -.374); solido(p, X - .8, X + .8, -.52, -.36, -1, 2.3); carro(p, *q(206.8, -12.2), math.pi / 2, PRA, 0, .12); planta(p, 'tufo', .8, -1.4, 1.2)
+    fx(p, 0x141518, X - 1.0, X + 1.0, 1.2, 2.3, -.44, -.38); texto(p, 'Bruno', X - .25, 1.85, .28, -.38, 0xf0efea, larg=1.1, deita=.2); texto(p, 'ESCAPAMENTOS', X, 1.35, .2, -.38, 0xf0efea, larg=1.8); bandeira(p, X + .5, 1.75, .39, 3, -.374); solido(p, X - .8, X + .8, -.52, -.36, -1, 2.3); planta(p, 'tufo', .8, -1.4, 1.2)
 S('frenteescapes', *D8, 9, frenteescapes, cola=1)
 # ---------- d9: prédio moderno ----------
 def moderno(p): # frente da Padre José: vitrines até o teto, sacadas recuadas e platibanda em cunhas; encosta no volume que q_niehuesn faz

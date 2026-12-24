@@ -1,6 +1,6 @@
 # Peças dos lugares de destaque da Cônego Bernardo Fuchter, Princesa Isabel e Francisco Buss.
 from bairro_pecas import *
-from q_joseeing import anda, bloco3, globo, cipreste, carro
+from q_joseeing import anda, bloco3, globo, cipreste
 casas.telha, casas.cumeeira = telha, cumeeira # q_joseeing troca estas duas: voltam as do gerador
 def rosto(p, w, y0, y1, c, F=(), z=0, mt='reboco'): # parede solta de frente, com vãos
     with p.em(mv(0, 0, z)): par(p, w, y0, y1, c, F, mt)

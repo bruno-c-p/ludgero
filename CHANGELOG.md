@@ -8,6 +8,8 @@
 **Visual**
 - Borrão de movimento de verdade, sombra de contato debaixo de pneu e sapato, reflexo do que está na tela em vidro, lataria, água e rua molhada, feixe de sol no ar e vista que se acostuma ao claro e ao escuro. `?sem=contato,reflexo,ar,borrao,olho` desliga cada um.
 - Os quadros se juntam no tempo no computador: borda, fio e folha não piscam. `?junta=0` volta ao jeito antigo.
+- Gente de perto: cabelo e barba com fio e volume, olho com brilho e cor própria, pele com poro, e rosto que sorri, franze a testa, aperta os olhos no sol e mexe a boca quando fala. Boné de pano, com gomos e pesponto.
+- Quem dirige fecha os dedos em volta do volante, com o polegar ao longo do aro.
 - Noite mais escura, chuva em riscos finos, reflexo do rio e das poças sem pontinhos, serra com relevo de verdade, capim no barranco do rio e grama até mais longe nos canteiros.
 - Os quintais das casas ganharam muro de divisa, varal com roupa, horta e pé de fruta. No celular eles ficam de fora, para poupar memória, e serra, cerca viva, capim e chuva seguem com o peso de antes (`?quintais=300` liga até 300 m do centro). As árvores de rua têm folha menor, e o gramado tem trecho seco e falha de terra.
 - Asfalto com vala remendada, emenda de piche e mais trinca, faixa de pedestre gasta, parede com escorrido de chuva e capim alto em manchas nos gramados fora da praça. No celular o remendo e as manchas ficam de fora. Folha de árvore com verde menos carregado e mais luz atravessando.
@@ -93,6 +95,7 @@
 - Câmera de dentro do carro, na tecla C depois da câmera do capô. No Fusca, no Gol, no Peugeot 307, no Focus, no Onix e na Hilux as mãos giram com o volante, o painel funciona e acende à noite, os retrovisores mostram a rua, o limpador liga na chuva e as gotas escorrem no vidro. O mouse olha para os lados e para trás, e o carona também usa. Em moto e bicicleta, a terceira câmera agora mostra o guidão e as mãos.
 
 **Cidade**
+- Os 157 carros de mentira parados em pátios, garagens e revendas, aqueles quadrados em que não dava para entrar, viraram carros de verdade do jogo: dá para entrar e dirigir. São 156 vagas; no Leve, no Médio e no celular enche só uma parte.
 - Na área rural, casas, galpões e aviários de encosta não ficam mais com um canto enterrado no morro: o terreno embaixo deles foi aplainado, como numa terraplenagem, e a encosta em volta sai lisa.
 - Carro em pátio, entrada de garagem e calçada de casa roda em cima do piso que se vê. Antes as rodas afundavam de 11 a 40 cm.
 - Cerca de mil casas e galpões que não aparecem no Google Street View ganharam a cor e a posição do telhado vistas na foto aérea do Estado, e a altura medida de cima: muita casa que estava com dois andares voltou a ser térrea.

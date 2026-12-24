@@ -8,7 +8,6 @@ def terreno(p): # e18: grama na frente, pátio de terra atrás até o galpão, o
     [tabua(p, x0 + k - .09, x0 + k + .09, -.6, 4.9, -2.3, -2.12, 0x6e5a46, 'b') for k in (.5, 3., 5.5)]; p.mat('liso', 0x8d9296); p.cx(x0 - .08, x0 + 6.08, y0 - .08, y0 + 3.08, -2.12, -2.04); p.mat('liso', 0x1f4f8f); p.cx(x0, x0 + 6, y0, y0 + 3, -2.04, -1.98, 0, 't'); p.mat('liso', 0x3b78bb); p.cx(x0, x0 + 6, y0, y0 + .5, -1.98, -1.97, 0, 't')
     nome(p, 'GRUPO', x0 + 3, y0 + 1.95, .5, -1.97, 0xf0eee6, 2.4); nome(p, 'SUSTENTARE', x0 + 3, y0 + 1.05, .62, -1.97, 0xf0eee6, 5.); solido(p, x0 + .3, x0 + 5.7, -2.3, -2., -1, 4.9)
     p.mat('liso', 0x2f6fae); p.cx(9., 10.1, .05, 2.2, -29.1, -28); p.mat('liso', 0xd9dbd8); p.cx(8.95, 10.15, 2.2, 2.4, -29.15, -27.95, 0, 'b'); p.mat('liso', 0x3f86c6); p.cx(9.15, 9.95, .15, 2.05, -28, -27.96, 0, 't'); solido(p, 9, 10.1, -29.1, -28, -1, 2.4)
-    [carro(p, x, z, a, c) for x, z, a, c in ((15, -27, 1.5, 0xd5d6d4), (18.4, -26.6, 1.62, 0x43474c), (25, -28, 1.57, 0x8c2f2c))]
 B = Bairro(__name__, ficha='francisco_buss', lim=(293, 452.5), semente=852, sem=['frente e18'])
 TIRA, OBRAS = B.faz()
 OBRAS.append(B.poe('terreno da esquina', 'e', 387, 438, 0, 2.4, terreno))

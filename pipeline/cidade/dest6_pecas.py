@@ -28,10 +28,9 @@ def totem(p, x, z): # placa alta da esquina: amarela com o nome em vermelho nas 
     p.mat('liso', C1); p.cx(x - .2, x + .2, -.5, 6.6, z - .85, z + .85, 0, 'b'); p.mat('liso', AMA); p.cx(x - .24, x + .24, 4.7, 6.65, z - .9, z + .9, 0, ''); p.mat('liso', VM); p.cx(x - .235, x + .235, 4.45, 4.7, z - .9, z + .9, 0, ''); solido(p, x - .2, x + .2, z - .85, z + .85, -1, 6.6)
     for s in (1, -1):
         with p.em(mv(x, 0, z, s * math.pi / 2)): texto(p, 'Shell', 0, 5.4, .5, .245, VM, larg=1.45, grosso=.014); p.mat('liso', 0x2a2d30); [qd(p, -.7, .7, y, y + .5, .215) for y in (1.7, 2.4, 3.1, 3.8)]
-def patio108(p): # pátio de concreto aberto para as duas ruas, muro bege no fundo, totem e carros na frente da loja
+def patio108(p): # pátio de concreto aberto para as duas ruas, muro bege no fundo e totem na frente da loja
     L, D = p.L, p.D; tapete(p, 0, L, -D, 0, 'concreto', 0xa8a59b, .11, 4); totem(p, 2.2, -3)
     with p.em(mv(0, 0, -D + .2)): muro(p, 21, L, 2.0, 0xcdbd9c)
-    [carro(p, x, z, r, c) for x, z, r, c in ((24, -7.4, math.pi / 2, 0xe0e0dc), (27.2, -7.2, -math.pi / 2, 0x3a3f46), (33.4, -7.3, math.pi / 2, 0x8c2f2b))]
 def ginasio12(p): # arco para a rua: embaixo branco-azulado com dois painéis de cobogó, faixa vermelha, chapa azul em cima
     L, D = p.L, p.D; AZ, BA = 0x4a71a6, 0xd3dbe2; h = 6.; m = 3.7
     def face(w, topo, k=1):

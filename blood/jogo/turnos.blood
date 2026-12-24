@@ -62,7 +62,7 @@ priv fn fontes(k: u64) -> (Vec<str>, Vec<str>) {
 
 pub fn de_dia(k: u64) -> Prog needs { placa.Gl } {
     let (v, f) = fontes(k)
-    Prog.novo(v, f)
+    Prog.novo(v, nitido(f))
 }
 
 /// Põe `p` no lugar do programa `k` e devolve o que estava lá.
@@ -97,7 +97,7 @@ pub fn Jogo.vira_turno(mut j: Jogo, noite: bool, ja: bool) -> bool needs { placa
         let k = j.turnos.pedidos.len()
         if k == TURNOS { break }
         let (v, f) = fontes(k)
-        j.turnos.pedidos.push(placa.Gl.pede_programa(cabeca(DE_NOITE, v), cabeca(DE_NOITE, f)))
+        j.turnos.pedidos.push(placa.Gl.pede_programa(cabeca(DE_NOITE, v), cabeca(DE_NOITE, nitido(f))))
     }
     if j.turnos.pedidos.len() < TURNOS { return !noite }
     for _ in 0..vez {

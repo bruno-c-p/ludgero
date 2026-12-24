@@ -10,7 +10,9 @@ const poe = o => { const i = livre.pop() ?? O.length; O[i] = o; return i; }, tir
 const u8 = (p, n) => new Uint8Array(e.memory.buffer, p >>> 0, n >>> 0), u32 = (p, n) => new Uint32Array(e.memory.buffer, p >>> 0, n >>> 0), f32 = (p, n) => new Float32Array(e.memory.buffer, p >>> 0, n >>> 0), str = (p, n) => texto.decode(u8(p, n));
 const fila = []; let tarefas = 0; // o que chega da rede espera o quadro terminar: o WebAssembly nunca é chamado no meio de uma chamada dele
 const entrega = (id, b) => fila.push(() => { const p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_chegou(jogo, id, p, b.length); e.blood_free(p, b.length); });
-const busca = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r; });
+// somas do jogo.wasm e do detalhe.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
+const VERSAO = '1a362ccae676', DETALHE = '36249002650a';
+const busca = u => fetch(u === 'detalhe.bin' ? u + '?v=' + DETALHE : u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r; });
 const abre = b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 // foto aberta ocupa 4 bytes por ponto: três por vez, e a próxima só abre depois que uma destas subiu para a placa
 const espera = []; let abertas = 0; const vez = () => { while (abertas < 3 && espera.length) { abertas++; espera.shift()(); } }, naVez = f => new Promise((ok, ruim) => { espera.push(() => f().then(ok, x => { solta(); ruim(x); })); vez(); }), solta = () => { abertas--; vez(); };
@@ -44,7 +46,10 @@ const env = {
   pagina_pede_pontos: (id, p, n) => { busca(str(p, n)).then(r => r.blob()).then(abre).then(b => { const c = new OffscreenCanvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); entrega(id, new Uint8Array(g.getImageData(0, 0, b.width, b.height).data.buffer)); }).catch(falha(id)); },
   pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_celular: () => +celular, pagina_agora: () => performance.now(), pagina_data: () => Date.now() / 1000,
 };
-const w = await WebAssembly.instantiateStreaming(fetch('jogo.wasm'), { env }).catch(async () => WebAssembly.instantiate(await (await fetch('jogo.wasm')).arrayBuffer(), { env })); e = w.instance.exports; e.__wasm_call_ctors?.(); jogo = e.jogo_novo(); if (qs.has('q')) e.jogo_qualidade(jogo, +qs.get('q'));
+// logo após uma troca de versão a rede pode entregar o jogo.wasm antigo: confere a soma e pede de novo até bater
+const somaDe = async b => crypto.subtle ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 12) : VERSAO;
+const pega = async k => { const r = await fetch(`jogo.wasm?v=${VERSAO}${k ? '.' + k : ''}`, k ? { cache: 'reload' } : {}), b = r.ok ? await r.arrayBuffer() : null; if (b && await somaDe(b) === VERSAO) return b; if (k > 14) { diga(0, 'Saiu uma versão nova. Recarrega a página.'); throw new Error('jogo.wasm não é o desta página'); } diga(0, 'Chegando a versão nova'); await new Promise(ok => setTimeout(ok, 1500)); return pega(k + 1); };
+const w = await WebAssembly.instantiate(await pega(0), { env }); e = w.instance.exports; e.__wasm_call_ctors?.(); jogo = e.jogo_novo(); if (qs.has('q')) e.jogo_qualidade(jogo, +qs.get('q'));
 // ---- teclado, mouse e dedo ----
 const T = { KeyW: 0, ArrowUp: 0, KeyS: 1, ArrowDown: 1, KeyA: 2, ArrowLeft: 2, KeyD: 3, ArrowRight: 3, ShiftLeft: 4, ShiftRight: 4, Space: 5, KeyE: 6, KeyT: 7, KeyF: 8 };
 const tecla = (c, s) => { if (c in T) { fila.push(() => e.jogo_tecla(jogo, T[c], s)); return true; } };

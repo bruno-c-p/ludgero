@@ -9,7 +9,7 @@ pub enum Estado_ { Parado, Conversa, Anda, Ar, Nada, Mira }
 /// O que chega de fora a cada quadro. `soco`: segundos desde o último golpe. `ocupada`: tem as mãos no controle do drone.
 /// `vez`: na conversa, em que parte da roda é a vez dela de falar. `solto`: não prende os pés no chão (o corpo está com outra conta).
 @derive(Copy)
-pub struct Ato { pub faz: Estado_, pub v: f32, pub pitch: f32, pub soco: f32, pub canhota: bool, pub ocupada: bool, pub solto: bool, pub vez: f32 = 0.0 }
+pub struct Ato { pub faz: Estado_, pub v: f32, pub pitch: f32, pub soco: f32, pub canhota: bool, pub ocupada: bool, pub solto: bool, pub vez: f32 = 0.0, pub fone: bool = false, pub acena: bool = false, pub dist: f32 = 99.0 }
 
 /// Um pé: preso no mundo ou dando um passo de ajuste.
 @derive(Copy)
@@ -48,6 +48,8 @@ pub struct Atleta {
     x: f32, y: f32, z: f32, ya: f32, vx: f32, vz: f32, vcai: f32, v: f32, ax: f32, az: f32, giro: f32, pulou: bool, firme: bool
     lx: f32, lz: f32, ux: f32, uz: f32, dy: f32, dv: f32, de: f32, degrau: f32, baixa: f32, alc: f32, resto: f32, antes: bool, leva: f32
     pe: [Pe; 2]
+    // quanto falta do aceno; -1 antes do primeiro
+    ac: f32 = -1.0
 }
 
 priv fn sem_pose() -> Vec<f32> { Vec.filled(OSSOS * 4, 0.0) }
@@ -280,6 +282,12 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
         a.vv = chega(if a.vv < 0.2 { std.f32.min(o.v, 1.2) } else { a.vv }, o.v, 12.0, dt)
         a.muda(1, if ant == .Ar { 0.16 } else { 0.2 })
         a.anda(g, std.f32.max(0.25, a.vv), dt, 1.0)
+        if o.fone && a.vv < 1.8 {
+            // o braço direito fica com o celular no ouvido
+            let _ = g.amostra(g.lista(a.av, FONE), a.tempo, hq, mut a.ti)
+            for i in 11..15u64 { poe_giro(mut a.b, i, le_giro(a.ti, i)) }
+            for i in 38..OSSOS { poe_giro(mut a.b, i, le_giro(a.ti, i)) }
+        }
     } else if mira {
         // as pernas vão para onde o corpo anda, o tronco fica na mira
         let f = volta(std.f32.atan2(a.vx, a.vz) - p.yaw)
@@ -305,15 +313,17 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
         if em_pe {
             // reveza os jeitos de ficar parado, de falar ou de ouvir quando o atual acaba
             a.t += dt
+            if a.ac > 0.0 { a.ac = std.f32.max(0.0, a.ac - dt) } else if o.dist > 14.0 { a.ac = -1.0 }
+            if o.acena && !o.fone && faz == .Parado && a.ac < 0.0 && o.dist < 3.4 { a.ac = g.dura(a.av, FONE + 1) - 0.4 }
             let u = a.tempo * 0.11 + o.vez
-            let (de, n) = if faz == .Parado { (PARADO, 4u64) } else if u - std.f32.floor(u) < 0.5 { (FALA, 3u64) } else { (OUVE, 2u64) }
+            let (de, n) = if faz == .Parado && a.ac > 0.0 { (FONE + 1, 1u64) } else if faz == .Parado && o.fone { (FONE, 1u64) } else if faz == .Parado { (PARADO, 4u64) } else if u - std.f32.floor(u) < 0.5 { (FALA, 3u64) } else { (OUVE, 2u64) }
             let dentro = a.roda && a.c >= de && a.c < de + n
             if !dentro || a.t >= g.dura(a.av, a.c) {
                 let k = de + so.ate(n)
                 if dentro && k == a.c && so.u() < 0.8 { k = de + (k - de + 1) % n }
                 if k == PARADO + 3 { k = PARADO }
                 a.c = k
-                a.t = if dentro { 0.0 } else { so.u() * g.dura(a.av, k) * 0.8 }
+                a.t = if dentro || de == FONE + 1 { 0.0 } else { so.u() * g.dura(a.av, k) * 0.8 }
                 a.nc += 1
                 a.muda(100 + a.nc % 1000, if a.roda { 0.6 } else { 0.4 })
                 a.roda = true

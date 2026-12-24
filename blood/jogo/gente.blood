@@ -74,8 +74,6 @@ pub struct Corpo {
     pub esq: [f32; 3] = [0.0f32; 3], pub dir: [f32; 3] = [0.0f32; 3], pub fe: f32 = 0.0, pub fd: f32 = 0.0, pub fecha: f32 = 0.0, pub cab: f32 = 0.0
     /// pés em lugares fixos (aparelho da academia), quanto o corpo sobe, o tronco inclinado e os cotovelos para fora
     pub pe: [f32; 3] = [0.0f32; 3], pub pd: [f32; 3] = [0.0f32; 3], pub fp: f32 = 0.0, pub sobe: f32 = 0.0, pub incl: f32 = 0.0, pub fora: f32 = 0.55
-    /// ao telefone, andando: o braço direito leva o aparelho ao ouvido
-    pub fone: f32 = 0.0
 }
 
 /// Leva as mãos para `e` e `d`, ou as solta, no ritmo `k`.
@@ -388,6 +386,12 @@ pub fn Gente.posa(mut g: Gente, c: Corpo, lin: u64) {
             for m in 0..4u64 { g.l[i * 4 + m] = r[m] }
         }
     }
+    // queixo, no volume da voz
+    let abre = g.jeitos[lin].boca * 0.11
+    if abre > 0.0005 {
+        let r = junta_giro([g.l[108], g.l[109], g.l[110], g.l[111]], giro_no(2, abre))
+        for m in 0..4u64 { g.l[108 + m] = r[m] }
+    }
     g.ponto(lin * PONTOS + 108, c.ex[0], c.ex[1], c.ex[2], c.ex[3])
     if c.fecha > 0.02 {
         // dedos da mão direita; os da esquerda só quando ela também trabalha
@@ -639,7 +643,7 @@ pub fn Gente.posa_montado(mut g: Gente, av: u64, s: f32, k: Montado, m: [f32; 16
             let volta: [f32; 4] = [0.0f32 - rq[a * 4], 0.0f32 - rq[a * 4 + 1], 0.0f32 - rq[a * 4 + 2], rq[a * 4 + 3]]
             let fecha: f32 = if k.solta { 0.3 } else if (i - 28) % 10 < 2 { 0.45 } else if i % 2 == 1 { 1.35 } else { 1.1 }
             g.gira_osso(i, junta_giro(junta_giro(g.giro(a), junta_giro(volta, r)), giro_xyz(0.0, 0.0, fecha)))
-        } else { g.gira_osso(i, junta_giro(d, r)) }
+        } else { g.gira_osso(i, junta_giro(d, if i == 27 { junta_giro(r, giro_no(2, g.jeitos[lin].boca * 0.11)) } else { r })) }
     }
     for n in 0..3u64 { g.p[n] = k.q[n] * e }
     g.estica(t)
@@ -747,6 +751,17 @@ pub fn Gente.arma_na_mao(g: Gente, av: u64, lin: u64) -> [f32; 16] {
     [x[0], x[1], x[2], 0.0, y[0], y[1], y[2], 0.0, z[0], z[1], z[2], 0.0, p[0], p[1], p[2], 1.0]
 }
 
+/// Lugar do celular na mão direita: em pé na palma, com a mão mandando no giro.
+pub fn Gente.fone_na_mao(g: Gente, av: u64, lin: u64) -> [f32; 16] {
+    let e = lin * PONTOS * 4 + 14 * 8
+    let q = junta_giro(junta_giro([g.tela[e], g.tela[e + 1], g.tela[e + 2], g.tela[e + 3]], g.av[av].repouso(14)), inverso(g.av[av].caido_de_pe(14)))
+    let p = mais_v(g.osso(av, lin, 14), roda_v(q, [0.035, -0.085, 0.015]))
+    let x = roda_v(q, [1.0, 0.0, 0.0])
+    let y = roda_v(q, [0.0, 1.0, 0.0])
+    let z = roda_v(q, [0.0, 0.0, 1.0])
+    [x[0], x[1], x[2], 0.0, y[0], y[1], y[2], 0.0, z[0], z[1], z[2], 0.0, p[0], p[1], p[2], 1.0]
+}
+
 /// Lugar do capacete de quem está na linha `lin`, no espaço da pessoa.
 pub fn Gente.na_cabeca(g: Gente, av: u64, lin: u64) -> [f32; 16] { g.chapeu(av, lin, [1.05f32; 3], -0.095, -0.005) }
 
@@ -793,6 +808,12 @@ pub struct Jeito {
     pub chapeu: Chapeu = .Nada, pub cor3: u32 = 0
     /// 1 de grau, 2 escuros
     pub oculos: u64 = 0
+    /// anda e para falando no celular
+    pub fone: bool = false
+    /// dá um oi com a mão para quem chega perto
+    pub acena: bool = false
+    /// quanto a boca está aberta pela voz gravada que está tocando, e se há uma
+    pub boca: f32 = 0.0, pub fala: bool = false
 }
 
 @derive(Copy, Eq)
@@ -829,11 +850,22 @@ pub fn Jeito.qualquer(mut so: Sorte) -> Jeito {
     let u = so.u()
     if j.av > 5 && u < 0.16 { j.chapeu = if u < 0.112 || j.av == 13 { .Bone } else { .Palha } }
     j.cor3 = BONES[so.ate(6)]
+    j.fone = j.chapeu == .Nada && so.u() < 0.09
+    j.acena = so.u() < 0.4
     j
 }
 
 /// Quem joga usa a roupa da foto; o corpo do começo vem de óculos escuros.
 pub fn Jeito.jogador(av: u64) -> Jeito { Jeito { av, oculos: if av == 6 { 2u64 } else { 0u64 }, k: if av == 6 { 1.0 } else { av.to_f32() } } }
+
+/// Morador de bicicleta: camisa da seleção da Venezuela em um ou outro, boné em um quarto deles.
+pub fn Jeito.veste_ciclista(mut j: Jeito, mut so: Sorte) {
+    j.pele = [0u64, 1, 1, 2, 2, 2, 3, 3, 4][so.ate(9)]
+    if j.pele > 1 { j.cabelo = so.ate(3) }
+    let u = so.u()
+    if u < 0.14 { j.camisa = 0x6b1530 } else if u < 0.4 && j.chapeu == .Nada { j.chapeu = .Bone }
+    j.fone = false
+}
 
 /// Um policial: rosto sorteado, farda igual.
 pub fn Jeito.farda(semente: u32) -> Jeito {
@@ -844,6 +876,7 @@ pub fn Jeito.farda(semente: u32) -> Jeito {
     v.calca = 0x3A3A30
     v.estampa = 0.0
     v.chapeu = .Quepe
+    v.fone = false
     v
 }
 
@@ -939,7 +972,7 @@ pub fn Corpo.expressa(mut c: Corpo, j: Jeito, corre: bool, t: f32, luz: f32, dt:
     if c.ideia == 1 { s += 0.22 } else if c.ideia == 2 { e += 0.45 } else if c.ideia == 3 { b += 0.22 }
     if (c.b >= FALA && c.b < OUVE) || c.b == FONE || c.fala > 0.3 {
         let g = modulo(std.f32.sin(t * 8.3)) * 0.55 + modulo(std.f32.sin(t * 13.1 + 1.0)) * 0.45
-        v = limita(std.f32.sin(t * 1.3 + j.k) + 0.75, 0.0, 1.0) * g * 0.6
+        if !j.fala { v = limita(std.f32.sin(t * 1.3 + j.k) + 0.75, 0.0, 1.0) * g * 0.6 }
         e += 0.25 * std.f32.max(0.0, std.f32.sin(t * 0.9 + j.k * 2.0))
     } else if c.b == RI {
         s = 1.0
@@ -954,6 +987,7 @@ pub fn Corpo.expressa(mut c: Corpo, j: Jeito, corre: bool, t: f32, luz: f32, dt:
         v = 0.18f32 + 0.1 * std.f32.sin(t * 5.0)
     }
     if j.oculos == 0 && j.chapeu == .Nada { b += 0.22 * luz }
+    v += j.boca * 0.55
     c.ex[0] = chega(c.ex[0], std.f32.min(1.0, s), 7.0, dt)
     c.ex[1] = chega(c.ex[1], std.f32.min(0.9, e), 7.0, dt)
     c.ex[2] = chega(c.ex[2], std.f32.min(1.0, b), 7.0, dt)

@@ -23,6 +23,10 @@ pub const IMPACTO: f32 = 14.0
 pub const FALHA: f32 = 15.0
 pub const ORDEM: f32 = 16.0
 pub const MUGE: f32 = 17.0
+/// quase atropelado pelo jogador: só reclama, sem grito
+pub const RECLAMA: f32 = 18.0
+/// na lista de pessoas, quem pedala tem o número da bicicleta somado a isto
+const PEDALA: u32 = 1000000
 
 pub fn Jogo.eco(mut j: Jogo, tipo: f32, x: f32, y: f32, z: f32, v: f32) {
     if j.ecos.len() < 200 { for q in [tipo, x, y, z, v] { j.ecos.push(q) } }
@@ -43,10 +47,12 @@ pub fn Jogo.relata(mut j: Jogo) needs { placa.Pagina } {
         .Some(c) => j.carros[c].rapidez() / 60.0
         .None => 0.0
     }
+    let pedalando: u64 = 0
+    for i in 0..j.carros.len() { if j.carros[i].dono == .Morador && j.mots[i].pil.tem { pedalando += 1 } }
     for v in [
         j.cam[0], j.cam[1], j.cam[2], sy * cp, sp, cy * cp, 0.0f32 - sy * sp, cp, 0.0f32 - cy * sp,
         x, y, z, j.eu.vx, j.eu.vz, meu, j.hora, j.tabela[7], j.tempo_.molhado, limita(vento + limita((y - 150.0) / 600.0, 0.0, 1.0), 0.0, 1.0), j.rio_perto(x, z),
-        j.carros.len().to_f32(), j.povo.l.len().to_f32(), (j.ecos.len() / 5).to_f32(), if j.e.teclas[BUZINA] { 1.0 } else { 0.0 },
+        j.carros.len().to_f32(), (j.povo.l.len() + pedalando).to_f32(), (j.ecos.len() / 5).to_f32(), if j.e.teclas[BUZINA] { 1.0 } else { 0.0 },
         if j.drone.est == .Guardado { 0.0 } else { j.drone.giro * 0.5 }, j.drone.x, j.drone.y, j.drone.z, 0.8f32 + j.drone.giro * 0.16 + j.drone.forca() * 0.3, if na_nave(j.cam[0], j.cam[1], j.cam[2]) { 1.0 } else { 0.0 }, 0.0, 0.0,
     ] { r.push(v) }
     for i in 0..j.carros.len() {
@@ -62,7 +68,16 @@ pub fn Jogo.relata(mut j: Jogo) needs { placa.Pagina } {
     }
     for p in j.povo.l {
         let faz: f32 = if p.faz == .Caido { 3.0 } else if p.faz == .Foge { 2.0 } else if p.sv > 0.3 { 1.0 } else if p.faz == .Papel { 4.0 } else { 0.0 }
-        for q in [p.id.to_f32(), p.x, p.y, p.z, faz, p.corpo.av.to_f32(), p.s, p.camisa.to_f32(), 0.0, 0.0] { r.push(q) }
+        // com quem conversa: o número de quem acompanha, ou o da roda, negativo
+        let par: f32 = if p.faz == .Papel { 0.0f32 - PAPEIS[p.papel].grupo.to_f32() } else { p.lider.to_f32() }
+        for q in [p.id.to_f32(), p.x, p.y, p.z, faz, p.corpo.av.to_f32(), p.s, p.camisa.to_f32(), if p.longe > 0 { 0.0 } else { p.terra.to_f32() }, par] { r.push(q) }
+    }
+    for i in 0..j.carros.len() {
+        let v = j.carros[i]
+        let k = j.mots[i].pil
+        if v.dono != .Morador || !k.tem { continue }
+        let l = j.mots[i].passa.lider
+        for q in [(v.num + PEDALA).to_f32(), v.x, v.y, v.z, 5.0, k.av.to_f32(), k.s, j.gente.jeitos[k.lin].camisa.to_f32(), if v.longe > 0 { 0.0 } else { 2.0 }, if l > 0 { (l + PEDALA).to_f32() } else { 0.0 }] { r.push(q) }
     }
     for q in j.ecos { r.push(q) }
     j.ecos.clear()
@@ -104,6 +119,22 @@ pub fn Carrinho.rpm(c: Carrinho) -> f32 {
 priv fn Carrinho.raspando(c: Carrinho) -> f32 {
     if c.tomb != 0.0 { return if c.rapidez() > 1.0 { limita(c.rapidez() / 12.0, 0.2, 1.0) } else { 0.0 } }
     if c.emp > FROTA[c.tipo].graspa && c.rapidez() > 1.5 { 0.6 } else { 0.0 }
+}
+
+/// Quanto a boca de alguém está aberta pela voz que toca agora, de 0 a 1; negativo quando a fala acabou.
+@export("jogo_boca")
+pub fn boca_de(h: u64, id: f32, v: f32) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        let n = id.to_u32()
+        let lin = NAO
+        if n >= PEDALA {
+            for i in 0..j.carros.len() { if j.carros[i].num == n - PEDALA && j.mots[i].pil.tem { lin = j.mots[i].pil.lin } }
+        } else { for p in j.povo.l { if p.id == n { lin = p.lin } } }
+        if lin != NAO {
+            j.gente.jeitos[lin].fala = v >= 0.0
+            j.gente.jeitos[lin].boca = limita(v, 0.0, 1.0)
+        }
+    }
 }
 
 @export("jogo_piso")

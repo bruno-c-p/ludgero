@@ -590,6 +590,8 @@ pub struct Pessoa {
     pub folga: f32 = 0.0
     /// tempo do passo parado e do passo andando
     pub ta: f32 = 0.0, pub tb: f32 = 0.0
+    /// veículo debaixo do pé, caçamba para onde está pulando, e se vai junto com um veículo
+    pub sobre: u64 = NAO, pub salto: u64 = NAO, pub junto: bool = false
 }
 
 /// O corpo vira primeiro e a velocidade segue para onde ele aponta: curva em vez de escorregar de lado. Arranca, embala e freia com peso.
@@ -634,6 +636,7 @@ pub fn Pessoa.anda(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: 
         p.vs = hip(p.vx, p.vz)
         if nada && anda { p.yaw = volta(p.yaw + volta(std.f32.atan2(mx, mz) - p.yaw) * (1.0f32 - std.f32.exp(-5.0f32 * dt))) }
     } else { p.guia(if anda { mx / l } else { 0.0 }, if anda { mz / l } else { 0.0 }, if anda { v } else { 0.0 }, dt) }
+    if p.no_ar && p.salto < carros.len() { p.entra_no_vao(carros[p.salto]) }
     p.x += p.vx * dt
     p.z += p.vz * dt
     w.perto(p.x, p.z, 1.0, mut perto)
@@ -645,8 +648,10 @@ pub fn Pessoa.anda(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: 
         }
     }
     for c in carros {
-        if hip(c.x - p.x, c.z - p.z) > 3.6 || p.y > c.y + 1.4 { continue }
-        p.sai(c.solido())
+        if hip(c.x - p.x, c.z - p.z) > 3.6 { continue }
+        if c.tem_vao() {
+            for _ in 0..3u64 { p.empurra_de(c.barra(p.x, p.y, p.z)) }
+        } else if p.y + 0.42 < c.y + FROTA[c.tipo].h && p.y + 1.75 > c.y + 0.15 { p.sai(c.solido()) }
     }
     let h = m.pisa(p.x, p.z, p.y + 0.6)
     // muro baixo e degrau também são chão
@@ -654,15 +659,29 @@ pub fn Pessoa.anda(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: 
         let s = w.l[id.to_u64()]
         if s.topo > h && s.topo < p.y + 0.4 && s.empurra(p.x, p.z, 0.05).2 > 0.0 { h = s.topo }
     }
+    // teto, capô e caçamba também
+    p.sobre = NAO
+    for i in 0..carros.len() {
+        let c = carros[i]
+        if hip(c.x - p.x, c.z - p.z) > 3.6 || c.dono == .Morador || p.y < c.y { continue }
+        let t = c.topo_em(p.x, p.z, p.y + 0.42)
+        if t > h {
+            h = t
+            p.sobre = i
+        }
+    }
     p.folga *= std.f32.exp(-18.0f32 * dt)
     if nada {
+        p.sobre = NAO
         p.no_ar = false
         p.vy = 0.0
         p.y = std.f32.max(h, chega(p.y, tona - 1.42, 6.0, dt))
         return
     }
     if !p.no_ar && pula {
-        p.vy = 5.4
+        let (s, c) = std.f32.sin_cos(p.yaw)
+        p.salto = if p.junto { NAO } else { mira_vao(p, carros, if anda { mx } else { s }, if anda { mz } else { c }) }
+        p.vy = if p.salto != NAO { 5.8 } else { 5.4 }
         p.no_ar = true
     }
     if p.no_ar {
@@ -672,8 +691,10 @@ pub fn Pessoa.anda(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: 
             p.y = h
             p.vy = 0.0
             p.no_ar = false
-        }
+            p.salto = NAO
+        } else { p.sobre = NAO }
     } else if p.y - h > 0.6 {
+        p.sobre = NAO
         p.no_ar = true
         p.vy = 0.0
     } else {
@@ -684,7 +705,11 @@ pub fn Pessoa.anda(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: 
 }
 
 priv fn Pessoa.sai(mut p: Pessoa, s: Solido) {
-    let (nx, nz, q) = s.empurra(p.x, p.z, 0.3)
+    p.empurra_de(s.empurra(p.x, p.z, 0.3))
+}
+
+priv fn Pessoa.empurra_de(mut p: Pessoa, para: (f32, f32, f32)) {
+    let (nx, nz, q) = para
     if q <= 0.0 { return }
     p.x += nx * q
     p.z += nz * q

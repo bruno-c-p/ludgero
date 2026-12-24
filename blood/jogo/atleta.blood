@@ -45,7 +45,7 @@ pub struct Atleta {
     vy: f32, co: f32, frente: bool, nado: f32, re: bool, lado: f32, gw: f32, oy: f32
     pub g: Ginga
     // peso: velocidade, aceleração e giro medidos pela posição, e as molas
-    x: f32, y: f32, z: f32, ya: f32, vx: f32, vz: f32, vcai: f32, v: f32, ax: f32, az: f32, giro: f32, pulou: bool
+    x: f32, y: f32, z: f32, ya: f32, vx: f32, vz: f32, vcai: f32, v: f32, ax: f32, az: f32, giro: f32, pulou: bool, firme: bool
     lx: f32, lz: f32, ux: f32, uz: f32, dy: f32, dv: f32, de: f32, degrau: f32, baixa: f32, alc: f32, resto: f32, antes: bool, leva: f32
     pe: [Pe; 2]
 }
@@ -53,7 +53,7 @@ pub struct Atleta {
 priv fn sem_pose() -> Vec<f32> { Vec.filled(OSSOS * 4, 0.0) }
 
 pub fn Atleta.novo(av: u64) -> Atleta {
-    Atleta { av, q: sem_pose(), b: sem_pose(), s0: sem_pose(), qf: sem_pose(), ti: sem_pose(), r: [0.0f32; 3], rb: [0.0f32; 3], rs: [0.0f32; 3], rf: [0.0f32; 3], w: 1.0, dw: 0.25, ch: 0, nc: 0, a: [0.0f32; 39], faz: .Parado, ts: 0.0, tempo: 0.0, ph: 0.0, vv: 0.0, gg: 0.0, n1: 2, n2: 4, ct: [0.0f32; 2], c: PARADO, t: 0.0, roda: false, vy: 0.0, co: 0.0, frente: false, nado: 0.0, re: false, lado: 0.0, gw: 0.0, oy: 0.0, g: Ginga {}, x: -99999.0, y: 0.0, z: 0.0, ya: 0.0, vx: 0.0, vz: 0.0, vcai: 0.0, v: 0.0, ax: 0.0, az: 0.0, giro: 0.0, pulou: false, lx: 0.0, lz: 0.0, ux: 0.0, uz: 0.0, dy: 0.0, dv: 0.0, de: 0.0, degrau: 0.0, baixa: 0.0, alc: 0.0, resto: 0.0, antes: false, leva: 0.0, pe: [Pe {}; 2] }
+    Atleta { av, q: sem_pose(), b: sem_pose(), s0: sem_pose(), qf: sem_pose(), ti: sem_pose(), r: [0.0f32; 3], rb: [0.0f32; 3], rs: [0.0f32; 3], rf: [0.0f32; 3], w: 1.0, dw: 0.25, ch: 0, nc: 0, a: [0.0f32; 39], faz: .Parado, ts: 0.0, tempo: 0.0, ph: 0.0, vv: 0.0, gg: 0.0, n1: 2, n2: 4, ct: [0.0f32; 2], c: PARADO, t: 0.0, roda: false, vy: 0.0, co: 0.0, frente: false, nado: 0.0, re: false, lado: 0.0, gw: 0.0, oy: 0.0, g: Ginga {}, x: -99999.0, y: 0.0, z: 0.0, ya: 0.0, vx: 0.0, vz: 0.0, vcai: 0.0, v: 0.0, ax: 0.0, az: 0.0, giro: 0.0, pulou: false, firme: false, lx: 0.0, lz: 0.0, ux: 0.0, uz: 0.0, dy: 0.0, dv: 0.0, de: 0.0, degrau: 0.0, baixa: 0.0, alc: 0.0, resto: 0.0, antes: false, leva: 0.0, pe: [Pe {}; 2] }
 }
 
 /// Altura do que está debaixo do pé, até `y`.
@@ -412,6 +412,25 @@ priv fn Atleta.briga(mut a: Atleta, g: Gente, o: Ato, dt: f32) {
 
 // ---------- peso ----------
 
+/// Foi levado por um veículo: o corpo e os pés plantados mudam de lugar sem que ele tenha andado.
+pub fn Atleta.vai_junto(mut a: Atleta, p: Pessoa, da: f32) {
+    let (s, c) = std.f32.sin_cos(da)
+    for l in 0..2u64 {
+        let f = a.pe[l]
+        let (x, z) = (f.x - a.x, f.z - a.z)
+        a.pe[l].x = p.x + x * c + z * s
+        a.pe[l].z = p.z + z * c - x * s
+        let (x, z) = (f.sx - a.x, f.sz - a.z)
+        a.pe[l].sx = p.x + x * c + z * s
+        a.pe[l].sz = p.z + z * c - x * s
+        a.pe[l].ya += da
+    }
+    a.x = p.x
+    a.y = p.y
+    a.z = p.z
+    a.ya += da
+}
+
 /// Mede velocidade, aceleração e giro pela posição de fato.
 priv fn Atleta.mede(mut a: Atleta, p: Pessoa, dt: f32) {
     let dx = p.x - a.x
@@ -423,6 +442,8 @@ priv fn Atleta.mede(mut a: Atleta, p: Pessoa, dt: f32) {
     a.y = p.y
     a.z = p.z
     a.ya = p.yaw
+    // em cima de um veículo o chão do pé é o próprio piso dele
+    a.firme = p.junto || p.sobre != NAO
     if dt < 0.002 { return }
     if a.pulou {
         a.para_tudo()
@@ -674,7 +695,7 @@ priv fn Atleta.pesa(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32],
             ax = wx + q.ox
             az = wz + q.oz
         }
-        let gh = limita(sob_o_pe(m, w, perto, ax, az, a.y + 0.55) - a.y, -0.38, 0.38)
+        let gh = if a.firme { 0.0f32 } else { limita(sob_o_pe(m, w, perto, ax, az, a.y + 0.55) - a.y, -0.38, 0.38) }
         q.gh = chega(q.gh, gh, if gh > q.gh { 26.0 } else { 16.0 }, dt)
         q.sobe = sobe
         q.lx = q.ox * cy - q.oz * sy

@@ -66,4 +66,4 @@ Até 6 amigos na mesma cidade, no mesmo servidor do jogo em JavaScript (`servido
 
 ## Falta
 
-Andar na caçamba e em cima do carro, gente sentada na igreja. Sombra de contato bem junto dos pés e das rodas. Na câmera de dentro, o retrovisor só reflete o céu, não há gota no vidro nem terço balançando.
+Gente sentada na igreja. Sombra de contato bem junto dos pés e das rodas. Na câmera de dentro, o retrovisor só reflete o céu, não há gota no vidro nem terço balançando.

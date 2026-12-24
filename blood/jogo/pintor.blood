@@ -27,7 +27,7 @@ pub struct Pintor {
     pub risco: Prog, pub grao: Prog, pub chuva: Prog, pub nave: Prog, pub pingo: Prog, pub carta: Prog
     pub nada: u32, pub grade: u32, pub quadro: u32, pub copias: u32
     pub t_alt: u32, pub t_mata: u32, pub t_foto: u32, pub t_ruido: u32, pub t_lamp: u32, pub t_ceu: [u32; 6]
-    pub ceus: [u32; 3], pub env: u32, pub a_env: u32, pub mat_a: u32, pub mat_b: u32, pub tiras: [u32; 16]
+    pub ceus: [u32; 3], pub env: u32, pub a_env: u32, pub mat_a: u32, pub mat_b: u32, pub tiras: [u32; 31]
     pub t_mato: [u32; 2], pub t_retrato: [u32; 2], pub t_pele: u32, pub t_poro: u32, pub fotos_gente: [u32; 30], pub corpos: [u32; 2], pub t_ossos: u32, pub t_praca: u32, pub placas: [u32; 2], pub reta: u32, pub fosca: u32
     pub t_sombra: u32, pub a_sombra: [u32; 3]
     // alvos do tamanho da tela
@@ -36,9 +36,8 @@ pub struct Pintor {
     pub n: u32
 }
 
-/// Quais materiais do jogo entram na pilha, na ordem em que os programas os chamam.
-const PILHA: u64 = 16
-const TIRAS: [u32; 16] = [8, 10, 24, 0, 23, 30, 11, 27, 14, 15, 16, 21, 1, 13, 25, 26]
+/// Quantos materiais tem a pilha, na ordem de game/mat. `TIRA`, em MATERIAIS, diz como os programas daqui os chamam.
+const PILHA: u64 = 31
 const CEUS: [str; 3] = ["dia", "tarde", "poente"]
 
 /// Textura vazia de um nível, com filtro suave.
@@ -107,7 +106,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     let p = Pintor {
         cidade: Prog.novo([VS_CIDADE], [LUZES, MATERIAIS, FS_CIDADE]),
         peca: Prog.novo(["#define PECA\n", VS_CIDADE], [LUZES, MATERIAIS, FS_CIDADE]),
-        chao: Prog.novo([VS_CHAO], [LUZES, MATERIAIS, FS_CHAO]),
+        chao: Prog.novo([VS_CHAO], [LUZES, PELE_BASE, PELE_TERRENO]),
         modelo: Prog.novo([VS_MODELO], [LUZES, MATERIAIS, FOLHA, FS_MODELO]),
         mato: Prog.novo([VS_MATO], [LUZES, MATERIAIS, FOLHA, FS_MATO]),
         sombra_mato: Prog.novo([sombra_mod.clone(), VS_MATO], [FS_SOMBRA_MATO]),
@@ -132,12 +131,11 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         pingo: Prog.novo([VS_PINGO], [FS_PINGO]),
         carta: Prog.novo([VS_CARTA], [FS_CARTA]),
         nada: placa.Gl.vao(), grade: 0, quadro: 0, copias: placa.Gl.buffer(),
-        t_alt: 0, t_mata: 0, t_foto: 0, t_ruido: 0, t_lamp: 0, t_ceu: [0u32; 6], ceus: [0u32; 3], env: 0, a_env: 0, mat_a: 0, mat_b: 0, tiras: [0u32; 16],
+        t_alt: 0, t_mata: 0, t_foto: 0, t_ruido: 0, t_lamp: 0, t_ceu: [0u32; 6], ceus: [0u32; 3], env: 0, a_env: 0, mat_a: 0, mat_b: 0, tiras: [0u32; 31],
         t_mato: [0u32; 2], t_retrato: [0u32; 2], t_pele: 0, t_poro: 0, fotos_gente: [0u32; 30], corpos: [0u32; 2], t_ossos: 0, t_praca: 0, placas: [0u32; 2], reta: 0, fosca: 0, t_sombra: 0, a_sombra: [0u32; 3],
         w: 0, h: 0, a_ms: 0, r_cor: 0, r_z: 0, a_cor: 0, t_cor: 0, a_brilho: [0u32; 4], t_brilho: [0u32; 4], n: 0,
     }
     p.malhas_fixas()
-    p.t_ruido = ruido()
     // normal sem relevo e material fosco sem metal, para quem não traz os seus
     p.reta = textura_2d(placa.RGBA8, 1, 1, 1, placa.REPETE)
     placa.Gl.sobe_tex(placa.T2, 0, 0, 1, 1, placa.RGBA, b"\x80\x80\xff\xff")
@@ -172,9 +170,8 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     }
     for k in 0..PILHA {
         p.tiras[k] = placa.Gl.textura()
-        let n = TIRAS[k]
-        let zero = if n < 10 { "0" } else { "" }
-        placa.Pagina.pede_foto((120 + k).to_u32(), "../mat/m/$zero$n.webp", p.tiras[k], placa.RGBA8)
+        let zero = if k < 10 { "0" } else { "" }
+        placa.Pagina.pede_foto((500 + k).to_u32(), "../mat/m/$zero$k.webp", p.tiras[k], placa.RGBA8)
     }
     // nomes de rua, placas e propagandas; letreiros do centro
     for k in 0..2u64 {
@@ -286,50 +283,9 @@ priv fn Pintor.malhas_fixas(mut p: Pintor) needs { placa.Gl } {
     placa.Gl.liga_vao(0)
 }
 
-/// Ruído que repete, em quatro tamanhos de mancha.
-priv fn ruido() -> u32 needs { placa.Gl } {
-    let d: Vec<u8> = Vec.with_capacity(256 * 256 * 4)
-    for y in 0..256u32 {
-        for x in 0..256u32 {
-            for c in 0..4u32 {
-                let s: f32 = 0.0
-                let a: f32 = 0.5
-                let n: u32 = [4u32, 8, 20, 32][c.to_u64()]
-                for _ in 0..4u64 {
-                    s += a * mancha(x, y, n, c)
-                    a *= 0.55
-                    n *= 2
-                }
-                d.push((limita(0.5f32 + (s / 0.93 - 0.5) * 1.7, 0.0, 1.0) * 255.0).to_u8())
-            }
-        }
-    }
-    let t = textura_2d(placa.RGBA8, 256, 256, 8, placa.REPETE)
-    placa.Gl.sobe_tex(placa.T2, 0, 0, 256, 256, placa.RGBA, d)
-    placa.Gl.mips(placa.T2)
-    t
-}
-
-priv fn mancha(x: u32, y: u32, n: u32, c: u32) -> f32 {
-    let u = (x * n).to_f32() / 256.0
-    let v = (y * n).to_f32() / 256.0
-    let i = u.to_u32()
-    let j = v.to_u32()
-    let a = u - i.to_f32()
-    let b = v - j.to_f32()
-    let s = a * a * (3.0f32 - 2.0 * a)
-    let t = b * b * (3.0f32 - 2.0 * b)
-    let k = (c * 1009 + n * 31).to_i32()
-    let p = (i % n).to_i32()
-    let q = (j % n).to_i32()
-    let r = ((i + 1) % n).to_i32()
-    let w = ((j + 1) % n).to_i32()
-    mistura(mistura(acaso(p + k, q), acaso(r + k, q), s), mistura(acaso(p + k, w), acaso(r + k, w), s), t)
-}
-
 /// Alturas na placa, dois bytes por ponto. Embaixo da rua o terreno desce um palmo para não furar o asfalto.
 pub fn Pintor.relevo(mut p: Pintor, m: Mundo) needs { placa.Gl } {
-    let d: Vec<u8> = Vec.with_capacity(N * N * 2)
+    let d: Vec<u8> = Vec.with_capacity(N * N * 4)
     for j in 0..N {
         for i in 0..N {
             let k = m.h[j * N + i] * 50.0 + 0.5
@@ -341,17 +297,63 @@ pub fn Pintor.relevo(mut p: Pintor, m: Mundo) needs { placa.Gl } {
             let v = std.f32.max(0.0, if rua { k - 8.0 } else { k }).to_u32()
             d.push((v & 255).to_u8())
             d.push((v >> 8).to_u8())
+            // quanto o chão está acima da água do rio, em milímetros a partir de -4 m; longe do rio, 9 m
+            d.push(200)
+            d.push(50)
+        }
+    }
+    for q in 0..m.rio.len() / 3 {
+        let a = std.f32.round((m.rio[q * 3] - X0) / 4.0).to_i32()
+        let b = std.f32.round((m.rio[q * 3 + 1] - Z0) / 4.0).to_i32()
+        for v in b - 18..b + 19 {
+            for u in a - 18..a + 19 {
+                if u < 0 || v < 0 || u >= N.to_i32() || v >= N.to_i32() { continue }
+                let k = (v.to_u64() * N + u.to_u64()) * 4
+                if d[k + 2] != 200 || d[k + 3] != 50 { continue }
+                let e = (limita(m.h[k / 4] - m.agua(X0 + u.to_f32() * 4.0, Z0 + v.to_f32() * 4.0), -4.0, 8.9) + 4.0) * 1000.0
+                d[k + 2] = (e.to_u32() & 255).to_u8()
+                d[k + 3] = (e.to_u32() >> 8).to_u8()
+            }
         }
     }
     p.t_alt = placa.Gl.textura()
     placa.Gl.liga_tex(0, placa.T2, p.t_alt)
-    placa.Gl.guarda_2d(placa.T2, 1, placa.RG8, 2049, 2049)
+    placa.Gl.guarda_2d(placa.T2, 1, placa.RGBA8, 2049, 2049)
     placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
     placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)
-    placa.Gl.sobe_tex(placa.T2, 0, 0, 2049, 2049, placa.RG, d)
+    placa.Gl.sobe_tex(placa.T2, 0, 0, 2049, 2049, placa.RGBA, d)
 }
 
-pub fn Pintor.mata(mut p: Pintor, d: [u8]) needs { placa.Gl } {
+/// Para que lado o terreno pende, um ponto a cada 4 m.
+pub fn Pintor.inclinacoes(p: Pintor, m: Mundo) -> u32 needs { placa.Gl } {
+    let d: Vec<u8> = Vec.with_capacity(2048 * 2048 * 2)
+    for j in 0..2048u64 {
+        for i in 0..2048u64 {
+            let k = j * N + i
+            let a = (m.h[k] - m.h[k + 1] + m.h[k + N] - m.h[k + N + 1]) / 8.0
+            let b = (m.h[k] - m.h[k + N] + m.h[k + 1] - m.h[k + N + 1]) / 8.0
+            let l = 127.0f32 / std.f32.sqrt(a * a + 1.0 + b * b)
+            d.push((a * l + 128.0).to_u8())
+            d.push((b * l + 128.0).to_u8())
+        }
+    }
+    let t = textura_2d(placa.RG8, 2048, 2048, 12, placa.BORDA)
+    placa.Gl.sobe_tex(placa.T2, 0, 0, 2048, 2048, placa.RG, d)
+    placa.Gl.mips(placa.T2)
+    t
+}
+
+/// Mapa da mata; no quarto canal vai o quanto o lugar é cidade.
+pub fn Pintor.mata(mut p: Pintor, m: Mundo, mut d: Vec<u8>) needs { placa.Gl } {
+    for j in 0..1024u64 {
+        for i in 0..1024u64 {
+            let x = X0 + i.to_f32() * 8.0
+            let z = Z0 + j.to_f32() * 8.0
+            let t: u32 = 0
+            for (a, b) in [(0.0f32, 0.0f32), (70.0, 0.0), (-70.0, 0.0), (0.0, 70.0), (0.0, -70.0), (50.0, 50.0), (-50.0, 50.0), (50.0, -50.0), (-50.0, -50.0)] { if m.cidade(x + a, z + b) { t += 42 } }
+            d[(j * 1024 + i) * 4 + 3] = std.num.min(255u32, t).to_u8()
+        }
+    }
     p.t_mata = textura_2d(placa.RGBA8, 1024, 1024, 8, placa.BORDA)
     placa.Gl.sobe_tex(placa.T2, 0, 0, 1024, 1024, placa.RGBA, d)
     placa.Gl.mips(placa.T2)

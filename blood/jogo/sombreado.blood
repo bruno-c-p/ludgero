@@ -53,10 +53,11 @@ vec3 nevoa(vec3 c,vec3 P){vec3 v=P-uCam;float d=length(v);v/=d;float h=max(uCam.
 /// Materiais escaneados do jogo: cor e aspereza numa pilha, relevo e oclusão na outra.
 pub const MATERIAIS: str = r"
 uniform sampler2DArray uMatA,uMatB;
+const int TIRA[16]=int[16](8,10,24,0,23,30,11,27,14,15,16,21,1,13,25,26);
 const float ESC[16]=float[16](1.6,1.2,2.,2.4,1.4,6.,2.,2.4,1.5,2.4,2.5,1.4,1.92,2.4,1.2,1.3);
 const vec3 MED[16]=vec3[16](vec3(.195),vec3(.133,.144,.132),vec3(.153,.114,.076),vec3(.120,.110,.101),vec3(.127,.161,.034),vec3(.090,.102,.023),vec3(.687,.663,.641),vec3(.515,.519,.496),vec3(.363,.177,.116),vec3(.609,.616,.487),vec3(.311,.086,.027),vec3(.450,.384,.308),vec3(.140,.115,.089),vec3(.438,.268,.141),vec3(.200,.140,.087),vec3(.348,.294,.236));
 vec4 mA,mB;
-void le(int k,vec2 u){vec3 q=vec3(u/ESC[k],float(k));mA=texture(uMatA,q);mB=texture(uMatB,q);}
+void le(int k,vec2 u){vec3 q=vec3(u/ESC[k],float(TIRA[k]));mA=texture(uMatA,q);mB=texture(uMatB,q);}
 vec3 rel(int k){return mA.rgb/MED[k];}
 vec3 torto(vec3 N,vec3 P,vec2 u,vec2 d,float f){vec3 a=dFdx(P),b=dFdy(P);vec2 s=dFdx(u),t=dFdy(u);vec3 x=cross(b,N),y=cross(N,a),T=x*s.x+y*t.x,B=x*s.y+y*t.y;float i=1./sqrt(max(max(dot(T,T),dot(B,B)),1e-12));return normalize(N+(T*d.x+B*d.y)*i*f);}
 ";
@@ -271,21 +272,12 @@ void main(){vec2 g=vec2(vG.x,vG.y+.8);float t=vT,r=.25+.65*t,y=g.y-(.9*t*(1.-t)*
 ";
 
 /// Terreno: uma grade só, repetida em ladrilhos de tamanhos diferentes; a altura vem de uma textura.
+/// Terreno. Longe, onde as árvores já não aparecem, o chão da mata sobe até a altura das copas.
 pub const VS_CHAO: str = r"
-layout(location=0) in vec3 aP;layout(location=6) in vec4 aI;uniform highp sampler2D uAlt;out vec3 vP;out vec3 vN;
-float h(ivec2 p){p=clamp(p,ivec2(0),ivec2(2048));vec2 q=texelFetch(uAlt,p,0).rg*255.;return (q.x+q.y*256.)/50.;}
-void main(){float s=aI.z/32.;vec2 w=aI.xy+aP.xy*s;ivec2 k=ivec2(floor((w-vec2(-4296.,-3196.))/4.+.5));int e=max(1,int(s/4.));float y=h(k);vP=vec3(w.x,y-aP.z*s*.6,w.y);
- vN=normalize(vec3(h(k-ivec2(e,0))-h(k+ivec2(e,0)),8.*float(e),h(k-ivec2(0,e))-h(k+ivec2(0,e))));gl_Position=VP()*vec4(vP,1.);}
-";
-
-pub const FS_CHAO: str = r"
-in vec3 vP;in vec3 vN;uniform sampler2D uMata,uFoto;layout(location=0) out vec4 o;
-void main(){vec2 u=(vP.xz-vec2(-4296.,-3196.))/8192.;vec3 N=normalize(vN);float dist=distance(vP,uCam);vec4 m=texture(uMata,u);vec3 f=texture(uFoto,u).rgb;f*=f;
- vec4 nz=texture(uRuido,vP.xz*.013),n2=texture(uRuido,vP.xz*.17);
- le(4,vP.xz);vec3 g=mA.rgb;vec2 d=mB.xy*2.-1.;float ao=mB.b;le(5,vP.xz);vec3 p=mA.rgb*vec3(.86,1.02,.9);float k=smoothstep(.40,.62,nz.r*.7+n2.r*.3);vec3 c=mix(g*vec3(.72,.70,.62),p*.92,.15+.55*k*smoothstep(4.,40.,dist));d=mix(d,mB.xy*2.-1.,k);
- float t=smoothstep(.60,.72,n2.g*.5+nz.g*.5)*.22+smoothstep(.80,.62,N.y)*.8;le(2,vP.xz);c=mix(c,mA.rgb*1.1,clamp(t,0.,1.)*(1.-m.r));c=mix(c,vec3(.045,.050,.022)*(.6+.8*n2.r),smoothstep(.25,.7,m.r)*.85);
- vec3 lf=f*vec3(.62,.66,.5);c=mix(c*(.75+.5*nz.g),lf,smoothstep(120.,900.,dist)*.55);
- N=torto(N,vP,vP.xz,d,smoothstep(70.,10.,dist));o=vec4(nevoa(luz(vP,N,c,.96,0.,ao),vP),1.);}
+layout(location=0) in vec3 aP;layout(location=6) in vec4 aI;uniform highp sampler2D uAlt;uniform sampler2D uMata;out vec3 vP;out vec3 vN;out float vRio;
+vec2 h(ivec2 p){p=clamp(p,ivec2(0),ivec2(2048));vec4 q=texelFetch(uAlt,p,0)*255.;return vec2((q.x+q.y*256.)/50.,(q.z+q.w*256.)*.001-4.);}
+void main(){float s=aI.z/32.;vec2 w=aI.xy+aP.xy*s;ivec2 k=ivec2(floor((w-vec2(-4296.,-3196.))/4.+.5));int e=max(1,int(s/4.));vec2 y=h(k);vRio=y.y;float d=distance(w,uCam.xz),f=smoothstep(.15,.75,textureLod(uMata,(w-vec2(-4296.,-3196.))/8192.,2.5).r);vP=vec3(w.x,y.x-aP.z*s*.6+f*f*9.*smoothstep(1144.,1300.,d),w.y);
+ vN=normalize(vec3(h(k-ivec2(e,0)).x-h(k+ivec2(e,0)).x,8.*float(e),h(k-ivec2(0,e)).x-h(k+ivec2(0,e)).x));gl_Position=VP()*vec4(vP,1.);}
 ";
 
 /// Modelos com textura: árvore, planta, igreja, gente. `uJ`: corte da folha, vento, ganho de cor, luz própria.

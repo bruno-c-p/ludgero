@@ -86,10 +86,11 @@ pub fn Detalhe.finca(mut t: Detalhe, mut c: Cidade, mut b: Bosque, objetos: Mode
         c.paredes.poe(Solido { x: v[0], z: v[1], c: v[2], s: v[3], hx: v[4], hz: v[5], base: v[6], topo: v[7], r: v[8] })
     }
     for q in t.j.itens(t.j.em(0, "blocos")) {
+        let tipo = t.j.num(t.j.em(q, "k")).to_u64()
         let v = t.j.nums(t.j.em(q, "c"))
         let pc = Peca.vazia()
         pc.caixa = Caixa { x0: v[0], x1: v[1], y0: v[2], y1: v[3], z0: v[4], z1: v[5] }
-        t.blocos.push(Bloco3d { tipo: t.j.num(t.j.em(q, "k")).to_u64(), peca: pc, trecho: t.trecho(q) })
+        t.blocos.push(Bloco3d { tipo, peca: pc, trecho: t.trecho(q) })
     }
     for q in t.j.itens(t.j.em(0, "pecas")) {
         let v = t.abre(t.trecho(t.j.em(q, "lista")))

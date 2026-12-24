@@ -21,13 +21,15 @@ pub struct Mundo {
     /// quantos prédios em cada quadrado de 64 m
     pub casas: Vec<u8>
     pub pontes: Vec<Vao>
+    /// Quadrados de 16 m com rua ou calçada: tipo de cada metro e quanto o chão sobe além de SOBE. `calcado` é o arquivo, até `calca` ler.
+    pub calcado: Vec<u8>, sobra: Vec<u8>, qual_sobra: Vec<u16>
 }
 
 /// Um trecho de ponte: de (x0, z0, y0) a (x1, z1, y1), com meia largura `hw`.
 @derive(Copy)
 pub struct Vao { pub x0: f32, pub z0: f32, pub y0: f32, pub x1: f32, pub z1: f32, pub y1: f32, pub hw: f32 }
 
-pub fn Mundo.novo() -> Mundo { Mundo { h: [], ladrilhos: [], qual: [], mata: [], terra: [], rio: [], casas: Vec.filled(128 * 128, 0), pontes: [] } }
+pub fn Mundo.novo() -> Mundo { Mundo { h: [], ladrilhos: [], qual: [], mata: [], terra: [], rio: [], casas: Vec.filled(128 * 128, 0), pontes: [], calcado: [], sobra: [], qual_sobra: [] } }
 
 @inline
 pub fn limita(x: f32, a: f32, b: f32) -> f32 { if x < a { a } else if x > b { b } else { x } }
@@ -132,7 +134,47 @@ pub fn Mundo.piso(m: Mundo, x: f32, z: f32) -> u8 { m.piso_em(std.f32.floor(x - 
 
 /// Altura do que se pisa: terreno mais a espessura da rua ou da calçada.
 pub fn Mundo.chao(m: Mundo, x: f32, z: f32) -> f32 {
-    m.altura(x, z) + SOBE[std.num.min(m.piso(x, z).to_u64(), 8)]
+    let t = std.num.min(m.piso(x, z).to_u64(), 8)
+    m.altura(x, z) + SOBE[t] + (if t == 0 || t == 6 { 0.0f32 } else { m.saliencia(x, z) })
+}
+
+priv fn Mundo.sobra_em(m: Mundo, i: i32, j: i32) -> f32 {
+    if i < 0 || j < 0 || i > 8191 || j > 8191 || m.qual_sobra.len() == 0 { return 0.0 }
+    let q = m.qual_sobra[((j >> 4) * 512 + (i >> 4)).to_u64()].to_u64()
+    (m.sobra[q * 256 + ((j & 15) * 16 + (i & 15)).to_u64()].to_f32() - 128.0) / 400.0
+}
+
+/// Caimento da rua, ondulação, lombada, buraco, rampa de garagem: o que o chão tem além da espessura.
+pub fn Mundo.saliencia(m: Mundo, x: f32, z: f32) -> f32 {
+    let u = x - X0 - 0.5
+    let v = z - Z0 - 0.5
+    let i = std.f32.floor(u)
+    let j = std.f32.floor(v)
+    let a = u - i
+    let b = v - j
+    let p = i.to_i32()
+    let q = j.to_i32()
+    mistura(mistura(m.sobra_em(p, q), m.sobra_em(p + 1, q), a), mistura(m.sobra_em(p, q + 1), m.sobra_em(p + 1, q + 1), a), b)
+}
+
+/// Troca os quadrados calçados pelos do jogo, que já trazem a praça e as obras pintadas.
+pub fn Mundo.calca(mut m: Mundo, d: [u8]) {
+    let n = d.len() / 516
+    m.qual_sobra = Vec.filled(512 * 512, 0)
+    m.sobra = Vec.filled(256, 128)
+    for k in 0..n {
+        let onde = u32le(d, k * 4).to_u64()
+        let o = n * 4 + k * 512
+        let q = m.qual[onde].to_u64()
+        if q > 8 {
+            for i in 0..256u64 { m.ladrilhos[q * 256 + i] = d[o + i] }
+        } else {
+            m.qual[onde] = (m.ladrilhos.len() / 256).to_u16()
+            m.ladrilhos.push_bytes(d[o..o + 256])
+        }
+        m.qual_sobra[onde] = (m.sobra.len() / 256).to_u16()
+        m.sobra.push_bytes(d[o + 256..o + 512])
+    }
 }
 
 /// Altura do tabuleiro da ponte que passa aqui, até a altura `y`; -9999 quando não há.

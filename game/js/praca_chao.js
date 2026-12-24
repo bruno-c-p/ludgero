@@ -80,7 +80,7 @@ let CC = null; export function canteiroCentral() { // pontos do meio entre as du
 }
 // o mapa também traz uma tira de calçada ali, torta e mais estreita: a guia dela saía por dentro e ao lado da guia do canteiro
 export function noCanteiro(x, z) {
-  for (const c of canteiroCentral()) if (c.length > 2) for (let i = 0; i < c.length; i++) { const [a, b, g, w] = c[i], X = x - a, Z = z - b; if (X * X + Z * Z > 16) continue; const s = Math.sin(g), k = Math.cos(g), ponta = i === 0 || i === c.length - 1; if (Math.abs(X * s + Z * k) < (ponta ? .6 : 1.6) && Math.abs(X * k - Z * s) < w + .5) return true; }
+  for (const c of canteiroCentral()) if (c.length > 2) for (let i = 0; i < c.length; i++) { const [a, b, g, w] = c[i], X = x - a, Z = z - b; if (X * X + Z * Z > 16) continue; const s = Math.sin(g), k = Math.cos(g), e = Math.min(i, c.length - 1 - i); if (Math.abs(X * s + Z * k) < [.4, .9][e] || e > 1 && Math.abs(X * s + Z * k) < 1.6) if (Math.abs(X * k - Z * s) < (e ? e > 1 ? w + .5 : w * .9 + .3 : w * .45 + .1)) return true; /* a ponta afina, como na malha */ }
   return false;
 }
 // pontos do canteiro a menos de d metros, e onde (x, z) cai na largura dele: 0 numa guia, 1 na outra, -1 fora

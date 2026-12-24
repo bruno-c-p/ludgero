@@ -43,7 +43,7 @@ pub struct Gente {
     pub av: Vec<Avatar>
     pub passos: Vec<Passo>
     pub ciclos: Vec<Ciclo>
-    /// pose pronta de quem está na linha 0 (atleta.blood) e a raiz dela, quando `com_pronta`
+    /// pose pronta de quem vai ser gravado agora (atleta.blood) e a raiz dela, quando `com_pronta`
     pub pronta: Vec<f32>, pub pronta_r: [f32; 3], pub com_pronta: bool
     pub vao: u32
     /// a aparência de quem está em cada linha, para o que se desenha à parte: chapéu e óculos
@@ -342,7 +342,7 @@ pub fn Gente.posa(mut g: Gente, c: Corpo, lin: u64) {
     let w = suave(0.0, 1.0, c.mix)
     let a = g.qual(av, c.a)
     let b = g.qual(av, c.b)
-    let pronta = lin == 0 && g.com_pronta
+    let pronta = g.com_pronta
     if pronta {
         for i in 0..OSSOS * 4 { g.l[i] = g.pronta[i] }
         raiz = g.pronta_r
@@ -350,7 +350,7 @@ pub fn Gente.posa(mut g: Gente, c: Corpo, lin: u64) {
     }
     if w < 0.999 && !pronta { g.soma(a, c.ta, 1.0f32 - w, false, mut raiz, hq) }
     if w > 0.001 { g.soma(b, c.tb, w, false, mut raiz, hq) }
-    if c.fala > 0.01 {
+    if c.fala > 0.01 && !pronta {
         let k = g.qual(av, c.c)
         g.soma(k, c.tc, suave(0.0, 1.0, c.fala) * 0.9, true, mut raiz, hq)
     }

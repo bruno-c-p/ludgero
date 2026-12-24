@@ -327,6 +327,42 @@ pub fn Jogo.vive_eu(mut j: Jogo, inteiro: bool, dt: f32) {
     j.gente.com_pronta = true
 }
 
+/// Quem está perto do jogador tem o corpo inteiro, com peso e pé preso no chão, como ele. Quem está caído, sentado ou no soco fica com o simples.
+priv fn Jogo.vive_perto(mut j: Jogo, p: Alguem, dt: f32) {
+    if p.faz == .Caido || p.corpo.assento > 0.0 || p.corpo.tomba > 0.01 { return }
+    let k = NAO
+    for i in 0..j.povo.at.len() { if j.povo.at[i].id == p.id { k = i } }
+    if k == NAO {
+        k = j.povo.at.len()
+        let a = Atleta.novo(p.corpo.av)
+        a.s = p.s
+        a.assume(j.gente, p.corpo, p.sv)
+        j.povo.at.push(Inteiro { id: p.id, a, uso: 0 })
+    }
+    j.povo.at[k].uso = j.quadro
+    let aponta = p.solta == 3 || (p.mira && p.pm)
+    let faz: Estado_ = if p.solta == 2 { .Nada } else if p.solta == 1 { .Ar } else if aponta { .Mira } else if p.sv > 0.25 { .Anda } else if p.prosa { .Conversa } else { .Parado }
+    let o = Ato { faz, v: p.sv / p.s, pitch: p.aponta, soco: p.golpe, canhota: p.canhota, ocupada: p.corpo.fe > 0.1, solto: false, vez: p.vez }
+    j.cid.paredes.perto(p.x, p.z, 0.8, mut j.perto)
+    j.povo.at[k].a.vive(j.gente, j.m, j.cid.paredes, j.perto, Pessoa { x: p.x, y: p.y, z: p.z, yaw: p.yaw }, o, dt, mut j.vida.so)
+    for i in 0..OSSOS * 4 { j.gente.pronta[i] = j.povo.at[k].a.qf[i] }
+    j.gente.pronta_r = j.povo.at[k].a.rf
+    j.gente.com_pronta = true
+}
+
+/// Quem se afastou volta ao corpo simples, no mesmo passo.
+priv fn Jogo.larga_longe(mut j: Jogo) {
+    let k: u64 = 0
+    while k < j.povo.at.len() {
+        if j.povo.at[k].uso == j.quadro {
+            k += 1
+            continue
+        }
+        for i in 0..j.povo.l.len() { if j.povo.l[i].id == j.povo.at[k].id { j.povo.at[k].a.devolve(j.gente, mut j.povo.l[i].corpo) } }
+        let _ = try { j.povo.at.remove(k)? } catch { _ => break }
+    }
+}
+
 /// Calcula as poses deste quadro, sobe a tabela e separa os lotes.
 priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
     let dt = limita(j.tempo - j.posou, 0.0, 0.1)
@@ -340,6 +376,7 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
         let q = j.quedas.de(0)
         j.vive_eu(q == NAO, dt)
         if q == NAO { j.gente.posa(c, 0) } else { j.quedas.l[q].escreve(mut j.gente, c, 0) }
+        j.gente.com_pronta = false
         for v in [j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 1.0, 0.0, 0.0] { j.copias_gente.push(v) }
     } else {
         j.gente.com_pronta = false
@@ -366,11 +403,14 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
         let p = j.povo.l[i]
         let n: u64 = if p.dist < 22.0 { 1 } else if p.dist < 45.0 { 2 } else if p.dist < 80.0 { 4 } else { 8 }
         if q == NAO && (p.nova || ((j.quadro + p.lin) % n == 0 && p.visto)) {
-            j.gente.posa(p.corpo, p.lin)
+            if p.dist < 22.0 { j.vive_perto(p, dt) }
+            j.gente.posa(j.povo.l[i].corpo, p.lin)
+            j.gente.com_pronta = false
             j.povo.l[i].nova = false
         }
         if p.visto { todos.push((p.corpo.av, p.dist, [p.x, p.y, p.z, p.yaw, p.lin.to_f32(), p.s])) }
     }
+    j.larga_longe()
     for i in 0..j.carros.len() {
         let k = j.mots[i].pil
         if !k.tem { continue }

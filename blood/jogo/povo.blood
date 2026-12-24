@@ -47,6 +47,8 @@ pub struct Alguem {
     /// saúde; é policial; está com a arma apontada
     /// aparência; na sala, número da pessoa e quem a simula mais um (0 sou eu)
     pub semente: u32 = 1, pub nid: u64 = 0, pub longe: u32 = 0
+    /// está de prosa; para onde aponta a arma; amigo: segundos desde o último soco, com que mão, e se está no ar (1), nadando (2) ou apontando (3)
+    pub prosa: bool = false, pub aponta: f32 = 0.0, pub golpe: f32 = 9.0, pub canhota: bool = false, pub solta: u32 = 0
     pub vida: f32 = 60.0, pub pm: bool = false, pub mira: bool = false
     /// na sala: caída na tela de quem a simula, e o tombo já começou aqui
     pub caiu: bool = false
@@ -59,10 +61,15 @@ pub struct Povo {
     pub id: u32
     /// quando cada papel da praça pode voltar a ter alguém
     ate: Vec<f32>
+    /// corpo inteiro (atleta.blood) de quem está perto
+    pub at: Vec<Inteiro>
 }
 
+/// `soco`: segundos desde o último golpe; `pitch`: para onde aponta a arma. `uso`: último quadro em que apareceu.
+pub struct Inteiro { pub id: u32, pub a: Atleta, pub uso: u64 }
+
 pub fn Povo.novo() -> Povo {
-    let p = Povo { l: [], linhas: Vec.filled(LINHAS, false), id: 0, ate: Vec.filled(PAPEIS.len(), 0.0) }
+    let p = Povo { l: [], linhas: Vec.filled(LINHAS, false), id: 0, ate: Vec.filled(PAPEIS.len(), 0.0), at: [] }
     p.linhas[0] = true
     p
 }
@@ -608,12 +615,15 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         } else if p.sv > 0.05 { chao = j.m.pisa(p.x, p.z, p.y + 0.8) }
         p.y = chega(p.y, chao, 14.0, dt)
         if p.dist < 170.0 {
+            p.prosa = conversa
             if p.sv > 0.25 { p.corpo.passeia(j.gente, p.sv, dt) } else if conversa { p.corpo.conversa(j.gente, p.vez, j.tempo, dt, mut j.vida.so) } else { p.corpo.para(j.gente, dt, mut j.vida.so) }
             if p.pm {
                 p.mira = mira
                 // braço esticado, na altura do peito de quem está na mira
                 let s = limita((j.cam_alvo() - p.y - 1.4) / std.f32.max(p.dist, 2.0), -0.6, 0.6)
-                p.corpo.leva([-0.02, 1.38f32 + s * 0.46, 0.46], [-0.09, 1.42f32 + s * 0.52, 0.52], mira, mira, 0.0, if mira { 0.8 } else { 0.0 }, 10.0, dt)
+                p.aponta = s
+                let longe = mira && p.dist >= 22.0
+                p.corpo.leva([-0.02, 1.38f32 + s * 0.46, 0.46], [-0.09, 1.42f32 + s * 0.52, 0.52], longe, longe, 0.0, if mira { 0.8 } else { 0.0 }, 10.0, dt)
             }
             // quem está parado olha para o jogador que chega perto
             let a = volta(std.f32.atan2(0.0f32 - dx, 0.0f32 - dz) - p.yaw)

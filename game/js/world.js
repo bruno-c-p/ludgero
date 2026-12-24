@@ -123,7 +123,7 @@ vec3 gN,gT=vec3(0.),Dx,Dy; float ing=0.;
       float ey=texture2D(uCampo,q).r*12.-6.; bare=max(bare,smoothstep(1.7,.2,ey+(n3.r-.5)*2.4)*.85*step(.25,ur));
       float lodo=smoothstep(.95,.25,vRio+(n3.r-.5)*.9+(n1.g-.5)*.5); bare=max(bare,lodo); // barro na linha d'água
       float seco=smoothstep(.50,.68,n3.r*.55+n1.r*.5),trevo=smoothstep(.56,.66,n3.a*.6+n1.b*.42); // capim seco e trevo em manchas
-      vec3 gc=gr*3.1*mix(vec3(.21,.29,.085),mac*1.35,.55)*(.72+.52*n2.r); gc=mix(gc,a.rgb*mix(vec3(1.),b.rgb*4.2,.5)*vec3(.60,.74,.36)*(.58+.46*n2.r),town*.75); gc=mix(gc,gc*vec3(1.42,1.13,.80),seco*.62); gc=mix(gc,gc*vec3(.62,.86,.72),trevo*.75); gc=mix(vec3(dot(gc,vec3(.35,.5,.15))),gc,.74)*vec3(.98,.95,.82);
+      vec3 gc=gr*3.1*mix(vec3(.21,.29,.085),mac*1.35,.55)*(.72+.52*n2.r); gc=mix(gc,a.rgb*mix(vec3(1.),b.rgb*4.2,.5)*vec3(.60,.74,.36)*(.58+.46*n2.r),town*.75); ${toque ? '' : 'if(cd<160.){ vec4 tf=texture2D(uNoise,vWP.xz*.43+.11),tg=texture2D(uNoise,vWP.xz*.151+.7); float tu=tf.r*.55+tg.g*.45; gc*=mix(1.,mix(.52,1.42,smoothstep(.34,.66,tu)),(1.-smoothstep(60.,160.,cd))*.85); }'} gc=mix(gc,gc*vec3(1.42,1.13,.80),seco*.62); gc=mix(gc,gc*vec3(.62,.86,.72),trevo*.75); gc=mix(vec3(dot(gc,vec3(.35,.5,.15))),gc,.74)*vec3(.98,.95,.82);
       vec3 pst=mix(vec3(1.),vec3(1.05,.84,.66),cp); gc*=pst; // pasto: menos limão
       bare=clamp(bare-(pa-.35)*1.1*cp*bare*(1.-bare)*4.,0.,1.); // a touceira resiste onde a terra aparece
       bare=max(bare,seco*smoothstep(.50,.74,n3.r*.40+n3.a*.35+(1.-pa)*.38)*.42*(1.-town*.6)); vec3 di=vec3(.25,.185,.12)*.88; nD=vec3(0.); if(cd<220.&&bare>.02){ solo(24,1.); float dl=1.-smoothstep(150.,220.,cd); di=mix(di,rel(24)*vec3(.25,.185,.12)*mix(.6,1.,mB.b),dl); nD=gT*dl; } // a terra só é lida onde aparece

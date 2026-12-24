@@ -69,18 +69,6 @@ def simples(c, h, cob, cor, inc=1.4, b=.5, vs=(), janc=0xd4d6d6, mt='telha'): # 
         else: duas_aguas(p, 0, L, -D, 0, h + .05, inc, b, cor, mt=mt, parede_=c, frente=int(cob == 'f'))
         solido(p, 0, L, -D, 0, -1, h)
     return f
-def carro(p, x, z, r, c): # carro parado, sem marca e sem placa (de q_wessler, reduzido)
-    def f():
-        T = [(-2.0, .35), (-2.05, .75), (-1.85, .95), (-1.2, 1.0), (-.65, 1.42), (.75, 1.45), (1.35, 1.02), (1.95, .9), (2.05, .6), (2.0, .35)]
-        with p.em(mv(0, 0, 0)): bloco3(p, T, -.8, .8, 'alu', c); p.mat('vidro', 0xffffff, 41.5, 2, .5)
-        for s in (1, -1):
-            q = [(-1.05, 1.02), (1.15, 1.02), (.68, 1.38), (-.6, 1.36)]; poli(p, q, s * .81, 'vidro', 0xffffff, s, 41.5, 2, .5)
-            for a in (-1.25, 1.25):
-                p.mat('borracha', 0x1c1d1f); p.tubo([(a, .31, s * .6), (a, .31, s * .83)], .31, 12, 0, 1); p.mat('zinco', 0xa9acae); p.tubo([(a, .31, s * .8), (a, .31, s * .84)], .17, 8, 0, 1)
-        for a, e in ((2.0, 2.1), (-2.12, -2.0)): fx(p, 0x26282a, a, e, .33, .55, -.76, .76, t='') # para-choques, grade, faróis e lanternas
-        fx(p, 0x26282a, 2.0, 2.065, .62, .76, -.4, .4, t=''); [(fx(p, 0xdadcdb, 1.97, 2.05, .66, .82, z_ - .15, z_ + .15, t=''), fx(p, 0x8c2f28, -2.07, -1.95, .72, .9, z_ - .12, z_ + .12, t='')) for z_ in (-.6, .6)]
-        p.mat('vidro', 0xffffff, 41.5, 1.5, .5); p.quad((.8, 1.41, .7), (1.32, 1.05, .74), (1.32, 1.05, -.74), (.8, 1.41, -.7)); p.quad((-1.17, 1.03, .74), (-.69, 1.4, .7), (-.69, 1.4, -.7), (-1.17, 1.03, -.74))
-    p.peca(('carro', c), x, .06, z, f, mv(0, 0, 0, r)); a, b = (2.0, .85) if abs(math.cos(r)) > .7 else (.85, 2.0); solido(p, x - a, x + a, z - b, z + b, -1, 1.4)
 def monte(p, x, z, rx, rz, h, c, sem=1): # monte de areia ou terra
     g = np.random.default_rng(sem); n, m = 13, 6; f = np.linspace(0, 2 * math.pi, n); t = np.linspace(0, 1, m); k = g.uniform(.85, 1.1, (n, m)); k[-1] = k[0]; p.mat('concreto', c); p.fita(np.array([[(x + math.cos(a) * rx * k[i, j] * (1 - q), h * math.sin(q * 1.57) ** 1.3 - .06, z - math.sin(a) * rz * k[i, j] * (1 - q)) for j, q in enumerate(t)] for i, a in enumerate(f)]), f, t); solido(p, x - rx * .5, x + rx * .5, z - rz * .5, z + rz * .5, -1, h * .7)
 def calcada(nome, lado, s0, s1, cor, mt='concreto', verm=0, larg=1.95, y=.178):
@@ -259,7 +247,7 @@ def frenteamarela(p): # mureta cinza-azulada com gradil bege, dois buxos em bola
     for x in (k - .1, L - .1): p.mat('reboco', c); p.cx(x - .12, x + .12, -.5, 1.6, -.25, .02, 0, 'b'); solido(p, x - .12, x + .12, -.25, .02, -1, 1.6)
     murolado(p, .0, -.2, -9, 1.2, c); tapete(p, 0, L, -7, -.1, 'concreto', 0xa9a195, .05, 2.5); tapete(p, .3, k - 1.6, -1.6, -.3, 'grama', 0xffffff, .07, 2.5); bolota(p, 2.0, -2.6, .75); bolota(p, 6.0, -2.6, .7); [planta(p, 'hortensia', x, -.9, .8) for x in (1, 3.6, 5)]
 def baldio(p): # chão batido usado de estacionamento; x = 172 - s
-    L = p.L; tapete(p, 0, L, -26, 1.6, 'concreto', 0xa38b69, .05, 3); tapete(p, L - 1.8, L, -25, -.5, 'grama', 0xffffff, .07, 3); [carro(p, *q) for q in ((5.0, -6, 1.45, 0xb9bcbd), (8.4, -6.4, 1.6, 0x5a3a38), (15.2, -9.5, 1.5, 0x3e4349))]; g = np.random.default_rng(2)
+    L = p.L; tapete(p, 0, L, -26, 1.6, 'concreto', 0xa38b69, .05, 3); tapete(p, L - 1.8, L, -25, -.5, 'grama', 0xffffff, .07, 3); g = np.random.default_rng(2)
     for i in range(20): planta(p, 'tufo', float(g.uniform(.3, L - .3)), float(g.uniform(-25.5, -21)) if i % 3 else float(g.uniform(-12, -1)) * 0 - 24, round(float(g.uniform(.6, 1.1)), 2))
     [p.peca(('mou',), x, 0, -26, lambda: (p.mat('madeira', 0x8d7f6a), p.cx(-.06, .06, -.3, 1.2, -.06, .06, 0, 'b'))) for x in np.arange(.3, L, 2.4)]; p.mat('zinco', 0x8a8c88); [p.cx(.3, L, y, y + .015, -26.01, -25.99, 0, 'ed') for y in (.4, .75, 1.1)]; solido(p, 0, L, -26.1, -25.9, -1, 1.1)
 # ---------- d6 e d7 ----------

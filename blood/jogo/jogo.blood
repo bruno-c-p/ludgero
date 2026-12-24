@@ -31,7 +31,16 @@ pub const ARMA: u64 = 13
 pub const DRONE: u64 = 14
 pub const DESCE: u64 = 15
 pub const CAMERA: u64 = 16
-const TECLAS: u64 = 20
+pub const FALA_: u64 = 17
+pub const DEVAGAR_: u64 = 18
+pub const MAO_LIVRE: u64 = 19
+pub const PISTOLA: u64 = 20
+const TECLAS: u64 = 24
+
+/// Em que ponto está quem joga: na capa, com a câmera em volta da Matriz; jogando; ou com o jogo pausado.
+const NA_CAPA: u32 = 0
+const JOGANDO: u32 = 1
+const PARADO_: u32 = 2
 /// Os arquivos sem os quais o jogo não abre, na ordem em que são abertos; os grandes ficam por último. A rede entrega em
 /// qualquer ordem: quem chega antes da vez espera. Só depois de todos, dos veículos do elenco e das fotos o mundo é montado.
 const ABERTURA: [(u32, str); 20] = [
@@ -52,7 +61,9 @@ pub struct Jogo {
     junta: Vec<Junta>
     modelos: Vec<Modelo>, frota: Vec<Carro>, de_perto: Vec<Carro>, capacete: Peca, miudos: Carro, relogio: u32
     /// câmera na cabeça de quem dirige; para onde o carro apontava no quadro passado; cabeça empurrada pela força; ponteiros
-    pub dentro: bool, olhava: f32, cabeca: [f32; 3], cabeca_v: [f32; 3], vf_antes: f32, pub ponteiros: [f32; 4], nave: (u32, u32), montes: (u32, u32), capim: Capim, pub beira: Beira, pub pombos: Pombos, pub turnos: Turnos, tem: Vec<bool>, gente: Gente, povo: Povo, corpo: Corpo, copias_gente: Vec<f32>, buf_gente: u32, lotes_gente: Vec<LoteGente>
+    /// a pé: 0 perto, 1 longe, 2 nos olhos; no veículo: 0 perto, 1 longe, 2 capô (ou capacete), 3 dentro
+    modo: u32, modo_carro: u32, largura: f32, pub estado: u32, gira_menu: f32, pub some_eu: bool
+    olhava: f32, cabeca: [f32; 3], cabeca_v: [f32; 3], vf_antes: f32, pub ponteiros: [f32; 4], nave: (u32, u32), montes: (u32, u32), capim: Capim, pub beira: Beira, pub pombos: Pombos, pub turnos: Turnos, tem: Vec<bool>, gente: Gente, povo: Povo, corpo: Corpo, copias_gente: Vec<f32>, buf_gente: u32, lotes_gente: Vec<LoteGente>
     fase: u32, abertos: u64, escala: f32, pronto: bool
     /// quadros desenhados por trás do aviso de abertura: a placa termina de montar cada shader na primeira vez que ele desenha
     aquece: u32
@@ -77,8 +88,8 @@ pub struct Jogo {
     ecos: Vec<f32>, relato: Vec<f32>
     /// ponto marcado no mapa, caminho até ele e quando refazer a conta
     pub destino: [f32; 2], pub tem_destino: bool, pub caminho: Vec<f32>, refaz: f32, mandar: bool, passada: f32, sino: u32, numero_carro: u32
-    /// quanto da esquerda da tela o recorte do celular come, em pontos
-    borda: f32
+    /// onde fica o mapinha: canto de baixo à esquerda, largura e altura, em pontos; sem largura ele não aparece
+    pub mapinha: [f32; 4]
     lamp_x: f32, lamp_z: f32
     luzes: Vec<f32>, luzes_praca: Vec<f32>
     tabela: Vec<f32>
@@ -92,11 +103,11 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
     let j = Jogo {
         m: Mundo.novo(), ruas: Ruas.vazia(), cid: Cidade.nova(), bosque: Bosque.novo(), alto_jeriva: 1.0,
         mundo_json: Json { texto: [], nos: [] }, roads: [], surf: [], lista: [], mascara: [], altura_: [],
-        p: Pintor.novo(), junta: [], modelos: [], frota: [], de_perto: [], capacete: Peca.vazia(), miudos: Carro.vazio(), relogio: 0, dentro: false, olhava: 9.0, cabeca: [0.0f32; 3], cabeca_v: [0.0f32; 3], vf_antes: 0.0, ponteiros: [0.0f32; 4], nave: (0, 0), pol: Policia.nova(), sala: Sala.nova(), av: 6, drone: Drone {}, bateu_crime: -9.0, tem: Vec.filled(VEICULOS, false), gente: Gente.nova(), povo: Povo.novo(), corpo: Corpo {}, copias_gente: [], buf_gente: placa.Gl.buffer(), lotes_gente: [],
+        p: Pintor.novo(), junta: [], modelos: [], frota: [], de_perto: [], capacete: Peca.vazia(), miudos: Carro.vazio(), relogio: 0, modo: 0, modo_carro: 0, largura: 1.6, estado: JOGANDO, gira_menu: 0.0, some_eu: false, olhava: 9.0, cabeca: [0.0f32; 3], cabeca_v: [0.0f32; 3], vf_antes: 0.0, ponteiros: [0.0f32; 4], nave: (0, 0), pol: Policia.nova(), sala: Sala.nova(), av: 6, drone: Drone {}, bateu_crime: -9.0, tem: Vec.filled(VEICULOS, false), gente: Gente.nova(), povo: Povo.novo(), corpo: Corpo {}, copias_gente: [], buf_gente: placa.Gl.buffer(), lotes_gente: [],
          fase: 0, abertos: 0, escala: 1.0, pronto: false, aquece: 6,
         chegadas: [], obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), montes: (0u32, 0u32), capim: Capim.novo(), beira: Beira.nova(), pombos: Pombos.novos(), turnos: Turnos.novo(), det: Detalhe.novo(), tons: Tons.novos(), noite: Noite.nova(), piso: Piso.novo(),
         e: Entrada { teclas: Vec.filled(TECLAS, false) }, quedas: Quedas.novas(), eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, dirige: .None, carona: .None, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
-        cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, hora: 16.4, tempo: 0.0, posou: 0.0, foco: 0.0, quadro: 0, farol: false, tranco: 0.0, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], borda: 0.0, destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
+        cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, hora: 16.4, tempo: 0.0, posou: 0.0, foco: 0.0, quadro: 0, farol: false, tranco: 0.0, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], mapinha: [0.0f32; 4], destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
         lamp_x: 1.0e9, lamp_z: 0.0, luzes: [], luzes_praca: [], tabela: Vec.filled(240, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), chao_n: [], chao_buf: placa.Gl.buffer(),
         chamadas: 0, tris: 0,
     }
@@ -153,7 +164,7 @@ pub fn anda(h: u64, x: f32, z: f32) {
 pub fn olha(h: u64, dx: f32, dy: f32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
         j.e.yaw = volta(j.e.yaw - dx)
-        j.e.pitch = limita(j.e.pitch - dy, -1.2, 0.7)
+        j.e.pitch = limita(j.e.pitch - dy, -1.25, 1.1)
         j.e.parado = 0.0
     }
 }
@@ -185,7 +196,7 @@ pub fn qualidade(h: u64, q: u32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.vi
 pub fn encolhe(h: u64, e: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.escala = limita(e, 0.1, 1.0) } }
 
 @export("jogo_aproxima")
-pub fn aproxima(h: u64, d: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.dist = limita(j.dist * (1.0f32 + d), 3.0, 14.0) } }
+pub fn aproxima(h: u64, d: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.dist = limita(j.dist * std.f32.exp(d), 2.6, 9.0) } }
 
 /// Leva o jogador para um lugar, olhando para `yaw`, numa hora do dia (para as medições).
 @export("jogo_vai")
@@ -432,12 +443,24 @@ priv fn aperta(mut j: Jogo, k: u64, sim: bool) {
         j.tempo_.alvo = if j.tempo_.alvo > 0.1 { 0.0 } else { 1.0 }
         j.tempo_.troca = 300.0
     }
-    if k == ARMA && j.em() == .None && !j.drone.voando() { j.pol.arma = !j.pol.arma }
+    if j.em() == .None && !j.drone.voando() {
+        if k == ARMA { j.pol.arma = !j.pol.arma }
+        if k == MAO_LIVRE { j.pol.arma = false }
+        if k == PISTOLA { j.pol.arma = true }
+        if k == FALA_ { j.cumprimenta() }
+    }
     if k == DRONE { j.aperta_drone() }
     if k == CAMERA {
-        if j.drone.voando() { j.drone.lente = !j.drone.lente } else if j.em() != .None {
-            j.dentro = !j.dentro
-            j.olhava = 9.0
+        if j.drone.voando() { j.drone.lente = !j.drone.lente } else {
+            match j.em() {
+                .Some(c) => {
+                    let n: u32 = if FROTA[j.carros[c].tipo].moto { 3 } else { 4 }
+                    j.modo_carro = (std.num.min(j.modo_carro, n - 1) + 1) % n
+                    j.e.yaw = j.carros[c].yaw
+                    j.olhava = 9.0
+                }
+                .None => j.modo = (j.modo + 1) % 3
+            }
         }
     }
     if k != ENTRA || j.caido > 0.0 || j.pol.fim > 0.0 || j.drone.voando() { return }
@@ -471,7 +494,7 @@ priv fn aperta(mut j: Jogo, k: u64, sim: bool) {
                 return
             }
             let q = j.carro_perto()
-            if q != NAO { j.dirige = .Some(q) } else { j.cumprimenta() }
+            if q != NAO { j.dirige = .Some(q) }
             match j.dirige {
                 .Some(c) => {
                     let v = j.carros[c]
@@ -780,7 +803,7 @@ priv fn Jogo.detalha_motos(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     let (x, _, z) = j.onde_esta()
     for k in 0..VEICULOS {
         // de carro só vem o interior, e só com a câmera lá dentro
-        let d: f32 = if !FROTA[k].moto && j.dentro && j.tipo_dirigido() == k { 0.0 } else { 999.0 }
+        let d: f32 = if !FROTA[k].moto && j.modo_carro == 3 && j.tipo_dirigido() == k { 0.0 } else { 999.0 }
         if FROTA[k].moto { for v in j.carros { if v.tipo == k { d = std.f32.min(d, hip(v.x - x, v.z - z)) } } }
         if d < 24.0 && !j.de_perto[k].pedido {
             j.de_perto[k].pedido = true
@@ -1070,6 +1093,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         j.fase = 3
         return
     }
+    j.largura = w.to_f32() / std.f32.max(1.0, h.to_f32())
     // o semáforo segue o relógio do mundo, igual para todos
     let agora = placa.Pagina.data()
     j.sinal = (agora - std.f64.floor(agora / 46.0) * 46.0).to_f32()
@@ -1082,7 +1106,8 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         povoa(mut j, false, Ceu.as(j.hora, 0.0).noite)
     }
     j.sala.agora = placa.Pagina.agora()
-    mexe(mut j, dt)
+    // com o jogo pausado o mundo para, menos numa sala com amigos
+    if j.estado != PARADO_ || j.sala.on { mexe(mut j, dt) }
     let (x, z) = j.foco()
     traz(mut j)
     if j.quadro % 12 == 0 {
@@ -1123,7 +1148,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         j.aquece -= 1
         if j.aquece == 0 { placa.Pagina.texto(0, "") }
     }
-    painel(j)
+    painel(mut j)
     j.traca_carta(x, z)
     j.relata()
     j.despacha()
@@ -1141,55 +1166,58 @@ priv fn Jogo.elenco_aqui(j: Jogo) -> bool {
     true
 }
 
-/// Procurado, saúde, recado, arma e drone. Os números a partir de 40 viram marcas na página; os de 60, medidas.
-priv fn painel_da_rua(j: Jogo) needs { placa.Pagina } {
+/// O que a tela do jogo mostra, na ordem que game/blood/painel.js lê. Quem escreve na página é ele, com a mesma folha de estilo e os mesmos lugares do
+/// jogo em JavaScript; aqui só saem os números e as frases.
+priv fn painel(mut j: Jogo) needs { placa.Pagina } {
+    if j.quadro % 2 != 0 { return }
     let l = j.pol
-    placa.Pagina.texto(40, "${l.estrelas}")
-    placa.Pagina.texto(41, if l.fim > 0.0 && l.fim < 1.2 { "1" } else { "0" })
-    placa.Pagina.texto(42, if l.foge { "1" } else { "0" })
-    placa.Pagina.texto(43, if j.drone.est == .Voando { if j.drone.filma() { "2" } else { "1" } } else { "0" })
-    placa.Pagina.texto(44, if j.apontando() { "1" } else { "0" })
-    placa.Pagina.texto(45, if j.drone.voando() { "voo" } else if j.em() == .None { if l.arma { "arma" } else { "pe" } } else if j.carona != .None { "carona" } else if j.montado() { "moto" } else { "carro" })
-    placa.Pagina.texto(60, "${l.vida.to_u32()}")
-    placa.Pagina.texto(61, "${(l.dor * 100.0).to_u32()}")
-    placa.Pagina.texto(10, if l.aviso_t > 0.0 { l.aviso.clone() } else { "" })
-    placa.Pagina.texto(11, if l.fim > 0.0 { if l.motivo == PRESO { "PRESO" } else { "SE LASCOU" } } else { "" })
-    placa.Pagina.texto(12, if l.arma && j.em() == .None { "${l.balas}" } else { "" })
-    if j.drone.est == .Voando {
-        let d = j.drone
-        placa.Pagina.texto(13, "${std.f32.max(0.0, d.y - j.m.altura(d.x, d.z)).to_u32()} m")
-        placa.Pagina.texto(14, if d.fraco { "Sinal fraco: não vai mais longe" } else { "${j.longe_do_drone().to_u32()} m de ti · ${(std.f32.sqrt(d.vx * d.vx + d.vy * d.vy + d.vz * d.vz) * 3.6).to_u32()} km/h" })
-    } else {
-        placa.Pagina.texto(13, "")
-        placa.Pagina.texto(14, "")
-    }
-}
-
-priv fn painel(j: Jogo) needs { placa.Pagina } {
-    if j.quadro % 3 == 0 { painel_da_rua(j) }
-    if j.quadro % 6 != 0 { return }
+    let dr = j.drone
+    let dentro = j.la_dentro()
+    let q: Vec<f32> = [
+        l.vida, l.estrelas.to_f32(), if l.foge { 1.0 } else { 0.0 }, if l.arma && j.em() == .None { 1.0 } else { 0.0 }, l.balas.to_f32(),
+        if j.dirige != .None { 1.0 } else if j.carona != .None { 2.0 } else { 0.0 },
+    ]
+    let frase = ""
     match j.em() {
         .Some(c) => {
-            placa.Pagina.texto(1, "${(j.carros[c].rapidez() * 3.6).to_u32()}")
-            placa.Pagina.texto(2, if j.carona != .None { "E desce · C câmera · M mapa · T passa uma hora · R chuva" } else if FROTA[j.carros[c].tipo].moto { "W A S D dirige · Shift empina · Espaço freio de mão · C câmera · E sai · F farol" } else { "W A S D dirige · Espaço freio de mão · C câmera · M mapa · E sai · F farol · T passa uma hora · R chuva" })
+            let v = j.carros[c]
+            let f = FROTA[v.tipo]
+            for x in [v.vf * 3.6, v.marcha.to_f32(), limita(v.gira_motor(), 0.0, 1.0), v.dano, if v.tipo >= BICIS { 1.0 } else if f.pedala { 2.0 } else if f.eletrica { 4.0 } else { 0.0 }, if f.moto { 1.0 } else { 0.0 }, if dentro { if f.moto { 2.0 } else { 1.0 } } else { 0.0 }, if dentro && !f.moto && f.relogio > 0.0 { 1.0 } else { 0.0 }] { q.push(x) }
         }
         .None => {
-            placa.Pagina.texto(1, "")
-            let qual = j.carro_perto()
+            for _ in 0..8u64 { q.push(0.0) }
             let (amigo, _) = j.carona_perto()
-            // no celular, o que o botão de entrar vai fazer
-            placa.Pagina.texto(15, if amigo != NAO { "Carona" } else if qual == NAO { "Falar" } else if FROTA[j.carros[qual].tipo].moto { "Subir" } else { "Entrar" })
-            placa.Pagina.texto(2, if j.drone.voando() { "W A S D voa · Espaço sobe · Q desce · Shift mais rápido · C câmera · Z chama de volta" } else if j.pol.arma { "Botão direito aponta · clique atira · Q guarda a arma" } else if amigo != NAO { "E pega carona no ${TITULOS[j.carros[amigo].tipo]}" } else if qual != NAO { "E ${if FROTA[j.carros[qual].tipo].moto { "sobe:" } else { "entra no" }} ${TITULOS[j.carros[qual].tipo]}" } else { "W A S D anda · Shift corre · Espaço pula · clique soca · Q arma · Z drone · T passa uma hora · R chuva" })
+            let qual = j.carro_perto()
+            if dr.voando() || l.fim > 0.0 || j.caido > 0.0 || j.estado != JOGANDO {} else if amigo != NAO { frase = "F: pegar carona com @${j.carros[amigo].longe}" } else if qual != NAO {
+                let v = j.carros[qual]
+                frase = "F: ${if v.dono == .Transito || v.dono == .Morador || v.dono == .Policia { "roubar" } else { "entrar" }} (${TITULOS[v.tipo]})"
+            }
         }
     }
-    let hh = j.hora.to_u32()
-    let mm = ((j.hora - hh.to_f32()) * 60.0).to_u32()
+    let etapa: f32 = if l.fim <= 0.0 { 0.0 } else if l.fim < 1.2 { 2.0 } else { 1.0 }
+    for x in [
+        if j.apontando() { 1.0f32 } else { 0.0f32 }, if dr.est == .Voando { 1.0 } else { 0.0 }, if dr.filma() { 1.0 } else { 0.0 }, std.f32.max(0.0, dr.y - j.m.altura(dr.x, dr.z)), j.longe_do_drone(),
+        std.f32.sqrt(dr.vx * dr.vx + dr.vy * dr.vy + dr.vz * dr.vz) * 3.6, if dr.fraco { 1.0 } else { 0.0 }, dr.t, etapa, if l.motivo == PRESO { 1.0 } else { 0.0 }, l.dor, j.hora,
+    ] { q.push(x) }
+    placa.Pagina.relato(4, q)
+    placa.Pagina.texto(2, frase)
+    match j.em() {
+        .Some(c) => {
+            placa.Pagina.texto(7, "${TITULOS[j.carros[c].tipo]}|${if FROTA[j.carros[c].tipo].moto && j.dirige != .None { "1" } else { "0" }}")
+            // o número do quadro vai junto para dois graus iguais serem dois recados
+            if j.carros[c].pousou > 0.0 {
+                placa.Pagina.texto(8, "${j.carros[c].pousou}|${j.quadro}")
+                j.carros[c].pousou = 0.0
+            }
+        }
+        .None => placa.Pagina.texto(7, "")
+    }
+    placa.Pagina.texto(10, if l.aviso_t > 0.0 { l.aviso.clone() } else { "" })
     if j.quadro % 36 == 0 {
         let (rua, zona) = j.onde_e()
         placa.Pagina.texto(5, rua)
         placa.Pagina.texto(6, zona)
     }
-    placa.Pagina.texto(3, "$hh:${if mm < 10 { "0" } else { "" }}$mm")
 }
 
 priv fn mexe(mut j: Jogo, dt: f32) {
@@ -1208,7 +1236,9 @@ priv fn mexe(mut j: Jogo, dt: f32) {
     let mz = limita((if t[FRENTE] { 1.0f32 } else { 0.0f32 }) - (if t[TRAS_] { 1.0f32 } else { 0.0f32 }) + j.e.mz, -1.0, 1.0)
     let corre = t[CORRE] || hip(j.e.mx, j.e.mz) > 0.92
     let pula = t[PULA]
-    if j.pol.fim > 0.0 {
+    // de menu aberto ninguém comanda nem apanha
+    if j.estado != JOGANDO { j.pol.preso = 0.0 }
+    if j.pol.fim > 0.0 || j.estado != JOGANDO {
         mx = 0.0
         mz = 0.0
         pula = j.em() != .None
@@ -1245,7 +1275,7 @@ priv fn mexe(mut j: Jogo, dt: f32) {
             if j.pol.fim > 0.0 && j.pol.motivo == LASCOU && j.quedas.de(0) == NAO { j.tomba_eu(Tombo { v: [j.eu.vx, 0.0, j.eu.vz] }) }
             // com o corpo mole quem move é queda.blood
             let mole = j.quedas.de(0) != NAO
-            if !mole { j.eu.anda(j.m, j.cid.paredes, j.carros, wx / l, wz / l, corre && !j.apontando(), pula, dt, mut j.perto) }
+            if !mole { j.eu.anda(j.m, j.cid.paredes, j.carros, wx / l, wz / l, if j.apontando() { 1.9 } else if j.e.teclas[DEVAGAR_] { 1.5 } else if corre { 7.4 } else { 3.1 }, pula, dt, mut j.perto) }
             if !mole && (j.apontando() || (j.pol.arma && j.pol.tiro < 0.6)) { j.eu.yaw = j.e.yaw }
             let v = hip(j.eu.vx, j.eu.vz)
             let pisou = caindo < -0.5 && !j.eu.no_ar && !mole
@@ -1292,11 +1322,12 @@ priv fn mexe(mut j: Jogo, dt: f32) {
     }
     j.anda_sala(dt)
     j.guia_ate(dt)
-    camera(mut j, dt)
+    j.some_eu = false
+    if j.estado == NA_CAPA { gira_na_capa(mut j, dt) } else { camera(mut j, dt) }
 }
 
 /// Com a arma na mão e o botão de apontar apertado.
-pub fn Jogo.apontando(j: Jogo) -> bool { j.pol.arma && j.e.teclas[MIRA] && j.em() == .None && !j.drone.voando() && j.pol.fim <= 0.0 }
+pub fn Jogo.apontando(j: Jogo) -> bool { j.pol.arma && (j.e.teclas[MIRA] || j.modo == 2) && j.em() == .None && !j.drone.voando() && j.pol.fim <= 0.0 }
 
 /// Refaz o caminho até o ponto marcado a cada segundo e pouco; chegando perto, ele some.
 priv fn Jogo.guia_ate(mut j: Jogo, dt: f32) {
@@ -1315,8 +1346,101 @@ priv fn Jogo.guia_ate(mut j: Jogo, dt: f32) {
     for v in j.ruas.rota(x, z, j.destino[0], j.destino[1]) { j.caminho.push(v) }
 }
 
-@export("jogo_borda")
-pub fn borda(h: u64, px: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.borda = px } }
+@export("jogo_mapinha")
+pub fn onde_o_mapinha(h: u64, x: f32, y: f32, w: f32, a: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.mapinha = [x, y, w, a] } }
+
+/// Capa, jogando ou pausa. Ao sair da capa a câmera começa atrás do jogador, olhando para a Matriz.
+@export("jogo_estado")
+pub fn muda_estado(h: u64, k: u32) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        if j.estado == NA_CAPA && k == JOGANDO {
+            j.eu.yaw = std.f32.atan2(13.6f32 - j.eu.x, -3.1f32 - j.eu.z)
+            j.e.yaw = j.eu.yaw
+            j.e.pitch = -0.12
+            j.dist = 5.0
+            j.fov = 62.0
+        }
+        j.estado = k
+        for i in 0..TECLAS { j.e.teclas[i] = false }
+        j.e.mx = 0.0
+        j.e.mz = 0.0
+    }
+}
+
+/// Muda o tempo e a hora, como as palavras digitadas CHUVA, SOL e NOITE. Número negativo deixa como está.
+@export("jogo_tempo")
+pub fn muda_tempo(h: u64, chuva: f32, hora: f32) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        if chuva >= 0.0 { j.tempo_.alvo = chuva }
+        if hora >= 0.0 { j.hora = hora }
+    }
+}
+
+/// SANTO: a polícia esquece.
+@export("jogo_perdoa")
+pub fn perdoa(h: u64) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        j.pol.estrelas = 0
+        j.pol.calor = 0.0
+    }
+}
+
+/// Faz aparecer um veículo na frente da câmera. Devolve falso enquanto o modelo dele não chegou.
+@export("jogo_surge")
+pub fn surge(h: u64, tipo: u32) -> u32 needs { placa.Pagina } {
+    std.hot.with_box_mut<Jogo, u32>(h) { j =>
+        let k = std.num.min(tipo.to_u64(), VEICULOS - 1)
+        j.pede_carro(k)
+        if j.tem[k] {
+            let (x, _, z) = j.onde_esta()
+            let (s, c) = std.f32.sin_cos(j.e.yaw)
+            let v = Carrinho { x: x + s * 6.0, z: z + c * 6.0, yaw: j.e.yaw + 1.57, mao: true, tipo: k, cor: cor_nova(k, j.carros, mut j.vida.so), dono: .Ninguem }
+            v.assenta(j.m, j.cid.paredes)
+            j.entra_carro(v, Motorista {})
+            1
+        } else { 0 }
+    }
+}
+
+/// Vai direto para o ponto marcado no mapa, a uns 5 m dele, olhando para ele.
+@export("jogo_ir")
+pub fn vai_direto(h: u64) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        if j.tem_destino {
+            let mx = j.destino[0]
+            let mz = j.destino[1]
+            j.tem_destino = false
+            j.mandar = true
+            j.caminho.clear()
+            if j.carona != .None { j.desce_carona() }
+            match j.dirige {
+                .Some(c) => {
+                    j.carros[c].dono = .Ninguem
+                    j.carros[c].vx = 0.0
+                    j.carros[c].vz = 0.0
+                }
+                .None => {}
+            }
+            j.dirige = .None
+            let a = std.f32.atan2(0.0f32 - mx, 0.0f32 - mz)
+            let x = mx + std.f32.sin(a) * 5.0
+            let z = mz + std.f32.cos(a) * 5.0
+            let y = j.m.altura(x, z)
+            j.cid.paredes.perto(x, z, 3.0, mut j.perto)
+            if j.cid.paredes.ocupa(j.perto, x, z, 0.4, y + 0.4, y + 1.6) {
+                x = mx + 2.5
+                z = mz + 2.5
+            }
+            let yaw = std.f32.atan2(mx - x, mz - z)
+            j.eu = Pessoa { x, z, yaw, y: j.pisa_em(x, z) }
+            j.corpo = Corpo { av: j.av }
+            j.e.yaw = yaw
+            j.e.pitch = -0.12
+            j.pronto = false
+            j.lamp_x = 1.0e9
+        }
+    }
+}
 
 /// Marca um lugar no mapa, ou desiste dele.
 @export("jogo_destino")
@@ -1337,7 +1461,13 @@ pub fn Jogo.tipo_dirigido(j: Jogo) -> u64 {
 }
 
 /// A câmera está na cabeça de quem dirige?
-pub fn Jogo.la_dentro(j: Jogo) -> bool { j.dentro && j.em() != .None && j.drone.est != .Voando && j.pol.fim <= 0.0 }
+pub fn Jogo.la_dentro(j: Jogo) -> bool {
+    if j.drone.est == .Voando || j.pol.fim > 0.0 || j.estado == NA_CAPA { return false }
+    match j.em() {
+        .Some(c) => j.modo_carro == 3 || (j.modo_carro == 2 && FROTA[j.carros[c].tipo].moto)
+        .None => false
+    }
+}
 
 /// Câmera de dentro: vira com o veículo, deixa olhar em volta e balança com a força, como a de game/js/cabine.js.
 priv fn de_dentro(mut j: Jogo, dt: f32) {
@@ -1406,6 +1536,22 @@ priv fn de_dentro(mut j: Jogo, dt: f32) {
     j.fov = chega(j.fov, 66.0f32 + limita(v.rapidez() / 50.0, 0.0, 1.0) * 6.0, 6.0, dt)
 }
 
+/// A capa: a câmera dá a volta devagar em frente da Matriz, que cai a dois terços da tela porque a lista do menu fica à esquerda.
+priv fn gira_na_capa(mut j: Jogo, dt: f32) {
+    j.gira_menu += dt * 0.035
+    let a = 2.45f32 + std.f32.sin(j.gira_menu) * 0.32
+    let x = 13.6f32 + std.f32.sin(a) * 78.0
+    let z = -3.1f32 + std.f32.cos(a) * 78.0
+    let alto = j.m.altura(13.6, -3.1)
+    j.cam = [x, j.m.altura(x, z) + 13.0 + std.f32.sin(j.gira_menu * 0.7) * 3.0, z]
+    let d: [f32; 3] = [9.6f32 - x, alto + 9.0 - j.cam[1], -3.1f32 - z]
+    let largo = if j.largura > 1.2 { std.f32.atan(0.36f32 * std.f32.tan(48.0f32 * 0.00873) * j.largura) } else { 0.0f32 }
+    j.fov = 48.0
+    j.e.yaw = volta(std.f32.atan2(d[0], d[2]) + largo)
+    j.e.pitch = std.f32.atan2(d[1], hip(d[0], d[2]))
+    j.deita = 0.0
+}
+
 priv fn camera(mut j: Jogo, dt: f32) {
     let rolo: f32 = 0.0
     match j.em() {
@@ -1431,8 +1577,21 @@ priv fn camera(mut j: Jogo, dt: f32) {
                 j.e.pitch = chega(j.e.pitch, -0.17f32 + limita(v.pitch, -0.3, 0.3) * 0.5, 2.4, dt)
             }
             fov = 62.0f32 + limita(r / 50.0, 0.0, 1.0) * 17.0
-            d = (if FROTA[v.tipo].moto { 4.6f32 } else { FROTA[v.tipo].hz + 4.2 }) * j.dist / 5.0 * (1.0f32 + limita(r / 60.0, 0.0, 1.0) * 0.12)
-            alvo = [v.x, v.y + (if FROTA[v.tipo].moto { 1.35f32 } else { FROTA[v.tipo].h * 0.9 }), v.z]
+            if j.modo_carro == 2 && j.drone.est != .Voando && j.pol.fim <= 0.0 {
+                // em cima do capô
+                let q = casco_de(v)
+                let y0 = FROTA[v.tipo].h - 0.22
+                j.tranco *= std.f32.exp(-5.0f32 * dt)
+                if j.e.parado > 1.6 {
+                    j.e.yaw = v.yaw
+                    j.e.pitch = v.pitch - 0.06
+                }
+                j.cam = [q[4] * y0 + q[12], q[5] * y0 + q[13] + 0.28, q[6] * y0 + q[14]]
+                j.fov = chega(j.fov, fov + 8.0, 5.0, dt)
+                return
+            }
+            d = (if FROTA[v.tipo].moto { 4.6f32 } else { 6.2f32 }) * (if j.modo_carro == 1 { 1.5f32 } else { 1.0f32 }) * j.dist / 5.0 * (1.0f32 + limita(r / 60.0, 0.0, 1.0) * 0.12)
+            alvo = [v.x, v.y + 1.35, v.z]
         }
         .None => {
             d = j.dist * 0.78
@@ -1447,6 +1606,18 @@ priv fn camera(mut j: Jogo, dt: f32) {
             let q = j.quedas.de(0)
             j.olho = chega(j.olho, if q != NAO && j.quedas.l[q].de_pe < 0.0 { 0.95 } else { 1.5 }, 5.0, dt)
             let s: [f32; 2] = if q != NAO { j.quedas.l[q].salto } else { [0.0f32; 2] }
+            if j.modo == 2 && j.pol.fim <= 0.0 && j.drone.est != .Voando {
+                // nos olhos de quem anda
+                j.some_eu = true
+                let (sy, cy) = std.f32.sin_cos(j.eu.yaw)
+                j.cam = [j.eu.x + sy * 0.1, j.eu.y + 1.63, j.eu.z + cy * 0.1]
+                if q != NAO || j.caido > 0.0 {
+                    let o = j.gente.osso(j.av, 0, 6)
+                    j.cam = [j.eu.x + cy * o[0] + sy * o[2], j.eu.y + o[1] + 0.12, j.eu.z - sy * o[0] + cy * o[2]]
+                }
+                j.fov = chega(j.fov, fov + 6.0, 8.0, dt)
+                return
+            }
             alvo = [j.eu.x - std.f32.cos(j.e.yaw) * lado + s[0], j.eu.y + (if j.apontando() { 1.6f32 } else { j.olho }), j.eu.z + std.f32.sin(j.e.yaw) * lado + s[1]]
         }
     }
@@ -1486,7 +1657,9 @@ priv fn camera(mut j: Jogo, dt: f32) {
         if bate { break }
         s = q
     }
-    let q = std.f32.max(s, 0.7)
+    let q = std.f32.max(s, 0.3)
+    // colada no boneco: ele some
+    if j.em() == .None && j.drone.est != .Voando && q < 0.75 { j.some_eu = true }
     let cx = alvo[0] - sy * cp * q
     let cz = alvo[2] - cy * cp * q
     let fundo = j.m.altura(cx, cz) + 0.25

@@ -114,7 +114,7 @@ priv fn Jogo.pinta_faixa(mut j: Jogo, q: u64) needs { placa.Gl } {
 
 /// Desenha a placa do mapinha por cima da imagem pronta.
 pub fn Jogo.carta_na_tela(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
-    if !j.carta.pronta { return }
+    if !j.carta.pronta || j.mapinha[2] < 8.0 { return }
     let (x, z) = j.foco()
     let voa = j.drone.est == .Voando
     let mira = if voa { j.drone.yaw } else { j.eu.yaw }
@@ -127,18 +127,14 @@ pub fn Jogo.carta_na_tela(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.P
         .None => {}
     }
     j.carta.zoom = chega(j.carta.zoom, quer, 1.6, 0.0166)
-    let dedo = placa.Pagina.celular() == 1
-    // o tamanho segue o lado menor da tela; no celular fica em cima, longe do dedão
-    let alto = std.num.min(w, h).to_f32() * (if dedo { 0.27f32 } else { 0.19f32 })
-    let largo = alto * 1.5
-    let beira = alto * 0.11
+    let alto = j.mapinha[3]
     let k = j.carta.qual
     let p = j.p.carta
     placa.Gl.liga(placa.MISTURA)
     placa.Gl.mistura(0x0302, 0x0303)
     j.manda(p)
     // onde fica na tela, em pontos
-    placa.Gl.u4f(p.uj, beira + j.borda, if dedo { h.to_f32() - beira - alto } else { beira }, largo, alto)
+    placa.Gl.u4f(p.uj, j.mapinha[0], j.mapinha[1], j.mapinha[2], alto)
     // centro na carta, metros por ponto e giro
     placa.Gl.u4f(p.ut, x - X0 - j.carta.x[k].to_f32(), z - Z0 - j.carta.z[k].to_f32(), 250.0f32 / alto / j.carta.zoom, j.e.yaw)
     // o Fusca do jogador e para onde ele mesmo olha

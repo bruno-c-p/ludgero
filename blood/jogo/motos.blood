@@ -102,6 +102,7 @@ pub fn Carrinho.empina(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, dh: f32) {
     if t == 0.0 {
         if !(quer && c.pe > 0.2 && !c.mao && f > fi.gmin && modulo(c.inc) < 0.35) { return }
         w = 0.4
+        c.empd = 0.0
     }
     let eq = fi.geq - dh
     let sobe = limita(t / eq, 0.0, 1.0)
@@ -119,6 +120,7 @@ pub fn Carrinho.empina(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, dh: f32) {
         }
     }
     t += w * dt
+    c.empd += modulo(f) * dt
     if t > fi.graspa + 0.11 || (t > fi.graspa && w > 1.6) {
         c.emp = t
         c.empv = w
@@ -126,6 +128,7 @@ pub fn Carrinho.empina(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, dh: f32) {
         return
     }
     if t <= 0.0 {
+        if w < -0.33 { c.pousou = c.empd }
         c.bpv += limita(0.0f32 - w / 2.2, 0.0, 1.0) * 0.5
         t = 0.0
         w = 0.0

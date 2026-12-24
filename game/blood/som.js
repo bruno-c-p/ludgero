@@ -6,8 +6,9 @@ import { OI, FALA, MEDO, POLICIA, vozDe } from '../js/falas.js';
 const BICI = { ficha: { v: 9.5, m: 95, r: .335 } }, NOMES = [...Object.keys(FROTA), 'bici', 'barra', 'caixote'], MOTOS = new Set(NOMES.filter(k => FROTA[k]?.moto)), acaso = l => l[Math.random() * l.length | 0];
 const TORRE = [13.6, 60, -3.1]; // a Matriz
 
-export async function liga(e, jogo) {
-  const a = await import('../js/audio.js'), carros = new Map(), gente = new Map(), fila = [], drone = {}; let q = null, arv = [], conta = 0;
+// a: o audio.js do jogo; estado(): 'load', 'menu', 'play' ou 'pause'
+export function liga(a, e, jogo, estado) {
+  const carros = new Map(), gente = new Map(), fila = [], drone = {}; let q = null, arv = [], conta = 0;
   const P = { x: 0, y: 0, z: 0, vx: 0, vz: 0 }, cam = { matrixWorld: { elements: new Float32Array(16) } }, o = { cam, P, estado: 'play', carros: [], peds: [], interior: false };
   const piso = (x, z) => e.jogo_piso(jogo, x, z);
   a.ligaSom({
@@ -45,7 +46,7 @@ export async function liga(e, jogo) {
     for (let i = 0; i < d[22]; i++, at += 5) fila.push(d.slice(at, at + 5)); if (fila.length > 60) fila.splice(0, fila.length - 60);
   }
   return {
-    recebe, cala() { a.som.ajusta('mudo', a.som.cfg.mudo ? 0 : 1); },
-    toca(dt) { if (!q) return; if (!a.audio.on) { q = null; return; } le(); q = null; o.dt = dt; a.tick(o); for (const [k, x, y, z, v] of fila.splice(0)) ECOS[k]?.(x, y, z, v); },
+    recebe,
+    toca(dt) { if (!q) return; if (!a.audio.on) { q = null; return; } le(); q = null; o.dt = dt; o.estado = estado() === 'load' ? 'menu' : estado(); a.tick(o); for (const [k, x, y, z, v] of fila.splice(0)) ECOS[k]?.(x, y, z, v); },
   };
 }

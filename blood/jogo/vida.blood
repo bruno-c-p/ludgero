@@ -78,7 +78,7 @@ priv fn reparte(l: [u64], u: f32, f: f32, tem: [bool]) -> u64 {
     if tem[l[0]] { l[0] } else { FUSCA }
 }
 
-priv fn cor_nova(tipo: u64, carros: [Carrinho], mut so: Sorte) -> u32 {
+pub fn cor_nova(tipo: u64, carros: [Carrinho], mut so: Sorte) -> u32 {
     let f = FROTA[tipo]
     let c = f.cores[so.ate(f.nc.to_u64())]
     for _ in 0..4u64 {

@@ -14,7 +14,7 @@ const u8 = (p, n) => new Uint8Array(e.memory.buffer, p >>> 0, n >>> 0), u32 = (p
 const fila = []; let tarefas = 0; // o que chega da rede espera o quadro terminar: o WebAssembly nunca é chamado no meio de uma chamada dele
 const entrega = (id, b) => fila.push(() => { const p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_chegou(jogo, id, p, b.length); e.blood_free(p, b.length); });
 // somas do jogo.wasm e do detalhe.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
-const VERSAO = '9bf720f9c7a6', DETALHE = '36249002650a';
+const VERSAO = 'a36dbfa895ae', DETALHE = '36249002650a';
 const busca = u => fetch(u === 'detalhe.bin' ? u + '?v=' + DETALHE : u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r; });
 const abre = b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 // foto aberta ocupa 4 bytes por ponto: três por vez, e a próxima só abre depois que uma destas subiu para a placa

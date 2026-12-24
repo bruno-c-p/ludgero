@@ -151,7 +151,12 @@ pub fn vai(h: u64, x: f32, z: f32, yaw: f32, hora: f32) {
 
 /// Bota o jogador no carro mais perto.
 @export("jogo_carro")
-pub fn no_carro(h: u64) { std.hot.with_box_mut<Jogo, ()>(h) { j => aperta(mut j, ENTRA, true) } }
+pub fn no_carro(h: u64) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        aperta(mut j, ENTRA, true)
+        aperta(mut j, ENTRA, false)
+    }
+}
 
 /// Números para conferir de fora: 0 pronto, 1 desenhos, 2 triângulos, 3 e 4 lugar, 5 velocidade, 6 altura, 7 a pé, 11 a 13 o Fusca do jogador,
 /// 14 carros, 16 os que estão no trânsito, 17 a soma da rapidez deles, 18 pessoas, 19 as que estão no chão.

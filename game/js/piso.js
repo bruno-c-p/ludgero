@@ -1,6 +1,6 @@
 // Piso da cidade: campo de distância das ruas, lotes da calçada, rebaixos de garagem, meio-fio com espessura,
 // pavimentos (asfalto, lajota, calçadas de cada dono) e tudo que fica pintado ou encaixado no chão.
-import { semCalcada } from './beira.js'; import { THREE, U, Geo, hex, clamp, lerp, sstep, hash2, rng, std, dataTex, pbrTex, fbm, vor, pnoise, canvasTex } from './core.js';
+import { toque } from './efeitos.js'; import { semCalcada } from './beira.js'; import { THREE, U, Geo, hex, clamp, lerp, sstep, hash2, rng, std, dataTex, pbrTex, fbm, vor, pnoise, canvasTex } from './core.js';
 import { W, H, surf, along, normalAt } from './world.js'; import { uPq, praça } from './praca_chao.js'; import { pista, normalPista } from './pista.js';
 
 // ---------- texturas ----------
@@ -96,7 +96,7 @@ export function meioFio(L, longe, meio) { // L = [x0,z0,x1,z1]...
       const sec = k => { const f = k / n, x = x0 + (x1 - x0) * f, z = z0 + (z1 - z0) * f, h = H(x, z), d = longe ? 0 : rebaixo(x - nx * .02, z - nz * .02); const j = fino ? hash2(x * 50, z * 50) : .5, qb = fino && hash2(x * 31, z * 37) > .80 ? hash2(z * 91, x * 17) : 0; return { x, z, h, d, y: .19 - d + (j - .5) * .016, u: run + l * f, qb, o: fino ? (hash2(z * 53, x * 59) - .5) * .018 : 0 }; }; const S = []; for (let k = 0; k <= n; k++) S.push(sec(k)); const fica = S.filter((q, k) => !k || k === n || !ram || fino || k % 12 === 0 || Math.abs(q.d - S[k - 1].d) > .002 || Math.abs(q.d - S[k + 1].d) > .002); // só detalha onde a guia muda de altura
       let a = fica[0], u = []; for (let k = 1; k < fica.length; k++) { const b = fica[k], pr = s => [[s.o, -.14, 0], [s.o, s.y - .018 - s.qb * .05, .17], [.022 + s.qb * .045, s.y - s.qb * .012, .2], [.16, s.y + .001, .33], [.162, s.y - .035, .36]].map(([o, y, t]) => [[s.x - nx * o, s.h + y, s.z - nz * o], t]); const pa = pr(a), pb = pr(b), N = [[nx, .02, nz], [nx * .7, .7, nz * .7], [0, 1, 0], [-nx, .05, -nz]], dir = nx * tz - nz * tx > 0; for (let m = 0; m < (longe ? 3 : 4); m += longe ? 2 : 1) { const v = u[m], w = [v ? v[1] : put(K, pa[m][0], N[m], [a.u, pa[m][1], c, sd]), put(K, pb[m][0], N[m], [b.u, pb[m][1], c, sd]), put(K, pb[m + 1][0], N[m], [b.u, pb[m + 1][1], c, sd]), v ? v[2] : put(K, pa[m + 1][0], N[m], [a.u, pa[m + 1][1], c, sd])]; /* começa nos pontos em que o pedaço anterior acabou */ u[m] = w; dir ? K.i.push(w[0], w[2], w[1], w[0], w[3], w[2]) : K.i.push(w[0], w[1], w[2], w[0], w[2], w[3]); } a = b; } }
     if (!longe && !meio && (!dentro ? !semCalcada(mx, mz) : semCalcada(mx, mz, .3))) { const n = Math.max(1, Math.ceil(l / 4.2)), g0 = dentro ? .2 : 0; let pr = null; for (let k = 0; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, z = z0 + (z1 - z0) * k / n; const c = [[-.06, .166], [.12, .15], [.55, .035], [2.3, .02], [4.4, -.22]].map(([o, y]) => { o += g0; return [x - nx * o, z - nz * o, y]; }); // n aponta para o lado mais perto da rua: o aterro vai para o outro lado
-        const nn = normalAt(c[2][0], c[2][1], 3), v = c.map(([ox, oz, y]) => put(A, [ox, H(ox, oz) + y, oz], nn)); if (pr) for (let m = 0; m < 4; m++) { const s = nx * tz - nz * tx < 0; A.i.push(...(s ? [pr[m], v[m], v[m + 1], pr[m], v[m + 1], pr[m + 1]] : [pr[m], v[m + 1], v[m], pr[m], pr[m + 1], v[m + 1]])); } pr = v; } }
+        const nn = normalAt(c[2][0], c[2][1], 3), v = c.map(([ox, oz, y]) => put(A, [ox, H(ox, oz) + y, oz], nn)); if (pr) for (let m = 0; m < 4; m++) { const s = nx * tz - nz * tx < 0; if (surf((pr.c[m][0] + c[m][0] + pr.c[m + 1][0] + c[m + 1][0]) / 4, (pr.c[m][1] + c[m][1] + pr.c[m + 1][1] + c[m + 1][1]) / 4) === 7) continue; /* na esquina com a praça a rampa de terra sairia por cima da lajota */ A.i.push(...(s ? [pr[m], v[m], v[m + 1], pr[m], v[m + 1], pr[m + 1]] : [pr[m], v[m + 1], v[m], pr[m], pr[m + 1], v[m + 1]])); } pr = v; pr.c = c; } }
     run += l; }
   const mk = o => { if (!o.i.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(o.n), 4, true)); if (o.a) g.setAttribute('aK', new THREE.Float32BufferAttribute(o.a, 4)); g.setIndex(o.p.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(o.i, 1) : new THREE.Uint16BufferAttribute(o.i, 1)); return g; }; return [mk(K), mk(A)];
 }
@@ -117,6 +117,7 @@ export function canteiroGuia(scene, pts, G) {
 // ---------- materiais ----------
 export const HASH = `float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);} vec2 hs2(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 uniform sampler2D uCampo,tC; vec3 capim(vec2 p){ return texture(uPm,vec3(p*MS[23],23.)).rgb*vec3(.62,.70,.60); } const vec2 CO=vec2(${'%X'},${'%Z'}); vec2 cmp(vec2 p){vec2 f=texture2D(uCampo,(p-CO)/8192.).rg;return vec2(f.x*12.-6.,f.y*20.);}
+vec2 anel(vec2 p,float f){ vec2 c=floor(p),q=p-c-.5; float h=hs(c+f*31.),t=fract(uTime*(1.1+.7*h)+h*7.+f); q+=(vec2(h,fract(h*91.7))-.5)*.45; float r=length(q),R=t*.5,w=(r-R)*22.; return q/max(r,.02)*sin(w)*exp(-w*w*.12)*(1.-t)*.16*step(.35,h); }
 vec2 gX,gB=vec2(0.); float gR=.9,gK=1.;
 uniform float uFun; // junta funda de verdade perto do olho, só no Bonito: anda o ponto pela linha de visão até a altura do material. p em metros, R = eixos de p no mundo, m = voltas por metro, f = fundura
 vec2 fundo(int l,vec2 p,mat2 R,vec2 m,float f){
@@ -126,7 +127,7 @@ vec2 fundo(int l,vec2 p,mat2 R,vec2 m,float f){
  float d=distance(vWP,cameraPosition); if(uFun<.5||d>14.) return p; vec3 v=(cameraPosition-vWP)/d; vec2 t=(v.xz*R)/max(v.y,.25)*f*(1.-smoothstep(8.,14.,d)),q=p,a=dFdx(p)*m,b=dFdy(p)*m; for(int i=0;i<3;i++) q=p-t*(1.-smoothstep(.08,.45,textureGrad(uPn,vec3(q*m,float(l)),a,b).a)); return q;
 #endif
 }`;
-const FN = 'vec3 wn=inverseTransformDirection(normal,viewMatrix); wn=normalize(wn+vec3(gB.x,0.,gB.y)*gK); normal=normalize((viewMatrix*vec4(wn,0.)).xyz);';
+const FN = 'vec3 wn=inverseTransformDirection(normal,viewMatrix); wn=normalize(wn+vec3(gB.x,0.,gB.y)*gK); ' + (toque ? '' : 'if(uWet>.3){ float cr_=distance(vWP,cameraPosition); if(cr_<24.){ vec2 o_=(anel(vWP.xz*2.6,0.)+anel(vWP.xz*3.7+7.3,.43))*uWet*pud*(1.-smoothstep(10.,24.,cr_)); wn=normalize(wn+vec3(o_.x,0.,o_.y)); } }') + ' normal=normalize((viewMatrix*vec4(wn,0.)).xyz);'; // anel: a gota que cai na poça
 export function matPiso(T, key, fc, o = {}) {
   return std({ roughness: .9, ...o.m }, { key: 'p_' + key, u: { uCampo, uLt, tC: { value: T.trinca }, ...o.u }, vp: o.vp, vb: o.vb,
     fp: HASH.replace('%X', W.X0.toFixed(1)).replace('%Z', W.Z0.toFixed(1)) + 'uniform sampler2D uLt;' + (o.fp || ''),
@@ -152,7 +153,7 @@ export function materiais(T) {
     by+=(n3.a-.5)*.16+(texture2D(uNoise,P*.55).r-.5)*.14;
     if(by>0.){ ${LAJ} float bd=1.-smoothstep(0.,.16,by); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.094,.084),bd*.75); }
     else {
-    escR(8,P); vec3 as=rel(8)*vec3(.176,.172,.163); gR=mix(.84,1.,mA.a); gB=(mB.xy*2.-1.)*1.7; float ga=mB.a,oc=mB.b; as*=mix(.86,1.12,smoothstep(.2,.8,ga)); float vl=smoothstep(.63,.71,nz.r*.6+n2.b*.4); if(vl>0.){ escR(9,Q); as=mix(as,rel(9)*vec3(.150,.147,.140),vl*.9); gR=mix(gR,mix(.84,1.,mA.a),vl); gB=mix(gB,(mB.xy*2.-1.)*mat2(.8,-.6,.6,.8)*1.7,vl); oc=mix(oc,mB.b,vl); } as*=mix(1.,oc,.75);
+    escR(8,P); vec3 as=rel(8)*vec3(.122,.120,.116); gR=mix(.84,1.,mA.a); gB=(mB.xy*2.-1.)*1.7; float ga=mB.a,oc=mB.b; as*=mix(.86,1.12,smoothstep(.2,.8,ga)); float vl=smoothstep(.63,.71,nz.r*.6+n2.b*.4); if(vl>0.){ escR(9,Q); as=mix(as,rel(9)*vec3(.102,.100,.097),vl*.9); gR=mix(gR,mix(.84,1.,mA.a),vl); gB=mix(gB,(mB.xy*2.-1.)*mat2(.8,-.6,.6,.8)*1.7,vl); oc=mix(oc,mB.b,vl); } as*=mix(1.,oc,.75);
     vec3 c=as*mix(.78,1.20,smoothstep(.35,.7,nz.r))*mix(.86,1.12,n2.a)*(.93+.14*n3.a);
     float tr=exp(-pow((e+1.3)/.38,2.))+exp(-pow((e+2.85)/.38,2.)),ol=exp(-pow((e+2.08)/.34,2.)); tr*=.55+.7*n3.r; c*=1.+.10*exp(-pow((e+2.08)/.9,2.))-.17*tr; gK*=1.-.38*tr; gR-=.14*tr; c*=1.-.15*ol*smoothstep(.40,.80,n3.r+.3*nz.g)-.05*ol;
     vec4 k1=texture2D(tC,P*.21),k2=texture2D(tC,Q*.17+.37); float cr=max(smoothstep(.35,1.,k1.r)*smoothstep(.66,.74,nz.r)*.75,smoothstep(.35,1.,k2.r)*.6*smoothstep(.66,.76,n2.r+.18*(nz.a-.5)))*(1.-far*.6),ja=texture2D(tC,P*.42).g*smoothstep(.76,.82,n2.g*.55+nz.g*.45)*smoothstep(-.1,-1.4,e); cr=max(cr,ja*.7);

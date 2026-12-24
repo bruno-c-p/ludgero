@@ -7,24 +7,25 @@ const BICI = { nome: 'Bicicleta', L: 1.7, w: .30, hx: .30, wb: 1.07, zf: .55, r:
 const TODOS = { ...FROTA, bici: { ficha: { ...BICI, cols: [0x2f6f8f, 0xa02820, 0x1c1d20, 0x3f7a4a, 0xc9c6bc] }, moto: 1 }, barra: { ficha: { ...BICI, cols: [0x24406e, 0x7a1a20, 0x202226, 0x5f6b3a] }, moto: 1 }, caixote: { ficha: { ...BICI, cols: [0xb86a1c, 0x1f5a5c, 0x8b8f94] }, moto: 1 } };
 const linhas = [], nomes = [], titulos = []; for (const [k, c] of Object.entries(TODOS)) {
   const S = c.ficha, J = { ...PADRAO, ...S.jeito }, hz = S.L / 2, wb = S.wb || 2.4, zf = S.zf ?? wb / 2, a = J.peso ? wb * (1 - J.peso) : S.cm ?? zf, ex = S.eixo || [S.hx * .82, S.hx * .82], m = J.marchas || [], t = J.torque || [.7, .92, 1, .96, .82], tb = J.turbo || { ganho: 0, atraso: 1 };
-  const F = { v: S.v, acc: S.acc, grip: S.grip || 1, hx: S.hx, hz, h: S.h, wb, zf, a, ef: ex[0], et: ex[1], r: S.r, massa: S.m, k2: ((2 * hz) ** 2 + (2 * S.hx) ** 2) / 12 * J.inercia, terra: S.terra || .62, rua: c.rua || 0, ganho: tb.ganho, atraso: tb.atraso, idade: S.idade ?? .3 };
+  const F = { v: S.v, acc: S.acc, grip: S.grip || 1, hx: S.hx, hz, h: S.h, wb, zf, a, ef: ex[0], et: ex[1], r: S.r, massa: S.m, k2: ((2 * hz) ** 2 + (2 * S.hx) ** 2) / 12 * J.inercia, terra: S.terra || .62, rua: c.rua || 0, ganho: tb.ganho, atraso: tb.atraso, idade: S.idade ?? .3, relogio: S.relogio || 140 };
   for (const q of ['mola', 'amort', 'curso', 'mergulho', 'rola', 'treme', 'cg', 'freio', 'volante', 'frente', 'tras', 'solta', 'morro', 'alta', 'piso', 'vao', 'folga', 'cambio']) F[q] = J[q];
   // duas rodas: raio de trás, garfo, pose de quem dirige e jeito de empinar (campos explicados em game/js/frota/duas.js e game/js/grau.js)
   const D = S.garfo || { pv: [0, 0], rk: 0 }, P = S.pose || { punho: [0, 0, 0], pe: [0, 0, 0], senta: [0, 0], tronco: 0, chao: [0, 0] }, B = P.bb || [0, 0], W = { eq: .80, raspa: 1.10, sobe: 8, cai: 5, segura: 3.2, min: 1.5, ...(S.pedala ? { min: 1 } : {}), ...S.grau };
   Object.assign(F, { rt: S.rt ?? S.r, gy: D.pv[0], gz: D.pv[1], rk: D.rk, caida: S.caida ?? .2, parado: P.parado ?? .07, tronco: P.tronco, bby: B[0], bbz: B[1], pv: P.pv ?? 0, geq: W.eq, graspa: W.raspa, gsobe: W.sobe, gcai: W.cai, gsegura: W.segura, gmin: W.min });
   const L0 = c.moto ? null : c.lugares[0]; // onde senta quem dirige: quadril (x, y, z), costas, coluna e pés; e o volante (x, y, z, raio)
   const V3 = `pezinho: ${lista(S.pezinho || [], 3)}, punho: ${lista(P.punho, 3)}, pe: ${lista(P.pe, 3)}, senta: ${lista(P.senta, 2)}, chao: ${lista(P.chao, 2)}, banco: ${lista(L0 ? [L0.em[0], L0.quadril, L0.em[2], L0.costas, L0.curva, ...L0.pe] : [], 9)}, volta: ${lista(L0 ? L0.volante : [], 4)}, eletrica: ${!!S.eletrica}, pedala: ${!!S.pedala}`;
+  const assento = l => l ? [l.em[0], l.quadril, l.em[2], l.costas, l.curva, ...l.pe] : [], cabem = Math.min(4, c.lugares?.length || 1), G3 = `, cabem: ${cabem}, caronas: [${[1, 2, 3].map(k => lista(c.moto ? [] : assento(c.lugares[k]), 9)).join(', ')}], senta2: ${lista(P.senta2 || [], 2)}, pe2: ${lista(P.pe2 || [], 3)}, mao2: ${lista(P.mao2 || [], 3)}`; // o servidor de salas conta até 4 lugares
   F.puxa = J.quatro || (S.dianteira ? 1 : 0); const met = (S.metal || []).reduce((s, x) => s | 1 << S.cols.indexOf(x), 0);
-  linhas.push(`    // ${S.nome}\n    Ficha { ${Object.entries(F).map(([a, b]) => `${a}: ${n(b)}`).join(', ')}, moto: ${!!c.moto}, marchas: ${lista(m, 6)}, nm: ${m.length}, torque: ${lista(t, 5)}, cores: ${lista(S.cols, 11, 1)}, nc: ${Math.min(11, S.cols.length)}, metal: ${met}, ${V3} },`); nomes.push(k); titulos.push(S.nome);
+  linhas.push(`    // ${S.nome}\n    Ficha { ${Object.entries(F).map(([a, b]) => `${a}: ${n(b)}`).join(', ')}, moto: ${!!c.moto}, marchas: ${lista(m, 6)}, nm: ${m.length}, torque: ${lista(t, 5)}, cores: ${lista(S.cols, 11, 1)}, nc: ${Math.min(11, S.cols.length)}, metal: ${met}, ${V3}${G3} },`); nomes.push(k); titulos.push(S.nome);
 }
 const N = nomes.length; fs.writeFileSync(new URL('../../blood/jogo/frota.blood', import.meta.url), `/// Os veículos do jogo. Este arquivo é gravado por pipeline/blood/frota.mjs a partir de game/js/frota: não edite aqui.
 namespace jogo
 
-/// Medidas e jeito de andar. \`a\`: do peso ao eixo da frente; \`puxa\`: parte da força que vai para a frente; \`k2\`: resistência a girar.
+/// Medidas e jeito de andar. \`relogio\`: até quanto marca o velocímetro das motos. \`a\`: do peso ao eixo da frente; \`puxa\`: parte da força que vai para a frente; \`k2\`: resistência a girar.
 @derive(Copy)
 pub struct Ficha {
     pub v: f32, pub acc: f32, pub grip: f32, pub hx: f32, pub hz: f32, pub h: f32, pub wb: f32, pub zf: f32, pub a: f32, pub ef: f32, pub et: f32, pub r: f32
-    pub massa: f32, pub k2: f32, pub terra: f32, pub rua: f32, pub ganho: f32, pub atraso: f32, pub idade: f32
+    pub massa: f32, pub k2: f32, pub terra: f32, pub rua: f32, pub ganho: f32, pub atraso: f32, pub idade: f32, pub relogio: f32
     pub mola: f32, pub amort: f32, pub curso: f32, pub mergulho: f32, pub rola: f32, pub treme: f32, pub cg: f32, pub freio: f32, pub volante: f32
     pub frente: f32, pub tras: f32, pub solta: f32, pub morro: f32, pub alta: f32, pub piso: f32, pub vao: f32, pub folga: f32, pub cambio: f32, pub puxa: f32
     // carro: \`banco\` é o quadril de quem dirige (x, y, z), costas, coluna e pés; \`volta\` é o volante (x, y, z, raio)
@@ -33,6 +34,8 @@ pub struct Ficha {
     pub geq: f32, pub graspa: f32, pub gsobe: f32, pub gcai: f32, pub gsegura: f32, pub gmin: f32
     pub pezinho: [f32; 3], pub punho: [f32; 3], pub pe: [f32; 3], pub senta: [f32; 2], pub chao: [f32; 2], pub banco: [f32; 9], pub volta: [f32; 4], pub eletrica: bool, pub pedala: bool
     pub moto: bool, pub marchas: [f32; 6], pub nm: u64, pub torque: [f32; 5], pub cores: [u32; 11], pub nc: u32, pub metal: u32
+    /// quantos cabem; onde sentam os outros (como \`banco\`); na moto, quadril, pé e mão da garupa
+    pub cabem: u32, pub caronas: [[f32; 9]; 3], pub senta2: [f32; 2], pub pe2: [f32; 3], pub mao2: [f32; 3]
 }
 
 pub const VEICULOS: u64 = ${N}

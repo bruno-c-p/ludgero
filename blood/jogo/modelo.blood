@@ -90,7 +90,7 @@ pub struct Carro { pub partes: Vec<Parte>, pub vao: u32, pub vbo: u32, pub ibo: 
     pub olho: [f32; 3], pub aro: [f32; 6], pub relogios: Vec<Relogio>
 }
 
-/// Um mostrador de ponteiro: 0 velocidade, 1 giro, 2 gasolina, 3 temperatura. `m`: lugar no carro, já com o raio.
+/// Um mostrador: 0 velocidade, 1 giro, 2 gasolina, 3 temperatura, 4 visor digital. `m`: lugar no carro, já com o raio.
 @derive(Copy)
 pub struct Relogio { pub tipo: u32, pub m: [f32; 16], pub a0: f32, pub a1: f32, pub max: f32, pub riscos: f32 }
 
@@ -105,18 +105,20 @@ priv fn Carro.le_painel(mut c: Carro, j: Json, vivo: u64) {
     }
     for q in j.itens(j.em(vivo, "mostradores")) {
         let t = j.em(q, "t")
-        let tipo: u32 = if j.eh(t, "vel") { 0 } else if j.eh(t, "giro") { 1 } else if j.eh(t, "gas") { 2 } else if j.eh(t, "temp") { 3 } else { 9 }
+        let tipo: u32 = if j.eh(t, "vel") { 0 } else if j.eh(t, "giro") { 1 } else if j.eh(t, "gas") { 2 } else if j.eh(t, "temp") { 3 } else if j.eh(t, "lcd") { 4 } else { 9 }
         if tipo == 9 { continue }
         let n: [f32; 3] = [j.f(j.item(j.em(q, "n"), 0)), j.f(j.item(j.em(q, "n"), 1)), j.f(j.item(j.em(q, "n"), 2))]
         // de frente para quem olha, com o alto para cima
         let l = std.f32.sqrt(n[0] * n[0] + n[2] * n[2]) + 1.0e-6
         let x: [f32; 3] = [n[2] / l, 0.0, 0.0f32 - n[0] / l]
         let y: [f32; 3] = [n[1] * x[2] - n[2] * x[1], n[2] * x[0] - n[0] * x[2], n[0] * x[1] - n[1] * x[0]]
-        let r = j.f(j.em(q, "r"))
+        // o visor digital é um retângulo; os de ponteiro são redondos
+        let r = j.f(j.em(q, if tipo == 4 { "w" } else { "r" }))
+        let alto = if tipo == 4 { j.f(j.em(q, "h")) } else { r }
         let o = j.em(q, "c")
         let a = j.em(q, "a")
         let max = std.f32.max(1.0, j.f(j.em(q, "max")))
-        let m: [f32; 16] = [x[0] * r, x[1] * r, x[2] * r, 0.0, y[0] * r, y[1] * r, y[2] * r, 0.0, n[0] * r, n[1] * r, n[2] * r, 0.0, j.f(j.item(o, 0)) + n[0] * 0.002, j.f(j.item(o, 1)) + n[1] * 0.002, j.f(j.item(o, 2)) + n[2] * 0.002, 1.0]
+        let m: [f32; 16] = [x[0] * r, x[1] * r, x[2] * r, 0.0, y[0] * alto, y[1] * alto, y[2] * alto, 0.0, n[0] * r, n[1] * r, n[2] * r, 0.0, j.f(j.item(o, 0)) + n[0] * 0.002, j.f(j.item(o, 1)) + n[1] * 0.002, j.f(j.item(o, 2)) + n[2] * 0.002, 1.0]
         c.relogios.push(Relogio { tipo, m, a0: j.f(j.item(a, 0)), a1: j.f(j.item(a, 1)), max, riscos: if tipo < 2 { max / std.f32.max(0.5, j.f(j.em(q, "passo"))) } else { 4.0 } })
     }
 }

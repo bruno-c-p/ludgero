@@ -538,7 +538,7 @@ pub fn Gente.posa_montado(mut g: Gente, av: u64, s: f32, k: Montado, m: [f32; 16
             // dedos fechados na manopla
             let a = g.pai[i].to_u64()
             let volta: [f32; 4] = [0.0f32 - rq[a * 4], 0.0f32 - rq[a * 4 + 1], 0.0f32 - rq[a * 4 + 2], rq[a * 4 + 3]]
-            let fecha: f32 = if (i - 28) % 10 < 2 { 0.45 } else if i % 2 == 1 { 1.35 } else { 1.1 }
+            let fecha: f32 = if k.solta { 0.3 } else if (i - 28) % 10 < 2 { 0.45 } else if i % 2 == 1 { 1.35 } else { 1.1 }
             g.gira_osso(i, junta_giro(junta_giro(g.giro(a), junta_giro(volta, r)), giro_xyz(0.0, 0.0, fecha)))
         } else { g.gira_osso(i, junta_giro(d, r)) }
     }
@@ -555,6 +555,14 @@ pub fn Gente.posa_montado(mut g: Gente, av: u64, s: f32, k: Montado, m: [f32; 16
         g.alcanca(15 + i * 4, [p[0] * e, p[1] * e + (ta - tb) * cf + pt * sf, p[2] * e + (ta - tb) * sf - pt * cf], [lado * 0.22, 0.25, 1.0], false)
         // palma por cima da manopla
         let o = (8 + i * 4) * 3
+        if k.solta {
+            // mão pousada na coxa
+            let q = (15 + i * 4) * 3
+            let c: [f32; 3] = [0.0f32; 3]
+            for n in 0..3u64 { c[n] = mistura(g.p[q + n], g.p[q + 3 + n], 0.6) }
+            g.alcanca(8 + i * 4, [c[0] + lado * 0.01, c[1] + 0.095, c[2]], [lado * 0.8, -0.5, -0.6], true)
+            continue
+        }
         let x: [f32; 3] = [k.m[i][0] * e, k.m[i][1] * e, k.m[i][2] * e]
         let v: [f32; 3] = [g.p[o] - x[0], g.p[o + 1] - x[1], g.p[o + 2] - x[2]]
         if k.aro {

@@ -22,6 +22,8 @@ pub struct Amigo {
     /// lugar do último aviso, pose (posição em POSES), marcas, veículo e lugar nele
     pub x: f32, pub y: f32, pub z: f32, pub pose: u64, pub mao: u32, pub nid: u64, pub banco: u32
     soco: f32, canhota: bool
+    /// de carona, o que muda aos poucos no corpo
+    pub vai: Piloto
 }
 
 const POSES: [str; 9] = ["idle", "walk", "run", "air", "fall", "swim", "aim", "down", "sit"]
@@ -399,7 +401,7 @@ priv fn Jogo.novo_amigo(mut j: Jogo, i: u32, av: u64) {
     j.povo.id += 1
     let id = j.povo.id
     j.povo.l.push(Alguem { id, lin, y: -99.0, faz: .Amigo, corpo: Corpo { av }, camisa: DA_FOTO })
-    j.sala.am.push(Amigo { i, av, id, lin, q: [], off: 0.0, em: 0.0, ouvi: false, x: 0.0, y: -99.0, z: 0.0, pose: 0, mao: 0, nid: 0, banco: 0, soco: 9.0, canhota: false })
+    j.sala.am.push(Amigo { i, av, id, lin, q: [], off: 0.0, em: 0.0, ouvi: false, x: 0.0, y: -99.0, z: 0.0, pose: 0, mao: 0, nid: 0, banco: 0, soco: 9.0, canhota: false, vai: Piloto {} })
 }
 
 priv fn Jogo.tchau(mut j: Jogo, i: u32) {
@@ -408,7 +410,7 @@ priv fn Jogo.tchau(mut j: Jogo, i: u32) {
     let nid = j.sala.am[k].nid
     let id = j.sala.am[k].id
     let c = j.carro_da_rede(nid)
-    if c != NAO { j.apeia(c) }
+    if c != NAO && j.sala.am[k].banco == 0 { j.apeia(c) }
     for q in 0..j.povo.l.len() { if j.povo.l[q].id == id { j.povo.l[q].some = true } }
     let fica: Vec<Amigo> = []
     for a in std.mem.take(mut j.sala.am) { if a.i != i { fica.push(a.clone()) } }
@@ -425,6 +427,7 @@ priv fn Jogo.chega_pessoa(mut j: Jogo, k: u64, ms: f64, m: Json, p: u64, u: u64)
     let a: [f32; 6] = [m.f(m.item(p, 0)), m.f(m.item(p, 1)), m.f(m.item(p, 2)), m.f(m.item(p, 3)), m.f(m.item(p, 5)), m.f(m.item(p, 6))]
     let v: [f32; 3] = [m.f(m.item(u, 0)), m.f(m.item(u, 1)), m.f(m.item(u, 2))]
     let velho = j.sala.am[k].nid
+    let dirigia = j.sala.am[k].banco == 0
     let nid = le_nid(m, m.item(p, 8))
     let banco = m.num(m.item(p, 9)).to_u32()
     let g = j.sala.am[k].q.len()
@@ -448,7 +451,7 @@ priv fn Jogo.chega_pessoa(mut j: Jogo, k: u64, ms: f64, m: Json, p: u64, u: u64)
     j.sala.am[k].mao = mao
     j.sala.am[k].nid = nid
     j.sala.am[k].banco = banco
-    if velho != nid && velho != 0 {
+    if dirigia && velho != 0 && (velho != nid || banco != 0) {
         let c = j.carro_da_rede(velho)
         if c != NAO { j.apeia(c) }
     }
@@ -540,7 +543,7 @@ priv fn ouve(mut j: Jogo, d: [u8]) {
         }
     } else if m.eh(t, "h") {
         if j.pol.fim > 0.0 { return }
-        if j.dirige == .None {
+        if j.em() == .None {
             j.eu.vx += m.f(m.em(0, "x"))
             j.eu.vz += m.f(m.em(0, "z"))
         }
@@ -582,7 +585,7 @@ priv fn Jogo.muda_ceu(mut j: Jogo, c: f32) {
 
 /// Quem entra aparece ao lado de quem já está; sozinho, fica onde está.
 priv fn Jogo.chega_perto(mut j: Jogo) {
-    if j.dirige != .None || j.pol.fim > 0.0 { return }
+    if j.em() != .None || j.pol.fim > 0.0 { return }
     for a in j.sala.am {
         if !a.ouvi { continue }
         for k in 0..24u64 {
@@ -1100,7 +1103,7 @@ priv fn Fio.fugiu(f: Fio, c: Carrinho, agora: f64, tol: f32, max: f32) -> bool {
 }
 
 priv fn Jogo.minha_pose(j: Jogo, v: f32) -> u64 {
-    if j.pol.fim > 0.0 || j.caido > 0.5 { CAIDO_ } else if j.dirige != .None { SENTADO } else if j.apontando() { 6 } else if j.eu.no_ar { 3 } else if v > 4.5 { 2 } else if v > 0.25 { 1 } else { 0 }
+    if j.pol.fim > 0.0 || j.caido > 0.5 { CAIDO_ } else if j.em() != .None { SENTADO } else if j.apontando() { 6 } else if j.eu.no_ar { 3 } else if v > 4.5 { 2 } else if v > 0.25 { 1 } else { 0 }
 }
 
 /// A cada passo do jogo: mede, decide se vale avisar e escreve o aviso. Entre dois avisos quem recebe calcula o caminho, então só
@@ -1164,7 +1167,7 @@ priv fn Jogo.mudei(mut j: Jogo, t: f64, perto: f32) -> bool {
     let tol = 0.05f32 + perto * 0.0015
     let v = hip(j.eu.vx, j.eu.vz)
     let (x, y, z) = j.onde_esta()
-    let nid: u64 = match j.dirige {
+    let nid: u64 = match j.em() {
         .Some(c) => j.carros[c].nid
         .None => 0
     }
@@ -1187,7 +1190,7 @@ priv fn Jogo.mudei(mut j: Jogo, t: f64, perto: f32) -> bool {
     hip(a[0] + w[0] * q - x, a[2] + w[2] * q - z) > tol + 0.03 || modulo(a[1] + w[1] * q - y) > tol + 0.11 || modulo(volta(a[3] - j.eu.yaw)) > 0.25 + perto * 0.0015 || (pose == 6 && modulo(j.sala.mira - j.e.pitch) > 0.08)
 }
 
-priv fn Jogo.minha_mao(j: Jogo) -> u32 { if j.dirige != .None { 0 } else { (if j.pol.arma { 1u32 } else { 0u32 }) + (if j.pol.soco < 0.2 { 2u32 } else { 0u32 }) } }
+priv fn Jogo.minha_mao(j: Jogo) -> u32 { if j.em() != .None { 0 } else { (if j.pol.arma { 1u32 } else { 0u32 }) + (if j.pol.soco < 0.2 { 2u32 } else { 0u32 }) } }
 
 priv fn Jogo.envia(mut j: Jogo, t: f64, rua: bool, perto: f32) {
     let (x, y, z) = j.onde_esta()
@@ -1196,7 +1199,7 @@ priv fn Jogo.envia(mut j: Jogo, t: f64, rua: bool, perto: f32) {
     let mao = j.minha_mao()
     let nid: u64 = 0
     let yaw = j.eu.yaw
-    match j.dirige {
+    match j.em() {
         .Some(c) => {
             nid = j.carros[c].nid
             yaw = j.carros[c].yaw
@@ -1212,7 +1215,7 @@ priv fn Jogo.envia(mut j: Jogo, t: f64, rua: bool, perto: f32) {
     poe_lista(mut o, [if nid != 0 { 0.0 } else { v }, if pose == 6 { j.e.pitch } else { 0.0 }, mao.to_f32()], 2)
     o.push(',')
     poe_nid(mut o, nid)
-    escreve(mut o, ",0]")
+    escreve(mut o, ",${if j.carona != .None { j.lugar } else { 0u64 }}]")
     if hip(w[0], w[2]) + modulo(w[1]) > 0.02 {
         escreve(mut o, ",\"u\":[")
         poe_lista(mut o, w, 2)
@@ -1283,7 +1286,7 @@ pub fn Jogo.despacha(mut j: Jogo) needs { placa.Pagina } {
             if p.id != a.id { continue }
             let y = p.y + 2.05
             let c = j.carro_da_rede(a.nid)
-            if c != NAO { y = p.y + FROTA[j.carros[c].tipo].h + (if FROTA[j.carros[c].tipo].moto { 0.95f32 } else { 0.45f32 }) }
+            if c != NAO { y = p.y + FROTA[j.carros[c].tipo].h + (if FROTA[j.carros[c].tipo].moto { 0.95f32 } else { 0.45f32 }) + a.banco.to_f32() * 0.35 }
             let q = [0.0f32; 4]
             for k in 0..4u64 { q[k] = j.tabela[24 + k] * p.x + j.tabela[28 + k] * y + j.tabela[32 + k] * p.z + j.tabela[36 + k] }
             let d = hip(p.x - x, p.z - z)

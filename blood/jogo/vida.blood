@@ -104,6 +104,10 @@ pub fn Jogo.some(mut j: Jogo, i: u64) {
         .Some(c) => if c > i { j.dirige = .Some(c - 1) }
         .None => {}
     }
+    match j.carona {
+        .Some(c) => if c == i { j.carona = .None } else if c > i { j.carona = .Some(c - 1) }
+        .None => {}
+    }
 }
 
 pub fn Jogo.entra_carro(mut j: Jogo, c: Carrinho, m: Motorista) {
@@ -265,7 +269,7 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
     let vs: Vec<Vulto> = Vec.with_capacity(n)
     for i in 0..n { vs.push(vulto_de(j.carros[i], j.mots[i].re > 0.0)) }
     let gente: Vec<f32> = []
-    if j.dirige == .None {
+    if j.em() == .None {
         gente.push(j.eu.x)
         gente.push(j.eu.z)
     }

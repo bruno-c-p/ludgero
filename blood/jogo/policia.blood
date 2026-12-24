@@ -130,7 +130,7 @@ pub fn Jogo.briga(mut j: Jogo, dt: f32) {
         if j.pol.fim <= 0.0 { j.acorda() }
         return
     }
-    let a_pe = j.dirige == .None && j.caido <= 0.0 && !j.drone.voando()
+    let a_pe = j.em() == .None && j.caido <= 0.0 && !j.drone.voando()
     if !a_pe { return }
     j.atropelado()
     if j.e.teclas[FOGO] && j.pol.cd <= 0.0 {
@@ -256,6 +256,7 @@ priv fn Jogo.acorda(mut j: Jogo) {
         .None => {}
     }
     j.dirige = .None
+    j.carona = .None
     let (x, z): (f32, f32) = if j.pol.motivo == PRESO { (-170.0, 60.0) } else { (180.0, -190.0) }
     // na calçada mais perto que não seja ponte nem tenha muro, mureta ou poste em cima
     let (cx, cz) = (x, z)
@@ -374,7 +375,7 @@ pub fn Jogo.persegue(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: f32) {
     let dx = x - c.x
     let dz = z - c.z
     let d = hip(dx, dz)
-    let (de_carro, vx, vz) = match j.dirige {
+    let (de_carro, vx, vz) = match j.em() {
         .Some(k) => (true, j.carros[k].vx, j.carros[k].vz)
         .None => (false, j.eu.vx, j.eu.vz)
     }
@@ -462,7 +463,7 @@ pub fn Jogo.ronda(mut j: Jogo, mut p: Alguem, dt: f32) -> (f32, f32, bool) {
     let a = std.f32.atan2(x - p.x, z - p.z)
     p.espera -= dt
     if j.pol.estrelas == 0 || j.pol.fim > 0.0 { return (0.0, p.yaw, false) }
-    let de_carro = j.dirige != .None
+    let de_carro = j.em() != .None
     let d = p.dist
     if j.pol.estrelas >= 3 && d < 38.0 && d > 4.0 {
         if p.espera < 0.0 {
@@ -470,7 +471,7 @@ pub fn Jogo.ronda(mut j: Jogo, mut p: Alguem, dt: f32) -> (f32, f32, bool) {
             if j.livre_entre([p.x, p.y + 1.5, p.z], [x, y + 1.2, z], 0.7) > 0.97 {
                 j.eco(TIRO, p.x, p.y + 1.45, p.z, 0.0)
                 j.efeitos.clarao(p.x + std.f32.sin(a) * 0.7, p.y + 1.45, p.z + std.f32.cos(a) * 0.7)
-                let v = match j.dirige {
+                let v = match j.em() {
                     .Some(k) => j.carros[k].rapidez()
                     .None => hip(j.eu.vx, j.eu.vz)
                 }

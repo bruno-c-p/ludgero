@@ -22,6 +22,9 @@ vec3 rel_(vec2 p,bool ve){ float q=length(p),a=atan(p.x,p.y)/4.3633+.5,m=ve?uRel
  vec3 r=vec3(.80,.82,.80)*s; if(!ve&&d&&q>.86&&q<.94&&a>.80) r=vec3(.8,.03,.02); float t=(clamp(ve?uLcd.x/m:uLcd.y*.86,0.,1.02)-.5)*4.3633; vec2 e=vec2(dot(p,vec2(cos(t),-sin(t))),dot(p,vec2(sin(t),cos(t)))); if(abs(e.x)<.030-.018*e.y&&e.y>-.16&&e.y<.80) r=vec3(.95,.16,.03); if(q<.10) r=vec3(.03); return r; }
 `;
 // de dentro. gr_: relevo em metros do courino, tecido, tapete e plástico. es_: quanto do céu chega até ali dentro: pouco no assoalho e no fundo, mais perto do para-brisa e das janelas
+// forro do teto: vinil claro com furinhos, que somem com a distância antes de tremer
+const FORRO = `{ float teto=step(distance(vCor.rgb,vec3(.608,.576,.510)),.012); if(teto>.5||int(vP.w*255.+.5)==19&&min(vCor.r,vCor.b)>.18){ diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.35)*vec3(1.40,1.42,1.52);
+  vec2 fq=vec2(vCar.x,vCar.z+vCar.y*.6)/.0052,fw=fwidth(fq); fq.y+=.5*step(1.,mod(fq.x,2.)); float fr=length(fract(fq)-.5); diffuseColor.rgb*=1.-.34*teto*(1.-smoothstep(.10,.20,fr))*(1.-smoothstep(.25,.7,max(fw.x,fw.y))); } }`;
 const FI = `float gr_(vec3 p,int k){ if(k==16) return cn_(p*520.)*.00016+cn_(p*1300.)*.00007; if(k==17){ vec2 q=vec2(p.x+p.z*.5,p.y+p.z)*560.; return (sin(q.x*3.14)*sin(q.y*3.14)*.5+.5)*.00022+cn_(p*300.)*.00012; } if(k==18) return cn_(p*430.)*.0011; return cn_(p*760.)*.00013+cn_(p*250.)*.00005; }
 float es_(vec3 p){ return mix(.52,1.,smoothstep(.30,1.02,p.y))*mix(.62,1.,smoothstep(-.55,.45,p.z))*(1.-.42*step(.44,p.z)*step(p.y,1.004))*(1.-.45*smoothstep(uCab.x-.16,uCab.x,p.y)); }
 `, FN = `{ int kn=int(vP.w*255.+.5); float px=length(fwidth(vCar)), fa=1.-smoothstep(.0009,.0032,px); if(kn>=16&&kn<=19&&fa>.01){ vec3 ax=dFdx(vCar),ay=dFdy(vCar),sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition); float h0=gr_(vCar,kn); vec2 dh=vec2(gr_(vCar+ax,kn)-h0,gr_(vCar+ay,kn)-h0)*fa; vec3 r1=cross(sy,normal),r2=cross(normal,sx); float dt=dot(sx,r1); normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2)); } }`;
@@ -66,7 +69,7 @@ const VERNIZ = [['lights_physical_pars_fragment', troca('lights_physical_pars_fr
 let ruido = null; const RUIDO = () => { if (ruido) return ruido; const n = 64, d = new Uint8Array(n ** 3); let s = 90017; for (let i = 0; i < d.length; i++) { s = Math.imul(s ^ s >>> 15, 1 | s) + 0x6D2B79F5 | 0; d[i] = (s ^ s >>> 14) >>> 24; } const t = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RedFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return ruido = { value: t }; };
 export function mat(u, tipo) {
   u.uRuido = RUIDO();
-  const p = { side: THREE.DoubleSide, shadowSide: THREE.BackSide }, o = { key: 'fusca' + tipo, u, vp: 'attribute vec4 aCor;' + VP, vb: VB, fp: (tipo === 'I' ? '#define PAREDE_\n#define FOSCO_ .3\n' : '') + FP + (tipo === 'V' ? FV : tipo === 'I' ? FI : ''), fc: FC + (tipo === 'V' ? 'diffuseColor.a=min(1.,vCor.a+uHL*.5*step(7.5,vP.w*255.));' + GOTA : ''), fl: BRILHO, fr: 'roughnessFactor=R;', fm: 'metalnessFactor=Me;', ...(tipo === 'V' ? { fo: VIDRO } : {}), fe: 'totalEmissiveRadiance+=Em-diffuseColor.rgb*lamps(vWP,wN_)*Me*.85;' };
+  const p = { side: THREE.DoubleSide, shadowSide: THREE.BackSide }, o = { key: 'fusca' + tipo, u, vp: 'attribute vec4 aCor;' + VP, vb: VB, fp: (tipo === 'I' ? '#define PAREDE_\n#define FOSCO_ .3\n' : '') + FP + (tipo === 'V' ? FV : tipo === 'I' ? FI : ''), fc: FC + (tipo === 'V' ? 'diffuseColor.a=min(1.,vCor.a+uHL*.5*step(7.5,vP.w*255.));' + GOTA : '') + (tipo === 'V' ? '' : FORRO), fl: BRILHO, fr: 'roughnessFactor=R;', fm: 'metalnessFactor=Me;', ...(tipo === 'V' ? { fo: VIDRO } : {}), fe: 'totalEmissiveRadiance+=Em-diffuseColor.rgb*lamps(vWP,wN_)*Me*.85;' };
   // da rua se vê a cabine pelo vidro: poste e farol não atravessam o teto, e farol e lanterna só acendem do lado de fora. uCab: altura do carro, começo e fim dos vidros, com 30 cm a mais para o tampão (na moto, zero e zero)
   if (tipo === 'P' || tipo === 'L') { o.semLuz = '(kd==0||kd>15)&&CC<.01&&Me<.5&&abs(vCar.x)<.66&&vCar.y<uCab.x-.10&&vCar.z>uCab.y-.3*step(.85,vCar.y)&&vCar.z<uCab.z'; o.fe = 'if(!gl_FrontFacing&&kd!=7&&uCab.z>uCab.y) Em=vec3(0.); ' + o.fe; }
   if (tipo === 'V') Object.assign(p, { transparent: true, depthWrite: false }); const m = hook(tipo === 'L' || tipo === 'I' ? new THREE.MeshStandardMaterial(p) : new THREE.MeshPhysicalMaterial({ ...p, clearcoat: 1, clearcoatRoughness: .035 }), o);
@@ -114,6 +117,12 @@ function semDetalhe(nome) {
   const G = pecas(nome); if (!FROTA[nome].moto) { for (const k of ['corpo', 'roda', 'vidro']) veste(nome, k + 0, copia(G[k + 1])); for (const k of ['interior0', 'volante0', 'limpador0']) if (G[k]) veste(nome, k, vazia()); return; } // o limpador1 vem no arquivo da rua, pelo número no fim do nome: esvaziado aqui, não voltava mais
   for (const k in G) if (!/[12]$/.test(k)) veste(nome, k, k === 'corpo0' ? copia(G.inteiro1) : vazia());
 }
+// alguns vértices vêm com normal zero do arquivo (pedaços muito finos), e zero não tem direção: a conta da luz daria um ponto inválido. Ganham a normal dos triângulos em volta
+function semBuraco(g) {
+  const N = g.attributes.normal.data.array, P = g.attributes.position.array, I = g.index.array, z = new Map(); for (let i = 0; i < N.length; i += 4) if (Math.abs(N[i]) + Math.abs(N[i + 1]) + Math.abs(N[i + 2]) < 3000) z.set(i / 4, [0, 0, 0]); if (!z.size) return;
+  for (let t = 0; t < I.length; t += 3) { const v = [I[t], I[t + 1], I[t + 2]]; if (!v.some(i => z.has(i))) continue; const [a, b, c] = v.map(i => i * 3), x = P[b] - P[a], y = P[b + 1] - P[a + 1], w = P[b + 2] - P[a + 2], X = P[c] - P[a], Y = P[c + 1] - P[a + 1], W = P[c + 2] - P[a + 2]; for (const i of v) { const n = z.get(i); if (n) { n[0] += y * W - w * Y; n[1] += w * X - x * W; n[2] += x * Y - y * X; } } }
+  for (const [i, n] of z) { const l = Math.hypot(...n); if (l < 1e-12) n[1] = 1; const k = 32767 / (l < 1e-12 ? 1 : l); for (let j = 0; j < 3; j++) N[i * 4 + j] = Math.round(n[j] * k); }
+}
 async function baixa(arq) {
   const url = new URL(`../../data/frota/${arq}.bin`, import.meta.url), b = (await gunzip(url)).buffer, n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, A = [], perto = arq.endsWith(PERTO), nome = perto ? arq.slice(0, -PERTO.length) : arq;
   const at = (a, t) => new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(a, 4), t, 0, true);
@@ -121,7 +130,7 @@ async function baixa(arq) {
     const g = new THREE.BufferGeometry(), P = new Int16Array(b, o + q.p, q.n * 4);
     // a posição vira metro na própria malha: colisor, sombra e recorte de câmera leem a geometria sem saber da escala
     const F = new Float32Array(q.n * 3); for (let i = 0; i < q.n; i++) for (let k = 0; k < 3; k++) F[i * 3 + k] = P[i * 4 + k] / 32767 * J.L; g.setAttribute('position', new THREE.BufferAttribute(F, 3)); g.setAttribute('normal', at(new Int16Array(b, o + q.q, q.n * 4), 3)); g.setAttribute('aCor', at(new Uint8Array(b, o + q.c, q.n * 4), 4)); g.setAttribute('aP', at(new Uint8Array(b, o + q.a, q.n * 4), 4));
-    g.setIndex(new THREE.BufferAttribute(q.n < 65536 ? new Uint16Array(b, o + q.i, q.ni) : new Uint32Array(b, o + q.i, q.ni), 1)); g.computeBoundingSphere(); g.computeBoundingBox(); A.push([q.nome, g]); await dorme(0); // uma peça por vez, para o jogo não engasgar
+    g.setIndex(new THREE.BufferAttribute(q.n < 65536 ? new Uint16Array(b, o + q.i, q.ni) : new Uint32Array(b, o + q.i, q.ni), 1)); semBuraco(g); g.computeBoundingSphere(); g.computeBoundingBox(); A.push([q.nome, g]); await dorme(0); // uma peça por vez, para o jogo não engasgar
   }
   if (perto && !FROTA[nome].moto) { for (const [k, g] of A) { veste(nome, k, g); await dorme(30); } VIVO[nome] = J.vivo; return; } // peça por peça, para a placa não receber cinco megas num quadro só
   for (const [k, g] of A) veste(nome, k, g); if (!perto && !PRONTO.has(nome + PERTO)) semDetalhe(nome); // a malha da rua e a moto trocam de uma vez: meio vulto, meio carro ficaria pior

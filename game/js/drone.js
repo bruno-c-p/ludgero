@@ -60,7 +60,7 @@ class Bracos {
 }
 const mao = (h, n, v) => h.bone(n).getWorldPosition(v), W = new THREE.Vector3(), DEDOS = ['R Finger01', 'R Finger11', 'R Finger21', 'R Finger31'];
 // onde fica o drone preso: a barriga dele (BARRIGA abaixo do centro) apoiada nos dedos, em qualquer altura de pessoa e ângulo do braço
-const BARRIGA = .034, naMao = h => { let y = -1e9; V.set(0, 0, 0); for (const o of h.dedos ||= DEDOS.map(n => h.bones.find(b => b.name === n))) { o.getWorldPosition(W); y = max(y, W.y); V.addScaledVector(W, 1 / DEDOS.length); } V.y = y + BARRIGA; return V; };
+const BARRIGA = .034, naMao = h => { let y = -1e9; V.set(0, 0, 0); for (const n of DEDOS) { h.osso(n, W); y = max(y, W.y); V.addScaledVector(W, 1 / DEDOS.length); } V.y = y + BARRIGA; return V; };
 
 // ---------- voo ----------
 // quanto do passo está livre, contando a folga. Onde a malha ainda não está separada em células, valem as paredes simples

@@ -34,11 +34,11 @@ pub fn Jogo.relata(mut j: Jogo) needs { placa.Pagina } {
     r.clear()
     let (sy, cy) = std.f32.sin_cos(j.e.yaw)
     let (sp, cp) = std.f32.sin_cos(j.e.pitch)
-    let meu: f32 = match j.dirige {
+    let meu: f32 = match j.em() {
         .Some(c) => c.to_f32()
         .None => -1.0
     }
-    let vento = match j.dirige {
+    let vento = match j.em() {
         .Some(c) => j.carros[c].rapidez() / 60.0
         .None => 0.0
     }

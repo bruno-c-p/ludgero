@@ -119,7 +119,7 @@ pub fn Jogo.carta_na_tela(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.P
     let voa = j.drone.est == .Voando
     let mira = if voa { j.drone.yaw } else { j.eu.yaw }
     let quer: f32 = 2.2
-    match j.dirige {
+    match j.em() {
         .Some(c) => {
             mira = j.carros[c].yaw
             quer = limita(1.9f32 - j.carros[c].rapidez() * 0.028, 0.75, 1.9)
@@ -143,7 +143,7 @@ pub fn Jogo.carta_na_tela(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.P
     placa.Gl.u4f(p.ut, x - X0 - j.carta.x[k].to_f32(), z - Z0 - j.carta.z[k].to_f32(), 250.0f32 / alto / j.carta.zoom, j.e.yaw)
     // o Fusca do jogador e para onde ele mesmo olha
     let v = j.carros[j.meu]
-    placa.Gl.u4f(p.ue, v.x - x, v.z - z, mira, if j.dirige == .Some(j.meu) { 0.0 } else { 1.0 })
+    placa.Gl.u4f(p.ue, v.x - x, v.z - z, mira, if j.em() == .Some(j.meu) { 0.0 } else { 1.0 })
     // viatura, policial, amigo, drone e, com o drone no ar, o próprio jogador
     let l: Vec<f32> = []
     let sinal: f32 = if std.f32.sin(j.tempo * 10.0) > 0.0 { 2.0 } else { 3.0 }

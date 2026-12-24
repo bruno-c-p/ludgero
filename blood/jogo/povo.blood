@@ -344,7 +344,7 @@ pub fn Jogo.pedala_na_praca(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: 
         let vira: f32 = 0.0
         let np = j.povo.l.len()
         for k in 0..np + 1 + j.carros.len() {
-            if k == np && j.dirige != .None { continue }
+            if k == np && j.em() != .None { continue }
             if k > np && j.carros[k - np - 1].num == c.num && j.carros[k - np - 1].dono == .Morador { continue }
             let (ox, oz) = if k < np { (j.povo.l[k].x, j.povo.l[k].z) } else if k == np { (jx, jz) } else { (j.carros[k - np - 1].x, j.carros[k - np - 1].z) }
             let ex = ox - c.x
@@ -488,7 +488,7 @@ pub fn Alguem.cai(mut p: Alguem, vx: f32, vz: f32, vy: f32, t: f32) {
 
 pub fn movimenta(mut j: Jogo, dt: f32) {
     let (jx, _, jz) = j.onde_esta()
-    let a_pe = j.dirige == .None
+    let a_pe = j.em() == .None
     for i in 0..j.povo.l.len() {
         let p = j.povo.l[i]
         let dx = p.x - jx

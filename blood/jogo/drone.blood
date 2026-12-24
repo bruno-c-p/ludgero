@@ -41,12 +41,12 @@ pub fn Jogo.longe_do_drone(j: Jogo) -> f32 {
 pub fn Jogo.aperta_drone(mut j: Jogo) {
     match j.drone.est {
         .Voando => j.chama_drone("")
-        .Voltando => if j.dirige == .None && j.longe_do_drone() > 6.0 {
+        .Voltando => if j.em() == .None && j.longe_do_drone() > 6.0 {
             j.drone.est = .Voando
             j.drone.t = 9.0
         }
         .Guardado => {
-            if j.dirige != .None {
+            if j.em() != .None {
                 j.avisa("Desce primeiro pra soltar o drone.")
                 return
             }
@@ -80,7 +80,7 @@ priv fn Jogo.chama_drone(mut j: Jogo, por: str) {
 /// Um passo do aparelho. `mx`, `mz`, `corre`, `sobe`: os comandos de quem joga, que só valem com ele no ar.
 pub fn Jogo.voa_drone(mut j: Jogo, mx: f32, mz: f32, corre: bool, sobe: bool, dt: f32) {
     if j.drone.est == .Guardado { return }
-    let livre = j.dirige == .None && j.caido <= 0.0 && j.pol.fim <= 0.0
+    let livre = j.em() == .None && j.caido <= 0.0 && j.pol.fim <= 0.0
     j.drone.t += dt
     j.drone.luz += dt
     j.drone.pas += dt * (6.0f32 + j.drone.giro * 62.0)
@@ -192,7 +192,7 @@ priv fn Jogo.traz_drone(mut j: Jogo, livre: bool, dt: f32) {
     let z = tz - d.z
     let e = std.f32.max(0.01, hip(x, z))
     let v = std.f32.min(24.0, e * 1.5 + 0.5)
-    let (vx, vz) = match j.dirige {
+    let (vx, vz) = match j.em() {
         .Some(k) => (j.carros[k].vx, j.carros[k].vz)
         .None => (j.eu.vx, j.eu.vz)
     }
@@ -296,7 +296,7 @@ pub fn Jogo.maos(mut j: Jogo, dt: f32) {
         if d.t < 0.45 { c.leva([0.17, 1.02, 0.28], [-0.12, 1.08, 0.36], true, true, 0.34, 0.45, 7.5, dt) } else { c.leva([0.17, 1.08, 0.28], [-0.25, 1.93, 0.33], true, true, -0.26, 0.1, 7.5, dt) }
     } else if d.est == .Voando {
         c.leva([0.093, 1.10, 0.315], [-0.093, 1.10, 0.315], true, true, 0.30, 0.45, 7.5, dt)
-    } else if d.est == .NaMao || (d.est == .Voltando && j.longe_do_drone() < 4.5 && j.dirige == .None && d.y < j.eu.y + 6.0) {
+    } else if d.est == .NaMao || (d.est == .Voltando && j.longe_do_drone() < 4.5 && j.em() == .None && d.y < j.eu.y + 6.0) {
         if d.est == .NaMao && d.t > 0.45 { c.leva(nada, [-0.14, 1.06, 0.34], false, true, 0.2, 0.45, 7.5, dt) } else { c.leva(nada, [-0.26, 1.90, 0.35], false, true, -0.2, 0.1, 7.5, dt) }
     } else if j.pol.soco < 0.3 {
         // um braço vai, o outro guarda o rosto

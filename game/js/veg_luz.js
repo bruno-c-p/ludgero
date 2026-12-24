@@ -24,8 +24,8 @@ export const H21 = 'float h21v(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(
 // sozinha o que está tapado e a conta da luz roda uma vez por ponto, não uma por camada de folha. Os pontos cobertos são os mesmos, e a imagem também.
 // A primeira passada vem antes de tudo: assim a parede, a rua e o morro atrás da copa também não são pintados à toa.
 // folha2() é folha() com .previa, o material da primeira passada; previa(malha) põe na cena a malha dela, com as mesmas cópias.
-// No celular fica desligada até ser medida lá; ?previa=1 liga e ?previa=0 desliga.
-const DUAS = (new URLSearchParams(location.search).get('previa') ?? (toque ? '0' : '1')) !== '0', INV = s => { s.vertexShader = 'invariant gl_Position;\n' + s.vertexShader; }, junto = (m, f, vez) => { const a = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { a(s, r); f(s); }; m.vez = vez; return m; }; // vez: a ordem de lote.js
+// No celular fica desligada até ser medida lá; ?previa=1 liga e ?previa=0 desliga. O ?teste monta as duas formas para comparar e começa com ela desligada.
+const QS = new URLSearchParams(location.search), DUAS = (QS.get('previa') ?? (toque && !QS.has('teste') ? '0' : '1')) !== '0', INV = s => { s.vertexShader = 'invariant gl_Position;\n' + s.vertexShader; }, junto = (m, f, vez) => { const a = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { a(s, r); f(s); }; m.vez = vez; return m; }; // vez: a ordem de lote.js
 export function folha2(p, o) {
   if (!DUAS) return folha(p, o); const { alphaToCoverage, ...q } = p, m = junto(folha({ ...q, depthFunc: THREE.EqualDepth, depthWrite: false }, { ...o, key: o.key + '_2' }), s => { INV(s); s.fragmentShader = '#define FOLHA2\n' + s.fragmentShader.replaceAll('discard;', ';'); }, 7);
   let solo; m.solo = () => solo ||= folha(p, o); m.previa = junto(folha({ ...p, colorWrite: false }, { ...o, key: o.key + '_1', fc: o.fc + '\nif(uSor>.5){ if(diffuseColor.a<' + SORTEIO + ') discard; diffuseColor.a=1.; } gl_FragColor=vec4(0.,0.,0.,diffuseColor.a); return;' }), INV, -1); return m;

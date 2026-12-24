@@ -115,6 +115,9 @@ pub fn Jogo.some(mut j: Jogo, i: u64) {
         .Some(c) => if c > i { j.dirige = .Some(c - 1) }
         .None => {}
     }
+    if j.embarque.tem {
+        if j.embarque.i == i { j.embarque.tem = false } else if j.embarque.i > i { j.embarque.i -= 1 }
+    }
     match j.carona {
         .Some(c) => if c == i { j.carona = .None } else if c > i { j.carona = .Some(c - 1) }
         .None => {}

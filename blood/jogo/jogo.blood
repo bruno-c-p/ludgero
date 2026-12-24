@@ -78,7 +78,7 @@ pub struct Jogo {
     /// onde está cada veículo de FIXOS quando ficou longe demais para existir: x, z, giro e estrago
     pub fixos: Vec<[f32; 4]>
     /// veículo de um amigo em que o jogador vai sem dirigir, o lugar dele (1 a 3) e o que muda aos poucos no corpo
-    pub carona: Option<u64>, pub lugar: u64, pub garupa: Piloto, pub caronas: Vec<(u64, f32, [f32; 6])>
+    pub carona: Option<u64>, pub embarque: Embarque, pub sobe: f32, pub descendo: bool, pub lugar: u64, pub garupa: Piloto, pub caronas: Vec<(u64, f32, [f32; 6])>
     vida: Vida, planos: [f32; 24], sinal: f32
     perto: Vec<u32>
     cam: [f32; 3], fov: f32, dist: f32
@@ -109,7 +109,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
         p: Pintor.novo(), junta: [], modelos: [], frota: [], de_perto: [], capacete: Peca.vazia(), miudos: Carro.vazio(), relogio: 0, modo: 0, modo_carro: 0, largura: 1.6, estado: JOGANDO, gira_menu: 0.0, some_eu: false, olhava: 9.0, cabeca: [0.0f32; 3], cabeca_v: [0.0f32; 3], vf_antes: 0.0, ponteiros: [0.0f32; 4], nave: (0, 0), pol: Policia.nova(), sala: Sala.nova(), av: 6, drone: Drone {}, bateu_crime: -9.0, tem: Vec.filled(VEICULOS, false), gente: Gente.nova(), povo: Povo.novo(), corpo: Corpo {}, copias_gente: [], buf_gente: placa.Gl.buffer(), lotes_gente: [],
          fase: 0, abertos: 0, escala: 1.0, pronto: false, aquece: 6,
         chegadas: [], obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), montes: (0u32, 0u32), capim: Capim.novo(), beira: Beira.nova(), pombos: Pombos.novos(), vacas: Vacas.novas(), soltos: Soltos.novos(), turnos: Turnos.novo(), det: Detalhe.novo(), tons: Tons.novos(), noite: Noite.nova(), piso: Piso.novo(),
-        e: Entrada { teclas: Vec.filled(TECLAS, false) }, quedas: Quedas.novas(), eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, fixos: [], dirige: .None, carona: .None, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
+        e: Entrada { teclas: Vec.filled(TECLAS, false) }, quedas: Quedas.novas(), eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, fixos: [], dirige: .None, carona: .None, embarque: Embarque {}, sobe: 1.0, descendo: false, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
         cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, hora: 19.05, tempo: 0.0, posou: 0.0, foco: 0.0, quadro: 0, farol: false, tranco: 0.0, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], mapinha: [0.0f32; 4], destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
         lamp_x: 1.0e9, lamp_z: 0.0, luzes: [], luzes_praca: [], tabela: Vec.filled(260, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), chao_n: [], chao_buf: placa.Gl.buffer(),
         chamadas: 0, tris: 0,
@@ -214,6 +214,7 @@ pub fn vai(h: u64, x: f32, z: f32, yaw: f32, hora: f32) {
         }
         j.dirige = .None
         j.carona = .None
+        j.embarque.tem = false
         j.eu = Pessoa { x, z, yaw, y: j.pisa_em(x, z) }
         j.e.yaw = yaw
         j.e.pitch = -0.12
@@ -490,52 +491,145 @@ priv fn aperta(mut j: Jogo, k: u64, sim: bool) {
         return
     }
     match j.dirige {
-        .Some(c) => {
-            let v = j.carros[c]
-            let (s, co) = std.f32.sin_cos(v.yaw)
-            j.carros[c].pe = 0.0
-            j.carros[c].mao = true
-            j.carros[c].dono = .Ninguem
-            j.carros[c].grau = false
-            j.eu = Pessoa { x: v.x + co * (FROTA[v.tipo].hx + 0.6), y: v.y, z: v.z - s * (FROTA[v.tipo].hx + 0.6), yaw: v.yaw }
-            j.dirige = .None
-            if !FROTA[v.tipo].moto { j.eco(PORTA, v.x, v.y + 1.0, v.z, 0.0) }
-            let r = v.rapidez()
-            if r > 9.0 {
-                // pulou com ele andando: sai rolando para o lado
-                j.gente.posa(j.corpo, 0)
-                if j.tomba_eu(Tombo { v: [v.vx * 0.92 + co * 1.6, 0.8, v.vz * 0.92 - s * 1.6], pe: 0.0, solta: c }) { j.caido = 0.7f32 + r * 0.03 }
-                j.machuca((r - 7.0) * 1.4)
-            }
-        }
+        .Some(c) => if FROTA[j.carros[c].tipo].moto && j.carros[c].rapidez() < 2.5 { j.descendo = true } else { j.apeia_eu(c, false) }
         .None => {
+            if j.embarque.tem { return }
             let (a, lugar) = j.carona_perto()
             if a != NAO {
                 j.embarca(a, lugar)
                 return
             }
             let q = j.carro_perto()
-            if q != NAO { j.dirige = .Some(q) }
-            match j.dirige {
-                .Some(c) => {
-                    let v = j.carros[c]
-                    if v.dono == .Transito || v.dono == .Morador || (v.dono == .Policia && j.mots[c].dentro > 0) { j.expulsa(c) }
-                    if v.pm && j.mots[c].vaga == 0 && c != j.meu { j.crime(40.0, 0, false) } else if v.dono == .Transito || v.dono == .Morador { j.crime(16.0, 0, false) }
-                    j.carros[c].sirene = false
-                    if !FROTA[j.carros[c].tipo].moto { j.eco(PORTA, j.carros[c].x, j.carros[c].y + 1.0, j.carros[c].z, 0.0) }
-                    j.carros[c].mao = false
-                    j.carros[c].dono = .Jogador
-                    j.carros[c].tomb = 0.0
-                    if j.mots[c].vaga > 0 && j.mots[c].fixo == 0 { j.vida.vazias.push((j.mots[c].vaga, j.tempo + 600.0)) }
-                    let vaga = j.mots[c].vaga
-                    j.mots[c] = Motorista { fixo: j.mots[c].fixo }
-                    j.assume(c, vaga)
-                    j.e.yaw = j.carros[c].yaw
-                }
-                .None => {}
-            }
+            if q != NAO { j.vai_ate(q) }
         }
     }
+}
+
+/// Solta o volante e sai pelo lado que tiver espaço. `calma`: já passou a perna por cima da moto.
+priv fn Jogo.apeia_eu(mut j: Jogo, i: u64, calma: bool) {
+    let v = j.carros[i]
+    let fi = FROTA[v.tipo]
+    j.carros[i].pe = 0.0
+    j.carros[i].mao = true
+    j.carros[i].dono = .Ninguem
+    j.carros[i].grau = false
+    j.descendo = false
+    j.sobe = 1.0
+    let (s, co) = std.f32.sin_cos(v.yaw)
+    j.cid.paredes.perto(v.x, v.z, 3.0, mut j.perto)
+    let (x, z) = (v.x, v.z)
+    for lado in [1.0f32, -1.0] {
+        let l = lado * (if calma && lado > 0.0 { 0.62f32 } else { fi.hx + 0.6 })
+        let tras: f32 = if calma && lado > 0.0 { 0.12 } else { 0.0 }
+        x = v.x + co * l - s * tras
+        z = v.z - s * l - co * tras
+        if !j.cid.paredes.ocupa(j.perto, x, z, 0.3, v.y + 0.4, v.y + 1.7) { break }
+    }
+    j.eu = Pessoa { x, y: v.y, z, yaw: v.yaw, vx: v.vx * 0.6, vz: v.vz * 0.6 }
+    j.dirige = .None
+    if !fi.moto { j.eco(PORTA, v.x, v.y + 1.0, v.z, 0.0) }
+    let r = v.rapidez()
+    if r > 9.0 {
+        // pulou com ele andando: sai rolando para o lado
+        j.gente.posa(j.corpo, 0)
+        if j.tomba_eu(Tombo { v: [v.vx * 0.92 + co * 1.6, 0.8, v.vz * 0.92 - s * 1.6], pe: 0.0, solta: i }) { j.caido = 0.7f32 + r * 0.03 }
+        j.machuca((r - 7.0) * 1.4)
+    }
+}
+
+/// Um passo de quem está indo até um veículo: caminho no chão, quanto já andou e, no carro, até a porta.
+@derive(Copy)
+pub struct Embarque { pub tem: bool = false, pub i: u64 = 0, p: [[f32; 2]; 4] = [[0.0f32; 2]; 4], d: [f32; 4] = [0.0f32; 4], n: u64 = 0, andou: f32 = 0.0 }
+
+/// Ponto do chão a `l` metros para a esquerda e `f` para a frente do veículo.
+priv fn ao_lado(v: Carrinho, l: f32, f: f32) -> [f32; 2] {
+    let (s, co) = std.f32.sin_cos(v.yaw)
+    [v.x + co * l + s * f, v.z - s * l + co * f]
+}
+
+/// Tira quem estiver dirigindo e começa a ir até a porta ou até o lado esquerdo da moto; quem vem pela direita dá a volta por trás.
+priv fn Jogo.vai_ate(mut j: Jogo, c: u64) {
+    let v = j.carros[c]
+    if v.dono == .Transito || v.dono == .Morador || (v.dono == .Policia && j.mots[c].dentro > 0) { j.expulsa(c) }
+    if v.pm && j.mots[c].vaga == 0 && c != j.meu { j.crime(40.0, 0, false) } else if v.dono == .Transito || v.dono == .Morador { j.crime(16.0, 0, false) }
+    j.carros[c].sirene = false
+    j.carros[c].pe = 0.0
+    j.carros[c].mao = true
+    j.pol.arma = false
+    let fi = FROTA[v.tipo]
+    let (s, co) = std.f32.sin_cos(v.yaw)
+    let e = Embarque { tem: true, i: c, n: 1 }
+    e.p[0] = [j.eu.x, j.eu.z]
+    if fi.moto {
+        let l = (j.eu.x - v.x) * co - (j.eu.z - v.z) * s
+        let f = (j.eu.x - v.x) * s + (j.eu.z - v.z) * co
+        if l < 0.35 {
+            if f > -1.2 {
+                e.p[e.n] = ao_lado(v, -0.75, -1.0)
+                e.n += 1
+            }
+            e.p[e.n] = ao_lado(v, 0.0, -1.55)
+            e.n += 1
+        }
+        e.p[e.n] = ao_lado(v, 0.6, -0.12)
+    } else {
+        e.p[1] = ao_lado(v, fi.hx + 0.6, 0.0)
+        j.eco(PORTA, v.x, v.y + 1.0, v.z, 0.0)
+    }
+    e.n += 1
+    for k in 1..e.n { e.d[k] = e.d[k - 1] + hip(e.p[k][0] - e.p[k - 1][0], e.p[k][1] - e.p[k - 1][1]) }
+    j.embarque = e
+}
+
+/// O caminho até o veículo, um quadro. No fim dele o jogador assume o volante.
+priv fn Jogo.embarcando(mut j: Jogo, dt: f32) {
+    let e = j.embarque
+    let v = j.carros[e.i]
+    let moto = FROTA[v.tipo].moto
+    if v.dono != .Ninguem || v.morreu() || j.caido > 0.0 || j.pol.fim > 0.0 || v.rapidez() > 5.0 {
+        j.embarque.tem = false
+        return
+    }
+    let fim = e.d[e.n - 1]
+    // até a porta do carro é ligeiro: um quarto de segundo
+    let vel: f32 = if moto { 3.0 } else { std.f32.max(3.0, fim / 0.24) }
+    e.andou = std.f32.min(fim, e.andou + dt * vel)
+    j.embarque = e
+    let i: u64 = 0
+    while i + 2 < e.n && e.andou > e.d[i + 1] { i += 1 }
+    let (a, b) = (e.p[i], e.p[i + 1])
+    let k = limita((e.andou - e.d[i]) / std.f32.max(0.01, e.d[i + 1] - e.d[i]), 0.0, 1.0)
+    let (x, z) = (mistura(a[0], b[0], k), mistura(a[1], b[1], k))
+    let rumo = if fim - e.andou < 0.5 { if moto { v.yaw } else { v.yaw - 1.57 } } else { std.f32.atan2(b[0] - a[0], b[1] - a[1]) }
+    j.eu.vx = std.f32.sin(rumo) * std.f32.min(vel, 3.0)
+    j.eu.vz = std.f32.cos(rumo) * std.f32.min(vel, 3.0)
+    j.eu.x = x
+    j.eu.z = z
+    j.eu.y = chega(j.eu.y, j.pisa_em(x, z), 14.0, dt)
+    j.eu.no_ar = false
+    j.eu.yaw = volta(j.eu.yaw + volta(rumo - j.eu.yaw) * (1.0f32 - std.f32.exp(-13.0f32 * dt)))
+    j.quer_andar = true
+    if e.andou >= fim {
+        j.embarque.tem = false
+        j.toma(e.i)
+        // na moto falta passar a perna por cima
+        if moto { j.sobe = 0.0 }
+    }
+}
+
+/// O veículo `c` passa a ser do jogador.
+priv fn Jogo.toma(mut j: Jogo, c: u64) {
+    j.dirige = .Some(c)
+    j.descendo = false
+    j.sobe = 1.0
+    j.carros[c].mao = false
+    j.carros[c].dono = .Jogador
+    j.carros[c].tomb = 0.0
+    if j.mots[c].vaga > 0 && j.mots[c].fixo == 0 { j.vida.vazias.push((j.mots[c].vaga, j.tempo + 600.0)) }
+    let vaga = j.mots[c].vaga
+    j.mots[c] = Motorista { fixo: j.mots[c].fixo }
+    j.assume(c, vaga)
+    j.e.yaw = j.carros[c].yaw
 }
 
 /// O jogador cai da moto: sai voando com a velocidade dela e fica um pouco no chão.
@@ -1288,8 +1382,19 @@ priv fn mexe(mut j: Jogo, dt: f32) {
             c.pe = mz
             c.mao = pula
             c.grau = corre && FROTA[c.tipo].moto
-            c.vira(mx, dt)
+            // passando a perna por cima, para subir ou descer: ninguém comanda
+            let passando = j.descendo || j.sobe < 1.0
+            if passando {
+                c.pe = 0.0
+                c.mao = true
+                c.grau = false
+            }
+            c.vira(if passando { 0.0 } else { mx }, dt)
             j.carros[i] = c
+            if j.descendo {
+                if c.rapidez() < 0.6 { j.sobe -= dt / 0.8 }
+                if j.sobe <= 0.0 { j.apeia_eu(i, true) }
+            } else if passando { j.sobe = std.f32.min(1.0, j.sobe + dt / (if c.tipo >= BICIS { 0.8f32 } else { 0.95 })) }
         }
         .None => if j.carona == .None {
             let (s, c) = std.f32.sin_cos(j.e.yaw)
@@ -1306,15 +1411,16 @@ priv fn mexe(mut j: Jogo, dt: f32) {
             if j.pol.fim > 0.0 && j.pol.motivo == LASCOU && j.quedas.de(0) == NAO { j.tomba_eu(Tombo { v: [j.eu.vx, 0.0, j.eu.vz] }) }
             // com o corpo mole quem move é queda.blood
             let mole = j.quedas.de(0) != NAO
-            if !mole { j.eu.anda(j.m, j.cid.paredes, j.carros, wx / l, wz / l, if j.apontando() { 1.9 } else if j.e.teclas[DEVAGAR_] { 1.5 } else if corre { 7.4 } else { 3.1 }, j.apontando(), pula, dt, mut j.perto) }
+            if j.embarque.tem { j.embarcando(dt) } else if !mole { j.eu.anda(j.m, j.cid.paredes, j.carros, wx / l, wz / l, if j.apontando() { 1.9 } else if j.e.teclas[DEVAGAR_] { 1.5 } else if corre { 7.4 } else { 3.1 }, j.apontando(), pula, dt, mut j.perto) }
             if !mole && j.apontando() { j.eu.yaw = volta(j.eu.yaw + volta(j.e.yaw - j.eu.yaw) * (1.0f32 - std.f32.exp(-22.0f32 * dt))) }
+            if j.dirige != .None { j.eu.no_ar = false }
             let v = hip(j.eu.vx, j.eu.vz)
             let pisou = caindo < -0.5 && !j.eu.no_ar && !mole
             if pisou && caindo < -10.5 && j.tomba_eu(Tombo { v: [j.eu.vx, caindo * 0.6, j.eu.vz] }) {
                 j.caido = 1.0
                 if caindo < -12.0 { j.machuca((0.0f32 - caindo - 11.0) * 7.0) }
             }
-            j.quer_andar = l < 1.0e8 && hip(wx, wz) > 0.1
+            j.quer_andar = j.embarque.tem || l < 1.0e8 && hip(wx, wz) > 0.1
             if j.eu.nada && !mole && j.vida.so.u() < dt * 6.0 { j.efeitos.respinga(j.eu.x, j.m.agua(j.eu.x, j.eu.z), j.eu.z, 1) }
             // um passo a cada 0,9 m andando e 2,1 m correndo
             if !j.eu.no_ar && !j.eu.nada && j.caido <= 0.0 && v > 0.25 { j.passada += v * dt / (if v > 4.2 { 2.1f32 } else { 0.9 }) }
@@ -1448,6 +1554,7 @@ pub fn vai_direto(h: u64) {
             j.tem_destino = false
             j.mandar = true
             j.caminho.clear()
+            j.embarque.tem = false
             if j.carona != .None { j.desce_carona() }
             match j.dirige {
                 .Some(c) => {

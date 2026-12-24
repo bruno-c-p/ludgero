@@ -19,7 +19,7 @@ export class Tempo {
     const f = ++this.f; lista.length = this.n = 0; const e = cam.position, ve = (o, hx, y0, y1, hz) => {
       if (!o || !o.visible && !o.parent) return; const m = o.matrixWorld.elements, d = (m[12] - e.x) ** 2 + (m[13] - e.y) ** 2 + (m[14] - e.z) ** 2; if (d > 8100) return; let a = this.onde.get(o); if (!a) this.onde.set(o, a = { m: o.matrixWorld.clone(), f }); else if (a.f === f - 1) { let x = 0; for (let i = 0; i < 16; i++) x = Math.max(x, Math.abs(m[i] - a.m.elements[i])); if (x > 2e-4 && !this.novo) { lista.push([d, a, o, hx, y0, y1, hz, a.m.clone()]); } }
       a.m.copy(o.matrixWorld); a.f = f; };
-    for (const v of G.cars) { v.m.g.updateWorldMatrix(true, false); v.m.body.updateWorldMatrix(false, false); ve(v.m.body, v.hx + .12, .04, (v.h || 1.6) + (v.moto || v.bici ? .9 : .15), v.hz + .12); } for (const p of [G.P, ...G.peds]) { const o = p?.h?.g; if (!o || p.car && !p.bike) continue; o.updateWorldMatrix(true, false); ve(o, .5, .03, 2, .5); }
+    for (const v of G.cars) { v.m.g.updateWorldMatrix(true, false); v.m.body.updateWorldMatrix(false, false); ve(v.m.body, v.hx + .12, .10, (v.h || 1.6) + (v.moto || v.bici ? .9 : .15), v.hz + .12); } for (const p of [G.P, ...G.peds]) { const o = p?.h?.g; if (!o || p.car && !p.bike) continue; o.updateWorldMatrix(true, false); ve(o, .5, .03, 2, .5); }
     lista.sort((a, b) => a[0] - b[0]); for (const [, , o, hx, y0, y1, hz, a] of lista) {
       if (this.n >= NC) break; const i = this.n++; I.copy(o.matrixWorld).invert().multiply(cam.matrixWorld); // da câmera para dentro do corpo
       this.cx[i].makeScale(1 / hx, 2 / (y1 - y0), 1 / hz).multiply(M.makeTranslation(0, -(y0 + y1) / 2, 0)).multiply(I); this.ca[i].multiplyMatrices(this.pv, a).multiply(I);

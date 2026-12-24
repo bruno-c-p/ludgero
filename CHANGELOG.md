@@ -6,7 +6,7 @@
 - Borrão de movimento de verdade, sombra de contato debaixo de pneu e sapato, reflexo do que está na tela em vidro, lataria, água e rua molhada, feixe de sol no ar e vista que se acostuma ao claro e ao escuro. `?sem=contato,reflexo,ar,borrao,olho` desliga cada um.
 - Os quadros se juntam no tempo no computador: borda, fio e folha não piscam. `?junta=0` volta ao jeito antigo.
 - Noite mais escura, chuva em riscos finos, reflexo do rio e das poças sem pontinhos, serra com relevo de verdade, capim no barranco do rio e grama até mais longe nos canteiros.
-- Os quintais das casas ganharam muro de divisa, varal com roupa, horta e pé de fruta. No celular eles ficam de fora, para poupar memória (`?quintais=300` liga até 300 m do centro). As árvores de rua têm folha menor, e o gramado tem trecho seco e falha de terra.
+- Os quintais das casas ganharam muro de divisa, varal com roupa, horta e pé de fruta. No celular eles ficam de fora, para poupar memória, e serra, cerca viva, capim e chuva seguem com o peso de antes (`?quintais=300` liga até 300 m do centro). As árvores de rua têm folha menor, e o gramado tem trecho seco e falha de terra.
 - Nas ruas em volta da praça param carros variados; na praça continuam só os Fuscas.
 
 **Drone**

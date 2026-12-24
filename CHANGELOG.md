@@ -5,12 +5,20 @@
 **Versão em Blood**
 - Em `/blood/` tem uma versão experimental do jogo reescrita na linguagem Blood e compilada para WebAssembly. Usa o mesmo mapa e dá para andar, nadar, dirigir os carros do jogo no meio do trânsito e de pessoas, de dia e de noite. Ainda não tem motos, polícia, som nem salas. O jogo normal não muda.
 
+**Visual**
+- Borrão de movimento de verdade, sombra de contato debaixo de pneu e sapato, reflexo do que está na tela em vidro, lataria, água e rua molhada, feixe de sol no ar e vista que se acostuma ao claro e ao escuro. `?sem=contato,reflexo,ar,borrao,olho` desliga cada um.
+- Os quadros se juntam no tempo no computador: borda, fio e folha não piscam. `?junta=0` volta ao jeito antigo.
+- Noite mais escura, chuva em riscos finos, reflexo do rio e das poças sem pontinhos, serra com relevo de verdade, capim no barranco do rio e grama até mais longe nos canteiros.
+- Os quintais das casas ganharam muro de divisa, varal com roupa, horta e pé de fruta. No celular eles ficam de fora, para poupar memória, e serra, cerca viva, capim e chuva seguem com o peso de antes (`?quintais=300` liga até 300 m do centro). As árvores de rua têm folha menor, e o gramado tem trecho seco e falha de terra.
+- Nas ruas em volta da praça param carros variados; na praça continuam só os Fuscas.
+
 **Drone**
 - Z solta um drone: o boneco tira, ergue na mão e solta, e a câmera vai junto. WASD voa, o mouse olha, Espaço sobe, Q desce, Shift acelera e C troca para a lente dele. Z de novo chama de volta para a mão.
 - Vai até 300 m de quem comanda e 100 m de altura, bate em parede sem atravessar e passa por cima dos prédios na volta. Funciona no toque e no controle, e os amigos da sala veem o drone voando.
 - O drone sai e volta apoiado nos dedos, em vez de flutuar um pouco acima da mão.
 
 **Celular**
+- O mapa de altura do terreno ocupa metade da memória na placa, 16 MB a menos, com as mesmas alturas.
 - A placa de vídeo não recebe mais de novo os números de sombra e farol que ela já tem: eram uns 400 comandos por quadro à toa.
 - Escolher o que aparece na tela gasta um terço do tempo de processador de antes, desenhando as mesmas coisas: no bairro à noite o quadro inteiro caiu de 23 para 16 ms de processador na nossa medida.
 - `?teste` diz no fim o que pesa no aparelho: no mesmo lugar, desliga sombra, brilho, casas, mato e outras partes, uma de cada vez, e mostra o tempo do quadro.
@@ -117,6 +125,7 @@
 
 **Fluidez**
 - No Chrome do Mac o jogo agora desenha pelo WebGPU, o jeito mais novo de usar a placa de vídeo no navegador, e o quadro sai uns 40% mais rápido nas ruas à noite, com a mesma imagem. Se falhar, volta sozinho ao de sempre. `?gl` no fim do endereço força o de sempre, e `?gpu` liga o novo nos outros computadores.
+- No Chrome do Mac, a cidade não pisca mais em preto quando uma textura muda no meio do desenho do quadro.
 - A imagem não para mais na primeira vez que se passa para a câmera de dentro do carro, nem quando a primeira chuva molha o chão: essa preparação agora acontece atrás da tela de carregar.
 - O menu abre logo, sem esperar a cidade, que continua sendo preparada por trás. Se apertar Jogar antes, a tela de carregar mostra quanto falta.
 - O jogo ocupa bem menos memória: o que a placa de vídeo já recebeu não fica mais copiado. No Médio, uns 720 MB a menos ao abrir.
@@ -138,6 +147,7 @@
 
 **Jogar com amigos**
 - Cada sala agora cabe 6 pessoas. Quem chega com ela cheia recebe um aviso claro.
+- O jogo manda e recebe menos dados na sala: só chega a cidade que está perto de cada um, e o carro dos amigos segue no mesmo lugar com menos mensagens.
 
 ## 0.4.0 (22/12/2026)
 

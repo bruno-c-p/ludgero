@@ -31,8 +31,8 @@ export function agua(cena) {
       vec3 wn=normalize(vec3(aa.x,1.,aa.y)); normal=normalize((viewMatrix*vec4(wn,0.)).xyz);
       // o que o espelho vê: até a altura do mato da margem é folha escura, dali para cima é céu
       vec3 rr=reflect(normalize(vWP-cameraPosition),wn); float rl=max(length(rr.xz),1e-3); vec2 rd=rr.xz/rl; float la=dot(rd,vec2(-vR.y,vR.x)),dm=la>0.?vR.z/max(la,.05):vR.w/max(-la,.05); vec2 pm=vWP.xz+rd*min(dm,400.);
-      float hm=3.4+5.*texture2D(uNoise,pm*.021).r+4.*texture2D(uNoise,pm*.09).g,al=rr.y/rl*min(dm,400.); ma=(1.-smoothstep(hm-1.2,hm+.8,al))*step(0.,rr.y)*(1.-smoothstep(150.,400.,dm)*.6);`,
-    fl: '\n#ifdef ESP_N\nma*=1.-gEs_;\n#endif\nreflectedLight.indirectSpecular*=mix(vec3(1.),vec3(.15,.19,.075),ma); reflectedLight.directSpecular*=1.-.9*ma;' });
+      float hm=3.4+5.*texture2D(uNoise,pm*.021).r+4.*texture2D(uNoise,pm*.09).g,al=rr.y/rl*min(dm,400.); float mm=1.2+dm*.045; /* copa não tem borda reta: quanto mais longe a margem, mais o contorno dela se desfaz na onda */ ma=(1.-smoothstep(hm-1.-mm,hm+mm,al))*step(0.,rr.y)*(1.-smoothstep(150.,400.,dm)*.6);`,
+    fl: '\n#ifdef ESP_N\nma*=1.-gEs_;\n#endif\nreflectedLight.indirectSpecular*=mix(vec3(1.),vec3(.135,.15,.09),ma); reflectedLight.directSpecular*=1.-.9*ma;' });
   for (const B of blocos.values()) { const g = new THREE.BufferGeometry(), n = B.p.length / 3, nn = new Int8Array(n * 4); for (let i = 0; i < n; i++) nn[i * 4 + 1] = 127; g.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 4, true)); g.setAttribute('aF', new THREE.Float32BufferAttribute(B.f, 1)); g.setAttribute('aR', new THREE.Float32BufferAttribute(B.r, 4)); g.setIndex(B.i); const o = new THREE.Mesh(g, mt); o.receiveShadow = true; o.matrixAutoUpdate = false; o.renderOrder = 2; cena.add(o); }
 }
 // para onde a água corre, pelo trecho do eixo mais perto

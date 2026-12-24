@@ -1,0 +1,220 @@
+/// O que o jogo em JavaScript modela em código: prédios do centro, praça, móveis da rua, pintura e fios. Vem tudo de
+/// detalhe.bin, gravado por pipeline/blood/detalhe.mjs. O arquivo fica compactado na memória e só abre o que está perto.
+namespace jogo
+
+/// Tipos de bloco: sempre, só de perto, no lugar do anterior quando está longe, vidro, pintura e fio.
+const SEMPRE: u64 = 0
+const RENTE: u64 = 1
+const VULTO: u64 = 2
+pub const VIDRO: u64 = 3
+pub const PINTADO: u64 = 4
+const ATE: [f32; 6] = [1500.0, 75.0, 1500.0, 160.0, 420.0, 120.0]
+const TROCA: f32 = 60.0
+
+@derive(Copy)
+struct Trecho { at: u64, t: u64, nv: u64, ni: u64 }
+
+@derive(Copy)
+pub struct Bloco3d { pub tipo: u64, pub peca: Peca, trecho: Trecho }
+
+pub fn Bloco3d.aparece(b: Bloco3d, d: f32) -> bool {
+    if b.tipo == RENTE { d < TROCA } else if b.tipo == VULTO { d >= TROCA } else { d < ATE[b.tipo] }
+}
+
+/// Na sombra de perto entra a malha fina; nas outras, a simples. Pintura, fio e vidro não fazem sombra.
+pub fn Bloco3d.em_sombra(b: Bloco3d, faixa: u64) -> bool { b.tipo == SEMPRE || b.tipo == (if faixa == 0 { RENTE } else { VULTO }) }
+
+@derive(Copy)
+struct Monte { x: f32, y: f32, z: f32, ini: u64, n: u64 }
+
+@derive(Copy)
+struct Forma { vao: u32, n: u32, ini: u32 }
+
+/// Um tipo de peça solta e onde está cada uma, em quadrados de 64 m.
+struct Solta { alcance: f32, sombra: bool, luz: bool, obj: u64, perto: Forma, longe: Forma, copias: Vec<f32>, montes: Vec<Monte> }
+
+@derive(Copy)
+pub struct LoteSolto { pub vao: u32, pub ini: u32, pub tris: u32, pub off: i32, pub n: i32, pub sombra: bool, pub obj: u64, pub luz: bool }
+
+pub struct Detalhe {
+    d: Vec<u8>, base: u64, j: Json
+    pub blocos: Vec<Bloco3d>, tipos: Vec<Solta>
+    pub fora: Vec<(f32, f32)>
+    copias: Vec<f32>, pub lotes: Vec<LoteSolto>, pub buf: u32
+}
+
+pub fn Detalhe.novo() -> Detalhe needs { placa.Gl } { Detalhe { d: [], base: 0, j: Json { texto: [], nos: [] }, blocos: [], tipos: [], fora: [], copias: [], lotes: [], buf: placa.Gl.buffer() } }
+
+pub fn Detalhe.le(mut t: Detalhe, move d: Vec<u8>) {
+    let n = u32le(d, 0).to_u64()
+    t.base = 4 + n
+    t.j = Json.le(d[4..4 + n])
+    t.d = d
+    for q in t.j.itens(t.j.em(0, "fora")) { t.fora.push((t.j.f(t.j.item(q, 0)), t.j.f(t.j.item(q, 1)))) }
+}
+
+priv fn Detalhe.trecho(t: Detalhe, q: u64) -> Trecho {
+    Trecho { at: t.base + t.j.num(t.j.em(q, "at")).to_u64(), t: t.j.num(t.j.em(q, "t")).to_u64(), nv: t.j.num(t.j.em(q, "nv")).to_u64(), ni: t.j.num(t.j.em(q, "ni")).to_u64() }
+}
+
+priv fn Detalhe.abre(t: Detalhe, q: Trecho) -> Vec<u8> { try { abre(t.d[q.at..q.at + q.t])? } catch { _ => [] } }
+
+priv fn Detalhe.malha(t: Detalhe, q: Trecho) -> Malha {
+    let b = t.abre(q)
+    let f = Malha.nova()
+    if b.len() < (q.nv * 7 + q.ni) * 4 { return f }
+    f.v = Vec.with_capacity(q.nv * 7)
+    f.i = Vec.with_capacity(q.ni)
+    for k in 0..q.nv {
+        for c in 0..3u64 { f.v.push((u32le(b, (k * 7 + c) * 4).to_i32().to_f32() / 1024.0).to_bits()) }
+        for c in 3..7u64 { f.v.push(u32le(b, (k * 7 + c) * 4)) }
+    }
+    for k in 0..q.ni { f.i.push(u32le(b, (q.nv * 7 + k) * 4)) }
+    f
+}
+
+priv fn Detalhe.forma(t: Detalhe, q: u64) -> Forma needs { placa.Gl } {
+    let f = t.malha(t.trecho(q))
+    let (vao, _, _) = sobe(f, .Tamanho)
+    Forma { vao, n: f.i.len().to_u32(), ini: 0 }
+}
+
+/// Põe paredes, plantas e luzes no mundo e separa as peças soltas em quadrados.
+pub fn Detalhe.finca(mut t: Detalhe, mut c: Cidade, objetos: Modelo, mut luzes: Vec<f32>) needs { placa.Gl } {
+    for q in t.j.itens(t.j.em(0, "solidos")) {
+        let v = t.j.nums(q)
+        c.paredes.poe(Solido { x: v[0], z: v[1], c: v[2], s: v[3], hx: v[4], hz: v[5], base: v[6], topo: v[7], r: v[8] })
+    }
+    for q in t.j.itens(t.j.em(0, "blocos")) {
+        let v = t.j.nums(t.j.em(q, "c"))
+        let pc = Peca.vazia()
+        pc.caixa = Caixa { x0: v[0], x1: v[1], y0: v[2], y1: v[3], z0: v[4], z1: v[5] }
+        t.blocos.push(Bloco3d { tipo: t.j.num(t.j.em(q, "k")).to_u64(), peca: pc, trecho: t.trecho(q) })
+    }
+    for q in t.j.itens(t.j.em(0, "pecas")) {
+        let v = t.abre(t.trecho(t.j.em(q, "lista")))
+        let l: Vec<f32> = Vec.with_capacity(v.len() / 7 * 2)
+        for k in 0..v.len() / 28 {
+            let x = f32le(v, k * 28)
+            let z = f32le(v, k * 28 + 8)
+            for w in [x, f32le(v, k * 28 + 4), z, f32le(v, k * 28 + 16), f32le(v, k * 28 + 12), f32le(v, k * 28 + 20), f32le(v, k * 28 + 24), acaso((x * 9.0).to_i32(), (z * 9.0).to_i32())] { l.push(w) }
+        }
+        let s = Solta { alcance: t.j.f(t.j.em(q, "r")), sombra: t.j.num(t.j.em(q, "sombra")) == 1.0, luz: false, obj: NAO, perto: t.forma(t.j.em(q, "perto")), longe: t.forma(t.j.em(q, "longe")), copias: [], montes: [] }
+        s.amontoa(l)
+        t.tipos.push(s)
+    }
+    let plantas: [(str, u8); 4] = [("azaleia", 7), ("buxinho", 8), ("agapanto", 9), ("estrelitzia", 10)]
+    for (nome, tipo) in plantas {
+        for q in t.j.itens(t.j.em(t.j.em(0, "obj"), nome)) {
+            let v = t.j.nums(q)
+            c.plantas.push(Planta { x: v[0], y: v[1], z: v[2], k: v[4] / ESCALA[tipo.to_u64()], giro: v[3], tipo })
+        }
+    }
+    for p in objetos.partes {
+        if !p.nome.ends_with("_perto") { continue }
+        let nome = p.nome.replace("_perto", "")
+        let l: Vec<f32> = []
+        let luz = nome.starts_with("poste")
+        for q in t.j.itens(t.j.em(t.j.em(0, "obj"), nome)) {
+            let v = t.j.nums(q)
+            for w in [v[0], v[1], v[2], v[4], v[3], 1.0f32, 0.0f32, 0.0f32] { l.push(w) }
+            if luz {
+                luzes.push(v[0])
+                luzes.push(v[2])
+            }
+        }
+        if l.len() == 0 { continue }
+        let m = objetos.acha("${nome}_medio")
+        let perto = Forma { vao: objetos.vao, n: p.n, ini: p.ini }
+        let longe = if m == NAO { perto } else { Forma { vao: objetos.vao, n: objetos.partes[m].n, ini: objetos.partes[m].ini } }
+        let s = Solta { alcance: 260.0, sombra: true, luz, obj: 5, perto, longe, copias: [], montes: [] }
+        s.amontoa(l)
+        t.tipos.push(s)
+    }
+}
+
+/// Junta as cópias por quadrado, para descartar muitas de uma vez.
+priv fn Solta.amontoa(mut s: Solta, l: [f32]) {
+    let casas: Vec<(i32, i32)> = []
+    for k in 0..l.len() / 8 {
+        let q = (std.f32.floor(l[k * 8] / 64.0).to_i32(), std.f32.floor(l[k * 8 + 2] / 64.0).to_i32())
+        let ja = false
+        for c in casas { if c.0 == q.0 && c.1 == q.1 { ja = true } }
+        if !ja { casas.push(q) }
+    }
+    for c in casas {
+        let m = Monte { x: (c.0.to_f32() + 0.5) * 64.0, y: 0.0, z: (c.1.to_f32() + 0.5) * 64.0, ini: s.copias.len() / 8, n: 0 }
+        for k in 0..l.len() / 8 {
+            if std.f32.floor(l[k * 8] / 64.0).to_i32() != c.0 || std.f32.floor(l[k * 8 + 2] / 64.0).to_i32() != c.1 { continue }
+            for w in 0..8u64 { s.copias.push(l[k * 8 + w]) }
+            m.y = l[k * 8 + 1]
+            m.n += 1
+        }
+        s.montes.push(m)
+    }
+}
+
+/// Monta até `n` blocos que faltam por perto e solta os que ficaram longe. Verdadeiro enquanto houver o que montar.
+pub fn Detalhe.traz(mut t: Detalhe, x: f32, z: f32, n: u64) -> bool needs { placa.Gl } {
+    for _ in 0..n {
+        let melhor: f32 = 1.0
+        let qual = NAO
+        for i in 0..t.blocos.len() {
+            let b = t.blocos[i]
+            let d = b.peca.caixa.longe(x, z) / (ATE[b.tipo] + 40.0)
+            if b.peca.fase == .Pronta {
+                if d > 1.4 {
+                    solta_peca(b.peca)
+                    t.blocos[i].peca = Peca { caixa: b.peca.caixa, ..Peca.vazia() }
+                }
+                continue
+            }
+            if d < melhor {
+                melhor = d
+                qual = i
+            }
+        }
+        if qual == NAO { return false }
+        let b = t.blocos[qual]
+        let f = t.malha(b.trecho)
+        b.peca.fim = f.ordena()
+        let (vao, vbo, ibo) = sobe(f, .Tamanho)
+        b.peca = Peca { fase: .Pronta, vao, vbo, ibo, fim: b.peca.fim, caixa: b.peca.caixa }
+        t.blocos[qual] = b
+    }
+    true
+}
+
+/// Separa as peças soltas que aparecem neste quadro e as que só fazem sombra.
+pub fn Detalhe.escolhe(mut t: Detalhe, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
+    t.copias.clear()
+    t.lotes.clear()
+    for i in 0..t.tipos.len() {
+        for nivel in 0..3u64 {
+            let ini = t.copias.len()
+            let r = t.tipos[i].alcance
+            // 0 de perto, 1 de longe, 2 sombra
+            if nivel == 2 && !t.tipos[i].sombra { continue }
+            let de: f32 = if nivel == 1 { 16.0 } else { 0.0 }
+            let ate: f32 = if nivel == 0 { std.f32.min(16.0, r) } else if nivel == 1 { r } else { std.f32.min(60.0, r) }
+            for m in t.tipos[i].montes {
+                let dm = hip(m.x - x, m.z - z)
+                if dm - 46.0 > ate || dm + 46.0 < de || (nivel < 2 && !ve_bola(pl, m.x, m.y, m.z, 60.0)) { continue }
+                for k in m.ini..m.ini + m.n {
+                    let px = t.tipos[i].copias[k * 8]
+                    let pz = t.tipos[i].copias[k * 8 + 2]
+                    let d = hip(px - x, pz - z)
+                    if d < de || d >= ate { continue }
+                    if nivel < 2 && !ve_bola(pl, px, t.tipos[i].copias[k * 8 + 1] + 1.5, pz, 5.0) { continue }
+                    for w in 0..8u64 { t.copias.push(t.tipos[i].copias[k * 8 + w]) }
+                }
+            }
+            let n = (t.copias.len() - ini) / 8
+            if n == 0 { continue }
+            let f = if nivel == 0 { t.tipos[i].perto } else { t.tipos[i].longe }
+            t.lotes.push(LoteSolto { vao: f.vao, ini: f.ini, tris: f.n, off: (ini * 4).to_i32(), n: n.to_i32(), sombra: nivel == 2, obj: t.tipos[i].obj, luz: t.tipos[i].luz })
+        }
+    }
+    placa.Gl.liga_buffer(placa.VBO, t.buf)
+    placa.Gl.dados_f(placa.VBO, t.copias, placa.MUDA)
+}

@@ -2,7 +2,7 @@
 namespace jogo
 
 /// Levanta em `f` os prédios do mapa que ficaram sem modelo, com paredes, laje ou telhado.
-pub fn avulsas(mut f: Malha, mut p: Paredes, m: Mundo, w: Json, lista: Json) {
+pub fn avulsas(mut f: Malha, mut p: Paredes, m: Mundo, w: Json, lista: Json, fora: [(f32, f32)]) {
     // pontos onde já existe construção, em quadrados de 8 m
     let ja: Vec<(f32, f32)> = []
     for q in lista.itens(0) { for t in lista.itens(lista.em(q, "tira")) { ja.push((lista.f(lista.item(t, 0)), lista.f(lista.item(t, 1)))) } }
@@ -22,6 +22,7 @@ pub fn avulsas(mut f: Malha, mut p: Paredes, m: Mundo, w: Json, lista: Json) {
         // a igreja e o que está dentro dela têm modelo próprio; o tipo 6 é só cobertura
         if tipo == 6.0 || hip(x + 5.8, z - 14.3) < 18.0 { continue }
         let tem = false
+        for (a, c) in fora { if modulo(a - x) < 0.01 && modulo(c - z) < 0.01 { tem = true } }
         for (dx, dz) in [(-2.5f32, -2.5f32), (2.5f32, -2.5f32), (-2.5f32, 2.5f32), (2.5f32, 2.5f32)] {
             let k = cab[casa8(x + dx, z + dz)]
             while k != 0 {

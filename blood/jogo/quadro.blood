@@ -90,7 +90,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl } {
     j.tinta(4, c.clarao, c.exposicao)
     j.grava(5, c.bruma, 0.0, c.ambiente, c.elev)
     for k in 0..16u64 { j.tabela[24 + k] = vp[k] }
-    j.grava(23, j.lamp_x, j.lamp_z, 1.0 / 256.0, 0.0)
+    j.grava(23, j.lamp_x, j.lamp_z, 1.0 / 256.0, (cor_do_sinal(0, j.sinal) + cor_do_sinal(1, j.sinal) * 3).to_f32())
     let aceso = j.farol != (c.noite > 0.35)
     match j.dirige {
         .Some(i) => {
@@ -136,6 +136,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl } {
     j.bosque.escolhe(pl, x, y, z)
     placa.Gl.liga_buffer(placa.VBO, j.p.copias)
     placa.Gl.dados_f(placa.VBO, j.bosque.copias, placa.MUDA)
+    j.det.escolhe(pl, x, z)
     pose(mut j)
     sombras(mut j, c, x, y, z, f)
     // cena
@@ -156,8 +157,11 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl } {
     placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
     placa.Gl.desliga(placa.FACES)
     placa.Gl.liga_tex(0, placa.T2, j.p.t_praca)
+    for k in 0..2u64 { placa.Gl.liga_tex(12 + k.to_u32(), placa.T2, j.p.placas[k]) }
     j.manda(j.p.cidade)
     quadras(mut j, pl, x, z)
+    detalhe(mut j, pl, x, z, false)
+    soltas(mut j, false)
     carros(mut j, pl, x, z, aceso, false)
     arvores(mut j, false)
     povo(mut j, 3)
@@ -175,6 +179,9 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl } {
     placa.Gl.pontos(placa.TRI, 3)
     placa.Gl.liga(placa.MISTURA)
     placa.Gl.mistura(0x0302, 0x0303)
+    placa.Gl.liga_tex(12, placa.T2, j.p.placas[0])
+    j.manda(j.p.cidade)
+    detalhe(mut j, pl, x, z, true)
     carros(mut j, pl, x, z, aceso, true)
     placa.Gl.desliga(placa.MISTURA)
     placa.Gl.escreve_z(1)
@@ -288,6 +295,12 @@ priv fn sombras(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) needs 
             }
             placa.Gl.liga_vao(j.longe.vao)
             j.tri(j.longe.fim[0] - j.longe.fim[1], j.longe.fim[1], 1)
+            for i in 0..j.det.blocos.len() {
+                let b = j.det.blocos[i]
+                if b.peca.vao == 0 || !b.em_sombra(k) || !na_faixa(m, b.peca.caixa) { continue }
+                placa.Gl.liga_vao(b.peca.vao)
+                j.tri(b.peca.fim[if k == 0 { 3u64 } else if k == 1 { 1u64 } else { 0u64 }], 0, 1)
+            }
             if k < 2 {
                 for i in 0..j.ruas3d.len() {
                     let q = j.ruas3d[i]
@@ -307,6 +320,7 @@ priv fn sombras(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) needs 
             j.manda(j.p.sombra_modelo)
             placa.Gl.um4(j.p.sombra_modelo.ul, m)
             arvores(mut j, true)
+            if k < 2 { soltas(mut j, true) }
             if k < 2 { povo(mut j, k) }
         }
         for i in 0..16u64 { j.tabela[40 + k * 16 + i] = j.sombras[k][i] }
@@ -432,6 +446,47 @@ priv fn arvores(mut j: Jogo, sombra: bool) needs { placa.Gl } {
         placa.Gl.u4f(p.uj, 0.0, 0.0, 1.0, if k == 2 { 2.5 } else { 0.04 })
         let pt = j.modelos[3].partes[parte]
         j.tri(pt.n, pt.ini, 1)
+    }
+}
+
+/// Prédios do centro, praça, pintura e fios. O vidro vai sozinho, depois de tudo.
+priv fn detalhe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, vidro: bool) needs { placa.Gl } {
+    for i in 0..j.det.blocos.len() {
+        let b = j.det.blocos[i]
+        if b.peca.vao == 0 || (b.tipo == VIDRO) != vidro { continue }
+        let d = b.peca.caixa.longe(x, z)
+        if !b.aparece(d) || !ve_caixa(pl, b.peca.caixa) { continue }
+        let n: u64 = if b.tipo >= PINTADO || d < 25.0 { 4 } else if d < 60.0 { 3 } else if d < 130.0 { 2 } else if d < 260.0 { 1 } else { 0 }
+        placa.Gl.liga_vao(b.peca.vao)
+        j.tri(b.peca.fim[n], 0, 1)
+    }
+}
+
+/// Placas, lixeiras, tufos, bancos: muitas cópias de poucas malhas.
+priv fn soltas(mut j: Jogo, sombra: bool) needs { placa.Gl } {
+    if !sombra { j.manda(j.p.peca) } else { placa.Gl.u4f(j.p.sombra_modelo.uj, 0.0, 0.0, 1.0, 0.0) }
+    for i in 0..j.det.lotes.len() {
+        let l = j.det.lotes[i]
+        if sombra != l.sombra || l.obj != NAO { continue }
+        placa.Gl.liga_vao(l.vao)
+        copias_em(j.det.buf, l.off)
+        j.tri(l.tris, l.ini, l.n)
+    }
+    // as peças da praça têm fotos próprias
+    let p = if sombra { j.p.sombra_modelo } else { j.p.modelo }
+    if !sombra { j.manda(p) }
+    placa.Gl.liga_vao(j.modelos[5].vao)
+    placa.Gl.liga_tex(0, placa.T2, j.modelos[5].cor[0])
+    if !sombra {
+        placa.Gl.liga_tex(1, placa.T2, j.modelos[5].nor[0])
+        placa.Gl.liga_tex(2, placa.T2, j.modelos[5].orm[0])
+    }
+    for i in 0..j.det.lotes.len() {
+        let l = j.det.lotes[i]
+        if sombra != l.sombra || l.obj == NAO { continue }
+        placa.Gl.u4f(p.uj, 0.0, 0.0, 1.0, if l.luz { -9.0 } else { 0.0 })
+        copias_em(j.det.buf, l.off)
+        j.tri(l.tris, l.ini, l.n)
     }
 }
 

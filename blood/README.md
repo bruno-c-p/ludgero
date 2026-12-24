@@ -16,6 +16,7 @@ O navegador só deixa o WebAssembly chegar na placa de vídeo, na rede e no tecl
 | `jogo/mundo.blood`, `cidade.blood`, `ruas.blood`, `avulsas.blood`, `bosque.blood` | relevo, prédios, ruas, árvores |
 | `jogo/fisica.blood`, `frota.blood` | veículos e pessoa a pé |
 | `jogo/transito.blood`, `vida.blood`, `povo.blood`, `gente.blood` | trânsito, carros parados e pessoas |
+| `jogo/detalhe.blood` | centro, praça, móveis da rua, pintura e fios, gravados por `pipeline/blood/detalhe.mjs` |
 | `jogo/lugares.blood` | lugares gravados por `pipeline/blood/lugares.mjs` |
 
 `jogo/praca_planta.blood` copia as medidas de `game/js/praca_planta.js`: se a praça mudar lá, muda aqui também.
@@ -35,4 +36,4 @@ O `jogo.wasm` fica no repositório para o jogo publicar sem etapa de build. Com 
 
 ## Falta
 
-Motos e bicicleta, prédios do centro modelados em código (aqui são caixas com telhado e janelas), móveis da praça, placas, semáforo, faixa de pedestre, fios, canteiro da avenida, interior da igreja, polícia, salas, som, chuva, minimapa e drone. Os carros ainda andam sem motorista à vista.
+Motos e bicicleta, PARE pintado no chão, interior da igreja, polícia, salas, som, chuva, minimapa e drone. Os carros ainda andam sem motorista à vista.

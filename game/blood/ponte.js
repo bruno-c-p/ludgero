@@ -20,7 +20,7 @@ const u8 = (p, n) => new Uint8Array(e.memory.buffer, p >>> 0, n >>> 0), u32 = (p
 const fila = []; let tarefas = 0; // o que chega da rede espera o quadro terminar: o WebAssembly nunca é chamado no meio de uma chamada dele
 const entrega = (id, b) => fila.push(() => { const p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_chegou(jogo, id, p, b.length); e.blood_free(p, b.length); });
 // somas do jogo.wasm, do detalhe.bin, do pecinhas.bin, do nave.bin e do mato.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
-const VERSAO = 'd119e9a71b7e', DETALHE = 'b56fcba52af7', MIUDOS = '002674145f73', NAVE = 'c70ba99e891b', PELE = '2c8da3f04ac0', MATO = 'bdda34f71440';
+const VERSAO = 'f522aead29dd', DETALHE = 'b56fcba52af7', MIUDOS = '002674145f73', NAVE = 'c70ba99e891b', PELE = '2c8da3f04ac0', MATO = 'bdda34f71440';
 const comVersao = u => u === 'detalhe.bin' ? u + '?v=' + DETALHE : u === 'pecinhas.bin' ? u + '?v=' + MIUDOS : u === 'nave.bin' ? u + '?v=' + NAVE : u === 'pele.bin' || u === 'campo.webp' || u === 'quintal.webp' ? u + '?v=' + PELE : u.startsWith('mato') ? u + '?v=' + MATO : u;
 // logo depois de publicar, um arquivo pode levar alguns segundos para chegar a todo lugar, e a rede de casa também falha: tenta de novo por uns 25 segundos
 async function busca(u) {
@@ -42,8 +42,16 @@ const celular = matchMedia('(pointer:coarse)').matches || qs.has('leve'), encolh
 const falha = id => x => { console.error(x); if (!window.READY) { diga(0, 'Não consegui baixar uma parte da cidade. Recarrega a página.'); parou = true; } };
 // ?pula=12,13 deixa de desenhar esses programas, para medir quanto cada um custa; com ?fps o console mostra o número de cada
 const pula = new Set((qs.get('pula') || '').split(',').filter(Boolean).map(Number)); let pulando = false;
+// compila sem esperar; o resultado só é olhado quando o programa vai ser usado
+const paralelo = gl.getExtension('KHR_parallel_shader_compile');
+const pedePrograma = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); const n = poe(p); if (qs.has('fps')) console.log('programa', n, f.length); return n; };
+const confere = n => {
+  const p = O[n]; if (gl.getProgramParameter(p, gl.LINK_STATUS)) return; const [v, g] = gl.getAttachedShaders(p), linhas = gl.getShaderSource(g).split('\n'), log = gl.getShaderInfoLog(g) || '';
+  console.error('programa', qs.has('teste') && log.match(/0:(\d+)/g)?.slice(0, 3).map(x => linhas[x.slice(2) - 1].slice(0, 700)).join('\n'), gl.getShaderInfoLog(v), log, gl.getProgramInfoLog(p));
+};
 const env = {
-  gl_programa: (a, b, c, d) => { const p = gl.createProgram(), f = (t, s) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); return h; }, v = f(gl.VERTEX_SHADER, str(a, b)), g = f(gl.FRAGMENT_SHADER, str(c, d)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error('programa', qs.has('teste') && (gl.getShaderInfoLog(g) || '').match(/0:(\d+)/g)?.slice(0, 3).map(x => str(c, d).split('\n')[x.slice(2) - 1].slice(0, 700)).join('\n'), gl.getShaderInfoLog(v), gl.getShaderInfoLog(g), gl.getProgramInfoLog(p)); const n = poe(p); if (qs.has('fps')) console.log('programa', n, str(c, d).length); return n; },
+  gl_programa: (a, b, c, d) => { const n = pedePrograma(str(a, b), str(c, d)); confere(n); return n; },
+  gl_pede_programa: (a, b, c, d) => pedePrograma(str(a, b), str(c, d)), gl_programa_pronto: n => !paralelo || gl.getProgramParameter(O[n], paralelo.COMPLETION_STATUS_KHR) ? (confere(n), 1) : 0,
   gl_usa: p => { gl.useProgram(O[p]); pulando = pula.has(p); },
   gl_uniforme: (p, a, n) => { const l = gl.getUniformLocation(O[p], str(a, n)); return l ? poe(l) : -1; },
   gl_u1i: (l, x) => l > 0 && gl.uniform1i(O[l], x), gl_u1f: (l, x) => l > 0 && gl.uniform1f(O[l], x), gl_u4f: (l, x, y, z, w) => l > 0 && gl.uniform4f(O[l], x, y, z, w),
@@ -53,7 +61,7 @@ const env = {
   gl_atributo: (i, n, t, norma, passo, off, copia) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, t, !!norma, passo, off); gl.vertexAttribDivisor(i, copia); },
   gl_textura: () => poe(gl.createTexture()), gl_liga_tex: (u, a, t) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(a, O[t]); },
   gl_guarda_2d: (a, n, f, w, h) => gl.texStorage2D(a, n, f, w, h), gl_guarda_3d: (a, n, f, w, h, d) => gl.texStorage3D(a, n, f, w, h, d),
-  gl_sobe_tex: (a, x, y, w, h, f, p, n) => gl.texSubImage2D(a, 0, x, y, w, h, f, gl.UNSIGNED_BYTE, u8(p, n)), gl_sobe_tex_f: (a, x, y, w, h, f, p, n) => gl.texSubImage2D(a, 0, x, y, w, h, f, gl.FLOAT, f32(p, n)),
+  gl_sobe_tex: (a, x, y, w, h, f, p, n) => gl.texSubImage2D(a, 0, x, y, w, h, f, gl.UNSIGNED_BYTE, u8(p, n)), gl_sobe_tex_u: (a, x, y, w, h, f, p, n) => gl.texSubImage2D(a, 0, x, y, w, h, f, gl.UNSIGNED_SHORT, new Uint16Array(e.memory.buffer, p >>> 0, n >>> 0)), gl_sobe_tex_f: (a, x, y, w, h, f, p, n) => gl.texSubImage2D(a, 0, x, y, w, h, f, gl.FLOAT, f32(p, n)),
   gl_tex_param: (a, p, v) => p === 0x84FE ? aniso && gl.texParameteri(a, p, Math.min(v, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT))) : gl.texParameteri(a, p, v), gl_mips: a => gl.generateMipmap(a), gl_apaga_tex: t => gl.deleteTexture(tira(t)),
   gl_alvo: () => poe(gl.createFramebuffer()), gl_liga_alvo: (a, f) => gl.bindFramebuffer(a, O[f]), gl_alvo_tex: (a, t, n) => gl.framebufferTexture2D(gl.FRAMEBUFFER, a, gl.TEXTURE_2D, O[t], n), gl_alvo_camada: (a, t, c) => gl.framebufferTextureLayer(gl.FRAMEBUFFER, a, O[t], 0, c),
   gl_alvo_amostras: (a, n, f, w, h) => { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, f, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, a, gl.RENDERBUFFER, r); return poe(r); },

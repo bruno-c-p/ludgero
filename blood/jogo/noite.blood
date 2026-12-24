@@ -39,10 +39,12 @@ pub fn Noite.le(mut n: Noite, j: Json) {
 
 priv fn alcance_da_luz(tipo: u64) -> f32 { if tipo == 2 { 15.0 } else { 34.0 } }
 
+priv fn inteiro(x: f32, max: f32) -> u16 { limita(std.f32.round(x), 0.0, max).to_u16() }
+
 /// Os quatro postes mais perto de cada casa, do mais perto para o mais longe; 0 é nenhum.
-priv fn Noite.casas(n: Noite) -> Vec<f32> {
+priv fn Noite.casas(n: Noite) -> Vec<u16> {
     let lado = CASAS_LUZ
-    let id: Vec<f32> = Vec.filled(lado * lado * 4, 0.0)
+    let id: Vec<u16> = Vec.filled(lado * lado * 4, 0)
     let dist: Vec<f32> = Vec.filled(lado * lado * 4, 1.0e9)
     let fim = (lado - 1).to_f32()
     for i in 0..n.postes.len() {
@@ -63,7 +65,7 @@ priv fn Noite.casas(n: Noite) -> Vec<f32> {
                     s -= 1
                 }
                 dist[e + s] = d
-                id[e + s] = (i + 1).to_f32()
+                id[e + s] = (i + 1).to_u16()
             }
         }
     }
@@ -75,7 +77,7 @@ pub fn Noite.acompanha(mut n: Noite, x: f32, z: f32) needs { placa.Gl } {
     let meio = CASAS_LUZ.to_f32() * CASA_LUZ / 2.0
     if n.postes.len() == 0 || hip(x - n.x0 - meio, z - n.z0 - meio) < 110.0 { return }
     if n.tex == 0 {
-        n.tex = textura_2d(placa.RGBA32F, CASAS_LUZ.to_i32(), (CASAS_LUZ + FILEIRAS_LUZ).to_i32(), 1, placa.BORDA)
+        n.tex = textura_2d(placa.RGBA16UI, CASAS_LUZ.to_i32(), (CASAS_LUZ + FILEIRAS_LUZ).to_i32(), 1, placa.BORDA)
         placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
         placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)
     }
@@ -83,17 +85,18 @@ pub fn Noite.acompanha(mut n: Noite, x: f32, z: f32) needs { placa.Gl } {
     n.z0 = z - meio
     placa.Gl.liga_tex(0, placa.T2, n.tex)
     let lado = CASAS_LUZ.to_i32()
-    placa.Gl.sobe_tex_f(placa.T2, 0, 0, lado, lado, placa.RGBA, n.casas())
+    placa.Gl.sobe_tex_u(placa.T2, 0, 0, lado, lado, placa.RGBA_INTEIRO, n.casas())
     if n.subiu { return }
-    let v: Vec<f32> = Vec.filled(CASAS_LUZ * FILEIRAS_LUZ * 4, 0.0)
+    // de 12 em 12 centímetros no chão e de 1,5 em 1,5 na altura; quem lê é `lampada`
+    let v: Vec<u16> = Vec.filled(CASAS_LUZ * FILEIRAS_LUZ * 4, 0)
     for i in 0..n.postes.len() {
         let p = n.postes[i]
-        v[i * 4] = p.x
-        v[i * 4 + 1] = p.y
-        v[i * 4 + 2] = p.z
-        v[i * 4 + 3] = p.tipo.to_f32() * 8.0 + p.forca
+        v[i * 4] = inteiro((p.x - X0) * 8.0, 65535.0)
+        v[i * 4 + 1] = inteiro((p.y + 100.0) * 64.0, 65535.0)
+        v[i * 4 + 2] = inteiro((p.z - Z0) * 8.0, 65535.0)
+        v[i * 4 + 3] = p.tipo.to_u16() << 14 | inteiro(p.forca * 8000.0, 16383.0)
     }
-    placa.Gl.sobe_tex_f(placa.T2, 0, lado, lado, FILEIRAS_LUZ.to_i32(), placa.RGBA, v)
+    placa.Gl.sobe_tex_u(placa.T2, 0, lado, lado, FILEIRAS_LUZ.to_i32(), placa.RGBA_INTEIRO, v)
     n.subiu = true
 }
 
@@ -200,5 +203,5 @@ test "cada casa guarda os postes do mais perto para o mais longe" {
     n.postes = [Lampada { x: 30.0, y: 8.0, z: 10.0, tipo: 0, forca: 1.0 }, Lampada { x: 12.0, y: 8.0, z: 10.0, tipo: 0, forca: 1.0 }, Lampada { x: 900.0, y: 8.0, z: 900.0, tipo: 2, forca: 1.0 }]
     let c = n.casas()
     let e = (4 * 512 + 4) * 4u64
-    assert c[e] == 2.0 && c[e + 1] == 1.0 && c[e + 2] == 0.0
+    assert c[e] == 2 && c[e + 1] == 1 && c[e + 2] == 0
 }

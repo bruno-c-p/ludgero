@@ -21,7 +21,7 @@ pub fn Piso.novo() -> Piso { Piso { d: [], base: 0, placas: [], prontas: [], pro
 pub fn Piso.liga(mut p: Piso) needs { placa.Gl, placa.Pagina } {
     for k in 0..COUROS {
         let c = couro(k)
-        p.progs.push(Prog.novo([c.vs], [LUZES, PELE_BASE, if c.piso { PELE_PISO } else { "" }, c.fs]))
+        p.progs.push(de_dia(T_PISO + k))
         p.ate.push(c.ate)
         p.prontas.push([])
     }
@@ -214,6 +214,12 @@ pub fn Piso.solta(mut p: Piso, x: f32, z: f32) needs { placa.Gl } {
         }
         p.prontas[k] = ficam
     }
+}
+
+pub fn Piso.poe_programa(mut p: Piso, k: u64, novo: Prog) -> Prog {
+    let a = p.progs[k]
+    p.progs[k] = novo
+    a
 }
 
 /// Os mapas que o chão lê ficam ligados enquanto ele é desenhado.

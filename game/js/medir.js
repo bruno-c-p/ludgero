@@ -13,8 +13,8 @@ export async function medir(T, frame, carga) {
   const so = () => { R.info.autoReset = false; R.info.reset(); T.desenha(); const o = [R.info.render.calls, Math.round(R.info.render.triangles / 1e3)]; R.info.autoReset = true; return o; };
   const some = (teste, f) => { const l = []; sc.traverse(o => { if (o.isMesh && o.visible && teste(o)) l.push([o, o.layers.mask]); }); return [() => l.forEach(([o]) => o.layers.mask = 0), () => l.forEach(([o, m]) => o.layers.mask = m)]; };
   const chave = o => { const m = Array.isArray(o.material) ? o.material[0] : o.material; return (m.customProgramCacheKey?.() || '').slice(1); }; // o jogo põe um k na frente do nome
-  const luz = R.shadowMap, rt = post.rt, msaa0 = rt.samples, w = post.w, h = post.h, passe = post.pass.bind(post), msaa = n => { rt.samples = n; rt.dispose(); };
-  let amb, fa, po;
+  const luz = R.shadowMap, rt = post.rt, msaa0 = rt.samples, w = post.w, h = post.h, fim = post.taa ? [post.W, post.H, ...post.AB] : [], passe = post.pass.bind(post), msaa = n => { rt.samples = n; rt.dispose(); };
+  let amb, po;
   // corta um pedaço do programa dos materiais, para saber quanto cada conta por ponto da tela custa. f(texto, nome do material) devolve o texto novo
   const entre = (t, a, b, novo = '') => { const i = t.indexOf(a), j = t.indexOf(b, i); return i < 0 || j < 0 ? t : t.slice(0, i + a.length) + '\n' + novo + '\n' + t.slice(j); }, inc = n => `#include <${n}>`;
   const corta = (nome, f) => { let l; return [() => { l = new Map(); let n = 0; sc.traverse(o => { for (const m of [o.material].flat()) { if (!m?.customProgramCacheKey || l.has(m) || !/^k/.test(m.customProgramCacheKey() || '')) continue; const a = m.onBeforeCompile, b = m.customProgramCacheKey, k = b.call(m).slice(1); l.set(m, [a, b]); m.onBeforeCompile = (s, r) => { a.call(m, s, r); const t = f(s.fragmentShader, k); if (t !== s.fragmentShader) n++; s.fragmentShader = t; }; m.customProgramCacheKey = () => b.call(m) + nome; m.needsUpdate = true; } }); T.desenha(); S.cortes = { ...S.cortes, [nome]: n }; }, () => { for (const [m, [a, b]] of l) { m.onBeforeCompile = a; m.customProgramCacheKey = b; m.needsUpdate = true; } T.desenha(); }]; };
@@ -26,17 +26,19 @@ export async function medir(T, frame, carga) {
   const { ordem } = await import('./lote.js'), VAR = {
     'ordem antiga': [() => R.setOpaqueSort(null), () => R.setOpaqueSort(ordem)],
     'sem sombra nova': [() => { luz.autoUpdate = false; }, () => { luz.autoUpdate = true; }],
+    'sombra sem guardar': [() => { T.sky.sun.shadow.guarda = false; }, () => { T.sky.sun.shadow.guarda = true; }],
+    'sombra num passe': [() => { T.sky.sun.shadow.passe = !T.sky.sun.shadow.passe; }, () => { T.sky.sun.shadow.passe = !T.sky.sun.shadow.passe; }],
     'sem pos': [() => { post.pass = (m, ...a) => { if (m === post.mf) passe(m, ...a); }; }, () => { delete post.pass; }],
     'sem oclusao': [() => { post.pass = (m, ...a) => { if (m !== post.mao && m !== post.mbl) passe(m, ...a); }; }, () => { delete post.pass; }],
     'sem msaa': [() => msaa(0), () => msaa(msaa0)],
     'msaa 2': [() => msaa(2), () => msaa(msaa0)],
     'cor de 64 bits': [() => post.cor(true), () => post.cor(post.q > 1)],
     'sem ambiente': [() => { amb = sc.environment; sc.environment = null; }, () => { sc.environment = amb; }],
-    'sem farois': [() => { fa = T.U.uFaN.value; T.U.uFaN.value = 0; }, () => { T.U.uFaN.value = fa; }],
+    'sem farois': [() => { T.noite.semFarol = 1; }, () => { T.noite.semFarol = 0; }],
     'sem postes': [() => { po = T.U.uLampB.value.x; T.U.uLampB.value.x = 1e7; }, () => { T.U.uLampB.value.x = po; }],
     'sem leitura de sombra': [() => { sc.traverse(o => { if (o.isMesh && o.receiveShadow) { o.receiveShadow = false; o.leu = 1; } }); }, () => { sc.traverse(o => { if (o.leu) { o.receiveShadow = true; delete o.leu; } }); }],
-    'meia resolucao': [() => { post.size(w >> 1, h >> 1); }, () => { post.size(w, h); }],
-    'tela minima': [() => { post.size(w >> 3, h >> 3); }, () => { post.size(w, h); }], // sobra só processador, chamadas e vértices
+    'meia resolucao': [() => { post.size(w >> 1, h >> 1, ...fim); }, () => { post.size(w, h, ...fim); }],
+    'tela minima': [() => { post.size(w >> 3, h >> 3, ...fim); }, () => { post.size(w, h, ...fim); }], // sobra só processador, chamadas e vértices
     'cor lisa': [() => { sc.overrideMaterial = new THREE.MeshBasicMaterial({ color: 0x888888 }); }, () => { sc.overrideMaterial.dispose(); sc.overrideMaterial = null; }],
     ...Object.fromEntries([['predios', /^bld/], ['terreno', /^terr/], ['ruas', /^p_/], ['mato', /^(arv|capim|folha|imp|pcfol|pqtufo|caidas)/], ['gente', /^(avatar|chapeu)/], ['carros', /^(fusca|carro)/], ['agua', /^agua/], ['copas', /^(arv|imp|pcfol)/], ['capim', /^(capim|folha|pqtufo|caidas)/]].map(([n, re]) => ['sem ' + n, (() => { let v; return [() => { v = some(o => re.test(chave(o))); v[0](); }, () => v[1]()]; })()])),
     ...(qs.has('cortes') ? Object.fromEntries(Object.entries(CORTES).map(([n, f]) => [n, corta(n, f)])) : {}),

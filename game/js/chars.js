@@ -32,7 +32,7 @@ export async function loadBodies(onp, R, Q = 1) {
   });
   for (const s of 'fm') { const A = D.av.find(a => a.s === s), n = DISPARA.n, c = D.cl[s + '_dispara'] = { nome: s + '_dispara', n, fps: n / DISPARA.dur, dur: DISPARA.dur, v: DISPARA.v, hq: A.hq, q: new Float32Array(n * NB * 4), r: new Float32Array(n * 3) }, a = new Float32Array(N); for (let i = 0; i < n; i++) converte(poseDispara(a, i / n, A.L, ik), A, c.q.subarray(i * NB * 4, (i + 1) * NB * 4), c.r.subarray(i * 3, i * 3 + 3)); for (const k of CICLO) apoios(D.cl[s + '_' + k], A); }
   for (const A of D.av) A.sola.dispara = A.sola.corre * .5;
-  const tex = ([b, o], s) => { const t = new THREE.Texture(); t.flipY = false; t.colorSpace = s ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = [2, 4, 8][Q]; if (!s) t.format = THREE.RGFormat; return doArquivo(t, b, o); };
+  const tex = ([b, o], s) => { const t = new THREE.Texture(); t.flipY = false; t.colorSpace = s ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = [2, 4, 8][Q]; if (!s) t.format = THREE.RGFormat; t.userData.inteira = 1; return doArquivo(t, b, o); };
   // as imagens abrem em segundo plano enquanto a cidade é montada; main.js espera por gentePronta() antes de criar o jogador
   const sobe = fig.map((f, i) => f.then(([a, b]) => { D.av[i].cor = tex(a, 1); D.av[i].nor = tex(b, 0); })); D.fim = () => Promise.all(sobe);
 }
@@ -324,6 +324,8 @@ export class Human {
     if (k.pL) dobraAte(A, q, r, M.pe[0], k.pL[0] * e, k.pL[1] * e, k.pL[2] * e, .15, .1, 1, 1); if (k.pR) dobraAte(A, q, r, M.pe[1], k.pR[0] * e, k.pR[1] * e, k.pR[2] * e, -.15, .1, 1, 1);
     for (const [s, n, m] of [[1, 'L', k.mL], [-1, 'R', k.mR]]) if (m) { dobraAte(A, q, r, [I[n + ' UpperArm'], I[n + ' Forearm'], I[n + ' Hand']], m[0] * e, m[1] * e, m[2] * e, s * (k.fora ?? .5), -.8, -.35, 0); const f = k.fecha ?? .3; G_[52] = G_[53] = 0; G_[54] = S(f / 2); G_[55] = Math.cos(f / 2); for (const i of MAO[n]) if (n !== 0 && !h_[i].p) qmul(q, i * 4, A.Q, i * 4, G_, 52); }
   }
+  // onde está no mundo um osso pelo nome dele no arquivo, sem criar ponto de apoio
+  osso(n, v) { const o = this.ossos, k = I[n] * 12; o.update(); this.mesh.updateWorldMatrix(true, false); return v.set(o.M[k + 9], o.M[k + 10], o.M[k + 11]).applyMatrix4(this.mesh.matrixWorld); }
   bone(n) { if (this.anc[n]) return this.anc[n]; const i = BONES[n], a = new THREE.Object3D(), F = this.A.F; a.quaternion.set(-F[i * 4], -F[i * 4 + 1], -F[i * 4 + 2], F[i * 4 + 3]); this.mesh.add(a); this.ossos.prende(a, i, new THREE.Matrix4().makeRotationFromQuaternion(a.quaternion)); return this.anc[n] = a; }
 }
 const eixoY = mq(), EM_PE = { idle: 1, walk: 1, run: 1, chat: 1, oi: 1, fone: 1, aim: 1, banco: 1 }, OP = {}, EMPE = { idle: 1, chat: 1, oi: 1, fone: 1, aim: 1, dance: 0 }, SG = [1, 1, 1], PALP = ['LEyeBlinkTop', 'REyeBlinkTop'], PISCA = -.42, ASS = .905;

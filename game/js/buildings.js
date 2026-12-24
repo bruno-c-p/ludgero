@@ -128,9 +128,9 @@ else if(T==37.){ mU=vec2(vF.x,-vF.y); esc(18,mU); c=c*mix(vec3(1.),rel(18),.7)*(
 else if(T==31.){ vec2 q=vec2(vF.x/1.25,vF.y/1.2),f=abs(fract(q)-.5)*vec2(1.25,1.2); float j=smoothstep(.003,max(.012,fw*2.),min(.625-f.x,.6-f.y)); c*=mix(mix(.45,.8,smoothstep(.006,.05,fw)),1.,j)*(.94+.1*nz.r); bh=j*.006; bs=smoothstep(.012,.004,fw); gR=.3; gM=.3; }
 diffuseColor.rgb=c*mO;`;
 export function bmat() {
-  const sign = F.atlas(); W.signTex = sign;
-  const u = { tSign: { value: sign } };
-  const novo = liso => std({ vertexColors: true, roughness: .9, side: THREE.DoubleSide, shadowSide: THREE.BackSide }, { key: liso ? 'bldL' : 'bld', u, vp: 'attribute vec4 aP; flat varying vec4 vP; varying vec2 vF;', vb: 'vP=aP; vF=uv;', fp: liso ? '#define LISO\n' + FS : FS, fc: FC, fr: 'roughnessFactor=mix(gR,gR*.5,uWet*.7);', fm: 'metalnessFactor=gM;', fn: 'normal=normalize(normal+(viewMatrix*vec4(gTl,0.)).xyz); if(dot(mV,mV)>0.) normal=nmap(normal,mU,mV); if(bs>0.&&cdv<120.) normal=bump(normal,bh,(1.-gM)*(1.-cdv/120.));', fe: 'totalEmissiveRadiance+=gEm;' });
+  const sign = F.atlas(); sign.userData.inteira = 1; W.signTex = sign;
+  const u = { tSign: { value: sign }, tPal: { value: W.paleta } };
+  const novo = liso => std({ vertexColors: true, roughness: .9, side: THREE.DoubleSide, shadowSide: THREE.BackSide }, { key: liso ? 'bldL' : 'bld', u, vp: 'attribute vec4 aP; flat varying vec4 vP; varying vec2 vF; uniform highp sampler2D tPal;', vb: 'vP=aP; vF=uv; if(aP.x<0.){ int k_=int(-aP.x-.5); if(k_<65536) vF=uv*(32767./256.); k_&=65535; vP=texelFetch(tPal,ivec2(k_&127,k_>>7),0); }', /* aP negativo: linha da tabela (paleta.js) */ fp: liso ? '#define LISO\n' + FS : FS, fc: FC, fr: 'roughnessFactor=mix(gR,gR*.5,uWet*.7);', fm: 'metalnessFactor=gM;', fn: 'normal=normalize(normal+(viewMatrix*vec4(gTl,0.)).xyz); if(dot(mV,mV)>0.) normal=nmap(normal,mU,mV); if(bs>0.&&cdv<120.) normal=bump(normal,bh,(1.-gM)*(1.-cdv/120.));', fe: 'totalEmissiveRadiance+=gEm;' });
   // os tipos comuns (parede, telha, metal, madeira) têm um programa próprio, curto e sem discard: a placa descarta sozinha o que está tapado. lote.js separa os triângulos
   const m = novo(0); m.userData.liso = { mat: W.bmatL = novo(1), raro }; return W.bmat = PERTO.mat = m;
 }

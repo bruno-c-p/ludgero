@@ -22,7 +22,9 @@ pub struct Carrinho {
     pub bp: f32 = 0.0, pub bpv: f32 = 0.0, pub br: f32 = 0.0, pub brv: f32 = 0.0, pub bh: f32 = 0.0, pub bhv: f32 = 0.0
     pub roda: f32 = 0.0, pub derrapa: f32 = 0.0, pub cor: u32 = 0, pub sorte: u32 = 1
     /// qual veículo (linha de FROTA) e quem dirige: ninguém, o jogador ou o trânsito
-    pub tipo: u64 = FUSCA, pub dono: Dono = .Ninguem, pub pisa: f32 = 0.0, pub sopro: f32 = 0.0, pub num: u32 = 0
+    pub tipo: u64 = FUSCA, pub dono: Dono = .Ninguem, pub pisa: f32 = 0.0, pub sopro: f32 = 0.0, pub num: u32 = 0, pub bateu: f32 = -1.0
+    /// onde acabou a última marca de cada pneu de trás; y muito baixo é nenhuma
+    pub marca: [[f32; 3]; 2] = [[0.0f32, -9999.0, 0.0], [0.0f32, -9999.0, 0.0]]
     // duas rodas: quanto deita e com que pressa, tombada para que lado, frente levantada, quem pilota quer empinar, motor da bicicleta pego, pé de vela
     pub inc: f32 = 0.0, pub incv: f32 = 0.0, pub tomb: f32 = 0.0, pub emp: f32 = 0.0, pub empv: f32 = 0.0, pub grau: bool = false, pub solta_: f32 = 0.0, pub pegou: bool = false, pub ped: f32 = 0.0
 }
@@ -46,7 +48,7 @@ pub fn Carrinho.vira(mut c: Carrinho, mx: f32, dt: f32) {
 }
 
 /// Giro do motor na marcha `m`: 0 parado, 1 no corte.
-priv fn giro(fi: Ficha, f: f32, m: u64) -> f32 { std.f32.max(0.0, f) * fi.marchas[m] / (fi.v * fi.folga * fi.marchas[fi.nm - 1]) }
+pub fn giro(fi: Ficha, f: f32, m: u64) -> f32 { std.f32.max(0.0, f) * fi.marchas[m] / (fi.v * fi.folga * fi.marchas[fi.nm - 1]) }
 
 /// Escolhe a marcha: pé leve troca cedo, pé no fundo leva até perto do corte.
 priv fn Carrinho.cambio(mut c: Carrinho, fi: Ficha, f: f32, th: f32, dt: f32) {

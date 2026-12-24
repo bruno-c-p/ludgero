@@ -51,7 +51,7 @@ pub struct Ceu {
     pub sol: [f32; 3], pub lua: [f32; 3], pub luz: [f32; 3]
     pub cor: Cor, pub nevoa: Cor, pub clarao: Cor, pub chao: Cor, pub rebate: Cor, pub rebate_parede: Cor
     pub elev: f32, pub noite: f32, pub exposicao: f32, pub ambiente: f32
-    pub densa: f32, pub bruma: f32, pub disco: f32
+    pub densa: f32, pub bruma: f32, pub disco: f32, pub nublado: f32
     pub a: Lado, pub b: Lado, pub mistura_: f32
 }
 
@@ -71,7 +71,8 @@ priv fn direcao(h: f32) -> [f32; 3] {
     [sa * ce, se, 0.0f32 - ca * ce]
 }
 
-pub fn Ceu.as(hora: f32) -> Ceu {
+/// `chuva`: de 0 a 1; fecha o céu, apaga o sol e engrossa a névoa.
+pub fn Ceu.as(hora: f32, chuva: f32) -> Ceu {
     let s = direcao(hora)
     let e = std.f32.atan2(s[1], hip(s[0], s[2])) * 57.29578
     let i: u64 = 0
@@ -84,15 +85,19 @@ pub fn Ceu.as(hora: f32) -> Ceu {
     let noite = 1.0f32 - suave(-7.0, 1.0, e)
     let lua: [f32; 3] = [0.35857, 0.71714, -0.59761]
     let luz = if e > -4.0 { s } else { lua }
-    let forca = mistura(a.2, b.2, t) * (if e > -4.0 { suave(-4.0, 2.0, e) * 0.97 + 0.03 } else { 1.0f32 - suave(-9.0, -4.0, e) })
+    let brilho = mistura(a.2, b.2, t) * (1.0f32 - chuva * 0.975)
+    let forca = brilho * (if e > -4.0 { suave(-4.0, 2.0, e) * 0.97 + 0.03 } else { 1.0f32 - suave(-9.0, -4.0, e) })
     let la = if e < -1.0 { lado(true, 0, e, lua) } else if e < 12.0 { lado(false, 2, e, s) } else { lado(false, 1, e, s) }
     let lb = if e < -1.0 { lado(false, 2, e, s) } else if e < 12.0 { lado(false, 1, e, s) } else { lado(false, 0, e, s) }
     let x = if e < -1.0 { suave(-9.0, -2.0, e) } else if e < 12.0 { suave(1.0, 9.0, e) } else { suave(19.0, 34.0, e) }
     let hor = tom(la, 4).mais(tom(lb, 4), x)
     let alto = tom(la, 7).mais(tom(lb, 7), x)
-    let nevoa = hor.mais(alto, 0.22).vezes(0.92)
-    let amb = mistura(mistura(mistura(0.68, 0.62, suave(10.0, 26.0, e)), 1.25, 1.0f32 - suave(1.0, 9.0, e)), 3.6, noite)
-    let k = std.f32.max(mistura(a.2, b.2, t) * std.f32.max(s[1], 0.0), 0.02) * 1.1
+    let horizonte = hor.mais(alto, 0.22)
+    let cinza = (horizonte.r * 0.3 + horizonte.g * 0.55 + horizonte.b * 0.15) * mistura(0.62, 1.0, noite)
+    let nublado = suave(0.0, 0.7, chuva)
+    let nevoa = horizonte.mais(Cor { r: 0.92f32 * cinza, g: 0.99f32 * cinza, b: 1.07f32 * cinza }, nublado).vezes(0.92)
+    let amb = mistura(mistura(mistura(0.68, 0.62, suave(10.0, 26.0, e)), 1.25, 1.0f32 - suave(1.0, 9.0, e)), 3.6, noite) * (1.0f32 + 0.3 * chuva * (1.0f32 - noite))
+    let k = std.f32.max(brilho * std.f32.max(s[1], 0.0), 0.02) * 1.1
     let chao = Cor { r: 0.060f32 * k + alto.r * 0.09, g: 0.056f32 * k + alto.g * 0.09, b: 0.044f32 * k + alto.b * 0.09 }
     // o que o chão e as paredes ao sol devolvem para a sombra
     let palida = cor.mais(Cor { r: 1.0, g: 1.0, b: 1.0 }, 0.45)
@@ -100,10 +105,10 @@ pub fn Ceu.as(hora: f32) -> Ceu {
     let kh = forca * hip(luz[0], luz[2])
     Ceu {
         rebate: palida.pinta(cor_de(0xa9ab8c)).vezes(kd * 0.30), rebate_parede: palida.pinta(cor_de(0xe6d6bd)).vezes(if e > -4.0 { kh * 0.105 + kd * 0.045 } else { 0.0 }),
-        sol: s, lua, luz, cor: cor.vezes(forca), nevoa, clarao: volta_.vezes(mistura(0.95, 0.8, noite)), chao, elev: e, noite,
-        exposicao: mistura(mistura(mistura(1.12, 1.04, suave(30.0, 60.0, e)), 1.16, 1.0f32 - suave(6.0, 24.0, e)), 1.45, noite) * (1.0f32 + 0.38 * (1.0f32 - suave(1.0, 9.0, e)) * (1.0f32 - noite)),
-        ambiente: amb, densa: mistura(0.00015, 0.00024, 1.0f32 - suave(8.0, 40.0, e)), bruma: mistura(0.00003, 0.00015, 1.0f32 - suave(6.0, 45.0, e)),
-        disco: suave(-5.0, 0.0, e), a: la, b: lb, mistura_: x,
+        sol: s, lua, luz, cor: cor.vezes(forca), nevoa, clarao: volta_.vezes(mistura(0.95, 0.8, noite)).mais(nevoa, suave(0.0, 0.6, chuva)), chao, elev: e, noite: std.f32.max(noite, chuva * 0.25 * (1.0f32 - suave(8.0, 20.0, e))),
+        exposicao: mistura(mistura(mistura(1.12, 1.04, suave(30.0, 60.0, e)), 1.16, 1.0f32 - suave(6.0, 24.0, e)), 1.45, noite) * (1.0f32 + chuva * 0.85 * (1.0f32 - noite)) * (1.0f32 + 0.38 * (1.0f32 - suave(1.0, 9.0, e)) * (1.0f32 - noite)),
+        ambiente: amb, densa: mistura(mistura(0.00015, 0.00024, 1.0f32 - suave(8.0, 40.0, e)), 0.0006, chuva), bruma: mistura(mistura(0.00003, 0.00015, 1.0f32 - suave(6.0, 45.0, e)), 0.0006, chuva),
+        disco: suave(-5.0, 0.0, e) * (1.0f32 - suave(0.0, 0.5, chuva)), nublado: nublado * 0.97, a: la, b: lb, mistura_: x,
     }
 }
 

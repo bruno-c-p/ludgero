@@ -30,6 +30,8 @@ pub struct Motorista {
     pub vaga: u32 = 0
     /// quem está no volante: corpo e roupa
     pub gente: u32 = 0
+    /// ainda buzinando, em segundos
+    pub buzina: f32 = 0.0
     /// na moto, quem vai em cima aparece
     pub pil: Piloto = Piloto {}
 }
@@ -187,7 +189,7 @@ priv fn freia(v: Vulto, x: f32, z: f32, w: f32, comp: f32, ate: f32, mut sp: f32
 }
 
 /// Uma decisão de quem dirige. `vs`: todos os carros; `gente`: x e z de quem anda a pé; `perto_`: a menos de 130 m do jogador.
-pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f32], r: Ruas, m: Mundo, w: Paredes, mut so: Sorte, perto_: bool, t: f32, dt: f32, mut perto: Vec<u32>) {
+pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f32], r: Ruas, m: Mundo, w: Paredes, mut so: Sorte, perto_: bool, calma: f32, t: f32, dt: f32, mut perto: Vec<u32>) {
     let v = vs[eu]
     let s = v.s
     let co = v.c
@@ -205,7 +207,7 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
     }
     q.gd = q.d
     q.gy = c.yaw
-    let sp = q.vmax
+    let sp = q.vmax * calma
     if reta < 0.8 { sp = std.f32.min(sp, mistura(4.2, 9.0, limita(reta, 0.0, 1.0))) }
     if torto { sp = std.f32.min(sp, 3.5) }
     if perto_ { w.perto(c.x, c.z, v.hz + 4.0, mut perto) }
@@ -326,8 +328,10 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
             if sp == 0.0 && vf < 0.5 && f > -0.6 { q.re = 1.0 }
         }
     }
+    q.buzina = std.f32.max(0.0, q.buzina - dt)
     if blk && vf < 1.0 {
         q.preso += dt
+        if q.preso > 1.5 && perto_ && so.u() < dt * 0.25 { q.buzina = 0.35 }
         if q.preso > 3.5 {
             q.ignora = 3.0
             if cruz != NAO && vs[cruz].dono == .Transito && !tras && !vs[cruz].re {

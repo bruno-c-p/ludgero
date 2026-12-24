@@ -1,0 +1,177 @@
+/// O mapinha do canto: a cidade em volta, um ponto por metro, desenhada aos poucos numa textura que acompanha o jogador, e a
+/// placa que mostra um pedaço dela girado para onde a câmera olha. As cores são as de game/js/ui.js.
+namespace jogo
+
+const LADO_CARTA: i32 = 1024
+/// linhas prontas por quadro
+const FAIXA: i32 = 48
+/// cor de cada piso; o zero é o mato, que varia
+const PISOS: [[u8; 3]; 9] = [[20, 27, 35], [150, 160, 172], [150, 160, 172], [104, 98, 90], [58, 66, 78], [40, 47, 58], [27, 62, 92], [150, 160, 172], [36, 66, 50]]
+
+pub struct Carta {
+    /// a que está na tela e a que está sendo feita: textura, canto oeste e norte, em metros do mapa
+    t: [u32; 2], x: [i32; 2], z: [i32; 2]
+    qual: u64, linha: i32, pronta: bool
+    zoom: f32
+    faixa: Vec<u8>
+    /// ruas principais que cruzam a carta em obra: x0, z0, x1, z1
+    eixos: Vec<f32>
+}
+
+pub fn Carta.nova() -> Carta { Carta { t: [0u32; 2], x: [0i32; 2], z: [0i32; 2], qual: 0, linha: -1, pronta: false, zoom: 1.7, faixa: [], eixos: [] } }
+
+/// Refaz a carta quando o jogador chega perto da beira, uma faixa por quadro.
+pub fn Jogo.traca_carta(mut j: Jogo, x: f32, z: f32) needs { placa.Gl } {
+    let px = std.f32.floor(x - X0).to_i32()
+    let pz = std.f32.floor(z - Z0).to_i32()
+    if j.carta.linha < 0 {
+        let k = j.carta.qual
+        let m = LADO_CARTA / 2
+        if j.carta.pronta && std.num.max(px - j.carta.x[k] - m, j.carta.x[k] + m - px) < 200 && std.num.max(pz - j.carta.z[k] - m, j.carta.z[k] + m - pz) < 200 { return }
+        let q = if j.carta.pronta { 1 - k } else { k }
+        if j.carta.t[q] == 0 { j.carta.t[q] = textura_2d(placa.RGBA8, LADO_CARTA, LADO_CARTA, 1, placa.BORDA) }
+        j.carta.x[q] = px - m
+        j.carta.z[q] = pz - m
+        j.carta.linha = 0
+        j.carta.eixos.clear()
+        let x0 = X0 + j.carta.x[q].to_f32()
+        let z0 = Z0 + j.carta.z[q].to_f32()
+        let l = LADO_CARTA.to_f32()
+        for r in j.ruas.ruas {
+            if !r.principal { continue }
+            for i in 0..r.p.len() / 2 - 1 {
+                let (a, b, c, d) = (r.p[i * 2] - x0, r.p[i * 2 + 1] - z0, r.p[i * 2 + 2] - x0, r.p[i * 2 + 3] - z0)
+                if std.f32.max(a, c) < -6.0 || std.f32.min(a, c) > l + 6.0 || std.f32.max(b, d) < -6.0 || std.f32.min(b, d) > l + 6.0 { continue }
+                for v in [a, b, c, d] { j.carta.eixos.push(v) }
+            }
+        }
+    }
+    let q = if j.carta.pronta { 1 - j.carta.qual } else { j.carta.qual }
+    let vezes_: u64 = if j.carta.pronta { 1 } else { 64 }
+    for _ in 0..vezes_ {
+        j.pinta_faixa(q)
+        if j.carta.linha >= LADO_CARTA {
+            j.carta.linha = -1
+            j.carta.qual = q
+            j.carta.pronta = true
+            break
+        }
+    }
+}
+
+priv fn Jogo.pinta_faixa(mut j: Jogo, q: u64) needs { placa.Gl } {
+    let ini = j.carta.linha
+    let n = std.num.min(FAIXA, LADO_CARTA - ini)
+    let cx = j.carta.x[q]
+    let cz = j.carta.z[q]
+    j.carta.faixa.clear()
+    for l in ini..ini + n {
+        for c in 0..LADO_CARTA {
+            let i = cx + c
+            let k = cz + l
+            let p = j.m.piso_em(i, k)
+            let cor = PISOS[std.num.min(p.to_u64(), 8)]
+            let mato: u8 = if p == 0 && i >= 0 && k >= 0 && i < 8192 && k < 8192 { j.m.mata[((k >> 3) * 1024 + (i >> 3)).to_u64()] / 24 } else { 0 }
+            j.carta.faixa.push(cor[0])
+            j.carta.faixa.push(cor[1] + mato)
+            j.carta.faixa.push(cor[2])
+            j.carta.faixa.push(255)
+        }
+    }
+    // ruas principais em creme, com nove metros de largura
+    let de = ini.to_f32()
+    let ate = (ini + n).to_f32()
+    for e in 0..j.carta.eixos.len() / 4 {
+        let (a, b, c, d) = (j.carta.eixos[e * 4], j.carta.eixos[e * 4 + 1], j.carta.eixos[e * 4 + 2], j.carta.eixos[e * 4 + 3])
+        let z0 = std.f32.max(std.f32.min(b, d) - 5.0, de)
+        let z1 = std.f32.min(std.f32.max(b, d) + 5.0, ate)
+        let x0 = std.f32.max(std.f32.min(a, c) - 5.0, 0.0)
+        let x1 = std.f32.min(std.f32.max(a, c) + 5.0, LADO_CARTA.to_f32())
+        if z0 >= z1 || x0 >= x1 { continue }
+        let ux = c - a
+        let uz = d - b
+        let l2 = std.f32.max(ux * ux + uz * uz, 0.0001)
+        for l in z0.to_u64()..std.f32.ceil(z1).to_u64() {
+            for i in x0.to_u64()..std.f32.ceil(x1).to_u64() {
+                let x = i.to_f32() + 0.5
+                let z = l.to_f32() + 0.5
+                let t = limita(((x - a) * ux + (z - b) * uz) / l2, 0.0, 1.0)
+                let f = limita(5.0f32 - hip(x - a - ux * t, z - b - uz * t), 0.0, 1.0) * 0.75
+                if f <= 0.0 { continue }
+                let o = ((l - ini.to_u64()) * LADO_CARTA.to_u64() + i) * 4
+                // onde dois trechos se encontram vale o mais forte, sem somar
+                let k: f32 = 1.0f32 - f
+                j.carta.faixa[o] = std.num.max(j.carta.faixa[o], (150.0f32 * k + 236.0 * f).to_u8())
+                j.carta.faixa[o + 1] = std.num.max(j.carta.faixa[o + 1], (160.0f32 * k + 226.0 * f).to_u8())
+                j.carta.faixa[o + 2] = std.num.max(j.carta.faixa[o + 2], (172.0f32 * k + 190.0 * f).to_u8())
+            }
+        }
+    }
+    placa.Gl.liga_tex(0, placa.T2, j.carta.t[q])
+    placa.Gl.sobe_tex(placa.T2, 0, ini, LADO_CARTA, n, placa.RGBA, j.carta.faixa)
+    j.carta.linha += n
+}
+
+/// Desenha a placa do mapinha por cima da imagem pronta.
+pub fn Jogo.carta_na_tela(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
+    if !j.carta.pronta { return }
+    let (x, _, z) = j.onde_esta()
+    let mira = j.eu.yaw
+    let quer: f32 = 2.2
+    match j.dirige {
+        .Some(c) => {
+            mira = j.carros[c].yaw
+            quer = limita(1.9f32 - j.carros[c].rapidez() * 0.028, 0.75, 1.9)
+        }
+        .None => {}
+    }
+    j.carta.zoom = chega(j.carta.zoom, quer, 1.6, 0.0166)
+    let dedo = placa.Pagina.celular() == 1
+    // o tamanho segue o lado menor da tela; no celular fica em cima, longe do dedão
+    let alto = std.num.min(w, h).to_f32() * (if dedo { 0.27f32 } else { 0.19f32 })
+    let largo = alto * 1.5
+    let beira = alto * 0.11
+    let k = j.carta.qual
+    let p = j.p.carta
+    placa.Gl.liga(placa.MISTURA)
+    placa.Gl.mistura(0x0302, 0x0303)
+    j.manda(p)
+    // onde fica na tela, em pontos
+    placa.Gl.u4f(p.uj, beira, if dedo { h.to_f32() - beira - alto } else { beira }, largo, alto)
+    // centro na carta, metros por ponto e giro
+    placa.Gl.u4f(p.ut, x - X0 - j.carta.x[k].to_f32(), z - Z0 - j.carta.z[k].to_f32(), 250.0f32 / alto / j.carta.zoom, j.e.yaw)
+    // o Fusca do jogador e para onde ele mesmo olha
+    let v = j.carros[j.meu]
+    placa.Gl.u4f(p.ue, v.x - x, v.z - z, mira, if j.dirige == .Some(j.meu) { 0.0 } else { 1.0 })
+    placa.Gl.u4f(placa.Gl.uniforme(p.p, "uW"), w.to_f32(), h.to_f32(), 0.0, 0.0)
+    placa.Gl.liga_tex(0, placa.T2, j.carta.t[k])
+    placa.Gl.liga_vao(j.p.nada)
+    placa.Gl.pontos(placa.TRI, 6)
+    j.chamadas += 1
+    placa.Gl.desliga(placa.MISTURA)
+}
+
+/// O nome da rua e do lugar, como na placa embaixo da tela.
+pub fn Jogo.onde_e(j: Jogo) -> (str, str) {
+    let (x, _, z) = j.onde_esta()
+    let zona = if hip(x - 30.0, z + 60.0) < 650.0 { "Centro" } else if j.m.cidade(x, z) { "São Ludgero" } else { "Interior de São Ludgero" }
+    let melhor: f32 = 30.0
+    let qual = NAO
+    for i in 0..j.ruas.ruas.len() {
+        let r = j.ruas.ruas[i]
+        if !r.carro || r.nome.len() == 0 { continue }
+        for k in 0..r.p.len() / 2 - 1 {
+            let ax = r.p[k * 2]
+            let az = r.p[k * 2 + 1]
+            let ux = r.p[k * 2 + 2] - ax
+            let uz = r.p[k * 2 + 3] - az
+            let t = limita(((x - ax) * ux + (z - az) * uz) / std.f32.max(ux * ux + uz * uz, 0.0001), 0.0, 1.0)
+            let d = hip(x - ax - ux * t, z - az - uz * t)
+            if d < melhor {
+                melhor = d
+                qual = i
+            }
+        }
+    }
+    if qual == NAO { (zona, "") } else { (j.ruas.ruas[qual].nome.clone(), zona) }
+}

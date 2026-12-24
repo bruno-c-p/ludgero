@@ -1,0 +1,232 @@
+/// O tempo que faz (chuva, chão molhado, relâmpago) e o que voa ou fica no chão: fumaça, poeira, faísca, marca de pneu e
+/// respingo. Quantidades, cores e tempos são os de game/js/fx.js e sky.js.
+namespace jogo
+
+pub struct Tempo {
+    /// chuva de agora e a que vem vindo, chão molhado e clarão do raio, de 0 a 1
+    pub chuva: f32 = 0.0, pub alvo: f32 = 0.0, pub molhado: f32 = 0.0, pub raio: f32 = 0.0
+    /// segundos até o tempo mudar sozinho
+    pub troca: f32 = 240.0
+}
+
+/// Passa `dt`. Devolve verdadeiro quando cai um raio.
+pub fn Tempo.passa(mut t: Tempo, dt: f32, mut so: Sorte) -> bool {
+    t.troca -= dt
+    if t.troca < 0.0 {
+        t.troca = 200.0f32 + so.u() * 300.0
+        t.alvo = if t.alvo > 0.1 { 0.0 } else if so.u() < 0.35 { 0.5f32 + so.u() * 0.5 } else { 0.0 }
+    }
+    t.chuva = chega(t.chuva, t.alvo, 0.35, dt)
+    t.molhado = if t.chuva > 0.3 { chega(t.molhado, 1.0, 0.25, dt) } else { chega(t.molhado, 0.0, 0.05, dt) }
+    t.raio = std.f32.max(0.0, t.raio - dt * 4.0)
+    if t.chuva > 0.7 && so.u() < dt * 0.05 {
+        t.raio = 1.0
+        return true
+    }
+    false
+}
+
+@derive(Copy)
+struct Grao {
+    x: f32 = 0.0, y: f32 = 0.0, z: f32 = 0.0, vx: f32 = 0.0, vy: f32 = 0.0, vz: f32 = 0.0
+    /// tamanho, quanto cresce, vida que falta e a inteira, peso e arrasto do ar
+    s: f32 = 0.0, cresce: f32 = 0.0, l: f32 = 0.0, vida: f32 = 1.0, peso: f32 = 0.0, arrasto: f32 = 1.0
+    /// cor e força; força negativa é luz própria
+    c: [f32; 4] = [0.0f32; 4]
+}
+
+const GRAOS: u64 = 900
+const RISCOS: u64 = 1400
+const PINGOS: u64 = 420
+
+pub struct Efeitos {
+    graos: Vec<Grao>, ig: u64, vivos: u64
+    /// marcas de pneu: de onde até onde, com a força em cada ponta
+    riscos: Vec<f32>, ir: u64, nr: u64
+    pingos: Vec<f32>
+    copias: Vec<f32>
+    so: Sorte
+    buf: u32
+}
+
+pub fn Efeitos.novo() -> Efeitos needs { placa.Gl } {
+    Efeitos { graos: Vec.filled(GRAOS, Grao {}), ig: 0, vivos: 0, riscos: Vec.filled(RISCOS * 8, 0.0), ir: 0, nr: 0, pingos: Vec.filled(PINGOS * 4, 2.0), copias: [], so: Sorte { s: 77 }, buf: placa.Gl.buffer() }
+}
+
+priv fn Efeitos.solta_grao(mut e: Efeitos, g: Grao) {
+    e.graos[e.ig] = Grao { vida: g.l, ..g }
+    e.ig = (e.ig + 1) % GRAOS
+    e.vivos = GRAOS
+}
+
+pub fn Efeitos.sorte(mut e: Efeitos) -> f32 { e.so.u() }
+
+/// Sorteio em volta de zero, de -a a a.
+priv fn Efeitos.em_volta(mut e: Efeitos, a: f32) -> f32 { (e.so.u() * 2.0 - 1.0) * a }
+
+/// Borracha queimada: nuvem baixa e larga que o carro arrasta um pouco.
+pub fn Efeitos.pneu(mut e: Efeitos, x: f32, y: f32, z: f32, vx: f32, vz: f32, k: f32) {
+    let g = Grao { x: x + e.em_volta(0.25), y: y + 0.1 + e.so.u() * 0.25, z: z + e.em_volta(0.25), vx: vx * 0.3 + e.em_volta(0.6), vy: 0.35f32 + e.so.u() * 0.6, vz: vz * 0.3 + e.em_volta(0.6), s: 0.9f32 + e.so.u() * 0.5, cresce: 2.4, l: 0.8f32 + k * 0.7, arrasto: 1.6, c: [0.8, 0.8, 0.8, 0.04f32 + 0.045 * k] }
+    e.solta_grao(g)
+}
+
+pub fn Efeitos.poeira(mut e: Efeitos, x: f32, y: f32, z: f32, n: u64) {
+    for _ in 0..n {
+        let g = Grao { x, y, z, vx: e.em_volta(1.0), vy: 0.5f32 + e.so.u(), vz: e.em_volta(1.0), s: 0.6, cresce: 2.6, l: 1.1f32 + e.so.u(), c: [0.62, 0.47, 0.33, 0.2] }
+        e.solta_grao(g)
+    }
+}
+
+pub fn Efeitos.faiscas(mut e: Efeitos, x: f32, y: f32, z: f32, v: f32) {
+    for _ in 0..(v * 1.3).to_u64() {
+        let g = Grao { x, y, z, vx: e.em_volta(v * 0.4), vy: e.so.u() * v * 0.4, vz: e.em_volta(v * 0.4), s: 0.06, l: 0.3f32 + e.so.u() * 0.3, peso: 12.0, arrasto: 0.3, c: [1.0, 0.6, 0.2, -1.0] }
+        e.solta_grao(g)
+    }
+}
+
+/// Metal raspando: três pontos na mesma linha, jogados para trás de quem passa.
+pub fn Efeitos.fagulha(mut e: Efeitos, x: f32, y: f32, z: f32, vx: f32, vz: f32) {
+    let a = vx * (0.15f32 + e.so.u() * 0.5) + e.em_volta(1.1)
+    let u = e.so.u()
+    let b = 0.4f32 + u * u * 2.6
+    let c = vz * (0.15f32 + e.so.u() * 0.5) + e.em_volta(1.1)
+    let l = 0.16f32 + e.so.u() * 0.34
+    let s = 0.012f32 + e.so.u() * 0.010
+    for k in 0..3u64 {
+        let q = k.to_f32()
+        e.solta_grao(Grao { x: x - a * q * 0.007, y: y - b * q * 0.007, z: z - c * q * 0.007, vx: a, vy: b, vz: c, s: s * (1.0f32 - q * 0.22), l, peso: 9.0, arrasto: 0.6, c: [1.0, 0.62f32 - q * 0.1, 0.24f32 - q * 0.06, -1.0] })
+    }
+}
+
+/// Água espirrada por quem passa em cima.
+pub fn Efeitos.espirra(mut e: Efeitos, x: f32, y: f32, z: f32, vx: f32, vz: f32) {
+    let g = Grao { x: x + e.em_volta(0.2), y: y + 0.1, z: z + e.em_volta(0.2), vx: vx * 0.35 + e.em_volta(0.8), vy: 0.5f32 + e.so.u() * 0.9, vz: vz * 0.35 + e.em_volta(0.8), s: 0.45, cresce: 1.7, l: 0.5, peso: 2.0, arrasto: 1.6, c: [0.85, 0.9, 0.9, 0.07] }
+    e.solta_grao(g)
+}
+
+/// Marca de pneu de um ponto ao outro.
+pub fn Efeitos.risca(mut e: Efeitos, a: [f32; 3], b: [f32; 3], k: f32) {
+    let v = [a[0], a[1], a[2], limita(k + 0.2, 0.0, 1.0), b[0], b[1], b[2], limita(k + 0.2, 0.0, 1.0)]
+    for i in 0..8u64 { e.riscos[e.ir * 8 + i] = v[i] }
+    e.ir = (e.ir + 1) % RISCOS
+    e.nr = std.num.min(e.nr + 1, RISCOS)
+}
+
+/// Os pneus de um carro neste passo: marca, fumaça, poeira e água.
+pub fn Jogo.rastro(mut j: Jogo, i: u64, dt: f32) {
+    let v = j.carros[i]
+    if v.ar > 0.05 || v.tomb != 0.0 { return }
+    let fi = FROTA[v.tipo]
+    let (s, c) = std.f32.sin_cos(v.yaw)
+    let fundo = fi.zf - fi.wb
+    let r = v.rapidez()
+    for q in 0..2u64 {
+        let lado: f32 = if q == 0 { -1.0 } else { 1.0 }
+        let l = if fi.moto { 0.0f32 } else { lado * fi.et }
+        let x = v.x + c * l + s * fundo
+        let z = v.z - s * l + c * fundo
+        let piso = j.m.piso_de(x, z, v.y)
+        let duro = piso == 1 || piso == 2 || piso == 8
+        if v.derrapa > 0.2 {
+            let y = j.m.pisa(x, z, v.y + 0.5)
+            if duro {
+                let m = v.marca[q]
+                let l = hip(x - m[0], z - m[2])
+                let novo = m[1] < -9000.0 || l > 3.0
+                if !novo && l > 0.25 { j.efeitos.risca(m, [x, y + 0.03, z], v.derrapa) }
+                if novo || l > 0.25 { j.carros[i].marca[q] = [x, y + 0.03, z] }
+            }
+            if j.efeitos.so.u() < dt * 35.0 * v.derrapa * (if fi.moto { 2.0f32 } else { 1.0f32 }) { if duro { if j.tempo_.molhado < 0.5 { j.efeitos.pneu(x, y, z, v.vx, v.vz, v.derrapa) } } else { j.efeitos.poeira(x, y + 0.1, z, 1) } }
+        } else { j.carros[i].marca[q][1] = -9999.0 }
+        if r > 9.0 && piso == 3 && j.efeitos.so.u() < dt * r * 0.5 { j.efeitos.poeira(x, v.y + 0.1, z, 1) }
+        if r > 7.0 && duro && j.tempo_.molhado > 0.4 && j.efeitos.so.u() < dt * r * 1.2 { j.efeitos.espirra(x, v.y, z, v.vx, v.vz) }
+        if fi.moto { break }
+    }
+}
+
+/// Envelhece o que voa e sorteia onde a próxima gota bate, em volta da câmera.
+pub fn Jogo.assopra(mut j: Jogo, dt: f32) {
+    if j.efeitos.vivos > 0 {
+        let n: u64 = 0
+        for i in 0..GRAOS {
+            let g = j.efeitos.graos[i]
+            if g.l <= 0.0 { continue }
+            g.l -= dt
+            g.vy -= g.peso * dt
+            let f = 1.0f32 - std.f32.min(1.0, g.arrasto * dt)
+            g.vx *= f
+            g.vz *= f
+            g.x += g.vx * dt
+            g.y += g.vy * dt
+            g.z += g.vz * dt
+            j.efeitos.graos[i] = g
+            n += 1
+        }
+        j.efeitos.vivos = n
+    }
+    if j.tempo_.molhado < 0.03 { return }
+    for i in 0..PINGOS {
+        let t = j.efeitos.pingos[i * 4 + 3] + dt * 5.5
+        if t >= 1.0 {
+            let a = j.efeitos.so.u() * 6.2832
+            let d = 1.2f32 + 15.0 * j.efeitos.so.u()
+            let x = j.cam[0] + std.f32.cos(a) * d
+            let z = j.cam[2] + std.f32.sin(a) * d
+            j.efeitos.pingos[i * 4] = x
+            j.efeitos.pingos[i * 4 + 1] = j.m.pisa(x, z, j.cam[1]) + 0.035
+            j.efeitos.pingos[i * 4 + 2] = z
+            t = j.efeitos.so.u() * 0.25
+        }
+        j.efeitos.pingos[i * 4 + 3] = t
+    }
+}
+
+/// Desenha marcas, gotas e fumaça por cima da cena, com a mistura já ligada.
+pub fn Jogo.pinta_efeitos(mut j: Jogo, tg: f32, h: f32) needs { placa.Gl, placa.Pagina } {
+    let rosto = j.p.quadro
+    placa.Gl.liga_vao(rosto)
+    if j.efeitos.nr > 0 {
+        placa.Gl.liga(placa.EMPURRA)
+        placa.Gl.empurra_z(-4.0, -8.0)
+        j.manda(j.p.risco)
+        placa.Gl.liga_buffer(placa.VBO, j.efeitos.buf)
+        placa.Gl.dados_f(placa.VBO, j.efeitos.riscos[0..j.efeitos.nr * 8], placa.MUDA)
+        copias_em(j.efeitos.buf, 0)
+        j.tri(6, 0, j.efeitos.nr.to_i32())
+        placa.Gl.desliga(placa.EMPURRA)
+    }
+    if j.tempo_.molhado > 0.03 {
+        let forca = limita(j.tempo_.molhado * 1.2, 0.0, 1.0)
+        let celular = placa.Pagina.celular() == 1
+        if !celular {
+            j.manda(j.p.pingo)
+            placa.Gl.u4f(j.p.pingo.uj, forca, 0.0, 0.0, 0.0)
+            placa.Gl.liga_buffer(placa.VBO, j.efeitos.buf)
+            placa.Gl.dados_f(placa.VBO, j.efeitos.pingos, placa.MUDA)
+            placa.Gl.atributo(6, 4, placa.FLOAT, 0, 16, 0, 1)
+            j.tri(6, 0, PINGOS.to_i32())
+        }
+        j.manda(j.p.chuva)
+        placa.Gl.u4f(j.p.chuva.uj, forca, 4.0 * tg / h, 0.0, 0.0)
+        placa.Gl.liga_vao(j.p.nada)
+        let n: i32 = if celular { 3500 } else { 9000 }
+        placa.Gl.pontos(placa.TRI, n * 6)
+        j.chamadas += 1
+        j.tris += n.to_u64() * 2
+        placa.Gl.liga_vao(rosto)
+    }
+    if j.efeitos.vivos == 0 { return }
+    j.efeitos.copias.clear()
+    for i in 0..GRAOS {
+        let g = j.efeitos.graos[i]
+        if g.l <= 0.0 { continue }
+        let k = g.l / g.vida
+        for v in [g.x, g.y, g.z, g.s + g.cresce * (1.0f32 - k), g.c[0], g.c[1], g.c[2], if g.c[3] < 0.0 { g.c[3] } else { g.c[3] * k }] { j.efeitos.copias.push(v) }
+    }
+    if j.efeitos.copias.len() == 0 { return }
+    j.manda(j.p.grao)
+    placa.Gl.liga_buffer(placa.VBO, j.efeitos.buf)
+    placa.Gl.dados_f(placa.VBO, j.efeitos.copias, placa.MUDA)
+    copias_em(j.efeitos.buf, 0)
+    j.tri(6, 0, (j.efeitos.copias.len() / 8).to_i32())
+}

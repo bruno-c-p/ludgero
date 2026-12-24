@@ -22,6 +22,8 @@ pub const PULA: u64 = 5
 pub const ENTRA: u64 = 6
 pub const HORA: u64 = 7
 pub const FAROL: u64 = 8
+pub const BUZINA: u64 = 9
+pub const CHOVE: u64 = 10
 
 const FOTOS_FIXAS: u64 = 53
 
@@ -44,7 +46,10 @@ pub struct Jogo {
     perto: Vec<u32>
     cam: [f32; 3], fov: f32, dist: f32
     hora: f32, tempo: f32, quadro: u64, farol: bool, tranco: f32, caido: f32
-    ceu_visto: f32
+    ceu_visto: f32, chuva_vista: f32
+    tempo_: Tempo, efeitos: Efeitos, carta: Carta
+    /// para o som: o que aconteceu, a lista que vai para a página, passos dados e hora do último sino
+    ecos: Vec<f32>, relato: Vec<f32>, passada: f32, sino: u32, numero_carro: u32
     lamp_x: f32, lamp_z: f32
     luzes: Vec<f32>, luzes_praca: Vec<f32>
     tabela: Vec<f32>
@@ -62,7 +67,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
          fase: 0, fotos: 0, fotos_pedidas: FOTOS_FIXAS, pronto: false, aquece: 6,
         chegadas: [], obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), det: Detalhe.novo(),
         e: Entrada { teclas: Vec.filled(16, false) }, eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, dirige: .None, vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
-        cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, hora: 16.4, tempo: 0.0, quadro: 0, farol: false, tranco: 0.0, caido: 0.0, ceu_visto: 999.0,
+        cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, hora: 16.4, tempo: 0.0, quadro: 0, farol: false, tranco: 0.0, caido: 0.0, ceu_visto: 999.0, chuva_vista: 0.0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], passada: 0.0, sino: 99, numero_carro: 0,
         lamp_x: 1.0e9, lamp_z: 0.0, luzes: [], luzes_praca: [], tabela: Vec.filled(160, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), chao_n: [], chao_buf: placa.Gl.buffer(),
         chamadas: 0, tris: 0,
     }
@@ -263,6 +268,10 @@ priv fn aperta(mut j: Jogo, k: u64, sim: bool) {
     if !novo { return }
     if k == HORA { j.hora = if j.hora > 23.0 { j.hora - 23.0 } else { j.hora + 1.0 } }
     if k == FAROL { j.farol = !j.farol }
+    if k == CHOVE {
+        j.tempo_.alvo = if j.tempo_.alvo > 0.1 { 0.0 } else { 1.0 }
+        j.tempo_.troca = 300.0
+    }
     if k != ENTRA || j.caido > 0.0 { return }
     match j.dirige {
         .Some(c) => {
@@ -274,13 +283,15 @@ priv fn aperta(mut j: Jogo, k: u64, sim: bool) {
             j.carros[c].grau = false
             j.eu = Pessoa { x: v.x + co * (FROTA[v.tipo].hx + 0.6), y: v.y, z: v.z - s * (FROTA[v.tipo].hx + 0.6), yaw: v.yaw }
             j.dirige = .None
+            if !FROTA[v.tipo].moto { j.eco(PORTA, v.x, v.y + 1.0, v.z, 0.0) }
         }
         .None => {
             let q = j.carro_perto()
-            if q != NAO { j.dirige = .Some(q) }
+            if q != NAO { j.dirige = .Some(q) } else { j.cumprimenta() }
             match j.dirige {
                 .Some(c) => {
                     if j.carros[c].dono == .Transito { j.expulsa(c) }
+                    if !FROTA[j.carros[c].tipo].moto { j.eco(PORTA, j.carros[c].x, j.carros[c].y + 1.0, j.carros[c].z, 0.0) }
                     j.carros[c].mao = false
                     j.carros[c].dono = .Jogador
                     j.carros[c].tomb = 0.0
@@ -305,9 +316,25 @@ pub fn Jogo.derruba(mut j: Jogo) {
             j.corpo = Corpo {}
             j.dirige = .None
             j.tranco = 1.0
+            j.eco(TOMBO, v.x, v.y + 0.5, v.z, limita(r / 14.0, 0.4, 1.0))
         }
         .None => {}
     }
+}
+
+/// Oi para quem estiver mais perto.
+priv fn Jogo.cumprimenta(mut j: Jogo) {
+    let d: f32 = 3.2
+    let qual = NAO
+    for i in 0..j.povo.l.len() {
+        let p = j.povo.l[i]
+        let e = hip(p.x - j.eu.x, p.z - j.eu.z)
+        if e < d && p.faz != .Caido && p.faz != .Foge {
+            d = e
+            qual = i
+        }
+    }
+    if qual != NAO { j.eco(CUMPRIMENTA, j.povo.l[qual].x, j.povo.l[qual].y + 1.6, j.povo.l[qual].z, j.povo.l[qual].id.to_f32()) }
 }
 
 /// O carro em que dá para entrar daqui.
@@ -783,7 +810,8 @@ priv fn pinga(mut f: Vec<f32>, x: f32, z: f32, h: f32, r: f32, forca: f32) {
 // ---------- um quadro ----------
 
 priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
-    let dt = limita(dt0, 0.0, 0.1)
+    // dois quadros no mesmo instante dariam divisão por zero nas contas de força
+    let dt = limita(dt0, 0.0005, 0.1)
     j.quadro += 1
     if j.fase != 3 {
         recebe(mut j, 200.0)
@@ -805,7 +833,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         j.vida.escala(agora)
         for k in j.vida.elenco { j.pede_carro(k) }
         for k in j.vida.motos { j.pede_carro(k) }
-        povoa(mut j, false, Ceu.as(j.hora).noite)
+        povoa(mut j, false, Ceu.as(j.hora, 0.0).noite)
     }
     mexe(mut j, dt)
     let (x, y, z) = j.onde_esta()
@@ -824,7 +852,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         let detalhe = j.det.traz(x, z, 24)
         if !falta && !detalhe && j.obra.len() == 0 && j.pedidos == 0 && j.chegadas.len() == 0 {
             // povoa o lugar antes de o jogador ver
-            let noite = Ceu.as(j.hora).noite
+            let noite = Ceu.as(j.hora, 0.0).noite
             for _ in 0..90u64 { povoa(mut j, true, noite) }
             j.pronto = true
             if j.aquece == 0 { placa.Pagina.texto(0, "") }
@@ -839,6 +867,8 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         if j.aquece == 0 { placa.Pagina.texto(0, "") }
     }
     painel(j)
+    j.traca_carta(x, z)
+    j.relata()
 }
 
 /// Os modelos que estão na rua agora já chegaram?
@@ -853,16 +883,21 @@ priv fn painel(j: Jogo) needs { placa.Pagina } {
     match j.dirige {
         .Some(c) => {
             placa.Pagina.texto(1, "${(j.carros[c].rapidez() * 3.6).to_u32()}")
-            placa.Pagina.texto(2, if FROTA[j.carros[c].tipo].moto { "W A S D dirige · Shift empina · Espaço freio de mão · E sai · F farol" } else { "W A S D dirige · Espaço freio de mão · E sai · F farol · T passa uma hora" })
+            placa.Pagina.texto(2, if FROTA[j.carros[c].tipo].moto { "W A S D dirige · Shift empina · Espaço freio de mão · E sai · F farol" } else { "W A S D dirige · Espaço freio de mão · E sai · F farol · T passa uma hora · R chuva" })
         }
         .None => {
             placa.Pagina.texto(1, "")
             let qual = j.carro_perto()
-            placa.Pagina.texto(2, if qual != NAO { "E ${if FROTA[j.carros[qual].tipo].moto { "sobe:" } else { "entra no" }} ${TITULOS[j.carros[qual].tipo]}" } else { "W A S D anda · Shift corre · Espaço pula · T passa uma hora" })
+            placa.Pagina.texto(2, if qual != NAO { "E ${if FROTA[j.carros[qual].tipo].moto { "sobe:" } else { "entra no" }} ${TITULOS[j.carros[qual].tipo]}" } else { "W A S D anda · Shift corre · Espaço pula · T passa uma hora · R chuva" })
         }
     }
     let hh = j.hora.to_u32()
     let mm = ((j.hora - hh.to_f32()) * 60.0).to_u32()
+    if j.quadro % 36 == 0 {
+        let (rua, zona) = j.onde_e()
+        placa.Pagina.texto(5, rua)
+        placa.Pagina.texto(6, zona)
+    }
     placa.Pagina.texto(3, "$hh:${if mm < 10 { "0" } else { "" }}$mm")
 }
 
@@ -870,6 +905,12 @@ priv fn mexe(mut j: Jogo, dt: f32) {
     j.tempo += dt
     j.hora += dt / 200.0
     if j.hora >= 24.0 { j.hora -= 24.0 }
+    if j.tempo_.passa(dt, mut j.vida.so) { j.eco(TROVAO, 0.0, 0.0, 0.0, 0.0) }
+    j.assopra(dt)
+    if j.hora.to_u32() != j.sino {
+        if j.sino != 99 { j.eco(SINO, 0.0, 0.0, 0.0, 0.0) }
+        j.sino = j.hora.to_u32()
+    }
     j.e.parado += dt
     let t = j.e.teclas
     let mx = limita((if t[DIREITA] { 1.0f32 } else { 0.0f32 }) - (if t[ESQUERDA] { 1.0f32 } else { 0.0f32 }) + j.e.mx, -1.0, 1.0)
@@ -896,8 +937,16 @@ priv fn mexe(mut j: Jogo, dt: f32) {
                 pula = false
                 if !j.eu.no_ar { j.caido -= dt }
             }
+            let caindo = if j.eu.no_ar { j.eu.vy } else { 0.0f32 }
             j.eu.anda(j.m, j.cid.paredes, j.carros, wx / l, wz / l, corre, pula, dt, mut j.perto)
             let v = hip(j.eu.vx, j.eu.vz)
+            let pisou = caindo < -0.5 && !j.eu.no_ar
+            if !j.eu.no_ar && j.caido <= 0.0 { j.passada += v * dt / (0.55f32 + 0.12 * v) }
+            if j.passada > 1.0 || pisou {
+                j.passada = 0.0
+                j.eco(PASSO_, j.eu.x, j.eu.y, j.eu.z, v)
+                if caindo < -8.0 { j.eco(TOMBO, j.eu.x, j.eu.y, j.eu.z, 0.7) }
+            }
             let c = j.corpo
             if v > 0.25 && j.caido <= 0.0 { c.passeia(j.gente, v, dt) } else { c.para(j.gente, dt, mut j.vida.so) }
             if j.caido > 0.8 { c.tomba = std.f32.min(1.0, c.tomba + dt * 4.5) }

@@ -225,6 +225,18 @@ priv fn estaciona_um(mut j: Jogo, x: f32, z: f32, cheio: bool) {
 }
 
 /// O trânsito anda: cada um decide, anda e depois todos conferem se encostaram. Devolve a batida do jogador, em m/s.
+/// Pancada de um carro: som, e faísca se foi forte. O mesmo carro só bate de novo dali a pouco.
+priv fn Jogo.bateu(mut j: Jogo, i: u64, v: f32) {
+    let c = j.carros[i]
+    if j.tempo - j.carros[i].bateu < 0.25 { return }
+    j.carros[i].bateu = j.tempo
+    j.eco(BATIDA, c.x, c.y + 0.6, c.z, v)
+    if v > 5.0 {
+        let l = hip(c.vx, c.vz) + 0.01
+        j.efeitos.faiscas(c.x + c.vx / l, c.y + 0.5, c.z + c.vz / l, std.f32.min(v, 14.0))
+    }
+}
+
 pub fn transita(mut j: Jogo, dt: f32) -> f32 {
     let (x, _, z) = j.onde_esta()
     let n = j.carros.len()
@@ -247,12 +259,14 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
         let d = hip(c.x - x, c.z - z)
         if c.dono == .Transito {
             let m = j.mots[i]
-            dirige(mut c, mut m, i, vs, gente, j.ruas, j.m, j.cid.paredes, mut j.vida.so, d < 130.0, j.sinal, dt, mut j.perto)
+            dirige(mut c, mut m, i, vs, gente, j.ruas, j.m, j.cid.paredes, mut j.vida.so, d < 130.0, if j.tempo_.molhado > 0.4 { 0.85 } else { 1.0 }, j.sinal, dt, mut j.perto)
             j.mots[i] = m
         }
         let b = c.anda(j.m, j.cid.paredes, dt, d > 130.0, mut j.perto)
         if c.dono == .Jogador { forte = b }
         j.carros[i] = c
+        if d < 90.0 { j.rastro(i, dt) }
+        if b > 2.0 && d < 90.0 { j.bateu(i, b) }
     }
     for i in 0..n {
         // quem estava em cima da moto que caiu
@@ -271,6 +285,7 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
             let f = trombada(mut a, mut b)
             j.carros[i] = a
             j.carros[k] = b
+            if f > 2.0 && hip(a.x - x, a.z - z) < 90.0 { j.bateu(if a.dono == .Jogador { i } else { k }, f) }
             if a.dono == .Jogador || b.dono == .Jogador { forte = std.f32.max(forte, f) }
         }
     }

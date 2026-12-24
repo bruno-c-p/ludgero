@@ -1,5 +1,6 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
+import { liga as ligaSom } from './som.js?v=bb84490ea786';
 import { compressorDe } from './aperta.js?v=c8a25cd9d5a5';
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), diga = (i, s) => { const e = document.getElementById('t' + i); if (e.textContent !== s) e.textContent = s; };
 const gl = tela.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
@@ -7,13 +8,13 @@ if (!gl) { diga(0, 'Este navegador não abriu a placa de vídeo (WebGL2).'); thr
 gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear'); const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
 gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
 const compressor = qs.has('solta') ? null : compressorDe(gl);
-let e, jogo = null; const O = [null], livre = [], texto = new TextDecoder();
+let e, jogo = null, som = null; const O = [null], livre = [], texto = new TextDecoder();
 const poe = o => { const i = livre.pop() ?? O.length; O[i] = o; return i; }, tira = i => { const o = O[i]; if (i) { O[i] = null; livre.push(i); } return o; };
 const u8 = (p, n) => new Uint8Array(e.memory.buffer, p >>> 0, n >>> 0), u32 = (p, n) => new Uint32Array(e.memory.buffer, p >>> 0, n >>> 0), f32 = (p, n) => new Float32Array(e.memory.buffer, p >>> 0, n >>> 0), str = (p, n) => texto.decode(u8(p, n));
 const fila = []; let tarefas = 0; // o que chega da rede espera o quadro terminar: o WebAssembly nunca é chamado no meio de uma chamada dele
 const entrega = (id, b) => fila.push(() => { const p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_chegou(jogo, id, p, b.length); e.blood_free(p, b.length); });
 // somas do jogo.wasm e do detalhe.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
-const VERSAO = 'adfd305eb6f8', DETALHE = '36249002650a';
+const VERSAO = '9bf720f9c7a6', DETALHE = '36249002650a';
 const busca = u => fetch(u === 'detalhe.bin' ? u + '?v=' + DETALHE : u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r; });
 const abre = b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 // foto aberta ocupa 4 bytes por ponto: três por vez, e a próxima só abre depois que uma destas subiu para a placa
@@ -51,15 +52,17 @@ const env = {
   pagina_abre_foto: (id, p, n, t, f, k, r) => { if (r) relevo.add(id); const b = new Blob([u8(p, n).slice()]); naVez(() => abre(b).then(encolhe(k))).then(sobe(id, t, f)).catch(falha(id)); },
   pagina_pede_pontos: (id, p, n) => { busca(str(p, n)).then(r => r.blob()).then(abre).then(b => { const c = new OffscreenCanvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); entrega(id, new Uint8Array(g.getImageData(0, 0, b.width, b.height).data.buffer)); }).catch(falha(id)); },
   pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_celular: () => +celular, pagina_agora: () => performance.now(), pagina_data: () => Date.now() / 1000,
+  pagina_relato: (k, p, n) => som?.recebe(k, f32(p, n)),
 };
 // logo após uma troca de versão a rede pode entregar o jogo.wasm antigo: confere a soma e pede de novo até bater
 const somaDe = async b => crypto.subtle ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 12) : VERSAO;
 const pega = async k => { const r = await fetch(`jogo.wasm?v=${VERSAO}${k ? '.' + k : ''}`, k ? { cache: 'reload' } : {}), b = r.ok ? await r.arrayBuffer() : null; if (b && await somaDe(b) === VERSAO) return b; if (k > 14) { diga(0, 'Saiu uma versão nova. Recarrega a página.'); throw new Error('jogo.wasm não é o desta página'); } diga(0, 'Chegando a versão nova'); await new Promise(ok => setTimeout(ok, 1500)); return pega(k + 1); };
 const w = await WebAssembly.instantiate(await pega(0), { env }); e = w.instance.exports; e.__wasm_call_ctors?.(); jogo = e.jogo_novo(); if (qs.has('q')) e.jogo_qualidade(jogo, +qs.get('q'));
 // ---- teclado, mouse e dedo ----
-const T = { KeyW: 0, ArrowUp: 0, KeyS: 1, ArrowDown: 1, KeyA: 2, ArrowLeft: 2, KeyD: 3, ArrowRight: 3, ShiftLeft: 4, ShiftRight: 4, Space: 5, KeyE: 6, KeyT: 7, KeyF: 8 };
+const T = { KeyW: 0, ArrowUp: 0, KeyS: 1, ArrowDown: 1, KeyA: 2, ArrowLeft: 2, KeyD: 3, ArrowRight: 3, ShiftLeft: 4, ShiftRight: 4, Space: 5, KeyE: 6, KeyT: 7, KeyF: 8, KeyH: 9, KeyR: 10 };
 const tecla = (c, s) => { if (c in T) { fila.push(() => e.jogo_tecla(jogo, T[c], s)); return true; } };
-addEventListener('keydown', v => { if (!v.repeat && !v.metaKey && !v.ctrlKey && tecla(v.code, 1)) v.preventDefault(); }); addEventListener('keyup', v => tecla(v.code, 0)); addEventListener('blur', () => Object.keys(T).forEach(k => tecla(k, 0)));
+addEventListener('keydown', v => { if (!v.repeat && !v.metaKey && !v.ctrlKey && tecla(v.code, 1)) v.preventDefault(); }); addEventListener('keyup', v => tecla(v.code, 0)); addEventListener('keydown', v => v.code === 'KeyN' && !v.repeat && som?.cala()); addEventListener('blur', () => Object.keys(T).forEach(k => tecla(k, 0)));
+if (celular) document.body.classList.add('dedo');
 tela.addEventListener('click', () => { if (!matchMedia('(pointer:coarse)').matches) tela.requestPointerLock?.(); });
 addEventListener('mousemove', v => { if (document.pointerLockElement === tela) fila.push(() => e.jogo_olha(jogo, v.movementX * .0021, v.movementY * .0021)); });
 addEventListener('wheel', v => fila.push(() => e.jogo_aproxima(jogo, Math.sign(v.deltaY) * .1)), { passive: true });
@@ -69,13 +72,13 @@ tela.addEventListener('touchmove', v => { v.preventDefault(); for (const t of v.
 for (const n of ['touchend', 'touchcancel']) tela.addEventListener(n, v => { for (const t of v.changedTouches) { if (D[t.identifier]?.a) fila.push(() => e.jogo_anda(jogo, 0, 0)); delete D[t.identifier]; } });
 for (const b of document.querySelectorAll('button')) { b.addEventListener('pointerdown', v => { v.preventDefault(); tecla(b.dataset.k, 1); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => tecla(b.dataset.k, 0)); }
 // ---- quadros ----
-const escala = +(qs.get('escala') || 1), mede = qs.has('fps') || qs.has('teste'); let antes = performance.now(), soma = 0, conta = 0, custo = 0, morreu = 0;
+const comSom = !qs.has('mudo') && (!qs.has('teste') || qs.has('som')), escala = +(qs.get('escala') || 1), mede = qs.has('fps') || qs.has('teste'); let antes = performance.now(), soma = 0, conta = 0, custo = 0, morreu = 0;
 const cercas = []; let esperou = 0; // no máximo 3 quadros esperando a placa: sem isso eles se acumulam e a imagem para até a fila andar
 function cheia() { while (cercas.length && gl.getSyncParameter(cercas[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(cercas.shift()); if (cercas.length < 3 || ++esperou > 120) { if (esperou > 120) { for (const c of cercas.splice(0)) gl.deleteSync(c); } esperou = 0; return false; } return true; }
 const esvazia = () => { for (const f of fila.splice(0)) f(); };
 function quadro(dt) {
   const r = Math.min(devicePixelRatio, 2) * escala, W = Math.max(1, Math.round(innerWidth * r)), H = Math.max(1, Math.round(innerHeight * r)); if (tela.width !== W || tela.height !== H) { tela.width = W; tela.height = H; }
-  const t = performance.now(); try { esvazia(); e.jogo_passo(jogo, dt, W, H); } catch (x) { morreu = 1; diga(0, 'O jogo parou por um defeito. Recarrega a página.'); const p = e.__blood_last_trap_ptr?.() >>> 0; if (p) { const v = new DataView(e.memory.buffer), q = v.getUint32(p + 8, true), n = v.getInt32(p + 12, true); console.error('parou em', n > 0 && n < 500 ? str(q, n) : q, 'tipo', v.getInt32(p, true), 'expr', v.getInt32(p + 4, true)); } throw x; } custo += performance.now() - t; window.READY = e.jogo_numero(jogo, 0) === 1;
+  const t = performance.now(); try { esvazia(); e.jogo_passo(jogo, dt, W, H); if (som) try { som.toca(dt); } catch (x) { console.warn('som desligado', x); som = null; } } catch (x) { morreu = 1; diga(0, 'O jogo parou por um defeito. Recarrega a página.'); const p = e.__blood_last_trap_ptr?.() >>> 0; if (p) { const v = new DataView(e.memory.buffer), q = v.getUint32(p + 8, true), n = v.getInt32(p + 12, true); console.error('parou em', n > 0 && n < 500 ? str(q, n) : q, 'tipo', v.getInt32(p, true), 'expr', v.getInt32(p + 4, true)); } throw x; } custo += performance.now() - t; if (!window.READY && e.jogo_numero(jogo, 0) === 1) { window.READY = true; if (comSom) ligaSom(e, jogo).then(s => som = s, x => console.warn('sem som', x)); }
 }
 function gira(t) {
   requestAnimationFrame(gira); if (window.PARADO || morreu || cheia()) return; const dt = (t - antes) / 1000; antes = t; quadro(Math.max(0, dt)); cercas.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); soma += dt; conta++;

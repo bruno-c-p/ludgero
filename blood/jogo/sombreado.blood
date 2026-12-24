@@ -97,7 +97,7 @@ void main(){vP=aP;vN=aN;vT=aT;vC=vec4(aC.rgb*aC.rgb,1.);vS=aC.a*255.;vU=aT>50.5&
  float s=sin(aG.x),c=cos(aG.x);vec3 q=aP*aI.w;if(aT>57.5&&aT<58.5)q.xz+=vec2(sin(uTime*1.9+aI.x*.8),cos(uTime*1.6+aI.z*.7))*q.y*q.y*.1;vP=vec3(c*q.x+s*q.z,q.y,c*q.z-s*q.x)+aI.xyz;vN=vec3(c*aN.x+s*aN.z,aN.y,c*aN.z-s*aN.x);vS=mod(vS+aG.w*250.,250.);
 #endif
  if(aT>58.5&&aT<59.5){vec3 v=normalize(vP-uCam);vP+=normalize(cross(aN,v))*(vS>99.?1.:-1.)*max(aU.x*1e-4,distance(vP,uCam)*.0006);vN=normalize(vec3(0.,1.,0.)-v*.3);}
- vec3 p=vP;float d=distance(vP,uCam);if(aT>39.5&&aT<43.5||aT>44.5&&aT<48.5||aT>65.5)p.y+=max(0.,d-50.)*(aT>65.5?.0044:aT>45.5&&aT<46.5?.0042:.0035);gl_Position=VP()*vec4(p,1.);}
+ vec3 p=vP;float d=distance(vP,uCam);if(aT>39.5&&aT<43.5||aT>44.5&&aT<48.5||aT>65.5&&aT<72.5)p.y+=max(0.,d-50.)*(aT>65.5?.0044:aT>45.5&&aT<46.5?.0042:.0035);gl_Position=VP()*vec4(p,1.);}
 ";
 
 pub const FS_CIDADE: str = r"
@@ -149,13 +149,15 @@ void main(){
  else if(T==23){E+=c*uNight*9.;}
  else if(T==27){c*=.93+.12*n2.r;M=.3;R=.42;}
  else if(T==35||T==24){R=.2;}
+ // alambrado da ponte: 73 em grade, 74 só as barras em pé
+ else if(T>72){vec2 q=vec2(F.x*8.,F.y*4.),px=max(fwidth(q),1e-4),w=T==73?vec2(.094,.0375):vec2(.156,0.),l=mix(clamp((w-abs(fract(q+.5)-.5))/px+.5,0.,1.),2.*w,smoothstep(.5,1.,px));al_=max(l.x,l.y);if(al_<.02)discard;R=.6;}
  else if(T<66)c*=.85+.3*nz.r;
 
- if(T>=66)decalque(T,F,vec2(WW,HH),sqrt(vC.rg)*2.-1.,sd,nz,n2,c,d,mu);
+ if(T>=66&&T<73)decalque(T,F,vec2(WW,HH),sqrt(vC.rg)*2.-1.,sd,nz,n2,c,d,mu);
  if(dot(d,d)>0.)N=torto(N,vP,mu,d,smoothstep(90.,20.,dist));
  // junto do chão entra menos céu
  if(T<40&&abs(N.y)<.5)AO*=mix(.72,1.,smoothstep(0.,1.2,F.y+step(60.,HH)*9.));
- o=vec4(nevoa(luz(vP,N,c,R,M,AO)+E,vP),1.);}
+ o=vec4(nevoa(luz(vP,N,c,R,M,AO)+E,vP),al_);}
 ";
 
 /// Marca de pneu no chão: cada cópia é um pedaço, de `aI` até `aG`, com a força no último número.

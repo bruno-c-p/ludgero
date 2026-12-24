@@ -83,6 +83,7 @@ No Android o jogo abre em tela cheia ao tocar em Jogar. No iPhone, usa Compartil
 | `passo.js` | peso do corpo: disparada, pulo, pés presos no chão, arrancada, freada e curva |
 | `golpe.js` | poses em quadros-chave: cair, levantar, nadar e brigar |
 | `ginga.js` | quadril contra ombro, peso trocando de perna, respiração, olhar e mãos soltas por cima do andar, do parado e da corrida |
+| `equilibrio.js` | moto e bicicleta: do pedido de curva até a inclinação, o giro e o guidão; suspensão; moto parada e no ar |
 | `montaria.js` | moto e bicicleta: mãos no guidão, pés, corpo na curva, subir, descer e carona |
 | `pedalada.js` | bicicleta motorizada: pedal, motor que pega no embalo, giro e fumaça |
 | `cars.js`, `veh.js` | modelos dos veículos; veículo: motor, suspensão, danos |
@@ -149,7 +150,10 @@ O robô de colisão solta o jogador em volta da Matriz e nos telhados, anda, cor
 tests/robo.sh "1 2 3"                                    # entorno da praça, três sorteios
 tests/robo.sh 1 "partidas:400,cx:14,cz:-3,raio:30"       # só a igreja
 tests/robo.sh 1 "" tests/cenarios/corpo-camera.js        # e também câmera, pedestres e carros
+tests/robo.sh 1 "partidas:1" tests/cenarios/queda.js      # joga gente no chão, na escada e na parede
 ```
+
+No robô das quedas, `atravessa` (o corpo passou por uma parede), `estica` (uma junta abriu) e `invalido` têm que dar 0.
 
 A pista de testes mede arrancada, freada, curva, freio de mão, batidas, rampa e meio-fio. `dois.py` abre dois jogadores na mesma sala, com demora de internet, e compara onde cada carro está nas duas telas (precisa de `npm install` em `servidor/`).
 

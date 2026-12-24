@@ -9,10 +9,10 @@ const SOLO = `attribute vec2 iG,aL; uniform highp usampler2D uHt; uniform sample
 float alt_(ivec2 p){ return float(texelFetch(uHt,p,0).r)*.01; } float solo(vec2 w){ vec2 gp=(w-uO.xy)/4.; ivec2 gi=ivec2(floor(gp)); vec2 f=fract(gp); float a=alt_(gi),b=alt_(gi+ivec2(1,0)),c=alt_(gi+ivec2(0,1)),d=alt_(gi+ivec2(1,1)); return f.x+f.y<1.?a+(b-a)*f.x+(c-a)*f.y:d+(c-d)*(1.-f.x)+(b-d)*(1.-f.y); }`;
 // coloca o tufo: w posição, s tamanho (0 some), alto 0 cidade aparada, 1 mato
 const LUGAR = (N, sp, r0, r1) => `float N=${N}.,sp=${sp}; vec2 id=iG*${LA}.+aL; vec2 rr=vec2(h21v(id),h21v(id+71.7)); vec2 w=(id+rr)*sp; vec2 q=(w-uO.xy)/uO.z; float sm=textureLod(uSm,q,0.).r; vec4 mk=textureLod(uMt,q,0.); vec4 nz=textureLod(tNz,w*.019,0.); float urb=max(max(textureLod(uUrb,q,0.).r,step(.9,sm)),1.-smoothstep(105.,125.,distance(w,vec2(10.,-30.)))); float cd=distance(w,cameraPosition.xz);
-  float s=step(.6,sm)*(1.-smoothstep(${r0},${r1},cd))*(1.-smoothstep(.35,.8,mk.g+(nz.r-.5)*.9)*.92); float alto=1.-smoothstep(.3,.7,urb+(nz.g-.5)*.3); s*=mix(1.,.55,smoothstep(.3,.7,mk.r)); vec2 cv=normalize(vec2(viewMatrix[0].z,viewMatrix[2].z)); if(dot(w-cameraPosition.xz,-cv)<-1.5&&abs(viewMatrix[1].z)<.75) s=0.;`;
+  float s=step(.6,sm)*(1.-smoothstep(${r0},${r1},cd))*(1.-smoothstep(.35,.8,mk.g*(1.-urb)+(nz.r-.5)*.9)*.92); float alto=1.-smoothstep(.3,.7,urb+(nz.g-.5)*.3); s*=mix(1.,.55,smoothstep(.3,.7,mk.r)); vec2 cv=normalize(vec2(viewMatrix[0].z,viewMatrix[2].z)); if(dot(w-cameraPosition.xz,-cv)<-1.5&&abs(viewMatrix[1].z)<.75) s=0.;`;
 // mesma conta de cor do gramado em world.js (camada 23), para a lâmina nascer da cor do chão
 const RELVA = `vec3 relva(vec2 p){ vec4 n1=texture2D(uNoise,p*.013),n2=texture2D(uNoise,p*.0021+.4),n3=texture2D(uNoise,p*.097+.2); vec3 a=textureLod(uPm,vec3(p*MS[23],23.),3.).rgb*vec3(1.1,1.2,1.25)*.85; float se=smoothstep(.50,.68,n3.r*.55+n1.r*.5),tr=smoothstep(.56,.66,n3.a*.6+n1.b*.42);
-  vec3 c=a*.857*vec3(.60,.74,.36)*(.58+.46*n2.r); c=mix(c,c*vec3(1.42,1.13,.80),se*.62); c=mix(c,c*vec3(.62,.86,.72),tr*.75); return mix(vec3(dot(c,vec3(.35,.5,.15))),c,.74)*vec3(.98,.95,.82); }
+  vec3 c=a*.857*vec3(.60,.74,.36)*(.58+.46*n2.r); c=mix(c,c*vec3(1.42,1.13,.80),se*.62); c=mix(c,c*vec3(.62,.86,.72),tr*.75); return mix(vec3(dot(c,vec3(.35,.5,.15))),c,.54)*vec3(1.02,.91,.74); }
 // o mesmo para o pasto (gc e pst em world.js)
 vec3 pasto(vec2 p,vec3 mac){ vec4 n1=texture2D(uNoise,p*.013),n2=texture2D(uNoise,p*.0021+.4),n3=texture2D(uNoise,p*.097+.2); vec3 a=textureLod(uPm,vec3(p*MS[23],23.),3.).rgb*vec3(1.1,1.2,1.25)*.85; float se=smoothstep(.50,.68,n3.r*.55+n1.r*.5),tr=smoothstep(.56,.66,n3.a*.6+n1.b*.42);
   vec3 c=a*3.1*mix(vec3(.21,.29,.085),mac*1.35,.55)*(.72+.52*n2.r); c=mix(c,c*vec3(1.42,1.13,.80),se*.62); c=mix(c,c*vec3(.62,.86,.72),tr*.75); return mix(vec3(dot(c,vec3(.35,.5,.15))),c,.74)*vec3(.98,.95,.82)*vec3(1.05,.84,.66); }`;
@@ -61,8 +61,9 @@ function celula(i, j, passo) {
   const cant = canteiroPerto((i + .5) * CB, (j + .5) * CB, CB / 2 + 1.5);
   for (let x0 = i * CB; x0 < i * CB + CB - .01; x0 += passo) for (let z0 = j * CB; z0 < j * CB + CB - .01; z0 += passo) {
     const x = x0 + r() * passo, z = z0 + r() * passo, s = surf(x, z), e = r(); let y; const lc = cant.length ? larguraCanteiro(cant, x, z) : -1; if (lc >= 0) { if (lc > .05 && lc < .95) c.push(x, H(x, z) + .165 + .045 * Math.sin(lc * Math.PI), z, e); continue; } // canteiro da avenida: a malha dele (praca_chao.js) fica acima do chão
-    if (s === 0) { if (!W.urb(x, z) || mapa(x, z) >= .6 || [[.12, 0], [-.12, 0], [0, .12], [0, -.12]].some(([a, b]) => surf(x + a, z + b))) continue; const t = trecho(x, z), o = t ? t.e : 9; y = H(x, z) + (o < .12 ? .155 : o < .55 ? .15 - (o - .12) * .267 : o < 2.3 ? .035 - (o - .55) * .0086 : 0); } // atrás da guia a terra sobe até ela (meioFio, em piso.js)
+    if (s === 0) { if (!W.urb(x, z) || mapa(x, z) >= .6 || [[.12, 0], [-.12, 0], [0, .12], [0, -.12]].some(([a, b]) => { const q = surf(x + a, z + b); return q && q !== 3; })) continue; const t = trecho(x, z), o = t ? t.e : 9; y = H(x, z) + (o < .12 ? .155 : o < .55 ? .15 - (o - .12) * .267 : o < 2.3 ? .035 - (o - .55) * .0086 : 0); } // atrás da guia a terra sobe até ela (meioFio, em piso.js)
     else if (s === 4) { const t = trecho(x, z, 1); if (!t || t.e < .24 || donoDe(t.r, t.u, Math.sign(t.o) || 1)[0] !== 6 || Math.abs(t.e - 1.2) < .30 + e * .25) continue; y = ground(x, z); }
+    else if (s === 3) { const t = trecho(x, z); if (!t || t.e < -.8 || !W.urb(x, z) || e * .9 > (t.e + .8) * (.35 + 1.3 * hash2(Math.floor(x / .7), Math.floor(z / .7)))) continue; y = t.e > -.35 ? H(x, z) - .045 : ground(x, z) - .03; } // na rua de terra o capim entra pela beira, em tufos
     else continue;
     c.push(x, y - .006, z, e);
   }

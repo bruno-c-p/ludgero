@@ -1,6 +1,6 @@
 // C3 Exclusive 1.6 16V 2008: cinco portas, teto em arco, para-choque e borrachão da cor do carro. Cores de catálogo da época.
 export const CORES = { prata: 0xa9adb1, preto: 0x131417, azul: 0x0f1f48, azulclaro: 0x4f86a0, cinza: 0x55595e, vermelho: 0x8e1420, branco: 0xe9eae7, bege: 0xb5a98e };
-const ficha = { nome: 'C3 1.6 16V', L: 3.85, w: .835, wb: 2.46, zf: 1.22, eixo: [.718, .717], r: .3015, tw: .185, y0: .19, h: 1.52, v: 52, acc: 4.55, grip: .98, m: 1075, dianteira: 1,
+const ficha = { nome: 'C3 1.6 16V', L: 3.85, w: .835, wb: 2.46, zf: 1.22, eixo: [.712, .692], r: .3015, tw: .185, y0: .19, h: 1.52, v: 52, acc: 4.55, grip: .98, m: 1075, dianteira: 1,
   // o popular que mais anda: leve, 16 válvulas e direção elétrica bem mansa; em troca é alto e curto, inclina na curva e o motor só enche de meio giro para cima
   jeito: { peso: .625, mola: 60, amort: 5.8, curso: .095, mergulho: 1.12, rola: 1.18, treme: .85, cg: .57, freio: 1.02, volante: 1.24, inercia: .88, vao: .140, piso: 1.02, resiste: .97, marchas: [3.42, 1.95, 1.36, 1.05, .85], torque: [.78, .92, 1.04, 1.06, .92], folga: .80, cambio: .17 },
   gl: [-1.62, 1.00], sg: [-1.05, .34], hx: .83, idade: .22, cols: Object.values(CORES), metal: ['prata', 'preto', 'azul', 'azulclaro', 'cinza', 'bege'].map(k => CORES[k]) };

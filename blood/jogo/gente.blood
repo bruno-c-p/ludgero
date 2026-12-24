@@ -42,7 +42,7 @@ pub struct Gente {
     /// tabela que sobe para a placa
     pub tela: Vec<f32>
     // rascunho da pose: giros locais, giros e lugares no corpo
-    l: Vec<f32>, q: Vec<f32>, p: Vec<f32>
+    pub l: Vec<f32>, pub q: Vec<f32>, pub p: Vec<f32>
 }
 
 /// O que uma pessoa está fazendo com o corpo: dois movimentos que se misturam e uma fala por cima.
@@ -176,7 +176,7 @@ pub fn Gente.dura(g: Gente, av: u64, k: u64) -> f32 {
 }
 
 @inline
-priv fn gira(q: [f32], i: u64, x: f32, y: f32, z: f32) -> (f32, f32, f32) {
+pub fn gira(q: [f32], i: u64, x: f32, y: f32, z: f32) -> (f32, f32, f32) {
     let a = q[i]
     let b = q[i + 1]
     let c = q[i + 2]
@@ -189,12 +189,12 @@ priv fn gira(q: [f32], i: u64, x: f32, y: f32, z: f32) -> (f32, f32, f32) {
 
 /// Giro `a` depois de `b`.
 @inline
-priv fn junta_giro(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
+pub fn junta_giro(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
     [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]]
 }
 
 /// O menor giro que leva uma direção na outra.
-priv fn giro_entre(a: [f32; 3], b: [f32; 3]) -> [f32; 4] {
+pub fn giro_entre(a: [f32; 3], b: [f32; 3]) -> [f32; 4] {
     let l = 1.0f32 / std.f32.sqrt((a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) * (b[0] * b[0] + b[1] * b[1] + b[2] * b[2]) + 1.0e-12)
     let x = (a[1] * b[2] - a[2] * b[1]) * l
     let y = (a[2] * b[0] - a[0] * b[2]) * l
@@ -205,7 +205,7 @@ priv fn giro_entre(a: [f32; 3], b: [f32; 3]) -> [f32; 4] {
 }
 
 /// Giro e lugar de cada osso no corpo, a partir dos giros locais em `g.l`.
-priv fn Gente.monta(mut g: Gente, t: [f32], rx: f32, ry: f32, rz: f32) {
+pub fn Gente.monta(mut g: Gente, t: [f32], rx: f32, ry: f32, rz: f32) {
     for i in 0..OSSOS {
         let x = g.l[i * 4]
         let y = g.l[i * 4 + 1]
@@ -341,7 +341,7 @@ pub fn Gente.posa(mut g: Gente, c: Corpo, lin: u64) {
 }
 
 /// Põe os ossos calculados na linha da tabela, como giro e deslocamento a partir do repouso.
-priv fn Gente.grava(mut g: Gente, av: u64, lin: u64) {
+pub fn Gente.grava(mut g: Gente, av: u64, lin: u64) {
     let o = lin * PONTOS * 4
     for i in 0..OSSOS {
         let k = i * 4
@@ -409,14 +409,14 @@ priv fn Gente.planta(mut g: Gente, c: u64, av: u64, subiu: f32) {
 // ---------- montado ----------
 
 /// Giro em x, depois y, depois z.
-priv fn giro_xyz(x: f32, y: f32, z: f32) -> [f32; 4] {
+pub fn giro_xyz(x: f32, y: f32, z: f32) -> [f32; 4] {
     let (sx, cx) = std.f32.sin_cos(x / 2.0)
     let (sy, cy) = std.f32.sin_cos(y / 2.0)
     let (sz, cz) = std.f32.sin_cos(z / 2.0)
     junta_giro(junta_giro([sx, 0.0, 0.0, cx], [0.0, sy, 0.0, cy]), [0.0, 0.0, sz, cz])
 }
 
-priv fn inverso(q: [f32; 4]) -> [f32; 4] { [0.0f32 - q[0], 0.0f32 - q[1], 0.0f32 - q[2], q[3]] }
+pub fn inverso(q: [f32; 4]) -> [f32; 4] { [0.0f32 - q[0], 0.0f32 - q[1], 0.0f32 - q[2], q[3]] }
 
 priv fn ate(p: [f32], a: u64, b: u64) -> [f32; 3] { [p[b * 3] - p[a * 3], p[b * 3 + 1] - p[a * 3 + 1], p[b * 3 + 2] - p[a * 3 + 2]] }
 
@@ -429,12 +429,12 @@ priv fn base(f: [f32; 3], t: [f32; 3]) -> [f32; 4] {
     junta_giro(a, [0.0, 0.0, std.f32.sin(v), std.f32.cos(v)])
 }
 
-priv fn Gente.giro(g: Gente, i: u64) -> [f32; 4] { [g.q[i * 4], g.q[i * 4 + 1], g.q[i * 4 + 2], g.q[i * 4 + 3]] }
+pub fn Gente.giro(g: Gente, i: u64) -> [f32; 4] { [g.q[i * 4], g.q[i * 4 + 1], g.q[i * 4 + 2], g.q[i * 4 + 3]] }
 
-priv fn Gente.gira_osso(mut g: Gente, i: u64, d: [f32; 4]) { for m in 0..4u64 { g.q[i * 4 + m] = d[m] } }
+pub fn Gente.gira_osso(mut g: Gente, i: u64, d: [f32; 4]) { for m in 0..4u64 { g.q[i * 4 + m] = d[m] } }
 
 /// Lugar de cada osso a partir dos giros prontos em `g.q`.
-priv fn Gente.estica(mut g: Gente, t: [f32]) {
+pub fn Gente.estica(mut g: Gente, t: [f32]) {
     for i in 1..OSSOS {
         let k = g.pai[i].to_u64()
         let (x, y, z) = gira(g.q, k * 4, t[i * 3], t[i * 3 + 1], t[i * 3 + 2])
@@ -445,7 +445,7 @@ priv fn Gente.estica(mut g: Gente, t: [f32]) {
 }
 
 /// Leva a ponta do membro que começa em `c` até o alvo, dobrando para o lado de `n`. `solta`: a ponta segue o membro.
-priv fn Gente.alcanca(mut g: Gente, c: u64, x: [f32; 3], n0: [f32; 3], solta: bool) {
+pub fn Gente.alcanca(mut g: Gente, c: u64, x: [f32; 3], n0: [f32; 3], solta: bool) {
     let j = c + 1
     let p = c + 2
     let a: [f32; 3] = [0.0f32; 3]

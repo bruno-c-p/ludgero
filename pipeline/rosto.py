@@ -6,7 +6,7 @@
 import numpy as np,struct,json,sys,io,gzip,zlib
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageDraw
-from scipy.ndimage import gaussian_filter,distance_transform_edt,grey_closing
+from scipy.ndimage import label,gaussian_filter,distance_transform_edt,grey_closing
 from scipy.spatial import cKDTree
 AQUI=Path(__file__).resolve().parent; G=AQUI.parent/'game/gente'
 # cada canal soma formas do modelo com um peso
@@ -81,6 +81,9 @@ def cabelo(a,P,uv,tp,I,arq): # 0 pele, 1 cabelo: pela cor da foto, só onde cabe
     d=Image.new('L',(512,512)); [ImageDraw.Draw(d).polygon(l,fill=255) for l in MAO[a['nome']]]; m=np.asarray(d)/255.*(1-.38*(not mulher)*np.clip((np.arange(512)[:,None]-105)/40,0,1))
   elif not mulher: m=m*(1-.5*np.clip((.062-y)/.045,0,1)*np.clip((x-.052)/.012,0,1)) # em volta da orelha o corte do homem vai encurtando, sem degrau
   m=gaussian_filter(m,6.) # a beirada rareia em uns 15 mm
+  m=np.clip((m-.09)/.91,0,1)
+  if a['nome'] in RABO: m[240:,:205]=0 # colar
+  lb,k=label(m>0); ar=np.bincount(lb.ravel()); m=m*((ar[lb]>900)|(lb==0)) # mancha solta na testa não é cabelo
   M2=m # nas mulheres o cabelo comprido, o rabo e o coque continuam fora de onde nasce fio: só mudam de cor junto, sem camada
   if mulher and a['nome']!='Female_Adult_13':
     li,co=np.mgrid[:512,:512]; e=np.clip((.50-gaussian_filter(Y,1.)/Yr)/.12,0,1)*(cr[...,0]<1.9*cr[...,1]+.05) if a['nome'] in ESCURO else np.zeros((512,512)); e[(li>95)&(li<245)&(co>185)&(co<327)]=0; e[(li>300)&(co<{'Female_Adult_08':60,'Female_Adult_02':100}.get(a['nome'],210))]=0

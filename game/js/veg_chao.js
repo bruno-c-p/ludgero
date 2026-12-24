@@ -5,8 +5,8 @@ import { QUADRO, naVista } from './lote.js';
 import { folha, H21 } from './veg_luz.js';
 import { tuv, TL } from './veg_atlas.js';
 const LA = 4; // cada cópia é um ladrilho de 4x4 tufos; só vão para a placa os que estão à vista e têm grama
-const SOLO = `attribute vec2 iG,aL; uniform highp sampler2D uHt; uniform sampler2D uSm,uMt,tNz,uUrb; uniform vec3 uO; varying vec4 vG; varying vec2 vQ; ${H21}
-float solo(vec2 w){ vec2 gp=(w-uO.xy)/4.; ivec2 gi=ivec2(floor(gp)); vec2 f=fract(gp); float a=texelFetch(uHt,gi,0).r,b=texelFetch(uHt,gi+ivec2(1,0),0).r,c=texelFetch(uHt,gi+ivec2(0,1),0).r,d=texelFetch(uHt,gi+ivec2(1,1),0).r; return f.x+f.y<1.?a+(b-a)*f.x+(c-a)*f.y:d+(c-d)*(1.-f.x)+(b-d)*(1.-f.y); }`;
+const SOLO = `attribute vec2 iG,aL; uniform highp usampler2D uHt; uniform sampler2D uSm,uMt,tNz,uUrb; uniform vec3 uO; varying vec4 vG; varying vec2 vQ; ${H21}
+float alt_(ivec2 p){ return float(texelFetch(uHt,p,0).r)*.01; } float solo(vec2 w){ vec2 gp=(w-uO.xy)/4.; ivec2 gi=ivec2(floor(gp)); vec2 f=fract(gp); float a=alt_(gi),b=alt_(gi+ivec2(1,0)),c=alt_(gi+ivec2(0,1)),d=alt_(gi+ivec2(1,1)); return f.x+f.y<1.?a+(b-a)*f.x+(c-a)*f.y:d+(c-d)*(1.-f.x)+(b-d)*(1.-f.y); }`;
 // coloca o tufo: w posição, s tamanho (0 some), alto 0 cidade aparada, 1 mato
 const LUGAR = (N, sp, r0, r1) => `float N=${N}.,sp=${sp}; vec2 id=iG*${LA}.+aL; vec2 rr=vec2(h21v(id),h21v(id+71.7)); vec2 w=(id+rr)*sp; vec2 q=(w-uO.xy)/uO.z; float sm=textureLod(uSm,q,0.).r; vec4 mk=textureLod(uMt,q,0.); vec4 nz=textureLod(tNz,w*.019,0.); float urb=max(max(textureLod(uUrb,q,0.).r,step(.9,sm)),1.-smoothstep(105.,125.,distance(w,vec2(10.,-30.)))); float cd=distance(w,cameraPosition.xz);
   float s=step(.6,sm)*(1.-smoothstep(${r0},${r1},cd))*(1.-smoothstep(.35,.8,mk.g+(nz.r-.5)*.9)*.92); float alto=1.-smoothstep(.3,.7,urb+(nz.g-.5)*.3); s*=mix(1.,.55,smoothstep(.3,.7,mk.r)); vec2 cv=normalize(vec2(viewMatrix[0].z,viewMatrix[2].z)); if(dot(w-cameraPosition.xz,-cv)<-1.5&&abs(viewMatrix[1].z)<.75) s=0.;`;

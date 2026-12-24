@@ -990,6 +990,7 @@ priv fn topo_de(m: Modelo, f: Malha) -> f32 {
 priv fn poe_modelo(mut j: Jogo, k: u64, d: Vec<u8>, foto: u32) needs { placa.Gl, placa.Pagina } {
     let (m, f) = le_glb(d, foto)
     if k == 2 { j.alto_jeriva = topo_de(m, f) }
+    for (_, q, raiz, _, _) in MODELADAS { if q == k { clareia(m, mut f, raiz, if k == 2 { 1.0 } else { 0.2 }) } }
     let (vao, _, _) = sobe(f, .Textura)
     j.modelos[k] = m
     j.modelos[k].vao = vao
@@ -1069,6 +1070,7 @@ pub fn na_nave(x: f32, y: f32, z: f32) -> bool {
 priv fn casario(mut j: Jogo, lista: Json) needs { placa.Gl } {
     let f = Malha.nova()
     avulsas(mut f, mut j.tons, mut j.cid.paredes, j.m, j.mundo_json, lista, j.det.fora)
+    mede_paredes(mut f, 0, j.m)
     let (vao, _, _) = sobe(f, .Tamanho)
     j.longe.vao = vao
     j.longe.fatias.fim[COMUM][0] = f.i.len().to_u32()
@@ -1256,7 +1258,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     let t0 = placa.Pagina.agora()
     if j.pronto {
         recebe(mut j, 3.0)
-        if j.quadro % 2 == 0 { j.det.traz(x, z, 1) } else { j.piso.traz(x, z, 1) }
+        if j.quadro % 2 == 0 { j.det.traz(j.m, x, z, 1) } else { j.piso.traz(x, z, 1) }
         if j.quadro % 90 == 0 { j.piso.solta(x, z) }
         if j.quadro % 3 == 0 && placa.Pagina.agora() - t0 < 2.0 && !calca(mut j, ALCANCE_RUA) { j.bosque.semeia(j.m, x, z) }
     } else {
@@ -1264,7 +1266,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         let falta = calca(mut j, 420.0)
         while placa.Pagina.agora() - t0 < 250.0 && falta { falta = calca(mut j, 420.0) }
         while placa.Pagina.agora() - t0 < 300.0 && j.bosque.semeia(j.m, x, z) {}
-        let detalhe = j.det.traz(x, z, 24)
+        let detalhe = j.det.traz(j.m, x, z, 24)
         let falta_piso = true
         while falta_piso && placa.Pagina.agora() - t0 < 400.0 { falta_piso = j.piso.traz(x, z, 4) }
         if !falta && !detalhe && !falta_piso && j.obra.len() == 0 && j.pedidos == 0 && j.chegadas.len() == 0 {
@@ -1327,7 +1329,7 @@ priv fn painel(mut j: Jogo) needs { placa.Pagina } {
             for _ in 0..8u64 { q.push(0.0) }
             let (amigo, _) = j.carona_perto()
             let qual = j.carro_perto()
-            if dr.voando() || l.fim > 0.0 || j.caido > 0.0 || j.estado != JOGANDO {} else if amigo != NAO { frase = "F: pegar carona com @${j.carros[amigo].longe}" } else if qual != NAO {
+            if dr.voando() || l.fim > 0.0 || j.caido > 0.0 || j.estado != JOGANDO {} else if amigo != NAO { frase = "F: pegar carona com @${j.carros[amigo].longe}${if j.carros[amigo].tem_vao() && !j.em_cima.tem { " · Espaço: pular na caçamba" } else { "" }}" } else if qual != NAO {
                 let v = j.carros[qual]
                 frase = "F: ${if v.dono == .Transito || v.dono == .Morador || v.dono == .Policia { "roubar" } else { "entrar" }} (${TITULOS[v.tipo]})${if v.tem_vao() && !j.em_cima.tem { " · Espaço: pular na caçamba" } else { "" }}"
             }

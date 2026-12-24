@@ -27,12 +27,14 @@ vec3 claro(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,
 const limpa = s => s.replace(/uniform (highp )?(sampler2D|sampler2DArray|float|vec3|vec4) [^;]*;/g, '').replaceAll('flat varying', 'flat in').replaceAll('varying', 'in')
   .replaceAll('texture2D(uSm,q).r', 'texture(uNor,q).r').replaceAll('texture2D(uLot,lq).r', 'texture(uNor,lq).g').replace(/texture2D\(uGt,q\)\.rgb/g, 'claro(texture(uFoto,q).rgb)').replace(/textureLod\(uGt,q,4\.\)\.rgb/g, 'claro(textureLod(uFoto,q,4.).rgb)')
   .split('\n').map(l => l.replace(/(^|\s)\/\/.*$/, '').trim()).filter(Boolean).join('\n');
+// mato não espelha: o quanto o brilho cai vem da luz do jogo
+const matoFosco = fl => { const m = fl.match(/float bs_=(.*?); reflectedLight/); if (!m) throw Error('brilho do mato'); return `gBri_=${m[1]};`; };
 export function grava({ s, lib, uB }, M) {
   const nomes = Object.keys(M), pisos = nomes.filter(k => k.startsWith('p_')), n = x => (Number.isInteger(x) ? x + '.' : String(+x.toFixed(4)));
   let comum = s[pisos[0]].fp; for (const k of pisos) while (!s[k].fp.startsWith(comum)) comum = comum.slice(0, -1); comum = comum.slice(0, comum.lastIndexOf(';') + 1);
   // a conta da luz do three vira a da casa; no rio, o espelho até a altura do mato é folha escura
   const fim = k => k === 'rio' ? 'gMa=ma;gFace_=normalize(vN);vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.);'
-    : (k === 'agua' ? 'gFace_=normalize(vN);' : '') + 'vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.)+pocas(vP,normal)*(1.-smoothstep(1.1,1.35,diffuseColor.g*2./(diffuseColor.r+diffuseColor.b+1e-3)));';
+    : (k === 'terr' || k === 'aterro' ? matoFosco(s[k].fl) : k === 'agua' ? 'gFace_=normalize(vN);' : '') + 'vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.)+pocas(vP,normal)*(1.-smoothstep(1.1,1.35,diffuseColor.g*2./(diffuseColor.r+diffuseColor.b+1e-3)));';
   const corpo = (k, cor) => `void main(){vec3 normal=normalize(vN);vec4 diffuseColor=vec4(${cor || 'vec3(1.)'},1.);float roughnessFactor=${{ rio: '.05', agua: '.06' }[k] || '.9'};\n${limpa(s[k].fc)}\n${limpa(s[k].fr)}\n${limpa(s[k].fn)}\n${fim(k)}saida=vec4(nevoa(l_,vP),diffuseColor.a);}`;
   const cru = t => { if (t.includes('"')) throw Error('aspas no GLSL'); return `r"${t}"`; };
   const extra = k => (k.startsWith('p_') ? s[k].fp.slice(comum.length) : s[k].fp);
@@ -47,7 +49,7 @@ pub const PELE_BASE: str = ${cru(PRELUDIO + limpa(lib))}
 /// O que todos os pisos de rua e calçada têm em comum.
 pub const PELE_PISO: str = ${cru(limpa(comum))}
 
-pub const PELE_TERRENO: str = ${cru('in float vRio;' + limpa(s.terr.fp.replace('varying float vRio;', '')) + '\n' + corpo('terr'))}
+pub const PELE_TERRENO: str = ${cru(limpa(s.terr.fp) + '\n' + corpo('terr'))}
 
 /// Um material de chão: até que distância aparece, se usa a parte comum dos pisos, os dois programas e onde ficam os 12 bytes próprios de cada ponto (lugar, quantos, tipo, de 0 a 1, começo).
 pub struct Couro { pub ate: f32, pub piso: bool, pub vs: str, pub fs: str, pub campos: [(u32, i32, u32, u32, i32); 3] }

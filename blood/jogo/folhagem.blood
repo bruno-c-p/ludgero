@@ -3,27 +3,50 @@ namespace jogo
 
 /// Luz na folha: frente, verso translúcido, sombra própria da copa e brilho de folha lisa.
 /// `CA`: claridade dentro da copa, `TR`: quanto passa pelo verso, `ES`: brilho, `med`: retrato, onde cada ponto é a média de folhas ao acaso.
+/// `copa` é a folha de árvore e arbusto, com o volume de copa.blood; `folha` é a avulsa: capim, canteiro e folha caída.
 pub const FOLHA: str = r"
 // postes e faróis que alcançam a folha, já somados por ESPALHA: quanto chega e de onde vem
 #ifdef NOITE
 in vec3 vLA;in vec3 vLD;
 vec3 chega(vec3 N,vec3 Lf,vec3 V,float CA,float TR,bool med){float k=length(vLD),s=.25*(1.-min(k,1.)),d=dot(Lf,vLD),c=dot(N,vLD),fr=max(d,0.),tr=max(-d,0.);
  if(med){float q=dot(V,vLD);fr=mix(.30*(k+q),max(c,0.),.25)*.6;tr=.18*(k-q);}return vLA*clamp(c*.5+.62,.08,1.)*mix(CA,1.,.45)*(fr+s+vec3(2.15,1.85,.62)*(tr+s)*TR);}
+vec3 chega_copa(vec3 N,vec3 Lf,vec3 V,float CA,float TR,bool med){float k=length(vLD),s=.25*(1.-min(k,1.)),d=dot(Lf,vLD),c=dot(N,vLD),q=dot(V,vLD),cs=max(-q,0.),fr=(max(d,0.)+s+.10)/1.10,tr=max(-d,0.)+s,sl=smoothstep(-.80,.60,c+(CA-.55)*.9);
+ if(med){sl=smoothstep(-.45,.75,c+(CA-.5)*1.5);fr=mix(.30*(1.+q),max(c,0.),.45)*.45;tr=.10*(1.-q);}return vLA*mix(.14,1.,sl)*(fr+vec3(1.12,1.38,.40)*tr*TR*(.62+1.2*cs*cs*cs));}
 #else
 #define chega(N,Lf,V,CA,TR,med) vec3(0.)
+#define chega_copa(N,Lf,V,CA,TR,med) vec3(0.)
 #endif
 float ign(vec2 p){p+=uC[33].w*5.588238;return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 vec3 tinta(vec3 c,vec2 ip){float a=h2(ip),b=h2(ip+17.3);return c*mix(vec3(.86,.95,.86),vec3(1.20,1.06,.80),a)*(.78+.40*b);}
 float nitida(float a){return clamp((a-.5)/max(fwidth(a),.002)+.5,0.,1.);}
-vec3 cartao(vec3 P,vec2 u,vec3 t){vec3 a=dFdx(P),b=dFdy(P);vec2 du=dFdx(u),dv=dFdy(u);vec3 g=normalize(cross(a,b)+1e-9);if(dot(g,uCam-P)<0.)g=-g;vec3 T=a*dv.y-b*du.y,B=b*du.x-a*dv.x;float d=du.x*dv.y-dv.x*du.y;T=normalize(T*sign(d)+1e-9);B=normalize(B*sign(d)+1e-9);return normalize(T*t.x-B*t.y+g*t.z);}
-vec3 folha(vec3 P,vec3 N,vec3 Lf,vec3 alb,float R,float CA,float TR,float ES,bool med,vec3 amb){
- alb=mix(vec3(dot(alb,vec3(.3,.6,.1))),alb,.60)*mix(vec3(1.16,1.04,1.),vec3(.94,.98,1.04),uNight);
- vec3 V=normalize(uCam-P),L=uLuzDir;float d=dot(Lf,L),c=dot(N,L),fr=max(d,0.),tr=max(-d,0.);if(med){float q=dot(V,L);fr=mix(.30*(1.+q),max(c,0.),.25)*.6;tr=.18*(1.-q);}
+vec3 gPl;
+// cartão visto de lado vira um risco: perde as folhas aos poucos até sumir
+float placa_(vec3 P){gPl=normalize(cross(dFdx(P),dFdy(P))+1e-9);float d=dot(gPl,normalize(uCam-P));if(d<0.)gPl=-gPl;return mix(.42,1.,smoothstep(.04,.34,abs(d)));}
+// folha verde e flor clara têm um teto de claridade, senão a pintada estoura no sol
+vec3 teto_(vec3 c){float e=max(c.r,c.b);return c*min(1.,mix(.62,.20,smoothstep(1.,1.25,c.g/max(e,.001)))/max(max(e,c.g),.001));}
+// normal da folha: a foto do ramo inclina cada folhinha, e o conjunto é puxado para a normal da copa
+vec3 vira_folha(vec3 P,vec2 u,vec3 t,vec3 n){vec3 a=dFdx(P),b=dFdy(P);vec2 du=dFdx(u),dv=dFdy(u);vec3 T=a*dv.y-b*du.y,B=b*du.x-a*dv.x;float d=du.x*dv.y-dv.x*du.y;T=normalize(T*sign(d)+1e-9);B=normalize(B*sign(d)+1e-9);return normalize(normalize((T*t.x-B*t.y)*1.6+gPl*t.z)*.9+n*.7);}
+// variação de cor por trecho da copa, sem recorte entre um cartão e outro
+vec3 manchas_(vec3 P,float f){float k=sin(P.x*1.7+sin(P.y*1.3)*1.4)*sin(P.z*1.9+P.y*1.1)*.5+.5;return mix(vec3(.86,.95,1.04),vec3(1.12,1.04,.86),k*.65+f*.35)*(.90+.20*fract(f*7.3));}
+vec3 apaga_(vec3 c){return mix(vec3(dot(c,vec3(.3,.6,.1))),c,.60)*mix(vec3(1.16,1.04,1.),vec3(.94,.98,1.04),uNight);}
+vec3 lustro_(vec3 V,vec3 L,vec3 Lf,float R,float fr){vec3 H=normalize(L+V);float nh=max(dot(Lf,H),0.),nv=max(dot(Lf,V),.05),k=(R+1.)*(R+1.)/8.;return vec3(PI*fr*min(.05*ggx(nh,R)/((fr*(1.-k)+k)*(nv*(1.-k)+k)*4.),.045));}
+vec3 ambiente_(vec3 N){float bk=max(-dot(N.xz,uSun.xz),0.);return irr(N)*uAmb+(uC[39].rgb*(.5-.5*N.y)+uC[22].rgb*(.22+bk*(1.-abs(N.y)*.6)))/PI;}
+vec3 folha(vec3 P,vec3 N,vec3 Lf,vec3 alb,float R,float CA,float TR,float ES,vec3 amb){
+ alb=apaga_(alb);vec3 V=normalize(uCam-P),L=uLuzDir;float d=dot(Lf,L),c=dot(N,L),fr=max(d,0.),tr=max(-d,0.);
  vec3 E=uSunCol*sombra(P,N)*clamp(c*.5+.62,.08,1.)*mix(CA,1.,.45)/PI,r=E*alb*(fr+vec3(2.15,1.85,.62)*tr*TR);
- if(ES>.01&&fr>0.){vec3 H=normalize(L+V);float nh=max(dot(Lf,H),0.),nv=max(dot(Lf,V),.05),k=(R+1.)*(R+1.)/8.;r+=E*PI*fr*ES*min(.05*ggx(nh,R)/((fr*(1.-k)+k)*(nv*(1.-k)+k)*4.),.045);}
- float bk=max(-dot(N.xz,uSun.xz),0.);r+=alb*(irr(N)*uAmb+(uC[39].rgb*(.5-.5*N.y)+uC[22].rgb*(.22+bk*(1.-abs(N.y)*.6)))/PI)*mix(CA,mix(1.35,1.1,uNight),.55)*amb;
+ if(ES>.01&&fr>0.)r+=E*ES*lustro_(V,L,Lf,R,fr);
+ r+=alb*ambiente_(N)*mix(CA,mix(3.5,1.2,uNight),.55)*amb;
  r+=brilho_(reflect(-V,N),R)*uAmb*.04*CA*.35*ES;
- return r+alb/PI*chega(N,Lf,V,CA,TR,med);}
+ return r+alb/PI*chega(N,Lf,V,CA,TR,false);}
+// o lado da copa que olha para o sol e o quanto a folha está enterrada mandam mais que o plano do cartão; a luz que atravessa é verde, e forte só contra o sol
+vec3 copa(vec3 P,vec3 N,vec3 Lf,vec3 alb,float R,float CA,float TR,float ES,bool med){
+ alb=apaga_(alb);vec3 V=normalize(uCam-P),L=uLuzDir;float d=dot(Lf,L),c=dot(N,L),q=dot(V,L),cs=max(-q,0.),fr=(max(d,0.)+.10)/1.10,tr=max(-d,0.),sl=smoothstep(-.80,.60,c+(CA-.55)*.9);
+ if(med){sl=smoothstep(-.45,.75,c+(CA-.5)*1.5);fr=mix(.30*(1.+q),max(c,0.),.45)*.45;tr=.10*(1.-q);}
+ vec3 E=uSunCol*sombra(P,N)*mix(.14,1.,sl)/PI,r=E*alb*(fr+vec3(1.12,1.38,.40)*tr*TR*(.62+1.2*cs*cs*cs));
+ if(ES>.01&&d>0.)r+=E*ES*lustro_(V,L,Lf,R,d);
+ // no miolo da copa a luz chega pouca e filtrada pelas folhas
+ r+=alb*ambiente_(N)*mix(mix(vec3(.95,1.20,.62),vec3(3.0,3.1,2.3),CA*(.6+.4*CA)),vec3(.35+.85*CA),uNight);
+ return r+alb/PI*chega_copa(N,Lf,V,CA,TR,med);}
 // cal no pé dos troncos em volta da praça; `y`: altura no tronco, `f`: fundo da casca
 float caiado(vec2 pe,float y,float f,vec4 nz){float c=step(distance(pe,vec2(10.,-30.)),95.)*smoothstep(.02,-.02,y-1.12-.05*nz.a);return c*smoothstep(.10,.30,f*.4+nz.a*.35+min(y,.6)*.3);}
 vec3 cal_(vec3 c,float k,float y,float f,vec4 nz){return mix(c,vec3(.64,.63,.58)*(.72+.38*nz.b)*mix(.6,1.,f)*mix(.6,1.,smoothstep(.0,.35,y)),k*.94);}
@@ -56,16 +79,20 @@ layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) i
 #ifdef SOMBRA
 uniform mat4 uL;
 #endif
-out vec3 vP;out vec3 vN;out vec2 vU;out vec3 vC;out float vY;flat out float vT;flat out vec4 vI;
+out vec3 vP;out vec3 vN;out vec2 vU;out vec3 vC;out float vY;out float vF;flat out float vT;flat out vec4 vI;
 float s8(float x){x=floor(x*255.+.5);return (x>127.5?x-256.:x)*.02;}
-void main(){float ds=distance(aI.xz,uCam.xz),fo=aT<.5?1.:0.;bool folha=aT<.5||aT>5.5&&aT<7.5;vec3 p=aP;vU=folha||aT>3.5?aU/32767.:aU/1024.;
+void main(){float ds=distance(aI.xz,uCam.xz),tp=aT>19.5?aT-20.:aT>9.5?aT-10.:aT;bool folha=tp<.5||tp>5.5&&tp<7.5;vec3 p=aP;vU=folha||tp>3.5?aU/32767.:aU/1024.;
 #ifndef SOMBRA
- float mo=smoothstep(14.88,23.04,ds);if(aT<.5||aT>5.5&&aT<6.5)p-=vec3(s8(aW.z),s8(aW.w),s8(aC.a))*(aT<.5?mo:-.32*mo);
+ float mo=smoothstep(14.88,23.04,ds);if(tp<.5||tp>5.5&&tp<6.5)p-=vec3(s8(aW.z),s8(aW.w),s8(aC.a))*(tp<.5?mo:-.32*mo);
 #endif
+ vF=aW.y;
+ // cerca viva: cada ramo muda com o lugar, e a face toda ondula com ele
+ if(aT>19.5&&folha){float s=sin(aG.x),c=cos(aG.x);vec3 e=vec3(s8(aW.z),s8(aW.w),s8(aC.a)),m=aP-e,w=vec3(c*m.x+s*m.z,m.y,c*m.z-s*m.x)*aI.w+aI.xyz;vF=fract(aI.x*.737+aI.y*3.77+aI.z*.591+aW.y*17.);p=m+(p-m)*mix(.74,1.32,vF);
+  p+=aN*(.08+.08*sin(w.x*2.3+sin(w.z*1.9)+w.y*1.3)*sin(w.z*2.1+sin(w.x*1.7+w.y*2.4))+.04*sin(w.x*5.3+w.y*4.1)*sin(w.z*5.9-w.y*3.7)+smoothstep(.90,1.,vF)*.10)/aI.w;}
  if(aG.w>0.)p.y*=aG.w;float fa=aI.x*.13+aI.z*.17,y=max(p.y,0.),v=(1.+uWet*.5)*(.55+.45*sin(uTime*.37+aI.x*.021+aI.z*.017)),tr=y*y*.0011*v,b=aW.x*v,f=aW.y;
  p.x+=tr*(.6+sin(uTime*1.1+fa));p.z+=tr*.6*sin(uTime*.83+fa*1.7);
  p+=vec3(sin(uTime*1.9+fa+f*23.),sin(uTime*2.3+f*31.)*.6,cos(uTime*1.7+f*17.))*b*.035+vec3(sin(uTime*6.3+f*61.+vU.x*7.),cos(uTime*7.1+f*47.),sin(uTime*5.7+vU.y*9.))*b*.008;
- float s=sin(aG.x),c=cos(aG.x);p*=aI.w;vP=vec3(c*p.x+s*p.z,p.y,c*p.z-s*p.x)+aI.xyz;vN=vec3(c*aN.x+s*aN.z,aN.y,c*aN.z-s*aN.x);vC=aC.rgb*2.;vY=aP.y*aI.w;vT=folha?0.:aT;vI=vec4(aI.xz,ds,aG.z);
+ float s=sin(aG.x),c=cos(aG.x);p*=aI.w;vP=vec3(c*p.x+s*p.z,p.y,c*p.z-s*p.x)+aI.xyz;vN=vec3(c*aN.x+s*aN.z,aN.y,c*aN.z-s*aN.x);vC=aC.rgb*2.;vY=aP.y*aI.w;vT=folha?floor(aT*.1)*.1:tp;vI=vec4(aI.xz,ds,aG.z);
 #ifdef SOMBRA
  gl_Position=uL*vec4(vP,1.);
 #else
@@ -75,10 +102,13 @@ void main(){float ds=distance(aI.xz,uCam.xz),fo=aT<.5?1.:0.;bool folha=aT<.5||aT
 ";
 
 pub const FS_MATO: str = r"
-in vec3 vP;in vec3 vN;in vec2 vU;in vec3 vC;in float vY;flat in float vT;flat in vec4 vI;uniform sampler2D uCor,uNor;layout(location=0) out vec4 o;
+in vec3 vP;in vec3 vN;in vec2 vU;in vec3 vC;in float vY;in float vF;flat in float vT;flat in vec4 vI;uniform sampler2D uCor,uNor;layout(location=0) out vec4 o;
 void main(){float pf=smoothstep(vI.w-12.,vI.w,vI.z);if(vI.w>90.&&pf>0.&&ign(gl_FragCoord.xy)<pf)discard;vec3 N=normalize(vN),r;float al=1.;
- if(vT<.5){vec4 t=texture(uCor,vU,-.7);vec3 tn=texture(uNor,vU).xyz*2.-1.;tn.z=sqrt(max(.05,1.-dot(tn.xy,tn.xy)));vec2 q=vU*vec2(textureSize(uCor,0));float m=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q))))-.7);t.rgb/=max(t.a,.02);al=nitida(t.a*(1.+m*.22));if(al<.03)discard;
-  float CA=max(vC.r,max(vC.g,vC.b));vec3 c=tinta(t.rgb*vC*2.15/max(CA,.05)*mix(CA,1.,.55),vI.xy);vec3 nl=cartao(vP,vU,tn);vec3 Lf=normalize(nl+N*.35);N=normalize(N+Lf*.35);r=folha(vP,N,Lf,c,.58*(1.-.35*uWet),CA,.95,.8,false,vec3(1.));}
+ if(vT<.5){vec4 t=texture(uCor,vU,-.7);vec3 tn=texture(uNor,vU).xyz*2.-1.;tn.z=sqrt(max(.05,1.-dot(tn.xy,tn.xy)));vec2 q=vU*vec2(textureSize(uCor,0));float m=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q))))-.7);t.rgb/=max(t.a,.02);float pl=placa_(vP);al=nitida(t.a*(1.+m*.22)*(vT>.15?mix(1.,pl,.35):pl));if(al<.03)discard;
+  float CA=max(vC.r,max(vC.g,vC.b));vec3 c=tinta(teto_(t.rgb*vC*2./max(CA,.05))*manchas_(vP,vF),vI.xy);
+  // folha avulsa: a claridade dela é escolhida à mão
+  if(vT<.05){CA=min(CA,1.);c*=.85*mix(CA,1.,.55);CA=mix(CA,1.,.5);}
+  vec3 Lf=vira_folha(vP,vU,tn,N);N=normalize(N+Lf*.25);r=copa(vP,N,Lf,c,.58*(1.-.35*uWet),CA,.9,.42*(1.-smoothstep(25.,45.,vI.z)),false);}
  else{vec3 c=vC;float R=.92;vec2 bu=vec2(vU.x,-vU.y);if(dot(N,uCam-vP)<0.)N=-N;
   if(vT<3.5){vec4 nz=texture(uRuido,vP.xz*.31+vP.y*.17),n2=texture(uRuido,vec2(vU.x*.7,vU.y*.23));int k=vT>2.5?15:14;le(k,bu);vec3 rc=rel(k)*mix(vT>2.5?.35:.3,1.,mB.b);if(vT>1.5&&vT<2.5)rc=mix(vec3(.72+.56*n2.r),rc,.42);
    c*=rc*(.74+.52*nz.r);c=mix(c,vec3(.30,.32,.27)*(.6+.5*mB.a),smoothstep(.55,.70,n2.g*.6+nz.a*.45)*.45);c=mix(c,vec3(.045,.06,.022),smoothstep(.35,.0,vY)*.5*smoothstep(.35,.6,nz.g));
@@ -106,7 +136,7 @@ void main(){float dt=ign(gl_FragCoord.xy),pf=smoothstep(uJ.x-12.,uJ.x,vJ.z);if(p
  vec2 cx=vec2(-vR.z,vR.x);float az=(atan(cx.x,cx.y)-vJ.w)/6.28318531*8.,vz=mod(floor(az+.5+(dt-.5)*.5),8.);vec2 px=vec2(textureSize(uCor,0)),bd=.5/px*G,uv=(vec2(vz,vL)+clamp(vU,bd,1.-bd))/G,ct=vU/G,g1=dFdx(ct),g2=dFdy(ct);
  vec4 ta=textureGrad(uCor,uv,g1,g2),tb=textureGrad(uNor,uv,g1,g2);float lod=max(0.,.5*log2(max(dot(g1*px,g1*px),dot(g2*px,g2*px)))),al=smoothstep(.34,.66,ta.a*(1.+lod*.25));if(al<.03)discard;
  vec3 cr=ta.rgb/max(ta.a,.05),b3=tb.xyz/max(tb.a,.05);cr*=cr;vec2 fe=b3.xy*4.-2.;float ff=dot(fe,fe),fg=sqrt(max(0.,1.-ff*.25));vec3 bn=vec3(fe.x*fg,1.-ff*.5,fe.y*fg);float c=cos(vJ.w),s=sin(vJ.w);bn=normalize(vec3(bn.x*c+bn.z*s,bn.y,-bn.x*s+bn.z*c));
- vec3 r=b3.z>.5?folha(vP,bn,bn,tinta(cr,vJ.xy),.8,.62,.95,0.,true,vec3(1.)):luz(vP,bn,cr,.9,0.,.8);o=vec4(nevoa(r,vP),al);}
+ vec3 r=b3.z>.15?copa(vP,bn,bn,tinta(mix(vec3(dot(cr,vec3(.35,.5,.15))),cr,.72)*.86,vJ.xy),.8,clamp((b3.z-.3)/.7,0.,1.),.9,0.,true):luz(vP,bn,cr,.9,0.,.8);o=vec4(nevoa(r,vP),al);}
 ";
 
 /// Junta a cor e o recorte, que vêm um embaixo do outro na mesma foto. `uJ.x`: 1 quando a cor está em sRGB.

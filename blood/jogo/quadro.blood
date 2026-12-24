@@ -699,7 +699,8 @@ priv fn arvores(mut j: Jogo, sombra: bool, faixa: u64) needs { placa.Gl } {
                 placa.Gl.liga_tex(1, placa.T2, j.modelos[mu.modelo].nor[t])
                 placa.Gl.liga_tex(2, placa.T2, j.modelos[mu.modelo].orm[t])
             }
-            placa.Gl.u4f(p.uj, if q == 1 { 0.45 } else { 0.0 }, 1.0, j.bosque.especies[l.tipo].ganho, 0.0)
+            // qual folhagem: 1 árvore, 2 palmeira, 3 planta de canteiro
+            placa.Gl.u4f(p.uj, if q == 1 { 0.45 } else { 0.0 }, 1.0, j.bosque.especies[l.tipo].ganho, if l.tipo == JERIVA { 2.0 } else if mu.modelo == 4 { 3.0 } else { 1.0 })
             let pt = j.modelos[mu.modelo].partes[parte]
             j.tri(pt.n, pt.ini, l.n)
         }

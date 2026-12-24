@@ -30,8 +30,8 @@ def prefeitura(p): # frente de 26 m com torreão na entrada e ala comprida para 
     quatro_aguas(p, 0, L, -D, 0, H + .16, 2.3, .7, t, calhas=0); quatro_aguas(p, ax0, ax1, az0, az1, H + .16, 2.7, .7, t, calhas=0); solido(p, 0, L, -D, 0, -1, H); solido(p, ax0, ax1, az0, az1, -1, H)
     with p.em(mv(x0, 0, 1.2)): caixa(p, (0, x1 - x0, -5.4, 0, 9.2), c, dict(a=[dict(k='V', x=1.7, y=.02, w=2.4, h=2.6, c=0x5a5d61)] + [dict(k='c', x=x, y=4.1, w=.7, h=1.6, c=0xe4e4e0) for x in (1., 2.55, 4.1)]), barra=(VP, .8)); quatro_aguas(p, 0, x1 - x0, -5.4, 0, 9.36, 1.7, .6, t, calhas=0); p.mat('reboco', VP, 5); p.cx(-.04, x1 - x0 + .04, 3.1, 3.55, -.5, .06, 0, 't'); p.cx(-.04, x1 - x0 + .04, 8.6, 9.0, -5.44, .06, 0, ''); p.mat('concreto', 0xb9b5aa); p.cx(.9, 4.9, 2.75, 2.95, 0, 2., 0, 't'); [p.cx(.6 - i * .3, 5.2 + i * .3, -1., .0 - i * .16, 0, 1.6 + i * .34, 0, 'tb') for i in range(3)]; solido(p, 0, x1 - x0, -5.4, 0, H, 9.2)
     for s, y in (('PREFEITURA MUNICIPAL', 5.1), ('DE SÃO LUDGERO', 4.1)): texto(p, s, 5.5, y, .62, .02, 0x6a4a38, larg=9.2 if len(s) > 15 else 6.6, grosso=.02) # a ficha só lê o fim; o começo é o nome do prédio no mapa
-def patio_pref(p): # brita dos dois lados da calçada de entrada, bolas de cipreste e três carros; x como na fachada
-    L = p.L; tapete(p, -2, 12.4, -.4, 15, 'concreto', 0x9c968a, .1, 5); tapete(p, 17.2, L, -.4, 11, 'concreto', 0x9c968a, .1, 5); [bolona(p, x, 2.2, r) for x, r in ((1.5, .7), (4.6, .7), (7.7, .7), (19.2, .7), (22.2, .7), (25.2, .7))]; [carro(p, x, 9, r, c) for x, r, c in ((1.5, math.pi / 2, 0xe0e0dc), (4.6, -math.pi / 2, 0x3a3f46), (10., math.pi / 2, 0xb9bcbd))]
+def patio_pref(p): # brita dos dois lados da calçada de entrada, e bolas de cipreste; x como na fachada
+    L = p.L; tapete(p, -2, 12.4, -.4, 15, 'concreto', 0x9c968a, .1, 5); tapete(p, 17.2, L, -.4, 11, 'concreto', 0x9c968a, .1, 5); [bolona(p, x, 2.2, r) for x, r in ((1.5, .7), (4.6, .7), (7.7, .7), (19.2, .7), (22.2, .7), (25.2, .7))]
 def mureta_pref(p): # mureta baixa verde e amarela na beira da rua
     L = p.L; muro(p, 0, L, .55, VP, capa=0); 
     with p.em(mv(0, 0, .012)): X = cortes(p, L); p.mat('reboco', 0xd9b63a, 5); p.fita(np.array([[(x, .3, 0), (x, .56, 0)] for x in X]), X, [0, .26])
@@ -71,7 +71,7 @@ def posto_d4(p, l, c): # blocos brancos de platibanda, cada um numa altura, faix
     for i, q in enumerate(Q):
         H = (4.2, 3.5, 3.8)[i % 3]; W, D = q[1] - q[0], q[3] - q[2]; J = lambda v, r=0: tiras(v, .8, 1.5, 2.25, 1.1, .6, c=0x8f9698, r=r); caixa(p, (*q, H), w, dict(a=[v for v in J(W) if i or not W / 2 - 2.4 < v['x'] < W / 2 + 1.2] + ([dict(k='V', x=W / 2 - 1.1, y=.02, w=2.2, h=2.4, c=0x8f9698)] if not i else []), d=J(D, 1), e=J(D, 1), f=J(W, 1)), suj=.6); plat(p, *q, H, .8, w, forro=0, capa=0xa9aeb0); solido(p, *q, -1, H + chao_plat(.8))
         if not i: x = (q[0] + q[1]) / 2; p.mat('reboco', 0xd9d8d2, 5); p.cx(x - 1.9, x + 1.9, 2.65, 2.85, q[3], q[3] + 1.5, 0, 't')
-def patio_d4(p): L = p.L; tapete(p, 0, 12.4, -24, -.3, 'concreto', 0x66686a, .15, 5); tapete(p, 12.4, L - 13, -4, -.3, 'concreto', 0x66686a, .15, 5); tapete(p, L - 13, L, -24, -.3, 'concreto', 0x66686a, .15, 5); [carro(p, x, z, r, k, .16) for x, z, r, k in ((3.4, -10, 0, 0xe0e0dc), (3.4, -13, 0, 0xb9bcbd), (L - 4, -12, math.pi, 0x3a3f46))]
+def patio_d4(p): L = p.L; tapete(p, 0, 12.4, -24, -.3, 'concreto', 0x66686a, .15, 5); tapete(p, 12.4, L - 13, -4, -.3, 'concreto', 0x66686a, .15, 5); tapete(p, L - 13, L, -24, -.3, 'concreto', 0x66686a, .15, 5)
 def publico_d5(p, l, c): # volume bege alto, entrada de vidro sob marquise, placa azul sem leitura
     L, D = c['w'], c['d']; H = 5.3; k = 0xd6c3a0; caixa(p, (0, L, -D, 0, H), k, dict(a=[dict(k='V', x=L / 2 - 1, y=.02, w=2., h=2.5, c=0xd4d6d6)], d=tiras(D, 1., 2.6, 2., 1.4, .9, r=1), e=tiras(D, 1., 2.6, 2., 1.4, .9, r=1)), suj=.6); plat(p, 0, L, -D, 0, H, .7, k, forro=0, capa=0xb9aa8c); solido(p, 0, L, -D, 0, -1, H + chao_plat(.7)); p.mat('reboco', 0xc4b08c, 5); p.cx(L / 2 - 1.8, L / 2 + 1.8, 2.75, 2.95, 0, 1.6, 0, 't'); p.mat('liso', 0x2f5fa3); p.cx(L / 2 - 1.7, L / 2 + 1.7, 3.5, 4.5, 0, .08, 0, 't'); recado(p, L / 2 - 1.4, L / 2 + 1.4, 3.65, 4.35, .08, 0xe4e6e6, 2)
 def publico_d6(p, l, c): # branco com pé, faixa e platibanda vinho, janelas com grade
@@ -121,8 +121,8 @@ def coberto(p): # cobertura verde-escura reta sobre pilares brancos, em dois pan
             for z in (-.1, -5.2): x = a + .3 + (b - a - .6) * i / n; p.mat('liso', 0xe4e4df); p.cx(x - .09, x + .09, p.low, y + .3, z - .09, z + .09, 0, 'bc'); solido(p, x - .1, x + .1, z - .1, z + .1, -2, y)
 def frente_coberto(p):
     with p.em(mv(0, 0, -1.2)): frente_coberto_(p)
-def frente_coberto_(p): # mureta de blocos com tela, piso, carros parados, palmeirinhas em trios, poste com transformador
-    L = p.L; tapete(p, .2, L - .2, -8.8, -.25, 'concreto', 0x8f8c86, .1, 5); arrimo(p, 0, 35.8, 1., 1.2); arrimo(p, 43.6, L, 1., 1.2); [carro(p, x, -5.9, r, c, .11) for x, r, c in ((4.2, math.pi / 2, 0xe0e0dc), (7., math.pi / 2, 0x8c2f2b), (12.4, -math.pi / 2, 0xb9bcbd), (20.2, math.pi / 2, 0x3a3f46), (25.6, math.pi / 2, 0xe0e0dc), (48., -math.pi / 2, 0x5b6f86), (51., math.pi / 2, 0xb9bcbd))]
+def frente_coberto_(p): # mureta de blocos com tela, piso, palmeirinhas em trios, poste com transformador
+    L = p.L; tapete(p, .2, L - .2, -8.8, -.25, 'concreto', 0x8f8c86, .1, 5); arrimo(p, 0, 35.8, 1., 1.2); arrimo(p, 43.6, L, 1., 1.2)
     [planta(p, 'palm', x + a, -1.1 - b, s) for x in (9.6, 17.6, 31.5, 46.) for a, b, s in ((0, 0, .5), (.9, .5, .42), (-.8, .6, .4))]
     x = 28.4; p.mat('concreto', 0xa7a398); p.tubo([(x, -.5, -1.), (x, 9.5, -1.)], [.18, .11], 7, 0, 1); p.mat('madeira', 0x5b4e42); p.cx(x - 1.1, x + 1.1, 8.9, 9.02, -1.07, -.93); p.mat('liso', 0x9aa4a8); p.tubo([(x + .5, 6.6, -1.), (x + .5, 7.7, -1.)], .36, 10, 0, 1); solido(p, x - .18, x + .18, -1.18, -.82, -1, 9)
 def vidroazul(p): # prédio de vidro azul e cinza no fundo; tamanho do mapa, altura deduzida

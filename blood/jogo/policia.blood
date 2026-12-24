@@ -100,6 +100,8 @@ pub fn Jogo.fere(mut j: Jogo, i: u64, d: f32, vx: f32, vz: f32, leve: bool) {
     p.vida -= d
     if !leve || p.vida < 20.0 {
         p.cai(vx, vz, if hip(vx, vz) > 5.0 { 4.0 } else { 1.5 }, 5.0f32 + j.vida.so.u() * 3.0)
+        // soco ou tiro no peito
+        j.tomba_alguem(p, Tombo { v: [std.f32.sin(p.yaw) * p.sv, 0.0, std.f32.cos(p.yaw) * p.sv], pancada: [vx * 24.0, 8.0, vz * 24.0] })
     } else {
         p.x += vx * 0.06
         p.z += vz * 0.06
@@ -168,6 +170,14 @@ priv fn Jogo.atropelado(mut j: Jogo) {
         let (s, c) = std.f32.sin_cos(v.yaw)
         if modulo(x * c - z * s) > FROTA[v.tipo].hx + 0.4 || modulo(x * s + z * c) > FROTA[v.tipo].hz + 0.4 { continue }
         let r = modulo(v.vf)
+        let t = Tombo.batida(v.vx, v.vz, [j.eu.vx, j.eu.vz], mut j.vida.so)
+        if j.tomba_eu(t) {
+            j.caido = 0.8f32 + r * 0.03
+            j.tranco = 0.5
+            j.eco(ATROPELO, j.eu.x, j.eu.y + 0.8, j.eu.z, limita(r / 12.0, 0.5, 1.0))
+            j.machuca(r * 2.2)
+            return
+        }
         j.eu.vx = v.vx * 0.8
         j.eu.vz = v.vz * 0.8
         j.eu.vy = limita(1.0f32 + r * 0.25, 2.0, 5.5)
@@ -278,6 +288,8 @@ priv fn Jogo.acorda(mut j: Jogo) {
     j.eu = Pessoa { x, z, y: j.pisa_em(x, z), yaw: j.eu.yaw }
     j.corpo = Corpo { av: j.av }
     j.caido = 0.0
+    let q = j.quedas.de(0)
+    if q != NAO { j.quedas.tira(q) }
     j.pol = Policia { balas: std.num.max(j.pol.balas, 12), ..Policia.nova() }
     for i in 0..j.povo.l.len() { if j.povo.l[i].pm && j.povo.l[i].longe == 0 { j.povo.l[i].some = true } }
     let i: u64 = 0

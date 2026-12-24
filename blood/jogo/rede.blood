@@ -802,10 +802,8 @@ pub fn Jogo.anima_vizinho(mut j: Jogo, mut p: Alguem, jx: f32, jz: f32, dt: f32)
     p.sv = hip(f.s[4], f.s[5])
     if p.dist > 170.0 { return }
     let jeito = f.a[9]
-    if jeito == 3.0 {
-        p.sv = 0.0
-        p.corpo.tomba = std.f32.min(1.0, p.corpo.tomba + dt * 4.5)
-    }
+    if jeito == 3.0 { p.sv = 0.0 }
+    j.queda_da_rede(mut p, jeito == 3.0, [f.s[4], 0.0, f.s[5]], dt)
     if p.sv > 0.25 { p.corpo.passeia(j.gente, p.sv, dt) } else if jeito == 1.0 { p.corpo.conversa(j.gente, p.vez, j.tempo, dt, mut j.vida.so) } else { p.corpo.para(j.gente, dt, mut j.vida.so) }
     if p.pm {
         p.mira = jeito == 2.0
@@ -986,7 +984,7 @@ pub fn Jogo.anima_amigo(mut j: Jogo, mut p: Alguem, jx: f32, jz: f32, dt: f32) {
     p.mira = mao & 1 != 0
     if p.dist > 170.0 { return }
     if p.sv > 0.25 { p.corpo.passeia(j.gente, p.sv, dt) } else { p.corpo.para(j.gente, dt, mut j.vida.so) }
-    if pose == CAIDO_ { p.corpo.tomba = std.f32.min(1.0, p.corpo.tomba + dt * 4.5) }
+    j.queda_da_rede(mut p, pose == CAIDO_, [std.f32.sin(p.yaw) * a[4], 0.0, std.f32.cos(p.yaw) * a[4]], dt)
     let soco = j.sala.am[k].soco
     let nada: [f32; 3] = [0.0f32; 3]
     if soco < 0.3 {

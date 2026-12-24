@@ -1,0 +1,215 @@
+/// Como o corpo de quem cai sente um veículo: a altura da lataria em cada ponto, tirada da malha de longe. As contas são as de
+/// game/js/queda.js.
+namespace jogo
+
+/// Lado de cada célula, em metros.
+const CEL: f64 = 0.1
+
+/// Altura da lataria de um modelo numa grade; menos de zero onde não há carro.
+pub struct Perfil { pub a: Vec<f32>, nx: u64, nz: u64, x: u64, z: u64, pub topo: f64 }
+
+pub fn Perfil.vazio() -> Perfil { Perfil { a: [], nx: 0, nz: 0, x: 0, z: 0, topo: 0.0 } }
+
+pub fn Perfil.de(c: Carro, f: Malha, fi: Ficha) -> Perfil {
+    let nx = std.f64.ceil(fi.hx.to_f64() / CEL).to_u64() + 2
+    let nz = std.f64.ceil(fi.hz.to_f64() / CEL).to_u64() + 2
+    let x = nx * 2 + 1
+    let z = nz * 2 + 1
+    let a: Vec<f32> = Vec.filled(x * z, -1.0)
+    for nome in ["inteiro2", "vidro2"] {
+        let q = c.acha(nome)
+        let k = q.ini.to_u64()
+        while k + 2 < (q.ini + q.n).to_u64() {
+            pinta_altura(mut a, [f.canto(f.i[k], nx, nz), f.canto(f.i[k + 1], nx, nz), f.canto(f.i[k + 2], nx, nz)], x, z)
+            k += 3
+        }
+    }
+    // buraco entre um ponto e outro da chapa lisa
+    for _ in 0..4u64 {
+        let b = a.clone()
+        for j in 1..z - 1 {
+            for i in 1..x - 1 {
+                let k = j * x + i
+                if b[k] >= 0.0 { continue }
+                let s: f32 = 0.0
+                let n: f32 = 0.0
+                for v in [b[k - 1], b[k + 1], b[k - x], b[k + x]] {
+                    if v < 0.0 { continue }
+                    s += v
+                    n += 1.0
+                }
+                if (b[k - 1] >= 0.0 && b[k + 1] >= 0.0) || (b[k - x] >= 0.0 && b[k + x] >= 0.0) || n > 2.0 { a[k] = s / n }
+            }
+        }
+    }
+    let b = a.clone()
+    for j in 1..z - 1 {
+        for i in 1..x - 1 {
+            let k = j * x + i
+            if b[k] < 0.0 { continue }
+            let s = b[k] * 2.0
+            let n: f32 = 2.0
+            for v in [b[k - 1], b[k + 1], b[k - x], b[k + x]] {
+                if v < 0.0 || modulo(v - b[k]) >= 0.16 { continue }
+                s += v
+                n += 1.0
+            }
+            a[k] = s / n
+        }
+    }
+    // quina da frente e de trás arredondada: quem é pego pela perna sobe no capô em vez de ser empurrado como parede
+    if fi.h < 2.2 {
+        for i in 0..x {
+            for tras in [false, true] {
+                let j: u64 = 0
+                while j < z && a[(if tras { z - 1 - j } else { j }) * x + i] < 0.0 { j += 1 }
+                for k in 0..4u64 {
+                    if j + k >= z { break }
+                    let q = (if tras { z - 1 - j - k } else { j + k }) * x + i
+                    a[q] = std.f32.min(a[q], 0.44f32 + k.to_f32() * 0.14)
+                }
+            }
+        }
+    }
+    let topo: f32 = 0.0
+    for v in a { topo = std.f32.max(topo, v) }
+    Perfil { a, nx, nz, x, z, topo: topo.to_f64() }
+}
+
+/// Um vértice em células da grade, com a altura em metros.
+priv fn Malha.canto(f: Malha, i: u32, nx: u64, nz: u64) -> [f64; 3] {
+    let k = i.to_u64() * 7
+    [std.f32.from_bits(f.v[k]).to_f64() / CEL + nx.to_f64(), std.f32.from_bits(f.v[k + 1]).to_f64(), std.f32.from_bits(f.v[k + 2]).to_f64() / CEL + nz.to_f64()]
+}
+
+/// Cada triângulo pinta a altura nas células que cobre.
+priv fn pinta_altura(mut a: Vec<f32>, t: [[f64; 3]; 3], nx: u64, nz: u64) {
+    let u = menos3(t[1], t[0])
+    let v = menos3(t[2], t[0])
+    let d = u[0] * v[2] - u[2] * v[0]
+    if mod64(d) <= 0.02 || t[0][1] > 4.5 { return }
+    let x0 = std.f64.ceil(lim64(t[0][0] + std.f64.min(0.0, std.f64.min(u[0], v[0])), 0.0, nx.to_f64())).to_u64()
+    let z0 = std.f64.ceil(lim64(t[0][2] + std.f64.min(0.0, std.f64.min(u[2], v[2])), 0.0, nz.to_f64())).to_u64()
+    let x1 = std.f64.floor(lim64(t[0][0] + std.f64.max(0.0, std.f64.max(u[0], v[0])), 0.0, nx.to_f64() - 1.0)).to_u64()
+    let z1 = std.f64.floor(lim64(t[0][2] + std.f64.max(0.0, std.f64.max(u[2], v[2])), 0.0, nz.to_f64() - 1.0)).to_u64()
+    for z in z0..z1 + 1 {
+        for x in x0..x1 + 1 {
+            let px = x.to_f64() - t[0][0]
+            let pz = z.to_f64() - t[0][2]
+            let s = (px * v[2] - pz * v[0]) / d
+            let g = (pz * u[0] - px * u[2]) / d
+            if s < -0.01 || g < -0.01 || s + g > 1.01 { continue }
+            let h = (t[0][1] + u[1] * s + v[1] * g).to_f32()
+            if h > a[z * nx + x] { a[z * nx + x] = h }
+        }
+    }
+}
+
+priv fn Perfil.alt(p: Perfil, x: f64, z: f64) -> f64 {
+    let u = lim64(x / CEL + p.nx.to_f64(), 0.0, p.x.to_f64() - 1.001)
+    let w = lim64(z / CEL + p.nz.to_f64(), 0.0, p.z.to_f64() - 1.001)
+    let i = u.to_u64()
+    let j = w.to_u64()
+    let a = u - i.to_f64()
+    let b = w - j.to_f64()
+    let k = j * p.x + i
+    (p.a[k].to_f64() * (1.0f64 - a) + p.a[k + 1].to_f64() * a) * (1.0f64 - b) + (p.a[k + p.x].to_f64() * (1.0f64 - a) + p.a[k + p.x + 1].to_f64() * a) * b
+}
+
+/// Um veículo perto do corpo, neste quadro.
+@derive(Copy)
+pub struct Lata {
+    /// índice em `carros` e número, para saber que ainda é o mesmo
+    pub i: u64, pub num: u32, pub tipo: u64
+    pub x: [f64; 3], e: [[f64; 3]; 3], pub v: [f64; 3], yr: f64, pub hx: f64, pub hz: f64, baixo: f64, pub raio: f64, zf: f64, wb: f64
+    /// o quadril está em cima do carro: braço e perna saem para cima também
+    cima: bool
+    pub rapidez: f64
+}
+
+/// Onde a esfera saiu da lataria: normal, quanto e a velocidade do carro ali.
+@derive(Copy)
+pub struct Amasso { pub n: [f64; 3], pub f: f64, pub v: [f64; 3] }
+
+pub fn Lata.de(c: Carrinho, i: u64) -> Lata {
+    let fi = FROTA[c.tipo]
+    let m = casco_de(c)
+    let e: [[f64; 3]; 3] = [[0.0f64; 3]; 3]
+    for a in 0..3u64 { for b in 0..3u64 { e[a][b] = m[a * 4 + b].to_f64() } }
+    let hx = fi.hx.to_f64()
+    let hz = fi.hz.to_f64()
+    Lata { i, num: c.num, tipo: c.tipo, x: [c.x.to_f64(), c.y.to_f64(), c.z.to_f64()], e, v: [c.vx.to_f64(), if c.ar > 0.0 { c.vy.to_f64() } else { 0.0 }, c.vz.to_f64()], yr: c.yr.to_f64(), hx, hz, baixo: if fi.moto || c.tipo >= BICIS { -1.0 } else { 0.27 }, raio: std.f64.sqrt(hx * hx + hz * hz) + 0.3, zf: fi.zf.to_f64(), wb: fi.wb.to_f64(), cima: false, rapidez: c.rapidez().to_f64() }
+}
+
+/// Um ponto do mundo no espaço do carro.
+pub fn Lata.dentro(l: Lata, x: [f64; 3]) -> [f64; 3] {
+    let d = menos3(x, l.x)
+    [dot3(l.e[0], d), dot3(l.e[1], d), dot3(l.e[2], d)]
+}
+
+pub fn Lata.ve(mut l: Lata, p: Perfil, quadril: [f64; 3]) {
+    let q = l.dentro(quadril)
+    l.cima = p.a.len() > 0 && mod64(q[0]) < l.hx && mod64(q[2]) < l.hz && q[1] > std.f64.max(0.6, p.alt(q[0], q[2]) - 0.3)
+}
+
+/// `t`: segundos até o fim do quadro, negativo; o carro anda junto com os passos do corpo.
+pub fn Lata.toca(l: Lata, p: Perfil, c: [f64; 3], r: f64, t: f64) -> Option<Amasso> {
+    let d = menos3(c, [l.x[0] + l.v[0] * t, l.x[1], l.x[2] + l.v[2] * t])
+    if p.a.len() == 0 || d[0] * d[0] + d[2] * d[2] > l.raio * l.raio || d[1] > p.topo + r + 0.4 { return .None }
+    let a = dot3(l.e[0], d)
+    let b = dot3(l.e[1], d)
+    let z = dot3(l.e[2], d)
+    if b < l.baixo || mod64(a) > l.hx + r + 0.1 || mod64(z) > l.hz + r + 0.1 { return .None }
+    let h = p.alt(a, z)
+    let hx = (p.alt(a + 0.08, z) - p.alt(a - 0.08, z)) / 0.16
+    let hz = (p.alt(a, z + 0.08) - p.alt(a, z - 0.08)) / 0.16
+    if h < 0.0 && hx * hx + hz * hz < 0.01 { return .None }
+    let fundo = h - b
+    let k = 1.0f64 / std.f64.sqrt(1.0f64 + hx * hx + hz * hz)
+    let px = l.hx - mod64(a)
+    let pz = l.hz - mod64(z)
+    let n: [f64; 3] = [0.0f64 - hx * k, k, 0.0f64 - hz * k]
+    let s = 0.0f64 - fundo * k
+    if l.cima && fundo > 0.1 && std.f64.min(px, pz) > 0.14 {
+        n = [0.0, 1.0, 0.0]
+        s = 0.0f64 - fundo
+    } else if fundo > 0.16 && (k > 0.35 || l.cima) {
+        // dentro do cofre sai pela frente ou pelo lado, o que estiver mais perto
+        if fundo >= std.f64.min(px, pz) {
+            if px < pz {
+                n = [if a < 0.0 { -1.0 } else { 1.0 }, 0.0, 0.0]
+                s = 0.0f64 - px
+            } else {
+                n = [0.0, 0.0, if z < 0.0 { -1.0 } else { 1.0 }]
+                s = 0.0f64 - pz
+            }
+        }
+    } else { s = std.f64.max(s, -0.35) }
+    if s >= r { return .None }
+    let w = mais3(mais3(vez3(l.e[0], n[0]), vez3(l.e[1], n[1])), vez3(l.e[2], n[2]))
+    .Some(Amasso { n: w, f: r - s, v: [l.v[0] + l.yr * d[2], l.v[1], l.v[2] - l.yr * d[0]] })
+}
+
+/// O corpo está embaixo do carro?
+pub fn Lata.embaixo(l: Lata, b: Boneco) -> bool {
+    if l.baixo < 0.0 { return false }
+    for i in [QUADRIL, PEITO] {
+        let q = l.dentro(b.p[i].x)
+        if mod64(q[0]) < l.hx && mod64(q[2]) < l.hz - 0.1 && q[1] < 0.34 { return true }
+    }
+    false
+}
+
+/// A esfera em que uma roda passou por cima.
+pub fn Lata.pisou(l: Lata, b: Boneco) -> Option<u64> {
+    if l.baixo < 0.0 { return .None }
+    for n in 0..b.es.len() {
+        if b.es[n].r < 0.05 { continue }
+        let q = l.dentro(b.es[n].c)
+        if q[1] < 0.3 && mod64(mod64(q[0]) - l.hx + 0.12) < 0.16 && (mod64(q[2] - l.zf) < 0.24 || mod64(q[2] - l.zf + l.wb) < 0.24) { return .Some(n) }
+    }
+    .None
+}
+
+/// O vetor que aponta para a esquerda do carro.
+pub fn Lata.lado(l: Lata) -> [f64; 3] { l.e[0] }

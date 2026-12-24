@@ -215,7 +215,8 @@ priv fn pose(mut j: Jogo) needs { placa.Gl } {
     j.lotes_gente.clear()
     if j.em() == .None {
         let c = j.corpo
-        j.gente.posa(c, 0)
+        let q = j.quedas.de(0)
+        if q == NAO { j.gente.posa(c, 0) } else { j.quedas.l[q].escreve(mut j.gente, c, 0) }
         for v in [j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 1.0, 0.0, 0.0] { j.copias_gente.push(v) }
     } else {
         // a pose de quem dirige já vem pronta de `pilotos`
@@ -229,8 +230,13 @@ priv fn pose(mut j: Jogo) needs { placa.Gl } {
         ult = std.num.max(ult, p.lin)
         if p.dist > 170.0 { continue }
         // de longe a pose muda menos vezes, revezando os quadros
+        let q = if j.quedas.l.len() > 0 { j.quedas.de(p.id) } else { NAO }
+        if q != NAO {
+            if p.visto { j.quedas.l[q].escreve(mut j.gente, p.corpo, p.lin) }
+            j.povo.l[i].nova = false
+        }
         let n: u64 = if p.dist < 22.0 { 1 } else if p.dist < 45.0 { 2 } else if p.dist < 80.0 { 4 } else { 8 }
-        if p.nova || ((j.quadro + p.lin) % n == 0 && p.visto) {
+        if q == NAO && (p.nova || ((j.quadro + p.lin) % n == 0 && p.visto)) {
             j.gente.posa(p.corpo, p.lin)
             j.povo.l[i].nova = false
         }

@@ -48,6 +48,8 @@ pub struct Alguem {
     /// aparência; na sala, número da pessoa e quem a simula mais um (0 sou eu)
     pub semente: u32 = 1, pub nid: u64 = 0, pub longe: u32 = 0
     pub vida: f32 = 60.0, pub pm: bool = false, pub mira: bool = false
+    /// na sala: caída na tela de quem a simula, e o tombo já começou aqui
+    pub caiu: bool = false
 }
 
 pub struct Povo {
@@ -472,7 +474,19 @@ pub fn Jogo.expulsa(mut j: Jogo, c: u64) {
         k = j.povo.l.len() - 1
     }
     let r = v.rapidez()
-    if FROTA[v.tipo].moto && r > 2.0 { j.povo.l[k].cai(v.vx * 0.85, v.vz * 0.85, limita(1.6f32 + r * 0.16, 1.5, 4.6), 2.2f32 + r * 0.06) } else { j.povo.l[k].cai(co * 2.5, 0.0f32 - s * 2.5, 1.2, 2.2) }
+    if FROTA[v.tipo].moto && r > 2.0 {
+        let vy = limita(1.6f32 + r * 0.16, 1.5, 4.6)
+        j.povo.l[k].cai(v.vx * 0.85, v.vz * 0.85, vy, 2.2f32 + r * 0.06)
+        if q.tem && !v.pm {
+            // cai com a pose em que ia montada
+            let p = j.povo.l[k]
+            p.y = v.y
+            p.dist = q.dist
+            p.visto = q.visto
+            let t = Tombo.da_moto(v, c, vy, mut j.vida.so)
+            let _ = j.tomba_alguem(p, Tombo { lin: q.lin, ..t })
+        }
+    } else { j.povo.l[k].cai(co * 2.5, 0.0f32 - s * 2.5, 1.2, 2.2) }
 }
 
 pub fn Alguem.cai(mut p: Alguem, vx: f32, vz: f32, vy: f32, t: f32) {
@@ -510,6 +524,13 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         let conversa = false
         let mira = false
         if p.faz == .Caido {
+            if j.quedas.de(p.id) != NAO {
+                // com o corpo mole quem move é queda.blood
+                p.sv = 0.0
+                p.corpo.para(j.gente, dt, mut j.vida.so)
+                j.povo.l[i] = p
+                continue
+            }
             voa(mut p, mut j, dt)
             if p.dist < 170.0 {
                 p.corpo.fixo(PARADO, false, 0.0, 0.0, dt, mut j.vida.so)
@@ -792,6 +813,8 @@ priv fn escapa(mut p: Alguem, mut j: Jogo, dt: f32) {
             j.eco(XINGA, p.x, p.y + 1.6, p.z, p.id.to_f32())
             p.giro = (j.vida.so.u() - 0.5) * sv * 0.7 - o * 0.8
             p.vida -= sv * 5.0
+            let t = Tombo.batida(v.vx, v.vz, [std.f32.sin(p.yaw) * p.sv, std.f32.cos(p.yaw) * p.sv], mut j.vida.so)
+            j.tomba_alguem(p, t)
             j.carros[i].vx *= 1.0f32 - m
             j.carros[i].vz *= 1.0f32 - m
             j.carros[i].bpv -= 0.3f32 * limita(sv / 10.0, 0.0, 1.0)

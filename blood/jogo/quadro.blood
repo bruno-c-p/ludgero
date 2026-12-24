@@ -575,7 +575,7 @@ pub fn casco_de(v: Carrinho) -> [f32; 16] {
 
 /// Todos os trechos de uma malha, com menos triângulo miúdo nas faixas de longe.
 priv fn Jogo.sombreia(mut j: Jogo, f: Fatias, k: u64) needs { placa.Gl } {
-    let n: u64 = if k == 0 { 3 } else if k == 1 { 1 } else { 0 }
+    let n: u64 = if k == 0 { 2 } else if k == 1 { 1 } else { 0 }
     for g in 0..3u64 { j.tri(f.quantos(g, n), f.ini[g], 1) }
 }
 
@@ -801,6 +801,7 @@ const PARADA: [f32; 12] = [0.0f32; 12]
 
 priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: bool) needs { placa.Gl } {
     j.manda(j.p.carro)
+    placa.Gl.liga_tex(0, placa.T2, j.p.t_chapas)
     let noite = j.tabela[7] > 0.25
     let vao: u32 = 0
     // pátio cheio: dezenas de carros parados a poucos metros, então só os mais próximos levam a malha do meio
@@ -832,6 +833,12 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
         // segunda cor: capa interna da Biz, saia da Kombi, bico da RD
         let c2 = cor_de(FROTA[v.tipo].segunda_cor(v.cor))
         placa.Gl.u4f(j.p.carro.ud, c2.r, c2.g, c2.b, 0.0)
+        if v.chapa == 0 {
+            v.chapa = v.sorte | 1
+            j.carros[i].chapa = v.chapa
+        }
+        let sd = ((v.chapa % 65521) * 40503 & 0xFFFF).to_f32() / 65536.0
+        placa.Gl.u4f(j.p.carro.ux, (0.25f32 + (sd * 7.3) % 1.0 * 0.5) * FROTA[v.tipo].idade * 2.0 + 0.0001, sd, std.f32.floor(sd * 31.99), if ocupado && v.pe < 0.0 && v.vf < -0.1 { 1.0 } else { 0.0 })
         if FROTA[v.tipo].moto {
             vao = moto(mut j, v, d, vidro, vao)
             continue
@@ -869,6 +876,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
         }
     }
     placa.Gl.u4f(j.p.carro.uj, 0.0, 0.0, 0.0, 0.0)
+    placa.Gl.u4f(j.p.carro.ux, 0.0, 0.0, 0.0, 0.0)
     if !vidro { capacetes(mut j) }
     miudezas(mut j, pl, x, z, vidro)
 }

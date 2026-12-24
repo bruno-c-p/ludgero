@@ -369,6 +369,16 @@ pub fn passo(h: u64, dt: f32, w: u32, a: u32) needs { placa.Gl, placa.Pagina } {
 @export("jogo_simula")
 pub fn simula(h: u64, dt: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => if j.fase == 3 { mexe(mut j, dt) } } }
 
+/// Finge que o jogo está aberto há muito tempo, para achar conta que estoura.
+@export("jogo_idade")
+pub fn envelhece(h: u64, quadro: f64, tempo: f32) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        j.quadro = quadro.to_u64()
+        j.tempo = tempo
+        j.posou = tempo
+    }
+}
+
 /// O veículo em que o jogador está, dirigindo ou de carona.
 pub fn Jogo.em(j: Jogo) -> Option<u64> { if j.dirige != .None { j.dirige } else { j.carona } }
 

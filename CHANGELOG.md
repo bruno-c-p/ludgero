@@ -78,7 +78,7 @@
 - Câmera de dentro do carro, na tecla C depois da câmera do capô. No Fusca, no Gol, no Peugeot 307, no Focus, no Onix e na Hilux as mãos giram com o volante, o painel funciona e acende à noite, os retrovisores mostram a rua, o limpador liga na chuva e as gotas escorrem no vidro. O mouse olha para os lados e para trás, e o carona também usa. Em moto e bicicleta, a terceira câmera agora mostra o guidão e as mãos.
 
 **Cidade**
-- Saíram os 157 carros de mentira parados em pátios, garagens e revendas, daqueles quadrados em que não dava para entrar.
+- Os 157 carros de mentira parados em pátios, garagens e revendas, aqueles quadrados em que não dava para entrar, viraram carros de verdade do jogo: dá para entrar e dirigir. São 156 vagas; no Leve, no Médio e no celular enche só uma parte.
 - Na área rural, casas, galpões e aviários de encosta não ficam mais com um canto enterrado no morro: o terreno embaixo deles foi aplainado, como numa terraplenagem, e a encosta em volta sai lisa.
 - Carro em pátio, entrada de garagem e calçada de casa roda em cima do piso que se vê. Antes as rodas afundavam de 11 a 40 cm.
 - Cerca de mil casas e galpões que não aparecem no Google Street View ganharam a cor e a posição do telhado vistas na foto aérea do Estado, e a altura medida de cima: muita casa que estava com dois andares voltou a ser térrea.

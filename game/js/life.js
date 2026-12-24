@@ -2,7 +2,7 @@
 import { sinal } from './marcos.js'; import { aFrente } from './lombadas.js'; import { THREE, U, clamp, lerp, damp, wrapA, rng, hash2, pick } from './core.js';
 import { fora, piso } from './corpo.js'; import { W, H, surf, mask, ground, collide, along, nearestRoad, rayBlocked, normalAt, waterY } from './world.js';
 import { leva } from './cacamba.js'; import { Human, randomLook, mkCow, fone } from './chars.js'; import { LEVANTA } from './golpe.js'; import { G, Veh, carCar } from './veh.js'; import { monta } from './montaria.js'; import * as Frota from './frota/index.js'; const { eMoto } = Frota; import { corpoSolto } from './player.js'; import { solto, derruba } from './solto.js'; import { Path, drive, follow, route, faixa, deg } from './nav.js'; import { LM } from './landmarks.js'; import * as VP from './vida_praca.js'; import { Pombos } from './pombos.js'; import { SPEC } from './cars.js'; import { fx } from './fx.js'; import { sfx } from './audio.js'; import { vacaDe } from './vivos.js';
-import { POLICIA, PAPO, fala, vozDe, outraVoz } from './falas.js'; import * as BK from './ciclistas.js';
+import { POLICIA, PAPO, fala, vozDe, outraVoz } from './falas.js'; import * as BK from './ciclistas.js'; import * as PT from './patios.js';
 const perto = (x, z, r) => G.perto ? G.perto(x, z, r) : false, tem = id => G.tem ? G.tem(id) : false; // numa sala: tem amigo por ali? alguém já criou este?
 const R = Math.random;
 export class Ped {
@@ -34,7 +34,7 @@ export class Ped {
 const FONE = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, .80, -.60), new THREE.Vector3(0, .60, .80), new THREE.Vector3(1, 0, 0)); // celular na mão, tela virada para o rosto
 const ritmo = p => p.ritmo ||= p.h.anda === 'devagar' ? .92 + R() * .22 : p.h.anda === 'rapido' ? 1.4 + R() * .25 : 1.12 + R() * .38, q0 = r => along(r, r.len / 2);
 export class Life {
-  qualidade(q) { this.q = q; this.maxT = [10, 18, 26][q]; this.maxP = [16, 32, 48][q]; this.maxK = [12, 26, 40][q]; this.maxC = [5, 8, 16][q]; this.maxA = VP.nAndar[q]; this.maxB = BK.nBici[q]; this.maxF = VP.nPapel[q]; this.vagaQ = VP.nVaga[q]; } // quanta gente e quanto carro: vale no próximo ciclo, quem sobra some longe da vista
+  qualidade(q) { this.q = q; this.maxT = [10, 18, 26][q]; this.maxP = [16, 32, 48][q]; this.maxK = [12, 26, 40][q]; this.maxC = [5, 8, 16][q]; this.maxA = VP.nAndar[q]; this.maxB = BK.nBici[q]; this.maxF = VP.nPapel[q]; this.vagaQ = VP.nVaga[q]; this.patioQ = PT.nPatio[q]; } // quanta gente e quanto carro: vale no próximo ciclo, quem sobra some longe da vista
   constructor(q) {
     this.qualidade(q); this.t = 0; this.cops = []; this.ncop = 0; G.heat = 0; G.wanted = 0; this.lost = 0; this.parked = new Map(); this.vazia = new Map(); /* vaga de carro que alguém pegou: fica vazia por uns 10 minutos */ G.pegou = v => { if (v.pk) { this.vazia.set(v.pk, G.time + 600); this.parked.delete(v.pk); v.pk = 0; } }; this.cowC = new Map(); G.cows = []; this.fixed = [];
     this.ur = W.roads.filter(r => r.car && r.len > 25 && r.c !== 'service' && r.c !== 'unknown'); G.eject = v => { if (v.rider) { G.sc.remove(v.rider.g); v.rider = null; } const [x, z] = v.door(1); const p = new Ped(x, z, v.look); p.hurt(5, Math.cos(v.yaw) * 3, -Math.sin(v.yaw) * 3); p.down = 2.2; v.ai = null; };
@@ -45,7 +45,7 @@ export class Life {
   }
   // papéis fixos da praça, Fuscas nas vagas e pombos: tudo em vida_praca.js e pombos.js. A lista é a mesma em toda qualidade, porque o número do papel é o nome dele na sala
   praca() {
-    G.vePt = (x, y, z) => this.fr ? this.fr.containsPoint(V.set(x, y, z)) : true; this.fixed = VP.pontos(); this.vagas = VP.vagas(); VP.prepara(this.fixed, this.vagas); VP.louca(G.sc); this.pombos = new Pombos(G.sc, this.q);
+    G.vePt = (x, y, z) => this.fr ? this.fr.containsPoint(V.set(x, y, z)) : true; this.fixed = VP.pontos(); this.vagas = VP.vagas(); this.patios = PT.patios(); VP.prepara(this.fixed, this.vagas); VP.louca(G.sc); this.pombos = new Pombos(G.sc, this.q);
     const c = LM.coberta; if (c) for (let i = 0; i < 3; i++) { const a = i * 2.1, x = c.x + Math.cos(c.ang) * 12 + Math.sin(a) * .62, z = c.z + Math.sin(c.ang) * 12 + Math.cos(a) * .62; this.fixed.push([x, z, 'chat', a + Math.PI, null, 0, { vez: i / 3, noite: 1, seco: 1, n: 14 }]); }
   }
   papel(n) { return this.fixed[n - 1]?.[6]; }
@@ -73,6 +73,10 @@ export class Life {
   }
   estacionados(px, pz) {
     for (const v of this.vagas) { const D = Math.hypot(v.x - px, v.z - pz), k = v.k; if (v.n > this.vagaQ || D > 200 || this.parked.has(k) || tem('k-' + k) || this.vazia.get(k) > G.time || !(this.cheio || (D > 120 || D > 25 && !G.vePt(v.x, H(v.x, v.z) + .7, v.z)) && !perto(v.x, v.z, 60)) || this.near(v.x, v.z, 2.6)) continue; const c = new Veh('fusca', v.x, v.z, v.yaw, v.cor); c.pk = k; c.sleep = 1; this.parked.set(k, 1); }
+    let novo = 0; for (const v of this.patios) { // um por vez: montar vários carros no mesmo quadro engasga
+      const D = Math.hypot(v.x - px, v.z - pz), k = v.k; if (D > 200 || v.n > this.patioQ || novo && !this.cheio || this.parked.has(k) || tem('k-' + k) || this.vazia.get(k) > G.time) continue; const y = H(v.x, v.z); if (!(this.cheio || (D > 120 || D > 25 && !G.vePt(v.x, y + .7, v.z)) && !perto(v.x, v.z, 60)) || this.near(v.x, v.z, 1.9)) continue;
+      let q; for (let t = 0; t < 4 && !q; t++) { const m = PT.modelo(v, t); if (cabe(m, v, y)) q = m; } if (!q) continue; if (Object.hasOwn(Frota.FROTA, q) && !Frota.tem(q) && (this.cheio || D < 60)) { Frota.pede(q); continue; } // vulto só de longe
+      const c = new Veh(q, v.x, v.z, v.yaw, q === 'pm' ? undefined : this.corNova(q)); c.y = y + .4; c.settle(); /* no chão, e não em cima da cobertura */ c.pk = k; c.sleep = 1; this.parked.set(k, 1); novo = 1; }
   }
   spawnPt(min, max, cam, fr) { const P = G.P, [x, , z] = P.pos; for (let i = 0; i < 14; i++) { const r = pick(R, this.ur); if (!r) return; let best = null; const a = r.p[0]; if (Math.hypot(a[0] - x, a[1] - z) > max + r.len) continue; const d = R() * r.len, q = along(r, d), D = Math.hypot(q[0] - x, q[1] - z); if (D < (this.cheio ? 25 : min) || D > max) continue; V.set(q[0], H(q[0], q[1]) + 1, q[1]); if (!this.cheio && D < max * .8 && fr.containsPoint(V)) continue; return [r, d, q]; } }
   near(x, z, r) { return G.cars.some(v => Math.hypot(v.x - x, v.z - z) < r); }
@@ -120,4 +124,6 @@ export class Life {
     v.rt = (v.rt || 0) - dt; const dir = D < 55 && rayBlocked(v.x, v.y + 1, v.z, px, P.pos[1] + 1, pz) > .95; if (dir) { const l = clamp(D / 25, 0, 1.2), t = P.car || P; v.pts = null; drive(v, px + (t.vx || 0) * l, pz + (t.vz || 0) * l, P.car ? 20 + G.wanted * 4 + pv * .5 : 15, dt, 1); } else { if (v.rt < 0 || !v.pts) { v.rt = 2.5 + R(); v.pts = route(v.x, v.z, px, pz); v.pi = 0; if (v.pts.length > 3 && Math.hypot(v.pts[0][0] - v.x, v.pts[0][1] - v.z) < 14) v.pi = 1; } follow(v, v.pts, 19 + G.wanted * 3.5, dt, 1); }
   }
 }
+// o carro cabe na vaga sem entrar na parede?
+const cabe = (m, v, y) => { const S = SPEC[m]; if (!S?.L) return true; const s = Math.sin(v.yaw), c = Math.cos(v.yaw), w = S.hx * .8, l = S.L / 2 - w; return ![-1, 0, 1].some(i => collide(v.x + s * l * i, v.z + c * l * i, w, y + .35, y + 1.3)); };
 const V = new THREE.Vector3();

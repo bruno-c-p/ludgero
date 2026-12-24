@@ -1,7 +1,7 @@
 // Piso da cidade: campo de distância das ruas, lotes da calçada, rebaixos de garagem, meio-fio com espessura,
 // pavimentos (asfalto, lajota, calçadas de cada dono) e tudo que fica pintado ou encaixado no chão.
 import { toque } from './efeitos.js'; import { semCalcada } from './beira.js'; import { THREE, U, Geo, hex, clamp, lerp, sstep, hash2, rng, std, dataTex, pbrTex, fbm, vor, pnoise, canvasTex } from './core.js';
-import { W, H, surf, along, normalAt } from './world.js'; import { uPq, praça } from './praca_chao.js'; import { pista, normalPista } from './pista.js';
+import { W, H, surf, along, normalAt } from './world.js'; import { uPq, praça, noCanteiro } from './praca_chao.js'; import { pista, normalPista } from './pista.js';
 
 // ---------- texturas ----------
 const s3 = Math.sqrt(3), md = (a, n) => ((a % n) + n) % n;
@@ -66,7 +66,7 @@ export function donos() {
 }
 export function donoDe(r, u, s) { const q = W.lado.get(r.i * 2 + (s > 0 ? 1 : 0)); if (!q) return [0, 0, 0, 0]; const i = (q[0] + clamp(Math.floor(u * 2), 0, q[1] - 1)) * 4; return W.ltA.subarray(i, i + 4); }
 // faixas de pedestre: rebaixo de acessibilidade nas duas pontas
-export function acesso(r, d) { const [x, z, tx, tz] = along(r, d); for (const s of [-1, 1]) { const nx = -tz * s, nz = tx * s, X = x + nx * r.w / 2, Z = z + nz * r.w / 2; if (surf(X + nx, Z + nz) === 4) rampa({ x: X, z: Z, tx, tz, nx, nz, hw: .75, r, u: d, s }); } }
+export function acesso(r, d) { const [x, z, tx, tz] = along(r, d); for (const s of [-1, 1]) { const nx = -tz * s, nz = tx * s, X = x + nx * r.w / 2, Z = z + nz * r.w / 2; if (surf(X + nx, Z + nz) === 4 && ![.1, .5, 1].some(k => noCanteiro(X + nx * k, Z + nz * k))) rampa({ x: X, z: Z, tx, tz, nx, nz, hw: .75, r, u: d, s }); } }
 
 // ---------- malhas ----------
 // divide sempre pelo meio as arestas de mais de 5,7 m (0,8 m onde lim() disser); a regra só olha a aresta, então vizinhos continuam colados
@@ -116,7 +116,7 @@ export function canteiroGuia(scene, pts, G) {
 
 // ---------- materiais ----------
 export const HASH = `float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);} vec2 hs2(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
-uniform sampler2D uCampo,tC; vec3 capim(vec2 p){ return texture(uPm,vec3(p*MS[23],23.)).rgb*vec3(.62,.70,.60); } const vec2 CO=vec2(${'%X'},${'%Z'}); vec2 cmp(vec2 p){vec2 f=texture2D(uCampo,(p-CO)/8192.).rg;return vec2(f.x*12.-6.,f.y*20.);}
+uniform sampler2D uCampo,tC; vec3 capim(vec2 p){ vec3 g=texture(uPm,vec3(p*MS[23],23.)).rgb*vec3(.66,.66,.46); return mix(vec3(dot(g,vec3(.35,.5,.15))),g,.76); } const vec2 CO=vec2(${'%X'},${'%Z'}); vec2 cmp(vec2 p){vec2 f=texture2D(uCampo,(p-CO)/8192.).rg;return vec2(f.x*12.-6.,f.y*20.);}
 vec2 anel(vec2 p,float f){ vec2 c=floor(p),q=p-c-.5; float h=hs(c+f*31.),t=fract(uTime*(1.1+.7*h)+h*7.+f); q+=(vec2(h,fract(h*91.7))-.5)*.45; float r=length(q),R=t*.5,w=(r-R)*22.; return q/max(r,.02)*sin(w)*exp(-w*w*.12)*(1.-t)*.16*step(.35,h); }
 vec2 gX,gB=vec2(0.); float gR=.9,gK=1.;
 uniform float uFun; // junta funda de verdade perto do olho, só no Bonito: anda o ponto pela linha de visão até a altura do material. p em metros, R = eixos de p no mundo, m = voltas por metro, f = fundura
@@ -154,9 +154,12 @@ export function materiais(T) {
     if(by>0.){ ${LAJ} float bd=1.-smoothstep(0.,.16,by); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.094,.084),bd*.75); }
     else {
     escR(8,P); vec3 as=rel(8)*vec3(.122,.120,.116); gR=mix(.84,1.,mA.a); gB=(mB.xy*2.-1.)*1.7; float ga=mB.a,oc=mB.b; as*=mix(.86,1.12,smoothstep(.2,.8,ga)); float vl=smoothstep(.63,.71,nz.r*.6+n2.b*.4); if(vl>0.){ escR(9,Q); as=mix(as,rel(9)*vec3(.102,.100,.097),vl*.9); gR=mix(gR,mix(.84,1.,mA.a),vl); gB=mix(gB,(mB.xy*2.-1.)*mat2(.8,-.6,.6,.8)*1.7,vl); oc=mix(oc,mB.b,vl); } as*=mix(1.,oc,.75);
-    vec3 c=as*mix(.78,1.20,smoothstep(.35,.7,nz.r))*mix(.86,1.12,n2.a)*(.93+.14*n3.a);
-    float tr=exp(-pow((e+1.3)/.38,2.))+exp(-pow((e+2.85)/.38,2.)),ol=exp(-pow((e+2.08)/.34,2.)); tr*=.55+.7*n3.r; c*=1.+.10*exp(-pow((e+2.08)/.9,2.))-.17*tr; gK*=1.-.38*tr; gR-=.14*tr; c*=1.-.15*ol*smoothstep(.40,.80,n3.r+.3*nz.g)-.05*ol;
-    vec4 k1=texture2D(tC,P*.21),k2=texture2D(tC,Q*.17+.37); float cr=max(smoothstep(.35,1.,k1.r)*smoothstep(.66,.74,nz.r)*.75,smoothstep(.35,1.,k2.r)*.6*smoothstep(.66,.76,n2.r+.18*(nz.a-.5)))*(1.-far*.6),ja=texture2D(tC,P*.42).g*smoothstep(.76,.82,n2.g*.55+nz.g*.45)*smoothstep(-.1,-1.4,e); cr=max(cr,ja*.7);
+    vec3 c=as*mix(.70,1.16,smoothstep(.35,.7,nz.r))*mix(.80,1.10,n2.a)*(.88+.24*n3.a);
+    ${toque ? '' : `{ // vala reaberta e tapada: retângulo com asfalto mais novo e a emenda de piche em volta, um a cada tanto (células de 13 x 13 m viradas com a rua mais comum)
+      vec2 w=P*mat2(.731,.682,-.682,.731),ce=floor(w/13.),h=hs2(ce*1.7+3.),k=(fract(w/13.)-.5)*13.-(h-.5)*5.; float o=step(.42,h.x),q=max(abs(k.x)-mix(.45,1.5,h.y)-(n3.g-.5)*.10,abs(k.y)-mix(3.2,1.1,h.y)-(n3.b-.5)*.10);
+      float pt=o*smoothstep(.03,-.03,q)*(1.-far),em=o*smoothstep(.09,.04,abs(q))*(1.-far); c=mix(c,c*mix(vec3(.56,.57,.60),vec3(1.26,1.21,1.14),step(.82,h.x)),pt*.9); gB*=1.-.35*pt; c=mix(c,vec3(.026,.025,.024),em*.72); gR=mix(gR,.52,em*.8); }`}
+    float tr=exp(-pow((e+1.3)/.38,2.))+exp(-pow((e+2.85)/.38,2.)),ol=exp(-pow((e+2.08)/.34,2.)); tr*=.55+.7*n3.r; c*=1.+.10*exp(-pow((e+2.08)/.9,2.))-.17*tr; gK*=1.-.38*tr; gR-=.14*tr; c*=1.-.30*ol*smoothstep(.40,.80,n3.r+.3*nz.g)-.07*ol;
+    vec4 k1=texture2D(tC,P*.21),k2=texture2D(tC,Q*.17+.37); float cr=max(smoothstep(.35,1.,k1.r)*smoothstep(.55,.66,nz.r)*.85,smoothstep(.35,1.,k2.r)*.6*smoothstep(.56,.68,n2.r+.18*(nz.a-.5)))*(1.-far*.6),ja=texture2D(tC,P*.42).g*smoothstep(.76,.82,n2.g*.55+nz.g*.45)*smoothstep(-.1,-1.4,e); cr=max(cr,ja*.7);
     c=mix(c,vec3(.030,.028,.025),cr*.72*mix(1.,.5,far)); gR=mix(gR,.98,cr); gB*=1.-cr*.5;
     float ma=k2.b*smoothstep(.48,.66,nz.a); c*=1.-.16*ma*(1.-.6*far); gR-=.12*ma;
     // sarjeta: areia fina encostada na guia, folha e brita miúda, e um fio úmido onde a água corre
@@ -218,7 +221,7 @@ export function materiais(T) {
     c*=mix(1.,.38,jt); float suj=1.-smoothstep(.0,.085,t+(n3.r-.5)*.09+(g3-.5)*.04); c=mix(c,vec3(.150,.130,.098)*(.7+.6*g3),suj*.8); c*=1.-.35*smoothstep(.48,.72,g2)*smoothstep(.20,.05,t); float mu=smoothstep(.62,.74,n3.a*.6+g3*.4)*smoothstep(.10,.02,t); c=mix(c,vec3(.085,.10,.045),mu*.5);
     gB+=vec2(g3-.5,g1-.5)*lasca*.6; gB*=.9*fin; gK=1.; pud=0.; diffuseColor.rgb=c;`, { m: { side: THREE.DoubleSide }, vp: 'attribute vec4 aK; varying vec4 vK;', vb: 'vK=aK;', fp: 'varying vec4 vK;' });
   // tinta: some primeiro onde o pneu passa
-  M.tinta = matPiso(T, 'tinta', `vec2 f=cmp(P); float e=f.x; vec4 a=texture(uPn,vec3(P*MS[8],8.)); float tr=exp(-pow((e+1.3)/.45,2.))+exp(-pow((e+2.85)/.45,2.)); float w=n3.r*.40+a.a*.70+.26*nz.a+.18*(texture2D(uNoise,P*.47).r-.5); float pt=smoothstep(.54,.64,w+.12-.16*tr); pt*=1.-.85*texture2D(tC,P*.13).r*smoothstep(.58,.68,nz.r); gB=(a.xy*2.-1.)*.8; gR=.68; diffuseColor.rgb*=.80+.28*n3.a-.16*tr; diffuseColor.a=pt*(.90-.25*tr);`, { m: { vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } }); M.tinta.userData.sem = ['uv', 'aP']; // sem: o que a malha traz e este material não usa (lote.js)
+  M.tinta = matPiso(T, 'tinta', `vec2 f=cmp(P); float e=f.x; vec4 a=texture(uPn,vec3(P*MS[8],8.)); float tr=exp(-pow((e+1.3)/.45,2.))+exp(-pow((e+2.85)/.45,2.)); float w=n3.r*.40+a.a*.70+.26*nz.a+.18*(texture2D(uNoise,P*.47).r-.5); float pt=smoothstep(.54,.64,w+.07-.17*tr); pt*=1.-.85*texture2D(tC,P*.13).r*smoothstep(.58,.68,nz.r); gB=(a.xy*2.-1.)*.8; gR=.68; diffuseColor.rgb*=(.66+.34*n3.a-.20*tr)*mix(.82,1.,smoothstep(.3,.7,nz.r))*vec3(1.,.985,.95); diffuseColor.a=pt*(.88-.32*tr);`, { m: { vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } }); M.tinta.userData.sem = ['uv', 'aP']; // sem: o que a malha traz e este material não usa (lote.js)
   return M;
 }
 

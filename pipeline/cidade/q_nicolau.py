@@ -206,24 +206,6 @@ def terrao(p): # terreno de terra batida até a esquina da XV, com capim na beir
 def outdoor(p): # propaganda de 8 x 3 m sobre postes, fundo lilás e letra amarela (o anúncio muda: sem texto)
     L = p.L; p.mat('madeira', 0x6b5340); [(p.cx(x - .09, x + .09, -.6, 5.1, -.3, -.12, 0, 'b'), solido(p, x - .1, x + .1, -.3, -.1, -1, 5)) for x in (.9, 3.0, 5.1, 7.1)]
     fx(p, 0x6a625a, 0, L, 2.1, 5.1, -.12, .02, 'alu'); p.mat('liso', 0xa58cc8); p.quad((.08, 2.18, .03), (L - .08, 2.18, .03), (L - .08, 5.02, .03), (.08, 5.02, .03)); recado(p, .7, 5.4, 3.5, 4.7, .035, 0xf0cf3e, 2); recado(p, .7, 3.6, 2.6, 3.1, .035, 0xf0cf3e, 1); fx(p, 0xc9b6e0, 5.8, 7.5, 2.5, 4.6, .03, .04, t='tb')
-def furgao(p): # furgão branco parado na terra
-    L = p.L; P = [(0, .4), (L, .4), (L, 1.15), (L - .75, 1.3), (L - 1.45, 2.1), (.1, 2.15), (0, 1.9)]; F = orelhas(P); p.mat('liso', 0xdcdcd8); W = 1.8
-    p._p([(x, y, 0) for x, y in P], [(0, 0, 1)] * 7, P, F); p._p([(x, y, -W) for x, y in P], [(0, 0, -1)] * 7, P, [(a, c, b) for a, b, c in F]); [p.quad((*P[i], 0), (*P[i], -W), (*P[(i + 1) % 7], -W), (*P[(i + 1) % 7], 0)) for i in range(7)]
-    p.mat('tijovidro', 0x20282c); vi = [(L - 2.4, 1.3), (L - .95, 1.3), (L - 1.5, 1.95), (L - 2.4, 1.95)]; poli(p, vi, .01); p._p([(x, y, -W - .01) for x, y in vi], [(0, 0, -1)] * 4, vi, [(0, 2, 1), (0, 3, 2)]); a, b = (L - .8, 1.36), (L - 1.4, 2.04); p.quad((a[0] + .02, a[1], -.12), (a[0] + .02, a[1], -W + .12), (b[0] + .02, b[1], -W + .12), (b[0] + .02, b[1], -.12))
-    for x in (.8, L - .85):
-        for z, s in ((.02, 1), (-W - .02, -1)): p.mat('borracha', 0x18191a); p.tubo([(x, .33, z - .22 * s), (x, .33, z)], .33, 12, 0, 1); p.mat('zinco', 0x9a9da0); p.tubo([(x, .33, z), (x, .33, z + .012 * s)], .18, 10, 0, 1)
-    p.mat('liso', 0x2b2d2f); p.cx(L, L + .06, .4, .62, -W + .05, -.05); solido(p, 0, L, -W, 0, -1, 2.1)
-def fuscavelho(p): # Fusca vermelho velho encostado ao lado do barracão
-    vm = 0x8e2f28; t_ = np.linspace(0, math.pi, 11)
-    def casco(E, y0, c, mt='liso', k=.55): # anéis (x, meia largura, altura) de ponta a ponta
-        A = [[(x, y0 + h * max(0, math.sin(a)) ** k, w * np.sign(math.cos(a)) * abs(math.cos(a)) ** k) for a in t_] for x, w, h in E]; p.mat(mt, c); p.fita(np.array(A), [e[0] for e in E], np.arange(11) * .2)
-    with p.em(mv(2.05, 0, -.8)):
-        casco([(-2.0, .3, .08), (-1.85, .55, .3), (-1.4, .72, .52), (-.7, .78, .6), (.6, .78, .6), (1.2, .7, .52), (1.7, .55, .38), (1.95, .3, .1)], .3, vm); casco([(-1.45, .4, .05), (-1.0, .58, .38), (-.5, .62, .52), (.25, .62, .54), (.55, .6, .4), (.85, .52, .05)], .86, 0x20282c, 'tijovidro'); casco([(-1.3, .4, .05), (-.95, .5, .2), (-.45, .54, .27), (.2, .54, .27), (.42, .48, .05)], 1.17, vm)
-        p.mat('liso', vm); [p.cx(x - .03, x + .03, .85, 1.3, s * .6 - .02, s * .6 + .02, 0, '') for x in (-.75, .1) for s in (-1, 1)]
-        for x in (-1.2, 1.2):
-            for s in (-1, 1): p.mat('liso', vm); p.tubo([(x - .48, .34, s * .66), (x - .3, .6, s * .66), (x, .7, s * .66), (x + .3, .6, s * .66), (x + .48, .34, s * .66)], .13, 7, 0, 1); p.mat('borracha', 0x18191a); p.tubo([(x, .3, s * .56), (x, .3, s * .76)], .3, 12, 0, 1); p.mat('zinco', 0xa8a9a8); p.tubo([(x, .3, s * .76), (x, .3, s * .775)], .15, 10, 0, 1)
-        p.mat('zinco', 0xa8a9a8); [p.cx(x - .04, x + .04, .36, .46, -.62, .62) for x in (-2.02, 1.98)]
-    solido(p, 0, 4.1, -1.6, 0, -1, 1.4)
 def entulho(p): # monte de terra e caliça
     g = np.random.default_rng(8); n = 13; R = np.array([[0.02, .5, 1.05, 1.6][k] * g.uniform(.82, 1.15, n) for k in range(4)]); R[:, -1] = R[:, 0]; a = np.linspace(0, 2 * math.pi, n); h = [1.05, .85, .4, -.05]; A = np.array([[(1.7 + 1.25 * R[k, i] * math.cos(a[i]), h[k] + (float(g.uniform(-.09, .09)) if 0 < k < 3 and 0 < i < n - 1 else 0), -1.5 + R[k, i] * math.sin(a[i])) for k in range(4)] for i in range(n)]); A[:, 0] = [1.7, 1.05, -1.5]
     p.mat('concreto', 0xa08c74); p.fita(A, a, np.arange(4) * .6, inv=0 if np.cross(A[1, 1] - A[0, 1], A[0, 2] - A[0, 1])[1] > 0 else 1)
@@ -267,5 +249,5 @@ def livre(nome, a, b, D, fn, **k): # obra fora do alinhamento da avenida: a, b =
 _xl, _zl, _xr, _zr, _D = 112.8, -132.9, 127.7, -119.5, 15.6 # o quadro de cartorio() em centro.js: a face de trás dele é a lateral do estacionamento
 _a, _b = (_xr - _xl) / math.hypot(_xr - _xl, _zr - _zl), (_zr - _zl) / math.hypot(_xr - _xl, _zr - _zl); _f = lambda x, z: [round(x + _b * (_D + .3), 3), round(z - _a * (_D + .3), 3)]
 OBRAS.append(dict(nome='lateral verde', a=_f(_xr, _zr), b=_f(_xl, _zl), L=math.hypot(_xr - _xl, _zr - _zl), D=.3, fn=lateralverde))
-livre('outdoor', (46, 33), (54, 33), .3, outdoor, cola=1); livre('bau', (39.6, 20.5), (43.0, 27.7), 2.4, bau, cola=1); livre('furgao', (56.5, 24.0), (61.1, 25.2), 1.8, furgao, cola=1)
-livre('entulho', (90.5, 14), (93.9, 14), 3, entulho, cola=1); livre('fusca', (107.6, 26.5), (111.7, 26.5), 1.6, fuscavelho, cola=1); livre('barracao', (112.4, 27.6), (122.8, 18.8), 18, barracao); livre('muro tijolo', (131.2, 28.2), (144, 28.2), .2, murotijolo, cola=1)
+livre('outdoor', (46, 33), (54, 33), .3, outdoor, cola=1); livre('bau', (39.6, 20.5), (43.0, 27.7), 2.4, bau, cola=1)
+livre('entulho', (90.5, 14), (93.9, 14), 3, entulho, cola=1); livre('barracao', (112.4, 27.6), (122.8, 18.8), 18, barracao); livre('muro tijolo', (131.2, 28.2), (144, 28.2), .2, murotijolo, cola=1)

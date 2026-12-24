@@ -5,7 +5,7 @@ import gzip, os
 from leve import *
 from q_quinzel import L_, E_, O_, corpo, parede, pil, viga, divisa, grad, folhagem, capim, roda, calcada, escuros
 from q_hobold import sulcos, frontao, folha_v, aro, fechada, aberta, tabuas, beiral, laranjeira, dracena, esc, telha, giro as _g, pau
-from q_wessler import carro, espelho, pedrao, plano
+from q_wessler import espelho, pedrao, plano
 from q_auling import folhagem as nuvem, sebe
 from q_nicolau import bau
 MT['verniz'] = 35; OBRAS = []; Y = .15; GB = 0xe0e2df
@@ -345,7 +345,7 @@ def casa9d(p): # garagem de meia-água à esquerda; x = 216 - s
         tabuas(p, 0, W_, -D, 0, H, c, f, [J(2, 1, 1.3, 1.1, n=2, cq=w, fino=1), J(8, 1, 1.3, 1.1, n=2, cq=w, fino=1)], [J(8, 1, 1.3, 1.1, n=2, cq=w, fino=1)], [J(3, 1, 1.3, 1.1, n=2, cq=w, fino=1)]); aberta(p, 3.0, .95, 1.5, 1.15, w)
         duas_aguas(p, 0, W_, -D, 0, H, 1.7, .5, 0x8b8f92, 'fibro', parede_=c, beira=0xd9dad8, bf=1.1); frontao(p, 0, W_, H, 1.7, esc(c, 1.05)); beiral(p, 0, W_, H, 1.7, 1.12, .5, 0xdcdddb)
         [(p.mat('madeira', w), p.cx(x - .05, x + .05, 0, H - .1, .74, .84, 0, 'b')) for x in (.1, W_ - .1)]
-    aguax(p, .2, g - .1, -8.5, 0, 2.35, 2.85, 0x8b8f92, .15); [(p.mat('madeira', w), p.cx(x - .05, x + .05, -.7, 2.3, z - .05, z + .05, 0, 'b'), solido(p, x - .06, x + .06, z - .06, z + .06, -1, 2.3)) for x in (.3,) for z in (-.1, -4.2, -8.3)]; p.mat('concreto', 0xa09a90); p.cx(0, g - .1, -1.2, .04, -8.5, .3, 0, 'b'); carro(p, 2.2, -3.2, math.pi / 2, 0xdcdddb, 0, .05); solido(p, 1.2, 3.2, -5.4, -1.0, -1, 1.5); solido(p, g, L, -D, 0, -1, 4)
+    aguax(p, .2, g - .1, -8.5, 0, 2.35, 2.85, 0x8b8f92, .15); [(p.mat('madeira', w), p.cx(x - .05, x + .05, -.7, 2.3, z - .05, z + .05, 0, 'b'), solido(p, x - .06, x + .06, z - .06, z + .06, -1, 2.3)) for x in (.3,) for z in (-.1, -4.2, -8.3)]; p.mat('concreto', 0xa09a90); p.cx(0, g - .1, -1.2, .04, -8.5, .3, 0, 'b'); solido(p, g, L, -D, 0, -1, 4)
 def frente9d(p): # grade branca de pontas sobre mureta de filete rosado, portão de correr, laranjeira e primavera; x = 217 - s
     L = p.L; m = 0xb08a80
     for a, b in ((0, 1.6), (6.1, L)): mureta(p, a, b, .4, m, 'pedra', capa=0xc6bdb4); [fx(p, esc(m, k), a, b, y, y + .06, 0, .015, mt='pedra', t='tb') for y, k in ((.05, .85), (.17, 1.1), (.29, .92))]; solido(p, a, b, -.15, 0, -1, .4); ripas(p, a, b, .46, 1.4, GB, ponta=1, passo=.15)
@@ -377,7 +377,7 @@ def frente11d(p): # mureta escura e tela verde de painéis; x = 249 - s
     for a, b in ((0, g[0]), (g[1], L)): base(p, a, b, .4, 0x5a5b5a, 'concreto'); tela(p, a, b, .46, 1.7, v, passo=.12)
     corre(p, *g, 1.7, v, 1, passo=.12); tapete(p, 0, L, -5.4, -.1, 'grama', 0xffffff, Y, 2.5); tapete(p, *g, -5.4, 0, 'concreto', 0x9f988c, Y + .03, 2.5); laranjeira(p, 11.2, -2.6, 1.3, 9); r = np.random.default_rng(12); [planta(p, 'tufo', float(r.uniform(.4, 5)), -float(r.uniform(.5, 3.4)), round(float(r.uniform(1.2, 1.9)), 2)) for _ in range(9)]; [planta(p, 'hortrosa', x, z, s) for x, z, s in ((1.4, -.8, 1.1), (3.4, -.8, 1.0), (5.6, -1.2, 1.1))]; planta(p, 'touceira', 8.2, -1.6, 1.0)
 # ---------- d12: escritório de contêineres ----------
-def conteiner(p): # caixas de chapa sobre pilares, carros embaixo, faixa grafite com o nome; x = 268,4 - s
+def conteiner(p): # caixas de chapa sobre pilares, vão livre embaixo, faixa grafite com o nome; x = 268,4 - s
     L, D = p.L, p.D; c = 0x9da1a6; g = 0x33373c; y0, y1 = 2.7, 5.35; n = 5
     def onda(w, h): p.mat('enrolar', c, 1, w, h); p.quad((0, 0, 0), (w, 0, 0), (w, h, 0), (0, h, 0))
     for q, u in (('a', L), ('d', D), ('e', D), ('f', L)):
@@ -390,7 +390,7 @@ def conteiner(p): # caixas de chapa sobre pilares, carros embaixo, faixa grafite
     with p.lado('e'): p.peca(('pn', 3.2), 2, y0 + .2, 0, lambda: pano(3.2)); vidro(p, 2.06, 5.14, y0 + .26, y0 + 1.76, .07, 3.2, 1.6, 41.5)
     texto(p, 'CONSCIENCIA', L / 2 + .5, y1 - .5, .42, .06, 0xeceeec); recado(p, L / 2 - .9, L / 2 + 1.9, y1 - .68, y1 - .56, .06, 0xb9bdbd, 1); p.mat('liso', 0x4f9a4a); p.disco(L / 2 - 2.5, y1 - .3, .075, .24, 12); p.mat('liso', g); p.disco(L / 2 - 2.44, y1 - .26, .08, .12, 10)
     p.mat('liso', 0x55595d); [(p.cx(x - .12, x + .12, -.9, y0 - .2, z - .12, z + .12, 0, 'bc'), solido(p, x - .13, x + .13, z - .13, z + .13, -1, 2.6)) for x in np.linspace(.3, L - .3, n) for z in (-.4, -D + .4)]
-    p.mat('concreto', 0x9c968b); p.cx(-.2, L + .2, -1, .03, -D - .2, .3, 0, 'b'); [(carro(p, x, -D / 2, math.pi / 2, k, i, .04), solido(p, x - .95, x + .95, -D / 2 - 2.1, -D / 2 + 2.1, -1, 1.5)) for i, (x, k) in enumerate(((2.4, 0xc9cccd), (6.4, 0x2b3035), (10.2, 0xdddedc)))]; solido(p, 0, L, -D, 0, y0 - .3, y1)
+    p.mat('concreto', 0x9c968b); p.cx(-.2, L + .2, -1, .03, -D - .2, .3, 0, 'b'); solido(p, 0, L, -D, 0, y0 - .3, y1)
     p.mat('zinco', 0x8b9094); m = 7; [p.cx(L + .1, L + 1.2, y0 - .1 - (i + 1) * .38, y0 - .02 - (i + 1) * .38, -5.2 + i * .42, -4.8 + i * .42) for i in range(m)]; solido(p, L + .1, L + 1.2, -5.2, -2.2, -1, 2.6)
 def frente12(p): # cerca-viva alta, entrada dos carros, gramado em triângulo com arvorezinha; x = 277 - s
     from q_semaforo import chao; L = p.L; sebe(p, 11.4, 20.2, 2.1, -.7); sebe(p, 24.6, L - .2, 2.1, -.7); tapete(p, 10.6, L, -5.6, -.05, 'concreto', 0xa29b90, Y, 3); tapete(p, 11, 20.4, -1.5, -.05, 'grama', 0xffffff, Y + .03, 3); chao(p, [(.6, -.4), (10.5, -.2), (10.5, -11)], 'grama', 0xffffff, Y + .02, 3); planta(p, 'ligustro', 7.6, -3.4, .8, 1); [planta(p, 'buxinho', x, z, s) for x, z, s in ((9.4, -1.2, 1.0), (9.5, -8.0, 1.1))]

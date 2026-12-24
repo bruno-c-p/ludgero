@@ -25,19 +25,6 @@ def pedreira(p, x0, x1, z0, z1, n, sem=1): # roda de pedras de um canteiro, com 
     g = np.random.default_rng(sem); cx, cz, a, b = (x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2; tapete(p, x0 + .2, x1 - .2, z0 + .2, z1 - .2, 'concreto', 0x7a6248, .2, 3)
     for i in range(n): t = 2 * math.pi * i / n; pedrao(p, cx + a * math.cos(t), cz + b * math.sin(t), float(g.uniform(.22, .36)), i % 3)
     solido(p, x0, x1, z0, z1, 0, .4)
-def carro(p, x, z, r, c, i=0, y=.06): # carro à venda, parado: silhueta com cabine, vidro e rodas, sem marca e sem placa
-    alto = i % 2
-    def f():
-        h = .12 * alto; B_ = [(-2.0, .32), (2.02, .32), (2.05, .62), (1.95, .82 + h), (1.0, .95 + h), (-1.9, 1.0 + h), (-2.03, .7)]; T = [(1.0, .95 + h), (.35, 1.42 + h), (-1.35, 1.46 + h), (-1.88, 1.0 + h)]; F = orelhas(B_)
-        for s in (1, -1):
-            w = .84 * s; p.mat('alu', c); p._p([(a, b, w) for a, b in B_], [(0, 0, s)] * len(B_), B_, [f_ if s > 0 else f_[::-1] for f_ in F]); q = [(a, b, (.84 if b < 1.2 else .68) * s) for a, b in T]; q = q if s < 0 else q[::-1]; p.quad(*q); espelho(p, 0x2e363c, 2, 1); g = [(.72, 1.0 + h, .835), (.28, 1.36 + h, .72), (-1.22, 1.38 + h, .72), (-1.55, 1.04 + h, .835)]; g = [(a, b, (d + .015) * s) for a, b, d in g]; p.quad(*(g if s < 0 else g[::-1])); p.mat('alu', c); p.cx(-.46, -.38, 1.0 + h, 1.42 + h, *sorted((.72 * s, .86 * s)), 0, 'cb')
-            for a in (-1.25, 1.3): 
-                with p.em(mv(a, .32, .80 * s, 0 if s > 0 else math.pi)): p.mat('borracha', 0x151617); p.tubo([(0, 0, -.12), (0, 0, .06)], .32, 12, 0, 1); p.mat('alu', 0xaeb2b4); p.disco(0, 0, .07, .2, 8)
-        def sobe(P, W, m):
-            for (a, b), (d, e), wa, wb in zip(P, P[1:], W, W[1:]): m(); p.quad((a, b, wa), (a, b, -wa), (d, e, -wb), (d, e, wb))
-        pin = lambda: p.mat('alu', c); sobe(B_[1:5], [.84] * 4, pin); sobe(T[:2], [.8, .68], lambda: espelho(p, 0x2e363c, 2, 1)); sobe(T[1:3], [.68, .68], pin); sobe(T[2:4], [.68, .8], lambda: espelho(p, 0x2e363c, 2, 1)); sobe([B_[5], B_[6], B_[0]], [.84] * 3, pin)
-        p.mat('luz', 0xe9ebea); [p.cx(1.93, 2.06, .64, .78, *sorted((s * .5, s * .8))) for s in (1, -1)]; p.mat('liso', 0x9a1f1f); [p.cx(-2.04, -1.93, .72, .9, *sorted((s * .58, s * .82))) for s in (1, -1)]
-    p.peca(('carro', c, alto), x, y, z, f, mv(0, 0, 0, r)); C, S = abs(math.cos(r)), abs(math.sin(r)); solido(p, x - 2 * C - .8 * S, x + 2 * C + .8 * S, z - 2 * S - .8 * C, z + 2 * S + .8 * C, 0, 1.4)
 def mesa(p, x, z): # mesa e quatro cadeiras de plástico vermelho
     v = 0xb3251f
     def cad(): p.mat('liso', v); p.cx(-.21, .21, .40, .44, -.21, .21); p.quad((-.2, .5, -.2), (.2, .5, -.2), (.22, .86, -.27), (-.22, .86, -.27)); p.quad((.2, .5, -.21), (-.2, .5, -.21), (-.22, .86, -.28), (.22, .86, -.28)); [p.cx(a - .02, a + .02, 0, .62 if b > 0 else .5, b - .02, b + .02, 0, 'b') for a in (-.2, .2) for b in (-.2, .2)]; [p.cx(a - .025, a + .025, .6, .63, -.22, .22) for a in (-.21, .21)]
@@ -111,21 +98,20 @@ def veiculos(p): # loja de carros: caixa funda, pele de vidro verde espelhado em
         for j in range(m): espelho(p, [0x8fc0b4, 0x7fb3a8, 0x9ccabf][int(g.integers(0, 3))], w, h); x, y = .1 + i * w, 4.35 + j * h; p.quad((x, y, .1), (x + w, y, .1), (x + w, y + h, .1), (x, y + h, .1))
     p.mat('alu', 0x4c6a64); [p.cx(.1 + i * w - .02, .1 + i * w + .02, 4.35, H + .1, .1, .125, 0, 'tcb') for i in range(n + 1)]; [p.cx(.1, L - .1, 4.35 + j * h - .02, 4.35 + j * h + .02, .1, .12, 0, 't') for j in range(m + 1)]; fx(p, 0x2e3234, 0, L, 4.05, 4.35, 0, .16, mt='alu', t='t'); [pilar(p, 0x3a3e40, x, -.3, 4.1, .06, .11) for x in (.12, 3.08, 6.1, L - .1)]
     y = 5.75; p.mat('liso', 0x1b1d1f); C = [(2.7, y), (3.1, y + .32), (3.9, y + .42), (4.5, y + .72), (5.3, y + .74), (5.9, y + .42), (6.6, y + .3), (6.75, y)]; p.tubo([(a, b, .15) for a, b in C], .045, 4); fx(p, 0x1b1d1f, 2.7, 6.75, y - .32, y + .1, .1, .15, mt='reboco'); texto(p, 'DELLA GIUSTINA', 4.72, y - .2, .22, .15, 0xe9eaea, larg=3.6, grosso=.02); texto(p, 'VEÍCULOS', 6.9, 4.62, .2, .13, 0x1b1d1f, larg=1.4, grosso=.02)
-    [carro(p, x, -2.8, math.pi / 2 * .94, c, i) for x, c, i in ((4.6, 0x23262a, 0), (7.6, 0x8d9296, 1))]; solido(p, 0, 3.2, -D, 0, -2, H); solido(p, 3.2, L, -D, -6, -2, H); solido(p, L - .2, L, -6, 0, -2, H); solido(p, 0, L, -6, 0, 4.1, H); [solido(p, x - .11, x + .11, -.1, .2, 0, 4) for x in (6.1,)]
+    solido(p, 0, 3.2, -D, 0, -2, H); solido(p, 3.2, L, -D, -6, -2, H); solido(p, L - .2, L, -6, 0, -2, H); solido(p, 0, L, -6, 0, 4.1, H); [solido(p, x - .11, x + .11, -.1, .2, 0, 4) for x in (6.1,)]
 def rampa(p): # rampa da vitrine e entrada de cimento da loja de carros
     L = p.L; tapete(p, 0, L, -5.2, 0, 'concreto', 0x9d9a92, .16, 3); q = lambda x, y, z: (x, y, z); p.mat('concreto', 0x8a8b89); p.quad((.2, .1, -.6), (2.9, .1, -.6), (2.9, .62, -5.1), (.2, .62, -5.1)); p.mat('concreto', 0x6f706f); p._p([(2.9, .1, -.6), (2.9, .0, -5.1), (2.9, .62, -5.1)], [(1, 0, 0)] * 3, [(0, 0), (4, 0), (4, 1)], [(0, 1, 2)]); p._p([(.2, .1, -.6), (.2, .0, -5.1), (.2, .62, -5.1)], [(-1, 0, 0)] * 3, [(0, 0), (4, 0), (4, 1)], [(0, 2, 1)]); vaso(p, 3.3, -4.4, 'vasocapim', 1.0); solido(p, .2, 2.9, -5.1, -3.2, 0, .5)
-def patiocarros(p): # gramado com carros à venda, palanques pretos com barra e palmeiras
+def patiocarros(p): # gramado da loja de carros, palanques pretos com barra e palmeiras
     L, D = p.L, p.D; tapete(p, 0, L, -D, 0, 'grama', 0xffffff, .05, 4); tapete(p, .3, L - 1.5, -D, -11, 'concreto', 0x8e8b84, .09, 4)
     def pal(): p.mat('liso', 0x1c1d1f); p.cx(-.05, .05, -.2, .75, -.05, .05, 0, 'b')
     n = 10; [p.peca(('pal',), .2 + (L - .4) * i / n, 0, -.15, pal) for i in range(n + 1)]; m = 11; X = lambda z: L - .2 + (-z) * .092; [p.peca(('pal',), X(-.15 - 2.9 * i), 0, -.15 - 2.9 * i, pal) for i in range(1, m)]
     p.mat('liso', 0x26282a); [p.tubo([(.2 + (L - .4) * i / n, .6, -.15), (.2 + (L - .4) * (i + 1) / n, .6, -.15)], .03, 4) for i in range(n)]; [p.tubo([(X(-.15 - 2.9 * i), .6, -.15 - 2.9 * i), (X(-3.05 - 2.9 * i), .6, -3.05 - 2.9 * i)], .03, 4) for i in range(m - 1)]
     solido(p, 0, L, -.22, -.08, 0, .8); [solido(p, X(-3 * i) - .1, X(-3 * i) + .35, -3 * i - 3, -3 * i, 0, .8) for i in range(m - 1)]
-    cs = [0xe2e3e2, 0x9a9ea2, 0x2a2d31, 0x8a2622, 0xe2e3e2, 0x5b646c]; [carro(p, 3.0 + 3.5 * i, -12.6 - .3 * (i % 2), math.pi / 2 + .1 * (i % 3 - 1), cs[i], i) for i in range(6)]; [carro(p, 4.5 + 5.2 * i, -20.5, math.pi / 2, c, i + 1) for i, c in enumerate((0x9a9ea2, 0xe2e3e2, 0x2a2d31))]
     [planta(p, t, x, z, s, 1) for t, x, z, s in (('jeriva', 18.6, -4.2, .62), ('jeriva', 20.4, -9.5, .7), ('jeriva', 21.6, -16, .6))]; [planta(p, t, x, z, s) for t, x, z, s in (('samambaia', 5, -4, 1.1), ('buxinho', 8.4, -4.4, 1.5), ('samambaia', 13, -4, 1.1), ('ligustro', 16, -3, .45))]
 def galpaoaberto(p): # telheiro escuro no fundo do pátio
     L, D = p.L, p.D; X = np.linspace(.3, L - .3, 6); telha(p, (0, 3.5, 0), (L, 3.5, 0), (L, 4.8, -D), (0, 4.8, -D), 0x55504c, 'fibro'); p.mat('madeira', 0x3a3330); p.quad((0, 4.7, -D), (L, 4.7, -D), (L, 3.4, 0), (0, 3.4, 0)); fx(p, 0x3a3330, 0, L, 3.25, 3.52, -.1, .02, mt='madeira')
     for x in X: pilar(p, 0x6a625a, x, -.4, 3.4, -.3, .1); solido(p, x - .1, x + .1, -.4, -.2, 0, 3.4)
-    corpo(p, 0, L, -D - .3, -D, 4.6, 0xb0aba0, [], suj=.8); solido(p, 0, L, -D - .3, -D, 0, 4.6); [carro(p, x, -4.2, math.pi / 2, c, i) for i, (x, c) in enumerate(((3, 0xe2e3e2), (7.6, 0x5b646c), (12, 0xe2e3e2), (17, 0x23262a)))]
+    corpo(p, 0, L, -D - .3, -D, 4.6, 0xb0aba0, [], suj=.8); solido(p, 0, L, -D - .3, -D, 0, 4.6)
 LJ = 0xc8501f
 def bar(p): # bar da esquina: branco em cima e laranja embaixo, telheiro de chapa em postes laranja
     L, D = p.L, p.D; H = 4.0; o = LJ; ze = -2.9
@@ -154,7 +140,7 @@ def casaverde(p): # casa térrea verde-clara de empena para a rua; garagem cober
     with p.lado('d'): [vene(p, x, 1, 1.3, 1.1) for x in (2.2, 5.6, 9)]
     duas_aguas(p, g, L, -D, 0, h, 1.95, .55, TM, parede_=VC, beira=0xd8d6cc)
     telha(p, (-.2, 2.65, .3), (g + .1, 2.65, .3), (g + .1, 3.3, -8), (-.2, 3.3, -8), TM); p.mat('madeira', 0xd8d6cc); p.quad((-.2, 3.2, -8), (g, 3.2, -8), (g, 2.56, .3), (-.2, 2.56, .3)); fx(p, 0xd8d6cc, -.2, g, 2.5, 2.7, .26, .32)
-    corpo(p, 0, g, -8.2, -8, 3.2, VC, [P_(1, .9)]); [pilar(p, 0xe2e0d8, x, -.3, 2.6, z, .1) for x, z in ((.1, 0), (.1, -4))]; carro(p, 1.6, -4.6, math.pi / 2, 0x33383e, 0)
+    corpo(p, 0, g, -8.2, -8, 3.2, VC, [P_(1, .9)]); [pilar(p, 0xe2e0d8, x, -.3, 2.6, z, .1) for x, z in ((.1, 0), (.1, -4))]
     solido(p, g, L, -D, 0, -1, h + 1); solido(p, 0, g, -8.2, -8, 0, 3); [solido(p, 0, .2, z - .1, z + .1, 0, 2.6) for z in (0, -4)]
 def frenteverde(p): # frente aberta de cimento, grade branca baixa ao lado do bar e folhagem no canto
     L = p.L; tapete(p, 0, L, -4.6, 0, 'concreto', 0x9e9a90, .12, 3); grade_(p, 3.1, 5.0, .1, .95, 0xe0dfd8, -3.0, .13, 'v', 1.9); solido(p, 3.1, 5, -3.1, -2.9, 0, 1); planta(p, 'azaleia', 6.6, -4.2, .9); planta(p, 'samambaia', 7.6, -4.2, .9); planta(p, 'ligustro', L - .5, -3.4, .55); planta(p, 'azaleia', L - 1.2, -4, 1.2)
@@ -261,7 +247,7 @@ def condominio(p): # muro branco de ripas com a placa preta, pilares nas pontas 
     L, D = p.L, p.D; m = 8.6 # à esquerda a entrada, à direita o muro
     x0 = L - m + .9; tapete(p, .1, x0 - .3, -D, .0, 'ladrilho', 0x8f8c85, .1, 4); w = 0xe2e1dc; mureta(p, x0, L, .35, w, z=-.3); p.mat('liso', w); [p.cx(x0, L, y, y + .17, -.42, -.38, 0, 'ed') for y in (.45, .7, .95, 1.2, 1.45)]; [pilar(p, w, x, -.4, 1.85, -.4, .16, 'reboco') for x in (x0, x0 + 4.9, x0 + 6.3, L - .1)]
     fx(p, 0xe2e1dc, x0 + 6.3, L - .1, .3, 1.8, -.5, -.3, mt='reboco'); fx(p, 0x8f9496, x0 + .5, x0 + 2.9, .75, 1.55, -.38, -.34); recado(p, x0 + .7, x0 + 2.7, .9, 1.45, -.34, 0xb9bdbf); fx(p, 0x1a1b1d, x0 + 3.55, x0 + 4.75, .7, 1.65, -.38, -.32); texto(p, 'CONDOMÍNIO', x0 + 4.15, 1.3, .12, -.32, 0xe4e3de, larg=.9, grosso=.01); texto(p, 'CONRADO', x0 + 4.15, 1.08, .13, -.32, 0xe4e3de, larg=.8, grosso=.01); texto(p, 'PHILIPPI', x0 + 4.15, .87, .13, -.32, 0xe4e3de, larg=.8, grosso=.01); solido(p, x0 - .15, L, -.6, -.2, 0, 1.8)
-    tapete(p, x0 - .2, L, -D, -.7, 'grama', 0xffffff, .06, 4); [planta(p, 'palm', x, z, s, 1) for x, z, s in ((L - 1.4, -9, .5), (L - 3.2, -15, .55), (L - 3.4, -21, .5), (L - 3.4, -27, .55))]; [planta(p, 'buxinho', L - 3.6, z, 1.4) for z in (-12, -18, -24)]; carro(p, x0 - 1.6, -17, math.pi / 2, 0xb9bcbe, 0); carro(p, x0 - 1.6, -23.5, math.pi / 2, 0xe2e3e2, 1); carro(p, x0 - 1.6, -30, math.pi / 2, 0x43484d, 0); fx(p, 0xe2e1dc, 0, .25, -.3, 2.1, -1.0, -.6, mt='reboco'); solido(p, 0, .25, -1, -.6, 0, 2.1)
+    tapete(p, x0 - .2, L, -D, -.7, 'grama', 0xffffff, .06, 4); [planta(p, 'palm', x, z, s, 1) for x, z, s in ((L - 1.4, -9, .5), (L - 3.2, -15, .55), (L - 3.4, -21, .5), (L - 3.4, -27, .55))]; [planta(p, 'buxinho', L - 3.6, z, 1.4) for z in (-12, -18, -24)]; fx(p, 0xe2e1dc, 0, .25, -.3, 2.1, -1.0, -.6, mt='reboco'); solido(p, 0, .25, -1, -.6, 0, 2.1)
 def estetica(p): # clínica baixa cinza-clara: placa escura no alto, porta escura de moldura branca e porta de vidro alta
     L, D = p.L, p.D; c = 0xb9bcc2; corpo(p, 0, L, -D, 0, 4.4, c, [V_(3.1, .1, 1.7, 2.8, n=2, pf=1, cq=0x7f8588, ramo=2), dict(t='p', x=.75, y=.05, w=1.0, h=2.4, pc=0x24272a)], lados(jan((3, 8, 12), 1.4, 1.2, 1)), [], [], suj=.4); platibanda(p, 0, L, -D, 0, 4.3, .3, 0xaeb1b8)
     [fx(p, 0xe4e4e1, *q, 0, .09, mt='reboco', t='t') for q in ((.45, .75, -.3, 2.75), (1.75, 2.05, -.3, 2.75), (.75, 1.75, 2.45, 2.75))]; fx(p, 0x55585f, 2.4, 5.2, 3.15, 4.3, 0, .12, t='t'); texto(p, 'CENTRO DE', 3.8, 3.85, .2, .12, 0xe4e3de, larg=1.4, grosso=.012); texto(p, 'ESTÉTICA', 3.8, 3.42, .27, .12, 0xe4e3de, larg=1.8, grosso=.015); fx(p, 0xdcdde0, 5.3, 5.75, -.3, 4.5, 0, .1, mt='reboco', t='t'); [arandela(p, x, 2.0, .02) for x in (2.6, 5.05)]; solido(p, 0, L, -D, 0, -1, 4.5)
@@ -295,7 +281,7 @@ def procycling(p): # quatro pisos: pano de pastilha bege que vira xadrez verde e
 def motosilva(p): # loja baixa colada no prédio: colunas laranja e vidro
     L, D = p.L, p.D; corpo(p, 0, L, -D, 0, 4.4, 0xc6c9c4, [V_(.45, .1, L - .7, 2.75, n=3, pf=2, cq=PR, ramo=1)], [], lados(jan((3, 8), 1.6, 1.6, 1)), [], suj=.5); platibanda(p, 0, L, -D, 0, 4.3, .4, 0xc6c9c4); fx(p, 0xc46a2a, 0, .4, -.3, 3.2, 0, .35, mt='reboco', t='t'); fx(p, 0x3f7a55, 1.6, 2.6, 2.35, 2.75, .0, .05, t='t'); solido(p, 0, L, -D, 0, -1, 4.4); solido(p, 0, .4, 0, .35, 0, 3.2)
 def vagas(p): # vagas com murinho azul e arbustos do lado da loja amarela
-    L, D = p.L, p.D; tapete(p, 0, L, -D, 0, 'ladrilho', 0x9d9a93, .187, 3); fx(p, 0x31568f, 0, .22, -.3, .45, -D + .3, -1.8, mt='reboco', t='b'); solido(p, 0, .22, -D + .3, -1.8, 0, .5); [planta(p, 'buxinho', .85, z, 1.6) for z in (-3.0, -4.6, -6.4)]; carro(p, 5.0, -5.4, math.pi / 2 - .5, 0xe2e3e2, 1, .19); carro(p, 13.4, -5.6, math.pi / 2, 0x3f464d, 1, .19)
+    L, D = p.L, p.D; tapete(p, 0, L, -D, 0, 'ladrilho', 0x9d9a93, .187, 3); fx(p, 0x31568f, 0, .22, -.3, .45, -D + .3, -1.8, mt='reboco', t='b'); solido(p, 0, .22, -D + .3, -1.8, 0, .5); [planta(p, 'buxinho', .85, z, 1.6) for z in (-3.0, -4.6, -6.4)]
 AA, AB = 0xd9a02a, 0x2c559c
 def lojaamarela(p): # loja térrea amarela de rodapé azul com testeira alta; nome escondido na foto, só o desenho escuro no meio
     L, D = p.L, p.D; H = 4.9; f = [V_(1.35, .95, 1.75, 1.6, n=2, cq=0x3d4a58, ramo=1), dict(t='o', x=4.3, y=.2, w=3.4, h=2.55, d=.9, fc=AA, piso=0xb9b5aa, vs=[V_(4.4, .22, 2.4, 2.4, n=3, pf=2, cq=0xc9cbca, ramo=1)]), V_(8.75, .95, 1.75, 1.6, n=1, cq=0x3d4a58, ramo=2)]

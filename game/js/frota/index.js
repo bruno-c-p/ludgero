@@ -5,7 +5,7 @@
 //   o que a lataria reflete está em rua.js
 import { THREE, U, hook, gunzip, marca, solta } from '../core.js'; import { FROTA, daRua } from './catalogo.js'; import { vulto, vazia } from './vulto.js'; import { comRua, BRILHO } from './rua.js';
 export { FROTA, ELENCO, elenco, daRua, eMoto } from './catalogo.js';
-export const NIVEL = { detalhe: 7, rua: 27, longe: 70 }; // metros em que cada malha cede a vez à mais leve
+export const NIVEL = { detalhe: 7, rua: 27, longe: 38 }; // metros em que cada malha cede a vez à mais leve
 const VP = 'attribute vec4 aP; varying vec4 vP; varying vec3 vCar; varying vec4 vCor;', VB = 'vP=aP; vCar=position; vCor=aCor;';
 const FP = `varying vec4 vP; varying vec3 vCar; varying vec4 vCor; uniform vec3 uC,uC2; uniform float uBr,uHL,uRe,uDmg,uSi,uIda,uMet; uniform vec2 uPi; uniform vec3 uLcd,uMo; uniform float uRel; uniform vec4 uPlaca; uniform sampler2D uPlacas; uniform vec3 uCab; uniform highp sampler3D uRuido;
 float R=.5,Me=0.,CC=0.; vec3 Em=vec3(0.);

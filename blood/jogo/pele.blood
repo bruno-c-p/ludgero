@@ -267,7 +267,7 @@ float gi=smoothstep(.16,.0,bd-.07+(n3.g-.62)*.34+(texture2D(uNoise,P*1.7).r-.5)*
 roughnessFactor=mix(gR,mix(max(.38,gR-.45),.045,pud),uWet); diffuseColor.rgb*=1.-uWet*mix(.42,.6,pud); gK*=1.-pud*uWet*.95;
 vec3 wn=inverseTransformDirection(normal,viewMatrix); wn=normalize(wn+vec3(gB.x,0.,gB.y)*gK); if(uWet>.3){ float cr_=distance(vWP,cameraPosition); if(cr_<24.){ vec2 o_=(anel(vWP.xz*2.6,0.)+anel(vWP.xz*3.7+7.3,.43))*uWet*pud*(1.-smoothstep(10.,24.,cr_)); wn=normalize(wn+vec3(o_.x,0.,o_.y)); } } normal=normalize((viewMatrix*vec4(wn,0.)).xyz);
 vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.)+pocas(vP,normal);saida=vec4(nevoa(l_,vP),diffuseColor.a);}" }
-        8 => Couro { ate: 420.0, piso: true, campos: [(3, 1, 0x1404, 0, 16), (4, 4, 0x1401, 1, 20), (0, 0, 0x1406, 0, 0)], vs: r"layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=3) in float aA;layout(location=4) in vec4 aE;out vec4 vK;out vec3 vP;out vec3 vN;
+        8 => Couro { ate: 320.0, piso: true, campos: [(3, 1, 0x1404, 0, 16), (4, 4, 0x1401, 1, 20), (0, 0, 0x1406, 0, 0)], vs: r"layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=3) in float aA;layout(location=4) in vec4 aE;out vec4 vK;out vec3 vP;out vec3 vN;
 void main(){vP=aP;vN=aN;vK=vec4(aA/512.,aE.x*.5,aE.y*255.,aE.z);vec3 p=vP;float d=distance(vP,uCam);p.y+=max(0.,d-50.)*.0035;gl_Position=VP()*vec4(p,1.);}", fs: r"in vec4 vK;
 void main(){vec3 normal=normalize(vN);vec4 diffuseColor=vec4(vec3(1.),1.);float roughnessFactor=.9;
 vec2 P=vWP.xz; float cd=distance(vWP,cameraPosition),dt=1.-smoothstep(25.,90.,cd); vec4 nz=texture2D(uNoise,P*.021),n2=texture2D(uNoise,P*.0043+.3),n3=texture2D(uNoise,P*.13+.6); float pud=0.;

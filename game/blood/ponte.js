@@ -7,7 +7,8 @@ import { ligaSala } from './sala.js?v=05d73eb3d8e3';
 import { compressorDe } from './aperta.js?v=c8a25cd9d5a5';
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
 // texto na tela; de 40 em diante é marca no corpo da página e de 60 em diante, medida: o resto é com o estilo
-const diga = (i, s) => { if (ditos[i] === s) return; ditos[i] = s; if (i >= 60) document.body.style.setProperty('--m' + i, s); else if (i >= 40) document.body.dataset['m' + i] = s; else document.getElementById('t' + i).textContent = s; };
+let parou = false; // um arquivo não veio nem insistindo: o aviso fica no lugar do andamento
+const diga = (i, s) => { if (ditos[i] === s || parou && i === 0) return; ditos[i] = s; if (i >= 60) document.body.style.setProperty('--m' + i, s); else if (i >= 40) document.body.dataset['m' + i] = s; else document.getElementById('t' + i).textContent = s; };
 const gl = tela.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
 if (!gl) { diga(0, 'Este navegador não abriu a placa de vídeo (WebGL2).'); throw new Error('sem WebGL2'); }
 gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear'); const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
@@ -19,8 +20,13 @@ const u8 = (p, n) => new Uint8Array(e.memory.buffer, p >>> 0, n >>> 0), u32 = (p
 const fila = []; let tarefas = 0; // o que chega da rede espera o quadro terminar: o WebAssembly nunca é chamado no meio de uma chamada dele
 const entrega = (id, b) => fila.push(() => { const p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_chegou(jogo, id, p, b.length); e.blood_free(p, b.length); });
 // somas do jogo.wasm, do detalhe.bin, do pecinhas.bin, do nave.bin e do mato.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
-const VERSAO = '9bbe23772e52', DETALHE = '7ccebd716409', MIUDOS = '3e5d3189da1e', NAVE = 'c70ba99e891b', PELE = '782a90af5889', MATO = 'bdda34f71440';
-const busca = u => fetch(u === 'detalhe.bin' ? u + '?v=' + DETALHE : u === 'pecinhas.bin' ? u + '?v=' + MIUDOS : u === 'nave.bin' ? u + '?v=' + NAVE : u === 'pele.bin' || u === 'campo.webp' || u === 'quintal.webp' ? u + '?v=' + PELE : u.startsWith('mato') ? u + '?v=' + MATO : u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r; });
+const VERSAO = 'b5e98edcdec1', DETALHE = '7ccebd716409', MIUDOS = '3e5d3189da1e', NAVE = 'c70ba99e891b', PELE = '2c8da3f04ac0', MATO = 'bdda34f71440';
+const comVersao = u => u === 'detalhe.bin' ? u + '?v=' + DETALHE : u === 'pecinhas.bin' ? u + '?v=' + MIUDOS : u === 'nave.bin' ? u + '?v=' + NAVE : u === 'pele.bin' || u === 'campo.webp' || u === 'quintal.webp' ? u + '?v=' + PELE : u.startsWith('mato') ? u + '?v=' + MATO : u;
+// logo depois de publicar, um arquivo pode levar alguns segundos para chegar a todo lugar, e a rede de casa também falha: tenta de novo por uns 25 segundos
+async function busca(u) {
+  for (let k = 0; ; k++) try { const r = await fetch(comVersao(u), k ? { cache: 'reload' } : {}); if (!r.ok) throw new Error(u + ' ' + r.status); return await r.blob(); }
+  catch (x) { if (k > 6) throw x; console.warn('de novo', u, String(x)); await new Promise(ok => setTimeout(ok, Math.min(5000, 700 * 1.6 ** k))); }
+}
 const abre = b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 // foto aberta ocupa 4 bytes por ponto: três por vez, e a próxima só abre depois que uma destas subiu para a placa
 const espera = []; let abertas = 0; const vez = () => { while (abertas < 3 && espera.length) { abertas++; espera.shift()(); } }, naVez = f => new Promise((ok, ruim) => { espera.push(() => f().then(ok, x => { solta(); ruim(x); })); vez(); }), solta = () => { abertas--; vez(); };
@@ -33,10 +39,12 @@ const sobe = (id, t, fmt) => b => fila.push(() => {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (aniso) gl.texParameteri(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4); e.jogo_foto(jogo, id, 1);
 });
 const celular = matchMedia('(pointer:coarse)').matches || qs.has('leve'), encolhe = k => async b => { if (k < 2) return b; const c = await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', resizeWidth: b.width / k, resizeHeight: b.height / k, resizeQuality: 'medium' }); b.close(); return c; };
-const falha = id => x => { console.error(x); diga(0, 'Não consegui baixar uma parte da cidade. Recarrega a página.'); };
+const falha = id => x => { console.error(x); if (!window.READY) { diga(0, 'Não consegui baixar uma parte da cidade. Recarrega a página.'); parou = true; } };
+// ?pula=12,13 deixa de desenhar esses programas, para medir quanto cada um custa; com ?fps o console mostra o número de cada
+const pula = new Set((qs.get('pula') || '').split(',').filter(Boolean).map(Number)); let pulando = false;
 const env = {
-  gl_programa: (a, b, c, d) => { const p = gl.createProgram(), f = (t, s) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); return h; }, v = f(gl.VERTEX_SHADER, str(a, b)), g = f(gl.FRAGMENT_SHADER, str(c, d)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error('programa', qs.has('teste') && (gl.getShaderInfoLog(g) || '').match(/0:(\d+)/g)?.slice(0, 3).map(x => str(c, d).split('\n')[x.slice(2) - 1].slice(0, 700)).join('\n'), gl.getShaderInfoLog(v), gl.getShaderInfoLog(g), gl.getProgramInfoLog(p)); return poe(p); },
-  gl_usa: p => gl.useProgram(O[p]),
+  gl_programa: (a, b, c, d) => { const p = gl.createProgram(), f = (t, s) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); return h; }, v = f(gl.VERTEX_SHADER, str(a, b)), g = f(gl.FRAGMENT_SHADER, str(c, d)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error('programa', qs.has('teste') && (gl.getShaderInfoLog(g) || '').match(/0:(\d+)/g)?.slice(0, 3).map(x => str(c, d).split('\n')[x.slice(2) - 1].slice(0, 700)).join('\n'), gl.getShaderInfoLog(v), gl.getShaderInfoLog(g), gl.getProgramInfoLog(p)); const n = poe(p); if (qs.has('fps')) console.log('programa', n, str(c, d).length); return n; },
+  gl_usa: p => { gl.useProgram(O[p]); pulando = pula.has(p); },
   gl_uniforme: (p, a, n) => { const l = gl.getUniformLocation(O[p], str(a, n)); return l ? poe(l) : -1; },
   gl_u1i: (l, x) => l > 0 && gl.uniform1i(O[l], x), gl_u1f: (l, x) => l > 0 && gl.uniform1f(O[l], x), gl_u4f: (l, x, y, z, w) => l > 0 && gl.uniform4f(O[l], x, y, z, w),
   gl_um4: (l, p, n) => l > 0 && gl.uniformMatrix4fv(O[l], false, f32(p, n)), gl_uv4: (l, p, n) => l > 0 && gl.uniform4fv(O[l], f32(p, n)),
@@ -51,11 +59,11 @@ const env = {
   gl_alvo_amostras: (a, n, f, w, h) => { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, f, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, a, gl.RENDERBUFFER, r); return poe(r); },
   gl_apaga_alvo: f => gl.deleteFramebuffer(tira(f)), gl_apaga_amostras: r => gl.deleteRenderbuffer(tira(r)), gl_copia_alvo: (w, h) => gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST), gl_sem_cor: () => { gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); },
   gl_liga: x => gl.enable(x), gl_desliga: x => gl.disable(x), gl_face: x => gl.cullFace(x), gl_compara: x => gl.depthFunc(x), gl_escreve_z: x => gl.depthMask(!!x), gl_mistura: (a, b) => gl.blendFunc(a, b), gl_empurra_z: (a, b) => gl.polygonOffset(a, b), gl_janela: (x, y, w, h) => gl.viewport(x, y, w, h), gl_limpa: b => gl.clear(b),
-  gl_elementos: (n, off, c) => gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_INT, off, c), gl_pontos: (m, n) => gl.drawArrays(m, 0, n),
-  pagina_pede: (id, p, n) => { busca(str(p, n)).then(r => r.arrayBuffer()).then(b => entrega(id, new Uint8Array(b))).catch(falha(id)); },
-  pagina_pede_foto: (id, p, n, t, f) => { busca(str(p, n)).then(r => r.blob()).then(b => naVez(() => abre(b))).then(sobe(id, t, f)).catch(falha(id)); },
+  gl_elementos: (n, off, c) => pulando || gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_INT, off, c), gl_pontos: (m, n) => gl.drawArrays(m, 0, n),
+  pagina_pede: (id, p, n) => { busca(str(p, n)).then(b => b.arrayBuffer()).then(b => entrega(id, new Uint8Array(b))).catch(falha(id)); },
+  pagina_pede_foto: (id, p, n, t, f) => { busca(str(p, n)).then(b => naVez(() => abre(b))).then(sobe(id, t, f)).catch(falha(id)); },
   pagina_abre_foto: (id, p, n, t, f, k, r) => { if (r) relevo.add(id); const b = new Blob([u8(p, n).slice()]); naVez(() => abre(b).then(encolhe(k))).then(sobe(id, t, f)).catch(falha(id)); },
-  pagina_pede_pontos: (id, p, n) => { busca(str(p, n)).then(r => r.blob()).then(abre).then(b => { const c = new OffscreenCanvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); entrega(id, new Uint8Array(g.getImageData(0, 0, b.width, b.height).data.buffer)); }).catch(falha(id)); },
+  pagina_pede_pontos: (id, p, n) => { busca(str(p, n)).then(abre).then(b => { const c = new OffscreenCanvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); entrega(id, new Uint8Array(g.getImageData(0, 0, b.width, b.height).data.buffer)); }).catch(falha(id)); },
   pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_celular: () => +celular, pagina_agora: () => performance.now(), pagina_data: () => Date.now() / 1000,
   pagina_relato: (k, p, n) => k === 3 ? mapa?.rota(f32(p, n)) : k === 2 ? sala?.placas(f32(p, n)) : som?.recebe(k, f32(p, n)), pagina_envia: (p, n) => sala?.envia(str(p, n)),
 };

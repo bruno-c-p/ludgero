@@ -5,7 +5,7 @@ namespace jogo
 @derive(Copy)
 pub struct Prog { pub p: u32, pub uc: i32, pub uj: i32, pub ul: i32, pub um: i32, pub ut: i32, pub ue: i32, pub uv: i32 = 0, pub ud: i32 = 0 }
 
-const FOTOS: [str; 16] = ["uCor", "uNor", "uOrm", "uSombra", "uEnv", "uLamp", "uRuido", "uMatA", "uMatB", "uAlt", "uMata", "uFoto", "tA", "tB", "uPos", "uEc"]
+const FOTOS: [str; 17] = ["uCor", "uNor", "uOrm", "uSombra", "uEnv", "uLamp", "uRuido", "uMatA", "uMatB", "uAlt", "uMata", "uFoto", "tA", "tB", "uPos", "uEc", "uIrr"]
 
 pub fn Prog.novo(vs: [str], fs: [str]) -> Prog needs { placa.Gl } {
     Prog.de(placa.Gl.programa(cabeca("", vs), cabeca("", fs)))
@@ -22,7 +22,7 @@ pub fn cabeca(marca: str, l: [str]) -> str {
 /// Um programa já compilado, com os seus nomes procurados.
 pub fn Prog.de(p: u32) -> Prog needs { placa.Gl } {
     placa.Gl.usa(p)
-    for i in 0..16u64 { placa.Gl.u1i(placa.Gl.uniforme(p, FOTOS[i]), i.to_i32()) }
+    for i in 0..17u64 { placa.Gl.u1i(placa.Gl.uniforme(p, FOTOS[i]), i.to_i32()) }
     Prog { p, uc: placa.Gl.uniforme(p, "uC"), uj: placa.Gl.uniforme(p, "uJ"), ul: placa.Gl.uniforme(p, "uL"), um: placa.Gl.uniforme(p, "uM"), ut: placa.Gl.uniforme(p, "uT"), ue: placa.Gl.uniforme(p, "uE"), uv: placa.Gl.uniforme(p, "uV"), ud: placa.Gl.uniforme(p, "uD") }
 }
 
@@ -30,12 +30,12 @@ pub const SOMBRA_LADO: i32 = 2048
 
 pub struct Pintor {
     pub cidade: Prog, pub clarao: Prog, pub parede: Prog, pub vitrine: Prog, pub peca: Prog, pub chao: Prog, pub modelo: Prog, pub mato: Prog, pub sombra_mato: Prog, pub retrato: Prog, pub recorta: Prog, pub carro: Prog, pub ceu: Prog
-    pub ambiente: Prog, pub ambiente_rua: Prog, pub junta: Prog, pub corta: Prog, pub desce: Prog, pub final_: Prog
+    pub ambiente: Prog, pub irradia: Prog, pub ambiente_rua: Prog, pub junta: Prog, pub corta: Prog, pub desce: Prog, pub final_: Prog
     pub sombra: Prog, pub sombra_modelo: Prog, pub gente: Prog, pub sombra_gente: Prog, pub copia: Prog
     pub risco: Prog, pub grao: Prog, pub chuva: Prog, pub nave: Prog, pub pingo: Prog, pub carta: Prog
     pub nada: u32, pub grade: u32, pub quadro: u32, pub copias: u32
     pub t_alt: u32, pub t_mata: u32, pub t_foto: u32, pub t_ruido: u32, pub t_lamp: u32, pub t_ceu: [u32; 6]
-    pub ceus: [u32; 3], pub env: u32, pub a_env: u32, pub env_rua: u32, pub a_env_rua: u32, pub t_rua: u32, pub mat_a: u32, pub mat_b: u32, pub tiras: [u32; 31]
+    pub ceus: [u32; 3], pub env: u32, pub a_env: u32, pub env_rua: u32, pub a_env_rua: u32, pub irr: [u32; 2], pub a_irr: [u32; 2], pub t_rua: u32, pub mat_a: u32, pub mat_b: u32, pub tiras: [u32; 31]
     pub t_mato: [u32; 2], pub t_retrato: [u32; 2], pub t_pele: u32, pub t_poro: u32, pub fotos_gente: [u32; 30], pub corpos: [u32; 2], pub t_ossos: u32, pub t_praca: u32, pub placas: [u32; 2], pub reta: u32, pub fosca: u32
     pub t_sombra: u32, pub a_sombra: [u32; 3]
     // alvos do tamanho da tela
@@ -141,6 +141,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         carro: de_dia(T_CARRO),
         ceu: Prog.novo([tela_fundo], [CEU]),
         ambiente: Prog.novo([tela.clone()], ["#define AMB\n", CEU]),
+        irradia: Prog.novo([tela.clone()], [FS_IRRADIA]),
         ambiente_rua: Prog.novo([tela.clone()], ["#define AMB\n#define RUA_\n", CEU]),
         junta: Prog.novo([tela.clone()], [FS_JUNTA]),
         corta: Prog.novo([tela.clone()], [FS_CORTA]),
@@ -158,7 +159,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         pingo: Prog.novo([VS_PINGO], [FS_PINGO]),
         carta: Prog.novo([VS_CARTA], [FS_CARTA]),
         nada: placa.Gl.vao(), grade: 0, quadro: 0, copias: placa.Gl.buffer(),
-        t_alt: 0, t_mata: 0, t_foto: 0, t_ruido: 0, t_lamp: 0, t_ceu: [0u32; 6], ceus: [0u32; 3], env: 0, a_env: 0, env_rua: 0, a_env_rua: 0, t_rua: 0, mat_a: 0, mat_b: 0, tiras: [0u32; 31],
+        t_alt: 0, t_mata: 0, t_foto: 0, t_ruido: 0, t_lamp: 0, t_ceu: [0u32; 6], ceus: [0u32; 3], env: 0, a_env: 0, env_rua: 0, a_env_rua: 0, irr: [0u32; 2], a_irr: [0u32; 2], t_rua: 0, mat_a: 0, mat_b: 0, tiras: [0u32; 31],
         t_mato: [0u32; 2], t_retrato: [0u32; 2], t_pele: 0, t_poro: 0, fotos_gente: [0u32; 30], corpos: [0u32; 2], t_ossos: 0, t_praca: 0, placas: [0u32; 2], reta: 0, fosca: 0, t_sombra: 0, a_sombra: [0u32; 3],
         w: 0, h: 0, a_ms: 0, r_cor: 0, r_z: 0, a_cor: 0, t_cor: 0, rapido: placa.Pagina.celular() == 1, a_brilho: [0u32; 4], t_brilho: [0u32; 4], n: 0,
     }
@@ -171,12 +172,19 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     p.t_praca = textura_2d(placa.RG8, 1024, 1024, 6, placa.BORDA)
     placa.Gl.sobe_tex(placa.T2, 0, 0, 1024, 1024, placa.RG, planta_da_praca())
     placa.Gl.mips(placa.T2)
-    p.t_lamp = textura_2d(placa.RGBA8, 256, 256, 1, placa.BORDA)
+    p.t_lamp = textura_2d(placa.RGBA16F, 256, 256, 1, placa.BORDA)
     p.env = textura_2d(placa.RGBA16F, 256, 128, 7, placa.REPETE)
+    placa.Gl.tex_param(placa.T2, placa.WRAP_T, placa.BORDA)
     p.a_env = alvo_de(p.env)
     // o que a lataria reflete: o mesmo céu com uma rua em volta
     p.env_rua = textura_2d(placa.RGBA16F, 1024, 512, 9, placa.REPETE)
+    placa.Gl.tex_param(placa.T2, placa.WRAP_T, placa.BORDA)
     p.a_env_rua = alvo_de(p.env_rua)
+    for k in 0..2u64 {
+        p.irr[k] = textura_2d(placa.RGBA16F, 32, 16, 1, placa.REPETE)
+        placa.Gl.tex_param(placa.T2, placa.WRAP_T, placa.BORDA)
+        p.a_irr[k] = alvo_de(p.irr[k])
+    }
     // sombra: três camadas de profundidade
     p.t_sombra = placa.Gl.textura()
     placa.Gl.liga_tex(0, placa.T2A, p.t_sombra)

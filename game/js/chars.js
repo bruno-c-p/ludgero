@@ -255,7 +255,7 @@ export class Human {
   // em cima de moto ou bicicleta: alvos vindos de montaria.js, já no espaço do boneco
   montada(k, dt, novo) {
     const A = this.A, o = this.o, e = 1 / (this.look.s || 1), q = this.b, r = this.rb, X = new V3(), Y = new V3(), Z = new V3(); o.mt = k; this.codigo('moto', dt, novo); converte(this.a, A, q, r); for (let i = 0; i < 3; i++) r[i] = k.q[i] * e;
-    for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, f = k.f[i], p = k.p[i], dh = A.L.h - A.L.hb, c = Math.cos(f), n = S(f), fora = i && k.s < 1 ? S(Math.PI * k.s) : 0; X.set(p.x * e, p.y * e + dh * c + A.L.t * n, p.z * e + dh * n - A.L.t * c); alcanca(A, q, r, M.pe[i], X, Y.set(s * (.22 + fora * .9), .25, 1), 0); }
+    for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, f = k.f[i], p = k.p[i], dh = A.L.h - A.L.hb, c = Math.cos(f), n = S(f), fora = i && k.s < 1 ? S(Math.PI * k.s) : 0; X.set(p.x * e, p.y * e + dh * c + A.L.t * n, p.z * e + dh * n - A.L.t * c); alcanca(A, q, r, M.pe[i], X, Y.set(s * (.22 + fora * .9 + (k.abre?.[i] || 0)), .25, 1), 0); }
     for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, m = M['ombro' + (i ? 'R' : 'L')].slice(1, 4); X.copy(k.m[i]).multiplyScalar(e); junta(A, q, r, m[0], Z, Q0); Z.sub(X).normalize(); X.addScaledVector(Z, .075); X.y += .012; if (k.n) { X.z -= .03; X.x += s * .03; } alcanca(A, q, r, m, X, Y.set(s * (k.n ? .8 : .55), -1, -.25), 1); }
   }
   apoia() { const X = new V3(), Y = new V3(); for (let i = 0; i < 2; i++) { const m = this.o.maos[i]; if (m[0] < .01) continue; const o = M['ombro' + (i ? 'R' : 'L')].slice(1, 4); junta(this.A, this.b, this.rb, o[2], X, Q0); X.lerp(Y.set(m[1], m[2], m[3]), m[0]); alcanca(this.A, this.b, this.rb, o, X, Y.set(i ? -1 : 1, .5, -.4), 1); } } // mão no chão ao cair e ao levantar

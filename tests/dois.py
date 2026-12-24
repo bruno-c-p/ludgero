@@ -12,7 +12,7 @@ for _ in range(120):
   try: socket.create_connection(('localhost',PORTA),1).close(); break
   except OSError: time.sleep(.25)
 time.sleep(1)
-REDE='''(()=>{const W=WebSocket,L=%d;const s=W.prototype.send;W.prototype.send=function(m){setTimeout(()=>{try{s.call(this,m)}catch{}},L*(.85+Math.random()*.3))};const d=Object.getOwnPropertyDescriptor(W.prototype,'onmessage');Object.defineProperty(W.prototype,'onmessage',{set(f){let u=0;d.set.call(this,e=>{const t=Math.max(u,performance.now()+L*(.85+Math.random()*.3));u=t;setTimeout(()=>f(e),t-performance.now())})}})})()'''%IDA
+REDE='''(()=>{const W=WebSocket,L=%d;const s=W.prototype.send;W.prototype.send=function(m){this.nm=(this.nm|0)+1;const n=performance.now(),t=this.ut=Math.max(this.ut||0,n+L*(.85+Math.random()*.3));setTimeout(()=>{try{s.call(this,m)}catch{}},t-n)};const d=Object.getOwnPropertyDescriptor(W.prototype,'onmessage');Object.defineProperty(W.prototype,'onmessage',{set(f){let u=0;d.set.call(this,e=>{const t=Math.max(u,performance.now()+L*(.85+Math.random()*.3));u=t;setTimeout(()=>f(e),t-performance.now())})}})})()'''%IDA
 CENA=(RAIZ/'tests/cenarios/fisica.js').read_text().split('\n---\n')[0]
 LACO='''window.LOG={};let u=performance.now();setInterval(()=>{const n=performance.now(),dt=Math.min(.1,(n-u)/1000);if(dt<.004)return;u=n;const k=Math.ceil(dt/.02);T.run(dt,dt/k);const q=Date.now();for(const v of T.G.cars){const id=v.nid||v.vid;if(id)(LOG[id]||=[]).push([q,v.x,v.z,v.yaw,v.remoto?1:0,v.speed,v.kind,v.roll,v.emp||0])}for(const p of T.G.peds)if(p.vid&&p.bk)(LOG[p.vid]||=[]).push([q,p.x,p.z,p.yaw,p.remoto?1:0,p.vel||0,'ciclista',0])},8)'''
 FIM={}

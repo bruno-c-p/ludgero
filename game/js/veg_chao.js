@@ -1,12 +1,12 @@
 // Chão vivo: capim lâmina a lâmina perto do jogador, touceiras com trevo e florzinha até 30 m, folhas caídas no meio-fio e debaixo das árvores.
 import { THREE, U, hash2, rng, clamp } from './core.js';
-import { W, H, surf, ground } from './world.js';
+import { W, H, surf, ground } from './world.js'; import { trecho, donoDe } from './piso.js'; import { toque } from './efeitos.js';
 import { QUADRO, naVista } from './lote.js';
 import { folha, H21 } from './veg_luz.js';
 import { tuv, TL } from './veg_atlas.js';
 const LA = 4; // cada cópia é um ladrilho de 4x4 tufos; só vão para a placa os que estão à vista e têm grama
-const SOLO = `attribute vec2 iG,aL; uniform highp sampler2D uHt; uniform sampler2D uSm,uMt,tNz,uUrb; uniform vec3 uO; varying vec4 vG; varying vec2 vQ; ${H21}
-float solo(vec2 w){ vec2 gp=(w-uO.xy)/4.; ivec2 gi=ivec2(floor(gp)); vec2 f=fract(gp); float a=texelFetch(uHt,gi,0).r,b=texelFetch(uHt,gi+ivec2(1,0),0).r,c=texelFetch(uHt,gi+ivec2(0,1),0).r,d=texelFetch(uHt,gi+ivec2(1,1),0).r; return f.x+f.y<1.?a+(b-a)*f.x+(c-a)*f.y:d+(c-d)*(1.-f.x)+(b-d)*(1.-f.y); }`;
+const SOLO = `attribute vec2 iG,aL; uniform highp usampler2D uHt; uniform sampler2D uSm,uMt,tNz,uUrb; uniform vec3 uO; varying vec4 vG; varying vec2 vQ; ${H21}
+float alt_(ivec2 p){ return float(texelFetch(uHt,p,0).r)*.01; } float solo(vec2 w){ vec2 gp=(w-uO.xy)/4.; ivec2 gi=ivec2(floor(gp)); vec2 f=fract(gp); float a=alt_(gi),b=alt_(gi+ivec2(1,0)),c=alt_(gi+ivec2(0,1)),d=alt_(gi+ivec2(1,1)); return f.x+f.y<1.?a+(b-a)*f.x+(c-a)*f.y:d+(c-d)*(1.-f.x)+(b-d)*(1.-f.y); }`;
 // coloca o tufo: w posição, s tamanho (0 some), alto 0 cidade aparada, 1 mato
 const LUGAR = (N, sp, r0, r1) => `float N=${N}.,sp=${sp}; vec2 id=iG*${LA}.+aL; vec2 rr=vec2(h21v(id),h21v(id+71.7)); vec2 w=(id+rr)*sp; vec2 q=(w-uO.xy)/uO.z; float sm=textureLod(uSm,q,0.).r; vec4 mk=textureLod(uMt,q,0.); vec4 nz=textureLod(tNz,w*.019,0.); float urb=max(max(textureLod(uUrb,q,0.).r,step(.9,sm)),1.-smoothstep(105.,125.,distance(w,vec2(10.,-30.)))); float cd=distance(w,cameraPosition.xz);
   float s=step(.6,sm)*(1.-smoothstep(${r0},${r1},cd))*(1.-smoothstep(.35,.8,mk.g+(nz.r-.5)*.9)*.92); float alto=1.-smoothstep(.3,.7,urb+(nz.g-.5)*.3); s*=mix(1.,.55,smoothstep(.3,.7,mk.r)); vec2 cv=normalize(vec2(viewMatrix[0].z,viewMatrix[2].z)); if(dot(w-cameraPosition.xz,-cv)<-1.5&&abs(viewMatrix[1].z)<.75) s=0.;`;
@@ -49,7 +49,39 @@ export function capim(scene, q, at) {
       fn: CHAO + 'normal=normalize((viewMatrix*vec4(Nc_,0.)).xyz); gLf=normalize(normal+faceDirection*normalize(cross(dFdx(vWP),dFdy(vWP)))*.0+(viewMatrix*vec4(.3*sin(vQ.x*9.),.0,.3*cos(vQ.y*9.),0.)).xyz); gCA=mix(.5,1.,vG.x); gTr=.8; gEsp=.25;' });
     const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.receiveShadow = true; scene.add(o); out.push(o);
   }
+  if (!toque) out.push(beirada(scene, q, u));
   return out;
+}
+// Faixa estreita de grama: canteiro central, calçada de grama e a beira encostada no muro. O mapa da relva tem 2 m por ponto e não enxerga essas faixas,
+// então aqui os tufos são postos um a um, por células de 6 m em volta da câmera.
+const CB = 6, CEL = new Map();
+function celula(i, j, passo) {
+  const k = i + ',' + j; let c = CEL.get(k); if (c) return c; c = []; const r = rng(i * 9176 + j * 51749), D = (a, b) => { const X = W.X0 + a * 2 + .5, Z = W.Z0 + b * 2 + .5; return surf(X, Z) || surf(X + 1, Z) || surf(X, Z + 1) || surf(X + 1, Z + 1) ? 0 : 200; }; // a mesma conta de grassT em world.js
+  const mapa = (x, z) => { const u = (x - W.X0) / 2 - .5, v = (z - W.Z0) / 2 - .5, a = Math.floor(u), b = Math.floor(v), f = u - a, g = v - b; return ((D(a, b) * (1 - f) + D(a + 1, b) * f) * (1 - g) + (D(a, b + 1) * (1 - f) + D(a + 1, b + 1) * f) * g) / 255; };
+  for (let x0 = i * CB; x0 < i * CB + CB - .01; x0 += passo) for (let z0 = j * CB; z0 < j * CB + CB - .01; z0 += passo) {
+    const x = x0 + r() * passo, z = z0 + r() * passo, s = surf(x, z), e = r(); let y;
+    if (s === 0) { if (!W.urb(x, z) || mapa(x, z) >= .6 || [[.12, 0], [-.12, 0], [0, .12], [0, -.12]].some(([a, b]) => surf(x + a, z + b))) continue; const t = trecho(x, z), o = t ? t.e : 9; y = H(x, z) + (o < .12 ? .155 : o < .55 ? .15 - (o - .12) * .267 : o < 2.3 ? .035 - (o - .55) * .0086 : 0); } // atrás da guia a terra sobe até ela (meioFio, em piso.js)
+    else if (s === 4) { const t = trecho(x, z, 1); if (!t || t.e < .24 || donoDe(t.r, t.u, Math.sign(t.o) || 1)[0] !== 6 || Math.abs(t.e - 1.2) < .30 + e * .25) continue; y = ground(x, z); }
+    else continue;
+    c.push(x, y - .006, z, e);
+  }
+  c = new Float32Array(c); CEL.set(k, c); return c;
+}
+function beirada(scene, q, u) {
+  const R = [0, 32, 44][q], passo = [0, .19, .16][q], MAX = [0, 11000, 21000][q], g = new THREE.InstancedBufferGeometry(), p = [], no = [], ix = [], r = rng(17);
+  for (let b = 0; b < 9; b++) { const a = b * 2.4 + r(), d = Math.sqrt((b + .5) / 9) * .13, ox = Math.cos(b * 2.4) * d, oz = Math.sin(b * 2.4) * d, c = Math.cos(a), s = Math.sin(a), i = p.length / 3, w = .0034 + r() * .0018, l = .5 + r() * .5, k = .012 + r() * .04, f = r(); const P = (u, y, d) => { p.push(ox + c * d - s * u, y, oz + s * d + c * u); no.push(f, y, d); }; P(-w, 0, 0); P(w, 0, 0); P(-w * .75, l * .6, k * .4); P(w * .75, l * .6, k * .4); P(0, l, k); ix.push(i, i + 1, i + 2, i + 1, i + 3, i + 2, i + 2, i + 3, i + 4); }
+  const at = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(no, 3)); g.setAttribute('iT', at); g.setIndex(ix); g.instanceCount = 0;
+  const m = folha({ roughness: .6, side: THREE.DoubleSide, envMapIntensity: .8 }, { key: 'capimB', u, vp: `attribute vec4 iT; varying vec4 vG; varying vec2 vQ; ${H21}`, vw: `vec2 w=iT.xz; float cd=distance(w,cameraPosition.xz),s=1.-smoothstep(${(R * .6).toFixed(1)},${(R * .97).toFixed(1)},cd); vec3 p=position; float t=p.y,a=iT.w*6.283; p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz; float lg=1.+1.6*smoothstep(2.,9.,cd)+2.4*smoothstep(11.,24.,cd); p.xz*=mix(1.,lg,.35)*step(.01,s); p.y*=(.055+.075*h21v(w*3.)*iT.w+.02*iT.w)*s;
+      p.xz+=vec2(.8,.45)*(.5+.5*sin(uTime*1.5+w.x*.35+w.y*.22)+.25*sin(uTime*6.+iT.w*40.))*uWind*t*t*p.y*.3; vWP=vec3(w.x,iT.y,w.y)+p; vG=vec4(t,fract(normal.x*7.+iT.w*3.),0.,smoothstep(${(R * .35).toFixed(1)},${(R * .8).toFixed(1)},cd)); vQ=w;`,
+    fp: 'varying vec4 vG; varying vec2 vQ; ' + RELVA.split('// o mesmo')[0], fc: 'vec3 cb=relva(vQ); float v=vG.y; cb*=mix(vec3(.80,.86,.80),vec3(1.22,1.14,1.05),fract(v*5.3)); cb=mix(cb,vec3(.16,.132,.068),step(.93,fract(v*13.7))*.8); diffuseColor.rgb=cb*mix(mix(.9,2.6,vG.x),1.7,vG.w*.7);',
+    fn: 'vec3 gw=normalize(cross(dFdx(vWP),dFdy(vWP))); if(dot(gw,cameraPosition-vWP)<0.) gw=-gw; normal=normalize((viewMatrix*vec4(normalize(vec3(0.,1.,0.)+gw*.22),0.)).xyz); gLf=normalize((viewMatrix*vec4(normalize(gw*.6*(1.-vG.w)+vec3(0.,1.,0.)),0.)).xyz); gCA=mix(.5,1.,vG.x); gTr=.7; gEsp=.35;' });
+  const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.receiveShadow = true; scene.add(o); let ux = 1e9, uz = 1e9, falta = 0; CEL.clear();
+  QUADRO.push(cam => {
+    if (!o.visible || !W.ltA) return; const c = cam.position, salto = Math.hypot(c.x - ux, c.z - uz); if (salto < 2.5 && !falta) return; ux = c.x; uz = c.z; falta = 0; if (CEL.size > 500) CEL.clear();
+    let m = 0; const L = [], n = Math.ceil(R / CB), ci = Math.floor(c.x / CB), cj = Math.floor(c.z / CB); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const d = Math.hypot((ci + i + .5) * CB - c.x, (cj + j + .5) * CB - c.z); if (d < R + CB * .7) L.push([d, ci + i, cj + j]); } L.sort((a, b) => a[0] - b[0]);
+    const t0 = performance.now(); let k = 0; for (const [d, i, j] of L) { if (!CEL.has(i + ',' + j) && salto < 30 && performance.now() - t0 > 1.5) { falta = 1; continue; } const v = celula(i, j, passo), pula = d < 12 ? 1 : d < 21 ? 2 : 4; for (let e = 0; e < v.length && k < MAX * 4; e += 4) if (m++ % pula === 0) { at.array.set(v.subarray(e, e + 4), k); k += 4; } if (k >= MAX * 4) break; } // longe, menos tufos e mais largos; // o que falta fica para os próximos quadros; depois de um salto (carregar, trocar de lugar) vem tudo de uma vez
+    g.instanceCount = k / 4; at.clearUpdateRanges(); at.addUpdateRange(0, k); at.needsUpdate = true;
+  }); return o;
 }
 // ---- folhas caídas ----
 const LADO = 32;

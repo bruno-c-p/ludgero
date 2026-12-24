@@ -242,6 +242,10 @@ pub fn Jogo.anda_de_longe(mut j: Jogo, mut c: Carrinho, i: u64, dt: f32) {
     c.ped = volta(c.ped + (if c.pe > 0.0 { c.vf * dt * 1.2 } else { 0.0f32 }))
     c.af = chega(c.af, limita((c.vf - antes) / std.f32.max(dt, 0.004), -10.0, 8.0), 8.0, dt)
     c.al = limita(c.yr * c.vf, -10.0, 10.0)
+    if fi.moto {
+        c.deita_de_longe(dt)
+        c.encosta(dt)
+    }
     c.mola(fi, dt, j.m.piso_de(c.x, c.z, c.y), true)
 }
 

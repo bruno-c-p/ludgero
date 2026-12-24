@@ -142,6 +142,7 @@
 
 **Jogar com amigos**
 - Cada sala agora cabe 6 pessoas. Quem chega com ela cheia recebe um aviso claro.
+- O jogo manda e recebe menos dados na sala: só chega a cidade que está perto de cada um, e o carro dos amigos segue no mesmo lugar com menos mensagens.
 
 ## 0.4.0 (22/12/2026)
 

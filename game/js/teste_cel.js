@@ -2,9 +2,9 @@
 // O navegador do celular fecha a página sem avisar quando a memória acaba. Por isso cada etapa fica anotada no aparelho: se a página voltar sem ter terminado, o quadro diz onde ela parou.
 const K = 'gtasl_teste', $ = document, agora = () => Math.round(performance.now()), le = () => { try { return JSON.parse(localStorage.getItem(K)); } catch { return null; } };
 let D = null, caixa = null; const grava = () => { D.ms = agora(); try { localStorage.setItem(K, JSON.stringify(D)); } catch { } };
-function mostra(titulo, linhas, botao) {
+function mostra(titulo, linhas, botao, junto) { // junto: letra menor e duas colunas com o celular deitado, para caber num print só
   if (!caixa) { caixa = $.createElement('div'); caixa.style.cssText = 'position:fixed;inset:0;z-index:999;background:#0b0f14;color:#fff;font:15px/1.45 system-ui,sans-serif;padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 14px max(18px,env(safe-area-inset-left));overflow:auto;-webkit-user-select:text;user-select:text'; $.body.append(caixa); }
-  const h = $.createElement('div'); h.style.cssText = 'font-size:20px;font-weight:700;margin-bottom:6px'; h.textContent = titulo; const p = $.createElement('pre'); p.style.cssText = 'font:inherit;white-space:pre-wrap;margin:0 0 12px'; p.textContent = linhas.join('\n'); caixa.replaceChildren(h, p);
+  const h = $.createElement('div'); h.style.cssText = 'font-size:20px;font-weight:700;margin-bottom:6px'; h.textContent = titulo; const p = $.createElement('pre'); p.style.cssText = 'white-space:pre-wrap;margin:0 0 12px;' + (junto ? `font:12px/1.4 system-ui,sans-serif;columns:${innerWidth > innerHeight ? 2 : 1};column-gap:18px` : 'font:inherit'); p.textContent = linhas.join('\n'); caixa.replaceChildren(h, p);
   if (botao) { const b = $.createElement('button'); b.textContent = botao[0]; b.style.cssText = 'font:inherit;padding:10px 18px;border:0;border-radius:8px;background:#fff;color:#000'; b.addEventListener('click', botao[1]); caixa.append(b); }
 }
 const aparelho = () => `${(/OS (\d+[_.]\d+)/.exec(navigator.userAgent) || /Android [\d.]+/.exec(navigator.userAgent) || [''])[0].replace('_', '.')} · tela ${innerWidth}×${innerHeight} · ${devicePixelRatio}x`;
@@ -24,14 +24,27 @@ function vigia() {
   const i = setInterval(() => { if (parou || performance.now() - t < 5000) return; parou = t; mostra('O teste está parado', ['O navegador parou de desenhar a página há mais de 5 segundos.', 'Deixa esta janela na frente, com a tela acesa, que o teste continua sozinho.', '', `Parou em: ${D.etapa}`]); }, 1000);
   return () => { anda = 0; clearInterval(i); };
 }
+// O que pesa: no mesmo lugar, com a resolução travada, desliga uma coisa de cada vez e mede o quadro. A primeira medida se repete no fim: se ela mudou, foi o aparelho que esquentou.
+// Cada item liga a mudança e devolve como desfazer
+function partes(T) {
+  const { R, post, ritmo, size, G } = T, sc = G.sc, M = R.shadowMap, S = post.sol.shadow, troca = (o, k, v) => { const tem = Object.hasOwn(o, k), a = o[k]; o[k] = v; return () => { if (tem) o[k] = a; else delete o[k]; }; };
+  const some = re => { const l = []; sc.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material) || !o.layers.mask) return; if (re.test(o.material.customProgramCacheKey())) { l.push([o, o.layers.mask]); o.layers.mask = 0; } }); return () => { for (const [o, m] of l) o.layers.mask = m; }; };
+  const escala = v => { const a = ritmo.escala; ritmo.escala = v; size(); return () => { ritmo.escala = a; size(); }; }, amostras = v => { const t = post.rt, a = t.samples; t.samples = v; t.dispose(); return () => { t.samples = a; t.dispose(); }; };
+  return [['tudo ligado', () => () => { }], ['sombra refeita todo quadro', () => troca(S, 'guarda', false)], ['sombra parada', () => troca(M, 'autoUpdate', false)], ['sem brilho e oclusão', () => { const p = post.pass, fora = new Set([post.mao, post.mbl, post.mdn, post.mup]); return troca(post, 'pass', function (m, ...x) { if (!fora.has(m)) p.call(this, m, ...x); }); }],
+    ['sem suavizar bordas', () => amostras(0)], ['um quarto dos pontos', () => escala(ritmo.escala * .5)], ['sem mato e árvore', () => some(/^k(arv|imp|capim|folha|caidas|tapete|pcfol|pqtufo)/)], ['sem casas', () => some(/^k(bld|fachada)/)], ['sem chão e ruas', () => some(/^k(terr|p_|aterro)/)],
+    ['cena sem desenhar', () => troca(R, 'renderBufferDirect', (c, s, g, m, o) => { if (o.isLote) o.nf = 0; })], ['só o jogo, sem imagem', () => troca(post, 'render', () => { })], ['tudo ligado de novo', () => () => { }]];
+}
 export async function roda(T, soma) {
   const abriu = agora(), { P, I, sky, R, G, keys, ritmo } = T, JS = [], q0 = ritmo.quadro; ritmo.quadro = function (dt, js, piso) { JS.push(js * 1000); return q0.call(this, dt, js, piso); }; /* JS: quanto de cada quadro foi do processador */
   R.domElement.addEventListener('webglcontextlost', () => { D.avisos.push('a placa de vídeo reiniciou em: ' + D.etapa); grava(); });
   T.resume(); T.ui.toggleMap(false); const chega = vigia();
   for (const [nome, x, z, yaw, hora, anda] of LUGARES) {
     marca(nome); sky.hour = hora; if (P.car) P.exit(1); P.x = x; P.z = z; P.y = T.WW.ground(x, z, T.WW.H(x, z) + 2); P.vx = P.vy = P.vz = 0; I.yaw = yaw; I.pitch = -.12; await espera(5); keys.KeyW = keys.ShiftLeft = anda ? 1 : 0; JS.length = 0; const l = await quadros(6), m = [...JS].sort((a, b) => a - b)[JS.length >> 1] || 0; keys.KeyW = keys.ShiftLeft = 0;
-    if (!l.length) { D.cenas.push(nome + ': nenhum quadro'); continue; } const o = [...l].sort((a, b) => a - b); D.cenas.push(`${nome}: ${(1000 * l.length / l.reduce((a, b) => a + b)).toFixed(1).replace('.', ',')} fps · 95% dos quadros até ${Math.round(o[o.length * .95 | 0])} ms · processador ${m.toFixed(1).replace('.', ',')} ms · ${G.rw}×${G.rh} · ${T.Quadras.conta().malhas} malhas de casas`); grava();
+    if (!l.length) { D.cenas.push(nome + ': nenhum quadro'); continue; } const o = [...l].sort((a, b) => a - b); D.cenas.push(`${nome}: ${(1000 * l.length / l.reduce((a, b) => a + b)).toFixed(1).replace('.', ',')} fps · 95% até ${Math.round(o[o.length * .95 | 0])} ms · processador ${m.toFixed(1).replace('.', ',')} · ${T.post.stats?.[0]} des.`); grava();
   }
+  const P0 = [], [, x, z, yaw, hora] = LUGARES[3]; Object.assign(P, { x, z, y: T.WW.ground(x, z, T.WW.H(x, z) + 2), vx: 0, vy: 0, vz: 0 }); I.yaw = yaw; sky.hour = hora; await espera(4); const fixa = ritmo.fixa; ritmo.fixa = 1;
+  for (const [nome, liga] of partes(T)) { marca('medindo: ' + nome); const volta = liga(); await espera(1); JS.length = 0; const l = await quadros(3); volta(); const m = JS.reduce((a, b) => a + b, 0) / (JS.length || 1); /* média, porque o Safari arredonda cada quadro para 1 ms */ P0.push(`${nome}: ${(l.reduce((a, b) => a + b, 0) / (l.length || 1)).toFixed(1).replace('.', ',')} ms · processador ${m.toFixed(1).replace('.', ',')}`); }
+  ritmo.fixa = fixa; D.cenas.push('', 'O que pesa, no bairro à noite:', ...P0); grava();
   chega(); ritmo.quadro = q0; D.fim = 1; D.etapa = 'fim'; grava(); T.pause?.();
-  mostra('Teste completo', [`Abriu em ${(abriu / 1000).toFixed(0)} s, sem fechar`, ...D.cenas, soma.n ? `texturas comprimidas: ${soma.n}, de ${Math.round(soma.antes / 1048576)} para ${Math.round(soma.depois / 1048576)} MB, em ${(soma.ms / 1000).toFixed(1)} s` : 'texturas sem compressão', ...D.avisos, D.aparelho, `qualidade ${D.q}`, '', 'Manda um print deste quadro.'], ['Jogar', () => { location.search = ''; }]);
+  mostra('Teste completo', [`Abriu em ${(abriu / 1000).toFixed(0)} s, sem fechar`, ...D.cenas, soma.n ? `texturas comprimidas: ${soma.n}, de ${Math.round(soma.antes / 1048576)} para ${Math.round(soma.depois / 1048576)} MB, em ${(soma.ms / 1000).toFixed(1)} s` : 'texturas sem compressão', ...D.avisos, `${D.aparelho} · ${G.rw}×${G.rh} · qualidade ${D.q}`, 'Manda um print deste quadro.'], ['Jogar', () => { location.search = ''; }], 1);
 }

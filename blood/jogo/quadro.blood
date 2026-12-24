@@ -104,6 +104,9 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
         j.junta_antes(v0, f, [r[0] * ta, r[1] * ta, r[2] * ta], [u[0] * tg, u[1] * tg, u[2] * tg])
         let q = j.junta[0]
         des = (q.jx, q.jy, q.quadro_(), q.nitidez())
+        let (volta_, a, b) = q.espelho_()
+        for k in 0..16u64 { j.tabela[240 + k] = volta_[k] }
+        j.grava(64, 0.0, 0.0, a, b)
         for k in 0..4u64 {
             vp[k * 4] += des.0 * 2.0 * vp[k * 4 + 3]
             vp[k * 4 + 1] += des.1 * 2.0 * vp[k * 4 + 3]
@@ -181,6 +184,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     placa.Gl.liga_tex(10, placa.T2, j.p.t_mata)
     placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
     placa.Gl.desliga(placa.FACES)
+    if junta { placa.Gl.liga_tex(15, placa.T2, j.junta[0].guardada()) }
     j.noite.acompanha(x, z)
     placa.Gl.liga_tex(14, placa.T2, j.noite.tex)
     placa.Gl.liga_tex(0, placa.T2, j.p.t_praca)

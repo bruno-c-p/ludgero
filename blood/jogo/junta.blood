@@ -104,6 +104,12 @@ void main(){vec2 c=(floor(vU/uJ.xy+.02)+.5)*uJ.xy;bool ce=ceu(c);vec3 p=vp(c);fl
  o=vec4(s*.15*L/90.,min(z,6e4),0.,0.);}
 ";
 
+/// A imagem que os materiais lisos leem no quadro seguinte.
+const FS_GUARDA: str = r"
+in vec2 vU;uniform sampler2D uCor;uniform highp sampler2D uNor;layout(location=0) out vec4 o;
+void main(){vec2 t=vec2(textureSize(uNor,0));o=vec4(min(texture(uCor,vU).rgb,vec3(60.)),texelFetch(uNor,ivec2(vU*t),0).b);}
+";
+
 /// Raios que saem do sol pela tela. `uT.xy`: onde o sol está.
 const FS_RAIOS: str = r"
 in vec2 vU;uniform sampler2D uCor;uniform vec4 uT;layout(location=0) out vec4 o;
@@ -147,7 +153,7 @@ void main(){float s=0.,w=0.;for(int y=0;y<9;y++)for(int x=0;x<14;x++){vec2 u=(ve
 struct Corpo3 { quem: u64, m: [f32; 16], cx: [f32; 4] }
 
 pub struct Junta {
-    compoe: Prog, soma: Prog, ar: Prog, raios: Prog, ladrilho: Prog, vizinho: Prog, borra: Prog, desce: Prog, sobe: Prog, vista: Prog, fecho: Prog
+    compoe: Prog, soma: Prog, ar: Prog, raios: Prog, ladrilho: Prog, vizinho: Prog, borra: Prog, desce: Prog, sobe: Prog, vista: Prog, fecho: Prog, guarda: Prog
     cantos: Prog, reduz: Prog, alisa: Prog, espelho: Prog
     // lados da cena e da tela
     w: i32, h: i32, tw: i32, th: i32
@@ -181,7 +187,9 @@ const A_LADRILHO: u64 = 10
 const A_VIZINHO: u64 = 11
 const A_BORRA: u64 = 12
 const A_VISTA: u64 = 13
-const A_BRILHO: u64 = 15
+/// O que a água, o vidro e a lataria refletem no quadro seguinte: cor e, no alfa, a distância.
+pub const A_GUARDA: u64 = 15
+const A_BRILHO: u64 = 16
 /// Movimento e distância de cada ponto, ao lado de A_COR.
 const T_VAI: u64 = A_BRILHO + NIVEIS
 
@@ -191,7 +199,7 @@ pub fn Junta.nova() -> Junta needs { placa.Gl } {
     Junta {
         compoe: p, soma: Prog.novo([tela.clone()], [FS_SOMA]), ar: Prog.novo([tela.clone()], [DA_TELA, FS_AR]), raios: Prog.novo([tela.clone()], [DA_TELA, FS_RAIOS])
         ladrilho: Prog.novo([tela.clone()], [FS_LADRILHO]), vizinho: Prog.novo([tela.clone()], [FS_VIZINHO]), borra: Prog.novo([tela.clone()], [FS_BORRA])
-        desce: Prog.novo([tela.clone()], [FS_DESCE]), sobe: Prog.novo([tela.clone()], [FS_SOBE]), vista: Prog.novo([tela.clone()], [FS_VISTA])
+        desce: Prog.novo([tela.clone()], [FS_DESCE]), sobe: Prog.novo([tela.clone()], [FS_SOBE]), vista: Prog.novo([tela.clone()], [FS_VISTA]), guarda: Prog.novo([tela.clone()], [FS_GUARDA])
         fecho: Prog.novo([tela.clone()], ["#define JUNTA\n", FS_FINAL])
         cantos: Prog.novo([tela.clone()], [DA_TELA, FS_CANTOS]), reduz: Prog.novo([tela.clone()], [DA_TELA, FS_REDUZ]), alisa: Prog.novo([tela.clone()], [FS_ALISA]), espelho: Prog.novo([tela], [DA_TELA, FS_ESPELHO])
         w: 0, h: 0, tw: 0, th: 0, a_cena: 0, t_cena: 0, t_z: 0, a: [], t: [], vez: 0, viu: -1.0, i: 0, jx: 0.0, jy: 0.0, novo: true
@@ -201,7 +209,7 @@ pub fn Junta.nova() -> Junta needs { placa.Gl } {
 
 /// Lados do alvo `k`.
 priv fn Junta.lados(q: Junta, k: u64) -> (i32, i32) {
-    let (a, b, d): (i32, i32, i32) = if k <= A_LISO { (q.w, q.h, 2) } else if k <= A_AR_LISO { (q.w, q.h, 3) } else if k == A_RAIOS { (q.w, q.h, 4) } else if k == A_COR || k == T_VAI { (q.w, q.h, 1) } else if k == A_LADRILHO || k == A_VIZINHO { (q.w + 15, q.h + 15, 16) } else if k >= A_BRILHO { (q.tw, q.th, 2i32 << (k - A_BRILHO).to_i32()) } else if k == A_VISTA || k == A_VISTA + 1 { return (1, 1) } else { (q.tw, q.th, 1) }
+    let (a, b, d): (i32, i32, i32) = if k <= A_LISO { (q.w, q.h, 2) } else if k <= A_AR_LISO { (q.w, q.h, 3) } else if k == A_RAIOS { (q.w, q.h, 4) } else if k == A_COR || k == T_VAI { (q.w, q.h, 1) } else if k == A_LADRILHO || k == A_VIZINHO { (q.w + 15, q.h + 15, 16) } else if k == A_GUARDA { (q.tw, q.th, 2) } else if k >= A_BRILHO { (q.tw, q.th, 2i32 << (k - A_BRILHO).to_i32()) } else if k == A_VISTA || k == A_VISTA + 1 { return (1, 1) } else { (q.tw, q.th, 1) }
     (std.num.max(2, a / d), std.num.max(2, b / d))
 }
 
@@ -370,6 +378,12 @@ pub fn Junta.sorteio(q: Junta) -> (f32, f32) { (q.jx * 2.0, q.jy * 2.0) }
 
 /// Quanto a textura é lida mais nítida.
 pub fn Junta.nitidez(q: Junta) -> f32 { q.w.to_f32() / q.tw.to_f32() * 0.75 }
+/// O que os materiais lisos precisam para ler o quadro anterior: de onde veio cada lugar e os lados da imagem guardada, 0 sem ela.
+pub fn Junta.espelho_(q: Junta) -> ([f32; 16], f32, f32) {
+    let (a, b) = q.lados(A_GUARDA)
+    if q.novo || q.viu < 0.0 { (q.volta_, 0.0, 0.0) } else { (q.volta_, a.to_f32(), b.to_f32()) }
+}
+pub fn Junta.guardada(q: Junta) -> u32 { q.t[A_GUARDA] }
 pub fn Junta.quadro_(q: Junta) -> f32 { (q.i + 1).to_f32() }
 
 priv fn Junta.liga(q: Junta, k: u64, p: Prog, tab: [f32]) needs { placa.Gl } {
@@ -456,6 +470,10 @@ pub fn Junta.fecha(mut q: Junta, tab: [f32], nada: u32, sombra: u32, dirige: boo
     q.liga(para, q.soma, tab)
     placa.Gl.u4f(q.soma.ul, q.w.to_f32(), q.h.to_f32(), q.tw.to_f32(), q.th.to_f32())
     placa.Gl.u4f(q.soma.ut, q.jx, q.jy, if q.novo { 1.0 } else { 0.0 }, 0.0)
+    pinta_tela()
+    // guarda para o espelho do quadro seguinte
+    placa.Gl.liga_tex(0, placa.T2, q.t[para])
+    q.liga(A_GUARDA, q.guarda, tab)
     pinta_tela()
     // a vista se acostuma
     let dt = tab[3] - q.viu

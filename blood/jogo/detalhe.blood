@@ -8,11 +8,12 @@ const RENTE: u64 = 1
 const VULTO: u64 = 2
 pub const VIDRO: u64 = 3
 pub const PINTADO: u64 = 4
+const FIO_RUA: u64 = 5
 const MURO: u64 = 7
 const TELA: u64 = 8
 /// Móveis das lojas: somem de longe, como em game/js/centro.js, e não fazem sombra.
 const LOJA: u64 = 9
-const ATE: [f32; 10] = [1500.0, 75.0, 1500.0, 160.0, 420.0, 160.0, 90.0, 500.0, 420.0, 80.0]
+const ATE: [f32; 10] = [1500.0, 75.0, 1500.0, 160.0, 420.0, 230.0, 90.0, 500.0, 420.0, 80.0]
 const TROCA: f32 = 60.0
 
 @derive(Copy)
@@ -25,8 +26,8 @@ pub fn Bloco3d.aparece(b: Bloco3d, d: f32) -> bool {
     if b.tipo == RENTE { d < TROCA } else if b.tipo == VULTO { d >= TROCA } else { d < ATE[b.tipo] }
 }
 
-/// Vidro e alambrado deixam ver o que está atrás e vão depois de tudo.
-pub fn Bloco3d.vaza(b: Bloco3d) -> bool { b.tipo == VIDRO || b.tipo == TELA }
+/// Vidro, alambrado e fio deixam ver o que está atrás e vão depois de tudo.
+pub fn Bloco3d.vaza(b: Bloco3d) -> bool { b.tipo == VIDRO || b.tipo == TELA || b.tipo == FIO_RUA }
 
 /// Na sombra de perto entra a malha fina; nas outras, a simples. Pintura, fio e vidro não fazem sombra.
 pub fn Bloco3d.em_sombra(b: Bloco3d, faixa: u64) -> bool { b.tipo == SEMPRE || b.tipo == MURO || b.tipo == (if faixa == 0 { RENTE } else { VULTO }) }

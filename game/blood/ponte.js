@@ -1,6 +1,7 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
-import { liga as ligaSom } from './som.js?v=e2aa30af1e7d';
+import { liga as ligaSom } from './som.js?v=f3b3825474c1';
+import { Ritmo } from '../js/ritmo.js';
 import { ligaMapa } from './mapa.js?v=ba613ef06a89';
 import { ligaSala } from './sala.js?v=05d73eb3d8e3';
 import { compressorDe } from './aperta.js?v=c8a25cd9d5a5';
@@ -18,7 +19,7 @@ const u8 = (p, n) => new Uint8Array(e.memory.buffer, p >>> 0, n >>> 0), u32 = (p
 const fila = []; let tarefas = 0; // o que chega da rede espera o quadro terminar: o WebAssembly nunca é chamado no meio de uma chamada dele
 const entrega = (id, b) => fila.push(() => { const p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_chegou(jogo, id, p, b.length); e.blood_free(p, b.length); });
 // somas do jogo.wasm, do detalhe.bin, do pecinhas.bin e do nave.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
-const VERSAO = 'd1e279f40133', DETALHE = '10d5ec086bfb', MIUDOS = '3e5d3189da1e', NAVE = 'c70ba99e891b';
+const VERSAO = '7afbbd8f2532', DETALHE = '10d5ec086bfb', MIUDOS = '3e5d3189da1e', NAVE = 'c70ba99e891b';
 const busca = u => fetch(u === 'detalhe.bin' ? u + '?v=' + DETALHE : u === 'pecinhas.bin' ? u + '?v=' + MIUDOS : u === 'nave.bin' ? u + '?v=' + NAVE : u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r; });
 const abre = b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 // foto aberta ocupa 4 bytes por ponto: três por vez, e a próxima só abre depois que uma destas subiu para a placa
@@ -72,9 +73,10 @@ addEventListener('mouseup', v => { if (v.button === 0) tecla('Fogo', 0); if (v.b
 addEventListener('mousemove', v => { if (document.pointerLockElement === tela) fila.push(() => e.jogo_olha(jogo, v.movementX * .0021, v.movementY * .0021)); });
 addEventListener('wheel', v => fila.push(() => e.jogo_aproxima(jogo, Math.sign(v.deltaY) * .1)), { passive: true });
 const D = {}; // metade esquerda anda, metade direita olha
-tela.addEventListener('touchstart', v => { v.preventDefault(); document.body.classList.add('dedo'); for (const t of v.changedTouches) D[t.identifier] = { x: t.clientX, y: t.clientY, a: t.clientX < innerWidth / 2 }; }, { passive: false });
-tela.addEventListener('touchmove', v => { v.preventDefault(); for (const t of v.changedTouches) { const d = D[t.identifier]; if (!d) continue; const x = t.clientX - d.x, y = t.clientY - d.y; if (d.a) { const l = Math.max(1, Math.hypot(x, y) / 60); fila.push(() => e.jogo_anda(jogo, x / 60 / l, -y / 60 / l)); } else { d.x = t.clientX; d.y = t.clientY; fila.push(() => e.jogo_olha(jogo, x * .006, y * .006)); } } }, { passive: false });
-for (const n of ['touchend', 'touchcancel']) tela.addEventListener(n, v => { for (const t of v.changedTouches) { if (D[t.identifier]?.a) fila.push(() => e.jogo_anda(jogo, 0, 0)); delete D[t.identifier]; } });
+const st = document.getElementById('st'), mostraSt = (d, x = 0, y = 0) => { st.classList.toggle('on', !!d); if (d) { st.style.left = d.x + 'px'; st.style.top = d.y + 'px'; } else st.style.left = st.style.top = ''; st.firstChild.style.transform = `translate(${x}px,${y}px)`; };
+tela.addEventListener('touchstart', v => { v.preventDefault(); document.body.classList.add('dedo'); for (const t of v.changedTouches) D[t.identifier] = { x: t.clientX, y: t.clientY, a: t.clientX < innerWidth / 2 && !Object.values(D).some(d => d.a) }, D[t.identifier].a && mostraSt(D[t.identifier]); }, { passive: false });
+tela.addEventListener('touchmove', v => { v.preventDefault(); for (const t of v.changedTouches) { const d = D[t.identifier]; if (!d) continue; const x = t.clientX - d.x, y = t.clientY - d.y; if (d.a) { const l = Math.max(1, Math.hypot(x, y) / 60); fila.push(() => e.jogo_anda(jogo, x / 60 / l, -y / 60 / l)); mostraSt(d, x / l, y / l); } else { d.x = t.clientX; d.y = t.clientY; fila.push(() => e.jogo_olha(jogo, x * .006, y * .006)); } } }, { passive: false });
+for (const n of ['touchend', 'touchcancel']) tela.addEventListener(n, v => { for (const t of v.changedTouches) { if (D[t.identifier]?.a) { fila.push(() => e.jogo_anda(jogo, 0, 0)); mostraSt(); } delete D[t.identifier]; } });
 for (const b of document.querySelectorAll('button[data-k]')) { b.addEventListener('pointerdown', v => { v.preventDefault(); tecla(b.dataset.k, 1); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => tecla(b.dataset.k, 0)); }
 // ---- mapa ----
 mapa = ligaMapa({ solta: () => Object.keys(T).forEach(k => tecla(k, 0)), marca: (x, z) => fila.push(() => e.jogo_destino(jogo, x ?? 0, z ?? 0, x === undefined ? 0 : 1)), onde: () => { const n = k => e.jogo_numero(jogo, k), amigos = []; if (n(31)) for (let i = 0; i < n(18); i++) if (e.jogo_alguem(jogo, i, 5) === 6) amigos.push([e.jogo_alguem(jogo, i, 0), e.jogo_alguem(jogo, i, 1), e.jogo_alguem(jogo, i, 9)]); return { x: n(3), z: n(4), yaw: n(32), amigos }; } });
@@ -82,17 +84,19 @@ mapa = ligaMapa({ solta: () => Object.keys(T).forEach(k => tecla(k, 0)), marca: 
 const letras = new TextEncoder(), recado = s => fila.push(() => { const b = letras.encode(s), p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_recado(jogo, p, b.length); e.blood_free(p, b.length); });
 const abreSala = () => ligaSala({ recebe: recado, entra: av => fila.push(() => e.jogo_sala(jogo, 1, av, crypto.getRandomValues(new Uint32Array(1))[0])), sai: () => fila.push(() => e.jogo_sala(jogo, 0, 0, 0)), linha: ms => fila.push(() => e.jogo_linha(jogo, ms)), lugar: () => ({ x: e.jogo_numero(jogo, 3), z: e.jogo_numero(jogo, 4), hora: e.jogo_numero(jogo, 29), chuva: e.jogo_numero(jogo, 30) }) }).then(s => sala = s, x => console.warn('sem sala', x));
 // ---- quadros ----
-const comSom = !qs.has('mudo') && (!qs.has('teste') || qs.has('som')), escala = +(qs.get('escala') || 1), mede = qs.has('fps') || qs.has('teste'); let antes = performance.now(), soma = 0, conta = 0, custo = 0, morreu = 0;
+const comSom = !qs.has('mudo') && (!qs.has('teste') || qs.has('som')), ritmo = matchMedia('(pointer:coarse)').matches && !qs.has('escala') ? new Ritmo() : null, mede = qs.has('fps') || qs.has('teste'); let medida = null, escala = ritmo ? .75 : +(qs.get('escala') || 1), antes = performance.now(), soma = 0, conta = 0, custo = 0, morreu = 0;
+ritmo?.zera(escala); // no celular a resolução começa em três quartos e procura sozinha onde fica em 60 quadros
 const cercas = []; let esperou = 0; // no máximo 3 quadros esperando a placa: sem isso eles se acumulam e a imagem para até a fila andar
 function cheia() { while (cercas.length && gl.getSyncParameter(cercas[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(cercas.shift()); if (cercas.length < 3 || ++esperou > 120) { if (esperou > 120) { for (const c of cercas.splice(0)) gl.deleteSync(c); } esperou = 0; return false; } return true; }
 const esvazia = () => { for (const f of fila.splice(0)) f(); };
 function quadro(dt) {
-  const r = Math.min(devicePixelRatio, 2) * escala, W = Math.max(1, Math.round(innerWidth * r)), H = Math.max(1, Math.round(innerHeight * r)); if (tela.width !== W || tela.height !== H) { tela.width = W; tela.height = H; }
+  const r = Math.min(devicePixelRatio, 2) * escala, W = Math.max(1, Math.round(innerWidth * r)), H = Math.max(1, Math.round(innerHeight * r)); if (tela.width !== W || tela.height !== H) { tela.width = W; tela.height = H; e.jogo_borda(jogo, parseFloat(getComputedStyle(document.getElementById('mb')).marginLeft) * r || 0); }
   const t = performance.now(); try { esvazia(); e.jogo_passo(jogo, dt, W, H); if (som) try { som.toca(dt); } catch (x) { console.warn('som desligado', x); som = null; } } catch (x) { morreu = 1; diga(0, 'O jogo parou por um defeito. Recarrega a página.'); const p = e.__blood_last_trap_ptr?.() >>> 0; if (p) { const v = new DataView(e.memory.buffer), q = v.getUint32(p + 8, true), n = v.getInt32(p + 12, true); console.error('parou em', n > 0 && n < 500 ? str(q, n) : q, 'tipo', v.getInt32(p, true), 'expr', v.getInt32(p + 4, true)); } throw x; } custo += performance.now() - t; if (!window.READY && e.jogo_numero(jogo, 0) === 1) { window.READY = true; abreSala(); if (comSom) ligaSom(e, jogo).then(s => som = s, x => console.warn('sem som', x)); }
 }
 function gira(t) {
-  requestAnimationFrame(gira); if (window.PARADO || morreu || cheia()) return; const dt = (t - antes) / 1000; antes = t; quadro(Math.max(0, dt)); cercas.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); soma += dt; conta++;
+  requestAnimationFrame(gira); if (window.PARADO || morreu || cheia()) return; const dt = (t - antes) / 1000; antes = t; const c0 = custo; quadro(Math.max(0, dt)); const js = custo - c0; if (window.READY && dt < 1 && ritmo?.quadro(dt, js / 1000, .6)) escala = ritmo.escala; medida?.(dt * 1000, js); cercas.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); soma += dt; conta++;
   if (soma > .5) { if (mede) diga(4, `${Math.round(conta / soma)} fps · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, 1)} desenhos · ${(e.jogo_numero(jogo, 2) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = 0; }
 }
+if (qs.has('medir')) import('./medir.js?v=2d997aa31635').then(m => m.mede({ e, jogo, tela, gl, versao: VERSAO, celular, compressor: !!compressor, ouve: f => medida = f, faz: f => fila.push(f) }));
 if (qs.has('teste')) window.PARADO = 1, window.T = { e, gl, quadro, get jogo() { return jogo; }, n: k => e.jogo_numero(jogo, k) };
 requestAnimationFrame(gira);

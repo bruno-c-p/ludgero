@@ -138,7 +138,7 @@ pub fn Jogo.carta_na_tela(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.P
     placa.Gl.mistura(0x0302, 0x0303)
     j.manda(p)
     // onde fica na tela, em pontos
-    placa.Gl.u4f(p.uj, beira, if dedo { h.to_f32() - beira - alto } else { beira }, largo, alto)
+    placa.Gl.u4f(p.uj, beira + j.borda, if dedo { h.to_f32() - beira - alto } else { beira }, largo, alto)
     // centro na carta, metros por ponto e giro
     placa.Gl.u4f(p.ut, x - X0 - j.carta.x[k].to_f32(), z - Z0 - j.carta.z[k].to_f32(), 250.0f32 / alto / j.carta.zoom, j.e.yaw)
     // o Fusca do jogador e para onde ele mesmo olha

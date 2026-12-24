@@ -3,7 +3,7 @@
 import numpy as np,struct,json,sys,io,base64,gzip,subprocess,tempfile,os
 from pathlib import Path
 from PIL import Image,ImageDraw
-from scipy.ndimage import distance_transform_edt,gaussian_filter,binary_opening
+from scipy.ndimage import distance_transform_edt,gaussian_filter,binary_opening,binary_dilation,binary_fill_holes,grey_opening
 AQUI=Path(__file__).resolve().parent; SRC=Path(sys.argv[1] if len(sys.argv)>1 else '/tmp/work/mat/gente'); OUT=AQUI.parent/'game/gente'; OUT.mkdir(exist_ok=True)
 NS=['Female_Adult_01','Female_Adult_02','Female_Adult_05','Female_Adult_08','Female_Adult_13','Female_Adult_17','Male_Adult_01','Male_Adult_02','Male_Adult_03','Male_Adult_08','Male_Adult_11','Male_Adult_13','Male_Adult_14','Male_Adult_16','Male_Adult_20']
 # onde pode haver pele no corpo: m mão, b antebraço, p perna, t peito e gola, e pé
@@ -22,6 +22,12 @@ def qmat(q): return np.stack([qrot(q,np.broadcast_to(e,q.shape[:-1]+(3,))) for e
 def slerp(a,b,t):
   d=(a*b).sum(-1,keepdims=True);b=np.where(d<0,-b,b);d=np.abs(d).clip(0,1);h=np.arccos(d);s=np.sin(h);t=np.asarray(t,float);t=t[...,None] if t.ndim else t
   r=np.where(s<1e-5,a+(b-a)*t,(np.sin((1-t)*h)*a+np.sin(t*h)*b)/np.where(s<1e-5,1,s)); return r/np.linalg.norm(r,axis=-1,keepdims=True)
+# o moletom do Male_Adult_16 tem um desenho no peito que aparece como mancha quando a camisa troca de cor: acha o desenho, enche com a cor do pano em volta e devolve a trama
+def semEstampa(im):
+  a=np.asarray(im.convert('RGB')).astype(float).copy(); J=np.s_[500:800,410:620]; c=a[J].copy(); g=c.mean(-1); m=gaussian_filter(g-gaussian_filter(grey_opening(gaussian_filter(g,1),41),14),1.5)>9; d=np.zeros_like(m); d[31:242,21:190]=1; m=binary_fill_holes(binary_dilation(m&d,iterations=5)); w=(~m).astype(float); o=np.zeros_like(c)
+  borra=lambda x,s: np.dstack([gaussian_filter(x[...,k],s) for k in range(3)])
+  for s in(24,10,5): ww=gaussian_filter(w,s); q=borra(c*w[...,None],s)/np.maximum(ww,1e-6)[...,None]; t=np.clip(ww*6,0,1)[...,None]; o=q if s==24 else o*(1-t)+q*t
+  o+=gaussian_filter(np.random.default_rng(1).normal(size=m.shape),.8)[...,None]*(c-borra(c,4))[~m].std(0)*2.2; k=gaussian_filter(m.astype(float),2)[...,None]; a[J]=c*(1-k)+o*k; return Image.fromarray(a.round().clip(0,255).astype('u1'))
 blob=bytearray()
 def put(a,t):
   while len(blob)%4: blob.append(0)
@@ -140,6 +146,7 @@ def avatar(k,nome,R):
     alt[kc]=round(float(np.percentile(y,30)),4)
   print(' ',nome,len(P),[len(l)//3 for l in L3],'quadril',T[0].round(3),'sola',alt)
   E=[[round(float(x),5) for x in t] for t in T]; d=dict(nome=nome,s=s,n=len(P),t=[len(l) for l in L3],T=E,Q=put(Q,'<f4'),p=planos(np.round(P*16000)),nr=planos(np.round(N*127)),uv=planos(np.round(u*32767)),si=planos(si),sw=planos(sw),tp=planos(tp[:,None]),ix=[planos(l[:,None]) for l in L3],med=med[:2],cab=med[2],sola=alt)
+  if NS[k]=='Male_Adult_16': at=semEstampa(at)
   A=np.dstack([np.asarray(at),al]); Image.fromarray(A,'RGBA').save(OUT/f'{k:02d}.webp',quality=90,alpha_quality=92,method=6,exact=True)
   # conferência do sentido do verde: numa normal OpenGL d(nx)/dy(imagem) = -d(ny)/dx
   a,b=[gaussian_filter(nr[:1024,:,q].astype(float),1) for q in(0,1)]; cc=np.corrcoef(np.gradient(a,axis=0)[cobC],np.gradient(b,axis=1)[cobC])[0,1]; print('   normal',"OpenGL" if cc<0 else "DirectX",round(cc,3))

@@ -4,6 +4,7 @@
 
 **Nome**
 - O jogo agora se chama só **Ludgero**, com letreiro, capa e ícones novos. O O do letreiro é o único semáforo da cidade.
+- Quem abrir o endereço antigo cai no novo com as opções, o som, a pessoa e o apelido que já tinha, e na mesma sala.
 
 **Visual**
 - Borrão de movimento de verdade, sombra de contato debaixo de pneu e sapato, reflexo do que está na tela em vidro, lataria, água e rua molhada, feixe de sol no ar e vista que se acostuma ao claro e ao escuro. `?sem=contato,reflexo,ar,borrao,olho` desliga cada um.

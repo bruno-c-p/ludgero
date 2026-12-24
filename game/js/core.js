@@ -103,8 +103,9 @@ reflectedLight.directDiffuse+=E_*BRDF_Lambert(material.diffuseColor);
 #elif !defined(INTEIRA_)
 if(fosco_) reflectedLight.directDiffuse+=E_*(material.diffuseContribution*.303+.007);
 else {
+B0_=min(B0_,vec3(5.)); B1_=min(B1_,vec3(5.)); // farol de frente no asfalto molhado não estoura em branco
 #ifdef ESP_N
-float ta_=1.-gEs_*.9; vec3 T_=min(B0_,vec3(5.)); B0_=T_*ta_; B1_=min(B1_,vec3(5.))*ta_; // o reflexo do poste some quando o raio refletido bate num carro ou num muro
+float ta_=1.-gEs_*.9; B0_*=ta_; B1_*=ta_; // o reflexo do poste some quando o raio refletido bate num carro ou num muro
 #endif
  reflectedLight.directSpecular+=(B0_*material.specularColorBlended+B1_*material.specularF90)*material.multiScatteringCompensation;
  reflectedLight.directDiffuse+=BRDF_Lambert(material.diffuseContribution)*(E_-(E_-Ef_)*material.specularColor-Ef_*material.specularF90); }
@@ -135,7 +136,7 @@ wp_=instanceMatrix*wp_;
 vWP=(modelMatrix*wp_).xyz;
 ` + (o.vw ? o.vw + '\nvec4 mvPosition=viewMatrix*vec4(vWP,1.);gl_Position=projectionMatrix*mvPosition;' : '#include <project_vertex>'));
     if (o.vw) s.vertexShader = s.vertexShader.replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(vWP,1.);');
-    const esp = luz.junta && FX.reflexo && !o.semEsp; // semEsp: o que nunca é liso não carrega o reflexo no programa
+    const fosco = m.roughness >= .75 && !o.fr && !m.roughnessMap && !m.clearcoat, esp = luz.junta && FX.reflexo && !o.semEsp && !fosco; // semEsp: o que nunca é liso não carrega o reflexo no programa
     s.fragmentShader = (luz.leve ? '#define LEVE\n' : '') + s.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS + glsl() + (luz.junta ? 'float sol_=0.;\n' + (!esp ? '' : '#define ESP_N 16\n#define ESP_K 1.42\n' + ESP_PARS + '\nfloat gEs_=0.; vec3 gPo_=vec3(0.);\n') : '') + (o.fp || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fc || ''))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.fr || ''))

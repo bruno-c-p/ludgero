@@ -141,6 +141,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
     placa.Gl.dados_f(placa.VBO, j.bosque.copias, placa.MUDA)
     j.det.escolhe(pl, x, z)
     pose(mut j, limita(c.sol[1] * 1.6, 0.0, 1.0) * (1.0f32 - c.noite))
+    separa_pombos(mut j, x, y, z, c.noite)
     sombras(mut j, c, x, y, z, f)
     // cena
     placa.Gl.liga_alvo(placa.ALVO, j.p.a_ms)
@@ -178,6 +179,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
     arvores(mut j, false, 0)
     mato(mut j, false, 0)
     povo(mut j, 3)
+    pombos(mut j, false)
     // a rua antes do terreno: a placa não pinta o mato que ficou escondido embaixo dela
     pisos(mut j, pl, x, z, 0, COURO_RIO)
     j.piso.mapas()
@@ -380,6 +382,7 @@ priv fn sombras(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) needs 
             placa.Gl.um4(j.p.sombra_mato.ul, m)
             mato(mut j, true, k)
             if k < 2 { povo(mut j, k) }
+            if k == 0 { pombos(mut j, true) }
         }
         for i in 0..16u64 { j.tabela[40 + k * 16 + i] = j.sombras[k][i] }
     }

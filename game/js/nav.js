@@ -1,5 +1,5 @@
 // Grafo de ruas: rotas, GPS e motoristas.
-import { clamp, wrapA } from './core.js';
+import { clamp, wrapA } from './core.js'; import { mira } from './equilibrio.js';
 import { W, along, nearestRoad } from './world.js';
 // distância do eixo ao meio da faixa; com vaga na rua, o carro anda mais perto do eixo para não raspar nos parados
 export const faixa = r => r.cant ? .3 : r.pin?.[5] ? Math.max(.9, (r.w / 2 - 1.55) / 2) : r.w > 4.6 ? r.w * .25 : .4;
@@ -28,8 +28,8 @@ export class Path {
   }
 }
 export function drive(v, tx, tz, spd, dt, agg = 0) {
-  const a = wrapA(Math.atan2(tx - v.x, tz - v.z) - v.yaw), vf = v.vf; if (v.rev > 0) { v.rev -= dt; v.th = -1; v.steer = clamp(-a, -.55, .55); v.hb = 0; return; }
-  const ms = Math.abs(vf) > 18 ? .22 : .6; const st = clamp(a * 1.25, -ms, ms); v.steer += clamp(st - v.steer, -dt * 4, dt * 4); const s = spd * (1 - Math.min(.72, Math.abs(a) * .62)); v.hb = agg && Math.abs(a) > 1.1 && vf > 10 ? 1 : 0; v.th = vf < s - .5 ? (agg ? 1 : .62) : vf > s + 1.5 ? (vf > s + 5 || s < .5 ? -1 : -.45) : s < .3 ? (Math.abs(vf) > .3 ? -.6 : 0) : .1; if (spd > 2 && Math.abs(vf) < .6) { v.stk = (v.stk || 0) + dt; if (v.stk > 1.6) { v.rev = 1.3; v.stk = 0; } } else v.stk = 0;
+  const a = wrapA(Math.atan2(tx - v.x, tz - v.z) - v.yaw), vf = v.vf; if (v.rev > 0) { v.rev -= dt; v.th = -1; v[v.moto ? 'pede' : 'steer'] = clamp(-a, -.55, .55); v.hb = 0; return; }
+  const ms = Math.abs(vf) > 18 ? .22 : .6; const st = clamp(a * 1.25, -ms, ms); if (v.moto) mira(v, a, Math.hypot(tx - v.x, tz - v.z), dt); else v.steer += clamp(st - v.steer, -dt * 4, dt * 4); const s = spd * (1 - Math.min(.72, Math.abs(a) * .62)); v.hb = agg && Math.abs(a) > 1.1 && vf > 10 ? 1 : 0; v.th = vf < s - .5 ? (agg ? 1 : .62) : vf > s + 1.5 ? (vf > s + 5 || s < .5 ? -1 : -.45) : s < .3 ? (Math.abs(vf) > .3 ? -.6 : 0) : .1; if (spd > 2 && Math.abs(vf) < .6) { v.stk = (v.stk || 0) + dt; if (v.stk > 1.6) { v.rev = 1.3; v.stk = 0; } } else v.stk = 0;
 }
 export function follow(v, pts, spd, dt, agg) { // segue polilinha
   v.pi ||= 0; while (v.pi < pts.length - 1 && Math.hypot(pts[v.pi][0] - v.x, pts[v.pi][1] - v.z) < 7 + Math.abs(v.vf) * .45) v.pi++; const p = pts[v.pi], q = pts[Math.min(pts.length - 1, v.pi + 4)], o = pts[Math.max(0, v.pi - 1)]; const c = Math.abs(wrapA(Math.atan2(q[0] - p[0], q[1] - p[1]) - Math.atan2(p[0] - o[0], p[1] - o[1]))) || 0; drive(v, p[0], p[1], spd * (1 - Math.min(.65, c * .55)), dt, agg); return v.pi >= pts.length - 1;

@@ -3,7 +3,7 @@ import { THREE, U, clamp, lerp, sstep, wrapA, pick, std, hook, Geo, hex, gunzip,
 const V3 = THREE.Vector3, D = { av: [], cl: {} }; let vacaG, NB = 0; const TESTE = new URLSearchParams(location.search).has('test');
 // nomes antigos dos ossos -> osso Bip01 equivalente
 const NOME = { hips: 'Pelvis', spine: 'Spine', chest: 'Spine2', neck: 'Neck', head: 'Head', clavL: 'L Clavicle', armL: 'L UpperArm', foreL: 'L Forearm', handL: 'L Hand', clavR: 'R Clavicle', armR: 'R UpperArm', foreR: 'R Forearm', handR: 'R Hand', legL: 'L Thigh', shinL: 'L Calf', footL: 'L Foot', toeL: 'L Toe0', legR: 'R Thigh', shinR: 'R Calf', footR: 'R Foot', toeR: 'R Toe0' };
-export const BONES = {}; const I = {};
+export const BONES = {}, pais = () => D.pai; const I = {};
 
 // ---------- quatérnios em vetor corrido (x,y,z,w a cada 4) ----------
 function qmul(o, i, a, j, b, k) { const x = a[j], y = a[j + 1], z = a[j + 2], w = a[j + 3], X = b[k], Y = b[k + 1], Z = b[k + 2], W = b[k + 3]; o[i] = w * X + x * W + y * Z - z * Y; o[i + 1] = w * Y - x * Z + y * W + z * X; o[i + 2] = w * Z + x * Y - y * X + z * W; o[i + 3] = w * W - x * X - y * Y - z * Z; }
@@ -326,7 +326,7 @@ export class Human {
   // em cima de moto ou bicicleta: alvos vindos de montaria.js, já no espaço do boneco
   montada(k, dt, novo) {
     const A = this.A, o = this.o, e = 1 / (this.look.s || 1), q = this.b, r = this.rb, X = new V3(), Y = new V3(), Z = new V3(); o.mt = k; this.codigo('moto', dt, novo); converte(this.a, A, q, r); for (let i = 0; i < 3; i++) r[i] = k.q[i] * e;
-    for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, f = k.f[i], p = k.p[i], dh = A.L.h - A.L.hb, c = Math.cos(f), n = S(f), fora = i && k.s < 1 ? S(Math.PI * k.s) : 0; X.set(p.x * e, p.y * e + dh * c + A.L.t * n, p.z * e + dh * n - A.L.t * c); alcanca(A, q, r, M.pe[i], X, Y.set(s * (.22 + fora * .9), .25, 1), 0); }
+    for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, f = k.f[i], p = k.p[i], dh = A.L.h - A.L.hb, c = Math.cos(f), n = S(f), fora = i && k.s < 1 ? S(Math.PI * k.s) : 0; X.set(p.x * e, p.y * e + dh * c + A.L.t * n, p.z * e + dh * n - A.L.t * c); alcanca(A, q, r, M.pe[i], X, Y.set(s * (.22 + fora * .9 + (k.abre?.[i] || 0)), .25, 1), 0); }
     for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, m = M['ombro' + (i ? 'R' : 'L')].slice(1, 4); X.copy(k.m[i]).multiplyScalar(e); junta(A, q, r, m[0], Z, Q0); Z.sub(X).normalize(); X.addScaledVector(Z, .075); X.y += .012; if (k.n) { X.z -= .03; X.x += s * .03; } alcanca(A, q, r, m, X, Y.set(s * (k.n ? .8 : .55), -1, -.25), 1); }
   }
   apoia() { const X = new V3(), Y = new V3(); for (let i = 0; i < 2; i++) { const m = this.o.maos[i]; if (m[0] < .01) continue; const o = M['ombro' + (i ? 'R' : 'L')].slice(1, 4); junta(this.A, this.b, this.rb, o[2], X, Q0); X.lerp(Y.set(m[1], m[2], m[3]), m[0]); alcanca(this.A, this.b, this.rb, o, X, Y.set(i ? -1 : 1, .5, -.4), 1); } } // mão no chão ao cair e ao levantar
@@ -342,6 +342,7 @@ export class Human {
   rebase() { const g = this.g, s = g.scale.x, iq = g.quaternion.clone().invert(), d = this.gq.clone().premultiply(iq), v = new V3(); for (const [q, r] of [[this.q, this.r], [this.s0, this.rs]]) { v.fromArray(r).multiplyScalar(s).applyQuaternion(this.gq).add(this.gp).sub(g.position).applyQuaternion(iq).multiplyScalar(1 / s).toArray(r); Q4.fromArray(q, 0).premultiply(d).toArray(q, 0); } }
   parte(L, w = 1) { for (const l of L) for (const i of l) mistura(this.b, this.b, ti, w, i * 4); } // cola em b uma parte do corpo que está em ti
   update(dt, st, speed = 0, p = {}) {
+    if (this.mole) { this.time += dt; return; } // caído: quem move é a física (queda.js)
     this.time += dt; const o = this.o, A = this.A, W = this.peso; let v = speed / (this.look.s || 1); W.mede(dt); const perto = this.pesa = (this.jog || this.dist < 22) && dt < .09; o.time = this.time; o.steer = p.steer; o.giro = p.giro; o.vn = p.vn; o.pitch = p.pitch; o.carry = 0;
     if (st === 'idle' && !perto && Math.abs(W.giro) > .7) { st = 'walk'; v = .30 + Math.min(6, Math.abs(W.giro)) * .09; } // de longe, vira pisando; de perto quem cuida é passo.js
     if (st === 'idle' && !this.jog && this.acena && !p.ik && this.dist < 3.4 && this.ac === undefined) this.ac = this.clip('oi').dur - .4; if (this.ac > 0) { this.ac -= dt; if (st === 'idle') st = 'oi'; } else if (this.dist > 14) this.ac = undefined;
@@ -380,6 +381,7 @@ export class Human {
     if (this.oc) this.oc.visible = this.nv < 2; if (p.assento !== undefined || p.ik) this.papel(p);
     this.passo();
   }
+  deFisica(fecha, dt) { if (this.nv < 2) this.rosto(dt, 'down'); if (fecha && this.nv < 2) { const b = this.b; this.b = this.qf; for (const n of PALP) this.curva(I[n], PISCA); this.b = b; } this.passo(); } // a pose já está em qf e rf; fecha: olhos fechados
   // expressão: cada um tem o seu jeito em repouso; por cima vêm o que está fazendo, a fala e uma mudança pequena de tempos em tempos
   rosto(dt, st) {
     const E = this.mat.userData.u.uEx.value, f = n => (this.k * n + n * .37) % 1, t = this.time, c = st === 'idle' || st === 'chat' ? this.c : st; let s = Math.max(0, f(3.7) * .8 - .30), e = f(5.3) * .30, b = Math.max(0, f(7.9) * .85 - .45), v = 0;

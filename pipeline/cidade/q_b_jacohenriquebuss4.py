@@ -27,7 +27,6 @@ def frente_av(p): # vagas em diagonal, tela verde, entrada coberta, bandeiras e 
     with p.em(mv(0, 0, -4.35)): telav(p, .2, 41.4); telav(p, 50.6, L)
     coberto(p, 43.8, 48.2, -5.1, -.1); [bandeira(p, 51.6 + i * 1.75, -5.3, i) for i in range(4)]; [planta(p, 'vasobuxo', x, -5.1, 1.) for x in (42.4, 49.6)]
     x = 34.6; p.mat('reboco', 0xc9b48c, 5); p.cx(x, x + 1.8, -.4, 2.5, -6.3, -4.6, 0, 'b'); p.mat('concreto', 0xb9b4a8); p.cx(x - .2, x + 2, 2.5, 2.65, -6.4, -4.4); solido(p, x, x + 1.8, -6.3, -4.6, -1, 2.6); p.mat('vidro', 0xffffff, 41.5, 1.2, .9); qd(p, x + .3, x + 1.5, 1.1, 2., -4.58)
-    [carro(p, x, -2.3, 1.29, c) for x, c in ((5.6, 0xb9bcbd), (17, 0x8c2f2b), (22.6, 0x3a3f46), (56.9, 0xe0e0dc), (69.2, 0x5b6f86))]
     [planta(p, t, x, -5.4, s, 1) for t, x, s in (('ligustro', 9, .5), ('extremosa', 24, .5), ('ligustro', 63, .5), ('extremosa', 79, .5))]; [moita(p, x, -5.5, .9, None, i) for i, x in enumerate((3, 14, 19, 30, 60, 68, 74, 84))]
 def frente_jh(p): # tela e portão verdes; passarela até a porta do bloco alto, com bancos e vasos
     L = p.L; m = 37.1; piso(p, 0, L, -6.2, 0, 'grama', 0x8b9a5e, .1, passo=7); piso(p, m - 1.7, m + 1.7, -6.2, .02, 'concreto', 0xaaa69b, .15); telav(p, 0, m - 1.7); telav(p, m + 1.7, L)

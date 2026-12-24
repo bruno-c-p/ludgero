@@ -1,6 +1,6 @@
 # Peças dos lugares de destaque da Joinville, da Felipe Schlickmann e da Duque de Caxias: usadas nos q_b_*.py dessas ruas junto com bairro.py
 from bairro_pecas import *
-from bairro_destaque import no_mapa, no_chao, nave, carro
+from bairro_destaque import no_mapa, no_chao, nave
 from casas import tapete, planta, solido, quatro_aguas, duas_aguas, laje
 PT, CC, GX = 0x23262a, 0xb4b7b8, 0x3a3d40
 def nome(p, s, x, y, h, z, c, larg):
@@ -42,8 +42,8 @@ def oliveira(p): # três pisos: lojas de vidro na pastilha rosada, sacadas corri
     p.mat('liso', 0xe6e5e0); p.cx(1.0, 10.1, 3.12, 3.82, 1.0, 1.14, 0, 't'); p.cx(m + 2.6, m + 8.2, 3.12, 3.82, 1.0, 1.14, 0, 't'); nome(p, 'Oliveira', 2.85, 3.3, .38, 1.14, 0x1d1f21, 2.9); nome(p, 'Móveis & Estofados', 7.2, 3.32, .3, 1.14, 0x2f6b45, 5.2); nome(p, 'ODONTOLOGIA', m + 5.4, 3.33, .28, 1.14, 0x2f6b45, 4.4)
     solido(p, 0, L, -D, 0, -1.2, H)
 def oliveirapiso(p): tapete(p, 0, p.L, -p.D, 0, 'ladrilho', 0xcdcbc4, .05, 3)
-def vagas(p): # chão de vagas ao lado do prédio, dois carros
-    L = p.L; tapete(p, .2, L, -11, 0, 'ladrilho', 0x99958c, .15, 4); p.mat('liso', 0xd9d8d0); [tapete(p, x - .05, x + .05, -9.6, -4.6, 'liso', 0xd2d1c9, .165, 5) for x in np.linspace(1.4, L - .6, 4)]; carro(p, 2.7, -7.2, math.pi / 2, 0xb9bcbd)
+def vagas(p): # chão de vagas ao lado do prédio
+    L = p.L; tapete(p, .2, L, -11, 0, 'ladrilho', 0x99958c, .15, 4); p.mat('liso', 0xd9d8d0); [tapete(p, x - .05, x + .05, -9.6, -4.6, 'liso', 0xd2d1c9, .165, 5) for x in np.linspace(1.4, L - .6, 4)]
 def odonto(p): # dois pisos: loja de vidro à esquerda, clínica de moldura vermelha, sacada de vidro na largura toda
     L, D = p.L, p.D; c = 0xc4c6c5; h1, H = 3.4, 6.9; rp = 0x85888a; vm = 0xa8332e; F = [dict(k='W', x=.7, y=.05, w=4.4, h=2.7, c=GX), dict(k='W', x=7.2, y=.05, w=5.2, h=2.45, c=GX)]
     U = [dict(k=k, x=x, y=h1 + .1, w=2.0, h=2.2, c=GX) for x, k in ((1.2, 'X'), (4.6, 'X'), (9.6, 'X'), (12.4, 'X'))]; J_ = lambda n: [v for y in (1.2, h1 + 1.2) for v in jan(D, n, y, 1.4, 1.1)]
@@ -210,14 +210,14 @@ def moto(p, x, z, c): # moto parada, de poucos traços
         for a in (-.62, .62): p.mat('borracha', 0x1c1d1f); p.tubo([(a, .3, -.05), (a, .3, .05)], .3, 10, 0, 1); p.mat('zinco', 0xa9acae); p.tubo([(a, .3, -.06), (a, .3, .06)], .13, 6, 0, 1)
         p.mat('zinco', 0x5b5f61); p.cx(-.25, .25, .25, .6, -.13, .13); p.mat('liso', c); p.cx(-.1, .38, .62, .88, -.13, .13); p.mat('borracha', 0x232526); p.cx(-.75, -.05, .72, .82, -.13, .13); p.mat('zinco', 0x8b8e8c); [p.tubo([(.62, .3, s), (.38, 1.02, s)], .025, 4) for s in (-.09, .09)]; p.tubo([(.36, 1.02, -.34), (.36, 1.02, .34)], .02, 4)
     p.peca(('moto', c), x, .12, z, f, mv(0, 0, 0, math.pi / 2)); solido(p, x - .15, x + .15, z - .8, z + .8, -.5, 1)
-def patiogalpao(p): # pátio dos dois galpões: caminhão-baú branco na doca, carros e motos
+def patiogalpao(p): # pátio dos dois galpões: caminhão-baú branco na doca e motos
     L = p.L; tapete(p, 0, L, -11., 0, 'concreto', 0x9c988e, .15, 4) # caminhão de ré na doca
-    x, xc, xm, b = 16.25, 2.3, 17.0, 0xe2e2dc
+    x, xm, b = 16.25, 17.0, 0xe2e2dc
     with p.em(mv(0, .12, 0)):
         p.mat('liso', b); p.cx(x - 1.15, x + 1.15, .95, 3.4, -10.6, -5.6, 0); p.cx(x - 1.05, x + 1.05, .5, 2.4, -5.3, -3.6, 0); p.mat('vidro', 0xffffff, 41.5, 1.8, .8); qd(p, x - .92, x + .92, 1.45, 2.2, -3.585); p.mat('liso', 0x26282a); p.cx(x - .9, x + .9, .55, .95, -10.5, -3.7, 0); p.cx(x - 1.05, x + 1.05, .4, .65, -3.6, -3.5, 0)
         for q in (-9.4, -4.5):
             for s in (-1, 1): p.mat('borracha', 0x1c1d1f); p.tubo([(x + s * .75, .45, q), (x + s * 1.08, .45, q)], .45, 10, 0, 1)
-    solido(p, x - 1.15, x + 1.15, -10.6, -5.6, -.5, 3.5); solido(p, x - 1.05, x + 1.05, -5.6, -3.6, -.5, 2.5); [carro(p, *q) for q in ((xc, -7.5, math.pi / 2, 0x5b6f86), (xc + 2.9, -7.2, -math.pi / 2, 0xb9bcbd))]; [moto(p, xm + i * .95, -8.6, c) for i, c in enumerate((0x8c2f2b, 0x2a2d30, 0x34588a))]
+    solido(p, x - 1.15, x + 1.15, -10.6, -5.6, -.5, 3.5); solido(p, x - 1.05, x + 1.05, -5.6, -3.6, -.5, 2.5); [moto(p, xm + i * .95, -8.6, c) for i, c in enumerate((0x8c2f2b, 0x2a2d30, 0x34588a))]
 def comida(p, x0, x1, y0, y1, z, n=9): # faixa de fotos de comida: pratos em manchas de cor, sem copiar foto nenhuma
     p.mat('liso', 0x4a2a20); p.cx(x0, x1, y0, y1, z - .1, z, 0, 't'); w = (x1 - x0) / n; C = (0xb4693a, 0x8a3a2c, 0xc99a4a, 0x5f7a3c, 0x9a4a32, 0xd2b06a); T = np.linspace(0, 2 * math.pi, 9)[:-1]; m = (y0 + y1) / 2
     with perto():

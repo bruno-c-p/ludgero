@@ -2,7 +2,7 @@
 # CU corre da Roher à esquina da praça, IG da esquina até a escola; lado 'd' = rio. Em cada obra x = s1 - s (da esquerda de quem olha a frente), z=0 na linha da frente, negativo para o rio.
 # A Igreja Matriz e a praça ficam como estão; o Santana Imóveis e a sorveteria do lado 'e' são da quadra buss; a escola é de game/js/centro.js. O salão e o galpão de festa substituem a casca antiga de centro.js.
 from leve import *
-from q_fuchter import carro, janarco, cano_, cano, cica, poli, plano, canto, cruz, telha, cumeeira, esc, bolota, folhas_
+from q_fuchter import janarco, cano_, cano, cica, poli, plano, canto, cruz, telha, cumeeira, esc, bolota, folhas_
 TIRA = [[-141.1, -42.4], [-125.0, -32.9], [-116.7, -25.7], [-116.6, -19.0], [-103.0, -8.5], [-82.1, 3.0], [-44.6, 35.9], [-14.3, 82.5]]
 CU = Rua((-135, -64), (-92, -25)); IG = Rua((-92, -25), (-6, 64)); MT['verniz'] = 35; GL, BQ, LD = 0xa3b3b6, 0xa59d8d, 0xa7a49c
 # ---------- peças ----------
@@ -44,10 +44,9 @@ def branco(p): # d3: três andares, branco, comprido para o rio; x = 19,6 - s. T
     platibanda(p, 0, L, F, 0, H, .75, b); caixadagua(p, 10.4, H, -9.2); suporte(p, 14.6, 5.4)
     corpo(p, 0, L, -D, F, 5.2, 0xd3cfc4, [], lados([J(3, 3.4, 1.6, 1.1, n=2, cq=CI), J(8, 3.4, 1.6, 1.1, n=2, cq=CI)]), lados([J(4, 3.4, 1.6, 1.1, n=2, cq=CI)]), lados([J(x, y, 1.6, 1.1, n=2, cq=CI) for x in (2, 6.6, 11) for y in (3.4, .9)]), suj=.8); platibanda(p, 0, L, -D, F, 5.2, .35, 0xd3cfc4, laje=0xa79f86)
     solido(p, 0, L, F, 0, -6, H + .7); solido(p, 0, L, -D, F, -7, 5.5)
-def passagem(p): # d2: passagem de terra que desce para o rio, com um carro
+def passagem(p): # d2: passagem de terra que desce para o rio
     L = p.L; piso(p, 0, L, -30, 1.15, 'caiado', 0xa58f70, .06)
     for x in (2.0, 3.7): piso(p, x, x + .45, -24, 1.1, 'caiado', 0x927c5f, .075)
-    carro(p, 2.95, -9.2, math.pi / 2, 0xb9bdbf, 0, .1)
     for x, z, s in ((.5, -3, .8), (.4, -7.6, .9), (.6, -14, 1.1), (5.9, -5.0, .8), (5.8, -16, 1.1), (5.7, -22, 1.2), (.6, -21, 1.2)): planta(p, 'tufo', x, z, s, 1)
     planta(p, 'mata2', 3.4, -31.5, .7, 1); planta(p, 'bana', .9, -27, .8, 1)
 def boticario(p): # d1: dois andares, três lojas, duas sacadas em arco abatido e uma janela; x = 51 - s

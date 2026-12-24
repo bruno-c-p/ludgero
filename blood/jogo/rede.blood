@@ -378,7 +378,7 @@ pub fn linha(h: u64, ms: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.sala.
 priv fn Jogo.veste(mut j: Jogo, av: u64) {
     j.av = av
     j.corpo = Corpo { av }
-    j.gente.arruma(Jeito { av }, 0)
+    j.gente.arruma(Jeito.jogador(av), 0)
 }
 
 priv fn Jogo.esvazia_sala(mut j: Jogo) {
@@ -401,7 +401,7 @@ priv fn Jogo.novo_amigo(mut j: Jogo, i: u32, av: u64) {
     let lin = j.povo.ocupa_linha()
     if lin == NAO { return }
     let av = std.num.min(av, CORPOS - 1)
-    j.gente.arruma(Jeito { av }, lin)
+    j.gente.arruma(Jeito.jogador(av), lin)
     j.povo.id += 1
     let id = j.povo.id
     j.povo.l.push(Alguem { id, lin, y: -99.0, faz: .Amigo, corpo: Corpo { av }, camisa: DA_FOTO })

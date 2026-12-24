@@ -3,8 +3,8 @@
 namespace jogo
 
 pub const OSSOS: u64 = 48
-/// Pontos por linha da tabela: dois por osso, sete da roupa e do rosto, três das medidas do corpo.
-pub const PONTOS: u64 = 106
+/// Pontos por linha da tabela: dois por osso, e depois a roupa, o rosto, as medidas do corpo, os fios, os olhos, a expressão e o chapéu.
+pub const PONTOS: u64 = 110
 pub const LINHAS: u64 = 112
 pub const CORPOS: u64 = 15
 
@@ -32,6 +32,8 @@ pub struct Avatar {
     pub sola: Vec<f32>
     /// centro do rosto e ponta do nariz; quadril, pescoço e meio das costas; claridade da camisa e da calça da foto
     pub ros: [f32; 4], pub tr: [f32; 3], pub luz: [f32; 2]
+    /// cor média da pele e do cabelo na foto, quanto o olho fica para o lado e a medida do chapéu (largura e fundo)
+    pub pele: [f32; 3], pub cabelo: [f32; 3], pub olho: f32, pub chapeu: [f32; 2]
 }
 
 pub struct Gente {
@@ -39,6 +41,8 @@ pub struct Gente {
     pub av: Vec<Avatar>
     pub passos: Vec<Passo>
     pub vao: u32
+    /// a aparência de quem está em cada linha, para o que se desenha à parte: chapéu e óculos
+    pub jeitos: Vec<Jeito>
     /// tabela que sobe para a placa
     pub tela: Vec<f32>
     // rascunho da pose: giros locais, giros e lugares no corpo
@@ -59,6 +63,8 @@ pub struct Corpo {
     pub tomba: f32 = 0.0
     /// giro da cabeça para olhar alguém
     pub olha: f32 = 0.0
+    /// expressão (sorriso, sobrancelha, testa franzida, boca), o que passou pela cabeça e por quanto tempo, e até a próxima piscada
+    pub ex: [f32; 4] = [0.0f32; 4], pub ideia: u64 = 0, pub dura: f32 = 0.5, pub pisca: f32 = 2.0
     /// lugar que cada mão procura (esquerda e direita), com que força, quanto os dedos fecham e quanto a cabeça baixa
     pub esq: [f32; 3] = [0.0f32; 3], pub dir: [f32; 3] = [0.0f32; 3], pub fe: f32 = 0.0, pub fd: f32 = 0.0, pub fecha: f32 = 0.0, pub cab: f32 = 0.0
 }
@@ -94,15 +100,66 @@ priv fn solta(d: [u8], o: u64, n: u64, c: u64, e: f32) -> Vec<f32> {
 
 priv fn n_de(j: Json, a: u64, k: str) -> u64 { j.num(j.em(a, k)).to_u64() }
 
-pub fn Gente.nova() -> Gente { Gente { pai: [], av: [], passos: [], vao: 0, tela: Vec.filled(PONTOS * LINHAS * 4, 0.0), l: Vec.filled(OSSOS * 4, 0.0), q: Vec.filled(OSSOS * 4, 0.0), p: Vec.filled(OSSOS * 3, 0.0) } }
+priv fn tres(j: Json, a: u64) -> [f32; 3] { [j.f(j.item(a, 0)), j.f(j.item(a, 1)), j.f(j.item(a, 2))] }
+
+/// As quatro expressões de cada ponto da cabeça; o resto do corpo fica com zeros.
+priv fn rosto(j: Json, a: u64, b: [u8], nv: u64, mut x: Vec<u32>) {
+    let o = x.len()
+    for _ in 0..nv * 4 { x.push(0) }
+    let xi = j.em(a, "xi")
+    let nx = j.num(j.item(xi, 0)).to_u64()
+    let q = solta(b, j.num(j.item(xi, 1)).to_u64(), nx, 1, 1.0)
+    let d = solta(b, j.num(j.item(xi, 2)).to_u64(), nx, 12, 1.0)
+    for i in 0..nx {
+        let e = o + q[i].to_u64() * 4
+        for k in 0..12u64 { x[e + k / 4] = x[e + k / 4] | (d[i * 12 + k].to_i32().to_u32() & 0xFF) << (k % 4 * 8).to_u32() }
+    }
+}
+
+/// Camadas de cabelo e de barba da malha de perto: cópias das faces da cabeça, empilhadas em poucos milímetros, que a placa recorta em fios.
+const CAMADAS: [u32; 2] = [4, 3]
+
+/// Põe as camadas no fim da malha e devolve quantos índices entraram.
+priv fn fios(j: Json, a: u64, b: [u8], nv: u64, ix: [f32], v0: u32, homem: bool, mut f: Malha, mut x: Vec<u32>) -> u32 {
+    let fio = j.em(a, "fio")
+    let fm = solta(b, j.num(j.item(fio, 2)).to_u64(), nv, 1, 1.0)
+    let ini = f.i.len()
+    for t in 0..(if homem { 2u64 } else { 1u64 }) {
+        let lista = j.item(fio, t)
+        let nf = j.num(j.item(lista, 0)).to_u64()
+        let faces = solta(b, j.num(j.item(lista, 1)).to_u64(), nf, 1, 1.0)
+        for c in 1..CAMADAS[t] + 1 {
+            let novo: Vec<u32> = Vec.filled(nv, 0)
+            for q in faces {
+                for e in 0..3u64 {
+                    let v = ix[q.to_u64() * 3 + e].to_u64()
+                    if novo[v] == 0 {
+                        novo[v] = f.conta()
+                        let de = (v0.to_u64() + v) * PASSO
+                        for k in 0..PASSO { f.v.push(if k == 3 { f.v[de + 3] & 0xFFFFFF | 1u32 << 24 } else { f.v[de + k] }) }
+                        for k in 0..3u64 { x.push(x[(v0.to_u64() + v) * 4 + k]) }
+                        let cumprido: u32 = if t == 1 { 255 } else { (40.0f32 + fm[v] * 0.84).to_u32() }
+                        x.push((c.to_f32() / CAMADAS[t].to_f32() * 255.0 + 0.5).to_u32() | (t.to_u32() + 1) << 8 | cumprido << 16)
+                    }
+                    f.i.push(novo[v])
+                }
+            }
+        }
+    }
+    (f.i.len() - ini).to_u32()
+}
+
+pub fn Gente.nova() -> Gente { Gente { pai: [], av: [], passos: [], vao: 0, jeitos: Vec.filled(LINHAS, Jeito {}), tela: Vec.filled(PONTOS * LINHAS * 4, 0.0), l: Vec.filled(OSSOS * 4, 0.0), q: Vec.filled(OSSOS * 4, 0.0), p: Vec.filled(OSSOS * 3, 0.0) } }
 
 /// Lê o arquivo inteiro. As 15 peles viram uma malha só: no lugar da cor vão os quatro ossos de cada ponto e no do material, os pesos.
-pub fn le_gente(d: [u8]) -> (Gente, Malha) {
+/// A segunda lista traz 16 bytes por ponto: quatro expressões do rosto (três eixos cada), e camada, tipo e comprimento do fio.
+pub fn le_gente(d: [u8]) -> (Gente, Malha, Vec<u32>) {
     let n = u32le(d, 0).to_u64()
     let j = Json.le(d[4..4 + n])
     let b = d[4 + n..]
     let g = Gente.nova()
     let f = Malha.nova()
+    let x: Vec<u32> = []
     for p in j.itens(j.em(0, "pai")) { g.pai.push(j.num(p).to_i32()) }
     let nb = g.pai.len()
     for a in j.itens(j.em(0, "av")) {
@@ -121,12 +178,15 @@ pub fn le_gente(d: [u8]) -> (Gente, Malha) {
             f.v.push(cabe16(uv[i * 2]) | cabe16(uv[i * 2 + 1]) << 16)
             f.v.push(sw[i * 4].to_u32() | sw[i * 4 + 1].to_u32() << 8 | sw[i * 4 + 2].to_u32() << 16 | sw[i * 4 + 3].to_u32() << 24)
         }
-        let v = Avatar { homem: j.str(j.em(a, "s")) == "m", t: [], rq: [], rp: [], hq: 1.0, ini: [0u32; 3], n: [0u32; 3], sola: [], ros: [0.0f32; 4], tr: [0.0f32; 3], luz: [1.0f32; 2] }
+        rosto(j, a, b, nv, mut x)
+        let v = Avatar { pele: tres(j, j.em(a, "pele")), cabelo: tres(j, j.em(a, "cabelo")), olho: 0.0, chapeu: [1.0f32; 2], homem: j.str(j.em(a, "s")) == "m", t: [], rq: [], rp: [], hq: 1.0, ini: [0u32; 3], n: [0u32; 3], sola: [], ros: [0.0f32; 4], tr: [0.0f32; 3], luz: [1.0f32; 2] }
         for k in 0..3u64 {
             v.ini[k] = f.i.len().to_u32()
             let nt = j.num(j.item(j.em(a, "t"), k)).to_u64()
             v.n[k] = nt.to_u32()
-            for x in solta(b, j.num(j.item(j.em(a, "ix"), k)).to_u64(), nt, 1, 1.0) { f.i.push(v0 + x.to_u32()) }
+            let ix = solta(b, j.num(j.item(j.em(a, "ix"), k)).to_u64(), nt, 1, 1.0)
+            for x in ix { f.i.push(v0 + x.to_u32()) }
+            if k == 0 { v.n[0] += fios(j, a, b, nv, ix, v0, v.homem, mut f, mut x) }
         }
         for q in j.itens(j.em(a, "T")) { for k in 0..3u64 { v.t.push(j.f(j.item(q, k))) } }
         for k in 0..nb * 4 { g.l[k] = f32le(b, n_de(j, a, "Q") + k * 4) }
@@ -138,6 +198,8 @@ pub fn le_gente(d: [u8]) -> (Gente, Malha) {
         let cab = j.nums(j.em(a, "cab"))
         let (hx, hy, hz) = (v.rp[18], v.rp[19], v.rp[20])
         v.ros = [hx, hy + cab[7], hz + (cab[2] + cab[5]) / 2.0, hz + cab[8]]
+        v.olho = modulo(v.rp[23 * 3] - hx)
+        v.chapeu = [limita((cab[3] - cab[0]) / 2.0 / 0.0905 * 0.98, 0.93, 1.12), std.f32.max(0.93, (cab[5] - cab[2]) / 2.0 / 0.1085 * 0.97)]
         v.tr = [v.rp[4], v.rp[16], v.rp[11]]
         for k in 0..2u64 {
             let m = j.nums(j.item(j.em(a, "med"), k))
@@ -163,7 +225,7 @@ pub fn le_gente(d: [u8]) -> (Gente, Malha) {
             g.passos.push(Passo { n: k, fps: j.f(j.em(c, "fps")), v: j.f(j.em(c, "v")), hq: j.f(j.em(c, "hq")), q, r: solta(b, j.num(j.em(c, "r")).to_u64(), k, 3, 1.0 / 8000.0) })
         }
     }
-    (g, f)
+    (g, f, x)
 }
 
 /// Um movimento no corpo de alguém: homem e mulher têm cada um os seus.
@@ -295,6 +357,14 @@ pub fn Gente.posa(mut g: Gente, c: Corpo, lin: u64) {
             for m in 0..4u64 { g.l[i * 4 + m] = r[m] }
         }
     }
+    if c.pisca > 0.0 && c.pisca < 0.16 {
+        let (s, co) = std.f32.sin_cos((1.0f32 - modulo(c.pisca - 0.08) / 0.08) * -0.21)
+        for i in [25u64, 26] {
+            let r = junta_giro([g.l[i * 4], g.l[i * 4 + 1], g.l[i * 4 + 2], g.l[i * 4 + 3]], [0.0, 0.0, s, co])
+            for m in 0..4u64 { g.l[i * 4 + m] = r[m] }
+        }
+    }
+    g.ponto(lin * PONTOS + 108, c.ex[0], c.ex[1], c.ex[2], c.ex[3])
     if c.fecha > 0.02 {
         // dedos da mão direita; os da esquerda só quando ela também trabalha
         for i in 28..OSSOS {
@@ -623,16 +693,16 @@ pub fn Gente.na_mao(g: Gente, av: u64, lin: u64) -> [f32; 16] {
 }
 
 /// Lugar do capacete de quem está na linha `lin`, no espaço da pessoa.
-pub fn Gente.na_cabeca(g: Gente, av: u64, lin: u64) -> [f32; 16] { g.chapeu(av, lin, 1.05, -0.095, -0.005) }
+pub fn Gente.na_cabeca(g: Gente, av: u64, lin: u64) -> [f32; 16] { g.chapeu(av, lin, [1.05f32; 3], -0.095, -0.005) }
 
 /// Lugar de uma peça presa na cabeça: tamanho e quanto fica acima e à frente do olho.
-pub fn Gente.chapeu(g: Gente, av: u64, lin: u64, k: f32, sobe: f32, frente: f32) -> [f32; 16] {
+pub fn Gente.chapeu(g: Gente, av: u64, lin: u64, k: [f32; 3], sobe: f32, frente: f32) -> [f32; 16] {
     let e = lin * PONTOS * 4 + 6 * 8
     let r = g.av[av].ros
     let (x, y, z) = gira(g.tela, e, r[0], r[1] + sobe, r[2] + frente)
     let m: [f32; 16] = [0.0f32; 16]
     for c in 0..3u64 {
-        let (a, b, d) = gira(g.tela, e, if c == 0 { k } else { 0.0 }, if c == 1 { k } else { 0.0 }, if c == 2 { k } else { 0.0 })
+        let (a, b, d) = gira(g.tela, e, if c == 0 { k[0] } else { 0.0 }, if c == 1 { k[1] } else { 0.0 }, if c == 2 { k[2] } else { 0.0 })
         m[c * 4] = a
         m[c * 4 + 1] = b
         m[c * 4 + 2] = d
@@ -663,7 +733,23 @@ pub struct Jeito {
     pub barba: f32 = 0.0, pub grisalho: f32 = 0.0, pub estampa: f32 = 0.0, pub cor2: u32 = 0
     /// cheio, barriga, ombro, largura do rosto, queixo, nariz e altura do rosto, de -1 a 1
     pub c: [f32; 7] = [0.0f32; 7]
+    /// um número só da pessoa, de 0 a 9: cor dos olhos e jeito do rosto em repouso
+    pub k: f32 = 1.0
+    pub chapeu: Chapeu = .Nada, pub cor3: u32 = 0
+    /// 1 de grau, 2 escuros
+    pub oculos: u64 = 0
 }
+
+@derive(Copy, Eq)
+pub enum Chapeu { Nada, Bone, Palha, Quepe, Capacete }
+
+const BONES: [u32; 6] = [0x24406e, 0x8f2a26, 0x26282b, 0xe9e7e2, 0x2c5a40, 0xb9b2a0]
+const BARBAS: [f32; 6] = [1.0, 1.0, 1.0, 2.0, 3.0, 4.0]
+const IRIS: [[f32; 3]; 5] = [[0.075, 0.036, 0.016], [0.040, 0.020, 0.010], [0.11, 0.062, 0.026], [0.082, 0.080, 0.042], [0.060, 0.088, 0.115]]
+/// A pele média das quinze fotos; cada uma é levada para perto dela.
+const TOM: [f32; 3] = [0.625, 0.294, 0.183]
+/// Comprimento do cabelo de cada corpo, em metros.
+const FIO: [f32; 15] = [0.003, 0.003, 0.004, 0.003, 0.004, 0.003, 0.006, 0.007, 0.004, 0.0055, 0.0032, 0.0035, 0.004, 0.0055, 0.0065]
 
 /// Uma pessoa qualquer. As chances são as de game/js/chars.js.
 pub fn Jeito.qualquer(mut so: Sorte) -> Jeito {
@@ -679,12 +765,20 @@ pub fn Jeito.qualquer(mut so: Sorte) -> Jeito {
     let u = so.u()
     for k in 0..7u64 { j.c[k] = so.u() + so.u() - 1.0 }
     j.c[1] = std.f32.max(-0.2, j.c[0] * 0.6 + (so.u() - 0.35) * 0.9)
-    if j.av > 5 && so.u() < 0.46 { j.barba = (1 + so.ate(4)).to_f32() }
+    if j.av > 5 && so.u() < 0.46 { j.barba = BARBAS[so.ate(6)] }
     if j.av != 8 && (j.av > 5 || j.av == 2 || j.av == 5) && so.u() < 0.22 { j.grisalho = 0.35f32 + so.u() * 0.6 }
     if j.camisa != DA_FOTO && u < 0.42 { j.estampa = 1.0f32 + std.f32.floor(u / 0.42 * 3.0) }
     j.cor2 = CAMISAS[so.ate(16)]
+    j.k = so.u() * 9.0
+    if so.u() < (if j.av == 8 { 0.6f32 } else { 0.12f32 }) { j.oculos = 1 }
+    let u = so.u()
+    if j.av > 5 && u < 0.16 { j.chapeu = if u < 0.112 || j.av == 13 { .Bone } else { .Palha } }
+    j.cor3 = BONES[so.ate(6)]
     j
 }
+
+/// Quem joga usa a roupa da foto; o corpo do começo vem de óculos escuros.
+pub fn Jeito.jogador(av: u64) -> Jeito { Jeito { av, oculos: if av == 6 { 2u64 } else { 0u64 }, k: if av == 6 { 1.0 } else { av.to_f32() } } }
 
 /// Um policial: rosto sorteado, farda igual.
 pub fn Jeito.farda(semente: u32) -> Jeito {
@@ -694,6 +788,7 @@ pub fn Jeito.farda(semente: u32) -> Jeito {
     v.camisa = 0x8A7A55
     v.calca = 0x3A3A30
     v.estampa = 0.0
+    v.chapeu = .Quepe
     v
 }
 
@@ -706,6 +801,7 @@ priv fn Gente.ponto(mut g: Gente, o: u64, x: f32, y: f32, z: f32, w: f32) {
 
 /// Grava roupa, pele, rosto e medidas na linha `lin`.
 pub fn Gente.arruma(mut g: Gente, j: Jeito, lin: u64) {
+    g.jeitos[lin] = j
     let o = lin * PONTOS + OSSOS * 2
     let branco = Cor { r: 1.0, g: 1.0, b: 1.0 }
     let c = if j.camisa == DA_FOTO { branco } else { cor_de(j.camisa) }
@@ -713,11 +809,17 @@ pub fn Gente.arruma(mut g: Gente, j: Jeito, lin: u64) {
     let c = if j.calca == DA_FOTO { branco } else { cor_de(j.calca) }
     g.ponto(o + 1, c.r, c.g, c.b, if j.calca == DA_FOTO { 0.0 } else { 1.0 })
     let p = PELES[j.pele]
-    g.ponto(o + 2, p[0], p[1], p[2], j.barba)
+    let foto = g.av[j.av].pele
+    let q: [f32; 3] = [0.0f32; 3]
+    for k in 0..3u64 { q[k] = p[k] * std.f32.pow(TOM[k] / foto[k], 0.75) }
+    g.ponto(o + 2, q[0], q[1], q[2], j.barba)
     // o cabelo loiro ou ruivo da foto só fica em quem tem pele clara
     let claro = j.av == 0 || j.av == 4 || j.av == 5 || j.av == 13
     let h: [f32; 3] = if j.cabelo < 3 && claro { CABELOS[j.cabelo] } else if j.pele > 1 { [0.7, 0.65, 0.62] } else { [1.0, 1.0, 1.0] }
-    g.ponto(o + 3, h[0], h[1], h[2], j.grisalho)
+    // cabelo preto demais na foto clareia até dar para ver os fios
+    let cm = g.av[j.av].cabelo
+    let e = std.f32.max(1.0, 0.017 / (cm[0] * 0.3 + cm[1] * 0.6 + cm[2] * 0.1))
+    g.ponto(o + 3, h[0] * e, h[1] * e, h[2] * e, j.grisalho)
     g.ponto(o + 4, j.c[0], j.c[1], j.c[2], j.c[3])
     g.ponto(o + 5, j.c[4], j.c[5], j.c[6], j.estampa)
     let c = cor_de(j.cor2)
@@ -726,5 +828,79 @@ pub fn Gente.arruma(mut g: Gente, j: Jeito, lin: u64) {
     g.ponto(o + 7, r[0], r[1], r[2], r[3])
     let t = g.av[j.av].tr
     g.ponto(o + 8, t[0], t[1], t[2], g.av[j.av].luz[0])
-    g.ponto(o + 9, g.av[j.av].luz[1], 0.0, 0.0, 0.0)
+    let cano: f32 = if j.barba > 2.5 { 0.0044 } else if j.barba > 1.5 { 0.0048 } else { 0.0 }
+    let louro: f32 = if j.av == 2 { -1.0 } else { suave(0.36, 0.46, cm[2] / cm[0]) * suave(0.05, 0.1, cm[0]) }
+    g.ponto(o + 9, g.av[j.av].luz[1], FIO[j.av], cano, louro)
+    let i = IRIS[(j.k * 7.0).to_u64() % (if j.pele > 1 { 2u64 } else { 5u64 })]
+    g.ponto(o + 10, i[0], i[1], i[2], g.av[j.av].olho)
+    g.ponto(o + 11, cm[0], cm[1], cm[2], 0.0)
+    g.ponto(o + 12, 0.0, 0.0, 0.0, 0.0)
+    g.amassa(j.av, lin, j.chapeu)
+}
+
+/// O cabelo de cima da cabeça se aperta debaixo do chapéu.
+priv fn Gente.amassa(mut g: Gente, av: u64, lin: u64, c: Chapeu) {
+    let r = g.av[av].ros
+    let y: f32 = match c {
+        .Nada => 9.0
+        .Capacete => r[1] - 0.03
+        _ => r[1] + 0.046
+    }
+    g.ponto(lin * PONTOS + 109, y, r[0], r[2], 0.0)
+}
+
+pub fn Gente.poe_capacete(mut g: Gente, av: u64, lin: u64) {
+    g.jeitos[lin].chapeu = .Capacete
+    g.jeitos[lin].oculos = 0
+    g.amassa(av, lin, .Capacete)
+}
+
+/// Lugar do chapéu e o dos óculos de quem está na linha `lin`, no espaço da pessoa.
+pub fn Gente.na_testa(g: Gente, av: u64, lin: u64) -> [f32; 16] {
+    let c = g.av[av].chapeu
+    let q: f32 = if g.jeitos[lin].chapeu == .Quepe { 0.92 } else { 1.0 }
+    g.chapeu(av, lin, [c[0] * q, q, c[1] * q], 0.05f32 - 0.15 * q, 0.012 * c[1])
+}
+
+pub fn Gente.nos_olhos(g: Gente, av: u64, lin: u64) -> [f32; 16] {
+    let r = g.av[av].ros
+    if g.jeitos[lin].oculos == 2 { g.chapeu(av, lin, [1.1, 1.18, 1.06], 0.001, r[3] - r[2] + 0.010) } else { g.chapeu(av, lin, [1.03, 1.03, 1.06], 0.001, r[3] - r[2] + 0.013) }
+}
+
+/// Muda a expressão aos poucos: cada um tem o seu jeito em repouso, e por cima vêm o que está fazendo, a fala e uma mudança
+/// pequena de tempos em tempos. `luz`: força do sol nos olhos. As contas são as de `rosto` em game/js/chars.js.
+pub fn Corpo.expressa(mut c: Corpo, j: Jeito, corre: bool, t: f32, luz: f32, dt: f32, mut so: Sorte) {
+    let s = std.f32.max(0.0, (j.k * 3.7 + 1.369) % 1.0 * 0.8 - 0.30)
+    let e = (j.k * 5.3 + 1.961) % 1.0 * 0.30
+    let b = std.f32.max(0.0, (j.k * 7.9 + 2.923) % 1.0 * 0.85 - 0.45)
+    let v: f32 = 0.0
+    c.dura -= dt
+    if c.dura < 0.0 {
+        c.dura = 1.5f32 + so.u() * 4.0
+        c.ideia = so.ate(4)
+    }
+    c.pisca -= dt
+    if c.pisca < 0.0 { c.pisca = if so.u() < 0.15 { 0.3 } else { 1.8f32 + so.u() * 3.6 } }
+    if c.ideia == 1 { s += 0.22 } else if c.ideia == 2 { e += 0.45 } else if c.ideia == 3 { b += 0.22 }
+    if (c.b >= FALA && c.b < OUVE) || c.b == FONE || c.fala > 0.3 {
+        let g = modulo(std.f32.sin(t * 8.3)) * 0.55 + modulo(std.f32.sin(t * 13.1 + 1.0)) * 0.45
+        v = limita(std.f32.sin(t * 1.3 + j.k) + 0.75, 0.0, 1.0) * g * 0.6
+        e += 0.25 * std.f32.max(0.0, std.f32.sin(t * 0.9 + j.k * 2.0))
+    } else if c.b == RI {
+        s = 1.0
+        b = 0.0
+        v = 0.3f32 + 0.2 * modulo(std.f32.sin(t * 9.0))
+    } else if c.b == FONE + 1 {
+        s = 0.9
+        e += 0.3
+        b = 0.0
+    } else if corre {
+        b += 0.2
+        v = 0.18f32 + 0.1 * std.f32.sin(t * 5.0)
+    }
+    if j.oculos == 0 && j.chapeu == .Nada { b += 0.22 * luz }
+    c.ex[0] = chega(c.ex[0], std.f32.min(1.0, s), 7.0, dt)
+    c.ex[1] = chega(c.ex[1], std.f32.min(0.9, e), 7.0, dt)
+    c.ex[2] = chega(c.ex[2], std.f32.min(1.0, b), 7.0, dt)
+    c.ex[3] = chega(c.ex[3], v, 26.0, dt)
 }

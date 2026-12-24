@@ -26,7 +26,7 @@ const L = await pg.evaluate(async () => {
 });
 await nav.close(); S.close();
 // Ponto de 28 bytes, o do carro: lugar, normal e tipo, cor (raiz), nada, e aspereza, metal e verniz
-const TIPO = { bone: 22, sirene_v: 20, sirene_a: 20, drone_luz: 20 }, FEITIO = { arma: [.35, .7, 0], escuros: [.15, 0, .8], oculos: [.3, .2, 0], sirene_v: [.2, 0, 1], sirene_a: [.2, 0, 1], drone_g: [.42, .05, 0], drone_pa: [.42, .05, 0], drone_ctl: [.42, .05, 0] };
+const TIPO = { bone: 25, sirene_v: 20, sirene_a: 20, drone_luz: 20 }, FEITIO = { arma: [.35, .7, 0], escuros: [.15, 0, .8], oculos: [.3, .2, 0], sirene_v: [.2, 0, 1], sirene_a: [.2, 0, 1], drone_g: [.42, .05, 0], drone_pa: [.42, .05, 0], drone_ctl: [.42, .05, 0] };
 const s8 = x => Math.max(-127, Math.min(127, Math.round(x * 127))) & 255, c8 = x => Math.round(Math.max(0, Math.min(1, x)) * 255), partes = [], P = [], I = []; let nv = 0;
 for (const m of L) {
   const ult = partes[partes.length - 1], f = FEITIO[m.nome] || [.85, 0, 0], b = Buffer.alloc(m.p.length / 3 * 28);

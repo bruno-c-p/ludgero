@@ -59,7 +59,7 @@ pub struct Jogo {
     vida: Vida, planos: [f32; 24], sinal: f32
     perto: Vec<u32>
     cam: [f32; 3], fov: f32, dist: f32
-    hora: f32, tempo: f32, quadro: u64, farol: bool, tranco: f32, caido: f32, deita: f32, olho: f32
+    hora: f32, tempo: f32, posou: f32, foco: f32, quadro: u64, farol: bool, tranco: f32, caido: f32, deita: f32, olho: f32
     ceu_visto: f32, chuva_vista: f32
     tempo_: Tempo, efeitos: Efeitos, carta: Carta
     pol: Policia, sala: Sala, av: u64, drone: Drone, bateu_crime: f32
@@ -86,7 +86,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
          fase: 0, fotos: 0, fotos_pedidas: FOTOS_FIXAS, pronto: false, aquece: 6,
         chegadas: [], obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), det: Detalhe.novo(), piso: Piso.novo(),
         e: Entrada { teclas: Vec.filled(TECLAS, false) }, quedas: Quedas.novas(), eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, dirige: .None, carona: .None, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
-        cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, hora: 16.4, tempo: 0.0, quadro: 0, farol: false, tranco: 0.0, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], borda: 0.0, destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
+        cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, hora: 16.4, tempo: 0.0, posou: 0.0, foco: 0.0, quadro: 0, farol: false, tranco: 0.0, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], borda: 0.0, destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
         lamp_x: 1.0e9, lamp_z: 0.0, luzes: [], luzes_praca: [], tabela: Vec.filled(160, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), chao_n: [], chao_buf: placa.Gl.buffer(),
         chamadas: 0, tris: 0,
     }
@@ -147,6 +147,24 @@ pub fn olha(h: u64, dx: f32, dy: f32) {
         j.e.yaw = volta(j.e.yaw - dx)
         j.e.pitch = limita(j.e.pitch - dy, -1.2, 0.7)
         j.e.parado = 0.0
+    }
+}
+
+/// Para conferir as pessoas: o jogador vira o corpo `av`, com a aparência pedida, e a câmera fica a `d` metros do rosto dele.
+@export("jogo_retrato")
+pub fn retrato(h: u64, av: u32, pele: u32, barba: f32, chapeu: u32, oculos: u32, k: f32, giro: f32, d: f32) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        let a = std.num.min(av.to_u64(), CORPOS - 1)
+        j.av = a
+        j.corpo.av = a
+        j.gente.arruma(Jeito { av: a, pele: pele.to_u64() % 5, barba, oculos: oculos.to_u64(), k, cor3: 0x8f2a26, chapeu: match chapeu {
+            1 => .Bone
+            2 => .Palha
+            3 => .Quepe
+            _ => .Nada
+        } }, 0)
+        j.foco = d
+        j.e.yaw = volta(j.eu.yaw + 3.14159265 + giro)
     }
 }
 
@@ -670,15 +688,16 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
             j.poe_carro(FUSCA, aberto(d))
         }
         13 => {
-            let (g, f) = le_gente(aberto(d))
+            let (g, f, x) = le_gente(aberto(d))
             let (vao, _, _) = sobe(f, .Material)
+            sobe_rosto(vao, x)
             let (casca, _, _) = sobe(capacete(), .Material)
             j.capacete.vao = casca
             let (relogio, _, _) = sobe(mostrador(), .Material)
             j.relogio = relogio
             j.gente = g
             j.gente.vao = vao
-            j.gente.arruma(Jeito {}, 0)
+            j.gente.arruma(Jeito.jogador(6), 0)
         }
         _ => {}
     }

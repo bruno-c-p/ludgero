@@ -1,7 +1,6 @@
 Fontes usadas nos menus e no carregamento.
 
-anton.woff2       Anton, de Vernon Adams. SIL Open Font License 1.1. https://fonts.google.com/specimen/Anton
+archivo.woff2     Archivo, de Omnibus-Type. SIL Open Font License 1.1. https://fonts.google.com/specimen/Archivo (recorte feito por pipeline/marca/marca.py)
 oswald.woff2      Oswald, de Vernon Adams e colaboradores. SIL Open Font License 1.1. https://fonts.google.com/specimen/Oswald
-yellowtail.woff2  Yellowtail, de Astigmatic. Apache License 2.0. https://fonts.google.com/specimen/Yellowtail
 
 arv/portico_letras.png  letreiro do pórtico, escrito com Fondamento Italic, de Astigmatic. SIL Open Font License 1.1. https://fonts.google.com/specimen/Fondamento

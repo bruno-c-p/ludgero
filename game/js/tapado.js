@@ -2,7 +2,7 @@
 // processador sem esperar ninguém. Uma caixa que fica inteira atrás do ponto mais longe de todos os ladrilhos que ocupa não aparece. Tudo o que está na tela serve de tapume: morro, casa, copa, ônibus.
 // A imagem chega um ou dois quadros atrasada: a câmera já andou, e a beira do tapume descobre um pouco do que estava atrás. Por isso cada ladrilho recua o tanto que a beira dele pode ter andado
 // (mais para o que está perto), e o que a câmera antiga não via conta como visível. Sem imagem recente, tudo aparece.
-import { THREE } from './core.js';
+import { THREE } from './core.js'; import { toque } from './efeitos.js';
 const COL = 160, LN = Math.log(4e4 / .05), PASSO = LN / 65535, Z = new Float32Array(65536).map((_, i) => .05 * Math.exp(i * PASSO)); Z[65535] = 1e9; // 16 bits em escala logarítmica: erro de .02%
 const M4 = new THREE.Matrix4(), V3 = new THREE.Vector3(), ANTIGO = 12; // quadros até a imagem não valer mais
 // ---------- a parte da placa: reduz e lê de volta (WebGL 2). Em outra placa troque só esta classe ----------
@@ -30,7 +30,8 @@ class Leitura {
 }
 // ---------- a parte do processador ----------
 let L = null, q = 0, pediu = -9, I = null, vale = false, feita = null, ate = 0, antes = new THREE.Vector3(1e9), olho = null, NX = 0, NY = 0, longe, perto, E, F, raio, lista, niveis = [], cx0, cx1, cy0, cy1; const PV = new Float64Array(16);
-export const TAPA = { liga: new URLSearchParams(location.search).get('tapa') !== '0', testes: 0, tapados: 0, idade: 0, carros: () => [] };
+// no celular começa desligado, até ser medido lá: ?tapa=1 liga, ?tapa=0 desliga
+export const TAPA = { liga: (new URLSearchParams(location.search).get('tapa') ?? (toque ? '0' : '1')) !== '0', testes: 0, tapados: 0, idade: 0, carros: () => [] };
 // depois do desenho da cena
 // (quadro sim, quadro não: a imagem serve para mais de um)
 export function guarda(R, prof, w, h, cam) { if (!TAPA.liga || q - pediu < 2) return; pediu = q; L ||= new Leitura(R); L.pede(prof, w, h, Math.max(2, Math.ceil(w / COL)), cam, { q, w, h, S: Math.max(2, Math.ceil(w / COL)), e: cam.position.clone(), vp: M4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).clone(), f: cam.projectionMatrix.elements[5] * h / 2, carros: TAPA.carros().map(v => [v, v.x, v.z]) }); }

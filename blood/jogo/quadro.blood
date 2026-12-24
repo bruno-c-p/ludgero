@@ -63,8 +63,10 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
     let (sy, cy) = std.f32.sin_cos(j.e.yaw)
     let (sp, cp) = std.f32.sin_cos(j.e.pitch)
     let f: [f32; 3] = [sy * cp, sp, cy * cp]
-    let r: [f32; 3] = [0.0f32 - cy, 0.0, sy]
-    let u: [f32; 3] = [0.0f32 - sy * sp, cp, 0.0f32 - cy * sp]
+    // em duas rodas o horizonte acompanha um pouco a curva
+    let (sr, cr) = std.f32.sin_cos(j.deita)
+    let r: [f32; 3] = [0.0f32 - cy * cr - sy * sp * sr, cp * sr, sy * cr - cy * sp * sr]
+    let u: [f32; 3] = [cy * sr - sy * sp * cr, cp * cr, 0.0f32 - sy * sr - cy * sp * cr]
     let tg = std.f32.tan(j.fov * 0.0087266)
     let ta = tg * w.to_f32() / h.to_f32()
     let x = j.cam[0]
@@ -697,8 +699,9 @@ priv fn moto(mut j: Jogo, v: Carrinho, d: f32, vidro: bool, vao0: u32) -> u32 ne
         placa.Gl.um4(um, vezes(casco, lugar(fi.pezinho[0], fi.pezinho[1], fi.pezinho[2], 0.0, 0.0, 0.0)))
         if p.n > 0 { j.tri(p.n, p.ini, 1) }
     }
+    let (_, frente, tras) = v.curso_das_molas(fi)
     let r = mo.acha("roda0t")
-    placa.Gl.um4(um, vezes(casco, lugar(0.0, fi.rt, fi.zf - fi.wb, 0.0, 0.0f32 - v.roda * fi.r / fi.rt, 0.0)))
+    placa.Gl.um4(um, vezes(casco, lugar(0.0, fi.rt + tras, fi.zf - fi.wb, 0.0, 0.0f32 - v.roda * fi.r / fi.rt, 0.0)))
     j.tri(r.n, r.ini, 1)
     if fi.pedala {
         let m = vezes(casco, lugar(0.0, fi.bby, fi.bbz, 0.0, 0.0f32 - v.ped, 0.0))
@@ -715,7 +718,7 @@ priv fn moto(mut j: Jogo, v: Carrinho, d: f32, vidro: bool, vao0: u32) -> u32 ne
     placa.Gl.um4(um, guidao)
     j.tri(g.n, g.ini, 1)
     let r = mo.acha("roda0")
-    placa.Gl.um4(um, vezes(guidao, lugar(0.0, fi.r, fi.zf, 0.0, 0.0f32 - v.roda, 0.0)))
+    placa.Gl.um4(um, vezes(guidao, lugar(0.0, fi.r + frente, fi.zf, 0.0, 0.0f32 - v.roda, 0.0)))
     j.tri(r.n, r.ini, 1)
     mo.vao
 }

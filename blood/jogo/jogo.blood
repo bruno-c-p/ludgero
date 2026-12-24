@@ -58,7 +58,7 @@ pub struct Jogo {
     vida: Vida, planos: [f32; 24], sinal: f32
     perto: Vec<u32>
     cam: [f32; 3], fov: f32, dist: f32
-    hora: f32, tempo: f32, quadro: u64, farol: bool, tranco: f32, caido: f32
+    hora: f32, tempo: f32, quadro: u64, farol: bool, tranco: f32, caido: f32, deita: f32
     ceu_visto: f32, chuva_vista: f32
     tempo_: Tempo, efeitos: Efeitos, carta: Carta
     pol: Policia, sala: Sala, av: u64, drone: Drone, bateu_crime: f32
@@ -85,7 +85,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
          fase: 0, fotos: 0, fotos_pedidas: FOTOS_FIXAS, pronto: false, aquece: 6,
         chegadas: [], obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), det: Detalhe.novo(), piso: Piso.novo(),
         e: Entrada { teclas: Vec.filled(TECLAS, false) }, eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, dirige: .None, carona: .None, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
-        cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, hora: 16.4, tempo: 0.0, quadro: 0, farol: false, tranco: 0.0, caido: 0.0, ceu_visto: 999.0, chuva_vista: 0.0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], borda: 0.0, destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
+        cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, hora: 16.4, tempo: 0.0, quadro: 0, farol: false, tranco: 0.0, caido: 0.0, deita: 0.0, ceu_visto: 999.0, chuva_vista: 0.0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], borda: 0.0, destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
         lamp_x: 1.0e9, lamp_z: 0.0, luzes: [], luzes_praca: [], tabela: Vec.filled(160, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), chao_n: [], chao_buf: placa.Gl.buffer(),
         chamadas: 0, tris: 0,
     }
@@ -1312,6 +1312,12 @@ priv fn de_dentro(mut j: Jogo, dt: f32) {
 }
 
 priv fn camera(mut j: Jogo, dt: f32) {
+    let rolo: f32 = 0.0
+    match j.em() {
+        .Some(i) => if FROTA[j.carros[i].tipo].moto && j.carros[i].tomb == 0.0 && !j.la_dentro() && !j.drone.voando() { rolo = j.carros[i].inc * 0.13 }
+        .None => {}
+    }
+    j.deita = chega(j.deita, rolo, 4.0, dt)
     if j.la_dentro() {
         de_dentro(mut j, dt)
         return

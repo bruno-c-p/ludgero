@@ -115,12 +115,13 @@ pub fn guia(mut c: Carrinho, mut q: Motorista, tx: f32, tz: f32, v: f32, dt: f32
     if q.re > 0.0 {
         q.re -= dt
         c.pe = -1.0
-        c.volante = limita(0.0f32 - a, -0.55, 0.55)
+        let r = limita(0.0f32 - a, -0.55, 0.55)
+        if FROTA[c.tipo].moto { c.pede = r } else { c.volante = r }
         return
     }
     let vf = c.vf
     let m: f32 = if modulo(vf) > 18.0 { 0.22 } else { 0.6 }
-    c.volante += limita(limita(a * 1.25, 0.0f32 - m, m) - c.volante, -4.0f32 * dt, 4.0 * dt)
+    if FROTA[c.tipo].moto { c.mira_curva(a, hip(tx - c.x, tz - c.z), dt) } else { c.volante += limita(limita(a * 1.25, 0.0f32 - m, m) - c.volante, -4.0f32 * dt, 4.0 * dt) }
     let s = v * (1.0f32 - std.f32.min(0.72, modulo(a) * 0.62))
     if bruto && modulo(a) > 1.1 && vf > 10.0 { c.mao = true }
     c.pe = if vf < s - 0.5 { if bruto { 1.0f32 } else { 0.62f32 } } else if vf > s + 1.5 { if vf > s + 5.0 || s < 0.5 { -1.0f32 } else { -0.45f32 } } else if s < 0.3 { if modulo(vf) > 0.3 { -0.6f32 } else { 0.0f32 } } else { 0.1 }

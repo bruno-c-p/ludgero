@@ -1,6 +1,6 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
-import { liga as ligaSom } from './som.js?v=e9974114cf65';
+import { liga as ligaSom } from './som.js?v=e2aa30af1e7d';
 import { compressorDe } from './aperta.js?v=c8a25cd9d5a5';
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
 // texto na tela; de 40 em diante é marca no corpo da página e de 60 em diante, medida: o resto é com o estilo
@@ -15,9 +15,9 @@ const poe = o => { const i = livre.pop() ?? O.length; O[i] = o; return i; }, tir
 const u8 = (p, n) => new Uint8Array(e.memory.buffer, p >>> 0, n >>> 0), u32 = (p, n) => new Uint32Array(e.memory.buffer, p >>> 0, n >>> 0), f32 = (p, n) => new Float32Array(e.memory.buffer, p >>> 0, n >>> 0), str = (p, n) => texto.decode(u8(p, n));
 const fila = []; let tarefas = 0; // o que chega da rede espera o quadro terminar: o WebAssembly nunca é chamado no meio de uma chamada dele
 const entrega = (id, b) => fila.push(() => { const p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_chegou(jogo, id, p, b.length); e.blood_free(p, b.length); });
-// somas do jogo.wasm, do detalhe.bin e do pecinhas.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
-const VERSAO = 'fb6aeabad781', DETALHE = '10d5ec086bfb', MIUDOS = '3e5d3189da1e';
-const busca = u => fetch(u === 'detalhe.bin' ? u + '?v=' + DETALHE : u === 'pecinhas.bin' ? u + '?v=' + MIUDOS : u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r; });
+// somas do jogo.wasm, do detalhe.bin, do pecinhas.bin e do nave.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
+const VERSAO = '44a5528a07d0', DETALHE = '10d5ec086bfb', MIUDOS = '3e5d3189da1e', NAVE = 'c70ba99e891b';
+const busca = u => fetch(u === 'detalhe.bin' ? u + '?v=' + DETALHE : u === 'pecinhas.bin' ? u + '?v=' + MIUDOS : u === 'nave.bin' ? u + '?v=' + NAVE : u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r; });
 const abre = b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 // foto aberta ocupa 4 bytes por ponto: três por vez, e a próxima só abre depois que uma destas subiu para a placa
 const espera = []; let abertas = 0; const vez = () => { while (abertas < 3 && espera.length) { abertas++; espera.shift()(); } }, naVez = f => new Promise((ok, ruim) => { espera.push(() => f().then(ok, x => { solta(); ruim(x); })); vez(); }), solta = () => { abertas--; vez(); };

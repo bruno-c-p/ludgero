@@ -248,22 +248,24 @@ priv fn Jogo.acorda(mut j: Jogo) {
     }
     j.dirige = .None
     let (x, z): (f32, f32) = if j.pol.motivo == PRESO { (-170.0, 60.0) } else { (180.0, -190.0) }
-    let (k, d, _) = j.ruas.perto(x, z, false, NAO)
-    if k != NAO {
-        // na calçada, seguindo a rua até sair de cima do rio
-        let r = j.ruas.ruas[k].len
-        for n in 0..80u64 {
-            let g: f32 = if n % 2 == 0 { 1.0 } else { -1.0 }
-            let onde = d + (n / 2).to_f32() * 6.0 * g
-            if onde < 0.0 || onde > r { continue }
-            let (px, pz, tx, tz) = j.ruas.ruas[k].em(onde)
-            let o = j.ruas.ruas[k].larg / 2.0 + 1.4
-            x = px - tz * o
-            z = pz + tx * o
-            if j.m.piso(x, z) != 6 && j.m.piso(px, pz) != 6 { break }
+    // na calçada mais perto que não seja ponte nem tenha muro, mureta ou poste em cima
+    let (cx, cz) = (x, z)
+    let achou = false
+    for n in 0..60u64 {
+        for g in 0..24u64 {
+            if achou { continue }
+            let (s, c) = std.f32.sin_cos(g.to_f32() * 0.2618)
+            let px = cx + s * n.to_f32() * 3.0
+            let pz = cz + c * n.to_f32() * 3.0
+            if j.m.piso(px, pz) != 4 || j.m.perto_de_ponte(px, pz) { continue }
+            let y = j.pisa_em(px, pz)
+            if j.cid.paredes.ocupa(j.perto, px, pz, 0.6, y + 0.3, y + 1.8) { continue }
+            x = px
+            z = pz
+            achou = true
         }
     }
-    j.eu = Pessoa { x, z, y: j.m.chao(x, z), yaw: j.eu.yaw }
+    j.eu = Pessoa { x, z, y: j.pisa_em(x, z), yaw: j.eu.yaw }
     j.corpo = Corpo {}
     j.caido = 0.0
     j.pol = Policia { balas: std.num.max(j.pol.balas, 12), ..Policia.nova() }

@@ -151,6 +151,17 @@ pub fn Mundo.vao(m: Mundo, x: f32, z: f32, y: f32) -> f32 {
     h
 }
 
+/// Em cima ou a menos de 15 m de um vão de ponte, onde ainda há mureta.
+pub fn Mundo.perto_de_ponte(m: Mundo, x: f32, z: f32) -> bool {
+    for v in m.pontes {
+        let dx = v.x1 - v.x0
+        let dz = v.z1 - v.z0
+        let t = limita(((x - v.x0) * dx + (z - v.z0) * dz) / (dx * dx + dz * dz), 0.0, 1.0)
+        if hip(x - v.x0 - dx * t, z - v.z0 - dz * t) < v.hw + 15.0 { return true }
+    }
+    false
+}
+
 /// Onde o pé ou a roda apoia, contando as pontes.
 pub fn Mundo.pisa(m: Mundo, x: f32, z: f32, y: f32) -> f32 { std.f32.max(m.chao(x, z), m.vao(x, z, y)) }
 

@@ -24,7 +24,7 @@ pub struct Pintor {
     pub cidade: Prog, pub peca: Prog, pub chao: Prog, pub modelo: Prog, pub cartaz: Prog, pub carro: Prog, pub ceu: Prog
     pub ambiente: Prog, pub junta: Prog, pub corta: Prog, pub desce: Prog, pub final_: Prog, pub foto: Prog
     pub sombra: Prog, pub sombra_modelo: Prog, pub gente: Prog, pub sombra_gente: Prog, pub copia: Prog
-    pub risco: Prog, pub grao: Prog, pub chuva: Prog, pub pingo: Prog, pub carta: Prog
+    pub risco: Prog, pub grao: Prog, pub chuva: Prog, pub nave: Prog, pub pingo: Prog, pub carta: Prog
     pub nada: u32, pub grade: u32, pub quadro: u32, pub copias: u32
     pub t_alt: u32, pub t_mata: u32, pub t_foto: u32, pub t_ruido: u32, pub t_lamp: u32, pub t_ceu: [u32; 6]
     pub ceus: [u32; 3], pub env: u32, pub a_env: u32, pub mat_a: u32, pub mat_b: u32, pub tiras: [u32; 14]
@@ -123,7 +123,8 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         copia: Prog.novo([tela.clone()], [FS_COPIA]),
         risco: Prog.novo([VS_RISCO], [FS_RISCO]),
         grao: Prog.novo([VS_GRAO], [FS_GRAO]),
-        chuva: Prog.novo([VS_CHUVA], [FS_CHUVA]),
+        chuva: Prog.novo([NAVE, VS_CHUVA], [FS_CHUVA]),
+        nave: Prog.novo([VS_NAVE], [LUZES, MATERIAIS, NAVE, FS_NAVE]),
         pingo: Prog.novo([VS_PINGO], [FS_PINGO]),
         carta: Prog.novo([VS_CARTA], [FS_CARTA]),
         nada: placa.Gl.vao(), grade: 0, quadro: 0, copias: placa.Gl.buffer(),

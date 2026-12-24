@@ -5,6 +5,10 @@ namespace jogo
 const TRANSITO: [f32; 3] = [10.0, 18.0, 26.0]
 const PARADOS: [u64; 3] = [12, 26, 40]
 const VAGA_CHEIA: [f32; 3] = [0.35, 0.58, 0.72]
+/// Quanto de cada pátio enche. O primeiro carro de cada lugar vem sempre.
+const PATIO_CHEIO: [f32; 3] = [0.4, 0.7, 1.0]
+/// As vagas de VAGAS daqui em diante são das ruas em volta da praça, onde para carro variado; as outras são só de Fusca.
+const VAGA_VARIADA: u64 = 15
 /// Vagas da praça levam este número somado, para não se confundirem com as da rua.
 const DA_PRACA: u32 = 0x40000000
 
@@ -164,7 +168,12 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
         let d = hip(vx - x, vz - z)
         let nome = DA_PRACA + k.to_u32()
         if n > VAGA_CHEIA[qual] || d > 200.0 || j.vaga_tomada(nome) || !(cheio || d > 120.0 || (d > 25.0 && !j.visto(vx, vz))) || j.tem_perto(vx, vz, 2.6) { continue }
-        let c = Carrinho { x: vx, z: vz, yaw, cor, sorte: nome }
+        let tipo: u64 = FUSCA
+        if k >= VAGA_VARIADA {
+            tipo = j.vida.modelo(0.5f32 + 0.5 * acaso((vx * 7.0).to_i32(), (vz * 7.0).to_i32()), j.tem)
+            if tipo != FUSCA { cor = cor_nova(tipo, j.carros, mut j.vida.so) }
+        }
+        let c = Carrinho { x: vx, z: vz, yaw, cor, tipo, sorte: nome }
         c.assenta(j.m, j.cid.paredes)
         j.entra_carro(c, Motorista { vaga: nome })
     }
@@ -178,6 +187,43 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
         c.assenta(j.m, j.cid.paredes)
         j.entra_carro(c, Motorista { vaga: nome })
     }
+    enche_patios(mut j, x, z, cheio)
+}
+
+/// Carros dos pátios, garagens e revendas: poucos por vez, porque o lugar cheio tem dezenas.
+priv fn enche_patios(mut j: Jogo, x: f32, z: f32, cheio: bool) {
+    let novos: u64 = 0
+    for k in 0..PATIOS.len() {
+        let (vx, vz, yaw, patio, i, marca) = PATIOS[k]
+        let d = hip(vx - x, vz - z)
+        let nome = DA_PRACA + 2000 + k.to_u32()
+        if d > 200.0 || (i.to_f32() * 0.618) % 1.0 > PATIO_CHEIO[j.vida.q] || (!cheio && novos >= (if d > 120.0 { 4 } else { 1 })) { continue }
+        if j.vaga_tomada(nome) || !(cheio || d > 120.0 || (d > 25.0 && !j.visto(vx, vz))) || j.tem_perto(vx, vz, 1.9) { continue }
+        // vizinhos saem diferentes; se o sorteado não cabe na vaga, tenta o próximo
+        for t in 0..4u64 {
+            let tipo = if marca > 0 { FUSCA } else { j.vida.elenco[(i * 3 + patio + t) % j.vida.elenco.len()] }
+            if !j.tem[tipo] || !cabe_na_vaga(j, tipo, vx, vz, yaw) { continue }
+            let c = Carrinho { x: vx, z: vz, yaw, tipo, sorte: nome, pm: marca == 2, cor: if marca == 2 { 0xF2F2F0 } else { cor_nova(tipo, j.carros, mut j.vida.so) } }
+            c.assenta(j.m, j.cid.paredes)
+            j.entra_carro(c, Motorista { vaga: nome })
+            novos += 1
+            break
+        }
+    }
+}
+
+/// Três círculos ao longo do carro, sem encostar em parede.
+priv fn cabe_na_vaga(j: Jogo, tipo: u64, x: f32, z: f32, yaw: f32) -> bool {
+    let w = FROTA[tipo].hx * 0.8
+    let l = FROTA[tipo].hz - w
+    let y = j.m.altura(x, z)
+    let ids: Vec<u32> = []
+    j.cid.paredes.perto(x, z, 4.0, mut ids)
+    for k in 0..3u64 {
+        let o = (k.to_f32() - 1.0) * l
+        if j.cid.paredes.ocupa(ids, x + std.f32.sin(yaw) * o, z + std.f32.cos(yaw) * o, w, y + 0.35, y + 1.3) { return false }
+    }
+    true
 }
 
 pub fn qual_veiculo(nome: str) -> u64 {

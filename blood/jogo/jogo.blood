@@ -589,6 +589,16 @@ priv fn monta(mut j: Jogo) needs { placa.Gl } {
     if b.malha.i.len() > 0 {
         for k in 0..b.malha.conta() { pc.caixa.junta(b.malha.x(k), b.malha.y(k), b.malha.z(k)) }
         pc.fim = b.malha.ordena()
+        if !b.longe {
+            j.m.assoalha(b.malha)
+            // quem já estava parado aqui sobe para o piso que chegou
+            for i in 0..j.carros.len() {
+                let c = j.carros[i]
+                if !c.dorme() || c.dono != .Ninguem || c.longe > 0 || pc.caixa.longe(c.x, c.z) > 0.0 || FROTA[c.tipo].moto { continue }
+                c.assenta(j.m, j.cid.paredes)
+                j.carros[i] = c
+            }
+        }
         let (vao, vbo, ibo) = sobe(b.malha, .Tamanho)
         pc.vao = vao
         pc.vbo = vbo

@@ -38,6 +38,8 @@ export const gira = (pf, c, d, n = 28, o) => Pc.aponta(g.torno(pf, n, o), c, d);
 export const aro = (r, c, d, n = 48) => gira([[r + .009, -.012], [r + .0095, .002], [r + .0065, .0085], [r + .001, .0085], [r - .001, .004], [r - .001, -.010]], c, d, n, { quebra: 70 });
 export const fundoDe = (r, c, d) => gira([[r, -.0085], [0, -.0085]], c, d, 40);
 export function botao(O, c, d, { r = .011, h = .020, mat = 'plasticoB', marca = 1 } = {}) { O.poe(mat, gira([[0, h], [r * .72, h], [r * .92, h - .0012], [r, h - .004], [r * .93, .004], [r * 1.12, .001], [r * 1.12, -.004]], c, d, 24)); if (marca) O.poe('pinturaB', Pc.aponta(g.bloco(.0004, .0042, .0009, .0003, 1), add(c, d, h + .0002), d)); }
+// friso em volta de um retângulo de canto redondo; em([x, y]) dá o ponto na superfície
+export const moldura = (O, em, w, h, r, mat, pf = g.elipse(.0024, .0022, 8)) => { const q = []; for (const [a, b, k] of [[w - r, h - r, 0], [-w + r, h - r, 90], [-w + r, -h + r, 180], [w - r, -h + r, 270]]) for (let i = 0; i <= 6; i++) { const t = (k + i * 15) * Math.PI / 180; q.push({ p: em([a + Math.cos(t) * r, b + Math.sin(t) * r]), n: [0, .155, -.988] }); } q.fechado = 1; O.poe(mat, g.varre(q, pf)); };
 // manopla de câmbio com sanfona
 export function cambio(O, base, topo, { bola = .021, sanf = .055, mat = 'plasticoB' } = {}) {
   const d = norm(g.sub(topo, base)), pf = []; for (let i = 0; i <= 6; i++) { const t = i / 6, r = mix(sanf, .012, Math.pow(t, .8)); pf.push([r, t * .085], [r * .86, t * .085 + .006]); } O.poe('borrachaM', gira(pf.reverse(), base, norm(add([0, 1, 0], d, .6)), 28, { quebra: 20 })); O.poe('cromoE', Pc.tubo([base, add(mix3(base, topo), d, 0), topo], .0058, { n: 6, m: 12 }));

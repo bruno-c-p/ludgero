@@ -64,7 +64,7 @@ function farois(cam, camera) {
 }
 // longe dos postes a pupila abre: em uns 2 s o mato e a estrada aparecem à luz da lua
 let lampadas = [], t0 = 0; function acostuma(c, sky) {
-  if (!sky || !(U.uNight.value > .02)) return; let m = 1e9; for (const p of lampadas) { const d = (p.x - c.x) ** 2 + (p.z - c.z) ** 2 + (p.y - c.y) ** 2; if (d < m) m = d; } const alvo = 1 + .8 * clamp((Math.sqrt(m) - 24) / 60), t = performance.now(), dt = Math.min(1, (t - t0) / 1000); t0 = t; sky.olho += (alvo - sky.olho) * (1 - Math.exp(-dt * 1.4));
+  if (!sky || !(U.uNight.value > .02)) return; let m = 1e9; for (const p of lampadas) { const d = (p.x - c.x) ** 2 + (p.z - c.z) ** 2 + (p.y - c.y) ** 2; if (d < m) m = d; } const alvo = 1 + 1.3 * clamp((Math.sqrt(m) - 24) / 60), t = performance.now(), dt = Math.min(1, (t - t0) / 1000); t0 = t; sky.olho += (alvo - sky.olho) * (1 - Math.exp(-dt * 1.4));
 }
 export const noite = {
   qualidade(v) { q = v; U.uFun.value = v > 1 ? 1 : 0; if (luz.leve !== !v) { luz.leve = !v; if (prontas) G.sc.traverse(o => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial) m.needsUpdate = true; }); } },

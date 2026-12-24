@@ -90,7 +90,7 @@ vec3 E_=vec3(0.);
   vec3 d=vec3(float(a.x)/65535.*uLampB.z+uLampB.x,float(a.z)/64.-100.,float(a.y)/65535.*uLampB.z+uLampB.y)-vWP; float h=length(d.xz)*(k==2u?1./15.:1./28.); if(h>=1.) continue; ATRAS
   float D2=dot(d,d)+.4,D=sqrt(D2),c=d.y/D; h*=h;
   float fx=smoothstep(-.05,.42,c)*(1.12*mix(1.,min(1./max(c,.3),2.4),.25))*(1.-h)*(1.-h); // joga um pouco mais para os lados, mas o chão embaixo do poste ainda é o mais claro: a rua tem poças de luz com escuro entre elas
-  float E=(k==2u?230.:440.)*fx/D2*acende; if(E<.004) continue; // poste que não muda nem um nível da cor nem é somado
+  float E=(k==2u?330.:440.)*fx/D2*acende; if(E<.004) continue; // poste que não muda nem um nível da cor nem é somado
   vec3 L_=normalize(d),c_=(k==0u?vec3(1.,.72,.43):k==1u?vec3(1.,.88,.72):vec3(1.,.80,.54))*(float(a.w&16383u)/8000.*E); LUZ_ } } } }
 #endif
 for(int i=0;i<10;i++){ if(i>=uFaN) break; float on=uFaP[i].w; vec3 d=uFaP[i].xyz-vWP,c_; float D2=dot(d,d); if(D2>3000.) continue; vec3 f=uFaD[i].xyz; float D=sqrt(D2),fr=-dot(d,f);

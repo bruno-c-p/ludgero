@@ -332,7 +332,7 @@ pub fn pilotos(mut j: Jogo, dt: f32) {
             let n: u64 = if k.dist < 25.0 { 1 } else if k.dist < 60.0 { 2 } else { 4 }
             if v.dono == .Jogador || (j.quadro + lin) % n == 0 {
                 let t = k.monta(v, dt * n.to_f32())
-                j.gente.posa_montado(if v.dono == .Jogador { 6 } else { k.av }, if v.dono == .Jogador { 1.0 } else { k.s }, t, casco_moto(v, true), lin)
+                j.gente.posa_montado(if v.dono == .Jogador { j.av } else { k.av }, if v.dono == .Jogador { 1.0 } else { k.s }, t, casco_moto(v, true), lin)
             }
         }
         j.mots[i].pil = k

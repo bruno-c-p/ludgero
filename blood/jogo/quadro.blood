@@ -278,10 +278,10 @@ priv fn povo(mut j: Jogo, faixa: u64) needs { placa.Gl } {
         j.tri(j.gente.av[l.av].n[nivel], j.gente.av[l.av].ini[nivel], l.n)
     }
     if j.dirige == .None || j.montado() {
-        placa.Gl.u4f(p.uj, 1.0, 0.0, 0.0, 0.0)
+        placa.Gl.u4f(p.uj, if j.av == 6 { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0)
         copias_em(j.buf_gente, 0)
         let nivel: u64 = if faixa == 3 { 0 } else { 1 }
-        j.tri(j.gente.av[6].n[nivel], j.gente.av[6].ini[nivel], 1)
+        j.tri(j.gente.av[j.av].n[nivel], j.gente.av[j.av].ini[nivel], 1)
     }
     if faixa == 3 { placa.Gl.desliga(placa.COBERTURA) }
 }
@@ -699,20 +699,20 @@ priv fn miudezas(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, vidro: bool) needs 
     if j.dirige == .None {
         if d.est == .Voando || (d.est == .Subindo && d.t > 0.5) {
             // o controle fica entre as duas mãos
-            let a = j.gente.osso(6, 0, 10)
-            let b = j.gente.osso(6, 0, 14)
+            let a = j.gente.osso(j.av, 0, 10)
+            let b = j.gente.osso(j.av, 0, 14)
             let m = vezes(lugar(j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 0.0), lugar((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0 + 0.015, (a[2] + b[2]) / 2.0 + 0.06, 0.0, 0.62, 0.0))
             if d.est == .Voando { miudo(mut j, "drone_ctl", m, um) }
         } else if j.pol.arma && d.est == .Guardado {
-            let m = vezes(lugar(j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 0.0), j.gente.na_mao(6, 0))
+            let m = vezes(lugar(j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 0.0), j.gente.na_mao(j.av, 0))
             miudo(mut j, "arma", m, um)
         }
     }
     for i in 0..j.povo.l.len() {
         let p = j.povo.l[i]
-        if !p.pm || !p.visto || p.dist > 110.0 { continue }
+        if (!p.pm && !(p.faz == .Amigo && p.mira)) || !p.visto || p.dist > 110.0 { continue }
         let m = vezes(lugar(p.x, p.y, p.z, p.yaw, 0.0, 0.0), escala(p.s))
-        miudo(mut j, "quepe", vezes(m, j.gente.chapeu(p.corpo.av, p.lin, 0.96, -0.088, 0.012)), um)
+        if p.pm { miudo(mut j, "quepe", vezes(m, j.gente.chapeu(p.corpo.av, p.lin, 0.96, -0.088, 0.012)), um) }
         if p.mira || p.corpo.fd > 0.3 { miudo(mut j, "arma", vezes(m, j.gente.na_mao(p.corpo.av, p.lin)), um) }
     }
     for i in 0..j.carros.len() {

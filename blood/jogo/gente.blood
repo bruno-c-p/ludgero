@@ -654,6 +654,17 @@ pub fn Jeito.qualquer(mut so: Sorte) -> Jeito {
     j
 }
 
+/// Um policial: rosto sorteado, farda igual.
+pub fn Jeito.farda(semente: u32) -> Jeito {
+    let so = Sorte { s: semente }
+    let v = Jeito.qualquer(mut so)
+    v.av = [12u64, 9, 11][so.ate(3)]
+    v.camisa = 0x8A7A55
+    v.calca = 0x3A3A30
+    v.estampa = 0.0
+    v
+}
+
 priv fn Gente.ponto(mut g: Gente, o: u64, x: f32, y: f32, z: f32, w: f32) {
     g.tela[o * 4] = x
     g.tela[o * 4 + 1] = y

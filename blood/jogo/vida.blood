@@ -95,6 +95,7 @@ pub fn Jogo.visto(j: Jogo, x: f32, z: f32) -> bool { ve_bola(j.planos, x, j.m.al
 
 /// Tira um carro da cena e acerta quem guardava o número dele.
 pub fn Jogo.some(mut j: Jogo, i: u64) {
+    if !j.carros[i].sala { j.saiu_da_rua(j.carros[i].nid, j.carros[i].longe) }
     if j.mots[i].pil.tem { j.povo.larga_linha(j.mots[i].pil.lin) }
     try { j.carros.remove(i)? } catch { _ => return }
     try { j.mots.remove(i)? } catch { _ => return }
@@ -135,14 +136,18 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
         let v = j.carros[i]
         let d = hip(v.x - x, v.z - z)
         let q = j.mots[i]
-        let fora = if i == j.meu || v.dono == .Jogador || v.dono == .Policia { false } else if v.dono == .Morador { d > 190.0 || (q.passa.some && !j.visto(v.x, v.z)) } else if v.dono == .Transito { d > 330.0 || (d > 90.0 && q.preso > 9.0 && !j.visto(v.x, v.z)) } else if q.vaga > 0 { d > 230.0 } else { d > 320.0 }
+        let fora = if i == j.meu || v.sala || v.longe > 0 || v.dono == .Jogador || v.dono == .Policia { false } else if v.dono == .Morador { d > 190.0 || (q.passa.some && !j.visto(v.x, v.z)) } else if v.dono == .Transito { d > 330.0 || (d > 90.0 && q.preso > 9.0 && !j.visto(v.x, v.z)) } else if q.vaga > 0 { d > 230.0 } else { d > 320.0 }
         if fora {
             j.some(i)
             continue
         }
-        if v.dono == .Transito { na_rua += 1.0 }
-        if q.vaga > 0 && q.vaga < DA_PRACA { parados += 1 }
+        if v.dono == .Transito && d < 330.0 { na_rua += 1.0 }
+        if q.vaga > 0 && q.vaga < DA_PRACA && d < 230.0 { parados += 1 }
         i += 1
+    }
+    if j.sala.calma() {
+        povoa_gente(mut j, cheio, noite)
+        return
     }
     let qual = j.vida.q
     if na_rua < TRANSITO[qual] * (if j.m.cidade(x, z) { 1.0f32 } else { 0.55f32 }) * mistura(1.0, 0.55, noite) { solta_um(mut j, x, z, cheio) }
@@ -176,7 +181,7 @@ pub fn qual_veiculo(nome: str) -> u64 {
     FUSCA
 }
 
-priv fn Jogo.vaga_tomada(j: Jogo, n: u32) -> bool {
+pub fn Jogo.vaga_tomada(j: Jogo, n: u32) -> bool {
     for m in j.mots { if m.vaga == n { return true } }
     for (v, ate) in j.vida.vazias { if v == n && ate > j.tempo { return true } }
     false
@@ -272,6 +277,12 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
     let forte: f32 = 0.0
     for i in 0..n {
         let c = j.carros[i]
+        if c.longe > 0 {
+            j.anda_de_longe(mut c, i, dt)
+            j.carros[i] = c
+            if hip(c.x - x, c.z - z) < 90.0 { j.rastro(i, dt) }
+            continue
+        }
         if c.dorme() { continue }
         let d = hip(c.x - x, c.z - z)
         if c.dono == .Transito {
@@ -297,7 +308,7 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
     }
     for i in 0..n {
         // quem estava em cima da moto que caiu
-        if j.carros[i].tomb == 0.0 || j.carros[i].dono == .Ninguem { continue }
+        if j.carros[i].tomb == 0.0 || j.carros[i].dono == .Ninguem || j.carros[i].longe > 0 { continue }
         if j.carros[i].dono == .Jogador { j.derruba() } else { j.expulsa(i) }
         j.carros[i].dono = .Ninguem
         j.mots[i] = Motorista {}
@@ -309,9 +320,12 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
             let a = j.carros[i]
             let b = j.carros[k]
             if a.dorme() && b.dorme() { continue }
+            let a0 = a
+            let b0 = b
             let f = trombada(mut a, mut b)
             j.carros[i] = a
             j.carros[k] = b
+            if a0.longe > 0 || b0.longe > 0 { j.trombada_de_longe(i, k, a0, b0, f) }
             if f > 2.0 && hip(a.x - x, a.z - z) < 90.0 { j.bateu(if a.dono == .Jogador { i } else { k }, f) }
             if a.dono == .Jogador || b.dono == .Jogador {
                 forte = std.f32.max(forte, f)

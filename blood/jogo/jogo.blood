@@ -57,7 +57,7 @@ pub struct Jogo {
     hora: f32, tempo: f32, quadro: u64, farol: bool, tranco: f32, caido: f32
     ceu_visto: f32, chuva_vista: f32
     tempo_: Tempo, efeitos: Efeitos, carta: Carta
-    pol: Policia, drone: Drone, bateu_crime: f32
+    pol: Policia, sala: Sala, av: u64, drone: Drone, bateu_crime: f32
     /// para o som: o que aconteceu, a lista que vai para a página, passos dados e hora do último sino
     ecos: Vec<f32>, relato: Vec<f32>, passada: f32, sino: u32, numero_carro: u32
     lamp_x: f32, lamp_z: f32
@@ -73,7 +73,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
     let j = Jogo {
         m: Mundo.novo(), ruas: Ruas.vazia(), cid: Cidade.nova(), bosque: Bosque.novo(),
         mundo_json: Json { texto: [], nos: [] }, roads: [], surf: [], lista: [], mascara: [], altura_: [],
-        p: Pintor.novo(), modelos: [], frota: [], de_perto: [], capacete: Peca.vazia(), miudos: Carro.vazio(), nave: (0, 0), pol: Policia.nova(), drone: Drone {}, bateu_crime: -9.0, tem: Vec.filled(VEICULOS, false), gente: Gente.nova(), povo: Povo.novo(), corpo: Corpo {}, copias_gente: [], buf_gente: placa.Gl.buffer(), lotes_gente: [],
+        p: Pintor.novo(), modelos: [], frota: [], de_perto: [], capacete: Peca.vazia(), miudos: Carro.vazio(), nave: (0, 0), pol: Policia.nova(), sala: Sala.nova(), av: 6, drone: Drone {}, bateu_crime: -9.0, tem: Vec.filled(VEICULOS, false), gente: Gente.nova(), povo: Povo.novo(), corpo: Corpo {}, copias_gente: [], buf_gente: placa.Gl.buffer(), lotes_gente: [],
          fase: 0, fotos: 0, fotos_pedidas: FOTOS_FIXAS, pronto: false, aquece: 6,
         chegadas: [], obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), det: Detalhe.novo(),
         e: Entrada { teclas: Vec.filled(TECLAS, false) }, eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, dirige: .None, vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
@@ -163,6 +163,24 @@ pub fn vai(h: u64, x: f32, z: f32, yaw: f32, hora: f32) {
     }
 }
 
+/// Leva o carro em que o jogador está (para as medições).
+@export("jogo_poe")
+pub fn poe_carro(h: u64, x: f32, z: f32, yaw: f32) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        match j.dirige {
+            .Some(c) => {
+                j.carros[c].x = x
+                j.carros[c].z = z
+                j.carros[c].y = j.m.pisa(x, z, j.carros[c].y + 3.0)
+                j.carros[c].yaw = yaw
+                j.carros[c].vx = 0.0
+                j.carros[c].vz = 0.0
+            }
+            .None => {}
+        }
+    }
+}
+
 /// Bota o jogador no carro mais perto.
 @export("jogo_carro")
 pub fn no_carro(h: u64) {
@@ -201,18 +219,20 @@ pub fn veiculo(h: u64, i: u32, k: u32) -> f64 {
             1 => c.z.to_f64()
             2 => c.yaw.to_f64()
             3 => c.tipo.to_f64()
-            4 => if c.dono == .Ninguem { 0.0 } else if c.dono == .Jogador { 1.0 } else if c.dono == .Policia { 3.0 } else { 2.0 }
+            4 => if c.dono == .Ninguem { 0.0 } else if c.dono == .Jogador { 1.0 } else if c.dono == .Policia { 3.0 } else if c.dono == .Amigo { 5.0 } else { 2.0 }
             5 => c.rapidez().to_f64()
             6 => j.mots[i.to_u64()].preso.to_f64()
             7 => j.m.piso_de(c.x, c.z, c.y).to_f64()
             8 => c.emp.to_f64()
             9 => c.inc.to_f64()
+            10 => c.longe.to_f64()
+            11 => c.y.to_f64()
             _ => c.tomb.to_f64()
         }
     }
 }
 
-/// Um dado da pessoa `i`: 0 x, 1 z, 2 altura, 3 direção, 4 rapidez, 5 o que faz, 6 corpo, 7 piso.
+/// Um dado da pessoa `i`: 0 x, 1 z, 2 altura, 3 direção, 4 rapidez, 5 o que faz, 6 corpo, 7 piso, 8 quem simula (0 sou eu).
 @export("jogo_alguem")
 pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
     std.hot.with_box_mut<Jogo, f64>(h) { j =>
@@ -225,6 +245,7 @@ pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
             4 => p.sv
             5 => p.faz.numero()
             6 => p.corpo.av.to_f32()
+            8 => p.longe.to_f32()
             _ => j.m.piso(p.x, p.z).to_f32()
         }).to_f64()
     }
@@ -278,6 +299,9 @@ priv fn mede(j: Jogo, k: u32) -> f64 {
         26 => j.drone.x.to_f64()
         27 => j.drone.y.to_f64()
         28 => j.drone.z.to_f64()
+        29 => j.hora.to_f64()
+        30 => j.tempo_.alvo.to_f64()
+        31 => j.sala.am.len().to_f64()
         19 => {
             let n: f64 = 0.0
             for p in j.povo.l { if p.faz == .Caido { n += 1.0 } }
@@ -358,7 +382,9 @@ priv fn aperta(mut j: Jogo, k: u64, sim: bool) {
                     j.carros[c].dono = .Jogador
                     j.carros[c].tomb = 0.0
                     if j.mots[c].vaga > 0 { j.vida.vazias.push((j.mots[c].vaga, j.tempo + 600.0)) }
+                    let vaga = j.mots[c].vaga
                     j.mots[c] = Motorista {}
+                    j.assume(c, vaga)
                     j.e.yaw = j.carros[c].yaw
                 }
                 .None => {}
@@ -375,7 +401,7 @@ pub fn Jogo.derruba(mut j: Jogo) {
             let r = v.rapidez()
             j.eu = Pessoa { x: v.x, y: v.y + 0.4, z: v.z, yaw: v.yaw, vx: v.vx * 0.85, vz: v.vz * 0.85, vy: limita(1.6f32 + r * 0.16, 1.5, 4.6), no_ar: true }
             j.caido = 0.9f32 + r * 0.04 + 0.8
-            j.corpo = Corpo {}
+            j.corpo = Corpo { av: j.av }
             j.dirige = .None
             j.tranco = 1.0
             j.eco(TOMBO, v.x, v.y + 0.5, v.z, limita(r / 14.0, 0.4, 1.0))
@@ -406,7 +432,7 @@ priv fn Jogo.carro_perto(j: Jogo) -> u64 {
     for i in 0..j.carros.len() {
         let c = j.carros[i]
         let d = hip(c.x - j.eu.x, c.z - j.eu.z)
-        if d < melhor && c.rapidez() < 4.0 {
+        if d < melhor && c.rapidez() < 4.0 && c.dono != .Amigo {
             melhor = d
             qual = i
         }
@@ -898,10 +924,14 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         for k in j.vida.motos { j.pede_carro(k) }
         povoa(mut j, false, Ceu.as(j.hora, 0.0).noite)
     }
+    j.sala.agora = placa.Pagina.agora()
     mexe(mut j, dt)
     let (x, z) = j.foco()
     traz(mut j)
-    if j.quadro % 12 == 0 { j.detalha_motos() }
+    if j.quadro % 12 == 0 {
+        j.detalha_motos()
+        if j.sala.on { for c in j.carros { if c.longe > 0 { j.pede_carro(c.tipo) } } }
+    }
     let t0 = placa.Pagina.agora()
     if j.pronto {
         recebe(mut j, 3.0)
@@ -932,6 +962,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     painel(j)
     j.traca_carta(x, z)
     j.relata()
+    j.despacha()
 }
 
 /// Os modelos que estão na rua agora já chegaram?
@@ -1072,6 +1103,7 @@ priv fn mexe(mut j: Jogo, dt: f32) {
         }
         .None => {}
     }
+    j.anda_sala(dt)
     camera(mut j, dt)
 }
 

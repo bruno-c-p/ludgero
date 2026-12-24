@@ -72,6 +72,8 @@ pub extern service Pagina {
     fn texto(id: u32, s: [u8]) = "pagina_texto";
     /// Números para o som; `tipo` 0 é o quadro e 1 as árvores em volta (ver relato.blood).
     fn relato(tipo: u32, d: [f32]) = "pagina_relato";
+    /// Um recado para a sala.
+    fn envia(s: [u8]) = "pagina_envia";
     /// Relógio, em milésimos.
     fn agora() -> f64 = "pagina_agora";
     /// Data e hora do mundo, em segundos.

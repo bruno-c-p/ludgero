@@ -1,10 +1,18 @@
 // Luz nas folhas: frente, verso translúcido, sombra própria da copa e brilho de folha lisa. Usada por perto, impostor e capim.
 import { THREE, std, SORTEIO } from './core.js'; import { toque } from './efeitos.js';
 const PARS = `
-vec3 gLf; float gCA=1., gTr=1., gFol=1., gMed=0., gEsp=1.;
+vec3 gLf; float gCA=1., gTr=1., gFol=1., gMed=0., gEsp=1., gCopa=0.; vec3 gPl;
 void RE_Direct_Folha(const in IncidentLight dl,const in vec3 gp,const in vec3 gn,const in vec3 gv,const in vec3 gc,const in PhysicalMaterial m,inout ReflectedLight r){
   if(gFol<.5){ RE_Direct_Physical(dl,gp,gn,gv,gc,m,r); return; }
   float d=dot(gLf,dl.direction), c=dot(gn,dl.direction), fr=max(d,0.), tr=max(-d,0.);
+  if(gCopa>.5){ // copa: o lado dela que olha para o sol e o quanto a folha está enterrada mandam mais que o plano do cartão; a luz que atravessa é verde, e forte só contra o sol
+    float q=dot(gv,dl.direction), sl=smoothstep(-.80,.60,c+(gCA-.55)*.9);
+    if(gMed>.5){ fr=mix(.30*(1.+q),max(c,0.),.45); tr=.27*(1.-q); } else fr=(fr+.10)/1.10;
+    vec3 E=dl.color*mix(.10,1.,sl)*RECIPROCAL_PI; float cs=max(-q,0.);
+    r.directDiffuse+=E*m.diffuseColor*(fr+vec3(1.12,1.38,.40)*tr*gTr*(.62+1.2*cs*cs*cs));
+    if(gEsp>.01) r.directSpecular+=E*3.1416*max(d,0.)*gEsp*min(BRDF_GGX(dl.direction,gv,gLf,m),vec3(.045));
+    return;
+  }
   if(gMed>.5){ float q=dot(gv,dl.direction); fr=mix(.30*(1.+q),max(c,0.),.25); tr=.30*(1.-q); fr*=.6; tr*=.6; } // impostor: média de folhas viradas ao acaso
   vec3 E=dl.color*clamp(c*.5+.62,.08,1.)*mix(gCA,1.,.45)*RECIPROCAL_PI;
   r.directDiffuse+=E*m.diffuseColor*(fr+vec3(2.15,1.85,.62)*tr*gTr);
@@ -16,8 +24,15 @@ void RE_Direct_Folha(const in IncidentLight dl,const in vec3 gp,const in vec3 gn
 float ign(vec2 p){ p+=uSor*5.588238; return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 float nitida(float a){ return clamp((a-.5)/max(fwidth(a),.002)+.5,0.,1.); }
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+// cartão visto de lado vira um risco: perde as folhas aos poucos até sumir
+void placa(inout float a){ gPl=normalize(cross(dFdx(vWP),dFdy(vWP))); vec3 v=normalize(cameraPosition-vWP); float d=dot(gPl,v); if(d<0.) gPl=-gPl; a*=mix(.42,1.,smoothstep(.04,.34,abs(d))); }
+// normal da folha: a foto do ramo inclina cada folhinha, e o conjunto é puxado para a normal da copa
+vec3 viraFolha(vec3 t,vec2 uv,vec3 n){ vec3 a=dFdx(vWP),b=dFdy(vWP); vec2 du=dFdx(uv),dv=dFdy(uv); vec3 T=a*dv.y-b*du.y,B=b*du.x-a*dv.x; float dt=du.x*dv.y-dv.x*du.y; T=normalize(T*sign(dt)+1e-9); B=normalize(B*sign(dt)+1e-9); t=t*2.-1.; return normalize((viewMatrix*vec4(normalize((T*t.x-B*t.y)*1.6+gPl*t.z),0.)).xyz*.9+n*.7); }
+// variação de cor por trecho da copa, sem recorte entre um cartão e outro
+vec3 manchas(float f){ float k=sin(vWP.x*1.7+sin(vWP.y*1.3)*1.4)*sin(vWP.z*1.9+vWP.y*1.1)*.5+.5; return mix(vec3(.86,.95,1.04),vec3(1.12,1.04,.86),k*.65+f*.35)*(.90+.20*fract(f*7.3)); }
 vec3 tinta(vec3 c,vec2 ip){ float a=h21(ip),b=h21(ip+17.3); return c*mix(vec3(.86,.95,.86),vec3(1.20,1.06,.80),a)*(.78+.40*b); }`;
-export const folha = (p, o) => { const m = std(p, { ...o, fc: (o.fc || '') + ' if(gFol>.5) diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.60)*mix(vec3(1.16,1.04,1.),vec3(.94,.98,1.04),uNight);', fl: `if(gFol>.5){ reflectedLight.indirectDiffuse*=mix(gCA,mix(3.5,1.2,uNight),.55); reflectedLight.indirectSpecular*=gCA*.35*gEsp; } ${o.fl || ''}` }), a = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { a(s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + PARS); }; return m; };
+export const folha = (p, o) => { const m = std(p, { ...o, fc: (o.fc || '') + ' if(gFol>.5) diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.60)*mix(vec3(1.16,1.04,1.),vec3(.94,.98,1.04),uNight);', fl: `if(gCopa>.5){ reflectedLight.indirectDiffuse*=mix(mix(vec3(.50,.72,.34),vec3(2.9,3.0,2.7),gCA*(.35+.65*gCA)),vec3(.35+.85*gCA),uNight); reflectedLight.indirectSpecular*=gCA*.35*gEsp; } /* no miolo da copa a luz chega pouca e filtrada pelas folhas */
+    else if(gFol>.5){ reflectedLight.indirectDiffuse*=mix(gCA,mix(3.5,1.2,uNight),.55); reflectedLight.indirectSpecular*=gCA*.35*gEsp; } ${o.fl || ''}` }), a = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { a(s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + PARS); }; return m; };
 // hash no vértice, igual ao do fragmento
 export const H21 = 'float h21v(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }';
 // Folha recortada em duas passadas. A primeira só grava a profundidade, com um programa curto que faz o recorte; a segunda pinta com teste de igualdade e sem recorte, então a placa descarta

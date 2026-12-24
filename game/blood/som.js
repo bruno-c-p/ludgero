@@ -1,7 +1,7 @@
 // O som da versão em Blood. O navegador só toca por JavaScript, então os sons e a mistura são os do jogo (js/audio.js), e aqui
 // só se traduz o que o WebAssembly relata a cada quadro (blood/jogo/relato.blood) para o que o audio.js espera.
 import { FROTA } from '../js/frota/catalogo.js';
-import { OI, FALA, MEDO, POLICIA, vozDe } from '../js/falas.js';
+import { POLICIA, PAPO, fala, vozDe, outraVoz } from '../js/falas.js';
 // depois dos veículos do catálogo vêm as bicicletas comuns, na ordem de blood/jogo/frota.blood
 const BICI = { ficha: { v: 9.5, m: 95, r: .335 } }, NOMES = [...Object.keys(FROTA), 'bici', 'barra', 'caixote'], MOTOS = new Set(NOMES.filter(k => FROTA[k]?.moto)), acaso = l => l[Math.random() * l.length | 0];
 const TORRE = [13.6, 60, -3.1]; // a Matriz
@@ -17,13 +17,30 @@ export function liga(a, e, jogo, estado) {
   });
   // o Safari do iPhone só libera o som quando o dedo sai da tela, não quando encosta
   for (const n of ['touchend', 'pointerup']) addEventListener(n, () => a.initAudio(), { capture: true, passive: true });
-  const diz = (lista, i, x, y, z) => { const p = gente.get(i); if (p) a.sfx.fala(p.voz ||= vozDe(p.look), acaso(lista), x, y, z, p); };
+  // cada um fala do jeito da sua terra
+  const diz = (q, i, x, y, z) => { const p = gente.get(i); if (p) a.sfx.fala(p.voz ||= vozDe(p.look, p.fg), acaso(q === 'POLICIA' ? POLICIA : fala(p.fg, q)), x, y, z, p); };
+  const fala_ = (p, t) => a.sfx.fala(p.voz ||= vozDe(p.look, p.fg), t, p.x, p.y + 1.6, p.z, p);
+  // conversa entre dois, com as regras de papo() em js/life.js: um puxa assunto e o outro responde
+  let agora = 0, resta = null, espera = 0, ultimo, qual = Math.random() * 99 | 0; const falando = new Set();
+  function papo() {
+    for (const p of o.peds) if (p.bk && p.fg && p.D < 8 && !p.oi && !resta) { p.oi = 1; if (Math.random() < .6) fala_(p, acaso(fala(p.fg, 'OI'))); break; }
+    if (resta && agora > resta.t) { const b = resta.b; if (!b.gone && !b.down && b.st !== 'run') fala_(b, resta.r); resta = null; espera = agora + 5 + Math.random() * 7; return; }
+    if (resta || agora < espera) return;
+    const L = []; for (const p of o.peds) if (p.fg && !p.down && p.st !== 'run' && p.D < (p.bk ? 30 : 16)) { const b = p.par > 0 ? gente.get(p.par) : o.peds.find(q => q !== p && (q.par === p.id || p.par < 0 && q.par === p.par)); if (b && !b.gone && Math.hypot(b.x - p.x, b.z - p.z) < 3.5) L.push([p, b]); }
+    if (!L.length) return; const bi = L.filter(l => l[0].bk), [p, b] = acaso(bi.length && ultimo !== 've' ? bi : L); ultimo = p.fg; const T = PAPO[p.fg], i = ++qual % T.length;
+    p.voz ||= vozDe(p.look, p.fg); b.voz ||= vozDe(b.look, b.fg); if (p.voz === b.voz) b.voz = outraVoz(b.voz, b.fg); fala_(p, T[i][0]); resta = { b, r: T[i][1], t: agora + 2.9 };
+  }
+  // a boca segue o volume da gravação
+  function bocas(dt) {
+    for (const p of o.peds) if (p.h.boca) falando.add(p);
+    for (const p of falando) { const v = p.gone || !p.h.boca ? -1 : p.h.boca(); if (v < 0) p.h.boca = null; p.bo = (p.bo || 0) + (Math.max(0, v) - (p.bo || 0)) * (1 - Math.exp(-dt * 24)); const fim = v < 0 && p.bo < .01; if (!p.gone) e.jogo_boca(jogo, p.id, fim ? -1 : p.bo); if (fim || p.gone) { p.bo = 0; falando.delete(p); } }
+  }
   // na ordem das constantes de relato.blood
   const ECOS = [
     (x, y, z) => a.sfx.step(piso(x, z)), (x, y, z) => a.sfx.door(x, y, z), (x, y, z, v) => a.sfx.crash(v, x, y, z), (x, y, z, v) => a.sfx.baque(x, y, z, v),
     () => a.sfx.thunder(), () => a.sfx.bell(), (x, y, z, v) => a.sfx.baque(x, y, z, v),
-    (x, y, z, i) => { diz(FALA, i, x, y, z); if (Math.random() < .5) a.sfx.scream(x, y, z); }, (x, y, z, i) => diz(OI, i, x, y, z), (x, y, z, i) => diz(MEDO, i, x, y, z), (x, y, z) => a.sfx.splash(x, y, z),
-    (x, y, z, v) => v ? a.sfx.shot() : a.sfx.shot(x, y, z), (x, y, z) => a.sfx.punch(x, y, z), () => a.sfx.blip(), (x, y, z, v) => a.sfx.hit(x, y, z, v), () => a.sfx.fail(), (x, y, z, i) => diz(POLICIA, i, x, y, z), (x, y, z) => a.sfx.moo(x, y, z),
+    (x, y, z, i) => { diz('FALA', i, x, y, z); if (Math.random() < .5) a.sfx.scream(x, y, z); }, (x, y, z, i) => diz('OI', i, x, y, z), (x, y, z, i) => diz('MEDO', i, x, y, z), (x, y, z) => a.sfx.splash(x, y, z),
+    (x, y, z, v) => v ? a.sfx.shot() : a.sfx.shot(x, y, z), (x, y, z) => a.sfx.punch(x, y, z), () => a.sfx.blip(), (x, y, z, v) => a.sfx.hit(x, y, z, v), () => a.sfx.fail(), (x, y, z, i) => diz('POLICIA', i, x, y, z), (x, y, z) => a.sfx.moo(x, y, z), (x, y, z, i) => diz('FALA', i, x, y, z),
   ];
   // a memória do WebAssembly muda embaixo da lista: copia o que chega
   function recebe(k, d) { if (k === 1) arv = d.slice(); else q = d.slice(); }
@@ -39,14 +56,14 @@ export function liga(a, e, jogo, estado) {
     }
     if (d[24] > 0 || drone.voz) { a.zumbido(drone, d[25], d[26], d[27], d[24], d[28]); } P.car = o.v; o.buzina = !!(o.v && d[23]); o.peds.length = 0;
     for (let i = 0; i < d[21]; i++, at += 10) {
-      let p = gente.get(d[at]); if (!p) gente.set(d[at], p = { h: {}, look: { av: d[at + 5], s: d[at + 6], shirt: d[at + 7] } });
-      p.x = d[at + 1]; p.y = d[at + 2]; p.z = d[at + 3]; const f = d[at + 4]; p.st = f === 1 ? 'walk' : f === 2 ? 'run' : f === 4 ? 'chat' : ''; p.down = f === 3 ? 1 : 0; p.em = conta; o.peds.push(p);
+      let p = gente.get(d[at]); if (!p) gente.set(d[at], p = { id: d[at], h: {}, look: { av: d[at + 5], s: d[at + 6], shirt: d[at + 7] } });
+      p.x = d[at + 1]; p.y = d[at + 2]; p.z = d[at + 3]; const f = d[at + 4]; p.fg = d[at + 8] === 1 ? 'ne' : d[at + 8] === 2 ? 've' : undefined; p.par = d[at + 9]; p.bk = f === 5 ? 1 : 0; p.D = Math.hypot(p.x - P.x, p.z - P.z); p.st = f === 5 ? 'pedala' : f === 1 ? 'walk' : f === 2 ? 'run' : f === 4 ? 'chat' : ''; p.down = f === 3 ? 1 : 0; p.em = conta; o.peds.push(p);
     }
     for (const l of [carros, gente]) for (const [k, c] of l) if (c.em !== conta) { c.gone = true; l.delete(k); }
     for (let i = 0; i < d[22]; i++, at += 5) fila.push(d.slice(at, at + 5)); if (fila.length > 60) fila.splice(0, fila.length - 60);
   }
   return {
     recebe,
-    toca(dt) { if (!q) return; if (!a.audio.on) { q = null; return; } le(); q = null; o.dt = dt; o.estado = estado() === 'load' ? 'menu' : estado(); a.tick(o); for (const [k, x, y, z, v] of fila.splice(0)) ECOS[k]?.(x, y, z, v); },
+    toca(dt) { if (!q) return; if (!a.audio.on) { q = null; return; } le(); q = null; o.dt = dt; o.estado = estado() === 'load' ? 'menu' : estado(); a.tick(o); for (const [k, x, y, z, v] of fila.splice(0)) ECOS[k]?.(x, y, z, v); agora += dt; if (o.estado === 'play') papo(); bocas(dt); },
   };
 }

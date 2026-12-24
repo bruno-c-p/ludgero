@@ -342,7 +342,7 @@ priv fn Jogo.vive_perto(mut j: Jogo, p: Alguem, dt: f32) {
     j.povo.at[k].uso = j.quadro
     let aponta = p.solta == 3 || (p.mira && p.pm)
     let faz: Estado_ = if p.solta == 2 { .Nada } else if p.solta == 1 { .Ar } else if aponta { .Mira } else if p.sv > 0.25 { .Anda } else if p.prosa { .Conversa } else { .Parado }
-    let o = Ato { faz, v: p.sv / p.s, pitch: p.aponta, soco: p.golpe, canhota: p.canhota, ocupada: p.corpo.fe > 0.1, solto: false, vez: p.vez }
+    let o = Ato { faz, v: p.sv / p.s, pitch: p.aponta, soco: p.golpe, canhota: p.canhota, ocupada: p.corpo.fe > 0.1, solto: false, vez: p.vez, fone: j.gente.jeitos[p.lin].fone && p.faz != .Papel, acena: j.gente.jeitos[p.lin].acena && p.corpo.fe < 0.1 && p.corpo.fd < 0.1, dist: p.dist }
     j.cid.paredes.perto(p.x, p.z, 0.8, mut j.perto)
     j.povo.at[k].a.vive(j.gente, j.m, j.cid.paredes, j.perto, Pessoa { x: p.x, y: p.y, z: p.z, yaw: p.yaw }, o, dt, mut j.vida.so)
     for i in 0..OSSOS * 4 { j.gente.pronta[i] = j.povo.at[k].a.qf[i] }
@@ -1067,6 +1067,7 @@ priv fn miudezas(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, vidro: bool) needs 
         if !p.visto { continue }
         let m = vezes(lugar(p.x, p.y, p.z, p.yaw, 0.0, 0.0), escala(p.s))
         adereco(mut j, m, p.corpo.av, p.lin, p.dist)
+        if p.dist < 45.0 && j.gente.jeitos[p.lin].fone && p.faz != .Papel && p.faz != .Caido && !p.prosa && p.sv < 1.8 { miudo(mut j, "fone_orelha", vezes(m, j.gente.fone_na_mao(p.corpo.av, p.lin)), um) }
         if p.dist > 40.0 || p.corpo.fd < 0.8 { continue }
         let k = if p.faz == .Papel { p.papel } else if p.nid >> 32 == 3 { p.nid & 0xFFFFFFFF } else { NAO }
         if k >= PAPEIS.len() { continue }

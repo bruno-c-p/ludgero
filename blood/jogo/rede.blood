@@ -692,6 +692,7 @@ priv fn Jogo.chega_vivo(mut j: Jogo, m: Json, o: u64, dono: u32, ms: f64) {
             let pm = m.num(m.em(x, "k")) == 1.0
             let so = Sorte { s: semente }
             let v = if pm { Jeito.farda(semente) } else { Jeito.qualquer(mut so) }
+            if nid >> 32 == 3 { v.fone = false }
             j.gente.arruma(v, lin)
             j.povo.id += 1
             let id = j.povo.id

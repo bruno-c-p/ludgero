@@ -484,6 +484,7 @@ pub fn pilotos(mut j: Jogo, dt: f32) {
                 if lin != NAO {
                     let so = Sorte.de(0, j.mots[i].gente.to_u64())
                     let r = if v.pm { Jeito.farda(so.s) } else { Jeito.qualquer(mut so) }
+                    if v.tipo > BICIS { r.veste_ciclista(mut so) }
                     j.gente.arruma(r, lin)
                     k = Piloto { tem: true, lin, av: r.av, s: r.s, dist: k.dist, visto: k.visto }
                     if moto && v.tipo < BICIS && !(FROTA[v.tipo].eletrica && so.u() < 0.5) { k.capacete = [0x111111u32, 0xC01818, 0xEEEEEE][so.ate(3)] }

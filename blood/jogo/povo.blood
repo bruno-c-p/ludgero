@@ -43,6 +43,10 @@ pub struct Alguem {
     pub tt: f32 = 1.6, pub tx: f32 = 0.0, pub tz: f32 = 0.0, pub presa: f32 = 0.0, pub des: f32 = 0.0, pub dea: f32 = 0.0
     /// indo embora
     pub embora: bool = false, pub some: bool = false
+    /// veio do Nordeste (1) ou da Venezuela (2) e fala do seu jeito; até quando não reclama de novo
+    pub terra: u32 = 0, pub calado: f32 = 0.0
+    /// de bicicleta ao lado de outro: 1 emparelhado, 0 atrás
+    pub emp: f32 = 1.0
     pub vx: f32 = 0.0, pub vy: f32 = 0.0, pub vz: f32 = 0.0, pub giro: f32 = 0.0, pub foge: f32 = 0.0
     /// saúde; é policial; está com a arma apontada
     /// aparência; na sala, número da pessoa e quem a simula mais um (0 sou eu)
@@ -342,6 +346,8 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
         if f.y > 0.0 { j.povo.l[i].y = f.y }
         // quem está com o rosto no aparelho não usa óculos
         if f.k.gesto == 1 || f.k.gesto == 2 { j.gente.jeitos[j.povo.l[i].lin].oculos = 0 }
+        j.gente.jeitos[j.povo.l[i].lin].fone = false
+        j.povo.l[i].terra = if f.ne { 1 } else { 0 }
         j.povo.ate[k] = j.tempo + 90.0
     }
     // quem passeia
@@ -372,11 +378,14 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
     j.povo.l[k].volta_ = vol
     let yaw = std.f32.atan2(nx - px, nz - pz)
     j.povo.l[k].yaw = yaw
+    let terra: u32 = if j.vida.so.u() < 0.22 { 1 } else { 0 }
+    j.povo.l[k].terra = terra
     // às vezes vem acompanhada
     if j.vida.so.u() < 0.38 && j.nova_pessoa(px + std.f32.cos(yaw) * 0.7, pz - std.f32.sin(yaw) * 0.7) != 0 {
         let k = j.povo.l.len() - 1
         j.povo.l[k].faz = .Passeio
         j.povo.l[k].lider = id
+        j.povo.l[k].terra = terra
         j.povo.l[k].yaw = yaw
         j.povo.l[k].vez = j.povo.l[k - 1].vez + 0.5
     }
@@ -398,14 +407,65 @@ pub fn solta_ciclista(mut j: Jogo, cheio: bool) {
     let (nx, nz) = passo_de(ini, quantos, vol, ponto)
     let e = hip(px - x, pz - z)
     if e < (if cheio { 9.0f32 } else { 20.0f32 }) || (!cheio && e < 95.0 && j.visto(px, pz)) || j.tem_perto(px, pz, 3.0) { return }
-    let t = BICIS + 1 + j.vida.so.ate(2)
-    if !j.tem[t] { return }
     let yaw = std.f32.atan2(nx - px, nz - pz)
-    j.numero_carro += 1
-    let c = Carrinho { x: px, z: pz, yaw, tipo: t, cor: FROTA[t].cores[j.vida.so.ate(FROTA[t].nc.to_u64())], dono: .Morador, num: j.numero_carro, sorte: j.numero_carro }
-    c.assenta(j.m, j.cid.paredes)
     let p = Alguem { pv: 2.7f32 + j.vida.so.u() * 0.9, faz: .Passeio, alvo: b, ponto: ini, falta: quantos - ponto, volta_: vol, tx: px, tz: pz, embora: true }
-    j.entra_carro(c, Motorista { gente: j.numero_carro * 31 + 7, passa: p })
+    let num = j.poe_ciclista(px, pz, yaw, p)
+    // mais da metade vem em dupla: ao lado quando cabe, atrás quando não
+    if num == 0 || n + 1 >= DE_BICI[j.vida.q] || j.vida.so.u() > 0.6 { return }
+    let (s, c) = std.f32.sin_cos(yaw)
+    let cabe = j.folgado(px + c * 1.15, pz - s * 1.15)
+    let q = Alguem { pv: p.pv, faz: .Passeio, lider: num, emp: if cabe { 1.0 } else { 0.0 }, embora: true }
+    let _ = if cabe { j.poe_ciclista(px + c * 1.15, pz - s * 1.15, yaw, q) } else { j.poe_ciclista(px - s * 2.4, pz - c * 2.4, yaw, q) }
+}
+
+/// Uma bicicleta com gente em cima. Devolve o número dela, ou zero.
+priv fn Jogo.poe_ciclista(mut j: Jogo, x: f32, z: f32, yaw: f32, p: Alguem) -> u32 {
+    let t = BICIS + 1 + j.vida.so.ate(2)
+    if !j.tem[t] { return 0 }
+    j.numero_carro += 1
+    let num = j.numero_carro
+    let c = Carrinho { x, z, yaw, tipo: t, cor: FROTA[t].cores[j.vida.so.ate(FROTA[t].nc.to_u64())], dono: .Morador, num, sorte: num }
+    c.assenta(j.m, j.cid.paredes)
+    j.entra_carro(c, Motorista { gente: num * 31 + 7, passa: Alguem { terra: 2, ..p } })
+    num
+}
+
+/// Há um metro livre de parede em volta deste ponto da praça.
+priv fn Jogo.folgado(mut j: Jogo, x: f32, z: f32) -> bool {
+    let y = j.m.pisa(x, z, j.m.altura(x, z) + 1.0)
+    j.cid.paredes.perto(x, z, 1.0, mut j.perto)
+    for id in j.perto {
+        let s = j.cid.paredes.l[id.to_u64()]
+        if s.topo > y + 0.12 && s.base < y + 1.6 && s.empurra(x, z, 1.0).2 > 0.0 { return false }
+    }
+    true
+}
+
+/// Quem pedala ao lado de outro: para onde ir e a que velocidade. Fica para trás onde não cabem dois.
+priv fn Jogo.acompanha(mut j: Jogo, c: Carrinho, mut p: Alguem, dt: f32) -> (f32, f32) {
+    let k = NAO
+    for i in 0..j.carros.len() { if j.carros[i].num == p.lider && j.carros[i].dono == .Morador { k = i } }
+    if k == NAO {
+        // ficou só: segue sozinho para a saída mais perto
+        p.lider = 0
+        p.passeia_de(mut j.vida.so)
+        p.embora = true
+        return (0.0, c.yaw)
+    }
+    let l = j.carros[k]
+    if j.mots[k].passa.some { p.some = true }
+    let (s, co) = std.f32.sin_cos(l.yaw)
+    let cabe = j.folgado(l.x + co * 1.15, l.z - s * 1.15) && j.folgado(l.x + co * 1.15 + s * 2.0, l.z - s * 1.15 + co * 2.0)
+    p.emp += limita((if cabe { 1.0f32 } else { 0.0 }) - p.emp, dt * -0.8, dt * 0.5)
+    let o = 1.15f32 * p.emp
+    let tr = 0.3f32 + (1.0f32 - p.emp) * 2.1
+    let lv = std.f32.max(l.vf, 0.0)
+    let x = l.x + co * o - s * tr - c.x
+    let z = l.z - s * o - co * tr - c.z
+    let f = x * s + z * co
+    if lv < 0.15 && (hip(x, z) < 0.8 || f < 0.1) { return (0.0, c.yaw) }
+    let a = std.f32.max(1.4, lv * 0.9)
+    (limita(lv + f * 0.7, 0.0, 4.6), std.f32.atan2(x + s * a, z + co * a))
 }
 
 /// Guidão e pedal de quem passeia de bicicleta: segue a trilha, abre de quem está na frente e espera se não couber.
@@ -419,7 +479,10 @@ pub fn Jogo.pedala_na_praca(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: 
     p.sv = std.f32.max(c.vf, 0.0)
     p.dist = hip(c.x - jx, c.z - jz)
     p.visto = j.visto(c.x, c.z)
-    let (v, a, _) = passeio(mut p, j, dt, mut j.vida.so)
+    let (v, a) = if p.lider != 0 { j.acompanha(c, mut p, dt) } else {
+        let (v, a, _) = passeio(mut p, j, dt, mut j.vida.so)
+        (v, a)
+    }
     if v > 0.3 {
         let (s, co) = std.f32.sin_cos(a)
         let vira: f32 = 0.0
@@ -427,6 +490,8 @@ pub fn Jogo.pedala_na_praca(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: 
         for k in 0..np + 1 + j.carros.len() {
             if k == np && j.em() != .None { continue }
             if k > np && j.carros[k - np - 1].num == c.num && j.carros[k - np - 1].dono == .Morador { continue }
+            // o par não conta como obstáculo
+            if k > np && (j.carros[k - np - 1].num == p.lider || j.mots[k - np - 1].passa.lider == c.num) && j.carros[k - np - 1].dono == .Morador { continue }
             let (ox, oz) = if k < np { (j.povo.l[k].x, j.povo.l[k].z) } else if k == np { (jx, jz) } else { (j.carros[k - np - 1].x, j.carros[k - np - 1].z) }
             let ex = ox - c.x
             let ez = oz - c.z
@@ -656,7 +721,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
                         p.t = 8.0f32 + j.vida.so.u() * 20.0
                         if j.vida.so.u() < 0.4 {
                             p.espera = 2.0f32 + j.vida.so.u() * 6.0
-                            p.conversa = false
+                            p.conversa = j.vida.so.u() < 0.4
                         }
                     }
                 }
@@ -688,8 +753,10 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         p.y = chega(p.y, chao, 14.0, dt)
         if p.dist < 170.0 {
             p.prosa = conversa
-            if p.faz != .Papel || p.sv > 0.25 { j.larga_papel(mut p.corpo, p.papel, dt) }
-            if p.sv > 0.25 { p.corpo.passeia(j.gente, p.sv, dt) } else if p.faz == .Papel { j.faz_papel(mut p.corpo, p.papel, p.s, p.vez, p.id.to_f32() * 1.7 % 9.0, dt) } else if conversa { p.corpo.conversa(j.gente, p.vez, j.tempo, dt, mut j.vida.so) } else { p.corpo.para(j.gente, dt, mut j.vida.so) }
+            let fone = j.gente.jeitos[p.lin].fone && p.faz != .Papel && !conversa
+            // de longe o braço vai ao ouvido por conta; de perto a pose é a de atleta.blood
+            if fone && p.sv > 0.25 && p.sv < 1.8 && p.dist > 22.0 { p.corpo.leva([0.0f32; 3], [-0.13, 1.56, 0.08], false, true, 0.0, 0.5, 8.0, dt) } else if p.faz != .Papel || p.sv > 0.25 { j.larga_papel(mut p.corpo, p.papel, dt) }
+            if p.sv > 0.25 { p.corpo.passeia(j.gente, p.sv, dt) } else if p.faz == .Papel { j.faz_papel(mut p.corpo, p.papel, p.s, p.vez, p.id.to_f32() * 1.7 % 9.0, dt) } else if conversa { p.corpo.conversa(j.gente, p.vez, j.tempo, dt, mut j.vida.so) } else if fone { p.corpo.fixo(FONE, false, 0.0, 0.0, dt, mut j.vida.so) } else { p.corpo.para(j.gente, dt, mut j.vida.so) }
             if p.pm {
                 p.mira = mira
                 // braço esticado, na altura do peito de quem está na mira
@@ -920,6 +987,11 @@ priv fn escapa(mut p: Alguem, mut j: Jogo, dt: f32) {
             let k: f32 = if l < 0.0 { -1.0 } else { 1.0 }
             p.x += c * k * 3.4 * dt
             p.z -= s * k * 3.4 * dt
+            // o jogador passou tirando fina
+            if v.dono == .Jogador && !p.pm && j.tempo > p.calado && j.vida.so.u() < dt * 3.0 {
+                p.calado = j.tempo + 2.6
+                j.eco(RECLAMA, p.x, p.y + 1.6, p.z, p.id.to_f32())
+            }
         }
     }
 }

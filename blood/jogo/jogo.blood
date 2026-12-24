@@ -318,12 +318,15 @@ pub fn veiculo(h: u64, i: u32, k: u32) -> f64 {
             9 => c.inc.to_f64()
             10 => c.longe.to_f64()
             11 => c.y.to_f64()
+            13 => j.mots[i.to_u64()].passa.lider.to_f64()
+            14 => c.num.to_f64()
             _ => c.tomb.to_f64()
         }
     }
 }
 
-/// Um dado da pessoa `i`: 0 x, 1 z, 2 altura, 3 direção, 4 rapidez, 5 o que faz, 6 corpo, 7 piso, 8 quem simula (0 sou eu), 9 número do amigo na sala.
+/// Um dado da pessoa `i`: 0 x, 1 z, 2 altura, 3 direção, 4 rapidez, 5 o que faz, 6 corpo, 7 piso, 8 quem simula (0 sou eu), 9 número do amigo na sala, 10 anda no celular,
+/// 11 número dela, 12 quem acompanha (roda de conversa: negativo), 13 de onde veio.
 @export("jogo_alguem")
 pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
     std.hot.with_box_mut<Jogo, f64>(h) { j =>
@@ -338,6 +341,10 @@ pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
             6 => p.corpo.av.to_f32()
             8 => p.longe.to_f32()
             9 => j.sala.numero_do_amigo(p.id)
+            10 => if j.gente.jeitos[p.lin].fone { 1.0f32 } else { 0.0f32 }
+            11 => p.id.to_f32()
+            12 => if p.faz == .Papel { 0.0f32 - PAPEIS[p.papel].grupo.to_f32() } else { p.lider.to_f32() }
+            13 => p.terra.to_f32()
             _ => j.m.piso(p.x, p.z).to_f32()
         }).to_f64()
     }
@@ -1528,6 +1535,7 @@ pub fn muda_estado(h: u64, k: u32) {
             j.e.pitch = -0.12
             j.dist = 5.0
             j.fov = 62.0
+            j.eco(SINO, 0.0, 0.0, 0.0, 0.0)
         }
         j.estado = k
         for i in 0..TECLAS { j.e.teclas[i] = false }

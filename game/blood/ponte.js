@@ -1,6 +1,6 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
-import { liga as ligaSom } from './som.js?v=697ce1681166';
+import { liga as ligaSom } from './som.js?v=61aa9e38d7d0';
 import { Ritmo } from '../js/ritmo.js';
 import { ligaMapa } from './mapa.js?v=438e17e939e7';
 import { ligaPainel } from './painel.js?v=0690439a58ff';
@@ -26,7 +26,7 @@ const u8 = (p, n) => new Uint8Array(e.memory.buffer, p >>> 0, n >>> 0), u32 = (p
 const fila = []; let tarefas = 0; // o que chega da rede espera o quadro terminar: o WebAssembly nunca é chamado no meio de uma chamada dele
 const entrega = (id, b) => fila.push(() => { const p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_chegou(jogo, id, p, b.length); e.blood_free(p, b.length); });
 // somas do jogo.wasm, do detalhe.bin, do pecinhas.bin, do nave.bin e do mato.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
-const VERSAO = '887fc9a58dac', DETALHE = '848b0fcdacca', MIUDOS = '93052e4d9879', NAVE = 'c70ba99e891b', PELE = '3d1b2ab3efdd', BEIRA = 'f2fe531dc9c8', MESAS = '0568961bf866', MATO = 'bdda34f71440';
+const VERSAO = '35e1858e7369', DETALHE = '848b0fcdacca', MIUDOS = '93052e4d9879', NAVE = 'c70ba99e891b', PELE = '3d1b2ab3efdd', BEIRA = 'f2fe531dc9c8', MESAS = '0568961bf866', MATO = 'bdda34f71440';
 const comVersao = u => u === 'detalhe.bin' ? u + '?v=' + DETALHE : u === 'pecinhas.bin' ? u + '?v=' + MIUDOS : u === 'nave.bin' ? u + '?v=' + NAVE : u === 'pele.bin' || u === 'campo.webp' || u === 'quintal.webp' ? u + '?v=' + PELE : u === 'beira.bin' ? u + '?v=' + BEIRA : u === 'mesas.bin' ? u + '?v=' + MESAS : u.startsWith('mato') ? u + '?v=' + MATO : u;
 // logo depois de publicar, um arquivo pode levar alguns segundos para chegar a todo lugar, e a rede de casa também falha: tenta de novo por uns 25 segundos
 async function busca(u) {

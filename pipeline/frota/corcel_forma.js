@@ -7,7 +7,7 @@ const fecho = a => { const l = a.l; return [...l, [l.at(-1)[0], .05], [l[0][0], 
 const relevo = (f, p, x) => { if (x > .55 && p[1] < .75) for (const a of [ARCO.d, ARCO.t]) if (Math.abs(p[2] - a.z) < .5) f -= .013 * suave(.074, .030, a.f(p[2], p[1])) * suave(.55, .70, x); return f; };
 export const FORMA = {
   relevo,
-  EIXO: { zd: 1.325, zt: -1.110, r: .293, xd: .682, xt: .676 }, zmin: -2.25, zmax: 2.25, ymax: 1.345,
+  EIXO: { zd: 1.325, zt: -1.110, r: .293, xd: .676, xt: .668 }, zmin: -2.25, zmax: 2.25, ymax: 1.345,
   P: {
   /*P*/
   W: [[0.2, 0.729], [0.35, 0.770], [0.5, 0.798], [0.62, 0.799], [0.74, 0.798], [0.84, 0.782], [0.95, 0.770]],

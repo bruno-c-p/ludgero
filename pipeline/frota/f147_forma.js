@@ -1,7 +1,7 @@
 // Fiat 147 L 1979, três portas: a pele do carro. Medidas de fábrica: 3,63 x 1,54 x 1,35 m, entre-eixos 2,225 m.
 // Os números de PAR saem de cinco fotos de fábrica: pontos achados em 3D e a silhueta. molde.js explica cada curva.
 import * as M from './molde.js'; import { suave, mix } from './geo.js';
-export const EIXO = { zd: 1.010, zt: -1.215, r: .275, xd: .640, xt: .650 };
+export const EIXO = { zd: 1.010, zt: -1.215, r: .275, xd: .640, xt: .640 };
 export const PAR = {
   W: [[0.2, 0.648], [0.34, 0.686], [0.5, 0.706], [0.62, 0.729], [0.76, 0.712], [0.86, 0.67], [0.96, 0.65], [1.08, 0.632], [1.2, 0.608], [1.32, 0.578]],
   Pb: [[-1.8, -0.063], [-1.5, -0.024], [-1.1, -0.01], [-0.6, -0.015], [0, 0.013], [0.6, 0.007], [1.1, -0.026], [1.4, -0.038], [1.7, -0.055]],

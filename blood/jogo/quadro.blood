@@ -101,7 +101,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
     let aceso = j.farol != (c.noite > 0.35)
     j.grava(26, r[0] * ta, r[1] * ta, r[2] * ta, 0.0)
     j.grava(27, u[0] * tg, u[1] * tg, u[2] * tg, 0.0)
-    j.grava(28, f[0], f[1], f[2], 0.0)
+    j.grava(28, f[0], f[1], f[2], perto)
     j.grava(29, c.a.gu, c.a.gv, c.b.gu, c.b.gv)
     j.tinta(30, c.a.limpo, c.mistura_)
     j.tinta(31, c.a.nuvem, c.nublado)
@@ -209,8 +209,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
     j.pinta_efeitos(tg, h.to_f32())
     placa.Gl.desliga(placa.MISTURA)
     placa.Gl.escreve_z(1)
-    j.manda(j.p.final_)
-    j.p.fecha()
+    j.p.fecha(j.tabela, j.tempo_.molhado)
     j.carta_na_tela(w, h)
 }
 

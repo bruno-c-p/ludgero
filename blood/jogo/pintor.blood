@@ -22,7 +22,7 @@ pub const SOMBRA_LADO: i32 = 2048
 
 pub struct Pintor {
     pub cidade: Prog, pub clarao: Prog, pub parede: Prog, pub vitrine: Prog, pub peca: Prog, pub chao: Prog, pub modelo: Prog, pub mato: Prog, pub sombra_mato: Prog, pub retrato: Prog, pub recorta: Prog, pub carro: Prog, pub ceu: Prog
-    pub ambiente: Prog, pub junta: Prog, pub corta: Prog, pub desce: Prog, pub final_: Prog
+    pub ambiente: Prog, pub junta: Prog, pub corta: Prog, pub desce: Prog, pub final_: Prog, pub cantos: Prog, pub alisa: Prog, pub espelho: Prog, pub olho: Prog
     pub sombra: Prog, pub sombra_modelo: Prog, pub gente: Prog, pub sombra_gente: Prog, pub copia: Prog
     pub risco: Prog, pub grao: Prog, pub chuva: Prog, pub nave: Prog, pub pingo: Prog, pub carta: Prog
     pub nada: u32, pub grade: u32, pub quadro: u32, pub copias: u32
@@ -32,6 +32,10 @@ pub struct Pintor {
     pub t_sombra: u32, pub a_sombra: [u32; 3]
     // alvos do tamanho da tela
     pub w: i32, pub h: i32, pub a_ms: u32, pub r_cor: u32, pub r_z: u32, pub a_cor: u32, pub t_cor: u32
+    // distância de cada ponto, sombra dos cantos (crua e lisa) e reflexo do chão molhado
+    pub t_z: u32, pub a_canto: [u32; 3], pub t_canto: [u32; 3], pub rapido: bool
+    // claridade a que a vista está acostumada, e de quando é
+    pub t_olho: u32, pub a_olho: u32, pub viu: f32
     pub a_brilho: [u32; 4], pub t_brilho: [u32; 4]
     pub n: u32
 }
@@ -131,7 +135,11 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         junta: Prog.novo([tela.clone()], [FS_JUNTA]),
         corta: Prog.novo([tela.clone()], [FS_CORTA]),
         desce: Prog.novo([tela.clone()], [FS_DESCE]),
-        final_: Prog.novo([tela.clone()], [FS_FINAL]),
+        final_: Prog.novo([tela.clone()], [DA_TELA, FS_FINAL]),
+        cantos: Prog.novo([tela.clone()], [DA_TELA, FS_CANTOS]),
+        alisa: Prog.novo([tela.clone()], [FS_ALISA]),
+        olho: Prog.novo([tela.clone()], [FS_OLHO]),
+        espelho: Prog.novo([tela.clone()], [DA_TELA, FS_ESPELHO]),
         sombra: Prog.novo([VS_SOMBRA], [FS_NADA]),
         sombra_modelo: Prog.novo([sombra_mod.clone(), VS_MODELO], [FS_SOMBRA]),
         gente: Prog.novo([VS_GENTE], [LUZES, MATERIAIS, FS_GENTE]),
@@ -146,7 +154,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         nada: placa.Gl.vao(), grade: 0, quadro: 0, copias: placa.Gl.buffer(),
         t_alt: 0, t_mata: 0, t_foto: 0, t_ruido: 0, t_lamp: 0, t_ceu: [0u32; 6], ceus: [0u32; 3], env: 0, a_env: 0, mat_a: 0, mat_b: 0, tiras: [0u32; 31],
         t_mato: [0u32; 2], t_retrato: [0u32; 2], t_pele: 0, t_poro: 0, fotos_gente: [0u32; 30], corpos: [0u32; 2], t_ossos: 0, t_praca: 0, placas: [0u32; 2], reta: 0, fosca: 0, t_sombra: 0, a_sombra: [0u32; 3],
-        w: 0, h: 0, a_ms: 0, r_cor: 0, r_z: 0, a_cor: 0, t_cor: 0, a_brilho: [0u32; 4], t_brilho: [0u32; 4], n: 0,
+        w: 0, h: 0, a_ms: 0, r_cor: 0, r_z: 0, a_cor: 0, t_cor: 0, t_z: 0, a_canto: [0u32; 3], t_canto: [0u32; 3], rapido: placa.Pagina.celular() == 1, t_olho: 0, a_olho: 0, viu: -1.0, a_brilho: [0u32; 4], t_brilho: [0u32; 4], n: 0,
     }
     p.malhas_fixas()
     // normal sem relevo e material fosco sem metal, para quem não traz os seus
@@ -470,8 +478,8 @@ pub fn Pintor.folhagem(mut p: Pintor) needs { placa.Gl, placa.Pagina } {
 pub fn Pintor.tamanho(mut p: Pintor, w: i32, h: i32) needs { placa.Gl } {
     if p.w == w && p.h == h { return }
     if p.w != 0 {
-        for a in [p.a_ms, p.a_cor, p.a_brilho[0], p.a_brilho[1], p.a_brilho[2], p.a_brilho[3]] { placa.Gl.apaga_alvo(a) }
-        for t in [p.t_cor, p.t_brilho[0], p.t_brilho[1], p.t_brilho[2], p.t_brilho[3]] { placa.Gl.apaga_tex(t) }
+        for a in [p.a_ms, p.a_cor, p.a_brilho[0], p.a_brilho[1], p.a_brilho[2], p.a_brilho[3], p.a_canto[0], p.a_canto[1], p.a_canto[2]] { placa.Gl.apaga_alvo(a) }
+        for t in [p.t_cor, p.t_brilho[0], p.t_brilho[1], p.t_brilho[2], p.t_brilho[3], p.t_z, p.t_canto[0], p.t_canto[1], p.t_canto[2]] { placa.Gl.apaga_tex(t) }
         placa.Gl.apaga_amostras(p.r_cor)
         placa.Gl.apaga_amostras(p.r_z)
     }
@@ -479,6 +487,20 @@ pub fn Pintor.tamanho(mut p: Pintor, w: i32, h: i32) needs { placa.Gl } {
     p.h = h
     p.t_cor = textura_2d(placa.R11F, w, h, 1, placa.BORDA)
     p.a_cor = alvo_de(p.t_cor)
+    if !p.rapido {
+        p.t_z = textura_2d(placa.Z24, w, h, 1, placa.BORDA)
+        placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
+        placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)
+        placa.Gl.alvo_tex(placa.FUNDO, p.t_z, 0)
+        if p.t_olho == 0 {
+            p.t_olho = textura_2d(placa.RGBA16F, 1, 1, 1, placa.BORDA)
+            p.a_olho = alvo_de(p.t_olho)
+        }
+        for k in 0..3u64 {
+            p.t_canto[k] = textura_2d(placa.RGBA16F, p.canto(w, k), p.canto(h, k), 1, placa.BORDA)
+            p.a_canto[k] = alvo_de(p.t_canto[k])
+        }
+    }
     p.a_ms = placa.Gl.alvo()
     placa.Gl.liga_alvo(placa.ALVO, p.a_ms)
     p.r_cor = placa.Gl.alvo_amostras(placa.COR0, 4, placa.R11F, w, h)
@@ -490,14 +512,48 @@ pub fn Pintor.tamanho(mut p: Pintor, w: i32, h: i32) needs { placa.Gl } {
     }
 }
 
+/// Lado do alvo `k` de `t_canto`: a sombra sai em meia resolução e o reflexo em um terço.
+priv fn Pintor.canto(p: Pintor, lado: i32, k: u64) -> i32 { std.num.max(2, lado / (if k == 2 { 3 } else { 2 })) }
+
+/// Um dos passos de `cantos.blood`.
+priv fn Pintor.passo(p: Pintor, q: Prog, tab: [f32], k: u64) needs { placa.Gl } {
+    placa.Gl.liga_alvo(placa.ALVO, p.a_canto[k])
+    placa.Gl.janela(0, 0, p.canto(p.w, k), p.canto(p.h, k))
+    placa.Gl.usa(q.p)
+    placa.Gl.uv4(q.uc, tab)
+    placa.Gl.u4f(q.uj, 1.0f32 / p.w.to_f32(), 1.0f32 / p.h.to_f32(), 0.0, 0.0)
+    placa.Gl.pontos(placa.TRI, 3)
+}
+
 /// Copia as amostras para uma textura, espalha o que brilha e fecha a imagem na tela.
-pub fn Pintor.fecha(mut p: Pintor) needs { placa.Gl } {
+pub fn Pintor.fecha(mut p: Pintor, tab: [f32], molhado: f32) needs { placa.Gl } {
     placa.Gl.liga_alvo(placa.ALVO_LE, p.a_ms)
     placa.Gl.liga_alvo(placa.ALVO_ESCREVE, p.a_cor)
-    placa.Gl.copia_alvo(p.w, p.h)
+    placa.Gl.copia_alvo(p.w, p.h, if p.rapido { 0 } else { 1 })
     placa.Gl.desliga(placa.PROFUNDIDADE)
     placa.Gl.desliga(placa.FACES)
     placa.Gl.liga_vao(p.nada)
+    let espelha = !p.rapido && molhado > 0.03
+    if !p.rapido {
+        placa.Gl.liga_tex(0, placa.T2, p.t_cor)
+        placa.Gl.liga_tex(9, placa.T2, p.t_z)
+        p.passo(p.cantos, tab, 0)
+        placa.Gl.liga_tex(2, placa.T2, p.t_canto[0])
+        p.passo(p.alisa, tab, 1)
+        if espelha { p.passo(p.espelho, tab, 2) }
+        let dt = tab[3] - p.viu
+        let anda: f32 = if p.viu < 0.0 || dt < 0.0 || dt > 2.0 { 1.0 } else { 1.0f32 - std.f32.exp(dt * -1.6) }
+        p.viu = tab[3]
+        placa.Gl.liga_alvo(placa.ALVO, p.a_olho)
+        placa.Gl.janela(0, 0, 1, 1)
+        placa.Gl.usa(p.olho.p)
+        placa.Gl.uv4(p.olho.uc, tab)
+        placa.Gl.u4f(p.olho.uj, anda, 0.0, 0.0, 0.0)
+        placa.Gl.liga(placa.MISTURA)
+        placa.Gl.mistura(770, 771)
+        placa.Gl.pontos(placa.TRI, 3)
+        placa.Gl.desliga(placa.MISTURA)
+    }
     placa.Gl.usa(p.desce.p)
     for k in 0..4u64 {
         let q = 4i32 << k.to_i32()
@@ -524,6 +580,12 @@ pub fn Pintor.fecha(mut p: Pintor) needs { placa.Gl } {
     placa.Gl.usa(p.final_.p)
     placa.Gl.liga_tex(0, placa.T2, p.t_cor)
     placa.Gl.liga_tex(1, placa.T2, p.t_brilho[0])
-    placa.Gl.u4f(p.final_.uj, 0.10, 0.0, 0.0, 0.0)
+    placa.Gl.liga_tex(2, placa.T2, p.t_canto[1])
+    placa.Gl.liga_tex(9, placa.T2, p.t_z)
+    placa.Gl.liga_tex(10, placa.T2, p.t_canto[2])
+    placa.Gl.liga_tex(11, placa.T2, p.t_olho)
+    placa.Gl.uv4(p.final_.uc, tab)
+    placa.Gl.u4f(p.final_.uj, 1.0f32 / p.w.to_f32(), 1.0f32 / p.h.to_f32(), 0.0, 0.0)
+    placa.Gl.u4f(p.final_.ul, if p.rapido { 0.0 } else { 1.0 }, if espelha { 1.0 } else { 0.0 }, 0.0, 0.0)
     placa.Gl.pontos(placa.TRI, 3)
 }

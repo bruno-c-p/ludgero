@@ -1,0 +1,57 @@
+/// O fechamento da imagem pela distância de cada ponto: sombra nos cantos com a luz rebatida e reflexo no chão molhado.
+/// As contas são as de game/js/post.js.
+namespace jogo
+
+/// Volta do ponto da tela para o lugar visto da câmera: x para a direita, y para cima, z negativo para a frente.
+/// `uAlt`: distância guardada pela placa; `uJ.xy`: tamanho de um ponto da tela cheia; `uC[28].w`: o mais perto que a câmera desenha.
+pub const DA_TELA: str = r"
+uniform highp sampler2D uAlt;uniform vec4 uJ;
+#define uTam vec2(length(uC[26].xyz),length(uC[27].xyz))
+float longe_(float d){float n=uC[28].w;return 24000.*n/(12000.+n-(d*2.-1.)*(12000.-n));}
+vec3 vp(vec2 u){u=(floor(u/uJ.xy)+.5)*uJ.xy;return vec3((u*2.-1.)*uTam,-1.)*longe_(textureLod(uAlt,u,0.).r);}
+vec2 na_tela(vec3 q){return q.xy/(-q.z*uTam)*.5+.5;}
+bool ceu(vec2 u){return textureLod(uAlt,u,0.).r>.999999;}
+vec3 lado_(vec3 p,vec2 c){vec3 dx=vp(c+vec2(uJ.x,0.))-p,dx2=p-vp(c-vec2(uJ.x,0.)),dy=vp(c+vec2(0.,uJ.y))-p,dy2=p-vp(c-vec2(0.,uJ.y));if(abs(dx2.z)<abs(dx.z))dx=dx2;if(abs(dy2.z)<abs(dy.z))dy=dy2;return normalize(cross(dx,dy));}
+";
+
+/// Em meia resolução, até que altura o céu está tapado de cada lado do ponto, em dois cortes. As mesmas leituras trazem a
+/// luz de parede ao sol e de vitrine para o que está perto. Sai: quanto de céu chega, distância, brilho rebatido e calor dele.
+pub const FS_CANTOS: str = r"
+in vec2 vU;uniform sampler2D uCor;layout(location=0) out vec4 o;const float HP=1.5707963;
+float arco(float h,float n,float c){return -cos(2.*h-n)+c+2.*h*sin(n);}
+void main(){vec2 c0=(floor(vU/uJ.xy+.02)+.5)*uJ.xy;if(ceu(c0)){o=vec4(1.,6e4,0.,0.);return;}vec3 p=vp(c0),n=lado_(p,c0),v=normalize(-p);
+ ivec2 g=ivec2(gl_FragCoord.xy)&3;float a=(float((g.y*4+g.x*5)&15)+.5)/16.,b=(float((g.x*4+g.y*9+g.x*g.y*2)&15)+.5)/16.;
+ float R=(1.7+min(-p.z*.05,3.6))*(1.+uNight*.4),s_=0.;vec3 gi=vec3(0.);vec2 k=.5*R/(-p.z*uTam);
+ for(int s=0;s<2;s++){float f=(float(s)+a)*HP;vec2 d=vec2(cos(f),sin(f));vec3 D=vec3(d,0.),E=normalize(cross(D,v)),q=n-E*dot(n,E);float ql=max(length(q),1e-4),cn=clamp(dot(q,v)/ql,-1.,1.),nn=sign(dot(D-v*dot(D,v),q))*acos(cn),H[2];
+  for(int l=0;l<2;l++){float sd=l==0?1.:-1.,b0=cos(nn+sd*HP),h=b0;for(int i=0;i<3;i++){float r=(float(i)+b)/3.;r=r*r;vec2 u=c0+sd*d*max(r*k,uJ.xy*(1.5+float(i)));if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)break;vec3 w=vp(u)-p;float L=max(length(w),1e-3),c=dot(w,v)/L;h=max(h,mix(b0,c-.02,1.-smoothstep(R*.35,R,L)));
+    if(L<14.)gi+=min(textureLod(uCor,u,0.).rgb,vec3(1.8))*max(dot(n,w)/L-.05,0.)/(1.+L*L*.10);}H[l]=acos(clamp(h,-1.,1.));}
+  float h1=nn+min(H[0]-nn,HP),h0=nn+max(-H[1]-nn,-HP);s_+=ql*.25*(arco(h1,nn,cn)+arco(h0,nn,cn));}
+ gi*=(.9+uNight*2.)/12.;float Y=dot(gi,vec3(.3,.6,.1));o=vec4(clamp(s_*.5,0.,1.),-p.z,Y,(gi.r-gi.b)/max(Y,1e-4));}
+";
+
+/// Alisa a sombra dos cantos num quadrado de quatro pontos, sem passar de um objeto para o outro.
+pub const FS_ALISA: str = r"
+in vec2 vU;uniform sampler2D uOrm;layout(location=0) out vec4 o;
+void main(){ivec2 c=ivec2(gl_FragCoord.xy),m=textureSize(uOrm,0)-1;float z=texelFetch(uOrm,c,0).g,w=1e-4,q=.05+z*.03;vec3 s=vec3(0.);for(int y=-2;y<2;y++)for(int x=-2;x<2;x++){vec4 a=texelFetch(uOrm,clamp(c+ivec2(x,y),ivec2(0),m),0);float k=max(0.,1.-abs(a.g-z)/q)+1e-5;s+=a.rba*k;w+=k;}s/=w;o=vec4(s.x,z,s.yz);}
+";
+
+/// Chão molhado: segue o raio refletido e traz o que já está na tela, forte na poça e fraco no resto. Sai a cor já pesada e o peso.
+pub const FS_ESPELHO: str = r"
+in vec2 vU;uniform sampler2D uCor,uRuido;layout(location=0) out vec4 o;
+void main(){o=vec4(0.);if(ceu(vU))return;vec3 p=vp(vU);if(-p.z>70.)return;vec3 X=normalize(uC[26].xyz),U=normalize(uC[27].xyz),F=uC[28].xyz,up=vec3(X.y,U.y,-F.y);
+ float ch=smoothstep(.95,.985,dot(lado_(p,vU),up));vec3 c=textureLod(uCor,vU,0.).rgb;ch*=1.-smoothstep(1.06,1.20,2.*c.g/max(c.r+c.b,1e-4));if(ch<.02)return;
+ vec2 W=(uCam+X*p.x+U*p.y-F*p.z).xz;float po=smoothstep(.50,.62,texture(uRuido,W*.0043+.3).r*.55+texture(uRuido,W*.021).g*.45);
+ vec3 v=normalize(p),r=reflect(v,up);float fr=.03+.97*pow(1.-max(dot(-v,up),0.),4.),s=.3,a0=0.;
+ for(int i=0;i<22;i++){vec3 q=p+r*s;if(q.z>-.01)return;vec2 w=na_tela(q);if(w.x<0.||w.x>1.||w.y>1.||w.y<0.)return;float e=vp(w).z-q.z;
+  if(e>.02&&e<.6+s*.5){float l=a0,h=s,m=0.;for(int j=0;j<4;j++){m=(l+h)*.5;q=p+r*m;vec2 w2=na_tela(q);e=vp(w2).z-q.z;if(e>0.){h=m;w=w2;}else l=m;}
+   q=p+r*h;if(vp(w).z-q.z>.12+h*.035){a0=s;s*=1.27;continue;}
+   float b=mix(.004,.0012,po)*(1.+s*.12);vec3 a=vec3(0.);for(int j=-2;j<3;j++)a+=min(textureLod(uCor,w+vec2(0.,float(j)*b),0.).rgb,vec3(5.));
+   float f=smoothstep(0.,.22,min(w.x,1.-w.x))*smoothstep(0.,.10,1.-w.y)*(1.-smoothstep(35.,70.,-p.z)),g=clamp(fr*mix(.42,1.5,po)+.05*po,0.,.8)*f*ch*uWet;o=vec4(a*.2*g,g);return;}
+  a0=s;s*=1.27;}}
+";
+
+/// A vista se acostuma: a claridade do meio da tela, num ponto só, que anda aos poucos (`uJ.x`: quanto anda neste quadro).
+pub const FS_OLHO: str = r"
+uniform sampler2D uCor;uniform vec4 uJ;layout(location=0) out vec4 o;
+void main(){float s=0.,w=0.;for(int y=0;y<9;y++)for(int x=0;x<14;x++){vec2 u=(vec2(x,y)+.5)/vec2(14.,9.),d=u-vec2(.5,.45);float k=exp(-dot(d,d)*5.);s+=k*log2(clamp(dot(textureLod(uCor,u,0.).rgb,vec3(.3,.6,.1))*uExp,.004,8.));w+=k;}o=vec4(s/w,0.,0.,uJ.x);}
+";

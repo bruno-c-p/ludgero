@@ -32,7 +32,7 @@ export function grava({ s, lib, uB }, M) {
   let comum = s[pisos[0]].fp; for (const k of pisos) while (!s[k].fp.startsWith(comum)) comum = comum.slice(0, -1); comum = comum.slice(0, comum.lastIndexOf(';') + 1);
   // a conta da luz do three vira a da casa; no rio, o espelho até a altura do mato é folha escura
   const fim = k => k === 'rio' ? 'float Ro=roughnessFactor;vec3 V_=normalize(uCam-vP);float f_=pow(1.-max(dot(normal,V_),1e-3),5.);vec3 l_=luz(vP,normal,diffuseColor.rgb,Ro,0.,1.)-env(reflect(-V_,normal),Ro*5.)*uAmb*(.04+(max(vec3(1.-Ro),vec3(.04))-.04)*f_)*mix(1.,.5,Ro)*(1.-mix(vec3(1.),vec3(.15,.19,.075),ma));'
-    : 'vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.)+pocas(vP,normal);';
+    : 'vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.)+pocas(vP,normal)*(1.-smoothstep(1.1,1.35,diffuseColor.g*2./(diffuseColor.r+diffuseColor.b+1e-3)));';
   const corpo = (k, cor) => `void main(){vec3 normal=normalize(vN);vec4 diffuseColor=vec4(${cor || 'vec3(1.)'},1.);float roughnessFactor=${{ rio: '.05', agua: '.06' }[k] || '.9'};\n${limpa(s[k].fc)}\n${limpa(s[k].fr)}\n${limpa(s[k].fn)}\n${fim(k)}saida=vec4(nevoa(l_,vP),diffuseColor.a);}`;
   const cru = t => { if (t.includes('"')) throw Error('aspas no GLSL'); return `r"${t}"`; };
   const extra = k => (k.startsWith('p_') ? s[k].fp.slice(comum.length) : s[k].fp);

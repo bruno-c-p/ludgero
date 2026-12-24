@@ -37,7 +37,7 @@ struct Solta { alcance: f32, sombra: bool, luz: bool, obj: u64, perto: Forma, lo
 pub struct LoteSolto { pub vao: u32, pub ini: u32, pub tris: u32, pub off: i32, pub n: i32, pub sombra: bool, pub obj: u64, pub luz: bool }
 
 pub struct Detalhe {
-    d: Vec<u8>, base: u64, j: Json
+    d: Vec<u8>, base: u64, pub j: Json
     /// a linha da tabela da cidade de cada linha do arquivo
     linhas: Vec<u32>
     pub blocos: Vec<Bloco3d>, tipos: Vec<Solta>

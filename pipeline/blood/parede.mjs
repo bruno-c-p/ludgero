@@ -6,7 +6,7 @@ const B = le('buildings.js'), REFLEXO = texto(le('vitrine.js'), 'REFLEXO'), so =
 // lá `vP` são os quatro números da peça; aqui `vP` é o lugar no mundo
 const limpa = s => s.replace(/\/\*.*?\*\//g, '').replace(/\bvP\b/g, 'vQ').split('\n').map(l => l.replace(/(^|\s)\/\/.*$/, '').trim()).filter(Boolean).join('\n');
 let fs_ = so(texto(B, 'FS'), '${REFLEXO}', REFLEXO), fc = texto(B, 'FC');
-fs_ = so(fs_, 'flat varying vec4 vP; varying vec2 vF; uniform sampler2D tSign;', 'flat in vec4 vP; in vec2 vF; in float vChao; in vec3 vC;'); fs_ = so(fs_, 'uniform float uXmas;');
+fs_ = so(fs_, 'flat varying vec4 vP; varying vec2 vF; uniform sampler2D tSign;', 'flat in vec4 vP; in vec2 vF; in float vChao; in vec3 vC;'); fs_ = so(so(fs_, 'uniform float uXmas;'), '#define PAREDE_\n');
 fs_ = so(fs_, 'float h1(float n){return fract(sin(n)*43758.5453);} float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}', 'float hs1(float n){return fract(sin(n)*43758.5453);} float hs2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}');
 // a altura do chão da rua, para o reflexo, vem do vértice
 fs_ = so(fs_, 'ch=texture2D(uLamp,(p.xz-uLampB.xy)/uLampB.z).g*500.', 'ch=vChao');

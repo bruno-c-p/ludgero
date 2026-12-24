@@ -1,7 +1,7 @@
 /// O desenho de um quadro: tabela de números, sombras, cidade, árvores, carros, céu e fechamento.
 namespace jogo
 
-priv fn Jogo.grava(mut j: Jogo, k: u64, x: f32, y: f32, z: f32, w: f32) {
+pub fn Jogo.grava(mut j: Jogo, k: u64, x: f32, y: f32, z: f32, w: f32) {
     j.tabela[k * 4] = x
     j.tabela[k * 4 + 1] = y
     j.tabela[k * 4 + 2] = z
@@ -94,21 +94,11 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
     j.grava(1, c.sol[0], c.sol[1], c.sol[2], c.noite)
     j.tinta(2, c.cor, 1.0)
     j.tinta(3, c.nevoa, c.densa)
-    j.tinta(4, c.clarao, c.exposicao)
+    j.tinta(4, c.clarao, c.exposicao * mistura(1.0, j.noite.olho, c.noite))
     j.grava(5, c.bruma, j.tempo_.molhado, c.ambiente, c.elev)
     for k in 0..16u64 { j.tabela[24 + k] = vp[k] }
     j.grava(23, j.lamp_x, j.lamp_z, 1.0 / 256.0, (cor_do_sinal(0, j.sinal) + cor_do_sinal(1, j.sinal) * 3).to_f32())
     let aceso = j.farol != (c.noite > 0.35)
-    match j.em() {
-        .Some(i) => {
-            let v = j.carros[i]
-            let (s, co) = std.f32.sin_cos(v.yaw)
-            j.grava(24, v.x + s * 1.9, v.y + 0.62, v.z + co * 1.9, if aceso { 1.0 } else { 0.0 })
-            let q = v.pitch + v.bp - 0.07
-            j.grava(25, s * std.f32.cos(q), std.f32.sin(q), co * std.f32.cos(q), 0.0)
-        }
-        .None => j.grava(24, 0.0, 0.0, 0.0, 0.0)
-    }
     j.grava(26, r[0] * ta, r[1] * ta, r[2] * ta, 0.0)
     j.grava(27, u[0] * tg, u[1] * tg, u[2] * tg, 0.0)
     j.grava(28, f[0], f[1], f[2], 0.0)
@@ -122,6 +112,8 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
     j.tinta(35, Cor { r: 0.046, g: 0.034, b: 0.024 }.vezes(c.noite), 0.0)
     j.grava(36, c.lua[0], c.lua[1], c.lua[2], 0.0)
     j.tinta(38, c.chao, 0.0)
+    j.noite.acostuma(x, y, z, c.noite, limita(j.tempo - j.posou, 0.0, 0.1))
+    j.anoitece(pl, x, y, z, c.noite, aceso)
     j.tinta(39, c.rebate, 0.0)
     j.tinta(22, c.rebate_parede, 0.0)
     // o céu vira luz ambiente quando o sol anda um grau
@@ -167,6 +159,8 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
     placa.Gl.liga_tex(10, placa.T2, j.p.t_mata)
     placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
     placa.Gl.desliga(placa.FACES)
+    j.noite.acompanha(x, z)
+    placa.Gl.liga_tex(14, placa.T2, j.noite.tex)
     placa.Gl.liga_tex(0, placa.T2, j.p.t_praca)
     for k in 0..2u64 { placa.Gl.liga_tex(12 + k.to_u32(), placa.T2, j.p.placas[k]) }
     j.tons.liga(2)
@@ -211,6 +205,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
     j.manda(j.p.cidade)
     detalhe(mut j, pl, x, z, NAO)
     carros(mut j, pl, x, z, aceso, true)
+    j.pinta_claroes(2.0 * tg / h.to_f32())
     j.pinta_efeitos(tg, h.to_f32())
     placa.Gl.desliga(placa.MISTURA)
     placa.Gl.escreve_z(1)

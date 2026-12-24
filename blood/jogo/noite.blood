@@ -1,0 +1,204 @@
+/// A noite: quais postes iluminam cada pedaço de chão, quais faróis entram na conta e o clarão em volta das lâmpadas. A mesma conta de
+/// game/js/noite.js, com o mapa de postes andando junto com o jogador.
+namespace jogo
+
+/// O mapa tem 512 casas de lado e cada casa guarda os quatro postes mais perto. Embaixo dele vêm os postes da cidade, 512 por fileira.
+const CASAS_LUZ: u64 = 512
+const CASA_LUZ: f32 = 2.25
+const FILEIRAS_LUZ: u64 = 8
+pub const FAROIS: u64 = 10
+const FAROIS_ACESOS: u64 = 6
+
+/// Um poste: lugar da lâmpada, tipo (0 rua, 1 avenida, 2 praça) e força.
+@derive(Copy)
+pub struct Lampada { pub x: f32, pub y: f32, pub z: f32, pub tipo: u64, pub forca: f32 }
+
+@derive(Copy)
+struct FarolPerto { nota: f32, i: u64 }
+
+pub struct Noite {
+    pub postes: Vec<Lampada>
+    /// x, y, z e tipo de cada lâmpada que se vê
+    pub claroes: Vec<f32>
+    pub tex: u32, x0: f32, z0: f32, subiu: bool
+    farois: Vec<FarolPerto>, copias: Vec<f32>
+    /// a vista se acostuma ao escuro longe dos postes
+    pub olho: f32
+}
+
+pub fn Noite.nova() -> Noite { Noite { postes: [], claroes: [], tex: 0, x0: 1.0e9, z0: 0.0, subiu: false, farois: [], copias: [], olho: 1.0 } }
+
+/// Lê os postes que detalhe.bin traz.
+pub fn Noite.le(mut n: Noite, j: Json) {
+    for q in j.itens(j.em(0, "postes")) {
+        let v = j.nums(q)
+        if v.len() > 4 && n.postes.len() < CASAS_LUZ * FILEIRAS_LUZ { n.postes.push(Lampada { x: v[0], y: v[1], z: v[2], tipo: v[3].to_u64(), forca: v[4] }) }
+    }
+    n.claroes = j.nums(j.em(0, "claroes"))
+}
+
+priv fn alcance_da_luz(tipo: u64) -> f32 { if tipo == 2 { 15.0 } else { 34.0 } }
+
+/// Os quatro postes mais perto de cada casa, do mais perto para o mais longe; 0 é nenhum.
+priv fn Noite.casas(n: Noite) -> Vec<f32> {
+    let lado = CASAS_LUZ
+    let id: Vec<f32> = Vec.filled(lado * lado * 4, 0.0)
+    let dist: Vec<f32> = Vec.filled(lado * lado * 4, 1.0e9)
+    let fim = (lado - 1).to_f32()
+    for i in 0..n.postes.len() {
+        let p = n.postes[i]
+        let cx = (p.x - n.x0) / CASA_LUZ
+        let cz = (p.z - n.z0) / CASA_LUZ
+        let r = alcance_da_luz(p.tipo) / CASA_LUZ + 1.0
+        if cx < 0.0f32 - r || cz < 0.0f32 - r || cx > fim + r || cz > fim + r { continue }
+        for b in limita(cz - r, 0.0, fim).to_u64()..=limita(cz + r, 0.0, fim).to_u64() {
+            for a in limita(cx - r, 0.0, fim).to_u64()..=limita(cx + r, 0.0, fim).to_u64() {
+                let d = hip(a.to_f32() + 0.5 - cx, b.to_f32() + 0.5 - cz) / r
+                let e = (b * lado + a) * 4
+                if d > 1.0 || d >= dist[e + 3] { continue }
+                let s: u64 = 3
+                while s > 0 && dist[e + s - 1] > d {
+                    dist[e + s] = dist[e + s - 1]
+                    id[e + s] = id[e + s - 1]
+                    s -= 1
+                }
+                dist[e + s] = d
+                id[e + s] = (i + 1).to_f32()
+            }
+        }
+    }
+    id
+}
+
+/// Refaz o mapa quando o jogador se afasta do meio dele.
+pub fn Noite.acompanha(mut n: Noite, x: f32, z: f32) needs { placa.Gl } {
+    let meio = CASAS_LUZ.to_f32() * CASA_LUZ / 2.0
+    if n.postes.len() == 0 || hip(x - n.x0 - meio, z - n.z0 - meio) < 110.0 { return }
+    if n.tex == 0 {
+        n.tex = textura_2d(placa.RGBA32F, CASAS_LUZ.to_i32(), (CASAS_LUZ + FILEIRAS_LUZ).to_i32(), 1, placa.BORDA)
+        placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
+        placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)
+    }
+    n.x0 = x - meio
+    n.z0 = z - meio
+    placa.Gl.liga_tex(0, placa.T2, n.tex)
+    let lado = CASAS_LUZ.to_i32()
+    placa.Gl.sobe_tex_f(placa.T2, 0, 0, lado, lado, placa.RGBA, n.casas())
+    if n.subiu { return }
+    let v: Vec<f32> = Vec.filled(CASAS_LUZ * FILEIRAS_LUZ * 4, 0.0)
+    for i in 0..n.postes.len() {
+        let p = n.postes[i]
+        v[i * 4] = p.x
+        v[i * 4 + 1] = p.y
+        v[i * 4 + 2] = p.z
+        v[i * 4 + 3] = p.tipo.to_f32() * 8.0 + p.forca
+    }
+    placa.Gl.sobe_tex_f(placa.T2, 0, lado, lado, FILEIRAS_LUZ.to_i32(), placa.RGBA, v)
+    n.subiu = true
+}
+
+/// O farol deste veículo está ligado?
+pub fn Jogo.farol_de(j: Jogo, i: u64, aceso: bool) -> bool {
+    let v = j.carros[i]
+    if j.em() == .Some(i) { return aceso }
+    v.dono == .Transito || v.dono == .Policia || v.dono == .Amigo
+}
+
+/// Escolhe os faróis que alcançam a vista e os grava na tabela; junta o clarão deles e o dos postes.
+pub fn Jogo.anoitece(mut j: Jogo, pl: [f32; 24], x: f32, y: f32, z: f32, noite: f32, aceso: bool) {
+    j.noite.farois.clear()
+    j.noite.copias.clear()
+    let n: u64 = 0
+    if noite > 0.02 {
+        for i in 0..j.carros.len() {
+            let v = j.carros[i]
+            if v.tipo >= BICIS || !j.farol_de(i, aceso) { continue }
+            let d = hip(v.x - x, v.z - z)
+            if d > 260.0 { continue }
+            let (s, c) = std.f32.sin_cos(v.yaw)
+            let nota = d - (if j.em() == .Some(i) { 1000.0f32 } else { 0.0f32 }) - 12.0 * limita((s * (x - v.x) + c * (z - v.z)) / (d + 1.0), 0.0, 1.0)
+            j.noite.farois.push(FarolPerto { nota, i })
+        }
+        j.noite.farois.sort_unstable_by { a, b => if a.nota < b.nota { Ordering.Less } else if a.nota > b.nota { Ordering.Greater } else { Ordering.Equal } }
+        for q in 0..std.num.min(FAROIS, j.noite.farois.len()) {
+            let v = j.carros[j.noite.farois[q].i]
+            let fi = FROTA[v.tipo]
+            let (s, c) = std.f32.sin_cos(v.yaw)
+            let (t, h) = std.f32.sin_cos(v.pitch + v.bp)
+            if n < FAROIS_ACESOS && ve_bola(pl, v.x + s * 22.0, v.y, v.z + c * 22.0, 34.0) {
+                j.grava(40 + n, v.x + s * (fi.hz - 0.1), v.y + (if fi.moto { 0.8f32 } else { 0.66f32 }) + t * fi.hz, v.z + c * (fi.hz - 0.1), if fi.moto { 0.6 } else { 1.0 })
+                j.grava(50 + n, s * h, t, c * h, 2.0 * fi.hz)
+                n += 1
+            }
+            let d = hip(v.x - x, v.z - z) + 0.01
+            for e in [1.0f32, -1.0f32] {
+                // o clarão só aparece para quem está na frente da lente
+                let k = suave(0.0, 0.9, e * (s * (x - v.x) + c * (z - v.z)) / d) * noite
+                if k < 0.01 { continue }
+                for lado in [-1.0f32, 1.0f32] {
+                    if fi.moto && lado > 0.0 { continue }
+                    let a = if fi.moto { 0.0f32 } else { fi.hx * 0.7 * lado }
+                    let f = (fi.hz - 0.08) * e
+                    let cor: [f32; 4] = if e > 0.0 { [1.5, 1.35, 1.05, 1.5] } else { [0.55, 0.03, 0.015, 0.8] }
+                    for w in [v.x + c * a + s * f, v.y + v.bh + (if fi.moto { 0.8f32 } else { 0.7f32 }) + t * f, v.z - s * a + c * f, cor[3], cor[0] * k, cor[1] * k, cor[2] * k, 0.0f32] { j.noite.copias.push(w) }
+                }
+            }
+        }
+        let k = suave(0.35, 0.9, noite)
+        if k > 0.01 {
+            for i in 0..j.noite.claroes.len() / 4 {
+                let a = j.noite.claroes[i * 4]
+                let b = j.noite.claroes[i * 4 + 1]
+                let c = j.noite.claroes[i * 4 + 2]
+                if hip(a - x, c - z) > 2600.0 || !ve_bola(pl, a, b, c, 4.0) { continue }
+                let cor: [f32; 4] = match j.noite.claroes[i * 4 + 3].to_u32() {
+                    0 => [1.0, 0.72, 0.43, 2.6]
+                    1 => [1.0, 0.88, 0.72, 2.6]
+                    _ => [0.5, 0.4, 0.27, 1.5]
+                }
+                let q = if cor[3] < 2.0 { k * suave(12.0, 45.0, hip(hip(a - x, c - z), b - y)) } else { k }
+                for w in [a, b, c, cor[3], cor[0] * q, cor[1] * q, cor[2] * q, 0.0f32] { j.noite.copias.push(w) }
+            }
+        }
+    }
+    j.grava(37, j.noite.x0, j.noite.z0, 1.0 / CASA_LUZ, if noite > 0.02 { n.to_f32() } else { -1.0 })
+}
+
+/// Longe dos postes a pupila abre: em uns dois segundos o mato e a estrada aparecem à luz da lua.
+pub fn Noite.acostuma(mut n: Noite, x: f32, y: f32, z: f32, noite: f32, dt: f32) {
+    if noite < 0.02 || n.postes.len() == 0 { return }
+    let m: f32 = 1.0e9
+    for p in n.postes {
+        let a = p.x - x
+        let b = p.y - y
+        let c = p.z - z
+        m = std.f32.min(m, a * a + b * b + c * c)
+    }
+    let alvo = 1.0f32 + 0.8 * limita((std.f32.sqrt(m) - 24.0) / 60.0, 0.0, 1.0)
+    n.olho += (alvo - n.olho) * (1.0f32 - std.f32.exp(0.0f32 - dt * 1.4))
+}
+
+/// Os clarões somam luz por cima da cena. `ponto`: tamanho de um ponto da tela a um metro.
+pub fn Jogo.pinta_claroes(mut j: Jogo, ponto: f32) needs { placa.Gl } {
+    let n = j.noite.copias.len() / 8
+    if n == 0 { return }
+    placa.Gl.mistura(1, 1)
+    j.manda(j.p.clarao)
+    placa.Gl.u4f(j.p.clarao.uj, ponto, 0.0, 0.0, 0.0)
+    placa.Gl.liga_vao(j.p.quadro)
+    placa.Gl.liga_buffer(placa.VBO, j.efeitos.buf)
+    placa.Gl.dados_f(placa.VBO, j.noite.copias, placa.MUDA)
+    copias_em(j.efeitos.buf, 0)
+    j.tri(6, 0, n.to_i32())
+    placa.Gl.mistura(0x0302, 0x0303)
+}
+
+test "cada casa guarda os postes do mais perto para o mais longe" {
+    let n = Noite.nova()
+    n.x0 = 0.0
+    n.z0 = 0.0
+    n.postes = [Lampada { x: 30.0, y: 8.0, z: 10.0, tipo: 0, forca: 1.0 }, Lampada { x: 12.0, y: 8.0, z: 10.0, tipo: 0, forca: 1.0 }, Lampada { x: 900.0, y: 8.0, z: 900.0, tipo: 2, forca: 1.0 }]
+    let c = n.casas()
+    let e = (4 * 512 + 4) * 4u64
+    assert c[e] == 2.0 && c[e + 1] == 1.0 && c[e + 2] == 0.0
+}

@@ -24,6 +24,11 @@ pub fn Carta.nova() -> Carta { Carta { t: [0u32; 2], x: [0i32; 2], z: [0i32; 2],
 pub fn Jogo.traca_carta(mut j: Jogo, x: f32, z: f32) needs { placa.Gl } {
     let px = std.f32.floor(x - X0).to_i32()
     let pz = std.f32.floor(z - Z0).to_i32()
+    // quem foi parar longe, fora da carta que está na placa, recebe a nova inteira de uma vez
+    let a = j.carta.qual
+    let m_ = LADO_CARTA / 2
+    let fora = j.carta.pronta && (std.num.max(px - j.carta.x[a] - m_, j.carta.x[a] + m_ - px) > m_ - 120 || std.num.max(pz - j.carta.z[a] - m_, j.carta.z[a] + m_ - pz) > m_ - 120)
+    if fora { j.carta.linha = -1 }
     if j.carta.linha < 0 {
         let k = j.carta.qual
         let m = LADO_CARTA / 2
@@ -47,7 +52,7 @@ pub fn Jogo.traca_carta(mut j: Jogo, x: f32, z: f32) needs { placa.Gl } {
         }
     }
     let q = if j.carta.pronta { 1 - j.carta.qual } else { j.carta.qual }
-    let vezes_: u64 = if j.carta.pronta { 1 } else { 64 }
+    let vezes_: u64 = if j.carta.pronta && !fora { 1 } else { 64 }
     for _ in 0..vezes_ {
         j.pinta_faixa(q)
         if j.carta.linha >= LADO_CARTA {
@@ -137,9 +142,8 @@ pub fn Jogo.carta_na_tela(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.P
     placa.Gl.u4f(p.uj, j.mapinha[0], j.mapinha[1], j.mapinha[2], alto)
     // centro na carta, metros por ponto e giro
     placa.Gl.u4f(p.ut, x - X0 - j.carta.x[k].to_f32(), z - Z0 - j.carta.z[k].to_f32(), 250.0f32 / alto / j.carta.zoom, j.e.yaw)
-    // o Fusca do jogador e para onde ele mesmo olha
-    let v = j.carros[j.meu]
-    placa.Gl.u4f(p.ue, v.x - x, v.z - z, mira, if j.em() == .Some(j.meu) { 0.0 } else { 1.0 })
+    // para onde ele mesmo olha
+    placa.Gl.u4f(p.ue, 0.0, 0.0, mira, 0.0)
     // viatura, policial, amigo, drone e, com o drone no ar, o próprio jogador
     let l: Vec<f32> = []
     let sinal: f32 = if std.f32.sin(j.tempo * 10.0) > 0.0 { 2.0 } else { 3.0 }
@@ -179,6 +183,7 @@ pub fn Jogo.carta_na_tela(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.P
 pub fn Jogo.onde_e(j: Jogo) -> (str, str) {
     let (x, _, z) = j.onde_esta()
     let zona = if hip(x - 30.0, z + 60.0) < 650.0 { "Centro" } else if j.m.cidade(x, z) { "São Ludgero" } else { "Interior de São Ludgero" }
+    for i in 0..LUGARES.len() { if hip(LUGARES[i].1 - x, LUGARES[i].2 - z) < 75.0 { zona = LUGARES[i].0 } }
     let melhor: f32 = 30.0
     let qual = NAO
     for i in 0..j.ruas.ruas.len() {

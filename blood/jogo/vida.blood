@@ -100,6 +100,13 @@ pub fn Jogo.visto(j: Jogo, x: f32, z: f32) -> bool { ve_bola(j.planos, x, j.m.al
 /// Tira um carro da cena e acerta quem guardava o número dele.
 pub fn Jogo.some(mut j: Jogo, i: u64) {
     if !j.carros[i].sala { j.saiu_da_rua(j.carros[i].nid, j.carros[i].longe) }
+    let fixo = j.mots[i].fixo.to_u64()
+    if fixo > 0 {
+        // fica onde foi deixado; o que explodiu volta novo ao lugar dele
+        let c = j.carros[i]
+        let (x, z, yaw, _, _) = FIXOS[fixo - 1]
+        j.fixos[fixo - 1] = if c.morreu() || c.fundo { [x, z, yaw, 0.0] } else { [c.x, c.z, c.yaw, c.dano] }
+    }
     if j.mots[i].pil.tem { j.povo.larga_linha(j.mots[i].pil.lin) }
     try { j.carros.remove(i)? } catch { _ => return }
     try { j.mots.remove(i)? } catch { _ => return }
@@ -177,15 +184,27 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
         c.assenta(j.m, j.cid.paredes)
         j.entra_carro(c, Motorista { vaga: nome })
     }
-    for k in 0..FIXOS.len() {
-        let (vx, vz, yaw, modelo, cor) = FIXOS[k]
+    // o Fusca não sai da lista, então volta ao lugar aqui mesmo
+    let f = j.carros[j.meu]
+    if f.morreu() && f.dono == .Ninguem && f.longe == 0 && hip(f.x - x, f.z - z) > 200.0 {
+        let (vx, vz, yaw, _, cor) = FIXOS[0]
+        let c = Carrinho { x: vx, z: vz, yaw, mao: true, cor, nid: f.nid, num: f.num }
+        c.assenta(j.m, j.cid.paredes)
+        j.carros[j.meu] = c
+        j.mots[j.meu] = Motorista { fixo: 1 }
+    }
+    for k in 1..FIXOS.len() {
+        let (_, _, _, modelo, cor) = FIXOS[k]
+        let vx = j.fixos[k][0]
+        let vz = j.fixos[k][1]
+        let yaw = j.fixos[k][2]
         let d = hip(vx - x, vz - z)
         let nome = DA_PRACA + 1000 + k.to_u32()
         let t = qual_veiculo(modelo)
-        if d > 200.0 || !j.tem[t] || j.vaga_tomada(nome) || !(cheio || d > 120.0 || !j.visto(vx, vz)) || j.tem_perto(vx, vz, 1.2) { continue }
-        let c = Carrinho { x: vx, z: vz, yaw, cor, tipo: t, sorte: nome }
+        if d > 200.0 || !j.tem[t] || j.fixo_na_rua(k) || j.vaga_tomada(nome) || !(cheio || d > 120.0 || !j.visto(vx, vz)) || j.tem_perto(vx, vz, 1.2) { continue }
+        let c = Carrinho { x: vx, z: vz, yaw, cor, tipo: t, sorte: nome, dano: j.fixos[k][3] }
         c.assenta(j.m, j.cid.paredes)
-        j.entra_carro(c, Motorista { vaga: nome })
+        j.entra_carro(c, Motorista { vaga: nome, fixo: k.to_u32() + 1 })
     }
     enche_patios(mut j, x, z, cheio)
 }
@@ -234,6 +253,11 @@ pub fn qual_veiculo(nome: str) -> u64 {
 pub fn Jogo.vaga_tomada(j: Jogo, n: u32) -> bool {
     for m in j.mots { if m.vaga == n { return true } }
     for (v, ate) in j.vida.vazias { if v == n && ate > j.tempo { return true } }
+    false
+}
+
+priv fn Jogo.fixo_na_rua(j: Jogo, k: u64) -> bool {
+    for m in j.mots { if m.fixo.to_u64() == k + 1 { return true } }
     false
 }
 
@@ -298,7 +322,7 @@ priv fn estaciona_um(mut j: Jogo, x: f32, z: f32, cheio: bool) {
 
 /// O trânsito anda: cada um decide, anda e depois todos conferem se encostaram. Devolve a batida do jogador, em m/s.
 /// Pancada de um carro: som, e faísca se foi forte. O mesmo carro só bate de novo dali a pouco.
-priv fn Jogo.bateu(mut j: Jogo, i: u64, v: f32) {
+pub fn Jogo.bateu(mut j: Jogo, i: u64, v: f32) {
     let c = j.carros[i]
     if j.tempo - j.carros[i].bateu < 0.25 { return }
     j.carros[i].bateu = j.tempo
@@ -331,6 +355,7 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
         if c.longe > 0 {
             j.anda_de_longe(mut c, i, dt)
             j.carros[i] = c
+            if d0 < 200.0 { j.derruba_peca(i, dt) }
             j.esfumaca(i, d0, dt)
             if d0 < 90.0 { j.rastro(i, dt) }
             continue
@@ -356,6 +381,11 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
             j.mots[i] = m
         }
         let seco = !c.fundo
+        if d < 200.0 {
+            j.carros[i] = c
+            j.derruba_peca(i, dt)
+            c = j.carros[i]
+        }
         let b = c.anda(j.m, j.cid.paredes, dt, d > 130.0, mut j.perto)
         if c.dono == .Jogador { forte = b }
         j.carros[i] = c

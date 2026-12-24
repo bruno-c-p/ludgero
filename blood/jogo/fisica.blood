@@ -339,7 +339,7 @@ priv fn Carrinho.passo(mut c: Carrinho, fi: Ficha, m: Mundo, p: Paredes, dt: f32
 @derive(Copy)
 struct Toque { nx: f32 = 0.0, nz: f32 = 0.0, fundo: f32 = 0.0, x: f32 = 0.0, z: f32 = 0.0 }
 
-priv fn Carrinho.toque(c: Carrinho, fi: Ficha, o: Solido) -> Toque {
+pub fn Carrinho.toque(c: Carrinho, fi: Ficha, o: Solido) -> Toque {
     let (s, co) = std.f32.sin_cos(c.yaw)
     let nx: f32 = 0.0
     let nz: f32 = 0.0

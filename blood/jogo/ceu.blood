@@ -71,6 +71,12 @@ priv fn direcao(h: f32) -> [f32; 3] {
     [sa * ce, se, 0.0f32 - ca * ce]
 }
 
+/// Altura do sol, em graus.
+pub fn sol_alto(hora: f32) -> f32 {
+    let s = direcao(hora)
+    std.f32.atan2(s[1], hip(s[0], s[2])) * 57.29578
+}
+
 /// `chuva`: de 0 a 1; fecha o céu, apaga o sol e engrossa a névoa.
 pub fn Ceu.as(hora: f32, chuva: f32) -> Ceu {
     let s = direcao(hora)

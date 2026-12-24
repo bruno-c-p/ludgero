@@ -233,12 +233,23 @@ priv fn Jogo.atira(mut j: Jogo) {
         carro = i
         gente = NAO
     }
+    let vaca = NAO
+    for i in 0..j.vacas.l.len() {
+        let q = j.vacas.l[i]
+        let v: [f32; 3] = [q.x - o[0], q.y + 1.0 - o[1], q.z - o[2]]
+        let k = v[0] * d[0] + v[1] * d[1] + v[2] * d[2]
+        if k < 1.0 || k > ate || hip(hip(v[0] - d[0] * k, v[1] - d[1] * k), v[2] - d[2] * k) > 0.8 { continue }
+        ate = k
+        vaca = i
+        gente = NAO
+        carro = NAO
+    }
     let x = o[0] + d[0] * ate
     let y = o[1] + d[1] * ate
     let z = o[2] + d[2] * ate
     j.conta_tiro(boca, [x, y, z])
     j.assusta(j.eu.x, j.eu.z, 45.0)
-    if gente != NAO {
+    if vaca != NAO { j.assusta_vaca(vaca) } else if gente != NAO {
         let p = j.povo.l[gente]
         j.fere(gente, 55.0, d[0] * 3.0, d[2] * 3.0, false)
         if p.faz != .Amigo { j.crime(if p.pm { 24.0 } else { 18.0 }, p.id, p.pm) }

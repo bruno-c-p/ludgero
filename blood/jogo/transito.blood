@@ -32,6 +32,8 @@ pub struct Motorista {
     pub girou: f32 = 0.0, pub gd: f32 = 0.0, pub gy: f32 = 0.0
     /// vaga de onde o carro parado saiu, para não encher a mesma duas vezes
     pub vaga: u32 = 0
+    /// qual dos veículos de FIXOS é este, contando de 1
+    pub fixo: u32 = 0
     /// quem está no volante: corpo e roupa
     pub gente: u32 = 0
     /// policiais dentro da viatura

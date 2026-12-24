@@ -23,7 +23,7 @@ export function liga(a, e, jogo, estado) {
     (x, y, z) => a.sfx.step(piso(x, z)), (x, y, z) => a.sfx.door(x, y, z), (x, y, z, v) => a.sfx.crash(v, x, y, z), (x, y, z, v) => a.sfx.baque(x, y, z, v),
     () => a.sfx.thunder(), () => a.sfx.bell(), (x, y, z, v) => a.sfx.baque(x, y, z, v),
     (x, y, z, i) => { diz(FALA, i, x, y, z); if (Math.random() < .5) a.sfx.scream(x, y, z); }, (x, y, z, i) => diz(OI, i, x, y, z), (x, y, z, i) => diz(MEDO, i, x, y, z), (x, y, z) => a.sfx.splash(x, y, z),
-    (x, y, z, v) => v ? a.sfx.shot() : a.sfx.shot(x, y, z), (x, y, z) => a.sfx.punch(x, y, z), () => a.sfx.blip(), (x, y, z, v) => a.sfx.hit(x, y, z, v), () => a.sfx.fail(), (x, y, z, i) => diz(POLICIA, i, x, y, z),
+    (x, y, z, v) => v ? a.sfx.shot() : a.sfx.shot(x, y, z), (x, y, z) => a.sfx.punch(x, y, z), () => a.sfx.blip(), (x, y, z, v) => a.sfx.hit(x, y, z, v), () => a.sfx.fail(), (x, y, z, i) => diz(POLICIA, i, x, y, z), (x, y, z) => a.sfx.moo(x, y, z),
   ];
   // a memória do WebAssembly muda embaixo da lista: copia o que chega
   function recebe(k, d) { if (k === 1) arv = d.slice(); else q = d.slice(); }

@@ -1,9 +1,9 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
-import { liga as ligaSom } from './som.js?v=8f8804240887';
+import { liga as ligaSom } from './som.js?v=697ce1681166';
 import { Ritmo } from '../js/ritmo.js';
-import { ligaMapa } from './mapa.js?v=88348b895495';
-import { ligaPainel } from './painel.js?v=a9d3329bbde4';
+import { ligaMapa } from './mapa.js?v=438e17e939e7';
+import { ligaPainel } from './painel.js?v=0690439a58ff';
 import { ligaComando, guarda } from './comando.js?v=c44ed88e782d';
 import { ligaSala } from './sala.js?v=38fb83e9ff06';
 import { compressorDe } from './aperta.js?v=c8a25cd9d5a5';
@@ -20,13 +20,13 @@ if (!gl) { falha_('Teu navegador não liberou WebGL 2. Tenta no Chrome ou no Edg
 gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear'); const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
 gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
 const compressor = qs.has('solta') ? null : compressorDe(gl);
-let e, jogo = null, som = null, sala = null, mapa = null, painel = null, comando = null, audio = null; const O = [null], livre = [], texto = new TextDecoder();
+let e, jogo = null, som = null, sala = null, mapa = null, painel = null, comando = null, audio = null, marcas_ = []; const O = [null], livre = [], texto = new TextDecoder();
 const poe = o => { const i = livre.pop() ?? O.length; O[i] = o; return i; }, tira = i => { const o = O[i]; if (i) { O[i] = null; livre.push(i); } return o; };
 const u8 = (p, n) => new Uint8Array(e.memory.buffer, p >>> 0, n >>> 0), u32 = (p, n) => new Uint32Array(e.memory.buffer, p >>> 0, n >>> 0), f32 = (p, n) => new Float32Array(e.memory.buffer, p >>> 0, n >>> 0), str = (p, n) => texto.decode(u8(p, n));
 const fila = []; let tarefas = 0; // o que chega da rede espera o quadro terminar: o WebAssembly nunca é chamado no meio de uma chamada dele
 const entrega = (id, b) => fila.push(() => { const p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_chegou(jogo, id, p, b.length); e.blood_free(p, b.length); });
 // somas do jogo.wasm, do detalhe.bin, do pecinhas.bin, do nave.bin e do mato.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
-const VERSAO = 'eb10dc816bfe', DETALHE = 'ac6d7bcbb216', MIUDOS = '002674145f73', NAVE = 'c70ba99e891b', PELE = 'f79ff38840ef', BEIRA = 'f2fe531dc9c8', MATO = 'bdda34f71440';
+const VERSAO = 'e8c7f54ed4c6', DETALHE = '848b0fcdacca', MIUDOS = '002674145f73', NAVE = 'c70ba99e891b', PELE = 'f79ff38840ef', BEIRA = 'f2fe531dc9c8', MATO = 'bdda34f71440';
 const comVersao = u => u === 'detalhe.bin' ? u + '?v=' + DETALHE : u === 'pecinhas.bin' ? u + '?v=' + MIUDOS : u === 'nave.bin' ? u + '?v=' + NAVE : u === 'pele.bin' || u === 'campo.webp' || u === 'quintal.webp' ? u + '?v=' + PELE : u === 'beira.bin' ? u + '?v=' + BEIRA : u.startsWith('mato') ? u + '?v=' + MATO : u;
 // logo depois de publicar, um arquivo pode levar alguns segundos para chegar a todo lugar, e a rede de casa também falha: tenta de novo por uns 25 segundos
 async function busca(u) {
@@ -83,7 +83,7 @@ const env = {
   pagina_abre_foto: (id, p, n, t, f, k, r) => { faltam++; if (r) relevo.add(id); const b = new Blob([u8(p, n).slice()]); naVez(() => abre(b).then(encolhe(k))).then(sobe(id, t, f)).catch(falha(id)); },
   pagina_pede_pontos: (id, p, n) => { busca(str(p, n)).then(abre).then(b => { const c = new OffscreenCanvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); entrega(id, new Uint8Array(g.getImageData(0, 0, b.width, b.height).data.buffer)); }).catch(falha(id)); },
   pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_celular: () => +celular, pagina_agora: () => performance.now(), pagina_data: () => Date.now() / 1000,
-  pagina_relato: (k, p, n) => k === 4 ? painel?.recebe(f32(p, n)) : k === 3 ? mapa?.rota(f32(p, n)) : k === 2 ? sala?.placas(f32(p, n)) : som?.recebe(k, f32(p, n)), pagina_envia: (p, n) => sala?.envia(str(p, n)),
+  pagina_relato: (k, p, n) => k === 5 ? painel?.marcas(marcas_ = Array.from(f32(p, n))) : k === 4 ? painel?.recebe(f32(p, n)) : k === 3 ? mapa?.rota(f32(p, n)) : k === 2 ? sala?.placas(f32(p, n)) : som?.recebe(k, f32(p, n)), pagina_envia: (p, n) => sala?.envia(str(p, n)),
 };
 // logo após uma troca de versão a rede pode entregar o jogo.wasm antigo: confere a soma e pede de novo até bater
 const somaDe = async b => crypto.subtle ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 12) : VERSAO;
@@ -103,12 +103,12 @@ tela.addEventListener('touchmove', v => { v.preventDefault(); for (const t of v.
 for (const n of ['touchend', 'touchcancel']) tela.addEventListener(n, v => { for (const t of v.changedTouches) { if (D[t.identifier]?.a) { fila.push(() => e.jogo_anda(jogo, 0, 0)); mostraSt(); } delete D[t.identifier]; } });
 for (const b of document.querySelectorAll('button[data-k]')) { b.addEventListener('pointerdown', v => { v.preventDefault(); tecla(b.dataset.k, 1); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => tecla(b.dataset.k, 0)); }
 // ---- mapa ----
-mapa = ligaMapa({ solta: comando.solta, marca: (x, z) => fila.push(() => e.jogo_destino(jogo, x ?? 0, z ?? 0, x === undefined ? 0 : 1)), onde: () => { const n = k => e.jogo_numero(jogo, k), amigos = []; if (n(31)) for (let i = 0; i < n(18); i++) if (e.jogo_alguem(jogo, i, 5) === 6) amigos.push([e.jogo_alguem(jogo, i, 0), e.jogo_alguem(jogo, i, 1), e.jogo_alguem(jogo, i, 9)]); return { x: n(3), z: n(4), yaw: n(32), amigos }; } });
+mapa = ligaMapa({ solta: comando.solta, marca: (x, z) => fila.push(() => e.jogo_destino(jogo, x ?? 0, z ?? 0, x === undefined ? 0 : 1)), onde: () => { const n = k => e.jogo_numero(jogo, k), amigos = []; if (n(31)) for (let i = 0; i < n(18); i++) if (e.jogo_alguem(jogo, i, 5) === 6) amigos.push([e.jogo_alguem(jogo, i, 0), e.jogo_alguem(jogo, i, 1), e.jogo_alguem(jogo, i, 9)]); const marcas = []; for (let i = 4; i < marcas_.length; i += 3) marcas.push(marcas_.slice(i, i + 3)); return { x: n(3), z: n(4), yaw: n(32), amigos, marcas }; } });
 // ---- sala ----
 const letras = new TextEncoder(), recado = s => fila.push(() => { const b = letras.encode(s), p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_recado(jogo, p, b.length); e.blood_free(p, b.length); });
 let chegou; const cidade = new Promise(r => chegou = r), abreSala = () => ligaSala({ guarda, recebe: recado, entra: av => fila.push(() => e.jogo_sala(jogo, 1, av, crypto.getRandomValues(new Uint32Array(1))[0])), sai: () => fila.push(() => e.jogo_sala(jogo, 0, 0, 0)), linha: ms => fila.push(() => e.jogo_linha(jogo, ms)), lugar: () => ({ x: e.jogo_numero(jogo, 3), z: e.jogo_numero(jogo, 4), hora: e.jogo_numero(jogo, 29), chuva: e.jogo_numero(jogo, 30) }), joga: comando.joga, estado: comando.estado, pronta: cidade, toast: painel.toast }).then(s => sala = s, x => console.warn('sem sala', x));
 // ---- quadros ----
-const comSom = !qs.has('mudo') && (!qs.has('teste') || qs.has('som')), ritmo = qs.has('escala') ? null : new Ritmo(), mede = qs.has('fps') || qs.has('teste'); let medida = null, escala = +(qs.get('escala') || (dedo ? .75 : 1)), antes = performance.now(), soma = 0, conta = 0, custo = 0, morreu = 0;
+const comSom = !qs.has('mudo') && (!qs.has('teste') || qs.has('som')), ritmo = qs.has('escala') ? null : new Ritmo({ fora: 1, tarde: .0171, firme: .017 }), mede = qs.has('fps') || qs.has('teste'); let medida = null, escala = +(qs.get('escala') || (dedo ? .75 : 1)), antes = performance.now(), soma = 0, conta = 0, custo = 0, morreu = 0;
 ritmo?.zera(escala); // a resolução procura sozinha onde fica em 60 quadros; no celular começa em três quartos
 // No computador vale a regra do jogo normal, por qualidade: a tela vai até FINO pontos por ponto da página e a cena sai com TETO disso, vezes o que o ritmo mandar.
 // ?escala=0.5 trava a cena em metade da tela inteira, para medir. No celular é a própria tela que encolhe.
@@ -133,7 +133,7 @@ function gira(t) {
   if (soma > .5) { if (mede) diga(4, `${Math.round(conta / soma)} fps · ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, 1)} desenhos · ${(e.jogo_numero(jogo, 2) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = 0; }
 }
 if (qs.has('medir')) import('./medir.js?v=7aa8f34f047c').then(m => m.mede({ e, jogo, tela, gl, versao: VERSAO, celular, compressor: !!compressor, cena: () => cena, ouve: f => medida = f, faz: f => fila.push(f) }));
-if (qs.has('teste')) window.PARADO = 1, window.T = { e, gl, quadro, get jogo() { return jogo; }, n: k => e.jogo_numero(jogo, k) };
+if (qs.has('teste')) window.PARADO = 1, window.T = { e, gl, quadro, get jogo() { return jogo; }, get marcas() { return marcas_; }, n: k => e.jogo_numero(jogo, k) };
 // o som e a sala abrem junto com a capa, como no jogo: dá para mexer no volume e combinar com os amigos enquanto a cidade baixa
 if (comSom) import('../js/audio.js').then(a => { audio = a; return ligaSom(a, e, jogo, comando.estado); }).then(s => som = s, x => console.warn('sem som', x));
 abreSala(); requestAnimationFrame(gira);

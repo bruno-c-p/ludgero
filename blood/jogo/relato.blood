@@ -22,6 +22,7 @@ pub const SECO: f32 = 13.0
 pub const IMPACTO: f32 = 14.0
 pub const FALHA: f32 = 15.0
 pub const ORDEM: f32 = 16.0
+pub const MUGE: f32 = 17.0
 
 pub fn Jogo.eco(mut j: Jogo, tipo: f32, x: f32, y: f32, z: f32, v: f32) {
     if j.ecos.len() < 200 { for q in [tipo, x, y, z, v] { j.ecos.push(q) } }

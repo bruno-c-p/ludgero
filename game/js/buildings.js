@@ -61,8 +61,8 @@ if(T<9.){
   if(T!=2.){ vec2 wu=vec2(vF.x+sd*3.7,-vF.y); float liso=step(.5,h1(sd*1.3)); int l=T==6.?13:T==5.?14:T==3.?22:liso>.5?27:11; if(T==5.||T==6.||T==3.) esc(l,wu); else escR(l,wu); vec3 k=rel(l); mU=wu; mV=(mB.xy*2.-1.)*(T==5.||T==6.?2.:1.6); mO=mix(1.,mB.b,.85); gR=mix(.82,1.,mA.a);
     if(T==6.) c*=mix(vec3(dot(k,vec3(.33))),k,.35); else if(T==5.) c=mA.rgb*diffuseColor.rgb*1.9; else if(T==3.) c*=mix(vec3(1.),k,.25); else c*=mix(vec3(1.),k,.8);
     if(T!=3.){ float gasto=T<8.&&T>3.?1.:mix(.12,1.,pow(h1(sd*2.7+.3),1.6)); /* umas pintadas agora, outras há dez anos */ float al=min(HH,60.); vec2 um=wu*MS[12]*.8+.3,ux=dFdx(um),uy=dFdy(um); float hu=smoothstep(.38,.66,nz.r*.55+nz2.r*.3+.28*smoothstep(1.4,0.,vF.y)); if(hu>0.) c*=mix(vec3(1.),textureGrad(uPm,vec3(um,12.),ux,uy).rgb/MC[12],hu*(T==6.?.35:.55)*gasto);
-      float es=1.-texture(uPm,vec3(vec2(wu.x,(al-vF.y))*MS[29]*vec2(.8,.2),29.)).g; float tp=smoothstep(3.2,.2,al-vF.y)*step(0.,al-vF.y)*step(2.5,al); c*=1.-gasto*min(.45,es*1.15)*max(tp,.18)*(.5+.8*nz.g)*step(T,8.);
-      float pe=smoothstep(.62+.4*nz2.r,0.,vF.y); if(T==1.||T==8.||T==6.||T==4.) c=mix(c,c*vec3(.60,.53,.45),pe*pe*(T==4.?.5:.7)*step(HH,60.));
+      float es=1.-texture(uPm,vec3(vec2(wu.x,(al-vF.y))*MS[29]*vec2(.8,.2),29.)).g; float tp=smoothstep(3.2,.2,al-vF.y)*step(0.,al-vF.y)*step(2.5,al); c*=1.-max(gasto,.3)*min(.58,es*1.4)*max(tp,.26)*(.55+.9*nz.g)*step(T,8.)*vec3(.92,1.,1.12);
+      float pe=smoothstep(.62+.4*nz2.r,0.,vF.y); if(T==1.||T==8.||T==6.||T==4.) c=mix(c,c*vec3(.52,.45,.37),pe*pe*(T==4.?.5:.85)*step(HH,60.));
       if(T==7.){ vec4 g1=texture2D(uNoise,wu*vec2(.31,.42)),g2=texture2D(uNoise,wu*1.7); c*=1.-.50*smoothstep(.40,.72,g1.r*.85+g2.g*.15)*smoothstep(2.4,.0,min(vF.y,al-vF.y))-.12*g1.b; float dc=smoothstep(.60,.62,g1.g*.45+g2.r*.55+.20*smoothstep(1.35,.25,vF.y)-.20)*step(.02,vF.y); esc(15,wu); c=mix(c,vec3(.36,.345,.32)*rel(15),dc); bh=-dc*.004; bs=1.; } } }
   if(T==1.||T==8.){ int S=int(mod(vP.y,4096.)+.5),MK=int(vP.y/4096.),SBd=S/16; sd=float(SBd)*.39; if(hi(SBd,12)<.14) c=mix(c*vec3(.62,.59,.56),c,aa(.8-vF.y,fw)); float n=max(1.,floor(WW/3.1)),cw=WW/n,fl=floor(vF.y/2.95),ci=min(floor(vF.x/cw),n-1.); float fm=floor(HH/2.95+.15); vec2 p=vec2(vF.x-(ci+.5)*cw,vF.y-fl*2.95-1.55); int id=S*131+int(ci)*17+int(fl)*1009; float s=hi(id,2)*97.; float tp=hi(SBd,9); vec3 cw0=c;
     if(WW>2.2&&fl<fm&&fl>=0.&&!(fl<.5&&ci<11.&&((MK>>int(ci))&1)==1)){ if(T==8.&&fl>.5&&(n<2.||(int(ci)+S)%2==0)){ p.y=vF.y-fl*2.95-1.09; win(p,vec2(min(cw*.4,1.05),1.07),s,fw,c,tp,0.); } else { float k=hi(id,1); vec2 b=vec2(min(cw*.4,.62+.4*hi(SBd,4)),.6); if(k>.86) b=vec2(.35,.3),p.y-=.28; if(k>.1||n<2.) win(p,b,s,fw,c,tp,step(hi(id,3),.2)); } }
@@ -77,11 +77,17 @@ if(T<9.){
 }
 else if(T==10.){ mU=vec2(vF.x,-vF.y); escD(16,mU); mV=(mB.xy*2.-1.)*2.; mO=mix(1.,mB.b,.95)*mix(.70,1.12,mB.a); vec3 k=mA.rgb; float l=dot(k,vec3(.35,.5,.15)); k=mix(vec3(l)*vec3(1.50,.80,.55),k,.42)*1.75; c=k*diffuseColor.rgb*(.70+.5*nz.r);  c=mix(c,vec3(dot(c,vec3(.4,.5,.1)))*vec3(.62,.62,.52),smoothstep(.46,.74,nz.g*.55+nz2.r*.3+.22*(1.-mB.a))*.38); gR=mix(.8,1.,mA.a); }
 else if(T==11.){ float r=sin(vF.x*24.)*clamp(1.4-fwidth(vF.x)*16.,0.,1.); c*=(.85+.15*r)*(.75+.45*nz.r); gM=.45; gR=.42; bh=r*.02; bs=1.; }
+else if(T==12.&&fN_.y>.7&&c.b<.695*c.g&&c.b>.28*c.g&&c.r<1.7*c.g){ // chão de terra batida e mancha de capim dos terrenos: a cor diz qual é. O mato nasce por ilhas, no mesmo sorteio nos dois, e a beira reta da malha some
+  mU=vWP.xz; float cap=step(c.r,1.17*c.g)*step(c.b,.62*c.g); vec4 g1=textureLod(uNoise,mU*.013,0.),g3=textureLod(uNoise,mU*.097+.2,0.); vec4 fi=texture2D(uNoise,mU*1.3),md=texture2D(uNoise,mU.yx*.23+.3); float q=texture2D(uNoise,mU*.047).r*.46+md.g*.22+fi.r*.17+fi.a*.15,lim=mix(HH>90.&&fN_.y>.95?.575:2.,.475,cap),m=smoothstep(lim-.07,lim+.07,q); vec3 te=mix(c,vec3(.300,.236,.158),cap)*(.80+.34*g1.r),gc=vec3(0.); vec4 gb=vec4(.5,.5,1.,.5);
+  if(m>.01){ escR(23,mU); gc=mA.rgb*mix(.45,1.,mB.b)*vec3(.80,.86,.46)*(.62+.5*nz.r); gc=mix(gc,gc*vec3(1.55,1.15,.80),smoothstep(.44,.66,g3.r*.55+g1.r*.5)*.8); gc=mix(vec3(dot(gc,vec3(.35,.5,.15))),gc,.78); gb=mB; m=smoothstep(.12,.88,m+(gb.a-.5)*.7*step(m,.99)); }
+  if(m<.99){ escR(24,mU); te*=mix(vec3(1.),rel(24),.42)*mix(.75,1.,mB.b)*mix(vec3(1.),vec3(.80,.78,.76),smoothstep(.50,.70,g3.g*.6+nz2.g*.4)); }
+  c=mix(te,gc,m); mB=mix(mB,gb,m); mV=(mB.xy*2.-1.)*1.3; gR=.96; }
 else if(T==12.){ mU=abs(fN_.y)>.7?vWP.xz:vec2(vF.x,-vF.y); escR(15,mU); mV=(mB.xy*2.-1.)*1.2; c*=rel(15)*(.84+.22*nz.r); vec4 mm=texture(uPm,vec3(mU*MS[12]*.7,12.)); c*=mix(vec3(1.),mm.rgb/MC[12],.6*smoothstep(.35,.7,nz2.r)); gR=mix(.75,1.,mA.a); }
 else if(T==13.){ mU=vF.yx; esc(21,mU); vec3 k=rel(21); mV=(mB.xy*2.-1.)*1.; mO=mix(1.,mB.b,.8); c*=k*k*.95; gR=mix(.35,.8,mA.a); }
 #ifndef LISO
 else if(T==14.){ float ce_; vec3 rf_=rua(vWP,reflect(normalize(vWP-cameraPosition),fN_),ce_); gM=.75; gR=.05; gEm+=rf_*.10*(1.-ce_); c*=.5*(.25+.75*ce_); gEm+=uNight*vec3(1.,.75,.45)*.12*step(sd,.5); }
 #endif
+else if(T==16.&&c.g<.013&&c.g>1.25*c.r&&c.r>.006){ /* miolo da cerca viva: folha na sombra, para a fresta entre as moitas não virar buraco preto */ mU=abs(fN_.y)>.7?vWP.xz:vec2(vF.x,-vF.y); escR(23,mU*1.3); c=mA.rgb*mix(.35,1.,mB.b)*vec3(.40,.46,.26)*(.6+.6*nz.r); mV=(mB.xy*2.-1.)*1.5; gR=.95; }
 else if(T==16.){ c*=.8+.4*nz.r; gR=mix(.85,.2,uWet); }
 #ifndef LISO
 else if(T==20.){ // letreiro. sd: 0 caixa de luz, 1 letra em relevo, 2 algarismo recortado, 3 plaquinha, 3.5 bandeira iluminada

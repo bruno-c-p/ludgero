@@ -24,6 +24,8 @@ const MATERIAIS = {
 };
 for (const m of Object.values(MATERIAIS)) { const q = m.como && MATERIAIS[m.como]; if (q) Object.assign(m, { vs: q.vs, vb: q.vb, pt: q.pt }); m.vs ||= ''; m.vb ||= ''; m.lay ||= [[3, 4, 'UBYTE', 1, 16]]; }
 const NOMES = Object.keys(MATERIAIS), G = {
+  // o jogo só afina a rua em volta de quem olha; aqui ela sai fina inteira, senão buraco e tampa de poço ficam enterrados na malha grossa
+  'pista.js': [['export const lista = CEL;', "export const lista = CEL; export function finoTudo() { fino = 3; if (obra) { tudoJa(obra); obra = null; } const L = { p_asf: [], p_laj: [], p_ter: [] }; for (const C of CEL.values()) { if (C.m) tira(C); tudoJa(monta(C)); C.m.forEach((m, i) => L['p_' + C.l[i].k].push(m)); } return L; }"]],
   'core.js': [["const key = 'k' + (o.key || ++kid);", "const key = 'k' + (o.key || ++kid); (window.MATS_ ||= new Map()).set(o.key || kid, { o, m });"], ["t.source.data = { width: i.width, height: i.height, depth: i.depth }; t.mipmaps = []; if (n) return;", 'return;']],
 };
 const S = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(RAIZ, u); if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
@@ -34,6 +36,7 @@ pg.on('pageerror', e => console.log('ERRO', String(e.stack || e).slice(0, 600)))
 await pg.evaluate(() => { window.B64 = a => { const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength), l = []; for (let i = 0; i < b.length; i += 24573) l.push(btoa(String.fromCharCode.apply(null, b.subarray(i, i + 24573)))); return l.join(''); }; });
 const bytes = async (js, k) => Buffer.from(await pg.evaluate(js, k), 'base64');
 const info = JSON.parse(await pg.evaluate(async nomes => { const L = window.MALHAS_ = {}; T.veg.scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.geometry.isInstancedBufferGeometry || !o.geometry.index) return; for (const k of nomes) if (MATS_.get(k)?.m === o.material) (L[k] ||= []).push(o); });
+  Object.assign(L, (await import('/js/pista.js')).finoTudo());
   window.U_ = (await import('/js/core.js')).U; const { glsl } = await import('/js/mat.js'), { postes } = await import('/js/mobiliario.js'), s = {}; for (const k of [...nomes, 'terr']) { const { o } = MATS_.get(k); s[k] = Object.fromEntries(['fp', 'fc', 'fr', 'fn', 'fl'].map(q => [q, o[q] || ''])); }
   s.lombada = { fp: 'varying vec2 vU;', fc: 'diffuseColor.rgb=claro(texture(uFoto,vU).rgb);', fr: 'roughnessFactor=.88*(1.-.5*uWet);', fn: '', fl: '' }; return JSON.stringify({ s, lib: glsl(), uB: MATS_.get('p_asf').o.u.uB.value.map(v => v.toArray()), postes: postes().map(p => [p.x, p.y, p.z, p.tz * p.s, -p.tx * p.s]), malhas: Object.fromEntries(Object.entries(L).map(([k, l]) => [k, l.map(o => ({ m: [...o.matrixWorld.elements], a: Object.keys(o.geometry.attributes), v: o.visible, n: o.geometry.attributes.position.count }))])) }); }, NOMES));
 const arq = [], blocos = []; let em = 0; const poe = (b, L) => { const z = aperta(b, L), r = { at: em, t: z.length }; arq.push(z); em += z.length; return r; };
@@ -47,7 +50,7 @@ for (const [k, nome] of NOMES.entries()) { const M = MATERIAIS[nome], cel = new 
     const I = V.index, LADO = 128; for (let i = 0; i < I.length; i += 3) { const x = (P[I[i] * 3] + P[I[i + 1] * 3] + P[I[i + 2] * 3]) / 3, z = (P[I[i] * 3 + 2] + P[I[i + 1] * 3 + 2] + P[I[i + 2] * 3 + 2]) / 3, id = Math.floor(x / LADO) + ',' + Math.floor(z / LADO); let c = cel.get(id); if (!c) cel.set(id, c = { v: [], i: [], m: new Map(), c: [1e9, -1e9, 1e9, -1e9, 1e9, -1e9] });
       for (let j = 0; j < 3; j++) { const o = I[i + j], w = q * 1e8 + o; let n = c.m.get(w); if (n === undefined) { c.m.set(w, n = c.v.length / 7); const p = [P[o * 3], P[o * 3 + 1], P[o * 3 + 2]]; for (let d = 0; d < 3; d++) { c.c[d * 2] = Math.min(c.c[d * 2], Math.floor(p[d])); c.c[d * 2 + 1] = Math.max(c.c[d * 2 + 1], Math.ceil(p[d])); }
         c.v.push(...p.map(x => R(x * 512) * 2 >>> 0), u8(...[0, 1, 2].map(d => R(V.normal[o * nn + d] * e)), 0), ...M.pt(V, o)); } c.i.push(n); } tris++; } }
-  for (const c of cel.values()) { let v = Uint32Array.from(c.v), f = Uint32Array.from(c.i); if (M.reto) [v, f] = await enxugaPiso(v, f, M.reto); if (!f.length) continue; depois += f.length / 3; const z = apertaPiso(v, f, larg(M)); blocos.push({ k, c: c.c, nv: v.length / 7, ni: f.length, at: em, t: z.length }); arq.push(z); em += z.length; }
+  for (const c of cel.values()) { let v = Uint32Array.from(c.v), f = Uint32Array.from(c.i); if (M.reto) [v, f] = await enxugaPiso(v, f, M.reto, /^p_(asf|laj)$/.test(nome) ? .009 : undefined); if (!f.length) continue; depois += f.length / 3; const z = apertaPiso(v, f, larg(M)); blocos.push({ k, c: c.c, nv: v.length / 7, ni: f.length, at: em, t: z.length }); arq.push(z); em += z.length; }
   conta[nome] = `${cel.size} blocos ${tris} > ${depois} tri ${((em - t0) / 1e6).toFixed(2)} MB`; }
 console.log(conta);
 // mapas que os trechos leem: o que é pequeno vai cru, os de 4096 em webp sem perda, só vermelho e verde

@@ -13,6 +13,7 @@ priv fn Jogo.tinta(mut j: Jogo, k: u64, c: Cor, w: f32) { j.grava(k, c.r, c.g, c
 pub fn Jogo.manda(j: Jogo, p: Prog) needs { placa.Gl } {
     placa.Gl.usa(p.p)
     placa.Gl.uv4(p.uc, j.tabela)
+    placa.Gl.liga_tex(4, placa.T2, if p.p == j.p.carro.p { j.p.env_rua } else { j.p.env })
 }
 
 pub fn Jogo.tri(mut j: Jogo, n: u32, off: u32, copias: i32) needs { placa.Gl } {
@@ -154,6 +155,14 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
         placa.Gl.janela(0, 0, 256, 128)
         placa.Gl.pontos(placa.TRI, 3)
         placa.Gl.liga_tex(4, placa.T2, j.p.env)
+        placa.Gl.mips(placa.T2)
+        j.manda(j.p.ambiente_rua)
+        placa.Gl.u4f(j.p.ambiente_rua.uj, c.alto.r * 0.55, c.alto.g * 0.55, c.alto.b * 0.55, if c.elev > -4.0 { 1.0 } else { 0.0 })
+        placa.Gl.liga_tex(11, placa.T2, j.p.t_rua)
+        placa.Gl.liga_alvo(placa.ALVO, j.p.a_env_rua)
+        placa.Gl.janela(0, 0, 1024, 512)
+        placa.Gl.pontos(placa.TRI, 3)
+        placa.Gl.liga_tex(4, placa.T2, j.p.env_rua)
         placa.Gl.mips(placa.T2)
     }
     // o clarão do raio entra depois, para não virar luz ambiente

@@ -147,6 +147,8 @@ pub fn chegou(h: u64, id: u32, d: [u8]) {
 pub fn foto(h: u64, id: u32, ok: u32) needs { placa.Gl, placa.Pagina } {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
         if id >= 160 && id < 190 { j.p.guarda_corpo((id - 160).to_u64(), j.vida.q == 2) }
+        // o reflexo da lataria é refeito com a rua
+        if id == FOTO_RUA { j.ceu_visto = -999.0 }
     }
 }
 

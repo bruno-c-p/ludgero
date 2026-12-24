@@ -237,6 +237,11 @@ pub fn pisos(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, de: u64, ate: u64) need
     for k in de..ate {
         if j.piso.prontas[k].len() == 0 { continue }
         j.manda(j.piso.progs[k])
+        // remendo, tampa e buraco ficam a milímetros do asfalto
+        if k == COURO_DECAL {
+            placa.Gl.liga(placa.EMPURRA)
+            placa.Gl.empurra_z(-3.0, -6.0)
+        }
         placa.Gl.liga_tex(11, placa.T2, if k == COURO_FOOT || k == COURO_LADR { j.piso.praca } else if k == COURO_DECAL { j.piso.letra } else if k == COURO_LOMBADA { j.piso.lombada } else { j.p.t_foto })
         for n in 0..j.piso.prontas[k].len() {
             let i = j.piso.prontas[k][n]
@@ -244,5 +249,6 @@ pub fn pisos(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, de: u64, ate: u64) need
             placa.Gl.liga_vao(j.piso.placas[i].vao)
             j.tri(j.piso.placas[i].ni.to_u32(), 0, 1)
         }
+        if k == COURO_DECAL { placa.Gl.desliga(placa.EMPURRA) }
     }
 }

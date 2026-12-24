@@ -51,9 +51,9 @@ Só vale o computador; o que é de celular ficou de fora.
 
 | Item | No jogo | Na Blood |
 |---|---|---|
-| Andar, correr, pular, cair, levantar | `player.js`, `passo.js`, `queda.js` | Igual |
+| Andar, correr, pular, cair, levantar | `player.js`, `passo.js`, `ginga.js`, `queda.js` | Jogador: igual. Pedestres: diferente, ainda com o passo simples |
 | Movimento vivo por cima da captura | `ginga.js` | Ver |
-| Nadar, com respingo e pose própria | `player.js`, `golpe.js` | Diferente: boia e nada, sem pose nem respingo |
+| Nadar, com respingo e pose própria | `player.js`, `golpe.js` | Igual |
 | Câmera a pé perto, longe e nos olhos | `main.js` | Igual |
 | Câmera no carro perto, longe, capô e dentro | `main.js` | Igual; capô conferido no Gol e no Fusca |
 | Câmera que treme na batida e abre com a velocidade | `main.js` | Ver: escrito, falta comparar |
@@ -100,7 +100,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Terreno, ruas, calçadas, lombadas, pontes | `world.js`, `piso.js` | Igual |
 | Prédios, casas, lojas por dentro, letreiros | `quadras.js`, `centro.js`, `vitrine.js` | Igual de dia |
 | Clarão das vitrines na calçada à noite | `noite.js` | Falta |
-| Muros e quintais | `quintais.js` | Ver: algumas casas sem muro |
+| Muros e quintais | `quintais.js` | Ver: numa rua do bairro bate com o jogo; faltam outras |
 | Igreja por dentro e por fora | `matriz.js` | Igual |
 | Canteiros da praça | `praca_chao.js` | Diferente: faixa preta no jardim do letreiro |
 | Canteiro central no semáforo | `marcos.js` | Diferente: faltam arbustos |
@@ -110,7 +110,9 @@ Só vale o computador; o que é de celular ficou de fora.
 | Postes e faróis | `noite.js` | Diferente: recorte duro da luz em alguns pontos |
 | Sombra do sol | `sombra.js` | Ver em movimento |
 | Junção dos quadros, brilho, sombra nos cantos, raios, borrão | `post.js`, `efeitos.js` | Igual |
-| Reflexo da cena em vidro, pintura e rio | `efeitos.js` | Falta: só o chão molhado reflete |
+| Reflexo da cena em vidro, pintura e rio | `efeitos.js` | Igual na vitrine, na pintura e no rio |
+| Rua de casas e postes refletida na lataria | `frota/rua.js` | Igual, fora a cor do espelho retrovisor |
+| Buraco, remendo e tampa de poço no asfalto | `pista.js`, `piso.js` | Igual |
 | Anéis e gotas da chuva no chão | `core.js` | Diferente: mais fracos |
 | Céu de noite com chuva | `sky.js` | Diferente: mais cinza |
 

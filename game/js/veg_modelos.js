@@ -102,7 +102,7 @@ const T = {
   pin: araucaria,
   palm: s => palmeira(s, { h: 7.2, R: .24, bojo: 1, casca: 0xa39c8e, palmito: 1, n: 20, e0: 1.38, e1: -.35, L: 3.8, W: 1.25, queda: .62 }),
   bana: bananeira,
-  arb: s => arbusto(s, 1.75, 1.12, toque ? 230 : 370, .42, 'lig', { gomos: 7, solto: 1.7, seg: 1 }),
+  arb: s => arbusto(s, 1.75, 1.12, toque ? 230 : 310, .42, 'lig', { gomos: 7, solto: 1.7, seg: 1 }),
   ligustro: s => arvore(s + 3, { h: 5.5, tronco: 1.9, R: .14, f: [5, 4, 3], a: [.8, .7, .7], l: [1.55, .95, .6], trop: .12, casca: 0x85796a, tile: 'lig', card: .6, n: 7, ao: .55, sobe: .3 }),
   extremosa: s => arvore(s, { h: 4.4, tronco: 1.35, troncos: 3, R: .1, raiz: .15, kind: 2, f: [3, 3, 2], a: [.5, .55, .5], l: [1.25, .8, .5], trop: .2, casca: 0xb79e80, tile: 'extre', tile2: 'arb', p2: .38, card: .66, n: 3, ao: .4, sobe: .5 }),
   jeriva: s => palmeira(s, { h: 7.4, R: .16, curva: .22, casca: 0x8f887a, n: 22, e0: 1.3, e1: -.6, L: 3.2, W: 1.5, queda: 1.0, solto: .55, seca: 2, cacho: 1 }),

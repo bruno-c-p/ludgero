@@ -54,7 +54,7 @@ export class Veg {
           else { vec4 nz=texture2D(uNoise,vec2(vWP.x+vWP.z,vWP.y)*.9); diffuseColor.rgb*=.78+.44*nz.r; if(vP.x>4.5){ float s=smoothstep(.52,.75,nz.a*.6+nz.g*.5); diffuseColor.rgb=mix(diffuseColor.rgb*.95,vec3(.5,.45,.38),s*.35); } } }
         else { vec4 q=texture2D(map,vMapUv,-.7); { float k_=placa(); q.a*=vP.x>.2?mix(1.,k_,.35):k_; /* na cerca viva o ramo de lado tapa o miolo */ } diffuseColor=vec4(q.rgb*vColor.rgb,nitida(q.a)); if(diffuseColor.a<.03) discard; gCopa=1.; gCA=max(vColor.r,max(vColor.g,vColor.b)); diffuseColor.rgb*=2.0/max(gCA,.05); diffuseColor.rgb=teto(diffuseColor.rgb); diffuseColor.rgb=tinta(diffuseColor.rgb*manchas(vP.w),vIp.xy); if(vP.x<.05){ gCA=min(gCA,1.); diffuseColor.rgb*=.85*mix(gCA,1.,.55); gCA=mix(gCA,1.,.5); } /* folha avulsa: a claridade dela é escolhida à mão */ }`,
       fr: 'if(vP.x>.5) roughnessFactor=vP.x<3.5?mix(mA.a,.95,.4):.92; roughnessFactor*=1.-.35*uWet;',
-      fn: `{ if(vP.x<.5){ normal=normalize(vNormal); gLf=viraFolha(texture2D(tNF,vMapUv).xyz,vMapUv,normal); normal=normalize(normal+gLf*.25); gTr=.9; gEsp=.42; }
+      fn: `{ if(vP.x<.5){ normal=normalize(vNormal); gLf=viraFolha(texture2D(tNF,vMapUv).xyz,vMapUv,normal); normal=normalize(normal+gLf*.25); gTr=.9; gEsp=.42; gBri=1.-smoothstep(25.,45.,vIp.z); }
         else if(vP.x<3.5) normal=nmap(normalize(vNormal),bu,(mB.xy*2.-1.)*(vP.x<1.5?1.7:vP.x<2.5?.6:1.5)*(1.-.45*cal));
         else normal=normalize(vNormal); }` });
     this.sm = new THREE.MeshBasicMaterial({ map: at.cor, alphaTest: .5, side: THREE.DoubleSide });

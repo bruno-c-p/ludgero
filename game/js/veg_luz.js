@@ -1,7 +1,7 @@
 // Luz nas folhas: frente, verso translúcido, sombra própria da copa e brilho de folha lisa. Usada por perto, impostor e capim.
 import { THREE, std, SORTEIO } from './core.js'; import { toque } from './efeitos.js';
 const PARS = `
-vec3 gLf; float gCA=1., gTr=1., gFol=1., gMed=0., gEsp=1., gCopa=0.; vec3 gPl;
+vec3 gLf; float gCA=1., gTr=1., gFol=1., gMed=0., gEsp=1., gCopa=0., gBri=1.; vec3 gPl; // gBri: o brilho some com a distância, onde a folha é menor que um ponto, e a conta dele também
 void RE_Direct_Folha(const in IncidentLight dl,const in vec3 gp,const in vec3 gn,const in vec3 gv,const in vec3 gc,const in PhysicalMaterial m,inout ReflectedLight r){
   if(gFol<.5){ RE_Direct_Physical(dl,gp,gn,gv,gc,m,r); return; }
   float d=dot(gLf,dl.direction), c=dot(gn,dl.direction), fr=max(d,0.), tr=max(-d,0.);
@@ -10,13 +10,13 @@ void RE_Direct_Folha(const in IncidentLight dl,const in vec3 gp,const in vec3 gn
     if(gMed>.5){ sl=smoothstep(-.45,.75,c+(gCA-.5)*1.5); fr=mix(.30*(1.+q),max(c,0.),.45)*.45; tr=.10*(1.-q); } /* de longe as folhas de cima já descontam a sombra que fazem nas outras */ else fr=(fr+.10)/1.10;
     vec3 E=dl.color*mix(.14,1.,sl)*RECIPROCAL_PI; float cs=max(-q,0.);
     r.directDiffuse+=E*m.diffuseColor*(fr+vec3(1.12,1.38,.40)*tr*gTr*(.62+1.2*cs*cs*cs));
-    if(gEsp>.01) r.directSpecular+=E*3.1416*max(d,0.)*gEsp*min(BRDF_GGX(dl.direction,gv,gLf,m),vec3(.045));
+    if(gEsp*gBri>.01&&d>0.) r.directSpecular+=E*3.1416*d*gEsp*gBri*min(BRDF_GGX(dl.direction,gv,gLf,m),vec3(.045));
     return;
   }
   if(gMed>.5){ float q=dot(gv,dl.direction); fr=mix(.30*(1.+q),max(c,0.),.25); tr=.30*(1.-q); fr*=.6; tr*=.6; } // impostor: média de folhas viradas ao acaso
   vec3 E=dl.color*clamp(c*.5+.62,.08,1.)*mix(gCA,1.,.45)*RECIPROCAL_PI;
   r.directDiffuse+=E*m.diffuseColor*(fr+vec3(2.15,1.85,.62)*tr*gTr);
-  if(gEsp>.01) r.directSpecular+=E*3.1416*fr*gEsp*min(BRDF_GGX(dl.direction,gv,gLf,m),vec3(.045)); /* contra o sol rasante a folha virava um papel branco */
+  if(gEsp*gBri>.01&&fr>0.) r.directSpecular+=E*3.1416*fr*gEsp*gBri*min(BRDF_GGX(dl.direction,gv,gLf,m),vec3(.045)); /* contra o sol rasante a folha virava um papel branco */
 }
 #define FOLHA_
 #undef RE_Direct

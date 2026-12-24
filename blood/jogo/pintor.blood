@@ -327,18 +327,12 @@ priv fn Pintor.malhas_fixas(mut p: Pintor) needs { placa.Gl } {
     placa.Gl.liga_vao(0)
 }
 
-/// Alturas na placa, dois bytes por ponto. Embaixo da rua o terreno desce um palmo para não furar o asfalto.
+/// Alturas na placa, dois bytes por ponto.
 pub fn Pintor.relevo(mut p: Pintor, m: Mundo) needs { placa.Gl } {
     let d: Vec<u8> = Vec.with_capacity(N * N * 4)
     for j in 0..N {
         for i in 0..N {
-            let k = m.h[j * N + i] * 50.0 + 0.5
-            let rua = false
-            for (a, b) in [(-1i32, -1i32), (1i32, -1i32), (-1i32, 1i32), (1i32, 1i32), (-3i32, 0i32), (3i32, 0i32), (0i32, 3i32), (0i32, -3i32)] {
-                let t = m.piso_em((i * 4).to_i32() + a, (j * 4).to_i32() + b)
-                if (t >= 1 && t <= 4) || t == 8 { rua = true }
-            }
-            let v = std.f32.max(0.0, if rua { k - 8.0 } else { k }).to_u32()
+            let v = (m.h[j * N + i] * 50.0 + 0.5).to_u32()
             d.push((v & 255).to_u8())
             d.push((v >> 8).to_u8())
             // quanto o chão está acima da água do rio, em milímetros a partir de -4 m; longe do rio, 9 m

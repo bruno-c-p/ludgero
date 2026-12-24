@@ -9,7 +9,7 @@ const MIME = { html: 'text/html', js: 'text/javascript', json: 'application/json
 // reto: se dá para juntar triângulos, com o que mais do ponto não pode mudar (enxugaPiso). pt(v, i): os três u32 do ponto i. vs: como o programa lê os 12 bytes e devolve os nomes que o trecho do jogo usa.
 const u16 = (a, b) => ((a & 65535) | (b & 65535) << 16) >>> 0, u8 = (...a) => a.reduce((s, x, i) => (s | (x & 255) << i * 8) >>> 0, 0), R = Math.round, s16 = x => Math.max(-32767, Math.min(32767, R(x)));
 const MATERIAIS = {
-  aterro: { ate: 1100, reto: [], vs: 'out float vRio;', vb: 'vRio=9.;', pt: () => [0, 0, 0] },
+  aterro: { ate: 1100, reto: [[16, 'SHORT', .3 / 256]], vs: 'layout(location=3) in float aA;out float vRio,vBe;', vb: 'vRio=9.;vBe=aA/256.;', pt: (v, i) => [u16(s16((v.aO ? v.aO[i] : 9) * 256), 0), 0, 0], lay: [[3, 1, 'SHORT', 0, 16]] },
   p_asf: { ate: 1100, reto: [[16, 'UBYTE', .0008]], vs: 'layout(location=3) in vec4 aC;out float vH;', vb: 'vH=aC.x*2.-1.;', pt: (v, i) => [u8(R(((v.aH?.[i] ?? 0) / 127 + 1) * 127.5)), 0, 0] },
   p_laj: { ate: 1100, como: 'p_asf', reto: [[16, 'UBYTE', .0008]] }, p_ter: { ate: 1100, como: 'p_asf', reto: [[16, 'UBYTE', .0008]] },
   p_acost: { ate: 1100, pt: () => [0, 0, 0] },

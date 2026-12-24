@@ -378,7 +378,7 @@ void main(){vec3 p=aP*aG.x*(1.-smoothstep(31.5,42.,distance(aI.xz,uCam.xz)));flo
 ";
 pub const FS_CAIDAS: str = r"
 in vec3 vP;in vec3 vN;in vec2 vU;in vec2 vF;uniform sampler2D uCor;layout(location=0) out vec4 o;
-void main(){vec4 t=texture(uCor,vU);float al=nitida(t.a);if(al<.03)discard;vec3 c=t.rgb/max(t.a,.02)*(.7+.6*vF.y);if(vF.x>.5)c=(vF.x>1.5?vec3(.75,.16,.34):vec3(.85,.56,.03))*(.7+.4*vF.y);vec3 N=normalize(vN)*(gl_FrontFacing?1.:-1.);if(N.y<0.)N=-N;o=vec4(nevoa(folha(vP,N,N,c,.8*(1.-.35*uWet),1.,.35,.4,false,vec3(1.)),vP),al);}
+void main(){vec4 t=texture(uCor,vU);float al=nitida(t.a);if(al<.03)discard;vec3 c=t.rgb/max(t.a,.02)*(.7+.6*vF.y);if(vF.x>.5)c=(vF.x>1.5?vec3(.75,.16,.34):vec3(.85,.56,.03))*(.7+.4*vF.y);vec3 N=normalize(vN)*(gl_FrontFacing?1.:-1.);if(N.y<0.)N=-N;o=vec4(nevoa(folha(vP,N,N,c,.8*(1.-.35*uWet),1.,.35,.4,vec3(1.)),vP),al);}
 ";
 
 /// Tapete de folhas secas: `aI` x, z e quanto; `aG` a altura dos quatro cantos.
@@ -390,7 +390,7 @@ pub const FS_TAPETE: str = r"
 in vec3 vP;in vec4 vF;uniform highp sampler2DArray uMatA,uMatB;layout(location=0) out vec4 o;
 void main(){vec4 nq=texture(uRuido,vP.xz*.43),np=texture(uRuido,vP.xz*.11+.3);vec3 tu=vec3(vP.xz*.625,28.);vec4 a=texture(uMatA,tu),b=texture(uMatB,tu);float bd=1.-smoothstep(.45,1.,length(vF.xy)*.8),de=vF.z*bd*vF.w*(.35+.9*np.r),pd=texture(uRuido,vP.xz*3.1).r;
  float al=nitida(b.b*smoothstep(1.02-de*.85,1.12-de*.85,nq.r*.45+pd*.55+.12));if(al<.04)discard;vec3 c=mix(vec3(dot(a.rgb,vec3(.4,.5,.1))),a.rgb,.62)*vec3(.95,.93,.9)*(.45+.8*nq.g)*mix(.6,1.,b.a);
- vec2 n=(b.xy*2.-1.)*1.4;vec3 N=normalize(vec3(n.x,1.,n.y));o=vec4(nevoa(folha(vP,N,N,c,.85*(1.-.35*uWet),1.,.2,.3,false,vec3(1.)),vP),al);}
+ vec2 n=(b.xy*2.-1.)*1.4;vec3 N=normalize(vec3(n.x,1.,n.y));o=vec4(nevoa(folha(vP,N,N,c,.85*(1.-.35*uWet),1.,.2,.3,vec3(1.)),vP),al);}
 ";
 
 test "blocos de beira.bin: o byte certo para cada canto" {

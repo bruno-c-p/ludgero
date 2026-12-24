@@ -39,7 +39,7 @@ pub extern service Gl {
     fn apaga_alvo(f: u32) = "gl_apaga_alvo";
     fn apaga_tex(t: u32) = "gl_apaga_tex";
     fn apaga_amostras(r: u32) = "gl_apaga_amostras";
-    fn copia_alvo(w: i32, h: i32) = "gl_copia_alvo";
+    fn copia_alvo(w: i32, h: i32, fundo: u32) = "gl_copia_alvo";
     fn sem_cor() = "gl_sem_cor";
 
     fn liga(x: u32) = "gl_liga";

@@ -519,10 +519,22 @@ void main(){o=vec4((g(vec2(0.))*4.+g(vec2(-1.,-1.))+g(vec2(1.,-1.))+g(vec2(-1.,1
 
 /// Final: brilho, exposição, curva de filme AgX e gradação, iguais às do jogo atual.
 pub const FS_FINAL: str = r"
-in vec2 vU;uniform sampler2D uCor,uNor;uniform vec4 uJ;layout(location=0) out vec4 o;
+in vec2 vU;uniform sampler2D uCor,uNor,uOrm,uMata,uFoto;uniform vec4 uL;layout(location=0) out vec4 o;float uDia;
+float lg(vec2 u){return log(dot(texture(uCor,u).rgb,vec3(.3,.6,.1))+.02);}
 vec3 agx(vec3 v){const mat3 A=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104);v=A*max(v,vec3(1e-6));v=clamp((log2(v)+12.47393)/(4.026069+12.47393),0.,1.);vec3 x2=v*v,x4=x2*x2;v=15.5*x4*x2-40.14*x4*v+31.96*x4-6.868*x2*v+.4298*x2+.1191*v-.00232;
- float d=1.-uNight;const vec3 Y=vec3(.2126,.7152,.0722);v=max(v,0.);v=pow(v,vec3(1.40,1.39,1.37))*1.08;v=mix(v,v*v*(3.-2.*v),mix(.30,.50,d));float l=dot(v,Y);v=l+(v-l)*mix(mix(1.30,mix(1.40,1.06,smoothstep(.04,.30,v.r-v.b)),d),1.16-.10*d*smoothstep(.04,.30,v.r-v.b),l);const mat3 B=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116);return clamp(B*v,0.,1.);}
-void main(){vec3 c=texture(uCor,vU).rgb;vec3 b=texture(uNor,vU).rgb;c+=b*uJ.x;c*=uExp;vec2 q=vU-.5;c*=1.-dot(q,q)*.45;c=agx(c);c=mix(c,vec3(dot(c,vec3(.3,.6,.1))),uNight*.16);o=vec4(c+(h2(gl_FragCoord.xy+fract(uTime)*60.)-.5)/255.,1.);}
+ float d=uDia;const vec3 Y=vec3(.2126,.7152,.0722);v=max(v,0.);v=pow(v,vec3(1.40,1.39,1.37))*1.08;v=mix(v,v*v*(3.-2.*v),mix(.30,.50,d));float l=dot(v,Y);v=l+(v-l)*mix(mix(1.30,mix(1.40,1.06,smoothstep(.04,.30,v.r-v.b)),d),1.16-.10*d*smoothstep(.04,.30,v.r-v.b),l);const mat3 B=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116);return clamp(B*v,0.,1.);}
+void main(){vec3 c=texture(uCor,vU).rgb;float Y=dot(c,vec3(.3,.6,.1)),yl=log(Y+.02);uDia=clamp((uSun.y-.1)/.25,0.,1.)*(1.-uWet)*(1.-uNight);
+ if(uL.x>.5){float z=min(longe_(textureLod(uAlt,vU,0.).r),5e4);vec2 t=vec2(textureSize(uOrm,0)),g=vU*t-.5,b=floor(g),f=g-b;vec4 a=vec4(0.);float w=0.;
+  for(int j=0;j<2;j++)for(int i=0;i<2;i++){vec2 s=vec2(i,j);vec4 q=texelFetch(uOrm,clamp(ivec2(b+s),ivec2(0),ivec2(t)-1),0);vec2 h=mix(1.-f,f,s);float k=(h.x*h.y+.002)/(.02+abs(q.g-z)/(.02+z*.012));a+=q*k;w+=k;}a/=w;
+  // ao sol a sombra dos cantos pesa menos, e a quina de parede clara devolve luz da própria cor
+  float ao=mix(1.,pow(a.r,mix(1.8,2.1,uDia)),(1.-.55*smoothstep(.35,1.5,Y))*exp(-z*.0035));vec3 al=clamp(c/(max(Y,.02)+.15),0.,.85);
+  c*=ao/(1.-al*(1.-ao)*.55);c+=a.b*max(vec3(1.+a.a*.22,1.+a.a*.06,1.-a.a*.34),0.)*(.10+min(c/max(Y,.03),1.6)*.20);
+  if(uL.y>.5){vec2 h=1./vec2(textureSize(uMata,0));vec4 m=(texture(uMata,vU)*2.+texture(uMata,vU+vec2(h.x,h.y*.6))+texture(uMata,vU-vec2(h.x,h.y*.6))+texture(uMata,vU+vec2(-h.x*.4,h.y*1.8))+texture(uMata,vU+vec2(h.x*.4,-h.y*1.8)))/6.;c=c*(1.-m.a)+m.rgb;}}
+ c+=texture(uNor,vU).rgb*.10;vec2 q=vU-.5;c*=uExp*(1.-dot(q,q)*.22);
+ if(uL.x>.5)c*=clamp(exp2((-2.15-texelFetch(uFoto,ivec2(0),0).r)*.32),.78,mix(1.3,1.08,uNight));
+ // nitidez limitada, sem halo
+ vec4 nb=vec4(lg(vU+vec2(uJ.x,0.)),lg(vU-vec2(uJ.x,0.)),lg(vU+vec2(0.,uJ.y)),lg(vU-vec2(0.,uJ.y)));float k0=min(min(nb.x,nb.y),min(nb.z,nb.w)),k1=max(max(nb.x,nb.y),max(nb.z,nb.w));c*=exp(clamp(clamp((yl-dot(nb,vec4(.25)))*.42,-.16,.16),min(k0-yl,0.)-.03,max(k1-yl,0.)+.03));
+ c=agx(c);c=mix(c,vec3(dot(c,vec3(.3,.6,.1))),uNight*.16);o=vec4(c+(h2(gl_FragCoord.xy+fract(uTime)*60.)-.5)/255.,1.);}
 ";
 
 /// A placa do mapinha. `uJ`: canto e tamanho na tela; `uT`: centro na carta, metros por ponto e giro; `uE`: o Fusca, em metros do

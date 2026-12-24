@@ -1,7 +1,7 @@
 // Piso da cidade: campo de distância das ruas, lotes da calçada, rebaixos de garagem, meio-fio com espessura,
 // pavimentos (asfalto, lajota, calçadas de cada dono) e tudo que fica pintado ou encaixado no chão.
 import { toque } from './efeitos.js'; import { semCalcada } from './beira.js'; import { THREE, U, Geo, hex, clamp, lerp, sstep, hash2, rng, std, dataTex, pbrTex, fbm, vor, pnoise, canvasTex } from './core.js';
-import { W, H, surf, along, normalAt } from './world.js'; import { uPq, praça } from './praca_chao.js'; import { pista, normalPista } from './pista.js';
+import { W, H, surf, along, normalAt } from './world.js'; import { uPq, praça, noCanteiro } from './praca_chao.js'; import { pista, normalPista } from './pista.js';
 
 // ---------- texturas ----------
 const s3 = Math.sqrt(3), md = (a, n) => ((a % n) + n) % n;
@@ -66,7 +66,7 @@ export function donos() {
 }
 export function donoDe(r, u, s) { const q = W.lado.get(r.i * 2 + (s > 0 ? 1 : 0)); if (!q) return [0, 0, 0, 0]; const i = (q[0] + clamp(Math.floor(u * 2), 0, q[1] - 1)) * 4; return W.ltA.subarray(i, i + 4); }
 // faixas de pedestre: rebaixo de acessibilidade nas duas pontas
-export function acesso(r, d) { const [x, z, tx, tz] = along(r, d); for (const s of [-1, 1]) { const nx = -tz * s, nz = tx * s, X = x + nx * r.w / 2, Z = z + nz * r.w / 2; if (surf(X + nx, Z + nz) === 4) rampa({ x: X, z: Z, tx, tz, nx, nz, hw: .75, r, u: d, s }); } }
+export function acesso(r, d) { const [x, z, tx, tz] = along(r, d); for (const s of [-1, 1]) { const nx = -tz * s, nz = tx * s, X = x + nx * r.w / 2, Z = z + nz * r.w / 2; if (surf(X + nx, Z + nz) === 4 && ![.1, .5, 1].some(k => noCanteiro(X + nx * k, Z + nz * k))) rampa({ x: X, z: Z, tx, tz, nx, nz, hw: .75, r, u: d, s }); } }
 
 // ---------- malhas ----------
 // divide sempre pelo meio as arestas de mais de 5,7 m (0,8 m onde lim() disser); a regra só olha a aresta, então vizinhos continuam colados

@@ -56,7 +56,7 @@ def casae2(p): # e2: térrea creme de telha de barro: garagem aberta à esquerda
     f = [P_(6.3, 1.3, 2.3, pc=0x5a3a28, n=2)] + [J(x + .3, .95, 1.4, 1.3, n=2, cq=0xe9e8e2) for x in (8.6, 11.5)]
     corpo(p, g, L, -D, 0, H, CR, [dict(v, x=v['x'] - g) for v in f], jj((2.4, 6.5, 11), 1.0, 1.4, 1.2, c=0xe9e8e2, fino=1), [], jj((2, 6.5), 1.1, 1.3, 1.1, c=0xe9e8e2, fino=1), suj=.4)
     corpo(p, 0, g, -D, -6.0, H, CR, [P_(1.4, .9, pc=0xd9d6cc)], [], [J(3, 1.2, 1.2, 1.0)], suj=.4); laje(p, 0, g, -6, .3, .03, 0xb1aa9d) # garagem aberta
-    [fx(p, CR, x, x + .3, -1, H, -.3, 0, mt='reboco', t='b') for x in (0, )]; fx(p, CR, 0, g, 2.62, H, -.3, 0, mt='reboco', t='d'); fx(p, 0xeceae4, 0, g, H - .04, H, -6, -.3, mt='reboco', t='c'); carro(p, 1.95, -3.0, math.pi / 2, 0x9a9ea2, 0, .05)
+    [fx(p, CR, x, x + .3, -1, H, -.3, 0, mt='reboco', t='b') for x in (0, )]; fx(p, CR, 0, g, 2.62, H, -.3, 0, mt='reboco', t='d'); fx(p, 0xeceae4, 0, g, H - .04, H, -6, -.3, mt='reboco', t='c')
     for x in (8.6, 11.5): # arco e folhas de veneziana
         a = np.linspace(0, math.pi, 9); fechada(p, x, .95, 2.0, 1.3, 0xe9e8e2, .02) if x > 11 else (folha_v(p, x, .95, .32, 1.3, 0xe9e8e2, .02), folha_v(p, x + 1.68, .95, .32, 1.3, 0xe9e8e2, .02)); p.mat(TB, 0xe9e8e2); poli(p, [(x + 1 + 1.0 * math.cos(t), 2.25 + .38 * math.sin(t)) for t in a], .05); p.mat('reboco', PB)
         for t, u in zip(a, a[1:]): c, s, d, e = math.cos(t), math.sin(t), math.cos(u), math.sin(u); p.quad((x + 1 + 1.14 * c, 2.25 + .52 * s, .07), (x + 1 + 1.14 * d, 2.25 + .52 * e, .07), (x + 1 + d, 2.25 + .38 * e, .07), (x + 1 + c, 2.25 + .38 * s, .07))
@@ -193,13 +193,13 @@ def patiosport(p): # d2: pátio de ladrilho cinza, seis vasos pretos altos com a
     for x, z in ((2.6, -9.2), (5.0, -.9), (7.3, -9.2), (9.6, -.9), (11.8, -9.2), (14.6, -.9)): p.peca(('vpa',), x, .08, z, lambda: (p.mat(TB, 0x1a1b1d), p.fita(np.array([[(k * a, y, k * b) for y, k in ((0, .2), (.95, .3))] for a, b in ((-1, 1), (1, 1), (1, -1), (-1, -1), (-1, 1))]), [0, .5, 1, 1.5, 2], [0, 1], lisoi=0), fx(p, 0x4a3a2c, -.29, .29, .86, .9, -.29, .29, t='b'), folhas_(p, 0, 0, .9, 13, .62, .62, .05, 4, .2, (0x7f9a82, 0x8fa88e, 0x6f8a74)))); solido(p, x - .3, x + .3, z - .3, z + .3, -1, 1.1)
 NO.poe('patio sport', 'd', 48.2, 65.0, 0, 31, patiosport, cola=1)
 VL = 0xb0c884
-def limao_(p): # d3: casinha verde-limão de oitão branco, varanda de pilares brancos com o carro na garagem; x = 46,6 - s
+def limao_(p): # d3: casinha verde-limão de oitão branco, varanda de pilares brancos com garagem; x = 46,6 - s
     L, D = p.L, p.D; h = 2.75; bq = 0xe6e5df
     corpo(p, 0, L, -D, -4.7, h, VL, [P_(1.0, .9, pc=0xe3e1da), J(3.9, .9, 1.7, 1.25, n=2, cq=0xe3e1da)], jj((1.5, 5), 1.0, 1.4, 1.1, c=0xe3e1da, fino=1), jj((1.5, 5), 1.0, 1.4, 1.1, c=0xe3e1da, fino=1), lados(jj((1.5, 4.5), 1.0, 1.2, 1.0)), suj=.4)
     corpo(p, 3.2, L, -4.8, -2.0, h, VL, [P_(.4, .9, pc=0x6a4a34), J(1.7, .9, 1.7, 1.25, n=2, cq=0xe3e1da)], [], [], [], suj=.4); laje(p, 0, L, -4.7, .1, .03, 0xb79f8c); fx(p, 0xa5917f, 0, L, -1, .03, 0, .1, mt='concreto', t='tbc')
     for x in (.16, 3.1, 5.1, L - .16): fx(p, bq, x - .12, x + .12, 0, h, -.26, -.02, mt='reboco', t='b'); solido(p, x - .12, x + .12, -.26, 0, -1, h)
     fx(p, bq, 0, L, h - .25, h + .02, -.26, 0, mt='reboco'); fx(p, bq, .05, L - .05, h - .03, h, -4.7, -.26, mt='reboco', t='c'); duas_aguas(p, 0, L, -D, 0, h + .02, 1.55, .55, 0x9a5a45, parede_=bq, beira=0xd9d6cc); [fx(p, 0x9a958a, L / 2 - .3, L / 2 + .3, h + .5 + .09 * i, h + .54 + .09 * i, 0, .03, t='t') for i in range(4)]
-    carro(p, 1.6, -2.4, math.pi / 2, 0xe2e3e2, 0, .06); solido(p, 0, L, -D, -4.7, -1, h + 1); solido(p, 3.2, L, -4.8, -2, -1, h + 1)
+    solido(p, 0, L, -D, -4.7, -1, h + 1); solido(p, 3.2, L, -4.8, -2, -1, h + 1)
 NO.poe('limao', 'd', 39.5, 46.7, 6.6, 13.2, limao_)
 def frentelimao(p): # d3: grade branca de varas com ponta sobre mureta baixa, árvore redonda; x = 47,4 - s
     L = p.L; B_ = 0xe4e3de; mureta(p, 3.9, L, .35, 0xd5d2c9, e=.16); lancas(p, 3.9, L, .4, 1.35, B_, -.08); portao_(p, .1, 3.85, 1.35, B_, 2, -.08, .13); solido(p, .1, 3.9, -.12, 0, -1, 1.3); mureta(p, -.12, 0, 1.4, 0xcfccc3, e=6.4, z=-.1); solido(p, -.12, 0, -6.4, 0, -1, 1.4)
@@ -216,14 +216,14 @@ def carlos(p): # d4: oficina com moradia em cima: portão bege largo à direita,
     for x in (.1, L - .1): fx(p, md, x - .03, x + .03, g + .95, g + 1.02, 0, 1.42, mt='madeira', t='t'); [fx(p, md, x - .02, x + .02, g + .1, g + .95, z - .025, z + .025, mt='madeira', t='bc') for z in np.arange(.2, 1.35, .17)]
     telha(p, (-.1, H - .1, 1.75), (L + .1, H - .1, 1.75), (L + .1, H + .2, 0), (-.1, H + .2, 0), 0x8d9091, 'fibro'); fx(p, md2, -.08, L + .08, H - .24, H - .1, 1.6, 1.72, mt='madeira')
     y0, y1 = H + .0, H + 1.55; fx(p, 0x131416, -.1, L + .1, y0, y1, 1.72, 1.84); [fx(p, 0x4a4d50, x - .03, x + .03, y0, y1 - .1, 1.0, 1.72, mt='zinco') for x in (.4, L / 2, L - .4)]
-    texto(p, 'CARLOS', L * .32, y0 + .82, .5, 1.84, 0xf0efea, larg=3.4, grosso=.02); texto(p, 'Chapeação e Pintura', L * .32, y0 + .26, .36, 1.84, 0xf0efea, larg=4.6, deita=.15) # carro prateado da foto, só a silhueta
+    texto(p, 'CARLOS', L * .32, y0 + .82, .5, 1.84, 0xf0efea, larg=3.4, grosso=.02); texto(p, 'Chapeação e Pintura', L * .32, y0 + .26, .36, 1.84, 0xf0efea, larg=4.6, deita=.15)
     X, Y = L * .8, y0 + .32; s_ = .74; p.mat(TB, 0xb4b9bd); poli(p, [(X + a * s_, Y + b * s_) for a, b in ((-2.0, .1), (2.0, .1), (2.05, .45), (1.75, .68), (1.0, .8), (.45, 1.2), (-.75, 1.22), (-1.4, .82), (-2.0, .66))], 1.845); p.mat(TB, 0x3a4148); poli(p, [(X + a * s_, Y + b * s_) for a, b in ((-1.15, .82), (.8, .82), (.36, 1.12), (-.7, 1.13))], 1.852); [(p.mat(TB, 0x0b0b0c), p.disco(X + a * s_, Y + .12 * s_, 1.856, .3 * s_, 14), p.mat(TB, 0x9da2a6), p.disco(X + a * s_, Y + .12 * s_, 1.862, .19 * s_, 12)) for a in (-1.2, 1.25)]
     duas_aguas(p, 0, L, -D, 0, H, 1.1, .3, 0x7f8486, 'fibro', c, 1, bf=0); eletroduto(p, 3.6, 1.2, 3.1); medidor(p, 3.6, 1.0, 0, 1); laje(p, 0, L, 0, 1.6, .04, 0xa09b91); solido(p, 0, L, -D, 0, -1.5, H + 1)
 NO.poe('carlos', 'd', 28.3, 38.8, 9.6, 12, carlos)
 def patiocarlos(p): # d4: pátio de cimento aberto, tambor azul e a propaganda em pé na esquerda; x = 39,1 - s
     L = p.L; faixapisa(p, 0, L, -9.8, .1, 0xa39e94, .08, 'concreto'); mancha(p, 4, 9.6, -7.5, -1.2, 0x86817a, .1, 6, .9); tambor(p, 3.0, -8.9)
     for x in (.75, 1.95): fx(p, 0x8f9496, x - .025, x + .025, -.3, 2.4, -2.02, -1.98, mt='zinco', t='b')
-    fx(p, 0xc9452f, .75, 1.95, .5, 2.4, -2.0, -1.97); recado(p, .85, 1.85, 1.1, 2.2, -1.97, 0xefece2, 4); fx(p, 0xc9452f, .75, 1.95, .5, 2.4, -2.05, -2.03); solido(p, .7, 2.0, -2.1, -1.9, -1, 2.4); carro(p, 7.0, -4.6, math.pi / 2 + .06, 0x7a2a26, 1, .09); T_(p, (('tufo', .4, -7, .6), ('tufo', .5, -4.4, .5)))
+    fx(p, 0xc9452f, .75, 1.95, .5, 2.4, -2.0, -1.97); recado(p, .85, 1.85, 1.1, 2.2, -1.97, 0xefece2, 4); fx(p, 0xc9452f, .75, 1.95, .5, 2.4, -2.05, -2.03); solido(p, .7, 2.0, -2.1, -1.9, -1, 2.4); T_(p, (('tufo', .4, -7, .6), ('tufo', .5, -4.4, .5)))
 NO.poe('patio carlos', 'd', 28.0, 39.2, 0, 10, patiocarlos, cola=1)
 def fundolimao(p): # sem referência na rua: casa baixa de telha que a aérea mostra atrás
     L, D = p.L, p.D; c = 0xd6cfbf; corpo(p, 0, L, -D, 0, 2.8, c, lados(jj((1.2, 5.5), 1.0, 1.4, 1.1)), lados(jj((2, 5), 1.0, 1.3, 1.1)), lados(jj((2, 5), 1.0, 1.3, 1.1)), [], suj=.6); quatro_aguas(p, 0, L, -D, 0, 2.85, 1.6, .55, 0xa5644a); solido(p, 0, L, -D, 0, -1.5, 3)

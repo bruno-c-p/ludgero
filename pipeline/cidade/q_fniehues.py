@@ -55,8 +55,6 @@ def leque(p, x, z, h): # palmeira de folha em leque (de q_trombc1.py, em verde)
     for i in range(34):
         a = i * 2.39996; e = [.25, .7, 1.15, 1.6, 1.95][min(4, i // 7)]; k = float(r.uniform(1.0, 1.2)); c, s_ = math.cos(e), math.sin(e); m2 = np.eye(4); m2[1:3, 1:3] = [[c, -s_], [s_, c]]; p.peca(('leq', min(4, i // 7)), x, h - .05, z, folha([0x5f7f4a, 0x6b8b52, 0x557544][i // 7 % 3], e), mv(0, 0, 0, a) @ m2 @ np.diag([k, k, k, 1.]))
     solido(p, x - .3, x + .3, z - .3, z + .3, -1, h)
-def carro(p, x, z, r, c): # carro parado, sem marca e sem placa (de q_joseeing.py)
-    from q_joseeing import carro as f; f(p, x, z, r, c)
 def cchao(p, Q, mt, c, y=.1, passo=3.):
     from q_semaforo import chao; chao(p, Q, mt, c, y, passo)
 def ripasv(p, x0, x1, y0, y1, z, c, passo=.2): # riscas de textura em pé
@@ -296,8 +294,8 @@ def arcado(p): # d16: galpão de arco duplo, branco; a metade da avenida tem cob
     p.mat('zinco', 0x9a9c9c); [p.tubo([(m * .5, h + H - .1, z), (m * .5, h + H + .45, z)], .28, 8) for z in (-6, -12, -18, -24)]; [p.tubo([(m * .5, h + H + .45, z), (m * .5, h + H + .7, z)], (.42, .1), 8) for z in (-6, -12, -18, -24)]
 def refl(p, x): p.mat('zinco', 0x7f8486); p.cx(x - .16, x + .16, 4.6, 4.85, .05, .2, 0, 't')
 poe(R4, 'galpão de arco duplo', 'd', 18.1, 52.9, 14.8, 32.6, arcado)
-def patio16(p): # pátio de terra e brita com carros; x = 52,9 - s do trecho
-    L = p.L; cchao(p, [(0, 0), (L, 0), (L, -9.1), (0, -9.1)], 'concreto', 0x9b8f7c, .1, 4); cchao(p, [(L, 0), (L + 11, 0), (L + 11, -3.6), (L, -3.6)], 'casca', 0x9a8468, .1, 4); [carro(p, *q) for q in ((3.2, -5.6, 1.45, 0xc9cbca), (14.6, -4.8, 1.7, 0x6f7a86), (17.8, -5.2, 1.5, 0x9c3b34), (31.4, -5., 1.62, 0xd8d8d4))]; [planta(p, 'tufo', x, z, .8) for x, z in ((12.2, -8.4), (34.2, -7.8), (44.6, -1.5))]
+def patio16(p): # pátio de terra e brita; x = 52,9 - s do trecho
+    L = p.L; cchao(p, [(0, 0), (L, 0), (L, -9.1), (0, -9.1)], 'concreto', 0x9b8f7c, .1, 4); cchao(p, [(L, 0), (L + 11, 0), (L + 11, -3.6), (L, -3.6)], 'casca', 0x9a8468, .1, 4); [planta(p, 'tufo', x, z, .8) for x, z in ((12.2, -8.4), (34.2, -7.8), (44.6, -1.5))]
 poe(R4, 'pátio d16', 'd', 18.1, 52.9, 5.65, 9.1, patio16, 1)
 # ---------- calçada do lado das casas: bloquete quadriculado cinza com a faixa vermelha ----------
 def calcada(p): piso(p, 0, p.L, -1.46, 0, 'ladrilho', 0x96928b, .186, passo=4); piso(p, 0, p.L, -.98, -.6, 'ladrilho', 0x9c4a40, .2, passo=4)

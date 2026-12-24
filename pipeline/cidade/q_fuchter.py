@@ -87,19 +87,6 @@ def bojo(x0, x1, b, r, n=5, z0=0, esq=1, dir=1): # planta de volume saliente com
     a = [i * math.pi / 2 / n for i in range(n + 1)]; E = [(x0 + r - r * math.cos(t), b - r + r * math.sin(t)) for t in a] if esq else [(x0, b)]; D = [(x1 - r + r * math.sin(t), b - r + r * math.cos(t)) for t in a] if dir else [(x1, b)]; return [(x0, z0)] + E + D + [(x1, z0)]
 def corrida(p, C, y0, y1, fora=0): p.corre([(fora, y0), (fora, y1)], C, 0, 1, lisocam=1)
 def volume(p, C, y0, y1, c, mt='reboco', cima=1, baixo=1): p.mat(mt, c, 3, 9, 99); corrida(p, C, y0, y1); cima and plano(p, C, y1); baixo and plano(p, C, y0, 0)
-def carro(p, x, z, r, c, i=0, y=.06): # carro à venda, parado: silhueta com cabine, vidro e rodas, sem marca e sem placa
-    alto = i % 2
-    def f():
-        h = .12 * alto; B_ = [(-2.0, .32), (2.02, .32), (2.05, .62), (1.95, .82 + h), (1.0, .95 + h), (-1.9, 1.0 + h), (-2.03, .7)]; T = [(1.0, .95 + h), (.35, 1.42 + h), (-1.35, 1.46 + h), (-1.88, 1.0 + h)]; F = orelhas(B_)
-        for s in (1, -1):
-            w = .84 * s; p.mat('alu', c); p._p([(a, b, w) for a, b in B_], [(0, 0, s)] * len(B_), B_, [f_ if s > 0 else f_[::-1] for f_ in F]); q = [(a, b, (.84 if b < 1.2 else .68) * s) for a, b in T]; q = q if s < 0 else q[::-1]; p.quad(*q); espelho(p, 0x2e363c, 2, 1); g = [(.72, 1.0 + h, .835), (.28, 1.36 + h, .72), (-1.22, 1.38 + h, .72), (-1.55, 1.04 + h, .835)]; g = [(a, b, (d + .015) * s) for a, b, d in g]; p.quad(*(g if s < 0 else g[::-1])); p.mat('alu', c); p.cx(-.46, -.38, 1.0 + h, 1.42 + h, *sorted((.72 * s, .86 * s)), 0, 'cb')
-            for a in (-1.25, 1.3): 
-                with p.em(mv(a, .32, .80 * s, 0 if s > 0 else math.pi)): p.mat('borracha', 0x151617); p.tubo([(0, 0, -.12), (0, 0, .06)], .32, 12, 0, 1); p.mat('alu', 0xaeb2b4); p.disco(0, 0, .07, .2, 8)
-        def sobe(P, W, m):
-            for (a, b), (d, e), wa, wb in zip(P, P[1:], W, W[1:]): m(); p.quad((a, b, wa), (a, b, -wa), (d, e, -wb), (d, e, wb))
-        pin = lambda: p.mat('alu', c); sobe(B_[1:5], [.84] * 4, pin); sobe(T[:2], [.8, .68], lambda: espelho(p, 0x2e363c, 2, 1)); sobe(T[1:3], [.68, .68], pin); sobe(T[2:4], [.68, .8], lambda: espelho(p, 0x2e363c, 2, 1)); sobe([B_[5], B_[6], B_[0]], [.84] * 3, pin)
-        p.mat('luz', 0xe9ebea); [p.cx(1.93, 2.06, .64, .78, *sorted((s * .5, s * .8))) for s in (1, -1)]; p.mat('liso', 0x9a1f1f); [p.cx(-2.04, -1.93, .72, .9, *sorted((s * .58, s * .82))) for s in (1, -1)]
-    p.peca(('carro', c, alto), x, y, z, f, mv(0, 0, 0, r)); C, S = abs(math.cos(r)), abs(math.sin(r)); solido(p, x - 2 * C - .8 * S, x + 2 * C + .8 * S, z - 2 * S - .8 * C, z + 2 * S + .8 * C, 0, 1.4)
 def cano_(p, c, pts, r=.022, h=.95, n=2): # corrimão de tubo: montantes e barras corridas por pontos (x, y do pé, z)
     p.mat('liso', c); [p.cx(x - r, x + r, y - .1, y + h, z - r, z + r, 0, 'b') for x, y, z in pts]; [p.tubo([(x, y + h * k / n, z) for x, y, z in pts], r, 4) for k in range(1, n + 1)]
 def folhas_(p, x, z, y, n, r, alto, queda, sem=1, larg=.17, c=(0x3d5a2e, 0x4a6a36, 0x33502a)): # touceira de folhas em arco (de q_junhonw.py)

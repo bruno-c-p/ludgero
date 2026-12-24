@@ -34,11 +34,5 @@ def coberto(p, x0, x1, z0, z1, h=2.9, c=0x8f979b, post=0xd9dad6): # passarela: c
         q = [(x0 - .2, h, z1), (m, h + .32, z1), (m, h + .32, z0), (x0 - .2, h, z0)] if not s else [(m, h + .32, z1), (x1 + .2, h, z1), (x1 + .2, h, z0), (m, h + .32, z0)]
         p.mat('fibro', c); p.quad(*q); p.mat('zinco', 0xb9bdbd); p.quad(*[(a, b - .05, d) for a, b, d in (q[1], q[0], q[3], q[2])])
     p.mat('liso', 0xe2e2dd); p.cx(x0 - .24, x1 + .24, h - .12, h + .02, z1, z1 + .05, 0, ''); [p.cx(x - .03, x + .03, h - .12, h + .02, z0, z1, 0, '') for x in (x0 - .2, x1 + .2)]
-def viatura(p, x, z, r): # carro branco com laterais pretas e barra de luz; o emblema não aparece na ficha
-    carro(p, x, z, r, 0xe4e4e0)
-    def f():
-        for s in (1, -1): p.mat('liso', 0x1f2123); t = [(-1.95, .42), (.5, .42), (.5, .93), (-1.7, .93)]; q = [(a, b, .812 * s) for a, b in t]; p.quad(*(q if s > 0 else [q[1], q[0], q[3], q[2]]))
-        p.mat('liso', 0x2a2c30); p.cx(-.12, .12, 1.44, 1.5, -.55, .55); [(p.mat('liso', c), p.cx(-.1, .1, 1.5, 1.6, a, b)) for c, a, b in ((0xc03a32, -.52, -.05), (0x2f59b8, .05, .52))]
-    p.peca(('viat',), x, .12, z, f, mv(0, 0, 0, r))
 def vagas(p, x0, x1, z0, z1, n, incl=1.2, c=0xe2e1da, y=.135): # riscos das vagas em diagonal
     for x in np.linspace(x0, x1, n + 1): chao_(p, [(x - .06, z1), (x + .06, z1), (x + .06 + incl, z0), (x - .06 + incl, z0)], 'liso', c, y, 8)

@@ -61,14 +61,24 @@ vec3 torto(vec3 N,vec3 P,vec2 u,vec2 d,float f){vec3 a=dFdx(P),b=dFdy(P);vec2 s=
 pub const VS_CIDADE: str = r"
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in float aT;layout(location=3) in vec4 aC;layout(location=4) in vec2 aU;layout(location=5) in vec2 aW;
 out vec3 vP;out vec3 vN;flat out float vT;flat out float vS;out vec4 vC;out vec2 vU;flat out vec2 vW;
-void main(){vP=aP;vN=aN;vT=aT;vC=vec4(aC.rgb*aC.rgb,1.);vS=aC.a*255.;vU=aU/256.;vW=aW/64.;vec3 p=aP;float d=distance(aP,uCam);if(aT>39.5&&aT<48.5)p.y+=max(0.,d-50.)*.0035;gl_Position=VP()*vec4(p,1.);}
+#ifdef PECA
+layout(location=6) in vec4 aI;layout(location=7) in vec4 aG;
+#endif
+void main(){vP=aP;vN=aN;vT=aT;vC=vec4(aC.rgb*aC.rgb,1.);vS=aC.a*255.;vU=aT>50.5&&aT<56.5?aU/16384.:aU/256.;vW=aW/64.;
+#ifdef PECA
+ // nome, placa e propaganda ficam num atlas só; a peça traz o canto de cada um
+ if(aT>50.5&&aT<54.5){vec2 s=aT<52.5?vec2(.25,60./3072.):aT<53.5?vec2(.125,256./3072.):vec2(.5,342./3072.);float k=aT>51.5&&aT<52.5?aG.z:aG.y,x=floor(k/4096.);vU=vec2(x/2048.,(k-x*4096.)/3072.)+vU*s;}
+ float s=sin(aG.x),c=cos(aG.x);vec3 q=aP*aI.w;if(aT>57.5&&aT<58.5)q.xz+=vec2(sin(uTime*1.9+aI.x*.8),cos(uTime*1.6+aI.z*.7))*q.y*q.y*.1;vP=vec3(c*q.x+s*q.z,q.y,c*q.z-s*q.x)+aI.xyz;vN=vec3(c*aN.x+s*aN.z,aN.y,c*aN.z-s*aN.x);vS=mod(vS+aG.w*250.,250.);
+#endif
+ if(aT>58.5&&aT<59.5){vec3 v=normalize(vP-uCam);vP+=normalize(cross(aN,v))*(vS>99.?1.:-1.)*max(aU.x*1e-4,distance(vP,uCam)*.0006);vN=normalize(vec3(0.,1.,0.)-v*.3);}
+ vec3 p=vP;float d=distance(vP,uCam);if(aT>39.5&&aT<48.5)p.y+=max(0.,d-50.)*(aT>45.5&&aT<46.5?.0042:.0035);gl_Position=VP()*vec4(p,1.);}
 ";
 
 pub const FS_CIDADE: str = r"
-uniform sampler2D uCor;in vec3 vP;in vec3 vN;flat in float vT;flat in float vS;in vec4 vC;in vec2 vU;flat in vec2 vW;layout(location=0) out vec4 o;
+uniform sampler2D uCor,tA,tB;in vec3 vP;in vec3 vN;flat in float vT;flat in float vS;in vec4 vC;in vec2 vU;flat in vec2 vW;layout(location=0) out vec4 o;
 float aa(float d,float w){return clamp(.5-d/w,0.,1.);}
 float bx(vec2 p,vec2 b){vec2 q=abs(p)-b;return max(q.x,q.y);}
-vec3 E;float R,M,AO;vec3 Nn;
+vec3 E;float R,M,AO;vec3 Nn;float al_=1.;
 // janela procedural: caixilho, vidro que reflete o céu, cortina e, à noite, luz em algumas
 void janela(vec2 p,vec2 b,float s,float w,inout vec3 c){float d=bx(p,b);float mol=aa(d-.09,w)*(1.-aa(d,w));c=mix(c,vec3(.72,.70,.66)*(.6+.4*h1(s*3.)),mol);float g=aa(d,w);if(g<=0.)return;
  float cx=min(abs(abs(p.x)-b.x),abs(p.x));float fr=aa(cx-.028,w);vec3 V=normalize(vP-uCam);float F=.08+.92*pow(1.-max(dot(-V,Nn),0.),5.);float lit=step(h1(s*5.7),.38)*uNight;float ct=step(.45,h1(s*1.9));vec3 dentro=mix(vec3(.018),vec3(.24,.22,.19)*(.7+.3*sin(p.x*38.)),ct*.8);
@@ -89,6 +99,12 @@ void main(){
   else{le(12,u);c=mix(vec3(.30,.275,.24),mA.rgb*1.9,.45)*mix(vec3(1.),rel(12),.55)*(.8+.4*nz.r);d=mB.xy*2.-1.;AO=mB.b;R=.8-.4*uWet;le(3,u*1.7);c=mix(c,vec3(.50,.49,.46)*mix(vec3(1.),rel(3),.4),guia);}}
  else if(T==48){vec2 u=vP.xz*.09;float t=uTime*.05;vec2 q=texture(uRuido,u+t).ra+texture(uRuido,u*2.3-t*1.4).ra-1.;N=normalize(vec3(q.x*.16,1.,q.y*.16));c=vec3(.050,.046,.026);R=.08;}
  else if(T==49){le(9,F);c*=rel(9)*.8;R=.9;}
+ else if(T>=51&&T<=54){vec4 t=texture(tA,vec2(vU.x,1.-vU.y));if(t.a<.45)discard;R=.36;if(!gl_FrontFacing&&T==53){c=vec3(.40,.395,.38)*(.8+.3*nz.r);M=.5;}else c=t.rgb*(T==54?.78:.86)*(.82+.24*nz.r)*mix(vec3(1.),vec3(.86,.80,.70),smoothstep(.55,.8,n2.r)*.5);}
+ else if(T==55||T==56){vec4 t=texture(tB,vec2(vU.x,1.-vU.y));if(t.a<.4)discard;c=t.rgb;R=.55;if(T==56)E+=c*uNight*.75;}
+ else if(T==57){vec3 V=normalize(vP-uCam);if(dot(V,N)>0.)N=-N;float F_=.085+.915*pow(1.-max(dot(-V,N),0.),5.),po=n2.r*.5+nz.g*.5;al_=clamp(max(F_+.012+.05*smoothstep(.55,.8,po),HH),0.,1.);o=vec4(nevoa(env(reflect(V,N),.5)*uAmb*F_/al_,vP),al_);return;}
+ else if(T==58){c*=.75+.5*n2.r;R=.75;}
+ else if(T==59){c=vec3(.012);R=.7;}
+ else if(T>=60&&T<=65){int g=(T-60)/3,k=(T-60)%3;int a=int(uC[23].w+.5);if((g==0?a%3:a/3)!=k)discard;c=vec3(0.);E+=k==0?vec3(.15,3.2,1.1):k==1?vec3(3.6,1.7,.12):vec3(4.,.22,.12);}
  else if(T==50){E+=vec3(1.,.74,.45)*uNight*9.;}
  else if(T==44){float k=n2.r*.5+nz.r*.5;c*=.65+.7*k;R=1.;}
  else if(T==1||T==8||(T>=3&&T<=7)){
@@ -167,7 +183,7 @@ in vec3 vP;in vec3 vN;in vec2 vU;in vec4 vC;uniform vec4 uJ;uniform sampler2D uC
 void main(){float corte=abs(uJ.x);vec4 t=texture(uCor,vU,corte>0.?-.8:0.);if(corte>0.){vec2 q=vU*vec2(textureSize(uCor,0));float m=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q))))-.8);t.rgb/=max(t.a,.02);t.a*=1.+m*.22;t.a=clamp((t.a-.5)/max(fwidth(t.a),.002)+.5,0.,1.);if(t.a<.03)discard;}else t.a=1.;vec3 N=normalize(vN);vec3 orm=texture(uOrm,vU).rgb;vec3 c=t.rgb*uJ.z*vC.a;
  float ao=vC.r*orm.r;vec3 V=normalize(uCam-vP);vec3 r;
  if(uJ.x>0.){if(dot(N,V)<0.)N=mix(N,-N,.6);N=normalize(N);r=luz(vP,N,c,.75,0.,ao);float s=max(dot(-V,uLuzDir),0.);r+=c*c*3.*uSunCol*(.10+.35*s*s)*sombra(vP,uLuzDir)*ao*(1.-uNight);}
- else{if(dot(N,V)<0.)N=-N;vec2 d=texture(uNor,vU).rg*2.-1.;N=torto(N,vP,vU,vec2(d.x,-d.y),smoothstep(80.,20.,distance(vP,uCam)));r=luz(vP,N,c,max(orm.g,.08),orm.b,ao);r+=c*uJ.w*uNight;}
+ else{if(dot(N,V)<0.)N=-N;vec2 d=texture(uNor,vU).rg*2.-1.;N=torto(N,vP,vU,vec2(d.x,-d.y),smoothstep(80.,20.,distance(vP,uCam)));r=luz(vP,N,c,max(orm.g,.08),orm.b,ao);r+=uJ.w<0.?c*c*uNight*-uJ.w:c*uJ.w*uNight;}
  o=vec4(nevoa(r,vP),t.a);}
 ";
 

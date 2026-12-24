@@ -7,7 +7,6 @@ pub const LAJOTA: u32 = 41
 pub const TERRA: u32 = 42
 pub const CALCADA: u32 = 43
 pub const GUIA: u32 = 45
-pub const PINTURA: u32 = 46
 pub const PRACA: u32 = 47
 pub const AGUA: u32 = 48
 pub const POSTE: u32 = 49
@@ -226,7 +225,6 @@ pub fn bloco(mut f: Malha, m: Mundo, r: Ruas, d: [u8], j: Json, bi: u64, bj: u64
     praca(mut f, m, x0, z0)
     for q in r.ruas {
         if q.p.len() < 4 || !q.carro { continue }
-        if q.piso == 1 && q.larg >= 5.5 && !q.ponte { faixa(mut f, m, q, x0, z0) }
         if q.ponte { ponte(mut f, m, q, x0, z0) }
     }
     for k in 0..r.postes.len() / 5 {
@@ -307,76 +305,6 @@ priv fn praca(mut f: Malha, m: Mundo, x0: f32, z0: f32) {
             f.tri(v0 + 3, v0 + 1, v0 + 2)
         }
     }
-}
-
-/// Tira de tinta no chão, dobrada a cada 3 m para acompanhar o relevo.
-priv fn tira(mut f: Malha, m: Mundo, xa: f32, za: f32, xb: f32, zb: f32, meia: f32, t: Tinta) {
-    let l = hip(xb - xa, zb - za)
-    if l < 0.01 { return }
-    let nx = (zb - za) / l * meia
-    let nz = (xa - xb) / l * meia
-    let n = std.f32.ceil(l / 3.0).to_u64()
-    for k in 0..n {
-        let ta = k.to_f32() / n.to_f32()
-        let tb = (k + 1).to_f32() / n.to_f32()
-        let x0 = mistura(xa, xb, ta)
-        let z0 = mistura(za, zb, ta)
-        let x1 = mistura(xa, xb, tb)
-        let z1 = mistura(za, zb, tb)
-        f.face([x0 - nx, m.altura(x0 - nx, z0 - nz) + 0.062, z0 - nz, x0 + nx, m.altura(x0 + nx, z0 + nz) + 0.062, z0 + nz, x1 + nx, m.altura(x1 + nx, z1 + nz) + 0.062, z1 + nz, x1 - nx, m.altura(x1 - nx, z1 - nz) + 0.062, z1 - nz], [0.0, 0.0, 1.0, 0.0, 1.0, l, 0.0, l], t, x0, -99.0, z0)
-    }
-}
-
-/// Faixa amarela do meio: tracejada, e a branca da beira nas estradas principais fora da cidade.
-priv fn faixa(mut f: Malha, m: Mundo, r: Rua, x0: f32, z0: f32) {
-    let amarela = Tinta { tipo: PINTURA, cor: 0x22A0E0 }
-    let branca = Tinta { tipo: PINTURA, cor: 0xD8D8D8 }
-    let anda: f32 = 0.0
-    for k in 0..r.p.len() / 2 - 1 {
-        let xa = r.p[k * 2]
-        let za = r.p[k * 2 + 1]
-        let dx = r.p[k * 2 + 2] - xa
-        let dz = r.p[k * 2 + 3] - za
-        let l = hip(dx, dz)
-        if l < 0.01 { continue }
-        let mx = xa + dx / 2.0
-        let mz = za + dz / 2.0
-        let raio = l / 2.0 + 8.0
-        if mx + raio < x0 || mx - raio > x0 + 256.0 || mz + raio < z0 || mz - raio > z0 + 256.0 {
-            anda += l
-            continue
-        }
-        let s = 0.0f32 - (anda - std.f32.floor(anda / 6.0) * 6.0)
-        while s < l {
-            let a = std.f32.max(s, 0.0)
-            let b = std.f32.min(s + 2.4, l)
-            let cx = xa + dx * (a + b) / 2.0 / l
-            let cz = za + dz * (a + b) / 2.0 / l
-            let dentro = cx >= x0 && cx < x0 + 256.0 && cz >= z0 && cz < z0 + 256.0
-            if b > a && dentro && m.piso(cx, cz) == 1 && !cruza(m, cx, cz, dx / l, dz / l, r.larg) {
-                tira(mut f, m, xa + dx * a / l, za + dz * a / l, xa + dx * b / l, za + dz * b / l, 0.06, amarela)
-                if r.principal && !m.cidade(cx, cz) {
-                    for q in [-1.0f32, 1.0] {
-                        let o = q * (r.larg / 2.0 - 0.25)
-                        let ox = dz / l * o
-                        let oz = 0.0f32 - dx / l * o
-                        let c = std.f32.min(s + 6.0, l)
-                        tira(mut f, m, xa + dx * a / l + ox, za + dz * a / l + oz, xa + dx * c / l + ox, za + dz * c / l + oz, 0.05, branca)
-                    }
-                }
-            }
-            s += 6.0
-        }
-        anda += l
-    }
-}
-
-/// Há outra rua saindo daqui? No cruzamento a faixa some.
-priv fn cruza(m: Mundo, x: f32, z: f32, tx: f32, tz: f32, larg: f32) -> bool {
-    let o = larg / 2.0 + 1.6
-    let a = m.piso(x + tz * o, z - tx * o)
-    let b = m.piso(x - tz * o, z + tx * o)
-    (a >= 1 && a <= 3) || (b >= 1 && b <= 3)
 }
 
 /// Altura do tabuleiro: reta entre as cabeceiras, com um arco leve.

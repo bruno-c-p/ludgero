@@ -97,7 +97,7 @@ pub fn Carrinho.rpm(c: Carrinho) -> f32 {
 /// Rabeta no asfalto, quando a moto empina demais.
 priv fn Carrinho.raspando(c: Carrinho) -> f32 {
     if c.tomb != 0.0 { return if c.rapidez() > 1.0 { limita(c.rapidez() / 12.0, 0.2, 1.0) } else { 0.0 } }
-    if c.emp > 0.92 && c.rapidez() > 1.5 { 0.6 } else { 0.0 }
+    if c.emp > FROTA[c.tipo].graspa && c.rapidez() > 1.5 { 0.6 } else { 0.0 }
 }
 
 @export("jogo_piso")

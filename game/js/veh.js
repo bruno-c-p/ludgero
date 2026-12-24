@@ -74,7 +74,7 @@ export class Veh {
   // quem dirige aparece atrás do vidro, só de perto
   motorista(dt) {
     if (this.moto) return; const P = this.drv; if (P?.h) { const g = P.h.g; g.visible = !G.I?.fp || G.dentro; if (g.visible) { P.h.update(dt, 'sit', 0, this.aoVolante()); this.poe(g); } }
-    const c = G.I?.cam?.position, D = c ? Math.hypot(c.x - this.x, c.z - this.z) : 1e9; if (this.ai && this.dmg < 1 && D < 27) { if (!this.mot) { this.look ||= randomLook(Math.random, this.cop ? { hat: 'quepe', shirt: 0x8a7a55, sleeve: 1 } : { hat: 0 }); this.mot = new Human(this.look, 1); G.sc.add(this.mot.g); } this.mot.update(dt, 'sit', 0, this.aoVolante()); this.poe(this.mot.g); } else if (this.mot && (D > 31 || !this.ai)) this.tiraMot();
+    const c = G.I?.cam?.position, D = c ? Math.hypot(c.x - this.x, c.z - this.z) : 1e9; if (this.ai && (this.mot ? D < 31 : this.dmg < 1 && D < 27)) { if (!this.mot) { this.look ||= randomLook(Math.random, this.cop ? { hat: 'quepe', shirt: 0x8a7a55, sleeve: 1 } : { hat: 0 }); this.mot = new Human(this.look, 1); G.sc.add(this.mot.g); } this.mot.update(dt, 'sit', 0, this.aoVolante()); this.poe(this.mot.g); } else this.tiraMot(); // entra a 27 m e sai a 31: enquanto existe, anda com o carro
   }
   aoVolante() { const V = this.m.dentro && Frota.vivo(this.m.dentro.nome); return { steer: this.steer, lugar: this.m.lugares?.[0], giro: V ? Frota.VOLTA : undefined, vn: V?.volante.n }; }
   poe(g) { this.seat(g.position); const b = this.m.body.rotation; g.rotation.order = 'YXZ'; g.rotation.set(-this.pitch + b.x, this.yaw, this.roll + b.z); }

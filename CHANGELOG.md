@@ -14,6 +14,7 @@
 - Rua molhada volta a espelhar muro, poste e carro também fora das poças, e farol de frente não estoura em branco no asfalto.
 - Capô e vidro de carro debaixo de árvore sem chuvisco, e morro de mata sem manchinhas claras.
 - Nas ruas em volta da praça param carros variados; na praça continuam só os Fuscas.
+- O motorista não fica mais parado na rua quando o carro se afasta.
 
 **Tombos**
 - Quem cai agora cai de verdade: o corpo tem peso, juntas com limite e músculo, dobra no capô, voa por cima do carro, rola na escada, para encostado na parede e se ajeita no degrau. Antes ele deitava duro e escorregava.

@@ -5,7 +5,7 @@
 //   o que a lataria reflete está em rua.js
 import { THREE, U, hook, gunzip, marca, solta } from '../core.js'; import { FROTA, daRua } from './catalogo.js'; import { vulto, vazia } from './vulto.js'; import { comRua, BRILHO } from './rua.js';
 export { FROTA, ELENCO, elenco, daRua, eMoto } from './catalogo.js';
-export const NIVEL = { detalhe: 7, rua: 27, longe: 38 }; // metros em que cada malha cede a vez à mais leve
+export const NIVEL = { detalhe: 7, rua: 27, longe: 38, parado: 14 }; // metros em que cada malha cede a vez à mais leve. parado: de onde o carro estacionado sai na fila de parados.js
 const VP = 'attribute vec4 aP; varying vec4 vP; varying vec3 vCar; varying vec4 vCor;', VB = 'vP=aP; vCar=position; vCor=aCor;';
 const FP = `varying vec4 vP; varying vec3 vCar; varying vec4 vCor; uniform vec3 uC,uC2; uniform float uBr,uHL,uRe,uDmg,uSi,uIda,uMet; uniform vec2 uPi; uniform vec3 uLcd,uMo; uniform float uRel; uniform vec4 uPlaca; uniform sampler2D uPlacas; uniform vec3 uCab; uniform highp sampler3D uRuido;
 float R=.5,Me=0.,CC=0.; vec3 Em=vec3(0.);
@@ -72,7 +72,7 @@ function emFila(o) {
   o.key += 'i'; o.vp = 'attribute vec4 iA,iB; attribute vec3 iC; varying vec4 vA_,vB_; varying vec3 vC_;' + o.vp; o.vb += 'vA_=iA; vB_=iB; vC_=iC;'; o.fp = o.fp.replace('uniform vec3 uC,uC2;', '').replace('uniform float uBr,uHL,uRe,uDmg,uSi,uIda,uMet;', 'uniform float uBr,uHL,uRe,uDmg;').replace('uniform vec4 uPlaca;', '');
   for (const k in o) if (k[0] === 'f' || k === 'semLuz') o[k] = o[k].replace(/\b(uC2|uC|uSi|uPlaca|uIda|uMet)\b/g, n => FILA[n].replace('PLW_', `${(1 / PX).toFixed(4)},${(1 / PY).toFixed(4)}`)); o.fp = 'varying vec4 vA_,vB_; varying vec3 vC_;' + o.fp;
 }
-export const matParado = (u, tipo) => mat(u, tipo, 1);
+export const matParado = (u, tipo) => { const m = mat(u, tipo, 1); m.forceSinglePass = true; return m; }; // o vidro de dois lados sairia em dois desenhos
 let ruido = null; const RUIDO = () => { if (ruido) return ruido; const n = 64, d = new Uint8Array(n ** 3); let s = 90017; for (let i = 0; i < d.length; i++) { s = Math.imul(s ^ s >>> 15, 1 | s) + 0x6D2B79F5 | 0; d[i] = (s ^ s >>> 14) >>> 24; } const t = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RedFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return ruido = { value: t }; };
 export function mat(u, tipo, junta) {
   u.uRuido = RUIDO();

@@ -10,6 +10,14 @@ export async function medir(T, frame, carga) {
   const roda = async (fn, n = N) => { const js = [], tudo = []; for (let i = 0; i < Math.min(6, N); i++) fn(); await espera(); for (let i = 0; i < n; i++) { const t = performance.now(); fn(); const a = performance.now(); await espera(); tudo.push(performance.now() - t); js.push(a - t); if (i % 10 === 9) await respira(); } return { tudo: med(tudo), p95: p95(tudo), pior: +Math.max(...tudo).toFixed(1), js: med(js) }; };
   // como no jogo de verdade: processador e placa trabalham juntos, com até 2 quadros na fila. Milésimos por quadro, sem o limite da tela
   const corrido = async (fn, n = N) => { const F = [], cede = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }), pronta = async f => { while (gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED) await cede(); gl.deleteSync(f); }; fn(); await espera(); const t = performance.now(); for (let i = 0; i < n; i++) { fn(); F.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); await cede(); if (F.length > 2) await pronta(F.shift()); } for (const f of F) await pronta(f); return +((performance.now() - t) / n).toFixed(2); };
+  // Compara duas versões na mesma rodada: pares de blocos curtos, A B B A, para a carga da máquina pesar igual nas duas. dif = mediana de (variante - normal) em ms; meio = metade central das diferenças.
+  // Se a faixa do meio não cruza o zero, a diferença é de verdade. js é a mesma conta só do processador
+  // Os 6 primeiros quadros de cada bloco não contam: a profundidade que o descarte usa leva alguns para chegar
+  const par = async (fn, liga, desliga, pares = +qs.get('pares') || 24, quadros = 5) => {
+    const bloco = async () => { const l = [], j = []; for (let i = 0; i < quadros + 6; i++) { const t = performance.now(); fn(); const a = performance.now(); await espera(); if (i > 5) { l.push(performance.now() - t); j.push(a - t); } await respira(); } return [med(l), med(j)]; }, normal = [], D = [], J = [], q = (l, k) => +[...l].sort((a, b) => a - b)[Math.min(l.length - 1, l.length * k | 0)].toFixed(2);
+    liga(); for (let i = 0; i < 3; i++) { fn(); await espera(); await respira(); } desliga(); // a primeira vez prepara programas e não conta
+    for (let i = 0; i < pares; i++) { let a, b; const varia = async () => { liga(); b = await bloco(); desliga(); }; if (i % 2) { await varia(); a = await bloco(); } else { a = await bloco(); await varia(); } normal.push(a[0]); D.push(b[0] - a[0]); J.push(b[1] - a[1]); } return { normal: q(normal, .5), dif: q(D, .5), meio: [q(D, .25), q(D, .75)], js: q(J, .5) };
+  };
   const so = () => { R.info.autoReset = false; R.info.reset(); T.desenha(); const o = [R.info.render.calls, Math.round(R.info.render.triangles / 1e3)]; R.info.autoReset = true; return o; };
   const some = (teste, f) => { const l = []; sc.traverse(o => { if (o.isMesh && o.visible && teste(o)) l.push([o, o.layers.mask]); }); return [() => l.forEach(([o]) => o.layers.mask = 0), () => l.forEach(([o, m]) => o.layers.mask = m)]; };
   const chave = o => { const m = Array.isArray(o.material) ? o.material[0] : o.material; return (m.customProgramCacheKey?.() || '').slice(1); }; // o jogo põe um k na frente do nome
@@ -25,6 +33,9 @@ export async function medir(T, frame, carga) {
   };
   const { ordem } = await import('./lote.js'), VAR = {
     'ordem antiga': [() => R.setOpaqueSort(null), () => R.setOpaqueSort(ordem)],
+    'com descarte': [() => { T.TAPA.liga = true; }, () => { T.TAPA.liga = false; }], // deixa de desenhar o que está tapado (tapado.js), que vem desligado
+    'sem previa': [() => T.PREVIA.troca(false), () => T.PREVIA.troca(true)], // folha numa passada só, com recorte
+    'folha depois': [() => T.PREVIA.vez(6), () => T.PREVIA.vez(-1)], // grava a folha depois das paredes e do chão, que então são pintados também atrás da copa
     'sem sombra nova': [() => { luz.autoUpdate = false; }, () => { luz.autoUpdate = true; }],
     'sombra sem guardar': [() => { T.sky.sun.shadow.guarda = false; }, () => { T.sky.sun.shadow.guarda = true; }],
     'sombra num passe': [() => { T.sky.sun.shadow.passe = !T.sky.sun.shadow.passe; }, () => { T.sky.sun.shadow.passe = !T.sky.sun.shadow.passe; }],
@@ -54,8 +65,10 @@ export async function medir(T, frame, carga) {
   for (const [nome, x, z, yaw, hora] of CENAS) { if (!quer(nome)) continue;
     caixa.textContent = 'Medindo: ' + nome; poe(x, z, yaw, hora); const c = S.cenas[nome] = {}; if (novas.has(nome)) c.quadras = await assenta(); c.jogo = await roda(() => frame(1 / 60)); c.chamadas = so(); c.desenho = await roda(T.desenha); c.corrido = await corrido(() => frame(1 / 60), N * 2);
     if (gl.qs) { const M = {}; gl.tempos = t => { (M['tudo na placa'] ||= []).push(t.tudo); const s = {}; for (const [n, v] of t.passes) s[n] = (s[n] || 0) + v; for (const n in s) (M[n] ||= []).push(s[n]); }; for (let i = 0; i < 20; i++) { T.desenha(); await espera(); await respira(); } gl.tempos = null; c.passes = Object.fromEntries(Object.entries(M).map(([n, l]) => [n, med(l)])); } // ?gpu=tempos: quanto a placa leva em cada passe
-    if (!qs.has('rapido')) for (const v in VAR) { if (qs.has('cortes') && !(v in CORTES)) continue; VAR[v][0](); c[v] = await roda(T.desenha, Math.max(1, N >> 1)); VAR[v][1](); }
+    // ?par=com descarte,sem previa compara só essas, alternadas com o jogo normal
+    if (qs.has('par')) { for (const v of qs.get('par').split(',')) if (VAR[v]) { caixa.textContent = `Medindo: ${nome}, ${v}`; c[v] = await par(T.desenha, ...VAR[v]); } } else if (!qs.has('rapido')) for (const v in VAR) { if (qs.has('cortes') && !(v in CORTES)) continue; VAR[v][0](); c[v] = await roda(T.desenha, Math.max(1, N >> 1)); VAR[v][1](); }
   }
+  if (!qs.has('par')) {
   for (const [nome, x, z, yaw, hora] of [['andando dia', 41, 48, -.84, 15], ['andando noite', 41, 48, -.84, 22]]) { if (!quer(nome)) continue; caixa.textContent = 'Medindo: ' + nome; poe(x, z, yaw, hora); T.keys.KeyW = T.keys.ShiftLeft = 1; S.cenas[nome] = { jogo: await roda(() => frame(1 / 60), N * 6) }; T.keys.KeyW = T.keys.ShiftLeft = 0; }
   // dirigindo: o carro é levado pela rua a 50 km/h, sempre pelo mesmo caminho
   const { W, along } = T.WW, rua = W.roads.filter(r => r.car && !r.b && Math.hypot(r.p[0][0], r.p[0][1]) < 350).sort((a, b) => b.len - a.len)[0];
@@ -79,6 +92,7 @@ export async function medir(T, frame, carga) {
     const meu = o => { for (; o; o = o.parent) if (o === v.m.g) return true; return false; }, c = S.cenas[nome] = { dentro: !!T.cab.v, jogo: await roda(() => frame(1 / 60)), desenho: await roda(T.desenha) };
     for (const [n, f] of [['sem carro', meu], ['sem lataria', o => meu(o) && chave(o) === 'fuscaP'], ['sem vidro', o => meu(o) && chave(o) === 'fuscaV'], ['sem forro', o => meu(o) && chave(o) === 'fuscaI'], ['so carro', o => !meu(o)]]) { const [tira, volta] = some(f); tira(); c[n] = await roda(T.desenha, Math.max(1, N >> 1)); volta(); }
     T.setCam(0); P.exit(1); v.remove();
+  }
   }
   window.MEDIDA = S; caixa.textContent = JSON.stringify(S, (k, v) => v && v.tudo ? `${v.tudo} ms (p95 ${v.p95}, pior ${v.pior}, js ${v.js})` : v, 1); console.log('MEDIDA ' + JSON.stringify(S));
 }

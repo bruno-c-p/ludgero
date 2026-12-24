@@ -1,6 +1,6 @@
 # Ludgero
 
-<img src="game/img/capa.webp" alt="Capa do Ludgero" width="420">
+<img src="game/img/capa.webp" alt="Capa do Ludgero: um Fusca vermelho na frente da Igreja Matriz" width="720">
 
 **[Jogar no navegador](https://gta-sao-ludgero.bruno-cardozo-pereira.workers.dev)**
 
@@ -106,6 +106,7 @@ No Android o jogo abre em tela cheia ao tocar em Jogar. No iPhone, usa Compartil
 | `medir.js` | medidor de fluidez, só baixado com `?medir` |
 | `webgpu/` | desenho pelo WebGPU, padrão no Chrome do Mac com placa da Apple e 8 GB ou mais; `?gpu` liga nos outros e `?gl` força o WebGL: `gl.js` recebe os comandos WebGL do three.js e `traduz.js` converte os programas da placa |
 | `menu.js`, `../menu.css` | carregamento, menu principal, pausa e abas: aparência, teclado e controle |
+| `../../pipeline/marca/` | a marca: letreiro, fonte dos menus, ícones e a montagem da capa |
 
 O mundo é um quadrado de 8192 m, em metros, com a origem na Igreja Matriz: `x` cresce para leste e `z` para sul.
 

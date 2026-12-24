@@ -1,19 +1,19 @@
 /* Multiplayer: aba "Com amigos", apelidos em cima da cabeça, lista da sala e avisos. Letras e cores vêm do menu.css. */
 #sla [hidden]{display:none}
 #sla .corpo{overflow-x:hidden}
-.cx{display:block;width:100%;margin:.55em 0 1.3em;padding:.5em .7em .58em;background:var(--preto);border:3px solid #000;box-shadow:0 0 0 2px rgba(255,255,255,.3);font:400 1.15em/1.2 Oswald,sans-serif;color:#fff;user-select:text;-webkit-user-select:text}
-.cx::placeholder{color:#8f839a}.cx:focus{outline:none;box-shadow:0 0 0 2px var(--verde)}
-#slp{display:grid;grid-template-columns:repeat(8,1fr);gap:.5em;margin:.7em 0 1.5em}
-#slp button{aspect-ratio:1;background:#3a2a4a url(./img/pessoas.webp) 0 0/1500% 100%;border:3px solid #000;box-shadow:0 0 0 2px rgba(255,255,255,.25);cursor:pointer}
-#slp button:is(:hover,:focus-visible){outline:none;box-shadow:0 0 0 2px #fff}#slp button.on{box-shadow:0 0 0 4px var(--verde)}
-#sla .seg{margin-bottom:1.5em}.par{display:flex;gap:1.2em;align-items:center}.par .cx{flex:1.5;min-width:0}.par .seg{flex:1;margin:-.3em .3em 0 0!important}
-#sld p{margin:.5em 0 0}#slm{min-height:1.4em;color:#ffd0df}
-#sld #slg{margin-top:.7em}#slg span{font-size:1.05em;overflow-wrap:anywhere}
+.cx{display:block;width:100%;margin:.6em 0 1.4em;padding:.72em .9em;background:rgba(244,238,225,.06);border:1px solid var(--fio);border-radius:.6em;font:500 1.05em/1.2 Archivo,Arial,sans-serif;color:var(--cal);user-select:text;-webkit-user-select:text;transition:border-color .12s,background .12s}
+.cx::placeholder{color:rgba(244,238,225,.38)}.cx:focus{outline:none;border-color:var(--cal);background:rgba(244,238,225,.1)}
+#slp{display:grid;grid-template-columns:repeat(8,1fr);gap:.5em;margin:.75em 0 1.5em}
+#slp button{aspect-ratio:1;padding:0;background:#2a2d31 url(./img/pessoas.webp) 0 0/1500% 100%;border:0;border-radius:.6em;box-shadow:inset 0 0 0 1px var(--fio);cursor:pointer;opacity:.72;transition:opacity .12s,box-shadow .12s}
+#slp button:is(:hover,:focus-visible){outline:none;opacity:1;box-shadow:inset 0 0 0 1px var(--cal)}#slp button.on{opacity:1;box-shadow:0 0 0 2px var(--asfalto),0 0 0 4px var(--siga)}
+#sla .seg{margin-bottom:1.5em}.par{display:flex;gap:.7em;align-items:center}.par .cx{flex:1.6;min-width:0;margin:.6em 0 0}.par .seg{flex:1;margin:.6em 0 0!important}
+#sld p{margin:.5em 0 0}#slm{min-height:1.4em;color:var(--atencao)}#sls:is(:hover,:focus-visible){border-color:var(--pare);color:var(--pare)}
+#sld #slg{margin:.7em 0 1em}#slg span{font-size:.9em;overflow-wrap:anywhere}
 
 /* na tela do jogo */
 #amigos{display:none;position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:4}#hud.on~#amigos{display:block}#menu.on~#amigos,#menu.on~#social{display:none!important}
 .amigo{display:none;position:absolute;left:0;top:0;flex-direction:column;align-items:center;gap:5px;transform-origin:50% 100%}
-.amigo b{font:500 16px/1.2 Oswald,sans-serif;color:#fff;background:rgba(10,6,16,.72);border-bottom:3px solid var(--c);padding:1px 8px 2px;white-space:nowrap}
+.amigo b{font:500 16px/1.2 Oswald,sans-serif;color:#fff;background:rgba(13,15,17,.72);border-bottom:3px solid var(--c);padding:1px 8px 2px;white-space:nowrap}
 /* HUD Limpo: avisos em cima à esquerda, a turma em bolinhas com a inicial em cima à direita */
 #social{display:none;position:fixed;left:1.4em;top:1.25em;width:min(19em,34vw);z-index:6;pointer-events:none;color:#fff;font:400 clamp(12px,2.2222vh,28px)/1.25 Oswald,sans-serif;text-shadow:0 .09em .16em rgba(0,0,0,.85)}#hud.on~#social.on{display:block}
 #gente{position:fixed;right:1.7em;top:1.25em;display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:40vw}#gente span{display:grid;place-items:center;width:1.75em;height:1.75em;margin-right:-.3em;border-radius:50%;background:var(--c);color:#111;font-size:.9em;font-weight:600;text-shadow:none;box-shadow:0 0 0 .12em #10151c}

@@ -62,6 +62,8 @@ const GOTA = `if(uGota>.01&&kd==0){ vec3 gn=normalize(cross(dFdx(vCar),dFdy(vCar
   vec2 d1,d2; float g1=go_(q,.013,qt*.62,d1),g2=go_(q+.4,.0062,qt*.8,d2); vec2 gd=g1>g2?d1:d2; float g=max(g1,g2); float lu=smoothstep(.75,-.9,gd.y); vec3 gc=uFog*(.18+1.05*lu*lu); Em+=gc*g*.9; c*=1.-g; R=mix(R,.6,g); diffuseColor.a=max(diffuseColor.a,g*(.40+.45*dot(gd,gd))); }`;
 // vidro e lente: o reflexo não pode sumir com a transparência; ele soma por cima e tapa o fundo no ângulo raso
 const VIDRO = `{ float cv_=max(dot(normal,normalize(vViewPosition)),0.),fz_=.04+.96*pow(1.-cv_,5.); vec3 S_=max(outgoingLight-totalDiffuse-totalEmissiveRadiance,vec3(0.)),D_=outgoingLight-S_; float a_=diffuseColor.a+(1.-diffuseColor.a)*fz_; outgoingLight=(D_*diffuseColor.a+S_)/a_; diffuseColor.a=a_; }\n`;
+// a malha de longe não tem a camada de verniz do material físico: aqui entra só o que ela faz com a cor, o céu e a rua por cima da tinta. Sem isso a pintura saltava, mais viva, a NIVEL.longe metros
+const VERNIZ_LONGE = `if(CC>.01){ float vz_=CC*(.065+.935*pow(1.-max(dot(normal,normalize(vViewPosition)),0.),5.)); reflectedLight.directDiffuse*=1.-vz_; reflectedLight.indirectDiffuse*=1.-vz_; reflectedLight.indirectSpecular+=radiance*vz_; }\n`;
 // o verniz só é calculado onde existe: borracha, forro e plástico usam o mesmo material da pintura, com verniz zero
 const CH = THREE.ShaderChunk, SO = 'if(material.clearcoat>0.) ', troca = (t, a) => { if (!CH[t].includes(a)) throw Error('verniz: o three mudou em ' + t); return CH[t].replaceAll(a, SO + a); };
 const VERNIZ = [['lights_physical_pars_fragment', troca('lights_physical_pars_fragment', 'clearcoatSpecularDirect +=').replace('clearcoatSpecularIndirect +=', SO + 'clearcoatSpecularIndirect +=')], ['lights_fragment_maps', troca('lights_fragment_maps', 'clearcoatRadiance +=')]];
@@ -82,7 +84,7 @@ export function mat(u, tipo, junta) {
   if (junta) emFila(o);
   if (tipo === 'V') Object.assign(p, { transparent: true, depthWrite: false }); const m = hook(tipo === 'L' || tipo === 'I' ? new THREE.MeshStandardMaterial(p) : new THREE.MeshPhysicalMaterial({ ...p, clearcoat: 1, clearcoatRoughness: .035 }), o);
   if (tipo === 'I') { const h = m.onBeforeCompile; m.onBeforeCompile = s => { h(s); s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', 'worldPosition=modelMatrix*vec4(position*vec3(.86,1.,.95)+vec3(0.,.04,0.),1.);\n#include <shadowmap_vertex>'); }; /* a sombra é lida mais para dentro: encostado na chapa, o vulto que faz a sombra riscaria o forro */
-    o.fn = FN; o.fe = 'float eS_=es_(vCar); totalEmissiveRadiance=totalEmissiveRadiance*eS_*.35+Em;'; o.fl = 'reflectedLight.indirectDiffuse*=eS_; reflectedLight.indirectSpecular*=eS_*eS_;'; o.fr = 'roughnessFactor=mix(R,.16,CC*.7);'; } else if (tipo !== 'L') { const h = m.onBeforeCompile; m.onBeforeCompile = s => { h(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=CC; material.clearcoatF0=vec3(.065);'); for (const [k, t] of VERNIZ) s.fragmentShader = s.fragmentShader.replace('#include <' + k + '>', () => t); }; } else o.fr = 'roughnessFactor=mix(R,.16,CC*.7);';
+    o.fn = FN; o.fe = 'float eS_=es_(vCar); totalEmissiveRadiance=totalEmissiveRadiance*eS_*.35+Em;'; o.fl = 'reflectedLight.indirectDiffuse*=eS_; reflectedLight.indirectSpecular*=eS_*eS_;'; o.fr = 'roughnessFactor=mix(R,.16,CC*.7);'; } else if (tipo !== 'L') { const h = m.onBeforeCompile; m.onBeforeCompile = s => { h(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=CC; material.clearcoatF0=vec3(.065);'); for (const [k, t] of VERNIZ) s.fragmentShader = s.fragmentShader.replace('#include <' + k + '>', () => t); }; } else { o.fr = 'roughnessFactor=mix(R,.16,CC*.7);'; o.fl = VERNIZ_LONGE + o.fl; }
   return tipo === 'I' ? m : comRua(m, 1.1);
 }
 // ---------- placas: 32 sorteadas numa textura só ----------
@@ -131,14 +133,21 @@ function semBuraco(g) {
   for (let t = 0; t < I.length; t += 3) { const v = [I[t], I[t + 1], I[t + 2]]; if (!v.some(i => z.has(i))) continue; const [a, b, c] = v.map(i => i * 3), x = P[b] - P[a], y = P[b + 1] - P[a + 1], w = P[b + 2] - P[a + 2], X = P[c] - P[a], Y = P[c + 1] - P[a + 1], W = P[c + 2] - P[a + 2]; for (const i of v) { const n = z.get(i); if (n) { n[0] += y * W - w * Y; n[1] += w * X - x * W; n[2] += x * Y - y * X; } } }
   for (const [i, n] of z) { const l = Math.hypot(...n); if (l < 1e-12) n[1] = 1; const k = 32767 / (l < 1e-12 ? 1 : l); for (let j = 0; j < 3; j++) N[i * 4 + j] = Math.round(n[j] * k); }
 }
+// a malha de longe faz a sombra e não tem fundo: o sol entrava pelos vidros e clareava a rua embaixo do carro. Ganha um assoalho de quatro pontos, com a cor do ponto mais baixo
+function assoalho(L) {
+  const n = L.p.length / 3, a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; let m = 0; for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { const v = L.p[i * 3 + k]; a[k] = Math.min(a[k], v); b[k] = Math.max(b[k], v); } if (L.p[i * 3 + 1] < L.p[m * 3 + 1]) m = i; }
+  const mais = (v, x) => { const r = new v.constructor(v.length + x.length); r.set(v); r.set(x, v.length); return r; }, x = (a[0] + b[0]) / 2, z = (a[2] + b[2]) / 2, X = (b[0] - a[0]) * .42, Z = (b[2] - a[2]) * .46, y = a[1] + .27, q4 = v => [0, 1, 2, 3].flatMap(() => [...v.slice(m * 4, m * 4 + 4)]);
+  L.p = mais(L.p, [x - X, y, z - Z, x + X, y, z - Z, x + X, y, z + Z, x - X, y, z + Z]); L.q = mais(L.q, [0, 1, 2, 3].flatMap(() => [0, -32767, 0, 0])); L.c = mais(L.c, q4(L.c)); L.a = mais(L.a, q4(L.a)); L.i = mais(n + 4 < 65536 ? L.i : new Uint32Array(L.i), [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2].map(i => n + i));
+}
 async function baixa(arq) {
   const url = new URL(`../../data/frota/${arq}.bin`, import.meta.url), b = (await gunzip(url)).buffer, n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, A = [], perto = arq.endsWith(PERTO), nome = perto ? arq.slice(0, -PERTO.length) : arq;
   const at = (a, t) => new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(a, 4), t, 0, true);
   for (const q of J.pecas) {
-    const g = new THREE.BufferGeometry(), P = new Int16Array(b, o + q.p, q.n * 4);
+    const g = new THREE.BufferGeometry(), P = new Int16Array(b, o + q.p, q.n * 4), L = { p: 0, q: new Int16Array(b, o + q.q, q.n * 4), c: new Uint8Array(b, o + q.c, q.n * 4), a: new Uint8Array(b, o + q.a, q.n * 4), i: q.n < 65536 ? new Uint16Array(b, o + q.i, q.ni) : new Uint32Array(b, o + q.i, q.ni) };
     // a posição vira metro na própria malha: colisor, sombra e recorte de câmera leem a geometria sem saber da escala
-    const F = new Float32Array(q.n * 3); for (let i = 0; i < q.n; i++) for (let k = 0; k < 3; k++) F[i * 3 + k] = P[i * 4 + k] / 32767 * J.L; g.setAttribute('position', new THREE.BufferAttribute(F, 3)); g.setAttribute('normal', at(new Int16Array(b, o + q.q, q.n * 4), 3)); g.setAttribute('aCor', at(new Uint8Array(b, o + q.c, q.n * 4), 4)); g.setAttribute('aP', at(new Uint8Array(b, o + q.a, q.n * 4), 4));
-    g.setIndex(new THREE.BufferAttribute(q.n < 65536 ? new Uint16Array(b, o + q.i, q.ni) : new Uint32Array(b, o + q.i, q.ni), 1)); semBuraco(g); g.computeBoundingSphere(); g.computeBoundingBox(); A.push([q.nome, g]); await dorme(0); // uma peça por vez, para o jogo não engasgar
+    L.p = new Float32Array(q.n * 3); for (let i = 0; i < q.n; i++) for (let k = 0; k < 3; k++) L.p[i * 3 + k] = P[i * 4 + k] / 32767 * J.L; if (q.nome === 'inteiro2' && !FROTA[nome].moto) assoalho(L);
+    g.setAttribute('position', new THREE.BufferAttribute(L.p, 3)); g.setAttribute('normal', at(L.q, 3)); g.setAttribute('aCor', at(L.c, 4)); g.setAttribute('aP', at(L.a, 4));
+    g.setIndex(new THREE.BufferAttribute(L.i, 1)); semBuraco(g); g.computeBoundingSphere(); g.computeBoundingBox(); A.push([q.nome, g]); await dorme(0); // uma peça por vez, para o jogo não engasgar
   }
   if (perto && !FROTA[nome].moto) { for (const [k, g] of A) { veste(nome, k, g); await dorme(30); } VIVO[nome] = J.vivo; return; } // peça por peça, para a placa não receber cinco megas num quadro só
   for (const [k, g] of A) veste(nome, k, g); if (!perto && !PRONTO.has(nome + PERTO)) semDetalhe(nome); // a malha da rua e a moto trocam de uma vez: meio vulto, meio carro ficaria pior

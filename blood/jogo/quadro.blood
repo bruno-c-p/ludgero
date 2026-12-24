@@ -66,7 +66,8 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     if j.foco > 0.0 {
         j.e.pitch = 0.0
         j.fov = 30.0
-        j.cam = [j.eu.x - std.f32.sin(j.e.yaw) * j.foco, j.eu.y + 1.62, j.eu.z - std.f32.cos(j.e.yaw) * j.foco]
+        let p: [f32; 3] = if j.foco_em[1] != 0.0 { j.foco_em } else { [j.eu.x, j.eu.y + 1.62, j.eu.z] }
+        j.cam = [p[0] - std.f32.sin(j.e.yaw) * j.foco, p[1], p[2] - std.f32.cos(j.e.yaw) * j.foco]
     }
     let (sy, cy) = std.f32.sin_cos(j.e.yaw)
     let (sp, cp) = std.f32.sin_cos(j.e.pitch)
@@ -323,7 +324,10 @@ pub struct LoteGente { pub av: u64, pub nivel: u64, pub ini: i32, pub n: i32 }
 
 /// O corpo do jogador a pé, um quadro. `inteiro`: não está com o corpo mole nem levantando.
 pub fn Jogo.vive_eu(mut j: Jogo, inteiro: bool, dt: f32) {
-    if j.atl.av != j.av { j.atl = Atleta.novo(j.av) }
+    if j.atl.av != j.av {
+        j.atl = Atleta.novo(j.av)
+        j.atl.assume(j.gente, j.corpo, 0.0)
+    }
     let p = j.eu
     let v = hip(p.vx, p.vz)
     let mira = j.apontando()
@@ -346,6 +350,9 @@ priv fn Jogo.vive_perto(mut j: Jogo, p: Alguem, dt: f32) {
         k = j.povo.at.len()
         let a = Atleta.novo(p.corpo.av)
         a.s = p.s
+        a.kk = j.gente.jeitos[p.lin].k
+        a.gordo = j.gente.jeitos[p.lin].c[0]
+        a.eu = false
         a.assume(j.gente, p.corpo, p.sv)
         j.povo.at.push(Inteiro { id: p.id, a, uso: 0 })
     }
@@ -1091,7 +1098,7 @@ priv fn miudezas(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, vidro: bool) needs 
         let k = if p.faz == .Papel { p.papel } else if p.nid >> 32 == 3 { p.nid & 0xFFFFFFFF } else { NAO }
         if k >= PAPEIS.len() { continue }
         let f = PAPEIS[k].k
-        if f.gesto == 1 { miudo(mut j, "fone_foto", vezes(m, lugar(0.0, p.corpo.dir[1] * p.s + 0.03, p.corpo.dir[2] * p.s + 0.035, 0.0, 0.0, 0.0)), um) }
+        if f.gesto == 1 { miudo(mut j, "fone_foto", vezes(m, lugar(0.0, p.corpo.tel[1] + 0.03, p.corpo.tel[2] + 0.035, 0.0, 0.0, 0.0)), um) }
         if f.gesto == 2 { miudo(mut j, "fone_mao", vezes(m, lugar(f.fone[0], f.fone[1], f.fone[2], 0.0, 0.0, 0.0)), um) }
     }
     for i in 0..j.carros.len() {

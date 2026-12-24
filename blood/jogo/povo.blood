@@ -258,6 +258,8 @@ pub fn Jogo.faz_papel(mut j: Jogo, mut c: Corpo, k: u64, s: f32, vez: f32, acaso
     let nada: [f32; 3] = [0.0f32; 3]
     let firme = m.gesto > 3 && c.fe > 0.9
     c.leva(vezes_v(m.me, e), vezes_v(m.md, e), m.tem_e, m.tem_d, m.cab, if m.tem_e || m.tem_d { m.fecha } else { 0.0 }, if firme { 60.0 } else { 9.0 }, dt)
+    c.garra = if m.gesto == 1 { .Foto } else if m.gesto == 2 { .Fone } else { .Solta }
+    c.tel = if m.gesto == 1 { m.me } else { m.fone }
     c.fora = m.fora
     c.incl = chega(c.incl, m.incl, 8.0, dt)
     c.sobe = m.sobe * e
@@ -272,6 +274,7 @@ priv fn vezes_v(v: [f32; 3], k: f32) -> [f32; 3] { [v[0] * k, v[1] * k, v[2] * k
 pub fn Jogo.larga_papel(mut j: Jogo, mut c: Corpo, k: u64, dt: f32) {
     if c.fe < 0.01 && c.fd < 0.01 && c.incl == 0.0 && c.fp == 0.0 && c.cab < 0.01 { return }
     let nada: [f32; 3] = [0.0f32; 3]
+    c.garra = .Solta
     c.leva(nada, nada, false, false, 0.0, 0.0, 9.0, dt)
     c.incl = if modulo(c.incl) < 0.01 { 0.0 } else { chega(c.incl, 0.0, 9.0, dt) }
     c.sobe = 0.0

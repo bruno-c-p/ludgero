@@ -74,6 +74,8 @@ pub struct Corpo {
     pub esq: [f32; 3] = [0.0f32; 3], pub dir: [f32; 3] = [0.0f32; 3], pub fe: f32 = 0.0, pub fd: f32 = 0.0, pub fecha: f32 = 0.0, pub cab: f32 = 0.0
     /// pés em lugares fixos (aparelho da academia), quanto o corpo sobe, o tronco inclinado e os cotovelos para fora
     pub pe: [f32; 3] = [0.0f32; 3], pub pd: [f32; 3] = [0.0f32; 3], pub fp: f32 = 0.0, pub sobe: f32 = 0.0, pub incl: f32 = 0.0, pub fora: f32 = 0.55
+    /// celular nas duas mãos, e onde
+    pub garra: Garra = .Solta, pub tel: [f32; 3] = [0.0f32; 3]
 }
 
 /// Leva as mãos para `e` e `d`, ou as solta, no ritmo `k`.
@@ -124,12 +126,13 @@ priv fn rosto(j: Json, a: u64, b: [u8], nv: u64, mut x: Vec<u32>) {
 }
 
 /// Camadas de cabelo e de barba da malha de perto: cópias das faces da cabeça, empilhadas em poucos milímetros, que a placa recorta em fios.
-const CAMADAS: [u32; 2] = [4, 3]
+const CAMADAS: [u32; 2] = [2, 3]
 
-/// Põe as camadas no fim da malha e devolve quantos índices entraram.
-priv fn fios(j: Json, a: u64, b: [u8], nv: u64, ix: [f32], v0: u32, homem: bool, mut f: Malha, mut x: Vec<u32>) -> u32 {
+/// Põe as camadas e as mechas no fim da malha e devolve quantos índices entraram.
+priv fn fios(j: Json, a: u64, b: [u8], nv: u64, ix: [f32], v0: u32, homem: bool, k: u64, mut f: Malha, mut x: Vec<u32>) -> u32 {
     let fio = j.em(a, "fio")
     let fm = solta(b, j.num(j.item(fio, 2)).to_u64(), nv, 1, 1.0)
+    let pente = Pente.novo(k, v0.to_u64(), nv, fm, mut f)
     let ini = f.i.len()
     for t in 0..(if homem { 2u64 } else { 1u64 }) {
         let lista = j.item(fio, t)
@@ -152,6 +155,7 @@ priv fn fios(j: Json, a: u64, b: [u8], nv: u64, ix: [f32], v0: u32, homem: bool,
                 }
             }
         }
+        if t == 0 { pente.mechas(v0.to_u64(), ix, faces, fm, mut f, mut x) }
     }
     (f.i.len() - ini).to_u32()
 }
@@ -178,6 +182,9 @@ pub fn le_gente(d: [u8]) -> (Gente, Malha, Vec<u32>) {
         let sw = solta(b, n_de(j, a, "sw"), nv, 4, 1.0)
         let tp = solta(b, n_de(j, a, "tp"), nv, 1, 1.0)
         let v0 = f.conta()
+        // o relógio não muda de cor com a camisa
+        let qual = g.av.len()
+        if qual == 13 || qual > 2 && qual < 6 { for i in 0..nv { if tp[i] == 2.0 && modulo(p[i * 3]) > 0.46 && p[i * 3 + 1] < 1.1375 { tp[i] = 4.0 } } }
         for i in 0..nv {
             for k in 0..3u64 { f.v.push(p[i * 3 + k].to_bits()) }
             f.v.push(normal(nr[i * 3], nr[i * 3 + 1], nr[i * 3 + 2]) | tp[i].to_u32() << 24)
@@ -193,7 +200,7 @@ pub fn le_gente(d: [u8]) -> (Gente, Malha, Vec<u32>) {
             v.n[k] = nt.to_u32()
             let ix = solta(b, j.num(j.item(j.em(a, "ix"), k)).to_u64(), nt, 1, 1.0)
             for x in ix { f.i.push(v0 + x.to_u32()) }
-            if k == 0 { v.n[0] += fios(j, a, b, nv, ix, v0, v.homem, mut f, mut x) }
+            if k == 0 { v.n[0] += fios(j, a, b, nv, ix, v0, v.homem, g.av.len(), mut f, mut x) }
         }
         for q in j.itens(j.em(a, "T")) { for k in 0..3u64 { v.t.push(j.f(j.item(q, k))) } }
         for k in 0..nb * 4 { g.l[k] = f32le(b, n_de(j, a, "Q") + k * 4) }
@@ -201,6 +208,7 @@ pub fn le_gente(d: [u8]) -> (Gente, Malha, Vec<u32>) {
         g.monta(v.t, v.t[0], v.t[1], v.t[2])
         v.rq = g.q.clone()
         v.rp = g.p.clone()
+        falange(v0.to_u64(), nv, v.rq, v.rp, mut f)
         v.hq = v.rp[1 * 3 + 1]
         for nome in NOMES_PASSO { v.sola.push(j.f(j.em(j.em(a, "sola"), nome))) }
         let cab = j.nums(j.em(a, "cab"))
@@ -393,7 +401,7 @@ pub fn Gente.posa(mut g: Gente, c: Corpo, lin: u64) {
         for m in 0..4u64 { g.l[108 + m] = r[m] }
     }
     g.ponto(lin * PONTOS + 108, c.ex[0], c.ex[1], c.ex[2], c.ex[3])
-    if c.fecha > 0.02 {
+    if c.fecha > 0.02 && (c.garra == .Solta || c.fe < 0.6) {
         // dedos da mão direita; os da esquerda só quando ela também trabalha
         for i in 28..OSSOS {
             let forca = c.fecha * (if i < 38 { c.fe } else { 1.0f32 })
@@ -429,7 +437,19 @@ pub fn Gente.posa(mut g: Gente, c: Corpo, lin: u64) {
             if forca < 0.02 { continue }
             let o = (k + 2) * 3
             let f = suave(0.0, 1.0, forca)
+            let alvo = if c.garra == .Solta { alvo } else { no_celular(c.garra, c.tel, (k - 8) / 4).0 }
             g.alcanca(k, [mistura(g.p[o], alvo[0], f), mistura(g.p[o + 1], alvo[1], f), mistura(g.p[o + 2], alvo[2], f)], [lado * c.fora, -1.0, -0.3], true)
+        }
+        // celular nas duas mãos: a mão inteira vai no jeito de segurar, não só o pulso
+        if c.garra != .Solta && c.fe > 0.6 && c.fd > 0.6 {
+            let rq = std.mem.take(mut g.av[av].rq)
+            let rp = std.mem.take(mut g.av[av].rp)
+            for i in 0..2u64 {
+                let (_, f, t) = no_celular(c.garra, c.tel, i)
+                g.empunha(rq, rp, i, f, t, c.garra)
+            }
+            g.av[av].rq = rq
+            g.av[av].rp = rp
         }
         g.estica(t)
     }
@@ -670,27 +690,7 @@ pub fn Gente.posa_montado(mut g: Gente, av: u64, s: f32, k: Montado, m: [f32; 16
         let v: [f32; 3] = [g.p[o] - x[0], g.p[o + 1] - x[1], g.p[o + 2] - x[2]]
         if k.aro {
             g.alcanca(8 + i * 4, x, [lado * 0.75, -1.0, -0.1], true)
-            let h = 10 + i * 4
-            let d = 28 + i * 10
-            let de = base(ate(rp, h, d + 4), ate(rp, d + 8, d + 2))
-            let r = junta_giro(junta_giro(base(k.nos[i], k.dedao[i]), inverso(de)), [rq[h * 4], rq[h * 4 + 1], rq[h * 4 + 2], rq[h * 4 + 3]])
-            let muda = junta_giro(r, inverso(g.giro(h)))
-            g.gira_osso(h, r)
-            for q in d..d + 10 { g.gira_osso(q, junta_giro(muda, g.giro(q))) }
-            // a primeira parte dos dedos sobe por trás do aro e a segunda deita por cima; o polegar fica estendido do outro lado, ao longo dele
-            let (f, t) = (k.nos[i], k.dedao[i])
-            let b: [f32; 3] = [(f[1] * t[2] - f[2] * t[1]) * lado, (f[2] * t[0] - f[0] * t[2]) * lado, (f[0] * t[1] - f[1] * t[0]) * lado]
-            let deita: [f32; 4] = [0.06, 0.06, 0.12, 0.48]
-            for q in 0..5u64 {
-                let u = q.to_f32()
-                let (v1, v2) = if q == 0 { ([0.62f32, 0.62, 0.55], [0.30f32, 0.35, 1.0]) } else { ([0.10f32 + u * 0.02, 1.0, 0.04 * (2.5 - u)], [-1.0f32, deita[q - 1], 0.05 * (2.5 - u)]) }
-                for (n, v) in [(d + q * 2, v1), (d + q * 2 + 1, v2)] {
-                    let vai: [f32; 3] = [f[0] * v[0] + b[0] * v[1] + t[0] * v[2], f[1] * v[0] + b[1] * v[1] + t[1] * v[2], f[2] * v[0] + b[2] * v[1] + t[2] * v[2]]
-                    let r = giro_entre(roda_v(g.giro(n), [1.0, 0.0, 0.0]), vai)
-                    if n % 2 == d % 2 { g.gira_osso(n + 1, junta_giro(r, g.giro(n + 1))) }
-                    g.gira_osso(n, junta_giro(r, g.giro(n)))
-                }
-            }
+            g.empunha(rq, rp, i, k.nos[i], k.dedao[i], .Aro)
             continue
         }
         let l = 0.075f32 / std.f32.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + 1.0e-9)
@@ -711,6 +711,56 @@ pub fn Gente.posa_montado(mut g: Gente, av: u64, s: f32, k: Montado, m: [f32; 16
     g.av[av].rp = rp
     g.av[av].t = t
     g.grava(av, lin)
+}
+
+/// Jeito de segurar com a mão inteira: o volante, o celular deitado para a foto e o celular em pé nos dedos.
+@derive(Copy, Eq)
+pub enum Garra { Solta, Aro, Foto, Fone }
+
+/// Para onde vai cada parte do dedo `u` (0 é o polegar), em três direções: a dos nós dos dedos, a da palma e a do polegar.
+priv fn Garra.dedo(q: Garra, u: u64) -> ([f32; 3], [f32; 3]) {
+    let k = u.to_f32()
+    let l = 0.05 * (2.5f32 - k)
+    let deita: [f32; 5] = [0.0, 0.30, 0.30, 0.36, 0.55]
+    match q {
+        .Foto => if u == 0 { ([0.45, 0.50, 0.55], [0.12, 1.0, 0.10]) } else { ([0.45, 1.0, l], [-0.35, 1.0, l]) }
+        .Fone => if u == 0 { ([0.55, 0.85, 0.20], [0.70, 0.30, -0.75]) } else { ([1.0, -0.02, l - 0.25], [0.85, -0.12, l - 0.50]) }
+        _ => if u == 0 { ([0.46, 0.55, 0.70], [0.34, 0.26, 1.0]) } else { ([0.06f32 + k * 0.02, 1.0, l], [-1.0, deita[u], l]) }
+    }
+}
+
+/// Vira a mão `i` com os nós dos dedos para `f` e o polegar do lado de `t`, e fecha os dedos no jeito pedido.
+priv fn Gente.empunha(mut g: Gente, rq: [f32], rp: [f32], i: u64, f: [f32; 3], t: [f32; 3], garra: Garra) {
+    let lado: f32 = if i == 0 { 1.0 } else { -1.0 }
+    let h = 10 + i * 4
+    let d = 28 + i * 10
+    let de = base(ate(rp, h, d + 4), ate(rp, d + 8, d + 2))
+    let r = junta_giro(junta_giro(base(f, t), inverso(de)), [rq[h * 4], rq[h * 4 + 1], rq[h * 4 + 2], rq[h * 4 + 3]])
+    let muda = junta_giro(r, inverso(g.giro(h)))
+    g.gira_osso(h, r)
+    for q in d..d + 10 { g.gira_osso(q, junta_giro(muda, g.giro(q))) }
+    let b: [f32; 3] = [(f[1] * t[2] - f[2] * t[1]) * lado, (f[2] * t[0] - f[0] * t[2]) * lado, (f[0] * t[1] - f[1] * t[0]) * lado]
+    for q in 0..5u64 {
+        let (v1, v2) = garra.dedo(q)
+        for (n, v) in [(d + q * 2, v1), (d + q * 2 + 1, v2)] {
+            let vai: [f32; 3] = [f[0] * v[0] + b[0] * v[1] + t[0] * v[2], f[1] * v[0] + b[1] * v[1] + t[1] * v[2], f[2] * v[0] + b[2] * v[1] + t[2] * v[2]]
+            let r = giro_entre(roda_v(g.giro(n), [1.0, 0.0, 0.0]), vai)
+            if n % 2 == d % 2 { g.gira_osso(n + 1, junta_giro(r, g.giro(n + 1))) }
+            g.gira_osso(n, junta_giro(r, g.giro(n)))
+        }
+    }
+}
+
+/// Lugar, nós dos dedos e lado do polegar da mão `i` no celular em `tel`.
+priv fn no_celular(garra: Garra, tel: [f32; 3], i: u64) -> ([f32; 3], [f32; 3], [f32; 3]) {
+    let s: f32 = if i == 0 { 1.0 } else { -1.0 }
+    let (f, t, x): ([f32; 3], [f32; 3], [f32; 3]) = if garra == .Foto { ([s * -0.15, 0.35, 0.92], [0.0, 0.93, -0.35], [s * 0.100, tel[1] - 0.005, tel[2] - 0.025]) } else { ([s * -0.30, 0.55, 0.78], [s * 0.92, 0.10, 0.25], [tel[0] + s * 0.050, tel[1] - 0.085, tel[2] - 0.060]) }
+    let l = std.f32.sqrt(f[0] * f[0] + f[1] * f[1] + f[2] * f[2])
+    let u: [f32; 3] = [f[0] / l, f[1] / l, f[2] / l]
+    let e = u[0] * t[0] + u[1] * t[1] + u[2] * t[2]
+    let v: [f32; 3] = [t[0] - u[0] * e, t[1] - u[1] * e, t[2] - u[2] * e]
+    let l = std.f32.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
+    (x, u, [v[0] / l, v[1] / l, v[2] / l])
 }
 
 /// Onde está o osso `i` de quem está na linha `lin`, no espaço da pessoa.
@@ -787,6 +837,8 @@ pub fn Gente.chapeu(g: Gente, av: u64, lin: u64, k: [f32; 3], sobe: f32, frente:
 // ---------- aparência ----------
 
 const CAMISAS: [u32; 16] = [0xe4e1da, 0x2c4870, 0x8e2f2b, 0x2f5e44, 0x34363a, 0xc09a4c, 0x6f8496, 0xb97886, 0x447682, 0x75523a, 0xb5ad9b, 0x5c3b64, 0xd3d8dd, 0x98b0c2, 0x7c8465, 0xd98f6a]
+/// A segunda cor da estampa.
+const FUNDO: [u32; 7] = [0xe4e1da, 0x34363a, 0x2c4870, 0x8b949c, 0xb5ad9b, 0xd3d8dd, 0x4a4038]
 const CALCAS: [u32; 8] = [0x2f4060, 0x232a36, 0x42546e, 0x5a6b80, 0x6f6452, 0x8d8573, 0x403c38, 0x51493f]
 /// Tons de pele do sul do Brasil: multiplicam a pele clara da foto.
 const PELES: [[f32; 3]; 5] = [[1.0, 1.0, 1.0], [0.84, 0.82, 0.79], [0.63, 0.60, 0.555], [0.42, 0.39, 0.355], [0.255, 0.235, 0.215]]
@@ -832,7 +884,7 @@ pub fn Jeito.qualquer(mut so: Sorte) -> Jeito {
     let j = Jeito {}
     j.av = if so.u() < 0.47 { so.ate(6) } else { 7 + so.ate(8) }
     if j.av == 8 && so.u() < 0.4 { j.av = 7 + so.ate(8) }
-    j.s = 0.955f32 + so.u() * 0.075
+    j.s = 0.945f32 + so.u() * 0.095
     if so.u() > 0.3 && j.av != 8 { j.camisa = CAMISAS[so.ate(16)] }
     if so.u() > 0.45 { j.calca = CALCAS[so.ate(8)] }
     let u = so.u()
@@ -844,7 +896,7 @@ pub fn Jeito.qualquer(mut so: Sorte) -> Jeito {
     if j.av > 5 && so.u() < 0.46 { j.barba = BARBAS[so.ate(6)] }
     if j.av != 8 && (j.av > 5 || j.av == 2 || j.av == 5) && so.u() < 0.22 { j.grisalho = 0.35f32 + so.u() * 0.6 }
     if j.camisa != DA_FOTO && u < 0.42 { j.estampa = 1.0f32 + std.f32.floor(u / 0.42 * 3.0) }
-    j.cor2 = CAMISAS[so.ate(16)]
+    j.cor2 = FUNDO[so.ate(7)]
     j.k = so.u() * 9.0
     if so.u() < (if j.av == 8 { 0.6f32 } else { 0.12f32 }) { j.oculos = 1 }
     let u = so.u()
@@ -906,10 +958,10 @@ pub fn Gente.arruma(mut g: Gente, j: Jeito, lin: u64) {
     let h: [f32; 3] = if j.cabelo < 3 && claro { CABELOS[j.cabelo] } else if j.pele > 1 { [0.7, 0.65, 0.62] } else { [1.0, 1.0, 1.0] }
     // cabelo preto demais na foto clareia até dar para ver os fios
     let cm = g.av[j.av].cabelo
-    let e = std.f32.max(1.0, 0.017 / (cm[0] * 0.3 + cm[1] * 0.6 + cm[2] * 0.1))
+    let e = std.f32.max(1.0, 0.026 / (cm[0] * 0.3 + cm[1] * 0.6 + cm[2] * 0.1))
     g.ponto(o + 3, h[0] * e, h[1] * e, h[2] * e, j.grisalho)
     g.ponto(o + 4, j.c[0], j.c[1], j.c[2], j.c[3])
-    g.ponto(o + 5, j.c[4], j.c[5], j.c[6], j.estampa)
+    g.ponto(o + 5, j.c[4], j.c[5], j.c[6], if j.estampa > 0.5 { j.estampa + j.k * 3.7 % 1.0 * 0.4 } else { 0.0f32 })
     let c = cor_de(j.cor2)
     g.ponto(o + 6, c.r, c.g, c.b, j.av.to_f32())
     let r = g.av[j.av].ros
@@ -918,10 +970,10 @@ pub fn Gente.arruma(mut g: Gente, j: Jeito, lin: u64) {
     g.ponto(o + 8, t[0], t[1], t[2], g.av[j.av].luz[0])
     let cano: f32 = if j.barba > 2.5 { 0.0044 } else if j.barba > 1.5 { 0.0048 } else { 0.0 }
     let louro: f32 = if j.av == 2 { -1.0 } else { suave(0.36, 0.46, cm[2] / cm[0]) * suave(0.05, 0.1, cm[0]) }
-    g.ponto(o + 9, g.av[j.av].luz[1], FIO[j.av], cano, louro)
+    g.ponto(o + 9, g.av[j.av].luz[1], FIO[j.av] * (if j.k > 0.0 { 0.75f32 + j.k * 3.1 % 1.0 * 0.75 } else { 1.0f32 }), cano, louro)
     let i = IRIS[(j.k * 7.0).to_u64() % (if j.pele > 1 { 2u64 } else { 5u64 })]
     g.ponto(o + 10, i[0], i[1], i[2], g.av[j.av].olho)
-    g.ponto(o + 11, cm[0], cm[1], cm[2], 0.0)
+    g.ponto(o + 11, cm[0], cm[1], cm[2], if g.av[j.av].homem { 1.0 } else { 0.0 })
     g.ponto(o + 12, 0.0, 0.0, 0.0, 0.0)
     g.amassa(j.av, lin, j.chapeu)
 }

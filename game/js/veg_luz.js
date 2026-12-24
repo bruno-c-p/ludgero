@@ -26,9 +26,11 @@ export const H21 = 'float h21v(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(
 // folha2() é folha() com .previa, o material da primeira passada; previa(malha) põe na cena a malha dela, com as mesmas cópias.
 // No celular fica desligada até ser medida lá; ?previa=1 liga e ?previa=0 desliga. O ?teste monta as duas formas para comparar e começa com ela desligada.
 const QS = new URLSearchParams(location.search), DUAS = (QS.get('previa') ?? (toque && !QS.has('teste') ? '0' : '1')) !== '0', INV = s => { s.vertexShader = 'invariant gl_Position;\n' + s.vertexShader; }, junto = (m, f, vez) => { const a = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { a(s, r); f(s); }; m.vez = vez; return m; }; // vez: a ordem de lote.js
+// O programa da primeira passada acaba no recorte: o resto é cortado do texto. Sair com return no meio deixava código morto, que o WebGPU não aceita
+const FIM = '/*fim da previa*/';
 export function folha2(p, o) {
   if (!DUAS) return folha(p, o); const { alphaToCoverage, ...q } = p, m = junto(folha({ ...q, depthFunc: THREE.EqualDepth, depthWrite: false }, { ...o, key: o.key + '_2' }), s => { INV(s); s.fragmentShader = '#define FOLHA2\n' + s.fragmentShader.replaceAll('discard;', ';'); }, 7);
-  let solo; m.solo = () => solo ||= folha(p, o); m.previa = junto(folha({ ...p, colorWrite: false }, { ...o, key: o.key + '_1', fc: o.fc + '\nif(uSor>.5){ if(diffuseColor.a<' + SORTEIO + ') discard; diffuseColor.a=1.; } gl_FragColor=vec4(0.,0.,0.,diffuseColor.a); return;' }), INV, -1); return m;
+  let solo; m.solo = () => solo ||= folha(p, o); m.previa = junto(folha({ ...p, colorWrite: false }, { ...o, key: o.key + '_1', fc: o.fc + '\nif(uSor>.5){ if(diffuseColor.a<' + SORTEIO + ') discard; diffuseColor.a=1.; } gl_FragColor=vec4(0.,0.,0.,diffuseColor.a);' + FIM }), s => { INV(s); const i = s.fragmentShader.indexOf(FIM); if (i < 0) throw Error('folha2: não achou onde cortar'); s.fragmentShader = s.fragmentShader.slice(0, i) + '\n}'; }, -1); return m;
 }
 // troca(false) volta à passada única com o jogo aberto, para medir. Fora disso é sempre a mesma coisa
 const PARES = []; export const PREVIA = { liga: true, vez(v) { for (const [o] of PARES) for (const m of [o.material].flat()) if (m.previa) m.previa.vez = v; }, troca(v) { if (this.liga === v) return; this.liga = v; for (const [o, m, s] of PARES) o.material = v ? m : s(); } };

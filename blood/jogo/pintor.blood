@@ -3,7 +3,7 @@ namespace jogo
 
 /// Um programa e onde ficam os seus números.
 @derive(Copy)
-pub struct Prog { pub p: u32, pub uc: i32, pub uj: i32, pub ul: i32, pub um: i32, pub ut: i32, pub ue: i32, pub uv: i32 = 0, pub ud: i32 = 0 }
+pub struct Prog { pub p: u32, pub uc: i32, pub uj: i32, pub ul: i32, pub um: i32, pub ut: i32, pub ue: i32, pub uv: i32 = 0, pub ud: i32 = 0, pub ux: i32 = 0 }
 
 const FOTOS: [str; 17] = ["uCor", "uNor", "uOrm", "uSombra", "uEnv", "uLamp", "uRuido", "uMatA", "uMatB", "uAlt", "uMata", "uFoto", "tA", "tB", "uPos", "uEc", "uIrr"]
 
@@ -23,7 +23,7 @@ pub fn cabeca(marca: str, l: [str]) -> str {
 pub fn Prog.de(p: u32) -> Prog needs { placa.Gl } {
     placa.Gl.usa(p)
     for i in 0..17u64 { placa.Gl.u1i(placa.Gl.uniforme(p, FOTOS[i]), i.to_i32()) }
-    Prog { p, uc: placa.Gl.uniforme(p, "uC"), uj: placa.Gl.uniforme(p, "uJ"), ul: placa.Gl.uniforme(p, "uL"), um: placa.Gl.uniforme(p, "uM"), ut: placa.Gl.uniforme(p, "uT"), ue: placa.Gl.uniforme(p, "uE"), uv: placa.Gl.uniforme(p, "uV"), ud: placa.Gl.uniforme(p, "uD") }
+    Prog { p, uc: placa.Gl.uniforme(p, "uC"), uj: placa.Gl.uniforme(p, "uJ"), ul: placa.Gl.uniforme(p, "uL"), um: placa.Gl.uniforme(p, "uM"), ut: placa.Gl.uniforme(p, "uT"), ue: placa.Gl.uniforme(p, "uE"), uv: placa.Gl.uniforme(p, "uV"), ud: placa.Gl.uniforme(p, "uD"), ux: placa.Gl.uniforme(p, "uX") }
 }
 
 pub const SOMBRA_LADO: i32 = 2048
@@ -36,7 +36,7 @@ pub struct Pintor {
     pub nada: u32, pub grade: u32, pub quadro: u32, pub copias: u32
     pub t_alt: u32, pub t_mata: u32, pub t_foto: u32, pub t_ruido: u32, pub t_lamp: u32, pub t_ceu: [u32; 6]
     pub ceus: [u32; 3], pub env: u32, pub a_env: u32, pub env_rua: u32, pub a_env_rua: u32, pub irr: [u32; 2], pub a_irr: [u32; 2], pub t_rua: u32, pub mat_a: u32, pub mat_b: u32, pub tiras: [u32; 31]
-    pub t_mato: [u32; 2], pub mato_feito: [bool; 3] = [false, false, false], pub t_retrato: [u32; 2], pub t_pele: u32, pub t_poro: u32, pub fotos_gente: [u32; 30], pub corpos: [u32; 2], pub t_ossos: u32, pub t_praca: u32, pub placas: [u32; 2], pub reta: u32, pub fosca: u32
+    pub t_mato: [u32; 2], pub mato_feito: [bool; 3] = [false, false, false], pub mato_pedidos: u32 = 0, pub t_chapas: u32 = 0, pub t_retrato: [u32; 2], pub t_pele: u32, pub t_poro: u32, pub fotos_gente: [u32; 30], pub corpos: [u32; 2], pub t_ossos: u32, pub t_praca: u32, pub placas: [u32; 2], pub reta: u32, pub fosca: u32
     pub t_sombra: u32, pub a_sombra: [u32; 3]
     // alvos do tamanho da tela
     pub w: i32, pub h: i32, pub a_ms: u32, pub r_cor: u32, pub r_z: u32, pub a_cor: u32, pub t_cor: u32
@@ -53,6 +53,7 @@ const CEUS: [str; 3] = ["dia", "tarde", "poente"]
 /// Textura vazia de um nível, com filtro suave.
 /// Número do pedido da rua que a lataria reflete.
 pub const FOTO_RUA: u32 = 148
+const FOTO_CHAPAS: u32 = 149
 
 pub fn textura_2d(fmt: u32, w: i32, h: i32, niveis: i32, volta_: i32) -> u32 needs { placa.Gl } {
     let t = placa.Gl.textura()
@@ -220,6 +221,9 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     p.t_mato = [placa.Gl.textura(), placa.Gl.textura()]
     p.t_retrato = [placa.Gl.textura(), placa.Gl.textura()]
     for k in 0..4u64 { placa.Pagina.pede_foto((144 + k).to_u32(), "mato$k.webp", if k < 2 { p.t_mato[k] } else { p.t_retrato[k - 2] }, placa.RGBA8) }
+    // as 32 placas de carro
+    p.t_chapas = placa.Gl.textura()
+    placa.Pagina.pede_foto(FOTO_CHAPAS, "chapas.webp", p.t_chapas, placa.SRGBA8)
     p.t_rua = placa.Gl.textura()
     placa.Pagina.pede_foto(FOTO_RUA, "rua.webp", p.t_rua, placa.RGBA8)
     p.t_foto = placa.Gl.textura()
@@ -469,8 +473,8 @@ pub fn Pintor.folha(p: Pintor, t: u32) -> u32 needs { placa.Gl, placa.Pagina } {
 }
 
 /// Junta cor e recorte numa textura só, com as versões menores certas na beira. A foto original é solta.
-/// Devolve 0, e guarda a original, se a textura saiu vazia: planta sem folha não se conserta depois.
-priv fn Pintor.recortada(p: Pintor, t: u32, fmt: u32, w: i32, h: i32, cor: bool) -> u32 needs { placa.Gl } {
+/// Devolve 0, e guarda a original, se a textura saiu vazia: planta sem folha não se conserta depois. Com `aceita`, fica com ela assim mesmo.
+priv fn Pintor.recortada(p: Pintor, t: u32, fmt: u32, w: i32, h: i32, cor: bool, aceita: bool) -> u32 needs { placa.Gl } {
     let niveis: i32 = if h > 2047 { 12 } else { 11 }
     let n = textura_2d(fmt, w, h, niveis, placa.BORDA)
     placa.Gl.tex_param(placa.T2, placa.ANISO, 8)
@@ -488,7 +492,7 @@ priv fn Pintor.recortada(p: Pintor, t: u32, fmt: u32, w: i32, h: i32, cor: bool)
     placa.Gl.mips(placa.T2)
     // a versão menor é a média da foto inteira
     placa.Gl.alvo_tex(placa.COR0, n, niveis - 1)
-    let cheia = placa.Gl.ponto_do_alvo() > 0
+    let cheia = aceita || placa.Gl.ponto_do_alvo() > 0
     placa.Gl.apaga_alvo(a)
     placa.Gl.apaga_tex(if cheia { t } else { n })
     if cheia { n } else { 0 }
@@ -498,10 +502,12 @@ priv fn Pintor.recortada(p: Pintor, t: u32, fmt: u32, w: i32, h: i32, cor: bool)
 pub fn Pintor.folhagem(mut p: Pintor) -> bool needs { placa.Gl, placa.Pagina } {
     let menor: i32 = if placa.Pagina.celular() == 1 { 2 } else { 1 }
     let certo = true
+    // depois de três pedidos o jogo abre com o que tiver
+    let aceita = p.mato_pedidos >= 3
     for k in 0..3u64 {
         if p.mato_feito[k] { continue }
         let velha = if k == 0 { p.t_mato[0] } else { p.t_retrato[k - 1] }
-        let n = if k == 0 { p.recortada(velha, placa.SRGBA8, 2048 / menor, 2048 / menor, true) } else { p.recortada(velha, placa.RGBA8, 1152, 2160, false) }
+        let n = if k == 0 { p.recortada(velha, placa.SRGBA8, 2048 / menor, 2048 / menor, true, aceita) } else { p.recortada(velha, placa.RGBA8, 1152, 2160, false, aceita) }
         p.mato_feito[k] = n != 0
         let t = n
         if n == 0 {
@@ -513,6 +519,7 @@ pub fn Pintor.folhagem(mut p: Pintor) -> bool needs { placa.Gl, placa.Pagina } {
         }
         if k == 0 { p.t_mato[0] = t } else { p.t_retrato[k - 1] = t }
     }
+    if !certo { p.mato_pedidos += 1 }
     certo
 }
 

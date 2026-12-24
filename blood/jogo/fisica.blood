@@ -21,6 +21,8 @@ pub struct Carrinho {
     pub q: [f32; 4] = [-9999.0f32, 0.0, 0.0, 0.0], pub gv: f32 = 0.0, pub pav: f32 = 0.0
     pub bp: f32 = 0.0, pub bpv: f32 = 0.0, pub br: f32 = 0.0, pub brv: f32 = 0.0, pub bh: f32 = 0.0, pub bhv: f32 = 0.0
     pub roda: f32 = 0.0, pub derrapa: f32 = 0.0, pub cor: u32 = 0, pub sorte: u32 = 1
+    /// sorteio que não muda: placa, idade e desenho da sujeira; 0 é ainda não sorteado
+    pub chapa: u32 = 0
     /// qual veículo (linha de FROTA) e quem dirige: ninguém, o jogador ou o trânsito
     pub tipo: u64 = FUSCA, pub dono: Dono = .Ninguem, pub pisa: f32 = 0.0, pub sopro: f32 = 0.0, pub num: u32 = 0, pub bateu: f32 = -1.0
     /// onde acabou a última marca de cada pneu de trás; y muito baixo é nenhuma

@@ -99,15 +99,16 @@ Só vale o computador; o que é de celular ficou de fora.
 |---|---|---|
 | Terreno, ruas, calçadas, lombadas, pontes | `world.js`, `piso.js` | Igual, com as rampas nas faixas de pedestre |
 | Postes de concreto e travessas dos fios | `buildings.js` | Igual: 1.908 postes |
+| Pintura, sujeira, luzes, vidro e placas dos carros | `frota/index.js` | Igual: mesmas contas, 32 placas, luz de ré |
 | Móveis de rua e da praça | `mobiliario.js`, `praca_obj.js` | Igual: mesmo material, desgaste e ferrugem |
 | Prédios, casas, lojas por dentro, letreiros | `quadras.js`, `centro.js`, `vitrine.js` | Igual de dia e à noite nos pontos comparados |
 | Clarão das vitrines na calçada à noite | `noite.js` | Igual |
 | Muros e quintais | `quintais.js` | Ver: numa rua do bairro bate com o jogo; faltam outras |
 | Igreja por dentro e por fora | `matriz.js` | Igual |
 | Canteiros da praça | `praca_chao.js` | Diferente: faixa preta no jardim do letreiro |
-| Canteiro central no semáforo | `marcos.js` | Diferente: faltam arbustos |
-| Chão da esquina do semáforo | `pista.js` | Diferente: mancha escura |
-| Calçada da Della Giustina | `piso.js` | Diferente: o pé afunda |
+| Canteiro central no semáforo | `marcos.js` | Igual |
+| Chão da esquina do semáforo | `pista.js` | Igual |
+| Calçada da Della Giustina | `piso.js` | Igual: no jogo o pé também afunda |
 | Árvores, capim, folhas, beira-rio, montanhas | `veg*.js`, `beira.js` | Igual |
 | Postes e faróis | `noite.js` | Diferente: recorte duro da luz em alguns pontos |
 | Sombra do sol | `sombra.js` | Ver em movimento |

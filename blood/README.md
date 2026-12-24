@@ -50,4 +50,4 @@ Até 6 amigos na mesma cidade, no mesmo servidor do jogo em JavaScript (`servido
 
 ## Falta
 
-Garupa, subir e descer da moto com calma (hoje é na hora), gente sentada na igreja, chapéu e óculos nas pessoas, mapa grande com nomes e rota. Os carros não amassam: tiro na lataria só solta lasca. Na câmera de dentro, o retrovisor só reflete o céu, os mostradores não têm números, e não há gota no vidro nem terço balançando.
+Garupa, subir e descer da moto com calma (hoje é na hora), gente sentada na igreja, chapéu e óculos nas pessoas. Os carros não amassam: tiro na lataria só solta lasca. Na câmera de dentro, o retrovisor só reflete o céu, os mostradores não têm números, e não há gota no vidro nem terço balançando.

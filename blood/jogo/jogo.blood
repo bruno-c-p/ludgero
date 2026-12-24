@@ -61,7 +61,9 @@ pub struct Jogo {
     tempo_: Tempo, efeitos: Efeitos, carta: Carta
     pol: Policia, sala: Sala, av: u64, drone: Drone, bateu_crime: f32
     /// para o som: o que aconteceu, a lista que vai para a página, passos dados e hora do último sino
-    ecos: Vec<f32>, relato: Vec<f32>, passada: f32, sino: u32, numero_carro: u32
+    ecos: Vec<f32>, relato: Vec<f32>
+    /// ponto marcado no mapa, caminho até ele e quando refazer a conta
+    pub destino: [f32; 2], pub tem_destino: bool, pub caminho: Vec<f32>, refaz: f32, mandar: bool, passada: f32, sino: u32, numero_carro: u32
     lamp_x: f32, lamp_z: f32
     luzes: Vec<f32>, luzes_praca: Vec<f32>
     tabela: Vec<f32>
@@ -79,7 +81,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
          fase: 0, fotos: 0, fotos_pedidas: FOTOS_FIXAS, pronto: false, aquece: 6,
         chegadas: [], obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), det: Detalhe.novo(),
         e: Entrada { teclas: Vec.filled(TECLAS, false) }, eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, dirige: .None, vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
-        cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, hora: 16.4, tempo: 0.0, quadro: 0, farol: false, tranco: 0.0, caido: 0.0, ceu_visto: 999.0, chuva_vista: 0.0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], passada: 0.0, sino: 99, numero_carro: 0,
+        cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, hora: 16.4, tempo: 0.0, quadro: 0, farol: false, tranco: 0.0, caido: 0.0, ceu_visto: 999.0, chuva_vista: 0.0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
         lamp_x: 1.0e9, lamp_z: 0.0, luzes: [], luzes_praca: [], tabela: Vec.filled(160, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), chao_n: [], chao_buf: placa.Gl.buffer(),
         chamadas: 0, tris: 0,
     }
@@ -234,7 +236,7 @@ pub fn veiculo(h: u64, i: u32, k: u32) -> f64 {
     }
 }
 
-/// Um dado da pessoa `i`: 0 x, 1 z, 2 altura, 3 direção, 4 rapidez, 5 o que faz, 6 corpo, 7 piso, 8 quem simula (0 sou eu).
+/// Um dado da pessoa `i`: 0 x, 1 z, 2 altura, 3 direção, 4 rapidez, 5 o que faz, 6 corpo, 7 piso, 8 quem simula (0 sou eu), 9 número do amigo na sala.
 @export("jogo_alguem")
 pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
     std.hot.with_box_mut<Jogo, f64>(h) { j =>
@@ -248,6 +250,7 @@ pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
             5 => p.faz.numero()
             6 => p.corpo.av.to_f32()
             8 => p.longe.to_f32()
+            9 => j.sala.numero_do_amigo(p.id)
             _ => j.m.piso(p.x, p.z).to_f32()
         }).to_f64()
     }
@@ -304,6 +307,11 @@ priv fn mede(j: Jogo, k: u32) -> f64 {
         29 => j.hora.to_f64()
         30 => j.tempo_.alvo.to_f64()
         31 => j.sala.am.len().to_f64()
+        32 => (match j.dirige {
+            .Some(c) => j.carros[c].yaw
+            .None => j.eu.yaw
+        }).to_f64()
+        33 => (j.caminho.len() / 2).to_f64()
         19 => {
             let n: f64 = 0.0
             for p in j.povo.l { if p.faz == .Caido { n += 1.0 } }
@@ -972,6 +980,10 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     j.traca_carta(x, z)
     j.relata()
     j.despacha()
+    if j.mandar {
+        j.mandar = false
+        placa.Pagina.relato(3, j.caminho)
+    }
 }
 
 /// Os modelos que estão na rua agora já chegaram?
@@ -1012,7 +1024,7 @@ priv fn painel(j: Jogo) needs { placa.Pagina } {
     match j.dirige {
         .Some(c) => {
             placa.Pagina.texto(1, "${(j.carros[c].rapidez() * 3.6).to_u32()}")
-            placa.Pagina.texto(2, if FROTA[j.carros[c].tipo].moto { "W A S D dirige · Shift empina · Espaço freio de mão · C câmera · E sai · F farol" } else { "W A S D dirige · Espaço freio de mão · C câmera · E sai · F farol · T passa uma hora · R chuva" })
+            placa.Pagina.texto(2, if FROTA[j.carros[c].tipo].moto { "W A S D dirige · Shift empina · Espaço freio de mão · C câmera · E sai · F farol" } else { "W A S D dirige · Espaço freio de mão · C câmera · M mapa · E sai · F farol · T passa uma hora · R chuva" })
         }
         .None => {
             placa.Pagina.texto(1, "")
@@ -1113,11 +1125,40 @@ priv fn mexe(mut j: Jogo, dt: f32) {
         .None => {}
     }
     j.anda_sala(dt)
+    j.guia_ate(dt)
     camera(mut j, dt)
 }
 
 /// Com a arma na mão e o botão de apontar apertado.
 pub fn Jogo.apontando(j: Jogo) -> bool { j.pol.arma && j.e.teclas[MIRA] && j.dirige == .None && !j.drone.voando() && j.pol.fim <= 0.0 }
+
+/// Refaz o caminho até o ponto marcado a cada segundo e pouco; chegando perto, ele some.
+priv fn Jogo.guia_ate(mut j: Jogo, dt: f32) {
+    if !j.tem_destino { return }
+    j.refaz -= dt
+    if j.refaz > 0.0 { return }
+    j.refaz = 1.3
+    let (x, _, z) = j.onde_esta()
+    j.mandar = true
+    j.caminho.clear()
+    if hip(x - j.destino[0], z - j.destino[1]) < 25.0 {
+        j.tem_destino = false
+        return
+    }
+    for v in [x, z] { j.caminho.push(v) }
+    for v in j.ruas.rota(x, z, j.destino[0], j.destino[1]) { j.caminho.push(v) }
+}
+
+/// Marca um lugar no mapa, ou desiste dele.
+@export("jogo_destino")
+pub fn marca_destino(h: u64, x: f32, z: f32, sim: u32) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        j.destino = [x, z]
+        j.tem_destino = sim != 0
+        j.refaz = 0.0
+        if sim == 0 { j.caminho.clear() }
+    }
+}
 
 pub fn Jogo.tipo_dirigido(j: Jogo) -> u64 {
     match j.dirige {

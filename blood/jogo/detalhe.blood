@@ -2,13 +2,13 @@
 /// detalhe.bin, gravado por pipeline/blood/detalhe.mjs. O arquivo fica compactado na memória e só abre o que está perto.
 namespace jogo
 
-/// Tipos de bloco: sempre, só de perto, no lugar do anterior quando está longe, vidro, pintura e fio.
+/// Tipos de bloco: sempre, só de perto, no lugar do anterior quando está longe, vidro, pintura, fio e o que fica por cima do chão (remendo, tampa, óleo).
 const SEMPRE: u64 = 0
 const RENTE: u64 = 1
 const VULTO: u64 = 2
 pub const VIDRO: u64 = 3
 pub const PINTADO: u64 = 4
-const ATE: [f32; 6] = [1500.0, 75.0, 1500.0, 160.0, 420.0, 120.0]
+const ATE: [f32; 7] = [1500.0, 75.0, 1500.0, 160.0, 420.0, 120.0, 90.0]
 const TROCA: f32 = 60.0
 
 @derive(Copy)

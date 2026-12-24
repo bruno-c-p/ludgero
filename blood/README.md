@@ -46,4 +46,4 @@ O `jogo.wasm` fica no repositório para o jogo publicar sem etapa de build. Com 
 
 ## Falta
 
-Bicicleta comum, garupa, subir e descer da moto com calma (hoje é na hora), PARE pintado no chão, interior da igreja, chapéu e óculos nas pessoas, mapa grande com nomes e rota, câmera de dentro do carro e salas. Os carros ainda andam sem motorista à vista e não amassam: tiro na lataria só solta lasca.
+Bicicleta comum, garupa, subir e descer da moto com calma (hoje é na hora), interior da igreja, chapéu e óculos nas pessoas, mapa grande com nomes e rota, câmera de dentro do carro e salas. Os carros ainda andam sem motorista à vista e não amassam: tiro na lataria só solta lasca.

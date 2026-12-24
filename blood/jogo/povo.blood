@@ -63,13 +63,15 @@ pub struct Povo {
     ate: Vec<f32>
     /// corpo inteiro (atleta.blood) de quem está perto
     pub at: Vec<Inteiro>
+    /// aparelhos da academia em uso: x, z, giro e feitio de cada um, para o desenho
+    pub gin: [f32; 12]
 }
 
 /// `soco`: segundos desde o último golpe; `pitch`: para onde aponta a arma. `uso`: último quadro em que apareceu.
 pub struct Inteiro { pub id: u32, pub a: Atleta, pub uso: u64 }
 
 pub fn Povo.novo() -> Povo {
-    let p = Povo { l: [], linhas: Vec.filled(LINHAS, false), id: 0, ate: Vec.filled(PAPEIS.len(), 0.0), at: [] }
+    let p = Povo { l: [], linhas: Vec.filled(LINHAS, false), id: 0, ate: Vec.filled(PAPEIS.len(), 0.0), at: [], gin: [0.0f32; 12] }
     p.linhas[0] = true
     p
 }
@@ -204,8 +206,74 @@ priv fn Povo.tira(mut p: Povo, i: u64) {
     p.linhas[lin] = false
 }
 
-/// O papel só vale onde a versão em Blood já tem o que ele usa: por enquanto as rodas de conversa.
-priv fn cabe(k: u64) -> bool { PAPEIS[k].fala && !PAPEIS[k].senta && PAPEIS[k].grupo != 7 && PAPEIS[k].grupo != 99 }
+/// Um quadro de quem tem papel na praça: senta, conversa, atende no quiosque, fotografa, mexe no celular ou usa a academia. As contas são
+/// as de `anima` em game/js/vida_praca.js. `s`: tamanho da pessoa; `acaso`: número só dela.
+pub fn Jogo.faz_papel(mut j: Jogo, mut c: Corpo, k: u64, s: f32, vez: f32, acaso: f32, dt: f32) {
+    let f = PAPEIS[k]
+    let e = 1.0f32 / s
+    let t = j.tempo
+    if f.senta {
+        c.fixo(SENTA, f.fala, vez, t, dt, mut j.vida.so)
+        c.assento = f.assento * e
+    } else if f.fala { c.conversa(j.gente, vez, t, dt, mut j.vida.so) } else { c.para(j.gente, dt, mut j.vida.so) }
+    let m = f.k
+    if m.gesto == 1 {
+        let a = std.f32.sin(t * 0.9 + acaso) * 0.012
+        let b: f32 = if std.f32.sin(t * 0.23 + acaso) > 0.55 { -0.10 } else { 0.0 }
+        m.me = [m.me[0], 1.475f32 + a + b, 0.37f32 + b * 0.4]
+        m.md = [m.md[0], 1.475f32 + a * 0.8 + b, 0.37f32 + b * 0.4]
+    }
+    if m.gesto == 4 || m.gesto == 5 {
+        // caminhada no ar: cada perna leva o seu pêndulo
+        let i = (m.gesto - 4).to_u64()
+        let q = t * 2.5 + i.to_f32() * 1.7
+        let a = std.f32.sin(q) * 0.25
+        let v: [f32; 4] = [m.mx, m.mz, a, 1.0]
+        for n in 0..4u64 { j.povo.gin[i * 4 + n] = v[n] }
+        let (s1, c1) = std.f32.sin_cos(a)
+        let (s2, c2) = std.f32.sin_cos(a * 1.12)
+        m.pe = [m.pe[0], 1.18f32 - c1 * 0.875, s1 * 0.875 - 0.035 + 0.27]
+        m.pd = [m.pd[0], 1.18f32 - c1 * 0.875, s1 * -0.875 - 0.035 + 0.27]
+        m.me = [m.me[0], c2 * 0.335 + 1.18, s2 * -0.335 + 0.27]
+        m.md = [m.md[0], c2 * 0.335 + 1.18, s2 * 0.335 + 0.27]
+        m.sobe = std.f32.cos(q * 2.0) * 0.035 + 0.10
+        m.incl = 0.06
+    }
+    if m.gesto == 6 {
+        let a = std.f32.cos(t * 1.9) * -0.5 + 0.5
+        let g = a * 0.42 - 0.02
+        let v: [f32; 4] = [m.mx, m.mz, g, 2.0]
+        for n in 0..4u64 { j.povo.gin[8 + n] = v[n] }
+        let (sg, cg) = std.f32.sin_cos(g)
+        let y = cg * -0.36 - sg * 0.34 + 1.42
+        let z = 0.565f32 - (cg * 0.34 + sg * -0.36 + 0.03)
+        m.me = [m.me[0], y, z]
+        m.md = [m.md[0], y, z]
+        m.incl = a * 0.04 + 0.02
+    }
+    let nada: [f32; 3] = [0.0f32; 3]
+    let firme = m.gesto > 3 && c.fe > 0.9
+    c.leva(vezes_v(m.me, e), vezes_v(m.md, e), m.tem_e, m.tem_d, m.cab, if m.tem_e || m.tem_d { m.fecha } else { 0.0 }, if firme { 60.0 } else { 9.0 }, dt)
+    c.fora = m.fora
+    c.incl = chega(c.incl, m.incl, 8.0, dt)
+    c.sobe = m.sobe * e
+    c.fp = if m.pes { 1.0 } else { 0.0 }
+    c.pe = if m.pes { vezes_v(m.pe, e) } else { nada }
+    c.pd = if m.pes { vezes_v(m.pd, e) } else { nada }
+}
+
+priv fn vezes_v(v: [f32; 3], k: f32) -> [f32; 3] { [v[0] * k, v[1] * k, v[2] * k] }
+
+/// Deixa o papel: solta as mãos e os pés e devolve o corpo ao passo normal.
+pub fn Jogo.larga_papel(mut j: Jogo, mut c: Corpo, k: u64, dt: f32) {
+    if c.fe < 0.01 && c.fd < 0.01 && c.incl == 0.0 && c.fp == 0.0 && c.cab < 0.01 { return }
+    let nada: [f32; 3] = [0.0f32; 3]
+    c.leva(nada, nada, false, false, 0.0, 0.0, 9.0, dt)
+    c.incl = if modulo(c.incl) < 0.01 { 0.0 } else { chega(c.incl, 0.0, 9.0, dt) }
+    c.sobe = 0.0
+    if c.fp > 0.0 && PAPEIS[k].k.gesto > 3 { for n in 2..4u64 { j.povo.gin[(PAPEIS[k].k.gesto - 4).to_u64() * 4 + n] = 0.0 } }
+    c.fp = 0.0
+}
 
 pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
     let (x, _, z) = j.onde_esta()
@@ -233,7 +301,7 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
             na_praca += 1.0
             if (noite > 0.8 || molha) && !p.embora && j.vida.so.u() < 0.03 { j.povo.l[i].embora = true }
         }
-        if p.faz == .Papel && (noite > 0.8 && !PAPEIS[p.papel].noite || molha) && j.vida.so.u() < 0.04 { j.povo.l[i].passeia_de(mut j.vida.so) }
+        if p.faz == .Papel && (noite > 0.8 && !PAPEIS[p.papel].noite || molha && !PAPEIS[p.papel].seco) && j.vida.so.u() < 0.04 { j.povo.l[i].passeia_de(mut j.vida.so) }
         i += 1
     }
     if j.sala.calma() { return }
@@ -257,12 +325,12 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
         j.povo.l[k].dir = if j.vida.so.u() < 0.5 { 1.0 } else { -1.0 }
         na_calcada += 1.0
     }
-    if da_praca > 190.0 || molha { return }
+    if da_praca > 190.0 { return }
     // rodas de conversa da praça
     for k in 0..PAPEIS.len() {
         let f = PAPEIS[k]
         let d = hip(f.x - x, f.z - z)
-        if k >= COM_PAPEL[q] || !cabe(k) || d > 130.0 || (noite > 0.8 && !f.noite) || j.povo.ate[k] > j.tempo || !(cheio || d > 100.0 || (d > 9.0 && !j.visto(f.x, f.z))) { continue }
+        if f.ordem >= COM_PAPEL[q] || (molha && !f.seco) || d > 130.0 || (noite > 0.8 && !f.noite) || j.povo.ate[k] > j.tempo || !(cheio || d > 100.0 || (d > 9.0 && !j.visto(f.x, f.z))) { continue }
         let tem = false
         for p in j.povo.l { if (p.faz == .Papel && p.papel == k) || p.nid == (3u64 << 32) | k { tem = true } }
         if tem || j.nova_pessoa(f.x, f.z) == 0 { continue }
@@ -271,9 +339,13 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
         j.povo.l[i].papel = k
         j.povo.l[i].yaw = f.yaw
         j.povo.l[i].vez = f.vez
+        if f.y > 0.0 { j.povo.l[i].y = f.y }
+        // quem está com o rosto no aparelho não usa óculos
+        if f.k.gesto == 1 || f.k.gesto == 2 { j.gente.jeitos[j.povo.l[i].lin].oculos = 0 }
         j.povo.ate[k] = j.tempo + 90.0
     }
     // quem passeia
+    if molha { return }
     if da_praca > 130.0 || na_praca >= NA_PRACA[q] * (if noite > 0.8 { 0.3f32 } else { 1.0f32 }) || !(cheio || j.vida.so.u() < 0.22) { return }
     let a = destino(mut j.vida.so, NAO, !cheio)
     let b = destino(mut j.vida.so, a, false)
@@ -562,7 +634,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
             }
             .Papel => {
                 ty = PAPEIS[p.papel].yaw
-                conversa = true
+                conversa = PAPEIS[p.papel].fala
             }
             .Calcada => {
                 p.t -= dt
@@ -610,13 +682,14 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
             }
         }
         let chao = p.y
-        if p.dist < 70.0 && (p.sv > 0.05 || p.nova) {
+        if p.faz == .Papel && PAPEIS[p.papel].y > 0.0 { chao = PAPEIS[p.papel].y } else if p.dist < 70.0 && (p.sv > 0.05 || p.nova) {
             chao = pe_no_chao(mut p, mut j)
         } else if p.sv > 0.05 { chao = j.m.pisa(p.x, p.z, p.y + 0.8) }
         p.y = chega(p.y, chao, 14.0, dt)
         if p.dist < 170.0 {
             p.prosa = conversa
-            if p.sv > 0.25 { p.corpo.passeia(j.gente, p.sv, dt) } else if conversa { p.corpo.conversa(j.gente, p.vez, j.tempo, dt, mut j.vida.so) } else { p.corpo.para(j.gente, dt, mut j.vida.so) }
+            if p.faz != .Papel || p.sv > 0.25 { j.larga_papel(mut p.corpo, p.papel, dt) }
+            if p.sv > 0.25 { p.corpo.passeia(j.gente, p.sv, dt) } else if p.faz == .Papel { j.faz_papel(mut p.corpo, p.papel, p.s, p.vez, p.id.to_f32() * 1.7 % 9.0, dt) } else if conversa { p.corpo.conversa(j.gente, p.vez, j.tempo, dt, mut j.vida.so) } else { p.corpo.para(j.gente, dt, mut j.vida.so) }
             if p.pm {
                 p.mira = mira
                 // braço esticado, na altura do peito de quem está na mira
@@ -627,7 +700,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
             }
             // quem está parado olha para o jogador que chega perto
             let a = volta(std.f32.atan2(0.0f32 - dx, 0.0f32 - dz) - p.yaw)
-            let alvo = if p.sv < 0.25 && a_pe && p.dist < 5.0 && modulo(a) < 1.3 { a * (if p.dist < 3.0 { 0.8f32 } else { 0.4f32 }) } else { 0.0f32 }
+            let alvo = if p.sv < 0.25 && a_pe && p.dist < 5.0 && modulo(a) < 1.3 && !(p.faz == .Papel && (PAPEIS[p.papel].k.gesto == 1 || PAPEIS[p.papel].k.gesto == 2)) { a * (if p.dist < 3.0 { 0.8f32 } else { 0.4f32 }) } else { 0.0f32 }
             p.corpo.olha = chega(p.corpo.olha, alvo, 5.0, dt)
         }
         j.povo.l[i] = p

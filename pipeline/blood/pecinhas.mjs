@@ -7,6 +7,7 @@ const MIME = { html: 'text/html', js: 'text/javascript', json: 'application/json
 // ganchos: [arquivo, trecho, no lugar dele]
 const G = {
   'chars.js': [['let hats; function mkHats() {', 'let hats; window.CHAPEUS = () => { hats || mkHats(); return hats; }; function mkHats() {']],
+  'vida_praca.js': [['cena.add(m); return m;', 'cena.add(m); window.LOUCA = m; return m;']],
   'drone.js': [['  M = { g: g.build()', '  M = window.DRONE = { g: g.build()']],
 };
 const S = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(RAIZ, u); if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
@@ -22,13 +23,17 @@ const L = await pg.evaluate(async () => {
   const arma = mkArma({ bone: () => ({ add() {} }) }); for (const o of arma.children) { o.updateMatrix(); tira('arma', o.geometry, o.matrix, [.0091, .0091, .0103]); }
   // terço do retrovisor, como em cabine.js: contas de madeira e a cruz de metal, pendurados na origem
   { const co = new THREE.SphereGeometry(.0034, 8, 6), pau = [.0685, .0176, .0060], poe = (x, y, z = 0) => tira('terco', co, new THREE.Matrix4().makeTranslation(x, y, z), pau); for (let i = 0; i < 33; i++) { const t = (i + .5) / 33, a = t * 2 * Math.PI; poe(Math.sin(a) * .017 * Math.sqrt(1 - Math.abs(Math.cos(a)) * .3), -.055 + Math.cos(a) * .055, Math.sin(a * 3) * .001); } for (let i = 0; i < 4; i++) poe(0, -.116 - i * .008); for (const [w, h, y] of [[.004, .030, -.161], [.018, .004, -.155]]) tira('terco', new THREE.BoxGeometry(w, h, .0025), new THREE.Matrix4().makeTranslation(0, y, 0), [.485, .503, .527]); }
+  // celular: de pé para a foto e deitado na mão de quem lê (`fone` em chars.js, FONE em life.js)
+  { const g = new THREE.BoxGeometry(.012, .145, .07), cor = [.0075, .0080, .0103], V = (x, y, z) => new THREE.Vector3(x, y, z); tira('fone_foto', g, new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, Math.PI / 2, Math.PI / 2)), cor); tira('fone_mao', g, new THREE.Matrix4().makeBasis(V(0, .80, -.60), V(0, .60, .80), V(1, 0, 0)), cor); tira('fone_orelha', g, new THREE.Matrix4(), cor); }
+  // louça do quiosque e das mesas do deque, já no lugar
+  { const m = window.LOUCA; tira('louca', m.geometry); }
   // luz da polícia: suporte e duas cápsulas, a vermelha à esquerda
   const cap = new THREE.CapsuleGeometry(.05, .3, 6, 14).rotateZ(Math.PI / 2), M = (x, y) => new THREE.Matrix4().makeTranslation(x, y, -.1); tira('sirene_v', cap, M(.21, .05), [1, .06, .06]); tira('sirene_a', cap, M(-.21, .05), [.1, .06, 1]); tira('suporte', new THREE.BoxGeometry(.92, .02, .13), M(0, 0), [.02, .02, .022]); for (const x of [-.4, .4]) tira('suporte', new THREE.BoxGeometry(.03, .05, .1), M(x, -.03), [.02, .02, .022]);
   return sai;
 });
 await nav.close(); S.close();
 // Ponto de 28 bytes, o do carro: lugar, normal e tipo, cor (raiz), nada, e aspereza, metal e verniz
-const TIPO = { bone: 25, sirene_v: 20, sirene_a: 20, drone_luz: 20 }, FEITIO = { arma: [.35, .7, 0], terco: [.35, .1, 0], escuros: [.15, 0, .8], oculos: [.3, .2, 0], sirene_v: [.2, 0, 1], sirene_a: [.2, 0, 1], drone_g: [.42, .05, 0], drone_pa: [.42, .05, 0], drone_ctl: [.42, .05, 0] };
+const TIPO = { bone: 25, sirene_v: 20, sirene_a: 20, drone_luz: 20 }, FEITIO = { arma: [.35, .7, 0], terco: [.35, .1, 0], fone_foto: [.25, 0, 0], fone_mao: [.25, 0, 0], fone_orelha: [.25, 0, 0], louca: [.18, 0, 0], escuros: [.15, 0, .8], oculos: [.3, .2, 0], sirene_v: [.2, 0, 1], sirene_a: [.2, 0, 1], drone_g: [.42, .05, 0], drone_pa: [.42, .05, 0], drone_ctl: [.42, .05, 0] };
 const s8 = x => Math.max(-127, Math.min(127, Math.round(x * 127))) & 255, c8 = x => Math.round(Math.max(0, Math.min(1, x)) * 255), partes = [], P = [], I = []; let nv = 0;
 for (const m of L) {
   const ult = partes[partes.length - 1], f = FEITIO[m.nome] || [.85, 0, 0], b = Buffer.alloc(m.p.length / 3 * 28);

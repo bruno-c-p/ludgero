@@ -161,15 +161,6 @@ pub const FAIXAS_PE: [(f32, f32, f32, f32, f32); 652] = [
 ]
 
 /// Vagas com Fuscas em volta da praça: lugar, direção, cor, sorte de estar ocupada.
-/// Veículos que ficam sempre à mão em volta da praça, os mesmos de game/js/mundo.js: lugar, direção, modelo em FROTA e cor.
-pub const FIXOS: [(f32, f32, f32, str, u32); 15] = [
-    (70.18, 1.38, -0.928, "fusca", 0x7FB6C8), (78.49, -4.21, -0.928, "gol", 0x0A5236), (62.18, 7.37, -0.928, "opala", 0x5C0E12),
-    (86.49, -10.20, -0.928, "sandero", 0xA81310), (48.57, 17.56, -0.928, "p307", 0x8D9194), (40.96, 23.25, -0.928, "focus", 0x9A9EA2),
-    (28.55, 32.54, -0.928, "onix", 0x9FA3A7), (44.90, -52.16, 1.721, "eletrica", 0x7FB8A8), (43.62, -53.28, 1.721, "cg160", 0xA81418),
-    (42.34, -54.40, 1.721, "xre", 0x9C1008), (41.06, -55.52, 1.721, "motorizada", 0x24406E), (39.78, -56.64, 1.721, "biz", 0xB30A10),
-    (35.76, -56.45, -0.019, "hilux", 0x969B9E), (52.40, 14.69, -0.928, "bici", 0x2F6F8F), (33.21, 29.05, -0.928, "bici", 0xA02820),
-]
-
 pub const VAGAS: [(f32, f32, f32, u32, f32); 31] = [
     (4.59, -83.19, -0.02, 0x3B7F9E, 0.53), (6.81, -81.25, -0.02, 0xE8E4D6, 0.56), (9.03, -79.3, -0.02, 0x1F3355, 0.05), (11.25, -77.36, -0.02, 0xD6C7A0, 0.14),
     (15.69, -73.48, -0.02, 0x15161A, 0.06), (20.14, -69.6, -0.02, 0xC2581D, 0.28), (24.58, -65.72, -0.02, 0x1F3355, 0.41), (26.8, -63.78, -0.02, 0xD9A51C, 0.43),
@@ -183,48 +174,62 @@ pub const VAGAS: [(f32, f32, f32, u32, f32); 31] = [
 
 /// Quem fica na praça: em roda conversando, no banco, no quiosque, no letreiro.
 @derive(Copy)
-pub struct Papel { pub x: f32, pub z: f32, pub yaw: f32, pub y: f32, pub assento: f32, pub grupo: u32, pub vez: f32, pub fala: bool, pub senta: bool, pub noite: bool, pub fone: bool }
+pub struct Papel {
+    pub x: f32, pub z: f32, pub yaw: f32, pub y: f32, pub assento: f32, pub grupo: u32, pub vez: f32, pub fala: bool, pub senta: bool, pub noite: bool
+    /// fica na chuva (está debaixo de um abrigo); fala como nordestino; quem aparece primeiro
+    pub seco: bool, pub ne: bool, pub ordem: u64
+    pub k: Maos = Maos {}
+}
+
+/// Mãos, pés e tronco em lugares fixos. O gesto: 1 fotografa, 2 mexe no celular, 3 posa, 4 a 6 usa o aparelho da academia em (mx, mz).
+@derive(Copy)
+pub struct Maos {
+    pub me: [f32; 3] = [0.0f32; 3], pub md: [f32; 3] = [0.0f32; 3], pub tem_e: bool = false, pub tem_d: bool = false
+    pub pe: [f32; 3] = [0.0f32; 3], pub pd: [f32; 3] = [0.0f32; 3], pub pes: bool = false
+    pub fecha: f32 = 0.3, pub cab: f32 = 0.0, pub incl: f32 = 0.0, pub fora: f32 = 0.5, pub sobe: f32 = 0.0
+    pub fone: [f32; 3] = [0.0f32; 3], pub gesto: u32 = 0, pub mx: f32 = 0.0, pub mz: f32 = 0.0
+}
 
 pub const PAPEIS: [Papel; 39] = [
-    Papel { x: 38.67, z: -19.18, yaw: 4.84, y: 48.45, assento: 0.0, grupo: 1, vez: 0.0, fala: true, senta: false, noite: false, fone: false },
-    Papel { x: 37.67, z: -19.62, yaw: 6.95, y: 48.45, assento: 0.0, grupo: 1, vez: 0.33, fala: true, senta: false, noite: false, fone: false },
-    Papel { x: 37.84, z: -18.49, yaw: 9.22, y: 48.45, assento: 0.0, grupo: 1, vez: 0.67, fala: true, senta: false, noite: false, fone: false },
-    Papel { x: 36.43, z: -1.38, yaw: -2.24, y: 48.15, assento: 0.43, grupo: 2, vez: 0.0, fala: true, senta: true, noite: false, fone: false },
-    Papel { x: 35.83, z: -0.76, yaw: -2.44, y: 48.15, assento: 0.43, grupo: 2, vez: 0.5, fala: true, senta: true, noite: false, fone: false },
-    Papel { x: 27.31, z: -24.21, yaw: 6.62, y: 48.43, assento: 0.0, grupo: 3, vez: 0.0, fala: true, senta: false, noite: false, fone: false },
-    Papel { x: 27.66, z: -23.28, yaw: 9.85, y: 48.41, assento: 0.0, grupo: 3, vez: 0.5, fala: true, senta: false, noite: false, fone: false },
-    Papel { x: -0.92, z: -78.42, yaw: 1.75, y: 48.68, assento: 0.46, grupo: 9, vez: 0.0, fala: true, senta: true, noite: true, fone: false },
-    Papel { x: 0.07, z: -78.64, yaw: 5.04, y: 48.68, assento: 0.46, grupo: 9, vez: 0.5, fala: true, senta: true, noite: true, fone: false },
-    Papel { x: -7.99, z: -78.43, yaw: 1.47, y: 48.69, assento: 0.0, grupo: 7, vez: 0.0, fala: true, senta: false, noite: true, fone: false },
-    Papel { x: 20.8, z: -33.19, yaw: 0.9, y: 48.51, assento: 0.43, grupo: 4, vez: 0.0, fala: true, senta: true, noite: false, fone: false },
-    Papel { x: -6.86, z: -78.94, yaw: -1.69, y: 48.6, assento: 0.0, grupo: 7, vez: 0.5, fala: true, senta: false, noite: true, fone: false },
-    Papel { x: 21.4, z: -33.81, yaw: 0.7, y: 48.51, assento: 0.43, grupo: 4, vez: 0.5, fala: true, senta: true, noite: false, fone: false },
-    Papel { x: 48.19, z: -39.62, yaw: -1.17, y: 48.34, assento: 0.0, grupo: 6, vez: 0.0, fala: false, senta: false, noite: false, fone: false },
-    Papel { x: 45.6, z: -38.24, yaw: 2.06, y: 48.21, assento: 0.0, grupo: 6, vez: 0.0, fala: false, senta: false, noite: false, fone: false },
-    Papel { x: 5.74, z: -17.67, yaw: 0.8, y: 48.21, assento: 0.43, grupo: 5, vez: 0.0, fala: false, senta: true, noite: false, fone: true },
-    Papel { x: 32.38, z: -7.9, yaw: 9.07, y: 48.29, assento: 0.0, grupo: 13, vez: 0.0, fala: true, senta: false, noite: false, fone: false },
-    Papel { x: 32.9, z: -8.75, yaw: 11.93, y: 48.31, assento: 0.0, grupo: 13, vez: 0.5, fala: true, senta: false, noite: false, fone: false },
-    Papel { x: 40.88, z: -5.96, yaw: -2.34, y: 48.28, assento: 0.43, grupo: 12, vez: 0.0, fala: false, senta: true, noite: false, fone: true },
-    Papel { x: -36.08, z: -50.25, yaw: -2.32, y: 48.49, assento: 0.0, grupo: 11, vez: 0.0, fala: false, senta: false, noite: false, fone: false },
-    Papel { x: -38.05, z: -49.35, yaw: 0.82, y: 48.47, assento: 0.53, grupo: 11, vez: 0.0, fala: false, senta: true, noite: false, fone: false },
-    Papel { x: -38.8, z: -47.32, yaw: -2.32, y: 48.45, assento: 0.0, grupo: 11, vez: 0.0, fala: false, senta: false, noite: false, fone: false },
-    Papel { x: 25.27, z: -32.17, yaw: 4.07, y: 48.53, assento: 0.0, grupo: 14, vez: 0.0, fala: true, senta: false, noite: false, fone: false },
-    Papel { x: 24.88, z: -33.26, yaw: 6.06, y: 48.54, assento: 0.0, grupo: 14, vez: 0.33, fala: true, senta: false, noite: false, fone: false },
-    Papel { x: 1.33, z: -75.86, yaw: 3.05, y: 48.68, assento: 0.46, grupo: 10, vez: 0.0, fala: true, senta: true, noite: true, fone: false },
-    Papel { x: 24.26, z: -32.32, yaw: 8.37, y: 48.54, assento: 0.0, grupo: 14, vez: 0.67, fala: true, senta: false, noite: false, fone: false },
-    Papel { x: 1.38, z: -76.87, yaw: 6.34, y: 48.68, assento: 0.46, grupo: 10, vez: 0.5, fala: true, senta: true, noite: true, fone: false },
-    Papel { x: 15.91, z: -38.37, yaw: 3.22, y: 48.58, assento: 0.43, grupo: 15, vez: 0.0, fala: true, senta: true, noite: false, fone: false },
-    Papel { x: 15.05, z: -38.39, yaw: 3.02, y: 48.58, assento: 0.43, grupo: 15, vez: 0.5, fala: true, senta: true, noite: false, fone: false },
-    Papel { x: 8.44, z: -38.17, yaw: -3.09, y: 48.7, assento: 0.43, grupo: 16, vez: 0.0, fala: false, senta: true, noite: false, fone: false },
-    Papel { x: -1.87, z: -73.77, yaw: 5.48, y: 48.61, assento: 0.0, grupo: 17, vez: 0.0, fala: true, senta: false, noite: false, fone: false },
-    Papel { x: -2.57, z: -73.07, yaw: 8.59, y: 48.63, assento: 0.0, grupo: 17, vez: 0.5, fala: true, senta: false, noite: false, fone: false },
-    Papel { x: 51.5, z: -16.92, yaw: -2.24, y: 48.28, assento: 0.43, grupo: 18, vez: 0.0, fala: true, senta: true, noite: false, fone: false },
-    Papel { x: -3.14, z: -80.43, yaw: 0.45, y: 48.68, assento: 0.46, grupo: 8, vez: 0.0, fala: false, senta: true, noite: true, fone: true },
-    Papel { x: 50.9, z: -16.3, yaw: -2.44, y: 48.28, assento: 0.43, grupo: 18, vez: 0.5, fala: true, senta: true, noite: false, fone: false },
-    Papel { x: -14.34, z: -21.93, yaw: 0.03, y: 48.32, assento: 0.43, grupo: 19, vez: 0.0, fala: false, senta: true, noite: false, fone: false },
-    Papel { x: -35.69, z: -68.93, yaw: 3.14, y: 0.0, assento: 0.0, grupo: 99, vez: 0.0, fala: true, senta: false, noite: true, fone: false },
-    Papel { x: -35.15, z: -69.86, yaw: 5.24, y: 0.0, assento: 0.0, grupo: 99, vez: 0.33, fala: true, senta: false, noite: true, fone: false },
-    Papel { x: -36.23, z: -69.85, yaw: 7.34, y: 0.0, assento: 0.0, grupo: 99, vez: 0.67, fala: true, senta: false, noite: true, fone: false }
+    Papel { x: 38.67, z: -19.18, yaw: 4.84, y: 48.45, assento: 0.0, grupo: 1, vez: 0.0, fala: true, senta: false, noite: false, seco: false, ne: false, ordem: 0 },
+    Papel { x: 37.67, z: -19.62, yaw: 6.95, y: 48.45, assento: 0.0, grupo: 1, vez: 0.33, fala: true, senta: false, noite: false, seco: false, ne: false, ordem: 1 },
+    Papel { x: 37.84, z: -18.49, yaw: 9.22, y: 48.45, assento: 0.0, grupo: 1, vez: 0.67, fala: true, senta: false, noite: false, seco: false, ne: false, ordem: 2 },
+    Papel { x: 36.43, z: -1.38, yaw: -2.24, y: 48.15, assento: 0.432, grupo: 2, vez: 0.0, fala: true, senta: true, noite: false, seco: false, ne: true, ordem: 3 },
+    Papel { x: 35.83, z: -0.76, yaw: -2.44, y: 48.15, assento: 0.432, grupo: 2, vez: 0.5, fala: true, senta: true, noite: false, seco: false, ne: true, ordem: 4 },
+    Papel { x: 27.31, z: -24.21, yaw: 6.62, y: 48.43, assento: 0.0, grupo: 3, vez: 0.0, fala: true, senta: false, noite: false, seco: false, ne: false, ordem: 5 },
+    Papel { x: 27.66, z: -23.28, yaw: 9.85, y: 48.41, assento: 0.0, grupo: 3, vez: 0.5, fala: true, senta: false, noite: false, seco: false, ne: false, ordem: 6 },
+    Papel { x: -0.92, z: -78.42, yaw: 1.75, y: 48.68, assento: 0.455, grupo: 9, vez: 0.0, fala: true, senta: true, noite: true, seco: false, ne: true, ordem: 7 },
+    Papel { x: 0.07, z: -78.64, yaw: 5.04, y: 48.68, assento: 0.455, grupo: 9, vez: 0.5, fala: true, senta: true, noite: true, seco: false, ne: true, ordem: 8 },
+    Papel { x: -7.99, z: -78.43, yaw: 1.47, y: 48.69, assento: 0.0, grupo: 7, vez: 0.0, fala: true, senta: false, noite: true, seco: false, ne: false, ordem: 9, k: Maos { me: [0.27, 0.985, 0.36], tem_e: true, md: [-0.25, 0.985, 0.34], tem_d: true, fecha: 0.1, incl: 0.1, fora: 0.9 } },
+    Papel { x: 20.8, z: -33.19, yaw: 0.9, y: 48.51, assento: 0.432, grupo: 4, vez: 0.0, fala: true, senta: true, noite: false, seco: false, ne: true, ordem: 10 },
+    Papel { x: -6.86, z: -78.94, yaw: -1.69, y: 48.6, assento: 0.0, grupo: 7, vez: 0.5, fala: true, senta: false, noite: true, seco: false, ne: false, ordem: 11, k: Maos { md: [-0.16, 1.066, 0.4], tem_d: true, fecha: 0.15, incl: 0.09, fora: 0.8 } },
+    Papel { x: 21.4, z: -33.81, yaw: 0.7, y: 48.51, assento: 0.432, grupo: 4, vez: 0.5, fala: true, senta: true, noite: false, seco: false, ne: true, ordem: 12 },
+    Papel { x: 48.19, z: -39.62, yaw: -1.17, y: 48.34, assento: 0.0, grupo: 6, vez: 0.0, fala: false, senta: false, noite: false, seco: false, ne: true, ordem: 13, k: Maos { me: [0.085, 1.475, 0.37], tem_e: true, md: [-0.085, 1.475, 0.37], tem_d: true, fecha: 0.75, cab: -0.02, fora: 0.75, gesto: 1 } },
+    Papel { x: 45.6, z: -38.24, yaw: 2.06, y: 48.21, assento: 0.0, grupo: 6, vez: 0.0, fala: false, senta: false, noite: false, seco: false, ne: true, ordem: 14, k: Maos { gesto: 3 } },
+    Papel { x: 5.74, z: -17.67, yaw: 0.8, y: 48.21, assento: 0.432, grupo: 5, vez: 0.0, fala: false, senta: true, noite: false, seco: false, ne: false, ordem: 15, k: Maos { me: [0.075, 0.775, 0.285], tem_e: true, md: [-0.055, 0.8, 0.3], tem_d: true, fecha: 0.85, cab: 0.34, incl: 0.14, fora: 0.5, fone: [0.012, 0.87, 0.345], gesto: 2 } },
+    Papel { x: 32.38, z: -7.9, yaw: 9.07, y: 48.29, assento: 0.0, grupo: 13, vez: 0.0, fala: true, senta: false, noite: false, seco: false, ne: false, ordem: 16 },
+    Papel { x: 32.9, z: -8.75, yaw: 11.93, y: 48.31, assento: 0.0, grupo: 13, vez: 0.5, fala: true, senta: false, noite: false, seco: false, ne: false, ordem: 17 },
+    Papel { x: 40.88, z: -5.96, yaw: -2.34, y: 48.28, assento: 0.432, grupo: 12, vez: 0.0, fala: false, senta: true, noite: false, seco: false, ne: true, ordem: 18, k: Maos { me: [0.075, 0.775, 0.285], tem_e: true, md: [-0.055, 0.8, 0.3], tem_d: true, fecha: 0.85, cab: 0.34, incl: 0.14, fora: 0.5, fone: [0.012, 0.87, 0.345], gesto: 2 } },
+    Papel { x: -36.08, z: -50.25, yaw: -2.32, y: 48.49, assento: 0.0, grupo: 11, vez: 0.0, fala: false, senta: false, noite: false, seco: false, ne: false, ordem: 19, k: Maos { me: [0.267, 1.5, 0.1], tem_e: true, md: [-0.267, 1.5, 0.1], tem_d: true, pe: [0.29, 0.3, 0.0], pd: [-0.29, 0.3, 0.0], pes: true, fecha: 1.2, fora: 0.9, sobe: 0.24, gesto: 4, mx: -36.28, mz: -50.43 } },
+    Papel { x: -38.05, z: -49.35, yaw: 0.82, y: 48.47, assento: 0.53, grupo: 11, vez: 0.0, fala: false, senta: true, noite: false, seco: false, ne: false, ordem: 20, k: Maos { me: [0.42, 1.05, 0.3], tem_e: true, md: [-0.42, 1.05, 0.3], tem_d: true, pe: [0.17, 0.3, 0.37], pd: [-0.17, 0.3, 0.37], pes: true, fecha: 1.2, fora: 1.0, gesto: 6, mx: -37.64, mz: -48.97 } },
+    Papel { x: -38.8, z: -47.32, yaw: -2.32, y: 48.45, assento: 0.0, grupo: 11, vez: 0.0, fala: false, senta: false, noite: false, seco: false, ne: false, ordem: 21, k: Maos { me: [0.267, 1.5, 0.1], tem_e: true, md: [-0.267, 1.5, 0.1], tem_d: true, pe: [0.29, 0.3, 0.0], pd: [-0.29, 0.3, 0.0], pes: true, fecha: 1.2, fora: 0.9, sobe: 0.24, gesto: 5, mx: -39.0, mz: -47.5 } },
+    Papel { x: 25.27, z: -32.17, yaw: 4.07, y: 48.53, assento: 0.0, grupo: 14, vez: 0.0, fala: true, senta: false, noite: false, seco: false, ne: false, ordem: 22 },
+    Papel { x: 24.88, z: -33.26, yaw: 6.06, y: 48.54, assento: 0.0, grupo: 14, vez: 0.33, fala: true, senta: false, noite: false, seco: false, ne: false, ordem: 23 },
+    Papel { x: 1.33, z: -75.86, yaw: 3.05, y: 48.68, assento: 0.455, grupo: 10, vez: 0.0, fala: true, senta: true, noite: true, seco: false, ne: false, ordem: 24 },
+    Papel { x: 24.26, z: -32.32, yaw: 8.37, y: 48.54, assento: 0.0, grupo: 14, vez: 0.67, fala: true, senta: false, noite: false, seco: false, ne: false, ordem: 25 },
+    Papel { x: 1.38, z: -76.87, yaw: 6.34, y: 48.68, assento: 0.455, grupo: 10, vez: 0.5, fala: true, senta: true, noite: true, seco: false, ne: false, ordem: 26 },
+    Papel { x: 15.91, z: -38.37, yaw: 3.22, y: 48.58, assento: 0.432, grupo: 15, vez: 0.0, fala: true, senta: true, noite: false, seco: false, ne: false, ordem: 27 },
+    Papel { x: 15.05, z: -38.39, yaw: 3.02, y: 48.58, assento: 0.432, grupo: 15, vez: 0.5, fala: true, senta: true, noite: false, seco: false, ne: false, ordem: 28 },
+    Papel { x: 8.44, z: -38.17, yaw: -3.09, y: 48.7, assento: 0.432, grupo: 16, vez: 0.0, fala: false, senta: true, noite: false, seco: false, ne: true, ordem: 29 },
+    Papel { x: -1.87, z: -73.77, yaw: 5.48, y: 48.61, assento: 0.0, grupo: 17, vez: 0.0, fala: true, senta: false, noite: false, seco: false, ne: false, ordem: 30 },
+    Papel { x: -2.57, z: -73.07, yaw: 8.59, y: 48.63, assento: 0.0, grupo: 17, vez: 0.5, fala: true, senta: false, noite: false, seco: false, ne: false, ordem: 31 },
+    Papel { x: 51.5, z: -16.92, yaw: -2.24, y: 48.28, assento: 0.432, grupo: 18, vez: 0.0, fala: true, senta: true, noite: false, seco: false, ne: false, ordem: 32 },
+    Papel { x: -3.14, z: -80.43, yaw: 0.45, y: 48.68, assento: 0.455, grupo: 8, vez: 0.0, fala: false, senta: true, noite: true, seco: false, ne: false, ordem: 33, k: Maos { me: [0.075, 0.83, 0.275], tem_e: true, md: [-0.055, 0.86, 0.29], tem_d: true, fecha: 0.85, cab: 0.3, incl: 0.1, fora: 0.6, fone: [0.012, 0.93, 0.335], gesto: 2 } },
+    Papel { x: 50.9, z: -16.3, yaw: -2.44, y: 48.28, assento: 0.432, grupo: 18, vez: 0.5, fala: true, senta: true, noite: false, seco: false, ne: false, ordem: 34 },
+    Papel { x: -14.34, z: -21.93, yaw: 0.03, y: 48.32, assento: 0.432, grupo: 19, vez: 0.0, fala: false, senta: true, noite: false, seco: false, ne: false, ordem: 35 },
+    Papel { x: -35.69, z: -68.93, yaw: 3.14, y: 0.0, assento: 0.0, grupo: 99, vez: 0.0, fala: true, senta: false, noite: true, seco: true, ne: false, ordem: 14 },
+    Papel { x: -35.15, z: -69.86, yaw: 5.24, y: 0.0, assento: 0.0, grupo: 99, vez: 0.33, fala: true, senta: false, noite: true, seco: true, ne: false, ordem: 14 },
+    Papel { x: -36.23, z: -69.85, yaw: 7.34, y: 0.0, assento: 0.0, grupo: 99, vez: 0.67, fala: true, senta: false, noite: true, seco: true, ne: false, ordem: 14 }
 ]
 
 /// Destinos de quem passeia na praça: lugar, vontade de ir e se é saída. O primeiro é a porta da igreja.
@@ -319,25 +324,4 @@ pub const TRILHA: [(f32, f32); 545] = [
     (45.0, -30.0), (31.0, -28.0), (49.0, -32.5), (35.5, -24.0), (24.5, -20.5), (19.5, -20.0), (14.0, -44.0), (25.5, -39.5),
     (26.5, -38.0), (31.0, -28.0), (14.0, -44.0), (25.5, -39.5), (26.5, -38.0), (27.5, -28.5), (19.5, -20.0), (23.5, -24.0),
     (19.5, -20.0)
-]
-
-/// Os lugares com nome no mapa: parques de world.json e os marcos de game/js/ui.js.
-pub const LUGARES: [(str, f32, f32); 17] = [
-    ("Associação Sugaosso", -2326.3, 4129.4),
-    ("Estádio Municipal Alberto Warmeling", -306.6, 1307.4),
-    ("Praça Encosta do Sol", -142.3, 1384.0),
-    ("Cemitério Municipal", 448.7, 55.1),
-    ("Praça Santos Junior", 256.7, 224.9),
-    ("Praça Daniel Bruning", 5.7, -5.6),
-    ("Praça Igreja Sagrada Família", -277.8, 323.8),
-    ("Praça Espaço da Família", -9.7, -282.3),
-    ("Apec", -158.6, -1676.8),
-    ("Estádio Municipal Reinaldão", -475.5, 161.9),
-    ("Associação Amigos Baschirotto", -637.1, 1635.7),
-    ("Associação Becker", -2724.6, 418.9),
-    ("Igreja Matriz São Ludgero", 13.6, -3.1),
-    ("Rua Coberta", -43.9, -60.8),
-    ("Pórtico", 2204.0, -928.0),
-    ("Morro da Cruz", -1087.0, 3953.8),
-    ("Museu da Colonização", -473.2, -317.3),
 ]

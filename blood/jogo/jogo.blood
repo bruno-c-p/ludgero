@@ -114,7 +114,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
         lamp_x: 1.0e9, lamp_z: 0.0, luzes: [], luzes_praca: [], tabela: Vec.filled(260, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), chao_n: [], chao_buf: placa.Gl.buffer(),
         chamadas: 0, tris: 0,
     }
-    for _ in 0..6u64 { j.modelos.push(Modelo.vazio()) }
+    for _ in 0..7u64 { j.modelos.push(Modelo.vazio()) }
     for _ in 0..VEICULOS {
         j.frota.push(Carro.vazio())
         j.de_perto.push(Carro.vazio())
@@ -134,6 +134,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
         j.pombos.liga()
         j.vacas.liga()
         placa.Pagina.pede(21, "beira.bin")
+        placa.Pagina.pede(24, "mesas.bin")
     }
     std.hot.box_new(move j)
 }
@@ -885,6 +886,10 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
         }
         23 => {
             j.vacas.le(aberto(d))
+            return
+        }
+        24 => {
+            poe_modelo(mut j, 6, aberto(d), 310)
             return
         }
         19 => j.p.t_ruido = j.piso.le(mut j.m, move d)

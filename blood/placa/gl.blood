@@ -46,6 +46,8 @@ pub extern service Gl {
     fn esquece_alvo() = "gl_esquece_alvo";
     fn copia_alvo(w: i32, h: i32, fundo: u32) = "gl_copia_alvo";
     fn sem_cor() = "gl_sem_cor";
+    /// O alvo aberto recebe as duas primeiras cores que o programa escreve.
+    fn duas_cores() = "gl_duas_cores";
 
     fn liga(x: u32) = "gl_liga";
     fn desliga(x: u32) = "gl_desliga";

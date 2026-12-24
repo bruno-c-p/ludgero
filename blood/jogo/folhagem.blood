@@ -11,7 +11,7 @@ vec3 chega(vec3 N){return vLA*(max(dot(N,vLD),0.)+.25*(1.-min(length(vLD),1.)));
 #else
 #define chega(N) vec3(0.)
 #endif
-float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+float ign(vec2 p){p+=uC[33].w*5.588238;return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 vec3 tinta(vec3 c,vec2 ip){float a=h2(ip),b=h2(ip+17.3);return c*mix(vec3(.86,.95,.86),vec3(1.20,1.06,.80),a)*(.78+.40*b);}
 float nitida(float a){return clamp((a-.5)/max(fwidth(a),.002)+.5,0.,1.);}
 vec3 cartao(vec3 P,vec2 u,vec3 t){vec3 a=dFdx(P),b=dFdy(P);vec2 du=dFdx(u),dv=dFdy(u);vec3 g=normalize(cross(a,b)+1e-9);if(dot(g,uCam-P)<0.)g=-g;vec3 T=a*dv.y-b*du.y,B=b*du.x-a*dv.x;float d=du.x*dv.y-dv.x*du.y;T=normalize(T*sign(d)+1e-9);B=normalize(B*sign(d)+1e-9);return normalize(T*t.x-B*t.y+g*t.z);}

@@ -48,6 +48,8 @@ pub struct Jogo {
     m: Mundo, ruas: Ruas, cid: Cidade, bosque: Bosque, alto_jeriva: f32
     mundo_json: Json, roads: Vec<u8>, surf: Vec<u8>, lista: Vec<u8>, mascara: Vec<u8>, altura_: Vec<u8>
     p: Pintor
+    /// só no computador: junta os quadros e fecha a imagem
+    junta: Vec<Junta>
     modelos: Vec<Modelo>, frota: Vec<Carro>, de_perto: Vec<Carro>, capacete: Peca, miudos: Carro, relogio: u32
     /// câmera na cabeça de quem dirige; para onde o carro apontava no quadro passado; cabeça empurrada pela força; ponteiros
     pub dentro: bool, olhava: f32, cabeca: [f32; 3], cabeca_v: [f32; 3], vf_antes: f32, pub ponteiros: [f32; 4], nave: (u32, u32), montes: (u32, u32), capim: Capim, pub beira: Beira, pub pombos: Pombos, pub turnos: Turnos, tem: Vec<bool>, gente: Gente, povo: Povo, corpo: Corpo, copias_gente: Vec<f32>, buf_gente: u32, lotes_gente: Vec<LoteGente>
@@ -90,7 +92,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
     let j = Jogo {
         m: Mundo.novo(), ruas: Ruas.vazia(), cid: Cidade.nova(), bosque: Bosque.novo(), alto_jeriva: 1.0,
         mundo_json: Json { texto: [], nos: [] }, roads: [], surf: [], lista: [], mascara: [], altura_: [],
-        p: Pintor.novo(), modelos: [], frota: [], de_perto: [], capacete: Peca.vazia(), miudos: Carro.vazio(), relogio: 0, dentro: false, olhava: 9.0, cabeca: [0.0f32; 3], cabeca_v: [0.0f32; 3], vf_antes: 0.0, ponteiros: [0.0f32; 4], nave: (0, 0), pol: Policia.nova(), sala: Sala.nova(), av: 6, drone: Drone {}, bateu_crime: -9.0, tem: Vec.filled(VEICULOS, false), gente: Gente.nova(), povo: Povo.novo(), corpo: Corpo {}, copias_gente: [], buf_gente: placa.Gl.buffer(), lotes_gente: [],
+        p: Pintor.novo(), junta: [], modelos: [], frota: [], de_perto: [], capacete: Peca.vazia(), miudos: Carro.vazio(), relogio: 0, dentro: false, olhava: 9.0, cabeca: [0.0f32; 3], cabeca_v: [0.0f32; 3], vf_antes: 0.0, ponteiros: [0.0f32; 4], nave: (0, 0), pol: Policia.nova(), sala: Sala.nova(), av: 6, drone: Drone {}, bateu_crime: -9.0, tem: Vec.filled(VEICULOS, false), gente: Gente.nova(), povo: Povo.novo(), corpo: Corpo {}, copias_gente: [], buf_gente: placa.Gl.buffer(), lotes_gente: [],
          fase: 0, abertos: 0, escala: 1.0, pronto: false, aquece: 6,
         chegadas: [], obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), montes: (0u32, 0u32), capim: Capim.novo(), beira: Beira.nova(), pombos: Pombos.novos(), turnos: Turnos.novo(), det: Detalhe.novo(), tons: Tons.novos(), noite: Noite.nova(), piso: Piso.novo(),
         e: Entrada { teclas: Vec.filled(TECLAS, false) }, quedas: Quedas.novas(), eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, dirige: .None, carona: .None, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
@@ -112,6 +114,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
     for (id, u) in ABERTURA { if id == MASCARA { placa.Pagina.pede_pontos(id, u) } else { placa.Pagina.pede(id, u) } }
     j.piso.liga()
     if !j.p.rapido {
+        j.junta.push(Junta.nova())
         j.capim.liga()
         j.beira.liga()
         j.pombos.liga()
@@ -1113,7 +1116,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     if hip(x - j.lamp_x - 128.0, z - j.lamp_z - 128.0) > 28.0 { acende(mut j, x, z) }
     let lw = std.num.max(2, (w.to_f32() * j.escala + 0.5).to_i32())
     let lh = std.num.max(2, (h.to_f32() * j.escala + 0.5).to_i32())
-    j.p.tamanho(lw, lh)
+    if j.p.rapido { j.p.tamanho(lw, lh) }
     let na_hora = j.vira_turno(Ceu.as(j.hora, j.tempo_.chuva).noite > 0.02, j.aquece > 0)
     desenha(mut j, lw, lh, w, h)
     if j.aquece > 1 || (j.aquece == 1 && na_hora) {

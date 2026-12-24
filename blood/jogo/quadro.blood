@@ -85,12 +85,30 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     let df = f[0] * x + f[1] * y + f[2] * z
     let a = (longe + perto) / (longe - perto)
     let b = 2.0 * longe * perto / (longe - perto)
+    // o deslocamento da junção entra depois, então os planos e os sorteios de quem aparece não tremem
     let vp: [f32; 16] = [
         r[0] / ta, u[0] / tg, a * f[0], f[0], r[1] / ta, u[1] / tg, a * f[1], f[1], r[2] / ta, u[2] / tg, a * f[2], f[2],
         0.0f32 - dr / ta, 0.0f32 - du / tg, 0.0f32 - a * df - b, 0.0f32 - df,
     ]
     let pl = planos_de(vp)
     j.planos = pl
+    let junta = !j.p.rapido
+    let des: (f32, f32, f32, f32) = (0.0, 0.0, 0.0, 1.0)
+    if junta {
+        j.junta[0].tamanho(w, h, tw, th)
+        let v0 = vp
+        v0[12] = 0.0
+        v0[13] = 0.0
+        v0[14] = 0.0f32 - b
+        v0[15] = 0.0
+        j.junta_antes(v0, f, [r[0] * ta, r[1] * ta, r[2] * ta], [u[0] * tg, u[1] * tg, u[2] * tg])
+        let q = j.junta[0]
+        des = (q.jx, q.jy, q.quadro_(), q.nitidez())
+        for k in 0..4u64 {
+            vp[k * 4] += des.0 * 2.0 * vp[k * 4 + 3]
+            vp[k * 4 + 1] += des.1 * 2.0 * vp[k * 4 + 3]
+        }
+    }
     j.grava(0, x, y, z, j.tempo)
     j.grava(1, c.sol[0], c.sol[1], c.sol[2], c.noite)
     j.tinta(2, c.cor, 1.0)
@@ -100,18 +118,18 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     for k in 0..16u64 { j.tabela[24 + k] = vp[k] }
     j.grava(23, j.lamp_x, j.lamp_z, 1.0 / 256.0, (cor_do_sinal(0, j.sinal) + cor_do_sinal(1, j.sinal) * 3).to_f32())
     let aceso = j.farol != (c.noite > 0.35)
-    j.grava(26, r[0] * ta, r[1] * ta, r[2] * ta, 0.0)
-    j.grava(27, u[0] * tg, u[1] * tg, u[2] * tg, 0.0)
+    j.grava(26, r[0] * ta, r[1] * ta, r[2] * ta, des.0)
+    j.grava(27, u[0] * tg, u[1] * tg, u[2] * tg, des.1)
     j.grava(28, f[0], f[1], f[2], perto)
     j.grava(29, c.a.gu, c.a.gv, c.b.gu, c.b.gv)
     j.tinta(30, c.a.limpo, c.mistura_)
     j.tinta(31, c.a.nuvem, c.nublado)
     j.tinta(32, c.b.limpo, 0.0)
     let raio = j.tempo_.raio * (j.efeitos.sorte() * 0.5 + 0.5)
-    j.tinta(33, c.b.nuvem, 0.0)
+    j.tinta(33, c.b.nuvem, des.2)
     j.grava(34, c.luz[0], c.luz[1], c.luz[2], c.disco)
-    j.tinta(35, Cor { r: 0.046, g: 0.034, b: 0.024 }.vezes(c.noite), 0.0)
-    j.grava(36, c.lua[0], c.lua[1], c.lua[2], 0.0)
+    j.tinta(35, Cor { r: 0.046, g: 0.034, b: 0.024 }.vezes(c.noite), des.3)
+    j.grava(36, c.lua[0], c.lua[1], c.lua[2], std.f32.log2(des.3))
     j.tinta(38, c.chao, 0.0)
     j.noite.acostuma(x, y, z, c.noite, limita(j.tempo - j.posou, 0.0, 0.1))
     j.anoitece(pl, x, y, z, c.noite, aceso)
@@ -145,7 +163,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     separa_pombos(mut j, x, y, z, c.noite)
     sombras(mut j, c, x, y, z, f)
     // cena
-    placa.Gl.liga_alvo(placa.ALVO, j.p.a_ms)
+    placa.Gl.liga_alvo(placa.ALVO, if junta { j.junta[0].a_cena } else { j.p.a_ms })
     placa.Gl.janela(0, 0, w, h)
     placa.Gl.limpa(0x4100)
     placa.Gl.liga(placa.PROFUNDIDADE)
@@ -188,7 +206,9 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     terreno(mut j, pl, x, z)
     placa.Gl.liga(placa.MISTURA)
     placa.Gl.mistura(0x0302, 0x0303)
+    j.tabela[38 * 4 + 3] = 1.0
     pisos(mut j, pl, x, z, COURO_RIO, COUROS)
+    j.tabela[38 * 4 + 3] = 0.0
     placa.Gl.desliga(placa.MISTURA)
     capim(mut j, pl, x, z)
     beira(mut j, x, z)
@@ -207,6 +227,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     placa.Gl.liga(placa.MISTURA)
     placa.Gl.mistura(0x0302, 0x0303)
     placa.Gl.liga_tex(12, placa.T2, j.p.placas[0])
+    j.tabela[38 * 4 + 3] = 1.0
     j.manda(j.p.cidade)
     detalhe(mut j, pl, x, z, NAO)
     carros(mut j, pl, x, z, aceso, true)
@@ -214,7 +235,11 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     j.pinta_efeitos(tg, h.to_f32())
     placa.Gl.desliga(placa.MISTURA)
     placa.Gl.escreve_z(1)
-    j.p.fecha(j.tabela, j.tempo_.molhado, tw, th)
+    if junta {
+        let v = j.pol.vida
+        let dor = std.f32.max(j.pol.dor * 0.7, if v < 25.0 { 0.35f32 + 0.15 * std.f32.sin(j.tempo * 5.0) } else { 0.0f32 })
+        j.junta[0].fecha(j.tabela, j.p.nada, j.p.t_sombra, j.em() != .None, [dor, if j.pol.fim > 0.0 { 1.0 } else { 0.0 }])
+    } else { j.p.fecha(j.tabela, tw, th) }
     j.carta_na_tela(tw, th)
 }
 

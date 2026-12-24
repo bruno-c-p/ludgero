@@ -67,7 +67,9 @@ vec3 luz(vec3 P,vec3 N,vec3 alb,float R,float M,float ao){
 #endif
   c+=min(B0,vec3(5.))*F0+min(B1,vec3(5.))+dif/PI*(E-(E-Ef)*F0-Ef);}
  return c;}
-vec3 nevoa(vec3 c,vec3 P){vec3 v=P-uCam;float d=length(v);v/=d;float h=max(uCam.y,P.y)-45.;float f=1.-exp(-d*uFogD-d*uMist*exp(-max(h,0.)*.02));float s=max(dot(v,uSun),0.);s*=s;s*=s;return mix(c,mix(uFog,uFogSun,s*.75),clamp(f,0.,1.));}
+// névoa: camada geral de 240 m e bruma rasa de fundo de vale; o azul some antes do vermelho, e é isso que separa um morro do outro
+float camada(float y0,float dy,float L,float h){float a=dy*L/h;return exp(-max(y0,-60.)/h)*L*(abs(a)>1e-3?(1.-exp(-a))/a:1.);}
+vec3 nevoa(vec3 c,vec3 P){vec3 d=P-uCam;float L=length(d);vec3 r=d/max(L,1e-3);float y0=uCam.y-25.,od=uFogD*camada(y0,r.y,L,240.)+uMist*camada(y0,r.y,max(L-60.,0.),38.);vec3 x=exp(-od*vec3(.74,1.,1.42));float s=max(dot(r,uSun),0.);s*=s;s*=s;return c*x+mix(uFog,uFogSun,s*.75)*(1.-x);}
 ";
 
 /// Materiais escaneados do jogo: cor e aspereza numa pilha, relevo e oclusão na outra.
@@ -95,7 +97,7 @@ void main(){vP=aP;vN=aN;vT=aT;vC=vec4(aC.rgb*aC.rgb,1.);vS=aC.a*255.;vU=aT>50.5&
  float s=sin(aG.x),c=cos(aG.x);vec3 q=aP*aI.w;if(aT>57.5&&aT<58.5)q.xz+=vec2(sin(uTime*1.9+aI.x*.8),cos(uTime*1.6+aI.z*.7))*q.y*q.y*.1;vP=vec3(c*q.x+s*q.z,q.y,c*q.z-s*q.x)+aI.xyz;vN=vec3(c*aN.x+s*aN.z,aN.y,c*aN.z-s*aN.x);vS=mod(vS+aG.w*250.,250.);
 #endif
  if(aT>58.5&&aT<59.5){vec3 v=normalize(vP-uCam);vP+=normalize(cross(aN,v))*(vS>99.?1.:-1.)*max(aU.x*1e-4,distance(vP,uCam)*.0006);vN=normalize(vec3(0.,1.,0.)-v*.3);}
- vec3 p=vP;float d=distance(vP,uCam);if(aT>39.5&&aT<48.5||aT>65.5)p.y+=max(0.,d-50.)*(aT>65.5?.0044:aT>45.5&&aT<46.5?.0042:.0035);gl_Position=VP()*vec4(p,1.);}
+ vec3 p=vP;float d=distance(vP,uCam);if(aT>39.5&&aT<43.5||aT>44.5&&aT<48.5||aT>65.5)p.y+=max(0.,d-50.)*(aT>65.5?.0044:aT>45.5&&aT<46.5?.0042:.0035);gl_Position=VP()*vec4(p,1.);}
 ";
 
 pub const FS_CIDADE: str = r"
@@ -138,7 +140,7 @@ void main(){
  else if(T==59){c=vec3(.012);R=.7;}
  else if(T>=60&&T<=65){int g=(T-60)/3,k=(T-60)%3;int a=int(uC[23].w+.5);if((g==0?a%3:a/3)!=k)discard;c=vec3(0.);E+=k==0?vec3(.15,3.2,1.1):k==1?vec3(3.6,1.7,.12):vec3(4.,.22,.12);}
  else if(T==50){E+=vec3(1.,.74,.45)*uNight*9.;}
- else if(T==44){float k=n2.r*.5+nz.r*.5;c*=.65+.7*k;R=1.;}
+ else if(T==44){c*=.7+.6*texture(uRuido,vP.xz*.0011).r+.35*(texture(uRuido,vP.xz*.006).b-.5);R=1.;}
  else if(T==12){mu=abs(N.y)>.7?vP.xz:mu;le(9,mu);d=(mB.xy*2.-1.)*.8;c*=rel(9)*(.80+.3*nz.r);R=.9;}
  else if(T==13){le(11,F.yx);mu=F.yx;vec3 k=rel(11);c*=k*k*.95;d=mB.xy*2.-1.;R=mix(.35,.8,mA.a);}
  else if(T==20){c=mix(vec3(.75,.72,.66),vec3(h1(sd+floor(F.y*25.6)),.25,.2+.5*h1(sd*3.+floor(F.y*25.6))),.55);R=.4;E+=c*uNight*.5;}

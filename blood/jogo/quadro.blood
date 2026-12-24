@@ -451,9 +451,9 @@ priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) needs { plac
 
 /// Os morros em volta do mapa e o que fica de pé na rua.
 priv fn ruas_de_pe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
-    if j.longe.vao != 0 {
-        placa.Gl.liga_vao(j.longe.vao)
-        j.tri(j.longe.fatias.ini[COMUM], 0, 1)
+    if j.montes.0 != 0 {
+        placa.Gl.liga_vao(j.montes.0)
+        j.tri(j.montes.1, 0, 1)
     }
     for i in 0..j.ruas3d.len() {
         let q = j.ruas3d[i]

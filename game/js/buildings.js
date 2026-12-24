@@ -52,17 +52,18 @@ ${REFLEXO}
 vec3 bump(vec3 n,float h,float s){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec3 r1=cross(dy,n),r2=cross(n,dx);float d=dot(dx,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2)*s;return normalize(abs(d)*n-g);}
 `;
 const FC = `
-float T=floor(vP.x+.5),sd=vP.y,WW=vP.z,HH=vP.w; vec3 c=diffuseColor.rgb; float fw=max(fwidth(vF.x),fwidth(vF.y)); vec4 nz=texture2D(uNoise,vec2(vWP.x+vWP.z,vWP.y)*.07+sd),nz2=texture2D(uNoise,vec2(vWP.x-vWP.z,vWP.y)*.35+sd*.3);
+float T=floor(vP.x+.5),sd=vP.y,WW=vP.z,HH=vP.w; vec3 c=diffuseColor.rgb; float fw=max(fwidth(vF.x),fwidth(vF.y));
 vec3 fN_; float bh=0.,bs=0.,cdv=length(vViewPosition);
 { vec3 fN=normalize(inverseTransformDirection(normalize(vNormal),viewMatrix)),fT=normalize(cross(vec3(0.,1.,0.),fN)+vec3(1e-5)),vd=normalize(vWP-cameraPosition); fN_=fN; rd=vec3(dot(vd,fT),vd.y,-dot(vd,fN)); sd3=vec3(dot(uSun,fT),uSun.y,dot(uSun,fN)); }
+bool chata=abs(fN_.y)>.7; vec4 nz=texture2D(uNoise,(chata?vWP.xz:vec2(vWP.x+vWP.z,vWP.y))*.07+sd),nz2=texture2D(uNoise,(chata?vWP.zx:vec2(vWP.x-vWP.z,vWP.y))*.35+sd*.3); // chata: telhado, laje e piso leem a mancha de cima
 if(!gl_FrontFacing){ T=99.; c=vec3(.030,.029,.027); } // avesso de parede: a câmera que encosta vê escuro, não o vazio
 if(T<9.){
   // reboco: massa escaneada com a cor da casa por cima, manchas de umidade, escorrido de chuva e respingo de barro no pé
-  if(T!=2.){ vec2 wu=vec2(vF.x+sd*3.7,-vF.y); float liso=step(.5,h1(sd*1.3)); int l=T==6.?13:T==5.?14:T==3.?22:liso>.5?27:11; if(T==5.||T==6.||T==3.) esc(l,wu); else escR(l,wu); vec3 k=rel(l); mU=wu; mV=(mB.xy*2.-1.)*(T==5.||T==6.?2.:1.6); mO=mix(1.,mB.b,.85); gR=mix(.82,1.,mA.a);
+  if(T!=2.){ vec2 wu=vec2(vF.x+sd*3.7,-vF.y); bool casa=T==4.&&WW<0.; /* sujeira.js: a casa inteira tem um acabamento e uma idade só */ float ac=h1(sd*1.3),liso=step(casa?.40:.5,ac); int l=T==6.?13:T==5.?14:T==3.?22:liso>.5?27:11; if(T==5.||T==6.||T==3.) esc(l,wu); else escR(l,wu); vec3 k=rel(l); mU=wu; mV=(mB.xy*2.-1.)*(T==5.||T==6.?2.:casa?(liso>.5?.55+.9*ac:.75+2.4*ac):1.6); mO=mix(1.,mB.b,.85); gR=mix(.82,1.,mA.a);
     if(T==6.) c*=mix(vec3(dot(k,vec3(.33))),k,.35); else if(T==5.) c=mA.rgb*diffuseColor.rgb*1.9; else if(T==3.) c*=mix(vec3(1.),k,.25); else c*=mix(vec3(1.),k,.8);
-    if(T!=3.){ float gasto=T<8.&&T>3.?1.:mix(.12,1.,pow(h1(sd*2.7+.3),1.6)); /* umas pintadas agora, outras há dez anos */ float al=min(HH,60.); vec2 um=wu*MS[12]*.8+.3,ux=dFdx(um),uy=dFdy(um); float hu=smoothstep(.38,.66,nz.r*.55+nz2.r*.3+.28*smoothstep(1.4,0.,vF.y)); if(hu>0.) c*=mix(vec3(1.),textureGrad(uPm,vec3(um,12.),ux,uy).rgb/MC[12],hu*(T==6.?.35:.55)*gasto);
-      float es=1.-texture(uPm,vec3(vec2(wu.x,(al-vF.y))*MS[29]*vec2(.8,.2),29.)).g; float tp=smoothstep(3.2,.2,al-vF.y)*step(0.,al-vF.y)*step(2.5,al); c*=1.-max(gasto,.3)*min(.58,es*1.4)*max(tp,.26)*(.55+.9*nz.g)*step(T,8.)*vec3(.92,1.,1.12);
-      float pe=smoothstep(.62+.4*nz2.r,0.,vF.y); if(T==1.||T==8.||T==6.||T==4.) c=mix(c,c*vec3(.52,.45,.37),pe*pe*(T==4.?.5:.85)*step(HH,60.));
+    if(T!=3.){ float gasto=T<8.&&T>3.&&!casa?1.:mix(.12,1.,pow(h1(sd*2.7+.3),casa?2.2:1.6)); /* umas pintadas agora, outras há dez anos */ float al=WW<-1.5&&casa?60.:min(HH,60.); vec2 um=wu*MS[12]*.8+.3,ux=dFdx(um),uy=dFdy(um); float hu=smoothstep(.38,.66,nz.r*.55+nz2.r*.3+.28*smoothstep(1.4,0.,vF.y)); if(hu>0.) c*=mix(vec3(1.),textureGrad(uPm,vec3(um,12.),ux,uy).rgb/MC[12],hu*(T==6.?.35:.55)*gasto);
+      float es=1.-texture(uPm,vec3(vec2(wu.x,(al-vF.y))*MS[29]*vec2(.8,.2),29.)).g; float tp=casa?smoothstep(min(2.6,al*.9),.0,al-vF.y)*step(0.,al-vF.y)*.8:smoothstep(3.2,.2,al-vF.y)*step(0.,al-vF.y)*step(2.5,al); c*=1.-max(gasto,.3)*min(.58,es*1.4)*max(tp,.26)*(.55+.9*nz.g)*step(T,8.)*vec3(.92,1.,1.12);
+      if(casa&&WW<-1.5){ /* embaixo do peitoril: a água desce pelas duas pontas da pedra e, mais fraca, pelo meio */ float d=(HH-vF.y)/(-2.-WW),x=vColor.a,q=min(x,1.-x),k=smoothstep(1.,.0,d)*smoothstep(0.,.05,q); float p=smoothstep(.10,.0,abs(q-.085-.03*nz2.a))*smoothstep(.35+.65*(x<.5?nz.r:nz.a),.0,d); c*=1.-(.45+.55*gasto)*min(.62,k*(es*1.5+.12)+p*(.22+.55*nz2.g))*vec3(.92,1.,1.10); }
       if(T==7.){ vec4 g1=texture2D(uNoise,wu*vec2(.31,.42)),g2=texture2D(uNoise,wu*1.7); c*=1.-.50*smoothstep(.40,.72,g1.r*.85+g2.g*.15)*smoothstep(2.4,.0,min(vF.y,al-vF.y))-.12*g1.b; float dc=smoothstep(.60,.62,g1.g*.45+g2.r*.55+.20*smoothstep(1.35,.25,vF.y)-.20)*step(.02,vF.y); esc(15,wu); c=mix(c,vec3(.36,.345,.32)*rel(15),dc); bh=-dc*.004; bs=1.; } } }
   if(T==1.||T==8.){ int S=int(mod(vP.y,4096.)+.5),MK=int(vP.y/4096.),SBd=S/16; sd=float(SBd)*.39; if(hi(SBd,12)<.14) c=mix(c*vec3(.62,.59,.56),c,aa(.8-vF.y,fw)); float n=max(1.,floor(WW/3.1)),cw=WW/n,fl=floor(vF.y/2.95),ci=min(floor(vF.x/cw),n-1.); float fm=floor(HH/2.95+.15); vec2 p=vec2(vF.x-(ci+.5)*cw,vF.y-fl*2.95-1.55); int id=S*131+int(ci)*17+int(fl)*1009; float s=hi(id,2)*97.; float tp=hi(SBd,9); vec3 cw0=c;
     if(WW>2.2&&fl<fm&&fl>=0.&&!(fl<.5&&ci<11.&&((MK>>int(ci))&1)==1)){ if(T==8.&&fl>.5&&(n<2.||(int(ci)+S)%2==0)){ p.y=vF.y-fl*2.95-1.09; win(p,vec2(min(cw*.4,1.05),1.07),s,fw,c,tp,0.); } else { float k=hi(id,1); vec2 b=vec2(min(cw*.4,.62+.4*hi(SBd,4)),.6); if(k>.86) b=vec2(.35,.3),p.y-=.28; if(k>.1||n<2.) win(p,b,s,fw,c,tp,step(hi(id,3),.2)); } }
@@ -82,7 +83,8 @@ else if(T==12.&&fN_.y>.7&&c.b<.695*c.g&&c.b>.28*c.g&&c.r<1.7*c.g){ // chão de t
   if(m>.01){ escR(23,mU); gc=mA.rgb*mix(.45,1.,mB.b)*vec3(.80,.86,.46)*(.62+.5*nz.r); gc=mix(gc,gc*vec3(1.55,1.15,.80),smoothstep(.44,.66,g3.r*.55+g1.r*.5)*.8); gc=mix(vec3(dot(gc,vec3(.35,.5,.15))),gc,.78); gb=mB; m=smoothstep(.12,.88,m+(gb.a-.5)*.7*step(m,.99)); }
   if(m<.99){ escR(24,mU); te*=mix(vec3(1.),rel(24),.42)*mix(.75,1.,mB.b)*mix(vec3(1.),vec3(.80,.78,.76),smoothstep(.50,.70,g3.g*.6+nz2.g*.4)); }
   c=mix(te,gc,m); mB=mix(mB,gb,m); mV=(mB.xy*2.-1.)*1.3; gR=.96; }
-else if(T==12.){ mU=abs(fN_.y)>.7?vWP.xz:vec2(vF.x,-vF.y); escR(15,mU); mV=(mB.xy*2.-1.)*1.2; c*=rel(15)*(.84+.22*nz.r); vec4 mm=texture(uPm,vec3(mU*MS[12]*.7,12.)); c*=mix(vec3(1.),mm.rgb/MC[12],.6*smoothstep(.35,.7,nz2.r)); gR=mix(.75,1.,mA.a); }
+else if(T==12.){ mU=abs(fN_.y)>.7?vWP.xz:vec2(vF.x,-vF.y); escR(15,mU); mV=(mB.xy*2.-1.)*1.2; c*=rel(15)*(.84+.22*nz.r); vec4 mm=texture(uPm,vec3(mU*MS[12]*.7,12.)); c*=mix(vec3(1.),mm.rgb/MC[12],.6*smoothstep(.35,.7,nz2.r)); gR=mix(.75,1.,mA.a);
+  if(chata&&vColor.a>.19){ /* laje e platibanda: poça que secou e deixou a borda, limo nos cantos baixos, remendo */ float p=nz.r*.62+nz2.r*.26+nz2.a*.12; c*=mix(vec3(1.12,1.10,1.06),vec3(.60,.60,.57),smoothstep(.40,.62,p)); c*=1.-.30*smoothstep(.030,.0,abs(p-.50)); c=mix(c,vec3(.085,.09,.07)*(.6+.8*mA.g),smoothstep(.60,.74,nz.g*.6+nz2.g*.3+p*.16)*.75); } }
 else if(T==13.){ mU=vF.yx; esc(21,mU); vec3 k=rel(21); mV=(mB.xy*2.-1.)*1.; mO=mix(1.,mB.b,.8); c*=k*k*.95; gR=mix(.35,.8,mA.a); }
 #ifndef LISO
 else if(T==14.){ float ce_; vec3 rf_=rua(vWP,reflect(normalize(vWP-cameraPosition),fN_),ce_); gM=.75; gR=.05; gEm+=rf_*.10*(1.-ce_); c*=.5*(.25+.75*ce_); gEm+=uNight*vec3(1.,.75,.45)*.12*step(sd,.5); }
@@ -132,6 +134,8 @@ else if(T==36.){ gR=.3; gEm+=c*uNight*1.5; } // letra acesa
 else if(T==37.){ mU=vec2(vF.x,-vF.y); esc(18,mU); c=c*mix(vec3(1.),rel(18),.7)*(.93+.12*nz2.r); gR=.16; } // granito polido
 #endif
 else if(T==31.){ vec2 q=vec2(vF.x/1.25,vF.y/1.2),f=abs(fract(q)-.5)*vec2(1.25,1.2); float j=smoothstep(.003,max(.012,fw*2.),min(.625-f.x,.6-f.y)); c*=mix(mix(.45,.8,smoothstep(.006,.05,fw)),1.,j)*(.94+.1*nz.r); bh=j*.006; bs=smoothstep(.012,.004,fw); gR=.3; gM=.3; }
+if(vColor.a<.16&&!chata&&!(T==4.&&WW<-1.5)){ // o pé de qualquer parede, muro e poste: sombra do canto, barro que respinga da chuva e limo no lado que não pega sol. Altura de verdade, de sujeira.js
+  float h=vColor.a*25.5-2.55-.10,b=smoothstep(.52,.0,h-(nz2.g-.5)*.34-(nz.r-.5)*.3); c=mix(c,c*vec3(.50,.43,.34),b*b*.85); c=mix(c,vec3(.045,.055,.028)+c*.28,smoothstep(.30,-.02,h-(nz.g-.55)*.5-(nz2.a-.5)*.3)*smoothstep(-.35,.7,fN_.z)*.62); c*=mix(.55,1.,smoothstep(-.03,.16,h)); }
 diffuseColor.rgb=c*mO;`;
 export function bmat() {
   const sign = F.atlas(); sign.userData.inteira = 1; W.signTex = sign;
@@ -256,7 +260,7 @@ function muroFrente({ r, G, e, L, o, col, porta, gar, perto, num, corG, hz, base
 // prédios do centro conferidos nas imagens de rua: posição, tipo, andares, cor
 const REAL = [[-11.2, -161.3, 0, 4, 0xdfe3e6], [-112, -57.9, 3, 2, 0xd2dbe0], [88.2, -117.4, 0, 1, 0xf1ece0]];
 export function buildCity(scene, step) {
-  const tiles = new Map(), geo = (x, z) => { const k = Math.floor((x - W.X0) / 256) + ',' + Math.floor((z - W.Z0) / 256); return tiles.get(k) || tiles.set(k, new GeoG()).get(k); }; W.geo = geo; const perto = PERTO = new F.Perto(), muros = []; W.perto = perto; scene.add(perto);
+  const tiles = new Map(), geo = (x, z) => { const k = Math.floor((x - W.X0) / 256) + ',' + Math.floor((z - W.Z0) / 256); return tiles.get(k) || tiles.set(k, Object.assign(new GeoG(), { chao: H })).get(k); }; W.geo = geo; const perto = PERTO = new F.Perto(), muros = []; W.perto = perto; scene.add(perto);
   const main = new Set(); for (const r of W.roads) if (r.u && (/primary|secondary|tertiary/.test(r.c) || /Avenida/.test(r.n))) for (let d = 0; d < r.len; d += 8) { const [x, z] = along(r, d); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) main.add((Math.floor(x / 14) + i) + ',' + (Math.floor(z / 14) + j)); }
   const D = W.d.bld; W.houses = []; W.verde = [];
   D.forEach((o, bi) => {

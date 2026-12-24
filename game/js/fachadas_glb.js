@@ -30,8 +30,9 @@ else if(K==11){ gE=c*uNight*7.; }
 else if(K==12){ gM=.35; gR=.07; }
 else if(K==16){ esc(14,mU); c*=mix(vec3(dot(rel(14),vec3(.33))),rel(14),.6)*(.9+.2*nz.r); mV=(mB.xy*2.-1.)*1.3; mo=mix(1.,mB.b,.85); gR=.88; }
 else if(K==15){ escR(27,mU); c*=mix(vec3(1.),rel(27),.75)*(.95+.09*nz.r); mV=(mB.xy*2.-1.)*1.1; mo=mix(1.,mB.b,.8); gR=mix(.8,1.,mA.a);
-  float n=texture2D(uNoise,vF*vec2(.31,.43)).r*.55+texture2D(uNoise,vF*1.7+.3).g*.3+texture2D(uNoise,vF*6.1).b*.15,q=n+lm.b*.26-.735,e=smoothstep(0.,.018,q); /* tinta que solta e mostra o cimento */
-  c=mix(c*(1.+.10*smoothstep(-.03,0.,q)*(1.-e)),vec3(.36,.345,.32)*(.75+.5*nz2.r),e*.9); mV+=vec2(dFdx(e),-dFdy(e))*-.8; gR=mix(gR,1.,e); }
+  /* tinta que solta em placas: a mancha grande, a beira picada e onde ela pode nascer têm passos que não casam, então a parede comprida não se repete. Perto do chão, onde a umidade sobe, solta mais. Primeiro aparece a demão velha, depois o cimento */
+  vec4 g1=texture2D(uNoise,vec2(vF.x*.8+vF.y*.6,vF.y*.8-vF.x*.6)*.13+.37),g2=texture2D(uNoise,vec2(vF.x*.28-vF.y*.96,vF.x*.96+vF.y*.28)*.71); float q=g1.r*.55+g2.r*.30+g2.a*.15+lm.b*.17+(nz.r-.5)*.35-.735,e=smoothstep(0.,.012,q),v=smoothstep(-.045,-.033,q);
+  c*=mix(vec3(1.),vec3(.90,.86,.77)*(.94+.12*g2.a),v); c=mix(c*(1.+.10*smoothstep(-.012,0.,q)*(1.-e)),vec3(.36,.345,.32)*(.70+.42*nz2.r+.25*g2.r)*mix(vec3(1.),rel(27),.9),e*.94); mV*=1.+e; mV+=vec2(dFdx(e+v*.5),-dFdy(e+v*.5))*-.8; gR=mix(gR,1.,e); }
 else gR=.85;
 { float es=1.-texture(uPm,vec3(vec2(mU.x*.83,mU.y*.17)/(K==2?.5435:1.)*.6,29.)).g,s=clamp(lm.g*(.42+2.6*es+.35*nz2.g),0.,1.); c*=mix(vec3(1.),vec3(.40,.385,.35),s*.6);
   float d=smoothstep(.10,.95,lm.b*.85+(nz2.r-.5)*.4*step(.02,lm.b)); c=mix(c,c*(K==2?vec3(.42,.46,.36):vec3(.27,.26,.215)),d*(K==2?.7:.85)); gR=mix(gR,.95,max(s,d)*(K==4?.6:.9)); }

@@ -49,7 +49,7 @@ export function pontos() {
   // na vista inicial
   roda(1, ...Lc(-6.4, 28.5), 3); banco(1.2, 35.6, -1.6, [D, D]); roda(1.5, ...Lc(4.4, 24.5), 2); banco(2.2, 21.6, -33, [D, D]); banco(2.6, 10.2, -23, ['fone']);
   // letreiro: um fotografa, outro posa
-  { gr++; const a = Lc(.6, 50.3), b = Lc(1.5, 47.5), c = Lc(2.15, 47.35), y = ch(...a); add(2.4, ...a, 'idle', para(a, [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2]), { sy: y, foto: 1, ik: { mL: [.085, 1.475, .37], mR: [-.085, 1.475, .37], fecha: .75, fora: .75, cab: -.02 } }); add(2.5, ...b, 'idle', para(b, a), { sy: ch(...b), posa: 1 }); add(5.6, ...c, 'idle', para(c, a), { sy: ch(...c), posa: 1 }); }
+  { gr++; const a = Lc(.6, 50.3), b = Lc(1.5, 47.5), c = Lc(2.15, 47.35), y = ch(...a); add(2.4, ...a, 'idle', para(a, [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2]), { sy: y, foto: 1, ik: { mL: [.085, 1.475, .37], mR: [-.085, 1.475, .37], foto: 1, fora: .75, cab: -.02 } }); add(2.5, ...b, 'idle', para(b, a), { sy: ch(...b), posa: 1 }); add(5.6, ...c, 'idle', para(c, a), { sy: ch(...c), posa: 1 }); }
   // quiosque: quem atende e quem espera no balcão
   { gr++; const x = -9.7, z = -78.6, y = H(x, z) + altura(x, z), at = (r, a) => [x + C(a) * r, z + S(a) * r]; const a = at(1.72, .1), b = at(2.86, -.12), c = at(2.98, .46); add(2.1, ...a, 'chat', Math.PI / 2 - .1, { sy: y + .10, vez: 0, noite: 1, ik: { mL: [.27, .985, .36], mR: [-.25, .985, .34], fecha: .1, incl: .10, fora: .9 } }); const yb = ch(...b), yc = ch(...c), h = y + 1.075; add(2.3, ...b, 'chat', -Math.PI / 2 - .12, { sy: yb, vez: .5, noite: 1, ik: { mR: [-.16, h - yb, .40], incl: .09, fora: .8, fecha: .15 } }); add(5.2, ...c, 'chat', -Math.PI / 2 - .5, { sy: yc, vez: .25, noite: 1 }); }
   // mesas do deque: a cadeira da mesa escaneada tem o assento a 0,45 m

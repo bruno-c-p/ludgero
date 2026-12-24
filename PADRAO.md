@@ -58,6 +58,9 @@ No gerador (`pipeline/frota/assa.js`, tabela `T`) escolha pelo nome, sem inventa
 - `rodaLiga`: roda de liga clara. `rodaEscura` ou `liga`: roda escura. `aluminio`, `motor`, `raio` e `bengala`: peças de moto. `roda`: aro de aço pintado. Nunca `cromo` nem branco em roda de liga.
 - `vidro`, `vidroF`, `vidroG`: janelas, do mais claro ao mais escuro. `lente` e `lenteG`: farol. `refletor` atrás da lente. `vermelho`, `ambar`, `re`: lanternas.
 - `borracha`, `plastico`, `preto`, `grade`, `pneu`: foscos, sem verniz.
+- Tipo 22: madeira envernizada, para aplique de painel (exemplo em `fusca_dentro.js`).
+
+O quarto byte da cor de cada vértice guarda a oclusão: quanto do céu aquele canto enxerga (no vidro ele é a opacidade). `npm run assa` calcula sozinho; para refazer só isso em carro pronto, `node pipeline/frota/oclusao.mjs nome`. O pneu fica pelo menos 1 cm para dentro do arco: ajuste `EIXO.xd` e `EIXO.xt` em `nome_forma.js` e repita o valor em `ficha.eixo`, que só serve ao desenho.
 
 Para conferir, fotografe dentro do jogo, numa rua: num fundo vazio o cromado não tem o que refletir e sai branco.
 

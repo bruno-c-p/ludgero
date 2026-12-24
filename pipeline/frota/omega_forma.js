@@ -1,7 +1,7 @@
 // Chevrolet Omega CD sedã quatro portas (1993 a 1998): a pele. Medidas reais: 4,74 x 1,76 x 1,42 m, entre-eixos 2,730 m. As curvas saíram de quatro fotos resolvidas juntas (câmera, pontos e contorno), com erro médio de 6 mm.
 import { cria } from './serie_forma.js';
 import { suave, mix } from './geo.js';
-export const EIXO = { zd: 1.364, zt: -1.366, r: .312, xd: .725, xt: .730 };
+export const EIXO = { zd: 1.364, zt: -1.366, r: .312, xd: .725, xt: .715 };
 export const ARCO = { d: { z: 1.360, y: .315, r: .350 }, t: { z: -1.362, y: .315, r: .345 } };
 export const PAR = { volumes: 3, cintura: 0.96, arcos: [ARCO.d, ARCO.t],
   W: [[0.2, 0.801], [0.35, 0.838], [0.5, 0.861], [0.65, 0.862], [0.78, 0.850], [0.9, 0.822], [1, 0.777], [1.12, 0.715], [1.24, 0.651], [1.36, 0.576]],

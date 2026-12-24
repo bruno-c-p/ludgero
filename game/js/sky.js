@@ -3,6 +3,7 @@ import { refazRua, brilhoRua } from './frota/rua.js';
 import { THREE, U, clamp, lerp, sstep, dataTex, fbm, vor } from './core.js';
 import { SunLight } from '../vendor/SunLight.js';
 import { Sombra, cascatas } from './sombra.js';
+import { abreLinhas } from './paleta.js';
 const C = h => new THREE.Color(h), RAD = Math.PI / 180, NOMES = ['dia', 'tarde', 'poente'];
 //        elev°  sol(cor)  int   clarão em volta do sol
 const K = [
@@ -96,7 +97,7 @@ void main(){vec3 r=normalize(vD);float limpo;vec3 c=ceu(r,limpo);
     const le = (A, p, N) => {
       for (let i = 0; i * 4 + 15 < A.length; i++) { if (Math.abs(A[i * 4] - 2) > .01 || Math.abs(N[i * 4 + 1]) > 40) continue; const x0 = p[i * 3], z0 = p[i * 3 + 2], ex = p[i * 3 + 3] - x0, ez = p[i * 3 + 5] - z0, L = Math.hypot(ex, ez); i += 3; if (L < 1) continue; const l = Math.hypot(N[i * 4], N[i * 4 + 2]) || 1, nx = N[i * 4] / l, nz = N[i * 4 + 2] / l, tx = ex / L, tz = ez / L, xs = [x0, x0 + ex, x0 + nx * 8, x0 + ex + nx * 8], zs = [z0, z0 + ez, z0 + nz * 8, z0 + ez + nz * 8];
         for (let j = Math.floor((Math.min(...zs) - b.y - 3) * k); j <= (Math.max(...zs) - b.y + 3) * k; j++) for (let q = Math.floor((Math.min(...xs) - b.x - 3) * k); q <= (Math.max(...xs) - b.x + 3) * k; q++) { if (q < 0 || j < 0 || q >= n || j >= n) continue; const X = (q + .5) / k + b.x - x0, Z = (j + .5) / k + b.y - z0, d = X * nx + Z * nz, u = X * tx + Z * tz; if (d < -3 || d > 9) continue; const D = Math.max(d, 0), v = (1 - D / Math.sqrt(D * D + 7)) * sstep(9, 5, D) * sstep(-2.5, 1, Math.min(u, L - u)) * 255, w = j * n + q; if (v > m[w]) m[w] = v; } } };
-    this.scene.traverse(o => { const g = o.geometry, a = g && g.attributes.aP; if (!a || a.itemSize !== 4 || o.isInstancedMesh) return; if (a.array) return le(a.array, g.attributes.position.array, g.attributes.normal.array); for (const d of g.userData.partes || []) le(d.a, d.p, d.n); g.userData.partes = null; }); // as malhas das quadras moram só na placa e deixam aqui o que chegou antes de abrir
+    this.scene.traverse(o => { const g = o.geometry, a = g && g.attributes.aP; if (!a || a.itemSize !== 4 && !a.array && !g.userData.partes || o.isInstancedMesh) return; if (a.array) return le(a.itemSize === 1 ? abreLinhas(a.array) : a.array, g.attributes.position.array, g.attributes.normal.array); for (const d of g.userData.partes || []) le(d.a(), d.p, d.n); g.userData.partes = null; }); // as malhas das quadras moram só na placa e deixam aqui o que chegou antes de abrir
     U.uVit.value = dataTex(m, n, n, { format: THREE.RedFormat, nomip: 1, clamp: 1 });
   }
   pre() { if (!U.uVit.value) this.vitrines(); }

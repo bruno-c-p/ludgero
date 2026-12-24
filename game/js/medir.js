@@ -6,20 +6,22 @@ export async function medir(T, frame, carga) {
   const { R, sky, post, P, I, THREE } = T, sc = T.G.sc, gl = R.getContext(), qs = new URLSearchParams(location.search), N = +qs.get('n') || 40, px = new Uint8Array(4), S = { carga, tela: [T.G.rw, T.G.rh], placa: gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL || gl.RENDERER), cenas: {} };
   const quer = n => !qs.has('cena') || n.includes(qs.get('cena')); // ?cena=noite mede só as que têm esse nome; ?cortes mede só os cortes do programa dos materiais
   const caixa = document.createElement('pre'); caixa.style.cssText = 'position:fixed;left:0;top:0;z-index:99;background:#000c;color:#fff;font:12px monospace;padding:8px;max-height:100vh;overflow:auto'; document.body.append(caixa);
-  const canal = new MessageChannel(), respira = () => new Promise(r => { canal.port1.onmessage = r; canal.port2.postMessage(0); }), espera = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px), med = a => +[...a].sort((x, y) => x - y)[a.length >> 1].toFixed(2), p95 = a => +[...a].sort((x, y) => x - y)[a.length * .95 | 0].toFixed(2);
-  const roda = async (fn, n = N) => { const js = [], tudo = []; for (let i = 0; i < Math.min(6, N); i++) { fn(); await respira(); } espera(); for (let i = 0; i < n; i++) { const t = performance.now(); fn(); const a = performance.now(); espera(); tudo.push(performance.now() - t); js.push(a - t); await respira(); } return { tudo: med(tudo), p95: p95(tudo), pior: +Math.max(...tudo).toFixed(1), js: med(js) }; };
+  const respira = () => new Promise(r => setTimeout(r, 0)), espera = () => gl.espera ? gl.espera() : gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px), med = a => +[...a].sort((x, y) => x - y)[a.length >> 1].toFixed(2), p95 = a => +[...a].sort((x, y) => x - y)[a.length * .95 | 0].toFixed(2);
+  const roda = async (fn, n = N) => { const js = [], tudo = []; for (let i = 0; i < Math.min(6, N); i++) fn(); await espera(); for (let i = 0; i < n; i++) { const t = performance.now(); fn(); const a = performance.now(); await espera(); tudo.push(performance.now() - t); js.push(a - t); if (i % 10 === 9) await respira(); } return { tudo: med(tudo), p95: p95(tudo), pior: +Math.max(...tudo).toFixed(1), js: med(js) }; };
+  // como no jogo de verdade: processador e placa trabalham juntos, com até 2 quadros na fila. Milésimos por quadro, sem o limite da tela
+  const corrido = async (fn, n = N) => { const F = [], cede = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }), pronta = async f => { while (gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED) await cede(); gl.deleteSync(f); }; fn(); await espera(); const t = performance.now(); for (let i = 0; i < n; i++) { fn(); F.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); await cede(); if (F.length > 2) await pronta(F.shift()); } for (const f of F) await pronta(f); return +((performance.now() - t) / n).toFixed(2); };
   // Compara duas versões na mesma rodada: pares de blocos curtos, A B B A, para a carga da máquina pesar igual nas duas. dif = mediana de (variante - normal) em ms; meio = metade central das diferenças.
   // Se a faixa do meio não cruza o zero, a diferença é de verdade. js é a mesma conta só do processador
   const par = async (fn, liga, desliga, pares = +qs.get('pares') || 24, quadros = 5) => {
-    const bloco = async () => { const l = [], j = []; for (let i = 0; i < quadros + 2; i++) { const t = performance.now(); fn(); const a = performance.now(); espera(); if (i > 1) { l.push(performance.now() - t); j.push(a - t); } await respira(); } return [med(l), med(j)]; }, normal = [], D = [], J = [], q = (l, k) => +[...l].sort((a, b) => a - b)[Math.min(l.length - 1, l.length * k | 0)].toFixed(2);
-    liga(); for (let i = 0; i < 3; i++) { fn(); espera(); await respira(); } desliga(); // a primeira vez prepara programas e não conta
+    const bloco = async () => { const l = [], j = []; for (let i = 0; i < quadros + 2; i++) { const t = performance.now(); fn(); const a = performance.now(); await espera(); if (i > 1) { l.push(performance.now() - t); j.push(a - t); } await respira(); } return [med(l), med(j)]; }, normal = [], D = [], J = [], q = (l, k) => +[...l].sort((a, b) => a - b)[Math.min(l.length - 1, l.length * k | 0)].toFixed(2);
+    liga(); for (let i = 0; i < 3; i++) { fn(); await espera(); await respira(); } desliga(); // a primeira vez prepara programas e não conta
     for (let i = 0; i < pares; i++) { let a, b; const varia = async () => { liga(); b = await bloco(); desliga(); }; if (i % 2) { await varia(); a = await bloco(); } else { a = await bloco(); await varia(); } normal.push(a[0]); D.push(b[0] - a[0]); J.push(b[1] - a[1]); } return { normal: q(normal, .5), dif: q(D, .5), meio: [q(D, .25), q(D, .75)], js: q(J, .5) };
   };
   const so = () => { R.info.autoReset = false; R.info.reset(); T.desenha(); const o = [R.info.render.calls, Math.round(R.info.render.triangles / 1e3)]; R.info.autoReset = true; return o; };
   const some = (teste, f) => { const l = []; sc.traverse(o => { if (o.isMesh && o.visible && teste(o)) l.push([o, o.layers.mask]); }); return [() => l.forEach(([o]) => o.layers.mask = 0), () => l.forEach(([o, m]) => o.layers.mask = m)]; };
   const chave = o => { const m = Array.isArray(o.material) ? o.material[0] : o.material; return (m.customProgramCacheKey?.() || '').slice(1); }; // o jogo põe um k na frente do nome
-  const luz = R.shadowMap, rt = post.rt, msaa0 = rt.samples, w = post.w, h = post.h, passe = post.pass.bind(post), msaa = n => { rt.samples = n; rt.dispose(); };
-  let amb, fa, po;
+  const luz = R.shadowMap, rt = post.rt, msaa0 = rt.samples, w = post.w, h = post.h, fim = post.taa ? [post.W, post.H, ...post.AB] : [], passe = post.pass.bind(post), msaa = n => { rt.samples = n; rt.dispose(); };
+  let amb, po;
   // corta um pedaço do programa dos materiais, para saber quanto cada conta por ponto da tela custa. f(texto, nome do material) devolve o texto novo
   const entre = (t, a, b, novo = '') => { const i = t.indexOf(a), j = t.indexOf(b, i); return i < 0 || j < 0 ? t : t.slice(0, i + a.length) + '\n' + novo + '\n' + t.slice(j); }, inc = n => `#include <${n}>`;
   const corta = (nome, f) => { let l; return [() => { l = new Map(); let n = 0; sc.traverse(o => { for (const m of [o.material].flat()) { if (!m?.customProgramCacheKey || l.has(m) || !/^k/.test(m.customProgramCacheKey() || '')) continue; const a = m.onBeforeCompile, b = m.customProgramCacheKey, k = b.call(m).slice(1); l.set(m, [a, b]); m.onBeforeCompile = (s, r) => { a.call(m, s, r); const t = f(s.fragmentShader, k); if (t !== s.fragmentShader) n++; s.fragmentShader = t; }; m.customProgramCacheKey = () => b.call(m) + nome; m.needsUpdate = true; } }); T.desenha(); S.cortes = { ...S.cortes, [nome]: n }; }, () => { for (const [m, [a, b]] of l) { m.onBeforeCompile = a; m.customProgramCacheKey = b; m.needsUpdate = true; } T.desenha(); }]; };
@@ -34,17 +36,19 @@ export async function medir(T, frame, carga) {
     'sem previa': [() => T.PREVIA.troca(false), () => T.PREVIA.troca(true)], // folha numa passada só, com recorte
     'folha depois': [() => T.PREVIA.vez(6), () => T.PREVIA.vez(-1)], // grava a folha depois das paredes e do chão, que então são pintados também atrás da copa
     'sem sombra nova': [() => { luz.autoUpdate = false; }, () => { luz.autoUpdate = true; }],
+    'sombra sem guardar': [() => { T.sky.sun.shadow.guarda = false; }, () => { T.sky.sun.shadow.guarda = true; }],
+    'sombra num passe': [() => { T.sky.sun.shadow.passe = !T.sky.sun.shadow.passe; }, () => { T.sky.sun.shadow.passe = !T.sky.sun.shadow.passe; }],
     'sem pos': [() => { post.pass = (m, ...a) => { if (m === post.mf) passe(m, ...a); }; }, () => { delete post.pass; }],
     'sem oclusao': [() => { post.pass = (m, ...a) => { if (m !== post.mao && m !== post.mbl) passe(m, ...a); }; }, () => { delete post.pass; }],
     'sem msaa': [() => msaa(0), () => msaa(msaa0)],
     'msaa 2': [() => msaa(2), () => msaa(msaa0)],
     'cor de 64 bits': [() => post.cor(true), () => post.cor(post.q > 1)],
     'sem ambiente': [() => { amb = sc.environment; sc.environment = null; }, () => { sc.environment = amb; }],
-    'sem farois': [() => { fa = T.U.uFaN.value; T.U.uFaN.value = 0; }, () => { T.U.uFaN.value = fa; }],
+    'sem farois': [() => { T.noite.semFarol = 1; }, () => { T.noite.semFarol = 0; }],
     'sem postes': [() => { po = T.U.uLampB.value.x; T.U.uLampB.value.x = 1e7; }, () => { T.U.uLampB.value.x = po; }],
     'sem leitura de sombra': [() => { sc.traverse(o => { if (o.isMesh && o.receiveShadow) { o.receiveShadow = false; o.leu = 1; } }); }, () => { sc.traverse(o => { if (o.leu) { o.receiveShadow = true; delete o.leu; } }); }],
-    'meia resolucao': [() => { post.size(w >> 1, h >> 1); }, () => { post.size(w, h); }],
-    'tela minima': [() => { post.size(w >> 3, h >> 3); }, () => { post.size(w, h); }], // sobra só processador, chamadas e vértices
+    'meia resolucao': [() => { post.size(w >> 1, h >> 1, ...fim); }, () => { post.size(w, h, ...fim); }],
+    'tela minima': [() => { post.size(w >> 3, h >> 3, ...fim); }, () => { post.size(w, h, ...fim); }], // sobra só processador, chamadas e vértices
     'cor lisa': [() => { sc.overrideMaterial = new THREE.MeshBasicMaterial({ color: 0x888888 }); }, () => { sc.overrideMaterial.dispose(); sc.overrideMaterial = null; }],
     ...Object.fromEntries([['predios', /^bld/], ['terreno', /^terr/], ['ruas', /^p_/], ['mato', /^(arv|capim|folha|imp|pcfol|pqtufo|caidas)/], ['gente', /^(avatar|chapeu)/], ['carros', /^(fusca|carro)/], ['agua', /^agua/], ['copas', /^(arv|imp|pcfol)/], ['capim', /^(capim|folha|pqtufo|caidas)/]].map(([n, re]) => ['sem ' + n, (() => { let v; return [() => { v = some(o => re.test(chave(o))); v[0](); }, () => v[1]()]; })()])),
     ...(qs.has('cortes') ? Object.fromEntries(Object.entries(CORTES).map(([n, f]) => [n, corta(n, f)])) : {}),
@@ -57,7 +61,8 @@ export async function medir(T, frame, carga) {
   if (bairro) CENAS.push(['bairro dia', ...BAI, 15], ['bairro noite', ...BAI, 22]);
   T.resume(); T.ui.toggleMap(false);
   for (const [nome, x, z, yaw, hora] of CENAS) { if (!quer(nome)) continue;
-    caixa.textContent = 'Medindo: ' + nome; poe(x, z, yaw, hora); const c = S.cenas[nome] = {}; if (novas.has(nome)) c.quadras = await assenta(); c.jogo = await roda(() => frame(1 / 60)); c.chamadas = so(); c.desenho = await roda(T.desenha);
+    caixa.textContent = 'Medindo: ' + nome; poe(x, z, yaw, hora); const c = S.cenas[nome] = {}; if (novas.has(nome)) c.quadras = await assenta(); c.jogo = await roda(() => frame(1 / 60)); c.chamadas = so(); c.desenho = await roda(T.desenha); c.corrido = await corrido(() => frame(1 / 60), N * 2);
+    if (gl.qs) { const M = {}; gl.tempos = t => { (M['tudo na placa'] ||= []).push(t.tudo); const s = {}; for (const [n, v] of t.passes) s[n] = (s[n] || 0) + v; for (const n in s) (M[n] ||= []).push(s[n]); }; for (let i = 0; i < 20; i++) { T.desenha(); await espera(); await respira(); } gl.tempos = null; c.passes = Object.fromEntries(Object.entries(M).map(([n, l]) => [n, med(l)])); } // ?gpu=tempos: quanto a placa leva em cada passe
     // ?par=sem descarte,sem previa compara só essas, alternadas com o jogo normal
     if (qs.has('par')) { for (const v of qs.get('par').split(',')) if (VAR[v]) { caixa.textContent = `Medindo: ${nome}, ${v}`; c[v] = await par(T.desenha, ...VAR[v]); } } else if (!qs.has('rapido')) for (const v in VAR) { if (qs.has('cortes') && !(v in CORTES)) continue; VAR[v][0](); c[v] = await roda(T.desenha, Math.max(1, N >> 1)); VAR[v][1](); }
   }

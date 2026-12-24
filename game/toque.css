@@ -9,7 +9,9 @@ html.toque #hud.on~#toque{display:block}html.toque #menu.on~#toque{display:none}
 .bt.on{display:flex}.bt.ap{background:rgba(255,255,255,.86);color:#0a0610;text-shadow:none}.bt.li{background:var(--rosa);box-shadow:inset 0 0 0 1.5px #fff}
 .bt svg{width:44%;height:44%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.bt svg .cheio{fill:currentColor;stroke:none}.bt span{max-width:94%;text-align:center}
 /* a pé. --x e --y: distância do canto, em botões */
-.b-pular{--s:1.12}.b-fogo{--s:1.42;--x:1.26;--y:.14;font-size:13px}.b-mirar{--x:.06;--y:1.3}.b-arma{--s:.86;--x:1.3;--y:1.72}.b-carro{--s:1.16;--x:2.86;background:rgba(18,128,80,.72)}.b-falar{--s:.92;--x:2.98;--y:1.3}
+.b-pular{--s:1.12}.b-fogo{--s:1.42;--x:1.26;--y:.14;font-size:13px}.b-mirar{--x:.06;--y:1.3}.b-arma{--s:.86;--x:1.3;--y:1.72}.b-carro{--s:1.16;--x:2.86;background:rgba(18,128,80,.72)}.b-falar{--s:.92;--x:2.98;--y:1.3}.b-drone{--s:.86;--x:.14;--y:2.42}
+/* no comando do drone */
+.b-subir{--s:1.16;--y:1.3}.b-descer{--s:1.16}.m-d .b-drone{--s:1.06;--x:1.4;--y:.62}
 /* no volante: pedais de verdade, com frisos */
 .b-acel,.b-freio{border-radius:14px;justify-content:flex-end;padding-bottom:9px;font-size:12px}.b-acel::before,.b-freio::before{content:"";position:absolute;left:20%;right:20%;top:12px;bottom:28px;opacity:.6;background:repeating-linear-gradient(currentColor 0 2px,transparent 2px 9px)}
 .b-acel{width:calc(1.16*var(--b));height:calc(1.95*var(--b))}.b-freio{--x:1.32;width:calc(1.4*var(--b));height:calc(1.3*var(--b))}.b-mao{--x:2.9;--s:1.06}.b-buzina{--s:.88;--x:3;--y:1.24}.b-grau{--x:1.52;--y:1.46}.b-sair{--s:.9;--x:.13;--y:2.12}.m-c .b-sair{--s:1.16;--x:0;--y:0}

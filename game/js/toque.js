@@ -4,17 +4,18 @@ import { clamp } from './core.js'; import { G } from './veh.js'; import { ui } f
 const $ = i => document.getElementById(i), raiz = document.documentElement, OLHAR = 2.3; // um ponto do dedo gira isto a mais que um do mouse
 const cria = (t, a = {}, html = '') => { const e = document.createElement(t); for (const k in a) e.setAttribute(k, a[k]); e.innerHTML = html; return e; };
 
-// [nome, letreiro, desenho, onde aparece]. p: a pé, v: qualquer veículo no comando, m: só moto e bicicleta, c: carona
+// [nome, letreiro, desenho, onde aparece]. p: a pé, v: qualquer veículo no comando, m: só moto e bicicleta, c: carona, d: comandando o drone
 const ICO = {
   pular: '<path d="M12 17V4M6.500 9.500 12 4l5.500 5.500M5 21h14"/>', soco: '<path d="M6 11V7.500a1.800 1.800 0 0 1 3.600 0V6a1.800 1.800 0 0 1 3.600 0v.7a1.800 1.800 0 0 1 3.600 0v1a1.700 1.700 0 0 1 3.200.8V13a7 7 0 0 1-7 7h-1.500A6.500 6.500 0 0 1 5 13.500c0-1.700 1-2.500 2.500-2.500H12a1.700 1.700 0 0 1 0 3.400H9.500"/>',
   tiro: '<path class="cheio" d="M2 6h19.500l1 1v3.200H14c-.2 2-1.500 3.200-3.500 3.200H9.300L8 19.500H2.800L4.800 11H2z"/>', mirar: '<circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/>', arma: '<path d="M4 9h14M14 4.500 18.500 9 14 13.500M20 16H6M10 11.800 5.500 16l4.500 4.500"/>',
   carro: '<path d="M13 4h6v16h-6M3 12h11M10 7.500 14.500 12 10 16.500"/>', sair: '<path d="M11 4H5v16h6M9 12h12M16.500 7.500 21 12l-4.500 4.500"/>', falar: '<path d="M4 5h16v11h-9l-5 4v-4H4z"/>',
   mao: '<circle cx="12" cy="12" r="6"/><path d="M5 5.500a9.500 9.500 0 0 0 0 13M19 5.500a9.500 9.500 0 0 1 0 13M10.700 15.200V8.800h1.700a1.900 1.900 0 0 1 0 3.800h-1.700"/>', buzina: '<path d="M3 10v4h4l7 4.500v-13L7 10zM17 9a4 4 0 0 1 0 6M19.500 6.500a8 8 0 0 1 0 11"/>',
+  drone: '<circle cx="5" cy="6.500" r="3"/><circle cx="19" cy="6.500" r="3"/><circle cx="5" cy="17.500" r="3"/><circle cx="19" cy="17.500" r="3"/><path d="M7.200 8.500 9.500 10.500M16.800 8.500l-2.300 2M7.200 15.500l2.300-2M16.800 15.500l-2.300-2M9.500 9.500h5v5h-5z"/>', subir: '<path d="M12 20V5M5.500 11 12 4.500 18.500 11"/>', descer: '<path d="M12 4v15M5.500 13l6.500 6.500 6.500-6.500"/>',
   grau: '<circle cx="6" cy="17" r="3.500"/><circle cx="16.500" cy="7" r="3.500"/><path d="M6 17l4-6 6.500-4M10 11 8 6.500M21 20.500H2"/>', camera: '<path d="M3 7h4l1.500-2.500h7L17 7h4v12H3z"/><circle cx="12" cy="13" r="3.600"/>', pausa: '<path d="M8 5v14M16 5v14"/>',
 };
-const BOT = [['pular', 'Pular', 'pular', 'p'], ['fogo', 'Soco', 'soco', 'p'], ['mirar', 'Mirar', 'mirar', 'p'], ['arma', 'Arma', 'arma', 'p'], ['carro', 'Entrar', 'carro', 'p'], ['falar', 'Falar', 'falar', 'p'], ['acel', 'Acelera', '', 'v'], ['freio', 'Freio', '', 'v'], ['mao', 'Freio de mão', 'mao', 'v'], ['buzina', 'Buzina', 'buzina', 'v'], ['grau', 'Grau', 'grau', 'm'], ['sair', 'Sair', 'sair', 'vc'], ['camera', 'Câmera', 'camera', 'pvc'], ['pausa', 'Pausa', 'pausa', 'pvc'], ['mapa', 'Mapa', '', 'pvc']];
+const BOT = [['pular', 'Pular', 'pular', 'p'], ['fogo', 'Soco', 'soco', 'p'], ['mirar', 'Mirar', 'mirar', 'p'], ['arma', 'Arma', 'arma', 'p'], ['carro', 'Entrar', 'carro', 'p'], ['falar', 'Falar', 'falar', 'p'], ['acel', 'Acelera', '', 'v'], ['freio', 'Freio', '', 'v'], ['mao', 'Freio de mão', 'mao', 'v'], ['buzina', 'Buzina', 'buzina', 'v'], ['grau', 'Grau', 'grau', 'm'], ['sair', 'Sair', 'sair', 'vc'], ['drone', 'Drone', 'drone', 'pd'], ['subir', 'Sobe', 'subir', 'd'], ['descer', 'Desce', 'descer', 'd'], ['camera', 'Câmera', 'camera', 'pvcd'], ['pausa', 'Pausa', 'pausa', 'pvcd'], ['mapa', 'Mapa', '', 'pvcd']];
 const PEDAIS = ['acel', 'freio', 'mao']; // o dedo pode escorregar de um para o outro sem levantar
-const DICAS = ['O lado esquerdo da tela anda e vira. O direito olha em volta.', 'Empurra o direcional até a borda pra correr.', 'Toca no mapinha pra abrir o mapa. Escolhe um lugar e vai direto pra lá.', 'De moto, segura Grau pra empinar e escorrega o dedo pra baixo pra equilibrar.', 'Pra jogar em tela cheia no iPhone: Compartilhar, Adicionar à Tela de Início.', 'Se o jogo travar, vai em Opções e escolhe Leve.'];
+const DICAS = ['O lado esquerdo da tela anda e vira. O direito olha em volta.', 'Empurra o direcional até a borda pra correr.', 'Toca no mapinha pra abrir o mapa. Escolhe um lugar e vai direto pra lá.', 'O botão Drone solta o drone. Com ele no ar, o direcional voa e Sobe e Desce mudam a altura.', 'De moto, segura Grau pra empinar e escorrega o dedo pra baixo pra equilibrar.', 'Pra jogar em tela cheia no iPhone: Compartilhar, Adicionar à Tela de Início.', 'Se o jogo travar, vai em Opções e escolhe Leve.'];
 
 export function liga(jogo) { // jogo: o que o main.js empresta (estado, olha, useCar, proxCam, para, resume, codigo, forcado)
   const { I, keys } = jogo, dedos = new Map(), aperta = {}, B = {}; let modo = '', mira = 0, umTiro = 0, umPulo = 0, gx = 0, gz = 0, corre = 0, puxa = 0, n = 0, volta = 0;
@@ -33,13 +34,13 @@ export function liga(jogo) { // jogo: o que o main.js empresta (estado, olha, us
   const tam = () => pau.offsetWidth / 2 || 56;
   function desce(k, e) { // o que cada botão faz na hora em que o dedo encosta
     acende(k, 1); const P = G.P;
-    if (k === 'pular') { umPulo = 1; I.jumpP = 1; } else if (k === 'fogo') umTiro = I.click = 1; else if (k === 'mirar') mira = !mira; else if (k === 'arma') { if (!P.car && !P.carona) P.wpn = 1 - P.wpn; } else if (k === 'carro' || k === 'sair') jogo.useCar(); else if (k === 'falar') I.e = 1; else if (k === 'buzina') keys.KeyH = 1; else if (k === 'camera') jogo.proxCam(); else if (k === 'grau') { puxa = 1; e.y0 = e.y; }
+    if (k === 'pular') { umPulo = 1; I.jumpP = 1; } else if (k === 'fogo') umTiro = I.click = 1; else if (k === 'mirar') mira = !mira; else if (k === 'arma') { if (!P.car && !P.carona) P.wpn = 1 - P.wpn; } else if (k === 'carro' || k === 'sair') jogo.useCar(); else if (k === 'falar') I.e = 1; else if (k === 'buzina') keys.KeyH = 1; else if (k === 'camera') jogo.proxCam(); else if (k === 'drone') jogo.drone(); else if (k === 'grau') { puxa = 1; e.y0 = e.y; }
   }
   function sobe(k) { acende(k, 0); if (k === 'buzina') keys.KeyH = 0; else if (k === 'grau') puxa = 0; else if (k === 'pausa') jogo.pause(); else if (k === 'mapa') ui.toggleMap(true); } // pausa e mapa só ao soltar: abrir tela com o dedo encostado clicaria no que aparece embaixo dele
   function larga(id, fora) { const d = dedos.get(id); if (!d) return; dedos.delete(id); if (d.t === 'pau') { gx = gz = corre = 0; pau.className = ''; pau.style.transform = miolo.style.transform = ''; } else if (d.t === 'b') { if (fora && (d.b === 'pausa' || d.b === 'mapa')) acende(d.b, 0); else sobe(d.b); } }
   function solta() { for (const id of [...dedos.keys()]) larga(id, 1); umTiro = umPulo = mira = 0; for (const k in aperta) if (aperta[k]) acende(k, 0); }
   function manche(d) { // o direcional segue o dedo que passa da borda: voltar para trás responde na hora
-    const R = tam(), carro = modo !== 'p', dx = d.x - d.x0, dy = carro ? 0 : d.y - d.y0, L = Math.hypot(dx, dy), m = Math.min(1, L / R); if (L > R) { d.x0 += dx * (1 - R / L); d.y0 += dy * (1 - R / L); } if (carro) d.y0 = d.y;
+    const R = tam(), carro = modo !== 'p' && modo !== 'd', dx = d.x - d.x0, dy = carro ? 0 : d.y - d.y0, L = Math.hypot(dx, dy), m = Math.min(1, L / R); if (L > R) { d.x0 += dx * (1 - R / L); d.y0 += dy * (1 - R / L); } if (carro) d.y0 = d.y;
     const ux = L ? dx / L * m : 0, uy = L ? dy / L * m : 0; pau.style.transform = `translate(${d.x0 - R}px,${d.y0 - R}px)`; miolo.style.transform = `translate(${ux * R * .62}px,${uy * R * .62}px)`;
     if (carro) { gx = Math.abs(ux) < .06 ? 0 : Math.sign(ux) * Math.abs(ux) ** 1.35; gz = corre = 0; } else { gx = m < .16 ? 0 : ux; gz = m < .16 ? 0 : -uy; corre = m > .96 ? 1 : 0; } pau.className = 'on' + (corre ? ' corre' : '');
   }
@@ -61,14 +62,14 @@ export function liga(jogo) { // jogo: o que o main.js empresta (estado, olha, us
   // ---- o que o jogo lê ----
   const api = {
     passo() {
-      const P = G.P, v = P.car, m = v ? (v.moto ? 'm' : 'v') : P.carona ? 'c' : 'p', a = aperta;
+      const P = G.P, v = P.car, m = v ? (v.moto ? 'm' : 'v') : P.carona ? 'c' : G.drone?.voa ? 'd' : 'p', a = aperta;
       if (m !== modo) { modo = m; camada.className = 'm-' + m; for (const k in B) if (!/carro|falar|mirar/.test(k)) { const o = B[k].onde; mostra(k, o.includes(m) || m === 'm' && o.includes('v')); } mira = 0; for (const d of dedos.values()) if (d.t === 'pau') { d.x0 = d.x; d.y0 = d.y; manche(d); } n = 0; }
       if (n-- <= 0) { // botões que dependem do que tem por perto
-        n = 5; const pe = m === 'p' && !P.dead && !P.enter, t = pe && /^F: (\S+)/.exec(G.prompt || ''); mostra('carro', !!t); if (t) troca('carro', { roubar: 'Roubar', pegar: 'Carona' }[t[1]] || 'Entrar'); mostra('falar', pe && G.peds.some(p => !p.down && !p.cop && Math.hypot(p.x - P.x, p.z - P.z) < 3.5)); mostra('mirar', m === 'p' && !!P.wpn); if (!P.wpn) mira = 0; troca('fogo', P.wpn ? 'Tiro' : 'Soco', P.wpn ? 'tiro' : 'soco'); B.mirar.classList.toggle('li', !!mira);
+        n = 5; const pe = m === 'p' && !P.dead && !P.enter, t = pe && /^F: (\S+)/.exec(G.prompt || ''); mostra('carro', !!t); if (t) troca('carro', { roubar: 'Roubar', pegar: 'Carona' }[t[1]] || 'Entrar'); mostra('falar', pe && G.peds.some(p => !p.down && !p.cop && Math.hypot(p.x - P.x, p.z - P.z) < 3.5)); mostra('mirar', m === 'p' && !!P.wpn); if (!P.wpn) mira = 0; troca('fogo', P.wpn ? 'Tiro' : 'Soco', P.wpn ? 'tiro' : 'soco'); B.mirar.classList.toggle('li', !!mira); troca('drone', G.drone?.est ? 'Voltar' : 'Drone');
       }
       if ([...dedos.values()].some(d => d.t === 'olha')) jogo.olha(0, 0); // dedo parado olhando para o lado segura a câmera
       if (ui.map) return; if (gx || gz) { I.gx = gx; I.gz = v ? I.gz : gz; } if (corre) I.gr = true;
-      if (v) { if (a.acel || a.freio) I.gz = (a.acel ? 1 : 0) - (a.freio ? 1 : 0); if (a.grau && m === 'm') { I.gr = true; if (!a.freio) I.gz = puxa; } if (a.mao) I.gj = true; } else if (m === 'p') { if (a.pular || umPulo) I.gj = true; if (a.fogo || umTiro) I.gf = true; if (mira) I.ga = true; } umPulo = umTiro = 0;
+      if (v) { if (a.acel || a.freio) I.gz = (a.acel ? 1 : 0) - (a.freio ? 1 : 0); if (a.grau && m === 'm') { I.gr = true; if (!a.freio) I.gz = puxa; } if (a.mao) I.gj = true; } else if (m === 'p') { if (a.pular || umPulo) I.gj = true; if (a.fogo || umTiro) I.gf = true; if (mira) I.ga = true; } else if (m === 'd') { if (a.subir) I.gj = true; if (a.descer) I.gd = true; } umPulo = umTiro = 0;
     },
     frase: t => t.replace(/^F: (.)/, (_, c) => c.toUpperCase()).replace('Espaço: pular na caçamba', 'Pular sobe na caçamba'),
     mapa(on) { solta(); mapat.classList.toggle('on', !!on); if (on) alvo(); },
@@ -101,7 +102,7 @@ export function liga(jogo) { // jogo: o que o main.js empresta (estado, olha, us
   // ---- menus ----
   for (const s of document.querySelectorAll('#ctl .cods span')) s.addEventListener('click', () => ligado() && jogo.estado() === 'pause' && jogo.codigo(s.textContent));
   for (const i of ['sln', 'slc', 'sll']) $(i).addEventListener('blur', () => scrollTo(0, 0)); // o teclado do celular empurra a página
-  const tip = cria('span', { class: 'so-dedo' }, DICAS[0]); $('tip').after(tip); let nd = 0; const td = setInterval(() => { if ($('loading').style.display === 'none') clearInterval(td); else tip.textContent = DICAS[++nd % DICAS.length]; }, 4800);
+  const tip = cria('span', { class: 'so-dedo' }, DICAS[0]); $('tip').after(tip); let nd = 0; const td = setInterval(() => { if (window.READY) clearInterval(td); else tip.textContent = DICAS[++nd % DICAS.length]; }, 4800);
 
   // quem tem dedo e mouse troca de um para o outro na hora
   function usa(on) { if (on === ligado()) return; solta(); G.toque = on ? api : null; raiz.classList.toggle('toque', on); mapat.classList.toggle('on', on && !!ui.map); if (!on) vira.className = ''; }

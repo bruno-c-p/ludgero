@@ -98,7 +98,7 @@ No Android o jogo abre em tela cheia ao tocar em Jogar. No iPhone, usa Compartil
 | `toque.js`, `../toque.css` | controles de toque, mapa com o dedo, tela cheia e HUD de celular; só baixam em tela de toque ou com `?toque` |
 | `../manifest.webmanifest`, `../img/icone-*.png` | instalar na tela de início do celular |
 | `ui.js`, `audio.js` | HUD, minimapa e mapa; sons |
-| `efeitos.js`, `tempo.js` | sombra de contato, reflexo na tela dentro do material, luz no ar, borrão de movimento e vista que se adapta (`?sem=contato,reflexo,ar,borrao,olho` desliga); junção de quadros (`?junta=0` desliga) |
+| `efeitos.js`, `tempo.js` | sombra de contato, reflexo na tela dentro do material, luz no ar, borrão de movimento e vista que se adapta (`?sem=contato,reflexo,ar,borrao,olho` desliga; `parados` desliga a fila de carros iguais de `frota/parados.js`); junção de quadros (`?junta=0` desliga) |
 | `ritmo.js` | ajusta a resolução para buscar 60 quadros por segundo |
 | `tempo.js` | com `?junta`: desloca a câmera uma fração de ponto por quadro e diz de onde cada coisa veio, para `post.js` juntar os quadros |
 | `medir.js` | medidor de fluidez, só baixado com `?medir` |
@@ -127,6 +127,7 @@ O relevo e o satélite são baixados na primeira vez. As releases antigas do Ove
 | `perfil_ruas.py` | alisa o perfil de todas as ruas juntas em `height.bin` e acerta a chegada das pontes; roda depois do `margem.py` |
 | `barranco.py` | abranda o barranco da beira das ruas onde ele é bem mais íngreme que o morro medido; roda uma vez, depois do `perfil_ruas.py` |
 | `avatares.py` | empacota os avatares e movimentos Rocketbox (MIT) em `game/gente`; precisa dos GLB e de node |
+| `rosto.py` | acrescenta ao que `avatares.py` gravou as expressões do rosto, onde nasce cabelo e barba e a cor da pele e do cabelo de cada pessoa; roda depois dele e precisa dos `*_facial.fbx` do Rocketbox |
 | `vaca.py` | gera a vaca |
 
 ## Testes
@@ -139,6 +140,8 @@ python3 tests/live.py 1   # laço real, qualidade 0, 1 ou 2
 ```
 
 Para medir a fluidez numa placa de vídeo real, abre o jogo com `?medir&q=1` (ou 0 e 2): ele passa sozinho pelas mesmas câmeras, parado, andando e dirigindo, com a resolução fixa, e mostra quanto custa cada parte do quadro. `&cena=noite` mede só essas cenas e `&rapido` pula as partes. `corrido` é o tempo por quadro com processador e placa trabalhando juntos, como no jogo. Ele mede o WebGL; com `&gpu` mede o desenho pelo WebGPU, e com `&gpu=tempos` mostra também quanto a placa leva em cada passe. Em navegador sem placa, `?gpu=fora` desenha sem mostrar na tela, para teste.
+
+Quem mexe em material ou programa roda `node tests/webgpu.mjs`: ele abre o jogo em cada qualidade, no computador e como celular, e passa todos os programas pelo tradutor e pelo validador do WebGPU, sem precisar de placa. Um só que não passe derruba o jogo no Chrome do Mac. `node tests/webgpu.mjs q=1` confere só o Médio, em um minuto.
 
 O robô de colisão solta o jogador em volta da Matriz e nos telhados, anda, corre, pula e cai, e compara cada passo com a malha desenhada. `dentro`, `afunda`, `preso` e `carro` têm que dar 0.
 

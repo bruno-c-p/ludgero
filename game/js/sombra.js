@@ -35,6 +35,8 @@ export class Sombra extends SunLightShadow {
   }
   // para quem escolhe cópias paradas antes do desenho: nas cascatas guardadas só há o que escolher no quadro em que são refeitas
   cabe(i, x, y, z, r) { const f = this._frustums[i], g = i && this.guarda; if (r < f.min || g && !this.faz[i]) return false; for (const p of f.planes) if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -r) return false; return g || this.alcanca(i, x, y, z, r, y + r); }
+  // o mesmo para o que é desenhado todo quadro por cima do que está guardado, como carro estacionado
+  toca(i, x, y, z, r) { for (const p of this._frustums[i].planes) if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -r) return false; return this.alcanca(i, x, y, z, r, y + r); }
   vista(cam) { // guarda os planos da vista cortada em fatias, uma por cascata
     const e = cam.position; if (Math.hypot(e.x - this.px, e.z - this.pz) > 24) { this.px = e.x; this.pz = e.z; let m = 1e9; const R = this.camera.far + 40; for (let i = -R; i <= R; i += 24) for (let j = -R; j <= R; j += 24) m = Math.min(m, H(e.x + i, e.z + j)); this.piso = m - 4; }
     const P = VF.setFromProjectionMatrix(VM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes; cam.getWorldDirection(VD); const o = VD.dot(e);

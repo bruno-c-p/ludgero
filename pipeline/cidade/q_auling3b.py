@@ -34,11 +34,11 @@ def frented2(p): # x = 33,6 - s. Grade branca com pilares cinza e o pórtico do 
     solido(p, 0, a, -.26, .02, -1, 1.9); [pilar(p, x - .17, x + .17, -.55, .02, 2.45, cz) for x in (a, b)]; fx(p, cz, a - .4, b + .3, 2.45, 2.68, -.75, .14, mt='reboco'); corre_(p, a + .2, b - .2, 2.35, GB, -.25); frente(p, b + .17, L, .3, cz, 1.85, grd=liso_) if L - b - .17 > .5 else None
     tapete(p, 0, L, -9.4, 0, 'ladrilho', 0xbcb5a6, .04, 3); tapete(p, .3, a - .6, -2.4, -.25, 'grama', 0xffffff, .07, 3)
     for x, z, s in ((8.6, -1.3, .42), (9.3, -1.7, .36), (7.9, -1.6, .38), (8.9, -2.1, .46), (7.2, -1.2, .3)): planta(p, 'palm', x, z, s, 1)
-    mudas(p, (('buxinho', 1.4, -1.2, 1.2), ('azaleia', 3.2, -1.2, 1.0), ('buxinho', 5.0, -1.2, 1.2))); divisa(p, L - .05, -9.5, -.6, 1.7, 0xdedcd6); divisa(p, .05, -9.5, -.3, 1.5, 0xe4e1d8); carro(p, 11.9, -5.6, 1.57, 0x8e9498, 0)
+    mudas(p, (('buxinho', 1.4, -1.2, 1.2), ('azaleia', 3.2, -1.2, 1.0), ('buxinho', 5.0, -1.2, 1.2))); divisa(p, L - .05, -9.5, -.6, 1.7, 0xdedcd6); divisa(p, .05, -9.5, -.3, 1.5, 0xe4e1d8)
 def casad3(p): # casa creme no fundo do pátio, varanda com porta de vidro quadriculada, telha de barro
     L, D = p.L, p.D; c = 0xe2d8bd; corpo(p, 0, L, -D, 0, 2.8, c, [*jv(.8, .95, 1.9, 1.15, 0xe6e2d4), dict(t='o', x=3.6, y=.02, w=7.2, h=2.4, d=2.2, fc=c, piso=0x9b6f5b, vs=[dict(t='i', x=1.6, y=.02, w=2.2, h=2.15, n=2, mh=4, mv=1, cq=0xe9e6dc, ps=0), J(4.8, .95, 1.5, 1.1, n=2, cq=0xe6e2d4, fino=1)])], [J(5, 1, 1.4, 1.1, n=2)], [J(5, 1, 1.4, 1.1, n=2)], [J(3, 1, 1.4, 1.1, n=2), J(8, 1, 1.4, 1.1, n=2)], suj=.4); quatro_aguas(p, 0, L, -D, 0, 2.85, 2.0, .7, 0x9a5b42, forro=0xe6dfcc); [fx(p, 0xe9e4d4, x - .1, x + .1, 0, 2.42, -.24, -.04, mt='reboco') for x in (6.0, 8.4)]; cadeira(p, 10.0, .03, -1.5, 0xe6e4de, -.3); solido(p, 0, L, -D, -2.2, -1, 3.1); solido(p, 0, 3.6, -2.2, 0, -1, 3.1); solido(p, 10.8, L, -2.2, 0, -1, 3.1); [solido(p, x - .1, x + .1, -.24, -.04, -1, 2.4) for x in (6.0, 8.4)]
-def frented3(p): # x = 49,4 - s. Gradil branco de pontas sobre mureta branca, pátio de brita com carro
-    L = p.L; frente(p, 0, 9.4, .42, 0xe7e5de, 1.45); corre_(p, 9.5, 13.6, 1.45); frente(p, 13.7, L, .42, 0xe7e5de, 1.45); [pilar(p, x - .1, x + .1, -.22, .02, 1.6, 0xe7e5de) for x in (9.45, 13.65)]; tapete(p, .2, L, -9.4, -.05, 'casca', 0xc2b8a4, .045, 3, 2); tapete(p, .2, 6.4, -2.2, -.2, 'grama', 0xffffff, .07, 3); carro(p, 11.2, -6.2, 1.6, 0x3a3f45, 1); mudas(p, (('azaleia', 1.4, -1.1, 1.0), ('hortensia', 3.4, -1.2, 1.0), ('buxinho', 5.2, -1.1, 1.2), ('arb', 1.2, -7.6, 1.0)))
+def frented3(p): # x = 49,4 - s. Gradil branco de pontas sobre mureta branca, pátio de brita
+    L = p.L; frente(p, 0, 9.4, .42, 0xe7e5de, 1.45); corre_(p, 9.5, 13.6, 1.45); frente(p, 13.7, L, .42, 0xe7e5de, 1.45); [pilar(p, x - .1, x + .1, -.22, .02, 1.6, 0xe7e5de) for x in (9.45, 13.65)]; tapete(p, .2, L, -9.4, -.05, 'casca', 0xc2b8a4, .045, 3, 2); tapete(p, .2, 6.4, -2.2, -.2, 'grama', 0xffffff, .07, 3); mudas(p, (('azaleia', 1.4, -1.1, 1.0), ('hortensia', 3.4, -1.2, 1.0), ('buxinho', 5.2, -1.1, 1.2), ('arb', 1.2, -7.6, 1.0)))
 def arco_v(p, x, w, h, c, z=.012): # folha dupla de veneziana com topo em arco
     def f():
         t = np.linspace(0, math.pi, 9); e = .32; T = [(w / 2 + w / 2 * math.cos(a), h - e + e * math.sin(a)) for a in t]; C = [(0, 0), (w, 0)] + T; p.mat(TB, esc(c, .8)); p._p([(u, v, 0) for u, v in C], [(0, 0, 1)] * len(C), C, orelhas(C)); p.mat(TB, c); [p.cx(u, u + .06, .0, h - .3, 0, .04, 0, 'tb') for u in (0, w / 2 - .06, w / 2, w - .06)]; O_ = np.array([[(w / 2 + (w / 2 + q) * math.cos(a), h - e + (e + q) * math.sin(a), .04) for q in (-.05, .03)] for a in t]); p.fita(O_, t, [0, .08], inv=1); p.cx(.06, w - .06, 0, .1, 0, .03, 0, 'tb')
@@ -90,12 +90,11 @@ def calcadagalpao(p): # x = 118 - s. Cimento escuro com folhas junto do galpão 
     for i in range(150): x, z, a, s = float(g.uniform(1, L - 1)), -float(abs(g.normal(0, .5))) - .05, float(g.uniform(0, 6)), float(g.uniform(.05, .09)); k = len(P); P += [(x + s * math.cos(a + q), .06, z + s * math.sin(a + q)) for q in (0, 2.2, 4.1)]; F.append((k, k + 2, k + 1))
     p._p(P, [(0, 1, 0)] * len(P), [(q[0], q[2]) for q in P], F)
     mudas(p, [('platano', L - 1.6, -3.5 - 7 * i, (.92, 1.0, .86, .96, .9, 1.0)[i]) for i in range(6)] + [('platano', 1.7 + .28 * i, -4 - 7 * i, (1.0, .88, .95, .9, 1.0, .92)[i]) for i in range(6)], 1)
-def patiod6(p): # x = 146 - s. Estacionamento de brita da fábrica: meio-fio branco, duas balizas, muro branco baixo no fundo, carros em três filas
+def patiod6(p): # x = 146 - s. Estacionamento de brita da fábrica: meio-fio branco, duas balizas, muro branco baixo no fundo
     L = p.L; tapete(p, 0, L, -26.5, .05, 'casca', 0xb2a893, .045, 3, 4); p.mat('caiado', 0xe2e0d8); [p.cx(x, x + 1.45, -.3, .17, -.22, -.06, 0, 'b') for x in np.arange(0, L - 7, 1.5)]
     def f(): [(p.mat(TB, 0xd9b11f if i % 2 else 0x1d1e20), p.tubo([(0, i * .18, 0), (0, .18 + i * .18, 0)], .06, 8, 0, i == 5)) for i in range(6)]
     [(p.peca(('bal',), x, 0, -.3, f), solido(p, x - .07, x + .07, -.37, -.23, -1, 1)) for x in (14.0, 10.0)]
-    mureta(p, 0, L, .9, 0xe2e0da, z=-26.6, passo=2.6); solido(p, 0, L, -26.8, -26.55, -1, .9); C = (0xd9dbdc, 0x3a3f45, 0x8e9498, 0x7c2a2a, 0xd9dbdc, 0x2f4a72)
-    for j, (z, xs) in enumerate(((-4.6, (1.6, 4.3, 7.0)), (-13.2, (1.8, 4.5, 7.2, 12.4)), (-23.4, (1.6, 4.2, 6.9, 9.5, 12.2)))): [carro(p, x, z, 1.57 + .05 * ((i * 7 + j) % 3 - 1), C[(i * 2 + j) % 6], (i + j) % 2) for i, x in enumerate(xs)]
+    mureta(p, 0, L, .9, 0xe2e0da, z=-26.6, passo=2.6); solido(p, 0, L, -26.8, -26.55, -1, .9)
     mudas(p, [('platano', .5, -4 - 6 * i, (.95, .86, 1.0, .9)[i]) for i in range(4)], 1)
 def casad6(p): edicula(0x9a5a40, 0xdcd4c4)(p) # sem referência: casa de telha vermelha atrás do pátio, com frente para a João Schulz
 def escritorio(p): # escritório da fábrica no fundo do bosque: tijolo laranja, vigas azul-marinho, janelas largas, laje

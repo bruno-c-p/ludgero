@@ -2,7 +2,7 @@
 # Lugares em (s, o): s ao longo da reta A-B, o = metros para fora dela (norte positivo). A pista foge da reta: o meio dela é meio(s). A profundidade dos prédios afastados vem da aérea, que é mais curta que o recuo da ficha.
 from leve import *
 from q_hobold import telha, cumeeira, sulcos, frontao, folha_v, aro, aberta, fechada, antena, antenao, pes, tabuas, beiral, degraus, poste_v, casinha, esc, meiaagua
-from q_wessler import carro, espelho, plano
+from q_wessler import espelho, plano
 from q_phillippi import bloco_, copa
 from q_trombc1 import mancha, tela_
 from q_tromb import sebe
@@ -52,7 +52,6 @@ def moto(p, x, z, r, c): # moto de entrega com caixa preta atrás
         p.mat('borracha', 0x151617); [p.tubo([(a, .3, -.05), (a, .3, .05)], .3, 12, 0, 1) for a in (-.62, .64)]; p.mat('alu', 0x9da1a3); [(p.disco(a, .3, .055, .13, 8)) for a in (-.62, .64)]
         p.mat('alu', c); p.cx(-.1, .34, .72, .92, -.13, .13); p.cx(-.75, -.2, .66, .76, -.1, .1); p.mat('borracha', 0x1a1b1d); p.cx(-.6, -.05, .78, .86, -.13, .13); p.cx(-.2, .22, .28, .66, -.14, .14); p.tubo([(.64, .3, 0), (.42, 1.0, 0)], .045, 5); p.tubo([(.4, 1.02, -.34), (.4, 1.02, .34)], .02, 4); p.cx(-.95, -.48, .9, 1.38, -.24, .24); p.mat('luz', 0xe9ebea); p.cx(.5, .56, .8, .95, -.08, .08)
     p.peca(('moto', c), x, .06, z, f, mv(0, 0, 0, r)); solido(p, x - .5, x + .5, z - .8, z + .8, 0, 1.1)
-def carros(p, l, y=.06): [carro(p, x, z, r, c, i, y) for i, (x, z, r, c) in enumerate(l)]
 BRA, PRA, PRE, VER, AZU = 0xe2e3e2, 0x9a9ea2, 0x2a2d31, 0x8a2622, 0x34486a
 # ---------- calçadas ----------
 def terra1(p): beira(p, 'e', 8.5, 59, 5.3, 7.05, 'casca', 0xa5957c, .2, sd=4); mancha(p, 6, 46, -6.9, -6.2, 0x8a8a5e, .21, 2, .8)
@@ -99,12 +98,12 @@ def sabores(p): # dois andares: varanda aberta embaixo, corpo central cinza sali
     solido(p, 0, X, -D, -2.6, -1, H); solido(p, X, L, -4, -2.6, -1, H)
 E2 = ((30.8, 13.2), (56.6, 13.4))
 N('sabores', *E2, 10.6, sabores)
-def patiosabores(p): # ladrilho cinza com vagas amarelas, motos, carros e a churrasqueira de chapa
+def patiosabores(p): # ladrilho cinza com vagas amarelas, motos e a churrasqueira de chapa
     q = loc((31, 7), (60, 7)); chao(p, [q(30.4, 6.7), q(60.2, 6.7), q(57.2, 10), q(57.2, 13), q(30.4, 13)], 'ladrilho', 0xa09c97, .16)
     p.mat(TB, 0xcdaa38)
     for s in (33.2, 38.4, 43.6, 48.8): x, z = q(s, 0)[0], 0; p.quad((x - .05, .185, .1), (x + .05, .185, .1), (x + .05, .185, -2.4), (x - .05, .185, -2.4))
     fx(p, 0xcdaa38, q(33.2, 0)[0], q(48.8, 0)[0], .1, .182, -2.45, -2.37)
-    carros(p, [(*q(35.8, 8.2), 0, BRA), (*q(41.1, 8.3), math.pi, PRE), (*q(46.3, 8.2), .02, PRA)], .18); [moto(p, *q(50.4 + 1.1 * i, 8.4), math.pi / 2 + .12 * (i % 2), 0xa82a24) for i in range(4)]
+    [moto(p, *q(50.4 + 1.1 * i, 8.4), math.pi / 2 + .12 * (i % 2), 0xa82a24) for i in range(4)]
     x, z = q(57.0, 11.0); fx(p, 0x3a3d3f, x - .5, x + .5, .85, 1.25, z - .3, z + .3); fx(p, 0x55585a, x - .52, x + .52, 1.5, 1.56, z - .32, z + .32); [fx(p, 0x3a3d3f, x + a - .02, x + a + .02, 0, 1.5, z + b - .02, z + b + .02) for a in (-.46, .46) for b in (-.26, .26)]; p.mat('zinco', 0x5c6062); p.tubo([(x + .3, 1.56, z), (x + .3, 2.4, z)], .06, 6); solido(p, x - .5, x + .5, z - .3, z + .3, 0, 1.5)
     planta(p, 'vasorafis', *q(31.2, 12.4), .8); planta(p, 'vasorafis', *q(55.6, 9.6), .8)
 N('patiosabores', (31, 7), (60, 7), 8, patiosabores, cola=1)
@@ -222,7 +221,7 @@ def patioarauto(p):
     with p.em(mv(x + .1, 3.9, z) @ giro(-.12)):
         for s in (0, math.pi):
             with p.em(mv(0, 0, 0, s)): fx(p, 0x111318, -1.25, 1.25, -.85, .85, 0, .1); p.mat(TB, 0xf0f1f2); p.disco(0, .3, .105, .34, 18, .28); texto(p, 'A', 0, .14, .32, .1, 0xf0f1f2); texto(p, 'ARAUTO JEANS', 0, -.45, .24, .1, 0xf0f1f2, larg=2.0)
-    carros(p, [(*q(121.4, 11.9), .22, BRA), (*q(126.4, 10.8), .18, PRE), (*q(135.0, 10.3), math.pi + .05, VER)], .2); r = q(138.6, 14); s_ = q(140.4, 27)
+    r = q(138.6, 14); s_ = q(140.4, 27)
     for i in range(7): x_, z_ = r[0] + (s_[0] - r[0]) * i / 6, r[1] + (s_[1] - r[1]) * i / 6; planta(p, 'buxinho', x_, z_, 1.5) # cerca-viva baixa do lado leste
 N('patioarauto', (112, 9), (139, 9), 14, patioarauto, cola=1)
 # ---------- e7: casinha amarela ----------
@@ -250,7 +249,7 @@ def protecao(p): # caixa baixa e comprida; o letreiro preto ocupa a fachada toda
 N('protecao', (184.2, 9.8), (194.2, 19.8), 5.8, protecao)
 def garagem(p): # garagem aberta de madeira, telhado baixo de chapa
     L, D = p.L, p.D; m = 0x6d5240; telha(p, (-.1, 2.7, .3), (L + .2, 2.7, .3), (L + .2, 3.2, -D), (-.1, 3.2, -D), 0xa6a49c, 'fibro'); p.mat('madeira', 0x5b4638); p.quad((-.1, 3.12, -D), (L + .2, 3.12, -D), (L + .2, 2.62, .3), (-.1, 2.62, .3)); [poste_v(p, x, z, 2.68 if z > -1 else 3.05, m, .08) for x in (.12, L / 2, L - .1) for z in (0, -D + .1)]; fx(p, m, 0, L, 2.5, 2.66, -.08, .08, mt='madeira'); [solido(p, x - .08, x + .08, -.08, .08, -1, 2.6) for x in (.12, L / 2, L - .1)]
-    n = 24; p.mat('madeira', 0x7a5e4a); [p.cx(L * i / n + .02, L * (i + 1) / n, -.6, 3.0, -D - .05, -D, 0, 'cb') for i in range(n)]; solido(p, 0, L, -D - .1, -D, -1, 3); laje(p, 0, L, -D, .2, .06, 0x9b968c); carro(p, 2.0, -2.8, math.pi / 2, PRA, 1, .06)
+    n = 24; p.mat('madeira', 0x7a5e4a); [p.cx(L * i / n + .02, L * (i + 1) / n, -.6, 3.0, -D - .05, -D, 0, 'cb') for i in range(n)]; solido(p, 0, L, -D - .1, -D, -1, 3); laje(p, 0, L, -D, .2, .06, 0x9b968c)
 N('garagem', (194.6, 20.2), (200.2, 25.8), 5.6, garagem)
 def telhadovelho(p): # casa comprida de telha de barro atrás da loja, pela aérea
     L, D = p.L, p.D; c = 0xcabfa9; corpo(p, 0, L, -D, 0, 3.6, c, [], lados([J(2, 1.2, 1.4, 1.1)]), lados([J(2.6, 1.2, 1.4, 1.1)]), suj=.7); duas_aguas(p, 0, L, -D, 0, 3.6, 1.5, .4, 0x80594a, parede_=c, frente=0); solido(p, 0, L, -D, 0, -1, 3.7)
@@ -297,7 +296,6 @@ E10 = ((211, 8), (276, 8))
 def patiolojona(p): # bloquete cinza com faixa vermelha e o canteiro de buxinhos
     q = loc(*E10); L = p.L; tapete(p, 0, L, -16.0, -.9, 'ladrilho', 0xa39f99, .15, 4); beira(p, 'e', 211, 276, 5.35, 9.2, 'ladrilho', 0xa39f99, .195) if 0 else None; r = np.random.default_rng(3)
     fx(p, 0xc9c5bb, *[q(244.6, 0)[0], q(248, 0)[0]], 0, .28, -6.4, -3.6, mt='concreto'); tapete(p, q(244.8, 0)[0], q(247.8, 0)[0], -6.2, -3.8, 'grama', 0x8a7a5a, .3, 3); [planta(p, 'buxinho', q(s, 0)[0], z, k) for s, z, k in ((245.4, -4.4, 1.1), (246.4, -5.4, 1.4), (247.3, -4.3, 1.1))]; solido(p, q(244.6, 0)[0], q(248, 0)[0], -6.4, -3.6, 0, .3)
-    carros(p, [(*q(218.5, 20), math.pi / 2, BRA), (*q(221.6, 20.1), math.pi / 2, PRE), (*q(252, 19.8), math.pi / 2 + .04, PRA), (*q(263, 19.9), math.pi / 2, BRA), (*q(266, 20), math.pi / 2, AZU)], .17)
 N('patiolojona', *E10, 18, patiolojona, cola=1)
 def passeio(p): beira(p, 'e', 190, 276, 5.35, 8.7, 'ladrilho', 0xa7a39c, .2); beira(p, 'e', 190, 276, 6.3, 6.75, 'ladrilho', 0x9a4b40, .212)
 N('passeio', (190, 0), (276, 0), 8, passeio, cola=1)

@@ -105,7 +105,7 @@ def frente9d(p): # mureta baixa com cerca de arame, portãozinho enferrujado e a
 # ---------- d10: casa de quatro águas com garagem ----------
 def casa10d(p): # duas janelas em arco de vidro à esquerda, porta e janela escuras, vaga coberta à direita
     L, D = p.L, p.D; g = L - 3.4; c = 0xe4e2dc; H = 2.85; corpo(p, 0, g, -D, 0, H, c, [Je(6.2, .9, 1.4, 1.2), P_(4.7, .95, 2.15, pc=0x3a2d26)], lados([Jv(3, 1, 1.4, 1.1), P_(8, .9, 2.1)]), lados([Jv(3, 1, 1.4, 1.1), Jv(7, 1, 1.4, 1.1)]), [], suj=.4); [janarco(p, x, .75, 1.15, 1.6, .55, BC, None, .4) for x in (.8, 2.6)]
-    quatro_aguas(p, 0, L, -D, 0, H, 2.0, .7, 0x7a5a4a, forro=0xe2e0d8); p.mat('concreto', 0xa39d92); p.cx(g, L, -1.7, -.03, -D, 0, 0, 'b'); [pilar(p, L - .14, z, H - .1, c, .14) for z in (-.15, -D / 2, -D + .15)]; fx(p, c, g, L, -1, H, -D, -D + .15, mt='reboco'); solido(p, g, L, -D, -D + .2, -1, H); solido(p, 0, g, -D, 0, -1.5, H); degraus(p, 4.4, 5.9); carro(p, g + 1.65, -3.4, math.pi / 2, 0x8f9498, 0, 0)
+    quatro_aguas(p, 0, L, -D, 0, H, 2.0, .7, 0x7a5a4a, forro=0xe2e0d8); p.mat('concreto', 0xa39d92); p.cx(g, L, -1.7, -.03, -D, 0, 0, 'b'); [pilar(p, L - .14, z, H - .1, c, .14) for z in (-.15, -D / 2, -D + .15)]; fx(p, c, g, L, -1, H, -D, -D + .15, mt='reboco'); solido(p, g, L, -D, -D + .2, -1, H); solido(p, 0, g, -D, 0, -1.5, H); degraus(p, 4.4, 5.9)
 def frente10d(p): # gradil branco sobre base ondulada cinza
     L = p.L; k = 0x8f9190
     def onda(x0, x1):

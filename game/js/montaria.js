@@ -7,7 +7,7 @@ const MOTO = { punho: [.318, 1.10, .352], pe: [.215, .305, -.035], pe2: [.205, .
 const lado = i => i ? -1 : 1, liso = t => t * t * (3 - 2 * t);
 // n: lugar (0 dirige, 1 carona). sobe: 0 em pé do lado esquerdo, 1 montado
 export function monta(h, v, n, dt, sobe = 1) {
-  const b = v.m.body, D = v.m.pose || (v.bici ? BICI : MOTO), k = h.mt ||= { p: [V.clone(), V.clone()], m: [V.clone(), V.clone()], q: [0, 0, 0], incl: 0, ac: 0, vf: v.vf, chao: [0, 0], olha: 0, giro: 0 }; v.m.g.updateMatrixWorld(true); b.matrixWorld.decompose(h.g.position, h.g.quaternion, E);
+  const b = v.m.body, D = v.m.pose || (v.bici ? BICI : MOTO), k = h.mt ||= { p: [V.clone(), V.clone()], m: [V.clone(), V.clone()], q: [0, 0, 0], incl: 0, ac: 0, vf: v.vf, chao: [0, 0], olha: 0, giro: 0 }; b.updateWorldMatrix(true, false); b.matrixWorld.decompose(h.g.position, h.g.quaternion, E);
   const vel = abs(v.vf), e = dt > 0 ? 1 - Math.exp(-dt * 7) : 1, incl = -b.rotation.z - v.roll; if (dt > .001) { k.ac += (clamp((v.vf - k.vf) / dt, -12, 9) - k.ac) * (1 - Math.exp(-dt * 6)); k.vf = v.vf; } k.incl += (incl - k.incl) * e; k.olha += (clamp(v.yr * .32 + v.steer * .5, -.55, .55) - k.olha) * e;
   const s = clamp(sobe), monte = sstep(.10, .85, s), [qy, qz] = n ? D.senta2 || D.senta : D.senta, corre = D.bb ? 0 : sstep(14, 30, vel);
   const er = clamp((v.emp || 0) / .7), puxa = clamp((v.empv || 0) * .5, 0, 1) * er; k.er = (k.er || 0) + (er - (k.er || 0)) * (1 - Math.exp(-dt * 9)); // empinando

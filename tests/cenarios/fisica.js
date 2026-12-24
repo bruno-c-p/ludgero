@@ -1,6 +1,6 @@
 // Pista de provas: um campo plano de asfalto longe da cidade, com muro, rampa e carros parados. Só mede, não fotografa.
 T.G.wt=1e9;T.sky.rainT=0;T.life.maxT=T.life.maxP=T.life.maxK=0;T.P.god=1;T.G.noCrime=1;T.G.busted=()=>{};
-const W=T.W,N=W.N;window.CX=2600;window.CZ=2600;window.piso=(x0,x1,z0,z1,s)=>{for(let z=z0;z<z1;z++)W.surfA.fill(s,(z-W.Z0)*8192+x0-W.X0,(z-W.Z0)*8192+x1-W.X0)};
+const W=T.W,N=W.N;window.CX=2600;window.CZ=2600;window.piso=T.WW.pintaSurf;
 window.alt=(x0,x1,z0,z1,f)=>{for(let j=Math.ceil((z0-W.Z0)/4);j<=(z1-W.Z0)/4;j++)for(let i=Math.ceil((x0-W.X0)/4);i<=(x1-W.X0)/4;i++)W.H[j*N+i]=f(W.X0+i*4,W.Z0+j*4)};
 for(const s of [...W.solids])if(Math.hypot(s.x-CX,s.z-CZ)<1100)s.off=1;W.roads.length&&0;
 piso(CX-700,CX+700,CZ-700,CZ+700,1);alt(CX-700,CX+700,CZ-700,CZ+700,()=>60);window.r1=v=>Math.round(v*10)/10;window.r2=v=>Math.round(v*100)/100;window.DT=1/60;

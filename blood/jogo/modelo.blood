@@ -1,5 +1,5 @@
-/// Modelos prontos: glTF (árvores e igreja), carro e gente. Todos viram a mesma malha de 28 bytes; aqui a textura vai
-/// em 1/8192 e o último número leva o material do carro.
+/// Modelos prontos: glTF (árvores e igreja) e carro. Os dois viram malha de 28 bytes: no glTF os dois últimos números
+/// são a textura; no carro, o último é o material.
 namespace jogo
 
 pub struct Parte { pub nome: str, pub ini: u32, pub n: u32 }
@@ -44,6 +44,8 @@ pub fn le_glb(d: [u8], foto: u32) -> (Modelo, Malha) needs { placa.Gl, placa.Pag
             let (cor, _) = onde(j, j.em(at, "COLOR_0"))
             let (ix, ni) = onde(j, j.em(p, "indices"))
             let largo = j.num(j.em(j.item(j.em(0, "accessors"), j.num(j.em(p, "indices")).to_u64()), "componentType")) == 5125.0
+            // a folha guarda a textura em inteiros de 16 bits; o resto, em números quebrados que passam de 1
+            let curta = j.num(j.em(j.item(j.em(0, "accessors"), j.num(j.em(at, "TEXCOORD_0")).to_u64()), "componentType")) == 5123.0
             let v0 = f.conta()
             for i in 0..nv {
                 f.v.push(u32le(b, pos + i * 12))
@@ -51,8 +53,7 @@ pub fn le_glb(d: [u8], foto: u32) -> (Modelo, Malha) needs { placa.Gl, placa.Pag
                 f.v.push(u32le(b, pos + i * 12 + 8))
                 f.v.push(u32le(b, nor + i * 4) & 0xFFFFFF)
                 f.v.push(u32le(b, cor + i * 4))
-                f.v.push(cabe16(f32le(b, uv + i * 8) * 8192.0) | cabe16(f32le(b, uv + i * 8 + 4) * 8192.0) << 16)
-                f.v.push(0)
+                for k in 0..2u64 { f.v.push(if curta { (u16le(b, uv + i * 4 + k * 2).to_f32() / 65535.0).to_bits() } else { u32le(b, uv + i * 8 + k * 4) }) }
             }
             let ini = f.i.len().to_u32()
             for i in 0..ni { f.i.push(v0 + (if largo { u32le(b, ix + i * 4) } else { u16le(b, ix + i * 2) })) }
@@ -118,218 +119,4 @@ pub fn le_carro(d: [u8]) -> (Carro, Malha) {
 pub fn Carro.acha(c: Carro, nome: str) -> Parte {
     for p in c.partes { if p.nome == nome { return p.clone() } }
     Parte { nome: "", ini: 0, n: 0 }
-}
-
-/// Gente: ossos, passos capturados e a pele do jogador, dobrada aqui a cada quadro.
-pub struct Passo { pub n: u64, pub fps: f32, pub v: f32, pub hq: f32, pub q: Vec<f32>, pub r: Vec<f32> }
-
-pub struct Gente {
-    pub pai: Vec<i32>
-    pub t: Vec<f32>
-    /// ossos da pose de repouso ao contrário: giro e lugar
-    pub rq: Vec<f32>, pub rp: Vec<f32>
-    pub hq: f32
-    pub p: Vec<f32>, pub nr: Vec<f32>, pub uv: Vec<f32>, pub si: Vec<f32>, pub sw: Vec<f32>
-    pub ix: Vec<u32>
-    pub passos: Vec<Passo>
-}
-
-pub const PASSOS: [str; 4] = ["m_parado", "m_anda2", "m_corre", "m_senta"]
-
-/// Inteiros guardados como diferença em planos de byte.
-priv fn solta(d: [u8], o: u64, n: u64, c: u64, e: f32) -> Vec<f32> {
-    let v: Vec<f32> = Vec.filled(n * c, 0.0)
-    let t = n * c
-    for q in 0..c {
-        let a: i32 = 0
-        for i in 0..n {
-            let k = o + q * n + i
-            let z = d[k].to_i32() | d[k + t].to_i32() << 8
-            a += (z >> 1) ^ (0i32 - (z & 1))
-            v[i * c + q] = a.to_f32() * e
-        }
-    }
-    v
-}
-
-priv fn n_de(j: Json, a: u64, k: str) -> u64 { j.num(j.em(a, k)).to_u64() }
-
-pub fn Gente.nova() -> Gente { Gente { pai: [], t: [], rq: [], rp: [], hq: 1.0, p: [], nr: [], uv: [], si: [], sw: [], ix: [], passos: [] } }
-
-pub fn le_gente(d: [u8]) -> Gente {
-    let n = u32le(d, 0).to_u64()
-    let j = Json.le(d[4..4 + n])
-    let b = d[4 + n..]
-    let g = Gente.nova()
-    for p in j.itens(j.em(0, "pai")) { g.pai.push(j.num(p).to_i32()) }
-    let nb = g.pai.len()
-    let a = j.item(j.em(0, "av"), 6)
-    let nv = j.num(j.em(a, "n")).to_u64()
-    g.p = solta(b, n_de(j, a, "p"), nv, 3, 1.0 / 16000.0)
-    g.nr = solta(b, n_de(j, a, "nr"), nv, 3, 1.0 / 127.0)
-    g.uv = solta(b, n_de(j, a, "uv"), nv, 2, 1.0 / 32767.0)
-    g.si = solta(b, n_de(j, a, "si"), nv, 4, 1.0)
-    g.sw = solta(b, n_de(j, a, "sw"), nv, 4, 1.0 / 255.0)
-    let nt = j.num(j.item(j.em(a, "t"), 0)).to_u64()
-    for x in solta(b, j.num(j.item(j.em(a, "ix"), 0)).to_u64(), nt, 1, 1.0) { g.ix.push(x.to_u32()) }
-    for q in j.itens(j.em(a, "T")) { for k in 0..3u64 { g.t.push(j.f(j.item(q, k))) } }
-    let repouso: Vec<f32> = []
-    for k in 0..nb * 4 { repouso.push(f32le(b, n_de(j, a, "Q") + k * 4)) }
-    let (rq, rp) = g.monta(repouso, g.t[0], g.t[1], g.t[2])
-    g.hq = rp[1 * 3 + 1]
-    g.rq = rq
-    g.rp = rp
-    for nome in PASSOS {
-        let c = j.em(j.em(0, "cl"), nome)
-        let k = j.num(j.em(c, "n")).to_u64()
-        let q3 = solta(b, j.num(j.em(c, "q")).to_u64(), k, nb * 3, 1.0 / 16000.0)
-        let q: Vec<f32> = Vec.with_capacity(k * nb * 4)
-        for i in 0..k * nb {
-            let x = q3[i * 3]
-            let y = q3[i * 3 + 1]
-            let z = q3[i * 3 + 2]
-            q.push(x)
-            q.push(y)
-            q.push(z)
-            q.push(std.f32.sqrt(std.f32.max(0.0, 1.0f32 - x * x - y * y - z * z)))
-        }
-        g.passos.push(Passo { n: k, fps: j.f(j.em(c, "fps")), v: j.f(j.em(c, "v")), hq: j.f(j.em(c, "hq")), q, r: solta(b, j.num(j.em(c, "r")).to_u64(), k, 3, 1.0 / 8000.0) })
-    }
-    g
-}
-
-@inline
-priv fn gira(q: [f32], i: u64, x: f32, y: f32, z: f32) -> (f32, f32, f32) {
-    let a = q[i]
-    let b = q[i + 1]
-    let c = q[i + 2]
-    let w = q[i + 3]
-    let u = 2.0 * (b * z - c * y)
-    let v = 2.0 * (c * x - a * z)
-    let t = 2.0 * (a * y - b * x)
-    (x + w * u + b * t - c * v, y + w * v + c * u - a * t, z + w * t + a * v - b * u)
-}
-
-/// Giro e lugar de cada osso no corpo, a partir dos giros locais.
-priv fn Gente.monta(g: Gente, l: [f32], rx: f32, ry: f32, rz: f32) -> (Vec<f32>, Vec<f32>) {
-    let nb = g.pai.len()
-    let q: Vec<f32> = Vec.filled(nb * 4, 0.0)
-    let p: Vec<f32> = Vec.filled(nb * 3, 0.0)
-    for i in 0..nb {
-        let x = l[i * 4]
-        let y = l[i * 4 + 1]
-        let z = l[i * 4 + 2]
-        let w = l[i * 4 + 3]
-        if g.pai[i] < 0 {
-            q[i * 4] = x
-            q[i * 4 + 1] = y
-            q[i * 4 + 2] = z
-            q[i * 4 + 3] = w
-            p[i * 3] = rx
-            p[i * 3 + 1] = ry
-            p[i * 3 + 2] = rz
-            continue
-        }
-        let k = g.pai[i].to_u64()
-        let a = q[k * 4]
-        let b = q[k * 4 + 1]
-        let c = q[k * 4 + 2]
-        let d = q[k * 4 + 3]
-        q[i * 4] = d * x + a * w + b * z - c * y
-        q[i * 4 + 1] = d * y - a * z + b * w + c * x
-        q[i * 4 + 2] = d * z + a * y - b * x + c * w
-        q[i * 4 + 3] = d * w - a * x - b * y - c * z
-        let (tx, ty, tz) = gira(q, k * 4, g.t[i * 3], g.t[i * 3 + 1], g.t[i * 3 + 2])
-        p[i * 3] = p[k * 3] + tx
-        p[i * 3 + 1] = p[k * 3 + 1] + ty
-        p[i * 3 + 2] = p[k * 3 + 2] + tz
-    }
-    (q, p)
-}
-
-/// Pose misturada entre dois passos (`a` e `b`, cada um no seu tempo) e a pele dobrada em cima dela.
-pub fn Gente.veste(g: Gente, a: u64, ta: f32, b: u64, tb: f32, mistura_: f32, mut f: Malha) {
-    let nb = g.pai.len()
-    let l: Vec<f32> = Vec.filled(nb * 4, 0.0)
-    let raiz: [f32; 3] = [0.0f32; 3]
-    for (k, t, peso) in [(a, ta, 1.0f32 - mistura_), (b, tb, mistura_)] {
-        if peso < 0.001 { continue }
-        let c = g.passos[k]
-        let u = t * c.fps
-        let base = std.f32.floor(u)
-        let i0 = (base.to_u64() % c.n) * nb * 4
-        let i1 = ((base.to_u64() + 1) % c.n) * nb * 4
-        let e = u - base
-        let esc = g.hq / c.hq
-        for m in 0..3u64 { raiz[m] += mistura(c.r[i0 / nb / 4 * 3 + m], c.r[i1 / nb / 4 * 3 + m], e) * esc * peso }
-        for i in 0..nb {
-            let s0: f32 = 0.0
-            let s1: f32 = 0.0
-            for m in 0..4u64 {
-                s0 += c.q[i0 + i * 4 + m] * l[i * 4 + m]
-                s1 += c.q[i0 + i * 4 + m] * c.q[i1 + i * 4 + m]
-            }
-            let p0 = if s0 < 0.0 { 0.0f32 - peso } else { peso }
-            let k1: f32 = if s1 < 0.0 { -1.0 } else { 1.0 }
-            for m in 0..4u64 { l[i * 4 + m] += p0 * (c.q[i0 + i * 4 + m] * (1.0f32 - e) + c.q[i1 + i * 4 + m] * e * k1) }
-        }
-    }
-    for i in 0..nb {
-        let s: f32 = 0.0
-        for m in 0..4u64 { s += l[i * 4 + m] * l[i * 4 + m] }
-        s = 1.0f32 / std.f32.sqrt(s + 0.0000001)
-        for m in 0..4u64 { l[i * 4 + m] *= s }
-    }
-    let (q, p) = g.monta(l, raiz[0], raiz[1], raiz[2])
-    // giro e deslocamento de cada osso em relação ao repouso
-    let mq: Vec<f32> = Vec.filled(nb * 4, 0.0)
-    let mp: Vec<f32> = Vec.filled(nb * 3, 0.0)
-    for i in 0..nb {
-        let k = i * 4
-        let x = 0.0f32 - g.rq[k]
-        let y = 0.0f32 - g.rq[k + 1]
-        let z = 0.0f32 - g.rq[k + 2]
-        let w = g.rq[k + 3]
-        let a = q[k]
-        let b = q[k + 1]
-        let c = q[k + 2]
-        let d = q[k + 3]
-        mq[k] = d * x + a * w + b * z - c * y
-        mq[k + 1] = d * y - a * z + b * w + c * x
-        mq[k + 2] = d * z + a * y - b * x + c * w
-        mq[k + 3] = d * w - a * x - b * y - c * z
-        let (ox, oy, oz) = gira(mq, k, g.rp[i * 3], g.rp[i * 3 + 1], g.rp[i * 3 + 2])
-        mp[i * 3] = p[i * 3] - ox
-        mp[i * 3 + 1] = p[i * 3 + 1] - oy
-        mp[i * 3 + 2] = p[i * 3 + 2] - oz
-    }
-    f.v.clear()
-    for v in 0..g.p.len() / 3 {
-        let x: f32 = 0.0
-        let y: f32 = 0.0
-        let z: f32 = 0.0
-        let nx: f32 = 0.0
-        let ny: f32 = 0.0
-        let nz: f32 = 0.0
-        for m in 0..4u64 {
-            let w = g.sw[v * 4 + m]
-            if w < 0.002 { continue }
-            let o = g.si[v * 4 + m].to_u64()
-            let (a, b, c) = gira(mq, o * 4, g.p[v * 3], g.p[v * 3 + 1], g.p[v * 3 + 2])
-            x += (a + mp[o * 3]) * w
-            y += (b + mp[o * 3 + 1]) * w
-            z += (c + mp[o * 3 + 2]) * w
-            let (d, e, h) = gira(mq, o * 4, g.nr[v * 3], g.nr[v * 3 + 1], g.nr[v * 3 + 2])
-            nx += d * w
-            ny += e * w
-            nz += h * w
-        }
-        f.v.push(x.to_bits())
-        f.v.push(y.to_bits())
-        f.v.push(z.to_bits())
-        f.v.push(normal(nx, ny, nz))
-        f.v.push(0xFF0000FF)
-        f.v.push(cabe16(g.uv[v * 2] * 8192.0) | cabe16(g.uv[v * 2 + 1] * 8192.0) << 16)
-        f.v.push(0)
-    }
 }

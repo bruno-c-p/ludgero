@@ -76,7 +76,7 @@ priv fn Jogo.tem_perto(j: Jogo, x: f32, z: f32, r: f32) -> bool {
     false
 }
 
-priv fn Jogo.visto(j: Jogo, x: f32, z: f32) -> bool { ve_bola(j.planos, x, j.m.altura(x, z) + 1.0, z, 1.0) }
+pub fn Jogo.visto(j: Jogo, x: f32, z: f32) -> bool { ve_bola(j.planos, x, j.m.altura(x, z) + 1.0, z, 1.0) }
 
 /// Tira um carro da cena e acerta quem guardava o número dele.
 priv fn Jogo.some(mut j: Jogo, i: u64) {
@@ -131,6 +131,7 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
     let qual = j.vida.q
     if na_rua < TRANSITO[qual] * (if j.m.cidade(x, z) { 1.0f32 } else { 0.55f32 }) * mistura(1.0, 0.55, noite) { solta_um(mut j, x, z, cheio) }
     if parados < PARADOS[qual] { estaciona_um(mut j, x, z, cheio) }
+    povoa_gente(mut j, cheio, noite)
     for k in 0..VAGAS.len() {
         let (vx, vz, yaw, cor, n) = VAGAS[k]
         let d = hip(vx - x, vz - z)
@@ -217,6 +218,11 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
     if j.dirige == .None {
         gente.push(j.eu.x)
         gente.push(j.eu.z)
+    }
+    for p in j.povo.l {
+        if p.faz == .Caido && p.t < 0.0 { continue }
+        gente.push(p.x)
+        gente.push(p.z)
     }
     let forte: f32 = 0.0
     for i in 0..n {

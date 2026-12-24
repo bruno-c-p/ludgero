@@ -58,7 +58,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Câmera no carro perto, longe, capô e dentro | `main.js` | Igual; capô conferido no Gol e no Fusca |
 | Câmera que treme na batida e abre com a velocidade | `main.js` | Ver: escrito, falta comparar |
 | Subir na moto e descer dela com calma | `montaria.js` | Igual: vai a pé até o lado esquerdo, passa a perna e desce do mesmo jeito. No carro anda até a porta, mas ainda não há o gesto de sentar |
-| Andar na caçamba e em cima do carro | `cacamba.js` | Falta |
+| Andar na caçamba e em cima do carro | `cacamba.js` | Igual: pula a borda, anda lá dentro, vai junto e cai rolando se sair com ela correndo |
 | Soco e pistola | `player.js` | Ver |
 | Boné, óculos e roupas | `chars.js` | Igual |
 | Carona e garupa | `montaria.js`, `rede.js` | Igual |

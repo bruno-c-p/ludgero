@@ -166,7 +166,7 @@ priv fn Jogo.atropelado(mut j: Jogo) {
         let v = j.carros[i]
         let x = j.eu.x - v.x
         let z = j.eu.z - v.z
-        if x * x + z * z > 60.0 || modulo(v.vf) < 5.0 || j.eu.y > v.y + FROTA[v.tipo].h - 0.3 || j.pol.paz < 1.5 { continue }
+        if x * x + z * z > 60.0 || modulo(v.vf) < 5.0 || j.eu.y > v.y + FROTA[v.tipo].h - 0.3 || j.pol.paz < 1.5 || (j.em_cima.tem && j.em_cima.i == i) || (v.tem_vao() && v.leva_em_cima(j.eu)) { continue }
         let (s, c) = std.f32.sin_cos(v.yaw)
         if modulo(x * c - z * s) > FROTA[v.tipo].hx + 0.4 || modulo(x * s + z * c) > FROTA[v.tipo].hz + 0.4 { continue }
         let r = modulo(v.vf)

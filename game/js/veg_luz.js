@@ -1,5 +1,5 @@
 // Luz nas folhas: frente, verso translúcido, sombra própria da copa e brilho de folha lisa. Usada por perto, impostor e capim.
-import { std } from './core.js';
+import { THREE, std, SORTEIO } from './core.js'; import { toque } from './efeitos.js';
 const PARS = `
 vec3 gLf; float gCA=1., gTr=1., gFol=1., gMed=0., gEsp=1.;
 void RE_Direct_Folha(const in IncidentLight dl,const in vec3 gp,const in vec3 gn,const in vec3 gv,const in vec3 gc,const in PhysicalMaterial m,inout ReflectedLight r){
@@ -20,3 +20,21 @@ vec3 tinta(vec3 c,vec2 ip){ float a=h21(ip),b=h21(ip+17.3); return c*mix(vec3(.8
 export const folha = (p, o) => { const m = std(p, { ...o, fc: (o.fc || '') + ' if(gFol>.5) diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.60)*mix(vec3(1.16,1.04,1.),vec3(.94,.98,1.04),uNight);', fl: `if(gFol>.5){ reflectedLight.indirectDiffuse*=mix(gCA,mix(3.5,1.2,uNight),.55); reflectedLight.indirectSpecular*=gCA*.35*gEsp; } ${o.fl || ''}` }), a = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { a(s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + PARS); }; return m; };
 // hash no vértice, igual ao do fragmento
 export const H21 = 'float h21v(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }';
+// Folha recortada em duas passadas. A primeira só grava a profundidade, com um programa curto que faz o recorte; a segunda pinta com teste de igualdade e sem recorte, então a placa descarta
+// sozinha o que está tapado e a conta da luz roda uma vez por ponto, não uma por camada de folha. Os pontos cobertos são os mesmos, e a imagem também.
+// A primeira passada vem antes de tudo: assim a parede, a rua e o morro atrás da copa também não são pintados à toa.
+// folha2() é folha() com .previa, o material da primeira passada; previa(malha) põe na cena a malha dela, com as mesmas cópias.
+// No celular fica desligada até ser medida lá; ?previa=1 liga e ?previa=0 desliga. O ?teste monta as duas formas para comparar e começa com ela desligada.
+const QS = new URLSearchParams(location.search), DUAS = (QS.get('previa') ?? (toque && !QS.has('teste') ? '0' : '1')) !== '0', INV = s => { s.vertexShader = 'invariant gl_Position;\n' + s.vertexShader; }, junto = (m, f, vez) => { const a = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { a(s, r); f(s); }; m.vez = vez; return m; }; // vez: a ordem de lote.js
+export function folha2(p, o) {
+  if (!DUAS) return folha(p, o); const { alphaToCoverage, ...q } = p, m = junto(folha({ ...q, depthFunc: THREE.EqualDepth, depthWrite: false }, { ...o, key: o.key + '_2' }), s => { INV(s); s.fragmentShader = '#define FOLHA2\n' + s.fragmentShader.replaceAll('discard;', ';'); }, 7);
+  let solo; m.solo = () => solo ||= folha(p, o); m.previa = junto(folha({ ...p, colorWrite: false }, { ...o, key: o.key + '_1', fc: o.fc + '\nif(uSor>.5){ if(diffuseColor.a<' + SORTEIO + ') discard; diffuseColor.a=1.; } gl_FragColor=vec4(0.,0.,0.,diffuseColor.a); return;' }), INV, -1); return m;
+}
+// troca(false) volta à passada única com o jogo aberto, para medir. Fora disso é sempre a mesma coisa
+const PARES = []; export const PREVIA = { liga: true, vez(v) { for (const [o] of PARES) for (const m of [o.material].flat()) if (m.previa) m.previa.vez = v; }, troca(v) { if (this.liga === v) return; this.liga = v; for (const [o, m, s] of PARES) o.material = v ? m : s(); } };
+const NADA = new THREE.MeshBasicMaterial({ visible: false });
+export function previa(o) {
+  const L = Array.isArray(o.material) ? o.material : null, mat = L ? L.map(m => m.previa || NADA) : o.material.previa; if (!mat || L && !L.some(m => m.previa)) return null;
+  const p = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, mat, 0) : new THREE.Mesh(o.geometry, mat); if (o.isInstancedMesh) { p.instanceMatrix = o.instanceMatrix; Object.defineProperty(p, 'count', { get: () => o.count, set() { } }); }
+  Object.defineProperty(p, 'visible', { get: () => o.visible && PREVIA.liga, set() { } }); const M = o.material, um = m => m.solo ? m.solo() : m; let S; PARES.push([o, M, () => S ||= L ? M.map(um) : um(M)]); p.fonte = o; if (o.grupos) { p.onBeforeRender = o.onBeforeRender; p.onAfterRender = o.onAfterRender; } p.frustumCulled = o.frustumCulled; p.matrixAutoUpdate = false; p.renderOrder = o.renderOrder; return p;
+}

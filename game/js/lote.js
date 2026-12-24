@@ -1,6 +1,6 @@
 // Lotes: tudo o que é parado e usa o mesmo material vira uma malha só. Ela é cortada em quadras pequenas e, a cada passe, só as quadras que aparecem
 // saem num desenho múltiplo, da mais perto para a mais longe. Miudeza vai por último em cada quadra e fica de fora quando não chegaria a um pixel.
-import { THREE } from './core.js'; import { fatia, blocos, NF } from './fatia.js'; import { encurta } from './paleta.js';
+import { THREE } from './core.js'; import { fatia, blocos, NF } from './fatia.js'; import { encurta } from './paleta.js'; import { tapada, tapando, atras } from './tapado.js';
 const C = new THREE.Vector3(), PM = new THREE.Matrix4(), FR = new THREE.Frustum();
 // quem quer escolher suas cópias a cada quadro entra aqui: f(câmera, planos da vista, sombra do sol)
 export const QUADRO = [];
@@ -9,6 +9,16 @@ export const naVista = (p, x, y, z, r) => { for (let i = 0; i < 6; i++) { const 
 export function poe(m, l) { const n = l.length, u = m.ult ||= []; m.count = n; m.visible = n > 0; let igual = u.length === n; for (let i = 0; i < n && igual; i++) igual = u[i] === l[i]; if (igual) return; const A = m.instanceMatrix.array; u.length = n; for (let i = 0; i < n; i++) A.set((u[i] = l[i]).e, i * 16); m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, n * 16); m.instanceMatrix.needsUpdate = true; }
 // planos da vista e das cascatas deste quadro, para quem escolhe cópias antes do desenho
 export function escolhe(scene, cam, sol) { sol.updateMatrixWorld(); sol.shadow.updateMatrices(sol, cam); sol.shadow.fresca = true; const p = FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes; for (const f of QUADRO) f(cam, p, sol.shadow); }
+const dentro = (p, c) => { for (let i = 0; i < 6; i++) { const n = p[i].normal; if (n.x * (n.x > 0 ? c.x1 : c.x0) + n.y * (n.y > 0 ? c.y1 : c.y0) + n.z * (n.z > 0 ? c.z1 : c.z0) + p[i].constant < 0) return false; } return true; };
+// Malha de muitas cópias guardadas em grupos seguidos: a cada passe só saem os grupos que aparecem, sem mandar nada de novo para a placa. nomes: os atributos por cópia, todos em float.
+// grupos: [{ i, n, x0, x1, y0, y1, z0, z1 }], com o primeiro sempre o mais perto, que é desenhado de qualquer jeito
+export function porGrupos(o, nomes) {
+  const g = o.geometry, F = []; o.grupos = [];
+  o.onBeforeRender = (r, s, cam) => { const G = o.grupos; if (!G.length) return; const p = FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes; F.length = 0; let u = null;
+    G.forEach((c, k) => { if (k && (!dentro(p, c) || tapada(cam, c.x0, c.y0, c.z0, c.x1, c.y1, c.z1))) return; if (u && u[0] + u[1] === c.i) u[1] += c.n; else F.push(u = [c.i, c.n]); }); g.instanceCount = F[0][1]; };
+  o.onAfterRender = (r, s, cam, _, m) => { if (F.length < 2) return; const gl = r.getContext(), A = r.properties.get(m).currentProgram.getAttributes(), L = nomes.filter(n => A[n]).map(n => { const a = g.attributes[n], l = A[n].location; return [l, a.itemSize, a.placa ||= gl.getVertexAttrib(l, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING)]; }), n = g.index.count, T = g.index.array.BYTES_PER_ELEMENT === 4 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
+    const aponta = i => { for (const [l, k, b] of L) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.vertexAttribPointer(l, k, gl.FLOAT, false, 0, i * k * 4); } }; for (let q = 1; q < F.length; q++) { aponta(F[q][0]); gl.drawElementsInstanced(gl.TRIANGLES, n, T, 0, F[q][1]); r.info.update(n, gl.TRIANGLES, F[q][1]); } aponta(0); }; // o three conta com o começo em zero
+}
 let MD; const GUARDA = new URLSearchParams(location.search).has('test'); function solta() { if (!GUARDA) this.array = null; } // no teste o robô precisa ler as paredes
 const LONGE = 420, INTEIRO = 150; // LONGE: de onde as quadras com porte só mostram as faixas 0 e 1, e o bloco sai inteiro; INTEIRO: o mesmo para o chão, que não tem faixas
 const ligada = m => m.visible;
@@ -17,7 +27,7 @@ const ligada = m => m.visible;
 function fila(o) {
   const b = o.b, q = b ? b.flatMap(x => x.l) : o.q, B = b || q, n = q.length, m = B.length, cx = l => { const A = new Float32Array(l.length * 6); l.forEach((c, i) => A.set([c.x0 - .01, c.y0 - .01, c.z0 - .01, c.x1 + .01, c.y1 + .01, c.z1 + .01], i * 6)); return A; }, es = l => { const A = new Float32Array(l.length * 5); l.forEach((c, i) => A.set([c.x, c.y, c.z, c.r, c.y1], i * 5)); return A; }, num = (l, f) => Uint32Array.from(l, f);
   const de = new Uint32Array(m + 1), pf = new Uint32Array(n * NF); let k = 0; B.forEach((x, i) => { de[i] = k; k += b ? x.l.length : 1; }); de[m] = k; q.forEach((c, i) => pf.set(c.fim, i * NF)); if (ORD.length < n + m) { ORD = new Float64Array((n + m) * 2); DI = new Float32Array(ORD.length); QU = new Int32Array(ORD.length); KA = new Uint8Array(ORD.length); }
-  return { q, b, de, pf, cp: cx(q), cb: cx(B), ep: es(q), eb: es(B), pi: num(q, c => c.i), bi: num(B, x => x.i), bf: num(B, x => x.fim[0]), bj: num(B, x => x.j || 0), bn: num(B, x => b && x.nj || 0), um: B.map(x => b ? x.ms.length === 1 ? x.ms[0] : null : x.m) };
+  return { q, b, de, pf, vp: new Float64Array(n), vb: new Float64Array(m), cp: cx(q), cb: cx(B), ep: es(q), eb: es(B), pi: num(q, c => c.i), bi: num(B, x => x.i), bf: num(B, x => x.fim[0]), bj: num(B, x => x.j || 0), bn: num(B, x => b && x.nj || 0), um: B.map(x => b ? x.ms.length === 1 ? x.ms[0] : null : x.m) };
 }
 // os escolhidos do lote da vez: ORD diz a ordem (do mais perto para o mais longe; ao fundo, a dos índices, para pedaços seguidos virarem um só) e carrega no resto da divisão por PASSO a posição em QU, KA e DI
 const PASSO = 2 ** 20; let ORD = new Float64Array(4096), DI = new Float32Array(4096), QU = new Int32Array(4096), KA = new Uint8Array(4096), VQ = -1, VC = null; const VP = new Float64Array(24), SP = new Float64Array(24);
@@ -47,11 +57,14 @@ export class Lote extends THREE.Mesh {
   }
   onBeforeRender(r, s, cam) { // a mesma câmera pode vir de vários desenhos: a conta é barata e fica sempre certa
     if (r.info.render.frame !== VQ || cam !== VC) { VQ = r.info.render.frame; VC = cam; abre(VP, FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes); }
-    const T = this.T ||= fila(this), { cb, cp, de, um } = T, porte = this.porte, e = cam.position, X = e.x, Y = e.y, Z = e.z, some = this.material.userData.some || 1e9, solto = this.material.transparent; let n = 0; // some: a quantos metros a coisa fica mais fina que um ponto da tela
+    const T = this.T ||= fila(this), { cb, cp, de, um, pf } = T, porte = this.porte, V = tapando(cam), e = cam.position, X = e.x, Y = e.y, Z = e.z, some = this.material.userData.some || 1e9, solto = this.material.transparent; let n = 0; // some: a quantos metros a coisa fica mais fina que um ponto da tela
     for (let b = 0, nb = de.length - 1; b < nb; b++) {
-      if (fora(VP, cb, b * 6)) continue; const d = ate(cb, b * 6, X, Y, Z); if (d > some) continue; const m = um[b], B = m ? null : T.b[b].ms; if (m ? !m.visible : !B.some(ligada)) continue;
-      if (T.b && d > (porte ? LONGE : INTEIRO) && (m || B.every(ligada))) { n = junta(n, ~b, porte ? d > 900 ? 0 : 1 : 4, d, T.bi[b], porte); continue; }
-      const so = de[b + 1] - de[b] === 1; for (let c = de[b]; c < de[b + 1]; c++) { let l = d; if (!so) { if (fora(VP, cp, c * 6)) continue; l = ate(cp, c * 6, X, Y, Z); if (l > some) continue; } if (!m && !T.q[c].m.visible) continue; n = junta(n, c, porte ? l > 900 ? 0 : l > LONGE ? 1 : l > 210 ? 2 : l > 95 ? 3 : 4 : 4, l, T.pi[c], porte); }
+      if (fora(VP, cb, b * 6)) continue; const d = ate(cb, b * 6, X, Y, Z); if (d > some) continue; const m = um[b], B = m ? null : T.b[b].ms; if ((m ? !m.visible : !B.some(ligada)) || V && atras(cam, cb, b, T.vb)) continue;
+      if (T.b && d > (porte ? LONGE : INTEIRO) && (m || B.every(ligada))) { // bloco ao longe sai de uma vez, a não ser que mais de um terço dele esteja tapado ou fora da vista: aí vale mandar só as quadras que aparecem
+        const k = porte ? d > 900 ? 0 : 1 : 4, n0 = n; if (V && de[b + 1] - de[b] > 1) { let t = 0, a = 0; for (let c = de[b]; c < de[b + 1]; c++) { const q = pf[c * NF + k]; t += q; if (!q || fora(VP, cp, c * 6) || atras(cam, cp, c, T.vp)) continue; a += q; n = junta(n, c, k, ate(cp, c * 6, X, Y, Z), T.pi[c], porte); } if (a < t * .66) continue; n = n0; }
+        n = junta(n, ~b, k, d, T.bi[b], porte); continue;
+      }
+      const so = de[b + 1] - de[b] === 1; for (let c = de[b]; c < de[b + 1]; c++) { let l = d; if (!so) { if (fora(VP, cp, c * 6)) continue; l = ate(cp, c * 6, X, Y, Z); if (l > some || V && atras(cam, cp, c, T.vp)) continue; } if (!m && !T.q[c].m.visible) continue; n = junta(n, c, porte ? l > 900 ? 0 : l > LONGE ? 1 : l > 210 ? 2 : l > 95 ? 3 : 4 : 4, l, T.pi[c], porte); }
     }
     if (!solto && n > 1) ORD.subarray(0, n).sort(); this.monta(n); this.perto = n ? DI[ORD[0] % PASSO] : 1e9; // vale para a ordem dos lotes no próximo quadro
   }

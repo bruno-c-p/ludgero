@@ -85,9 +85,58 @@ priv fn foto_de(j: Json, b: [u8], imgs: u64, vis: u64, indice: u64, foto: u32, c
 }
 
 /// Um carro. O material (aspereza, metal, verniz) ocupa o lugar do tamanho da peça; o tipo fica junto da normal.
-pub struct Carro { pub partes: Vec<Parte>, pub vao: u32, pub vbo: u32, pub ibo: u32, pub pedido: bool }
+pub struct Carro { pub partes: Vec<Parte>, pub vao: u32, pub vbo: u32, pub ibo: u32, pub pedido: bool
+    /// o que a câmera de dentro usa: olho de quem dirige, centro e eixo do volante, e os mostradores do painel
+    pub olho: [f32; 3], pub aro: [f32; 6], pub relogios: Vec<Relogio>
+}
 
-pub fn Carro.vazio() -> Carro { Carro { partes: [], vao: 0, vbo: 0, ibo: 0, pedido: false } }
+/// Um mostrador de ponteiro: 0 velocidade, 1 giro, 2 gasolina, 3 temperatura. `m`: lugar no carro, já com o raio.
+@derive(Copy)
+pub struct Relogio { pub tipo: u32, pub m: [f32; 16], pub a0: f32, pub a1: f32, pub max: f32, pub riscos: f32 }
+
+pub fn Carro.vazio() -> Carro { Carro { partes: [], vao: 0, vbo: 0, ibo: 0, pedido: false, olho: [0.0f32; 3], aro: [0.0f32; 6], relogios: [] } }
+
+priv fn Carro.le_painel(mut c: Carro, j: Json, vivo: u64) {
+    let v = j.em(vivo, "volante")
+    for n in 0..3u64 {
+        c.olho[n] = j.f(j.item(j.em(vivo, "olho"), n))
+        c.aro[n] = j.f(j.item(j.em(v, "c"), n))
+        c.aro[3 + n] = j.f(j.item(j.em(v, "n"), n))
+    }
+    for q in j.itens(j.em(vivo, "mostradores")) {
+        let t = j.em(q, "t")
+        let tipo: u32 = if j.eh(t, "vel") { 0 } else if j.eh(t, "giro") { 1 } else if j.eh(t, "gas") { 2 } else if j.eh(t, "temp") { 3 } else { 9 }
+        if tipo == 9 { continue }
+        let n: [f32; 3] = [j.f(j.item(j.em(q, "n"), 0)), j.f(j.item(j.em(q, "n"), 1)), j.f(j.item(j.em(q, "n"), 2))]
+        // de frente para quem olha, com o alto para cima
+        let l = std.f32.sqrt(n[0] * n[0] + n[2] * n[2]) + 1.0e-6
+        let x: [f32; 3] = [n[2] / l, 0.0, 0.0f32 - n[0] / l]
+        let y: [f32; 3] = [n[1] * x[2] - n[2] * x[1], n[2] * x[0] - n[0] * x[2], n[0] * x[1] - n[1] * x[0]]
+        let r = j.f(j.em(q, "r"))
+        let o = j.em(q, "c")
+        let a = j.em(q, "a")
+        let max = std.f32.max(1.0, j.f(j.em(q, "max")))
+        let m: [f32; 16] = [x[0] * r, x[1] * r, x[2] * r, 0.0, y[0] * r, y[1] * r, y[2] * r, 0.0, n[0] * r, n[1] * r, n[2] * r, 0.0, j.f(j.item(o, 0)) + n[0] * 0.002, j.f(j.item(o, 1)) + n[1] * 0.002, j.f(j.item(o, 2)) + n[2] * 0.002, 1.0]
+        c.relogios.push(Relogio { tipo, m, a0: j.f(j.item(a, 0)), a1: j.f(j.item(a, 1)), max, riscos: if tipo < 2 { max / std.f32.max(0.5, j.f(j.em(q, "passo"))) } else { 4.0 } })
+    }
+}
+
+/// O quadrado em que se pinta um mostrador (tipo 24).
+pub fn mostrador() -> Malha {
+    let f = Malha.nova()
+    for (x, y) in [(-1.0f32, -1.0f32), (1.0f32, -1.0f32), (1.0f32, 1.0f32), (-1.0f32, 1.0f32)] {
+        f.v.push(x.to_bits())
+        f.v.push(y.to_bits())
+        f.v.push((0.0f32).to_bits())
+        f.v.push(normal(0.0, 0.0, 1.0) | 24u32 << 24)
+        f.v.push(0xFF202020)
+        f.v.push(0)
+        f.v.push(0x000060)
+    }
+    f.tri(0, 1, 2)
+    f.tri(0, 2, 3)
+    f
+}
 
 pub fn le_carro(d: [u8]) -> (Carro, Malha) {
     let n = u32le(d, 0).to_u64()
@@ -96,6 +145,8 @@ pub fn le_carro(d: [u8]) -> (Carro, Malha) {
     let l = j.f(j.em(0, "L")) / 32767.0
     let c = Carro.vazio()
     c.pedido = true
+    let vivo = j.em(0, "vivo")
+    if j.tipo(vivo) == .Objeto { c.le_painel(j, vivo) }
     let f = Malha.nova()
     for q in j.itens(j.em(0, "pecas")) {
         let nv = j.num(j.em(q, "n")).to_u64()

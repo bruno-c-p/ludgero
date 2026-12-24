@@ -14,6 +14,16 @@ pub fn vezes(a: [f32; 16], b: [f32; 16]) -> [f32; 16] {
 }
 
 /// Move, gira (yaw, depois pitch, depois roll) e escala.
+/// Gira `a` em volta do eixo `e` (ponto e direção).
+pub fn em_volta(e: [f32; 6], a: f32) -> [f32; 16] {
+    let (s, c) = std.f32.sin_cos(a)
+    let k = 1.0f32 - c
+    let (x, y, z) = (e[3], e[4], e[5])
+    let m: [f32; 16] = [x * x * k + c, x * y * k + z * s, x * z * k - y * s, 0.0, x * y * k - z * s, y * y * k + c, y * z * k + x * s, 0.0, x * z * k + y * s, y * z * k - x * s, z * z * k + c, 0.0, 0.0, 0.0, 0.0, 1.0]
+    for n in 0..3u64 { m[12 + n] = e[n] - (m[n] * e[0] + m[4 + n] * e[1] + m[8 + n] * e[2]) }
+    m
+}
+
 pub fn lugar(x: f32, y: f32, z: f32, yaw: f32, pitch: f32, roll: f32) -> [f32; 16] {
     let (sy, cy) = std.f32.sin_cos(yaw)
     // o carro sobe a frente com pitch positivo

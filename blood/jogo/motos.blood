@@ -15,6 +15,8 @@ pub struct Piloto {
 pub struct Montado {
     pub q: [f32; 3], pub pitch: f32, pub curva: f32, pub vira: f32, pub lado: f32, pub cabeca: f32, pub olha: f32, pub nivel: f32
     pub p: [[f32; 3]; 2], pub f: [f32; 2], pub m: [[f32; 3]; 2]
+    /// no volante: para onde vão os nós dos dedos e o polegar de cada mão
+    pub aro: bool = false, pub nos: [[f32; 3]; 2] = [[0.0f32; 3]; 2], pub dedao: [[f32; 3]; 2] = [[0.0f32; 3]; 2]
 }
 
 /// 0 com as duas rodas no chão, 1 com a frente bem no alto.
@@ -270,6 +272,36 @@ pub fn Piloto.monta(mut k: Piloto, v: Carrinho, dt: f32) -> Montado {
     t
 }
 
+/// O mesmo para quem dirige um carro: sentado, pés no assoalho e mãos no aro do volante.
+pub fn Piloto.senta(mut k: Piloto, v: Carrinho, dt: f32) -> Montado {
+    let fi = FROTA[v.tipo]
+    let b = fi.banco
+    let a = fi.volta
+    k.olha += (limita(v.volante * 0.6 + v.yr * 0.2, -0.6, 0.6) - k.olha) * (1.0f32 - std.f32.exp(-6.0f32 * dt))
+    let (sf, cf) = std.f32.sin_cos(b[8])
+    let pe: [f32; 3] = [b[0], b[6] + 0.02 - 0.13 * sf, b[7] + 0.13 * cf]
+    let t = Montado { q: [b[0], b[1], b[2]], pitch: 0.0f32 - b[3], curva: b[4], vira: 0.0, lado: 0.0, cabeca: (b[3] - b[4]) * 0.8, olha: k.olha, nivel: 0.0, p: [pe, pe], f: [b[8], b[8]], m: [pe, pe] }
+    t.aro = true
+    // passando de uns 30 graus o aro corre na mão
+    let vira = 0.55f32 * std.f32.tanh(v.volante * 4.0)
+    for i in 0..2u64 {
+        let lado: f32 = if i == 0 { 1.0 } else { -1.0 }
+        t.p[i][0] = b[0] + lado * b[5]
+        let (s, c) = std.f32.sin_cos((if i == 0 { 0.24f32 } else { 2.9f32 }) - vira)
+        // a palma encosta por fora do aro e os dedos fecham por trás
+        let f: [f32; 3] = [c * -0.42, -0.503f32 - s * 0.363, 0.864f32 - s * 0.211]
+        let l = std.f32.sqrt(f[0] * f[0] + f[1] * f[1] + f[2] * f[2])
+        for n in 0..3u64 { f[n] /= l }
+        let d: [f32; 3] = [0.0f32 - s * lado, c * 0.864 * lado, c * 0.503 * lado]
+        let b: [f32; 3] = [f[1] * d[2] - f[2] * d[1], f[2] * d[0] - f[0] * d[2], f[0] * d[1] - f[1] * d[0]]
+        let aro: [f32; 3] = [a[0] + c * a[3], a[1] + s * a[3] * 0.864, a[2] + s * a[3] * 0.503]
+        for n in 0..3u64 { t.m[i][n] = aro[n] - f[n] * 0.082 - b[n] * lado * 0.03 }
+        t.nos[i] = f
+        t.dedao[i] = d
+    }
+    t
+}
+
 /// Capacete: casca pintada (tipo 22) e viseira escura, em volta da cabeça.
 pub fn capacete() -> Malha {
     let f = Malha.nova()
@@ -302,37 +334,45 @@ pub fn capacete() -> Malha {
     f
 }
 
-/// Quem está em cima das motos do trânsito: ganha corpo perto do jogador e devolve a linha da tabela quando some.
+/// Quem está em cima das motos e dentro dos carros do trânsito: ganha corpo perto do jogador e devolve a linha da tabela quando some.
 pub fn pilotos(mut j: Jogo, dt: f32) {
     let (x, _, z) = j.onde_esta()
     for i in 0..j.carros.len() {
         let v = j.carros[i]
-        if !FROTA[v.tipo].moto { continue }
+        let moto = FROTA[v.tipo].moto
+        let (vem, vai) = if moto { (140.0f32, 170.0f32) } else { (32.0f32, 40.0f32) }
+        let k0 = j.mots[i].pil
+        if !moto && !k0.tem && v.dono == .Ninguem { continue }
         let k = j.mots[i].pil
         k.dist = hip(v.x - x, v.z - z)
         k.visto = ve_bola(j.planos, v.x, v.y + 0.9, v.z, 1.4)
-        if v.dono == .Transito || v.dono == .Morador {
-            if !k.tem && k.dist < 140.0 {
+        if !moto && k.tem && (v.dono == .Ninguem || v.dono == .Jogador || (v.pm && v.longe == 0 && j.mots[i].dentro == 0 && v.dono != .Amigo)) {
+            j.povo.larga_linha(k.lin)
+            k.tem = false
+        }
+        if v.dono == .Transito || v.dono == .Morador || (v.dono == .Policia && (j.mots[i].dentro > 0 || v.longe > 0)) {
+            if !k.tem && k.dist < vem {
                 let lin = j.povo.ocupa_linha()
                 if lin != NAO {
                     let so = Sorte { s: j.mots[i].gente * 7919 + 13 }
-                    let r = Jeito.qualquer(mut so)
+                    let r = if v.pm { Jeito.farda(so.s) } else { Jeito.qualquer(mut so) }
                     j.gente.arruma(r, lin)
                     k = Piloto { tem: true, lin, av: r.av, s: r.s, dist: k.dist, visto: k.visto }
-                    if v.tipo < BICIS && !(FROTA[v.tipo].eletrica && so.u() < 0.5) { k.capacete = [0x111111u32, 0xC01818, 0xEEEEEE][so.ate(3)] }
+                    if moto && v.tipo < BICIS && !(FROTA[v.tipo].eletrica && so.u() < 0.5) { k.capacete = [0x111111u32, 0xC01818, 0xEEEEEE][so.ate(3)] }
                 }
-            } else if k.tem && k.dist > 170.0 {
+            } else if k.tem && k.dist > vai {
                 j.povo.larga_linha(k.lin)
                 k.tem = false
             }
         }
-        if (k.tem && k.dist < 140.0) || v.dono == .Jogador {
+        if (k.tem && k.dist < vai) || v.dono == .Jogador {
             let lin = if v.dono == .Jogador { 0 } else { k.lin }
             // de longe a pose muda menos vezes
             let n: u64 = if k.dist < 25.0 { 1 } else if k.dist < 60.0 { 2 } else { 4 }
             if v.dono == .Jogador || (j.quadro + lin) % n == 0 {
-                let t = k.monta(v, dt * n.to_f32())
-                j.gente.posa_montado(if v.dono == .Jogador { j.av } else { k.av }, if v.dono == .Jogador { 1.0 } else { k.s }, t, casco_moto(v, true), lin)
+                let t = if moto { k.monta(v, dt * n.to_f32()) } else { k.senta(v, dt * n.to_f32()) }
+                let casco = if moto { casco_moto(v, true) } else { lugar(0.0, v.bh, 0.0, 0.0, v.pitch + v.bp, v.roll + v.br) }
+                j.gente.posa_montado(if v.dono == .Jogador { j.av } else { k.av }, if v.dono == .Jogador { 1.0 } else { k.s }, t, casco, lin)
             }
         }
         j.mots[i].pil = k

@@ -17,7 +17,7 @@ void main(){ vec2 d=abs(vQ)-vT.xy+.35; float r=length(max(d,0.))+min(max(d.x,d.y
   im = new THREE.InstancedMesh(g, m, MAX); im.frustumCulled = im.matrixAutoUpdate = false; im.renderOrder = 1.6; im.name = 'chao dos carros'; G.sc.add(im);
 }
 QUADRO.push((cam, P) => {
-  if (!LIGADO || !G.cars.length) return; const s = U.uSunCol.value, k = 1 - clamp((s.r * .3 + s.g * .6 + s.b * .1) / 2, 0, 1); if (k < .02) { if (im) im.visible = false; return; } // com sol aberto o vulto do carro faz o serviço sozinho, e isto custava 0,3 ms na avenida
+  if (!LIGADO || !G.cars.length) return; const s = U.uSunCol.value, k = Math.max(1 - clamp((s.r * .3 + s.g * .6 + s.b * .1) / 2, 0, 1), clamp(G.sky.rain * .975, 0, 1)); if (k < .02) { if (im) im.visible = false; return; } // com sol aberto o vulto do carro faz o serviço sozinho, e isto custava 0,3 ms na avenida
   if (!im) monta(); const c = cam.position, M = im.instanceMatrix; let n = 0;
   for (const v of G.cars) {
     if (v.moto || v.bici || v.air || v.tomb || n === MAX) continue; const d = Math.hypot(v.x - c.x, v.y - c.y, v.z - c.z); if (d > LONGE || !naVista(P, v.x, v.y, v.z, v.hz + FORA)) continue;

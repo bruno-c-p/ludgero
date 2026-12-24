@@ -56,13 +56,15 @@ for (const n of ['touchend', 'touchcancel']) tela.addEventListener(n, v => { for
 for (const b of document.querySelectorAll('button')) { b.addEventListener('pointerdown', v => { v.preventDefault(); tecla(b.dataset.k, 1); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => tecla(b.dataset.k, 0)); }
 // ---- quadros ----
 const escala = +(qs.get('escala') || 1), mede = qs.has('fps') || qs.has('teste'); let antes = performance.now(), soma = 0, conta = 0, custo = 0, morreu = 0;
+const cercas = []; let esperou = 0; // no máximo 3 quadros esperando a placa: sem isso eles se acumulam e a imagem para até a fila andar
+function cheia() { while (cercas.length && gl.getSyncParameter(cercas[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(cercas.shift()); if (cercas.length < 3 || ++esperou > 120) { if (esperou > 120) { for (const c of cercas.splice(0)) gl.deleteSync(c); } esperou = 0; return false; } return true; }
 const esvazia = () => { for (const f of fila.splice(0)) f(); };
 function quadro(dt) {
   const r = Math.min(devicePixelRatio, 2) * escala, W = Math.max(1, Math.round(innerWidth * r)), H = Math.max(1, Math.round(innerHeight * r)); if (tela.width !== W || tela.height !== H) { tela.width = W; tela.height = H; }
   const t = performance.now(); try { esvazia(); e.jogo_passo(jogo, dt, W, H); } catch (x) { morreu = 1; diga(0, 'O jogo parou por um defeito. Recarrega a página.'); const p = e.__blood_last_trap_ptr?.() >>> 0; if (p) { const v = new DataView(e.memory.buffer), q = v.getUint32(p + 8, true), n = v.getInt32(p + 12, true); console.error('parou em', n > 0 && n < 500 ? str(q, n) : q, 'tipo', v.getInt32(p, true), 'expr', v.getInt32(p + 4, true)); } throw x; } custo += performance.now() - t; window.READY = e.jogo_numero(jogo, 0) === 1;
 }
 function gira(t) {
-  requestAnimationFrame(gira); if (window.PARADO || morreu) return; const dt = (t - antes) / 1000; antes = t; quadro(Math.max(0, dt)); soma += dt; conta++;
+  requestAnimationFrame(gira); if (window.PARADO || morreu || cheia()) return; const dt = (t - antes) / 1000; antes = t; quadro(Math.max(0, dt)); cercas.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); soma += dt; conta++;
   if (soma > .5) { if (mede) diga(4, `${Math.round(conta / soma)} fps · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, 1)} desenhos · ${(e.jogo_numero(jogo, 2) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = 0; }
 }
 if (qs.has('teste')) window.PARADO = 1, window.T = { e, gl, quadro, get jogo() { return jogo; }, n: k => e.jogo_numero(jogo, k) };

@@ -581,6 +581,10 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
     j.manda(j.p.carro)
     let noite = j.tabela[7] > 0.25
     let vao: u32 = 0
+    // pátio cheio: dezenas de carros parados a poucos metros, então só os mais próximos levam a malha do meio
+    let juntos: u64 = 0
+    for v in j.carros { if v.dono == .Ninguem && hip(v.x - x, v.z - z) < 40.0 { juntos += 1 } }
+    let meio: f32 = if juntos > 7 { 16.0 } else { 70.0 }
     for i in 0..j.carros.len() {
         let v = j.carros[i]
         let d = hip(v.x - x, v.z - z)
@@ -615,13 +619,14 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
             vao = mo.vao
             placa.Gl.u4f(j.p.carro.ut, c.r, c.g, c.b, 0.0)
         } else if vidro {
-            let pt = mo.acha(if d < 45.0 { "vidro1" } else { "vidro2" })
+            let pt = mo.acha(if d < 45.0 && (ocupado || d < meio) { "vidro1" } else { "vidro2" })
             j.tri(pt.n, pt.ini, 1)
             continue
         }
-        let rodando = d < 27.0 || meu
+        // parado e com a roda reta, a peça inteira é igual e sai num desenho só
+        let rodando = meu || (d < 27.0 && (ocupado || v.rapidez() > 0.05 || modulo(v.volante) > 0.03))
         if !(meu && j.la_dentro() && j.de_perto[v.tipo].vao != 0) {
-        let pt = mo.acha(if d > 70.0 { "inteiro2" } else if rodando { "corpo1" } else { "inteiro1" })
+        let pt = mo.acha(if d > (if ocupado { 70.0f32 } else { meio }) { "inteiro2" } else if rodando { "corpo1" } else { "inteiro1" })
         j.tri(pt.n, pt.ini, 1)
         if !rodando { continue }
         let lp = mo.acha("limpador1")

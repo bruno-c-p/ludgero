@@ -1,6 +1,6 @@
 // Base comum: aleatórios, uniforms globais, materiais, texturas procedurais e construtor de geometria.
 import { glsl } from './mat.js'; import { ESP, ESP_PARS, ESPU, FX } from './efeitos.js';
-import * as THREE from 'three'; import { abre } from './aperto.js';
+import * as THREE from 'three'; import { abre } from './aperto.js'; import { suja, codifica } from './sujeira.js';
 export { THREE };
 export const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -281,7 +281,7 @@ export class GeoG extends Geo {
     d = q.d; d[k] = u; d[k + 1] = v; d = a.d; d[l] = par[0]; d[l + 1] = par[1]; d[l + 2] = par[2]; d[l + 3] = par[3]; p.length = n.length = c.length = j + 3; q.length = k + 2; a.length = l + 4; return j / 3;
   }
   build() {
-    const g = new THREE.BufferGeometry(), N = this.p.length / 3, n = new Int8Array(N * 4), c = new Uint8Array(N * 4), a = this.n.d, b = this.c.d, F = (l, k) => new THREE.BufferAttribute(l.d.slice(0, l.length), k); for (let i = 0, j = 0, k = 0; i < N; i++, j += 3, k += 4) { n[k] = a[j]; n[k + 1] = a[j + 1]; n[k + 2] = a[j + 2]; c[k] = b[j]; c[k + 1] = b[j + 1]; c[k + 2] = b[j + 2]; c[k + 3] = 255; }
+    const g = new THREE.BufferGeometry(), N = this.p.length / 3, n = new Int8Array(N * 4), c = new Uint8Array(N * 4), a = this.n.d, b = this.c.d, F = (l, k) => new THREE.BufferAttribute(l.d.slice(0, l.length), k); for (let i = 0, j = 0, k = 0; i < N; i++, j += 3, k += 4) { n[k] = a[j]; n[k + 1] = a[j + 1]; n[k + 2] = a[j + 2]; c[k] = b[j]; c[k + 1] = b[j + 1]; c[k + 2] = b[j + 2]; c[k + 3] = 255; } if (this.chao) { const p = this.p.d, t = this.a.d; for (let i = 0; i < N; i++) if (suja(t[i * 4])) c[i * 4 + 3] = codifica(p[i * 3 + 1] - this.chao(p[i * 3], p[i * 3 + 2])); }
     g.setAttribute('position', F(this.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(c, 4, true)); g.setAttribute('uv', F(this.u, 2)); g.setAttribute('aP', F(this.a, 4)); g.setIndex(N > 65535 ? F(this.i, 1) : new THREE.BufferAttribute(new Uint16Array(this.i.d.subarray(0, this.i.length)), 1)); return g;
   }
 }

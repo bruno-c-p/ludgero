@@ -19,6 +19,6 @@ export function aquecedor(R, sc, cam, rt) {
       }
       const alvo = R.getRenderTarget(); R.setRenderTarget(rt); R.render(sc, cam); R.setRenderTarget(alvo); for (const f of volta.reverse()) f(); return um.size;
     },
-    async pronto() { while (R.info.programs.some(p => !p.isReady())) await new Promise(r => setTimeout(r, 8)); },
+    async pronto() { while (R.info.programs.some(p => !p.isReady())) await new Promise(r => setTimeout(r, 8)); await R.getContext().prontos?.(); }, // prontos: só no WebGPU
   };
 }

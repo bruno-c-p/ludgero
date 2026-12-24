@@ -1,6 +1,6 @@
 // Objetos e canteiros da praça modelados no Blender (game/arv/objetos.bin e canteiro.bin). Cada peça é uma malha repetida, com versão de perto e versão média.
 import { THREE, std } from './core.js'; import { folha2, previa } from './veg_luz.js'; import { QUADRO, naVista, poe } from './lote.js'; import { glb, mips, tex, umaGeo } from './veg_glb.js'; import { GIN } from './vida_praca.js';
-let ARQ; export const carregaPraca = async () => { const [o, c] = await Promise.all(['objetos', 'canteiro'].map(k => glb(new URL('../arv/' + k + '.bin', import.meta.url)))); ARQ = { o, c, fc: await mips(c.img.folha_cor) }; };
+let ARQ; export const carregaPraca = async () => { const [o, c] = await Promise.all(['objetos', 'canteiro'].map(k => glb(new URL('../arv/' + k + '.bin', import.meta.url)))); ARQ = { o, c, fc: mips(c.img.folha_cor) }; };
 const PLANTAS = ['buxinho', 'azaleia', 'agapanto', 'estrelitzia'], VIVAS = [], PER = { letreiro: 40, torre_tubo: 38, torre_reta: 38, balanco: 30, lagarta: 30 };
 const BASE = 'varying vec4 vV; uniform sampler2D tN,tO; vec3 orm;', VP = 'attribute vec4 aV; varying vec4 vV; varying vec3 vL;';
 function materiais() {
@@ -24,7 +24,7 @@ export function poePraca(scene, L, q) {
     VIVAS.push({ a, b, it, per: (PER[k] || (pl ? 11 : 16)) * [.6, 1, 1.5][q], cai: !pl || q > 1, dep: pl ? M.sp : null, s: null });
   }
   QUADRO.push((cam, P, S) => { const c = cam.position, LA = [], LB = []; for (const v of VIVAS) { LA.length = LB.length = 0; for (const o of v.it) if (naVista(P, o.x, o.y, o.z, o.r) && o.r * 700 > Math.hypot(o.x - c.x, o.y - c.y, o.z - c.z)) (o.p ? LA : LB).push(o); poe(v.a, LA); poe(v.b, LB);
-    if (!v.cai) continue; v.s ||= S.cortes.map((_, i) => { const m = new THREE.InstancedMesh(v.b.geometry, v.b.material, v.it.length); m.castShadow = true; m.frustumCulled = m.matrixAutoUpdate = false; if (v.dep) m.customDepthMaterial = v.dep; m.onBeforeRender = () => { m.count = 0; }; m.onBeforeShadow = (r, o, k, sc) => { m.count = sc === S.getCamera(i) ? m.ult.length : 0; }; scene.add(m); return m; }); // sombra: uma lista por cascata, sempre com a peça média
+    if (!v.cai) continue; v.s ||= S.cortes.map((_, i) => { const m = new THREE.InstancedMesh(v.b.geometry, v.b.material, v.it.length); m.castShadow = true; m.frustumCulled = m.matrixAutoUpdate = false; if (v.dep) m.customDepthMaterial = v.dep; m.onBeforeRender = () => { m.count = 0; }; m.onBeforeShadow = (r, o, k, sc) => { m.count = sc === S._cameras[i] ? m.ult.length : 0; }; scene.add(m); return m; }); // sombra: uma lista por cascata, sempre com a peça média
     v.s.forEach((m, i) => { LA.length = 0; for (const o of v.it) if (S.cabe(i, o.x, o.y, o.z, o.r)) LA.push(o); poe(m, LA); }); } });
 }
 let ux = 1e9, uz = 0; export const fechaPraca = () => { ARQ?.o.fecha(); ARQ?.c.fecha(); ARQ = null; };

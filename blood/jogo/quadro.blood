@@ -188,6 +188,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
     pisos(mut j, pl, x, z, COURO_RIO, COUROS)
     placa.Gl.desliga(placa.MISTURA)
     capim(mut j, pl, x, z)
+    beira(mut j, x, z)
     nave(mut j, x, z)
     placa.Gl.liga(placa.COBERTURA)
     j.manda(j.p.retrato)

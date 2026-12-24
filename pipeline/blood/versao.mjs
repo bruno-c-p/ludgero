@@ -4,6 +4,7 @@ import fs from 'fs'; import { createHash } from 'crypto';
 const R = new URL('../../game/blood/', import.meta.url), soma = f => createHash('sha256').update(fs.readFileSync(new URL(f, R))).digest('hex').slice(0, 12);
 const troca = (f, de, por) => { const u = new URL(f, R), t = fs.readFileSync(u, 'utf8'); if (!de.test(t)) throw Error(f + ' mudou: não achei ' + de); fs.writeFileSync(u, t.replace(de, por)); };
 troca('ponte.js', /VERSAO = '[^']*'/, `VERSAO = '${soma('jogo.wasm')}'`); troca('ponte.js', /aperta\.js(\?v=\w+)?'/, `aperta.js?v=${soma('aperta.js')}'`); troca('ponte.js', /som\.js(\?v=\w+)?'/, `som.js?v=${soma('som.js')}'`); troca('ponte.js', /medir\.js(\?v=\w+)?'/, `medir.js?v=${soma('medir.js')}'`); troca('ponte.js', /mapa\.js(\?v=\w+)?'/, `mapa.js?v=${soma('mapa.js')}'`); troca('ponte.js', /sala\.js(\?v=\w+)?'/, `sala.js?v=${soma('sala.js')}'`); troca('ponte.js', /DETALHE = '[^']*'/, `DETALHE = '${soma('detalhe.bin')}'`); troca('ponte.js', /MIUDOS = '[^']*'/, `MIUDOS = '${soma('pecinhas.bin')}'`); troca('ponte.js', /NAVE = '[^']*'/, `NAVE = '${soma('nave.bin')}'`);
+troca('ponte.js', /PELE = '[^']*'/, `PELE = '${soma('pele.bin')}'`);
 // as fotos mato0 a mato3 saem junto com mato.bin e levam a mesma soma
 troca('ponte.js', /MATO = '[^']*'/, `MATO = '${soma('mato.bin')}'`);
 troca('index.html', /ponte\.js(\?v=\w+)?"/, `ponte.js?v=${soma('ponte.js')}"`); console.log('versão', soma('jogo.wasm'));

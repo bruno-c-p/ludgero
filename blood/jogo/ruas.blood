@@ -180,49 +180,12 @@ pub fn Ruas.vaos(r: Ruas, mut m: Mundo) {
     }
 }
 
-priv fn ponto_rua(d: [u8], o: u64, i: f32, j: f32) -> (f32, f32) {
-    (X0 + i * 256.0 + (u16le(d, o).to_f32() - 200.0) / 200.0, Z0 + j * 256.0 + (u16le(d, o + 2).to_f32() - 200.0) / 200.0)
-}
-
 /// Monta a malha do bloco (bi, bj). `d` é roads.bin e `j` o índice.
 pub fn bloco(mut f: Malha, m: Mundo, r: Ruas, d: [u8], j: Json, bi: u64, bj: u64) -> Bloco {
     let ini = f.i.len().to_u32()
     let v0 = f.conta()
-    let mesh = j.em(0, "mesh")
-    let camadas: [(str, u32, f32, u32); 5] = [("asf", ASFALTO, 0.05, 0x303030), ("laj", LAJOTA, 0.05, 0x606060), ("ter", TERRA, 0.04, 0x606060), ("side", CALCADA, 0.17, 0x606060), ("foot", CALCADA, 0.1, 0x606060)]
-    for c in camadas {
-        let q = acha(j, j.em(mesh, c.0), bi, bj)
-        if q == NAO { continue }
-        let o = j.num(j.item(q, 2)).to_u64()
-        let nv = j.num(j.item(q, 3)).to_u64()
-        let oi = j.num(j.item(q, 4)).to_u64()
-        let ni = j.num(j.item(q, 5)).to_u64()
-        let largo = j.num(j.item(q, 6)) != 0.0
-        let t = Tinta { tipo: c.1, cor: c.3 }
-        let a = f.conta()
-        for k in 0..nv {
-            let (x, z) = ponto_rua(d, o + k * 4, bi.to_f32(), bj.to_f32())
-            let (nx, ny, nz) = m.inclina(x, z, 3.0)
-            f.ponto(x, m.altura(x, z) + c.2, z, normal(nx, ny, nz), t, 0.0, 0.0)
-        }
-        let de = f.i.len()
-        for k in 0..ni { f.i.push(a + (if largo { u32le(d, oi + k * 4) } else { u16le(d, oi + k * 2) })) }
-        // dentro da praça quem manda é o desenho dela
-        if c.0 == "foot" && modulo(X0 + bi.to_f32() * 256.0) < 520.0 && modulo(Z0 + bj.to_f32() * 256.0) < 520.0 {
-            let velho = f.i.view_of()[de..].to_vec()
-            f.i.truncate(de)
-            for k in 0..velho.len() / 3 {
-                let x = (f.x(velho[k * 3]) + f.x(velho[k * 3 + 1]) + f.x(velho[k * 3 + 2])) / 3.0
-                let z = (f.z(velho[k * 3]) + f.z(velho[k * 3 + 1]) + f.z(velho[k * 3 + 2])) / 3.0
-                if !na_praca(x, z) { f.tri(velho[k * 3], velho[k * 3 + 1], velho[k * 3 + 2]) }
-            }
-        }
-        dobra(mut f, de, m)
-    }
-    guias(mut f, m, d, j, acha(j, j.em(mesh, "curb"), bi, bj), bi, bj)
     let x0 = X0 + bi.to_f32() * 256.0
     let z0 = Z0 + bj.to_f32() * 256.0
-    praca(mut f, m, x0, z0)
     for q in r.ruas {
         if q.p.len() < 4 || !q.carro { continue }
         if q.ponte { ponte(mut f, m, q, x0, z0) }
@@ -233,78 +196,9 @@ pub fn bloco(mut f: Malha, m: Mundo, r: Ruas, d: [u8], j: Json, bi: u64, bj: u64
         if x >= x0 && x < x0 + 256.0 && z >= z0 && z < z0 + 256.0 { poste(mut f, x, r.postes[k * 5 + 1], z, r.postes[k * 5 + 3], r.postes[k * 5 + 4]) }
     }
     let agua = f.i.len().to_u32()
-    rio(mut f, m, x0, z0)
     let caixa = Caixa.vazia()
     for k in v0..f.conta() { caixa.junta(f.x(k), f.y(k), f.z(k)) }
     Bloco { ini, fim: agua, agua_ini: agua, agua_fim: f.i.len().to_u32(), caixa }
-}
-
-priv fn acha(j: Json, l: u64, bi: u64, bj: u64) -> u64 {
-    let q = l + 1
-    for _ in 0..j.conta(l) {
-        if j.num(q + 1) == bi.to_f64() && j.num(q + 2) == bj.to_f64() { return q }
-        q = j.nos[q].prox.to_u64()
-    }
-    NAO
-}
-
-/// Guia: a face de pé, virada para a rua, e a pedra de cima.
-priv fn guias(mut f: Malha, m: Mundo, d: [u8], j: Json, q: u64, bi: u64, bj: u64) {
-    if q == NAO { return }
-    let o = j.num(j.item(q, 2)).to_u64()
-    let t = Tinta { tipo: GUIA, cor: 0xA0A8AC }
-    for k in 0..j.num(j.item(q, 3)).to_u64() {
-        let (xa, za) = ponto_rua(d, o + k * 8, bi.to_f32(), bj.to_f32())
-        let (xb, zb) = ponto_rua(d, o + k * 8 + 4, bi.to_f32(), bj.to_f32())
-        let l = hip(xb - xa, zb - za)
-        if l < 0.05 { continue }
-        let nx = (zb - za) / l
-        let nz = (xa - xb) / l
-        let mx = (xa + xb) / 2.0
-        let mz = (za + zb) / 2.0
-        // a rua fica do lado que não é calçada
-        let s: f32 = if m.piso(mx + nx * 0.45, mz + nz * 0.45) == 4 { -1.0 } else { 1.0 }
-        let partes = std.f32.ceil(l / 4.0).to_u64()
-        for p in 0..partes {
-            let ta = p.to_f32() / partes.to_f32()
-            let tb = (p + 1).to_f32() / partes.to_f32()
-            let x0 = mistura(xa, xb, ta)
-            let z0 = mistura(za, zb, ta)
-            let x1 = mistura(xa, xb, tb)
-            let z1 = mistura(za, zb, tb)
-            let y0 = m.altura(x0, z0)
-            let y1 = m.altura(x1, z1)
-            let ox = nx * s * 0.02
-            let oz = nz * s * 0.02
-            let dx = 0.0f32 - nx * s * 0.13
-            let dz = 0.0f32 - nz * s * 0.13
-            let u0 = l * ta
-            let u1 = l * tb
-            f.face([x0 + ox, y0 - 0.05, z0 + oz, x1 + ox, y1 - 0.05, z1 + oz, x1 + ox, y1 + 0.185, z1 + oz, x0 + ox, y0 + 0.185, z0 + oz], [u0, 0.0, u1, 0.0, u1, 0.2, u0, 0.2], t, mx + dx, y0, mz + dz)
-            f.face([x0 + ox, y0 + 0.185, z0 + oz, x1 + ox, y1 + 0.185, z1 + oz, x1 + dx, y1 + 0.185, z1 + dz, x0 + dx, y0 + 0.185, z0 + dz], [u0, 0.2, u1, 0.2, u1, 0.35, u0, 0.35], t, mx, y0 - 9.0, mz)
-        }
-    }
-}
-
-/// O piso da praça: quadrados de 2 m por cima do relevo; o desenho dos canteiros vem de uma textura.
-priv fn praca(mut f: Malha, m: Mundo, x0: f32, z0: f32) {
-    if x0 > PRACA_X + PRACA_LADO || x0 + 256.0 < PRACA_X || z0 > PRACA_Z + PRACA_LADO || z0 + 256.0 < PRACA_Z { return }
-    let t = Tinta { tipo: PRACA, cor: 0x808080 }
-    for j in 0..128i32 {
-        for i in 0..128i32 {
-            let xa = x0 + i.to_f32() * 2.0
-            let za = z0 + j.to_f32() * 2.0
-            let xb = xa + 2.0
-            let zb = za + 2.0
-            if !na_praca(xa, za) && !na_praca(xb, za) && !na_praca(xa, zb) && !na_praca(xb, zb) { continue }
-            let v0 = f.conta()
-            let (nx, ny, nz) = m.inclina(xa, za, 3.0)
-            let n = normal(nx, ny, nz)
-            for (x, z) in [(xa, za), (xb, za), (xa, zb), (xb, zb)] { f.ponto(x, m.altura(x, z) + 0.09, z, n, t, 0.0, 0.0) }
-            f.tri(v0, v0 + 2, v0 + 1)
-            f.tri(v0 + 3, v0 + 1, v0 + 2)
-        }
-    }
 }
 
 /// Altura do tabuleiro: reta entre as cabeceiras, com um arco leve.
@@ -353,42 +247,6 @@ priv fn ponte(mut f: Malha, m: Mundo, r: Rua, x0: f32, z0: f32) {
     }
 }
 
-/// Postes de luz nas ruas da cidade, de um lado só, um a cada 32 m: (x, y, z, braço x, braço z).
-pub fn Ruas.finca(mut r: Ruas, m: Mundo) {
-    let l: Vec<f32> = []
-    for q in r.ruas {
-        if !q.carro || q.larg < 5.0 || q.ponte { continue }
-        let anda: f32 = 0.0
-        let prox: f32 = 12.0
-        for k in 0..q.p.len() / 2 - 1 {
-            let xa = q.p[k * 2]
-            let za = q.p[k * 2 + 1]
-            let dx = q.p[k * 2 + 2] - xa
-            let dz = q.p[k * 2 + 3] - za
-            let c = hip(dx, dz)
-            while c > 0.01 && prox < anda + c {
-                let t = (prox - anda) / c
-                prox += 32.0
-                let o = q.larg / 2.0 + 0.45
-                let x = xa + dx * t + dz / c * o
-                let z = za + dz * t - dx / c * o
-                let p = m.piso(x, z)
-                if (p != 4 && p != 0) || !m.cidade(x, z) { continue }
-                let perto = false
-                for i in 0..l.len() / 5 { if hip(l[i * 5] - x, l[i * 5 + 2] - z) < 18.0 { perto = true } }
-                if perto { continue }
-                l.push(x)
-                l.push(m.altura(x, z) + (if p == 4 { 0.17 } else { 0.0f32 }))
-                l.push(z)
-                l.push(0.0f32 - dz / c)
-                l.push(dx / c)
-            }
-            anda += c
-        }
-    }
-    r.postes = l
-}
-
 priv fn cano(mut f: Malha, xa: f32, ya: f32, za: f32, xb: f32, yb: f32, zb: f32, ra: f32, rb: f32, t: Tinta) {
     // dois eixos que cruzam o cano
     let dx = xb - xa
@@ -419,12 +277,13 @@ priv fn cano(mut f: Malha, xa: f32, ya: f32, za: f32, xb: f32, yb: f32, zb: f32,
 }
 
 priv fn poste(mut f: Malha, x: f32, y: f32, z: f32, bx: f32, bz: f32) {
-    let c = Tinta { tipo: POSTE, cor: 0xA0A6AA }
+    let c = Tinta { tipo: POSTE, cor: 0xC5CACE }
     let aco = Tinta { tipo: 22, cor: 0xB0B0B0 }
-    cano(mut f, x, y - 0.3, z, x, y + 9.0, z, 0.15, 0.10, c)
+    cano(mut f, x, y - 0.3, z, x, y + 9.0, z, 0.17, 0.11, c)
     cano(mut f, x, y + 7.2, z, x + bx * 1.7, y + 7.85, z + bz * 1.7, 0.03, 0.03, aco)
     // travessa dos fios
     cano(mut f, x - bz * 0.9, y + 8.6, z + bx * 0.9, x + bz * 0.9, y + 8.6, z - bx * 0.9, 0.05, 0.05, c)
+    cano(mut f, x - bz * 0.75, y + 7.9, z + bx * 0.75, x + bz * 0.75, y + 7.9, z - bx * 0.75, 0.045, 0.045, c)
     let lx = x + bx * 2.0
     let lz = z + bz * 2.0
     let ly = y + 7.85
@@ -440,21 +299,3 @@ priv fn poste(mut f: Malha, x: f32, y: f32, z: f32, bx: f32, bz: f32) {
     }
 }
 
-/// Lâmina d'água em quadrados de 8 m onde o mapa diz rio.
-priv fn rio(mut f: Malha, m: Mundo, x0: f32, z0: f32) {
-    let t = Tinta { tipo: AGUA, cor: 0x404040 }
-    let i0 = (x0 - X0).to_i32()
-    let j0 = (z0 - Z0).to_i32()
-    for j in 0..32i32 {
-        for i in 0..32i32 {
-            let tem = false
-            for a in 0..5i32 { for b in 0..5i32 { if m.piso_em(i0 + i * 8 + a * 3 - 2, j0 + j * 8 + b * 3 - 2) == 6 { tem = true } } }
-            if !tem { continue }
-            let xa = x0 + i.to_f32() * 8.0
-            let za = z0 + j.to_f32() * 8.0
-            let xb = xa + 8.0
-            let zb = za + 8.0
-            f.face([xa, m.agua(xa, za), za, xb, m.agua(xb, za), za, xb, m.agua(xb, zb), zb, xa, m.agua(xa, zb), zb], [xa, za, xb, za, xb, zb, xa, zb], t, xa, -99.0, za)
-        }
-    }
-}

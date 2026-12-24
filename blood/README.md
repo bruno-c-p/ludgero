@@ -25,7 +25,8 @@ O navegador só deixa o WebAssembly chegar na placa de vídeo, na rede e no tecl
 | `jogo/relato.blood` | o que a página precisa saber para tocar o som (`game/blood/som.js` usa os sons do jogo atual) |
 | `jogo/motos.blood` | deitar, empinar, cair e o corpo de quem pilota |
 | `jogo/transito.blood`, `vida.blood`, `povo.blood`, `gente.blood` | trânsito, carros parados e pessoas |
-| `jogo/detalhe.blood` | centro, praça, móveis da rua, pintura e fios, gravados por `pipeline/blood/detalhe.mjs` |
+| `jogo/piso.blood`, `pele.blood` | asfalto, calçada, guia, pintura, rio e grama com a malha e os shaders do jogo, gravados por `pipeline/blood/pele.mjs` |
+| `jogo/detalhe.blood` | centro, praça, móveis da rua e fios, gravados por `pipeline/blood/detalhe.mjs` |
 | `jogo/lugares.blood` | lugares gravados por `pipeline/blood/lugares.mjs` |
 
 `jogo/praca_planta.blood` copia as medidas de `game/js/praca_planta.js`: se a praça mudar lá, muda aqui também.
@@ -50,4 +51,4 @@ Até 6 amigos na mesma cidade, no mesmo servidor do jogo em JavaScript (`servido
 
 ## Falta
 
-Piso, meio-fio, capim e margem do rio ainda são mais simples que os do jogo. As motos usam a inclinação antiga. Subir e descer da moto com calma (hoje é na hora), gente sentada na igreja, chapéu e óculos nas pessoas. Os carros não amassam: tiro na lataria só solta lasca. Na câmera de dentro, o retrovisor só reflete o céu, não há gota no vidro nem terço balançando.
+Capim alto, tufos na margem do rio e a grade colorida da ponte. As motos usam a inclinação antiga. Subir e descer da moto com calma (hoje é na hora), gente sentada na igreja, chapéu e óculos nas pessoas. Os carros não amassam: tiro na lataria só solta lasca. Na câmera de dentro, o retrovisor só reflete o céu, não há gota no vidro nem terço balançando.

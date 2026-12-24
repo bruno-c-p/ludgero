@@ -457,7 +457,7 @@ priv fn Jogo.chega_pessoa(mut j: Jogo, k: u64, ms: f64, m: Json, p: u64, u: u64)
     if c == NAO || j.carros[c].longe != j.sala.am[k].i + 1 || j.carros[c].dono == .Amigo { return }
     if j.mots[c].pil.tem { j.povo.larga_linha(j.mots[c].pil.lin) }
     j.carros[c].dono = .Amigo
-    j.mots[c].pil = Piloto { tem: FROTA[j.carros[c].tipo].moto, lin: j.sala.am[k].lin, av: j.sala.am[k].av }
+    j.mots[c].pil = Piloto { tem: true, lin: j.sala.am[k].lin, av: j.sala.am[k].av }
 }
 
 priv fn ouve(mut j: Jogo, d: [u8]) {

@@ -52,6 +52,13 @@ pub fn Carrinho.vira(mut c: Carrinho, mx: f32, dt: f32) {
 }
 
 /// Giro do motor na marcha `m`: 0 parado, 1 no corte.
+/// Rotação do motor, de 0 a 1.
+pub fn Carrinho.gira_motor(c: Carrinho) -> f32 {
+    let fi = FROTA[c.tipo]
+    if fi.nm == 0 { return limita(modulo(c.vf) / fi.v, 0.0, 1.0) }
+    std.f32.max(giro(fi, modulo(c.vf), std.num.min(c.marcha.to_u64(), fi.nm - 1)), if c.pe > 0.0 { 0.2f32 } else { 0.1f32 })
+}
+
 pub fn giro(fi: Ficha, f: f32, m: u64) -> f32 { std.f32.max(0.0, f) * fi.marchas[m] / (fi.v * fi.folga * fi.marchas[fi.nm - 1]) }
 
 /// Escolhe a marcha: pé leve troca cedo, pé no fundo leva até perto do corte.

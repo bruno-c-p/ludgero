@@ -416,6 +416,19 @@ priv fn giro_xyz(x: f32, y: f32, z: f32) -> [f32; 4] {
     junta_giro(junta_giro([sx, 0.0, 0.0, cx], [0.0, sy, 0.0, cy]), [0.0, 0.0, sz, cz])
 }
 
+priv fn inverso(q: [f32; 4]) -> [f32; 4] { [0.0f32 - q[0], 0.0f32 - q[1], 0.0f32 - q[2], q[3]] }
+
+priv fn ate(p: [f32], a: u64, b: u64) -> [f32; 3] { [p[b * 3] - p[a * 3], p[b * 3 + 1] - p[a * 3 + 1], p[b * 3 + 2] - p[a * 3 + 2]] }
+
+/// O giro que leva z para `f` e y para o lado de `t`.
+priv fn base(f: [f32; 3], t: [f32; 3]) -> [f32; 4] {
+    let a = giro_entre([0.0, 0.0, 1.0], f)
+    // falta girar em volta de `f` até o y ficar do lado de `t`
+    let (x, y, _) = gira(inverso(a), 0, t[0], t[1], t[2])
+    let v = std.f32.atan2(0.0f32 - x, y) / 2.0
+    junta_giro(a, [0.0, 0.0, std.f32.sin(v), std.f32.cos(v)])
+}
+
 priv fn Gente.giro(g: Gente, i: u64) -> [f32; 4] { [g.q[i * 4], g.q[i * 4 + 1], g.q[i * 4 + 2], g.q[i * 4 + 3]] }
 
 priv fn Gente.gira_osso(mut g: Gente, i: u64, d: [f32; 4]) { for m in 0..4u64 { g.q[i * 4 + m] = d[m] } }
@@ -544,6 +557,17 @@ pub fn Gente.posa_montado(mut g: Gente, av: u64, s: f32, k: Montado, m: [f32; 16
         let o = (8 + i * 4) * 3
         let x: [f32; 3] = [k.m[i][0] * e, k.m[i][1] * e, k.m[i][2] * e]
         let v: [f32; 3] = [g.p[o] - x[0], g.p[o + 1] - x[1], g.p[o + 2] - x[2]]
+        if k.aro {
+            g.alcanca(8 + i * 4, x, [lado * 0.75, -1.0, -0.1], true)
+            let h = 10 + i * 4
+            let d = 28 + i * 10
+            let de = base(ate(rp, h, d + 4), ate(rp, d + 8, d + 2))
+            let r = junta_giro(junta_giro(base(k.nos[i], k.dedao[i]), inverso(de)), [rq[h * 4], rq[h * 4 + 1], rq[h * 4 + 2], rq[h * 4 + 3]])
+            let muda = junta_giro(r, inverso(g.giro(h)))
+            g.gira_osso(h, r)
+            for q in d..d + 10 { g.gira_osso(q, junta_giro(muda, g.giro(q))) }
+            continue
+        }
         let l = 0.075f32 / std.f32.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + 1.0e-9)
         g.alcanca(8 + i * 4, [x[0] + v[0] * l, x[1] + v[1] * l + 0.012, x[2] + v[2] * l], [lado * 0.55, -1.0, -0.25], true)
     }

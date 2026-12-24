@@ -40,7 +40,9 @@ pub struct Jogo {
     m: Mundo, ruas: Ruas, cid: Cidade, bosque: Bosque
     mundo_json: Json, roads: Vec<u8>, surf: Vec<u8>, lista: Vec<u8>, mascara: Vec<u8>, altura_: Vec<u8>
     p: Pintor
-    modelos: Vec<Modelo>, frota: Vec<Carro>, de_perto: Vec<Carro>, capacete: Peca, miudos: Carro, nave: (u32, u32), tem: Vec<bool>, gente: Gente, povo: Povo, corpo: Corpo, copias_gente: Vec<f32>, buf_gente: u32, lotes_gente: Vec<LoteGente>
+    modelos: Vec<Modelo>, frota: Vec<Carro>, de_perto: Vec<Carro>, capacete: Peca, miudos: Carro, relogio: u32
+    /// câmera na cabeça de quem dirige; para onde o carro apontava no quadro passado; cabeça empurrada pela força; ponteiros
+    pub dentro: bool, olhava: f32, cabeca: [f32; 3], cabeca_v: [f32; 3], vf_antes: f32, pub ponteiros: [f32; 4], nave: (u32, u32), tem: Vec<bool>, gente: Gente, povo: Povo, corpo: Corpo, copias_gente: Vec<f32>, buf_gente: u32, lotes_gente: Vec<LoteGente>
     fase: u32, fotos: u64, fotos_pedidas: u64, pronto: bool
     /// quadros desenhados por trás do aviso de abertura: a placa termina de montar cada shader na primeira vez que ele desenha
     aquece: u32
@@ -73,7 +75,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
     let j = Jogo {
         m: Mundo.novo(), ruas: Ruas.vazia(), cid: Cidade.nova(), bosque: Bosque.novo(),
         mundo_json: Json { texto: [], nos: [] }, roads: [], surf: [], lista: [], mascara: [], altura_: [],
-        p: Pintor.novo(), modelos: [], frota: [], de_perto: [], capacete: Peca.vazia(), miudos: Carro.vazio(), nave: (0, 0), pol: Policia.nova(), sala: Sala.nova(), av: 6, drone: Drone {}, bateu_crime: -9.0, tem: Vec.filled(VEICULOS, false), gente: Gente.nova(), povo: Povo.novo(), corpo: Corpo {}, copias_gente: [], buf_gente: placa.Gl.buffer(), lotes_gente: [],
+        p: Pintor.novo(), modelos: [], frota: [], de_perto: [], capacete: Peca.vazia(), miudos: Carro.vazio(), relogio: 0, dentro: false, olhava: 9.0, cabeca: [0.0f32; 3], cabeca_v: [0.0f32; 3], vf_antes: 0.0, ponteiros: [0.0f32; 4], nave: (0, 0), pol: Policia.nova(), sala: Sala.nova(), av: 6, drone: Drone {}, bateu_crime: -9.0, tem: Vec.filled(VEICULOS, false), gente: Gente.nova(), povo: Povo.novo(), corpo: Corpo {}, copias_gente: [], buf_gente: placa.Gl.buffer(), lotes_gente: [],
          fase: 0, fotos: 0, fotos_pedidas: FOTOS_FIXAS, pronto: false, aquece: 6,
         chegadas: [], obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), det: Detalhe.novo(),
         e: Entrada { teclas: Vec.filled(TECLAS, false) }, eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, dirige: .None, vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
@@ -354,7 +356,12 @@ priv fn aperta(mut j: Jogo, k: u64, sim: bool) {
     }
     if k == ARMA && j.dirige == .None && !j.drone.voando() { j.pol.arma = !j.pol.arma }
     if k == DRONE { j.aperta_drone() }
-    if k == CAMERA && j.drone.voando() { j.drone.lente = !j.drone.lente }
+    if k == CAMERA {
+        if j.drone.voando() { j.drone.lente = !j.drone.lente } else if j.dirige != .None {
+            j.dentro = !j.dentro
+            j.olhava = 9.0
+        }
+    }
     if k != ENTRA || j.caido > 0.0 || j.pol.fim > 0.0 || j.drone.voando() { return }
     match j.dirige {
         .Some(c) => {
@@ -542,6 +549,8 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
             let (vao, _, _) = sobe(f, .Material)
             let (casca, _, _) = sobe(capacete(), .Material)
             j.capacete.vao = casca
+            let (relogio, _, _) = sobe(mostrador(), .Material)
+            j.relogio = relogio
             j.gente = g
             j.gente.vao = vao
             j.gente.arruma(Jeito {}, 0)
@@ -564,9 +573,9 @@ pub fn Jogo.pede_carro(mut j: Jogo, k: u64) needs { placa.Pagina } {
 priv fn Jogo.detalha_motos(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     let (x, _, z) = j.onde_esta()
     for k in 0..VEICULOS {
-        if !FROTA[k].moto { continue }
-        let d: f32 = 999.0
-        for v in j.carros { if v.tipo == k { d = std.f32.min(d, hip(v.x - x, v.z - z)) } }
+        // de carro só vem o interior, e só com a câmera lá dentro
+        let d: f32 = if !FROTA[k].moto && j.dentro && j.tipo_dirigido() == k { 0.0 } else { 999.0 }
+        if FROTA[k].moto { for v in j.carros { if v.tipo == k { d = std.f32.min(d, hip(v.x - x, v.z - z)) } } }
         if d < 24.0 && !j.de_perto[k].pedido {
             j.de_perto[k].pedido = true
             placa.Pagina.pede(600 + k.to_u32(), "${pasta(k)}${NOMES[k]}.perto.bin")
@@ -1003,7 +1012,7 @@ priv fn painel(j: Jogo) needs { placa.Pagina } {
     match j.dirige {
         .Some(c) => {
             placa.Pagina.texto(1, "${(j.carros[c].rapidez() * 3.6).to_u32()}")
-            placa.Pagina.texto(2, if FROTA[j.carros[c].tipo].moto { "W A S D dirige · Shift empina · Espaço freio de mão · E sai · F farol" } else { "W A S D dirige · Espaço freio de mão · E sai · F farol · T passa uma hora · R chuva" })
+            placa.Pagina.texto(2, if FROTA[j.carros[c].tipo].moto { "W A S D dirige · Shift empina · Espaço freio de mão · C câmera · E sai · F farol" } else { "W A S D dirige · Espaço freio de mão · C câmera · E sai · F farol · T passa uma hora · R chuva" })
         }
         .None => {
             placa.Pagina.texto(1, "")
@@ -1110,7 +1119,85 @@ priv fn mexe(mut j: Jogo, dt: f32) {
 /// Com a arma na mão e o botão de apontar apertado.
 pub fn Jogo.apontando(j: Jogo) -> bool { j.pol.arma && j.e.teclas[MIRA] && j.dirige == .None && !j.drone.voando() && j.pol.fim <= 0.0 }
 
+pub fn Jogo.tipo_dirigido(j: Jogo) -> u64 {
+    match j.dirige {
+        .Some(i) => j.carros[i].tipo
+        .None => NAO
+    }
+}
+
+/// A câmera está na cabeça de quem dirige?
+pub fn Jogo.la_dentro(j: Jogo) -> bool { j.dentro && j.dirige != .None && j.drone.est != .Voando && j.pol.fim <= 0.0 }
+
+/// Câmera de dentro: vira com o veículo, deixa olhar em volta e balança com a força, como a de game/js/cabine.js.
+priv fn de_dentro(mut j: Jogo, dt: f32) {
+    let i = j.volante_de()
+    let v = j.carros[i]
+    let moto = FROTA[v.tipo].moto
+    let olhar: f32 = if moto { -0.3 } else { -0.15 }
+    if j.olhava == 9.0 {
+        j.olhava = v.yaw
+        j.e.yaw = v.yaw
+        j.e.pitch = olhar
+        j.vf_antes = v.vf
+        j.cabeca = [0.0f32; 3]
+        j.cabeca_v = [0.0f32; 3]
+    }
+    let y = limita(volta(j.e.yaw - j.olhava), -2.75, 2.75)
+    j.e.pitch = limita(j.e.pitch, -1.05, 0.8)
+    if j.e.parado > 1.6 {
+        let alvo = limita(v.volante * 0.3 + v.yr * 0.1, -0.28, 0.28) * limita(v.vf / 4.0, -0.3, 1.0)
+        let k = 1.0f32 - std.f32.exp((if v.rapidez() > 1.5 { -3.6f32 } else { -1.6f32 }) * dt)
+        y += (alvo - y) * k
+        j.e.pitch += (olhar - j.e.pitch) * k
+    }
+    j.olhava = v.yaw
+    j.e.yaw = volta(v.yaw + y)
+    if dt > 0.0 {
+        // freia e a cabeça cai para a frente; faz curva e ela sai para fora
+        let af = limita((v.vf - j.vf_antes) / dt, -14.0, 10.0)
+        let al = limita(v.yr * v.vf, -11.0, 11.0)
+        j.vf_antes = v.vf
+        let alvo: [f32; 3] = [al * -0.0032, limita(v.bh, -0.08, 0.08) * -0.55, af * -0.0045]
+        let n = std.f32.min(4.0, std.f32.ceil(dt / 0.012))
+        let h = dt / n
+        for _ in 0..n.to_u64() {
+            for k in 0..3u64 {
+                j.cabeca_v[k] += ((alvo[k] - j.cabeca[k]) * 130.0 - j.cabeca_v[k] * 15.0) * h
+                j.cabeca[k] += j.cabeca_v[k] * h
+            }
+        }
+        let on: f32 = 1.0
+        for (k, q, r) in [(0u64, v.rapidez() * 3.6, 9.0f32), (1u64, 0.09f32 + limita(v.gira_motor(), 0.0, 1.0) * 0.78, 14.0f32), (2u64, 0.68f32 * on, 2.0f32), (3u64, 0.3f32 * on, 2.0f32)] { j.ponteiros[k] = chega(j.ponteiros[k], q, r, dt) }
+    }
+    let o: [f32; 3] = [0.0f32; 3]
+    let m = casco_de(v)
+    if moto {
+        // o corpo deita e abaixa: o olho vai com a cabeça do boneco
+        let c = j.gente.osso(j.av, 0, 6)
+        let (s, co) = std.f32.sin_cos(v.yaw)
+        j.cam = [v.x + co * c[0] + s * (c[2] + 0.1), v.y + c[1] + 0.099, v.z - s * c[0] + co * (c[2] + 0.1)]
+    } else {
+        let b = FROTA[v.tipo].banco
+        let q = j.de_perto[v.tipo].olho
+        o = if j.de_perto[v.tipo].vao != 0 && q[1] > 0.1 { q } else { [b[0], b[1] + 0.73, b[2] - 0.01] }
+        let tras = limita((modulo(y) - 1.2) / 1.2, 0.0, 1.0)
+        o[0] += limita(j.cabeca[0], -0.05, 0.05) - (if y > 0.0 { 1.0f32 } else { -1.0f32 }) * tras * 0.1 * (if o[0] * y > 0.0 { -0.5f32 } else { 1.0f32 })
+        o[1] += limita(j.cabeca[1], -0.03, 0.03)
+        o[2] += limita(j.cabeca[2], -0.05, 0.06) + tras * 0.05
+        for n in 0..3u64 { j.cam[n] = m[n] * o[0] + m[4 + n] * o[1] + m[8 + n] * o[2] + m[12 + n] }
+    }
+    j.tranco *= std.f32.exp(-5.0f32 * dt)
+    j.cam[1] += j.tranco * 0.05 * std.f32.sin(j.tempo * 57.0)
+    j.fov = chega(j.fov, 66.0f32 + limita(v.rapidez() / 50.0, 0.0, 1.0) * 6.0, 6.0, dt)
+}
+
 priv fn camera(mut j: Jogo, dt: f32) {
+    if j.la_dentro() {
+        de_dentro(mut j, dt)
+        return
+    }
+    j.olhava = 9.0
     let alvo: [f32; 3] = [0.0f32; 3]
     let d: f32 = 4.0
     let fov: f32 = 62.0

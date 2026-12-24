@@ -1,0 +1,214 @@
+/// O que se mexe na câmera de dentro do carro: retrovisores que mostram a rua de trás, água e limpador no vidro e o terço balançando.
+/// As contas são as de game/js/cabine.js.
+namespace jogo
+
+/// Um retrovisor: lugar no carro já com o tamanho, para onde a câmera dele olha (lado, altura e abertura, em graus) e se é redondo.
+@derive(Copy)
+pub struct Espelho { c: [f32; 3], n: [f32; 3], w: f32, h: f32, olha: [f32; 3], redondo: bool }
+
+/// Uma palheta: eixo, para onde aponta parada, de onde até onde limpa e quanto gira.
+@derive(Copy)
+pub struct Palheta { p: [f32; 3], n: [f32; 3], e: [f32; 3], r: [f32; 2], ang: f32 }
+
+/// As imagens dos retrovisores do carro em que se está.
+pub struct Espelhos { tipo: u64, t: Vec<u32>, z: Vec<u32>, a: Vec<u32>, lados: Vec<(i32, i32)>, novo: bool, vez: u64, conta: u64, pub desenhando: bool
+    /// fase da varrida do limpador; balanço do terço e a rapidez dele
+    pub limpa: f32, terco: [f32; 4]
+}
+
+pub fn Espelhos.nenhum() -> Espelhos { Espelhos { tipo: NAO, t: [], z: [], a: [], lados: [], novo: true, vez: 0, conta: 0, desenhando: false, limpa: 0.0, terco: [0.0f32; 4] } }
+
+
+pub fn Carro.le_vidros(mut c: Carro, j: Json, vivo: u64) {
+    let l = j.em(vivo, "limpadores")
+    if j.tipo(l) == .Lista {
+        for q in j.itens(l) {
+            let r = j.em(q, "r")
+            c.palhetas.push(Palheta { p: tres(j, j.em(q, "p")), n: tres(j, j.em(q, "n")), e: tres(j, j.em(q, "e")), r: [j.f(j.item(r, 0)), j.f(j.item(r, 1))], ang: j.f(j.em(q, "ang")) })
+        }
+    }
+    let l = j.em(vivo, "espelhos")
+    if j.tipo(l) == .Lista {
+        for q in j.itens(l) {
+            if c.espelhos.len() == 3 { break }
+            c.espelhos.push(Espelho { c: tres(j, j.em(q, "c")), n: tres(j, j.em(q, "n")), w: j.f(j.em(q, "w")), h: j.f(j.em(q, "h")), olha: tres(j, j.em(q, "olha")), redondo: j.em(q, "o") != NAO })
+        }
+    }
+    let p = j.em(vivo, "pendura")
+    if j.tipo(p) == .Lista {
+        c.pendura = tres(j, p)
+        c.tem_terco = true
+    }
+}
+
+/// O plano do retrovisor no sistema do carro: +x é a direita de quem olha para ele.
+priv fn Espelho.plano(e: Espelho) -> [f32; 16] {
+    let n = e.n
+    let l = std.f32.sqrt(n[0] * n[0] + n[2] * n[2]) + 1.0e-6
+    let x: [f32; 3] = [n[2] / l, 0.0, 0.0f32 - n[0] / l]
+    let y: [f32; 3] = [n[1] * x[2] - n[2] * x[1], n[2] * x[0] - n[0] * x[2], n[0] * x[1] - n[1] * x[0]]
+    let (w, h, d) = (e.w, e.h, 0.0012f32)
+    [x[0] * w, x[1] * w, x[2] * w, 0.0, y[0] * h, y[1] * h, y[2] * h, 0.0, n[0], n[1], n[2], 0.0, e.c[0] + n[0] * d, e.c[1] + n[1] * d, e.c[2] + n[2] * d, 1.0]
+}
+
+/// Limpador e terço, um quadro.
+pub fn Jogo.vive_cabine(mut j: Jogo, dt: f32) {
+    let i = j.volante_de()
+    let v = j.carros[i]
+    let m = j.tempo_.molhado
+    let chove = m > 0.05 && v.dono != .Ninguem
+    let f = j.esp.limpa
+    if chove || f > 0.0 {
+        f += dt * (if m > 0.6 { 5.6f32 } else { 3.4f32 })
+        if f >= 6.2832 { f = if chove { f - 6.2832 } else { 0.0 } }
+    }
+    j.esp.limpa = f
+    let af = limita(j.cabeca[2] / -0.0045, -10.0, 10.0)
+    let al = limita(j.cabeca[0] / -0.0032, -10.0, 10.0)
+    let n = std.f32.max(1.0, std.f32.min(4.0, std.f32.ceil(dt / 0.012)))
+    let h = dt / n
+    let b = j.esp.terco
+    let l = 9.8f32 / 0.13
+    for _ in 0..n.to_u64() {
+        b[2] += ((std.f32.sin(b[0]) + af / 9.8 * 0.5) * (0.0f32 - l) - b[2] * 1.6 + (j.vida.so.u() - 0.5) * v.rapidez() * 0.9) * h
+        b[3] += ((std.f32.sin(b[1]) - al / 9.8 * 0.5) * (0.0f32 - l) - b[3] * 1.6 + (j.vida.so.u() - 0.5) * v.rapidez() * 0.9) * h
+        b[0] = limita(b[0] + b[2] * h, -0.9, 0.5)
+        b[1] = limita(b[1] + b[3] * h, -0.9, 0.9)
+    }
+    j.esp.terco = b
+}
+
+/// O giro da palheta `q` na fase em que o limpador está.
+pub fn Palheta.agora(q: Palheta, fase: f32) -> [f32; 16] { em_volta([q.p[0], q.p[1], q.p[2], q.n[0], q.n[1], q.n[2]], (0.5f32 - 0.5 * std.f32.cos(fase)) * (0.0f32 - q.ang)) }
+
+/// Os números da água no vidro: quanto chove, fase da varrida (-1 parada), e as duas palhetas.
+pub fn Jogo.agua_no_vidro(j: Jogo, c: Carro) -> [f32; 24] {
+    let r: [f32; 24] = [0.0f32; 24]
+    r[0] = std.f32.max(0.001, limita(j.tempo_.molhado * 1.15, 0.0, 1.0))
+    r[1] = if j.esp.limpa > 0.0 { j.esp.limpa } else { -1.0 }
+    for k in 0..std.num.min(2u64, c.palhetas.len()) {
+        let q = c.palhetas[k]
+        r[2] = q.r[0]
+        r[3] = q.r[1]
+        for n in 0..3u64 {
+            r[4 + n] = q.n[n]
+            r[8 + k * 8 + n] = q.p[n]
+            r[12 + k * 8 + n] = q.e[n]
+        }
+        r[12 + k * 8 + 3] = q.ang
+    }
+    r
+}
+
+/// Desenha as imagens dos retrovisores: uma por vez, quadro sim, quadro não, e só a que está à vista. Usa a sombra e as luzes do quadro anterior.
+pub fn Jogo.olha_para_tras(mut j: Jogo, c: Ceu, frente: [f32; 24], aceso: bool) needs { placa.Gl, placa.Pagina } {
+    let i = j.volante_de()
+    let v = j.carros[i]
+    let q = j.de_perto[v.tipo].espelhos.len()
+    if q == 0 || j.de_perto[v.tipo].vao == 0 || j.sombras[2][15] == 0.0 { return }
+    if j.esp.tipo != v.tipo { j.troca_espelhos(v.tipo) }
+    j.esp.conta += 1
+    if !j.esp.novo && j.esp.conta % 2 == 1 { return }
+    let m = casco_de(v)
+    let feito = false
+    for k in 0..q {
+        let n = if j.esp.novo { k } else { (j.esp.vez + k) % q }
+        let e = j.de_perto[v.tipo].espelhos[n]
+        let o: [f32; 3] = [0.0f32; 3]
+        for a in 0..3u64 { o[a] = m[a] * e.c[0] + m[4 + a] * e.c[1] + m[8 + a] * e.c[2] + m[12 + a] }
+        if !j.esp.novo && (feito || !ve_bola(frente, o[0], o[1], o[2], 0.12)) { continue }
+        feito = true
+        if !j.esp.novo { j.esp.vez = n + 1 }
+        j.um_espelho(c, e, n, m, aceso)
+    }
+    j.esp.novo = false
+}
+
+priv fn Jogo.troca_espelhos(mut j: Jogo, tipo: u64) needs { placa.Gl } {
+    for k in 0..j.esp.t.len() {
+        placa.Gl.apaga_alvo(j.esp.a[k])
+        placa.Gl.apaga_tex(j.esp.t[k])
+        placa.Gl.apaga_tex(j.esp.z[k])
+    }
+    j.esp.t.clear()
+    j.esp.a.clear()
+    j.esp.z.clear()
+    j.esp.lados.clear()
+    for k in 0..j.de_perto[tipo].espelhos.len() {
+        let e = j.de_perto[tipo].espelhos[k]
+        let w: f32 = [320.0f32, 480.0, 720.0][j.vida.q] * (if k > 0 { 0.5f32 } else { 1.0f32 })
+        let h = std.f32.floor(w * e.h / e.w + 0.5)
+        let t = textura_2d(placa.R11F, w.to_i32(), h.to_i32(), 1, placa.BORDA)
+        let a = alvo_de(t)
+        let z = textura_2d(placa.Z24, w.to_i32(), h.to_i32(), 1, placa.BORDA)
+        placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
+        placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)
+        placa.Gl.alvo_tex(placa.FUNDO, z, 0)
+        j.esp.t.push(t)
+        j.esp.a.push(a)
+        j.esp.z.push(z)
+        j.esp.lados.push((w.to_i32(), h.to_i32()))
+    }
+    j.esp.tipo = tipo
+    j.esp.novo = true
+    j.esp.vez = 0
+}
+
+priv fn Jogo.um_espelho(mut j: Jogo, c: Ceu, e: Espelho, n: u64, m: [f32; 16], aceso: bool) needs { placa.Gl, placa.Pagina } {
+    let grau: f32 = 0.0174533
+    let (st, ct) = std.f32.sin_cos((if e.c[0] < 0.0 { 1.0f32 } else { -1.0f32 }) * e.olha[0] * grau)
+    let (sp, cp) = std.f32.sin_cos(e.olha[1] * grau)
+    let f = virado(m, [0.0f32 - cp * st, sp, 0.0f32 - cp * ct])
+    let r = virado(m, [ct, 0.0, 0.0f32 - st])
+    let u: [f32; 3] = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]]
+    let o = virado(m, [e.c[0] + e.n[0] * 0.02, e.c[1] + e.n[1] * 0.02, e.c[2] + e.n[2] * 0.02])
+    let (x, y, z) = (o[0] + m[12], o[1] + m[13], o[2] + m[14])
+    let (perto, longe) = (0.06f32, [60.0f32, 90.0, 140.0][j.vida.q])
+    let tg = std.f32.tan(e.olha[2] * grau / 2.0)
+    let ta = tg * e.w / e.h
+    let a = (longe + perto) / (longe - perto)
+    let b = 2.0 * longe * perto / (longe - perto)
+    let vp: [f32; 16] = [
+        r[0] / ta, u[0] / tg, a * f[0], f[0], r[1] / ta, u[1] / tg, a * f[1], f[1], r[2] / ta, u[2] / tg, a * f[2], f[2],
+        0.0f32 - (r[0] * x + r[1] * y + r[2] * z) / ta, 0.0f32 - (u[0] * x + u[1] * y + u[2] * z) / tg, 0.0f32 - a * (f[0] * x + f[1] * y + f[2] * z) - b, 0.0f32 - (f[0] * x + f[1] * y + f[2] * z),
+    ]
+    let antes = j.tabela.clone()
+    let cam = j.cam
+    j.cam = [x, y, z]
+    j.grava(0, x, y, z, j.tempo)
+    for k in 0..16u64 { j.tabela[24 + k] = vp[k] }
+    j.grava(26, r[0] * ta, r[1] * ta, r[2] * ta, 0.0)
+    j.grava(27, u[0] * tg, u[1] * tg, u[2] * tg, 0.0)
+    j.grava(28, f[0], f[1], f[2], perto)
+    // sem o reflexo da tela, que é da outra câmera
+    for k in 0..4u64 { j.tabela[64 * 4 + k] = 0.0 }
+    let pl = planos_de(vp)
+    j.bosque.escolhe(j.m, pl, x, z, false)
+    placa.Gl.liga_buffer(placa.VBO, j.p.copias)
+    placa.Gl.dados_f(placa.VBO, j.bosque.copias, placa.MUDA)
+    j.det.escolhe(pl, x, z)
+    j.esp.desenhando = true
+    placa.Gl.liga_alvo(placa.ALVO, j.esp.a[n])
+    placa.Gl.janela(0, 0, j.esp.lados[n].0, j.esp.lados[n].1)
+    cena_de_tras(mut j, c, pl, x, z, aceso)
+    j.esp.desenhando = false
+    j.tabela = antes
+    j.cam = cam
+}
+
+/// Uma direção do carro no mundo.
+priv fn virado(m: [f32; 16], a: [f32; 3]) -> [f32; 3] { [m[0] * a[0] + m[4] * a[1] + m[8] * a[2], m[1] * a[0] + m[5] * a[1] + m[9] * a[2], m[2] * a[0] + m[6] * a[1] + m[10] * a[2]] }
+
+/// Vidros do painel, já com a malha do quadrado ligada: os retrovisores.
+pub fn Jogo.pinta_espelhos(mut j: Jogo, tipo: u64, m: [f32; 16]) needs { placa.Gl } {
+    if j.esp.desenhando || j.esp.tipo != tipo || j.esp.novo { return }
+    for k in 0..j.de_perto[tipo].espelhos.len() {
+        let e = j.de_perto[tipo].espelhos[k]
+        placa.Gl.liga_tex(11, placa.T2, j.esp.t[k])
+        placa.Gl.u4f(j.p.carro.ut, e.w, e.h, if e.redondo { 1.0 } else { 0.0 }, 0.0)
+        placa.Gl.u4f(j.p.carro.ue, 1.0, 5.0, 0.0, 0.0)
+        placa.Gl.um4(j.p.carro.um, vezes(m, e.plano()))
+        j.tri(6, 0, 1)
+    }
+    placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
+}

@@ -69,10 +69,11 @@ Só vale o computador; o que é de celular ficou de fora.
 |---|---|---|
 | Carros, motos e bicicletas da frota | `frota/` | Igual |
 | Física de carro e moto, grau, bicicleta motorizada | `fisica.js`, `equilibrio.js`, `grau.js`, `pedalada.js` | Igual |
-| Painel que funciona visto de dentro | `cabine.js` | Igual |
-| Retrovisores | `cabine.js` | Falta |
-| Água no vidro e limpador | `cabine.js` | Falta a água |
-| Terço balançando | `cabine.js` | Falta |
+| Painel que funciona visto de dentro | `cabine.js` | Igual: números, letras, cores e luzes de aviso são os do jogo |
+| Forro, courino, tecido e tapete por dentro | `frota/index.js` | Igual de dia e à noite; na chuva o forro sai um pouco mais amarelado |
+| Retrovisores | `cabine.js` | Igual, fora as pessoas e os bichos, que ainda não aparecem neles |
+| Água no vidro e limpador | `cabine.js` | Igual |
+| Terço balançando | `cabine.js` | Igual |
 | Fumaça do motor, fogo e explosão | `veh.js` | Diferente: a fumaça preta ainda não foi vista em foto |
 | Veículos fixos pela cidade, que voltam quando somem | `mundo.js` | Igual: ficam onde foram deixados e voltam novos ao lugar deles depois de destruídos |
 | Carros nos pátios e garagens | `patios.js` | Igual |

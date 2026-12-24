@@ -51,8 +51,8 @@ Só vale o computador; o que é de celular ficou de fora.
 
 | Item | No jogo | Na Blood |
 |---|---|---|
-| Andar, correr, pular, cair, levantar | `player.js`, `passo.js`, `ginga.js`, `queda.js` | Jogador: igual. Pedestres: diferente, ainda com o passo simples |
-| Movimento vivo por cima da captura | `ginga.js` | Ver |
+| Andar, correr, pular, cair, levantar | `player.js`, `passo.js`, `ginga.js`, `queda.js` | Igual, também em pedestres, amigos e policiais a menos de 22 m. A mira do policial não foi vista em foto |
+| Movimento vivo por cima da captura | `ginga.js` | Igual |
 | Nadar, com respingo e pose própria | `player.js`, `golpe.js` | Igual |
 | Câmera a pé perto, longe e nos olhos | `main.js` | Igual |
 | Câmera no carro perto, longe, capô e dentro | `main.js` | Igual; capô conferido no Gol e no Fusca |
@@ -86,7 +86,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Trânsito, semáforo, lombada | `nav.js`, `life.js` | Igual |
 | Polícia, estrelas, prisão | `life.js` | Ver |
 | Recados de cada estrela | `life.js` | Igual |
-| Gente da praça: bancos, deque, academia, fotos | `vida_praca.js` | Ver: sem xícara, sacola nem aparelhos em uso |
+| Gente da praça: bancos, deque, academia, fotos | `vida_praca.js` | Falta: só as rodas de conversa em pé aparecem; bancos, quiosque, deque, academia e fotos estão vazios |
 | Moradores de bicicleta | `ciclistas.js` | Ver |
 | Pombos | `pombos.js` | Igual |
 | Vacas nos pastos | `life.js`, `chars.js` | Igual, menos nas salas: cada um vê as suas |

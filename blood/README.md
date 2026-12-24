@@ -2,7 +2,7 @@
 
 Versão experimental do jogo escrita em [Blood](https://blood-lang.org/) (0.0.20) e compilada para WebAssembly. É separada do jogo normal: lê os mesmos dados de `game/data` e `game/arv`, mas não usa nada de `game/js`.
 
-Abre em `/blood/`. `?fps` mostra quadros por segundo e tempo de processador, `?escala=0.7` baixa a resolução, `?leve` usa as fotos menores que vão para o celular, `?solta` deixa as fotos sem compressão na placa.
+Abre em `/blood/`. `?medir` passa sozinho por sete cenas e mostra o resultado num quadro para mandar um print (`game/blood/medir.js`), `?fps` mostra quadros por segundo e tempo de processador, `?escala=0.7` fixa a resolução (no celular ela sobe e desce sozinha para segurar os 60 quadros), `?leve` usa as fotos menores que vão para o celular, `?solta` deixa as fotos sem compressão na placa.
 
 ## O que é Blood e o que é JavaScript
 
@@ -46,7 +46,7 @@ O `jogo.wasm` fica no repositório para o jogo publicar sem etapa de build. Com 
 
 ## Salas
 
-Até 6 amigos na mesma cidade, no mesmo servidor do jogo em JavaScript (`servidor/src/sala.js`, sem mudança). `game/blood/sala.js` cuida da conexão, do painel e dos nomes; `blood/jogo/rede.blood` escreve e lê os recados. Cada carro e cada pessoa da rua é simulado por um jogador só, os outros adivinham o caminho entre dois avisos, e a sala entrega para outro quando o dono se afasta ou sai. As salas daqui levam `blood-` no nome, porque os dois jogos contam a rua de jeitos diferentes e não se entendem. Falta nelas: carona e o drone dos amigos.
+Até 6 amigos na mesma cidade, no mesmo servidor do jogo em JavaScript (`servidor/src/sala.js`, sem mudança). `game/blood/sala.js` cuida da conexão, do painel e dos nomes; `blood/jogo/rede.blood` escreve e lê os recados. Cada carro e cada pessoa da rua é simulado por um jogador só, os outros adivinham o caminho entre dois avisos, e a sala entrega para outro quando o dono se afasta ou sai. As salas daqui levam `blood-` no nome, porque os dois jogos contam a rua de jeitos diferentes e não se entendem. Falta nelas: o drone dos amigos.
 
 ## Falta
 

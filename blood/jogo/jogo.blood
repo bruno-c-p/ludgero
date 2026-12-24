@@ -66,6 +66,8 @@ pub struct Jogo {
     ecos: Vec<f32>, relato: Vec<f32>
     /// ponto marcado no mapa, caminho até ele e quando refazer a conta
     pub destino: [f32; 2], pub tem_destino: bool, pub caminho: Vec<f32>, refaz: f32, mandar: bool, passada: f32, sino: u32, numero_carro: u32
+    /// quanto da esquerda da tela o recorte do celular come, em pontos
+    borda: f32
     lamp_x: f32, lamp_z: f32
     luzes: Vec<f32>, luzes_praca: Vec<f32>
     tabela: Vec<f32>
@@ -83,7 +85,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
          fase: 0, fotos: 0, fotos_pedidas: FOTOS_FIXAS, pronto: false, aquece: 6,
         chegadas: [], obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), det: Detalhe.novo(),
         e: Entrada { teclas: Vec.filled(TECLAS, false) }, eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, dirige: .None, carona: .None, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
-        cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, hora: 16.4, tempo: 0.0, quadro: 0, farol: false, tranco: 0.0, caido: 0.0, ceu_visto: 999.0, chuva_vista: 0.0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
+        cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, hora: 16.4, tempo: 0.0, quadro: 0, farol: false, tranco: 0.0, caido: 0.0, ceu_visto: 999.0, chuva_vista: 0.0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], borda: 0.0, destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
         lamp_x: 1.0e9, lamp_z: 0.0, luzes: [], luzes_praca: [], tabela: Vec.filled(160, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), chao_n: [], chao_buf: placa.Gl.buffer(),
         chamadas: 0, tris: 0,
     }
@@ -457,14 +459,17 @@ priv fn Jogo.cumprimenta(mut j: Jogo) {
 }
 
 /// O carro em que dá para entrar daqui.
-/// O veículo de um amigo que está mais perto que qualquer outro, e o primeiro lugar vago nele (0: cheio).
+/// O veículo de um amigo ao alcance, e o primeiro lugar vago nele (0: cheio). Numa fila de motos encostadas o do amigo ganha das
+/// vizinhas; só perde para outro veículo bem mais perto.
 priv fn Jogo.carona_perto(j: Jogo) -> (u64, u64) {
     let melhor: f32 = 4.0
     let qual = NAO
     for i in 0..j.carros.len() {
         let c = j.carros[i]
         let d = hip(c.x - j.eu.x, c.z - j.eu.z)
-        if d < melhor && c.rapidez() < 4.0 {
+        if d > 4.0 || c.rapidez() >= 4.0 { continue }
+        if c.dono == .Amigo { d -= 1.6 }
+        if d < melhor {
             melhor = d
             qual = i
         }
@@ -1110,6 +1115,8 @@ priv fn painel(j: Jogo) needs { placa.Pagina } {
             placa.Pagina.texto(1, "")
             let qual = j.carro_perto()
             let (amigo, _) = j.carona_perto()
+            // no celular, o que o botão de entrar vai fazer
+            placa.Pagina.texto(15, if amigo != NAO { "Carona" } else if qual == NAO { "Falar" } else if FROTA[j.carros[qual].tipo].moto { "Subir" } else { "Entrar" })
             placa.Pagina.texto(2, if j.drone.voando() { "W A S D voa · Espaço sobe · Q desce · Shift mais rápido · C câmera · Z chama de volta" } else if j.pol.arma { "Botão direito aponta · clique atira · Q guarda a arma" } else if amigo != NAO { "E pega carona no ${TITULOS[j.carros[amigo].tipo]}" } else if qual != NAO { "E ${if FROTA[j.carros[qual].tipo].moto { "sobe:" } else { "entra no" }} ${TITULOS[j.carros[qual].tipo]}" } else { "W A S D anda · Shift corre · Espaço pula · clique soca · Q arma · Z drone · T passa uma hora · R chuva" })
         }
     }
@@ -1235,6 +1242,9 @@ priv fn Jogo.guia_ate(mut j: Jogo, dt: f32) {
     for v in [x, z] { j.caminho.push(v) }
     for v in j.ruas.rota(x, z, j.destino[0], j.destino[1]) { j.caminho.push(v) }
 }
+
+@export("jogo_borda")
+pub fn borda(h: u64, px: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.borda = px } }
 
 /// Marca um lugar no mapa, ou desiste dele.
 @export("jogo_destino")

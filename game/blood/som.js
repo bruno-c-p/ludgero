@@ -14,6 +14,8 @@ export async function liga(e, jogo) {
     surf: piso, H: (x, z) => e.jogo_altura(jogo, x, z), ray: (...p) => e.jogo_parede(jogo, ...p), torre: TORRE,
     arvores: (x, z, r) => { const l = []; for (let i = 0; i < arv.length; i += 3) if (Math.hypot(arv[i] - x, arv[i + 2] - z) < r) l.push([arv[i], arv[i + 1], arv[i + 2]]); return l; },
   });
+  // o Safari do iPhone só libera o som quando o dedo sai da tela, não quando encosta
+  for (const n of ['touchend', 'pointerup']) addEventListener(n, () => a.initAudio(), { capture: true, passive: true });
   const diz = (lista, i, x, y, z) => { const p = gente.get(i); if (p) a.sfx.fala(p.voz ||= vozDe(p.look), acaso(lista), x, y, z, p); };
   // na ordem das constantes de relato.blood
   const ECOS = [

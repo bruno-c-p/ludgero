@@ -220,8 +220,15 @@ void chao(vec2 p,vec3 mac,out vec3 re,out vec3 pa){vec4 n1=texture(uRuido,p*.013
  pa=a*3.1*mix(vec3(.21,.29,.085),mac*1.35,.55)*(.72+.52*n2.r);pa=mix(pa,pa*vec3(1.42,1.13,.80),se*.62);pa=mix(pa,pa*vec3(.62,.86,.72),tr*.75);pa=mix(vec3(dot(pa,vec3(.35,.5,.15))),pa,.74)*vec3(.98,.95,.82)*vec3(1.05,.84,.66);}
 void main(){vec2 q=(vQ-uO.xy)/uO.z,nc=texture(uOrm,q).rg*2.-1.;vec3 Nc=normalize(vec3(nc.x,sqrt(max(.05,1.-dot(nc,nc))),nc.y)),mac=claro(texture(uFoto,q).rgb),re,pa,c,N,Lf;float al=1.,CA=mix(.5,1.,vG.x);
 #ifdef LAMINA
- chao(vQ,mac,re,pa);vec3 cb=mix(re,pa,vG.z);float v=vG.y;cb*=mix(vec3(.80,.86,.80),vec3(1.22,1.14,1.05),fract(v*5.3));cb=mix(cb,vec3(.20,.165,.085)*.8,step(.93,fract(v*13.7))*.8);c=cb*mix(mix(mix(.5,.85,vG.z),mix(1.95,1.5,vG.z),vG.x),1.12,vG.w*.7);
- vec3 gw=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(gw,uCam-vP)<0.)gw=-gw;N=normalize(Nc+gw*.22);Lf=normalize(gw*.6*(1.-vG.w)+Nc);vec3 r=folha(vP,N,Lf,c,.6*(1.-.35*uWet),CA,.7,.35,false,vec3(1.));
+ chao(vQ,mac,re,pa);float v=vG.y;
+#ifdef BEIRA
+ vec3 cb=re*mix(vec3(.80,.86,.80),vec3(1.22,1.14,1.05),fract(v*5.3));cb=mix(cb,vec3(.16,.132,.068),step(.93,fract(v*13.7))*.8);c=cb*mix(mix(1.35,2.7,vG.x),1.75,vG.w*.7);
+ vec3 gw=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(gw,uCam-vP)<0.)gw=-gw;N=normalize(vec3(0.,1.,0.)+gw*.22);Lf=normalize(gw*.35*(1.-vG.w)+vec3(0.,1.,0.));CA=mix(.75,1.,vG.x);
+#else
+ vec3 cb=mix(re,pa,vG.z);cb*=mix(vec3(.80,.86,.80),vec3(1.22,1.14,1.05),fract(v*5.3));cb=mix(cb,vec3(.20,.165,.085)*.8,step(.93,fract(v*13.7))*.8);c=cb*mix(mix(mix(.5,.85,vG.z),mix(1.95,1.5,vG.z),vG.x),1.12,vG.w*.7);
+ vec3 gw=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(gw,uCam-vP)<0.)gw=-gw;N=normalize(Nc+gw*.22);Lf=normalize(gw*.6*(1.-vG.w)+Nc);
+#endif
+ vec3 r=folha(vP,N,Lf,c,.6*(1.-.35*uWet),CA,.7,.35,false,vec3(1.));
 #else
  vec4 t=texture(uCor,vU);al=nitida(t.a);if(al<.03)discard;t.rgb/=max(t.a,.02);chao(vQ,mac,re,pa);vec3 cg=mix(re*1.2,pa*1.1,vG.z);float lg=distance(vP.xz,uCam.xz);c=t.rgb;
  if(vG.y<.5){float am=fract(vG.y)*2.2,lz=dot(c,vec3(.35,.5,.15)),pe=1.-smoothstep(10.,34.,lg);vec3 cb=cg*mix(.82,1.2,fract(am*7.3));cb=mix(cb,dot(cg,vec3(.35,.5,.15))*vec3(1.42,1.20,.76),smoothstep(.80,.92,am)*.75);float cz=dot(cb,vec3(.35,.5,.15));

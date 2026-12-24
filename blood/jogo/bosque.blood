@@ -410,6 +410,26 @@ pub fn Bosque.em_volta(b: Bosque, x: f32, z: f32, r: f32, mut v: Vec<f32>) {
     }
 }
 
+/// As plantas deste lugar já foram sorteadas?
+pub fn Bosque.nasceu(b: Bosque, x: f32, z: f32) -> bool {
+    for m in b.moitas { if m.pronta && m.i == casa(x) && m.j == casa(z) { return true } }
+    false
+}
+
+/// As copas num quadrado de `r` para cada lado: x, z, tipo, tamanho e raio.
+pub fn Bosque.copas(b: Bosque, x: f32, z: f32, r: f32) -> Vec<f32> {
+    let v: Vec<f32> = []
+    for m in b.moitas {
+        if !m.pronta || m.caixa.longe(x, z) > r { continue }
+        for q in 0..m.p.len() / 6 {
+            let e = m.p[q * 6 + 3].to_u64()
+            if !b.especies[e].arvore || modulo(m.p[q * 6] - x) > r || modulo(m.p[q * 6 + 2] - z) > r { continue }
+            for w in [m.p[q * 6], m.p[q * 6 + 2], m.p[q * 6 + 3], m.p[q * 6 + 4], b.especies[e].w * 0.42 * m.p[q * 6 + 4]] { v.push(w) }
+        }
+    }
+    v
+}
+
 /// Separa em baldes as plantas de perto, para a câmera e para a sombra, e junta tudo num buffer. `longe`: a última faixa de sombra vai ser refeita.
 pub fn Bosque.escolhe(mut b: Bosque, m: Mundo, pl: [f32; 24], x: f32, z: f32, longe: bool) {
     for k in 0..b.baldes.len() { b.baldes[k].clear() }

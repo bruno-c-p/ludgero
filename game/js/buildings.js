@@ -87,6 +87,7 @@ else if(T==13.){ mU=vF.yx; esc(21,mU); vec3 k=rel(21); mV=(mB.xy*2.-1.)*1.; mO=m
 #ifndef LISO
 else if(T==14.){ float ce_; vec3 rf_=rua(vWP,reflect(normalize(vWP-cameraPosition),fN_),ce_); gM=.75; gR=.05; gEm+=rf_*.10*(1.-ce_); c*=.5*(.25+.75*ce_); gEm+=uNight*vec3(1.,.75,.45)*.12*step(sd,.5); }
 #endif
+else if(T==16.&&c.g<.013&&c.g>1.25*c.r&&c.r>.006){ /* miolo da cerca viva: folha na sombra, para a fresta entre as moitas não virar buraco preto */ mU=abs(fN_.y)>.7?vWP.xz:vec2(vF.x,-vF.y); escR(23,mU*1.3); c=mA.rgb*mix(.35,1.,mB.b)*vec3(.40,.46,.26)*(.6+.6*nz.r); mV=(mB.xy*2.-1.)*1.5; gR=.95; }
 else if(T==16.){ c*=.8+.4*nz.r; gR=mix(.85,.2,uWet); }
 #ifndef LISO
 else if(T==20.){ // letreiro. sd: 0 caixa de luz, 1 letra em relevo, 2 algarismo recortado, 3 plaquinha, 3.5 bandeira iluminada

@@ -10,10 +10,11 @@ function mostra(titulo, linhas, botao, junto) { // junto: letra menor e duas col
 const aparelho = () => `${(/OS (\d+[_.]\d+)/.exec(navigator.userAgent) || /Android [\d.]+/.exec(navigator.userAgent) || [''])[0].replace('_', '.')} · tela ${innerWidth}×${innerHeight} · ${devicePixelRatio}x`;
 // antes de carregar. Se a tentativa passada morreu no meio, mostra o que ela anotou e espera um toque para tentar de novo
 export async function comeca(q) {
+  performance.setResourceTimingBufferSize?.(5000);
   const v = le(); if (v && !v.fim) { D = v; await new Promise(r => mostra('A página fechou sozinha', [`Parou em: ${v.etapa} (etapa ${v.n}), aos ${(v.ms / 1000).toFixed(0)} s`, ...v.cenas, ...v.avisos, v.aparelho, `qualidade ${v.q}`, '', 'Manda um print deste quadro.'], ['Testar de novo', () => { caixa.remove(); caixa = null; r(); }])); }
   D = { n: 0, etapa: 'começo', q, aparelho: aparelho(), cenas: [], avisos: [], fim: 0 }; grava(); addEventListener('error', e => { D.avisos.push('erro: ' + String(e.message).slice(0, 90)); grava(); });
 }
-export const marca = t => { D.n++; D.etapa = t; grava(); };
+const TEMPO = [[0, '']]; export const marca = t => { TEMPO.push([agora(), t]); D.n++; D.etapa = t; grava(); };
 const LUGARES = [['praça de dia', 41, 48, -.84, 15], ['praça à noite', 41, 48, -.84, 22], ['avenida à noite', 60, -85, 2, 22], ['bairro à noite', -123.1, -429.7, .88, 22], ['andando à noite', 41, 48, -.84, 22, 1]];
 const espera = s => new Promise(r => setTimeout(r, s * 1000));
 // o tempo em que o navegador ficou sem desenhar não conta
@@ -30,12 +31,12 @@ function partes(T) {
   const { R, post, ritmo, size, G } = T, sc = G.sc, M = R.shadowMap, S = post.sol.shadow, troca = (o, k, v) => { const tem = Object.hasOwn(o, k), a = o[k]; o[k] = v; return () => { if (tem) o[k] = a; else delete o[k]; }; };
   const some = re => { const l = []; sc.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material) || !o.layers.mask) return; if (re.test(o.material.customProgramCacheKey())) { l.push([o, o.layers.mask]); o.layers.mask = 0; } }); return () => { for (const [o, m] of l) o.layers.mask = m; }; };
   const escala = v => { const a = ritmo.escala; ritmo.escala = v; size(); return () => { ritmo.escala = a; size(); }; }, amostras = v => { const t = post.rt, a = t.samples; t.samples = v; t.dispose(); return () => { t.samples = a; t.dispose(); }; };
-  return [['tudo ligado', () => () => { }], ['sombra refeita todo quadro', () => troca(S, 'guarda', false)], ['sombra parada', () => troca(M, 'autoUpdate', false)], ['sem brilho e oclusão', () => { const p = post.pass, fora = new Set([post.mao, post.mbl, post.mdn, post.mup]); return troca(post, 'pass', function (m, ...x) { if (!fora.has(m)) p.call(this, m, ...x); }); }],
+  return [['tudo ligado', () => () => { }], ['sombra refeita todo quadro', () => troca(S, 'guarda', false)], ['sombra num passe só', () => troca(S, 'passe', true)], ['sombra parada', () => troca(M, 'autoUpdate', false)], ['sem brilho e oclusão', () => { const p = post.pass, fora = new Set([post.mao, post.mbl, post.mdn, post.mup]); return troca(post, 'pass', function (m, ...x) { if (!fora.has(m)) p.call(this, m, ...x); }); }],
     ['sem suavizar bordas', () => amostras(0)], ['um quarto dos pontos', () => escala(ritmo.escala * .5)], ['sem mato e árvore', () => some(/^k(arv|imp|capim|folha|caidas|tapete|pcfol|pqtufo)/)], ['sem casas', () => some(/^k(bld|fachada)/)], ['sem chão e ruas', () => some(/^k(terr|p_|aterro)/)],
     ['cena sem desenhar', () => troca(R, 'renderBufferDirect', (c, s, g, m, o) => { if (o.isLote) o.nf = 0; })], ['só o jogo, sem imagem', () => troca(post, 'render', () => { })], ['tudo ligado de novo', () => () => { }]];
 }
 export async function roda(T, soma) {
-  const abriu = agora(), { P, I, sky, R, G, keys, ritmo } = T, JS = [], q0 = ritmo.quadro; ritmo.quadro = function (dt, js, piso) { JS.push(js * 1000); return q0.call(this, dt, js, piso); }; /* JS: quanto de cada quadro foi do processador */
+  const abriu = agora(), rede = performance.getEntriesByType('resource'), etapas = [...TEMPO.slice(1), [abriu, 'primeiro desenho']].map(([t, n], i) => (n.startsWith('carreg') ? '' : n + ' ') + ((t - TEMPO[i][0]) / 1000).toFixed(1).replace('.0', '')).join(', '), { P, I, sky, R, G, keys, ritmo } = T, JS = [], q0 = ritmo.quadro; ritmo.quadro = function (dt, js, piso) { JS.push(js * 1000); return q0.call(this, dt, js, piso); }; /* JS: quanto de cada quadro foi do processador */
   R.domElement.addEventListener('webglcontextlost', () => { D.avisos.push('a placa de vídeo reiniciou em: ' + D.etapa); grava(); });
   T.resume(); T.ui.toggleMap(false); const chega = vigia();
   for (const [nome, x, z, yaw, hora, anda] of LUGARES) {
@@ -46,5 +47,5 @@ export async function roda(T, soma) {
   for (const [nome, liga] of partes(T)) { marca('medindo: ' + nome); const volta = liga(); await espera(1); JS.length = 0; const l = await quadros(3); volta(); const m = JS.reduce((a, b) => a + b, 0) / (JS.length || 1); /* média, porque o Safari arredonda cada quadro para 1 ms */ P0.push(`${nome}: ${(l.reduce((a, b) => a + b, 0) / (l.length || 1)).toFixed(1).replace('.', ',')} ms · processador ${m.toFixed(1).replace('.', ',')}`); }
   ritmo.fixa = fixa; D.cenas.push('', 'O que pesa, no bairro à noite:', ...P0); grava();
   chega(); ritmo.quadro = q0; D.fim = 1; D.etapa = 'fim'; grava(); T.pause?.();
-  mostra('Teste completo', [`Abriu em ${(abriu / 1000).toFixed(0)} s, sem fechar`, ...D.cenas, soma.n ? `texturas comprimidas: ${soma.n}, de ${Math.round(soma.antes / 1048576)} para ${Math.round(soma.depois / 1048576)} MB, em ${(soma.ms / 1000).toFixed(1)} s` : 'texturas sem compressão', ...D.avisos, `${D.aparelho} · ${G.rw}×${G.rh} · qualidade ${D.q}`, 'Manda um print deste quadro.'], ['Jogar', () => { location.search = ''; }], 1);
+  mostra('Teste completo', [`Abriu em ${(abriu / 1000).toFixed(0)} s, sem fechar`, ...D.cenas, `abertura por etapa, em segundos: ${etapas} · último arquivo aos ${(Math.max(0, ...rede.map(e => e.responseEnd)) / 1000).toFixed(0)} s, ${rede.length} arquivos`, soma.n ? `texturas comprimidas: ${soma.n}, de ${Math.round(soma.antes / 1048576)} para ${Math.round(soma.depois / 1048576)} MB, em ${(soma.ms / 1000).toFixed(1)} s` : 'texturas sem compressão', ...D.avisos, `${D.aparelho} · ${G.rw}×${G.rh} · qualidade ${D.q}`, 'Manda um print deste quadro.'], ['Jogar', () => { location.search = ''; }], 1);
 }

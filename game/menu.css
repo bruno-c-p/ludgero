@@ -19,7 +19,7 @@
 .fundo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:68% 50%;transition:opacity 1.6s}
 .fundo::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(13,15,17,.84),rgba(13,15,17,.56) 30%,rgba(13,15,17,0) 60%),linear-gradient(0deg,rgba(13,15,17,.72),rgba(13,15,17,0) 32%),linear-gradient(180deg,rgba(13,15,17,.38),rgba(13,15,17,0) 24%)}
 .cidade #menu .fundo{background:none}.cidade #menu .fundo img{opacity:0}
-#menu.pause{-webkit-backdrop-filter:blur(14px) saturate(.75);backdrop-filter:blur(14px) saturate(.75)}
+.pausa #game canvas{-webkit-filter:blur(14px) saturate(.75);filter:blur(14px) saturate(.75);transform:scale(1.05)}.pausa #hud{visibility:hidden}
 #menu.pause .fundo{background:none}#menu.pause .fundo img{display:none}
 #menu.pause .fundo::after{background:linear-gradient(90deg,rgba(13,15,17,.9),rgba(13,15,17,.7) 40%,rgba(13,15,17,.5))}
 #loading .fundo::after{background:radial-gradient(ellipse 80% 70% at 50% 46%,rgba(13,15,17,.62),rgba(13,15,17,.9))}
@@ -36,12 +36,12 @@
 #menu nav button{position:relative;display:block;background:none;border:0;margin:0;padding:.3em .8em .3em 0;cursor:pointer;font:700 1.5em/1.1 Archivo,"Helvetica Neue",Arial,sans-serif;font-stretch:112%;letter-spacing:.03em;text-transform:uppercase;color:var(--cal);opacity:.62;transition:opacity .15s,transform .2s cubic-bezier(.2,.8,.2,1)}
 #menu nav button[hidden]{display:none}
 #menu nav button::before{content:"";position:absolute;left:-1em;top:50%;width:.42em;height:.42em;margin-top:-.21em;border-radius:50%;background:var(--siga);box-shadow:0 0 .8em var(--siga);opacity:0;transform:scale(.2);transition:opacity .15s,transform .2s}
-#menu nav button:is(:hover,:focus,.ab){opacity:1;outline:none;transform:translateX(1em)}
+#menu nav button:is(:focus,.ab,nav:not(:focus-within) :hover){opacity:1;outline:none;transform:translateX(1em)}
 #menu nav button.ab::before{opacity:1;transform:none;background:var(--atencao);box-shadow:0 0 .8em var(--atencao)}
-#menu nav button:is(:hover,:focus)::before{opacity:1;transform:none;background:var(--siga);box-shadow:0 0 .8em var(--siga)}
+#menu nav button:is(:focus,nav:not(:focus-within) :hover)::before{opacity:1;transform:none;background:var(--siga);box-shadow:0 0 .8em var(--siga)}
 #menu nav #play{font-size:3.4em;font-weight:900;font-stretch:125%;letter-spacing:0;line-height:1;opacity:1;padding:.14em .4em .14em 0;margin-bottom:.14em}
-#menu nav #play::before{left:-.5em;width:.2em;height:.2em;margin-top:-.1em}#menu nav #play:is(:hover,:focus){transform:translateX(.5em)}
-#menu.pause nav #play{font-size:2.3em}#menu.pause nav #play::before{left:-.72em;width:.29em;height:.29em;margin-top:-.145em}#menu.pause nav #play:is(:hover,:focus){transform:translateX(.72em)}
+#menu nav #play::before{left:-.5em;width:.2em;height:.2em;margin-top:-.1em}#menu nav #play:is(:focus,nav:not(:focus-within) :hover){transform:translateX(.5em)}
+#menu.pause nav #play{font-size:2.3em}#menu.pause nav #play::before{left:-.72em;width:.29em;height:.29em;margin-top:-.145em}#menu.pause nav #play:is(:focus,nav:not(:focus-within) :hover){transform:translateX(.72em)}
 
 /* rodapé e teclas */
 .pe{position:absolute;left:var(--px);right:var(--px);bottom:clamp(9px,3vh,36px);display:flex;justify-content:space-between;align-items:center;gap:1.4em;font-size:.72em;font-weight:500;letter-spacing:.05em;color:var(--giz);pointer-events:none}.pe>span:empty{visibility:hidden}.pe>span:last-child{margin-left:auto}
@@ -96,7 +96,7 @@
 @media (max-aspect-ratio:6/5){
 .fundo img{object-position:72% 50%}.fundo::after{background:linear-gradient(0deg,rgba(13,15,17,.9),rgba(13,15,17,.5) 45%,rgba(13,15,17,.72))}
 .mn{right:var(--px);width:auto;top:max(var(--py),7vh);bottom:max(var(--py),9vh);align-items:center}.mn .logo{width:min(100%,66vh)}
-#menu nav{align-items:center;margin-top:auto;margin-bottom:auto}#menu nav button{padding-left:.8em}#menu nav #play{padding-left:.5em}#menu nav button::before{left:-.2em}#menu nav #play::before{left:0}#menu nav button:is(:hover,:focus,.ab),#menu nav #play:is(:hover,:focus){transform:none}
+#menu nav{align-items:center;margin-top:auto;margin-bottom:auto}#menu nav button{padding-left:.8em}#menu nav #play{padding-left:.5em}#menu nav button::before{left:-.2em}#menu nav #play::before{left:0}#menu nav button:is(:focus,.ab,nav:not(:focus-within) :hover),#menu nav #play:is(:focus,nav:not(:focus-within) :hover){transform:none}
 .vaga{left:4vw;right:4vw;width:auto;top:3vh;bottom:3vh;align-items:center}#menu:has(.tab.on) .mn{visibility:hidden}
 .ld{width:84vw}.dica{flex-direction:column;align-items:center;gap:.3em;text-align:center}.pe>.so-tecla{display:none}
 }

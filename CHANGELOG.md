@@ -5,7 +5,7 @@
 **Nome e cara nova**
 - O jogo agora se chama só **Ludgero**. O letreiro é a palavra em letra larga com as três luzes do único semáforo da cidade de pé no fim, e ele funciona: fica vermelho enquanto a cidade baixa, amarelo na pausa e verde quando dá para jogar.
 - Menu inicial com a cidade ao vivo atrás: a câmera passeia por cima da praça da Matriz no fim da tarde, com gente, trânsito e pombos. Enquanto a cidade baixa, aparece uma foto do mesmo lugar.
-- Pausa, carregamento, Controles, Com amigos, Opções e Créditos redesenhados: folha de vidro escuro à direita, letra Archivo, botões e barras limpos. A luz verde acompanha o item escolhido, com teclado, controle ou mouse.
+- Pausa, carregamento, Controles, Com amigos, Opções e Créditos redesenhados: folha de vidro escuro à direita, letra Archivo, botões e barras limpos. A luz verde acompanha o item escolhido, com teclado, controle ou mouse. Na pausa o jogo fica desfocado atrás e o minimapa some.
 - Ao apertar Jogar, a tela escurece e abre já no jogador, em vez de a câmera pular.
 - Capa nova, tirada dentro do jogo: o Fusca vermelho na frente da Matriz. Ícones com as três luzes.
 - Quem abrir o endereço antigo cai no novo com as opções, o som, a pessoa e o apelido que já tinha, e na mesma sala.

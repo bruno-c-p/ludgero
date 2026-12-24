@@ -21,8 +21,8 @@ for (const t of abas) new MutationObserver(marca).observe(t, { attributes: true,
 for (const b of menu.querySelectorAll('[data-fechar]')) b.addEventListener('click', () => { const t = aberta(); fecha(); menu.querySelector(`[data-tab=${t?.id}]`)?.focus(); });
 let ligado = false; new MutationObserver(() => { const on = menu.classList.contains('on'); if (on === ligado) return; ligado = on; if (on) { $('play').focus({ preventScroll: true }); barras.forEach(enche); requestAnimationFrame(pad); } else fecha(); }).observe(menu, { attributes: true, attributeFilter: ['class'] });
 
-// o mouse leva o foco junto, para a luz verde da lista ficar sempre num item só
-menu.querySelector('nav').addEventListener('pointerover', e => { const b = e.target.closest('button'); if (b && e.pointerType === 'mouse' && document.activeElement !== b && !/^(INPUT|SELECT)$/.test(document.activeElement?.tagName)) b.focus({ preventScroll: true }); });
+// o mouse leva o foco junto quando se mexe, para a luz verde da lista ficar sempre num item só (parado em cima de um item, quem manda é o teclado)
+menu.querySelector('nav').addEventListener('pointermove', e => { const b = e.target.closest('button'); if (b && e.pointerType === 'mouse' && document.activeElement !== b && !/^(INPUT|SELECT)$/.test(document.activeElement?.tagName)) b.focus({ preventScroll: true }); });
 // teclado: setas ou W e S escolhem, Enter confirma (é o clique do botão em foco), Esc fecha a aba
 const anda = d => { const b = bot(), i = b.indexOf(document.activeElement); b[(i < 0 ? (d > 0 ? 0 : b.length - 1) : i + d + b.length) % b.length].focus({ preventScroll: true }); };
 addEventListener('keydown', e => { if (!ligado) return; const k = e.code, campo = /^(INPUT|SELECT)$/.test(e.target.tagName); if (k === 'Escape' && aberta()) { $('ctl').parentNode.querySelector('.tab.on [data-fechar]').click(); return; } if (campo && k !== 'ArrowUp' && k !== 'ArrowDown') return; if (k === 'ArrowDown' || (k === 'KeyS' && !campo)) { e.preventDefault(); anda(1); } else if (k === 'ArrowUp' || (k === 'KeyW' && !campo)) { e.preventDefault(); anda(-1); } });

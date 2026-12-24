@@ -29,7 +29,7 @@ export class Ped {
   }
   // no chão com o corpo mole (queda.js): a física move, aqui só conta o tempo até levantar
   caido(dt) {
-    const c = this.mole; if (!(this.down > 0)) { c.fim(); return 0; } this.st = 'down'; this.vel = 0; this.h.g.visible = this.D < 260; if (c.morto = this.h.morto = this.hp <= 0) { this.down = 99; return 1; }
+    const c = this.mole; if (!(this.down > 0)) { c.fim(); return 0; } c.puxa = undefined; this.st = 'down'; this.vel = 0; this.h.g.visible = this.D < 260; if (c.morto = this.h.morto = this.hp <= 0) { this.down = 99; return 1; }
     this.down -= dt; if (this.down > 0 || c.parou < .5 && c.t < 14) { this.down = Math.max(this.down, .01); return 1; } levanta(this); this.down = 0; this.flee = 8; this.tonto = LEVANTA; return 1;
   }
   copAI(dt, D, dx, dz) { const P = G.P; const a = Math.atan2(-dx, -dz); this.sc = (this.sc || 1) - dt; if (!G.wanted || P.dead) return ['idle', 0, this.yaw]; const see = D < 70 && !P.car ? 1 : D < 45; if (G.wanted >= 3 && D < 38 && D > 4 && see) { if (this.sc < 0) { this.sc = .9 + R() * 1.1; if (rayBlocked(this.x, this.y + 1.5, this.z, P.x, P.y + 1.2, P.z) > .97) { sfx.shot(this.x, this.y + 1.45, this.z); fx.flash(this.x + Math.sin(a) * .7, this.y + 1.45, this.z + Math.cos(a) * .7); if (R() < clamp(.62 - D * .012 - Math.hypot(P.vx, P.vz) * .03, .1, .6)) P.car ? P.car.hurt(.035) : P.hurt(7); } } return ['aim', 0, a]; } if (D < 1.5 && !P.car) { const slow = Math.hypot(P.vx, P.vz) < 2.4; G.bust = (G.bust || 0) + (slow ? dt * 1.1 : dt * .25); if (G.bust > 1.4) G.busted(); return ['aim', 0, a]; } return D > 1.2 ? ['run', D > 90 ? 0 : 6.3, a] : ['idle', 0, a]; }

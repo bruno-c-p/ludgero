@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<!-- Única página do endereço antigo: leva para o novo com o caminho, a sala e o que o jogador tinha guardado. O Worker antigo serve ela em qualquer caminho, menos /sala/<código>. Quem lê do outro lado é game/js/mudanca.js. -->
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Ludgero</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0a0610;color:#fff;font:600 20px/1.5 Arial,sans-serif;text-align:center}a{color:#ff5c8d}</style></head>
+<body><p>O jogo mudou de endereço.<br><a id="ir" href="https://ludgero.bruno-cardozo-pereira.workers.dev/">Abrir o Ludgero</a></p>
+<script>
+(function () {
+  var d = {}, u = new URL(document.getElementById('ir').href);
+  try { ['opt', 'som', 'av', 'nome'].forEach(function (k) { var v = localStorage.getItem('gtasl_' + k); if (v !== null) try { d[k] = JSON.parse(v); } catch (e) { } }); } catch (e) { }
+  u.pathname = location.pathname; u.search = location.search;
+  if (Object.keys(d).length) u.hash = 'mudanca=' + encodeURIComponent(JSON.stringify(d));
+  document.getElementById('ir').href = u.href; location.replace(u.href);
+})();
+</script></body></html>

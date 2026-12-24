@@ -15,23 +15,24 @@ vec3 lado_(vec3 p,vec2 c){vec3 dx=vp(c+vec2(uJ.x,0.))-p,dx2=p-vp(c-vec2(uJ.x,0.)
 ";
 
 /// A cena em três oitavos da tela, para os cantos lerem de uma vez a cor e a distância de cada ponto em volta, em leituras vizinhas na memória.
+/// A distância vai inteira, em 32 bits: com 16 ela pula alguns milímetros de uma fileira para a outra, e o chão visto de lado sai listrado.
 pub const FS_REDUZ: str = r"
-in vec2 vU;uniform sampler2D uCor;layout(location=0) out vec4 o;
-void main(){vec2 c=(floor(vU/uJ.xy+.02)+.5)*uJ.xy;o=vec4(min(textureLod(uCor,vU,0.).rgb,vec3(1.8)),min(longe_(textureLod(uAlt,c,0.).r),6e4));}
+in vec2 vU;uniform sampler2D uCor;layout(location=0) out highp uvec2 o;
+void main(){vec2 c=(floor(vU/uJ.xy+.02)+.5)*uJ.xy;uvec3 k=uvec3(sqrt(min(textureLod(uCor,vU,0.).rgb/1.8,1.))*255.+.5);o=uvec2(floatBitsToUint(longe_(textureLod(uAlt,c,0.).r)),k.r|k.g<<8|k.b<<16);}
 ";
 
 /// Até que altura o céu está tapado de cada lado do ponto, em dois cortes. As mesmas leituras trazem a
 /// luz de parede ao sol e de vitrine para o que está perto. Sai: quanto de céu chega, distância, brilho rebatido e calor dele.
 pub const FS_CANTOS: str = r"
-in vec2 vU;uniform sampler2D uCor;layout(location=0) out vec4 o;const float HP=1.5707963;vec2 T_;
+in vec2 vU;uniform highp usampler2D uCor;layout(location=0) out vec4 o;const float HP=1.5707963;vec2 T_;
 // ponto da cena reduzida: lugar visto da câmera e cor
-vec3 perto_(vec2 u,out vec3 c){ivec2 t=textureSize(uCor,0),i=clamp(ivec2(u*vec2(t)),ivec2(0),t-1);vec4 q=texelFetch(uCor,i,0);c=q.rgb;u=(floor((vec2(i)+.5)/vec2(t)/uJ.xy+.02)+.5)*uJ.xy;return vec3((u*2.-1.)*T_,-1.)*q.a;}
+vec3 perto_(vec2 u,out vec3 c){ivec2 t=textureSize(uCor,0),i=clamp(ivec2(u*vec2(t)),ivec2(0),t-1);uvec2 q=texelFetch(uCor,i,0).xy;c=vec3(uvec3(q.y,q.y>>8,q.y>>16)&255u)/255.;c*=c*1.8;u=(floor((vec2(i)+.5)/vec2(t)/uJ.xy+.02)+.5)*uJ.xy;return vec3((u*2.-1.)*T_,-1.)*uintBitsToFloat(q.x);}
 float arco(float h,float n,float c){return -cos(2.*h-n)+c+2.*h*sin(n);}
 void main(){T_=uTam;vec2 c0=(floor(vU/uJ.xy+.02)+.5)*uJ.xy;if(ceu(c0)){o=vec4(1.,6e4,0.,0.);return;}vec3 p=vp(c0),n=lado_(p,c0),v=normalize(-p);
  ivec2 g=ivec2(gl_FragCoord.xy)&3;float a=(float((g.y*4+g.x*5)&15)+.5)/16.,b=(float((g.x*4+g.y*9+g.x*g.y*2)&15)+.5)/16.;
- float R=(1.7+min(-p.z*.05,3.6))*(1.+uNight*.4),s_=0.;vec3 gi=vec3(0.);vec2 k=.5*R/(-p.z*uTam);
+ float R=(1.7+min(-p.z*.05,3.6))*(1.+uNight*.4),s_=0.;vec3 gi=vec3(0.);vec2 k=.5*R/(-p.z*uTam),m_=1./vec2(textureSize(uCor,0)); // a leitura mais curta cai sempre no vizinho: ler o próprio ponto dava sombra em chão liso
  for(int s=0;s<2;s++){float f=(float(s)+a)*HP;vec2 d=vec2(cos(f),sin(f));vec3 D=vec3(d,0.),E=normalize(cross(D,v)),q=n-E*dot(n,E);float ql=max(length(q),1e-4),cn=clamp(dot(q,v)/ql,-1.,1.),nn=sign(dot(D-v*dot(D,v),q))*acos(cn),H[2];
-  for(int l=0;l<2;l++){float sd=l==0?1.:-1.,b0=cos(nn+sd*HP),h=b0;for(int i=0;i<3;i++){float r=(float(i)+b)/3.;r=r*r;vec2 u=c0+sd*d*max(r*k,uJ.xy*(1.5+float(i)));if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)break;vec3 co,w=perto_(u,co)-p;float L=max(length(w),1e-3),c=dot(w,v)/L;h=max(h,mix(b0,c-.02,1.-smoothstep(R*.35,R,L)));
+  for(int l=0;l<2;l++){float sd=l==0?1.:-1.,b0=cos(nn+sd*HP),h=b0;for(int i=0;i<3;i++){float r=(float(i)+b)/3.;r=r*r;vec2 u=c0+sd*d*max(r*k,m_*(1.+float(i)));if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)break;vec3 co,w=perto_(u,co)-p;float L=max(length(w),1e-3),c=dot(w,v)/L;h=max(h,mix(b0,c-.02,1.-smoothstep(R*.35,R,L)));
     if(L<14.)gi+=co*max(dot(n,w)/L-.05,0.)/(1.+L*L*.10);}H[l]=acos(clamp(h,-1.,1.));}
   float h1=nn+min(H[0]-nn,HP),h0=nn+max(-H[1]-nn,-HP);s_+=ql*.25*(arco(h1,nn,cn)+arco(h0,nn,cn));}
  gi*=(.9+uNight*2.)/12.;float Y=dot(gi,vec3(.3,.6,.1));o=vec4(clamp(s_*.5,0.,1.),-p.z,Y,(gi.r-gi.b)/max(Y,1e-4));}

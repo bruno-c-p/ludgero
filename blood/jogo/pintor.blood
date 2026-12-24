@@ -506,7 +506,7 @@ pub fn Pintor.tamanho(mut p: Pintor, w: i32, h: i32) needs { placa.Gl } {
             p.a_olho = alvo_de(p.t_olho)
         }
         for k in 0..4u64 {
-            p.t_canto[k] = textura_2d(placa.RGBA16F, p.canto(w, k), p.canto(h, k), 1, placa.BORDA)
+            p.t_canto[k] = textura_2d(if k == 3 { placa.RG32UI } else { placa.RGBA16F }, p.canto(w, k), p.canto(h, k), 1, placa.BORDA)
             if k == 3 {
                 placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
                 placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)

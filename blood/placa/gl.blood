@@ -105,6 +105,7 @@ pub const RGBA16F: u32 = 0x881A
 pub const R11F: u32 = 0x8C3A
 pub const RG32F: u32 = 0x8230
 pub const RGBA32F: u32 = 0x8814
+pub const RG32UI: u32 = 0x823C
 pub const RGBA16UI: u32 = 0x8D76
 pub const Z24: u32 = 0x81A6
 pub const VERMELHO: u32 = 0x1903

@@ -8,7 +8,7 @@ export { FROTA, ELENCO, elenco, daRua, eMoto } from './catalogo.js';
 export const NIVEL = { detalhe: 7, rua: 27, longe: 38, parado: 14 }; // metros em que cada malha cede a vez à mais leve. parado: de onde o carro estacionado sai na fila de parados.js
 const VP = 'attribute vec4 aP; varying vec4 vP; varying vec3 vCar; varying vec4 vCor;', VB = 'vP=aP; vCar=position; vCor=aCor;';
 const FP = `varying vec4 vP; varying vec3 vCar; varying vec4 vCor; uniform vec3 uC,uC2; uniform float uBr,uHL,uRe,uDmg,uSi,uIda,uMet; uniform vec2 uPi; uniform vec3 uLcd,uMo; uniform float uRel; uniform vec4 uPlaca; uniform sampler2D uPlacas; uniform vec3 uCab; uniform highp sampler3D uRuido;
-float R=.5,Me=0.,CC=0.; vec3 Em=vec3(0.);
+float R=.5,Me=0.,CC=0.,teto_=0.; vec3 Em=vec3(0.);
 float ch_(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float cn_(vec3 p){ vec3 i=floor(p),f=p-i; return textureLod(uRuido,(i+f*f*(3.-2.*f)+.5)/64.,0.).r; } // o filtro da placa mistura os oito cantos numa leitura só
 // painel digital da moto: velocidade, barra de giro e o N do ponto morto. uLcd = km/h, giro 0..1, ligado
@@ -22,18 +22,23 @@ vec3 rel_(vec2 p,bool ve){ float q=length(p),a=atan(p.x,p.y)/4.3633+.5,m=ve?uRel
  vec3 r=vec3(.80,.82,.80)*s; if(!ve&&d&&q>.86&&q<.94&&a>.80) r=vec3(.8,.03,.02); float t=(clamp(ve?uLcd.x/m:uLcd.y*.86,0.,1.02)-.5)*4.3633; vec2 e=vec2(dot(p,vec2(cos(t),-sin(t))),dot(p,vec2(sin(t),cos(t)))); if(abs(e.x)<.030-.018*e.y&&e.y>-.16&&e.y<.80) r=vec3(.95,.16,.03); if(q<.10) r=vec3(.03); return r; }
 `;
 // de dentro. gr_: relevo em metros do courino, tecido, tapete e plástico. es_: quanto do céu chega até ali dentro: pouco no assoalho e no fundo, mais perto do para-brisa e das janelas
-// forro do teto: vinil claro com furinhos, que somem com a distância antes de tremer
-const FORRO = `{ float teto=step(distance(vCor.rgb,vec3(.608,.576,.510)),.012); if(teto>.5||int(vP.w*255.+.5)==19&&min(vCor.r,vCor.b)>.18){ diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.35)*vec3(1.40,1.42,1.52);
-  vec2 fq=vec2(vCar.x,vCar.z+vCar.y*.6)/.0052,fw=fwidth(fq); fq.y+=.5*step(1.,mod(fq.x,2.)); float fr=length(fract(fq)-.5); diffuseColor.rgb*=1.-.34*teto*(1.-smoothstep(.10,.20,fr))*(1.-smoothstep(.25,.7,max(fw.x,fw.y))); } }`;
-const FI = `float gr_(vec3 p,int k){ if(k==16) return cn_(p*520.)*.00016+cn_(p*1300.)*.00007; if(k==17){ vec2 q=vec2(p.x+p.z*.5,p.y+p.z)*560.; return (sin(q.x*3.14)*sin(q.y*3.14)*.5+.5)*.00022+cn_(p*300.)*.00012; } if(k==18) return cn_(p*430.)*.0011; return cn_(p*760.)*.00013+cn_(p*250.)*.00005; }
-float es_(vec3 p){ return mix(.52,1.,smoothstep(.30,1.02,p.y))*mix(.62,1.,smoothstep(-.55,.45,p.z))*(1.-.42*step(.44,p.z)*step(p.y,1.004))*(1.-.45*smoothstep(uCab.x-.16,uCab.x,p.y)); }
+// forro do teto: vinil claro perfurado. O furo tem meio milímetro: de onde se senta é uma trama fina, que some com a distância antes de tremer
+const FORRO = `{ float teto=step(distance(vCor.rgb,vec3(.608,.576,.510)),.012); if(teto>.5||int(vP.w*255.+.5)==19&&min(vCor.r,vCor.b)>.18){ teto_=1.; diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.35)*vec3(1.62,1.59,1.60)*(.96+.08*cn_(vCar*vec3(9.,9.,5.)));
+  vec3 fn_=abs(cross(dFdx(vCar),dFdy(vCar))); vec2 fq=(fn_.x>max(fn_.y,fn_.z)?vCar.zy:fn_.y>fn_.z?vCar.xz:vCar.xy)/.0034,fw=fwidth(fq); fq.y+=.5*step(1.,mod(fq.x,2.)); float fr=length(fract(fq)-.5); diffuseColor.rgb*=1.-.20*teto*(1.-smoothstep(.10,.24,fr))*(1.-smoothstep(.16,.45,max(fw.x,fw.y))); } }`;
+const FI = `float gr_(vec3 p,int k){ if(k==16) return cn_(p*520.)*.00016+cn_(p*1300.)*.00007; if(k==17){ vec2 q=vec2(p.x+p.z*.5,p.y+p.z)*560.; return (sin(q.x*3.14)*sin(q.y*3.14)*.5+.5)*.00022+cn_(p*300.)*.00012; } if(k==18) return cn_(p*430.)*.0011; return cn_(p*760.)*.00021+cn_(p*250.)*.00010; }
+float es_(vec3 p){ return mix(.72,1.,smoothstep(.30,1.02,p.y))*mix(.62,1.,smoothstep(-.55,.45,p.z))*(1.-.42*step(.44,p.z)*step(p.y,1.004))*(1.-.45*smoothstep(uCab.x-.16,uCab.x,p.y)); }
 `, FN = `{ int kn=int(vP.w*255.+.5); float px=length(fwidth(vCar)), fa=1.-smoothstep(.0009,.0032,px); if(kn>=16&&kn<=19&&fa>.01){ vec3 ax=dFdx(vCar),ay=dFdy(vCar),sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition); float h0=gr_(vCar,kn); vec2 dh=vec2(gr_(vCar+ax,kn)-h0,gr_(vCar+ay,kn)-h0)*fa; vec3 r1=cross(sy,normal),r2=cross(normal,sx); float dt=dot(sx,r1); normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2)); } }`;
 // gota no vidro, só do carro em que se está: uGota = quanto chove; uLimp = as duas palhetas (eixo e quanto varrem), uLf = fase da varrida
 const FV = `uniform float uGota,uLf; uniform vec4 uLp[2],uLe[2]; uniform vec3 uLn; uniform vec2 uLr;
 float go_(vec2 p,float cel,float q,out vec2 d){ vec2 i=floor(p/cel),f=fract(p/cel)-.5; float h=ch_(vec3(i,3.)),t=uTime*(.10+.16*h)+h*31.,n=floor(t); vec2 o=(vec2(ch_(vec3(i,n)),ch_(vec3(i,n+7.)))-.5)*.55; float r=(.10+.24*ch_(vec3(i,n+3.)))*smoothstep(0.,.10,fract(t))*step(ch_(vec3(i,n+11.)),q); d=(f-o)/max(r,.001); d.y*=.86; return r>.01?1.-smoothstep(.86,1.,length(d)):0.; }
 `;
-// tipos: 0 comum, 1 pintura, 2 farol, 3 lanterna, 4 pisca, 5 mostrador, 6 roda, 7 placa, 8 lente, 9 ré, 11 painel digital, 12 farol de LED, 10 refletor atrás de lente frisada, 13 mostrador claro desenhado pela posição na peça, 14 segunda cor (dentro, na ficha), 15 decalque; de dentro: 16 courino, 17 tecido, 18 tapete, 19 plástico granulado; de moto: 20 velocímetro e 21 conta-giros de ponteiro
+// tipos: 0 comum, 1 pintura, 2 farol, 3 lanterna, 4 pisca, 5 mostrador, 6 roda, 7 placa, 8 lente, 9 ré, 11 painel digital, 12 farol de LED, 10 refletor atrás de lente frisada, 13 mostrador claro desenhado pela posição na peça, 14 segunda cor (dentro, na ficha), 15 decalque; de dentro: 16 courino, 17 tecido, 18 tapete, 19 plástico granulado, 22 madeira; de moto: 20 velocímetro e 21 conta-giros de ponteiro
 const FC = `int kd=int(vP.w*255.+.5); vec3 c=pow(vCor.rgb,vec3(2.2)); R=vP.x; Me=vP.y; CC=vP.z; float n_=cn_(vCar*7.+uSi)*.55+cn_(vCar*23.+uSi)*.30+cn_(vCar*90.)*.15;
+vec3 dX_=dFdx(vWP),dY_=dFdy(vWP),dx_=dFdx(vCar),dy_=dFdy(vCar); float gomo_=1.;
+if(kd==3||kd==4||kd==9){ // lanterna tem fundo: o refletor em gomos aparece uns 15 mm atrás da lente e desliza com o olhar
+  float s_=1./max(length(dX_)+length(dY_),1e-6); dX_*=s_; dY_*=s_; vec3 v_=normalize(vWP-cameraPosition),k_=normalize(cross(dX_,dY_)+vec3(0.,1e-9,0.)); float cv_=dot(v_,k_); v_-=k_*cv_; float A_=dot(dX_,dX_),B_=dot(dX_,dY_),C_=dot(dY_,dY_),D_=max(A_*C_-B_*B_,1e-6),p_=dot(v_,dX_),q_=dot(v_,dY_);
+  vec3 f_=vCar+(dx_*(C_*p_-B_*q_)+dy_*(A_*q_-B_*p_))*(s_/D_*.015/max(abs(cv_),.35)); vec2 g_=vec2(f_.x*sign(vCar.x)-f_.z,f_.y)/.017; float l_=smoothstep(.62,.02,length(fract(g_)-.5));
+  gomo_=mix(.40,l_,1.-smoothstep(.22,.60,length(fwidth(vCar))/.017)); c*=.26+1.05*gomo_; gomo_=.55+1.1*gomo_; }
 if(kd==1){ float fl_=(ch_(floor(vCar*900.))-.5)*clamp(1.6-length(fwidth(vCar))*700.,0.,1.); c=uC*mix(.84,1.25+fl_*.6,uMet); Me=uMet; R=mix(R,.32+.10*fl_,uMet); float e=cn_(vec3(vCar.x*60.,vCar.y*4.,vCar.z*60.)); float s=(smoothstep(.60,.24,vCar.y+n_*.2-.06)*.6+smoothstep(.55,.9,e)*.04+n_*.04)*uIda; c=mix(c,vec3(.23,.165,.115)*(.75+n_*.4),s); R=mix(R,.95,s); CC*=1.-s*.95;
   if(uDmg>.02){ float k=cn_(vCar*vec3(5.,34.,5.)+uSi*3.)*.62+cn_(vCar*vec3(26.,90.,26.))*.38, z=cn_(vCar*2.1+uSi*5.), a=smoothstep(.0,.05,k-(.80-uDmg*.22*z*1.6)); c=mix(c,vec3(.16,.155,.15),a*.8); R=mix(R,.7,a); CC*=1.-a; c*=1.-uDmg*.25*n_; } }
 else if(kd==6){ float s=(.03+n_*n_*.13)*uIda*1.8; c=mix(c,vec3(.16,.145,.13)*(.75+n_*.4),s); R=mix(R,.95,s); }
@@ -41,7 +46,7 @@ else if(kd==7){ vec3 t=texture2D(uPlacas,uPlaca.xy+vCor.xy*uPlaca.zw).rgb; c=t; 
 else if(kd==2) Em+=vec3(1.,.90,.72)*uHL*2.2;
 else if(kd==10){ float s=abs(fract(vCar.x*118.)*2.-1.), t=abs(fract((vCar.y-.7)*24.)*2.-1.); c*=.68+.32*smoothstep(.1,.9,s)*(.75+.25*t); R=.16+.3*s; Em+=vec3(1.,.90,.72)*uHL*(1.2+1.6*s); }
 else if(kd==8) Em+=vec3(1.,.92,.78)*uHL*5.;
-else if(kd==3) Em+=vec3(1.,.012,.006)*(.03+uHL*.5+uBr*2.2);
+else if(kd==3) Em+=vec3(1.,.012,.006)*(.012+uHL*.5+uBr*2.2)*gomo_;
 else if(kd==12) Em+=vec3(.86,.94,1.)*uHL*2.6;
 else if(kd==11){ vec3 t=lcd_(vCor.xy); c=vec3(.018,.022,.022)+t*.35; Em+=t*(.22+uHL*.25); }
 else if(kd==14){ float s=(.02+n_*n_*.10)*uIda; c=mix(uC2*c,vec3(.23,.165,.115)*(.75+n_*.4),s); R=min(1.,R+(ch_(floor(vCar*700.))-.5)*.10); }
@@ -51,10 +56,11 @@ else if(kd==5){ vec2 d=vec2(uMo.z*sign(vCar.x-uMo.x)-vCar.x+uMo.x,(vCar.y-uMo.y)
 else if(kd==16){ c*=.80+.35*n_; R+=(cn_(vCar*140.)-.5)*.12; }
 else if(kd==17){ c*=.72+.5*cn_(vCar*420.); }
 else if(kd==18){ c*=.6+.8*cn_(vCar*380.); c=mix(c,vec3(.20,.13,.085)*.6,smoothstep(.45,.75,n_)*.35*uIda); }
-else if(kd==19){ c*=.90+.2*n_; }
+else if(kd==19){ c*=.88+.24*n_; R+=(n_-.5)*.24; }
+else if(kd==22){ vec3 q=vCar*vec3(3.2,46.,46.); q.y+=cn_(vCar*vec3(5.,14.,14.))*5.; float a=cn_(q),b=cn_(vCar*vec3(30.,700.,700.)); a=abs(fract(a*2.4+vCar.y*9.)*2.-1.); c*=(.55+.75*a)*(.75+.45*b); c=mix(c,vec3(dot(c,vec3(.3,.6,.1))),.15); R+=.10*b; } // madeira envernizada, com o veio deitado
 else if(kd==13){ vec2 d=vCor.xy*2.-1.; float q=length(d),a=atan(d.x,-d.y),k=abs(a),m=step(.62,k), g1=step(.70,q)*step(q,.90)*step(.72,abs(fract(a*4.775+.5)*2.-1.)), g2=step(.80,q)*step(q,.90)*step(.6,abs(fract(a*19.1+.5)*2.-1.)), pt=step(abs(d.x*.6-d.y*.8),.035)*step(d.x*.8+d.y*.6,.12)*step(q,.80); c=mix(vec3(.62,.62,.59),vec3(.03),m*max(g1,g2)); c=mix(c,vec3(.75,.04,.02),max(pt,step(q,.11))); c=mix(c,vec3(.05),step(.94,q)); Em+=mix(vec3(1.,.20,.04),c,.35)*step(q,.94)*uHL*.35*c.r; }
 else if(kd==20||kd==21){ vec3 t=rel_(vCor.xy*2.-1.,kd==20); c=vec3(.012)+t*.75; Em+=t*(.03+uHL*.45)*(.35+.65*uLcd.z); }
-else if(kd==4) Em+=vec3(1.,.30,.02)*(.03+(vCar.x>0.?uPi.x:uPi.y)*6.);
+else if(kd==4) Em+=vec3(1.,.30,.02)*(.012+(vCar.x>0.?uPi.x:uPi.y)*6.)*gomo_;
 if(uWet>.01&&kd<7) R=mix(R,min(R,.22),uWet*.7);
 diffuseColor.rgb=c;`;
 const GOTA = `if(uGota>.01&&kd==0){ vec3 gn=normalize(cross(dFdx(vCar),dFdy(vCar))); bool la=abs(gn.x)>.75; vec2 q=vec2(la?vCar.z:vCar.x,vCar.y+(la?0.:abs(vCar.z)*.4)); float qt=uGota;
@@ -64,6 +70,12 @@ const GOTA = `if(uGota>.01&&kd==0){ vec3 gn=normalize(cross(dFdx(vCar),dFdy(vCar
 const VIDRO = `{ float cv_=max(dot(normal,normalize(vViewPosition)),0.),fz_=.04+.96*pow(1.-cv_,5.); vec3 S_=max(outgoingLight-totalDiffuse-totalEmissiveRadiance,vec3(0.)),D_=outgoingLight-S_; float a_=diffuseColor.a+(1.-diffuseColor.a)*fz_; outgoingLight=(D_*diffuseColor.a+S_)/a_; diffuseColor.a=a_; }\n`;
 // a malha de longe não tem a camada de verniz do material físico: aqui entra só o que ela faz com a cor, o céu e a rua por cima da tinta. Sem isso a pintura saltava, mais viva, a NIVEL.longe metros
 const VERNIZ_LONGE = `if(CC>.01){ float vz_=CC*(.065+.935*pow(1.-max(dot(normal,normalize(vViewPosition)),0.),5.)); reflectedLight.directDiffuse*=1.-vz_; reflectedLight.indirectDiffuse*=1.-vz_; reflectedLight.indirectSpecular+=radiance*vz_; }\n`;
+// aCor.a traz pronto quanto do céu chega ao ponto (pipeline/frota/oclusao.mjs): escurece a luz de ambiente nos vãos, na caixa de roda e debaixo das peças. No vidro esse byte é a opacidade
+const VAO = `{ float vo_=vCor.a*vCor.a, so_=smoothstep(.10,.80,vCor.a); reflectedLight.indirectDiffuse*=mix(vo_,vCor.a,.4); if(teto_>.5) reflectedLight.indirectDiffuse=mix(vec3(dot(reflectedLight.indirectDiffuse,vec3(.3,.6,.1))),reflectedLight.indirectDiffuse,.45); reflectedLight.indirectSpecular*=so_;
+#ifdef USE_CLEARCOAT
+clearcoatSpecularIndirect*=so_;
+#endif
+}`;
 // o verniz só é calculado onde existe: borracha, forro e plástico usam o mesmo material da pintura, com verniz zero
 const CH = THREE.ShaderChunk, SO = 'if(material.clearcoat>0.) ', troca = (t, a) => { if (!CH[t].includes(a)) throw Error('verniz: o three mudou em ' + t); return CH[t].replaceAll(a, SO + a); };
 const VERNIZ = [['lights_physical_pars_fragment', troca('lights_physical_pars_fragment', 'clearcoatSpecularDirect +=').replace('clearcoatSpecularIndirect +=', SO + 'clearcoatSpecularIndirect +=')], ['lights_fragment_maps', troca('lights_fragment_maps', 'clearcoatRadiance +=')]];
@@ -78,13 +90,13 @@ export const matParado = (u, tipo) => { const m = mat(u, tipo, 1); m.forceSingle
 let ruido = null; const RUIDO = () => { if (ruido) return ruido; const n = 64, d = new Uint8Array(n ** 3); let s = 90017; for (let i = 0; i < d.length; i++) { s = Math.imul(s ^ s >>> 15, 1 | s) + 0x6D2B79F5 | 0; d[i] = (s ^ s >>> 14) >>> 24; } const t = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RedFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return ruido = { value: t }; };
 export function mat(u, tipo, junta) {
   u.uRuido = RUIDO();
-  const p = { side: THREE.DoubleSide, shadowSide: THREE.BackSide }, o = { key: 'fusca' + tipo, u, vp: 'attribute vec4 aCor;' + VP, vb: VB, fp: (tipo === 'I' ? '#define PAREDE_\n#define FOSCO_ .3\n' : '') + FP + (tipo === 'V' ? FV : tipo === 'I' ? FI : ''), fc: FC + (tipo === 'V' ? 'diffuseColor.a=min(1.,vCor.a+uHL*.5*step(7.5,vP.w*255.));' + GOTA : '') + (tipo === 'V' ? '' : FORRO), fl: BRILHO, fr: 'roughnessFactor=R;', fm: 'metalnessFactor=Me;', ...(tipo === 'V' ? { fo: VIDRO } : {}), fe: 'totalEmissiveRadiance+=Em-diffuseColor.rgb*lamps(vWP,wN_)*Me*.85;' };
+  const p = { side: THREE.DoubleSide, shadowSide: THREE.BackSide }, o = { key: 'fusca' + tipo, u, vp: 'attribute vec4 aCor;' + VP, vb: VB, fp: (tipo === 'I' ? '#define PAREDE_\n#define FOSCO_ .3\n' : '') + FP + (tipo === 'V' ? FV : tipo === 'I' ? FI : ''), fc: FC + (tipo === 'V' ? 'diffuseColor.a=min(1.,vCor.a+uHL*.5*step(7.5,vP.w*255.));' + GOTA : '') + (tipo === 'V' ? '' : FORRO), fl: BRILHO + (tipo === 'V' ? '' : VAO), fr: 'roughnessFactor=R;', fm: 'metalnessFactor=Me;', ...(tipo === 'V' ? { fo: VIDRO } : {}), fe: 'totalEmissiveRadiance+=Em-diffuseColor.rgb*lamps(vWP,wN_)*Me*.85;' };
   // da rua se vê a cabine pelo vidro: poste e farol não atravessam o teto, e farol e lanterna só acendem do lado de fora. uCab: altura do carro, começo e fim dos vidros, com 30 cm a mais para o tampão (na moto, zero e zero)
   if (tipo === 'P' || tipo === 'L') { o.semLuz = '(kd==0||kd>15)&&CC<.01&&Me<.5&&abs(vCar.x)<.66&&vCar.y<uCab.x-.10&&vCar.z>uCab.y-.3*step(.85,vCar.y)&&vCar.z<uCab.z'; o.fe = 'if(!gl_FrontFacing&&kd!=7&&uCab.z>uCab.y) Em=vec3(0.); ' + o.fe; }
   if (junta) emFila(o);
   if (tipo === 'V') Object.assign(p, { transparent: true, depthWrite: false }); const m = hook(tipo === 'L' || tipo === 'I' ? new THREE.MeshStandardMaterial(p) : new THREE.MeshPhysicalMaterial({ ...p, clearcoat: 1, clearcoatRoughness: .035 }), o);
   if (tipo === 'I') { const h = m.onBeforeCompile; m.onBeforeCompile = s => { h(s); s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', 'worldPosition=modelMatrix*vec4(position*vec3(.86,1.,.95)+vec3(0.,.04,0.),1.);\n#include <shadowmap_vertex>'); }; /* a sombra é lida mais para dentro: encostado na chapa, o vulto que faz a sombra riscaria o forro */
-    o.fn = FN; o.fe = 'float eS_=es_(vCar); totalEmissiveRadiance=totalEmissiveRadiance*eS_*.35+Em;'; o.fl = 'reflectedLight.indirectDiffuse*=eS_; reflectedLight.indirectSpecular*=eS_*eS_;'; o.fr = 'roughnessFactor=mix(R,.16,CC*.7);'; } else if (tipo !== 'L') { const h = m.onBeforeCompile; m.onBeforeCompile = s => { h(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=CC; material.clearcoatF0=vec3(.065);'); for (const [k, t] of VERNIZ) s.fragmentShader = s.fragmentShader.replace('#include <' + k + '>', () => t); }; } else { o.fr = 'roughnessFactor=mix(R,.16,CC*.7);'; o.fl = VERNIZ_LONGE + o.fl; }
+    o.fn = FN; o.fe = 'float eS_=es_(vCar); totalEmissiveRadiance=totalEmissiveRadiance*eS_*.35+Em;'; o.fl = 'reflectedLight.indirectDiffuse*=eS_; { float ry_=reflect(normalize(vWP-cameraPosition),wN_).y; reflectedLight.indirectSpecular*=mix(.22,1.25,smoothstep(-.12,.10,ry_)*(1.-smoothstep(.30,.62,ry_))); }' + VAO; o.fr = 'roughnessFactor=mix(R,.16,CC*.7);'; } else if (tipo !== 'L') { const h = m.onBeforeCompile; m.onBeforeCompile = s => { h(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=CC; material.clearcoatF0=vec3(.065);'); for (const [k, t] of VERNIZ) s.fragmentShader = s.fragmentShader.replace('#include <' + k + '>', () => t); }; } else { o.fr = 'roughnessFactor=mix(R,.16,CC*.7);'; o.fl = VERNIZ_LONGE + o.fl; }
   return tipo === 'I' ? m : comRua(m, 1.1);
 }
 // ---------- placas: 32 sorteadas numa textura só ----------

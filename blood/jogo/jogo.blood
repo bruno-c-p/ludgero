@@ -85,7 +85,7 @@ pub struct Jogo {
     hora: f32, tempo: f32, posou: f32, foco: f32, quadro: u64, farol: bool, tranco: f32, caido: f32, deita: f32, olho: f32
     ceu_visto: f32, chuva_vista: f32
     tempo_: Tempo, efeitos: Efeitos, carta: Carta
-    pol: Policia, sala: Sala, av: u64, drone: Drone, bateu_crime: f32
+    pol: Policia, sala: Sala, av: u64, atl: Atleta, quer_andar: bool, drone: Drone, bateu_crime: f32
     /// para o som: o que aconteceu, a lista que vai para a página, passos dados e hora do último sino
     ecos: Vec<f32>, relato: Vec<f32>
     /// ponto marcado no mapa, caminho até ele e quando refazer a conta
@@ -105,6 +105,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
     let j = Jogo {
         m: Mundo.novo(), ruas: Ruas.vazia(), cid: Cidade.nova(), bosque: Bosque.novo(), alto_jeriva: 1.0,
         mundo_json: Json { texto: [], nos: [] }, roads: [], surf: [], lista: [], mascara: [], altura_: [],
+        atl: Atleta.novo(6), quer_andar: false,
         p: Pintor.novo(), junta: [], modelos: [], frota: [], de_perto: [], capacete: Peca.vazia(), miudos: Carro.vazio(), relogio: 0, modo: 0, modo_carro: 0, largura: 1.6, estado: JOGANDO, gira_menu: 0.0, some_eu: false, olhava: 9.0, cabeca: [0.0f32; 3], cabeca_v: [0.0f32; 3], vf_antes: 0.0, ponteiros: [0.0f32; 4], nave: (0, 0), pol: Policia.nova(), sala: Sala.nova(), av: 6, drone: Drone {}, bateu_crime: -9.0, tem: Vec.filled(VEICULOS, false), gente: Gente.nova(), povo: Povo.novo(), corpo: Corpo {}, copias_gente: [], buf_gente: placa.Gl.buffer(), lotes_gente: [],
          fase: 0, abertos: 0, escala: 1.0, pronto: false, aquece: 6,
         chegadas: [], obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), montes: (0u32, 0u32), capim: Capim.novo(), beira: Beira.nova(), pombos: Pombos.novos(), vacas: Vacas.novas(), soltos: Soltos.novos(), turnos: Turnos.novo(), det: Detalhe.novo(), tons: Tons.novos(), noite: Noite.nova(), piso: Piso.novo(),
@@ -413,7 +414,13 @@ pub fn passo(h: u64, dt: f32, w: u32, a: u32) needs { placa.Gl, placa.Pagina } {
 
 /// Só o mundo anda, sem desenhar (para as medições).
 @export("jogo_simula")
-pub fn simula(h: u64, dt: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => if j.fase == 3 { mexe(mut j, dt) } } }
+pub fn simula(h: u64, dt: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        if j.fase == 3 {
+            mexe(mut j, dt)
+            if j.em() == .None { j.vive_eu(j.quedas.de(0) == NAO, dt) }
+        }
+    }
+}
 
 /// Finge que o jogo está aberto há muito tempo, para achar conta que estoura.
 @export("jogo_idade")
@@ -1297,22 +1304,25 @@ priv fn mexe(mut j: Jogo, dt: f32) {
             if j.pol.fim > 0.0 && j.pol.motivo == LASCOU && j.quedas.de(0) == NAO { j.tomba_eu(Tombo { v: [j.eu.vx, 0.0, j.eu.vz] }) }
             // com o corpo mole quem move é queda.blood
             let mole = j.quedas.de(0) != NAO
-            if !mole { j.eu.anda(j.m, j.cid.paredes, j.carros, wx / l, wz / l, if j.apontando() { 1.9 } else if j.e.teclas[DEVAGAR_] { 1.5 } else if corre { 7.4 } else { 3.1 }, pula, dt, mut j.perto) }
-            if !mole && (j.apontando() || (j.pol.arma && j.pol.tiro < 0.6)) { j.eu.yaw = j.e.yaw }
+            if !mole { j.eu.anda(j.m, j.cid.paredes, j.carros, wx / l, wz / l, if j.apontando() { 1.9 } else if j.e.teclas[DEVAGAR_] { 1.5 } else if corre { 7.4 } else { 3.1 }, j.apontando(), pula, dt, mut j.perto) }
+            if !mole && j.apontando() { j.eu.yaw = volta(j.eu.yaw + volta(j.e.yaw - j.eu.yaw) * (1.0f32 - std.f32.exp(-22.0f32 * dt))) }
             let v = hip(j.eu.vx, j.eu.vz)
             let pisou = caindo < -0.5 && !j.eu.no_ar && !mole
             if pisou && caindo < -10.5 && j.tomba_eu(Tombo { v: [j.eu.vx, caindo * 0.6, j.eu.vz] }) {
                 j.caido = 1.0
                 if caindo < -12.0 { j.machuca((0.0f32 - caindo - 11.0) * 7.0) }
             }
-            if !j.eu.no_ar && j.caido <= 0.0 { j.passada += v * dt / (0.55f32 + 0.12 * v) }
+            j.quer_andar = l < 1.0e8 && hip(wx, wz) > 0.1
+            if j.eu.nada && !mole && j.vida.so.u() < dt * 6.0 { j.efeitos.respinga(j.eu.x, j.m.agua(j.eu.x, j.eu.z), j.eu.z, 1) }
+            // um passo a cada 0,9 m andando e 2,1 m correndo
+            if !j.eu.no_ar && !j.eu.nada && j.caido <= 0.0 && v > 0.25 { j.passada += v * dt / (if v > 4.2 { 2.1f32 } else { 0.9 }) }
             if j.passada > 1.0 || pisou {
                 j.passada = 0.0
                 j.eco(PASSO_, j.eu.x, j.eu.y, j.eu.z, v)
                 if caindo < -8.0 { j.eco(TOMBO, j.eu.x, j.eu.y, j.eu.z, 0.7) }
             }
             let c = j.corpo
-            if v > 0.25 && j.caido <= 0.0 { c.passeia(j.gente, v, dt) } else { c.para(j.gente, dt, mut j.vida.so) }
+            c.para(j.gente, dt, mut j.vida.so)
             if j.quedas.de(0) == NAO && (j.caido > 0.8 || j.pol.fim > 0.0 && j.pol.motivo == LASCOU) { c.tomba = std.f32.min(1.0, c.tomba + dt * 4.5) }
             j.corpo = c
         }
@@ -1635,7 +1645,7 @@ priv fn camera(mut j: Jogo, dt: f32) {
                 // nos olhos de quem anda
                 j.some_eu = true
                 let (sy, cy) = std.f32.sin_cos(j.eu.yaw)
-                j.cam = [j.eu.x + sy * 0.1, j.eu.y + 1.63, j.eu.z + cy * 0.1]
+                j.cam = [j.eu.x + sy * 0.1, j.eu.y + j.eu.folga + 1.63, j.eu.z + cy * 0.1]
                 if q != NAO || j.caido > 0.0 {
                     let o = j.gente.osso(j.av, 0, 6)
                     j.cam = [j.eu.x + cy * o[0] + sy * o[2], j.eu.y + o[1] + 0.12, j.eu.z - sy * o[0] + cy * o[2]]
@@ -1643,7 +1653,7 @@ priv fn camera(mut j: Jogo, dt: f32) {
                 j.fov = chega(j.fov, fov + 6.0, 8.0, dt)
                 return
             }
-            alvo = [j.eu.x - std.f32.cos(j.e.yaw) * lado + s[0], j.eu.y + (if j.apontando() { 1.6f32 } else { j.olho }), j.eu.z + std.f32.sin(j.e.yaw) * lado + s[1]]
+            alvo = [j.eu.x - std.f32.cos(j.e.yaw) * lado + s[0], j.eu.y + j.eu.folga + (if j.apontando() { 1.6f32 } else if j.eu.nada { 1.7 } else { j.olho }), j.eu.z + std.f32.sin(j.e.yaw) * lado + s[1]]
         }
     }
     if j.drone.est == .Voando {

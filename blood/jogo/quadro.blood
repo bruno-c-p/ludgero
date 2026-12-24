@@ -249,6 +249,22 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
 /// Quem aparece, em lotes do mesmo corpo e da mesma malha: um desenho por lote.
 pub struct LoteGente { pub av: u64, pub nivel: u64, pub ini: i32, pub n: i32 }
 
+/// O corpo do jogador a pé, um quadro. `inteiro`: não está com o corpo mole nem levantando.
+pub fn Jogo.vive_eu(mut j: Jogo, inteiro: bool, dt: f32) {
+    if j.atl.av != j.av { j.atl = Atleta.novo(j.av) }
+    let p = j.eu
+    let v = hip(p.vx, p.vz)
+    let mira = j.apontando()
+    let alto = p.no_ar && p.y - j.m.pisa(p.x, p.z, p.y + 0.3) > 0.25
+    let faz: Estado_ = if !inteiro { .Parado } else if p.nada { .Nada } else if alto { .Ar } else if mira { .Mira } else if v > (if j.quer_andar { 0.25f32 } else { 1.1f32 }) { .Anda } else { .Parado }
+    let o = Ato { faz, v, pitch: j.e.pitch, soco: if j.pol.arma { 9.0 } else { j.pol.soco }, canhota: j.pol.canhota, ocupada: j.corpo.fe > 0.1 || j.corpo.fd > 0.1, solto: !inteiro }
+    j.cid.paredes.perto(p.x, p.z, 1.2, mut j.perto)
+    j.atl.vive(j.gente, j.m, j.cid.paredes, j.perto, p, o, dt, mut j.vida.so)
+    for i in 0..OSSOS * 4 { j.gente.pronta[i] = j.atl.qf[i] }
+    j.gente.pronta_r = j.atl.rf
+    j.gente.com_pronta = true
+}
+
 /// Calcula as poses deste quadro, sobe a tabela e separa os lotes.
 priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
     let dt = limita(j.tempo - j.posou, 0.0, 0.1)
@@ -257,12 +273,14 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
     j.lotes_gente.clear()
     if j.em() == .None {
         let so = Sorte.de(j.quadro, 0)
-        j.corpo.expressa(j.gente.jeitos[0], j.corpo.b == CORRE_, j.tempo, luz, dt, mut so)
+        j.corpo.expressa(j.gente.jeitos[0], hip(j.eu.vx, j.eu.vz) > 4.2, j.tempo, luz, dt, mut so)
         let c = j.corpo
         let q = j.quedas.de(0)
+        j.vive_eu(q == NAO, dt)
         if q == NAO { j.gente.posa(c, 0) } else { j.quedas.l[q].escreve(mut j.gente, c, 0) }
         for v in [j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 1.0, 0.0, 0.0] { j.copias_gente.push(v) }
     } else {
+        j.gente.com_pronta = false
         // a pose de quem dirige já vem pronta de `pilotos`
         for v in [j.eu.x, j.eu.y, j.eu.z, j.carros[j.volante_de()].yaw, 0.0, 1.0, 0.0, 0.0] { j.copias_gente.push(v) }
     }
@@ -880,7 +898,7 @@ priv fn miudezas(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, vidro: bool) needs 
             let m = vezes(lugar(j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 0.0), lugar((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0 + 0.015, (a[2] + b[2]) / 2.0 + 0.06, 0.0, 0.62, 0.0))
             if d.est == .Voando { miudo(mut j, "drone_ctl", m, um) }
         } else if j.pol.arma && d.est == .Guardado {
-            let m = vezes(lugar(j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 0.0), j.gente.na_mao(j.av, 0))
+            let m = vezes(lugar(j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 0.0), j.gente.arma_na_mao(j.av, 0))
             miudo(mut j, "arma", m, um)
         }
     }

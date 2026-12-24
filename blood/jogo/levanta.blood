@@ -46,13 +46,13 @@ priv fn quadro_em(l: [[f32; 25]; 6], t: f32) -> [f32; 25] {
 }
 
 /// Perna com o tornozelo em (z, y) a partir do quadril: coxa, joelho e pé.
-priv fn perna_ate(z: f32, y: f32, ponta: f32, a: f32, b: f32) -> [f32; 3] {
+pub fn perna_ate(z: f32, y: f32, ponta: f32, a: f32, b: f32) -> [f32; 3] {
     let d = std.f32.min(hip(z, y), (a + b) * 0.9985)
     let k = 3.14159265f32 - arco((a * a + b * b - d * d) / (2.0 * a * b))
     let x = std.f32.atan2(0.0f32 - z, 0.0f32 - y) - arco((a * a + d * d - b * b) / (2.0 * a * d))
     [x, k, ponta - x - k]
 }
-priv fn arco(c: f32) -> f32 {
+pub fn arco(c: f32) -> f32 {
     let x = limita(c, -1.0, 1.0)
     std.f32.atan2(std.f32.sqrt(1.0f32 - x * x), x)
 }

@@ -172,10 +172,11 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
     arvores(mut j, false, 0)
     mato(mut j, false, 0)
     povo(mut j, 3)
+    // a rua antes do terreno: a placa não pinta o mato que ficou escondido embaixo dela
+    pisos(mut j, pl, x, z, 0, COURO_RIO)
     j.piso.mapas()
     placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
     terreno(mut j, pl, x, z)
-    pisos(mut j, pl, x, z, 0, COURO_RIO)
     placa.Gl.liga(placa.MISTURA)
     placa.Gl.mistura(0x0302, 0x0303)
     pisos(mut j, pl, x, z, COURO_RIO, COUROS)

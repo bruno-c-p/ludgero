@@ -167,7 +167,7 @@ priv fn Carrinho.rodar(mut c: Carrinho, dt: f32, mu: f32, mut_: f32, fora: bool,
 }
 
 /// Chão embaixo de cada roda. O pneu engole a quina do meio-fio: a altura sobe no ritmo em que a roda anda.
-priv fn Carrinho.apoio(mut c: Carrinho, m: Mundo, dt: f32) -> (f32, f32, f32) {
+priv fn Carrinho.apoio(mut c: Carrinho, m: Mundo, w: Paredes, perto: [u32], dt: f32) -> (f32, f32, f32) {
     let (s, co) = std.f32.sin_cos(c.yaw)
     let novo = c.q[0] < -9000.0
     let k = 1.0f32 - std.f32.exp(0.0f32 - dt * limita(modulo(c.vf) / 0.16, 14.0, 75.0))
@@ -175,17 +175,24 @@ priv fn Carrinho.apoio(mut c: Carrinho, m: Mundo, dt: f32) -> (f32, f32, f32) {
     for i in 0..4u64 {
         let o: f32 = if i % 2 == 0 { lado } else { 0.0f32 - lado }
         let e: f32 = if i < 2 { ZF } else { ZF - WB }
-        let g = m.pisa(c.x + co * o + s * e, c.z - s * o + co * e, c.y + 0.7)
+        let x = c.x + co * o + s * e
+        let z = c.z - s * o + co * e
+        let g = m.pisa(x, z, c.y + 0.7)
+        // degrau e laje baixa também seguram a roda
+        for id in perto {
+            let l = w.l[id.to_u64()]
+            if l.r == 0.0 && l.topo > g && l.topo < c.y + 0.3 && l.empurra(x, z, 0.02).2 > 0.0 { g = l.topo }
+        }
         c.q[i] = if novo { g } else { c.q[i] + limita(g - c.q[i], -1.2, 1.2) * k }
     }
     let q = c.q
     ((q[0] + q[1] + q[2] + q[3]) / 4.0, std.f32.atan2((q[0] + q[1] - q[2] - q[3]) / 2.0, WB), std.f32.atan2((q[0] + q[2] - q[1] - q[3]) / 2.0, 2.0 * lado))
 }
 
-pub fn Carrinho.assenta(mut c: Carrinho, m: Mundo) {
+pub fn Carrinho.assenta(mut c: Carrinho, m: Mundo, w: Paredes) {
     c.y = m.chao(c.x, c.z)
     c.q[0] = -9999.0
-    let (h, p, r) = c.apoio(m, 0.0)
+    let (h, p, r) = c.apoio(m, w, [], 0.0)
     c.y = h
     c.pitch = p
     c.roll = r
@@ -239,7 +246,7 @@ priv fn Carrinho.passo(mut c: Carrinho, m: Mundo, p: Paredes, outros: [Carrinho]
         let (os, oc) = std.f32.sin_cos(o.yaw)
         forte = std.f32.max(forte, c.bate(Solido { x: o.x, z: o.z, c: os, s: oc, hx: HZ, hz: HX, base: 0.0, topo: 0.0, r: 0.0 }))
     }
-    c.altura(m, dt)
+    c.altura(m, p, perto, dt)
     c.mola(dt, piso, no_chao)
     if !c.mao { c.roda += c.vf * dt / 0.322 }
     forte
@@ -338,11 +345,11 @@ priv fn Carrinho.bate(mut c: Carrinho, o: Solido) -> f32 {
 }
 
 /// Sobe e desce com o chão, voa em lombada e cai com peso.
-priv fn Carrinho.altura(mut c: Carrinho, m: Mundo, dt: f32) {
+priv fn Carrinho.altura(mut c: Carrinho, m: Mundo, w: Paredes, perto: [u32], dt: f32) {
     let y0 = c.y
     c.vy -= 13.0 * dt
     c.y += c.vy * dt
-    let (h, p, r) = c.apoio(m, dt)
+    let (h, p, r) = c.apoio(m, w, perto, dt)
     let cola: f32 = if c.ar < 0.04 && c.vy > -2.5 { 0.045 } else { 0.0 }
     if c.y <= h + cola {
         let nv = limita((h - y0) / dt, -14.0, 9.0)

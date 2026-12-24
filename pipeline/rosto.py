@@ -12,6 +12,7 @@ AQUI=Path(__file__).resolve().parent; G=AQUI.parent/'game/gente'
 # cada canal soma formas do modelo com um peso
 CANAL=[{'AU_12_LipCornerPuller':.8,'AU_06_CheekRaiser':.6,'AU_25_LipsPart':.15},{'AK_03_BrowInnerUp':.7,'AK_04_BrowOuterUpLeft':.6,'AK_05_BrowOuterUpRight':.6},{'AU_04_BrowLowerer':.8,'AU_44_Squint':.5,'AU_24_LipPressor':.3},{'AK_25_JawOpen':.45,'AU_16_LowerLipDepressor':.35,'AU_10_UpperLipRaiser':.2}]
 CALVO={'Male_Adult_03','Male_Adult_13','Male_Adult_14'}
+ESCURO={'Female_Adult_02','Female_Adult_05','Female_Adult_08'}; RABO={'Female_Adult_01':[(205,511),(212,440),(340,350),(440,330),(511,300),(511,511)],'Female_Adult_17':[(215,511),(225,440),(380,385),(420,340),(511,315),(511,511)]}
 MAO={'Male_Adult_16':[[(0,0),(511,0),(511,207),(430,214),(408,196),(398,162),(385,152),(362,150),(352,168),(342,166),(338,122),(328,92),(302,76),(256,64),(206,80),(182,100),(174,126),(170,166),(156,168),(148,150),(124,152),(112,164),(104,198),(84,214),(0,207)]],
   'Female_Adult_13':[[(0,0),(511,0),(511,212),(440,222),(410,200),(412,158),(395,148),(372,158),(370,180),(358,178),(350,150),(340,110),(322,78),(285,70),(250,42),(235,42),(210,60),(185,88),(170,120),(158,165),(145,170),(135,150),(110,168),(108,208),(80,215),(40,222),(0,212)],[(322,511),(335,440),(385,380),(511,335),(511,511)]]} # em pontos do pedaço da cabeça no atlas
 PASSO=1/5000 # metros por unidade do byte: alcança 2,5 cm
@@ -80,11 +81,16 @@ def cabelo(a,P,uv,tp,I,arq): # 0 pele, 1 cabelo: pela cor da foto, só onde cabe
     d=Image.new('L',(512,512)); [ImageDraw.Draw(d).polygon(l,fill=255) for l in MAO[a['nome']]]; m=np.asarray(d)/255.*(1-.38*(not mulher)*np.clip((np.arange(512)[:,None]-105)/40,0,1))
   elif not mulher: m=m*(1-.5*np.clip((.062-y)/.045,0,1)*np.clip((x-.052)/.012,0,1)) # em volta da orelha o corte do homem vai encurtando, sem degrau
   m=gaussian_filter(m,6.) # a beirada rareia em uns 15 mm
+  M2=m # nas mulheres o cabelo comprido, o rabo e o coque continuam fora de onde nasce fio: só mudam de cor junto, sem camada
+  if mulher and a['nome']!='Female_Adult_13':
+    li,co=np.mgrid[:512,:512]; e=np.clip((.50-gaussian_filter(Y,1.)/Yr)/.12,0,1)*(cr[...,0]<1.9*cr[...,1]+.05) if a['nome'] in ESCURO else np.zeros((512,512)); e[(li>95)&(li<245)&(co>185)&(co<327)]=0; e[(li>300)&(co<{'Female_Adult_08':60,'Female_Adult_02':100}.get(a['nome'],210))]=0
+    if a['nome'] in RABO: d=Image.new('L',(512,512)); ImageDraw.Draw(d).polygon(RABO[a['nome']],fill=255); e=np.maximum(e,np.asarray(d)/255.*np.clip((Y/Yr-.16)/.08,0,1))
+    M2=np.maximum(m,gaussian_filter(e,1.2))
   t=np.concatenate([u[t3],u[t3].mean(1)[:,None]],1); f=lambda A:A[(t[...,1]*512).astype(int).clip(0,511),(t[...,0]*512).astype(int).clip(0,511)].max(1); G3=gaussian_filter(m,2.); quais=np.flatnonzero((tp[I.reshape(-1,3)]==1).all(1)); C=P[t3].mean(1)-hd; cy,cz,cx=C[:,1]-ey,C[:,2]-(cb[2]+cb[5])/2,np.abs(C[:,0])
   barba=(cy<-.018)&(cy>-.135)&(cz>-.012)&(cx<.08)&(t[:,3,1]<.55) # queixo, bochecha e buço, sem a boca por dentro
   mm=c[(m<.05)&bo]; mm=np.where(mm<=.04045,mm/12.92,((mm+.055)/1.055)**2.4)
   q=(m>.8)&ok; hh=c[q]; w=dc[q]*2+np.clip(1-Y[q]/Yr,0,1); hh=hh[w>=np.median(w)] # sem a pele que aparece entre os fios
-  hh=np.where(hh<=.04045,hh/12.92,((hh+.055)/1.055)**2.4); a['cabelo']=hh.mean(0).round(4).tolist(); r=gaussian_filter(np.clip((gaussian_filter(m,3.)-.45)/.5,0,1),4.); q=np.c_[uv[:,0]*2,uv[:,1]*3-2]; a['mf']=np.where(tp==1,np.round(r[(q[:,1]*512).astype(int).clip(0,511),(q[:,0]*512).astype(int).clip(0,511)]*255),0).astype(int); return im,m,quais[f(G3)>.12],quais[barba],np.median(mm,0).round(4).tolist()
+  hh=np.where(hh<=.04045,hh/12.92,((hh+.055)/1.055)**2.4); a['cabelo']=hh.mean(0).round(4).tolist(); r=gaussian_filter(np.clip((gaussian_filter(m,3.)-.45)/.5,0,1),4.); q=np.c_[uv[:,0]*2,uv[:,1]*3-2]; a['mf']=np.where(tp==1,np.round(r[(q[:,1]*512).astype(int).clip(0,511),(q[:,0]*512).astype(int).clip(0,511)]*255),0).astype(int); return im,M2,quais[f(G3)>.12],quais[barba],np.median(mm,0).round(4).tolist()
 def main(raiz):
   b=gzip.decompress((G/'gente.bin').read_bytes()); n=struct.unpack('<I',b[:4])[0]; h=json.loads(b[4:4+n]); B=bytearray(b[4+n:])
   if 'x0' in h: B=B[:h['x0']] # joga fora a rodada anterior

@@ -35,7 +35,7 @@ export async function carregaArvores(q) {
   await Promise.all(Object.entries(LISTA).map(async ([tipo, c]) => {
     const { A, t } = await (arqs[c.arq] ||= abre(c.arq)), geo = nivel => umaGeo(A, ['casca', 'folha'].map(k => (c.no || '') + nivel + '_' + k));
     const l = ['perto', 'medio', 'longe'].map(geo); l[0].computeBoundingBox(); const k = c.h ? c.h / l[0].boundingBox.max.y : c.k; for (const g of l) { g.scale(k, k, k); g.computeBoundingBox(); g.computeBoundingSphere(); }
-    { const ini = l.map(g => { let m = 1e9; const x = g.index.array; for (let i = g.groups[1].start; i < x.length; i++) if (x[i] < m) m = x[i]; return m; }), ve = campo(areas(l[0], ini[0], .4)); l.forEach((g, i) => { assenta(g, ini[i], ve, tipo === 'jeriva' ? 1 : .2); const c = g.attributes.aV.array; for (let k = 3; k < c.length; k += 4) c[k] = i ? 0 : 255; }); } // aV.a diz se é a versão de perto
+    { const ini = l.map(g => { let m = 1e9; const x = g.index.array; for (let i = g.groups[1].start; i < x.length; i++) if (x[i] < m) m = x[i]; return m; }), ve = campo(areas(l[0], ini[0], .8)); l.forEach((g, i) => { assenta(g, ini[i], ve, tipo === 'jeriva' ? 1 : .2); const c = g.attributes.aV.array; for (let k = 3; k < c.length; k += 4) c[k] = i ? 0 : 255; }); } // aV.a diz se é a versão de perto
     const b = l[0].boundingBox;
     PRONTAS[tipo] = { l: [l[0], l[1], l[2], l[2]], w: 2 * Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z), h: b.max.y, raio: c.raio, arv: true, ganho: c.ganho, palma: tipo === 'jeriva', t };
   })); for (const a of Object.values(arqs)) (await a).A.fecha();

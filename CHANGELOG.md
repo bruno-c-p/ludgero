@@ -15,6 +15,7 @@
 - O drone sai e volta apoiado nos dedos, em vez de flutuar um pouco acima da mão.
 
 **Celular**
+- O mapa de altura do terreno ocupa metade da memória na placa, 16 MB a menos, com as mesmas alturas.
 - A placa de vídeo não recebe mais de novo os números de sombra e farol que ela já tem: eram uns 400 comandos por quadro à toa.
 - Escolher o que aparece na tela gasta um terço do tempo de processador de antes, desenhando as mesmas coisas: no bairro à noite o quadro inteiro caiu de 23 para 16 ms de processador na nossa medida.
 - `?teste` diz no fim o que pesa no aparelho: no mesmo lugar, desliga sombra, brilho, casas, mato e outras partes, uma de cada vez, e mostra o tempo do quadro.
@@ -143,6 +144,7 @@
 
 **Jogar com amigos**
 - Cada sala agora cabe 6 pessoas. Quem chega com ela cheia recebe um aviso claro.
+- O jogo manda e recebe menos dados na sala: só chega a cidade que está perto de cada um, e o carro dos amigos segue no mesmo lugar com menos mensagens.
 
 ## 0.4.0 (22/12/2026)
 

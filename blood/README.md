@@ -60,4 +60,4 @@ Até 6 amigos na mesma cidade, no mesmo servidor do jogo em JavaScript (`servido
 
 ## Falta
 
-Tufos do canteiro, folhas caídas e a grade colorida da ponte. Subir e descer da moto com calma (hoje é na hora), gente sentada na igreja e pombos na praça. Sombra de contato bem junto dos pés e das rodas. Interior das lojas visto de longe, muros de quintal e parte dos fios de cima. Os carros não amassam: tiro na lataria só solta lasca. Na câmera de dentro, o retrovisor só reflete o céu, não há gota no vidro nem terço balançando.
+Tufos do canteiro e folhas caídas. Subir e descer da moto com calma (hoje é na hora), gente sentada na igreja e pombos na praça. Sombra de contato bem junto dos pés e das rodas. Interior das lojas visto de longe. Os carros não amassam: tiro na lataria só solta lasca. Na câmera de dentro, o retrovisor só reflete o céu, não há gota no vidro nem terço balançando.

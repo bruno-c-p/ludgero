@@ -22,8 +22,8 @@ pub fn Capim.novo() -> Capim {
 
 pub fn Capim.liga(mut c: Capim) needs { placa.Gl } {
     c.prog = [
-        Prog.novo([SOLO_CAPIM, VS_LAMINA], ["#define LAMINA\n", LUZES, FOLHA, FS_CAPIM]),
-        Prog.novo([SOLO_CAPIM, VS_TOUCEIRA], [LUZES, FOLHA, FS_CAPIM]),
+        Prog.novo([ESPALHA, SOLO_CAPIM, VS_LAMINA], ["#define LAMINA\n", LUZES, FOLHA, FS_CAPIM]),
+        Prog.novo([ESPALHA, SOLO_CAPIM, VS_TOUCEIRA], [LUZES, FOLHA, FS_CAPIM]),
     ]
     c.tex = textura_2d(placa.RG8, JANELA.to_i32(), JANELA.to_i32(), 1, placa.BORDA)
     // lâminas soltas em volta de cada ponto da grade: lugar (altura de 0 a 1), sorteio
@@ -194,7 +194,7 @@ const VS_LAMINA: str = r"
 #define X_ y
 void main(){LUGAR(.115,4.05,7.21)
  float ap=.046+.03*nz.r+.02*rr.x,h=mix(ap,.12+.26*nz.b*rr.x+.08*rr.y,alto)*s;p.xz=mat2(cos(a_),-sin(a_),sin(a_),cos(a_))*p.xz*.115*step(.01,s)*(1.+.8*smoothstep(2.,6.,cd));p.y*=h;
- float raj=.5+.5*sin(uTime*1.5+w.x*.35+w.y*.22);p.xz+=vec2(.8,.45)*(.25+raj*.75+.25*sin(uTime*6.+rr.x*40.))*t*t*h*.3;vP=vec3(w.x,solo(w)-.004,w.y)+p;vG=vec4(t,fract(aL.x*7.+rr.x*3.),alto,smoothstep(2.58,5.89,cd));vQ=w;vU=vec2(0.);gl_Position=VP()*vec4(vP,1.);}
+ float raj=.5+.5*sin(uTime*1.5+w.x*.35+w.y*.22);p.xz+=vec2(.8,.45)*(.25+raj*.75+.25*sin(uTime*6.+rr.x*40.))*t*t*h*.3;vP=vec3(w.x,solo(w)-.004,w.y)+p;vG=vec4(t,fract(aL.x*7.+rr.x*3.),alto,smoothstep(2.58,5.89,cd));vQ=w;vU=vec2(0.);espalha(vP);gl_Position=VP()*vec4(vP,1.);}
 ";
 
 const VS_TOUCEIRA: str = r"
@@ -206,7 +206,7 @@ void main(){LUGAR(.44,20.33,28.46)
  vec4 T=k==1?vec4(.7515,.8735,.8735,.7515):k==2?vec4(.8765,.8735,.9985,.7515):vec4(.5015,.9985,.7485,.7515);float cur=k==0?mix(.4,1.,alto):1.;
  vec2 tam=k==1?vec2(.11,.09):k==2?vec2(.12,.13+.07*alto):mix(vec2(.24,.10+.13*rr.x*rr.x),vec2(.30+.14*rr.y,(.20+.62*rr.x*rr.x)*mix(.55,1.35,smoothstep(.35,.65,man))),alto);
  vU=mix(T.xy,T.zw,vec2(aL.x,aL.y*cur));p.xz=mat2(cos(a_),-sin(a_),sin(a_),cos(a_))*p.xz*tam.x;p.y*=tam.y;p*=s;float raj=.5+.5*sin(uTime*1.5+w.x*.35+w.y*.22);p.xz+=vec2(.8,.45)*(raj+.2*sin(uTime*5.+rr.y*30.))*t*t*tam.y*s*.4;
- vP=vec3(w.x,solo(w)-.012,w.y)+p;vG=vec4(t,float(k)+.45*h21v(id+33.3),alto,mk.r);vQ=w;gl_Position=VP()*vec4(vP,1.);}
+ vP=vec3(w.x,solo(w)-.012,w.y)+p;vG=vec4(t,float(k)+.45*h21v(id+33.3),alto,mk.r);vQ=w;espalha(vP);gl_Position=VP()*vec4(vP,1.);}
 ";
 
 /// A lâmina nasce da cor do chão: as contas de `relva` e `pasto` são as do terreno.

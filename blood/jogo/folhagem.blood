@@ -4,6 +4,9 @@ namespace jogo
 /// Luz na folha: frente, verso translúcido, sombra própria da copa e brilho de folha lisa.
 /// `CA`: claridade dentro da copa, `TR`: quanto passa pelo verso, `ES`: brilho, `med`: retrato, onde cada ponto é a média de folhas ao acaso.
 pub const FOLHA: str = r"
+// postes e faróis que alcançam a folha, já somados por ESPALHA: quanto chega e de onde vem
+in vec3 vLA;in vec3 vLD;
+vec3 chega(vec3 N){return vLA*(max(dot(N,vLD),0.)+.25*(1.-min(length(vLD),1.)));}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 vec3 tinta(vec3 c,vec2 ip){float a=h2(ip),b=h2(ip+17.3);return c*mix(vec3(.86,.95,.86),vec3(1.20,1.06,.80),a)*(.78+.40*b);}
 float nitida(float a){return clamp((a-.5)/max(fwidth(a),.002)+.5,0.,1.);}
@@ -15,10 +18,26 @@ vec3 folha(vec3 P,vec3 N,vec3 Lf,vec3 alb,float R,float CA,float TR,float ES,boo
  if(ES>.01&&fr>0.){vec3 H=normalize(L+V);float nh=max(dot(Lf,H),0.),nv=max(dot(Lf,V),.05),k=(R+1.)*(R+1.)/8.;r+=E*PI*fr*ES*min(.05*ggx(nh,R)/((fr*(1.-k)+k)*(nv*(1.-k)+k)*4.),.045);}
  float bk=max(-dot(N.xz,uSun.xz),0.);r+=alb*(env(N,5.)*uAmb+(uC[39].rgb*(.5-.5*N.y)+uC[22].rgb*(.22+bk*(1.-abs(N.y)*.6)))/PI)*mix(CA,mix(1.35,1.1,uNight),.55)*amb;
  r+=env(reflect(-V,N),R*5.)*uAmb*.04*CA*.35*ES;
- return r+alb/PI*noturna(P,N)*mix(CA,1.,.45);}
+ return r+alb/PI*chega(N)*mix(CA,1.,.45);}
 // cal no pé dos troncos em volta da praça; `y`: altura no tronco, `f`: fundo da casca
 float caiado(vec2 pe,float y,float f,vec4 nz){float c=step(distance(pe,vec2(10.,-30.)),95.)*smoothstep(.02,-.02,y-1.12-.05*nz.a);return c*smoothstep(.10,.30,f*.4+nz.a*.35+min(y,.6)*.3);}
 vec3 cal_(vec3 c,float k,float y,float f,vec4 nz){return mix(c,vec3(.64,.63,.58)*(.72+.38*nz.b)*mix(.6,1.,f)*mix(.6,1.,smoothstep(.0,.35,y)),k*.94);}
+";
+
+/// Luz da noite na folhagem, uma vez por ponto da malha: a copa cobre muita tela em muitas camadas, e somar os postes em cada
+/// ponto da tela custava mais que todo o resto da folha. As contas são as de `acesas`; quem lê é `chega`.
+pub const ESPALHA: str = r"
+#ifndef SOMBRA
+uniform highp sampler2D uPos;out vec3 vLA;out vec3 vLD;
+void espalha(vec3 P){vLA=vLD=vec3(0.);if(uC[37].w<0.)return;float so=0.,acende=smoothstep(.25,.95,uNight);ivec2 k=ivec2(floor((P.xz-uC[37].xy)*uC[37].z));
+ if(acende>0.&&k.x>=0&&k.y>=0&&k.x<512&&k.y<512){vec4 id=texelFetch(uPos,k,0);for(int i=0;i<4;i++){int j=int(id[i]);if(j==0)break;j--;vec4 a=texelFetch(uPos,ivec2(j&511,512+(j>>9)),0);int t=int(a.w*.125);
+  vec3 d=a.xyz-P;float h=length(d.xz)*(t==2?1./15.:1./34.);if(h>=1.)continue;float D2=dot(d,d)+.4,D=sqrt(D2),c=d.y/D;h*=h;
+  vec3 e=(t==0?vec3(1.,.72,.43):t==1?vec3(1.,.88,.72):vec3(1.,.80,.54))*((a.w-float(t)*8.)*(t==2?230.:340.)*smoothstep(-.05,.42,c)*min(1./max(c,.3),2.4)*(1.-h)*(1.-h)/D2*acende);vLA+=e;so+=e.g;vLD+=d/D*e.g;}}
+ int nf=int(uC[37].w+.5);for(int i=0;i<nf;i++){vec4 p=uC[40+i],q=uC[50+i];vec3 d=p.xyz-P;float D2=dot(d,d);if(D2>3000.)continue;vec3 f=q.xyz;float D=sqrt(D2),fr=-dot(d,f);if(fr<=0.)continue;
+  vec3 u=-d/D;float la=dot(u.xz,vec2(-f.z,f.x))/max(length(f.xz),.1),el=u.y-f.y,g=exp(-la*la*9.)*smoothstep(.045,-.03,el)*mix(1.,.45,smoothstep(-.06,-.30,el))*smoothstep(-.62,-.22,el)*smoothstep(0.,1.2,fr);
+  vec3 e=vec3(1.,.90,.72)*(p.w*uNight*1700.*g/(D2*.5+250.)*(1.-smoothstep(1200.,3000.,D2)));vLA+=e;so+=e.g;vLD+=d/D*e.g;}
+ vLD/=max(so,1e-5);}
+#endif
 ";
 
 /// Plantas de mato.bin. `aI`: lugar e tamanho; `aG`: giro, nada, distância em que some, altura sobre largura (só no sopro).
@@ -41,7 +60,7 @@ void main(){float ds=distance(aI.xz,uCam.xz),fo=aT<.5?1.:0.;bool folha=aT<.5||aT
 #ifdef SOMBRA
  gl_Position=uL*vec4(vP,1.);
 #else
- gl_Position=VP()*vec4(vP,1.);
+ if(folha)espalha(vP);else vLA=vLD=vec3(0.);gl_Position=VP()*vec4(vP,1.);
 #endif
 }
 ";
@@ -69,7 +88,7 @@ pub const VS_RETRATO: str = r"
 layout(location=0) in vec3 aP;layout(location=6) in vec4 aI;layout(location=7) in vec2 aG;uniform vec4 uJ;out vec3 vP;out vec2 vU;flat out vec3 vR;flat out vec4 vJ;flat out float vL;
 void main(){vec3 dc=uCam-aI.xyz;float ds=length(dc.xz);vec2 cx=dc.xz/max(ds,.01);vec3 rt=vec3(cx.y,0.,-cx.x);float par=float(gl_InstanceID&1),lo=step(950.,ds);vec2 wh=vec2(aI.w,aG.x)*(1.+.25*lo);float incl=clamp((dc.y-wh.y*.5)/length(dc)*1.15-.12,0.,.8);vec3 up=normalize(vec3(-cx.x*incl,1.-incl*.5,-cx.y*incl));
  float vis=ds<uJ.x-12.||ds>uJ.y||par*lo>.5?0.:1.-smoothstep(uJ.y*.88,uJ.y,ds);vec3 p=aI.xyz+(rt*aP.x*.5*wh.x+up*aP.y*wh.y)*vis+vec3(cx.x,0.,cx.y)*incl*wh.y*.45;
- vP=p;vU=vec2(aP.x*.5+.5,aP.y);vR=rt;vJ=vec4(aI.xz,ds,fract(aG.y)*6.28318531);vL=floor(aG.y);gl_Position=vis>0.?VP()*vec4(p,1.):vec4(0.,0.,-2.,1.);}
+ vP=p;vU=vec2(aP.x*.5+.5,aP.y);vR=rt;vJ=vec4(aI.xz,ds,fract(aG.y)*6.28318531);vL=floor(aG.y);espalha(vP);gl_Position=vis>0.?VP()*vec4(p,1.):vec4(0.,0.,-2.,1.);}
 ";
 
 pub const FS_RETRATO: str = r"

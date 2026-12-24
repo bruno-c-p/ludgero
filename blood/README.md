@@ -44,6 +44,10 @@ node ../pipeline/blood/versao.mjs   # amarra a página a este jogo.wasm
 
 O `jogo.wasm` fica no repositório para o jogo publicar sem etapa de build. Com `--symbols`, um defeito mostra o nome da função no console.
 
+## Salas
+
+Até 6 amigos na mesma cidade, no mesmo servidor do jogo em JavaScript (`servidor/src/sala.js`, sem mudança). `game/blood/sala.js` cuida da conexão, do painel e dos nomes; `blood/jogo/rede.blood` escreve e lê os recados. Cada carro e cada pessoa da rua é simulado por um jogador só, os outros adivinham o caminho entre dois avisos, e a sala entrega para outro quando o dono se afasta ou sai. As salas daqui levam `blood-` no nome, porque os dois jogos contam a rua de jeitos diferentes e não se entendem. Falta nelas: carona e o drone dos amigos.
+
 ## Falta
 
-Garupa, subir e descer da moto com calma (hoje é na hora), gente sentada na igreja, chapéu e óculos nas pessoas, mapa grande com nomes e rota, câmera de dentro do carro e salas. Os carros ainda andam sem motorista à vista e não amassam: tiro na lataria só solta lasca.
+Garupa, subir e descer da moto com calma (hoje é na hora), gente sentada na igreja, chapéu e óculos nas pessoas, mapa grande com nomes e rota, câmera de dentro do carro. Os carros ainda andam sem motorista à vista e não amassam: tiro na lataria só solta lasca.

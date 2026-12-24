@@ -8,7 +8,7 @@ const TREME: [f32; 9] = [0.9, 0.0, 0.3, 1.0, 0.06, 0.0, 0.3, 0.0, 0.12]
 pub const MARCHA: [f32; 5] = [1.22, 1.12, 1.0, 0.88, 0.8]
 
 @derive(Copy, Eq)
-pub enum Dono { Ninguem, Jogador, Transito, Policia, Morador }
+pub enum Dono { Ninguem, Jogador, Transito, Policia, Morador, Amigo }
 
 @derive(Copy)
 pub struct Carrinho {
@@ -27,6 +27,8 @@ pub struct Carrinho {
     pub marca: [[f32; 3]; 2] = [[0.0f32, -9999.0, 0.0], [0.0f32, -9999.0, 0.0]]
     /// viatura, e com a sirene ligada
     pub pm: bool = false, pub sirene: bool = false
+    /// na sala: número do veículo, quem o simula mais um (0 sou eu) e se todos precisam saber dele
+    pub nid: u64 = 0, pub longe: u32 = 0, pub sala: bool = false
     // duas rodas: quanto deita e com que pressa, tombada para que lado, frente levantada, quem pilota quer empinar, motor da bicicleta pego, pé de vela
     pub inc: f32 = 0.0, pub incv: f32 = 0.0, pub tomb: f32 = 0.0, pub emp: f32 = 0.0, pub empv: f32 = 0.0, pub grau: bool = false, pub solta_: f32 = 0.0, pub pegou: bool = false, pub ped: f32 = 0.0
 }
@@ -500,7 +502,7 @@ priv fn Carrinho.altura(mut c: Carrinho, fi: Ficha, m: Mundo, w: Paredes, perto:
 }
 
 /// Carroceria sobre molas: mergulha na freada, deita na curva, sacode em chão ruim.
-priv fn Carrinho.mola(mut c: Carrinho, fi: Ficha, dt: f32, piso: u64, no: bool) {
+pub fn Carrinho.mola(mut c: Carrinho, fi: Ficha, dt: f32, piso: u64, no: bool) {
     let k = fi.mola
     let a = fi.amort
     let l = fi.curso

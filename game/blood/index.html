@@ -13,7 +13,7 @@ html,body{margin:0;height:100%;background:#0c0f12;overflow:hidden;color:#f3efe6;
 #t2{left:0;right:0;bottom:22px;text-align:center;opacity:.85}
 #t3{right:24px;top:18px;font-variant-numeric:tabular-nums}
 #t4{right:24px;top:46px;font-size:13px;font-variant-numeric:tabular-nums}
-#t5{left:33vmin;bottom:calc(2vmin + 18px);font-size:18px}#t6{left:33vmin;bottom:2vmin;font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+#t5{left:33vmin;bottom:70px;font-size:18px}#t6{left:33vmin;bottom:52px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
 .dedo #t5{left:47vmin;top:3vmin;bottom:auto;font-size:15px}.dedo #t6{left:47vmin;top:calc(3vmin + 21px);bottom:auto;font-size:10px}.dedo #tr{top:calc(3vmin + 44px)}
 #tr{position:fixed;left:50%;top:18px;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:5px;pointer-events:none;text-shadow:0 1px 3px #000a}#tr span{font-size:11px;letter-spacing:.3em;text-indent:.3em;text-transform:uppercase}
 #tr div{display:flex;gap:5px}#tr i{width:28px;height:6px;border-radius:3px;background:#fff5}body:is([data-m40="1"],[data-m40="2"],[data-m40="3"],[data-m40="4"],[data-m40="5"]) #tr{display:flex}
@@ -28,6 +28,12 @@ html,body{margin:0;height:100%;background:#0c0f12;overflow:hidden;color:#f3efe6;
 .b{display:none;position:fixed;right:18px;bottom:64px;gap:8px;flex-wrap:wrap;justify-content:flex-end;width:210px}
 .dedo .b{display:flex}.dedo #t2{display:none}
 button{width:62px;height:62px;border-radius:50%;border:1px solid #fff6;background:#0006;color:inherit;font:inherit;font-size:12px;touch-action:none}
+#sl{position:fixed;right:22px;top:72px;width:290px;text-align:right}#sl summary{display:inline-block;list-style:none;cursor:pointer;padding:6px 12px;background:#0007;border-radius:4px}#sl summary::-webkit-details-marker{display:none}
+#sl .q{margin-top:8px;padding:16px;background:#14181df2;border-radius:6px;text-align:left;display:grid;gap:10px}#sl form{display:grid;gap:10px}#sl input{box-sizing:border-box;width:100%;padding:9px 10px;border:1px solid #fff3;border-radius:4px;background:#0006;color:inherit;font:inherit;font-size:16px;-webkit-user-select:text;user-select:text}
+#sl .q button{width:auto;height:auto;min-height:38px;border-radius:4px;padding:8px 12px;background:#fff2;border:0;font-size:15px;cursor:pointer;touch-action:manipulation}#sl #sle{background:#e9b949;color:#1a1408;font-weight:650}#sl :is(button,input,summary):focus-visible{outline:2px solid #fff;outline-offset:1px}
+#slp{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}#sl #slp button{aspect-ratio:1;min-height:0;padding:0;background:#3a4048 url(../img/pessoas.webp) 0 0/1500% 100%}#sl #slp [aria-checked=true]{box-shadow:0 0 0 3px #e9b949}#slm:empty,#slg:empty{display:none}#slm,#slg{font-size:14px}
+#sl .l{display:grid;grid-template-columns:1fr auto;gap:8px}#sl[data-on="0"] .on,#sl[data-on="1"] .off{display:none}.dedo #sl{top:calc(env(safe-area-inset-top) + 72px);right:14px;max-height:calc(100dvh - 90px);overflow:auto}
+#amigos{position:fixed;inset:0;overflow:hidden;pointer-events:none}.amigo{position:absolute;left:0;top:0;display:none;transform-origin:50% 100%}.amigo b{display:block;padding:1px 8px 2px;background:#0a0610b8;border-bottom:3px solid var(--c);font-weight:550;white-space:nowrap}#avisos{position:fixed;left:3vmin;top:42%;display:grid;gap:4px;justify-items:start;pointer-events:none}#avisos div{padding:4px 10px;background:#0a0610b8;border-radius:3px;font-size:14px}.dedo #avisos{top:52%}
 </style>
 </head>
 <body>
@@ -36,8 +42,10 @@ button{width:62px;height:62px;border-radius:50%;border:1px solid #fff6;backgroun
 <div class="t" id="t10"></div><div class="t" id="t11"></div><div class="t" id="t12"></div><div class="t" id="t13"></div><div class="t" id="t14"></div>
 <div id="tr"><span>Procurado</span><div><i></i><i></i><i></i><i></i><i></i></div></div><div id="vida"><i></i></div><div id="dor"></div><div id="mira"></div><div id="lente"></div>
 <div class="b"><button data-k="KeyT">Hora</button><button data-k="KeyR">Chuva</button><button data-k="KeyH" data-q="carro moto">Buzina</button><button data-k="Space" data-q="carro moto">Freio</button><button data-k="ShiftLeft" data-q="moto">Grau</button><button data-k="KeyZ" data-q="pe voo">Drone</button><button data-k="KeyQ" data-q="pe arma">Arma</button><button data-k="Mira" data-q="arma">Mira</button><button data-k="Fogo" data-q="pe">Soco</button><button data-k="Fogo" data-q="arma">Atira</button><button data-k="Space" data-q="pe arma">Pula</button><button data-k="KeyC" data-q="voo">Câmera</button><button data-k="KeyQ" data-q="voo">Desce</button><button data-k="Space" data-q="voo">Sobe</button><button data-k="KeyE" data-q="pe arma">Entrar</button><button data-k="KeyE" data-q="carro moto">Sair</button></div>
+<div id="amigos"></div><div id="avisos" aria-live="polite"></div>
+<details id="sl" data-on="0" hidden><summary id="slb">Com amigos</summary><div class="q"><form id="slf" class="off"><label for="sln">Teu apelido</label><input id="sln" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Como te chamam?"><span>Quem tu vai ser</span><div id="slp" role="radiogroup" aria-label="Quem tu vai ser"></div><button id="sle" type="submit">Criar sala</button></form><div class="l off"><input id="slc" aria-label="Código da sala" autocomplete="off" spellcheck="false" placeholder="Código ou link"><button id="slo" type="button">Entrar</button></div><div id="slg" class="on"></div><div class="l on"><input id="sll" readonly aria-label="Link da sala"><button id="slk" type="button">Copiar</button></div><button id="sls" type="button" class="on">Sair da sala</button><div id="slm" role="status"></div></div></details>
 <div id="fim"></div>
 <script type="importmap">{"imports":{"../js/pedalada.js":"./pedalada.js"}}</script>
-<script type="module" src="ponte.js?v=52e7849b6e2d"></script>
+<script type="module" src="ponte.js?v=fbdd766a4889"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // Assa os carros: calcula as superfícies, tira os triângulos que não mudam nada a olho nu e grava game/data/frota/<carro>.bin e <carro>.perto.bin.
 // npm i && npm run assa            todos; npm run assa -- gol   só um
-import { grava, peso } from './arquivo.mjs'; import { FROTA } from '../../game/js/frota/catalogo.js'; import { MeshoptSimplifier as MS } from 'meshoptimizer'; import { junta, espelha } from './geo.js'; await MS.ready;
+import { grava, peso } from './arquivo.mjs'; import { FROTA } from '../../game/js/frota/catalogo.js'; import { MeshoptSimplifier as MS } from 'meshoptimizer'; import { junta, espelha } from './geo.js'; import { oclui } from './oclusao.mjs'; await MS.ready;
 const CARROS = Object.keys(FROTA), quais = process.argv.slice(2).filter(x => CARROS.includes(x));
 // material: [cor sRGB, rugosidade, metal, verniz, tipo, opacidade]. Tipos: 0 comum, 1 pintura, 2 farol, 3 lanterna vermelha, 4 pisca, 5 mostrador, 6 roda, 7 placa, 8 lente, 9 ré, 11 painel digital, 12 farol de LED, 13 mostrador claro, 14 segunda cor, 15 decalque
 const BASE = {
@@ -49,6 +49,7 @@ if (moto) for (const n of [0, 1, 2]) { // moto: perto são quatro peças que se 
   if (n) poe('inteiro' + n, [...op, ...r.flatMap(([k, m]) => [[X.xd, X.zd], [X.xt, X.zt]].flatMap(([x, z]) => [[k, anda(m, x, X.r, z)], [k, anda(gira(m), -x, X.r, z)]]))], ERRO[n] * (n < 2 ? ALIVIO.inteiro || 2.4 : 1), PESO[n], 0);
   poe('vidro' + n, tr, ERRO[n], PESO[n]);
 }
+if (!moto) oclui(Object.fromEntries(pecas), carro(2).eixo, 8);
 // arquivo: tamanho do cabeçalho, cabeçalho JSON, e para cada peça posição int16x4, normal int16x4, cor u8x4, propriedades u8x4, índice
 const L = Math.max(2.3, Math.ceil(Math.max(...pecas.map(([, m]) => m.P.reduce((a, x) => Math.max(a, Math.abs(x)), 0))) * 100) / 100), h = [], bl = []; let o = 0; const guarda = a => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength), r = o; bl.push(b); o += b.length; const s = (4 - o % 4) % 4; if (s) { bl.push(Buffer.alloc(s)); o += s; } return r; };
 for (const [nome, m] of pecas) { const n = m.P.length / 3, p = new Int16Array(n * 4), q = new Int16Array(n * 4), c = new Uint8Array(n * 4), a = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { p[i * 4 + k] = Math.round(m.P[i * 3 + k] / L * 32767); q[i * 4 + k] = Math.round(m.N[i * 3 + k] * 32767); } for (let k = 0; k < 4; k++) { c[i * 4 + k] = m.C[i * 8 + k]; a[i * 4 + k] = m.C[i * 8 + 4 + k]; } } h.push({ nome, n, ni: m.I.length, p: guarda(p), q: guarda(q), c: guarda(c), a: guarda(a), i: guarda(n < 65536 ? new Uint16Array(m.I) : new Uint32Array(m.I)) }); }

@@ -1,7 +1,7 @@
 // Hyundai HB20 1.0 Comfort 2013, cinco portas: a pele do carro. Medidas de fábrica: 3,90 x 1,68 x 1,47 m, entre-eixos 2,50 m.
 // Os números de PAR saem de cinco fotos do carro: pontos achados em 3D e a silhueta. molde.js explica cada curva.
 import * as M from './molde.js'; import { suave } from './geo.js';
-export const EIXO = { zd: 1.235, zt: -1.265, r: .298, xd: .728, xt: .720 };
+export const EIXO = { zd: 1.235, zt: -1.265, r: .298, xd: .728, xt: .708 };
 export const MAC = [[-.131, .912], [-.955, .910]]; // meio de cada maçaneta em z, y
 export const PAR = {
   W: [[0.2, 0.775], [0.34, 0.806], [0.5, 0.818], [0.64, 0.813], [0.78, 0.804], [0.9, 0.798], [1, 0.776], [1.15, 0.718], [1.3, 0.658], [1.42, 0.632]],

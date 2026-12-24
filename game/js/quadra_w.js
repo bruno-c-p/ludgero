@@ -1,27 +1,27 @@
 // Fora da linha principal: baixa uma quadra da cidade, desfaz o aperto e monta a malha pronta para a placa. Quem manda e recebe é quadras.js.
 //   { t: 'baixa', nome, url }                      só adianta a rede
-//   { t: 'monta', id, nome, url, alturas, chao }   alturas[i] = piso da obra i; chao = pedaço do relevo { u, v, w, h, X0, Z0, a } para obra que segue o chão
-import { abre } from './aperto.js'; import { fatia, raro, blocos } from './fatia.js'; import { comum } from './comum.js';
+//   { t: 'monta', id, nome, url, alturas, chao }   alturas[i] = piso da obra i; chao = pedaço do relevo { u, v, w, h, X0, Z0, a }
+import { abre } from './aperto.js'; import { fatia, raro, blocos } from './fatia.js'; import { comum } from './comum.js'; import { panos, mede, peitoris } from './sujeira.js';
 const VEM = new Map(), baixa = (nome, url) => VEM.get(nome) || VEM.set(nome, abre(url)).get(nome);
 onmessage = async ({ data: d }) => {
   if (d.t === 'baixa') { baixa(d.nome, d.url).catch(() => VEM.delete(d.nome)); return; }
-  try { const b = await baixa(d.nome, d.url); VEM.delete(d.nome); const r = monta(b, d.alturas, d.chao); postMessage({ id: d.id, ...r }, [r.p, r.n, r.c, r.u, r.a, r.t, r.I].map(x => x.buffer)); } catch (e) { VEM.delete(d.nome); postMessage({ id: d.id, erro: e.message }); }
+  try { const b = await baixa(d.nome, d.url); VEM.delete(d.nome); const r = monta(b, d.alturas, d.chao, d.nome.startsWith('longe/')); postMessage({ id: d.id, ...r }, [r.p, r.n, r.c, r.u, r.a, r.t, r.I].map(x => x.buffer)); } catch (e) { VEM.delete(d.nome); postMessage({ id: d.id, erro: e.message }); }
 };
 const relevo = ({ u: iu, v: iv, w, X0, Z0, a }) => (x, z) => { const u = (x - X0) / 4, v = (z - Z0) / 4, i = u | 0, j = v | 0, f = u - i, g = v - j, k = (j - iv) * w + i - iu, h00 = a[k], h10 = a[k + 1], h01 = a[k + w], h11 = a[k + w + 1]; return f + g < 1 ? h00 + (h10 - h00) * f + (h01 - h00) * g : h11 + (h01 - h11) * (1 - f) + (h10 - h11) * (1 - g); }; // a mesma conta de H() em world.js
 // quanto a calçada desce na guia rebaixada: a mesma conta de rebaixo() em piso.js
 const liso = (a, b, x) => { const t = x < a ? 0 : x > b ? 1 : (x - a) / (b - a); return t * t * (3 - 2 * t); }, desce = l => (x, z) => { let m = 0; for (const [rx, rz, tx, tz, nx, nz, hw] of l) { const X = x - rx, Z = z - rz, u = Math.abs(X * tx + Z * tz), v = X * nx + Z * nz; if (u < hw + .5 && v < 1.3 && v > -.6) m = Math.max(m, .115 * (1 - liso(hw, hw + .45, u)) * (1 - liso(.18, 1.3, v))); } return m; };
 const R255 = x => Math.round((x < 0 ? 0 : x > 1 ? 1 : x) * 255), UM = [[1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]];
-function monta(b, alturas, chao) {
+function monta(b, alturas, chao, longe) {
   const t = new DataView(b.buffer, b.byteOffset).getUint32(0, true), J = comum(JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + t)))), buf = b.slice(4 + t).buffer, H = chao && relevo(chao); let nv = 0, ni = 0;
   for (const o of J.obras) for (const g of o.malhas) { const k = (g.M || UM).length; nv += g.n * k; ni += g.t * k; }
-  let P = new Float32Array(nv * 3), Nn = new Int8Array(nv * 4), Cc = new Uint8Array(nv * 4), Uu = new Float32Array(nv * 2), Aa = new Float32Array(nv * 4), ix = new Uint32Array(ni), piso = []; let v = 0, f = 0;
+  let P = new Float32Array(nv * 3), Nn = new Int8Array(nv * 4), Cc = new Uint8Array(nv * 4), Uu = new Float32Array(nv * 2), Aa = new Float32Array(nv * 4), ix = new Uint32Array(ni), dono = new Uint16Array(nv), piso = []; let v = 0, f = 0;
   J.obras.forEach((o, io) => {
     const f0 = f;
     const [xl, zl] = o.a, L = Math.hypot(o.b[0] - xl, o.b[1] - zl), a = (o.b[0] - xl) / L, s = (o.b[1] - zl) / L, y0 = alturas[io];
     for (const g of o.malhas) {
       const n = g.n, n2 = n * 2, p = new Uint16Array(buf, g.p, n * 3), N = new Int8Array(buf, g.N, n * 3), c = new Uint8Array(buf, g.c, n * 3), u = new Int16Array(buf, g.u, n * 2), k = new Uint16Array(buf, g.k, n), ig = new (n < 65536 ? Uint16Array : Uint32Array)(buf, g.i, g.t), E = g.e.map(q => q / 65535);
       for (const M of g.M || UM) {
-        const i0 = v; for (let i = 0; i < n; i++, v++) {
+        const i0 = v; dono.fill(io, v, v + n); for (let i = 0; i < n; i++, v++) {
           const X = g.m[0] + p[i] * E[0], Y = g.m[1] + p[i + n] * E[1], Z = g.m[2] + p[i + n2] * E[2], x = M[0] * X + M[1] * Y + M[2] * Z + M[3], y = M[4] * X + M[5] * Y + M[6] * Z + M[7], z = M[8] * X + M[9] * Y + M[10] * Z + M[11], A = N[i] / 127, B = N[i + n] / 127, D = N[i + n2] / 127, nx = M[0] * A + M[1] * B + M[2] * D, ny = M[4] * A + M[5] * B + M[6] * D, nz = M[8] * A + M[9] * B + M[10] * D, wx = xl + a * x - s * z, wz = zl + s * x + a * z, v3 = v * 3, v4 = v * 4, T = g.T[k[i]];
           P[v3] = wx; P[v3 + 1] = y + (o.cola ? H(wx, wz) : y0); P[v3 + 2] = wz; Nn[v4] = Math.round((a * nx - s * nz) * 127); Nn[v4 + 1] = Math.round(ny * 127); Nn[v4 + 2] = Math.round((s * nx + a * nz) * 127);
           for (let q = 0; q < 3; q++) { const e = Math.fround(c[i + n * q] / 255 * (c[i + n * q] / 255)); Cc[v4 + q] = R255(e); } Cc[v4 + 3] = 255; Uu[v * 2] = u[i] / 256; Uu[v * 2 + 1] = u[i + n] / 256; Aa[v4] = T[0]; Aa[v4 + 1] = T[1]; Aa[v4 + 2] = T[2]; Aa[v4 + 3] = T[3];
@@ -31,7 +31,7 @@ function monta(b, alturas, chao) {
     }
     if (o.cola) piso.push([f0, f]);
   });
-  let m = { p: P, n: Nn, c: Cc, u: Uu, a: Aa, I: ix }; if (H && piso.length) m = dobra(m, piso, H, desce(chao.rampas || []), chao.rampas || []); ({ p: P, n: Nn, c: Cc, u: Uu, a: Aa, I: ix } = m);
+  let m = { p: P, n: Nn, c: Cc, u: Uu, a: Aa, I: ix }; panos(m, dono, J.obras); if (H && piso.length) m = dobra(m, piso, H, desce(chao.rampas || []), chao.rampas || []); if (H) { mede(m, H); if (!longe) m = peitoris(m, dono, H); } ({ p: P, n: Nn, c: Cc, u: Uu, a: Aa, I: ix } = m);
   const { I, q } = fatia(P, ix, null, i => raro(Math.floor(Aa[i * 4] + .5)), 1), [I2, B] = blocos(I, q, 1); return { p: P, n: Nn, c: Cc, ...aperta(Uu, Aa), I: I2, q, b: B, nt: I.length };
 }
 // Para a placa cada vértice vai com 28 bytes, não 44. Os quatro números do material se repetem muito: vão uma vez só em t, e a guarda o número da linha. A posição na textura já vem do

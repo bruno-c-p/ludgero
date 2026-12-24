@@ -9,43 +9,43 @@ Só vale o computador; o que é de celular ficou de fora.
 
 | Item | No jogo | Na Blood |
 |---|---|---|
-| Capa com a câmera em volta da Matriz | `menu.js`, `main.js` | Falta |
-| Carregamento com porcentagem e dicas | `menu.js` | Diferente: só uma linha de texto |
-| Entrada do menu para o jogo, com a tela clareando | `main.js` | Falta |
-| Pausa (Esc, P) | `main.js` | Falta |
-| Opções: qualidade, sensibilidade, inverter câmera | `index.html`, `main.js` | Falta |
-| Volumes separados: geral, veículos, ambiente, gente | `audio.js` | Falta |
-| Aba de controles e aba de créditos | `index.html` | Falta |
-| Aba "Com amigos" | `sala.js` | Diferente: caixa própria no canto |
-| Nome do jogo na janela | `index.html` | Diferente: nome antigo |
-| F entra e sai | `main.js` | Diferente: é E |
-| E cumprimenta quem está perto | `main.js` | Diferente: só quando não há carro perto |
-| L acende o farol | `main.js` | Diferente: é F |
-| Q, 1 e 2 trocam a arma | `main.js` | Diferente: só Q |
-| Alt anda devagar | `main.js` | Falta |
-| Clicar e arrastar gira a câmera sem prender o mouse | `main.js` | Falta |
-| Controle de videogame | `main.js`, `menu.js` | Falta |
-| Palavras digitadas: nome do veículo, CHUVA, SOL, NOITE, SANTO, ENCRENCA | `main.js` | Falta |
+| Capa com a câmera em volta da Matriz | `menu.js`, `main.js` | Igual |
+| Carregamento com porcentagem e dicas | `menu.js` | Igual |
+| Entrada do menu para o jogo, com a tela clareando | `main.js` | Igual |
+| Pausa (Esc, P) | `main.js` | Igual |
+| Opções: qualidade, sensibilidade, inverter câmera | `index.html`, `main.js` | Igual |
+| Volumes separados: geral, veículos, ambiente, gente | `audio.js` | Ver: escrito, falta comparar |
+| Aba de controles e aba de créditos | `index.html` | Igual |
+| Aba "Com amigos" | `sala.js` | Ver: escrito, falta comparar |
+| Nome do jogo na janela | `index.html` | Igual |
+| F entra e sai | `main.js` | Igual |
+| E cumprimenta quem está perto | `main.js` | Ver: escrito, falta comparar |
+| L acende o farol | `main.js` | Ver: escrito, falta comparar |
+| Q, 1 e 2 trocam a arma | `main.js` | Ver: escrito, falta comparar |
+| Alt anda devagar | `main.js` | Ver: escrito, falta comparar |
+| Clicar e arrastar gira a câmera sem prender o mouse | `main.js` | Ver: escrito, falta comparar |
+| Controle de videogame | `main.js`, `menu.js` | Ver: escrito, falta comparar |
+| Palavras digitadas: nome do veículo, CHUVA, SOL, NOITE, SANTO, ENCRENCA | `main.js` | Igual |
 
 ## Tela do jogo
 
 | Item | No jogo | Na Blood |
 |---|---|---|
-| Velocímetro com arco de giro, marcha e estrago | `ui.js` | Diferente: só o número |
-| Barra de vida, "Procurado", balas | `ui.js` | Diferente: outro desenho |
-| Borda vermelha e azul no mapa pequeno com a polícia | `ui.js` | Falta |
-| Rua e bairro na parte de baixo | `ui.js` | Diferente: outro lugar e letra |
+| Velocímetro com arco de giro, marcha e estrago | `ui.js` | Igual |
+| Barra de vida, "Procurado", balas | `ui.js` | Ver: escrito, falta comparar |
+| Borda vermelha e azul no mapa pequeno com a polícia | `ui.js` | Igual |
+| Rua e bairro na parte de baixo | `ui.js` | Igual |
 | Mapa pequeno | `ui.js` | Igual |
-| Mapa grande com destino e caminho | `ui.js` | Ver |
-| Enter no mapa leva ao lugar marcado | `ui.js` | Falta |
+| Mapa grande com destino e caminho | `ui.js` | Igual |
+| Enter no mapa leva ao lugar marcado | `ui.js` | Igual |
 | Marcas dos veículos fixos e dos lugares no mapa | `mundo.js` | Falta |
-| "SE LASCOU" e "PRESO" | `main.js` | Diferente: outro desenho |
-| Nome do veículo ao entrar e dica do grau | `main.js` | Falta |
-| Recado de recorde de grau | `grau.js` | Falta |
-| "F: entrar" e "pegar carona com" | `ui.js` | Diferente: linha de teclas sempre à vista |
+| "SE LASCOU" e "PRESO" | `main.js` | Ver: escrito, falta comparar |
+| Nome do veículo ao entrar e dica do grau | `main.js` | Igual |
+| Recado de recorde de grau | `grau.js` | Ver: escrito, falta comparar |
+| "F: entrar" e "pegar carona com" | `ui.js` | Igual |
 | Legenda do que as pessoas dizem | `falas.js` | Falta |
-| Mira | `ui.js` | Diferente: outro desenho |
-| Tela do drone | `drone.js` | Diferente: outro desenho |
+| Mira | `ui.js` | Ver: escrito, falta comparar |
+| Tela do drone | `drone.js` | Ver: escrito, falta comparar |
 
 ## Quem joga
 
@@ -53,10 +53,10 @@ Só vale o computador; o que é de celular ficou de fora.
 |---|---|---|
 | Andar, correr, pular, cair, levantar | `player.js`, `passo.js`, `queda.js` | Igual |
 | Movimento vivo por cima da captura | `ginga.js` | Ver |
-| Nadar, com respingo e pose própria | `player.js`, `golpe.js` | Falta |
-| Câmera a pé perto, longe e nos olhos | `main.js` | Falta: só uma distância |
-| Câmera no carro perto, longe, capô e dentro | `main.js` | Diferente: só atrás e dentro |
-| Câmera que treme na batida e abre com a velocidade | `main.js` | Falta o tremor; a abertura é para ver |
+| Nadar, com respingo e pose própria | `player.js`, `golpe.js` | Diferente: boia e nada, sem pose nem respingo |
+| Câmera a pé perto, longe e nos olhos | `main.js` | Igual |
+| Câmera no carro perto, longe, capô e dentro | `main.js` | Ver: escrito, falta comparar |
+| Câmera que treme na batida e abre com a velocidade | `main.js` | Ver: escrito, falta comparar |
 | Subir na moto e descer dela com calma | `montaria.js` | Falta: aparece montado |
 | Andar na caçamba e em cima do carro | `cacamba.js` | Falta |
 | Soco e pistola | `player.js` | Ver |
@@ -74,7 +74,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Água no vidro e limpador | `cabine.js` | Falta a água |
 | Terço balançando | `cabine.js` | Falta |
 | Fumaça do motor, fogo e explosão | `veh.js` | Diferente: a fumaça preta ainda não foi vista em foto |
-| Veículos fixos pela cidade, que voltam quando somem | `mundo.js` | Falta: só o Fusca e poucos outros |
+| Veículos fixos pela cidade, que voltam quando somem | `mundo.js` | Diferente: os 15 existem, mas não voltam quando somem |
 | Carros nos pátios e garagens | `patios.js` | Igual |
 | Rastro de velocidade e marcas de pneu | `efeitos.js`, `fx.js` | Igual |
 

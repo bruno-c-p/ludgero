@@ -21,7 +21,7 @@ function monta(d) {
 
 // onde() devolve { x, z, yaw, amigos: [[x, z, número]] }; marca(x, z) pede o caminho e marca() desiste; solta() larga as teclas que estavam apertadas
 export function ligaMapa({ onde, marca, solta }) {
-  const c = $('mapa'), g = c.getContext('2d'), dedos = new Map(); let M = null, aberto = false, cx = 0, cz = 0, k = .9, alvo = null, rota = [], andou = 0, abertura = 0;
+  const c = $('map'), g = c.getContext('2d'), dedos = new Map(); let M = null, aberto = false, cx = 0, cz = 0, k = .9, alvo = null, rota = [], andou = 0, abertura = 0;
   function desenha() {
     if (!aberto) return; const r = Math.min(2, devicePixelRatio), w = innerWidth, h = innerHeight; if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }
     g.setTransform(r, 0, 0, r, 0, 0); g.fillStyle = '#10151c'; g.fillRect(0, 0, w, h); const X = x => (x - cx) * k + w / 2, Z = z => (z - cz) * k + h / 2; if (!M) return;
@@ -36,7 +36,7 @@ export function ligaMapa({ onde, marca, solta }) {
   }
   const gira = () => { if (!aberto) return; desenha(); setTimeout(() => requestAnimationFrame(gira), 120); };
   async function abre(v = !aberto) {
-    if (v === aberto) return; aberto = v; document.body.classList.toggle('mapa', v); if (!v) return; solta(); document.exitPointerLock?.(); const p = onde(); cx = p.x; cz = p.z; abertura = performance.now(); gira();
+    if (v === aberto) return; aberto = v; document.body.classList.toggle('mapa', v); $('map').style.display = $('maph').style.display = v ? 'block' : 'none'; if (!v) return; solta(); const p = onde(); cx = p.x; cz = p.z; abertura = performance.now(); gira();
     if (!M) try { M = monta(await (await fetch('../data/world.json')).json()); } catch (x) { console.warn('sem mapa', x); }
   }
   const zoom = (f, x, y) => { const n = Math.max(.07, Math.min(4, k * f)), a = x - innerWidth / 2, b = y - innerHeight / 2; cx += a / k - a / n; cz += b / k - b / n; k = n; desenha(); };
@@ -44,7 +44,7 @@ export function ligaMapa({ onde, marca, solta }) {
   c.addEventListener('pointerdown', v => { c.setPointerCapture(v.pointerId); if (!dedos.size) andou = 0; else andou = 99; dedos.set(v.pointerId, [v.clientX, v.clientY]); });
   c.addEventListener('pointermove', v => { const d = dedos.get(v.pointerId); if (!d) return; const x = v.clientX - d[0], y = v.clientY - d[1], o = [...dedos].find(([i]) => i !== v.pointerId)?.[1]; andou += Math.hypot(x, y); if (o) { const a = Math.hypot(d[0] - o[0], d[1] - o[1]), b = Math.hypot(v.clientX - o[0], v.clientY - o[1]); if (a > 10) zoom(b / a, (v.clientX + o[0]) / 2, (v.clientY + o[1]) / 2); } else { cx -= x / k; cz -= y / k; } d[0] = v.clientX; d[1] = v.clientY; desenha(); });
   c.addEventListener('pointerup', v => { if (dedos.delete(v.pointerId) && !dedos.size && andou < 8 && performance.now() - abertura > 250) { const x = (v.clientX - innerWidth / 2) / k + cx, z = (v.clientY - innerHeight / 2) / k + cz; if (alvo && Math.hypot(alvo[0] - x, alvo[1] - z) * k < 16) { alvo = null; rota = []; marca(); } else { alvo = [x, z]; marca(x, z); } desenha(); } }); c.addEventListener('pointercancel', v => dedos.delete(v.pointerId));
-  addEventListener('keydown', v => { if (v.repeat || v.metaKey || v.ctrlKey || v.target.matches?.('input')) return; if (v.code === 'KeyM') abre(); if (v.code === 'Escape') abre(false); }); for (const i of ['mb', 'mx']) $(i).addEventListener('click', () => { abre(); $(i).blur(); }); addEventListener('resize', desenha);
+  $('mm').addEventListener('click', () => abre()); addEventListener('resize', desenha);
   // o caminho novo chega a cada segundo e pouco; vazio quer dizer que se chegou
-  return { rota(d) { rota = Array.from(d); if (!d.length) alvo = null; }, abre, aberto: () => aberto };
+  return { rota(d) { rota = Array.from(d); if (!d.length) alvo = null; }, abre, aberto: () => aberto, marcado: () => !!alvo };
 }

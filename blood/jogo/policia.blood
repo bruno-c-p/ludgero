@@ -36,7 +36,7 @@ pub fn Policia.nova() -> Policia {
 
 pub fn Jogo.avisa(mut j: Jogo, t: str) {
     j.pol.aviso = t.clone()
-    j.pol.aviso_t = 3.0
+    j.pol.aviso_t = 3.4
 }
 
 /// Algo errado aconteceu. Vale mais se um policial está perto e menos se ninguém viu. `menos`: número de quem apanhou.
@@ -57,7 +57,7 @@ pub fn Jogo.crime(mut j: Jogo, h: f32, menos: u32, num_pm: bool) {
 }
 
 pub fn Jogo.machuca(mut j: Jogo, d: f32) {
-    if j.pol.fim > 0.0 || d <= 0.0 { return }
+    if j.pol.fim > 0.0 || d <= 0.0 || j.estado != 1 { return }
     j.pol.vida -= d
     j.pol.paz = 0.0
     j.pol.dor = 1.0

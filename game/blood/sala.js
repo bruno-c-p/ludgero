@@ -1,20 +1,24 @@
 // Jogar com amigos: abre a conexão com o servidor de salas do jogo (servidor/src/sala.js), repassa os recados ao WebAssembly e cuida do
 // painel, do link e dos nomes em cima da cabeça. Quem anda, quem dirige o quê e o que cada recado quer dizer é com blood/jogo/rede.blood.
 // As salas daqui levam "blood-" na frente: os carros e as pessoas da rua são contados de outro jeito que no jogo em JavaScript, e os dois não se entendem.
-const PROTO = 4, $ = i => document.getElementById(i), PESSOAS = [7, 8, 9, 10, 11, 12, 13, 14, 0, 1, 2, 3, 4, 5];
+const PROTO = 4, $ = i => document.getElementById(i), PESSOAS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 0, 1, 2, 3, 4, 5];
 const CORES = ['#ff5c8f', '#4fd18b', '#5cb8ff', '#ffc53d', '#c792ff', '#ff8a4c'], cor = i => CORES[(i - 1) % CORES.length];
 const NOMES = ['fusca', 'cuca', 'praca', 'matriz', 'ponte', 'sino', 'morro', 'polka', 'jeriva', 'ganso'];
 const codigo = s => { s = s.trim(); try { s = new URL(s).searchParams.get('sala') || s; } catch { /* não é link */ } s = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-'); return /^[a-z0-9-]{3,18}$/.test(s) ? s : ''; };
 const sorteia = () => { const n = crypto.getRandomValues(new Uint32Array(2)); return `${NOMES[n[0] % NOMES.length]}-${1000 + n[1] % 9000}`; };
-const guarda = (k, v) => { try { if (v === undefined) return localStorage.getItem('blood.' + k); localStorage.setItem('blood.' + k, v); } catch { return null; } };
 const link = s => { const u = new URL(location.href); u.hash = ''; if (s) u.searchParams.set('sala', s); else u.searchParams.delete('sala'); return u.href; };
 
-// recebe(bytes), entra(corpo), sai(), linha(ms): o que o WebAssembly escuta
-export async function ligaSala({ recebe, entra, sai, linha, lugar }) {
+// recebe(bytes), entra(corpo), sai(), linha(ms): o que o WebAssembly escuta; joga(), estado(), pronta e toast(): a capa e os recados do jogo
+export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga, estado, pronta, toast }) {
   let ws = null, on = false, sala = '', nome = '', av = 0, eu = 0, tenta = 0, foi = 0, lat = 0, mediu = false, novo = true, quer = false, volta = 0;
-  const gente = new Map(), aviso = t => { const d = document.createElement('div'); d.textContent = t; $('avisos').append(d); while ($('avisos').children.length > 5) $('avisos').firstChild.remove(); setTimeout(() => d.remove(), 8000); };
+  const gente = new Map(), aviso = t => { const d = document.createElement('div'); d.textContent = t; $('avisos').append(d); while ($('avisos').children.length > 5) $('avisos').firstChild.remove(); setTimeout(() => d.classList.add('vai'), 9000); setTimeout(() => d.remove(), 10000); };
   const poeNome = (i, n) => { tiraNome(i); const e = document.createElement('div'); e.className = 'amigo'; e.style.setProperty('--c', cor(i)); const b = document.createElement('b'); b.textContent = n; e.append(b); $('amigos').append(e); gente.set(i, { n, e, b }); }, tiraNome = i => { gente.get(i)?.e.remove(); gente.delete(i); };
-  const mostra = () => { $('sl').dataset.on = +on; $('slb').textContent = on ? `${gente.size + 1} de 6 na sala` : 'Com amigos'; $('sle').textContent = convite ? `Entrar na sala ${convite}` : 'Criar sala'; $('sll').value = on ? link(sala) : ''; $('slg').textContent = on ? [nome, ...[...gente.values()].map(g => g.n)].join(', ') : ''; };
+  const mostra = () => {
+    $('slf').hidden = on; $('sld').hidden = !on; $('slo').hidden = !!convite; $('slv').firstChild.textContent = convite ? `Entrar na sala ${convite}` : 'Criar sala';
+    const todos = [[nome, '#fff'], ...[...gente].map(([i, g]) => [g.n, cor(i)])]; $('gente').replaceChildren(...(on ? todos.map(([n, c]) => { const s = document.createElement('span'); s.style.setProperty('--c', c); s.textContent = [...n][0].toUpperCase(); s.title = n; return s; }) : []));
+    if (on) { $('slt').textContent = sala; $('sll').value = link(sala); $('slq').textContent = `${todos.length} de 6`; $('slg').replaceChildren(...todos.map(([n]) => Object.assign(document.createElement('span'), { textContent: n }))); }
+    $('social').classList.toggle('on', on); document.querySelector('.so-pausa').textContent = on ? 'A sala segue rolando' : 'Jogo pausado';
+  };
   const diz = t => { $('slm').textContent = t; };
   let convite = codigo(new URLSearchParams(location.search).get('sala') || '');
   const pinga = () => { if (ws?.readyState === 1) { foi = performance.now(); ws.send('.'); } };
@@ -33,25 +37,27 @@ export async function ligaSala({ recebe, entra, sai, linha, lugar }) {
       };
       w.onclose = () => {
         clearTimeout(lim); if (w !== ws) return; const caiu = on; limpa(); sai(); mostra(); erro(new Error(motivo || 'fora'));
-        if (motivo) { ws = null; quer = false; aviso(motivo === 'cheia' ? 'A sala encheu: cabem 6 pessoas.' : 'Saiu versão nova do jogo. Recarrega a página.'); } else if (quer && (caiu || tenta)) { if (caiu) aviso('Caiu a conexão com a sala. Tentando voltar'); if (++tenta > 8) { quer = false; ws = null; aviso('Não deu para voltar para a sala.'); return; } volta = setTimeout(() => quer && liga().then(() => aviso('Voltou para a sala'), () => { }), Math.min(15e3, 800 * 2 ** (tenta - 1))); }
+        if (motivo) { ws = null; quer = false; toast(motivo === 'versao' ? 'Saiu versão nova do jogo. Recarrega a página pra voltar pra sala.' : 'A sala encheu: cabem 6 pessoas. Tu ficou de fora, mas pode seguir jogando sozinho.', 8); } else if (quer && (caiu || tenta)) { if (caiu) toast('Caiu a conexão com a sala. Tentando voltar…', 5); if (++tenta > 8) { quer = false; ws = null; toast('Não deu pra voltar pra sala. Tu segue jogando sozinho.', 6); return; } volta = setTimeout(() => quer && liga().then(() => toast('Voltou pra sala.'), () => { }), Math.min(15e3, 800 * 2 ** (tenta - 1))); }
       };
     });
   }
   function larga() { quer = false; clearTimeout(volta); const w = ws; ws = null; w?.close(1000); limpa(); sai(); sala = ''; mostra(); }
-  async function vai(s) {
-    nome = $('sln').value.replace(/\s+/g, ' ').trim(); if (!nome) { diz('Escolhe um apelido primeiro.'); return $('sln').focus(); } if (!s) { diz('Esse código não parece certo. Confere o link com quem te mandou.'); return $('slc').focus(); }
-    larga(); guarda('nome', nome); guarda('av', av); sala = s; novo = true; quer = true; diz('Entrando na sala'); entra(av);
-    try { await liga(); history.replaceState(null, '', link(s)); convite = s; mostra(); diz(gente.size ? '' : 'Sala criada. Copia o link e manda para a turma.'); if (gente.size) $('sl').open = false; } catch (e) { quer = false; diz({ cheia: 'Sala cheia: já tem 6 pessoas.', versao: 'Saiu versão nova do jogo. Recarrega a página.' }[e.message] || 'Não consegui entrar na sala. Tenta de novo daqui a pouco.'); }
+  let ocupado = false; async function vai(s) {
+    if (ocupado) return; nome = $('sln').value.replace(/\s+/g, ' ').trim(); if (!nome) { diz('Escolhe um apelido primeiro.'); return $('sln').focus(); } if (!s) { diz('Esse código não parece certo. Confere o link com quem te mandou.'); return $('slc').focus(); }
+    ocupado = true; guarda.set('nome', nome); if (estado() === 'load') { diz('Preparando a cidade. Tu entra na sala assim que ela ficar pronta.'); await pronta; } larga(); sala = s; novo = true; quer = true; diz('Entrando na sala…'); entra(av);
+    try { await liga(); history.replaceState(null, '', link(s)); convite = s; diz(''); mostra(); if (!gente.size && estado() === 'menu') { diz('Sala criada. Copia o link, manda pra turma e fecha aqui pra jogar.'); $('slk').focus(); } else { if (estado() !== 'play') joga(); if (gente.size) toast(`Tu entrou na sala ${s}.`); } }
+    catch (e) { quer = false; diz({ cheia: 'Sala cheia: já tem 6 pessoas, que é o máximo. Espera alguém sair e tenta de novo.', versao: 'Saiu versão nova do jogo. Recarrega a página e entra de novo.' }[e.message] || 'Não consegui entrar na sala. Tenta de novo daqui a pouco.'); }
+    ocupado = false;
   }
-  const R = { envia: s => { if (on && ws?.readyState === 1) ws.send(s); }, placas(d) { for (let k = 0; k + 4 < d.length; k += 5) { const g = gente.get(d[k]); if (!g) continue; const s = g.e.style, D = d[k + 3]; if (!d[k + 4]) { s.display = 'none'; continue; } s.display = 'block'; s.transform = `translate(-50%,-100%) translate(${d[k + 1] * innerWidth}px,${d[k + 2] * innerHeight}px) scale(${Math.max(.68, Math.min(1, 1.1 - D / 220))})`; const t = D > 40 ? `${g.n} · ${Math.round(D)} m` : g.n; if (g.b.textContent !== t) g.b.textContent = t; } } };
+  const R = { nome: i => gente.get(i)?.n, envia: s => { if (on && ws?.readyState === 1) ws.send(s); }, placas(d) { for (let k = 0; k + 4 < d.length; k += 5) { const g = gente.get(d[k]); if (!g) continue; const s = g.e.style, D = d[k + 3]; if (!d[k + 4]) { s.display = 'none'; continue; } s.display = 'flex'; s.transform = `translate(-50%,-100%) translate(${d[k + 1] * innerWidth}px,${d[k + 2] * innerHeight}px) scale(${Math.max(.68, Math.min(1, 1.1 - D / 220))})`; const t = D > 40 ? `${g.n} · ${Math.round(D)} m` : g.n; if (g.b.textContent !== t) g.b.textContent = t; } } };
   // só aparece onde existe servidor de salas
   try { const r = await fetch('../sala/', { cache: 'no-store' }); if (!r.ok || (await r.json()).gtasl !== 1) return R; } catch { return R; }
-  av = +(guarda('av') ?? PESSOAS[Math.random() * PESSOAS.length | 0]); if (!PESSOAS.includes(av)) av = PESSOAS[0];
-  PESSOAS.forEach((a, k) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', `Pessoa ${k + 1}`); b.setAttribute('aria-checked', a === av); b.style.backgroundPosition = `${a / 14 * 100}% 0`; b.onclick = () => { av = a; for (const q of $('slp').children) q.setAttribute('aria-checked', q === b); }; $('slp').append(b); });
-  $('sln').value = guarda('nome') || ''; $('sl').hidden = false; mostra(); if (convite) $('sl').open = true;
-  $('slf').onsubmit = v => { v.preventDefault(); vai(convite || sorteia()); }; $('slo').onclick = () => vai(codigo($('slc').value)); $('sls').onclick = () => { larga(); convite = ''; history.replaceState(null, '', link('')); diz('Tu saiu da sala.'); mostra(); };
-  $('slk').onclick = async () => { try { await navigator.clipboard.writeText($('sll').value); diz('Link copiado.'); } catch { $('sll').select(); diz('Aperta Ctrl+C para copiar.'); } };
-  // digitar no painel não pode andar nem atirar; fechado, o teclado volta para o jogo
-  for (const t of ['keydown', 'keyup']) $('sl').addEventListener(t, v => { if (v.target.matches('input') || v.code === 'Space' || v.code === 'Enter') v.stopPropagation(); }); $('sl').addEventListener('toggle', () => $('sl').open ? document.exitPointerLock?.() : document.activeElement?.blur());
-  setInterval(pinga, 25e3); document.addEventListener('visibilitychange', () => document.hidden && R.envia('{"t":"fora"}')); return R;
+  av = guarda.get('av', 6); if (!PESSOAS.includes(av)) av = 6; $('amg').hidden = false; $('sln').value = guarda.get('nome', '');
+  const marca = () => { for (const b of $('slp').children) { b.classList.toggle('on', b.a === av); b.setAttribute('aria-checked', b.a === av); } };
+  PESSOAS.forEach((a, k) => { const b = document.createElement('button'); b.type = 'button'; b.a = a; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', `Pessoa ${k + 1}`); b.style.backgroundPosition = `${a / 14 * 100}% 0`; b.onclick = () => { av = a; guarda.set('av', a); marca(); }; $('slp').append(b); }); marca();
+  $('slf').onsubmit = v => { v.preventDefault(); vai(convite || sorteia()); }; $('sle').onclick = () => vai(codigo($('slc').value)); $('slc').addEventListener('keydown', v => { if (v.key === 'Enter') { v.preventDefault(); $('sle').click(); } });
+  $('slk').onclick = async () => { const s = $('slk').firstChild; try { await navigator.clipboard.writeText($('sll').value); s.textContent = 'Copiado!'; } catch { $('sll').select(); s.textContent = 'Aperta Ctrl+C'; } setTimeout(() => s.textContent = 'Copiar link', 1800); };
+  $('sls').onclick = () => { larga(); convite = ''; history.replaceState(null, '', link('')); diz('Tu saiu da sala.'); mostra(); };
+  for (const i of ['sln', 'slc', 'sll']) for (const n of ['keydown', 'keyup']) $(i).addEventListener(n, v => { if (v.code !== 'Escape') v.stopPropagation(); }); // digitar "p" não pode despausar
+  setInterval(pinga, 25e3); document.addEventListener('visibilitychange', () => document.hidden && R.envia('{"t":"fora"}')); mostra(); if (convite) $('amg').click(); return R;
 }

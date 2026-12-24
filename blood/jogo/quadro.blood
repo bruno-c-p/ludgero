@@ -78,7 +78,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     let x = j.cam[0]
     let y = j.cam[1]
     let z = j.cam[2]
-    let perto: f32 = if j.la_dentro() { 0.07 } else { 0.2 }
+    let perto: f32 = if j.la_dentro() { 0.07 } else { 0.15 }
     let longe: f32 = 12000.0
     let dr = r[0] * x + r[1] * y + r[2] * z
     let du = u[0] * x + u[1] * y + u[2] * z
@@ -340,7 +340,7 @@ priv fn povo(mut j: Jogo, faixa: u64) needs { placa.Gl } {
         let nivel: u64 = if faixa == 3 { l.nivel } else { 2 }
         j.tri(j.gente.av[l.av].n[nivel], j.gente.av[l.av].ini[nivel], l.n)
     }
-    if faixa == 3 || j.em() == .None || j.montado() {
+    if !j.some_eu && (faixa == 3 || j.em() == .None || j.montado()) {
         placa.Gl.u4f(p.uj, if j.av == 6 { 1.0 } else { 0.0 }, if faixa == 3 && j.la_dentro() { 1.0 } else { 0.0 }, 0.0, 0.0)
         copias_em(j.buf_gente, 0)
         let nivel: u64 = if faixa == 3 { 0 } else { 1 }
@@ -865,7 +865,7 @@ priv fn miudezas(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, vidro: bool) needs 
         let f: f32 = if d.acesa() { 9.0 } else { 1.6 }
         miudo(mut j, "drone_luz", base, [f, f, f])
     }
-    if j.em() == .None {
+    if j.em() == .None && !j.some_eu {
         if d.est == .Voando || (d.est == .Subindo && d.t > 0.5) {
             // o controle fica entre as duas mãos
             let a = j.gente.osso(j.av, 0, 10)
@@ -877,7 +877,7 @@ priv fn miudezas(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, vidro: bool) needs 
             miudo(mut j, "arma", m, um)
         }
     }
-    if j.em() == .None { adereco(mut j, lugar(j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 0.0), j.av, 0, 0.0) }
+    if j.em() == .None && !j.some_eu { adereco(mut j, lugar(j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 0.0), j.av, 0, 0.0) }
     for i in 0..j.povo.l.len() {
         let p = j.povo.l[i]
         if p.visto { adereco(mut j, vezes(lugar(p.x, p.y, p.z, p.yaw, 0.0, 0.0), escala(p.s)), p.corpo.av, p.lin, p.dist) }

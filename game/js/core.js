@@ -120,6 +120,7 @@ function nitido(f) {
     if (m[1] === 'textureGrad') { if (a.length !== 4) continue; o += f.slice(i, a[2]) + '(' + f.slice(a[2], a[3] - 1) + ')*uLs,(' + f.slice(a[3], fim) + ')*uLs'; } else if (a.length === 2) o += f.slice(i, fim) + ',uLb'; else o += f.slice(i, a[2]) + 'uLb+(' + f.slice(a[2], fim) + ')'; i = fim; }
   return o + f.slice(i);
 }
+export const SORTEIO = 'fract(52.9829189*fract(dot(gl_FragCoord.xy+uSor*5.588238,vec2(.06711056,.00583715))))'; // muda de ponto para ponto e de quadro para quadro; a primeira passada das folhas (veg_luz.js) usa o mesmo
 // Só quem tem vidro, lataria polida ou água carrega no programa o reflexo do que está na tela (ESP, em efeitos.js): são 16 passos de raio que pesam no material inteiro, mesmo onde ele é fosco
 const POLIDO = /^(bld|rio|agua|igrvitral|vidroLoja|fusca[PVL]i?|carro[PL])$/;
 let kid = 0; export const luz = { leve: false, junta: false }; // na qualidade Leve o poste vem do mapa pronto e o farol só clareia, sem brilho (noite.js troca)
@@ -168,10 +169,10 @@ float bk_=max(-dot(wN_.xz,uSun.xz),0.); reflectedLight.indirectDiffuse+=BRDF_Lam
 ` + (o.fl || ''))
       .replace('#include <opaque_fragment>', (o.fo || '') + `#include <opaque_fragment>
 #ifdef ALPHA_TO_COVERAGE
-if(uSor>.5){ if(gl_FragColor.a<fract(52.9829189*fract(dot(gl_FragCoord.xy+uSor*5.588238,vec2(.06711056,.00583715))))) discard; gl_FragColor.a=1.; } // sem MSAA a beirada da folha é sorteada, e a junção dos quadros faz a média
+if(uSor>.5){ if(gl_FragColor.a<${SORTEIO}) discard; gl_FragColor.a=1.; } // sem MSAA a beirada da folha é sorteada, e a junção dos quadros faz a média
 #endif
 `+(luz.junta?`
-#ifdef OPAQUE
+#if defined(OPAQUE)&&!defined(FOLHA2)
 gl_FragColor.a=1.-clamp(sol_/max(dot(gl_FragColor.rgb,vec3(.3,.6,.1)),1e-4),0.,1.); // quanto da luz não é do sol: a sombra de contato (efeitos.js) lê daqui
 #endif
 `:'')+`gl_FragColor.rgb=atmos(gl_FragColor.rgb,vWP); uvec4 ruim_=floatBitsToUint(gl_FragColor)&0x7f800000u; // NaN e infinito pelos bits: a comparação comum o compilador do Windows joga fora, e um ponto inválido virava risco preto com halo branco

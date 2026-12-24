@@ -26,6 +26,8 @@ float nitida(float a){ return clamp((a-.5)/max(fwidth(a),.002)+.5,0.,1.); }
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 // cartão visto de lado vira um risco: perde as folhas aos poucos até sumir
 void placa(inout float a){ gPl=normalize(cross(dFdx(vWP),dFdy(vWP))); vec3 v=normalize(cameraPosition-vWP); float d=dot(gPl,v); if(d<0.) gPl=-gPl; a*=mix(.42,1.,smoothstep(.04,.34,abs(d))); }
+// folha verde e flor clara têm um teto de claridade, senão a pintada estoura no sol
+vec3 teto(vec3 c){ float e=max(c.r,c.b); return c*min(1.,mix(.62,.20,smoothstep(1.,1.25,c.g/max(e,.001)))/max(max(e,c.g),.001)); }
 // normal da folha: a foto do ramo inclina cada folhinha, e o conjunto é puxado para a normal da copa
 vec3 viraFolha(vec3 t,vec2 uv,vec3 n){ vec3 a=dFdx(vWP),b=dFdy(vWP); vec2 du=dFdx(uv),dv=dFdy(uv); vec3 T=a*dv.y-b*du.y,B=b*du.x-a*dv.x; float dt=du.x*dv.y-dv.x*du.y; T=normalize(T*sign(dt)+1e-9); B=normalize(B*sign(dt)+1e-9); t=t*2.-1.; return normalize((viewMatrix*vec4(normalize((T*t.x-B*t.y)*1.6+gPl*t.z),0.)).xyz*.9+n*.7); }
 // variação de cor por trecho da copa, sem recorte entre um cartão e outro

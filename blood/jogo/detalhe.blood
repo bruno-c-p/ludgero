@@ -38,18 +38,24 @@ pub struct LoteSolto { pub vao: u32, pub ini: u32, pub tris: u32, pub off: i32, 
 
 pub struct Detalhe {
     d: Vec<u8>, base: u64, j: Json
+    /// a linha da tabela da cidade de cada linha do arquivo
+    linhas: Vec<u32>
     pub blocos: Vec<Bloco3d>, tipos: Vec<Solta>
     pub fora: Vec<(f32, f32)>
     copias: Vec<f32>, pub lotes: Vec<LoteSolto>, pub buf: u32
 }
 
-pub fn Detalhe.novo() -> Detalhe needs { placa.Gl } { Detalhe { d: [], base: 0, j: Json { texto: [], nos: [] }, blocos: [], tipos: [], fora: [], copias: [], lotes: [], buf: placa.Gl.buffer() } }
+pub fn Detalhe.novo() -> Detalhe needs { placa.Gl } { Detalhe { d: [], base: 0, j: Json { texto: [], nos: [] }, linhas: [], blocos: [], tipos: [], fora: [], copias: [], lotes: [], buf: placa.Gl.buffer() } }
 
-pub fn Detalhe.le(mut t: Detalhe, move d: Vec<u8>) {
+pub fn Detalhe.le(mut t: Detalhe, mut tons: Tons, move d: Vec<u8>) {
     let n = u32le(d, 0).to_u64()
     t.base = 4 + n
     t.j = Json.le(d[4..4 + n])
     t.d = d
+    for q in t.j.itens(t.j.em(0, "linhas")) {
+        let v = t.j.nums(q)
+        t.linhas.push(tons.linha(v[0].to_u32(), v[1], v[2], v[3]))
+    }
     for q in t.j.itens(t.j.em(0, "fora")) { t.fora.push((t.j.f(t.j.item(q, 0)), t.j.f(t.j.item(q, 1)))) }
 }
 
@@ -59,7 +65,8 @@ priv fn Detalhe.trecho(t: Detalhe, q: u64) -> Trecho {
 
 priv fn Detalhe.abre(t: Detalhe, q: Trecho) -> Vec<u8> { try { abre(t.d[q.at..q.at + q.t])? } catch { _ => [] } }
 
-priv fn Detalhe.malha(t: Detalhe, q: Trecho) -> Malha {
+/// Nos blocos, os pontos de parede trazem a linha no lugar do tamanho.
+priv fn Detalhe.malha(t: Detalhe, q: Trecho, bloco: bool) -> Malha {
     let b = t.abre(q)
     let f = Malha.nova()
     if b.len() < (q.nv * 7 + q.ni) * 4 { return f }
@@ -68,13 +75,14 @@ priv fn Detalhe.malha(t: Detalhe, q: Trecho) -> Malha {
     for k in 0..q.nv {
         for c in 0..3u64 { f.v.push((u32le(b, (k * 7 + c) * 4).to_i32().to_f32() / 1024.0).to_bits()) }
         for c in 3..7u64 { f.v.push(u32le(b, (k * 7 + c) * 4)) }
+        if bloco && da_parede(u32le(b, (k * 7 + 3) * 4) >> 24) { f.v[k * 7 + 6] = t.linhas[f.v[k * 7 + 6].to_u64()] }
     }
     for k in 0..q.ni { f.i.push(u32le(b, (q.nv * 7 + k) * 4)) }
     f
 }
 
 priv fn Detalhe.forma(t: Detalhe, q: u64) -> Forma needs { placa.Gl } {
-    let f = t.malha(t.trecho(q))
+    let f = t.malha(t.trecho(q), false)
     let (vao, _, _) = sobe(f, .Tamanho)
     Forma { vao, n: f.i.len().to_u32(), ini: 0 }
 }
@@ -178,10 +186,10 @@ pub fn Detalhe.traz(mut t: Detalhe, x: f32, z: f32, n: u64) -> bool needs { plac
         }
         if qual == NAO { return false }
         let b = t.blocos[qual]
-        let f = t.malha(b.trecho)
-        b.peca.fim = f.ordena()
+        let f = t.malha(b.trecho, true)
+        b.peca.fatias = f.ordena()
         let (vao, vbo, ibo) = sobe(f, .Tamanho)
-        b.peca = Peca { fase: .Pronta, vao, vbo, ibo, fim: b.peca.fim, caixa: b.peca.caixa }
+        b.peca = Peca { fase: .Pronta, vao, vbo, ibo, fatias: b.peca.fatias, caixa: b.peca.caixa }
         t.blocos[qual] = b
     }
     true

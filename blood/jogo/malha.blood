@@ -1,5 +1,5 @@
 /// Malha pronta para a placa. Cada vértice ocupa 28 bytes: lugar (3 números), normal e tipo de material, cor e
-/// semente, textura em 1/256 de metro, largura e altura da peça em 1/64.
+/// semente, textura em 1/256 de metro, e por fim a linha da tabela da cidade (Tons) ou a largura e a altura da peça em 1/64.
 namespace jogo
 
 pub const PASSO: u64 = 7
@@ -26,6 +26,8 @@ pub struct Tinta {
     pub semente: u32 = 0
     pub larg: f32 = 1.0
     pub alt: f32 = 1.0
+    /// linha em Tons; com 0, o ponto leva largura e altura
+    pub linha: u32 = 0
 }
 
 /// Cor escrita como nas fichas do jogo, 0xRRGGBB.
@@ -39,7 +41,7 @@ pub fn Malha.ponto(mut m: Malha, x: f32, y: f32, z: f32, n: u32, t: Tinta, u: f3
     m.v.push(n | t.tipo << 24)
     m.v.push((t.cor & 0xFFFFFF) | (t.semente & 255) << 24)
     m.v.push(cabe16(u * 256.0) | cabe16(v * 256.0) << 16)
-    m.v.push(cabe16(t.larg * 64.0) | cabe16(t.alt * 64.0) << 16)
+    m.v.push(if t.linha != 0 { t.linha } else { cabe16(t.larg * 64.0) | cabe16(t.alt * 64.0) << 16 })
 }
 
 @inline
@@ -87,11 +89,23 @@ pub fn Malha.face(mut m: Malha, p: [f32], uv: [f32], t: Tinta, mx: f32, my: f32,
 pub const FAIXAS: u64 = 5
 const AREA: [f32; 5] = [0.6, 0.16, 0.05, 0.02, 0.0]
 
-/// Põe os triângulos do maior para o menor e diz onde cada faixa acaba.
-pub fn Malha.ordena(mut m: Malha) -> [u32; 5] {
+/// Os índices de uma malha: um trecho por programa (construção comum, vitrine e o resto) e, em cada um, onde acaba cada faixa de tamanho.
+@derive(Copy)
+pub struct Fatias { pub ini: [u32; 3], pub fim: [[u32; 5]; 3] }
+
+pub const COMUM: u64 = 0
+pub const VITRINE: u64 = 1
+pub const RESTO: u64 = 2
+
+pub fn Fatias.vazias() -> Fatias { Fatias { ini: [0u32; 3], fim: [[0u32; 5]; 3] } }
+
+pub fn Fatias.quantos(f: Fatias, g: u64, faixa: u64) -> u32 { f.fim[g][faixa] - f.ini[g] }
+
+/// Separa os triângulos por programa e, dentro de cada um, do maior para o menor.
+pub fn Malha.ordena(mut m: Malha) -> Fatias {
     let nt = m.i.len() / 3
     let faixa: Vec<u8> = Vec.with_capacity(nt)
-    let conta: [u32; 5] = [0u32; 5]
+    let conta: [u32; 15] = [0u32; 15]
     for t in 0..nt {
         let a = m.i[t * 3]
         let b = m.i[t * 3 + 1]
@@ -108,16 +122,19 @@ pub fn Malha.ordena(mut m: Malha) -> [u32; 5] {
         let s = (x * x + y * y + z * z) * 0.25
         let f: u64 = 0
         while f < 4 && s < AREA[f] * AREA[f] { f += 1 }
+        let tipo = m.v[a.to_u64() * PASSO + 3] >> 24
+        f += (if !da_parede(tipo) { RESTO } else if de_vitrine(tipo) { VITRINE } else { COMUM }) * 5
         faixa.push(f.to_u8())
         conta[f] += 1
     }
-    let em: [u32; 5] = [0u32; 5]
-    let fim: [u32; 5] = [0u32; 5]
+    let em: [u32; 15] = [0u32; 15]
+    let r = Fatias.vazias()
     let o: u32 = 0
-    for f in 0..5u64 {
+    for f in 0..15u64 {
+        if f % 5 == 0 { r.ini[f / 5] = o * 3 }
         em[f] = o
         o += conta[f]
-        fim[f] = o * 3
+        r.fim[f / 5][f % 5] = o * 3
     }
     let novo: Vec<u32> = Vec.filled(m.i.len(), 0)
     for t in 0..nt {
@@ -129,5 +146,5 @@ pub fn Malha.ordena(mut m: Malha) -> [u32; 5] {
         novo[d + 2] = m.i[t * 3 + 2]
     }
     m.i = novo
-    fim
+    r
 }

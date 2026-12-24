@@ -29,13 +29,15 @@ await nav.close(); S.close();
 const PECA = { 0: 12, 7: 12, 15: 12, 24: 12, 21: 13, 22: 22, 27: 23 }, FACHADA = [4, 12, 10, 27, 28, 24, 13, 28, 12, 12, 22, 23, 22, 24, 24, 4, 5], MOBI = [27, 22, 12, 24, 13, 51, 52, 53, 54, 58, 12, 44];
 const s8 = x => Math.max(-127, Math.min(127, Math.round(x * 127))) & 255, s16 = x => Math.max(-32767, Math.min(32767, Math.round(x))) & 65535, c8 = x => Math.round(Math.sqrt(Math.max(0, Math.min(1, x))) * 255);
 const ponto = (p, n, tipo, c, sem, u, v, w, h) => [p[0] * 1024, p[1] * 1024, p[2] * 1024].map(x => Math.round(x) >>> 0).concat((s8(n[0]) | s8(n[1]) << 8 | s8(n[2]) << 16 | tipo << 24) >>> 0, (c[0] | c[1] << 8 | c[2] << 16 | (sem & 255) << 24) >>> 0, (s16(u) | s16(v) << 16) >>> 0, (s16(w * 64) | s16(h * 64) << 16) >>> 0);
+// parede e vidro levam, no lugar do tamanho, a linha de uma lista com o tipo, o sorteio e o tamanho
+const linhas = [], ondeL = new Map(), linha = (...a) => { const v = a.map(x => Math.round(x * 1e4) / 1e4), k = v.join(); let i = ondeL.get(k); if (i === undefined) { ondeL.set(k, i = linhas.length); linhas.push(v); } return i; };
 function pontos(g) {
   const [t] = g.t.split(':'), L = []; if (!g.a.length) g.a = Array(g.p.length / 3 * 4).fill(0); if (!g.u.length) g.u = Array(g.p.length / 3 * 2).fill(0); const nc = t.startsWith('fachada') ? 4 : 3, nn = g.n.length === g.p.length ? 3 : 4; for (let i = 0; i < g.p.length / 3; i++) {
     const p = g.p.slice(i * 3, i * 3 + 3), n = g.n.slice(i * nn, i * nn + 3).map(x => nn === 4 ? x / 127 : x), a = g.a.slice(i * 4, i * 4 + 4), u = g.u[i * 2], v = g.u[i * 2 + 1]; let c = g.c.slice(i * nc, i * nc + 3), tipo = a[0], sem = Math.round(a[1] / .39), w = a[2], h = a[3];
     if (nc === 4) { const ao = Math.sqrt(.3 + .7 * g.c[i * 4 + 3] / 255); c = c.map(x => Math.round(x * ao)); tipo = FACHADA[a[3]] ?? 24; sem = 40; w = 1; h = 99; } else c = c.map(c8);
     if (t === 'peca') { tipo = g.t === 'peca' ? PECA[a[0]] ?? 12 : MOBI[a[0]]; w = 1; h = 99; if (tipo > 50 && tipo < 55) { L.push(ponto(p, n, tipo, c, 0, u * 16384, v * 16384, w, h)); continue; } }
-    if (t === 'loja') h = 99; if (t === 'vidro') { tipo = 57; sem = Math.round(a[0]); h = 99; }
-    L.push(ponto(p, n, tipo, c, sem, u * 256, v * 256, w, h)); } return L;
+    if (t === 'vidro') { tipo = 57; sem = Math.round(a[0]); h = 99; }
+    const q = ponto(p, n, tipo, c, sem, u * 256, v * 256, w, h); if (tipo < 40 && tipo !== 20 && !g.t.startsWith('peca:')) q[6] = linha(tipo, t === 'cidade' || t === 'loja' ? a[1] : 15.6, w, h); L.push(q); } return L;
 }
 // cada malha e cada lista vai compactada sozinha: o jogo abre só as que estão perto. at = onde começa, t = tamanho
 const arq = []; let em = 0, abertos = 0; const poe = (b, L) => { const z = aperta(b, L), r = { at: em, t: z.length }; arq.push(z); em += z.length; abertos += b.length; return r; };
@@ -52,6 +54,6 @@ const n3 = x => Math.round(x * 1000) / 1000, obj = {}; for (const [k, m] of o.ob
 // peças soltas: x, y, z, giro, tamanho e o canto de cada nome no atlas (coluna * 4096 + linha)
 const canto = (u, v) => Math.round(u * 2048) * 4096 + Math.round(v * 3072), lista = {}; for (const [t, x, y, z, s, c, iT, e] of o.lista) (lista[t] ||= []).push(x, y, z, Math.atan2(s, c), e, canto(iT[0], iT[1]), canto(iT[2], iT[3]));
 const P = Object.entries(lista).map(([nome, l]) => { return { nome, r: o.solido[nome][2], sombra: +!/tufo|boca|emenda|sacos/.test(nome), perto: pecas[nome][0] || pecas[nome][1], longe: pecas[nome][1] || pecas[nome][0], lista: poe(Buffer.from(Float32Array.from(l).buffer), [[0, l.length / 7, 7, 4]]), n: l.length / 7 }; });
-const cab = Buffer.from(JSON.stringify({ blocos, pecas: P, obj, solidos: o.solidos.map(s => [s.x, s.z, s.c ?? 1, s.s ?? 0, s.r ? 0 : s.hx, s.r ? 0 : s.hz, s.base, s.top, s.r || 0].map(n3)), fora: o.fora.map(q => q.map(n3)) })), H = Buffer.alloc(4); H.writeUInt32LE(cab.length);
+const cab = Buffer.from(JSON.stringify({ linhas, blocos, pecas: P, obj, solidos: o.solidos.map(s => [s.x, s.z, s.c ?? 1, s.s ?? 0, s.r ? 0 : s.hx, s.r ? 0 : s.hz, s.base, s.top, s.r || 0].map(n3)), fora: o.fora.map(q => q.map(n3)) })), H = Buffer.alloc(4); H.writeUInt32LE(cab.length);
 fs.writeFileSync(path.join(SAI, 'detalhe.bin'), Buffer.concat([H, cab, ...arq])); for (const k of [0, 1]) fs.writeFileSync(path.join(SAI, `placas${k}.webp`), Buffer.from(o['img' + k], 'base64'));
-console.log(blocos.length, 'blocos', JSON.stringify(blocos.reduce((s, b) => (s[b.k] = (s[b.k] || 0) + b.ni / 3, s), {})), 'triângulos', o.lista.length, 'peças', (em / 1e6).toFixed(2), 'MB', (abertos / 1e6).toFixed(1), 'MB aberto', cab.length, 'de índice');
+console.log(blocos.length, 'blocos', JSON.stringify(blocos.reduce((s, b) => (s[b.k] = (s[b.k] || 0) + b.ni / 3, s), {})), 'triângulos', o.lista.length, 'peças', (em / 1e6).toFixed(2), 'MB', (abertos / 1e6).toFixed(1), 'MB aberto', cab.length, 'de índice', linhas.length, 'linhas');

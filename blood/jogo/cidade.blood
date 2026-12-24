@@ -35,11 +35,11 @@ pub enum Fase { Fora, Pedida, Montando, Pronta }
 pub struct Peca {
     pub fase: Fase
     pub vao: u32, pub vbo: u32, pub ibo: u32
-    pub fim: [u32; 5]
+    pub fatias: Fatias
     pub caixa: Caixa
 }
 
-pub fn Peca.vazia() -> Peca { Peca { fase: .Fora, vao: 0, vbo: 0, ibo: 0, fim: [0u32; 5], caixa: Caixa.vazia() } }
+pub fn Peca.vazia() -> Peca { Peca { fase: .Fora, vao: 0, vbo: 0, ibo: 0, fatias: Fatias.vazias(), caixa: Caixa.vazia() } }
 
 pub struct Quadra {
     pub nome: str
@@ -133,7 +133,7 @@ pub struct Cidade { pub quadras: Vec<Quadra>, pub paredes: Paredes, pub fundo: M
 pub fn Cidade.nova() -> Cidade { Cidade { quadras: [], paredes: Paredes.novas(), fundo: Malha.nova() } }
 
 /// Lê a lista das quadras: assenta cada obra no relevo, levanta as paredes e planta as árvores.
-pub fn Cidade.lista(mut c: Cidade, m: Mundo, j: Json) {
+pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, m: Mundo, j: Json) {
     for q in j.itens(0) {
         if j.tipo(q) != .Objeto { continue }
         let centro = j.em(q, "c")
@@ -148,7 +148,7 @@ pub fn Cidade.lista(mut c: Cidade, m: Mundo, j: Json) {
             let ob = assenta(m, j, o)
             quadra.obras.push(ob)
             solidos(mut c.paredes, m, j, o, ob)
-            if quadra.bairro { caixas(mut c.fundo, j, o, ob, io) }
+            if quadra.bairro { caixas(mut c.fundo, mut tons, j, o, ob, io) }
             io += 1
         }
         quadra.fundo_fim = c.fundo.i.len().to_u32()
@@ -198,7 +198,7 @@ priv fn solidos(mut p: Paredes, m: Mundo, j: Json, o: u64, ob: Obra) {
 }
 
 /// De muito longe cada casa é uma caixa com telhado.
-priv fn caixas(mut f: Malha, j: Json, o: u64, ob: Obra, io: u32) {
+priv fn caixas(mut f: Malha, mut tons: Tons, j: Json, o: u64, ob: Obra, io: u32) {
     let lista = j.em(o, "solidos")
     for q in j.itens(j.em(o, "fundo")) {
         let v = j.nums(q)
@@ -212,12 +212,13 @@ priv fn caixas(mut f: Malha, j: Json, o: u64, ob: Obra, io: u32) {
         let h = s[5]
         let topo = v[2]
         let k = Lugar { ob, mx: (x0 + x1) / 2.0, my: h / 2.0, mz: (z0 + z1) / 2.0 }
-        let t = Tinta { tipo: 4, cor: hexa(v[1].to_u32()), semente: io * 7 + v[0].to_u32(), larg: x1 - x0, alt: h }
+        let so = ((io * 7 + v[0].to_u32()) % 88).to_f32()
+        let t = Tinta { tipo: 4, cor: hexa(v[1].to_u32()), linha: tons.linha(4, so, x1 - x0, h) }
         k.face(mut f, [x0, -1.0, z0, x1, -1.0, z0, x1, h, z0, x0, h, z0], t)
         k.face(mut f, [x1, -1.0, z0, x1, -1.0, z1, x1, h, z1, x1, h, z0], t)
         k.face(mut f, [x1, -1.0, z1, x0, -1.0, z1, x0, h, z1, x1, h, z1], t)
         k.face(mut f, [x0, -1.0, z1, x0, -1.0, z0, x0, h, z0, x0, h, z1], t)
-        let te = Tinta { tipo: v[4].to_u32(), cor: hexa(v[3].to_u32()), ..t }
+        let te = Tinta { tipo: v[4].to_u32(), cor: hexa(v[3].to_u32()), linha: tons.linha(v[4].to_u32(), so, 1.0, 99.0) }
         if topo - h < 0.5 {
             k.face(mut f, [x0, topo, z0, x1, topo, z0, x1, topo, z1, x0, topo, z1], te)
             continue
@@ -273,7 +274,7 @@ pub fn Obrando.comeca(quadra: u64, longe: bool, move dados: Vec<u8>) -> Obrando 
 }
 
 /// Monta a próxima obra; falso quando acabou.
-pub fn Obrando.anda(mut b: Obrando, m: Mundo, obras: [Obra]) -> bool {
+pub fn Obrando.anda(mut b: Obrando, mut tons: Tons, m: Mundo, obras: [Obra]) -> bool {
     let lista = b.j.em(0, "obras")
     if b.obra >= b.j.conta(lista) || b.obra >= obras.len() { return false }
     let o = b.j.item(lista, b.obra)
@@ -285,16 +286,16 @@ pub fn Obrando.anda(mut b: Obrando, m: Mundo, obras: [Obra]) -> bool {
         let base = if de == NAO { g } else { b.j.item(comum, b.j.num(de).to_u64()) }
         let ms = b.j.itens(b.j.em(g, "M"))
         if ms.len() == 0 {
-            poe(mut b.malha, b.dados.view_of()[b.ini..], b.j, base, [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0], ob, m)
+            poe(mut b.malha, mut tons, b.dados.view_of()[b.ini..], b.j, base, [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0], ob, m)
         }
         for i in ms {
             let v = b.j.nums(i)
-            if v.len() > 5 { poe(mut b.malha, b.dados.view_of()[b.ini..], b.j, base, v, ob, m) } else {
+            if v.len() > 5 { poe(mut b.malha, mut tons, b.dados.view_of()[b.ini..], b.j, base, v, ob, m) } else {
                 let k = if v.len() > 3 { v[3].to_u64() & 3 } else { 0 }
                 let l = if v.len() > 4 { v[4] } else { 1.0f32 }
                 let c: f32 = if k == 0 { 1.0 } else if k == 2 { -1.0 } else { 0.0 }
                 let s: f32 = if k == 1 { 1.0 } else if k == 3 { -1.0 } else { 0.0 }
-                poe(mut b.malha, b.dados.view_of()[b.ini..], b.j, base, [c * l, 0.0, s, v[0], 0.0, 1.0, 0.0, v[1], 0.0f32 - s * l, 0.0, c, v[2]], ob, m)
+                poe(mut b.malha, mut tons, b.dados.view_of()[b.ini..], b.j, base, [c * l, 0.0, s, v[0], 0.0, 1.0, 0.0, v[1], 0.0f32 - s * l, 0.0, c, v[2]], ob, m)
             }
         }
     }
@@ -303,7 +304,7 @@ pub fn Obrando.anda(mut b: Obrando, m: Mundo, obras: [Obra]) -> bool {
     true
 }
 
-priv fn poe(mut f: Malha, d: [u8], j: Json, g: u64, t: [f32], ob: Obra, m: Mundo) {
+priv fn poe(mut f: Malha, mut tons: Tons, d: [u8], j: Json, g: u64, t: [f32], ob: Obra, m: Mundo) {
     let n = j.num(j.em(g, "n")).to_u64()
     let nt = j.num(j.em(g, "t")).to_u64()
     let o = j.nums(j.em(g, "m"))
@@ -318,7 +319,8 @@ priv fn poe(mut f: Malha, d: [u8], j: Json, g: u64, t: [f32], ob: Obra, m: Mundo
     let tintas: Vec<Tinta> = []
     for q in j.itens(j.em(g, "T")) {
         let a = j.nums(q)
-        tintas.push(Tinta { tipo: (a[0] + 0.5).to_u32(), cor: 0, semente: modulo(a[1]).to_u32(), larg: a[2], alt: a[3] })
+        let tipo = (a[0] + 0.5).to_u32()
+        tintas.push(Tinta { tipo, cor: 0, linha: tons.linha(tipo, a[1], a[2], a[3]) })
     }
     let v0 = f.conta()
     f.v.reserve(n * PASSO)

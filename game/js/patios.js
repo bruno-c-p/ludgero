@@ -50,3 +50,5 @@ export const nPatio = toque ? [.25, .3, .3] : [.4, .7, 1], MODELOS = toque ? 4 :
 export const patios = () => PATIOS.flatMap(([, L, tipo], p) => L.map(([x, z, yaw], i) => ({ x, z, yaw, tipo, p, i, k: `pt${p}_${i}`, n: i * .618 % 1 })));
 // vizinhos saem diferentes; t = tentativa, para quando o sorteado não cabe na vaga
 export function modelo(v, t = 0) { if (v.tipo) return v.tipo; const L = elenco().carros, m = Math.min(MODELOS, L.length); return L[(v.i * 3 + v.p + t) % m].k; }
+// quantos carros nascem por vez, umas quatro vezes por segundo. Longe são mais: a 90 km/h só há três segundos entre entrar no alcance (200 m) e chegar a 120 m, de onde nada mais pode nascer à vista
+export const RITMO = { longe: 4, perto: 1 };

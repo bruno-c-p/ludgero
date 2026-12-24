@@ -38,7 +38,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Mapa pequeno | `ui.js` | Igual |
 | Mapa grande com destino e caminho | `ui.js` | Igual |
 | Enter no mapa leva ao lugar marcado | `ui.js` | Igual |
-| Marcas dos veículos fixos e dos lugares no mapa | `mundo.js` | Falta |
+| Marcas dos veículos fixos e dos lugares no mapa | `mundo.js` | Igual |
 | "SE LASCOU" e "PRESO" | `main.js` | Ver: escrito, falta comparar |
 | Nome do veículo ao entrar e dica do grau | `main.js` | Igual |
 | Recado de recorde de grau | `grau.js` | Ver: escrito, falta comparar |
@@ -55,7 +55,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Movimento vivo por cima da captura | `ginga.js` | Ver |
 | Nadar, com respingo e pose própria | `player.js`, `golpe.js` | Diferente: boia e nada, sem pose nem respingo |
 | Câmera a pé perto, longe e nos olhos | `main.js` | Igual |
-| Câmera no carro perto, longe, capô e dentro | `main.js` | Ver: escrito, falta comparar |
+| Câmera no carro perto, longe, capô e dentro | `main.js` | Igual; capô conferido no Gol e no Fusca |
 | Câmera que treme na batida e abre com a velocidade | `main.js` | Ver: escrito, falta comparar |
 | Subir na moto e descer dela com calma | `montaria.js` | Falta: aparece montado |
 | Andar na caçamba e em cima do carro | `cacamba.js` | Falta |
@@ -74,7 +74,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Água no vidro e limpador | `cabine.js` | Falta a água |
 | Terço balançando | `cabine.js` | Falta |
 | Fumaça do motor, fogo e explosão | `veh.js` | Diferente: a fumaça preta ainda não foi vista em foto |
-| Veículos fixos pela cidade, que voltam quando somem | `mundo.js` | Diferente: os 15 existem, mas não voltam quando somem |
+| Veículos fixos pela cidade, que voltam quando somem | `mundo.js` | Igual: ficam onde foram deixados e voltam novos ao lugar deles depois de destruídos |
 | Carros nos pátios e garagens | `patios.js` | Igual |
 | Rastro de velocidade e marcas de pneu | `efeitos.js`, `fx.js` | Igual |
 
@@ -88,8 +88,8 @@ Só vale o computador; o que é de celular ficou de fora.
 | Gente da praça: bancos, deque, academia, fotos | `vida_praca.js` | Ver: sem xícara, sacola nem aparelhos em uso |
 | Moradores de bicicleta | `ciclistas.js` | Ver |
 | Pombos | `pombos.js` | Igual |
-| Vacas nos pastos | `life.js`, `chars.js` | Falta |
-| Cone, lixeira, cesto e placa que voam na batida | `solto.js` | Falta |
+| Vacas nos pastos | `life.js`, `chars.js` | Igual, menos nas salas: cada um vê as suas |
+| Cone, lixeira, cesto e placa que voam na batida | `solto.js` | Igual |
 | Chuva que vem sozinha | `main.js` | Ver |
 | Salas com amigos | `rede.js` | Igual, menos vacas e recados da sala |
 

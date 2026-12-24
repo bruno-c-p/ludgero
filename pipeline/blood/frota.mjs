@@ -7,7 +7,7 @@ const BICI = { nome: 'Bicicleta', L: 1.7, w: .30, hx: .30, wb: 1.07, zf: .55, r:
 const TODOS = { ...FROTA, bici: { ficha: { ...BICI, cols: [0x2f6f8f, 0xa02820, 0x1c1d20, 0x3f7a4a, 0xc9c6bc] }, moto: 1 }, barra: { ficha: { ...BICI, cols: [0x24406e, 0x7a1a20, 0x202226, 0x5f6b3a] }, moto: 1 }, caixote: { ficha: { ...BICI, cols: [0xb86a1c, 0x1f5a5c, 0x8b8f94] }, moto: 1 } };
 const linhas = [], nomes = [], titulos = []; for (const [k, c] of Object.entries(TODOS)) {
   const S = c.ficha, J = { ...PADRAO, ...S.jeito }, hz = S.L / 2, wb = S.wb || 2.4, zf = S.zf ?? wb / 2, a = J.peso ? wb * (1 - J.peso) : S.cm ?? zf, ex = S.eixo || [S.hx * .82, S.hx * .82], m = J.marchas || [], t = J.torque || [.7, .92, 1, .96, .82], tb = J.turbo || { ganho: 0, atraso: 1 };
-  const F = { v: S.v, acc: S.acc, grip: S.grip || 1, hx: S.hx, hz, h: S.h, wb, zf, a, ef: ex[0], et: ex[1], r: S.r, massa: S.m, k2: ((2 * hz) ** 2 + (2 * S.hx) ** 2) / 12 * J.inercia, terra: S.terra || .62, rua: c.rua || 0, ganho: tb.ganho, atraso: tb.atraso, idade: S.idade ?? .3, relogio: S.relogio || 140 };
+  const F = { v: S.v, acc: S.acc, grip: S.grip || 1, hx: S.hx, hz, h: S.h, wb, zf, a, ef: ex[0], et: ex[1], r: S.r, massa: S.m, k2: ((2 * hz) ** 2 + (2 * S.hx) ** 2) / 12 * J.inercia, terra: S.terra || .62, rua: c.rua || 0, ganho: tb.ganho, atraso: tb.atraso, idade: S.idade ?? .3, relogio: S.relogio || 140, capo: S.gl ? S.gl[1] - .28 : 0 };
   for (const q of ['mola', 'amort', 'curso', 'mergulho', 'rola', 'treme', 'cg', 'freio', 'volante', 'frente', 'tras', 'solta', 'morro', 'alta', 'piso', 'vao', 'folga', 'cambio', 'resiste']) F[q] = J[q];
   // duas rodas: raio de trás, garfo, pose de quem dirige e jeito de empinar (campos explicados em game/js/frota/duas.js e game/js/grau.js)
   const D = S.garfo || { pv: [0, 0], rk: 0 }, P = S.pose || { punho: [0, 0, 0], pe: [0, 0, 0], senta: [0, 0], tronco: 0, chao: [0, 0] }, B = P.bb || [0, 0], W = { eq: .80, raspa: 1.10, sobe: 8, cai: 5, segura: 3.2, min: 1.5, ...(S.pedala ? { min: 1 } : {}), ...S.grau };
@@ -36,6 +36,8 @@ pub struct Ficha {
     pub moto: bool, pub marchas: [f32; 6], pub nm: u64, pub torque: [f32; 5], pub cores: [u32; 11], pub nc: u32, pub metal: u32
     /// quantos cabem; onde sentam os outros (como \`banco\`); na moto, quadril, pé e mão da garupa
     pub cabem: u32, pub caronas: [[f32; 9]; 3], pub senta2: [f32; 2], pub pe2: [f32; 3], pub mao2: [f32; 3]
+    /// na câmera do capô, quantos metros à frente do meio do carro ela fica
+    pub capo: f32
 }
 
 pub const VEICULOS: u64 = ${N}

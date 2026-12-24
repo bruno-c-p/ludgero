@@ -20,7 +20,8 @@ pub const T_BEIRA: u64 = 13
 pub const T_CAIDAS: u64 = 14
 pub const T_TAPETE: u64 = 15
 pub const T_POMBO: u64 = 16
-pub const T_PISO: u64 = 17
+pub const T_VACA: u64 = 17
+pub const T_PISO: u64 = 18
 const TURNOS: u64 = T_PISO + COUROS
 /// Quadros entre a troca de um programa e a do seguinte.
 const PAUSA: u64 = 2
@@ -52,6 +53,7 @@ priv fn fontes(k: u64) -> (Vec<str>, Vec<str>) {
         T_BEIRA => ([ESPALHA, VS_BEIRA], ["#define BEIRA\n#define LAMINA\n", LUZES, FOLHA, FS_CAPIM])
         T_CAIDAS => ([ESPALHA, VS_CAIDAS], [LUZES, FOLHA, FS_CAIDAS])
         T_POMBO => ([VS_POMBO], [LUZES, MATERIAIS, FS_POMBO])
+        T_VACA => ([VS_VACA], [LUZES, MATERIAIS, FS_VACA])
         T_TAPETE => ([ESPALHA, VS_TAPETE], [LUZES, FOLHA, FS_TAPETE])
         _ => {
             let c = couro(k - T_PISO)
@@ -84,6 +86,7 @@ priv fn Jogo.poe_programa(mut j: Jogo, k: u64, p: Prog) -> Prog {
         T_BEIRA => j.beira.poe_programa(0, p)
         T_CAIDAS => j.beira.poe_programa(1, p)
         T_POMBO => j.pombos.poe_programa(p)
+        T_VACA => j.vacas.poe_programa(p)
         T_TAPETE => j.beira.poe_programa(2, p)
         _ => j.piso.poe_programa(k - T_PISO, p)
     }

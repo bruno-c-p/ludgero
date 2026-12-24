@@ -1,5 +1,7 @@
 // O que aparece por cima da imagem: vida, estrelas, velocímetro, balas, recados e o quadro do drone. Os elementos, os números e os tempos são os de game/js/ui.js e
 // game/js/drone.js; aqui eles recebem o que o WebAssembly conta (a lista de painel() em blood/jogo/jogo.blood, na mesma ordem).
+import { selo, LETRA_FIXO } from './mapa.js?v=438e17e939e7';
+
 const $ = i => document.getElementById(i), corta = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const guarda = new Map(), muda = (e, k, v, f) => { let m = guarda.get(e); if (!m) guarda.set(e, m = {}); if (m[k] !== v) { m[k] = v; f(v); } };
 const letra = (e, t) => muda(e, 'texto', t, v => e.textContent = v), estilo = (e, p, v) => muda(e, p, v, v => e.style[p] = v), classe = (e, n, on) => muda(e, '.' + n, !!on, v => e.classList.toggle(n, v));
@@ -35,5 +37,11 @@ export function ligaPainel({ nomes }) {
     // metros de um grau que acabou
     8(t) { const m = +t.split('|')[0]; if (!(m > 25)) return; let o = {}; try { o = JSON.parse(localStorage.getItem('gtasl_opt')) || {}; } catch { /* sem armazenamento */ } const b = m > (o.grau || 0); if (b) try { localStorage.setItem('gtasl_opt', JSON.stringify({ q: 1, sens: 1, vol: 1, inv: 0, ...o, grau: Math.round(m) })); } catch { /* idem */ } toast(`Grau de ${Math.round(m)} metros${b ? '. Teu recorde!' : ''}`); },
   };
-  return { recebe, toast, big, diz: (i, t) => ditos[i]?.(t), esconde() { $('hud').className = ''; }, mostra() { $('hud').className = 'on'; } };
+  // no mapa pequeno, as marcas vão por cima do que a placa desenhou, no mesmo quadro de 375 por 250 do jogo
+  const mini = $('mini'), pincel = mini.getContext('2d'); let limpo = true;
+  function marcas([x, z, yaw, k, ...l]) {
+    if ($('hud').className !== 'on') return; const w = mini.width, h = mini.height, oy = h * .62, a = yaw + Math.PI, c = Math.cos(a), s = Math.sin(a); if (!limpo) { pincel.clearRect(0, 0, w, h); limpo = true; }
+    for (let i = 0; i < l.length; i += 3) { const X = (l[i] - x) * k, Z = (l[i + 1] - z) * k, u = X * c - Z * s + w / 2, q = X * s + Z * c + oy; if (u < 12 || q < 12 || u > w - 12 || q > h - 12) continue; selo(pincel, u, q, LETRA_FIXO[l[i + 2]], 6.9); limpo = false; }
+  }
+  return { recebe, marcas, toast, big, diz: (i, t) => ditos[i]?.(t), esconde() { $('hud').className = ''; }, mostra() { $('hud').className = 'on'; } };
 }

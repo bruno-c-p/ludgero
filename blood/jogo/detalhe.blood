@@ -38,7 +38,7 @@ struct Monte { x: f32, y: f32, z: f32, ini: u64, n: u64 }
 struct Forma { vao: u32, n: u32, ini: u32 }
 
 /// Um tipo de peça solta e onde está cada uma, em quadrados de 64 m.
-struct Solta { alcance: f32, sombra: bool, luz: bool, obj: u64, perto: Forma, longe: Forma, copias: Vec<f32>, montes: Vec<Monte> }
+struct Solta { leve: u64, alcance: f32, sombra: bool, luz: bool, obj: u64, perto: Forma, longe: Forma, copias: Vec<f32>, montes: Vec<Monte> }
 
 @derive(Copy)
 pub struct LoteSolto { pub vao: u32, pub ini: u32, pub tris: u32, pub off: i32, pub n: i32, pub sombra: bool, pub obj: u64, pub luz: bool }
@@ -117,7 +117,7 @@ pub fn Detalhe.finca(mut t: Detalhe, mut c: Cidade, mut b: Bosque, objetos: Mode
             let z = f32le(v, k * 28 + 8)
             for w in [x, f32le(v, k * 28 + 4), z, f32le(v, k * 28 + 16), f32le(v, k * 28 + 12), f32le(v, k * 28 + 20), f32le(v, k * 28 + 24), acaso((x * 9.0).to_i32(), (z * 9.0).to_i32())] { l.push(w) }
         }
-        let s = Solta { alcance: t.j.f(t.j.em(q, "r")), sombra: t.j.num(t.j.em(q, "sombra")) == 1.0, luz: false, obj: NAO, perto: t.forma(t.j.em(q, "perto")), longe: t.forma(t.j.em(q, "longe")), copias: [], montes: [] }
+        let s = Solta { leve: leve_de(t.j.str(t.j.em(q, "nome"))), alcance: t.j.f(t.j.em(q, "r")), sombra: t.j.num(t.j.em(q, "sombra")) == 1.0, luz: false, obj: NAO, perto: t.forma(t.j.em(q, "perto")), longe: t.forma(t.j.em(q, "longe")), copias: [], montes: [] }
         s.amontoa(l)
         t.tipos.push(s)
     }
@@ -146,7 +146,7 @@ pub fn Detalhe.finca(mut t: Detalhe, mut c: Cidade, mut b: Bosque, objetos: Mode
         let m = objetos.acha("${nome}_medio")
         let perto = Forma { vao: objetos.vao, n: p.n, ini: p.ini }
         let longe = if m == NAO { perto } else { Forma { vao: objetos.vao, n: objetos.partes[m].n, ini: objetos.partes[m].ini } }
-        let s = Solta { alcance: 260.0, sombra: true, luz, obj: 5, perto, longe, copias: [], montes: [] }
+        let s = Solta { leve: NAO, alcance: 260.0, sombra: true, luz, obj: 5, perto, longe, copias: [], montes: [] }
         s.amontoa(l)
         t.tipos.push(s)
     }

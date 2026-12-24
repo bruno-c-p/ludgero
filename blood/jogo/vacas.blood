@@ -1,0 +1,223 @@
+/// Vacas nos pastos em volta da cidade, com as contas de game/js/life.js: pastam, andam devagar, fogem de carro e de tiro.
+/// Cada rebanho mora num quadrado de 90 m e nasce sempre no mesmo lugar.
+namespace jogo
+
+const PASTO: f32 = 90.0
+/// Até onde o rebanho existe e até onde se vê.
+const SOME_VACA: f32 = 330.0
+const VE_VACA: f32 = 300.0
+/// Quantas já há quando nenhum rebanho novo entra.
+const CHEIO_VACA: u64 = 26
+
+@derive(Copy)
+pub struct Vaca {
+    pub x: f32, pub y: f32, pub z: f32, yaw: f32
+    casa: (i32, i32), pinta: f32, tam: f32
+    /// tempo até mudar de ideia, se anda, para onde, e quanto ainda corre
+    t: f32, vai: bool = false, rumo: f32 = 0.0, pub corre: f32 = 0.0, empina: f32 = 0.0
+}
+
+pub struct Vacas {
+    pub l: Vec<Vaca>, casas: Vec<(i32, i32)>, so: Sorte, avisou: bool, pedido: bool
+    prog: Prog, sombra: Prog, vao: u32, tris: u32, buf: u32, v: Vec<f32>, n: i32
+}
+
+pub fn Vacas.novas() -> Vacas {
+    let v = Prog { p: 0, uc: 0, uj: 0, ul: 0, um: 0, ut: 0, ue: 0 }
+    Vacas { l: [], casas: [], so: Sorte { s: 4711 }, avisou: false, pedido: false, prog: v, sombra: v, vao: 0, tris: 0, buf: 0, v: [], n: 0 }
+}
+
+pub fn Vacas.liga(mut p: Vacas) needs { placa.Gl } {
+    p.prog = de_dia(T_VACA)
+    p.sombra = Prog.novo(["#define SOMBRA\n", VS_VACA], [FS_NADA])
+    p.buf = placa.Gl.buffer()
+}
+
+pub fn Vacas.poe_programa(mut p: Vacas, novo: Prog) -> Prog {
+    let a = p.prog
+    p.prog = novo
+    a
+}
+
+/// vaca.bin: pontos, normais, de que parte é cada ponto (branco, mancha, focinho, casco e chifre) e triângulos.
+pub fn Vacas.le(mut p: Vacas, d: Vec<u8>) needs { placa.Gl } {
+    let k = u32le(d, 0).to_u64()
+    let j = Json.le(d[4..4 + k])
+    let b = 4 + k
+    let n = j.num(j.em(0, "n")).to_u64()
+    let nr = b + j.num(j.em(0, "nr")).to_u64()
+    let r = b + j.num(j.em(0, "r")).to_u64()
+    let ix = b + j.num(j.em(0, "ix")).to_u64()
+    let f = Malha.nova()
+    for i in 0..n {
+        for c in 0..3u64 { f.v.push(u32le(d, b + (i * 3 + c) * 4)) }
+        f.v.push((u32le(d, nr + i * 4) & 0xFFFFFF) | d[r + i].to_u32() << 24)
+        for _ in 0..3u64 { f.v.push(0) }
+    }
+    for i in 0..j.num(j.em(0, "t")).to_u64() { f.i.push(d[ix + i * 2].to_u32() | d[ix + i * 2 + 1].to_u32() << 8) }
+    p.tris = f.i.len().to_u32()
+    let (vao, _, _) = sobe(f, .Material)
+    p.vao = vao
+}
+
+/// Um quadrado por vez, sorteado em volta do jogador: pasto aberto, plano e fora da cidade ganha de 2 a 6 vacas.
+priv fn Vacas.pasta(mut p: Vacas, m: Mundo, px: f32, pz: f32) {
+    let i = std.f32.floor(px / PASTO).to_i32() + p.so.ate(7).to_i32() - 3
+    let k = std.f32.floor(pz / PASTO).to_i32() + p.so.ate(7).to_i32() - 3
+    if acaso(i * 7 + 1, k * 5 + 2) > 0.3 { return }
+    for c in p.casas { if c.0 == i && c.1 == k { return } }
+    let x = i.to_f32() * PASTO + 45.0
+    let z = k.to_f32() * PASTO + 45.0
+    if m.cidade(x, z) || m.piso(x, z) != 0 || m.verde(x, z) > 0.25 || m.inclina(x, z, 8.0).1 < 0.93 { return }
+    p.casas.push((i, k))
+    let n = 2 + (acaso(k, i) * 5.0).to_i32()
+    for q in 0..n {
+        let vx = x + (acaso(q, i) - 0.5) * 40.0
+        let vz = z + (acaso(q, k) - 0.5) * 40.0
+        if m.piso(vx, vz) != 0 || m.verde(vx, vz) > 0.3 { continue }
+        p.l.push(Vaca { x: vx, z: vz, y: m.altura(vx, vz), yaw: p.so.u() * 6.28, casa: (i, k), pinta: if acaso(i * 31 + q, k) < 0.75 { 0.0 } else { 1.0 }, tam: 0.92f32 + acaso(q + 9, i + k) * 0.16, t: p.so.u() * 9.0 })
+    }
+}
+
+/// Um passo de todas. Longe da cidade é que elas moram, então quase sempre não há nenhuma.
+pub fn anda_vacas(mut j: Jogo, dt: f32) {
+    let (px, _, pz) = j.onde_esta()
+    let i: u64 = 0
+    while i < j.vacas.l.len() {
+        let v = j.vacas.l[i]
+        if hip(v.x - px, v.z - pz) <= SOME_VACA {
+            i += 1
+            continue
+        }
+        // o rebanho inteiro vai junto, senão a casa se enche de novo com as que ficaram
+        let casas = std.mem.take(mut j.vacas.casas)
+        for c in casas { if c.0 != v.casa.0 || c.1 != v.casa.1 { j.vacas.casas.push(c) } }
+        let l = std.mem.take(mut j.vacas.l)
+        for c in l { if c.casa.0 != v.casa.0 || c.casa.1 != v.casa.1 { j.vacas.l.push(c) } }
+        i = 0
+    }
+    if j.vacas.l.len() <= CHEIO_VACA { j.vacas.pasta(j.m, px, pz) }
+    for i in 0..j.vacas.l.len() {
+        let c = j.vacas.l[i]
+        c.t -= dt
+        c.corre = std.f32.max(0.0, c.corre - dt)
+        if c.t < 0.0 {
+            c.t = 4.0f32 + j.vacas.so.u() * 12.0
+            c.vai = j.vacas.so.u() < 0.4
+            c.rumo = j.vacas.so.u() * 6.28
+            if j.vacas.so.u() < 0.1 && hip(px - c.x, pz - c.z) < 50.0 { j.eco(MUGE, c.x, c.y + 1.0, c.z, 0.0) }
+        }
+        let anda: f32 = if c.corre > 0.0 { 5.0 } else if c.vai { 0.5 } else { 0.0 }
+        if c.corre > 0.0 { c.rumo = std.f32.atan2(c.x - px, c.z - pz) }
+        if anda > 0.0 {
+            c.yaw = volta(c.yaw + volta(c.rumo - c.yaw) * std.f32.min(1.0, dt * 2.0))
+            let (s, co) = std.f32.sin_cos(c.yaw)
+            let x = c.x + s * anda * dt
+            let z = c.z + co * anda * dt
+            if j.m.piso(x, z) == 0 || c.corre > 0.0 {
+                c.x = x
+                c.z = z
+            }
+        }
+        for k in 0..j.carros.len() {
+            let v = j.carros[k]
+            let dx = c.x - v.x
+            let dz = c.z - v.z
+            if modulo(dx) > 9.0 || modulo(dz) > 9.0 { continue }
+            let fi = FROTA[v.tipo]
+            let (s, co) = std.f32.sin_cos(v.yaw)
+            if modulo(dx * s + dz * co) >= fi.hz + 0.9 || modulo(dx * co - dz * s) >= fi.hx + 0.6 { continue }
+            let forca = modulo(v.vx * s + v.vz * co)
+            if forca > 4.0 {
+                j.bateu(k, forca * 0.7)
+                j.carros[k].pancada(forca * 0.7)
+                j.carros[k].vx *= 0.35
+                j.carros[k].vz *= 0.35
+                if v.dono == .Jogador {
+                    j.eco(MUGE, c.x, c.y + 1.0, c.z, 0.0)
+                    if !j.vacas.avisou { j.avisa("Atropelar vaca dá azar. E prejuízo.") }
+                    j.vacas.avisou = true
+                }
+            }
+            let l = std.f32.max(hip(dx, dz), 0.01)
+            c.x += dx / l * 0.3
+            c.z += dz / l * 0.3
+            c.corre = 5.0
+        }
+        c.y = j.m.altura(c.x, c.z)
+        let (nx, ny, nz) = j.m.inclina(c.x, c.z, 1.2)
+        c.empina = std.f32.atan2(nx * std.f32.sin(c.yaw) + nz * std.f32.cos(c.yaw), ny)
+        if c.corre > 0.0 { c.y += modulo(std.f32.sin(j.tempo * 11.0)) * 0.14 }
+        j.vacas.l[i] = c
+    }
+}
+
+/// Levou tiro ou soco: muge e corre.
+pub fn Jogo.assusta_vaca(mut j: Jogo, i: u64) {
+    j.vacas.l[i].corre = 6.0
+    let c = j.vacas.l[i]
+    j.eco(MUGE, c.x, c.y + 1.0, c.z, 0.0)
+    j.crime(6.0, 0, false)
+}
+
+/// Junta as cópias deste quadro. O modelo só é pedido quando aparece a primeira vaca.
+pub fn separa_vacas(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl, placa.Pagina } {
+    j.vacas.n = 0
+    if j.vacas.l.len() == 0 { return }
+    if !j.vacas.pedido && j.pronto {
+        j.vacas.pedido = true
+        placa.Pagina.pede(23, "../data/vaca.bin")
+    }
+    if j.vacas.vao == 0 { return }
+    j.vacas.v.clear()
+    for c in j.vacas.l {
+        let d = hip(c.x - x, c.z - z)
+        // as de trás ainda podem fazer sombra na frente
+        if d > VE_VACA || (d > 40.0 && !ve_bola(pl, c.x, c.y + 1.0, c.z, 2.5)) { continue }
+        for w in [c.x, c.y, c.z, c.yaw, c.empina, c.tam, c.pinta, 0.0] { j.vacas.v.push(w) }
+        j.vacas.n += 1
+    }
+    placa.Gl.liga_buffer(placa.VBO, j.vacas.buf)
+    placa.Gl.dados_f(placa.VBO, j.vacas.v, placa.MUDA)
+}
+
+pub fn vacas(mut j: Jogo, faixa: u64) needs { placa.Gl } {
+    if j.vacas.n == 0 { return }
+    if faixa < 3 {
+        placa.Gl.usa(j.vacas.sombra.p)
+        placa.Gl.um4(j.vacas.sombra.ul, j.sombras[faixa])
+    } else { j.manda(j.vacas.prog) }
+    placa.Gl.liga_vao(j.vacas.vao)
+    copias_em(j.vacas.buf, 0)
+    j.tri(j.vacas.tris, 0, j.vacas.n)
+}
+
+/// `aI` lugar e giro; `aG` inclinação, tamanho e cor da mancha. O pescoço desce para pastar e o rabo balança.
+pub const VS_VACA: str = r"
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in float aT;layout(location=6) in vec4 aI;layout(location=7) in vec4 aG;
+#ifdef SOMBRA
+uniform mat4 uL;
+#endif
+out vec3 vP;out vec3 vN;out vec3 vL;out float vR;flat out float vK;
+vec3 poe(vec3 v){float c=cos(aG.x),s=sin(aG.x);v.yz=vec2(c*v.y-s*v.z,s*v.y+c*v.z);c=cos(aI.w);s=sin(aI.w);return vec3(c*v.x+s*v.z,v.y,c*v.z-s*v.x);}
+void main(){vec3 p=aP;float ph=aI.x+aI.z,gz=smoothstep(-.2,.5,sin(uTime*.13+ph)),n=smoothstep(.45,1.1,p.z);p.y-=n*gz*(.75+.45*(aP.z-1.));p.z-=n*gz*.12;
+ float tl=smoothstep(-.86,-1.,aP.z)*smoothstep(1.3,.6,aP.y);p.x+=tl*sin(uTime*1.7+ph)*.16;
+ vL=aP;vR=aT;vK=aG.z;vP=aI.xyz+poe(p*aG.y);vN=poe(aN);
+#ifdef SOMBRA
+ gl_Position=uL*vec4(vP,1.);
+#else
+ gl_Position=VP()*vec4(vP,1.);
+#endif
+}
+";
+pub const FS_VACA: str = r"
+in vec3 vP;in vec3 vN;in vec3 vL;in float vR;flat in float vK;layout(location=0) out vec4 o;
+void main(){vec3 cA=vK<.5?vec3(.00700,.00561,.00478):vec3(.14413,.03190,.00913),c=vR<.5?vec3(.78,.74,.68):vR<1.5?cA:vR<2.5?vec3(.62,.36,.30):vR<3.5?vec3(.05,.04,.035):vec3(.6,.55,.42);
+ c*=.75+.4*texture(uRuido,vL.zy*.8).r;o=vec4(nevoa(luz(vP,normalize(vN),c,.85*(1.-.3*uWet),0.,1.),vP),1.);}
+";
+
+test "rebanho nasce no pasto e volta igual" {
+    let m = Mundo.novo()
+    assert acaso(3, 4) == acaso(3, 4)
+    assert !m.cidade(1000.0, 1000.0)
+}

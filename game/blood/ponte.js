@@ -20,7 +20,7 @@ const u8 = (p, n) => new Uint8Array(e.memory.buffer, p >>> 0, n >>> 0), u32 = (p
 const fila = []; let tarefas = 0; // o que chega da rede espera o quadro terminar: o WebAssembly nunca é chamado no meio de uma chamada dele
 const entrega = (id, b) => fila.push(() => { const p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_chegou(jogo, id, p, b.length); e.blood_free(p, b.length); });
 // somas do jogo.wasm, do detalhe.bin, do pecinhas.bin, do nave.bin e do mato.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
-const VERSAO = '89cfe5061dba', DETALHE = 'b56fcba52af7', MIUDOS = '002674145f73', NAVE = 'c70ba99e891b', PELE = '2c8da3f04ac0', BEIRA = 'f2fe531dc9c8', MATO = 'bdda34f71440';
+const VERSAO = '1b626385db27', DETALHE = 'ac6d7bcbb216', MIUDOS = '002674145f73', NAVE = 'c70ba99e891b', PELE = 'f79ff38840ef', BEIRA = 'f2fe531dc9c8', MATO = 'bdda34f71440';
 const comVersao = u => u === 'detalhe.bin' ? u + '?v=' + DETALHE : u === 'pecinhas.bin' ? u + '?v=' + MIUDOS : u === 'nave.bin' ? u + '?v=' + NAVE : u === 'pele.bin' || u === 'campo.webp' || u === 'quintal.webp' ? u + '?v=' + PELE : u === 'beira.bin' ? u + '?v=' + BEIRA : u.startsWith('mato') ? u + '?v=' + MATO : u;
 // logo depois de publicar, um arquivo pode levar alguns segundos para chegar a todo lugar, e a rede de casa também falha: tenta de novo por uns 25 segundos
 async function busca(u) {

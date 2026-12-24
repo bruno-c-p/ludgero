@@ -44,15 +44,15 @@ function pontos(g) {
     if (nc === 4) { const ao = Math.sqrt(.3 + .7 * g.c[i * 4 + 3] / 255); c = c.map(x => Math.round(x * ao)); tipo = FACHADA[a[3]] ?? 24; sem = 40; w = 1; h = 99; } else c = c.map(c8);
     if (t === 'peca') { tipo = g.t === 'peca' ? PECA[a[0]] ?? 12 : MOBI[a[0]]; w = 1; h = 99; if (tipo > 50 && tipo < 55) { L.push(ponto(p, n, tipo, c, 0, u * 16384, v * 16384, w, h)); continue; } }
     if (t === 'muro' && tipo === 4) { a[1] = Math.round(a[1] / 9) * 9; w = Math.round(w * 2) / 2; h = Math.round(h * 5) / 5; } // poucas linhas para milhares de lances
-    if (t === 'vidro') { tipo = 57; sem = Math.round(a[0]); h = 99; }
+    if (t === 'vidro') { tipo = 57; sem = Math.round(a[0]); w = a[1]; h = a[2]; } // a altura leva o fumê: o mínimo de quanto o vidro tampa
     const q = ponto(p, n, tipo, c, sem, u * 256, v * 256, w, h); if (tipo < 40 && tipo !== 20 && !g.t.startsWith('peca:')) q[6] = linha(tipo, t === 'cidade' || t === 'muro' || t === 'loja' ? a[1] : 15.6, w, h); L.push(q); } return L;
 }
 // cada malha e cada lista vai compactada sozinha: o jogo abre só as que estão perto. at = onde começa, t = tamanho
 const arq = []; let em = 0, abertos = 0; const poe = (b, L) => { const z = aperta(b, L), r = { at: em, t: z.length }; arq.push(z); em += z.length; abertos += b.length; return r; };
 const malha = (V, I) => { const c = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9]; for (const v of V) for (let k = 0; k < 3; k++) { c[k * 2] = Math.min(c[k * 2], Math.floor((v[k] | 0) / 1024)); c[k * 2 + 1] = Math.max(c[k * 2 + 1], Math.ceil((v[k] | 0) / 1024)); } return { ...poe(Buffer.from(Uint32Array.from([...V.flat(), ...I]).buffer), [[0, V.length, 7, 4], [V.length * 28, I.length / 3, 3, 4]]), nv: V.length, ni: I.length, c }; };
-// malhas paradas em quadrados de 64 m: 0 sempre, 1 só de perto, 2 no lugar da 1 quando está longe, 3 vidro, 5 fio
+// malhas paradas em quadrados de 64 m: 0 sempre, 1 só de perto, 2 no lugar da 1 quando está longe, 3 vidro, 5 fio, 9 móveis das lojas
 const cel = new Map(), solta = (g, V, k) => { const q = new Map(); for (let t = 0; t < g.length; t += 3) { const [a, b, c] = [g[t], g[t + 1], g[t + 2]], x = (V[a][0] | 0) / 1024, z = (V[a][2] | 0) / 1024, R = k > 3 ? 128 : 64, id = Math.floor(x / R) + ',' + Math.floor(z / R) + ',' + k; let e = cel.get(id); if (!e) cel.set(id, e = { V: [], I: [] }); let m = q.get(id); if (!m) q.set(id, m = new Map()); for (const i of [a, b, c]) { let j = m.get(i); if (j === undefined) { m.set(i, j = e.V.length); e.V.push(V[i]); } e.I.push(j); } } };
-const pecas = {}; for (const g of o.malhas) { const V = pontos(g); if (g.t.startsWith('peca:')) { const [, n, l] = g.t.split(':'); (pecas[n] ||= {})[l] = malha(V, g.i); } else solta(g.i, V, { cidade: 0, peca: 0, fachada1: 1, loja: 1, fachada0: 2, vidro: 3, muro: 7 }[g.t]); }
+const pecas = {}; for (const g of o.malhas) { const V = pontos(g); if (g.t.startsWith('peca:')) { const [, n, l] = g.t.split(':'); (pecas[n] ||= {})[l] = malha(V, g.i); } else solta(g.i, V, { cidade: 0, peca: 0, fachada1: 1, loja: 9, fachada0: 2, vidro: 3, muro: 7 }[g.t]); }
 for (const g of o.pl) solta(g.i, Array.from({ length: g.p.length / 3 }, (_, i) => ponto(g.p.slice(i * 3, i * 3 + 3), g.n.slice(i * 3, i * 3 + 3), g.luz ? 56 : 55, [255, 255, 255], 0, g.u[i * 2] * 16384, g.u[i * 2 + 1] * 16384, 1, 99)), 0);
 for (const [k, p, I] of o.luzes) solta(I, Array.from({ length: p.length / 3 }, (_, i) => ponto(p.slice(i * 3, i * 3 + 3), [0, 1, 0], 60 + k, [40, 40, 40], 0, 0, 0, 1, 99)), 0);
 // fio: uma fita de dois pontos por nó, que o shader vira de frente para a câmera; a normal leva o rumo e a semente, o lado

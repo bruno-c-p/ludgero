@@ -65,7 +65,7 @@ export class Post {
     // Na resolução da cena: põe oclusão, luz rebatida, reflexo do molhado e raios por cima da cor, e anota de onde cada ponto veio no quadro anterior.
     // Sai a cor pronta e (deslocamento na tela, distância, 1 se é de um corpo que se move)
     this.mcj = M(`layout(location=1) out highp vec4 oV;uniform sampler2D t,tA,tR,tM,tX;` + RAZ + CONTATO_PARS + `uniform float uAr;uniform vec3 uAc;uniform float uRf,uRay,uDia;uniform vec2 uPA,uJ;uniform mat4 uAnt;uniform int uN;uniform mat4 uCx[${NC}],uCa[${NC}];
-      void main(){vec2 u=vUv,c=u-.5;vec4 c4=texture2D(t,u);vec3 col=c4.rgb;float d=texture2D(tD,u).r;vec4 pz=uIP*vec4(c*2.,uRev>.5?max(d,1e-7):d*2.-1.,1.);vec3 p=pz.xyz/pz.w;float z=min(-p.z,5e4);
+      void main(){vec2 u=vUv,c=u-.5;vec4 c4=texture2D(t,u);vec3 col=c4.rgb;float d=texture2D(tD,u).r;vec4 pz=uIP*vec4(c*2.,uRev>.5?max(d,1e-7):d*2.-1.,1.);vec3 p=pz.xyz/pz.w;float z=min(-p.z,5e4),fz_=min(fwidth(z),z*.03); // fz_: quanto a distância muda de um ponto para o vizinho
        ${CONTATO}
        ${OCL}
        if(uAr>0.){vec2 g2=vec2(textureSize(tX,0))*tX_e.xy,b2=floor(u*g2-.5),f2=u*g2-.5-b2;float s2=0.,w2=0.;for(int j=0;j<2;j++)for(int i=0;i<2;i++){vec2 o=vec2(i,j);vec2 q=texture2D(tX,(b2+o+.5)/g2).rg;vec2 h=mix(1.-f2,f2,o);float k=(h.x*h.y+.002)/(.03+abs(q.g-z)/(.1+z*.03));s2+=q.r*k;w2+=k;}vec3 r=normalize(p);float m=max(dot(r,uSv),0.);col+=uAc*(uAr*s2/w2*(.10+.9*pow(m,6.)));}

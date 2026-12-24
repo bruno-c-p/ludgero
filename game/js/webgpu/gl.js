@@ -15,8 +15,8 @@ let serie = 0; const bytes = a => ArrayBuffer.isView(a) ? new Uint8Array(a.buffe
 
 // cor sem canal alfa não aceita alphaToCoverage: o próprio programa diz quais das 4 amostras a folha cobre
 const cobre = w => w.replace(/struct FragmentOutput \{\n/, '$&    @builtin(sample_mask) cob_: u32,\n').replace(/return FragmentOutput\((\w+)([^)]*)\);/, 'var m_=array<u32,5>(0u,1u,9u,13u,15u); return FragmentOutput(m_[u32(clamp($1.a,0.,1.)*4.+.5)],$1$2);');
-export async function abrePlaca(canvas, { naga, tempos, fora, perdeu } = {}) {
-  const ad = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }); if (!ad) return null; const quer = ['rg11b10ufloat-renderable', 'float32-filterable', 'texture-compression-astc', 'texture-compression-etc2', 'texture-compression-bc', ...(tempos ? ['timestamp-query'] : [])].filter(f => ad.features.has(f)), lim = {};
+export async function abrePlaca(canvas, { naga, tempos, fora, so, perdeu } = {}) {
+  const ad = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }); if (!ad || so && ad.info?.vendor !== so) return null; const quer = ['rg11b10ufloat-renderable', 'float32-filterable', 'texture-compression-astc', 'texture-compression-etc2', 'texture-compression-bc', ...(tempos ? ['timestamp-query'] : [])].filter(f => ad.features.has(f)), lim = {};
   for (const k of ['maxTextureDimension2D', 'maxTextureArrayLayers', 'maxSampledTexturesPerShaderStage', 'maxSamplersPerShaderStage', 'maxVertexBuffers', 'maxVertexAttributes', 'maxInterStageShaderVariables', 'maxBufferSize', 'maxUniformBufferBindingSize']) lim[k] = ad.limits[k];
   const N = await import('./naga.js'); await N.default({ module_or_path: naga || new URL('./naga_bg.wasm', import.meta.url) }); const dev = await ad.requestDevice({ requiredFeatures: quer, requiredLimits: lim }); const P = new Placa(canvas, dev, ad, N, fora); P.falha = m => { P.erros = (P.erros || 0) + 1; if (P.erros < 30) console.error('WebGPU: ' + m.slice(0, 900)); if (P.erros === 1 && !fora) perdeu?.(m); }; dev.addEventListener('uncapturederror', e => P.falha(e.error.message)); dev.lost.then(i => { if (i.reason !== 'destroyed') P.falha('perdido: ' + i.message); }); return P;
 }
@@ -56,7 +56,16 @@ class Placa {
   }
   caixa([x, y, w, h], vp) { const [W, H] = this.dim; if (!this.fbD) y = H - y - h; if (vp) return [x, y, Math.max(0, w), Math.max(0, h)]; const a = Math.min(W, Math.max(0, x)), b = Math.min(H, Math.max(0, y)); return [a, b, Math.max(0, Math.min(W, x + w) - a), Math.max(0, Math.min(H, y + h) - b)]; }
   corta() { if (this.ps) this.ps.setScissorRect(...(this.st.corte ? this.caixa(this.st.sc) : [0, 0, ...this.dim])); }
-  clear(m) { const fb = this.fbD || this; if (this.ps) this.fecha(); fb.lim = (fb.lim || 0) | m; const V = fb.limV ||= [0, 0]; if (m & 16384) V[0] = [...this.st.cc]; if (m & 256) V[1] = this.st.cz; }
+  clear(m) { const fb = this.fbD || this; if (this.st.corte && this.limpaPedaco(m)) return; if (this.ps) this.fecha(); fb.lim = (fb.lim || 0) | m; const V = fb.limV ||= [0, 0]; if (m & 16384) V[0] = [...this.st.cc]; if (m & 256) V[1] = this.st.cz; }
+  // com recorte ligado o WebGL só apaga aquele pedaço; a limpeza do passe apaga o alvo inteiro, então aqui o pedaço é pintado. Devolve falso quando o recorte cobre o alvo
+  limpaPedaco(m) {
+    const f = this.fbD, a = f && (f.c || f.z), t = a?.o, W = t ? Math.max(1, t.w >> a.n) : this.cx.canvas?.width ?? this.canvas.width, H = t ? Math.max(1, t.h >> a.n) : this.cx.canvas?.height ?? this.canvas.height, [x, y, w, h] = this.st.sc; if (x <= 0 && y <= 0 && x + w >= W && y + h >= H) return false;
+    const p = this.abre(), A = this.alvos, cor = m & 16384 && A.fm.length, z = m & 256 && A.zf, r = this.caixa(this.st.sc); if (!cor && !z || !r[2] || !r[3]) return true;
+    const c = this.st.cc.map(v => `f32(${v})`).join(), k = `limpa ${A.k} ${cor ? c + this.st.cm : ''} ${z ? this.st.cz : ''}`; let q = this.LT.get(k);
+    if (!q) { const M = this.dev.createShaderModule({ code: `@vertex fn v(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{return vec4f(f32(i&1u)*4.-1.,f32(i>>1u)*4.-1.,f32(${z ? this.st.cz : 0}),1.);}struct F{${A.fm.map((_, i) => `@location(${i}) c${i}:vec4f,`).join('')}}${A.fm.length ? `@fragment fn f()->F{let c=vec4f(${c});return F(${A.fm.map(() => 'c').join()});}` : ''}`.replace('struct F{}', '') });
+      this.LT.set(k, q = this.dev.createRenderPipeline({ layout: 'auto', vertex: { module: M }, ...(A.fm.length ? { fragment: { module: M, targets: A.fm.map(g => ({ format: g, writeMask: cor ? this.st.cm : 0 })) } } : {}), multisample: { count: A.ms }, ...(A.zf ? { depthStencil: { format: A.zf, depthWriteEnabled: !!z, depthCompare: 'always' } } : {}) })); }
+    p.setPipeline(q); p.setViewport(0, 0, ...this.dim, 0, 1); p.setScissorRect(...r); p.draw(3); p.setViewport(...this.caixa(this.st.vp, 1), 0, 1); this.pl = this.vk = this.g1 = this.ik = null; this.vs = []; this.uk = ''; this.vsujo = this.sujo = 1; return true;
+  }
   clearColor(...c) { this.st.cc = c; } clearDepth(z) { this.st.cz = z; } clearStencil() { }
   // ---------- texturas ----------
   createTexture() { return { id: ++serie, p: {}, niv: new Map(), v: new Map(), serie: 0, rb: 0 }; }
@@ -130,7 +139,7 @@ class Placa {
   bindBuffer(a, b) { if (a === K.ELEMENT_ARRAY_BUFFER) { this.vao.ib = b; if (b) b.ix = 1; } else this.bufs[a] = b; } alvoB(a) { return a === K.ELEMENT_ARRAY_BUFFER ? this.vao.ib : this.bufs[a]; }
   bufferData(a, d, u) {
     const b = this.alvoB(a), so = typeof d === 'number', n = so ? d : d.byteLength; if (b.g) this.lixo.push(b.g); if (b.img) { this.lixo.push(b.img.g); b.img = null; } b.id = ++serie; b.ver++; b.n = n; this.vsujo = 1; if (b.copia = u === K.STREAM_COPY) { b.g = null; return; } // só passa pela placa: readPixels cria o buffer do tamanho certo
-    if (so || !n) b.g = this.buf(n); else { b.g = this.dev.createBuffer({ size: Math.max(16, sobe4(n)), usage: UB.VERTEX | UB.INDEX | UB.COPY_DST | UB.COPY_SRC, mappedAtCreation: true }); new Uint8Array(b.g.getMappedRange()).set(bytes(d)); b.g.unmap(); } b.cpu = !so && !b.ix && !(d instanceof Float32Array) && a === K.ARRAY_BUFFER ? d : null; // guardado até o primeiro desenho dizer se precisa converter
+    if (so || !n) b.g = this.buf(n); else { b.g = this.dev.createBuffer({ size: Math.max(16, sobe4(n)), usage: UB.VERTEX | UB.INDEX | UB.COPY_DST | UB.COPY_SRC, mappedAtCreation: true }); new Uint8Array(b.g.getMappedRange()).set(bytes(d)); b.g.unmap(); this.conta_(n); } b.cpu = !so && !b.ix && !(d instanceof Float32Array) && a === K.ARRAY_BUFFER ? d : null; // guardado até o primeiro desenho dizer se precisa converter
   }
   poe(b, o, u) { const n = u.byteLength; if (!n) return; if (n & 3 || o & 3) { const m = new Uint8Array(sobe4(n + (o & 3))); if (o & 3) throw Error('pedaço de buffer fora de 4 bytes'); m.set(u); this.fila.writeBuffer(b.g, o, m); } else this.fila.writeBuffer(b.g, o, u.buffer, u.byteOffset, n); }
   bufferSubData(a, o, d, so = 0, nl = 0) {

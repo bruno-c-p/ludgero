@@ -5,7 +5,7 @@ import { abre } from './aperto.js'; import { fatia, raro, blocos } from './fatia
 const VEM = new Map(), baixa = (nome, url) => VEM.get(nome) || VEM.set(nome, abre(url)).get(nome);
 onmessage = async ({ data: d }) => {
   if (d.t === 'baixa') { baixa(d.nome, d.url).catch(() => VEM.delete(d.nome)); return; }
-  try { const b = await baixa(d.nome, d.url); VEM.delete(d.nome); const r = monta(b, d.alturas, d.chao); postMessage({ id: d.id, ...r }, [r.p, r.n, r.c, r.u, r.a, r.I].map(x => x.buffer)); } catch (e) { VEM.delete(d.nome); postMessage({ id: d.id, erro: e.message }); }
+  try { const b = await baixa(d.nome, d.url); VEM.delete(d.nome); const r = monta(b, d.alturas, d.chao); postMessage({ id: d.id, ...r }, [r.p, r.n, r.c, r.u, r.a, r.t, r.I].map(x => x.buffer)); } catch (e) { VEM.delete(d.nome); postMessage({ id: d.id, erro: e.message }); }
 };
 const relevo = ({ u: iu, v: iv, w, X0, Z0, a }) => (x, z) => { const u = (x - X0) / 4, v = (z - Z0) / 4, i = u | 0, j = v | 0, f = u - i, g = v - j, k = (j - iv) * w + i - iu, h00 = a[k], h10 = a[k + 1], h01 = a[k + w], h11 = a[k + w + 1]; return f + g < 1 ? h00 + (h10 - h00) * f + (h01 - h00) * g : h11 + (h01 - h11) * (1 - f) + (h10 - h11) * (1 - g); }; // a mesma conta de H() em world.js
 const R255 = x => Math.round((x < 0 ? 0 : x > 1 ? 1 : x) * 255), UM = [[1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]];
@@ -30,7 +30,15 @@ function monta(b, alturas, chao) {
     if (o.cola) piso.push([f0, f]);
   });
   let m = { p: P, n: Nn, c: Cc, u: Uu, a: Aa, I: ix }; if (H && piso.length) m = dobra(m, piso, H); ({ p: P, n: Nn, c: Cc, u: Uu, a: Aa, I: ix } = m);
-  const { I, q } = fatia(P, ix, null, i => raro(Math.floor(Aa[i * 4] + .5)), 1), [I2, B] = blocos(I, q, 1); return { p: P, n: Nn, c: Cc, u: Uu, a: Aa, I: I2, q, b: B, nt: I.length };
+  const { I, q } = fatia(P, ix, null, i => raro(Math.floor(Aa[i * 4] + .5)), 1), [I2, B] = blocos(I, q, 1); return { p: P, n: Nn, c: Cc, ...aperta(Uu, Aa), I: I2, q, b: B, nt: I.length };
+}
+// Para a placa cada vértice vai com 28 bytes, não 44. Os quatro números do material se repetem muito: vão uma vez só em t, e a guarda o número da linha. A posição na textura já vem do
+// arquivo em 1/256 de metro e cabe em 16 bits. Quem não couber (nunca aconteceu) vai do jeito comprido, com t vazio
+function aperta(u, a) {
+  const n = a.length / 4, K = new Map(), t = [], I = new Uint16Array(n), S = new Int16Array(n * 2); let x = NaN, y, z, w, k = 0;
+  for (let i = 0; i < n * 2; i++) { const q = Math.round(u[i] * 256); if (q > 32767 || q < -32767) return { u, a, t: new Float32Array(0) }; S[i] = q; }
+  for (let i = 0, j = 0; i < n; i++, j += 4) { if (a[j] !== x || a[j + 1] !== y || a[j + 2] !== z || a[j + 3] !== w) { x = a[j]; y = a[j + 1]; z = a[j + 2]; w = a[j + 3]; const c = x + ' ' + y + ' ' + z + ' ' + w; k = K.get(c); if (k === undefined) { K.set(c, k = K.size); t.push(x, y, z, w); } } I[i] = k; }
+  return K.size > 65535 ? { u, a, t: new Float32Array(0) } : { u: S, a: I, t: new Float32Array(t) };
 }
 // Calçada e entrada de carro são placas compridas, coladas no chão só pelos cantos: onde a rua faz curva para cima, o chão passaria por cima do meio delas.
 // A aresta que se afasta do chão ganha um ponto no meio. A conta é por aresta, então as duas placas vizinhas dobram juntas, sem fresta.

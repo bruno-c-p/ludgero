@@ -97,7 +97,7 @@ else if(T==21.){ float b=.5+.5*sin(uTime*3.+sd*40.); gEm+=diffuseColor.rgb*(.25+
 else if(T==22.){ gR=.3+.2*nz2.r; gM=.9; }
 else if(T==23.){ gEm+=diffuseColor.rgb*uNight*9.; }
 else if(T==24.){ gR=.25; }
-else if(T==32.){ mU=vWP.xz; escR(23,mU); mV=(mB.xy*2.-1.)*1.3; c=mA.rgb*mix(.5,1.,mB.b)*vec3(.70,.80,.62)*(.75+.5*nz.r); gR=.97; } // grama aparada
+else if(T==32.){ mU=vWP.xz; escR(23,mU); mV=(mB.xy*2.-1.)*1.3; vec4 g1=textureLod(uNoise,mU*.013,0.),g3=textureLod(uNoise,mU*.097+.2,0.); c=mA.rgb*mix(.45,1.,mB.b)*vec3(.62,.75,.42)*(.62+.5*nz.r); c=mix(c,c*vec3(1.5,1.12,.80),smoothstep(.48,.68,g3.r*.55+g1.r*.5)*.75); c=mix(c,c*vec3(.62,.86,.72),smoothstep(.56,.66,g3.a*.6+g1.b*.42)*.75); c=mix(c,vec3(.20,.15,.095)*(.6+.7*mA.g),smoothstep(.62,.84,g3.g*.5+nz.b*.35+(1.-mB.b)*.45)*.45); c=mix(vec3(dot(c,vec3(.35,.5,.15))),c,.78); gR=.97; } // grama aparada
 else if(T==17.){ float hz_=step(.5,WW)*step(HH,1.5)*0.; float pas=sd>.5?.2:.105,yy=vF.y/pas,f=fract(yy); if(sd>.5){ float g=smoothstep(.0,max(.07,fw*9.),min(f,1.-f)); g=mix(g,.85,smoothstep(.02,.06,fw)); float vv=abs(fract(vF.x/.9)-.5); c*=.55+.45*g; bh=g*.012; } else { float g=1.-abs(f*2.-1.); g=smoothstep(0.,.55,g); c*=mix(.8,.5+.5*g,smoothstep(.12,.03,fw)); bh=g*.016; } bs=smoothstep(.05,.015,fw); c*=.86+.22*nz.r; c=mix(c,c*vec3(.55,.48,.4),smoothstep(.7,0.,vF.y)*(.25+.5*nz2.r)); gM=.35; gR=.44+.15*nz2.r; }
 else if(T==19.){ float li=step(.5,fract(vF.x/.6)); if(mod(sd,3.)>1.) c=mix(c,vec3(.72,.7,.66),li); float tr=texture2D(uNoise,vF*6.).a; c*=.86+.14*tr; c*=.8+.3*nz.r; bh=tr*.002; bs=1.; gR=.93; }
 else if(T==26.){ if(sd<.5){ float f=fract(vF.y/.058),g=smoothstep(0.,.3,f)*smoothstep(1.,.75,f); c*=mix(.62,.28+.8*f*g,smoothstep(.04,.012,fw)); bh=f*.012; bs=smoothstep(.03,.01,fw); } else { c*=.92+.14*nz2.r; } gR=.5; }
@@ -128,9 +128,9 @@ else if(T==37.){ mU=vec2(vF.x,-vF.y); esc(18,mU); c=c*mix(vec3(1.),rel(18),.7)*(
 else if(T==31.){ vec2 q=vec2(vF.x/1.25,vF.y/1.2),f=abs(fract(q)-.5)*vec2(1.25,1.2); float j=smoothstep(.003,max(.012,fw*2.),min(.625-f.x,.6-f.y)); c*=mix(mix(.45,.8,smoothstep(.006,.05,fw)),1.,j)*(.94+.1*nz.r); bh=j*.006; bs=smoothstep(.012,.004,fw); gR=.3; gM=.3; }
 diffuseColor.rgb=c*mO;`;
 export function bmat() {
-  const sign = F.atlas(); W.signTex = sign;
-  const u = { tSign: { value: sign } };
-  const novo = liso => std({ vertexColors: true, roughness: .9, side: THREE.DoubleSide, shadowSide: THREE.BackSide }, { key: liso ? 'bldL' : 'bld', u, vp: 'attribute vec4 aP; flat varying vec4 vP; varying vec2 vF;', vb: 'vP=aP; vF=uv;', fp: liso ? '#define LISO\n' + FS : FS, fc: FC, fr: 'roughnessFactor=mix(gR,gR*.5,uWet*.7);', fm: 'metalnessFactor=gM;', fn: 'normal=normalize(normal+(viewMatrix*vec4(gTl,0.)).xyz); if(dot(mV,mV)>0.) normal=nmap(normal,mU,mV); if(bs>0.&&cdv<120.) normal=bump(normal,bh,(1.-gM)*(1.-cdv/120.));', fe: 'totalEmissiveRadiance+=gEm;' });
+  const sign = F.atlas(); sign.userData.inteira = 1; W.signTex = sign;
+  const u = { tSign: { value: sign }, tPal: { value: W.paleta } };
+  const novo = liso => std({ vertexColors: true, roughness: .9, side: THREE.DoubleSide, shadowSide: THREE.BackSide }, { key: liso ? 'bldL' : 'bld', u, vp: 'attribute vec4 aP; flat varying vec4 vP; varying vec2 vF; uniform highp sampler2D tPal;', vb: 'vP=aP; vF=uv; if(aP.x<0.){ int k_=int(-aP.x-.5); if(k_<65536) vF=uv*(32767./256.); k_&=65535; vP=texelFetch(tPal,ivec2(k_&127,k_>>7),0); }', /* aP negativo: linha da tabela (paleta.js) */ fp: liso ? '#define LISO\n' + FS : FS, fc: FC, fr: 'roughnessFactor=mix(gR,gR*.5,uWet*.7);', fm: 'metalnessFactor=gM;', fn: 'normal=normalize(normal+(viewMatrix*vec4(gTl,0.)).xyz); if(dot(mV,mV)>0.) normal=nmap(normal,mU,mV); if(bs>0.&&cdv<120.) normal=bump(normal,bh,(1.-gM)*(1.-cdv/120.));', fe: 'totalEmissiveRadiance+=gEm;' });
   // os tipos comuns (parede, telha, metal, madeira) têm um programa próprio, curto e sem discard: a placa descarta sozinha o que está tapado. lote.js separa os triângulos
   const m = novo(0); m.userData.liso = { mat: W.bmatL = novo(1), raro }; return W.bmat = PERTO.mat = m;
 }

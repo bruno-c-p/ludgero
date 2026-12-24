@@ -1,6 +1,6 @@
 // Chão vivo: capim lâmina a lâmina perto do jogador, touceiras com trevo e florzinha até 30 m, folhas caídas no meio-fio e debaixo das árvores.
 import { THREE, U, hash2, rng, clamp } from './core.js';
-import { W, H, surf, ground } from './world.js'; import { trecho, donoDe } from './piso.js';
+import { W, H, surf, ground } from './world.js'; import { trecho, donoDe } from './piso.js'; import { toque } from './efeitos.js';
 import { QUADRO, naVista } from './lote.js';
 import { folha, H21 } from './veg_luz.js';
 import { tuv, TL } from './veg_atlas.js';
@@ -49,7 +49,7 @@ export function capim(scene, q, at) {
       fn: CHAO + 'normal=normalize((viewMatrix*vec4(Nc_,0.)).xyz); gLf=normalize(normal+faceDirection*normalize(cross(dFdx(vWP),dFdy(vWP)))*.0+(viewMatrix*vec4(.3*sin(vQ.x*9.),.0,.3*cos(vQ.y*9.),0.)).xyz); gCA=mix(.5,1.,vG.x); gTr=.8; gEsp=.25;' });
     const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.receiveShadow = true; scene.add(o); out.push(o);
   }
-  out.push(beirada(scene, q, u));
+  if (!toque) out.push(beirada(scene, q, u));
   return out;
 }
 // Faixa estreita de grama: canteiro central, calçada de grama e a beira encostada no muro. O mapa da relva tem 2 m por ponto e não enxerga essas faixas,

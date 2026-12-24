@@ -5,13 +5,15 @@
 # uso: rosto.py PASTA_DO_ROCKETBOX      precisa de numpy, scipy e Pillow. A pasta é um clone de github.com/microsoft/Microsoft-Rocketbox (bastam os Export/*_facial.fbx dos 15 avatares)
 import numpy as np,struct,json,sys,io,gzip,zlib
 from pathlib import Path
-from PIL import Image,ImageDraw
+from PIL import Image,ImageDraw,ImageDraw
 from scipy.ndimage import gaussian_filter,distance_transform_edt,grey_closing
 from scipy.spatial import cKDTree
 AQUI=Path(__file__).resolve().parent; G=AQUI.parent/'game/gente'
 # cada canal soma formas do modelo com um peso
 CANAL=[{'AU_12_LipCornerPuller':.8,'AU_06_CheekRaiser':.6,'AU_25_LipsPart':.15},{'AK_03_BrowInnerUp':.7,'AK_04_BrowOuterUpLeft':.6,'AK_05_BrowOuterUpRight':.6},{'AU_04_BrowLowerer':.8,'AU_44_Squint':.5,'AU_24_LipPressor':.3},{'AK_25_JawOpen':.45,'AU_16_LowerLipDepressor':.35,'AU_10_UpperLipRaiser':.2}]
 CALVO={'Male_Adult_03','Male_Adult_13','Male_Adult_14'}
+MAO={'Male_Adult_16':[[(0,0),(511,0),(511,207),(430,214),(408,196),(398,162),(385,152),(362,150),(352,168),(342,166),(338,122),(328,92),(302,76),(256,64),(206,80),(182,100),(174,126),(170,166),(156,168),(148,150),(124,152),(112,164),(104,198),(84,214),(0,207)]],
+  'Female_Adult_13':[[(0,0),(511,0),(511,212),(440,222),(410,200),(412,158),(395,148),(372,158),(370,180),(358,178),(350,150),(340,110),(322,78),(285,70),(250,42),(235,42),(210,60),(185,88),(170,120),(158,165),(145,170),(135,150),(110,168),(108,208),(80,215),(40,222),(0,212)],[(322,511),(335,440),(385,380),(511,335),(511,511)]]} # em pontos do pedaço da cabeça no atlas
 PASSO=1/5000 # metros por unidade do byte: alcança 2,5 cm
 def fbx(arq): # só o que interessa do FBX binário: (nome, valores, filhos)
   b=Path(arq).read_bytes(); g=struct.unpack('<I',b[23:27])[0]>=7500; cab,tam=('<QQQB',25) if g else ('<IIIB',13); S={'Y':'<h','C':'<B','I':'<i','F':'<f','D':'<d','L':'<q'}; V={'f':'<f4','d':'<f8','l':'<i8','i':'<i4','b':'u1'}
@@ -73,7 +75,11 @@ def cabelo(a,P,uv,tp,I,arq): # 0 pele, 1 cabelo: pela cor da foto, só onde cabe
   if a['nome'] not in CALVO: cor=np.maximum(cor,np.maximum(np.clip((-z-.085)/.02,0,1)*np.clip((y+.005)/.02,0,1),np.clip((-z-.065)/.02,0,1)*np.clip((y-.022)/.014,0,1))) # atrás e acima da orelha é tudo cabelo, por mais claro que seja
   cor=np.where(ok,cor,0); cor=np.maximum(cor,grey_closing(gaussian_filter(cor,1.),41 if a['nome']=='Male_Adult_16' else 15 if mulher else 9))
   og=gaussian_filter(orelha.astype(float),1.5).clip(0,1); m=onde*(cor*(1-og)+og*np.clip((.42-gaussian_filter(Y,1.5)/Yr)/.12,0,1)); # em volta da orelha só o que é bem escuro, para a sombra dela não virar cabelo
-  m=np.clip((gaussian_filter(m,1.6)-.30)/.45,0,1); m=gaussian_filter(m,4.) # a beirada rareia em uns 8 mm; 
+  m=np.clip((gaussian_filter(m,1.6)-.30)/.45,0,1)
+  if a['nome'] in MAO: # loiros: a cor não separa cabelo de pele, então o contorno é desenhado; no homem o fio dos lados é mais curto
+    d=Image.new('L',(512,512)); [ImageDraw.Draw(d).polygon(l,fill=255) for l in MAO[a['nome']]]; m=np.asarray(d)/255.*(1-.38*(not mulher)*np.clip((np.arange(512)[:,None]-105)/40,0,1))
+  elif not mulher: m=m*(1-.5*np.clip((.062-y)/.045,0,1)*np.clip((x-.052)/.012,0,1)) # em volta da orelha o corte do homem vai encurtando, sem degrau
+  m=gaussian_filter(m,6.) # a beirada rareia em uns 15 mm
   t=np.concatenate([u[t3],u[t3].mean(1)[:,None]],1); f=lambda A:A[(t[...,1]*512).astype(int).clip(0,511),(t[...,0]*512).astype(int).clip(0,511)].max(1); G3=gaussian_filter(m,2.); quais=np.flatnonzero((tp[I.reshape(-1,3)]==1).all(1)); C=P[t3].mean(1)-hd; cy,cz,cx=C[:,1]-ey,C[:,2]-(cb[2]+cb[5])/2,np.abs(C[:,0])
   barba=(cy<-.018)&(cy>-.135)&(cz>-.012)&(cx<.08)&(t[:,3,1]<.55) # queixo, bochecha e buço, sem a boca por dentro
   mm=c[(m<.05)&bo]; mm=np.where(mm<=.04045,mm/12.92,((mm+.055)/1.055)**2.4)

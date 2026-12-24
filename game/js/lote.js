@@ -1,6 +1,6 @@
 // Lotes: tudo o que é parado e usa o mesmo material vira uma malha só. Ela é cortada em quadras pequenas e, a cada passe, só as quadras que aparecem
 // saem num desenho múltiplo, da mais perto para a mais longe. Miudeza vai por último em cada quadra e fica de fora quando não chegaria a um pixel.
-import { THREE } from './core.js'; import { fatia, blocos } from './fatia.js';
+import { THREE } from './core.js'; import { fatia, blocos } from './fatia.js'; import { encurta } from './paleta.js';
 const C = new THREE.Vector3(), PM = new THREE.Matrix4(), FR = new THREE.Frustum();
 // quem quer escolher suas cópias a cada quadro entra aqui: f(câmera, planos da vista, sombra do sol)
 export const QUADRO = [];
@@ -15,10 +15,10 @@ const longe = (c, e) => Math.hypot(Math.max(0, c.x0 - e.x, e.x - c.x1), Math.max
 export class Lote extends THREE.Mesh {
   constructor(L, mat) { // L = malhas soltas, com os mesmos atributos
     const G = new THREE.BufferGeometry(), a0 = L[0].geometry.attributes, nv = L.reduce((t, m) => t + m.geometry.attributes.position.count, 0), ni = L.reduce((t, m) => t + m.geometry.index.count, 0);
-    for (const k in a0) { const s = a0[k], A = new s.array.constructor(nv * s.itemSize); let o = 0; for (const m of L) { A.set(m.geometry.attributes[k].array, o); o += m.geometry.attributes[k].array.length; } G.setAttribute(k, new THREE.BufferAttribute(A, s.itemSize, s.normalized)); }
+    for (const k in a0) { if (mat.userData.sem?.includes(k)) continue; const s = a0[k], A = new s.array.constructor(nv * s.itemSize); let o = 0; for (const m of L) { A.set(m.geometry.attributes[k].array, o); o += m.geometry.attributes[k].array.length; } G.setAttribute(k, new THREE.BufferAttribute(A, s.itemSize, s.normalized)); }
     const P = G.attributes.position.array, ix = new Uint32Array(ni), de = new Uint16Array(ni / 3), porte = !!L[0].porte, raro = mat.userData.liso?.raro, tp = raro && G.attributes.aP; let b = 0, o = 0;
     L.forEach((m, im) => { const g = m.geometry, I = g.index.array, n = g.attributes.position.count, e = m.matrixWorld.elements; if (e[12] || e[13] || e[14]) for (let i = b * 3; i < (b + n) * 3; i += 3) { P[i] += e[12]; P[i + 1] += e[13]; P[i + 2] += e[14]; } for (let i = 0; i < I.length; i++) ix[o + i] = I[i] + b; de.fill(im, o / 3, (o + I.length) / 3); o += I.length; b += n; });
-    const { I, q } = fatia(P, ix, t => de[t], tp && (v => raro(Math.floor(tp.getX(v) + .5))), porte); for (const c of q) c.m = L[c.im]; const [J, B] = mat.transparent ? [I, null] : blocos(I, q, porte, !porte || L.some(m => !m.visible)); G.setIndex(new THREE.BufferAttribute(J, 1)); super(G, mat); this.arma(q, L[0], porte); this.b = B; // transparente fica na ordem em que veio
+    const { I, q } = fatia(P, ix, t => de[t], tp && (v => raro(Math.floor(tp.getX(v) + .5))), porte); for (const c of q) c.m = L[c.im]; const [J, B] = mat.transparent ? [I, null] : blocos(I, q, porte, !porte || L.some(m => !m.visible)); G.setIndex(new THREE.BufferAttribute(J, 1)); super(G, mat); if (tp) { const a = encurta(tp.array); if (a) G.setAttribute('aP', new THREE.BufferAttribute(a, 1)); } this.arma(q, L[0], porte); this.b = B; // transparente fica na ordem em que veio
     for (const x of [...Object.values(G.attributes), G.index]) x.onUpload(solta); // lote pronto não muda mais: depois que a placa recebe, a cópia do processador sai da memória
     for (const m of L) { const g = m.geometry; for (const k in g.attributes) g.deleteAttribute(k); g.index = null; } // as malhas soltas ficam só como interruptor: quem liga e desliga .visible continua mandando
   }
@@ -64,13 +64,23 @@ const dentro = (p, c) => { for (let i = 0; i < 6; i++) { const n = p[i].normal; 
 // detalhada, gente, mobiliário e, no fim, folha e capim. Entre os lotes de um material, o mais perto vai antes e tapa os outros.
 const VEZ = [[/^kbldL/, 1], [/^k(p_|aterro|fachada|pqpeca|pqesc|lombada)/, 2], [/^kbld/, 3], [/^k(arv|imp|capim|folha|caidas|tapete|pcfol|pqtufo)/, 6]], vez = m => m.vez ??= (VEZ.find(([r]) => r.test(m.customProgramCacheKey())) || [0, /^kfusca/.test(m.customProgramCacheKey()) ? 0 : 5])[1];
 export const ordem = (a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || vez(a.material) - vez(b.material) || a.material.id - b.material.id || (a.object.isLote && b.object.isLote ? a.object.perto - b.object.perto : a.z - b.z) || a.id - b.id;
+// pelo alvo COPY_WRITE nada do que o three deixou ligado muda
+export const aloja = (gl, n, tipo, k, bytes, norma, indice) => { const b = gl.createBuffer(); if (indice) { const antes = gl.getParameter(gl.VERTEX_ARRAY_BINDING), v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b); gl.bindVertexArray(antes); gl.deleteVertexArray(v); } /* o primeiro alvo diz que ele é de índices */ gl.bindBuffer(gl.COPY_WRITE_BUFFER, b); gl.bufferData(gl.COPY_WRITE_BUFFER, n * k * bytes, gl.STATIC_DRAW); return new THREE.GLBufferAttribute(b, tipo, k, bytes, n, norma); };
+// Lote pronto vai já para a placa, um por vez, e a cópia do processador sai antes de o próximo ser montado: esperando o primeiro desenho, todos ficavam na memória juntos, no pico da abertura
+const GLT = { Float32Array: 5126, Uint32Array: 5125, Uint16Array: 5123, Int16Array: 5122, Uint8Array: 5121, Int8Array: 5120 };
+function manda(G, gl) {
+  if (GUARDA) return; for (const [k, a] of [...Object.entries(G.attributes), [null, G.index]]) {
+    const n = a.array.BYTES_PER_ELEMENT, t = GLT[a.array.constructor.name]; if (!t || n < 4 && (!a.normalized || a.itemSize * n % 4)) continue; // este o WebGPU converte a partir da cópia do processador, então segue o caminho do three
+    const b = aloja(gl, a.count, t, a.itemSize, n, a.normalized, !k); gl.bindBuffer(gl.COPY_WRITE_BUFFER, b.buffer); gl.bufferSubData(gl.COPY_WRITE_BUFFER, 0, a.array); k ? G.setAttribute(k, b) : G.setIndex(b);
+  }
+}
 // troca as malhas paradas da cena por lotes; roda uma vez, antes do primeiro quadro
 export function lotear(scene, R, sombra) {
   const por = new Map(); scene.updateMatrixWorld(); R.setOpaqueSort(ordem); sombra.arma(R);
   for (const o of scene.children) { const g = o.geometry; if (!o.isMesh || o.isLote || o.isInstancedMesh || o.isSkinnedMesh || o.matrixAutoUpdate && !o.porte || o.children.length || Array.isArray(o.material) || !g.index || g.isInstancedBufferGeometry || Object.hasOwn(o, 'onBeforeRender')) continue;
     const e = o.matrixWorld.elements; if (Math.abs(e[0] - 1) + Math.abs(e[5] - 1) + Math.abs(e[10] - 1) + Math.abs(e[1]) + Math.abs(e[2]) + Math.abs(e[6]) > 1e-6) continue;
     const k = [o.material.uuid, o.castShadow, o.receiveShadow, o.renderOrder, !!o.porte, ...Object.entries(g.attributes).map(([n, a]) => n + a.itemSize + a.array.constructor.name + a.normalized)].join(); (por.get(k) || por.set(k, []).get(k)).push(o); }
-  const out = []; for (const L of por.values()) { const n = L.reduce((t, m) => t + m.geometry.index.count, 0); if (L.length < 2 && n < 9000) continue; const l = new Lote(L, L[0].material); l.sombra = sombra; for (const m of L) scene.remove(m); scene.add(l); out.push(l); const b = l.divide(); if (b) { b.sombra = sombra; scene.add(b); out.push(b); } }
+  const out = []; for (const L of por.values()) { const n = L.reduce((t, m) => t + m.geometry.index.count, 0); if (L.length < 2 && n < 9000) continue; const l = new Lote(L, L[0].material); manda(l.geometry, R.getContext()); l.sombra = sombra; for (const m of L) scene.remove(m); scene.add(l); out.push(l); const b = l.divide(); if (b) { b.sombra = sombra; scene.add(b); out.push(b); } }
   // malha repetida sem nenhuma cópia, ou lote sem quadra à vista, não chega à placa
   const d = R.renderBufferDirect; R.renderBufferDirect = (c, s, g, m, o, gr) => { if (o.isInstancedMesh ? !o.count : o.isLote ? !o.nf : g.isInstancedBufferGeometry && !g.instanceCount) return; d(c, s, g, m, o, gr); };
   return out;

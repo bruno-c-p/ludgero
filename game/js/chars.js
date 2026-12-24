@@ -32,7 +32,7 @@ export async function loadBodies(onp, R, Q = 1) {
   });
   for (const s of 'fm') { const A = D.av.find(a => a.s === s), n = DISPARA.n, c = D.cl[s + '_dispara'] = { nome: s + '_dispara', n, fps: n / DISPARA.dur, dur: DISPARA.dur, v: DISPARA.v, hq: A.hq, q: new Float32Array(n * NB * 4), r: new Float32Array(n * 3) }, a = new Float32Array(N); for (let i = 0; i < n; i++) converte(poseDispara(a, i / n, A.L, ik), A, c.q.subarray(i * NB * 4, (i + 1) * NB * 4), c.r.subarray(i * 3, i * 3 + 3)); for (const k of CICLO) apoios(D.cl[s + '_' + k], A); }
   for (const A of D.av) A.sola.dispara = A.sola.corre * .5;
-  const tex = ([b, o], s) => { const t = new THREE.Texture(); t.flipY = false; t.colorSpace = s ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = [2, 4, 8][Q]; if (!s) t.format = THREE.RGFormat; return doArquivo(t, b, o); };
+  const tex = ([b, o], s) => { const t = new THREE.Texture(); t.flipY = false; t.colorSpace = s ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = [2, 4, 8][Q]; if (!s) t.format = THREE.RGFormat; t.userData.inteira = 1; return doArquivo(t, b, o); };
   // as imagens abrem em segundo plano enquanto a cidade é montada; main.js espera por gentePronta() antes de criar o jogador
   const sobe = fig.map((f, i) => f.then(([a, b]) => { D.av[i].cor = tex(a, 1); D.av[i].nor = tex(b, 0); })); D.fim = () => Promise.all(sobe);
 }

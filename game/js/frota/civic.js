@@ -1,6 +1,6 @@
 // Honda Civic LXS 1.8 (2007 a 2008), sedã: motor i-VTEC na frente, tração dianteira. Modelo em pipeline/frota/civic.js
 export const CORES = { grafite: 0x3d4247, prata: 0xa7abae, preto: 0x131417, branco: 0xe9e9e6, azul: 0x22375c, vermelho: 0x7e1218, dourado: 0x9a8c74, verde: 0x2f3f3c };
-const ficha = { nome: 'Civic LXS', L: 4.45, w: .88, wb: 2.70, zf: 1.350, eixo: [.750, .763], r: .314, tw: .205, y0: .21, h: 1.47, v: 54, acc: 4.4, grip: 1.09, m: 1240, dianteira: 1,
+const ficha = { nome: 'Civic LXS', L: 4.45, w: .88, wb: 2.70, zf: 1.350, eixo: [.750, .750], r: .314, tw: .205, y0: .21, h: 1.47, v: 54, acc: 4.4, grip: 1.09, m: 1240, dianteira: 1,
   // chão de carro caro: suspensão independente atrás, crava na curva e freia curto; em troca é baixo, raspa e bate em lombada, e o motor só acorda em giro alto
   jeito: { peso: .61, mola: 72, amort: 6.6, curso: .078, mergulho: .80, rola: .68, treme: .70, cg: .46, freio: 1.06, volante: 1.12, inercia: 1.0, vao: .112, piso: .84, resiste: .86, marchas: [3.45, 1.95, 1.33, 1.03, .80], torque: [.78, .90, 1.0, 1.06, 1.0], folga: .80, cambio: .13 },
   gl: [-1.80, 1.20], sg: [-1.20, .30], hx: .88, idade: .15, cols: Object.values(CORES), metal: ['grafite', 'prata', 'preto', 'azul', 'dourado', 'verde'].map(k => CORES[k]) };

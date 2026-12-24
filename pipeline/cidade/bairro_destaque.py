@@ -41,19 +41,6 @@ def vazado(p, x0, x1, y0, topo, c=0x6b4a36, z=.05): # elemento vazado marrom emb
     y1 = min(topo(x0), topo(x1)) - .55
     if y1 - y0 < .5: return
     p.mat('liso', 0x2a2320); qd(p, x0, x1, y0, y1, z); p.mat('concreto', c); [qd(p, x - .06, x + .06, y0, y1, z + .03) for x in np.linspace(x0 + .06, x1 - .06, max(2, round((x1 - x0) / .45)))]; [qd(p, x0, x1, y - .06, y + .06, z + .035) for y in np.linspace(y0 + .06, y1 - .06, max(2, round((y1 - y0) / .45)))]
-def carro(p, x, z, r, c, y=.12): # carro parado, sem marca e sem placa (de q_joseeing.py, reduzido)
-    def f():
-        T = [(-2.0, .35), (-2.05, .75), (-1.85, .95), (-1.2, 1.0), (-.65, 1.42), (.75, 1.45), (1.35, 1.02), (1.95, .9), (2.05, .6), (2.0, .35)]; F = orelhas(T); p.mat('alu', c)
-        for s in (1, -1): p._p([(a, b, .8 * s) for a, b in T], [(0, 0, s)] * len(T), T, [t if s > 0 else t[::-1] for t in F])
-        for (a, b), (d, e) in zip(T, T[1:]): p.quad((a, b, -.8), (a, b, .8), (d, e, .8), (d, e, -.8))
-        p.mat('vidro', 0xffffff, 41.5, 2, .5); q = [(-1.05, 1.02), (1.15, 1.02), (.68, 1.38), (-.6, 1.36)]
-        for s in (1, -1): p.quad(*[(a, b, .815 * s) for a, b in (q if s > 0 else [q[1], q[0], q[3], q[2]])])
-        p.quad((1.33, 1.06, .72), (1.33, 1.06, -.72), (.79, 1.44, -.68), (.79, 1.44, .68)); p.quad((-1.18, 1.04, -.72), (-1.18, 1.04, .72), (-.7, 1.42, .68), (-.7, 1.42, -.68))
-        for s in (1, -1):
-            for a in (-1.25, 1.25): p.mat('borracha', 0x1c1d1f); p.tubo([(a, .31, s * .6), (a, .31, s * .83)], .31, 10, 0, 1); p.mat('zinco', 0xa9acae); p.tubo([(a, .31, s * .8), (a, .31, s * .845)], .17, 8, 0, 1)
-        p.mat('liso', 0x26282a); p.cx(2.0, 2.09, .33, .55, -.76, .76); p.cx(-2.11, -2.0, .33, .55, -.76, .76)
-        for z_ in (-.6, .6): p.mat('liso', 0xdadcdb); p.cx(1.97, 2.05, .66, .82, z_ - .15, z_ + .15); p.mat('liso', 0x8c2f28); p.cx(-2.07, -1.95, .72, .9, z_ - .12, z_ + .12)
-    p.peca(('carrod', c), x, y, z, f, mv(0, 0, 0, r)); a, b = (2.0, .85) if abs(math.cos(r)) > .7 else (.85, 2.0); solido(p, x - a, x + a, z - b, z + b, -1, 1.4)
 def refletor(p, x, z, h=12, s=1): # poste de luz do campo, virado para o fundo (s = -1) ou para a rua
     p.mat('concreto', 0xb3aea3); p.tubo([(x, -.5, z), (x, h, z)], [.18, .11], 6, 0, 1); p.mat('zinco', 0x7f8587); p.cx(x - 1.1, x + 1.1, h - .3, h - .2, z - .05, z + .05); solido(p, x - .15, x + .15, z - .15, z + .15, -1, h)
     for q in (-.8, 0, .8): p.mat('zinco', 0x6d7274); p.cx(x + q - .25, x + q + .25, h - .18, h + .25, z - .12, z + .12); p.mat('luz', 0xe6e4da); Z = z + .125 * s; e = (x + q - .2 * s, x + q + .2 * s); p.quad((e[0], h - .13, Z), (e[1], h - .13, Z), (e[1], h + .2, Z), (e[0], h + .2, Z))
@@ -135,11 +122,11 @@ def arcotidao(p, l, c): # galpão grande de teto em arco: placas brancas, pilare
     base = lambda w_, topo: (p.mat('reboco', 0x8f9292, 5), p.cx(0, w_, p.low, 1.1, 0, .06, 0, 'tb'))
     with p.lado('d', 0, L, -D, 0):
         B_ = bascs(L, 6.7, (4.9,), 3.6, 1.1, fora=(4,)); nave(p, D, L, H, 2.6, w, 'reboco', vs=dict(e=B_, d=B_), pil=(az, 6.7, .5), vig=(az, (H - .4, H - .1)), teto=0xc3cacc, beira=az, n=12, extra=dict(a=base, f=base, d=base, e=lambda w_, t: (base(w_, t), frente(w_, t))))
-def estacionamento(p): # brita, grama na frente, cerca baixa de arame, carros
+def estacionamento(p): # brita, grama na frente, cerca baixa de arame
     L, D = p.L, p.D; tapete(p, 0, L, -D, -2.4, 'concreto', 0x8f8c84, .1, 4); tapete(p, 0, L, -2.4, 0, 'grama', 0x8b9a5e, .11, 4); n, w, k = cabe(L * .7, 2.6)
     def f(): p.mat('madeira', 0x7d6d5a); p.cx(-.055, .055, -.4, 1.1, -.055, .055, 0, 'b'); p.mat('zinco', 0x8b8e8c); dois(lambda: [regua(p, .05, 2.6, y - .008, y + .008) for y in (.35, .7, 1.02)])
     for i in range(n): p.peca(('cmd',), i * w, 0, -.1, f, esp(k))
-    solido(p, 0, L * .7, -.16, -.04, -.6, 1.1); [carro(p, x, z, r, c) for x, z, r, c in ((2.6, -7, math.pi / 2, 0xb9bcbd), (5.6, -7.2, -math.pi / 2, 0x3a3f46), (8.6, -6.9, math.pi / 2, 0xe0e0dc), (14.2, -7, math.pi / 2, 0x8c2f2b), (3.4, -16, math.pi / 2, 0xe0e0dc), (9.6, -16.3, -math.pi / 2, 0x5b6f86), (12.6, -16, math.pi / 2, 0xb9bcbd))]
+    solido(p, 0, L * .7, -.16, -.04, -.6, 1.1)
 def renova(p, l, c): # loja grande: platibanda sobre colunas redondas, cilindro da entrada mais alto, lateral de tijolo aparente
     L, D = c['w'], c['d']; H = 6.6; g = 0x5d6164; r = 5.2; cx = 14.6; P = 1.6
     with p.em(mv(0, 0, 0)):

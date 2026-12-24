@@ -2,7 +2,8 @@
 // só se traduz o que o WebAssembly relata a cada quadro (blood/jogo/relato.blood) para o que o audio.js espera.
 import { FROTA } from '../js/frota/catalogo.js';
 import { OI, FALA, MEDO, POLICIA, vozDe } from '../js/falas.js';
-const NOMES = Object.keys(FROTA), MOTOS = new Set(NOMES.filter(k => FROTA[k].moto)), acaso = l => l[Math.random() * l.length | 0];
+// depois dos veículos do catálogo vêm as bicicletas comuns, na ordem de blood/jogo/frota.blood
+const BICI = { ficha: { v: 9.5, m: 95, r: .335 } }, NOMES = [...Object.keys(FROTA), 'bici', 'barra', 'caixote'], MOTOS = new Set(NOMES.filter(k => FROTA[k]?.moto)), acaso = l => l[Math.random() * l.length | 0];
 const TORRE = [13.6, 60, -3.1]; // a Matriz
 
 export async function liga(e, jogo) {
@@ -29,7 +30,7 @@ export async function liga(e, jogo) {
     P.x = d[9]; P.y = d[10]; P.z = d[11]; P.vx = d[12]; P.vz = d[13]; o.hora = d[15]; o.noite = d[16]; o.chuva = d[17]; o.vento = d[18]; o.rio = d[19];
     let at = 32; o.carros.length = 0; o.v = null; o.honk = 0; o.honkV = null;
     for (let i = 0; i < d[20]; i++, at += 20) {
-      let c = carros.get(d[at]); if (!c) { const kind = NOMES[d[at + 1]], f = FROTA[kind]; carros.set(d[at], c = { kind, S: f.ficha || f, moto: MOTOS.has(kind), dmg: 0 }); }
+      let c = carros.get(d[at]); if (!c) { const kind = NOMES[d[at + 1]], f = FROTA[kind] || BICI; carros.set(d[at], c = { kind: f === BICI ? 'bici' : kind, bici: f === BICI ? 1 : 0, S: f.ficha || f, moto: MOTOS.has(kind), dmg: 0 }); }
       c.x = d[at + 2]; c.y = d[at + 3]; c.z = d[at + 4]; c.yaw = d[at + 5]; c.speed = d[at + 6]; c.th = d[at + 7]; c.rpm = d[at + 8]; c.skid = d[at + 9]; c.ai = d[at + 10] === 2 ? 1 : 0; c.drv = d[at + 10] === 1 ? 1 : 0;
       c.air = d[at + 11]; c.pegou = d[at + 12] > 0; c.raspa = d[at + 13]; c.sleep = d[at + 15] > 0; c.cop = c.siren = d[at + 16] > 0; c.em = conta; o.carros.push(c); if (i === meu) o.v = c; if (d[at + 14] > 0 && !o.honk) { o.honk = 1; o.honkV = c; }
     }

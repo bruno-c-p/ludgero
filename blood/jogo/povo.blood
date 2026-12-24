@@ -4,6 +4,8 @@ namespace jogo
 
 const NA_CALCADA: [f32; 3] = [16.0, 32.0, 48.0]
 const PERTO_DA_PRACA: [f32; 3] = [5.0, 8.0, 16.0]
+/// Moradores de bicicleta cruzando a praça.
+const DE_BICI: [u64; 3] = [2, 4, 6]
 const NA_PRACA: [f32; 3] = [4.0, 8.0, 12.0]
 const COM_PAPEL: [u64; 3] = [13, 23, 36]
 
@@ -277,6 +279,74 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
         j.povo.l[k].yaw = yaw
         j.povo.l[k].vez = j.povo.l[k - 1].vez + 0.5
     }
+}
+
+/// Morador que cruza a praça de bicicleta: entra por uma saída e vai até outra.
+pub fn solta_ciclista(mut j: Jogo, cheio: bool) {
+    let (x, _, z) = j.onde_esta()
+    if hip(x, z + 30.0) > 130.0 || j.tempo_.chuva > 0.4 || !(cheio || j.vida.so.u() < 0.1) { return }
+    let n: u64 = 0
+    for v in j.carros { if v.dono == .Morador { n += 1 } }
+    if n >= DE_BICI[j.vida.q] { return }
+    let a = destino(mut j.vida.so, NAO, true)
+    let b = destino(mut j.vida.so, a, true)
+    let (ini, quantos, vol) = trilha(a, b)
+    if quantos == 0 { return }
+    let ponto = if cheio { j.vida.so.ate(quantos) } else { 0 }
+    let (px, pz) = if ponto == 0 { (DESTINOS[a].0, DESTINOS[a].1) } else { passo_de(ini, quantos, vol, ponto - 1) }
+    let (nx, nz) = passo_de(ini, quantos, vol, ponto)
+    let e = hip(px - x, pz - z)
+    if e < (if cheio { 9.0f32 } else { 20.0f32 }) || (!cheio && e < 95.0 && j.visto(px, pz)) || j.tem_perto(px, pz, 3.0) { return }
+    let t = BICIS + 1 + j.vida.so.ate(2)
+    if !j.tem[t] { return }
+    let yaw = std.f32.atan2(nx - px, nz - pz)
+    j.numero_carro += 1
+    let c = Carrinho { x: px, z: pz, yaw, tipo: t, cor: FROTA[t].cores[j.vida.so.ate(FROTA[t].nc.to_u64())], dono: .Morador, num: j.numero_carro, sorte: j.numero_carro }
+    c.assenta(j.m, j.cid.paredes)
+    let p = Alguem { pv: 2.7f32 + j.vida.so.u() * 0.9, faz: .Passeio, alvo: b, ponto: ini, falta: quantos - ponto, volta_: vol, tx: px, tz: pz, embora: true }
+    j.entra_carro(c, Motorista { gente: j.numero_carro * 31 + 7, passa: p })
+}
+
+/// Guidão e pedal de quem passeia de bicicleta: segue a trilha, abre de quem está na frente e espera se não couber.
+pub fn Jogo.pedala_na_praca(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: f32) {
+    let p = q.passa
+    let (jx, _, jz) = j.onde_esta()
+    p.x = c.x
+    p.y = c.y
+    p.z = c.z
+    p.yaw = c.yaw
+    p.sv = std.f32.max(c.vf, 0.0)
+    p.dist = hip(c.x - jx, c.z - jz)
+    p.visto = j.visto(c.x, c.z)
+    let (v, a, _) = passeio(mut p, j, dt, mut j.vida.so)
+    if v > 0.3 {
+        let (s, co) = std.f32.sin_cos(a)
+        let vira: f32 = 0.0
+        let np = j.povo.l.len()
+        for k in 0..np + 1 + j.carros.len() {
+            if k == np && j.dirige != .None { continue }
+            if k > np && j.carros[k - np - 1].num == c.num && j.carros[k - np - 1].dono == .Morador { continue }
+            let (ox, oz) = if k < np { (j.povo.l[k].x, j.povo.l[k].z) } else if k == np { (jx, jz) } else { (j.carros[k - np - 1].x, j.carros[k - np - 1].z) }
+            let ex = ox - c.x
+            let ez = oz - c.z
+            if modulo(ex) > 6.0 || modulo(ez) > 6.0 { continue }
+            let f = ex * s + ez * co
+            let l = ex * co - ez * s
+            if f < 0.1 || f > 5.5 || modulo(l) > 1.6 { continue }
+            vira += (if l > 0.0 { -1.0f32 } else { 1.0f32 }) * (1.0f32 - f / 5.5) * (1.6f32 - modulo(l))
+            if modulo(l) < 0.7 { v = std.f32.min(v, std.f32.max(0.0, (f - 1.35) * 1.1)) }
+        }
+        a += limita(vira * 0.75, -0.8, 0.8)
+        // ninguém saiu da frente: passa devagar
+        if p.presa > 0.0 { v = std.f32.max(v, 0.9) }
+    }
+    let e = volta(a - c.yaw)
+    v *= 1.0f32 - 0.72 * limita(modulo(e) / 1.3, 0.0, 1.0)
+    c.volante = chega(c.volante, if v > 0.3 { limita(e * 2.6 / std.f32.max(c.vf, 1.3), -0.6, 0.6) } else { 0.0f32 }, 8.0, dt)
+    c.pe = if v < 0.3 { -0.4f32 } else { limita((v - c.vf) * 0.9, -1.0, 1.0) }
+    c.mao = v < 0.3 && c.vf < 0.5
+    if c.mao { c.pe = 0.0 }
+    q.passa = p
 }
 
 /// Sorteia para onde ir, na proporção da vontade.
@@ -613,7 +683,7 @@ priv fn passeio(mut p: Alguem, j: Jogo, dt: f32, mut so: Sorte) -> (f32, f32, bo
     let (x, z) = passo_de(p.ponto, n, p.volta_, n - p.falta)
     let ex = x - p.x
     let ez = z - p.z
-    if hip(ex, ez) < (if p.falta == 1 { 0.45f32 } else { 0.7f32 }) {
+    if hip(ex, ez) < (if p.sv > 1.9 { 1.4f32 } else if p.falta == 1 { 0.45f32 } else { 0.7f32 }) {
         p.falta -= 1
         if p.falta > 0 { return (p.pv, p.yaw, false) }
         // chegou: some se é saída (ou a porta da igreja) e ninguém está vendo; senão fica um pouco e escolhe outro lugar

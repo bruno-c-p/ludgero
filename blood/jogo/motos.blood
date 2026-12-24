@@ -38,8 +38,10 @@ pub fn Carrinho.pilotar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, fora: bool
     if th > 0.0 && f > -0.5 {
         if fi.eletrica {
             f += fi.acc * th * c.solta_ * std.f32.max(0.0, 1.0f32 - q * q * q * q * q) * (if fora { 0.7f32 } else { 1.0f32 }) * puxa * dt
+        } else if c.tipo >= BICIS {
+            f += fi.acc * th * peso * (if fora { 0.8f32 } else { 1.0f32 }) * puxa * dt
         } else if fi.pedala {
-            // sai no pedal; o motor pega no embalo
+            // sai no pedal; o motor, se tiver, pega no embalo
             let p = f / 5.2
             let pedal = 1.9f32 * std.f32.max(0.0, 1.0f32 - p * p)
             if f > 3.1 { c.pegou = true }
@@ -178,7 +180,7 @@ pub fn Carrinho.arrasta(mut c: Carrinho, dt: f32, mu: f32) {
 /// Pé de vela da bicicleta motorizada: gira enquanto se pedala e para com os pedais deitados.
 pub fn Carrinho.pedala(mut c: Carrinho, dt: f32) {
     let pi: f32 = 3.14159265
-    if c.pe > 0.0 && c.vf > -0.1 && (!c.pegou || c.vf < 1.7) { c.ped += c.vf * dt / 0.335 * 0.42 } else { c.ped = chega(c.ped, std.f32.ceil(c.ped / pi - 0.03) * pi, 6.0, dt) }
+    if c.pe > 0.0 && c.vf > -0.1 && (c.tipo >= BICIS || !c.pegou || c.vf < 1.7) { c.ped += c.vf * dt / 0.335 * 0.42 } else { c.ped = chega(c.ped, std.f32.ceil(c.ped / pi - 0.03) * pi, 6.0, dt) }
 }
 
 // ---------- desenho ----------
@@ -309,7 +311,7 @@ pub fn pilotos(mut j: Jogo, dt: f32) {
         let k = j.mots[i].pil
         k.dist = hip(v.x - x, v.z - z)
         k.visto = ve_bola(j.planos, v.x, v.y + 0.9, v.z, 1.4)
-        if v.dono == .Transito {
+        if v.dono == .Transito || v.dono == .Morador {
             if !k.tem && k.dist < 140.0 {
                 let lin = j.povo.ocupa_linha()
                 if lin != NAO {
@@ -317,7 +319,7 @@ pub fn pilotos(mut j: Jogo, dt: f32) {
                     let r = Jeito.qualquer(mut so)
                     j.gente.arruma(r, lin)
                     k = Piloto { tem: true, lin, av: r.av, s: r.s, dist: k.dist, visto: k.visto }
-                    if !(FROTA[v.tipo].eletrica && so.u() < 0.5) { k.capacete = [0x111111u32, 0xC01818, 0xEEEEEE][so.ate(3)] }
+                    if v.tipo < BICIS && !(FROTA[v.tipo].eletrica && so.u() < 0.5) { k.capacete = [0x111111u32, 0xC01818, 0xEEEEEE][so.ate(3)] }
                 }
             } else if k.tem && k.dist > 170.0 {
                 j.povo.larga_linha(k.lin)

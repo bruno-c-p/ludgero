@@ -2,7 +2,10 @@
 import fs from 'fs'; import { FROTA } from '../../game/js/frota/catalogo.js';
 const PADRAO = { mola: 74, amort: 6.2, curso: .085, mergulho: 1, rola: 1, treme: 1, peso: 0, cg: .5, inercia: 1, freio: 1, volante: 1, frente: 1, tras: 1, solta: .8, morro: 0, alta: 0, piso: 1, vao: .15, quatro: 0, folga: 1.05, cambio: .17 }; // o mesmo de game/js/fisica.js
 const n = x => { const s = String(+(+x).toFixed(5)); return /[.e]/.test(s) ? s : s + '.0'; }, lista = (L, t, f = 0) => '[' + Array.from({ length: t }, (_, i) => f ? '0x' + (L[i] ?? 0).toString(16).toUpperCase().padStart(6, '0') : n(L[i] ?? 0)).join(', ') + ']';
-const linhas = [], nomes = [], titulos = []; for (const [k, c] of Object.entries(FROTA)) {
+// bicicletas comuns: no jogo em JavaScript são feitas em código (cars.js e montaria.js); os arquivos vêm de pipeline/blood/bici.mjs
+const BICI = { nome: 'Bicicleta', L: 1.7, w: .30, hx: .30, wb: 1.07, zf: .55, r: .335, h: 1.0, v: 9.5, acc: 2.3, grip: .95, m: 95, idade: .3, caida: .10, garfo: { pv: [.84, .36], rk: .31 }, pedala: {}, grau: { eq: .80, raspa: 1.50, sobe: 7.6, cai: 4.8, segura: 3.2 }, pose: { punho: [.312, 1.172, .325], pe: [.15, .312, .127], senta: [1.035, -.285], tronco: .34, bb: [.29, -.06], pv: .172, chao: [.30, -.10] } };
+const TODOS = { ...FROTA, bici: { ficha: { ...BICI, cols: [0x2f6f8f, 0xa02820, 0x1c1d20, 0x3f7a4a, 0xc9c6bc] }, moto: 1 }, barra: { ficha: { ...BICI, cols: [0x24406e, 0x7a1a20, 0x202226, 0x5f6b3a] }, moto: 1 }, caixote: { ficha: { ...BICI, cols: [0xb86a1c, 0x1f5a5c, 0x8b8f94] }, moto: 1 } };
+const linhas = [], nomes = [], titulos = []; for (const [k, c] of Object.entries(TODOS)) {
   const S = c.ficha, J = { ...PADRAO, ...S.jeito }, hz = S.L / 2, wb = S.wb || 2.4, zf = S.zf ?? wb / 2, a = J.peso ? wb * (1 - J.peso) : S.cm ?? zf, ex = S.eixo || [S.hx * .82, S.hx * .82], m = J.marchas || [], t = J.torque || [.7, .92, 1, .96, .82], tb = J.turbo || { ganho: 0, atraso: 1 };
   const F = { v: S.v, acc: S.acc, grip: S.grip || 1, hx: S.hx, hz, h: S.h, wb, zf, a, ef: ex[0], et: ex[1], r: S.r, massa: S.m, k2: ((2 * hz) ** 2 + (2 * S.hx) ** 2) / 12 * J.inercia, terra: S.terra || .62, rua: c.rua || 0, ganho: tb.ganho, atraso: tb.atraso, idade: S.idade ?? .3 };
   for (const q of ['mola', 'amort', 'curso', 'mergulho', 'rola', 'treme', 'cg', 'freio', 'volante', 'frente', 'tras', 'solta', 'morro', 'alta', 'piso', 'vao', 'folga', 'cambio']) F[q] = J[q];
@@ -33,6 +36,8 @@ pub struct Ficha {
 pub const VEICULOS: u64 = ${N}
 pub const FUSCA: u64 = ${nomes.indexOf('fusca')}
 pub const CG: u64 = ${nomes.indexOf('cg160')}
+/// Daqui em diante são as bicicletas comuns, sem motor.
+pub const BICIS: u64 = ${nomes.indexOf('bici')}
 pub const NOMES: [str; ${N}] = [${nomes.map(x => `"${x}"`).join(', ')}]
 pub const TITULOS: [str; ${N}] = [${titulos.map(x => `"${x}"`).join(', ')}]
 

@@ -36,6 +36,8 @@ pub struct Motorista {
     pub buzina: f32 = 0.0
     /// na moto, quem vai em cima aparece
     pub pil: Piloto = Piloto {}
+    /// morador de bicicleta: por onde vai, com as mesmas contas de quem passeia a pé
+    pub passa: Alguem = Alguem {}
 }
 
 /// Rua que sai do cruzamento à frente: prefere seguir reto, evita rua sem saída e rua de serviço.

@@ -72,7 +72,7 @@ function groundTex() {
 }
 import { pnoise } from './core.js'; const pnoiseB = (u, v, P) => pnoise(u * P, v * P, P);
 
-import { toque } from './efeitos.js'; import { preparaBeira, semCalcada, semPatio, agua } from './beira.js'; import { calçadao } from './praca.js'; import { cabeceira, pintaMarcos, acostamento, tabuleiro } from './marcos.js'; import { pintaPraca, foraVelho, altura } from './praca_chao.js';
+import { toque } from './efeitos.js'; import { preparaBeira, semCalcada, semPatio, agua } from './beira.js'; import { calçadao } from './praca.js'; import { cabeceira, pintaMarcos, acostamento, tabuleiro } from './marcos.js'; import { pintaPraca, foraVelho, altura, noCanteiro } from './praca_chao.js';
 import { relevo, preparaLombadas } from './lombadas.js'; import { pista, preparaPista, preparaMalha, reparte, vePista, defeitos } from './pista.js';
 import { texPiso, campo, donos, acesso, rebaixo, refina, fura, calcada, meioFio, materiais, Decalques, uCampo, trecho } from './piso.js';
 // pátios e calçamento em volta dos prédios da cidade: 0 = terra/grama, 255 = piso
@@ -226,7 +226,7 @@ export function buildRoads(scene, q = 1) {
   // de perto a malha fina com rampas; longe a simples, sem rampa e sem aterro
   const niv = (i, j, l) => nivel.push([X0 + i * 256 + 128, Z0 + j * 256 + 128, ...l]);
   for (const [p, ind, i, j] of fila) { const xz = []; for (let a = 0; a < p.length; a += 3) xz.push(p[a], p[a + 2]); const lon = add(calcada(xz.slice(), ind, 1), mats.side); lon.fundo = 1; niv(i, j, [add(calcada(xz, refina(xz, ind, (x, z, ...ab) => W.rampaPerto(x, z) || fura(x, z, ...ab))), mats.side), lon]); }
-  for (const [i, j, o, n] of D.mesh.curb) { const q = new Uint16Array(dv, o, n * 4), l = new Array(n * 4); for (let a = 0; a < n * 4; a++) l[a] = (a % 2 ? Z0 + j * 256 : X0 + i * 256) + (q[a] - 200) / 200; for (let a = 0; a < l.length; a += 4) if (foraVelho((l[a] + l[a + 2]) / 2, (l[a + 1] + l[a + 3]) / 2, 'curb')) l[a + 2] = l[a], l[a + 3] = l[a + 1]; const [k, at] = meioFio(l), [k2] = meioFio(l, 1), at2 = at && add(at, W.matAterro); if (k) { const lon = add(k2, mats.curb); lon.fundo = 1; niv(i, j, [add(k, mats.curb), lon]); } if (at2) niv(i, j, [at2, null]); }
+  for (const [i, j, o, n] of D.mesh.curb) { const q = new Uint16Array(dv, o, n * 4), l = new Array(n * 4); for (let a = 0; a < n * 4; a++) l[a] = (a % 2 ? Z0 + j * 256 : X0 + i * 256) + (q[a] - 200) / 200; for (let a = 0; a < l.length; a += 4) if (foraVelho((l[a] + l[a + 2]) / 2, (l[a + 1] + l[a + 3]) / 2, 'curb') || noCanteiro((l[a] + l[a + 2]) / 2, (l[a + 1] + l[a + 3]) / 2)) l[a + 2] = l[a], l[a + 3] = l[a + 1]; const [k, at] = meioFio(l), [k2] = meioFio(l, 1), at2 = at && add(at, W.matAterro); if (k) { const lon = add(k2, mats.curb); lon.fundo = 1; niv(i, j, [add(k, mats.curb), lon]); } if (at2) niv(i, j, [at2, null]); }
   W.upRuas = c => { vePista(c); for (const [x, z, a, b] of nivel) { const p = Math.hypot(Math.max(0, Math.abs(c.x - x) - 128), Math.max(0, Math.abs(c.z - z) - 128), Math.max(0, c.y - H(x, z) - 20)) < 190; a.visible = p; if (b) b.visible = !p; } };
   const lines = add(Lm.build(), mats.tinta); Lm.esvazia(); lines.renderOrder = 1; mats.curb.userData.some = mats.tinta.userData.some = 900; scene.add(dc.build(T)); dc.p = dc.n = dc.a = dc.u = dc.i = null;
 }

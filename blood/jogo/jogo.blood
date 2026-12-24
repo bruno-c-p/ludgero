@@ -90,6 +90,8 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
     j.vida.escala(placa.Pagina.data())
     for k in j.vida.elenco { if k != FUSCA { j.pede_carro(k) } }
     for k in j.vida.motos { j.pede_carro(k) }
+    for f in FIXOS { j.pede_carro(qual_veiculo(f.3)) }
+    for k in BICIS..VEICULOS { j.pede_carro(k) }
     let l: [(u32, str); 12] = [(1, "data/world.json"), (2, "data/height.bin"), (3, "data/roads.bin"), (4, "data/surf.bin"), (5, "arv/q/lista.json"), (7, "arv/arvores.bin"), (8, "arv/sibipiruna.bin"), (9, "arv/jeriva.bin"), (10, "arv/igreja.bin"), (11, "arv/canteiro.bin"), (15, "arv/objetos.bin"), (12, "data/frota/fusca.bin")]
     for (id, u) in l { placa.Pagina.pede(id, "../$u") }
     placa.Pagina.pede(13, "../gente/gente.bin")
@@ -347,8 +349,8 @@ priv fn aperta(mut j: Jogo, k: u64, sim: bool) {
             match j.dirige {
                 .Some(c) => {
                     let v = j.carros[c]
-                    if v.dono == .Transito || (v.dono == .Policia && j.mots[c].dentro > 0) { j.expulsa(c) }
-                    if v.pm && j.mots[c].vaga == 0 && c != j.meu { j.crime(40.0, 0, false) } else if v.dono == .Transito { j.crime(16.0, 0, false) }
+                    if v.dono == .Transito || v.dono == .Morador || (v.dono == .Policia && j.mots[c].dentro > 0) { j.expulsa(c) }
+                    if v.pm && j.mots[c].vaga == 0 && c != j.meu { j.crime(40.0, 0, false) } else if v.dono == .Transito || v.dono == .Morador { j.crime(16.0, 0, false) }
                     j.carros[c].sirene = false
                     if !FROTA[j.carros[c].tipo].moto { j.eco(PORTA, j.carros[c].x, j.carros[c].y + 1.0, j.carros[c].z, 0.0) }
                     j.carros[c].mao = false
@@ -516,10 +518,13 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
     j.fase += 0x100
 }
 
+/// As bicicletas comuns têm arquivo próprio, ao lado desta página.
+priv fn pasta(k: u64) -> str { if k >= BICIS { "" } else { "../data/frota/" } }
+
 pub fn Jogo.pede_carro(mut j: Jogo, k: u64) needs { placa.Pagina } {
     if j.frota[k].pedido { return }
     j.frota[k].pedido = true
-    placa.Pagina.pede(500 + k.to_u32(), "../data/frota/${NOMES[k]}.bin")
+    placa.Pagina.pede(500 + k.to_u32(), "${pasta(k)}${NOMES[k]}.bin")
 }
 
 /// O detalhe das motos (garfo, rodas, pezinho) chega quando uma está perto e vai embora quando não há mais nenhuma em volta.
@@ -531,7 +536,7 @@ priv fn Jogo.detalha_motos(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
         for v in j.carros { if v.tipo == k { d = std.f32.min(d, hip(v.x - x, v.z - z)) } }
         if d < 24.0 && !j.de_perto[k].pedido {
             j.de_perto[k].pedido = true
-            placa.Pagina.pede(600 + k.to_u32(), "../data/frota/${NOMES[k]}.perto.bin")
+            placa.Pagina.pede(600 + k.to_u32(), "${pasta(k)}${NOMES[k]}.perto.bin")
         } else if d > 90.0 && j.de_perto[k].vao != 0 {
             placa.Gl.apaga_vao(j.de_perto[k].vao)
             placa.Gl.apaga_buffer(j.de_perto[k].vbo)
@@ -940,6 +945,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
 priv fn Jogo.elenco_aqui(j: Jogo) -> bool {
     for k in j.vida.elenco { if !j.tem[k] { return false } }
     for k in j.vida.motos { if !j.tem[k] { return false } }
+    for f in FIXOS { if !j.tem[qual_veiculo(f.3)] { return false } }
     true
 }
 

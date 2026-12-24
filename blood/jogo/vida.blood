@@ -135,7 +135,7 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
         let v = j.carros[i]
         let d = hip(v.x - x, v.z - z)
         let q = j.mots[i]
-        let fora = if i == j.meu || v.dono == .Jogador || v.dono == .Policia { false } else if v.dono == .Transito { d > 330.0 || (d > 90.0 && q.preso > 9.0 && !j.visto(v.x, v.z)) } else if q.vaga > 0 { d > 230.0 } else { d > 320.0 }
+        let fora = if i == j.meu || v.dono == .Jogador || v.dono == .Policia { false } else if v.dono == .Morador { d > 190.0 || (q.passa.some && !j.visto(v.x, v.z)) } else if v.dono == .Transito { d > 330.0 || (d > 90.0 && q.preso > 9.0 && !j.visto(v.x, v.z)) } else if q.vaga > 0 { d > 230.0 } else { d > 320.0 }
         if fora {
             j.some(i)
             continue
@@ -148,6 +148,7 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
     if na_rua < TRANSITO[qual] * (if j.m.cidade(x, z) { 1.0f32 } else { 0.55f32 }) * mistura(1.0, 0.55, noite) { solta_um(mut j, x, z, cheio) }
     if parados < PARADOS[qual] { estaciona_um(mut j, x, z, cheio) }
     povoa_gente(mut j, cheio, noite)
+    if noite < 0.8 { solta_ciclista(mut j, cheio) }
     if !cheio { j.chama_policia() }
     for k in 0..VAGAS.len() {
         let (vx, vz, yaw, cor, n) = VAGAS[k]
@@ -158,6 +159,21 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
         c.assenta(j.m, j.cid.paredes)
         j.entra_carro(c, Motorista { vaga: nome })
     }
+    for k in 0..FIXOS.len() {
+        let (vx, vz, yaw, modelo, cor) = FIXOS[k]
+        let d = hip(vx - x, vz - z)
+        let nome = DA_PRACA + 1000 + k.to_u32()
+        let t = qual_veiculo(modelo)
+        if d > 200.0 || !j.tem[t] || j.vaga_tomada(nome) || !(cheio || d > 120.0 || !j.visto(vx, vz)) || j.tem_perto(vx, vz, 1.2) { continue }
+        let c = Carrinho { x: vx, z: vz, yaw, cor, tipo: t, sorte: nome }
+        c.assenta(j.m, j.cid.paredes)
+        j.entra_carro(c, Motorista { vaga: nome })
+    }
+}
+
+pub fn qual_veiculo(nome: str) -> u64 {
+    for i in 0..VEICULOS { if NOMES[i] == nome { return i } }
+    FUSCA
 }
 
 priv fn Jogo.vaga_tomada(j: Jogo, n: u32) -> bool {
@@ -263,6 +279,11 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
             dirige(mut c, mut m, i, vs, gente, j.ruas, j.m, j.cid.paredes, mut j.vida.so, d < 130.0, if j.tempo_.molhado > 0.4 { 0.85 } else { 1.0 }, j.sinal, dt, mut j.perto)
             j.mots[i] = m
         }
+        if c.dono == .Morador {
+            let m = j.mots[i]
+            j.pedala_na_praca(mut c, mut m, dt)
+            j.mots[i] = m
+        }
         if c.dono == .Policia {
             let m = j.mots[i]
             j.persegue(mut c, mut m, dt)
@@ -295,7 +316,7 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
             if a.dono == .Jogador || b.dono == .Jogador {
                 forte = std.f32.max(forte, f)
                 let o = if a.dono == .Jogador { b } else { a }
-                if f > 1.0 && j.tempo - j.bateu_crime > 0.5 && (o.dono == .Policia || (o.dono == .Transito && f > 6.0)) {
+                if f > 1.0 && j.tempo - j.bateu_crime > 0.5 && (o.dono == .Policia || (o.dono == .Transito && f > 6.0) || (o.dono == .Morador && f > 3.0)) {
                     j.bateu_crime = j.tempo
                     j.crime(if o.dono == .Policia { 12.0 } else { 5.0 }, 0, false)
                 }

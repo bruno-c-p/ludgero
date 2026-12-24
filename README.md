@@ -102,6 +102,7 @@ No Android o jogo abre em tela cheia ao tocar em Jogar. No iPhone, usa Compartil
 | `toque.js`, `../toque.css` | controles de toque, mapa com o dedo, tela cheia e HUD de celular; só baixam em tela de toque ou com `?toque` |
 | `../manifest.webmanifest`, `../img/icone-*.png` | instalar na tela de início do celular |
 | `ui.js`, `audio.js` | HUD, minimapa e mapa; sons |
+| `efeitos.js`, `tempo.js` | sombra de contato, reflexo na tela dentro do material, luz no ar, borrão de movimento e vista que se adapta (`?sem=contato,reflexo,ar,borrao,olho` desliga); junção de quadros (`?junta=0` desliga) |
 | `ritmo.js` | ajusta a resolução para buscar 60 quadros por segundo |
 | `tempo.js` | com `?junta`: desloca a câmera uma fração de ponto por quadro e diz de onde cada coisa veio, para `post.js` juntar os quadros |
 | `medir.js` | medidor de fluidez, só baixado com `?medir` |

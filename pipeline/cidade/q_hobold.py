@@ -258,11 +258,8 @@ def pomar(p, l): # tela com palanques, laranjeira carregada, palmeiras, dracena 
     solido(p, .1, .28, -11.2, -.2, -1, .75); l.chao(p, 0, L, -.15, 16, 'grama', 0xffffff, .05); laranjeira(p, 10.6, -2.9, 1.35, 1); laranjeira(p, L - 1.4, -4.6, 1.05, 2)
     [planta(p, *q) for q in (('jeriva', 4.6, -2.0, .52, 1), ('ligustro', 1.5, -3.0, 1.15, 1), ('mata2', 1.7, -8.0, .62, 1), ('ligustro', 1.4, -5.6, 1.0, 1), ('bana', L - 2.6, -2.0, .55), ('buxinho', 6.6, -3.4, 1.0), ('touceira', 12.6, -1.6, .9), ('samambaia', 5.6, -1.4, 1.2), ('buxinho', 8.6, -1.6, 1.0), ('tufo', 3.2, -1.2, .9), ('tufo', 9.2, -4.2, .8))]
     dracena(p, 6.9, -1.7, 1.1, 1); dracena(p, 7.4, -2.2, .8, 2); dracena(p, 13.8, -2.6, 1.5, 3, 0x6f8a3e); poste(p, 7.6, -.7, 7.4)
-def laranjeira(p, x, z, r, sem): # copa redonda de gomos com laranjas
-    g = np.random.default_rng(sem); y = 1.1 + r; n, m = 15, 9; a = g.random((n, m)) * .3 + .82; a[-1] = a[0]; t = np.linspace(.02, math.pi - .02, m); f = np.linspace(0, 2 * math.pi, n); a[:, 0] = a[:, -1] = .9; A = np.array([[(x + r * a[i, j] * math.sin(q) * math.cos(b), y - r * a[i, j] * math.cos(q), z - r * a[i, j] * math.sin(q) * math.sin(b)) for j, q in enumerate(t)] for i, b in enumerate(f)]); p.mat('grama', 0x4c6636); p.fita(A, f * r, t * r); p.mat('madeira', 0x6a5847); p.tubo([(x, -.4, z), (x + .04, y - r * .7, z)], .09, 6)
-    planta(p, 'ligustro', x + .25, z + .1, round(r * .72, 2), 1); p.mat('liso', 0xd98a2c)
-    for k in range(26): i, j = int(g.integers(0, n)), int(g.integers(2, m - 2)); q = A[i, j] + (A[i, j] - [x, y, z]) * .03; p.cx(q[0] - .045, q[0] + .045, q[1] - .045, q[1] + .045, q[2] - .045, q[2] + .045)
-    solido(p, x - .12, x + .12, z - .12, z + .12, -1, 2)
+def laranjeira(p, x, z, r, sem): # árvore de verdade do jogo; a copa de gomos com laranjas em cubo aparecia por dentro da folhagem
+    planta(p, 'ligustro', x + .25, z + .1, round(round(r * .72, 2) * 1.3, 2), 1); solido(p, x - .12, x + .12, z - .12, z + .12, -1, 2)
 def dracena(p, x, z, h, sem=1, c=0x8a3a3c): # caule com tufo de folhas compridas
     g = np.random.default_rng(sem); p.mat('madeira', 0x7d705e); p.tubo([(x, -.2, z), (x, h * .6, z)], .035, 5)
     for i in range(16): a = i * 2.4; r = float(g.uniform(.35, .6)); u = h * (.55 + .3 * i / 16); d = np.array([math.cos(a), 0, math.sin(a)]); s = np.array([-d[2], 0, d[0]]) * .04; b = np.array([x, u, z]); m = b + d * r * .6 + [0, .25, 0]; e = b + d * r + [0, .12, 0]; p.mat('liso', esc(c, .8 + .3 * (i % 3) / 2)); [p.quad(*(q if k else q[::-1])) for q in ([b - s, b + s, m + s, m - s], [m - s, m + s, e + s * .2, e - s * .2]) for k in (0, 1)]

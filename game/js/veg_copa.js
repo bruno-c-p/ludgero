@@ -14,12 +14,12 @@ export function campo(P, abate = 1) {
   }
   const lim = (v, m) => v < 0 ? 0 : v > m ? m : v; let topo = 1;
   const ve = (px, py, pz, o) => { const u = lim((px - O[0]) / h, X - 1.001), v = lim((py - O[1]) / h, Y - 1.001), w = lim((pz - O[2]) / h, Z - 1.001), x = Math.floor(u), y = Math.floor(v), z = Math.floor(w), f = u - x, g = v - y, e = w - z; o[0] = o[1] = o[2] = o[3] = 0; for (let q = 0; q < 8; q++) { const k = (q & 1 ? f : 1 - f) * (q & 2 ? g : 1 - g) * (q & 4 ? e : 1 - e), c = at(x + (q & 1), y + (q >> 1 & 1), z + (q >> 2)) * 4; o[0] += N[c] * k; o[1] += N[c + 1] * k; o[2] += N[c + 2] * k; o[3] += N[c + 3] * k; } const l = Math.hypot(o[0], o[1], o[2]) || 1; o[0] /= l; o[1] /= l; o[2] /= l; o[3] = Math.min(1, o[3] / W / topo); return o; };
-  { const L = [], o = [0, 0, 0, 0], s = Math.max(1, n / 600 | 0); for (let i = 0; i < n; i += s) L.push(ve(P[i * 4], P[i * 4 + 1], P[i * 4 + 2], o)[3]); L.sort((a, b) => a - b); topo = L[L.length * .97 | 0] || 1; ve.faixa = [.05, .25, .5, .75, .95].map(q => (L[L.length * q | 0] / topo).toFixed(2)); }
+  { const L = [], o = [0, 0, 0, 0], s = Math.max(1, n / 600 | 0); for (let i = 0; i < n; i += s) L.push(ve(P[i * 4], P[i * 4 + 1], P[i * 4 + 2], o)[3]); L.sort((a, b) => a - b); topo = L[L.length * .97 | 0] || 1; }
   return ve;
 }
-// aplica o mapa numa geometria pronta: de i0 em diante os vértices são de folha. guarda = quanto da normal original fica
-const oct = [0, 0, 0, 0];
+// para árvore pronta (GLB): areas tira os pontos dos triângulos de folha, de i0 em diante; assenta escreve a normal e a claridade. guarda = quanto da normal original fica
+const S4 = [0, 0, 0, 0];
 export function areas(g, i0, f = 1) { const p = g.attributes.position.array, ix = g.index.array, P = []; for (let i = 0; i < ix.length; i += 3) { const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3; if (ix[i] < i0) continue; const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2]; P.push((p[a] + p[b] + p[c]) / 3, (p[a + 1] + p[b + 1] + p[c + 1]) / 3, (p[a + 2] + p[b + 2] + p[c + 2]) / 3, .5 * f * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx)); } return P; }
 export function assenta(g, i0, ve, guarda = .2) {
-  const p = g.attributes.position.array, n = g.attributes.normal.array, c = g.attributes.aV.array; for (let i = i0, t = p.length / 3; i < t; i++) { const o = ve(p[i * 3], p[i * 3 + 1], p[i * 3 + 2], oct), k = i * 3, m = Math.hypot(n[k], n[k + 1], n[k + 2]) || 1, x = o[0] + n[k] / m * guarda, y = o[1] + n[k + 1] / m * guarda, z = o[2] + n[k + 2] / m * guarda, l = Math.hypot(x, y, z) || 1; n[k] = x / l; n[k + 1] = y / l; n[k + 2] = z / l; c[i * 4] = 255 * o[3] * (.6 + .4 * c[i * 4] / 255); }
+  const p = g.attributes.position.array, n = g.attributes.normal.array, c = g.attributes.aV.array; for (let i = i0, t = p.length / 3; i < t; i++) { const o = ve(p[i * 3], p[i * 3 + 1], p[i * 3 + 2], S4), k = i * 3, m = Math.hypot(n[k], n[k + 1], n[k + 2]) || 1, x = o[0] + n[k] / m * guarda, y = o[1] + n[k + 1] / m * guarda, z = o[2] + n[k + 2] / m * guarda, l = Math.hypot(x, y, z) || 1; n[k] = x / l; n[k + 1] = y / l; n[k + 2] = z / l; c[i * 4] = 255 * o[3] * (.6 + .4 * c[i * 4] / 255); }
 }

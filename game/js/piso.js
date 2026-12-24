@@ -129,7 +129,7 @@ vec2 fundo(int l,vec2 p,mat2 R,vec2 m,float f){
 }`;
 const FN = 'vec3 wn=inverseTransformDirection(normal,viewMatrix); wn=normalize(wn+vec3(gB.x,0.,gB.y)*gK); ' + (toque ? '' : 'if(uWet>.3){ float cr_=distance(vWP,cameraPosition); if(cr_<24.){ vec2 o_=(anel(vWP.xz*2.6,0.)+anel(vWP.xz*3.7+7.3,.43))*uWet*pud*(1.-smoothstep(10.,24.,cr_)); wn=normalize(wn+vec3(o_.x,0.,o_.y)); } }') + ' normal=normalize((viewMatrix*vec4(wn,0.)).xyz);'; // anel: a gota que cai na poça
 export function matPiso(T, key, fc, o = {}) {
-  return std({ roughness: .9, ...o.m }, { key: 'p_' + key, u: { uCampo, uLt, tC: { value: T.trinca }, ...o.u }, vp: o.vp, vb: o.vb,
+  return std({ roughness: .9, ...o.m }, { key: 'p_' + key, semEsp: 1, /* o chão molhado reflete no passe de post.js, com o filme d'água liso por cima do grão */ u: { uCampo, uLt, tC: { value: T.trinca }, ...o.u }, vp: o.vp, vb: o.vb,
     fp: HASH.replace('%X', W.X0.toFixed(1)).replace('%Z', W.Z0.toFixed(1)) + 'uniform sampler2D uLt;' + (o.fp || ''),
     fc: `vec2 P=vWP.xz; float cd=distance(vWP,cameraPosition),dt=1.-smoothstep(25.,90.,cd); vec4 nz=texture2D(uNoise,P*.021),n2=texture2D(uNoise,P*.0043+.3),n3=texture2D(uNoise,P*.13+.6); float pud=0.; ${fc}`,
     fr: 'roughnessFactor=mix(gR,mix(max(.38,gR-.45),.045,pud),uWet); diffuseColor.rgb*=1.-uWet*mix(.42,.6,pud); gK*=1.-pud*uWet*.95;', fn: FN });
@@ -154,9 +154,12 @@ export function materiais(T) {
     if(by>0.){ ${LAJ} float bd=1.-smoothstep(0.,.16,by); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.094,.084),bd*.75); }
     else {
     escR(8,P); vec3 as=rel(8)*vec3(.122,.120,.116); gR=mix(.84,1.,mA.a); gB=(mB.xy*2.-1.)*1.7; float ga=mB.a,oc=mB.b; as*=mix(.86,1.12,smoothstep(.2,.8,ga)); float vl=smoothstep(.63,.71,nz.r*.6+n2.b*.4); if(vl>0.){ escR(9,Q); as=mix(as,rel(9)*vec3(.102,.100,.097),vl*.9); gR=mix(gR,mix(.84,1.,mA.a),vl); gB=mix(gB,(mB.xy*2.-1.)*mat2(.8,-.6,.6,.8)*1.7,vl); oc=mix(oc,mB.b,vl); } as*=mix(1.,oc,.75);
-    vec3 c=as*mix(.78,1.20,smoothstep(.35,.7,nz.r))*mix(.86,1.12,n2.a)*(.93+.14*n3.a);
-    float tr=exp(-pow((e+1.3)/.38,2.))+exp(-pow((e+2.85)/.38,2.)),ol=exp(-pow((e+2.08)/.34,2.)); tr*=.55+.7*n3.r; c*=1.+.10*exp(-pow((e+2.08)/.9,2.))-.17*tr; gK*=1.-.38*tr; gR-=.14*tr; c*=1.-.15*ol*smoothstep(.40,.80,n3.r+.3*nz.g)-.05*ol;
-    vec4 k1=texture2D(tC,P*.21),k2=texture2D(tC,Q*.17+.37); float cr=max(smoothstep(.35,1.,k1.r)*smoothstep(.66,.74,nz.r)*.75,smoothstep(.35,1.,k2.r)*.6*smoothstep(.66,.76,n2.r+.18*(nz.a-.5)))*(1.-far*.6),ja=texture2D(tC,P*.42).g*smoothstep(.76,.82,n2.g*.55+nz.g*.45)*smoothstep(-.1,-1.4,e); cr=max(cr,ja*.7);
+    vec3 c=as*mix(.70,1.16,smoothstep(.35,.7,nz.r))*mix(.80,1.10,n2.a)*(.88+.24*n3.a);
+    ${toque ? '' : `{ // vala reaberta e tapada: retângulo com asfalto mais novo e a emenda de piche em volta, um a cada tanto (células de 13 x 13 m viradas com a rua mais comum)
+      vec2 w=P*mat2(.731,.682,-.682,.731),ce=floor(w/13.),h=hs2(ce*1.7+3.),k=(fract(w/13.)-.5)*13.-(h-.5)*5.; float o=step(.42,h.x),q=max(abs(k.x)-mix(.45,1.5,h.y)-(n3.g-.5)*.10,abs(k.y)-mix(3.2,1.1,h.y)-(n3.b-.5)*.10);
+      float pt=o*smoothstep(.03,-.03,q)*(1.-far),em=o*smoothstep(.09,.04,abs(q))*(1.-far); c=mix(c,c*mix(vec3(.56,.57,.60),vec3(1.26,1.21,1.14),step(.82,h.x)),pt*.9); gB*=1.-.35*pt; c=mix(c,vec3(.026,.025,.024),em*.72); gR=mix(gR,.52,em*.8); }`}
+    float tr=exp(-pow((e+1.3)/.38,2.))+exp(-pow((e+2.85)/.38,2.)),ol=exp(-pow((e+2.08)/.34,2.)); tr*=.55+.7*n3.r; c*=1.+.10*exp(-pow((e+2.08)/.9,2.))-.17*tr; gK*=1.-.38*tr; gR-=.14*tr; c*=1.-.30*ol*smoothstep(.40,.80,n3.r+.3*nz.g)-.07*ol;
+    vec4 k1=texture2D(tC,P*.21),k2=texture2D(tC,Q*.17+.37); float cr=max(smoothstep(.35,1.,k1.r)*smoothstep(.55,.66,nz.r)*.85,smoothstep(.35,1.,k2.r)*.6*smoothstep(.56,.68,n2.r+.18*(nz.a-.5)))*(1.-far*.6),ja=texture2D(tC,P*.42).g*smoothstep(.76,.82,n2.g*.55+nz.g*.45)*smoothstep(-.1,-1.4,e); cr=max(cr,ja*.7);
     c=mix(c,vec3(.030,.028,.025),cr*.72*mix(1.,.5,far)); gR=mix(gR,.98,cr); gB*=1.-cr*.5;
     float ma=k2.b*smoothstep(.48,.66,nz.a); c*=1.-.16*ma*(1.-.6*far); gR-=.12*ma;
     // sarjeta: areia fina encostada na guia, folha e brita miúda, e um fio úmido onde a água corre
@@ -218,7 +221,7 @@ export function materiais(T) {
     c*=mix(1.,.38,jt); float suj=1.-smoothstep(.0,.085,t+(n3.r-.5)*.09+(g3-.5)*.04); c=mix(c,vec3(.150,.130,.098)*(.7+.6*g3),suj*.8); c*=1.-.35*smoothstep(.48,.72,g2)*smoothstep(.20,.05,t); float mu=smoothstep(.62,.74,n3.a*.6+g3*.4)*smoothstep(.10,.02,t); c=mix(c,vec3(.085,.10,.045),mu*.5);
     gB+=vec2(g3-.5,g1-.5)*lasca*.6; gB*=.9*fin; gK=1.; pud=0.; diffuseColor.rgb=c;`, { m: { side: THREE.DoubleSide }, vp: 'attribute vec4 aK; varying vec4 vK;', vb: 'vK=aK;', fp: 'varying vec4 vK;' });
   // tinta: some primeiro onde o pneu passa
-  M.tinta = matPiso(T, 'tinta', `vec2 f=cmp(P); float e=f.x; vec4 a=texture(uPn,vec3(P*MS[8],8.)); float tr=exp(-pow((e+1.3)/.45,2.))+exp(-pow((e+2.85)/.45,2.)); float w=n3.r*.40+a.a*.70+.26*nz.a+.18*(texture2D(uNoise,P*.47).r-.5); float pt=smoothstep(.54,.64,w+.12-.16*tr); pt*=1.-.85*texture2D(tC,P*.13).r*smoothstep(.58,.68,nz.r); gB=(a.xy*2.-1.)*.8; gR=.68; diffuseColor.rgb*=.80+.28*n3.a-.16*tr; diffuseColor.a=pt*(.90-.25*tr);`, { m: { vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } }); M.tinta.userData.sem = ['uv', 'aP']; // sem: o que a malha traz e este material não usa (lote.js)
+  M.tinta = matPiso(T, 'tinta', `vec2 f=cmp(P); float e=f.x; vec4 a=texture(uPn,vec3(P*MS[8],8.)); float tr=exp(-pow((e+1.3)/.45,2.))+exp(-pow((e+2.85)/.45,2.)); float w=n3.r*.40+a.a*.70+.26*nz.a+.18*(texture2D(uNoise,P*.47).r-.5); float pt=smoothstep(.54,.64,w+.07-.17*tr); pt*=1.-.85*texture2D(tC,P*.13).r*smoothstep(.58,.68,nz.r); gB=(a.xy*2.-1.)*.8; gR=.68; diffuseColor.rgb*=(.66+.34*n3.a-.20*tr)*mix(.82,1.,smoothstep(.3,.7,nz.r))*vec3(1.,.985,.95); diffuseColor.a=pt*(.88-.32*tr);`, { m: { vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } }); M.tinta.userData.sem = ['uv', 'aP']; // sem: o que a malha traz e este material não usa (lote.js)
   return M;
 }
 

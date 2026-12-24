@@ -35,7 +35,7 @@ vec4 vizinhos(vec4 v){ v.rgb*=v.a; vec2 l=1.-2.*mod(floor(gl_FragCoord.xy),2.); 
 export const ESP = `#if defined(STANDARD)&&defined(RE_IndirectSpecular)&&!defined(FOLHA_)&&!defined(LEVE)
 vec4 esp_=vec4(0.); if(uEl>.5){ float cd_=distance(vWP,cameraPosition);
 #ifdef USE_CLEARCOAT
- if(cd_<60.){ esp_=espelha(vWP,inverseTransformDirection(reflect(-geometryViewDir,geometryClearcoatNormal),viewMatrix),material.clearcoatRoughness,cd_,1.); esp_.a*=smoothstep(.35,.9,eD_); } /* a lataria não reflete a si mesma: de tão perto o raio acerta a própria curva e risca */
+ vec3 rl_=inverseTransformDirection(reflect(-geometryViewDir,geometryClearcoatNormal),viewMatrix); float bx_=1.-smoothstep(.12,.34,rl_.y); if(cd_<60.&&bx_>0.&&CC>0.){ esp_=espelha(vWP,rl_,material.clearcoatRoughness,cd_,1.); esp_.a*=smoothstep(.35,.9,eD_)*bx_*.65; } /* raio que sobe acerta copa de árvore furada e vira chuvisco no capô: ali fica o céu do mapa de ambiente */ /* a lataria não reflete a si mesma: de tão perto o raio acerta a própria curva e risca */
  esp_=vizinhos(esp_); clearcoatRadiance=clearcoatRadiance*(1.-esp_.a)+esp_.rgb*.7; if(material.roughness<.3) radiance=radiance*(1.-esp_.a*.8)+esp_.rgb*.56;
 #else
  float el_=1.-smoothstep(mix(.24,.45,uWet),mix(.44,.70,uWet),material.roughness); /* piso seco não espelha */ if(el_>.01&&cd_<160.){ esp_=espelha(vWP,inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix),material.roughness,cd_,dot(geometryViewDir,normalize(vNormal))); esp_.a*=el_; }

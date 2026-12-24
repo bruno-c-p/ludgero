@@ -3,7 +3,7 @@ import { THREE, U, clamp, lerp, sstep, wrapA, pick, std, hook, Geo, hex, gunzip,
 const V3 = THREE.Vector3, D = { av: [], cl: {} }; let vacaG, NB = 0;
 // nomes antigos dos ossos -> osso Bip01 equivalente
 const NOME = { hips: 'Pelvis', spine: 'Spine', chest: 'Spine2', neck: 'Neck', head: 'Head', clavL: 'L Clavicle', armL: 'L UpperArm', foreL: 'L Forearm', handL: 'L Hand', clavR: 'R Clavicle', armR: 'R UpperArm', foreR: 'R Forearm', handR: 'R Hand', legL: 'L Thigh', shinL: 'L Calf', footL: 'L Foot', toeL: 'L Toe0', legR: 'R Thigh', shinR: 'R Calf', footR: 'R Foot', toeR: 'R Toe0' };
-export const BONES = {}; const I = {};
+export const BONES = {}, pais = () => D.pai; const I = {};
 
 // ---------- quatérnios em vetor corrido (x,y,z,w a cada 4) ----------
 function qmul(o, i, a, j, b, k) { const x = a[j], y = a[j + 1], z = a[j + 2], w = a[j + 3], X = b[k], Y = b[k + 1], Z = b[k + 2], W = b[k + 3]; o[i] = w * X + x * W + y * Z - z * Y; o[i + 1] = w * Y - x * Z + y * W + z * X; o[i + 2] = w * Z + x * Y - y * X + z * W; o[i + 3] = w * W - x * X - y * Y - z * Z; }
@@ -271,6 +271,7 @@ export class Human {
   rebase() { const g = this.g, s = g.scale.x, iq = g.quaternion.clone().invert(), d = this.gq.clone().premultiply(iq), v = new V3(); for (const [q, r] of [[this.q, this.r], [this.s0, this.rs]]) { v.fromArray(r).multiplyScalar(s).applyQuaternion(this.gq).add(this.gp).sub(g.position).applyQuaternion(iq).multiplyScalar(1 / s).toArray(r); Q4.fromArray(q, 0).premultiply(d).toArray(q, 0); } }
   parte(L, w = 1) { for (const l of L) for (const i of l) mistura(this.b, this.b, ti, w, i * 4); } // cola em b uma parte do corpo que está em ti
   update(dt, st, speed = 0, p = {}) {
+    if (this.mole) { this.time += dt; return; } // caído: quem move é a física (queda.js)
     this.time += dt; const o = this.o, A = this.A, W = this.peso; let v = speed / (this.look.s || 1); W.mede(dt); const perto = this.pesa = (this.jog || this.dist < 22) && dt < .09; o.time = this.time; o.steer = p.steer; o.giro = p.giro; o.vn = p.vn; o.pitch = p.pitch; o.carry = 0;
     if (st === 'idle' && !perto && Math.abs(W.giro) > .7) { st = 'walk'; v = .30 + Math.min(6, Math.abs(W.giro)) * .09; } // de longe, vira pisando; de perto quem cuida é passo.js
     if (st === 'idle' && !this.jog && this.acena && !p.ik && this.dist < 3.4 && this.ac === undefined) this.ac = this.clip('oi').dur - .4; if (this.ac > 0) { this.ac -= dt; if (st === 'idle') st = 'oi'; } else if (this.dist > 14) this.ac = undefined;
@@ -308,6 +309,7 @@ export class Human {
     if (this.oc) this.oc.visible = this.nv < 2; if (p.assento !== undefined || p.ik) this.papel(p);
     this.passo();
   }
+  deFisica(fecha) { if (fecha && this.nv < 2) { const b = this.b; this.b = this.qf; for (const n of PALP) this.curva(I[n], PISCA); this.b = b; } this.passo(); } // a pose já está em qf e rf; fecha: olhos fechados
   eixoCorpo(i, x, y, z, a) { const F = this.A.F, g = G_, s = S(a / 2); qinv(g, 0, F, i * 4); qrot(g, 4, g, 0, x, y, z); g[8] = g[4] * s; g[9] = g[5] * s; g[10] = g[6] * s; g[11] = Math.cos(a / 2); qmul(g, 12, this.b, i * 4, g, 8); for (let k = 0; k < 4; k++) this.b[i * 4 + k] = g[12 + k]; } // gira um osso num eixo dado na pose de referência
   soltas(gi, alvo, an, st) { // olhos na frente da cabeça, dedos meio fechados que balançam com o braço
     if (this.nv < 1) { const e = clamp((alvo - this.oy) * .7, -.38, .38) + gi.sac * (this.jog ? .4 : 1); if (Math.abs(e) > .01) for (const n of ['LEye', 'REye']) this.eixoCorpo(I[n], 0, 1, 0, e); }

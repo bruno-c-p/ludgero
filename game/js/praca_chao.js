@@ -79,8 +79,10 @@ let CC = null; export function canteiroCentral() { // pontos do meio entre as du
   return CC = out;
 }
 // o mapa também traz uma tira de calçada ali, torta e mais estreita: a guia dela saía por dentro e ao lado da guia do canteiro
+let CG = null; const cg = (x, z) => Math.floor(x / 8) * 8192 + Math.floor(z / 8); // pontos do canteiro por quadrado de 8 m: a guia da cidade inteira pergunta aqui ao abrir
 export function noCanteiro(x, z) {
-  for (const c of canteiroCentral()) if (c.length > 2) for (let i = 0; i < c.length; i++) { const [a, b, g, w] = c[i], X = x - a, Z = z - b; if (X * X + Z * Z > 16) continue; const s = Math.sin(g), k = Math.cos(g), e = Math.min(i, c.length - 1 - i); if (Math.abs(X * s + Z * k) < [.4, .9][e] || e > 1 && Math.abs(X * s + Z * k) < 1.6) if (Math.abs(X * k - Z * s) < (e ? e > 1 ? w + .5 : w * .9 + .3 : w * .45 + .1)) return true; /* a ponta afina, como na malha */ }
+  if (!CG) { CG = new Map(); for (const c of canteiroCentral()) if (c.length > 2) c.forEach(([a, b, g, w], i) => { const e = Math.min(i, c.length - 1 - i), q = [a, b, Math.sin(g), Math.cos(g), [.4, .9][e] || 1.6, e ? e > 1 ? w + .5 : w * .9 + .3 : w * .45 + .1]; /* a ponta afina, como na malha */ for (const k of new Set([[-4, -4], [4, -4], [-4, 4], [4, 4]].map(([u, v]) => cg(a + u, b + v)))) (CG.get(k) || CG.set(k, []).get(k)).push(q); }); }
+  for (const [a, b, s, k, l, w] of CG.get(cg(x, z)) || []) { const X = x - a, Z = z - b; if (X * X + Z * Z <= 16 && Math.abs(X * s + Z * k) < l && Math.abs(X * k - Z * s) < w) return true; }
   return false;
 }
 // pontos do canteiro a menos de d metros, e onde (x, z) cai na largura dele: 0 numa guia, 1 na outra, -1 fora

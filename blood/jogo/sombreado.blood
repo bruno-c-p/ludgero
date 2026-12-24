@@ -24,9 +24,16 @@ float h1(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
 float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 ";
 
+/// O que só os programas da noite têm. Postes: em cima, quais são os quatro mais perto de cada casa do mapa; embaixo, lugar, tipo
+/// (dois bits) e força de cada um.
+pub const DE_NOITE: str = r"#define NOITE
+uniform highp usampler2D uPos;
+vec3 lampada(uvec4 a){return vec3(float(a.x)*.125-4296.,float(a.y)/64.-100.,float(a.z)*.125-3196.);}
+";
+
 /// Luz comum: sol com sombra, céu, postes, faróis e névoa.
 pub const LUZES: str = r"
-uniform sampler2DArrayShadow uSombra;uniform sampler2D uEnv,uLamp,uRuido;uniform highp sampler2D uPos;
+uniform sampler2DArrayShadow uSombra;uniform sampler2D uEnv,uLamp,uRuido;
 float sombra1(vec3 P,int k){vec4 p=mat4(uC[10+k*4],uC[11+k*4],uC[12+k*4],uC[13+k*4])*vec4(P,1.);vec3 q=p.xyz*.5+.5;if(any(greaterThan(abs(p.xyz),vec3(.985))))return -1.;
  float s=0.;const float t=1./2048.;for(int i=0;i<4;i++){vec2 o=vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.)*.75*t;s+=texture(uSombra,vec4(q.xy+o,float(k),q.z));}return s*.25;}
 // `gSom`: desvio de onde a sombra é procurada
@@ -34,21 +41,25 @@ vec3 gSom=vec3(0.);
 float sombra(vec3 P,vec3 N){float d=distance(P,uCam);P+=gSom;for(int k=0;k<3;k++){float e=k==0?.03:k==1?.10:.38;float s=sombra1(P+N*e*1.4,k);if(s>=0.)return mix(s,1.,k==2?smoothstep(300.,360.,d):0.);}return 1.;}
 vec2 eq(vec3 d){return vec2(atan(d.z,d.x)/6.2831853,.5-asin(clamp(d.y,-1.,1.))/PI);}
 vec3 env(vec3 d,float l){return textureLod(uEnv,eq(d),l).rgb;}
+#ifdef NOITE
 // postes e faróis, com a mesma conta de game/js/core.js: o mapa diz quais são os quatro postes mais perto de cada casa. E: o que chega; Ef, B0, B1: as partes do brilho
 #define LUZ_ float n_=clamp(dot(N,L_),0.,1.);c_*=n_;E+=c_;if(R<9.){float v_=dot(V,L_),i_=inversesqrt(max(2.+2.*v_,1e-6)),h_=clamp((n_+nV)*i_,0.,1.),w_=clamp((1.+v_)*i_,0.,1.),f_=exp2((-5.55473*w_-6.98316)*w_),q_=h_*h_*(a2-1.)+1.;vec3 b_=c_*(a2*.5/PI/(q_*q_*max(n_*gv+nv*sqrt(a2+(1.-a2)*n_*n_),1e-6)));Ef+=c_*f_;B0+=b_*(1.-f_);B1+=b_*f_;}
-void acesas(vec3 P,vec3 N,vec3 V,float R,out vec3 E,out vec3 Ef,out vec3 B0,out vec3 B1){E=Ef=B0=B1=vec3(0.);if(uC[37].w<0.)return;
+void acesas(vec3 P,vec3 N,vec3 V,float R,out vec3 E,out vec3 Ef,out vec3 B0,out vec3 B1){E=Ef=B0=B1=vec3(0.);
  float a2=max(R,.045);a2*=a2;a2*=a2;float nV=dot(N,V),nv=clamp(nV,0.,1.),gv=sqrt(a2+(1.-a2)*nv*nv),acende=smoothstep(.25,.95,uNight);ivec2 k=ivec2(floor((P.xz-uC[37].xy)*uC[37].z));
- if(acende>0.&&k.x>=0&&k.y>=0&&k.x<512&&k.y<512){vec4 id=texelFetch(uPos,k,0);for(int i=0;i<4;i++){int j=int(id[i]);if(j==0)break;j--;vec4 a=texelFetch(uPos,ivec2(j&511,512+(j>>9)),0);int t=int(a.w*.125);
-  vec3 d=a.xyz-P;float h=length(d.xz)*(t==2?1./15.:1./34.);if(h>=1.||dot(N,d)<=0.)continue;float D2=dot(d,d)+.4,D=sqrt(D2),c=d.y/D;h*=h;
+ if(acende>0.&&k.x>=0&&k.y>=0&&k.x<512&&k.y<512){uvec4 id=texelFetch(uPos,k,0);for(int i=0;i<4;i++){int j=int(id[i]);if(j==0)break;j--;uvec4 a=texelFetch(uPos,ivec2(j&511,512+(j>>9)),0);int t=int(a.w>>14);
+  vec3 d=lampada(a)-P;float h=length(d.xz)*(t==2?1./15.:1./34.);if(h>=1.||dot(N,d)<=0.)continue;float D2=dot(d,d)+.4,D=sqrt(D2),c=d.y/D;h*=h;
   float e=(t==2?230.:340.)*smoothstep(-.05,.42,c)*min(1./max(c,.3),2.4)*(1.-h)*(1.-h)/D2*acende;if(e<.004)continue;
-  vec3 L_=normalize(d),c_=(t==0?vec3(1.,.72,.43):t==1?vec3(1.,.88,.72):vec3(1.,.80,.54))*((a.w-float(t)*8.)*e);LUZ_}}
- int nf=int(uC[37].w+.5);for(int i=0;i<nf;i++){vec4 p=uC[40+i],q=uC[50+i];vec3 d=p.xyz-P,c_;float D2=dot(d,d);if(D2>3000.)continue;vec3 f=q.xyz;float D=sqrt(D2),fr=-dot(d,f);
+  vec3 L_=normalize(d),c_=(t==0?vec3(1.,.72,.43):t==1?vec3(1.,.88,.72):vec3(1.,.80,.54))*(float(a.w&16383u)/8000.*e);LUZ_}}
+ int nf=int(uC[37].w+.5);for(int i=0;i<6;i++){if(i>=nf)break;vec4 p=uC[40+i],q=uC[50+i];vec3 d=p.xyz-P,c_;float D2=dot(d,d);if(D2>3000.)continue;vec3 f=q.xyz;float D=sqrt(D2),fr=-dot(d,f);
   if(fr>0.){vec3 u=-d/D;float la=dot(u.xz,vec2(-f.z,f.x))/max(length(f.xz),.1),el=u.y-f.y,g=exp(-la*la*9.)*smoothstep(.045,-.03,el)*mix(1.,.45,smoothstep(-.06,-.30,el))*smoothstep(-.62,-.22,el)*smoothstep(0.,1.2,fr);if(g<=0.)continue;c_=vec3(1.,.90,.72)*(p.w*uNight*1700.*g/(D2*.5+250.)*(1.-smoothstep(1200.,3000.,D2)));d.y+=D*.22;}
   else{vec3 t=P-(p.xyz-f*(q.w+.1));D2=dot(t,t);float k_=-dot(t,f)/sqrt(D2+.01);if(D2>40.||k_<0.)continue;d=-t;c_=vec3(1.,.045,.02)*(p.w*uNight*3.2*k_/(D2+.7)*(1.-D2/40.));}
   if(dot(N,d)<=0.)continue;vec3 L_=normalize(d);LUZ_}}
 // chão molhado: segue o reflexo até a altura das luminárias e lê ali o mapa de luz, que só passa de .74 embaixo do poste
 vec3 pocas(vec3 P,vec3 N){if(uNight<.01||uWet<.05||N.y<.86)return vec3(0.);vec3 v=normalize(P-uCam),r=reflect(v,normalize(vec3(N.x*.35,N.y,N.z*.35)));if(r.y<.02)return vec3(0.);vec2 q=(P.xz+r.xz*(8.4/r.y)-uC[23].xy)*uC[23].z,s=(P.xz+r.xz*(5./r.y)-uC[23].xy)*uC[23].z;if(min(min(q.x,q.y),min(1.-q.x,1.-q.y))<0.)return vec3(0.);
  float a=smoothstep(.74,1.,texture(uLamp,q).r)+.4*smoothstep(.80,1.,texture(uLamp,s).r),f=.03+.97*pow(1.-max(-dot(v,N),0.),5.);return vec3(1.,.74,.46)*a*f*smoothstep(.86,.95,N.y)*uWet*uNight*1.5;}
+#else
+#define pocas(P,N) vec3(0.)
+#endif
 float ggx(float nh,float r){float a=r*r;a*=a;float d=nh*nh*(a-1.)+1.;return a/(PI*d*d);}
 vec3 luz(vec3 P,vec3 N,vec3 alb,float R,float M,float ao){
  vec3 V=normalize(uCam-P),L=uLuzDir;float nv=max(dot(N,V),1e-3),nl=max(dot(N,L),0.);vec3 F0=mix(vec3(.04),alb,M),dif=alb*(1.-M);
@@ -56,7 +67,8 @@ vec3 luz(vec3 P,vec3 N,vec3 alb,float R,float M,float ao){
  c+=env(reflect(-V,N),R*5.)*uAmb*Fe*ao*mix(1.,.5,R);
  if(nl>0.){float s=sombra(P,N);if(s>0.){vec3 H=normalize(L+V);float nh=max(dot(N,H),0.),vh=max(dot(V,H),0.),k=(R+1.)*(R+1.)/8.;vec3 F=F0+(1.-F0)*pow(1.-vh,5.);
   float g=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.);c+=uSunCol*nl*s*(dif/PI+min(F*ggx(nh,max(R,.06))*g,vec3(6.)));}}
- if(uC[37].w>=0.){vec3 E,Ef,B0,B1;
+#ifdef NOITE
+ {vec3 E,Ef,B0,B1;
 #ifdef PAREDE_
   // parede fosca: a média do brilho no lugar da conta por poste
   bool fosco=R>.74&&M<.05;acesas(P,N,V,fosco?99.:R,E,Ef,B0,B1);if(fosco)return c+E*(dif*.303+.007);
@@ -64,6 +76,7 @@ vec3 luz(vec3 P,vec3 N,vec3 alb,float R,float M,float ao){
   acesas(P,N,V,R,E,Ef,B0,B1);
 #endif
   c+=min(B0,vec3(5.))*F0+min(B1,vec3(5.))+dif/PI*(E-(E-Ef)*F0-Ef);}
+#endif
  return c;}
 // névoa: camada geral de 240 m e bruma rasa de fundo de vale; o azul some antes do vermelho, e é isso que separa um morro do outro
 float camada(float y0,float dy,float L,float h){float a=dy*L/h;return exp(-max(y0,-60.)/h)*L*(abs(a)>1e-3?(1.-exp(-a))/a:1.);}
@@ -418,7 +431,9 @@ void main(){if(vH>.3)discard;int T=int(vT+.5);vec4 e2=lin(102),cam=lin(96),cal=l
  vec3 L=uLuzDir,F0=vec3(.04);float nv=max(dot(N,V),1e-3),nl=max(dot(N,L),0.),fz=pow(1.-nv,4.),bk=max(-dot(N.xz,uSun.xz),0.),s=0.;vec3 dd=vec3(0.),ds=vec3(0.),id=b*env(N,5.)*uAmb+b/PI*(uC[39].rgb*(.5-.5*N.y)+uC[22].rgb*(.22+bk*(1.-abs(N.y)*.6)));
  vec3 is=env(reflect(-V,N),gR*5.)*uAmb*(F0+(max(vec3(1.-gR),F0)-F0)*pow(1.-nv,5.))*mix(1.,.5,gR);
  if(nl>0.||gK>.01)s=sombra(vP,N);if(nl>0.&&s>0.){vec3 H=normalize(L+V);float nh=max(dot(N,H),0.),vh=max(dot(V,H),0.),k=(gR+1.)*(gR+1.)/8.,g=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.);vec3 f=F0+(1.-F0)*pow(1.-vh,5.);dd=uSunCol*nl*s*b/PI;ds=uSunCol*nl*s*min(f*ggx(nh,max(gR,.06))*g,vec3(6.));}
- if(uC[37].w>=0.){vec3 e,ef,b0,b1;acesas(vP,N,V,gR,e,ef,b0,b1);dd+=b/PI*(e-ef);ds+=min(b0,vec3(5.))*F0+min(b1,vec3(5.));}
+#ifdef NOITE
+ {vec3 e,ef,b0,b1;acesas(vP,N,V,gR,e,ef,b0,b1);dd+=b/PI*(e-ef);ds+=min(b0,vec3(5.))*F0+min(b1,vec3(5.));}
+#endif
  // sangue na beira da sombra e penugem na borda do rosto
  if(gK>.01&&T!=5){float w=dot(N0,L);dd+=b*uSunCol*vec3(.10,.034,.018)*smoothstep(-.25,.05,w)*(1.-smoothstep(.05,.55,w))*.26*gK;id*=mix(vec3(1.),vec3(1.07,1.03,1.01),gK);is*=1.-.35*gK;id+=b*uFog*fz*.16*gK;}
  // fio: dois brilhos ao longo dele, um branco e um da cor do cabelo, só onde o sol chega; e o céu, que separa as mechas do cabelo preto na sombra

@@ -4,6 +4,9 @@ namespace placa
 
 pub extern service Gl {
     fn programa(vs: [u8], fs: [u8]) -> u32 = "gl_programa";
+    /// Pede um programa sem esperar: ele é compilado enquanto o jogo segue. `programa_pronto` dá 1 quando já pode ser usado.
+    fn pede_programa(vs: [u8], fs: [u8]) -> u32 = "gl_pede_programa";
+    fn programa_pronto(p: u32) -> u32 = "gl_programa_pronto";
     fn usa(p: u32) = "gl_usa";
     fn uniforme(p: u32, nome: [u8]) -> i32 = "gl_uniforme";
     fn u1i(l: i32, x: i32) = "gl_u1i";
@@ -28,6 +31,7 @@ pub extern service Gl {
     fn guarda_3d(alvo: u32, niveis: i32, fmt: u32, w: i32, h: i32, d: i32) = "gl_guarda_3d";
     fn sobe_tex(alvo: u32, x: i32, y: i32, w: i32, h: i32, fmt: u32, d: [u8]) = "gl_sobe_tex";
     fn sobe_tex_f(alvo: u32, x: i32, y: i32, w: i32, h: i32, fmt: u32, d: [f32]) = "gl_sobe_tex_f";
+    fn sobe_tex_u(alvo: u32, x: i32, y: i32, w: i32, h: i32, fmt: u32, d: [u16]) = "gl_sobe_tex_u";
     fn tex_param(alvo: u32, p: u32, v: i32) = "gl_tex_param";
     fn mips(alvo: u32) = "gl_mips";
 
@@ -101,10 +105,12 @@ pub const RGBA16F: u32 = 0x881A
 pub const R11F: u32 = 0x8C3A
 pub const RG32F: u32 = 0x8230
 pub const RGBA32F: u32 = 0x8814
+pub const RGBA16UI: u32 = 0x8D76
 pub const Z24: u32 = 0x81A6
 pub const VERMELHO: u32 = 0x1903
 pub const RG: u32 = 0x8227
 pub const RGBA: u32 = 0x1908
+pub const RGBA_INTEIRO: u32 = 0x8D99
 pub const MIN: u32 = 0x2801
 pub const MAG: u32 = 0x2800
 pub const WRAP_S: u32 = 0x2802

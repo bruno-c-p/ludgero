@@ -79,7 +79,7 @@ export class Boneco {
     this.an = esq.an.map(a => a * s); this.eo = esq.es.o.map(a => a * s); this.er = esq.es.r.map(a => a * s); this.ep = esq.es.parte; this.ede = esq.es.de;
     this.alvo = new Float64Array(JUNTAS * 4); for (let j = 0; j < JUNTAS; j++) this.alvo[j * 4 + 3] = 1; this.k = new Float64Array(JUNTAS); this.fr = new Float64Array(JUNTAS); this.tor = LIMITE.map(l => { if (!l.c) return null; const [bx, by, bz] = l.b, [cx, cy, cz] = l.c, d = 1 + bx * cx + by * cy + bz * cz, q = [by * cz - bz * cy, bz * cx - bx * cz, bx * cy - by * cx, d], n = hypot(...q); roda(q.map(v => v / n), 0, bz ? 0 : 1, bz ? 1 : 0, 0); return [X, Y, Z]; }); // eixo de torção no centro do cone
     let a = Math.floor(semente * 4294967295) >>> 0; this.sorte = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; this.jeito = Float64Array.from({ length: JUNTAS }, () => .65 + this.sorte() * .7);
-    this.t = 0; this.ar = 0; this.quieto = 0; this.dorme = 0; this.toca = 0; this.baque = 0; this.onde = -1; this.vivo = 1; this.tonus = 1; this.c = new Float64Array(ESFERAS * 3); // centro das esferas no mundo
+    this.vale = 0; this.t = 0; this.ar = 0; this.quieto = 0; this.dorme = 0; this.toca = 0; this.baque = 0; this.onde = -1; this.vivo = 1; this.tonus = 1; this.c = new Float64Array(ESFERAS * 3); // centro das esferas no mundo
     this.T = new Float64Array(MT * 9); this.TN = new Float64Array(MT * 3); this.nt = 0; this.lt = new Int32Array(ESFERAS * POR); this.ll = new Int8Array(ESFERAS * POR); this.ln = new Int32Array(ESFERAS); this.gh = new Float64Array(ESFERAS).fill(-1e9); this.gn = new Float64Array([0, 1, 0]); this.gx = new Float64Array(ESFERAS * 2); this.agua = -1e9;
   }
   // tamanho do corpo no espaço agora: meio e raio
@@ -101,7 +101,7 @@ export class Boneco {
   // ---------- o que está em volta, uma vez por quadro ----------
   // amb = { chao(x, z, y): altura; normal(x, z): [x, y, z]; faces(x, y, z, r): { T, n } triângulos em volta; postes: [x, z, raio, y0, y1]; caixas: [x, z, cos, sen, hx, hz, y0, y1]; carros; bolas: [x, y, z, r, vx, vy, vz, m]; agua(x, z) }
   cerca(amb, dt) {
-    this.esferas(); const c = this.c, v = this.v, w = this.w, x = this.x, er = this.er; let V = 0; for (let i = 0; i < PARTES; i++) V = max(V, hypot(v[i * 3], v[i * 3 + 1], v[i * 3 + 2])); const folga = V * dt + .05, N = amb.normal(x[0], x[2]); this.gn[0] = N[0]; this.gn[1] = N[1]; this.gn[2] = N[2]; this.agua = amb.agua ? amb.agua(x[0], x[2]) : -1e9;
+    this.esferas(); const c = this.c, v = this.v, w = this.w, x = this.x, er = this.er; let V = 0; for (let i = 0; i < PARTES; i++) V = max(V, hypot(v[i * 3], v[i * 3 + 1], v[i * 3 + 2])); this.vale = V < 3 ? 1 : 0; const folga = V * dt * (1 + this.vale) + .05, N = amb.normal(x[0], x[2]); this.gn[0] = N[0]; this.gn[1] = N[1]; this.gn[2] = N[2]; this.agua = amb.agua ? amb.agua(x[0], x[2]) : -1e9;
     let R = 0; for (let n = 0; n < ESFERAS; n++) { const i = this.ep[n] * 3, X = c[n * 3] + v[i] * dt * .5, Z = c[n * 3 + 2] + v[i + 2] * dt * .5; if (this.toca || c[n * 3 + 1] - er[n] - folga - .3 < this.gh[n] || this.gh[n] < -1e8 || n < 1) { this.gh[n] = amb.chao(X, Z, c[n * 3 + 1]); } else this.gh[n] = this.gh[0]; this.gx[n * 2] = X; this.gx[n * 2 + 1] = Z; R = max(R, hypot(c[n * 3] - x[0], c[n * 3 + 1] - x[1], c[n * 3 + 2] - x[2]) + er[n]); }
     this.R = R; const F = amb.faces(x[0], x[1], x[2], R + folga); this.nt = 0; this.ln.fill(0); for (let k = 0; k < F.n && this.nt < MT; k++) this.face(F.T[k], folga);
   }
@@ -116,8 +116,10 @@ export class Boneco {
   }
 
   // ---------- um quadro ----------
-  passo(amb, dt, n) {
-    if (this.dorme) return; this.cerca(amb, dt); this.baque = 0; this.onde = -1; this.toca = 0; const h = dt / n; for (let i = 0; i < n; i++) this.sub(amb, h, (i + 1) / n, dt); this.t += dt; this.ar = this.toca ? 0 : this.ar + dt; this.esferas();
+  // o que está em volta vale por dois quadros quando o corpo vai devagar
+  precisa() { return --this.vale < 0; }
+  passo(amb, dt, n, visto) {
+    if (this.dorme) return; if (!visto) this.cerca(amb, dt); this.baque = 0; this.onde = -1; this.toca = 0; const h = dt / n; for (let i = 0; i < n; i++) this.sub(amb, h, (i + 1) / n, dt); this.t += dt; this.ar = this.toca ? 0 : this.ar + dt; this.esferas();
     let e = 0; for (let i = 0; i < PARTES; i++) e = max(e, hypot(this.v[i * 3], this.v[i * 3 + 1], this.v[i * 3 + 2]) + .12 * hypot(this.w[i * 3], this.w[i * 3 + 1], this.w[i * 3 + 2])); this.agita = e; this.quieto = this.toca && e < .32 ? this.quieto + dt : 0;
   }
   sub(amb, h, f, dt) {

@@ -9,6 +9,13 @@
 - Os quintais das casas ganharam muro de divisa, varal com roupa, horta e pé de fruta. No celular eles ficam de fora, para poupar memória, e serra, cerca viva, capim e chuva seguem com o peso de antes (`?quintais=300` liga até 300 m do centro). As árvores de rua têm folha menor, e o gramado tem trecho seco e falha de terra.
 - Nas ruas em volta da praça param carros variados; na praça continuam só os Fuscas.
 
+**Tombos**
+- Quem cai agora cai de verdade: o corpo tem peso, juntas com limite e músculo, dobra no capô, voa por cima do carro, rola na escada, para encostado na parede e se ajeita no degrau. Antes ele deitava duro e escorregava.
+- Vale para pedestre, para o jogador e para quem voa da moto, de carro andando, de lugar alto ou de uma explosão. No tiro, o corpo gira para o lado em que a bala pegou.
+- Vivo, o corpo tenta se proteger no ar e se encolhe rolando. Depois levanta de onde parou, de bruços ou de costas. Morto, fica mole.
+- Passar com a roda por cima balança o carro, e quem vem voando derruba quem está de pé.
+- Os amigos da sala veem o mesmo tombo, terminando no mesmo lugar.
+
 **Drone**
 - Z solta um drone: o boneco tira, ergue na mão e solta, e a câmera vai junto. WASD voa, o mouse olha, Espaço sobe, Q desce, Shift acelera e C troca para a lente dele. Z de novo chama de volta para a mão.
 - Vai até 300 m de quem comanda e 100 m de altura, bate em parede sem atravessar e passa por cima dos prédios na volta. Funciona no toque e no controle, e os amigos da sala veem o drone voando.

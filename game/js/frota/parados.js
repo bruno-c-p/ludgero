@@ -1,5 +1,5 @@
 // Carro parado visto da rua: em vez de três desenhos por carro (chapa, vidro e sombra), cada modelo sai inteiro em um desenho por peça, com a cor e a placa de cada carro ao lado da matriz.
-// Vale da distância NIVEL.rua em diante, para carro sem ninguém dentro, inteiro e quieto. De perto, andando ou batido ele volta a ser o objeto de sempre: aqui só se esconde e mostra o grupo dele.
+// Vale da distância NIVEL.parado em diante, com o verniz da pintura até NIVEL.longe, para carro sem ninguém dentro, inteiro e quieto. De perto, andando ou batido ele volta a ser o objeto de sempre: aqui só se esconde e mostra o grupo dele.
 import { THREE } from '../core.js'; import { QUADRO, naVista } from '../lote.js'; import { G } from '../veh.js'; import { NIVEL, uniformes, matParado, malha, mudo, pecas, tem } from './index.js';
 const LIGADO = !new URLSearchParams(location.search).get('sem')?.split(',').includes('parados'), GRUPOS = new Map();
 const serve = v => v.sleep && !v.drv && !v.ai && !v.rider && !v.remoto && !v.dmg && v.m.dentro && !v.m.siren && v.m.g.children.length === 1 && v.m.u.uHL.value < .01 && tem(v.m.dentro.nome);
@@ -20,14 +20,14 @@ class Lista { // uma peça repetida: quais carros saem neste quadro
   }
   fora() { this.im?.removeFromParent(); this.im?.dispose(); }
 }
-const nova = nome => { const P = pecas(nome), u = uniformes({ ...G.cars.find(v => v.m.dentro?.nome === nome).m.S }, 0, 0), ml = matParado(u, 'L'), mv = matParado(u, 'V'), c = (k, m, o = {}) => new Lista(P[k], m, o); return { P, n: [[c('inteiro1', ml), c('vidro1', mv, { vidro: 1 })], [c('inteiro2', ml), c('vidro2', mv, { vidro: 1 })]], s: c('inteiro2', mudo(), { sombra: 1 }), l: [[], []], ls: [] }; };
+const nova = nome => { const P = pecas(nome), u = uniformes({ ...G.cars.find(v => v.m.dentro?.nome === nome).m.S }, 0, 0), mp = matParado(u, 'P'), ml = matParado(u, 'L'), mv = matParado(u, 'V'), c = (k, m, o = {}) => new Lista(P[k], m, o); return { P, n: [[c('inteiro1', mp), c('vidro1', mv, { vidro: 1 })], [c('inteiro2', ml), c('vidro2', mv, { vidro: 1 })]], s: c('inteiro2', mudo(), { sombra: 1 }), l: [[], []], ls: [] }; };
 // o que cada carro leva: matriz, cor com a semente, ; placa, idade e metalizado; segunda cor
 function ficha(v) { const g = v.m.g, u = v.m.u, M = g.matrixWorld.elements; g.updateMatrixWorld(); const f = v.pq; if (f && f.e[12] === M[12] && f.e[13] === M[13] && f.e[14] === M[14] && f.e[8] === M[8] && f.e[1] === M[1]) return f; const c = u.uC.value, p = u.uPlaca.value, q = u.uC2.value; return v.pq = { e: Float32Array.from(M), iA: [c.r, c.g, c.b, u.uSi.value], iB: [p.x, p.y, u.uIda.value, u.uMet.value], iC: [q.r, q.g, q.b] }; }
 const perto = (a, b) => a.d - b.d;
 QUADRO.push((cam, P, S) => {
   if (!LIGADO || G.semFila) { if (GRUPOS.size) { for (const g of GRUPOS.values()) for (const x of [...g.n[0], ...g.n[1], g.s]) x.poe([]); for (const v of G.cars) if (v.fila_) { v.fila_ = 0; v.m.g.visible = true; } } return; } const c = cam.position, n = S.cortes.length; for (const g of GRUPOS.values()) g.l[0].length = g.l[1].length = g.ls.length = 0;
   for (const v of G.cars) {
-    const d = Math.hypot(v.x - c.x, v.y - c.y, v.z - c.z), era = v.fila_ | 0, k = d > NIVEL.longe * (era === 2 ? .94 : 1) ? 2 : d > NIVEL.rua * (era ? .94 : 1) ? 1 : 0, sim = !!k && serve(v); if (sim !== !!era) v.m.g.visible = !sim; v.fila_ = sim ? k : 0; if (!sim) continue;
+    const d = Math.hypot(v.x - c.x, v.y - c.y, v.z - c.z), era = v.fila_ | 0, k = d > NIVEL.longe * (era === 2 ? .94 : 1) ? 2 : d > NIVEL.parado * (era ? .94 : 1) ? 1 : 0, sim = !!k && serve(v); if (sim !== !!era) v.m.g.visible = !sim; v.fila_ = sim ? k : 0; if (!sim) continue;
     const nome = v.m.dentro.nome; let g = GRUPOS.get(nome); if (g && g.P !== pecas(nome)) { for (const x of [...g.n[0], ...g.n[1], g.s]) x.fora(); g = null; } if (!g) GRUPOS.set(nome, g = nova(nome));
     const f = ficha(v), r = v.hz + .6, y = v.y + .8; f.d = d; if (naVista(P, v.x, y, v.z, r) || G.dentro && d < 90) g.l[k - 1].push(f); /* na cabine o retrovisor mostra o que ficou atrás */
     f.m = 0; for (let i = 0; i < n; i++) if (S.toca(i, v.x, y, v.z, r)) f.m |= 1 << i; if (f.m) g.ls.push(f);

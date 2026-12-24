@@ -160,6 +160,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl } {
     quadras(mut j, pl, x, z)
     carros(mut j, pl, x, z, aceso, false)
     arvores(mut j, false)
+    povo(mut j, 3)
     terreno(mut j, pl, x, z)
     placa.Gl.liga(placa.COBERTURA)
     j.manda(j.p.cartaz)
@@ -181,15 +182,81 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl } {
     j.p.fecha()
 }
 
-/// Dobra a pele do jogador na pose deste quadro.
+/// Quem aparece, em lotes do mesmo corpo e da mesma malha: um desenho por lote.
+pub struct LoteGente { pub av: u64, pub nivel: u64, pub ini: i32, pub n: i32 }
+
+/// Calcula as poses deste quadro, sobe a tabela e separa os lotes.
 priv fn pose(mut j: Jogo) needs { placa.Gl } {
-    match j.dirige {
-        .Some(_) => return
-        .None => {}
+    j.copias_gente.clear()
+    j.lotes_gente.clear()
+    let a_pe = j.dirige == .None
+    if a_pe {
+        let c = j.corpo
+        j.gente.posa(c, 0)
+        for v in [j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 1.0, 0.0, 0.0] { j.copias_gente.push(v) }
     }
-    if j.mix_corre > 0.01 { j.gente.veste(1, j.eu.tb, 2, j.eu.tb, j.mix_corre, mut j.pele) } else { j.gente.veste(0, j.eu.ta, 1, j.eu.tb, j.mix_anda, mut j.pele) }
-    placa.Gl.liga_buffer(placa.VBO, j.vbo_pele)
-    placa.Gl.dados(placa.VBO, j.pele.v, placa.MUDA)
+    let ult: u64 = 0
+    for i in 0..j.povo.l.len() {
+        let p = j.povo.l[i]
+        ult = std.num.max(ult, p.lin)
+        if p.dist > 170.0 { continue }
+        // de longe a pose muda menos vezes, revezando os quadros
+        let n: u64 = if p.dist < 22.0 { 1 } else if p.dist < 45.0 { 2 } else if p.dist < 80.0 { 4 } else { 8 }
+        if p.nova || ((j.quadro + p.lin) % n == 0 && p.visto) {
+            j.gente.posa(p.corpo, p.lin)
+            j.povo.l[i].nova = false
+        }
+    }
+    let n = j.copias_gente.len() / 8
+    for av in 0..CORPOS {
+        for nivel in 0..3u64 {
+            let ini = n
+            for i in 0..j.povo.l.len() {
+                let p = j.povo.l[i]
+                if p.corpo.av != av || !p.visto { continue }
+                let q: u64 = if p.dist < 7.0 { 0 } else if p.dist < 26.0 { 1 } else { 2 }
+                if q != nivel { continue }
+                for v in [p.x, p.y, p.z, p.yaw, p.lin.to_f32(), p.s, 0.0, 0.0] { j.copias_gente.push(v) }
+                n += 1
+            }
+            if n > ini { j.lotes_gente.push(LoteGente { av, nivel, ini: ini.to_i32(), n: (n - ini).to_i32() }) }
+        }
+    }
+    placa.Gl.liga_tex(0, placa.T2, j.p.t_ossos)
+    placa.Gl.sobe_tex_f(placa.T2, 0, 0, PONTOS.to_i32(), (ult + 1).to_i32(), placa.RGBA, j.gente.tela[0..(ult + 1) * PONTOS * 4])
+    placa.Gl.liga_buffer(placa.VBO, j.buf_gente)
+    placa.Gl.dados_f(placa.VBO, j.copias_gente, placa.MUDA)
+}
+
+/// `faixa`: 3 desenha a cena; 0 e 1 são as faixas de sombra.
+priv fn povo(mut j: Jogo, faixa: u64) needs { placa.Gl } {
+    if j.copias_gente.len() == 0 { return }
+    let p = if faixa == 3 { j.p.gente } else { j.p.sombra_gente }
+    placa.Gl.usa(p.p)
+    placa.Gl.liga_vao(j.gente.vao)
+    placa.Gl.liga_tex(0, placa.T2, j.p.t_ossos)
+    if faixa == 3 {
+        j.manda(p)
+        placa.Gl.liga(placa.COBERTURA)
+        placa.Gl.liga_tex(1, placa.T2, j.p.t_pele)
+        placa.Gl.liga_tex(2, placa.T2, j.p.t_poro)
+        placa.Gl.liga_tex(12, placa.T2A, j.p.corpos[0])
+        placa.Gl.liga_tex(13, placa.T2A, j.p.corpos[1])
+        placa.Gl.u4f(p.uj, 0.0, 0.0, 0.0, 0.0)
+    } else { placa.Gl.um4(p.ul, j.sombras[faixa]) }
+    for i in 0..j.lotes_gente.len() {
+        let l = j.lotes_gente[i]
+        copias_em(j.buf_gente, l.ini * 32)
+        let nivel: u64 = if faixa == 3 { l.nivel } else { 2 }
+        j.tri(j.gente.av[l.av].n[nivel], j.gente.av[l.av].ini[nivel], l.n)
+    }
+    if j.dirige == .None {
+        placa.Gl.u4f(p.uj, 1.0, 0.0, 0.0, 0.0)
+        copias_em(j.buf_gente, 0)
+        let nivel: u64 = if faixa == 3 { 0 } else { 1 }
+        j.tri(j.gente.av[6].n[nivel], j.gente.av[6].ini[nivel], 1)
+    }
+    if faixa == 3 { placa.Gl.desliga(placa.COBERTURA) }
 }
 
 priv fn sombras(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) needs { placa.Gl } {
@@ -240,6 +307,7 @@ priv fn sombras(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) needs 
             j.manda(j.p.sombra_modelo)
             placa.Gl.um4(j.p.sombra_modelo.ul, m)
             arvores(mut j, true)
+            if k < 2 { povo(mut j, k) }
         }
         for i in 0..16u64 { j.tabela[40 + k * 16 + i] = j.sombras[k][i] }
     }
@@ -346,8 +414,8 @@ priv fn arvores(mut j: Jogo, sombra: bool) needs { placa.Gl } {
         }
     }
     if !sombra { placa.Gl.desliga(placa.COBERTURA) }
-    // igreja e jogador entram com uma cópia só cada
-    let um: [f32; 16] = [13.6, 49.7017, -3.1, 1.0, 2.37142, 1.0, 0.0, 0.0, j.eu.x, j.eu.y, j.eu.z, 1.0, j.eu.yaw, 1.0, 0.0, 0.0]
+    // a igreja entra com uma cópia só
+    let um: [f32; 8] = [13.6, 49.7017, -3.1, 1.0, 2.37142, 1.0, 0.0, 0.0]
     placa.Gl.liga_buffer(placa.VBO, j.chao_buf)
     placa.Gl.dados_f(placa.VBO, um, placa.MUDA)
     let nivel = if hip(j.cam[0], j.cam[2]) < 140.0 { "perto" } else { "medio" }
@@ -365,14 +433,6 @@ priv fn arvores(mut j: Jogo, sombra: bool) needs { placa.Gl } {
         let pt = j.modelos[3].partes[parte]
         j.tri(pt.n, pt.ini, 1)
     }
-    if j.dirige != .None { return }
-    placa.Gl.liga_vao(j.vao_pele)
-    copias_em(j.chao_buf, 32)
-    placa.Gl.liga_tex(0, placa.T2, j.p.t_pele)
-    placa.Gl.liga_tex(1, placa.T2, j.p.reta)
-    placa.Gl.liga_tex(2, placa.T2, j.p.fosca)
-    placa.Gl.u4f(p.uj, -0.5, 0.0, 1.0, 0.0)
-    j.tri(j.pele.i.len().to_u32(), 0, 1)
 }
 
 priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: bool) needs { placa.Gl } {

@@ -153,7 +153,7 @@ uniform mat4 uL;
 out vec3 vP;out vec3 vN;out vec2 vU;out vec4 vC;
 void main(){float s=sin(aG.x),c=cos(aG.x);vec3 p=aP*aI.w;p=vec3(c*p.x+s*p.z,p.y,c*p.z-s*p.x);vN=vec3(c*aN.x+s*aN.z,aN.y,c*aN.z-s*aN.x);
  if(uJ.y>0.){float f=aC.b*6.28+aI.x*.4;p.xz+=uJ.y*aC.g*aI.w*vec2(sin(uTime*1.7+f)*.05+sin(uTime*4.3+f*3.)*.018,cos(uTime*1.3+f)*.045);}
- vP=p+aI.xyz;vU=aU/8192.;vC=vec4(aC.rgb,aG.y);
+ vP=p+aI.xyz;vU=aU;vC=vec4(aC.rgb,aG.y);
 #ifdef SOMBRA
  gl_Position=uL*vec4(vP,1.);
 #else
@@ -164,7 +164,7 @@ void main(){float s=sin(aG.x),c=cos(aG.x);vec3 p=aP*aI.w;p=vec3(c*p.x+s*p.z,p.y,
 
 pub const FS_MODELO: str = r"
 in vec3 vP;in vec3 vN;in vec2 vU;in vec4 vC;uniform vec4 uJ;uniform sampler2D uCor,uNor,uOrm;layout(location=0) out vec4 o;
-void main(){vec4 t=texture(uCor,vU);float corte=abs(uJ.x);if(corte>0.){vec2 q=vU*vec2(textureSize(uCor,0));float m=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))));t.a*=1.+m*.22;if(t.a<corte)discard;t.a=smoothstep(corte,corte+.25,t.a)*.75+.25;}else t.a=1.;vec3 N=normalize(vN);vec3 orm=texture(uOrm,vU).rgb;vec3 c=t.rgb*uJ.z*vC.a;
+void main(){float corte=abs(uJ.x);vec4 t=texture(uCor,vU,corte>0.?-.8:0.);if(corte>0.){vec2 q=vU*vec2(textureSize(uCor,0));float m=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q))))-.8);t.rgb/=max(t.a,.02);t.a*=1.+m*.22;t.a=clamp((t.a-.5)/max(fwidth(t.a),.002)+.5,0.,1.);if(t.a<.03)discard;}else t.a=1.;vec3 N=normalize(vN);vec3 orm=texture(uOrm,vU).rgb;vec3 c=t.rgb*uJ.z*vC.a;
  float ao=vC.r*orm.r;vec3 V=normalize(uCam-vP);vec3 r;
  if(uJ.x>0.){if(dot(N,V)<0.)N=mix(N,-N,.6);N=normalize(N);r=luz(vP,N,c,.75,0.,ao);float s=max(dot(-V,uLuzDir),0.);r+=c*c*3.*uSunCol*(.10+.35*s*s)*sombra(vP,uLuzDir)*ao*(1.-uNight);}
  else{if(dot(N,V)<0.)N=-N;vec2 d=texture(uNor,vU).rg*2.-1.;N=torto(N,vP,vU,vec2(d.x,-d.y),smoothstep(80.,20.,distance(vP,uCam)));r=luz(vP,N,c,max(orm.g,.08),orm.b,ao);r+=c*uJ.w*uNight;}
@@ -198,11 +198,70 @@ void main(){vec4 t=texture(uCor,vU);float a=smoothstep(.22,.5,t.a)*vS;if(a<.2)di
 /// Tira a foto de uma árvore para o cartaz.
 pub const VS_FOTO: str = r"
 layout(location=0) in vec3 aP;layout(location=3) in vec4 aC;layout(location=4) in vec2 aU;uniform vec4 uJ;out vec2 vU;out float vA;
-void main(){vU=aU/8192.;vA=aC.r;float H=uJ.w;gl_Position=vec4(aP.x*uJ.z/H,(aP.y*uJ.z/H*.5+.025)*2.-1.,aP.z*.01,1.);}
+void main(){vU=aU;vA=aC.r;float H=uJ.w;gl_Position=vec4(aP.x*uJ.z/H,(aP.y*uJ.z/H*.5+.025)*2.-1.,aP.z*.01,1.);}
 ";
 
 pub const FS_FOTO: str = r"
-in vec2 vU;in float vA;uniform vec4 uJ;uniform sampler2D uCor;layout(location=0) out vec4 o;void main(){vec4 t=texture(uCor,vU);if(uJ.x>0.&&t.a<uJ.x)discard;o=vec4(sqrt(t.rgb*uJ.y*mix(.4,1.,vA)),1.);}
+in vec2 vU;in float vA;uniform vec4 uJ;uniform sampler2D uCor;layout(location=0) out vec4 o;void main(){vec4 t=texture(uCor,vU);if(uJ.x>0.){if(t.a<uJ.x)discard;t.rgb/=max(t.a,.02);}o=vec4(sqrt(t.rgb*uJ.y*mix(.4,1.,vA)),1.);}
+";
+
+/// Gente: a pele dobra aqui, com os ossos lidos de uma linha da tabela que gente.blood preenche. Antes de dobrar, o corpo muda
+/// de medida conforme a pessoa, como em game/js/chars.js.
+pub const VS_GENTE: str = r"
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in float aT;layout(location=3) in vec4 aC;layout(location=4) in vec2 aU;layout(location=5) in vec4 aW;layout(location=6) in vec4 aI;layout(location=7) in vec4 aG;
+uniform sampler2D uCor;
+#ifdef SOMBRA
+uniform mat4 uL;
+#endif
+out vec3 vP;out vec3 vN;out vec3 vR;out vec2 vU;flat out float vT;flat out int vLin;
+vec4 lin(int k){return texelFetch(uCor,ivec2(k,vLin),0);}
+vec3 gira(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
+void main(){vLin=int(aG.x+.5);vec4 c1=lin(100),c2=lin(101),ro=lin(103),tr=lin(104);vec3 q=aP,p=aP;
+ {float h=tr.y-tr.x,t=(q.y-tr.x)/h,ax=abs(q.x),m=smoothstep(-.62,-.12,t)*(1.-smoothstep(.84,1.02,t))*(1.-smoothstep(.17,.27,ax));
+ p.x+=q.x*m*(c1.x*.15+c1.z*.06*smoothstep(.45,.85,t));p.z+=(q.z-tr.z)*m*c1.x*.15;
+ float ba=exp(-pow((t-.22)/.27,2.))*smoothstep(-.02,.10,q.z-tr.z)*(1.-smoothstep(.06,.20,ax));p.z+=ba*c1.y*.10;
+ float pe=smoothstep(.98,1.12,t),y=q.y-ro.y;p.x+=(q.x-ro.x)*pe*(c1.w*.05+c2.x*.075*smoothstep(-.03,-.085,y));p.z+=(q.z-ro.z)*pe*c1.w*.02;
+ float fr=smoothstep(-.02,.05,q.z-ro.z);p.y+=pe*c2.z*.055*y*step(y,0.)*fr;p.z+=pe*c2.x*.006*fr*smoothstep(-.075,-.11,y);
+ float na=exp(-pow(q.x/.017,2.)-pow((y+.036)/.022,2.))*smoothstep(ro.w-.005,ro.w+.02,q.z);p.z+=pe*na*c2.y*.007;p.x+=q.x*pe*na*c2.y*.22;}
+ vec3 P=vec3(0.),N=vec3(0.);float soma=0.;for(int i=0;i<4;i++){float w=aW[i];if(w<.002)continue;int b=int(aC[i]*255.+.5)*2;vec4 r=lin(b);P+=(gira(r,p)+lin(b+1).xyz)*w;N+=gira(r,aN)*w;soma+=w;}P*=aG.y/soma;
+ float s=sin(aI.w),c=cos(aI.w);vP=vec3(c*P.x+s*P.z,P.y,c*P.z-s*P.x)+aI.xyz;vN=vec3(c*N.x+s*N.z,N.y,c*N.z-s*N.x);vR=aP;vU=aU/8192.;vT=aT;
+#ifdef SOMBRA
+ gl_Position=uL*vec4(vP,1.);
+#else
+ gl_Position=VP()*vec4(vP,1.);
+#endif
+}
+";
+
+/// Pele, cabelo, roupa, barba e olho. `uJ.x`: 1 para o jogador, que usa a foto do corpo no tamanho inteiro.
+pub const FS_GENTE: str = r"
+in vec3 vP;in vec3 vN;in vec3 vR;in vec2 vU;flat in float vT;flat in int vLin;uniform vec4 uJ;uniform sampler2D uCor,uNor,uOrm;uniform sampler2DArray tA,tB;layout(location=0) out vec4 o;
+const vec3 Y=vec3(.2126,.7152,.0722);vec4 lin(int k){return texelFetch(uCor,ivec2(k,vLin),0);}
+vec3 grisa(vec3 b,float n,float k){float g=dot(b,Y);return mix(b,vec3(.95,.97,1.)*(g*1.7+.10),k*mix(.72,1.,smoothstep(.25,.7,n)));}
+void main(){int T=int(vT+.5);vec4 e2=lin(102);vec4 t;vec2 d;if(uJ.x>.5){t=texture(uNor,vU);d=texture(uOrm,vU).rg;}else{t=texture(tA,vec3(vU,e2.w));d=texture(tB,vec3(vU,e2.w)).rg;}
+ vec3 b=t.rgb;float a=t.a,gR=.86,gK=0.;float n1=texture(uRuido,vR.xy*3.1+vR.z*2.3).r;vec4 pl=lin(98),cb=lin(99);
+ if(T==0){vec2 tx=vU*vec2(textureSize(tA,0).xy),d1=dFdx(tx),d2=dFdy(tx);a=min(1.,a*(1.+.35*clamp(.5*log2(max(dot(d1,d1),dot(d2,d2))),0.,5.)));a=smoothstep(.5,.5+max(fwidth(a),.001),a);if(a<=0.)discard;gR=.78;gK=2.;b=grisa(b*cb.rgb,texture(uRuido,vR.xy*vec2(9.,2.3)).r,cb.w);}
+ else{float m=clamp((1.-a)*2.68,0.,1.);a=1.;float g=dot(b,Y);vec4 tr=lin(104),ro=lin(103);
+  if(T==2){vec4 cam=lin(96);float es=lin(101).w;vec3 top=cam.rgb;if(es>.5){float al=vR.y-tr.x,ax=abs(vR.x),co=ax>.215?ax:al;vec2 w=vec2(co,ax>.215?al:vR.x+vR.z)/.052,fw=fwidth(w)+.001;vec2 f=smoothstep(vec2(.25)-fw,vec2(.25)+fw,abs(fract(w)-.5));
+    float k=es<1.5?f.x*(1.-min(fw.x,1.)):es<2.5?(f.x+f.y)*.5:(1.-smoothstep(.055,.058,abs(al-.36)))*step(ax,.215);top=mix(top,e2.rgb,k*(es>1.5&&es<2.5?.75:1.));}
+   b=mix(b,top*(.12+.88*min(g*tr.w,2.2)),m*cam.w);}
+  if(T==3){vec4 cal=lin(97);b=mix(b,cal.rgb*(.10+.90*min(g*lin(105).x,2.4)),m*cal.w);}
+  if(T==4&&m<.5&&g<.12)gR=.55;
+  if(T==5)gR=.07;else if(T==1||m<.4){float s=max(b.r,1e-3),pele=smoothstep(1.18,1.4,b.r/max(b.g,1e-3))*smoothstep(.05,.16,g);gK=pele;gR=mix(T==1?.8:.6,.47+.1*n1,pele);
+   if(T!=4||m<.05){vec3 tom=pl.rgb;float y=vR.y-ro.y,co=0.;if(T==1){co=clamp(smoothstep(.055,.085,y-max(0.,vR.z-.06)*.9)+smoothstep(-.01,-.05,vR.z)*smoothstep(-.06,-.02,y),0.,1.);tom=mix(tom,cb.rgb,co);pele=max(pele,co);}
+    b*=mix(vec3(1.),tom,pele);if(T==1){float x=abs(vR.x-ro.x);if(cb.w>0.)b=mix(b,grisa(b,n1,cb.w),co);
+     if(pl.w>.5){float n=texture(uRuido,vR.xy*vec2(14.,8.)).g*.5+texture(uRuido,vR.zy*vec2(33.,21.)).r*.5,q=(n-.5)*.014,fz=smoothstep(ro.z-.012,ro.z+.012,vR.z);
+      float lab=1.-smoothstep(.8,1.15,length(vec2(x/.027,(y+.0735)/.0105))),bo=smoothstep(.010,.018,x)+smoothstep(-.050,-.056,y),base=smoothstep(-.050+x*.32+q,-.062+x*.32+q,y)*smoothstep(-.155,-.135,y)*fz*clamp(bo,0.,1.);
+      float big=(1.-smoothstep(.026,.036,x+q))*smoothstep(-.070,-.066,y)*(1.-smoothstep(-.055,-.050,y+q*.4)),cav=(1.-smoothstep(.024,.034,x+q))*smoothstep(-.078,-.086,y)*smoothstep(-.14,-.12,y);
+      float k=pl.w<1.5?base*.42:pl.w<2.5?base*.70:pl.w<3.5?big*.85:max(big,cav)*.85;k*=(1.-lab)*smoothstep(ro.z,ro.z+.02,vR.z+.03);vec3 pb=mix(vec3(.030,.021,.016),vec3(.30,.29,.28),cb.w*(.35+.5*n));b=mix(b,pb*(.7+.6*n),k*(.45+.75*n));gK*=1.-k*.7;gR=mix(gR,.85,k);}}}}}
+ vec3 N=normalize(vN),V=normalize(uCam-vP);if(!gl_FrontFacing)N=-N;N=torto(N,vP,vU,(d*2.-1.)*1.15,smoothstep(45.,12.,distance(vP,uCam)));
+ vec3 r=luz(vP,N,b,gK>1.5?1.:gR,0.,1.);if(gK>1.5)r=mix(r,dot(r,Y)*b/max(dot(b,Y),1e-4),.75);if(gK>.01&&gK<1.5){float w=dot(N,uLuzDir);r+=b*uSunCol*vec3(.10,.028,.014)*smoothstep(-.2,.05,w)*(1.-smoothstep(.05,.5,w))*.28*gK;}
+ if(gK>1.5)r+=b*uSunCol*pow(max(0.,dot(-V,uLuzDir)),6.)*.12;o=vec4(nevoa(r,vP),a);}
+";
+
+/// Copia uma foto. `uJ.x`: 1 multiplica a cor pelo recorte, para a beira da folha não puxar a cor do vazio.
+pub const FS_COPIA: str = r"
+in vec2 vU;uniform vec4 uJ;uniform sampler2D uCor;layout(location=0) out vec4 o;void main(){o=texture(uCor,vU);if(uJ.x>.5)o.rgb*=o.a;}
 ";
 
 /// Carro: cor e material vêm em cada vértice. `uT`: cor da lataria e vidro; `uE`: farol, freio, sujeira.

@@ -26,6 +26,8 @@ export function lePessoa(p) {
   const s = p.length > 10 && idCarro(p[10]), l = s && nums(p, 11, 4);
   return [...a, p[4], ...b, c, c ? Math.min(3, Math.max(0, p[9] | 0)) : 0, ...(l ? [s, ...l] : [])];
 }
+// drone no ar: [estado, x, y, z, giro, vx, vy, vz]
+const leDrone = d => { const v = Array.isArray(d) && d.length === 8 && nums(d, 0, 8); return v && v[0] >= 1 && v[0] <= 4 ? [v[0] | 0, ...v.slice(1)] : null; };
 // [id, tipo, cor, dirigindo, tomando, x, y, z, giro, arfagem, rolagem, vx, vy, vz, direção, rotação, dano, marcas, velocidade do giro, aceleração, curva do caminho]
 export function leCarro(c) {
   if (!Array.isArray(c) || c.length !== 21 || !idCarro(c[0]) || !TIPOS.has(c[1])) return null;
@@ -127,7 +129,7 @@ export class Sala extends DurableObject {
     }
     // quem não está mais no volante solta o carro
     for (const [id, k] of this.carros) if (k.mot === eu.i && !(p[8] === id && p[9] === 0)) { k.mot = 0; k.c[3] = 0; }
-    eu.p = p; ws.serializeAttachment(eu); const a = Date.now(); this.visto.set(eu.i, a); const s = { t: 'e', i: eu.i, ms, p, c: sai }, u = nums(m.u || [], 0, 3); if (u) s.u = u;
+    eu.p = p; ws.serializeAttachment(eu); const a = Date.now(); this.visto.set(eu.i, a); const s = { t: 'e', i: eu.i, ms, p, c: sai }, u = nums(m.u || [], 0, 3), d = leDrone(m.d); if (u) s.u = u; if (d) s.d = d;
     this.olha(ws, eu, p, a); const V = Array.isArray(m.v) && m.v.length ? this.cidade(ws, eu, m.v.slice(0, 400)) : [], R = [];
     if (Array.isArray(m.r)) for (const id of m.r.slice(0, 400)) { const k = this.vivos.get(id); if (k?.dono === eu.i) { this.vivos.delete(id); R.push([id, k.sabe]); } }
     // o começo é igual para todos; a cidade muda conforme quem recebe

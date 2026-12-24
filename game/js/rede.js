@@ -1,7 +1,7 @@
 // Multiplayer: conversa com a sala (servidor/src/sala.js), desenha os amigos e combina de quem é cada veículo.
 // Cada navegador simula o próprio jogador e os veículos que usou por último; o resto chega pronto e é só suavizado.
 // A cidade viva (trânsito, carros parados, pedestres, vacas, polícia) fica em vivos.js.
-import { THREE, clamp, wrapA } from './core.js'; import { H, ground, collide, surf } from './world.js'; import { G, Veh } from './veh.js'; import { Human } from './chars.js'; import { monta } from './montaria.js'; import { mkArma } from './player.js'; import { fx } from './fx.js'; import { sfx } from './audio.js'; import { ui } from './ui.js'; import { nasce } from './praca.js'; import { Passos, deOutro, chegaCarro, sente, adiante, giroDe, reto, GAP, PREV, ESTADO, RUMO, corDe, agora, r2, r3, linha } from './remoto.js'; import { marcaGrau } from './grau.js'; import { empurra } from './fisica.js'; import { vivos } from './vivos.js'; import { fora } from './corpo.js'; import { quadro, noMundo, prende, larga } from './cacamba.js';
+import { THREE, clamp, wrapA } from './core.js'; import { H, ground, collide, surf } from './world.js'; import { G, Veh } from './veh.js'; import { Human } from './chars.js'; import { monta } from './montaria.js'; import { mkArma } from './player.js'; import { fx } from './fx.js'; import { sfx } from './audio.js'; import { ui } from './ui.js'; import { nasce } from './praca.js'; import { Passos, deOutro, chegaCarro, sente, adiante, giroDe, reto, GAP, PREV, ESTADO, RUMO, corDe, agora, r2, r3, linha } from './remoto.js'; import { marcaGrau } from './grau.js'; import { empurra } from './fisica.js'; import { vivos } from './vivos.js'; import { drone, DroneAmigo } from './drone.js'; import { fora } from './corpo.js'; import { quadro, noMundo, prende, larga } from './cacamba.js';
 export const PROTO = 4;
 const LONGE = 900, V = new THREE.Vector3(), $ = i => document.getElementById(i);
 const CORES = ['#ff5c8f', '#4fd18b', '#5cb8ff', '#ffc53d', '#c792ff', '#ff8a4c', '#5ee0d8', '#e6e36a', '#ff7ad9', '#9ad14f', '#8fa8ff', '#ffb0a0']; const cor = i => CORES[(i - 1) % CORES.length];
@@ -20,18 +20,19 @@ class Amigo { // entra em G.peds, então soco, tiro, trânsito e buzina já enxe
   chega(ms, p, u) { // p[10] em diante: em pé em cima de um veículo, com o lugar no sistema dele
     const sobre = p[10] || 0; if (sobre !== (this.pose?.[10] || 0)) this.fila.q.length = 0; this.pose = p; this.fila.poe(ms, [p[0], p[1], p[2], p[3], p[5], p[6], ...(sobre ? p.slice(11, 15) : [0, 0, 0, 0])], u, sobre ? 6 : 0);
   }
+  voo(d) { if (d && !this.dr) this.dr = new DroneAmigo(); this.dr?.chega(d); } // o drone dele
   say() { } // o "E" é só para pedestre
   hurt(d, x = 0, z = 0) { rede.conta({ t: 'h', a: this.i, d: r2(d), x: r2(x), z: r2(z) }); }
   desce() { this.h.costas = +(this.car?.emp > .5); if (this.car?.drv === this) this.car.drv = null; this.car = null; }
   update(dt) {
-    const P = G.P, p = this.pose, e = p && this.fila.le(); if (!e) return; const g = this.h.g, a = e[0], id = p[8], v = id ? rede.frota.get(id) : null;
+    const P = G.P, p = this.pose, e = p && this.fila.le(); if (!e) return; const ik = this.dr?.passo(dt, this.h, !this.car && this.st !== 'down' && this.st !== 'swim'), g = this.h.g, a = e[0], id = p[8], v = id ? rede.frota.get(id) : null;
     if (this.car && (this.car !== v || this.lugar !== p[9])) this.desce(); if (v && !this.car && !(p[9] === 0 && v.drv && v.drv !== this)) { this.car = v; this.lugar = p[9]; this.sobe = v.speed > 1.5 ? 1 : 0; if (!this.lugar) v.drv = this; }
     this.st = p[4]; this.down = this.st === 'down' ? 1 : 0; const f = p[7]; this.arma.visible = !!(f & 1) && !this.car; if (f & 2 && !this.soco) { this.h.punch = 1; this.h.pL = !this.h.pL; if (!this.car) this.bate(); } this.soco = f & 2;
     if (this.car) {
       const v = this.car; this.x = v.x; this.y = v.y; this.z = v.z; this.yaw = v.yaw; this.D = Math.hypot(this.x - P.pos[0], this.z - P.pos[2]); g.visible = this.D < 260 && (aberto(v) || this.D < 45);
       if (g.visible && (this.lugar || aberto(v))) { if (v.moto) monta(this.h, v, this.lugar, dt, this.lugar ? 1 : this.sobe = Math.min(1, (this.sobe || 0) + dt / .95)); else { senta(v, this.lugar, g); this.h.update(dt, 'sit', 0, { steer: this.lugar ? 0 : v.steer, lugar: v.m.lugares?.[this.lugar] }); } } // o motorista de carro fechado é posto por Veh.motorista
     } else {
-      const s = p[10] ? rede.frota.get(p[10]) || vivos.m.get(p[10])?.o : null, anda = s && !s.gone; if (anda) { [EM.x, EM.y, EM.z] = [a[6], a[7], a[8]]; noMundo(quadro(s), EM, this); this.yaw = wrapA(s.yaw + a[9]); prende(this, s); } else { if (this.em) larga(this); [this.x, this.y, this.z, this.yaw] = a; } this.D = Math.hypot(this.x - P.pos[0], this.z - P.pos[2]); const parado = e[1] > .35, st = parado && (this.st === 'walk' || this.st === 'run') ? 'idle' : this.st; g.visible = this.D < 320; if (!anda && this.D < 45 && this.st !== 'swim' && this.st !== 'glide' && this.st !== 'down') { const q = fora(this.x, this.z, this.y); if (q) [this.x, this.z] = q; } g.rotation.set(0, this.yaw, 0); g.position.set(this.x, this.y, this.z); if (this.D < 200) this.h.update(dt, st, a[4], { pitch: a[5] });
+      const s = p[10] ? rede.frota.get(p[10]) || vivos.m.get(p[10])?.o : null, anda = s && !s.gone; if (anda) { [EM.x, EM.y, EM.z] = [a[6], a[7], a[8]]; noMundo(quadro(s), EM, this); this.yaw = wrapA(s.yaw + a[9]); prende(this, s); } else { if (this.em) larga(this); [this.x, this.y, this.z, this.yaw] = a; } this.D = Math.hypot(this.x - P.pos[0], this.z - P.pos[2]); const parado = e[1] > .35, st = parado && (this.st === 'walk' || this.st === 'run') ? 'idle' : this.st; g.visible = this.D < 320; if (!anda && this.D < 45 && this.st !== 'swim' && this.st !== 'glide' && this.st !== 'down') { const q = fora(this.x, this.z, this.y); if (q) [this.x, this.z] = q; } g.rotation.set(0, this.yaw, 0); g.position.set(this.x, this.y, this.z); if (this.D < 200) { this.h.update(dt, st, a[4], { pitch: a[5], ik }); this.dr?.agarra(this.h); }
     }
   }
   // o ar cortado e, se acertou alguém que não sou eu, o baque: a mesma conta de Player.hit
@@ -44,7 +45,7 @@ class Amigo { // entra em G.peds, então soco, tiro, trânsito e buzina já enxe
     const s = this.el.style, y = this.y + (this.car ? this.car.m.h + .45 : this.st === 'down' ? .8 : 2.08); V.set(this.x, y, this.z); if (!this.pose || this.D > 900 || V.applyMatrix4(cam.matrixWorldInverse).z > -.5) { s.display = 'none'; return; } V.applyMatrix4(cam.projectionMatrix); const junto = this.lugar * 27; // no mesmo carro, um apelido em cima do outro
     s.display = 'flex'; s.opacity = this.D < 60 ? 1 : .75; s.transform = `translate(-50%,-100%) translate(${(V.x * .5 + .5) * innerWidth}px,${(-V.y * .5 + .5) * innerHeight - junto}px) scale(${clamp(1.1 - this.D / 220, .68, 1)})`; const b = this.el.firstChild, t = this.D > 40 ? `${this.nome} · ${Math.round(this.D)} m` : this.nome; if (b.textContent !== t) b.textContent = t;
   }
-  remove() { this.desce(); if (this.em) larga(this); G.sc.remove(this.h.g); this.h.mesh.skeleton.dispose(); this.el.remove(); const i = G.peds.indexOf(this); if (i >= 0) G.peds.splice(i, 1); this.gone = 1; }
+  remove() { this.dr?.tira(); this.desce(); if (this.em) larga(this); G.sc.remove(this.h.g); this.h.mesh.skeleton.dispose(); this.el.remove(); const i = G.peds.indexOf(this); if (i >= 0) G.peds.splice(i, 1); this.gone = 1; }
 }
 export const roupa = av => av === 6 ? { type: 'm' } : { av, s: 1, shirt: null, pants: null, hat: 0, oculos: 0, k: av }; // 6 é o corpo de sempre do jogador
 const deAmigo = av => ({ ...roupa(av), av, s: 1, shirt: null, pants: null, hat: 0, oculos: 0, escuros: av === 6 ? 1 : 0, k: av === 6 ? 1 : av }); // sem av, Human sortearia uma pessoa
@@ -96,7 +97,7 @@ export const rede = {
   chegou(m) {
     const P = G.P, a = this.amigos.get(m.i);
     switch (m.t) {
-      case 'e': if (!a) return; for (const c of m.c) this.carro(c, m.i, m.ms); if (m.v) vivos.chega(m.i, m.ms, m.v); if (m.r) vivos.some(m.r); if (m.p) a.chega(m.ms, m.p, m.u); return; case 'vs': for (const [d, v] of m.vs) vivos.recebe(d, 0, v); return;
+      case 'e': if (!a) return; for (const c of m.c) this.carro(c, m.i, m.ms); if (m.v) vivos.chega(m.i, m.ms, m.v); if (m.r) vivos.some(m.r); if (m.p) { a.chega(m.ms, m.p, m.u); a.voo(m.d); } return; case 'vs': for (const [d, v] of m.vs) vivos.recebe(d, 0, v); return;
       case 'dono': vivos.dono(m.i, m.ids); return; case 'some': vivos.some(m.ids); return; case 'pf': vivos.apanha(m); return; case 'acordou': vivos.acordou(); return;
       case 'chega': { const n = new Amigo(m); this.amigos.set(m.i, n); this.aviso(`${m.n} entrou`); this.ult = ''; this.foi = 0; this.lista(); this.mudou?.(); return; }
       case 'tchau': if (!a) return; if (P.carona && P.carona.v.drv === a) P.exit(1); a.remove(); this.amigos.delete(m.i); for (const v of this.frota.values()) if (v.dono === m.i) { v.dono = 0; if (v.fila?.q.length) { const u = v.fila.q.at(-1).a.slice(); u[6] = u[7] = u[8] = u[12] = u[13] = u[14] = 0; v.fila.q = [{ ms: 0, a: u }]; } } this.aviso(`${a.nome} saiu`); this.lista(); this.mudou?.(); return;
@@ -138,14 +139,19 @@ export const rede = {
   // ---------- quando vale a pena mandar ----------
   // Cada mensagem gasta da cota da sala. Quem recebe calcula o caminho entre duas; quem manda faz a mesma conta e só avisa
   // quando ela erra mais do que dá para ver da distância do amigo mais perto. Fora isso, vai uma de tempo em tempo, com a cidade junto (piso, em ms).
-  dMin() { const [x, , z] = G.P.pos; let d = 1e9; for (const a of this.amigos.values()) if (a.pose) d = Math.min(d, Math.hypot(a.x - x, a.z - z)); return d === 1e9 ? 0 : d; },
+  dMin() { // o drone também conta, dos dois lados: ele é visto e por ele se vê
+    const [x, , z] = G.P.pos; let d = 1e9; for (const a of this.amigos.values()) if (a.pose) { d = Math.min(d, Math.hypot(a.x - x, a.z - z)); if (drone.est) d = Math.min(d, Math.hypot(a.x - drone.x, a.z - drone.z)); if (a.dr?.est) d = Math.min(d, Math.hypot(a.dr.x - x, a.dr.z - z)); }
+    return d === 1e9 ? 0 : d;
+  },
+  // o drone saiu do rumo que o último aviso dava
+  desviou(t, tol) { const u = this.foiP, a = u.d; if (!a !== !drone.est || a && a[0] !== drone.est) return true; if (!a || drone.est === 1 || drone.est === 4) return false; const T = (t - u.ms) / 1000; return Math.hypot(a[1] + a[5] * T - drone.x, a[2] + a[6] * T - drone.y, a[3] + a[7] * T - drone.z) > tol * 2 + .05 || Math.abs(wrapA(a[4] - drone.yaw)) > .25; },
   // posição a pé no sistema em que ela viaja (mundo ou caçamba) e a velocidade dela, medida do que andou
   anda(dt) {
     const P = G.P, em = !P.car && !P.carona && P.em, id = em ? em.v.nid || em.v.vid || 0 : 0, o = id ? em : P, a = [o.x, o.y, o.z], h = this.pe; if (!h || h.id !== id || P.car || P.carona) { this.pe = { id, L: [{ t: 0, a }], t: 0, a, v: [0, 0, 0] }; return; }
     h.t += dt; h.a = a; h.L.push({ t: h.t, a }); while (h.L.length > 2 && h.t - h.L[1].t >= .05) h.L.shift(); const q = h.L[0], T = h.t - q.t; h.v = T > 0 ? a.map((v, i) => r2((v - q.a[i]) / T)) : [0, 0, 0]; if (Math.hypot(...h.v) > 80) h.v = [0, 0, 0]; // teleporte
   },
   mudei(t) {
-    const P = G.P, u = this.foiP, D = this.dMin(), c = P.car, tol = .05 + D * .0015; if (!u || vivos.pede || u.st !== this.pose() || u.v !== (c?.nid || P.carona?.v.nid || 0) || u.n !== (P.carona?.n || 0)) return true; if (D > LONGE) return false;
+    const P = G.P, u = this.foiP, D = this.dMin(), c = P.car, tol = .05 + D * .0015; if (!u || vivos.pede || u.st !== this.pose() || u.v !== (c?.nid || P.carona?.v.nid || 0) || u.n !== (P.carona?.n || 0)) return true; if (D > LONGE) return false; if (this.desviou(t, tol)) return true;
     for (const v of this.frota.values()) if (!v.remoto && (v.toma || v !== c && v.speed > .3 && this.fugiu(v, t, tol))) return true;
     if (c) return !u.c || (this.marcas(c) & 9) !== (u.m & 9) || Math.abs((this.marcas(c) >> 5) - (u.m >> 5)) > 6 || this.fugiu(c, t, tol); if (P.carona) return false;
     const h = this.pe; if (u.id !== h.id || u.f !== this.mao()) return true; const e = reto(u.a, u.w, (t - u.ms) / 1000); return Math.hypot(e[0] - h.a[0], e[2] - h.a[2]) > tol + .03 || Math.abs(e[1] - h.a[1]) > .11 + tol || Math.abs(wrapA(u.yaw - (h.id ? P.em.yaw : P.yaw))) > .25 + D * .0015 || u.st === 'aim' && Math.abs(u.mira - G.I.pitch) > .08;
@@ -164,8 +170,8 @@ export const rede = {
       if (c.remoto) continue; if (c.gone) { this.conta({ t: 'x', id: c.nid }); this.solta(c); continue; } const dir = c === P.car ? 1 : 0; if (!dir && c.dmg >= 1 && !c.fix && c !== P.enter?.v) { if (t - (c.podre ||= t) > 45e3) { this.conta({ t: 'x', id: c.nid }); this.solta(c); c.remove(); continue; } }
       const e = ESTADO(c), R = RUMO(c), mc = dir ? this.marcas(c) : 0, k = dir ? e.join() + mc : [e[0], e[2]].map(q => q.toFixed(1)) + ',' + e[3].toFixed(1) + e[11] + (c.speed > .3); if (k === c.ultc && !c.toma) continue; c.ultc = k; if (carros.length < 6) { carros.push([c.nid, c.kind, corDe(c), dir, c.toma ? 1 : 0, ...e, mc, ...R]); c.toma = 0; c.foi = { ms, a: [...e, ...R] }; if (dir) this.mc = mc; } else c.ultc = '';
     }
-    if (v) p[0] = p[1] = p[2] = p[3] = 0; const k = p.join(), w = v || st === 'down' && P.dead ? [0, 0, 0] : h.v, va = this.foiP?.w, cid = vivos.envia(cidade); if (cidade) this.cid = t; if (k === this.ult && !this.ev.length && !carros.length && !cid && !(va && Math.hypot(...va) > .02) && t - (this.foi || 0) < 1000) return; this.ult = k; this.foi = t; if (v) { p[0] = r2(x); p[1] = r2(y); p[2] = r2(z); p[3] = r3(wrapA(v.yaw)); }
-    this.foiP = { ms, st, a: h.a, w, id: h.id, yaw: h.id ? P.em.yaw : P.yaw, f: m, mira: G.I.pitch, v: v?.nid || 0, n: P.carona?.n || 0, c: !!P.car, m: P.car ? this.mc | 0 : 0 }; this.manda({ t: 'e', ms, p, ...(Math.hypot(...w) > .02 ? { u: w } : {}), c: carros, ...(this.ev.length ? { ev: this.ev } : {}), ...cid }); this.ev = [];
+    if (v) p[0] = p[1] = p[2] = p[3] = 0; const d = drone.fio(), k = p.join() + (d ? d[0] : 0), w = v || st === 'down' && P.dead ? [0, 0, 0] : h.v, va = this.foiP?.w, cid = vivos.envia(cidade); if (cidade) this.cid = t; if (k === this.ult && !this.ev.length && !carros.length && !cid && !d && !(va && Math.hypot(...va) > .02) && t - (this.foi || 0) < 1000) return; this.ult = k; this.foi = t; if (v) { p[0] = r2(x); p[1] = r2(y); p[2] = r2(z); p[3] = r3(wrapA(v.yaw)); }
+    this.foiP = { ms, st, a: h.a, w, id: h.id, yaw: h.id ? P.em.yaw : P.yaw, f: m, mira: G.I.pitch, v: v?.nid || 0, n: P.carona?.n || 0, c: !!P.car, m: P.car ? this.mc | 0 : 0, d }; this.manda({ t: 'e', ms, p, ...(Math.hypot(...w) > .02 ? { u: w } : {}), c: carros, ...(d ? { d } : {}), ...(this.ev.length ? { ev: this.ev } : {}), ...cid }); this.ev = [];
   },
   // carona: primeiro lugar livre no carro que um amigo dirige
   vaga(v) { if (!(v.drv instanceof Amigo)) return 0; const n = lugares(v).length; for (let i = 1; i < n; i++) if (![...this.amigos.values()].some(a => a.car === v && a.lugar === i)) return i; return 0; },

@@ -1,6 +1,6 @@
-# GTA São Ludgero
+# Ludgero
 
-<img src="game/img/capa.webp" alt="Capa do GTA São Ludgero" width="420">
+<img src="game/img/capa.webp" alt="Capa do Ludgero" width="420">
 
 **[Jogar no navegador](https://gta-sao-ludgero.bruno-cardozo-pereira.workers.dev)**
 
@@ -94,6 +94,7 @@ No Android o jogo abre em tela cheia ao tocar em Jogar. No iPhone, usa Compartil
 | `centro.js`, `praca.js`, `fachada.js` | prédios do centro feitos um a um; praça; portas, vitrines, muros e letreiros |
 | `sombra.js`, `veg_*.js`, `versao.js` | sombras em cascata; partes da vegetação; número da versão |
 | `rede.js`, `vivos.js`, `remoto.js` | multiplayer: jogadores e veículos deles; trânsito, pedestres e vacas em comum; suavização do que chega |
+| `mudanca.js` | traz as opções e o apelido de quem vem do endereço antigo (`servidor/antigo/`) |
 | `sala.js`, `../sala.css` | aba "Com amigos" e lista da sala |
 | `astc.js` | comprime as texturas em ASTC 4x4 na própria placa, logo depois de cada uma subir; só em tela de toque ou com `?astc=1` |
 | `toque.js`, `../toque.css` | controles de toque, mapa com o dedo, tela cheia e HUD de celular; só baixam em tela de toque ou com `?toque` |

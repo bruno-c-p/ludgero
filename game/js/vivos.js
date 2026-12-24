@@ -1,7 +1,7 @@
 // A cidade viva numa sala: trânsito, carros parados, pedestres, vacas e polícia são os mesmos para todo mundo.
 // Cada um tem um dono, que é o navegador que simula; os outros só mostram. A sala (servidor/src/sala.js) troca o dono
 // quando ele sai, esconde a aba ou se afasta. Quem está longe daqui fica só como dado, sem modelo na cena.
-import { clamp, wrapA, rng } from './core.js'; import { H, normalAt, nearestRoad, along } from './world.js'; import { G, Veh } from './veh.js'; import { Human } from './chars.js'; import { Path } from './nav.js'; import { Ped } from './life.js'; import { anima } from './vida_praca.js'; import { pedala, apeia } from './ciclistas.js'; import { Fila, PrevisaoPed, deOutro, chegaCarro, ESTADO, RUMO, corDe, agora, r2, r3 } from './remoto.js';
+import { clamp, wrapA, rng } from './core.js'; import { H, normalAt, nearestRoad, along } from './world.js'; import { G, Veh } from './veh.js'; import { Human } from './chars.js'; import { Path } from './nav.js'; import { Ped } from './life.js'; import { anima } from './vida_praca.js'; import { pedala, apeia } from './ciclistas.js'; import { remota, batida } from './queda.js'; import { Fila, PrevisaoPed, deOutro, chegaCarro, ESTADO, RUMO, corDe, agora, r2, r3 } from './remoto.js';
 const VEM = 340, VAI = 390, ATRASO = 480, POSE = ['idle', 'walk', 'run', 'chat', 'banco', 'dance', 'down', 'swim', 'aim', 'fone', 'oi', 'pedala'], ruaDeCarro = r => r.car && r.len > 25 && r.c !== 'service' && r.c !== 'unknown', dado = v => v !== undefined && v !== null && v !== 0;
 const semente = s => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return h; }; export const vacaDe = id => rng(semente(id)); // a mesma pinta em todas as telas
 const limpo = o => Object.fromEntries(Object.entries(o).filter(([, v]) => dado(v)));
@@ -15,7 +15,7 @@ const chave = (a, t, o) => t === 'c' && !o.ai && o.speed < .3 ? [a[0].toFixed(1)
 // ---------- da rede para a cena ----------
 const look = l => { l = { ...l }; l.av = clamp(l.av | 0, 0, 14); return l; };
 function pedPasso(dt) { // no lugar de Ped.update
-  const e = this.fila.le(dt), P = G.P; if (e) { const a = e[0]; this.x = a[0]; this.y = a[1]; this.z = a[2]; this.yaw = a[3]; this.vel = e[1] > .6 ? 0 : a[5]; } const dx = this.x - P.pos[0], dz = this.z - P.pos[2], D = this.D = Math.hypot(dx, dz), g = this.h.g; this.txtT -= dt; this.h.setLod(D < 14 ? 0 : 1); g.position.set(this.x, this.y, this.z); g.rotation.y = this.yaw; g.visible = D < 260;
+  const e = this.fila.le(dt), P = G.P; if (e) { const a = e[0]; this.x = a[0]; this.y = a[1]; this.z = a[2]; this.yaw = a[3]; this.vel = e[1] > .6 ? 0 : a[5]; } const dx = this.x - P.pos[0], dz = this.z - P.pos[2], D = this.D = Math.hypot(dx, dz), g = this.h.g; this.txtT -= dt; this.h.setLod(D < 14 ? 0 : 1); if (!this.bike && remota(this, this.down, dt)) return; g.position.set(this.x, this.y, this.z); g.rotation.y = this.yaw; g.visible = D < 260;
   const c = P.car; if (c && !this.down && D < 6 && c.speed > 2.5 && !(this.bat > G.time)) { const s = Math.sin(c.yaw), k = Math.cos(c.yaw), f = dx * s + dz * k, l = dx * k - dz * s; if (Math.abs(f) < c.hz + .3 && Math.abs(l) < c.hx + .3) { this.bat = G.time + 3; this.hurt(c.speed * 5, c.vx * .85, c.vz * .85); c.hurt(.008); G.crime(14, this); G.shake = .3; } } // atropelei: o dono derruba, a ficha é minha
   if (this.bike) return pedala(this, this.vel || 0, dt); if (D < 170) { this.da = (this.da || 0) + dt; this.fr = (this.fr | 0) + 1; const n = D < 22 ? 1 : D < 45 ? 2 : D < 80 ? 4 : 8; if (this.fr % n === 0) { const st = (this.st === 'walk' || this.st === 'run') && !(this.vel > .05) ? 'idle' : this.st, a = D < 5 && (st === 'idle' || st === 'chat' || st === 'banco') ? wrapA(Math.atan2(-dx, -dz) - this.yaw) : 0; this.h.vez = this.vez; this.h.morto = this.morto; if (this.ik) anima(this, G.time); this.h.update(this.da, st, this.vel || 0, { pitch: 0, olha: Math.abs(a) < 1.3 && !this.foto && !(this.ik && this.ik.fone) ? a * (D < 3 ? .8 : .4) : 0, ik: this.ik, assento: this.assento, vez: this.vez }); this.da = 0; } }
 }
@@ -56,7 +56,7 @@ export const vivos = {
     else { o.remoto = 0; o.passo = null; if (o.hurtBy0) o.hurtBy = o.hurtBy0; }
   },
   dono(i, ids) { for (const id of ids) { const e = this.m.get(id); if (!e || e.dono === i) continue; const meu = e.dono === this.rede.eu; e.dono = i; if (i === this.rede.eu) { this.assume(e); e.ult = ''; } else if (e.o) { if (meu) this.cede(e); e.o.fila.q.length = 0; e.o.fila.off = null; } } },
-  apanha(m) { const e = this.m.get(m.id), o = e?.o; if (!o || o.remoto) return; if (e.t === 'p') { o.hurt(m.d, m.x, m.z); if (Math.hypot(m.x, m.z) > 8) o.vy = 5; } else if (e.t === 'v') o.run = 6; },
+  apanha(m) { const e = this.m.get(m.id), o = e?.o; if (!o || o.remoto) return; if (e.t === 'p') { const s = Math.hypot(m.x, m.z); o.hurt(m.d, m.x, m.z, 0, s > 4 ? batida(o, { vx: m.x / .85, vz: m.z / .85 }) : undefined); if (s > 8) o.vy = 5; } else if (e.t === 'v') o.run = 6; },
 
   // a cada passo, com a sala ligada
   update(dt) {

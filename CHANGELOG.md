@@ -39,6 +39,9 @@
 - Dá para jogar com o dedo: direcional que nasce onde o polegar encosta, pedais, botões de moto e de briga, mapa que arrasta e amplia, e menus que cabem na tela do celular. No iPhone, abre em tela cheia pela Tela de Início.
 
 **Veículos**
+- Pilotar moto e bicicleta ficou de outro jeito. A moto deita com peso e só o que a curva e a velocidade pedem, em vez de tombar 40 graus a cada toque; um toque curto vira uma correção pequena. Devagar o tronco fica quase em pé, correndo ele entra na curva junto, e a cabeça procura o horizonte. O guidão mostra o ângulo de verdade, a suspensão afunda na freada e no buraco com as rodas no chão, e a câmera acompanha um pouco a curva.
+- No celular e no controle, o direcional da moto é proporcional: meio curso dá meia curva.
+- As motos do trânsito andam retas na faixa, sem balançar de um lado para o outro.
 - Carro novo: Peugeot 307 2.0 manual de 2008, quatro portas, completo, em oito cores, com interior, quatro lugares, tração dianteira e som próprio. Anda no trânsito, tem um prata na rua ao lado da praça e vem com o código 307 ou PEUGEOT.
 - Carro novo: Sandero Stepway 2010, 1.6 de tração dianteira, desenhado em cima de fotos do carro real, com interior, quatro lugares, som próprio e oito cores. Fica estacionado perto da praça, anda no trânsito e vem com o código SANDERO. Passa em guia e terra sem sofrer, mas deita muito na curva. Na câmera de dentro tem o painel de 2010 completo, com conta-giros, velocímetro, computador de bordo, retrovisores e limpadores funcionando.
 - Carro novo: Focus 2013, hatch de quatro portas com quatro lugares, em seis cores. O melhor de curva e de freio, mas sai devagar e raspa na guia. Fica estacionado perto da praça, anda no trânsito e vem com o código FOCUS.

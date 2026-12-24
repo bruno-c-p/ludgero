@@ -87,6 +87,7 @@ No Android o jogo abre em tela cheia ao tocar em Jogar. No iPhone, usa Compartil
 | `passo.js` | peso do corpo: disparada, pulo, pés presos no chão, arrancada, freada e curva |
 | `golpe.js` | poses em quadros-chave: cair, levantar, nadar e brigar |
 | `ginga.js` | quadril contra ombro, peso trocando de perna, respiração, olhar e mãos soltas por cima do andar, do parado e da corrida |
+| `equilibrio.js` | moto e bicicleta: do pedido de curva até a inclinação, o giro e o guidão; suspensão; moto parada e no ar |
 | `montaria.js` | moto e bicicleta: mãos no guidão, pés, corpo na curva, subir, descer e carona |
 | `pedalada.js` | bicicleta motorizada: pedal, motor que pega no embalo, giro e fumaça |
 | `cars.js`, `veh.js` | modelos dos veículos; veículo: motor, suspensão, danos |

@@ -55,7 +55,8 @@ priv fn na_faixa(m: [f32; 16], c: Caixa) -> bool {
     true
 }
 
-pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
+/// `w` e `h` são o tamanho da cena; `tw` e `th`, o da tela.
+pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, placa.Pagina } {
     j.chamadas = 0
     j.tris = 0
     let c = Ceu.as(j.hora, j.tempo_.chuva)
@@ -213,8 +214,8 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
     j.pinta_efeitos(tg, h.to_f32())
     placa.Gl.desliga(placa.MISTURA)
     placa.Gl.escreve_z(1)
-    j.p.fecha(j.tabela, j.tempo_.molhado)
-    j.carta_na_tela(w, h)
+    j.p.fecha(j.tabela, j.tempo_.molhado, tw, th)
+    j.carta_na_tela(tw, th)
 }
 
 /// Quem aparece, em lotes do mesmo corpo e da mesma malha: um desenho por lote.

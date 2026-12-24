@@ -13,7 +13,7 @@ function mostra(titulo, linhas, botao) {
 const CENAS = [['praça de dia', 41, -28, 1.4, 15], ['praça à noite', 41, -28, 1.4, 22], ['avenida à noite', 60, -85, 2, 22], ['bairro à noite', -123.1, -429.7, .88, 22], ['correndo na praça', 41, 48, 2.3, 15, 'corre'], ['dirigindo o Fusca', 60, -37, 1.4, 15, 'dirige'], ['praça na chuva', 41, -28, 1.4, 15, 'chuva'], ['praça de dia, no fim', 41, -28, 1.4, 15]];
 const CAB = ['cena', 'fps', 'quadro médio', '95% até', 'pior', 'processador', 'resolução'];
 
-export async function mede({ e, jogo, tela, gl, versao, celular, compressor, ouve, faz }) {
+export async function mede({ e, jogo, tela, gl, versao, celular, compressor, ouve, faz, cena }) {
   const n = k => e.jogo_numero(jogo, k), na = f => new Promise(r => faz(() => { f(); r(); })), tecla = (k, s) => na(() => e.jogo_tecla(jogo, k, s)), ua = navigator.userAgent;
   const aparelho = `${((/OS (\d+[_.]\d+)/.exec(ua) || /Android [\d.]+/.exec(ua) || [navigator.platform])[0]).replace('_', '.')} · tela ${innerWidth}×${innerHeight} · ${devicePixelRatio}x · Blood ${versao}${celular ? ' · versão leve' : ''}`;
   const velho = le(); if (velho && !velho.fim) { guarda({ ...velho, fim: 1 }); await new Promise(r => mostra('A página fechou sozinha', [`Parou em: ${velho.etapa}, aos ${Math.round(velho.ms / 1000)} s`, CAB, ...velho.cenas, ...velho.avisos, velho.aparelho, 'Manda um print deste quadro.'], ['Medir de novo', () => { fecha(); r(); }])); }
@@ -28,7 +28,7 @@ export async function mede({ e, jogo, tela, gl, versao, celular, compressor, ouv
     for (let i = 0; i < 100 && (await espera(.1), n(0) !== 1); i++); await espera(jeito === 'chuva' ? 5 : 3);
     if (jeito) { if (jeito !== 'chuva') await tecla(0, 1); if (jeito === 'corre') await tecla(4, 1); } const [l, c] = await quadros(6); if (jeito) { await tecla(0, 0); await tecla(4, 0); } if (jeito === 'chuva') { await tecla(10, 1); await tecla(10, 0); }
     if (jeito === 'dirige' && n(7)) d.avisos.push('o Fusca não saiu do lugar'); if (jeito === 'dirige') { await tecla(6, 1); await tecla(6, 0); }
-    const o = [...l].sort((a, b) => a - b), m = l.reduce((a, b) => a + b, 0) / l.length; d.cenas.push([nome, v1(1000 / m), v1(m) + ' ms', Math.round(o[o.length * .95 | 0]) + ' ms', Math.round(o.at(-1)) + ' ms', v1(c.reduce((a, b) => a + b, 0) / c.length) + ' ms', `${tela.width}×${tela.height}`]); anota();
+    const o = [...l].sort((a, b) => a - b), m = l.reduce((a, b) => a + b, 0) / l.length; d.cenas.push([nome, v1(1000 / m), v1(m) + ' ms', Math.round(o[o.length * .95 | 0]) + ' ms', Math.round(o.at(-1)) + ' ms', v1(c.reduce((a, b) => a + b, 0) / c.length) + ' ms', `${Math.round(tela.width * cena())}×${Math.round(tela.height * cena())}`]); anota();
   }
   clearInterval(bate); d.fim = 1; anota('fim');
   mostra('Medição completa', [CAB, ...d.cenas, `Abriu em ${v1(abriu / 1000)} s, ${rede.length} arquivos · ficou aberto ${Math.round(agora() / 1000)} s sem fechar · memória do jogo ${Math.round(e.memory.buffer.byteLength / 1048576)} MB · fotos ${compressor ? 'comprimidas' : 'sem compressão'}`, ...d.avisos, aparelho, 'Manda um print deste quadro.'], ['Jogar', () => { location.search = ''; }]);

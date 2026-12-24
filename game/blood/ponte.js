@@ -1,22 +1,28 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
-// WebAssembly e nada mais: cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
+// WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
+import { compressorDe } from './aperta.js?v=c8a25cd9d5a5';
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), diga = (i, s) => { const e = document.getElementById('t' + i); if (e.textContent !== s) e.textContent = s; };
 const gl = tela.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
 if (!gl) { diga(0, 'Este navegador não abriu a placa de vídeo (WebGL2).'); throw new Error('sem WebGL2'); }
 gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear'); const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
 gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+const compressor = qs.has('solta') ? null : compressorDe(gl);
 let e, jogo = null; const O = [null], livre = [], texto = new TextDecoder();
 const poe = o => { const i = livre.pop() ?? O.length; O[i] = o; return i; }, tira = i => { const o = O[i]; if (i) { O[i] = null; livre.push(i); } return o; };
 const u8 = (p, n) => new Uint8Array(e.memory.buffer, p >>> 0, n >>> 0), u32 = (p, n) => new Uint32Array(e.memory.buffer, p >>> 0, n >>> 0), f32 = (p, n) => new Float32Array(e.memory.buffer, p >>> 0, n >>> 0), str = (p, n) => texto.decode(u8(p, n));
 const fila = []; let tarefas = 0; // o que chega da rede espera o quadro terminar: o WebAssembly nunca é chamado no meio de uma chamada dele
 const entrega = (id, b) => fila.push(() => { const p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_chegou(jogo, id, p, b.length); e.blood_free(p, b.length); });
 // somas do jogo.wasm e do detalhe.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
-const VERSAO = '1a362ccae676', DETALHE = '36249002650a';
+const VERSAO = 'adfd305eb6f8', DETALHE = '36249002650a';
 const busca = u => fetch(u === 'detalhe.bin' ? u + '?v=' + DETALHE : u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r; });
 const abre = b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 // foto aberta ocupa 4 bytes por ponto: três por vez, e a próxima só abre depois que uma destas subiu para a placa
 const espera = []; let abertas = 0; const vez = () => { while (abertas < 3 && espera.length) { abertas++; espera.shift()(); } }, naVez = f => new Promise((ok, ruim) => { espera.push(() => f().then(ok, x => { solta(); ruim(x); })); vez(); }), solta = () => { abertas--; vez(); };
+const relevo = new Set(); // fotos de relevo: só valem os dois primeiros canais
 const sobe = (id, t, fmt) => b => fila.push(() => {
+  // foto que só é lida pelo desenho (modelo, letreiro, chão) fica comprimida na placa: um quarto do tamanho
+  const fica = id >= 200 && id < 400 || id === 140 || id === 141 || id === 142;
+  if (fica && compressor?.(O[t], b, fmt === gl.SRGB8_ALPHA8, id >= 200 && relevo.has(id))) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (aniso) gl.texParameteri(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4); b.close(); solta(); e.jogo_foto(jogo, id, 1); return; }
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, O[t]); const n = Math.floor(Math.log2(Math.max(b.width, b.height))) + 1; gl.texStorage2D(gl.TEXTURE_2D, n, fmt, b.width, b.height); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, b); b.close(); solta(); gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (aniso) gl.texParameteri(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4); e.jogo_foto(jogo, id, 1);
 });
@@ -42,7 +48,7 @@ const env = {
   gl_elementos: (n, off, c) => gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_INT, off, c), gl_pontos: (m, n) => gl.drawArrays(m, 0, n),
   pagina_pede: (id, p, n) => { busca(str(p, n)).then(r => r.arrayBuffer()).then(b => entrega(id, new Uint8Array(b))).catch(falha(id)); },
   pagina_pede_foto: (id, p, n, t, f) => { busca(str(p, n)).then(r => r.blob()).then(b => naVez(() => abre(b))).then(sobe(id, t, f)).catch(falha(id)); },
-  pagina_abre_foto: (id, p, n, t, f, k) => { const b = new Blob([u8(p, n).slice()]); naVez(() => abre(b).then(encolhe(k))).then(sobe(id, t, f)).catch(falha(id)); },
+  pagina_abre_foto: (id, p, n, t, f, k, r) => { if (r) relevo.add(id); const b = new Blob([u8(p, n).slice()]); naVez(() => abre(b).then(encolhe(k))).then(sobe(id, t, f)).catch(falha(id)); },
   pagina_pede_pontos: (id, p, n) => { busca(str(p, n)).then(r => r.blob()).then(abre).then(b => { const c = new OffscreenCanvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); entrega(id, new Uint8Array(g.getImageData(0, 0, b.width, b.height).data.buffer)); }).catch(falha(id)); },
   pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_celular: () => +celular, pagina_agora: () => performance.now(), pagina_data: () => Date.now() / 1000,
 };

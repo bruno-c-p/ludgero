@@ -2,11 +2,13 @@
 
 Versão experimental do jogo escrita em [Blood](https://blood-lang.org/) (0.0.20) e compilada para WebAssembly. É separada do jogo normal: lê os mesmos dados de `game/data` e `game/arv`, mas não usa nada de `game/js`.
 
-Abre em `/blood/`. `?fps` mostra quadros por segundo e tempo de processador, `?escala=0.7` baixa a resolução, `?leve` usa as fotos menores que vão para o celular.
+Abre em `/blood/`. `?fps` mostra quadros por segundo e tempo de processador, `?escala=0.7` baixa a resolução, `?leve` usa as fotos menores que vão para o celular, `?solta` deixa as fotos sem compressão na placa.
 
 ## O que é Blood e o que é JavaScript
 
 O navegador só deixa o WebAssembly chegar na placa de vídeo, na rede e no teclado por meio do JavaScript. Por isso existe `game/blood/ponte.js`, que só repassa: chama o WebGL2, busca arquivos, abre imagens e entrega as teclas. Mapa, malhas, física, câmera, céu, sombras, o que desenhar e os shaders ficam em Blood.
+
+`game/blood/aperta.js` é a exceção: comprime cada foto na própria placa quando ela chega (BC7 e BC5 no computador, ASTC e EAC no celular), para ocupar um quarto da memória. Antes, faz uma prova; se a placa errar, as fotos ficam sem compressão.
 
 | Arquivo | O que faz |
 | --- | --- |

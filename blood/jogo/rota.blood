@@ -1,0 +1,148 @@
+/// Caminho mais curto pelas ruas, para a viatura chegar ao jogador e o mapa mostrar por onde ir. As contas são as de `route`,
+/// em game/js/nav.js.
+namespace jogo
+
+priv fn serve(r: Rua) -> bool { r.carro && r.classe != .Servico && r.classe != .Pe }
+
+/// Trecho da rua de `a` até `b`, um ponto a cada seis metros.
+priv fn trecho_de(r: Rua, a: f32, b: f32) -> Vec<f32> {
+    let v: Vec<f32> = []
+    let s: f32 = if b < a { -1.0 } else { 1.0 }
+    let d = a
+    while (b - d) * s > 0.0 {
+        let (x, z, _, _) = r.em(d)
+        v.push(x)
+        v.push(z)
+        d += s * 6.0
+    }
+    let (x, z, _, _) = r.em(b)
+    v.push(x)
+    v.push(z)
+    v
+}
+
+priv fn empilha(mut h: Vec<(f32, u32)>, c: f32, k: u32) {
+    h.push((c, k))
+    let i = h.len() - 1
+    while i > 0 {
+        let p = (i - 1) / 2
+        if h[p].0 <= h[i].0 { break }
+        let t = h[p]
+        h[p] = h[i]
+        h[i] = t
+        i = p
+    }
+}
+
+priv fn menor(mut h: Vec<(f32, u32)>) -> (f32, u32) {
+    let r = h[0]
+    let n = h.len() - 1
+    h[0] = h[n]
+    try { h.remove(n)? } catch { _ => return r }
+    let i: u64 = 0
+    loop {
+        let m = i
+        for f in [i * 2 + 1, i * 2 + 2] { if f < n && h[f].0 < h[m].0 { m = f } }
+        if m == i { break }
+        let t = h[m]
+        h[m] = h[i]
+        h[i] = t
+        i = m
+    }
+    r
+}
+
+/// Pontos x, z do caminho entre dois lugares. Sem rua que ligue os dois, só o destino.
+pub fn Ruas.rota(r: Ruas, ax: f32, az: f32, bx: f32, bz: f32) -> Vec<f32> {
+    let (a, ta, _) = r.perto_de_carro(ax, az)
+    let (b, tb, _) = r.perto_de_carro(bx, bz)
+    if a == NAO || b == NAO { return [bx, bz] }
+    if a == b { return trecho_de(r.ruas[a], ta, tb) }
+    let muito: f32 = 1.0e9
+    let dist: Vec<f32> = Vec.filled(r.pontas.len(), muito)
+    // de onde se chegou em cada cruzamento: cruzamento anterior, rua e em que ponta ela começa (2: no meio, a do começo)
+    let veio: Vec<(u32, u32, u32)> = Vec.filled(r.pontas.len(), (0u32, 0u32, 0u32))
+    let h: Vec<(f32, u32)> = []
+    let fim_a = r.ruas[a].len
+    for (e, c) in [(0u64, ta), (1u64, fim_a - ta)] {
+        let k = r.no[a * 2 + e]
+        if c < dist[k.to_u64()] {
+            dist[k.to_u64()] = c
+            veio[k.to_u64()] = (k, a.to_u32(), 2 + e.to_u32())
+            empilha(mut h, c, k)
+        }
+    }
+    let n0 = r.no[b * 2]
+    let n1 = r.no[b * 2 + 1]
+    let fim_b = r.ruas[b].len
+    let melhor = muito
+    let chega_por: u64 = 9
+    while h.len() > 0 {
+        let (c, k) = menor(mut h)
+        if c > dist[k.to_u64()] { continue }
+        if c >= melhor { break }
+        if k == n0 && c + tb < melhor {
+            melhor = c + tb
+            chega_por = 0
+        }
+        if k == n1 && c + fim_b - tb < melhor {
+            melhor = c + fim_b - tb
+            chega_por = 1
+        }
+        for q in r.pontas[k.to_u64()] {
+            let i = (q / 2).to_u64()
+            let e = (q % 2).to_u64()
+            if !serve(r.ruas[i]) { continue }
+            let o = r.no[i * 2 + 1 - e]
+            let d = c + r.ruas[i].len * (if r.ruas[i].classe == .Comum { 1.25f32 } else if r.ruas[i].piso == 3 { 1.5f32 } else { 1.0f32 })
+            if d < dist[o.to_u64()] {
+                dist[o.to_u64()] = d
+                veio[o.to_u64()] = (k, i.to_u32(), e.to_u32())
+                empilha(mut h, d, o)
+            }
+        }
+    }
+    if chega_por == 9 { return [bx, bz] }
+    let partes: Vec<Vec<f32>> = [trecho_de(r.ruas[b], if chega_por == 1 { fim_b } else { 0.0f32 }, tb)]
+    let k = if chega_por == 1 { n1 } else { n0 }
+    for _ in 0..900u64 {
+        let (de, i, e) = veio[k.to_u64()]
+        let l = r.ruas[i.to_u64()].len
+        if e >= 2 {
+            partes.push(trecho_de(r.ruas[a], ta, if e == 3 { l } else { 0.0f32 }))
+            break
+        }
+        partes.push(trecho_de(r.ruas[i.to_u64()], if e == 1 { l } else { 0.0f32 }, if e == 1 { 0.0f32 } else { l }))
+        k = de
+    }
+    let v: Vec<f32> = []
+    for i in 0..partes.len() { for x in partes[partes.len() - 1 - i] { v.push(x) } }
+    v
+}
+
+/// Rua de verdade mais perto, sem contar estrada de serviço.
+pub fn Ruas.perto_de_carro(r: Ruas, x: f32, z: f32) -> (u64, f32, f32) {
+    let qual = NAO
+    let onde: f32 = 0.0
+    let bd: f32 = 1.0e18
+    for i in 0..r.ruas.len() {
+        if !serve(r.ruas[i]) { continue }
+        let n = r.ruas[i].p.len() / 2
+        for k in 0..n - 1 {
+            let ax = r.ruas[i].p[k * 2]
+            let az = r.ruas[i].p[k * 2 + 1]
+            let ux = r.ruas[i].p[k * 2 + 2] - ax
+            let uz = r.ruas[i].p[k * 2 + 3] - az
+            let t = limita(((x - ax) * ux + (z - az) * uz) / std.f32.max(ux * ux + uz * uz, 0.0001), 0.0, 1.0)
+            let dx = x - ax - ux * t
+            let dz = z - az - uz * t
+            let d = dx * dx + dz * dz
+            if d < bd {
+                bd = d
+                qual = i
+                onde = r.ruas[i].l[k] + (r.ruas[i].l[k + 1] - r.ruas[i].l[k]) * t
+            }
+        }
+    }
+    (qual, onde, std.f32.sqrt(bd))
+}

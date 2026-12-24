@@ -268,10 +268,10 @@ pub fn Piloto.monta(mut k: Piloto, v: Carrinho, dt: f32) -> Montado {
     t
 }
 
-/// Capacete: casca pintada (tipo 1) e viseira escura, em volta da cabeça.
+/// Capacete: casca pintada (tipo 22) e viseira escura, em volta da cabeça.
 pub fn capacete() -> Malha {
     let f = Malha.nova()
-    for (tipo, rx, ry, rz, y0, z0) in [(1u32, 0.135f32, 0.15f32, 0.155f32, 0.085f32, 0.0f32), (0u32, 0.126f32, 0.075f32, 0.146f32, 0.085f32, 0.022f32)] {
+    for (tipo, rx, ry, rz, y0, z0) in [(22u32, 0.135f32, 0.15f32, 0.155f32, 0.085f32, 0.0f32), (23u32, 0.126f32, 0.075f32, 0.146f32, 0.085f32, 0.022f32)] {
         let v0 = f.conta()
         for j in 0..13u32 {
             let (sj, cj) = std.f32.sin_cos(j.to_f32() / 12.0 * 3.14159265)

@@ -549,7 +549,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
         // pisca para o lado da próxima esquina
         let pisca: f32 = if v.dono != .Transito || q.prox == NAO || modulo(q.plado) < 0.4 || (j.tempo * 1.5 + q.sorte) % 1.0 > 0.5 { 0.0 } else if q.plado > 0.0 { 2.0 } else { 1.0 }
         placa.Gl.u4f(j.p.carro.ut, c.r, c.g, c.b, if vidro { 1.0 } else { 0.0 })
-        placa.Gl.u4f(j.p.carro.ue, if (meu && aceso) || (v.dono == .Transito && noite) { 1.0 } else { 0.0 }, if ocupado && (v.pe < 0.0 && v.vf > 0.3 || v.mao) { 1.0 } else { 0.0 }, pisca, v.metalico())
+        placa.Gl.u4f(j.p.carro.ue, if (meu && aceso) || ((v.dono == .Transito || v.dono == .Policia) && noite) { 1.0 } else { 0.0 }, if ocupado && (v.pe < 0.0 && v.vf > 0.3 || v.mao) { 1.0 } else { 0.0 }, pisca, v.metalico())
         placa.Gl.um4(j.p.carro.um, corpo(v))
         if FROTA[v.tipo].moto {
             vao = moto(mut j, v, d, vidro, vao)
@@ -578,6 +578,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
         }
     }
     if !vidro { capacetes(mut j) }
+    miudezas(mut j, pl, x, z, vidro)
 }
 
 /// Uma moto: de perto em peças, com garfo e rodas soltas; de longe inteira. Devolve a malha que ficou ligada.
@@ -647,6 +648,72 @@ priv fn capacetes(mut j: Jogo) needs { placa.Gl } {
         let m = vezes(lugar(v.x, v.y, v.z, v.yaw, 0.0, 0.0), escala(k.s))
         placa.Gl.um4(j.p.carro.um, vezes(m, j.gente.na_cabeca(k.av, k.lin)))
         j.tri(6 * 20 * 12 * 2, 0, 1)
+    }
+}
+
+/// Uma peça pequena, no lugar `m`; `t` é a cor do que se pinta ou a força do que acende.
+priv fn miudo(mut j: Jogo, nome: str, m: [f32; 16], t: [f32; 3]) needs { placa.Gl } {
+    let pt = j.miudos.acha(nome)
+    placa.Gl.u4f(j.p.carro.ut, t[0], t[1], t[2], 0.0)
+    placa.Gl.um4(j.p.carro.um, m)
+    j.tri(pt.n, pt.ini, 1)
+}
+
+/// Quepe e arma dos policiais, arma do jogador, giroflex e drone.
+priv fn miudezas(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, vidro: bool) needs { placa.Gl } {
+    placa.Gl.liga_vao(j.miudos.vao)
+    placa.Gl.u4f(j.p.carro.ue, 0.0, 0.0, 0.0, 0.0)
+    let d = j.drone
+    let ver = d.est != .Guardado && d.k > 0.01 && !d.filma()
+    let base = vezes(lugar(d.x, d.y, d.z, d.yaw, d.pit, d.rol), escala(1.18 * d.k))
+    if vidro {
+        if ver && d.giro > 0.35 {
+            let pt = j.miudos.acha("drone_disco")
+            placa.Gl.u4f(j.p.carro.ut, 0.3, 0.3, 0.3, 1.0)
+            placa.Gl.um4(j.p.carro.um, base)
+            j.tri(pt.n, pt.ini, 1)
+        }
+        return
+    }
+    let um: [f32; 3] = [1.0f32; 3]
+    if ver {
+        miudo(mut j, "drone_g", base, um)
+        for k in 0..4u64 {
+            let g = d.pas * (if k % 3 == 0 { 1.0f32 } else { -1.0f32 }) + k.to_f32()
+            miudo(mut j, "drone_pa", vezes(base, lugar(MOTORES[k][0], MOTORES[k][1], MOTORES[k][2], g, 0.0, 0.0)), um)
+        }
+        let f: f32 = if d.acesa() { 9.0 } else { 1.6 }
+        miudo(mut j, "drone_luz", base, [f, f, f])
+    }
+    if j.dirige == .None {
+        if d.est == .Voando || (d.est == .Subindo && d.t > 0.5) {
+            // o controle fica entre as duas mãos
+            let a = j.gente.osso(6, 0, 10)
+            let b = j.gente.osso(6, 0, 14)
+            let m = vezes(lugar(j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 0.0), lugar((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0 + 0.015, (a[2] + b[2]) / 2.0 + 0.06, 0.0, 0.62, 0.0))
+            if d.est == .Voando { miudo(mut j, "drone_ctl", m, um) }
+        } else if j.pol.arma && d.est == .Guardado {
+            let m = vezes(lugar(j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 0.0), j.gente.na_mao(6, 0))
+            miudo(mut j, "arma", m, um)
+        }
+    }
+    for i in 0..j.povo.l.len() {
+        let p = j.povo.l[i]
+        if !p.pm || !p.visto || p.dist > 110.0 { continue }
+        let m = vezes(lugar(p.x, p.y, p.z, p.yaw, 0.0, 0.0), escala(p.s))
+        miudo(mut j, "quepe", vezes(m, j.gente.chapeu(p.corpo.av, p.lin, 0.96, -0.088, 0.012)), um)
+        if p.mira || p.corpo.fd > 0.3 { miudo(mut j, "arma", vezes(m, j.gente.na_mao(p.corpo.av, p.lin)), um) }
+    }
+    for i in 0..j.carros.len() {
+        let v = j.carros[i]
+        if !v.pm || hip(v.x - x, v.z - z) > 260.0 || !ve_bola(pl, v.x, v.y + 1.4, v.z, 1.5) { continue }
+        let m = vezes(corpo(v), lugar(0.0, FROTA[v.tipo].h + 0.02, 0.0, 0.0, 0.0, 0.0))
+        let a = std.f32.sin(j.tempo * 13.0) > 0.0
+        miudo(mut j, "suporte", m, um)
+        for (nome, on) in [("sirene_v", a), ("sirene_a", !a)] {
+            let f: f32 = if v.sirene && on { 7.0 } else { 0.25 }
+            miudo(mut j, nome, m, [f, f, f])
+        }
     }
 }
 

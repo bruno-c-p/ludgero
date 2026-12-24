@@ -8,7 +8,7 @@ const NA_PRACA: [f32; 3] = [4.0, 8.0, 12.0]
 const COM_PAPEL: [u64; 3] = [13, 23, 36]
 
 @derive(Copy, Eq)
-pub enum Faz { Calcada, Papel, Passeio, Foge, Caido }
+pub enum Faz { Calcada, Papel, Passeio, Foge, Caido, Policial }
 
 pub fn Faz.numero(f: Faz) -> f32 {
     match f {
@@ -17,6 +17,7 @@ pub fn Faz.numero(f: Faz) -> f32 {
         .Passeio => 2.0
         .Foge => 3.0
         .Caido => 4.0
+        .Policial => 5.0
     }
 }
 
@@ -39,13 +40,15 @@ pub struct Alguem {
     /// indo embora
     pub embora: bool = false, pub some: bool = false
     pub vx: f32 = 0.0, pub vy: f32 = 0.0, pub vz: f32 = 0.0, pub giro: f32 = 0.0, pub foge: f32 = 0.0
+    /// saúde; é policial; está com a arma apontada
+    pub vida: f32 = 60.0, pub pm: bool = false, pub mira: bool = false
 }
 
 pub struct Povo {
     pub l: Vec<Alguem>
     /// linhas da tabela de ossos em uso; a primeira é do jogador
     linhas: Vec<bool>
-    id: u32
+    pub id: u32
     /// quando cada papel da praça pode voltar a ter alguém
     ate: Vec<f32>
 }
@@ -191,7 +194,7 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
     while i < j.povo.l.len() {
         let p = j.povo.l[i]
         let d = hip(p.x - x, p.z - z)
-        if p.some || d > (if p.faz == .Papel { 170.0f32 } else { 190.0f32 }) {
+        if p.some || (p.vida <= 0.0 && d > 70.0 && !p.visto) || d > (if p.faz == .Papel { 170.0f32 } else { 190.0f32 }) {
             j.povo.tira(i)
             continue
         }
@@ -369,11 +372,19 @@ pub fn Jogo.expulsa(mut j: Jogo, c: u64) {
         j.povo.larga_linha(q.lin)
         j.mots[c].pil.tem = false
     }
+    // da viatura sai um policial
+    if v.pm {
+        let lin = j.povo.l[k].lin
+        j.povo.l[k].some = true
+        j.povo.l[k].lin = lin
+        j.novo_policial(v.x + co * l, v.z - s * l, v.y)
+        k = j.povo.l.len() - 1
+    }
     let r = v.rapidez()
     if FROTA[v.tipo].moto && r > 2.0 { j.povo.l[k].cai(v.vx * 0.85, v.vz * 0.85, limita(1.6f32 + r * 0.16, 1.5, 4.6), 2.2f32 + r * 0.06) } else { j.povo.l[k].cai(co * 2.5, 0.0f32 - s * 2.5, 1.2, 2.2) }
 }
 
-priv fn Alguem.cai(mut p: Alguem, vx: f32, vz: f32, vy: f32, t: f32) {
+pub fn Alguem.cai(mut p: Alguem, vx: f32, vz: f32, vy: f32, t: f32) {
     p.faz = .Caido
     p.vx = vx
     p.vz = vz
@@ -396,6 +407,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         let v: f32 = 0.0
         let ty = p.yaw
         let conversa = false
+        let mira = false
         if p.faz == .Caido {
             voa(mut p, mut j, dt)
             if p.dist < 170.0 {
@@ -412,6 +424,12 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
                 v = 5.2
                 ty = std.f32.atan2(dx, dz) + std.f32.sin(j.tempo * 0.7 + p.vez * 9.0) * 0.6
                 if p.foge <= 0.0 { p.retoma(j.ruas, mut j.vida.so) }
+            }
+            .Policial => {
+                let (a, b, c) = j.ronda(mut p, dt)
+                v = a
+                ty = b
+                mira = c
             }
             .Papel => {
                 ty = PAPEIS[p.papel].yaw
@@ -449,7 +467,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
                 conversa = c
             }
         }
-        if v > 0.3 && p.faz != .Foge && p.dist < 90.0 { ty = desvia(p, j.povo.l, if a_pe { jx } else { 1.0e9f32 }, jz, ty) }
+        if v > 0.3 && p.faz != .Foge && p.faz != .Policial && p.dist < 90.0 { ty = desvia(p, j.povo.l, if a_pe { jx } else { 1.0e9f32 }, jz, ty) }
         p.sv += limita(v - p.sv, -9.0f32 * dt, 7.0f32 * dt)
         p.yaw = volta(p.yaw + volta(ty - p.yaw) * (1.0f32 - std.f32.exp(-7.0f32 * dt)))
         let (s, c) = std.f32.sin_cos(p.yaw)
@@ -469,6 +487,12 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         p.y = chega(p.y, chao, 14.0, dt)
         if p.dist < 170.0 {
             if p.sv > 0.25 { p.corpo.passeia(j.gente, p.sv, dt) } else if conversa { p.corpo.conversa(j.gente, p.vez, j.tempo, dt, mut j.vida.so) } else { p.corpo.para(j.gente, dt, mut j.vida.so) }
+            if p.pm {
+                p.mira = mira
+                // braço esticado, na altura do peito de quem está na mira
+                let s = limita((j.cam_alvo() - p.y - 1.4) / std.f32.max(p.dist, 2.0), -0.6, 0.6)
+                p.corpo.leva([-0.02, 1.38f32 + s * 0.46, 0.46], [-0.09, 1.42f32 + s * 0.52, 0.52], mira, mira, 0.0, if mira { 0.8 } else { 0.0 }, 10.0, dt)
+            }
             // quem está parado olha para o jogador que chega perto
             let a = volta(std.f32.atan2(0.0f32 - dx, 0.0f32 - dz) - p.yaw)
             let alvo = if p.sv < 0.25 && a_pe && p.dist < 5.0 && modulo(a) < 1.3 { a * (if p.dist < 3.0 { 0.8f32 } else { 0.4f32 }) } else { 0.0f32 }
@@ -493,7 +517,14 @@ priv fn pe_no_chao(mut p: Alguem, mut j: Jogo) -> f32 {
         if q > 0.0 {
             p.x += nx * q
             p.z += nz * q
-            if p.faz == .Foge { p.vez += 0.02 }
+            if p.faz == .Foge || p.faz == .Policial {
+                // escorrega de lado até achar a quina
+                p.vez += 0.02
+                if p.faz == .Policial {
+                    p.x += nz * 0.02
+                    p.z -= nx * 0.02
+                }
+            }
         }
     }
     h
@@ -659,14 +690,16 @@ priv fn escapa(mut p: Alguem, mut j: Jogo, dt: f32) {
             j.eco(ATROPELO, p.x, p.y + 0.8, p.z, limita(sv / 12.0, 0.5, 1.0))
             j.eco(XINGA, p.x, p.y + 1.6, p.z, p.id.to_f32())
             p.giro = (j.vida.so.u() - 0.5) * sv * 0.7 - o * 0.8
+            p.vida -= sv * 5.0
             j.carros[i].vx *= 1.0f32 - m
             j.carros[i].vz *= 1.0f32 - m
             j.carros[i].bpv -= 0.3f32 * limita(sv / 10.0, 0.0, 1.0)
             if v.dono == .Jogador {
                 j.tranco = 0.3
+                j.crime(if p.pm { 22.0 } else { 14.0 }, p.id, p.pm)
                 // quem viu corre
                 for q in 0..j.povo.l.len() {
-                    if j.povo.l[q].id != p.id && j.povo.l[q].faz != .Caido && hip(j.povo.l[q].x - p.x, j.povo.l[q].z - p.z) < 14.0 {
+                    if j.povo.l[q].id != p.id && j.povo.l[q].faz != .Caido && !j.povo.l[q].pm && hip(j.povo.l[q].x - p.x, j.povo.l[q].z - p.z) < 14.0 {
                         if j.povo.l[q].faz != .Foge { j.eco(SUSTO, j.povo.l[q].x, j.povo.l[q].y + 1.6, j.povo.l[q].z, j.povo.l[q].id.to_f32()) }
                         j.povo.l[q].faz = .Foge
                         j.povo.l[q].foge = 8.0f32 + j.vida.so.u() * 4.0
@@ -685,7 +718,8 @@ priv fn escapa(mut p: Alguem, mut j: Jogo, dt: f32) {
 
 /// Voo e escorregão de quem foi atropelado, até levantar e correr.
 priv fn voa(mut p: Alguem, mut j: Jogo, dt: f32) {
-    p.t -= dt
+    // quem apanhou demais fica no chão
+    if p.vida > 0.0 { p.t -= dt } else { p.t = 4.0 }
     p.vy -= 15.0f32 * dt
     p.x += p.vx * dt
     p.y += p.vy * dt
@@ -701,7 +735,7 @@ priv fn voa(mut p: Alguem, mut j: Jogo, dt: f32) {
         p.giro *= k
     }
     if p.t <= 0.0 && p.corpo.tomba <= 0.05 {
-        p.faz = .Foge
+        p.faz = if p.pm { .Policial } else { .Foge }
         p.foge = 8.0
         p.sv = 0.0
     }

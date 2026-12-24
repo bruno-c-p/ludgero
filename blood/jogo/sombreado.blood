@@ -164,7 +164,7 @@ void main(){vG=vec2(aP.x*.5,aP.y-.5);vC=aG;vS=fract(float(gl_InstanceID)*.61803)
 
 pub const FS_GRAO: str = r"
 in vec2 vG;in vec4 vC;flat in float vS;uniform sampler2D uRuido;layout(location=0) out vec4 o;
-void main(){float d=length(vG)*2.,a=smoothstep(1.,.1,d);if(vC.a>0.)a*=.35+1.3*smoothstep(.25,.75,texture(uRuido,vG*.22+vec2(vS,vS*7.3)).r+(1.-d)*.25);a*=abs(vC.a);if(a<.004)discard;o=vec4(vC.a<0.?vC.rgb*8.:vC.rgb*(uFog*1.1+uSunCol*(.24+.16*max(uSun.y,0.)*(.5+vG.y)*2.)),a);}
+void main(){float d=length(vG)*2.,a=smoothstep(1.,.1,d);if(vC.a>0.)a*=.35+1.3*smoothstep(.25,.75,texture(uRuido,vG*.22+vec2(vS,vS*7.3)).r+(1.-d)*.25);else a*=a;a*=abs(vC.a);if(a<.004)discard;o=vec4(vC.a<0.?vC.rgb*8.:vC.rgb*(uFog*1.1+uSunCol*(.24+.16*max(uSun.y,0.)*(.5+vG.y)*2.)),a);}
 ";
 
 /// Gota: fita fina de frente para a câmera, com a largura real de 2 mm até ficar menor que um ponto; daí em diante mantém o ponto e
@@ -341,6 +341,7 @@ pub const FS_CARRO: str = r"
 in vec3 vP;in vec3 vN;in vec3 vQ;flat in float vT;in vec4 vC;in vec4 vW;uniform vec4 uT,uE;layout(location=0) out vec4 o;
 void main(){int kd=int(vT+.5);vec3 N=normalize(vN),V=normalize(uCam-vP);if(!gl_FrontFacing)N=-N;vec3 c=vC.rgb*vC.rgb;float R=vW.x,M=vW.y,K=vW.z;vec3 E=vec3(0.);float ao=mix(.35,1.,smoothstep(.10,.75,vQ.y));
  if(kd==1){c=uT.rgb*mix(.93,1.,texture(uRuido,vQ.xz*.4).r);K=1.;if(uE.w>.5){float g=texture(uRuido,(vQ.xy+vQ.z)*9.).g;c*=.86+.36*g;M=.62;R=.34;}}
+ if(kd>19){ao=1.;if(kd==20){E+=c*uT.r;c*=.4;}if(kd==22)c*=uT.rgb;}
  if(kd==7){vec2 q=vC.xy;c=vec3(.80,.81,.80);R=.45;if(q.y>.74)c=vec3(.012,.05,.27);else{const int L[7]=int[7](31183,18727,31087,11415,31695,31215,29671);vec2 a=vec2((q.x-.07)/.86*7.,(q.y-.12)/.52);int i=int(clamp(a.x,0.,6.));vec2 g=(vec2(fract(a.x),a.y)-vec2(.12,0.))/vec2(.76,1.)*vec2(3.,5.);if(a.x>0.&&a.x<7.&&g.x>0.&&g.x<3.&&g.y>0.&&g.y<5.&&(L[i]>>(int(g.y)*3+2-int(g.x))&1)==1)c=vec3(.02);}}
  if(kd==2||kd==8||kd==10)E+=vec3(1.,.92,.75)*uE.x*4.;if(kd==3)E+=vec3(1.,.03,.01)*(uE.x*.8+uE.y*4.);if(kd==4&&uE.z>.5&&(uE.z>1.5)==(vQ.x<0.))E+=vec3(1.,.30,.02)*5.;
  if(uT.a>.5){float F=.08+.92*pow(1.-abs(dot(N,V)),5.);vec3 r=env(reflect(-V,N),0.)*uAmb*F;float s=sombra(vP,N);vec3 H=normalize(uLuzDir+V);r+=uSunCol*s*pow(max(dot(N,H),0.),600.)*3.;o=vec4(nevoa(r+vec3(.006)*uAmb,vP),clamp(.42+F,0.,1.));return;}
@@ -410,12 +411,13 @@ uniform vec4 uJ,uW;out vec2 vG;void main(){int k=gl_VertexID%6;vec2 e=vec2(k==1|
 ";
 
 pub const FS_CARTA: str = r"
-in vec2 vG;uniform vec4 uJ,uT,uE;uniform sampler2D uCor;layout(location=0) out vec4 o;
+in vec2 vG;uniform vec4 uJ,uT,uE,uW,uI[16];uniform sampler2D uCor;layout(location=0) out vec4 o;
 float seta(vec2 p,float s){p/=s;float a=max(abs(p.x)*.93+p.y*.37-.40,-p.y-.62+abs(p.x)*.55);return a*s;}
 void main(){vec2 T=uJ.zw;float u=T.y/160.;vec2 q=abs(vG-T*.5)-T*.5+14.*u;float b=length(max(q,0.))+min(max(q.x,q.y),0.)-14.*u,al=clamp(.5-b,0.,1.);if(al<=0.)discard;
  // para cima na placa é para onde a câmera olha; a direita dela é (-cos, sen)
  vec2 p=vG-vec2(T.x*.5,T.y*.38);float s=sin(uT.w),c=cos(uT.w);vec2 m=(p.x*vec2(-c,s)+p.y*vec2(s,c))*uT.z;vec3 k=texture(uCor,(uT.xy+m)/1024.).rgb;
  if(uE.w>.5){vec2 v=uE.xy,g=vec2(dot(v,vec2(-c,s)),dot(v,vec2(s,c)))/uT.z;vec2 lo=vec2(12.*u)-vec2(T.x*.5,T.y*.38),hi=T-vec2(12.*u)-vec2(T.x*.5,T.y*.38);g*=min(1.,min(g.x>0.?hi.x/g.x:lo.x/min(g.x,-1e-3),g.y>0.?hi.y/g.y:lo.y/min(g.y,-1e-3)));float d=length(p-g);k=mix(k,vec3(.07),clamp(8.5*u-d+.5,0.,1.));k=mix(k,vec3(.95,.76,.10),clamp(6.5*u-d+.5,0.,1.));}
+ const vec3 CI[6]=vec3[6](vec3(0.),vec3(.29,.64,1.),vec3(1.,.23,.19),vec3(.23,.48,1.),vec3(1.),vec3(1.,.85,.29));vec2 c0=vec2(T.x*.5,T.y*.38);for(int i=0;i<int(uW.w);i++){vec2 v=uI[i].xy,g=vec2(dot(v,vec2(-c,s)),dot(v,vec2(s,c)))/uT.z,lo=vec2(12.*u)-c0,hi=T-vec2(12.*u)-c0;if(uI[i].z>1.5)g*=min(1.,min(g.x>0.?hi.x/g.x:lo.x/min(g.x,-1e-3),g.y>0.?hi.y/g.y:lo.y/min(g.y,-1e-3)));float d=length(p-g),r=uI[i].w*u;k=mix(k,vec3(.05),clamp(r+1.6*u-d+.5,0.,1.)*.7);k=mix(k,CI[int(uI[i].z)],clamp(r-d+.5,0.,1.));}
  float a=uE.z-uT.w,sa=sin(a),ca=cos(a);vec2 f=vec2(ca*p.x+sa*p.y,-sa*p.x+ca*p.y);float d=seta(f,20.*u);k=mix(k,vec3(0.),clamp(1.5*u-d+.5,0.,1.)*.8);k=mix(k,vec3(1.),clamp(.5-d,0.,1.));
- k=mix(k,vec3(1.),clamp(b+1.3*u+.5,0.,1.)*.35);o=vec4(k,al*.94);}
+ if(uW.z>.5)k=mix(k,uW.z>1.5?vec3(.2,.4,1.):vec3(1.,.2,.16),clamp(b+3.*u+.5,0.,1.)*.9);else k=mix(k,vec3(1.),clamp(b+1.3*u+.5,0.,1.)*.35);o=vec4(k,al*.94);}
 ";

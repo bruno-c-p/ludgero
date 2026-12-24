@@ -8,7 +8,7 @@ const TREME: [f32; 9] = [0.9, 0.0, 0.3, 1.0, 0.06, 0.0, 0.3, 0.0, 0.12]
 pub const MARCHA: [f32; 5] = [1.22, 1.12, 1.0, 0.88, 0.8]
 
 @derive(Copy, Eq)
-pub enum Dono { Ninguem, Jogador, Transito }
+pub enum Dono { Ninguem, Jogador, Transito, Policia }
 
 @derive(Copy)
 pub struct Carrinho {
@@ -25,6 +25,8 @@ pub struct Carrinho {
     pub tipo: u64 = FUSCA, pub dono: Dono = .Ninguem, pub pisa: f32 = 0.0, pub sopro: f32 = 0.0, pub num: u32 = 0, pub bateu: f32 = -1.0
     /// onde acabou a última marca de cada pneu de trás; y muito baixo é nenhuma
     pub marca: [[f32; 3]; 2] = [[0.0f32, -9999.0, 0.0], [0.0f32, -9999.0, 0.0]]
+    /// viatura, e com a sirene ligada
+    pub pm: bool = false, pub sirene: bool = false
     // duas rodas: quanto deita e com que pressa, tombada para que lado, frente levantada, quem pilota quer empinar, motor da bicicleta pego, pé de vela
     pub inc: f32 = 0.0, pub incv: f32 = 0.0, pub tomb: f32 = 0.0, pub emp: f32 = 0.0, pub empv: f32 = 0.0, pub grau: bool = false, pub solta_: f32 = 0.0, pub pegou: bool = false, pub ped: f32 = 0.0
 }
@@ -232,6 +234,13 @@ pub fn Carrinho.assenta(mut c: Carrinho, m: Mundo, w: Paredes) {
 /// Anda `dt`, em passos de menos de um centésimo perto do jogador e de dois longe dele. Devolve a pancada mais forte, em m/s.
 pub fn Carrinho.anda(mut c: Carrinho, m: Mundo, p: Paredes, dt: f32, longe: bool, mut perto: Vec<u32>) -> f32 {
     let fi = FROTA[c.tipo]
+    if c.pm {
+        // motor e pneus de serviço
+        fi.v = 42.0
+        fi.acc = 4.4
+        fi.grip = 1.05
+        fi.massa = 900.0
+    }
     p.perto(c.x, c.z, hip(fi.hx, fi.hz) + 0.5 + c.rapidez() * dt, mut perto)
     let n = limita(std.f32.ceil(dt / (if longe { 0.02f32 } else { 0.0095f32 })), 1.0, 8.0)
     let h = dt / n

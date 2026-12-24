@@ -255,7 +255,7 @@ export const sfx = {
   fala(voz, t, x, y, z, quem) {
     if (!audio.on) return; const i = posicao(voz, t); if (i < 0) return; const t0 = A.currentTime; if (Math.hypot(x - L.x, y - L.y, z - L.z) > 45 || t0 < FALANDO) return;
     const n = 'voz_' + voz + '_' + i, toc = () => { const b = BUF[n], t = A.currentTime; if (!b || t > t0 + 1 || t < FALANDO) return; FALANDO = t + b.duration + .35; const p = quem && !quem.gone ? quem : null, v = toca(n, p ? p.x : x, p ? p.y + 1.6 : y, p ? p.z : z, { vol: .9, ref: 4, rev: .16, jit: .015, max: 45 }); if (v && p) { DIZ = { v, p, ate: v.ate }; p.h.boca = boca(b, v.ate - .05); } };
-    if (BUF[n]) return toc(); if (BUF[n] === undefined) { BUF[n] = null; fetch(`./voz/${voz}/${String(i).padStart(2, '0')}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(a => A.decodeAudioData(a)).then(b => { BUF[n] = b; toc(); }).catch(() => { delete BUF[n]; }); }
+    if (BUF[n]) return toc(); if (BUF[n] === undefined) { BUF[n] = null; fetch(new URL(`../voz/${voz}/${String(i).padStart(2, '0')}.mp3`, import.meta.url)).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(a => A.decodeAudioData(a)).then(b => { BUF[n] = b; toc(); }).catch(() => { delete BUF[n]; }); }
   },
   scream(x, y, z) { toca('grito', ...eu(x, y, z, 1.6), { vol: .55, ref: 6, rev: .2, jit: .06 }); },
   fail() { toca2('lascou', .8, 'gente'); const p = torre(); toca('sino0', L.x, L.y + 3, L.z, { vol: .35, tom: .5, jit: 0, grupo: 'gente', rev: .5 }); },

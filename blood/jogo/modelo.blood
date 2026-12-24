@@ -121,6 +121,22 @@ pub fn le_carro(d: [u8]) -> (Carro, Malha) {
     (c, f)
 }
 
+/// Peças pequenas (chapéus, arma, drone, giroflex): já vêm no formato da placa.
+pub fn le_pecinhas(d: [u8]) -> (Carro, Malha) {
+    let n = u32le(d, 0).to_u64()
+    let j = Json.le(d[4..4 + n])
+    let b = try { abre(d[4 + n..])? } catch { _ => [] }
+    let c = Carro.vazio()
+    let f = Malha.nova()
+    let nv = j.num(j.em(0, "nv")).to_u64()
+    let ni = j.num(j.em(0, "ni")).to_u64()
+    if b.len() < nv * 28 + ni * 4 { return (c, f) }
+    for i in 0..nv * 7 { f.v.push(u32le(b, i * 4)) }
+    for i in 0..ni { f.i.push(u32le(b, nv * 28 + i * 4)) }
+    for q in j.itens(j.em(0, "partes")) { c.partes.push(Parte { nome: j.str(j.em(q, "nome")), ini: j.num(j.em(q, "ini")).to_u32(), n: j.num(j.em(q, "n")).to_u32() }) }
+    (c, f)
+}
+
 pub fn Carro.acha(c: Carro, nome: str) -> Parte {
     for p in c.partes { if p.nome == nome { return p.clone() } }
     Parte { nome: "", ini: 0, n: 0 }

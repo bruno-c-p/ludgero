@@ -59,6 +59,18 @@ pub struct Corpo {
     pub tomba: f32 = 0.0
     /// giro da cabeça para olhar alguém
     pub olha: f32 = 0.0
+    /// lugar que cada mão procura (esquerda e direita), com que força, quanto os dedos fecham e quanto a cabeça baixa
+    pub esq: [f32; 3] = [0.0f32; 3], pub dir: [f32; 3] = [0.0f32; 3], pub fe: f32 = 0.0, pub fd: f32 = 0.0, pub fecha: f32 = 0.0, pub cab: f32 = 0.0
+}
+
+/// Leva as mãos para `e` e `d`, ou as solta, no ritmo `k`.
+pub fn Corpo.leva(mut c: Corpo, e: [f32; 3], d: [f32; 3], tem_e: bool, tem_d: bool, cab: f32, fecha: f32, k: f32, dt: f32) {
+    if tem_e { for i in 0..3u64 { c.esq[i] = if c.fe < 0.03 { e[i] } else { chega(c.esq[i], e[i], k, dt) } } }
+    if tem_d { for i in 0..3u64 { c.dir[i] = if c.fd < 0.03 { d[i] } else { chega(c.dir[i], d[i], k, dt) } } }
+    c.fe = chega(c.fe, if tem_e { 1.0 } else { 0.0 }, k, dt)
+    c.fd = chega(c.fd, if tem_d { 1.0 } else { 0.0 }, k, dt)
+    c.cab = chega(c.cab, cab, 7.0, dt)
+    c.fecha = chega(c.fecha, fecha, 12.0, dt)
 }
 
 /// Altura da coxa sentada no movimento `senta`, medida em cada corpo.
@@ -283,6 +295,16 @@ pub fn Gente.posa(mut g: Gente, c: Corpo, lin: u64) {
             for m in 0..4u64 { g.l[i * 4 + m] = r[m] }
         }
     }
+    if c.fecha > 0.02 {
+        // dedos da mão direita; os da esquerda só quando ela também trabalha
+        for i in 28..OSSOS {
+            let forca = c.fecha * (if i < 38 { c.fe } else { 1.0f32 })
+            if forca < 0.02 { continue }
+            let q: f32 = if (i - 28) % 10 < 2 { 0.45 } else if i % 2 == 1 { 1.35 } else { 1.1 }
+            let r = junta_giro([g.l[i * 4], g.l[i * 4 + 1], g.l[i * 4 + 2], g.l[i * 4 + 3]], giro_xyz(0.0, 0.0, q * forca))
+            for m in 0..4u64 { g.l[i * 4 + m] = r[m] }
+        }
+    }
     if c.tomba > 0.001 {
         let ang = suave(0.0, 1.0, c.tomba) * 1.5708
         let (s, co) = std.f32.sin_cos(ang / 2.0)
@@ -298,6 +320,21 @@ pub fn Gente.posa(mut g: Gente, c: Corpo, lin: u64) {
     let az = raiz[2]
     let t = std.mem.take(mut g.av[av].t)
     g.monta(t, ax, ay, az)
+    if c.fe > 0.02 || c.fd > 0.02 || modulo(c.cab) > 0.02 {
+        if modulo(c.cab) > 0.02 {
+            let r = giro_xyz(c.cab * 0.5, 0.0, 0.0)
+            g.gira_osso(5, junta_giro(r, g.giro(5)))
+            let r = giro_xyz(c.cab, 0.0, 0.0)
+            for i in [6u64, 23, 24, 25, 26, 27] { g.gira_osso(i, junta_giro(r, g.giro(i))) }
+        }
+        for (k, alvo, forca, lado) in [(8u64, c.esq, c.fe, 1.0f32), (12u64, c.dir, c.fd, -1.0f32)] {
+            if forca < 0.02 { continue }
+            let o = (k + 2) * 3
+            let f = suave(0.0, 1.0, forca)
+            g.alcanca(k, [mistura(g.p[o], alvo[0], f), mistura(g.p[o + 1], alvo[1], f), mistura(g.p[o + 2], alvo[2], f)], [lado * 0.55, -1.0, -0.25], true)
+        }
+        g.estica(t)
+    }
     g.av[av].t = t
     if sentado { for p in [15u64, 19] { g.planta(p, av, c.assento - COXA[av]) } }
     g.grava(av, lin)
@@ -527,13 +564,41 @@ pub fn Gente.posa_montado(mut g: Gente, av: u64, s: f32, k: Montado, m: [f32; 16
     g.grava(av, lin)
 }
 
+/// Onde está o osso `i` de quem está na linha `lin`, no espaço da pessoa.
+pub fn Gente.osso(g: Gente, av: u64, lin: u64, i: u64) -> [f32; 3] {
+    let e = lin * PONTOS * 4 + i * 8
+    let r = g.av[av].rp
+    let (x, y, z) = gira(g.tela, e, r[i * 3], r[i * 3 + 1], r[i * 3 + 2])
+    [x + g.tela[e + 4], y + g.tela[e + 5], z + g.tela[e + 6]]
+}
+
+/// Lugar do que se segura na mão direita, com o z na direção dos dedos e o y para cima, ou para a frente com o braço caído.
+pub fn Gente.na_mao(g: Gente, av: u64, lin: u64) -> [f32; 16] {
+    let a = g.osso(av, lin, 13)
+    let m = g.osso(av, lin, 14)
+    let f = g.osso(av, lin, 42)
+    let z: [f32; 3] = [m[0] - a[0], m[1] - a[1], m[2] - a[2]]
+    let l = std.f32.sqrt(z[0] * z[0] + z[1] * z[1] + z[2] * z[2]) + 0.00001
+    for i in 0..3u64 { z[i] /= l }
+    let k = modulo(z[1])
+    let y: [f32; 3] = [0.0, 1.0f32 - k * k, k * k]
+    let d = y[1] * z[1] + y[2] * z[2]
+    for i in 0..3u64 { y[i] -= d * z[i] }
+    let l = std.f32.sqrt(y[0] * y[0] + y[1] * y[1] + y[2] * y[2]) + 0.00001
+    for i in 0..3u64 { y[i] /= l }
+    let x: [f32; 3] = [y[1] * z[2] - y[2] * z[1], y[2] * z[0] - y[0] * z[2], y[0] * z[1] - y[1] * z[0]]
+    [x[0], x[1], x[2], 0.0, y[0], y[1], y[2], 0.0, z[0], z[1], z[2], 0.0, (m[0] + f[0]) / 2.0, (m[1] + f[1]) / 2.0, (m[2] + f[2]) / 2.0, 1.0]
+}
+
 /// Lugar do capacete de quem está na linha `lin`, no espaço da pessoa.
-pub fn Gente.na_cabeca(g: Gente, av: u64, lin: u64) -> [f32; 16] {
+pub fn Gente.na_cabeca(g: Gente, av: u64, lin: u64) -> [f32; 16] { g.chapeu(av, lin, 1.05, -0.095, -0.005) }
+
+/// Lugar de uma peça presa na cabeça: tamanho e quanto fica acima e à frente do olho.
+pub fn Gente.chapeu(g: Gente, av: u64, lin: u64, k: f32, sobe: f32, frente: f32) -> [f32; 16] {
     let e = lin * PONTOS * 4 + 6 * 8
     let r = g.av[av].ros
-    let (x, y, z) = gira(g.tela, e, r[0], r[1] - 0.095, r[2] - 0.005)
+    let (x, y, z) = gira(g.tela, e, r[0], r[1] + sobe, r[2] + frente)
     let m: [f32; 16] = [0.0f32; 16]
-    let k: f32 = 1.05
     for c in 0..3u64 {
         let (a, b, d) = gira(g.tela, e, if c == 0 { k } else { 0.0 }, if c == 1 { k } else { 0.0 }, if c == 2 { k } else { 0.0 })
         m[c * 4] = a

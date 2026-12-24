@@ -1,12 +1,12 @@
 // O som da versão em Blood. O navegador só toca por JavaScript, então os sons e a mistura são os do jogo (js/audio.js), e aqui
 // só se traduz o que o WebAssembly relata a cada quadro (blood/jogo/relato.blood) para o que o audio.js espera.
 import { FROTA } from '../js/frota/catalogo.js';
-import { OI, FALA, MEDO, vozDe } from '../js/falas.js';
+import { OI, FALA, MEDO, POLICIA, vozDe } from '../js/falas.js';
 const NOMES = Object.keys(FROTA), MOTOS = new Set(NOMES.filter(k => FROTA[k].moto)), acaso = l => l[Math.random() * l.length | 0];
 const TORRE = [13.6, 60, -3.1]; // a Matriz
 
 export async function liga(e, jogo) {
-  const a = await import('../js/audio.js'), carros = new Map(), gente = new Map(), fila = []; let q = null, arv = [], conta = 0;
+  const a = await import('../js/audio.js'), carros = new Map(), gente = new Map(), fila = [], drone = {}; let q = null, arv = [], conta = 0;
   const P = { x: 0, y: 0, z: 0, vx: 0, vz: 0 }, cam = { matrixWorld: { elements: new Float32Array(16) } }, o = { cam, P, estado: 'play', carros: [], peds: [], interior: false };
   const piso = (x, z) => e.jogo_piso(jogo, x, z);
   a.ligaSom({
@@ -19,6 +19,7 @@ export async function liga(e, jogo) {
     (x, y, z) => a.sfx.step(piso(x, z)), (x, y, z) => a.sfx.door(x, y, z), (x, y, z, v) => a.sfx.crash(v, x, y, z), (x, y, z, v) => a.sfx.baque(x, y, z, v),
     () => a.sfx.thunder(), () => a.sfx.bell(), (x, y, z, v) => a.sfx.baque(x, y, z, v),
     (x, y, z, i) => { diz(FALA, i, x, y, z); if (Math.random() < .5) a.sfx.scream(x, y, z); }, (x, y, z, i) => diz(OI, i, x, y, z), (x, y, z, i) => diz(MEDO, i, x, y, z), (x, y, z) => a.sfx.splash(x, y, z),
+    (x, y, z, v) => v ? a.sfx.shot() : a.sfx.shot(x, y, z), (x, y, z) => a.sfx.punch(x, y, z), () => a.sfx.blip(), (x, y, z, v) => a.sfx.hit(x, y, z, v), () => a.sfx.fail(), (x, y, z, i) => diz(POLICIA, i, x, y, z),
   ];
   // a memória do WebAssembly muda embaixo da lista: copia o que chega
   function recebe(k, d) { if (k === 1) arv = d.slice(); else q = d.slice(); }
@@ -26,13 +27,13 @@ export async function liga(e, jogo) {
     const d = q, m = cam.matrixWorld.elements, meu = d[14]; conta++;
     m[4] = d[6]; m[5] = d[7]; m[6] = d[8]; m[8] = -d[3]; m[9] = -d[4]; m[10] = -d[5]; m[12] = d[0]; m[13] = d[1]; m[14] = d[2];
     P.x = d[9]; P.y = d[10]; P.z = d[11]; P.vx = d[12]; P.vz = d[13]; o.hora = d[15]; o.noite = d[16]; o.chuva = d[17]; o.vento = d[18]; o.rio = d[19];
-    let at = 28; o.carros.length = 0; o.v = null; o.honk = 0; o.honkV = null;
+    let at = 32; o.carros.length = 0; o.v = null; o.honk = 0; o.honkV = null;
     for (let i = 0; i < d[20]; i++, at += 20) {
       let c = carros.get(d[at]); if (!c) { const kind = NOMES[d[at + 1]], f = FROTA[kind]; carros.set(d[at], c = { kind, S: f.ficha || f, moto: MOTOS.has(kind), dmg: 0 }); }
       c.x = d[at + 2]; c.y = d[at + 3]; c.z = d[at + 4]; c.yaw = d[at + 5]; c.speed = d[at + 6]; c.th = d[at + 7]; c.rpm = d[at + 8]; c.skid = d[at + 9]; c.ai = d[at + 10] === 2 ? 1 : 0; c.drv = d[at + 10] === 1 ? 1 : 0;
-      c.air = d[at + 11]; c.pegou = d[at + 12] > 0; c.raspa = d[at + 13]; c.sleep = d[at + 15] > 0; c.em = conta; o.carros.push(c); if (i === meu) o.v = c; if (d[at + 14] > 0 && !o.honk) { o.honk = 1; o.honkV = c; }
+      c.air = d[at + 11]; c.pegou = d[at + 12] > 0; c.raspa = d[at + 13]; c.sleep = d[at + 15] > 0; c.cop = c.siren = d[at + 16] > 0; c.em = conta; o.carros.push(c); if (i === meu) o.v = c; if (d[at + 14] > 0 && !o.honk) { o.honk = 1; o.honkV = c; }
     }
-    P.car = o.v; o.buzina = !!(o.v && d[23]); o.peds.length = 0;
+    if (d[24] > 0 || drone.voz) { a.zumbido(drone, d[25], d[26], d[27], d[24], d[28]); } P.car = o.v; o.buzina = !!(o.v && d[23]); o.peds.length = 0;
     for (let i = 0; i < d[21]; i++, at += 10) {
       let p = gente.get(d[at]); if (!p) gente.set(d[at], p = { h: {}, look: { av: d[at + 5], s: d[at + 6], shirt: d[at + 7] } });
       p.x = d[at + 1]; p.y = d[at + 2]; p.z = d[at + 3]; const f = d[at + 4]; p.st = f === 1 ? 'walk' : f === 2 ? 'run' : f === 4 ? 'chat' : ''; p.down = f === 3 ? 1 : 0; p.em = conta; o.peds.push(p);

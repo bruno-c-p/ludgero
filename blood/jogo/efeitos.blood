@@ -91,6 +91,12 @@ pub fn Efeitos.clarao(mut e: Efeitos, x: f32, y: f32, z: f32) {
     e.solta_grao(g)
 }
 
+/// Fumaça de motor: `k` é quanto dura e pesa, `c` a cor, de preto a branco.
+pub fn Efeitos.fumaca(mut e: Efeitos, x: f32, y: f32, z: f32, k: f32, c: f32) {
+    let g = Grao { x, y, z, vx: e.em_volta(0.5), vy: 0.7f32 + e.so.u(), vz: e.em_volta(0.5), s: 0.5, cresce: 2.2, l: 0.9f32 + k, c: [c, c, c, 0.24f32 * k + 0.05] }
+    e.solta_grao(g)
+}
+
 /// Pedaços que saltam de onde a bala pegou.
 pub fn Efeitos.lasca(mut e: Efeitos, x: f32, y: f32, z: f32) {
     for _ in 0..5u64 {

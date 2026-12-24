@@ -34,7 +34,7 @@ pub fn Carrinho.pilotar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, fora: bool
     let puxa = 1.0f32 - 0.5 * ar
     let th = c.pe
     let mao = c.mao || c.dono == .Ninguem
-    let vm = fi.v * (if fora { fi.terra } else { 1.0f32 })
+    let vm = fi.v * (if fora { fi.terra } else { 1.0f32 }) * (1.0f32 - c.dano * 0.25)
     let q = std.f32.max(0.0, f / vm)
     let peso = std.f32.max(0.0, 1.0f32 - q * q * 0.92 - 0.08 * q)
     // a elétrica solta a força aos poucos

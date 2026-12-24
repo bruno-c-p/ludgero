@@ -227,6 +227,9 @@ pub fn Jogo.anda_de_longe(mut j: Jogo, mut c: Carrinho, i: u64, dt: f32) {
     c.pitch += (a[4] - c.pitch) * q
     c.roll += volta(a[5] - c.roll) * q
     c.volante += (a[9] - c.volante) * q
+    // o estrago vem na parte quebrada do número do modelo
+    let d = a[11] - std.f32.floor(a[11])
+    c.dano = if d > 0.985 { 1.0 } else { d }
     let (s, co) = std.f32.sin_cos(c.yaw)
     c.vf = c.vx * s + c.vz * co
     c.vl = c.vx * co - c.vz * s
@@ -338,7 +341,7 @@ priv fn Jogo.chega_carro(mut j: Jogo, m: Json, o: u64, dono: u32, ms: f64, forca
 }
 
 /// O jogador deixa o volante sem querer.
-priv fn Jogo.larga_volante(mut j: Jogo, recado: str) {
+pub fn Jogo.larga_volante(mut j: Jogo, recado: str) {
     match j.dirige {
         .Some(c) => {
             let v = j.carros[c]
@@ -347,7 +350,7 @@ priv fn Jogo.larga_volante(mut j: Jogo, recado: str) {
             j.carros[c].dono = .Ninguem
             j.eu = Pessoa { x: v.x + co * l, y: v.y, z: v.z - s * l, yaw: v.yaw }
             j.dirige = .None
-            j.avisa(recado)
+            if recado != "" { j.avisa(recado) }
         }
         .None => {}
     }
@@ -572,6 +575,7 @@ priv fn ouve(mut j: Jogo, d: [u8]) {
         j.sala.fios[f].bt = j.sala.agora + 350.0
         j.carros[c].vx += v[0]
         j.carros[c].vz += v[1]
+        j.carros[c].pancada(v[4])
         j.eco(BATIDA, v[2], j.carros[c].y + 0.6, v[3], v[4])
         if j.carros[c].dono == .Jogador { j.tranco = std.f32.min(1.0, v[4] / 12.0) }
     } else if m.eh(t, "m") {
@@ -1083,7 +1087,7 @@ priv fn Fio.sente(mut f: Fio, c: Carrinho, dt: f32) {
 }
 
 priv fn Carrinho.estado(c: Carrinho, f: Fio) -> [f32; 15] {
-    [c.x, c.y, c.z, volta(c.yaw), c.pitch, volta(c.roll), c.vx, c.vy, c.vz, c.volante, c.rpm(), c.tipo.to_f32(), limita(f.giro, -9.0, 9.0), f.acel, limita(f.curso, -9.0, 9.0)]
+    [c.x, c.y, c.z, volta(c.yaw), c.pitch, volta(c.roll), c.vx, c.vy, c.vz, c.volante, c.rpm(), c.tipo.to_f32() + std.f32.min(c.dano, 0.99), limita(f.giro, -9.0, 9.0), f.acel, limita(f.curso, -9.0, 9.0)]
 }
 
 priv fn Carrinho.marcas_de(c: Carrinho, buzina: bool) -> u32 {

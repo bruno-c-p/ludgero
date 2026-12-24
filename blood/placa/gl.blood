@@ -70,6 +70,8 @@ pub extern service Pagina {
     /// O mesmo, com os bytes da foto já em mãos (as fotos que vêm dentro dos modelos). O lado é dividido por `menor`. `relevo`: 1 quando só
     /// os dois primeiros canais valem.
     fn abre_foto(id: u32, d: [u8], t: u32, fmt: u32, menor: u32, relevo: u32) = "pagina_abre_foto";
+    /// Quantas fotos pedidas ainda não subiram para a placa.
+    fn fotos() -> u32 = "pagina_fotos";
     /// 1 quando a tela é de dedo: a memória é pouca.
     fn celular() -> u32 = "pagina_celular";
     /// Pede uma foto e devolve os pontos dela por `jogo_chegou`, quatro bytes cada.

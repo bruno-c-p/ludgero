@@ -144,7 +144,7 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
         let v = j.carros[i]
         let d = hip(v.x - x, v.z - z)
         let q = j.mots[i]
-        let fora = if i == j.meu || v.sala || v.longe > 0 || v.dono == .Jogador || v.dono == .Policia { false } else if v.dono == .Morador { d > 190.0 || (q.passa.some && !j.visto(v.x, v.z)) } else if v.dono == .Transito { d > 330.0 || (d > 90.0 && q.preso > 9.0 && !j.visto(v.x, v.z)) } else if q.vaga > 0 { d > 230.0 } else { d > 320.0 }
+        let fora = if i == j.meu || v.sala || v.longe > 0 || v.dono == .Jogador || v.dono == .Policia { false } else if v.dono == .Morador { d > 190.0 || (q.passa.some && !j.visto(v.x, v.z)) } else if v.dono == .Transito { d > 330.0 || (d > 90.0 && q.preso > 9.0 && !j.visto(v.x, v.z)) || (d > 120.0 && v.morreu()) } else if q.vaga > 0 { d > 230.0 } else { d > 320.0 }
         if fora {
             j.some(i)
             continue
@@ -327,32 +327,40 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
     let forte: f32 = 0.0
     for i in 0..n {
         let c = j.carros[i]
+        let d0 = hip(c.x - x, c.z - z)
         if c.longe > 0 {
             j.anda_de_longe(mut c, i, dt)
             j.carros[i] = c
-            if hip(c.x - x, c.z - z) < 90.0 { j.rastro(i, dt) }
+            j.esfumaca(i, d0, dt)
+            if d0 < 90.0 { j.rastro(i, dt) }
             continue
         }
         if c.dorme() { continue }
-        let d = hip(c.x - x, c.z - z)
-        if c.dono == .Transito {
+        let d = d0
+        if c.morreu() && c.dono != .Jogador {
+            c.pe = 0.0
+            c.mao = true
+        } else if c.dono == .Transito {
             let m = j.mots[i]
             dirige(mut c, mut m, i, vs, gente, j.ruas, j.m, j.cid.paredes, mut j.vida.so, d < 130.0, if j.tempo_.molhado > 0.4 { 0.85 } else { 1.0 }, j.sinal, dt, mut j.perto)
             j.mots[i] = m
         }
-        if c.dono == .Morador {
+        if c.dono == .Morador && !c.morreu() {
             let m = j.mots[i]
             j.pedala_na_praca(mut c, mut m, dt)
             j.mots[i] = m
         }
-        if c.dono == .Policia {
+        if c.dono == .Policia && !c.morreu() {
             let m = j.mots[i]
             j.persegue(mut c, mut m, dt)
             j.mots[i] = m
         }
+        let seco = !c.fundo
         let b = c.anda(j.m, j.cid.paredes, dt, d > 130.0, mut j.perto)
         if c.dono == .Jogador { forte = b }
         j.carros[i] = c
+        if c.fundo && seco { j.mergulha(c) }
+        j.esfumaca(i, d, dt)
         if d < 90.0 { j.rastro(i, dt) }
         if b > 2.0 && d < 90.0 { j.bateu(i, b) }
     }

@@ -158,7 +158,7 @@ export function remota(o, caida, dt, de) {
 export const quedas = {
   L: [], q: 1, lat: new Map(),
   passo(dt) {
-    if (!this.L.length) { this.lat.size && this.lat.clear(); const v = G.P.car; if (v && v.speed < 2 && !(G.time - v.quedaT < 4)) { v.quedaT = G.time; v.quedaP = perfil(v); } /* a forma da lataria fica pronta com o carro parado, não na hora da batida */ return; } if (dt <= 0) return; for (const c of [...this.L]) { if (c.o.gone || c.o.h !== c.h) { c.fim(); continue; } const x = c.b.x[0], z = c.b.x[2]; c.lat.length = 0; for (const l of [G.cars, G.bicis]) for (const v of l) { if (v.gone || !v.m?.g || v.kind === 'bici' && v.morador || abs(v.x - x) > v.hz + 2.2 || abs(v.z - z) > v.hz + 2.2 || abs(v.y - c.b.x[1]) > 3.5) continue; let t = this.lat.get(v); if (!t) this.lat.set(v, t = new Lataria(v)); if (t.dt !== G.time) { t.dt = G.time; t.poe(); } c.lat.push(t); } c.passo(dt); }
+    if (!this.L.length) { this.lat.size && this.lat.clear(); const v = G.P.car; if (v && v.speed < 2 && !(G.time - v.quedaT < 4)) { v.quedaT = G.time; v.quedaP = perfil(v); } /* a forma da lataria fica pronta com o carro parado, não na hora da batida */ return; } if (dt <= 0) return; for (const c of [...this.L]) { if (c.o.gone || c.o.h !== c.h) { c.fim(); continue; } const x = c.b.x[0], z = c.b.x[2]; c.lat.length = 0; for (const v of G.cars) { if (v.gone || !v.m?.g || abs(v.x - x) > v.hz + 2.2 || abs(v.z - z) > v.hz + 2.2 || abs(v.y - c.b.x[1]) > 3.5) continue; let t = this.lat.get(v); if (!t) this.lat.set(v, t = new Lataria(v)); if (t.dt !== G.time) { t.dt = G.time; t.poe(); } c.lat.push(t); } c.passo(dt); }
     for (const v of this.lat.keys()) if (v.gone) this.lat.delete(v);
   },
   // estouro em (x, y, z): joga longe quem está em volta

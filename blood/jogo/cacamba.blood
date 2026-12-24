@@ -4,7 +4,7 @@ namespace jogo
 
 /// Quem está em cima de um veículo: qual é, o lugar no sistema dele e onde ficou no mundo.
 @derive(Copy)
-pub struct EmCima { pub tem: bool = false, pub i: u64 = 0, x: f32 = 0.0, y: f32 = 0.0, z: f32 = 0.0, yaw: f32 = 0.0, wx: f32 = 0.0, wz: f32 = 0.0 }
+pub struct EmCima { pub tem: bool = false, pub i: u64 = 0, pub x: f32 = 0.0, pub y: f32 = 0.0, pub z: f32 = 0.0, pub yaw: f32 = 0.0, wx: f32 = 0.0, wz: f32 = 0.0 }
 
 /// Um pedaço da picape: de onde até onde vai, a altura em que se pisa e a que barra.
 @derive(Copy)
@@ -157,6 +157,12 @@ pub fn Jogo.larga_de_cima(mut j: Jogo) {
     j.eu.junto = false
 }
 
+/// De um lugar no sistema do veículo para o mundo.
+pub fn Carrinho.no_mundo(c: Carrinho, x: f32, y: f32, z: f32) -> [f32; 3] {
+    let m = eixos(c)
+    [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]]
+}
+
 /// Depois que os veículos andaram, põe o jogador de volta no lugar dele em cima. A câmera e o corpo acompanham a curva.
 pub fn Jogo.vai_com_veiculo(mut j: Jogo) {
     let e = j.em_cima
@@ -166,16 +172,34 @@ pub fn Jogo.vai_com_veiculo(mut j: Jogo) {
         j.larga_de_cima()
         return
     }
-    let m = eixos(j.carros[e.i])
-    j.eu.x = m[0] * e.x + m[4] * e.y + m[8] * e.z + m[12]
-    j.eu.y = m[1] * e.x + m[5] * e.y + m[9] * e.z + m[13]
-    j.eu.z = m[2] * e.x + m[6] * e.y + m[10] * e.z + m[14]
+    let m = j.carros[e.i].no_mundo(e.x, e.y, e.z)
+    j.eu.x = m[0]
+    j.eu.y = m[1]
+    j.eu.z = m[2]
     let da = volta(j.carros[e.i].yaw + e.yaw - j.eu.yaw)
     j.eu.yaw = volta(j.eu.yaw + da)
     j.e.yaw = volta(j.e.yaw + da)
     j.em_cima.wx = j.eu.x
     j.em_cima.wz = j.eu.z
     j.atl.vai_junto(j.eu, da)
+}
+
+/// O mesmo para os amigos em cima de um veículo: andam com ele neste passo, e não no seguinte.
+pub fn Jogo.leva_amigos(mut j: Jogo) {
+    for k in 0..j.sala.am.len() {
+        if j.sala.am[k].sobre == 0 || j.sala.am[k].nid != 0 { continue }
+        let c = j.carro_da_rede(j.sala.am[k].sobre)
+        if c == NAO { continue }
+        let e = j.sala.am[k].em_cima
+        let m = j.carros[c].no_mundo(e[0], e[1], e[2])
+        for i in 0..j.povo.l.len() {
+            if j.povo.l[i].id != j.sala.am[k].id || j.quedas.de(j.povo.l[i].id) != NAO { continue }
+            j.povo.l[i].x = m[0]
+            j.povo.l[i].y = m[1]
+            j.povo.l[i].z = m[2]
+            j.povo.l[i].yaw = volta(j.carros[c].yaw + e[3])
+        }
+    }
 }
 
 test "na caçamba se pisa no assoalho e a borda barra" {
@@ -190,6 +214,9 @@ test "na caçamba se pisa no assoalho e a borda barra" {
     assert c.barra(wx, 2.0f32 + v[3], wz).2 <= 0.0
     let x = v[0] - 0.1
     assert c.barra(wx + e[0] * x, 2.0f32 + v[3], wz + e[2] * x).2 > 0.2
+    let m = c.no_mundo(0.3, 0.9, -1.2)
+    let d = para_dentro(e, m[0], m[1], m[2])
+    assert modulo(d[0] - 0.3) < 0.001 && modulo(d[1] - 0.9) < 0.001 && modulo(d[2] + 1.2) < 0.001
     let q = para_dentro(e, wx, 2.0f32 + v[3], wz)
     assert modulo(q[0]) < 0.01 && modulo(q[2] - z) < 0.01
 }

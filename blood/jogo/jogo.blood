@@ -1499,6 +1499,7 @@ priv fn mexe(mut j: Jogo, dt: f32) {
         .None => {}
     }
     j.vai_com_veiculo()
+    j.leva_amigos()
     pilotos(mut j, dt)
     caronas(mut j, dt)
     if v > 2.5 { j.tranco = std.f32.min(1.0, v / 12.0) }

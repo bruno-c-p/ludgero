@@ -645,8 +645,8 @@ priv fn Jogo.alguem_no_chao(mut j: Jogo, mut c: Queda, k: u64, dt: f32) -> bool 
 }
 
 /// Pessoa que outro navegador simula: o tombo é calculado aqui, contra o carro e o chão desta tela, e o corpo vai chegando ao lugar
-/// que a rede conta. `v`: a velocidade que ela tinha.
-pub fn Jogo.queda_da_rede(mut j: Jogo, mut p: Alguem, caida: bool, v: [f32; 3], dt: f32) {
+/// que a rede conta. `v`: a velocidade que ela tinha; `de`: o veículo em cima do qual vinha, ou NAO.
+pub fn Jogo.queda_da_rede(mut j: Jogo, mut p: Alguem, caida: bool, v: [f32; 3], de: u64, dt: f32) {
     if !caida {
         p.caiu = false
         return
@@ -657,11 +657,11 @@ pub fn Jogo.queda_da_rede(mut j: Jogo, mut p: Alguem, caida: bool, v: [f32; 3], 
         // quem já estava no chão quando apareceu não cai de novo
         if !ja && !p.nova {
             let (s, c) = std.f32.sin_cos(p.yaw)
-            let t = if hip(v[0], v[2]) > 1.0 { Tombo { v } } else { Tombo { pancada: [s * -14.0, 5.0, c * -14.0] } }
+            let t = if hip(v[0], v[2]) > 1.0 { Tombo { v, solta: de } } else { Tombo { pancada: [s * -14.0, 5.0, c * -14.0] } }
             for i in 0..j.carros.len() {
                 let q = j.carros[i]
                 let k = FROTA[q.tipo]
-                if q.rapidez() < 3.0 || modulo(q.y - p.y) > 2.0 { continue }
+                if i == de || q.rapidez() < 3.0 || modulo(q.y - p.y) > 2.0 { continue }
                 let (sq, cq) = std.f32.sin_cos(q.yaw)
                 let x = p.x - q.x
                 let z = p.z - q.z

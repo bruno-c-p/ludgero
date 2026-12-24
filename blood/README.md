@@ -61,6 +61,8 @@ Até 6 amigos na mesma cidade, no mesmo servidor do jogo em JavaScript (`servido
 
 `node tests/blood/horas.mjs` roda muitos minutos de jogo em segundos, sem desenhar, e acusa conta que estoura com o tempo. Rode antes de publicar.
 
+`node tests/blood/abertura.mjs` abre o jogo segurando um arquivo de cada vez até todos os outros chegarem. `node tests/blood/abertura.mjs height mato` segura só os que têm esses nomes.
+
 ## Falta
 
-Subir e descer da moto com calma (hoje é na hora), gente sentada na igreja. Sombra de contato bem junto dos pés e das rodas. Os carros não amassam: tiro na lataria só solta lasca. Na câmera de dentro, o retrovisor só reflete o céu, não há gota no vidro nem terço balançando.
+Subir e descer da moto com calma (hoje é na hora), gente sentada na igreja. Sombra de contato bem junto dos pés e das rodas. Na câmera de dentro, o retrovisor só reflete o céu, não há gota no vidro nem terço balançando.

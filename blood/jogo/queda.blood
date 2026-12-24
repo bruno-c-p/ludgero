@@ -536,6 +536,25 @@ priv fn Jogo.ergue(mut j: Jogo, mut c: Queda) {
 }
 
 /// Uma vez por quadro, depois que carros e gente andaram.
+/// Joga para longe de um ponto quem já está de corpo mole até `r` metros dali.
+pub fn Jogo.joga_corpos(mut j: Jogo, x: f32, z: f32, r: f32) {
+    for i in 0..j.quedas.l.len() {
+        let o = j.quedas.l[i].b.p[0].x
+        let dx = o[0].to_f32() - x
+        let dz = o[2].to_f32() - z
+        let d = hip(dx, dz)
+        if d > r { continue }
+        let k = (1.0f32 - d / r).to_f64()
+        let e = 1.0f64 / std.f64.max(d.to_f64(), 0.05)
+        for p in 0..j.quedas.l[i].b.p.len() {
+            j.quedas.l[i].b.p[p].v[0] += dx.to_f64() * e * 9.0 * k
+            j.quedas.l[i].b.p[p].v[1] += (3.0f64 + 4.0 * k) * (0.7f64 + j.vida.so.u().to_f64() * 0.6)
+            j.quedas.l[i].b.p[p].v[2] += dz.to_f64() * e * 9.0 * k
+        }
+        j.quedas.l[i].b.acorda()
+    }
+}
+
 pub fn Jogo.anda_quedas(mut j: Jogo, dt: f32) {
     // sai da lista enquanto anda, para o corpo poder mexer no resto do jogo
     let l = std.mem.take(mut j.quedas.l)

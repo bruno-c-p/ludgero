@@ -1,6 +1,6 @@
 // Passa as fichas dos veículos (game/js/frota) para a versão em Blood: node pipeline/blood/frota.mjs grava blood/jogo/frota.blood.
 import fs from 'fs'; import { FROTA } from '../../game/js/frota/catalogo.js';
-const PADRAO = { mola: 74, amort: 6.2, curso: .085, mergulho: 1, rola: 1, treme: 1, peso: 0, cg: .5, inercia: 1, freio: 1, volante: 1, frente: 1, tras: 1, solta: .8, morro: 0, alta: 0, piso: 1, vao: .15, quatro: 0, folga: 1.05, cambio: .17 }; // o mesmo de game/js/fisica.js
+const PADRAO = { mola: 74, amort: 6.2, curso: .085, mergulho: 1, rola: 1, treme: 1, peso: 0, cg: .5, inercia: 1, freio: 1, volante: 1, frente: 1, tras: 1, solta: .8, morro: 0, alta: 0, piso: 1, vao: .15, quatro: 0, folga: 1.05, cambio: .17, resiste: 1 }; // o mesmo de game/js/fisica.js
 const n = x => { const s = String(+(+x).toFixed(5)); return /[.e]/.test(s) ? s : s + '.0'; }, lista = (L, t, f = 0) => '[' + Array.from({ length: t }, (_, i) => f ? '0x' + (L[i] ?? 0).toString(16).toUpperCase().padStart(6, '0') : n(L[i] ?? 0)).join(', ') + ']';
 // bicicletas comuns: no jogo em JavaScript são feitas em código (cars.js e montaria.js); os arquivos vêm de pipeline/blood/bici.mjs
 const BICI = { nome: 'Bicicleta', L: 1.7, w: .30, hx: .30, wb: 1.07, zf: .55, r: .335, h: 1.0, v: 9.5, acc: 2.3, grip: .95, m: 95, idade: .3, caida: .10, garfo: { pv: [.84, .36], rk: .31 }, pedala: {}, grau: { eq: .80, raspa: 1.50, sobe: 7.6, cai: 4.8, segura: 3.2 }, pose: { punho: [.312, 1.172, .325], pe: [.15, .312, .127], senta: [1.035, -.285], tronco: .34, bb: [.29, -.06], pv: .172, chao: [.30, -.10] } };
@@ -8,7 +8,7 @@ const TODOS = { ...FROTA, bici: { ficha: { ...BICI, cols: [0x2f6f8f, 0xa02820, 0
 const linhas = [], nomes = [], titulos = []; for (const [k, c] of Object.entries(TODOS)) {
   const S = c.ficha, J = { ...PADRAO, ...S.jeito }, hz = S.L / 2, wb = S.wb || 2.4, zf = S.zf ?? wb / 2, a = J.peso ? wb * (1 - J.peso) : S.cm ?? zf, ex = S.eixo || [S.hx * .82, S.hx * .82], m = J.marchas || [], t = J.torque || [.7, .92, 1, .96, .82], tb = J.turbo || { ganho: 0, atraso: 1 };
   const F = { v: S.v, acc: S.acc, grip: S.grip || 1, hx: S.hx, hz, h: S.h, wb, zf, a, ef: ex[0], et: ex[1], r: S.r, massa: S.m, k2: ((2 * hz) ** 2 + (2 * S.hx) ** 2) / 12 * J.inercia, terra: S.terra || .62, rua: c.rua || 0, ganho: tb.ganho, atraso: tb.atraso, idade: S.idade ?? .3, relogio: S.relogio || 140 };
-  for (const q of ['mola', 'amort', 'curso', 'mergulho', 'rola', 'treme', 'cg', 'freio', 'volante', 'frente', 'tras', 'solta', 'morro', 'alta', 'piso', 'vao', 'folga', 'cambio']) F[q] = J[q];
+  for (const q of ['mola', 'amort', 'curso', 'mergulho', 'rola', 'treme', 'cg', 'freio', 'volante', 'frente', 'tras', 'solta', 'morro', 'alta', 'piso', 'vao', 'folga', 'cambio', 'resiste']) F[q] = J[q];
   // duas rodas: raio de trás, garfo, pose de quem dirige e jeito de empinar (campos explicados em game/js/frota/duas.js e game/js/grau.js)
   const D = S.garfo || { pv: [0, 0], rk: 0 }, P = S.pose || { punho: [0, 0, 0], pe: [0, 0, 0], senta: [0, 0], tronco: 0, chao: [0, 0] }, B = P.bb || [0, 0], W = { eq: .80, raspa: 1.10, sobe: 8, cai: 5, segura: 3.2, min: 1.5, ...(S.pedala ? { min: 1 } : {}), ...S.grau };
   Object.assign(F, { rt: S.rt ?? S.r, gy: D.pv[0], gz: D.pv[1], rk: D.rk, caida: S.caida ?? .2, parado: P.parado ?? .07, tronco: P.tronco, bby: B[0], bbz: B[1], pv: P.pv ?? 0, geq: W.eq, graspa: W.raspa, gsobe: W.sobe, gcai: W.cai, gsegura: W.segura, gmin: W.min });
@@ -27,7 +27,7 @@ pub struct Ficha {
     pub v: f32, pub acc: f32, pub grip: f32, pub hx: f32, pub hz: f32, pub h: f32, pub wb: f32, pub zf: f32, pub a: f32, pub ef: f32, pub et: f32, pub r: f32
     pub massa: f32, pub k2: f32, pub terra: f32, pub rua: f32, pub ganho: f32, pub atraso: f32, pub idade: f32, pub relogio: f32
     pub mola: f32, pub amort: f32, pub curso: f32, pub mergulho: f32, pub rola: f32, pub treme: f32, pub cg: f32, pub freio: f32, pub volante: f32
-    pub frente: f32, pub tras: f32, pub solta: f32, pub morro: f32, pub alta: f32, pub piso: f32, pub vao: f32, pub folga: f32, pub cambio: f32, pub puxa: f32
+    pub frente: f32, pub tras: f32, pub solta: f32, pub morro: f32, pub alta: f32, pub piso: f32, pub vao: f32, pub folga: f32, pub cambio: f32, pub resiste: f32, pub puxa: f32
     // carro: \`banco\` é o quadril de quem dirige (x, y, z), costas, coluna e pés; \`volta\` é o volante (x, y, z, raio)
     // duas rodas: raio de trás; ponto do eixo de direção e ângulo do garfo; quanto o corpo deitado fica do chão; quanto deita parada; coluna; pé de vela; empinada
     pub rt: f32, pub gy: f32, pub gz: f32, pub rk: f32, pub caida: f32, pub parado: f32, pub tronco: f32, pub bby: f32, pub bbz: f32, pub pv: f32

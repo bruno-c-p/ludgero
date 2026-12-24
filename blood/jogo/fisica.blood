@@ -32,6 +32,8 @@ pub struct Carrinho {
     // duas rodas: quanto deita e com que pressa, tombada para que lado, frente levantada, quem pilota quer empinar, motor da bicicleta pego, pé de vela
     pub inc: f32 = 0.0, pub incv: f32 = 0.0, pub tomb: f32 = 0.0, pub emp: f32 = 0.0, pub empv: f32 = 0.0, pub grau: bool = false, pub solta_: f32 = 0.0, pub pegou: bool = false, pub ped: f32 = 0.0
     /// a curva que o jogador pede (-1 a 1) e a que o trânsito pede (ângulo de roda), o descanso parada (menos de -1: ainda não medido) e o tempo do guidão bambo
+    /// estrago, de 0 (inteiro) a 1 (o motor morreu); segundos até explodir; caiu na água; segundos sem acelerar depois da pancada
+    pub dano: f32 = 0.0, pub fogo: f32 = 0.0, pub fundo: bool = false, pub tonto: f32 = 0.0
     pub guia: f32 = 0.0, pub pede: f32 = 0.0, pub encosto: f32 = -9.0, pub bambo: f32 = 0.0
 }
 
@@ -39,6 +41,18 @@ pub struct Carrinho {
 pub fn sinal(x: f32) -> f32 { if x > 0.0 { 1.0 } else if x < 0.0 { -1.0 } else { 0.0 } }
 
 priv fn pneu(a: f32) -> f32 { std.f32.sin(1.5 * std.f32.atan2(11.0 * a, 1.0)) }
+
+/// Soma estrago; carro mais duro sente menos.
+pub fn Carrinho.sofre(mut c: Carrinho, d: f32) { c.dano = limita(c.dano + d / FROTA[c.tipo].resiste, 0.0, 1.0) }
+
+pub fn Carrinho.morreu(c: Carrinho) -> bool { c.dano >= 1.0 }
+
+/// Pancada de `v` m/s: estraga e deixa um instante sem acelerar.
+pub fn Carrinho.pancada(mut c: Carrinho, v: f32) {
+    if v <= 2.5 { return }
+    c.sofre(std.f32.max(0.0, v - 3.0) * 0.011)
+    c.tonto = std.f32.max(c.tonto, limita(v * 0.045, 0.0, 0.5) * (if c.dono == .Jogador { 0.4f32 } else { 1.0f32 }))
+}
 
 pub fn Carrinho.rapidez(c: Carrinho) -> f32 { hip(c.vx, c.vz) }
 
@@ -114,8 +128,8 @@ priv fn Carrinho.rodar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, mut_: f32, 
     let w = c.yr
     let f0 = f
     let l0 = l
-    let th = c.pe
-    let vm = fi.v * (if fora { fi.terra } else { 1.0f32 })
+    let th = if c.morreu() || c.tonto > 0.0 { 0.0f32 } else { c.pe }
+    let vm = fi.v * (if fora { fi.terra } else { 1.0f32 }) * (1.0f32 - c.dano * 0.25)
     let desvio = if modulo(f) > 2.0 && f > 0.0 { std.f32.atan2(l, f) } else { 0.0f32 }
     // de lado, a roda da frente procura o rumo sozinha
     let aj = if eu { limita(modulo(desvio) * 4.0 - 0.25, 0.0, 1.0) } else { 0.0f32 }
@@ -259,6 +273,7 @@ pub fn Carrinho.anda(mut c: Carrinho, m: Mundo, p: Paredes, dt: f32, longe: bool
     p.perto(c.x, c.z, hip(fi.hx, fi.hz) + 0.5 + c.rapidez() * dt, mut perto)
     let n = limita(std.f32.ceil(dt / (if longe { 0.02f32 } else { 0.0095f32 })), 1.0, 8.0)
     let h = dt / n
+    c.tonto = std.f32.max(0.0, c.tonto - dt)
     let forte: f32 = 0.0
     for _ in 0..n.to_u64() { forte = std.f32.max(forte, c.passo(fi, m, p, h, perto)) }
     forte
@@ -291,6 +306,10 @@ priv fn Carrinho.passo(mut c: Carrinho, fi: Ficha, m: Mundo, p: Paredes, dt: f32
     if piso == 6 && m.agua(c.x, c.z) > c.y + 0.6 {
         c.vx *= 1.0f32 - 2.2 * dt
         c.vz *= 1.0f32 - 2.2 * dt
+        if m.agua(c.x, c.z) > c.y + 1.1 {
+            c.fundo = true
+            c.dano = 1.0
+        }
     }
     if fi.moto && (!no_chao || c.tomb != 0.0) {
         c.larga_grau(dt)
@@ -304,7 +323,9 @@ priv fn Carrinho.passo(mut c: Carrinho, fi: Ficha, m: Mundo, p: Paredes, dt: f32
     for id in perto {
         let o = p.l[id.to_u64()]
         if o.topo < c.y + 0.3 || o.base > c.y + fi.h { continue }
-        forte = std.f32.max(forte, c.bate(fi, o))
+        let v = c.bate(fi, o)
+        c.pancada(v)
+        forte = std.f32.max(forte, v)
     }
     c.altura(fi, m, p, perto, dt)
     c.mola(fi, dt, piso, no_chao)
@@ -463,6 +484,11 @@ pub fn trombada(mut a: Carrinho, mut b: Carrinho) -> f32 {
     let jz = t.nz * j + tz * f
     a.empurrao(fa, jx, jz, rax, raz)
     b.empurrao(fb, 0.0f32 - jx, 0.0f32 - jz, rbx, rbz)
+    if vn > 2.5 {
+        let d = 1.3f32 * vn / (fa.massa + fb.massa)
+        a.pancada(d * fb.massa)
+        b.pancada(d * fa.massa)
+    }
     if fa.moto && vn > 5.5 { a.cai() }
     if fb.moto && vn > 5.5 { b.cai() }
     vn
@@ -488,6 +514,7 @@ priv fn Carrinho.altura(mut c: Carrinho, fi: Ficha, m: Mundo, w: Paredes, perto:
             let q = std.f32.max(0.0, std.f32.max(nv - c.vy, 0.0f32 - c.vy))
             c.bhv -= std.f32.min(1.5, q * 0.22)
             c.bpv -= limita(c.pitch - p, -0.4, 0.4) * 2.0
+            if c.vy < -7.5 && c.ar > 0.3 { c.sofre((0.0f32 - c.vy - 7.0) * 0.035) }
             c.gv = limita(nv, -4.0, 4.0)
         } else {
             let g0 = c.gv

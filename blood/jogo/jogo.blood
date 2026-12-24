@@ -32,7 +32,7 @@ pub const DRONE: u64 = 14
 pub const DESCE: u64 = 15
 pub const CAMERA: u64 = 16
 const TECLAS: u64 = 20
-const ARQUIVOS: u32 = 16
+const ARQUIVOS: u32 = 17
 
 const FOTOS_FIXAS: u64 = 53
 
@@ -40,7 +40,7 @@ pub struct Jogo {
     m: Mundo, ruas: Ruas, cid: Cidade, bosque: Bosque
     mundo_json: Json, roads: Vec<u8>, surf: Vec<u8>, lista: Vec<u8>, mascara: Vec<u8>, altura_: Vec<u8>
     p: Pintor
-    modelos: Vec<Modelo>, frota: Vec<Carro>, de_perto: Vec<Carro>, capacete: Peca, miudos: Carro, tem: Vec<bool>, gente: Gente, povo: Povo, corpo: Corpo, copias_gente: Vec<f32>, buf_gente: u32, lotes_gente: Vec<LoteGente>
+    modelos: Vec<Modelo>, frota: Vec<Carro>, de_perto: Vec<Carro>, capacete: Peca, miudos: Carro, nave: (u32, u32), tem: Vec<bool>, gente: Gente, povo: Povo, corpo: Corpo, copias_gente: Vec<f32>, buf_gente: u32, lotes_gente: Vec<LoteGente>
     fase: u32, fotos: u64, fotos_pedidas: u64, pronto: bool
     /// quadros desenhados por trás do aviso de abertura: a placa termina de montar cada shader na primeira vez que ele desenha
     aquece: u32
@@ -73,7 +73,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
     let j = Jogo {
         m: Mundo.novo(), ruas: Ruas.vazia(), cid: Cidade.nova(), bosque: Bosque.novo(),
         mundo_json: Json { texto: [], nos: [] }, roads: [], surf: [], lista: [], mascara: [], altura_: [],
-        p: Pintor.novo(), modelos: [], frota: [], de_perto: [], capacete: Peca.vazia(), miudos: Carro.vazio(), pol: Policia.nova(), drone: Drone {}, bateu_crime: -9.0, tem: Vec.filled(VEICULOS, false), gente: Gente.nova(), povo: Povo.novo(), corpo: Corpo {}, copias_gente: [], buf_gente: placa.Gl.buffer(), lotes_gente: [],
+        p: Pintor.novo(), modelos: [], frota: [], de_perto: [], capacete: Peca.vazia(), miudos: Carro.vazio(), nave: (0, 0), pol: Policia.nova(), drone: Drone {}, bateu_crime: -9.0, tem: Vec.filled(VEICULOS, false), gente: Gente.nova(), povo: Povo.novo(), corpo: Corpo {}, copias_gente: [], buf_gente: placa.Gl.buffer(), lotes_gente: [],
          fase: 0, fotos: 0, fotos_pedidas: FOTOS_FIXAS, pronto: false, aquece: 6,
         chegadas: [], obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), det: Detalhe.novo(),
         e: Entrada { teclas: Vec.filled(TECLAS, false) }, eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, dirige: .None, vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
@@ -97,6 +97,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
     placa.Pagina.pede(13, "../gente/gente.bin")
     placa.Pagina.pede(14, "detalhe.bin")
     placa.Pagina.pede(16, "pecinhas.bin")
+    placa.Pagina.pede(17, "nave.bin")
     placa.Pagina.pede_pontos(6, "../data/mask.webp")
     std.hot.box_new(move j)
 }
@@ -153,7 +154,7 @@ pub fn vai(h: u64, x: f32, z: f32, yaw: f32, hora: f32) {
             .None => {}
         }
         j.dirige = .None
-        j.eu = Pessoa { x, z, yaw, y: j.m.chao(x, z) }
+        j.eu = Pessoa { x, z, yaw, y: j.pisa_em(x, z) }
         j.e.yaw = yaw
         j.e.pitch = -0.12
         j.hora = hora
@@ -500,6 +501,12 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
             j.miudos = c
             j.miudos.vao = vao
         }
+        17 => {
+            let (_, f) = le_pecinhas(d)
+            let n = f.i.len().to_u32()
+            let (vao, _, _) = sobe(f, .Tamanho)
+            j.nave = (vao, n)
+        }
         15 => poe_modelo(mut j, 5, aberto(d), 300)
         12 => {
             j.poe_carro(FUSCA, aberto(d))
@@ -605,39 +612,25 @@ priv fn assenta_mundo(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     j.eu.y = j.m.chao(j.eu.x, j.eu.z)
 }
 
-/// Pisos, degraus e muros da Igreja Matriz, copiados de game/js/matriz.js: x0, x1, z0, z1, base e topo no lugar dela.
-/// A nave é uma caixa cheia, porque esta versão não tem o interior.
-const IGREJA: [(f32, f32, f32, f32, f32, f32); 86] = [
-    (-13.7, 13.7, -56.0, -5.5, -5.0, 0.0), (-10.9, 10.9, -5.5, -2.4, -5.0, 0.0), (-7.0, 7.0, -2.4, 2.4, -5.0, -0.0),
-    (-7.4, 7.4, -2.4, 2.8, -5.0, -0.13), (-7.8, 7.8, -2.4, 3.2, -5.0, -0.26), (-8.2, 8.2, -2.4, 3.6, -5.0, -0.39),
-    (-8.6, 8.6, -2.4, 4.0, -5.0, -0.52), (-9.98, 9.98, -2.4, 4.0, -5.0, -0.65), (-10.9, 10.9, -2.4, 0.44, -5.0, -0.65), (-8.0, 8.0, 4.0, 8.68, -5.0, -0.65),
-    (-8.0, 8.0, 8.38, 8.68, -5.0, -0.65), (-8.0, 8.0, 8.68, 9.36, -5.0, -0.792), (-8.0, 8.0, 9.36, 10.04, -5.0, -0.934),
-    (-8.0, 8.0, 10.04, 10.72, -5.0, -1.076), (-8.0, 8.0, 10.72, 12.7, -5.0, -1.218), (8.14, 13.7, 0.44, 8.6, -5.0, -0.67),
-    (-13.7, -8.14, 0.44, 8.6, -5.0, -0.67), (10.9, 16.3, -5.5, -0.1, -5.0, 0.0), (-16.3, -10.9, -5.5, -0.1, -5.0, 0.0),
-    (10.9, 12.3, -0.1, 0.44, 0.0, 3.974), (-12.3, -10.9, -0.1, 0.44, 0.0, 3.974), (12.3, 13.7, -0.1, 0.44, 0.0, 2.875),
-    (-13.7, -12.3, -0.1, 0.44, 0.0, 2.875), (13.7, 15.1, -0.1, 0.44, 0.0, 1.776), (-15.1, -13.7, -0.1, 0.44, 0.0, 1.776),
-    (15.1, 16.5, -0.1, 0.44, 0.0, 0.677), (-16.5, -15.1, -0.1, 0.44, 0.0, 0.677), (16.5, 17.9, -0.1, 0.44, 0.0, -0.422),
-    (-17.9, -16.5, -0.1, 0.44, 0.0, -0.422), (10.9, 12.3, -5.5, -5.0, 0.0, 3.974), (-12.3, -10.9, -5.5, -5.0, 0.0, 3.974),
-    (12.3, 13.7, -5.5, -5.0, 0.0, 2.875), (-13.7, -12.3, -5.5, -5.0, 0.0, 2.875), (13.7, 15.1, -5.5, -5.0, 0.0, 1.776),
-    (-15.1, -13.7, -5.5, -5.0, 0.0, 1.776), (15.1, 16.5, -5.5, -5.0, 0.0, 0.677), (-16.5, -15.1, -5.5, -5.0, 0.0, 0.677),
-    (16.5, 17.9, -5.5, -5.0, 0.0, -0.422), (-17.9, -16.5, -5.5, -5.0, 0.0, -0.422), (-6.6, -1.9, -0.45, 0.45, 0.0, 8.0),
-    (2.1, 6.8, -0.45, 0.45, 0.0, 8.0), (9.95, 11.1, -0.45, 0.45, -1.0, 4.6), (-11.1, -9.95, -0.45, 0.45, -1.0, 4.6),
-    (-10.9, 10.9, -50.6, -2.4, 0.0, 7.4), (16.4, 17.75, -24.87, -24.39, -4.0, 3.2), (-17.75, -16.4, -24.87, -24.39, -4.0, 3.2),
-    (17.75, 19.1, -24.87, -24.39, -4.0, 2.24), (-19.1, -17.75, -24.87, -24.39, -4.0, 2.24), (19.1, 20.45, -24.87, -24.39, -4.0, 1.28),
-    (-20.45, -19.1, -24.87, -24.39, -4.0, 1.28), (20.45, 21.8, -24.87, -24.39, -4.0, 0.32), (-21.8, -20.45, -24.87, -24.39, -4.0, 0.32),
-    (16.4, 17.75, -34.91, -34.43, -4.0, 3.2), (-17.75, -16.4, -34.91, -34.43, -4.0, 3.2), (17.75, 19.1, -34.91, -34.43, -4.0, 2.24),
-    (-19.1, -17.75, -34.91, -34.43, -4.0, 2.24), (19.1, 20.45, -34.91, -34.43, -4.0, 1.28), (-20.45, -19.1, -34.91, -34.43, -4.0, 1.28),
-    (20.45, 21.8, -34.91, -34.43, -4.0, 0.32), (-21.8, -20.45, -34.91, -34.43, -4.0, 0.32), (13.6, 16.35, -34.4, -24.9, -5.0, 0.0),
-    (-16.35, -13.6, -34.4, -24.9, -5.0, 0.0), (16.3, 16.66, -34.4, -24.9, -5.0, -0.17), (-16.66, -16.3, -34.4, -24.9, -5.0, -0.17),
-    (16.66, 17.02, -34.4, -24.9, -5.0, -0.34), (-17.02, -16.66, -34.4, -24.9, -5.0, -0.34), (17.02, 17.38, -34.4, -24.9, -5.0, -0.51),
-    (-17.38, -17.02, -34.4, -24.9, -5.0, -0.51), (17.38, 17.74, -34.4, -24.9, -5.0, -0.68), (-17.74, -17.38, -34.4, -24.9, -5.0, -0.68),
-    (17.74, 18.1, -34.4, -24.9, -5.0, -0.85), (-18.1, -17.74, -34.4, -24.9, -5.0, -0.85), (18.1, 18.46, -34.4, -24.9, -5.0, -1.02),
-    (-18.46, -18.1, -34.4, -24.9, -5.0, -1.02), (18.46, 18.82, -34.4, -24.9, -5.0, -1.19), (-18.82, -18.46, -34.4, -24.9, -5.0, -1.19),
-    (18.82, 19.18, -34.4, -24.9, -5.0, -1.36), (-19.18, -18.82, -34.4, -24.9, -5.0, -1.36), (19.18, 19.54, -34.4, -24.9, -5.0, -1.53),
-    (-19.54, -19.18, -34.4, -24.9, -5.0, -1.53), (19.54, 19.9, -34.4, -24.9, -5.0, -1.7), (-19.9, -19.54, -34.4, -24.9, -5.0, -1.7),
-    (19.9, 20.26, -34.4, -24.9, -5.0, -1.87), (-20.26, -19.9, -34.4, -24.9, -5.0, -1.87), (17.67, 24.67, -10.05, -3.05, -5.0, 21.0),
-    (-13.7, 13.7, -55.95, -55.8, -2.0, 1.05)
-]
+/// Altura do piso num lugar, contando degrau e patamar; deixa em `j.perto` as paredes da volta.
+pub fn Jogo.pisa_em(mut j: Jogo, x: f32, z: f32) -> f32 {
+    let y = j.m.chao(x, z)
+    j.cid.paredes.perto(x, z, 1.0, mut j.perto)
+    let h = y
+    for id in j.perto {
+        let s = j.cid.paredes.l[id.to_u64()]
+        if s.r == 0.0 && s.topo > h && s.topo < y + 2.5 && s.base < y && s.empurra(x, z, 0.05).2 > 0.0 { h = s.topo }
+    }
+    h
+}
+
+/// Ponto debaixo do telhado da Igreja Matriz.
+pub fn na_nave(x: f32, y: f32, z: f32) -> bool {
+    let (s, c) = std.f32.sin_cos(2.37142)
+    let a = c * (x - 13.6) - s * (z + 3.1)
+    let b = s * (x - 13.6) + c * (z + 3.1)
+    modulo(a) < 10.9 && b > -50.6 && b < -2.4 && y > 48.7 && y < 59.7
+}
 
 /// A serra em volta do mapa, num quadriculado de 125 m, e os prédios avulsos.
 priv fn serra(mut j: Jogo, lista: Json) needs { placa.Gl } {

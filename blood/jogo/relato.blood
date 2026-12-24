@@ -46,7 +46,7 @@ pub fn Jogo.relata(mut j: Jogo) needs { placa.Pagina } {
         j.cam[0], j.cam[1], j.cam[2], sy * cp, sp, cy * cp, 0.0f32 - sy * sp, cp, 0.0f32 - cy * sp,
         x, y, z, j.eu.vx, j.eu.vz, meu, j.hora, j.tabela[7], j.tempo_.molhado, limita(vento + limita((y - 150.0) / 600.0, 0.0, 1.0), 0.0, 1.0), j.rio_perto(x, z),
         j.carros.len().to_f32(), j.povo.l.len().to_f32(), (j.ecos.len() / 5).to_f32(), if j.e.teclas[BUZINA] { 1.0 } else { 0.0 },
-        if j.drone.est == .Guardado { 0.0 } else { j.drone.giro * 0.5 }, j.drone.x, j.drone.y, j.drone.z, 0.8f32 + j.drone.giro * 0.16 + j.drone.forca() * 0.3, 0.0, 0.0, 0.0,
+        if j.drone.est == .Guardado { 0.0 } else { j.drone.giro * 0.5 }, j.drone.x, j.drone.y, j.drone.z, 0.8f32 + j.drone.giro * 0.16 + j.drone.forca() * 0.3, if na_nave(j.cam[0], j.cam[1], j.cam[2]) { 1.0 } else { 0.0 }, 0.0, 0.0,
     ] { r.push(v) }
     for i in 0..j.carros.len() {
         if j.carros[i].num == 0 {

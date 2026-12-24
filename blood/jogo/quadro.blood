@@ -170,6 +170,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
     arvores(mut j, false)
     povo(mut j, 3)
     terreno(mut j, pl, x, z)
+    nave(mut j, x, z)
     placa.Gl.liga(placa.COBERTURA)
     j.manda(j.p.cartaz)
     j.bosque.longe(j.p, pl, x, z)
@@ -484,6 +485,16 @@ priv fn arvores(mut j: Jogo, sombra: bool) needs { placa.Gl } {
         let pt = j.modelos[3].partes[parte]
         j.tri(pt.n, pt.ini, 1)
     }
+}
+
+/// Interior da igreja. De longe a porta é um pontinho e ele sai da conta.
+priv fn nave(mut j: Jogo, x: f32, z: f32) needs { placa.Gl } {
+    if hip(x + 3.8, z - 14.8) > 170.0 { return }
+    j.manda(j.p.nave)
+    placa.Gl.liga(placa.FACES)
+    placa.Gl.liga_vao(j.nave.0)
+    j.tri(j.nave.1, 0, 1)
+    placa.Gl.desliga(placa.FACES)
 }
 
 /// Prédios do centro, praça, pintura e fios. O vidro vai sozinho, depois de tudo.

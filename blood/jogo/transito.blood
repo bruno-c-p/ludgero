@@ -13,6 +13,10 @@ pub fn Sorte.u(mut s: Sorte) -> f32 {
     ((h ^ (h >> 13)) & 0xFFFFFF).to_f32() / 16777216.0
 }
 
+/// Um sorteio próprio de cada par (quadro e pessoa, por exemplo). A conta dá a volta: serve para números que só crescem.
+@overflow(wrap)
+pub fn Sorte.de(a: u64, b: u64) -> Sorte { Sorte { s: ((a & 0xFFFFFFFF) * 2654435 + (b & 0xFFFFFFFF) * 7919 + 7 & 0xFFFFFFFF).to_u32() } }
+
 pub fn Sorte.ate(mut s: Sorte, n: u64) -> u64 { std.num.min((s.u() * n.to_f32()).to_u64(), n - 1) }
 
 /// A cabeça de quem dirige.
@@ -391,4 +395,17 @@ pub fn sai_na_rua(r: Ruas, i: u64, d: f32, tipo: u64, cor: u32, mut so: Sorte) -
     v = std.f32.min(v, fi.v * 0.94)
     let c = Carrinho { x: x - tz * dir * o, z: z + tx * dir * o, yaw: std.f32.atan2(tx * dir, tz * dir), tipo, cor, dono: .Transito, vx: tx * dir * v * 0.7, vz: tz * dir * v * 0.7, sorte: (so.u() * 60000.0).to_u32() + 1 }
     (c, Motorista { rua: i, d, dir, vmax: v, sorte: so.u(), gy: c.yaw, gente: (so.u() * 60000.0).to_u32() })
+}
+
+test "sorteio por quadro aguenta horas de jogo" {
+    let soma: f32 = 0.0
+    for q in [0u64, 1617, 1618, 1619, 1000000, 4294967295, 4294967296, 99999999999] {
+        for p in [0u64, 1, 40, 60000, 1073741824] {
+            let so = Sorte.de(q, p)
+            let v = so.u()
+            assert v >= 0.0 && v < 1.0
+            soma += v
+        }
+    }
+    assert soma > 10.0 && soma < 30.0
 }

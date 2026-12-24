@@ -229,7 +229,7 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
     j.copias_gente.clear()
     j.lotes_gente.clear()
     if j.em() == .None {
-        let so = Sorte { s: j.quadro.to_u32() * 2654435 + 7 }
+        let so = Sorte.de(j.quadro, 0)
         j.corpo.expressa(j.gente.jeitos[0], j.corpo.b == CORRE_, j.tempo, luz, dt, mut so)
         let c = j.corpo
         let q = j.quedas.de(0)
@@ -253,7 +253,7 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
             j.povo.l[i].nova = false
         }
         if p.dist < 26.0 && p.visto {
-            let so = Sorte { s: j.quadro.to_u32() * 2654435 + p.lin.to_u32() * 7919 }
+            let so = Sorte.de(j.quadro, p.lin + 1)
             j.povo.l[i].corpo.expressa(j.gente.jeitos[p.lin], p.corpo.b == CORRE_, j.tempo + p.lin.to_f32(), luz, dt, mut so)
         }
         let p = j.povo.l[i]

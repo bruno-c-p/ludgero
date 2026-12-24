@@ -454,7 +454,7 @@ pub fn Jogo.expulsa(mut j: Jogo, c: u64) {
     if q.tem {
         // desce a mesma pessoa que estava em cima
         let lin = j.povo.l[k].lin
-        let so = Sorte { s: j.mots[c].gente * 7919 + 13 }
+        let so = Sorte.de(0, j.mots[c].gente.to_u64())
         j.povo.l[k].semente = so.s
         let r = Jeito.qualquer(mut so)
         j.gente.arruma(r, lin)

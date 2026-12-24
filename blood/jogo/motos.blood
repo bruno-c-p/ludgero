@@ -448,7 +448,7 @@ pub fn pilotos(mut j: Jogo, dt: f32) {
             if !k.tem && k.dist < vem {
                 let lin = j.povo.ocupa_linha()
                 if lin != NAO {
-                    let so = Sorte { s: j.mots[i].gente * 7919 + 13 }
+                    let so = Sorte.de(0, j.mots[i].gente.to_u64())
                     let r = if v.pm { Jeito.farda(so.s) } else { Jeito.qualquer(mut so) }
                     j.gente.arruma(r, lin)
                     k = Piloto { tem: true, lin, av: r.av, s: r.s, dist: k.dist, visto: k.visto }

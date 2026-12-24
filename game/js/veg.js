@@ -3,7 +3,7 @@ import { comprimeAlvo } from './astc.js'; import { THREE, U, Geo, hash2 } from '
 import { W, H, surf, mask, addSolid, along, ground, near } from './world.js';
 import { atlas } from './veg_atlas.js';
 import { modelos, TYPES, CRESCE } from './veg_modelos.js';
-import { folha } from './veg_luz.js';
+import { folha } from './veg_luz.js'; import { toque } from './efeitos.js';
 import { capim, Folhas } from './veg_chao.js';
 import { arvoreGLB, materiaisGLB } from './veg_glb.js';
 export { TYPES };
@@ -95,7 +95,7 @@ export class Veg {
     if (x0 > W.X0 && z0 > W.Z0 && x0 < W.X0 + 8128 && z0 < W.Z0 + 8128) { const st = this.q ? 6.4 : 8, nf = c.length; for (let a = 0; a < 64 / st; a++) for (let b = 0; b < 64 / st; b++) {
       const gx = i * 64 + a, gz = j * 64 + b, h1 = hash2(gx * 13 + 5, gz * 17 + 3), h2 = hash2(gx * 7 + 1, gz * 11 + 8), h3 = hash2(gx * 3 + 77, gz * 5 + 4); let x = x0 + (a + h1) * st, z = z0 + (b + h2) * st; const zone = hash2(Math.floor(x / 190), Math.floor(z / 190)), reflo = zone < .2; if (reflo && mask(x, z) > .3) { x = x0 + (a + .5 + (h1 - .5) * .12) * st; z = z0 + (b + .5 + (h2 - .5) * .12) * st; } // eucalipto plantado em linha
       if (surf(x, z) || W.clear && W.clear(x, z)) continue; const f = mask(x, z), ba = mask(x, z, 1); let t = -1, s = .75 + h3 * .55;
-      if (f > .3 && h3 < f * .95) t = reflo ? 3 : h1 < .07 ? I.jeriva : h1 < .085 ? 4 : h2 < .015 ? 2 : h2 < .4 ? I.mata2 : h2 > .93 ? I.bana : 0; else if (f <= .3) { const u = W.urb(x, z); if (u) { if (h3 < .19) { t = [I.ligustro, 7, I.jeriva, 6, I.hortensia, I.rua, I.extremosa, 2, I.azaleia, 7, I.palm, I.hortrosa][Math.floor(h1 * 12)] ?? 7; s = this.tr[t].arv ? .55 + h2 * .4 : .7 + h2 * .5; } } else if (h3 < .012 + ba * .01) { t = h1 < .42 ? I.jeriva : h1 < .52 ? 6 : h1 < .57 ? 4 : h1 < .7 ? I.mata2 : h1 < .74 ? 2 : 1; } else if (h3 < .03) { t = h1 < .5 ? 7 : I.touceira; s = .6 + h2 * .7; } }
+      if (f > .3 && h3 < f * .95) t = reflo ? 3 : h1 < .07 ? I.jeriva : h1 < .085 ? 4 : h2 < .015 ? 2 : h2 < .4 ? I.mata2 : h2 > .93 ? I.bana : 0; else if (f <= .3) { const u = W.urb(x, z); if (u) { if (h3 < (toque ? .11 : .19)) { t = [I.ligustro, 7, I.jeriva, 6, I.hortensia, I.rua, I.extremosa, 2, I.azaleia, 7, I.palm, I.hortrosa][Math.floor(h1 * 12)] ?? 7; s = this.tr[t].arv ? .55 + h2 * .4 : .7 + h2 * .5; } } else if (h3 < .012 + ba * .01) { t = h1 < .42 ? I.jeriva : h1 < .52 ? 6 : h1 < .57 ? 4 : h1 < .7 ? I.mata2 : h1 < .74 ? 2 : 1; } else if (h3 < .03) { t = h1 < .5 ? 7 : I.touceira; s = .6 + h2 * .7; } }
       if (t < 0) continue; let ok = 1; const m = this.tr[t].arv ? 2 : 1; for (const [dx, dz] of [[m, 0], [-m, 0], [0, m], [0, -m]]) if (surf(x + dx, z + dz)) ok = 0; for (let q = 0; q < nf && ok; q++) if (Math.abs(c[q][0] - x) < 2.2 && Math.abs(c[q][2] - z) < 2.2) ok = 0; if (!ok) continue; c.push([x, H(x, z) - .08, z, t, s, h1 * 6.28]); } }
     this.cells.set(k, c); return c;
   }

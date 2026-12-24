@@ -1,6 +1,6 @@
 // Beira-rio: a água com o reflexo das margens, o mato e o bambuzal do barranco, e o lado da Henrique Hobold que não tem calçada.
 // O relevo do leito e do barranco e a linha da margem (world.json: margem) vêm de pipeline/margem.py.
-import { THREE, clamp, hash2, std } from './core.js'; import { W, H, surf, riverY } from './world.js';
+import { toque } from './efeitos.js'; import { THREE, clamp, hash2, std } from './core.js'; import { W, H, surf, riverY } from './world.js';
 const fora = [], G = 32, ck = (x, z) => Math.floor(x / G) * 8192 + Math.floor(z / G), PONTES = [];
 // ---------- lado do rio sem calçada ----------
 // Na Henrique Hobold, da curva da Irmã Teofana até uns 60 m depois da ponte, o lado do rio é guia caiada, grama e barranco
@@ -27,7 +27,7 @@ export function agua(cena) {
     const a = v(0, 0), b = v(1, 0), c = v(0, 1), d = v(1, 1); B.i.push(a, c, b, b, c, d); }
   const mt = std({ color: 0xffffff, roughness: .05, metalness: 0, transparent: true }, { key: 'rio', vp: 'attribute float aF; attribute vec4 aR; varying float vF; varying vec4 vR;', vb: 'vF=aF; vR=aR;', fp: 'varying float vF; varying vec4 vR; float ma=0.;',
     fc: `float fk=texture2D(uNoise,vWP.xz*.011-vR.xy*uTime*.006).r,fu=max(vF,0.); vec3 raso=vec3(.105,.088,.046),fundo=mix(vec3(.040,.043,.018),vec3(.062,.058,.026),fk); diffuseColor=vec4(mix(raso,fundo,smoothstep(.1,1.3,fu)),smoothstep(-.02,.10,vF)*mix(.62,.985,smoothstep(.0,.9,fu)));`,
-    fn: `float wd=distance(vWP,cameraPosition); vec2 co=vR.xy*uTime,a1=texture2D(uNoise,vWP.xz*.09-co*.035).ra-.5,a2=texture2D(uNoise,vWP.zx*.27-co.yx*.06).ar-.5,a3=texture2D(uNoise,vWP.xz*.021-co*.010).ra-.5; vec2 aa=(a1*.11+a2*.08)*exp(-wd*.012)+a3*.045+(texture2D(uNoise,vWP.xz*.83-co*.11).ra-.5)*.085*exp(-wd*.045)+(a1+a2)*uWet*.22;
+    fn: `float wd=distance(vWP,cameraPosition); vec2 co=vR.xy*uTime,a1=texture2D(uNoise,vWP.xz*.09-co*.035).ra-.5,a2=texture2D(uNoise,vWP.zx*.27-co.yx*.06).ar-.5,a3=texture2D(uNoise,vWP.xz*.021-co*.010).ra-.5; vec2 aa=(a1*.11+a2*.08)*exp(-wd*.012)+a3*.045${toque ? '' : '+(texture2D(uNoise,vWP.xz*.83-co*.11).ra-.5)*.085*exp(-wd*.045)'}+(a1+a2)*uWet*.22;
       vec3 wn=normalize(vec3(aa.x,1.,aa.y)); normal=normalize((viewMatrix*vec4(wn,0.)).xyz);
       // o que o espelho vê: até a altura do mato da margem é folha escura, dali para cima é céu
       vec3 rr=reflect(normalize(vWP-cameraPosition),wn); float rl=max(length(rr.xz),1e-3); vec2 rd=rr.xz/rl; float la=dot(rd,vec2(-vR.y,vR.x)),dm=la>0.?vR.z/max(la,.05):vR.w/max(-la,.05); vec2 pm=vWP.xz+rd*min(dm,400.);
@@ -55,5 +55,5 @@ export function mataCiliar(veg) {
       else { d = 3 + a * 4.5; if (tipo ? c > .22 || k === 6 : c > .8) continue; t = tipo ? 'mata2' : 'bambu'; s = tipo ? .7 + a * .3 : 1 + a * .45; }
       const X = x + nx * d - nz * v, Z = z + nz * d + nx * v, T = veg.tr[veg.indice(t)], r = t === 'bambu' ? 4.2 : T.arv ? 3.6 : 1.3; if (!livre(X, Z, T.arv ? 2.4 : .9) || !cabe(X, Z, r)) continue;
       const y = H(X, Z); if (y < riverY(X, Z) + .12) continue; veg.pe(X, Z, t, s, T.arv); }
-    for (let k = 0; k < 7; k++) { const a = hash2(x * 2.9 + k * 7, z * 3.7 - k), b = hash2(x * 4.3 - k * 3, z * 1.3 + k * 11), c = hash2(x + k * 19, z - k * 23), d = .5 + a * 7.5, v = (b - .5) * 6, X = x + nx * d - nz * v, Z = z + nz * d + nx * v; if (c > .85 || !livre(X, Z, .8) || H(X, Z) < riverY(X, Z) + .1) continue; { const s = c < .16 ? .7 + a * .5 : 1.7 + b * 1.7, r = s * .3, y = H(X, Z), lo = Math.min(H(X + r, Z), H(X - r, Z), H(X, Z + r), H(X, Z - r)); if (y - lo > r * 1.6) continue; veg.pe(X, Z, c < .16 ? 'touceira' : 'tufo', s, false, undefined, lo - .06); } } } // a base entra no barranco pelo lado mais baixo; // capim alto no barranco: sem ele a terra nua mostra os degraus do relevo
+    for (let k = 0; k < (toque ? 0 : 7); k++) { const a = hash2(x * 2.9 + k * 7, z * 3.7 - k), b = hash2(x * 4.3 - k * 3, z * 1.3 + k * 11), c = hash2(x + k * 19, z - k * 23), d = .5 + a * 7.5, v = (b - .5) * 6, X = x + nx * d - nz * v, Z = z + nz * d + nx * v; if (c > .85 || !livre(X, Z, .8) || H(X, Z) < riverY(X, Z) + .1) continue; { const s = c < .16 ? .7 + a * .5 : 1.7 + b * 1.7, r = s * .3, y = H(X, Z), lo = Math.min(H(X + r, Z), H(X - r, Z), H(X, Z + r), H(X, Z - r)); if (y - lo > r * 1.6) continue; veg.pe(X, Z, c < .16 ? 'touceira' : 'tufo', s, false, undefined, lo - .06); } } } // a base entra no barranco pelo lado mais baixo; // capim alto no barranco: sem ele a terra nua mostra os degraus do relevo
 }

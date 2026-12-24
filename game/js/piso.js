@@ -1,6 +1,6 @@
 // Piso da cidade: campo de distância das ruas, lotes da calçada, rebaixos de garagem, meio-fio com espessura,
 // pavimentos (asfalto, lajota, calçadas de cada dono) e tudo que fica pintado ou encaixado no chão.
-import { semCalcada } from './beira.js'; import { THREE, U, Geo, hex, clamp, lerp, sstep, hash2, rng, std, dataTex, pbrTex, fbm, vor, pnoise, canvasTex } from './core.js';
+import { toque } from './efeitos.js'; import { semCalcada } from './beira.js'; import { THREE, U, Geo, hex, clamp, lerp, sstep, hash2, rng, std, dataTex, pbrTex, fbm, vor, pnoise, canvasTex } from './core.js';
 import { W, H, surf, along, normalAt } from './world.js'; import { uPq, praça } from './praca_chao.js'; import { pista, normalPista } from './pista.js';
 
 // ---------- texturas ----------
@@ -127,7 +127,7 @@ vec2 fundo(int l,vec2 p,mat2 R,vec2 m,float f){
  float d=distance(vWP,cameraPosition); if(uFun<.5||d>14.) return p; vec3 v=(cameraPosition-vWP)/d; vec2 t=(v.xz*R)/max(v.y,.25)*f*(1.-smoothstep(8.,14.,d)),q=p,a=dFdx(p)*m,b=dFdy(p)*m; for(int i=0;i<3;i++) q=p-t*(1.-smoothstep(.08,.45,textureGrad(uPn,vec3(q*m,float(l)),a,b).a)); return q;
 #endif
 }`;
-const FN = 'vec3 wn=inverseTransformDirection(normal,viewMatrix); wn=normalize(wn+vec3(gB.x,0.,gB.y)*gK); if(uWet>.3){ float cr_=distance(vWP,cameraPosition); if(cr_<24.){ vec2 o_=(anel(vWP.xz*2.6,0.)+anel(vWP.xz*3.7+7.3,.43))*uWet*pud*(1.-smoothstep(10.,24.,cr_)); wn=normalize(wn+vec3(o_.x,0.,o_.y)); } } normal=normalize((viewMatrix*vec4(wn,0.)).xyz);'; // anel: a gota que cai na poça
+const FN = 'vec3 wn=inverseTransformDirection(normal,viewMatrix); wn=normalize(wn+vec3(gB.x,0.,gB.y)*gK); ' + (toque ? '' : 'if(uWet>.3){ float cr_=distance(vWP,cameraPosition); if(cr_<24.){ vec2 o_=(anel(vWP.xz*2.6,0.)+anel(vWP.xz*3.7+7.3,.43))*uWet*pud*(1.-smoothstep(10.,24.,cr_)); wn=normalize(wn+vec3(o_.x,0.,o_.y)); } }') + ' normal=normalize((viewMatrix*vec4(wn,0.)).xyz);'; // anel: a gota que cai na poça
 export function matPiso(T, key, fc, o = {}) {
   return std({ roughness: .9, ...o.m }, { key: 'p_' + key, u: { uCampo, uLt, tC: { value: T.trinca }, ...o.u }, vp: o.vp, vb: o.vb,
     fp: HASH.replace('%X', W.X0.toFixed(1)).replace('%Z', W.Z0.toFixed(1)) + 'uniform sampler2D uLt;' + (o.fp || ''),

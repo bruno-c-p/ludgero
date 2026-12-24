@@ -7,6 +7,10 @@
 - Os quadros se juntam no tempo no computador: borda, fio e folha não piscam. `?junta=0` volta ao jeito antigo.
 - Noite mais escura, chuva em riscos finos, reflexo do rio e das poças sem pontinhos, serra com relevo de verdade, capim no barranco do rio e grama até mais longe nos canteiros.
 - Os quintais das casas ganharam muro de divisa, varal com roupa, horta e pé de fruta. No celular eles ficam de fora, para poupar memória, e serra, cerca viva, capim e chuva seguem com o peso de antes (`?quintais=300` liga até 300 m do centro). As árvores de rua têm folha menor, e o gramado tem trecho seco e falha de terra.
+- Asfalto com vala remendada, emenda de piche e mais trinca, faixa de pedestre gasta, parede com escorrido de chuva e capim alto em manchas nos gramados fora da praça. No celular o remendo e as manchas ficam de fora. Folha de árvore com verde menos carregado e mais luz atravessando.
+- Canteiro da avenida com uma guia só, sem cacos brancos na grama, e com capim de verdade; palmeira e cerca viva com cor mais natural.
+- Rua molhada volta a espelhar muro, poste e carro também fora das poças, e farol de frente não estoura em branco no asfalto.
+- Capô e vidro de carro debaixo de árvore sem chuvisco, e morro de mata sem manchinhas claras.
 - Nas ruas em volta da praça param carros variados; na praça continuam só os Fuscas.
 
 **Drone**
@@ -125,7 +129,7 @@
 - No Chrome do Mac, a cidade não pisca mais em preto quando uma textura muda no meio do desenho do quadro.
 - A imagem não para mais na primeira vez que se passa para a câmera de dentro do carro, nem quando a primeira chuva molha o chão: essa preparação agora acontece atrás da tela de carregar.
 - O menu abre logo, sem esperar a cidade, que continua sendo preparada por trás. Se apertar Jogar antes, a tela de carregar mostra quanto falta.
-- O jogo não desenha mais o que está escondido atrás de morro, casa ou árvore, e pinta as folhas uma vez só por ponto, com a mesma imagem.
+- No computador, o jogo não desenha mais o que está escondido atrás de morro, casa ou árvore, e pinta as folhas uma vez só por ponto, com a mesma imagem.
 - O jogo ocupa bem menos memória: o que a placa de vídeo já recebeu não fica mais copiado. No Médio, uns 720 MB a menos ao abrir.
 - Todos os veículos desenham mais leve por dentro e de perto, com a mesma imagem.
 - As casas de bairro chegam com todos os detalhes só mais perto, para a cidade poder crescer sem pesar. A troca não aparece. As do fundo da paisagem são bem simples e aparecem desde o início.

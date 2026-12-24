@@ -1,11 +1,9 @@
 # Rua Álvaro Becker, da 12 de Junho até a Pedro Auling, pela ficha becker e a vista aérea.
 # As quatro esquinas já são de junhonw2, trombo e auling: aqui entra o miolo. s em metros a partir da 12 de Junho; lado 'e' tem x = s - s0, lado 'd' tem x = s1 - s.
 from leve import *
-from q_wessler import carro
 from q_teofana1 import cipreste
 from q_anawessler import vidros
 from q_junhosul import tronco
-from q_nicolau import fuscavelho
 from q_auling import antenao
 from q_junhonw2 import tela
 from q_trombo import seco, capim, alto, gradil, sebe
@@ -30,9 +28,8 @@ def leque(p, x, y, z, k=1., n=34, sem=2, c=0x66772f): # palmeira-leque: folhas r
     for i in range(n):
         s_ = i >= n - 4; e = 1.35 - 2.0 * i / n; q = i * 2.4; s = k * float(r.uniform(.85, 1.15)) * (.75 if s_ else 1); ce, se = math.cos(e), math.sin(e); X = np.eye(4); X[:3, :3] = np.array([[1, 0, 0], [0, ce, se], [0, -se, ce]]) * s; p.peca(('leq', c, s_), x, y, z, folha_(0xa98f62 if s_ else c), mv(0, 0, 0, q) @ X)
 # ================= lado e =================
-def patioe1(p): # brita do pátio de carros velhos: palanques de concreto com arame, o fusca vermelho e o furgão
-    L = p.L; tapete(p, 0, L, -5.6, 0, 'concreto', 0xa39d90, -.07, 3); capim(p, .3, L - .3, -.5, .1, 12, 4, (.4, .8)); capim(p, .5, L - .4, -5.4, -4.6, 7, 5, (.6, 1.)); carro(p, 5.0, -3.6, .12, 0xc9c6ba, 1, -.05)
-    with p.em(mv(1.0, -.05, -4.3, .06)): fuscavelho(p)
+def patioe1(p): # brita do pátio de carros velhos: palanques de concreto com arame
+    L = p.L; tapete(p, 0, L, -5.6, 0, 'concreto', 0xa39d90, -.07, 3); capim(p, .3, L - .3, -.5, .1, 12, 4, (.4, .8)); capim(p, .5, L - .4, -5.4, -4.6, 7, 5, (.6, 1.))
 def cercae1(p): # cerca de arame em palanques de concreto
     L = p.L; k = max(1, round(L / 2.4)); w = L / k
     def f(): p.mat('concreto', 0xb3aea2); p.cx(-.06, .06, -.5, 1.45, -.06, .06, 0, 'b')

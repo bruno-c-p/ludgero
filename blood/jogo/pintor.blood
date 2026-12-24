@@ -401,7 +401,7 @@ pub fn Pintor.prepara(mut p: Pintor) needs { placa.Gl } {
         placa.Gl.guarda_3d(placa.T2A, 10, if q == 0 { placa.SRGBA8 } else { placa.RGBA8 }, 512, 512, PILHA.to_i32())
         placa.Gl.tex_param(placa.T2A, placa.MIN, placa.TRILINEAR)
         placa.Gl.tex_param(placa.T2A, placa.MAG, placa.LINEAR)
-        placa.Gl.tex_param(placa.T2A, placa.ANISO, 8)
+        placa.Gl.tex_param(placa.T2A, placa.ANISO, if q == 0 { 6 } else { 3 })
         let a = placa.Gl.alvo()
         placa.Gl.u4f(p.corta.uj, q.to_f32(), 0.0, 0.0, 0.0)
         for k in 0..PILHA {

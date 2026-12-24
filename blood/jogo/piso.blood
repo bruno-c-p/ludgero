@@ -52,7 +52,7 @@ priv fn Piso.mapa(p: Piso, j: Json, nome: str, volta_: i32, perto: bool) -> u32 
     }
     placa.Gl.sobe_tex(placa.T2, 0, 0, w, h, if dois { placa.RG } else { placa.RGBA }, b)
     if !perto {
-        placa.Gl.tex_param(placa.T2, placa.ANISO, 8)
+        placa.Gl.tex_param(placa.T2, placa.ANISO, 6)
         placa.Gl.mips(placa.T2)
     }
     t

@@ -121,7 +121,7 @@ function nitido(f) {
   return o + f.slice(i);
 }
 // Só quem tem vidro, lataria polida ou água carrega no programa o reflexo do que está na tela (ESP, em efeitos.js): são 16 passos de raio que pesam no material inteiro, mesmo onde ele é fosco
-const POLIDO = /^(bld|rio|agua|igrvitral|vidroLoja|fusca[PVL]|carro[PL])$/;
+const POLIDO = /^(bld|rio|agua|igrvitral|vidroLoja|fusca[PVL]i?|carro[PL])$/;
 let kid = 0; export const luz = { leve: false, junta: false }; // na qualidade Leve o poste vem do mapa pronto e o farol só clareia, sem brilho (noite.js troca)
 export function hook(m, o = {}) {
   const key = 'k' + (o.key || ++kid);

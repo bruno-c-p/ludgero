@@ -24,8 +24,8 @@ void RE_Direct_Folha(const in IncidentLight dl,const in vec3 gp,const in vec3 gn
 float ign(vec2 p){ p+=uSor*5.588238; return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 float nitida(float a){ return clamp((a-.5)/max(fwidth(a),.002)+.5,0.,1.); }
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
-// cartão visto de lado vira um risco: perde as folhas aos poucos até sumir
-void placa(inout float a){ gPl=normalize(cross(dFdx(vWP),dFdy(vWP))); vec3 v=normalize(cameraPosition-vWP); float d=dot(gPl,v); if(d<0.) gPl=-gPl; a*=mix(.42,1.,smoothstep(.04,.34,abs(d))); }
+// cartão visto de lado vira um risco: perde as folhas aos poucos até sumir. Devolve o fator: um inout float com q.a o WebGPU do Chrome recusa
+float placa(){ gPl=normalize(cross(dFdx(vWP),dFdy(vWP))); vec3 v=normalize(cameraPosition-vWP); float d=dot(gPl,v); if(d<0.) gPl=-gPl; return mix(.42,1.,smoothstep(.04,.34,abs(d))); }
 // folha verde e flor clara têm um teto de claridade, senão a pintada estoura no sol
 vec3 teto(vec3 c){ float e=max(c.r,c.b); return c*min(1.,mix(.62,.20,smoothstep(1.,1.25,c.g/max(e,.001)))/max(max(e,c.g),.001)); }
 // normal da folha: a foto do ramo inclina cada folhinha, e o conjunto é puxado para a normal da copa

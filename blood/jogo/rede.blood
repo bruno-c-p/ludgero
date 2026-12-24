@@ -607,6 +607,11 @@ priv fn Jogo.chega_perto(mut j: Jogo) {
 // ---------- a rua de todos ----------
 
 /// Trânsito, carros parados e pessoas: cada um é simulado por um jogador só, e a sala passa para outro quando o dono se afasta.
+pub fn Sala.numero_do_amigo(s: Sala, id: u32) -> f32 {
+    for a in s.am { if a.id == id { return a.i.to_f32() } }
+    0.0
+}
+
 pub fn Sala.calma(s: Sala) -> bool { s.on && s.espera > s.agora }
 
 /// Alguém sumiu daqui. Se era meu, a sala precisa saber.

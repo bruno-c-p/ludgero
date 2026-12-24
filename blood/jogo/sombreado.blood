@@ -495,13 +495,15 @@ uniform vec4 uJ,uW;out vec2 vG;void main(){int k=gl_VertexID%6;vec2 e=vec2(k==1|
 ";
 
 pub const FS_CARTA: str = r"
-in vec2 vG;uniform vec4 uJ,uT,uE,uW,uI[16];uniform sampler2D uCor;layout(location=0) out vec4 o;
+in vec2 vG;uniform vec4 uJ,uT,uE,uW,uI[16],uR[32];uniform sampler2D uCor;layout(location=0) out vec4 o;
 float seta(vec2 p,float s){p/=s;float a=max(abs(p.x)*.93+p.y*.37-.40,-p.y-.62+abs(p.x)*.55);return a*s;}
 void main(){vec2 T=uJ.zw;float u=T.y/160.;vec2 q=abs(vG-T*.5)-T*.5+14.*u;float b=length(max(q,0.))+min(max(q.x,q.y),0.)-14.*u,al=clamp(.5-b,0.,1.);if(al<=0.)discard;
  // para cima na placa é para onde a câmera olha; a direita dela é (-cos, sen)
  vec2 p=vG-vec2(T.x*.5,T.y*.38);float s=sin(uT.w),c=cos(uT.w);vec2 m=(p.x*vec2(-c,s)+p.y*vec2(s,c))*uT.z;vec3 k=texture(uCor,(uT.xy+m)/1024.).rgb;
+ // caminho marcado: trechos em metros, a partir do jogador
+ if(uR[0].xy!=uR[0].zw){float l=1e9;for(int i=0;i<32;i++){vec2 a=uR[i].xy,b=uR[i].zw-a,q=m-a;l=min(l,length(q-b*clamp(dot(q,b)/max(dot(b,b),1e-4),0.,1.)));if(uR[i].xy==uR[i].zw)break;}l/=uT.z;k=mix(k,vec3(.05),clamp(4.6*u-l+.5,0.,1.)*.6);k=mix(k,vec3(.70,.29,1.),clamp(3.4*u-l+.5,0.,1.));}
  if(uE.w>.5){vec2 v=uE.xy,g=vec2(dot(v,vec2(-c,s)),dot(v,vec2(s,c)))/uT.z;vec2 lo=vec2(12.*u)-vec2(T.x*.5,T.y*.38),hi=T-vec2(12.*u)-vec2(T.x*.5,T.y*.38);g*=min(1.,min(g.x>0.?hi.x/g.x:lo.x/min(g.x,-1e-3),g.y>0.?hi.y/g.y:lo.y/min(g.y,-1e-3)));float d=length(p-g);k=mix(k,vec3(.07),clamp(8.5*u-d+.5,0.,1.));k=mix(k,vec3(.95,.76,.10),clamp(6.5*u-d+.5,0.,1.));}
- const vec3 CI[12]=vec3[12](vec3(0.),vec3(.29,.64,1.),vec3(1.,.23,.19),vec3(.23,.48,1.),vec3(1.),vec3(1.,.85,.29),vec3(1.,.36,.56),vec3(.31,.82,.55),vec3(.36,.72,1.),vec3(1.,.77,.24),vec3(.78,.57,1.),vec3(1.,.54,.29));vec2 c0=vec2(T.x*.5,T.y*.38);for(int i=0;i<int(uW.w);i++){vec2 v=uI[i].xy,g=vec2(dot(v,vec2(-c,s)),dot(v,vec2(s,c)))/uT.z,lo=vec2(12.*u)-c0,hi=T-vec2(12.*u)-c0;if(uI[i].z>1.5)g*=min(1.,min(g.x>0.?hi.x/g.x:lo.x/min(g.x,-1e-3),g.y>0.?hi.y/g.y:lo.y/min(g.y,-1e-3)));float d=length(p-g),r=uI[i].w*u;k=mix(k,vec3(.05),clamp(r+1.6*u-d+.5,0.,1.)*.7);k=mix(k,CI[int(uI[i].z)],clamp(r-d+.5,0.,1.));}
+ const vec3 CI[13]=vec3[13](vec3(0.),vec3(.29,.64,1.),vec3(1.,.23,.19),vec3(.23,.48,1.),vec3(1.),vec3(1.,.85,.29),vec3(1.,.36,.56),vec3(.31,.82,.55),vec3(.36,.72,1.),vec3(1.,.77,.24),vec3(.78,.57,1.),vec3(1.,.54,.29),vec3(.70,.29,1.));vec2 c0=vec2(T.x*.5,T.y*.38);for(int i=0;i<int(uW.w);i++){vec2 v=uI[i].xy,g=vec2(dot(v,vec2(-c,s)),dot(v,vec2(s,c)))/uT.z,lo=vec2(12.*u)-c0,hi=T-vec2(12.*u)-c0;if(uI[i].z>1.5)g*=min(1.,min(g.x>0.?hi.x/g.x:lo.x/min(g.x,-1e-3),g.y>0.?hi.y/g.y:lo.y/min(g.y,-1e-3)));float d=length(p-g),r=uI[i].w*u;k=mix(k,vec3(.05),clamp(r+1.6*u-d+.5,0.,1.)*.7);k=mix(k,CI[int(uI[i].z)],clamp(r-d+.5,0.,1.));}
  float a=uE.z-uT.w,sa=sin(a),ca=cos(a);vec2 f=vec2(ca*p.x+sa*p.y,-sa*p.x+ca*p.y);float d=seta(f,20.*u);k=mix(k,vec3(0.),clamp(1.5*u-d+.5,0.,1.)*.8);k=mix(k,vec3(1.),clamp(.5-d,0.,1.));
  if(uW.z>.5)k=mix(k,uW.z>1.5?vec3(.2,.4,1.):vec3(1.,.2,.16),clamp(b+3.*u+.5,0.,1.)*.9);else k=mix(k,vec3(1.),clamp(b+1.3*u+.5,0.,1.)*.35);o=vec4(k,al*.94);}
 ";

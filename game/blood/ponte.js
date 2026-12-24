@@ -1,6 +1,7 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
 import { liga as ligaSom } from './som.js?v=e2aa30af1e7d';
+import { ligaMapa } from './mapa.js?v=ba613ef06a89';
 import { ligaSala } from './sala.js?v=05d73eb3d8e3';
 import { compressorDe } from './aperta.js?v=c8a25cd9d5a5';
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
@@ -11,13 +12,13 @@ if (!gl) { diga(0, 'Este navegador não abriu a placa de vídeo (WebGL2).'); thr
 gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear'); const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
 gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
 const compressor = qs.has('solta') ? null : compressorDe(gl);
-let e, jogo = null, som = null, sala = null; const O = [null], livre = [], texto = new TextDecoder();
+let e, jogo = null, som = null, sala = null, mapa = null; const O = [null], livre = [], texto = new TextDecoder();
 const poe = o => { const i = livre.pop() ?? O.length; O[i] = o; return i; }, tira = i => { const o = O[i]; if (i) { O[i] = null; livre.push(i); } return o; };
 const u8 = (p, n) => new Uint8Array(e.memory.buffer, p >>> 0, n >>> 0), u32 = (p, n) => new Uint32Array(e.memory.buffer, p >>> 0, n >>> 0), f32 = (p, n) => new Float32Array(e.memory.buffer, p >>> 0, n >>> 0), str = (p, n) => texto.decode(u8(p, n));
 const fila = []; let tarefas = 0; // o que chega da rede espera o quadro terminar: o WebAssembly nunca é chamado no meio de uma chamada dele
 const entrega = (id, b) => fila.push(() => { const p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_chegou(jogo, id, p, b.length); e.blood_free(p, b.length); });
 // somas do jogo.wasm, do detalhe.bin, do pecinhas.bin e do nave.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
-const VERSAO = 'd1e54aaaf510', DETALHE = '10d5ec086bfb', MIUDOS = '3e5d3189da1e', NAVE = 'c70ba99e891b';
+const VERSAO = 'f5eabc5a491f', DETALHE = '10d5ec086bfb', MIUDOS = '3e5d3189da1e', NAVE = 'c70ba99e891b';
 const busca = u => fetch(u === 'detalhe.bin' ? u + '?v=' + DETALHE : u === 'pecinhas.bin' ? u + '?v=' + MIUDOS : u === 'nave.bin' ? u + '?v=' + NAVE : u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r; });
 const abre = b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 // foto aberta ocupa 4 bytes por ponto: três por vez, e a próxima só abre depois que uma destas subiu para a placa
@@ -55,7 +56,7 @@ const env = {
   pagina_abre_foto: (id, p, n, t, f, k, r) => { if (r) relevo.add(id); const b = new Blob([u8(p, n).slice()]); naVez(() => abre(b).then(encolhe(k))).then(sobe(id, t, f)).catch(falha(id)); },
   pagina_pede_pontos: (id, p, n) => { busca(str(p, n)).then(r => r.blob()).then(abre).then(b => { const c = new OffscreenCanvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); entrega(id, new Uint8Array(g.getImageData(0, 0, b.width, b.height).data.buffer)); }).catch(falha(id)); },
   pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_celular: () => +celular, pagina_agora: () => performance.now(), pagina_data: () => Date.now() / 1000,
-  pagina_relato: (k, p, n) => k === 2 ? sala?.placas(f32(p, n)) : som?.recebe(k, f32(p, n)), pagina_envia: (p, n) => sala?.envia(str(p, n)),
+  pagina_relato: (k, p, n) => k === 3 ? mapa?.rota(f32(p, n)) : k === 2 ? sala?.placas(f32(p, n)) : som?.recebe(k, f32(p, n)), pagina_envia: (p, n) => sala?.envia(str(p, n)),
 };
 // logo após uma troca de versão a rede pode entregar o jogo.wasm antigo: confere a soma e pede de novo até bater
 const somaDe = async b => crypto.subtle ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 12) : VERSAO;
@@ -64,7 +65,7 @@ const w = await WebAssembly.instantiate(await pega(0), { env }); e = w.instance.
 // ---- teclado, mouse e dedo ----
 const T = { KeyW: 0, ArrowUp: 0, KeyS: 1, ArrowDown: 1, KeyA: 2, ArrowLeft: 2, KeyD: 3, ArrowRight: 3, ShiftLeft: 4, ShiftRight: 4, Space: 5, KeyE: 6, KeyT: 7, KeyF: 8, KeyH: 9, KeyR: 10, Fogo: 11, Mira: 12, KeyQ: 13, KeyZ: 14, Desce: 15, KeyC: 16 };
 const tecla = (c, s) => { if (c === 'KeyQ') tecla('Desce', s); if (c in T) { fila.push(() => e.jogo_tecla(jogo, T[c], s)); return true; } };
-addEventListener('keydown', v => { if (!v.repeat && !v.metaKey && !v.ctrlKey && tecla(v.code, 1)) v.preventDefault(); }); addEventListener('keyup', v => tecla(v.code, 0)); addEventListener('keydown', v => v.code === 'KeyN' && !v.repeat && som?.cala()); addEventListener('blur', () => Object.keys(T).forEach(k => tecla(k, 0)));
+addEventListener('keydown', v => { if (!v.repeat && !v.metaKey && !v.ctrlKey && !mapa?.aberto() && tecla(v.code, 1)) v.preventDefault(); }); addEventListener('keyup', v => tecla(v.code, 0)); addEventListener('keydown', v => v.code === 'KeyN' && !v.repeat && som?.cala()); addEventListener('blur', () => Object.keys(T).forEach(k => tecla(k, 0)));
 if (celular) document.body.classList.add('dedo');
 tela.addEventListener('mousedown', v => { if (matchMedia('(pointer:coarse)').matches) return; if (document.pointerLockElement !== tela) return void tela.requestPointerLock?.(); if (v.button === 0) tecla('Fogo', 1); if (v.button === 2) tecla('Mira', 1); });
 addEventListener('mouseup', v => { if (v.button === 0) tecla('Fogo', 0); if (v.button === 2) tecla('Mira', 0); }); addEventListener('contextmenu', v => v.preventDefault());
@@ -75,6 +76,8 @@ tela.addEventListener('touchstart', v => { v.preventDefault(); document.body.cla
 tela.addEventListener('touchmove', v => { v.preventDefault(); for (const t of v.changedTouches) { const d = D[t.identifier]; if (!d) continue; const x = t.clientX - d.x, y = t.clientY - d.y; if (d.a) { const l = Math.max(1, Math.hypot(x, y) / 60); fila.push(() => e.jogo_anda(jogo, x / 60 / l, -y / 60 / l)); } else { d.x = t.clientX; d.y = t.clientY; fila.push(() => e.jogo_olha(jogo, x * .006, y * .006)); } } }, { passive: false });
 for (const n of ['touchend', 'touchcancel']) tela.addEventListener(n, v => { for (const t of v.changedTouches) { if (D[t.identifier]?.a) fila.push(() => e.jogo_anda(jogo, 0, 0)); delete D[t.identifier]; } });
 for (const b of document.querySelectorAll('button[data-k]')) { b.addEventListener('pointerdown', v => { v.preventDefault(); tecla(b.dataset.k, 1); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => tecla(b.dataset.k, 0)); }
+// ---- mapa ----
+mapa = ligaMapa({ solta: () => Object.keys(T).forEach(k => tecla(k, 0)), marca: (x, z) => fila.push(() => e.jogo_destino(jogo, x ?? 0, z ?? 0, x === undefined ? 0 : 1)), onde: () => { const n = k => e.jogo_numero(jogo, k), amigos = []; if (n(31)) for (let i = 0; i < n(18); i++) if (e.jogo_alguem(jogo, i, 5) === 6) amigos.push([e.jogo_alguem(jogo, i, 0), e.jogo_alguem(jogo, i, 1), e.jogo_alguem(jogo, i, 9)]); return { x: n(3), z: n(4), yaw: n(32), amigos }; } });
 // ---- sala ----
 const letras = new TextEncoder(), recado = s => fila.push(() => { const b = letras.encode(s), p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_recado(jogo, p, b.length); e.blood_free(p, b.length); });
 const abreSala = () => ligaSala({ recebe: recado, entra: av => fila.push(() => e.jogo_sala(jogo, 1, av, crypto.getRandomValues(new Uint32Array(1))[0])), sai: () => fila.push(() => e.jogo_sala(jogo, 0, 0, 0)), linha: ms => fila.push(() => e.jogo_linha(jogo, ms)), lugar: () => ({ x: e.jogo_numero(jogo, 3), z: e.jogo_numero(jogo, 4), hora: e.jogo_numero(jogo, 29), chuva: e.jogo_numero(jogo, 30) }) }).then(s => sala = s, x => console.warn('sem sala', x));

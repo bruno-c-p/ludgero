@@ -14,7 +14,7 @@ export async function comeca(q) {
   const v = le(); if (v && !v.fim) { D = v; await new Promise(r => mostra('A página fechou sozinha', [`Parou em: ${v.etapa} (etapa ${v.n}), aos ${(v.ms / 1000).toFixed(0)} s`, ...v.cenas, ...v.avisos, v.aparelho, `qualidade ${v.q}`, '', 'Manda um print deste quadro.'], ['Testar de novo', () => { caixa.remove(); caixa = null; r(); }])); }
   D = { n: 0, etapa: 'começo', q, aparelho: aparelho(), cenas: [], avisos: [], fim: 0 }; grava(); addEventListener('error', e => { D.avisos.push('erro: ' + String(e.message).slice(0, 90)); grava(); });
 }
-const TEMPO = [0]; export const marca = t => { TEMPO.push(agora()); D.n++; D.etapa = t; grava(); };
+const TEMPO = [[0, '']]; export const marca = t => { TEMPO.push([agora(), t]); D.n++; D.etapa = t; grava(); };
 const LUGARES = [['praça de dia', 41, 48, -.84, 15], ['praça à noite', 41, 48, -.84, 22], ['avenida à noite', 60, -85, 2, 22], ['bairro à noite', -123.1, -429.7, .88, 22], ['andando à noite', 41, 48, -.84, 22, 1]];
 const espera = s => new Promise(r => setTimeout(r, s * 1000));
 // o tempo em que o navegador ficou sem desenhar não conta
@@ -36,7 +36,7 @@ function partes(T) {
     ['cena sem desenhar', () => troca(R, 'renderBufferDirect', (c, s, g, m, o) => { if (o.isLote) o.nf = 0; })], ['só o jogo, sem imagem', () => troca(post, 'render', () => { })], ['tudo ligado de novo', () => () => { }]];
 }
 export async function roda(T, soma) {
-  const abriu = agora(), rede = performance.getEntriesByType('resource'), etapas = [...TEMPO.slice(1), abriu].map((t, i) => ((t - TEMPO[i]) / 1000).toFixed(1).replace('.0', '')).join(' '), { P, I, sky, R, G, keys, ritmo } = T, JS = [], q0 = ritmo.quadro; ritmo.quadro = function (dt, js, piso) { JS.push(js * 1000); return q0.call(this, dt, js, piso); }; /* JS: quanto de cada quadro foi do processador */
+  const abriu = agora(), rede = performance.getEntriesByType('resource'), etapas = [...TEMPO.slice(1), [abriu, 'primeiro desenho']].map(([t, n], i) => (n.startsWith('carreg') ? '' : n + ' ') + ((t - TEMPO[i][0]) / 1000).toFixed(1).replace('.0', '')).join(', '), { P, I, sky, R, G, keys, ritmo } = T, JS = [], q0 = ritmo.quadro; ritmo.quadro = function (dt, js, piso) { JS.push(js * 1000); return q0.call(this, dt, js, piso); }; /* JS: quanto de cada quadro foi do processador */
   R.domElement.addEventListener('webglcontextlost', () => { D.avisos.push('a placa de vídeo reiniciou em: ' + D.etapa); grava(); });
   T.resume(); T.ui.toggleMap(false); const chega = vigia();
   for (const [nome, x, z, yaw, hora, anda] of LUGARES) {

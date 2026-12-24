@@ -27,6 +27,7 @@ export async function medir(T, frame, carga) {
     'ordem antiga': [() => R.setOpaqueSort(null), () => R.setOpaqueSort(ordem)],
     'sem sombra nova': [() => { luz.autoUpdate = false; }, () => { luz.autoUpdate = true; }],
     'sombra sem guardar': [() => { T.sky.sun.shadow.guarda = false; }, () => { T.sky.sun.shadow.guarda = true; }],
+    'sombra num passe': [() => { T.sky.sun.shadow.passe = !T.sky.sun.shadow.passe; }, () => { T.sky.sun.shadow.passe = !T.sky.sun.shadow.passe; }],
     'sem pos': [() => { post.pass = (m, ...a) => { if (m === post.mf) passe(m, ...a); }; }, () => { delete post.pass; }],
     'sem oclusao': [() => { post.pass = (m, ...a) => { if (m !== post.mao && m !== post.mbl) passe(m, ...a); }; }, () => { delete post.pass; }],
     'sem msaa': [() => msaa(0), () => msaa(msaa0)],

@@ -1,6 +1,6 @@
-# GTA São Ludgero
+# Ludgero
 
-<img src="game/img/capa.webp" alt="Capa do GTA São Ludgero" width="420">
+<img src="game/img/capa.webp" alt="Capa do Ludgero" width="420">
 
 **[Jogar no navegador](https://gta-sao-ludgero.bruno-cardozo-pereira.workers.dev)**
 

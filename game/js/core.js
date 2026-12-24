@@ -87,7 +87,7 @@ vec3 E_=vec3(0.);
 #ifndef LEVE
 { vec2 q_=(vWP.xz-uLampB.xy)/uLampB.z; float acende=smoothstep(.25,.95,uNight); if(acende>0.&&q_.x>0.&&q_.y>0.&&q_.x<1.&&q_.y<1.){ ivec2 c4_=ivec2(q_*2048.); int fl_=int(texelFetch(uPos,c4_>>4,0).r)-1; if(fl_>=0){ uvec4 id_=texelFetch(uPos,ivec2((fl_&127)<<4,144+((fl_>>7)<<4))+(c4_&15),0); // folha do pedaço da cidade (noite.js)
  for(int i=0;i<4;i++){ int j=int(id_[i]); if(j==0) break; j--; uvec4 a=texelFetch(uPos,ivec2(j&2047,128+(j>>11)),0); uint k=a.w>>14; // k: 0 rua, 1 avenida, 2 praça
-  vec3 d=vec3(float(a.x)/65535.*uLampB.z+uLampB.x,float(a.z)/64.-100.,float(a.y)/65535.*uLampB.z+uLampB.y)-vWP; float h=length(d.xz)*(k==2u?1./15.:1./28.); if(h>=1.) continue; ATRAS
+  vec3 d=vec3(float(a.x)/65535.*uLampB.z+uLampB.x,float(a.z)/64.-100.,float(a.y)/65535.*uLampB.z+uLampB.y)-vWP; float h=length(d.xz)*(k==2u?1./15.:1./28.); if(h>=1.) continue; E_+=vec3(1.,.8,.55)*(acende*(1.-h)*(1.-h)*(.55-.45*wN_.y)); ATRAS // o chão claro devolve luz: quem está de costas para o poste não vira silhueta preta
   float D2=dot(d,d)+.4,D=sqrt(D2),c=d.y/D; h*=h;
   float fx=smoothstep(-.05,.42,c)*(1.12*mix(1.,min(1./max(c,.3),2.4),.25))*(1.-h)*(1.-h); // joga um pouco mais para os lados, mas o chão embaixo do poste ainda é o mais claro: a rua tem poças de luz com escuro entre elas
   float E=(k==2u?330.:440.)*fx/D2*acende; if(E<.004) continue; // poste que não muda nem um nível da cor nem é somado

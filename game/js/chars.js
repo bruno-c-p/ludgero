@@ -303,6 +303,15 @@ function pega(A, q, r, i, f, t) {
   const s = i ? 'R ' : 'L ', h = I[s + 'Hand'], a = I[s + 'Forearm'], B = (A.pega ||= [])[i] ||= (() => { const p = n => new V3().fromArray(A.P, I[s + n] * 3); return base3(new THREE.Matrix4(), p('Finger2').sub(p('Hand')), p('Finger1').sub(p('Finger4'))).transpose(); })();
   junta(A, q, r, a, P0, Q1); Q2.setFromRotationMatrix(base3(MA, f, t).multiply(MB.copy(B))).multiply(Q3.fromArray(A.W, h * 4)); Q1.invert().multiply(Q2).toArray(q, h * 4);
 }
+// jeitos de segurar: [dedo k (1 indicador a 4 mínimo) e quanto ele abre -> as duas partes, polegar, ponta do polegar], cada direção em (f, b, t) de Human.fecha; a ponta do dedo já vem dobrada na malha
+const GARRA = {
+  // volante: a primeira parte passa por trás do aro, a segunda volta por dentro e a ponta deita por cima. O polegar fica do lado de quem dirige, ao longo do aro
+  aro: [(k, l) => [[.06 + k * .02, 1, l], [-1, [.30, .30, .36, .55][k - 1], l]], [.46, .55, .70], [.34, .26, 1]],
+  // foto: o celular deitado entre as duas mãos, dedos por trás e polegar na frente da tela
+  foto: [(k, l) => [[.45, 1, l], [-.35, 1, l]], [.45, .50, .55], [.12, 1, .10]],
+  // lendo: o celular em pé deitado nos dedos, polegares por cima da tela
+  fone: [(k, l) => [[1, -.02, l - .25], [.85, -.12, l - .50]], [.55, .85, .20], [.70, .30, -.75]],
+};
 // posição e giro de um osso no espaço da pessoa
 const CAD = {}, F_ = new Float32Array(64), ossosAte = i => CAD[i] ||= (() => { const l = []; for (let k = D.pai[i]; k >= 0; k = D.pai[k]) l.unshift(k); return l; })();
 function fk(A, q, r, i, P, W) { let first = 1; for (const k of [...ossosAte(i), i]) { if (first) { P[0] = r[0]; P[1] = r[1]; P[2] = r[2]; for (let j = 0; j < 4; j++) W[j] = q[k * 4 + j]; first = 0; continue; } qrot(F_, 0, W, 0, A.T[k * 3], A.T[k * 3 + 1], A.T[k * 3 + 2]); P[0] += F_[0]; P[1] += F_[1]; P[2] += F_[2]; qmul(F_, 4, W, 0, q, k * 4); for (let j = 0; j < 4; j++) W[j] = F_[4 + j]; } }
@@ -366,10 +375,10 @@ export class Human {
       if (l.volante) { const [f, t, b] = aro(i); alcanca(A, q, r, m, X, Y.set(s * .75, -1, -.1), 1); pega(A, q, r, i, f, t); if (this.jog || this.dist < 12) this.fecha(i ? 'R' : 'L', f, t, b); }
       else { junta(A, q, r, M.pe[i][0], X, Q0); junta(A, q, r, M.pe[i][1], Y, Q0); X.lerp(Y, .60); X.y += A.k === SAIA ? .15 : .095; X.x += s * .01; alcanca(A, q, r, m, X, Y.set(s * .8, -.5, -.6), 1); } }
   }
-  // dedos em volta do aro: a primeira parte passa por trás dele, a segunda volta por dentro e a ponta, já dobrada na malha, deita por cima. O polegar fica do lado de quem dirige, deitado ao longo do aro
-  fecha(m, f, t, b) {
-    const A = this.A, q = this.b, d = new V3(), vai = (n, x, y, z) => { const i = I[m + ' Finger' + n]; junta(A, q, this.rb, i, P0, Q1); d.copy(f).multiplyScalar(x).addScaledVector(b, y).addScaledVector(t, z).normalize(); Q2.setFromUnitVectors(P1.set(1, 0, 0).applyQuaternion(Q1), d); Q1.premultiply(Q2); junta(A, q, this.rb, D.pai[i], P0, Q2); Q2.invert().multiply(Q1).toArray(q, i * 4); };
-    for (let k = 1; k < 5; k++) { vai(k, .06 + k * .02, 1, .05 * (2.5 - k)); vai(k + '1', -1, [.30, .30, .36, .55][k - 1], .05 * (2.5 - k)); } vai('0', .46, .55, .70); vai('01', .34, .26, 1);
+  // fecha a mão no jeito pedido por GARRA: f = para onde vão os nós dos dedos, t = lado do polegar, b = para onde olha a palma
+  fecha(m, f, t, b, [dedo, p0, p1] = GARRA.aro) {
+    const A = this.A, q = this.b, d = new V3(), vai = (n, [x, y, z]) => { const i = I[m + ' Finger' + n]; junta(A, q, this.rb, i, P0, Q1); d.copy(f).multiplyScalar(x).addScaledVector(b, y).addScaledVector(t, z).normalize(); Q2.setFromUnitVectors(P1.set(1, 0, 0).applyQuaternion(Q1), d); Q1.premultiply(Q2); junta(A, q, this.rb, D.pai[i], P0, Q2); Q2.invert().multiply(Q1).toArray(q, i * 4); };
+    for (let k = 1; k < 5; k++) { const [u, v] = dedo(k, .05 * (2.5 - k)); vai(k, u); vai(k + '1', v); } vai('0', p0); vai('01', p1);
   }
   // na câmera de dentro o corpo aparece, a cabeça não
   semCabeca(on) { this.mesh.material.userData.u.uBa.value.w = on ? 1 : 0; this.bone('head').visible = !on; }
@@ -462,6 +471,11 @@ export class Human {
     if (p.assento !== undefined) { const so = A.s === 'f' ? -.134 : -.047; for (let l = 0; l < 2; l++) { fk(A, q, r, M.pe[l][2], AP, AW); X_['p' + l] = [AP[0], AP[1] - so, AP[2] + (A.s === 'f' ? .06 : 0)]; } r[1] += p.assento * e - SENTA[A.k]; for (let l = 0; l < 2; l++) { const v = X_['p' + l]; dobraAte(A, q, r, M.pe[l], v[0], v[1], v[2], v[0] * .6, .5, 1, 1); } }
     if (!k) return; if (k.y) r[1] += k.y * e; if (k.z) r[2] += k.z * e; if (k.incl) { const b = this.b; this.b = q; this.curva(I.Spine1, k.incl); this.curva(I.Neck, -k.incl * .7); this.b = b; } if (k.cab) { const b = this.b; this.b = q; this.curva(I.Neck, k.cab * .4); this.curva(I.Head, k.cab * .6); this.b = b; }
     if (k.pL) dobraAte(A, q, r, M.pe[0], k.pL[0] * e, k.pL[1] * e, k.pL[2] * e, .15, .1, 1, 1); if (k.pR) dobraAte(A, q, r, M.pe[1], k.pR[0] * e, k.pR[1] * e, k.pR[2] * e, -.15, .1, 1, 1);
+    const g = k.foto ? 'foto' : k.fone && 'fone'; if (g && this.nv < 2) { // celular nas duas mãos: a mão inteira vai no jeito de segurar, não só o pulso
+      const b = this.b, rb = this.rb, X = new V3(), f = new V3(), t = new V3(), c = new V3(); this.b = q; this.rb = r;
+      for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, n = i ? 'R' : 'L'; if (g === 'foto') { f.set(-s * .15, .35, .92); t.set(0, .93, -.35); X.set(s * .100, k.mL[1] - .005, k.mL[2] - .025); } else { f.set(-s * .30, .55, .78); t.set(s * .92, .10, .25); X.set(k.fone[0] + s * .050, k.fone[1] - .085, k.fone[2] - .060); }
+        f.normalize(); t.addScaledVector(f, -t.dot(f)).normalize(); c.crossVectors(f, t).multiplyScalar(s); dobraAte(A, q, r, [I[n + ' UpperArm'], I[n + ' Forearm'], I[n + ' Hand']], X.x * e, X.y * e, X.z * e, s * (k.fora ?? .5), -.8, -.35, 0); pega(A, q, r, i, f, t); this.fecha(n, f, t, c, GARRA[g]); }
+      this.b = b; this.rb = rb; return; }
     for (const [s, n, m] of [[1, 'L', k.mL], [-1, 'R', k.mR]]) if (m) { dobraAte(A, q, r, [I[n + ' UpperArm'], I[n + ' Forearm'], I[n + ' Hand']], m[0] * e, m[1] * e, m[2] * e, s * (k.fora ?? .5), -.8, -.35, 0); const f = k.fecha ?? .3; G_[52] = G_[53] = 0; G_[54] = S(f / 2); G_[55] = Math.cos(f / 2); for (const i of MAO[n]) if (n !== 0 && !h_[i].p) qmul(q, i * 4, A.Q, i * 4, G_, 52); }
   }
   // onde está no mundo um osso pelo nome dele no arquivo, sem criar ponto de apoio

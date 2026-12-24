@@ -453,6 +453,7 @@ pub fn pilotos(mut j: Jogo, dt: f32) {
                     j.gente.arruma(r, lin)
                     k = Piloto { tem: true, lin, av: r.av, s: r.s, dist: k.dist, visto: k.visto }
                     if moto && v.tipo < BICIS && !(FROTA[v.tipo].eletrica && so.u() < 0.5) { k.capacete = [0x111111u32, 0xC01818, 0xEEEEEE][so.ate(3)] }
+                    if k.capacete != 0 { j.gente.poe_capacete(r.av, lin) }
                 }
             } else if k.tem && k.dist > vai {
                 j.povo.larga_linha(k.lin)

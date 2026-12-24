@@ -18,7 +18,7 @@ class Planta {
   tubo(p, R, o = {}) { this.t.push({ p, R, kind: o.kind ?? 1, col: o.col, n: o.n || 6, raiz: o.raiz || 0, lvl: o.lvl || 0, fl: o.fl || 0 }); }
   // claridade e normal de cada canto de cartão, tiradas do volume da copa (veg_copa.js)
   sombreia() {
-    const P = []; for (const c of this.c) if (c.ao === undefined) { c.vol = 1; c.ao = 1; for (let i = 0; i < 3; i++) { const f = (i + .5) / 3 * c.L; P.push(c.b.x + c.d.x * f, c.b.y + c.d.y * f, c.b.z + c.d.z * f, c.L * c.W * .13); } } this.ve = campo(P);
+    const P = []; for (const c of this.c) if (c.ao === undefined) { c.vol = 1; c.ao = 1; for (let i = 0; i < 3; i++) { const f = (i + .5) / 3 * c.L; P.push(c.b.x + c.d.x * f, c.b.y + c.d.y * f, c.b.z + c.d.z * f, c.L * c.W * .13); } } this.ve = campo(P, 1, P.length > 1500 ? 1 : 0);
   }
   sai(lod) {
     const G = new PGeo(), kp = lod === 1 ? FICA : lod === 2 ? FICA2 : lod === 3 ? FICA3 : 2, kE = lod === 1 ? CRESCE : lod === 2 ? CRESCE2 : lod === 3 ? CRESCE3 : 1;

@@ -20,7 +20,7 @@ const u8 = (p, n) => new Uint8Array(e.memory.buffer, p >>> 0, n >>> 0), u32 = (p
 const fila = []; let tarefas = 0; // o que chega da rede espera o quadro terminar: o WebAssembly nunca é chamado no meio de uma chamada dele
 const entrega = (id, b) => fila.push(() => { const p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_chegou(jogo, id, p, b.length); e.blood_free(p, b.length); });
 // somas do jogo.wasm, do detalhe.bin, do pecinhas.bin, do nave.bin e do mato.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
-const VERSAO = 'f522aead29dd', DETALHE = 'b56fcba52af7', MIUDOS = '002674145f73', NAVE = 'c70ba99e891b', PELE = '2c8da3f04ac0', MATO = 'bdda34f71440';
+const VERSAO = '2a7fcf8b77d4', DETALHE = 'b56fcba52af7', MIUDOS = '002674145f73', NAVE = 'c70ba99e891b', PELE = '2c8da3f04ac0', MATO = 'bdda34f71440';
 const comVersao = u => u === 'detalhe.bin' ? u + '?v=' + DETALHE : u === 'pecinhas.bin' ? u + '?v=' + MIUDOS : u === 'nave.bin' ? u + '?v=' + NAVE : u === 'pele.bin' || u === 'campo.webp' || u === 'quintal.webp' ? u + '?v=' + PELE : u.startsWith('mato') ? u + '?v=' + MATO : u;
 // logo depois de publicar, um arquivo pode levar alguns segundos para chegar a todo lugar, e a rede de casa também falha: tenta de novo por uns 25 segundos
 async function busca(u) {
@@ -44,7 +44,9 @@ const falha = id => x => { console.error(x); if (!window.READY) { diga(0, 'Não 
 const pula = new Set((qs.get('pula') || '').split(',').filter(Boolean).map(Number)); let pulando = false;
 // compila sem esperar; o resultado só é olhado quando o programa vai ser usado
 const paralelo = gl.getExtension('KHR_parallel_shader_compile');
-const pedePrograma = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); const n = poe(p); if (qs.has('fps')) console.log('programa', n, f.length); return n; };
+// ?sem=postes,farois,brilho tira essas partes da luz da noite, para medir quanto cada uma custa
+const corta = (qs.get('sem') || '').split(',').filter(x => /^(postes|farois|brilho)$/.test(x)).map(x => `#define SEM_${x.toUpperCase()}\n`).join('');
+const pedePrograma = (v, f) => { if (corta) f = f.replace('\n', '\n' + corta); const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); const n = poe(p); if (qs.has('fps')) console.log('programa', n, f.length); return n; };
 const confere = n => {
   const p = O[n]; if (gl.getProgramParameter(p, gl.LINK_STATUS)) return; const [v, g] = gl.getAttachedShaders(p), linhas = gl.getShaderSource(g).split('\n'), log = gl.getShaderInfoLog(g) || '';
   console.error('programa', qs.has('teste') && log.match(/0:(\d+)/g)?.slice(0, 3).map(x => linhas[x.slice(2) - 1].slice(0, 700)).join('\n'), gl.getShaderInfoLog(v), log, gl.getProgramInfoLog(p));

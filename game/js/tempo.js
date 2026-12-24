@@ -10,7 +10,7 @@ export class Tempo {
   // desloca a projeção e liga nos materiais o que muda com a cena pequena: textura mais nítida e sorteio diferente por quadro
   antes(cam, w, h, W) {
     this.P.copy(cam.projectionMatrix); this.PI.copy(cam.projectionMatrixInverse); this.novo = cam.position.distanceToSquared(this.e) > 36; this.ant.copy(this.novo ? this.P : this.pv); if (!this.novo) this.ant.multiply(cam.matrixWorld);
-    this.corpos(cam); const [x, y] = SEQ[this.i = (this.i + 1) % PASSO], e = cam.projectionMatrix.elements; this.j.set(x / w, y / h); e[8] -= x / w * 2; e[9] -= y / h * 2; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    { let d = 0; const a = this.ant.elements, b = this.P.elements; for (let i = 0; i < 16; i++) d = Math.max(d, Math.abs(a[i] - b[i])); this.andou = !this.novo && d > 5e-4; } this.corpos(cam); const [x, y] = SEQ[this.i = (this.i + 1) % PASSO], e = cam.projectionMatrix.elements; this.j.set(x / w, y / h); e[8] -= x / w * 2; e[9] -= y / h * 2; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
     U.uSor.value = this.i + 1; U.uLs.value = w / W * .75; U.uLb.value = Math.log2(U.uLs.value);
   }
   acena() { U.uSor.value = 0; U.uLs.value = 1; U.uLb.value = 0; } // espelho e reflexo não juntam quadros

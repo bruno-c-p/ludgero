@@ -1,5 +1,5 @@
 // Pessoas: avatares Rocketbox (MIT, ver game/gente) com movimento capturado; o que não tem captura vem de pose por código. Também as vacas.
-import { THREE, U, clamp, lerp, sstep, wrapA, pick, std, hook, Geo, hex, gunzip, doArquivo, texturas, CRUA } from './core.js'; import { DISPARA, poseDispara, poseAr, Peso, cadeia } from './passo.js'; import { Ginga, mede, CANAIS } from './ginga.js'; import { poseCai, poseLevanta, poseNada, poseBriga, LEVANTA } from './golpe.js';
+import { THREE, U, clamp, lerp, sstep, wrapA, pick, std, hook, Geo, hex, gunzip, doArquivo, texturas, CRUA } from './core.js'; import { Esqueleto } from './cena.js'; import { DISPARA, poseDispara, poseAr, Peso, cadeia } from './passo.js'; import { Ginga, mede, CANAIS } from './ginga.js'; import { poseCai, poseLevanta, poseNada, poseBriga, LEVANTA } from './golpe.js';
 const V3 = THREE.Vector3, D = { av: [], cl: {} }; let vacaG, NB = 0; const TESTE = new URLSearchParams(location.search).has('test');
 // nomes antigos dos ossos -> osso Bip01 equivalente
 const NOME = { hips: 'Pelvis', spine: 'Spine', chest: 'Spine2', neck: 'Neck', head: 'Head', clavL: 'L Clavicle', armL: 'L UpperArm', foreL: 'L Forearm', handL: 'L Hand', clavR: 'R Clavicle', armR: 'R UpperArm', foreR: 'R Forearm', handR: 'R Hand', legL: 'L Thigh', shinL: 'L Calf', footL: 'L Foot', toeL: 'L Toe0', legR: 'R Thigh', shinR: 'R Calf', footR: 'R Foot', toeR: 'R Toe0' };
@@ -260,8 +260,7 @@ let ti, tj, tr = new Float32Array(3), foneG, foneM;
 export class Human {
   constructor(look, lod = 0) {
     if (!hats) mkHats(); const jog = this.jog = !lod && look.av === undefined; look = this.look = jog ? { av: JOGADOR, s: 1, shirt: null, pants: null, hat: 0, oculos: 0, escuros: 1, k: 1 } : look.av === undefined ? randomLook(Math.random, look) : { ...look }; const A = this.A = D.av[look.av]; this.lod = lod; this.k = look.k ?? Math.random() * 9; const R = Math.random;
-    this.g = new THREE.Group(); const T = A.T; this.bones = Array.from({ length: NB }, (_, i) => { const b = new THREE.Bone(); b.name = Object.keys(I)[i]; b.position.set(T[i * 3], T[i * 3 + 1], T[i * 3 + 2]); b.quaternion.fromArray(A.Q, i * 4); b.matrixAutoUpdate = false; b.updateMatrix(); return b; }); this.bones.forEach((b, i) => { if (D.pai[i] >= 0) this.bones[D.pai[i]].add(b); });
-    this.mat = material(A, look); this.nv = lod ? 2 : 0; const me = this.mesh = new THREE.SkinnedMesh(this.malha(this.nv), this.mat); me.add(this.bones[0]); me.bind(new THREE.Skeleton(this.bones, A.inv), new THREE.Matrix4()); me.boundingSphere = A.geo[0].boundingSphere; me.castShadow = me.receiveShadow = true; this.g.add(me); this.g.scale.setScalar(look.s || 1); this.dist = 99;
+    this.g = new THREE.Group(); const T = A.T; this.mat = material(A, look); this.nv = lod ? 2 : 0; const me = this.mesh = new THREE.SkinnedMesh(this.malha(this.nv), this.mat); me.bindMode = 'detached'; me.bind(this.ossos = new Esqueleto(D.pai, T, A.inv), new THREE.Matrix4()); me.boundingSphere = A.geo[0].boundingSphere; me.castShadow = me.receiveShadow = true; this.g.add(me); this.g.scale.setScalar(look.s || 1); this.dist = 99;
     me.onBeforeRender = (r, s, c) => { if (!c.fov) return; const e = c.matrixWorld.elements, p = this.g.matrixWorld.elements; this.dist = Math.hypot(e[12] - p[12], e[13] - p[13] - 1, e[14] - p[14]) * Math.tan(c.fov * .00873) / .6; const d = this.dist, a = this.nv, n = d < (a ? 6 : 7) ? 0 : d < (a > 1 ? 17 : 20) ? 1 : 2; if (n !== a) { this.nv = n; me.geometry = this.malha(n); } };
     const sk = me.skeleton, dp = sk.dispose.bind(sk); sk.dispose = () => { dp(); this.mat.dispose(); this.hm && this.hm.dispose(); }; // life.js só descarta o esqueleto ao remover a pessoa
     // âncoras com eixos do corpo (x lado, y cima, z frente) para chapéu, óculos e o que vai na mão
@@ -386,7 +385,7 @@ export class Human {
   viraPernas(f) { const g = G_; g[48] = g[50] = 0; g[49] = S(f / 2); g[51] = Math.cos(f / 2); qmul(g, 56, g, 48, this.b, 0); for (let k = 0; k < 4; k++) this.b[k] = g[56 + k]; qrot(g, 0, g, 48, this.rb[0], this.rb[1], this.rb[2]); for (let k = 0; k < 3; k++) this.rb[k] = g[k]; }
   tronco() { // tronco e braços de ti por cima das pernas de b, sem herdar o giro do quadril
     const g = G_, w = (q, o) => { for (let k = 0; k < 4; k++) g[o + k] = q[k]; for (const b of [I.Pelvis, I.Spine]) { qmul(g, 60, g, o, q, b * 4); for (let k = 0; k < 4; k++) g[o + k] = g[60 + k]; } }; w(ti, 0); w(this.b, 4); qinv(g, 8, g, 4); qmul(g, 12, g, 0, ti, I.Spine1 * 4); qmul(this.b, I.Spine1 * 4, g, 8, g, 12); this.parte([M.troncoBraco]); }
-  passo() { const q = this.qf, r = this.rf, B = this.bones; for (let i = 0; i < NB; i++) { const b = B[i]; b.quaternion.set(q[i * 4], q[i * 4 + 1], q[i * 4 + 2], q[i * 4 + 3]); b.updateMatrix(); } B[0].position.set(r[0], r[1], r[2]); B[0].updateMatrix(); }
+  passo() { this.ossos.pose(this.qf, this.rf); }
   // papel da pessoa na cena: assento (altura do banco), pés e mãos em pontos fixos (metros, no espaço da pessoa), mão fechada, tronco inclinado
   papel(p) {
     const A = this.A, q = this.qf, r = this.rf, e = 1 / (this.look.s || 1), k = p.ik; let sola = 0, tz = 0;
@@ -395,7 +394,9 @@ export class Human {
     if (k.pL) dobraAte(A, q, r, M.pe[0], k.pL[0] * e, k.pL[1] * e, k.pL[2] * e, .15, .1, 1, 1); if (k.pR) dobraAte(A, q, r, M.pe[1], k.pR[0] * e, k.pR[1] * e, k.pR[2] * e, -.15, .1, 1, 1);
     for (const [s, n, m] of [[1, 'L', k.mL], [-1, 'R', k.mR]]) if (m) { dobraAte(A, q, r, [I[n + ' UpperArm'], I[n + ' Forearm'], I[n + ' Hand']], m[0] * e, m[1] * e, m[2] * e, s * (k.fora ?? .5), -.8, -.35, 0); const f = k.fecha ?? .3; G_[52] = G_[53] = 0; G_[54] = S(f / 2); G_[55] = Math.cos(f / 2); for (const i of MAO[n]) if (n !== 0 && !h_[i].p) qmul(q, i * 4, A.Q, i * 4, G_, 52); }
   }
-  bone(n) { if (this.anc[n]) return this.anc[n]; const i = BONES[n], a = new THREE.Object3D(), F = this.A.F; a.quaternion.set(-F[i * 4], -F[i * 4 + 1], -F[i * 4 + 2], F[i * 4 + 3]); this.bones[i].add(a); return this.anc[n] = a; }
+  // onde está no mundo um osso pelo nome dele no arquivo, sem criar ponto de apoio
+  osso(n, v) { const o = this.ossos, k = I[n] * 12; o.update(); this.mesh.updateWorldMatrix(true, false); return v.set(o.M[k + 9], o.M[k + 10], o.M[k + 11]).applyMatrix4(this.mesh.matrixWorld); }
+  bone(n) { if (this.anc[n]) return this.anc[n]; const i = BONES[n], a = new THREE.Object3D(), F = this.A.F; a.quaternion.set(-F[i * 4], -F[i * 4 + 1], -F[i * 4 + 2], F[i * 4 + 3]); this.mesh.add(a); this.ossos.prende(a, i, new THREE.Matrix4().makeRotationFromQuaternion(a.quaternion)); return this.anc[n] = a; }
 }
 const eixoY = mq(), EM_PE = { idle: 1, walk: 1, run: 1, chat: 1, oi: 1, fone: 1, aim: 1, banco: 1 }, OP = {}, EMPE = { idle: 1, chat: 1, oi: 1, fone: 1, aim: 1, dance: 0 }, SG = [1, 1, 1], PALP = ['LEyeBlinkTop', 'REyeBlinkTop'], PISCA = -.42, ASS = .905;
 export function fone(p) { foneM ||= std({ color: 0x15161a, roughness: .25 }, { key: 'fone' }); foneG ||= new THREE.BoxGeometry(.012, .145, .07); const m = new THREE.Mesh(foneG, foneM); m.position.set(.035, -.085, .015); p.add(m); return m; }

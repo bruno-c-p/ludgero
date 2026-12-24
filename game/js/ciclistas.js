@@ -1,12 +1,12 @@
 // Moradores que cruzam a praça de bicicleta, sozinhos ou em dupla. Quem pedala é um pedestre comum (Ped) com uma bicicleta embaixo:
 // p.bk guarda a cor, que também diz o modelo (cars.js), e p.bike o que está na cena. Se cair, a bicicleta fica no chão e vira veículo de verdade.
-import { THREE, U, clamp, wrapA, pick } from './core.js'; import { ground } from './world.js'; import { mkBici, CORES_BARRA } from './cars.js'; import { G, Veh } from './veh.js'; import { monta } from './montaria.js'; import * as VP from './vida_praca.js';
+import { THREE, U, clamp, wrapA, pick } from './core.js'; import { ground } from './world.js'; import { mkBici, CORES_BARRA } from './cars.js'; import { G, Veh } from './veh.js'; import { enxuga } from './cena.js'; import { monta } from './montaria.js'; import * as VP from './vida_praca.js';
 const R = Math.random, S = Math.sin, C = Math.cos, E = new THREE.Vector3(), EIXO = .535, RODA = .335;
 export const nBici = [2, 4, 6];
 
 // ---------- a bicicleta embaixo de quem pedala ----------
 class Magrela {
-  constructor(cor) { this.m = mkBici(cor); this.bici = this.ai = this.morador = 1; this.hx = .24; this.hz = .82; this.x = this.z = 0; this.y = -99; this.yaw = 0; this.roll = this.vf = this.yr = this.steer = this.th = this.inc = this.gira = this.pitch = 0; this.ped = R() * 6.28; this.m.g.rotation.order = 'YXZ'; G.sc.add(this.m.g); G.bicis.push(this); }
+  constructor(cor) { this.m = mkBici(cor); enxuga(this.m.g); this.bici = this.ai = this.morador = 1; this.hx = .24; this.hz = .82; this.x = this.z = 0; this.y = -99; this.yaw = 0; this.roll = this.vf = this.yr = this.steer = this.th = this.inc = this.gira = this.pitch = 0; this.ped = R() * 6.28; this.m.g.rotation.order = 'YXZ'; G.sc.add(this.m.g); G.bicis.push(this); }
   // segue o corpo: o guidão vira e o quadro deita conforme a curva que ele fez
   segue(p, sp, dt) {
     const m = this.m, s = S(p.yaw), c = C(p.yaw), k = 1 - Math.exp(-dt * 8); if (dt > 0) { const yr = clamp(wrapA(p.yaw - (this.y0 ?? p.yaw)) / dt, -2.5, 2.5); this.yr += (yr - this.yr) * k; } this.y0 = this.yaw = p.yaw; this.vf = sp; this.x = p.x; this.y = p.y; this.z = p.z;
@@ -20,7 +20,7 @@ export const sobe = p => { p.bike = new Magrela(p.bk); };
 // a cada quadro: a bicicleta sempre, o corpo no ritmo que a distância pede
 export function pedala(p, sp, dt) {
   const b = p.bike, g = p.h.g; b.segue(p, sp, dt); b.m.g.visible = g.visible = p.D < 260; if (p.D > 170) return;
-  p.da = (p.da || 0) + dt; p.fr = (p.fr | 0) + 1; if (p.fr % (p.D < 22 ? 1 : p.D < 45 ? 2 : p.D < 80 ? 4 : 8) === 0) { monta(p.h, b, 0, p.da); p.da = 0; } else { b.m.g.updateMatrixWorld(true); b.m.body.matrixWorld.decompose(g.position, g.quaternion, E); }
+  p.da = (p.da || 0) + dt; p.fr = (p.fr | 0) + 1; if (p.fr % (p.D < 22 ? 1 : p.D < 45 ? 2 : p.D < 80 ? 4 : 8) === 0) { monta(p.h, b, 0, p.da); p.da = 0; } else { b.m.body.updateWorldMatrix(true, false); b.m.body.matrixWorld.decompose(g.position, g.quaternion, E); }
 }
 // larga a bicicleta: caiu com ela, ou ela saiu de cena junto
 export function apeia(p, cai, vx = 0, vz = 0) {

@@ -30,6 +30,7 @@ O navegador só deixa o WebAssembly chegar na placa de vídeo, na rede e no tecl
 | `jogo/turnos.blood` | programas do dia, sem a conta dos postes, e da noite, compilados com o jogo aberto e trocados um por quadro |
 | `jogo/capim.blood` | grama aparada na cidade e capim alto no mato, em volta da câmera |
 | `jogo/beira.blood` | tufos na beira da calçada e no canteiro, folhas caídas e o tapete de folhas da copa; as faixas de grama vêm de `beira.bin`, feito por `pipeline/blood/beira.mjs` |
+| `jogo/pombos.blood` | pombos da praça: bicam, andam e levantam voo quando alguém corre ou um carro passa |
 | `jogo/serra.blood` | montanhas em volta do mapa, prontas em `serra.bin` por `pipeline/blood/serra.mjs` |
 | `jogo/cantos.blood` | sombra nos cantos, reflexo no chão molhado e a vista que se acostuma à claridade |
 | `jogo/tons.blood`, `parede.blood` | paredes, telhados, vidros e vitrines com o shader do jogo, gravado por `pipeline/blood/parede.mjs` |
@@ -62,4 +63,4 @@ Até 6 amigos na mesma cidade, no mesmo servidor do jogo em JavaScript (`servido
 
 ## Falta
 
-Subir e descer da moto com calma (hoje é na hora), gente sentada na igreja e pombos na praça. Sombra de contato bem junto dos pés e das rodas. Interior das lojas visto de longe. Os carros não amassam: tiro na lataria só solta lasca. Na câmera de dentro, o retrovisor só reflete o céu, não há gota no vidro nem terço balançando.
+Subir e descer da moto com calma (hoje é na hora), gente sentada na igreja. Sombra de contato bem junto dos pés e das rodas. Interior das lojas visto de longe. Os carros não amassam: tiro na lataria só solta lasca. Na câmera de dentro, o retrovisor só reflete o céu, não há gota no vidro nem terço balançando.

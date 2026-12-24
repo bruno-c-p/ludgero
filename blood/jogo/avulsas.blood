@@ -2,7 +2,7 @@
 namespace jogo
 
 /// Levanta em `f` os prédios do mapa que ficaram sem modelo, com paredes, laje ou telhado.
-pub fn avulsas(mut f: Malha, mut p: Paredes, m: Mundo, w: Json, lista: Json, fora: [(f32, f32)]) {
+pub fn avulsas(mut f: Malha, mut tons: Tons, mut p: Paredes, m: Mundo, w: Json, lista: Json, fora: [(f32, f32)]) {
     // pontos onde já existe construção, em quadrados de 8 m
     let ja: Vec<(f32, f32)> = []
     for q in lista.itens(0) { for t in lista.itens(lista.em(q, "tira")) { ja.push((lista.f(lista.item(t, 0)), lista.f(lista.item(t, 1)))) } }
@@ -55,7 +55,7 @@ pub fn avulsas(mut f: Malha, mut p: Paredes, m: Mundo, w: Json, lista: Json, for
         let topo = alto + std.f32.max(1.0, w.f(w.item(b, 1))) * 2.95 + 0.5
         let a = acaso(n.to_i32(), 5)
         let cor = CORES[(a * 5.99).to_u64()]
-        let t = Tinta { tipo: 1, cor: hexa(cor), semente: n & 255 }
+        let so = (n & 255).to_f32()
         for k in 0..planta.len() / 2 {
             let q = (k + 1) % (planta.len() / 2)
             let xa = planta[k * 2]
@@ -64,7 +64,7 @@ pub fn avulsas(mut f: Malha, mut p: Paredes, m: Mundo, w: Json, lista: Json, for
             let zb = planta[q * 2 + 1]
             let l = hip(xb - xa, zb - za)
             if l < 0.2 { continue }
-            let tt = Tinta { larg: l, alt: topo - alto, ..t }
+            let tt = Tinta { tipo: 1, cor: hexa(cor), linha: tons.linha(1, so, l, topo - alto) }
             // a parede enterra até o ponto mais baixo; a janela conta do mais alto
             let d = y0 - alto - 0.3
             f.face([xa, y0 - 0.3, za, xb, y0 - 0.3, zb, xb, topo, zb, xa, topo, za], [0.0, d, l, d, l, topo - alto, 0.0, topo - alto], tt, x, y0, z)
@@ -76,12 +76,12 @@ pub fn avulsas(mut f: Malha, mut p: Paredes, m: Mundo, w: Json, lista: Json, for
             let e: f32 = 0.6
             let v = std.f32.min(hx, hz) + e
             let sobe_ = v * 0.42
-            let te = Tinta { tipo: 10, cor: 0xC0C0C8, semente: n & 255, larg: 2.0 * hx, alt: 2.0 * hz }
+            let te = Tinta { tipo: 10, cor: 0xC0C0C8, linha: tons.linha(10, so * 0.39, 1.0, 99.0) }
             let ao_x = hx >= hz
             let lx = if ao_x { hx - hz } else { 0.0f32 }
             let lz = if ao_x { 0.0f32 } else { hz - hx }
             telhado(mut f, x, z, c, s, topo, hx + e, hz + e, lx, lz, sobe_, te)
-        } else { tampa(mut f, planta, topo - 0.02, Tinta { tipo: 12, cor: 0xB4BCC0 }) }
+        } else { tampa(mut f, planta, topo - 0.02, Tinta { tipo: 12, cor: 0xB4BCC0, linha: tons.linha(12, so * 0.39, 1.0, 99.0) }) }
     }
 }
 

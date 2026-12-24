@@ -21,7 +21,7 @@ pub fn Prog.novo(vs: [str], fs: [str]) -> Prog needs { placa.Gl } {
 pub const SOMBRA_LADO: i32 = 2048
 
 pub struct Pintor {
-    pub cidade: Prog, pub peca: Prog, pub chao: Prog, pub modelo: Prog, pub mato: Prog, pub sombra_mato: Prog, pub retrato: Prog, pub recorta: Prog, pub carro: Prog, pub ceu: Prog
+    pub cidade: Prog, pub parede: Prog, pub vitrine: Prog, pub peca: Prog, pub chao: Prog, pub modelo: Prog, pub mato: Prog, pub sombra_mato: Prog, pub retrato: Prog, pub recorta: Prog, pub carro: Prog, pub ceu: Prog
     pub ambiente: Prog, pub junta: Prog, pub corta: Prog, pub desce: Prog, pub final_: Prog
     pub sombra: Prog, pub sombra_modelo: Prog, pub gente: Prog, pub sombra_gente: Prog, pub copia: Prog
     pub risco: Prog, pub grao: Prog, pub chuva: Prog, pub nave: Prog, pub pingo: Prog, pub carta: Prog
@@ -116,6 +116,8 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     let p = Pintor {
         cidade: Prog.novo([VS_CIDADE], [LUZES, MATERIAIS, FS_CIDADE]),
         peca: Prog.novo(["#define PECA\n", VS_CIDADE], [LUZES, MATERIAIS, FS_CIDADE]),
+        parede: Prog.novo([VS_PAREDE], ["#define LISO\n", LUZES, PELE_BASE, FS_PAREDE]),
+        vitrine: Prog.novo([VS_PAREDE], [LUZES, PELE_BASE, FS_PAREDE]),
         chao: Prog.novo([VS_CHAO], [LUZES, PELE_BASE, PELE_TERRENO]),
         modelo: Prog.novo([VS_MODELO], [LUZES, MATERIAIS, FOLHA, FS_MODELO]),
         mato: Prog.novo([VS_MATO], [LUZES, MATERIAIS, FOLHA, FS_MATO]),

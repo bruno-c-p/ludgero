@@ -14,8 +14,8 @@ pub struct Mundo {
     /// Ladrilhos de 16 m do tipo de piso: quase todo o mapa é ladrilho de um tipo só, então são guardados uma vez.
     pub ladrilhos: Vec<u8>
     pub qual: Vec<u16>
-    /// mata, terra nua: um valor a cada 8 m
-    pub mata: Vec<u8>
+    /// mata e terra nua: um valor a cada 8 m
+    pub mata: Vec<u8>, pub terra: Vec<u8>
     /// pontos do rio: x, z, altura da água
     pub rio: Vec<f32>
     /// quantos prédios em cada quadrado de 64 m
@@ -27,7 +27,7 @@ pub struct Mundo {
 @derive(Copy)
 pub struct Vao { pub x0: f32, pub z0: f32, pub y0: f32, pub x1: f32, pub z1: f32, pub y1: f32, pub hw: f32 }
 
-pub fn Mundo.novo() -> Mundo { Mundo { h: [], ladrilhos: [], qual: [], mata: [], rio: [], casas: Vec.filled(128 * 128, 0), pontes: [] } }
+pub fn Mundo.novo() -> Mundo { Mundo { h: [], ladrilhos: [], qual: [], mata: [], terra: [], rio: [], casas: Vec.filled(128 * 128, 0), pontes: [] } }
 
 @inline
 pub fn limita(x: f32, a: f32, b: f32) -> f32 { if x < a { a } else if x > b { b } else { x } }
@@ -190,6 +190,14 @@ pub fn Mundo.verde(m: Mundo, x: f32, z: f32) -> f32 {
     let i = limita((x - X0) / 8.0, 0.0, 1023.0).to_u64()
     let j = limita((z - Z0) / 8.0, 0.0, 1023.0).to_u64()
     m.mata[j * 1024 + i].to_f32() / 255.0
+}
+
+/// Quanto de terra nua há no lugar, de 0 a 1.
+pub fn Mundo.nua(m: Mundo, x: f32, z: f32) -> f32 {
+    if m.terra.len() == 0 { return 0.0 }
+    let i = limita((x - X0) / 8.0, 0.0, 1023.0).to_u64()
+    let j = limita((z - Z0) / 8.0, 0.0, 1023.0).to_u64()
+    m.terra[j * 1024 + i].to_f32() / 255.0
 }
 
 /// Altura da água do rio no ponto do eixo mais perto.

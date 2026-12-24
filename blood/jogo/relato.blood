@@ -69,10 +69,7 @@ pub fn Jogo.relata(mut j: Jogo) needs { placa.Pagina } {
     // árvores em volta, para o vento nas folhas e os passarinhos
     if j.quadro % 90 == 0 {
         r.clear()
-        for m in j.bosque.moitas {
-            if m.caixa.longe(x, z) > 70.0 { continue }
-            for k in 0..m.cidade.len() / 4 { if hip(m.cidade[k * 4] - x, m.cidade[k * 4 + 2] - z) < 70.0 { for i in 0..3u64 { r.push(m.cidade[k * 4 + i]) } } }
-        }
+        j.bosque.em_volta(x, z, 70.0, mut r)
         placa.Pagina.relato(1, r)
     }
     j.relato = r

@@ -50,4 +50,4 @@ Até 6 amigos na mesma cidade, no mesmo servidor do jogo em JavaScript (`servido
 
 ## Falta
 
-Subir e descer da moto com calma (hoje é na hora), gente sentada na igreja, chapéu e óculos nas pessoas. Os carros não amassam: tiro na lataria só solta lasca. Na câmera de dentro, o retrovisor só reflete o céu, não há gota no vidro nem terço balançando.
+Piso, meio-fio, capim e margem do rio ainda são mais simples que os do jogo. As motos usam a inclinação antiga. Subir e descer da moto com calma (hoje é na hora), gente sentada na igreja, chapéu e óculos nas pessoas. Os carros não amassam: tiro na lataria só solta lasca. Na câmera de dentro, o retrovisor só reflete o céu, não há gota no vidro nem terço balançando.

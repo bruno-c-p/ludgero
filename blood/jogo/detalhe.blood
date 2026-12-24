@@ -80,7 +80,7 @@ priv fn Detalhe.forma(t: Detalhe, q: u64) -> Forma needs { placa.Gl } {
 }
 
 /// Põe paredes, plantas e luzes no mundo e separa as peças soltas em quadrados.
-pub fn Detalhe.finca(mut t: Detalhe, mut c: Cidade, objetos: Modelo, mut luzes: Vec<f32>) needs { placa.Gl } {
+pub fn Detalhe.finca(mut t: Detalhe, mut c: Cidade, mut b: Bosque, objetos: Modelo, mut luzes: Vec<f32>) needs { placa.Gl } {
     for q in t.j.itens(t.j.em(0, "solidos")) {
         let v = t.j.nums(q)
         c.paredes.poe(Solido { x: v[0], z: v[1], c: v[2], s: v[3], hx: v[4], hz: v[5], base: v[6], topo: v[7], r: v[8] })
@@ -103,12 +103,13 @@ pub fn Detalhe.finca(mut t: Detalhe, mut c: Cidade, objetos: Modelo, mut luzes: 
         s.amontoa(l)
         t.tipos.push(s)
     }
-    let plantas: [(str, u8); 4] = [("azaleia", 7), ("buxinho", 8), ("agapanto", 9), ("estrelitzia", 10)]
-    for (nome, tipo) in plantas {
+    let tipo = PRIMEIRA_DO_CANTEIRO
+    for (nome, _, _) in MOITAS_DA_PRACA {
         for q in t.j.itens(t.j.em(t.j.em(0, "obj"), nome)) {
             let v = t.j.nums(q)
-            c.plantas.push(Planta { x: v[0], y: v[1], z: v[2], k: v[4] / ESCALA[tipo.to_u64()], giro: v[3], tipo })
+            b.poe(v[0], v[1], v[2], tipo, v[4], v[3])
         }
+        tipo += 1
     }
     for p in objetos.partes {
         if !p.nome.ends_with("_perto") { continue }

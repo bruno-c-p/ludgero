@@ -1,4 +1,4 @@
-/// As quadras modeladas da cidade: a lista que chega primeiro (paredes, plantas, caixas de longe) e a montagem de
+/// As quadras modeladas da cidade: a lista que chega primeiro (paredes, caixas de longe) e a montagem de
 /// cada uma quando o jogador se aproxima.
 namespace jogo
 
@@ -12,9 +12,6 @@ pub struct Solido {
     pub x: f32, pub z: f32, pub c: f32, pub s: f32, pub hx: f32, pub hz: f32
     pub base: f32, pub topo: f32, pub r: f32
 }
-
-@derive(Copy)
-pub struct Planta { pub x: f32, pub y: f32, pub z: f32, pub k: f32, pub giro: f32, pub tipo: u8 }
 
 @derive(Copy)
 pub struct Caixa { pub x0: f32, pub x1: f32, pub y0: f32, pub y1: f32, pub z0: f32, pub z1: f32 }
@@ -131,19 +128,9 @@ pub fn Solido.empurra(s: Solido, x: f32, z: f32, r: f32) -> (f32, f32, f32) {
     (eu * s.c - ev * s.s, eu * s.s + ev * s.c, p)
 }
 
-pub const TIPOS: [str; 12] = ["rua", "jeriva", "ligustro", "platano", "figueira", "extremosa", "mata", "arb", "buxinho", "touceira", "bana", "palm"]
+pub struct Cidade { pub quadras: Vec<Quadra>, pub paredes: Paredes, pub fundo: Malha }
 
-priv fn tipo_planta(j: Json, i: u64) -> u8 {
-    for k in 0..12u64 { if j.eh(i, TIPOS[k]) { return k.to_u8() } }
-    if j.eh(i, "mata2") || j.eh(i, "pin") || j.eh(i, "tuia") { return 6 }
-    if j.eh(i, "azaleia") || j.eh(i, "hortensia") || j.eh(i, "hortrosa") || j.eh(i, "sebe") { return 7 }
-    if j.eh(i, "vasobuxo") || j.eh(i, "vasoflor") { return 8 }
-    9
-}
-
-pub struct Cidade { pub quadras: Vec<Quadra>, pub paredes: Paredes, pub plantas: Vec<Planta>, pub fundo: Malha }
-
-pub fn Cidade.nova() -> Cidade { Cidade { quadras: [], paredes: Paredes.novas(), plantas: [], fundo: Malha.nova() } }
+pub fn Cidade.nova() -> Cidade { Cidade { quadras: [], paredes: Paredes.novas(), fundo: Malha.nova() } }
 
 /// Lê a lista das quadras: assenta cada obra no relevo, levanta as paredes e planta as árvores.
 pub fn Cidade.lista(mut c: Cidade, m: Mundo, j: Json) {
@@ -161,20 +148,6 @@ pub fn Cidade.lista(mut c: Cidade, m: Mundo, j: Json) {
             let ob = assenta(m, j, o)
             quadra.obras.push(ob)
             solidos(mut c.paredes, m, j, o, ob)
-            for p in j.itens(j.em(o, "plantas")) {
-                let x = j.f(j.item(p, 1))
-                let z = j.f(j.item(p, 2))
-                let wx = ob.x + ob.e * x - ob.s * z
-                let wz = ob.z + ob.s * x + ob.e * z
-                let k = j.f(j.item(p, 3))
-                let giro = acaso((wx * 10.0).to_i32(), (wz * 10.0).to_i32()) * 6.28
-                let tipo = tipo_planta(j, j.item(p, 0))
-                c.plantas.push(Planta { x: wx, y: m.chao(wx, wz) - 0.04, z: wz, k, giro, tipo })
-                if tipo < 7 && j.num(j.item(p, 4)) != 0.0 {
-                    let y = m.altura(wx, wz)
-                    c.paredes.poe(Solido { x: wx, z: wz, c: 1.0, s: 0.0, hx: 0.0, hz: 0.0, base: y - 1.0, topo: y + 6.0, r: 0.2f32 * k })
-                }
-            }
             if quadra.bairro { caixas(mut c.fundo, j, o, ob, io) }
             io += 1
         }

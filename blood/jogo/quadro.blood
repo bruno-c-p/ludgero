@@ -137,7 +137,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
     }
     // o clarão do raio entra depois, para não virar luz ambiente
     j.tabela[32 * 4 + 3] = raio
-    j.bosque.escolhe(pl, x, y, z)
+    j.bosque.escolhe(j.m, pl, x, z, j.quadro % 6 == 1 || j.sombras[2][15] == 0.0 || !j.pronto)
     placa.Gl.liga_buffer(placa.VBO, j.p.copias)
     placa.Gl.dados_f(placa.VBO, j.bosque.copias, placa.MUDA)
     j.det.escolhe(pl, x, z)
@@ -167,12 +167,13 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
     detalhe(mut j, pl, x, z, false)
     soltas(mut j, false)
     carros(mut j, pl, x, z, aceso, false)
-    arvores(mut j, false)
+    arvores(mut j, false, 0)
+    mato(mut j, false, 0)
     povo(mut j, 3)
     terreno(mut j, pl, x, z)
     nave(mut j, x, z)
     placa.Gl.liga(placa.COBERTURA)
-    j.manda(j.p.cartaz)
+    j.manda(j.p.retrato)
     j.bosque.longe(j.p, pl, x, z)
     placa.Gl.desliga(placa.COBERTURA)
     // céu só onde nada foi desenhado
@@ -340,8 +341,11 @@ priv fn sombras(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) needs 
             }
             j.manda(j.p.sombra_modelo)
             placa.Gl.um4(j.p.sombra_modelo.ul, m)
-            arvores(mut j, true)
+            arvores(mut j, true, k)
             if k < 2 { soltas(mut j, true) }
+            j.manda(j.p.sombra_mato)
+            placa.Gl.um4(j.p.sombra_mato.ul, m)
+            mato(mut j, true, k)
             if k < 2 { povo(mut j, k) }
         }
         for i in 0..16u64 { j.tabela[40 + k * 16 + i] = j.sombras[k][i] }
@@ -439,30 +443,48 @@ priv fn ladrilha(mut v: Vec<f32>, pl: [f32; 24], x: f32, z: f32, x0: f32, z0: f3
     v.push(0.0)
 }
 
-priv fn arvores(mut j: Jogo, sombra: bool) needs { placa.Gl } {
+/// Plantas de mato.bin. Na sombra, `faixa` 0 e 1 usam malhas simples e a 2 uma copa só, igual para todas as árvores.
+priv fn mato(mut j: Jogo, sombra: bool, faixa: u64) needs { placa.Gl } {
+    if !sombra {
+        j.manda(j.p.mato)
+        placa.Gl.liga(placa.COBERTURA)
+        placa.Gl.liga_tex(1, placa.T2, j.p.t_mato[1])
+    }
+    placa.Gl.liga_tex(0, placa.T2, j.p.t_mato[0])
+    for k in 0..j.bosque.lotes.len() {
+        let l = j.bosque.lotes[k]
+        if (if sombra { l.nivel != SOMBRA_PERTO + faixa } else { l.nivel > MEDIO }) || (l.nivel != SOPRO && j.bosque.especies[l.tipo].modelada) { continue }
+        placa.Gl.liga_vao(if l.nivel == SOPRO { j.bosque.vao_sopro } else { j.bosque.vao })
+        copias_em(j.p.copias, l.off)
+        let (ini, n) = if l.nivel == SOPRO { (0u32, j.bosque.n_sopro) } else { j.bosque.especies[l.tipo].partes[l.nivel] }
+        j.tri(n, ini, l.n)
+    }
+    if !sombra { placa.Gl.desliga(placa.COBERTURA) }
+}
+
+priv fn arvores(mut j: Jogo, sombra: bool, faixa: u64) needs { placa.Gl } {
     let p = if sombra { j.p.sombra_modelo } else { j.p.modelo }
     if !sombra {
         j.manda(p)
         placa.Gl.liga(placa.COBERTURA)
     }
-    let de = if sombra { j.bosque.sombra } else { 0 }
-    let ate = if sombra { j.bosque.lotes.len() } else { j.bosque.sombra }
-    for k in de..ate {
+    for k in 0..j.bosque.lotes.len() {
         let l = j.bosque.lotes[k]
-        let vao = j.modelos[l.muda.modelo].vao
-        placa.Gl.liga_vao(vao)
+        if (if sombra { l.nivel != SOMBRA_PERTO + faixa } else { l.nivel > MEDIO }) || !j.bosque.especies[l.tipo].modelada { continue }
+        let mu = j.bosque.especies[l.tipo].mudas[if sombra { 2 } else { l.nivel }]
+        placa.Gl.liga_vao(j.modelos[mu.modelo].vao)
         copias_em(j.p.copias, l.off)
         for q in 0..2u64 {
-            let parte = if q == 0 { l.muda.casca } else { l.muda.folha }
+            let parte = if q == 0 { mu.casca } else { mu.folha }
             if parte == NAO { continue }
-            let t = if l.muda.modelo == 4 { 0 } else { q }
-            placa.Gl.liga_tex(0, placa.T2, j.modelos[l.muda.modelo].cor[t])
+            let t = if mu.modelo == 4 { 0 } else { q }
+            placa.Gl.liga_tex(0, placa.T2, j.modelos[mu.modelo].cor[t])
             if !sombra {
-                placa.Gl.liga_tex(1, placa.T2, j.modelos[l.muda.modelo].nor[t])
-                placa.Gl.liga_tex(2, placa.T2, j.modelos[l.muda.modelo].orm[t])
+                placa.Gl.liga_tex(1, placa.T2, j.modelos[mu.modelo].nor[t])
+                placa.Gl.liga_tex(2, placa.T2, j.modelos[mu.modelo].orm[t])
             }
-            placa.Gl.u4f(p.uj, if q == 1 { 0.45 } else { 0.0 }, l.vento, 1.0, 0.0)
-            let pt = j.modelos[l.muda.modelo].partes[parte]
+            placa.Gl.u4f(p.uj, if q == 1 { 0.45 } else { 0.0 }, 1.0, j.bosque.especies[l.tipo].ganho, 0.0)
+            let pt = j.modelos[mu.modelo].partes[parte]
             j.tri(pt.n, pt.ini, l.n)
         }
     }

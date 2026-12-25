@@ -1416,6 +1416,8 @@ priv fn conta_marcas(j: Jogo) needs { placa.Pagina } {
 }
 
 priv fn mexe(mut j: Jogo, dt: f32) {
+    // o tremor de antes baixa aqui, e a batida deste quadro chega inteira à câmera
+    j.tranco *= std.f32.max(0.0, 1.0f32 - 5.0 * dt)
     j.tempo += dt
     // a hora dourada passa mais devagar, e na capa o tempo quase para
     let sol = sol_alto(j.hora)
@@ -1529,7 +1531,8 @@ priv fn mexe(mut j: Jogo, dt: f32) {
     j.leva_amigos()
     pilotos(mut j, dt)
     caronas(mut j, dt)
-    j.tranco = std.f32.max(j.tranco, std.f32.min(0.5, v * 0.03))
+    // raspar de leve não sacode a câmera
+    if v > 2.5 { j.tranco = std.f32.max(j.tranco, std.f32.min(0.5, v * 0.03)) }
     match j.em() {
         .Some(i) => {
             j.eu.x = j.carros[i].x
@@ -1858,7 +1861,6 @@ priv fn camera(mut j: Jogo, dt: f32) {
     // as vistas sem órbita saem antes do fim: a próxima órbita começa de novo
     let antes = j.orbita
     j.orbita = Orbita {}
-    j.tranco *= std.f32.max(0.0, 1.0f32 - 5.0 * dt)
     let rolo: f32 = 0.0
     match j.em() {
         .Some(i) => if FROTA[j.carros[i].tipo].moto && j.carros[i].tomb == 0.0 && !j.la_dentro() && !j.drone.voando() { rolo = j.carros[i].inc * 0.13 }

@@ -386,10 +386,10 @@ pub fn Jogo.chama_policia(mut j: Jogo) {
         if p.pm && p.longe == 0 && (p.dist > 130.0 || (j.pol.estrelas == 0 && p.dist > 60.0)) && !p.visto { j.povo.l[i].some = true }
     }
     if n >= quer || j.vida.so.u() > 0.25 || j.vida.ruas.len() == 0 { return }
-    for _ in 0..30u64 {
+    for _ in 0..(if j.ruas.juntas { 30u64 } else { 14u64 }) {
         let k = j.vida.ruas[j.vida.so.ate(j.vida.ruas.len())]
-        // sai das ruas de movimento, como o trânsito: do fundo de um bairro demoraria a chegar
-        if j.vida.so.u() > (if j.vida.e_aqui(j.ruas, k) { 1.0f32 } else { j.ruas.ruas[k].movimento() * 0.3 }) { continue }
+        // de dia sai das ruas de movimento, como o trânsito
+        if j.ruas.juntas && j.vida.so.u() > (if j.vida.e_aqui(j.ruas, k) { 1.0f32 } else { j.ruas.ruas[k].movimento() * 0.3 }) { continue }
         let d = j.vida.so.u() * j.ruas.ruas[k].len
         let (px, pz, tx, tz) = j.ruas.ruas[k].em(d)
         let e = hip(px - x, pz - z)

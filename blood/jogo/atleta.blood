@@ -776,6 +776,9 @@ priv fn Atleta.pesa(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32],
 
 /// Começa de onde o corpo simples estava, para a troca não aparecer.
 pub fn Atleta.assume(mut a: Atleta, g: Gente, c: Corpo, v: f32) {
+    // a primeira mistura parte desta pose; de uma pose vazia, com o quadril no chão, a pessoa aparecia enterrada e subia
+    a.r = g.amostra(g.lista(a.av, c.b), c.tb, g.av[a.av].hq, mut a.q)
+    a.r[1] -= g.sola_de(a.av, c.b)
     if c.b <= CORRE_ && v > 0.25 {
         a.ph = c.tb / g.dura(a.av, c.b)
         a.ph -= std.f32.floor(a.ph)

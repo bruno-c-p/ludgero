@@ -74,6 +74,12 @@ pub struct Povo {
 /// `soco`: segundos desde o último golpe; `pitch`: para onde aponta a arma. `uso`: último quadro em que apareceu.
 pub struct Inteiro { pub id: u32, pub a: Atleta, pub uso: u64 }
 
+/// Altura do quadril de quem está com o corpo inteiro; -1 para os outros.
+pub fn Povo.quadril(p: Povo, id: u32) -> f32 {
+    for a in p.at { if a.id == id { return a.a.rf[1] } }
+    -1.0
+}
+
 pub fn Povo.novo() -> Povo {
     let p = Povo { l: [], linhas: Vec.filled(LINHAS, false), id: 0, ate: Vec.filled(PAPEIS.len(), 0.0), at: [], gin: [0.0f32; 12] }
     p.linhas[0] = true

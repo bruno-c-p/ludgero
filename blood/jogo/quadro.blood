@@ -544,7 +544,7 @@ priv fn sombras(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) needs 
                     j.tri(pt.n, pt.ini, 1)
                 }
             }
-            if k == 2 {
+            if k == 2 && !j.sem_longe {
                 // de longe, só quem está parado: esta faixa é refeita a cada seis quadros, e a sombra de quem anda viria aos pulos
                 for i in 0..j.carros.len() {
                     let v = j.carros[i]

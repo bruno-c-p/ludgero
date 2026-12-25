@@ -412,12 +412,7 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
         let c = j.corpo
         let q = j.quedas.de(0)
         j.vive_eu(q == NAO, dt)
-        if q == NAO && j.embarque.tem && j.embarque.s > 0.0 {
-            let v = j.carros[j.embarque.i]
-            let b = FROTA[v.tipo].banco
-            let k = Piloto { tem: true }
-            let t = k.vai_sentando(v, j.embarque.s, j.gente.av[j.av].hq)
-            j.gente.posa_montado(j.av, 1.0, t, lugar(0.0f32 - b[0], v.bh, 0.0f32 - b[2], 0.0, 0.0, 0.0), 0)
+        if q == NAO && j.posa_embarque() {
         } else if q == NAO { j.gente.posa(c, 0) } else { j.quedas.l[q].escreve(mut j.gente, c, 0) }
         j.gente.com_pronta = false
         for v in [j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 1.0, 0.0, 0.0] { j.copias_gente.push(v) }
@@ -438,6 +433,11 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
         if q != NAO {
             if p.visto { j.quedas.l[q].escreve(mut j.gente, p.corpo, p.lin) }
             j.povo.l[i].nova = false
+        }
+        if p.preso {
+            j.posa_refem(i)
+            if p.visto { todos.push((p.corpo.av, p.dist, [p.x, p.y, p.z, p.yaw, p.lin.to_f32(), p.s])) }
+            continue
         }
         if p.dist < 26.0 && p.visto {
             let so = Sorte.de(j.quadro, p.lin + 1)
@@ -1045,7 +1045,7 @@ priv fn marca_detalhe(mut j: Jogo, pl: [f32; 24]) {
         let v = j.carros[i]
         if FROTA[v.tipo].moto { continue }
         let d = hip(hip(v.x - j.cam[0], v.z - j.cam[2]), v.y - j.cam[1])
-        let quieto = v.dono == .Ninguem && v.longe == 0 && v.dano == 0.0 && v.rapidez() < 0.05
+        let quieto = v.porta[0] + v.porta[1] == 0.0 && v.dono == .Ninguem && v.longe == 0 && v.dano == 0.0 && v.rapidez() < 0.05
         if !quieto {
             j.carros[i].fino = !(j.sem_perto && j.em() == .Some(i)) && d < DETALHE * (if v.fino { 1.0f32 } else { 0.92f32 })
             continue
@@ -1125,6 +1125,8 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
     let noite = j.tabela[7] > 0.25
     let vao: u32 = 0
     // pátio cheio: dezenas de carros parados a poucos metros, então só os mais próximos levam a malha do meio
+    // se o último carro deixou o programa com porta aberta
+    let abriu = false
     let juntos: u64 = 0
     for v in j.carros { if v.dono == .Ninguem && hip(v.x - x, v.z - z) < 40.0 { juntos += 1 } }
     let meio: f32 = if juntos > 7 { 16.0 } else { 70.0 }
@@ -1134,6 +1136,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
         let meu = j.em() == .Some(i)
         if (quais == .Meu && !meu) || (quais == .Outros && meu) { continue }
         if d > 330.0 || !ve_bola(pl, v.x, v.y + 0.7, v.z, 3.0) { continue }
+        let aberta = v.porta[0] + v.porta[1] > 0.0
         if !meu && !j.oculto.ve_bola(v.x, v.y + 0.7, v.z, 3.0) { continue }
         let ocupado = v.dono != .Ninguem
         let mo = j.frota[v.tipo]
@@ -1152,6 +1155,11 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
         // painel digital e relógios das motos: velocidade, giro, se está ligado e até quanto marca
         placa.Gl.u4f(j.p.carro.uj, v.rapidez() * 3.6, if v.dono == .Ninguem { 0.0 } else { 0.09f32 + limita(v.gira_motor(), 0.0, 1.0) * 0.78 }, if v.dono == .Ninguem { 0.0 } else { 1.0 }, FROTA[v.tipo].relogio)
         placa.Gl.um4(j.p.carro.um, casco_de(v))
+        if aberta || abriu {
+            let a = j.giro_das_portas(v)
+            placa.Gl.u4f(j.p.carro.ua, a[0], a[1], a[2], a[3])
+            abriu = aberta
+        }
         // segunda cor: capa interna da Biz, saia da Kombi, bico da RD
         let c2 = cor_de(FROTA[v.tipo].segunda_cor(v.cor))
         placa.Gl.u4f(j.p.carro.ud, c2.r, c2.g, c2.b, 0.0)
@@ -1179,12 +1187,12 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
             rodas(mut j, v, j.de_perto[v.tipo].acha("roda0"))
             continue
         } else if vidro {
-            let pt = mo.acha(if d < 45.0 && (ocupado || d < meio) { "vidro1" } else { "vidro2" })
+            let pt = mo.acha(if d < 45.0 && (ocupado || aberta || d < meio) { "vidro1" } else { "vidro2" })
             j.tri(pt.n, pt.ini, 1)
             continue
         }
         // parado, com a roda reta e sem ninguém perto, a peça inteira sai num desenho só
-        let rodando = meu || (v.dono == .Ninguem && v.solto) || (d < 27.0 && (ocupado || v.rapidez() > 0.05 || modulo(v.volante) > 0.03))
+        let rodando = meu || aberta || (v.dono == .Ninguem && v.solto) || (d < 27.0 && (ocupado || v.rapidez() > 0.05 || modulo(v.volante) > 0.03))
         if !(meu && j.la_dentro() && j.de_perto[v.tipo].vao != 0) {
         let pt = mo.acha(if d > (if ocupado { 70.0f32 } else { meio }) { "inteiro2" } else if rodando { "corpo1" } else { "inteiro1" })
         j.tri(pt.n, pt.ini, 1)
@@ -1194,6 +1202,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
         }
         rodas(mut j, v, mo.acha("roda1"))
     }
+    if abriu { placa.Gl.u4f(j.p.carro.ua, 0.0, 0.0, 0.0, 0.0) }
     placa.Gl.u4f(j.p.carro.uj, 0.0, 0.0, 0.0, 0.0)
     placa.Gl.u4f(j.p.carro.ux, 0.0, 0.0, 0.0, 0.0)
     if quais == .Meu { return }

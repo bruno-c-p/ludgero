@@ -38,7 +38,7 @@ const esperam = [], PEDACO = 1 << 18, naAbertura = id => id < 21; let vindo = 0,
 const entrega = (id, b) => { if (naAbertura(id)) baixados++; esperam.push([id, b]); };
 const acolhe = () => { e.jogo_baixou(jogo, baixados); for (let i = 0; i < esperam.length && vindo < 4;) { const [id, b] = esperam[i]; if (!e.jogo_aceita(jogo, id)) { i++; continue; } esperam.splice(i, 1); vindo++; (b instanceof Blob ? b.arrayBuffer() : Promise.resolve(b)).then(a => fila.push(() => { vindo--; const d = new Uint8Array(a), n = d.length, p = e.blood_alloc(PEDACO, 16) >>> 0; for (let k = 0; !k || k < n; k += PEDACO) { const m = Math.min(PEDACO, n - k); u8(p, m).set(d.subarray(k, k + m)); e.jogo_chegou(jogo, id, n, p, m); } e.blood_free(p, PEDACO); })).catch(falha(id)); } };
 // somas do jogo.wasm, do detalhe.bin, do pecinhas.bin, do nave.bin e do mato.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
-const VERSAO = 'b30e93752b05', DETALHE = '511db5ad7aa2', MIUDOS = 'fd6835e0322c', NAVE = 'c70ba99e891b', PELE = 'f6680c7cb341', BEIRA = 'e26cf0d9fb16', MESAS = '0568961bf866', MATO = 'c131529b976e';
+const VERSAO = '51e252c53202', DETALHE = '511db5ad7aa2', MIUDOS = 'fd6835e0322c', NAVE = 'c70ba99e891b', PELE = 'f6680c7cb341', BEIRA = 'e26cf0d9fb16', MESAS = '0568961bf866', MATO = 'c131529b976e', PORTAS = '9545d84556f7';
 const comVersao = u => u === 'detalhe.bin' ? u + '?v=' + DETALHE : u === 'pecinhas.bin' ? u + '?v=' + MIUDOS : u === 'nave.bin' ? u + '?v=' + NAVE : u === 'pele.bin' || u === 'campo.webp' || u === 'quintal.webp' ? u + '?v=' + PELE : u === 'beira.bin' ? u + '?v=' + BEIRA : u === 'mesas.bin' ? u + '?v=' + MESAS : u.startsWith('mato') ? u + '?v=' + MATO : u;
 // logo depois de publicar, um arquivo pode levar alguns segundos para chegar a todo lugar, e a rede de casa também falha: tenta de novo por uns 25 segundos
 async function busca(u, k = 0) {
@@ -46,6 +46,9 @@ async function busca(u, k = 0) {
   catch (x) { if (k > 6) throw x; console.warn('de novo', u, String(x)); await new Promise(ok => setTimeout(ok, Math.min(5000, 700 * 1.6 ** k))); }
 }
 const desaperta = async b => { const u = URL.createObjectURL(b); try { return await abreApertado(u); } finally { URL.revokeObjectURL(u); } };
+// recorte das portas de um carro, que vai no mesmo pacote que ele: "DUAS", tamanho do carro, carro e recorte. Se não vier, o carro entra sem porta que abre
+const recorte = u => fetch(u + '?v=' + PORTAS).then(r => r.ok ? r.blob().then(desaperta) : null).catch(() => null);
+const comRecorte = async (b, r) => { const c = await r; return c ? new Blob([Uint32Array.of(0x53415544, b.size ?? b.byteLength), b, c]) : b; };
 const abre = b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 // foto aberta ocupa 4 bytes por ponto: três por vez, e a próxima só abre depois que uma destas subiu para a placa
 const espera = []; let abertas = 0; const vez = () => { while (abertas < (celular ? 1 : 3) && espera.length) { abertas++; espera.shift()(); } }, naVez = f => new Promise((ok, ruim) => { espera.push(() => f().then(ok, x => { solta(); ruim(x); })); vez(); }), solta = () => { abertas--; vez(); };
@@ -114,7 +117,7 @@ const lugares = new WeakMap(), env = {
   gl_varios: (p, n) => { if (pulando) return; const l = new Int32Array(e.memory.buffer, p >>> 0, n >>> 0), m = n >> 1, a = new Int32Array(m), c = new Int32Array(m); for (let i = 0; i < m; i++) { a[i] = l[i * 2]; c[i] = l[i * 2 + 1]; } if (juntos) juntos.multiDrawElementsWEBGL(gl.TRIANGLES, c, 0, gl.UNSIGNED_INT, a, 0, m); else for (let i = 0; i < m; i++) gl.drawElements(gl.TRIANGLES, c[i], gl.UNSIGNED_INT, a[i]); },
   gl_elementos: (n, off, c) => pulando || gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_INT, off, c), gl_elementos_curtos: (n, off, c) => pulando || gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, off, c), gl_ponto_do_alvo: () => { const u = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, u); return u[3]; }, gl_pontos: (m, n) => pulando || gl.drawArrays(m, 0, n),
   // o detalhe dos veículos chega com o jogo andando: abre aqui, fora do quadro e aos poucos, porque dentro do WebAssembly seria um tranco
-  pagina_pede: (id, p, n) => { const u = str(p, n); busca(u).then(b => u.endsWith('.perto.bin') ? desaperta(b) : b).then(b => entrega(id, b)).catch(falha(id)); },
+  pagina_pede: (id, p, n) => { const [u, porta] = str(p, n).split('+'), r = porta && recorte(porta); busca(u).then(b => u.endsWith('.perto.bin') ? desaperta(b) : b).then(b => r ? comRecorte(b, r) : b).then(b => entrega(id, b)).catch(falha(id)); },
   pagina_fotos: () => faltam,
   // os dois mapas do chão da cidade inteira têm 4096 de lado: no celular vão com metade
   pagina_pede_foto: (id, p, n, t, f) => { faltam++; foto(str(p, n)).then(encolhe(celular && (id === 540 || id === 541) ? 2 : 1)).then(sobe(id, t, f)).catch(falha(id)); },

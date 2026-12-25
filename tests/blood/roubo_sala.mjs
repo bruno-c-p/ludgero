@@ -1,13 +1,13 @@
 // Dois jogadores na mesma sala roubam o mesmo carro ocupado quase juntos. Só pode sobrar uma pessoa tirada dele, igual para os dois, e um motorista só.
 // Uso: com `npx wrangler dev --port 8799` rodando em servidor/, node tests/blood/roubo_sala.mjs [atrasos do segundo em ms; negativo: ele aperta antes]
 import { createRequire } from 'module';
-const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), ATRASOS = process.argv.slice(2).map(Number);
+const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), ATRASOS = process.argv.slice(2).map(Number), REDE = +(process.env.REDE || 0); // REDE: atraso sorteado de até tantos ms em cada mensagem, sem trocar a ordem
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let ruins = 0; const dorme = t => new Promise(r => setTimeout(r, t));
 for (const atraso of ATRASOS.length ? ATRASOS : [0, 40, -40, 200]) {
   const sala = 'roubo-' + (1000 + Math.random() * 9000 | 0), P = [];
   for (const n of ['Ana', 'Beto']) {
-    const p = await (await b.newContext({ viewport: { width: 1000, height: 640 } })).newPage(); P.push(p); p.on('pageerror', x => { ruins++; console.log('ERRO', n, String(x).slice(0, 300)); });
+    const p = await (await b.newContext({ viewport: { width: 1000, height: 640 } })).newPage(); P.push(p); if (REDE) await p.addInitScript(`{const W=WebSocket,s=W.prototype.send;let fim=0;W.prototype.send=function(d){if(d==='.')return s.call(this,d);const t=fim=Math.max(fim,performance.now()+Math.random()*${REDE});setTimeout(()=>{if(this.readyState===1)s.call(this,d)},t-performance.now())}}`); p.on('pageerror', x => { ruins++; console.log('ERRO', n, String(x).slice(0, 300)); });
     await p.goto('http://localhost:8799/blood/?teste&mudo&sala=' + sala); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 120000, polling: 300 });
     await p.evaluate(`(async()=>{for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}
       while(T.n(9)!==3){T.quadro(.05);await new Promise(r=>setTimeout(r,20))}window.V=(i,k)=>T.e.jogo_veiculo(T.jogo,i,k);window.G=(i,k)=>T.e.jogo_alguem(T.jogo,i,k);

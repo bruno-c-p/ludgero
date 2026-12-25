@@ -362,6 +362,8 @@ pub fn Jogo.bateu(mut j: Jogo, i: u64, v: f32) {
 pub fn transita(mut j: Jogo, dt: f32) -> f32 {
     let (x, _, z) = j.onde_esta()
     let n = j.carros.len()
+    // o carro em que alguém está entrando ou de que está saindo não é um carro largado: quem vem atrás espera
+    for i in 0..n { if j.carros[i].longe <= 1 { j.carros[i].entrando = j.embarque.tem && j.embarque.i == i } }
     let vs: Vec<Vulto> = Vec.with_capacity(n)
     for i in 0..n { vs.push(vulto_de(j.carros[i], j.mots[i].re > 0.0)) }
     let gente: Vec<f32> = []

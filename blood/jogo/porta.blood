@@ -255,6 +255,10 @@ priv fn Jogo.traca(mut j: Jogo, mut e: Embarque, c: u64) -> bool {
 /// Começa a ir até o veículo. Quem está no volante fica preso no banco até ser puxado; o carro para e já não é de mais ninguém.
 pub fn Jogo.vai_ate(mut j: Jogo, c: u64) {
     let v = j.carros[c]
+    if v.entrando && v.longe > 1 {
+        j.avisa("Já tem gente entrando nesse.")
+        return
+    }
     let moto = FROTA[v.tipo].moto
     let cheio = v.dono == .Transito || v.dono == .Morador || (v.dono == .Policia && (j.mots[c].dentro > 0 || v.longe > 0))
     let e = Embarque { tem: true, i: c }
@@ -278,9 +282,10 @@ pub fn Jogo.vai_ate(mut j: Jogo, c: u64) {
     }
     if cheio { e.saiu = j.expulsa(c, e.lado, true) } else { j.carros[c].dono = .Ninguem }
     // na sala o veículo já passa a ser meu: quem simulava tira o motorista do lado dele, e ninguém rouba duas vezes a mesma pessoa
-    e.tomei = cheio && j.sala.on
+    e.tomei = j.sala.on
     if e.tomei { j.assume(c, j.mots[c].vaga) }
     if v.pm && j.mots[c].vaga == 0 && c != j.meu { j.crime(40.0, 0, false) } else if v.dono == .Transito || v.dono == .Morador { j.crime(16.0, 0, false) }
+    j.carros[c].entrando = true
     j.carros[c].sirene = false
     j.carros[c].pe = 0.0
     j.carros[c].mao = true

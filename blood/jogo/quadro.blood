@@ -19,7 +19,7 @@ pub fn Jogo.manda(j: Jogo, p: Prog) needs { placa.Gl } {
 
 pub fn Jogo.tri(mut j: Jogo, n: u32, off: u32, copias: i32) needs { placa.Gl } {
     if n == 0 || copias == 0 { return }
-    placa.Gl.elementos(n.to_i32(), (off * 4).to_i32(), copias)
+    if off & CURTO != 0 { placa.Gl.elementos_curtos(n.to_i32(), ((off & 0x7FFFFFFF) * 2).to_i32(), copias) } else { placa.Gl.elementos(n.to_i32(), (off * 4).to_i32(), copias) }
     j.chamadas += 1
     j.tris += (n / 3).to_u64() * copias.to_u64()
 }

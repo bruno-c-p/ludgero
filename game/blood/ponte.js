@@ -2,10 +2,10 @@
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
 import { liga as ligaSom } from './som.js?v=61aa9e38d7d0';
 import { Ritmo } from '../js/ritmo.js';
-import { ligaMapa } from './mapa.js?v=438e17e939e7';
-import { ligaPainel } from './painel.js?v=0690439a58ff';
+import { ligaMapa } from './mapa.js?v=7b8537f2097d';
+import { ligaPainel } from './painel.js?v=b350da4ae9df';
 import { ligaComando, guarda } from './comando.js?v=c44ed88e782d';
-import { ligaSala } from './sala.js?v=38fb83e9ff06';
+import { ligaSala } from './sala.js?v=c2165bcda3d7';
 import { compressorDe } from './aperta.js?v=c8a25cd9d5a5';
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
 // 0 é o andamento da abertura e 9 o recado de quem mede; os outros são frases do painel (painel.js)
@@ -26,7 +26,7 @@ const u8 = (p, n) => new Uint8Array(e.memory.buffer, p >>> 0, n >>> 0), u32 = (p
 const fila = []; let tarefas = 0; // o que chega da rede espera o quadro terminar: o WebAssembly nunca é chamado no meio de uma chamada dele
 const entrega = (id, b) => fila.push(() => { const p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_chegou(jogo, id, p, b.length); e.blood_free(p, b.length); });
 // somas do jogo.wasm, do detalhe.bin, do pecinhas.bin, do nave.bin e do mato.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
-const VERSAO = 'eac9b7549010', DETALHE = '25c79237b429', MIUDOS = 'fd6835e0322c', NAVE = 'c70ba99e891b', PELE = '220ee680ee14', BEIRA = 'f2fe531dc9c8', MESAS = '0568961bf866', MATO = '411a510ed41b';
+const VERSAO = 'a0ad1711c9e7', DETALHE = '936e32ea8b74', MIUDOS = 'fd6835e0322c', NAVE = 'c70ba99e891b', PELE = '7d61169ab4f0', BEIRA = 'f2fe531dc9c8', MESAS = '0568961bf866', MATO = '411a510ed41b';
 const comVersao = u => u === 'detalhe.bin' ? u + '?v=' + DETALHE : u === 'pecinhas.bin' ? u + '?v=' + MIUDOS : u === 'nave.bin' ? u + '?v=' + NAVE : u === 'pele.bin' || u === 'campo.webp' || u === 'quintal.webp' ? u + '?v=' + PELE : u === 'beira.bin' ? u + '?v=' + BEIRA : u === 'mesas.bin' ? u + '?v=' + MESAS : u.startsWith('mato') ? u + '?v=' + MATO : u;
 // logo depois de publicar, um arquivo pode levar alguns segundos para chegar a todo lugar, e a rede de casa também falha: tenta de novo por uns 25 segundos
 async function busca(u, k = 0) {
@@ -105,7 +105,7 @@ tela.addEventListener('touchmove', v => { v.preventDefault(); for (const t of v.
 for (const n of ['touchend', 'touchcancel']) tela.addEventListener(n, v => { for (const t of v.changedTouches) { if (D[t.identifier]?.a) { fila.push(() => e.jogo_anda(jogo, 0, 0)); mostraSt(); } delete D[t.identifier]; } });
 for (const b of document.querySelectorAll('button[data-k]')) { b.addEventListener('pointerdown', v => { v.preventDefault(); tecla(b.dataset.k, 1); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => tecla(b.dataset.k, 0)); }
 // ---- mapa ----
-mapa = ligaMapa({ solta: comando.solta, marca: (x, z) => fila.push(() => e.jogo_destino(jogo, x ?? 0, z ?? 0, x === undefined ? 0 : 1)), onde: () => { const n = k => e.jogo_numero(jogo, k), amigos = []; if (n(31)) for (let i = 0; i < n(18); i++) if (e.jogo_alguem(jogo, i, 5) === 6) amigos.push([e.jogo_alguem(jogo, i, 0), e.jogo_alguem(jogo, i, 1), e.jogo_alguem(jogo, i, 9)]); const marcas = []; for (let i = 4; i < marcas_.length; i += 3) marcas.push(marcas_.slice(i, i + 3)); return { x: n(3), z: n(4), yaw: n(32), amigos, marcas }; } });
+mapa = ligaMapa({ nomes: i => sala?.nome(i) || 'amigo', solta: comando.solta, marca: (x, z) => fila.push(() => e.jogo_destino(jogo, x ?? 0, z ?? 0, x === undefined ? 0 : 1)), onde: () => { const n = k => e.jogo_numero(jogo, k), marcas = []; for (let i = 4; i < marcas_.length; i += 3) marcas.push(marcas_.slice(i, i + 3)); return { x: n(3), z: n(4), yaw: n(32), marcas }; } });
 // ---- sala ----
 const letras = new TextEncoder(), recado = s => fila.push(() => { const b = letras.encode(s), p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_recado(jogo, p, b.length); e.blood_free(p, b.length); });
 let chegou; const cidade = new Promise(r => chegou = r), abreSala = () => ligaSala({ guarda, recebe: recado, entra: av => fila.push(() => e.jogo_sala(jogo, 1, av, crypto.getRandomValues(new Uint32Array(1))[0])), sai: () => fila.push(() => e.jogo_sala(jogo, 0, 0, 0)), linha: ms => fila.push(() => e.jogo_linha(jogo, ms)), lugar: () => ({ x: e.jogo_numero(jogo, 3), z: e.jogo_numero(jogo, 4), hora: e.jogo_numero(jogo, 29), chuva: e.jogo_numero(jogo, 30) }), joga: comando.joga, estado: comando.estado, pronta: cidade, toast: painel.toast }).then(s => sala = s, x => console.warn('sem sala', x));

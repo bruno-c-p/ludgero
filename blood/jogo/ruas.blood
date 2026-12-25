@@ -189,10 +189,10 @@ pub fn bloco(mut f: Malha, m: Mundo, r: Ruas, d: [u8], j: Json, bi: u64, bj: u64
     let v0 = f.conta()
     let x0 = X0 + bi.to_f32() * 256.0
     let z0 = Z0 + bj.to_f32() * 256.0
-    for k in 0..r.postes.len() / 5 {
-        let x = r.postes[k * 5]
-        let z = r.postes[k * 5 + 2]
-        if x >= x0 && x < x0 + 256.0 && z >= z0 && z < z0 + 256.0 { poste(mut f, x, r.postes[k * 5 + 1], z, r.postes[k * 5 + 3], r.postes[k * 5 + 4]) }
+    for k in 0..r.postes.len() / 6 {
+        let x = r.postes[k * 6]
+        let z = r.postes[k * 6 + 2]
+        if x >= x0 && x < x0 + 256.0 && z >= z0 && z < z0 + 256.0 { poste(mut f, x, r.postes[k * 6 + 1], z, r.postes[k * 6 + 3], r.postes[k * 6 + 4], r.postes[k * 6 + 5]) }
     }
     let agua = f.i.len().to_u32()
     let caixa = Caixa.vazia()
@@ -206,7 +206,8 @@ pub fn tabuleiro(m: Mundo, r: Rua, t: f32) -> f32 {
     mistura(m.altura(r.p[0], r.p[1]), m.altura(r.p[n - 2], r.p[n - 1]), t) + 0.06 + std.f32.sin(t * 3.14159) * 0.5
 }
 
-priv fn cano(mut f: Malha, xa: f32, ya: f32, za: f32, xb: f32, yb: f32, zb: f32, ra: f32, rb: f32, t: Tinta) {
+/// Cano de `n` lados, com as medidas da textura de Geo.cyl em game/js/core.js.
+priv fn cano(mut f: Malha, xa: f32, ya: f32, za: f32, xb: f32, yb: f32, zb: f32, ra: f32, rb: f32, n: u32, t: Tinta) {
     // dois eixos que cruzam o cano
     let dx = xb - xa
     let dy = yb - ya
@@ -219,14 +220,15 @@ priv fn cano(mut f: Malha, xa: f32, ya: f32, za: f32, xb: f32, yb: f32, zb: f32,
     let vy = (dz * ux) / l
     let vz = (dx * uy - dy * ux) / l
     let v0 = f.conta()
-    for k in 0..=8u32 {
-        let (s, c) = std.f32.sin_cos(k.to_f32() * 0.785398)
+    let volta = 6.2831853f32 / n.to_f32()
+    for k in 0..=n {
+        let (s, c) = std.f32.sin_cos(k.to_f32() * volta)
         let nx = ux * c + vx * s
         let ny = uy * c + vy * s
         let nz = vz * s
-        let n = normal(nx, ny, nz)
-        f.ponto(xa + nx * ra, ya + ny * ra, za + nz * ra, n, t, k.to_f32() * ra * 0.785, 0.0)
-        f.ponto(xb + nx * rb, yb + ny * rb, zb + nz * rb, n, t, k.to_f32() * ra * 0.785, l)
+        let nn = normal(nx, ny, nz)
+        f.ponto(xa + nx * ra, ya + ny * ra, za + nz * ra, nn, t, k.to_f32() * ra * volta, 0.0)
+        f.ponto(xb + nx * rb, yb + ny * rb, zb + nz * rb, nn, t, k.to_f32() * ra * volta, l)
         if k > 0 {
             let a = v0 + k * 2
             f.tri(a - 2, a - 1, a)
@@ -256,12 +258,24 @@ priv fn viga(mut f: Malha, x: f32, y: f32, z: f32, c: f32, h: f32, l: f32, bx: f
 }
 
 /// Poste com as medidas de buildings.js: as travessas atravessam a rua, no rumo do braço.
-priv fn poste(mut f: Malha, x: f32, y: f32, z: f32, bx: f32, bz: f32) {
-    cano(mut f, x, y - 0.3, z, x, y + 9.0, z, 0.17, 0.11, Tinta { tipo: POSTE, cor: 0xC5CACE })
+priv fn poste(mut f: Malha, x: f32, y: f32, z: f32, bx: f32, bz: f32, sorte: f32) {
+    cano(mut f, x, y - 0.3, z, x, y + 9.0, z, 0.17, 0.11, 10, Tinta { tipo: POSTE, cor: 0x909DA3 })
+    // um em cada seis leva transformador, do lado de trás
+    if sorte < 0.16 {
+        let ferro = Tinta { tipo: 22, cor: 0xA2A09A }
+        let cx = x - bx * 0.45
+        let cz = z - bz * 0.45
+        cano(mut f, cx, y + 6.3, cz, cx, y + 7.4, cz, 0.3, 0.3, 10, ferro)
+        for k in 0..5u32 {
+            let (s, c) = std.f32.sin_cos(k.to_f32() * 0.6283185)
+            let (q, e) = std.f32.sin_cos((k + 1).to_f32() * 0.6283185)
+            for h in [6.3f32, 7.4] { f.face([cx + c * 0.3, y + h, cz + s * 0.3, cx + e * 0.3, y + h, cz + q * 0.3, cx - c * 0.3, y + h, cz - s * 0.3, cx - e * 0.3, y + h, cz - q * 0.3], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], ferro, cx, y + 6.85, cz) }
+        }
+    }
     let pau = Tinta { tipo: 13, cor: 0x46515D }
     viga(mut f, x, y + 8.6, z, 1.95, 0.115, 0.095, bx, bz, pau)
     viga(mut f, x, y + 7.9, z, 1.5, 0.10, 0.09, bx, bz, pau)
-    cano(mut f, x, y + 7.0, z, x + bx * 1.9, y + 7.7, z + bz * 1.9, 0.035, 0.03, Tinta { tipo: 22, cor: 0x928F8A })
+    cano(mut f, x, y + 7.0, z, x + bx * 1.9, y + 7.7, z + bz * 1.9, 0.035, 0.03, 6, Tinta { tipo: 22, cor: 0x928F8A })
     viga(mut f, x + bx * 2.1, y + 7.72, z + bz * 2.1, 0.55, 0.12, 0.26, bx, bz, Tinta { tipo: 22, cor: 0xD0CCC8 })
     let px = 0.0f32 - bz * 0.1
     let pz = bx * 0.1

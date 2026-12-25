@@ -1,6 +1,6 @@
 // O que aparece por cima da imagem: vida, estrelas, velocímetro, balas, recados e o quadro do drone. Os elementos, os números e os tempos são os de game/js/ui.js e
 // game/js/drone.js; aqui eles recebem o que o WebAssembly conta (a lista de painel() em blood/jogo/jogo.blood, na mesma ordem).
-import { selo, LETRA_FIXO } from './mapa.js?v=438e17e939e7';
+import { selo, marca_ } from './mapa.js?v=7b8537f2097d';
 
 const $ = i => document.getElementById(i), corta = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const guarda = new Map(), muda = (e, k, v, f) => { let m = guarda.get(e); if (!m) guarda.set(e, m = {}); if (m[k] !== v) { m[k] = v; f(v); } };
@@ -41,7 +41,7 @@ export function ligaPainel({ nomes }) {
   const mini = $('mini'), pincel = mini.getContext('2d'); let limpo = true;
   function marcas([x, z, yaw, k, ...l]) {
     if ($('hud').className !== 'on') return; const w = mini.width, h = mini.height, oy = h * .62, a = yaw + Math.PI, c = Math.cos(a), s = Math.sin(a); if (!limpo) { pincel.clearRect(0, 0, w, h); limpo = true; }
-    for (let i = 0; i < l.length; i += 3) { const X = (l[i] - x) * k, Z = (l[i + 1] - z) * k, u = X * c - Z * s + w / 2, q = X * s + Z * c + oy; if (u < 12 || q < 12 || u > w - 12 || q > h - 12) continue; selo(pincel, u, q, LETRA_FIXO[l[i + 2]], 6.9); limpo = false; }
+    for (let i = 0; i < l.length; i += 3) { const X = (l[i] - x) * k, Z = (l[i + 1] - z) * k, m = marca_(l[i + 2], nomes); if (voava && m.n === 'Drone') continue; let u = X * c - Z * s + w / 2, q = X * s + Z * c + oy; if (u < 12 || q < 12 || u > w - 12 || q > h - 12) { if (!m.fica) continue; const dx = u - w / 2, dy = q - oy, t = Math.min(dx ? (w / 2 - 14) / Math.abs(dx) : 9, dy ? (dy > 0 ? h - oy - 14 : oy - 14) / Math.abs(dy) : 9); u = w / 2 + dx * t; q = oy + dy * t; } selo(pincel, u, q, m, m.s * 1.15); limpo = false; }
   }
   return { recebe, marcas, toast, big, diz: (i, t) => ditos[i]?.(t), esconde() { $('hud').className = ''; }, mostra() { $('hud').className = 'on'; } };
 }

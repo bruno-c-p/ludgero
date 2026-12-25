@@ -144,15 +144,13 @@ pub fn Jogo.carta_na_tela(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.P
     placa.Gl.u4f(p.ut, x - X0 - j.carta.x[k].to_f32(), z - Z0 - j.carta.z[k].to_f32(), 250.0f32 / alto / j.carta.zoom, j.e.yaw)
     // para onde ele mesmo olha
     placa.Gl.u4f(p.ue, 0.0, 0.0, mira, 0.0)
-    // viatura, policial, amigo, drone e, com o drone no ar, o próprio jogador
+    // viatura, policial, destino e, com o drone no ar, o próprio jogador; o que tem letra é desenhado por game/blood/painel.js
     let l: Vec<f32> = []
     let sinal: f32 = if std.f32.sin(j.tempo * 10.0) > 0.0 { 2.0 } else { 3.0 }
     for v in j.carros { if v.sirene && l.len() < 48 && hip(v.x - x, v.z - z) < 400.0 { for q in [v.x - x, v.z - z, sinal, 7.0] { l.push(q) } } }
     for p in j.povo.l { if p.pm && (p.faz == .Policial || p.longe > 0) && l.len() < 48 { for q in [p.x - x, p.z - z, 1.0, 5.0] { l.push(q) } } }
-    // os amigos ficam na beirada quando estão longe, cada um com a cor do nome
-    for a in j.sala.am { for p in j.povo.l { if p.id == a.id && l.len() < 60 { for q in [p.x - x, p.z - z, 6.0f32 + ((a.i + 5) % 6).to_f32(), 7.0] { l.push(q) } } } }
     if j.tem_destino && l.len() < 60 { for q in [j.destino[0] - x, j.destino[1] - z, 12.0, 8.0] { l.push(q) } }
-    if voa { for q in [j.eu.x - x, j.eu.z - z, 5.0, 7.0] { l.push(q) } } else if j.drone.est == .Voltando { for q in [j.drone.x - x, j.drone.z - z, 4.0, 6.0] { l.push(q) } }
+    if voa { for q in [j.eu.x - x, j.eu.z - z, 5.0, 7.0] { l.push(q) } }
     placa.Gl.u4f(placa.Gl.uniforme(p.p, "uW"), w.to_f32(), h.to_f32(), if j.pol.estrelas == 0 { 0.0 } else if std.f32.sin(j.tempo * 9.0) < 0.0 { 2.0 } else { 1.0 }, (l.len() / 4).to_f32())
     if l.len() > 0 { placa.Gl.uv4(placa.Gl.uniforme(p.p, "uI"), l) }
     // o caminho até o ponto marcado, só a parte de perto

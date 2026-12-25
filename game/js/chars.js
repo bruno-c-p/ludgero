@@ -308,6 +308,8 @@ function pega(A, q, r, i, f, t) {
 const GARRA = {
   // volante: a primeira parte passa por trás do aro, a segunda volta por dentro. O mínimo é curto: fica atrás do aro, senão atravessa. O polegar fica do lado de quem dirige, ao longo do aro
   aro: [(k, l) => k < 4 ? [[.34 + k * .02, 1, l], [-1, k < 3 ? -.12 : -.06, l]] : [[.80, 1, l], [-.45, .8, l]], [.46, .55, .70], [.34, .26, 1]],
+  // punho: manopla de moto e de bicicleta. Os dedos descem pela frente e voltam por baixo, o polegar passa por baixo pelo lado de dentro
+  punho: [(k, l) => [[.42 + k * .02, 1, l], [-1, .10, l]], [.10, .62, .72], [.42, .60, .60]],
   // foto: o celular deitado entre as duas mãos, dedos por trás e polegar na frente da tela
   foto: [(k, l) => [[.45, 1, l], [-.35, 1, l]], [.45, .50, .55], [.12, 1, .10]],
   // lendo: o celular em pé deitado nos dedos, polegares por cima da tela
@@ -387,7 +389,10 @@ export class Human {
   montada(k, dt, novo) {
     const A = this.A, o = this.o, e = 1 / (this.look.s || 1), q = this.b, r = this.rb, X = new V3(), Y = new V3(), Z = new V3(); o.mt = k; this.codigo('moto', dt, novo); converte(this.a, A, q, r); for (let i = 0; i < 3; i++) r[i] = k.q[i] * e;
     for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, f = k.f[i], p = k.p[i], dh = A.L.h - A.L.hb, c = Math.cos(f), n = S(f), fora = i && k.s < 1 ? S(Math.PI * k.s) : 0; X.set(p.x * e, p.y * e + dh * c + A.L.t * n, p.z * e + dh * n - A.L.t * c); alcanca(A, q, r, M.pe[i], X, Y.set(s * (.22 + fora * .9 + (k.abre?.[i] || 0)), .25, 1), 0); }
-    for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, m = M['ombro' + (i ? 'R' : 'L')].slice(1, 4); X.copy(k.m[i]).multiplyScalar(e); junta(A, q, r, m[0], Z, Q0); Z.sub(X).normalize(); X.addScaledVector(Z, .075); X.y += .012; if (k.n) { X.z -= .03; X.x += s * .03; } alcanca(A, q, r, m, X, Y.set(s * (k.n ? .8 : .55), -1, -.25), 1); }
+    for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, m = M['ombro' + (i ? 'R' : 'L')].slice(1, 4); X.copy(k.m[i]).multiplyScalar(e);
+      if (!k.n && !(i && k.s < .75)) { // manopla: nós dos dedos para a frente e um pouco para baixo, palma por cima
+        const t = k.u[i], f = new V3(0, -.42, .91).addScaledVector(t, .42 * t.y - .91 * t.z).normalize(), b = new V3().crossVectors(f, t).multiplyScalar(s).normalize(); X.addScaledVector(f, -.073).addScaledVector(b, -.030); alcanca(A, q, r, m, X, Y.set(s * .75, -1, -.25), 1); pega(A, q, r, i, f, t); if (this.jog || this.dist < 12) this.fecha(i ? 'R' : 'L', f, t, b, GARRA.punho); continue; }
+      junta(A, q, r, m[0], Z, Q0); Z.sub(X).normalize(); X.addScaledVector(Z, .075); X.y += .012; if (k.n) { X.z -= .03; X.x += s * .03; } alcanca(A, q, r, m, X, Y.set(s * (k.n ? .8 : .55), -1, -.25), 1); }
   }
   apoia() { const X = new V3(), Y = new V3(); for (let i = 0; i < 2; i++) { const m = this.o.maos[i]; if (m[0] < .01) continue; const o = M['ombro' + (i ? 'R' : 'L')].slice(1, 4); junta(this.A, this.b, this.rb, o[2], X, Q0); X.lerp(Y.set(m[1], m[2], m[3]), m[0]); alcanca(this.A, this.b, this.rb, o, X, Y.set(i ? -1 : 1, .5, -.4), 1); } } // mão no chão ao cair e ao levantar
   tranco(vx, vz) { const W = this.peso, a = this.g.rotation.y, s = S(a), c = Math.cos(a); W.ux = clamp(W.ux + (vx * s + vz * c) * 1.1, -4, 4); W.uz = clamp(W.uz + (vx * c - vz * s) * 1.1, -4, 4); } // apanhou e ficou em pé: o corpo vai com o golpe

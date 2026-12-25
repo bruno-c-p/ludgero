@@ -442,7 +442,10 @@ priv fn Jogo.senta_carona(mut j: Jogo, i: u64, lugar: u64, mut k: Piloto, av: u6
     j.gente.posa_montado(av, 1.0, t, if moto { casco_moto(v, true) } else { lugar_no_carro(v) }, lin)
 }
 
-priv fn lugar_no_carro(v: Carrinho) -> [f32; 16] { lugar(0.0, v.bh, 0.0, 0.0, v.pitch + v.bp, v.roll + v.br) }
+priv fn lugar_no_carro(v: Carrinho) -> [f32; 16] {
+    let (h, p) = v.regulado()
+    lugar(0.0, v.bh + h, 0.0, 0.0, v.pitch + v.bp + p, v.roll + v.br)
+}
 
 /// Capacete: casca pintada (tipo 22) e viseira escura, em volta da cabeça.
 pub fn capacete() -> Malha {

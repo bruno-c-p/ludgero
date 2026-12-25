@@ -265,6 +265,12 @@ pub fn Sala.fio(s: Sala, nid: u64) -> u64 {
     NAO
 }
 
+/// O veículo mudou na oficina: na próxima mensagem os outros ficam sabendo, mesmo que ele esteja parado.
+pub fn Sala.conta_de_novo(mut s: Sala, nid: u64) {
+    let k = s.fio(nid)
+    if nid != 0 && k != NAO { s.fios[k].avisei = false }
+}
+
 priv fn Sala.fio_de(mut s: Sala, nid: u64) -> u64 {
     let k = s.fio(nid)
     if k != NAO { return k }
@@ -305,7 +311,7 @@ priv fn Jogo.apeia(mut j: Jogo, i: u64) {
     if j.carros[i].longe > 0 && j.carros[i].sala { j.mots[i].pil.tem = false }
 }
 
-/// Estado de um veículo vindo da sala. `o` é a lista de 21 itens.
+/// Estado de um veículo vindo da sala. `o` é a lista de 21 itens; o 22º é o dono, quando a sala diz, e depois vêm os dois números da oficina.
 priv fn Jogo.chega_carro(mut j: Jogo, m: Json, o: u64, dono: u32, ms: f64, forca: bool) {
     let nid = le_nid(m, m.item(o, 0))
     if nid == 0 { return }
@@ -342,6 +348,10 @@ priv fn Jogo.chega_carro(mut j: Jogo, m: Json, o: u64, dono: u32, ms: f64, forca
         c.dono = .Ninguem
         c.pm = c.pm || m.eh(m.item(o, 1), "pm")
     }
+    c.ka = m.inteiro(m.item(o, 22))
+    c.kb = m.inteiro(m.item(o, 23))
+    let cor = m.item(o, 2)
+    if m.tipo(cor) == .Numero { c.cor = m.num(cor).to_u32() }
     c.nid = nid
     c.sala = true
     let k = j.sala.fio_de(nid)
@@ -803,6 +813,8 @@ priv fn Jogo.chega_vivo(mut j: Jogo, m: Json, o: u64, dono: u32, ms: f64) {
     let c = j.carros[i]
     if tem_x {
         c.cor = m.num(m.em(x, "c")).to_u32()
+        c.ka = m.inteiro(m.em(x, "ka"))
+        c.kb = m.inteiro(m.em(x, "kb"))
         c.tipo = tipo
         c.pm = m.eh(m.item(o, 1), "pm")
         let d = m.num(m.em(x, "d")).to_u32()
@@ -966,7 +978,7 @@ priv fn Jogo.conta_rua(mut j: Jogo, mut o: Vec<u8>, t: f64, ms: f64, perto: f32)
         poe_lista(mut o, a[0..12], 2)
         escreve(mut o, ",$marcas,")
         poe_lista(mut o, a[12..15], 2)
-        if inteiro { escreve(mut o, ",{\"c\":${c.cor},\"g\":${j.mots[i].gente},\"d\":$dono${if dono > 2 { ",\"f\":1" } else { "" }}}") }
+        if inteiro { escreve(mut o, ",{\"c\":${c.cor},\"g\":${j.mots[i].gente},\"d\":$dono${if dono > 2 { ",\"f\":1" } else { "" }}${if c.ka | c.kb != 0 { ",\"ka\":${c.ka},\"kb\":${c.kb}" } else { "" }}}") }
         o.push(']')
         n += 1
         f.f = a
@@ -1478,6 +1490,7 @@ priv fn Jogo.envia(mut j: Jogo, t: f64, rua: bool, perto: f32) {
         poe_lista(mut o, a[0..12], 3)
         escreve(mut o, ",$marcas,")
         poe_lista(mut o, a[12..15], 2)
+        if c.ka | c.kb != 0 { escreve(mut o, ",0,${c.ka},${c.kb}") }
         o.push(']')
         n += 1
         f.f = a

@@ -90,6 +90,8 @@ Só vale o computador; o que é de celular ficou de fora.
 | Pombos | `pombos.js` | Igual |
 | Vacas nos pastos | `life.js`, `chars.js` | Igual, menos nas salas: cada um vê as suas |
 | Cone, lixeira, cesto e placa que voam na batida | `solto.js` | Igual |
+| Obstáculos redondos (postes, árvores, móveis) e troncos da mata | `world.js`, `veg.js`, `veh.js` | Igual: os 19.285 do jogo conferidos um a um, posição e grossura |
+| Fumaça e marca de pneu na derrapada | `fx.js`, `veh.js` | Igual |
 | Chuva que vem sozinha | `main.js` | Igual: mesmo sorteio |
 | Salas com amigos | `rede.js` | Igual, menos vacas e recados da sala |
 

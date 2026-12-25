@@ -400,7 +400,11 @@ pub fn Bosque.enraiza(mut b: Bosque, mut p: Paredes, x: f32, z: f32) {
             if b.especies[t].raio == 0.0 || !b.especies[t].arvore { continue }
             let minha = false
             for w in 0..postas.len() / 6 { if postas[w * 6] == l[q * 6] && postas[w * 6 + 2] == l[q * 6 + 2] { minha = true } }
-            if !minha { p.poe(b.tronco(l[q * 6], l[q * 6 + 1], l[q * 6 + 2], t, l[q * 6 + 4])) }
+            if minha { continue }
+            // na mata a grossura do tronco vem só do tamanho, seja qual for a árvore
+            let s = b.tronco(l[q * 6], l[q * 6 + 1], l[q * 6 + 2], t, l[q * 6 + 4])
+            s.r = 0.2f32 * l[q * 6 + 4]
+            p.poe(s)
         }
     }
 }

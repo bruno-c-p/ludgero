@@ -3,7 +3,7 @@
    O letreiro é o próprio semáforo: vermelho enquanto a cidade baixa, amarelo na pausa, verde quando dá para ir (menu.js põe data-luz no <html>). */
 @font-face{font-family:Archivo;src:url(./fonts/archivo.woff2) format("woff2");font-weight:400 900;font-stretch:75% 125%;font-display:block}
 @font-face{font-family:Oswald;src:url(./fonts/oswald.woff2) format("woff2");font-display:block}
-:root{--asfalto:#0d0f11;--cal:#f4eee1;--giz:rgba(244,238,225,.68);--fio:rgba(244,238,225,.16);--pare:#ef4a36;--atencao:#f6b93b;--siga:#35c46f;--px:clamp(22px,6vw,124px);--py:clamp(16px,8.5vh,96px)}
+:root{--asfalto:#0d0f11;--cal:#f4eee1;--giz:rgba(244,238,225,.68);--fio:rgba(244,238,225,.16);--pare:#ef4a36;--atencao:#f6b93b;--siga:#35c46f;--px:clamp(22px,6cqw,124px);--py:clamp(16px,8.5cqh,96px)}
 .molde{position:absolute;width:0;height:0;overflow:hidden}
 
 /* letreiro */
@@ -13,7 +13,7 @@
 [data-luz=pare] .logo .l1{filter:drop-shadow(0 0 90px var(--pare))}[data-luz=atencao] .logo .l2,#menu.pause .logo .l2{filter:drop-shadow(0 0 90px var(--atencao))}[data-luz=siga] .logo .l3{filter:drop-shadow(0 0 110px var(--siga))}
 
 /* palco: a cidade ocupa a tela toda. Enquanto ela baixa, quem aparece é a foto do mesmo lugar; pronta, a foto some e fica o jogo ao vivo (html.cidade, posto pelo main.js) */
-#loading,#menu{position:fixed;inset:0;display:none;overflow:hidden;font:400 clamp(12px,2vh,24px)/1.45 Archivo,"Helvetica Neue",Arial,sans-serif;color:var(--cal);-webkit-font-smoothing:antialiased}
+#loading,#menu{position:fixed;inset:0;display:none;overflow:hidden;font:400 clamp(12px,2cqh,24px)/1.45 Archivo,"Helvetica Neue",Arial,sans-serif;color:var(--cal);-webkit-font-smoothing:antialiased}
 #loading{display:grid;place-items:center;z-index:30;background:var(--asfalto)}#menu{z-index:20}#menu.on{display:block}#menu.sai{opacity:0;pointer-events:none;transition:opacity .38s}
 .fundo{position:absolute;inset:0;pointer-events:none;background:var(--asfalto)}
 .fundo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:68% 50%;transition:opacity 1.6s}
@@ -25,14 +25,14 @@
 #loading .fundo::after{background:radial-gradient(ellipse 80% 70% at 50% 46%,rgba(13,15,17,.62),rgba(13,15,17,.9))}
 
 /* coluna da esquerda: letreiro, estado e a lista */
-.mn{position:absolute;left:var(--px);top:var(--py);bottom:var(--py);width:min(39vw,84vh);display:flex;flex-direction:column;align-items:flex-start}
+.mn{position:absolute;left:var(--px);top:var(--py);bottom:var(--py);width:min(39cqw,84cqh);display:flex;flex-direction:column;align-items:flex-start}
 .mn .logo{width:100%}
 .estado{margin-top:1.6em;font-weight:600;font-size:.78em;font-stretch:112%;line-height:1.3;letter-spacing:.26em;text-transform:uppercase;color:var(--giz);white-space:nowrap}
 .so-pausa,.so-pronta{display:none}#menu:not(.carrega) #cid{display:none}#menu:not(.carrega) .so-pronta{display:inline}
 #menu.pause .so-menu{display:none}#menu.pause .so-pausa{display:inline}
 .trilho{width:100%;height:2px;margin-top:.9em;background:var(--fio);opacity:0;transition:opacity .8s}#menu.carrega .trilho{opacity:1}
 #cidb{display:block;height:100%;width:0;background:var(--cal);transition:width .3s}
-#menu nav{margin-top:auto;margin-bottom:clamp(8px,5.5vh,64px);display:flex;flex-direction:column;align-items:flex-start;gap:.1em}
+#menu nav{margin-top:auto;margin-bottom:clamp(8px,5.5cqh,64px);display:flex;flex-direction:column;align-items:flex-start;gap:.1em}
 #menu nav button{position:relative;display:block;background:none;border:0;margin:0;padding:.3em .8em .3em 0;cursor:pointer;font:700 1.5em/1.1 Archivo,"Helvetica Neue",Arial,sans-serif;font-stretch:112%;letter-spacing:.03em;text-transform:uppercase;color:var(--cal);opacity:.62;transition:opacity .15s,transform .2s cubic-bezier(.2,.8,.2,1)}
 #menu nav button[hidden]{display:none}
 #menu nav button::before{content:"";position:absolute;left:-1em;top:50%;width:.42em;height:.42em;margin-top:-.21em;border-radius:50%;background:var(--siga);box-shadow:0 0 .8em var(--siga);opacity:0;transform:scale(.2);transition:opacity .15s,transform .2s}
@@ -44,12 +44,12 @@
 #menu.pause nav #play{font-size:2.3em}#menu.pause nav #play::before{left:-.72em;width:.29em;height:.29em;margin-top:-.145em}#menu.pause nav #play:is(:focus,nav:not(:focus-within) :hover){transform:translateX(.72em)}
 
 /* rodapé e teclas */
-.pe{position:absolute;left:var(--px);right:var(--px);bottom:clamp(9px,3vh,36px);display:flex;justify-content:space-between;align-items:center;gap:1.4em;font-size:.72em;font-weight:500;letter-spacing:.05em;color:var(--giz);pointer-events:none}.pe>span:empty{visibility:hidden}.pe>span:last-child{margin-left:auto}
+.pe{position:absolute;left:var(--px);right:var(--px);bottom:clamp(9px,3cqh,36px);display:flex;justify-content:space-between;align-items:center;gap:1.4em;font-size:.72em;font-weight:500;letter-spacing:.05em;color:var(--giz);pointer-events:none}.pe>span:empty{visibility:hidden}.pe>span:last-child{margin-left:auto}
 .pe kbd,.tab kbd{display:inline-block;min-width:1.9em;padding:.08em .5em .1em;margin:0 .14em;text-align:center;font:600 .9em/1.45 Archivo,Arial,sans-serif;letter-spacing:.02em;color:var(--cal);background:rgba(244,238,225,.1);border:1px solid rgba(244,238,225,.3);border-bottom-width:2px;border-radius:.42em}
 .pe kbd:first-child{margin-left:0}
 
 /* abas: uma folha de vidro escuro à direita, por cima da cidade */
-.vaga{position:absolute;right:var(--px);top:var(--py);bottom:clamp(38px,8vh,96px);width:min(46vw,820px);display:flex;align-items:flex-start;pointer-events:none}
+.vaga{position:absolute;right:var(--px);top:var(--py);bottom:clamp(38px,8cqh,96px);width:min(46cqw,820px);display:flex;align-items:flex-start;pointer-events:none}
 .tab{display:none;flex-direction:column;width:100%;max-height:100%;pointer-events:auto;overflow:hidden;background:rgba(15,17,19,.72);-webkit-backdrop-filter:blur(26px) saturate(1.25);backdrop-filter:blur(26px) saturate(1.25);border:1px solid var(--fio);border-radius:.9em;box-shadow:0 1.6em 4.5em rgba(0,0,0,.42);animation:entra .24s cubic-bezier(.2,.8,.2,1)}
 .tab.on{display:flex}@keyframes entra{from{opacity:0;transform:translateX(1.6em)}}
 #menu.pause .tab{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(15,17,19,.8)}
@@ -82,22 +82,22 @@
 .row input[type=checkbox]:checked{background:var(--siga);border-color:var(--siga)}.row input[type=checkbox]:checked::after{transform:translateX(1.3em);background:#fff}
 
 /* carregamento */
-.ld{position:relative;width:min(56vw,112vh);display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:-5vh}
+.ld{position:relative;width:min(56cqw,112cqh);display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:-5cqh}
 .ld .logo{width:100%}
 #load{display:flex;align-items:flex-end;justify-content:center;margin-top:2.2em;min-height:2.9em;max-width:36em;font-weight:500;font-size:1.2em;line-height:1.4;text-wrap:balance}
 .andamento{display:flex;align-items:center;gap:1.2em;width:100%;margin-top:.9em}
 #bar{flex:1;height:3px;border-radius:2px;background:var(--fio);overflow:hidden}#barf{height:100%;width:0;background:var(--cal);transition:width .3s}
 #pct{min-width:3.1em;text-align:right;font-weight:700;font-stretch:112%;line-height:1;font-variant-numeric:tabular-nums}
 #bar[style*=none]{visibility:hidden}#bar[style*=none]+#pct{display:none}
-.dica{position:absolute;left:var(--px);right:var(--px);bottom:clamp(38px,11vh,124px);display:flex;justify-content:center;align-items:baseline;gap:1em;font-size:.95em;line-height:1.4;color:var(--giz)}
+.dica{position:absolute;left:var(--px);right:var(--px);bottom:clamp(38px,11cqh,124px);display:flex;justify-content:center;align-items:baseline;gap:1em;font-size:.95em;line-height:1.4;color:var(--giz)}
 .dica b{flex:none;font-weight:600;font-size:.78em;font-stretch:112%;letter-spacing:.22em;text-transform:uppercase;color:var(--atencao)}#tip{transition:opacity .3s}
 
 /* tela em pé ou quase quadrada: letreiro em cima, lista no meio, e a aba aberta toma o lugar da lista */
 @media (max-aspect-ratio:6/5){
-.fundo img{object-position:72% 50%}.fundo::after{background:linear-gradient(0deg,rgba(13,15,17,.9),rgba(13,15,17,.5) 45%,rgba(13,15,17,.72))}
-.mn{right:var(--px);width:auto;top:max(var(--py),7vh);bottom:max(var(--py),9vh);align-items:center}.mn .logo{width:min(100%,66vh)}
-#menu nav{align-items:center;margin-top:auto;margin-bottom:auto}#menu nav button{padding-left:.8em}#menu nav #play{padding-left:.5em}#menu nav button::before{left:-.2em}#menu nav #play::before{left:0}#menu nav button:is(:focus,.ab,nav:not(:focus-within) :hover),#menu nav #play:is(:focus,nav:not(:focus-within) :hover){transform:none}
-.vaga{left:4vw;right:4vw;width:auto;top:3vh;bottom:3vh;align-items:center}#menu:has(.tab.on) .mn{visibility:hidden}
-.ld{width:84vw}.dica{flex-direction:column;align-items:center;gap:.3em;text-align:center}.pe>.so-tecla{display:none}
+:where(html:not(.deitado)) .fundo img{object-position:72% 50%}:where(html:not(.deitado)) .fundo::after{background:linear-gradient(0deg,rgba(13,15,17,.9),rgba(13,15,17,.5) 45%,rgba(13,15,17,.72))}
+:where(html:not(.deitado)) .mn{right:var(--px);width:auto;top:max(var(--py),7cqh);bottom:max(var(--py),9cqh);align-items:center}:where(html:not(.deitado)) .mn .logo{width:min(100%,66cqh)}
+:where(html:not(.deitado)) #menu nav{align-items:center;margin-top:auto;margin-bottom:auto}:where(html:not(.deitado)) #menu nav button{padding-left:.8em}:where(html:not(.deitado)) #menu nav #play{padding-left:.5em}:where(html:not(.deitado)) #menu nav button::before{left:-.2em}:where(html:not(.deitado)) #menu nav #play::before{left:0}:where(html:not(.deitado)) #menu nav button:is(:focus,:where(html:not(.deitado)) .ab,:where(html:not(.deitado)) nav:not(:focus-within) :hover),:where(html:not(.deitado)) #menu nav #play:is(:focus,:where(html:not(.deitado)) nav:not(:focus-within) :hover){transform:none}
+:where(html:not(.deitado)) .vaga{left:4cqw;right:4cqw;width:auto;top:3cqh;bottom:3cqh;align-items:center}:where(html:not(.deitado)) #menu:has(.tab.on) .mn{visibility:hidden}
+:where(html:not(.deitado)) .ld{width:84cqw}:where(html:not(.deitado)) .dica{flex-direction:column;align-items:center;gap:.3em;text-align:center}:where(html:not(.deitado)) .pe>.so-tecla{display:none}
 }
 @media (prefers-reduced-motion:reduce){.tab{animation:none}#menu nav button,#menu nav button::before,.fundo img{transition:none}}

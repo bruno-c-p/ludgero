@@ -1,0 +1,728 @@
+/// Carro e gente andando. As contas do carro são as de game/js/fisica.js e veh.js, com a ficha de cada veículo: pneu que
+/// cresce até uns 9 graus de escorregamento e depois solta, peso que muda de eixo, molas e pancada.
+namespace jogo
+
+pub const G: f32 = 9.8
+const ATRITO: [f32; 9] = [0.56, 1.0, 0.88, 0.62, 0.95, 0.9, 0.3, 1.0, 0.9]
+const TREME: [f32; 9] = [0.9, 0.0, 0.3, 1.0, 0.06, 0.0, 0.3, 0.0, 0.12]
+pub const MARCHA: [f32; 5] = [1.22, 1.12, 1.0, 0.88, 0.8]
+
+@derive(Copy, Eq)
+pub enum Dono { Ninguem, Jogador, Transito, Policia, Morador, Amigo }
+
+@derive(Copy)
+pub struct Carrinho {
+    pub x: f32 = 0.0, pub y: f32 = 0.0, pub z: f32 = 0.0, pub yaw: f32 = 0.0
+    pub vx: f32 = 0.0, pub vy: f32 = 0.0, pub vz: f32 = 0.0, pub yr: f32 = 0.0
+    pub pitch: f32 = 0.0, pub roll: f32 = 0.0, pub volante: f32 = 0.0
+    pub pe: f32 = 0.0, pub mao: bool = false
+    pub vf: f32 = 0.0, pub vl: f32 = 0.0, pub ar: f32 = 0.0
+    pub eixo: f32 = 0.0, pub af: f32 = 0.0, pub al: f32 = 0.0, pub marcha: u32 = 0, pub corte: f32 = 0.0
+    pub q: [f32; 4] = [-9999.0f32, 0.0, 0.0, 0.0], pub gv: f32 = 0.0, pub pav: f32 = 0.0
+    pub bp: f32 = 0.0, pub bpv: f32 = 0.0, pub br: f32 = 0.0, pub brv: f32 = 0.0, pub bh: f32 = 0.0, pub bhv: f32 = 0.0
+    pub roda: f32 = 0.0, pub derrapa: f32 = 0.0, pub cor: u32 = 0, pub sorte: u32 = 1
+    /// sorteio que não muda: placa, idade e desenho da sujeira; 0 é ainda não sorteado
+    pub chapa: u32 = 0
+    /// qual veículo (linha de FROTA) e quem dirige: ninguém, o jogador ou o trânsito
+    pub tipo: u64 = FUSCA, pub dono: Dono = .Ninguem, pub pisa: f32 = 0.0, pub sopro: f32 = 0.0, pub num: u32 = 0, pub bateu: f32 = -1.0
+    /// onde acabou a última marca de cada pneu de trás; y muito baixo é nenhuma
+    pub marca: [[f32; 3]; 2] = [[0.0f32, -9999.0, 0.0], [0.0f32, -9999.0, 0.0]]
+    /// aparece com o detalhe de perto neste quadro, e se aparecia no quadro passado (só dos parados)
+    pub fino: bool = false, pub quase: bool = false, pub solto: bool = false
+    /// viatura, e com a sirene ligada
+    pub pm: bool = false, pub sirene: bool = false
+    /// na sala: número do veículo, quem o simula mais um (0 sou eu) e se todos precisam saber dele
+    pub nid: u64 = 0, pub longe: u32 = 0, pub sala: bool = false
+    // duas rodas: quanto deita e com que pressa, tombada para que lado, frente levantada, quem pilota quer empinar, motor da bicicleta pego, pé de vela
+    pub inc: f32 = 0.0, pub incv: f32 = 0.0, pub tomb: f32 = 0.0, pub emp: f32 = 0.0, pub empv: f32 = 0.0, pub grau: bool = false, pub empd: f32 = 0.0, pub pousou: f32 = 0.0, pub solta_: f32 = 0.0, pub pegou: bool = false, pub ped: f32 = 0.0
+    /// a curva que o jogador pede (-1 a 1) e a que o trânsito pede (ângulo de roda), o descanso parada (menos de -1: ainda não medido) e o tempo do guidão bambo
+    /// estrago, de 0 (inteiro) a 1 (o motor morreu); segundos até explodir; caiu na água; segundos sem acelerar depois da pancada
+    pub dano: f32 = 0.0, pub fogo: f32 = 0.0, pub fundo: bool = false, pub tonto: f32 = 0.0
+    pub guia: f32 = 0.0, pub pede: f32 = 0.0, pub encosto: f32 = -9.0, pub bambo: f32 = 0.0
+}
+
+@inline
+pub fn sinal(x: f32) -> f32 { if x > 0.0 { 1.0 } else if x < 0.0 { -1.0 } else { 0.0 } }
+
+priv fn pneu(a: f32) -> f32 { std.f32.sin(1.5 * std.f32.atan2(11.0 * a, 1.0)) }
+
+/// Soma estrago; carro mais duro sente menos.
+pub fn Carrinho.sofre(mut c: Carrinho, d: f32) { c.dano = limita(c.dano + d / FROTA[c.tipo].resiste, 0.0, 1.0) }
+
+pub fn Carrinho.morreu(c: Carrinho) -> bool { c.dano >= 1.0 }
+
+/// Pancada de `v` m/s: estraga e deixa um instante sem acelerar.
+pub fn Carrinho.pancada(mut c: Carrinho, v: f32) {
+    if v <= 2.5 { return }
+    c.sofre(std.f32.max(0.0, v - 3.0) * 0.011)
+    c.tonto = std.f32.max(c.tonto, limita(v * 0.045, 0.0, 0.5) * (if c.dono == .Jogador { 0.4f32 } else { 1.0f32 }))
+}
+
+pub fn Carrinho.rapidez(c: Carrinho) -> f32 { hip(c.vx, c.vz) }
+
+pub fn vira_ate(wb: f32, vf: f32, mu: f32) -> f32 { std.f32.min(0.62, std.f32.atan2(wb * G * mu / std.f32.max(4.0, vf * vf), 1.0) + 0.15) }
+
+/// Volante do jogador: `mx` de -1 (esquerda) a 1.
+pub fn Carrinho.vira(mut c: Carrinho, mx: f32, dt: f32) {
+    let fi = FROTA[c.tipo]
+    if fi.moto {
+        c.pede_curva(mx, dt)
+        return
+    }
+    let v = modulo(c.vf)
+    let t = 0.0f32 - mx * vira_ate(fi.wb, v, 1.0)
+    let r = dt * (if mx != 0.0 { mistura(3.4, 1.9, limita(v / 30.0, 0.0, 1.0)) } else { 4.5f32 }) * fi.volante * (if c.volante * t < 0.0 { 1.7f32 } else { 1.0f32 })
+    c.volante += limita(t - c.volante, 0.0f32 - r, r)
+}
+
+/// Giro do motor na marcha `m`: 0 parado, 1 no corte.
+/// Rotação do motor, de 0 a 1.
+pub fn Carrinho.gira_motor(c: Carrinho) -> f32 {
+    let fi = FROTA[c.tipo]
+    if fi.nm == 0 { return limita(modulo(c.vf) / fi.v, 0.0, 1.0) }
+    std.f32.max(giro(fi, modulo(c.vf), std.num.min(c.marcha.to_u64(), fi.nm - 1)), if c.pe > 0.0 { 0.2f32 } else { 0.1f32 })
+}
+
+pub fn giro(fi: Ficha, f: f32, m: u64) -> f32 { std.f32.max(0.0, f) * fi.marchas[m] / (fi.v * fi.folga * fi.marchas[fi.nm - 1]) }
+
+/// Escolhe a marcha: pé leve troca cedo, pé no fundo leva até perto do corte.
+priv fn Carrinho.cambio(mut c: Carrinho, fi: Ficha, f: f32, th: f32, dt: f32) {
+    c.pisa = chega(c.pisa, std.f32.max(0.0, th), 1.6, dt)
+    let t = 0.5f32 + 0.46 * c.pisa
+    let m = std.num.min(c.marcha.to_u64(), fi.nm - 1)
+    if c.corte <= 0.0 {
+        if m < fi.nm - 1 && giro(fi, f, m) > t {
+            m += 1
+            if th > 0.0 { c.corte = fi.cambio }
+        } else if m > 0 && giro(fi, f, m - 1) < t * 0.8 { m -= 1 }
+    }
+    c.marcha = m.to_u32()
+}
+
+/// Força do motor no chão, em m/s².
+priv fn Carrinho.motor(mut c: Carrinho, fi: Ficha, f: f32, th: f32, vm: f32) -> f32 {
+    let k = std.f32.max(0.0, f / vm)
+    let ar = std.f32.max(0.0, 1.0f32 - k * k * 0.92 - 0.08 * k)
+    if fi.nm > 0 {
+        let m = c.marcha.to_u64()
+        let e = limita(std.f32.max(giro(fi, f, m), if m > 0 { 0.0f32 } else { 0.22f32 }), 0.0, 1.0) * 4.0
+        let i = std.num.min(e.to_u64(), 3)
+        let q = mistura(fi.torque[i], fi.torque[i + 1], e - i.to_f32())
+        return fi.acc * 1.22 * std.f32.sqrt(fi.marchas[m] / fi.marchas[0]) * q * th * ar * (1.0f32 - fi.ganho * (1.0f32 - c.sopro))
+    }
+    let q = std.f32.max(0.0, f) / fi.v * 4.2
+    let m = std.num.min(q.to_u32(), 4)
+    // só reduz com folga, senão fica trocando sem parar na ladeira
+    if m < c.marcha && q > c.marcha.to_f32() - 0.22 { m = c.marcha }
+    if m > c.marcha { c.corte = fi.cambio }
+    c.marcha = m
+    fi.acc * MARCHA[m.to_u64()] * th * ar
+}
+
+/// Um passo das forças. `mu` e `mut_`: aderência na frente e atrás; `dh`, `dl`: inclinação do chão.
+priv fn Carrinho.rodar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, mut_: f32, fora: bool, dh: f32, dl: f32) {
+    let a = fi.a
+    let b = fi.wb - fi.a
+    let k2 = fi.k2
+    let eu = c.dono == .Jogador
+    let mao = c.mao || c.dono == .Ninguem
+    let (s, co) = std.f32.sin_cos(c.yaw)
+    let f = c.vx * s + c.vz * co
+    let l = c.vx * co - c.vz * s
+    let w = c.yr
+    let f0 = f
+    let l0 = l
+    let th = if c.morreu() || c.tonto > 0.0 { 0.0f32 } else { c.pe }
+    let vm = fi.v * (if fora { fi.terra } else { 1.0f32 }) * (1.0f32 - c.dano * 0.25)
+    let desvio = if modulo(f) > 2.0 && f > 0.0 { std.f32.atan2(l, f) } else { 0.0f32 }
+    // de lado, a roda da frente procura o rumo sozinha
+    let aj = if eu { limita(modulo(desvio) * 4.0 - 0.25, 0.0, 1.0) } else { 0.0f32 }
+    let lim = std.f32.min(0.7, vira_ate(fi.wb, f, mu) + modulo(desvio) * 0.9)
+    let (sn, cs) = std.f32.sin_cos(limita(c.volante + desvio * 0.62 * aj, 0.0f32 - lim, lim))
+    if fi.nm > 0 { c.cambio(fi, f, th, dt) }
+    if fi.ganho > 0.0 { c.sopro = chega(c.sopro, if th > 0.0 && fi.nm > 0 && giro(fi, f, c.marcha.to_u64()) > 0.22 { th } else { 0.0f32 }, if th > 0.0 { 2.3f32 / fi.atraso } else { 5.0f32 }, dt) }
+    let tr = limita(c.eixo * fi.cg / fi.wb, -2.6, 2.2)
+    let nf = G * b / fi.wb - tr
+    let nt = G * a / fi.wb + tr
+    let ff: f32 = 0.0
+    let ft: f32 = 0.0
+    let frente = th > 0.0 && f > -0.5
+    let re = th < 0.0 && f < 0.6
+    if frente {
+        ft = c.motor(fi, f, th, vm) * (1.0f32 + fi.morro * limita(dh * 4.0, 0.0, 1.0)) * (if fora { std.f32.min(1.0, 0.8 * fi.piso * fi.piso) } else { 1.0f32 }) * (if c.corte > 0.0 { 0.1f32 } else { 1.0f32 })
+    } else if re {
+        ft = fi.acc * 1.1 * std.f32.max(0.0, 1.0f32 + f / 9.0) * th
+        c.marcha = 0
+    } else if th != 0.0 {
+        let q = modulo(th)
+        let d = 0.0f32 - sinal(f)
+        ff = d * q * mu * nf * 0.98 * std.f32.min(1.0, fi.freio)
+        ft = d * q * mut_ * nt * std.f32.min(0.97, 0.8 * fi.freio)
+        let t = ff + ft
+        let u = limita(t, 0.0f32 - modulo(f) / dt, modulo(f) / dt)
+        if t != 0.0 {
+            ff *= u / t
+            ft *= u / t
+        }
+    } else {
+        ft = 0.0f32 - sinal(f) * std.f32.min(modulo(f) / dt, 0.55f32 + modulo(f) * 0.035 + (if fora { 1.4f32 } else { 0.0f32 }))
+    }
+    c.corte = std.f32.max(0.0, c.corte - dt)
+    // tração na frente ou nas quatro
+    if fi.puxa > 0.0 && (frente || re) {
+        ff = ft * fi.puxa
+        ft -= ff
+    }
+    let mf = mu * fi.frente * nf
+    let mt = mut_ * fi.tras * (1.0f32 - fi.alta * limita((f - 22.0) / 16.0, 0.0, 1.0)) * nt
+    ff = limita(ff, 0.0f32 - mf, mf)
+    if !mao { ft = limita(ft, 0.0f32 - mt, mt) }
+    // roda da frente
+    let ul = f * cs + (l + a * w) * sn
+    let ua = 0.0f32 - f * sn + (l + a * w) * cs
+    let kill = modulo(ua) / dt / (1.0f32 + a * a / k2)
+    let gasta = ff / mf
+    let q = limita(0.0f32 - pneu(std.f32.atan2(ua, modulo(ul) + 0.4)) * mf * std.f32.sqrt(std.f32.max(0.12, 1.0f32 - gasta * gasta * 0.85)), 0.0f32 - kill, kill)
+    let fl = q * cs + ff * sn
+    f += (ff * cs - q * sn) * dt
+    l += fl * dt
+    w += fl * a / k2 * dt
+    // roda de trás: travada pelo freio de mão, escorrega para onde o carro já ia
+    let ut = l - b * w
+    let kt = modulo(ut) / dt / (1.0f32 + b * b / k2)
+    let x = ft
+    let y: f32 = 0.0
+    if mao {
+        let v = hip(f, ut) + 0.0001
+        let reto = 1.0f32 - limita(modulo(desvio) * 5.0 + modulo(c.volante) * 4.0, 0.0, 1.0)
+        let g = mt * (if eu { 0.68f32 + 0.4 * reto } else { 0.72f32 })
+        let kf = modulo(f) / dt
+        x = limita(0.0f32 - f / v * g * (if eu { 0.8f32 + 0.2 * reto } else { 1.0f32 }), 0.0f32 - kf, kf)
+        y = limita(0.0f32 - ut / v * g * 1.05, 0.0f32 - kt, kt)
+        if th > 0.0 && eu { x += ft * 0.5 }
+    } else {
+        let g = x / mt
+        y = 0.0f32 - pneu(std.f32.atan2(ut, modulo(f) + 0.4)) * mt * std.f32.sqrt(std.f32.max(0.2, 1.0f32 - g * g * 0.7))
+        if eu && th > 0.0 && modulo(desvio) > 0.16 { y *= fi.solta }
+        y = limita(y, 0.0f32 - kt, kt)
+    }
+    f += x * dt
+    l += y * dt
+    w -= y * b / k2 * dt
+    f -= dh * G * dt
+    l -= dl * G * dt
+    if fora { f -= f * 0.13 / fi.piso * dt }
+    if eu && f > 0.0 && modulo(desvio) > 0.75 && !c.mao { w += (desvio - sinal(desvio) * 0.75) * 7.0 * dt }
+    w -= w * 0.9 * dt
+    if (mao || (th == 0.0 && modulo(dh) < 0.035)) && hip(f, l) < 0.35 && modulo(w) < 0.3 {
+        f = 0.0
+        l = 0.0
+        w = 0.0
+    }
+    c.af = (f - f0) / dt + dh * G
+    c.al = (l - l0) / dt + dl * G
+    c.eixo = chega(c.eixo, limita(c.af, -11.0, 9.0), 14.0, dt)
+    c.vf = f
+    c.vl = l
+    c.yr = w
+    c.vx = s * f + co * l
+    c.vz = co * f - s * l
+    let escorre = modulo(l - b * w)
+    c.derrapa = if escorre > 1.5 { limita((escorre - 1.2) / 4.5, 0.0, 1.0) } else { 0.0f32 }
+    // roda travada também risca o chão
+    if mao && hip(f, l) > 3.0 { c.derrapa = std.f32.max(c.derrapa, 0.55) }
+    if th < -0.8 && f > 8.0 { c.derrapa = std.f32.max(c.derrapa, 0.4) }
+}
+
+/// Chão embaixo de cada roda. O pneu engole a quina do meio-fio: a altura sobe no ritmo em que a roda anda.
+priv fn Carrinho.apoio(mut c: Carrinho, fi: Ficha, m: Mundo, w: Paredes, perto: [u32], dt: f32) -> (f32, f32, f32) {
+    let (s, co) = std.f32.sin_cos(c.yaw)
+    let novo = c.q[0] < -9000.0
+    let k = 1.0f32 - std.f32.exp(0.0f32 - dt * limita(modulo(c.vf) / 0.16, 14.0, 75.0))
+    let lado = if fi.moto { 0.0f32 } else { fi.hx * 0.85 }
+    for i in 0..4u64 {
+        let o: f32 = if i % 2 == 0 { lado } else { 0.0f32 - lado }
+        let e: f32 = if i < 2 { fi.zf } else { fi.zf - fi.wb }
+        let x = c.x + co * o + s * e
+        let z = c.z - s * o + co * e
+        let g = m.pisa(x, z, c.y + 0.7)
+        // degrau e laje baixa também seguram a roda
+        for id in perto {
+            let l = w.l[id.to_u64()]
+            if l.r == 0.0 && l.topo > g && l.topo < c.y + 0.3 && l.empurra(x, z, 0.02).2 > 0.0 { g = l.topo }
+        }
+        c.q[i] = if novo { g } else { c.q[i] + limita(g - c.q[i], -1.2, 1.2) * k }
+    }
+    let q = c.q
+    ((q[0] + q[1] + q[2] + q[3]) / 4.0, std.f32.atan2((q[0] + q[1] - q[2] - q[3]) / 2.0, fi.wb), std.f32.atan2((q[0] + q[2] - q[1] - q[3]) / 2.0, 2.0f32 * lado + 0.0001))
+}
+
+pub fn Carrinho.assenta(mut c: Carrinho, m: Mundo, w: Paredes) {
+    // em cima da ponte, se houver uma
+    c.y = m.pisa(c.x, c.z, 9000.0)
+    c.q[0] = -9999.0
+    let (h, p, r) = c.apoio(FROTA[c.tipo], m, w, [], 0.0)
+    c.y = h
+    c.pitch = p
+    c.roll = r
+}
+
+/// Anda `dt`, em passos de menos de um centésimo perto do jogador e de dois longe dele. Devolve a pancada mais forte, em m/s.
+pub fn Carrinho.anda(mut c: Carrinho, m: Mundo, p: Paredes, dt: f32, longe: bool, mut perto: Vec<u32>) -> f32 {
+    let fi = FROTA[c.tipo]
+    if c.pm {
+        // motor e pneus de serviço
+        fi.v = 42.0
+        fi.acc = 4.4
+        fi.grip = 1.05
+        fi.massa = 900.0
+    }
+    p.perto(c.x, c.z, hip(fi.hx, fi.hz) + 0.5 + c.rapidez() * dt, mut perto)
+    let n = limita(std.f32.ceil(dt / (if longe { 0.02f32 } else { 0.0095f32 })), 1.0, 8.0)
+    let h = dt / n
+    c.tonto = std.f32.max(0.0, c.tonto - dt)
+    let forte: f32 = 0.0
+    for _ in 0..n.to_u64() { forte = std.f32.max(forte, c.passo(fi, m, p, h, perto)) }
+    forte
+}
+
+/// Largado e parado: não precisa de conta nenhuma.
+pub fn Carrinho.dorme(c: Carrinho) -> bool { c.dono == .Ninguem && c.rapidez() < 0.03 && (c.tomb == 0.0 && (!FROTA[c.tipo].moto || (modulo(c.roll) < 0.1 && c.assentou())) || modulo(c.roll) > 1.3) && modulo(c.yr) < 0.03 && modulo(c.bpv) + modulo(c.bhv) + modulo(c.brv) < 0.02 && c.ar < 0.01 }
+
+priv fn Carrinho.passo(mut c: Carrinho, fi: Ficha, m: Mundo, p: Paredes, dt: f32, perto: [u32]) -> f32 {
+    let (s, co) = std.f32.sin_cos(c.yaw)
+    let piso = m.piso_de(c.x, c.z, c.y)
+    let fora = piso == 0 || piso == 6
+    let no_chao = c.ar < 0.1
+    c.af = 0.0
+    c.al = 0.0
+    if no_chao {
+        let sa = m.piso_de(c.x + s * fi.zf, c.z + co * fi.zf, c.y)
+        let st = m.piso_de(c.x + s * (fi.zf - fi.wb), c.z + co * (fi.zf - fi.wb), c.y)
+        let ma = ATRITO[sa] * (if TREME[sa] > 0.0 { fi.piso } else { 1.0f32 }) * fi.grip * 1.12
+        let mt = ATRITO[st] * (if TREME[st] > 0.0 { fi.piso } else { 1.0f32 }) * fi.grip * 1.12 * 1.03
+        if c.tomb != 0.0 { c.arrasta(dt, ma) } else if fi.moto {
+            c.pilotar(fi, dt, ma, fora, std.f32.sin(c.pitch))
+            c.empina(fi, dt, ma, std.f32.sin(c.pitch))
+        } else { c.rodar(fi, dt, ma, mt, fora, std.f32.sin(c.pitch), std.f32.sin(c.roll)) }
+    } else {
+        c.yr *= 1.0f32 - dt * 0.25
+        c.vf = c.vx * s + c.vz * co
+        c.vl = c.vx * co - c.vz * s
+    }
+    if piso == 6 && m.agua(c.x, c.z) > c.y + 0.6 {
+        c.vx *= 1.0f32 - 2.2 * dt
+        c.vz *= 1.0f32 - 2.2 * dt
+        if m.agua(c.x, c.z) > c.y + 1.1 {
+            c.fundo = true
+            c.dano = 1.0
+        }
+    }
+    if fi.moto && (!no_chao || c.tomb != 0.0) {
+        c.larga_grau(dt)
+        if c.tomb == 0.0 { c.apruma(dt) }
+    }
+    if fi.moto { c.encosta(dt) }
+    c.yaw += c.yr * dt
+    c.x = limita(c.x + c.vx * dt, X0 + 40.0, X0 + 8150.0)
+    c.z = limita(c.z + c.vz * dt, Z0 + 40.0, Z0 + 8150.0)
+    let forte: f32 = 0.0
+    for id in perto {
+        let o = p.l[id.to_u64()]
+        if o.topo < c.y + 0.3 || o.base > c.y + fi.h { continue }
+        let v = c.bate(fi, o)
+        c.pancada(v)
+        forte = std.f32.max(forte, v)
+    }
+    c.altura(fi, m, p, perto, dt)
+    c.mola(fi, dt, piso, no_chao)
+    if fi.moto && forte > (if fi.pedala { 4.2f32 } else { 5.5f32 }) { c.cai() }
+    if fi.pedala { c.pedala(dt) }
+    if !c.mao { c.roda += c.vf * dt / fi.r }
+    forte
+}
+
+/// Um encontrão: para onde sair, quanto e onde encostou. `fundo` zero: não encostou.
+@derive(Copy)
+struct Toque { nx: f32 = 0.0, nz: f32 = 0.0, fundo: f32 = 0.0, x: f32 = 0.0, z: f32 = 0.0 }
+
+pub fn Carrinho.toque(c: Carrinho, fi: Ficha, o: Solido) -> Toque {
+    let (s, co) = std.f32.sin_cos(c.yaw)
+    let nx: f32 = 0.0
+    let nz: f32 = 0.0
+    let p: f32 = 0.0
+    let px: f32 = 0.0
+    let pz: f32 = 0.0
+    if o.r > 0.0 {
+        let x = o.x - c.x
+        let z = o.z - c.z
+        let u = x * s + z * co
+        let l = x * co - z * s
+        let cu = limita(u, 0.0f32 - fi.hz, fi.hz)
+        let cl = limita(l, 0.0f32 - fi.hx, fi.hx)
+        let d = hip(u - cu, l - cl)
+        if d > o.r || d < 0.0001 { return Toque {} }
+        let nu = (cu - u) / d
+        let nl = (cl - l) / d
+        nx = s * nu + co * nl
+        nz = co * nu - s * nl
+        p = o.r - d
+        px = c.x + s * cu + co * cl
+        pz = c.z + co * cu - s * cl
+    } else {
+        // eixos separadores entre os dois retângulos
+        let x = c.x - o.x
+        let z = c.z - o.z
+        p = 1.0e9
+        for (u, w) in [(s, co), (co, 0.0f32 - s), (o.c, o.s), (0.0f32 - o.s, o.c)] {
+            let d = x * u + z * w
+            let q = fi.hz * modulo(s * u + co * w) + fi.hx * modulo(co * u - s * w) + o.hx * modulo(o.c * u + o.s * w) + o.hz * modulo(o.c * w - o.s * u) - modulo(d)
+            if q <= 0.0 { return Toque {} }
+            if q < p - 0.0001 {
+                p = q
+                let g: f32 = if d < 0.0 { -1.0 } else { 1.0 }
+                nx = u * g
+                nz = w * g
+            }
+        }
+        // ponto de contato: média das quinas de um dentro do outro
+        let n: f32 = 0.0
+        for (i, j) in [(1.0f32, 1.0f32), (1.0f32, -1.0f32), (-1.0f32, 1.0f32), (-1.0f32, -1.0f32)] {
+            let ax = c.x + s * fi.hz * i + co * fi.hx * j
+            let az = c.z + co * fi.hz * i - s * fi.hx * j
+            let u = (ax - o.x) * o.c + (az - o.z) * o.s
+            let v = (az - o.z) * o.c - (ax - o.x) * o.s
+            if modulo(u) <= o.hx + 0.02 && modulo(v) <= o.hz + 0.02 {
+                px += ax
+                pz += az
+                n += 1.0
+            }
+            let bx = o.x + o.c * o.hx * i - o.s * o.hz * j
+            let bz = o.z + o.s * o.hx * i + o.c * o.hz * j
+            let e = (bx - c.x) * s + (bz - c.z) * co
+            let g = (bx - c.x) * co - (bz - c.z) * s
+            if modulo(e) <= fi.hz + 0.02 && modulo(g) <= fi.hx + 0.02 {
+                px += bx
+                pz += bz
+                n += 1.0
+            }
+        }
+        if n > 0.0 {
+            px /= n
+            pz /= n
+        } else {
+            px = c.x - nx * fi.hx
+            pz = c.z - nz * fi.hx
+        }
+    }
+    Toque { nx, nz, fundo: p, x: px, z: pz }
+}
+
+/// Carro contra um sólido parado: tira de dentro, devolve um pouco e raspa.
+priv fn Carrinho.bate(mut c: Carrinho, fi: Ficha, o: Solido) -> f32 {
+    let t = c.toque(fi, o)
+    if t.fundo <= 0.0 { return 0.0 }
+    let nx = t.nx
+    let nz = t.nz
+    let p = t.fundo
+    let px = t.x
+    let pz = t.z
+    let k2 = fi.k2
+    c.x += nx * p
+    c.z += nz * p
+    let rx = px - c.x
+    let rz = pz - c.z
+    let vn = 0.0f32 - ((c.vx + c.yr * rz) * nx + (c.vz - c.yr * rx) * nz)
+    if vn <= 0.0 { return 0.0 }
+    let k = rz * nx - rx * nz
+    let j = (if vn > 1.5 { 1.16f32 } else { 1.0f32 }) * vn / (1.0f32 + k * k / k2)
+    c.vx += nx * j
+    c.vz += nz * j
+    c.yr += k * j / k2
+    let tx = 0.0f32 - nz
+    let tz = nx
+    let vt = (c.vx + c.yr * rz) * tx + (c.vz - c.yr * rx) * tz
+    let q = rz * tx - rx * tz
+    let f = limita(0.0f32 - vt / (1.0f32 + q * q / k2), -0.22f32 * j, 0.22 * j)
+    c.vx += tx * f
+    c.vz += tz * f
+    c.yr = limita(c.yr + q * f / k2, -6.0, 6.0)
+    vn
+}
+
+/// O carro como sólido, para quem anda a pé e para a câmera.
+pub fn Carrinho.solido(c: Carrinho) -> Solido {
+    let fi = FROTA[c.tipo]
+    let (s, co) = std.f32.sin_cos(c.yaw)
+    Solido { x: c.x, z: c.z, c: s, s: co, hx: fi.hz, hz: fi.hx, base: c.y, topo: c.y + fi.h, r: 0.0 }
+}
+
+/// Dois carros: os dois saem do lugar conforme o peso e trocam velocidade. Devolve com que força bateram, em m/s.
+pub fn trombada(mut a: Carrinho, mut b: Carrinho) -> f32 {
+    let fa = FROTA[a.tipo]
+    let fb = FROTA[b.tipo]
+    let r = fa.hz + fb.hz + 0.5
+    if modulo(a.x - b.x) > r || modulo(a.z - b.z) > r || hip(a.x - b.x, a.z - b.z) > r || modulo(a.y - b.y) > 1.5 { return 0.0 }
+    let t = a.toque(fa, b.solido())
+    if t.fundo <= 0.0 { return 0.0 }
+    let ka = fb.massa / (fa.massa + fb.massa)
+    let q = std.f32.max(0.0, t.fundo - 0.01)
+    a.x += t.nx * q * ka
+    a.z += t.nz * q * ka
+    b.x -= t.nx * q * (1.0f32 - ka)
+    b.z -= t.nz * q * (1.0f32 - ka)
+    let rax = t.x - a.x
+    let raz = t.z - a.z
+    let rbx = t.x - b.x
+    let rbz = t.z - b.z
+    let vx = a.vx + a.yr * raz - b.vx - b.yr * rbz
+    let vz = a.vz - a.yr * rax - b.vz + b.yr * rbx
+    let vn = 0.0f32 - (vx * t.nx + vz * t.nz)
+    if vn <= 0.15 { return 0.0 }
+    let qa = raz * t.nx - rax * t.nz
+    let qb = rbz * t.nx - rbx * t.nz
+    let j = (if vn > 2.0 { 1.22f32 } else { 1.0f32 }) * vn / ((1.0f32 + qa * qa / fa.k2) / fa.massa + (1.0f32 + qb * qb / fb.k2) / fb.massa)
+    let tx = 0.0f32 - t.nz
+    let tz = t.nx
+    let wa = raz * tx - rax * tz
+    let wb = rbz * tx - rbx * tz
+    let f = limita(0.0f32 - (vx * tx + vz * tz) / ((1.0f32 + wa * wa / fa.k2) / fa.massa + (1.0f32 + wb * wb / fb.k2) / fb.massa), -0.3f32 * j, 0.3 * j)
+    let jx = t.nx * j + tx * f
+    let jz = t.nz * j + tz * f
+    a.empurrao(fa, jx, jz, rax, raz)
+    b.empurrao(fb, 0.0f32 - jx, 0.0f32 - jz, rbx, rbz)
+    if vn > 2.5 {
+        let d = 1.3f32 * vn / (fa.massa + fb.massa)
+        a.pancada(d * fb.massa)
+        b.pancada(d * fa.massa)
+    }
+    if fa.moto && vn > 5.5 { a.cai() }
+    if fb.moto && vn > 5.5 { b.cai() }
+    vn
+}
+
+priv fn Carrinho.empurrao(mut c: Carrinho, fi: Ficha, jx: f32, jz: f32, rx: f32, rz: f32) {
+    c.vx += jx / fi.massa
+    c.vz += jz / fi.massa
+    c.yr = limita(c.yr + (rz * jx - rx * jz) / fi.k2 / fi.massa, -5.0, 5.0)
+}
+
+/// Sobe e desce com o chão, voa em lombada e cai com peso.
+priv fn Carrinho.altura(mut c: Carrinho, fi: Ficha, m: Mundo, w: Paredes, perto: [u32], dt: f32) {
+    let y0 = c.y
+    c.vy -= 13.0 * dt
+    c.y += c.vy * dt
+    let (h, p, r) = c.apoio(fi, m, w, perto, dt)
+    let cola: f32 = if c.ar < 0.04 && c.vy > -2.5 { 0.045 } else { 0.0 }
+    if c.y <= h + cola {
+        let nv = limita((h - y0) / dt, -14.0, 9.0)
+        if fi.moto && c.vy < -11.0 && c.ar > 0.3 { c.cai() }
+        if c.ar > 0.12 {
+            let q = std.f32.max(0.0, std.f32.max(nv - c.vy, 0.0f32 - c.vy))
+            c.bhv -= std.f32.min(1.5, q * 0.22)
+            c.bpv -= limita(c.pitch - p, -0.4, 0.4) * 2.0
+            if c.vy < -7.5 && c.ar > 0.3 { c.sofre((0.0f32 - c.vy - 7.0) * 0.035) }
+            c.gv = limita(nv, -4.0, 4.0)
+        } else {
+            let g0 = c.gv
+            c.gv = chega(g0, nv, 15.0, dt)
+            // baixo demais: raspa na guia e na lombada
+            let raspa = limita((c.gv - g0) / dt - 12.0, 0.0, 40.0) * (if fi.moto { 0.0f32 } else { std.f32.max(0.0, 0.185f32 - fi.vao) }) * 3.0 * dt
+            c.vx *= 1.0f32 - raspa
+            c.vz *= 1.0f32 - raspa
+            c.bhv -= limita((c.gv - g0) * 0.85, -0.5, 0.5)
+        }
+        c.y = h
+        c.vy = c.gv
+        c.ar = 0.0
+        let k = 1.0f32 - std.f32.exp(-24.0f32 * dt)
+        let dp = (p - c.pitch) * k
+        c.pitch += dp
+        c.pav = chega(c.pav, dp / dt, 12.0, dt)
+        c.bp -= limita(dp, -0.03, 0.03) * 0.75
+        let cai = c.tomb * 1.36
+        let dr = if c.tomb != 0.0 { (cai - c.roll) * (1.0f32 - std.f32.exp(-7.0f32 * dt)) } else { (r - c.roll) * (if fi.moto { 1.0f32 - std.f32.exp(-6.0f32 * dt) } else { k }) }
+        c.roll += dr
+        if !fi.moto { c.br -= limita(dr, -0.03, 0.03) * 0.75 }
+    } else {
+        c.ar += dt
+        c.pav = chega(limita(c.pav, -1.4, 1.4), -0.12, 0.5, dt)
+        c.pitch = limita(c.pitch + c.pav * dt, -0.7, 0.7)
+        if c.tomb != 0.0 { c.roll = chega(c.roll, c.tomb * 1.36, 5.0, dt) }
+    }
+}
+
+/// Carroceria sobre molas: mergulha na freada, deita na curva, sacode em chão ruim.
+pub fn Carrinho.mola(mut c: Carrinho, fi: Ficha, dt: f32, piso: u64, no: bool) {
+    let k = fi.mola
+    let a = fi.amort
+    let l = fi.curso
+    let q = l / 0.085
+    let tp = if no { limita(c.af * 0.0062 * fi.mergulho, -0.075f32 * q, 0.06 * q) } else { 0.0f32 }
+    let tr = if no && !fi.moto { limita(c.al * 0.0098 * fi.rola, -0.105f32 * q, 0.105 * q) } else { 0.0f32 }
+    let ru = if no { fi.treme * TREME[piso] * std.f32.min(1.0, modulo(c.vf) / 11.0) } else { 0.0f32 }
+    if ru > 0.0 {
+        let j = std.f32.sqrt(dt) * ru
+        c.bhv += c.sorteia() * j * 1.5
+        c.brv += c.sorteia() * j * 1.1
+        c.bpv += c.sorteia() * j * 0.7
+    }
+    c.bpv += ((tp - c.bp) * k - c.bpv * a) * dt
+    c.bp = limita(c.bp + c.bpv * dt, -0.1f32 * q, 0.09 * q)
+    c.brv += ((tr - c.br) * k * 0.9 - c.brv * a) * dt
+    c.br = limita(c.br + c.brv * dt, -0.13f32 * q, 0.13 * q)
+    c.bhv -= (c.bh * k * 1.25 + c.bhv * a) * dt
+    c.bh += c.bhv * dt
+    if modulo(c.bh) > l {
+        c.bh = limita(c.bh, 0.0f32 - l, l)
+        c.bhv *= -0.2
+    }
+}
+
+@overflow(wrap)
+pub fn Carrinho.sorteia(mut c: Carrinho) -> f32 {
+    c.sorte = c.sorte * 1103515245 + 12345
+    ((c.sorte >> 8) & 0xFFFF).to_f32() / 65536.0 - 0.5
+}
+
+/// Quem anda a pé.
+@derive(Copy)
+pub struct Pessoa {
+    pub x: f32 = 0.0, pub y: f32 = 0.0, pub z: f32 = 0.0, pub yaw: f32 = 0.0
+    pub vx: f32 = 0.0, pub vy: f32 = 0.0, pub vz: f32 = 0.0
+    pub no_ar: bool = false
+    /// a pé, a rapidez que as pernas pedem; dentro da água fundo o bastante para nadar
+    pub vs: f32 = 0.0, pub nada: bool = false
+    /// o que a câmera ainda não subiu ou desceu do último degrau
+    pub folga: f32 = 0.0
+    /// tempo do passo parado e do passo andando
+    pub ta: f32 = 0.0, pub tb: f32 = 0.0
+    /// veículo debaixo do pé, caçamba para onde está pulando, e se vai junto com um veículo
+    pub sobre: u64 = NAO, pub salto: u64 = NAO, pub junto: bool = false
+}
+
+/// O corpo vira primeiro e a velocidade segue para onde ele aponta: curva em vez de escorregar de lado. Arranca, embala e freia com peso.
+priv fn Pessoa.guia(mut p: Pessoa, dx: f32, dz: f32, sp: f32, dt: f32) {
+    let v = hip(p.vx, p.vz)
+    if p.no_ar {
+        p.vs = v
+        p.vx = chega(p.vx, dx * sp, 1.6, dt)
+        p.vz = chega(p.vz, dz * sp, 1.6, dt)
+        if sp > 0.1 { p.yaw = volta(p.yaw + volta(std.f32.atan2(dx, dz) - p.yaw) * (1.0f32 - std.f32.exp(-3.0f32 * dt))) }
+        return
+    }
+    let alvo: f32 = 0.0
+    if sp > 0.1 {
+        let d = volta(std.f32.atan2(dx, dz) - p.yaw)
+        let g = mistura(14.0, 7.0, limita(v / 7.4, 0.0, 1.0))
+        p.yaw = volta(p.yaw + limita(d * 13.0, 0.0f32 - g, g) * dt)
+        alvo = sp * limita((std.f32.cos(d) + 0.3) / 1.25, 0.12, 1.0)
+    }
+    let s = std.f32.min(p.vs, v + 1.6)
+    let a: f32 = if s < alvo { if s < 3.0 { 17.0 } else { 7.5 } } else { 19.0 }
+    s += limita(alvo - s, a * dt * -1.0, a * dt)
+    p.vs = s
+    let (sy, cy) = std.f32.sin_cos(p.yaw)
+    p.vx = chega(p.vx, sy * s, 17.0, dt)
+    p.vz = chega(p.vz, cy * s, 17.0, dt)
+}
+
+/// `mx`, `mz`: para onde quer ir, no mundo, já com a força de 0 a 1. `mira`: anda para qualquer lado sem virar o corpo.
+pub fn Pessoa.anda(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: f32, mz: f32, ritmo: f32, mira: bool, pula: bool, dt: f32, mut perto: Vec<u32>) {
+    // no fundo do rio nada: a água segura no peito
+    let tona: f32 = if m.piso(p.x, p.z) == 6 { m.agua(p.x, p.z) } else { -9999.0 }
+    let nada = m.pisa(p.x, p.z, p.y + 0.6) + 1.15 < tona && p.y < tona - 0.9
+    p.nada = nada
+    let v: f32 = if nada { std.f32.min(ritmo, if ritmo > 5.0 { 2.9f32 } else { 1.9f32 }) } else { ritmo }
+    let l = hip(mx, mz)
+    let anda = l > 0.1
+    if nada || (mira && !p.no_ar) {
+        let k: f32 = if nada { 5.0 } else { 9.0 }
+        p.vx = chega(p.vx, if anda { mx * v } else { 0.0 }, k, dt)
+        p.vz = chega(p.vz, if anda { mz * v } else { 0.0 }, k, dt)
+        p.vs = hip(p.vx, p.vz)
+        if nada && anda { p.yaw = volta(p.yaw + volta(std.f32.atan2(mx, mz) - p.yaw) * (1.0f32 - std.f32.exp(-5.0f32 * dt))) }
+    } else { p.guia(if anda { mx / l } else { 0.0 }, if anda { mz / l } else { 0.0 }, if anda { v } else { 0.0 }, dt) }
+    if p.no_ar && p.salto < carros.len() { p.entra_no_vao(carros[p.salto]) }
+    p.x += p.vx * dt
+    p.z += p.vz * dt
+    w.perto(p.x, p.z, 1.0, mut perto)
+    for _ in 0..2u64 {
+        for id in perto {
+            let s = w.l[id.to_u64()]
+            if s.topo < p.y + 0.4 || s.base > p.y + 1.7 { continue }
+            p.sai(s)
+        }
+    }
+    for c in carros {
+        if hip(c.x - p.x, c.z - p.z) > 3.6 { continue }
+        if c.tem_vao() {
+            for _ in 0..3u64 { p.empurra_de(c.barra(p.x, p.y, p.z)) }
+        } else if p.y + 0.42 < c.y + FROTA[c.tipo].h && p.y + 1.75 > c.y + 0.15 { p.sai(c.solido()) }
+    }
+    let h = m.pisa(p.x, p.z, p.y + 0.6)
+    // muro baixo e degrau também são chão
+    for id in perto {
+        let s = w.l[id.to_u64()]
+        if s.topo > h && s.topo < p.y + 0.4 && s.empurra(p.x, p.z, 0.05).2 > 0.0 { h = s.topo }
+    }
+    // teto, capô e caçamba também
+    p.sobre = NAO
+    for i in 0..carros.len() {
+        let c = carros[i]
+        if hip(c.x - p.x, c.z - p.z) > 3.6 || c.dono == .Morador || p.y < c.y { continue }
+        let t = c.topo_em(p.x, p.z, p.y + 0.42)
+        if t > h {
+            h = t
+            p.sobre = i
+        }
+    }
+    p.folga *= std.f32.exp(-18.0f32 * dt)
+    if nada {
+        p.sobre = NAO
+        p.no_ar = false
+        p.vy = 0.0
+        p.y = std.f32.max(h, chega(p.y, tona - 1.42, 6.0, dt))
+        return
+    }
+    if !p.no_ar && pula {
+        let (s, c) = std.f32.sin_cos(p.yaw)
+        p.salto = if p.junto { NAO } else { mira_vao(p, carros, if anda { mx } else { s }, if anda { mz } else { c }) }
+        p.vy = if p.salto != NAO { 5.8 } else { 5.4 }
+        p.no_ar = true
+    }
+    if p.no_ar {
+        p.vy -= 15.0 * dt
+        p.y += p.vy * dt
+        if p.y <= h {
+            p.y = h
+            p.vy = 0.0
+            p.no_ar = false
+            p.salto = NAO
+        } else { p.sobre = NAO }
+    } else if p.y - h > 0.6 {
+        p.sobre = NAO
+        p.no_ar = true
+        p.vy = 0.0
+    } else {
+        p.folga = limita(p.folga + p.y - h, -0.6, 0.6)
+        p.y = h
+    }
+    p.ta += dt
+}
+
+priv fn Pessoa.sai(mut p: Pessoa, s: Solido) {
+    p.empurra_de(s.empurra(p.x, p.z, 0.3))
+}
+
+priv fn Pessoa.empurra_de(mut p: Pessoa, para: (f32, f32, f32)) {
+    let (nx, nz, q) = para
+    if q <= 0.0 { return }
+    p.x += nx * q
+    p.z += nz * q
+    let v = p.vx * nx + p.vz * nz
+    if v < 0.0 {
+        p.vx -= nx * v
+        p.vz -= nz * v
+    }
+}

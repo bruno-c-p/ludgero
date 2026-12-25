@@ -1,0 +1,121 @@
+/// Dia e noite têm programas separados. O do dia não leva a conta dos postes e dos faróis: só de estar no programa ela já custava,
+/// mesmo pulada em todos os pontos. Os da noite são compilados com o jogo aberto e cada um entra num quadro diferente.
+namespace jogo
+
+/// Os programas com luz, na ordem de `fontes`. Depois destes vêm os do piso, um por material.
+pub const T_CIDADE: u64 = 0
+pub const T_PECA: u64 = 1
+pub const T_PAREDE: u64 = 2
+pub const T_VITRINE: u64 = 3
+pub const T_CHAO: u64 = 4
+pub const T_MODELO: u64 = 5
+pub const T_MATO: u64 = 6
+pub const T_RETRATO: u64 = 7
+pub const T_CARRO: u64 = 8
+pub const T_GENTE: u64 = 9
+pub const T_NAVE: u64 = 10
+pub const T_LAMINA: u64 = 11
+pub const T_TOUCEIRA: u64 = 12
+pub const T_BEIRA: u64 = 13
+pub const T_CAIDAS: u64 = 14
+pub const T_TAPETE: u64 = 15
+pub const T_POMBO: u64 = 16
+pub const T_VACA: u64 = 17
+pub const T_PISO: u64 = 18
+const TURNOS: u64 = T_PISO + COUROS
+/// Quadros entre a troca de um programa e a do seguinte.
+const PAUSA: u64 = 2
+
+/// O programa que espera a sua vez e se o que está em uso é o da noite.
+@derive(Copy)
+struct Turno { outro: Prog, noite: bool }
+
+pub struct Turnos { pedidos: Vec<u32>, l: Vec<Turno> }
+
+pub fn Turnos.novo() -> Turnos { Turnos { pedidos: [], l: [] } }
+
+/// Os pedaços de que é feito cada programa: pontos da malha e pontos da tela.
+priv fn fontes(k: u64) -> (Vec<str>, Vec<str>) {
+    match k {
+        T_CIDADE => ([VS_CIDADE], [LUZES, MATERIAIS, FS_CIDADE])
+        T_PECA => (["#define PECA\n", VS_CIDADE], [LUZES, MATERIAIS, FS_CIDADE])
+        T_PAREDE => ([VS_PAREDE], ["#define PAREDE_\n#define LISO\n", LUZES, PELE_BASE, FS_PAREDE])
+        T_VITRINE => ([VS_PAREDE], ["#define PAREDE_\n#define ESPELHA_\n", LUZES, PELE_BASE, FS_PAREDE])
+        T_CHAO => ([VS_CHAO], [LUZES, PELE_BASE, PELE_TERRENO])
+        T_MODELO => ([ESPALHA, VS_MODELO], [LUZES, MATERIAIS, FOLHA, FS_MODELO])
+        T_MATO => ([ESPALHA, VS_MATO], [LUZES, MATERIAIS, FOLHA, FS_MATO])
+        T_RETRATO => ([ESPALHA, VS_RETRATO], [LUZES, FOLHA, FS_RETRATO])
+        T_CARRO => ([VS_CARRO], ["#define ESPELHA_\n#define SO_VERNIZ\n#define RUA_\n", LUZES, FS_CARRO])
+        T_GENTE => ([VS_GENTE], [LUZES, MATERIAIS, FS_GENTE])
+        T_NAVE => ([VS_NAVE], [LUZES, MATERIAIS, NAVE, FS_NAVE])
+        T_LAMINA => ([ESPALHA, SOLO_CAPIM, VS_LAMINA], ["#define LAMINA\n", LUZES, FOLHA, FS_CAPIM])
+        T_TOUCEIRA => ([ESPALHA, SOLO_CAPIM, VS_TOUCEIRA], [LUZES, FOLHA, FS_CAPIM])
+        T_BEIRA => ([ESPALHA, VS_BEIRA], ["#define BEIRA\n#define LAMINA\n", LUZES, FOLHA, FS_CAPIM])
+        T_CAIDAS => ([ESPALHA, VS_CAIDAS], [LUZES, FOLHA, FS_CAIDAS])
+        T_POMBO => ([VS_POMBO], [LUZES, MATERIAIS, FS_POMBO])
+        T_VACA => ([VS_VACA], [LUZES, MATERIAIS, FS_VACA])
+        T_TAPETE => ([ESPALHA, VS_TAPETE], [LUZES, FOLHA, FS_TAPETE])
+        _ => {
+            let c = couro(k - T_PISO)
+            ([c.vs], [if k - T_PISO == COURO_RIO || k - T_PISO == COURO_AGUA { "#define ESPELHA_\n" } else { "" }, LUZES, PELE_BASE, if c.piso { PELE_PISO } else { "" }, c.fs])
+        }
+    }
+}
+
+pub fn de_dia(k: u64) -> Prog needs { placa.Gl } {
+    let (v, f) = fontes(k)
+    Prog.novo(v, nitido(f))
+}
+
+/// Põe `p` no lugar do programa `k` e devolve o que estava lá.
+priv fn Jogo.poe_programa(mut j: Jogo, k: u64, p: Prog) -> Prog {
+    match k {
+        T_CIDADE => { let a = j.p.cidade; j.p.cidade = p; a }
+        T_PECA => { let a = j.p.peca; j.p.peca = p; a }
+        T_PAREDE => { let a = j.p.parede; j.p.parede = p; a }
+        T_VITRINE => { let a = j.p.vitrine; j.p.vitrine = p; a }
+        T_CHAO => { let a = j.p.chao; j.p.chao = p; a }
+        T_MODELO => { let a = j.p.modelo; j.p.modelo = p; a }
+        T_MATO => { let a = j.p.mato; j.p.mato = p; a }
+        T_RETRATO => { let a = j.p.retrato; j.p.retrato = p; a }
+        T_CARRO => { let a = j.p.carro; j.p.carro = p; a }
+        T_GENTE => { let a = j.p.gente; j.p.gente = p; a }
+        T_NAVE => { let a = j.p.nave; j.p.nave = p; a }
+        T_LAMINA => j.capim.poe_programa(0, p)
+        T_TOUCEIRA => j.capim.poe_programa(1, p)
+        T_BEIRA => j.beira.poe_programa(0, p)
+        T_CAIDAS => j.beira.poe_programa(1, p)
+        T_POMBO => j.pombos.poe_programa(p)
+        T_VACA => j.vacas.poe_programa(p)
+        T_TAPETE => j.beira.poe_programa(2, p)
+        _ => j.piso.poe_programa(k - T_PISO, p)
+    }
+}
+
+/// Um passo por quadro: pede os programas da noite, recolhe os que ficaram prontos e troca os que não são da hora.
+/// Devolve se já está tudo como a hora pede. `ja`: troca tudo de uma vez, antes de o jogador ver.
+pub fn Jogo.vira_turno(mut j: Jogo, noite: bool, ja: bool) -> bool needs { placa.Gl } {
+    let vez: u64 = if ja { TURNOS } else { 1 }
+    for _ in 0..vez {
+        let k = j.turnos.pedidos.len()
+        if k == TURNOS { break }
+        let (v, f) = fontes(k)
+        j.turnos.pedidos.push(placa.Gl.pede_programa(cabeca(DE_NOITE, v), cabeca(DE_NOITE, nitido(f))))
+    }
+    if j.turnos.pedidos.len() < TURNOS { return !noite }
+    for _ in 0..vez {
+        let k = j.turnos.l.len()
+        if k == TURNOS || placa.Gl.programa_pronto(j.turnos.pedidos[k]) == 0 { break }
+        j.turnos.l.push(Turno { outro: Prog.de(j.turnos.pedidos[k]), noite: false })
+    }
+    let falta = j.turnos.l.len() < TURNOS && noite
+    if !ja && j.quadro % PAUSA != 0 { return false }
+    for k in 0..j.turnos.l.len() {
+        if j.turnos.l[k].noite == noite { continue }
+        let p = j.turnos.l[k].outro
+        j.turnos.l[k] = Turno { outro: j.poe_programa(k, p), noite }
+        falta = true
+        if !ja { break }
+    }
+    !falta
+}

@@ -1,0 +1,71 @@
+# GTA São Ludgero em Blood
+
+Versão experimental do jogo escrita em [Blood](https://blood-lang.org/) (0.0.20) e compilada para WebAssembly. É separada do jogo normal: lê os mesmos dados de `game/data` e `game/arv`, mas não usa nada de `game/js`.
+
+Abre em `/blood/`. `?medir` passa sozinho por sete cenas e mostra o resultado num quadro para mandar um print (`game/blood/medir.js`), `?fps` mostra quadros por segundo e tempo de processador, `?escala=0.7` fixa a resolução (no celular ela sobe e desce sozinha para segurar os 60 quadros), `?leve` usa as fotos menores que vão para o celular, `?solta` deixa as fotos sem compressão na placa.
+
+## O que é Blood e o que é JavaScript
+
+O navegador só deixa o WebAssembly chegar na placa de vídeo, na rede e no teclado por meio do JavaScript. Por isso existe `game/blood/ponte.js`, que só repassa: chama o WebGL2, busca arquivos, abre imagens e entrega as teclas. Mapa, malhas, física, câmera, céu, sombras, o que desenhar e os shaders ficam em Blood.
+
+`game/blood/aperta.js` é a exceção: comprime cada foto na própria placa quando ela chega (BC7 e BC5 no computador, ASTC e EAC no celular), para ocupar um quarto da memória. Antes, faz uma prova; se a placa errar, as fotos ficam sem compressão.
+
+| Arquivo | O que faz |
+| --- | --- |
+| `placa/gl.blood` | as funções que a ponte oferece |
+| `jogo/jogo.blood` | estado, carga das quadras, entrada e câmera |
+| `jogo/quadro.blood`, `pintor.blood`, `sombreado.blood` | o desenho de cada quadro e os shaders |
+| `jogo/mundo.blood`, `cidade.blood`, `ruas.blood`, `avulsas.blood`, `bosque.blood` | relevo, prédios, ruas, árvores |
+| `jogo/fisica.blood`, `frota.blood` | veículos e pessoa a pé |
+| `jogo/efeitos.blood` | chuva, chão molhado, raio, fumaça, poeira, faísca e marca de pneu |
+| `jogo/carta.blood` | o mapinha do canto e o nome da rua |
+| `jogo/policia.blood` | crime, estrelas, viaturas, policiais, soco, pistola, saúde e acordar depois |
+| `jogo/rota.blood` | caminho mais curto pelas ruas, usado pelas viaturas |
+| `jogo/drone.blood` | soltar, voar, voltar para a mão e as poses dos braços |
+| `jogo/relato.blood` | o que a página precisa saber para tocar o som (`game/blood/som.js` usa os sons do jogo atual) |
+| `jogo/equilibrio.blood`, `motos.blood` | deitar, empinar, cair e o corpo de quem pilota |
+| `jogo/transito.blood`, `vida.blood`, `povo.blood`, `gente.blood` | trânsito, carros parados e pessoas |
+| `jogo/piso.blood`, `pele.blood` | asfalto, calçada, guia, pintura, rio e grama com a malha e os shaders do jogo, gravados por `pipeline/blood/pele.mjs`. A rua sai com a malha fina, que no jogo só existe perto de quem olha |
+| `jogo/noite.blood` | luz de cada poste e farol, clarão em volta das lâmpadas e a vista que se acostuma ao escuro |
+| `jogo/turnos.blood` | programas do dia, sem a conta dos postes, e da noite, compilados com o jogo aberto e trocados um por quadro |
+| `jogo/capim.blood` | grama aparada na cidade e capim alto no mato, em volta da câmera |
+| `jogo/beira.blood` | tufos na beira da calçada e no canteiro, folhas caídas e o tapete de folhas da copa; as faixas de grama vêm de `beira.bin`, feito por `pipeline/blood/beira.mjs` |
+| `jogo/pombos.blood` | pombos da praça: bicam, andam e levantam voo quando alguém corre ou um carro passa |
+| `jogo/cabine.blood` | dentro do carro: retrovisores, água no vidro, limpador e terço |
+| `jogo/relogios.blood` | mostradores do painel, gravados por `pipeline/blood/relogios.mjs` a partir de `game/js/cabine.js` |
+| `jogo/serra.blood` | montanhas em volta do mapa, prontas em `serra.bin` por `pipeline/blood/serra.mjs` |
+| `jogo/cantos.blood` | sombra nos cantos e reflexo no chão molhado |
+| `jogo/junta.blood` | no computador: junta os quadros no tempo, sombra de contato, luz no ar, raios de sol, borrão de movimento, brilho e a vista que se acostuma à claridade |
+| `jogo/tons.blood`, `parede.blood` | paredes, telhados, vidros e vitrines com o shader do jogo, gravado por `pipeline/blood/parede.mjs` |
+| `jogo/detalhe.blood` | centro, praça, móveis da rua e fios, gravados por `pipeline/blood/detalhe.mjs` |
+| `jogo/lugares.blood` | lugares gravados por `pipeline/blood/lugares.mjs` |
+
+`jogo/praca_planta.blood` copia as medidas de `game/js/praca_planta.js`: se a praça mudar lá, muda aqui também.
+
+## Compilar
+
+Precisa da Blood e do LLVM 20 (`clang-20` e `wasm-ld-20`; o 18 não lê o que ela gera).
+
+```sh
+cd blood
+export BLOOD_CC=/usr/bin/clang-20 BLOOD_WASM_LD=/usr/bin/wasm-ld-20
+blood check .
+blood build jogo --cdylib --target wasm32-unknown-unknown --opt 3 -o ../game/blood/jogo.wasm
+node ../pipeline/blood/versao.mjs   # amarra a página a este jogo.wasm
+```
+
+O `jogo.wasm` fica no repositório para o jogo publicar sem etapa de build. Com `--symbols`, um defeito mostra o nome da função no console.
+
+## Salas
+
+Até 6 amigos na mesma cidade, no mesmo servidor do jogo em JavaScript (`servidor/src/sala.js`, sem mudança). `game/blood/sala.js` cuida da conexão, do painel e dos nomes; `blood/jogo/rede.blood` escreve e lê os recados. Cada carro e cada pessoa da rua é simulado por um jogador só, os outros adivinham o caminho entre dois avisos, e a sala entrega para outro quando o dono se afasta ou sai. As salas daqui levam `blood-` no nome, porque os dois jogos contam a rua de jeitos diferentes e não se entendem. Falta nelas: o drone dos amigos.
+
+## Teste longo
+
+`node tests/blood/horas.mjs` roda muitos minutos de jogo em segundos, sem desenhar, e acusa conta que estoura com o tempo. Rode antes de publicar.
+
+`node tests/blood/abertura.mjs` abre o jogo segurando um arquivo de cada vez até todos os outros chegarem. `node tests/blood/abertura.mjs height mato` segura só os que têm esses nomes.
+
+## Falta
+
+Gente sentada na igreja. Sombra de contato bem junto dos pés e das rodas. Nos retrovisores não aparecem pessoas nem bichos.

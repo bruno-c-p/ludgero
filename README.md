@@ -2,7 +2,7 @@
 
 <img src="game/img/capa.webp" alt="Capa do Ludgero: um Fusca vermelho na frente da Igreja Matriz" width="720">
 
-**[Jogar no navegador](https://gta-sao-ludgero.bruno-cardozo-pereira.workers.dev)**
+**[Jogar no navegador](https://ludgero.bruno-cardozo-pereira.workers.dev)**
 
 Mundo aberto 3D no navegador, feito em cima do mapa real de São Ludgero (SC). Ruas, prédios, rio e relevo vêm de dados reais. É um sandbox livre: anda, dirige e explora. Tem polícia, trânsito, carros e motos brasileiros, bicicleta e salas para jogar com os amigos. O que mudou em cada versão está no [CHANGELOG.md](CHANGELOG.md) e o padrão de estilo no [PADRAO.md](PADRAO.md).
 

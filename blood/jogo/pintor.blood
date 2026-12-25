@@ -26,7 +26,11 @@ pub fn Prog.de(p: u32) -> Prog needs { placa.Gl } {
     Prog { p, uc: placa.Gl.uniforme(p, "uC"), uj: placa.Gl.uniforme(p, "uJ"), ul: placa.Gl.uniforme(p, "uL"), um: placa.Gl.uniforme(p, "uM"), ut: placa.Gl.uniforme(p, "uT"), ue: placa.Gl.uniforme(p, "uE"), uv: placa.Gl.uniforme(p, "uV"), ud: placa.Gl.uniforme(p, "uD"), ux: placa.Gl.uniforme(p, "uX") }
 }
 
-pub const SOMBRA_LADO: i32 = 2048
+/// Lado do mapa de sombra; no celular, `lado_sombra`.
+priv const SOMBRA_LADO: i32 = 2048
+priv const SOMBRA_CELULAR: i32 = 1536
+
+pub fn Pintor.lado_sombra(p: Pintor) -> i32 { if p.rapido { SOMBRA_CELULAR } else { SOMBRA_LADO } }
 
 pub struct Pintor {
     pub cidade: Prog, pub clarao: Prog, pub parede: Prog, pub vitrine: Prog, pub peca: Prog, pub chao: Prog, pub modelo: Prog, pub mato: Prog, pub sombra_mato: Prog, pub retrato: Prog, pub recorta: Prog, pub carro: Prog, pub ceu: Prog
@@ -209,7 +213,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     // sombra: três camadas de profundidade
     p.t_sombra = placa.Gl.textura()
     placa.Gl.liga_tex(0, placa.T2A, p.t_sombra)
-    placa.Gl.guarda_3d(placa.T2A, 1, placa.Z24, SOMBRA_LADO, SOMBRA_LADO, 3)
+    placa.Gl.guarda_3d(placa.T2A, 1, placa.Z24, p.lado_sombra(), p.lado_sombra(), 3)
     placa.Gl.tex_param(placa.T2A, placa.MIN, placa.LINEAR)
     placa.Gl.tex_param(placa.T2A, placa.MAG, placa.LINEAR)
     placa.Gl.tex_param(placa.T2A, placa.WRAP_S, placa.BORDA)
@@ -347,56 +351,66 @@ priv fn Pintor.malhas_fixas(mut p: Pintor) needs { placa.Gl } {
     placa.Gl.liga_vao(0)
 }
 
+/// Linhas de um mapa grande montadas e subidas por vez: inteiro, ele ficaria na memória do programa, que não encolhe.
+const FAIXA_MAPA: u64 = 128
+
 /// Alturas na placa, dois bytes por ponto.
 pub fn Pintor.relevo(mut p: Pintor, m: Mundo) needs { placa.Gl } {
-    let d: Vec<u8> = Vec.with_capacity(N * N * 4)
-    for j in 0..N {
-        for i in 0..N {
-            let v = (m.h[j * N + i] * 50.0 + 0.5).to_u32()
+    p.t_alt = placa.Gl.textura()
+    placa.Gl.liga_tex(0, placa.T2, p.t_alt)
+    placa.Gl.guarda_2d(placa.T2, 1, placa.RGBA8, 2049, 2049)
+    placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
+    placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)
+    let d: Vec<u8> = Vec.with_capacity(N * FAIXA_MAPA * 4)
+    let ini: u64 = 0
+    while ini < N {
+        let fim = std.num.min(ini + FAIXA_MAPA, N)
+        d.clear()
+        for k in ini * N..fim * N {
+            let v = m.h[k].to_u32()
             d.push((v & 255).to_u8())
             d.push((v >> 8).to_u8())
             // quanto o chão está acima da água do rio, em milímetros a partir de -4 m; longe do rio, 9 m
             d.push(200)
             d.push(50)
         }
-    }
-    for q in 0..m.rio.len() / 3 {
-        let a = std.f32.round((m.rio[q * 3] - X0) / 4.0).to_i32()
-        let b = std.f32.round((m.rio[q * 3 + 1] - Z0) / 4.0).to_i32()
-        for v in b - 18..b + 19 {
-            for u in a - 18..a + 19 {
-                if u < 0 || v < 0 || u >= N.to_i32() || v >= N.to_i32() { continue }
-                let k = (v.to_u64() * N + u.to_u64()) * 4
-                if d[k + 2] != 200 || d[k + 3] != 50 { continue }
-                let e = (limita(m.h[k / 4] - m.agua(X0 + u.to_f32() * 4.0, Z0 + v.to_f32() * 4.0), -4.0, 8.9) + 4.0) * 1000.0
-                d[k + 2] = (e.to_u32() & 255).to_u8()
-                d[k + 3] = (e.to_u32() >> 8).to_u8()
+        for q in 0..m.rio.len() / 3 {
+            let a = std.f32.round((m.rio[q * 3] - X0) / 4.0).to_i32()
+            let b = std.f32.round((m.rio[q * 3 + 1] - Z0) / 4.0).to_i32()
+            for v in std.num.max(b - 18, ini.to_i32())..std.num.min(b + 19, fim.to_i32()) {
+                for u in std.num.max(a - 18, 0)..std.num.min(a + 19, N.to_i32()) {
+                    let em = v.to_u64() * N + u.to_u64()
+                    let k = (em - ini * N) * 4
+                    if d[k + 2] != 200 || d[k + 3] != 50 { continue }
+                    let e = (limita(m.alto(em) - m.agua(X0 + u.to_f32() * 4.0, Z0 + v.to_f32() * 4.0), -4.0, 8.9) + 4.0) * 1000.0
+                    d[k + 2] = (e.to_u32() & 255).to_u8()
+                    d[k + 3] = (e.to_u32() >> 8).to_u8()
+                }
             }
         }
+        placa.Gl.liga_tex(0, placa.T2, p.t_alt)
+        placa.Gl.sobe_tex(placa.T2, 0, ini.to_i32(), N.to_i32(), (fim - ini).to_i32(), placa.RGBA, d)
+        ini = fim
     }
-    p.t_alt = placa.Gl.textura()
-    placa.Gl.liga_tex(0, placa.T2, p.t_alt)
-    placa.Gl.guarda_2d(placa.T2, 1, placa.RGBA8, 2049, 2049)
-    placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
-    placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)
-    placa.Gl.sobe_tex(placa.T2, 0, 0, 2049, 2049, placa.RGBA, d)
 }
 
 /// Para que lado o terreno pende, um ponto a cada 4 m.
 pub fn Pintor.inclinacoes(p: Pintor, m: Mundo) -> u32 needs { placa.Gl } {
-    let d: Vec<u8> = Vec.with_capacity(2048 * 2048 * 2)
+    let t = textura_2d(placa.RG8, 2048, 2048, 12, placa.BORDA)
+    let d: Vec<u8> = Vec.with_capacity(2048 * FAIXA_MAPA * 2)
     for j in 0..2048u64 {
         for i in 0..2048u64 {
             let k = j * N + i
-            let a = (m.h[k] - m.h[k + 1] + m.h[k + N] - m.h[k + N + 1]) / 8.0
-            let b = (m.h[k] - m.h[k + N] + m.h[k + 1] - m.h[k + N + 1]) / 8.0
+            let a = (m.alto(k) - m.alto(k + 1) + m.alto(k + N) - m.alto(k + N + 1)) / 8.0
+            let b = (m.alto(k) - m.alto(k + N) + m.alto(k + 1) - m.alto(k + N + 1)) / 8.0
             let l = 127.0f32 / std.f32.sqrt(a * a + 1.0 + b * b)
             d.push((a * l + 128.0).to_u8())
             d.push((b * l + 128.0).to_u8())
         }
+        if j % FAIXA_MAPA != FAIXA_MAPA - 1 { continue }
+        placa.Gl.sobe_tex(placa.T2, 0, (j + 1 - FAIXA_MAPA).to_i32(), 2048, FAIXA_MAPA.to_i32(), placa.RG, d)
+        d.clear()
     }
-    let t = textura_2d(placa.RG8, 2048, 2048, 12, placa.BORDA)
-    placa.Gl.sobe_tex(placa.T2, 0, 0, 2048, 2048, placa.RG, d)
     placa.Gl.mips(placa.T2)
     t
 }
@@ -442,11 +456,13 @@ pub fn Pintor.prepara(mut p: Pintor) needs { placa.Gl } {
         placa.Gl.mips(placa.T2A)
     }
     placa.Gl.usa(p.corta.p)
-    placa.Gl.janela(0, 0, 512, 512)
     for q in 0..2u64 {
+        // no celular o relevo e a aspereza vão com metade do lado
+        let lado: i32 = if p.rapido && q == 1 { 256 } else { 512 }
+        placa.Gl.janela(0, 0, lado, lado)
         let t = placa.Gl.textura()
         placa.Gl.liga_tex(0, placa.T2A, t)
-        placa.Gl.guarda_3d(placa.T2A, 10, if q == 0 { placa.SRGBA8 } else { placa.RGBA8 }, 512, 512, PILHA.to_i32())
+        placa.Gl.guarda_3d(placa.T2A, if lado == 512 { 10 } else { 9 }, if q == 0 { placa.SRGBA8 } else { placa.RGBA8 }, lado, lado, PILHA.to_i32())
         placa.Gl.tex_param(placa.T2A, placa.MIN, placa.TRILINEAR)
         placa.Gl.tex_param(placa.T2A, placa.MAG, placa.LINEAR)
         placa.Gl.tex_param(placa.T2A, placa.ANISO, if q == 0 { 6 } else { 3 })
@@ -521,7 +537,7 @@ pub fn Pintor.folhagem(mut p: Pintor) -> bool needs { placa.Gl, placa.Pagina } {
     for k in 0..3u64 {
         if p.mato_feito[k] { continue }
         let velha = if k == 0 { p.t_mato[0] } else { p.t_retrato[k - 1] }
-        let n = if k == 0 { p.recortada(velha, placa.SRGBA8, 2048 / menor, 2048 / menor, true, aceita) } else { p.recortada(velha, placa.RGBA8, 1152, 2160, false, aceita) }
+        let n = if k == 0 { p.recortada(velha, placa.SRGBA8, 2048 / menor, 2048 / menor, true, aceita) } else { p.recortada(velha, placa.RGBA8, 1152 / menor, 2160 / menor, false, aceita) }
         p.mato_feito[k] = n != 0
         let t = n
         if n == 0 {

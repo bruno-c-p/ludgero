@@ -1,6 +1,6 @@
 # Rua Padre Auling da Padre Roher ao fim da rua, lado do rio, pelas fichas auling_curta.json e auling_igreja.json e a vista aérea do Estado. "sem referência" = só a aérea mostra.
 # CU corre da Roher à esquina da praça, IG da esquina até a escola; lado 'd' = rio. Em cada obra x = s1 - s (da esquerda de quem olha a frente), z=0 na linha da frente, negativo para o rio.
-# A Igreja Matriz e a praça ficam como estão; o Santana Imóveis e a sorveteria do lado 'e' são da quadra buss; a escola é de game/js/centro.js. O salão e o galpão de festa substituem a casca antiga de centro.js.
+# A Igreja Matriz e a praça ficam como estão; o Santana Imóveis e a sorveteria do lado 'e' são da quadra buss; a escola é de pipeline/gerador/js/centro.js. O salão e o galpão de festa substituem a casca antiga de centro.js.
 from leve import *
 from q_fuchter import janarco, cano_, cano, cica, poli, plano, canto, cruz, telha, cumeeira, esc, bolota, folhas_
 TIRA = [[-141.1, -42.4], [-125.0, -32.9], [-116.7, -25.7], [-116.6, -19.0], [-103.0, -8.5], [-82.1, 3.0], [-44.6, 35.9], [-14.3, 82.5]]

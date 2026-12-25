@@ -1,0 +1,433 @@
+/// Pombos da praça, com as contas de game/js/pombos.js: quatro bandos bicam o chão, andam, levantam voo quando alguém corre
+/// ou um carro passa, dão a volta na praça e pousam num canto calmo. De noite não há nenhum.
+namespace jogo
+
+/// Bandos: centro, quantos e raio.
+const BANDOS: [(f32, f32, u64, f32); 4] = [(33.5, -26.5, 11, 3.4), (-4.5, -72.5, 7, 2.6), (16.0, -39.6, 5, 2.2), (57.0, -34.0, 4, 2.4)]
+/// Até onde se veem, e até onde a malha é a de perto.
+const LONGE_POMBO: f32 = 110.0
+const PERTO_POMBO: f32 = 7.0
+/// Números por cópia: lugar e giro; fase, voo, asa ou bicada e passo; inclinação, tombo e tamanho; cor e quanto puxa para o branco.
+const POR_POMBO: u64 = 16
+
+@derive(Copy, Eq)
+enum Estar { Chao, Espera, Voa, Pousa }
+
+@derive(Copy, Eq)
+enum Lida_ { Bica, Anda, Olha }
+
+@derive(Copy)
+struct Pombo {
+    x: f32, y: f32, z: f32, yaw: f32
+    bando: u64, cor: [f32; 4], tam: f32, sorte: f32, gira: f32
+    voo: Estar = .Chao, lida: Lida_ = .Bica
+    /// tempo até mudar de lida, fase do passo ou da asa, bicada, passo, bater da asa
+    t: f32 = 0.0, fase: f32 = 0.0, bica: f32 = 0.0, passo: f32 = 0.0, asa: f32 = 1.0
+    vx: f32 = 0.0, vy: f32 = 0.0, vz: f32 = 0.0, empina: f32 = 0.0, tomba: f32 = 0.0
+    /// para onde anda e se tem pressa; quanto ainda voa; onde vai pousar
+    rumo: f32 = 0.0, pressa: bool = false, resta: f32 = 0.0, alvo: [f32; 3] = [0.0f32; 3]
+}
+
+pub struct Pombos {
+    /// `perigos`: do que pombo foge, lugar e a que distância
+    l: Vec<Pombo>, so: Sorte, olhar: f32, perigos: Vec<(f32, f32, f32)>
+    pub prog: Prog, sombra: Prog, pub pedido: bool, modelo: Modelo, buf: u32
+    /// cópias deste quadro: primeiro as de perto, depois as outras
+    v: Vec<f32>, n: [i32; 2]
+}
+
+pub fn Pombos.novos() -> Pombos {
+    let v = Prog { p: 0, uc: 0, uj: 0, ul: 0, um: 0, ut: 0, ue: 0 }
+    Pombos { l: [], so: Sorte { s: 77 }, olhar: 0.0, perigos: [], prog: v, sombra: v, pedido: false, modelo: Modelo.vazio(), buf: 0, v: [], n: [0i32; 2] }
+}
+
+pub fn Pombos.liga(mut p: Pombos) needs { placa.Gl } {
+    p.prog = de_dia(T_POMBO)
+    p.sombra = Prog.novo(["#define SOMBRA\n", VS_POMBO], [FS_NADA])
+    p.buf = placa.Gl.buffer()
+}
+
+pub fn Pombos.poe_programa(mut p: Pombos, novo: Prog) -> Prog {
+    let a = p.prog
+    p.prog = novo
+    a
+}
+
+/// O modelo chegou. Os dois níveis moram na mesma malha.
+pub fn Pombos.le(mut p: Pombos, d: Vec<u8>) needs { placa.Gl, placa.Pagina } {
+    let (m, f) = le_glb(d, 545)
+    let (vao, _, _) = sobe(f, .Textura)
+    p.modelo = m
+    p.modelo.vao = vao
+}
+
+/// Dentro de um canteiro da praça?
+priv fn em_canteiro(x: f32, z: f32) -> bool {
+    let ini: u64 = 0
+    for fim in FIM_CANTEIRO {
+        let dentro = false
+        let n = (fim - ini) / 2
+        for k in 0..n {
+            let a = ini + k * 2
+            let b = ini + (k + 1) % n * 2
+            let za = CANTEIROS[a + 1]
+            let zb = CANTEIROS[b + 1]
+            if (za <= z) != (zb <= z) && x < CANTEIROS[a] + (z - za) / (zb - za) * (CANTEIROS[b] - CANTEIROS[a]) { dentro = !dentro }
+        }
+        if dentro { return true }
+        ini = fim
+    }
+    false
+}
+
+/// Piso livre, com `folga` metros até o canteiro ou a rua.
+priv fn no_piso(x: f32, z: f32, folga: f32) -> bool {
+    for (a, b) in [(0.0f32, 0.0f32), (folga, 0.0), (0.0 - folga, 0.0), (0.0, folga), (0.0, 0.0 - folga)] {
+        if !na_praca(x + a, z + b) || em_canteiro(x + a, z + b) { return false }
+    }
+    true
+}
+
+/// Um ponto livre no bando `k`, longe dos outros pombos.
+priv fn Pombos.lugar(mut p: Pombos, k: u64) -> Option<(f32, f32)> {
+    let (cx, cz, _, raio) = BANDOS[k]
+    for vez in 0..30u64 {
+        let (s, c) = std.f32.sin_cos(p.so.u() * 6.2831853)
+        let r = std.f32.sqrt(p.so.u()) * raio * (1.0f32 + vez.to_f32() * 0.05)
+        let x = cx + c * r
+        let z = cz + s * r
+        let cheio = false
+        for q in p.l { if hip(q.x - x, q.z - z) < 0.3 { cheio = true } }
+        if !cheio && no_piso(x, z, 0.3) { return .Some((x, z)) }
+    }
+    .None
+}
+
+priv fn Pombos.solta(mut p: Pombos, m: Mundo) {
+    for k in 0..4u64 {
+        for _ in 0..BANDOS[k].2 {
+            match p.lugar(k) {
+                .Some((x, z)) => {
+                    let u = p.so.u()
+                    let cor: [f32; 4] = if u < 0.5 { [1.0, 1.0, 1.0, 0.0] } else if u < 0.68 { [0.55, 0.55, 0.6, 0.0] } else if u < 0.82 { [0.4, 0.4, 0.44, 0.0] } else if u < 0.92 { [1.05, 0.74, 0.6, 0.05] } else { [1.0, 1.0, 1.0, 0.72] }
+                    p.l.push(Pombo { x, z, y: m.chao(x, z), yaw: p.so.u() * 6.2831853 - 3.14159, bando: k, cor, tam: 0.94f32 + p.so.u() * 0.12, sorte: p.so.u(), gira: if p.so.u() < 0.5 { -1.0 } else { 1.0 }, t: p.so.u() * 3.0, fase: p.so.u() * 9.0 })
+                }
+                .None => {}
+            }
+        }
+    }
+}
+
+priv fn Pombos.assusta(mut p: Pombos, i: u64, ax: f32, az: f32) {
+    let q = p.l[i]
+    if q.voo == .Voa || q.voo == .Espera { return }
+    let d = hip(q.x - ax, q.z - az)
+    let (s, c) = std.f32.sin_cos(std.f32.atan2(q.x - ax, q.z - az) + (p.so.u() - 0.5) * 1.1)
+    let v = 3.0f32 + p.so.u() * 1.6
+    q.voo = .Espera
+    q.t = std.f32.min(0.35, d * 0.03) * p.so.u()
+    q.vx = s * v
+    q.vz = c * v
+    q.vy = 3.4f32 + p.so.u() * 1.2
+    p.l[i] = q
+}
+
+/// Quem está perto demais de um perigo levanta voo e leva os vizinhos; quem está quase, sai andando.
+priv fn Pombos.olha(mut p: Pombos) {
+    for i in 0..p.l.len() {
+        let q = p.l[i]
+        if q.voo != .Chao && !(q.voo == .Pousa && q.y < q.alvo[1] + 1.5) { continue }
+        for k in 0..p.perigos.len() {
+            let (x, z, r) = p.perigos[k]
+            let d = hip(q.x - x, q.z - z)
+            if d < r {
+                p.assusta(i, x, z)
+                if r > 4.0 {
+                    for o in 0..p.l.len() { if o != i && p.l[o].voo == .Chao && hip(p.l[o].x - q.x, p.l[o].z - q.z) < 2.6 { p.assusta(o, x, z) } }
+                }
+                break
+            }
+            if d < r + 1.3 && q.lida != .Anda {
+                q.lida = .Anda
+                q.t = 0.6f32 + p.so.u()
+                q.rumo = std.f32.atan2(q.x - x, q.z - z) + p.so.u() - 0.5
+                q.pressa = true
+                p.l[i] = q
+            }
+        }
+    }
+}
+
+priv fn Pombos.no_chao(mut p: Pombos, m: Mundo, mut q: Pombo, dt: f32) {
+    let bica: f32 = 0.0
+    let passo: f32 = 0.0
+    let (cx, cz, _, raio) = BANDOS[q.bando]
+    match q.lida {
+        .Bica => {
+            let k = q.t * 1.7 + q.sorte
+            k -= std.f32.floor(k)
+            bica = if k < 0.45 { 1.0 } else if k < 0.6 { 0.75 } else { 0.05 }
+            if q.t < 0.0 {
+                q.lida = if p.so.u() < 0.72 { .Anda } else { .Olha }
+                q.t = 0.8f32 + p.so.u() * 2.2
+                q.rumo = if hip(q.x - cx, q.z - cz) > raio { std.f32.atan2(cx - q.x, cz - q.z) + p.so.u() - 0.5 } else { q.yaw + (p.so.u() - 0.5) * 2.4 }
+                q.pressa = false
+            }
+        }
+        .Anda => {
+            passo = 1.0
+            q.yaw = volta(q.yaw + volta(q.rumo - q.yaw) * (1.0f32 - std.f32.exp(dt * -5.0)))
+            let v: f32 = if q.pressa { 0.75 } else { 0.24 }
+            let (s, c) = std.f32.sin_cos(q.yaw)
+            let x = q.x + s * v * dt
+            let z = q.z + c * v * dt
+            if na_praca(x + s * 0.15, z + c * 0.15) && !em_canteiro(x + s * 0.15, z + c * 0.15) {
+                q.x = x
+                q.z = z
+                q.y = m.chao(x, z)
+            } else { q.rumo = std.f32.atan2(cx - q.x, cz - q.z) + p.so.u() - 0.5 }
+            q.fase += dt * v * 34.0
+            if q.t < 0.0 {
+                q.lida = if p.so.u() < 0.8 { .Bica } else { .Olha }
+                q.t = 1.2f32 + p.so.u() * 3.0
+            }
+        }
+        .Olha => if q.t < 0.0 {
+            q.lida = .Bica
+            q.t = 1.0f32 + p.so.u() * 3.0
+        }
+    }
+    q.bica = chega(q.bica, bica, 13.0, dt)
+    q.passo = chega(q.passo, passo, 9.0, dt)
+    q.empina = 0.0
+    q.tomba = 0.0
+}
+
+/// Sobe, dá voltas sobre a praça e desce num ponto livre.
+priv fn Pombos.no_ar(mut p: Pombos, m: Mundo, mut q: Pombo, dt: f32, tempo: f32) {
+    let dx: f32 = 0.0
+    let dy: f32 = 0.0
+    let dz: f32 = 0.0
+    if q.voo == .Voa {
+        let x = q.x - 37.0
+        let z = q.z + 33.0
+        let r = std.f32.max(hip(x, z), 0.01)
+        let k = limita((11.0f32 + q.sorte * 5.0 - r) * 0.22, -1.0, 1.0)
+        dx = (x / r * k - z / r * q.gira) * 8.2
+        dz = (z / r * k + x / r * q.gira) * 8.2
+        dy = (m.altura(q.x, q.z) + 7.5 + q.sorte * 3.5 + std.f32.sin(tempo * 0.8 + q.sorte * 9.0) - q.y) * 1.4
+        q.resta -= dt
+        if q.resta < 0.0 {
+            q.resta = 2.0
+            let livres: Vec<u64> = []
+            for k in 0..4u64 {
+                let ok = true
+                for (a, b, r) in p.perigos { if r > 1.5 && hip(a - BANDOS[k].0, b - BANDOS[k].1) < r + 5.0 { ok = false } }
+                if ok { livres.push(k) }
+            }
+            if livres.len() > 0 {
+                let onde = livres[p.so.ate(livres.len())]
+                for k in livres { if k == q.bando { onde = k } }
+                match p.lugar(onde) {
+                    .Some((x, z)) => {
+                        q.bando = onde
+                        q.alvo = [x, m.chao(x, z), z]
+                        q.voo = .Pousa
+                    }
+                    .None => {}
+                }
+            }
+        }
+    } else {
+        let x = q.alvo[0] - q.x
+        let z = q.alvo[2] - q.z
+        let d = hip(x, z)
+        let v = limita(d * 0.9, 0.5, 8.0) / std.f32.max(d, 0.001)
+        dx = x * v
+        dz = z * v
+        dy = limita((q.alvo[1] + 0.02 + std.f32.min(d * 0.42, 8.0) - q.y) * 2.4, -4.0, 3.0)
+        if d < 0.12 && q.y < q.alvo[1] + 0.1 {
+            q.voo = .Chao
+            q.lida = .Olha
+            q.t = 0.6f32 + p.so.u()
+            q.y = q.alvo[1]
+            q.bica = 0.0
+            q.passo = 0.0
+            return
+        }
+    }
+    let kv: f32 = if q.voo == .Pousa { 3.6 } else { 1.7 }
+    q.vx = chega(q.vx, dx, kv, dt)
+    q.vz = chega(q.vz, dz, kv, dt)
+    q.vy = chega(q.vy, limita(dy, -4.0, 4.4), kv, dt)
+    q.x += q.vx * dt
+    q.y = std.f32.max(q.y + q.vy * dt, m.altura(q.x, q.z))
+    q.z += q.vz * dt
+    let vira = if hip(q.vx, q.vz) > 0.3 { volta(std.f32.atan2(q.vx, q.vz) - q.yaw) } else { 0.0f32 }
+    q.yaw = volta(q.yaw + vira * (1.0f32 - std.f32.exp(dt * -7.0)))
+    q.tomba = chega(q.tomba, limita(vira * 1.6, -0.7, 0.7), 5.0, dt)
+    let freia = if q.voo == .Pousa { limita(1.0f32 - hip(q.alvo[0] - q.x, q.alvo[2] - q.z) / 5.0, 0.0, 1.0) } else { 0.0f32 }
+    q.empina = chega(q.empina, limita(q.vy * 0.11, -0.35, 0.55) + freia * 0.75, 6.0, dt)
+    let plana = if q.voo == .Voa { q.vy < 0.5 && std.f32.sin(tempo * 0.9 + q.sorte * 20.0) > 0.45 } else { freia == 0.0 }
+    q.asa = chega(q.asa, if plana { 0.1 } else if q.vy > 1.5 || freia > 0.2 { 1.05 } else { 0.72 }, 6.0, dt)
+    q.fase += dt * (if plana { 14.0f32 } else { 46.0f32 + q.sorte * 8.0 })
+    if q.fase > 6283.1853 { q.fase -= 6283.1853 }
+}
+
+/// Um passo do bando. Longe da praça ninguém se mexe.
+pub fn anda_pombos(mut j: Jogo, dt: f32) {
+    if hip(j.cam[0] - 20.0, j.cam[2] + 40.0) > 220.0 { return }
+    if j.pombos.l.len() == 0 { j.pombos.solta(j.m) }
+    j.pombos.olhar -= dt
+    if j.pombos.olhar < 0.0 {
+        j.pombos.olhar = 0.12
+        let l: Vec<(f32, f32, f32)> = []
+        let meu = NAO
+        match j.em() {
+            .Some(i) => {
+                meu = i
+                let v = j.carros[i].rapidez()
+                if v > 1.5 { l.push((j.carros[i].x, j.carros[i].z, 5.0f32 + v * 0.55)) }
+            }
+            .None => {
+                let v = hip(j.eu.vx, j.eu.vz)
+                l.push((j.eu.x, j.eu.z, if v > 4.2 { 6.5 } else if v > 2.0 { 1.9 } else { 0.8 }))
+            }
+        }
+        for i in 0..j.carros.len() { if i != meu && j.carros[i].rapidez() > 3.0 { l.push((j.carros[i].x, j.carros[i].z, 5.0)) } }
+        for q in j.povo.l { if q.dist < 120.0 { l.push((q.x, q.z, if q.faz == .Foge { 5.0 } else { 0.55 })) } }
+        j.pombos.perigos = l
+        j.pombos.olha()
+    }
+    for i in 0..j.pombos.l.len() {
+        let q = j.pombos.l[i]
+        q.t -= dt
+        match q.voo {
+            .Espera => if q.t < 0.0 {
+                q.voo = .Voa
+                q.resta = 7.0f32 + j.pombos.so.u() * 7.0
+                q.asa = 1.0
+            }
+            .Chao => j.pombos.no_chao(j.m, mut q, dt)
+            .Voa => j.pombos.no_ar(j.m, mut q, dt, j.tempo)
+            .Pousa => j.pombos.no_ar(j.m, mut q, dt, j.tempo)
+        }
+        j.pombos.l[i] = q
+    }
+}
+
+/// Junta as cópias deste quadro, antes das sombras. O modelo só é pedido quando a praça está perto.
+/// Só vão os que estão à vista ou dentro da faixa de sombra de perto.
+pub fn separa_pombos(mut j: Jogo, pl: [f32; 24], x: f32, y: f32, z: f32, noite: f32) needs { placa.Gl, placa.Pagina } {
+    j.pombos.n = [0, 0]
+    if noite > 0.75 || j.pombos.l.len() == 0 { return }
+    if !j.pombos.pedido && j.pronto {
+        j.pombos.pedido = true
+        placa.Pagina.pede(22, "../arv/pombo.bin")
+    }
+    if j.pombos.modelo.vao == 0 { return }
+    let zoom = std.f32.tan(j.fov * 0.00873) / 0.6
+    j.pombos.v.clear()
+    for nivel in 0..2u64 {
+        for i in 0..j.pombos.l.len() {
+            let q = j.pombos.l[i]
+            let d = hip(hip(q.x - x, q.z - z), q.y - y) * zoom
+            if d > LONGE_POMBO || (d < PERTO_POMBO) != (nivel == 0) { continue }
+            let c = Caixa { x0: q.x - 1.0, x1: q.x + 1.0, y0: q.y - 1.0, y1: q.y + 1.0, z0: q.z - 1.0, z1: q.z + 1.0 }
+            if !j.oculto.desligado && !(ve_caixa(pl, c) && j.oculto.ve(c)) && !na_faixa(j.sombras[0], c) { continue }
+            let voa = q.voo == .Voa || q.voo == .Pousa
+            for w in [q.x, q.y, q.z, q.yaw, q.fase, if voa { 1.0 } else { 0.0f32 }, if voa { q.asa } else { q.bica }, q.passo, q.empina, q.tomba, q.tam, 0.0, q.cor[0], q.cor[1], q.cor[2], q.cor[3]] { j.pombos.v.push(w) }
+            j.pombos.n[nivel] += 1
+        }
+    }
+    placa.Gl.liga_buffer(placa.VBO, j.pombos.buf)
+    placa.Gl.dados_f(placa.VBO, j.pombos.v, placa.MUDA)
+}
+
+/// Na sombra, só a faixa de perto.
+pub fn pombos(mut j: Jogo, sombra: bool) needs { placa.Gl } {
+    if j.pombos.n[0] + j.pombos.n[1] == 0 { return }
+    let m = j.pombos.modelo.vao
+    placa.Gl.liga_vao(m)
+    if sombra {
+        placa.Gl.usa(j.pombos.sombra.p)
+        placa.Gl.um4(j.pombos.sombra.ul, j.sombras[0])
+    } else {
+        j.manda(j.pombos.prog)
+        placa.Gl.liga_tex(0, placa.T2, j.pombos.modelo.cor[0])
+        placa.Gl.liga_tex(1, placa.T2, j.pombos.modelo.nor[0])
+        placa.Gl.liga_tex(2, placa.T2, j.pombos.modelo.orm[0])
+    }
+    let ini: i32 = 0
+    for nivel in 0..2u64 {
+        let n = j.pombos.n[nivel]
+        let k = j.pombos.modelo.acha(["pombo_perto", "pombo_medio"][nivel])
+        if n == 0 || k == NAO { continue }
+        placa.Gl.liga_buffer(placa.VBO, j.pombos.buf)
+        for a in 0..4i32 { placa.Gl.atributo((6 + a).to_u32(), 4, placa.FLOAT, 0, (POR_POMBO * 4).to_i32(), ini * (POR_POMBO * 4).to_i32() + a * 16, 1) }
+        let pt = j.pombos.modelo.partes[k]
+        j.tri(pt.n, pt.ini, n)
+        ini += n
+    }
+}
+
+/// Para os testes: quantos há e quantos estão no ar.
+pub fn Pombos.conta(p: Pombos) -> (u64, u64) {
+    let n: u64 = 0
+    for q in p.l { if q.voo != .Chao { n += 1 } }
+    (p.l.len(), n)
+}
+
+/// `aI` lugar e giro; `aG` fase, voo, bicada ou asa e passo; `aX` inclinação, tombo e tamanho; `aY` cor. `aC`: oclusão, peso e peça.
+pub const VS_POMBO: str = r"
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=3) in vec4 aC;layout(location=4) in vec2 aU;layout(location=6) in vec4 aI;layout(location=7) in vec4 aG;layout(location=8) in vec4 aX;layout(location=9) in vec4 aY;
+#ifdef SOMBRA
+uniform mat4 uL;
+#endif
+out vec3 vP;out vec3 vN;out vec2 vU;out vec3 vPc;out vec4 vC;
+mat2 gira(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+void mexe(inout vec3 p,inout vec3 n){float pc=floor(aC.b*255./32.+.5),sd=p.x<0.?-1.:1.,g=aC.g,f=aG.x;
+ if(aG.y<.5){
+  if(pc==3.){p=vec3(0.,.125,0.);return;}
+  if(pc==4.){mat2 m=gira(sd*sin(f)*.5*aG.w);p.yz=m*(p.yz-vec2(.088,-.006))+vec2(.088,-.006);n.yz=m*n.yz;p.y+=max(0.,-sd*cos(f))*.012*aG.w*step(p.y,.06);return;}
+  float w=pc==1.||pc==0.?g:0.;if(pc==6.)w=1.;w=smoothstep(.0,1.,w);p.z+=w*sin(f*2.)*.011*aG.w;p.y-=w*w*.004*aG.w*cos(f*2.);
+  mat2 a=gira(aG.z*1.25*w),b=gira(aG.z*.58);p.yz=a*(p.yz-vec2(.160,.046))+vec2(.160,.046);p.yz=b*(p.yz-vec2(.090,-.006))+vec2(.090,-.006);n.yz=b*(a*n.yz);
+ }else{
+  if(pc==2.){p=vec3(0.,.125,0.);return;}
+  if(pc==4.){mat2 m=gira(1.35);p.yz=m*(p.yz-vec2(.095,-.006))*.8+vec2(.100,-.006);n.yz=m*n.yz;return;}
+  if(pc==5.){p.x*=1.+2.1*g;return;}
+  if(pc==1.||pc==6.){float w=pc==6.?1.:smoothstep(0.,1.,g);p.y-=w*.012;p.z+=w*.012;return;}
+  if(pc==3.){float A=aG.z,a1=A*sin(f)+.16,a2=A*.85*sin(f-1.05)-.10*A,r=abs(p.x)-.026,k=max(0.,r-.125),q=min(r,.125);vec2 d1=vec2(cos(a1),sin(a1)),d2=vec2(cos(a1+a2),sin(a1+a2));float alt=p.y-.150;vec2 e=mix(d1,d2,smoothstep(.09,.17,r));p.x=sd*(.026+d1.x*q+d2.x*k-e.y*alt);p.y=.142+d1.y*q+d2.y*k+e.x*alt;p.z-=k*.35*max(0.,-cos(f))*A;n=vec3(sd*(e.x*abs(n.x)*sign(n.x*sd)-e.y*n.y),e.y*n.x*sd+e.x*n.y,n.z);}
+ }}
+// a mesma ordem do jogo: tomba de lado, inclina para a frente e só então vira
+vec3 poe(vec3 v){v.xy=gira(-aX.y)*v.xy;v.yz=gira(-aX.x)*v.yz;float c=cos(aI.w),s=sin(aI.w);return vec3(c*v.x+s*v.z,v.y,c*v.z-s*v.x);}
+void main(){vec3 p=aP,n=aN;mexe(p,n);vP=aI.xyz+poe(p*aX.z);vN=poe(n);vU=aU;vPc=vec3(floor(aC.b*255./32.+.5),aC.g,aC.r);vC=aY;
+#ifdef SOMBRA
+ gl_Position=uL*vec4(vP,1.);
+#else
+ gl_Position=VP()*vec4(vP,1.);
+#endif
+}
+";
+pub const FS_POMBO: str = r"
+in vec3 vP;in vec3 vN;in vec2 vU;in vec3 vPc;in vec4 vC;uniform sampler2D uCor,uNor,uOrm;layout(location=0) out vec4 o;
+void main(){vec3 orm=texture(uOrm,vU).rgb,c=texture(uCor,vU).rgb,N0=normalize(vN)*(gl_FrontFacing?1.:-1.);int pc=int(vPc.x+.5);
+ if(pc!=4&&pc!=6||vU.y<.42){c=mix(c*vC.rgb,vec3(.74,.73,.70)*(.65+.5*dot(c,vec3(.6))),vC.a);if(!gl_FrontFacing&&pc==3)c=mix(c,vec3(.50,.51,.53),.55);}
+ // pescoço que muda de verde para roxo conforme o ângulo
+ float ir=pc==1?smoothstep(.30,.62,vPc.y)*(1.-smoothstep(.86,.97,vPc.y))*(1.-vC.a*.7):0.;if(ir>0.){float vz=dot(normalize(vN),normalize(uCam-vP));vec3 fu=mix(vec3(.035,.105,.07),vec3(.12,.05,.115),smoothstep(.35,.85,vz+.25*sin(vPc.y*16.)));c=mix(c,fu*(.7+.6*orm.r),ir*.72);}
+ c*=mix(.55,1.,vPc.z)*mix(.8,1.,orm.r);vec3 N=torto(N0,vP,vU,texture(uNor,vU).xy*2.-1.,.9);
+ o=vec4(nevoa(luz(vP,N,c,mix(orm.g,.42,pc==1?.6:0.)*(1.-.3*uWet),0.,1.),vP),1.);}
+";
+
+test "bandos cabem no piso da praça" {
+    let p = Pombos.novos()
+    let total: u64 = 0
+    for k in 0..4u64 {
+        let achou: u64 = 0
+        for _ in 0..20u64 { if p.lugar(k) != .None { achou += 1 } }
+        assert achou > 15
+        total += BANDOS[k].2
+    }
+    assert total == 27
+    assert !no_piso(500.0, 500.0, 0.3)
+}

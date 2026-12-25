@@ -2,7 +2,7 @@
 //   node pipeline/quadras.mjs            todas
 //   node pipeline/quadras.mjs NOME ...   só estas (a lista sai sempre inteira, a partir dos arquivos da pasta)
 // A lista tem uma quadra por linha, em ordem alfabética. Deu conflito nela ao juntar? Rode de novo sem nomes.
-import { readFileSync, writeFileSync, readdirSync, mkdirSync, rmSync, existsSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { aperta, desaperta } from './aperta.mjs'; import { comum, lugar } from '../game/js/comum.js';
+import { readFileSync, writeFileSync, readdirSync, mkdirSync, rmSync, existsSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { aperta, desaperta } from './aperta.mjs'; import { comum, lugar } from './gerador/js/comum.js';
 const Q = new URL('../game/arv/q/', import.meta.url), MIN = .155, MINB = .08, so = process.argv.slice(2), nomes = readdirSync(Q).filter(f => f.endsWith('.bin')).map(f => f.slice(0, -4)).sort(); mkdirSync(new URL('longe/', Q), { recursive: true });
 for (const f of readdirSync(new URL('longe/', Q))) if (!nomes.includes(f.slice(0, -4))) rmSync(new URL('longe/' + f, Q));
 const linhas = nomes.map(nome => {
@@ -34,7 +34,7 @@ function longe(nome, b, o, J) {
   const comuns = feitas.flat().map(({ M, ...g }) => g), obras = J.obras.map(q => ({ a: q.a, b: q.b, cola: q.cola, malhas: q.malhas.flatMap(g => g.de === undefined ? corta(g) : pos[g.de] < 0 ? [] : [{ de: pos[g.de], M: g.M }]) })); if (J.comum) assenta([...comuns, ...obras.flatMap(q => q.malhas)]); const j = Buffer.from(JSON.stringify({ nome: J.nome, ...(J.comum ? { comum: comuns } : {}), obras })), f = Buffer.alloc((4 - (j.length + 4) % 4) % 4, 32), h = Buffer.alloc(4); h.writeUInt32LE(j.length + f.length); const z = aperta(Buffer.concat([h, j, f, ...bl])); writeFileSync(new URL('longe/' + nome + '.bin', Q), z);
   const conta = (q, c) => q.reduce((s, o) => s + o.malhas.reduce((s, g) => s + (g.t ?? c[g.de].t) / 3 * (g.M?.length || 1), 0), 0); console.log(nome.padEnd(12), conta(J.obras, J.comum), 'triângulos, de longe', conta(obras, comuns), (z.length / 1024).toFixed(0), 'KB');
 }
-// Casa de bairro vista de muito longe é uma caixa com telhado (game/js/fundo.js). O corpo já está nas paredes da obra (solidos); daqui sai o resto, uma linha por corpo:
+// Casa de bairro vista de muito longe é uma caixa com telhado (pipeline/gerador/js/fundo.js). O corpo já está nas paredes da obra (solidos); daqui sai o resto, uma linha por corpo:
 // [nº do sólido, cor da parede, altura da cumeeira, cor do telhado, tipo do telhado, e se tem oitão: cor do oitão, 1 se a cumeeira corre na frente da casa ou 2 se vai para o fundo], tirados dos triângulos que cobrem aquele corpo
 function fundo(q, b, o) {
   const corpos = q.solidos.map((s, i) => [s, i]).filter(([s]) => !q.cola && s[5] > 2.2 && (s[1] - s[0]) * (s[3] - s[2]) > 8); if (!corpos.length) return;

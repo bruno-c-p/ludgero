@@ -1,5 +1,5 @@
 # Planta da praça Daniel Bruning: junta os caminhos do OSM, a esplanada e o calçadão
-# e escreve game/js/praca_planta.js com os polígonos (piso, calçada, vaga, canteiros). Uso: python3 pipeline/praca.py [imagem.png]
+# e escreve pipeline/gerador/js/praca_planta.js com os polígonos (piso, calçada, vaga, canteiros). Uso: python3 pipeline/praca.py [imagem.png]
 import json, base64, gzip, sys, numpy as np, shapely
 from pathlib import Path
 from shapely.geometry import Polygon, LineString, Point, MultiPolygon, box
@@ -60,8 +60,8 @@ anel = lambda r: [round(float(v), 2) for p in shapely.simplify(shapely.geometry.
 sai = lambda g: [[anel(p.exterior), *[anel(q) for q in p.interiors if Polygon(q).area > .2]] for p in lista(g)]
 out = {'piso': sai(piso), 'ladrilho': sai(tile), 'vaga': sai(vaga), 'parque': sai(parq), 'ginastica': sai(gin), 'deck': sai(deck), 'verde': sai(MultiPolygon(verde)), 'guiaVaga': [round(float(v), 2) for p in [av(11, 4.45), *[av(s, VAGA) for s in np.linspace(14.5, 80, 34)], av(83.5, 4.45)] for v in p]}
 ts = lambda k: ',\n'.join(f"  {a}: {json.dumps(v, separators=(',', ':'))}" for a, v in k.items())
-(D / 'js/praca_planta.js').write_text('// Gerado por pipeline/praca.py. Polígonos em metros [x,z,...], o primeiro anel é o contorno e os outros são furos.\nexport const PLANTA = {\n' + ts(out) + '\n};\n')
-print({k: len(v) for k, v in out.items()}, (D / 'js/praca_planta.js').stat().st_size, 'bytes', round(piso.area), 'm2 de piso', round(sum(p.area for p in verde)), 'm2 de grama')
+(D.parent / 'pipeline/gerador/js/praca_planta.js').write_text('// Gerado por pipeline/praca.py. Polígonos em metros [x,z,...], o primeiro anel é o contorno e os outros são furos.\nexport const PLANTA = {\n' + ts(out) + '\n};\n')
+print({k: len(v) for k, v in out.items()}, (D.parent / 'pipeline/gerador/js/praca_planta.js').stat().st_size, 'bytes', round(piso.area), 'm2 de piso', round(sum(p.area for p in verde)), 'm2 de grama')
 if len(sys.argv) > 1:
     from PIL import Image, ImageDraw
     k = 8; I = Image.new('RGB', (190 * k, 170 * k), (60, 60, 60)); d = ImageDraw.Draw(I); f = lambda r: [((x + 90) * k, (z + 110) * k) for x, z in r]

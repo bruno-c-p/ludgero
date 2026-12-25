@@ -1,0 +1,96 @@
+/// Os arquivos do jogo vêm em gzip e, dentro dele, às vezes em "PLN1": cada tabela por coluna, em diferenças, com os
+/// bytes baixos antes dos altos. É o inverso de game/js/aperto.js.
+namespace jogo
+
+pub fn u32le(d: [u8], i: u64) -> u32 {
+    d[i].to_u32() | d[i + 1].to_u32() << 8 | d[i + 2].to_u32() << 16 | d[i + 3].to_u32() << 24
+}
+
+pub fn u16le(d: [u8], i: u64) -> u32 { d[i].to_u32() | d[i + 1].to_u32() << 8 }
+
+pub fn i16le(d: [u8], i: u64) -> i32 { u16le(d, i).to_i16().to_i32() }
+
+pub fn i8em(d: [u8], i: u64) -> i32 { d[i].to_i8().to_i32() }
+
+pub fn f32le(d: [u8], i: u64) -> f32 { std.f32.from_bits(u32le(d, i)) }
+
+/// Onde começa o DEFLATE dentro do gzip; 0 quando os bytes não são gzip.
+priv fn miolo(d: [u8]) -> u64 {
+    if d.len() < 18 || d[0] != 31 || d[1] != 139 { return 0 }
+    let marca = d[3]
+    let at: u64 = 10
+    if marca & 4 != 0 { at += 2 + u16le(d, 10).to_u64() }
+    for bit in 0..2u8 {
+        if marca & (8 << bit) != 0 {
+            while d[at] != 0 { at += 1 }
+            at += 1
+        }
+    }
+    if marca & 2 != 0 { at += 2 }
+    at
+}
+
+pub fn abre(d: [u8]) -> Vec<u8> fails { std.compress.deflate.Error } {
+    let at = miolo(d)
+    if at == 0 { return planos(d) }
+    let n = d.len()
+    let tam = u32le(d, n - 4).to_u64()
+    let v: Vec<u8> = Vec.with_capacity(tam)
+    std.compress.deflate.inflate_into(d[at..n - 8], std.compress.deflate.Options { max_out: tam, size_hint: tam }, mut v)?
+    if v.len() > 8 && u32le(v, 0) == 0x314E4C50 { planos(v) } else { v }
+}
+
+@overflow(wrap)
+priv fn planos(d: [u8]) -> Vec<u8> {
+    if d.len() < 8 || u32le(d, 0) != 0x314E4C50 { return d.to_vec() }
+    let n = u32le(d, 4).to_u64()
+    let v: Vec<u8> = d[8 + n..].to_vec()
+    let j = Json.le(d[8..8 + n])
+    for q in j.itens(0) {
+        let ini = j.num(j.item(q, 0)).to_u64()
+        let linhas = j.num(j.item(q, 1)).to_u64()
+        let cols = j.num(j.item(q, 2)).to_u64()
+        let bytes = j.num(j.item(q, 3)).to_u64()
+        let total = linhas * cols
+        let s = d[8 + n + ini..8 + n + ini + total * bytes]
+        let k: u64 = 0
+        for c in 0..cols {
+            let a: u32 = 0
+            for i in 0..linhas {
+                let x: u32 = 0
+                for b in 0..bytes { x |= s[k + b * total].to_u32() << (b.to_u32() * 8) }
+                a += x
+                let em = ini + (i * cols + c) * bytes
+                for b in 0..bytes { v[em + b] = (a >> (b.to_u32() * 8)).to_u8() }
+                k += 1
+            }
+        }
+    }
+    v
+}
+
+/// Abre um gzip grande aos pedaços de `passo` bytes, sem nunca ter o arquivo inteiro aberto na memória: no WebAssembly
+/// a memória cresce e não volta.
+pub fn abre_aos_pedacos(d: [u8], passo: u64, recebe: (u64, [u8]) -> ()) fails { std.compress.gzip.Error } {
+    let g = std.compress.gzip.Decoder.new()
+    let v: Vec<u8> = Vec.with_capacity(passo * 2)
+    let at: u64 = 0
+    let k: u64 = 0
+    loop {
+        let antes = v.len()
+        if at < d.len() {
+            let fim = std.num.min(at + 65536, d.len())
+            let (leu, _) = std.compress.gzip.Decoder.push_bounded(mut g, d[at..fim], passo, mut v)?
+            at += leu
+        } else { std.compress.gzip.Decoder.finish_bounded(mut g, passo, mut v)? }
+        // o decodificador guarda o que não coube e entrega nas voltas seguintes
+        let parou = at >= d.len() && v.len() == antes
+        let n = v.len() / passo
+        for i in 0..n {
+            recebe(k, v.view_of()[i * passo..(i + 1) * passo])
+            k += 1
+        }
+        if n > 0 { v.drop_front(n * passo) }
+        if parou { break }
+    }
+}

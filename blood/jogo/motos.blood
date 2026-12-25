@@ -1,0 +1,526 @@
+/// Duas rodas: deitar para virar, empinar, tombar, e quem vai em cima. As contas são as de game/js/fisica.js, equilibrio.js, grau.js,
+/// pedalada.js e montaria.js.
+namespace jogo
+
+/// Quem vai montado: a linha dele na tabela de ossos e o que muda aos poucos no corpo.
+@derive(Copy)
+pub struct Piloto {
+    pub tem: bool = false, pub lin: u64 = 0, pub av: u64 = 6, pub s: f32 = 1.0, pub capacete: u32 = 0
+    ac: f32 = 0.0, vf: f32 = 0.0, tr: f32 = 9.0, trv: f32 = 0.0, olha: f32 = 0.0, chao: f32 = 0.0, er: f32 = 0.0
+    pub visto: bool = false, pub dist: f32 = 999.0
+    /// 0 em pé do lado esquerdo da moto, 1 montado
+    pub sobe: f32 = 1.0
+}
+
+/// Alvos do corpo montado, em metros da moto: quadril, tronco, pés e mãos (esquerdo primeiro).
+@derive(Copy)
+pub struct Montado {
+    pub q: [f32; 3], pub pitch: f32, pub curva: f32, pub vira: f32, pub lado: f32, pub cabeca: f32, pub olha: f32, pub nivel: f32
+    pub p: [[f32; 3]; 2], pub f: [f32; 2], pub m: [[f32; 3]; 2]
+    /// quanto cada joelho abre para o lado
+    pub abre: [f32; 2] = [0.0f32, 0.0]
+    /// no volante e na manopla: para onde vão os nós dos dedos e o polegar de cada mão
+    pub aro: bool = false, pub punho: [bool; 2] = [false, false], pub solta: bool = false, pub nos: [[f32; 3]; 2] = [[0.0f32; 3]; 2], pub dedao: [[f32; 3]; 2] = [[0.0f32; 3]; 2]
+}
+
+/// 0 com as duas rodas no chão, 1 com a frente bem no alto.
+priv fn Carrinho.alto(c: Carrinho) -> f32 { limita(c.emp / 0.5, 0.0, 1.0) }
+
+/// Primeiro deita, depois vira: o giro sai da inclinação.
+pub fn Carrinho.pilotar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, fora: bool, dh: f32) {
+    let (s, co) = std.f32.sin_cos(c.yaw)
+    let f = c.vx * s + c.vz * co
+    let l = c.vx * co - c.vz * s
+    let f0 = f
+    let ar = c.alto()
+    let puxa = 1.0f32 - 0.5 * ar
+    let th = c.pe
+    let mao = c.mao || c.dono == .Ninguem
+    let vm = fi.v * (if fora { fi.terra } else { 1.0f32 }) * (1.0f32 - c.dano * 0.25)
+    let q = std.f32.max(0.0, f / vm)
+    let peso = std.f32.max(0.0, 1.0f32 - q * q * 0.92 - 0.08 * q)
+    // a elétrica solta a força aos poucos
+    c.solta_ = if fi.eletrica && th > 0.0 { std.f32.min(1.0, c.solta_ + dt * 1.5) } else { 0.0f32 }
+    if th > 0.0 && f > -0.5 {
+        if fi.eletrica {
+            f += fi.acc * th * c.solta_ * std.f32.max(0.0, 1.0f32 - q * q * q * q * q) * (if fora { 0.7f32 } else { 1.0f32 }) * puxa * dt
+        } else if c.tipo >= BICIS {
+            f += fi.acc * th * peso * (if fora { 0.8f32 } else { 1.0f32 }) * puxa * dt
+        } else if fi.pedala {
+            // sai no pedal; o motor, se tiver, pega no embalo
+            let p = f / 5.2
+            let pedal = 1.9f32 * std.f32.max(0.0, 1.0f32 - p * p)
+            if f > 3.1 { c.pegou = true }
+            let a = if c.pegou { fi.acc * std.f32.min(1.0, 0.55f32 + f * 0.16) * peso + (if f < 1.7 { pedal * 0.5 } else { 0.0f32 }) } else { pedal }
+            f += a * th * (if fora { 0.8f32 } else { 1.0f32 }) * puxa * dt
+        } else {
+            let g = std.f32.max(0.0, f) / fi.v * 4.2
+            let m = std.num.min(g.to_u32(), 4)
+            if m < c.marcha && g > c.marcha.to_f32() - 0.22 { m = c.marcha }
+            if m > c.marcha { c.corte = 0.13 }
+            c.marcha = m
+            f += fi.acc * (0.8f32 + MARCHA[m.to_u64()] * 0.25) * th * peso * (if fora { 0.8f32 } else { 1.0f32 }) * (if c.corte > 0.0 { 0.15f32 } else { 1.0f32 }) * puxa * dt
+        }
+    } else if th < 0.0 && f < 0.5 {
+        f = std.f32.max(-2.2, f - 2.5 * dt)
+    } else if th < 0.0 {
+        f -= std.f32.min(f, (if fi.pedala { 6.0f32 } else { 9.6f32 }) * fi.freio * (1.0f32 - 0.6 * ar) * mu * (0.0f32 - th) * dt)
+    } else {
+        f -= sinal(f) * std.f32.min(modulo(f), (0.5f32 + modulo(f) * 0.03 + (if fora { 1.3f32 } else { 0.0f32 })) * (if c.grau { 1.0f32 - 0.85 * ar } else { 1.0f32 }) * dt)
+    }
+    c.corte = std.f32.max(0.0, c.corte - dt)
+    if mao { f -= sinal(f) * std.f32.min(modulo(f), 4.6f32 * mu * dt) }
+    if fora { f -= f * 0.12 * dt }
+    let v = modulo(f)
+    let w = c.equilibra(fi, dt, f, mu, puxa)
+    if c.mao && v > 4.0 { w += c.guia * 1.1 * limita(v / 14.0, 0.0, 1.0) }
+    c.yr = chega(c.yr, w, 16.0, dt)
+    // a curva come um pouco de velocidade
+    f -= sinal(f) * std.f32.min(v, modulo(c.yr * f) * 0.035 * dt)
+    let seg = mu * (if c.mao { 3.6f32 } else { 13.0f32 }) * dt
+    l -= limita(l, 0.0f32 - seg, seg)
+    f -= dh * G * dt
+    if (mao || (th == 0.0 && modulo(dh) < 0.035)) && hip(f, l) < 0.3 {
+        f = 0.0
+        l = 0.0
+        c.yr = 0.0
+    }
+    c.af = (f - f0) / dt + dh * G
+    c.al = c.yr * f
+    c.vf = f
+    c.vl = l
+    c.vx = s * f + co * l
+    c.vz = co * f - s * l
+    c.derrapa = if modulo(l) > 1.4 { limita((modulo(l) - 1.0) / 4.0, 0.0, 1.0) } else { 0.0f32 }
+    if c.mao && v > 4.0 { c.derrapa = std.f32.max(c.derrapa, 0.5) }
+    if th < -0.8 && f > 8.0 { c.derrapa = std.f32.max(c.derrapa, 0.35) }
+}
+
+/// Empinar: a moto gira em volta do eixo de trás; quem pilota equilibra no acelerador e no freio.
+pub fn Carrinho.empina(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, dh: f32) {
+    let quer = c.grau && c.dono == .Jogador
+    let f = c.vf
+    let t = c.emp
+    let w = c.empv
+    if t == 0.0 {
+        if !(quer && c.pe > 0.2 && !c.mao && f > fi.gmin && modulo(c.inc) < 0.35) { return }
+        w = 0.4
+        c.empd = 0.0
+    }
+    let eq = fi.geq - dh
+    let sobe = limita(t / eq, 0.0, 1.0)
+    let r = limita(f / fi.v, 0.0, 1.0)
+    let forca = if quer && c.pe > 0.0 { fi.gsobe * c.pe * mistura(1.0, 0.35, sobe) * (1.0f32 - 0.3 * r * r * r * r) * std.f32.min(1.0, mu + 0.25) } else { 0.0f32 }
+    w += (forca + fi.gcai * std.f32.sin(t - eq) - (if quer { 0.0f32 } else { 5.0f32 }) - (if c.mao || c.pe < 0.0 { 7.0f32 * mistura(1.0, 0.7, sobe) } else { 0.0f32 }) - (if f < 0.7 { 5.0f32 } else { 0.0f32 }) - fi.gsegura * w) * dt
+    if t > fi.graspa {
+        // a rabeta raspa no chão
+        w -= (36.0 * (t - fi.graspa) + 4.0 * w) * dt
+        if modulo(f) > 0.5 {
+            let k = std.f32.max(0.0, 1.0f32 - 2.2 * dt / modulo(f))
+            c.vx *= k
+            c.vz *= k
+            c.vf *= k
+        }
+    }
+    t += w * dt
+    c.empd += modulo(f) * dt
+    if t > fi.graspa + 0.11 || (t > fi.graspa && w > 1.6) {
+        c.emp = t
+        c.empv = w
+        c.cai()
+        return
+    }
+    if t <= 0.0 {
+        if w < -0.33 { c.pousou = c.empd }
+        c.bpv += limita(0.0f32 - w / 2.2, 0.0, 1.0) * 0.5
+        t = 0.0
+        w = 0.0
+    }
+    c.emp = t
+    c.empv = w
+}
+
+/// Sem chão embaixo ou já no chão: a frente volta sozinha.
+pub fn Carrinho.larga_grau(mut c: Carrinho, dt: f32) {
+    c.emp *= std.f32.exp(0.0f32 - dt * (if c.tomb != 0.0 { 5.0f32 } else { 0.5f32 }))
+    if c.emp < 0.02 { c.emp = 0.0 }
+    c.empv = 0.0
+}
+
+/// Vai ao chão, para o lado em que estava deitada.
+pub fn Carrinho.cai(mut c: Carrinho) {
+    if !FROTA[c.tipo].moto || c.tomb != 0.0 { return }
+    let q = if c.inc != 0.0 { c.inc } else if c.vl != 0.0 { c.vl } else { c.sorteia() }
+    c.tomb = if q < 0.0 { 1.0 } else { -1.0 }
+    c.yr += c.sorteia() * 3.0
+    c.pe = 0.0
+    c.mao = false
+    c.volante = 0.0
+    c.grau = false
+    c.pegou = false
+}
+
+/// Tombada: raspa no chão até parar.
+pub fn Carrinho.arrasta(mut c: Carrinho, dt: f32, mu: f32) {
+    let v = c.rapidez()
+    let k = if v > 0.0 { std.f32.max(0.0, 1.0f32 - G * 0.5 * mu * dt / v) } else { 0.0f32 }
+    c.vx *= k
+    c.vz *= k
+    c.yr *= 1.0f32 - 1.4 * dt
+    if v < 0.3 {
+        c.vx = 0.0
+        c.vz = 0.0
+        c.yr = 0.0
+    }
+    let (s, co) = std.f32.sin_cos(c.yaw)
+    c.vf = c.vx * s + c.vz * co
+    c.vl = c.vx * co - c.vz * s
+    c.af = 0.0
+    c.al = 0.0
+    c.guia = 0.0
+    c.pede = 0.0
+    // cai de onde estava, sem voltar em pé antes
+    if c.inc != 0.0 { c.roll = limita(c.roll - c.inc, -1.36, 1.36) }
+    c.inc = 0.0
+    c.incv = 0.0
+    c.derrapa = if v > 2.0 { 0.4 } else { 0.0 }
+}
+
+/// Pé de vela da bicicleta motorizada: gira enquanto se pedala e para com os pedais deitados.
+pub fn Carrinho.pedala(mut c: Carrinho, dt: f32) {
+    let pi: f32 = 3.14159265
+    if c.pe > 0.0 && c.vf > -0.1 && (c.tipo >= BICIS || !c.pegou || c.vf < 1.7) { c.ped += c.vf * dt / 0.335 * 0.42 } else { c.ped = chega(c.ped, std.f32.ceil(c.ped / pi - 0.03) * pi, 6.0, dt) }
+}
+
+// ---------- desenho ----------
+
+/// Quanto a moto deita em relação ao chão, e quanto sobe quando está tombada.
+priv fn deita(v: Carrinho, fi: Ficha) -> (f32, f32) {
+    let l = if modulo(v.roll) > 0.7 { 0.0f32 } else { 0.0f32 - v.inc - (if v.encosto < -1.0 { v.descanso() } else { v.encosto }) }
+    let q = modulo(std.f32.sin(v.roll))
+    (l, if q > 0.6 { fi.caida * q } else { 0.0f32 })
+}
+
+/// Lugar da moto inteira. `solta`: em volta da própria origem, sem lugar nem direção.
+pub fn casco_moto(v: Carrinho, solta: bool) -> [f32; 16] {
+    let fi = FROTA[v.tipo]
+    let (l, sobe) = deita(v, fi)
+    let base = if solta { lugar(0.0, sobe, 0.0, 0.0, v.pitch, v.roll) } else { lugar(v.x, v.y + sobe, v.z, v.yaw, v.pitch, v.roll) }
+    let y: f32 = 0.0
+    let z: f32 = 0.0
+    if v.emp > 0.0 {
+        // a origem gira em volta do eixo de trás
+        let (s, c) = std.f32.sin_cos(v.emp)
+        let e = fi.wb - fi.zf
+        y = fi.rt - fi.rt * c + e * s
+        z = 0.0f32 - e + e * c + fi.rt * s
+    }
+    let (sl, cl) = std.f32.sin_cos(l)
+    let (desce, _, _) = v.curso_das_molas(fi)
+    vezes(vezes(base, lugar(0.0f32 - sl * y, cl * y + desce, z, 0.0, 0.0, l)), lugar(0.0, 0.0, 0.0, 0.0, v.bp + v.emp, 0.0))
+}
+
+/// Lugar de tudo que gira com o guidão, a partir do lugar da moto.
+pub fn garfo(m: [f32; 16], fi: Ficha, volante: f32) -> [f32; 16] {
+    let g = vezes(lugar(0.0, fi.gy, fi.gz, 0.0, fi.rk, 0.0), lugar(0.0, 0.0, 0.0, limita(volante, -0.45, 0.45), 0.0f32 - fi.rk, 0.0))
+    vezes(m, vezes(g, lugar(0.0, 0.0f32 - fi.gy, 0.0f32 - fi.gz, 0.0, 0.0, 0.0)))
+}
+
+/// O tronco tem peso próprio: devagar fica quase em pé e a moto deita embaixo dele; correndo vai junto e entra um pouco na
+/// curva. Devolve quanto ele passa da inclinação da moto.
+priv fn Piloto.tronco(mut k: Piloto, incl: f32, vel: f32, quanto: f32, w: f32, dt: f32) -> f32 {
+    if k.tr > 5.0 { k.tr = incl * 0.6 }
+    if dt > 0.0 {
+        let (a, b) = segue(k.tr, k.trv, incl * mistura(0.52, 1.06, suave(3.5, 16.0, vel)) * quanto, w, dt)
+        k.tr = a
+        k.trv = b
+    }
+    limita(k.tr - incl, -0.38, 0.16)
+}
+
+/// Altura do quadril de quem está em pé.
+const EM_PE: f32 = 0.93
+
+/// Para onde vai cada pé, cada mão e o tronco de quem dirige.
+pub fn Piloto.monta(mut k: Piloto, v: Carrinho, dt: f32) -> Montado {
+    let fi = FROTA[v.tipo]
+    let vel = modulo(v.vf)
+    let (l, _) = deita(v, fi)
+    if dt > 0.001 {
+        k.ac += (limita((v.vf - k.vf) / dt, -12.0, 9.0) - k.ac) * (1.0f32 - std.f32.exp(-6.0f32 * dt))
+        k.vf = v.vf
+    }
+    let incl = 0.0f32 - l - v.roll
+    let rel = k.tronco(incl, vel, 1.0, 11.0, dt)
+    // olha para onde vai antes de a moto chegar lá
+    k.olha += (limita(v.yr * 0.3 + (if v.dono == .Jogador { v.guia * 0.3 } else { v.volante * 0.4 }), -0.6, 0.6) - k.olha) * (1.0f32 - std.f32.exp(-5.0f32 * dt))
+    let corre = if fi.pedala { 0.0f32 } else { suave(14.0, 30.0, vel) }
+    let er = limita(v.emp / 0.7, 0.0, 1.0)
+    k.er += (er - k.er) * (1.0f32 - std.f32.exp(-9.0f32 * dt))
+    // parado, desce o pé esquerdo
+    let para = if v.emp > 0.08 { 0.0f32 } else { 1.0f32 - suave(0.5, if fi.pedala { 1.3 } else { 2.2 }, vel) }
+    k.chao += (para - k.chao) * (1.0f32 - std.f32.exp(0.0f32 - dt * (if para > k.chao { 9.0f32 } else { 6.0f32 })))
+    let s = k.sobe
+    if s < 1.0 { k.chao = 1.0 }
+    let pc = suave(0.0, 1.0, k.chao)
+    let monte = suave(0.1, 0.85, s)
+    let di = limita(v.volante, -0.45, 0.45)
+    let t = Montado { q: [pc * 0.035, fi.senta[0] - pc * 0.02, fi.senta[1]], pitch: fi.tronco * 0.45 + corre * 0.14, curva: fi.tronco + corre * 0.22 + limita(k.ac * -0.012, -0.08, 0.13), vira: di * 0.7, lado: rel * -0.5, cabeca: 0.0, olha: k.olha - di * 0.35, nivel: limita(incl * 0.72 + rel, -0.5, 0.5), p: [fi.pe, fi.pe], f: [0.06f32, 0.06], m: [fi.punho, fi.punho] }
+    t.cabeca = (t.pitch + t.curva) * -0.82 + corre * 0.12
+    if k.er > 0.01 {
+        // quase em pé, o tronco volta para cima da moto
+        let pe = limita((v.emp - 0.6) / 0.8, 0.0, 1.0)
+        let puxa = limita(v.empv * 0.5, 0.0, 1.0) * er
+        t.pitch -= k.er * 0.09 + pe * 0.12
+        t.curva -= k.er * (0.18f32 + puxa * 0.1) + pe * 0.46
+        t.cabeca = (t.pitch + t.curva) * -0.82 + k.er * 0.42 + pe * 0.3
+        t.q[2] -= k.er * 0.035
+    }
+    t.curva += modulo(di) * 0.22
+    // curva rápida: o quadril escorrega para dentro e o joelho de dentro abre
+    let joga = limita(incl * suave(7.0, 18.0, vel), -0.6, 0.6)
+    t.q[0] += joga * 0.07
+    t.abre = [std.f32.max(0.0, joga) * 0.8, std.f32.max(0.0, 0.0f32 - joga) * 0.8]
+    if s < 1.0 {
+        // em pé ao lado da moto, o quadril sobe, passa por cima do banco e senta
+        t.q[0] = mistura(0.6, pc * 0.035, monte)
+        t.q[1] = mistura(EM_PE, fi.senta[0], suave(0.15, 0.8, s)) + std.f32.sin(3.14159265 * suave(0.1, 0.9, s)) * 0.035 - pc * monte * 0.02
+        t.q[2] = mistura(-0.12, t.q[2], monte)
+        t.curva += std.f32.sin(3.14159265 * s) * 0.3 + (1.0f32 - s) * 0.1
+        t.cabeca = (t.pitch + t.curva) * -0.82
+    }
+    let guidao = garfo(lugar(0.0, 0.0, 0.0, 0.0, 0.0, 0.0), fi, v.volante)
+    for i in 0..2u64 {
+        let lado: f32 = if i == 0 { 1.0 } else { -1.0 }
+        t.p[i][0] = fi.pe[0] * lado
+        if fi.pedala {
+            let g = v.ped + (if i == 0 { 0.0f32 } else { 3.14159265f32 })
+            let (s, c) = std.f32.sin_cos(g)
+            t.p[i] = [lado * 0.15, fi.bby - s * fi.pv + 0.022, fi.bbz + c * fi.pv + 0.015]
+            t.f[i] = 0.16f32 + 0.2 * std.f32.sin(g + 0.5)
+        }
+        if i == 0 && pc > 0.001 {
+            let s = std.f32.sin(3.14159265 * pc)
+            t.p[0] = [mistura(t.p[0][0], mistura(0.4, fi.chao[0], monte), pc), mistura(t.p[0][1], 0.028, pc) + s * 0.05, mistura(t.p[0][2], mistura(-0.12, fi.chao[1], monte), pc) + s * 0.04]
+            t.f[0] = mistura(t.f[0], mistura(0.05, if fi.pedala { 0.62 } else { 0.5 }, monte), pc)
+        }
+        if i == 1 && s < 1.0 {
+            // a perna direita passa por cima do banco, por trás
+            let u = suave(0.0, 1.0, (s - 0.06) / 0.88)
+            let w = 1.0f32 - u
+            let (a, b, c, f): ([f32; 3], [f32; 3], [f32; 3], [f32; 3]) = ([0.62, 0.03, -0.22], [0.3, fi.passa[0], -0.72], [-0.12, fi.passa[1], -0.62], t.p[1])
+            for n in 0..3u64 { t.p[1][n] = w * w * w * a[n] + 3.0f32 * w * w * u * b[n] + 3.0f32 * w * u * u * c[n] + u * u * u * f[n] }
+            let alto = std.f32.sin(3.14159265 * u)
+            t.p[1][1] += alto * 0.16
+            t.f[1] = mistura(t.f[1], 0.75, alto)
+        }
+        let h: [f32; 3] = [fi.punho[0] * lado, fi.punho[1], fi.punho[2]]
+        for n in 0..3u64 { t.m[i][n] = guidao[n] * h[0] + guidao[4 + n] * h[1] + guidao[8 + n] * h[2] + guidao[12 + n] }
+        // a manopla entra na direção do meio do guidão, e a mão fecha nela: nós dos dedos para a frente e um pouco para baixo, palma por cima
+        let g: [f32; 3] = [lado * -0.08, 0.018, 0.036]
+        let u: [f32; 3] = [0.0f32; 3]
+        for n in 0..3u64 { u[n] = guidao[n] * g[0] + guidao[4 + n] * g[1] + guidao[8 + n] * g[2] }
+        let l = hip(hip(u[0], u[1]), u[2])
+        for n in 0..3u64 { u[n] /= l }
+        let q = 0.42f32 * u[1] - 0.91 * u[2]
+        let f: [f32; 3] = [u[0] * q, u[1] * q - 0.42, u[2] * q + 0.91]
+        l = hip(hip(f[0], f[1]), f[2])
+        for n in 0..3u64 { f[n] /= l }
+        t.nos[i] = f
+        t.dedao[i] = u
+        t.punho[i] = i == 0 || s >= 0.75
+        if i == 1 && s < 0.75 {
+            // a direita apoia no tanque até a perna passar
+            let k = suave(0.35, 0.72, s)
+            for n in 0..3u64 { t.m[1][n] = mistura(fi.tanque[n], t.m[1][n], k) }
+        }
+    }
+    t
+}
+
+/// O mesmo para quem dirige um carro: sentado, pés no assoalho e mãos no aro do volante.
+pub fn Piloto.senta(mut k: Piloto, v: Carrinho, dt: f32) -> Montado {
+    let fi = FROTA[v.tipo]
+    let b = fi.banco
+    let a = fi.volta
+    k.olha += (limita(v.volante * 0.6 + v.yr * 0.2, -0.6, 0.6) - k.olha) * (1.0f32 - std.f32.exp(-6.0f32 * dt))
+    let (sf, cf) = std.f32.sin_cos(b[8])
+    let pe: [f32; 3] = [b[0], b[6] + 0.02 - 0.13 * sf, b[7] + 0.13 * cf]
+    let t = Montado { q: [b[0], b[1], b[2]], pitch: 0.0f32 - b[3], curva: b[4], vira: 0.0, lado: 0.0, cabeca: (b[3] - b[4]) * 0.8, olha: k.olha, nivel: 0.0, p: [pe, pe], f: [b[8], b[8]], m: [pe, pe] }
+    t.aro = true
+    for i in 0..2u64 {
+        let lado: f32 = if i == 0 { 1.0 } else { -1.0 }
+        t.p[i][0] = b[0] + lado * b[5]
+        // passando de uns 30 graus o aro corre na mão, senão o braço cruza na frente do painel; a mão que sobe corre antes
+        let lim: f32 = if v.volante * lado < 0.0 { 0.38 } else { 0.55 }
+        let (s, c) = std.f32.sin_cos((if i == 0 { 0.24f32 } else { 2.9015927f32 }) - lim * std.f32.tanh(v.volante * 2.2 / lim))
+        // a palma encosta por fora do aro e os dedos fecham por trás
+        let f: [f32; 3] = [c * -0.02, 0.0f32 - a[5] + s * a[6] * 0.02, 0.0f32 - a[6] - s * a[5] * 0.02]
+        let l = std.f32.sqrt(f[0] * f[0] + f[1] * f[1] + f[2] * f[2])
+        for n in 0..3u64 { f[n] /= l }
+        let d: [f32; 3] = [0.0f32 - s * lado, 0.0f32 - c * a[6] * lado, c * a[5] * lado]
+        let b: [f32; 3] = [f[1] * d[2] - f[2] * d[1], f[2] * d[0] - f[0] * d[2], f[0] * d[1] - f[1] * d[0]]
+        let aro: [f32; 3] = [a[0] + c * a[3], a[1] - s * a[3] * a[6], a[2] + s * a[3] * a[5]]
+        for n in 0..3u64 { t.m[i][n] = aro[n] - f[n] * 0.073 - b[n] * lado * 0.024 }
+        t.nos[i] = f
+        t.dedao[i] = d
+    }
+    t
+}
+
+/// Garupa: senta atrás, pés nos estribos de trás e mãos na alça, na cintura ou no banco, conforme a moto.
+pub fn Piloto.vai_atras(mut k: Piloto, v: Carrinho, dt: f32) -> Montado {
+    let fi = FROTA[v.tipo]
+    let (l, _) = deita(v, fi)
+    if dt > 0.001 {
+        k.ac += (limita((v.vf - k.vf) / dt, -12.0, 9.0) - k.ac) * (1.0f32 - std.f32.exp(-6.0f32 * dt))
+        k.vf = v.vf
+    }
+    let incl = 0.0f32 - l - v.roll
+    let rel = k.tronco(incl, modulo(v.vf), 0.9, 8.0, dt)
+    k.olha += (limita(v.yr * 0.3 + (if v.dono == .Jogador { v.guia * 0.3 } else { v.volante * 0.4 }), -0.6, 0.6) - k.olha) * (1.0f32 - std.f32.exp(-5.0f32 * dt))
+    k.er += (limita(v.emp / 0.7, 0.0, 1.0) - k.er) * (1.0f32 - std.f32.exp(-9.0f32 * dt))
+    let corre = suave(14.0, 30.0, modulo(v.vf))
+    let t = Montado { q: [0.0, fi.senta2[0], fi.senta2[1] - k.er * 0.01], pitch: 0.02f32 + corre * 0.14 - k.er * 0.02, curva: 0.1f32 + corre * 0.22 + limita(k.ac * -0.012, -0.08, 0.13) - k.er * 0.05, vira: 0.0, lado: rel * -0.5, cabeca: 0.0, olha: k.olha * 0.6, nivel: limita(incl * 0.72 + rel, -0.5, 0.5), p: [fi.pe2, fi.pe2], f: [0.1f32, 0.1], m: [fi.mao2, fi.mao2] }
+    if k.er > 0.01 { t.curva -= limita((v.emp - 0.6) / 0.8, 0.0, 1.0) * 0.3 }
+    t.cabeca = (t.pitch + t.curva) * -0.82 + corre * 0.12 + k.er * 0.42
+    for i in 0..2u64 {
+        let lado: f32 = if i == 0 { 1.0 } else { -1.0 }
+        t.p[i][0] = fi.pe2[0] * lado
+        t.m[i] = [(fi.mao2[0] + 0.03) * lado, fi.mao2[1], fi.mao2[2] - 0.03]
+    }
+    t
+}
+
+/// Carona no carro: sentado no lugar `n`, mãos nas coxas.
+pub fn Piloto.vai_ao_lado(mut k: Piloto, v: Carrinho, n: u64, dt: f32) -> Montado {
+    let b = FROTA[v.tipo].caronas[n - 1]
+    k.olha += (limita(v.yr * 0.4, -0.5, 0.5) - k.olha) * (1.0f32 - std.f32.exp(-4.0f32 * dt))
+    let (sf, cf) = std.f32.sin_cos(b[8])
+    let pe: [f32; 3] = [b[0], b[6] + 0.02 - 0.13 * sf, b[7] + 0.13 * cf]
+    let t = Montado { q: [b[0], b[1], b[2]], pitch: 0.0f32 - b[3], curva: b[4], vira: 0.0, lado: 0.0, cabeca: (b[3] - b[4]) * 0.8, olha: k.olha, nivel: 0.0, p: [pe, pe], f: [b[8], b[8]], m: [pe, pe], solta: true }
+    for i in 0..2u64 {
+        let lado: f32 = if i == 0 { 1.0 } else { -1.0 }
+        t.p[i][0] = b[0] + lado * b[5]
+    }
+    t
+}
+
+/// O jogador e os amigos que vão de carona ou na garupa: a pose de cada um e quem deles aparece neste quadro.
+pub fn caronas(mut j: Jogo, dt: f32) {
+    j.caronas.clear()
+    match j.carona {
+        .Some(i) => {
+            let k = j.garupa
+            j.senta_carona(i, j.lugar, mut k, j.av, 0, dt)
+            j.garupa = k
+        }
+        .None => {}
+    }
+    for a in 0..j.sala.am.len() {
+        let banco = j.sala.am[a].banco.to_u64()
+        if j.sala.am[a].nid == 0 || banco == 0 { continue }
+        let i = j.sala.am[a].nid
+        let c = NAO
+        for q in 0..j.carros.len() { if j.carros[q].nid == i { c = q } }
+        if c == NAO || banco >= FROTA[j.carros[c].tipo].cabem.to_u64() { continue }
+        let v = j.carros[c]
+        let (x, _, z) = j.onde_esta()
+        let d = hip(v.x - x, v.z - z)
+        if d > (if FROTA[v.tipo].moto { 140.0f32 } else { 40.0f32 }) { continue }
+        let k = j.sala.am[a].vai
+        j.senta_carona(c, banco, mut k, j.sala.am[a].av, j.sala.am[a].lin, dt)
+        j.sala.am[a].vai = k
+        if ve_bola(j.planos, v.x, v.y + 0.9, v.z, 1.4) || j.no_espelho(v.x, v.y + 0.9, v.z, 1.4) { j.caronas.push((j.sala.am[a].av, d, [v.x, v.y, v.z, v.yaw, j.sala.am[a].lin.to_f32(), 1.0])) }
+    }
+}
+
+priv fn Jogo.senta_carona(mut j: Jogo, i: u64, lugar: u64, mut k: Piloto, av: u64, lin: u64, dt: f32) {
+    let v = j.carros[i]
+    let moto = FROTA[v.tipo].moto
+    let t = if moto { k.vai_atras(v, dt) } else { k.vai_ao_lado(v, lugar, dt) }
+    j.gente.posa_montado(av, 1.0, t, if moto { casco_moto(v, true) } else { lugar_no_carro(v) }, lin)
+}
+
+priv fn lugar_no_carro(v: Carrinho) -> [f32; 16] { lugar(0.0, v.bh, 0.0, 0.0, v.pitch + v.bp, v.roll + v.br) }
+
+/// Capacete: casca pintada (tipo 22) e viseira escura, em volta da cabeça.
+pub fn capacete() -> Malha {
+    let f = Malha.nova()
+    for (tipo, rx, ry, rz, y0, z0) in [(22u32, 0.135f32, 0.15f32, 0.155f32, 0.085f32, 0.0f32), (23u32, 0.126f32, 0.075f32, 0.146f32, 0.085f32, 0.022f32)] {
+        let v0 = f.conta()
+        for j in 0..13u32 {
+            let (sj, cj) = std.f32.sin_cos(j.to_f32() / 12.0 * 3.14159265)
+            for i in 0..21u32 {
+                let (si, ci) = std.f32.sin_cos(i.to_f32() / 20.0 * 6.2831853)
+                let x = sj * si
+                let z = sj * ci
+                f.v.push((x * rx).to_bits())
+                f.v.push((y0 + cj * ry).to_bits())
+                f.v.push((z0 + z * rz).to_bits())
+                f.v.push(normal(x, cj, z) | tipo << 24)
+                f.v.push(0xFF202020)
+                f.v.push(0)
+                // aspereza, metal e verniz
+                f.v.push(0xFF0040)
+            }
+        }
+        for j in 0..12u32 {
+            for i in 0..20u32 {
+                let a = v0 + j * 21 + i
+                f.tri(a, a + 21, a + 1)
+                f.tri(a + 1, a + 21, a + 22)
+            }
+        }
+    }
+    f
+}
+
+/// Quem está em cima das motos e dentro dos carros do trânsito: ganha corpo perto do jogador e devolve a linha da tabela quando some.
+pub fn pilotos(mut j: Jogo, dt: f32) {
+    let (x, _, z) = j.onde_esta()
+    for i in 0..j.carros.len() {
+        let v = j.carros[i]
+        let moto = FROTA[v.tipo].moto
+        let (vem, vai) = if moto { (140.0f32, 170.0f32) } else { (32.0f32, 40.0f32) }
+        let k0 = j.mots[i].pil
+        if !moto && !k0.tem && v.dono == .Ninguem { continue }
+        let k = j.mots[i].pil
+        k.dist = hip(v.x - x, v.z - z)
+        k.visto = ve_bola(j.planos, v.x, v.y + 0.9, v.z, 1.4) || j.no_espelho(v.x, v.y + 0.9, v.z, 1.4)
+        if !moto && k.tem && (v.dono == .Ninguem || v.dono == .Jogador || (v.pm && v.longe == 0 && j.mots[i].dentro == 0 && v.dono != .Amigo)) {
+            j.povo.larga_linha(k.lin)
+            k.tem = false
+        }
+        if v.dono == .Transito || v.dono == .Morador || (v.dono == .Policia && (j.mots[i].dentro > 0 || v.longe > 0)) {
+            if !k.tem && k.dist < vem {
+                let lin = j.povo.ocupa_linha()
+                if lin != NAO {
+                    let so = Sorte.de(0, j.mots[i].gente.to_u64())
+                    let r = if v.pm { Jeito.farda(so.s) } else { Jeito.qualquer(mut so) }
+                    if v.tipo > BICIS { r.veste_ciclista(mut so) }
+                    j.gente.arruma(r, lin)
+                    k = Piloto { tem: true, lin, av: r.av, s: r.s, dist: k.dist, visto: k.visto }
+                    if moto && v.tipo < BICIS && !(FROTA[v.tipo].eletrica && so.u() < 0.5) { k.capacete = [0x111111u32, 0xC01818, 0xEEEEEE][so.ate(3)] }
+                    if k.capacete != 0 { j.gente.poe_capacete(r.av, lin) }
+                }
+            } else if k.tem && k.dist > vai {
+                j.povo.larga_linha(k.lin)
+                k.tem = false
+            }
+        }
+        if (k.tem && k.dist < vai) || v.dono == .Jogador {
+            let lin = if v.dono == .Jogador { 0 } else { k.lin }
+            // de longe a pose muda menos vezes
+            let n: u64 = if k.dist < 25.0 { 1 } else if k.dist < 60.0 { 2 } else { 4 }
+            if v.dono == .Jogador || (j.quadro + lin) % n == 0 {
+                if v.dono == .Jogador { k.sobe = limita(j.sobe, 0.0, 1.0) } else { k.sobe = std.f32.min(1.0, k.sobe + dt * n.to_f32() / 0.95) }
+                let t = if moto { k.monta(v, dt * n.to_f32()) } else { k.senta(v, dt * n.to_f32()) }
+                if !moto && v.porta[0] > 0.0 { j.puxa_a_porta(v, mut t) }
+                let casco = if moto { casco_moto(v, true) } else { lugar_no_carro(v) }
+                j.gente.posa_montado(if v.dono == .Jogador { j.av } else { k.av }, if v.dono == .Jogador { 1.0 } else { k.s }, t, casco, lin)
+            }
+        }
+        j.mots[i].pil = k
+    }
+}

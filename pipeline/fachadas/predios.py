@@ -1,4 +1,4 @@
-# Prédios de frente para a praça da Matriz, montados com as peças. Medidas e lugares iguais aos de game/js/centro.js.
+# Prédios de frente para a praça da Matriz, montados com as peças. Medidas e lugares iguais aos de pipeline/gerador/js/centro.js.
 from pecas import *
 def moveis(p): # loja de móveis, três pisos: faixas brancas, pilares e aletas cinza, marquise de concreto escurecida na beira
     L, D, h = p.L, p.D, 10.6; br, ci, cz = 0xeceded, 0xb9bfc4, 0xd0d4d6; pil = [.3, 6.6, 20.2, L - .3]; ale = [11.8, 12.6, 13.4, 14.2, 15.0]; blk = [(.6, 6.3), (6.9, 11.66), (15.14, 19.9), (20.5, L - .6)]; pr = 0x2a2521

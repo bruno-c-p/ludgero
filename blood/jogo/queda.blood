@@ -1,0 +1,676 @@
+/// Quem cai vira boneco de física (boneco.blood): sai da pose em que estava, com a velocidade que tinha, bate no que está em volta
+/// e levanta de onde parou. As regras são as de game/js/queda.js.
+namespace jogo
+
+/// Osso de cada parte do boneco.
+const OSSO_DE: [u64; 14] = [0, 3, 4, 6, 8, 9, 12, 13, 15, 16, 17, 19, 20, 21]
+/// Corpos rolando ao mesmo tempo, corpos no chão ao todo e até que distância a queda é de física; mais que isso, vale a antiga.
+const CABEM_ROLANDO: u64 = 10
+const CABEM_NO_CHAO: u64 = 24
+const LONGE_DEMAIS: f32 = 70.0
+const PASSOS_POR_SEGUNDO: f64 = 540.0
+/// Tempo em que a pose da queda vira a de levantar, e em que a de levantar vira a de quem está parado.
+const VIRA_LEVANTA: f32 = 0.55
+const VIRA_PARADO: f32 = 0.25
+
+/// Como alguém cai: velocidade, giro do corpo, pancada num ponto e o quanto as pernas ainda seguram no começo.
+@derive(Copy)
+pub struct Tombo {
+    pub v: [f32; 3] = [0.0f32; 3], pub w: [f32; 3] = [0.0f32; 3]
+    pub pancada: [f32; 3] = [0.0f32; 3], pub ponto: [f32; 3] = [0.0f32; 3], pub mirado: bool = false
+    pub pe: f64 = 1.0
+    /// veículo de onde a pessoa saiu, que por um tempo não bate nela, e linha da tabela com a pose de onde ela sai
+    pub solta: u64 = NAO, pub solta_t: f64 = 0.45, pub lin: u64 = NAO
+}
+
+pub struct Queda {
+    /// 0 é o jogador; nos outros, o `id` da pessoa
+    pub quem: u32, av: u64, s: f64
+    b: Boneco, v: Volta
+    /// o que sobra entre osso e parte no começo, e os giros locais dos ossos quando a pessoa caiu
+    sobra: [[f64; 4]; 14], q0: Vec<f32>, ini: Alvo, pe: f64
+    pub x: f32, pub y: f32, pub z: f32, pub yaw: f32
+    pub t: f64, pub parou: f64, pub morto: bool
+    solo: f64, zonzo: f64, som: f64, solta: (u64, u32), solta_t: f64
+    /// carro em cima do qual está, há quanto tempo e para que lado escorrega; quando uma roda passou por cima
+    em: u32, colado: f64, lado: f64, roda_t: f64
+    /// lugar que a rede conta, para o corpo de quem outro navegador simula
+    pub puxa: Option<[f64; 2]>
+    /// segundos levantando (menos de zero: ainda no chão), a pose de onde levanta e o que ainda falta para o lugar da rede
+    pub de_pe: f32, brucos: bool, jeito: f32, l0: Vec<f32>, r0: [f32; 3], pub folga: [f32; 3]
+    /// quanto a câmera ainda está atrás de quem levantou
+    pub salto: [f32; 2]
+}
+
+pub struct Quedas { pub l: Vec<Queda>, pub formas: Vec<Perfil> }
+
+pub fn Quedas.novas() -> Quedas {
+    let formas: Vec<Perfil> = []
+    for _ in 0..VEICULOS { formas.push(Perfil.vazio()) }
+    Quedas { l: [], formas }
+}
+
+/// Lugar da queda de alguém na lista, ou NAO.
+pub fn Quedas.de(q: Quedas, quem: u32) -> u64 {
+    for i in 0..q.l.len() { if q.l[i].quem == quem { return i } }
+    NAO
+}
+
+pub fn Quedas.tira(mut q: Quedas, i: u64) {
+    let _ = try { q.l.remove(i)? } catch { _ => return }
+}
+
+@inline
+priv fn q64(a: [f32; 4]) -> [f64; 4] { [a[0].to_f64(), a[1].to_f64(), a[2].to_f64(), a[3].to_f64()] }
+@inline
+priv fn q32(a: [f64; 4]) -> [f32; 4] { [a[0].to_f32(), a[1].to_f32(), a[2].to_f32(), a[3].to_f32()] }
+@inline
+priv fn v64(a: [f32; 3]) -> [f64; 3] { [a[0].to_f64(), a[1].to_f64(), a[2].to_f64()] }
+priv fn macio(x: f64) -> f64 {
+    let t = lim64(x, 0.0, 1.0)
+    t * t * (3.0f64 - 2.0 * t)
+}
+priv fn em_y(a: f32) -> [f64; 4] { [0.0, std.f64.sin(a.to_f64() / 2.0), 0.0, std.f64.cos(a.to_f64() / 2.0)] }
+
+// ---------- da pose para o boneco ----------
+
+priv fn Gente.lugar_do_osso(g: Gente, i: u64) -> [f64; 3] { v64([g.p[i * 3], g.p[i * 3 + 1], g.p[i * 3 + 2]]) }
+
+/// Lê de volta da tabela a última pose desenhada na linha `lin`.
+priv fn Gente.le_pose(mut g: Gente, av: u64, lin: u64) {
+    let o = lin * PONTOS * 4
+    for i in 0..OSSOS {
+        let e = o + i * 8
+        g.gira_osso(i, junta_giro([g.tela[e], g.tela[e + 1], g.tela[e + 2], g.tela[e + 3]], g.av[av].repouso(i)))
+        let (x, y, z) = gira(g.tela, e, g.av[av].rp[i * 3], g.av[av].rp[i * 3 + 1], g.av[av].rp[i * 3 + 2])
+        g.p[i * 3] = x + g.tela[e + 4]
+        g.p[i * 3 + 1] = y + g.tela[e + 5]
+        g.p[i * 3 + 2] = z + g.tela[e + 6]
+    }
+}
+
+/// Os giros de `g.q`, cada um em relação ao osso de cima.
+priv fn Gente.locais(g: Gente) -> Vec<f32> {
+    let l: Vec<f32> = Vec.with_capacity(OSSOS * 4)
+    for i in 0..OSSOS {
+        let q = if g.pai[i] < 0 { g.giro(i) } else { junta_giro(inverso(g.giro(g.pai[i].to_u64())), g.giro(i)) }
+        for v in q { l.push(v) }
+    }
+    l
+}
+
+/// Mistura a pose de `g.q` com outra, em giros locais e raiz: `k` é quanto entra da outra.
+priv fn Gente.puxa_para(mut g: Gente, av: u64, l: [f32], r: [f32; 3], k: f32) {
+    let m = g.locais()
+    for i in 0..OSSOS {
+        let o = i * 4
+        let q = q32(entre4(q64([m[o], m[o + 1], m[o + 2], m[o + 3]]), q64([l[o], l[o + 1], l[o + 2], l[o + 3]]), k.to_f64()))
+        for n in 0..4u64 { g.l[o + n] = q[n] }
+    }
+    let t = std.mem.take(mut g.av[av].t)
+    let (x, y, z) = (mistura(g.p[0], r[0], k), mistura(g.p[1], r[1], k), mistura(g.p[2], r[2], k))
+    g.monta(t, x, y, z)
+    g.av[av].t = t
+}
+
+/// O esqueleto de física deste corpo.
+priv fn Gente.esqueleto_de(mut g: Gente, av: u64) -> Esqueleto {
+    for i in 0..OSSOS { g.gira_osso(i, g.av[av].caido_de_pe(i)) }
+    g.p[0] = 0.0
+    g.p[1] = g.av[av].hq
+    g.p[2] = 0.0
+    let t = std.mem.take(mut g.av[av].t)
+    g.estica(t)
+    g.av[av].t = t
+    let l: [[f64; 3]; 14] = [[0.0f64; 3]; 14]
+    for k in 0..PARTES { l[k] = g.lugar_do_osso(OSSO_DE[k]) }
+    l[CRANIO] = mais3(vez3(g.lugar_do_osso(5), 0.45), vez3(g.lugar_do_osso(6), 0.55))
+    esqueleto(l, tam3(menos3(g.lugar_do_osso(10), g.lugar_do_osso(9))) + 0.075, g.av[av].homem)
+}
+
+priv fn Queda.nova(mut g: Gente, quem: u32, av: u64, lin: u64, onde: [f32; 3], yaw: f32, s: f32, op: Tombo, mut so: Sorte) -> Queda {
+    let b = Boneco.novo(g.esqueleto_de(av), s.to_f64(), mut so)
+    g.le_pose(av, lin)
+    let q0 = g.locais()
+    let w: [[f64; 4]; 14] = [[0.0f64; 4]; 14]
+    for k in 0..PARTES { w[k] = vez4(q64(g.giro(OSSO_DE[k])), inv4(q64(g.av[av].caido_de_pe(OSSO_DE[k])))) }
+    let d = w
+    // braço e perna saem da direção do osso, para a dobradiça começar no plano certo; o que sobra some aos poucos
+    for (u, f, fim, braco) in [(BRACO_E, ANTE_E, 10u64, true), (BRACO_D, ANTE_D, 14u64, true), (COXA_E, CANELA_E, 17u64, false), (COXA_D, CANELA_D, 21u64, false)] {
+        let p = g.lugar_do_osso(OSSO_DE[f])
+        let a = menos3(p, g.lugar_do_osso(OSSO_DE[u]))
+        a = vez3(a, 1.0f64 / (tam3(a) + 1.0e-9))
+        let c = menos3(g.lugar_do_osso(fim), p)
+        c = vez3(c, 1.0f64 / (tam3(c) + 1.0e-9))
+        let n = vez3(cruz3(c, a), if braco { 1.0 } else { -1.0 })
+        let e = roda3(d[u], [1.0, 0.0, 0.0])
+        let sn = tam3(n)
+        let k = if sn > 1.0e-4 && dot3(n, e) > 0.0 { macio((sn - 0.08) / 0.3) } else { 0.0f64 }
+        n = mais3(vez3(n, k / (sn + 1.0e-9)), vez3(e, 1.0f64 - k))
+        for (i, r) in [(u, a), (f, c)] {
+            let x = menos3(n, vez3(r, dot3(n, r)))
+            d[i] = base4(vez3(x, 1.0f64 / (tam3(x) + 1.0e-9)), vez3(r, -1.0))
+        }
+    }
+    let gq = em_y(yaw)
+    let sobra = d
+    for k in 0..PARTES {
+        sobra[k] = vez4(inv4(d[k]), w[k])
+        b.p[k].q = vez4(gq, d[k])
+    }
+    b.p[0].x = menos3(mais3(roda3(gq, vez3(g.lugar_do_osso(0), s.to_f64())), v64(onde)), roda3(b.p[0].q, b.raiz))
+    for j in 0..JUNTAS { b.p[j + 1].x = menos3(mais3(b.p[PAI_DA[j]].x, roda3(b.p[PAI_DA[j]].q, b.an[j].0)), roda3(b.p[j + 1].q, b.an[j].1)) }
+    b.esferas()
+    b.lanca(v64(op.v), v64(op.w))
+    if op.pancada[0] != 0.0 || op.pancada[1] != 0.0 || op.pancada[2] != 0.0 {
+        let i = if op.mirado { b.perto(v64(op.ponto)).0 } else { PEITO }
+        b.empurra(i, v64(op.pancada), if op.mirado { v64(op.ponto) } else { mais3(b.p[i].x, [0.0, 0.1, 0.0]) })
+    }
+    let ini = b.relativo()
+    b.alvo = ini
+    Queda {
+        quem, av, s: s.to_f64(), b, v: Volta { postes: [], caixas: [], bolas: [], latas: [] }, sobra, q0, ini, pe: op.pe
+        x: onde[0], y: onde[1], z: onde[2], yaw, t: 0.0, parou: 0.0, morto: false
+        solo: 0.95, zonzo: 0.0, som: 0.0, solta: (op.solta, 0), solta_t: if op.solta == NAO { 0.0 } else { op.solta_t }
+        em: 0, colado: 0.0, lado: 1.0, roda_t: 0.0, puxa: .None
+        de_pe: -1.0, brucos: false, jeito: so.u(), l0: [], r0: [0.0f32; 3], folga: [0.0f32; 3], salto: [0.0f32; 2]
+    }
+}
+
+// ---------- do boneco para os ossos ----------
+
+/// Deixa em `g.q` e `g.p` a pose do boneco, no espaço da pessoa.
+priv fn Queda.para_os_ossos(c: Queda, mut g: Gente) {
+    let iy = inv4(em_y(c.yaw))
+    let k = 1.0f64 - macio(c.t / 0.45)
+    let d = c.sobra
+    for p in 0..PARTES {
+        let r = vez4(iy, c.b.p[p].q)
+        d[p] = if k > 0.0 { vez4(r, entre4([0.0, 0.0, 0.0, 1.0], c.sobra[p], k)) } else { r }
+    }
+    let parte: u64 = 0
+    for i in 0..OSSOS {
+        let f = q64(g.av[c.av].caido_de_pe(i))
+        if parte < PARTES && OSSO_DE[parte] == i {
+            g.gira_osso(i, q32(vez4(d[parte], f)))
+            parte += 1
+            continue
+        }
+        if i == 5 {
+            g.gira_osso(i, q32(vez4(entre4(d[PEITO], d[CRANIO], 0.4), f)))
+            continue
+        }
+        if i == 7 || i == 11 {
+            g.gira_osso(i, q32(vez4(d[PEITO], f)))
+            continue
+        }
+        let a = g.pai[i].to_u64()
+        let l = vez4(inv4(q64(g.av[c.av].caido_de_pe(a))), f)
+        let m = if i > 27 { std.f64.max(k, 0.55) } else { k }
+        if m > 0.0 { l = entre4(l, q64([c.q0[i * 4], c.q0[i * 4 + 1], c.q0[i * 4 + 2], c.q0[i * 4 + 3]]), m) }
+        g.gira_osso(i, q32(vez4(q64(g.giro(a)), l)))
+    }
+    let q = c.b.p[0]
+    let r = vez3(roda3(iy, menos3(mais3(q.x, roda3(q.q, c.b.raiz)), v64([c.x, c.y, c.z]))), 1.0f64 / c.s)
+    for m in 0..3u64 { g.p[m] = r[m].to_f32() }
+    let t = std.mem.take(mut g.av[c.av].t)
+    g.estica(t)
+    g.av[c.av].t = t
+}
+
+/// Põe a pose na linha da tabela. `corpo`: o que a pessoa faz de pé, para onde a pose de levantar vai no fim.
+pub fn Queda.escreve(c: Queda, mut g: Gente, corpo: Corpo, lin: u64) {
+    if c.de_pe < 0.0 {
+        c.para_os_ossos(mut g)
+        g.grava(c.av, lin)
+        return
+    }
+    let fim = suave(LEVANTA - VIRA_PARADO, LEVANTA, c.de_pe)
+    let l: Vec<f32> = []
+    let r: [f32; 3] = [0.0f32; 3]
+    if fim > 0.0 {
+        g.posa(corpo, lin)
+        l = g.locais()
+        r = [g.p[0], g.p[1], g.p[2]]
+    }
+    g.levantando(c.av, c.de_pe, c.brucos, c.jeito)
+    if c.de_pe < VIRA_LEVANTA { g.puxa_para(c.av, c.l0, c.r0, 1.0f32 - suave(0.0, VIRA_LEVANTA, c.de_pe)) }
+    if fim > 0.0 { g.puxa_para(c.av, l, r, fim) }
+    g.grava(c.av, lin)
+}
+
+// ---------- um quadro ----------
+
+/// O que o corpo tenta fazer: aparar o tombo no ar, encolher rolando, largar quando para. Morto não tenta nada.
+priv fn Queda.musculo(mut c: Queda, dt: f64) {
+    let k = 1.0f64 - std.f64.exp(-9.0f64 * dt)
+    if c.t < 0.28 && c.pe > 0.0 {
+        let f = (1.0f64 - c.t / 0.28) * (if c.morto { 0.55 } else { 1.0 })
+        c.b.quer(c.ini, 70.0f64 * f * f + 4.0, 1.0, 1.0)
+        return
+    }
+    if c.morto {
+        c.b.quer(pose_mole(), 1.6, k, 0.75)
+        return
+    }
+    c.zonzo = std.f64.max(0.0, c.zonzo - dt)
+    let f: f64 = if c.zonzo > 0.0 { 0.3 } else { 1.0 }
+    if c.b.ar > 0.1 { c.b.quer(pose_voa(), 38.0f64 * f, k, 1.1) } else if tam3(c.b.vel()) > 1.7 { c.b.quer(pose_encolhe(), 26.0f64 * f, k, 1.15) } else { c.b.quer(pose_mole(), 4.0, k * 0.5, 1.1) }
+}
+
+/// Junta o que está em volta: chão embaixo de cada esfera, muros, postes, carros e as pernas de quem está de pé.
+priv fn Jogo.cerca_queda(mut j: Jogo, mut c: Queda, dt: f64) {
+    let o = c.b.p[0].x
+    let (x, y, z) = (o[0].to_f32(), o[1].to_f32(), o[2].to_f32())
+    let (nx, ny, nz) = j.m.inclina(x, z, 0.8)
+    c.b.gn = v64([nx, ny, nz])
+    c.b.agua = if j.m.piso(x, z) == 6 { j.m.agua(x, z).to_f64() - 0.05 } else { -1.0e9f64 }
+    for n in 0..c.b.es.len() {
+        let e = c.b.es[n]
+        let v = c.b.p[e.parte].v
+        c.b.es[n].gx = [e.c[0] + v[0] * dt * 0.5, e.c[2] + v[2] * dt * 0.5]
+        c.b.es[n].gh = j.m.pisa(c.b.es[n].gx[0].to_f32(), c.b.es[n].gx[1].to_f32(), e.c[1].to_f32() - 0.7).to_f64()
+    }
+    c.v.postes.clear()
+    c.v.caixas.clear()
+    c.v.bolas.clear()
+    c.v.latas.clear()
+    let r = (tam3(c.b.vel()) * dt + 1.6).to_f32()
+    j.cid.paredes.perto(x, z, r, mut j.perto)
+    for id in j.perto {
+        let s = j.cid.paredes.l[id.to_u64()]
+        if y + r < s.base || y - r > s.topo { continue }
+        if s.r > 0.0 { c.v.postes.push([s.x.to_f64(), s.z.to_f64(), s.r.to_f64(), s.base.to_f64(), s.topo.to_f64()]) } else { c.v.caixas.push([s.x.to_f64(), s.z.to_f64(), s.c.to_f64(), s.s.to_f64(), s.hx.to_f64(), s.hz.to_f64(), s.base.to_f64(), s.topo.to_f64()]) }
+    }
+    for i in 0..j.carros.len() {
+        let v = j.carros[i]
+        let k = FROTA[v.tipo].hz + 2.2
+        if modulo(v.x - x) > k || modulo(v.z - z) > k || modulo(v.y - y) > 3.5 || (c.solta_t > 0.0 && c.solta.0 == i) || v.passeio() { continue }
+        let l = Lata.de(v, i)
+        l.ve(j.quedas.formas[v.tipo], o)
+        c.v.latas.push(l)
+    }
+    if c.quem != 0 && j.em() == .None && j.caido <= 0.0 { c.v.pernas(o, j.eu.x, j.eu.y, j.eu.z, j.eu.vx, j.eu.vz) }
+    for p in j.povo.l { if p.id != c.quem && p.faz != .Caido && p.dist < 90.0 { c.v.pernas(o, p.x, p.y, p.z, 0.0, 0.0) } }
+}
+
+/// Quem está de pé perto do corpo empurra com as pernas.
+priv fn Volta.pernas(mut v: Volta, o: [f64; 3], x: f32, y: f32, z: f32, vx: f32, vz: f32) {
+    let p = v64([x, y, z])
+    if mod64(p[0] - o[0]) > 1.7 || mod64(p[2] - o[2]) > 1.7 || mod64(p[1] - o[1]) > 1.6 { return }
+    let r = hip(vx, vz)
+    let k = if r > 2.5 { 2.5f32 / r } else { 1.0f32 }
+    for (h, raio) in [(0.22f64, 0.13f64), (0.6f64, 0.15f64)] { v.bolas.push([p[0], p[1] + h, p[2], raio, (vx * k).to_f64(), 0.0, (vz * k).to_f64(), 0.5]) }
+}
+
+/// Bicicleta de morador passa por quem está no chão sem bater.
+priv fn Carrinho.passeio(v: Carrinho) -> bool { v.tipo >= BICIS && v.dono == .Morador }
+
+/// Dormindo no chão: acorda se um carro encosta ou alguém passa por cima.
+priv fn Jogo.mexe_com(j: Jogo, c: Queda) -> bool {
+    let o = c.b.p[0].x
+    for v in j.carros { if v.rapidez() > 0.8 && !v.passeio() && hip(v.x - o[0].to_f32(), v.z - o[2].to_f32()) < FROTA[v.tipo].hz + 1.6 { return true } }
+    if c.quem != 0 && j.em() == .None && hip(j.eu.vx, j.eu.vz) > 0.6 && c.b.perto(v64([j.eu.x, j.eu.y + 0.3, j.eu.z])).1 < 0.16 { return true }
+    match c.puxa {
+        .Some(p) => std.f64.sqrt((p[0] - o[0]) * (p[0] - o[0]) + (p[1] - o[2]) * (p[1] - o[2])) > 0.5
+        .None => false
+    }
+}
+
+priv fn Jogo.rola(mut j: Jogo, mut c: Queda, dt0: f32) {
+    let dt = dt0.to_f64()
+    c.t += dt
+    c.solta_t = std.f64.max(0.0, c.solta_t - dt)
+    if c.b.dorme {
+        c.parou += dt
+        if !j.mexe_com(c) { return }
+        c.b.acorda()
+    }
+    j.cerca_queda(mut c, dt)
+    c.musculo(dt)
+    let antes = c.b.vel()
+    c.b.passo(c.v, j.quedas.formas, dt, lim64(std.f64.round(dt * PASSOS_POR_SEGUNDO), 3.0, 26.0).to_u64())
+    c.som -= dt
+    if c.b.baque > 1.6 {
+        let e = c.b.es[c.b.onde]
+        // tronco e cabeça soam mais que mão e pé
+        let peso = lim64(e.r / 0.1, 0.35, 1.0)
+        if c.som <= 0.0 {
+            c.som = if c.b.baque > 5.0 { 0.16 } else { 0.11 }
+            j.eco(TOMBO, e.c[0].to_f32(), e.c[1].to_f32(), e.c[2].to_f32(), lim64(c.b.baque / 9.0 * peso, 0.12, 1.0).to_f32())
+        }
+        if c.b.baque > 4.0 { c.zonzo = std.f64.max(c.zonzo, lim64(c.b.baque * 0.06, 0.0, 0.8)) }
+    }
+    c.segue_a_rede(dt)
+    for l in c.v.latas { j.por_cima(mut c, l, dt) }
+    j.leva_junto(mut c, antes)
+    c.parou = if c.b.agita < 0.6 && c.b.toca { c.parou + dt } else { std.f64.max(0.0, c.parou - dt * 2.0) }
+    if c.b.quieto > 0.45 {
+        c.b.dorme = true
+        for i in 0..PARTES {
+            c.b.p[i].v = [0.0f64; 3]
+            c.b.p[i].w = [0.0f64; 3]
+        }
+    }
+    // a pessoa fica onde o quadril está, com o pé no chão
+    let o = c.b.p[0].x
+    c.solo += lim64((if c.b.toca { 0.13 } else { 0.95 }) - c.solo, -0.06, 0.06)
+    c.x = o[0].to_f32()
+    c.z = o[2].to_f32()
+    c.y = std.f32.max(j.m.pisa(c.x, c.z, o[1].to_f32() - 0.5), (o[1] - c.solo * c.s).to_f32())
+}
+
+/// Corpo de quem outro navegador simula: a física é daqui, o lugar é o que ele mandou.
+priv fn Queda.segue_a_rede(mut c: Queda, dt: f64) {
+    match c.puxa {
+        .Some(p) => {
+            let dx = p[0] - c.b.p[0].x[0]
+            let dz = p[1] - c.b.p[0].x[2]
+            let d = std.f64.sqrt(dx * dx + dz * dz)
+            if d < 0.25 || c.t < 0.5 { return }
+            let k = std.f64.min(1.0, dt * 6.0 * lim64(c.t - 0.5, 0.0, 1.0))
+            for i in 0..PARTES {
+                if d > 5.0 {
+                    c.b.p[i].x[0] += dx
+                    c.b.p[i].x[2] += dz
+                } else {
+                    c.b.p[i].v[0] += (dx * 2.2 - c.b.p[i].v[0]) * k
+                    c.b.p[i].v[2] += (dz * 2.2 - c.b.p[i].v[2]) * k
+                }
+            }
+        }
+        .None => {}
+    }
+}
+
+/// Roda em cima do corpo: o carro pula e o corpo sacode. Quem já foi para baixo passa inteiro, sem ficar pendurado no para-choque;
+/// quem está no capô escorrega para o lado.
+priv fn Jogo.por_cima(mut j: Jogo, mut c: Queda, l: Lata, dt: f64) {
+    if l.rapidez > 1.0 && l.embaixo(c.b) {
+        c.solta = (l.i, l.num)
+        c.solta_t = 0.25
+    }
+    let q = l.dentro(c.b.p[0].x)
+    if l.rapidez >= 3.0 && mod64(q[0]) < l.hx + 0.1 && mod64(q[2]) < l.hz + 0.35 && q[1] > 0.5 {
+        if c.em != l.num {
+            c.em = l.num
+            c.colado = 0.0
+            c.lado = if q[0] > 0.0 { 1.0 } else { -1.0 }
+        }
+        c.colado += dt
+        if c.colado > 0.8 && c.colado < 5.0 {
+            let s = vez3(l.lado(), c.lado * 9.0 * dt * std.f64.min(1.0, (c.colado - 0.8) * 2.0))
+            for i in 0..PARTES { c.b.p[i].v = mais3(c.b.p[i].v, [s[0], 0.0, s[2]]) }
+        }
+    } else if c.em == l.num { c.colado = std.f64.max(0.0, c.colado - dt * 2.0) }
+    c.roda_t = std.f64.max(0.0, c.roda_t - dt)
+    if c.roda_t > 0.0 || l.rapidez < 1.2 { return }
+    match l.pisou(c.b) {
+        .Some(n) => {
+            c.roda_t = 0.22
+            let k = lim64(l.rapidez / 12.0, 0.3, 1.0)
+            let e = c.b.es[n]
+            j.carros[l.i].bhv += 0.55f32 * k.to_f32()
+            j.carros[l.i].bpv += (j.vida.so.u() - 0.5) * 0.5 * k.to_f32()
+            j.carros[l.i].brv += (j.vida.so.u() - 0.5) * 0.6 * k.to_f32()
+            j.eco(TOMBO, e.c[0].to_f32(), e.c[1].to_f32(), e.c[2].to_f32(), 0.5f32 * k.to_f32())
+            c.b.empurra(e.parte, [l.v[0] * 1.6, 5.0f64 * k, l.v[2] * 1.6], c.b.p[e.parte].x)
+        }
+        .None => {}
+    }
+}
+
+/// Corpo voando leva junto quem está de pé.
+priv fn Jogo.leva_junto(mut j: Jogo, mut c: Queda, v: [f64; 3]) {
+    let r = std.f64.sqrt(v[0] * v[0] + v[2] * v[2])
+    if r < 5.0 || c.t < 0.1 { return }
+    let o = c.b.p[0].x
+    for i in 0..j.povo.l.len() {
+        let p = j.povo.l[i]
+        let h = o[1].to_f32() - p.y
+        if p.id == c.quem || p.faz == .Caido || p.faz == .Amigo || p.longe > 0 || modulo(p.x - o[0].to_f32()) > 0.6 || modulo(p.z - o[2].to_f32()) > 0.6 || h < -0.2 || h > 1.9 { continue }
+        j.fere(i, r.to_f32(), (v[0] * 0.45).to_f32(), (v[2] * 0.45).to_f32(), false)
+        for k in 0..PARTES { c.b.p[k].v = vez3(c.b.p[k].v, 0.7) }
+        return
+    }
+}
+
+// ---------- para o resto do jogo ----------
+
+/// O para-choque pega abaixo do meio do corpo: as pernas vão para a frente, o tronco deita para o lado do carro, e rápido a pessoa
+/// sobe no capô. O resto quem faz é o contato com a lataria.
+pub fn Tombo.batida(vx: f32, vz: f32, dele: [f32; 2], mut so: Sorte) -> Tombo {
+    let s = std.f32.max(0.01, hip(vx, vz))
+    let k = limita((s - 3.0) * 0.5, 0.0, 7.0)
+    let f = limita((s - 4.0) * 0.05, 0.0, 0.52)
+    Tombo { v: [dele[0] + vx * f, limita((s - 3.0) * 0.27, 0.0, 5.0), dele[1] + vz * f], w: [0.0f32 - vz / s * k, (so.u() - 0.5) * k * 0.5, vx / s * k], pe: if s < 6.0 { 1.0 } else { 0.0 } }
+}
+
+/// Jogado da moto `i`: segue na velocidade que ia, sai do lado em que ela deita e passa por cima do guidão.
+pub fn Tombo.da_moto(c: Carrinho, i: u64, vy: f32, mut so: Sorte) -> Tombo {
+    let r = c.rapidez()
+    let (s, co) = std.f32.sin_cos(c.yaw)
+    let a = if modulo(c.inc) > 0.02 { sinal(c.inc) } else if c.tomb != 0.0 { 0.0f32 - sinal(c.tomb) } else { sinal(so.u() - 0.5) }
+    let k = limita(r * 0.16, 0.3, 2.6)
+    let g = limita(c.incv, -4.0, 4.0)
+    Tombo { v: [c.vx * 0.96 + co * a * 1.1, vy * 0.75, c.vz * 0.96 - s * a * 1.1], w: [co * k - s * g, (so.u() - 0.5) * 2.0, 0.0f32 - s * k - co * g], pe: 0.0, solta: i, solta_t: 0.9 }
+}
+
+/// Alguém perde o equilíbrio. Devolve se virou boneco; se não, vale a queda antiga.
+priv fn Jogo.comeca_queda(mut j: Jogo, quem: u32, av: u64, onde: [f32; 3], yaw: f32, s: f32, op: Tombo) -> bool {
+    if j.m.piso(onde[0], onde[2]) == 6 && j.m.agua(onde[0], onde[2]) > j.m.pisa(onde[0], onde[2], onde[1]) + 1.0 { return false }
+    let i = j.quedas.de(quem)
+    if i != NAO {
+        if j.quedas.l[i].de_pe < 0.0 { return true }
+        j.quedas.tira(i)
+    }
+    if quem != 0 {
+        let n: u64 = 0
+        for c in j.quedas.l { if !c.b.dorme && c.de_pe < 0.0 { n += 1 } }
+        if n >= CABEM_ROLANDO || j.quedas.l.len() >= CABEM_NO_CHAO { return false }
+    }
+    let c = Queda.nova(mut j.gente, quem, av, op.lin, onde, yaw, s, op, mut j.vida.so)
+    if op.solta != NAO { c.solta.1 = j.carros[op.solta].num }
+    j.quedas.l.push(move c)
+    true
+}
+
+/// O jogador cai, com a pose que está na linha dele.
+pub fn Jogo.tomba_eu(mut j: Jogo, op: Tombo) -> bool { j.comeca_queda(0, j.av, [j.eu.x, j.eu.y, j.eu.z], j.eu.yaw, 1.0, Tombo { lin: 0, ..op }) }
+
+/// Uma pessoa da rua cai. Quem ainda não foi desenhado ganha antes a pose de quem está parado.
+pub fn Jogo.tomba_alguem(mut j: Jogo, p: Alguem, op: Tombo) -> bool {
+    if p.dist > LONGE_DEMAIS || !p.visto && p.dist > 25.0 { return false }
+    let lin = op.lin
+    if lin == NAO {
+        lin = p.lin
+        if p.nova { j.gente.posa(p.corpo, lin) }
+    }
+    j.comeca_queda(p.id, p.corpo.av, [p.x, p.y, p.z], p.yaw, p.s, Tombo { lin, ..op })
+}
+
+/// Fica de pé a partir de onde o corpo parou: de costas ou de bruços, virado para onde ele está.
+priv fn Jogo.ergue(mut j: Jogo, mut c: Queda) {
+    c.para_os_ossos(mut j.gente)
+    let nariz = roda3(c.b.p[PEITO].q, [0.0, 0.0, 1.0])[1]
+    c.brucos = nariz < -0.02
+    let k: f64 = if c.brucos { 1.0 } else { -1.0 }
+    let o = c.b.p[0].x
+    let d = vez3(menos3(c.b.p[CRANIO].x, o), k)
+    let yaw = if d[0] * d[0] + d[2] * d[2] > 0.0225 { std.f64.atan2(d[0], d[2]).to_f32() } else { c.yaw }
+    let v = j.gente.av[c.av].pernas()
+    // a animação começa com o quadril fora do meio: a pessoa nasce de pé a esta distância dele
+    let off = (if c.brucos { 0.36f32 } else { -0.6f32 }) * (v[0] + v[1] + v[2]) / 0.95 * c.s.to_f32()
+    let (s, co) = std.f32.sin_cos(yaw)
+    let (ox, oz) = (o[0].to_f32(), o[2].to_f32())
+    let y0 = (o[1] - 0.13f64 * c.s).to_f32()
+    let (x, y, z) = (ox, y0, oz)
+    j.cid.paredes.perto(ox, oz, 1.6, mut j.perto)
+    for t in [1.0f32, 0.6, 0.25, 0.0] {
+        x = ox - s * off * t
+        z = oz - co * off * t
+        y = j.m.pisa(x, z, y0)
+        if modulo(y - y0) < 0.6 && !j.cid.paredes.ocupa(j.perto, x, z, 0.28, y + 0.4, y + 1.7) { break }
+    }
+    // não levanta dentro de um carro nem em cima da moto caída
+    for v in j.carros {
+        if modulo(v.y - y) > 1.2 || hip(v.x - x, v.z - z) > FROTA[v.tipo].hz + 1.0 { continue }
+        let (nx, nz, q) = v.solido().empurra(x, z, 0.3)
+        x += nx * q
+        z += nz * q
+    }
+    // a pose de agora, vista do lugar novo
+    let q = junta_giro(q32(vez4(inv4(em_y(yaw)), em_y(c.yaw))), j.gente.giro(0))
+    c.l0 = j.gente.locais()
+    for n in 0..4u64 { c.l0[n] = q[n] }
+    let iy = inv4(em_y(yaw))
+    let r = mais3(roda3(em_y(c.yaw), vez3(j.gente.lugar_do_osso(0), c.s)), v64([c.x - x, c.y - y, c.z - z]))
+    r = vez3(roda3(iy, r), 1.0f64 / c.s)
+    c.r0 = [r[0].to_f32(), r[1].to_f32(), r[2].to_f32()]
+    c.salto = [c.x - x, c.z - z]
+    c.x = x
+    c.y = y
+    c.z = z
+    c.yaw = yaw
+    c.de_pe = 0.0
+}
+
+/// Uma vez por quadro, depois que carros e gente andaram.
+/// Joga para longe de um ponto quem já está de corpo mole até `r` metros dali.
+pub fn Jogo.joga_corpos(mut j: Jogo, x: f32, z: f32, r: f32) {
+    for i in 0..j.quedas.l.len() {
+        let o = j.quedas.l[i].b.p[0].x
+        let dx = o[0].to_f32() - x
+        let dz = o[2].to_f32() - z
+        let d = hip(dx, dz)
+        if d > r { continue }
+        let k = (1.0f32 - d / r).to_f64()
+        let e = 1.0f64 / std.f64.max(d.to_f64(), 0.05)
+        for p in 0..j.quedas.l[i].b.p.len() {
+            j.quedas.l[i].b.p[p].v[0] += dx.to_f64() * e * 9.0 * k
+            j.quedas.l[i].b.p[p].v[1] += (3.0f64 + 4.0 * k) * (0.7f64 + j.vida.so.u().to_f64() * 0.6)
+            j.quedas.l[i].b.p[p].v[2] += dz.to_f64() * e * 9.0 * k
+        }
+        j.quedas.l[i].b.acorda()
+    }
+}
+
+pub fn Jogo.anda_quedas(mut j: Jogo, dt: f32) {
+    // sai da lista enquanto anda, para o corpo poder mexer no resto do jogo
+    let l = std.mem.take(mut j.quedas.l)
+    while l.len() > 0 {
+        let c = try { l.remove(0)? } catch { _ => return }
+        if j.anda_uma_queda(mut c, dt) { j.quedas.l.push(move c) }
+    }
+}
+
+priv fn Jogo.anda_uma_queda(mut j: Jogo, mut c: Queda, dt: f32) -> bool {
+    let quem = c.quem
+    let k = NAO
+    if quem != 0 {
+        for n in 0..j.povo.l.len() { if j.povo.l[n].id == quem { k = n } }
+        if k == NAO || j.povo.l[k].some || j.povo.l[k].dist > 130.0 { return false }
+    } else if j.em() != .None { return false }
+    if c.de_pe < 0.0 { j.rola(mut c, dt) } else { c.de_pe += dt }
+    // conta que estourou: desiste do boneco, e a pessoa fica no último lugar bom
+    let o = c.b.p[0].x
+    if !(mod64(o[0]) + mod64(o[1]) + mod64(o[2]) < 1.0e6) { return false }
+    if quem == 0 { j.eu_no_chao(mut c, dt) } else { j.alguem_no_chao(mut c, k, dt) }
+}
+
+/// Quanto tempo o jogador fica no chão, e o lugar dele enquanto isso.
+priv fn Jogo.eu_no_chao(mut j: Jogo, mut c: Queda, dt: f32) -> bool {
+    let k = std.f32.exp(-5.0f32 * dt)
+    c.salto = [c.salto[0] * k, c.salto[1] * k]
+    if c.de_pe >= 0.0 {
+        j.caido = std.f32.max(0.0, LEVANTA - c.de_pe)
+        return c.de_pe < LEVANTA
+    }
+    c.morto = j.pol.fim > 0.0 && j.pol.motivo == LASCOU
+    let v = c.b.vel()
+    if c.b.p[0].x[1] < c.b.agua + 0.1 && j.m.pisa(c.x, c.z, c.y) < c.b.agua.to_f32() - 1.1 {
+        // caiu na água funda: nada
+        j.caido = 0.0
+        return false
+    }
+    if c.parou > 0.25 { j.caido -= dt }
+    if (j.caido <= 0.0 || c.t > 15.0) && !c.morto {
+        j.ergue(mut c)
+        j.caido = LEVANTA
+        v = [0.0f64; 3]
+    } else { j.caido = std.f32.max(j.caido, 0.01) }
+    j.eu = Pessoa { x: c.x, y: c.y, z: c.z, yaw: c.yaw, vx: v[0].to_f32(), vz: v[2].to_f32() }
+    true
+}
+
+priv fn Jogo.alguem_no_chao(mut j: Jogo, mut c: Queda, k: u64, dt: f32) -> bool {
+    let p = j.povo.l[k]
+    let dela = p.longe > 0 || p.faz == .Amigo
+    if c.de_pe >= 0.0 {
+        if dela {
+            // levanta como caiu nesta tela, e aos poucos acerta com a rede
+            let q = 1.0f32 - suave(0.0, LEVANTA, c.de_pe)
+            j.povo.l[k].x += c.folga[0] * q
+            j.povo.l[k].z += c.folga[1] * q
+            j.povo.l[k].yaw = volta(p.yaw + c.folga[2] * q)
+        }
+        if c.de_pe < LEVANTA { return true }
+        if !dela {
+            j.povo.l[k].faz = if p.pm { .Policial } else { .Foge }
+            j.povo.l[k].foge = 8.0
+            j.povo.l[k].sv = 0.0
+        }
+        return false
+    }
+    if dela {
+        c.puxa = .Some([p.x.to_f64(), p.z.to_f64()])
+        if !p.caiu {
+            j.ergue(mut c)
+            c.folga = [c.x - p.x, c.z - p.z, volta(c.yaw - p.yaw)]
+            return hip(c.folga[0], c.folga[1]) < 4.0
+        }
+    } else {
+        c.morto = p.vida <= 0.0
+        if !c.morto {
+            j.povo.l[k].t = p.t - dt
+            if j.povo.l[k].t <= 0.0 && (c.parou > 0.5 || c.t > 14.0) { j.ergue(mut c) }
+        }
+    }
+    j.povo.l[k].x = c.x
+    j.povo.l[k].y = c.y
+    j.povo.l[k].z = c.z
+    j.povo.l[k].yaw = c.yaw
+    j.povo.l[k].corpo.tomba = 0.0
+    true
+}
+
+/// Pessoa que outro navegador simula: o tombo é calculado aqui, contra o carro e o chão desta tela, e o corpo vai chegando ao lugar
+/// que a rede conta. `v`: a velocidade que ela tinha; `de`: o veículo em cima do qual vinha, ou NAO.
+pub fn Jogo.queda_da_rede(mut j: Jogo, mut p: Alguem, caida: bool, v: [f32; 3], de: u64, dt: f32) {
+    if !caida {
+        p.caiu = false
+        return
+    }
+    let ja = j.quedas.de(p.id) != NAO
+    if !p.caiu {
+        p.caiu = true
+        // quem já estava no chão quando apareceu não cai de novo
+        if !ja && !p.nova {
+            let (s, c) = std.f32.sin_cos(p.yaw)
+            let t = if hip(v[0], v[2]) > 1.0 { Tombo { v, solta: de } } else { Tombo { pancada: [s * -14.0, 5.0, c * -14.0] } }
+            for i in 0..j.carros.len() {
+                let q = j.carros[i]
+                let k = FROTA[q.tipo]
+                if i == de || q.rapidez() < 3.0 || modulo(q.y - p.y) > 2.0 { continue }
+                let (sq, cq) = std.f32.sin_cos(q.yaw)
+                let x = p.x - q.x
+                let z = p.z - q.z
+                if modulo(x * sq + z * cq) > k.hz + 1.2 || modulo(x * cq - z * sq) > k.hx + 0.7 { continue }
+                t = if k.moto { Tombo.da_moto(q, i, 1.5f32 + q.rapidez() * 0.12, mut j.vida.so) } else { Tombo.batida(q.vx, q.vz, [v[0], v[2]], mut j.vida.so) }
+                break
+            }
+            ja = j.tomba_alguem(p, t)
+        }
+    }
+    p.corpo.tomba = if ja { 0.0 } else { std.f32.min(1.0, p.corpo.tomba + dt * 4.5) }
+}

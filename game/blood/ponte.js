@@ -6,7 +6,8 @@ import { ligaPainel } from './painel.js?v=d730f6b5ae4b';
 import { ligaComando, guarda } from './comando.js?v=2919d65d93db';
 import { ligaSala } from './sala.js?v=b828947550fd';
 import { abre as abreApertado } from '../js/aperto.js';
-import { queda, anota, confere as confereDiario, conta as contaPlaca } from './diario.js?v=cdb84145284b';
+import { queda, anota, confere as confereDiario, conta as contaPlaca } from './diario.js?v=c1a56fecb8e6';
+import { poupa } from './poupa.js?v=69313c70fa8f';
 import { compressorDe } from './aperta.js?v=c8a25cd9d5a5';
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
 // 0 é o andamento da abertura e 9 o recado de quem mede; os outros são frases do painel (painel.js)
@@ -23,6 +24,7 @@ if (!gl) { falha_('Teu navegador não liberou WebGL 2. Tenta no Chrome ou no Edg
 gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear'); const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
 // Valor "flat" sai do primeiro vértice do triângulo. O padrão do WebGL é o último, e aí o Safari copia os índices a cada pedaço desenhado: foi o que fechava a página no jogo normal. ?pv=0 deixa no padrão, para comparar
 { const pv = qs.get('pv') !== '0' && gl.getExtension('WEBGL_provoking_vertex'); if (pv) pv.provokingVertexWEBGL(pv.FIRST_VERTEX_CONVENTION_WEBGL); }
+const atributo = poupa(gl, !(qs.get('sem') || '').split(',').includes('poupa'));
 const placar = DEDO ? contaPlaca(gl) : null; let quadros = 0, fase = -1;
 const marca = DEDO ? anota(SAIU, () => ({ etapa: window.READY ? comando?.estado() === 'play' ? 'jogando' : 'no menu, cidade pronta' : ditos[0] || 'baixando o programa', fase, faltam, quadros, malhas: Math.round(placar.s.malhas), fotos: Math.round(placar.s.fotos), alvos: Math.round(placar.s.alvos), pico: Math.round(placar.s.pico), wasm: e ? Math.round(e.memory.buffer.byteLength / 1048576) : 0, tela: `${TELA.w}×${TELA.h}, desenha ${tela.width}×${tela.height}`, comprime: compressor?.tipo || 'não' })) : () => {};
 gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
@@ -36,7 +38,7 @@ const esperam = [], PEDACO = 1 << 18, naAbertura = id => id < 21; let vindo = 0,
 const entrega = (id, b) => { if (naAbertura(id)) baixados++; esperam.push([id, b]); };
 const acolhe = () => { e.jogo_baixou(jogo, baixados); for (let i = 0; i < esperam.length && vindo < 4;) { const [id, b] = esperam[i]; if (!e.jogo_aceita(jogo, id)) { i++; continue; } esperam.splice(i, 1); vindo++; (b instanceof Blob ? b.arrayBuffer() : Promise.resolve(b)).then(a => fila.push(() => { vindo--; const d = new Uint8Array(a), n = d.length, p = e.blood_alloc(PEDACO, 16) >>> 0; for (let k = 0; !k || k < n; k += PEDACO) { const m = Math.min(PEDACO, n - k); u8(p, m).set(d.subarray(k, k + m)); e.jogo_chegou(jogo, id, n, p, m); } e.blood_free(p, PEDACO); })).catch(falha(id)); } };
 // somas do jogo.wasm, do detalhe.bin, do pecinhas.bin, do nave.bin e do mato.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
-const VERSAO = 'd1c877afc326', DETALHE = '511db5ad7aa2', MIUDOS = 'fd6835e0322c', NAVE = 'c70ba99e891b', PELE = 'f6680c7cb341', BEIRA = 'e26cf0d9fb16', MESAS = '0568961bf866', MATO = 'c131529b976e', PORTAS = '9545d84556f7';
+const VERSAO = 'aa48129723ef', DETALHE = '511db5ad7aa2', MIUDOS = 'fd6835e0322c', NAVE = 'c70ba99e891b', PELE = 'f6680c7cb341', BEIRA = 'e26cf0d9fb16', MESAS = '0568961bf866', MATO = 'c131529b976e', PORTAS = '9545d84556f7';
 const comVersao = u => u === 'detalhe.bin' ? u + '?v=' + DETALHE : u === 'pecinhas.bin' ? u + '?v=' + MIUDOS : u === 'nave.bin' ? u + '?v=' + NAVE : u === 'pele.bin' || u === 'campo.webp' || u === 'quintal.webp' ? u + '?v=' + PELE : u === 'beira.bin' ? u + '?v=' + BEIRA : u === 'mesas.bin' ? u + '?v=' + MESAS : u.startsWith('mato') ? u + '?v=' + MATO : u;
 // logo depois de publicar, um arquivo pode levar alguns segundos para chegar a todo lugar, e a rede de casa também falha: tenta de novo por uns 25 segundos
 async function busca(u, k = 0) {
@@ -93,16 +95,17 @@ const poeEm = (a, off, d) => {
   gl.bindBuffer(gl.COPY_WRITE_BUFFER, alvo); gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, 0, off, d.byteLength);
   gl.bindBuffer(gl.COPY_READ_BUFFER, null); gl.bindBuffer(gl.COPY_WRITE_BUFFER, null);
 };
-const env = {
+const lugares = new WeakMap(), env = {
   gl_programa: (a, b, c, d) => { const n = pedePrograma(str(a, b), str(c, d)); confere(n); return n; },
   gl_pede_programa: (a, b, c, d) => { const n = pedePrograma(str(a, b), str(c, d)); porMontar.add(n); return n; }, gl_programa_pronto: n => !paralelo || gl.getProgramParameter(O[n], paralelo.COMPLETION_STATUS_KHR) ? (porMontar.delete(n), confere(n), 1) : 0,
   gl_usa: p => { gl.useProgram(O[p]); pulando = pula.has(p); },
-  gl_uniforme: (p, a, n) => { const l = gl.getUniformLocation(O[p], str(a, n)); return l ? poe(l) : -1; },
+  // perguntar à placa faz o jogo esperar por ela: cada nome só é perguntado uma vez
+  gl_uniforme: (p, a, n) => { const nome = str(a, n); let l = lugares.get(O[p]); if (!l) lugares.set(O[p], l = {}); if (!(nome in l)) { const u = gl.getUniformLocation(O[p], nome); l[nome] = u ? poe(u) : -1; } return l[nome]; },
   gl_u1i: (l, x) => l > 0 && gl.uniform1i(O[l], x), gl_u1f: (l, x) => l > 0 && gl.uniform1f(O[l], x), gl_u4f: (l, x, y, z, w) => l > 0 && gl.uniform4f(O[l], x, y, z, w),
   gl_um4: (l, p, n) => l > 0 && gl.uniformMatrix4fv(O[l], false, f32(p, n)), gl_uv4: (l, p, n) => l > 0 && gl.uniform4fv(O[l], f32(p, n)),
   gl_buffer: () => poe(gl.createBuffer()), gl_liga_buffer: (a, b) => gl.bindBuffer(a, O[b]), gl_dados: (a, p, n, u) => gl.bufferData(a, u32(p, n), u), gl_dados_f: (a, p, n, u) => gl.bufferData(a, f32(p, n), u), gl_reserva: (a, n, u) => gl.bufferData(a, n, u), gl_dados_em: (a, off, p, n) => poeEm(a, off, u32(p, n)), gl_apaga_buffer: b => gl.deleteBuffer(tira(b)),
   gl_vao: () => poe(gl.createVertexArray()), gl_liga_vao: v => gl.bindVertexArray(O[v]), gl_apaga_vao: v => gl.deleteVertexArray(tira(v)),
-  gl_atributo: (i, n, t, norma, passo, off, copia) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, t, !!norma, passo, off); gl.vertexAttribDivisor(i, copia); },
+  gl_atributo: (i, n, t, norma, passo, off, copia) => atributo(i, n, t, !!norma, passo, off, copia),
   gl_textura: () => poe(gl.createTexture()), gl_liga_tex: (u, a, t) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(a, O[t]); },
   gl_guarda_2d: (a, n, f, w, h) => gl.texStorage2D(a, n, f, w, h), gl_guarda_3d: (a, n, f, w, h, d) => gl.texStorage3D(a, n, f, w, h, d),
   gl_sobe_tex: (a, x, y, w, h, f, p, n) => gl.texSubImage2D(a, 0, x, y, w, h, f, gl.UNSIGNED_BYTE, u8(p, n)), gl_sobe_tex_u: (a, x, y, w, h, f, p, n) => gl.texSubImage2D(a, 0, x, y, w, h, f, gl.UNSIGNED_SHORT, new Uint16Array(e.memory.buffer, p >>> 0, n >>> 0)), gl_sobe_tex_f: (a, x, y, w, h, f, p, n) => gl.texSubImage2D(a, 0, x, y, w, h, f, gl.FLOAT, f32(p, n)),
@@ -175,8 +178,8 @@ function lado() {
   const on = $('hud').className === 'on' && comando.estado() === 'play', b = `${on}${tela.width}`; if (b !== placa_) { placa_ = b; const m = on ? TELA.caixa($('mm')) : null, k = W / TELA.w; if (m) e.jogo_mapinha(jogo, m.left * k, (TELA.h - m.bottom) * k, m.width * k, m.height * k); else e.jogo_mapinha(jogo, 0, 0, 0, 0); }
   return [W, H];
 }
-const cercas = []; let esperou = 0; // no máximo 3 quadros esperando a placa: sem isso eles se acumulam e a imagem para até a fila andar
-function cheia() { while (cercas.length && gl.getSyncParameter(cercas[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(cercas.shift()); if (cercas.length < 3 || ++esperou > 120) { if (esperou > 120) { for (const c of cercas.splice(0)) gl.deleteSync(c); } esperou = 0; return false; } return true; }
+const cercas = []; let esperou = 0, esperas = 0, semFila = false; // no máximo 3 quadros esperando a placa: sem isso eles se acumulam e a imagem para até a fila andar
+function cheia() { while (cercas.length && gl.getSyncParameter(cercas[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(cercas.shift()); if (semFila || cercas.length < 3 || ++esperou > 120) { if (esperou > 120) { for (const c of cercas.splice(0)) gl.deleteSync(c); } esperou = 0; return false; } esperas++; return true; }
 const esvazia = () => { for (const f of fila.splice(0)) f(); acolhe(); };
 // A placa só termina de montar um programa quando ele é usado pela primeira vez, e os da noite nem pedidos foram ainda: no iPhone isso parava o jogo uns 3 segundos logo depois de abrir, e no Windows travava de meio a um segundo e meio quando anoitecia.
 // Então, com a cidade pronta e a capa ainda na frente, o jogo dá uma volta sobre si mesmo à noite e outra na hora de começar, em imagem pequena, e só abre quando a placa esvaziou a fila.
@@ -200,7 +203,7 @@ function gira(t) {
   requestAnimationFrame(gira); if (window.PARADO || morreu || cheia()) return; const dt = (t - antes) / 1000; antes = t; const c0 = custo; comando.passo(Math.min(.05, dt)); quadro(Math.max(0, dt)); const js = custo - c0; medida?.(dt * 1000, js); cercas.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); soma += dt; conta++;
   if (soma > .5) { if (mede) diga(4, `${Math.round(conta / soma)} fps · ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, 1)} desenhos · ${(e.jogo_numero(jogo, 2) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = 0; }
 }
-if (qs.has('partes')) import('./partes.js').then(m => m.mede({ e, jogo, tela, gl, versao: VERSAO, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v, base: escala() })); // o que pesa na placa, com ?escala fixa
+if (qs.has('partes')) import('./partes.js?v=462d3db2ea00').then(m => m.mede({ e, jogo, tela, gl, versao: VERSAO, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v, base: escala(), espera: () => esperas, fila: v => semFila = v })); // o que pesa na placa, com ?escala fixa
 if (qs.has('medir')) import('./medir.js?v=45f0683aa6fe').then(m => m.mede({ e, jogo, tela, gl, versao: VERSAO, celular, compressor: !!compressor, cena: () => cena, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v }));
 if (qs.has('teste')) window.PARADO = 1, window.T = { e, gl, quadro, get jogo() { return jogo; }, get marcas() { return marcas_; }, n: k => e.jogo_numero(jogo, k) };
 // o som e a sala abrem junto com a capa, como no jogo: dá para mexer no volume e combinar com os amigos enquanto a cidade baixa

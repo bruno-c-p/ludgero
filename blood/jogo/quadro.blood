@@ -736,7 +736,7 @@ priv fn Jogo.sombreia(mut j: Jogo, p: Peca, k: u64) {
 priv fn faixa_de(d: f32) -> u64 { if d < 95.0 { 4 } else if d < 210.0 { 3 } else if d < 420.0 { 2 } else if d < 900.0 { 1 } else { 0 } }
 
 /// Quantos índices escondidos valem um desenho a mais.
-const EMENDA: u32 = 600
+const EMENDA: u32 = 1800
 
 /// Marca os trechos das quadras que usam o programa `g`, para `detalhe` desenhar junto com os dela; o que ainda não tem malha sai no comum.
 priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) {

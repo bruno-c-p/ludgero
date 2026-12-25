@@ -137,16 +137,19 @@ pub fn Jogo.anoitece(mut j: Jogo, pl: [f32; 24], x: f32, y: f32, z: f32, noite: 
                 n += 1
             }
             let d = hip(v.x - x, v.z - z) + 0.01
+            // o clarão sai da própria lente e acompanha a suspensão, a inclinação e a empinada
+            let casco = casco_de(v)
             for e in [1.0f32, -1.0f32] {
                 // o clarão só aparece para quem está na frente da lente
                 let k = suave(0.0, 0.9, e * (s * (x - v.x) + c * (z - v.z)) / d) * noite
                 if k < 0.01 { continue }
                 for lado in [-1.0f32, 1.0f32] {
                     if fi.moto && lado > 0.0 { continue }
-                    let a = if fi.moto { 0.0f32 } else { fi.hx * 0.7 * lado }
-                    let f = (fi.hz - 0.08) * e
+                    let q: u64 = if e > 0.0 { 0 } else { 3 }
+                    let m = if e > 0.0 && fi.farol_vira { garfo(casco, fi, v.volante) } else { casco }
+                    let (a, b, f) = (fi.lentes[q] * lado, fi.lentes[q + 1], fi.lentes[q + 2])
                     let cor: [f32; 4] = if e > 0.0 { [1.5, 1.35, 1.05, 1.5] } else { [0.55, 0.03, 0.015, 0.8] }
-                    for w in [v.x + c * a + s * f, v.y + v.bh + (if fi.moto { 0.8f32 } else { 0.7f32 }) + t * f, v.z - s * a + c * f, cor[3], cor[0] * k, cor[1] * k, cor[2] * k, 0.0f32] { j.noite.copias.push(w) }
+                    for w in [m[0] * a + m[4] * b + m[8] * f + m[12], m[1] * a + m[5] * b + m[9] * f + m[13], m[2] * a + m[6] * b + m[10] * f + m[14], cor[3], cor[0] * k, cor[1] * k, cor[2] * k, 0.0f32] { j.noite.copias.push(w) }
                 }
             }
         }

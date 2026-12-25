@@ -275,7 +275,7 @@ in float vA;layout(location=0) out vec4 o;void main(){o=vec4(vec3(.012),vA*.62);
 /// Fumaça, poeira e faísca: um quadro virado para a câmera. `aG.a` negativo é luz própria.
 pub const VS_GRAO: str = r"
 layout(location=0) in vec3 aP;layout(location=6) in vec4 aI;layout(location=7) in vec4 aG;out vec2 vG;out vec4 vC;flat out float vS;
-void main(){vG=vec2(aP.x*.5,aP.y-.5);vC=aG;vS=fract(float(gl_InstanceID)*.61803);gl_Position=VP()*vec4(aI.xyz+(normalize(uC[26].xyz)*vG.x+normalize(uC[27].xyz)*vG.y)*aI.w*.62,1.);vec4 q=VP()*vec4(aI.xyz,1.);gl_Position.z=q.z/q.w*gl_Position.w;}
+void main(){vG=vec2(aP.x*.5,aP.y-.5);vC=aG;vS=fract(floor(aI.w/32.)*.61803);gl_Position=VP()*vec4(aI.xyz+(normalize(uC[26].xyz)*vG.x+normalize(uC[27].xyz)*vG.y)*mod(aI.w,32.)*.62,1.);vec4 q=VP()*vec4(aI.xyz,1.);gl_Position.z=q.z/q.w*gl_Position.w;}
 ";
 
 pub const FS_GRAO: str = r"

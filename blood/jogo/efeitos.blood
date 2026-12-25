@@ -250,7 +250,8 @@ pub fn Jogo.pinta_efeitos(mut j: Jogo, tg: f32, h: f32) needs { placa.Gl, placa.
         let g = j.efeitos.graos[i]
         if g.l <= 0.0 { continue }
         let k = g.l / g.vida
-        for v in [g.x, g.y, g.z, g.s + g.cresce * (1.0f32 - k), g.c[0], g.c[1], g.c[2], if g.c[3] < 0.0 { g.c[3] } else { g.c[3] * k }] { j.efeitos.copias.push(v) }
+        // o tamanho leva junto o número do grão (vezes 32): a mancha de cada um sai dele, e não da ordem em que é desenhado, que muda quando outro some
+        for v in [g.x, g.y, g.z, g.s + g.cresce * (1.0f32 - k) + (i * 32).to_f32(), g.c[0], g.c[1], g.c[2], if g.c[3] < 0.0 { g.c[3] } else { g.c[3] * k }] { j.efeitos.copias.push(v) }
     }
     if j.efeitos.copias.len() == 0 { return }
     j.manda(j.p.grao)

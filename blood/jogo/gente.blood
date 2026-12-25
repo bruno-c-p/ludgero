@@ -669,6 +669,19 @@ pub fn Gente.posa_montado(mut g: Gente, av: u64, s: f32, k: Montado, m: [f32; 16
     }
     for n in 0..3u64 { g.p[n] = k.q[n] * e }
     g.estica(t)
+    if k.aro {
+        // quem não alcança o volante chega o corpo para a frente
+        let braco = 0.985f32 * (hip(hip(t[27], t[28]), t[29]) + hip(hip(t[30], t[31]), t[32]))
+        let falta: f32 = 0.0
+        for i in 0..2u64 {
+            let o = (8 + i * 4) * 3
+            let x = k.m[i][0] * e - g.p[o]
+            let y = k.m[i][1] * e - g.p[o + 1]
+            falta = std.f32.max(falta, k.m[i][2] * e - g.p[o + 2] - std.f32.sqrt(std.f32.max(0.0, braco * braco - x * x - y * y)))
+        }
+        falta = std.f32.min(falta, 0.20)
+        for n in 0..OSSOS { g.p[n * 3 + 2] += falta }
+    }
     // sola na pedaleira, no pedal ou no chão
     let ta = rp[17 * 3 + 1]
     let tb = rp[18 * 3 + 1]

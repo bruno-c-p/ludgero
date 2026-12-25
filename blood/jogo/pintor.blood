@@ -561,13 +561,14 @@ pub fn Pintor.tamanho(mut p: Pintor, w: i32, h: i32) needs { placa.Gl } {
     }
 }
 
-/// Do céu recém-pintado em `ceu_cru` tira os seis níveis do reflexo `k`, um por aspereza, e a soma para as faces foscas.
-pub fn Pintor.espalha_ceu(p: Pintor, k: u64) needs { placa.Gl } {
+/// Do céu pintado em `ceu_cru` tira um dos seis níveis do reflexo `k`, um por aspereza; o passo 6 é a soma para as faces foscas.
+pub fn Pintor.espalha_ceu(p: Pintor, k: u64, passo: i32) needs { placa.Gl } {
     placa.Gl.liga_tex(4, placa.T2, p.ceu_cru)
-    placa.Gl.mips(placa.T2)
-    placa.Gl.usa(p.borra.p)
-    placa.Gl.liga_alvo(placa.ALVO, p.a_env)
-    for n in 0..6i32 {
+    if passo == 0 { placa.Gl.mips(placa.T2) }
+    if passo < 6 {
+        let n = passo
+        placa.Gl.usa(p.borra.p)
+        placa.Gl.liga_alvo(placa.ALVO, p.a_env)
         let r = 1.0f32 - std.f32.sqrt(1.0f32 - n.to_f32() / 5.0)
         // o tamanho do ponto lido acompanha o que cada amostra cobre; 0,35 é o ponto deste mapa contra o do cubo de 256
         let soma = if n > 0 { 8.85f32 + 0.5 * std.f32.ln(6.0f32 / (64.0 * r * r * r * r)) * 1.442695 } else { 0.0f32 }
@@ -575,6 +576,7 @@ pub fn Pintor.espalha_ceu(p: Pintor, k: u64) needs { placa.Gl } {
         placa.Gl.janela(0, 0, 1024i32 >> n, 512i32 >> n)
         placa.Gl.u4f(p.borra.uj, r, soma, 0.0, 0.0)
         placa.Gl.pontos(placa.TRI, 3)
+        return
     }
     placa.Gl.usa(p.irradia.p)
     placa.Gl.janela(0, 0, 32, 16)

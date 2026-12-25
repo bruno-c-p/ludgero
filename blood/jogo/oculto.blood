@@ -7,22 +7,22 @@ pub struct Partes { pub l: Vec<Pedaco>, pub tampas: Vec<Solido> }
 
 pub fn Partes.vazias() -> Partes { Partes { l: [], tampas: [] } }
 
-/// Corpo de prédio: grande e alto o bastante para valer a conta.
-pub fn Solido.tapa_vista(s: Solido) -> bool { s.r == 0.0 && s.hx > 1.0 && s.hz > 1.0 && s.topo - s.base > 3.4 }
+/// Corpo de prédio ou muro grande e alto o bastante para valer a conta.
+pub fn Solido.tapa_vista(s: Solido) -> bool { s.r == 0.0 && std.f32.max(s.hx, s.hz) > 1.3 && s.topo - s.base > 3.2 }
 
 /// Lado da casinha em que a parede é conferida, em metros.
 const PASSO_TAMPA: f32 = 0.25
-/// Quanto a tampa encolhe para dentro da parede.
-const FOLGA_TAMPA: f32 = 0.2
+/// Janela e porta ficam até isto para dentro da parede e ainda contam como fechadas; a tampa encolhe um pouco mais.
+const RECUO: f32 = 0.45
+const FOLGA_TAMPA: f32 = 0.5
 
-/// Confere na malha, a partir do índice `de`, se as quatro paredes do volume existem mesmo, e devolve a parte da altura em que
-/// estão fechadas, já encolhida. Garagem aberta, varanda e telheiro não passam: voltam com o topo na base.
-pub fn tampa_de(f: Malha, de: u64, s: Solido) -> Solido {
-    let nada = Solido { topo: s.base, ..s }
+/// Confere na malha, a partir do índice `de`, que paredes do volume existem mesmo. Fechado dos quatro lados, vira um corpo só; senão,
+/// de cada lado entra o maior pedaço fechado, como uma placa. Garagem aberta, varanda e telheiro não escondem nada.
+pub fn tampas_de(f: Malha, de: u64, s: Solido, mut fica: Vec<Solido>) {
     let ny = std.num.min(((s.topo - s.base) / PASSO_TAMPA).to_u64(), 160u64)
     let nu = std.num.min((s.hx * 2.0 / PASSO_TAMPA).to_u64(), 400u64)
     let nv = std.num.min((s.hz * 2.0 / PASSO_TAMPA).to_u64(), 400u64)
-    if ny < 8 || nu < 4 || nv < 4 { return nada }
+    if ny < 8 || (nu < 8 && nv < 8) { return }
     let lados: [Vec<bool>; 4] = [Vec.filled(nv * ny, false), Vec.filled(nv * ny, false), Vec.filled(nu * ny, false), Vec.filled(nu * ny, false)]
     for t in de / 3..f.i.len() / 3 {
         if !da_parede(f.v[f.i[t * 3].to_u64() * PASSO + 3] >> 24) { continue }
@@ -43,7 +43,7 @@ pub fn tampa_de(f: Malha, de: u64, s: Solido) -> Solido {
             let rente = true
             for k in 0..3u64 {
                 let q = p[k * 3 + eixo] * sinal - meio
-                if q < -0.15 || q > 0.3 { rente = false }
+                if q < 0.0f32 - RECUO || q > 0.3 { rente = false }
             }
             if !rente { continue }
             let outro = 1 - eixo
@@ -63,15 +63,53 @@ pub fn tampa_de(f: Malha, de: u64, s: Solido) -> Solido {
         for y in 0..ny { for x in 0..n { if !lados[lado][y * n + x] { cheia[y] = false } } }
     }
     let meio = std.num.min(ny / 2, 11u64)
-    if !cheia[meio] { return nada }
-    let a = meio
-    let b = meio
-    while a > 0 && cheia[a - 1] { a -= 1 }
-    while b + 1 < ny && cheia[b + 1] { b += 1 }
-    let base = s.base + a.to_f32() * PASSO_TAMPA + FOLGA_TAMPA
-    let topo = s.base + (b + 1).to_f32() * PASSO_TAMPA - FOLGA_TAMPA
-    if topo - base < 1.6 { return nada }
-    Solido { hx: s.hx - FOLGA_TAMPA, hz: s.hz - FOLGA_TAMPA, base, topo, ..s }
+    let corpo = Solido { topo: s.base, ..s }
+    if nu >= 8 && nv >= 8 && cheia[meio] {
+        let a = meio
+        let b = meio
+        while a > 0 && cheia[a - 1] { a -= 1 }
+        while b + 1 < ny && cheia[b + 1] { b += 1 }
+        corpo = Solido { hx: s.hx - FOLGA_TAMPA, hz: s.hz - FOLGA_TAMPA, base: s.base + a.to_f32() * PASSO_TAMPA + 0.2, topo: s.base + (b + 1).to_f32() * PASSO_TAMPA - 0.2, ..s }
+        if corpo.topo - corpo.base > 1.6 { fica.push(corpo) }
+    }
+    for lado in 0..4u64 {
+        let n = if lado < 2 { nv } else { nu }
+        if n < 8 { continue }
+        let (x0, x1, y0, y1) = maior_cheio(lados[lado], n, ny)
+        let base = s.base + y0.to_f32() * PASSO_TAMPA + 0.2
+        let topo = s.base + y1.to_f32() * PASSO_TAMPA - 0.2
+        let largo = (x1 - x0).to_f32() * PASSO_TAMPA - FOLGA_TAMPA * 2.0
+        if topo - base < 1.6 || largo < 1.5 || (corpo.topo - corpo.base > 1.6 && topo < corpo.topo + 1.0) { continue }
+        let sinal: f32 = if lado % 2 == 0 { 1.0 } else { -1.0 }
+        let (m, p) = if lado < 2 { (s.hz, sinal * (s.hx - FOLGA_TAMPA)) } else { (s.hx, sinal * (s.hz - FOLGA_TAMPA)) }
+        let q = (x0 + x1).to_f32() * 0.5 * PASSO_TAMPA - m
+        let (u, v) = if lado < 2 { (p, q) } else { (q, p) }
+        fica.push(Solido { x: s.x + u * s.c - v * s.s, z: s.z + u * s.s + v * s.c, hx: if lado < 2 { 0.02f32 } else { largo * 0.5 }, hz: if lado < 2 { largo * 0.5 } else { 0.02f32 }, base, topo, ..s })
+    }
+}
+
+/// O maior retângulo todo marcado: colunas e fileiras, de onde até onde.
+priv fn maior_cheio(g: [bool], n: u64, ny: u64) -> (u64, u64, u64, u64) {
+    let r = (0u64, 0u64, 0u64, 0u64)
+    let maior: u64 = 0
+    // quantas marcadas seguidas há de cada casa para baixo
+    let h: Vec<u64> = Vec.filled(n, 0)
+    for y in 0..ny {
+        for x in 0..n { h[x] = if g[y * n + x] { h[x] + 1 } else { 0 } }
+        for x in 0..n {
+            if h[x] == 0 || h[x] * n <= maior { continue }
+            let baixa = h[x]
+            for k in x..n {
+                baixa = std.num.min(baixa, h[k])
+                if baixa * (n - x) <= maior { break }
+                if baixa * (k + 1 - x) > maior {
+                    maior = baixa * (k + 1 - x)
+                    r = (x, k + 1, y + 1 - baixa, y + 1)
+                }
+            }
+        }
+    }
+    r
 }
 
 /// Marca as casinhas cujo centro cai no triângulo.
@@ -102,12 +140,12 @@ const GH: u64 = 96
 /// Mais perto que isto da câmera, nada é julgado.
 const RENTE_OLHO: f32 = 0.12
 /// Até onde uma parede entra na conta.
-const ALCANCE_TAMPA: f32 = 170.0
+const ALCANCE_TAMPA: f32 = 260.0
 
 /// A grade: em cada casa, um sobre a distância até onde a vista chega; zero onde está livre.
-pub struct Oculto { pub vale: bool, pub desligado: bool, cam: [f32; 3], r: [f32; 3], u: [f32; 3], f: [f32; 3], g: Vec<f32>, pub vista: Vec<bool> }
+pub struct Oculto { pub vale: bool, pub desligado: bool, cam: [f32; 3], r: [f32; 3], u: [f32; 3], f: [f32; 3], fecho: [f32; 2], g: Vec<f32>, pub vista: Vec<bool> }
 
-pub fn Oculto.novo() -> Oculto { Oculto { vale: false, desligado: false, cam: [0.0f32; 3], r: [0.0f32; 3], u: [0.0f32; 3], f: [0.0f32; 3], g: Vec.filled(GW * GH, 0.0), vista: [] } }
+pub fn Oculto.novo() -> Oculto { Oculto { vale: false, desligado: false, cam: [0.0f32; 3], r: [0.0f32; 3], u: [0.0f32; 3], f: [0.0f32; 3], fecho: [0.0f32; 2], g: Vec.filled(GW * GH, 0.0), vista: [] } }
 
 /// Quadro novo. `r` e `u` já divididos pela abertura da lente.
 pub fn Oculto.comeca(mut o: Oculto, cam: [f32; 3], r: [f32; 3], u: [f32; 3], f: [f32; 3]) {
@@ -116,6 +154,7 @@ pub fn Oculto.comeca(mut o: Oculto, cam: [f32; 3], r: [f32; 3], u: [f32; 3], f: 
     o.r = r
     o.u = u
     o.f = f
+    o.fecho = [std.f32.sqrt(r[0] * r[0] + r[1] * r[1] + r[2] * r[2]) * GW.to_f32() / 2.5, std.f32.sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]) * GH.to_f32() / 2.0]
     for i in 0..GW * GH { o.g[i] = 0.0 }
 }
 
@@ -257,6 +296,33 @@ pub fn Oculto.ve(o: Oculto, c: Caixa) -> bool {
     false
 }
 
+/// O mesmo para uma bola, com uma conta só: serve para árvore, carro e objeto da rua.
+pub fn Oculto.ve_bola(o: Oculto, x: f32, y: f32, z: f32, r: f32) -> bool {
+    if !o.vale { return true }
+    let p = o.projeta(x, y, z)
+    let a = p[2] - r
+    if a < RENTE_OLHO { return true }
+    // quanto a bola abre para os lados, na mesma conta do centro
+    let rx = r * (std.f32.sqrt(o.r[0] * o.r[0] + o.r[1] * o.r[1] + o.r[2] * o.r[2]) + 1.0) * 0.5 * GW.to_f32()
+    let ry = r * (std.f32.sqrt(o.u[0] * o.u[0] + o.u[1] * o.u[1] + o.u[2] * o.u[2]) + 1.0) * 0.5 * GH.to_f32()
+    let v = 1.0f32 / a
+    let a0 = limita((p[0] - rx) / (if p[0] > rx { p[2] + r } else { a }) - 0.3, 0.0, GW.to_f32()).to_u64()
+    let a1 = std.f32.ceil(limita((p[0] + rx) * v + 0.3, 0.0, GW.to_f32())).to_u64()
+    let b0 = limita((p[1] - ry) / (if p[1] > ry { p[2] + r } else { a }) - 0.3, 0.0, GH.to_f32()).to_u64()
+    let b1 = std.f32.ceil(limita((p[1] + ry) * v + 0.3, 0.0, GH.to_f32())).to_u64()
+    for y in b0..b1 { for x in a0..a1 { if o.g[y * GW + x] <= v { return true } } }
+    false
+}
+
+/// Uma parede da lista: fora da vista, ou tão longe que não fecha nem duas casas, não entra.
+priv fn Oculto.tenta(mut o: Oculto, pl: [f32; 24], s: Solido) {
+    let meia = (s.topo - s.base) * 0.5
+    let d = hip(s.x - o.cam[0], s.z - o.cam[2])
+    let lado = s.hx + s.hz
+    if d > lado && (lado * o.fecho[0] < d || meia * o.fecho[1] < d) { return }
+    if ve_bola(pl, s.x, s.base + meia, s.z, lado + meia) { o.poe(s) }
+}
+
 /// Junta as paredes de perto num quadro novo da grade.
 pub fn Jogo.esconde(mut j: Jogo, pl: [f32; 24], cam: [f32; 3], r: [f32; 3], u: [f32; 3], f: [f32; 3]) {
     j.oculto.comeca(cam, r, u, f)
@@ -266,8 +332,9 @@ pub fn Jogo.esconde(mut j: Jogo, pl: [f32; 24], cam: [f32; 3], r: [f32; 3], u: [
         let de_perto = q.perto.fase == .Pronta
         let pc = if de_perto { q.perto } else { q.longe }
         if pc.fase != .Pronta || pc.vaga.ni == 0 || pc.caixa.longe(cam[0], cam[2]) > ALCANCE_TAMPA || !ve_caixa(pl, pc.caixa) { continue }
-        for s in if de_perto { q.partes.tampas } else { q.partes_longe.tampas } { j.oculto.poe(s) }
+        for s in if de_perto { q.partes.tampas } else { q.partes_longe.tampas } { j.oculto.tenta(pl, s) }
     }
+    for (_, s) in j.det.tampas { j.oculto.tenta(pl, s) }
 }
 
 test "atrás da parede some, do lado e na frente fica" {
@@ -280,6 +347,7 @@ test "atrás da parede some, do lado e na frente fica" {
     assert o.ve(Caixa { x0: 17.0, x1: 30.0, ..casa })
     assert o.ve(Caixa { y1: 40.0, ..casa })
     assert o.ve(Caixa { z0: 5.0, z1: 8.0, ..casa })
+    assert !o.ve_bola(0.0, 2.0, 43.0, 3.0) && o.ve_bola(24.0, 2.0, 43.0, 3.0) && o.ve_bola(0.0, 2.0, 6.0, 1.0)
     // a própria caixa da parede nunca se esconde
     assert o.ve(Caixa { x0: -8.0, x1: 8.0, y0: 0.0, y1: 9.0, z0: 11.0, z1: 19.0 })
 }
@@ -292,9 +360,20 @@ test "só vira tampa o volume com as quatro paredes" {
     f.face([-1.0, -1.0, 1.0, 7.0, -1.0, 1.0, 7.0, 3.0, 1.0, -1.0, 3.0, 1.0], uv, t, 3.0, 1.0, 4.0)
     f.face([-1.0, -1.0, 7.0, 7.0, -1.0, 7.0, 7.0, 3.0, 7.0, -1.0, 3.0, 7.0], uv, t, 3.0, 1.0, 4.0)
     f.face([-1.0, -1.0, 1.0, -1.0, -1.0, 7.0, -1.0, 3.0, 7.0, -1.0, 3.0, 1.0], uv, t, 3.0, 1.0, 4.0)
-    let aberta = tampa_de(f, 0, s)
-    assert aberta.topo <= aberta.base
+    let l: Vec<Solido> = []
+    tampas_de(f, 0, s, mut l)
+    // sem a quarta parede, três placas
+    assert l.len() == 3 && (l[0].hx < 0.1 || l[0].hz < 0.1)
     f.face([7.0, -1.0, 1.0, 7.0, -1.0, 7.0, 7.0, 3.0, 7.0, 7.0, 3.0, 1.0], uv, t, 3.0, 1.0, 4.0)
-    let r = tampa_de(f, 0, s)
-    assert r.topo > 2.7 && r.topo < 3.0 && r.hx < 4.0
+    l.clear()
+    tampas_de(f, 0, s, mut l)
+    assert l.len() == 1 && l[0].topo > 2.7 && l[0].topo < 3.0 && l[0].hx < 4.0 && l[0].hx > 3.0
+}
+
+test "o maior retângulo marcado" {
+    let g: Vec<bool> = Vec.filled(20, true)
+    g[0 * 5 + 1] = false
+    g[2 * 5 + 4] = false
+    let (a, b, c, d) = maior_cheio(g, 5, 4)
+    assert a == 0 && b == 4 && c == 1 && d == 4
 }

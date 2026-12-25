@@ -311,9 +311,7 @@ pub fn Obrando.anda(mut b: Obrando, mut tons: Tons, m: Mundo, obras: [Obra], vol
     mede_paredes(mut b.malha, v0, m)
     if !b.longe { peitoris(mut b.malha, mut tons, de, m) }
     for (k, s) in volumes {
-        if k != b.obra { continue }
-        let t = tampa_de(b.malha, de, s)
-        if t.topo > t.base { b.tampas.push(t) }
+        if k == b.obra { tampas_de(b.malha, de, s, mut b.tampas) }
     }
     b.cortes.push((b.malha.i.len() / 3).to_u32())
     b.obra += 1

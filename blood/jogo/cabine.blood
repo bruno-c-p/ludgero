@@ -200,10 +200,10 @@ priv fn Jogo.um_espelho(mut j: Jogo, c: Ceu, e: Espelho, n: u64, m: [f32; 16], a
     j.esp.agora = n
     ao_contrario(mut vp, perto, longe)
     for k in 0..16u64 { j.tabela[24 + k] = vp[k] }
-    j.bosque.escolhe(j.m, pl, x, z, false)
+    j.bosque.escolhe(j.m, j.oculto, pl, x, z, false)
     placa.Gl.liga_buffer(placa.VBO, j.p.copias)
     placa.Gl.dados_f(placa.VBO, j.bosque.copias, placa.MUDA)
-    j.det.escolhe(pl, x, z)
+    j.det.escolhe(j.oculto, pl, x, z)
     j.esp.desenhando = true
     placa.Gl.liga_alvo(placa.ALVO, j.esp.a[n])
     placa.Gl.janela(0, 0, j.esp.lados[n].0, j.esp.lados[n].1)

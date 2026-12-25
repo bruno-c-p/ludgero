@@ -979,7 +979,7 @@ priv fn escapa(mut p: Alguem, mut j: Jogo, dt: f32) {
             j.carros[i].bpv -= 0.3f32 * limita(sv / 10.0, 0.0, 1.0)
             j.carros[i].sofre(0.008f32 * limita(sv / 8.0, 0.4, 2.0))
             if v.dono == .Jogador {
-                j.tranco = 0.3
+                j.tranco = std.f32.max(j.tranco, 0.3)
                 j.crime(if p.pm { 22.0 } else { 14.0 }, p.id, p.pm)
                 j.assusta(p.x, p.z, 14.0)
             }

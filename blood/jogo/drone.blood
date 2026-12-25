@@ -165,7 +165,7 @@ priv fn Jogo.pilota_drone(mut j: Jogo, mx: f32, mz: f32, corre: bool, sobe: bool
         d.bateu = 0.0
         j.efeitos.faiscas(d.x, d.y, d.z, 3.0)
         j.eco(IMPACTO, d.x, d.y, d.z, 1.0)
-        j.tranco = 0.35
+        j.tranco = std.f32.max(j.tranco, 0.35)
     }
     d.inclina(j.e.yaw, 5.0, dt)
     j.drone = d

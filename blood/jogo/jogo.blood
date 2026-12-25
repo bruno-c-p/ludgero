@@ -1046,7 +1046,7 @@ priv fn assenta_mundo(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     }
     for k in 0..j.ruas.postes.len() / 6 {
         let y = j.ruas.postes[k * 6 + 1]
-        j.cid.paredes.poe(Solido { x: j.ruas.postes[k * 6], z: j.ruas.postes[k * 6 + 2], c: 1.0, s: 0.0, hx: 0.0, hz: 0.0, base: y - 1.0, topo: y + 9.0, r: 0.15 })
+        j.cid.paredes.poe(Solido { x: j.ruas.postes[k * 6], z: j.ruas.postes[k * 6 + 2], c: 1.0, s: 0.0, hx: 0.0, hz: 0.0, base: y - 1.0, topo: y + 9.0, r: 0.17 })
     }
     guarda_fusca(mut j)
     for b in 0..32u64 { for a in 0..32u64 { j.ruas3d.push(Rua3d { peca: Peca.vazia(), b: Bloco { ini: 0, fim: 0, agua_ini: 0, agua_fim: 0, caixa: Caixa.vazia() }, i: a, j: b }) } }

@@ -165,7 +165,7 @@ pub fn Jogo.rastro(mut j: Jogo, i: u64, dt: f32) {
                 if !novo && l > 0.25 { j.efeitos.risca(m, [x, y + 0.03, z], v.derrapa) }
                 if novo || l > 0.25 { j.carros[i].marca[q] = [x, y + 0.03, z] }
             }
-            if j.efeitos.so.u() < dt * 35.0 * v.derrapa * (if fi.moto { 2.0f32 } else { 1.0f32 }) { if duro { if j.tempo_.molhado < 0.5 { j.efeitos.pneu(x, y, z, v.vx, v.vz, v.derrapa) } } else { j.efeitos.poeira(x, y + 0.1, z, 1) } }
+            if j.efeitos.so.u() < dt * 70.0 * v.derrapa { if duro { if j.tempo_.molhado < 0.5 { j.efeitos.pneu(x, y, z, v.vx, v.vz, v.derrapa) } } else { j.efeitos.poeira(x, y + 0.1, z, 1) } }
         } else { j.carros[i].marca[q][1] = -9999.0 }
         if r > 9.0 && piso == 3 && j.efeitos.so.u() < dt * r * 0.5 { j.efeitos.poeira(x, v.y + 0.1, z, 1) }
         if r > 7.0 && duro && j.tempo_.molhado > 0.4 && j.efeitos.so.u() < dt * r * 1.2 { j.efeitos.espirra(x, v.y, z, v.vx, v.vz) }

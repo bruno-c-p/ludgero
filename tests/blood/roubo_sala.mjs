@@ -35,7 +35,9 @@ for (const atraso of ATRASOS.length ? ATRASOS : [0, 40, -40, 200]) {
   if (!alvo) { console.log('PULA', atraso, porque); for (const p of P) await p.context().close(); continue; }
   const [n, x, z, sorteio] = alvo, conta = p => p.evaluate(`gente(${x},${z}).filter(g=>g[1]===Math.fround(${sorteio})).length`), antes = await Promise.all(P.map(conta));
   const aperta = p => p.evaluate(`(async()=>{const l=[];for(let q=0;q<5;q++){const i=I(${n});l.push([T.n(48)===i,V(i,4),V(i,10),T.n(7)].join('/'));if(T.n(7)!==0)T.e.jogo_carro(T.jogo);await new Promise(r=>setTimeout(r,110))}return l.join(' ')})()`);
-  const toques = await Promise.all([dorme(-atraso).then(() => aperta(A)), dorme(atraso).then(() => aperta(B))]); await dorme(2500);
+  const toques = await Promise.all([dorme(-atraso).then(() => aperta(A)), dorme(atraso).then(() => aperta(B))]);
+  // caminhar, abrir, puxar e sentar levam uns 4 s de jogo, e o navegador de teste é lento
+  for (let t = 0; t < 60 && !(await Promise.all(P.map(p => p.evaluate('T.n(7)')))).includes(0); t++) await dorme(500); await dorme(2500);
   const depois = await Promise.all(P.map(conta)), dirige = await Promise.all(P.map(p => p.evaluate(`(()=>{const i=I(${n});return i<0?-1:V(i,4)})()`)));
   const certo = depois.every((d, k) => d - antes[k] === 1) && dirige.filter(d => d === 1).length === 1; if (!certo) ruins++;
   console.log(certo ? 'ok' : 'RUIM', `segundo ${atraso} ms depois: pessoas iguais à do volante`, antes, 'para', depois, 'quem dirige (1 eu, 5 o amigo)', dirige, certo ? '' : 'mais perto/dono/quem simula/a pé a cada toque: ' + toques.join(' | '));

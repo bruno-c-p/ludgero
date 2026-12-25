@@ -19,8 +19,8 @@ pub struct Montado {
     pub p: [[f32; 3]; 2], pub f: [f32; 2], pub m: [[f32; 3]; 2]
     /// quanto cada joelho abre para o lado
     pub abre: [f32; 2] = [0.0f32, 0.0]
-    /// no volante: para onde vão os nós dos dedos e o polegar de cada mão
-    pub aro: bool = false, pub solta: bool = false, pub nos: [[f32; 3]; 2] = [[0.0f32; 3]; 2], pub dedao: [[f32; 3]; 2] = [[0.0f32; 3]; 2]
+    /// no volante e na manopla: para onde vão os nós dos dedos e o polegar de cada mão
+    pub aro: bool = false, pub punho: [bool; 2] = [false, false], pub solta: bool = false, pub nos: [[f32; 3]; 2] = [[0.0f32; 3]; 2], pub dedao: [[f32; 3]; 2] = [[0.0f32; 3]; 2]
 }
 
 /// 0 com as duas rodas no chão, 1 com a frente bem no alto.
@@ -316,6 +316,19 @@ pub fn Piloto.monta(mut k: Piloto, v: Carrinho, dt: f32) -> Montado {
         }
         let h: [f32; 3] = [fi.punho[0] * lado, fi.punho[1], fi.punho[2]]
         for n in 0..3u64 { t.m[i][n] = guidao[n] * h[0] + guidao[4 + n] * h[1] + guidao[8 + n] * h[2] + guidao[12 + n] }
+        // a manopla entra na direção do meio do guidão, e a mão fecha nela: nós dos dedos para a frente e um pouco para baixo, palma por cima
+        let g: [f32; 3] = [lado * -0.08, 0.018, 0.036]
+        let u: [f32; 3] = [0.0f32; 3]
+        for n in 0..3u64 { u[n] = guidao[n] * g[0] + guidao[4 + n] * g[1] + guidao[8 + n] * g[2] }
+        let l = hip(hip(u[0], u[1]), u[2])
+        for n in 0..3u64 { u[n] /= l }
+        let q = 0.42f32 * u[1] - 0.91 * u[2]
+        let f: [f32; 3] = [u[0] * q, u[1] * q - 0.42, u[2] * q + 0.91]
+        l = hip(hip(f[0], f[1]), f[2])
+        for n in 0..3u64 { f[n] /= l }
+        t.nos[i] = f
+        t.dedao[i] = u
+        t.punho[i] = i == 0 || s >= 0.75
         if i == 1 && s < 0.75 {
             // a direita apoia no tanque até a perna passar
             let k = suave(0.35, 0.72, s)

@@ -5,7 +5,8 @@ set -euo pipefail
 soma() { sha256sum | cut -d' ' -f1; }
 confere() {
   local f
-  for f in index.html blood/index.html blood/ponte.js blood/jogo.wasm blood/pele.bin; do
+  for f in index.html blood/index.html blood/ponte.js blood/jogo.wasm blood/pele.bin js/main.js; do
+    [[ -f $2/$f ]] || continue # cada versão confere os que tem
     # o endereço com /index.html é redirecionado para a pasta
     [[ $(curl -fsSL --max-time 90 "$1/${f%index.html}" | soma) == $(soma < "$2/$f") ]] || { echo "diferente: $f"; return 1; }
   done

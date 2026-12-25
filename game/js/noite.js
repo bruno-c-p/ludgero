@@ -56,7 +56,8 @@ function farois(cam, camera) {
   let vivos = 0; const dentro = G.I.fp && G.P?.car; PV.setFromProjectionMatrix(MV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
   for (let k = 0; k < NF; k++) {
     const r = rank[k]; if (!r) break; const [, v, s, c, on] = r, y = v.y + (v.moto ? .8 : .66), t = Math.sin(v.pitch), h = Math.cos(v.pitch);
-    if (k < n) { A[vivos].set(v.x + s * (v.hz - .1), y + t * v.hz, v.z + c * (v.hz - .1), on * (v.moto ? .6 : 1)); D[vivos].set(s * h, t, c * h, 2 * v.hz); if (dentro || chega(A[vivos], D[vivos])) vivos++; }
+    const perto = 1 - clamp((Math.hypot(v.x - cam.x, v.z - cam.z) - 55) / 25); // carro a mais de 80 m: fica o clarão da lente, e o facho no chão, que dali é um risco, não pesa em cada ponto da tela
+    if (k < n && perto > .01) { A[vivos].set(v.x + s * (v.hz - .1), y + t * v.hz, v.z + c * (v.hz - .1), on * perto * (v.moto ? .6 : 1)); D[vivos].set(s * h, t, c * h, 2 * v.hz); if (dentro || chega(A[vivos], D[vivos])) vivos++; }
     v.m.body.updateWorldMatrix(true, false); // o clarão acompanha a lente na suspensão, na inclinação e no grau
     for (const e of [1, -1]) { const [[x, Y, z], em] = lente(v.m, e); if (em !== v.m.body) em.updateWorldMatrix(true, false); for (const lado of v.moto ? [0] : [-1, 1]) { V.set(x * lado, Y, z).applyMatrix4(em.matrixWorld); P.setXYZ(i, V.x, V.y, V.z); e > 0 ? C.setXYZW(i, on * 1.5, on * 1.35, on * 1.05, 1.5) : C.setXYZW(i, on * .55, on * .03, on * .015, .8); S.setXYZ(i, s * e, 0, c * e); i++; } }
   }

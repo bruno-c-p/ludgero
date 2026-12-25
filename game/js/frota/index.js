@@ -46,7 +46,7 @@ else if(kd==7){ vec3 t=texture2D(uPlacas,uPlaca.xy+vCor.xy*uPlaca.zw).rgb; c=t; 
 else if(kd==2) Em+=vec3(1.,.90,.72)*uHL*2.2;
 else if(kd==10){ float s=abs(fract(vCar.x*118.)*2.-1.), t=abs(fract((vCar.y-.7)*24.)*2.-1.); c*=.68+.32*smoothstep(.1,.9,s)*(.75+.25*t); R=.16+.3*s; Em+=vec3(1.,.90,.72)*uHL*(1.2+1.6*s); }
 else if(kd==8) Em+=vec3(1.,.92,.78)*uHL*5.;
-else if(kd==3) Em+=vec3(1.,.012,.006)*(.012+uHL*.5+uBr*2.2)*gomo_;
+else if(kd==3){ float lp_=.5+.5*cos(vCar.y*52.+1.); lp_*=lp_; Em+=vec3(1.,.012,.006)*(.012+uHL*(.22+.50*lp_)+uBr*(.30+2.*lp_))*gomo_; } /* a luz sai de lâmpadas, uma sobre a outra, e não da lente inteira */
 else if(kd==12) Em+=vec3(.86,.94,1.)*uHL*2.6;
 else if(kd==11){ vec3 t=lcd_(vCor.xy); c=vec3(.018,.022,.022)+t*.35; Em+=t*(.22+uHL*.25); }
 else if(kd==14){ float s=(.02+n_*n_*.10)*uIda; c=mix(uC2*c,vec3(.23,.165,.115)*(.75+n_*.4),s); R=min(1.,R+(ch_(floor(vCar*700.))-.5)*.10); }

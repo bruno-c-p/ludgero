@@ -45,6 +45,14 @@ pub fn planos_de(m: [f32; 16]) -> [f32; 24] {
     p
 }
 
+/// Troca a profundidade da projeção para o sentido da cena: 1 no plano de perto e 0 no de longe. Os planos do corte saem antes, da conta comum.
+pub fn ao_contrario(mut m: [f32; 16], perto: f32, longe: f32) needs { placa.Gl } {
+    if placa.Gl.sentido(1) != 1 { return }
+    let k = perto / (longe - perto)
+    for i in 0..4u64 { m[i * 4 + 2] = (0.0f32 - k) * m[i * 4 + 3] }
+    m[14] += k * longe
+}
+
 pub fn ve_caixa(p: [f32; 24], c: Caixa) -> bool {
     for i in 0..6u64 {
         let a = p[i * 4]

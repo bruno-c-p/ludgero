@@ -140,7 +140,7 @@ priv fn Jogo.troca_espelhos(mut j: Jogo, tipo: u64) needs { placa.Gl } {
         let h = std.f32.floor(w * e.h / e.w + 0.5)
         let t = textura_2d(placa.R11F, w.to_i32(), h.to_i32(), 1, placa.BORDA)
         let a = alvo_de(t)
-        let z = textura_2d(placa.Z24, w.to_i32(), h.to_i32(), 1, placa.BORDA)
+        let z = textura_2d(placa.Z32F, w.to_i32(), h.to_i32(), 1, placa.BORDA)
         placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
         placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)
         placa.Gl.alvo_tex(placa.FUNDO, z, 0)
@@ -176,13 +176,14 @@ priv fn Jogo.um_espelho(mut j: Jogo, c: Ceu, e: Espelho, n: u64, m: [f32; 16], a
     let cam = j.cam
     j.cam = [x, y, z]
     j.grava(0, x, y, z, j.tempo)
-    for k in 0..16u64 { j.tabela[24 + k] = vp[k] }
     j.grava(26, r[0] * ta, r[1] * ta, r[2] * ta, 0.0)
     j.grava(27, u[0] * tg, u[1] * tg, u[2] * tg, 0.0)
     j.grava(28, f[0], f[1], f[2], perto)
     // sem o reflexo da tela, que é da outra câmera
     for k in 0..4u64 { j.tabela[64 * 4 + k] = 0.0 }
     let pl = planos_de(vp)
+    ao_contrario(mut vp, perto, longe)
+    for k in 0..16u64 { j.tabela[24 + k] = vp[k] }
     j.bosque.escolhe(j.m, pl, x, z, false)
     placa.Gl.liga_buffer(placa.VBO, j.p.copias)
     placa.Gl.dados_f(placa.VBO, j.bosque.copias, placa.MUDA)

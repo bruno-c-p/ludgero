@@ -52,7 +52,8 @@ pub extern service Gl {
     fn liga(x: u32) = "gl_liga";
     fn desliga(x: u32) = "gl_desliga";
     fn face(x: u32) = "gl_face";
-    fn compara(x: u32) = "gl_compara";
+    /// Sentido da profundidade: 1 para a cena, 0 para o mapa de sombra. Devolve 1 se a cena ficou ao contrário (1 perto, 0 longe).
+    fn sentido(x: u32) -> u32 = "gl_sentido";
     fn escreve_z(x: u32) = "gl_escreve_z";
     fn mistura(a: u32, b: u32) = "gl_mistura";
     fn empurra_z(a: f32, b: f32) = "gl_empurra_z";
@@ -113,6 +114,7 @@ pub const RGBA32F: u32 = 0x8814
 pub const RG32UI: u32 = 0x823C
 pub const RGBA16UI: u32 = 0x8D76
 pub const Z24: u32 = 0x81A6
+pub const Z32F: u32 = 0x8CAC
 pub const VERMELHO: u32 = 0x1903
 pub const RG: u32 = 0x8227
 pub const RGBA: u32 = 0x1908

@@ -122,6 +122,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     j.tinta(3, c.nevoa, c.densa)
     j.tinta(4, c.clarao, c.exposicao * mistura(1.0, j.noite.olho, c.noite))
     j.grava(5, c.bruma, j.tempo_.molhado, c.ambiente, c.elev)
+    ao_contrario(mut vp, perto, longe)
     for k in 0..16u64 { j.tabela[24 + k] = vp[k] }
     j.grava(23, j.lamp_x, j.lamp_z, 1.0 / 256.0, (cor_do_sinal(0, j.sinal) + cor_do_sinal(1, j.sinal) * 3).to_f32())
     let aceso = j.farol || c.noite > 0.25
@@ -260,9 +261,9 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
 
 /// Limpa o alvo aberto e liga as fotos que todos os programas usam.
 priv fn prepara_cena(j: Jogo) needs { placa.Gl } {
+    placa.Gl.sentido(1)
     placa.Gl.limpa(0x4100)
     placa.Gl.liga(placa.PROFUNDIDADE)
-    placa.Gl.compara(0x0203)
     placa.Gl.escreve_z(1)
     placa.Gl.liga_tex(3, placa.T2A, j.p.t_sombra)
     placa.Gl.liga_tex(4, placa.T2, j.p.env)
@@ -493,7 +494,7 @@ priv fn povo(mut j: Jogo, faixa: u64) needs { placa.Gl } {
 
 priv fn sombras(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) needs { placa.Gl } {
     placa.Gl.liga(placa.PROFUNDIDADE)
-    placa.Gl.compara(0x0203)
+    placa.Gl.sentido(0)
     placa.Gl.escreve_z(1)
     placa.Gl.desliga(placa.FACES)
     placa.Gl.janela(0, 0, SOMBRA_LADO, SOMBRA_LADO)
@@ -619,7 +620,7 @@ priv fn Jogo.sombreia(mut j: Jogo, f: Fatias, k: u64) needs { placa.Gl } {
 }
 
 /// De longe só os triângulos que ainda aparecem.
-priv fn faixa_de(d: f32) -> u64 { if d < 25.0 { 4 } else if d < 60.0 { 3 } else if d < 130.0 { 2 } else if d < 260.0 { 1 } else { 0 } }
+priv fn faixa_de(d: f32) -> u64 { if d < 95.0 { 4 } else if d < 210.0 { 3 } else if d < 420.0 { 2 } else if d < 900.0 { 1 } else { 0 } }
 
 /// Os trechos das quadras que usam o programa `g`; o que ainda não tem malha sai no comum.
 priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) needs { placa.Gl } {

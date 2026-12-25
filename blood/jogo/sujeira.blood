@@ -1,0 +1,271 @@
+/// O que o tempo faz na parede, com as contas de game/js/sujeira.js: altura acima do chão, onde o pano de reboco acaba em cima e onde há peitoril.
+/// Vai em dois lugares que as construções não usavam: o byte da semente guarda a altura (de -2,55 a 22,95 m; 255 = ninguém mediu, não suja)
+/// e a linha do reboco em Tons vira [4, semente da casa, -1, topo do pano] ou, embaixo de peitoril, [4, semente, -2 - comprimento do escorrido, altura do peitoril].
+namespace jogo
+
+const SUJAM: u64 = 1 << 1 | 1 << 3 | 1 << 4 | 1 << 5 | 1 << 6 | 1 << 7 | 1 << 8 | 1 << 10 | 1 << 11 | 1 << 12 | 1 << 13 | 1 << 17 | 1 << 29 | 1 << 30 | 1 << 31
+
+priv fn que_suja(tipo: u32) -> bool { tipo < 64 && SUJAM >> tipo.to_u64() & 1 == 1 }
+
+@inline
+priv fn tipo_de(f: Malha, i: u32) -> u32 { f.v[i.to_u64() * PASSO + 3] >> 24 }
+
+@inline
+priv fn ny_de(f: Malha, i: u32) -> i32 { (f.v[i.to_u64() * PASSO + 3] >> 8).to_u8().to_i8().to_i32() }
+
+@inline
+priv fn textura_v(f: Malha, i: u32) -> f32 { (f.v[i.to_u64() * PASSO + 5] >> 16).to_u16().to_i16().to_f32() / 256.0 }
+
+@overflow(wrap)
+priv fn sorte_da_casa(x: f32, z: f32) -> f32 {
+    let a = std.f32.floor(x * 4.0 + 0.5).to_i32().to_u32()
+    let b = std.f32.floor(z * 4.0 + 0.5).to_i32().to_u32()
+    let h: u32 = a * 374761393 + b * 668265263
+    h = (h ^ h >> 13) * 1274126177
+    1.0f32 + ((h ^ h >> 16).to_f64() / 4294967296.0 * 28.0).to_u32().to_f32()
+}
+
+priv fn raiz_do_pano(mut pai: Vec<u32>, i: u32) -> u32 {
+    let r = i
+    while pai[r.to_u64()] != r { r = pai[r.to_u64()] }
+    let k = i
+    while pai[k.to_u64()] != r {
+        let q = pai[k.to_u64()]
+        pai[k.to_u64()] = r
+        k = q
+    }
+    r
+}
+
+/// Semente e topo de cada pano de reboco da obra que começa no ponto `v0` e no índice `i0`.
+pub fn panos(mut f: Malha, mut tons: Tons, v0: u32, i0: u64, ob: Obra) {
+    let n = f.conta() - v0
+    let pai: Vec<u32> = []
+    // só reboco em pé
+    let pe: Vec<bool> = []
+    for i in 0..n {
+        pai.push(i)
+        let y = ny_de(f, v0 + i)
+        pe.push(tipo_de(f, v0 + i) == 4 && y < 40 && y > -40)
+    }
+    for t in 0..(f.i.len() - i0) / 3 {
+        let a = f.i[i0 + t * 3] - v0
+        if !pe[a.to_u64()] { continue }
+        let r = raiz_do_pano(mut pai, a)
+        for k in 1..3u64 {
+            let b = f.i[i0 + t * 3 + k] - v0
+            if !pe[b.to_u64()] { continue }
+            let q = raiz_do_pano(mut pai, b)
+            if q != r { pai[q.to_u64()] = r }
+        }
+    }
+    // de cada pano: textura e altura embaixo, textura e altura em cima
+    let t: Vec<[f32; 4]> = Vec.filled(n.to_u64(), [1.0e9f32, 0.0f32, -1.0e9f32, 0.0f32])
+    for i in 0..n {
+        if !pe[i.to_u64()] { continue }
+        let r = raiz_do_pano(mut pai, i).to_u64()
+        let v = textura_v(f, v0 + i)
+        let y = f.y(v0 + i)
+        let q = t[r]
+        if v < q[0] {
+            q[0] = v
+            q[1] = y
+        }
+        if v > q[2] {
+            q[2] = v
+            q[3] = y
+        }
+        t[r] = q
+    }
+    let sd = sorte_da_casa(ob.x, ob.z)
+    for i in 0..n {
+        if tipo_de(f, v0 + i) != 4 { continue }
+        let alto: f32 = 99.0
+        if pe[i.to_u64()] {
+            let q = t[raiz_do_pano(mut pai, i).to_u64()]
+            let d = q[2] - q[0]
+            if d > 0.35 && modulo(q[3] - q[1] - d) < 0.06 + d * 0.2 { alto = std.f32.floor(q[2] * 10.0 + 0.5) / 10.0 }
+        }
+        f.v[(v0 + i).to_u64() * PASSO + 6] = tons.linha(4, sd, -1.0, alto)
+    }
+}
+
+/// Altura acima do chão de cada ponto que suja, do ponto `v0` em diante.
+pub fn mede_paredes(mut f: Malha, v0: u32, m: Mundo) {
+    for i in v0..f.conta() {
+        let tipo = tipo_de(f, i)
+        if !da_parede(tipo) { continue }
+        let q: u32 = 255
+        if que_suja(tipo) { q = limita(std.f32.floor((f.y(i) - m.altura(f.x(i), f.z(i)) + 2.55) * 10.0 + 0.5), 0.0, 254.0).to_u32() }
+        let k = i.to_u64() * PASSO + 4
+        f.v[k] = f.v[k] & 0xFFFFFF | q << 24
+    }
+}
+
+/// Uma janela na parede: para onde olha, a que distância está o plano, de onde até onde vai e as duas alturas.
+@derive(Copy)
+struct Vidraca { qx: f32, qz: f32, d: f32, s: f32, t: f32, y0: f32, y1: f32 }
+
+/// O escorrido para antes do respingo do chão.
+const FIM_DO_ESCORRIDO: f32 = 0.62
+
+/// Os quatro cantos de um retângulo em pé que começa no índice `k`, e se é mesmo um.
+priv fn retangulo_em_pe(f: Malha, k: u64) -> (bool, [u32; 4]) {
+    let i = f.i[k]
+    let j = f.i[k + 1]
+    let c = f.i[k + 2]
+    let l = f.i[k + 5]
+    let y = ny_de(f, i)
+    let ok = f.i[k + 3] == i && f.i[k + 4] == c && y < 20 && y > -20 && modulo(f.y(i) - f.y(j)) < 0.02 && hip(f.x(i) - f.x(l), f.z(i) - f.z(l)) < 0.02 && f.y(l) > f.y(i)
+    (ok, [i, j, c, l])
+}
+
+priv fn olha_para(f: Malha, i: u32) -> (f32, f32) {
+    let n = f.v[i.to_u64() * PASSO + 3]
+    let x = n.to_u8().to_i8().to_f32()
+    let z = (n >> 16).to_u8().to_i8().to_f32()
+    let l = std.f32.max(hip(x, z), 0.001)
+    (x / l, z / l)
+}
+
+/// Janela escorre: o reboco embaixo de cada peitoril ganha uma pele de dois triângulos, 4 mm à frente.
+pub fn peitoris(mut f: Malha, mut tons: Tons, i0: u64, m: Mundo) {
+    let l: Vec<Vidraca> = []
+    let fim = f.i.len()
+    let k = i0
+    while k + 5 < fim {
+        let i = f.i[k]
+        if tipo_de(f, i) != 34 {
+            k += 3
+            continue
+        }
+        let (ok, r) = retangulo_em_pe(f, k)
+        if !ok {
+            k += 3
+            continue
+        }
+        k += 6
+        let (qx, qz) = olha_para(f, i)
+        let y0 = f.y(i)
+        let y1 = f.y(r[3])
+        if y0 - m.altura(f.x(i), f.z(i)) < FIM_DO_ESCORRIDO + 0.3 { continue }
+        let a = qz * f.x(r[0]) - qx * f.z(r[0])
+        let b = qz * f.x(r[1]) - qx * f.z(r[1])
+        let v = Vidraca { qx, qz, d: qx * f.x(i) + qz * f.z(i), s: std.f32.min(a, b), t: std.f32.max(a, b), y0, y1 }
+        let achou = false
+        for e in 0..l.len() {
+            let w = l[e]
+            if w.qx * qx + w.qz * qz > 0.99 && modulo(w.d - v.d) < 0.08 && modulo(w.y0 - y0) < 0.08 && w.s < v.t + 0.22 && w.t > v.s - 0.22 {
+                w.s = std.f32.min(w.s, v.s)
+                w.t = std.f32.max(w.t, v.t)
+                w.y1 = std.f32.max(w.y1, y1)
+                l[e] = w
+                achou = true
+                break
+            }
+        }
+        if !achou { l.push(v) }
+    }
+    if l.len() == 0 { return }
+    // fica de fora a bandeira logo acima de outra janela
+    let boas: Vec<Vidraca> = []
+    for i in 0..l.len() {
+        let v = l[i]
+        let ok = v.t - v.s > 0.3 && v.t - v.s < 4.0 && v.y1 - v.y0 > 0.35
+        for e in 0..l.len() {
+            let w = l[e]
+            if e != i && w.qx * v.qx + w.qz * v.qz > 0.99 && w.s < v.t - 0.1 && w.t > v.s + 0.1 && v.y0 > w.y0 && v.y0 - w.y1 < 0.3 { ok = false }
+        }
+        if ok { boas.push(v) }
+    }
+    if boas.len() == 0 { return }
+    k = i0
+    while k + 5 < fim {
+        let a = f.i[k]
+        if tipo_de(f, a) != 4 {
+            k += 3
+            continue
+        }
+        let (ok, r) = retangulo_em_pe(f, k)
+        if !ok {
+            k += 3
+            continue
+        }
+        let (qx, qz) = olha_para(f, a)
+        let b = r[1]
+        let s0 = qz * f.x(a) - qx * f.z(a)
+        let s1 = qz * f.x(b) - qx * f.z(b)
+        let y0 = f.y(a)
+        let y1 = f.y(r[3])
+        let d = qx * f.x(a) + qz * f.z(a)
+        k += 6
+        if modulo(s1 - s0) < 0.3 || y1 - y0 < 0.3 { continue }
+        let g = std.f32.max(m.altura(f.x(a), f.z(a)), m.altura(f.x(b), f.z(b)))
+        for w in boas {
+            if w.qx * qx + w.qz * qz < 0.99 || d - w.d < -0.06 || d - w.d > 0.36 { continue }
+            let e0 = std.f32.max(std.f32.min(s0, s1), w.s - 0.09)
+            let e1 = std.f32.min(std.f32.max(s0, s1), w.t + 0.09)
+            let ys = if modulo(y1 - w.y0 + 0.05) < 0.12 { y1 } else { w.y0 - 0.05 }
+            if e1 - e0 < 0.25 || ys > y1 + 0.001 || ys < y0 + 0.25 { continue }
+            let cai = std.f32.min(1.25, std.f32.floor((ys - std.f32.max(y0, g + FIM_DO_ESCORRIDO)) * 4.0) / 4.0)
+            if cai < 0.25 { continue }
+            let xa = (e0 - s0) / (s1 - s0)
+            let xb = (e1 - s0) / (s1 - s0)
+            escorrido(mut f, mut tons, r, [std.f32.min(xa, xb), std.f32.max(xa, xb), (ys - cai - y0) / (y1 - y0), (ys - y0) / (y1 - y0)], cai, qx, qz)
+        }
+    }
+}
+
+/// `w`: de onde até onde, em partes do retângulo `r`, na largura e na altura.
+priv fn escorrido(mut f: Malha, mut tons: Tons, r: [u32; 4], w: [f32; 4], cai: f32, qx: f32, qz: f32) {
+    let a = r[0].to_u64() * PASSO
+    let velha = f.v[a + 6].to_u64() * 4
+    let sd = tons.v[velha + 1]
+    let v = textura_v(f, r[0])
+    let linha = tons.linha(4, sd, -2.0f32 - cai, std.f32.floor((v + (textura_v(f, r[3]) - v) * w[3]) * 20.0 + 0.5) / 20.0)
+    let v0 = f.conta()
+    for q in 0..4u64 {
+        let s = if q == 1 || q == 2 { w[1] } else { w[0] }
+        let t = if q > 1 { w[3] } else { w[2] }
+        let p: [f32; 4] = [(1.0f32 - s) * (1.0f32 - t), s * (1.0f32 - t), s * t, (1.0f32 - s) * t]
+        let o: [f32; 5] = [0.0; 5]
+        for e in 0..4u64 {
+            let uv = f.v[r[e].to_u64() * PASSO + 5]
+            o[0] += f.x(r[e]) * p[e]
+            o[1] += f.y(r[e]) * p[e]
+            o[2] += f.z(r[e]) * p[e]
+            o[3] += uv.to_u16().to_i16().to_f32() * p[e]
+            o[4] += (uv >> 16).to_u16().to_i16().to_f32() * p[e]
+        }
+        f.v.push((o[0] + qx * 0.004).to_bits())
+        f.v.push(o[1].to_bits())
+        f.v.push((o[2] + qz * 0.004).to_bits())
+        f.v.push(f.v[a + 3])
+        f.v.push(f.v[a + 4] & 0xFFFFFF | (if q == 1 || q == 2 { 0xFF000000u32 } else { 0u32 }))
+        f.v.push(cabe16(o[3]) | cabe16(o[4]) << 16)
+        f.v.push(linha)
+    }
+    f.tri(v0, v0 + 1, v0 + 2)
+    f.tri(v0, v0 + 2, v0 + 3)
+}
+
+test "a janela alta escorre no reboco de baixo e a parede ganha o topo do pano" {
+    let f = Malha.nova()
+    let tons = Tons.novos()
+    let ob = Obra { x: X0 + 4.0, z: Z0 + 4.0, e: 1.0, s: 0.0, y: 0.0, cola: false }
+    let m = Mundo.novo()
+    m.h = Vec.filled(N * 6, 0.0f32)
+    let t = Tinta { tipo: 4, cor: 0x808080, linha: tons.linha(4, 0.0, 6.0, 3.0) }
+    let x = X0 + 4.0
+    let z = Z0 + 4.0
+    f.face([x, 0.0, z, x + 6.0, 0.0, z, x + 6.0, 3.0, z, x, 3.0, z], [0.0, 0.0, 6.0, 0.0, 6.0, 3.0, 0.0, 3.0], t, x + 3.0, 1.0, z - 5.0)
+    f.face([x + 2.0, 1.5, z + 0.02, x + 3.5, 1.5, z + 0.02, x + 3.5, 2.6, z + 0.02, x + 2.0, 2.6, z + 0.02], [0.0, 0.0, 1.5, 0.0, 1.5, 1.1, 0.0, 1.1], Tinta { tipo: 34, cor: 0, linha: tons.linha(34, 1.0, 1.5, 1.1) }, x + 3.0, 1.0, z - 5.0)
+    panos(mut f, mut tons, 0, 0, ob)
+    assert tons.v[f.v[6].to_u64() * 4 + 2] == -1.0
+    assert tons.v[f.v[6].to_u64() * 4 + 3] == 3.0
+    mede_paredes(mut f, 0, m)
+    assert f.v[4] >> 24 == 26
+    peitoris(mut f, mut tons, 0, m)
+    assert f.conta() == 12
+    assert tons.v[f.v[8 * PASSO + 6].to_u64() * 4 + 2] == -2.75
+}

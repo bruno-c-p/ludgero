@@ -1,0 +1,88 @@
+/// O que a pancada faz com um veículo: solta fumaça, o motor morre, pega fogo e explode. As contas são as de game/js/veh.js,
+/// player.js e main.js. O risco na lataria é do programa dos carros, em sombreado.blood.
+namespace jogo
+
+/// Segundos entre o motor morrer e o carro explodir.
+const PAVIO: f32 = 4.0
+const ALCANCE_DA_EXPLOSAO: f32 = 6.5
+
+/// Caiu na água funda.
+pub fn Jogo.mergulha(mut j: Jogo, c: Carrinho) {
+    let y = j.m.agua(c.x, c.z)
+    for _ in 0..30u64 { j.efeitos.espirra(c.x, y, c.z, c.vx, c.vz) }
+}
+
+/// Fumaça do motor de quem apanhou muito, a `d` metros do jogador.
+pub fn Jogo.esfumaca(mut j: Jogo, i: u64, d: f32, dt: f32) {
+    let c = j.carros[i]
+    if c.dano <= 0.62 || c.fundo || d > 90.0 || j.efeitos.sorte() >= dt * 14.0 * c.dano { return }
+    let (s, co) = std.f32.sin_cos(c.yaw)
+    let f = FROTA[c.tipo].hz * 0.7
+    j.efeitos.fumaca(c.x + s * f, c.y + 1.0, c.z + co * f, 0.8, if c.dano > 0.85 { 0.04 } else { 0.35 })
+}
+
+/// O veículo do jogador morreu: avisa, espera e explode. Na água, só põe para fora.
+pub fn Jogo.pega_fogo(mut j: Jogo, dt: f32) {
+    match j.dirige {
+        .Some(i) => {
+            let c = j.carros[i]
+            if !c.morreu() || c.longe > 0 { return }
+            if c.fogo == 0.0 {
+                c.fogo = PAVIO
+                j.avisa(if c.fundo { "Afundou! Sai daí!" } else { "O motor pifou e tá pegando fogo. Sai daí!" })
+            }
+            c.fogo -= dt
+            j.carros[i] = c
+            if c.fundo {
+                if c.fogo < 2.5 { j.larga_volante("Afundou! Sai daí!") }
+            } else if c.fogo < 0.0 { j.explode(i) }
+        }
+        .None => {}
+    }
+}
+
+/// Explode: quem está dentro e quem está perto voam. Serve também para o veículo de um amigo, quando a sala avisa.
+pub fn Jogo.explode(mut j: Jogo, i: u64) {
+    let c = j.carros[i]
+    j.conta_explosao(i)
+    j.carros[i].fogo = 1.0e9
+    j.efeitos.faiscas(c.x, c.y + 1.0, c.z, 30.0)
+    for k in 0..30u64 {
+        let x = c.x + j.efeitos.sorte() * 3.0 - 1.5
+        let y = c.y + 1.0 + j.efeitos.sorte() * 2.0
+        let z = c.z + j.efeitos.sorte() * 3.0 - 1.5
+        j.efeitos.fumaca(x, y, z, 1.0, if k % 3 > 0 { 0.06 } else { 0.6 })
+    }
+    j.eco(BATIDA, c.x, c.y, c.z, 20.0)
+    j.eco(TIRO, c.x, c.y + 1.0, c.z, 0.0)
+    if j.dirige == .Some(i) {
+        j.larga_volante("")
+        j.machuca(70.0)
+        if j.tomba_eu(Tombo { v: [0.0f32; 3], solta: i }) { j.caido = 1.2 }
+    }
+    for q in 0..j.povo.l.len() {
+        let p = j.povo.l[q]
+        let x = p.x - c.x
+        let z = p.z - c.z
+        let d = hip(x, z)
+        if d > ALCANCE_DA_EXPLOSAO || modulo(p.y - c.y) > 4.0 || p.faz == .Caido || p.faz == .Amigo { continue }
+        let k = 1.0f32 - d / ALCANCE_DA_EXPLOSAO
+        let e = 9.0f32 * k / std.f32.max(d, 0.05)
+        j.fere(q, 80.0f32 * k, x * e, z * e, false)
+    }
+    j.joga_corpos(c.x, c.z, ALCANCE_DA_EXPLOSAO)
+    j.tranco = std.f32.max(j.tranco, 0.6)
+}
+
+test "pancada estraga, motor morto não puxa" {
+    let c = Carrinho { tipo: 1, dono: .Jogador }
+    c.pancada(2.0)
+    assert c.dano == 0.0
+    c.pancada(13.0)
+    assert c.dano > 0.1 && c.dano < 0.13 && c.tonto > 0.0
+    let d = Carrinho { tipo: FUSCA }
+    d.pancada(13.0)
+    assert d.dano < c.dano
+    for _ in 0..20u64 { c.pancada(13.0) }
+    assert c.morreu()
+}

@@ -1,0 +1,5 @@
+Package {
+    name: "jogo",
+    deps: [Dep { name: "placa", allow_ffi: true }],
+    ffi: Ffi { symbols: ["jogo_*"] },
+}

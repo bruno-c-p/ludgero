@@ -1,0 +1,336 @@
+/// O chão da cidade: altura, tipo de piso de cada metro e as contas que todo o resto usa. Mesmo mundo do jogo em
+/// JavaScript: metros, origem na Igreja Matriz, x para leste, z para sul, y para cima.
+namespace jogo
+
+pub const N: u64 = 2049
+pub const X0: f32 = -4296.0
+pub const Z0: f32 = -3196.0
+pub const LADO: f32 = 8192.0
+/// Quanto cada piso fica acima do relevo: nada, asfalto, lajota, terra, calçada, prédio, água, _, praça.
+const SOBE: [f32; 9] = [0.0, 0.05, 0.05, 0.04, 0.17, 0.0, 0.0, 0.0, 0.06]
+
+pub struct Mundo {
+    pub h: Vec<f32>
+    /// Ladrilhos de 16 m do tipo de piso: quase todo o mapa é ladrilho de um tipo só, então são guardados uma vez.
+    pub ladrilhos: Vec<u8>
+    pub qual: Vec<u16>
+    /// mata e terra nua: um valor a cada 8 m
+    pub mata: Vec<u8>, pub terra: Vec<u8>
+    /// pontos do rio: x, z, altura da água
+    pub rio: Vec<f32>
+    /// quantos prédios em cada quadrado de 64 m
+    pub casas: Vec<u8>
+    pub pontes: Vec<Vao>
+    /// Quadrados de 16 m com rua ou calçada: tipo de cada metro e quanto o chão sobe além de SOBE. `calcado` é o arquivo, até `calca` ler.
+    pub calcado: Vec<u8>, sobra: Vec<u8>, qual_sobra: Vec<u16>
+    /// Pátios, entradas e degraus das quadras: em cada quadrado de 16 m que tem algum, quanto o piso sobe do relevo, de meio em meio metro e de 5 em 5 mm.
+    laje: Vec<u8>, qual_laje: Vec<u16>
+}
+
+/// Um trecho de ponte: de (x0, z0, y0) a (x1, z1, y1), com meia largura `hw`.
+@derive(Copy)
+pub struct Vao { pub x0: f32, pub z0: f32, pub y0: f32, pub x1: f32, pub z1: f32, pub y1: f32, pub hw: f32 }
+
+pub fn Mundo.novo() -> Mundo { Mundo { h: [], ladrilhos: [], qual: [], mata: [], terra: [], rio: [], casas: Vec.filled(128 * 128, 0), pontes: [], calcado: [], sobra: [], qual_sobra: [], laje: [], qual_laje: Vec.filled(512 * 512, 0) } }
+
+@inline
+pub fn limita(x: f32, a: f32, b: f32) -> f32 { if x < a { a } else if x > b { b } else { x } }
+
+@inline
+pub fn mistura(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
+
+@inline
+pub fn suave(a: f32, b: f32, x: f32) -> f32 {
+    let t = limita((x - a) / (b - a), 0.0, 1.0)
+    t * t * (3.0f32 - 2.0 * t)
+}
+
+/// Anda de `a` até `b` no ritmo `k`, igual em qualquer taxa de quadros.
+@inline
+pub fn chega(a: f32, b: f32, k: f32, dt: f32) -> f32 { b + (a - b) * std.f32.exp(0.0f32 - k * dt) }
+
+@inline
+pub fn hip(a: f32, b: f32) -> f32 { std.f32.sqrt(a * a + b * b) }
+
+@inline
+pub fn modulo(a: f32) -> f32 { std.f32.abs(a) }
+
+pub fn volta(a: f32) -> f32 {
+    let x = a
+    while x > 3.14159265 { x -= 6.2831853 }
+    while x < -3.14159265 { x += 6.2831853 }
+    x
+}
+
+/// Sorteio que depende só do lugar.
+@overflow(wrap)
+pub fn acaso(a: i32, b: i32) -> f32 {
+    let h: u32 = a.to_u32() * 374761393 + b.to_u32() * 668265263
+    h = (h ^ (h >> 13)) * 1274126177
+    h = h ^ (h >> 16)
+    (h & 0xFFFFFF).to_f32() / 16777216.0
+}
+
+/// Relevo: guardado como quanto cada ponto foge do vizinho da esquerda e do de cima.
+@overflow(wrap)
+pub fn Mundo.relevo(mut m: Mundo, d: [u8]) {
+    let n = N
+    m.h = Vec.with_capacity(n * n)
+    let linha: Vec<u16> = Vec.filled(n, 0)
+    let altos = d[n * n..]
+    for y in 0..n {
+        let q: i32 = 0
+        for x in 0..n {
+            let e = d[y * n + x].to_i32() | altos[y * n + x].to_i32() << 8
+            q += (e >> 1) ^ (0i32 - (e & 1))
+            linha[x] = linha[x] + q.to_u16()
+            m.h.push(linha[x].to_f32() / 50.0)
+        }
+    }
+}
+
+/// Altura do terreno, na mesma triangulação da malha.
+pub fn Mundo.altura(m: Mundo, x: f32, z: f32) -> f32 {
+    let u = limita((x - X0) / 4.0, 0.0, 2046.999)
+    let v = limita((z - Z0) / 4.0, 0.0, 2046.999)
+    let i = u.to_u64()
+    let j = v.to_u64()
+    let a = u - i.to_f32()
+    let b = v - j.to_f32()
+    let k = j * N + i
+    let h00 = m.h[k]
+    let h10 = m.h[k + 1]
+    let h01 = m.h[k + N]
+    let h11 = m.h[k + N + 1]
+    if a + b < 1.0 { h00 + (h10 - h00) * a + (h01 - h00) * b } else { h11 + (h01 - h11) * (1.0f32 - a) + (h10 - h11) * (1.0f32 - b) }
+}
+
+/// Uma fita de 16 linhas do mapa de pisos vira 512 ladrilhos, sem repetir os iguais.
+pub fn Mundo.fita(mut m: Mundo, d: [u8]) {
+    if m.ladrilhos.len() == 0 {
+        for tipo in 0..9u8 { for _ in 0..256u64 { m.ladrilhos.push(tipo) } }
+    }
+    for i in 0..512u64 {
+        let t = d[i * 16]
+        let igual = true
+        for y in 0..16u64 {
+            let l = d[y * 8192 + i * 16..y * 8192 + i * 16 + 16]
+            for x in l { if x != t { igual = false } }
+        }
+        if igual && t < 9 {
+            m.qual.push(t.to_u16())
+        } else {
+            m.qual.push((m.ladrilhos.len() / 256).to_u16())
+            for y in 0..16u64 { m.ladrilhos.push_bytes(d[y * 8192 + i * 16..y * 8192 + i * 16 + 16]) }
+        }
+    }
+}
+
+pub fn Mundo.piso_em(m: Mundo, i: i32, j: i32) -> u8 {
+    if i < 0 || j < 0 || i > 8191 || j > 8191 { return 0 }
+    let q = m.qual[((j >> 4) * 512 + (i >> 4)).to_u64()].to_u64()
+    m.ladrilhos[q * 256 + ((j & 15) * 16 + (i & 15)).to_u64()]
+}
+
+pub fn Mundo.piso(m: Mundo, x: f32, z: f32) -> u8 { m.piso_em(std.f32.floor(x - X0).to_i32(), std.f32.floor(z - Z0).to_i32()) }
+
+/// Altura do que se pisa: terreno mais a espessura da rua ou da calçada.
+pub fn Mundo.chao(m: Mundo, x: f32, z: f32) -> f32 {
+    let t = std.num.min(m.piso(x, z).to_u64(), 8)
+    m.altura(x, z) + std.f32.max(SOBE[t] + (if t == 0 || t == 6 { 0.0f32 } else { m.saliencia(x, z) }), m.no_patio(x, z))
+}
+
+priv fn Mundo.laje_em(m: Mundo, i: i32, j: i32) -> f32 {
+    if i < 0 || j < 0 || i > 16383 || j > 16383 { return 0.0 }
+    let q = m.qual_laje[((j >> 5) * 512 + (i >> 5)).to_u64()].to_u64()
+    if q == 0 { return 0.0 }
+    m.laje[(q - 1) * 1024 + ((j & 31) * 32 + (i & 31)).to_u64()].to_f32() * 0.005
+}
+
+/// Quanto o pátio sobe aqui: a média dos quatro pontos em volta, ou só o mais próximo na beirada.
+priv fn Mundo.no_patio(m: Mundo, x: f32, z: f32) -> f32 {
+    let u = (x - X0) * 2.0 - 0.5
+    let v = (z - Z0) * 2.0 - 0.5
+    let i = std.f32.floor(u)
+    let j = std.f32.floor(v)
+    let a = u - i
+    let b = v - j
+    let p = i.to_i32()
+    let q = j.to_i32()
+    let h00 = m.laje_em(p, q)
+    let h10 = m.laje_em(p + 1, q)
+    let h01 = m.laje_em(p, q + 1)
+    let h11 = m.laje_em(p + 1, q + 1)
+    let menor = std.f32.min(std.f32.min(h00, h10), std.f32.min(h01, h11))
+    let maior = std.f32.max(std.f32.max(h00, h10), std.f32.max(h01, h11))
+    if maior == 0.0 { return 0.0 }
+    if menor > 0.0 && maior - menor < 0.08 { return mistura(mistura(h00, h10, a), mistura(h01, h11, a), b) }
+    if b < 0.5 { if a < 0.5 { h00 } else { h10 } } else if a < 0.5 { h01 } else { h11 }
+}
+
+/// Guarda como piso o que a malha de uma quadra tem de chato e baixo: até a altura de um degrau, e maior que uma folha.
+pub fn Mundo.assoalha(mut m: Mundo, f: Malha) {
+    for t in 0..f.i.len() / 3 {
+        let a = f.i[t * 3]
+        let b = f.i[t * 3 + 1]
+        let c = f.i[t * 3 + 2]
+        let ax = f.x(a)
+        let ay = f.y(a)
+        let az = f.z(a)
+        let ux = f.x(b) - ax
+        let uy = f.y(b) - ay
+        let uz = f.z(b) - az
+        let vx = f.x(c) - ax
+        let vy = f.y(c) - ay
+        let vz = f.z(c) - az
+        let d = ux * vz - uz * vx
+        // no chão a sombra do triângulo tem quase a área dele
+        if modulo(d) < 0.2 || modulo(uy * vz - uz * vy) + modulo(ux * vy - uy * vx) > modulo(d) * 0.6 { continue }
+        let h0 = m.altura(ax, az)
+        if ay < h0 - 0.6 || ay > h0 + 1.0 { continue }
+        let i0 = std.f32.ceil((ax + std.f32.min(0.0, std.f32.min(ux, vx)) - X0) * 2.0 - 0.5).to_i32()
+        let i1 = std.f32.floor((ax + std.f32.max(0.0, std.f32.max(ux, vx)) - X0) * 2.0 - 0.5).to_i32()
+        let j0 = std.f32.ceil((az + std.f32.min(0.0, std.f32.min(uz, vz)) - Z0) * 2.0 - 0.5).to_i32()
+        let j1 = std.f32.floor((az + std.f32.max(0.0, std.f32.max(uz, vz)) - Z0) * 2.0 - 0.5).to_i32()
+        if i0 < 0 || j0 < 0 || i1 > 16383 || j1 > 16383 { continue }
+        for j in j0..=j1 {
+            for i in i0..=i1 {
+                let x = X0 + (i.to_f32() + 0.5) * 0.5
+                let z = Z0 + (j.to_f32() + 0.5) * 0.5
+                let s = ((x - ax) * vz - (z - az) * vx) / d
+                let r = ((z - az) * ux - (x - ax) * uz) / d
+                if s < 0.0 || r < 0.0 || s + r > 1.0 { continue }
+                let h = ay + uy * s + vy * r - m.altura(x, z)
+                if h < 0.005 || h > 0.35 { continue }
+                let onde = ((j >> 5) * 512 + (i >> 5)).to_u64()
+                if m.qual_laje[onde] == 0 {
+                    for _ in 0..1024u64 { m.laje.push(0) }
+                    m.qual_laje[onde] = (m.laje.len() / 1024).to_u16()
+                }
+                let k = (m.qual_laje[onde].to_u64() - 1) * 1024 + ((j & 31) * 32 + (i & 31)).to_u64()
+                m.laje[k] = std.num.max(m.laje[k], (h * 200.0 + 0.5).to_u8())
+            }
+        }
+    }
+}
+
+priv fn Mundo.sobra_em(m: Mundo, i: i32, j: i32) -> f32 {
+    if i < 0 || j < 0 || i > 8191 || j > 8191 || m.qual_sobra.len() == 0 { return 0.0 }
+    let q = m.qual_sobra[((j >> 4) * 512 + (i >> 4)).to_u64()].to_u64()
+    (m.sobra[q * 256 + ((j & 15) * 16 + (i & 15)).to_u64()].to_f32() - 128.0) / 400.0
+}
+
+/// Caimento da rua, ondulação, lombada, buraco, rampa de garagem: o que o chão tem além da espessura.
+pub fn Mundo.saliencia(m: Mundo, x: f32, z: f32) -> f32 {
+    let u = x - X0 - 0.5
+    let v = z - Z0 - 0.5
+    let i = std.f32.floor(u)
+    let j = std.f32.floor(v)
+    let a = u - i
+    let b = v - j
+    let p = i.to_i32()
+    let q = j.to_i32()
+    mistura(mistura(m.sobra_em(p, q), m.sobra_em(p + 1, q), a), mistura(m.sobra_em(p, q + 1), m.sobra_em(p + 1, q + 1), a), b)
+}
+
+/// Troca os quadrados calçados pelos do jogo, que já trazem a praça e as obras pintadas.
+pub fn Mundo.calca(mut m: Mundo, d: [u8]) {
+    let n = d.len() / 516
+    m.qual_sobra = Vec.filled(512 * 512, 0)
+    m.sobra = Vec.filled(256, 128)
+    for k in 0..n {
+        let onde = u32le(d, k * 4).to_u64()
+        let o = n * 4 + k * 512
+        let q = m.qual[onde].to_u64()
+        if q > 8 {
+            for i in 0..256u64 { m.ladrilhos[q * 256 + i] = d[o + i] }
+        } else {
+            m.qual[onde] = (m.ladrilhos.len() / 256).to_u16()
+            m.ladrilhos.push_bytes(d[o..o + 256])
+        }
+        m.qual_sobra[onde] = (m.sobra.len() / 256).to_u16()
+        m.sobra.push_bytes(d[o + 256..o + 512])
+    }
+}
+
+/// Altura do tabuleiro da ponte que passa aqui, até a altura `y`; -9999 quando não há.
+pub fn Mundo.vao(m: Mundo, x: f32, z: f32, y: f32) -> f32 {
+    let h: f32 = -9999.0
+    for v in m.pontes {
+        let dx = v.x1 - v.x0
+        let dz = v.z1 - v.z0
+        let l = dx * dx + dz * dz
+        let t = ((x - v.x0) * dx + (z - v.z0) * dz) / l
+        if t < 0.0 || t > 1.0 { continue }
+        if modulo((x - v.x0) * dz - (z - v.z0) * dx) > v.hw * std.f32.sqrt(l) { continue }
+        let a = mistura(v.y0, v.y1, t)
+        if a < y + 0.8 && a > h { h = a }
+    }
+    h
+}
+
+/// Em cima ou a menos de 15 m de um vão de ponte, onde ainda há mureta.
+pub fn Mundo.perto_de_ponte(m: Mundo, x: f32, z: f32) -> bool {
+    for v in m.pontes {
+        let dx = v.x1 - v.x0
+        let dz = v.z1 - v.z0
+        let t = limita(((x - v.x0) * dx + (z - v.z0) * dz) / (dx * dx + dz * dz), 0.0, 1.0)
+        if hip(x - v.x0 - dx * t, z - v.z0 - dz * t) < v.hw + 15.0 { return true }
+    }
+    false
+}
+
+/// Onde o pé ou a roda apoia, contando as pontes.
+pub fn Mundo.pisa(m: Mundo, x: f32, z: f32, y: f32) -> f32 { std.f32.max(m.chao(x, z), m.vao(x, z, y)) }
+
+/// Tipo de piso para quem está na altura `y`: em cima da ponte é asfalto.
+pub fn Mundo.piso_de(m: Mundo, x: f32, z: f32, y: f32) -> u64 {
+    if y > m.altura(x, z) + 0.5 && m.vao(x, z, y + 0.5) > -9000.0 { return 1 }
+    std.num.min(m.piso(x, z).to_u64(), 8)
+}
+
+pub fn Mundo.inclina(m: Mundo, x: f32, z: f32, e: f32) -> (f32, f32, f32) {
+    let a = m.altura(x - e, z) - m.altura(x + e, z)
+    let b = m.altura(x, z - e) - m.altura(x, z + e)
+    let l = std.f32.sqrt(a * a + 4.0 * e * e + b * b)
+    (a / l, 2.0 * e / l, b / l)
+}
+
+pub fn Mundo.cidade(m: Mundo, x: f32, z: f32) -> bool {
+    let i = limita((x - X0) / 64.0, 0.0, 127.0).to_u64()
+    let j = limita((z - Z0) / 64.0, 0.0, 127.0).to_u64()
+    m.casas[j * 128 + i] >= 3
+}
+
+/// Quanto de mata há no lugar, de 0 a 1.
+pub fn Mundo.verde(m: Mundo, x: f32, z: f32) -> f32 {
+    if m.mata.len() == 0 { return 0.0 }
+    let i = limita((x - X0) / 8.0, 0.0, 1023.0).to_u64()
+    let j = limita((z - Z0) / 8.0, 0.0, 1023.0).to_u64()
+    m.mata[j * 1024 + i].to_f32() / 255.0
+}
+
+/// Quanto de terra nua há no lugar, de 0 a 1.
+pub fn Mundo.nua(m: Mundo, x: f32, z: f32) -> f32 {
+    if m.terra.len() == 0 { return 0.0 }
+    let i = limita((x - X0) / 8.0, 0.0, 1023.0).to_u64()
+    let j = limita((z - Z0) / 8.0, 0.0, 1023.0).to_u64()
+    m.terra[j * 1024 + i].to_f32() / 255.0
+}
+
+/// Altura da água do rio no ponto do eixo mais perto.
+pub fn Mundo.agua(m: Mundo, x: f32, z: f32) -> f32 {
+    let melhor: f32 = 25600.0
+    let y: f32 = m.altura(x, z) + 0.9
+    let n = m.rio.len() / 3
+    for k in 0..n {
+        let dx = m.rio[k * 3] - x
+        let dz = m.rio[k * 3 + 1] - z
+        let d = dx * dx + dz * dz
+        if d < melhor {
+            melhor = d
+            y = m.rio[k * 3 + 2]
+        }
+    }
+    y
+}

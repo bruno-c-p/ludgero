@@ -1,0 +1,409 @@
+/// O chão miúdo em volta da câmera, com as contas de game/js/veg_chao.js: tufos de grama na beira da calçada e no canteiro central,
+/// folhas caídas no meio-fio e debaixo das árvores, e o tapete de folhas secas da copa fechada.
+namespace jogo
+
+/// Lado do quadrado de tufos, em metros, e até onde eles vão.
+const LADO_TUFO: f32 = 8.0
+const ALCANCE_TUFO: f32 = 32.0
+const PASSO_TUFO: f32 = 0.19
+const MAX_TUFOS: u64 = 11000
+/// O mesmo das folhas.
+const LADO_FOLHA: f32 = 32.0
+const ALCANCE_FOLHA: f32 = 42.0
+const MAX_FOLHAS: u64 = 6000
+const MAX_TAPETE: u64 = 1400
+/// Tipos de mato.bin que contam aqui.
+const IPE: u64 = 2
+const EXTREMOSA: u64 = 9
+const PALMEIRA: u64 = 5
+const JERIVA_: u64 = 10
+const FIGUEIRA: u64 = 26
+
+/// Um bloco de 64 m de beira.bin; `d` só existe enquanto ele está perto.
+struct Canteiro_ { i: i32, j: i32, at: u64, t: u64, d: Vec<u8> }
+
+/// Um quadrado já sorteado: x, y, z e sorteio de cada tufo.
+struct Moita_ { i: i32, j: i32, p: Vec<f32> }
+
+/// Folhas soltas (lugar, giro, tamanho, desenho, cor e sorteio) e pedaços de tapete (x, z, quanto, nada e a altura dos quatro cantos).
+struct Queda_ { i: i32, j: i32, p: Vec<f32>, t: Vec<f32> }
+
+pub struct Beira {
+    pub prog: [Prog; 3]
+    d: Vec<u8>, blocos: Vec<Canteiro_>, tufos: Vec<Moita_>, folhas: Vec<Queda_>
+    vaos: [u32; 3], bufs: [u32; 3], n: [i32; 3]
+    // onde a câmera estava quando cada lista foi feita, e se ficou algo por sortear
+    tx: f32, tz: f32, fx: f32, fz: f32, falta_t: bool, falta_f: bool
+}
+
+pub fn Beira.nova() -> Beira {
+    let v = Prog { p: 0, uc: 0, uj: 0, ul: 0, um: 0, ut: 0, ue: 0 }
+    Beira { prog: [v, v, v], d: [], blocos: [], tufos: [], folhas: [], vaos: [0u32; 3], bufs: [0u32; 3], n: [0i32; 3], tx: 1.0e9, tz: 0.0, fx: 1.0e9, fz: 0.0, falta_t: false, falta_f: false }
+}
+
+pub fn Beira.le(mut b: Beira, move d: Vec<u8>) {
+    for k in 0..u32le(d, 0).to_u64() {
+        let o = 4 + k * 12
+        b.blocos.push(Canteiro_ { i: u16le(d, o).to_i32(), j: u16le(d, o + 2).to_i32(), at: u32le(d, o + 4).to_u64(), t: u32le(d, o + 8).to_u64(), d: [] })
+    }
+    b.d = d
+}
+
+pub fn Beira.poe_programa(mut b: Beira, k: u64, novo: Prog) -> Prog {
+    let a = b.prog[k]
+    b.prog[k] = novo
+    a
+}
+
+/// Uma malha de sete números por ponto, repetida por `buf`; `floats`: quantos números tem cada cópia.
+priv fn repetida(p: [f32], ix: [u32], floats: i32) -> (u32, u32) needs { placa.Gl } {
+    let vao = placa.Gl.vao()
+    placa.Gl.liga_vao(vao)
+    placa.Gl.liga_buffer(placa.VBO, placa.Gl.buffer())
+    placa.Gl.dados_f(placa.VBO, p, placa.FIXO)
+    placa.Gl.atributo(0, 3, placa.FLOAT, 0, 28, 0, 0)
+    placa.Gl.atributo(1, 4, placa.FLOAT, 0, 28, 12, 0)
+    placa.Gl.liga_buffer(placa.IBO, placa.Gl.buffer())
+    placa.Gl.dados(placa.IBO, ix, placa.FIXO)
+    let buf = placa.Gl.buffer()
+    placa.Gl.liga_buffer(placa.VBO, buf)
+    placa.Gl.atributo(6, 4, placa.FLOAT, 0, floats * 4, 0, 1)
+    if floats == 8 { placa.Gl.atributo(7, 4, placa.FLOAT, 0, 32, 16, 1) }
+    placa.Gl.liga_vao(0)
+    (vao, buf)
+}
+
+pub fn Beira.liga(mut b: Beira) needs { placa.Gl } {
+    b.prog = [de_dia(T_BEIRA), de_dia(T_CAIDAS), de_dia(T_TAPETE)]
+    let so = Sorte { s: 17 }
+    let p: Vec<f32> = []
+    let ix: Vec<u32> = []
+    for q in 0..9u32 {
+        let (s2, c2) = std.f32.sin_cos(q.to_f32() * 2.4)
+        let (s, c) = std.f32.sin_cos(q.to_f32() * 2.4 + so.u())
+        let d = std.f32.sqrt((q.to_f32() + 0.5) / 9.0) * 0.13
+        let w = 0.0034f32 + so.u() * 0.0018
+        let l = 0.5f32 + so.u() * 0.5
+        let k = 0.012f32 + so.u() * 0.04
+        let f = so.u()
+        for (u, y, e) in [(0.0f32 - w, 0.0f32, 0.0f32), (w, 0.0, 0.0), (w * -0.75, l * 0.6, k * 0.4), (w * 0.75, l * 0.6, k * 0.4), (0.0, l, k)] {
+            for x in [c2 * d + c * e - s * u, y, s2 * d + s * e + c * u, f, 0.0f32, 0.0, 0.0] { p.push(x) }
+        }
+        for e in [0u32, 1, 2, 1, 3, 2, 2, 3, 4] { ix.push(q * 5 + e) }
+    }
+    let (v0, b0) = repetida(p, ix, 4)
+    // folha dobrada no meio
+    let p: Vec<f32> = []
+    let ix: Vec<u32> = []
+    for j in 0..3u32 {
+        for i in 0..3u32 {
+            let x = i.to_f32() - 1.0
+            let z = (j.to_f32() - 1.0) * 0.62
+            for e in [x, modulo(z) * 0.42 + (if x > 0.0 { x * 0.22 } else { 0.0f32 }) + 0.02, z, i.to_f32() / 2.0, j.to_f32() / 2.0, z * -0.5, 0.0f32] { p.push(e) }
+            let a = j * 3 + i
+            if i < 2 && j < 2 { for e in [a, a + 3, a + 1, a + 1, a + 3, a + 4] { ix.push(e) } }
+        }
+    }
+    let (v1, b1) = repetida(p, ix, 8)
+    let p: Vec<f32> = []
+    for (x, z) in [(-1.0f32, -1.0f32), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] { for e in [x, 0.0f32, z, 0.0, 0.0, 0.0, 0.0] { p.push(e) } }
+    let (v2, b2) = repetida(p, [0u32, 2, 1, 1, 2, 3], 8)
+    b.vaos = [v0, v1, v2]
+    b.bufs = [b0, b1, b2]
+}
+
+/// O que beira.bin guarda neste ponto: 0 sem grama; até 199, a altura do tufo; de 200 em diante, a rua de terra.
+priv fn Beira.marca(b: Beira, k: u64, x: f32, z: f32) -> u64 {
+    let i = ((x - X0) * 4.0).to_i32() & 255
+    let j = ((z - Z0) * 4.0).to_i32() & 255
+    b.blocos[k].d[(j * 256 + i).to_u64()].to_u64()
+}
+
+/// Sorteia os tufos do quadrado (i, j).
+priv fn Beira.brota(mut b: Beira, m: Mundo, i: i32, j: i32) {
+    let p: Vec<f32> = []
+    let bi = i >> 3
+    let bj = j >> 3
+    for k in 0..b.blocos.len() {
+        if b.blocos[k].i != bi || b.blocos[k].j != bj { continue }
+        if b.blocos[k].d.len() == 0 { b.blocos[k].d = try { abre(b.d[b.blocos[k].at..b.blocos[k].at + b.blocos[k].t])? } catch { _ => Vec.filled(65536, 0) } }
+        let so = Sorte.de((i + 4096).to_u64(), (j + 4096).to_u64())
+        let x0 = X0 + i.to_f32() * LADO_TUFO
+        let z0 = Z0 + j.to_f32() * LADO_TUFO
+        let n = (LADO_TUFO / PASSO_TUFO).to_u64()
+        for a in 0..n {
+            for c in 0..n {
+                let x = x0 + (a.to_f32() + so.u()) * PASSO_TUFO
+                let z = z0 + (c.to_f32() + so.u()) * PASSO_TUFO
+                let e = so.u()
+                let h = b.marca(k, x, z)
+                if h == 0 { continue }
+                if h < 200 {
+                    for w in [x, m.altura(x, z) + h.to_f32() * 0.01 - 0.01, z, e] { p.push(w) }
+                    continue
+                }
+                // na rua de terra o capim entra pela beira, ralo; o sorteio negativo avisa o desenho
+                if e > ((h - 200) / 2).to_f32() / 26.0 { continue }
+                for w in [x, if h % 2 == 1 { m.altura(x, z) - 0.051 } else { m.chao(x, z) - 0.036 }, z, 0.0f32 - e] { p.push(w) }
+            }
+        }
+    }
+    b.tufos.push(Moita_ { i, j, p })
+}
+
+/// Os quadrados de `lado` metros a até `r` da câmera, do mais perto para o mais longe.
+priv fn em_roda(x: f32, z: f32, lado: f32, r: f32) -> Vec<(f32, i32, i32)> {
+    let l: Vec<(f32, i32, i32)> = []
+    let ci = std.f32.floor((x - X0) / lado).to_i32()
+    let cj = std.f32.floor((z - Z0) / lado).to_i32()
+    let n = std.f32.ceil(r / lado).to_i32()
+    for j in cj - n..=cj + n {
+        for i in ci - n..=ci + n {
+            let d = hip(X0 + (i.to_f32() + 0.5) * lado - x, Z0 + (j.to_f32() + 0.5) * lado - z)
+            if i >= 0 && j >= 0 && d < r + lado * 0.71 { l.push((d, i, j)) }
+        }
+    }
+    l.sort_unstable_by { a, c => if a.0 < c.0 { Ordering.Less } else if a.0 > c.0 { Ordering.Greater } else { Ordering.Equal } }
+    l
+}
+
+/// Refaz a lista de tufos quando a câmera anda dois metros e meio. Poucos quadrados novos por quadro; depois de um salto, todos.
+priv fn Beira.capina(mut b: Beira, m: Mundo, x: f32, z: f32) needs { placa.Gl } {
+    let salto = hip(x - b.tx, z - b.tz)
+    if salto < 2.5 && !b.falta_t { return }
+    b.tx = x
+    b.tz = z
+    b.falta_t = false
+    if b.tufos.len() > 260 { b.tufos.clear() }
+    for k in 0..b.blocos.len() { if b.blocos[k].d.len() > 0 && hip(X0 + b.blocos[k].i.to_f32() * 64.0 + 32.0 - x, Z0 + b.blocos[k].j.to_f32() * 64.0 + 32.0 - z) > 180.0 { b.blocos[k].d = [] } }
+    let v: Vec<f32> = []
+    let novos: u64 = 0
+    let conta: u64 = 0
+    for (d, i, j) in em_roda(x, z, LADO_TUFO, ALCANCE_TUFO) {
+        let k = NAO
+        for q in 0..b.tufos.len() { if b.tufos[q].i == i && b.tufos[q].j == j { k = q } }
+        if k == NAO {
+            if novos >= 2 && salto < 30.0 {
+                b.falta_t = true
+                continue
+            }
+            novos += 1
+            k = b.tufos.len()
+            b.brota(m, i, j)
+        }
+        // longe, menos tufos e mais largos
+        let pula: u64 = if d < 12.0 { 1 } else if d < 21.0 { 2 } else { 4 }
+        for q in 0..b.tufos[k].p.len() / 4 {
+            conta += 1
+            if conta % pula != 0 || v.len() >= MAX_TUFOS * 4 { continue }
+            for w in 0..4u64 { v.push(b.tufos[k].p[q * 4 + w]) }
+        }
+    }
+    b.n[0] = (v.len() / 4).to_i32()
+    placa.Gl.liga_buffer(placa.VBO, b.bufs[0])
+    placa.Gl.dados_f(placa.VBO, v, placa.MUDA)
+}
+
+/// Uma folha no chão, menos em cima de prédio e na água.
+priv fn cai(mut p: Vec<f32>, m: Mundo, mut so: Sorte, x: f32, z: f32, cor: f32, e: f32) {
+    let s = m.piso(x, z)
+    if s == 5 || s == 6 { return }
+    for w in [x, m.chao(x, z) + (if s == 0 { 0.02f32 } else { 0.006f32 }), z, so.u() * 6.2831853, (0.022f32 + so.u() * 0.022) * e, std.f32.floor(so.u() * 3.999), cor, so.u()] { p.push(w) }
+}
+
+/// Folhas e tapete do quadrado (i, j). `guias`: os pedaços de meio-fio do bloco de 256 m em volta, quatro números cada.
+priv fn sorteia_folhas(m: Mundo, arv: [f32], guias: [f32], i: i32, j: i32) -> Queda_ {
+    let so = Sorte.de((i + 4096).to_u64(), (j + 9000).to_u64())
+    let x0 = X0 + i.to_f32() * LADO_FOLHA
+    let z0 = Z0 + j.to_f32() * LADO_FOLHA
+    let p: Vec<f32> = []
+    let t: Vec<f32> = []
+    for k in 0..arv.len() / 5 {
+        let x = arv[k * 5]
+        let z = arv[k * 5 + 1]
+        if x < x0 || z < z0 || x >= x0 + LADO_FOLHA || z >= z0 + LADO_FOLHA { continue }
+        let tipo = arv[k * 5 + 2].to_u64()
+        let s = arv[k * 5 + 3]
+        let cor: f32 = if tipo == IPE { 1.0 } else if tipo == EXTREMOSA { 2.0 } else { 0.0 }
+        let n: f32 = if cor > 0.0 { 95.0 } else if tipo == PALMEIRA || tipo == JERIVA_ { 5.0 } else if tipo == 0 || tipo == 11 { 150.0 } else { 48.0 }
+        for _ in 0..std.f32.ceil(n * s * s).to_u64() {
+            let (sa, ca) = std.f32.sin_cos(so.u() * 6.2831853)
+            let d = arv[k * 5 + 4] * std.f32.sqrt(so.u()) * (0.55f32 + so.u() * 0.75)
+            let c = if cor > 0.0 && so.u() < 0.85 { cor } else { 0.0f32 }
+            cai(mut p, m, mut so, x + ca * d, z + sa * d, c, if cor > 0.0 { 0.95 } else { 1.1 })
+        }
+    }
+    for a in 0..21u64 {
+        for b in 0..21u64 {
+            let x = x0 + (a.to_f32() + 0.5) * 1.52
+            let z = z0 + (b.to_f32() + 0.5) * 1.52
+            let d: f32 = 0.0
+            for k in 0..arv.len() / 5 {
+                let tipo = arv[k * 5 + 2].to_u64()
+                if tipo == PALMEIRA || tipo == JERIVA_ { continue }
+                let q = hip(arv[k * 5] - x, arv[k * 5 + 1] - z) / arv[k * 5 + 4]
+                if q < 1.15 { d = std.f32.max(d, (1.15f32 - q) * (if tipo == FIGUEIRA { 1.5f32 } else { 1.15f32 })) }
+            }
+            if d < 0.12 { continue }
+            let s = m.piso(x, z)
+            if s == 5 || s == 6 || s == 1 { continue }
+            let h: [f32; 4] = [0.0f32; 4]
+            for k in 0..4u64 {
+                let px = x + (if k % 2 == 0 { -0.75f32 } else { 0.75f32 })
+                let pz = z + (if k < 2 { -0.75f32 } else { 0.75f32 })
+                h[k] = if m.piso(px, pz) == 5 { 99.0 } else { m.chao(px, pz) }
+            }
+            let menor = std.f32.min(std.f32.min(h[0], h[1]), std.f32.min(h[2], h[3]))
+            let maior = std.f32.max(std.f32.max(h[0], h[1]), std.f32.max(h[2], h[3]))
+            if maior - menor > 0.3 || modulo(h[0] + h[3] - h[1] - h[2]) > 0.07 { continue }
+            for w in [x, z, std.f32.min(1.0, d) * (if s == 0 { 1.0f32 } else { 0.75f32 }), 0.0, h[0] + 0.012, h[1] + 0.012, h[2] + 0.012, h[3] + 0.012] { t.push(w) }
+        }
+    }
+    for k in 0..guias.len() / 4 {
+        let a = guias[k * 4]
+        let b = guias[k * 4 + 1]
+        let dx = guias[k * 4 + 2] - a
+        let dz = guias[k * 4 + 3] - b
+        let mx = a + dx / 2.0
+        let mz = b + dz / 2.0
+        if mx < x0 || mz < z0 || mx >= x0 + LADO_FOLHA || mz >= z0 + LADO_FOLHA { continue }
+        let l = hip(dx, dz)
+        if l < 0.05 { continue }
+        let perto: f32 = 0.0
+        for q in 0..arv.len() / 5 {
+            let d = hip(arv[q * 5] - mx, arv[q * 5 + 1] - mz)
+            if d < 9.0 { perto += (1.0f32 - d / 9.0) * 2.0 }
+        }
+        let nx = dz / l
+        let nz = 0.0f32 - dx / l
+        let s = m.piso(mx + nx * 0.7, mz + nz * 0.7)
+        let lado: f32 = if s == 1 || s == 2 { 1.0 } else { -1.0 }
+        let ilha = sorteio(std.f32.floor(mx / 5.0).to_i32(), std.f32.floor(mz / 5.0).to_i32())
+        let n = l * (0.7f32 + (if ilha > 0.66 { 5.0f32 } else { 0.0f32 }) + perto * 3.0)
+        for _ in 0..(n + so.u()).to_u64() {
+            let f = so.u()
+            let o = 0.04f32 - std.f32.ln(1.0f32 - so.u() * 0.98) * 0.1
+            cai(mut p, m, mut so, a + dx * f + nx * lado * o, b + dz * f + nz * lado * o, 0.0, 1.0)
+        }
+    }
+    Queda_ { i, j, p, t }
+}
+
+/// Os meios-fios do bloco de 256 m onde cai o quadrado, de roads.bin.
+priv fn guias_de(d: [u8], j: Json, bi: i32, bj: i32) -> Vec<f32> {
+    let v: Vec<f32> = []
+    for q in j.itens(j.em(j.em(0, "mesh"), "curb")) {
+        if j.num(j.item(q, 0)).to_i32() != bi || j.num(j.item(q, 1)).to_i32() != bj { continue }
+        let o = j.num(j.item(q, 2)).to_u64()
+        for k in 0..j.num(j.item(q, 3)).to_u64() * 4 {
+            if o + k * 2 + 2 > d.len() { break }
+            v.push((if k % 2 == 0 { X0 + bi.to_f32() * 256.0 } else { Z0 + bj.to_f32() * 256.0 }) + u16le(d, o + k * 2).to_f32() / 200.0 - 1.0)
+        }
+    }
+    v
+}
+
+/// Refaz as folhas quando a câmera anda seis metros. Um quadrado novo por quadro; depois de um salto, todos.
+priv fn varre(mut j: Jogo, x: f32, z: f32) needs { placa.Gl } {
+    let salto = hip(x - j.beira.fx, z - j.beira.fz)
+    if salto < 6.0 && !j.beira.falta_f { return }
+    j.beira.fx = x
+    j.beira.fz = z
+    j.beira.falta_f = false
+    if j.beira.folhas.len() > 120 { j.beira.folhas.clear() }
+    let p: Vec<f32> = []
+    let t: Vec<f32> = []
+    let novos: u64 = 0
+    let r = ALCANCE_FOLHA + 6.0
+    for (_, a, b) in em_roda(x, z, LADO_FOLHA, r) {
+        let k = NAO
+        for q in 0..j.beira.folhas.len() { if j.beira.folhas[q].i == a && j.beira.folhas[q].j == b { k = q } }
+        if k == NAO {
+            let cx = X0 + (a.to_f32() + 0.5) * LADO_FOLHA
+            let cz = Z0 + (b.to_f32() + 0.5) * LADO_FOLHA
+            if (novos >= 1 && salto < 30.0) || !j.bosque.nasceu(cx, cz) {
+                j.beira.falta_f = true
+                continue
+            }
+            novos += 1
+            k = j.beira.folhas.len()
+            j.beira.folhas.push(sorteia_folhas(j.m, j.bosque.copas(cx, cz, LADO_FOLHA / 2.0 + 6.0), guias_de(j.roads, j.mundo_json, a >> 3, b >> 3), a, b))
+        }
+        for q in 0..j.beira.folhas[k].p.len() / 8 {
+            if p.len() >= MAX_FOLHAS * 8 || modulo(j.beira.folhas[k].p[q * 8] - x) > r || modulo(j.beira.folhas[k].p[q * 8 + 2] - z) > r { continue }
+            for w in 0..8u64 { p.push(j.beira.folhas[k].p[q * 8 + w]) }
+        }
+        for q in 0..j.beira.folhas[k].t.len() / 8 {
+            if t.len() >= MAX_TAPETE * 8 || modulo(j.beira.folhas[k].t[q * 8] - x) > r || modulo(j.beira.folhas[k].t[q * 8 + 1] - z) > r { continue }
+            for w in 0..8u64 { t.push(j.beira.folhas[k].t[q * 8 + w]) }
+        }
+    }
+    j.beira.n[1] = (p.len() / 8).to_i32()
+    j.beira.n[2] = (t.len() / 8).to_i32()
+    placa.Gl.liga_buffer(placa.VBO, j.beira.bufs[1])
+    placa.Gl.dados_f(placa.VBO, p, placa.MUDA)
+    placa.Gl.liga_buffer(placa.VBO, j.beira.bufs[2])
+    placa.Gl.dados_f(placa.VBO, t, placa.MUDA)
+}
+
+/// Vem logo depois do capim, com a foto das folhas ainda ligada.
+pub fn beira(mut j: Jogo, x: f32, z: f32) needs { placa.Gl } {
+    if j.p.rapido || j.cam[1] > j.m.altura(x, z) + 40.0 { return }
+    j.beira.capina(j.m, x, z)
+    varre(mut j, x, z)
+    placa.Gl.liga_tex(0, placa.T2, j.p.t_mato[0])
+    placa.Gl.liga_tex(2, placa.T2, j.piso.normal)
+    placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
+    for k in 0..3u64 {
+        if j.beira.n[k] == 0 { continue }
+        placa.Gl.liga_vao(j.beira.vaos[k])
+        j.manda(j.beira.prog[k])
+        if k > 0 { placa.Gl.liga(placa.COBERTURA) }
+        if k == 2 {
+            placa.Gl.liga(placa.EMPURRA)
+            placa.Gl.empurra_z(-2.0, -4.0)
+        }
+        j.tri([81u32, 24, 6][k], 0, j.beira.n[k])
+    }
+    placa.Gl.desliga(placa.EMPURRA)
+    placa.Gl.desliga(placa.COBERTURA)
+}
+
+/// Tufo da beira: `aI` é o lugar e o sorteio dele. Quem pinta é FS_CAPIM.
+pub const VS_BEIRA: str = r"
+layout(location=0) in vec3 aP;layout(location=1) in vec4 aL;layout(location=6) in vec4 aI;out vec3 vP;out vec4 vG;out vec2 vQ;out vec2 vU;
+void main(){vec2 w=aI.xz;float cd=distance(w,uCam.xz),s=1.-smoothstep(19.2,31.,cd),t=aP.y,a=aI.w*6.283;vec3 p=aP;p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz;float lg=1.+1.6*smoothstep(2.,9.,cd)+2.4*smoothstep(11.,24.,cd);p.xz*=mix(1.,lg,.35)*step(.01,s);float ew=abs(aI.w),rua=step(aI.w,-1e-4);p.y*=mix(.055+.075*h2(w*3.)*ew+.02*ew,.028+.045*h2(w*3.)*ew,rua)*s;
+ p.xz+=vec2(.8,.45)*(.5+.5*sin(uTime*1.5+w.x*.35+w.y*.22)+.25*sin(uTime*6.+aI.w*40.))*t*t*p.y*.3;vP=aI.xyz+p;vG=vec4(t,fract(aL.x*7.+aI.w*3.),rua,smoothstep(11.2,25.6,cd));vQ=w;vU=vec2(0.);espalha(vP);gl_Position=VP()*vec4(vP,1.);}
+";
+
+/// Folha caída: `aI` lugar e giro; `aG` tamanho, qual das quatro folhas da foto, cor e sorteio.
+pub const VS_CAIDAS: str = r"
+layout(location=0) in vec3 aP;layout(location=1) in vec4 aL;layout(location=6) in vec4 aI;layout(location=7) in vec4 aG;out vec3 vP;out vec3 vN;out vec2 vU;out vec2 vF;
+void main(){vec3 p=aP*aG.x*(1.-smoothstep(31.5,42.,distance(aI.xz,uCam.xz)));float k=(aG.w-.5)*.9;p.y=max(p.y+p.x*k*.6+abs(p.x*k)*.4,.002);float c=cos(aI.w),s=sin(aI.w);mat2 m=mat2(c,-s,s,c);p.xz=m*p.xz;vP=aI.xyz+p;vec3 q=uCam-vP;float d=length(q);vP+=q/d*min(.16,d*.045);
+ vU=vec2(.875)+(vec2(mod(aG.y,2.),floor(aG.y*.5))+vec2(.1+aL.x*.82,.12+aL.y*.76))*.0625;vF=aG.zw;vec2 n=m*vec2(0.,aL.z);vN=normalize(vec3(n.x,1.,n.y));espalha(vP);gl_Position=VP()*vec4(vP,1.);}
+";
+pub const FS_CAIDAS: str = r"
+in vec3 vP;in vec3 vN;in vec2 vU;in vec2 vF;uniform sampler2D uCor;layout(location=0) out vec4 o;
+void main(){vec4 t=texture(uCor,vU);float al=nitida(t.a);if(al<.03)discard;vec3 c=t.rgb/max(t.a,.02)*(.7+.6*vF.y);if(vF.x>.5)c=(vF.x>1.5?vec3(.75,.16,.34):vec3(.85,.56,.03))*(.7+.4*vF.y);vec3 N=normalize(vN)*(gl_FrontFacing?1.:-1.);if(N.y<0.)N=-N;o=vec4(nevoa(folha(vP,N,N,c,.8*(1.-.35*uWet),1.,.35,.4,vec3(1.)),vP),al);}
+";
+
+/// Tapete de folhas secas: `aI` x, z e quanto; `aG` a altura dos quatro cantos.
+pub const VS_TAPETE: str = r"
+layout(location=0) in vec3 aP;layout(location=6) in vec4 aI;layout(location=7) in vec4 aG;out vec3 vP;out vec4 vF;
+void main(){int i=gl_VertexID;vP=vec3(aI.x+aP.x*.75,i==0?aG.x:i==1?aG.y:i==2?aG.z:aG.w,aI.y+aP.z*.75);vec3 q=uCam-vP;float d=length(q);vP+=q/d*min(.05,d*.006);vF=vec4(aP.xz,aI.z,1.-smoothstep(29.4,42.,distance(aI.xy,uCam.xz)));espalha(vP);gl_Position=VP()*vec4(vP,1.);}
+";
+pub const FS_TAPETE: str = r"
+in vec3 vP;in vec4 vF;uniform highp sampler2DArray uMatA,uMatB;layout(location=0) out vec4 o;
+void main(){vec4 nq=texture(uRuido,vP.xz*.43),np=texture(uRuido,vP.xz*.11+.3);vec3 tu=vec3(vP.xz*.625,28.);vec4 a=texture(uMatA,tu),b=texture(uMatB,tu);float bd=1.-smoothstep(.45,1.,length(vF.xy)*.8),de=vF.z*bd*vF.w*(.35+.9*np.r),pd=texture(uRuido,vP.xz*3.1).r;
+ float al=nitida(b.b*smoothstep(1.02-de*.85,1.12-de*.85,nq.r*.45+pd*.55+.12));if(al<.04)discard;vec3 c=mix(vec3(dot(a.rgb,vec3(.4,.5,.1))),a.rgb,.62)*vec3(.95,.93,.9)*(.45+.8*nq.g)*mix(.6,1.,b.a);
+ vec2 n=(b.xy*2.-1.)*1.4;vec3 N=normalize(vec3(n.x,1.,n.y));o=vec4(nevoa(folha(vP,N,N,c,.85*(1.-.35*uWet),1.,.2,.3,vec3(1.)),vP),al);}
+";
+
+test "blocos de beira.bin: o byte certo para cada canto" {
+    let b = Beira.nova()
+    let d: Vec<u8> = Vec.filled(65536, 0)
+    d[256 * 3 + 5] = 18
+    b.blocos.push(Canteiro_ { i: 0, j: 0, at: 0, t: 0, d })
+    assert b.marca(0, X0 + 5.5 / 4.0, Z0 + 3.5 / 4.0) == 18
+    assert b.marca(0, X0 + 6.5 / 4.0, Z0 + 3.5 / 4.0) == 0
+}

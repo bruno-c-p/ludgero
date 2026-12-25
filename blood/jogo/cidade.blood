@@ -1,0 +1,547 @@
+/// As quadras modeladas da cidade: a lista que chega primeiro (paredes, caixas de longe) e a montagem de
+/// cada uma quando o jogador se aproxima.
+namespace jogo
+
+/// Uma construção: a frente vai de (x, z) na direção (e, s); `y` é o piso. `cola` segue o terreno ponto a ponto.
+@derive(Copy)
+pub struct Obra { pub x: f32, pub z: f32, pub e: f32, pub s: f32, pub y: f32, pub cola: bool }
+
+/// Parede ou muro que segura carro e gente: retângulo girado, ou poste quando `r` passa de zero.
+@derive(Copy)
+pub struct Solido {
+    pub x: f32, pub z: f32, pub c: f32, pub s: f32, pub hx: f32, pub hz: f32
+    pub base: f32, pub topo: f32, pub r: f32
+}
+
+@derive(Copy)
+pub struct Caixa { pub x0: f32, pub x1: f32, pub y0: f32, pub y1: f32, pub z0: f32, pub z1: f32 }
+
+pub fn Caixa.vazia() -> Caixa { Caixa { x0: 1.0e9, x1: -1.0e9, y0: 1.0e9, y1: -1.0e9, z0: 1.0e9, z1: -1.0e9 } }
+
+pub fn Caixa.junta(mut c: Caixa, x: f32, y: f32, z: f32) {
+    c.x0 = std.f32.min(c.x0, x)
+    c.x1 = std.f32.max(c.x1, x)
+    c.y0 = std.f32.min(c.y0, y)
+    c.y1 = std.f32.max(c.y1, y)
+    c.z0 = std.f32.min(c.z0, z)
+    c.z1 = std.f32.max(c.z1, z)
+}
+
+@derive(Copy, Eq)
+pub enum Fase { Fora, Pedida, Montando, Pronta }
+
+/// Uma malha na placa.
+@derive(Copy)
+pub struct Peca {
+    pub fase: Fase
+    /// malha com buffers próprios, ou a vaga dela nas folhas da cidade
+    pub vao: u32, pub vbo: u32, pub ibo: u32, pub vaga: Vaga
+    pub fatias: Fatias
+    pub caixa: Caixa
+}
+
+pub fn Peca.vazia() -> Peca { Peca { fase: .Fora, vao: 0, vbo: 0, ibo: 0, vaga: Vaga {}, fatias: Fatias.vazias(), caixa: Caixa.vazia() } }
+
+pub struct Quadra {
+    pub nome: str
+    pub x: f32, pub z: f32, pub r: f32
+    pub bairro: bool
+    pub obras: Vec<Obra>
+    pub perto: Peca
+    pub longe: Peca
+    /// pedaço da malha de caixas que vale por ela quando está muito longe
+    pub fundo_ini: u32, pub fundo_fim: u32
+    pub caixa: Caixa
+}
+
+/// Sólidos em quadrados de 16 m, em lista encadeada.
+pub struct Paredes { pub l: Vec<Solido>, pub cab: Vec<u32>, pub prox: Vec<(u32, u32)> }
+
+pub const GRADE: u64 = 514
+
+pub fn Paredes.novas() -> Paredes { Paredes { l: [], cab: Vec.filled(GRADE * GRADE, 0), prox: [(0u32, 0u32)] } }
+
+@inline
+pub fn quadrado(x: f32, o: f32) -> u64 { limita((x - o) / 16.0 + 1.0, 0.0, 513.0).to_u64() }
+
+pub fn Paredes.poe(mut p: Paredes, s: Solido) {
+    let r = if s.r > 0.0 { s.r } else { hip(s.hx, s.hz) }
+    let id = p.l.len().to_u32()
+    p.l.push(s)
+    for j in quadrado(s.z - r, Z0)..=quadrado(s.z + r, Z0) {
+        for i in quadrado(s.x - r, X0)..=quadrado(s.x + r, X0) {
+            let k = j * GRADE + i
+            p.prox.push((id, p.cab[k]))
+            p.cab[k] = (p.prox.len() - 1).to_u32()
+        }
+    }
+}
+
+/// Junta em `v`, sem repetir, os sólidos que passam a menos de `r` metros.
+pub fn Paredes.perto(p: Paredes, x: f32, z: f32, r: f32, mut v: Vec<u32>) {
+    v.clear()
+    for j in quadrado(z - r, Z0)..=quadrado(z + r, Z0) {
+        for i in quadrado(x - r, X0)..=quadrado(x + r, X0) {
+            let k = p.cab[j * GRADE + i]
+            while k != 0 {
+                let (id, outro) = p.prox[k.to_u64()]
+                if !v.contains(id) { v.push(id) }
+                k = outro
+            }
+        }
+    }
+}
+
+/// Mais fundo que um círculo entra numa parede: (nx, nz, quanto). Zero quando não encosta.
+pub fn Solido.empurra(s: Solido, x: f32, z: f32, r: f32) -> (f32, f32, f32) {
+    let dx = x - s.x
+    let dz = z - s.z
+    if s.r > 0.0 {
+        let d = hip(dx, dz) + 0.0001
+        let p = s.r + r - d
+        if p <= 0.0 { return (0.0, 0.0, 0.0) }
+        return (dx / d, dz / d, p)
+    }
+    let u = dx * s.c + dz * s.s
+    let v = dz * s.c - dx * s.s
+    let eu = u - limita(u, 0.0f32 - s.hx, s.hx)
+    let ev = v - limita(v, 0.0f32 - s.hz, s.hz)
+    let d = hip(eu, ev)
+    let p: f32 = 0.0
+    if d > 0.0 {
+        p = r - d
+        if p <= 0.0 { return (0.0, 0.0, 0.0) }
+        eu /= d
+        ev /= d
+    } else {
+        let pu = s.hx - modulo(u)
+        let pv = s.hz - modulo(v)
+        if pu < pv {
+            eu = if u < 0.0 { -1.0 } else { 1.0 }
+            ev = 0.0
+            p = pu + r
+        } else {
+            eu = 0.0
+            ev = if v < 0.0 { -1.0 } else { 1.0 }
+            p = pv + r
+        }
+    }
+    (eu * s.c - ev * s.s, eu * s.s + ev * s.c, p)
+}
+
+pub struct Cidade { pub quadras: Vec<Quadra>, pub paredes: Paredes, pub fundo: Malha, pub rampas: Vec<f32> }
+
+pub fn Cidade.nova() -> Cidade { Cidade { quadras: [], paredes: Paredes.novas(), fundo: Malha.nova(), rampas: [] } }
+
+/// Lê a lista das quadras: assenta cada obra no relevo, levanta as paredes e planta as árvores.
+pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, m: Mundo, j: Json) {
+    for q in j.itens(0) {
+        if j.tipo(q) != .Objeto { continue }
+        let centro = j.em(q, "c")
+        let ini = c.fundo.i.len().to_u32()
+        let quadra = Quadra {
+            nome: j.str(j.em(q, "nome")), x: j.f(j.item(centro, 0)), z: j.f(j.item(centro, 1)), r: j.f(j.em(q, "r")),
+            bairro: j.num(j.em(q, "bairro")) != 0.0, obras: [], perto: Peca.vazia(), longe: Peca.vazia(),
+            fundo_ini: ini, fundo_fim: ini, caixa: Caixa.vazia(),
+        }
+        let io: u32 = 0
+        for o in j.itens(j.em(q, "obras")) {
+            let ob = assenta(m, j, o)
+            quadra.obras.push(ob)
+            solidos(mut c.paredes, m, j, o, ob)
+            if quadra.bairro { caixas(mut c.fundo, mut tons, j, o, ob, io) }
+            io += 1
+        }
+        quadra.fundo_fim = c.fundo.i.len().to_u32()
+        let y = m.altura(quadra.x, quadra.z)
+        let r = quadra.r
+        quadra.caixa = Caixa { x0: quadra.x - r, x1: quadra.x + r, y0: y - 30.0, y1: y + 45.0, z0: quadra.z - r, z1: quadra.z + r }
+        c.quadras.push(quadra)
+    }
+}
+
+priv fn assenta(m: Mundo, j: Json, o: u64) -> Obra {
+    let a = j.em(o, "a")
+    let b = j.em(o, "b")
+    let x = j.f(j.item(a, 0))
+    let z = j.f(j.item(a, 1))
+    let dx = j.f(j.item(b, 0)) - x
+    let dz = j.f(j.item(b, 1)) - z
+    let l = hip(dx, dz) + 0.00001
+    let ob = Obra { x, z, e: dx / l, s: dz / l, y: 0.0, cola: j.num(j.em(o, "cola")) != 0.0 }
+    if ob.cola { return ob }
+    let d = j.f(j.em(o, "D"))
+    let lo: f32 = 1.0e9
+    let hi: f32 = -1.0e9
+    let us: [f32; 5] = [0.0, l, 0.0, l, l / 2.0]
+    let vs: [f32; 5] = [0.0, 0.0, 0.0f32 - d, 0.0f32 - d, 0.0]
+    let h: f32 = 0.0
+    for k in 0..5u64 {
+        h = m.altura(x + ob.e * us[k] - ob.s * vs[k], z + ob.s * us[k] + ob.e * vs[k])
+        lo = std.f32.min(lo, h)
+        hi = std.f32.max(hi, h)
+    }
+    ob.y = std.f32.max(h + 0.19, mistura(lo, hi, 0.7) + 0.12) + j.f(j.em(o, "alt"))
+    ob
+}
+
+priv fn solidos(mut p: Paredes, m: Mundo, j: Json, o: u64, ob: Obra) {
+    for i in j.itens(j.em(o, "solidos")) {
+        let v = j.nums(i)
+        if v.len() < 6 { continue }
+        let x = (v[0] + v[1]) / 2.0
+        let z = (v[2] + v[3]) / 2.0
+        let wx = ob.x + ob.e * x - ob.s * z
+        let wz = ob.z + ob.s * x + ob.e * z
+        let y = if ob.cola { m.altura(wx, wz) } else { ob.y }
+        p.poe(Solido { x: wx, z: wz, c: ob.e, s: ob.s, hx: (v[1] - v[0]) / 2.0, hz: (v[3] - v[2]) / 2.0, base: y + v[4], topo: y + v[5], r: 0.0 })
+    }
+}
+
+/// De muito longe cada casa é uma caixa com telhado.
+priv fn caixas(mut f: Malha, mut tons: Tons, j: Json, o: u64, ob: Obra, io: u32) {
+    let lista = j.em(o, "solidos")
+    for q in j.itens(j.em(o, "fundo")) {
+        let v = j.nums(q)
+        if v.len() < 7 { continue }
+        let s = j.nums(j.item(lista, v[0].to_u64()))
+        if s.len() < 6 { continue }
+        let x0 = s[0]
+        let x1 = s[1]
+        let z0 = s[2]
+        let z1 = s[3]
+        let h = s[5]
+        let topo = v[2]
+        let k = Lugar { ob, mx: (x0 + x1) / 2.0, my: h / 2.0, mz: (z0 + z1) / 2.0 }
+        let so = ((io * 7 + v[0].to_u32()) % 88).to_f32()
+        let t = Tinta { tipo: 4, cor: hexa(v[1].to_u32()), semente: 255, linha: tons.linha(4, so, x1 - x0, h) }
+        k.face(mut f, [x0, -1.0, z0, x1, -1.0, z0, x1, h, z0, x0, h, z0], t)
+        k.face(mut f, [x1, -1.0, z0, x1, -1.0, z1, x1, h, z1, x1, h, z0], t)
+        k.face(mut f, [x1, -1.0, z1, x0, -1.0, z1, x0, h, z1, x1, h, z1], t)
+        k.face(mut f, [x0, -1.0, z1, x0, -1.0, z0, x0, h, z0, x0, h, z1], t)
+        let te = Tinta { tipo: v[4].to_u32(), cor: hexa(v[3].to_u32()), semente: 255, linha: tons.linha(v[4].to_u32(), so, 1.0, 99.0) }
+        if topo - h < 0.5 {
+            k.face(mut f, [x0, topo, z0, x1, topo, z0, x1, topo, z1, x0, topo, z1], te)
+            continue
+        }
+        let ao_x = if v[6] != 0.0 { v[6] == 1.0 } else { x1 - x0 >= z1 - z0 }
+        let b: f32 = 0.5
+        let l0 = (if ao_x { x0 } else { z0 }) - b
+        let l1 = (if ao_x { x1 } else { z1 }) + b
+        let t0 = (if ao_x { z0 } else { x0 }) - b
+        let t1 = (if ao_x { z1 } else { x1 }) + b
+        let tm = (t0 + t1) / 2.0
+        let w = if v[6] != 0.0 { 0.0f32 } else { std.f32.min((t1 - t0) / 2.0, (l1 - l0) / 2.0) }
+        for t in [t0, t1] {
+            if ao_x { k.face(mut f, [l0, h, t, l1, h, t, l1 - w, topo, tm, l0 + w, topo, tm], te) } else { k.face(mut f, [t, h, l0, t, h, l1, tm, topo, l1 - w, tm, topo, l0 + w], te) }
+        }
+        let ponta = if v[6] != 0.0 { Tinta { cor: hexa(v[5].to_u32()), ..t } } else { te }
+        for (l, c) in [(l0, l0 + w), (l1, l1 - w)] {
+            if ao_x { k.face(mut f, [l, h, t0, l, h, t1, c, topo, tm], ponta) } else { k.face(mut f, [t0, h, l, t1, h, l, tm, topo, c], ponta) }
+        }
+    }
+}
+
+/// Uma obra e o meio da caixa que está sendo desenhada nela.
+@derive(Copy)
+struct Lugar { ob: Obra, mx: f32, my: f32, mz: f32 }
+
+priv fn Lugar.face(l: Lugar, mut f: Malha, p: [f32], t: Tinta) {
+    let q: [f32; 12] = [0.0f32; 12]
+    let uv: [f32; 8] = [0.0f32; 8]
+    let n = p.len() / 3
+    let ob = l.ob
+    let de_lado = modulo(p[3] - p[0]) < 0.01
+    for k in 0..n {
+        let x = p[k * 3]
+        let y = p[k * 3 + 1]
+        let z = p[k * 3 + 2]
+        q[k * 3] = ob.x + ob.e * x - ob.s * z
+        q[k * 3 + 1] = ob.y + y
+        q[k * 3 + 2] = ob.z + ob.s * x + ob.e * z
+        uv[k * 2] = if de_lado { z } else { x }
+        uv[k * 2 + 1] = if t.tipo == 4 { y } else { if de_lado { x } else { z } }
+    }
+    f.face(q[0..n * 3], uv[0..n * 2], t, ob.x + ob.e * l.mx - ob.s * l.mz, ob.y + l.my, ob.z + ob.s * l.mx + ob.e * l.mz)
+}
+
+/// Uma quadra sendo montada, uma obra por vez, para nunca segurar o quadro.
+pub struct Obrando { pub quadra: u64, pub longe: bool, pub dados: Vec<u8>, pub ini: u64, pub j: Json, pub obra: u64, pub malha: Malha }
+
+pub fn Obrando.comeca(quadra: u64, longe: bool, move dados: Vec<u8>) -> Obrando {
+    let n = u32le(dados, 0).to_u64()
+    let j = Json.le(dados.view_of()[4..4 + n])
+    Obrando { quadra, longe, dados, ini: 4 + n, j, obra: 0, malha: Malha.nova() }
+}
+
+/// Monta a próxima obra; falso quando acabou.
+pub fn Obrando.anda(mut b: Obrando, mut tons: Tons, m: Mundo, obras: [Obra], rampas: [f32]) -> bool {
+    let lista = b.j.em(0, "obras")
+    if b.obra >= b.j.conta(lista) || b.obra >= obras.len() { return false }
+    let o = b.j.item(lista, b.obra)
+    let ob = obras[b.obra]
+    let de = b.malha.i.len()
+    let v0 = b.malha.conta()
+    let comum = b.j.em(0, "comum")
+    for g in b.j.itens(b.j.em(o, "malhas")) {
+        let de = b.j.em(g, "de")
+        let base = if de == NAO { g } else { b.j.item(comum, b.j.num(de).to_u64()) }
+        let ms = b.j.itens(b.j.em(g, "M"))
+        if ms.len() == 0 {
+            poe(mut b.malha, mut tons, b.dados.view_of()[b.ini..], b.j, base, [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0], ob, m)
+        }
+        for i in ms {
+            let v = b.j.nums(i)
+            if v.len() > 5 { poe(mut b.malha, mut tons, b.dados.view_of()[b.ini..], b.j, base, v, ob, m) } else {
+                let k = if v.len() > 3 { v[3].to_u64() & 3 } else { 0 }
+                let l = if v.len() > 4 { v[4] } else { 1.0f32 }
+                let c: f32 = if k == 0 { 1.0 } else if k == 2 { -1.0 } else { 0.0 }
+                let s: f32 = if k == 1 { 1.0 } else if k == 3 { -1.0 } else { 0.0 }
+                poe(mut b.malha, mut tons, b.dados.view_of()[b.ini..], b.j, base, [c * l, 0.0, s, v[0], 0.0, 1.0, 0.0, v[1], 0.0f32 - s * l, 0.0, c, v[2]], ob, m)
+            }
+        }
+    }
+    panos(mut b.malha, mut tons, v0, de, ob)
+    if ob.cola { dobra(mut b.malha, de, m, rampas) }
+    mede_paredes(mut b.malha, v0, m)
+    if !b.longe { peitoris(mut b.malha, mut tons, de, m) }
+    b.obra += 1
+    true
+}
+
+priv fn poe(mut f: Malha, mut tons: Tons, d: [u8], j: Json, g: u64, t: [f32], ob: Obra, m: Mundo) {
+    let n = j.num(j.em(g, "n")).to_u64()
+    let nt = j.num(j.em(g, "t")).to_u64()
+    let o = j.nums(j.em(g, "m"))
+    let e = j.nums(j.em(g, "e"))
+    if o.len() < 3 || e.len() < 3 { return }
+    let p = j.num(j.em(g, "p")).to_u64()
+    let no = j.num(j.em(g, "N")).to_u64()
+    let c = j.num(j.em(g, "c")).to_u64()
+    let u = j.num(j.em(g, "u")).to_u64()
+    let k = j.num(j.em(g, "k")).to_u64()
+    let ix = j.num(j.em(g, "i")).to_u64()
+    let tintas: Vec<Tinta> = []
+    for q in j.itens(j.em(g, "T")) {
+        let a = j.nums(q)
+        let tipo = (a[0] + 0.5).to_u32()
+        tintas.push(Tinta { tipo, cor: 0, linha: tons.linha(tipo, a[1], a[2], a[3]) })
+    }
+    let v0 = f.conta()
+    f.v.reserve(n * PASSO)
+    f.i.reserve(nt)
+    let ex = e[0] / 65535.0
+    let ey = e[1] / 65535.0
+    let ez = e[2] / 65535.0
+    for i in 0..n {
+        let x = o[0] + u16le(d, p + i * 2).to_f32() * ex
+        let y = o[1] + u16le(d, p + (i + n) * 2).to_f32() * ey
+        let z = o[2] + u16le(d, p + (i + n * 2) * 2).to_f32() * ez
+        let lx = t[0] * x + t[1] * y + t[2] * z + t[3]
+        let ly = t[4] * x + t[5] * y + t[6] * z + t[7]
+        let lz = t[8] * x + t[9] * y + t[10] * z + t[11]
+        let a = i8em(d, no + i).to_f32() / 127.0
+        let b = i8em(d, no + i + n).to_f32() / 127.0
+        let q = i8em(d, no + i + n * 2).to_f32() / 127.0
+        let nx = t[0] * a + t[1] * b + t[2] * q
+        let ny = t[4] * a + t[5] * b + t[6] * q
+        let nz = t[8] * a + t[9] * b + t[10] * q
+        let wx = ob.x + ob.e * lx - ob.s * lz
+        let wz = ob.z + ob.s * lx + ob.e * lz
+        let wy = ly + (if ob.cola { m.altura(wx, wz) } else { ob.y })
+        let ti = tintas[u16le(d, k + i * 2).to_u64()]
+        ti.cor = d[c + i].to_u32() | d[c + i + n].to_u32() << 8 | d[c + i + n * 2].to_u32() << 16
+        f.ponto(wx, wy, wz, normal(ob.e * nx - ob.s * nz, ny, ob.s * nx + ob.e * nz), ti, i16le(d, u + i * 2).to_f32() / 256.0, i16le(d, u + (i + n) * 2).to_f32() / 256.0)
+    }
+    if n < 65536 { for i in 0..nt { f.i.push(v0 + u16le(d, ix + i * 2)) } } else { for i in 0..nt { f.i.push(v0 + u32le(d, ix + i * 4)) } }
+}
+
+/// Piso colado no terreno só pelos cantos: onde o chão sobe no meio da placa, a aresta ganha um ponto. A conta é da
+/// aresta, então duas placas vizinhas dobram juntas, sem fresta.
+/// Na guia rebaixada a placa desce junto com o meio-fio, o piso e a testa virada para a rua: parada, sobrava uma fresta escura.
+/// `rampas`: sete números de cada uma, x, z, rumo da guia, rumo da calçada e meia largura.
+priv fn dobra(mut f: Malha, de: u64, m: Mundo, rampas: [f32]) {
+    let velho = f.i.view_of()[de..].to_vec()
+    f.i.truncate(de)
+    let r = rampas_de(f, velho, rampas)
+    let n: u32 = if r.len() > 0 { 7 } else { 4 }
+    let segue: Vec<bool> = Vec.with_capacity(velho.len() / 3)
+    for t in 0..velho.len() / 3 {
+        let a = velho[t * 3]
+        let b = velho[t * 3 + 1]
+        let c = velho[t * 3 + 2]
+        let s = (rente(f, a, m) && rente(f, b, m) && rente(f, c, m)) || (r.len() > 0 && testa(f, a, m) && testa(f, b, m) && testa(f, c, m))
+        segue.push(s)
+        if !s { f.tri(a, b, c) }
+    }
+    let baixo = f.i.len()
+    for t in 0..segue.len() {
+        if segue[t] { parte(mut f, velho[t * 3], velho[t * 3 + 1], velho[t * 3 + 2], n, m, r) }
+    }
+    if r.len() == 0 { return }
+    let ja: Vec<bool> = Vec.filled(f.conta().to_u64(), false)
+    for k in baixo..f.i.len() {
+        let i = f.i[k]
+        if ja[i.to_u64()] { continue }
+        ja[i.to_u64()] = true
+        // um tico menos que a calçada de baixo, senão ela aparece por cima
+        let d = desce(r, f.x(i), f.z(i)) * 0.95
+        if d > 0.0 { f.v[i.to_u64() * PASSO + 1] = (f.y(i) - d).to_bits() }
+    }
+}
+
+/// As rampas que alcançam estes triângulos.
+priv fn rampas_de(f: Malha, tris: [u32], rampas: [f32]) -> Vec<f32> {
+    let r: Vec<f32> = []
+    if tris.len() == 0 { return r }
+    let x0: f32 = 1.0e9
+    let x1: f32 = -1.0e9
+    let z0: f32 = 1.0e9
+    let z1: f32 = -1.0e9
+    for i in tris {
+        x0 = std.f32.min(x0, f.x(i))
+        x1 = std.f32.max(x1, f.x(i))
+        z0 = std.f32.min(z0, f.z(i))
+        z1 = std.f32.max(z1, f.z(i))
+    }
+    for k in 0..rampas.len() / 7 {
+        let q = rampas[k * 7..k * 7 + 7]
+        let a = q[6] + 1.5
+        if q[0] > x0 - a && q[0] < x1 + a && q[1] > z0 - a && q[1] < z1 + a { for v in q { r.push(v) } }
+    }
+    r
+}
+
+/// Quanto a calçada desce na guia rebaixada: a mesma conta de rebaixo() em game/js/piso.js.
+priv fn desce(r: [f32], x: f32, z: f32) -> f32 {
+    let m: f32 = 0.0
+    for k in 0..r.len() / 7 {
+        let q = r[k * 7..k * 7 + 7]
+        let dx = x - q[0]
+        let dz = z - q[1]
+        let u = modulo(dx * q[2] + dz * q[3])
+        let v = dx * q[4] + dz * q[5]
+        if u < q[6] + 0.5 && v < 1.3 && v > -0.6 { m = std.f32.max(m, 0.115f32 * (1.0 - suave(q[6], q[6] + 0.45, u)) * (1.0 - suave(0.18, 1.3, v))) }
+    }
+    m
+}
+
+priv fn testa(f: Malha, i: u32, m: Mundo) -> bool {
+    let ny = (f.v[i.to_u64() * PASSO + 3] >> 8).to_u8().to_i8().to_i32()
+    ny > -13 && ny < 13 && f.y(i) - m.altura(f.x(i), f.z(i)) < 0.3
+}
+
+priv fn rente(f: Malha, i: u32, m: Mundo) -> bool {
+    if (f.v[i.to_u64() * PASSO + 3] >> 8).to_u8().to_i8() < 115 { return false }
+    f.y(i) - m.altura(f.x(i), f.z(i)) < 0.3
+}
+
+priv fn foge(f: Malha, i: u32, j: u32, m: Mundo, r: [f32]) -> bool {
+    let x0 = f.x(i)
+    let z0 = f.z(i)
+    let x1 = f.x(j)
+    let z1 = f.z(j)
+    let l = hip(x1 - x0, z1 - z0)
+    let ram = false
+    if l > 0.2 {
+        for k in 0..r.len() / 7 {
+            let t = limita(((r[k * 7] - x0) * (x1 - x0) + (r[k * 7 + 1] - z0) * (z1 - z0)) / (l * l), 0.0, 1.0)
+            if hip(mistura(x0, x1, t) - r[k * 7], mistura(z0, z1, t) - r[k * 7 + 1]) < r[k * 7 + 6] + 1.4 {
+                ram = true
+                break
+            }
+        }
+    }
+    if l < 1.2 && !ram { return false }
+    let h0 = m.altura(x0, z0)
+    let h1 = m.altura(x1, z1)
+    for t in [0.25f32, 0.5, 0.75] {
+        let q = m.altura(mistura(x0, x1, t), mistura(z0, z1, t)) - mistura(h0, h1, t)
+        if q > 0.015 || q < -0.06 { return true }
+    }
+    if ram {
+        let a = desce(r, x0, z0)
+        let b = desce(r, x1, z1)
+        let n = std.f32.max(4.0, std.f32.ceil(l / 0.3))
+        let k: f32 = 1.0
+        while k < n {
+            if modulo(desce(r, mistura(x0, x1, k / n), mistura(z0, z1, k / n)) - mistura(a, b, k / n)) > 0.004 { return true }
+            k += 1.0
+        }
+    }
+    false
+}
+
+priv fn no_meio(mut f: Malha, i: u32, j: u32, m: Mundo) -> u32 {
+    let a = i.to_u64() * PASSO
+    let b = j.to_u64() * PASSO
+    let x = (f.x(i) + f.x(j)) / 2.0
+    let z = (f.z(i) + f.z(j)) / 2.0
+    let sobe = (f.y(i) - m.altura(f.x(i), f.z(i)) + f.y(j) - m.altura(f.x(j), f.z(j))) / 2.0
+    let k = f.conta()
+    f.v.push(x.to_bits())
+    f.v.push((m.altura(x, z) + sobe).to_bits())
+    f.v.push(z.to_bits())
+    f.v.push(f.v[a + 3])
+    f.v.push(f.v[a + 4])
+    let ua = f.v[a + 5]
+    let ub = f.v[b + 5]
+    let u = (ua.to_u16().to_i16().to_i32() + ub.to_u16().to_i16().to_i32()) / 2
+    let v = ((ua >> 16).to_u16().to_i16().to_i32() + (ub >> 16).to_u16().to_i16().to_i32()) / 2
+    f.v.push((u.to_u32() & 0xFFFF) | (v.to_u32() & 0xFFFF) << 16)
+    f.v.push(f.v[a + 6])
+    k
+}
+
+priv fn parte(mut f: Malha, a: u32, b: u32, c: u32, d: u32, m: Mundo, rs: [f32]) {
+    if d == 0 {
+        f.tri(a, b, c)
+        return
+    }
+    let x = foge(f, a, b, m, rs)
+    let y = foge(f, b, c, m, rs)
+    let z = foge(f, c, a, m, rs)
+    if !x && !y && !z {
+        f.tri(a, b, c)
+        return
+    }
+    if x && y && z {
+        let p = no_meio(mut f, a, b, m)
+        let q = no_meio(mut f, b, c, m)
+        let r = no_meio(mut f, c, a, m)
+        parte(mut f, a, p, r, d - 1, m, rs)
+        parte(mut f, p, b, q, d - 1, m, rs)
+        parte(mut f, r, q, c, d - 1, m, rs)
+        parte(mut f, p, q, r, d - 1, m, rs)
+    } else if y && z {
+        let q = no_meio(mut f, b, c, m)
+        let r = no_meio(mut f, c, a, m)
+        parte(mut f, a, b, q, d - 1, m, rs)
+        parte(mut f, a, q, r, d - 1, m, rs)
+        parte(mut f, r, q, c, d - 1, m, rs)
+    } else if x && z {
+        let p = no_meio(mut f, a, b, m)
+        let r = no_meio(mut f, c, a, m)
+        parte(mut f, a, p, r, d - 1, m, rs)
+        parte(mut f, p, b, c, d - 1, m, rs)
+        parte(mut f, p, c, r, d - 1, m, rs)
+    } else if x && y {
+        let p = no_meio(mut f, a, b, m)
+        let q = no_meio(mut f, b, c, m)
+        parte(mut f, p, b, q, d - 1, m, rs)
+        parte(mut f, a, p, q, d - 1, m, rs)
+        parte(mut f, a, q, c, d - 1, m, rs)
+    } else if x {
+        let p = no_meio(mut f, a, b, m)
+        parte(mut f, a, p, c, d - 1, m, rs)
+        parte(mut f, p, b, c, d - 1, m, rs)
+    } else if y {
+        let p = no_meio(mut f, b, c, m)
+        parte(mut f, a, b, p, d - 1, m, rs)
+        parte(mut f, a, p, c, d - 1, m, rs)
+    } else {
+        let p = no_meio(mut f, c, a, m)
+        parte(mut f, a, b, p, d - 1, m, rs)
+        parte(mut f, p, b, c, d - 1, m, rs)
+    }
+}

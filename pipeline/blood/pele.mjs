@@ -2,6 +2,7 @@
 //   node pipeline/blood/pele.mjs        grava game/blood/pele.bin, campo.webp e quintal.webp, e blood/jogo/pele.blood
 // Abre o jogo num navegador (Playwright), pega as malhas prontas de cada material de chão e os trechos de GLSL que os pintam. Os trechos entram em pele.blood
 // quase como estão: PRELUDIO dá a eles os nomes que esperam. Mudou o chão do jogo, é só rodar de novo.
+import { acha } from '../gerador/acha.mjs';
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module'; import { execFileSync } from 'node:child_process'; import { aperta } from '../aperta.mjs'; import { grava } from './pele_glsl.mjs'; import { apertaPiso, enxugaPiso } from './piso_aperta.mjs';
 const RAIZ = path.resolve(new URL('../../game', import.meta.url).pathname), SAI = path.join(RAIZ, 'blood');
 const MIME = { html: 'text/html', js: 'text/javascript', json: 'application/json', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', css: 'text/css', wasm: 'application/wasm' };
@@ -28,7 +29,7 @@ const NOMES = Object.keys(MATERIAIS), G = {
   'pista.js': [['export const lista = CEL;', "export const lista = CEL; export function finoTudo() { fino = 3; if (obra) { tudoJa(obra); obra = null; } const L = { p_asf: [], p_laj: [], p_ter: [] }; for (const C of CEL.values()) { if (C.m) tira(C); tudoJa(monta(C)); C.m.forEach((m, i) => L['p_' + C.l[i].k].push(m)); } return L; }"]],
   'core.js': [["const key = 'k' + (o.key || ++kid);", "const key = 'k' + (o.key || ++kid); (window.MATS_ ||= new Map()).set(o.key || kid, { o, m });"], ["t.source.data = { width: i.width, height: i.height, depth: i.depth }; t.mipmaps = []; if (n) return;", 'return;']],
 };
-const S = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(RAIZ, u); if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+const S = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = acha(u); if (!f) { r.writeHead(404); return r.end(); }
   let b = fs.readFileSync(f); const g = u.startsWith('/js/') && G[u.slice(4)]; if (g) { let t = b.toString(); for (const [a, c] of g) { if (!t.includes(a)) throw Error(`${u}: não achei "${a.slice(0, 60)}"`); t = t.replace(a, () => c); } b = t; } r.writeHead(200, { 'content-type': MIME[f.split('.').pop()] || 'application/octet-stream' }); r.end(b); }).listen(0, '127.0.0.1');
 await new Promise(r => S.on('listening', r)); const pw = createRequire('/usr/lib/node_modules/')('playwright'), nav = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), pg = await nav.newPage({ viewport: { width: 320, height: 180 } });
 pg.on('pageerror', e => console.log('ERRO', String(e.stack || e).slice(0, 600))); await pg.goto(`http://127.0.0.1:${S.address().port}/?test`); await pg.waitForFunction('window.READY', null, { timeout: 200000 });

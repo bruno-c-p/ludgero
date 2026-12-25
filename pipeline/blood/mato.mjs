@@ -1,11 +1,12 @@
 // Árvores, cercas vivas, arbustos, vasos e tufos do jogo em JavaScript, para a versão em Blood:
 //   node pipeline/blood/mato.mjs        grava game/blood/mato.bin e game/blood/mato0.webp a mato3.webp
-// Abre o jogo num navegador (Playwright) e tira de game/js/veg.js o que ele já montou: onde está cada planta, a malha dos tipos feitos em código,
+// Abre o jogo num navegador (Playwright) e tira de pipeline/gerador/js/veg.js o que ele já montou: onde está cada planta, a malha dos tipos feitos em código,
 // a foto das folhas (mato0 cor, mato1 relevo) e o retrato de cada árvore por oito lados (mato2 cor, mato3 relevo).
+import { acha } from '../gerador/acha.mjs';
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module'; import { aperta } from '../aperta.mjs';
 const RAIZ = path.resolve(new URL('../../game', import.meta.url).pathname), SAI = path.join(RAIZ, 'blood');
 const MIME = { html: 'text/html', js: 'text/javascript', json: 'application/json', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', css: 'text/css', wasm: 'application/wasm' };
-const S = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(RAIZ, u); if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+const S = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = acha(u); if (!f) { r.writeHead(404); return r.end(); }
   let b = fs.readFileSync(f); if (u === '/js/veg.js') { const t = b.toString(), a = 'const at = this.at = atlas(q);', c = 'comprimeAlvo(fim);'; if (!t.includes(a) || !t.includes(c)) throw Error('veg.js mudou'); const s = 'rot ?? hash2(x * 10, z * 10) * 6.28])'; if (!t.includes(s)) throw Error('veg.js mudou'); // as fotos saem antes de ir para a placa ou de serem comprimidas nela
     b = t.replace(s, s.replace('6.28]', '6.28, , solid && T.raio ? 1 : 0]')).replace(a, a + ' window.ATLAS = [at.cor, at.nor].map(x => new Uint8Array(x.mipmaps[0].data)); window.ATLASN = at.cor.image.width;').replace(c, '(window.RETRATOS ||= []).push((() => { const p = new Uint8Array(fim.width * fim.height * 4); R.readRenderTargetPixels(fim, 0, 0, fim.width, fim.height, p); return [p, fim.width, fim.height]; })()); ' + c); }
   r.writeHead(200, { 'content-type': MIME[f.split('.').pop()] || 'application/octet-stream' }); r.end(b); }).listen(0, '127.0.0.1');

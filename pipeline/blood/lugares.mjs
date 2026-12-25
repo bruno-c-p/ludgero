@@ -1,5 +1,5 @@
 // Lugares que o jogo em JavaScript calcula ao abrir e a versão em Blood recebe prontos.
-// 1. Abra o jogo com ?test e guarde num arquivo o que TIRA devolve no console. 2. node pipeline/blood/lugares.mjs arquivo.json
+// 1. Rode node pipeline/gerador/serve.mjs, abra com ?test e guarde num arquivo o que TIRA devolve no console. 2. node pipeline/blood/lugares.mjs arquivo.json
 import fs from 'fs';
 export const TIRA = async () => {
   const T = window.T, W = T.WW.W, L = await import('/js/lombadas.js'), life = T.life, o = {};

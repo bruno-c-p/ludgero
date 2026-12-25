@@ -213,10 +213,10 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         placa.Gl.tex_param(placa.T2, placa.WRAP_T, placa.BORDA)
         p.a_irr[k] = alvo_de(p.irr[k])
     }
-    // sombra: três camadas de profundidade
+    // sombra: três camadas de profundidade. Com 2 bytes o degrau é de 2 cm na faixa mais larga, e quem procura a sombra se afasta 4 cm na primeira e 53 na última
     p.t_sombra = placa.Gl.textura()
     placa.Gl.liga_tex(0, placa.T2A, p.t_sombra)
-    placa.Gl.guarda_3d(placa.T2A, 1, placa.Z24, p.lado_sombra(), p.lado_sombra(), 3)
+    placa.Gl.guarda_3d(placa.T2A, 1, placa.Z16, p.lado_sombra(), p.lado_sombra(), 3)
     placa.Gl.tex_param(placa.T2A, placa.MIN, placa.LINEAR)
     placa.Gl.tex_param(placa.T2A, placa.MAG, placa.LINEAR)
     placa.Gl.tex_param(placa.T2A, placa.WRAP_S, placa.BORDA)
@@ -230,7 +230,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     }
     p.t_guarda = placa.Gl.textura()
     placa.Gl.liga_tex(0, placa.T2A, p.t_guarda)
-    placa.Gl.guarda_3d(placa.T2A, 1, placa.Z24, p.lado_sombra(), p.lado_sombra(), 2)
+    placa.Gl.guarda_3d(placa.T2A, 1, placa.Z16, p.lado_sombra(), p.lado_sombra(), 2)
     placa.Gl.tex_param(placa.T2A, placa.MIN, placa.NEAREST)
     placa.Gl.tex_param(placa.T2A, placa.MAG, placa.NEAREST)
     for k in 0..2u64 {
@@ -515,6 +515,7 @@ pub fn Pintor.prepara(mut p: Pintor) needs { placa.Gl } {
         placa.Gl.liga_tex(1, placa.T2, p.t_ceu[k * 2 + 1])
         placa.Gl.u4f(p.junta.uj, FOTO[k][2], FOTO[k][3], 0.0, 0.0)
         placa.Gl.pontos(placa.TRI, 3)
+        placa.Gl.aperta_ceu(p.ceus[k], 2048, 512)
         placa.Gl.apaga_alvo(a)
         placa.Gl.apaga_tex(p.t_ceu[k * 2])
         placa.Gl.apaga_tex(p.t_ceu[k * 2 + 1])

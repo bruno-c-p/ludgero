@@ -13,4 +13,5 @@ t = t.replace(/<style>[\s\S]*?<\/style>/, s => s.replace(/(\d)v([hw])\b/g, '$1cq
 troca('<link rel="manifest" href="../manifest.webmanifest">', '<link rel="manifest" href="manifest.webmanifest"><script src="tela.js"></script>');
 troca('<div id="game"></div>', '<div id="game"><canvas id="tela"></canvas></div>'); troca('</head>', '<link rel="stylesheet" href="../drone.css"><link rel="stylesheet" href="dedo.css"></head>');
 troca('<div class="pe"><span class="so-tecla"><kbd>↑', '<div class="pe"><span class="so-barra">Tela cheia: Compartilhar, Adicionar à Tela de Início</span><span class="so-tecla"><kbd>↑');
+troca('<label class="row"><span class="titulo">Sensibilidade', '<label class="row"><span class="titulo">Escala de resolução <b id="escn"></b></span><input id="esc" type="range" min="30" max="100" step="1"></label><label class="row"><span class="titulo">Sensibilidade');
 fs.writeFileSync(new URL('blood/index.html', R), t);

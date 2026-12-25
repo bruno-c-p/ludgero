@@ -23,10 +23,11 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
   let convite = codigo(new URLSearchParams(location.search).get('sala') || '');
   const pinga = () => { if (ws?.readyState === 1) { foi = performance.now(); ws.send('.'); } };
   const limpa = () => { on = false; for (const i of [...gente.keys()]) tiraNome(i); };
+  const chave = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2, 8); // para a sala saber que quem voltou é o mesmo que caiu
   function liga() {
     return new Promise((ok, erro) => {
       const w = ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/sala/${sala}`), lim = setTimeout(() => w.close(), 12e3); let motivo = '';
-      w.onopen = () => { const l = lugar(); w.send(JSON.stringify({ t: 'oi', v: PROTO, n: nome, a: av, h: l.hora, c: l.chuva, p: novo ? undefined : [l.x, l.z] })); };
+      w.onopen = () => { const l = lugar(); w.send(JSON.stringify({ t: 'oi', v: PROTO, k: chave, n: nome, a: av, h: l.hora, c: l.chuva, p: novo ? undefined : [l.x, l.z] })); };
       w.onmessage = e => {
         if (w !== ws) return; if (e.data === '.') { const d = Math.min(260, performance.now() - foi); lat = mediu ? Math.min(d, lat * 1.15 + 3) : d; mediu = true; linha(lat); return; }
         const m = JSON.parse(e.data); if (m.t === 'nao') { motivo = m.por; return; }

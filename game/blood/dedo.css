@@ -12,7 +12,10 @@ html.toque .so-tecla,html.toque #tip,html.toque .dica{display:none!important}htm
 /* celular em pé: a página inteira gira (tela.js), e os cantos da câmera e da barra de baixo giram junto */
 :root{--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px)}
 html.deitado{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);--sr:env(safe-area-inset-bottom,0px);--sb:env(safe-area-inset-left,0px)}
-html.deitado body{position:fixed;left:0;top:0;width:var(--larga);height:var(--alta);transform-origin:0 0;transform:translateX(var(--alta)) rotate(90deg);container-type:size}
+html.deitado,html.app{width:var(--janela-l);height:var(--janela-a)}
+html.deitado body,html.app body{position:absolute;left:0;top:0;width:var(--larga);height:var(--alta);transform-origin:0 0;transform:translate(0);container-type:size}
+html.deitado body{transform:translateX(var(--alta)) rotate(90deg)}
+#ver{pointer-events:auto;padding:1em 0 1em 2em;margin:-1em 0}#numeros{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:70;width:max-content;max-width:92%;padding:8px 12px;border-radius:6px;background:#000c;font:600 13px/1.4 Arial,sans-serif}
 html.toque #hud{left:var(--sl);right:var(--sr);top:var(--st)}html.toque #menu{--px:max(max(18px,6cqw),calc(var(--sl) + 12px))}
 .so-barra{display:none}.com-barra .so-barra{display:inline}
 /* no meio de baixo ficam o velocímetro e os botões: o nome da rua vai para baixo do mapinha */

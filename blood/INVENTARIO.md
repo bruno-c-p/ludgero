@@ -52,7 +52,7 @@ Só vale o computador; o que é de celular ficou de fora.
 |---|---|---|
 | Andar, correr, pular, cair, levantar | `player.js`, `passo.js`, `ginga.js`, `queda.js` | Igual, também em pedestres, amigos e policiais a menos de 22 m. A mira do policial não foi vista em foto |
 | Movimento vivo por cima da captura | `ginga.js` | Igual |
-| Nadar, com respingo e pose própria | `player.js`, `golpe.js` | Igual |
+| Nadar, com respingo e pose própria | `player.js`, `golpe.js` | Mesmas contas no respingo. No Mac ele parece bolinha e no jogo risco de água, e aqui os dois saem iguais: causa não achada |
 | Câmera a pé perto, longe e nos olhos | `main.js` | Igual |
 | Câmera no carro perto, longe, capô e dentro | `main.js` | Igual; capô conferido no Gol e no Fusca |
 | Câmera de fora: segue com atraso curto, sobe por cima do que tapa a vista, treme na batida e abre com a velocidade | `main.js`, `corpo.js` | Mesma conta. O que tapa a vista são as caixas das paredes, e no jogo são as malhas |
@@ -105,7 +105,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Móveis de rua e da praça | `mobiliario.js`, `praca_obj.js` | Igual: mesmo material, desgaste e ferrugem, e a peça detalhada até 38 m (55 nos postes) |
 | Prédios, casas, lojas por dentro, letreiros | `quadras.js`, `centro.js`, `vitrine.js` | Igual de dia e à noite nos pontos comparados |
 | Até onde se veem letreiros, detalhes de fachada e quadras | `quadras.js`, `fatia.js` | Igual: mesmas distâncias; antes as peças pequenas sumiam cedo demais |
-| Reflexo do céu nos materiais | three.js | Mesma conta e mesma tabela. As venezianas claras do Arauto Jeans ainda saem uns 7% mais escuras, causa não achada |
+| Reflexo do céu nos materiais | three.js | Mesma conta e mesma tabela. No Gol metálico, a parte de baixo da porta ainda sai mais escura que no jogo, causa não achada |
 | Clarão das vitrines na calçada à noite | `noite.js` | Igual |
 | Muros e quintais | `quintais.js` | Igual em três ruas de bairro comparadas por foto |
 | Igreja por dentro e por fora | `matriz.js` | Igual |

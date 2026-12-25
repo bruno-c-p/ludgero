@@ -708,6 +708,14 @@ pub fn Gente.posa_montado(mut g: Gente, av: u64, s: f32, k: Montado, m: [f32; 16
             g.empunha(rq, rp, i, k.nos[i], k.dedao[i], .Aro)
             continue
         }
+        if k.punho[i] {
+            let (f, t) = (k.nos[i], k.dedao[i])
+            let b: [f32; 3] = [f[1] * t[2] - f[2] * t[1], f[2] * t[0] - f[0] * t[2], f[0] * t[1] - f[1] * t[0]]
+            for n in 0..3u64 { x[n] -= f[n] * 0.073 + b[n] * lado * 0.030 }
+            g.alcanca(8 + i * 4, x, [lado * 0.75, -1.0, -0.25], true)
+            g.empunha(rq, rp, i, f, t, .Punho)
+            continue
+        }
         let l = 0.075f32 / std.f32.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + 1.0e-9)
         g.alcanca(8 + i * 4, [x[0] + v[0] * l, x[1] + v[1] * l + 0.012, x[2] + v[2] * l], [lado * 0.55, -1.0, -0.25], true)
     }
@@ -730,13 +738,15 @@ pub fn Gente.posa_montado(mut g: Gente, av: u64, s: f32, k: Montado, m: [f32; 16
 
 /// Jeito de segurar com a mão inteira: o volante, o celular deitado para a foto e o celular em pé nos dedos.
 @derive(Copy, Eq)
-pub enum Garra { Solta, Aro, Foto, Fone }
+pub enum Garra { Solta, Aro, Punho, Foto, Fone }
 
 /// Para onde vai cada parte do dedo `u` (0 é o polegar), em três direções: a dos nós dos dedos, a da palma e a do polegar.
 priv fn Garra.dedo(q: Garra, u: u64) -> ([f32; 3], [f32; 3]) {
     let k = u.to_f32()
     let l = 0.05 * (2.5f32 - k)
     match q {
+        // os dedos descem pela frente da manopla e voltam por baixo; o polegar passa por baixo, pelo lado de dentro
+        .Punho => if u == 0 { ([0.10, 0.62, 0.72], [0.42, 0.60, 0.60]) } else { ([0.42f32 + k * 0.02, 1.0, l], [-1.0, 0.10, l]) }
         .Foto => if u == 0 { ([0.45, 0.50, 0.55], [0.12, 1.0, 0.10]) } else { ([0.45, 1.0, l], [-0.35, 1.0, l]) }
         .Fone => if u == 0 { ([0.55, 0.85, 0.20], [0.70, 0.30, -0.75]) } else { ([1.0, -0.02, l - 0.25], [0.85, -0.12, l - 0.50]) }
         _ => if u == 0 { ([0.46, 0.55, 0.70], [0.34, 0.26, 1.0]) } else if u < 4 { ([0.34f32 + k * 0.02, 1.0, l], [-1.0, if u < 3 { -0.12f32 } else { -0.06f32 }, l]) } else { ([0.80, 1.0, l], [-0.45, 0.8, l]) }

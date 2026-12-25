@@ -19,6 +19,9 @@ pub extern service Gl {
     fn liga_buffer(alvo: u32, b: u32) = "gl_liga_buffer";
     fn dados(alvo: u32, d: [u32], uso: u32) = "gl_dados";
     fn dados_f(alvo: u32, d: [f32], uso: u32) = "gl_dados_f";
+    /// Buffer sem conteúdo, de `bytes`; `dados_em` escreve a partir de `off` bytes.
+    fn reserva(alvo: u32, bytes: i32, uso: u32) = "gl_reserva";
+    fn dados_em(alvo: u32, off: i32, d: [u32]) = "gl_dados_em";
     fn apaga_buffer(b: u32) = "gl_apaga_buffer";
     fn vao() -> u32 = "gl_vao";
     fn liga_vao(v: u32) = "gl_liga_vao";
@@ -60,6 +63,8 @@ pub extern service Gl {
     fn janela(x: i32, y: i32, w: i32, h: i32) = "gl_janela";
     fn limpa(bits: u32) = "gl_limpa";
     fn elementos(n: i32, off: i32, copias: i32) = "gl_elementos";
+    /// Vários trechos do VAO aberto num desenho só: byte onde cada um começa e quantos índices tem.
+    fn varios(l: [i32]) = "gl_varios";
     fn ponto_do_alvo() -> u32 = "gl_ponto_do_alvo";
     fn pontos(modo: u32, n: i32) = "gl_pontos";
 }

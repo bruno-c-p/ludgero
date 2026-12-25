@@ -2,11 +2,11 @@
 /// JavaScript monta. Vêm de pele.bin em quadrados de 128 m; o arquivo fica compactado na memória e só abre o que está perto.
 namespace jogo
 
-struct Placa_ { k: u64, caixa: Caixa, at: u64, t: u64, nv: u64, ni: u64, vao: u32, vbo: u32, ibo: u32 }
+struct Placa_ { k: u64, caixa: Caixa, at: u64, t: u64, nv: u64, ni: u64, vaga: Vaga }
 
 pub struct Piso {
     d: Vec<u8>, base: u64
-    placas: Vec<Placa_>, prontas: Vec<Vec<u64>>, progs: Vec<Prog>, ate: Vec<f32>
+    placas: Vec<Placa_>, prontas: Vec<Vec<u64>>, folhas: Vec<Folhas>, progs: Vec<Prog>, ate: Vec<f32>
     pub postes: Vec<f32>
     /// Em pedaços de quantos bytes é lido cada um dos sete u32 do ponto, material a material.
     larg: Vec<u64>
@@ -15,7 +15,7 @@ pub struct Piso {
     pub campo: u32, pub quintal: u32, pub normal: u32
 }
 
-pub fn Piso.novo() -> Piso { Piso { d: [], base: 0, placas: [], prontas: [], progs: [], ate: [], postes: [], larg: [], dono: 0, trinca: 0, praca: 0, letra: 0, lombada: 0, campo: 0, quintal: 0, normal: 0 } }
+pub fn Piso.novo() -> Piso { Piso { d: [], base: 0, placas: [], prontas: [], folhas: [], progs: [], ate: [], postes: [], larg: [], dono: 0, trinca: 0, praca: 0, letra: 0, lombada: 0, campo: 0, quintal: 0, normal: 0 } }
 
 /// Compila os programas e pede os dois mapas grandes.
 pub fn Piso.liga(mut p: Piso) needs { placa.Gl, placa.Pagina } {
@@ -24,6 +24,7 @@ pub fn Piso.liga(mut p: Piso) needs { placa.Gl, placa.Pagina } {
         p.progs.push(de_dia(T_PISO + k))
         p.ate.push(c.ate)
         p.prontas.push([])
+        p.folhas.push(Folhas.nova(k))
     }
     p.campo = placa.Gl.textura()
     p.quintal = placa.Gl.textura()
@@ -68,7 +69,7 @@ pub fn Piso.le(mut p: Piso, mut m: Mundo, move d: Vec<u8>) -> u32 needs { placa.
         let v = j.nums(j.em(q, "c"))
         p.placas.push(Placa_ {
             k: j.num(j.em(q, "k")).to_u64(), caixa: Caixa { x0: v[0], x1: v[1], y0: v[2], y1: v[3], z0: v[4], z1: v[5] }
-            at: p.base + j.num(j.em(q, "at")).to_u64(), t: j.num(j.em(q, "t")).to_u64(), nv: j.num(j.em(q, "nv")).to_u64(), ni: j.num(j.em(q, "ni")).to_u64(), vao: 0, vbo: 0, ibo: 0
+            at: p.base + j.num(j.em(q, "at")).to_u64(), t: j.num(j.em(q, "t")).to_u64(), nv: j.num(j.em(q, "nv")).to_u64(), ni: j.num(j.em(q, "ni")).to_u64(), vaga: Vaga {}
         })
     }
     p.postes = j.nums(j.em(0, "postes"))
@@ -152,6 +153,13 @@ priv fn pontos_do_piso(b: [u8], f: [u32], nv: u64, larg: [u64]) -> Vec<u32> {
     v
 }
 
+/// Liga os campos do material `k` no VAO aberto.
+pub fn atributos_do_chao(k: u64) needs { placa.Gl } {
+    placa.Gl.atributo(0, 3, placa.FLOAT, 0, 28, 0, 0)
+    placa.Gl.atributo(1, 3, placa.BYTE, 1, 28, 12, 0)
+    for (onde, n, tipo, norma, off) in couro(k).campos { if n > 0 { placa.Gl.atributo(onde, n, tipo, norma, 28, off, 0) } }
+}
+
 priv fn Piso.monta(mut p: Piso, i: u64) needs { placa.Gl } {
     let q = p.placas[i]
     let b = try { abre(p.d[q.at..q.at + q.t])? } catch { _ => [] }
@@ -161,21 +169,7 @@ priv fn Piso.monta(mut p: Piso, i: u64) needs { placa.Gl } {
     for k in 0..q.nv {
         for c in 0..3u64 { v[k * 7 + c] = (v[k * 7 + c].to_i32().to_f32() / 1024.0).to_bits() }
     }
-    let vao = placa.Gl.vao()
-    placa.Gl.liga_vao(vao)
-    let vbo = placa.Gl.buffer()
-    placa.Gl.liga_buffer(placa.VBO, vbo)
-    placa.Gl.dados(placa.VBO, v, placa.FIXO)
-    placa.Gl.atributo(0, 3, placa.FLOAT, 0, 28, 0, 0)
-    placa.Gl.atributo(1, 3, placa.BYTE, 1, 28, 12, 0)
-    for (onde, n, tipo, norma, off) in couro(q.k).campos { if n > 0 { placa.Gl.atributo(onde, n, tipo, norma, 28, off, 0) } }
-    let ibo = placa.Gl.buffer()
-    placa.Gl.liga_buffer(placa.IBO, ibo)
-    placa.Gl.dados(placa.IBO, f, placa.FIXO)
-    placa.Gl.liga_vao(0)
-    p.placas[i].vao = vao
-    p.placas[i].vbo = vbo
-    p.placas[i].ibo = ibo
+    p.placas[i].vaga = p.folhas[q.k].poe(v, f)
     p.prontas[q.k].push(i)
 }
 
@@ -186,7 +180,7 @@ pub fn Piso.traz(mut p: Piso, x: f32, z: f32, n: u64) -> bool needs { placa.Gl }
         let qual = NAO
         for i in 0..p.placas.len() {
             let d = p.placas[i].caixa.longe(x, z) / (p.ate[p.placas[i].k] + 40.0)
-            if p.placas[i].vao == 0 && d < melhor {
+            if p.placas[i].vaga.ni == 0 && d < melhor {
                 melhor = d
                 qual = i
             }
@@ -207,10 +201,8 @@ pub fn Piso.solta(mut p: Piso, x: f32, z: f32) needs { placa.Gl } {
                 ficam.push(i)
                 continue
             }
-            placa.Gl.apaga_vao(q.vao)
-            placa.Gl.apaga_buffer(q.vbo)
-            placa.Gl.apaga_buffer(q.ibo)
-            p.placas[i].vao = 0
+            p.folhas[k].tira(q.vaga)
+            p.placas[i].vaga = Vaga {}
         }
         p.prontas[k] = ficam
     }
@@ -249,9 +241,11 @@ pub fn pisos(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, de: u64, ate: u64) need
         for n in 0..j.piso.prontas[k].len() {
             let i = j.piso.prontas[k][n]
             if j.piso.placas[i].caixa.longe(x, z) > j.piso.ate[k] || !ve_caixa(pl, j.piso.placas[i].caixa) { continue }
-            placa.Gl.liga_vao(j.piso.placas[i].vao)
-            j.tri(j.piso.placas[i].ni.to_u32(), 0, 1)
+            j.piso.folhas[k].quer(j.piso.placas[i].vaga, 0, j.piso.placas[i].ni.to_u32())
         }
+        let (d, t) = j.piso.folhas[k].desenha()
+        j.chamadas += d
+        j.tris += t
         if pintura {
             placa.Gl.desliga(placa.EMPURRA)
             placa.Gl.escreve_z(1)

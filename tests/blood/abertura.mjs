@@ -29,7 +29,7 @@ async function abre(alvo) {
   try {
     await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?teste&mudo`);
     defeito = await p.evaluate(`(async()=>{const dorme=t=>new Promise(r=>setTimeout(r,t)),fim=Date.now()+100000;while(!window.T?.jogo)await dorme(50);const T=window.T;
-      for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};
+      for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}
       try{while(T.n(0)!==1){if(Date.now()>fim)return 'não abriu: fase '+T.n(9)+', fotos '+T.n(10);T.quadro(.03);await dorme(10)}
         // arquivo que não segura a abertura chega com o jogo andando
         while(!await (await fetch('/solto')).text()){for(let i=0;i<10;i++)T.quadro(.03);await dorme(200)}await dorme(500);

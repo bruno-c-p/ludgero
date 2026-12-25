@@ -34,12 +34,13 @@ pub enum Fase { Fora, Pedida, Montando, Pronta }
 @derive(Copy)
 pub struct Peca {
     pub fase: Fase
-    pub vao: u32, pub vbo: u32, pub ibo: u32
+    /// malha com buffers próprios, ou a vaga dela nas folhas da cidade
+    pub vao: u32, pub vbo: u32, pub ibo: u32, pub vaga: Vaga
     pub fatias: Fatias
     pub caixa: Caixa
 }
 
-pub fn Peca.vazia() -> Peca { Peca { fase: .Fora, vao: 0, vbo: 0, ibo: 0, fatias: Fatias.vazias(), caixa: Caixa.vazia() } }
+pub fn Peca.vazia() -> Peca { Peca { fase: .Fora, vao: 0, vbo: 0, ibo: 0, vaga: Vaga {}, fatias: Fatias.vazias(), caixa: Caixa.vazia() } }
 
 pub struct Quadra {
     pub nome: str

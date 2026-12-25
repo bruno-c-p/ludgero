@@ -1,7 +1,7 @@
 /* A imagem cobre a janela; o resto vem do menu.css, do sala.css e do drone.css do jogo. */
 #tela{width:100%;height:100%;touch-action:none;outline:none}
 /* botões para jogar com o dedo */
-.b,#st{display:none}.b [data-q]{display:none}[data-m45=pe] [data-q~=pe],[data-m45=arma] [data-q~=arma],[data-m45=carro] [data-q~=carro],[data-m45=moto] [data-q~=moto],[data-m45=carona] [data-q~=carona],[data-m45=voo] [data-q~=voo]{display:grid}
+.b,#st{display:none}.b [data-q]{display:none}[data-m45=pe] [data-q~=pe],[data-m45=arma] [data-q~=arma],[data-m45=carro] [data-q~=carro],[data-m45=moto] [data-q~=moto],[data-m45=carona] [data-q~=carona],[data-m45=voo] [data-q~=voo],[data-m45=agua] [data-q~=agua]{display:grid}
 /* As medidas são em pontos de um iPhone deitado (393 de altura) e crescem pouco em tela maior. --d é a borda direita livre da câmera e dos cantos.
    Um botão grande onde o polegar descansa (.g) e três em arco em volta dele (.a1 a .a3); Sair e Pausa ficam em cima, longe do dedo, para não sair do carro sem querer. */
 .b,#st{--u:clamp(1px,calc(100cqh/393),1.3px);--d:max(var(--sr),14px);--cal:#f4eee1;--asf:#0d0f11}
@@ -17,7 +17,7 @@
 .b button:is(.on,.ligado){transform:scale(.93);background:var(--cal);border-color:var(--cal);color:var(--asf)}.b .fogo.on{background:#ef4a36;border-color:#ef4a36;color:#fff}
 /* Entrar: a luz verde do semáforo; com gente dentro fica vermelha e vira Roubar. Só existe com veículo ao alcance */
 .b #entra{display:none;width:auto;height:calc(46*var(--u));right:calc(var(--d) + 200*var(--u));bottom:calc(32*var(--u));padding:0 calc(20*var(--u)) 0 calc(16*var(--u));border-radius:calc(23*var(--u));border-color:#35c46f;background:rgba(13,15,17,.78);white-space:nowrap}
-:is([data-m45=pe],[data-m45=arma]) .b #entra.tem{display:flex;align-items:center;gap:calc(9*var(--u))}
+:is([data-m45=pe],[data-m45=arma],[data-m45=agua]) .b #entra.tem{display:flex;align-items:center;gap:calc(9*var(--u))}
 #entra i{width:calc(10*var(--u));height:calc(10*var(--u));border-radius:50%;background:#35c46f;box-shadow:0 0 10px #35c46f}#entra b{font:900 calc(15*var(--u))/1 Archivo,Arial,sans-serif;font-stretch:125%;text-transform:uppercase}#entra small{font:500 calc(11*var(--u))/1 Archivo,Arial,sans-serif;opacity:.7}#entra small:empty{display:none}
 #entra.rouba{border-color:#ef4a36}#entra.rouba i{background:#ef4a36;box-shadow:0 0 10px #ef4a36}.b #entra.on{transform:scale(.96)}
 /* direcional: descansa no canto e pula para onde o dedo encostar */

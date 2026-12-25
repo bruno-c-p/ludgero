@@ -165,6 +165,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     separa_vacas(mut j, pl, x, z)
     separa_soltos(mut j)
     sombras(mut j, c, x, y, z, f)
+    j.esconde(pl, [x, y, z], [r[0] / ta, r[1] / ta, r[2] / ta], [u[0] / tg, u[1] / tg, u[2] / tg], f)
     // cena
     placa.Gl.liga_alvo(placa.ALVO, if junta { j.junta[0].a_cena } else { j.p.a_ms })
     placa.Gl.janela(0, 0, w, h)
@@ -227,6 +228,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     j.manda(j.p.cidade)
     detalhe(mut j, pl, x, z, NAO)
     carros(mut j, pl, x, z, aceso, true, .Todos)
+    j.oculto.vale = false
     j.pinta_claroes(2.0 * tg / h.to_f32())
     j.pinta_efeitos(tg, h.to_f32())
     placa.Gl.desliga(placa.MISTURA)
@@ -645,6 +647,9 @@ priv fn Jogo.sombreia(mut j: Jogo, p: Peca, k: u64) {
 /// De longe só os triângulos que ainda aparecem.
 priv fn faixa_de(d: f32) -> u64 { if d < 95.0 { 4 } else if d < 210.0 { 3 } else if d < 420.0 { 2 } else if d < 900.0 { 1 } else { 0 } }
 
+/// Quantos índices escondidos valem um desenho a mais.
+const EMENDA: u32 = 600
+
 /// Marca os trechos das quadras que usam o programa `g`, para `detalhe` desenhar junto com os dela; o que ainda não tem malha sai no comum.
 priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) {
     if g == COMUM { j.folhas.quer(j.longe.vaga, j.longe.fatias.ini[COMUM], j.longe.fatias.quantos(COMUM, 0)) }
@@ -653,8 +658,28 @@ priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) {
         let pc = if q.perto.fase == .Pronta { q.perto } else { q.longe }
         if pc.fase == .Pronta {
             if pc.vaga.ni == 0 || !ve_caixa(pl, pc.caixa) { continue }
-            let n = pc.fatias.quantos(g, faixa_de(pc.caixa.longe(x, z)))
-            j.folhas.quer(pc.vaga, pc.fatias.ini[g], n)
+            if !j.oculto.ve(pc.caixa) { continue }
+            let n = faixa_de(pc.caixa.longe(x, z))
+            if !j.oculto.vale {
+                j.folhas.quer(pc.vaga, pc.fatias.ini[g], pc.fatias.quantos(g, n))
+                continue
+            }
+            // obra por obra: a que não aparece fica de fora, e buraco pequeno entre duas que aparecem não parte o desenho
+            let l = if q.perto.fase == .Pronta { q.partes.l } else { q.partes_longe.l }
+            j.oculto.vista.clear()
+            for o in l { j.oculto.vista.push(ve_caixa(pl, o.caixa) && j.oculto.ve(o.caixa)) }
+            let (a, b) = (0u32, 0u32)
+            for f in 0..n + 1 {
+                for k in 0..l.len() {
+                    if !j.oculto.vista[k] || l[k].fim[g][f] == l[k].ini[g][f] { continue }
+                    if b > a && l[k].ini[g][f] - b > EMENDA {
+                        j.folhas.quer(pc.vaga, a, b - a)
+                        a = l[k].ini[g][f]
+                    } else if b == a { a = l[k].ini[g][f] }
+                    b = l[k].fim[g][f]
+                }
+            }
+            j.folhas.quer(pc.vaga, a, b - a)
         }
     }
     if g != COMUM { return }
@@ -792,7 +817,7 @@ priv fn detalhe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) needs { plac
         let b = j.det.blocos[i]
         if b.peca.vaga.ni == 0 || b.vaza() != (g == NAO) { continue }
         let d = b.peca.caixa.longe(x, z)
-        if !b.aparece(d) || !ve_caixa(pl, b.peca.caixa) { continue }
+        if !b.aparece(d) || !ve_caixa(pl, b.peca.caixa) || !j.oculto.ve(b.peca.caixa) { continue }
         let q = if g == NAO { RESTO } else { g }
         let n = b.peca.fatias.quantos(q, if b.tipo >= PINTADO && b.tipo < MURO { 4u64 } else { faixa_de(d) })
         j.folhas.quer(b.peca.vaga, b.peca.fatias.ini[q], n)

@@ -49,6 +49,9 @@ pub struct Quadra {
     pub obras: Vec<Obra>
     pub perto: Peca
     pub longe: Peca
+    /// paredes que podem esconder o que está atrás, com o número da obra; e, da malha de perto e da de longe, as obras e as paredes conferidas
+    pub volumes: Vec<(u64, Solido)>
+    pub partes: Partes, pub partes_longe: Partes
     /// pedaço da malha de caixas que vale por ela quando está muito longe
     pub fundo_ini: u32, pub fundo_fim: u32
     pub caixa: Caixa
@@ -141,14 +144,16 @@ pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, m: Mundo, j: Json) {
         let ini = c.fundo.i.len().to_u32()
         let quadra = Quadra {
             nome: j.str(j.em(q, "nome")), x: j.f(j.item(centro, 0)), z: j.f(j.item(centro, 1)), r: j.f(j.em(q, "r")),
-            bairro: j.num(j.em(q, "bairro")) != 0.0, obras: [], perto: Peca.vazia(), longe: Peca.vazia(),
+            bairro: j.num(j.em(q, "bairro")) != 0.0, obras: [], perto: Peca.vazia(), longe: Peca.vazia(), volumes: [], partes: Partes.vazias(), partes_longe: Partes.vazias(),
             fundo_ini: ini, fundo_fim: ini, caixa: Caixa.vazia(),
         }
         let io: u32 = 0
         for o in j.itens(j.em(q, "obras")) {
             let ob = assenta(m, j, o)
             quadra.obras.push(ob)
+            let ja = c.paredes.l.len()
             solidos(mut c.paredes, m, j, o, ob)
+            for k in ja..c.paredes.l.len() { if !ob.cola && c.paredes.l[k].tapa_vista() { quadra.volumes.push((io.to_u64(), c.paredes.l[k])) } }
             if quadra.bairro { caixas(mut c.fundo, mut tons, j, o, ob, io) }
             io += 1
         }
@@ -266,16 +271,16 @@ priv fn Lugar.face(l: Lugar, mut f: Malha, p: [f32], t: Tinta) {
 }
 
 /// Uma quadra sendo montada, uma obra por vez, para nunca segurar o quadro.
-pub struct Obrando { pub quadra: u64, pub longe: bool, pub dados: Vec<u8>, pub ini: u64, pub j: Json, pub obra: u64, pub malha: Malha }
+pub struct Obrando { pub quadra: u64, pub longe: bool, pub dados: Vec<u8>, pub ini: u64, pub j: Json, pub obra: u64, pub malha: Malha, pub cortes: Vec<u32>, pub tampas: Vec<Solido> }
 
 pub fn Obrando.comeca(quadra: u64, longe: bool, move dados: Vec<u8>) -> Obrando {
     let n = u32le(dados, 0).to_u64()
     let j = Json.le(dados.view_of()[4..4 + n])
-    Obrando { quadra, longe, dados, ini: 4 + n, j, obra: 0, malha: Malha.nova() }
+    Obrando { quadra, longe, dados, ini: 4 + n, j, obra: 0, malha: Malha.nova(), cortes: [], tampas: [] }
 }
 
 /// Monta a próxima obra; falso quando acabou.
-pub fn Obrando.anda(mut b: Obrando, mut tons: Tons, m: Mundo, obras: [Obra], rampas: [f32]) -> bool {
+pub fn Obrando.anda(mut b: Obrando, mut tons: Tons, m: Mundo, obras: [Obra], volumes: [(u64, Solido)], rampas: [f32]) -> bool {
     let lista = b.j.em(0, "obras")
     if b.obra >= b.j.conta(lista) || b.obra >= obras.len() { return false }
     let o = b.j.item(lista, b.obra)
@@ -305,6 +310,12 @@ pub fn Obrando.anda(mut b: Obrando, mut tons: Tons, m: Mundo, obras: [Obra], ram
     if ob.cola { dobra(mut b.malha, de, m, rampas) }
     mede_paredes(mut b.malha, v0, m)
     if !b.longe { peitoris(mut b.malha, mut tons, de, m) }
+    for (k, s) in volumes {
+        if k != b.obra { continue }
+        let t = tampa_de(b.malha, de, s)
+        if t.topo > t.base { b.tampas.push(t) }
+    }
+    b.cortes.push((b.malha.i.len() / 3).to_u32())
     b.obra += 1
     true
 }

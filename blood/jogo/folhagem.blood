@@ -128,7 +128,7 @@ pub const VS_RETRATO: str = r"
 layout(location=0) in vec3 aP;layout(location=6) in vec4 aI;layout(location=7) in vec2 aG;uniform vec4 uJ;out vec3 vP;out vec2 vU;flat out vec3 vR;flat out vec4 vJ;flat out float vL;
 void main(){vec3 dc=uCam-aI.xyz;float ds=length(dc.xz);vec2 cx=dc.xz/max(ds,.01);vec3 rt=vec3(cx.y,0.,-cx.x);float par=float(gl_InstanceID&1),lo=step(950.,ds);vec2 wh=vec2(aI.w,aG.x)*(1.+.25*lo);float incl=clamp((dc.y-wh.y*.5)/length(dc)*1.15-.12,0.,.8);vec3 up=normalize(vec3(-cx.x*incl,1.-incl*.5,-cx.y*incl));
  float vis=ds<uJ.x-12.||ds>uJ.y||par*lo>.5?0.:1.-smoothstep(uJ.y*.88,uJ.y,ds);vec3 p=aI.xyz+(rt*aP.x*.5*wh.x+up*aP.y*wh.y)*vis+vec3(cx.x,0.,cx.y)*incl*wh.y*.45;
- vP=p;vU=vec2(aP.x*.5+.5,aP.y);vR=rt;vJ=vec4(aI.xz,ds,fract(aG.y)*6.28318531);vL=floor(aG.y);espalha(vP);gl_Position=vis>0.?VP()*vec4(p,1.):vec4(0.,0.,-2.,1.);}
+ vP=p;vU=vec2(aP.x*.5+.5,aP.y);vR=rt;vJ=vec4(aI.xz,ds,fract(aG.y)*6.28318531);vL=floor(aG.y);if(vis>0.)espalha(vP);gl_Position=vis>0.?VP()*vec4(p,1.):vec4(0.,0.,-2.,1.);}
 ";
 
 pub const FS_RETRATO: str = r"

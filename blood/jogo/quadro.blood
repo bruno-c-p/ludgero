@@ -190,9 +190,9 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     j.manda(j.p.cidade)
     ruas_de_pe(mut j, pl, x, z)
     detalhe(mut j, pl, x, z, RESTO)
-    soltas(mut j, false, true, true)
+    soltas(mut j, pl, false, true, true)
     carros(mut j, pl, x, z, aceso, false, .Outros)
-    arvores(mut j, false, 0)
+    arvores(mut j, pl, false, 0)
     mato(mut j, false, 0)
     povo(mut j, 3)
     pombos(mut j, false)
@@ -213,7 +213,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     nave(mut j, x, z)
     placa.Gl.liga(placa.COBERTURA)
     j.manda(j.p.retrato)
-    j.bosque.longe(j.p, pl, x, z)
+    j.bosque.longe(j.p, j.oculto, pl, x, z)
     placa.Gl.desliga(placa.COBERTURA)
     // céu só onde nada foi desenhado
     j.manda(j.p.ceu)
@@ -308,13 +308,13 @@ pub fn cena_de_tras(mut j: Jogo, c: Ceu, pl: [f32; 24], x: f32, z: f32, aceso: b
     j.manda(j.p.cidade)
     ruas_de_pe(mut j, pl, x, z)
     detalhe(mut j, pl, x, z, RESTO)
-    soltas(mut j, false, true, true)
+    soltas(mut j, pl, false, true, true)
     carros(mut j, pl, x, z, aceso, false, .Todos)
     // gente e bicho: a pose e o lugar são os do quadro passado
     povo(mut j, 3)
     pombos(mut j, false)
     vacas(mut j, 3)
-    arvores(mut j, false, 0)
+    arvores(mut j, pl, false, 0)
     mato(mut j, false, 0)
     pisos(mut j, pl, x, z, 0, COURO_RIO)
     j.piso.mapas()
@@ -621,7 +621,7 @@ priv fn sombra_parada(mut j: Jogo, k: u64, x: f32, z: f32) needs { placa.Gl } {
     if k > 0 { plantas_na_sombra(mut j, k) }
     if k < 2 {
         j.manda(j.p.sombra_modelo)
-        soltas(mut j, true, true, k == 1 || !j.malhando())
+        soltas(mut j, SEM_PLANOS, true, true, k == 1 || !j.malhando())
     }
 }
 
@@ -629,7 +629,7 @@ priv fn sombra_parada(mut j: Jogo, k: u64, x: f32, z: f32) needs { placa.Gl } {
 priv fn plantas_na_sombra(mut j: Jogo, k: u64) needs { placa.Gl } {
     j.manda(j.p.sombra_modelo)
     placa.Gl.um4(j.p.sombra_modelo.ul, j.sombras[k])
-    arvores(mut j, true, k)
+    arvores(mut j, SEM_PLANOS, true, k)
     j.manda(j.p.sombra_mato)
     placa.Gl.um4(j.p.sombra_mato.ul, j.sombras[k])
     mato(mut j, true, k)
@@ -675,7 +675,7 @@ priv fn sombras(mut j: Jogo, c: Ceu, x: f32, z: f32, refaz: [bool; 3]) needs { p
                 if j.malhando() {
                     j.manda(j.p.sombra_modelo)
                     placa.Gl.um4(j.p.sombra_modelo.ul, m)
-                    soltas(mut j, true, false, true)
+                    soltas(mut j, SEM_PLANOS, true, false, true)
                 }
                 plantas_na_sombra(mut j, 0)
             }
@@ -781,9 +781,22 @@ priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) {
 
 /// Os morros em volta do mapa e o que fica de pé na rua.
 priv fn ruas_de_pe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
-    if j.montes.0 != 0 {
-        placa.Gl.liga_vao(j.montes.0)
-        j.tri(j.montes.1, 0, 1)
+    if j.montes != 0 {
+        placa.Gl.liga_vao(j.montes)
+        // gomos seguidos saem num desenho só
+        let ini: u32 = 0
+        let n: u32 = 0
+        for i in 0..j.gomos.len() {
+            let g = j.gomos[i]
+            if !ve_caixa(pl, g.caixa) || !j.oculto.ve(g.caixa) { continue }
+            if n > 0 && ini + n != g.ini {
+                j.tri(n, ini, 1)
+                n = 0
+            }
+            if n == 0 { ini = g.ini }
+            n += g.n
+        }
+        if n > 0 { j.tri(n, ini, 1) }
     }
     for i in 0..j.ruas3d.len() {
         let q = j.ruas3d[i]
@@ -792,10 +805,52 @@ priv fn ruas_de_pe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl 
     }
 }
 
+/// O mais baixo e o mais alto do terreno em cada quadrado de 128 m.
+pub struct Relevo { l: Vec<(f32, f32)> }
+
+pub fn Relevo.vazio() -> Relevo { Relevo { l: [] } }
+
+pub fn Relevo.de(m: Mundo) -> Relevo {
+    let l: Vec<(f32, f32)> = Vec.with_capacity(64 * 64)
+    for j in 0..64u64 {
+        for i in 0..64u64 {
+            let a: f32 = 1.0e9
+            let b: f32 = -1.0e9
+            for v in 0..33u64 {
+                for u in 0..33u64 {
+                    let h = m.alto((j * 32 + v) * N + i * 32 + u)
+                    a = std.f32.min(a, h)
+                    b = std.f32.max(b, h)
+                }
+            }
+            l.push((a, b))
+        }
+    }
+    Relevo { l }
+}
+
+/// De que altura a que altura vai um ladrilho, com a saia embaixo e o mato que o programa levanta ao longe.
+priv fn Relevo.altura(r: Relevo, x0: f32, z0: f32, lado: f32) -> (f32, f32) {
+    if r.l.len() == 0 { return (0.0, 420.0) }
+    let n = (lado / 128.0).to_u64()
+    let i = ((x0 - X0) / 128.0 + 0.5).to_u64()
+    let j = ((z0 - Z0) / 128.0 + 0.5).to_u64()
+    let a: f32 = 1.0e9
+    let b: f32 = -1.0e9
+    for v in j..std.num.min(j + n, 64u64) {
+        for u in i..std.num.min(i + n, 64u64) {
+            a = std.f32.min(a, r.l[v * 64 + u].0)
+            b = std.f32.max(b, r.l[v * 64 + u].1)
+        }
+    }
+    (a - 1.0 - lado * 0.02, b + 12.5)
+}
+
 /// Terreno em árvore de quatro: ladrilho pequeno perto, grande longe, tudo num desenho só.
 priv fn terreno(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     j.chao_n.clear()
-    ladrilha(mut j.chao_n, pl, x, z, X0, Z0, LADO)
+    if j.relevo.l.len() == 0 && j.pronto { j.relevo = Relevo.de(j.m) }
+    ladrilha(mut j.chao_n, j.relevo, j.oculto, pl, x, z, X0, Z0, LADO)
     placa.Gl.liga_vao(j.p.grade)
     placa.Gl.liga_buffer(placa.VBO, j.chao_buf)
     placa.Gl.dados_f(placa.VBO, j.chao_n, placa.MUDA)
@@ -804,15 +859,16 @@ priv fn terreno(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     j.tri(32 * 32 * 6 + 128 * 6, 0, (j.chao_n.len() / 4).to_i32())
 }
 
-priv fn ladrilha(mut v: Vec<f32>, pl: [f32; 24], x: f32, z: f32, x0: f32, z0: f32, lado: f32) {
-    let c = Caixa { x0, x1: x0 + lado, y0: 0.0, y1: 420.0, z0, z1: z0 + lado }
-    if !ve_caixa(pl, c) { return }
+priv fn ladrilha(mut v: Vec<f32>, r: Relevo, tapa: Oculto, pl: [f32; 24], x: f32, z: f32, x0: f32, z0: f32, lado: f32) {
+    let (y0, y1) = if tapa.desligado { (0.0f32, 420.0f32) } else { r.altura(x0, z0, lado) }
+    let c = Caixa { x0, x1: x0 + lado, y0, y1, z0, z1: z0 + lado }
+    if !ve_caixa(pl, c) || !tapa.ve(c) { return }
     if lado > 130.0 && c.longe(x, z) < lado * 1.6 {
         let m = lado / 2.0
-        ladrilha(mut v, pl, x, z, x0, z0, m)
-        ladrilha(mut v, pl, x, z, x0 + m, z0, m)
-        ladrilha(mut v, pl, x, z, x0, z0 + m, m)
-        ladrilha(mut v, pl, x, z, x0 + m, z0 + m, m)
+        ladrilha(mut v, r, tapa, pl, x, z, x0, z0, m)
+        ladrilha(mut v, r, tapa, pl, x, z, x0 + m, z0, m)
+        ladrilha(mut v, r, tapa, pl, x, z, x0, z0 + m, m)
+        ladrilha(mut v, r, tapa, pl, x, z, x0 + m, z0 + m, m)
         return
     }
     v.push(x0)
@@ -840,7 +896,8 @@ priv fn mato(mut j: Jogo, sombra: bool, faixa: u64) needs { placa.Gl } {
     if !sombra { placa.Gl.desliga(placa.COBERTURA) }
 }
 
-priv fn arvores(mut j: Jogo, sombra: bool, faixa: u64) needs { placa.Gl } {
+/// `pl` só vale fora da sombra.
+priv fn arvores(mut j: Jogo, pl: [f32; 24], sombra: bool, faixa: u64) needs { placa.Gl } {
     let p = if sombra { j.p.sombra_modelo } else { j.p.modelo }
     if !sombra {
         j.manda(p)
@@ -869,7 +926,7 @@ priv fn arvores(mut j: Jogo, sombra: bool, faixa: u64) needs { placa.Gl } {
     }
     if !sombra {
         placa.Gl.desliga(placa.COBERTURA)
-        igreja(mut j, p)
+        if ve_caixa(pl, CAIXA_IGREJA) && j.oculto.ve(CAIXA_IGREJA) { igreja(mut j, p) }
     }
 }
 
@@ -878,7 +935,6 @@ const CAIXA_IGREJA: Caixa = Caixa { x0: -30.0, x1: 58.0, y0: 45.0, y1: 105.0, z0
 
 /// A igreja entra com uma cópia só.
 priv fn igreja(mut j: Jogo, p: Prog) needs { placa.Gl } {
-    if !j.oculto.ve(CAIXA_IGREJA) { return }
     let um: [f32; 8] = [13.6, 49.7017, -3.1, 1.0, 2.37142, 1.0, 0.0, 0.0]
     placa.Gl.liga_buffer(placa.VBO, j.chao_buf)
     placa.Gl.dados_f(placa.VBO, um, placa.MUDA)
@@ -923,9 +979,12 @@ priv fn detalhe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) needs { plac
     j.despeja()
 }
 
+/// A sombra não corta pela tela.
+const SEM_PLANOS: [f32; 24] = [0.0f32; 24]
+
 /// Placas, lixeiras, tufos, bancos: muitas cópias de poucas malhas.
 /// `rua`: as da rua e as mesas do deque; `praca`: as que têm fotos próprias, com os aparelhos da academia.
-priv fn soltas(mut j: Jogo, sombra: bool, rua: bool, praca: bool) needs { placa.Gl } {
+priv fn soltas(mut j: Jogo, pl: [f32; 24], sombra: bool, rua: bool, praca: bool) needs { placa.Gl } {
     if !sombra { j.manda(j.p.peca) } else { placa.Gl.u4f(j.p.sombra_modelo.uj, 0.0, 0.0, 1.0, 0.0) }
     for i in 0..j.det.lotes.len() {
         let l = j.det.lotes[i]
@@ -955,6 +1014,9 @@ priv fn soltas(mut j: Jogo, sombra: bool, rua: bool, praca: bool) needs { placa.
     placa.Gl.uv4(p.uv, PARADA)
     // mesas do deque e flores do letreiro (pipeline/blood/mesas.mjs), uma cópia só
     if !rua || j.modelos[6].vao == 0 || hip(j.cam[0] + 3.0, j.cam[2] + 80.0) > 170.0 { return }
+    let q = j.modelos[6].caixa
+    let c = Caixa { x0: q.x0 - 3.0, x1: q.x1 - 3.0, y0: q.y0 + 49.0, y1: q.y1 + 49.0, z0: q.z0 - 80.0, z1: q.z1 - 80.0 }
+    if !sombra && (!ve_caixa(pl, c) || !j.oculto.ve(c)) { return }
     let um: [f32; 8] = [-3.0, 49.0, -80.0, 1.0, 0.0, 1.0, 0.0, 0.0]
     placa.Gl.liga_buffer(placa.VBO, j.chao_buf)
     placa.Gl.dados_f(placa.VBO, um, placa.MUDA)

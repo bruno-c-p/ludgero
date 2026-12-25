@@ -8,9 +8,11 @@ pub struct Modelo {
     pub partes: Vec<Parte>
     pub vao: u32
     pub cor: [u32; 3], pub nor: [u32; 3], pub orm: [u32; 3]
+    /// onde o modelo cabe, na medida do arquivo
+    pub caixa: Caixa
 }
 
-pub fn Modelo.vazio() -> Modelo { Modelo { partes: [], vao: 0, cor: [0u32; 3], nor: [0u32; 3], orm: [0u32; 3] } }
+pub fn Modelo.vazio() -> Modelo { Modelo { partes: [], vao: 0, cor: [0u32; 3], nor: [0u32; 3], orm: [0u32; 3], caixa: Caixa.vazia() } }
 
 pub fn Modelo.acha(m: Modelo, nome: str) -> u64 {
     for i in 0..m.partes.len() { if m.partes[i].nome == nome { return i } }
@@ -62,6 +64,7 @@ pub fn le_glb(d: [u8], foto: u32) -> (Modelo, Malha) needs { placa.Gl, placa.Pag
             m.partes.push(Parte { nome: j.str(j.em(q, "name")), ini, n: ni.to_u32() })
         }
     }
+    for i in 0..f.conta() { m.caixa.junta(f.x(i), f.y(i), f.z(i)) }
     (m, f)
 }
 

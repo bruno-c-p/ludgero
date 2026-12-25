@@ -7,7 +7,7 @@ import { ligaPainel } from './painel.js?v=96090ff97d50';
 import { ligaComando, guarda } from './comando.js?v=5101de7f24d1';
 import { ligaSala } from './sala.js?v=d016c765f4d8';
 import { abre as abreApertado } from '../js/aperto.js';
-import { anota, confere as confereDiario, conta as contaPlaca } from './diario.js?v=81e819db0e40';
+import { queda, anota, confere as confereDiario, conta as contaPlaca } from './diario.js?v=651cb1aba4cd';
 import { compressorDe } from './aperta.js?v=c8a25cd9d5a5';
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
 // 0 é o andamento da abertura e 9 o recado de quem mede; os outros são frases do painel (painel.js)
@@ -65,7 +65,7 @@ const falha = id => x => { console.error(x); if (!window.READY) { diga(0, 'Não 
 // ?pula=12,13 deixa de desenhar esses programas, para medir quanto cada um custa; com ?fps o console mostra o número de cada
 const pula = new Set((qs.get('pula') || '').split(',').filter(Boolean).map(Number)); let pulando = false;
 // compila sem esperar; o resultado só é olhado quando o programa vai ser usado
-const paralelo = gl.getExtension('KHR_parallel_shader_compile');
+const porMontar = new Set(), paralelo = gl.getExtension('KHR_parallel_shader_compile');
 // ?sem=postes,farois,brilho tira essas partes da luz da noite, para medir quanto cada uma custa
 // ?sem=tinta: faixa e remendo voltam a gravar a distância, como na 0d7ab07
 let tinta = false; const semTinta = (qs.get('sem') || '').split(',').includes('tinta');
@@ -93,7 +93,7 @@ const poeEm = (a, off, d) => {
 };
 const env = {
   gl_programa: (a, b, c, d) => { const n = pedePrograma(str(a, b), str(c, d)); confere(n); return n; },
-  gl_pede_programa: (a, b, c, d) => pedePrograma(str(a, b), str(c, d)), gl_programa_pronto: n => !paralelo || gl.getProgramParameter(O[n], paralelo.COMPLETION_STATUS_KHR) ? (confere(n), 1) : 0,
+  gl_pede_programa: (a, b, c, d) => { const n = pedePrograma(str(a, b), str(c, d)); porMontar.add(n); return n; }, gl_programa_pronto: n => !paralelo || gl.getProgramParameter(O[n], paralelo.COMPLETION_STATUS_KHR) ? (porMontar.delete(n), confere(n), 1) : 0,
   gl_usa: p => { gl.useProgram(O[p]); pulando = pula.has(p); },
   gl_uniforme: (p, a, n) => { const l = gl.getUniformLocation(O[p], str(a, n)); return l ? poe(l) : -1; },
   gl_u1i: (l, x) => l > 0 && gl.uniform1i(O[l], x), gl_u1f: (l, x) => l > 0 && gl.uniform1f(O[l], x), gl_u4f: (l, x, y, z, w) => l > 0 && gl.uniform4f(O[l], x, y, z, w),
@@ -126,7 +126,7 @@ const somaDe = async b => crypto.subtle ? [...new Uint8Array(await crypto.subtle
 const pega = async k => { const r = await fetch(`jogo.wasm?v=${VERSAO}${k ? '.' + k : ''}`, k ? { cache: 'reload' } : {}), b = r.ok ? await r.arrayBuffer() : null; if (b && await somaDe(b) === VERSAO) return b; if (k > 14) { diga(0, 'Saiu uma versão nova. Recarrega a página.'); throw new Error('jogo.wasm não é o desta página'); } diga(0, 'Chegando a versão nova'); await new Promise(ok => setTimeout(ok, 1500)); return pega(k + 1); };
 const w = await WebAssembly.instantiate(await pega(0), { env }); e = w.instance.exports; e.__wasm_call_ctors?.(); jogo = e.jogo_novo(); if ((qs.get('sem') || '').split(',').includes('longe')) e.jogo_sem_longe(jogo); if ((qs.get('sem') || '').split(',').includes('perto')) e.jogo_sem_perto(jogo); 
 // ---- painel, capa, teclas e dedo ----
-const TESTE = qs.has('teste'), MEDE = qs.has('medir'), dedo = DEDO; let Q = Math.min(2, Math.max(0, +(qs.get('q') ?? guarda.get('opt', {}).q ?? 1) | 0)); e.jogo_qualidade(jogo, Q);
+const TESTE = qs.has('teste'), MEDE = qs.has('medir'), dedo = DEDO; let Q = Math.min(2, Math.max(0, +((queda ? 0 : qs.get('q')) ?? guarda.get('opt', {}).q ?? 1) | 0)); e.jogo_qualidade(jogo, Q);
 painel = ligaPainel({ nomes: i => sala?.nome(i) || 'amigo', avisa: t => sala?.aviso(t) });
 comando = ligaComando({ e, jogo, tela, painel, faz: f => fila.push(f), mapa: () => mapa, som: () => audio, pronto: () => window.READY, qualidade: q => { Q = q; ritmo?.zera(); fila.push(() => e.jogo_qualidade(jogo, q)); } });
 if (TESTE || MEDE) comando.poe('play'); else { comando.abre(); e.jogo_estado(jogo, 0); }
@@ -161,9 +161,23 @@ function lado() {
 const cercas = []; let esperou = 0; // no máximo 3 quadros esperando a placa: sem isso eles se acumulam e a imagem para até a fila andar
 function cheia() { while (cercas.length && gl.getSyncParameter(cercas[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(cercas.shift()); if (cercas.length < 3 || ++esperou > 120) { if (esperou > 120) { for (const c of cercas.splice(0)) gl.deleteSync(c); } esperou = 0; return false; } return true; }
 const esvazia = () => { for (const f of fila.splice(0)) f(); acolhe(); };
+// A placa só termina de montar um programa quando ele é usado pela primeira vez, e os da noite nem pedidos foram ainda: no iPhone isso parava o jogo uns 3 segundos logo depois de abrir.
+// Então, com a cidade pronta e a capa ainda na frente, o jogo dá uma volta sobre si mesmo à noite e outra na hora de começar, em imagem pequena, e só abre quando a placa esvaziou a fila.
+const quente = { passo: 0, hora: 0, desde: 0, fim: false }, VOLTA = 80;
+function aquece(W, H) {
+  const q = quente; if (!q.desde) { q.desde = performance.now(); q.hora = e.jogo_numero(jogo, 29); e.jogo_tempo(jogo, -1, 22); }
+  if (performance.now() - q.desde > 15000) { if (q.passo < VOLTA) e.jogo_tempo(jogo, -1, q.hora); return true; }
+  for (let k = 0; k < 4 && q.passo < VOLTA * 2; k++) {
+    if (q.passo === 8 && porMontar.size) break; // os da noite ainda estão compilando
+    if (q.passo === VOLTA) e.jogo_tempo(jogo, -1, q.hora); if (q.passo % 20 === 0) e.jogo_olha(jogo, Math.PI / 2, 0); e.jogo_passo(jogo, .001, W >> 1, H >> 1); q.passo++;
+  }
+  if (q.passo < VOLTA * 2) return false;
+  while (cercas.length && gl.getSyncParameter(cercas[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(cercas.shift());
+  if (!q.fim) { q.fim = true; cercas.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); return false; } return !!window.PARADO || cercas.length < 2;
+}
 function quadro(dt) {
   const [W, H] = lado(); if (!window.READY || ++quadros < 5) marca();
-  const t = performance.now(); try { esvazia(); e.jogo_passo(jogo, dt, W, H); if (placar) fase = e.jogo_numero(jogo, 9); if (som) try { som.toca(dt); } catch (x) { console.warn('som desligado', x); som = null; } } catch (x) { morreu = 1; falha_('O jogo parou por um defeito. Recarrega a página.'); const p = e.__blood_last_trap_ptr?.() >>> 0; if (p) { const v = new DataView(e.memory.buffer), q = v.getUint32(p + 8, true), n = v.getInt32(p + 12, true); console.error('parou em', n > 0 && n < 500 ? str(q, n) : q, 'tipo', v.getInt32(p, true), 'expr', v.getInt32(p + 4, true)); } throw x; } custo += performance.now() - t; if (!window.READY && e.jogo_numero(jogo, 0) === 1) { window.READY = true; chegou(); setTimeout(() => placar?.para(), 20000); if (TESTE || MEDE) { $('loading').style.display = 'none'; document.documentElement.classList.add('cidade'); painel.mostra(); } else comando.chegou(); }
+  const t = performance.now(); try { esvazia(); e.jogo_passo(jogo, dt, W, H); if (placar) fase = e.jogo_numero(jogo, 9); if (som) try { som.toca(dt); } catch (x) { console.warn('som desligado', x); som = null; } } catch (x) { morreu = 1; falha_('O jogo parou por um defeito. Recarrega a página.'); const p = e.__blood_last_trap_ptr?.() >>> 0; if (p) { const v = new DataView(e.memory.buffer), q = v.getUint32(p + 8, true), n = v.getInt32(p + 12, true); console.error('parou em', n > 0 && n < 500 ? str(q, n) : q, 'tipo', v.getInt32(p, true), 'expr', v.getInt32(p + 4, true)); } throw x; } custo += performance.now() - t; if (!window.READY && e.jogo_numero(jogo, 0) === 1 && (!DEDO || aquece(W, H))) { window.READY = true; chegou(); if (queda) painel.toast('O jogo fechou da última vez. Abri no gráfico leve.', 6); setTimeout(() => placar?.para(), 20000); if (TESTE || MEDE) { $('loading').style.display = 'none'; document.documentElement.classList.add('cidade'); painel.mostra(); } else comando.chegou(); }
 }
 let la = [0, 0]; const andou = () => { const x = e.jogo_numero(jogo, 3), z = e.jogo_numero(jogo, 4); if (Math.hypot(x - la[0], z - la[1]) < 90) return; la = [x, z]; ritmo.mudou(); };
 function gira(t) {

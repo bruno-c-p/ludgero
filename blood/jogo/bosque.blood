@@ -455,8 +455,10 @@ pub fn Bosque.copas(b: Bosque, x: f32, z: f32, r: f32) -> Vec<f32> {
     v
 }
 
-/// Separa em baldes as plantas de perto, para a câmera e para a sombra, e junta tudo num buffer. `longe`: a última faixa de sombra vai ser refeita.
-pub fn Bosque.escolhe(mut b: Bosque, m: Mundo, tapa: Oculto, pl: [f32; 24], x: f32, z: f32, longe: bool) {
+/// Separa em baldes as plantas de perto, para a câmera e para a sombra, e junta tudo num buffer. `luzes`: a caixa de luz de cada faixa de sombra;
+/// `faz`: quais delas vão ser desenhadas com planta neste quadro.
+pub fn Bosque.escolhe(mut b: Bosque, m: Mundo, tapa: Oculto, pl: [f32; 24], x: f32, z: f32, luzes: [[f32; 16]], faz: [bool; 3]) {
+    let longe = faz[2]
     for k in 0..b.baldes.len() { b.baldes[k].clear() }
     let alcance: f32 = if longe { SOMBRA_LONGE } else { 116.0 }
     for k in 0..b.moitas.len() {
@@ -465,7 +467,7 @@ pub fn Bosque.escolhe(mut b: Bosque, m: Mundo, tapa: Oculto, pl: [f32; 24], x: f
             let x0 = b.moitas[k].i.to_f32() * LADO_BOSQUE + (q % 4).to_f32() * 64.0
             let z0 = b.moitas[k].j.to_f32() * LADO_BOSQUE + (q / 4).to_f32() * 64.0
             if hip(std.f32.max(0.0, std.f32.max(x0 - x, x - x0 - 64.0)), std.f32.max(0.0, std.f32.max(z0 - z, z - z0 - 64.0))) > alcance { continue }
-            for w in b.moitas[k].ini[q]..b.moitas[k].ini[q + 1] { escolhe_uma(b.especies, tapa, mut b.baldes, b.moitas[k].p, w * 6, pl, x, z, PERTO, longe) }
+            for w in b.moitas[k].ini[q]..b.moitas[k].ini[q + 1] { escolhe_uma(b.especies, tapa, mut b.baldes, b.moitas[k].p, w * 6, pl, x, z, PERTO, luzes, faz) }
         }
     }
     // o chão da mata em volta
@@ -481,7 +483,7 @@ pub fn Bosque.escolhe(mut b: Bosque, m: Mundo, tapa: Oculto, pl: [f32; 24], x: f
                 b.baixios.push(baixio(m, ci + di, cj + dj))
             }
             for w in 0..b.baixios[k].p.len() / 6 {
-                if hip(b.baixios[k].p[w * 6] - x, b.baixios[k].p[w * 6 + 2] - z) < 46.0 { escolhe_uma(b.especies, tapa, mut b.baldes, b.baixios[k].p, w * 6, pl, x, z, 46.0, false) }
+                if hip(b.baixios[k].p[w * 6] - x, b.baixios[k].p[w * 6 + 2] - z) < 46.0 { escolhe_uma(b.especies, tapa, mut b.baldes, b.baixios[k].p, w * 6, pl, x, z, 46.0, luzes, [faz[0], faz[1], false]) }
             }
         }
     }
@@ -495,7 +497,7 @@ pub fn Bosque.escolhe(mut b: Bosque, m: Mundo, tapa: Oculto, pl: [f32; 24], x: f
     }
 }
 
-priv fn escolhe_uma(es: [Especie], tapa: Oculto, mut baldes: Vec<Vec<f32>>, l: [f32], o: u64, pl: [f32; 24], x: f32, z: f32, ate: f32, longe: bool) {
+priv fn escolhe_uma(es: [Especie], tapa: Oculto, mut baldes: Vec<Vec<f32>>, l: [f32], o: u64, pl: [f32; 24], x: f32, z: f32, ate: f32, luzes: [[f32; 16]], faz: [bool; 3]) {
     let d = hip(l[o] - x, l[o + 2] - z)
     let t = l[o + 3].to_u64()
     let arvore = es[t].arvore
@@ -509,10 +511,13 @@ priv fn escolhe_uma(es: [Especie], tapa: Oculto, mut baldes: Vec<Vec<f32>>, l: [
         if d < FINA { baldes[FINO * TIPOS_MATO + t].append_copy(c.to_vec()) }
         if d >= FINA || (arvore && es[t].modelada && d > FINA - 6.0) { baldes[MEDIO * TIPOS_MATO + t].append_copy(c.to_vec()) }
     }
-    if d < (if arvore { 62.0f32 } else { 32.0f32 }) && ate > 50.0 || d < 25.0 { baldes[SOMBRA_PERTO * TIPOS_MATO + t].append_copy(c.to_vec()) }
+    // a sombra de quem está fora da caixa de luz da faixa não cai em lugar nenhum dela
+    let q = r * 1.25 + 1.0
+    let caixa = Caixa { x0: l[o] - q, x1: l[o] + q, y0: l[o + 1] + h * 0.5 - q, y1: l[o + 1] + h * 0.5 + q, z0: l[o + 2] - q, z1: l[o + 2] + q }
+    if faz[0] && (d < (if arvore { 62.0f32 } else { 32.0f32 }) && ate > 50.0 || d < 25.0) && (tapa.desligado || na_faixa(luzes[0], caixa)) { baldes[SOMBRA_PERTO * TIPOS_MATO + t].append_copy(c.to_vec()) }
     if !arvore { return }
-    if d < 110.0 { baldes[SOMBRA_MEIO * TIPOS_MATO + t].append_copy(c.to_vec()) }
-    if longe && d < SOMBRA_LONGE {
+    if faz[1] && d < 110.0 && (tapa.desligado || na_faixa(luzes[1], caixa)) { baldes[SOMBRA_MEIO * TIPOS_MATO + t].append_copy(c.to_vec()) }
+    if faz[2] && d < SOMBRA_LONGE {
         c[3] = es[t].w * s
         c[7] = es[t].h / es[t].w
         baldes[SOPRO * TIPOS_MATO].append_copy(c.to_vec())

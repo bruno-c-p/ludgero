@@ -8,7 +8,7 @@ async function normal(nome) {
   }
   return [0, .503, -.864];
 }
-// meio das lentes de um lado, medido na malha como em game/js/frota/luzes.js: x, y, z da frente, x, y, z de trás e se o farol vira com o guidão
+// meio das lentes de um lado, medido na malha como em pipeline/gerador/js/frota/luzes.js: x, y, z da frente, x, y, z de trás e se o farol vira com o guidão
 const meio = (L, k) => { L.sort((p, q) => p[k] - q[k]); let s = L.reduce((t, p) => t + p[3], 0) / 2; for (const p of L) if ((s -= p[3]) <= 0) return p[k]; };
 async function lentes(nome, moto, S) {
   const arq = new URL(`../../game/data/frota/${nome}.bin`, import.meta.url), G = {}; let vira = 0;
@@ -28,7 +28,7 @@ async function lentes(nome, moto, S) {
   const F = [1, -1].flatMap(e => { let p = mede(G.inteiro1, e) || mede(G.vidro1, e); if (e > 0 && G.garfo0 && mede(G.garfo0, e)) vira = 1; return p || [moto ? 0 : S.hx * .7, moto ? .8 : .7, (S.L / 2 - .08) * e]; });
   return `, lentes: ${lista(F, 6)}, farol_vira: ${!!vira}`;
 }
-const PADRAO = { mola: 74, amort: 6.2, curso: .085, mergulho: 1, rola: 1, treme: 1, peso: 0, cg: .5, inercia: 1, freio: 1, volante: 1, frente: 1, tras: 1, solta: .8, morro: 0, alta: 0, piso: 1, vao: .15, quatro: 0, folga: 1.05, cambio: .17, resiste: 1 }; // o mesmo de game/js/fisica.js
+const PADRAO = { mola: 74, amort: 6.2, curso: .085, mergulho: 1, rola: 1, treme: 1, peso: 0, cg: .5, inercia: 1, freio: 1, volante: 1, frente: 1, tras: 1, solta: .8, morro: 0, alta: 0, piso: 1, vao: .15, quatro: 0, folga: 1.05, cambio: .17, resiste: 1 }; // o mesmo de pipeline/gerador/js/fisica.js
 const n = x => { const s = String(+(+x).toFixed(5)); return /[.e]/.test(s) ? s : s + '.0'; }, lista = (L, t, f = 0) => '[' + Array.from({ length: t }, (_, i) => f ? '0x' + (L[i] ?? 0).toString(16).toUpperCase().padStart(6, '0') : n(L[i] ?? 0)).join(', ') + ']';
 // bicicletas comuns: no jogo em JavaScript são feitas em código (cars.js e montaria.js); os arquivos vêm de pipeline/blood/bici.mjs
 const BICI = { nome: 'Bicicleta', L: 1.7, w: .30, hx: .30, wb: 1.07, zf: .55, r: .335, h: 1.0, v: 9.5, acc: 2.3, grip: .95, m: 95, idade: .3, caida: .10, garfo: { pv: [.84, .36], rk: .31 }, pedala: {}, grau: { eq: .80, raspa: 1.50, sobe: 7.6, cai: 4.8, segura: 3.2 }, pose: { punho: [.312, 1.172, .325], pe: [.15, .312, .127], senta: [1.035, -.285], tronco: .34, bb: [.29, -.06], pv: .172, chao: [.30, -.10] } };
@@ -37,7 +37,7 @@ const linhas = [], nomes = [], titulos = []; for (const [k, c] of Object.entries
   const S = c.ficha, J = { ...PADRAO, ...S.jeito }, hz = S.L / 2, wb = S.wb || 2.4, zf = S.zf ?? wb / 2, a = J.peso ? wb * (1 - J.peso) : S.cm ?? zf, ex = S.eixo || [S.hx * .82, S.hx * .82], m = J.marchas || [], t = J.torque || [.7, .92, 1, .96, .82], tb = J.turbo || { ganho: 0, atraso: 1 };
   const F = { v: S.v, acc: S.acc, grip: S.grip || 1, hx: S.hx, hz, h: S.h, wb, zf, a, ef: ex[0], et: ex[1], r: S.r, massa: S.m, k2: ((2 * hz) ** 2 + (2 * S.hx) ** 2) / 12 * J.inercia, terra: S.terra || .62, rua: c.rua || 0, ganho: tb.ganho, atraso: tb.atraso, idade: S.idade ?? .3, relogio: S.relogio || 140, capo: S.gl ? S.gl[1] - .28 : 0 };
   for (const q of ['mola', 'amort', 'curso', 'mergulho', 'rola', 'treme', 'cg', 'freio', 'volante', 'frente', 'tras', 'solta', 'morro', 'alta', 'piso', 'vao', 'folga', 'cambio', 'resiste']) F[q] = J[q];
-  // duas rodas: raio de trás, garfo, pose de quem dirige e jeito de empinar (campos explicados em game/js/frota/duas.js e game/js/grau.js)
+  // duas rodas: raio de trás, garfo, pose de quem dirige e jeito de empinar (campos explicados em pipeline/gerador/js/frota/duas.js e pipeline/gerador/js/grau.js)
   const D = S.garfo || { pv: [0, 0], rk: 0 }, P = S.pose || { punho: [0, 0, 0], pe: [0, 0, 0], senta: [0, 0], tronco: 0, chao: [0, 0] }, B = P.bb || [0, 0], W = { eq: .80, raspa: 1.10, sobe: 8, cai: 5, segura: 3.2, min: 1.5, ...(S.pedala ? { min: 1 } : {}), ...S.grau };
   Object.assign(F, { rt: S.rt ?? S.r, gy: D.pv[0], gz: D.pv[1], rk: D.rk, caida: S.caida ?? .2, parado: P.parado ?? .07, tronco: P.tronco, bby: B[0], bbz: B[1], pv: P.pv ?? 0, geq: W.eq, graspa: W.raspa, gsobe: W.sobe, gcai: W.cai, gsegura: W.segura, gmin: W.min });
   const L0 = c.moto ? null : c.lugares[0]; // onde senta quem dirige: quadril (x, y, z), costas, coluna e pés; e o volante (x, y, z, raio)

@@ -1,6 +1,6 @@
-# GTA São Ludgero em Blood
+# Ludgero em Blood
 
-Versão experimental do jogo escrita em [Blood](https://blood-lang.org/) (0.0.20) e compilada para WebAssembly. É separada do jogo normal: lê os mesmos dados de `game/data` e `game/arv`, mas não usa nada de `game/js`.
+O jogo, escrito em [Blood](https://blood-lang.org/) (0.0.20) e compilado para WebAssembly. Lê os dados de `game/data` e `game/arv`, e a página usa alguns módulos de `game/js` (sons, menus, falas e fichas).
 
 Abre em `/blood/`. `?medir` passa sozinho por sete cenas e mostra o resultado num quadro para mandar um print (`game/blood/medir.js`), `?fps` mostra quadros por segundo e tempo de processador, `?escala=0.7` fixa a resolução (no celular ela sobe e desce sozinha para segurar os 60 quadros), `?leve` usa as fotos menores que vão para o celular, `?solta` deixa as fotos sem compressão na placa.
 
@@ -32,7 +32,7 @@ O navegador só deixa o WebAssembly chegar na placa de vídeo, na rede e no tecl
 | `jogo/beira.blood` | tufos na beira da calçada e no canteiro, folhas caídas e o tapete de folhas da copa; as faixas de grama vêm de `beira.bin`, feito por `pipeline/blood/beira.mjs` |
 | `jogo/pombos.blood` | pombos da praça: bicam, andam e levantam voo quando alguém corre ou um carro passa |
 | `jogo/cabine.blood` | dentro do carro: retrovisores, água no vidro, limpador e terço |
-| `jogo/relogios.blood` | mostradores do painel, gravados por `pipeline/blood/relogios.mjs` a partir de `game/js/cabine.js` |
+| `jogo/relogios.blood` | mostradores do painel, gravados por `pipeline/blood/relogios.mjs` a partir de `pipeline/gerador/js/cabine.js` |
 | `jogo/serra.blood` | montanhas em volta do mapa, prontas em `serra.bin` por `pipeline/blood/serra.mjs` |
 | `jogo/cantos.blood` | sombra nos cantos e reflexo no chão molhado |
 | `jogo/junta.blood` | no computador: junta os quadros no tempo, sombra de contato, luz no ar, raios de sol, borrão de movimento, brilho e a vista que se acostuma à claridade |
@@ -40,7 +40,9 @@ O navegador só deixa o WebAssembly chegar na placa de vídeo, na rede e no tecl
 | `jogo/detalhe.blood` | centro, praça, móveis da rua e fios, gravados por `pipeline/blood/detalhe.mjs` |
 | `jogo/lugares.blood` | lugares gravados por `pipeline/blood/lugares.mjs` |
 
-`jogo/praca_planta.blood` copia as medidas de `game/js/praca_planta.js`: se a praça mudar lá, muda aqui também.
+`jogo/praca_planta.blood` copia as medidas de `pipeline/gerador/js/praca_planta.js`: se a praça mudar lá, muda aqui também.
+
+Os comentários dos arquivos `.blood` que citam `game/js/` falam do jogo antigo: hoje esses módulos estão em `pipeline/gerador/js/`.
 
 ## Compilar
 
@@ -58,7 +60,15 @@ O `jogo.wasm` fica no repositório para o jogo publicar sem etapa de build. Com 
 
 ## Salas
 
-Até 6 amigos na mesma cidade, no mesmo servidor do jogo em JavaScript (`servidor/src/sala.js`, sem mudança). `game/blood/sala.js` cuida da conexão, do painel e dos nomes; `blood/jogo/rede.blood` escreve e lê os recados. Cada carro e cada pessoa da rua é simulado por um jogador só, os outros adivinham o caminho entre dois avisos, e a sala entrega para outro quando o dono se afasta ou sai. As salas daqui levam `blood-` no nome, porque os dois jogos contam a rua de jeitos diferentes e não se entendem. Falta nelas: o drone dos amigos.
+Até 6 amigos na mesma cidade, no mesmo servidor do jogo em JavaScript (`servidor/src/sala.js`, sem mudança). `game/blood/sala.js` cuida da conexão, do painel e dos nomes; `blood/jogo/rede.blood` escreve e lê os recados. Cada carro e cada pessoa da rua é simulado por um jogador só, os outros adivinham o caminho entre dois avisos, e a sala entrega para outro quando o dono se afasta ou sai. Falta nelas: o drone dos amigos.
+
+## Oficina
+
+Tab, o botão de chave na tela de toque ou "Oficina" na pausa, com o carro parado. As peças são dois números de 32 bits por carro (`ka` e `kb`, com o mapa dos bits no começo de `jogo/oficina.blood`), que vão no estado da sala junto com a cor. O carro original tem os dois em zero e não passa por nenhuma conta a mais no desenho.
+
+`game/blood/oficina.js` só mostra o painel e guarda a garagem no navegador (`gtasl_garagem`). O servidor da sala precisa ser publicado junto com a página: o antigo recusa o carro mexido.
+
+`node tests/blood/oficina.mjs` confere tudo com três jogadores, com `npx wrangler dev --port 8799` rodando em `servidor/`.
 
 ## Teste longo
 

@@ -1,0 +1,12 @@
+name: Publicar em ludgero
+on:
+  push:
+    branches: [claude/project-thread-5d4lab]
+    paths: [servidor/ludgero-no-ar.txt]
+permissions:
+  contents: read
+jobs:
+  publicar:
+    uses: ./.github/workflows/publicar.yml
+    with: { worker: ludgero, pedido: servidor/ludgero-no-ar.txt }
+    secrets: inherit

@@ -24,8 +24,8 @@ function troca(s, d, [ini, n, c, w], volta) {
   }
 }
 // b: Buffer do arquivo sem compactar. Devolve o que vai para o disco, já conferido
-export function aperta(b) {
-  const L = listas(b), fim = [...L].sort((p, q) => p[0] - q[0]); fim.reduce((e, [i, n, c, w]) => { if (i < e || i + n * c * w > b.length) throw Error('trechos que se cruzam'); return i + n * c * w; }, 0);
+export function aperta(b, L = listas(b)) {
+  const fim = [...L].sort((p, q) => p[0] - q[0]); fim.reduce((e, [i, n, c, w]) => { if (i < e || i + n * c * w > b.length) throw Error('trechos que se cruzam'); return i + n * c * w; }, 0);
   const d = Buffer.from(b); for (const q of L) troca(b, d, q); const v = Buffer.from(d); for (const q of L) troca(d, v, q, 1); if (!v.equals(b)) throw Error('não voltou igual');
   const j = Buffer.from(JSON.stringify(L)), f = Buffer.alloc((4 - j.length % 4) % 4, 32), h = Buffer.from('PLN1\0\0\0\0', 'latin1'); h.writeUInt32LE(j.length + f.length, 4); return gzipSync(Buffer.concat([h, j, f, d]), { level: 9 });
 }

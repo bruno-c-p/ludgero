@@ -1,0 +1,317 @@
+/// Modelos prontos: glTF (árvores e igreja) e carro. Os dois viram malha de 28 bytes: no glTF os dois últimos números
+/// são a textura; no carro, o último é o material.
+namespace jogo
+
+pub struct Parte { pub nome: str, pub ini: u32, pub n: u32 }
+
+pub struct Modelo {
+    pub partes: Vec<Parte>
+    pub vao: u32
+    pub cor: [u32; 3], pub nor: [u32; 3], pub orm: [u32; 3]
+}
+
+pub fn Modelo.vazio() -> Modelo { Modelo { partes: [], vao: 0, cor: [0u32; 3], nor: [0u32; 3], orm: [0u32; 3] } }
+
+pub fn Modelo.acha(m: Modelo, nome: str) -> u64 {
+    for i in 0..m.partes.len() { if m.partes[i].nome == nome { return i } }
+    NAO
+}
+
+/// Lê um .glb. As fotos de dentro dele vão para a placa com os números a partir de `foto`.
+pub fn le_glb(d: [u8], foto: u32) -> (Modelo, Malha) needs { placa.Gl, placa.Pagina } {
+    let n = u32le(d, 12).to_u64()
+    let j = Json.le(d[20..20 + n])
+    let b = d[28 + n..]
+    let m = Modelo.vazio()
+    let f = Malha.nova()
+    let mats = j.em(0, "materials")
+    let imgs = j.em(0, "images")
+    let vis = j.em(0, "bufferViews")
+    // aspereza e oclusão variam devagar: metade do lado basta. No celular tudo cai pela metade
+    let corte = placa.Pagina.celular() + 1
+    for k in 0..std.num.min(j.conta(mats), 3) {
+        let mat = j.item(mats, k)
+        let pbr = j.em(mat, "pbrMetallicRoughness")
+        m.nor[k] = foto_de(j, b, imgs, vis, j.em(j.em(mat, "normalTexture"), "index"), foto, false, corte, 1)
+        m.cor[k] = foto_de(j, b, imgs, vis, j.em(j.em(pbr, "baseColorTexture"), "index"), foto, true, corte, 0)
+        m.orm[k] = foto_de(j, b, imgs, vis, j.em(j.em(pbr, "metallicRoughnessTexture"), "index"), foto, false, corte * 2, 0)
+    }
+    for q in j.itens(j.em(0, "nodes")) {
+        let malha = j.item(j.em(0, "meshes"), j.num(j.em(q, "mesh")).to_u64())
+        for p in j.itens(j.em(malha, "primitives")) {
+            let at = j.em(p, "attributes")
+            let (pos, nv) = onde(j, j.em(at, "POSITION"))
+            let (nor, _) = onde(j, j.em(at, "NORMAL"))
+            let (uv, _) = onde(j, j.em(at, "TEXCOORD_0"))
+            let (cor, _) = onde(j, j.em(at, "COLOR_0"))
+            let (ix, ni) = onde(j, j.em(p, "indices"))
+            let largo = j.num(j.em(j.item(j.em(0, "accessors"), j.num(j.em(p, "indices")).to_u64()), "componentType")) == 5125.0
+            // a folha guarda a textura em inteiros de 16 bits; o resto, em números quebrados que passam de 1
+            let curta = j.num(j.em(j.item(j.em(0, "accessors"), j.num(j.em(at, "TEXCOORD_0")).to_u64()), "componentType")) == 5123.0
+            let v0 = f.conta()
+            for i in 0..nv {
+                f.v.push(u32le(b, pos + i * 12))
+                f.v.push(u32le(b, pos + i * 12 + 4))
+                f.v.push(u32le(b, pos + i * 12 + 8))
+                f.v.push(u32le(b, nor + i * 4) & 0xFFFFFF)
+                f.v.push(u32le(b, cor + i * 4))
+                for k in 0..2u64 { f.v.push(if curta { (u16le(b, uv + i * 4 + k * 2).to_f32() / 65535.0).to_bits() } else { u32le(b, uv + i * 8 + k * 4) }) }
+            }
+            let ini = f.i.len().to_u32()
+            for i in 0..ni { f.i.push(v0 + (if largo { u32le(b, ix + i * 4) } else { u16le(b, ix + i * 2) })) }
+            m.partes.push(Parte { nome: j.str(j.em(q, "name")), ini, n: ni.to_u32() })
+        }
+    }
+    (m, f)
+}
+
+/// Começo e quantidade de uma tabela do glTF.
+priv fn onde(j: Json, ref_: u64) -> (u64, u64) {
+    let a = j.item(j.em(0, "accessors"), j.num(ref_).to_u64())
+    let v = j.item(j.em(0, "bufferViews"), j.num(j.em(a, "bufferView")).to_u64())
+    ((j.num(j.em(v, "byteOffset")) + j.num(j.em(a, "byteOffset"))).to_u64(), j.num(j.em(a, "count")).to_u64())
+}
+
+priv fn foto_de(j: Json, b: [u8], imgs: u64, vis: u64, indice: u64, foto: u32, cor: bool, menor: u32, relevo: u32) -> u32 needs { placa.Gl, placa.Pagina } {
+    if indice == NAO { return 0 }
+    let i = j.num(indice).to_u64()
+    // neste arquivo a textura k usa a foto k
+    let v = j.item(vis, j.num(j.em(j.item(imgs, i), "bufferView")).to_u64())
+    let o = j.num(j.em(v, "byteOffset")).to_u64()
+    let n = j.num(j.em(v, "byteLength")).to_u64()
+    let t = placa.Gl.textura()
+    placa.Pagina.abre_foto(foto + i.to_u32(), b[o..o + n], t, if cor { placa.SRGBA8 } else { placa.RGBA8 }, menor, relevo)
+    t
+}
+
+/// Um carro. O material (aspereza, metal, verniz) ocupa o lugar do tamanho da peça; o tipo fica junto da normal.
+pub struct Carro { pub partes: Vec<Parte>, pub vao: u32, pub vbo: u32, pub ibo: u32, pub pedido: bool
+    /// o que a câmera de dentro usa: olho de quem dirige, centro e eixo do volante, e os mostradores do painel
+    pub olho: [f32; 3], pub aro: [f32; 6], pub relogios: Vec<Relogio>
+    /// retrovisores, palhetas do limpador e onde pende o terço
+    pub espelhos: Vec<Espelho>, pub palhetas: Vec<Palheta>, pub pendura: [f32; 3], pub tem_terco: bool
+    /// imagem dos mostradores, que só a câmera de dentro usa: vem quando se pega o volante
+    pub t_painel: u32
+    /// quando foi visto de perto pela última vez
+    pub uso: f32
+}
+
+/// Um mostrador: 0 velocidade, 1 giro, 2 gasolina, 3 temperatura, 4 visor digital. `m`: lugar no carro, já com o raio.
+@derive(Copy)
+pub struct Relogio { pub tipo: u32, pub vez: u64, pub m: [f32; 16], pub a0: f32, pub a1: f32, pub max: f32, pub riscos: f32 }
+
+pub fn Carro.vazio() -> Carro { Carro { partes: [], vao: 0, vbo: 0, ibo: 0, pedido: false, olho: [0.0f32; 3], aro: [0.0f32; 6], relogios: [], espelhos: [], palhetas: [], pendura: [0.0f32; 3], tem_terco: false, t_painel: 0, uso: 0.0 } }
+
+priv fn Carro.le_painel(mut c: Carro, j: Json, vivo: u64) {
+    let v = j.em(vivo, "volante")
+    for n in 0..3u64 {
+        c.olho[n] = j.f(j.item(j.em(vivo, "olho"), n))
+        c.aro[n] = j.f(j.item(j.em(v, "c"), n))
+        c.aro[3 + n] = j.f(j.item(j.em(v, "n"), n))
+    }
+    for q in j.itens(j.em(vivo, "mostradores")) {
+        let t = j.em(q, "t")
+        let tipo: u32 = if j.eh(t, "vel") { 0 } else if j.eh(t, "giro") { 1 } else if j.eh(t, "gas") { 2 } else if j.eh(t, "temp") { 3 } else if j.eh(t, "lcd") { 4 } else if j.eh(t, "bordo") { 5 } else { 6 }
+        let n: [f32; 3] = [j.f(j.item(j.em(q, "n"), 0)), j.f(j.item(j.em(q, "n"), 1)), j.f(j.item(j.em(q, "n"), 2))]
+        // de frente para quem olha, com o alto para cima
+        let l = std.f32.sqrt(n[0] * n[0] + n[2] * n[2]) + 1.0e-6
+        let x: [f32; 3] = [n[2] / l, 0.0, 0.0f32 - n[0] / l]
+        let y: [f32; 3] = [n[1] * x[2] - n[2] * x[1], n[2] * x[0] - n[0] * x[2], n[0] * x[1] - n[1] * x[0]]
+        // o visor digital é um retângulo; os de ponteiro são redondos
+        let reto = tipo == 4 || tipo == 5
+        let raio = j.em(q, "r")
+        let r = if reto { j.f(j.em(q, "w")) } else if raio == NAO { 0.0032 } else { j.f(raio) }
+        let alto = if reto { j.f(j.em(q, "h")) } else { r }
+        let o = j.em(q, "c")
+        let a = j.em(q, "a")
+        let max = std.f32.max(1.0, j.f(j.em(q, "max")))
+        let m: [f32; 16] = [x[0] * r, x[1] * r, x[2] * r, 0.0, y[0] * alto, y[1] * alto, y[2] * alto, 0.0, n[0] * r, n[1] * r, n[2] * r, 0.0, j.f(j.item(o, 0)) + n[0] * 0.002, j.f(j.item(o, 1)) + n[1] * 0.002, j.f(j.item(o, 2)) + n[2] * 0.002, 1.0]
+        c.relogios.push(Relogio { tipo, vez: c.relogios.len(), m, a0: j.f(j.item(a, 0)), a1: j.f(j.item(a, 1)), max, riscos: if tipo < 2 { max / std.f32.max(0.5, j.f(j.em(q, "passo"))) } else { 4.0 } })
+    }
+}
+
+/// O quadrado em que se pinta um mostrador (tipo 24).
+pub fn mostrador() -> Malha {
+    let f = Malha.nova()
+    for (x, y) in [(-1.0f32, -1.0f32), (1.0f32, -1.0f32), (1.0f32, 1.0f32), (-1.0f32, 1.0f32)] {
+        f.v.push(x.to_bits())
+        f.v.push(y.to_bits())
+        f.v.push((0.0f32).to_bits())
+        f.v.push(normal(0.0, 0.0, 1.0) | 24u32 << 24)
+        f.v.push(0xFF202020)
+        f.v.push(0)
+        f.v.push(0x000060)
+    }
+    f.tri(0, 1, 2)
+    f.tri(0, 2, 3)
+    f
+}
+
+/// Malha de veículo como vai para a placa: 20 bytes por ponto em vez de 28. Lugar em quatro inteiros de 16 bits, com o inverso do
+/// tamanho no último, que o programa divide de volta; cor; normal e tipo; material. Peça com pontos até o 65.535 usa índice curto.
+pub struct Aperto { pub v: Vec<u32>, pub i: Vec<u32>, pub partes: Vec<Parte> }
+
+/// Marca, no começo da peça, de que os índices dela têm 16 bits. O começo conta em índices do tamanho dela.
+pub const CURTO: u32 = 0x80000000
+
+/// Um veículo sendo lido, uma peça por vez: o detalhe de um carro inteiro num quadro só daria um tranco.
+pub struct Lendo { pub k: u64, dados: Vec<u8>, ini: u64, j: Json, pecas: Vec<u64>, i: u64, l: f32, pub c: Carro, pub f: Malha, inteira: bool, pub a: Aperto }
+
+/// `inteira`: guarda também a malha aberta, para quem precisa das contas dela.
+pub fn Lendo.comeca(k: u64, move dados: Vec<u8>, inteira: bool) -> Lendo {
+    let n = u32le(dados, 0).to_u64()
+    let j = Json.le(dados.view_of()[4..4 + n])
+    let c = Carro.vazio()
+    c.pedido = true
+    let vivo = j.em(0, "vivo")
+    if j.tipo(vivo) == .Objeto {
+        c.le_painel(j, vivo)
+        c.le_vidros(j, vivo)
+    }
+    let pecas: Vec<u64> = []
+    // a peça de mais pontos vai por último: as outras ficam com índice curto
+    let (maior, n_maior) = (NAO, 0.0f32)
+    for q in j.itens(j.em(0, "pecas")) {
+        if j.f(j.em(q, "n")) > n_maior {
+            n_maior = j.f(j.em(q, "n"))
+            maior = q
+        }
+    }
+    for q in j.itens(j.em(0, "pecas")) { if q != maior { pecas.push(q) } }
+    if maior != NAO { pecas.push(maior) }
+    let l = j.f(j.em(0, "L")) / 32767.0
+    Lendo { k, dados, ini: 4 + n, j, pecas, i: 0, l, c, f: Malha.nova(), inteira, a: Aperto { v: [], i: [], partes: [] } }
+}
+
+/// As direções dos `nv` pontos de uma peça. Pedaços muito finos vêm sem direção no arquivo, e aí a conta da luz não teria valor: eles ganham a dos
+/// triângulos em volta (semBuraco em game/js/frota/index.js).
+priv fn normais(b: [u8], nv: u64, ni: u64, p: u64, no: u64, ix: u64) -> Vec<u32> {
+    let e: f32 = 1.0 / 32767.0
+    let nor: Vec<u32> = []
+    nor.reserve(nv)
+    let sem: Vec<u64> = []
+    for i in 0..nv {
+        let (x, y, z) = (i16le(b, no + i * 8).to_f32() * e, i16le(b, no + i * 8 + 2).to_f32() * e, i16le(b, no + i * 8 + 4).to_f32() * e)
+        if modulo(x) + modulo(y) + modulo(z) < 0.0916 { sem.push(i) }
+        nor.push(normal(x, y, z))
+    }
+    if sem.len() == 0 { return nor }
+    // lugar de cada ponto em `sem`, contado de 1
+    let vez: Vec<u32> = []
+    vez.reserve(nv)
+    for _ in 0..nv { vez.push(0) }
+    let soma: Vec<f32> = []
+    for k in 0..sem.len() {
+        vez[sem[k]] = k.to_u32() + 1
+        for _ in 0..3u64 { soma.push(0.0) }
+    }
+    let largo = nv >= 65536
+    for t in 0..ni / 3 {
+        let v: [u64; 3] = [0u64; 3]
+        for k in 0..3u64 { v[k] = (if largo { u32le(b, ix + (t * 3 + k) * 4) } else { u16le(b, ix + (t * 3 + k) * 2) }).to_u64() }
+        if vez[v[0]] == 0 && vez[v[1]] == 0 && vez[v[2]] == 0 { continue }
+        let (f, g): ([f32; 3], [f32; 3]) = ([0.0f32; 3], [0.0f32; 3])
+        for k in 0..3u64 {
+            let o = i16le(b, p + v[0] * 8 + k * 2).to_f32()
+            f[k] = i16le(b, p + v[1] * 8 + k * 2).to_f32() - o
+            g[k] = i16le(b, p + v[2] * 8 + k * 2).to_f32() - o
+        }
+        for q in v {
+            if vez[q] == 0 { continue }
+            let s = (vez[q].to_u64() - 1) * 3
+            soma[s] += f[1] * g[2] - f[2] * g[1]
+            soma[s + 1] += f[2] * g[0] - f[0] * g[2]
+            soma[s + 2] += f[0] * g[1] - f[1] * g[0]
+        }
+    }
+    for k in 0..sem.len() {
+        let (x, y, z) = (soma[k * 3], soma[k * 3 + 1], soma[k * 3 + 2])
+        let l = hip(hip(x, y), z)
+        nor[sem[k]] = if l < 1.0e-6 { normal(0.0, 1.0, 0.0) } else { normal(x / l, y / l, z / l) }
+    }
+    nor
+}
+
+/// Lê a próxima peça; falso quando acabou.
+pub fn Lendo.anda(mut s: Lendo) -> bool {
+    if s.i >= s.pecas.len() { return false }
+    let q = s.pecas[s.i]
+    let b = s.dados.view_of()[s.ini..]
+    let nv = s.j.num(s.j.em(q, "n")).to_u64()
+    let ni = s.j.num(s.j.em(q, "ni")).to_u64()
+    let p = s.j.num(s.j.em(q, "p")).to_u64()
+    let no = s.j.num(s.j.em(q, "q")).to_u64()
+    let co = s.j.num(s.j.em(q, "c")).to_u64()
+    let a = s.j.num(s.j.em(q, "a")).to_u64()
+    let ix = s.j.num(s.j.em(q, "i")).to_u64()
+    let nome = s.j.str(s.j.em(q, "nome"))
+    let nor = normais(b, nv, ni, p, no, ix)
+    let w = (1.0f32 / s.l + 0.5).to_u32() << 16
+    let a0 = (s.a.v.len() / 5).to_u32()
+    s.a.v.reserve(nv * 5)
+    for i in 0..nv {
+        s.a.v.push(u32le(b, p + i * 8))
+        s.a.v.push(u16le(b, p + i * 8 + 4) | w)
+        s.a.v.push(u32le(b, co + i * 4))
+        s.a.v.push(nor[i] | b[a + i * 4 + 3].to_u32() << 24)
+        s.a.v.push(u32le(b, a + i * 4))
+    }
+    let largo = nv >= 65536
+    let i0 = s.a.i.len().to_u32()
+    if a0.to_u64() + nv < 65536 {
+        s.a.i.reserve(ni / 2 + 1)
+        let k: u64 = 0
+        while k < ni {
+            let x = a0 + u16le(b, ix + k * 2)
+            let y = if k + 1 < ni { a0 + u16le(b, ix + k * 2 + 2) } else { 0u32 }
+            s.a.i.push(x | y << 16)
+            k += 2
+        }
+        s.a.partes.push(Parte { nome: nome.clone(), ini: (i0 * 2) | CURTO, n: ni.to_u32() })
+    } else {
+        s.a.i.reserve(ni)
+        for i in 0..ni { s.a.i.push(a0 + (if largo { u32le(b, ix + i * 4) } else { u16le(b, ix + i * 2) })) }
+        s.a.partes.push(Parte { nome: nome.clone(), ini: i0, n: ni.to_u32() })
+    }
+    s.i += 1
+    if !s.inteira { return true }
+    let v0 = s.f.conta()
+    for i in 0..nv {
+        for k in 0..3u64 { s.f.v.push((i16le(b, p + i * 8 + k * 2).to_f32() * s.l).to_bits()) }
+        s.f.v.push(nor[i] | b[a + i * 4 + 3].to_u32() << 24)
+        s.f.v.push(u32le(b, co + i * 4))
+        s.f.v.push(0)
+        s.f.v.push(u32le(b, a + i * 4))
+    }
+    let ini = s.f.i.len().to_u32()
+    for i in 0..ni { s.f.i.push(v0 + (if nv < 65536 { u16le(b, ix + i * 2) } else { u32le(b, ix + i * 4) })) }
+    s.c.partes.push(Parte { nome, ini, n: ni.to_u32() })
+    true
+}
+
+pub fn le_carro(move d: Vec<u8>) -> (Carro, Malha, Aperto) {
+    let s = Lendo.comeca(0, move d, true)
+    while s.anda() {}
+    (s.c, s.f, s.a)
+}
+
+/// Peças pequenas (chapéus, arma, drone, giroflex): já vêm no formato da placa.
+pub fn le_pecinhas(d: [u8]) -> (Carro, Malha) {
+    let n = u32le(d, 0).to_u64()
+    let j = Json.le(d[4..4 + n])
+    let b = try { abre(d[4 + n..])? } catch { _ => [] }
+    let c = Carro.vazio()
+    let f = Malha.nova()
+    let nv = j.num(j.em(0, "nv")).to_u64()
+    let ni = j.num(j.em(0, "ni")).to_u64()
+    if b.len() < nv * 28 + ni * 4 { return (c, f) }
+    for i in 0..nv * 7 { f.v.push(u32le(b, i * 4)) }
+    for i in 0..ni { f.i.push(u32le(b, nv * 28 + i * 4)) }
+    for q in j.itens(j.em(0, "partes")) { c.partes.push(Parte { nome: j.str(j.em(q, "nome")), ini: j.num(j.em(q, "ini")).to_u32(), n: j.num(j.em(q, "n")).to_u32() }) }
+    (c, f)
+}
+
+pub fn Carro.acha(c: Carro, nome: str) -> Parte {
+    for p in c.partes { if p.nome == nome { return p.clone() } }
+    Parte { nome: "", ini: 0, n: 0 }
+}

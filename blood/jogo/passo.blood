@@ -1,0 +1,518 @@
+/// Poses escritas em conta (corrida disparada, pulo, nado, mira e soco) e a leitura dos movimentos capturados, com as contas de
+/// game/js/passo.js, golpe.js e chars.js.
+namespace jogo
+
+pub const PARAMS: u64 = 39
+/// A corrida disparada vem depois dos 34 movimentos capturados: uma de mulher e uma de homem.
+pub const DISPARA: u64 = 17
+const PI_: f32 = 3.14159265
+const VOLTA_: f32 = 6.2831853
+
+/// O que se mede uma vez em cada movimento de andar: quando cada pé está apoiado e quanto quadril e ombros balançam.
+pub struct Ciclo { pub ap: Vec<f32>, pub h: [[f32; 2]; 5], pub f: f32 }
+
+// ---------- giros e pontos ----------
+
+@inline
+pub fn le_giro(q: [f32], i: u64) -> [f32; 4] { [q[i * 4], q[i * 4 + 1], q[i * 4 + 2], q[i * 4 + 3]] }
+
+@inline
+pub fn poe_giro(mut q: Vec<f32>, i: u64, a: [f32; 4]) { for m in 0..4u64 { q[i * 4 + m] = a[m] } }
+
+@inline
+pub fn roda_v(q: [f32; 4], v: [f32; 3]) -> [f32; 3] {
+    let (x, y, z) = gira(q, 0, v[0], v[1], v[2])
+    [x, y, z]
+}
+
+/// Giro em volta de um eixo: 0 é x, 1 é y e 2 é z.
+@inline
+pub fn giro_no(e: u64, a: f32) -> [f32; 4] {
+    let (s, c) = std.f32.sin_cos(a / 2.0)
+    let q: [f32; 4] = [0.0f32, 0.0, 0.0, c]
+    q[e] = s
+    q
+}
+
+pub fn mistura_giro(a: [f32; 4], b: [f32; 4], t: f32) -> [f32; 4] {
+    let k = if a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0.0 { 0.0f32 - t } else { t }
+    let r: [f32; 4] = [0.0f32; 4]
+    let l: f32 = 0.0
+    for m in 0..4u64 {
+        r[m] = a[m] * (1.0f32 - t) + b[m] * k
+        l += r[m] * r[m]
+    }
+    l = 1.0f32 / std.f32.sqrt(l + 1.0e-12)
+    for m in 0..4u64 { r[m] *= l }
+    r
+}
+
+@inline
+pub fn mais_v(a: [f32; 3], b: [f32; 3]) -> [f32; 3] { [a[0] + b[0], a[1] + b[1], a[2] + b[2]] }
+@inline
+pub fn menos_v(a: [f32; 3], b: [f32; 3]) -> [f32; 3] { [a[0] - b[0], a[1] - b[1], a[2] - b[2]] }
+@inline
+pub fn vez_v(a: [f32; 3], k: f32) -> [f32; 3] { [a[0] * k, a[1] * k, a[2] * k] }
+@inline
+pub fn dot_v(a: [f32; 3], b: [f32; 3]) -> f32 { a[0] * b[0] + a[1] * b[1] + a[2] * b[2] }
+@inline
+pub fn tam_v(a: [f32; 3]) -> f32 { std.f32.sqrt(dot_v(a, a)) }
+
+/// Fração de uma volta, também para trás.
+@inline
+pub fn fase(x: f32) -> f32 { x - std.f32.floor(x) }
+
+/// Um osso preso no de cima, em metros.
+@inline
+pub fn Gente.preso(g: Gente, av: u64, i: u64) -> [f32; 3] { [g.av[av].t[i * 3], g.av[av].t[i * 3 + 1], g.av[av].t[i * 3 + 2]] }
+
+/// Giro e lugar do osso `i` no corpo, para os giros locais `q` e a raiz `r`.
+pub fn Gente.ate_osso(g: Gente, av: u64, q: [f32], r: [f32; 3], i: u64) -> ([f32; 4], [f32; 3]) {
+    let fila: [u64; 16] = [0u64; 16]
+    let n: u64 = 0
+    let k = i
+    while k > 0 {
+        fila[n] = k
+        n += 1
+        k = g.pai[k].to_u64()
+    }
+    let w = le_giro(q, 0)
+    let p = r
+    while n > 0 {
+        n -= 1
+        p = mais_v(p, roda_v(w, g.preso(av, fila[n])))
+        w = junta_giro(w, le_giro(q, fila[n]))
+    }
+    (w, p)
+}
+
+/// Lê o movimento `k` (lugar na lista) no segundo `t`, no tamanho de quem tem o quadril em `hq`. Devolve a raiz.
+pub fn Gente.amostra(g: Gente, k: u64, t: f32, hq: f32, mut q: Vec<f32>) -> [f32; 3] {
+    let n = g.passos[k].n
+    let u = fase(t * g.passos[k].fps / n.to_f32()) * n.to_f32()
+    let i = std.num.min(u.to_u64(), n - 1)
+    let j = (i + 1) % n
+    let e = u - i.to_f32()
+    for o in 0..OSSOS { poe_giro(mut q, o, mistura_giro(le_giro(g.passos[k].q, i * OSSOS + o), le_giro(g.passos[k].q, j * OSSOS + o), e)) }
+    let s = hq / g.passos[k].hq
+    let r: [f32; 3] = [0.0f32; 3]
+    for m in 0..3u64 { r[m] = mistura(g.passos[k].r[i * 3 + m], g.passos[k].r[j * 3 + m], e) * s }
+    r
+}
+
+/// Lugar na lista de um movimento para este corpo, a corrida disparada incluída.
+pub fn Gente.lista(g: Gente, av: u64, k: u64) -> u64 { if k == DISPARA { if g.av[av].homem { 35 } else { 34 } } else { g.qual(av, k) } }
+
+pub fn Gente.sola_de(g: Gente, av: u64, k: u64) -> f32 { if k == DISPARA { g.av[av].sola[CORRE_] * 0.5 } else { g.av[av].sola[k] } }
+
+/// Dobra braço ou perna (`c` e os dois ossos seguintes) até a ponta chegar em `x`, para o lado de `n`. A ponta segue o membro.
+pub fn Gente.dobra(g: Gente, av: u64, mut q: Vec<f32>, r: [f32; 3], c: u64, x: [f32; 3], n: [f32; 3]) {
+    let (w0, p0) = g.ate_osso(av, q, r, g.pai[c].to_u64())
+    let h = mais_v(p0, roda_v(w0, g.preso(av, c)))
+    let w1 = junta_giro(w0, le_giro(q, c))
+    let w2 = junta_giro(w1, le_giro(q, c + 1))
+    let a = roda_v(w1, g.preso(av, c + 1))
+    let b = roda_v(w2, g.preso(av, c + 2))
+    let la = tam_v(a)
+    let lb = tam_v(b)
+    let u = menos_v(x, h)
+    let d = tam_v(u) + 0.00001
+    u = vez_v(u, 1.0f32 / d)
+    d = limita(d, modulo(la - lb) + 0.01, (la + lb) * 0.995)
+    let e = (la * la + d * d - lb * lb) / (2.0 * d)
+    let m = menos_v(n, vez_v(u, dot_v(n, u)))
+    let k = mais_v(vez_v(m, std.f32.sqrt(std.f32.max(0.0, la * la - e * e)) / (tam_v(m) + 0.00001)), vez_v(u, e))
+    let v1 = junta_giro(giro_entre(a, k), w1)
+    let v2 = junta_giro(giro_entre(b, menos_v(vez_v(u, d), k)), w2)
+    poe_giro(mut q, c, junta_giro(inverso(w0), v1))
+    poe_giro(mut q, c + 1, junta_giro(inverso(v1), v2))
+}
+
+/// Leva o tornozelo das duas pernas para z vezes `k` (passada maior ou menor que a capturada), dobrando o joelho no mesmo plano.
+pub fn Gente.passada(g: Gente, av: u64, mut q: Vec<f32>, r: [f32; 3], k: f32, dy: f32) {
+    let (w, p) = g.ate_osso(av, q, r, g.pai[15].to_u64())
+    for c in [15u64, 19] {
+        let h = mais_v(p, roda_v(w, g.preso(av, c)))
+        let w1 = junta_giro(w, le_giro(q, c))
+        let w2 = junta_giro(w1, le_giro(q, c + 1))
+        let w3 = junta_giro(w2, le_giro(q, c + 2))
+        let a = roda_v(w1, g.preso(av, c + 1))
+        let b = roda_v(w2, g.preso(av, c + 2))
+        let la = tam_v(a)
+        let lb = tam_v(b)
+        let t: [f32; 3] = [a[0] + b[0], a[1] + b[1] + dy, (h[2] + a[2] + b[2]) * k - h[2]]
+        let d = tam_v(t) + 0.000001
+        let dd = std.f32.min(d, (la + lb) * 0.995)
+        t = vez_v(t, dd / d)
+        d = dd
+        let u = vez_v(t, 1.0f32 / d)
+        let ca = limita((la * la + d * d - lb * lb) / (2.0 * la * d), -1.0, 1.0)
+        let sa = std.f32.sqrt(1.0f32 - ca * ca)
+        let n = menos_v(a, vez_v(u, dot_v(a, u)))
+        if tam_v(n) < 0.004 { n = mais_v(n, [0.004f32 * (1.0f32 - u[0] * u[2]), 0.0, 0.004]) }
+        n = vez_v(n, 1.0f32 / (tam_v(n) + 1.0e-9))
+        let j = mais_v(vez_v(u, ca * la), vez_v(n, sa * la))
+        let v1 = junta_giro(giro_entre(a, j), w1)
+        let v2 = junta_giro(giro_entre(b, menos_v(t, j)), w2)
+        poe_giro(mut q, c, junta_giro(inverso(w), v1))
+        poe_giro(mut q, c + 1, junta_giro(inverso(v1), v2))
+        poe_giro(mut q, c + 2, junta_giro(inverso(v2), w3))
+    }
+}
+
+/// Leva os 39 números de uma pose para os giros locais dos ossos e devolve a raiz. Na ordem: altura, inclina, tomba e gira o quadril;
+/// três da coluna; dois da cabeça; frente, abre, giro e cotovelo de cada braço; frente, abre, joelho e pé de cada perna; ombros; dedos
+/// dos pés; mãos fechadas; quadril para o lado e para a frente; punhos; perna solta do quadril; cabeça de lado; antebraços.
+pub fn Gente.converte(g: Gente, av: u64, a: [f32; 39], mut q: Vec<f32>) -> [f32; 3] {
+    let w: [[f32; 4]; 48] = [[0.0f32; 4]; 48]
+    let d: [[f32; 4]; 23] = [[0.0f32, 0.0, 0.0, 1.0]; 23]
+    let quadril = giro_xyz(a[1], a[3], a[2])
+    d[0] = quadril
+    d[1] = quadril
+    let e = giro_xyz(a[4] / 3.0, a[5] / 3.0, (a[6] - a[2] * 0.5) * 0.67)
+    d[2] = junta_giro(quadril, e)
+    d[3] = junta_giro(d[2], e)
+    d[4] = junta_giro(d[3], e)
+    d[5] = junta_giro(d[4], giro_xyz(a[7] * 0.4, a[8] * 0.4, a[36] * 0.4))
+    d[6] = junta_giro(d[5], giro_xyz(a[7] * 0.6, a[8] * 0.6, a[36] * 0.6))
+    for j in 0..2u64 {
+        let s: f32 = if j == 0 { 1.0 } else { -1.0 }
+        let o = 9 + j * 4
+        let i = 7 + j * 4
+        let alto = limita((0.0f32 - a[o] - 1.2) * 0.22, 0.0, 0.3) + limita((a[o + 1] - 0.9) * 0.25, 0.0, 0.3)
+        d[i] = junta_giro(d[4], giro_no(2, s * (a[25 + j] + alto) * 0.7))
+        d[i + 1] = junta_giro(junta_giro(junta_giro(d[4], giro_no(1, s * a[o + 2])), giro_no(0, a[o])), giro_no(2, s * a[o + 1]))
+        d[i + 2] = junta_giro(d[i + 1], giro_no(0, 0.0f32 - a[o + 3]))
+        d[i + 3] = junta_giro(junta_giro(d[i + 2], giro_no(1, 0.0f32 - s * a[37 + j])), giro_no(2, 0.0f32 - s * a[33 + j]))
+    }
+    // com a[35] as pernas não ligam para o giro do quadril: o pé fica onde a pose mandou
+    let sol = a[35]
+    let qh = if sol > 0.01 { mistura_giro(quadril, [0.0, 0.0, 0.0, 1.0], sol) } else { quadril }
+    for j in 0..2u64 {
+        let s: f32 = if j == 0 { 1.0 } else { -1.0 }
+        let o = 17 + j * 4
+        let i = 15 + j * 4
+        d[i] = junta_giro(qh, giro_xyz(a[o], 0.0, s * a[o + 1] - a[31] * sol))
+        d[i + 1] = junta_giro(d[i], giro_no(0, a[o + 2]))
+        d[i + 2] = junta_giro(d[i + 1], giro_xyz(a[o + 3], 0.0, 0.0f32 - s * a[o + 1] * sol * 0.8))
+        d[i + 3] = junta_giro(d[i + 2], giro_no(0, a[27 + j]))
+    }
+    for i in 0..OSSOS {
+        if i > 22 {
+            let r = le_giro(g.av[av].q0, i)
+            if i > 27 {
+                let m = a[if i < 38 { 29 } else { 30 }]
+                r = junta_giro(r, giro_no(2, if (i - 28) % 10 < 2 { m * 0.45 } else if m > 0.0 { m * (if i % 2 == 1 { 1.35f32 } else { 1.1 }) } else { m * 0.3 }))
+            }
+            poe_giro(mut q, i, r)
+            continue
+        }
+        w[i] = junta_giro(d[i], g.av[av].caido_de_pe(i))
+        poe_giro(mut q, i, if g.pai[i] < 0 { w[i] } else { junta_giro(inverso(w[g.pai[i].to_u64()]), w[i]) })
+    }
+    [a[31], g.av[av].hq + a[0], a[32]]
+}
+
+// ---------- corrida disparada ----------
+
+// toca o chão, quanto dura o apoio, onde a ponta pisa e onde larga (metros a partir do quadril)
+const TOCA: f32 = 0.09
+const DURA_: f32 = 0.245
+const PISA_EM: f32 = 0.37
+const LARGA_EM: f32 = -0.45
+const DISPARA_V: f32 = 7.2
+const DISPARA_N: u64 = 32
+/// O tornozelo no ar: fase, z, y e ponta do pé para baixo.
+const VOO: [[f32; 4]; 7] = [[0.43, -0.60, 0.37, 1.35], [0.52, -0.43, 0.53, 1.35], [0.62, -0.17, 0.53, 1.0], [0.72, 0.10, 0.43, 0.60], [0.83, 0.37, 0.30, 0.15], [0.93, 0.49, 0.21, -0.12], [1.02, 0.44, 0.145, -0.10]]
+
+/// Medidas da perna: coxa, canela, altura do tornozelo, do tornozelo à ponta e altura da ponta.
+pub fn Avatar.medidas(a: Avatar) -> [f32; 5] {
+    let p = a.pernas()
+    [p[0], p[1], p[2], a.rp[18 * 3 + 2] - a.rp[17 * 3 + 2], a.rp[18 * 3 + 1]]
+}
+
+priv fn no_apoio(l: [f32; 5], u: f32) -> [f32; 3] {
+    let f = mistura(-0.06, 0.10, suave(0.0, 0.25, u)) + suave(0.38, 1.05, u)
+    let (s, c) = std.f32.sin_cos(f)
+    let dh = l[2] - l[4]
+    [mistura(PISA_EM, LARGA_EM, u) + dh * s - l[3] * c, l[4] + dh * c + l[3] * s, f]
+}
+
+priv fn pe_dispara(l: [f32; 5], fase0: f32) -> [f32; 3] {
+    let p = fase(fase0 - TOCA) + TOCA
+    if p <= TOCA + DURA_ { return no_apoio(l, (p - TOCA) / DURA_) }
+    let a = no_apoio(l, 1.0)
+    let a1 = no_apoio(l, 0.97)
+    let b = no_apoio(l, 0.0)
+    let b1 = no_apoio(l, 0.03)
+    let k: [[f32; 4]; 9] = [[0.0f32; 4]; 9]
+    k[0] = [TOCA + DURA_, a[0], a[1], a[2]]
+    for i in 0..7u64 { k[i + 1] = VOO[i] }
+    k[8] = [1.0f32 + TOCA, b[0], b[1], b[2]]
+    let i: u64 = 0
+    while i < 7 && p > k[i + 1][0] { i += 1 }
+    let h = k[i + 1][0] - k[i][0]
+    let u = (p - k[i][0]) / h
+    let u2 = u * u
+    let u3 = u2 * u
+    let o: [f32; 3] = [0.0f32; 3]
+    for c in 1..4u64 {
+        let m: [f32; 2] = [0.0f32; 2]
+        for e in 0..2u64 {
+            let j = i + e
+            m[e] = if j == 0 { (a[c - 1] - a1[c - 1]) / (0.03 * DURA_) } else if j == 8 { (b1[c - 1] - b[c - 1]) / (0.03 * DURA_) } else { (k[j + 1][c] - k[j - 1][c]) / (k[j + 1][0] - k[j - 1][0]) }
+        }
+        o[c - 1] = (2.0f32 * u3 - 3.0f32 * u2 + 1.0) * k[i][c] + (u3 - 2.0f32 * u2 + u) * m[0] * h + (3.0f32 * u2 - 2.0f32 * u3) * k[i + 1][c] + (u3 - u2) * m[1] * h
+    }
+    o
+}
+
+priv fn pose_dispara(ph: f32, l: [f32; 5]) -> [f32; 39] {
+    let a: [f32; 39] = [0.0f32; 39]
+    let meio = TOCA + DURA_ / 2.0
+    let c = std.f32.cos(VOLTA_ * ph)
+    let quica = std.f32.cos(2.0f32 * VOLTA_ * (ph - meio))
+    a[35] = 1.0
+    a[0] = -0.050f32 - 0.028 * quica
+    a[1] = 0.13
+    a[3] = -0.13f32 * c
+    a[4] = 0.17f32 + 0.02 * quica
+    a[5] = 0.34f32 * c
+    a[2] = 0.045f32 * std.f32.cos(VOLTA_ * (ph - meio))
+    a[6] = 0.0f32 - a[2]
+    a[7] = -0.24f32 - 0.02 * quica
+    a[8] = -0.19f32 * c
+    let alto = l[2] + l[0] + l[1] + a[0]
+    for j in 0..2u64 {
+        let ps = ph + j.to_f32() * 0.5
+        let i = 17 + j * 4
+        let o = pe_dispara(l, ps)
+        let v = perna_ate(o[0], o[1] - alto, o[2], l[0], l[1])
+        a[i] = v[0]
+        a[i + 2] = v[1]
+        a[i + 3] = v[2]
+        a[i + 1] = 0.025
+        let u = fase(ps - TOCA)
+        if u < DURA_ * 1.15 { a[27 + j] = std.f32.max(0.0, o[2]) * -0.85 * (1.0f32 - suave(DURA_, DURA_ * 1.15, u)) }
+        // braço contra a perna do mesmo lado, cotovelo dobrado, mão do quadril até o queixo
+        let s: f32 = if j == 0 { 1.0 } else { -1.0 }
+        let f = 0.0f32 - s * std.f32.cos(VOLTA_ * (ph - 0.03))
+        let b = 9 + j * 4
+        a[b] = -0.02f32 - 0.92 * f + 0.10 * f * f
+        a[b + 1] = 0.13f32 - 0.05 * f
+        a[b + 2] = -0.30f32 * std.f32.max(0.0, f) - 0.05
+        a[b + 3] = 1.62f32 + 0.34 * f + 0.10 * std.f32.sin(VOLTA_ * ph) * s
+        a[29 + j] = 0.75
+        a[25 + j] = 0.03
+    }
+    a
+}
+
+/// Monta a corrida disparada e mede os movimentos de andar. Uma vez só, na abertura.
+pub fn Gente.prepara(mut g: Gente) {
+    let q: Vec<f32> = Vec.filled(OSSOS * 4, 0.0)
+    for av in [0u64, JOGADOR_] {
+        let l = g.av[av].medidas()
+        let p = Passo { n: DISPARA_N, fps: DISPARA_N.to_f32() / ((PISA_EM - LARGA_EM) / DURA_ / DISPARA_V), v: DISPARA_V, hq: g.av[av].hq, q: [], r: [] }
+        for i in 0..DISPARA_N {
+            let r = g.converte(av, pose_dispara(i.to_f32() / DISPARA_N.to_f32(), l), mut q)
+            for v in q { p.q.push(v) }
+            for v in r { p.r.push(v) }
+        }
+        g.passos.push(p)
+    }
+    for k in 0..g.passos.len() {
+        let homem = k == 35 || (k > 16 && k < 34)
+        let c = Ciclo { ap: [], h: [[0.0f32; 2]; 5], f: 0.0 }
+        if k > 33 || k % 17 <= CORRE_ { c = g.mede_ciclo(k, if homem { JOGADOR_ } else { 0 }) }
+        g.ciclos.push(c)
+    }
+}
+
+/// O corpo do jogador, que também serve de medida para os homens.
+pub const JOGADOR_: u64 = 6
+
+priv fn Gente.mede_ciclo(g: Gente, k: u64, av: u64) -> Ciclo {
+    let n = g.passos[k].n
+    let e = g.av[av].hq / g.passos[k].hq
+    let q: Vec<f32> = Vec.filled(OSSOS * 4, 0.0)
+    let z: Vec<f32> = []
+    let y: Vec<f32> = []
+    let soma: [[f32; 2]; 6] = [[0.0f32; 2]; 6]
+    for i in 0..n {
+        let r = g.amostra(k, i.to_f32() / g.passos[k].fps, g.av[av].hq, mut q)
+        for l in [18u64, 22] {
+            let p = g.ate_osso(av, q, r, l).1
+            z.push(p[2])
+            y.push(p[1])
+        }
+        let coxa = menos_v(g.ate_osso(av, q, r, 15).1, g.ate_osso(av, q, r, 19).1)
+        let ombro = menos_v(g.ate_osso(av, q, r, 8).1, g.ate_osso(av, q, r, 12).1)
+        let pe = menos_v(g.ate_osso(av, q, r, 17).1, g.ate_osso(av, q, r, 21).1)
+        let x: [f32; 6] = [std.f32.atan2(0.0f32 - coxa[2], coxa[0]), std.f32.atan2(coxa[1], hip(coxa[0], coxa[2])), std.f32.atan2(0.0f32 - ombro[2], ombro[0]), std.f32.atan2(ombro[1], hip(ombro[0], ombro[2])), r[0], pe[2]]
+        let (s, c) = std.f32.sin_cos(VOLTA_ * i.to_f32() / n.to_f32())
+        for m in 0..6u64 {
+            soma[m][0] += x[m] * c * 2.0 / n.to_f32()
+            soma[m][1] += x[m] * s * 2.0 / n.to_f32()
+        }
+    }
+    let ap: Vec<f32> = Vec.filled(n * 2, 0.0)
+    for l in 0..2u64 {
+        let m: f32 = 9.0
+        for i in 0..n { m = std.f32.min(m, y[i * 2 + l]) }
+        for i in 0..n {
+            let v = (z[(i + 1) % n * 2 + l] - z[(i + n - 1) % n * 2 + l]) * g.passos[k].fps / 2.0
+            if y[i * 2 + l] < m + 0.03 && modulo(v / (g.passos[k].v * e) + 1.0) < 0.4 { ap[i * 2 + l] = 1.0 }
+        }
+    }
+    let h: [[f32; 2]; 5] = [[0.0f32; 2]; 5]
+    for m in 0..5u64 { h[m] = soma[m] }
+    Ciclo { ap, h, f: std.f32.atan2(soma[5][1], soma[5][0]) }
+}
+
+// ---------- pulo, nado, mira e soco ----------
+
+/// `vy`: velocidade para cima. `co`: 0 parado, 1 correndo. `m`: perna da frente, 0 esquerda e 1 direita.
+pub fn pose_ar(vy: f32, co: f32, m: bool, t: f32) -> [f32; 39] {
+    let a: [f32; 39] = [0.0f32; 39]
+    let sobe = suave(-1.5, 4.2, vy)
+    let cai = 1.0f32 - suave(-5.0, -0.5, vy)
+    let alto = 1.0f32 - std.f32.max(sobe * 0.6, cai)
+    let f: u64 = if m { 21 } else { 17 }
+    let b: u64 = if m { 17 } else { 21 }
+    let bf: u64 = if m { 9 } else { 13 }
+    let bb: u64 = if m { 13 } else { 9 }
+    a[f] = mistura(-0.55, -1.22, co) * (1.0f32 - cai * 0.55) - alto * 0.2
+    a[f + 2] = mistura(0.95, 1.35, co) * (1.0f32 - cai * 0.72) + alto * 0.25
+    a[f + 3] = mistura(0.35, -0.12, cai)
+    a[b] = mistura(mistura(-0.32, -0.5, alto), mistura(0.62, 0.28, alto + cai * 0.6), co)
+    a[b + 2] = mistura(0.75, 0.95, co) * mistura(0.35, 1.0, 1.0f32 - sobe) * (1.0f32 - cai * 0.55)
+    a[b + 3] = mistura(0.75, 0.05, cai)
+    a[f + 1] = 0.07
+    a[b + 1] = 0.07
+    a[1] = mistura(0.05, 0.14, co) + cai * 0.06
+    a[4] = mistura(0.04, 0.16, alto) + cai * 0.08
+    a[7] = -0.05f32 - a[1] - a[4] * 0.5 + cai * 0.22
+    a[bf] = mistura(-0.9, -1.15, co) * (1.0f32 - cai * 0.45) - sobe * 0.25
+    a[bb] = mistura(-0.8, 0.55, co) * (1.0f32 - cai * 0.5)
+    a[bf + 1] = 0.25f32 + cai * 0.55
+    a[bb + 1] = 0.28f32 + cai * 0.6
+    a[bf + 3] = mistura(0.8, 1.25, co) * (1.0f32 - cai * 0.35)
+    a[bb + 3] = mistura(0.8, 1.1, co) * (1.0f32 - cai * 0.35)
+    a[5] = (if m { -0.16f32 } else { 0.16 }) * co
+    for i in 0..2u64 {
+        a[29 + i] = mistura(0.35, -0.05, cai)
+        a[25 + i] = 0.05f32 + cai * 0.08
+    }
+    if vy < -7.0 {
+        // queda alta: braços e pernas procuram apoio
+        let k = 1.0f32 - suave(-11.0, -7.0, vy)
+        a[bf] -= k * (0.5f32 + std.f32.sin(t * 9.0) * 0.2)
+        a[bb] -= k * (0.5f32 + std.f32.sin(t * 8.1) * 0.2)
+        a[f] += std.f32.sin(t * 7.0) * 0.15 * k
+        a[b] -= std.f32.sin(t * 7.7) * 0.15 * k
+    }
+    a
+}
+
+/// Uma braçada: puxa por baixo da água em 60% do tempo e volta por cima.
+priv fn braco(mut a: [f32; 39], x: u64, ombro: u64, f: f32) {
+    let u = fase(f)
+    let vai = u < 0.6
+    let p = if vai { u / 0.6 } else { (u - 0.6) / 0.4 }
+    let s = p * p * (3.0f32 - 2.0 * p)
+    let q = std.f32.sin(PI_ * p)
+    a[x] = if vai { mistura(0.0f32 - PI_, 0.25, s) } else { mistura(0.25, PI_, s) }
+    a[x + 1] = 0.10f32 + q * (if vai { 0.22f32 } else { 0.55 })
+    a[x + 3] = 0.08f32 + q * (if vai { 1.15f32 } else { 1.35 })
+    a[ombro] = if vai { 0.0 } else { 0.30f32 * s }
+}
+
+/// `f`: fase, uma volta são duas braçadas. `n`: 0 boiando em pé, 1 nadando. A origem do corpo fica 1,42 m abaixo da água.
+pub fn pose_nada(f: f32, n: f32, t: f32, h0: f32) -> [f32; 39] {
+    let b: [f32; 39] = [0.0f32; 39]
+    if n < 1.0 {
+        let w = t * 3.1 + 1.0
+        let (s, c) = std.f32.sin_cos(w)
+        let (s8, c8) = std.f32.sin_cos(w * 0.8)
+        b[0] = s * 0.022 - 0.02
+        b[1] = 0.20
+        b[4] = 0.10
+        b[7] = -0.22
+        for i in 0..2u64 {
+            let l: f32 = if i == 0 { 1.0 } else { -1.0 }
+            b[9 + i * 4] = -0.95f32 + c * 0.10
+            b[10 + i * 4] = 0.62f32 + s * 0.34
+            b[12 + i * 4] = 0.70f32 - c * 0.16
+            b[33 + i] = s * 0.35
+            b[17 + i * 4] = -0.62f32 + l * s8 * 0.42
+            b[19 + i * 4] = 0.85f32 + l * c8 * 0.40
+            b[18 + i * 4] = 0.20
+            b[20 + i * 4] = 0.55
+            b[29 + i] = -0.1
+        }
+    }
+    if n <= 0.0 { return b }
+    let a: [f32; 39] = [0.0f32; 39]
+    let r = std.f32.sin(f * VOLTA_)
+    let (sh, ch) = std.f32.sin_cos(f * VOLTA_ * 3.0)
+    a[0] = 1.25f32 - h0
+    a[1] = 1.38
+    a[3] = r * 0.46
+    a[5] = r * -0.12
+    a[4] = -0.05
+    braco(mut a, 9, 25, f + 0.05)
+    braco(mut a, 13, 26, f + 0.55)
+    // olha para a frente e respira a cada duas voltas
+    let v = fase(f * 0.5)
+    let resp = suave(0.30, 0.42, v) * (1.0f32 - suave(0.55, 0.68, v))
+    a[7] = -0.55f32 + resp * 0.25
+    a[8] = r * -0.46 * (1.0f32 - resp) + resp * 0.95
+    for i in 0..2u64 {
+        let l: f32 = if i == 0 { 1.0 } else { -1.0 }
+        a[17 + i * 4] = l * sh * 0.17 - 0.13
+        a[19 + i * 4] = 0.10f32 + std.f32.max(0.0, 0.0f32 - l * ch) * 0.22
+        a[18 + i * 4] = 0.05
+        a[20 + i * 4] = 1.0
+        a[27 + i] = -0.1
+        a[29 + i] = -0.15
+    }
+    if n < 1.0 { for i in 0..PARAMS { a[i] = mistura(b[i], a[i], n) } }
+    a
+}
+
+/// Pistola na mão direita, na altura do olho; `p` é para cima.
+pub fn pose_mira(p: f32) -> [f32; 39] {
+    let a: [f32; 39] = [0.0f32; 39]
+    for (i, v) in [(9u64, 0.12f32), (11u64, 0.1f32), (10u64, 0.16f32), (12u64, 0.55f32), (13u64, -1.5f32 - p), (15u64, -0.05f32), (14u64, -0.05f32), (16u64, 0.06f32), (5u64, 0.12f32), (17u64, -0.22f32), (19u64, 0.24f32), (20u64, -0.02f32), (21u64, 0.18f32), (23u64, 0.15f32), (24u64, -0.33f32), (18u64, 0.1f32), (22u64, 0.1f32), (7u64, p * -0.5f32), (26u64, 0.05f32), (29u64, 0.7f32), (30u64, 1.0f32), (36u64, -0.06f32), (0u64, -0.012f32)] { a[i] = v }
+    a
+}
+
+/// Guarda fechada; o golpe sai do quadril e volta para a guarda. `t` vai de 0 a 1. Devolve também quanto o braço está esticado.
+pub fn pose_briga(t: f32, esq: bool, tempo: f32) -> ([f32; 39], f32) {
+    let a: [f32; 39] = [0.0f32; 39]
+    let vai: f32 = if t >= 1.0 { 0.0 } else if t < 0.36 { suave(0.06, 0.36, t) } else { 1.0f32 - suave(0.44, 0.98, t) }
+    let arma: f32 = if t < 0.16 { std.f32.sin(PI_ * limita(t / 0.16, 0.0, 1.0)) } else { 0.0 }
+    let l: f32 = if esq { -1.0 } else { 1.0 }
+    let b = std.f32.sin(tempo * 5.2) * 0.02
+    a[4] = 0.16f32 + vai * 0.10 + b
+    a[5] = l * (vai * 0.62 - arma * 0.22) - (1.0f32 - vai) * 0.10
+    a[7] = -0.12f32 - vai * 0.06
+    a[8] = a[5] * -0.85
+    a[25] = 0.10
+    a[26] = 0.10
+    a[9] = -0.98f32 + b
+    a[10] = 0.05
+    a[11] = -0.28
+    a[12] = 2.05
+    a[13] = -0.85f32 - b
+    a[14] = 0.05
+    a[15] = -0.28
+    a[16] = 2.25
+    a[29] = 1.1
+    a[30] = 1.1
+    let o: u64 = if esq { 0 } else { 1 }
+    a[25 + o] += vai * 0.16
+    a[9 + o * 4] += arma * 0.35
+    (a, vai)
+}

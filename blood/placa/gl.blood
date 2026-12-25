@@ -37,9 +37,12 @@ pub extern service Gl {
     fn sobe_tex_u(alvo: u32, x: i32, y: i32, w: i32, h: i32, fmt: u32, d: [u16]) = "gl_sobe_tex_u";
     fn tex_param(alvo: u32, p: u32, v: i32) = "gl_tex_param";
     fn mips(alvo: u32) = "gl_mips";
-    /// Troca a foto (ou a pilha de fotos) `t`, já com os tamanhos menores, por uma comprimida. Onde a placa não comprime, fica a que estava.
+    /// Troca a foto `t`, já com os tamanhos menores, por uma comprimida. Onde a placa não comprime, fica a que estava.
     fn aperta_foto(t: u32, w: i32, h: i32, cor: i32, dois: i32) = "gl_aperta_foto";
-    fn aperta_pilha(t: u32, w: i32, h: i32, d: i32, cor: i32, dois: i32) = "gl_aperta_pilha";
+    /// Reserva comprimida a pilha de fotos ligada agora. Zero onde a placa não comprime: aí a reserva é de quem chamou.
+    fn reserva_apertada(w: i32, h: i32, d: i32, cor: i32, dois: i32) -> u32 = "gl_reserva_apertada";
+    /// Comprime a foto `s`, com os tamanhos menores, na camada `c` da pilha `t`, e apaga `s`.
+    fn aperta_camada(t: u32, c: i32, s: u32, w: i32, h: i32, cor: i32, dois: i32) = "gl_aperta_camada";
 
     fn alvo() -> u32 = "gl_alvo";
     fn liga_alvo(tipo: u32, f: u32) = "gl_liga_alvo";

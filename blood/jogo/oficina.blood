@@ -237,7 +237,15 @@ pub fn Jogo.rodas_mexidas(mut j: Jogo, v: Carrinho, rd: Parte, vao: u32) needs {
     let cai = campo(v.ka, 10, 3).to_f32() * 0.0212
     let fora = campo(v.ka, 13, 3).to_f32() * 0.008
     let desenho = std.num.min(campo(v.kb, 26, 3).to_u64(), DESENHOS)
-    let nova = desenho > 0 && j.malha_rodas != 0
+    let nova = desenho > 0
+    // as rodas só vão para a placa quando aparece o primeiro carro que usa
+    if nova && j.malha_rodas == 0 {
+        let (rodas_, onde) = rodas_novas()
+        let (malha, _, _) = sobe(rodas_, .Material)
+        j.malha_rodas = malha
+        j.onde_rodas = onde
+        placa.Gl.liga_vao(vao)
+    }
     let c = cor_curta(v.kb >> 12)
     if v.kb >> 24 & 1 == 0 { c = [-1.0f32, 0.0, 0.0] }
     let casco = lugar(v.x, v.y, v.z, v.yaw, v.pitch, v.roll)

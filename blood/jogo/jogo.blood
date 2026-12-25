@@ -1016,10 +1016,6 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
             j.capacete.vao = casca
             let (relogio, _, _) = sobe(mostrador(), .Material)
             j.relogio = relogio
-            let (rodas_, onde) = rodas_novas()
-            let (malha, _, _) = sobe(rodas_, .Material)
-            j.malha_rodas = malha
-            j.onde_rodas = onde
             j.gente = g
             j.gente.vao = vao
             j.gente.arruma(Jeito.jogador(6), 0)

@@ -511,6 +511,7 @@ priv fn sombras(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) needs 
             placa.Gl.usa(j.p.sombra.p)
             placa.Gl.um4(j.p.sombra.ul, m)
             placa.Gl.um4(j.p.sombra.um, IGUAL)
+            so_costas(true)
             for i in 0..j.cid.quadras.len() {
                 let q = j.cid.quadras[i]
                 let pc = if q.perto.fase == .Pronta { q.perto } else { q.longe }
@@ -556,6 +557,7 @@ priv fn sombras(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) needs 
                     j.tri(pt.n, pt.ini, 1)
                 }
             }
+            so_costas(false)
             j.manda(j.p.sombra_modelo)
             placa.Gl.um4(j.p.sombra_modelo.ul, m)
             arvores(mut j, true, k)
@@ -563,13 +565,29 @@ priv fn sombras(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) needs 
             j.manda(j.p.sombra_mato)
             placa.Gl.um4(j.p.sombra_mato.ul, m)
             mato(mut j, true, k)
+            so_costas(true)
             if k < 2 { povo(mut j, k) }
+            so_costas(false)
             if k == 0 { pombos(mut j, true) }
             if k < 2 { vacas(mut j, k) }
         }
         for i in 0..16u64 { j.tabela[40 + k * 16 + i] = j.sombras[k][i] }
     }
     placa.Gl.desliga(placa.EMPURRA)
+}
+
+/// Prédio, carro e gente fazem sombra só com as faces que dão as costas para o sol, sem empurrão, como no jogo: a face iluminada não
+/// suja a si mesma e degrau de poucos centímetros não vira risco preto. Folha e peça de uma face só usam as duas, com empurrão.
+priv fn so_costas(sim: bool) needs { placa.Gl } {
+    if sim {
+        placa.Gl.liga(placa.FACES)
+        placa.Gl.face(0x0404)
+        placa.Gl.desliga(placa.EMPURRA)
+    } else {
+        placa.Gl.desliga(placa.FACES)
+        placa.Gl.face(0x0405)
+        placa.Gl.liga(placa.EMPURRA)
+    }
 }
 
 const IGUAL: [f32; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]

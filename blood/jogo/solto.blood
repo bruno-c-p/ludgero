@@ -272,8 +272,8 @@ pub fn soltos(mut j: Jogo, x: f32, z: f32, sombra: bool) needs { placa.Gl } {
     for i in 0..j.soltos.l.len() {
         let o = j.soltos.l[i]
         let d = hip(o.p[0] - x, o.p[2] - z)
-        if d > (if sombra { 60.0f32 } else { LONGE_SOLTO }) { continue }
-        let f = if d < 16.0 { j.det.tipos[o.de.tipo].perto } else { j.det.tipos[o.de.tipo].longe }
+        if d > (if sombra { j.det.tipos[o.de.tipo].rente } else { LONGE_SOLTO }) { continue }
+        let f = if d < j.det.tipos[o.de.tipo].rente { j.det.tipos[o.de.tipo].perto } else { j.det.tipos[o.de.tipo].longe }
         placa.Gl.liga_vao(f.vao)
         if sombra {
             let q = o.q

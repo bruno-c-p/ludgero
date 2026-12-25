@@ -47,6 +47,8 @@ pub struct Alguem {
     pub porta: u64 = 0, pub entra: bool = false, pub ao_lado: f32 = 0.0
     /// veio do Nordeste (1) ou da Venezuela (2) e fala do seu jeito; até quando não reclama de novo
     pub terra: u32 = 0, pub calado: f32 = 0.0
+    /// ainda no banco do veículo que o jogador está tomando, e quanto falta para sair dele (1 sentado, 0 na rua)
+    pub preso: bool = false, pub sai: f32 = 1.0
     /// de bicicleta ao lado de outro: 1 emparelhado, 0 atrás
     pub emp: f32 = 1.0
     pub vx: f32 = 0.0, pub vy: f32 = 0.0, pub vz: f32 = 0.0, pub giro: f32 = 0.0, pub foge: f32 = 0.0
@@ -645,7 +647,8 @@ pub fn Jogo.porta_livre(mut j: Jogo, c: u64) -> f32 {
 
 /// Quem dirigia sai pela porta desse lado e foge, uma vez só: o veículo fica sem ninguém. É a mesma pessoa que se via no volante,
 /// com a linha da tabela que ela já ocupava. Da viatura saem todos os que estão dentro. Devolve o número de quem saiu.
-pub fn Jogo.expulsa(mut j: Jogo, c: u64, lado: f32) -> [u32; 2] {
+/// Com `segura`, quem sai continua sentado, preso, até `embarcando` puxar.
+pub fn Jogo.expulsa(mut j: Jogo, c: u64, lado: f32, segura: bool) -> [u32; 2] {
     let v = j.carros[c]
     let m = j.mots[c]
     let saiu = [0u32; 2]
@@ -691,7 +694,21 @@ pub fn Jogo.expulsa(mut j: Jogo, c: u64, lado: f32) -> [u32; 2] {
         }
         let n = j.povo.l.len()
         j.novo_policial(x, z, v.y)
-        if j.povo.l.len() > n { saiu[1] = j.povo.l[n].id }
+        if j.povo.l.len() > n {
+            saiu[1] = j.povo.l[n].id
+            if segura {
+                j.povo.l[n].preso = true
+                j.povo.l[n].faz = .Caido
+                j.povo.l[n].nova = false
+            }
+        }
+    }
+    if segura {
+        j.povo.l[k].preso = true
+        j.povo.l[k].faz = .Caido
+        j.povo.l[k].nova = false
+        j.povo.l[k].t = 2.2
+        return saiu
     }
     let r = v.rapidez()
     if moto && r > 2.0 {
@@ -743,6 +760,17 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         let dz = p.z - jz
         p.dist = hip(dx, dz)
         p.visto = p.dist < 170.0 && (ve_bola(j.planos, p.x, p.y + 0.9, p.z, 1.1) || j.no_espelho(p.x, p.y + 0.9, p.z, 1.1))
+        if p.preso {
+            // no banco, até o jogador puxar; se ele desistiu, sai sozinha
+            if !(j.embarque.tem && (j.embarque.saiu[0] == p.id || j.embarque.saiu[1] == p.id)) {
+                p.preso = false
+                p.nova = false
+                let (s, c) = std.f32.sin_cos(p.yaw)
+                p.cai(c * 2.0, 0.0f32 - s * 2.0, 1.0, 2.0)
+            }
+            j.povo.l[i] = p
+            continue
+        }
         if p.longe > 0 {
             j.anima_vizinho(mut p, jx, jz, dt)
             j.povo.l[i] = p

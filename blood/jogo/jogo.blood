@@ -47,7 +47,7 @@ const ABERTURA: [(u32, str); 20] = [
     (1, "../data/world.json"), (2, "../data/height.bin"), (3, "../data/roads.bin"), (4, "../data/surf.bin"),
     (5, "../arv/q/lista.json"), (MASCARA, "../data/mask.webp"), (7, "../arv/arvores.bin"), (8, "../arv/sibipiruna.bin"),
     (9, "../arv/jeriva.bin"), (10, "../arv/igreja.bin"), (11, "../arv/canteiro.bin"), (15, "../arv/objetos.bin"),
-    (12, "../data/frota/fusca.bin"), (13, "../gente/gente.bin"), (16, "pecinhas.bin"), (17, "nave.bin"), (20, "serra.bin"),
+    (12, "../data/frota/fusca.bin+portas/fusca.bin"), (13, "../gente/gente.bin"), (16, "pecinhas.bin"), (17, "nave.bin"), (20, "serra.bin"),
     (14, "detalhe.bin"), (18, "mato.bin"), (19, "pele.bin"),
 ]
 /// Este vem como foto e é entregue em pontos.
@@ -617,7 +617,7 @@ priv fn aperta(mut j: Jogo, k: u64, sim: bool) {
         return
     }
     match j.dirige {
-        .Some(c) => if FROTA[j.carros[c].tipo].moto && j.carros[c].rapidez() < 2.5 { j.descendo = true } else { j.apeia_eu(c, false) }
+        .Some(c) => if FROTA[j.carros[c].tipo].moto && j.carros[c].rapidez() < 2.5 { j.descendo = true } else if !j.desce_do_carro(c) { j.apeia_eu(c, false) }
         .None => {
             if j.embarque.tem { return }
             let (a, lugar) = j.carona_perto()
@@ -653,7 +653,11 @@ priv fn Jogo.apeia_eu(mut j: Jogo, i: u64, calma: bool) {
     }
     j.eu = Pessoa { x, y: v.y, z, yaw: v.yaw, vx: v.vx * 0.6, vz: v.vz * 0.6 }
     j.dirige = .None
-    if !fi.moto { j.eco(PORTA, v.x, v.y + 1.0, v.z, 0.0) }
+    if !fi.moto {
+        // pulou ou saiu apertado: a porta abre de uma vez e bate atrás dele
+        j.carros[i].abre_porta(1.0, 0.8, 0.25)
+        j.eco(PORTA, v.x, v.y + 1.0, v.z, 0.0)
+    }
     let r = v.rapidez()
     if r > 9.0 {
         // pulou com ele andando: sai rolando para o lado
@@ -663,135 +667,8 @@ priv fn Jogo.apeia_eu(mut j: Jogo, i: u64, calma: bool) {
     }
 }
 
-/// Um passo de quem está indo até um veículo: caminho no chão, quanto já andou e, no carro, até a porta.
-@derive(Copy)
-pub struct Embarque { pub tem: bool = false, pub i: u64 = 0, p: [[f32; 2]; 4] = [[0.0f32; 2]; 4], d: [f32; 4] = [0.0f32; 4], n: u64 = 0, andou: f32 = 0.0, pub s: f32 = 0.0, lado: f32 = 1.0, pub tomei: bool = false, saiu: [u32; 2] = [0u32; 2] }
-
-/// Ponto do chão a `l` metros para a esquerda e `f` para a frente do veículo.
-priv fn ao_lado(v: Carrinho, l: f32, f: f32) -> [f32; 2] {
-    let (s, co) = std.f32.sin_cos(v.yaw)
-    [v.x + co * l + s * f, v.z - s * l + co * f]
-}
-
-/// Tira quem estiver dirigindo e começa a ir até a porta ou até o lado esquerdo da moto; quem vem pela direita dá a volta por trás.
-priv fn Jogo.vai_ate(mut j: Jogo, c: u64) {
-    let v = j.carros[c]
-    let cheio = v.dono == .Transito || v.dono == .Morador || (v.dono == .Policia && (j.mots[c].dentro > 0 || v.longe > 0))
-    let lado: f32 = if FROTA[v.tipo].moto { 1.0 } else { j.porta_livre(c) }
-    if lado == 0.0 {
-        if cheio {
-            j.avisa("As portas estão presas.")
-            return
-        }
-        lado = 1.0
-    }
-    let saiu = [0u32; 2]
-    if cheio { saiu = j.expulsa(c, lado) } else { j.carros[c].dono = .Ninguem }
-    // na sala o veículo já passa a ser meu: quem simulava tira o motorista do lado dele, e ninguém rouba duas vezes a mesma pessoa
-    let tomei = cheio && j.sala.on
-    if tomei { j.assume(c, j.mots[c].vaga) }
-    if v.pm && j.mots[c].vaga == 0 && c != j.meu { j.crime(40.0, 0, false) } else if v.dono == .Transito || v.dono == .Morador { j.crime(16.0, 0, false) }
-    j.carros[c].sirene = false
-    j.carros[c].pe = 0.0
-    j.carros[c].mao = true
-    j.pol.arma = false
-    let fi = FROTA[v.tipo]
-    let (s, co) = std.f32.sin_cos(v.yaw)
-    let e = Embarque { tem: true, i: c, n: 1, lado, tomei, saiu }
-    e.p[0] = [j.eu.x, j.eu.z]
-    if fi.moto {
-        let l = (j.eu.x - v.x) * co - (j.eu.z - v.z) * s
-        let f = (j.eu.x - v.x) * s + (j.eu.z - v.z) * co
-        if l < 0.35 {
-            if f > -1.2 {
-                e.p[e.n] = ao_lado(v, -0.75, -1.0)
-                e.n += 1
-            }
-            e.p[e.n] = ao_lado(v, 0.0, -1.55)
-            e.n += 1
-        }
-        e.p[e.n] = ao_lado(v, 0.6, -0.12)
-    } else {
-        e.p[1] = ao_lado(v, (fi.hx + 0.6) * lado, 0.0)
-        j.eco(PORTA, v.x, v.y + 1.0, v.z, 0.0)
-    }
-    e.n += 1
-    for k in 1..e.n { e.d[k] = e.d[k - 1] + hip(e.p[k][0] - e.p[k - 1][0], e.p[k][1] - e.p[k - 1][1]) }
-    j.embarque = e
-}
-
-/// Outro jogador tirou a mesma pessoa do mesmo carro e ficou com ele: a que saiu aqui some, porque a dele é que vale.
-pub fn Jogo.desiste_do_roubo(mut j: Jogo) {
-    let e = j.embarque
-    for k in 0..j.povo.l.len() { if j.povo.l[k].id == e.saiu[0] || j.povo.l[k].id == e.saiu[1] { j.povo.l[k].some = true } }
-    j.embarque.tem = false
-    j.avisa("Pegaram esse antes de ti.")
-}
-
-/// O caminho até o veículo, um quadro. No fim dele o jogador assume o volante.
-priv fn Jogo.embarcando(mut j: Jogo, dt: f32) {
-    let e = j.embarque
-    let v = j.carros[e.i]
-    let moto = FROTA[v.tipo].moto
-    if e.tomei && v.longe > 0 {
-        // outro jogador sentou antes
-        j.embarque.tem = false
-        j.avisa("Pegaram esse antes de ti.")
-        return
-    }
-    if v.dono != .Ninguem || v.morreu() || j.caido > 0.0 || j.pol.fim > 0.0 || v.rapidez() > 5.0 {
-        j.embarque.tem = false
-        return
-    }
-    let fim = e.d[e.n - 1]
-    if e.andou >= fim {
-        // da porta para o banco: a mesma conta de game/js/player.js, que acaba 0,385 s depois da tecla
-        e.s = std.f32.min(1.0, e.s + dt / 0.15)
-        j.embarque = e
-        let b = FROTA[v.tipo].banco
-        let (s, co) = std.f32.sin_cos(v.yaw)
-        j.eu.vx = 0.0
-        j.eu.vz = 0.0
-        j.eu.x = mistura(e.p[1][0], v.x + co * b[0] + s * b[2], e.s)
-        j.eu.z = mistura(e.p[1][1], v.z - s * b[0] + co * b[2], e.s)
-        j.eu.y = chega(j.eu.y, v.y, 14.0, dt)
-        // entra de frente para o meio do carro e vira de uma vez ao sentar
-        j.eu.yaw = std.f32.atan2(v.x - j.eu.x, v.z - j.eu.z)
-        if e.s >= 1.0 {
-            j.embarque.tem = false
-            j.eco(PORTA, v.x, v.y + 1.0, v.z, 0.0)
-            j.toma(e.i)
-        }
-        return
-    }
-    // até a porta do carro é ligeiro: um quarto de segundo
-    let vel: f32 = if moto { 3.0 } else { std.f32.max(3.0, fim / 0.24) }
-    e.andou = std.f32.min(fim, e.andou + dt * vel)
-    j.embarque = e
-    let i: u64 = 0
-    while i + 2 < e.n && e.andou > e.d[i + 1] { i += 1 }
-    let (a, b) = (e.p[i], e.p[i + 1])
-    let k = limita((e.andou - e.d[i]) / std.f32.max(0.01, e.d[i + 1] - e.d[i]), 0.0, 1.0)
-    let (x, z) = (mistura(a[0], b[0], k), mistura(a[1], b[1], k))
-    let rumo = if fim - e.andou < 0.5 { if moto { v.yaw } else { v.yaw - 1.57 * e.lado } } else { std.f32.atan2(b[0] - a[0], b[1] - a[1]) }
-    j.eu.vx = std.f32.sin(rumo) * std.f32.min(vel, 3.0)
-    j.eu.vz = std.f32.cos(rumo) * std.f32.min(vel, 3.0)
-    j.eu.x = x
-    j.eu.z = z
-    j.eu.y = chega(j.eu.y, j.pisa_em(x, z), 14.0, dt)
-    j.eu.no_ar = false
-    j.eu.yaw = volta(j.eu.yaw + volta(rumo - j.eu.yaw) * (1.0f32 - std.f32.exp(-13.0f32 * dt)))
-    j.quer_andar = true
-    if moto && e.andou >= fim {
-        j.embarque.tem = false
-        j.toma(e.i)
-        // falta passar a perna por cima
-        j.sobe = 0.0
-    }
-}
-
 /// O veículo `c` passa a ser do jogador.
-priv fn Jogo.toma(mut j: Jogo, c: u64) {
+pub fn Jogo.toma(mut j: Jogo, c: u64) {
     j.dirige = .Some(c)
     j.descendo = false
     j.sobe = 1.0
@@ -988,7 +865,7 @@ priv fn monta(mut j: Jogo) needs { placa.Gl } {
     }
 }
 
-priv fn aberto(d: [u8]) -> Vec<u8> { try { abre(d)? } catch { _ => [] } }
+pub fn aberto(d: [u8]) -> Vec<u8> { try { abre(d)? } catch { _ => [] } }
 
 /// O detalhe que acabou de ser lido vai para a placa.
 priv fn poe_detalhe(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
@@ -1062,11 +939,12 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
     }
     if id >= 600 {
         let k = (id - 600).to_u64()
-        j.lendo.push(Lendo.comeca(k, aberto(d), false))
+        let (a, r) = parte_pacote(d)
+        j.lendo.push(Lendo.comeca(k, move a, false, move r))
         return
     }
     if id >= 500 {
-        j.poe_carro((id - 500).to_u64(), aberto(d))
+        j.poe_carro((id - 500).to_u64(), d)
         return
     }
     match id {
@@ -1124,7 +1002,7 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
         }
         15 => poe_modelo(mut j, 5, aberto(d), 300)
         12 => {
-            j.poe_carro(FUSCA, aberto(d))
+            j.poe_carro(FUSCA, d)
         }
         13 => {
             let (g, f, x) = le_gente(aberto(d))
@@ -1146,10 +1024,13 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
 /// As bicicletas comuns têm arquivo próprio, ao lado desta página.
 priv fn pasta(k: u64) -> str { if k >= BICIS { "" } else { "../data/frota/" } }
 
+/// O recorte das portas vem junto com o carro (pipeline/blood/portas.mjs).
+priv fn porta_de(k: u64, qual: str) -> str { if FROTA[k].moto { "" } else { "+portas/${NOMES[k]}$qual.bin" } }
+
 pub fn Jogo.pede_carro(mut j: Jogo, k: u64) needs { placa.Pagina } {
     if j.frota[k].pedido { return }
     j.frota[k].pedido = true
-    placa.Pagina.pede(500 + k.to_u32(), "${pasta(k)}${NOMES[k]}.bin")
+    placa.Pagina.pede(500 + k.to_u32(), "${pasta(k)}${NOMES[k]}.bin${porta_de(k, "")}")
 }
 
 /// Quantos modelos de carro ficam na placa com o detalhe, como GUARDA em game/js/frota/index.js.
@@ -1175,7 +1056,7 @@ priv fn Jogo.detalha_veiculos(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
             if d < 900.0 { j.de_perto[k].uso = j.tempo }
             if d < chega_ && !j.de_perto[k].pedido && j.tem[k] {
                 j.de_perto[k].pedido = true
-                placa.Pagina.pede(600 + k.to_u32(), "${pasta(k)}${NOMES[k]}.perto.bin")
+                placa.Pagina.pede(600 + k.to_u32(), "${pasta(k)}${NOMES[k]}.perto.bin${porta_de(k, ".perto")}")
             }
             if j.de_perto[k].vao != 0 {
                 guardados += 1
@@ -1225,8 +1106,9 @@ priv fn Jogo.solta_detalhe(mut j: Jogo, k: u64) needs { placa.Gl } {
     j.de_perto[k] = Carro.vazio()
 }
 
-priv fn Jogo.poe_carro(mut j: Jogo, k: u64, move d: Vec<u8>) needs { placa.Gl } {
-    let (c, f, a) = le_carro(move d)
+priv fn Jogo.poe_carro(mut j: Jogo, k: u64, d: [u8]) needs { placa.Gl } {
+    let (b, r) = parte_pacote(d)
+    let (c, f, a) = le_carro(move b, move r)
     j.quedas.formas[k] = Perfil.de(c, f, FROTA[k])
     let (vao, vbo, ibo) = sobe_aperto(a)
     j.frota[k] = c
@@ -1764,6 +1646,7 @@ priv fn mexe(mut j: Jogo, dt: f32) {
     let v = transita(mut j, dt)
     j.pega_fogo(dt)
     movimenta(mut j, dt)
+    j.fecha_portas(dt)
     anda_pombos(mut j, dt)
     anda_vacas(mut j, dt)
     anda_soltos(mut j, dt)
@@ -1858,14 +1741,21 @@ pub fn perdoa(h: u64) {
 @export("jogo_surge")
 pub fn surge(h: u64, tipo: u32) -> u32 needs { placa.Pagina } {
     std.hot.with_box_mut<Jogo, u32>(h) { j =>
-        let k = std.num.min(tipo.to_u64(), VEICULOS - 1)
+        // para os testes: somando 256 vem com alguém no volante, e somando 512 é viatura com dois policiais
+        let k = std.num.min((tipo & 255).to_u64(), VEICULOS - 1)
+        let pm = tipo & 512 != 0
         j.pede_carro(k)
         if j.tem[k] {
             let (x, _, z) = j.onde_esta()
             let (s, c) = std.f32.sin_cos(j.e.yaw)
             let v = Carrinho { x: x + s * 6.0, z: z + c * 6.0, yaw: j.e.yaw + 1.57, mao: true, tipo: k, cor: cor_nova(k, j.carros, mut j.vida.so), dono: .Ninguem }
+            if tipo & 256 != 0 { v.dono = .Transito }
+            if pm {
+                v.pm = true
+                v.dono = .Policia
+            }
             v.assenta(j.m, j.cid.paredes)
-            j.entra_carro(v, Motorista {})
+            j.entra_carro(v, Motorista { dentro: if pm { 2 } else { 0 }, gente: j.vida.so.ate(9000).to_u32() + 1 })
             1
         } else { 0 }
     }

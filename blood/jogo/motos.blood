@@ -368,31 +368,6 @@ pub fn Piloto.senta(mut k: Piloto, v: Carrinho, dt: f32) -> Montado {
     t
 }
 
-/// Da porta para o banco: `s` vai de 0, em pé, a 1, já na pose de quem dirige. O quadril desce, os pés vão para o assoalho e as mãos para o volante.
-pub fn Piloto.vai_sentando(mut k: Piloto, v: Carrinho, s: f32, hq: f32) -> Montado {
-    let t = k.senta(v, 0.0)
-    let u = s * s * (3.0f32 - s * 2.0)
-    let q = t.q
-    t.q[1] = mistura(hq - 0.02, q[1], u)
-    t.pitch *= u
-    t.curva = mistura(0.08, t.curva, u)
-    t.cabeca *= u
-    t.aro = s > 0.7
-    for i in 0..2u64 {
-        let lado: f32 = if i == 0 { 1.0 } else { -1.0 }
-        // o pé do lado do carro entra primeiro
-        let w = suave(if i == 1 { 0.0 } else { 0.3 }, if i == 1 { 0.7 } else { 1.0 }, s)
-        let em_pe: [f32; 3] = [q[0] + lado * 0.11, 0.03, q[2] + 0.04]
-        for n in 0..3u64 {
-            t.p[i][n] = mistura(em_pe[n], t.p[i][n], w)
-            t.m[i][n] = mistura([q[0] + lado * 0.26, hq - 0.08, q[2] + 0.10][n], t.m[i][n], u)
-        }
-        t.p[i][1] += std.f32.sin(3.14159265f32 * w) * 0.12
-        t.f[i] = mistura(0.05, t.f[i], w)
-    }
-    t
-}
-
 /// Garupa: senta atrás, pés nos estribos de trás e mãos na alça, na cintura ou no banco, conforme a moto.
 pub fn Piloto.vai_atras(mut k: Piloto, v: Carrinho, dt: f32) -> Montado {
     let fi = FROTA[v.tipo]
@@ -541,6 +516,7 @@ pub fn pilotos(mut j: Jogo, dt: f32) {
             if v.dono == .Jogador || (j.quadro + lin) % n == 0 {
                 if v.dono == .Jogador { k.sobe = limita(j.sobe, 0.0, 1.0) } else { k.sobe = std.f32.min(1.0, k.sobe + dt * n.to_f32() / 0.95) }
                 let t = if moto { k.monta(v, dt * n.to_f32()) } else { k.senta(v, dt * n.to_f32()) }
+                if !moto && v.porta[0] > 0.0 { j.puxa_a_porta(v, mut t) }
                 let casco = if moto { casco_moto(v, true) } else { lugar_no_carro(v) }
                 j.gente.posa_montado(if v.dono == .Jogador { j.av } else { k.av }, if v.dono == .Jogador { 1.0 } else { k.s }, t, casco, lin)
             }

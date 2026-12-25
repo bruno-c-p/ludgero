@@ -976,14 +976,7 @@ priv fn escapa(mut p: Alguem, mut j: Jogo, dt: f32) {
             if v.dono == .Jogador {
                 j.tranco = 0.3
                 j.crime(if p.pm { 22.0 } else { 14.0 }, p.id, p.pm)
-                // quem viu corre
-                for q in 0..j.povo.l.len() {
-                    if j.povo.l[q].id != p.id && j.povo.l[q].faz != .Caido && !j.povo.l[q].pm && hip(j.povo.l[q].x - p.x, j.povo.l[q].z - p.z) < 14.0 {
-                        if j.povo.l[q].faz != .Foge { j.eco(SUSTO, j.povo.l[q].x, j.povo.l[q].y + 1.6, j.povo.l[q].z, j.povo.l[q].id.to_f32()) }
-                        j.povo.l[q].faz = .Foge
-                        j.povo.l[q].foge = 8.0f32 + j.vida.so.u() * 4.0
-                    }
-                }
+                j.assusta(p.x, p.z, 14.0)
             }
             return
         }

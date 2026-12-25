@@ -65,7 +65,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     // câmera
     if j.foco > 0.0 {
         j.e.pitch = 0.0
-        j.fov = 30.0
+        j.fov = if j.foco < 3.0 { 30.0 } else { 62.0 }
         let p: [f32; 3] = if j.foco_em[1] != 0.0 { j.foco_em } else { [j.eu.x, j.eu.y + 1.62, j.eu.z] }
         j.cam = [p[0] - std.f32.sin(j.e.yaw) * j.foco, p[1], p[2] - std.f32.cos(j.e.yaw) * j.foco]
     }
@@ -123,7 +123,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     j.grava(5, c.bruma, j.tempo_.molhado, c.ambiente, c.elev)
     for k in 0..16u64 { j.tabela[24 + k] = vp[k] }
     j.grava(23, j.lamp_x, j.lamp_z, 1.0 / 256.0, (cor_do_sinal(0, j.sinal) + cor_do_sinal(1, j.sinal) * 3).to_f32())
-    let aceso = j.farol != (c.noite > 0.35)
+    let aceso = j.farol || c.noite > 0.25
     j.grava(26, r[0] * ta, r[1] * ta, r[2] * ta, des.0)
     j.grava(27, u[0] * tg, u[1] * tg, u[2] * tg, des.1)
     j.grava(28, f[0], f[1], f[2], perto)

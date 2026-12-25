@@ -194,7 +194,7 @@ pub fn retrato(h: u64, av: u32, pele: u32, barba: f32, chapeu: u32, oculos: u32,
     }
 }
 
-/// Para conferir de perto: a câmera olha para (x, y, z) na direção `yaw`, a `d` metros. Com `d` 0 volta ao normal.
+/// Para conferir de perto: a câmera olha para (x, y, z) na direção `yaw`, a `d` metros, com lente de retrato abaixo de 3 m. Com `d` 0 volta ao normal.
 @export("jogo_olho")
 pub fn olho_em(h: u64, x: f32, y: f32, z: f32, yaw: f32, d: f32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>

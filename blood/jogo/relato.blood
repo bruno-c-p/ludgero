@@ -38,7 +38,7 @@ pub fn Jogo.relata(mut j: Jogo) needs { placa.Pagina } {
     let r = std.mem.take(mut j.relato)
     r.clear()
     let (sy, cy) = std.f32.sin_cos(j.e.yaw)
-    let (sp, cp) = std.f32.sin_cos(j.e.pitch)
+    let (sp, cp) = std.f32.sin_cos(j.olhar())
     let meu: f32 = match j.em() {
         .Some(c) => c.to_f32()
         .None => -1.0

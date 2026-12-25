@@ -82,7 +82,7 @@ pub struct Jogo {
     vida: Vida, planos: [f32; 24], sinal: f32
     perto: Vec<u32>
     cam: [f32; 3], fov: f32, dist: f32
-    hora: f32, tempo: f32, posou: f32, foco: f32, foco_em: [f32; 3], quadro: u64, farol: bool, tranco: f32, caido: f32, deita: f32, olho: f32
+    hora: f32, tempo: f32, posou: f32, foco: f32, foco_em: [f32; 3], quadro: u64, farol: bool, tranco: f32, pub orbita: Orbita, caido: f32, deita: f32, olho: f32
     ceu_visto: f32, chuva_vista: f32
     tempo_: Tempo, efeitos: Efeitos, carta: Carta
     pol: Policia, sala: Sala, av: u64, atl: Atleta, quer_andar: bool, drone: Drone, bateu_crime: f32
@@ -109,7 +109,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
          fase: 0, abertos: 0, escala: 1.0, pronto: false, aquece: 6,
         chegadas: [], obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), montes: (0u32, 0u32), capim: Capim.novo(), beira: Beira.nova(), pombos: Pombos.novos(), vacas: Vacas.novas(), soltos: Soltos.novos(), turnos: Turnos.novo(), det: Detalhe.novo(), tons: Tons.novos(), noite: Noite.nova(), piso: Piso.novo(),
         e: Entrada { teclas: Vec.filled(TECLAS, false) }, quedas: Quedas.novas(), eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, fixos: [], dirige: .None, carona: .None, esp: Espelhos.nenhum(), embarque: Embarque {}, em_cima: EmCima {}, sobe: 1.0, descendo: false, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
-        cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, hora: 19.05, tempo: 0.0, posou: 0.0, foco: 0.0, foco_em: [0.0f32; 3], quadro: 0, farol: false, tranco: 0.0, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], mapinha: [0.0f32; 4], destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
+        cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, hora: 19.05, tempo: 0.0, posou: 0.0, foco: 0.0, foco_em: [0.0f32; 3], quadro: 0, farol: false, tranco: 0.0, orbita: Orbita {}, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], mapinha: [0.0f32; 4], destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
         lamp_x: 1.0e9, lamp_z: 0.0, tabela: Vec.filled(260, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), chao_n: [], chao_buf: placa.Gl.buffer(),
         chamadas: 0, tris: 0,
     }
@@ -674,7 +674,7 @@ pub fn Jogo.derruba(mut j: Jogo) {
             let t = Tombo.da_moto(v, c, j.eu.vy, mut j.vida.so)
             j.eu.y = v.y
             if !j.tomba_eu(t) { j.caido += 0.8 }
-            j.tranco = 1.0
+            j.tranco = std.f32.max(j.tranco, 0.4)
             j.eco(TOMBO, v.x, v.y + 0.5, v.z, limita(r / 14.0, 0.4, 1.0))
         }
         .None => {}
@@ -1494,7 +1494,7 @@ priv fn mexe(mut j: Jogo, dt: f32) {
     j.leva_amigos()
     pilotos(mut j, dt)
     caronas(mut j, dt)
-    if v > 2.5 { j.tranco = std.f32.min(1.0, v / 12.0) }
+    j.tranco = std.f32.max(j.tranco, std.f32.min(0.5, v * 0.03))
     match j.em() {
         .Some(i) => {
             j.eu.x = j.carros[i].x
@@ -1716,8 +1716,8 @@ priv fn de_dentro(mut j: Jogo, dt: f32) {
         o[2] += limita(j.cabeca[2], -0.05, 0.06) + tras * 0.05
         for n in 0..3u64 { j.cam[n] = m[n] * o[0] + m[4 + n] * o[1] + m[8 + n] * o[2] + m[12 + n] }
     }
-    j.tranco *= std.f32.exp(-5.0f32 * dt)
-    j.cam[1] += j.tranco * 0.05 * std.f32.sin(j.tempo * 57.0)
+    let t = j.treme(0.05)
+    for n in 0..3u64 { j.cam[n] += t[n] }
     j.fov = chega(j.fov, 66.0f32 + limita(v.rapidez() / 50.0, 0.0, 1.0) * 6.0, 6.0, dt)
 }
 
@@ -1737,7 +1737,93 @@ priv fn gira_na_capa(mut j: Jogo, dt: f32) {
     j.deita = 0.0
 }
 
+/// A câmera que gira em volta de quem joga: segue o alvo com um atraso curto, chega perto na hora quando há parede e volta devagar.
+pub struct Orbita {
+    tem: bool = false, p: [f32; 3] = [0.0f32; 3], d: f32 = 5.0
+    /// quanto a câmera subiu, em radianos, para olhar por cima do que tapa a vista
+    alca: f32 = 0.0
+}
+
+const ALCAS: [f32; 6] = [0.0, 0.2, 0.4, 0.6, 0.85, 1.1]
+
+/// Para cima e para baixo, já com a subida da câmera.
+pub fn Jogo.olhar(j: Jogo) -> f32 { std.f32.max(j.e.pitch - j.orbita.alca, -1.45) }
+
+/// O tremor da batida neste quadro, em metros.
+priv fn Jogo.treme(mut j: Jogo, k: f32) -> [f32; 3] {
+    if j.tranco < 0.01 { return [0.0f32; 3] }
+    let s = j.tranco * k
+    [(j.efeitos.so.u() - 0.5) * s, (j.efeitos.so.u() - 0.5) * s, (j.efeitos.so.u() - 0.5) * s]
+}
+
+/// Até onde dá para recuar de `p`, em metros, com a câmera olhando para `yaw` e `pitch`. Poste e haste não tapam a vista.
+priv fn Jogo.recua(j: Jogo, p: [f32; 3], yaw: f32, pitch: f32, d: f32) -> f32 {
+    let (sy, cy) = std.f32.sin_cos(yaw)
+    let (sp, cp) = std.f32.sin_cos(pitch)
+    let s: f32 = 0.0
+    while s < d {
+        s = std.f32.min(s + 0.2, d)
+        let x = p[0] - sy * cp * s
+        let y = p[1] - sp * s
+        let z = p[2] - cy * cp * s
+        if y < j.m.pisa(x, z, y) + 0.1 { return s - 0.3 }
+        for id in j.perto {
+            let o = j.cid.paredes.l[id.to_u64()]
+            if o.r > 0.0 || std.f32.max(o.hx, o.hz) < 0.2 || o.topo < y - 0.1 || o.base > y + 0.1 { continue }
+            if o.empurra(x, z, 0.2).2 > 0.0 { return s - 0.3 }
+        }
+    }
+    d
+}
+
+/// Põe a câmera a `d` metros de `alvo`. `min`: distância que ainda mostra o corpo ou o veículo inteiro; se a parede não deixa, a
+/// câmera sobe por cima dela.
+priv fn Jogo.orbita_em(mut j: Jogo, alvo: [f32; 3], d: f32, min: f32, dt: f32) {
+    let o = j.orbita
+    if !o.tem {
+        o.p = alvo
+        o.d = d
+        o.tem = true
+    }
+    let (a, b, c) = (alvo[0] - o.p[0], alvo[1] - o.p[1], alvo[2] - o.p[2])
+    let longe = a * a + b * b + c * c > 900.0
+    let k: f32 = if longe { 1.0 } else { 1.0f32 - std.f32.exp(-22.0f32 * dt) }
+    for n in 0..3u64 { o.p[n] += (alvo[n] - o.p[n]) * k }
+    j.cid.paredes.perto(o.p[0], o.p[2], d + 0.5, mut j.perto)
+    let yaw = j.e.yaw
+    let quer: f32 = 0.0
+    let bom: f32 = -1.0
+    for q in ALCAS {
+        let w = j.recua(o.p, yaw, std.f32.max(j.e.pitch - q, -1.45), d)
+        if w > bom + 0.3 {
+            bom = w
+            quer = q
+        }
+        if w >= std.f32.min(min, d) { break }
+    }
+    o.alca = if longe { quer } else { chega(o.alca, quer, if quer > o.alca { 9.0 } else { 3.0 }, dt) }
+    if o.alca < 0.002 { o.alca = 0.0 }
+    let p = std.f32.max(j.e.pitch - o.alca, -1.45)
+    let w = std.f32.max(0.3, j.recua(o.p, yaw, p, d))
+    o.d = if w < o.d { w } else { chega(o.d, w, 4.0, dt) }
+    // colada no boneco: ele some
+    if j.em() == .None && j.drone.est != .Voando && j.foco <= 0.0 && o.d < 0.75 { j.some_eu = true }
+    let (sy, cy) = std.f32.sin_cos(yaw)
+    let (sp, cp) = std.f32.sin_cos(p)
+    let t = j.treme(0.25)
+    let x = o.p[0] - sy * cp * o.d + t[0]
+    let z = o.p[2] - cy * cp * o.d + t[2]
+    let fundo = j.m.altura(x, z) + 0.3
+    if j.m.piso(x, z) == 6 { fundo = std.f32.max(fundo, j.m.agua(x, z) + 0.3) }
+    j.cam = [x, std.f32.max(o.p[1] - sp * o.d + t[1], fundo), z]
+    j.orbita = o
+}
+
 priv fn camera(mut j: Jogo, dt: f32) {
+    // as vistas sem órbita saem antes do fim: a próxima órbita começa de novo
+    let antes = j.orbita
+    j.orbita = Orbita {}
+    j.tranco *= std.f32.max(0.0, 1.0f32 - 5.0 * dt)
     let rolo: f32 = 0.0
     match j.em() {
         .Some(i) => if FROTA[j.carros[i].tipo].moto && j.carros[i].tomb == 0.0 && !j.la_dentro() && !j.drone.voando() { rolo = j.carros[i].inc * 0.13 }
@@ -1752,6 +1838,7 @@ priv fn camera(mut j: Jogo, dt: f32) {
     j.olhava = 9.0
     let alvo: [f32; 3] = [0.0f32; 3]
     let d: f32 = 4.0
+    let min: f32 = 1.6
     let fov: f32 = 62.0
     match j.em() {
         .Some(i) => {
@@ -1767,7 +1854,6 @@ priv fn camera(mut j: Jogo, dt: f32) {
                 // em cima do capô
                 let q = casco_de(v)
                 let y0 = FROTA[v.tipo].h - 0.22
-                j.tranco *= std.f32.exp(-5.0f32 * dt)
                 if j.e.parado > 1.6 {
                     j.e.yaw = v.yaw
                     j.e.pitch = v.pitch - 0.06
@@ -1779,6 +1865,7 @@ priv fn camera(mut j: Jogo, dt: f32) {
             }
             d = (if FROTA[v.tipo].moto { 4.6f32 } else { 6.2f32 }) * (if j.modo_carro == 1 { 1.5f32 } else { 1.0f32 }) * j.dist / 5.0 * (1.0f32 + limita(r / 60.0, 0.0, 1.0) * 0.12)
             alvo = [v.x, v.y + 1.35, v.z]
+            min = FROTA[v.tipo].hz + 1.6
         }
         .None => {
             d = j.dist * 0.78
@@ -1815,42 +1902,16 @@ priv fn camera(mut j: Jogo, dt: f32) {
         alvo = [mistura(j.eu.x, v.x, w), mistura(j.eu.y + 1.5, v.y + 0.12, w), mistura(j.eu.z, v.z, w)]
         d = mistura(j.dist * 0.78, j.dist * 0.33, w)
         fov = 64.0
+        min = 0.9
         if v.filma() {
             let (s, c) = std.f32.sin_cos(j.e.yaw)
             j.fov = chega(j.fov, 74.0, 6.0, dt)
-            j.cam = [v.x + s * 0.16, v.y - 0.03, v.z + c * 0.16]
+            let t = j.treme(0.04)
+            j.cam = [v.x + s * 0.16 + t[0], v.y - 0.03 + t[1], v.z + c * 0.16 + t[2]]
             return
         }
     }
     j.fov = chega(j.fov, fov, 6.0, dt)
-    j.tranco *= std.f32.exp(-5.0f32 * dt)
-    let (sy, cy) = std.f32.sin_cos(j.e.yaw)
-    let (sp, cp) = std.f32.sin_cos(j.e.pitch)
-    // anda para trás até achar parede ou chão
-    j.cid.paredes.perto(alvo[0], alvo[2], d + 0.5, mut j.perto)
-    let s: f32 = 0.0
-    while s < d {
-        let q = std.f32.min(s + 0.25, d)
-        let x = alvo[0] - sy * cp * q
-        let y = alvo[1] - sp * q
-        let z = alvo[2] - cy * cp * q
-        if y < j.m.pisa(x, z, y) + 0.25 { break }
-        let bate = false
-        for id in j.perto {
-            let o = j.cid.paredes.l[id.to_u64()]
-            if o.r > 0.0 || o.topo < y - 0.1 || o.base > y + 0.1 { continue }
-            if o.empurra(x, z, 0.22).2 > 0.0 { bate = true }
-        }
-        if bate { break }
-        s = q
-    }
-    let q = std.f32.max(s, 0.3)
-    // colada no boneco: ele some
-    if j.em() == .None && j.drone.est != .Voando && j.foco <= 0.0 && q < 0.75 { j.some_eu = true }
-    let cx = alvo[0] - sy * cp * q
-    let cz = alvo[2] - cy * cp * q
-    let fundo = j.m.altura(cx, cz) + 0.25
-    if j.m.piso(cx, cz) == 6 { fundo = std.f32.max(fundo, j.m.agua(cx, cz) + 0.3) }
-    let t = j.tranco * 0.12
-    j.cam = [cx + t * std.f32.sin(j.tempo * 71.0), std.f32.max(alvo[1] - sp * q, fundo) + t * std.f32.sin(j.tempo * 57.0), cz]
+    j.orbita = antes
+    j.orbita_em(alvo, d, min, dt)
 }

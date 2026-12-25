@@ -173,7 +173,7 @@ priv fn Jogo.atropelado(mut j: Jogo) {
         let t = Tombo.batida(v.vx, v.vz, [j.eu.vx, j.eu.vz], mut j.vida.so)
         if j.tomba_eu(t) {
             j.caido = 0.8f32 + r * 0.03
-            j.tranco = 0.5
+            j.tranco = std.f32.max(j.tranco, 0.3)
             j.eco(ATROPELO, j.eu.x, j.eu.y + 0.8, j.eu.z, limita(r / 12.0, 0.5, 1.0))
             j.machuca(r * 2.2)
             return
@@ -182,7 +182,7 @@ priv fn Jogo.atropelado(mut j: Jogo) {
         j.eu.vz = v.vz * 0.8
         j.eu.vy = limita(1.0f32 + r * 0.25, 2.0, 5.5)
         j.eu.no_ar = true
-        j.tranco = 0.5
+        j.tranco = std.f32.max(j.tranco, 0.3)
         j.eco(ATROPELO, j.eu.x, j.eu.y + 0.8, j.eu.z, limita(r / 12.0, 0.5, 1.0))
         if r > 7.0 { j.caido = 0.7f32 + r * 0.03 + 0.8 }
         j.machuca(r * 2.2)
@@ -201,7 +201,7 @@ priv fn Jogo.atira(mut j: Jogo) {
     j.pol.tiro = 0.0
     j.eco(TIRO, j.eu.x, j.eu.y + 1.4, j.eu.z, 1.0)
     let (s, c) = std.f32.sin_cos(j.e.yaw)
-    let (sp, cp) = std.f32.sin_cos(j.e.pitch)
+    let (sp, cp) = std.f32.sin_cos(j.olhar())
     let d: [f32; 3] = [s * cp, sp, c * cp]
     j.eu.yaw = j.e.yaw
     let o = j.cam
@@ -250,6 +250,8 @@ priv fn Jogo.atira(mut j: Jogo) {
     let y = o[1] + d[1] * ate
     let z = o[2] + d[2] * ate
     j.conta_tiro(boca, [x, y, z])
+    // o coice levanta a vista
+    j.e.pitch = limita(j.e.pitch + 0.012, -1.25, 1.1)
     j.assusta(j.eu.x, j.eu.z, 45.0)
     if vaca != NAO { j.assusta_vaca(vaca) } else if gente != NAO {
         let p = j.povo.l[gente]
@@ -318,7 +320,6 @@ pub fn Jogo.vigia(mut j: Jogo, dt: f32) {
     if j.pol.estrelas > 0 {
         let perto = false
         for c in j.carros { if c.dono == .Policia && c.longe == 0 && hip(c.x - x, c.z - z) < 105.0 { perto = true } }
-        for p in j.povo.l { if p.faz == .Policial && p.dist < 70.0 { perto = true } }
         if perto { j.pol.sumiu = 0.0 } else {
             j.pol.sumiu += dt
             if j.pol.sumiu > 9.0 + j.pol.estrelas.to_f32() * 4.0 {
@@ -385,12 +386,15 @@ pub fn Jogo.chama_policia(mut j: Jogo) {
         if p.pm && p.longe == 0 && (p.dist > 130.0 || (j.pol.estrelas == 0 && p.dist > 60.0)) && !p.visto { j.povo.l[i].some = true }
     }
     if n >= quer || j.vida.so.u() > 0.25 || j.vida.ruas.len() == 0 { return }
-    for _ in 0..14u64 {
+    for _ in 0..30u64 {
         let k = j.vida.ruas[j.vida.so.ate(j.vida.ruas.len())]
+        // sai das ruas de movimento, como o trânsito: do fundo de um bairro demoraria a chegar
+        if j.vida.so.u() > (if j.vida.e_aqui(j.ruas, k) { 1.0f32 } else { j.ruas.ruas[k].movimento() * 0.3 }) { continue }
         let d = j.vida.so.u() * j.ruas.ruas[k].len
         let (px, pz, tx, tz) = j.ruas.ruas[k].em(d)
         let e = hip(px - x, pz - z)
-        if e < 100.0 || e > 260.0 || (e < 208.0 && j.visto(px, pz)) || j.tem_perto(px, pz, 12.0) { continue }
+        if e < 100.0 || e > 260.0 || (e < 208.0 && j.visto(px, pz)) { continue }
+        if j.tem_perto(px, pz, 12.0) { return }
         let g: f32 = if tx * (x - px) + tz * (z - pz) < 0.0 { -1.0 } else { 1.0 }
         j.numero_carro += 1
         let c = Carrinho { x: px, z: pz, yaw: std.f32.atan2(tx * g, tz * g), cor: 0xF2F2F0, dono: .Policia, pm: true, sirene: true, num: j.numero_carro, sorte: j.numero_carro }

@@ -65,12 +65,13 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     // câmera
     if j.foco > 0.0 {
         j.e.pitch = 0.0
+        j.orbita = Orbita {}
         j.fov = if j.foco < 3.0 { 30.0 } else { 62.0 }
         let p: [f32; 3] = if j.foco_em[1] != 0.0 { j.foco_em } else { [j.eu.x, j.eu.y + 1.62, j.eu.z] }
         j.cam = [p[0] - std.f32.sin(j.e.yaw) * j.foco, p[1], p[2] - std.f32.cos(j.e.yaw) * j.foco]
     }
     let (sy, cy) = std.f32.sin_cos(j.e.yaw)
-    let (sp, cp) = std.f32.sin_cos(j.e.pitch)
+    let (sp, cp) = std.f32.sin_cos(j.olhar())
     let f: [f32; 3] = [sy * cp, sp, cy * cp]
     // em duas rodas o horizonte acompanha um pouco a curva
     let (sr, cr) = std.f32.sin_cos(j.deita)

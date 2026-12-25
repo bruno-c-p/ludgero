@@ -19,7 +19,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Aba "Com amigos" | `sala.js` | Ver: escrito, falta comparar |
 | Nome do jogo na janela | `index.html` | Igual |
 | F entra e sai | `main.js` | Igual |
-| E cumprimenta quem está perto | `main.js` | Ver: escrito, falta comparar |
+| E cumprimenta quem está perto | `main.js` | Igual: conferido no Mac |
 | L acende o farol | `main.js` | Ver: escrito, falta comparar |
 | Q, 1 e 2 trocam a arma | `main.js` | Ver: escrito, falta comparar |
 | Alt anda devagar | `main.js` | Ver: escrito, falta comparar |
@@ -55,10 +55,10 @@ Só vale o computador; o que é de celular ficou de fora.
 | Nadar, com respingo e pose própria | `player.js`, `golpe.js` | Igual |
 | Câmera a pé perto, longe e nos olhos | `main.js` | Igual |
 | Câmera no carro perto, longe, capô e dentro | `main.js` | Igual; capô conferido no Gol e no Fusca |
-| Câmera que treme na batida e abre com a velocidade | `main.js` | Ver: escrito, falta comparar |
+| Câmera de fora: segue com atraso curto, sobe por cima do que tapa a vista, treme na batida e abre com a velocidade | `main.js`, `corpo.js` | Mesma conta. O que tapa a vista são as caixas das paredes, e no jogo são as malhas |
 | Subir na moto e descer dela com calma | `montaria.js` | Igual: vai a pé até o lado esquerdo, passa a perna e desce do mesmo jeito. No carro anda até a porta, mas ainda não há o gesto de sentar |
 | Andar na caçamba e em cima do carro | `cacamba.js` | Igual: pula a borda, anda lá dentro, vai junto e cai rolando se sair com ela correndo. Com amigos, o lugar viaja no sistema do veículo, e quem cai cai igual nas duas telas |
-| Soco e pistola | `player.js` | Ver |
+| Soco e pistola | `player.js` | Mesmas contas, com o coice; derrubar com a pistola foi conferido no Mac |
 | Boné, óculos e roupas | `chars.js` | Igual |
 | Carona e garupa | `montaria.js`, `rede.js` | Igual |
 
@@ -83,7 +83,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Item | No jogo | Na Blood |
 |---|---|---|
 | Trânsito, semáforo, lombada | `nav.js`, `life.js` | Igual |
-| Polícia, estrelas, prisão | `life.js` | Ver |
+| Polícia, estrelas, prisão | `life.js` | Mesmas contas. Em 12 chamadas com 2 estrelas a viatura chegou em 8 a 30 s; falta comparar o tempo com o jogo |
 | Recados de cada estrela | `life.js` | Igual |
 | Gente da praça: bancos, deque, academia, fotos | `vida_praca.js` | Igual: bancos, celular, quiosque, deque com mesas e louça, academia com os aparelhos se mexendo e foto no letreiro. O interior do quiosque e a noite não foram comparados lado a lado |
 | Moradores de bicicleta | `ciclistas.js` | Igual, também em dupla e conversando |

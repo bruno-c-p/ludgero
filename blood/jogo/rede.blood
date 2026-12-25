@@ -586,7 +586,7 @@ priv fn ouve(mut j: Jogo, d: [u8]) {
         j.carros[c].vz += v[1]
         j.carros[c].pancada(v[4])
         j.eco(BATIDA, v[2], j.carros[c].y + 0.6, v[3], v[4])
-        if j.carros[c].dono == .Jogador { j.tranco = std.f32.min(1.0, v[4] / 12.0) }
+        if j.carros[c].dono == .Jogador { j.tranco = std.f32.max(j.tranco, std.f32.min(0.5, v[4] * 0.03)) }
     } else if m.eh(t, "m") {
         j.hora = limita(m.f(m.em(0, "h")), 0.0, 23.999)
         j.sala.h0 = j.hora

@@ -140,7 +140,7 @@ priv fn Jogo.arranca(mut j: Jogo, a: Presa, s: Solido, i: u64, rapido: f32) {
         j.eco(BATIDA, s.x, y0 + 0.4, s.z, limita(rapido * 0.35, 1.5, 6.0))
         j.efeitos.faiscas(s.x, y0 + 0.4, s.z, 3.0)
     } else { j.eco(ATROPELO, s.x, y0 + 0.3, s.z, 0.5) }
-    if v.dono == .Jogador { j.tranco = std.f32.max(j.tranco, if kg > 5.0 { 1.0 } else { 0.25f32 }) }
+    if v.dono == .Jogador { j.tranco = std.f32.max(j.tranco, if kg > 5.0 { 0.12 } else { 0.03f32 }) }
 }
 
 /// Põe de volta no lugar a que está em `n`.

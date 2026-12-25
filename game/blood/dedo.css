@@ -6,3 +6,7 @@
 .b button{width:62px;height:62px;border-radius:50%;border:1px solid #fff6;background:#0006;color:inherit;font:600 12px/1 Arial,sans-serif;touch-action:none}
 .jogando.dedo #st{display:block;position:fixed;z-index:4;left:calc(96px + env(safe-area-inset-left,0px));top:calc(100% - 96px);width:120px;height:120px;margin:-60px;border-radius:50%;border:1px solid #fff5;background:#0003;pointer-events:none;opacity:.6}#st.on{opacity:1!important}#st i{position:absolute;left:34px;top:34px;width:52px;height:52px;border-radius:50%;background:#fff6}
 .dedo #left{bottom:auto;top:1.25em;pointer-events:auto}.dedo #br{right:236px}.mapa .b,.mapa #st{display:none!important}
+html.toque .so-tecla,html.toque #tip,html.toque .dica{display:none!important}html.toque{--e:max(14px,env(safe-area-inset-left));--c:max(10px,env(safe-area-inset-top))}
+#mapat,#vira{display:none}.dedo.mapa #mapat{display:flex;gap:10px;position:fixed;z-index:14;right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top))}#mapat button{min-height:48px;padding:0 20px;border:1px solid #fff6;border-radius:24px;background:#0d0f11e0;font:600 15px Arial,sans-serif}
+@media (orientation:portrait){.dedo.jogando:not(.mapa) #vira{display:block;position:fixed;z-index:7;left:50%;top:32%;transform:translateX(-50%);width:max-content;max-width:80vw;padding:10px 16px;border-radius:8px;background:#0d0f11e0;font:600 15px/1.35 Arial,sans-serif;text-align:center;pointer-events:none}}
+.dedo #prompt{top:auto!important;bottom:22%}

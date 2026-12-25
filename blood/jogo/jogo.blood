@@ -577,7 +577,7 @@ priv fn Jogo.apeia_eu(mut j: Jogo, i: u64, calma: bool) {
 
 /// Um passo de quem está indo até um veículo: caminho no chão, quanto já andou e, no carro, até a porta.
 @derive(Copy)
-pub struct Embarque { pub tem: bool = false, pub i: u64 = 0, p: [[f32; 2]; 4] = [[0.0f32; 2]; 4], d: [f32; 4] = [0.0f32; 4], n: u64 = 0, andou: f32 = 0.0 }
+pub struct Embarque { pub tem: bool = false, pub i: u64 = 0, p: [[f32; 2]; 4] = [[0.0f32; 2]; 4], d: [f32; 4] = [0.0f32; 4], n: u64 = 0, andou: f32 = 0.0, pub s: f32 = 0.0 }
 
 /// Ponto do chão a `l` metros para a esquerda e `f` para a frente do veículo.
 priv fn ao_lado(v: Carrinho, l: f32, f: f32) -> [f32; 2] {
@@ -629,6 +629,26 @@ priv fn Jogo.embarcando(mut j: Jogo, dt: f32) {
         return
     }
     let fim = e.d[e.n - 1]
+    if e.andou >= fim {
+        // da porta para o banco: a mesma conta de game/js/player.js, que acaba 0,385 s depois da tecla
+        e.s = std.f32.min(1.0, e.s + dt / 0.15)
+        j.embarque = e
+        let b = FROTA[v.tipo].banco
+        let (s, co) = std.f32.sin_cos(v.yaw)
+        j.eu.vx = 0.0
+        j.eu.vz = 0.0
+        j.eu.x = mistura(e.p[1][0], v.x + co * b[0] + s * b[2], e.s)
+        j.eu.z = mistura(e.p[1][1], v.z - s * b[0] + co * b[2], e.s)
+        j.eu.y = chega(j.eu.y, v.y, 14.0, dt)
+        // no jogo a pessoa entra de frente para o meio do carro e vira de uma vez ao sentar; aqui vira enquanto senta
+        j.eu.yaw = volta(v.yaw - 1.57 * (1.0f32 - e.s * e.s * (3.0f32 - e.s * 2.0)))
+        if e.s >= 1.0 {
+            j.embarque.tem = false
+            j.eco(PORTA, v.x, v.y + 1.0, v.z, 0.0)
+            j.toma(e.i)
+        }
+        return
+    }
     // até a porta do carro é ligeiro: um quarto de segundo
     let vel: f32 = if moto { 3.0 } else { std.f32.max(3.0, fim / 0.24) }
     e.andou = std.f32.min(fim, e.andou + dt * vel)
@@ -647,11 +667,11 @@ priv fn Jogo.embarcando(mut j: Jogo, dt: f32) {
     j.eu.no_ar = false
     j.eu.yaw = volta(j.eu.yaw + volta(rumo - j.eu.yaw) * (1.0f32 - std.f32.exp(-13.0f32 * dt)))
     j.quer_andar = true
-    if e.andou >= fim {
+    if moto && e.andou >= fim {
         j.embarque.tem = false
         j.toma(e.i)
-        // na moto falta passar a perna por cima
-        if moto { j.sobe = 0.0 }
+        // falta passar a perna por cima
+        j.sobe = 0.0
     }
 }
 

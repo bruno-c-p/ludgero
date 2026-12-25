@@ -173,7 +173,7 @@ pub fn separa_vacas(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl
     for c in j.vacas.l {
         let d = hip(c.x - x, c.z - z)
         // as de trás ainda podem fazer sombra na frente
-        if d > VE_VACA || (d > 40.0 && !ve_bola(pl, c.x, c.y + 1.0, c.z, 2.5)) { continue }
+        if d > VE_VACA || (d > 40.0 && !ve_bola(pl, c.x, c.y + 1.0, c.z, 2.5) && !j.no_espelho(c.x, c.y + 1.0, c.z, 2.5)) { continue }
         for w in [c.x, c.y, c.z, c.yaw, c.empina, c.tam, c.pinta, 0.0] { j.vacas.v.push(w) }
         j.vacas.n += 1
     }

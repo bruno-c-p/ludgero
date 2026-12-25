@@ -45,7 +45,7 @@ priv fn luz_de(c: Ceu, x: f32, y: f32, z: f32, r: f32, lado: i32) -> [f32; 16] {
 }
 
 /// A caixa encosta na faixa de sombra?
-priv fn na_faixa(m: [f32; 16], c: Caixa) -> bool {
+pub fn na_faixa(m: [f32; 16], c: Caixa) -> bool {
     let x = (c.x0 + c.x1) / 2.0
     let y = (c.y0 + c.y1) / 2.0
     let z = (c.z0 + c.z1) / 2.0
@@ -158,12 +158,12 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     if j.la_dentro() && !j.montado() { j.olha_para_tras(c, pl, aceso) } else if j.esp.tipo != NAO { j.esp.novo = true }
     let refaz = j.vencidas(c, x, y, z, f)
     j.esconde(pl, [x, y, z], [r[0] / ta, r[1] / ta, r[2] / ta], [u[0] / tg, u[1] / tg, u[2] / tg], f)
-    j.bosque.escolhe(j.m, j.oculto, pl, x, z, refaz[2])
+    j.bosque.escolhe(j.m, j.oculto, pl, x, z, j.sombras, [true, refaz[1], refaz[2]])
     placa.Gl.liga_buffer(placa.VBO, j.p.copias)
     placa.Gl.dados_f(placa.VBO, j.bosque.copias, placa.MUDA)
     j.det.escolhe(j.oculto, pl, x, z)
     pose(mut j, limita(c.sol[1] * 1.6, 0.0, 1.0) * (1.0f32 - c.noite))
-    separa_pombos(mut j, x, y, z, c.noite)
+    separa_pombos(mut j, pl, x, y, z, c.noite)
     separa_vacas(mut j, pl, x, z)
     separa_soltos(mut j)
     sombras(mut j, c, x, z, refaz)

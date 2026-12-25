@@ -317,7 +317,8 @@ pub fn anda_pombos(mut j: Jogo, dt: f32) {
 }
 
 /// Junta as cópias deste quadro, antes das sombras. O modelo só é pedido quando a praça está perto.
-pub fn separa_pombos(mut j: Jogo, x: f32, y: f32, z: f32, noite: f32) needs { placa.Gl, placa.Pagina } {
+/// Só vão os que estão à vista ou dentro da faixa de sombra de perto.
+pub fn separa_pombos(mut j: Jogo, pl: [f32; 24], x: f32, y: f32, z: f32, noite: f32) needs { placa.Gl, placa.Pagina } {
     j.pombos.n = [0, 0]
     if noite > 0.75 || j.pombos.l.len() == 0 { return }
     if !j.pombos.pedido && j.pronto {
@@ -332,6 +333,8 @@ pub fn separa_pombos(mut j: Jogo, x: f32, y: f32, z: f32, noite: f32) needs { pl
             let q = j.pombos.l[i]
             let d = hip(hip(q.x - x, q.z - z), q.y - y) * zoom
             if d > LONGE_POMBO || (d < PERTO_POMBO) != (nivel == 0) { continue }
+            let c = Caixa { x0: q.x - 1.0, x1: q.x + 1.0, y0: q.y - 1.0, y1: q.y + 1.0, z0: q.z - 1.0, z1: q.z + 1.0 }
+            if !j.oculto.desligado && !(ve_caixa(pl, c) && j.oculto.ve(c)) && !na_faixa(j.sombras[0], c) { continue }
             let voa = q.voo == .Voa || q.voo == .Pousa
             for w in [q.x, q.y, q.z, q.yaw, q.fase, if voa { 1.0 } else { 0.0f32 }, if voa { q.asa } else { q.bica }, q.passo, q.empina, q.tomba, q.tam, 0.0, q.cor[0], q.cor[1], q.cor[2], q.cor[3]] { j.pombos.v.push(w) }
             j.pombos.n[nivel] += 1

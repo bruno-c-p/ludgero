@@ -1180,17 +1180,48 @@ priv fn calca(mut j: Jogo, ate: f32) -> bool needs { placa.Gl } {
     true
 }
 
+/// Lado do mapa da cidade inteira, em pontos e em metros, e de onde ele começa: os de `lampMap` em game/js/buildings.js.
+const LADO_POSTES: u64 = 2048
+const METROS_POSTES: f32 = 4600.0
+
+/// Força dos postes na cidade inteira, montada uma vez: é o que a rua molhada reflete, até o fim da avenida.
+priv fn acende_cidade(mut j: Jogo) needs { placa.Gl } {
+    let f: Vec<u8> = Vec.filled(LADO_POSTES * LADO_POSTES, 0)
+    for k in 0..j.noite.manchas.len() / 2 { pinga_longe(mut f, j.noite.manchas[k * 2], j.noite.manchas[k * 2 + 1], 21.0, 1.0, 0.3) }
+    for p in j.noite.postes {
+        if p.tipo == 2 { pinga_longe(mut f, p.x, p.z, 15.0, 0.8, 0.0) } else if p.central() { pinga_longe(mut f, p.x, p.z, 21.0, 1.0, 0.3) }
+    }
+    j.p.t_poste = textura_2d(placa.R8, LADO_POSTES.to_i32(), LADO_POSTES.to_i32(), 1, placa.BORDA)
+    placa.Gl.sobe_tex(placa.T2, 0, 0, LADO_POSTES.to_i32(), LADO_POSTES.to_i32(), placa.VERMELHO, f)
+}
+
+/// Uma mancha no mapa da cidade, somada até encher.
+priv fn pinga_longe(mut f: Vec<u8>, x: f32, z: f32, r0: f32, forca: f32, queda: f32) {
+    let e = LADO_POSTES.to_f32() / METROS_POSTES
+    let (cx, cz, r) = ((x + 2600.0) * e, (z + 1700.0) * e, r0 * e)
+    let max = LADO_POSTES.to_f32() - 1.0
+    if cx < 0.0f32 - r || cz < 0.0f32 - r || cx > max + r || cz > max + r { return }
+    for v in limita(cz - r, 0.0, max).to_u64()..=limita(cz + r, 0.0, max).to_u64() {
+        for u in limita(cx - r, 0.0, max).to_u64()..=limita(cx + r, 0.0, max).to_u64() {
+            let d = hip(u.to_f32() - cx, v.to_f32() - cz) / r
+            if d >= 1.0 { continue }
+            let o = v * LADO_POSTES + u
+            f[o] = std.f32.min(255.0, f[o].to_f32() + (1.0f32 - d) * (1.0f32 - d) * (1.0f32 - d * queda) * forca * 255.0 + 0.5).to_u8()
+        }
+    }
+}
+
 /// Mapa de luz dos postes em volta do jogador, um ponto por metro.
 priv fn acende(mut j: Jogo, x: f32, z: f32) needs { placa.Gl } {
+    if j.p.t_poste == 0 && j.noite.manchas.len() > 0 { acende_cidade(mut j) }
     j.lamp_x = std.f32.floor(x) - 128.0
     j.lamp_z = std.f32.floor(z) - 128.0
     let f: Vec<f32> = Vec.filled(256 * 256, 0.0)
     for k in 0..j.noite.manchas.len() / 2 { pinga(mut f, j.noite.manchas[k * 2] - j.lamp_x, j.noite.manchas[k * 2 + 1] - j.lamp_z, 21.0, 1.0, 0.3) }
-    // o lampião da praça entra duas vezes, como em praca.js e noite.js
+    // o lampião da praça é o de praca.js; o poste do meio da avenida, o de noite.js
     for p in j.noite.postes {
-        if p.tipo != 2 { continue }
-        pinga(mut f, p.x - j.lamp_x, p.z - j.lamp_z, 15.0, 0.8, 0.0)
-        pinga(mut f, p.x - j.lamp_x, p.z - j.lamp_z, 21.0, 1.0, 0.3)
+        let (px, pz) = (p.x - j.lamp_x, p.z - j.lamp_z)
+        if p.tipo == 2 { pinga(mut f, px, pz, 15.0, 0.8, 0.0) } else if p.central() { pinga(mut f, px, pz, 21.0, 1.0, 0.3) }
     }
     let v: Vec<f32> = Vec.filled(256 * 256 * 3, 0.0)
     j.noite.clareia(j.m, j.lamp_x, j.lamp_z, mut v)

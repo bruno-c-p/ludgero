@@ -36,7 +36,7 @@ pub fn nitido(l: [str]) -> Vec<str> {
     for i in 0..l.len() {
         let t = l[i].replace("texture2D(uNoise,", "texture2D_(uRuido,").replace("#define texture2D texture\n", "#define texture2D tx_\n")
         t = t.replace("texture(", "tx_(").replace("textureGrad(", "txg_(").replace("fwidth(", "fw_(")
-        for n in ["uRuido", "uLamp", "uSombra"] { t = t.replace("tx_($n,", "texture($n,") }
+        for n in ["uRuido", "uLamp", "uPoste", "uSombra"] { t = t.replace("tx_($n,", "texture($n,") }
         t = t.replace("texture2D_(", "texture(")
         if i + 1 == l.len() {
             t = t.replace("void main(){", "void main_(){")

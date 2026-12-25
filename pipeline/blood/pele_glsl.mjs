@@ -35,7 +35,7 @@ export function grava({ s, lib, uB }, M) {
   // a conta da luz do three vira a da casa; no rio, o espelho até a altura do mato é folha escura
   const fim = k => k === 'rio' ? 'gMa=ma;gFace_=normalize(vN);vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.);'
     : (k === 'terr' || k === 'aterro' ? matoFosco(s[k].fl) : k === 'agua' ? 'gFace_=normalize(vN);' : '') + 'vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.)+pocas(vP,normal)*(1.-smoothstep(1.1,1.35,diffuseColor.g*2./(diffuseColor.r+diffuseColor.b+1e-3)));';
-  const corpo = (k, cor) => `void main(){vec3 normal=normalize(vN);vec4 diffuseColor=vec4(${cor || 'vec3(1.)'},1.);float roughnessFactor=${{ rio: '.05', agua: '.06' }[k] || '.9'};\n${limpa(s[k].fc)}\n${limpa(s[k].fr)}\n${limpa(s[k].fn)}\n${fim(k)}saida=vec4(nevoa(l_,vP),diffuseColor.a);}`;
+  const corpo = (k, cor) => `void main(){vec3 normal=normalize(vN);vec4 diffuseColor=vec4(${cor || 'vec3(1.)'},1.);float roughnessFactor=${{ rio: '.05', agua: '.15' }[k] || '.9'};\n${limpa(s[k].fc)}\n${limpa(s[k].fr)}\n${limpa(s[k].fn)}\n${fim(k)}saida=vec4(nevoa(l_,vP),diffuseColor.a);}`;
   const cru = t => { if (t.includes('"')) throw Error('aspas no GLSL'); return `r"${t}"`; };
   const extra = k => (k.startsWith('p_') ? s[k].fp.slice(comum.length) : s[k].fp);
   const ub = `const vec4 uB[3]=vec4[3](${uB.map(v => `vec4(${v.map(n)})`)});`;

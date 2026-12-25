@@ -310,10 +310,10 @@ float hm=3.4+5.*texture2D(uNoise,pm*.021).r+4.*texture2D(uNoise,pm*.09).g,al=rr.
 gMa=ma;gFace_=normalize(vN);vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.);saida=vec4(nevoa(l_,vP),diffuseColor.a);}" }
         11 => Couro { ate: 1500.0, piso: false, campos: [(3, 4, 0x1401, 1, 16), (0, 0, 0x1406, 0, 0), (0, 0, 0x1406, 0, 0)], vs: r"layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;out vec3 vP;out vec3 vN;
 void main(){vP=aP;vN=aN;vec3 p=vP;float d=distance(vP,uCam);p.y+=max(0.,d-50.)*0.;gl_Position=VP()*vec4(p,1.);}", fs: r"
-void main(){vec3 normal=normalize(vN);vec4 diffuseColor=vec4(vec3(1.),1.);float roughnessFactor=.06;
+void main(){vec3 normal=normalize(vN);vec4 diffuseColor=vec4(vec3(1.),1.);float roughnessFactor=.15;
 float fk=texture2D(uNoise,vWP.xz*.03+uTime*vec2(.004,.012)).r; diffuseColor.rgb=mix(vec3(.030,.040,.022),vec3(.062,.066,.034),fk);
 
-float wd=distance(vWP,cameraPosition); vec2 a1=texture2D(uNoise,vWP.xz*.11+uTime*vec2(.03,.05)).ra-.5,a2=texture2D(uNoise,vWP.zx*.31-uTime*vec2(.05,.03)).ar-.5,a3=texture2D(uNoise,vWP.xz*.017+uTime*.01).ra-.5; vec2 aa=(a1*.35+a2*.3)*exp(-wd*.006)+a3*.12+(a1+a2)*uWet*.3; normal=normalize((viewMatrix*vec4(normalize(vec3(aa.x,1.,aa.y)),0.)).xyz);
+float wd=distance(vWP,cameraPosition); vec2 a1=texture2D(uNoise,vWP.xz*.11+uTime*vec2(.03,.05)).ra-.5,a2=texture2D(uNoise,vWP.zx*.31-uTime*vec2(.05,.03)).ar-.5,a3=texture2D(uNoise,vWP.xz*.017+uTime*.01).ra-.5,a4=texture2D(uNoise,vWP.xz*vec2(1.07,.83)+uTime*vec2(.09,.06)).ra-.5,a5=texture2D(uNoise,vWP.zx*2.9-uTime*vec2(.13,.17)).ar-.5; vec2 aa=(a1*.27+a2*.24)*exp(-wd*.006)+a4*.15*exp(-wd*.02)+a5*.10*exp(-wd*.05)+a3*.12+(a1+a2)*uWet*.3; normal=normalize((viewMatrix*vec4(normalize(vec3(aa.x,1.,aa.y)),0.)).xyz);
 gFace_=normalize(vN);vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.)+pocas(vP,normal)*(1.-smoothstep(1.1,1.35,diffuseColor.g*2./(diffuseColor.r+diffuseColor.b+1e-3)));saida=vec4(nevoa(l_,vP),diffuseColor.a);}" }
         12 => Couro { ate: 420.0, piso: true, campos: [(3, 4, 0x1401, 1, 16), (0, 0, 0x1406, 0, 0), (0, 0, 0x1406, 0, 0)], vs: r"layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=3) in vec4 aC;out vec3 vT;out vec3 vP;out vec3 vN;
 void main(){vP=aP;vN=aN;vT=aC.rgb;vec3 p=vP;float d=distance(vP,uCam);p.y+=max(0.,d-30.)*.0042;gl_Position=VP()*vec4(p,1.);}", fs: r"in vec3 vT;

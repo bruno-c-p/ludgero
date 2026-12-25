@@ -109,8 +109,11 @@ pub fn Ceu.as(hora: f32, chuva: f32) -> Ceu {
     let palida = cor.mais(Cor { r: 1.0, g: 1.0, b: 1.0 }, 0.45)
     let kd = forca * std.f32.max(luz[1], 0.0)
     let kh = forca * hip(luz[0], luz[2])
+    // à noite a cidade acesa devolve um pouco de luz para o que está em pé; o chão não recebe
+    let dia = palida.pinta(cor_de(0xa9ab8c)).vezes(kd * 0.30)
+    let cidade = cor_de(0xffdcb4).vezes(noite * 0.25)
     Ceu {
-        rebate: palida.pinta(cor_de(0xa9ab8c)).vezes(kd * 0.30), rebate_parede: palida.pinta(cor_de(0xe6d6bd)).vezes(if e > -4.0 { kh * 0.105 + kd * 0.045 } else { 0.0 }),
+        rebate: Cor { r: dia.r + cidade.r, g: dia.g + cidade.g, b: dia.b + cidade.b }, rebate_parede: palida.pinta(cor_de(0xe6d6bd)).vezes(if e > -4.0 { kh * 0.105 + kd * 0.045 } else { 0.0 }),
         sol: s, lua, luz, cor: cor.vezes(forca), alto, nevoa, clarao: volta_.vezes(mistura(0.95, 0.8, noite)).mais(nevoa, suave(0.0, 0.6, chuva)), chao, elev: e, noite: std.f32.max(noite, chuva * 0.25 * (1.0f32 - suave(8.0, 20.0, e))),
         exposicao: mistura(mistura(mistura(1.12, 1.04, suave(30.0, 60.0, e)), 1.16, 1.0f32 - suave(6.0, 24.0, e)), 1.45, noite) * (1.0f32 + chuva * 0.85 * (1.0f32 - noite)) * (1.0f32 + 0.38 * (1.0f32 - suave(1.0, 9.0, e)) * (1.0f32 - noite)),
         ambiente: amb, densa: mistura(mistura(0.00015, 0.00024, 1.0f32 - suave(8.0, 40.0, e)), 0.0006, chuva), bruma: mistura(mistura(0.00003, 0.00015, 1.0f32 - suave(6.0, 45.0, e)), 0.0006, chuva),

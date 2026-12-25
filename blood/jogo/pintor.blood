@@ -40,7 +40,7 @@ pub struct Pintor {
     pub nada: u32, pub grade: u32, pub quadro: u32, pub copias: u32
     pub t_alt: u32, pub t_mata: u32, pub t_foto: u32, pub t_ruido: u32, pub t_lamp: u32, pub t_poste: u32, pub t_ceu: [u32; 6]
     pub ceus: [u32; 3], pub env: [u32; 2], pub a_env: u32, pub ceu_cru: u32, pub a_ceu_cru: u32, pub irr: [u32; 2], pub a_irr: [u32; 2], pub t_rua: u32, pub mat_a: u32, pub mat_b: u32, pub tiras: [u32; 31]
-    pub t_mato: [u32; 2], pub mato_feito: [bool; 3] = [false, false, false], pub mato_pedidos: u32 = 0, pub t_chapas: u32 = 0, pub t_retrato: [u32; 2], pub t_pele: u32, pub t_poro: u32, pub fotos_gente: [u32; 30], pub corpos: [u32; 2], corpo_inteiro: bool, pub t_ossos: u32, pub t_praca: u32, pub placas: [u32; 2], pub reta: u32, pub fosca: u32
+    pub t_mato: [u32; 2], pub mato_feito: [bool; 3] = [false, false, false], pub mato_pedidos: u32 = 0, pub t_chapas: u32 = 0, pub t_retrato: [u32; 2], pub t_pele: u32, pub t_poro: u32, pub fotos_gente: [u32; 30], pub corpos: [u32; 2], pilhas: [Pilha_; 4], pub t_ossos: u32, pub t_praca: u32, pub placas: [u32; 2], pub reta: u32, pub fosca: u32
     pub t_sombra: u32, pub a_sombra: [u32; 3]
     /// o que não se mexe nas duas primeiras faixas, copiado para `t_sombra` antes do que anda
     pub t_guarda: u32, pub a_guarda: [u32; 2], pub guarda: Prog
@@ -188,7 +188,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         carta: Prog.novo([VS_CARTA], [FS_CARTA]),
         nada: placa.Gl.vao(), grade: 0, quadro: 0, copias: placa.Gl.buffer(),
         t_alt: 0, t_mata: 0, t_foto: 0, t_ruido: 0, t_lamp: 0, t_poste: 0, t_ceu: [0u32; 6], ceus: [0u32; 3], env: [0u32; 2], a_env: 0, ceu_cru: 0, a_ceu_cru: 0, irr: [0u32; 2], a_irr: [0u32; 2], t_rua: 0, mat_a: 0, mat_b: 0, tiras: [0u32; 31],
-        t_mato: [0u32; 2], t_retrato: [0u32; 2], t_pele: 0, t_poro: 0, fotos_gente: [0u32; 30], corpos: [0u32; 2], corpo_inteiro: false, t_ossos: 0, t_praca: 0, placas: [0u32; 2], reta: 0, fosca: 0, t_sombra: 0, a_sombra: [0u32; 3], t_guarda: 0, a_guarda: [0u32; 2],
+        t_mato: [0u32; 2], t_retrato: [0u32; 2], t_pele: 0, t_poro: 0, fotos_gente: [0u32; 30], corpos: [0u32; 2], pilhas: [Pilha_ {}; 4], t_ossos: 0, t_praca: 0, placas: [0u32; 2], reta: 0, fosca: 0, t_sombra: 0, a_sombra: [0u32; 3], t_guarda: 0, a_guarda: [0u32; 2],
         w: 0, h: 0, a_ms: 0, r_cor: 0, r_z: 0, a_cor: 0, t_cor: 0, rapido: placa.Pagina.celular() == 1, a_brilho: [0u32; 4], t_brilho: [0u32; 4], n: 0,
     }
     p.malhas_fixas()
@@ -274,6 +274,24 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     p
 }
 
+/// Chegou a tira do material `k`: cor numa pilha, relevo e aspereza na outra, e a tira, de 6 MB, é solta na hora.
+pub fn Pintor.guarda_material(mut p: Pintor, k: u64) needs { placa.Gl } {
+    if p.mat_a == 0 {
+        p.pilhas[2] = Pilha_.nova(512, 512, PILHA.to_i32(), placa.SRGBA8, true, 6)
+        // no celular o relevo e a aspereza vão com metade do lado. São quatro medidas que não andam juntas: comprimidas, o relevo mudaria
+        let lado: i32 = if p.rapido { 256 } else { 512 }
+        p.pilhas[3] = Pilha_.nova(lado, lado, PILHA.to_i32(), placa.RGBA8, false, 3)
+        p.mat_a = p.pilhas[2].t
+        p.mat_b = p.pilhas[3].t
+    }
+    for q in 0..2u64 {
+        placa.Gl.usa(p.corta.p)
+        placa.Gl.u4f(p.corta.uj, q.to_f32(), 0.0, 0.0, 0.0)
+        p.pilhas[2 + q].pinta(p, k, p.tiras[k])
+    }
+    placa.Gl.apaga_tex(p.tiras[k])
+}
+
 /// Pede a foto `k` das pessoas: 15 de cor e 15 de relevo. Vêm em fila, para não juntar todas abertas na memória.
 priv fn Pintor.pede_corpo(mut p: Pintor, k: u64) needs { placa.Gl, placa.Pagina } {
     if k > 29 { return }
@@ -284,39 +302,71 @@ priv fn Pintor.pede_corpo(mut p: Pintor, k: u64) needs { placa.Gl, placa.Pagina 
     placa.Pagina.pede_foto((160 + k).to_u32(), "../gente/${if cor { "" } else { "n" }}$zero$n.webp", p.fotos_gente[k], if cor { placa.SRGBA8 } else { placa.RGBA8 })
 }
 
-/// Chegou a foto `k`: vai para a pilha, com metade do lado (inteira na qualidade 2, fora do celular), e a original é solta. A do jogador fica inteira.
-pub fn Pintor.guarda_corpo(mut p: Pintor, k: u64, inteira: bool) needs { placa.Gl, placa.Pagina } {
-    p.pede_corpo(k + 4)
-    let q: u64 = if k < 15 { 0 } else { 1 }
-    if p.corpos[q] == 0 {
-        // o tamanho fica o da primeira que chegou: o gráfico pode mudar no meio
-        if q == 0 { p.corpo_inteiro = inteira }
-    }
-    let w: i32 = if p.corpo_inteiro && q == 0 { 1024 } else { 512 }
-    let h: i32 = if p.corpo_inteiro && q == 0 { 1536 } else { 768 }
-    if p.corpos[q] == 0 {
-        p.corpos[q] = placa.Gl.textura()
-        placa.Gl.liga_tex(0, placa.T2A, p.corpos[q])
-        placa.Gl.guarda_3d(placa.T2A, if w == 512 { 10 } else { 11 }, if q == 0 { placa.SRGBA8 } else { placa.RG8 }, w, h, CORPOS.to_i32())
-        placa.Gl.tex_param(placa.T2A, placa.MIN, placa.TRILINEAR)
-        placa.Gl.tex_param(placa.T2A, placa.MAG, placa.LINEAR)
-        placa.Gl.tex_param(placa.T2A, placa.ANISO, 4)
-    }
+/// Uma pilha de fotos do mesmo tamanho. Onde a placa comprime, cada camada entra já comprimida, uma de cada vez: a pilha inteira aberta
+/// e depois comprimida pesava na abertura mais do que o jogo pronto.
+@derive(Copy)
+struct Pilha_ { t: u32 = 0, w: i32 = 0, h: i32 = 0, fmt: u32 = 0, dois: bool = false, apertada: bool = false }
+
+priv fn niveis_de(w: i32, h: i32) -> i32 {
+    let n: i32 = 1
+    while std.num.max(w, h) >> n > 0 { n += 1 }
+    n
+}
+
+priv fn Pilha_.nova(w: i32, h: i32, d: i32, fmt: u32, aperta: bool, aniso: i32) -> Pilha_ needs { placa.Gl } {
+    let q = Pilha_ { t: placa.Gl.textura(), w, h, fmt, dois: fmt == placa.RG8 }
+    placa.Gl.liga_tex(0, placa.T2A, q.t)
+    q.apertada = aperta && placa.Gl.reserva_apertada(w, h, d, if fmt == placa.SRGBA8 { 1 } else { 0 }, if q.dois { 1 } else { 0 }) != 0
+    if !q.apertada { placa.Gl.guarda_3d(placa.T2A, niveis_de(w, h), fmt, w, h, d) }
+    placa.Gl.tex_param(placa.T2A, placa.MIN, placa.TRILINEAR)
+    placa.Gl.tex_param(placa.T2A, placa.MAG, placa.LINEAR)
+    placa.Gl.tex_param(placa.T2A, placa.ANISO, aniso)
+    q
+}
+
+/// Pinta a foto `t` na camada `k`, com o programa ligado agora.
+priv fn Pilha_.pinta(q: Pilha_, p: Pintor, k: u64, t: u32) needs { placa.Gl } {
     placa.Gl.desliga(placa.PROFUNDIDADE)
     placa.Gl.desliga(placa.FACES)
     placa.Gl.desliga(placa.MISTURA)
     placa.Gl.liga_vao(p.nada)
-    placa.Gl.usa(p.copia.p)
+    let solta: u32 = if q.apertada { textura_2d(q.fmt, q.w, q.h, niveis_de(q.w, q.h), placa.BORDA) } else { 0 }
     let a = placa.Gl.alvo()
     placa.Gl.liga_alvo(placa.ALVO, a)
-    placa.Gl.alvo_camada(placa.COR0, p.corpos[q], (k % CORPOS).to_i32())
-    placa.Gl.janela(0, 0, w, h)
-    placa.Gl.u4f(p.copia.uj, 0.0, 0.0, 0.0, 0.0)
-    placa.Gl.liga_tex(0, placa.T2, p.fotos_gente[k])
+    if q.apertada { placa.Gl.alvo_tex(placa.COR0, solta, 0) } else { placa.Gl.alvo_camada(placa.COR0, q.t, k.to_i32()) }
+    placa.Gl.janela(0, 0, q.w, q.h)
+    placa.Gl.liga_tex(0, placa.T2, t)
     placa.Gl.pontos(placa.TRI, 3)
     placa.Gl.liga_alvo(placa.ALVO, 0)
     placa.Gl.apaga_alvo(a)
+    if q.apertada {
+        placa.Gl.liga_tex(0, placa.T2, solta)
+        placa.Gl.mips(placa.T2)
+        placa.Gl.aperta_camada(q.t, k.to_i32(), solta, q.w, q.h, if q.fmt == placa.SRGBA8 { 1 } else { 0 }, if q.dois { 1 } else { 0 })
+    }
     placa.Gl.liga_vao(0)
+}
+
+/// Com todas as camadas postas: as versões menores, que na pilha comprimida já entraram com cada camada.
+priv fn Pilha_.fecha(q: Pilha_) needs { placa.Gl } {
+    if q.apertada || q.t == 0 { return }
+    placa.Gl.liga_tex(0, placa.T2A, q.t)
+    placa.Gl.mips(placa.T2A)
+}
+
+/// Chegou a foto `k` das pessoas: vai para a pilha, com metade do lado (inteira na qualidade 2, fora do celular), e a original é solta. A do jogador fica inteira.
+pub fn Pintor.guarda_corpo(mut p: Pintor, k: u64, inteira: bool) needs { placa.Gl, placa.Pagina } {
+    p.pede_corpo(k + 4)
+    let q: u64 = if k < 15 { 0 } else { 1 }
+    if p.corpos[q] == 0 {
+        // o tamanho é escolhido uma vez só: o gráfico pode mudar no meio
+        let g: i32 = if inteira && q == 0 { 2 } else { 1 }
+        p.pilhas[q] = Pilha_.nova(512 * g, 768 * g, CORPOS.to_i32(), if q == 0 { placa.SRGBA8 } else { placa.RG8 }, true, 4)
+        p.corpos[q] = p.pilhas[q].t
+    }
+    placa.Gl.usa(p.copia.p)
+    placa.Gl.u4f(p.copia.uj, 0.0, 0.0, 0.0, 0.0)
+    p.pilhas[q].pinta(p, k % CORPOS, p.fotos_gente[k])
     if k == 6 { p.t_pele = p.fotos_gente[k] } else if k == 21 { p.t_poro = p.fotos_gente[k] } else { placa.Gl.apaga_tex(p.fotos_gente[k]) }
 }
 
@@ -469,45 +519,7 @@ pub fn Pintor.prepara(mut p: Pintor) needs { placa.Gl } {
         placa.Gl.apaga_tex(p.t_ceu[k * 2])
         placa.Gl.apaga_tex(p.t_ceu[k * 2 + 1])
     }
-    // as versões menores das fotos de gente saem uma vez só, com as pilhas completas
-    for q in 0..2u64 {
-        placa.Gl.liga_tex(0, placa.T2A, p.corpos[q])
-        placa.Gl.mips(placa.T2A)
-        let w: i32 = if p.corpo_inteiro && q == 0 { 1024 } else { 512 }
-        placa.Gl.aperta_pilha(p.corpos[q], w, w * 3 / 2, CORPOS.to_i32(), if q == 0 { 1 } else { 0 }, if q == 0 { 0 } else { 1 })
-    }
-    placa.Gl.liga_vao(p.nada)
-    placa.Gl.usa(p.corta.p)
-    for q in 0..2u64 {
-        // no celular o relevo e a aspereza vão com metade do lado
-        let lado: i32 = if p.rapido && q == 1 { 256 } else { 512 }
-        placa.Gl.janela(0, 0, lado, lado)
-        let t = placa.Gl.textura()
-        placa.Gl.liga_tex(0, placa.T2A, t)
-        placa.Gl.guarda_3d(placa.T2A, if lado == 512 { 10 } else { 9 }, if q == 0 { placa.SRGBA8 } else { placa.RGBA8 }, lado, lado, PILHA.to_i32())
-        placa.Gl.tex_param(placa.T2A, placa.MIN, placa.TRILINEAR)
-        placa.Gl.tex_param(placa.T2A, placa.MAG, placa.LINEAR)
-        placa.Gl.tex_param(placa.T2A, placa.ANISO, if q == 0 { 6 } else { 3 })
-        let a = placa.Gl.alvo()
-        placa.Gl.u4f(p.corta.uj, q.to_f32(), 0.0, 0.0, 0.0)
-        for k in 0..PILHA {
-            placa.Gl.liga_alvo(placa.ALVO, a)
-            placa.Gl.alvo_camada(placa.COR0, t, k.to_i32())
-            placa.Gl.liga_tex(0, placa.T2, p.tiras[k])
-            placa.Gl.pontos(placa.TRI, 3)
-        }
-        placa.Gl.apaga_alvo(a)
-        placa.Gl.liga_tex(0, placa.T2A, t)
-        placa.Gl.mips(placa.T2A)
-        // a segunda leva quatro medidas que não andam juntas (relevo, aspereza e vão): comprimida, o relevo mudaria
-        if q == 0 {
-            placa.Gl.aperta_pilha(t, lado, lado, PILHA.to_i32(), 1, 0)
-            placa.Gl.liga_vao(p.nada)
-            placa.Gl.usa(p.corta.p)
-            p.mat_a = t
-        } else { p.mat_b = t }
-    }
-    for k in 0..PILHA { placa.Gl.apaga_tex(p.tiras[k]) }
+    for q in p.pilhas { q.fecha() }
     placa.Gl.liga_vao(0)
 }
 

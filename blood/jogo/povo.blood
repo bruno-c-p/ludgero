@@ -43,6 +43,8 @@ pub struct Alguem {
     pub tt: f32 = 1.6, pub tx: f32 = 0.0, pub tz: f32 = 0.0, pub presa: f32 = 0.0, pub des: f32 = 0.0, pub dea: f32 = 0.0
     /// indo embora
     pub embora: bool = false, pub some: bool = false
+    /// na porta da igreja: ponto de PORTA_DA_IGREJA mais um (0 é fora dela), se está entrando e o quanto anda para o lado
+    pub porta: u64 = 0, pub entra: bool = false, pub ao_lado: f32 = 0.0
     /// veio do Nordeste (1) ou da Venezuela (2) e fala do seu jeito; até quando não reclama de novo
     pub terra: u32 = 0, pub calado: f32 = 0.0
     /// de bicicleta ao lado de outro: 1 emparelhado, 0 atrás
@@ -377,6 +379,18 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
     // quem passeia
     if molha { return }
     if da_praca > 130.0 || na_praca >= NA_PRACA[q] * (if noite > 0.8 { 0.3f32 } else { 1.0f32 }) || !(cheio || j.vida.so.u() < 0.22) { return }
+    // de cada cinco, dois saem da igreja
+    if !cheio && j.vida.so.u() < 0.4 {
+        let (px, pz) = PORTA_DA_IGREJA[4]
+        if hip(px - x, pz - z) < 14.0 || j.nova_pessoa(px, pz) == 0 { return }
+        let k = j.povo.l.len() - 1
+        j.povo.l[k].faz = .Passeio
+        j.povo.l[k].porta = 4
+        // o piso da igreja, que fica acima do terreno
+        j.povo.l[k].y = 49.7
+        j.povo.l[k].yaw = 2.371
+        return
+    }
     let a = destino(mut j.vida.so, NAO, !cheio)
     let b = destino(mut j.vida.so, a, false)
     let (ini, n, vol) = trilha(a, b)
@@ -587,6 +601,7 @@ priv fn Alguem.passeia_de(mut p: Alguem, mut so: Sorte) {
     p.faz = .Passeio
     p.embora = true
     p.lider = 0
+    p.porta = 0
     p.espera = 0.0
     // entra pela trilha que passa mais perto
     let melhor: f32 = 1.0e9
@@ -869,6 +884,40 @@ pub fn Alguem.retoma(mut p: Alguem, r: Ruas, mut so: Sorte) {
     p.lado = if (x - p.x) * tz - (z - p.z) * tx > 0.0 { 1.0 } else { -1.0 }
 }
 
+/// Da soleira até o meio da nave da Matriz, e a direção de quem olha para a praça.
+const PORTA_DA_IGREJA: [(f32, f32); 5] = [(15.83, -5.4), (14.296, -3.818), (12.207, -1.664), (9.422, 1.207), (4.548, 6.231)]
+
+/// Quem entra na igreja some lá dentro quando ninguém vê; quem sai escolhe outro lugar da praça ao chegar na soleira.
+priv fn na_porta(mut p: Alguem, dt: f32, mut so: Sorte) -> (f32, f32, bool) {
+    let k = p.porta - 1
+    let x = PORTA_DA_IGREJA[k].0 - 0.7178 * p.ao_lado - p.x
+    let z = PORTA_DA_IGREJA[k].1 - 0.6963 * p.ao_lado - p.z
+    let a = std.f32.atan2(x, z)
+    p.tt -= dt
+    // parado na mesma por mais de um segundo e meio: alguém no caminho, vai para o próximo ponto
+    let travou = p.tt < 0.0 && hip(p.x - p.tx, p.z - p.tz) < 0.4
+    if p.tt < 0.0 {
+        p.tt = 1.6
+        p.tx = p.x
+        p.tz = p.z
+    }
+    if hip(x, z) >= 0.4 && !travou { return (p.pv, a, false) }
+    if p.entra {
+        if k + 1 < PORTA_DA_IGREJA.len() {
+            p.porta += 1
+            return (p.pv, p.yaw, false)
+        }
+        if p.dist > 14.0 || !p.visto { p.some = true }
+        return (0.0, p.yaw, false)
+    }
+    p.porta -= 1
+    if p.porta == 0 {
+        let b = destino(mut so, 0, p.embora)
+        p.vai_para(0, b)
+    }
+    (p.pv, p.yaw, false)
+}
+
 /// Um passo de quem passeia na praça: rapidez, direção e se está conversando.
 priv fn passeio(mut p: Alguem, j: Jogo, dt: f32, mut so: Sorte) -> (f32, f32, bool) {
     if p.lider != 0 {
@@ -880,8 +929,10 @@ priv fn passeio(mut p: Alguem, j: Jogo, dt: f32, mut so: Sorte) -> (f32, f32, bo
         }
         let l = j.povo.l[k]
         let (s, c) = std.f32.sin_cos(l.yaw)
-        let x = l.x + c * 0.68 + s * 0.15 - p.x
-        let z = l.z - s * 0.68 + c * 0.15 - p.z
+        // na porta da igreja não cabem dois lado a lado: vai atrás
+        let (lado, frente): (f32, f32) = if l.porta > 0 { (0.0, -0.95) } else { (0.68, 0.15) }
+        let x = l.x + c * lado + s * frente - p.x
+        let z = l.z - s * lado + c * frente - p.z
         let d = hip(x, z)
         if l.some { p.some = true }
         if l.sv > 0.3 {
@@ -897,6 +948,7 @@ priv fn passeio(mut p: Alguem, j: Jogo, dt: f32, mut so: Sorte) -> (f32, f32, bo
         if d <= 0.5 { p.presa = 0.0 }
         return (0.0, std.f32.atan2(l.x - p.x, l.z - p.z), true)
     }
+    if p.porta > 0 { return na_porta(mut p, dt, mut so) }
     if p.espera > 0.0 {
         p.espera -= dt
         if p.espera <= 0.0 {
@@ -917,8 +969,14 @@ priv fn passeio(mut p: Alguem, j: Jogo, dt: f32, mut so: Sorte) -> (f32, f32, bo
     if hip(ex, ez) < (if p.sv > 1.9 { 1.4f32 } else if p.falta == 1 { 0.45f32 } else { 0.7f32 }) {
         p.falta -= 1
         if p.falta > 0 { return (p.pv, p.yaw, false) }
-        // chegou: some se é saída (ou a porta da igreja) e ninguém está vendo; senão fica um pouco e escolhe outro lugar
-        if (DESTINOS[p.alvo].3 || p.alvo == 0) && (p.dist > 95.0 || (!p.visto && p.dist > 12.0)) { p.some = true }
+        // chegou: entra na igreja, ou some se é saída e ninguém está vendo; senão fica um pouco e escolhe outro lugar
+        if p.alvo == 0 {
+            p.porta = 1
+            p.entra = true
+            p.ao_lado = (so.u() - 0.5) * 0.3
+            return (p.pv, p.yaw, false)
+        }
+        if DESTINOS[p.alvo].3 && (p.dist > 95.0 || (!p.visto && p.dist > 12.0)) { p.some = true }
         p.espera = 2.5f32 + so.u() * 6.0
         p.conversa = false
         for q in j.povo.l { if q.lider == p.id { p.conversa = true } }

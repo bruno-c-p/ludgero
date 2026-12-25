@@ -135,11 +135,11 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
         j.junta.push(Junta.nova())
         j.capim.liga()
         j.beira.liga()
-        j.pombos.liga()
-        j.vacas.liga()
         placa.Pagina.pede(21, "beira.bin")
-        placa.Pagina.pede(24, "mesas.bin")
     }
+    j.pombos.liga()
+    j.vacas.liga()
+    placa.Pagina.pede(24, "mesas.bin")
     std.hot.box_new(move j)
 }
 

@@ -319,7 +319,7 @@ pub fn anda_pombos(mut j: Jogo, dt: f32) {
 /// Junta as cópias deste quadro, antes das sombras. O modelo só é pedido quando a praça está perto.
 pub fn separa_pombos(mut j: Jogo, x: f32, y: f32, z: f32, noite: f32) needs { placa.Gl, placa.Pagina } {
     j.pombos.n = [0, 0]
-    if noite > 0.75 || j.p.rapido || j.pombos.l.len() == 0 { return }
+    if noite > 0.75 || j.pombos.l.len() == 0 { return }
     if !j.pombos.pedido && j.pronto {
         j.pombos.pedido = true
         placa.Pagina.pede(22, "../arv/pombo.bin")

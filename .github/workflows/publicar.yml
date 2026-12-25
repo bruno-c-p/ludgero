@@ -61,6 +61,9 @@ jobs:
       - name: Conferir no ar
         if: steps.pedido.outputs.modo == 'publicar'
         run: bash pedido/servidor/confere-no-ar.sh "$ENDERECO" jogo/game
+      - name: Conferir uma sala com dois jogadores
+        if: steps.pedido.outputs.modo == 'publicar'
+        run: node pedido/servidor/confere-sala.mjs "$ENDERECO" jogo/servidor/src/sala.js
       - name: O endereço antigo leva para o novo
         if: inputs.worker == 'ludgero'
         run: |

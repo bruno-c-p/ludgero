@@ -6,8 +6,8 @@ const $ = i => document.getElementById(i), corta = (v, a = 0, b = 1) => Math.max
 const guarda = new Map(), muda = (e, k, v, f) => { let m = guarda.get(e); if (!m) guarda.set(e, m = {}); if (m[k] !== v) { m[k] = v; f(v); } };
 const letra = (e, t) => muda(e, 'texto', t, v => e.textContent = v), estilo = (e, p, v) => muda(e, p, v, v => e.style[p] = v), classe = (e, n, on) => muda(e, '.' + n, !!on, v => e.classList.toggle(n, v));
 
-// nomes(i): apelido do amigo número i
-export function ligaPainel({ nomes }) {
+// nomes(i): apelido do amigo número i; avisa(t): recado da sala, no canto
+export function ligaPainel({ nomes, avisa }) {
   const dr = document.createElement('div'); dr.id = 'dr'; dr.innerHTML = '<div class="mira"><i></i><i></i><i></i><i></i></div><div class="n"><p class="so-tecla"><kbd>Espaço</kbd> sobe <kbd>Q</kbd> desce<br><kbd>Shift</kbd> mais rápido <kbd>C</kbd> câmera<br><kbd>Z</kbd> chama de volta</p><b></b><span></span></div>'; $('hud').append(dr);
   const alt = dr.querySelector('b'), lin = dr.querySelector('span'); let voos = 0, voava = false, etapa = 0, some = 0, grande = 0, dica = 0;
   const toast = (t, d = 3.4) => { const e = $('toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(some); some = setTimeout(() => e.style.opacity = 0, d * 1000); };
@@ -34,6 +34,8 @@ export function ligaPainel({ nomes }) {
     10(t) { if (t) toast(t); },
     // nome do veículo em que se acabou de entrar; nas duas primeiras motos vai junto a dica do grau
     7(t) { const [nome, moto] = t.split('|'); if (nome) toast(+moto && dica++ < 2 ? `${nome}. Segura Shift e acelera pra dar grau` : nome); },
+    // quem me derrubou; o número do quadro só serve para dois recados iguais não virarem um
+    11(t) { avisa(t.split('|')[0].replace(/@(\d+)/, (_, i) => nomes(+i))); },
     // metros de um grau que acabou
     8(t) { const m = +t.split('|')[0]; if (!(m > 25)) return; let o = {}; try { o = JSON.parse(localStorage.getItem('gtasl_opt')) || {}; } catch { /* sem armazenamento */ } const b = m > (o.grau || 0); if (b) try { localStorage.setItem('gtasl_opt', JSON.stringify({ q: 1, sens: 1, vol: 1, inv: 0, ...o, grau: Math.round(m) })); } catch { /* idem */ } toast(`Grau de ${Math.round(m)} metros${b ? '. Teu recorde!' : ''}`); },
   };

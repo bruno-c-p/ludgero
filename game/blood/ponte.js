@@ -3,9 +3,9 @@
 import { liga as ligaSom } from './som.js?v=61aa9e38d7d0';
 import { Ritmo } from '../js/ritmo.js';
 import { ligaMapa } from './mapa.js?v=7b8537f2097d';
-import { ligaPainel } from './painel.js?v=b350da4ae9df';
+import { ligaPainel } from './painel.js?v=50ad05956abe';
 import { ligaComando, guarda } from './comando.js?v=c44ed88e782d';
-import { ligaSala } from './sala.js?v=c2165bcda3d7';
+import { ligaSala } from './sala.js?v=6abda38377c7';
 import { compressorDe } from './aperta.js?v=c8a25cd9d5a5';
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
 // 0 é o andamento da abertura e 9 o recado de quem mede; os outros são frases do painel (painel.js)
@@ -26,7 +26,7 @@ const u8 = (p, n) => new Uint8Array(e.memory.buffer, p >>> 0, n >>> 0), u32 = (p
 const fila = []; let tarefas = 0; // o que chega da rede espera o quadro terminar: o WebAssembly nunca é chamado no meio de uma chamada dele
 const entrega = (id, b) => fila.push(() => { const p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_chegou(jogo, id, p, b.length); e.blood_free(p, b.length); });
 // somas do jogo.wasm, do detalhe.bin, do pecinhas.bin, do nave.bin e do mato.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
-const VERSAO = 'f26c6f0b437a', DETALHE = 'f1b658113727', MIUDOS = 'fd6835e0322c', NAVE = 'c70ba99e891b', PELE = '7d61169ab4f0', BEIRA = 'f2fe531dc9c8', MESAS = '0568961bf866', MATO = 'c131529b976e';
+const VERSAO = '9519c4226961', DETALHE = 'f1b658113727', MIUDOS = 'fd6835e0322c', NAVE = 'c70ba99e891b', PELE = '7d61169ab4f0', BEIRA = 'f2fe531dc9c8', MESAS = '0568961bf866', MATO = 'c131529b976e';
 const comVersao = u => u === 'detalhe.bin' ? u + '?v=' + DETALHE : u === 'pecinhas.bin' ? u + '?v=' + MIUDOS : u === 'nave.bin' ? u + '?v=' + NAVE : u === 'pele.bin' || u === 'campo.webp' || u === 'quintal.webp' ? u + '?v=' + PELE : u === 'beira.bin' ? u + '?v=' + BEIRA : u === 'mesas.bin' ? u + '?v=' + MESAS : u.startsWith('mato') ? u + '?v=' + MATO : u;
 // logo depois de publicar, um arquivo pode levar alguns segundos para chegar a todo lugar, e a rede de casa também falha: tenta de novo por uns 25 segundos
 async function busca(u, k = 0) {
@@ -99,7 +99,7 @@ const pega = async k => { const r = await fetch(`jogo.wasm?v=${VERSAO}${k ? '.' 
 const w = await WebAssembly.instantiate(await pega(0), { env }); e = w.instance.exports; e.__wasm_call_ctors?.(); jogo = e.jogo_novo(); if ((qs.get('sem') || '').split(',').includes('longe')) e.jogo_sem_longe(jogo); 
 // ---- painel, capa, teclas e dedo ----
 const TESTE = qs.has('teste'), MEDE = qs.has('medir'), dedo = matchMedia('(pointer:coarse)').matches; let Q = Math.min(2, Math.max(0, +(qs.get('q') ?? guarda.get('opt', {}).q ?? 1) | 0)); e.jogo_qualidade(jogo, Q);
-painel = ligaPainel({ nomes: i => sala?.nome(i) || 'amigo' });
+painel = ligaPainel({ nomes: i => sala?.nome(i) || 'amigo', avisa: t => sala?.aviso(t) });
 comando = ligaComando({ e, jogo, tela, painel, faz: f => fila.push(f), mapa: () => mapa, som: () => audio, pronto: () => window.READY, qualidade: q => { Q = q; ritmo?.zera(); fila.push(() => e.jogo_qualidade(jogo, q)); } });
 if (TESTE || MEDE) comando.poe('play'); else { comando.abre(); e.jogo_estado(jogo, 0); }
 if (celular) document.body.classList.add('dedo');

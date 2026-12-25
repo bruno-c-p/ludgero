@@ -56,7 +56,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Câmera a pé perto, longe e nos olhos | `main.js` | Igual |
 | Câmera no carro perto, longe, capô e dentro | `main.js` | Igual; capô conferido no Gol e no Fusca |
 | Câmera de fora: segue com atraso curto, sobe por cima do que tapa a vista, treme na batida e abre com a velocidade | `main.js`, `corpo.js` | Mesma conta. O que tapa a vista são as caixas das paredes, e no jogo são as malhas |
-| Subir na moto e descer dela com calma | `montaria.js` | Igual: vai a pé até o lado esquerdo, passa a perna e desce do mesmo jeito. No carro vai até a porta e senta em 0,385 s, como no jogo; só que vira para a frente enquanto senta, e no jogo vira de uma vez |
+| Subir na moto e descer dela com calma | `montaria.js` | Igual: vai a pé até o lado esquerdo, passa a perna e desce do mesmo jeito. No carro vai até a porta e senta em 0,385 s, como no jogo |
 | Andar na caçamba e em cima do carro | `cacamba.js` | Igual: pula a borda, anda lá dentro, vai junto e cai rolando se sair com ela correndo. Com amigos, o lugar viaja no sistema do veículo, e quem cai cai igual nas duas telas |
 | Soco e pistola | `player.js` | Mesmas contas, com o coice; derrubar com a pistola foi conferido no Mac |
 | Boné, óculos e roupas | `chars.js` | Igual |
@@ -88,12 +88,12 @@ Só vale o computador; o que é de celular ficou de fora.
 | Gente da praça: bancos, deque, academia, fotos | `vida_praca.js` | Igual: bancos, celular, quiosque, deque com mesas e louça, academia com os aparelhos se mexendo e foto no letreiro. O interior do quiosque e a noite não foram comparados lado a lado |
 | Moradores de bicicleta | `ciclistas.js` | Igual, também em dupla e conversando |
 | Pombos | `pombos.js` | Igual |
-| Vacas nos pastos | `life.js`, `chars.js` | Igual, menos nas salas: cada um vê as suas |
+| Vacas nos pastos | `life.js`, `chars.js` | Igual; numa sala são as mesmas para todos |
 | Cone, lixeira, cesto e placa que voam na batida | `solto.js` | Igual |
 | Obstáculos redondos (postes, árvores, móveis) e troncos da mata | `world.js`, `veg.js`, `veh.js` | Igual: os 19.285 do jogo conferidos um a um, posição e grossura |
 | Fumaça e marca de pneu na derrapada | `fx.js`, `veh.js` | Igual |
 | Chuva que vem sozinha | `main.js` | Igual: mesmo sorteio |
-| Salas com amigos | `rede.js` | Igual, menos vacas e recados da sala |
+| Salas com amigos | `rede.js` | Igual, com vacas, recados de quem derrubou quem, explosão e estrago dos veículos em todas as telas. As salas daqui não se misturam com as do jogo |
 
 ## Cenário e imagem
 

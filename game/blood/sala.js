@@ -11,7 +11,7 @@ const link = s => { const u = new URL(location.href); u.hash = ''; if (s) u.sear
 // recebe(bytes), entra(corpo), sai(), linha(ms): o que o WebAssembly escuta; joga(), estado(), pronta e toast(): a capa e os recados do jogo
 export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga, estado, pronta, toast }) {
   let ws = null, on = false, sala = '', nome = '', av = 0, eu = 0, tenta = 0, foi = 0, lat = 0, mediu = false, novo = true, quer = false, volta = 0;
-  const gente = new Map(), aviso = t => { const d = document.createElement('div'); d.textContent = t; $('avisos').append(d); while ($('avisos').children.length > 5) $('avisos').firstChild.remove(); setTimeout(() => d.classList.add('vai'), 9000); setTimeout(() => d.remove(), 10000); };
+  const gente = new Map(), aviso = t => { const d = document.createElement('div'); d.textContent = t; $('avisos').append(d); while ($('avisos').children.length > 6) $('avisos').firstChild.remove(); setTimeout(() => d.classList.add('vai'), 9000); setTimeout(() => d.remove(), 10000); };
   const poeNome = (i, n) => { tiraNome(i); const e = document.createElement('div'); e.className = 'amigo'; e.style.setProperty('--c', cor(i)); const b = document.createElement('b'); b.textContent = n; e.append(b); $('amigos').append(e); gente.set(i, { n, e, b }); }, tiraNome = i => { gente.get(i)?.e.remove(); gente.delete(i); };
   const mostra = () => {
     $('slf').hidden = on; $('sld').hidden = !on; $('slo').hidden = !!convite; $('slv').firstChild.textContent = convite ? `Entrar na sala ${convite}` : 'Criar sala';
@@ -32,7 +32,7 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
         const m = JSON.parse(e.data); if (m.t === 'nao') { motivo = m.por; return; }
         if (m.t === 'ola') { clearTimeout(lim); on = true; novo = false; tenta = 0; mediu = false; eu = m.i; for (const i of [...gente.keys()]) tiraNome(i); for (const g of m.g) poeNome(g.i, g.n); for (const t of [0, 1500, 4000]) setTimeout(pinga, t); recebe(e.data); mostra(); return ok(); }
         if (!on) return;
-        if (m.t === 'chega') { poeNome(m.i, m.n); aviso(`${m.n} entrou`); mostra(); } else if (m.t === 'k') { const g = gente.get(m.i); if (g) aviso(`${g.n} se lascou`); }
+        if (m.t === 'chega') { poeNome(m.i, m.n); aviso(`${m.n} entrou`); mostra(); } else if (m.t === 'k') { const g = gente.get(m.i); if (g) aviso(m.por && m.por !== m.i ? `${m.por === eu ? nome : gente.get(m.por)?.n || 'Alguém'} derrubou ${g.n}` : `${g.n} se lascou`); }
         recebe(e.data); if (m.t === 'tchau') { aviso(`${gente.get(m.i)?.n || 'Alguém'} saiu`); tiraNome(m.i); mostra(); }
       };
       w.onclose = () => {
@@ -49,7 +49,7 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
     catch (e) { quer = false; diz({ cheia: 'Sala cheia: já tem 6 pessoas, que é o máximo. Espera alguém sair e tenta de novo.', versao: 'Saiu versão nova do jogo. Recarrega a página e entra de novo.' }[e.message] || 'Não consegui entrar na sala. Tenta de novo daqui a pouco.'); }
     ocupado = false;
   }
-  const R = { nome: i => gente.get(i)?.n, envia: s => { if (on && ws?.readyState === 1) ws.send(s); }, placas(d) { for (let k = 0; k + 4 < d.length; k += 5) { const g = gente.get(d[k]); if (!g) continue; const s = g.e.style, D = d[k + 3]; if (!d[k + 4]) { s.display = 'none'; continue; } s.display = 'flex'; s.transform = `translate(-50%,-100%) translate(${d[k + 1] * innerWidth}px,${d[k + 2] * innerHeight}px) scale(${Math.max(.68, Math.min(1, 1.1 - D / 220))})`; const t = D > 40 ? `${g.n} · ${Math.round(D)} m` : g.n; if (g.b.textContent !== t) g.b.textContent = t; } } };
+  const R = { aviso, nome: i => gente.get(i)?.n, envia: s => { if (on && ws?.readyState === 1) ws.send(s); }, placas(d) { for (let k = 0; k + 4 < d.length; k += 5) { const g = gente.get(d[k]); if (!g) continue; const s = g.e.style, D = d[k + 3]; if (!d[k + 4]) { s.display = 'none'; continue; } s.display = 'flex'; s.transform = `translate(-50%,-100%) translate(${d[k + 1] * innerWidth}px,${d[k + 2] * innerHeight}px) scale(${Math.max(.68, Math.min(1, 1.1 - D / 220))})`; const t = D > 40 ? `${g.n} · ${Math.round(D)} m` : g.n; if (g.b.textContent !== t) g.b.textContent = t; } } };
   // só aparece onde existe servidor de salas
   try { const r = await fetch('../sala/', { cache: 'no-store' }); if (!r.ok || (await r.json()).gtasl !== 1) return R; } catch { return R; }
   av = guarda.get('av', 6); if (!PESSOAS.includes(av)) av = 6; $('amg').hidden = false; $('sln').value = guarda.get('nome', '');

@@ -75,7 +75,7 @@ O jogo é escrito em Blood e compilado para WebAssembly. O código fica em `bloo
 | `pipeline/` | tudo o que gera os dados |
 | `pipeline/gerador/` | o jogo antigo, em three.js, guardado só como ferramenta: não vai para o site. Os programas de `pipeline/blood/` abrem ele num navegador para gravar ruas, chão, árvores, móveis da rua e painéis da Blood |
 
-A última versão com o jogo antigo jogável é a tag `ultima-com-three`.
+A última versão com o jogo antigo jogável é o commit `0eb5570`.
 
 O mundo é um quadrado de 8192 m, em metros, com a origem na Igreja Matriz: `x` cresce para leste e `z` para sul.
 

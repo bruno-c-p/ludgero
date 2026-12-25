@@ -29,7 +29,7 @@ export function ligaPainel({ nomes, avisa }) {
     muda(document.body, 'm45', voa ? 'voo' : !em ? arma ? 'arma' : 'pe' : em === 2 ? 'carona' : moto ? 'moto' : 'carro', v => document.body.dataset.m45 = v);
   }
   const ditos = {
-    2(t) { t = t.replace(/@(\d+)/, (_, i) => nomes(+i)); $('prompt').textContent = document.documentElement.classList.contains('toque') ? t.replace(/^[A-Z]: (\S)/, (_, l) => l.toUpperCase()) : t; $('prompt').style.display = t ? 'block' : 'none'; const b = $('entra'); if (b) b.classList.toggle('tem', /^F:/.test(t)), b.textContent = /roubar/.test(t) ? 'Roubar' : /carona/.test(t) ? 'Carona' : 'Entrar'; },
+    2(t) { t = t.replace(/@(\d+)/, (_, i) => nomes(+i)); $('prompt').textContent = document.documentElement.classList.contains('toque') ? t.replace(/^[A-Z]: (\S)/, (_, l) => l.toUpperCase()) : t; $('prompt').style.display = t ? 'block' : 'none'; const b = $('entra'); if (b) { const rouba = /roubar/.test(t); b.classList.toggle('tem', /^F:/.test(t)); b.classList.toggle('rouba', rouba); b.children[1].textContent = rouba ? 'Roubar' : /carona/.test(t) ? 'Carona' : 'Entrar'; b.children[2].textContent = t.match(/\((.+)\)/)?.[1] || ''; } },
     5(t) { $('street').textContent = t; }, 6(t) { $('zone').textContent = t; },
     10(t) { if (t) toast(t); },
     // nome do veículo em que se acabou de entrar; nas duas primeiras motos vai junto a dica do grau

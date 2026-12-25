@@ -254,7 +254,7 @@ test "a janela alta escorre no reboco de baixo e a parede ganha o topo do pano" 
     let tons = Tons.novos()
     let ob = Obra { x: X0 + 4.0, z: Z0 + 4.0, e: 1.0, s: 0.0, y: 0.0, cola: false }
     let m = Mundo.novo()
-    m.h = Vec.filled(N * 6, 0.0f32)
+    m.h = Vec.filled(N * 6, 0u16)
     let t = Tinta { tipo: 4, cor: 0x808080, linha: tons.linha(4, 0.0, 6.0, 3.0) }
     let x = X0 + 4.0
     let z = Z0 + 4.0

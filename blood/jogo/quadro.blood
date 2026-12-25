@@ -27,7 +27,7 @@ pub fn Jogo.tri(mut j: Jogo, n: u32, off: u32, copias: i32) needs { placa.Gl } {
 const RAIO: [f32; 3] = [28.0, 105.0, 380.0]
 
 /// Caixa de luz de uma faixa de sombra, presa na grade de pontos para a beira não tremer.
-priv fn luz_de(c: Ceu, x: f32, y: f32, z: f32, r: f32) -> [f32; 16] {
+priv fn luz_de(c: Ceu, x: f32, y: f32, z: f32, r: f32, lado: i32) -> [f32; 16] {
     let l = c.luz
     let h = hip(l[0], l[2]) + 0.00001
     let ax = l[2] / h
@@ -36,7 +36,7 @@ priv fn luz_de(c: Ceu, x: f32, y: f32, z: f32, r: f32) -> [f32; 16] {
     let bx = l[1] * az
     let by = l[2] * ax - l[0] * az
     let bz = 0.0f32 - l[1] * ax
-    let g = 2.0 * r / SOMBRA_LADO.to_f32()
+    let g = 2.0 * r / lado.to_f32()
     let u = std.f32.floor((x * ax + z * az) / g) * g
     let v = std.f32.floor((x * bx + y * by + z * bz) / g) * g
     let w = x * l[0] + y * l[1] + z * l[2]
@@ -522,7 +522,7 @@ priv fn sombras(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) needs 
     placa.Gl.sentido(0)
     placa.Gl.escreve_z(1)
     placa.Gl.desliga(placa.FACES)
-    placa.Gl.janela(0, 0, SOMBRA_LADO, SOMBRA_LADO)
+    placa.Gl.janela(0, 0, j.p.lado_sombra(), j.p.lado_sombra())
     placa.Gl.liga(placa.EMPURRA)
     placa.Gl.empurra_z(1.6, 2.5)
     for k in 0..3u64 {
@@ -530,7 +530,7 @@ priv fn sombras(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) needs 
         let vez = k == 0 || (k == 1 && j.quadro % 2 == 0) || (k == 2 && j.quadro % 6 == 1) || j.sombras[k][15] == 0.0 || !j.pronto
         if vez {
             let r = RAIO[k]
-            let m = luz_de(c, x + f[0] * r * 0.65, y, z + f[2] * r * 0.65, r)
+            let m = luz_de(c, x + f[0] * r * 0.65, y, z + f[2] * r * 0.65, r, j.p.lado_sombra())
             j.sombras[k] = m
             placa.Gl.liga_alvo(placa.ALVO, j.p.a_sombra[k])
             placa.Gl.limpa(0x100)

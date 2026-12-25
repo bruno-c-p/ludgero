@@ -42,15 +42,35 @@ const info = JSON.parse(await pg.evaluate(async nomes => { const L = window.MALH
 const arq = [], blocos = []; let em = 0; const poe = (b, L) => { const z = aperta(b, L), r = { at: em, t: z.length }; arq.push(z); em += z.length; return r; };
 // em pedaços de quantos bytes cada um dos sete u32 do ponto é lido, tirado de lay
 const larg = M => { const r = [4, 4, 4, 1, 0, 0, 0]; if (/pt: \(\) => \[0, 0, 0\]/.test('pt: ' + M.pt)) return r; for (const [, n, t, , o] of M.lay) { const w = { INT: 4, SHORT: 2, UBYTE: 1, BYTE: 1 }[t]; for (let i = 0; i < n; i++) r[(o + i * w) >> 2] = w; } return r; };
+// A beira da rua que dá para o gramado ganha uma rampa de terra. O relevo desce 16 cm sob as ruas em quadrados de 4 m, e no canteiro estreito entre duas pistas
+// ele não volta a subir: sobrava uma fresta preta entre o asfalto e a terra. A rampa sai da borda e entra no relevo; vai toda no material da rua de terra.
+const DESCE = .26, AVANCA = .5, COM_RAMPA = /^p_(asf|laj|ter)$/, rampas = [];
+async function achaRampas(malhas, terra) {
+  const E = new Map(), V = new Map(), ch = (P, i) => R(P[i * 3] * 256) + ',' + R(P[i * 3 + 2] * 256);
+  for (const { P, I } of malhas) for (let i = 0; i < I.length; i += 3) for (let j = 0; j < 3; j++) { const a = I[i + j], b = I[i + (j + 1) % 3], x = ch(P, a), z = ch(P, b), k = x < z ? x + ';' + z : z + ';' + x; E.has(k) ? E.set(k, null) : E.set(k, [P, a, b, I[i + (j + 2) % 3]]); }
+  const l = [...E.values()].filter(Boolean).map(([P, a, b, c]) => { const A = [...P.slice(a * 3, a * 3 + 3)], B = [...P.slice(b * 3, b * 3 + 3)], x = (A[0] + B[0]) / 2, z = (A[2] + B[2]) / 2, X = B[2] - A[2], Z = A[0] - B[0], h = Math.hypot(X, Z), s = X * (P[c * 3] - x) + Z * (P[c * 3 + 2] - z) > 0 ? -1 / h : 1 / h; return { A, B, x, z, X: X * s, Z: Z * s, h, ka: ch(P, a), kb: ch(P, b) }; }).filter(e => e.h > .004);
+  // cada ponta sai na direção média dos dois lados que se encontram nela, para a rampa não abrir na curva
+  for (const e of l) for (const k of [e.ka, e.kb]) { const v = V.get(k) || [0, 0]; V.set(k, [v[0] + e.X, v[1] + e.Z]); }
+  const fora = await pg.evaluate(async ([m, terra]) => { const { surf, H } = await import('/js/world.js'); /* a rua de terra que já mergulha no gramado (pista.js) não precisa */ /* e o asfalto também desce para ela, que nem sempre chega até ele */ return m.map(([x, z, X, Z, y]) => y - H(x, z) > -.1 && [.3, .6, .9].some(d => { const s = surf(x + X * d, z + Z * d); return s === 0 || s === 3 && !terra; }) ? 1 : 0).join(''); }, [l.map(e => [e.x, e.z, e.X, e.Z, Math.max(e.A[1], e.B[1])]), terra]);
+  const fim = ([x, y, z], k) => { const [X, Z] = V.get(k), h = Math.hypot(X, Z) || 1; return [x + X / h * AVANCA, y - DESCE, z + Z / h * AVANCA]; }, r = l.filter((e, k) => fora[k] === '1');
+  for (const e of r) rampas.push([e.B, e.A, fim(e.A, e.ka), fim(e.B, e.kb)]); console.log('  bordas', l.length, 'com rampa', r.length);
+}
 const TIPO = { Float32Array, Int8Array, Uint8Array, Uint16Array, Uint32Array }, conta = {};
 for (const [k, nome] of NOMES.entries()) { const M = MATERIAIS[nome], cel = new Map(), t0 = em; let tris = 0, depois = 0;
+  const prontas = [];
   for (const [q, { m, a, v }] of (info.malhas[nome] || []).entries()) { if (!v) { console.log(nome, 'escondida', q); continue; } const V = {};
     for (const n of [...a, 'index']) { const tipo = await pg.evaluate(([k, q, n]) => { const g = MALHAS_[k][q].geometry, x = n === 'index' ? g.index : g.attributes[n]; return x.array.constructor.name; }, [nome, q, n]), b = await bytes(([k, q, n]) => { const o = MALHAS_[k][q], g = o.geometry; if (n !== 'index') return B64(g.attributes[n].array); if (!o.isLote) return B64(g.index.array); const l = []; for (const c of o.q) if (!c.m.fundo) l.push(g.index.array.subarray(c.i, c.i + c.fim[4])); const J = new Uint32Array(l.reduce((s, x) => s + x.length, 0)); let e = 0; for (const x of l) { J.set(x, e); e += x.length; } return B64(J); /* o lote guarda cada pedaço também em blocos e a versão rasa de longe: só entra a de perto, uma vez */ }, [nome, q, n]); V[n] = new TIPO[tipo](b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); V[n + '_'] = tipo; }
     const P = V.position, nn = V.normal.length / (P.length / 3), e = V.normal_ === 'Float32Array' ? 127 : 1; for (let i = 0; i < P.length; i += 3) { P[i] += m[12]; P[i + 1] += m[13]; P[i + 2] += m[14]; }
-    const I = V.index, LADO = 128; for (let i = 0; i < I.length; i += 3) { const x = (P[I[i] * 3] + P[I[i + 1] * 3] + P[I[i + 2] * 3]) / 3, z = (P[I[i] * 3 + 2] + P[I[i + 1] * 3 + 2] + P[I[i + 2] * 3 + 2]) / 3, id = Math.floor(x / LADO) + ',' + Math.floor(z / LADO); let c = cel.get(id); if (!c) cel.set(id, c = { v: [], i: [], m: new Map(), c: [1e9, -1e9, 1e9, -1e9, 1e9, -1e9] });
+    prontas.push({ q, V, P, nn, e, I: V.index }); }
+  if (COM_RAMPA.test(nome)) await achaRampas(prontas, nome === 'p_ter');
+  for (const { q, V, P, nn, e, I } of prontas) { const LADO = 128; for (let i = 0; i < I.length; i += 3) { const x = (P[I[i] * 3] + P[I[i + 1] * 3] + P[I[i + 2] * 3]) / 3, z = (P[I[i] * 3 + 2] + P[I[i + 1] * 3 + 2] + P[I[i + 2] * 3 + 2]) / 3, id = Math.floor(x / LADO) + ',' + Math.floor(z / LADO); let c = cel.get(id); if (!c) cel.set(id, c = { v: [], i: [], m: new Map(), c: [1e9, -1e9, 1e9, -1e9, 1e9, -1e9] });
       for (let j = 0; j < 3; j++) { const o = I[i + j], w = q * 1e8 + o; let n = c.m.get(w); if (n === undefined) { c.m.set(w, n = c.v.length / 7); const p = [P[o * 3], P[o * 3 + 1], P[o * 3 + 2]]; for (let d = 0; d < 3; d++) { c.c[d * 2] = Math.min(c.c[d * 2], Math.floor(p[d])); c.c[d * 2 + 1] = Math.max(c.c[d * 2 + 1], Math.ceil(p[d])); }
         c.v.push(...p.map(x => R(x * 512) * 2 >>> 0), u8(...[0, 1, 2].map(d => R(V.normal[o * nn + d] * e)), 0), ...M.pt(V, o)); } c.i.push(n); } tris++; } }
-  for (const c of cel.values()) { let v = Uint32Array.from(c.v), f = Uint32Array.from(c.i); if (M.reto) [v, f] = await enxugaPiso(v, f, M.reto, /^p_(asf|laj)$/.test(nome) ? .009 : undefined); if (!f.length) continue; depois += f.length / 3; const z = apertaPiso(v, f, larg(M)); blocos.push({ k, c: c.c, nv: v.length / 7, ni: f.length, at: em, t: z.length }); arq.push(z); em += z.length; }
+  if (nome === 'p_ter') for (const q of rampas) { const id = Math.floor((q[0][0] + q[1][0]) / 256) + ',' + Math.floor((q[0][2] + q[1][2]) / 256); let c = cel.get(id); if (!c) cel.set(id, c = { v: [], i: [], m: new Map(), c: [1e9, -1e9, 1e9, -1e9, 1e9, -1e9] }); (c.r ||= []).push(q);
+    for (const p of q) for (let d = 0; d < 3; d++) { c.c[d * 2] = Math.min(c.c[d * 2], Math.floor(p[d])); c.c[d * 2 + 1] = Math.max(c.c[d * 2 + 1], Math.ceil(p[d])); } }
+  for (const c of cel.values()) { let v = Uint32Array.from(c.v), f = Uint32Array.from(c.i); if (M.reto && f.length) [v, f] = await enxugaPiso(v, f, M.reto, /^p_(asf|laj)$/.test(nome) ? .009 : undefined);
+    if (c.r) { const l = [...v], g = [...f]; for (const q of c.r) { const n = l.length / 7; for (const p of q) l.push(...p.map(x => R(x * 512) * 2 >>> 0), u8(0, 127, 0, 0), u8(128), 0, 0); g.push(n, n + 1, n + 2, n, n + 2, n + 3); } v = Uint32Array.from(l); f = Uint32Array.from(g); }
+    if (!f.length) continue; depois += f.length / 3; const z = apertaPiso(v, f, larg(M)); blocos.push({ k, c: c.c, nv: v.length / 7, ni: f.length, at: em, t: z.length }); arq.push(z); em += z.length; }
   conta[nome] = `${cel.size} blocos ${tris} > ${depois} tri ${((em - t0) / 1e6).toFixed(2)} MB`; }
 console.log(conta);
 // mapas que os trechos leem: o que é pequeno vai cru, os de 4096 em webp sem perda, só vermelho e verde

@@ -99,7 +99,7 @@ Só vale o computador; o que é de celular ficou de fora.
 
 | Item | No jogo | Na Blood |
 |---|---|---|
-| Terreno, ruas, calçadas, lombadas, pontes | `world.js`, `piso.js` | Igual, com as rampas nas faixas de pedestre |
+| Terreno, ruas, calçadas, lombadas, pontes | `world.js`, `piso.js` | Igual, com as rampas nas faixas de pedestre e a calçada das quadras descendo na guia rebaixada |
 | Postes de concreto e travessas dos fios | `buildings.js` | Igual: 1.908 postes |
 | Pintura, sujeira, luzes, vidro e placas dos carros | `frota/index.js` | Igual: mesmas contas, 32 placas, luz de ré |
 | Móveis de rua e da praça | `mobiliario.js`, `praca_obj.js` | Igual: mesmo material, desgaste e ferrugem, e a peça detalhada até 38 m (55 nos postes) |

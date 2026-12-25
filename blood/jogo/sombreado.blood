@@ -103,7 +103,9 @@ float gMa=0.,gEs_=0.;
 // gVao_ e gCeu_: quanto do céu e do reflexo chega ao vão; gPalha_: quanto a luz solta perde de cor (forro do carro)
 float gVao_=1.,gCeu_=1.,gPalha_=0.;
 // gBri_: quanto do brilho fica (mato não espelha)
-float gBri_=1.;float gDen_=1.;vec3 gSo_=vec3(0.);
+float gBri_=1.;
+// gRc_: aspereza só para o céu refletido, quando é outra (rio)
+float gRc_=-1.;float gDen_=1.;vec3 gSo_=vec3(0.);
 #ifdef ESPELHA_
 vec3 gFace_=vec3(0.,1.,0.);
 // quem é liso segue o raio refletido pela distância do quadro anterior e troca o céu pelo que a tela mostrava ali. uC[60..63]: do lugar em volta da câmera para a tela de antes; uC[64].zw: lados da imagem guardada, 0 quando não há
@@ -134,15 +136,15 @@ vec4 gEsp_=vec4(0.);
 vec3 luz(vec3 P,vec3 N,vec3 alb,float R,float M,float ao){
  vec3 V=normalize(uCam-P),L=uLuzDir;float nv=max(dot(N,V),1e-3),nl=max(dot(N,L),0.);vec3 F0=mix(vec3(.04),alb,M),dif=alb*(1.-M);
  // reflexo do céu com a energia certa, como o three.js: uma volta (um_) e as seguintes (mais_), e só o que sobra vai para a cor
- vec2 fab=dfg_(R,nv);float ems=1.-fab.x-fab.y;vec3 um_=F0*fab.x+fab.y,fav=F0+(1.-F0)*.047619,mais_=um_*fav/(1.-ems*fav)*ems,comp_=1.+F0*(1./(1.-ems)-1.);
+ float Rc=gRc_<0.?R:gRc_;vec2 fab=dfg_(Rc,nv);float ems=1.-fab.x-fab.y;vec3 um_=F0*fab.x+fab.y,fav=F0+(1.-F0)*.047619,mais_=um_*fav/(1.-ems*fav)*ems,comp_=1.+F0*(1./(1.-ems)-1.);
  float u4=.04*fab.x+fab.y,v4=.0857142,resto_=1.-u4-u4*v4/(1.-ems*v4)*ems;
  ao*=gVao_;float bk=max(-dot(N.xz,uSun.xz),0.);vec3 c=irr(N)*uAmb*RUA_K*(dif*resto_+mais_);
  // a luz rebatida pega na cor inteira, também no metal, como no jogo
  c+=alb/PI*(uC[39].rgb*(.5-.5*N.y)*(1.-uNight*.85*smoothstep(3.,18.,P.y-uCam.y))+uC[22].rgb*(.22+bk*(1.-abs(N.y)*.6)));c*=ao;c=mix(c,vec3(dot(c,vec3(.3,.6,.1))),gPalha_);
- {vec3 rf=reflect(-V,N),es=brilho_(normalize(mix(rf,N,R*R*R*R)),R)*uAmb;
+ {vec3 rf=reflect(-V,N),es=brilho_(normalize(mix(rf,N,Rc*Rc*Rc*Rc)),Rc)*uAmb;
 #if defined(ESPELHA_)&&!defined(SO_VERNIZ)
   // piso seco não espelha
-  vec4 q=vec4(0.);if(uC[64].w>0.){float el=1.-smoothstep(mix(.24,.45,uWet),mix(.44,.70,uWet),R),cd=distance(P,uCam);if(el>.01&&cd<160.){q=espelha(P-uCam,rf,R,cd,dot(V,gFace_));q.a*=el;}q=vizinhos(q);}
+  vec4 q=vec4(0.);if(uC[64].w>0.){float el=1.-smoothstep(mix(.24,.45,uWet),mix(.44,.70,uWet),Rc),cd=distance(P,uCam);if(el>.01&&cd<160.){q=espelha(P-uCam,rf,min(Rc,.10),cd,dot(V,gFace_));q.a*=el;}q=vizinhos(q);}
   gEs_=q.a;gMa*=1.-gEs_;es=es*(1.-q.a)+q.rgb;
 #endif
   
@@ -549,7 +551,7 @@ void main(){if(vH>.3)discard;int T=int(vT+.5);vec4 e2=lin(102),cam=lin(96),cal=l
  float h; if(vF.y>1.5){ gF=pelo(vR,px); h=smoothstep(.10,1.,barba(vR,gF))*.80; b=corBarba(gF)*(.45+.20*vF.x+1.*gF); } else { gF=fio(vR,px); h=smoothstep(.30,.95,hm); b=corFio(b,gF)*(.50+.16*vF.x+.80*gF); }
  float o=smoothstep(vF.x*.80-.24,vF.x*.80+.22,h*(.22+1.*gF))*h*h*(vF.y>1.5?1.:h);  a=o; gH=1.; gR=.8; }
  else {
- if(hm>.02){ gF=fio(vR,px); if(vU.y>.862) gF=mix(gF,clamp(.5+(dot(b,vec3(.3,.6,.1))/dot(uCabM,vec3(.3,.6,.1))-1.7)*.55,0.,1.),.8);  hm=smoothstep(.78-.62*gF-.18*smoothstep(.00015,.0006,px),1.05-.62*gF,hm+.12); } else hm=0.; gH=hm;
+ if(hm>.02){ gF=fio(vR,px); if(vU.y>.862) gF=mix(gF,clamp(.5+(dot(b,vec3(.3,.6,.1))/dot(uCabM,vec3(.3,.6,.1))-1.7)*.55,0.,1.),.8);  hm=smoothstep(.78-.62*gF-.18*smoothstep(.00015,.0006,px),1.05-.62*gF,hm+.12-.13*ff); } else hm=0.; gH=hm;
  float pele=smoothstep(1.18,1.4,b.r/max(b.g,1e-3))*smoothstep(.05,.16,g)*(1.-hm),ra=smoothstep(.02,.35,hm0)*(1.-smoothstep(.55,.95,g/dot(vec3(.625,.294,.183),vec3(.2126,.7152,.0722)))); float y=vR.y-uRos.y,x=abs(vR.x-uRos.x); vec3 p0=b; b=mix(b,grisa(b*min(uCab,1.),.5),ra);
  b=mix(b,mix(vec3(dot(b,vec3(.3,.6,.1))),b,.72)*vec3(1.03,1.04,1.06),pele);
  float boca=(1.-smoothstep(.7,1.2,length(vec2(x/.027,(y+.0735)/.0105))))*smoothstep(uRos.z,uRos.z+.03,vR.z);

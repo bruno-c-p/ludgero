@@ -29,11 +29,13 @@ const limpa = s => s.replace(/uniform (highp )?(sampler2D|sampler2DArray|float|v
   .split('\n').map(l => l.replace(/(^|\s)\/\/.*$/, '').trim()).filter(Boolean).join('\n');
 // mato não espelha: o quanto o brilho cai vem da luz do jogo
 const matoFosco = fl => { const m = fl.match(/float bs_=(.*?); reflectedLight/); if (!m) throw Error('brilho do mato'); return `gBri_=${m[1]};`; };
+// onde o jogo muda a aspereza só para o céu refletido
+const ceuAspero = c => { const m = c.match(/material\.roughness=(.*);\s*$/); if (!m) throw Error('céu do rio'); return `gRc_=${m[1]};`; };
 export function grava({ s, lib, uB }, M) {
   const nomes = Object.keys(M), pisos = nomes.filter(k => k.startsWith('p_')), n = x => (Number.isInteger(x) ? x + '.' : String(+x.toFixed(4)));
   let comum = s[pisos[0]].fp; for (const k of pisos) while (!s[k].fp.startsWith(comum)) comum = comum.slice(0, -1); comum = comum.slice(0, comum.lastIndexOf(';') + 1);
   // a conta da luz do three vira a da casa; no rio, o espelho até a altura do mato é folha escura
-  const fim = k => k === 'rio' ? 'gMa=ma;gFace_=normalize(vN);vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.);'
+  const fim = k => k === 'rio' ? ceuAspero(s[k].fceu) + 'gMa=ma;gFace_=normalize(vN);vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.);'
     : (k === 'terr' || k === 'aterro' ? matoFosco(s[k].fl) : k === 'agua' ? 'gFace_=normalize(vN);' : '') + 'vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.)+pocas(vP,normal)*(1.-smoothstep(1.1,1.35,diffuseColor.g*2./(diffuseColor.r+diffuseColor.b+1e-3)));';
   const corpo = (k, cor) => `void main(){vec3 normal=normalize(vN);vec4 diffuseColor=vec4(${cor || 'vec3(1.)'},1.);float roughnessFactor=${{ rio: '.05', agua: '.15' }[k] || '.9'};\n${limpa(s[k].fc)}\n${limpa(s[k].fr)}\n${limpa(s[k].fn)}\n${fim(k)}saida=vec4(nevoa(l_,vP),diffuseColor.a);}`;
   const cru = t => { if (t.includes('"')) throw Error('aspas no GLSL'); return `r"${t}"`; };

@@ -1,0 +1,72 @@
+# Publica um commit na Cloudflare, sem o Mac. Chamado por publicar-teste.yml e publicar-ludgero.yml.
+# O pedido é um arquivo com o commit inteiro, de 40 letras. Com "conferir" depois dele, só compara o que está no ar e não publica.
+# Segredos: CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID.
+name: Publicar
+on:
+  workflow_call:
+    inputs:
+      worker: { type: string, required: true }
+      pedido: { type: string, required: true }
+permissions:
+  contents: read
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: { group: 'publicar-${{ inputs.worker }}', cancel-in-progress: false }
+    env:
+      WORKER: ${{ inputs.worker }}
+      PEDIDO: ${{ inputs.pedido }}
+    steps:
+      - name: Só os endereços permitidos
+        run: |
+          case "$WORKER" in
+            gta-sao-ludgero-teste|ludgero) echo "ENDERECO=https://$WORKER.bruno-cardozo-pereira.workers.dev" >> "$GITHUB_ENV" ;;
+            *) echo "::error::Este fluxo não publica em $WORKER"; exit 1 ;;
+          esac
+      - uses: actions/checkout@v6
+        with: { path: pedido, sparse-checkout: servidor, persist-credentials: false }
+      - name: Ler o commit pedido
+        id: pedido
+        run: |
+          read -r c modo < "pedido/$PEDIDO" || true
+          [[ $c =~ ^[0-9a-f]{40}$ && ( -z $modo || $modo == conferir ) ]] || { echo "::error::O pedido precisa ter um commit de 40 letras"; exit 1; }
+          echo "commit=$c" >> "$GITHUB_OUTPUT"; echo "modo=${modo:-publicar}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v6
+        with: { path: jogo, ref: '${{ steps.pedido.outputs.commit }}', persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - name: Ver se este commit já está no ar
+        id: antes
+        run: |
+          if TENTATIVAS=1 bash pedido/servidor/confere-no-ar.sh "$ENDERECO" jogo/game; then echo "igual=sim" >> "$GITHUB_OUTPUT"; else echo "::notice::No ar está outra versão"; fi
+      - name: Instalar o wrangler
+        if: steps.pedido.outputs.modo == 'publicar'
+        working-directory: jogo/servidor
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Montar sem publicar
+        if: steps.pedido.outputs.modo == 'publicar'
+        working-directory: jogo/servidor
+        run: npx wrangler deploy --dry-run --name "$WORKER"
+      - name: Publicar
+        if: steps.pedido.outputs.modo == 'publicar' && steps.antes.outputs.igual != 'sim'
+        working-directory: jogo/servidor
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          COMMIT: ${{ steps.pedido.outputs.commit }}
+        run: |
+          [[ -n $CLOUDFLARE_API_TOKEN && -n $CLOUDFLARE_ACCOUNT_ID ]] || { echo "::error::Faltam os segredos da Cloudflare no GitHub"; exit 1; }
+          npx wrangler deploy --name "$WORKER" --message "$COMMIT"
+      - name: Conferir no ar
+        if: steps.pedido.outputs.modo == 'publicar'
+        run: bash pedido/servidor/confere-no-ar.sh "$ENDERECO" jogo/game
+      - name: Conferir uma sala com dois jogadores
+        if: steps.pedido.outputs.modo == 'publicar'
+        run: node pedido/servidor/confere-sala.mjs "$ENDERECO" jogo/servidor/src/sala.js
+      - name: O endereço antigo leva para o novo
+        if: inputs.worker == 'ludgero'
+        run: |
+          curl -fsSL --max-time 60 https://gta-sao-ludgero.bruno-cardozo-pereira.workers.dev/ > antigo.html
+          grep -q 'https://ludgero.bruno-cardozo-pereira.workers.dev/' antigo.html
+          cmp antigo.html pedido/servidor/antigo/index.html || echo "::notice::A página do endereço antigo difere da do repositório"

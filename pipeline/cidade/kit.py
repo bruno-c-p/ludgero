@@ -1,5 +1,5 @@
 # Kit das quadras da cidade (nasceu do kit das fachadas da praça): parede com vão e recuo, esquadria, peitoril com pingadeira, cimalha, telhado de barro, calha, porta, veneziana, ar-condicionado.
-# Coordenadas iguais às de quadro() em game/js/centro.js: x da esquerda para a direita de quem olha a frente, y para cima, z para fora.
+# Coordenadas iguais às de quadro() em pipeline/gerador/js/centro.js: x da esquerda para a direita de quem olha a frente, y para cima, z para fora.
 # Cada prédio é montado duas vezes, com q=1 (perto) e q=0 (médio). Peça repetida entra uma vez no arquivo e guarda só as posições.
 import numpy as np, math
 I4 = np.eye(4)

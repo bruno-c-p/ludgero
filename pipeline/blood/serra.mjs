@@ -1,12 +1,13 @@
-// As montanhas em volta do mapa, do jeito que game/js/world.js as monta, para a versão em Blood:
+// As montanhas em volta do mapa, do jeito que pipeline/gerador/js/world.js as monta, para a versão em Blood:
 //   node pipeline/blood/serra.mjs        grava game/blood/serra.bin
 // Vai só a altura (16 bits, 1/16 m) e o tom do mato (8 bits) de cada ponto: os anéis blood/jogo/serra.blood refaz pela mesma conta.
+import { acha } from '../gerador/acha.mjs';
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module';
 const RAIZ = path.resolve(new URL('../../game', import.meta.url).pathname);
 const MIME = { html: 'text/html', js: 'text/javascript', json: 'application/json', webp: 'image/webp', css: 'text/css', wasm: 'application/wasm' };
 const DE = 'const g = G.build(); g.deleteAttribute(\'normal\');', PARA = 'window.SERRA = [rings.length, per, Array.from(G.p.d ? G.p.d.slice(0, G.p.length) : G.p), Array.from(G.c.d ? G.c.d.slice(0, G.c.length) : G.c, x => G.c.d ? x / 255 : x)]; ' + DE;
 const S = http.createServer((q, r) => {
-  let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(RAIZ, u); if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+  let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = acha(u); if (!f) { r.writeHead(404); return r.end(); }
   let b = fs.readFileSync(f); if (u === '/js/world.js') { const t = b.toString(); if (!t.includes(DE)) throw Error('não achei a serra em world.js'); b = t.replace(DE, () => PARA); }
   r.writeHead(200, { 'content-type': MIME[f.split('.').pop()] || 'application/octet-stream' }); r.end(b);
 }).listen(0, '127.0.0.1');

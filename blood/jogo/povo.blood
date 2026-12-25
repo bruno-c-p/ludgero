@@ -69,6 +69,8 @@ pub struct Povo {
     pub at: Vec<Inteiro>
     /// aparelhos da academia em uso: x, z, giro e feitio de cada um, para o desenho
     pub gin: [f32; 12]
+    /// as últimas camisas que saíram à rua: vizinho não aparece com a mesma
+    tons: Vec<u32>
 }
 
 /// `soco`: segundos desde o último golpe; `pitch`: para onde aponta a arma. `uso`: último quadro em que apareceu.
@@ -81,7 +83,7 @@ pub fn Povo.quadril(p: Povo, id: u32) -> f32 {
 }
 
 pub fn Povo.novo() -> Povo {
-    let p = Povo { l: [], linhas: Vec.filled(LINHAS, false), id: 0, ate: Vec.filled(PAPEIS.len(), 0.0), at: [], gin: [0.0f32; 12] }
+    let p = Povo { l: [], linhas: Vec.filled(LINHAS, false), id: 0, ate: Vec.filled(PAPEIS.len(), 0.0), at: [], gin: [0.0f32; 12], tons: [] }
     p.linhas[0] = true
     p
 }
@@ -161,9 +163,21 @@ priv fn Corpo.fixo(mut c: Corpo, k: u64, conversa: bool, vez: f32, tempo: f32, d
 
 /// Uma aparência e o número que a repete na tela dos outros.
 priv fn Jogo.sorteia_jeito(mut j: Jogo) -> (Jeito, u32) {
-    let n = (j.vida.so.u() * 8.0e6).to_u32() + 1
-    let so = Sorte { s: n }
-    (Jeito.qualquer(mut so), n)
+    let n: u32 = 1
+    let v = Jeito {}
+    let tom: u32 = 0
+    for _ in 0..5u64 {
+        n = (j.vida.so.u() * 8.0e6).to_u32() + 1
+        let so = Sorte { s: n }
+        v = Jeito.qualquer(mut so)
+        // sem camisa trocada fica a da foto, e duas mulheres vêm de rosa nela
+        let rosa = v.av == 0 || v.av == 2
+        tom = if v.camisa != DA_FOTO { v.camisa } else if rosa { 0x2000000 } else { 0x1000000 + v.av.to_u32() }
+        if (v.camisa == DA_FOTO && !rosa) || !j.povo.tons.contains(tom) { break }
+    }
+    j.povo.tons.push(tom)
+    if j.povo.tons.len() > 7 { j.povo.tons = j.povo.tons.view_of()[1..].to_vec() }
+    (v, n)
 }
 
 /// Uma pessoa que não se parece com quem já está por perto.

@@ -307,7 +307,7 @@ float wd=distance(vWP,cameraPosition); vec2 co=vR.xy*uTime,a1=texture2D(uNoise,v
 vec3 wn=normalize(vec3(aa.x,1.,aa.y)); normal=normalize((viewMatrix*vec4(wn,0.)).xyz);
 vec3 rr=reflect(normalize(vWP-cameraPosition),wn); float rl=max(length(rr.xz),1e-3); vec2 rd=rr.xz/rl; float la=dot(rd,vec2(-vR.y,vR.x)),dm=la>0.?vR.z/max(la,.01):vR.w/max(-la,.01); vec2 pm=vWP.xz+rd*min(dm,400.);
 float hm=3.4+5.*texture2D(uNoise,pm*.021).r+4.*texture2D(uNoise,pm*.09).g,al=rr.y/rl*min(dm,400.); float mm=1.2+dm*.045; /* copa não tem borda reta: quanto mais longe a margem, mais o contorno dela se desfaz na onda */ ma=(1.-smoothstep(hm-1.-mm,hm+mm,al))*step(0.,rr.y)*(1.-smoothstep(120.,400.,dm)); /* olhando ao longo do rio o raio não acha margem nenhuma: some aos poucos, senão a troca de uma margem para a outra dá um degrau reto */
-gMa=ma;gFace_=normalize(vN);vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.);saida=vec4(nevoa(l_,vP),diffuseColor.a);}" }
+gRc_=mix(.19,.09,smoothstep(8.,130.,distance(vWP,cameraPosition)));gMa=ma;gFace_=normalize(vN);vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.);saida=vec4(nevoa(l_,vP),diffuseColor.a);}" }
         11 => Couro { ate: 1500.0, piso: false, campos: [(3, 4, 0x1401, 1, 16), (0, 0, 0x1406, 0, 0), (0, 0, 0x1406, 0, 0)], vs: r"layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;out vec3 vP;out vec3 vN;
 void main(){vP=aP;vN=aN;vec3 p=vP;float d=distance(vP,uCam);p.y+=max(0.,d-50.)*0.;gl_Position=VP()*vec4(p,1.);}", fs: r"
 void main(){vec3 normal=normalize(vN);vec4 diffuseColor=vec4(vec3(1.),1.);float roughnessFactor=.15;

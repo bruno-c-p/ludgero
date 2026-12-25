@@ -854,7 +854,7 @@ priv fn Jogo.da_vez(j: Jogo) -> u64 {
 /// Mais uma construção da quadra que está sendo montada.
 priv fn anda_obra(mut j: Jogo) -> bool {
     let q = j.obra[0].quadra
-    j.obra[0].anda(mut j.tons, j.m, j.cid.quadras[q].obras)
+    j.obra[0].anda(mut j.tons, j.m, j.cid.quadras[q].obras, j.cid.rampas)
 }
 
 /// Quadra completa: sobe para a placa.

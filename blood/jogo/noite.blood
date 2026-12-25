@@ -183,7 +183,7 @@ pub fn Noite.acostuma(mut n: Noite, x: f32, y: f32, z: f32, noite: f32, dt: f32)
         let c = p.z - z
         m = std.f32.min(m, a * a + b * b + c * c)
     }
-    let alvo = 1.0f32 + 0.8 * limita((std.f32.sqrt(m) - 24.0) / 60.0, 0.0, 1.0)
+    let alvo = 1.0f32 + 0.9 * limita((std.f32.sqrt(m) - 14.0) / 30.0, 0.0, 1.0)
     n.olho += (alvo - n.olho) * (1.0f32 - std.f32.exp(0.0f32 - dt * 1.4))
 }
 

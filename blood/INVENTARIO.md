@@ -114,7 +114,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Canteiro central no semáforo | `marcos.js` | Igual |
 | Chão da esquina do semáforo | `pista.js` | Igual |
 | Calçada da Della Giustina | `piso.js` | Igual: no jogo o pé também afunda |
-| Árvores, capim, folhas, beira-rio, montanhas | `veg*.js`, `beira.js` | Igual: nada nasce nos lotes cercados e cada planta tem o tom dela |
+| Árvores, capim, folhas, beira-rio, montanhas | `veg*.js`, `beira.js` | Igual: nada nasce nos lotes cercados e cada planta tem o tom dela. O capim ralo na beira da rua de terra também |
 | Postes e faróis | `noite.js` | Igual: o mapa dos postes cobre a cidade inteira |
 | Sombra do sol | `sombra.js` | Igual, menos a travessa do poste, que sai uns 9 cm mais larga no chão. Causa provável, não provada: o tamanho do ponto do mapa de sombra, que muda com a distância de outro jeito em cada versão |
 | Junção dos quadros, brilho, sombra nos cantos, raios, borrão | `post.js`, `efeitos.js` | Igual |

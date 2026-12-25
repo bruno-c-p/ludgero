@@ -222,7 +222,7 @@ void main(){vec2 q=(vQ-uO.xy)/uO.z,nc=texture(uOrm,q).rg*2.-1.;vec3 Nc=normalize
 #ifdef LAMINA
  chao(vQ,mac,re,pa);float v=vG.y;
 #ifdef BEIRA
- vec3 cb=re*mix(vec3(.80,.86,.80),vec3(1.22,1.14,1.05),fract(v*5.3));cb=mix(cb,vec3(.16,.132,.068),step(.93,fract(v*13.7))*.8);c=cb*mix(mix(1.35,2.7,vG.x),1.75,vG.w*.7);
+ vec3 cb=re*mix(vec3(.80,.86,.80),vec3(1.22,1.14,1.05),fract(v*5.3));cb=mix(cb,vec3(.16,.132,.068),step(.93,fract(v*13.7))*.8);cb=mix(cb,vec3(.115,.098,.045),vG.z*(.35+.45*fract(v*3.1)));c=cb*mix(mix(1.35,2.7,vG.x),1.75,vG.w*.7);
  vec3 gw=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(gw,uCam-vP)<0.)gw=-gw;N=normalize(vec3(0.,1.,0.)+gw*.22);Lf=normalize(gw*.35*(1.-vG.w)+vec3(0.,1.,0.));CA=mix(.75,1.,vG.x);
 #else
  vec3 cb=mix(re,pa,vG.z);cb*=mix(vec3(.80,.86,.80),vec3(1.22,1.14,1.05),fract(v*5.3));cb=mix(cb,vec3(.20,.165,.085)*.8,step(.93,fract(v*13.7))*.8);c=cb*mix(mix(mix(.5,.85,vG.z),mix(1.95,1.5,vG.z),vG.x),1.12,vG.w*.7);

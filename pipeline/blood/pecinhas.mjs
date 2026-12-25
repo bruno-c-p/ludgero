@@ -1,6 +1,7 @@
 // Coisas pequenas que as pessoas e os carros levam (drone, controle, chapéus, óculos, pistola, luz da polícia), do jeito que o
 // jogo em JavaScript as modela, num arquivo só para a versão em Blood:
 //   node pipeline/blood/pecinhas.mjs        grava game/blood/pecinhas.bin
+import { acha } from '../gerador/acha.mjs';
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module'; import { aperta } from '../aperta.mjs';
 const RAIZ = path.resolve(new URL('../../game', import.meta.url).pathname), SAI = path.join(RAIZ, 'blood', 'pecinhas.bin');
 const MIME = { html: 'text/html', js: 'text/javascript', json: 'application/json', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', css: 'text/css' };
@@ -10,7 +11,7 @@ const G = {
   'vida_praca.js': [['cena.add(m); return m;', 'cena.add(m); window.LOUCA = m; return m;']],
   'drone.js': [['  M = { g: g.build()', '  M = window.DRONE = { g: g.build()']],
 };
-const S = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(RAIZ, u); if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+const S = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = acha(u); if (!f) { r.writeHead(404); return r.end(); }
   let b = fs.readFileSync(f); const g = u.startsWith('/js/') && G[u.slice(4)]; if (g) { let t = b.toString(); for (const [a, c] of g) { if (!t.includes(a)) throw Error(`${u}: não achei "${a}"`); t = t.replace(a, () => c); } b = t; } r.writeHead(200, { 'content-type': MIME[f.split('.').pop()] || 'application/octet-stream' }); r.end(b); }).listen(0, '127.0.0.1');
 await new Promise(r => S.on('listening', r)); const pw = createRequire('/usr/lib/node_modules/')('playwright'), nav = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), pg = await nav.newPage({ viewport: { width: 320, height: 180 } });
 pg.on('pageerror', e => console.log('ERRO', String(e.stack || e).slice(0, 600))); await pg.goto(`http://127.0.0.1:${S.address().port}/?test`); await pg.waitForFunction('window.READY', null, { timeout: 200000 });

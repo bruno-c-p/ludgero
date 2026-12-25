@@ -332,13 +332,13 @@ def cica(p, x, z, r, sem): # coroa de folhas de pena arqueadas
         for j in range(3):
             for u in (1, -1): Q = [q[j], q[j + 1], q[j + 1] + s * u * w[j + 1] + [0, .05, 0], q[j] + s * u * w[j] + [0, .05, 0]]; p.quad(*Q); p.quad(*Q[::-1])
 # ---------- lado do rio e a pista ----------
-def margem(sem, plantas): # capim e arvoredo da beira; a grama que encosta na guia é do jogo (game/js/beira.js)
+def margem(sem, plantas): # capim e arvoredo da beira; a grama que encosta na guia é do jogo (pipeline/gerador/js/beira.js)
     def f(p, l):
         L = l.L; g = np.random.default_rng(sem)
         for i in range(round(L / 1.5)): planta(p, 'tufo', float(g.uniform(.3, L - .3)), float(np.interp(L / 2, *zip(*l.p))) - float(g.uniform(1.6, 5.5)), round(float(g.uniform(.6, 1.2)), 2))
         for t, x, z, s in plantas: planta(p, t, x * L, z, s, 1)
     return f
-def placalomb(p): # a lombada em si é do jogo: game/js/lombadas.js
+def placalomb(p): # a lombada em si é do jogo: pipeline/gerador/js/lombadas.js
     p.mat('zinco', 0x9a9da0); p.tubo([(0, -.4, 0), (0, 2.6, 0)], .03, 6)
     with p.em(mv(0, 2.35, .04) @ giro(math.pi / 4)): fx(p, 0x26282a, -.3, .3, -.3, .3, -.01, .004); fx(p, 0xd3a326, -.27, .27, -.27, .27, .004, .01, t='t')
     p.mat('liso', 0x1c1d1f); t = np.linspace(0, math.pi, 7); A = [(-.2, 2.28, .056)] + [(.13 * math.cos(math.pi - a), 2.28 + .1 * math.sin(a), .056) for a in t] + [(.2, 2.28, .056)]; p._p([(0, 2.24, .056)] + A, [(0, 0, 1)] * (len(A) + 1), [(0, 0)] * (len(A) + 1), [(0, i + 1, i) for i in range(1, len(A))]); solido(p, -.05, .05, -.05, .05, -1, 2.5)

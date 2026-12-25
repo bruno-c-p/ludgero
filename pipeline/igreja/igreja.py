@@ -1,4 +1,4 @@
-# Igreja Matriz por fora, nas medidas e na origem local de game/js/matriz.js: x = direita de quem olha da praça, y = 0 no piso, z = para a avenida.
+# Igreja Matriz por fora, nas medidas e na origem local de pipeline/gerador/js/matriz.js: x = direita de quem olha da praça, y = 0 no piso, z = para a avenida.
 # Uso: python igreja.py PASTA_TEXTURAS SAIDA. Sai igreja.glb com nós igreja_{perto,medio}_{pedra,massa,vitral}. O vão da porta fica livre.
 import bpy, bmesh, sys, json, math, numpy as np
 from mathutils import Vector, Matrix

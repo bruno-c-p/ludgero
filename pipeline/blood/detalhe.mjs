@@ -1,6 +1,7 @@
 // O centro, os marcos, a praça e o mobiliário das ruas, do jeito que o jogo em JavaScript os monta, num arquivo só para a versão em Blood:
 //   node pipeline/blood/detalhe.mjs        grava game/blood/detalhe.bin e game/blood/placas0.webp e placas1.webp
 // Abre o jogo num navegador (Playwright) e guarda cada malha no momento em que ela fica pronta, antes de ir para a placa.
+import { acha } from '../gerador/acha.mjs';
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module'; import { aperta } from '../aperta.mjs';
 const RAIZ = path.resolve(new URL('../../game', import.meta.url).pathname), SAI = path.join(RAIZ, 'blood');
 const MIME = { html: 'text/html', js: 'text/javascript', json: 'application/json', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', css: 'text/css', wasm: 'application/wasm' };
@@ -24,7 +25,7 @@ const G = {
   'fachadas_glb.js': [['const g = monta(e, { ...e.nivel[q], nome: nome + q }, m), o', `const g = monta(e, { ...e.nivel[q], nome: nome + q }, m); { const A = g.attributes, a = k => Array.from(A[k].array); ${D}.malhas.push({ t: 'fachada' + q, p: a('position'), n: a('normal'), c: a('aC'), u: a('uv'), a: a('aL'), i: Array.from(g.index.array), nome }); } const o`]],
   'mobiliario.js': [['const mk = (l, sh) => { const G = new Geo(); D.f(G, l);', `const mk = (l, sh) => { const G = new Geo(); D.f(G, l); window.guarda_('peca:' + t + ':' + l, G);`], ['let p = a; for (let i = 1; i <= n; i++) { const t = i / n, c =', `const fio_ = [...a]; (${D}.fios ||= []).push([r, fio_]); let p = a; for (let i = 1; i <= n; i++) { const t = i / n, c =`], ['G.cyl(p, c, r, r, 3, false); p = c;', `fio_.push(...c); G.cyl(p, c, r, r, 3, false); p = c;`]],
 };
-const S = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(RAIZ, u); if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+const S = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = acha(u); if (!f) { r.writeHead(404); return r.end(); }
   let b = fs.readFileSync(f); const g = u.startsWith('/js/') && G[u.slice(4)]; if (g) { let t = b.toString(); for (const [a, c] of g) { if (!t.includes(a)) throw Error(`${u}: não achei "${a.slice(0, 60)}"`); t = t.replace(a, () => c); } b = t; } r.writeHead(200, { 'content-type': MIME[f.split('.').pop()] || 'application/octet-stream' }); r.end(b); }).listen(0, '127.0.0.1');
 await new Promise(r => S.on('listening', r)); const pw = createRequire('/usr/lib/node_modules/')('playwright'), nav = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), pg = await nav.newPage({ viewport: { width: 320, height: 180 } });
 pg.on('pageerror', e => console.log('ERRO', String(e.stack || e).slice(0, 600))); await pg.goto(`http://127.0.0.1:${S.address().port}/?test`); await pg.waitForFunction(() => { const l = document.getElementById('load')?.textContent || ''; if (/^Deu erro/.test(l)) throw Error(l); return window.READY; }, null, { timeout: 200000 });

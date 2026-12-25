@@ -373,7 +373,7 @@ pub fn Jogo.posa_embarque(mut j: Jogo) -> bool {
     let hq = j.gente.av[j.av].hq
     if e.passo == .Senta || e.passo == .Desce {
         let q = j.no_vao(v, e.s, e.lado, FROTA[v.tipo].banco, true, hq)
-        j.gente.posa_montado(j.av, 1.0, q.t, lugar(0.0, v.y - j.eu.y + v.bh, 0.0, 0.0, 0.0, 0.0), 0)
+        j.gente.posa_montado(j.av, 1.0, q.t, lugar(0.0, v.y - j.eu.y + v.bh + v.regulado().0, 0.0, 0.0, 0.0, 0.0), 0)
         return true
     }
     let t = em_pe(hq)

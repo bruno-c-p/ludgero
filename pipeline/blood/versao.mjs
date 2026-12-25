@@ -10,4 +10,5 @@ troca('ponte.js', /PELE = '[^']*'/, `PELE = '${soma('pele.bin')}'`);
 troca('ponte.js', /MATO = '[^']*'/, `MATO = '${soma('mato.bin')}'`);
 // todos os recortes de porta levam a mesma soma
 troca('ponte.js', /PORTAS = '[^']*'/, `PORTAS = '${createHash('sha256').update(fs.readdirSync(new URL('portas/', R)).sort().map(f => soma('portas/' + f)).join()).digest('hex').slice(0, 12)}'`);
+troca('ponte.js', /oficina\.js(\?v=\w+)?'/, `oficina.js?v=${soma('oficina.js')}'`); troca('index.html', /oficina\.css(\?v=\w+)?"/, `oficina.css?v=${soma('oficina.css')}"`);
 troca('index.html', /tela\.js(\?v=\w+)?"/, `tela.js?v=${soma('tela.js')}"`); troca('index.html', /dedo\.css(\?v=\w+)?"/, `dedo.css?v=${soma('dedo.css')}"`); troca('index.html', /ponte\.js(\?v=\w+)?"/, `ponte.js?v=${soma('ponte.js')}"`); console.log('versão', soma('jogo.wasm'));

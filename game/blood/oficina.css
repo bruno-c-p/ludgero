@@ -1,0 +1,23 @@
+/* Oficina: painel à direita e o carro ao vivo à esquerda. As cores são as do menu.css. */
+#ofi{position:fixed;inset:0;z-index:16;font:400 clamp(12px,2.1cqh,20px)/1.35 Archivo,"Helvetica Neue",Arial,sans-serif;color:var(--cal)}#ofi[hidden]{display:none}
+.oficina #hud,.oficina .b,.oficina #st,.oficina #social{display:none!important}
+.ofv{position:absolute;inset:0;touch-action:none;cursor:grab}.ofv:active{cursor:grabbing}
+.ofq{position:absolute;right:max(14px,var(--sr));top:max(14px,var(--st));bottom:max(14px,var(--sb));width:min(46cqw,470px);display:flex;flex-direction:column;background:rgba(13,15,17,.84);border:1px solid var(--fio);border-radius:.9em;overflow:hidden}
+.ofq header{display:flex;align-items:center;justify-content:space-between;gap:1em;padding:.8em 1em .6em 1.2em}.ofq h2{font:900 1.45em/1.1 Archivo,Arial,sans-serif;font-stretch:115%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ofq button{font:600 1em/1.15 Archivo,Arial,sans-serif;color:var(--cal);background:rgba(244,238,225,.07);border:1px solid var(--fio);border-radius:.55em;min-height:40px;padding:0 .9em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.ofq button[aria-pressed=true]{background:var(--cal);border-color:var(--cal);color:var(--asfalto)}.ofq button:focus-visible,.ofq input:focus-visible{outline:2px solid var(--atencao);outline-offset:2px}
+.ofq .ofx{flex:none;background:var(--siga);border-color:var(--siga);color:#04140b;font-weight:800}
+.ofq nav{display:flex;gap:.2em;padding:0 .8em;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--fio)}.ofq nav::-webkit-scrollbar{display:none}
+.ofq nav button{flex:none;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:0 .6em;color:var(--giz)}.ofq nav button[aria-selected=true]{color:var(--cal);border-color:var(--atencao)}
+.ofb{flex:1;min-height:0;overflow-y:auto;padding:1em 1.2em;scrollbar-width:thin;scrollbar-color:rgba(244,238,225,.25) transparent}
+.ofq footer{padding:.5em 1.2em calc(.7em)}.ofq footer button{background:none;border:0;padding:0;color:var(--giz);text-decoration:underline;text-underline-offset:.2em}
+.ofq [hidden]{display:none}
+.ofl{display:block;margin-bottom:1.15em}.ofl>span{display:flex;justify-content:space-between;gap:1em;margin-bottom:.45em;color:var(--giz)}.ofl b{color:var(--cal);font-weight:600}
+.ofl input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--cal);touch-action:pan-y}
+.ofs,.ofp{display:flex;flex-wrap:wrap;gap:.45em}.ofp{margin-bottom:1.2em}.ofp button{flex:1 1 auto}
+.ofc{display:flex;flex-wrap:wrap;gap:.5em;align-items:center}.ofc button:not(.sem),.ofc .livre{position:relative;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;background:var(--c);border:1px solid rgba(244,238,225,.35)}
+.ofc button:not(.sem)[aria-pressed=true]{background:var(--c);border-color:transparent;box-shadow:0 0 0 2px var(--asfalto),0 0 0 4px var(--cal)}
+.ofc .livre{background:conic-gradient(#f33,#fc3,#3c5,#3cf,#53f,#f3a,#f33);cursor:pointer;overflow:hidden}.ofc .livre input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.ofr{display:grid;grid-template-columns:repeat(4,1fr);gap:.45em;margin-bottom:1.2em}.ofr button{display:grid;justify-items:center;gap:.3em;padding:.5em .2em;font-size:.8em}.ofr svg{width:3.4em;height:3.4em;fill:none;stroke:currentColor}
+.ofn{color:var(--giz)}
+.ofg{list-style:none;padding:0;margin:0}.ofg li{display:flex;align-items:center;gap:.8em;min-height:52px;border-bottom:1px solid var(--fio)}.ofg i{flex:none;width:1.6em;height:1.6em;border-radius:50%;background:var(--c);border:1px solid rgba(244,238,225,.35)}.ofg b{flex:1;min-width:0;font-weight:600}.ofg span{color:var(--giz)}

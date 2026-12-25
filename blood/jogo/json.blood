@@ -122,6 +122,12 @@ pub fn Json.num(j: Json, i: u64) -> f64 { if i < j.nos.len() { j.nos[i].n } else
 
 pub fn Json.f(j: Json, i: u64) -> f32 { j.num(i).to_f32() }
 
+/// Número sem sinal de 32 bits; zero quando falta ou não cabe.
+pub fn Json.inteiro(j: Json, i: u64) -> u32 {
+    let n = j.num(i)
+    if n >= 0.0 && n < 4294967296.0 { n.to_u32() } else { 0 }
+}
+
 pub fn Json.tipo(j: Json, i: u64) -> Tipo { if i < j.nos.len() { j.nos[i].tipo } else { .Nada } }
 
 /// Quantos itens a lista ou o objeto tem.

@@ -1,0 +1,393 @@
+/// Oficina: o que quem joga muda no próprio carro. Altura, cambagem, rodas, pintura, vidro, neon e motor cabem em dois números do Carrinho,
+/// `ka` e `kb`, que vão junto na sala e ficam guardados na página. Zero é o carro como saiu da fábrica, e quem está assim não custa nada a mais.
+///
+/// ka: 0-4 altura da frente, 5-9 de trás (1 a 20 baixam até quase encostar, 21 a 31 levantam), 10-12 cambagem, 13-15 quanto a roda sai para fora,
+/// 16-18 aro, 19-20 mola (original, macia, firme, de pista), 21-23 acabamento (original, liso, metálico, fosco, perolado, cromado), 24-26 película, 27-28 motor.
+/// kb: 0-11 cor do neon em 4 bits por canal (0 é sem), 12-23 cor da roda, 24 se ela tem cor, 25 neon que pulsa, 26-28 desenho da roda (0 é o original).
+namespace jogo
+
+/// Quanto sobra embaixo do carro no mais baixo, em metros.
+const RASPANDO: f32 = 0.012
+
+/// De cada veículo, na ordem de FROTA: raio do aro e meia largura do pneu, em metros, medidos na malha de perto. Moto não troca de roda.
+const AROS: [[f32; 2]; 55] = [[0.208, 0.104], [0.184, 0.088], [0.186, 0.075], [0.186, 0.086], [0.200, 0.129], [0.000, 0.000], [0.000, 0.000], [0.000, 0.000], [0.000, 0.000], [0.212, 0.097], [0.218, 0.099], [0.197, 0.097], [0.000, 0.000], [0.000, 0.000], [0.000, 0.000], [0.000, 0.000], [0.000, 0.000], [0.000, 0.000], [0.000, 0.000], [0.000, 0.000], [0.000, 0.000], [0.166, 0.079], [0.186, 0.074], [0.166, 0.079], [0.182, 0.086], [0.166, 0.079], [0.166, 0.079], [0.180, 0.086], [0.166, 0.084], [0.168, 0.086], [0.166, 0.084], [0.166, 0.079], [0.174, 0.094], [0.179, 0.089], [0.182, 0.079], [0.186, 0.097], [0.182, 0.086], [0.208, 0.101], [0.202, 0.116], [0.182, 0.086], [0.202, 0.104], [0.200, 0.104], [0.200, 0.117], [0.186, 0.097], [0.183, 0.097], [0.178, 0.094], [0.178, 0.092], [0.183, 0.092], [0.186, 0.106], [0.207, 0.104], [0.200, 0.099], [0.174, 0.090], [0.000, 0.000], [0.000, 0.000], [0.000, 0.000]]
+
+pub const DESENHOS: u64 = 6
+
+/// Raio do aro na malha das rodas desenhadas aqui.
+const RAIO_ARO: f32 = 0.19
+
+@inline
+priv fn campo(k: u32, de: u32, bits: u32) -> u32 { k >> de & ((1u32 << bits) - 1) }
+
+/// Quanto a carroceria sobe ou desce num eixo, em metros.
+priv fn altura_do_eixo(n: u32, vao: f32) -> f32 {
+    if n == 0 { 0.0 } else if n <= 20 { 0.0f32 - n.to_f32() / 20.0 * std.f32.max(0.0, vao - RASPANDO) } else { (n - 20).to_f32() * 0.008 }
+}
+
+/// O que a suspensão regulada soma à carroceria: altura no meio do carro e inclinação.
+pub fn Carrinho.regulado(c: Carrinho) -> (f32, f32) {
+    if c.ka & 0x3FF == 0 { return (0.0, 0.0) }
+    let fi = FROTA[c.tipo]
+    if fi.moto { return (0.0, 0.0) }
+    let f = altura_do_eixo(campo(c.ka, 0, 5), fi.vao)
+    let t = altura_do_eixo(campo(c.ka, 5, 5), fi.vao)
+    let k = (f - t) / fi.wb
+    (f - fi.zf * k, std.f32.atan2(k, 1.0))
+}
+
+/// Mexeram nas rodas ou na altura: a peça inteira de longe, com as rodas grudadas na lata, não serve de perto.
+pub fn Carrinho.solta_rodas(c: Carrinho) -> bool { (c.ka & 0x7FFFF) | (c.kb >> 12) != 0 && !FROTA[c.tipo].moto }
+
+/// A ficha com o motor e a suspensão que o dono botou.
+pub fn Carrinho.ficha(c: Carrinho) -> Ficha {
+    let fi = FROTA[c.tipo]
+    if c.ka == 0 { return fi }
+    let m = campo(c.ka, 27, 2).to_f32()
+    fi.acc *= 1.0f32 + 0.13 * m
+    fi.v *= 1.0f32 + 0.06 * m
+    if fi.moto { return fi }
+    let (h, _) = c.regulado()
+    let baixo = limita(0.0f32 - h / 0.12, -0.7, 1.0)
+    let (mola, amort, rola, grip) = [(1.0f32, 1.0f32, 1.0f32, 1.0f32), (0.62f32, 0.72f32, 1.35f32, 0.98f32), (1.5f32, 1.3f32, 0.62f32, 1.03f32), (2.1f32, 1.7f32, 0.36f32, 1.06f32)][campo(c.ka, 19, 2).to_u64()]
+    fi.mola *= mola
+    fi.amort *= amort
+    fi.rola *= rola * (1.0f32 - 0.25 * baixo)
+    fi.mergulho *= 0.4f32 + 0.6 * rola
+    fi.cg += h * 0.6
+    // mola cortada tem pouco curso
+    fi.curso *= 1.0f32 - 0.45 * std.f32.max(0.0, baixo)
+    // roda para fora segura mais; aro grande com pneu fino também, no asfalto, e perde na terra
+    let aro = campo(c.ka, 16, 3).to_f32()
+    fi.grip *= grip * (1.0f32 + 0.004 * campo(c.ka, 13, 3).to_f32() + 0.004 * aro)
+    fi.piso *= 1.0f32 - 0.02 * aro
+    fi
+}
+
+/// Tinta: 0 lisa, 1 metálica, 2 fosca, 3 perolada, 4 cromada.
+pub fn Carrinho.tinta(v: Carrinho) -> f32 {
+    let q = campo(v.ka, 21, 3)
+    if q > 0 { return std.num.min(q - 1, 4).to_f32() }
+    let f = FROTA[v.tipo]
+    for k in 0..f.nc { if f.cores[k.to_u64()] == v.cor && f.metal >> k & 1 == 1 { return 1.0 } }
+    0.0
+}
+
+/// Película nos vidros, de 0 a 1.
+pub fn Carrinho.pelicula(v: Carrinho) -> f32 { campo(v.ka, 24, 3).to_f32() / 7.0 * 0.97 }
+
+/// Cor de 4 bits por canal, já linear.
+priv fn cor_curta(k: u32) -> [f32; 3] {
+    let c = cor_de((k >> 8 & 15) * 17 << 16 | (k >> 4 & 15) * 17 << 8 | (k & 15) * 17)
+    [c.r, c.g, c.b]
+}
+
+// ---------- raspar no chão ----------
+
+/// O assoalho encosta no chão: a lata sobe, o carro perde um pouco de embalo, e saem som e faísca. `d` é a distância até quem olha.
+pub fn Jogo.raspa_no_chao(mut j: Jogo, i: u64, d: f32, dt: f32) {
+    let c = j.carros[i]
+    if c.raspa > 0.0 { j.carros[i].raspa = std.f32.max(0.0, c.raspa - 5.0 * dt) }
+    if c.ka & 0x3FF == 0 || c.ar > 0.1 || c.fundo { return }
+    let v = c.rapidez()
+    if v < 0.8 && modulo(c.bhv) < 0.05 { return }
+    let fi = FROTA[c.tipo]
+    if fi.moto { return }
+    let (h, p) = c.regulado()
+    let (s, co) = std.f32.sin_cos(c.yaw)
+    let chao = std.f32.tan(c.pitch)
+    let mola = std.f32.tan(c.bp + p)
+    // pedrinha e emenda do asfalto, que carro alto nem sente
+    let miudo = (c.sorteia() + 0.35) * 0.018 * limita(v / 12.0, 0.0, 1.0)
+    let fundo: f32 = 0.0
+    let onde: [f32; 3] = [0.0f32; 3]
+    for z in [fi.hz * 0.9, fi.zf - fi.wb * 0.5, fi.hz * -0.9] {
+        let x = c.x + s * z
+        let w = c.z + co * z
+        let g = j.m.pisa(x, w, c.y + 0.7)
+        let q = g + miudo - (c.y + z * chao + c.bh + h + z * mola + fi.vao)
+        if q > fundo {
+            fundo = q
+            onde = [x, g + 0.02, w]
+        }
+    }
+    if fundo > 0.0 {
+        let k = limita(fundo * 22.0, 0.15, 1.0)
+        // de longe quem faz a conta é o outro jogador: aqui fica só o que se vê e ouve
+        if c.longe == 0 {
+            c.bhv += std.f32.min(fundo, 0.05) * 70.0 * dt * 8.0
+            let freia = std.f32.min(1.6 * k * dt, v) / std.f32.max(v, 0.1)
+            c.vx *= 1.0f32 - freia
+            c.vz *= 1.0f32 - freia
+        }
+        c.raspa = std.f32.max(c.raspa, limita(k * v / 9.0, 0.0, 1.0))
+        if d < 70.0 && v > 3.0 && j.m.piso(onde[0], onde[2]) != 6 {
+            let n = std.num.min((k * v * dt * 14.0 + j.efeitos.sorte()).to_u64(), 5)
+            for _ in 0..n {
+                let l = (j.efeitos.sorte() * 2.0 - 1.0) * fi.hx * 0.7
+                j.efeitos.fagulha(onde[0] + co * l, onde[1], onde[2] - s * l, c.vx, c.vz)
+            }
+        }
+        c.raspa = std.f32.max(c.raspa, 0.0)
+        j.carros[i] = c
+    } else { j.carros[i].sorte = c.sorte }
+}
+
+// ---------- rodas ----------
+
+/// Um ponto da roda: lugar, normal, cor, aspereza e metal.
+priv fn ponto_da_roda(mut f: Malha, p: [f32; 3], n: [f32; 3], cor: u32, tipo: u32, mat: u32) -> u32 {
+    let k = f.conta()
+    for v in p { f.v.push(v.to_bits()) }
+    f.v.push(normal(n[0], n[1], n[2]) | tipo << 24)
+    f.v.push(cor)
+    f.v.push(0)
+    f.v.push(mat)
+    k
+}
+
+const LIGA: u32 = 0x99D038
+const FUNDO_RODA: u32 = 0x0020B0
+const DISCO: u32 = 0x007050
+
+/// Anel em volta do eixo, de (x0, r0) a (x1, r1). O lado que se vê fica à esquerda de quem vai de um para o outro, com x para a frente.
+priv fn anel(mut f: Malha, a: [f32; 2], b: [f32; 2], cor: u32, tipo: u32, mat: u32) {
+    let voltas: u32 = 40
+    let l = hip(b[0] - a[0], b[1] - a[1]) + 0.000001
+    let nx = (b[1] - a[1]) / l
+    let nr = (a[0] - b[0]) / l
+    let k0 = f.conta()
+    for i in 0..voltas + 1 {
+        let (s, c) = std.f32.sin_cos(i.to_f32() / voltas.to_f32() * 6.2831853)
+        for q in [a, b] { let _ = ponto_da_roda(mut f, [q[0], q[1] * c, q[1] * s], [nx, nr * c, nr * s], cor, tipo, mat) }
+    }
+    for i in 0..voltas {
+        let k = k0 + i * 2
+        f.tri(k, k + 1, k + 2)
+        f.tri(k + 1, k + 3, k + 2)
+    }
+}
+
+/// Um raio da roda: meio em `a0`, torcido `torce` até a borda, com meia largura de `w0` a `w1`, em partes do raio.
+priv fn raio(mut f: Malha, a0: f32, torce: f32, lado: f32, w0: f32, w1: f32, xc: f32, xb: f32) {
+    let partes_: u32 = 5
+    let cor: u32 = 0xF0B8B8B8
+    for t in 0..3u32 {
+        let k0 = f.conta()
+        for i in 0..partes_ + 1 {
+            let u = i.to_f32() / partes_.to_f32()
+            let r = (0.14f32 + 0.82 * u) * RAIO_ARO
+            let w = mistura(w0, w1, u) * RAIO_ARO
+            let x = mistura(xc, xb, u * u)
+            let a = a0 + torce * u
+            let (s, c) = std.f32.sin_cos(a)
+            // o perfil: chanfro, frente e chanfro
+            let e: [(f32, f32); 4] = [(-1.0f32, -0.020f32), (-0.62f32, 0.0f32), (0.62f32, 0.0f32), (1.0f32, -0.020f32)]
+            let n: [f32; 3] = if t == 0 { [0.62f32, 0.0, -0.78] } else if t == 1 { [1.0f32, 0.0, 0.0] } else { [0.62f32, 0.0, 0.78] }
+            for q in [e[t.to_u64()], e[t.to_u64() + 1]] {
+                let y = q.0 * w + lado * RAIO_ARO
+                let _ = ponto_da_roda(mut f, [x + q.1, r * c - y * s, r * s + y * c], [n[0], 0.0f32 - n[2] * s, n[2] * c], cor, 6, LIGA)
+            }
+        }
+        for i in 0..partes_ {
+            let k = k0 + i * 2
+            f.tri(k, k + 2, k + 1)
+            f.tri(k + 1, k + 2, k + 3)
+        }
+    }
+}
+
+/// Os seis desenhos numa malha só, e onde começa e quantos índices tem cada um. O lado de fora é x positivo; o eixo passa pelo meio.
+pub fn rodas_novas() -> (Malha, [[u32; 2]; 6]) {
+    let f = Malha.nova()
+    let onde = [[0u32; 2]; 6]
+    for d in 0..DESENHOS {
+        let ini = f.i.len().to_u32()
+        // tala por dentro, fundo escuro, disco do freio e borda
+        anel(mut f, [-0.080, 0.176], [0.066, 0.178], 0x90606060, 6, LIGA)
+        anel(mut f, [-0.050, 0.0], [-0.050, 0.178], 0x60101010, 0, FUNDO_RODA)
+        anel(mut f, [-0.012, 0.05], [-0.012, 0.135], 0xC0707274, 0, DISCO)
+        anel(mut f, [0.066, 0.178], [0.082, 0.186], 0xFFD0D0D0, 6, LIGA)
+        anel(mut f, [0.082, 0.186], [0.074, 0.192], 0xFFD0D0D0, 6, LIGA)
+        // raios: quantos, pares afastados, largura no cubo e na borda, torção, fundura do cubo
+        let (n, par, w0, w1, torce, xc) = [(5u32, 0.0f32, 0.17f32, 0.12f32, 0.0f32, 0.040f32), (16u32, 0.0f32, 0.030f32, 0.034f32, 0.0f32, 0.030f32), (5u32, 0.105f32, 0.062f32, 0.052f32, 0.0f32, 0.036f32), (11u32, 0.0f32, 0.050f32, 0.085f32, 0.75f32, 0.048f32), (6u32, 0.0f32, 0.115f32, 0.055f32, 0.0f32, 0.016f32), (3u32, 0.0f32, 0.17f32, 0.30f32, 0.0f32, 0.052f32)][d]
+        for k in 0..n {
+            let a = k.to_f32() / n.to_f32() * 6.2831853
+            if par > 0.0 {
+                raio(mut f, a, torce, par, w0, w1, xc, 0.064)
+                raio(mut f, a, torce, 0.0f32 - par, w0, w1, xc, 0.064)
+            } else { raio(mut f, a, torce, 0.0, w0, w1, xc, 0.064) }
+        }
+        // cubo e tampinha
+        anel(mut f, [xc + 0.002, 0.024], [xc - 0.012, 0.046], 0xF0B0B0B0, 6, LIGA)
+        anel(mut f, [xc + 0.008, 0.0], [xc + 0.002, 0.024], 0xFF303030, 0, 0x990040)
+        onde[d] = [ini, f.i.len().to_u32() - ini]
+    }
+    (f, onde)
+}
+
+/// As quatro rodas de um carro mexido: aro, cambagem, distância, cor e desenho. `vao` é a malha do carro, que volta ligada.
+pub fn Jogo.rodas_mexidas(mut j: Jogo, v: Carrinho, rd: Parte, vao: u32) needs { placa.Gl } {
+    let fi = FROTA[v.tipo]
+    let ri = AROS[v.tipo][0]
+    let meio_pneu = AROS[v.tipo][1]
+    let escala = std.f32.min(1.0f32 + 0.07 * campo(v.ka, 16, 3).to_f32(), (fi.r - 0.038) / ri)
+    let cai = campo(v.ka, 10, 3).to_f32() * 0.0212
+    let fora = campo(v.ka, 13, 3).to_f32() * 0.008
+    let desenho = std.num.min(campo(v.kb, 26, 3).to_u64(), DESENHOS)
+    let nova = desenho > 0 && j.malha_rodas != 0
+    let c = cor_curta(v.kb >> 12)
+    if v.kb >> 24 & 1 == 0 { c = [-1.0f32, 0.0, 0.0] }
+    let casco = lugar(v.x, v.y, v.z, v.yaw, v.pitch, v.roll)
+    let m: [[f32; 16]; 4] = [[0.0f32; 16]; 4]
+    for k in 0..4u64 {
+        let esq: f32 = if k % 2 == 0 { 1.0 } else { -1.0 }
+        let frente = k < 2
+        let vira = (if frente { v.volante } else { 0.0f32 }) + (if esq < 0.0 { 3.14159265f32 } else { 0.0f32 })
+        let eixo = lugar(esq * ((if frente { fi.ef } else { fi.et }) + fora), fi.r, if frente { fi.zf } else { fi.zf - fi.wb }, 0.0, 0.0, esq * cai)
+        m[k] = vezes(casco, vezes(eixo, lugar(0.0, 0.0, 0.0, vira, 0.0f32 - v.roda * esq, 0.0)))
+    }
+    placa.Gl.u4f(j.p.carro.ut, c[0], c[1], c[2], 0.2)
+    placa.Gl.u4f(j.p.carro.ud, escala, ri, fi.r, if nova { 1.0 } else { 0.0 })
+    for k in 0..4u64 {
+        placa.Gl.um4(j.p.carro.um, m[k])
+        j.tri(rd.n, rd.ini, 1)
+    }
+    if nova {
+        let o = j.onde_rodas[desenho - 1]
+        placa.Gl.liga_vao(j.malha_rodas)
+        placa.Gl.u4f(j.p.carro.ud, ri * escala / RAIO_ARO, RAIO_ARO * 1.2, fi.r * 9.0, 0.0)
+        // a face acompanha a largura do pneu
+        for k in 0..4u64 {
+            placa.Gl.um4(j.p.carro.um, vezes(m[k], lugar(meio_pneu - 0.085, 0.0, 0.0, 0.0, 0.0, 0.0)))
+            j.tri(o[1], o[0], 1)
+        }
+        placa.Gl.liga_vao(vao)
+    }
+}
+
+// ---------- neon ----------
+
+/// A luz embaixo dos carros com neon: um retângulo somado ao chão por carro. Vai no fim dos vidros, com a mistura já ligada.
+pub fn Jogo.neons(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
+    let algum = false
+    for i in 0..j.carros.len() {
+        let v = j.carros[i]
+        if v.kb & 0xFFF == 0 || FROTA[v.tipo].moto || v.morreu() || hip(v.x - x, v.z - z) > 140.0 || !ve_bola(pl, v.x, v.y, v.z, 3.5) { continue }
+        if !algum {
+            algum = true
+            placa.Gl.liga_vao(j.relogio)
+            placa.Gl.mistura(1, 1)
+            placa.Gl.u4f(j.p.carro.ue, 0.0, 6.0, 0.0, 0.0)
+        }
+        let fi = FROTA[v.tipo]
+        let c = cor_curta(v.kb)
+        let pulso: f32 = if v.kb >> 25 & 1 == 1 { 0.55f32 + 0.45 * std.f32.sin(j.tempo * 4.5) } else { 1.0 }
+        // de dia quase some
+        let k = pulso * mistura(0.05, 0.72, limita(j.tabela[7], 0.0, 1.0))
+        let (lx, lz) = (fi.hx + 0.75, fi.hz + 0.70)
+        placa.Gl.u4f(j.p.carro.ut, c[0] * k, c[1] * k, c[2] * k, 0.0)
+        placa.Gl.u4f(j.p.carro.ud, fi.hx - 0.06, fi.hz - 0.10, lx, lz)
+        // o quadrado da malha está de pé: a altura dele vira o comprimento do carro
+        let deitado: [f32; 16] = [lx, 0.0, 0.0, 0.0, 0.0, 0.0, lz, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.035, 0.0, 1.0]
+        placa.Gl.um4(j.p.carro.um, vezes(lugar(v.x, v.y, v.z, v.yaw, v.pitch, v.roll), deitado))
+        j.tri(6, 0, 1)
+    }
+    if !algum { return }
+    placa.Gl.mistura(0x0302, 0x0303)
+    placa.Gl.u4f(j.p.carro.ue, 0.0, 0.0, 0.0, 0.0)
+    placa.Gl.u4f(j.p.carro.ud, 0.0, 0.0, 0.0, 0.0)
+}
+
+// ---------- a oficina ----------
+
+/// Câmera da oficina: baixa, perto e com o carro do lado esquerdo, que o painel ocupa o direito.
+pub fn Jogo.olha_a_oficina(mut j: Jogo, v: Carrinho, dt: f32) {
+    let fi = FROTA[v.tipo]
+    if j.e.parado > 4.0 { j.e.yaw = volta(j.e.yaw + 0.16 * dt) }
+    j.e.pitch = limita(j.e.pitch, -0.9, 0.05)
+    let d = (fi.hz * 2.0 + 1.5) * limita(j.dist / 5.0, 0.6, 1.5)
+    // em tela larga o carro sai do meio
+    let lado = d * 0.23 * limita(j.largura - 0.7, 0.0, 1.0)
+    j.fov = chega(j.fov, 46.0, 6.0, dt)
+    j.orbita_em([v.x - std.f32.cos(j.e.yaw) * lado, v.y + fi.h * 0.42, v.z + std.f32.sin(j.e.yaw) * lado], d, 2.0, dt)
+}
+
+/// Abre (1) ou fecha (0) a oficina no veículo que o jogador dirige. Devolve o número do modelo mais um, 0 se não deu e 99 se ainda está andando.
+@export("jogo_oficina")
+pub fn abre_oficina(h: u64, sim: u32) -> u32 {
+    std.hot.with_box_mut<Jogo, u32>(h) { j =>
+        j.oficina = false
+        if sim == 0 { return 0 }
+        match j.dirige {
+            .Some(i) => {
+                let v = j.carros[i]
+                if v.tipo >= BICIS || v.pm || v.morreu() || v.fundo || j.descendo || j.sobe < 1.0 { return 0 }
+                if v.rapidez() > 1.2 { return 99 }
+                j.oficina = true
+                j.e.yaw = volta(v.yaw + 2.5)
+                j.e.pitch = -0.20
+                j.e.parado = 0.0
+                v.tipo.to_u32() + 1
+            }
+            .None => 0
+        }
+    }
+}
+
+/// Do veículo que o jogador dirige: 0 modelo, 1 `ka`, 2 `kb`, 3 cor, 4 se é moto, 5 a oficina está aberta, 6 metros do assoalho ao chão, 7 quanto raspa.
+@export("jogo_kit_de")
+pub fn kit_de(h: u64, k: u32) -> f64 {
+    std.hot.with_box_mut<Jogo, f64>(h) { j =>
+        if k == 5 { return if j.oficina { 1.0 } else { 0.0 } }
+        match j.dirige {
+            .Some(i) => {
+                let v = j.carros[i]
+                match k {
+                    0 => v.tipo.to_f64()
+                    1 => v.ka.to_f64()
+                    2 => v.kb.to_f64()
+                    3 => v.cor.to_f64()
+                    4 => if FROTA[v.tipo].moto { 1.0 } else { 0.0 }
+                    6 => (FROTA[v.tipo].vao + v.regulado().0 + v.bh).to_f64()
+                    7 => v.raspa.to_f64()
+                    _ => 0.0
+                }
+            }
+            .None => -1.0
+        }
+    }
+}
+
+/// Bota as peças no veículo que o jogador dirige. Só com a oficina aberta.
+@export("jogo_kit")
+pub fn bota_kit(h: u64, ka: u32, kb: u32, cor: u32) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        if !j.oficina { return }
+        match j.dirige {
+            .Some(i) => {
+                j.carros[i].ka = ka
+                j.carros[i].kb = kb
+                j.carros[i].cor = cor & 0xFFFFFF
+                j.sala.conta_de_novo(j.carros[i].nid)
+            }
+            .None => {}
+        }
+    }
+}
+
+/// Traz da garagem um carro guardado, na frente de quem joga. Zero enquanto o modelo dele não chegou.
+@export("jogo_traz")
+pub fn traz_da_garagem(h: u64, tipo: u32, ka: u32, kb: u32, cor: u32) -> u32 needs { placa.Pagina } {
+    std.hot.with_box_mut<Jogo, u32>(h) { j =>
+        let k = std.num.min(tipo.to_u64(), BICIS - 1)
+        j.pede_carro(k)
+        if !j.tem[k] { return 0 }
+        let (x, _, z) = j.onde_esta()
+        let (s, c) = std.f32.sin_cos(j.e.yaw)
+        let v = Carrinho { x: x + s * 6.0, z: z + c * 6.0, yaw: j.e.yaw + 1.57, mao: true, tipo: k, cor: cor & 0xFFFFFF, ka, kb, dono: .Ninguem }
+        v.assenta(j.m, j.cid.paredes)
+        j.entra_carro(v, Motorista { gente: j.vida.so.ate(9000).to_u32() + 1 })
+        1
+    }
+}

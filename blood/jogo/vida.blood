@@ -383,6 +383,7 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
             j.carros[i] = c
             if d0 < 200.0 { j.derruba_peca(i, dt) }
             j.esfumaca(i, d0, dt)
+            j.raspa_no_chao(i, d0, dt)
             if d0 < 90.0 { j.rastro(i, dt) }
             continue
         }
@@ -417,6 +418,7 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
         j.carros[i] = c
         if c.fundo && seco { j.mergulha(c) }
         j.esfumaca(i, d, dt)
+        j.raspa_no_chao(i, d, dt)
         if d < 90.0 { j.rastro(i, dt) }
         if b > 2.0 && d < 90.0 { j.bateu(i, b) }
     }

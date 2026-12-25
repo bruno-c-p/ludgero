@@ -613,9 +613,10 @@ in vec2 vU;uniform vec4 uJ;uniform sampler2D uCor;layout(location=0) out vec4 o;
 
 /// Carro: cor e material vêm em cada vértice. `uT`: cor da lataria e vidro; `uE`: farol, freio, sujeira.
 pub const VS_CARRO: str = r"
-layout(location=0) in vec4 aP;layout(location=1) in vec3 aN;layout(location=2) in float aT;layout(location=3) in vec4 aC;layout(location=5) in vec4 aW;uniform mat4 uM;uniform vec4 uA;out vec3 vP;out vec3 vN;out vec3 vQ;flat out float vT;out vec4 vC;out vec4 vW;
+layout(location=0) in vec4 aP;layout(location=1) in vec3 aN;layout(location=2) in float aT;layout(location=3) in vec4 aC;layout(location=5) in vec4 aW;uniform mat4 uM;uniform vec4 uA,uT,uD;out vec3 vP;out vec3 vN;out vec3 vQ;flat out float vT;out vec4 vC;out vec4 vW;
 // uA: dobradiça das portas da frente (x, z) e quanto cada uma está aberta. O ponto de porta diz de qual é no último byte do material
-void main(){vQ=aP.xyz/aP.w;vec3 q=vQ,m=aN;if(uA.z+uA.w>0.){float l=floor(aW.w*255.+.5),e=l<1.5?1.:-1.,a=l==1.?uA.z:l==2.?-uA.w:0.,s=sin(a),c=cos(a);vec2 o=vec2(e*uA.x,uA.y),d=q.xz-o;q.xz=o+vec2(d.x*c-d.y*s,d.x*s+d.y*c);m.xz=vec2(m.x*c-m.z*s,m.x*s+m.z*c);}
+// roda mexida (uT.a = 0.2): uD é quanto o aro cresce, raio dele, raio do pneu e se o aro original some, que aí só o pneu fica
+void main(){vQ=aP.xyz/aP.w;vec3 q=vQ,m=aN;if(uT.a>.1&&uT.a<.3){float r=length(q.yz),k=uD.y*uD.x;if(uD.w>.5&&!(aT>5.5&&aT<6.5&&aW.y<.05))q=vec3(0.);else if(r>1e-4)q.yz*=(r<uD.y?r*uD.x:k+(r-uD.y)*(uD.z-k)/(uD.z-uD.y))/r;}if(uA.z+uA.w>0.){float l=floor(aW.w*255.+.5),e=l<1.5?1.:-1.,a=l==1.?uA.z:l==2.?-uA.w:0.,s=sin(a),c=cos(a);vec2 o=vec2(e*uA.x,uA.y),d=q.xz-o;q.xz=o+vec2(d.x*c-d.y*s,d.x*s+d.y*c);m.xz=vec2(m.x*c-m.z*s,m.x*s+m.z*c);}
 vec4 p=uM*vec4(q,1.);vP=p.xyz;vN=mat3(uM)*m;vT=aT;vC=aC;vW=aW;gl_Position=VP()*p;}
 ";
 
@@ -653,10 +654,13 @@ void main(){int kd=int(vT+.5);vec3 N=normalize(vN),V=normalize(uCam-vP),nx_=max(
  vec3 si=vec3(uX.y);float dq=0.;if(uX.x>0.&&(kd<20||kd==1)){c=pow(vC.rgb,vec3(2.2));if(kd==1||kd==6||kd==14)dq=cn_(vQ*7.+si)*.55+cn_(vQ*23.+si)*.30+cn_(vQ*90.)*.15;}
  if(uX.x>0.&&(kd==3||kd==4||kd==9)){float s=1./max(length(dX)+length(dY),1e-6);dX*=s;dY*=s;vec3 v=-V,k=normalize(cross(dX,dY)+vec3(0.,1e-9,0.));float w=dot(v,k);v-=k*w;float A=dot(dX,dX),B=dot(dX,dY),C=dot(dY,dY),D=max(A*C-B*B,1e-6),p=dot(v,dX),q=dot(v,dY);
   vec3 f=vQ+(dx*(C*p-B*q)+dy*(A*q-B*p))*(s/D*.015/max(abs(w),.35));vec2 g=vec2(f.x*sign(vQ.x)-f.z,f.y)/.017;gomo=mix(.40,smoothstep(.62,.02,length(fract(g)-.5)),1.-smoothstep(.22,.60,length(fwidth(vQ))/.017));c*=.26+1.05*gomo;gomo=.55+1.1*gomo;}
- if(kd==1){float es=mod(uE.w,4.),me=step(2.,uE.w)*.80;if(uX.x>0.){float fl=(ch_(floor(vQ*900.))-.5)*clamp(1.6-length(fwidth(vQ))*700.,0.,1.);c=uT.rgb*mix(.84,1.25+fl*.6,me);M=me;R=mix(R,.32+.10*fl,me);
+ if(kd==1){float es=mod(uE.w,4.),tn=floor(uE.w*.25+.001),me=tn==1.?.80:tn==3.?.55:0.;if(uX.x>0.){float fl=(ch_(floor(vQ*900.))-.5)*clamp(1.6-length(fwidth(vQ))*700.,0.,1.);c=uT.rgb*mix(.84,1.25+fl*.6,me);M=me;R=mix(R,.32+.10*fl,me);
+   // da oficina: fosca, perolada, que puxa para outra cor de lado, e cromada
+   if(tn==2.){R=.62;K*=.08;}else if(tn==3.)c=mix(c,c.gbr*.75+vec3(.05,.05,.09),pow(1.-abs(dot(N,V)),1.6)*.75);else if(tn>3.5){c=mix(vec3(.88),uT.rgb,.55);M=1.;R=.06;}
    float e=cn_(vec3(vQ.x*60.,vQ.y*4.,vQ.z*60.)),s=(smoothstep(.60,.24,vQ.y+dq*.2-.06)*.6+smoothstep(.55,.9,e)*.04+dq*.04)*uX.x;c=mix(c,vec3(.23,.165,.115)*(.75+dq*.4),s);R=mix(R,.95,s);K*=1.-s*.95;}
   else c=uT.rgb;
   if(es>.02){float k=cn_(vQ*vec3(5.,34.,5.)+si*3.)*.62+cn_(vQ*vec3(26.,90.,26.))*.38,z=cn_(vQ*2.1+si*5.),a=smoothstep(.0,.05,k-(.80-es*.22*z*1.6));c=mix(c,vec3(.16,.155,.15),a*.8);R=mix(R,.7,a);K*=1.-a;c*=1.-es*.25*dq;}}
+ if(kd==6&&M>.05&&uT.a>.1&&uT.a<.3&&uT.r>=0.){c=uT.rgb*(.4+.6*vC.a);M=.5;R=.27;K=.7;}
  if(kd==6&&uX.x>0.){float s=(.03+dq*dq*.13)*uX.x*1.8;c=mix(c,vec3(.16,.145,.13)*(.75+dq*.4),s);R=mix(R,.95,s);}
  if(kd==10){float s=abs(fract(vQ.x*118.)*2.-1.),t=abs(fract((vQ.y-.7)*24.)*2.-1.);c*=.68+.32*smoothstep(.1,.9,s)*(.75+.25*t);R=.16+.3*s;E+=vec3(1.,.90,.72)*uE.x*(1.2+1.6*s);}
  if(kd==13){vec2 d=vC.xy*2.-1.;float q=length(d),a=atan(d.x,-d.y),m=step(.62,abs(a)),g1=step(.70,q)*step(q,.90)*step(.72,abs(fract(a*4.775+.5)*2.-1.)),g2=step(.80,q)*step(q,.90)*step(.6,abs(fract(a*19.1+.5)*2.-1.)),pt=step(abs(d.x*.6-d.y*.8),.035)*step(d.x*.8+d.y*.6,.12)*step(q,.80);c=mix(vec3(.62,.62,.59),vec3(.03),m*max(g1,g2));c=mix(c,vec3(.75,.04,.02),max(pt,step(q,.11)));c=mix(c,vec3(.05),step(.94,q));E+=mix(vec3(1.,.20,.04),c,.35)*step(q,.94)*uE.x*.35*c.r;}
@@ -672,6 +676,8 @@ void main(){int kd=int(vT+.5);vec3 N=normalize(vN),V=normalize(uCam-vP),nx_=max(
   float fa=uT.a>.3&&uT.a<.5&&kd>0?1.-smoothstep(.0009,.0032,px):0.;if(fa>.01){vec3 ax=dFdx(vQ),ay=dFdy(vQ),x=dFdx(vP),y=dFdy(vP),r1=cross(y,N),r2=cross(N,x);float h=gr_(vQ,kd),e=dot(x,r1);N=normalize(abs(e)*N-sign(e)*fa*((gr_(vQ+ax,kd)-h)*r1+(gr_(vQ+ay,kd)-h)*r2));}}
  if(uT.a>.3&&uT.a<.5){ao=es_(vQ,uV[0].x);gDen_=ao*.35;gSo_=mat3(uM)*(vQ*vec3(-.14,0.,-.05)+vec3(0.,.04,0.));gVao_*=ao;ao=1.;float y=reflect(-V,N).y;gCeu_*=mix(.22,1.25,smoothstep(-.12,.10,y)*(1.-smoothstep(.30,.62,y)));}
  // mostrador: uT = lugar e tamanho na imagem; uE = ângulo do ponteiro, jeito e luz; uV = cor da luz e a do ponteiro
+ // neon: a sombra clara do carro no chão, forte na beira da lata e apagada antes da borda. uD: meia largura, meio comprimento e o tamanho do quadrado
+ if(kd==24&&uE.y>5.5){vec2 q=abs(vQ.xy)*uD.zw;float d=length(max(q-uD.xy,0.));o=vec4(uT.rgb*((.30*exp(-d*3.2)+.70*exp(-d*d*26.))*smoothstep(.72,.20,d)),0.);return;}
  if(kd==24&&uE.y>4.5){vec2 q=vQ.xy;if(uT.z>.5){if(length(q)>1.)discard;}else{float k=min(uT.x,uT.y)*.35;vec2 d=max(abs(q*uT.xy)-uT.xy+k,0.);if(length(d)>k)discard;}o=vec4(texture(uFoto,vec2(.5-q.x*.5,.5+q.y*.5)).rgb*vec3(.672,.716,.701),1.);return;}
  if(kd==24&&uE.y>3.5){vec2 p=vQ.xy*.5+.5;c=vec3(.004);if(p.x>.24&&p.x<.76&&p.y>.04&&p.y<.96)c=mix(vec3(.75,.16,.025),vec3(.022,.005,.002),num_(p,int(uJ.x+.5),.62,.32,vec2(.075,.56)));else{float i=(p.y-.16)/.118,k=p.x<.5?(p.x-.036-floor(i)*.008)/.09:(.964-floor(i)*.008-p.x)/.09;if(i>0.&&i<7.&&fract(i)<.64&&k>0.&&k<1.)c=vec3(1.,.10,.012)*(i<(p.x<.5?4.:5.)?1.:.16);}E+=c*.35;R=.3;M=0.;K=0.;ao=1.;}
  else if(kd==24&&uE.y>2.5){if(length(vQ.xy)>1.)discard;o=vec4(nevoa(uV[0].rgb*uV[0].w,vP),1.);return;}
@@ -684,7 +690,7 @@ void main(){int kd=int(vT+.5);vec3 N=normalize(vN),V=normalize(uCam-vP),nx_=max(
  // da rua se vê a cabine pelo vidro: a lente só acende do lado de fora
  if(gl_FrontFacing)E+=El;
  if(uWet>.01&&kd<7&&uX.x>0.&&uT.a<.3)R=mix(R,min(R,.22),uWet*.7);
- if(uT.a>.5){float F=.08+.92*pow(1.-abs(dot(N,V)),5.);vec3 r=env(reflect(-V,N),.0525+liso_)*uAmb*1.3*mix(1.6,1.,uNight)*F;float s=sombra(vP,N);vec3 H=normalize(uLuzDir+V);r+=uSunCol*s*F*min(ggx(max(dot(N,H),0.),.0525+liso_)*.25,14.);if(uT.a>1.5){o=vec4(nevoa(r*.35,vP),clamp(.05+F*.35,0.,1.));if(uV[0].x>.01){vec4 g=agua_();o=vec4(mix(o.rgb,g.rgb,g.a/max(g.a+o.a*(1.-g.a),1e-3)),g.a+o.a*(1.-g.a));}return;}float a0=min(1.,vC.a+uE.x*.5*step(7.5,vT)),aa=a0+(1.-a0)*(F-.08)/.92;r+=(c*(irr(N)*uAmb+uSunCol*s*max(dot(N,uLuzDir),0.)/PI)+E)*a0;o=vec4(nevoa(r/max(aa,.05),vP),aa);return;}
+ if(uT.a>.5){float F=.08+.92*pow(1.-abs(dot(N,V)),5.);vec3 r=env(reflect(-V,N),.0525+liso_)*uAmb*1.3*mix(1.6,1.,uNight)*F;float s=sombra(vP,N);vec3 H=normalize(uLuzDir+V);r+=uSunCol*s*F*min(ggx(max(dot(N,H),0.),.0525+liso_)*.25,14.);if(uT.a>1.5){o=vec4(nevoa(r*.35,vP),clamp(.05+F*.35,0.,1.));if(uV[0].x>.01){vec4 g=agua_();o=vec4(mix(o.rgb,g.rgb,g.a/max(g.a+o.a*(1.-g.a),1e-3)),g.a+o.a*(1.-g.a));}return;}float pe=uD.a*step(vT,.5);c*=1.-.9*pe;float a0=mix(min(1.,vC.a+uE.x*.5*step(7.5,vT)),1.,pe),aa=a0+(1.-a0)*(F-.08)/.92;r+=(c*(irr(N)*uAmb+uSunCol*s*max(dot(N,uLuzDir),0.)/PI)+E)*a0;o=vec4(nevoa(r/max(aa,.05),vP),aa);return;}
 #ifdef ESPELHA_
  // raio que sobe acerta copa de árvore furada e vira chuvisco no capô: ali fica o céu. De tão perto a lata acertaria a própria curva
  {vec3 q=reflect(-V,N);float cd=distance(vP,uCam),bx=1.-smoothstep(.12,.34,q.y);if(uC[64].w>0.&&cd<60.&&bx>0.&&K>0.){gEsp_=espelha(vP-uCam,q,.045,cd,1.);gEsp_.a*=smoothstep(.35,.9,eD_)*bx*.65;}gEsp_=vizinhos(gEsp_);gEs_=gEsp_.a;}

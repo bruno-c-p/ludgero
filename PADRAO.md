@@ -1,6 +1,6 @@
 # Padrão do jogo (leia antes de mexer)
 
-> O jogo agora é a versão em Blood (`blood/README.md`). As partes daqui que falam de three.js, `core.js`, materiais e programas valem para `pipeline/gerador/`, o jogo antigo guardado como ferramenta que grava o mapa. As de acabamento, limites, veículos, cor e cidade valem para os dois. Os testes `tests/foto.sh` e `tests/webgpu.mjs` saíram: estão na tag `ultima-com-three`.
+> O jogo agora é a versão em Blood (`blood/README.md`). As partes daqui que falam de three.js, `core.js`, materiais e programas valem para `pipeline/gerador/`, o jogo antigo guardado como ferramenta que grava o mapa. As de acabamento, limites, veículos, cor e cidade valem para os dois. Os testes `tests/foto.sh` e `tests/webgpu.mjs` saíram: estão no commit `0eb5570`.
 
 Mundo aberto de São Ludgero/SC no navegador, em português. Sandbox livre: **sem missões, sem dinheiro, sem placar**. A meta de acabamento é foto de rua: tudo que o jogador vê a 2 metros precisa ter relevo, espessura e desgaste. Caixa lisa, textura esticada, objeto flutuando ou repetição óbvia não passam.
 

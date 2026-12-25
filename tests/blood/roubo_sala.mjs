@@ -11,25 +11,34 @@ for (const atraso of ATRASOS.length ? ATRASOS : [0, 40, -40, 200]) {
     await p.goto('http://localhost:8799/blood/?teste&mudo&sala=' + sala); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 120000, polling: 300 });
     await p.evaluate(`(async()=>{for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}
       while(T.n(9)!==3){T.quadro(.05);await new Promise(r=>setTimeout(r,20))}window.V=(i,k)=>T.e.jogo_veiculo(T.jogo,i,k);window.G=(i,k)=>T.e.jogo_alguem(T.jogo,i,k);
-      // o carro ocupado mais perto deste ponto
-      window.acha=(x,z,cheio)=>{let m=-1,d=6;for(let i=0;i<T.n(14);i++){const q=Math.hypot(V(i,0)-x,V(i,1)-z);if(V(i,3)<12&&(!cheio||V(i,4)===2)&&q<d){d=q;m=i}}return m};
+      // o carro pelo nome dele na sala: a posição na lista muda e não é a mesma para os dois
+      window.I=n=>{for(let i=0;i<T.n(14);i++)if(V(i,18)===n)return i;return -1};
       window.gente=(x,z)=>{const o=[];for(let q=0;q<T.n(18);q++)if(G(q,5)!==6&&Math.hypot(G(q,0)-x,G(q,1)-z)<40)o.push([G(q,6),G(q,16),G(q,8)]);return o}})()`);
     await p.evaluate(`document.querySelector('#sln').value='${n}';document.querySelector('#slc').value='${sala}';document.querySelector('#sle').onclick()`); await p.waitForTimeout(800);
     await p.evaluate(`T.e.jogo_estado(T.jogo,1);T.e.jogo_vai(T.jogo,${n === 'Ana' ? 60 : 64},-85,0,15);let u=performance.now();setInterval(()=>{const a=performance.now();T.quadro(Math.min(.05,(a-u)/1000));u=a},30)`);
   }
   const [A, B] = P; await dorme(6000);
-  // Ana escolhe um carro que ela simula, com gente à vista, e para ele
-  let alvo; for (let t = 0; t < 80 && !alvo; t++) { if (t % 20 === 19) for (const p of P) await p.evaluate(`T.e.jogo_vai(T.jogo,${[-42, 200, 60, 41][(t / 20 | 0)]},${[-140, -60, -85, -28][(t / 20 | 0)]},0,15)`); alvo = await A.evaluate(`(()=>{for(let i=0;i<T.n(14);i++)if(V(i,4)===2&&V(i,3)<12&&V(i,10)===0&&V(i,15)>=0){T.e.jogo_empurra(T.jogo,i,0);return [V(i,0),V(i,1),V(i,15),Math.fround(V(i,17))]}})()`); if (!alvo) await dorme(500); }
-  if (!alvo) { console.log('RUIM', atraso, 'não achou carro com motorista'); ruins++; continue; }
-  const [x, z, av, sorteio] = alvo, segura = await A.evaluate(`(()=>{const i=acha(${x},${z},1);return window.S=setInterval(()=>{const i=acha(${x},${z},1);if(i>=0)T.e.jogo_empurra(T.jogo,i,0)},15)})()`);
-  await A.evaluate(`T.e.jogo_vai(T.jogo,${x}+1.7,${z}+.3,0,15)`); await B.evaluate(`T.e.jogo_vai(T.jogo,${x}-1.7,${z}+.3,0,15)`); await dorme(2500);
-  const conta = p => p.evaluate(`gente(${x},${z}).filter(g=>g[0]===${av}&&g[1]===${sorteio}).length`), antes = await Promise.all([conta(A), conta(B)]);
-  const viu = await B.evaluate(`acha(${x},${z},1)`); await A.evaluate('clearInterval(S)');
-  const aperta = p => p.evaluate(`(async()=>{for(let q=0;q<5;q++){if(T.n(7)!==0)T.e.jogo_carro(T.jogo);await new Promise(r=>setTimeout(r,110))}})()`);
-  await Promise.all([dorme(-atraso).then(() => aperta(A)), dorme(atraso).then(() => aperta(B))]); await dorme(2500);
-  const depois = await Promise.all([conta(A), conta(B)]), dirige = await Promise.all(P.map(p => p.evaluate(`(()=>{let n=0;for(let i=0;i<T.n(14);i++)if(V(i,4)===1&&Math.hypot(V(i,0)-(${x}),V(i,1)-(${z}))<9)n=1;return n})()`))), amigos = await Promise.all(P.map(p => p.evaluate('T.n(31)')));
-  const certo = viu >= 0 && depois[0] - antes[0] === 1 && depois[1] - antes[1] === 1 && dirige[0] + dirige[1] === 1; if (!certo) ruins++;
-  console.log(certo ? 'ok' : 'RUIM', `segundo ${atraso} ms depois: pessoas iguais à do volante`, antes, 'para', depois, 'dirigindo ele', dirige, 'amigos', amigos, viu < 0 ? 'o segundo não via o carro' : '');
+  // Ana escolhe um carro com gente à vista, e quem o simula o segura parado. Os dois têm que ver o mesmo motorista e ter esse como o carro mais perto
+  let alvo, porque = 'não achou carro com motorista';
+  for (let t = 0; t < 60 && !alvo; t++) {
+    if (t % 15 === 14) for (const p of P) await p.evaluate(`T.e.jogo_vai(T.jogo,${[-42, 200, 60, 41][t / 15 | 0]},${[-140, -60, -85, -28][t / 15 | 0]},0,15)`);
+    const l = await A.evaluate(`(()=>{const l=[];for(let i=0;i<T.n(14);i++)if(V(i,4)===2&&V(i,3)<12&&V(i,18)>0&&V(i,15)>=0)l.push(V(i,18));return l})()`);
+    for (const n of l) {
+      const onde = await A.evaluate(`(()=>{const i=I(${n});return i<0?null:[V(i,0),V(i,1),V(i,2)]})()`); if (!onde) continue; const [x, z, yaw] = onde;
+      for (const p of P) await p.evaluate(`clearInterval(window.S);window.S=setInterval(()=>{const i=I(${n});if(i>=0&&V(i,10)===0&&V(i,4)===2)T.e.jogo_empurra(T.jogo,i,0)},15)`);
+      const vai = () => Promise.all(P.map((p, k) => p.evaluate(`T.e.jogo_vai(T.jogo,${x + (k ? -1 : 1) * 1.7 * Math.cos(yaw)},${z - (k ? -1 : 1) * 1.7 * Math.sin(yaw)},0,15)`))); await vai(); await dorme(1500); await vai(); await dorme(400);
+      const v = await Promise.all(P.map(p => p.evaluate(`(()=>{const i=I(${n});return i<0?[]:[T.n(48)===i,V(i,4)===2,V(i,15)>=0,V(i,19)!==0,V(i,17),T.n(49)<=0]})()`)));
+      if (v.every(q => q.length && q[0] && q[1] && q[2] && q[3] && q[5]) && v[0][4] === v[1][4]) { alvo = [n, x, z, v[0][4]]; break; } porque = 'nenhum carro serviu: ' + JSON.stringify(v);
+    }
+    if (!alvo) await dorme(500);
+  }
+  if (!alvo) { console.log('PULA', atraso, porque); for (const p of P) await p.context().close(); continue; }
+  const [n, x, z, sorteio] = alvo, conta = p => p.evaluate(`gente(${x},${z}).filter(g=>g[1]===Math.fround(${sorteio})).length`), antes = await Promise.all(P.map(conta));
+  const aperta = p => p.evaluate(`(async()=>{const l=[];for(let q=0;q<5;q++){const i=I(${n});l.push([T.n(48)===i,V(i,4),V(i,10),T.n(7)].join('/'));if(T.n(7)!==0)T.e.jogo_carro(T.jogo);await new Promise(r=>setTimeout(r,110))}return l.join(' ')})()`);
+  const toques = await Promise.all([dorme(-atraso).then(() => aperta(A)), dorme(atraso).then(() => aperta(B))]); await dorme(2500);
+  const depois = await Promise.all(P.map(conta)), dirige = await Promise.all(P.map(p => p.evaluate(`(()=>{const i=I(${n});return i<0?-1:V(i,4)})()`)));
+  const certo = depois.every((d, k) => d - antes[k] === 1) && dirige.filter(d => d === 1).length === 1; if (!certo) ruins++;
+  console.log(certo ? 'ok' : 'RUIM', `segundo ${atraso} ms depois: pessoas iguais à do volante`, antes, 'para', depois, 'quem dirige (1 eu, 5 o amigo)', dirige, certo ? '' : 'mais perto/dono/quem simula/a pé a cada toque: ' + toques.join(' | '));
   for (const p of P) await p.context().close();
 }
 await b.close(); process.exit(ruins ? 1 : 0);

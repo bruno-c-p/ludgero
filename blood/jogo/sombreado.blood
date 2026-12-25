@@ -49,18 +49,14 @@ float sombra(vec3 P,vec3 N){vec4 p;float d=distance(P,uCam),lim=.985;P+=gSom;int
  vec3 q=p.xyz*.5+.5;float s=0.;const float t=1./2048.;for(int i=0;i<4;i++){vec2 o=vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.)*.75*t;s+=texture(uSombra,vec4(q.xy+o,float(k),q.z));}s*=.25;
  return k==2?mix(s,1.,smoothstep(348.,400.,d)):s;}
 vec2 eq(vec3 d){return vec2(atan(d.z,d.x)/6.2831853,.5-asin(clamp(d.y,-1.,1.))/PI);}
-#ifdef RUA_
-// o mapa da lataria tem quatro vezes os pontos do ambiente
-vec3 env(vec3 d,float l){return textureLod(uEnv,eq(d),l+2.).rgb;}
-#else
-vec3 env(vec3 d,float l){return textureLod(uEnv,eq(d),l).rgb;}
-#endif
+// cada nível do mapa já vem borrado para uma aspereza (FS_ASPERO), como o PMREM do three.js: o nível é 5 r (2 - r)
+vec3 env(vec3 d,float R){float r=clamp(R,0.,1.);return textureLod(uEnv,eq(d),5.*r*(2.-r)).rgb;}
 // o que chega do céu inteiro a uma face fosca, já somado pelo cosseno: IRRADIA faz a conta uma vez por mudança do céu
 vec3 irr(vec3 d){return textureLod(uIrr,eq(d),0.).rgb;}
 // superfície áspera espelha quase o céu inteiro: do meio para cima a soma toma o lugar das versões menores do mapa
 vec2 dfg_(float R,float nv){vec2 u=clamp(vec2(R,nv)*16.,.5,15.5)*vec2(1./32.,1./16.);return vec2(textureLod(uIrr,u,0.).a,textureLod(uIrr,u+vec2(.5,0.),0.).a);}
 // o reflexo se abre com o quadrado da aspereza, como no mapa do three.js
-vec3 brilho_(vec3 d,float R){float k=smoothstep(.55,.95,R);return k>=1.?irr(d):mix(env(d,clamp(6.2+2.*log2(max(R,.05)),0.,5.)),irr(d),k);}
+vec3 brilho_(vec3 d,float R){return env(d,R);}
 #ifdef NOITE
 // postes e faróis, com a mesma conta de game/js/core.js: o mapa diz quais são os quatro postes mais perto de cada casa. E: o que chega; Ef, B0, B1: as partes do brilho
 #ifdef SEM_BRILHO
@@ -140,7 +136,9 @@ vec3 luz(vec3 P,vec3 N,vec3 alb,float R,float M,float ao){
  // reflexo do céu com a energia certa, como o three.js: uma volta (um_) e as seguintes (mais_), e só o que sobra vai para a cor
  vec2 fab=dfg_(R,nv);float ems=1.-fab.x-fab.y;vec3 um_=F0*fab.x+fab.y,fav=F0+(1.-F0)*.047619,mais_=um_*fav/(1.-ems*fav)*ems,comp_=1.+F0*(1./(1.-ems)-1.);
  float u4=.04*fab.x+fab.y,v4=.0857142,resto_=1.-u4-u4*v4/(1.-ems*v4)*ems;
- ao*=gVao_;float bk=max(-dot(N.xz,uSun.xz),0.);vec3 c=irr(N)*uAmb*RUA_K+1./PI*(uC[39].rgb*(.5-.5*N.y)*(1.-uNight*.85*smoothstep(3.,18.,P.y-uCam.y))+uC[22].rgb*(.22+bk*(1.-abs(N.y)*.6)));c*=ao*(dif*resto_+mais_);c=mix(c,vec3(dot(c,vec3(.3,.6,.1))),gPalha_);
+ ao*=gVao_;float bk=max(-dot(N.xz,uSun.xz),0.);vec3 c=irr(N)*uAmb*RUA_K*(dif*resto_+mais_);
+ // a luz rebatida pega na cor inteira, também no metal, como no jogo
+ c+=alb/PI*(uC[39].rgb*(.5-.5*N.y)*(1.-uNight*.85*smoothstep(3.,18.,P.y-uCam.y))+uC[22].rgb*(.22+bk*(1.-abs(N.y)*.6)));c*=ao;c=mix(c,vec3(dot(c,vec3(.3,.6,.1))),gPalha_);
  {vec3 rf=reflect(-V,N),es=brilho_(normalize(mix(rf,N,R*R*R*R)),R)*uAmb;
 #if defined(ESPELHA_)&&!defined(SO_VERNIZ)
   // piso seco não espelha
@@ -158,7 +156,11 @@ vec3 luz(vec3 P,vec3 N,vec3 alb,float R,float M,float ao){
  if(nl>0.){float s=sombra(P+gSo_,N);if(s>0.){vec3 H=normalize(L+V);float nh=max(dot(N,H),0.),vh=max(dot(V,H),0.),k=(R+1.)*(R+1.)/8.;vec3 F=F0+(1.-F0)*pow(1.-vh,5.);
   float g=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.);vec3 d=uSunCol*nl*s*(dif/PI+min(F*ggx(nh,max(R,.06))*g,vec3(6.))*comp_*(1.-.9*gMa)*gBri_);c+=d;sol_=lumen_(d);}}
 #ifdef NOITE
+#ifdef RUA_
+ c+=alb*(1.-.85*M)*vitrine_(P,N)*gDen_;
+#else
  c+=alb*vitrine_(P,N)*gDen_;
+#endif
  {vec3 E,Ef,B0,B1;
 #ifdef PAREDE_
   // parede fosca: a média do brilho no lugar da conta por poste
@@ -634,7 +636,7 @@ vec3 rel_(vec2 p,bool ve){float q=length(p),a=atan(p.x,p.y)/4.3633+.5,m=ve?uJ.w:
 vec3 bone_(vec3 N,vec3 V,inout vec3 c,inout vec3 E){float ra=length(vQ.xz+vec2(0.,.012)),an=atan(vQ.z+.012,vQ.x),px=length(fwidth(vQ)),copa=smoothstep(.1375,.1385,vQ.y),n1=texture(uRuido,vQ.xy*9.+vQ.z*7.).r,d=abs(fract(an*.95493)-.5)*1.0472*ra,co=1.-smoothstep(.0004,.0012+px,d),po=(1.-smoothstep(.0003,.0008+px,abs(d-.0042)))*smoothstep(.25,.45,abs(fract(vQ.y*330.)-.5)*2.);
  float ab=(1.-smoothstep(.0004,.0010+px,abs(fract(ra*150.)-.5)/150.))*(1.-copa),tr=sin((an*ra+vQ.y*1.2)*5200.)*(1.-smoothstep(.0002,.0007,px)),h=n1*.0016-co*copa*.0010-ab*.00012+tr*.00008;c*=(.86+.26*n1)*(1.-.45*co*copa)*(1.+.22*po*copa)*(1.-.12*ab)*(1.+.10*tr);
  vec3 x=dFdx(vP),y=dFdy(vP),r1=cross(y,N),r2=cross(N,x);float e=dot(x,r1);E+=(c*.5+.02)*uFog*pow(1.-max(dot(N,V),0.),3.)*.25;return normalize(abs(e)*N-sign(e)*(dFdx(h)*r1+dFdy(h)*r2));}
-void main(){int kd=int(vT+.5);vec3 N=normalize(vN),V=normalize(uCam-vP);if(!gl_FrontFacing)N=-N;vec3 c=vC.rgb*vC.rgb;float R=vW.x,M=vW.y,K=vW.z;vec3 E=vec3(0.);float ao=1.,gomo=1.;if(uX.x>0.&&uT.a<.5){gVao_=max(mix(vC.a*vC.a,vC.a,.4),.02);gCeu_=smoothstep(.10,.80,vC.a);}else ao=mix(.35,1.,smoothstep(.10,.75,vQ.y));
+void main(){int kd=int(vT+.5);vec3 N=normalize(vN),V=normalize(uCam-vP),nx_=max(abs(dFdx(N)),abs(dFdy(N)));float liso_=max(nx_.x,max(nx_.y,nx_.z));if(!gl_FrontFacing)N=-N;vec3 c=vC.rgb*vC.rgb;float R=vW.x,M=vW.y,K=vW.z;vec3 E=vec3(0.);float ao=1.,gomo=1.;if(uX.x>0.&&uT.a<.5){gVao_=max(mix(vC.a*vC.a,vC.a,.4),.02);gCeu_=smoothstep(.10,.80,vC.a);}else ao=mix(.35,1.,smoothstep(.10,.75,vQ.y));
  // lanterna tem fundo: o refletor em gomos aparece uns 15 mm atrás da lente e desliza com o olhar
  vec3 dx=dFdx(vQ),dy=dFdy(vQ),dX=dFdx(vP),dY=dFdy(vP);
  // pintura, sujeira de barro embaixo, lata riscada, borracha e refletor, como em game/js/frota/index.js. uX: idade, sorte, número da placa e ré
@@ -672,12 +674,12 @@ void main(){int kd=int(vT+.5);vec3 N=normalize(vN),V=normalize(uCam-vP);if(!gl_F
  // da rua se vê a cabine pelo vidro: a lente só acende do lado de fora
  if(gl_FrontFacing)E+=El;
  if(uWet>.01&&kd<7&&uX.x>0.&&uT.a<.3)R=mix(R,min(R,.22),uWet*.7);
- if(uT.a>.5){float F=.08+.92*pow(1.-abs(dot(N,V)),5.);vec3 r=env(reflect(-V,N),0.)*uAmb*1.3*mix(1.6,1.,uNight)*F;float s=sombra(vP,N);vec3 H=normalize(uLuzDir+V);r+=uSunCol*s*pow(max(dot(N,H),0.),600.)*3.;if(uT.a>1.5){o=vec4(nevoa(r*.35,vP),clamp(.05+F*.35,0.,1.));if(uV[0].x>.01){vec4 g=agua_();o=vec4(mix(o.rgb,g.rgb,g.a/max(g.a+o.a*(1.-g.a),1e-3)),g.a+o.a*(1.-g.a));}return;}float a0=min(1.,vC.a+uE.x*.5*step(7.5,vT)),aa=a0+(1.-a0)*(F-.08)/.92;r+=(c*(irr(N)*uAmb+uSunCol*s*max(dot(N,uLuzDir),0.)/PI)+E)*a0;o=vec4(nevoa(r/max(aa,.05),vP),aa);return;}
+ if(uT.a>.5){float F=.08+.92*pow(1.-abs(dot(N,V)),5.);vec3 r=env(reflect(-V,N),.0525+liso_)*uAmb*1.3*mix(1.6,1.,uNight)*F;float s=sombra(vP,N);vec3 H=normalize(uLuzDir+V);r+=uSunCol*s*pow(max(dot(N,H),0.),600.)*3.;if(uT.a>1.5){o=vec4(nevoa(r*.35,vP),clamp(.05+F*.35,0.,1.));if(uV[0].x>.01){vec4 g=agua_();o=vec4(mix(o.rgb,g.rgb,g.a/max(g.a+o.a*(1.-g.a),1e-3)),g.a+o.a*(1.-g.a));}return;}float a0=min(1.,vC.a+uE.x*.5*step(7.5,vT)),aa=a0+(1.-a0)*(F-.08)/.92;r+=(c*(irr(N)*uAmb+uSunCol*s*max(dot(N,uLuzDir),0.)/PI)+E)*a0;o=vec4(nevoa(r/max(aa,.05),vP),aa);return;}
 #ifdef ESPELHA_
  // raio que sobe acerta copa de árvore furada e vira chuvisco no capô: ali fica o céu. De tão perto a lata acertaria a própria curva
  {vec3 q=reflect(-V,N);float cd=distance(vP,uCam),bx=1.-smoothstep(.12,.34,q.y);if(uC[64].w>0.&&cd<60.&&bx>0.&&K>0.){gEsp_=espelha(vP-uCam,q,.045,cd,1.);gEsp_.a*=smoothstep(.35,.9,eD_)*bx*.65;}gEsp_=vizinhos(gEsp_);gEs_=gEsp_.a;}
 #endif
- vec3 r=luz(vP,N,c,max(R,.12),M,ao);if(K>.01){float f0_=uX.x>0.?.065:.04,F=f0_+(1.-f0_)*pow(1.-max(dot(N,V),0.),5.);vec3 q=reflect(-V,N),ve=env(q,.2)*uAmb*RUA_K*mix(1.6,1.,uNight);
+ vec3 r=luz(vP,N,c,min(max(R,.0525)+liso_,1.),M,ao);if(K>.01){float f0_=uX.x>0.?.065:.04,F=f0_+(1.-f0_)*pow(1.-max(dot(N,V),0.),5.);vec3 q=reflect(-V,N),ve=env(q,.0525+liso_)*uAmb*RUA_K*mix(1.6,1.,uNight);
 #ifdef ESPELHA_
   ve=ve*(1.-gEsp_.a)+gEsp_.rgb*.7*mix(1.6,1.,uNight);
 #endif
@@ -743,6 +745,17 @@ const uint DFG[256]=uint[256](986788021u,978137420u,958149586u,942159343u,916862
 in vec2 vU;uniform sampler2D uEnv;uniform vec4 uJ;layout(location=0) out vec4 o;const float P=3.14159265;vec3 r(vec2 u){float a=u.x*2.*P,e=(.5-u.y)*P;return vec3(cos(a)*cos(e),sin(e),sin(a)*cos(e));}
 void main(){vec3 n=r(vU),s=vec3(0.);float t=0.;for(int j=0;j<16;j++)for(int i=0;i<32;i++){vec2 u=(vec2(float(i),float(j))+.5)/vec2(32.,16.);vec3 d=r(u);float w=max(dot(n,d),0.)*sqrt(max(1.-d.y*d.y,0.));s+=textureLod(uEnv,u,uJ.x).rgb*w;t+=w;}
  ivec2 k=ivec2(gl_FragCoord.xy);vec2 m=unpackHalf2x16(DFG[k.y*16+(k.x&15)]);o=vec4(s/t,k.x<16?m.x:m.y);}
+";
+
+/// Borra o mapa do céu para uma aspereza, com a conta do PMREM do three.js. `uJ`: aspereza e o que somar ao nível lido.
+pub const FS_ASPERO: str = r"
+in vec2 vU;uniform sampler2D uEnv;uniform vec4 uJ;layout(location=0) out vec4 o;const float P=3.14159265;
+vec2 eq(vec3 d){return vec2(atan(d.z,d.x)/(2.*P),.5-asin(clamp(d.y,-1.,1.))/P);}
+float vira(uint b){b=(b<<16u)|(b>>16u);b=((b&0x55555555u)<<1u)|((b&0xAAAAAAAAu)>>1u);b=((b&0x33333333u)<<2u)|((b&0xCCCCCCCCu)>>2u);b=((b&0x0F0F0F0Fu)<<4u)|((b&0xF0F0F0F0u)>>4u);b=((b&0x00FF00FFu)<<8u)|((b&0xFF00FF00u)>>8u);return float(b)*2.3283064e-10;}
+void main(){float a=vU.x*2.*P,e=(.5-vU.y)*P;vec3 N=vec3(cos(a)*cos(e),sin(e),sin(a)*cos(e));if(uJ.x<.001){o=vec4(textureLod(uEnv,vU,0.).rgb,1.);return;}
+ float al=uJ.x*uJ.x,a2=al*al,t=0.;vec3 T=normalize(cross(abs(N.z)<.999?vec3(0.,0.,1.):vec3(1.,0.,0.),N)),B=cross(N,T),s=vec3(0.);
+ for(uint i=0u;i<64u;i++){vec2 x=vec2(float(i)/64.,vira(i));float q=1./(1.-x.x+a2*x.x),nl=(1.-x.x-a2*x.x)*q;if(nl>0.){float f=2.*P*x.y,k=2.*al*sqrt(x.x*(1.-x.x))*q;vec3 L=N*nl+(T*cos(f)+B*sin(f))*k;s+=textureLod(uEnv,eq(L),max(log2(a2*q)+uJ.y,0.)).rgb*nl;t+=nl;}}
+ o=vec4(s/t,1.);}
 ";
 
 /// Junta cor e brilho das fotos do céu num mapa de meia precisão. `uJ`: lo, hi.

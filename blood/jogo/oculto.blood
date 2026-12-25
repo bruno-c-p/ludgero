@@ -302,14 +302,18 @@ pub fn Oculto.ve_bola(o: Oculto, x: f32, y: f32, z: f32, r: f32) -> bool {
     let p = o.projeta(x, y, z)
     let a = p[2] - r
     if a < RENTE_OLHO { return true }
-    // quanto a bola abre para os lados, na mesma conta do centro
-    let rx = r * (std.f32.sqrt(o.r[0] * o.r[0] + o.r[1] * o.r[1] + o.r[2] * o.r[2]) + 1.0) * 0.5 * GW.to_f32()
-    let ry = r * (std.f32.sqrt(o.u[0] * o.u[0] + o.u[1] * o.u[1] + o.u[2] * o.u[2]) + 1.0) * 0.5 * GH.to_f32()
     let v = 1.0f32 / a
-    let a0 = limita((p[0] - rx) / (if p[0] > rx { p[2] + r } else { a }) - 0.3, 0.0, GW.to_f32()).to_u64()
-    let a1 = std.f32.ceil(limita((p[0] + rx) * v + 0.3, 0.0, GW.to_f32())).to_u64()
-    let b0 = limita((p[1] - ry) / (if p[1] > ry { p[2] + r } else { a }) - 0.3, 0.0, GH.to_f32()).to_u64()
-    let b1 = std.f32.ceil(limita((p[1] + ry) * v + 0.3, 0.0, GH.to_f32())).to_u64()
+    // onde o centro cai, e até quanto um ponto da bola se afasta dele
+    let cx = p[0] / p[2]
+    let cy = p[1] / p[2]
+    let nx = cx * 2.0 / GW.to_f32() - 1.0
+    let ny = cy * 2.0 / GH.to_f32() - 1.0
+    let rx = r * v * std.f32.sqrt(o.r[0] * o.r[0] + o.r[1] * o.r[1] + o.r[2] * o.r[2] + nx * nx) * 0.5 * GW.to_f32() + 0.3
+    let ry = r * v * std.f32.sqrt(o.u[0] * o.u[0] + o.u[1] * o.u[1] + o.u[2] * o.u[2] + ny * ny) * 0.5 * GH.to_f32() + 0.3
+    let a0 = limita(cx - rx, 0.0, GW.to_f32()).to_u64()
+    let a1 = std.f32.ceil(limita(cx + rx, 0.0, GW.to_f32())).to_u64()
+    let b0 = limita(cy - ry, 0.0, GH.to_f32()).to_u64()
+    let b1 = std.f32.ceil(limita(cy + ry, 0.0, GH.to_f32())).to_u64()
     for y in b0..b1 { for x in a0..a1 { if o.g[y * GW + x] <= v { return true } } }
     false
 }
@@ -347,7 +351,7 @@ test "atrás da parede some, do lado e na frente fica" {
     assert o.ve(Caixa { x0: 17.0, x1: 30.0, ..casa })
     assert o.ve(Caixa { y1: 40.0, ..casa })
     assert o.ve(Caixa { z0: 5.0, z1: 8.0, ..casa })
-    assert !o.ve_bola(0.0, 2.0, 43.0, 3.0) && o.ve_bola(24.0, 2.0, 43.0, 3.0) && o.ve_bola(0.0, 2.0, 6.0, 1.0)
+    assert !o.ve_bola(0.0, 2.0, 43.0, 3.0) && o.ve_bola(34.0, 2.0, 43.0, 3.0) && o.ve_bola(0.0, 2.0, 6.0, 1.0)
     // a própria caixa da parede nunca se esconde
     assert o.ve(Caixa { x0: -8.0, x1: 8.0, y0: 0.0, y1: 9.0, z0: 11.0, z1: 19.0 })
 }

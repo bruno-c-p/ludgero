@@ -43,7 +43,11 @@ float sombra1(vec3 P,int k,out float m){vec4 p=mat4(uC[10+k*4],uC[11+k*4],uC[12+
 vec3 gSom=vec3(0.);
 // uma faixa se desmancha na seguinte perto da beira: trocar de uma vez deixava uma linha que andava com a câmera
 float sombra(vec3 P,vec3 N){float d=distance(P,uCam),r=0.,f=1.,m;P+=gSom;for(int k=0;k<3;k++){float e=k==0?.03:k==1?.10:.38;float s=sombra1(P+N*e*1.4,k,m);if(s<0.)continue;
- if(k==2)s=mix(s,1.,smoothstep(348.,400.,d));float b=smoothstep(.84,.985,m);r+=f*s*(1.-b);f*=b;if(f<.004)break;}return r+f;}
+ if(k==2)s=mix(s,1.,smoothstep(348.,400.,d));
+#ifdef SEM_MESCLA
+ return s;
+#endif
+ float b=smoothstep(.84,.985,m);r+=f*s*(1.-b);f*=b;if(f<.004)break;}return r+f;}
 vec2 eq(vec3 d){return vec2(atan(d.z,d.x)/6.2831853,.5-asin(clamp(d.y,-1.,1.))/PI);}
 #ifdef RUA_
 // o mapa da lataria tem quatro vezes os pontos do ambiente
@@ -86,9 +90,13 @@ void acesas(vec3 P,vec3 N,vec3 V,float R,out vec3 E,out vec3 Ef,out vec3 B0,out 
 #endif
 }
 // chão molhado: segue o reflexo até a altura das luminárias e lê ali a força dos postes na cidade inteira, que só passa de .6 embaixo do poste
+#ifdef SEM_POCAS
+#define pocas(P,N) vec3(0.)
+#else
 uniform sampler2D uPoste;
 vec3 pocas(vec3 P,vec3 N){if(uNight<.01||uWet<.05||N.y<.86)return vec3(0.);vec3 v=normalize(P-uCam),r=reflect(v,normalize(vec3(N.x*.35,N.y,N.z*.35)));if(r.y<.02)return vec3(0.);vec2 q=(P.xz+r.xz*(8.4/r.y)+vec2(2600.,1700.))/4600.,s=(P.xz+r.xz*(5./r.y)+vec2(2600.,1700.))/4600.;if(min(min(q.x,q.y),min(1.-q.x,1.-q.y))<0.)return vec3(0.);
  float a=smoothstep(.62,1.,texture(uPoste,q).r)+.4*smoothstep(.70,1.,texture(uPoste,s).r),f=.03+.97*pow(1.-max(-dot(v,N),0.),5.);return vec3(1.,.74,.46)*a*f*smoothstep(.86,.95,N.y)*uWet*uNight*1.5;}
+#endif
 #else
 #define pocas(P,N) vec3(0.)
 #endif

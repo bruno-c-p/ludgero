@@ -10,7 +10,7 @@ pub const LADO: f32 = 8192.0
 const SOBE: [f32; 9] = [0.0, 0.05, 0.05, 0.04, 0.17, 0.0, 0.0, 0.0, 0.06]
 
 pub struct Mundo {
-    pub h: Vec<f32>
+    pub h: Vec<u16>
     /// Ladrilhos de 16 m do tipo de piso: quase todo o mapa é ladrilho de um tipo só, então são guardados uma vez.
     pub ladrilhos: Vec<u8>
     pub qual: Vec<u16>
@@ -84,10 +84,13 @@ pub fn Mundo.relevo(mut m: Mundo, d: [u8]) {
             let e = d[y * n + x].to_i32() | altos[y * n + x].to_i32() << 8
             q += (e >> 1) ^ (0i32 - (e & 1))
             linha[x] = linha[x] + q.to_u16()
-            m.h.push(linha[x].to_f32() / 50.0)
+            m.h.push(linha[x])
         }
     }
 }
+
+/// Altura do ponto `k` do relevo, em metros.
+pub fn Mundo.alto(m: Mundo, k: u64) -> f32 { m.h[k].to_f32() / 50.0 }
 
 /// Altura do terreno, na mesma triangulação da malha.
 pub fn Mundo.altura(m: Mundo, x: f32, z: f32) -> f32 {
@@ -98,10 +101,10 @@ pub fn Mundo.altura(m: Mundo, x: f32, z: f32) -> f32 {
     let a = u - i.to_f32()
     let b = v - j.to_f32()
     let k = j * N + i
-    let h00 = m.h[k]
-    let h10 = m.h[k + 1]
-    let h01 = m.h[k + N]
-    let h11 = m.h[k + N + 1]
+    let h00 = m.alto(k)
+    let h10 = m.alto(k + 1)
+    let h01 = m.alto(k + N)
+    let h11 = m.alto(k + N + 1)
     if a + b < 1.0 { h00 + (h10 - h00) * a + (h01 - h00) * b } else { h11 + (h01 - h11) * (1.0f32 - a) + (h10 - h11) * (1.0f32 - b) }
 }
 

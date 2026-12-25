@@ -342,6 +342,22 @@ pub fn veiculo(h: u64, i: u32, k: u32) -> f64 {
     }
 }
 
+/// Um dado da vaca `i`: 0 x, 1 z, 2 direção, 3 número, 4 quem simula (0 sou eu), 5 quanto ainda corre.
+@export("jogo_vaca")
+pub fn vaca_n(h: u64, i: u32, k: u32) -> f64 {
+    std.hot.with_box_mut<Jogo, f64>(h) { j =>
+        let c = j.vacas.l[i.to_u64()]
+        (match k {
+            0 => c.x
+            1 => c.z
+            2 => c.yaw
+            3 => (c.nid & 0xFFFFFF).to_f32()
+            4 => c.longe.to_f32()
+            _ => c.corre
+        }).to_f64()
+    }
+}
+
 /// Um dado da pessoa `i`: 0 x, 1 z, 2 altura, 3 direção, 4 rapidez, 5 o que faz, 6 corpo, 7 piso, 8 quem simula (0 sou eu), 9 número do amigo na sala, 10 anda no celular,
 /// 11 número dela, 12 quem acompanha (roda de conversa: negativo), 13 de onde veio.
 @export("jogo_alguem")
@@ -640,8 +656,8 @@ priv fn Jogo.embarcando(mut j: Jogo, dt: f32) {
         j.eu.x = mistura(e.p[1][0], v.x + co * b[0] + s * b[2], e.s)
         j.eu.z = mistura(e.p[1][1], v.z - s * b[0] + co * b[2], e.s)
         j.eu.y = chega(j.eu.y, v.y, 14.0, dt)
-        // no jogo a pessoa entra de frente para o meio do carro e vira de uma vez ao sentar; aqui vira enquanto senta
-        j.eu.yaw = volta(v.yaw - 1.57 * (1.0f32 - e.s * e.s * (3.0f32 - e.s * 2.0)))
+        // entra de frente para o meio do carro e vira de uma vez ao sentar
+        j.eu.yaw = std.f32.atan2(v.x - j.eu.x, v.z - j.eu.z)
         if e.s >= 1.0 {
             j.embarque.tem = false
             j.eco(PORTA, v.x, v.y + 1.0, v.z, 0.0)
@@ -1539,7 +1555,7 @@ priv fn mexe(mut j: Jogo, dt: f32) {
     j.vigia(dt)
     // o amigo largou o volante: quem ia junto desce
     match j.carona {
-        .Some(i) => if j.carros[i].dono != .Amigo { j.desce_carona() }
+        .Some(i) => if j.carros[i].dono != .Amigo || j.carros[i].morreu() { j.desce_carona() }
         .None => {}
     }
     j.vai_com_veiculo()

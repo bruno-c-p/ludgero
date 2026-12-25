@@ -258,7 +258,7 @@ priv fn Jogo.atira(mut j: Jogo) {
         j.fere(gente, 55.0, d[0] * 3.0, d[2] * 3.0, false)
         if p.faz != .Amigo { j.crime(if p.pm { 24.0 } else { 18.0 }, p.id, p.pm) }
     } else if carro != NAO {
-        j.carros[carro].sofre(0.07)
+        j.fura(carro, 0.07)
         j.efeitos.faiscas(x, y, z, 4.0)
         j.eco(IMPACTO, x, y, z, 1.0)
         j.crime(if j.carros[carro].pm { 25.0 } else { 8.0 }, 0, false)

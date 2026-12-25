@@ -45,6 +45,8 @@ pub struct Fio {
     giro: f32 = 0.0, acel: f32 = 0.0, curso: f32 = 0.0, yaw: f32 = 0.0, vel: f32 = 0.0, rumo: f32 = 0.0, mede: bool = false
     /// até quando não repito a mesma batida
     bt: f64 = 0.0
+    /// desde quando está pifado e largado
+    podre: f64 = 0.0
 }
 
 pub struct Sala {
@@ -59,10 +61,14 @@ pub struct Sala {
     ax: [f32; 3], av: [f32; 3], at: f32
     /// quem saiu da rua desde o último aviso, quando a rua foi contada pela última vez e até quando ninguém novo aparece
     tirei: Vec<u64>, rua: f64, espera: f64
+    /// quem me acertou por último e quando
+    bateu: u32, bateu_em: f64
+    /// quem acabou de me derrubar, para a página escrever
+    caiu_por: u32
 }
 
 pub fn Sala.nova() -> Sala {
-    Sala { on: false, eu: 0, am: [], fios: [], agora: 0.0, sess: 0, n: 0, lat: 40.0, novo: true, ev: [], sai: [], foi: 0.0, viu: 0.0, eu_foi: [0.0f32; 4], eu_v: [0.0f32; 3], pose: 0, mao: 0, nid: 0, mira: 0.0, sobre: 0, a_sobre: 0, h0: -1.0, c0: 0.0, th: 0.0, morto: false, buz: false, placas: [], ax: [0.0f32; 3], av: [0.0f32; 3], at: 0.0, tirei: [], rua: 0.0, espera: 0.0 }
+    Sala { on: false, eu: 0, am: [], fios: [], agora: 0.0, sess: 0, n: 0, lat: 40.0, novo: true, ev: [], sai: [], foi: 0.0, viu: 0.0, eu_foi: [0.0f32; 4], eu_v: [0.0f32; 3], pose: 0, mao: 0, nid: 0, mira: 0.0, sobre: 0, a_sobre: 0, h0: -1.0, c0: 0.0, th: 0.0, morto: false, buz: false, placas: [], ax: [0.0f32; 3], av: [0.0f32; 3], at: 0.0, tirei: [], rua: 0.0, espera: 0.0, bateu: 0, bateu_em: -1.0e9, caiu_por: 0 }
 }
 
 // ---------- escrever ----------
@@ -101,7 +107,7 @@ priv fn poe_lista(mut v: Vec<u8>, l: [f32], casas: u32) {
     }
 }
 
-/// O número vira nome na rede: f- o Fusca, v- carro de vaga, p- quem tem lugar certo na praça, s o que uma visita criou.
+/// O número vira nome na rede: f- o Fusca, v- carro de vaga, p- quem tem lugar certo na praça, c- vaca, s o que uma visita criou.
 priv fn poe_nid(mut v: Vec<u8>, nid: u64) {
     if nid == 0 {
         v.push('0')
@@ -109,7 +115,7 @@ priv fn poe_nid(mut v: Vec<u8>, nid: u64) {
     }
     let q = nid >> 32
     let n = nid & 0xFFFFFFFF
-    escreve(mut v, if q == 1 { "\"f-$n\"" } else if q == 2 { "\"v-$n\"" } else if q == 3 { "\"p-$n\"" } else { "\"s$q-$n\"" })
+    escreve(mut v, if q == 1 { "\"f-$n\"" } else if q == 2 { "\"v-$n\"" } else if q == 3 { "\"p-$n\"" } else if q == 4 { "\"c-$n\"" } else { "\"s$q-$n\"" })
 }
 
 priv fn le_nid(j: Json, i: u64) -> u64 {
@@ -124,7 +130,7 @@ priv fn le_nid(j: Json, i: u64) -> u64 {
             if tem { n = (n * 10 + k) & 0xFFFFFFFF } else { q = (q * 10 + k) & 0xFFFFFF }
         }
     }
-    if s.len() > 2 && s[1] == '-' { q = if s[0] == 'f' { 1 } else if s[0] == 'v' { 2 } else { 3 } }
+    if s.len() > 2 && s[1] == '-' { q = if s[0] == 'f' { 1 } else if s[0] == 'v' { 2 } else if s[0] == 'c' { 4 } else { 3 } }
     (q << 32) | n
 }
 
@@ -539,6 +545,8 @@ priv fn ouve(mut j: Jogo, d: [u8]) {
                 break
             }
         }
+        let q = j.vacas.qual(nid)
+        if q != NAO && j.vacas.l[q].longe == 0 { j.vacas.l[q].corre = 6.0 }
     } else if m.eh(t, "chega") {
         j.novo_amigo(i, m.num(m.em(0, "a")).to_u64())
         j.sala.foi = 0.0
@@ -546,6 +554,7 @@ priv fn ouve(mut j: Jogo, d: [u8]) {
         for q in 0..j.sala.fios.len() { j.sala.fios[q].avisei = false }
     } else if m.eh(t, "tchau") {
         j.tchau(i)
+        for q in 0..j.vacas.l.len() { if j.vacas.l[q].longe == i + 1 { j.vacas.l[q].longe = 1 } }
         for q in 0..j.carros.len() { if j.carros[q].longe == i + 1 { j.carros[q].longe = 1 } }
     } else if m.eh(t, "n") {
         let c = m.em(0, "c")
@@ -553,12 +562,28 @@ priv fn ouve(mut j: Jogo, d: [u8]) {
     } else if m.eh(t, "x") {
         let c = j.carro_da_rede(le_nid(m, m.em(0, "id")))
         if c != NAO {
+            if j.carona == .Some(c) { j.desce_carona() }
             j.carros[c].sala = false
             j.carros[c].longe = 0
             j.carros[c].nid = 0
+            // o que tem lugar certo e o que estou usando ficam; o resto some para todos
+            if c != j.meu && j.mots[c].fixo == 0 && j.dirige != .Some(c) && !(j.embarque.tem && j.embarque.i == c) { j.some(c) }
         }
+    } else if m.eh(t, "d") {
+        let c = j.carro_da_rede(le_nid(m, m.em(0, "id")))
+        if c != NAO && j.carros[c].longe == 0 { j.carros[c].sofre(m.f(m.em(0, "d"))) }
+    } else if m.eh(t, "b") {
+        let c = j.carro_da_rede(le_nid(m, m.em(0, "id")))
+        if c == NAO { return }
+        if j.carona == .Some(c) {
+            j.desce_carona()
+            j.machuca(70.0)
+        } else if hip(j.carros[c].x - j.eu.x, j.carros[c].z - j.eu.z) > 150.0 { return }
+        j.explode(c)
     } else if m.eh(t, "h") {
         if j.pol.fim > 0.0 { return }
+        j.sala.bateu = i
+        j.sala.bateu_em = j.sala.agora
         if j.em() == .None {
             j.eu.vx += m.f(m.em(0, "x"))
             j.eu.vz += m.f(m.em(0, "z"))
@@ -632,6 +657,13 @@ pub fn Sala.numero_do_amigo(s: Sala, id: u32) -> f32 {
     0.0
 }
 
+/// Algum amigo está a menos de `r` metros dali?
+pub fn Sala.amigo_perto(s: Sala, x: f32, z: f32, r: f32) -> bool {
+    if !s.on { return false }
+    for a in s.am { if a.ouvi && hip(a.x - x, a.z - z) < r { return true } }
+    false
+}
+
 pub fn Sala.calma(s: Sala) -> bool { s.on && s.espera > s.agora }
 
 /// Alguém sumiu daqui. Se era meu, a sala precisa saber.
@@ -647,6 +679,8 @@ pub fn Jogo.saiu_da_rua(mut j: Jogo, nid: u64, longe: u32) {
 
 /// `so_deles`: tira só o que outro simula.
 priv fn Jogo.limpa_rua(mut j: Jogo, so_deles: bool) {
+    let q: u64 = 0
+    while q < j.vacas.l.len() { if so_deles && j.vacas.l[q].longe == 0 { q += 1 } else { j.vacas.tira(q) } }
     let i: u64 = 0
     while i < j.carros.len() {
         let c = j.carros[i]
@@ -669,6 +703,13 @@ priv fn Jogo.limpa_rua(mut j: Jogo, so_deles: bool) {
 
 priv fn Jogo.tira_vivo(mut j: Jogo, nid: u64) {
     if nid == 0 { return }
+    let v = j.vacas.qual(nid)
+    if v != NAO {
+        if j.vacas.l[v].longe == 0 { return }
+        j.saiu_da_rua(nid, 1)
+        j.vacas.tira(v)
+        return
+    }
     let c = j.carro_da_rede(nid)
     if c != NAO {
         if j.carros[c].sala || j.carros[c].longe == 0 { return }
@@ -688,6 +729,22 @@ priv fn Jogo.chega_vivo(mut j: Jogo, m: Json, o: u64, dono: u32, ms: f64) {
     let x = m.item(o, n - 1)
     let tem_x = m.tipo(x) == .Objeto
     let a = [0.0f32; 15]
+    if m.eh(m.item(o, 1), "v") {
+        // vaca: nome, "v", x, y, z, giro, se corre (2), anda (1) ou pasta (0), e a rapidez
+        if nid >> 32 != 4 { return }
+        for q in 0..4u64 { a[q] = m.f(m.item(o, 2 + q)) }
+        let i = j.vacas.qual(nid)
+        if i == NAO { i = j.vacas.chega(nid, a[0], a[1], a[2], a[3]) }
+        let v = m.f(m.item(o, 7))
+        let (s, c) = std.f32.sin_cos(a[3])
+        a[6] = s * v
+        a[8] = c * v
+        a[9] = m.f(m.item(o, 6))
+        j.vacas.l[i].longe = dono + 1
+        let k = j.sala.fio_de(nid)
+        j.sala.fios[k].poe(j.sala.agora, ms, a, 0)
+        return
+    }
     if m.eh(m.item(o, 1), "p") {
         let i = NAO
         for q in 0..j.povo.l.len() { if j.povo.l[q].nid == nid { i = q } }
@@ -763,6 +820,11 @@ priv fn Jogo.troca_dono(mut j: Jogo, nid: u64, dono: u32) {
     j.sala.fios[k].avisei = false
     j.sala.fios[k].tem = !meu && j.sala.fios[k].tem
     j.sala.fios[k].mede = false
+    let q = j.vacas.qual(nid)
+    if q != NAO {
+        j.vacas.l[q].longe = if meu { 0 } else { dono + 1 }
+        return
+    }
     let i = j.carro_da_rede(nid)
     if i != NAO {
         if j.carros[i].sala { return }
@@ -800,6 +862,17 @@ priv fn Jogo.troca_dono(mut j: Jogo, nid: u64, dono: u32) {
         }
         return
     }
+}
+
+/// Um passo da vaca que outra pessoa simula.
+pub fn Jogo.vaca_de_longe(mut j: Jogo, mut c: Vaca, dt: f32) {
+    let k = j.sala.fio(c.nid)
+    if k == NAO || !j.preve(k, PREV_RUA, dt) { return }
+    let f = j.sala.fios[k]
+    c.x = f.s[0]
+    c.z = f.s[2]
+    c.yaw = volta(f.s[3])
+    c.corre = if f.a[9] == 2.0 { 1.0 } else { 0.0 }
 }
 
 /// Um passo do corpo de quem outro simula.
@@ -874,7 +947,7 @@ priv fn Jogo.conta_rua(mut j: Jogo, mut o: Vec<u8>, t: f64, ms: f64, perto: f32)
         let dono = c.dono.numero()
         let inteiro = !f.avisei || f.fdono != dono
         let marcas = c.marcas_de(j.mots[i].buzina > 0.0)
-        if !inteiro && (f.fmarcas ^ marcas) & 24 == 0 && (c.dorme() && hip(f.f[6], f.f[8]) < 0.1 || !f.fugiu(c, t, tol, PREV_RUA)) { continue }
+        if !inteiro && (f.fmarcas ^ marcas) & 24 == 0 && modulo(f.f[11] - c.tipo.to_f32() - std.f32.min(c.dano, 0.99)) < 0.02 && (c.dorme() && hip(f.f[6], f.f[8]) < 0.1 || !f.fugiu(c, t, tol, PREV_RUA)) { continue }
         let a = c.estado(f)
         if n > 0 { o.push(',') }
         o.push('[')
@@ -923,6 +996,36 @@ priv fn Jogo.conta_rua(mut j: Jogo, mut o: Vec<u8>, t: f64, ms: f64, perto: f32)
         a[3] = p.yaw
         a[6] = s * p.sv
         a[8] = c * p.sv
+        a[9] = jeito
+        f.f = a
+        f.fms = ms
+        f.avisei = true
+        j.sala.fios[k] = f
+    }
+    for i in 0..j.vacas.l.len() {
+        let c = j.vacas.l[i]
+        if c.longe > 0 || n > 395 { continue }
+        let k = j.sala.fio_de(c.nid)
+        let f = j.sala.fios[k]
+        let (jeito, v) = c.passo()
+        let q = limita(((t - f.fms) / 1000.0).to_f32(), 0.0, PREV_RUA)
+        if f.avisei && f.f[9] == jeito && hip(f.f[0] + f.f[6] * q - c.x, f.f[2] + f.f[8] * q - c.z) < tol + 0.1 && modulo(volta(f.f[3] - c.yaw)) < 0.35 { continue }
+        if n > 0 { o.push(',') }
+        o.push('[')
+        poe_nid(mut o, c.nid)
+        escreve(mut o, ",\"v\",")
+        poe_lista(mut o, [c.x, c.y, c.z, c.yaw, jeito, v], 2)
+        if !f.avisei { escreve(mut o, ",{\"k\":1}") }
+        o.push(']')
+        n += 1
+        let (s, co) = std.f32.sin_cos(c.yaw)
+        let a = [0.0f32; 15]
+        a[0] = c.x
+        a[1] = c.y
+        a[2] = c.z
+        a[3] = c.yaw
+        a[6] = s * v
+        a[8] = co * v
         a[9] = jeito
         f.f = a
         f.fms = ms
@@ -1067,6 +1170,31 @@ pub fn Jogo.acerta_amigo(mut j: Jogo, id: u32, d: f32, vx: f32, vz: f32) {
     }
 }
 
+/// Estrago de tiro num veículo: se outro simula, quem decide é ele.
+pub fn Jogo.fura(mut j: Jogo, i: u64, d: f32) {
+    if j.carros[i].longe == 0 {
+        j.carros[i].sofre(d)
+        return
+    }
+    let v: Vec<u8> = []
+    escreve(mut v, "{\"t\":\"d\",\"id\":")
+    poe_nid(mut v, j.carros[i].nid)
+    escreve(mut v, ",\"d\":")
+    poe_n(mut v, d, 2)
+    v.push('}')
+    j.conta_sala(v)
+}
+
+/// O meu explodiu: os outros também veem.
+pub fn Jogo.conta_explosao(mut j: Jogo, i: u64) {
+    if j.carros[i].nid == 0 || j.carros[i].longe > 0 { return }
+    let v: Vec<u8> = []
+    escreve(mut v, "{\"t\":\"b\",\"id\":")
+    poe_nid(mut v, j.carros[i].nid)
+    v.push('}')
+    j.conta_sala(v)
+}
+
 pub fn Jogo.conta_tiro(mut j: Jogo, a: [f32; 3], b: [f32; 3]) {
     let v: Vec<u8> = []
     escreve(mut v, "{\"t\":\"s\",\"p\":[")
@@ -1207,8 +1335,14 @@ pub fn Jogo.anda_sala(mut j: Jogo, dt: f32) {
     j.sala.h0 = j.hora
     j.sala.c0 = j.tempo_.alvo
     let morto = j.pol.fim > 0.0 && j.pol.motivo == LASCOU
-    if morto && !j.sala.morto { j.conta_sala("{\"t\":\"k\",\"por\":0}") }
+    if morto && !j.sala.morto {
+        // quem me acertou há pouco leva a fama
+        let por = if t - j.sala.bateu_em < 6000.0 { j.sala.bateu } else { 0u32 }
+        j.conta_sala("{\"t\":\"k\",\"por\":$por}")
+        if por > 0 { j.sala.caiu_por = por }
+    }
     j.sala.morto = morto
+    j.tira_podres(t)
     let perto: f32 = 1.0e9
     for a in j.sala.am { if a.ouvi { perto = std.f32.min(perto, hip(a.x - x, a.z - z)) } }
     if perto > 1.0e8 { perto = 0.0 }
@@ -1217,6 +1351,24 @@ pub fn Jogo.anda_sala(mut j: Jogo, dt: f32) {
     let faz = t - j.sala.foi
     if faz < GAP - 7.0 { return }
     if faz >= piso - 8.0 || j.sala.ev.len() > 0 || (!so && j.mudei(t, perto)) { j.envia(t, !so && t - j.sala.rua >= piso * 0.75, perto) }
+}
+
+/// Meu veículo que pifou e ficou largado some para todos depois de 45 s.
+priv fn Jogo.tira_podres(mut j: Jogo, t: f64) {
+    for i in 0..j.carros.len() {
+        let c = j.carros[i]
+        if !c.sala || c.longe > 0 || c.dono == .Jogador || !c.morreu() || i == j.meu || j.mots[i].fixo > 0 || (j.embarque.tem && j.embarque.i == i) { continue }
+        let k = j.sala.fio_de(c.nid)
+        if j.sala.fios[k].podre == 0.0 { j.sala.fios[k].podre = t }
+        if t - j.sala.fios[k].podre < 45000.0 { continue }
+        let v: Vec<u8> = []
+        escreve(mut v, "{\"t\":\"x\",\"id\":")
+        poe_nid(mut v, c.nid)
+        v.push('}')
+        j.conta_sala(v)
+        j.some(i)
+        return
+    }
 }
 
 priv fn Jogo.mudei(mut j: Jogo, t: f64, perto: f32) -> bool {
@@ -1307,7 +1459,7 @@ priv fn Jogo.envia(mut j: Jogo, t: f64, rua: bool, perto: f32) {
         let meu = c.dono == .Jogador
         let a = c.estado(f)
         // parado e já contado: não gasta mensagem
-        if f.avisei && !f.toma && !meu && hip(a[0] - f.f[0], a[2] - f.f[2]) < 0.05 && modulo(volta(a[3] - f.f[3])) < 0.02 && c.rapidez() < 0.3 && hip(f.f[6], f.f[8]) < 0.3 { continue }
+        if f.avisei && !f.toma && !meu && hip(a[0] - f.f[0], a[2] - f.f[2]) < 0.05 && modulo(volta(a[3] - f.f[3])) < 0.02 && c.rapidez() < 0.3 && hip(f.f[6], f.f[8]) < 0.3 && modulo(a[11] - f.f[11]) < 0.02 { continue }
         if n > 0 { o.push(',') }
         o.push('[')
         poe_nid(mut o, c.nid)
@@ -1354,6 +1506,10 @@ priv fn Jogo.envia(mut j: Jogo, t: f64, rua: bool, perto: f32) {
 pub fn Jogo.despacha(mut j: Jogo) needs { placa.Pagina } {
     for o in j.sala.sai { placa.Pagina.envia(o) }
     j.sala.sai.clear()
+    if j.sala.caiu_por > 0 {
+        placa.Pagina.texto(11, "@${j.sala.caiu_por} te derrubou|${j.quadro}")
+        j.sala.caiu_por = 0
+    }
     if j.sala.am.len() == 0 { return }
     let (x, _, z) = j.onde_esta()
     let r = std.mem.take(mut j.sala.placas)

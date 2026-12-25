@@ -1491,7 +1491,7 @@ priv fn painel(mut j: Jogo) needs { placa.Pagina } {
             for _ in 0..8u64 { q.push(0.0) }
             let (amigo, _) = j.carona_perto()
             let qual = j.carro_perto()
-            if dr.voando() || l.fim > 0.0 || j.caido > 0.0 || j.estado != JOGANDO {} else if amigo != NAO { frase = "F: pegar carona com @${j.carros[amigo].longe}${if j.carros[amigo].tem_vao() && !j.em_cima.tem { " · Espaço: pular na caçamba" } else { "" }}" } else if qual != NAO {
+            if dr.voando() || l.fim > 0.0 || j.caido > 0.0 || j.embarque.tem || j.estado != JOGANDO {} else if amigo != NAO { frase = "F: pegar carona com @${j.carros[amigo].longe}${if j.carros[amigo].tem_vao() && !j.em_cima.tem { " · Espaço: pular na caçamba" } else { "" }}" } else if qual != NAO {
                 let v = j.carros[qual]
                 frase = "F: ${if v.dono == .Transito || v.dono == .Morador || v.dono == .Policia { "roubar" } else { "entrar" }} (${TITULOS[v.tipo]})${if v.tem_vao() && !j.em_cima.tem { " · Espaço: pular na caçamba" } else { "" }}"
             }

@@ -110,14 +110,14 @@ Só vale o computador; o que é de celular ficou de fora.
 | Chão da esquina do semáforo | `pista.js` | Igual |
 | Calçada da Della Giustina | `piso.js` | Igual: no jogo o pé também afunda |
 | Árvores, capim, folhas, beira-rio, montanhas | `veg*.js`, `beira.js` | Igual |
-| Postes e faróis | `noite.js` | Diferente: recorte duro da luz em alguns pontos |
+| Postes e faróis | `noite.js` | Diferente: com chuva, uma das manchas de luz no asfalto do semáforo ainda sai menor |
 | Sombra do sol | `sombra.js` | Ver em movimento |
 | Junção dos quadros, brilho, sombra nos cantos, raios, borrão | `post.js`, `efeitos.js` | Igual |
 | Reflexo da cena em vidro, pintura e rio | `efeitos.js` | Igual na vitrine, na pintura e no rio |
 | Rua de casas e postes refletida na lataria | `frota/rua.js` | Igual, fora a cor do espelho retrovisor |
 | Buraco, remendo e tampa de poço no asfalto | `pista.js`, `piso.js` | Igual |
-| Anéis e gotas da chuva no chão | `core.js` | Diferente: mais fracos |
-| Céu de noite com chuva | `sky.js` | Diferente: mais cinza |
+| Anéis e gotas da chuva no chão | `core.js` | Igual: mesma conta, comparado com a cena parada |
+| Céu de noite com chuva | `sky.js` | Igual: comparado com a chuva cheia nas duas |
 
 ## Som
 

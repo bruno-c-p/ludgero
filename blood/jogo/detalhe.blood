@@ -95,8 +95,8 @@ priv fn Detalhe.forma(t: Detalhe, q: u64) -> Forma needs { placa.Gl } {
     Forma { vao, n: f.i.len().to_u32(), ini: 0 }
 }
 
-/// Põe paredes, plantas e luzes no mundo e separa as peças soltas em quadrados.
-pub fn Detalhe.finca(mut t: Detalhe, mut c: Cidade, mut b: Bosque, objetos: Modelo, mut luzes: Vec<f32>) needs { placa.Gl } {
+/// Põe paredes e plantas no mundo e separa as peças soltas em quadrados.
+pub fn Detalhe.finca(mut t: Detalhe, mut c: Cidade, mut b: Bosque, objetos: Modelo) needs { placa.Gl } {
     let duros = t.abre(t.trecho(t.j.em(0, "solidos")))
     for k in 0..duros.len() / 36 {
         let v = [0.0f32; 9]
@@ -138,10 +138,6 @@ pub fn Detalhe.finca(mut t: Detalhe, mut c: Cidade, mut b: Bosque, objetos: Mode
         for q in t.j.itens(t.j.em(t.j.em(0, "obj"), nome)) {
             let v = t.j.nums(q)
             for w in [v[0], v[1], v[2], v[4], v[3], 1.0f32, 0.0f32, 0.0f32] { l.push(w) }
-            if luz {
-                luzes.push(v[0])
-                luzes.push(v[2])
-            }
         }
         if l.len() == 0 { continue }
         let m = objetos.acha("${nome}_medio")

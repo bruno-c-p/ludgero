@@ -750,11 +750,16 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
                 continue
             }
         }
+        let (ax, az) = (p.x, p.z)
         let chao = p.y
         if p.faz == .Papel && PAPEIS[p.papel].y > 0.0 { chao = PAPEIS[p.papel].y } else if p.dist < 70.0 && (p.sv > 0.05 || p.nova) {
             chao = pe_no_chao(mut p, mut j)
         } else if p.sv > 0.05 { chao = j.m.pisa(p.x, p.z, p.y + 0.8) }
-        p.y = chega(p.y, chao, 14.0, dt)
+        if p.nova && p.dist < 70.0 {
+            // recém-chegada: já nasce em cima do canteiro ou do degrau, sem subir aos poucos
+            p.y = chao
+            p.nova = hip(p.x - ax, p.z - az) > 0.001
+        } else { p.y = chega(p.y, chao, 14.0, dt) }
         if p.dist < 170.0 {
             p.prosa = conversa
             let fone = j.gente.jeitos[p.lin].fone && p.faz != .Papel && !conversa

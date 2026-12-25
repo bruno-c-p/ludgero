@@ -1,10 +1,27 @@
 /* A imagem cobre a janela; o resto vem do menu.css, do sala.css e do drone.css do jogo. */
 #tela{width:100%;height:100%;touch-action:none;outline:none}
 /* botões para jogar com o dedo */
-.b,#st{display:none}.b [data-q]{display:none}[data-m45=pe] [data-q~=pe],[data-m45=arma] [data-q~=arma],[data-m45=carro] [data-q~=carro],[data-m45=moto] [data-q~=moto],[data-m45=carona] [data-q~=carona],[data-m45=voo] [data-q~=voo]{display:block}
-.jogando.dedo .b{display:flex;position:fixed;z-index:6;right:calc(18px + var(--sr));bottom:26px;gap:8px;flex-wrap:wrap;justify-content:flex-end;width:210px}
-.b button{width:62px;height:62px;border-radius:50%;border:1px solid #fff6;background:#0006;color:inherit;font:600 12px/1 Arial,sans-serif;touch-action:none}
-.jogando.dedo #st{display:block;position:fixed;z-index:4;left:calc(96px + var(--sl));top:calc(100% - 96px);width:120px;height:120px;margin:-60px;border-radius:50%;border:1px solid #fff5;background:#0003;pointer-events:none;opacity:.6}#st.on{opacity:1!important}#st i{position:absolute;left:34px;top:34px;width:52px;height:52px;border-radius:50%;background:#fff6}
+.b,#st{display:none}.b [data-q]{display:none}[data-m45=pe] [data-q~=pe],[data-m45=arma] [data-q~=arma],[data-m45=carro] [data-q~=carro],[data-m45=moto] [data-q~=moto],[data-m45=carona] [data-q~=carona],[data-m45=voo] [data-q~=voo]{display:grid}
+/* As medidas são em pontos de um iPhone deitado (393 de altura) e crescem pouco em tela maior. --d é a borda direita livre da câmera e dos cantos.
+   Um botão grande onde o polegar descansa (.g) e três em arco em volta dele (.a1 a .a3); Sair e Pausa ficam em cima, longe do dedo, para não sair do carro sem querer. */
+.b,#st{--u:clamp(1px,calc(100cqh/393),1.3px);--d:max(var(--sr),14px);--cal:#f4eee1;--asf:#0d0f11}
+.jogando.dedo .b{display:block;position:fixed;inset:0;z-index:6;pointer-events:none}
+.b button{position:absolute;place-items:center;align-content:center;gap:calc(1*var(--u));width:calc(56*var(--u));height:calc(56*var(--u));padding:0;border-radius:50%;border:1.5px solid rgba(244,238,225,.3);background:rgba(13,15,17,.62);color:var(--cal);pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;transition:transform .08s,background .08s}
+.b svg{width:calc(22*var(--u));height:calc(22*var(--u));fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;overflow:visible}
+.b span{font:700 calc(8*var(--u))/1 Archivo,Arial,sans-serif;font-stretch:112%;letter-spacing:.08em;text-transform:uppercase;pointer-events:none}
+.b .g{width:calc(86*var(--u));height:calc(86*var(--u));right:calc(var(--d) + 28*var(--u));bottom:calc(54*var(--u));border:2.5px solid var(--cal)}.b .g svg{width:calc(34*var(--u));height:calc(34*var(--u))}
+.b .a1{right:calc(var(--d) + 141*var(--u));bottom:calc(69*var(--u))}.b .a2{right:calc(var(--d) + 112*var(--u));bottom:calc(138*var(--u))}.b .a3{right:calc(var(--d) + 43*var(--u));bottom:calc(167*var(--u))}
+.b .topo,.b .pausa{width:calc(40*var(--u));height:calc(40*var(--u));top:calc(max(var(--st),0px) + 14*var(--u));right:calc(var(--d) + 8*var(--u))}.b .topo{right:calc(var(--d) + 61*var(--u))}.b :is(.topo,.pausa) span{display:none}.b :is(.topo,.pausa) svg{width:calc(20*var(--u));height:calc(20*var(--u))}
+.b .topo::after{content:"";position:absolute;right:12%;top:12%;width:calc(7*var(--u));height:calc(7*var(--u));border-radius:50%;background:#f6b93b;box-shadow:0 0 8px #f6b93b}
+.b .fogo{border-color:#ef4a36;box-shadow:inset 0 0 0 3px rgba(239,74,54,.28)}
+.b button:is(.on,.ligado){transform:scale(.93);background:var(--cal);border-color:var(--cal);color:var(--asf)}.b .fogo.on{background:#ef4a36;border-color:#ef4a36;color:#fff}
+/* Entrar: a luz verde do semáforo; com gente dentro fica vermelha e vira Roubar. Só existe com veículo ao alcance */
+.b #entra{display:none;width:auto;height:calc(46*var(--u));right:calc(var(--d) + 200*var(--u));bottom:calc(32*var(--u));padding:0 calc(20*var(--u)) 0 calc(16*var(--u));border-radius:calc(23*var(--u));border-color:#35c46f;background:rgba(13,15,17,.78);white-space:nowrap}
+:is([data-m45=pe],[data-m45=arma]) .b #entra.tem{display:flex;align-items:center;gap:calc(9*var(--u))}
+#entra i{width:calc(10*var(--u));height:calc(10*var(--u));border-radius:50%;background:#35c46f;box-shadow:0 0 10px #35c46f}#entra b{font:900 calc(15*var(--u))/1 Archivo,Arial,sans-serif;font-stretch:125%;text-transform:uppercase}#entra small{font:500 calc(11*var(--u))/1 Archivo,Arial,sans-serif;opacity:.7}#entra small:empty{display:none}
+#entra.rouba{border-color:#ef4a36}#entra.rouba i{background:#ef4a36;box-shadow:0 0 10px #ef4a36}.b #entra.on{transform:scale(.96)}
+/* direcional: descansa no canto e pula para onde o dedo encostar */
+.jogando.dedo #st{display:block;position:fixed;z-index:4;left:calc(91*var(--u) + var(--sl));top:calc(100% - 103*var(--u));width:120px;height:120px;margin:-60px;border-radius:50%;border:1.5px solid rgba(244,238,225,.3);background:rgba(13,15,17,.22);pointer-events:none;opacity:.75}#st.on{opacity:1!important}#st i{position:absolute;left:34px;top:34px;width:52px;height:52px;border-radius:50%;background:rgba(244,238,225,.5);border:1.5px solid rgba(244,238,225,.8)}#st.on i{background:var(--cal)}
 .dedo #left{bottom:auto;top:1.25em;pointer-events:auto}.dedo #br{right:236px}.mapa .b,.mapa #st{display:none!important}
 html.toque .so-tecla,html.toque #tip,html.toque .dica{display:none!important}html.toque{--e:max(14px,var(--sl));--c:max(10px,var(--st))}
 #mapat{display:none}.dedo.mapa #mapat{display:flex;gap:10px;position:fixed;z-index:14;right:max(16px,var(--sr));top:max(14px,var(--st))}#mapat button{min-height:48px;padding:0 20px;border:1px solid #fff6;border-radius:24px;background:#0d0f11e0;font:600 15px Arial,sans-serif}
@@ -20,8 +37,6 @@ html.toque #hud{left:var(--sl);right:var(--sr);top:var(--st)}html.toque #menu{--
 .so-barra{display:none}.com-barra .so-barra{display:inline}
 /* no meio de baixo ficam o velocímetro e os botões: o nome da rua vai para baixo do mapinha */
 .dedo #rua,.dedo.dentro #rua{left:1.4em;right:auto;top:13em;bottom:auto;transform:none;text-align:left}.dedo #zone{text-indent:0}
-/* Entrar só aparece com um veículo ao alcance, e guarda o lugar para os outros botões não pularem debaixo do dedo */
-#entra:not(.tem){visibility:hidden}
 /* o botão Entrar já diz o que dá para fazer: a frase no meio da tela só repetia. O nome da rua não passa da largura do mapinha */
 html.toque #prompt{display:none!important}
 .dedo #rua,.dedo.dentro #rua{width:15em;max-width:none}.dedo #rua div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dedo #street{font-size:1em}.dedo #zone{letter-spacing:.12em}

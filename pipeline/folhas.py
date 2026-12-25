@@ -1,7 +1,7 @@
 # Monta o atlas da vegetação com fotos de folha e de capim (CC0, ver game/mat/LICENCAS.csv).
 # Uso: python3 -I pipeline/folhas.py PASTA_MAT game/mat     (PASTA_MAT tem materiais/ e objetos/)
 # Sai folhas.webp (cor + recorte, 2048) e folhasn.webp (normal x em cima, y embaixo, em cinza).
-# Os ladrilhos seguem TL de game/js/veg_atlas.js; os que não estão aqui (flores, bananeira) o jogo ainda pinta.
+# Os ladrilhos seguem TL de pipeline/gerador/js/veg_atlas.js; os que não estão aqui (flores, bananeira) o jogo ainda pinta.
 import sys, json
 import numpy as np
 from PIL import Image, ImageDraw

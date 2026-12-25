@@ -255,7 +255,7 @@ priv fn Jogo.traca(mut j: Jogo, mut e: Embarque, c: u64) -> bool {
 /// Começa a ir até o veículo. Quem está no volante fica preso no banco até ser puxado; o carro para e já não é de mais ninguém.
 pub fn Jogo.vai_ate(mut j: Jogo, c: u64) {
     let v = j.carros[c]
-    if v.entrando && v.longe > 1 {
+    if !regras.posso_ir(v.entrando, v.longe) {
         j.avisa("Já tem gente entrando nesse.")
         return
     }

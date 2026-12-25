@@ -320,14 +320,19 @@ priv fn Jogo.chega_carro(mut j: Jogo, m: Json, o: u64, dono: u32, ms: f64, forca
     let vaga = if nid >> 32 == 2 { (nid & 0xFFFFFFFF).to_u32() } else { 0 }
     if i == NAO && vaga > 0 { for k in 0..j.carros.len() { if j.mots[k].vaga == vaga { i = k } } }
     if i == NAO && nid == 1u64 << 32 { i = j.meu }
-    if i != NAO && j.dirige == .Some(i) {
-        if !forca { return }
-        j.larga_volante("Pegaram esse antes de ti.")
-    }
-    if i != NAO && m.num(m.item(o, 3)) == 0.0 && j.embarque.tem && j.embarque.i == i && j.embarque.tomei {
-        // dois tiraram o motorista no mesmo instante, antes de um saber do outro: vale quem entrou primeiro na sala, dos dois lados
-        if dono > j.sala.eu { return }
-        j.desiste_do_roubo()
+    if i != NAO {
+        // quem fica com ele se decide em regras/, e o modelo de prova/ percorre a mesma conta
+        match regras.ao_ouvir(j.sala.eu, dono, m.num(m.item(o, 3)) != 0.0, marcas & 6 == 6, j.dirige == .Some(i), j.embarque.tem && j.embarque.i == i && j.embarque.tomei, forca) {
+            .Ignora => return
+            .Reafirma => {
+                let k = j.sala.fio_de(nid)
+                j.sala.fios[k].toma = true
+                return
+            }
+            .Larga => j.larga_volante("Pegaram esse antes de ti.")
+            .Desiste => j.desiste_do_roubo()
+            .Aceita => {}
+        }
     }
     if i == NAO {
         let cor = m.item(o, 2)
@@ -387,7 +392,7 @@ pub fn sala(h: u64, sim: u32, av: u32, sorte: u32) {
         if sim == 1 {
             if j.sala.sess == 0 { j.sala.sess = (sorte.to_u64() % 0xFFFFF0) + 9 }
             j.veste(std.num.min(av.to_u64(), CORPOS - 1))
-        } else { j.esvazia_sala() }
+        } else { j.esvazia_sala(false) }
     }
 }
 
@@ -402,13 +407,15 @@ priv fn Jogo.veste(mut j: Jogo, av: u64) {
     j.gente.arruma(Jeito.jogador(av), 0)
 }
 
-priv fn Jogo.esvazia_sala(mut j: Jogo) {
+/// Quem cai da sala pode voltar: até lá os veículos guardam o nome, senão o que eu dirijo voltaria como outro e a sala teria dois.
+/// `chegando`: só o que eu dirijo continua com o nome, e o resto vem de novo de quem está lá.
+priv fn Jogo.esvazia_sala(mut j: Jogo, chegando: bool) {
     while j.sala.am.len() > 0 { j.tchau(j.sala.am[0].i) }
     j.limpa_rua(true)
     for i in 0..j.carros.len() {
         if j.carros[i].longe > 0 { j.apeia(i) }
         j.carros[i].longe = 0
-        j.carros[i].nid = 0
+        if chegando && j.dirige != .Some(i) { j.carros[i].nid = 0 }
         j.carros[i].sala = false
     }
     let s = Sala.nova()
@@ -503,7 +510,7 @@ priv fn ouve(mut j: Jogo, d: [u8]) {
     if m.eh(t, "ola") {
         // recomeça do que a sala conta: o que era de outra visita sai
         let novo = j.sala.novo
-        j.esvazia_sala()
+        j.esvazia_sala(true)
         j.sala.on = true
         j.sala.novo = novo
         j.sala.eu = i
@@ -570,6 +577,13 @@ priv fn ouve(mut j: Jogo, d: [u8]) {
     } else if m.eh(t, "n") {
         let c = m.em(0, "c")
         j.chega_carro(m, c, m.num(m.item(c, 21)).to_u32(), 0.0, true)
+    } else if m.eh(t, "teu") {
+        // o meu aviso chegou à sala depois do de outro: o carro ficou comigo
+        let c = j.carro_da_rede(le_nid(m, m.em(0, "id")))
+        if c != NAO && j.carros[c].longe > 0 {
+            j.apeia(c)
+            j.assume(c, 0)
+        }
     } else if m.eh(t, "x") {
         let c = j.carro_da_rede(le_nid(m, m.em(0, "id")))
         if c != NAO {

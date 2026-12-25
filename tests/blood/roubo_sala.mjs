@@ -15,7 +15,7 @@ for (const atraso of ATRASOS.length ? ATRASOS : [0, 40, -40, 200]) {
       window.I=n=>{for(let i=0;i<T.n(14);i++)if(V(i,18)===n)return i;return -1};
       window.gente=(x,z)=>{const o=[];for(let q=0;q<T.n(18);q++)if(G(q,5)!==6&&Math.hypot(G(q,0)-x,G(q,1)-z)<40)o.push([G(q,6),G(q,16),G(q,8)]);return o}})()`);
     await p.evaluate(`document.querySelector('#sln').value='${n}';document.querySelector('#slc').value='${sala}';document.querySelector('#sle').onclick()`); await p.waitForTimeout(800);
-    await p.evaluate(`T.e.jogo_estado(T.jogo,1);T.e.jogo_vai(T.jogo,${n === 'Ana' ? 60 : 64},-85,0,15);let u=performance.now();setInterval(()=>{const a=performance.now();T.quadro(Math.min(.05,(a-u)/1000));u=a},30)`);
+    await p.evaluate(`T.e.jogo_estado(T.jogo,1);T.e.jogo_vai(T.jogo,${n === 'Ana' ? 60 : 64},-85,0,15);let u=performance.now();setInterval(()=>{const a=performance.now();T.e.jogo_perdoa(T.jogo);T.quadro(Math.min(.05,(a-u)/1000));u=a},30)`);
   }
   const [A, B] = P; await dorme(6000);
   // Ana escolhe um carro com gente à vista, e quem o simula o segura parado. Os dois têm que ver o mesmo motorista e ter esse como o carro mais perto
@@ -41,6 +41,11 @@ for (const atraso of ATRASOS.length ? ATRASOS : [0, 40, -40, 200]) {
   const depois = await Promise.all(P.map(conta)), dirige = await Promise.all(P.map(p => p.evaluate(`(()=>{const i=I(${n});return i<0?-1:V(i,4)})()`)));
   const certo = depois.every((d, k) => d - antes[k] === 1) && dirige.filter(d => d === 1).length === 1; if (!certo) ruins++;
   console.log(certo ? 'ok' : 'RUIM', `segundo ${atraso} ms depois: pessoas iguais à do volante`, antes, 'para', depois, 'quem dirige (1 eu, 5 o amigo)', dirige, certo ? '' : 'mais perto/dono/quem simula/a pé a cada toque: ' + toques.join(' | '));
+  if (!certo && !dirige.includes(1)) { // parou no meio: o carro não pode ficar preso, e quem tenta de novo entra
+    const o = await A.evaluate(`(()=>{const i=I(${n});return i<0?null:[V(i,0),V(i,1),V(i,2)]})()`); let deu = false;
+    if (o) { await A.evaluate(`T.e.jogo_vai(T.jogo,${o[0] + 1.7 * Math.cos(o[2])},${o[1] - 1.7 * Math.sin(o[2])},0,15)`); await dorme(400); await A.evaluate('T.e.jogo_carro(T.jogo)'); for (let t = 0; t < 40 && !(deu = await A.evaluate('T.n(7)') === 0); t++) await dorme(300); }
+    console.log(deu ? '   tentando de novo, entrou' : '   CARRO PRESO: tentando de novo, não entrou');
+  }
   for (const p of P) await p.context().close();
 }
 await b.close(); process.exit(ruins ? 1 : 0);

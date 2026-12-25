@@ -749,8 +749,12 @@ priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) {
             if pc.vaga.ni == 0 || !ve_caixa(pl, pc.caixa) { continue }
             if !j.oculto.ve(pc.caixa) { continue }
             let n = faixa_de(pc.caixa.longe(x, z))
+            // as faixas miúdas da malha de perto moram à parte e podem ainda não ter chegado
+            let grossa = if q.perto.fase == .Pronta { GROSSAS - 1 } else { 4u64 }
+            n = std.num.min(n, grossa + q.tem)
             if !j.oculto.vale {
-                j.folhas.quer(pc.vaga, pc.fatias.ini[g], pc.fatias.quantos(g, n))
+                j.folhas.quer(pc.vaga, pc.fatias.ini[g], pc.fatias.quantos(g, std.num.min(n, grossa)))
+                for f in grossa + 1..n + 1 { j.folhas.quer(q.miudos[f - grossa - 1], q.ini_miudos[f - grossa - 1][g], pc.fatias.fim[g][f] - q.ini_miudos[f - grossa - 1][g]) }
                 continue
             }
             // obra por obra: a que não aparece fica de fora, e buraco pequeno entre duas que aparecem não parte o desenho
@@ -758,17 +762,24 @@ priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) {
             j.oculto.vista.clear()
             for o in l { j.oculto.vista.push(ve_caixa(pl, o.caixa) && j.oculto.ve(o.caixa)) }
             let (a, b) = (0u32, 0u32)
+            let vaga = pc.vaga
             for f in 0..n + 1 {
+                if f > grossa {
+                    j.folhas.quer(vaga, a, b - a)
+                    a = 0
+                    b = 0
+                    vaga = q.miudos[f - grossa - 1]
+                }
                 for k in 0..l.len() {
                     if !j.oculto.vista[k] || l[k].fim[g][f] == l[k].ini[g][f] { continue }
                     if b > a && l[k].ini[g][f] - b > EMENDA {
-                        j.folhas.quer(pc.vaga, a, b - a)
+                        j.folhas.quer(vaga, a, b - a)
                         a = l[k].ini[g][f]
                     } else if b == a { a = l[k].ini[g][f] }
                     b = l[k].fim[g][f]
                 }
             }
-            j.folhas.quer(pc.vaga, a, b - a)
+            j.folhas.quer(vaga, a, b - a)
         }
     }
     if g != COMUM { return }

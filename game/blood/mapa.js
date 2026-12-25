@@ -41,7 +41,7 @@ export function selo(g, x, z, { l, c, q }, s) { g.fillStyle = c; g.strokeStyle =
 export function ligaMapa({ onde, marca, solta, nomes }) {
   const c = $('map'), g = c.getContext('2d'), dedos = new Map(); let M = null, C = null, geral = null; const placas = new Map(); let  aberto = false, cx = 0, cz = 0, k = .3, alvo = null, rota = [], andou = 0, abertura = 0;
   function desenha() {
-    if (!aberto) return; const r = Math.min(2, devicePixelRatio), w = innerWidth, h = innerHeight; if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }
+    if (!aberto) return; const r = Math.min(2, devicePixelRatio), w = TELA.w, h = TELA.h; if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }
     g.setTransform(r, 0, 0, r, 0, 0); g.fillStyle = '#10151c'; g.fillRect(0, 0, w, h); const X = x => (x - cx) * k + w / 2, Z = z => (z - cz) * k + h / 2; if (!M) return;
     if (C) {
       if (!geral) { geral = pinta(C, 0, 0, 2048, 4); const q = geral.getContext('2d'); q.scale(.25, .25); q.translate(-X0, -Z0); risca(q, M.ruas, .25); } g.drawImage(geral, X(X0), Z(Z0), S * k, S * k);
@@ -64,11 +64,11 @@ export function ligaMapa({ onde, marca, solta, nomes }) {
     if (v === aberto) return; aberto = v; document.body.classList.toggle('mapa', v); $('map').style.display = $('maph').style.display = v ? 'block' : 'none'; if (!v) return; solta(); const p = onde(); cx = p.x; cz = p.z; k = Math.max(k, .28); abertura = performance.now(); gira();
     if (!C) try { const [d, q] = await Promise.all([fetch('../data/world.json').then(r => r.json()), chao()]); M = monta(d); C = q; } catch (x) { console.warn('sem mapa', x); }
   }
-  const zoom = (f, x, y) => { const n = Math.max(.09, Math.min(3, k * f)), a = x - innerWidth / 2, b = y - innerHeight / 2; cx += a / k - a / n; cz += b / k - b / n; k = n; desenha(); };
-  c.addEventListener('wheel', v => { v.preventDefault(); zoom(Math.exp(-v.deltaY * .0012), v.clientX, v.clientY); }, { passive: false });
-  c.addEventListener('pointerdown', v => { c.setPointerCapture(v.pointerId); if (!dedos.size) andou = 0; else andou = 99; dedos.set(v.pointerId, [v.clientX, v.clientY]); });
-  c.addEventListener('pointermove', v => { const d = dedos.get(v.pointerId); if (!d) return; const x = v.clientX - d[0], y = v.clientY - d[1], o = [...dedos].find(([i]) => i !== v.pointerId)?.[1]; andou += Math.hypot(x, y); if (o) { const a = Math.hypot(d[0] - o[0], d[1] - o[1]), b = Math.hypot(v.clientX - o[0], v.clientY - o[1]); if (a > 10) zoom(b / a, (v.clientX + o[0]) / 2, (v.clientY + o[1]) / 2); } else { cx -= x / k; cz -= y / k; } d[0] = v.clientX; d[1] = v.clientY; desenha(); });
-  c.addEventListener('pointerup', v => { if (dedos.delete(v.pointerId) && !dedos.size && andou < 8 && performance.now() - abertura > 250) { const x = (v.clientX - innerWidth / 2) / k + cx, z = (v.clientY - innerHeight / 2) / k + cz; if (alvo && Math.hypot(alvo[0] - x, alvo[1] - z) * k < 16) { alvo = null; rota = []; marca(); } else { alvo = [x, z]; marca(x, z); } desenha(); } }); c.addEventListener('pointercancel', v => dedos.delete(v.pointerId));
+  const zoom = (f, x, y) => { const n = Math.max(.09, Math.min(3, k * f)), a = x - TELA.w / 2, b = y - TELA.h / 2; cx += a / k - a / n; cz += b / k - b / n; k = n; desenha(); };
+  c.addEventListener('wheel', v => { v.preventDefault(); zoom(Math.exp(-v.deltaY * .0012), TELA.x(v), TELA.y(v)); }, { passive: false });
+  c.addEventListener('pointerdown', v => { c.setPointerCapture(v.pointerId); if (!dedos.size) andou = 0; else andou = 99; dedos.set(v.pointerId, [TELA.x(v), TELA.y(v)]); });
+  c.addEventListener('pointermove', v => { const d = dedos.get(v.pointerId); if (!d) return; const x = TELA.x(v) - d[0], y = TELA.y(v) - d[1], o = [...dedos].find(([i]) => i !== v.pointerId)?.[1]; andou += Math.hypot(x, y); if (o) { const a = Math.hypot(d[0] - o[0], d[1] - o[1]), b = Math.hypot(TELA.x(v) - o[0], TELA.y(v) - o[1]); if (a > 10) zoom(b / a, (TELA.x(v) + o[0]) / 2, (TELA.y(v) + o[1]) / 2); } else { cx -= x / k; cz -= y / k; } d[0] = TELA.x(v); d[1] = TELA.y(v); desenha(); });
+  c.addEventListener('pointerup', v => { if (dedos.delete(v.pointerId) && !dedos.size && andou < 8 && performance.now() - abertura > 250) { const x = (TELA.x(v) - TELA.w / 2) / k + cx, z = (TELA.y(v) - TELA.h / 2) / k + cz; if (alvo && Math.hypot(alvo[0] - x, alvo[1] - z) * k < 16) { alvo = null; rota = []; marca(); } else { alvo = [x, z]; marca(x, z); } desenha(); } }); c.addEventListener('pointercancel', v => dedos.delete(v.pointerId));
   $('mm').addEventListener('click', () => abre()); addEventListener('resize', desenha);
   // o caminho novo chega a cada segundo e pouco; vazio quer dizer que se chegou
   return { rota(d) { rota = Array.from(d); if (!d.length) alvo = null; }, abre, aberto: () => aberto, marcado: () => !!alvo };

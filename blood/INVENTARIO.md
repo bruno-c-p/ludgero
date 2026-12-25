@@ -105,6 +105,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Móveis de rua e da praça | `mobiliario.js`, `praca_obj.js` | Igual: mesmo material, desgaste e ferrugem, e a peça detalhada até 38 m (55 nos postes) |
 | Prédios, casas, lojas por dentro, letreiros | `quadras.js`, `centro.js`, `vitrine.js` | Igual de dia e à noite nos pontos comparados |
 | Até onde se veem letreiros, detalhes de fachada e quadras | `quadras.js`, `fatia.js` | Igual: mesmas distâncias; antes as peças pequenas sumiam cedo demais |
+| Carro visto de perto, por fora | `frota/index.js`, `parados.js` | Igual: a menos de 7 m aparecem bancos, volante, limpadores e emblemas; dos parados, só no mais próximo. A malha é baixada a 32 m |
 | Reflexo do céu nos materiais | three.js | Mesma conta, mesma tabela e o mesmo borrado por aspereza. A cor da porta do Gol metálico bate com a do jogo de dia; à noite, conferida em foto |
 | Clarão das vitrines na calçada à noite | `noite.js` | Igual |
 | Muros e quintais | `quintais.js` | Igual em três ruas de bairro comparadas por foto |

@@ -96,6 +96,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     ]
     let pl = planos_de(vp)
     j.planos = pl
+    if !j.p.rapido { marca_detalhe(mut j, pl) }
     let junta = !j.p.rapido
     let des: (f32, f32, f32, f32) = (0.0, 0.0, 0.0, 1.0)
     if junta {
@@ -828,6 +829,73 @@ priv fn soltas(mut j: Jogo, sombra: bool) needs { placa.Gl } {
 /// Academia sem ninguém.
 const PARADA: [f32; 12] = [0.0f32; 12]
 
+/// Até quantos metros da câmera o carro aparece com o detalhe: bancos, volante e emblemas (NIVEL e TETO em game/js/frota).
+const DETALHE: f32 = 7.0
+
+/// Marca os carros que saem com o detalhe neste quadro. Dos parados, só o mais próximo, e de mais perto se o pátio está cheio.
+priv fn marca_detalhe(mut j: Jogo, pl: [f32; 24]) {
+    let (um, nota, denso): (u64, f32, u64) = (NAO, 1.0e9, 0)
+    for i in 0..j.carros.len() {
+        let v = j.carros[i]
+        if FROTA[v.tipo].moto { continue }
+        let d = hip(hip(v.x - j.cam[0], v.z - j.cam[2]), v.y - j.cam[1])
+        let quieto = v.dono == .Ninguem && v.longe == 0 && v.dano == 0.0 && v.rapidez() < 0.05
+        if !quieto {
+            j.carros[i].fino = d < DETALHE * (if v.fino { 1.0f32 } else { 0.92f32 })
+            continue
+        }
+        // quem já é o escolhido leva vantagem, para dois vizinhos não se revezarem
+        let q = d - (if v.fino { 0.8f32 } else { 0.0f32 }) + (if ve_bola(pl, v.x, v.y + 0.8, v.z, FROTA[v.tipo].hz + 0.6) { 0.0f32 } else { 6.0f32 })
+        if q < 14.0 { denso += 1 }
+        if q < nota {
+            nota = q
+            um = i
+        }
+        j.carros[i].quase = v.fino
+        j.carros[i].fino = false
+    }
+    if um == NAO { return }
+    let v = j.carros[um]
+    let d = hip(hip(v.x - j.cam[0], v.z - j.cam[2]), v.y - j.cam[1])
+    j.carros[um].fino = d < (if denso > 5 { 4.0f32 } else { DETALHE }) * (if v.quase { 1.0f32 } else { 0.92f32 })
+}
+
+/// Um carro visto de fora e de perto: lataria com emblemas, interior, volante e limpadores. As rodas saem depois.
+priv fn carro_fino(mut j: Jogo, v: Carrinho, vidro: bool) needs { placa.Gl } {
+    let mo = j.de_perto[v.tipo]
+    let m = casco_de(v)
+    let c = cor_de(v.cor)
+    let um = j.p.carro.um
+    placa.Gl.liga_vao(mo.vao)
+    if vidro {
+        let q = mo.acha("vidro0")
+        j.tri(q.n, q.ini, 1)
+        return
+    }
+    let q = mo.acha("corpo0")
+    j.tri(q.n, q.ini, 1)
+    let alto: [f32; 24] = [0.0f32; 24]
+    alto[0] = FROTA[v.tipo].h
+    placa.Gl.uv4(j.p.carro.uv, alto)
+    placa.Gl.u4f(j.p.carro.ut, c.r, c.g, c.b, 0.4)
+    q = mo.acha("interior0")
+    j.tri(q.n, q.ini, 1)
+    placa.Gl.um4(um, vezes(m, em_volta(mo.aro, v.volante * 2.2)))
+    q = mo.acha("volante0")
+    j.tri(q.n, q.ini, 1)
+    let agua = j.tempo_.molhado
+    let fase = if agua > 0.05 && v.dono != .Ninguem { (j.tempo * (if agua > 0.6 { 5.6f32 } else { 3.4f32 }) + v.sorte.to_f32() % 7.0) % 6.2832 } else { 0.0f32 }
+    // uma palheta vem com o detalhe e a outra com a malha do meio
+    for k in 0..std.num.min(2u64, mo.palhetas.len()) {
+        placa.Gl.um4(um, vezes(m, mo.palhetas[k].agora(fase)))
+        if k == 1 { placa.Gl.liga_vao(j.frota[v.tipo].vao) }
+        let p = if k == 0 { mo.acha("limpador0") } else { j.frota[v.tipo].acha("limpador1") }
+        j.tri(p.n, p.ini, 1)
+    }
+    placa.Gl.liga_vao(mo.vao)
+    placa.Gl.u4f(j.p.carro.ut, c.r, c.g, c.b, 0.0)
+}
+
 priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: bool) needs { placa.Gl } {
     j.manda(j.p.carro)
     placa.Gl.liga_tex(0, placa.T2, j.p.t_chapas)
@@ -879,6 +947,12 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
             placa.Gl.liga_vao(mo.vao)
             vao = mo.vao
             placa.Gl.u4f(j.p.carro.ut, c.r, c.g, c.b, 0.0)
+        } else if v.fino && j.de_perto[v.tipo].vao != 0 {
+            carro_fino(mut j, v, vidro)
+            vao = 0
+            if vidro { continue }
+            rodas(mut j, v, j.de_perto[v.tipo].acha("roda0"))
+            continue
         } else if vidro {
             let pt = mo.acha(if d < 45.0 && (ocupado || d < meio) { "vidro1" } else { "vidro2" })
             j.tri(pt.n, pt.ini, 1)
@@ -893,21 +967,24 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
         let lp = mo.acha("limpador1")
         j.tri(lp.n, lp.ini, 1)
         }
-        let rd = mo.acha("roda1")
-        let fi = FROTA[v.tipo]
-        let casco = lugar(v.x, v.y, v.z, v.yaw, v.pitch, v.roll)
-        for k in 0..4u64 {
-            let esq: f32 = if k % 2 == 0 { 1.0 } else { -1.0 }
-            let frente = k < 2
-            let vira = (if frente { v.volante } else { 0.0f32 }) + (if esq < 0.0 { 3.14159265f32 } else { 0.0f32 })
-            placa.Gl.um4(j.p.carro.um, vezes(casco, lugar(esq * (if frente { fi.ef } else { fi.et }), fi.r, if frente { fi.zf } else { fi.zf - fi.wb }, vira, 0.0f32 - v.roda * esq, 0.0)))
-            j.tri(rd.n, rd.ini, 1)
-        }
+        rodas(mut j, v, mo.acha("roda1"))
     }
     placa.Gl.u4f(j.p.carro.uj, 0.0, 0.0, 0.0, 0.0)
     placa.Gl.u4f(j.p.carro.ux, 0.0, 0.0, 0.0, 0.0)
     if !vidro { capacetes(mut j) }
     miudezas(mut j, pl, x, z, vidro)
+}
+
+priv fn rodas(mut j: Jogo, v: Carrinho, rd: Parte) needs { placa.Gl } {
+    let fi = FROTA[v.tipo]
+    let casco = lugar(v.x, v.y, v.z, v.yaw, v.pitch, v.roll)
+    for k in 0..4u64 {
+        let esq: f32 = if k % 2 == 0 { 1.0 } else { -1.0 }
+        let frente = k < 2
+        let vira = (if frente { v.volante } else { 0.0f32 }) + (if esq < 0.0 { 3.14159265f32 } else { 0.0f32 })
+        placa.Gl.um4(j.p.carro.um, vezes(casco, lugar(esq * (if frente { fi.ef } else { fi.et }), fi.r, if frente { fi.zf } else { fi.zf - fi.wb }, vira, 0.0f32 - v.roda * esq, 0.0)))
+        j.tri(rd.n, rd.ini, 1)
+    }
 }
 
 /// Uma moto: de perto em peças, com garfo e rodas soltas; de longe inteira. Devolve a malha que ficou ligada.

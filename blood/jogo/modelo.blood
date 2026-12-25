@@ -92,13 +92,15 @@ pub struct Carro { pub partes: Vec<Parte>, pub vao: u32, pub vbo: u32, pub ibo: 
     pub espelhos: Vec<Espelho>, pub palhetas: Vec<Palheta>, pub pendura: [f32; 3], pub tem_terco: bool
     /// imagem dos mostradores
     pub t_painel: u32
+    /// quando foi visto de perto pela última vez
+    pub uso: f32
 }
 
 /// Um mostrador: 0 velocidade, 1 giro, 2 gasolina, 3 temperatura, 4 visor digital. `m`: lugar no carro, já com o raio.
 @derive(Copy)
 pub struct Relogio { pub tipo: u32, pub vez: u64, pub m: [f32; 16], pub a0: f32, pub a1: f32, pub max: f32, pub riscos: f32 }
 
-pub fn Carro.vazio() -> Carro { Carro { partes: [], vao: 0, vbo: 0, ibo: 0, pedido: false, olho: [0.0f32; 3], aro: [0.0f32; 6], relogios: [], espelhos: [], palhetas: [], pendura: [0.0f32; 3], tem_terco: false, t_painel: 0 } }
+pub fn Carro.vazio() -> Carro { Carro { partes: [], vao: 0, vbo: 0, ibo: 0, pedido: false, olho: [0.0f32; 3], aro: [0.0f32; 6], relogios: [], espelhos: [], palhetas: [], pendura: [0.0f32; 3], tem_terco: false, t_painel: 0, uso: 0.0 } }
 
 priv fn Carro.le_painel(mut c: Carro, j: Json, vivo: u64) {
     let v = j.em(vivo, "volante")
@@ -145,11 +147,12 @@ pub fn mostrador() -> Malha {
     f
 }
 
-pub fn le_carro(d: [u8]) -> (Carro, Malha) {
-    let n = u32le(d, 0).to_u64()
-    let j = Json.le(d[4..4 + n])
-    let b = d[4 + n..]
-    let l = j.f(j.em(0, "L")) / 32767.0
+/// Um veículo sendo lido, uma peça por vez: o detalhe de um carro inteiro num quadro só daria um tranco.
+pub struct Lendo { pub k: u64, dados: Vec<u8>, ini: u64, j: Json, pecas: Vec<u64>, i: u64, l: f32, pub c: Carro, pub f: Malha }
+
+pub fn Lendo.comeca(k: u64, move dados: Vec<u8>) -> Lendo {
+    let n = u32le(dados, 0).to_u64()
+    let j = Json.le(dados.view_of()[4..4 + n])
     let c = Carro.vazio()
     c.pedido = true
     let vivo = j.em(0, "vivo")
@@ -157,29 +160,44 @@ pub fn le_carro(d: [u8]) -> (Carro, Malha) {
         c.le_painel(j, vivo)
         c.le_vidros(j, vivo)
     }
-    let f = Malha.nova()
-    for q in j.itens(j.em(0, "pecas")) {
-        let nv = j.num(j.em(q, "n")).to_u64()
-        let ni = j.num(j.em(q, "ni")).to_u64()
-        let p = j.num(j.em(q, "p")).to_u64()
-        let no = j.num(j.em(q, "q")).to_u64()
-        let co = j.num(j.em(q, "c")).to_u64()
-        let a = j.num(j.em(q, "a")).to_u64()
-        let ix = j.num(j.em(q, "i")).to_u64()
-        let v0 = f.conta()
-        for i in 0..nv {
-            for k in 0..3u64 { f.v.push((i16le(b, p + i * 8 + k * 2).to_f32() * l).to_bits()) }
-            let e: f32 = 1.0 / 32767.0
-            f.v.push(normal(i16le(b, no + i * 8).to_f32() * e, i16le(b, no + i * 8 + 2).to_f32() * e, i16le(b, no + i * 8 + 4).to_f32() * e) | b[a + i * 4 + 3].to_u32() << 24)
-            f.v.push(u32le(b, co + i * 4))
-            f.v.push(0)
-            f.v.push(u32le(b, a + i * 4))
-        }
-        let ini = f.i.len().to_u32()
-        for i in 0..ni { f.i.push(v0 + (if nv < 65536 { u16le(b, ix + i * 2) } else { u32le(b, ix + i * 4) })) }
-        c.partes.push(Parte { nome: j.str(j.em(q, "nome")), ini, n: ni.to_u32() })
+    let pecas: Vec<u64> = []
+    for q in j.itens(j.em(0, "pecas")) { pecas.push(q) }
+    let l = j.f(j.em(0, "L")) / 32767.0
+    Lendo { k, dados, ini: 4 + n, j, pecas, i: 0, l, c, f: Malha.nova() }
+}
+
+/// Lê a próxima peça; falso quando acabou.
+pub fn Lendo.anda(mut s: Lendo) -> bool {
+    if s.i >= s.pecas.len() { return false }
+    let q = s.pecas[s.i]
+    let b = s.dados.view_of()[s.ini..]
+    let nv = s.j.num(s.j.em(q, "n")).to_u64()
+    let ni = s.j.num(s.j.em(q, "ni")).to_u64()
+    let p = s.j.num(s.j.em(q, "p")).to_u64()
+    let no = s.j.num(s.j.em(q, "q")).to_u64()
+    let co = s.j.num(s.j.em(q, "c")).to_u64()
+    let a = s.j.num(s.j.em(q, "a")).to_u64()
+    let ix = s.j.num(s.j.em(q, "i")).to_u64()
+    let v0 = s.f.conta()
+    let e: f32 = 1.0 / 32767.0
+    for i in 0..nv {
+        for k in 0..3u64 { s.f.v.push((i16le(b, p + i * 8 + k * 2).to_f32() * s.l).to_bits()) }
+        s.f.v.push(normal(i16le(b, no + i * 8).to_f32() * e, i16le(b, no + i * 8 + 2).to_f32() * e, i16le(b, no + i * 8 + 4).to_f32() * e) | b[a + i * 4 + 3].to_u32() << 24)
+        s.f.v.push(u32le(b, co + i * 4))
+        s.f.v.push(0)
+        s.f.v.push(u32le(b, a + i * 4))
     }
-    (c, f)
+    let ini = s.f.i.len().to_u32()
+    for i in 0..ni { s.f.i.push(v0 + (if nv < 65536 { u16le(b, ix + i * 2) } else { u32le(b, ix + i * 4) })) }
+    s.c.partes.push(Parte { nome: s.j.str(s.j.em(q, "nome")), ini, n: ni.to_u32() })
+    s.i += 1
+    true
+}
+
+pub fn le_carro(move d: Vec<u8>) -> (Carro, Malha) {
+    let s = Lendo.comeca(0, move d)
+    while s.anda() {}
+    (s.c, s.f)
 }
 
 /// Peças pequenas (chapéus, arma, drone, giroflex): já vêm no formato da placa.

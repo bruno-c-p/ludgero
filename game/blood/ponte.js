@@ -1,10 +1,9 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
 import { liga as ligaSom } from './som.js?v=61aa9e38d7d0';
-import { Ritmo } from '../js/ritmo.js';
 import { ligaMapa } from './mapa.js?v=badfe649585c';
 import { ligaPainel } from './painel.js?v=96090ff97d50';
-import { ligaComando, guarda } from './comando.js?v=5101de7f24d1';
+import { ligaComando, guarda } from './comando.js?v=222aa89b7857';
 import { ligaSala } from './sala.js?v=d016c765f4d8';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, confere as confereDiario, conta as contaPlaca } from './diario.js?v=651cb1aba4cd';
@@ -126,9 +125,15 @@ const somaDe = async b => crypto.subtle ? [...new Uint8Array(await crypto.subtle
 const pega = async k => { const r = await fetch(`jogo.wasm?v=${VERSAO}${k ? '.' + k : ''}`, k ? { cache: 'reload' } : {}), b = r.ok ? await r.arrayBuffer() : null; if (b && await somaDe(b) === VERSAO) return b; if (k > 14) { diga(0, 'Saiu uma versão nova. Recarrega a página.'); throw new Error('jogo.wasm não é o desta página'); } diga(0, 'Chegando a versão nova'); await new Promise(ok => setTimeout(ok, 1500)); return pega(k + 1); };
 const w = await WebAssembly.instantiate(await pega(0), { env }); e = w.instance.exports; e.__wasm_call_ctors?.(); jogo = e.jogo_novo(); if ((qs.get('sem') || '').split(',').includes('longe')) e.jogo_sem_longe(jogo); if ((qs.get('sem') || '').split(',').includes('perto')) e.jogo_sem_perto(jogo); 
 // ---- painel, capa, teclas e dedo ----
-const TESTE = qs.has('teste'), MEDE = qs.has('medir'), dedo = DEDO; let Q = Math.min(2, Math.max(0, +((queda ? 0 : qs.get('q')) ?? guarda.get('opt', {}).q ?? 1) | 0)); e.jogo_qualidade(jogo, Q);
+const TESTE = qs.has('teste'), MEDE = qs.has('medir'), dedo = DEDO; let Q = Math.min(2, Math.max(0, +((queda ? 0 : qs.get('q')) ?? guarda.get('opt', {}).q ?? 1) | 0));
+// No celular as roupas chegam sempre no tamanho leve: as do Bonito são 95 MB a mais. O que foi escolhido vale depois de abrir.
+const poeQ = () => e.jogo_qualidade(jogo, dedo && !window.READY ? Math.min(Q, 1) : Q); poeQ();
+// Escala de resolução: quantos por cento dos pontos do aparelho, em cada lado, a cena tem. Só muda quando quem joga mexe na opção.
+// ESCALA_CEL e MAXIMO_CEL são sobre 2 pontos por ponto da página; no computador começa onde a imagem já ficava no gráfico médio.
+const ESCALA_CEL = .675, MAXIMO_CEL = 1.5, BASE = () => Math.min(devicePixelRatio, 2), porCento = x => Math.min(100, Math.round(x * BASE() / devicePixelRatio * 100));
+const INICIO = porCento(dedo ? ESCALA_CEL : Math.min(.75, 1.0125 / BASE())), MAXIMO = dedo ? porCento(MAXIMO_CEL) : 100, MINIMO = 30; let nitidez = Math.min(MAXIMO, Math.max(MINIMO, +guarda.get('opt', {}).esc || INICIO));
 painel = ligaPainel({ nomes: i => sala?.nome(i) || 'amigo', avisa: t => sala?.aviso(t) });
-comando = ligaComando({ e, jogo, tela, painel, faz: f => fila.push(f), mapa: () => mapa, som: () => audio, pronto: () => window.READY, qualidade: q => { Q = q; ritmo?.zera(); fila.push(() => e.jogo_qualidade(jogo, q)); } });
+comando = ligaComando({ e, jogo, tela, painel, faz: f => fila.push(f), mapa: () => mapa, som: () => audio, pronto: () => window.READY, qualidade: q => { Q = q; fila.push(poeQ); }, nitidez: { inicio: INICIO, maximo: MAXIMO, muda: v => nitidez = v } });
 if (TESTE || MEDE) comando.poe('play'); else { comando.abre(); e.jogo_estado(jogo, 0); }
 const usaDedo = () => { document.body.classList.add('dedo'); document.documentElement.classList.add('toque'); }; if (celular) usaDedo(); // .toque troca os textos de teclado pelos de dedo
 const tecla = comando.tecla;
@@ -145,15 +150,13 @@ $('mapat').firstChild.onclick = () => comando.vai(); $('mapat').lastChild.onclic
 const letras = new TextEncoder(), recado = s => fila.push(() => { const b = letras.encode(s), p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_recado(jogo, p, b.length); e.blood_free(p, b.length); });
 let chegou; const cidade = new Promise(r => chegou = r), abreSala = () => ligaSala({ guarda, recebe: recado, entra: av => fila.push(() => e.jogo_sala(jogo, 1, av, crypto.getRandomValues(new Uint32Array(1))[0])), sai: () => fila.push(() => e.jogo_sala(jogo, 0, 0, 0)), linha: ms => fila.push(() => e.jogo_linha(jogo, ms)), lugar: () => ({ x: e.jogo_numero(jogo, 3), z: e.jogo_numero(jogo, 4), hora: e.jogo_numero(jogo, 29), chuva: e.jogo_numero(jogo, 30) }), joga: comando.joga, estado: comando.estado, pronta: cidade, toast: painel.toast }).then(s => sala = s, x => console.warn('sem sala', x));
 // ---- quadros ----
-const comSom = !qs.has('mudo') && (!qs.has('teste') || qs.has('som')), ritmo = qs.has('escala') ? null : new Ritmo({ fora: 1, tarde: .0171, firme: .017, pesado: .0174, calma: 3, aprova: 3, folga: 24 }), mede = qs.has('fps') || qs.has('teste'); let medida = null, escala = +(qs.get('escala') || (dedo ? .75 : 1)), antes = performance.now(), soma = 0, conta = 0, custo = 0, morreu = 0;
-ritmo?.zera(escala); // a resolução procura sozinha onde fica em 60 quadros; no celular começa em três quartos
-// No computador vale a regra do jogo normal, por qualidade: a tela vai até FINO pontos por ponto da página e a cena sai com TETO disso, vezes o que o ritmo mandar.
-// ?escala=0.5 trava a cena em metade da tela inteira, para medir. No celular é a própria tela que encolhe.
-const FINO = [1, 1.35, 1.75], TETO = [.6, .75, .85]; let cena = 0, placa_ = '';
+const comSom = !qs.has('mudo') && (!qs.has('teste') || qs.has('som')), mede = qs.has('fps') || qs.has('teste'); let medida = null, travada = +qs.get('escala') || 0, antes = performance.now(), soma = 0, conta = 0, custo = 0, morreu = 0;
+// ?escala=0.5 trava a cena em metade de BASE, para medir. No celular é a própria tela que encolhe; no computador ela fica com pelo menos FINO pontos por ponto da página.
+const FINO = 1.35, escala = () => travada || nitidez / 100 * devicePixelRatio / BASE(); let cena = 0, placa_ = '';
 function lado() {
-  const fino = Math.min(devicePixelRatio, dedo || !ritmo ? 2 : FINO[Q]), r = dedo ? fino * escala : fino, W = Math.max(1, Math.round(TELA.w * r)), H = Math.max(1, Math.round(TELA.h * r));
+  const quer = BASE() * escala(), r = dedo ? quer : qs.has('escala') ? BASE() : Math.min(devicePixelRatio, Math.max(FINO, quer)), W = Math.max(1, Math.round(TELA.w * r)), H = Math.max(1, Math.round(TELA.h * r));
   if (tela.width !== W || tela.height !== H) { tela.width = W; tela.height = H; placa_ = ''; }
-  const c = dedo ? 1 : ritmo ? escala * TETO[Q] : escala; if (c !== cena) e.jogo_escala(jogo, cena = c);
+  const c = Math.min(1, quer / r); if (c !== cena) e.jogo_escala(jogo, cena = c);
   // o mapinha é desenhado na placa, no lugar que a folha de estilo dá para ele
   const on = $('hud').className === 'on' && comando.estado() === 'play', b = `${on}${tela.width}`; if (b !== placa_) { placa_ = b; const m = on ? TELA.caixa($('mm')) : null, k = W / TELA.w; if (m) e.jogo_mapinha(jogo, m.left * k, (TELA.h - m.bottom) * k, m.width * k, m.height * k); else e.jogo_mapinha(jogo, 0, 0, 0, 0); }
   return [W, H];
@@ -177,15 +180,14 @@ function aquece(W, H) {
 }
 function quadro(dt) {
   const [W, H] = lado(); if (!window.READY || ++quadros < 5) marca();
-  const t = performance.now(); try { esvazia(); e.jogo_passo(jogo, dt, W, H); if (placar) fase = e.jogo_numero(jogo, 9); if (som) try { som.toca(dt); } catch (x) { console.warn('som desligado', x); som = null; } } catch (x) { morreu = 1; falha_('O jogo parou por um defeito. Recarrega a página.'); const p = e.__blood_last_trap_ptr?.() >>> 0; if (p) { const v = new DataView(e.memory.buffer), q = v.getUint32(p + 8, true), n = v.getInt32(p + 12, true); console.error('parou em', n > 0 && n < 500 ? str(q, n) : q, 'tipo', v.getInt32(p, true), 'expr', v.getInt32(p + 4, true)); } throw x; } custo += performance.now() - t; if (!window.READY && e.jogo_numero(jogo, 0) === 1 && (!DEDO || aquece(W, H))) { window.READY = true; chegou(); if (queda) painel.toast('O jogo fechou da última vez. Abri no gráfico leve.', 6); setTimeout(() => placar?.para(), 20000); if (TESTE || MEDE) { $('loading').style.display = 'none'; document.documentElement.classList.add('cidade'); painel.mostra(); } else comando.chegou(); }
+  const t = performance.now(); try { esvazia(); e.jogo_passo(jogo, dt, W, H); if (placar) fase = e.jogo_numero(jogo, 9); if (som) try { som.toca(dt); } catch (x) { console.warn('som desligado', x); som = null; } } catch (x) { morreu = 1; falha_('O jogo parou por um defeito. Recarrega a página.'); const p = e.__blood_last_trap_ptr?.() >>> 0; if (p) { const v = new DataView(e.memory.buffer), q = v.getUint32(p + 8, true), n = v.getInt32(p + 12, true); console.error('parou em', n > 0 && n < 500 ? str(q, n) : q, 'tipo', v.getInt32(p, true), 'expr', v.getInt32(p + 4, true)); } throw x; } custo += performance.now() - t; if (!window.READY && e.jogo_numero(jogo, 0) === 1 && (!DEDO || aquece(W, H))) { window.READY = true; poeQ(); chegou(); if (queda) painel.toast('O jogo fechou da última vez. Abri no gráfico leve.', 6); setTimeout(() => placar?.para(), 20000); if (TESTE || MEDE) { $('loading').style.display = 'none'; document.documentElement.classList.add('cidade'); painel.mostra(); } else comando.chegou(); }
 }
-let la = [0, 0]; const andou = () => { const x = e.jogo_numero(jogo, 3), z = e.jogo_numero(jogo, 4); if (Math.hypot(x - la[0], z - la[1]) < 90) return; la = [x, z]; ritmo.mudou(); };
 function gira(t) {
-  requestAnimationFrame(gira); if (window.PARADO || morreu || cheia()) return; const dt = (t - antes) / 1000; antes = t; const c0 = custo; comando.passo(Math.min(.05, dt)); quadro(Math.max(0, dt)); const js = custo - c0; if (window.READY && ritmo) andou(); if (window.READY && dt < 1 && ritmo?.quadro(dt, js / 1000, dedo ? .6 : [.75, .8, 1][Q])) escala = ritmo.escala; medida?.(dt * 1000, js); cercas.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); soma += dt; conta++;
+  requestAnimationFrame(gira); if (window.PARADO || morreu || cheia()) return; const dt = (t - antes) / 1000; antes = t; const c0 = custo; comando.passo(Math.min(.05, dt)); quadro(Math.max(0, dt)); const js = custo - c0; medida?.(dt * 1000, js); cercas.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); soma += dt; conta++;
   if (soma > .5) { if (mede) diga(4, `${Math.round(conta / soma)} fps · ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, 1)} desenhos · ${(e.jogo_numero(jogo, 2) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = 0; }
 }
-if (qs.has('partes')) import('./partes.js').then(m => m.mede({ e, jogo, tela, gl, versao: VERSAO, ouve: f => medida = f, faz: f => fila.push(f), escala: v => escala = v, base: escala })); // o que pesa na placa, com ?escala fixa
-if (qs.has('medir')) import('./medir.js?v=45f0683aa6fe').then(m => m.mede({ e, jogo, tela, gl, versao: VERSAO, celular, compressor: !!compressor, cena: () => cena, ouve: f => medida = f, faz: f => fila.push(f), escala: v => escala = v }));
+if (qs.has('partes')) import('./partes.js').then(m => m.mede({ e, jogo, tela, gl, versao: VERSAO, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v, base: escala() })); // o que pesa na placa, com ?escala fixa
+if (qs.has('medir')) import('./medir.js?v=45f0683aa6fe').then(m => m.mede({ e, jogo, tela, gl, versao: VERSAO, celular, compressor: !!compressor, cena: () => cena, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v }));
 if (qs.has('teste')) window.PARADO = 1, window.T = { e, gl, quadro, get jogo() { return jogo; }, get marcas() { return marcas_; }, n: k => e.jogo_numero(jogo, k) };
 // o som e a sala abrem junto com a capa, como no jogo: dá para mexer no volume e combinar com os amigos enquanto a cidade baixa
 if (comSom) import('../js/audio.js').then(a => { audio = a; return ligaSom(a, e, jogo, comando.estado); }).then(s => som = s, x => console.warn('sem som', x));

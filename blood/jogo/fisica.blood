@@ -38,6 +38,8 @@ pub struct Carrinho {
     /// a curva que o jogador pede (-1 a 1) e a que o trânsito pede (ângulo de roda), o descanso parada (menos de -1: ainda não medido) e o tempo do guidão bambo
     /// estrago, de 0 (inteiro) a 1 (o motor morreu); segundos até explodir; caiu na água; segundos sem acelerar depois da pancada
     pub dano: f32 = 0.0, pub fogo: f32 = 0.0, pub fundo: bool = false, pub tonto: f32 = 0.0
+    /// portas da frente, esquerda e direita: quanto estão abertas, e por quantos segundos alguém ainda segura
+    pub porta: [f32; 2] = [0.0f32, 0.0], pub segura: [f32; 2] = [0.0f32, 0.0]
     pub guia: f32 = 0.0, pub pede: f32 = 0.0, pub encosto: f32 = -9.0, pub bambo: f32 = 0.0
 }
 

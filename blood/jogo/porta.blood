@@ -1,0 +1,629 @@
+/// Entrar e sair de veículo: a porta que abre, quem é tirado do banco e o corpo do jogador do chão até o volante e de volta.
+/// O recorte de cada porta vem de pipeline/blood/portas.mjs; a malha do carro continua uma só, e quem gira a porta é VS_CARRO.
+namespace jogo
+
+// ---------- recorte ----------
+
+/// O arquivo de recorte de um carro; vazio quando o veículo não tem porta.
+pub struct Recorte { j: Json, d: Vec<u8>, ini: u64 }
+
+pub fn Recorte.vazio() -> Recorte { Recorte { j: Json.le([]), d: [], ini: 0 } }
+
+/// A página entrega carro e recorte num pacote só: "DUAS", tamanho do carro, carro e recorte. Sem recorte vem só o carro.
+pub fn parte_pacote(d: [u8]) -> (Vec<u8>, Recorte) {
+    if d.len() < 8 || u32le(d, 0) != 0x53415544 { return (aberto(d), Recorte.vazio()) }
+    let n = u32le(d, 4).to_u64()
+    let q = d[8 + n..]
+    let m = u32le(q, 0).to_u64()
+    let r: Vec<u8> = []
+    r.push_bytes(q)
+    (aberto(d[8..8 + n]), Recorte { j: Json.le(r.view_of()[4..4 + m]), d: move r, ini: 4 + m })
+}
+
+/// Dobradiça (x, z) e vão da porta (z de trás, z da frente, y de baixo, y de cima).
+pub fn Recorte.medidas(r: Recorte) -> ([f32; 2], [f32; 4]) {
+    if r.ini == 0 { return ([0.0f32; 2], [0.0f32; 4]) }
+    let e = r.j.em(0, "eixo")
+    let v = r.j.em(0, "vao")
+    ([r.j.f(r.j.item(e, 0)), r.j.f(r.j.item(e, 1))], [r.j.f(r.j.item(v, 0)), r.j.f(r.j.item(v, 1)), r.j.f(r.j.item(v, 2)), r.j.f(r.j.item(v, 3))])
+}
+
+/// Onde estão os números de uma peça: começo, trechos de porta, trechos que saem, pontos e índices que entram.
+pub fn Recorte.peca(r: Recorte, nome: str) -> [u64; 5] {
+    let t = [0u64; 5]
+    if r.ini == 0 { return t }
+    let q = r.j.em(r.j.em(0, "pecas"), nome)
+    if q == NAO { return t }
+    for k in 0..5u64 { t[k] = r.j.num(r.j.item(q, k)).to_u64() }
+    t
+}
+
+pub fn Recorte.num(r: Recorte, i: u64) -> u32 { u32le(r.d.view_of(), r.ini + i * 4) }
+
+// ---------- a porta ----------
+
+/// Quanto a porta aberta gira, em radianos.
+const ABERTA: f32 = 1.2
+
+/// Abre e segura aberta por `t` segundos; depois ela fecha sozinha.
+pub fn Carrinho.abre_porta(mut c: Carrinho, lado: f32, quanto: f32, t: f32) {
+    let k: u64 = if lado > 0.0 { 0 } else { 1 }
+    c.porta[k] = std.f32.max(c.porta[k], quanto)
+    c.segura[k] = std.f32.max(c.segura[k], t)
+}
+
+/// Portas que ninguém segura vão fechando, e batem no fim.
+pub fn Jogo.fecha_portas(mut j: Jogo, dt: f32) {
+    for i in 0..j.carros.len() {
+        for k in 0..2u64 {
+            let a = j.carros[i].porta[k]
+            if a <= 0.0 { continue }
+            if j.carros[i].segura[k] > 0.0 {
+                j.carros[i].segura[k] -= dt
+                continue
+            }
+            a = std.f32.max(0.0, a - dt / 0.3)
+            j.carros[i].porta[k] = a
+            if a == 0.0 { j.eco(PORTA, j.carros[i].x, j.carros[i].y + 1.0, j.carros[i].z, 0.0) }
+        }
+    }
+}
+
+/// O que VS_CARRO precisa para girar as portas: dobradiça e os dois ângulos.
+pub fn Jogo.giro_das_portas(j: Jogo, v: Carrinho) -> [f32; 4] {
+    let e = j.frota[v.tipo].eixo
+    [e[0], e[1], suave(0.0, 1.0, v.porta[0]) * ABERTA, suave(0.0, 1.0, v.porta[1]) * ABERTA]
+}
+
+/// O vão da porta, ou um palpite pelo banco quando o recorte não chegou.
+priv fn Jogo.vao_de(j: Jogo, tipo: u64) -> [f32; 4] {
+    let v = j.frota[tipo].vao_
+    if v[1] > v[0] { return v }
+    let b = FROTA[tipo].banco
+    [b[2] - 0.3, b[2] + 0.8, 0.35, FROTA[tipo].h - 0.08]
+}
+
+/// A maçaneta (ou o puxador de dentro) com a porta no ponto em que está: x, y e z do carro.
+priv fn Jogo.macaneta(j: Jogo, v: Carrinho, lado: f32, dentro: bool) -> [f32; 3] {
+    let w = j.vao_de(v.tipo)
+    let hx = FROTA[v.tipo].hx
+    let e = j.frota[v.tipo].eixo
+    let (ex, ez) = if e[0] > 0.0 { (e[0], e[1]) } else { (hx - 0.05, w[1]) }
+    let a = suave(0.0, 1.0, v.porta[if lado > 0.0 { 0u64 } else { 1u64 }]) * ABERTA
+    let (s, c) = std.f32.sin_cos(a)
+    let dx = (if dentro { hx - 0.16 } else { hx + 0.02 }) - ex
+    let dz = w[0] + (if dentro { 0.32f32 } else { 0.13f32 }) - ez
+    [lado * (ex + dx * c - dz * s), w[2] + (if dentro { 0.42f32 } else { 0.52f32 }), ez + dx * s + dz * c]
+}
+
+// ---------- poses ----------
+
+/// Um corpo em volta do carro: onde está o quadril (x, z), para onde olha em relação ao carro, e os alvos em volta dele mesmo.
+@derive(Copy)
+pub struct Pose_ { pub x: f32, pub z: f32, pub d: f32, pub t: Montado }
+
+/// Do carro para o corpo em `x`, `z`, virado `d`.
+priv fn para_o_corpo(p: [f32; 3], x: f32, z: f32, d: f32) -> [f32; 3] {
+    let (s, c) = std.f32.sin_cos(d)
+    let (dx, dz) = (p[0] - x, p[2] - z)
+    [dx * c - dz * s, p[1], dx * s + dz * c]
+}
+
+/// Em pé, com as mãos soltas do lado do corpo.
+priv fn em_pe(hq: f32) -> Montado {
+    Montado { q: [0.0, hq - 0.02, 0.0], pitch: 0.0, curva: 0.06, vira: 0.0, lado: 0.0, cabeca: 0.0, olha: 0.0, nivel: 0.0, p: [[0.11f32, 0.03, 0.02], [-0.11f32, 0.03, 0.02]], f: [0.05f32, 0.05], m: [[0.27f32, hq - 0.10, 0.06], [-0.27f32, hq - 0.10, 0.06]], solta: true }
+}
+
+/// Entre o chão e o banco: `s` vai de 0, em pé no vão da porta, a 1, na pose de quem está sentado. `lado` é a porta e `volante`, se pega nele.
+/// Ele chega de frente para o carro, põe o pé de dentro no assoalho, abaixa a cabeça, senta virando para a frente e recolhe o outro pé.
+priv fn Jogo.no_vao(j: Jogo, v: Carrinho, s: f32, lado: f32, b: [f32; 9], volante: bool, hq: f32) -> Pose_ {
+    let fi = FROTA[v.tipo]
+    let k = Piloto { tem: true }
+    let fim = k.senta(v, 0.0)
+    if !volante {
+        // no banco do lado: os mesmos alvos, levados para lá, e as mãos no colo
+        for i in 0..2u64 {
+            let e: f32 = if i == 0 { 1.0 } else { -1.0 }
+            fim.p[i] = [b[0] + e * b[5], fim.p[i][1], fim.p[i][2]]
+            fim.m[i] = [b[0] + e * 0.12, b[1] + 0.16, b[2] + 0.30]
+        }
+        fim.q = [b[0], b[1], b[2]]
+        fim.aro = false
+        fim.solta = true
+    }
+    let w = j.vao_de(v.tipo)
+    let ze = limita(b[2] + 0.14, w[0] + 0.30, std.f32.max(w[0] + 0.31, w[1] - 0.45))
+    let xe = lado * (fi.hx + 0.30)
+    // o quadril primeiro baixa e recua para o banco, depois entra
+    let u = suave(0.12, 0.88, s)
+    let desce = suave(0.05, 0.72, s)
+    let x = mistura(xe, fim.q[0], u)
+    let z = mistura(ze, fim.q[2], suave(0.2, 0.95, s))
+    // de frente para o carro, de lado no meio do caminho, para a frente no fim
+    let d = 0.0f32 - lado * 1.5708 * (1.0f32 - suave(0.0, 0.62, s))
+    let t = em_pe(hq)
+    let baixa = std.f32.sin(3.14159265 * limita(s * 1.1, 0.0, 1.0))
+    t.q[1] = mistura(hq - 0.02, fim.q[1] + 0.03 * baixa, desce)
+    t.pitch = mistura(0.0, fim.pitch, suave(0.45, 1.0, s)) + baixa * 0.22
+    t.curva = mistura(0.06, fim.curva, u) + baixa * 0.42
+    // passando pela coluna, o corpo se inclina para dentro
+    t.lado = lado * baixa * 0.30 * suave(0.1, 0.5, s)
+    t.cabeca = mistura(0.0, fim.cabeca, u) - baixa * 0.18
+    t.aro = fim.aro && s > 0.86
+    t.solta = !fim.aro || s < 0.8
+    for i in 0..2u64 {
+        let e: f32 = if i == 0 { 1.0 } else { -1.0 }
+        let dentro = e * lado < 0.0
+        let n = if dentro { suave(0.06, 0.52, s) } else { suave(0.46, 0.98, s) }
+        // o pé que fica no chão não anda junto com o corpo que vira
+        let chao: [f32; 3] = if dentro { [xe - lado * 0.02, 0.03, ze + 0.12] } else { [xe + lado * 0.03, 0.03, ze - 0.12] }
+        let p: [f32; 3] = [mistura(chao[0], fim.p[i][0], n), mistura(chao[1], fim.p[i][1], suave(0.25, 1.0, n)) + std.f32.sin(3.14159265 * n) * (w[2] * 0.55 + 0.05), mistura(chao[2], fim.p[i][2], n)]
+        t.p[i] = para_o_corpo(p, x, z, d)
+        t.f[i] = mistura(0.05, fim.f[i], n)
+        let m = if dentro { suave(0.28, 0.8, s) } else { suave(0.62, 1.0, s) }
+        let alvo = para_o_corpo(fim.m[i], x, z, d)
+        for a in 0..3u64 { t.m[i][a] = mistura([e * 0.27, t.q[1] - 0.08, 0.10f32][a], alvo[a], m) }
+        t.nos[i] = fim.nos[i]
+        t.dedao[i] = fim.dedao[i]
+        t.abre[i] = 0.12 * baixa
+    }
+    Pose_ { x, z, d, t }
+}
+
+// ---------- embarque ----------
+
+@derive(Copy, Eq)
+pub enum Passo_ { Anda, Maca, Abre, Puxa, Chega, Senta, Empurra, Desce, Larga }
+
+/// Quem está indo para dentro ou para fora de um veículo. O caminho é em metros do veículo: se ele ainda rola um pouco, o caminho vai junto.
+@derive(Copy)
+pub struct Embarque {
+    pub tem: bool = false, pub i: u64 = 0, pub passo: Passo_ = .Anda, p: [[f32; 2]; 6] = [[0.0f32; 2]; 6], n: u64 = 0, k: u64 = 0
+    t: f32 = 0.0, total: f32 = 0.0, pub s: f32 = 0.0, lado: f32 = 1.0, corre: bool = false, pub tomei: bool = false
+    /// quem estava dentro e ainda não saiu do veículo: motorista e parceiro
+    saiu: [u32; 2] = [0u32; 2]
+}
+
+/// Quanto dura cada passo, em segundos.
+const T_MACA: f32 = 0.20
+const T_ABRE: f32 = 0.36
+const T_AGARRA: f32 = 0.24
+const T_PUXA: f32 = 0.62
+const T_SENTA: f32 = 0.74
+const T_DESCE: f32 = 0.72
+
+/// Ponto do chão a `l` metros para a esquerda e `f` para a frente do veículo.
+pub fn ao_lado(v: Carrinho, l: f32, f: f32) -> [f32; 2] {
+    let (s, co) = std.f32.sin_cos(v.yaw)
+    [v.x + co * l + s * f, v.z - s * l + co * f]
+}
+
+/// Onde fica quem abre a porta: atrás dela, fora do giro.
+priv fn Jogo.junto_da_porta(j: Jogo, tipo: u64, lado: f32) -> [f32; 2] { [lado * (FROTA[tipo].hx + 0.44), j.vao_de(tipo)[0] - 0.16] }
+
+/// Este ponto em volta do veículo está livre?
+priv fn Jogo.passa_la(mut j: Jogo, c: u64, l: f32, f: f32) -> bool { j.ao_pe(c, l, f).2 }
+
+/// Traça o caminho até a porta (ou até o lado esquerdo da moto) sem passar por dentro do veículo: quem está do outro lado dá a volta pela frente
+/// ou por trás, pelo mais curto que estiver livre. Falso se não há por onde.
+priv fn Jogo.traca(mut j: Jogo, mut e: Embarque, c: u64) -> bool {
+    let v = j.carros[c]
+    let fi = FROTA[v.tipo]
+    let (s, co) = std.f32.sin_cos(v.yaw)
+    let l = (j.eu.x - v.x) * co - (j.eu.z - v.z) * s
+    let f = (j.eu.x - v.x) * s + (j.eu.z - v.z) * co
+    let fim: [f32; 2] = if fi.moto { [if v.dono == .Ninguem { 0.6f32 } else { 0.72 }, -0.12] } else { j.junto_da_porta(v.tipo, e.lado) }
+    let hx = if fi.moto { 0.30f32 } else { fi.hx }
+    let folga: f32 = 0.46
+    e.p[0] = [l, f]
+    e.n = 1
+    if l * e.lado < hx + 0.12 {
+        // do outro lado, na frente ou atrás
+        let (melhor, qual) = (1.0e9f32, 0.0f32)
+        for q in [1.0f32, -1.0] {
+            let y = q * (fi.hz + folga)
+            if !fi.moto && (!j.passa_la(c, e.lado * (hx + folga), y) || (f * q < fi.hz && !j.passa_la(c, 0.0f32 - e.lado * (hx + folga), y))) { continue }
+            let d = modulo(f - y) + modulo(fim[1] - y)
+            if d < melhor {
+                melhor = d
+                qual = q
+            }
+        }
+        if qual == 0.0 { return false }
+        let y = qual * (fi.hz + folga)
+        if f * qual < fi.hz {
+            // desencosta do veículo antes de andar ao longo dele
+            let x = if l * e.lado < 0.0 { std.f32.min(l * e.lado, 0.0f32 - hx - folga) * e.lado } else { l }
+            e.p[e.n] = [x, y]
+            e.n += 1
+        }
+        e.p[e.n] = [e.lado * (hx + folga), y]
+        e.n += 1
+    } else if !fi.moto && l * e.lado < hx + 0.34 && modulo(f - fim[1]) > 0.5 {
+        e.p[e.n] = [e.lado * (hx + folga), f]
+        e.n += 1
+    }
+    e.p[e.n] = fim
+    e.n += 1
+    let d: f32 = 0.0
+    for k in 1..e.n { d += hip(e.p[k][0] - e.p[k - 1][0], e.p[k][1] - e.p[k - 1][1]) }
+    e.corre = d > 3.2
+    e.k = 1
+    true
+}
+
+/// Começa a ir até o veículo. Quem está no volante fica preso no banco até ser puxado; o carro para e já não é de mais ninguém.
+pub fn Jogo.vai_ate(mut j: Jogo, c: u64) {
+    let v = j.carros[c]
+    let moto = FROTA[v.tipo].moto
+    let cheio = v.dono == .Transito || v.dono == .Morador || (v.dono == .Policia && (j.mots[c].dentro > 0 || v.longe > 0))
+    let e = Embarque { tem: true, i: c }
+    if !moto {
+        e.lado = j.porta_livre(c)
+        if e.lado == 0.0 {
+            if cheio {
+                j.avisa("As portas estão presas.")
+                return
+            }
+            e.lado = 1.0
+        }
+    }
+    if !j.traca(mut e, c) {
+        // sem volta possível: serve a porta deste lado
+        e.lado = 0.0f32 - e.lado
+        if !j.ao_pe(c, (FROTA[v.tipo].hx + 0.65) * e.lado, 0.0).2 || !j.traca(mut e, c) {
+            j.avisa("Não dá para chegar na porta.")
+            return
+        }
+    }
+    if cheio { e.saiu = j.expulsa(c, e.lado, true) } else { j.carros[c].dono = .Ninguem }
+    // na sala o veículo já passa a ser meu: quem simulava tira o motorista do lado dele, e ninguém rouba duas vezes a mesma pessoa
+    e.tomei = cheio && j.sala.on
+    if e.tomei { j.assume(c, j.mots[c].vaga) }
+    if v.pm && j.mots[c].vaga == 0 && c != j.meu { j.crime(40.0, 0, false) } else if v.dono == .Transito || v.dono == .Morador { j.crime(16.0, 0, false) }
+    j.carros[c].sirene = false
+    j.carros[c].pe = 0.0
+    j.carros[c].mao = true
+    j.pol.arma = false
+    j.embarque = e
+}
+
+/// Outro jogador tirou a mesma pessoa do mesmo carro e ficou com ele: a que saiu aqui some, porque a dele é que vale.
+pub fn Jogo.desiste_do_roubo(mut j: Jogo) {
+    let e = j.embarque
+    for k in 0..j.povo.l.len() { if j.povo.l[k].id == e.saiu[0] || j.povo.l[k].id == e.saiu[1] { j.povo.l[k].some = true } }
+    j.embarque.tem = false
+    j.avisa("Pegaram esse antes de ti.")
+}
+
+/// O número, na lista, de quem ainda está preso no banco; NAO se já saiu.
+priv fn Jogo.refem(j: Jogo, k: u64) -> u64 {
+    let id = j.embarque.saiu[k]
+    if id == 0 { return NAO }
+    for i in 0..j.povo.l.len() { if j.povo.l[i].id == id { return if j.povo.l[i].preso { i } else { NAO } } }
+    NAO
+}
+
+/// Deixa de segurar quem estava preso: o motorista vai ao chão para o lado de fora e o parceiro fica de pé.
+pub fn Jogo.solta_refem(mut j: Jogo, i: u64, l: f32, f: f32, vy: f32) {
+    let yaw = j.carros[j.embarque.i].yaw
+    let (s, co) = std.f32.sin_cos(yaw)
+    j.povo.l[i].preso = false
+    j.povo.l[i].nova = false
+    j.povo.l[i].caiu = false
+    j.povo.l[i].cai(co * l + s * f, co * f - s * l, vy, 2.2)
+}
+
+/// Põe quem está preso no lugar dele: no banco ou a caminho da rua. O corpo sai de `pose`, em quadro.blood.
+priv fn Jogo.leva_refem(mut j: Jogo, k: u64, s: f32) {
+    let i = j.refem(k)
+    if i == NAO { return }
+    j.povo.l[i].sai = s
+    let v = j.carros[j.embarque.i]
+    let p = j.povo.l[i]
+    if FROTA[v.tipo].moto {
+        p.x = v.x
+        p.z = v.z
+        p.yaw = v.yaw
+    } else {
+        let q = j.pose_do_refem(p)
+        let o = ao_lado(v, q.x, q.z)
+        p.x = o[0]
+        p.z = o[1]
+        p.yaw = volta(v.yaw + q.d)
+    }
+    p.y = if s > 0.35 { v.y } else { chega(p.y, j.pisa_em(p.x, p.z), 10.0, 0.016) }
+    j.povo.l[i] = p
+}
+
+priv fn Jogo.pose_do_refem(j: Jogo, p: Alguem) -> Pose_ {
+    let v = j.carros[j.embarque.i]
+    let par = p.id == j.embarque.saiu[1]
+    let lado = if par { 0.0f32 - j.embarque.lado } else { j.embarque.lado }
+    let fi = FROTA[v.tipo]
+    j.no_vao(v, p.sai, lado, if par && fi.cabem > 1 { fi.caronas[0] } else { fi.banco }, !par && p.sai > 0.97, j.gente.av[p.corpo.av].hq * p.s)
+}
+
+/// Escreve os ossos de quem está preso no banco ou na moto.
+pub fn Jogo.posa_refem(mut j: Jogo, i: u64) {
+    let p = j.povo.l[i]
+    let v = j.carros[j.embarque.i]
+    if FROTA[v.tipo].moto {
+        let k = Piloto { tem: true, chao: 1.0 }
+        let t = k.monta(v, 0.0)
+        j.gente.posa_montado(p.corpo.av, p.s, t, casco_moto(v, true), p.lin)
+        return
+    }
+    let q = j.pose_do_refem(p)
+    // puxado pela roupa: o tronco vai na frente e os braços ficam para trás
+    let u = std.f32.sin(3.14159265 * limita(p.sai, 0.0, 1.0))
+    if p.id == j.embarque.saiu[0] {
+        q.t.lado -= j.embarque.lado * u * 0.55
+        q.t.cabeca += u * 0.25
+        for a in 0..2u64 { q.t.m[a][1] += u * 0.35 }
+    }
+    j.gente.posa_montado(p.corpo.av, p.s, q.t, lugar(0.0, v.y - p.y, 0.0, 0.0, 0.0, 0.0), p.lin)
+}
+
+/// Escreve os ossos do jogador enquanto ele abre, puxa, senta ou sai. Falso: ele está só andando.
+pub fn Jogo.posa_embarque(mut j: Jogo) -> bool {
+    let e = j.embarque
+    if !e.tem || e.passo == .Anda || e.passo == .Chega || e.passo == .Larga { return false }
+    let v = j.carros[e.i]
+    let hq = j.gente.av[j.av].hq
+    if e.passo == .Senta || e.passo == .Desce {
+        let q = j.no_vao(v, e.s, e.lado, FROTA[v.tipo].banco, true, hq)
+        j.gente.posa_montado(j.av, 1.0, q.t, lugar(0.0, v.y - j.eu.y + v.bh, 0.0, 0.0, 0.0, 0.0), 0)
+        return true
+    }
+    let t = em_pe(hq)
+    let (s, co) = std.f32.sin_cos(v.yaw)
+    let dx = j.eu.x - v.x
+    let dz = j.eu.z - v.z
+    let (x, z, d) = (dx * co - dz * s, dx * s + dz * co, volta(j.eu.yaw - v.yaw))
+    // a mão da frente do carro é a que pega a maçaneta
+    let mao: u64 = if e.lado > 0.0 { 0 } else { 1 }
+    if e.passo == .Maca || e.passo == .Abre {
+        let u = if e.passo == .Maca { suave(0.0, 1.0, e.t / T_MACA) } else { 1.0f32 - suave(0.55, 1.0, e.t / T_ABRE) }
+        let a = para_o_corpo(j.macaneta(v, e.lado, false), x, z, d)
+        for n in 0..3u64 { t.m[mao][n] = mistura(t.m[mao][n], a[n], u) }
+        t.curva += 0.10 * u
+        t.pitch += 0.05 * u
+        t.olha = (if e.lado > 0.0 { 0.35f32 } else { -0.35f32 }) * u
+        if e.passo == .Abre {
+            // puxa com o peso do corpo
+            let p = std.f32.sin(3.14159265 * limita(e.t / T_ABRE, 0.0, 1.0))
+            t.q[2] -= 0.05 * p
+            t.vira = (if mao == 0 { 0.35f32 } else { -0.35f32 }) * p
+        }
+    } else {
+        // agarra pelos ombros e puxa
+        let i = j.refem(0)
+        let u = suave(0.0, T_AGARRA, e.t) * (if i == NAO { 1.0f32 - suave(0.0, 0.2, e.t - T_AGARRA - (if e.passo == .Puxa { T_PUXA } else { 0.0f32 })) } else { 1.0f32 })
+        let alvo: [f32; 3] = if FROTA[v.tipo].moto { [0.16f32, FROTA[v.tipo].senta[0] + 0.42, FROTA[v.tipo].senta[1] + 0.05] } else if i != NAO {
+            let q = j.pose_do_refem(j.povo.l[i])
+            [q.x + e.lado * 0.16, q.t.q[1] + 0.40, q.z]
+        } else { [e.lado * (FROTA[v.tipo].hx + 0.5), 1.0, j.vao_de(v.tipo)[0] + 0.3] }
+        for m in 0..2u64 {
+            let o: f32 = if m == 0 { 0.12 } else { -0.12 }
+            let a = para_o_corpo(alvo, x, z, d)
+            a[0] += o
+            for n in 0..3u64 { t.m[m][n] = mistura(t.m[m][n], a[n], u) }
+        }
+        let forca = suave(T_AGARRA, T_AGARRA + 0.2, e.t) * u
+        t.pitch += 0.30 * u - 0.42 * forca
+        t.curva += 0.25 * u
+        t.q[1] -= 0.06 * u
+        t.q[2] -= 0.08 * forca
+        // um pé atrás, para fazer força
+        t.p[1 - mao][2] -= 0.26 * u
+        t.p[mao][2] += 0.10 * u
+        t.solta = u < 0.7
+    }
+    j.gente.posa_montado(j.av, 1.0, t, lugar(0.0, 0.0, 0.0, 0.0, 0.0, 0.0), 0)
+    true
+}
+
+/// Anda até o ponto `a` do veículo, no passo de gente, virando para onde vai. Verdadeiro quando chega.
+priv fn Jogo.caminha(mut j: Jogo, a: [f32; 2], vel: f32, para_: bool, dt: f32) -> bool {
+    let (dx, dz) = (a[0] - j.eu.x, a[1] - j.eu.z)
+    let d = hip(dx, dz)
+    let v = if para_ { std.f32.min(vel, 1.3f32 + d * 6.0) } else { vel }
+    if d <= std.f32.max(0.03, v * dt) {
+        j.eu.x = a[0]
+        j.eu.z = a[1]
+        return true
+    }
+    j.eu.vx = dx / d * v
+    j.eu.vz = dz / d * v
+    j.eu.x += j.eu.vx * dt
+    j.eu.z += j.eu.vz * dt
+    let rumo = std.f32.atan2(dx, dz)
+    if d > 0.12 { j.eu.yaw = volta(j.eu.yaw + volta(rumo - j.eu.yaw) * (1.0f32 - std.f32.exp(-12.0f32 * dt))) }
+    false
+}
+
+priv fn Jogo.vira_para(mut j: Jogo, yaw: f32, k: f32, dt: f32) {
+    j.eu.vx = 0.0
+    j.eu.vz = 0.0
+    j.eu.yaw = volta(j.eu.yaw + volta(yaw - j.eu.yaw) * (1.0f32 - std.f32.exp(0.0f32 - k * dt)))
+}
+
+/// Um quadro de quem está entrando ou saindo.
+pub fn Jogo.embarcando(mut j: Jogo, dt: f32) {
+    let e = j.embarque
+    let v = j.carros[e.i]
+    let moto = FROTA[v.tipo].moto
+    let saindo = e.passo == .Desce || e.passo == .Larga
+    if e.tomei && v.longe > 0 {
+        // outro jogador sentou antes
+        j.embarque.tem = false
+        j.avisa("Pegaram esse antes de ti.")
+        return
+    }
+    e.total += dt
+    if (v.dono != .Ninguem && !saindo) || v.morreu() || j.caido > 0.0 || j.pol.fim > 0.0 || v.rapidez() > 5.0 || e.total > 12.0 {
+        // quem ficou preso é solto por `movimenta`
+        j.embarque.tem = false
+        j.eu.y = j.pisa_em(j.eu.x, j.eu.z)
+        return
+    }
+    e.t += dt
+    j.eu.no_ar = false
+    let sentado: f32 = 1.0
+    let no_carro = v.yaw - 1.5708 * e.lado
+    match e.passo {
+        .Anda => {
+            let q = e.p[e.k]
+            let ultimo = e.k + 1 >= e.n
+            if j.caminha(ao_lado(v, q[0], q[1]), if e.corre { 4.6 } else { 3.0 }, ultimo, dt) {
+                e.k += 1
+                if ultimo {
+                    e.t = 0.0
+                    e.passo = if !moto { .Maca } else { .Empurra }
+                    if moto && j.refem(0) == NAO {
+                        j.eu.yaw = v.yaw
+                        j.embarque.tem = false
+                        j.toma(e.i)
+                        // falta passar a perna por cima
+                        j.sobe = 0.0
+                        return
+                    }
+                }
+            }
+        }
+        .Maca => {
+            j.vira_para(no_carro, 16.0, dt)
+            if e.t >= T_MACA {
+                e.t = 0.0
+                e.passo = .Abre
+                j.eco(PORTA, v.x, v.y + 1.0, v.z, 0.0)
+            }
+        }
+        .Abre => {
+            j.vira_para(no_carro, 16.0, dt)
+            j.carros[e.i].abre_porta(e.lado, limita(e.t / T_ABRE, 0.0, 1.0), 0.5)
+            if e.t >= T_ABRE {
+                e.t = 0.0
+                e.passo = if j.refem(0) != NAO { .Puxa } else { .Chega }
+            }
+        }
+        .Puxa => {
+            // vira para quem está no banco, agarra e puxa para a rua
+            j.vira_para(v.yaw - 1.05 * e.lado, 12.0, dt)
+            j.carros[e.i].abre_porta(e.lado, 1.0, 0.5)
+            let i = j.refem(0)
+            if i != NAO {
+                sentado = 1.0f32 - limita((e.t - T_AGARRA) / T_PUXA, 0.0, 1.0)
+                if sentado <= 0.24 {
+                    j.solta_refem(i, 2.9 * e.lado, 0.3, 0.7)
+                    e.t = T_AGARRA + T_PUXA
+                }
+            } else if e.t > T_AGARRA + T_PUXA + 0.16 {
+                e.t = 0.0
+                e.passo = .Chega
+            }
+        }
+        .Empurra => {
+            // empurra quem está montado para o outro lado
+            j.vira_para(v.yaw - 1.3, 14.0, dt)
+            let i = j.refem(0)
+            if i != NAO && e.t >= T_AGARRA + 0.10 { j.solta_refem(i, -2.6, 0.1, 1.5) }
+            if e.t > T_AGARRA + 0.42 {
+                j.eu.yaw = v.yaw
+                j.embarque = e
+                j.embarque.tem = false
+                j.toma(e.i)
+                j.sobe = 0.0
+                return
+            }
+        }
+        .Chega => {
+            // do lado da porta para o vão dela
+            j.carros[e.i].abre_porta(e.lado, 1.0, 0.5)
+            let q = j.no_vao(v, 0.0, e.lado, FROTA[v.tipo].banco, true, 1.0)
+            if j.caminha(ao_lado(v, q.x, q.z), 2.2, false, dt) || e.t > 0.8 {
+                e.t = 0.0
+                e.s = 0.0
+                e.passo = .Senta
+            }
+        }
+        .Senta => {
+            // quem entra pela porta do carona ainda tem um banco para atravessar
+            e.s = std.f32.min(1.0, e.s + dt / (if e.lado > 0.0 { T_SENTA } else { 1.05f32 }))
+            j.carros[e.i].abre_porta(e.lado, 1.0, 0.05)
+        }
+        .Desce => {
+            j.carros[e.i].abre_porta(e.lado, limita(e.t / 0.3, 0.0, 1.0), 0.35)
+            if e.t > 0.22 { e.s = std.f32.max(0.0, e.s - dt / (if e.lado > 0.0 { T_DESCE } else { 1.05f32 })) }
+            if e.s <= 0.0 {
+                e.t = 0.0
+                e.passo = .Larga
+            }
+        }
+        .Larga => {
+            // sai do vão, e a porta fecha atrás dele
+            let q = j.junto_da_porta(v.tipo, e.lado)
+            if j.caminha(ao_lado(v, q[0] + e.lado * 0.12, q[1] - 0.12), 2.4, false, dt) || e.t > 0.8 {
+                j.embarque.tem = false
+                return
+            }
+        }
+    }
+    j.embarque = e
+    if e.passo == .Senta || e.passo == .Desce {
+        let q = j.no_vao(v, e.s, e.lado, FROTA[v.tipo].banco, true, 1.0)
+        let o = ao_lado(v, q.x, q.z)
+        j.eu.vx = 0.0
+        j.eu.vz = 0.0
+        j.eu.x = o[0]
+        j.eu.z = o[1]
+        j.eu.y = if e.s > 0.4 { v.y } else { chega(j.eu.y, j.pisa_em(o[0], o[1]), 12.0, dt) }
+        j.eu.yaw = volta(v.yaw + q.d)
+        if e.passo == .Senta && e.s >= 1.0 {
+            j.embarque.tem = false
+            j.toma(e.i)
+        }
+    } else { j.eu.y = chega(j.eu.y, j.pisa_em(j.eu.x, j.eu.z), 14.0, dt) }
+    // o motorista e, do outro lado, o parceiro, que abre a própria porta
+    j.leva_refem(0, sentado)
+    let i = j.refem(1)
+    if i != NAO && e.passo != .Anda && e.passo != .Maca {
+        let s = j.povo.l[i].sai
+        j.carros[e.i].abre_porta(0.0f32 - e.lado, limita(j.carros[e.i].porta[if e.lado > 0.0 { 1u64 } else { 0u64 }] + dt / 0.3, 0.0, 1.0), 0.4)
+        s = std.f32.max(0.0, s - dt / 0.85)
+        j.leva_refem(1, s)
+        if s <= 0.0 {
+            j.povo.l[i].preso = false
+            j.povo.l[i].faz = .Policial
+        }
+    } else { j.leva_refem(1, 1.0) }
+}
+
+/// Desce do carro parado: abre a porta, põe os pés para fora, levanta e sai do vão. Falso: não tem lugar para isso.
+pub fn Jogo.desce_do_carro(mut j: Jogo, i: u64) -> bool {
+    let v = j.carros[i]
+    let lado = j.porta_livre(i)
+    if lado == 0.0 || v.rapidez() > 2.2 || v.morreu() || v.fundo || modulo(v.roll) > 0.6 { return false }
+    j.carros[i].pe = 0.0
+    j.carros[i].mao = true
+    j.carros[i].dono = .Ninguem
+    j.dirige = .None
+    j.eu = Pessoa { x: v.x, y: v.y, z: v.z, yaw: v.yaw }
+    j.embarque = Embarque { tem: true, i, passo: .Desce, s: 1.0, lado }
+    let q = j.no_vao(v, 1.0, lado, FROTA[v.tipo].banco, true, 1.0)
+    let o = ao_lado(v, q.x, q.z)
+    j.eu.x = o[0]
+    j.eu.z = o[1]
+    j.eco(PORTA, v.x, v.y + 1.0, v.z, 0.0)
+    true
+}
+
+/// Mão na porta enquanto ela fecha, para quem acabou de sentar.
+pub fn Jogo.puxa_a_porta(j: Jogo, v: Carrinho, mut t: Montado) {
+    let u = suave(0.0, 0.25, v.porta[0])
+    if u <= 0.0 { return }
+    let a = j.macaneta(v, 1.0, true)
+    for n in 0..3u64 { t.m[0][n] = mistura(t.m[0][n], a[n], u) }
+    t.aro = u < 0.05
+}

@@ -8,4 +8,6 @@ troca('ponte.js', /BEIRA = '[^']*'/, `BEIRA = '${soma('beira.bin')}'`); troca('p
 troca('ponte.js', /PELE = '[^']*'/, `PELE = '${soma('pele.bin')}'`);
 // as fotos mato0 a mato3 saem junto com mato.bin e levam a mesma soma
 troca('ponte.js', /MATO = '[^']*'/, `MATO = '${soma('mato.bin')}'`);
+// todos os recortes de porta levam a mesma soma
+troca('ponte.js', /PORTAS = '[^']*'/, `PORTAS = '${createHash('sha256').update(fs.readdirSync(new URL('portas/', R)).sort().map(f => soma('portas/' + f)).join()).digest('hex').slice(0, 12)}'`);
 troca('index.html', /tela\.js(\?v=\w+)?"/, `tela.js?v=${soma('tela.js')}"`); troca('index.html', /dedo\.css(\?v=\w+)?"/, `dedo.css?v=${soma('dedo.css')}"`); troca('index.html', /ponte\.js(\?v=\w+)?"/, `ponte.js?v=${soma('ponte.js')}"`); console.log('versão', soma('jogo.wasm'));

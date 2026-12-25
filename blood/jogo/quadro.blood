@@ -144,30 +144,15 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     j.anoitece(pl, x, y, z, c.noite, aceso)
     j.tinta(39, c.rebate, 0.0)
     j.tinta(22, c.rebate_parede, 0.0)
-    // o céu vira luz ambiente quando o sol anda um grau
-    if modulo(c.elev - j.ceu_visto) > 1.0 || modulo(j.tempo_.chuva - j.chuva_vista) > 0.08 {
+    // o céu vira luz ambiente quando o sol anda um grau, um pedaço por quadro; num salto de hora, tudo de uma vez
+    let andou = modulo(c.elev - j.ceu_visto)
+    if j.ceu_passo == 0 && (andou > 1.0 || modulo(j.tempo_.chuva - j.chuva_vista) > 0.08) || andou > 4.0 {
         j.ceu_visto = c.elev
         j.chuva_vista = j.tempo_.chuva
-        j.tabela[34 * 4 + 3] = c.disco * 0.25
-        placa.Gl.desliga(placa.PROFUNDIDADE)
-        placa.Gl.desliga(placa.FACES)
-        for k in 0..2u64 {
-            let p = if k == 0 { j.p.ambiente } else { j.p.ambiente_rua }
-            j.manda(p)
-            placa.Gl.liga_vao(j.p.nada)
-            placa.Gl.liga_tex(12, placa.T2, j.p.ceus[c.a.foto])
-            placa.Gl.liga_tex(13, placa.T2, j.p.ceus[c.b.foto])
-            if k == 1 {
-                placa.Gl.u4f(p.uj, c.alto.r * 0.55, c.alto.g * 0.55, c.alto.b * 0.55, if c.elev > -4.0 { 1.0 } else { 0.0 })
-                placa.Gl.liga_tex(11, placa.T2, j.p.t_rua)
-            }
-            placa.Gl.liga_alvo(placa.ALVO, j.p.a_ceu_cru)
-            placa.Gl.janela(0, 0, 1024, 512)
-            placa.Gl.pontos(placa.TRI, 3)
-            j.p.espalha_ceu(k)
-        }
-        j.tabela[34 * 4 + 3] = c.disco
+        j.ceu_passo = PASSOS_CEU
+        if andou > 4.0 || !j.pronto || j.aquece > 0 { while j.ceu_passo > 0 { j.clareia(c) } }
     }
+    if j.ceu_passo > 0 { j.clareia(c) }
     // o clarão do raio entra depois, para não virar luz ambiente
     j.tabela[32 * 4 + 3] = raio
     if j.la_dentro() && !j.montado() { j.olha_para_tras(c, pl, aceso) } else if j.esp.tipo != NAO { j.esp.novo = true }
@@ -187,6 +172,10 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     if junta { placa.Gl.liga_tex(15, placa.T2, j.junta[0].guardada()) }
     j.noite.acompanha(x, z)
     placa.Gl.liga_tex(14, placa.T2, j.noite.tex)
+    if j.em() != .None {
+        for k in 0..2u64 { placa.Gl.liga_tex(12 + k.to_u32(), placa.T2, j.p.placas[k]) }
+        carros(mut j, pl, x, z, aceso, false, .Meu)
+    }
     placa.Gl.liga_tex(0, placa.T2, j.p.t_praca)
     for k in 0..2u64 { placa.Gl.liga_tex(12 + k.to_u32(), placa.T2, j.p.placas[k]) }
     j.tons.liga(2)
@@ -200,7 +189,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     ruas_de_pe(mut j, pl, x, z)
     detalhe(mut j, pl, x, z, RESTO)
     soltas(mut j, false)
-    carros(mut j, pl, x, z, aceso, false)
+    carros(mut j, pl, x, z, aceso, false, .Outros)
     arvores(mut j, false, 0)
     mato(mut j, false, 0)
     povo(mut j, 3)
@@ -237,7 +226,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     j.tabela[38 * 4 + 3] = 1.0
     j.manda(j.p.cidade)
     detalhe(mut j, pl, x, z, NAO)
-    carros(mut j, pl, x, z, aceso, true)
+    carros(mut j, pl, x, z, aceso, true, .Todos)
     j.pinta_claroes(2.0 * tg / h.to_f32())
     j.pinta_efeitos(tg, h.to_f32())
     placa.Gl.desliga(placa.MISTURA)
@@ -248,6 +237,36 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
         j.junta[0].fecha(j.tabela, j.p.nada, j.p.t_sombra, j.em() != .None, [dor, if j.pol.fim > 0.0 { 1.0 } else { 0.0 }])
     } else { j.p.fecha(j.tabela, tw, th) }
     j.carta_na_tela(tw, th)
+}
+
+/// Sete pedaços para o céu e sete para a rua: o nível 0 leva junto a pintura do céu.
+const PASSOS_CEU: u64 = 14
+
+/// Um pedaço da luz ambiente.
+priv fn Jogo.clareia(mut j: Jogo, c: Ceu) needs { placa.Gl } {
+    let feito = PASSOS_CEU - j.ceu_passo
+    j.ceu_passo -= 1
+    let k = feito / 7
+    placa.Gl.desliga(placa.PROFUNDIDADE)
+    placa.Gl.desliga(placa.FACES)
+    placa.Gl.liga_vao(j.p.nada)
+    if feito % 7 == 0 {
+        let p = if k == 0 { j.p.ambiente } else { j.p.ambiente_rua }
+        // o disco do sol entra fraco, senão vira mancha no reflexo
+        j.tabela[34 * 4 + 3] = c.disco * 0.25
+        j.manda(p)
+        placa.Gl.liga_tex(12, placa.T2, j.p.ceus[c.a.foto])
+        placa.Gl.liga_tex(13, placa.T2, j.p.ceus[c.b.foto])
+        if k == 1 {
+            placa.Gl.u4f(p.uj, c.alto.r * 0.55, c.alto.g * 0.55, c.alto.b * 0.55, if c.elev > -4.0 { 1.0 } else { 0.0 })
+            placa.Gl.liga_tex(11, placa.T2, j.p.t_rua)
+        }
+        placa.Gl.liga_alvo(placa.ALVO, j.p.a_ceu_cru)
+        placa.Gl.janela(0, 0, 1024, 512)
+        placa.Gl.pontos(placa.TRI, 3)
+        j.tabela[34 * 4 + 3] = c.disco
+    }
+    j.p.espalha_ceu(k, (feito % 7).to_i32())
 }
 
 /// Limpa o alvo aberto e liga as fotos que todos os programas usam.
@@ -287,7 +306,7 @@ pub fn cena_de_tras(mut j: Jogo, c: Ceu, pl: [f32; 24], x: f32, z: f32, aceso: b
     ruas_de_pe(mut j, pl, x, z)
     detalhe(mut j, pl, x, z, RESTO)
     soltas(mut j, false)
-    carros(mut j, pl, x, z, aceso, false)
+    carros(mut j, pl, x, z, aceso, false, .Todos)
     // gente e bicho: a pose e o lugar são os do quadro passado
     povo(mut j, 3)
     pombos(mut j, false)
@@ -312,7 +331,7 @@ pub fn cena_de_tras(mut j: Jogo, c: Ceu, pl: [f32; 24], x: f32, z: f32, aceso: b
     placa.Gl.pontos(placa.TRI, 3)
     placa.Gl.liga(placa.MISTURA)
     placa.Gl.liga_tex(12, placa.T2, j.p.placas[0])
-    carros(mut j, pl, x, z, aceso, true)
+    carros(mut j, pl, x, z, aceso, true, .Todos)
     placa.Gl.desliga(placa.MISTURA)
     placa.Gl.escreve_z(1)
 }
@@ -835,24 +854,38 @@ const DETALHE: f32 = 7.0
 /// Marca os carros que saem com o detalhe neste quadro. Dos parados, só o mais próximo, e de mais perto se o pátio está cheio.
 priv fn marca_detalhe(mut j: Jogo, pl: [f32; 24]) {
     let (um, nota, denso): (u64, f32, u64) = (NAO, 1.0e9, 0)
+    let (dois, nota2): (u64, f32) = (NAO, 1.0e9)
     for i in 0..j.carros.len() {
         let v = j.carros[i]
         if FROTA[v.tipo].moto { continue }
         let d = hip(hip(v.x - j.cam[0], v.z - j.cam[2]), v.y - j.cam[1])
         let quieto = v.dono == .Ninguem && v.longe == 0 && v.dano == 0.0 && v.rapidez() < 0.05
         if !quieto {
-            j.carros[i].fino = d < DETALHE * (if v.fino { 1.0f32 } else { 0.92f32 })
+            j.carros[i].fino = !(j.sem_perto && j.em() == .Some(i)) && d < DETALHE * (if v.fino { 1.0f32 } else { 0.92f32 })
             continue
         }
         // quem já é o escolhido leva vantagem, para dois vizinhos não se revezarem
         let q = d - (if v.fino { 0.8f32 } else { 0.0f32 }) + (if ve_bola(pl, v.x, v.y + 0.8, v.z, FROTA[v.tipo].hz + 0.6) { 0.0f32 } else { 6.0f32 })
         if q < 14.0 { denso += 1 }
         if q < nota {
+            dois = um
+            nota2 = nota
             nota = q
             um = i
+        } else if q < nota2 {
+            nota2 = q
+            dois = i
         }
+        // a malha do meio que se vê de longe perde a coluna e o vinco das portas: bem perto entra a de quem anda
+        j.carros[i].solto = d < 4.5 * (if v.solto { 1.0f32 } else { 0.94f32 })
         j.carros[i].quase = v.fino
         j.carros[i].fino = false
+    }
+    // os dois mais próximos ficam com ela até mais longe
+    for i in [um, dois] {
+        if i == NAO { continue }
+        let v = j.carros[i]
+        j.carros[i].solto = hip(hip(v.x - j.cam[0], v.z - j.cam[2]), v.y - j.cam[1]) < 14.0
     }
     if um == NAO { return }
     let v = j.carros[um]
@@ -896,7 +929,11 @@ priv fn carro_fino(mut j: Jogo, v: Carrinho, vidro: bool) needs { placa.Gl } {
     placa.Gl.u4f(j.p.carro.ut, c.r, c.g, c.b, 0.0)
 }
 
-priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: bool) needs { placa.Gl } {
+/// Que carros pintar. O de quem joga vai antes do mundo: o que ele tapa, de dentro meia tela, nem chega a ser calculado.
+@derive(Copy, Eq)
+priv enum Quais { Todos, Meu, Outros }
+
+priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: bool, quais: Quais) needs { placa.Gl } {
     j.manda(j.p.carro)
     placa.Gl.liga_tex(0, placa.T2, j.p.t_chapas)
     let noite = j.tabela[7] > 0.25
@@ -908,8 +945,9 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
     for i in 0..j.carros.len() {
         let v = j.carros[i]
         let d = hip(v.x - x, v.z - z)
-        if d > 330.0 || !ve_bola(pl, v.x, v.y + 0.7, v.z, 3.0) { continue }
         let meu = j.em() == .Some(i)
+        if (quais == .Meu && !meu) || (quais == .Outros && meu) { continue }
+        if d > 330.0 || !ve_bola(pl, v.x, v.y + 0.7, v.z, 3.0) { continue }
         let ocupado = v.dono != .Ninguem
         let mo = j.frota[v.tipo]
         if mo.vao == 0 { continue }
@@ -958,8 +996,8 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
             j.tri(pt.n, pt.ini, 1)
             continue
         }
-        // parado e com a roda reta, a peça inteira é igual e sai num desenho só
-        let rodando = meu || (d < 27.0 && (ocupado || v.rapidez() > 0.05 || modulo(v.volante) > 0.03))
+        // parado, com a roda reta e sem ninguém perto, a peça inteira sai num desenho só
+        let rodando = meu || (v.dono == .Ninguem && v.solto) || (d < 27.0 && (ocupado || v.rapidez() > 0.05 || modulo(v.volante) > 0.03))
         if !(meu && j.la_dentro() && j.de_perto[v.tipo].vao != 0) {
         let pt = mo.acha(if d > (if ocupado { 70.0f32 } else { meio }) { "inteiro2" } else if rodando { "corpo1" } else { "inteiro1" })
         j.tri(pt.n, pt.ini, 1)
@@ -971,6 +1009,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
     }
     placa.Gl.u4f(j.p.carro.uj, 0.0, 0.0, 0.0, 0.0)
     placa.Gl.u4f(j.p.carro.ux, 0.0, 0.0, 0.0, 0.0)
+    if quais == .Meu { return }
     if !vidro { capacetes(mut j) }
     miudezas(mut j, pl, x, z, vidro)
 }

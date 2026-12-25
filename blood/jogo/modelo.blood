@@ -183,6 +183,55 @@ pub fn Lendo.comeca(k: u64, move dados: Vec<u8>, inteira: bool) -> Lendo {
     Lendo { k, dados, ini: 4 + n, j, pecas, i: 0, l, c, f: Malha.nova(), inteira, a: Aperto { v: [], i: [], partes: [] } }
 }
 
+/// As direções dos `nv` pontos de uma peça. Pedaços muito finos vêm sem direção no arquivo, e aí a conta da luz não teria valor: eles ganham a dos
+/// triângulos em volta (semBuraco em game/js/frota/index.js).
+priv fn normais(b: [u8], nv: u64, ni: u64, p: u64, no: u64, ix: u64) -> Vec<u32> {
+    let e: f32 = 1.0 / 32767.0
+    let nor: Vec<u32> = []
+    nor.reserve(nv)
+    let sem: Vec<u64> = []
+    for i in 0..nv {
+        let (x, y, z) = (i16le(b, no + i * 8).to_f32() * e, i16le(b, no + i * 8 + 2).to_f32() * e, i16le(b, no + i * 8 + 4).to_f32() * e)
+        if modulo(x) + modulo(y) + modulo(z) < 0.0916 { sem.push(i) }
+        nor.push(normal(x, y, z))
+    }
+    if sem.len() == 0 { return nor }
+    // lugar de cada ponto em `sem`, contado de 1
+    let vez: Vec<u32> = []
+    vez.reserve(nv)
+    for _ in 0..nv { vez.push(0) }
+    let soma: Vec<f32> = []
+    for k in 0..sem.len() {
+        vez[sem[k]] = k.to_u32() + 1
+        for _ in 0..3u64 { soma.push(0.0) }
+    }
+    let largo = nv >= 65536
+    for t in 0..ni / 3 {
+        let v: [u64; 3] = [0u64; 3]
+        for k in 0..3u64 { v[k] = (if largo { u32le(b, ix + (t * 3 + k) * 4) } else { u16le(b, ix + (t * 3 + k) * 2) }).to_u64() }
+        if vez[v[0]] == 0 && vez[v[1]] == 0 && vez[v[2]] == 0 { continue }
+        let (f, g): ([f32; 3], [f32; 3]) = ([0.0f32; 3], [0.0f32; 3])
+        for k in 0..3u64 {
+            let o = i16le(b, p + v[0] * 8 + k * 2).to_f32()
+            f[k] = i16le(b, p + v[1] * 8 + k * 2).to_f32() - o
+            g[k] = i16le(b, p + v[2] * 8 + k * 2).to_f32() - o
+        }
+        for q in v {
+            if vez[q] == 0 { continue }
+            let s = (vez[q].to_u64() - 1) * 3
+            soma[s] += f[1] * g[2] - f[2] * g[1]
+            soma[s + 1] += f[2] * g[0] - f[0] * g[2]
+            soma[s + 2] += f[0] * g[1] - f[1] * g[0]
+        }
+    }
+    for k in 0..sem.len() {
+        let (x, y, z) = (soma[k * 3], soma[k * 3 + 1], soma[k * 3 + 2])
+        let l = hip(hip(x, y), z)
+        nor[sem[k]] = if l < 1.0e-6 { normal(0.0, 1.0, 0.0) } else { normal(x / l, y / l, z / l) }
+    }
+    nor
+}
+
 /// Lê a próxima peça; falso quando acabou.
 pub fn Lendo.anda(mut s: Lendo) -> bool {
     if s.i >= s.pecas.len() { return false }
@@ -196,7 +245,7 @@ pub fn Lendo.anda(mut s: Lendo) -> bool {
     let a = s.j.num(s.j.em(q, "a")).to_u64()
     let ix = s.j.num(s.j.em(q, "i")).to_u64()
     let nome = s.j.str(s.j.em(q, "nome"))
-    let e: f32 = 1.0 / 32767.0
+    let nor = normais(b, nv, ni, p, no, ix)
     let w = (1.0f32 / s.l + 0.5).to_u32() << 16
     let a0 = (s.a.v.len() / 5).to_u32()
     s.a.v.reserve(nv * 5)
@@ -204,7 +253,7 @@ pub fn Lendo.anda(mut s: Lendo) -> bool {
         s.a.v.push(u32le(b, p + i * 8))
         s.a.v.push(u16le(b, p + i * 8 + 4) | w)
         s.a.v.push(u32le(b, co + i * 4))
-        s.a.v.push(normal(i16le(b, no + i * 8).to_f32() * e, i16le(b, no + i * 8 + 2).to_f32() * e, i16le(b, no + i * 8 + 4).to_f32() * e) | b[a + i * 4 + 3].to_u32() << 24)
+        s.a.v.push(nor[i] | b[a + i * 4 + 3].to_u32() << 24)
         s.a.v.push(u32le(b, a + i * 4))
     }
     let largo = nv >= 65536
@@ -229,7 +278,7 @@ pub fn Lendo.anda(mut s: Lendo) -> bool {
     let v0 = s.f.conta()
     for i in 0..nv {
         for k in 0..3u64 { s.f.v.push((i16le(b, p + i * 8 + k * 2).to_f32() * s.l).to_bits()) }
-        s.f.v.push(normal(i16le(b, no + i * 8).to_f32() * e, i16le(b, no + i * 8 + 2).to_f32() * e, i16le(b, no + i * 8 + 4).to_f32() * e) | b[a + i * 4 + 3].to_u32() << 24)
+        s.f.v.push(nor[i] | b[a + i * 4 + 3].to_u32() << 24)
         s.f.v.push(u32le(b, co + i * 4))
         s.f.v.push(0)
         s.f.v.push(u32le(b, a + i * 4))

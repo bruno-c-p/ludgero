@@ -28,7 +28,7 @@ pub struct Carrinho {
     /// onde acabou a última marca de cada pneu de trás; y muito baixo é nenhuma
     pub marca: [[f32; 3]; 2] = [[0.0f32, -9999.0, 0.0], [0.0f32, -9999.0, 0.0]]
     /// aparece com o detalhe de perto neste quadro, e se aparecia no quadro passado (só dos parados)
-    pub fino: bool = false, pub quase: bool = false
+    pub fino: bool = false, pub quase: bool = false, pub solto: bool = false
     /// viatura, e com a sirene ligada
     pub pm: bool = false, pub sirene: bool = false
     /// na sala: número do veículo, quem o simula mais um (0 sou eu) e se todos precisam saber dele

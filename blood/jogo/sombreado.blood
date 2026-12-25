@@ -516,7 +516,7 @@ void main(){vLin=int(aG.x+.5);vec4 c1=lin(100),c2=lin(101),ro=lin(103),tr=lin(10
  {vec3 T=vec3(0.);for(int i=0;i<4;i++)T+=gira(lin(int(aC[i]*255.+.5)*2),pt)*aW[i];vTg=vec3(c*T.x+s*T.z,T.y,c*T.z-s*T.x);}
  // na câmera de dentro o corpo aparece e a cabeça não
  vH=0.;
- if(uJ.y>.5){float h=0.;for(int i=0;i<4;i++){int b=int(aC[i]*255.+.5);if(b==6||b>22&&b<28)h+=aW[i];}vH=h;}
+ if(uJ.y>.5){int T=int(aT+.5);vH=T==0||T==1||T==5?1.:0.;}
 #endif
 }
 ";

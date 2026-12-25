@@ -104,6 +104,8 @@ Só vale o computador; o que é de celular ficou de fora.
 | Pintura, sujeira, luzes, vidro e placas dos carros | `frota/index.js` | Igual: mesmas contas, 32 placas, luz de ré |
 | Móveis de rua e da praça | `mobiliario.js`, `praca_obj.js` | Igual: mesmo material, desgaste e ferrugem, e a peça detalhada até 38 m (55 nos postes) |
 | Prédios, casas, lojas por dentro, letreiros | `quadras.js`, `centro.js`, `vitrine.js` | Igual de dia e à noite nos pontos comparados |
+| Até onde se veem letreiros, detalhes de fachada e quadras | `quadras.js`, `fatia.js` | Igual: mesmas distâncias; antes as peças pequenas sumiam cedo demais |
+| Reflexo do céu nos materiais | three.js | Mesma conta e mesma tabela. As venezianas claras do Arauto Jeans ainda saem uns 7% mais escuras, causa não achada |
 | Clarão das vitrines na calçada à noite | `noite.js` | Igual |
 | Muros e quintais | `quintais.js` | Igual em três ruas de bairro comparadas por foto |
 | Igreja por dentro e por fora | `matriz.js` | Igual |

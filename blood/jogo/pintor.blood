@@ -125,7 +125,7 @@ pub fn copias_em(buffer: u32, off: i32) needs { placa.Gl } {
 
 pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     let tela = VS_TELA.replace("ZTELA", "0.")
-    let tela_fundo = VS_TELA.replace("ZTELA", ".9999999")
+    let tela_fundo = VS_TELA.replace("ZTELA", "float(1-CONTRARIO)*.9999999")
     let sombra_mod = "#define SOMBRA\n"
     let p = Pintor {
         cidade: de_dia(T_CIDADE),
@@ -533,7 +533,7 @@ pub fn Pintor.tamanho(mut p: Pintor, w: i32, h: i32) needs { placa.Gl } {
     p.a_ms = placa.Gl.alvo()
     placa.Gl.liga_alvo(placa.ALVO, p.a_ms)
     p.r_cor = placa.Gl.alvo_amostras(placa.COR0, 4, placa.R11F, w, h)
-    p.r_z = placa.Gl.alvo_amostras(placa.FUNDO, 4, placa.Z24, w, h)
+    p.r_z = placa.Gl.alvo_amostras(placa.FUNDO, 4, placa.Z32F, w, h)
     for k in 0..4u64 {
         let q = 4i32 << k.to_i32()
         p.t_brilho[k] = textura_2d(placa.R11F, std.num.max(1, w / q), std.num.max(1, h / q), 1, placa.BORDA)

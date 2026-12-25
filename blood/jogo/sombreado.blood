@@ -54,6 +54,7 @@ vec3 env(vec3 d,float l){return textureLod(uEnv,eq(d),l).rgb;}
 // o que chega do céu inteiro a uma face fosca, já somado pelo cosseno: IRRADIA faz a conta uma vez por mudança do céu
 vec3 irr(vec3 d){return textureLod(uIrr,eq(d),0.).rgb;}
 // superfície áspera espelha quase o céu inteiro: do meio para cima a soma toma o lugar das versões menores do mapa
+vec2 dfg_(float R,float nv){vec2 u=clamp(vec2(R,nv)*16.,.5,15.5)*vec2(1./32.,1./16.);return vec2(textureLod(uIrr,u,0.).a,textureLod(uIrr,u+vec2(.5,0.),0.).a);}
 vec3 brilho_(vec3 d,float R){float k=smoothstep(.55,.95,R);return k>=1.?irr(d):mix(env(d,R*5.),irr(d),k);}
 #ifdef NOITE
 // postes e faróis, com a mesma conta de game/js/core.js: o mapa diz quais são os quatro postes mais perto de cada casa. E: o que chega; Ef, B0, B1: as partes do brilho
@@ -120,7 +121,10 @@ vec3 vitrine_(vec3 P,vec3 N){vec4 l=texture(uLamp,(P.xz-uC[23].xy)*uC[23].z);ret
 #endif
 vec3 luz(vec3 P,vec3 N,vec3 alb,float R,float M,float ao){
  vec3 V=normalize(uCam-P),L=uLuzDir;float nv=max(dot(N,V),1e-3),nl=max(dot(N,L),0.);vec3 F0=mix(vec3(.04),alb,M),dif=alb*(1.-M);
- ao*=gVao_;vec3 c=dif*irr(N)*uAmb*ao;float bk=max(-dot(N.xz,uSun.xz),0.);c+=dif/PI*ao*(uC[39].rgb*(.5-.5*N.y)*(1.-uNight*.85*smoothstep(3.,18.,P.y-uCam.y))+uC[22].rgb*(.22+bk*(1.-abs(N.y)*.6)));c=mix(c,vec3(dot(c,vec3(.3,.6,.1))),gPalha_);float f=pow(1.-nv,5.);vec3 Fe=F0+(max(vec3(1.-R),F0)-F0)*f;
+ // reflexo do céu com a energia certa, como o three.js: uma volta (um_) e as seguintes (mais_), e só o que sobra vai para a cor
+ vec2 fab=dfg_(R,nv);float ems=1.-fab.x-fab.y;vec3 um_=F0*fab.x+fab.y,fav=F0+(1.-F0)*.047619,mais_=um_*fav/(1.-ems*fav)*ems,comp_=1.+F0*(1./(1.-ems)-1.);
+ float u4=.04*fab.x+fab.y,v4=.0857142,resto_=1.-u4-u4*v4/(1.-ems*v4)*ems;
+ ao*=gVao_;float bk=max(-dot(N.xz,uSun.xz),0.);vec3 c=irr(N)*uAmb+1./PI*(uC[39].rgb*(.5-.5*N.y)*(1.-uNight*.85*smoothstep(3.,18.,P.y-uCam.y))+uC[22].rgb*(.22+bk*(1.-abs(N.y)*.6)));c*=ao*(dif*resto_+mais_);c=mix(c,vec3(dot(c,vec3(.3,.6,.1))),gPalha_);
  {vec3 rf=reflect(-V,N),es=brilho_(rf,R)*uAmb;
 #if defined(ESPELHA_)&&!defined(SO_VERNIZ)
   // piso seco não espelha
@@ -131,9 +135,9 @@ vec3 luz(vec3 P,vec3 N,vec3 alb,float R,float M,float ao){
 #ifdef RUA_
   es*=1.15*mix(1.6,1.,uNight);
 #endif
-  c+=es*mix(vec3(1.),vec3(.135,.15,.09),gMa)*Fe*ao/gVao_*gCeu_*gBri_*mix(1.,.5,R);}
+  c+=es*mix(vec3(1.),vec3(.135,.15,.09),gMa)*um_*ao/gVao_*gCeu_*gBri_;}
  if(nl>0.){float s=sombra(P+gSo_,N);if(s>0.){vec3 H=normalize(L+V);float nh=max(dot(N,H),0.),vh=max(dot(V,H),0.),k=(R+1.)*(R+1.)/8.;vec3 F=F0+(1.-F0)*pow(1.-vh,5.);
-  float g=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.);vec3 d=uSunCol*nl*s*(dif/PI+min(F*ggx(nh,max(R,.06))*g,vec3(6.))*(1.-.9*gMa)*gBri_);c+=d;sol_=lumen_(d);}}
+  float g=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.);vec3 d=uSunCol*nl*s*(dif/PI+min(F*ggx(nh,max(R,.06))*g,vec3(6.))*comp_*(1.-.9*gMa)*gBri_);c+=d;sol_=lumen_(d);}}
 #ifdef NOITE
  c+=alb*vitrine_(P,N)*gDen_;
  {vec3 E,Ef,B0,B1;
@@ -143,7 +147,7 @@ vec3 luz(vec3 P,vec3 N,vec3 alb,float R,float M,float ao){
 #else
   acesas(P,N,V,R,E,Ef,B0,B1);E*=gDen_;Ef*=gDen_;B0*=gDen_;B1*=gDen_;
 #endif
-  c+=B0/(1.+B0*.55)*F0+B1/(1.+B1*.55)+dif/PI*(E-(E-Ef)*F0-Ef);}
+  c+=(B0/(1.+B0*.55)*F0+B1/(1.+B1*.55))*comp_+dif/PI*(E-(E-Ef)*F0-Ef);}
 #endif
  return c;}
 // névoa: camada geral de 240 m e bruma rasa de fundo de vale; o azul some antes do vermelho, e é isso que separa um morro do outro
@@ -707,8 +711,11 @@ void main(){float limpo;
 
 /// Soma do céu inteiro para cada lado que uma face fosca pode olhar, em 32 x 16. `uJ.x`: a versão de 32 x 16 do mapa em `uEnv`.
 pub const FS_IRRADIA: str = r"
+// quanto do reflexo volta para cada aspereza (coluna) e ângulo (linha): a tabela do three.js, que vai de carona no alfa. À esquerda o que multiplica a cor, à direita o que soma
+const uint DFG[256]=uint[256](986788021u,978137420u,958149586u,942159343u,916862963u,892942545u,873478521u,844249592u,821049939u,801716884u,775240383u,755317466u,740244200u,719338221u,701577962u,687815393u,954480184u,953038410u,945698457u,925644622u,899954745u,878852316u,851720558u,825506270u,805517867u,775567961u,752958061u,733624942u,708000351u,688536137u,673593901u,652753418u,920074388u,919156887u,913651875u,900479164u,882653422u,858929470u,830880151u,808991202u,779434515u,754268713u,732707373u,704592417u,683424260u,663763420u,639252909u,620378488u,883440044u,883112364u,880818606u,874723758u,856570289u,833173954u,811809248u,783628796u,756890124u,735001108u,704592391u,681785833u,658258366u,632502665u,612907338u,591739143u,841169527u,840907382u,839137907u,833829482u,823409240u,809187909u,783694388u,758200870u,737098270u,705509899u,681654764u,656095680u,629160327u,608778564u,582826234u,559233196u,801782535u,801782534u,800602880u,796670708u,787102427u,771766964u,753678981u,734345822u,704657974u,681130509u,654784988u,627194272u,606353754u,577255691u,553466039u,533805151u,750336873u,750467944u,750467938u,749615958u,746076987u,738867981u,719534799u,697842322u,677853780u,651180567u,624703955u,604125577u,572930357u,549271772u,525613181u,498284573u,694893481u,695155624u,695942051u,696728472u,695614335u,690436942u,680868622u,666319554u,641415795u,619133475u,597375440u,567884150u,545143063u,518469810u,491993163u,471742407u,634076114u,634600401u,636500941u,639581122u,642071469u,640498557u,633617214u,621755116u,607795859u,583940658u,559626704u,539638121u,510540030u,485570703u,463157279u,433928034u,564870121u,565656553u,568671205u,574700509u,581385161u,585907104u,583875426u,575093519u,561330862u,545798724u,524892628u,499005792u,477575401u,451426416u,424884209u,404436744u,485112822u,486226934u,490224627u,498940908u,511458266u,522533815u,528038781u,525089580u,514210502u,498809429u,482163162u,463288666u,436222168u,413939797u,389822379u,362297015u,389430268u,391724028u,401030137u,412498932u,429341668u,447232966u,461650833u,466762563u,462043870u,449657445u,433273314u,416102743u,397621450u,370358334u,348075885u,324941423u,270220287u,272186367u,281558012u,304495609u,338181098u,360987599u,382024607u,395983700u,399391472u,393296502u,379861482u,363280726u,346503359u,326711337u,300562229u,279000621u,102448128u,107625472u,136068094u,172768250u,219560941u,263404501u,290274217u,310131555u,321862401u,323238533u,315767284u,302856535u,287455413u,272381975u,248723203u,225261040u,8010752u,8993792u,18693118u,41696251u,83508208u,142687194u,181222321u,211237743u,226179856u,233912979u,233781758u,227162457u,216610991u,204552200u,183514837u,161691065u,15360u,80896u,1391615u,5848059u,16595954u,31407069u,52181943u,75250553u,97794845u,114637472u,123353608u,123615581u,116865194u,105396212u,91633324u,77542790u);
 in vec2 vU;uniform sampler2D uEnv;uniform vec4 uJ;layout(location=0) out vec4 o;const float P=3.14159265;vec3 r(vec2 u){float a=u.x*2.*P,e=(.5-u.y)*P;return vec3(cos(a)*cos(e),sin(e),sin(a)*cos(e));}
-void main(){vec3 n=r(vU),s=vec3(0.);float t=0.;for(int j=0;j<16;j++)for(int i=0;i<32;i++){vec2 u=(vec2(float(i),float(j))+.5)/vec2(32.,16.);vec3 d=r(u);float w=max(dot(n,d),0.)*sqrt(max(1.-d.y*d.y,0.));s+=textureLod(uEnv,u,uJ.x).rgb*w;t+=w;}o=vec4(s/t,1.);}
+void main(){vec3 n=r(vU),s=vec3(0.);float t=0.;for(int j=0;j<16;j++)for(int i=0;i<32;i++){vec2 u=(vec2(float(i),float(j))+.5)/vec2(32.,16.);vec3 d=r(u);float w=max(dot(n,d),0.)*sqrt(max(1.-d.y*d.y,0.));s+=textureLod(uEnv,u,uJ.x).rgb*w;t+=w;}
+ ivec2 k=ivec2(gl_FragCoord.xy);vec2 m=unpackHalf2x16(DFG[k.y*16+(k.x&15)]);o=vec4(s/t,k.x<16?m.x:m.y);}
 ";
 
 /// Junta cor e brilho das fotos do céu num mapa de meia precisão. `uJ`: lo, hi.

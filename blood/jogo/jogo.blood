@@ -282,7 +282,7 @@ pub fn no_carro(h: u64) {
 
 /// Números para conferir de fora: 0 pronto, 1 desenhos, 2 triângulos, 3 e 4 lugar, 5 velocidade, 6 altura, 7 a pé, 11 a 13 o Fusca do jogador,
 /// 14 carros, 16 os que estão no trânsito, 17 a soma da rapidez deles, 18 pessoas, 19 as que estão no chão, 20 estrelas,
-/// 21 saúde, 22 viaturas, 23 policiais, 24 segundos até acordar, 25 a 28 o drone: o que faz e onde está.
+/// 21 saúde, 22 viaturas na rua, em serviço ou não, 23 policiais, 24 segundos até acordar, 25 a 28 o drone: o que faz e onde está.
 @export("jogo_numero")
 pub fn numero(h: u64, k: u32) -> f64 {
     std.hot.with_box_mut<Jogo, f64>(h) { j => mede(j, k) }
@@ -419,7 +419,7 @@ priv fn mede(j: Jogo, k: u32) -> f64 {
         21 => j.pol.vida.to_f64()
         22 => {
             let n: f64 = 0.0
-            for c in j.carros { if c.dono == .Policia { n += 1.0 } }
+            for c in j.carros { if c.pm && c.dono != .Ninguem && c.dono != .Jogador { n += 1.0 } }
             n
         }
         23 => {

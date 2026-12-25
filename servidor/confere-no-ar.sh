@@ -5,11 +5,12 @@ set -euo pipefail
 soma() { sha256sum | cut -d' ' -f1; }
 confere() {
   local f
-  for f in index.html blood/index.html blood/ponte.js blood/jogo.wasm blood/pele.bin js/main.js; do
+  for f in index.html blood/index.html blood/ponte.js blood/jogo.wasm blood/pele.bin js/main.js blood/partes.js; do
     [[ -f $2/$f ]] || continue # cada versão confere os que tem
     # o endereço com /index.html é redirecionado para a pasta
     [[ $(curl -fsSL --max-time 90 "$1/${f%index.html}" | soma) == $(soma < "$2/$f") ]] || { echo "diferente: $f"; return 1; }
   done
+  if [[ -f $2/blood/partes.js ]]; then [[ $(curl -fsSL --max-time 30 "$1/blood/?partes" | soma) == $(soma < "$2/blood/index.html") ]] || { echo "diferente: blood/?partes"; return 1; }; fi
   [[ $(curl -fsS --max-time 30 "$1/sala/") == '{"gtasl":1}' ]] || { echo 'as salas não respondem'; return 1; }
 }
 for i in $(seq "${TENTATIVAS:-6}"); do

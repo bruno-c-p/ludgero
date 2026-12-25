@@ -7,14 +7,14 @@ const PONTO = { 0x8058: 4, 0x8C43: 4, 0x881A: 8, 0x8814: 16, 0x8C3A: 4, 0x8CAC: 
 export function conta(gl) {
   const s = { malhas: 0, fotos: 0, alvos: 0, pico: 0 }, tam = new WeakMap(), liga = {}, foto = {}; let lugar = 0, alvo = null; const trocados = [];
   const soma = (o, tipo, n) => { if (!o) return; const v = tam.get(o); if (v) s[v[0]] -= v[1]; tam.set(o, [tipo, n]); s[tipo] += n; s.pico = Math.max(s.pico, s.malhas + s.fotos + s.alvos); }, tira = o => { const v = o && tam.get(o); if (v) { s[v[0]] -= v[1]; tam.delete(o); } };
-  const olha = (k, f) => { const o = gl[k]; trocados.push(k); gl[k] = function (...a) { f(...a); return o.apply(gl, a); }; };
+  const olha = (k, f) => { const o = gl[k]; trocados.push([k, o]); gl[k] = function (...a) { f(...a); return o.apply(gl, a); }; };
   const pilha = (n, w, h, d, b) => { let t = 0; for (let i = 0; i < n; i++) { t += w * h * d * b; w = Math.max(1, w >> 1); h = Math.max(1, h >> 1); } return t / MB; };
   olha('bindBuffer', (a, b) => { liga[a] = b; }); olha('bufferData', (a, d, u, i, n) => soma(a === gl.ELEMENT_ARRAY_BUFFER ? gl.getParameter(gl.ELEMENT_ARRAY_BUFFER_BINDING) : liga[a], 'malhas', (typeof d === 'number' ? d : n ? n * d.BYTES_PER_ELEMENT : d?.byteLength || 0) / MB)); olha('deleteBuffer', tira);
   olha('activeTexture', u => { lugar = u; }); olha('bindTexture', (a, t) => { foto[lugar + '.' + a] = t; }); olha('deleteTexture', tira);
   olha('texStorage2D', (a, n, f, w, h) => soma(foto[lugar + '.' + a], 'fotos', pilha(n, w, h, a === gl.TEXTURE_CUBE_MAP ? 6 : 1, PONTO[f] ?? 1))); // comprimida: 1 byte por ponto (4×4)
   olha('texStorage3D', (a, n, f, w, h, d) => soma(foto[lugar + '.' + a], 'fotos', pilha(n, w, h, d, PONTO[f] ?? 1)));
   olha('bindRenderbuffer', (a, r) => { alvo = r; }); olha('renderbufferStorage', (a, f, w, h) => soma(alvo, 'alvos', pilha(1, w, h, 1, PONTO[f] ?? 4))); olha('renderbufferStorageMultisample', (a, m, f, w, h) => soma(alvo, 'alvos', pilha(1, w, h, m, PONTO[f] ?? 4))); olha('deleteRenderbuffer', tira);
-  return { s, para: () => { for (const k of trocados) delete gl[k]; } };
+  return { s, para: () => { for (const [k, o] of trocados) gl[k] = o; } };
 }
 
 const linhasDe = (d, versao) => ['A página fechou sozinha da última vez. Manda um print deste quadro.', `Parou em: ${d.etapa}, ${d.seg} s depois de começar`, `Placa: malhas ${d.malhas} MB, texturas ${d.fotos} MB, imagens de tela ${d.alvos} MB, pico ${d.pico} MB`, `Programa: ${d.wasm} MB · fase ${d.fase} · ${d.faltam} imagens por subir · ${d.quadros} quadros`, `Tela ${d.tela} · compressão ${d.comprime} · versão ${d.versao}${d.versao === versao ? '' : ', agora ' + versao}`, `Fechou ${d.vezes} ${d.vezes > 1 ? 'vezes seguidas' : 'vez'}`];

@@ -1,0 +1,4 @@
+Package {
+    name: "prova",
+    deps: [Dep { name: "regras" }, Dep { name: "verify", source: .Blood }],
+}

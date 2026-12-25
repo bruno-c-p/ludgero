@@ -1,0 +1,368 @@
+/// Dois jogadores, uma sala e um carro com motorista. O modelo percorre toda ordem possível de apertar, sentar, levar batida, mandar, chegar e
+/// cair da conexão. Cada fila entrega em ordem, como o WebSocket, e o que estava no caminho se perde quando a conexão cai.
+/// A sala é a de servidor/src/sala.js (`estado`, `sai` e `entra`), copiada à mão; as decisões do jogo vêm de regras/.
+namespace prova
+
+@derive(Copy, Eq, Hash, Show)
+pub enum Fase { Pe, Entra, Dirige }
+
+/// O carro e quem joga, vistos de um dos lados.
+@derive(Copy, Eq, Hash, Show)
+pub struct Lado {
+    pub on: bool = true, pub fase: Fase = .Pe, pub longe: u32 = 0, pub amigo: bool = false, pub viu: bool = false, pub entrando: bool = false
+    pub toma: bool = false, pub sujo: bool = false, pub sala: bool = false, pub mesmo: bool = true, pub toques: u32 = 0
+}
+
+/// O que viaja. Da sala para cá, `dono` diz de quem é.
+@derive(Copy, Eq, Hash, Show)
+pub enum Tipo { Nada, Estado, Tchau, Nega, Ola, Teu }
+
+@derive(Copy, Eq, Hash, Show)
+pub struct Msg { pub t: Tipo = .Nada, pub tem: bool = false, pub toma: bool = false, pub dirige: bool = false, pub entrando: bool = false, pub pessoa: bool = false, pub dono: u32 = 0 }
+
+@derive(Copy, Eq, Hash, Show)
+pub struct Fila { pub a: Msg = Msg {}, pub b: Msg = Msg {}, pub n: u32 = 0 }
+
+@derive(Copy, Eq, Hash, Show)
+pub struct Mundo_ {
+    pub l: [Lado; 2], pub vai: [Fila; 2], pub vem: [Fila; 2]
+    pub existe: bool = false, pub dono: u32 = 0, pub mot: u32 = 0, pub dir: bool = false, pub ent: bool = false
+    pub la: [bool; 2] = [true, true], pub azar: u32 = 0
+}
+
+@derive(Copy, Eq, Hash, Show)
+pub enum Passo_ { Aperta(u32), Senta(u32), Batida(u32), Sai(u32), Manda(u32), Sala(u32), Chega(u32), Cai(u32), Nota(u32), Volta(u32) }
+
+/// `esquece` e `calada` ligam de volta os dois defeitos que o modelo achou: o carro perder o nome quando a conexão cai, e a sala não responder
+/// a quem pegou o carro.
+pub struct Roubo { pub quedas: u32 = 0, pub batidas: u32 = 0, pub esquece: bool = false, pub calada: bool = false }
+
+fn Fila.poe(mut f: Fila, m: Msg) {
+    if f.n == 0 { f.a = m } else { f.b = m }
+    f.n += 1
+}
+fn Fila.tira(mut f: Fila) -> Msg {
+    let m = f.a
+    f.a = f.b
+    f.b = Msg {}
+    f.n -= 1
+    m
+}
+
+/// O que o jogo refaz a cada quadro: só quem simula o carro, ou o carro de ninguém, diz se tem gente entrando.
+fn Lado.quadro(mut l: Lado) {
+    if l.fase == .Entra && l.longe > 0 {
+        l.fase = .Pe
+        l.sujo = true
+    }
+    if l.longe <= 1 {
+        let e = l.fase == .Entra
+        if e != l.entrando && l.longe == 0 { l.sujo = true }
+        l.entrando = e
+    }
+}
+
+/// chega_carro, em rede.blood
+fn Lado.ouve_carro(mut l: Lado, eu: u32, m: Msg, forca: bool) {
+    match regras.ao_ouvir(eu, m.dono, m.dirige, m.entrando, l.fase == .Dirige && l.mesmo, l.fase == .Entra, forca) {
+        .Ignora => return
+        .Reafirma => {
+            l.toma = true
+            l.sujo = true
+            return
+        }
+        .Larga => l.fase = .Pe
+        .Desiste => l.fase = .Pe
+        .Aceita => {}
+    }
+    l.sala = true
+    l.longe = m.dono + 1
+    l.entrando = m.entrando
+    l.toma = false
+    if !m.dirige { l.amigo = false }
+}
+
+fn Lado.ouve(mut l: Lado, eu: u32, m: Msg) {
+    let outro = 3 - eu
+    if m.t == .Nega { l.ouve_carro(eu, m, true) }
+    if m.t == .Teu && l.mesmo && l.longe != 0 {
+        // o meu aviso chegou à sala depois do dele: ficou comigo
+        l.sala = true
+        l.longe = 0
+        l.amigo = false
+        l.sujo = true
+    }
+    if m.t == .Tchau {
+        if l.viu { l.amigo = false }
+        l.viu = false
+        if l.longe == outro + 1 { l.longe = 1 }
+    }
+    if m.t == .Ola {
+        // o carro em que eu estava entrando some com a rua antiga; o que dirijo vem comigo
+        if l.fase == .Entra { l.fase = .Pe }
+        l.on = true
+        l.amigo = false
+        l.viu = false
+        l.entrando = false
+        if l.fase == .Dirige && regras.ao_ouvir(eu, m.dono, m.dirige, m.entrando, l.mesmo, false, true) != .Larga {
+            l.sala = true
+            l.longe = 0
+            l.toma = true
+            l.sujo = true
+        } else if m.tem {
+            l.mesmo = true
+            l.ouve_carro(eu, m, true)
+        } else {
+            l.mesmo = true
+            l.sala = false
+            l.longe = outro + 1
+        }
+        if m.pessoa && l.longe == outro + 1 { l.amigo = true }
+        l.viu = m.pessoa
+    }
+    if m.t == .Estado {
+        if m.tem { l.ouve_carro(eu, m, false) }
+        if l.viu && !m.pessoa { l.amigo = false }
+        l.viu = m.pessoa
+        if m.pessoa && l.longe == outro + 1 { l.amigo = true }
+    }
+    l.quadro()
+}
+
+/// envia, em rede.blood
+fn Mundo_.manda(mut n: Mundo_, p: u32) {
+    let l = n.l[p.to_u64()]
+    let d = l.fase == .Dirige
+    n.vai[p.to_u64()].poe(Msg { t: .Estado, tem: l.sala && l.mesmo && l.longe == 0 && (l.toma || d || l.sujo), toma: l.toma, dirige: d, entrando: l.entrando, pessoa: d && l.mesmo })
+    l.toma = false
+    l.sujo = false
+    n.l[p.to_u64()] = l
+}
+
+/// estado, em servidor/src/sala.js
+fn Mundo_.na_sala(mut n: Mundo_, p: u32, calada: bool) {
+    let s = n
+    let q = 1 - p
+    let e = n.vai[p.to_u64()].tira()
+    let eu = p + 1
+    let vai = false
+    if e.tem {
+        let preso = s.existe && s.mot != 0 && s.mot != eu && s.la[q.to_u64()]
+        if preso || (s.existe && s.dono != eu && s.dono != 0 && s.la[q.to_u64()] && !e.toma && !e.dirige) {
+            if e.dirige || e.toma { n.vem[p.to_u64()].poe(Msg { t: .Nega, tem: true, dirige: s.dir, entrando: s.ent, dono: s.dono }) }
+        } else {
+            n.existe = true
+            n.dono = eu
+            n.mot = if e.dirige { eu } else { 0 }
+            n.dir = e.dirige
+            n.ent = e.entrando
+            vai = true
+            if e.toma && !calada { n.vem[p.to_u64()].poe(Msg { t: .Teu }) }
+        }
+    }
+    if n.mot == eu && !e.pessoa {
+        n.mot = 0
+        n.dir = false
+    }
+    if s.la[q.to_u64()] && (s.l[q.to_u64()].on || s.vem[q.to_u64()].n > 0) { n.vem[q.to_u64()].poe(Msg { t: .Estado, tem: vai, dirige: e.dirige, entrando: e.entrando, pessoa: e.pessoa, dono: eu }) }
+}
+
+/// O que sempre acaba acontecendo: tudo chega, e cada um torna a dizer onde está, como o jogo faz algumas vezes por segundo.
+fn Mundo_.assenta(mut n: Mundo_, calada: bool) {
+    for _ in 0..3u32 {
+        for p in 0..2u32 { n.manda(p) }
+        for p in 0..2u32 { n.na_sala(p, calada) }
+        for p in 0..2u32 {
+            while n.vem[p.to_u64()].n > 0 {
+                let e = n.vem[p.to_u64()].tira()
+                n.l[p.to_u64()].ouve(p + 1, e)
+            }
+        }
+    }
+}
+
+impl verify.Model<Mundo_, Passo_> for Roubo {
+    fn init(m: Roubo, mut out: Vec<Mundo_>) {
+        out.push(Mundo_ { l: [Lado {}, Lado { longe: 2 }], vai: [Fila {}, Fila {}], vem: [Fila {}, Fila {}] })
+        out.push(Mundo_ { l: [Lado { longe: 3 }, Lado {}], vai: [Fila {}, Fila {}], vem: [Fila {}, Fila {}] })
+    }
+    fn actions(m: Roubo, s: Mundo_, mut out: Vec<Passo_>) {
+        for p in 0..2u32 {
+            out.push(.Aperta(p))
+            out.push(.Senta(p))
+            out.push(.Batida(p))
+            out.push(.Sai(p))
+            out.push(.Manda(p))
+            out.push(.Sala(p))
+            out.push(.Chega(p))
+            out.push(.Cai(p))
+            out.push(.Nota(p))
+            out.push(.Volta(p))
+        }
+    }
+    fn step(m: Roubo, s: Mundo_, a: Passo_) -> Option<Mundo_> {
+        let n = s
+        match a {
+            .Aperta(p) => {
+                let l = s.l[p.to_u64()]
+                if l.fase != .Pe || l.toques >= 2 || l.amigo || !regras.posso_ir(l.entrando, l.longe) { return .None }
+                l.fase = .Entra
+                l.toques += 1
+                l.longe = 0
+                l.entrando = true
+                if l.on {
+                    l.sala = true
+                    l.toma = true
+                    l.sujo = true
+                }
+                n.l[p.to_u64()] = l
+            }
+            .Senta(p) => {
+                let l = s.l[p.to_u64()]
+                if l.fase != .Entra { return .None }
+                l.fase = .Dirige
+                l.entrando = false
+                l.toma = l.on
+                l.sujo = l.on
+                n.l[p.to_u64()] = l
+            }
+            .Batida(p) => {
+                let l = s.l[p.to_u64()]
+                if l.fase != .Entra || s.azar % 10 >= m.batidas { return .None }
+                n.azar += 1
+                l.fase = .Pe
+                l.quadro()
+                n.l[p.to_u64()] = l
+            }
+            .Sai(p) => {
+                let l = s.l[p.to_u64()]
+                if l.fase != .Dirige || s.azar % 10 >= m.batidas { return .None }
+                n.azar += 1
+                l.fase = .Pe
+                l.sujo = true
+                n.l[p.to_u64()] = l
+            }
+            .Manda(p) => {
+                let l = s.l[p.to_u64()]
+                if !l.on || !l.sujo || s.vai[p.to_u64()].n >= 2 { return .None }
+                n.manda(p)
+            }
+            .Sala(p) => {
+                if s.vai[p.to_u64()].n == 0 || s.vem[0].n >= 2 || s.vem[1].n >= 2 { return .None }
+                n.na_sala(p, m.calada)
+            }
+            .Chega(p) => {
+                if s.vem[p.to_u64()].n == 0 { return .None }
+                let e = n.vem[p.to_u64()].tira()
+                n.l[p.to_u64()].ouve(p + 1, e)
+            }
+            .Cai(p) => {
+                let l = s.l[p.to_u64()]
+                if !l.on || s.azar / 10 >= m.quedas { return .None }
+                n.azar += 10
+                n.vai[p.to_u64()] = Fila {}
+                n.vem[p.to_u64()] = Fila {}
+                l.on = false
+                if m.esquece { l.mesmo = false }
+                l.longe = 0
+                l.amigo = false
+                l.viu = false
+                l.sala = false
+                l.toma = false
+                l.quadro()
+                l.sujo = false
+                n.l[p.to_u64()] = l
+            }
+            .Nota(p) => {
+                let q = 1 - p
+                if s.l[p.to_u64()].on || !s.la[p.to_u64()] || s.vem[p.to_u64()].n > 0 || s.vem[q.to_u64()].n >= 2 { return .None }
+                n.la[p.to_u64()] = false
+                if s.mot == p + 1 {
+                    n.mot = 0
+                    n.dir = false
+                }
+                if s.dono == p + 1 { n.dono = 0 }
+                if s.la[q.to_u64()] && (s.l[q.to_u64()].on || s.vem[q.to_u64()].n > 0) { n.vem[q.to_u64()].poe(Msg { t: .Tchau }) }
+                if !s.la[q.to_u64()] {
+                    n.existe = false
+                    n.dono = 0
+                }
+            }
+            .Volta(p) => {
+                let q = 1 - p
+                if s.l[p.to_u64()].on || s.la[p.to_u64()] || s.vem[p.to_u64()].n > 0 { return .None }
+                n.la[p.to_u64()] = true
+                n.vem[p.to_u64()].poe(Msg { t: .Ola, tem: s.existe, dirige: s.dir, entrando: s.ent, pessoa: s.mot == q + 1, dono: s.dono })
+            }
+        }
+        .Some(n)
+    }
+    fn check(m: Roubo, s: Mundo_, mut broken: Vec<verify.FailureId>) {
+        // com tudo entregue e ninguém no meio do caminho, os dois lados têm que contar a mesma história
+        for p in 0..2u64 { if !s.l[p].on || s.l[p].sujo || s.vai[p].n > 0 || s.vem[p].n > 0 || s.l[p].fase == .Entra { return } }
+        let f = s
+        f.assenta(m.calada)
+        let a = f.l[0]
+        let b = f.l[1]
+        let n: u32 = (if a.fase == .Dirige { 1u32 } else { 0u32 }) + (if b.fase == .Dirige { 1u32 } else { 0u32 })
+        if (a.fase == .Dirige && !a.mesmo) || (b.fase == .Dirige && !b.mesmo) { broken.push(verify.FailureId.invariant("sala", .Custom("o carro virou dois"))) } else if n > 1 { broken.push(verify.FailureId.invariant("sala", .Custom("dois no volante"))) }
+        if n == 1 && !(if a.fase == .Dirige { b.amigo } else { a.amigo }) { broken.push(verify.FailureId.invariant("sala", .Custom("o amigo não vê quem dirige"))) }
+        if n == 0 {
+            if a.amigo || b.amigo { broken.push(verify.FailureId.invariant("sala", .Custom("motorista fantasma"))) }
+            if !regras.posso_ir(a.entrando, a.longe) || !regras.posso_ir(b.entrando, b.longe) { broken.push(verify.FailureId.invariant("sala", .Custom("carro preso sem ninguém"))) }
+            // sem batida nem queda, quem apertou tem que ter conseguido
+            if s.azar == 0 && a.toques + b.toques > 0 { broken.push(verify.FailureId.invariant("sala", .Custom("o roubo parou no meio"))) }
+        }
+    }
+}
+
+/// O passo em duas letras e o número do jogador, para a sequência caber na mensagem da falha.
+fn curto(a: Passo_) -> str {
+    match a {
+        .Aperta(p) => "ap${p + 1}"
+        .Senta(p) => "se${p + 1}"
+        .Batida(p) => "ba${p + 1}"
+        .Sai(p) => "sai${p + 1}"
+        .Manda(p) => "ma${p + 1}"
+        .Sala(p) => "sl${p + 1}"
+        .Chega(p) => "ch${p + 1}"
+        .Cai(p) => "cai${p + 1}"
+        .Nota(p) => "no${p + 1}"
+        .Volta(p) => "vo${p + 1}"
+    }
+}
+
+fn passos(w: verify.Witness<Passo_>) -> str {
+    match w {
+        .Trace { steps, root } => {
+            let t = "começo ${root ?? 0}"
+            for a in steps { t = "$t ${curto(a)}" }
+            t
+        }
+        _ => ""
+    }
+}
+
+/// Percorre tudo; se a regra quebra, a falha conta a sequência mais curta até lá.
+fn prova(r: Roubo) needs { std.test.Asserts } {
+    let m = verify.spec<Roubo, Mundo_, Passo_>(r.clone())
+    let r = m.try_explore(.{ name: "roubo" })
+    match r.verdict {
+        .Violated { id, witness, .. } => std.test.fail_msg("${id.text()}: ${passos(witness)}")
+        _ => {}
+    }
+    r.verdict.assert_proved()
+}
+
+test "roubo a dois, só com atraso" { prova(Roubo {}) }
+
+test "roubo a dois, com batida no meio" { prova(Roubo { batidas: 2 }) }
+
+test "roubo a dois, com queda de conexão" { prova(Roubo { quedas: 1, batidas: 1 }) }
+
+test "roubo a dois, o modelo pega os defeitos antigos" {
+    for r in [Roubo { quedas: 1, batidas: 1, esquece: true }, Roubo { batidas: 2, calada: true }] {
+        let m = verify.spec<Roubo, Mundo_, Passo_>(Roubo { ..r })
+        assert m.try_explore(.{ name: "roubo" }).verdict is verify.Proof.Violated { .. }
+    }
+}

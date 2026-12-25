@@ -64,8 +64,8 @@ const CH = { ...Object.fromEntries(Object.entries(Frota.FROTA).flatMap(([k, c]) 
 // códigos digitados. MOTO é começo de MOTORIZADA: um código que continua em outro espera um instante para ver se vem mais letra
 const NOMES = Object.keys(CH), MAIOR = Math.max(...NOMES.map(c => c.length)); let espera = null;
 const usa = c => { clearTimeout(espera?.t); espera = null; seq = ''; if (ui.map) { ui.toggleMap(false); lock(); } if (state === 'pause') resume(); CH[c](); };
-// PEUGEOT começa com a tecla da pausa: com o jogo pausado, só segue a palavra que o P começou
-const noP = l => state === 'pause' && NOMES.some(c => c[0] === 'P' && c.startsWith(seq.slice(seq.lastIndexOf('P')) + l)) && seq.includes('P');
+// P também pausa: com o jogo pausado, só segue a palavra que passa pelo P da pausa, esteja ele no começo (PEUGEOT) ou no meio (OPALA)
+const noP = l => { if (state !== 'pause') return false; const i = seq.lastIndexOf('P'), t = seq + l; return NOMES.some(c => { for (let j = 0; j <= i; j++) if (c.startsWith(t.slice(j))) return true; return false; }); };
 function codigo(l) {
   seq = (seq + l).slice(-MAIOR); if (espera) { espera.r += l; if (!NOMES.some(c => c.startsWith(espera.r))) { usa(espera.c); seq = l; return 1; } }
   const c = NOMES.find(c => seq.endsWith(c)); if (!c) return;

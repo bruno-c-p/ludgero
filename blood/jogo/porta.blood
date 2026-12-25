@@ -93,7 +93,7 @@ priv fn Jogo.macaneta(j: Jogo, v: Carrinho, lado: f32, dentro: bool) -> [f32; 3]
     let (s, c) = std.f32.sin_cos(a)
     let dx = (if dentro { hx - 0.16 } else { hx + 0.02 }) - ex
     let dz = w[0] + (if dentro { 0.32f32 } else { 0.13f32 }) - ez
-    [lado * (ex + dx * c - dz * s), w[2] + (if dentro { 0.42f32 } else { 0.52f32 }), ez + dx * s + dz * c]
+    [lado * (ex + dx * c - dz * s), v.regulado().0 + w[2] + (if dentro { 0.42f32 } else { 0.52f32 }), ez + dx * s + dz * c]
 }
 
 // ---------- poses ----------
@@ -362,7 +362,7 @@ pub fn Jogo.posa_refem(mut j: Jogo, i: u64) {
         q.t.cabeca += u * 0.25
         for a in 0..2u64 { q.t.m[a][1] += u * 0.35 }
     }
-    j.gente.posa_montado(p.corpo.av, p.s, q.t, lugar(0.0, v.y - p.y, 0.0, 0.0, 0.0, 0.0), p.lin)
+    j.gente.posa_montado(p.corpo.av, p.s, q.t, lugar(0.0, v.y - p.y + v.regulado().0 * p.sai, 0.0, 0.0, 0.0, 0.0), p.lin)
 }
 
 /// Escreve os ossos do jogador enquanto ele abre, puxa, senta ou sai. Falso: ele está só andando.
@@ -373,7 +373,7 @@ pub fn Jogo.posa_embarque(mut j: Jogo) -> bool {
     let hq = j.gente.av[j.av].hq
     if e.passo == .Senta || e.passo == .Desce {
         let q = j.no_vao(v, e.s, e.lado, FROTA[v.tipo].banco, true, hq)
-        j.gente.posa_montado(j.av, 1.0, q.t, lugar(0.0, v.y - j.eu.y + v.bh + v.regulado().0, 0.0, 0.0, 0.0, 0.0), 0)
+        j.gente.posa_montado(j.av, 1.0, q.t, lugar(0.0, v.y - j.eu.y + v.bh + v.regulado().0 * e.s, 0.0, 0.0, 0.0, 0.0), 0)
         return true
     }
     let t = em_pe(hq)

@@ -43,6 +43,9 @@ for nome, arq in CEUS:
     a *= {'dia': .50}.get(nome, .40) / np.median(a @ Y); m = (a @ Y); a *= np.minimum(1, TETO[nome] / np.maximum(a.max(2), 1e-6))[..., None]  # brilho típico igual nos três
     G = borra(np.log2(np.maximum(a.max(2), 1e-4)), 10); g = G.reshape(h // 4, 4, w // 4, 4).mean((1, 3)); lo, hi = float(g.min()), float(g.max())
     q = np.round((g - lo) / (hi - lo) * 255); up = np.exp2(lo + amplia(q, 4) / 255 * (hi - lo)); c = np.clip(a / up[..., None] / 2, 0, 1) ** (1 / 2.2)
+    if nome == 'dia':  # um furo claro no meio de uma nuvem parecia um segundo sol: enche com a cor da nuvem em volta
+        yy, xx = np.mgrid[:h, :w]; d = np.hypot((xx - 1319) / 11, (yy - 372) / 13); k = np.clip((1.45 - d) / .45, 0, 1); k = (k * k * (3 - 2 * k))[..., None]; an = (d > 1.4) & (d < 1.8)
+        F = np.stack([np.ones_like(xx), xx - 1319, yy - 372], 2); c = c * (1 - k) + F @ np.linalg.lstsq(F[an], c[an], rcond=None)[0] * k
     est = float((a / up[..., None] / 2 > 1).any(2).mean())
     Image.fromarray(np.clip(c * 255 + rnd.random(c.shape), 0, 255).astype(np.uint8)).save(f'{out}/{nome}.webp', quality=99, method=6)
     Image.fromarray(q.astype(np.uint8)).save(f'{out}/{nome}_g.webp', lossless=True)

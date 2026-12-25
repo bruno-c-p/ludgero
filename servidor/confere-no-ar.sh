@@ -11,8 +11,8 @@ confere() {
   done
   [[ $(curl -fsS --max-time 30 "$1/sala/") == '{"gtasl":1}' ]] || { echo 'as salas não respondem'; return 1; }
 }
-for i in 1 2 3 4 5 6; do
+for i in $(seq "${TENTATIVAS:-6}"); do
   if confere "$1" "$2"; then echo "No ar e igual: $1"; exit 0; fi
   sleep 10
 done
-echo "::error::O endereço não ficou igual ao commit"; exit 1
+echo "O endereço não ficou igual ao commit"; exit 1

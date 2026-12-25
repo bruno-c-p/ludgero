@@ -29,6 +29,10 @@ jobs:
         with: { path: jogo, ref: '${{ steps.pedido.outputs.commit }}', persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: 22 }
+      - name: Ver se este commit já está no ar
+        id: antes
+        run: |
+          if TENTATIVAS=1 bash pedido/servidor/confere-no-ar.sh "$ENDERECO" jogo/game; then echo "igual=sim" >> "$GITHUB_OUTPUT"; else echo "No ar está outra versão, vou publicar"; fi
       - name: Instalar o wrangler
         working-directory: jogo/servidor
         run: npm ci --ignore-scripts --no-audit --no-fund
@@ -36,6 +40,7 @@ jobs:
         working-directory: jogo/servidor
         run: npx wrangler deploy --dry-run --name "$WORKER"
       - name: Publicar
+        if: steps.antes.outputs.igual != 'sim'
         working-directory: jogo/servidor
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

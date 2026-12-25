@@ -109,10 +109,10 @@ const FIO = [.003, .003, .004, .003, .004, .003, .006, .007, .004, .0055, .0032,
 // altura da coxa sentada e da sola no clipe 'senta', medidas em cada corpo
 const SENTA = [.462, .424, .430, .435, .462, .46, .438, .452, .461, .47, .473, .451, .451, .46, .47];
 // o que muda de uma pessoa para outra no mesmo corpo. c: [cheio, barriga, ombro, largura do rosto, queixo, nariz, altura do rosto] de -1 a 1;
-// b: barba (0 nenhuma, 1 por fazer, 2 cheia, 3 bigode, 4 cavanhaque); g: grisalho de 0 a 1; e: estampa (0 lisa, 1 listra, 2 xadrez, 3 faixa no peito) e a segunda cor
+// b: barba (0 nenhuma, 1 por fazer, 2 cheia, 3 bigode, 4 cavanhaque); g: grisalho de 0 a 1; e: estampa (0 lisa, 1 listra, 2 xadrez, 3 faixa no peito) e a segunda cor. Blazer e colete (2 e 4) ficam lisos, e a faixa é só dos homens: nas camisas delas cortava bolso, gola e manga
 const jeito = (r, l, av) => {
   const n = () => Math.round((r() + r() - 1) * 100) / 100, h = av > 5, u = r(), cheio = n(); const c = [cheio, Math.max(-.2, Math.round((cheio * .6 + (r() - .35) * .9) * 100) / 100), n(), n(), n(), n(), n()];
-  return { c, b: h && r() < .46 ? [1, 1, 1, 2, 3, 4][r() * 6 | 0] : 0, g: av === 8 || !h && av !== 2 && av !== 5 ? 0 : r() < .22 ? Math.round((.35 + r() * .6) * 100) / 100 : 0, e: l.shirt == null || l.hat === 'quepe' || u > .42 ? 0 : 1 + (u / .42 * 3 | 0), e2: pick(r, FUNDO) };
+  return { c, b: h && r() < .46 ? [1, 1, 1, 2, 3, 4][r() * 6 | 0] : 0, g: av === 8 || !h && av !== 2 && av !== 5 ? 0 : r() < .22 ? Math.round((.35 + r() * .6) * 100) / 100 : 0, e: l.shirt == null || l.hat === 'quepe' || u > .42 || av === 2 || av === 4 ? 0 : 1 + (u / .42 * (h ? 3 : 2) | 0), e2: pick(r, FUNDO) };
 };
 let ult = [], tons = []; const ROSA = [0, 2]; // as duas que vêm de rosa na foto
 const semRepetir = r => { let c; for (let i = 0; i < 5; i++) { c = pick(r, CAMISAS); if (!tons.includes(c)) break; } return c; }; // vizinho não sai com a mesma camisa
@@ -306,8 +306,8 @@ function pega(A, q, r, i, f, t) {
 }
 // jeitos de segurar: [dedo k (1 indicador a 4 mínimo) e quanto ele abre -> as duas partes, polegar, ponta do polegar], cada direção em (f, b, t) de Human.fecha; a ponta do dedo já vem dobrada na malha
 const GARRA = {
-  // volante: a primeira parte passa por trás do aro, a segunda volta por dentro e a ponta deita por cima. O polegar fica do lado de quem dirige, ao longo do aro
-  aro: [(k, l) => [[.06 + k * .02, 1, l], [-1, [.30, .30, .36, .55][k - 1], l]], [.46, .55, .70], [.34, .26, 1]],
+  // volante: a primeira parte passa por trás do aro, a segunda volta por dentro. O mínimo é curto: fica atrás do aro, senão atravessa. O polegar fica do lado de quem dirige, ao longo do aro
+  aro: [(k, l) => k < 4 ? [[.34 + k * .02, 1, l], [-1, k < 3 ? -.12 : -.06, l]] : [[.80, 1, l], [-.45, .8, l]], [.46, .55, .70], [.34, .26, 1]],
   // foto: o celular deitado entre as duas mãos, dedos por trás e polegar na frente da tela
   foto: [(k, l) => [[.45, 1, l], [-.35, 1, l]], [.45, .50, .55], [.12, 1, .10]],
   // lendo: o celular em pé deitado nos dedos, polegares por cima da tela

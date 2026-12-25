@@ -1,0 +1,167 @@
+/// Malha pronta para a placa. Cada vértice ocupa 28 bytes: lugar (3 números), normal e tipo de material, cor e
+/// semente, textura em 1/256 de metro, e por fim a linha da tabela da cidade (Tons) ou a largura e a altura da peça em 1/64.
+namespace jogo
+
+pub const PASSO: u64 = 7
+
+pub struct Malha { pub v: Vec<u32>, pub i: Vec<u32> }
+
+pub fn Malha.nova() -> Malha { Malha { v: [], i: [] } }
+
+@inline
+pub fn Malha.conta(m: Malha) -> u32 { (m.v.len() / PASSO).to_u32() }
+
+@inline
+pub fn cabe16(x: f32) -> u32 { limita(x, -32767.0, 32767.0).to_i32().to_u32() & 0xFFFF }
+
+@inline
+pub fn cabe8(x: f32) -> u32 { limita(x * 127.0, -127.0, 127.0).to_i32().to_u32() & 0xFF }
+
+/// O que é igual em todos os pontos de uma face.
+@derive(Copy)
+pub struct Tinta {
+    pub tipo: u32
+    /// 0xBBGGRR; o desenho eleva ao quadrado para ter luz linear
+    pub cor: u32
+    pub semente: u32 = 0
+    pub larg: f32 = 1.0
+    pub alt: f32 = 1.0
+    /// linha em Tons; com 0, o ponto leva largura e altura
+    pub linha: u32 = 0
+}
+
+/// Cor escrita como nas fichas do jogo, 0xRRGGBB.
+pub fn hexa(c: u32) -> u32 { (c & 255) << 16 | (c & 0xFF00) | c >> 16 }
+
+@inline
+pub fn Malha.ponto(mut m: Malha, x: f32, y: f32, z: f32, n: u32, t: Tinta, u: f32, v: f32) {
+    m.v.push(x.to_bits())
+    m.v.push(y.to_bits())
+    m.v.push(z.to_bits())
+    m.v.push(n | t.tipo << 24)
+    m.v.push((t.cor & 0xFFFFFF) | (t.semente & 255) << 24)
+    m.v.push(cabe16(u * 256.0) | cabe16(v * 256.0) << 16)
+    m.v.push(if t.linha != 0 { t.linha } else { cabe16(t.larg * 64.0) | cabe16(t.alt * 64.0) << 16 })
+}
+
+@inline
+pub fn normal(x: f32, y: f32, z: f32) -> u32 { cabe8(x) | cabe8(y) << 8 | cabe8(z) << 16 }
+
+pub fn Malha.tri(mut m: Malha, a: u32, b: u32, c: u32) {
+    m.i.push(a)
+    m.i.push(b)
+    m.i.push(c)
+}
+
+@inline
+pub fn Malha.x(m: Malha, i: u32) -> f32 { std.f32.from_bits(m.v[i.to_u64() * PASSO]) }
+
+@inline
+pub fn Malha.y(m: Malha, i: u32) -> f32 { std.f32.from_bits(m.v[i.to_u64() * PASSO + 1]) }
+
+@inline
+pub fn Malha.z(m: Malha, i: u32) -> f32 { std.f32.from_bits(m.v[i.to_u64() * PASSO + 2]) }
+
+/// Face de quatro cantos; a normal sai da ordem deles, virada para longe de (mx, my, mz).
+pub fn Malha.face(mut m: Malha, p: [f32], uv: [f32], t: Tinta, mx: f32, my: f32, mz: f32) {
+    let n = p.len() / 3
+    let ax = p[3] - p[0]
+    let ay = p[4] - p[1]
+    let az = p[5] - p[2]
+    let bx = p[6] - p[0]
+    let by = p[7] - p[1]
+    let bz = p[8] - p[2]
+    let nx = ay * bz - az * by
+    let ny = az * bx - ax * bz
+    let nz = ax * by - ay * bx
+    let l = std.f32.sqrt(nx * nx + ny * ny + nz * nz) + 0.000001
+    let fora = nx * (p[0] - mx) + ny * (p[1] - my) + nz * (p[2] - mz) > 0.0
+    if !fora { l = 0.0f32 - l }
+    let no = normal(nx / l, ny / l, nz / l)
+    let v0 = m.conta()
+    for k in 0..n { m.ponto(p[k * 3], p[k * 3 + 1], p[k * 3 + 2], no, t, uv[k * 2], uv[k * 2 + 1]) }
+    for k in 2..n.to_u32() {
+        if fora { m.tri(v0, v0 + k - 1, v0 + k) } else { m.tri(v0, v0 + k, v0 + k - 1) }
+    }
+}
+
+/// Tamanhos de triângulo, em m²: de longe só saem os grandes.
+pub const FAIXAS: u64 = 5
+const AREA: [f32; 5] = [0.6, 0.16, 0.05, 0.02, 0.0]
+
+/// Os índices de uma malha: um trecho por programa (construção comum, vitrine e o resto) e, em cada um, onde acaba cada faixa de tamanho.
+@derive(Copy)
+pub struct Fatias { pub ini: [u32; 3], pub fim: [[u32; 5]; 3] }
+
+pub const COMUM: u64 = 0
+pub const VITRINE: u64 = 1
+pub const RESTO: u64 = 2
+
+pub fn Fatias.vazias() -> Fatias { Fatias { ini: [0u32; 3], fim: [[0u32; 5]; 3] } }
+
+pub fn Fatias.quantos(f: Fatias, g: u64, faixa: u64) -> u32 { f.fim[g][faixa] - f.ini[g] }
+
+/// O que é de uma obra dentro da malha da quadra: a caixa dela e, por programa e faixa de tamanho, de onde até onde vão os seus índices.
+@derive(Copy)
+pub struct Pedaco { pub caixa: Caixa, pub ini: [[u32; 5]; 3], pub fim: [[u32; 5]; 3] }
+
+/// Separa os triângulos por programa e, dentro de cada um, do maior para o menor.
+pub fn Malha.ordena(mut m: Malha) -> Fatias { m.ordena_em([]).0 }
+
+/// O mesmo, e em cada faixa de tamanho uma obra depois da outra. `cortes`: o triângulo em que cada obra acaba.
+pub fn Malha.ordena_em(mut m: Malha, cortes: [u32]) -> (Fatias, Vec<Pedaco>) {
+    let nt = m.i.len() / 3
+    let no = std.num.max(cortes.len(), 1u64)
+    let pd: Vec<Pedaco> = Vec.filled(cortes.len(), Pedaco { caixa: Caixa.vazia(), ini: [[0u32; 5]; 3], fim: [[0u32; 5]; 3] })
+    let faixa: Vec<u32> = Vec.with_capacity(nt)
+    let conta: Vec<u32> = Vec.filled(15 * no, 0)
+    let ob: u64 = 0
+    for t in 0..nt {
+        while ob + 1 < no && t.to_u32() >= cortes[ob] { ob += 1 }
+        let a = m.i[t * 3]
+        let b = m.i[t * 3 + 1]
+        let c = m.i[t * 3 + 2]
+        let ux = m.x(b) - m.x(a)
+        let uy = m.y(b) - m.y(a)
+        let uz = m.z(b) - m.z(a)
+        let vx = m.x(c) - m.x(a)
+        let vy = m.y(c) - m.y(a)
+        let vz = m.z(c) - m.z(a)
+        let x = uy * vz - uz * vy
+        let y = uz * vx - ux * vz
+        let z = ux * vy - uy * vx
+        let s = (x * x + y * y + z * z) * 0.25
+        let f: u64 = 0
+        while f < 4 && s < AREA[f] * AREA[f] { f += 1 }
+        let tipo = m.v[a.to_u64() * PASSO + 3] >> 24
+        f += (if !da_parede(tipo) { RESTO } else if de_vitrine(tipo) { VITRINE } else { COMUM }) * 5
+        f = f * no + ob
+        faixa.push(f.to_u32())
+        conta[f] += 1
+        if cortes.len() > 0 { for q in [a, b, c] { pd[ob].caixa.junta(m.x(q), m.y(q), m.z(q)) } }
+    }
+    let em: Vec<u32> = Vec.filled(15 * no, 0)
+    let r = Fatias.vazias()
+    let o: u32 = 0
+    for f in 0..15u64 {
+        if f % 5 == 0 { r.ini[f / 5] = o * 3 }
+        for k in 0..no {
+            em[f * no + k] = o
+            if cortes.len() > 0 { pd[k].ini[f / 5][f % 5] = o * 3 }
+            o += conta[f * no + k]
+            if cortes.len() > 0 { pd[k].fim[f / 5][f % 5] = o * 3 }
+        }
+        r.fim[f / 5][f % 5] = o * 3
+    }
+    let novo: Vec<u32> = Vec.filled(m.i.len(), 0)
+    for t in 0..nt {
+        let f = faixa[t].to_u64()
+        let d = em[f].to_u64() * 3
+        em[f] += 1
+        novo[d] = m.i[t * 3]
+        novo[d + 1] = m.i[t * 3 + 1]
+        novo[d + 2] = m.i[t * 3 + 2]
+    }
+    m.i = novo
+    (r, move pd)
+}

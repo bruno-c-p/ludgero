@@ -1,0 +1,646 @@
+/// Boneco de física, com as contas de game/js/boneco.js: o corpo de quem cai são 14 partes com peso, presas por juntas que só
+/// dobram até onde gente dobra. Aqui só tem conta; quem liga o boneco nas pessoas do jogo é queda.blood.
+///
+/// XPBD de corpos rígidos (Müller e outros, 2020): o quadro é cortado em passos de uns 2 ms; em cada um o corpo anda solto, as
+/// juntas e os contatos puxam de volta, e a velocidade sai do que ele andou de verdade. Metros, quilos e segundos. Na pose de
+/// referência (em pé, braços caídos) x é a esquerda da pessoa, y para cima e z a frente.
+namespace jogo
+
+pub const QUADRIL: u64 = 0
+pub const BARRIGA: u64 = 1
+pub const PEITO: u64 = 2
+pub const CRANIO: u64 = 3
+pub const BRACO_E: u64 = 4
+pub const ANTE_E: u64 = 5
+pub const BRACO_D: u64 = 6
+pub const ANTE_D: u64 = 7
+pub const COXA_E: u64 = 8
+pub const CANELA_E: u64 = 9
+pub const PE_E: u64 = 10
+pub const COXA_D: u64 = 11
+pub const CANELA_D: u64 = 12
+pub const PE_D: u64 = 13
+pub const PARTES: u64 = 14
+pub const JUNTAS: u64 = 13
+
+const PESO: [f64; 14] = [11.0, 9.0, 17.0, 5.5, 2.2, 1.7, 2.2, 1.7, 8.5, 3.4, 1.2, 8.5, 3.4, 1.2]
+/// Inércia de cada parte como se fosse uma bola, em kg m².
+const INERCIA: [f64; 14] = [0.12, 0.075, 0.22, 0.034, 0.02, 0.018, 0.02, 0.018, 0.135, 0.052, 0.009, 0.135, 0.052, 0.009]
+/// Pai de cada junta; o filho da junta `k` é a parte `k + 1`.
+pub const PAI_DA: [u64; 13] = [0, 1, 2, 2, 4, 2, 6, 0, 8, 9, 0, 11, 12]
+
+/// Junta de bola: eixo do filho, centro do cone por onde ele anda (no pai), meia abertura e torção. Dobradiça: ângulos em volta de x.
+@derive(Copy)
+struct Limite { bola: bool = true, b: [f64; 3] = [0.0f64, 1.0, 0.0], c: [f64; 3] = [0.0f64, 1.0, 0.0], abre: f64 = 0.0, torce: f64 = 0.0, de: f64 = 0.0, ate: f64 = 0.0 }
+
+const LIMITES: [Limite; 13] = [
+    Limite { c: [0.0, 1.0, 0.2], abre: 0.4, torce: 0.3 },
+    Limite { c: [0.0, 1.0, 0.2], abre: 0.4, torce: 0.3 },
+    Limite { c: [0.0, 1.0, 0.12], abre: 0.72, torce: 0.95 },
+    Limite { b: [0.0, -1.0, 0.0], c: [0.7, -0.3, 0.65], abre: 1.7, torce: 1.15 },
+    Limite { bola: false, de: -2.45, ate: -0.03 },
+    Limite { b: [0.0, -1.0, 0.0], c: [-0.7, -0.3, 0.65], abre: 1.7, torce: 1.15 },
+    Limite { bola: false, de: -2.45, ate: -0.03 },
+    Limite { b: [0.0, -1.0, 0.0], c: [0.17, -0.68, 0.71], abre: 1.05, torce: 0.55 },
+    Limite { bola: false, de: 0.03, ate: 2.35 },
+    Limite { b: [0.0, 0.0, 1.0], c: [0.0, -0.3, 0.95], abre: 0.55, torce: 0.25 },
+    Limite { b: [0.0, -1.0, 0.0], c: [-0.17, -0.68, 0.71], abre: 1.05, torce: 0.55 },
+    Limite { bola: false, de: 0.03, ate: 2.35 },
+    Limite { b: [0.0, 0.0, 1.0], c: [0.0, -0.3, 0.95], abre: 0.55, torce: 0.25 },
+]
+/// Carne e tendão freiam a dobra (N m s/rad); sem isso o corpo balança como corrente.
+const FREIO: [f64; 13] = [9.0, 9.0, 1.6, 2.2, 1.1, 2.2, 1.1, 6.5, 3.2, 0.7, 6.5, 3.2, 0.7]
+/// Força do músculo em cada junta, em relação à dos braços.
+const FORCA: [f64; 13] = [3.2, 3.2, 0.55, 1.0, 0.7, 1.0, 0.7, 2.6, 1.5, 0.25, 2.6, 1.5, 0.25]
+/// Esferas que se encostam dentro do próprio corpo.
+const PARES: [(u64, u64); 19] = [(10, 2), (10, 3), (10, 0), (14, 2), (14, 3), (14, 1), (9, 2), (13, 2), (10, 6), (14, 6), (10, 14), (15, 19), (16, 20), (17, 21), (18, 22), (17, 20), (21, 16), (10, 15), (14, 19)]
+/// Quem já estava dentro de algo sai a esta velocidade, sem estilingue.
+const SAI: f64 = 2.2
+const RAPIDO_DEMAIS: f64 = 42.0
+const GIRA_DEMAIS: f64 = 38.0
+
+// ---------- contas ----------
+
+@inline
+pub fn mais3(a: [f64; 3], b: [f64; 3]) -> [f64; 3] { [a[0] + b[0], a[1] + b[1], a[2] + b[2]] }
+@inline
+pub fn menos3(a: [f64; 3], b: [f64; 3]) -> [f64; 3] { [a[0] - b[0], a[1] - b[1], a[2] - b[2]] }
+@inline
+pub fn vez3(a: [f64; 3], k: f64) -> [f64; 3] { [a[0] * k, a[1] * k, a[2] * k] }
+@inline
+pub fn dot3(a: [f64; 3], b: [f64; 3]) -> f64 { a[0] * b[0] + a[1] * b[1] + a[2] * b[2] }
+@inline
+pub fn cruz3(a: [f64; 3], b: [f64; 3]) -> [f64; 3] { [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]] }
+@inline
+pub fn tam3(a: [f64; 3]) -> f64 { std.f64.sqrt(dot3(a, a)) }
+@inline
+pub fn mod64(a: f64) -> f64 { if a < 0.0 { 0.0f64 - a } else { a } }
+@inline
+pub fn lim64(x: f64, a: f64, b: f64) -> f64 { if x < a { a } else if x > b { b } else { x } }
+
+/// O vetor `v` girado por `q`.
+@inline
+pub fn roda3(q: [f64; 4], v: [f64; 3]) -> [f64; 3] {
+    let a = 2.0f64 * (q[1] * v[2] - q[2] * v[1])
+    let b = 2.0f64 * (q[2] * v[0] - q[0] * v[2])
+    let c = 2.0f64 * (q[0] * v[1] - q[1] * v[0])
+    [v[0] + q[3] * a + q[1] * c - q[2] * b, v[1] + q[3] * b + q[2] * a - q[0] * c, v[2] + q[3] * c + q[0] * b - q[1] * a]
+}
+@inline
+pub fn vez4(a: [f64; 4], b: [f64; 4]) -> [f64; 4] {
+    [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]]
+}
+@inline
+pub fn inv4(q: [f64; 4]) -> [f64; 4] { [0.0f64 - q[0], 0.0f64 - q[1], 0.0f64 - q[2], q[3]] }
+pub fn unit4(q: [f64; 4]) -> [f64; 4] {
+    let l = 1.0f64 / std.f64.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3] + 1.0e-300)
+    [q[0] * l, q[1] * l, q[2] * l, q[3] * l]
+}
+/// Soma a `q` um giro pequeno, em radianos, no mundo.
+@inline
+fn gira4(q: [f64; 4], g: [f64; 3]) -> [f64; 4] { unit4(mais4(q, vez4([g[0] * 0.5, g[1] * 0.5, g[2] * 0.5, 0.0], q))) }
+@inline
+fn mais4(a: [f64; 4], b: [f64; 4]) -> [f64; 4] { [a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3]] }
+/// De `a` para `b`, pelo caminho curto.
+pub fn entre4(a: [f64; 4], b: [f64; 4], t: f64) -> [f64; 4] {
+    let d = if a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0.0 { 0.0f64 - t } else { t }
+    let s = 1.0f64 - t
+    unit4([a[0] * s + b[0] * d, a[1] * s + b[1] * d, a[2] * s + b[2] * d, a[3] * s + b[3] * d])
+}
+/// Giro que tem `x` e `y` como colunas; a terceira é o produto dos dois.
+pub fn base4(x: [f64; 3], y: [f64; 3]) -> [f64; 4] {
+    let z = cruz3(x, y)
+    let t = x[0] + y[1] + z[2]
+    if t > 0.0 {
+        let s = 0.5f64 / std.f64.sqrt(t + 1.0)
+        return unit4([(y[2] - z[1]) * s, (z[0] - x[2]) * s, (x[1] - y[0]) * s, 0.25f64 / s])
+    }
+    if x[0] > y[1] && x[0] > z[2] {
+        let s = 2.0f64 * std.f64.sqrt(1.0f64 + x[0] - y[1] - z[2])
+        return unit4([0.25f64 * s, (y[0] + x[1]) / s, (z[0] + x[2]) / s, (y[2] - z[1]) / s])
+    }
+    if y[1] > z[2] {
+        let s = 2.0f64 * std.f64.sqrt(1.0f64 + y[1] - x[0] - z[2])
+        return unit4([(y[0] + x[1]) / s, 0.25f64 * s, (z[1] + y[2]) / s, (z[0] - x[2]) / s])
+    }
+    let s = 2.0f64 * std.f64.sqrt(1.0f64 + z[2] - x[0] - y[1])
+    unit4([(z[0] + x[2]) / s, (z[1] + y[2]) / s, 0.25f64 * s, (x[1] - y[0]) / s])
+}
+priv fn em_x(a: f64) -> [f64; 4] { [std.f64.sin(a / 2.0), 0.0, 0.0, std.f64.cos(a / 2.0)] }
+priv fn em_z(a: f64) -> [f64; 4] { [0.0, 0.0, std.f64.sin(a / 2.0), std.f64.cos(a / 2.0)] }
+
+// ---------- poses que o músculo procura ----------
+
+@derive(Copy)
+pub struct Alvo { pub q: [[f64; 4]; 13] }
+
+/// Barriga, peito e pescoço dobram para a frente; ombro e quadril vão para a frente e para o lado; cotovelo, joelho e ponta do pé.
+priv fn alvo_do_corpo(t: [f64; 3], ombro: [f64; 2], cotovelo: f64, quadril: [f64; 2], joelho: f64, pe: f64) -> Alvo {
+    let a = Alvo { q: [[0.0f64, 0.0, 0.0, 1.0]; 13] }
+    for k in 0..3u64 { a.q[k] = em_x(t[k]) }
+    for (o, q, s) in [(3u64, 7u64, 1.0f64), (5u64, 10u64, -1.0f64)] {
+        a.q[o] = vez4(em_x(0.0f64 - ombro[0]), em_z(s * ombro[1]))
+        a.q[o + 1] = em_x(0.0f64 - cotovelo)
+        a.q[q] = vez4(em_x(0.0f64 - quadril[0]), em_z(s * quadril[1]))
+        a.q[q + 1] = em_x(joelho)
+        a.q[q + 2] = em_x(pe)
+    }
+    a
+}
+/// No ar: mãos na frente para aparar, pernas encolhendo.
+pub fn pose_voa() -> Alvo { alvo_do_corpo([0.1, 0.12, 0.22], [1.25, 0.5], 0.85, [0.6, 0.14], 0.8, 0.3) }
+/// Rolando: antebraços no rosto, joelhos juntos.
+pub fn pose_encolhe() -> Alvo { alvo_do_corpo([0.2, 0.22, 0.42], [1.95, 0.22], 2.0, [1.0, 0.1], 1.35, 0.35) }
+/// Largado.
+pub fn pose_mole() -> Alvo { alvo_do_corpo([0.03, 0.03, 0.05], [0.12, 0.42], 0.4, [0.16, 0.15], 0.28, 0.45) }
+
+// ---------- esqueleto ----------
+
+@derive(Copy)
+pub struct Esfera {
+    /// parte em que está, esfera de onde ela sai, lugar na parte e raio
+    pub parte: u64, pub o: [f64; 3], pub r: f64
+    /// centro no mundo; chão embaixo dela e onde ele foi medido
+    pub c: [f64; 3], pub gh: f64, pub gx: [f64; 2]
+}
+
+pub struct Esqueleto { pub es: Vec<Esfera>, pub an: Vec<([f64; 3], [f64; 3])>, pub raiz: [f64; 3] }
+
+/// `l`: onde fica cada parte na pose de referência (a junta com o pai; no quadril, a raiz). `mao`: do cotovelo ao meio da mão.
+pub fn esqueleto(l: [[f64; 3]; 14], mao: f64, homem: bool) -> Esqueleto {
+    let cm = l
+    let q = l[COXA_E][1]
+    let b = l[BARRIGA][1]
+    let t = l[PEITO][1]
+    let c = l[CRANIO][1]
+    cm[QUADRIL] = [0.0, q + 0.03, 0.005]
+    cm[BARRIGA] = [0.0, (b + t) / 2.0, 0.01]
+    cm[PEITO] = [0.0, t + (c - t) * 0.28, 0.005]
+    cm[CRANIO] = [0.0, c + 0.085, 0.035]
+    for (de, ate, k) in [(BRACO_E, ANTE_E, 0.5f64), (BRACO_D, ANTE_D, 0.5), (COXA_E, CANELA_E, 0.45), (COXA_D, CANELA_D, 0.45), (CANELA_E, PE_E, 0.45), (CANELA_D, PE_D, 0.45)] { cm[de] = mais3(l[de], vez3(menos3(l[ate], l[de]), k)) }
+    for k in [ANTE_E, ANTE_D] { cm[k] = [l[k][0], l[k][1] - mao * 0.55, l[k][2]] }
+    for k in [PE_E, PE_D] { cm[k] = [l[k][0], l[k][1] - 0.045, l[k][2] + 0.055] }
+    let an: Vec<([f64; 3], [f64; 3])> = []
+    for k in 0..JUNTAS { an.push((menos3(l[k + 1], cm[PAI_DA[k]]), menos3(l[k + 1], cm[k + 1]))) }
+    let es: Vec<Esfera> = []
+    let g: f64 = if homem { 1.0 } else { 0.92 }
+    let poe = [
+        (QUADRIL, [0.072f64, q + 0.02, 0.0], 0.115f64 * g),
+        (QUADRIL, [-0.072f64, q + 0.02, 0.0], 0.115f64 * g),
+        (BARRIGA, [0.0f64, (b + t) / 2.0, 0.008], 0.124f64 * g),
+        (PEITO, [0.0f64, t + 0.02, 0.0], 0.128f64 * g),
+        (PEITO, [0.082f64, t + (c - t) * 0.42, -0.005], 0.108f64 * g),
+        (PEITO, [-0.082f64, t + (c - t) * 0.42, -0.005], 0.108f64 * g),
+        (CRANIO, [0.0f64, c + 0.115, 0.032], 0.098f64),
+    ]
+    for (p, o, r) in poe { es.push(nova_esfera(p, menos3(o, cm[p]), r)) }
+    for k in [BRACO_E, BRACO_D] {
+        let a = l[k + 1]
+        es.push(nova_esfera(k, menos3(l[k], cm[k]), if homem { 0.066 } else { 0.054 }))
+        es.push(nova_esfera(k, menos3([a[0], a[1] + 0.1, a[2]], cm[k]), if homem { 0.052 } else { 0.042 }))
+        es.push(nova_esfera(k + 1, menos3(a, cm[k + 1]), 0.042))
+        es.push(nova_esfera(k + 1, menos3([a[0], a[1] - mao, a[2] + 0.01], cm[k + 1]), 0.036))
+    }
+    for k in [COXA_E, COXA_D] {
+        let a = l[k + 1]
+        let p = l[k + 2]
+        es.push(nova_esfera(k, menos3([l[k][0], (l[k][1] + a[1]) / 2.0, l[k][2]], cm[k]), if homem { 0.078 } else { 0.074 }))
+        es.push(nova_esfera(k, menos3([a[0], a[1] + 0.01, a[2] + 0.008], cm[k]), 0.058))
+        es.push(nova_esfera(k + 2, menos3([p[0], p[1] - 0.042, p[2] - 0.035], cm[k + 2]), 0.044))
+        es.push(nova_esfera(k + 2, menos3([p[0], p[1] - 0.058, p[2] + 0.135], cm[k + 2]), 0.03))
+    }
+    Esqueleto { es, an, raiz: menos3(l[0], cm[0]) }
+}
+
+priv fn nova_esfera(parte: u64, o: [f64; 3], r: f64) -> Esfera { Esfera { parte, o, r, c: [0.0f64; 3], gh: -1.0e9, gx: [0.0f64; 2] } }
+
+// ---------- o boneco ----------
+
+@derive(Copy)
+pub struct ParteDele { pub x: [f64; 3], pub q: [f64; 4], pub v: [f64; 3], pub w: [f64; 3], px: [f64; 3], pq: [f64; 4], pub im: f64, pub ii: f64 }
+
+/// Um encontro deste passo: parte, esfera, braço, normal, velocidade do outro, empurrão, rapidez da chegada, atrito e quique.
+@derive(Copy)
+struct Encontro { i: u64, n: u64, r: [f64; 3], nn: [f64; 3], s: [f64; 3], l: f64, vn: f64, mu: f64, e: f64 }
+
+/// O que está em volta do corpo, juntado uma vez por quadro.
+pub struct Volta {
+    /// x, z, raio, base e topo
+    pub postes: Vec<[f64; 5]>
+    /// x, z, cosseno, seno, meia largura, meio comprimento, base e topo
+    pub caixas: Vec<[f64; 8]>
+    /// x, y, z, raio, velocidade e quanto pesa
+    pub bolas: Vec<[f64; 8]>
+    pub latas: Vec<Lata>
+}
+
+pub struct Boneco {
+    pub p: Vec<ParteDele>, pub es: Vec<Esfera>, pub an: Vec<([f64; 3], [f64; 3])>, pub raiz: [f64; 3]
+    pub alvo: Alvo, k: [f64; 13], fr: f64, jeito: [f64; 13], tor: [[f64; 3]; 13]
+    toques: Vec<Encontro>
+    /// tempo no ar, tempo parado, a batida mais forte do quadro e em que esfera foi, quanto o corpo ainda se mexe
+    pub ar: f64, pub quieto: f64, pub baque: f64, pub onde: u64, pub agita: f64, pub toca: bool, pub dorme: bool
+    /// normal do terreno e altura da água
+    pub gn: [f64; 3], pub agua: f64
+}
+
+pub fn Boneco.novo(e: Esqueleto, s: f64, mut so: Sorte) -> Boneco {
+    let p: Vec<ParteDele> = []
+    let m = s * s * s
+    for i in 0..PARTES { p.push(ParteDele { x: [0.0f64; 3], q: [0.0f64, 0.0, 0.0, 1.0], v: [0.0f64; 3], w: [0.0f64; 3], px: [0.0f64; 3], pq: [0.0f64, 0.0, 0.0, 1.0], im: 1.0f64 / (PESO[i] * m), ii: 1.0f64 / (INERCIA[i] * m * s * s) }) }
+    let es: Vec<Esfera> = []
+    for q in e.es { es.push(nova_esfera(q.parte, vez3(q.o, s), q.r * s)) }
+    let an: Vec<([f64; 3], [f64; 3])> = []
+    for (a, b) in e.an { an.push((vez3(a, s), vez3(b, s))) }
+    let tor: [[f64; 3]; 13] = [[0.0f64; 3]; 13]
+    let jeito: [f64; 13] = [1.0f64; 13]
+    for j in 0..JUNTAS {
+        jeito[j] = 0.65f64 + so.u().to_f64() * 0.7
+        let l = LIMITES[j]
+        if !l.bola { continue }
+        // eixo de torção no centro do cone
+        let c = vez3(l.c, 1.0f64 / tam3(l.c))
+        let g = cruz3(l.b, c)
+        tor[j] = roda3(unit4([g[0], g[1], g[2], 1.0f64 + dot3(l.b, c)]), if l.b[2] != 0.0 { [0.0f64, 1.0, 0.0] } else { [1.0f64, 0.0, 0.0] })
+    }
+    Boneco { p, es, an, raiz: vez3(e.raiz, s), alvo: pose_mole(), k: [0.0f64; 13], fr: 1.0, jeito, tor, toques: [], ar: 0.0, quieto: 0.0, baque: 0.0, onde: 0, agita: 9.0, toca: false, dorme: false, gn: [0.0f64, 1.0, 0.0], agua: -1.0e9 }
+}
+
+/// Velocidade do corpo todo.
+pub fn Boneco.vel(b: Boneco) -> [f64; 3] {
+    let s: [f64; 3] = [0.0f64; 3]
+    let m: f64 = 0.0
+    for q in b.p {
+        s = mais3(s, vez3(q.v, 1.0f64 / q.im))
+        m += 1.0f64 / q.im
+    }
+    vez3(s, 1.0f64 / m)
+}
+
+/// Velocidade para o corpo todo, com giro `w` em volta do quadril.
+pub fn Boneco.lanca(mut b: Boneco, v: [f64; 3], w: [f64; 3]) {
+    let o = b.p[0].x
+    for i in 0..PARTES {
+        b.p[i].v = mais3(v, cruz3(w, menos3(b.p[i].x, o)))
+        b.p[i].w = w
+    }
+}
+
+/// Pancada (N s) na parte `i`, num ponto do mundo.
+pub fn Boneco.empurra(mut b: Boneco, i: u64, f: [f64; 3], onde: [f64; 3]) {
+    b.p[i].v = mais3(b.p[i].v, vez3(f, b.p[i].im))
+    b.p[i].w = mais3(b.p[i].w, vez3(cruz3(menos3(onde, b.p[i].x), f), b.p[i].ii))
+    b.acorda()
+}
+
+pub fn Boneco.acorda(mut b: Boneco) {
+    b.dorme = false
+    b.quieto = 0.0
+}
+
+/// A parte mais perto de um ponto, e a que distância.
+pub fn Boneco.perto(b: Boneco, x: [f64; 3]) -> (u64, f64) {
+    let r: (u64, f64) = (0, 1.0e9)
+    for e in b.es {
+        let d = tam3(menos3(e.c, x)) - e.r
+        if d < r.1 { r = (e.parte, d) }
+    }
+    r
+}
+
+/// Músculo: procura a pose `a` com força `f` (N m/rad nos braços), chegando nela aos poucos.
+pub fn Boneco.quer(mut b: Boneco, a: Alvo, f: f64, k: f64, freio: f64) {
+    b.fr = freio
+    for j in 0..JUNTAS {
+        b.alvo.q[j] = entre4(b.alvo.q[j], a.q[j], k)
+        b.k[j] += (f * FORCA[j] * b.jeito[j] - b.k[j]) * k
+    }
+}
+
+/// Giro de cada filho em relação ao pai, para o músculo segurar a pose de onde o corpo saiu.
+pub fn Boneco.relativo(b: Boneco) -> Alvo {
+    let a = pose_mole()
+    for j in 0..JUNTAS { a.q[j] = vez4(inv4(b.p[PAI_DA[j]].q), b.p[j + 1].q) }
+    a
+}
+
+pub fn Boneco.esferas(mut b: Boneco) {
+    for n in 0..b.es.len() {
+        let q = b.p[b.es[n].parte]
+        b.es[n].c = mais3(q.x, roda3(q.q, b.es[n].o))
+    }
+}
+
+/// Raio do corpo em volta do quadril, agora.
+pub fn Boneco.raio(b: Boneco) -> f64 {
+    let r: f64 = 0.0
+    for e in b.es { r = std.f64.max(r, tam3(menos3(e.c, b.p[0].x)) + e.r) }
+    r
+}
+
+/// Um quadro, em `n` passos. O chão de cada esfera já tem que estar medido.
+pub fn Boneco.passo(mut b: Boneco, v: Volta, formas: [Perfil], dt: f64, n: u64) {
+    if b.dorme { return }
+    b.baque = 0.0
+    b.toca = false
+    let h = dt / n.to_f64()
+    for i in 0..n { b.sub(v, formas, h, dt * ((i + 1).to_f64() / n.to_f64() - 1.0)) }
+    b.ar = if b.toca { 0.0 } else { b.ar + dt }
+    b.esferas()
+    let e: f64 = 0.0
+    for q in b.p { e = std.f64.max(e, tam3(q.v) + 0.12 * tam3(q.w)) }
+    b.agita = e
+    b.quieto = if b.toca && e < 0.32 { b.quieto + dt } else { 0.0 }
+}
+
+@inline
+priv fn Boneco.torce(mut b: Boneco, i: u64, j: u64, g: [f64; 3]) {
+    b.p[i].q = gira4(b.p[i].q, vez3(g, b.p[i].ii))
+    b.p[j].q = gira4(b.p[j].q, vez3(g, 0.0f64 - b.p[j].ii))
+}
+
+/// `t`: segundos até o fim do quadro, negativo.
+priv fn Boneco.sub(mut b: Boneco, amb: Volta, formas: [Perfil], h: f64, t: f64) {
+    for i in 0..PARTES {
+        let q = b.p[i]
+        let g: f64 = -9.81
+        let fr = 1.0f64 - 0.035 * h
+        if q.x[1] < b.agua {
+            let u = std.f64.min(1.0, (b.agua - q.x[1]) / 0.12)
+            g += 10.6 * u
+            fr = 1.0f64 - 2.6 * u * h
+            q.w = vez3(q.w, fr)
+        }
+        q.v = [q.v[0] * fr, (q.v[1] + g * h) * fr, q.v[2] * fr]
+        q.px = q.x
+        q.pq = q.q
+        q.x = mais3(q.x, vez3(q.v, h))
+        q.q = gira4(q.q, vez3(q.w, h))
+        b.p[i] = q
+    }
+    // juntas: músculo, limite e, por último, o encaixe
+    for j in 0..JUNTAS {
+        let a = PAI_DA[j]
+        let f = j + 1
+        let s = b.p[a].ii + b.p[f].ii
+        let l = LIMITES[j]
+        if b.k[j] > 0.01 {
+            // o giro que falta para a pose pedida, com a moleza de uma mola
+            let e = vez4(vez4(b.p[a].q, b.alvo.q[j]), inv4(b.p[f].q))
+            let k = (if e[3] < 0.0 { 2.0f64 } else { -2.0f64 }) / (s + 1.0 / (b.k[j] * h * h))
+            b.torce(a, f, [e[0] * k, e[1] * k, e[2] * k])
+        }
+        if l.bola {
+            let c = roda3(b.p[a].q, vez3(l.c, 1.0f64 / tam3(l.c)))
+            let d = roda3(b.p[f].q, l.b)
+            let n = cruz3(c, d)
+            let sn = tam3(n)
+            let e = std.f64.atan2(sn, dot3(c, d)) - l.abre
+            if e > 0.0 && sn > 1.0e-6 { b.torce(a, f, vez3(n, std.f64.min(e, 0.03) / (sn * s))) }
+            let m = mais3(c, d)
+            let ml = tam3(m)
+            if ml > 0.2 {
+                m = vez3(m, 1.0f64 / ml)
+                let u = roda3(b.p[a].q, b.tor[j])
+                u = menos3(u, vez3(m, dot3(u, m)))
+                let w = roda3(b.p[f].q, if l.b[2] != 0.0 { [0.0f64, 1.0, 0.0] } else { [1.0f64, 0.0, 0.0] })
+                w = menos3(w, vez3(m, dot3(w, m)))
+                let g = std.f64.atan2(dot3(cruz3(u, w), m), dot3(u, w))
+                let p = if g > l.torce { g - l.torce } else if g < 0.0f64 - l.torce { g + l.torce } else { 0.0 }
+                if p != 0.0 { b.torce(a, f, vez3(m, lim64(p, -0.03, 0.03) / s)) }
+            }
+        } else {
+            // os eixos da dobradiça ficam juntos
+            let x: [f64; 3] = [1.0f64, 0.0, 0.0]
+            b.torce(a, f, vez3(cruz3(roda3(b.p[a].q, x), roda3(b.p[f].q, x)), 1.0f64 / s))
+            let y = roda3(b.p[f].q, [0.0, 1.0, 0.0])
+            let g = std.f64.atan2(dot3(roda3(b.p[a].q, [0.0, 0.0, 1.0]), y), dot3(roda3(b.p[a].q, [0.0, 1.0, 0.0]), y))
+            let e = if g > l.ate { if g - l.ate > 3.14159265 { 0.0 } else { g - l.ate } } else if g < l.de { g - l.de } else { 0.0 }
+            if e != 0.0 { b.torce(a, f, vez3(roda3(b.p[a].q, x), lim64(e, -0.03, 0.03) / s)) }
+        }
+    }
+    for j in 0..JUNTAS {
+        let a = PAI_DA[j]
+        let f = j + 1
+        let ra = roda3(b.p[a].q, b.an[j].0)
+        let rb = roda3(b.p[f].q, b.an[j].1)
+        let d = menos3(mais3(b.p[f].x, rb), mais3(b.p[a].x, ra))
+        let l = tam3(d)
+        if l < 1.0e-9 { continue }
+        d = vez3(d, 1.0f64 / l)
+        let ca = cruz3(ra, d)
+        let cb = cruz3(rb, d)
+        let p = l / (b.p[a].im + b.p[f].im + b.p[a].ii * dot3(ca, ca) + b.p[f].ii * dot3(cb, cb))
+        b.p[a].x = mais3(b.p[a].x, vez3(d, p * b.p[a].im))
+        b.p[f].x = menos3(b.p[f].x, vez3(d, p * b.p[f].im))
+        b.p[a].q = gira4(b.p[a].q, vez3(ca, p * b.p[a].ii))
+        b.p[f].q = gira4(b.p[f].q, vez3(cb, 0.0f64 - p * b.p[f].ii))
+    }
+    b.toques.clear()
+    b.esferas()
+    // o corpo encosta nele mesmo
+    for (s, u) in PARES {
+        let e = b.es[s]
+        let g = b.es[u]
+        let raio = (e.r + g.r) * 0.92
+        let d = menos3(g.c, e.c)
+        let q = dot3(d, d)
+        if q >= raio * raio || q < 1.0e-8 { continue }
+        let l = std.f64.sqrt(q)
+        d = vez3(d, 1.0f64 / l)
+        let i = e.parte
+        let k = g.parte
+        let p = std.f64.min(raio - l, SAI * h * 2.0) / (b.p[i].im + b.p[k].im)
+        let ra = mais3(roda3(b.p[i].q, e.o), vez3(d, e.r))
+        let rb = menos3(roda3(b.p[k].q, g.o), vez3(d, g.r))
+        b.p[i].x = menos3(b.p[i].x, vez3(d, p * b.p[i].im))
+        b.p[k].x = mais3(b.p[k].x, vez3(d, p * b.p[k].im))
+        b.p[i].q = gira4(b.p[i].q, vez3(cruz3(ra, d), -0.5f64 * b.p[i].ii * p))
+        b.p[k].q = gira4(b.p[k].q, vez3(cruz3(rb, d), 0.5f64 * b.p[k].ii * p))
+    }
+    let nada: [f64; 3] = [0.0f64; 3]
+    for n in 0..b.es.len() {
+        // cada batida corrige o centro, e a próxima já conta com isso
+        let e = b.es[n]
+        let i = e.parte
+        let r = e.r
+        b.es[n].c = mais3(b.p[i].x, roda3(b.p[i].q, e.o))
+        let c = b.es[n].c
+        let gn = b.gn
+        let d = (c[1] - e.gh + (gn[0] * (c[0] - e.gx[0]) + gn[2] * (c[2] - e.gx[1])) / gn[1]) * gn[1] - r
+        if d < 0.0 { b.bate(n, gn, 0.0f64 - d, nada, 0.74, h) }
+        for p in amb.postes {
+            c = b.es[n].c
+            let x = c[0] - p[0]
+            let z = c[2] - p[1]
+            let l = x * x + z * z
+            let k = p[2] + r
+            if l >= k * k || l < 1.0e-9 || c[1] < p[3] - r || c[1] > p[4] { continue }
+            l = std.f64.sqrt(l)
+            b.bate(n, [x / l, 0.0, z / l], k - l, nada, 0.5, h)
+        }
+        for p in amb.caixas {
+            let (q, f) = na_caixa(p, b.es[n].c, r)
+            if f > 0.0 { b.bate(n, q, f, nada, 0.62, h) }
+        }
+        for p in amb.bolas {
+            let v: [f64; 3] = [p[4], p[5], p[6]]
+            let d = menos3(b.es[n].c, mais3([p[0], p[1], p[2]], vez3(v, t)))
+            let k = p[3] + r
+            let l = dot3(d, d)
+            if l >= k * k || l < 1.0e-9 { continue }
+            l = std.f64.sqrt(l)
+            b.bate(n, vez3(d, 1.0f64 / l), (k - l) * p[7], v, 0.3, h)
+        }
+        for p in amb.latas {
+            match p.toca(formas[p.tipo], b.es[n].c, r, t) {
+                .Some(q) => b.bate(n, q.n, q.f, q.v, 0.32, h)
+                .None => {}
+            }
+        }
+    }
+    b.acerta_velocidade(h)
+}
+
+/// Por onde uma esfera sai de uma caixa em pé, e quanto.
+priv fn na_caixa(p: [f64; 8], c: [f64; 3], r: f64) -> ([f64; 3], f64) {
+    let fora: ([f64; 3], f64) = ([0.0f64; 3], 0.0)
+    if c[1] > p[7] + r || c[1] < p[6] - r { return fora }
+    let a = c[0] - p[0]
+    let e = c[2] - p[1]
+    let u = a * p[2] + e * p[3]
+    let o = e * p[2] - a * p[3]
+    let pu = p[4] - mod64(u)
+    let pv = p[5] - mod64(o)
+    if pu < 0.0f64 - r || pv < 0.0f64 - r { return fora }
+    let topo = p[7] - c[1]
+    let su: f64 = if u < 0.0 { -1.0 } else { 1.0 }
+    let sv: f64 = if o < 0.0 { -1.0 } else { 1.0 }
+    let nu: f64 = 0.0
+    let ny: f64 = 0.0
+    let nv: f64 = 0.0
+    let d: f64 = 0.0
+    if pu > 0.0 && pv > 0.0 && topo > 0.0 {
+        if topo < pu && topo < pv && topo < 0.3 {
+            ny = 1.0
+            d = topo + r
+        } else if pu < pv {
+            nu = su
+            d = pu + r
+        } else {
+            nv = sv
+            d = pv + r
+        }
+    } else {
+        let eu = if pu < 0.0 { 0.0f64 - pu * su } else { 0.0 }
+        let ev = if pv < 0.0 { 0.0f64 - pv * sv } else { 0.0 }
+        let ey = if topo < 0.0 { 0.0f64 - topo } else { 0.0 }
+        let l = std.f64.sqrt(eu * eu + ev * ev + ey * ey)
+        if l >= r || l < 1.0e-9 { return fora }
+        nu = eu / l
+        ny = ey / l
+        nv = ev / l
+        d = r - l
+    }
+    ([nu * p[2] - nv * p[3], ny, nu * p[3] + nv * p[2]], d)
+}
+
+/// A esfera `n` entrou `d` em alguma coisa que empurra para `q` e anda a `s`.
+priv fn Boneco.bate(mut b: Boneco, n: u64, q: [f64; 3], d: f64, s: [f64; 3], mu: f64, h: f64) {
+    if b.toques.len() >= 128 { return }
+    let i = b.es[n].parte
+    let p = b.p[i]
+    let r = menos3(roda3(p.q, b.es[n].o), vez3(q, b.es[n].r))
+    let vn = dot3(menos3(mais3(p.v, cruz3(p.w, r)), s), q)
+    let k = std.f64.min(d, (SAI + std.f64.max(0.0, 0.0f64 - vn)) * h)
+    let c = cruz3(r, q)
+    let l = k / (p.im + p.ii * dot3(c, c))
+    b.p[i].x = mais3(p.x, vez3(q, l * p.im))
+    b.p[i].q = gira4(p.q, vez3(c, l * p.ii))
+    b.es[n].c = mais3(b.es[n].c, vez3(q, k))
+    b.toques.push(Encontro { i, n, r, nn: q, s, l, vn, mu, e: if s[0] != 0.0 || s[2] != 0.0 { 0.02 } else { 0.16 } })
+}
+
+/// A velocidade é o que cada parte andou de verdade; depois vêm o freio das juntas, o atrito e o quique.
+priv fn Boneco.acerta_velocidade(mut b: Boneco, h: f64) {
+    let ih = 1.0f64 / h
+    for i in 0..PARTES {
+        let p = b.p[i]
+        b.p[i].v = vez3(menos3(p.x, p.px), ih)
+        let e = vez4(p.q, inv4(p.pq))
+        b.p[i].w = vez3([e[0], e[1], e[2]], if e[3] < 0.0 { -2.0f64 * ih } else { 2.0f64 * ih })
+    }
+    for j in 0..JUNTAS {
+        let a = PAI_DA[j]
+        let f = j + 1
+        let s = b.p[a].ii + b.p[f].ii
+        let d = vez3(menos3(b.p[f].w, b.p[a].w), std.f64.min(0.5, FREIO[j] * b.fr * h * s) / s)
+        b.p[a].w = mais3(b.p[a].w, vez3(d, b.p[a].ii))
+        b.p[f].w = menos3(b.p[f].w, vez3(d, b.p[f].ii))
+    }
+    for k in 0..b.toques.len() {
+        let q = b.toques[k]
+        let p = b.p[q.i]
+        let u = menos3(mais3(p.v, cruz3(p.w, q.r)), q.s)
+        let un = dot3(u, q.nn)
+        let dn = (if q.vn < -0.8 { 0.0f64 - q.vn * q.e } else { 0.0 }) - un
+        let f: [f64; 3] = [0.0f64; 3]
+        let g = menos3(u, vez3(q.nn, un))
+        let vt = tam3(g)
+        if vt > 1.0e-6 {
+            let c = cruz3(q.r, g)
+            let wt = p.im + p.ii * dot3(c, c) / (vt * vt)
+            f = vez3(g, 0.0f64 - std.f64.min(q.mu * q.l * ih, vt / wt) / vt)
+        }
+        let c = cruz3(q.r, q.nn)
+        f = mais3(f, vez3(q.nn, dn / (p.im + p.ii * dot3(c, c))))
+        b.p[q.i].v = mais3(p.v, vez3(f, p.im))
+        b.p[q.i].w = mais3(p.w, vez3(cruz3(q.r, f), p.ii))
+        if 0.0f64 - q.vn > b.baque {
+            b.baque = 0.0f64 - q.vn
+            b.onde = q.n
+        }
+    }
+    if b.toques.len() > 0 { b.toca = true }
+    for i in 0..PARTES {
+        let v = tam3(b.p[i].v)
+        if v > RAPIDO_DEMAIS { b.p[i].v = vez3(b.p[i].v, RAPIDO_DEMAIS / v) }
+        let w = tam3(b.p[i].w)
+        if w > GIRA_DEMAIS { b.p[i].w = vez3(b.p[i].w, GIRA_DEMAIS / w) }
+    }
+}
+
+/// Um corpo de referência em pé no chão, para os testes.
+priv fn de_prova(x: f64, y: f64) -> Boneco {
+    let l: [[f64; 3]; 14] = [[0.0, 0.93, 0.0], [0.0, 1.08, 0.0], [0.0, 1.28, 0.0], [0.0, 1.53, 0.0], [0.18, 1.42, 0.0], [0.18, 1.14, 0.0], [-0.18, 1.42, 0.0], [-0.18, 1.14, 0.0], [0.1, 0.9, 0.0], [0.1, 0.49, 0.0], [0.1, 0.09, 0.0], [-0.1, 0.9, 0.0], [-0.1, 0.49, 0.0], [-0.1, 0.09, 0.0]]
+    let e = esqueleto(l, 0.33, true)
+    let so = Sorte { s: 7 }
+    let b = Boneco.novo(e, 1.0, mut so)
+    b.p[0].x = [x, y + e.raiz[1] * -1.0 + 0.93, 0.0]
+    for j in 0..JUNTAS { b.p[j + 1].x = menos3(mais3(b.p[PAI_DA[j]].x, b.an[j].0), b.an[j].1) }
+    for n in 0..b.es.len() { b.es[n].gh = 0.0 }
+    b.esferas()
+    b
+}
+
+test "corpo jogado a 9 m/s não atravessa chão nem parede e não desmonta" {
+    let b = de_prova(3000.0, 0.3)
+    let v = Volta { postes: [], caixas: [[3006.0, 0.0, 1.0, 0.0, 0.2, 4.0, 0.0, 2.0]], bolas: [], latas: [] }
+    let formas: Vec<Perfil> = []
+    b.lanca([9.0, 2.0, 0.5], [0.0, 0.0, -4.0])
+    let solta: f64 = 0.0
+    let fundo: f64 = 1.0
+    for _ in 0..50u64 {
+        b.quer(pose_mole(), 4.0, 0.1, 1.1)
+        b.passo(v, formas, 1.0f64 / 50.0, 8)
+        for j in 0..JUNTAS {
+            let a = PAI_DA[j]
+            solta = std.f64.max(solta, tam3(menos3(mais3(b.p[a].x, roda3(b.p[a].q, b.an[j].0)), mais3(b.p[j + 1].x, roda3(b.p[j + 1].q, b.an[j].1)))))
+        }
+        for e in b.es { fundo = std.f64.min(fundo, e.c[1] - e.r) }
+    }
+    assert solta < 0.08
+    assert fundo > -0.08
+    assert b.p[0].x[1] < 0.9
+    assert b.p[0].x[0] < 3006.0
+}

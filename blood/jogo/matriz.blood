@@ -1,0 +1,75 @@
+/// Matrizes 4x4 em coluna, como a placa lê, e o que se faz com elas.
+namespace jogo
+
+pub fn vezes(a: [f32; 16], b: [f32; 16]) -> [f32; 16] {
+    let r: [f32; 16] = [0.0f32; 16]
+    for c in 0..4u64 {
+        for l in 0..4u64 {
+            let s: f32 = 0.0
+            for k in 0..4u64 { s += a[k * 4 + l] * b[c * 4 + k] }
+            r[c * 4 + l] = s
+        }
+    }
+    r
+}
+
+/// Move, gira (yaw, depois pitch, depois roll) e escala.
+/// Gira `a` em volta do eixo `e` (ponto e direção).
+pub fn em_volta(e: [f32; 6], a: f32) -> [f32; 16] {
+    let (s, c) = std.f32.sin_cos(a)
+    let k = 1.0f32 - c
+    let (x, y, z) = (e[3], e[4], e[5])
+    let m: [f32; 16] = [x * x * k + c, x * y * k + z * s, x * z * k - y * s, 0.0, x * y * k - z * s, y * y * k + c, y * z * k + x * s, 0.0, x * z * k + y * s, y * z * k - x * s, z * z * k + c, 0.0, 0.0, 0.0, 0.0, 1.0]
+    for n in 0..3u64 { m[12 + n] = e[n] - (m[n] * e[0] + m[4 + n] * e[1] + m[8 + n] * e[2]) }
+    m
+}
+
+pub fn lugar(x: f32, y: f32, z: f32, yaw: f32, pitch: f32, roll: f32) -> [f32; 16] {
+    let (sy, cy) = std.f32.sin_cos(yaw)
+    // o carro sobe a frente com pitch positivo
+    let (sx, cx) = std.f32.sin_cos(0.0f32 - pitch)
+    let (sz, cz) = std.f32.sin_cos(roll)
+    [cy * cz + sy * sx * sz, cx * sz, cy * sx * sz - sy * cz, 0.0, sy * sx * cz - cy * sz, cx * cz, sy * sz + cy * sx * cz, 0.0, sy * cx, 0.0f32 - sx, cy * cx, 0.0, x, y, z, 1.0]
+}
+
+/// Seis planos do que a câmera vê: ponto dentro quando a*x + b*y + c*z + d > 0.
+pub fn planos_de(m: [f32; 16]) -> [f32; 24] {
+    let p: [f32; 24] = [0.0f32; 24]
+    for i in 0..6u64 {
+        let l = i / 2
+        let s: f32 = if i % 2 == 0 { 1.0 } else { -1.0 }
+        for k in 0..4u64 { p[i * 4 + k] = m[k * 4 + 3] + s * m[k * 4 + l] }
+        let n = std.f32.sqrt(p[i * 4] * p[i * 4] + p[i * 4 + 1] * p[i * 4 + 1] + p[i * 4 + 2] * p[i * 4 + 2])
+        for k in 0..4u64 { p[i * 4 + k] /= n }
+    }
+    p
+}
+
+/// Troca a profundidade da projeção para o sentido da cena: 1 no plano de perto e 0 no de longe. Os planos do corte saem antes, da conta comum.
+pub fn ao_contrario(mut m: [f32; 16], perto: f32, longe: f32) needs { placa.Gl } {
+    if placa.Gl.sentido(1) != 1 { return }
+    let k = perto / (longe - perto)
+    for i in 0..4u64 { m[i * 4 + 2] = (0.0f32 - k) * m[i * 4 + 3] }
+    m[14] += k * longe
+}
+
+pub fn ve_caixa(p: [f32; 24], c: Caixa) -> bool {
+    for i in 0..6u64 {
+        let a = p[i * 4]
+        let b = p[i * 4 + 1]
+        let d = p[i * 4 + 2]
+        let s = a * (if a > 0.0 { c.x1 } else { c.x0 }) + b * (if b > 0.0 { c.y1 } else { c.y0 }) + d * (if d > 0.0 { c.z1 } else { c.z0 }) + p[i * 4 + 3]
+        if s < 0.0 { return false }
+    }
+    true
+}
+
+pub fn ve_bola(p: [f32; 24], x: f32, y: f32, z: f32, r: f32) -> bool {
+    for i in 0..6u64 { if p[i * 4] * x + p[i * 4 + 1] * y + p[i * 4 + 2] * z + p[i * 4 + 3] < 0.0f32 - r { return false } }
+    true
+}
+
+/// Distância no chão entre um ponto e uma caixa.
+pub fn Caixa.longe(c: Caixa, x: f32, z: f32) -> f32 {
+    hip(std.f32.max(0.0, std.f32.max(c.x0 - x, x - c.x1)), std.f32.max(0.0, std.f32.max(c.z0 - z, z - c.z1)))
+}

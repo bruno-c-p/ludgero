@@ -1,0 +1,308 @@
+/// O drone: sai do bolso, sobe da mão, voa com a câmera nele e volta sozinho. Tempos, forças e poses são os de game/js/drone.js.
+namespace jogo
+
+/// Até onde vai: longe de quem comanda e acima do chão.
+const RAIO_VOO: f32 = 300.0
+const TETO: f32 = 100.0
+/// folga até a parede
+const MEIO: f32 = 0.34
+/// segundos do bolso até largar da mão
+const LARGA: f32 = 1.55
+pub const MOTORES: [[f32; 3]; 4] = [[0.135, 0.034, 0.115], [-0.135, 0.034, 0.115], [0.135, 0.024, -0.115], [-0.135, 0.024, -0.115]]
+
+@derive(Copy, Eq)
+pub enum Voo { Guardado, Subindo, Voando, Voltando, NaMao }
+
+@derive(Copy)
+pub struct Drone {
+    pub est: Voo = .Guardado, pub t: f32 = 0.0
+    pub x: f32 = 0.0, pub y: f32 = 0.0, pub z: f32 = 0.0, pub vx: f32 = 0.0, pub vy: f32 = 0.0, pub vz: f32 = 0.0
+    pub yaw: f32 = 0.0, pub pit: f32 = 0.0, pub rol: f32 = 0.0
+    /// hélices de 0 a 1, o ângulo delas e o tamanho do aparelho, que cresce ao sair do bolso
+    pub giro: f32 = 0.0, pub pas: f32 = 0.0, pub k: f32 = 0.0
+    pub lente: bool = false, pub fraco: bool = false, pub luz: f32 = 0.0
+    bateu: f32 = 9.0, trava: f32 = 0.0
+}
+
+/// Quem joga está no comando do drone, não do boneco.
+pub fn Drone.voando(d: Drone) -> bool { d.est == .Subindo || d.est == .Voando }
+
+pub fn Drone.filma(d: Drone) -> bool { d.est == .Voando && d.lente && d.t > 0.9 }
+
+/// Esforço dos motores, para o som.
+pub fn Drone.forca(d: Drone) -> f32 { limita(hip(d.vx, d.vz) / 20.0 * 0.6 + std.f32.max(0.0, d.vy) / 6.0 * 0.5, 0.0, 1.0) }
+
+pub fn Jogo.longe_do_drone(j: Jogo) -> f32 {
+    let (x, _, z) = j.onde_esta()
+    hip(j.drone.x - x, j.drone.z - z)
+}
+
+/// Tecla Z: solta, chama de volta, ou retoma no meio da volta.
+pub fn Jogo.aperta_drone(mut j: Jogo) {
+    match j.drone.est {
+        .Voando => j.chama_drone("")
+        .Voltando => if j.em() == .None && j.longe_do_drone() > 6.0 {
+            j.drone.est = .Voando
+            j.drone.t = 9.0
+        }
+        .Guardado => {
+            if j.em() != .None {
+                j.avisa("Desce primeiro pra soltar o drone.")
+                return
+            }
+            if j.caido > 0.0 || j.eu.no_ar || j.pol.fim > 0.0 { return }
+            if j.m.piso(j.eu.x, j.eu.z) == 6 && j.eu.y < j.m.agua(j.eu.x, j.eu.z) {
+                j.avisa("Dentro da água não dá pra soltar o drone.")
+                return
+            }
+            j.cid.paredes.perto(j.eu.x, j.eu.z, 0.5, mut j.perto)
+            if j.cid.paredes.ocupa(j.perto, j.eu.x, j.eu.z, 0.4, j.eu.y + 2.2, j.eu.y + 7.0) {
+                j.avisa("Tem teto em cima. Solta o drone num lugar aberto.")
+                return
+            }
+            j.drone = Drone { est: .Subindo, lente: j.drone.lente, x: j.eu.x, y: j.eu.y + 1.0, z: j.eu.z, yaw: j.eu.yaw }
+        }
+        _ => {}
+    }
+}
+
+priv fn Jogo.chama_drone(mut j: Jogo, por: str) {
+    if j.drone.est == .Subindo { j.drone.est = .NaMao } else if j.drone.est == .Voando {
+        j.drone.est = .Voltando
+        // a câmera volta para o boneco já olhando para o drone
+        j.e.yaw = std.f32.atan2(j.drone.x - j.eu.x, j.drone.z - j.eu.z)
+        j.e.pitch = limita(std.f32.atan2(j.drone.y - j.eu.y - 1.5, j.longe_do_drone() + 1.0), -0.12, 0.16)
+    }
+    j.drone.t = 0.0
+    if por != "" { j.avisa(por) }
+}
+
+/// Um passo do aparelho. `mx`, `mz`, `corre`, `sobe`: os comandos de quem joga, que só valem com ele no ar.
+pub fn Jogo.voa_drone(mut j: Jogo, mx: f32, mz: f32, corre: bool, sobe: bool, dt: f32) {
+    if j.drone.est == .Guardado { return }
+    let livre = j.em() == .None && j.caido <= 0.0 && j.pol.fim <= 0.0
+    j.drone.t += dt
+    j.drone.luz += dt
+    j.drone.pas += dt * (6.0f32 + j.drone.giro * 62.0)
+    if j.drone.voando() {
+        if !livre { j.chama_drone("") } else if j.pol.paz < 0.1 { j.chama_drone("Tão mexendo contigo! O drone tá voltando.") }
+    }
+    if j.drone.est != .Subindo && j.longe_do_drone() > RAIO_VOO + 150.0 {
+        j.drone.est = .Guardado
+        return
+    }
+    let t = j.drone.t
+    match j.drone.est {
+        .Subindo => {
+            j.eu.yaw = volta(j.eu.yaw + volta(j.e.yaw - j.eu.yaw) * (1.0f32 - std.f32.exp(-7.0f32 * dt)))
+            j.drone.k = suave(0.08, 0.45, t)
+            j.drone.giro = limita((t - 0.7) / 0.7, 0.0, 1.0)
+            j.segura_drone(1.0)
+            if t >= LARGA {
+                j.drone.est = .Voando
+                j.drone.t = 0.0
+                j.drone.vx = 0.0
+                j.drone.vz = 0.0
+                j.drone.vy = 1.5
+            }
+        }
+        .Voando => j.pilota_drone(mx, mz, corre, sobe, dt)
+        .Voltando => j.traz_drone(livre, dt)
+        .NaMao => {
+            if !livre {
+                j.drone.est = .Guardado
+                return
+            }
+            j.drone.giro = std.f32.max(0.0, j.drone.giro - dt * 2.4)
+            j.drone.k = std.f32.min(j.drone.k, 1.0f32 - suave(0.75, 1.05, t))
+            j.segura_drone(1.0f32 - std.f32.exp(-14.0f32 * t))
+            if t > 1.1 { j.drone.est = .Guardado }
+        }
+        _ => {}
+    }
+}
+
+/// Barriga do aparelho apoiada nos dedos da mão direita, onde a pose do último quadro a deixou.
+priv fn Jogo.segura_drone(mut j: Jogo, k: f32) {
+    let o = j.gente.osso(6, 0, 42)
+    let (s, c) = std.f32.sin_cos(j.eu.yaw)
+    j.drone.x = mistura(j.drone.x, j.eu.x + c * o[0] + s * o[2], k)
+    j.drone.y = mistura(j.drone.y, j.eu.y + o[1] + 0.09, k)
+    j.drone.z = mistura(j.drone.z, j.eu.z - s * o[0] + c * o[2], k)
+    j.drone.yaw = j.eu.yaw
+    j.drone.pit *= 0.8
+    j.drone.rol *= 0.8
+}
+
+priv fn Jogo.pilota_drone(mut j: Jogo, mx: f32, mz: f32, corre: bool, sobe: bool, dt: f32) {
+    let d = j.drone
+    let (s, c) = std.f32.sin_cos(j.e.yaw)
+    let l = std.f32.max(1.0, hip(mx, mz))
+    let v: f32 = if corre { 20.0 } else { 11.0 }
+    let f = mz / l * v
+    let r = mx / l * v
+    let k: f32 = if mx != 0.0 || mz != 0.0 { 1.9 } else { 1.6 }
+    d.vx = chega(d.vx, s * f - c * r, k, dt)
+    d.vz = chega(d.vz, c * f + s * r, k, dt)
+    d.vy = chega(d.vy, if d.t < 0.9 { 1.7 } else if sobe { 6.0 } else if j.e.teclas[DESCE] { -5.0 } else { 0.0 }, 3.2, dt)
+    // na beira do alcance e no teto a força vai acabando
+    let x = d.x - j.eu.x
+    let z = d.z - j.eu.z
+    let e = std.f32.max(0.01, hip(x, z))
+    let fora = (d.vx * x + d.vz * z) / e
+    let lim = std.f32.max(0.0, (RAIO_VOO - e) * 0.8)
+    if fora > lim {
+        d.vx -= x / e * (fora - lim)
+        d.vz -= z / e * (fora - lim)
+    }
+    d.vy = std.f32.min(d.vy, std.f32.max(0.0, (TETO - d.y + j.m.altura(d.x, d.z)) * 0.9))
+    d.fraco = e > RAIO_VOO - 40.0
+    d.k = 1.0
+    d.giro = 1.0
+    d.bateu += dt
+    let b = j.anda_drone(mut d, dt)
+    if b > 5.0 && d.bateu > 0.4 {
+        d.bateu = 0.0
+        j.efeitos.faiscas(d.x, d.y, d.z, 3.0)
+        j.eco(IMPACTO, d.x, d.y, d.z, 1.0)
+        j.tranco = std.f32.max(j.tranco, 0.35)
+    }
+    d.inclina(j.e.yaw, 5.0, dt)
+    j.drone = d
+}
+
+/// Vira para `yaw` e deita conforme a velocidade.
+priv fn Drone.inclina(mut d: Drone, yaw: f32, k: f32, dt: f32) {
+    d.yaw = volta(d.yaw + volta(yaw - d.yaw) * (1.0f32 - std.f32.exp(0.0f32 - k * dt)))
+    let (s, c) = std.f32.sin_cos(d.yaw)
+    d.pit = chega(d.pit, (d.vx * s + d.vz * c) * 0.021 + std.f32.sin(d.t * 1.9) * 0.012, 5.0, dt)
+    d.rol = chega(d.rol, (d.vz * s - d.vx * c) * 0.021 + std.f32.sin(d.t * 2.3) * 0.012, 5.0, dt)
+}
+
+/// Volta por cima do que tiver no caminho e desce até a mão.
+priv fn Jogo.traz_drone(mut j: Jogo, livre: bool, dt: f32) {
+    let d = j.drone
+    let (px, py, pz) = j.onde_esta()
+    let (s, c) = std.f32.sin_cos(j.eu.yaw)
+    let l: f32 = if livre { 1.0 } else { 0.0 }
+    let tx = px + (s * 0.35 - c * 0.26) * l
+    let tz = pz + (c * 0.35 + s * 0.26) * l
+    let ty = py + 2.05
+    let x = tx - d.x
+    let z = tz - d.z
+    let e = std.f32.max(0.01, hip(x, z))
+    let v = std.f32.min(24.0, e * 1.5 + 0.5)
+    let (vx, vz) = match j.em() {
+        .Some(k) => (j.carros[k].vx, j.carros[k].vz)
+        .None => (j.eu.vx, j.eu.vz)
+    }
+    d.vx = chega(d.vx, x / e * v + vx * 0.9, 3.2, dt)
+    d.vz = chega(d.vz, z / e * v + vz * 0.9, 3.2, dt)
+    let alvo = if e > 14.0 { std.f32.max(ty + 12.0, std.f32.min(d.y, ty + 45.0)) } else { ty + std.f32.max(0.0, e - 0.7) * 0.9 }
+    d.vy = chega(d.vy, limita((alvo - d.y) * 2.2, -9.0, 9.0), 5.0, dt)
+    d.trava -= dt
+    if d.trava > 0.0 { d.vy = 7.0 }
+    let b = j.anda_drone(mut d, dt)
+    if b > 0.8 && e > 3.0 { d.trava = 0.7 }
+    if d.t > 30.0 {
+        d.x = tx
+        d.z = tz
+        d.y = ty + 0.4
+    }
+    d.inclina(if e > 2.0 { std.f32.atan2(x, z) } else { j.eu.yaw }, 3.0, dt)
+    let falta = std.f32.sqrt(x * x + z * z + (d.y - ty) * (d.y - ty))
+    if livre {
+        d.k = 1.0
+        if falta < 0.42 {
+            d.est = .NaMao
+            d.t = 0.0
+            d.vx = 0.0
+            d.vy = 0.0
+            d.vz = 0.0
+        }
+    } else {
+        // sem mão livre, entra direto na mochila
+        if falta < 2.6 { d.k -= dt * 3.0 }
+        if d.k <= 0.0 { d.est = .Guardado }
+    }
+    j.drone = d
+}
+
+/// Anda escorregando nas paredes, por cima dos telhados e dos carros. Devolve a velocidade perdida na batida.
+priv fn Jogo.anda_drone(mut j: Jogo, mut d: Drone, dt: f32) -> f32 {
+    d.x += d.vx * dt
+    d.y += d.vy * dt
+    d.z += d.vz * dt
+    let bateu: f32 = 0.0
+    j.cid.paredes.perto(d.x, d.z, 1.0, mut j.perto)
+    for id in j.perto {
+        let s = j.cid.paredes.l[id.to_u64()]
+        if s.topo < d.y - MEIO || s.base > d.y + MEIO { continue }
+        let (nx, nz, q) = s.empurra(d.x, d.z, MEIO)
+        if q <= 0.0 { continue }
+        let cima = s.topo - d.y + MEIO
+        let baixo = d.y + MEIO - s.base
+        if cima < q && cima < baixo {
+            if d.vy < -2.0 { bateu = std.f32.max(bateu, 0.0f32 - d.vy) }
+            d.y += cima
+            d.vy = std.f32.max(0.0, d.vy)
+        } else if baixo < q {
+            d.y -= baixo
+            d.vy = std.f32.min(0.0, d.vy)
+        } else {
+            d.x += nx * q
+            d.z += nz * q
+            let v = d.vx * nx + d.vz * nz
+            if v < 0.0 {
+                bateu = std.f32.max(bateu, 0.0f32 - v)
+                let k: f32 = if v < -2.0 { 1.22 } else { 1.0 }
+                d.vx -= nx * v * k
+                d.vz -= nz * v * k
+            }
+        }
+    }
+    for v in j.carros {
+        let x = d.x - v.x
+        let z = d.z - v.z
+        if modulo(x) > 9.0 || modulo(z) > 9.0 { continue }
+        let (s, c) = std.f32.sin_cos(v.yaw)
+        let topo = v.y + FROTA[v.tipo].h + MEIO
+        if d.y < topo && d.y > v.y && modulo(x * c - z * s) < FROTA[v.tipo].hx + 0.3 && modulo(x * s + z * c) < FROTA[v.tipo].hz + 0.3 {
+            // o carro passa por baixo: sobe por cima dele
+            d.y = std.f32.min(topo, d.y + 9.0 * dt)
+            d.vy = std.f32.max(d.vy, 1.0)
+        }
+    }
+    let chao = j.m.altura(d.x, d.z) + MEIO
+    if j.m.piso(d.x, d.z) == 6 { chao = std.f32.max(chao, j.m.agua(d.x, d.z) + 0.7) }
+    if d.y < chao {
+        if d.vy < -4.0 { bateu = std.f32.max(bateu, 0.0f32 - d.vy) }
+        d.y = chao
+        d.vy = std.f32.max(0.0, d.vy)
+    }
+    bateu
+}
+
+/// As mãos do jogador neste quadro: comando do drone ou rendido. Soco e mira são de atleta.blood. Em metros, no espaço dele: x para a
+/// esquerda, y para cima, z para a frente.
+pub fn Jogo.maos(mut j: Jogo, dt: f32) {
+    let c = j.corpo
+    let d = j.drone
+    let nada: [f32; 3] = [0.0f32; 3]
+    if j.pol.fim > 0.0 && j.pol.motivo == PRESO {
+        c.leva([0.30, 1.86, 0.10], [-0.30, 1.86, 0.10], true, true, 0.0, 0.1, 9.0, dt)
+    } else if d.est == .Subindo {
+        if d.t < 0.45 { c.leva([0.17, 1.02, 0.28], [-0.12, 1.08, 0.36], true, true, 0.34, 0.45, 7.5, dt) } else { c.leva([0.17, 1.08, 0.28], [-0.25, 1.93, 0.33], true, true, -0.26, 0.1, 7.5, dt) }
+    } else if d.est == .Voando {
+        c.leva([0.093, 1.10, 0.315], [-0.093, 1.10, 0.315], true, true, 0.30, 0.45, 7.5, dt)
+    } else if d.est == .NaMao || (d.est == .Voltando && j.longe_do_drone() < 4.5 && j.em() == .None && d.y < j.eu.y + 6.0) {
+        if d.est == .NaMao && d.t > 0.45 { c.leva(nada, [-0.14, 1.06, 0.34], false, true, 0.2, 0.45, 7.5, dt) } else { c.leva(nada, [-0.26, 1.90, 0.35], false, true, -0.2, 0.1, 7.5, dt) }
+    } else { c.leva(nada, nada, false, false, 0.0, if j.pol.arma && !j.apontando() { 0.8 } else { 0.0 }, 8.0, dt) }
+    j.corpo = c
+}
+
+/// Pisca duas vezes e espera.
+pub fn Drone.acesa(d: Drone) -> bool {
+    let q = d.luz % 1.1
+    q < 0.14 || (q > 0.26 && q < 0.36)
+}

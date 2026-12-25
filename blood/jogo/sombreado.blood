@@ -601,6 +601,11 @@ void main(){if(vH>.3)discard;int T=int(vT+.5);vec4 e2=lin(102),cam=lin(96),cal=l
  o=vec4(nevoa(dd+ds+id+is,vP),a);}
 ";
 
+/// Põe a camada `uJ.x` da sombra guardada no mapa aberto.
+pub const FS_SOMBRA_GUARDADA: str = r"
+uniform highp sampler2DArray uCor;uniform vec4 uJ;void main(){gl_FragDepth=texelFetch(uCor,ivec3(ivec2(gl_FragCoord.xy),int(uJ.x)),0).r;}
+";
+
 /// Copia uma foto. `uJ.x`: 1 multiplica a cor pelo recorte, para a beira da folha não puxar a cor do vazio.
 pub const FS_COPIA: str = r"
 in vec2 vU;uniform vec4 uJ;uniform sampler2D uCor;layout(location=0) out vec4 o;void main(){o=texture(uCor,vU);if(uJ.x>.5)o.rgb*=o.a;}

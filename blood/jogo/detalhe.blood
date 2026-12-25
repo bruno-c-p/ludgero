@@ -52,9 +52,11 @@ pub struct Detalhe {
     pub blocos: Vec<Bloco3d>, tipos: Vec<Solta>
     pub fora: Vec<(f32, f32)>
     copias: Vec<f32>, pub lotes: Vec<LoteSolto>, pub buf: u32
+    /// paredes que podem esconder o que está atrás; e as conferidas, com o número do bloco
+    volumes: Vec<Solido>, pub tampas: Vec<(u64, Solido)>
 }
 
-pub fn Detalhe.novo() -> Detalhe needs { placa.Gl } { Detalhe { d: [], base: 0, j: Json { texto: [], nos: [] }, linhas: [], blocos: [], tipos: [], fora: [], copias: [], lotes: [], buf: placa.Gl.buffer() } }
+pub fn Detalhe.novo() -> Detalhe needs { placa.Gl } { Detalhe { d: [], base: 0, j: Json { texto: [], nos: [] }, linhas: [], blocos: [], tipos: [], fora: [], copias: [], lotes: [], buf: placa.Gl.buffer(), volumes: [], tampas: [] } }
 
 pub fn Detalhe.le(mut t: Detalhe, mut tons: Tons, move d: Vec<u8>) {
     let n = u32le(d, 0).to_u64()
@@ -104,7 +106,9 @@ pub fn Detalhe.finca(mut t: Detalhe, mut c: Cidade, mut b: Bosque, objetos: Mode
     for k in 0..duros.len() / 36 {
         let v = [0.0f32; 9]
         for i in 0..9u64 { v[i] = u32le(duros, (k * 9 + i) * 4).to_i32().to_f32() / 1000.0 }
-        c.paredes.poe(Solido { x: v[0], z: v[1], c: v[2], s: v[3], hx: v[4], hz: v[5], base: v[6], topo: v[7], r: v[8] })
+        let s = Solido { x: v[0], z: v[1], c: v[2], s: v[3], hx: v[4], hz: v[5], base: v[6], topo: v[7], r: v[8] }
+        c.paredes.poe(s)
+        if s.tapa_vista() { t.volumes.push(s) }
     }
     for q in t.j.itens(t.j.em(0, "blocos")) {
         let tipo = t.j.num(t.j.em(q, "k")).to_u64()
@@ -185,6 +189,9 @@ pub fn Detalhe.traz(mut t: Detalhe, mut folhas: Folhas, m: Mundo, x: f32, z: f32
             if b.peca.fase == .Pronta {
                 if d > 1.4 {
                     folhas.tira(b.peca.vaga)
+                    let l = t.tampas.clone()
+                    t.tampas.clear()
+                    for (k, s) in l { if k != i { t.tampas.push((k, s)) } }
                     t.blocos[i].peca = Peca { caixa: b.peca.caixa, ..Peca.vazia() }
                 }
                 continue
@@ -198,6 +205,11 @@ pub fn Detalhe.traz(mut t: Detalhe, mut folhas: Folhas, m: Mundo, x: f32, z: f32
         let b = t.blocos[qual]
         let f = t.malha(b.trecho, true)
         mede_paredes(mut f, 0, m)
+        if b.tipo < PINTADO {
+            let l: Vec<Solido> = []
+            for s in t.volumes { if b.peca.caixa.longe(s.x, s.z) < s.hx + s.hz && s.topo > b.peca.caixa.y0 && s.base < b.peca.caixa.y1 { tampas_de(f, 0, s, mut l) } }
+            for s in l { t.tampas.push((qual, s)) }
+        }
         b.peca.fatias = f.ordena()
         b.peca = Peca { fase: .Pronta, vaga: folhas.poe(f.v, f.i), fatias: b.peca.fatias, caixa: b.peca.caixa, ..Peca.vazia() }
         t.blocos[qual] = b
@@ -206,7 +218,7 @@ pub fn Detalhe.traz(mut t: Detalhe, mut folhas: Folhas, m: Mundo, x: f32, z: f32
 }
 
 /// Separa as peças soltas que aparecem neste quadro e as que só fazem sombra.
-pub fn Detalhe.escolhe(mut t: Detalhe, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
+pub fn Detalhe.escolhe(mut t: Detalhe, tapa: Oculto, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     t.copias.clear()
     t.lotes.clear()
     for i in 0..t.tipos.len() {
@@ -227,7 +239,8 @@ pub fn Detalhe.escolhe(mut t: Detalhe, pl: [f32; 24], x: f32, z: f32) needs { pl
                     let pz = t.tipos[i].copias[k * 8 + 2]
                     let d = hip(px - x, pz - z)
                     if d < de || d >= ate { continue }
-                    if nivel < 2 && !ve_bola(pl, px, t.tipos[i].copias[k * 8 + 1] + 1.5, pz, 5.0) { continue }
+                    let py = t.tipos[i].copias[k * 8 + 1]
+                    if nivel < 2 && (!ve_bola(pl, px, py + 1.5, pz, 5.0) || !tapa.ve_bola(px, py + 1.5, pz, 5.0)) { continue }
                     for w in 0..8u64 { t.copias.push(t.tipos[i].copias[k * 8 + w]) }
                 }
             }

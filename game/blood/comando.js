@@ -7,8 +7,8 @@ export const guarda = { get(k, d) { try { return JSON.parse(localStorage.getItem
 // na ordem das constantes do começo de blood/jogo/jogo.blood
 const T = { KeyW: 0, ArrowUp: 0, KeyS: 1, ArrowDown: 1, KeyA: 2, ArrowLeft: 2, KeyD: 3, ArrowRight: 3, ShiftLeft: 4, ShiftRight: 4, Space: 5, KeyF: 6, KeyL: 8, KeyH: 9, Fogo: 11, Mira: 12, KeyQ: 13, KeyZ: 14, Desce: 15, KeyC: 16, KeyE: 17, AltLeft: 18, Digit1: 19, Digit2: 20 };
 
-// e: o WebAssembly; faz(f): roda f entre dois quadros; painel: painel.js; mapa(): mapa.js; som(): audio.js, quando houver; qualidade(q): troca na hora
-export function ligaComando({ e, jogo, faz, tela, painel, mapa, som, qualidade, pronto }) {
+// e: o WebAssembly; faz(f): roda f entre dois quadros; painel: painel.js; mapa(): mapa.js; som(): audio.js, quando houver; qualidade(q): troca na hora; nitidez: a escala de resolução, em por cento: { inicio, maximo, muda(v) }
+export function ligaComando({ e, jogo, faz, tela, painel, mapa, som, qualidade, nitidez, pronto }) {
   const opt = { q: 1, sens: 1, vol: 1, inv: 0, ...guarda.get('opt', {}) }, apertadas = new Map(); let estado = 'load', quer = false, indo = false, arrasta = false, mira = false, preso = false;
   // duas teclas podem fazer a mesma coisa: só solta quando a última sobe
   const manda = (k, sim) => faz(() => e.jogo_tecla(jogo, k, sim)), tecla = (c, sim) => { if (c === 'KeyQ') tecla('Desce', sim); const k = T[c]; if (k === undefined) return false; let s = apertadas.get(k); if (!s) apertadas.set(k, s = new Set()); const havia = s.size > 0; sim ? s.add(c) : s.delete(c); if (s.size > 0 !== havia) manda(k, sim ? 1 : 0); if (c === 'Mira') mira = !!sim; return true; };
@@ -17,13 +17,16 @@ export function ligaComando({ e, jogo, faz, tela, painel, mapa, som, qualidade, 
   const poe = s => { estado = s; solta(); document.body.classList.toggle('jogando', s === 'play'); faz(() => e.jogo_estado(jogo, s === 'play' ? 1 : s === 'pause' ? 2 : 0)); };
   function pausa() { if (estado !== 'play') return; poe('pause'); document.exitPointerLock?.(); raiz.classList.add('pausa'); $('menu').className = 'on pause'; $('play').textContent = 'Voltar pro jogo'; }
   function joga() {
-    som()?.initAudio(); if (!pronto()) { quer = true; $('menu').className = ''; $('loading').style.display = ''; return; } const capa = estado !== 'pause' && estado !== 'play';
+    TELA.cheia();    som()?.initAudio(); if (!pronto()) { quer = true; $('menu').className = ''; $('loading').style.display = ''; return; } const capa = estado !== 'pause' && estado !== 'play';
     if (capa && !indo && $('menu').classList.contains('on')) { indo = true; prende(); $('menu').classList.add('sai'); $('fade').className = 'on'; setTimeout(() => { joga(); setTimeout(() => $('fade').className = '', 140); }, 470); return; }
     poe('play'); raiz.classList.remove('pausa'); $('menu').className = ''; painel.mostra(); prende(); if (capa) som()?.sfx.bell();
   }
   $('play').onclick = joga; for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { for (const t of document.querySelectorAll('.tab')) t.classList.toggle('on', t.id === b.dataset.tab && !t.classList.contains('on')); };
   const qb = [...document.querySelectorAll('[data-q]')].filter(b => b.closest('#ops')), marca = q => qb.forEach(b => b.classList.toggle('on', +b.dataset.q === q)); qb.forEach(b => b.onclick = () => { opt.q = +b.dataset.q; grava(); marca(opt.q); qualidade(opt.q); });
-  const grava = () => guarda.set('opt', { ...guarda.get('opt', {}), q: opt.q, sens: opt.sens, inv: opt.inv }); $('sens').value = opt.sens; $('sens').oninput = v => { opt.sens = +v.target.value; grava(); }; $('inv').checked = !!opt.inv; $('inv').onchange = v => { opt.inv = v.target.checked ? 1 : 0; grava(); };
+  const grava = () => guarda.set('opt', { ...guarda.get('opt', {}), q: opt.q, esc: opt.esc, sens: opt.sens, inv: opt.inv }); 
+  // escala de resolução: o número acompanha o dedo, a imagem só muda quando ele solta
+  const esc = $('esc'), dizEsc = () => $('escn').textContent = esc.value + '%'; esc.max = nitidez.maximo; esc.value = opt.esc || nitidez.inicio; dizEsc(); esc.oninput = dizEsc; esc.onchange = () => { opt.esc = +esc.value; grava(); nitidez.muda(opt.esc); };
+  $('sens').value = opt.sens; $('sens').oninput = v => { opt.sens = +v.target.value; grava(); }; $('inv').checked = !!opt.inv; $('inv').onchange = v => { opt.inv = v.target.checked ? 1 : 0; grava(); };
 
   // ---- palavras digitadas ----
   const nomes = [...Object.keys(FROTA), 'bici'], surge = k => { const i = nomes.indexOf(k); let avisou = false, vezes = 0; const tenta = () => faz(() => { if (e.jogo_surge(jogo, i)) return painel.toast('Apareceu: ' + (FROTA[k]?.ficha.nome || 'Bicicleta')); if (!avisou) { avisou = true; painel.toast('Já vem...'); } if (++vezes < 150) setTimeout(tenta, 100); }); tenta(); };

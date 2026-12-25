@@ -39,7 +39,8 @@ struct Monte { x: f32, y: f32, z: f32, ini: u64, n: u64 }
 struct Forma { vao: u32, n: u32, ini: u32 }
 
 /// Um tipo de peça solta e onde está cada uma, em quadrados de 64 m.
-struct Solta { leve: u64, alcance: f32, sombra: bool, luz: bool, obj: u64, perto: Forma, longe: Forma, copias: Vec<f32>, montes: Vec<Monte> }
+/// `rente`: até onde vai a malha fina, que também é a da sombra nas peças da rua, como em game/js/mobiliario.js.
+struct Solta { leve: u64, alcance: f32, rente: f32, sombra: bool, luz: bool, obj: u64, perto: Forma, longe: Forma, copias: Vec<f32>, montes: Vec<Monte> }
 
 @derive(Copy)
 pub struct LoteSolto { pub vao: u32, pub ini: u32, pub tris: u32, pub off: i32, pub n: i32, pub sombra: bool, pub obj: u64, pub luz: bool }
@@ -118,7 +119,8 @@ pub fn Detalhe.finca(mut t: Detalhe, mut c: Cidade, mut b: Bosque, objetos: Mode
             let z = f32le(v, k * 28 + 8)
             for w in [x, f32le(v, k * 28 + 4), z, f32le(v, k * 28 + 16), f32le(v, k * 28 + 12), f32le(v, k * 28 + 20), f32le(v, k * 28 + 24), acaso((x * 9.0).to_i32(), (z * 9.0).to_i32())] { l.push(w) }
         }
-        let s = Solta { leve: leve_de(t.j.str(t.j.em(q, "nome"))), alcance: t.j.f(t.j.em(q, "r")), sombra: t.j.num(t.j.em(q, "sombra")) == 1.0, luz: false, obj: NAO, perto: t.forma(t.j.em(q, "perto")), longe: t.forma(t.j.em(q, "longe")), copias: [], montes: [] }
+        let alcance = t.j.f(t.j.em(q, "r")) * 0.85
+        let s = Solta { leve: leve_de(t.j.str(t.j.em(q, "nome"))), alcance, rente: std.f32.min(alcance, t.j.f(t.j.em(q, "rente"))), sombra: t.j.num(t.j.em(q, "sombra")) == 1.0, luz: false, obj: NAO, perto: t.forma(t.j.em(q, "perto")), longe: t.forma(t.j.em(q, "longe")), copias: [], montes: [] }
         s.amontoa(l)
         t.tipos.push(s)
     }
@@ -143,7 +145,7 @@ pub fn Detalhe.finca(mut t: Detalhe, mut c: Cidade, mut b: Bosque, objetos: Mode
         let m = objetos.acha("${nome}_medio")
         let perto = Forma { vao: objetos.vao, n: p.n, ini: p.ini }
         let longe = if m == NAO { perto } else { Forma { vao: objetos.vao, n: objetos.partes[m].n, ini: objetos.partes[m].ini } }
-        let s = Solta { leve: NAO, alcance: 260.0, sombra: true, luz, obj: 5, perto, longe, copias: [], montes: [] }
+        let s = Solta { leve: NAO, alcance: 260.0, rente: 16.0, sombra: true, luz, obj: 5, perto, longe, copias: [], montes: [] }
         s.amontoa(l)
         t.tipos.push(s)
     }
@@ -212,8 +214,10 @@ pub fn Detalhe.escolhe(mut t: Detalhe, pl: [f32; 24], x: f32, z: f32) needs { pl
             let r = t.tipos[i].alcance
             // 0 de perto, 1 de longe, 2 sombra
             if nivel == 2 && !t.tipos[i].sombra { continue }
-            let de: f32 = if nivel == 1 { 16.0 } else { 0.0 }
-            let ate: f32 = if nivel == 0 { std.f32.min(16.0, r) } else if nivel == 1 { r } else { std.f32.min(60.0, r) }
+            let rente = t.tipos[i].rente
+            let da_rua = t.tipos[i].obj == NAO
+            let de: f32 = if nivel == 1 { rente } else { 0.0 }
+            let ate: f32 = if nivel == 1 { r } else if nivel == 0 || da_rua { rente } else { 60.0 }
             for m in t.tipos[i].montes {
                 let dm = hip(m.x - x, m.z - z)
                 if dm - 46.0 > ate || dm + 46.0 < de || (nivel < 2 && !ve_bola(pl, m.x, m.y, m.z, 60.0)) { continue }
@@ -228,7 +232,7 @@ pub fn Detalhe.escolhe(mut t: Detalhe, pl: [f32; 24], x: f32, z: f32) needs { pl
             }
             let n = (t.copias.len() - ini) / 8
             if n == 0 { continue }
-            let f = if nivel == 0 { t.tipos[i].perto } else { t.tipos[i].longe }
+            let f = if nivel == 0 || (nivel == 2 && da_rua) { t.tipos[i].perto } else { t.tipos[i].longe }
             t.lotes.push(LoteSolto { vao: f.vao, ini: f.ini, tris: f.n, off: (ini * 4).to_i32(), n: n.to_i32(), sombra: nivel == 2, obj: t.tipos[i].obj, luz: t.tipos[i].luz })
         }
     }

@@ -66,7 +66,9 @@ pub const SOPRO: u64 = 4
 pub struct Bosque {
     pub especies: Vec<Especie>
     pub moitas: Vec<Moita>
-    plantadas: Vec<u8>, quadros: Vec<(i32, i32, u64, u64)>
+    plantadas: Vec<u8>, quadros: Vec<(i32, i32, u64, u64)>,
+    /// pontos onde a mata sorteada não nasce, porque o lugar é cercado
+    limpos: Vec<(f32, f32)>
     extras: Vec<f32>
     baixios: Vec<Baixio>
     baldes: Vec<Vec<f32>>
@@ -76,7 +78,7 @@ pub struct Bosque {
 }
 
 pub fn Bosque.novo() -> Bosque {
-    let b = Bosque { especies: [], moitas: [], plantadas: [], quadros: [], extras: [], baixios: [], baldes: [], copias: [], lotes: [], vao: 0, vao_sopro: 0, n_sopro: 0 }
+    let b = Bosque { especies: [], moitas: [], plantadas: [], quadros: [], limpos: [], extras: [], baixios: [], baldes: [], copias: [], lotes: [], vao: 0, vao_sopro: 0, n_sopro: 0 }
     for _ in 0..TIPOS_MATO * 5 { b.baldes.push([]) }
     b
 }
@@ -108,8 +110,9 @@ pub fn Bosque.le(mut b: Bosque, d: [u8]) needs { placa.Gl } {
     for q in j.itens(j.em(0, "quadros")) {
         let c = j.num(j.item(q, 2)).to_u64()
         b.quadros.push((j.num(j.item(q, 0)).to_i32(), j.num(j.item(q, 1)).to_i32(), at, c))
-        at += c * 10
+        at += c * 14
     }
+    for q in j.itens(j.em(0, "limpos")) { b.limpos.push((j.f(j.item(q, 0)), j.f(j.item(q, 1)))) }
     b.plantadas = v[nv * 28 + ni * 4..].to_vec()
     let (sopro, n_sopro) = copa_simples()
     b.vao_sopro = sopro
@@ -194,14 +197,14 @@ priv fn Bosque.plantadas_em(b: Bosque, i: i32, j: i32) -> Vec<f32> {
     for (a, c, ini, n) in b.quadros {
         if a != i || c != j { continue }
         for k in 0..n {
-            let o = ini + k * 10
+            let o = ini + k * 14
             let d = b.plantadas.view_of()
-            v.push(i.to_f32() * LADO_BOSQUE + dois(d, o) / 255.0)
-            v.push(dois(d, o + 4) / 64.0 - 64.0)
-            v.push(j.to_f32() * LADO_BOSQUE + dois(d, o + 2) / 255.0)
-            v.push(d[o + 6].to_f32())
-            v.push(d[o + 7].to_f32() / 64.0)
-            v.push(d[o + 8].to_f32() / 255.0 * 6.2831853)
+            v.push(f32le(d, o))
+            v.push(dois(d, o + 8) / 64.0 - 64.0)
+            v.push(f32le(d, o + 4))
+            v.push(d[o + 10].to_f32())
+            v.push(d[o + 11].to_f32() / 64.0)
+            v.push(d[o + 12].to_f32() / 255.0 * 6.2831853)
         }
     }
     for k in 0..b.extras.len() / 6 {
@@ -215,7 +218,7 @@ pub fn Bosque.troncos(b: Bosque, mut p: Paredes) {
     for (i, j, ini, n) in b.quadros {
         let l = b.plantadas_em(i, j)
         for k in 0..n {
-            if b.plantadas[ini + k * 10 + 9] == 0 { continue }
+            if b.plantadas[ini + k * 14 + 13] == 0 { continue }
             let t = l[k * 6 + 3].to_u64()
             p.poe(b.tronco(l[k * 6], l[k * 6 + 1], l[k * 6 + 2], t, l[k * 6 + 4]))
         }
@@ -279,6 +282,7 @@ priv fn Bosque.brota(b: Bosque, m: Mundo, i: i32, j: i32, mut c: Vec<f32>) {
             if m.piso(x + folga, z) != 0 || m.piso(x - folga, z) != 0 || m.piso(x, z + folga) != 0 || m.piso(x, z - folga) != 0 { continue }
             let livre = true
             for q in 0..nf { if modulo(c[q * 6] - x) < 2.2 && modulo(c[q * 6 + 2] - z) < 2.2 { livre = false } }
+            for (lx, lz) in b.limpos { if modulo(lx - x) < 0.2 && modulo(lz - z) < 0.2 { livre = false } }
             if !livre { continue }
             for w in [x, m.altura(x, z) - 0.08, z, t.to_f32(), s, h1 * 6.28] { c.push(w) }
         }

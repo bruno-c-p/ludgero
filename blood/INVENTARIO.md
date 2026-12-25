@@ -100,7 +100,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Terreno, ruas, calçadas, lombadas, pontes | `world.js`, `piso.js` | Igual, com as rampas nas faixas de pedestre |
 | Postes de concreto e travessas dos fios | `buildings.js` | Igual: 1.908 postes |
 | Pintura, sujeira, luzes, vidro e placas dos carros | `frota/index.js` | Igual: mesmas contas, 32 placas, luz de ré |
-| Móveis de rua e da praça | `mobiliario.js`, `praca_obj.js` | Igual: mesmo material, desgaste e ferrugem |
+| Móveis de rua e da praça | `mobiliario.js`, `praca_obj.js` | Igual: mesmo material, desgaste e ferrugem, e a peça detalhada até 38 m (55 nos postes) |
 | Prédios, casas, lojas por dentro, letreiros | `quadras.js`, `centro.js`, `vitrine.js` | Igual de dia e à noite nos pontos comparados |
 | Clarão das vitrines na calçada à noite | `noite.js` | Igual |
 | Muros e quintais | `quintais.js` | Igual em três ruas de bairro comparadas por foto |
@@ -109,9 +109,9 @@ Só vale o computador; o que é de celular ficou de fora.
 | Canteiro central no semáforo | `marcos.js` | Igual |
 | Chão da esquina do semáforo | `pista.js` | Igual |
 | Calçada da Della Giustina | `piso.js` | Igual: no jogo o pé também afunda |
-| Árvores, capim, folhas, beira-rio, montanhas | `veg*.js`, `beira.js` | Igual |
+| Árvores, capim, folhas, beira-rio, montanhas | `veg*.js`, `beira.js` | Igual: nada nasce nos lotes cercados e cada planta tem o tom dela |
 | Postes e faróis | `noite.js` | Igual: o mapa dos postes cobre a cidade inteira |
-| Sombra do sol | `sombra.js` | Igual: as três faixas se misturam na beira |
+| Sombra do sol | `sombra.js` | Igual, menos a travessa do poste, que sai uns 9 cm mais larga no chão: causa não achada |
 | Junção dos quadros, brilho, sombra nos cantos, raios, borrão | `post.js`, `efeitos.js` | Igual |
 | Reflexo da cena em vidro, pintura e rio | `efeitos.js` | Igual na vitrine, na pintura e no rio |
 | Rua de casas e postes refletida na lataria | `frota/rua.js` | Igual, fora a cor do espelho retrovisor |

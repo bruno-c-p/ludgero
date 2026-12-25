@@ -298,7 +298,10 @@ pub fn Jogo.assume(mut j: Jogo, i: u64, vaga: u32) {
 
 /// Tira o motorista de longe de cima de um veículo.
 priv fn Jogo.apeia(mut j: Jogo, i: u64) {
-    if j.carros[i].dono == .Amigo { j.carros[i].dono = .Ninguem }
+    if j.carros[i].dono == .Amigo {
+        j.carros[i].dono = .Ninguem
+        if !FROTA[j.carros[i].tipo].moto { j.carros[i].abre_porta(1.0, 1.0, 0.5) }
+    }
     if j.carros[i].longe > 0 && j.carros[i].sala { j.mots[i].pil.tem = false }
 }
 
@@ -487,6 +490,7 @@ priv fn Jogo.chega_pessoa(mut j: Jogo, k: u64, ms: f64, m: Json, p: u64, u: u64)
     if c == NAO || j.carros[c].longe != j.sala.am[k].i + 1 || j.carros[c].dono == .Amigo { return }
     if j.mots[c].pil.tem { j.povo.larga_linha(j.mots[c].pil.lin) }
     j.carros[c].dono = .Amigo
+    if !FROTA[j.carros[c].tipo].moto && j.carros[c].rapidez() < 1.5 { j.carros[c].abre_porta(1.0, 1.0, 0.2) }
     j.mots[c].pil = Piloto { tem: true, lin: j.sala.am[k].lin, av: j.sala.am[k].av, sobe: if j.carros[c].rapidez() > 1.5 { 1.0 } else { 0.0 } }
 }
 

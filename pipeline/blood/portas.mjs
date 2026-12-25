@@ -1,0 +1,132 @@
+// Portas da frente que abrem, para a versão em Blood: node pipeline/blood/portas.mjs [nome ...] grava game/blood/portas/<nome>.bin e <nome>.perto.bin, do que se vê da rua e do detalhe.
+// As malhas dos carros não mudam. Este arquivo diz, de cada peça, que pontos são da porta, que triângulos saem (os que passavam por cima da junta)
+// e que triângulos entram (os mesmos, partidos na junta, e a espessura da porta e do batente).
+import fs from 'node:fs'; import { gzipSync } from 'node:zlib'; import { pathToFileURL } from 'node:url';
+import { le } from '../frota/arquivo.mjs'; import { FROTA } from '../../game/js/frota/catalogo.js';
+const FUNDO = .23; // até quantos metros para dentro da lataria vai a porta, com o forro e o descansa-braço
+// contorno à mão (z, y) de quem tem a chapa da porta emendada na malha: o mesmo de pipeline/frota
+const CONTORNO = { ecosport: [[-.345, 1.566], [-.121, 1.572], [.072, 1.568], [.265, 1.532], [.459, 1.434], [.624, 1.317], [.755, 1.194], [.796, 1.125], [.822, .971], [.830, .706], [.809, .567], [.778, .452], [.750, .412], [.720, .404], [.258, .408], [-.250, .413], [-.248, .661], [-.234, .729], [-.262, .795], [-.281, 1.093], [-.330, 1.317]] };
+// sem coluna: a moldura das janelas fica no teto e só o vidro vai com a porta
+const SEM_MOLDURA = ['opala'];
+export function abrePeca(arq, nome) {
+  const { J, corpo } = le(arq), q = J.pecas.find(q => q.nome === nome); if (!q) return null; const b = Uint8Array.from(corpo).buffer, k = J.L / 32767;
+  const P = new Int16Array(b, q.p, q.n * 4), N = new Int16Array(b, q.q, q.n * 4), C = new Uint8Array(b, q.c, q.n * 4), A = new Uint8Array(b, q.a, q.n * 4), I = q.n < 65536 ? new Uint16Array(b, q.i, q.ni) : new Uint32Array(b, q.i, q.ni);
+  const id = new Map(), w = new Int32Array(q.n); for (let i = 0; i < q.n; i++) { const c = (P[i * 4] + 32768) * 4294967296 + (P[i * 4 + 1] + 32768) * 65536 + P[i * 4 + 2] + 32768; let g = id.get(c); if (g === undefined) id.set(c, g = i); w[i] = g; }
+  return { nome, P, N, C, A, I, k, w, n: q.n };
+}
+function grupos(n, I, w) {
+  const pai = Int32Array.from({ length: n }, (_, i) => i), acha = i => { while (pai[i] !== i) i = pai[i] = pai[pai[i]]; return i; };
+  if (w) for (let i = 0; i < n; i++) pai[acha(i)] = acha(w[i]);
+  for (let t = 0; t < I.length; t += 3) { const a = acha(I[t]); pai[acha(I[t + 1])] = a; pai[acha(I[t + 2])] = a; }
+  const de = new Int32Array(n), L = new Map(); for (let i = 0; i < n; i++) { const r = de[i] = acha(i); let c = L.get(r); if (!c) L.set(r, c = { v: [], t: [] }); c.v.push(i); } for (let t = 0; t < I.length; t += 3) L.get(de[I[t]]).t.push(t); return [...L.values()];
+}
+const caixa = (g, c) => { const a = [9, 9, 9], b = [-9, -9, -9]; for (const i of c.v) for (let e = 0; e < 3; e++) { const v = g.P[i * 4 + e] * g.k; a[e] = Math.min(a[e], v); b[e] = Math.max(b[e], v); } return [a, b]; };
+// contornos abertos de um grupo, como listas de pontos soldados
+function voltas(g, c) {
+  const E = new Map(), M = 1e6; for (const t of c.t) for (let e = 0; e < 3; e++) { const a = g.w[g.I[t + e]], b = g.w[g.I[t + (e + 1) % 3]]; if (a === b) continue; if (E.get(b * M + a)) E.set(b * M + a, E.get(b * M + a) - 1); else E.set(a * M + b, (E.get(a * M + b) || 0) + 1); }
+  const vai = new Map(); for (const [k, n] of E) if (n > 0) { const a = Math.floor(k / M); vai.set(a, [...(vai.get(a) || []), k % M]); }
+  const R = []; for (const ini of vai.keys()) { let l = [ini], a = ini; for (;;) { const s = vai.get(a); if (!s?.length) break; a = s.pop(); if (a === ini) break; l.push(a); } if (l.length > 8) R.push(l); } return R;
+}
+const area = L => Math.abs(L.reduce((s, p, i) => { const q = L[(i + 1) % L.length]; return s + p[0] * q[1] - p[1] * q[0]; }, 0)) / 2;
+// distância com sinal até um polígono: negativa dentro
+function longe(L, z, y) {
+  let d = 1e9, dentro = false; for (let i = 0, j = L.length - 1; i < L.length; j = i++) { const [ax, ay] = L[j], [bx, by] = L[i], ex = bx - ax, ey = by - ay, wx = z - ax, wy = y - ay, t = Math.max(0, Math.min(1, (wx * ex + wy * ey) / (ex * ex + ey * ey || 1))), qx = wx - ex * t, qy = wy - ey * t; d = Math.min(d, qx * qx + qy * qy); if (ay > y !== by > y && z < ex * (y - ay) / ey + ax) dentro = !dentro; } return (dentro ? -1 : 1) * Math.sqrt(d);
+}
+function enxuga(L, e = .0012) { // tira os pontos que não fazem falta
+  const f = (a, b) => { let k = -1, m = e; const [ax, ay] = L[a], [bx, by] = L[b % L.length], l = Math.hypot(bx - ax, by - ay) || 1; for (let i = a + 1; i < b; i++) { const d = Math.abs((L[i][0] - ax) * (by - ay) - (L[i][1] - ay) * (bx - ax)) / l; if (d > m) { m = d; k = i; } } return k < 0 ? [L[a]] : [...f(a, k), ...f(k, b)]; }; const h = L.length >> 1; return [...f(0, h), ...f(h, L.length)];
+}
+export function desenha(nome) {
+  const S = FROTA[nome].ficha, b = FROTA[nome].lugares[0], bz = b.em[2], c0 = abrePeca(nome + '.perto.bin', 'corpo0'), c1 = abrePeca(nome + '.bin', 'corpo1'), v0 = abrePeca(nome + '.perto.bin', 'vidro0');
+  const chapa = g => grupos(g.n, g.I, g.w).map(c => ({ c, x: caixa(g, c) })).filter(({ c, x: [a, b] }) => a[0] > .25 && b[1] - a[1] > .35 && a[1] < .7 && b[2] - a[2] > .5 && b[2] - a[2] < 1.7 && a[2] < bz + .3 && b[2] > bz + .1 && c.v.filter(i => g.A[i * 4 + 3] === 1).length > c.v.length * .3).sort((p, q) => q.c.v.length - p.c.v.length)[0];
+  let g = c0, m = chapa(c0); if (!m) { g = c1; m = chapa(c1); }
+  let P = CONTORNO[nome], borda = null; if (!P) { const L = voltas(g, m.c).map(l => ({ l, p: l.map(i => [g.P[i * 4 + 2] * g.k, g.P[i * 4 + 1] * g.k]) })).sort((a, b) => area(b.p) - area(a.p))[0]; P = enxuga(L.p); }
+  // porta que acaba na cintura: junta o vidro dela, com a moldura
+  const topo = Math.max(...P.map(p => p[1])), z0 = Math.min(...P.map(p => p[0])), z1 = Math.max(...P.map(p => p[0])); let V = null;
+  if (topo < 1.12) { const L = grupos(v0.n, v0.I, v0.w).map(c => ({ c, x: caixa(v0, c) })).filter(({ x: [a, b] }) => a[0] > .3 && b[1] > topo + .1 && (a[2] + b[2]) / 2 > z0 && (a[2] + b[2]) / 2 < z1 && b[2] - a[2] > .3).sort((p, q) => q.c.v.length - p.c.v.length)[0];
+    if (L) { const K = L.c.v.map(i => [v0.P[i * 4 + 2] * v0.k, v0.P[i * 4 + 1] * v0.k]).sort((a, b) => a[0] - b[0] || a[1] - b[1]), meia = Q => { const h = []; for (const p of Q) { while (h.length > 1 && (h.at(-1)[0] - h.at(-2)[0]) * (p[1] - h.at(-2)[1]) - (h.at(-1)[1] - h.at(-2)[1]) * (p[0] - h.at(-2)[0]) <= 0) h.pop(); h.push(p); } return h.slice(0, -1); }; V = enxuga([...meia(K), ...meia(K.reverse())]); } else console.log('  sem vidro para a porta de', nome); }
+  const mold = .030, f = V ? (z, y) => Math.min(longe(P, z, y), Math.max(longe(V, z, y) - mold, z0 - .02 - z)) : (z, y) => longe(P, z, y);
+  return { nome, S, P, V, f, topo, z0, z1, y0: Math.min(...P.map(p => p[1])), alto: Math.max(topo, ...(V || []).map(p => p[1] + mold)), c0, c1, v0 };
+}
+const norm = (P, N, i) => [N[i * 4] / 32767, N[i * 4 + 1] / 32767, N[i * 4 + 2] / 32767];
+// parte uma peça: devolve o lado de cada ponto (0 fica, 1 porta da esquerda, 2 da direita), os triângulos que saem e a malha que entra
+export function parte(d, g, comPele) {
+  const f = SEM_MOLDURA.includes(d.nome) && !g.nome.startsWith('vidro') ? (z, y) => longe(d.P, z, y) : d.f, lado = new Uint8Array(g.n), sai = [], V = [], T = [], k = g.k, X = i => g.P[i * 4] * k, Y = i => g.P[i * 4 + 1] * k, Z = i => g.P[i * 4 + 2] * k;
+  // de onde até onde vai a porta para dentro: a pele do lado, medida na peça da lataria
+  const pele = d.pele, dentroDe = (x, y, z) => { const p = pele(y, z); return p - x < FUNDO; };
+  const ponto = (i, s) => { const n = norm(g.P, g.N, i); return { p: [X(i), Y(i), Z(i)], n, c: [g.C[i * 4], g.C[i * 4 + 1], g.C[i * 4 + 2], g.C[i * 4 + 3]], a: [g.A[i * 4], g.A[i * 4 + 1], g.A[i * 4 + 2], g.A[i * 4 + 3]], f: f(Z(i), Y(i)) }; };
+  const meio = (a, b, t) => ({ p: a.p.map((v, e) => v + (b.p[e] - v) * t), n: a.n.map((v, e) => v + (b.n[e] - v) * t), c: a.c.map((v, e) => v + (b.c[e] - v) * t), a: a.a });
+  const mete = (v, s) => { v.i ??= {}; return v.i[s] ??= V.push({ ...v, s }) - 1; }, tri = (a, b, c, s) => T.push(mete(a, s), mete(b, s), mete(c, s));
+  const corta = (A, B, C, s, n = 0) => { // parte na junta; triângulo grande se divide antes, porque a junta é curva
+    const L = [A, B, C], q = [0, 1, 2].map(e => { const a = L[e], b = L[(e + 1) % 3]; return Math.hypot(a.p[1] - b.p[1], a.p[2] - b.p[2]); }), m = Math.max(...q), menor = Math.min(...L.map(v => Math.abs(v.f)));
+    if (m > .06 && menor < m * .5 && n < 6) { const e = q.indexOf(m), a = L[e], b = L[(e + 1) % 3], c = L[(e + 2) % 3], h = meio(a, b, .5); h.f = f(h.p[2], h.p[1]); corta(a, h, c, s, n + 1); corta(h, b, c, s, n + 1); return; }
+    const den = L.filter(v => v.f < 0).length; if (den === 3) return tri(A, B, C, s); if (den === 0) return tri(A, B, C, 0);
+    const e = L.findIndex(v => v.f < 0 === (den === 1)), a = L[e], b = L[(e + 1) % 3], c = L[(e + 2) % 3], ab = meio(a, b, a.f / (a.f - b.f)), ac = meio(a, c, a.f / (a.f - c.f)), u = den === 1 ? s : 0, w = den === 1 ? 0 : s;
+    tri(a, ab, ac, u); tri(ab, b, c, w); tri(ab, c, ac, w);
+  };
+  for (const c of grupos(g.n, g.I, g.w)) for (const s of [1, 2]) {
+    const sg = s === 1 ? 1 : -1, D = c.v.filter(i => X(i) * sg > .2 && f(Z(i), Y(i)) < .003 && dentroDe(X(i) * sg, Y(i), Z(i))); if (!D.length) continue;
+    const r = D.length / c.v.length, [a, b] = caixa(g, c), fora = Math.max(a[0] * sg, b[0] * sg) > d.fora + .01 && Math.min(a[0] * sg, b[0] * sg) > d.fora - .16 && a[1] > d.alto - .75 && b[2] - a[2] < .5; // retrovisor
+    if (r > .97 && b[1] < d.y0 + .14 && pele(b[1], (a[2] + b[2]) / 2) - Math.max(a[0] * sg, b[0] * sg) > .10) continue; // tapete e trilho do banco
+    if (r > .97 || fora && r > .3) { for (const i of c.v) lado[i] = s; continue; }
+    if (r < .01) continue;
+    // fita da fresta: acompanha a junta e fica na lataria, de batente
+    const media = D.reduce((t, i) => t - f(Z(i), Y(i)), 0) / D.length; if (media < .012 && r < .9 && b[1] - a[1] > .35) continue;
+    // triângulo só de dentro passa a ser da porta sem mudar; o que cruza a junta é partido; o resto fica
+    const den = [], cruza = [], usado = new Set();
+    for (const t of c.t) {
+      const I = [g.I[t], g.I[t + 1], g.I[t + 2]], q = I.map(i => ponto(i)), fica = () => I.forEach(i => usado.add(i)); if (q.some(v => v.p[0] * sg < .2)) { fica(); continue; }
+      const m = [0, 1, 2].map(e => (q[0].p[e] + q[1].p[e] + q[2].p[e]) / 3); if (!dentroDe(m[0] * sg, m[1], m[2])) { fica(); continue; }
+      const u = [0, 1, 2].map(e => q[1].p[e] - q[0].p[e]), w = [0, 1, 2].map(e => q[2].p[e] - q[0].p[e]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], rente = pele(m[1], m[2]) - m[0] * sg < .05;
+      if (!rente && (pele(m[1], m[2]) - m[0] * sg > .12 || Math.abs(n[0]) < .5 * Math.hypot(...n) || m[1] < d.y0 + .05)) { fica(); continue; }
+      const maior = Math.max(...[0, 1, 2].map(e => Math.hypot(q[e].p[1] - q[(e + 1) % 3].p[1], q[e].p[2] - q[(e + 1) % 3].p[2]))), nd = q.filter(v => v.f < 0).length, perto = Math.min(...q.map(v => Math.abs(v.f))) < maior * .3 && maior > .06;
+      if (nd === 3 && !perto) den.push([t, I, q]); else if (nd === 0 && !perto) fica(); else { fica(); cruza.push([t, q]); }
+    }
+    for (const [t, I, q] of den) if (I.some(i => usado.has(i))) { sai.push(t / 3); q.forEach(v => v.f = -1); corta(...q, s); } else for (const i of I) lado[i] = s;
+    // ponto que ficou na porta mas também é de triângulo copiado não atrapalha: a cópia tem os pontos dela
+    for (const [t, q] of cruza) { sai.push(t / 3); corta(...q, s); }
+  }
+  if (comPele) for (const s of [1, 2]) { // espessura: da borda da chapa para dentro, na porta e no batente
+    const sg = s === 1 ? 1 : -1, L = d.P, cor = [255, 255, 255, 150], lata = [90, 0, 255, 1], pt = []; const n = L.length, cx = L.reduce((t, p) => t + p[0], 0) / n, giro = Math.sign(L.reduce((t, p, i) => t + p[0] * L[(i + 1) % n][1] - p[1] * L[(i + 1) % n][0], 0));
+    const F = []; for (let i = 0; i < n; i++) { const a = L[i], b = L[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), q = Math.max(1, Math.ceil(l / .06)); for (let e = 0; e < q; e++) F.push([a[0] + (b[0] - a[0]) * e / q, a[1] + (b[1] - a[1]) * e / q]); }
+    for (let i = 0; i < F.length; i++) { const a = F[i], b = F[(i + 1) % F.length], mz = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; if (d.V && my > d.topo - .12 && f(mz, my + .03) < 0) continue;
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nz = giro * (b[1] - a[1]) / l, ny = -giro * (b[0] - a[0]) / l; // para fora da porta, no plano (z, y)
+      for (const [qual, o, fundo] of [[s, -.0025, my > d.topo - .4 && !d.V && d.topo > 1.12 && my > 1.0 ? .035 : .075], [0, .0025, .10]]) {
+        const dir = qual ? 1 : -1, v = [[a, 0], [b, 0], [b, 1], [a, 1]].map(([p, z]) => { const y = p[1] + ny * o, w = p[0] + nz * o; return { p: [sg * (pele(p[1], p[0]) - .004 - z * fundo), y, w], n: [0, ny * dir, nz * dir], c: cor, a: lata }; });
+        const o3 = sg * giro * dir > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]; const id = v.map(q => V.push({ ...q, s: qual }) - 1); T.push(...o3.map(q => id[q])); } }
+  }
+  return { lado, sai: [...new Set(sai)].sort((a, b) => a - b), V, T };
+}
+// a lataria do lado esquerdo vista de lado: x da pele em cada (y, z), numa grade de 2 cm
+export function pele(d) {
+  const M = new Map(), h = .02, g = d.c0, c = (y, z) => Math.round(y / h) * 1000 + Math.round(z / h) + 500; let fora = 0;
+  for (let t = 0; t < g.I.length; t += 3) { const q = [0, 1, 2].map(e => [0, 1, 2].map(k => g.P[g.I[t + e] * 4 + k] * g.k)); if (q[0][0] < .3 || ![1, 0, 5, 14].includes(g.A[g.I[t] * 4 + 3])) continue; const l = Math.max(...[0, 1, 2].map(e => Math.hypot(q[e][1] - q[(e + 1) % 3][1], q[e][2] - q[(e + 1) % 3][2]))), n = Math.max(1, Math.ceil(l / h * 1.5)); for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) { const u = i / n, w = j / n, p = [0, 1, 2].map(k => q[0][k] * (1 - u - w) + q[1][k] * u + q[2][k] * w), e = c(p[1], p[2]); if (p[0] < d.S.hx + .02) M.set(e, Math.max(M.get(e) ?? 0, p[0])); } }
+  // a maior largura da chapa, sem o retrovisor
+  const X = d.P.map(p => M.get(c(p[1], p[0])) ?? 0); fora = Math.max(...X);
+  return [(y, z) => { for (let r = 0; r < 5; r++) { let m = 0; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) m = Math.max(m, M.get(c(y + a * h, z + b * h)) ?? 0); if (m) return m; } return d.S.hx - .03; }, fora];
+}
+const VARRE = { rua: ['.bin', ['corpo1', 'vidro1']], perto: ['.perto.bin', ['corpo0', 'interior0', 'vidro0']] };
+export function porta(nome, qual) {
+  const d = desenha(nome); [d.pele, d.fora] = pele(d); const pecas = {}; const [f, L] = VARRE[qual]; for (const q of L) { const g = abrePeca(nome + f, q); if (g) pecas[q] = { g, ...parte(d, g, q.startsWith('corpo')) }; }
+  const zd = d.z1 - .015; return { d, pecas, eixo: [d.pele(d.y0 + .35, zd) - .035, zd], meio: [d.z0, d.z1, d.y0, d.alto] };
+}
+
+// O arquivo: gzip de [u32 com o tamanho do JSON, JSON, números de 32 bits]. JSON = { eixo: [x, z], vao: [z0, z1, y0, y1], pecas: { peça: [início, trechos de porta, trechos que saem, pontos, índices] } }.
+// Trecho de porta: primeiro ponto | lado << 30, quantos. Trecho que sai: primeiro triângulo, quantos. Ponto: os 20 bytes de Lendo.anda. Índice: conta dos pontos que entram.
+function trechos(n, vale) { const R = []; for (let i = 0; i < n; i++) { const v = vale(i); if (v) if (R.length && R.at(-1)[2] === v && R.at(-1)[0] + R.at(-1)[1] === i) R.at(-1)[1]++; else R.push([i, 1, v]); } return R; }
+export function empacota(nome, qual) {
+    const U = [], p = porta(nome, qual), J = { eixo: p.eixo.map(v => +v.toFixed(4)), vao: p.meio.map(v => +v.toFixed(3)), pecas: {} };
+    for (const [q, { g, lado, sai, V, T }] of Object.entries(p.pecas)) {
+      const ini = U.length, a = trechos(g.n, i => lado[i]), S = new Set(sai), b = trechos(g.I.length / 3, i => S.has(i) ? 1 : 0), w = Math.floor(1 / g.k + .5) & 65535, s16 = v => Math.max(-32767, Math.min(32767, Math.round(v))) & 65535;
+      for (const [i, n, l] of a) U.push((i | l << 30) >>> 0, n); for (const [i, n] of b) U.push(i, n);
+      const unico = new Map(), novo = [], P = [], u8 = v => Math.max(0, Math.min(255, Math.round(v))); // pontos iguais se juntam
+      for (const v of V) { const l = Math.hypot(...v.n) || 1, n = v.n.map(x => Math.round(x / l * 127) & 255), t = [(s16(v.p[0] / g.k) | s16(v.p[1] / g.k) << 16) >>> 0, (s16(v.p[2] / g.k) | w << 16) >>> 0, (u8(v.c[0]) | u8(v.c[1]) << 8 | u8(v.c[2]) << 16 | u8(v.c[3]) << 24) >>> 0, (n[0] | n[1] << 8 | n[2] << 16 | v.a[3] << 24) >>> 0, (v.a[0] | v.a[1] << 8 | v.a[2] << 16 | v.s << 24) >>> 0], c = t.join(); let i = unico.get(c); if (i === undefined) { unico.set(c, i = P.length); P.push(t); } novo.push(i); }
+      const I = []; for (let t = 0; t < T.length; t += 3) { const [x, y, z] = [novo[T[t]], novo[T[t + 1]], novo[T[t + 2]]]; if (x !== y && y !== z && x !== z) I.push(x, y, z); }
+      for (let c = 0; c < 5; c++) for (const t of P) U.push(t[c]); U.push(...I); J.pecas[q] = [ini, a.length, b.length, P.length, I.length];
+    }
+    console.log(nome, Object.entries(J.pecas).map(([q, v]) => `${q} ${v[3]}/${v[4] / 3}`).join(' '));
+  const j = Buffer.from(JSON.stringify(J)), f = Buffer.alloc((4 - j.length % 4) % 4, 32), t = Buffer.alloc(4); t.writeUInt32LE(j.length + f.length); return Buffer.concat([t, j, f, Buffer.from(Uint32Array.from(U).buffer)]);
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const pasta = new URL('../../game/blood/portas/', import.meta.url); fs.mkdirSync(pasta, { recursive: true }); let t = 0;
+  for (const k of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(FROTA).filter(k => !FROTA[k].moto)) for (const [q, fim] of [['rua', '.bin'], ['perto', '.perto.bin']]) { const z = gzipSync(empacota(k, q), { level: 9 }); fs.writeFileSync(new URL(k + fim, pasta), z); t += z.length; } console.log((t / 1e6).toFixed(2), 'MB no disco');
+}

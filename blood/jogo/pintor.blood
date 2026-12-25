@@ -430,6 +430,7 @@ pub fn Pintor.inclinacoes(p: Pintor, m: Mundo) -> u32 needs { placa.Gl } {
         d.clear()
     }
     placa.Gl.mips(placa.T2)
+    placa.Gl.aperta_foto(t, 2048, 2048, 0, 1)
     t
 }
 

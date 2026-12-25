@@ -620,44 +620,81 @@ priv fn Alguem.passeia_de(mut p: Alguem, mut so: Sorte) {
     }
 }
 
-/// O jogador tomou o carro: quem dirigia sai pela porta e foge.
-pub fn Jogo.expulsa(mut j: Jogo, c: u64) {
+/// Lugar no chão ao lado do veículo `c`, a `l` metros para a esquerda e `f` para a frente do meio dele, e se cabe alguém ali em pé.
+pub fn Jogo.ao_pe(mut j: Jogo, c: u64, l: f32, f: f32) -> (f32, f32, bool) {
     let v = j.carros[c]
     let (s, co) = std.f32.sin_cos(v.yaw)
-    let l = FROTA[v.tipo].hx + 0.7
-    if j.nova_pessoa(v.x + co * l, v.z - s * l) == 0 { return }
-    let k = j.povo.l.len() - 1
-    j.povo.l[k].y = j.m.pisa(j.povo.l[k].x, j.povo.l[k].z, v.y + 0.8)
-    if FROTA[v.tipo].moto {
-        j.povo.l[k].x = v.x
-        j.povo.l[k].z = v.z
-        j.povo.l[k].yaw = v.yaw
+    let x = v.x + co * l + s * f
+    let z = v.z - s * l + co * f
+    j.cid.paredes.perto(x, z, 1.0, mut j.perto)
+    if j.cid.paredes.ocupa(j.perto, x, z, 0.3, v.y + 0.4, v.y + 1.7) { return (x, z, false) }
+    for i in 0..j.carros.len() {
+        let o = j.carros[i]
+        if i == c || FROTA[o.tipo].moto || modulo(o.x - x) + modulo(o.z - z) > 12.0 || modulo(o.y - v.y) > 1.5 { continue }
+        if o.solido().empurra(x, z, 0.3).2 > 0.0 { return (x, z, false) }
     }
-    let q = j.mots[c].pil
-    if q.tem {
-        // desce a mesma pessoa que estava em cima
-        let lin = j.povo.l[k].lin
-        let so = Sorte.de(0, j.mots[c].gente.to_u64())
-        j.povo.l[k].semente = so.s
-        let r = Jeito.qualquer(mut so)
+    (x, z, true)
+}
+
+/// Por que lado dá para abrir a porta: 1 esquerda, -1 direita, 0 nenhum.
+pub fn Jogo.porta_livre(mut j: Jogo, c: u64) -> f32 {
+    let l = FROTA[j.carros[c].tipo].hx + 0.65
+    for lado in [1.0f32, -1.0] { if j.ao_pe(c, l * lado, 0.0).2 { return lado } }
+    0.0
+}
+
+/// Quem dirigia sai pela porta desse lado e foge, uma vez só: o veículo fica sem ninguém. É a mesma pessoa que se via no volante,
+/// com a linha da tabela que ela já ocupava. Da viatura saem todos os que estão dentro. Devolve o número de quem saiu.
+pub fn Jogo.expulsa(mut j: Jogo, c: u64, lado: f32) -> [u32; 2] {
+    let v = j.carros[c]
+    let m = j.mots[c]
+    let saiu = [0u32; 2]
+    if v.dono == .Ninguem || v.dono == .Jogador || v.dono == .Amigo { return saiu }
+    j.carros[c].dono = .Ninguem
+    j.mots[c].pil.tem = false
+    j.mots[c].dentro = 0
+    j.mots[c].buzina = 0.0
+    let moto = FROTA[v.tipo].moto
+    let (s, co) = std.f32.sin_cos(v.yaw)
+    let l = (FROTA[v.tipo].hx + 0.7) * lado
+    let q = m.pil
+    let so = Sorte.de(0, m.gente.to_u64())
+    let semente = so.s
+    let lin = q.lin
+    if !q.tem {
+        // de longe ela ainda não tinha corpo
+        lin = j.povo.ocupa_linha()
+        if lin == NAO { return saiu }
+        let r = if v.pm { Jeito.farda(semente) } else { Jeito.qualquer(mut so) }
+        if v.tipo > BICIS { r.veste_ciclista(mut so) }
         j.gente.arruma(r, lin)
-        j.povo.l[k].s = r.s
-        j.povo.l[k].corpo = Corpo { av: r.av }
-        j.povo.l[k].camisa = r.camisa
-        j.povo.l[k].pele = r.pele
-        j.povo.larga_linha(q.lin)
-        j.mots[c].pil.tem = false
     }
-    // da viatura sai um policial
+    let (x, z) = if moto { (v.x, v.z) } else { (v.x + co * l, v.z - s * l) }
+    let r = j.gente.jeitos[lin]
+    j.povo.id += 1
+    let p = Alguem { id: j.povo.id, lin, semente, x, y: j.m.pisa(x, z, v.y + 0.8), z, yaw: v.yaw, tx: x, tz: z, s: r.s, pv: 1.05f32 + j.vida.so.u() * 0.4, corpo: Corpo { av: r.av }, camisa: r.camisa, pele: r.pele, t: 6.0, vez: j.vida.so.u() }
     if v.pm {
-        let lin = j.povo.l[k].lin
-        j.povo.l[k].some = true
-        j.povo.l[k].lin = lin
-        j.novo_policial(v.x + co * l, v.z - s * l, v.y)
-        k = j.povo.l.len() - 1
+        p.pm = true
+        p.vida = 90.0
+        p.espera = 1.0
+    }
+    saiu[0] = p.id
+    let k = j.povo.l.len()
+    j.povo.l.push(p)
+    if v.pm && m.dentro > 1 {
+        // o parceiro sai pela outra porta, ou atrás do primeiro
+        let (x, z, livre) = j.ao_pe(c, 0.0f32 - l, 0.0)
+        if !livre {
+            let (a, b, _) = j.ao_pe(c, l, -1.0)
+            x = a
+            z = b
+        }
+        let n = j.povo.l.len()
+        j.novo_policial(x, z, v.y)
+        if j.povo.l.len() > n { saiu[1] = j.povo.l[n].id }
     }
     let r = v.rapidez()
-    if FROTA[v.tipo].moto && r > 2.0 {
+    if moto && r > 2.0 {
         let vy = limita(1.6f32 + r * 0.16, 1.5, 4.6)
         j.povo.l[k].cai(v.vx * 0.85, v.vz * 0.85, vy, 2.2f32 + r * 0.06)
         if q.tem && !v.pm {
@@ -669,7 +706,21 @@ pub fn Jogo.expulsa(mut j: Jogo, c: u64) {
             let t = Tombo.da_moto(v, c, vy, mut j.vida.so)
             let _ = j.tomba_alguem(p, Tombo { lin: q.lin, ..t })
         }
-    } else { j.povo.l[k].cai(co * 2.5, 0.0f32 - s * 2.5, 1.2, 2.2) }
+    } else { j.povo.l[k].cai(co * 2.5 * lado, 0.0f32 - s * 2.5 * lado, 1.2, 2.2) }
+    saiu
+}
+
+/// Quem corre, cai ou persegue não atravessa carro devagar ou parado. Os rápidos são com `escapa`.
+priv fn fora_dos_carros(mut p: Alguem, j: Jogo) {
+    for v in j.carros {
+        if modulo(v.x - p.x) > 5.0 || modulo(v.z - p.z) > 5.0 || FROTA[v.tipo].moto || v.rapidez() >= 2.5 { continue }
+        if p.y + 0.4 > v.y + FROTA[v.tipo].h || p.y + 1.7 < v.y { continue }
+        let (nx, nz, q) = v.solido().empurra(p.x, p.z, 0.26)
+        if q <= 0.0 { continue }
+        p.x += nx * q
+        p.z += nz * q
+        if p.faz == .Foge || p.faz == .Policial { p.vez += 0.02 }
+    }
 }
 
 pub fn Alguem.cai(mut p: Alguem, vx: f32, vz: f32, vy: f32, t: f32) {
@@ -788,6 +839,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         let (ax, az) = (p.x, p.z)
         let chao = p.y
         if p.faz == .Papel && PAPEIS[p.papel].y > 0.0 { chao = PAPEIS[p.papel].y } else if p.dist < 70.0 && (p.sv > 0.05 || p.nova) {
+            if p.faz == .Foge || p.faz == .Policial { fora_dos_carros(mut p, j) }
             chao = pe_no_chao(mut p, mut j)
         } else if p.sv > 0.05 { chao = j.m.pisa(p.x, p.z, p.y + 0.8) }
         if p.nova && p.dist < 70.0 {
@@ -1085,6 +1137,7 @@ priv fn voa(mut p: Alguem, mut j: Jogo, dt: f32) {
     p.y += p.vy * dt
     p.z += p.vz * dt
     p.yaw = volta(p.yaw + p.giro * dt)
+    fora_dos_carros(mut p, j)
     let h = pe_no_chao(mut p, mut j)
     if p.y <= h {
         p.y = h

@@ -1,5 +1,25 @@
 // Passa as fichas dos veículos (game/js/frota) para a versão em Blood: node pipeline/blood/frota.mjs grava blood/jogo/frota.blood.
-import fs from 'fs'; import { FROTA } from '../../game/js/frota/catalogo.js';
+import fs from 'fs'; import { FROTA } from '../../game/js/frota/catalogo.js'; import { abre } from '../../game/js/aperto.js';
+// meio das lentes de um lado, medido na malha como em game/js/frota/luzes.js: x, y, z da frente, x, y, z de trás e se o farol vira com o guidão
+const meio = (L, k) => { L.sort((p, q) => p[k] - q[k]); let s = L.reduce((t, p) => t + p[3], 0) / 2; for (const p of L) if ((s -= p[3]) <= 0) return p[k]; };
+async function lentes(nome, moto, S) {
+  const arq = new URL(`../../game/data/frota/${nome}.bin`, import.meta.url), G = {}; let vira = 0;
+  if (fs.existsSync(arq)) {
+    const b = (await abre('data:;base64,' + fs.readFileSync(arq).toString('base64'))).buffer, n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n;
+    for (const q of J.pecas) G[q.nome] = { p: new Int16Array(b, o + q.p, q.n * 4), k: J.L / 32767, a: new Uint8Array(b, o + q.a, q.n * 4), i: q.n < 65536 ? new Uint16Array(b, o + q.i, q.ni) : new Uint32Array(b, o + q.i, q.ni) };
+  }
+  const mede = (g, e) => {
+    const L = []; if (!g) return null;
+    for (let i = 0; i < g.i.length; i += 3) {
+      const T = [0, 1, 2].map(k => g.i[i + k]); if (!(e > 0 ? [2, 8, 10, 12] : [3]).includes(g.a[T[0] * 4 + 3])) continue;
+      const [A, B, C] = T.map(j => [0, 1, 2].map(k => g.p[j * 4 + k] * g.k)), x = Math.abs(A[0] + B[0] + C[0]) / 3, y = (A[1] + B[1] + C[1]) / 3, z = (A[2] + B[2] + C[2]) / 3; if (z * e < 0 || !moto && x < .2) continue; // no meio do carro é a terceira luz de freio
+      const s = Math.abs((B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0])); if (s > 0) L.push([x, y, z, s]);
+    }
+    return L.length ? [moto ? 0 : meio(L, 0), meio(L, 1), meio(L, 2)] : null;
+  };
+  const F = [1, -1].flatMap(e => { let p = mede(G.inteiro1, e) || mede(G.vidro1, e); if (e > 0 && G.garfo0 && mede(G.garfo0, e)) vira = 1; return p || [moto ? 0 : S.hx * .7, moto ? .8 : .7, (S.L / 2 - .08) * e]; });
+  return `, lentes: ${lista(F, 6)}, farol_vira: ${!!vira}`;
+}
 const PADRAO = { mola: 74, amort: 6.2, curso: .085, mergulho: 1, rola: 1, treme: 1, peso: 0, cg: .5, inercia: 1, freio: 1, volante: 1, frente: 1, tras: 1, solta: .8, morro: 0, alta: 0, piso: 1, vao: .15, quatro: 0, folga: 1.05, cambio: .17, resiste: 1 }; // o mesmo de game/js/fisica.js
 const n = x => { const s = String(+(+x).toFixed(5)); return /[.e]/.test(s) ? s : s + '.0'; }, lista = (L, t, f = 0) => '[' + Array.from({ length: t }, (_, i) => f ? '0x' + (L[i] ?? 0).toString(16).toUpperCase().padStart(6, '0') : n(L[i] ?? 0)).join(', ') + ']';
 // bicicletas comuns: no jogo em JavaScript são feitas em código (cars.js e montaria.js); os arquivos vêm de pipeline/blood/bici.mjs
@@ -16,7 +36,7 @@ const linhas = [], nomes = [], titulos = []; for (const [k, c] of Object.entries
   const V3 = `pezinho: ${lista(S.pezinho || [], 3)}, punho: ${lista(P.punho, 3)}, pe: ${lista(P.pe, 3)}, senta: ${lista(P.senta, 2)}, chao: ${lista(P.chao, 2)}, passa: ${lista(P.passa || [.72, 1.02], 2)}, tanque: ${lista(P.tanque || [.06, 1, .2], 3)}, cacamba: ${lista(S.cacamba ? [S.cacamba.x, S.cacamba.z0, S.cacamba.z1, S.cacamba.y, S.cacamba.borda, ...S.cacamba.roda, S.cacamba.cabine, S.cacamba.capo] : [], 11)}, banco: ${lista(L0 ? [L0.em[0], L0.quadril, L0.em[2], L0.costas, L0.curva, ...L0.pe] : [], 9)}, volta: ${lista(L0 ? L0.volante : [], 4)}, eletrica: ${!!S.eletrica}, pedala: ${!!S.pedala}`;
   const assento = l => l ? [l.em[0], l.quadril, l.em[2], l.costas, l.curva, ...l.pe] : [], cabem = Math.min(4, c.lugares?.length || 1), G3 = `, cabem: ${cabem}, caronas: [${[1, 2, 3].map(k => lista(c.moto ? [] : assento(c.lugares[k]), 9)).join(', ')}], senta2: ${lista(P.senta2 || [], 2)}, pe2: ${lista(P.pe2 || [], 3)}, mao2: ${lista(P.mao2 || [], 3)}`; // o servidor de salas conta até 4 lugares
   F.puxa = J.quatro || (S.dianteira ? 1 : 0); const met = (S.metal || []).reduce((s, x) => s | 1 << S.cols.indexOf(x), 0);
-  linhas.push(`    // ${S.nome}\n    Ficha { ${Object.entries(F).map(([a, b]) => `${a}: ${n(b)}`).join(', ')}, moto: ${!!c.moto}, marchas: ${lista(m, 6)}, nm: ${m.length}, torque: ${lista(t, 5)}, cores: ${lista(S.cols, 11, 1)}, dentro: ${lista(S.cols.slice(0, 11).map(c => S.dentro?.[c] ?? 0x1b1c1e), 11, 1)}, nc: ${Math.min(11, S.cols.length)}, metal: ${met}, ${V3}${G3} },`); nomes.push(k); titulos.push(S.nome);
+  linhas.push(`    // ${S.nome}\n    Ficha { ${Object.entries(F).map(([a, b]) => `${a}: ${n(b)}`).join(', ')}, moto: ${!!c.moto}, marchas: ${lista(m, 6)}, nm: ${m.length}, torque: ${lista(t, 5)}, cores: ${lista(S.cols, 11, 1)}, dentro: ${lista(S.cols.slice(0, 11).map(c => S.dentro?.[c] ?? 0x1b1c1e), 11, 1)}, nc: ${Math.min(11, S.cols.length)}, metal: ${met}, ${V3}${G3}${await lentes(k, c.moto, S)} },`); nomes.push(k); titulos.push(S.nome);
 }
 const N = nomes.length; fs.writeFileSync(new URL('../../blood/jogo/frota.blood', import.meta.url), `/// Os veículos do jogo. Este arquivo é gravado por pipeline/blood/frota.mjs a partir de game/js/frota: não edite aqui.
 namespace jogo
@@ -38,6 +58,8 @@ pub struct Ficha {
     pub cabem: u32, pub caronas: [[f32; 9]; 3], pub senta2: [f32; 2], pub pe2: [f32; 3], pub mao2: [f32; 3]
     /// na câmera do capô, quantos metros à frente do meio do carro ela fica
     pub capo: f32
+    /// meio da lente do farol e da lanterna (x, y, z), e se o farol vira com o guidão
+    pub lentes: [f32; 6], pub farol_vira: bool
 }
 
 pub const VEICULOS: u64 = ${N}
@@ -51,4 +73,4 @@ pub const TITULOS: [str; ${N}] = [${titulos.map(x => `"${x}"`).join(', ')}]
 pub const FROTA: [Ficha; ${N}] = [
 ${linhas.join('\n').replace(/,$/, '')}
 ]
-`); console.log(N, 'veículos');
+`); console.log(N, 'veículos'); process.exit(0); // o canal do aperto.js seguraria o processo

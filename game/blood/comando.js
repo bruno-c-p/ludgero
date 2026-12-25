@@ -5,7 +5,7 @@ import { VERSAO } from '../js/versao.js';
 const $ = i => document.getElementById(i), raiz = document.documentElement, corta = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const guarda = { get(k, d) { try { return JSON.parse(localStorage.getItem('gtasl_' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('gtasl_' + k, JSON.stringify(v)); } catch { /* sem armazenamento */ } } };
 // na ordem das constantes do começo de blood/jogo/jogo.blood
-const T = { KeyW: 0, ArrowUp: 0, KeyS: 1, ArrowDown: 1, KeyA: 2, ArrowLeft: 2, KeyD: 3, ArrowRight: 3, ShiftLeft: 4, ShiftRight: 4, Space: 5, KeyF: 6, KeyL: 8, KeyH: 9, Fogo: 11, Mira: 12, KeyQ: 13, KeyZ: 14, Desce: 15, KeyC: 16, KeyE: 17, AltLeft: 18, Digit1: 19, Digit2: 20 };
+const T = { KeyW: 0, ArrowUp: 0, Dedo: 0, KeyS: 1, ArrowDown: 1, KeyA: 2, ArrowLeft: 2, KeyD: 3, ArrowRight: 3, ShiftLeft: 4, ShiftRight: 4, Space: 5, KeyF: 6, KeyL: 8, KeyH: 9, Fogo: 11, Mira: 12, KeyQ: 13, KeyZ: 14, Desce: 15, KeyC: 16, KeyE: 17, AltLeft: 18, Digit1: 19, Digit2: 20 };
 
 // e: o WebAssembly; faz(f): roda f entre dois quadros; painel: painel.js; mapa(): mapa.js; som(): audio.js, quando houver; qualidade(q): troca na hora; nitidez: a escala de resolução, em por cento: { inicio, maximo, muda(v) }
 export function ligaComando({ e, jogo, faz, tela, painel, mapa, som, qualidade, nitidez, pronto }) {

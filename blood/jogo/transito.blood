@@ -185,7 +185,7 @@ pub struct Vulto { pub x: f32, pub z: f32, pub s: f32, pub c: f32, pub hx: f32, 
 pub fn vulto_de(c: Carrinho, re: bool) -> Vulto {
     let fi = FROTA[c.tipo]
     let (s, co) = std.f32.sin_cos(c.yaw)
-    Vulto { x: c.x, z: c.z, s, c: co, hx: fi.hx, hz: fi.hz, v: c.rapidez(), re, dono: c.dono }
+    Vulto { x: c.x, z: c.z, s, c: co, hx: fi.hx, hz: fi.hz, v: c.rapidez(), re, dono: if c.entrando { .Jogador } else { c.dono } }
 }
 
 /// Reduz para o que está à frente; diz se está a menos de três metros.
@@ -265,6 +265,8 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
     let tras = false
     let cruz = NAO
     let passa = NAO
+    // metros livres até o parado que vou contornar
+    let vao: f32 = 1.0e9
     for i in 0..vs.len() {
         let o = vs[i]
         let dx = o.x - c.x
@@ -277,8 +279,11 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
         let cr = std.f32.sqrt(std.f32.max(0.0, 1.0f32 - igual * igual))
         let la = modulo(igual) * o.hx + cr * o.hz
         let lo = modulo(igual) * o.hz + cr * o.hx
-        if o.dono == .Ninguem && o.v < 0.5 && f > 0.0f32 - v.hz - lo && l < v.hx + la + 0.3 && (if modulo(igual) > 0.7 { f < 13.0 } else { f - v.hz - lo < 3.5 }) {
-            passa = i
+        if o.dono == .Ninguem && o.v < 0.5 && f > 0.0f32 - v.hz - lo && l < v.hx + la + 0.3 && (if modulo(igual) > 0.7 { f - v.hz - lo < std.f32.max(9.0, ate) } else { f - v.hz - lo < 3.5 }) {
+            if f - v.hz - lo < vao {
+                passa = i
+                vao = f - v.hz - lo
+            }
             continue
         }
         if o.dono == .Transito && f < 0.0f32 - v.hz && f > 0.0f32 - v.hz - 6.0 && l < 2.0 { tras = true }
@@ -327,15 +332,21 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
             let f = x * s1 + z * c1
             if f > 0.0 && f < 26.0 && modulo(x * c1 - z * s1 - e) < 1.7 && p.s * s + p.c * co < 0.0 { vem = true }
         }
-        if !vem {
-            tx = c.x + s1 * 5.0 + c1 * e
-            tz = c.z + c1 * 5.0 - s1 * e
+        if vem {
+            // não dá para contornar agora: espera atrás
+            sp = std.f32.min(sp, std.f32.max(0.0, (vao - 1.6) * 0.9))
+            if vao < 3.0 { blk = true }
+        } else {
+            // de longe abre aos poucos e já tira o pé
+            let ante = 5.0f32 + std.f32.max(0.0, vao - 9.0)
+            tx = c.x + s1 * ante + c1 * e
+            tz = c.z + c1 * ante - s1 * e
             let igual = modulo(s * o.s + co * o.c)
             let cr = std.f32.sqrt(std.f32.max(0.0, 1.0f32 - igual * igual))
             let lo = igual * o.hz + cr * o.hx
             let f = dx * s + dz * co - v.hz - lo
             let a = modulo(dx * co - dz * s)
-            sp = if f < 0.7 && f > 0.0f32 - v.hz - 2.0 * lo && a < v.hx + igual * o.hx + cr * o.hz + 0.04 { 0.0f32 } else { std.f32.min(sp, 3.6) }
+            sp = if f < 0.7 && f > 0.0f32 - v.hz - 2.0 * lo && a < v.hx + igual * o.hx + cr * o.hz + 0.04 { 0.0f32 } else { std.f32.min(sp, std.f32.max(3.6, (vao - 5.0) * 0.9)) }
             blk = false
             if sp == 0.0 && vf < 0.5 && f > -0.6 { q.re = 1.0 }
         }

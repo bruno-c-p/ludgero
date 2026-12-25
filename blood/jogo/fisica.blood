@@ -24,7 +24,7 @@ pub struct Carrinho {
     /// sorteio que não muda: placa, idade e desenho da sujeira; 0 é ainda não sorteado
     pub chapa: u32 = 0
     /// qual veículo (linha de FROTA) e quem dirige: ninguém, o jogador ou o trânsito
-    pub tipo: u64 = FUSCA, pub dono: Dono = .Ninguem, pub pisa: f32 = 0.0, pub sopro: f32 = 0.0, pub num: u32 = 0, pub bateu: f32 = -1.0
+    pub tipo: u64 = FUSCA, pub dono: Dono = .Ninguem, pub entrando: bool = false, pub pisa: f32 = 0.0, pub sopro: f32 = 0.0, pub num: u32 = 0, pub bateu: f32 = -1.0
     /// onde acabou a última marca de cada pneu de trás; y muito baixo é nenhuma
     pub marca: [[f32; 3]; 2] = [[0.0f32, -9999.0, 0.0], [0.0f32, -9999.0, 0.0]]
     /// aparece com o detalhe de perto neste quadro, e se aparecia no quadro passado (só dos parados)

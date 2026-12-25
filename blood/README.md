@@ -66,6 +66,8 @@ Até 6 amigos na mesma cidade, no mesmo servidor do jogo em JavaScript (`servido
 
 Tab, o botão de chave na tela de toque ou "Oficina" na pausa, com o carro parado. As peças são dois números de 32 bits por carro (`ka` e `kb`, com o mapa dos bits no começo de `jogo/oficina.blood`), que vão no estado da sala junto com a cor. O carro original tem os dois em zero e não passa por nenhuma conta a mais no desenho.
 
+O aerofólio e as rodas novas só viram malha quando aparece o primeiro carro que usa. A música do som é feita em `game/blood/batida.js`, num Worker, com até 1 MB por estilo; sai da memória 15 s depois que ninguém ouve.
+
 `game/blood/oficina.js` só mostra o painel e guarda a garagem no navegador (`gtasl_garagem`). O servidor da sala precisa ser publicado junto com a página: o antigo recusa o carro mexido.
 
 `node tests/blood/oficina.mjs` confere tudo com três jogadores, com `npx wrangler dev --port 8799` rodando em `servidor/`.

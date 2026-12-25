@@ -63,7 +63,7 @@ pub fn Jogo.relata(mut j: Jogo) needs { placa.Pagina } {
         let v = j.carros[i]
         for q in [
             v.num.to_f32(), v.tipo.to_f32(), v.x, v.y, v.z, v.yaw, v.rapidez(), modulo(v.pe), v.rpm(), v.derrapa,
-            if v.dono == .Ninguem { 0.0 } else if v.dono == .Jogador { 1.0 } else { 2.0 }, v.ar, if v.pegou { 1.0 } else { 0.0 }, v.raspando(), j.mots[i].buzina, if v.dorme() { 1.0 } else { 0.0 }, if v.sirene { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0,
+            if v.dono == .Ninguem { 0.0 } else if v.dono == .Jogador { 1.0 } else { 2.0 }, v.ar, if v.pegou { 1.0 } else { 0.0 }, v.raspando(), j.mots[i].buzina, if v.dorme() { 1.0 } else { 0.0 }, if v.sirene { 1.0 } else { 0.0 }, (v.kb >> 29).to_f32(), 0.0, 0.0,
         ] { r.push(q) }
     }
     for p in j.povo.l {

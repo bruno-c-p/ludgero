@@ -213,7 +213,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     nave(mut j, x, z)
     placa.Gl.liga(placa.COBERTURA)
     j.manda(j.p.retrato)
-    j.bosque.longe(j.p, pl, x, z)
+    j.bosque.longe(j.p, j.oculto, pl, x, z)
     placa.Gl.desliga(placa.COBERTURA)
     // céu só onde nada foi desenhado
     j.manda(j.p.ceu)
@@ -792,10 +792,52 @@ priv fn ruas_de_pe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl 
     }
 }
 
+/// O mais baixo e o mais alto do terreno em cada quadrado de 128 m.
+pub struct Relevo { l: Vec<(f32, f32)> }
+
+pub fn Relevo.vazio() -> Relevo { Relevo { l: [] } }
+
+pub fn Relevo.de(m: Mundo) -> Relevo {
+    let l: Vec<(f32, f32)> = Vec.with_capacity(64 * 64)
+    for j in 0..64u64 {
+        for i in 0..64u64 {
+            let a: f32 = 1.0e9
+            let b: f32 = -1.0e9
+            for v in 0..33u64 {
+                for u in 0..33u64 {
+                    let h = m.alto((j * 32 + v) * N + i * 32 + u)
+                    a = std.f32.min(a, h)
+                    b = std.f32.max(b, h)
+                }
+            }
+            l.push((a, b))
+        }
+    }
+    Relevo { l }
+}
+
+/// De que altura a que altura vai um ladrilho, com a saia embaixo e o mato que o programa levanta ao longe.
+priv fn Relevo.altura(r: Relevo, x0: f32, z0: f32, lado: f32) -> (f32, f32) {
+    if r.l.len() == 0 { return (0.0, 420.0) }
+    let n = (lado / 128.0).to_u64()
+    let i = ((x0 - X0) / 128.0 + 0.5).to_u64()
+    let j = ((z0 - Z0) / 128.0 + 0.5).to_u64()
+    let a: f32 = 1.0e9
+    let b: f32 = -1.0e9
+    for v in j..std.num.min(j + n, 64u64) {
+        for u in i..std.num.min(i + n, 64u64) {
+            a = std.f32.min(a, r.l[v * 64 + u].0)
+            b = std.f32.max(b, r.l[v * 64 + u].1)
+        }
+    }
+    (a - 1.0 - lado * 0.02, b + 12.5)
+}
+
 /// Terreno em árvore de quatro: ladrilho pequeno perto, grande longe, tudo num desenho só.
 priv fn terreno(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     j.chao_n.clear()
-    ladrilha(mut j.chao_n, pl, x, z, X0, Z0, LADO)
+    if j.relevo.l.len() == 0 && j.pronto { j.relevo = Relevo.de(j.m) }
+    ladrilha(mut j.chao_n, j.relevo, j.oculto, pl, x, z, X0, Z0, LADO)
     placa.Gl.liga_vao(j.p.grade)
     placa.Gl.liga_buffer(placa.VBO, j.chao_buf)
     placa.Gl.dados_f(placa.VBO, j.chao_n, placa.MUDA)
@@ -804,15 +846,16 @@ priv fn terreno(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     j.tri(32 * 32 * 6 + 128 * 6, 0, (j.chao_n.len() / 4).to_i32())
 }
 
-priv fn ladrilha(mut v: Vec<f32>, pl: [f32; 24], x: f32, z: f32, x0: f32, z0: f32, lado: f32) {
-    let c = Caixa { x0, x1: x0 + lado, y0: 0.0, y1: 420.0, z0, z1: z0 + lado }
-    if !ve_caixa(pl, c) { return }
+priv fn ladrilha(mut v: Vec<f32>, r: Relevo, tapa: Oculto, pl: [f32; 24], x: f32, z: f32, x0: f32, z0: f32, lado: f32) {
+    let (y0, y1) = if tapa.desligado { (0.0f32, 420.0f32) } else { r.altura(x0, z0, lado) }
+    let c = Caixa { x0, x1: x0 + lado, y0, y1, z0, z1: z0 + lado }
+    if !ve_caixa(pl, c) || !tapa.ve(c) { return }
     if lado > 130.0 && c.longe(x, z) < lado * 1.6 {
         let m = lado / 2.0
-        ladrilha(mut v, pl, x, z, x0, z0, m)
-        ladrilha(mut v, pl, x, z, x0 + m, z0, m)
-        ladrilha(mut v, pl, x, z, x0, z0 + m, m)
-        ladrilha(mut v, pl, x, z, x0 + m, z0 + m, m)
+        ladrilha(mut v, r, tapa, pl, x, z, x0, z0, m)
+        ladrilha(mut v, r, tapa, pl, x, z, x0 + m, z0, m)
+        ladrilha(mut v, r, tapa, pl, x, z, x0, z0 + m, m)
+        ladrilha(mut v, r, tapa, pl, x, z, x0 + m, z0 + m, m)
         return
     }
     v.push(x0)

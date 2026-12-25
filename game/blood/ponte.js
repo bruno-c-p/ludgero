@@ -2,7 +2,7 @@
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
 import { liga as ligaSom } from './som.js?v=61aa9e38d7d0';
 import { ligaMapa } from './mapa.js?v=badfe649585c';
-import { ligaPainel } from './painel.js?v=96090ff97d50';
+import { ligaPainel } from './painel.js?v=07c709cbd41f';
 import { ligaComando, guarda } from './comando.js?v=222aa89b7857';
 import { ligaSala } from './sala.js?v=d016c765f4d8';
 import { abre as abreApertado } from '../js/aperto.js';

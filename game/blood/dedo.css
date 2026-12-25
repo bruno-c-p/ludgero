@@ -20,3 +20,5 @@ html.toque #hud{left:var(--sl);right:var(--sr);top:var(--st)}html.toque #menu{--
 .so-barra{display:none}.com-barra .so-barra{display:inline}
 /* no meio de baixo ficam o velocímetro e os botões: o nome da rua vai para baixo do mapinha */
 .dedo #rua,.dedo.dentro #rua{left:1.4em;right:auto;top:13em;bottom:auto;transform:none;text-align:left}.dedo #zone{text-indent:0}
+/* Entrar só aparece com um veículo ao alcance, e guarda o lugar para os outros botões não pularem debaixo do dedo */
+#entra:not(.tem){visibility:hidden}

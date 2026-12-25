@@ -53,7 +53,8 @@ pub fn Carrinho.ficha(c: Carrinho) -> Ficha {
     fi.mola *= mola
     fi.amort *= amort
     fi.rola *= rola * (1.0f32 - 0.25 * baixo)
-    fi.mergulho *= 0.4f32 + 0.6 * rola
+    // com pouco curso ele quase não senta nem mergulha: o que sobra é o bastante para encostar na arrancada, na freada e na lombada
+    fi.mergulho *= (0.4f32 + 0.6 * rola) * (1.0f32 - 0.70 * std.f32.max(0.0, baixo))
     fi.cg += h * 0.6
     // mola cortada tem pouco curso
     fi.curso *= 1.0f32 - 0.45 * std.f32.max(0.0, baixo)
@@ -98,7 +99,7 @@ pub fn Jogo.raspa_no_chao(mut j: Jogo, i: u64, d: f32, dt: f32) {
     let chao = std.f32.tan(c.pitch)
     let mola = std.f32.tan(c.bp + p)
     // pedrinha e emenda do asfalto, que carro alto nem sente
-    let miudo = (c.sorteia() + 0.35) * 0.018 * limita(v / 12.0, 0.0, 1.0)
+    let miudo = (c.sorteia() + 0.35) * 0.014 * limita(v / 12.0, 0.0, 1.0)
     let fundo: f32 = 0.0
     let onde: [f32; 3] = [0.0f32; 3]
     for z in [fi.hz * 0.9, fi.zf - fi.wb * 0.5, fi.hz * -0.9] {
@@ -108,21 +109,22 @@ pub fn Jogo.raspa_no_chao(mut j: Jogo, i: u64, d: f32, dt: f32) {
         let q = g + miudo - (c.y + z * chao + c.bh + h + z * mola + fi.vao)
         if q > fundo {
             fundo = q
-            onde = [x, g + 0.02, w]
+            // a faísca aparece na ponta de trás, por onde ela escapa
+            onde = [c.x - s * fi.hz * 0.98, g + 0.03, c.z - co * fi.hz * 0.98]
         }
     }
     if fundo > 0.0 {
         let k = limita(fundo * 22.0, 0.15, 1.0)
         // de longe quem faz a conta é o outro jogador: aqui fica só o que se vê e ouve
         if c.longe == 0 {
-            c.bhv += std.f32.min(fundo, 0.05) * 70.0 * dt * 8.0
+            c.bhv += std.f32.min(fundo, 0.05) * 240.0 * dt
             let freia = std.f32.min(1.6 * k * dt, v) / std.f32.max(v, 0.1)
             c.vx *= 1.0f32 - freia
             c.vz *= 1.0f32 - freia
         }
         c.raspa = std.f32.max(c.raspa, limita(k * v / 9.0, 0.0, 1.0))
-        if d < 70.0 && v > 3.0 && j.m.piso(onde[0], onde[2]) != 6 {
-            let n = std.num.min((k * v * dt * 14.0 + j.efeitos.sorte()).to_u64(), 5)
+        if d < 70.0 && v > 3.0 && j.m.piso(onde[0], onde[2]) != 6 && j.m.piso(onde[0], onde[2]) != 0 {
+            let n = std.num.min((k * v * dt * 26.0 + j.efeitos.sorte()).to_u64(), 6)
             for _ in 0..n {
                 let l = (j.efeitos.sorte() * 2.0 - 1.0) * fi.hx * 0.7
                 j.efeitos.fagulha(onde[0] + co * l, onde[1], onde[2] - s * l, c.vx, c.vz)
@@ -284,7 +286,7 @@ pub fn Jogo.neons(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl }
         let c = cor_curta(v.kb)
         let pulso: f32 = if v.kb >> 25 & 1 == 1 { 0.55f32 + 0.45 * std.f32.sin(j.tempo * 4.5) } else { 1.0 }
         // de dia quase some
-        let k = pulso * mistura(0.05, 0.72, limita(j.tabela[7], 0.0, 1.0))
+        let k = pulso * mistura(0.05, 0.46, limita(j.tabela[7], 0.0, 1.0))
         let (lx, lz) = (fi.hx + 0.75, fi.hz + 0.70)
         placa.Gl.u4f(j.p.carro.ut, c[0] * k, c[1] * k, c[2] * k, 0.0)
         placa.Gl.u4f(j.p.carro.ud, fi.hx - 0.06, fi.hz - 0.10, lx, lz)
@@ -306,9 +308,9 @@ pub fn Jogo.olha_a_oficina(mut j: Jogo, v: Carrinho, dt: f32) {
     let fi = FROTA[v.tipo]
     if j.e.parado > 4.0 { j.e.yaw = volta(j.e.yaw + 0.16 * dt) }
     j.e.pitch = limita(j.e.pitch, -0.9, 0.05)
-    let d = (fi.hz * 2.0 + 1.5) * limita(j.dist / 5.0, 0.6, 1.5)
+    let d = (fi.hz * 2.0 + 2.4) * limita(j.dist / 5.0, 0.6, 1.5)
     // em tela larga o carro sai do meio
-    let lado = d * 0.23 * limita(j.largura - 0.7, 0.0, 1.0)
+    let lado = if j.largura > 1.2 { d * 0.187 * std.f32.min(j.largura, 2.4) } else { 0.0f32 }
     j.fov = chega(j.fov, 46.0, 6.0, dt)
     j.orbita_em([v.x - std.f32.cos(j.e.yaw) * lado, v.y + fi.h * 0.42, v.z + std.f32.sin(j.e.yaw) * lado], d, 2.0, dt)
 }
@@ -376,16 +378,42 @@ pub fn bota_kit(h: u64, ka: u32, kb: u32, cor: u32) {
     }
 }
 
-/// Traz da garagem um carro guardado, na frente de quem joga. Zero enquanto o modelo dele não chegou.
+/// Um lugar em volta de quem joga onde o carro cabe sem parede, outro carro nem degrau: primeiro na frente, atravessado; depois ao comprido e para os lados.
+priv fn Jogo.vaga_livre(mut j: Jogo, tipo: u64) -> (f32, f32, f32) {
+    let (x, y, z) = j.onde_esta()
+    let fi = FROTA[tipo]
+    let r = hip(fi.hx, fi.hz) + 0.4
+    for d in [6.0f32, 8.0, 11.0, 15.0] {
+        for a in [0.0f32, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.4, -2.4, 3.14] {
+            let (s, c) = std.f32.sin_cos(j.e.yaw + a)
+            for g in [1.57f32, 0.0] {
+                let v = Carrinho { x: x + s * d, z: z + c * d, yaw: volta(j.e.yaw + a + g), tipo }
+                v.y = j.m.pisa(v.x, v.z, y + 1.0)
+                if modulo(v.y - y) > 1.2 || j.m.piso(v.x, v.z) == 6 { continue }
+                let livre = true
+                j.cid.paredes.perto(v.x, v.z, r, mut j.perto)
+                for id in j.perto {
+                    let o = j.cid.paredes.l[id.to_u64()]
+                    if o.topo > v.y + 0.3 && o.base < v.y + fi.h && v.toque(fi, o).fundo > 0.0 { livre = false }
+                }
+                for o in j.carros { if modulo(o.y - v.y) < 2.0 && v.toque(fi, o.solido()).fundo > 0.0 { livre = false } }
+                if livre && j.livre_entre([x, y + 1.0, z], [v.x, v.y + 1.0, v.z], 0.3) > 0.98 { return (v.x, v.z, v.yaw) }
+            }
+        }
+    }
+    let (s, c) = std.f32.sin_cos(j.e.yaw)
+    (x + s * 6.0, z + c * 6.0, j.e.yaw + 1.57)
+}
+
+/// Traz da garagem um carro guardado, para perto de quem joga. Zero enquanto o modelo dele não chegou.
 @export("jogo_traz")
 pub fn traz_da_garagem(h: u64, tipo: u32, ka: u32, kb: u32, cor: u32) -> u32 needs { placa.Pagina } {
     std.hot.with_box_mut<Jogo, u32>(h) { j =>
         let k = std.num.min(tipo.to_u64(), BICIS - 1)
         j.pede_carro(k)
         if !j.tem[k] { return 0 }
-        let (x, _, z) = j.onde_esta()
-        let (s, c) = std.f32.sin_cos(j.e.yaw)
-        let v = Carrinho { x: x + s * 6.0, z: z + c * 6.0, yaw: j.e.yaw + 1.57, mao: true, tipo: k, cor: cor & 0xFFFFFF, ka, kb, dono: .Ninguem }
+        let (x, z, yaw) = j.vaga_livre(k)
+        let v = Carrinho { x, z, yaw, mao: true, tipo: k, cor: cor & 0xFFFFFF, ka, kb, dono: .Ninguem }
         v.assenta(j.m, j.cid.paredes)
         j.entra_carro(v, Motorista { gente: j.vida.so.ate(9000).to_u32() + 1 })
         1

@@ -90,7 +90,7 @@ pub struct Carro { pub partes: Vec<Parte>, pub vao: u32, pub vbo: u32, pub ibo: 
     pub olho: [f32; 3], pub aro: [f32; 6], pub relogios: Vec<Relogio>
     /// retrovisores, palhetas do limpador e onde pende o terço
     pub espelhos: Vec<Espelho>, pub palhetas: Vec<Palheta>, pub pendura: [f32; 3], pub tem_terco: bool
-    /// imagem dos mostradores
+    /// imagem dos mostradores, que só a câmera de dentro usa: vem quando se pega o volante
     pub t_painel: u32
     /// quando foi visto de perto pela última vez
     pub uso: f32
@@ -147,10 +147,18 @@ pub fn mostrador() -> Malha {
     f
 }
 
-/// Um veículo sendo lido, uma peça por vez: o detalhe de um carro inteiro num quadro só daria um tranco.
-pub struct Lendo { pub k: u64, dados: Vec<u8>, ini: u64, j: Json, pecas: Vec<u64>, i: u64, l: f32, pub c: Carro, pub f: Malha }
+/// Malha de veículo como vai para a placa: 20 bytes por ponto em vez de 28. Lugar em quatro inteiros de 16 bits, com o inverso do
+/// tamanho no último, que o programa divide de volta; cor; normal e tipo; material. Peça com pontos até o 65.535 usa índice curto.
+pub struct Aperto { pub v: Vec<u32>, pub i: Vec<u32>, pub partes: Vec<Parte> }
 
-pub fn Lendo.comeca(k: u64, move dados: Vec<u8>) -> Lendo {
+/// Marca, no começo da peça, de que os índices dela têm 16 bits. O começo conta em índices do tamanho dela.
+pub const CURTO: u32 = 0x80000000
+
+/// Um veículo sendo lido, uma peça por vez: o detalhe de um carro inteiro num quadro só daria um tranco.
+pub struct Lendo { pub k: u64, dados: Vec<u8>, ini: u64, j: Json, pecas: Vec<u64>, i: u64, l: f32, pub c: Carro, pub f: Malha, inteira: bool, pub a: Aperto }
+
+/// `inteira`: guarda também a malha aberta, para quem precisa das contas dela.
+pub fn Lendo.comeca(k: u64, move dados: Vec<u8>, inteira: bool) -> Lendo {
     let n = u32le(dados, 0).to_u64()
     let j = Json.le(dados.view_of()[4..4 + n])
     let c = Carro.vazio()
@@ -161,9 +169,18 @@ pub fn Lendo.comeca(k: u64, move dados: Vec<u8>) -> Lendo {
         c.le_vidros(j, vivo)
     }
     let pecas: Vec<u64> = []
-    for q in j.itens(j.em(0, "pecas")) { pecas.push(q) }
+    // a peça de mais pontos vai por último: as outras ficam com índice curto
+    let (maior, n_maior) = (NAO, 0.0f32)
+    for q in j.itens(j.em(0, "pecas")) {
+        if j.f(j.em(q, "n")) > n_maior {
+            n_maior = j.f(j.em(q, "n"))
+            maior = q
+        }
+    }
+    for q in j.itens(j.em(0, "pecas")) { if q != maior { pecas.push(q) } }
+    if maior != NAO { pecas.push(maior) }
     let l = j.f(j.em(0, "L")) / 32767.0
-    Lendo { k, dados, ini: 4 + n, j, pecas, i: 0, l, c, f: Malha.nova() }
+    Lendo { k, dados, ini: 4 + n, j, pecas, i: 0, l, c, f: Malha.nova(), inteira, a: Aperto { v: [], i: [], partes: [] } }
 }
 
 /// Lê a próxima peça; falso quando acabou.
@@ -178,8 +195,38 @@ pub fn Lendo.anda(mut s: Lendo) -> bool {
     let co = s.j.num(s.j.em(q, "c")).to_u64()
     let a = s.j.num(s.j.em(q, "a")).to_u64()
     let ix = s.j.num(s.j.em(q, "i")).to_u64()
-    let v0 = s.f.conta()
+    let nome = s.j.str(s.j.em(q, "nome"))
     let e: f32 = 1.0 / 32767.0
+    let w = (1.0f32 / s.l + 0.5).to_u32() << 16
+    let a0 = (s.a.v.len() / 5).to_u32()
+    s.a.v.reserve(nv * 5)
+    for i in 0..nv {
+        s.a.v.push(u32le(b, p + i * 8))
+        s.a.v.push(u16le(b, p + i * 8 + 4) | w)
+        s.a.v.push(u32le(b, co + i * 4))
+        s.a.v.push(normal(i16le(b, no + i * 8).to_f32() * e, i16le(b, no + i * 8 + 2).to_f32() * e, i16le(b, no + i * 8 + 4).to_f32() * e) | b[a + i * 4 + 3].to_u32() << 24)
+        s.a.v.push(u32le(b, a + i * 4))
+    }
+    let largo = nv >= 65536
+    let i0 = s.a.i.len().to_u32()
+    if a0.to_u64() + nv < 65536 {
+        s.a.i.reserve(ni / 2 + 1)
+        let k: u64 = 0
+        while k < ni {
+            let x = a0 + u16le(b, ix + k * 2)
+            let y = if k + 1 < ni { a0 + u16le(b, ix + k * 2 + 2) } else { 0u32 }
+            s.a.i.push(x | y << 16)
+            k += 2
+        }
+        s.a.partes.push(Parte { nome: nome.clone(), ini: (i0 * 2) | CURTO, n: ni.to_u32() })
+    } else {
+        s.a.i.reserve(ni)
+        for i in 0..ni { s.a.i.push(a0 + (if largo { u32le(b, ix + i * 4) } else { u16le(b, ix + i * 2) })) }
+        s.a.partes.push(Parte { nome: nome.clone(), ini: i0, n: ni.to_u32() })
+    }
+    s.i += 1
+    if !s.inteira { return true }
+    let v0 = s.f.conta()
     for i in 0..nv {
         for k in 0..3u64 { s.f.v.push((i16le(b, p + i * 8 + k * 2).to_f32() * s.l).to_bits()) }
         s.f.v.push(normal(i16le(b, no + i * 8).to_f32() * e, i16le(b, no + i * 8 + 2).to_f32() * e, i16le(b, no + i * 8 + 4).to_f32() * e) | b[a + i * 4 + 3].to_u32() << 24)
@@ -189,15 +236,14 @@ pub fn Lendo.anda(mut s: Lendo) -> bool {
     }
     let ini = s.f.i.len().to_u32()
     for i in 0..ni { s.f.i.push(v0 + (if nv < 65536 { u16le(b, ix + i * 2) } else { u32le(b, ix + i * 4) })) }
-    s.c.partes.push(Parte { nome: s.j.str(s.j.em(q, "nome")), ini, n: ni.to_u32() })
-    s.i += 1
+    s.c.partes.push(Parte { nome, ini, n: ni.to_u32() })
     true
 }
 
-pub fn le_carro(move d: Vec<u8>) -> (Carro, Malha) {
-    let s = Lendo.comeca(0, move d)
+pub fn le_carro(move d: Vec<u8>) -> (Carro, Malha, Aperto) {
+    let s = Lendo.comeca(0, move d, true)
     while s.anda() {}
-    (s.c, s.f)
+    (s.c, s.f, s.a)
 }
 
 /// Peças pequenas (chapéus, arma, drone, giroflex): já vêm no formato da placa.

@@ -467,7 +467,8 @@ in vec2 vU;uniform vec4 uJ;uniform sampler2D uCor;void main(){if(uJ.x>0.&&textur
 ";
 
 pub const VS_SOMBRA: str = r"
-layout(location=0) in vec3 aP;uniform mat4 uL,uM;void main(){gl_Position=uL*uM*vec4(aP,1.);}
+// veículo traz em aP.w o que falta dividir; nas outras malhas é 1
+layout(location=0) in vec4 aP;uniform mat4 uL,uM;void main(){gl_Position=uL*uM*vec4(aP.xyz/aP.w,1.);}
 ";
 
 pub const FS_NADA: str = r"
@@ -607,8 +608,8 @@ in vec2 vU;uniform vec4 uJ;uniform sampler2D uCor;layout(location=0) out vec4 o;
 
 /// Carro: cor e material vêm em cada vértice. `uT`: cor da lataria e vidro; `uE`: farol, freio, sujeira.
 pub const VS_CARRO: str = r"
-layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in float aT;layout(location=3) in vec4 aC;layout(location=5) in vec4 aW;uniform mat4 uM;out vec3 vP;out vec3 vN;out vec3 vQ;flat out float vT;out vec4 vC;out vec4 vW;
-void main(){vec4 p=uM*vec4(aP,1.);vP=p.xyz;vQ=aP;vN=mat3(uM)*aN;vT=aT;vC=aC;vW=aW;gl_Position=VP()*p;}
+layout(location=0) in vec4 aP;layout(location=1) in vec3 aN;layout(location=2) in float aT;layout(location=3) in vec4 aC;layout(location=5) in vec4 aW;uniform mat4 uM;out vec3 vP;out vec3 vN;out vec3 vQ;flat out float vT;out vec4 vC;out vec4 vW;
+void main(){vQ=aP.xyz/aP.w;vec4 p=uM*vec4(vQ,1.);vP=p.xyz;vN=mat3(uM)*aN;vT=aT;vC=aC;vW=aW;gl_Position=VP()*p;}
 ";
 
 pub const FS_CARRO: str = r"

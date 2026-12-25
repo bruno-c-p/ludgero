@@ -63,6 +63,8 @@ pub extern service Gl {
     fn janela(x: i32, y: i32, w: i32, h: i32) = "gl_janela";
     fn limpa(bits: u32) = "gl_limpa";
     fn elementos(n: i32, off: i32, copias: i32) = "gl_elementos";
+    /// O mesmo, com índices de 16 bits.
+    fn elementos_curtos(n: i32, off: i32, copias: i32) = "gl_elementos_curtos";
     /// Vários trechos do VAO aberto num desenho só: byte onde cada um começa e quantos índices tem.
     fn varios(l: [i32]) = "gl_varios";
     fn ponto_do_alvo() -> u32 = "gl_ponto_do_alvo";

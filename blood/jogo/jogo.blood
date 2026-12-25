@@ -886,20 +886,31 @@ priv fn aberto(d: [u8]) -> Vec<u8> { try { abre(d)? } catch { _ => [] } }
 priv fn poe_detalhe(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     let s = try { j.lendo.remove(0)? } catch { _ => return }
     let k = s.k
-    let (vao, vbo, ibo) = sobe(s.f, .Material)
+    let (vao, vbo, ibo) = sobe_aperto(s.a)
     let uso = j.de_perto[k].uso
     j.de_perto[k] = s.c
+    j.de_perto[k].partes = s.a.partes
     j.de_perto[k].uso = uso
     j.de_perto[k].vao = vao
     j.de_perto[k].vbo = vbo
     j.de_perto[k].ibo = ibo
+}
+
+/// A imagem dos mostradores do carro que se dirige. Pesa até 5,6 MB na placa, quase o mesmo que o carro inteiro: fica só a de um.
+priv fn Jogo.traz_painel(mut j: Jogo, k: u64) needs { placa.Gl, placa.Pagina } {
+    if j.de_perto[k].vao == 0 || j.de_perto[k].t_painel != 0 { return }
     let (ini, fim) = (MOSTRADOR_DE[k].to_u64(), MOSTRADOR_DE[k + 1].to_u64())
     let tem = false
     for q in ini..fim { if MOSTRADORES[q][0] < 3.0 { tem = true } }
-    if tem {
-        j.de_perto[k].t_painel = placa.Gl.textura()
-        placa.Pagina.pede_foto(143, "relogios/${NOMES[k]}.webp", j.de_perto[k].t_painel, placa.SRGBA8)
+    if !tem { return }
+    for i in 0..VEICULOS {
+        if j.de_perto[i].t_painel != 0 {
+            placa.Gl.apaga_tex(j.de_perto[i].t_painel)
+            j.de_perto[i].t_painel = 0
+        }
     }
+    j.de_perto[k].t_painel = placa.Gl.textura()
+    placa.Pagina.pede_foto(143, "relogios/${NOMES[k]}.webp", j.de_perto[k].t_painel, placa.SRGBA8)
 }
 
 priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.Pagina } {
@@ -919,7 +930,7 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
     }
     if id >= 600 {
         let k = (id - 600).to_u64()
-        j.lendo.push(Lendo.comeca(k, aberto(d)))
+        j.lendo.push(Lendo.comeca(k, aberto(d), false))
         return
     }
     if id >= 500 {
@@ -1049,6 +1060,31 @@ priv fn Jogo.detalha_veiculos(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     if velho != NAO && guardados > (if j.p.rapido { 0u64 } else { GUARDA_PERTO }) { j.solta_detalhe(velho) }
 }
 
+/// Modelo que saiu do elenco e não tem mais nenhum na rua sai da placa, o que faz mais tempo primeiro, quando passam de 20, como GUARDA.rua no jogo.
+priv fn Jogo.solta_modelos(mut j: Jogo) needs { placa.Gl } {
+    let quer: Vec<bool> = Vec.filled(VEICULOS, false)
+    quer[FUSCA] = true
+    for k in BICIS..VEICULOS { quer[k] = true }
+    for k in j.vida.elenco { quer[k] = true }
+    for k in j.vida.motos { quer[k] = true }
+    for f in FIXOS { quer[qual_veiculo(f.3)] = true }
+    for c in j.carros { quer[c.tipo] = true }
+    let (n, velho) = (0u64, NAO)
+    for k in 0..BICIS {
+        if !j.tem[k] { continue }
+        n += 1
+        if quer[k] { j.frota[k].uso = j.tempo } else if velho == NAO || j.frota[k].uso < j.frota[velho].uso { velho = k }
+    }
+    // com o detalhe a caminho, espera ele chegar
+    if n <= 20 || velho == NAO || (j.de_perto[velho].pedido && j.de_perto[velho].vao == 0) { return }
+    if j.de_perto[velho].vao != 0 { j.solta_detalhe(velho) }
+    placa.Gl.apaga_vao(j.frota[velho].vao)
+    placa.Gl.apaga_buffer(j.frota[velho].vbo)
+    placa.Gl.apaga_buffer(j.frota[velho].ibo)
+    j.frota[velho] = Carro.vazio()
+    j.tem[velho] = false
+}
+
 priv fn Jogo.solta_detalhe(mut j: Jogo, k: u64) needs { placa.Gl } {
     placa.Gl.apaga_vao(j.de_perto[k].vao)
     placa.Gl.apaga_buffer(j.de_perto[k].vbo)
@@ -1058,11 +1094,15 @@ priv fn Jogo.solta_detalhe(mut j: Jogo, k: u64) needs { placa.Gl } {
 }
 
 priv fn Jogo.poe_carro(mut j: Jogo, k: u64, move d: Vec<u8>) needs { placa.Gl } {
-    let (c, f) = le_carro(move d)
+    let (c, f, a) = le_carro(move d)
     j.quedas.formas[k] = Perfil.de(c, f, FROTA[k])
-    let (vao, _, _) = sobe(f, .Material)
+    let (vao, vbo, ibo) = sobe_aperto(a)
     j.frota[k] = c
+    j.frota[k].partes = a.partes
+    j.frota[k].uso = j.tempo
     j.frota[k].vao = vao
+    j.frota[k].vbo = vbo
+    j.frota[k].ibo = ibo
     j.tem[k] = true
 }
 
@@ -1356,6 +1396,9 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     traz(mut j)
     if j.quadro % 12 == 0 {
         j.detalha_veiculos()
+        j.solta_modelos()
+        // quem está ao volante pode trocar para a câmera de dentro a qualquer hora
+        if j.em() != .None && !FROTA[j.tipo_dirigido()].moto { j.traz_painel(j.tipo_dirigido()) }
         j.bosque.enraiza(mut j.cid.paredes, x, z)
         if j.sala.on { for c in j.carros { if c.longe > 0 { j.pede_carro(c.tipo) } } }
     }

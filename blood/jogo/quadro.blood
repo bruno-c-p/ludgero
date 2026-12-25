@@ -1186,6 +1186,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
             vao = 0
             if vidro { continue }
             if v.solta_rodas() { j.rodas_mexidas(v, j.de_perto[v.tipo].acha("roda0"), j.de_perto[v.tipo].vao) } else { rodas(mut j, v, j.de_perto[v.tipo].acha("roda0")) }
+            j.asa(v, j.de_perto[v.tipo].vao)
             continue
         } else if vidro {
             let pt = mo.acha(if d < 45.0 && (ocupado || aberta || d < meio) { "vidro1" } else { "vidro2" })
@@ -1193,15 +1194,16 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
             continue
         }
         // parado, com a roda reta e sem ninguém perto, a peça inteira sai num desenho só
-        let rodando = meu || aberta || (d < 70.0 && v.solta_rodas()) || (v.dono == .Ninguem && v.solto) || (d < 27.0 && (ocupado || v.rapidez() > 0.05 || modulo(v.volante) > 0.03))
+        let rodando = meu || aberta || (d < 70.0 && (v.solta_rodas() || v.aerofolio() > 0)) || (v.dono == .Ninguem && v.solto) || (d < 27.0 && (ocupado || v.rapidez() > 0.05 || modulo(v.volante) > 0.03))
         if !(meu && j.la_dentro() && j.de_perto[v.tipo].vao != 0) {
-        let pt = mo.acha(if d > (if ocupado || v.solta_rodas() { 70.0f32 } else { meio }) { "inteiro2" } else if rodando { "corpo1" } else { "inteiro1" })
+        let pt = mo.acha(if d > (if ocupado || v.solta_rodas() || v.aerofolio() > 0 { 70.0f32 } else { meio }) { "inteiro2" } else if rodando { "corpo1" } else { "inteiro1" })
         j.tri(pt.n, pt.ini, 1)
         if !rodando { continue }
         let lp = mo.acha("limpador1")
         j.tri(lp.n, lp.ini, 1)
         }
         if v.solta_rodas() { j.rodas_mexidas(v, mo.acha("roda1"), mo.vao) } else { rodas(mut j, v, mo.acha("roda1")) }
+        j.asa(v, mo.vao)
     }
     if abriu { placa.Gl.u4f(j.p.carro.ua, 0.0, 0.0, 0.0, 0.0) }
     placa.Gl.u4f(j.p.carro.uj, 0.0, 0.0, 0.0, 0.0)

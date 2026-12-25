@@ -6,7 +6,7 @@ import { ligaPainel } from './painel.js?v=96090ff97d50';
 import { ligaComando, guarda } from './comando.js?v=222aa89b7857';
 import { ligaSala } from './sala.js?v=d016c765f4d8';
 import { abre as abreApertado } from '../js/aperto.js';
-import { queda, anota, confere as confereDiario, conta as contaPlaca } from './diario.js?v=651cb1aba4cd';
+import { queda, anota, confere as confereDiario, conta as contaPlaca } from './diario.js?v=cdb84145284b';
 import { compressorDe } from './aperta.js?v=c8a25cd9d5a5';
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
 // 0 é o andamento da abertura e 9 o recado de quem mede; os outros são frases do painel (painel.js)

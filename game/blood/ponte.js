@@ -2,8 +2,8 @@
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
 import { liga as ligaSom } from './som.js?v=61aa9e38d7d0';
 import { ligaMapa } from './mapa.js?v=badfe649585c';
-import { ligaPainel } from './painel.js?v=07c709cbd41f';
-import { ligaComando, guarda } from './comando.js?v=222aa89b7857';
+import { ligaPainel } from './painel.js?v=63f171d3ee3f';
+import { ligaComando, guarda } from './comando.js?v=2919d65d93db';
 import { ligaSala } from './sala.js?v=d016c765f4d8';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, confere as confereDiario, conta as contaPlaca } from './diario.js?v=cdb84145284b';
@@ -140,9 +140,20 @@ const tecla = comando.tecla;
 const D = {}; // metade esquerda anda, metade direita olha
 const st = $('st'), mostraSt = (d, x = 0, y = 0) => { st.classList.toggle('on', !!d); if (d) { st.style.left = d.x + 'px'; st.style.top = d.y + 'px'; } else st.style.left = st.style.top = ''; st.firstChild.style.transform = `translate(${x}px,${y}px)`; };
 tela.addEventListener('touchstart', v => { v.preventDefault(); usaDedo(); for (const t of v.changedTouches) D[t.identifier] = { x: TELA.x(t), y: TELA.y(t), a: TELA.x(t) < TELA.w / 2 && !Object.values(D).some(d => d.a) }, D[t.identifier].a && mostraSt(D[t.identifier]); }, { passive: false });
-tela.addEventListener('touchmove', v => { v.preventDefault(); for (const t of v.changedTouches) { const d = D[t.identifier]; if (!d) continue; const x = TELA.x(t) - d.x, y = TELA.y(t) - d.y; if (d.a) { const l = Math.max(1, Math.hypot(x, y) / 60); fila.push(() => e.jogo_anda(jogo, x / 60 / l, -y / 60 / l)); mostraSt(d, x / l, y / l); } else { d.x = TELA.x(t); d.y = TELA.y(t); fila.push(() => e.jogo_olha(jogo, x * .006, y * .006)); } } }, { passive: false });
-for (const n of ['touchend', 'touchcancel']) tela.addEventListener(n, v => { for (const t of v.changedTouches) { if (D[t.identifier]?.a) { fila.push(() => e.jogo_anda(jogo, 0, 0)); mostraSt(); } delete D[t.identifier]; } });
-for (const b of document.querySelectorAll('button[data-k]')) { b.addEventListener('pointerdown', v => { v.preventDefault(); if (b.dataset.k === 'KeyP') comando.pausa(); else tecla(b.dataset.k, 1); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => tecla(b.dataset.k, 0)); }
+// Na moto, o direcional todo para a frente contaria como correr, que nela é o grau: a ponta do curso vira a tecla de acelerar e o resto fica abaixo do limite
+let fundo = false; const anda = (x, z) => { const moto = document.body.dataset.m45 === 'moto', cheio = moto && z > .9, l = moto ? Math.max(1, Math.hypot(x, cheio ? 0 : z) / .9) : 1; if (cheio !== fundo) tecla('Dedo', (fundo = cheio) ? 1 : 0); fila.push(() => e.jogo_anda(jogo, x / l, cheio ? 0 : z / l)); };
+tela.addEventListener('touchmove', v => { v.preventDefault(); for (const t of v.changedTouches) { const d = D[t.identifier]; if (!d) continue; const x = TELA.x(t) - d.x, y = TELA.y(t) - d.y; if (d.a) { const l = Math.max(1, Math.hypot(x, y) / 60); anda(x / 60 / l, -y / 60 / l); mostraSt(d, x / l, y / l); } else { d.x = TELA.x(t); d.y = TELA.y(t); fila.push(() => e.jogo_olha(jogo, x * .006, y * .006)); } } }, { passive: false });
+for (const n of ['touchend', 'touchcancel']) tela.addEventListener(n, v => { for (const t of v.changedTouches) { if (D[t.identifier]?.a) { anda(0, 0); mostraSt(); } delete D[t.identifier]; } });
+// Botões. O dedo fica preso ao botão até soltar; no grande (soco e tiro), arrastar sem soltar vira a câmera, para mirar e atirar com o mesmo polegar. Mira liga num toque e desliga no outro.
+let mirando = null; const semMira = () => { if (!mirando) return; mirando.classList.remove('ligado'); mirando = null; tecla('Mira', 0); };
+for (const b of document.querySelectorAll('button[data-k]')) {
+  const k = b.dataset.k; let dedo = null;
+  b.addEventListener('pointerdown', v => { v.preventDefault(); usaDedo(); try { b.setPointerCapture(v.pointerId); } catch { /* dedo que já saiu */ } b.classList.add('on'); dedo = { id: v.pointerId, x: TELA.x(v), y: TELA.y(v) };
+    if (k === 'KeyP') comando.pausa(); else if (k === 'Mira') { if (mirando) semMira(); else { mirando = b; b.classList.add('ligado'); tecla('Mira', 1); } } else tecla(k, 1); });
+  b.addEventListener('pointermove', v => { if (k !== 'Fogo' || dedo?.id !== v.pointerId) return; const x = TELA.x(v) - dedo.x, y = TELA.y(v) - dedo.y; dedo.x += x; dedo.y += y; if (x || y) comando.olha(x * 2.4, y * 2.4); });
+  for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, v => { if (dedo?.id !== v.pointerId) return; dedo = null; b.classList.remove('on'); if (k !== 'Mira' && k !== 'KeyP') tecla(k, 0); });
+}
+new MutationObserver(() => { if (document.body.dataset.m45 !== 'arma' || !document.body.classList.contains('jogando')) semMira(); }).observe(document.body, { attributes: true, attributeFilter: ['data-m45', 'class'] });
 // ---- mapa ----
 mapa = ligaMapa({ nomes: i => sala?.nome(i) || 'amigo', solta: comando.solta, marca: (x, z) => fila.push(() => e.jogo_destino(jogo, x ?? 0, z ?? 0, x === undefined ? 0 : 1)), onde: () => { const n = k => e.jogo_numero(jogo, k), marcas = []; for (let i = 4; i < marcas_.length; i += 3) marcas.push(marcas_.slice(i, i + 3)); return { x: n(3), z: n(4), yaw: n(32), marcas }; } });
 $('mapat').firstChild.onclick = () => comando.vai(); $('mapat').lastChild.onclick = () => mapa.abre(false);

@@ -887,8 +887,9 @@ priv fn poe_detalhe(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     let s = try { j.lendo.remove(0)? } catch { _ => return }
     let k = s.k
     let (vao, vbo, ibo) = sobe_aperto(s.a)
-    let uso = j.de_perto[k].uso
+    let (uso, painel) = (j.de_perto[k].uso, j.de_perto[k].t_painel)
     j.de_perto[k] = s.c
+    j.de_perto[k].t_painel = painel
     j.de_perto[k].partes = s.a.partes
     j.de_perto[k].uso = uso
     j.de_perto[k].vao = vao
@@ -896,9 +897,32 @@ priv fn poe_detalhe(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     j.de_perto[k].ibo = ibo
 }
 
-/// A imagem dos mostradores do carro que se dirige. Pesa até 5,6 MB na placa, quase o mesmo que o carro inteiro: fica só a de um.
+/// O carro de quem pode aparecer a câmera de dentro: o que se dirige, aquele em que se entra ou, a pé, o mais perto.
+/// Pedindo antes de sentar, os números já estão no painel no primeiro quadro.
+priv fn Jogo.proximo_painel(j: Jogo) -> u64 {
+    let dentro = j.tipo_dirigido()
+    if dentro != NAO { return if FROTA[dentro].moto { NAO } else { dentro } }
+    if j.embarque.tem {
+        let k = j.carros[j.embarque.i].tipo
+        return if FROTA[k].moto { NAO } else { k }
+    }
+    let melhor: f32 = 10.0
+    let qual = NAO
+    for c in j.carros {
+        if FROTA[c.tipo].moto { continue }
+        // quem já está com a imagem só a perde para um carro bem mais perto
+        let d = hip(c.x - j.eu.x, c.z - j.eu.z) - (if j.de_perto[c.tipo].t_painel != 0 { 1.5f32 } else { 0.0f32 })
+        if d < melhor {
+            melhor = d
+            qual = c.tipo
+        }
+    }
+    qual
+}
+
+/// A imagem dos mostradores de `proximo_painel`. Pesa até 5,6 MB na placa, quase o mesmo que o carro inteiro: fica só a de um.
 priv fn Jogo.traz_painel(mut j: Jogo, k: u64) needs { placa.Gl, placa.Pagina } {
-    if j.de_perto[k].vao == 0 || j.de_perto[k].t_painel != 0 { return }
+    if j.de_perto[k].t_painel != 0 { return }
     let (ini, fim) = (MOSTRADOR_DE[k].to_u64(), MOSTRADOR_DE[k + 1].to_u64())
     let tem = false
     for q in ini..fim { if MOSTRADORES[q][0] < 3.0 { tem = true } }
@@ -1394,11 +1418,13 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     if j.estado != PARADO_ || j.sala.on { mexe(mut j, dt) }
     let (x, z) = j.foco()
     traz(mut j)
+    if j.quadro % 12 == 0 || j.embarque.tem || j.dirige != .None {
+        let k = j.proximo_painel()
+        if k != NAO { j.traz_painel(k) }
+    }
     if j.quadro % 12 == 0 {
         j.detalha_veiculos()
         j.solta_modelos()
-        // quem está ao volante pode trocar para a câmera de dentro a qualquer hora
-        if j.em() != .None && !FROTA[j.tipo_dirigido()].moto { j.traz_painel(j.tipo_dirigido()) }
         j.bosque.enraiza(mut j.cid.paredes, x, z)
         if j.sala.on { for c in j.carros { if c.longe > 0 { j.pede_carro(c.tipo) } } }
     }

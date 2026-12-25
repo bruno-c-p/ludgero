@@ -29,10 +29,10 @@ export function ligaComando({ e, jogo, faz, tela, painel, mapa, som, qualidade, 
   const nomes = [...Object.keys(FROTA), 'bici'], surge = k => { const i = nomes.indexOf(k); let avisou = false, vezes = 0; const tenta = () => faz(() => { if (e.jogo_surge(jogo, i)) return painel.toast('Apareceu: ' + (FROTA[k]?.ficha.nome || 'Bicicleta')); if (!avisou) { avisou = true; painel.toast('Já vem...'); } if (++vezes < 150) setTimeout(tenta, 100); }); tenta(); };
   const tempo = (c, h, t) => { faz(() => e.jogo_tempo(jogo, c, h)); painel.toast(t); };
   const CH = { ...Object.fromEntries(Object.entries(FROTA).flatMap(([k, c]) => [c.codigo || []].flat().map(q => [q, () => surge(k)]))), MOTO: () => surge('cg160'), BICI: () => surge('bici'), CHUVA: () => tempo(1, -1, 'São Pedro ouviu.'), SOL: () => tempo(0, 14, 'Solzão!'), NOITE: () => tempo(-1, 21, 'Boa noite!'), SANTO: () => { faz(() => e.jogo_perdoa(jogo)); painel.toast('Ficha limpa.'); }, ENCRENCA: () => faz(() => e.jogo_encrenca(jogo)) };
-  // MOTO é começo de MOTORIZADA: um código que continua em outro espera um instante para ver se vem mais letra. PEUGEOT começa com a tecla da pausa: com o jogo pausado, só segue a palavra que o P começou
+  // MOTO é começo de MOTORIZADA: um código que continua em outro espera um instante para ver se vem mais letra. P também pausa: com o jogo pausado, só segue a palavra que passa pelo P da pausa, esteja ele no começo (PEUGEOT) ou no meio (OPALA)
   const NOMES = Object.keys(CH), MAIOR = Math.max(...NOMES.map(c => c.length)); let seq = '', espera = null;
   const usa = c => { clearTimeout(espera?.t); espera = null; seq = ''; if (mapa().aberto()) { mapa().abre(false); prende(); } if (estado === 'pause') joga(); CH[c](); };
-  const noP = l => estado === 'pause' && NOMES.some(c => c[0] === 'P' && c.startsWith(seq.slice(seq.lastIndexOf('P')) + l)) && seq.includes('P');
+  const noP = l => { if (estado !== 'pause') return false; const i = seq.lastIndexOf('P'), t = seq + l; return NOMES.some(c => { for (let j = 0; j <= i; j++) if (c.startsWith(t.slice(j))) return true; return false; }); };
   function codigo(l) {
     seq = (seq + l).slice(-MAIOR); if (espera) { espera.r += l; if (!NOMES.some(c => c.startsWith(espera.r))) { usa(espera.c); seq = l; return true; } }
     const c = NOMES.find(c => seq.endsWith(c)); if (!c) return false;

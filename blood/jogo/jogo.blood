@@ -71,6 +71,8 @@ pub struct Jogo {
     ruas3d: Vec<Rua3d>
     fundo: Peca, fundo_fora: u64
     longe: Peca
+    /// onde moram as malhas das quadras, dos prédios detalhados e das ruas
+    folhas: Folhas
     det: Detalhe, tons: Tons, noite: Noite, pub piso: Piso
     e: Entrada
     pub quedas: Quedas
@@ -107,7 +109,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
         atl: Atleta.novo(6), quer_andar: false,
         p: Pintor.novo(), junta: [], modelos: [], frota: [], de_perto: [], capacete: Peca.vazia(), miudos: Carro.vazio(), relogio: 0, modo: 0, modo_carro: 0, largura: 1.6, estado: JOGANDO, gira_menu: 0.0, some_eu: false, olhava: 9.0, cabeca: [0.0f32; 3], cabeca_v: [0.0f32; 3], vf_antes: 0.0, ponteiros: [0.0f32; 4], nave: (0, 0), pol: Policia.nova(), sala: Sala.nova(), av: 6, drone: Drone {}, bateu_crime: -9.0, tem: Vec.filled(VEICULOS, false), gente: Gente.nova(), povo: Povo.novo(), corpo: Corpo {}, copias_gente: [], buf_gente: placa.Gl.buffer(), lotes_gente: [],
          fase: 0, abertos: 0, escala: 1.0, pronto: false, aquece: 6,
-        chegadas: [], obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), montes: (0u32, 0u32), capim: Capim.novo(), beira: Beira.nova(), pombos: Pombos.novos(), vacas: Vacas.novas(), soltos: Soltos.novos(), turnos: Turnos.novo(), det: Detalhe.novo(), tons: Tons.novos(), noite: Noite.nova(), piso: Piso.novo(),
+        chegadas: [], obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), folhas: Folhas.nova(DA_CIDADE), montes: (0u32, 0u32), capim: Capim.novo(), beira: Beira.nova(), pombos: Pombos.novos(), vacas: Vacas.novas(), soltos: Soltos.novos(), turnos: Turnos.novo(), det: Detalhe.novo(), tons: Tons.novos(), noite: Noite.nova(), piso: Piso.novo(),
         e: Entrada { teclas: Vec.filled(TECLAS, false) }, quedas: Quedas.novas(), eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, fixos: [], dirige: .None, carona: .None, esp: Espelhos.nenhum(), embarque: Embarque {}, em_cima: EmCima {}, sobe: 1.0, descendo: false, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
         cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, hora: 19.05, tempo: 0.0, posou: 0.0, foco: 0.0, foco_em: [0.0f32; 3], quadro: 0, farol: false, tranco: 0.0, orbita: Orbita {}, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], mapinha: [0.0f32; 4], destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
         lamp_x: 1.0e9, lamp_z: 0.0, tabela: Vec.filled(260, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), chao_n: [], chao_buf: placa.Gl.buffer(),
@@ -829,10 +831,7 @@ priv fn monta(mut j: Jogo) needs { placa.Gl } {
                 j.carros[i] = c
             }
         }
-        let (vao, vbo, ibo) = sobe(b.malha, .Tamanho)
-        pc.vao = vao
-        pc.vbo = vbo
-        pc.ibo = ibo
+        pc.vaga = j.folhas.poe(b.malha.v, b.malha.i)
     }
     if b.longe { j.cid.quadras[b.quadra].longe = pc } else { j.cid.quadras[b.quadra].perto = pc }
 }
@@ -1029,8 +1028,7 @@ priv fn assenta_mundo(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     let l = Json.le(j.lista)
     j.lista = []
     j.cid.lista(mut j.tons, j.m, l)
-    let (vao, vbo, ibo) = sobe(j.cid.fundo, .Tamanho)
-    j.fundo = Peca { vao, vbo, ibo, fase: .Pronta, ..Peca.vazia() }
+    j.fundo = Peca { vaga: j.folhas.poe(j.cid.fundo.v, j.cid.fundo.i), fase: .Pronta, ..Peca.vazia() }
     j.cid.fundo = Malha.nova()
     casario(mut j, l)
     j.bosque.liga_modelos(j.modelos, j.alto_jeriva)
@@ -1078,8 +1076,7 @@ priv fn casario(mut j: Jogo, lista: Json) needs { placa.Gl } {
     let f = Malha.nova()
     avulsas(mut f, mut j.tons, mut j.cid.paredes, j.m, j.mundo_json, lista, j.det.fora)
     mede_paredes(mut f, 0, j.m)
-    let (vao, _, _) = sobe(f, .Tamanho)
-    j.longe.vao = vao
+    j.longe.vaga = j.folhas.poe(f.v, f.i)
     j.longe.fatias.fim[COMUM][0] = f.i.len().to_u32()
 }
 
@@ -1129,21 +1126,14 @@ priv fn traz(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     for i in 0..j.cid.quadras.len() {
         let d = hip(j.cid.quadras[i].x - x, j.cid.quadras[i].z - z) - j.cid.quadras[i].r
         if d > (if j.cid.quadras[i].bairro { 290.0f32 } else { 520.0f32 }) && j.cid.quadras[i].perto.fase == .Pronta {
-            solta_peca(j.cid.quadras[i].perto)
+            j.folhas.tira(j.cid.quadras[i].perto.vaga)
             j.cid.quadras[i].perto = Peca.vazia()
         }
         if d > 950.0 && j.cid.quadras[i].bairro && j.cid.quadras[i].longe.fase == .Pronta {
-            solta_peca(j.cid.quadras[i].longe)
+            j.folhas.tira(j.cid.quadras[i].longe.vaga)
             j.cid.quadras[i].longe = Peca.vazia()
         }
     }
-}
-
-pub fn solta_peca(p: Peca) needs { placa.Gl } {
-    if p.vao == 0 { return }
-    placa.Gl.apaga_vao(p.vao)
-    placa.Gl.apaga_buffer(p.vbo)
-    placa.Gl.apaga_buffer(p.ibo)
 }
 
 const ALCANCE_RUA: f32 = 1100.0
@@ -1163,7 +1153,7 @@ priv fn calca(mut j: Jogo, ate: f32) -> bool needs { placa.Gl } {
             qual = k
         }
         if r.peca.fase == .Pronta && d > ALCANCE_RUA + 500.0 {
-            solta_peca(r.peca)
+            j.folhas.tira(r.peca.vaga)
             j.ruas3d[k].peca = Peca.vazia()
         }
     }
@@ -1172,8 +1162,7 @@ priv fn calca(mut j: Jogo, ate: f32) -> bool needs { placa.Gl } {
     let b = bloco(mut f, j.m, j.ruas, j.roads, j.mundo_json, j.ruas3d[qual].i, j.ruas3d[qual].j)
     let pc = Peca.vazia()
     if f.i.len() > 0 {
-        let (vao, vbo, ibo) = sobe(f, .Tamanho)
-        pc = Peca { vao, vbo, ibo, ..pc }
+        pc = Peca { vaga: j.folhas.poe(f.v, f.i), ..pc }
     }
     pc.fase = .Pronta
     j.ruas3d[qual].peca = pc
@@ -1293,7 +1282,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     let t0 = placa.Pagina.agora()
     if j.pronto {
         recebe(mut j, 3.0)
-        if j.quadro % 2 == 0 { j.det.traz(j.m, x, z, 1) } else { j.piso.traz(x, z, 1) }
+        if j.quadro % 2 == 0 { j.det.traz(mut j.folhas, j.m, x, z, 1) } else { j.piso.traz(x, z, 1) }
         if j.quadro % 90 == 0 { j.piso.solta(x, z) }
         if j.quadro % 3 == 0 && placa.Pagina.agora() - t0 < 2.0 && !calca(mut j, ALCANCE_RUA) { j.bosque.semeia(j.m, x, z) }
     } else {
@@ -1301,7 +1290,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         let falta = calca(mut j, 420.0)
         while placa.Pagina.agora() - t0 < 250.0 && falta { falta = calca(mut j, 420.0) }
         while placa.Pagina.agora() - t0 < 300.0 && j.bosque.semeia(j.m, x, z) {}
-        let detalhe = j.det.traz(j.m, x, z, 24)
+        let detalhe = j.det.traz(mut j.folhas, j.m, x, z, 24)
         let falta_piso = true
         while falta_piso && placa.Pagina.agora() - t0 < 400.0 { falta_piso = j.piso.traz(x, z, 4) }
         if !falta && !detalhe && !falta_piso && j.obra.len() == 0 && j.pedidos == 0 && j.chegadas.len() == 0 {

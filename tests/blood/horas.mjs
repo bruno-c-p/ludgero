@@ -23,7 +23,7 @@ await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?teste&mudo`);
 let ruins = 0;
 for (const [nome, prepara, dt, olha = ''] of CENAS) {
   const erro = await p.evaluate(`(async()=>{const dorme=t=>new Promise(r=>setTimeout(r,t));while(!window.T?.jogo)await dorme(100);const T=window.T,j=T.jogo;window.PARADO=1;
-    for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};
+    for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}
     while(T.n(9)!==3){T.quadro(.05);await dorme(20)}${prepara};let i=0;
     try{for(;i<${N};i++){T.quadro(${dt});${olha};if(i%20===0)await dorme(1)}}catch(e){return 'parou no quadro '+i+': '+e}return T.n(9)===3?'':'voltou para a abertura'})()`).catch(String);
   console.log(erro ? 'RUIM' : 'ok', nome, erro); if (erro) { ruins++; break; }

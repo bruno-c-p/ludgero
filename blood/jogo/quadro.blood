@@ -516,27 +516,25 @@ priv fn sombras(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) needs 
             for i in 0..j.cid.quadras.len() {
                 let q = j.cid.quadras[i]
                 let pc = if q.perto.fase == .Pronta { q.perto } else { q.longe }
-                if pc.vao == 0 || !na_faixa(m, pc.caixa) { continue }
-                placa.Gl.liga_vao(pc.vao)
-                j.sombreia(pc.fatias, k)
+                if pc.vaga.ni == 0 || !na_faixa(m, pc.caixa) { continue }
+                j.sombreia(pc, k)
             }
-            placa.Gl.liga_vao(j.longe.vao)
-            j.tri(j.longe.fatias.quantos(COMUM, 0), j.longe.fatias.ini[COMUM], 1)
+            j.folhas.quer(j.longe.vaga, j.longe.fatias.ini[COMUM], j.longe.fatias.quantos(COMUM, 0))
             for i in 0..j.det.blocos.len() {
                 let b = j.det.blocos[i]
-                if b.peca.vao == 0 || !b.em_sombra(k) || !na_faixa(m, b.peca.caixa) { continue }
-                placa.Gl.liga_vao(b.peca.vao)
-                j.sombreia(b.peca.fatias, k)
+                if b.peca.vaga.ni == 0 || !b.em_sombra(k) || !na_faixa(m, b.peca.caixa) { continue }
+                j.sombreia(b.peca, k)
             }
             if k < 2 {
-                soltos(mut j, x, z, true)
-                placa.Gl.um4(j.p.sombra.um, IGUAL)
                 for i in 0..j.ruas3d.len() {
                     let q = j.ruas3d[i]
-                    if q.peca.vao == 0 || !na_faixa(m, q.b.caixa) { continue }
-                    placa.Gl.liga_vao(q.peca.vao)
-                    j.tri(q.b.fim - q.b.ini, q.b.ini, 1)
+                    if q.peca.vaga.ni == 0 || !na_faixa(m, q.b.caixa) { continue }
+                    j.folhas.quer(q.peca.vaga, q.b.ini, q.b.fim - q.b.ini)
                 }
+            }
+            j.despeja()
+            if k < 2 {
+                soltos(mut j, x, z, true)
                 for i in 0..j.carros.len() {
                     let v = j.carros[i]
                     if hip(v.x - x, v.z - z) > r * 1.8 { continue }
@@ -614,46 +612,33 @@ pub fn casco_de(v: Carrinho) -> [f32; 16] {
 }
 
 /// Todos os trechos de uma malha, com menos triângulo miúdo nas faixas de longe.
-priv fn Jogo.sombreia(mut j: Jogo, f: Fatias, k: u64) needs { placa.Gl } {
+priv fn Jogo.sombreia(mut j: Jogo, p: Peca, k: u64) {
     let n: u64 = if k == 0 { 2 } else if k == 1 { 1 } else { 0 }
-    for g in 0..3u64 { j.tri(f.quantos(g, n), f.ini[g], 1) }
+    for g in 0..3u64 { j.folhas.quer(p.vaga, p.fatias.ini[g], p.fatias.quantos(g, n)) }
 }
 
 /// De longe só os triângulos que ainda aparecem.
 priv fn faixa_de(d: f32) -> u64 { if d < 95.0 { 4 } else if d < 210.0 { 3 } else if d < 420.0 { 2 } else if d < 900.0 { 1 } else { 0 } }
 
-/// Os trechos das quadras que usam o programa `g`; o que ainda não tem malha sai no comum.
-priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) needs { placa.Gl } {
-    if j.longe.vao != 0 && g == COMUM {
-        placa.Gl.liga_vao(j.longe.vao)
-        j.tri(j.longe.fatias.quantos(COMUM, 0), j.longe.fatias.ini[COMUM], 1)
-    }
+/// Marca os trechos das quadras que usam o programa `g`, para `detalhe` desenhar junto com os dela; o que ainda não tem malha sai no comum.
+priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) {
+    if g == COMUM { j.folhas.quer(j.longe.vaga, j.longe.fatias.ini[COMUM], j.longe.fatias.quantos(COMUM, 0)) }
     for i in 0..j.cid.quadras.len() {
         let q = j.cid.quadras[i]
         let pc = if q.perto.fase == .Pronta { q.perto } else { q.longe }
         if pc.fase == .Pronta {
-            if pc.vao == 0 || !ve_caixa(pl, pc.caixa) { continue }
+            if pc.vaga.ni == 0 || !ve_caixa(pl, pc.caixa) { continue }
             let n = pc.fatias.quantos(g, faixa_de(pc.caixa.longe(x, z)))
-            if n == 0 { continue }
-            placa.Gl.liga_vao(pc.vao)
-            j.tri(n, pc.fatias.ini[g], 1)
+            j.folhas.quer(pc.vaga, pc.fatias.ini[g], n)
         }
     }
     if g != COMUM { return }
-    // quadras ainda sem malha: as caixas, emendando as vizinhas da lista num desenho só
-    placa.Gl.liga_vao(j.fundo.vao)
-    let ini: u32 = 0
-    let fim: u32 = 0
+    // quadras ainda sem malha: as caixas
     for i in 0..j.cid.quadras.len() {
         let q = j.cid.quadras[i]
         if q.perto.fase == .Pronta || q.longe.fase == .Pronta || q.fundo_fim == q.fundo_ini || q.caixa.longe(x, z) > 3000.0 || !ve_caixa(pl, q.caixa) { continue }
-        if q.fundo_ini != fim {
-            j.tri(fim - ini, ini, 1)
-            ini = q.fundo_ini
-        }
-        fim = q.fundo_fim
+        j.folhas.quer(j.fundo.vaga, q.fundo_ini, q.fundo_fim - q.fundo_ini)
     }
-    j.tri(fim - ini, ini, 1)
 }
 
 /// Os morros em volta do mapa e o que fica de pé na rua.
@@ -664,9 +649,8 @@ priv fn ruas_de_pe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl 
     }
     for i in 0..j.ruas3d.len() {
         let q = j.ruas3d[i]
-        if q.peca.vao == 0 || q.b.caixa.longe(x, z) > ALCANCE_RUA + 200.0 || !ve_caixa(pl, q.b.caixa) { continue }
-        placa.Gl.liga_vao(q.peca.vao)
-        j.tri(q.b.agua_fim - q.b.ini, q.b.ini, 1)
+        if q.peca.vaga.ni == 0 || q.b.caixa.longe(x, z) > ALCANCE_RUA + 200.0 || !ve_caixa(pl, q.b.caixa) { continue }
+        j.folhas.quer(q.peca.vaga, q.b.ini, q.b.agua_fim - q.b.ini)
     }
 }
 
@@ -781,15 +765,14 @@ priv fn nave(mut j: Jogo, x: f32, z: f32) needs { placa.Gl } {
 priv fn detalhe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) needs { placa.Gl } {
     for i in 0..j.det.blocos.len() {
         let b = j.det.blocos[i]
-        if b.peca.vao == 0 || b.vaza() != (g == NAO) { continue }
+        if b.peca.vaga.ni == 0 || b.vaza() != (g == NAO) { continue }
         let d = b.peca.caixa.longe(x, z)
         if !b.aparece(d) || !ve_caixa(pl, b.peca.caixa) { continue }
         let q = if g == NAO { RESTO } else { g }
         let n = b.peca.fatias.quantos(q, if b.tipo >= PINTADO && b.tipo < MURO { 4u64 } else { faixa_de(d) })
-        if n == 0 { continue }
-        placa.Gl.liga_vao(b.peca.vao)
-        j.tri(n, b.peca.fatias.ini[q], 1)
+        j.folhas.quer(b.peca.vaga, b.peca.fatias.ini[q], n)
     }
+    j.despeja()
 }
 
 /// Placas, lixeiras, tufos, bancos: muitas cópias de poucas malhas.

@@ -173,7 +173,7 @@ priv fn Solta.amontoa(mut s: Solta, l: [f32]) {
 }
 
 /// Monta até `n` blocos que faltam por perto e solta os que ficaram longe. Verdadeiro enquanto houver o que montar.
-pub fn Detalhe.traz(mut t: Detalhe, m: Mundo, x: f32, z: f32, n: u64) -> bool needs { placa.Gl } {
+pub fn Detalhe.traz(mut t: Detalhe, mut folhas: Folhas, m: Mundo, x: f32, z: f32, n: u64) -> bool needs { placa.Gl } {
     for _ in 0..n {
         let melhor: f32 = 1.0
         let qual = NAO
@@ -182,7 +182,7 @@ pub fn Detalhe.traz(mut t: Detalhe, m: Mundo, x: f32, z: f32, n: u64) -> bool ne
             let d = b.peca.caixa.longe(x, z) / (ATE[b.tipo] + 40.0)
             if b.peca.fase == .Pronta {
                 if d > 1.4 {
-                    solta_peca(b.peca)
+                    folhas.tira(b.peca.vaga)
                     t.blocos[i].peca = Peca { caixa: b.peca.caixa, ..Peca.vazia() }
                 }
                 continue
@@ -197,8 +197,7 @@ pub fn Detalhe.traz(mut t: Detalhe, m: Mundo, x: f32, z: f32, n: u64) -> bool ne
         let f = t.malha(b.trecho, true)
         mede_paredes(mut f, 0, m)
         b.peca.fatias = f.ordena()
-        let (vao, vbo, ibo) = sobe(f, .Tamanho)
-        b.peca = Peca { fase: .Pronta, vao, vbo, ibo, fatias: b.peca.fatias, caixa: b.peca.caixa }
+        b.peca = Peca { fase: .Pronta, vaga: folhas.poe(f.v, f.i), fatias: b.peca.fatias, caixa: b.peca.caixa, ..Peca.vazia() }
         t.blocos[qual] = b
     }
     true

@@ -87,14 +87,14 @@ vec3 E_=vec3(0.);
 #ifndef LEVE
 { vec2 q_=(vWP.xz-uLampB.xy)/uLampB.z; float acende=smoothstep(.25,.95,uNight); if(acende>0.&&q_.x>0.&&q_.y>0.&&q_.x<1.&&q_.y<1.){ ivec2 c4_=ivec2(q_*2048.); int fl_=int(texelFetch(uPos,c4_>>4,0).r)-1; if(fl_>=0){ uvec4 id_=texelFetch(uPos,ivec2((fl_&127)<<4,144+((fl_>>7)<<4))+(c4_&15),0); // folha do pedaço da cidade (noite.js)
  for(int i=0;i<4;i++){ int j=int(id_[i]); if(j==0) break; j--; uvec4 a=texelFetch(uPos,ivec2(j&2047,128+(j>>11)),0); uint k=a.w>>14; // k: 0 rua, 1 avenida, 2 praça
-  vec3 d=vec3(float(a.x)/65535.*uLampB.z+uLampB.x,float(a.z)/64.-100.,float(a.y)/65535.*uLampB.z+uLampB.y)-vWP; float h=length(d.xz)*(k==2u?1./15.:1./28.); if(h>=1.) continue; E_+=vec3(1.,.8,.55)*(acende*(1.-h)*(1.-h)*(.55-.45*wN_.y)); ATRAS // o chão claro devolve luz: quem está de costas para o poste não vira silhueta preta
+  vec3 d=vec3(float(a.x)/65535.*uLampB.z+uLampB.x,float(a.z)/64.-100.,float(a.y)/65535.*uLampB.z+uLampB.y)-vWP; float h=length(d.xz)*(k==2u?1./15.:1./28.); if(h>=1.) continue; E_+=vec3(1.,.8,.55)*(acende*(1.-h)*(1.-h)*(.55-.45*wN_.y)*clamp(1.+d.y*.10,0.,1.)); ATRAS // o chão claro devolve luz: quem está de costas para o poste não vira silhueta preta
   float D2=dot(d,d)+.4,D=sqrt(D2),c=d.y/D; h*=h;
   float fx=smoothstep(-.05,.42,c)*(1.12*mix(1.,min(1./max(c,.3),2.4),.25))*(1.-h)*(1.-h); // joga um pouco mais para os lados, mas o chão embaixo do poste ainda é o mais claro: a rua tem poças de luz com escuro entre elas
   float E=(k==2u?330.:440.)*fx/D2*acende; if(E<.004) continue; // poste que não muda nem um nível da cor nem é somado
   vec3 L_=normalize(d),c_=(k==0u?vec3(1.,.72,.43):k==1u?vec3(1.,.88,.72):vec3(1.,.80,.54))*(float(a.w&16383u)/8000.*E); LUZ_ } } } }
 #endif
-for(int i=0;i<10;i++){ if(i>=uFaN) break; float on=uFaP[i].w; vec3 d=uFaP[i].xyz-vWP,c_; float D2=dot(d,d); if(D2>3000.) continue; vec3 f=uFaD[i].xyz; float D=sqrt(D2),fr=-dot(d,f);
- if(fr>0.){ vec3 u=-d/D; float lat=dot(u.xz,vec2(-f.z,f.x))/max(length(f.xz),.1),el=u.y-f.y; float g=exp(-lat*lat*9.)*smoothstep(.045,-.03,el)*mix(1.,.45,smoothstep(-.06,-.30,el))*smoothstep(-.62,-.22,el)*smoothstep(0.,1.2,fr); if(g<=0.) continue;
+for(int i=0;i<10;i++){ if(i>=uFaN) break; float on=uFaP[i].w; vec3 d=uFaP[i].xyz-vWP,c_; float D2=dot(d,d); if(D2>3000.) continue; vec3 f=uFaD[i].xyz; float fr=-dot(d,f); if(fr<=0.&&D2>130.) continue; float D=sqrt(D2); // atrás do carro só a lanterna, e ela morre a 6 m: o resto da rua sai antes da raiz
+ if(fr>0.){ vec3 u=-d/D; float lat=dot(u.xz,vec2(-f.z,f.x))/max(length(f.xz),.1),el=u.y-f.y; float g=exp(-lat*lat*9.)*smoothstep(.045,-.03,el)*mix(1.,.45,smoothstep(-.06,-.30,el))*smoothstep(-.62,-.22,el)*smoothstep(0.,1.2,fr); if(g*on*(3000.-D2)<6.) continue;
   c_=vec3(1.,.90,.72)*(on*uNight*1700.*g/(D2*.5+250.)*(1.-smoothstep(1200.,3000.,D2))); d.y+=D*.22; } // sobe um pouco a origem: rasante demais o asfalto some
  else { vec3 t=vWP-(uFaP[i].xyz-f*(uFaD[i].w+.1)); D2=dot(t,t); float k=-dot(t,f)/sqrt(D2+.01); if(D2>40.||k<0.) continue; d=-t; c_=vec3(1.,.045,.02)*(on*uNight*3.2*k/(D2+.7)*(1.-D2/40.)); }
  ATRAS vec3 L_=normalize(d); LUZ_ }
@@ -103,7 +103,7 @@ reflectedLight.directDiffuse+=E_*BRDF_Lambert(material.diffuseColor);
 #elif !defined(INTEIRA_)
 if(fosco_) reflectedLight.directDiffuse+=E_*(material.diffuseContribution*.303+.007);
 else {
-B0_=min(B0_,vec3(5.)); B1_=min(B1_,vec3(5.)); // farol de frente no asfalto molhado não estoura em branco
+B0_/=1.+B0_*.55; B1_/=1.+B1_*.55; // farol de frente no asfalto molhado não estoura em branco
 #ifdef ESP_N
 float ta_=1.-gEs_*.9; B0_*=ta_; B1_*=ta_; // o reflexo do poste some quando o raio refletido bate num carro ou num muro
 #endif
@@ -164,7 +164,7 @@ sol_=dot(reflectedLight.directDiffuse+reflectedLight.directSpecular,vec3(.3,.6,.
 #ifdef STANDARD
 if(uNight>.01${o.semLuz ? `&&!(${o.semLuz})` : ''}){ ${LUZES} } // semLuz: onde poste e farol não chegam
 { // luz rebatida: o chão ao sol clareia por baixo, a parede da frente clareia quem está na sombra
-float bk_=max(-dot(wN_.xz,uSun.xz),0.); reflectedLight.indirectDiffuse+=BRDF_Lambert(material.diffuseColor)*(uBounce*(.5-.5*wN_.y)+uBounceP*(.22+bk_*(1.-abs(wN_.y)*.6))); }
+float bk_=max(-dot(wN_.xz,uSun.xz),0.); reflectedLight.indirectDiffuse+=BRDF_Lambert(material.diffuseColor)*(uBounce*(.5-.5*wN_.y)*(1.-uNight*.85*smoothstep(3.,18.,vWP.y-cameraPosition.y))+uBounceP*(.22+bk_*(1.-abs(wN_.y)*.6))); }
 #endif
 ` + (o.fl || ''))
       .replace('#include <opaque_fragment>', (o.fo || '') + `#include <opaque_fragment>

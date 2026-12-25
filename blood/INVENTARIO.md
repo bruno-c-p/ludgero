@@ -52,7 +52,7 @@ Só vale o computador; o que é de celular ficou de fora.
 |---|---|---|
 | Andar, correr, pular, cair, levantar | `player.js`, `passo.js`, `ginga.js`, `queda.js` | Igual, também em pedestres, amigos e policiais a menos de 22 m. A mira do policial não foi vista em foto |
 | Movimento vivo por cima da captura | `ginga.js` | Igual |
-| Nadar, com respingo e pose própria | `player.js`, `golpe.js` | Mesmas contas no respingo. No Mac ele parece bolinha e no jogo risco de água, e aqui os dois saem iguais: causa não achada |
+| Nadar, com respingo e pose própria | `player.js`, `golpe.js` | Mesmas contas no respingo. O risco de água do jogo só sai em WebGPU, onde o ruído estica em cada quadro; a versão em Blood refaz essa conta, também na fumaça e na poeira |
 | Câmera a pé perto, longe e nos olhos | `main.js` | Igual |
 | Câmera no carro perto, longe, capô e dentro | `main.js` | Igual; capô conferido no Gol e no Fusca |
 | Câmera de fora: segue com atraso curto, sobe por cima do que tapa a vista, treme na batida e abre com a velocidade | `main.js`, `corpo.js` | Mesma conta. O que tapa a vista são as caixas das paredes, e no jogo são as malhas |

@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Confere que o endereço entrega os mesmos arquivos desta pasta e que as salas respondem.
+# Uso: confere-no-ar.sh https://endereco pasta/game
+set -euo pipefail
+soma() { sha256sum | cut -d' ' -f1; }
+confere() {
+  local f
+  for f in index.html blood/index.html blood/ponte.js blood/jogo.wasm blood/pele.bin; do
+    # o endereço com /index.html é redirecionado para a pasta
+    [[ $(curl -fsSL --max-time 90 "$1/${f%index.html}" | soma) == $(soma < "$2/$f") ]] || { echo "diferente: $f"; return 1; }
+  done
+  [[ $(curl -fsS --max-time 30 "$1/sala/") == '{"gtasl":1}' ]] || { echo 'as salas não respondem'; return 1; }
+}
+for i in $(seq "${TENTATIVAS:-6}"); do
+  if confere "$1" "$2"; then echo "No ar e igual: $1"; exit 0; fi
+  sleep 10
+done
+echo "O endereço não ficou igual ao commit"; exit 1

@@ -4,7 +4,7 @@ import { liga as ligaSom } from './som.js?v=61aa9e38d7d0';
 import { ligaMapa } from './mapa.js?v=badfe649585c';
 import { ligaPainel } from './painel.js?v=d730f6b5ae4b';
 import { ligaComando, guarda } from './comando.js?v=2919d65d93db';
-import { ligaSala } from './sala.js?v=d016c765f4d8';
+import { ligaSala } from './sala.js?v=b828947550fd';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, confere as confereDiario, conta as contaPlaca } from './diario.js?v=cdb84145284b';
 import { compressorDe } from './aperta.js?v=c8a25cd9d5a5';

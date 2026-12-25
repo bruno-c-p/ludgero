@@ -472,7 +472,10 @@ pub fn Pintor.prepara(mut p: Pintor) needs { placa.Gl } {
     for q in 0..2u64 {
         placa.Gl.liga_tex(0, placa.T2A, p.corpos[q])
         placa.Gl.mips(placa.T2A)
+        let w: i32 = if p.corpo_inteiro && q == 0 { 1024 } else { 512 }
+        placa.Gl.aperta_pilha(p.corpos[q], w, w * 3 / 2, CORPOS.to_i32(), if q == 0 { 1 } else { 0 }, if q == 0 { 0 } else { 1 })
     }
+    placa.Gl.liga_vao(p.nada)
     placa.Gl.usa(p.corta.p)
     for q in 0..2u64 {
         // no celular o relevo e a aspereza vão com metade do lado
@@ -495,7 +498,13 @@ pub fn Pintor.prepara(mut p: Pintor) needs { placa.Gl } {
         placa.Gl.apaga_alvo(a)
         placa.Gl.liga_tex(0, placa.T2A, t)
         placa.Gl.mips(placa.T2A)
-        if q == 0 { p.mat_a = t } else { p.mat_b = t }
+        // a segunda leva quatro medidas que não andam juntas (relevo, aspereza e vão): comprimida, o relevo mudaria
+        if q == 0 {
+            placa.Gl.aperta_pilha(t, lado, lado, PILHA.to_i32(), 1, 0)
+            placa.Gl.liga_vao(p.nada)
+            placa.Gl.usa(p.corta.p)
+            p.mat_a = t
+        } else { p.mat_b = t }
     }
     for k in 0..PILHA { placa.Gl.apaga_tex(p.tiras[k]) }
     placa.Gl.liga_vao(0)

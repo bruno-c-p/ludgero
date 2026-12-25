@@ -923,6 +923,10 @@ priv fn Jogo.traz_painel(mut j: Jogo, k: u64) needs { placa.Gl, placa.Pagina } {
 }
 
 priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.Pagina } {
+    if id >= PARTE_DO_PISO {
+        j.piso.chega((id - PARTE_DO_PISO).to_u64(), move d)
+        return
+    }
     if id >= 1000 {
         let q = ((id - 1000) / 2).to_u64()
         let longe = id % 2 == 1
@@ -1431,7 +1435,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         let detalhe = j.det.traz(mut j.folhas, j.m, x, z, 24)
         let falta_piso = true
         while falta_piso && placa.Pagina.agora() - t0 < 400.0 { falta_piso = j.piso.traz(x, z, 4) }
-        if !falta && !detalhe && !falta_piso && j.obra.len() == 0 && j.pedidos == 0 && j.chegadas.len() == 0 {
+        if !falta && !detalhe && !falta_piso && j.piso.vindo == 0 && j.obra.len() == 0 && j.pedidos == 0 && j.chegadas.len() == 0 {
             // povoa o lugar antes de o jogador ver
             let noite = Ceu.as(j.hora, 0.0).noite
             for _ in 0..90u64 { povoa(mut j, true, noite) }

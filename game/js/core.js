@@ -159,8 +159,9 @@ gPo_=q_;
 #ifdef STANDARD
 sol_=dot(reflectedLight.directDiffuse+reflectedLight.directSpecular,vec3(.3,.6,.1));
 #endif` : '#include <lights_fragment_begin>')
-      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + (esp ? ESP : ''))
+      .replace('#include <lights_fragment_maps>', (o.fceu ? `float aspero_=material.roughness; ${o.fceu}` : '') + '\n#include <lights_fragment_maps>\n' + (esp ? ESP : ''))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+${o.fceu ? "material.roughness=aspero_; // fceu só vale para o céu refletido" : ""}
 #ifdef STANDARD
 if(uNight>.01${o.semLuz ? `&&!(${o.semLuz})` : ''}){ ${LUZES} } // semLuz: onde poste e farol não chegam
 { // luz rebatida: o chão ao sol clareia por baixo, a parede da frente clareia quem está na sombra

@@ -105,7 +105,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Móveis de rua e da praça | `mobiliario.js`, `praca_obj.js` | Igual: mesmo material, desgaste e ferrugem, e a peça detalhada até 38 m (55 nos postes) |
 | Prédios, casas, lojas por dentro, letreiros | `quadras.js`, `centro.js`, `vitrine.js` | Igual de dia e à noite nos pontos comparados |
 | Até onde se veem letreiros, detalhes de fachada e quadras | `quadras.js`, `fatia.js` | Igual: mesmas distâncias; antes as peças pequenas sumiam cedo demais |
-| Reflexo do céu nos materiais | three.js | Mesma conta e mesma tabela. No Gol metálico, a parte de baixo da porta ainda sai mais escura que no jogo, causa não achada |
+| Reflexo do céu nos materiais | three.js | Mesma conta, mesma tabela e o mesmo borrado por aspereza. A cor da porta do Gol metálico bate com a do jogo de dia; à noite, conferida em foto |
 | Clarão das vitrines na calçada à noite | `noite.js` | Igual |
 | Muros e quintais | `quintais.js` | Igual em três ruas de bairro comparadas por foto |
 | Igreja por dentro e por fora | `matriz.js` | Igual |
@@ -115,7 +115,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Calçada da Della Giustina | `piso.js` | Igual: no jogo o pé também afunda |
 | Árvores, capim, folhas, beira-rio, montanhas | `veg*.js`, `beira.js` | Igual: nada nasce nos lotes cercados e cada planta tem o tom dela |
 | Postes e faróis | `noite.js` | Igual: o mapa dos postes cobre a cidade inteira |
-| Sombra do sol | `sombra.js` | Igual, menos a travessa do poste, que sai uns 9 cm mais larga no chão: causa não achada |
+| Sombra do sol | `sombra.js` | Igual, menos a travessa do poste, que sai uns 9 cm mais larga no chão. Causa provável, não provada: o tamanho do ponto do mapa de sombra, que muda com a distância de outro jeito em cada versão |
 | Junção dos quadros, brilho, sombra nos cantos, raios, borrão | `post.js`, `efeitos.js` | Igual |
 | Reflexo da cena em vidro, pintura e rio | `efeitos.js` | Igual na vitrine, na pintura e no rio |
 | Rua de casas e postes refletida na lataria | `frota/rua.js` | Igual, fora a cor do espelho retrovisor |

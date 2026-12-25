@@ -46,7 +46,7 @@ float sombra(vec3 P,vec3 N){vec4 p;float d=distance(P,uCam),lim=.985;P+=gSom;int
 #endif
  for(;k<3;k++){float e=k==0?.03:k==1?.10:.38;p=mat4(uC[10+k*4],uC[11+k*4],uC[12+k*4],uC[13+k*4])*vec4(P+N*e*1.4,1.);if(max(abs(p.x),abs(p.y))<lim&&abs(p.z)<.985)break;}
  if(k>2)return 1.;
- vec3 q=p.xyz*.5+.5;float s=0.;const float t=1./2048.;for(int i=0;i<4;i++){vec2 o=vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.)*.75*t;s+=texture(uSombra,vec4(q.xy+o,float(k),q.z));}s*=.25;
+ vec3 q=p.xyz*.5+.5;float s=0.;float t=1./float(textureSize(uSombra,0).x);for(int i=0;i<4;i++){vec2 o=vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.)*.75*t;s+=texture(uSombra,vec4(q.xy+o,float(k),q.z));}s*=.25;
  return k==2?mix(s,1.,smoothstep(348.,400.,d)):s;}
 vec2 eq(vec3 d){return vec2(atan(d.z,d.x)/6.2831853,.5-asin(clamp(d.y,-1.,1.))/PI);}
 // cada nível do mapa já vem borrado para uma aspereza (FS_ASPERO), como o PMREM do three.js: o nível é 5 r (2 - r)

@@ -407,7 +407,7 @@ function despachanteEBarbeiro() {
 function seminario() { // Seminário Santa Catarina: sobrado comprido, janelas de caixilho azul-claro (casca em pipeline/fachadas/predios.py: seminario)
   quadro(74.6, 7.4, 36.6, 35.7, 11.9, (L, D) => {
     const h = 7; blender('seminario');
-    const e = { c: '#cdb6a8', f: '"Arial Black", Arial, sans-serif' }; placa(27.2, 36.6, 3.92, 4.4, .02, 'SEMINÁRIO DE STA CATARINA', e); placa(30, 31.9, 3.2, 3.62, .02, '1920', e); placa(29, 33.2, 2.52, 2.86, .02, 'CENTRO DE PASTORAL', { c: '#a9988c', f: '"Arial Black", Arial, sans-serif' }); placa(6.6, 8.3, 3.7, 4.2, .02, '1962', { c: '#c9c7c0', f: '"Arial Black", Arial, sans-serif' }); placa(43, 44.2, 2.62, 2.9, .02, 'CAPELA', { c: '#6a6660' }); placa(42.9, 44.4, 3.92, 4.3, .02, '1952', e);
+    const e = { c: '#cdb6a8', f: '"Arial Black", Arial, sans-serif' }; /* o letreiro para na pilastra e no cano e recomeça depois deles */ placa(26.35, 32.35, 3.92, 4.4, .02, 'SEMINÁRIO DE STA', e); placa(33.6, 36.6, 3.92, 4.4, .02, 'CATARINA', e); placa(30, 31.9, 3.2, 3.62, .02, '1920', e); placa(28.6, 32.3, 2.52, 2.84, .02, 'CENTRO DE PASTORAL', { c: '#a9988c', f: '"Arial Black", Arial, sans-serif' }); placa(6.6, 8.3, 3.7, 4.2, .02, '1962', { c: '#c9c7c0', f: '"Arial Black", Arial, sans-serif' }); placa(43, 44.2, 2.62, 2.9, .02, 'CAPELA', { c: '#6a6660' }); placa(42.9, 44.4, 3.92, 4.3, .02, '1952', e);
     lado('e', 0, L, -D, 0, () => { placa(2.6, 9.4, 3.3, 4.6, .06, 'Matrículas abertas', { bg: '#c83a6a', chapa: 1, sub: 'escola infantil' }); });
     sol(0, L, -D, 0, -1, h + .1, { rh: 2 }); lote(-1.5, 10, -D - 16, -D, 1); });
 }

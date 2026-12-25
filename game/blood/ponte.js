@@ -3,7 +3,7 @@
 import { liga as ligaSom } from './som.js?v=61aa9e38d7d0';
 import { Ritmo } from '../js/ritmo.js';
 import { ligaMapa } from './mapa.js?v=7b8537f2097d';
-import { ligaPainel } from './painel.js?v=50ad05956abe';
+import { ligaPainel } from './painel.js?v=faf34b67a47c';
 import { ligaComando, guarda } from './comando.js?v=2d9178f7cd9b';
 import { ligaSala } from './sala.js?v=6abda38377c7';
 import { abre as abreApertado } from '../js/aperto.js';
@@ -125,16 +125,17 @@ const TESTE = qs.has('teste'), MEDE = qs.has('medir'), dedo = DEDO; let Q = Math
 painel = ligaPainel({ nomes: i => sala?.nome(i) || 'amigo', avisa: t => sala?.aviso(t) });
 comando = ligaComando({ e, jogo, tela, painel, faz: f => fila.push(f), mapa: () => mapa, som: () => audio, pronto: () => window.READY, qualidade: q => { Q = q; ritmo?.zera(); fila.push(() => e.jogo_qualidade(jogo, q)); } });
 if (TESTE || MEDE) comando.poe('play'); else { comando.abre(); e.jogo_estado(jogo, 0); }
-if (celular) document.body.classList.add('dedo');
+const usaDedo = () => { document.body.classList.add('dedo'); document.documentElement.classList.add('toque'); }; if (celular) usaDedo(); // .toque troca os textos de teclado pelos de dedo
 const tecla = comando.tecla;
 const D = {}; // metade esquerda anda, metade direita olha
 const st = $('st'), mostraSt = (d, x = 0, y = 0) => { st.classList.toggle('on', !!d); if (d) { st.style.left = d.x + 'px'; st.style.top = d.y + 'px'; } else st.style.left = st.style.top = ''; st.firstChild.style.transform = `translate(${x}px,${y}px)`; };
-tela.addEventListener('touchstart', v => { v.preventDefault(); document.body.classList.add('dedo'); for (const t of v.changedTouches) D[t.identifier] = { x: t.clientX, y: t.clientY, a: t.clientX < innerWidth / 2 && !Object.values(D).some(d => d.a) }, D[t.identifier].a && mostraSt(D[t.identifier]); }, { passive: false });
+tela.addEventListener('touchstart', v => { v.preventDefault(); usaDedo(); for (const t of v.changedTouches) D[t.identifier] = { x: t.clientX, y: t.clientY, a: t.clientX < innerWidth / 2 && !Object.values(D).some(d => d.a) }, D[t.identifier].a && mostraSt(D[t.identifier]); }, { passive: false });
 tela.addEventListener('touchmove', v => { v.preventDefault(); for (const t of v.changedTouches) { const d = D[t.identifier]; if (!d) continue; const x = t.clientX - d.x, y = t.clientY - d.y; if (d.a) { const l = Math.max(1, Math.hypot(x, y) / 60); fila.push(() => e.jogo_anda(jogo, x / 60 / l, -y / 60 / l)); mostraSt(d, x / l, y / l); } else { d.x = t.clientX; d.y = t.clientY; fila.push(() => e.jogo_olha(jogo, x * .006, y * .006)); } } }, { passive: false });
 for (const n of ['touchend', 'touchcancel']) tela.addEventListener(n, v => { for (const t of v.changedTouches) { if (D[t.identifier]?.a) { fila.push(() => e.jogo_anda(jogo, 0, 0)); mostraSt(); } delete D[t.identifier]; } });
-for (const b of document.querySelectorAll('button[data-k]')) { b.addEventListener('pointerdown', v => { v.preventDefault(); tecla(b.dataset.k, 1); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => tecla(b.dataset.k, 0)); }
+for (const b of document.querySelectorAll('button[data-k]')) { b.addEventListener('pointerdown', v => { v.preventDefault(); if (b.dataset.k === 'KeyP') comando.pausa(); else tecla(b.dataset.k, 1); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => tecla(b.dataset.k, 0)); }
 // ---- mapa ----
 mapa = ligaMapa({ nomes: i => sala?.nome(i) || 'amigo', solta: comando.solta, marca: (x, z) => fila.push(() => e.jogo_destino(jogo, x ?? 0, z ?? 0, x === undefined ? 0 : 1)), onde: () => { const n = k => e.jogo_numero(jogo, k), marcas = []; for (let i = 4; i < marcas_.length; i += 3) marcas.push(marcas_.slice(i, i + 3)); return { x: n(3), z: n(4), yaw: n(32), marcas }; } });
+$('mapat').firstChild.onclick = () => comando.vai(); $('mapat').lastChild.onclick = () => mapa.abre(false);
 // ---- sala ----
 const letras = new TextEncoder(), recado = s => fila.push(() => { const b = letras.encode(s), p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_recado(jogo, p, b.length); e.blood_free(p, b.length); });
 let chegou; const cidade = new Promise(r => chegou = r), abreSala = () => ligaSala({ guarda, recebe: recado, entra: av => fila.push(() => e.jogo_sala(jogo, 1, av, crypto.getRandomValues(new Uint32Array(1))[0])), sai: () => fila.push(() => e.jogo_sala(jogo, 0, 0, 0)), linha: ms => fila.push(() => e.jogo_linha(jogo, ms)), lugar: () => ({ x: e.jogo_numero(jogo, 3), z: e.jogo_numero(jogo, 4), hora: e.jogo_numero(jogo, 29), chuva: e.jogo_numero(jogo, 30) }), joga: comando.joga, estado: comando.estado, pronta: cidade, toast: painel.toast }).then(s => sala = s, x => console.warn('sem sala', x));

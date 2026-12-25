@@ -346,8 +346,27 @@ pub fn empurra_de_fora(h: u64, i: u32, v: f32) {
     }
 }
 
+/// Só para os testes: encosta o carro `k`, vazio, na porta do carro `i`: `lado` 1 é a esquerda e -1 a direita.
+@export("jogo_encosta")
+pub fn encosta(h: u64, i: u32, k: u32, lado: f32) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        let v = j.carros[i.to_u64()]
+        let o = j.carros[k.to_u64()]
+        let p = ao_lado(v, (FROTA[v.tipo].hx + FROTA[o.tipo].hx + 0.1) * lado, 0.0)
+        o.x = p[0]
+        o.z = p[1]
+        o.y = v.y
+        o.yaw = v.yaw
+        o.vx = 0.0
+        o.vz = 0.0
+        o.dono = .Ninguem
+        o.mao = true
+        j.carros[k.to_u64()] = o
+    }
+}
+
 /// Um dado do carro `i`, para conferir de fora: 0 x, 1 z, 2 direção, 3 modelo, 4 quem dirige, 5 rapidez, 6 há quanto tempo está preso, 7 piso; nas motos, 8 quanto
-/// empina, 9 quanto deita e 10 se tombou.
+/// empina, 9 quanto deita, 10 quem simula, 15 e 16 o corpo e a camisa de quem dirige (-1: ninguém à vista) e 17 o sorteio que fez essa pessoa.
 @export("jogo_veiculo")
 pub fn veiculo(h: u64, i: u32, k: u32) -> f64 {
     std.hot.with_box_mut<Jogo, f64>(h) { j =>
@@ -367,6 +386,10 @@ pub fn veiculo(h: u64, i: u32, k: u32) -> f64 {
             11 => c.y.to_f64()
             13 => j.mots[i.to_u64()].passa.lider.to_f64()
             14 => c.num.to_f64()
+            // quem está no volante: corpo e cor da camisa, ou -1
+            15 => if j.mots[i.to_u64()].pil.tem { j.mots[i.to_u64()].pil.av.to_f64() } else { -1.0 }
+            16 => if j.mots[i.to_u64()].pil.tem { j.gente.jeitos[j.mots[i.to_u64()].pil.lin].camisa.to_f64() } else { -1.0 }
+            17 => Sorte.de(0, j.mots[i.to_u64()].gente.to_u64()).s.to_f64()
             _ => c.tomb.to_f64()
         }
     }
@@ -389,7 +412,7 @@ pub fn vaca_n(h: u64, i: u32, k: u32) -> f64 {
 }
 
 /// Um dado da pessoa `i`: 0 x, 1 z, 2 altura, 3 direção, 4 rapidez, 5 o que faz, 6 corpo, 7 piso, 8 quem simula (0 sou eu), 9 número do amigo na sala, 10 anda no celular,
-/// 11 número dela, 12 quem acompanha (roda de conversa: negativo), 13 de onde veio.
+/// 11 número dela, 12 quem acompanha (roda de conversa: negativo), 13 de onde veio, 15 a camisa, 16 o sorteio que a fez.
 @export("jogo_alguem")
 pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
     std.hot.with_box_mut<Jogo, f64>(h) { j =>
@@ -409,6 +432,8 @@ pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
             12 => if p.faz == .Papel { 0.0f32 - PAPEIS[p.papel].grupo.to_f32() } else { p.lider.to_f32() }
             13 => p.terra.to_f32()
             14 => j.povo.quadril(p.id)
+            15 => p.camisa.to_f32()
+            16 => p.semente.to_f32()
             _ => j.m.piso(p.x, p.z).to_f32()
         }).to_f64()
     }
@@ -478,6 +503,8 @@ priv fn mede(j: Jogo, k: u32) -> f64 {
         44 => j.soltos.conta(1).to_f64()
         45 => j.peca_leve(j.quadro % 997).x.to_f64()
         46 => j.peca_leve(j.quadro % 997).z.to_f64()
+        // chão em que quem joga pisa
+        47 => j.eu.y.to_f64()
         34 => if j.carona == .None { 0.0 } else { j.lugar.to_f64() }
         33 => (j.caminho.len() / 2).to_f64()
         19 => {
@@ -600,14 +627,14 @@ priv fn Jogo.apeia_eu(mut j: Jogo, i: u64, calma: bool) {
     j.descendo = false
     j.sobe = 1.0
     let (s, co) = std.f32.sin_cos(v.yaw)
-    j.cid.paredes.perto(v.x, v.z, 3.0, mut j.perto)
     let (x, z) = (v.x, v.z)
     for lado in [1.0f32, -1.0] {
         let l = lado * (if calma && lado > 0.0 { 0.62f32 } else { fi.hx + 0.6 })
         let tras: f32 = if calma && lado > 0.0 { 0.12 } else { 0.0 }
-        x = v.x + co * l - s * tras
-        z = v.z - s * l - co * tras
-        if !j.cid.paredes.ocupa(j.perto, x, z, 0.3, v.y + 0.4, v.y + 1.7) { break }
+        let (a, b, livre) = j.ao_pe(i, l, 0.0f32 - tras)
+        x = a
+        z = b
+        if livre { break }
     }
     j.eu = Pessoa { x, y: v.y, z, yaw: v.yaw, vx: v.vx * 0.6, vz: v.vz * 0.6 }
     j.dirige = .None
@@ -623,7 +650,7 @@ priv fn Jogo.apeia_eu(mut j: Jogo, i: u64, calma: bool) {
 
 /// Um passo de quem está indo até um veículo: caminho no chão, quanto já andou e, no carro, até a porta.
 @derive(Copy)
-pub struct Embarque { pub tem: bool = false, pub i: u64 = 0, p: [[f32; 2]; 4] = [[0.0f32; 2]; 4], d: [f32; 4] = [0.0f32; 4], n: u64 = 0, andou: f32 = 0.0, pub s: f32 = 0.0 }
+pub struct Embarque { pub tem: bool = false, pub i: u64 = 0, p: [[f32; 2]; 4] = [[0.0f32; 2]; 4], d: [f32; 4] = [0.0f32; 4], n: u64 = 0, andou: f32 = 0.0, pub s: f32 = 0.0, lado: f32 = 1.0, pub tomei: bool = false, saiu: [u32; 2] = [0u32; 2] }
 
 /// Ponto do chão a `l` metros para a esquerda e `f` para a frente do veículo.
 priv fn ao_lado(v: Carrinho, l: f32, f: f32) -> [f32; 2] {
@@ -634,7 +661,20 @@ priv fn ao_lado(v: Carrinho, l: f32, f: f32) -> [f32; 2] {
 /// Tira quem estiver dirigindo e começa a ir até a porta ou até o lado esquerdo da moto; quem vem pela direita dá a volta por trás.
 priv fn Jogo.vai_ate(mut j: Jogo, c: u64) {
     let v = j.carros[c]
-    if v.dono == .Transito || v.dono == .Morador || (v.dono == .Policia && j.mots[c].dentro > 0) { j.expulsa(c) }
+    let cheio = v.dono == .Transito || v.dono == .Morador || (v.dono == .Policia && (j.mots[c].dentro > 0 || v.longe > 0))
+    let lado: f32 = if FROTA[v.tipo].moto { 1.0 } else { j.porta_livre(c) }
+    if lado == 0.0 {
+        if cheio {
+            j.avisa("As portas estão presas.")
+            return
+        }
+        lado = 1.0
+    }
+    let saiu = [0u32; 2]
+    if cheio { saiu = j.expulsa(c, lado) } else { j.carros[c].dono = .Ninguem }
+    // na sala o veículo já passa a ser meu: quem simulava tira o motorista do lado dele, e ninguém rouba duas vezes a mesma pessoa
+    let tomei = cheio && j.sala.on
+    if tomei { j.assume(c, j.mots[c].vaga) }
     if v.pm && j.mots[c].vaga == 0 && c != j.meu { j.crime(40.0, 0, false) } else if v.dono == .Transito || v.dono == .Morador { j.crime(16.0, 0, false) }
     j.carros[c].sirene = false
     j.carros[c].pe = 0.0
@@ -642,7 +682,7 @@ priv fn Jogo.vai_ate(mut j: Jogo, c: u64) {
     j.pol.arma = false
     let fi = FROTA[v.tipo]
     let (s, co) = std.f32.sin_cos(v.yaw)
-    let e = Embarque { tem: true, i: c, n: 1 }
+    let e = Embarque { tem: true, i: c, n: 1, lado, tomei, saiu }
     e.p[0] = [j.eu.x, j.eu.z]
     if fi.moto {
         let l = (j.eu.x - v.x) * co - (j.eu.z - v.z) * s
@@ -657,7 +697,7 @@ priv fn Jogo.vai_ate(mut j: Jogo, c: u64) {
         }
         e.p[e.n] = ao_lado(v, 0.6, -0.12)
     } else {
-        e.p[1] = ao_lado(v, fi.hx + 0.6, 0.0)
+        e.p[1] = ao_lado(v, (fi.hx + 0.6) * lado, 0.0)
         j.eco(PORTA, v.x, v.y + 1.0, v.z, 0.0)
     }
     e.n += 1
@@ -665,11 +705,25 @@ priv fn Jogo.vai_ate(mut j: Jogo, c: u64) {
     j.embarque = e
 }
 
+/// Outro jogador tirou a mesma pessoa do mesmo carro e ficou com ele: a que saiu aqui some, porque a dele é que vale.
+pub fn Jogo.desiste_do_roubo(mut j: Jogo) {
+    let e = j.embarque
+    for k in 0..j.povo.l.len() { if j.povo.l[k].id == e.saiu[0] || j.povo.l[k].id == e.saiu[1] { j.povo.l[k].some = true } }
+    j.embarque.tem = false
+    j.avisa("Pegaram esse antes de ti.")
+}
+
 /// O caminho até o veículo, um quadro. No fim dele o jogador assume o volante.
 priv fn Jogo.embarcando(mut j: Jogo, dt: f32) {
     let e = j.embarque
     let v = j.carros[e.i]
     let moto = FROTA[v.tipo].moto
+    if e.tomei && v.longe > 0 {
+        // outro jogador sentou antes
+        j.embarque.tem = false
+        j.avisa("Pegaram esse antes de ti.")
+        return
+    }
     if v.dono != .Ninguem || v.morreu() || j.caido > 0.0 || j.pol.fim > 0.0 || v.rapidez() > 5.0 {
         j.embarque.tem = false
         return
@@ -704,7 +758,7 @@ priv fn Jogo.embarcando(mut j: Jogo, dt: f32) {
     let (a, b) = (e.p[i], e.p[i + 1])
     let k = limita((e.andou - e.d[i]) / std.f32.max(0.01, e.d[i + 1] - e.d[i]), 0.0, 1.0)
     let (x, z) = (mistura(a[0], b[0], k), mistura(a[1], b[1], k))
-    let rumo = if fim - e.andou < 0.5 { if moto { v.yaw } else { v.yaw - 1.57 } } else { std.f32.atan2(b[0] - a[0], b[1] - a[1]) }
+    let rumo = if fim - e.andou < 0.5 { if moto { v.yaw } else { v.yaw - 1.57 * e.lado } } else { std.f32.atan2(b[0] - a[0], b[1] - a[1]) }
     j.eu.vx = std.f32.sin(rumo) * std.f32.min(vel, 3.0)
     j.eu.vz = std.f32.cos(rumo) * std.f32.min(vel, 3.0)
     j.eu.x = x

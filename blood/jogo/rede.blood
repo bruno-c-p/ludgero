@@ -319,6 +319,11 @@ priv fn Jogo.chega_carro(mut j: Jogo, m: Json, o: u64, dono: u32, ms: f64, forca
         if !forca { return }
         j.larga_volante("Pegaram esse antes de ti.")
     }
+    if i != NAO && m.num(m.item(o, 3)) == 0.0 && j.embarque.tem && j.embarque.i == i && j.embarque.tomei {
+        // dois tiraram o motorista no mesmo instante, antes de um saber do outro: vale quem entrou primeiro na sala, dos dois lados
+        if dono > j.sala.eu { return }
+        j.desiste_do_roubo()
+    }
     if i == NAO {
         let cor = m.item(o, 2)
         let c = Carrinho { x: a[0], y: a[1], z: a[2], yaw: a[3], tipo, cor: if m.tipo(cor) == .Numero { m.num(cor).to_u32() } else { 0 }, sorte: (nid & 0xFFFF).to_u32() + 7, pm: m.eh(m.item(o, 1), "pm") }

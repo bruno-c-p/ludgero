@@ -104,13 +104,13 @@ pub fn Ceu.as(hora: f32, chuva: f32) -> Ceu {
     let nevoa = horizonte.mais(Cor { r: 0.92f32 * cinza, g: 0.99f32 * cinza, b: 1.07f32 * cinza }, nublado).vezes(0.92)
     let amb = mistura(mistura(mistura(0.68, 0.62, suave(10.0, 26.0, e)), 1.25, 1.0f32 - suave(1.0, 9.0, e)), 1.05, noite) * (1.0f32 + 0.3 * chuva * (1.0f32 - noite))
     let k = std.f32.max(brilho * std.f32.max(s[1], 0.0), 0.02) * 1.1
-    let chao = Cor { r: 0.060f32 * k + alto.r * 0.09, g: 0.056f32 * k + alto.g * 0.09, b: 0.044f32 * k + alto.b * 0.09 }
+    let chao = Cor { r: 0.056f32 * k + alto.r * 0.09, g: 0.056f32 * k + alto.g * 0.09, b: 0.052f32 * k + alto.b * 0.09 }
     // o que o chão e as paredes ao sol devolvem para a sombra
     let palida = cor.mais(Cor { r: 1.0, g: 1.0, b: 1.0 }, 0.45)
     let kd = forca * std.f32.max(luz[1], 0.0)
     let kh = forca * hip(luz[0], luz[2])
     // à noite a cidade acesa devolve um pouco de luz para o que está em pé; o chão não recebe
-    let dia = palida.pinta(cor_de(0xa9ab8c)).vezes(kd * 0.30)
+    let dia = palida.pinta(cor_de(0xa8a79f)).vezes(kd * 0.30)
     let cidade = cor_de(0xffdcb4).vezes(noite * 0.25)
     Ceu {
         rebate: Cor { r: dia.r + cidade.r, g: dia.g + cidade.g, b: dia.b + cidade.b }, rebate_parede: palida.pinta(cor_de(0xe6d6bd)).vezes(if e > -4.0 { kh * 0.105 + kd * 0.045 } else { 0.0 }),

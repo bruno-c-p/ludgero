@@ -5,7 +5,7 @@ namespace jogo
 @derive(Copy)
 pub struct Prog { pub p: u32, pub uc: i32, pub uj: i32, pub ul: i32, pub um: i32, pub ut: i32, pub ue: i32, pub uv: i32 = 0, pub ud: i32 = 0, pub ux: i32 = 0 }
 
-const FOTOS: [str; 17] = ["uCor", "uNor", "uOrm", "uSombra", "uEnv", "uLamp", "uRuido", "uMatA", "uMatB", "uAlt", "uMata", "uFoto", "tA", "tB", "uPos", "uEc", "uIrr"]
+const FOTOS: [str; 18] = ["uCor", "uNor", "uOrm", "uSombra", "uEnv", "uLamp", "uRuido", "uMatA", "uMatB", "uAlt", "uMata", "uFoto", "tA", "tB", "uPos", "uEc", "uIrr", "uPoste"]
 
 pub fn Prog.novo(vs: [str], fs: [str]) -> Prog needs { placa.Gl } {
     Prog.de(placa.Gl.programa(cabeca("", vs), cabeca("", fs)))
@@ -22,7 +22,7 @@ pub fn cabeca(marca: str, l: [str]) -> str {
 /// Um programa já compilado, com os seus nomes procurados.
 pub fn Prog.de(p: u32) -> Prog needs { placa.Gl } {
     placa.Gl.usa(p)
-    for i in 0..17u64 { placa.Gl.u1i(placa.Gl.uniforme(p, FOTOS[i]), i.to_i32()) }
+    for i in 0..18u64 { placa.Gl.u1i(placa.Gl.uniforme(p, FOTOS[i]), i.to_i32()) }
     Prog { p, uc: placa.Gl.uniforme(p, "uC"), uj: placa.Gl.uniforme(p, "uJ"), ul: placa.Gl.uniforme(p, "uL"), um: placa.Gl.uniforme(p, "uM"), ut: placa.Gl.uniforme(p, "uT"), ue: placa.Gl.uniforme(p, "uE"), uv: placa.Gl.uniforme(p, "uV"), ud: placa.Gl.uniforme(p, "uD"), ux: placa.Gl.uniforme(p, "uX") }
 }
 
@@ -34,7 +34,7 @@ pub struct Pintor {
     pub sombra: Prog, pub sombra_modelo: Prog, pub gente: Prog, pub sombra_gente: Prog, pub copia: Prog
     pub risco: Prog, pub grao: Prog, pub chuva: Prog, pub nave: Prog, pub pingo: Prog, pub carta: Prog
     pub nada: u32, pub grade: u32, pub quadro: u32, pub copias: u32
-    pub t_alt: u32, pub t_mata: u32, pub t_foto: u32, pub t_ruido: u32, pub t_lamp: u32, pub t_ceu: [u32; 6]
+    pub t_alt: u32, pub t_mata: u32, pub t_foto: u32, pub t_ruido: u32, pub t_lamp: u32, pub t_poste: u32, pub t_ceu: [u32; 6]
     pub ceus: [u32; 3], pub env: u32, pub a_env: u32, pub env_rua: u32, pub a_env_rua: u32, pub irr: [u32; 2], pub a_irr: [u32; 2], pub t_rua: u32, pub mat_a: u32, pub mat_b: u32, pub tiras: [u32; 31]
     pub t_mato: [u32; 2], pub mato_feito: [bool; 3] = [false, false, false], pub mato_pedidos: u32 = 0, pub t_chapas: u32 = 0, pub t_retrato: [u32; 2], pub t_pele: u32, pub t_poro: u32, pub fotos_gente: [u32; 30], pub corpos: [u32; 2], pub t_ossos: u32, pub t_praca: u32, pub placas: [u32; 2], pub reta: u32, pub fosca: u32
     pub t_sombra: u32, pub a_sombra: [u32; 3]
@@ -160,7 +160,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         pingo: Prog.novo([VS_PINGO], [FS_PINGO]),
         carta: Prog.novo([VS_CARTA], [FS_CARTA]),
         nada: placa.Gl.vao(), grade: 0, quadro: 0, copias: placa.Gl.buffer(),
-        t_alt: 0, t_mata: 0, t_foto: 0, t_ruido: 0, t_lamp: 0, t_ceu: [0u32; 6], ceus: [0u32; 3], env: 0, a_env: 0, env_rua: 0, a_env_rua: 0, irr: [0u32; 2], a_irr: [0u32; 2], t_rua: 0, mat_a: 0, mat_b: 0, tiras: [0u32; 31],
+        t_alt: 0, t_mata: 0, t_foto: 0, t_ruido: 0, t_lamp: 0, t_poste: 0, t_ceu: [0u32; 6], ceus: [0u32; 3], env: 0, a_env: 0, env_rua: 0, a_env_rua: 0, irr: [0u32; 2], a_irr: [0u32; 2], t_rua: 0, mat_a: 0, mat_b: 0, tiras: [0u32; 31],
         t_mato: [0u32; 2], t_retrato: [0u32; 2], t_pele: 0, t_poro: 0, fotos_gente: [0u32; 30], corpos: [0u32; 2], t_ossos: 0, t_praca: 0, placas: [0u32; 2], reta: 0, fosca: 0, t_sombra: 0, a_sombra: [0u32; 3],
         w: 0, h: 0, a_ms: 0, r_cor: 0, r_z: 0, a_cor: 0, t_cor: 0, rapido: placa.Pagina.celular() == 1, a_brilho: [0u32; 4], t_brilho: [0u32; 4], n: 0,
     }

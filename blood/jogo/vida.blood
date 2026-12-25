@@ -161,6 +161,8 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
             if r.cidade { j.vida.urbanas.push(i) }
         }
     }
+    // de dia o trânsito se junta na rua de quem joga; à noite ele se espalha pela cidade
+    j.ruas.juntas = noite < 0.5
     let urbano = j.m.cidade(x, z)
     let i: u64 = 0
     let na_rua: f32 = 0.0
@@ -169,7 +171,7 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
         let v = j.carros[i]
         let d = hip(v.x - x, v.z - z)
         let q = j.mots[i]
-        let fora = if i == j.meu || v.sala || v.longe > 0 || v.dono == .Jogador || v.dono == .Policia { false } else if v.dono == .Morador { d > 190.0 || (q.passa.some && !j.visto(v.x, v.z)) } else if v.dono == .Transito { d > 330.0 || (urbano && d > 235.0 && !j.visto(v.x, v.z)) || (d > 90.0 && q.preso > 9.0 && !j.visto(v.x, v.z)) || (d > 120.0 && v.morreu()) } else if q.vaga > 0 { d > 230.0 } else { d > 320.0 }
+        let fora = if i == j.meu || v.sala || v.longe > 0 || v.dono == .Jogador || v.dono == .Policia { false } else if v.dono == .Morador { d > 190.0 || (q.passa.some && !j.visto(v.x, v.z)) } else if v.dono == .Transito { d > 330.0 || (urbano && j.ruas.juntas && d > 235.0 && !j.visto(v.x, v.z)) || (d > 90.0 && q.preso > 9.0 && !j.visto(v.x, v.z)) || (d > 120.0 && v.morreu()) } else if q.vaga > 0 { d > 230.0 } else { d > 320.0 }
         if fora {
             j.some(i)
             continue
@@ -183,7 +185,7 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
         return
     }
     let qual = j.vida.q
-    if na_rua < TRANSITO[qual] * (if urbano { 1.0f32 } else { 0.55f32 }) * mistura(1.0, 0.55, noite) { solta_um(mut j, x, z, cheio, if urbano { 215.0 } else { 300.0 }) }
+    if na_rua < TRANSITO[qual] * (if urbano { 1.0f32 } else { 0.55f32 }) * mistura(1.0, 0.55, noite) { solta_um(mut j, x, z, cheio, if urbano && j.ruas.juntas { 215.0 } else { 300.0 }) }
     // quatro ruas por vez: com uma só, quem vinha dirigindo achava a rua do bairro vazia
     for k in 0..4u64 { if parados + k < PARADOS[qual] { estaciona_um(mut j, x, z, cheio) } }
     povoa_gente(mut j, cheio, noite)
@@ -286,10 +288,10 @@ pub fn Vida.e_aqui(v: Vida, r: Ruas, i: u64) -> bool { v.aqui != NAO && r.ruas[i
 /// Mais um carro no trânsito, longe e fora da vista.
 priv fn solta_um(mut j: Jogo, x: f32, z: f32, cheio: bool, max: f32) {
     if j.vida.ruas.len() == 0 { return }
-    for _ in 0..30u64 {
+    for _ in 0..(if j.ruas.juntas { 30u64 } else { 14u64 }) {
         let i = j.vida.ruas[j.vida.so.ate(j.vida.ruas.len())]
         // o trânsito que importa é o da rua em que se está
-        if j.vida.so.u() > (if j.vida.e_aqui(j.ruas, i) { 1.0f32 } else { j.ruas.ruas[i].movimento() * 0.3 }) { continue }
+        if j.ruas.juntas && j.vida.so.u() > (if j.vida.e_aqui(j.ruas, i) { 1.0f32 } else { j.ruas.ruas[i].movimento() * 0.3 }) { continue }
         let len = j.ruas.ruas[i].len
         let d = j.vida.so.u() * len
         let (px, pz, _, _) = j.ruas.ruas[i].em(d)

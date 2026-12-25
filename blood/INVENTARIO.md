@@ -110,7 +110,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Chão da esquina do semáforo | `pista.js` | Igual |
 | Calçada da Della Giustina | `piso.js` | Igual: no jogo o pé também afunda |
 | Árvores, capim, folhas, beira-rio, montanhas | `veg*.js`, `beira.js` | Igual |
-| Postes e faróis | `noite.js` | Diferente: com chuva, uma das manchas de luz no asfalto do semáforo ainda sai menor |
+| Postes e faróis | `noite.js` | Igual: o mapa dos postes cobre a cidade inteira |
 | Sombra do sol | `sombra.js` | Igual: as três faixas se misturam na beira |
 | Junção dos quadros, brilho, sombra nos cantos, raios, borrão | `post.js`, `efeitos.js` | Igual |
 | Reflexo da cena em vidro, pintura e rio | `efeitos.js` | Igual na vitrine, na pintura e no rio |

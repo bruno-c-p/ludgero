@@ -1,13 +1,14 @@
 // Onde nascem os tufos de grama da beira (canteiro central, calçada de grama, terra encostada na guia), com as contas de `celula`,
-// em game/js/veg_chao.js, para a versão em Blood:
+// em pipeline/gerador/js/veg_chao.js, para a versão em Blood:
 //   node pipeline/blood/beira.mjs        grava game/blood/beira.bin
 // Um byte a cada 25 cm: 0 é sem grama; até 199, menos um, é quanto o tufo fica acima do relevo, em centímetros;
 // de 200 em diante é rua de terra: a metade diz até que sorteio nasce tufo ali (de 0 a 26), e ímpar é a beira de fora, medida do relevo.
+import { acha } from '../gerador/acha.mjs';
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module'; import { gzipSync } from 'node:zlib';
 const RAIZ = path.resolve(new URL('../../game', import.meta.url).pathname);
 const MIME = { html: 'text/html', js: 'text/javascript', json: 'application/json', webp: 'image/webp', css: 'text/css', wasm: 'application/wasm' };
 const S = http.createServer((q, r) => {
-  let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(RAIZ, u); if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+  let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = acha(u); if (!f) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'content-type': MIME[f.split('.').pop()] || 'application/octet-stream' }); r.end(fs.readFileSync(f));
 }).listen(0, '127.0.0.1');
 await new Promise(r => S.on('listening', r));

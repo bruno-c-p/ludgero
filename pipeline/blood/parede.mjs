@@ -1,7 +1,7 @@
 // Traz para a versão em Blood o material das construções do jogo (reboco, telha, vidro, vitrine, móvel de loja), lido de buildings.js e vitrine.js.
 //   node pipeline/blood/parede.mjs      regrava blood/jogo/parede.blood
 import fs from 'node:fs';
-const le = f => fs.readFileSync(new URL('../../game/js/' + f, import.meta.url), 'utf8'), texto = (t, nome) => { const m = t.match(new RegExp('const ' + nome + ' = `([\\s\\S]*?)`;')); if (!m) throw Error('não achei ' + nome); return m[1]; };
+const le = f => fs.readFileSync(new URL('../gerador/js/' + f, import.meta.url), 'utf8'), texto = (t, nome) => { const m = t.match(new RegExp('const ' + nome + ' = `([\\s\\S]*?)`;')); if (!m) throw Error('não achei ' + nome); return m[1]; };
 const B = le('buildings.js'), REFLEXO = texto(le('vitrine.js'), 'REFLEXO'), so = (t, a, b = '') => { if (!t.includes(a)) throw Error('mudou no jogo: ' + a); return t.replace(a, () => b); };
 // lá `vP` são os quatro números da peça; aqui `vP` é o lugar no mundo
 const limpa = s => s.replace(/\/\*.*?\*\//g, '').replace(/\bvP\b/g, 'vQ').replace(/\bvColor\b/g, 'vC').split('\n').map(l => l.replace(/(^|\s)\/\/.*$/, '').trim()).filter(Boolean).join('\n');

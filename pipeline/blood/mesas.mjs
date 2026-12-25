@@ -1,10 +1,11 @@
 // Mesas dobráveis do deque do quiosque e as flores do letreiro (as peças escaneadas de game/mat/objetos.* que não estão em
 // game/arv/objetos.bin), já no lugar, num modelo só para a versão em Blood:
 //   node pipeline/blood/mesas.mjs        grava game/blood/mesas.bin
+import { acha } from '../gerador/acha.mjs';
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module'; import { aperta } from '../aperta.mjs';
 const RAIZ = path.resolve(new URL('../../game', import.meta.url).pathname), SAI = path.join(RAIZ, 'blood', 'mesas.bin'), GANCHO = 'let nv = 0, ni = 0; for (const [k] of L)';
 const MIME = { html: 'text/html', js: 'text/javascript', json: 'application/json', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', css: 'text/css' };
-const S = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(RAIZ, u); if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+const S = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = acha(u); if (!f) { r.writeHead(404); return r.end(); }
   let b = fs.readFileSync(f); if (u === '/js/praca_obj.js') { const t = b.toString(); if (!t.includes(GANCHO)) throw Error('praca_obj.js mudou'); b = t.replace(GANCHO, () => 'window.ESCAN = L.map(([k, m, c]) => [k, [...m.elements], c]); ' + GANCHO); } r.writeHead(200, { 'content-type': MIME[f.split('.').pop()] || 'application/octet-stream' }); r.end(b); }).listen(0, '127.0.0.1');
 await new Promise(r => S.on('listening', r)); const pw = createRequire('/usr/lib/node_modules/')('playwright'), nav = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), pg = await nav.newPage({ viewport: { width: 320, height: 180 } });
 pg.on('pageerror', e => console.log('ERRO', String(e.stack || e).slice(0, 600))); await pg.goto(`http://127.0.0.1:${S.address().port}/?test`); await pg.waitForFunction('window.READY && window.ESCAN', null, { timeout: 200000 });

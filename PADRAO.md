@@ -1,9 +1,11 @@
 # Padrão do jogo (leia antes de mexer)
 
+> O jogo agora é a versão em Blood (`blood/README.md`). As partes daqui que falam de three.js, `core.js`, materiais e programas valem para `pipeline/gerador/`, o jogo antigo guardado como ferramenta que grava o mapa. As de acabamento, limites, veículos, cor e cidade valem para os dois. Os testes `tests/foto.sh` e `tests/webgpu.mjs` saíram: estão na tag `ultima-com-three`.
+
 Mundo aberto de São Ludgero/SC no navegador, em português. Sandbox livre: **sem missões, sem dinheiro, sem placar**. A meta de acabamento é foto de rua: tudo que o jogador vê a 2 metros precisa ter relevo, espessura e desgaste. Caixa lisa, textura esticada, objeto flutuando ou repetição óbvia não passam.
 
 ## Técnica
-- Three.js 0.187 em `game/vendor`, módulos ES sem build e sem dependência nova. Só entra asset com licença livre anotada em `game/mat/LICENCAS.csv` (CC0, MIT, CC BY, Apache-2.0). Imagem do Google é só para olhar, nunca para usar.
+- Three.js 0.187 em `pipeline/gerador/vendor`, módulos ES sem build e sem dependência nova. Só entra asset com licença livre anotada em `game/mat/LICENCAS.csv` (CC0, MIT, CC BY, Apache-2.0). Imagem do Google é só para olhar, nunca para usar.
 - Metros. Origem na Igreja Matriz, x = leste, z = sul, y = cima. `H(x,z)` altura do chão, `surf(x,z)` tipo do chão (1 asfalto, 2 lajota, 3 terra, 4 calçada, 5 prédio, 6 água, 8 praça, 0 resto), `along(rua,d)` ponto e direção numa rua, `addSolid` colisão de carro e volume fechado. Quem anda a pé bate na malha desenhada: toda malha sólida nova passa por `maciça(malha)` de `corpo.js` (peça repetida: `maciça(geometria, matriz)`), e `tests/robo.sh` tem que dar 0 em `dentro`. A calçada fica 0,17 m acima de `H`, a rua 0,05 m.
 - Geometria estática: `Geo` de `core.js` (`G.col` cor linear via `hex()`, `G.par=[tipo,semente,largura,altura]`, `G.box/cyl/sph/quad/tri/torus`, `G.m` matriz). Os prédios entram na malha do bloco de 256 m (`W.geo(x,z)`), então geometria nova ali não custa draw call. Os tipos de material ficam no shader `FC` de `buildings.js`: 1 parede com janelas, 2 vitrine, 3 metal, 4 liso, 5/6 tijolo, 10 telha, 11 telha metálica, 12 laje, 13 madeira, 14 vidro, 20 placa, 22 metal polido, 23 lâmpada, 24 plástico.
 - Objeto repetido: `InstancedMesh`, com versão simples ou sumiço por distância.
@@ -23,7 +25,7 @@ Mundo aberto de São Ludgero/SC no navegador, em português. Sandbox livre: **se
 - Para comparar: `?medir&par=com descarte,sem previa,folha depois` alterna cada versão com o jogo normal na mesma rodada e dá a mediana da diferença (`dif`, em ms; se `meio` não cruza o zero, é de verdade). `&cena=bairro noite&em=x,z,ângulo` escolhe o lugar, e `?tapa=1` liga o descarte, que vem desligado porque o processador que ele gasta quase empata com o que poupa. `?previa=0` desliga a folha em duas passadas; em tela de toque ela começa desligada até ser medida no celular, e `?previa=1` liga.
 
 ## Materiais escaneados
-`game/js/mat.js` carrega 31 camadas (lista e tamanho real em `pipeline/materiais.py`) em duas pilhas, `uPm` (cor + rugosidade) e `uPn` (normal x, y, oclusão, altura), disponíveis em TODO material feito com `std()`/`hook()`:
+`pipeline/gerador/js/mat.js` carrega 31 camadas (lista e tamanho real em `pipeline/materiais.py`) em duas pilhas, `uPm` (cor + rugosidade) e `uPn` (normal x, y, oclusão, altura), disponíveis em TODO material feito com `std()`/`hook()`:
 - `esc(camada, metros)` enche `mA` e `mB`; `escR` faz o mesmo sem repetição visível (gira e desloca o material a cada mancha; `escD` só desloca, para telha e tábua; `escL` sorteia cada lajota sextavada); `rel(camada)` devolve a cor dividida pela média, para multiplicar pela cor do lugar.
 - normal: `normal=nmap(normal, uv, (mB.xy*2.-1.)*força)` no `fn`, com a mesma uv passada a `esc` (use `-v` quando v sobe).
 - oclusão: multiplique a cor por `mix(1., mB.b, .8)`.
@@ -49,7 +51,7 @@ Prédios usam dois programas de vídeo a partir do mesmo `FC` de `buildings.js`.
 
 ## Materiais de veículo
 
-Todo veículo usa o mesmo material (`mat(u, tipo)` em `game/js/frota/index.js`) e o mesmo reflexo (`game/js/frota/rua.js`): uma rua de mentira com céu da hora, casas, asfalto e postes, refeita junto com o céu. Por quadro não custa nada. Veículo que monta material próprio passa por `comRua(material)` e põe `fl: BRILHO` no gancho.
+Todo veículo usa o mesmo material (`mat(u, tipo)` em `pipeline/gerador/js/frota/index.js`) e o mesmo reflexo (`pipeline/gerador/js/frota/rua.js`): uma rua de mentira com céu da hora, casas, asfalto e postes, refeita junto com o céu. Por quadro não custa nada. Veículo que monta material próprio passa por `comRua(material)` e põe `fl: BRILHO` no gancho.
 
 No gerador (`pipeline/frota/assa.js`, tabela `T`) escolha pelo nome, sem inventar cor de metal:
 
@@ -66,4 +68,4 @@ Para conferir, fotografe dentro do jogo, numa rua: num fundo vazio o cromado nã
 
 ## Carro visto de dentro
 
-O jogo tem câmera de dentro, então o interior é visto a uns 30 cm. O padrão está no começo de `pipeline/frota/dentro.js` e os exemplos são `fusca_dentro.js` e `gol_dentro.js`: `carro(0)` devolve também `interior`, `volante`, `limpadores` e `vivo`, e `npm run assa` grava tudo no `.bin`. O jogo desenha a face dos relógios, os ponteiros, os espelhos e as gotas (`game/js/cabine.js`). Carro sem `vivo` abre a câmera do mesmo jeito, sem ponteiro nem espelho. Confere com `tests/foto.sh tests/cenarios/dentro.js saida.jpg`.
+O jogo tem câmera de dentro, então o interior é visto a uns 30 cm. O padrão está no começo de `pipeline/frota/dentro.js` e os exemplos são `fusca_dentro.js` e `gol_dentro.js`: `carro(0)` devolve também `interior`, `volante`, `limpadores` e `vivo`, e `npm run assa` grava tudo no `.bin`. O jogo desenha a face dos relógios, os ponteiros, os espelhos e as gotas (`pipeline/gerador/js/cabine.js`). Carro sem `vivo` abre a câmera do mesmo jeito, sem ponteiro nem espelho. Confere com `tests/foto.sh tests/cenarios/dentro.js saida.jpg`.

@@ -260,9 +260,13 @@ def pomar(p, l): # tela com palanques, laranjeira carregada, palmeiras, dracena 
     dracena(p, 6.9, -1.7, 1.1, 1); dracena(p, 7.4, -2.2, .8, 2); dracena(p, 13.8, -2.6, 1.5, 3, 0x6f8a3e); poste(p, 7.6, -.7, 7.4)
 def laranjeira(p, x, z, r, sem): # árvore de verdade do jogo; a copa de gomos com laranjas em cubo aparecia por dentro da folhagem
     planta(p, 'ligustro', x + .25, z + .1, round(round(r * .72, 2) * 1.3, 2), 1); solido(p, x - .12, x + .12, z - .12, z + .12, -1, 2)
-def dracena(p, x, z, h, sem=1, c=0x8a3a3c): # caule com tufo de folhas compridas
-    g = np.random.default_rng(sem); p.mat('madeira', 0x7d705e); p.tubo([(x, -.2, z), (x, h * .6, z)], .035, 5)
-    for i in range(16): a = i * 2.4; r = float(g.uniform(.35, .6)); u = h * (.55 + .3 * i / 16); d = np.array([math.cos(a), 0, math.sin(a)]); s = np.array([-d[2], 0, d[0]]) * .04; b = np.array([x, u, z]); m = b + d * r * .6 + [0, .25, 0]; e = b + d * r + [0, .12, 0]; p.mat('liso', esc(c, .8 + .3 * (i % 3) / 2)); [p.quad(*(q if k else q[::-1])) for q in ([b - s, b + s, m + s, m - s], [m - s, m + s, e + s * .2, e - s * .2]) for k in (0, 1)]
+def dracena(p, x, z, h, sem=1, c=0x8a3a3c): # caule com tufo de folhas compridas: as do alto em pé, as de baixo arqueadas para o chão
+    g = np.random.default_rng(sem); p.mat('madeira', 0x7d705e); p.tubo([(x, -.2, z), (x + .02, h * .5, z), (x, h * .86, z)], .03, 5)
+    for i in range(26):
+        t = i / 25; a = i * 2.39996 + float(g.uniform(-.2, .2)); r = float(g.uniform(.42, .60)) * (1 - .25 * t); el = .15 + 1.15 * t + float(g.uniform(-.1, .1)); cai = 1.9 - 1.0 * t; d = np.array([math.cos(a), 0, math.sin(a)]); s = np.array([-d[2], 0, d[0]]); k = np.array([x, h * (.60 + .26 * t), z]); P = []
+        for w in (.014, .036, .040, .026, .002): P.append((k - s * w, k + s * w)); k = k + (d * math.cos(el) + np.array([0, math.sin(el), 0])) * r / 4; el -= cai / 4
+        p.mat('liso', esc(c, (.62 + .5 * t) * float(g.uniform(.88, 1.1))))
+        for (a0, a1), (b0, b1) in zip(P, P[1:]): p.quad(a0, a1, b1, b0); p.quad(b0, b1, a1, a0)
 # ---------- d7: casa verde-limão ----------
 def limao(p): # duas janelas de quatro folhas com venezianas brancas, empena de tábua cruzada branca, varanda ladrilhada branca na direita
     L, D = p.L, p.D; W = 6.5; c = 0xa3bd80; js = [J(1.25, .95, 1.1, 1.15, n=4, cq=0xdedcd6, fino=1), J(4.15, .95, 1.1, 1.15, n=4, cq=0xdedcd6, fino=1)]; y = .3

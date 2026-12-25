@@ -13,7 +13,7 @@ export function route(ax, az, bx, bz) {
 }
 // caminhante de rua: mantém um alvo à frente do carro
 // quanto movimento a rua tem: avenida e rua de ligação puxam carro e gente, rua de bairro fica calma
-// de dia o trânsito se junta na rua de quem joga. À noite ele se espalha: os carros a mais na avenida custavam de 1 a 1,7 ms por quadro (Mac, 2592x1458 travado)
+// de dia o trânsito se junta na rua de quem joga. À noite ele se espalha pela cidade; juntar também à noite não deu mais carro por perto nem custo diferente (Mac, 2592x1458 travado)
 export const ruaCheia = () => U.uNight.value < .5;
 export const movimento = r => r.c === 'primary' || r.c === 'secondary' ? 1 : r.c === 'tertiary' ? .7 : .2;
 export class Path {

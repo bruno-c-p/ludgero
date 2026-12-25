@@ -21,8 +21,8 @@ pub struct Mundo {
     /// quantos prédios em cada quadrado de 64 m
     pub casas: Vec<u8>
     pub pontes: Vec<Vao>
-    /// Quadrados de 16 m com rua ou calçada: tipo de cada metro e quanto o chão sobe além de SOBE. `calcado` é o arquivo, até `calca` ler.
-    pub calcado: Vec<u8>, sobra: Vec<u8>, qual_sobra: Vec<u16>
+    /// Quadrados de 16 m com rua ou calçada: tipo de cada metro e quanto o chão sobe além de SOBE. `calcado` são as fatias do arquivo, compactadas, até `calca` ler.
+    pub calcado: Vec<Vec<u8>>, sobra: Vec<u8>, qual_sobra: Vec<u16>
     /// Pátios, entradas e degraus das quadras: em cada quadrado de 16 m que tem algum, quanto o piso sobe do relevo, de meio em meio metro e de 5 em 5 mm.
     laje: Vec<u8>, qual_laje: Vec<u16>
 }
@@ -237,22 +237,37 @@ pub fn Mundo.saliencia(m: Mundo, x: f32, z: f32) -> f32 {
 }
 
 /// Troca os quadrados calçados pelos do jogo, que já trazem a praça e as obras pintadas.
-pub fn Mundo.calca(mut m: Mundo, d: [u8]) {
-    let n = d.len() / 516
+pub fn Mundo.calca(mut m: Mundo, l: [Vec<u8>]) {
+    // o tamanho certo desde o começo: crescendo aos poucos, a lista acaba com quase o dobro do que usa
+    let (cabe, novos) = (256u64, 0u64)
     m.qual_sobra = Vec.filled(512 * 512, 0)
-    m.sobra = Vec.filled(256, 128)
-    for k in 0..n {
-        let onde = u32le(d, k * 4).to_u64()
-        let o = n * 4 + k * 512
-        let q = m.qual[onde].to_u64()
-        if q > 8 {
-            for i in 0..256u64 { m.ladrilhos[q * 256 + i] = d[o + i] }
-        } else {
-            m.qual[onde] = (m.ladrilhos.len() / 256).to_u16()
-            m.ladrilhos.push_bytes(d[o..o + 256])
+    for b in l {
+        let d = aberto(b)
+        let n = d.len() / 516
+        cabe += n * 256
+        for k in 0..n { if m.qual[u32le(d, k * 4).to_u64()] <= 8 { novos += 256 } }
+    }
+    m.sobra = Vec.with_capacity(cabe)
+    for _ in 0..256u64 { m.sobra.push(128) }
+    let antes = std.mem.take(mut m.ladrilhos)
+    m.ladrilhos = Vec.with_capacity(antes.len() + novos)
+    m.ladrilhos.push_bytes(antes)
+    for b in l {
+        let d = aberto(b)
+        let n = d.len() / 516
+        for k in 0..n {
+            let onde = u32le(d, k * 4).to_u64()
+            let o = n * 4 + k * 512
+            let q = m.qual[onde].to_u64()
+            if q > 8 {
+                for i in 0..256u64 { m.ladrilhos[q * 256 + i] = d[o + i] }
+            } else {
+                m.qual[onde] = (m.ladrilhos.len() / 256).to_u16()
+                m.ladrilhos.push_bytes(d[o..o + 256])
+            }
+            m.qual_sobra[onde] = (m.sobra.len() / 256).to_u16()
+            m.sobra.push_bytes(d[o + 256..o + 512])
         }
-        m.qual_sobra[onde] = (m.sobra.len() / 256).to_u16()
-        m.sobra.push_bytes(d[o + 256..o + 512])
     }
 }
 

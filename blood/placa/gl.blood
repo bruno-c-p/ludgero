@@ -37,6 +37,8 @@ pub extern service Gl {
     fn sobe_tex_u(alvo: u32, x: i32, y: i32, w: i32, h: i32, fmt: u32, d: [u16]) = "gl_sobe_tex_u";
     fn tex_param(alvo: u32, p: u32, v: i32) = "gl_tex_param";
     fn mips(alvo: u32) = "gl_mips";
+    /// Troca a pilha de fotos `t`, já com os tamanhos menores, por uma comprimida. Onde a placa não comprime, fica a que estava.
+    fn aperta_pilha(t: u32, w: i32, h: i32, d: i32, cor: i32, dois: i32) = "gl_aperta_pilha";
 
     fn alvo() -> u32 = "gl_alvo";
     fn liga_alvo(tipo: u32, f: u32) = "gl_liga_alvo";
@@ -67,6 +69,8 @@ pub extern service Gl {
     fn elementos_curtos(n: i32, off: i32, copias: i32) = "gl_elementos_curtos";
     /// Vários trechos do VAO aberto num desenho só: byte onde cada um começa e quantos índices tem.
     fn varios(l: [i32]) = "gl_varios";
+    /// O mesmo, com índices de 2 bytes.
+    fn varios_curtos(l: [i32]) = "gl_varios_curtos";
     fn ponto_do_alvo() -> u32 = "gl_ponto_do_alvo";
     fn pontos(modo: u32, n: i32) = "gl_pontos";
 }

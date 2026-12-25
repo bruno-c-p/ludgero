@@ -56,7 +56,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Câmera a pé perto, longe e nos olhos | `main.js` | Igual |
 | Câmera no carro perto, longe, capô e dentro | `main.js` | Igual; capô conferido no Gol e no Fusca |
 | Câmera de fora: segue com atraso curto, sobe por cima do que tapa a vista, treme na batida e abre com a velocidade | `main.js`, `corpo.js` | Mesma conta. O que tapa a vista são as caixas das paredes, e no jogo são as malhas |
-| Subir na moto e descer dela com calma | `montaria.js` | Igual: vai a pé até o lado esquerdo, passa a perna e desce do mesmo jeito. No carro anda até a porta, mas ainda não há o gesto de sentar |
+| Subir na moto e descer dela com calma | `montaria.js` | Igual: vai a pé até o lado esquerdo, passa a perna e desce do mesmo jeito. No carro vai até a porta e senta em 0,385 s, como no jogo; só que vira para a frente enquanto senta, e no jogo vira de uma vez |
 | Andar na caçamba e em cima do carro | `cacamba.js` | Igual: pula a borda, anda lá dentro, vai junto e cai rolando se sair com ela correndo. Com amigos, o lugar viaja no sistema do veículo, e quem cai cai igual nas duas telas |
 | Soco e pistola | `player.js` | Mesmas contas, com o coice; derrubar com a pistola foi conferido no Mac |
 | Boné, óculos e roupas | `chars.js` | Igual |
@@ -70,7 +70,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Física de carro e moto, grau, bicicleta motorizada | `fisica.js`, `equilibrio.js`, `grau.js`, `pedalada.js` | Igual |
 | Painel que funciona visto de dentro | `cabine.js` | Igual: números, letras, cores e luzes de aviso são os do jogo |
 | Forro, courino, tecido e tapete por dentro | `frota/index.js` | Igual de dia e à noite; na chuva o forro sai um pouco mais amarelado |
-| Retrovisores | `cabine.js` | Igual, fora as pessoas e os bichos, que ainda não aparecem neles |
+| Retrovisores | `cabine.js` | Igual, com pessoas e bichos, que aparecem com a pose do quadro anterior. Vaca e pombo no espelho não foram vistos em foto |
 | Água no vidro e limpador | `cabine.js` | Igual |
 | Terço balançando | `cabine.js` | Igual |
 | Fumaça do motor, fogo e explosão | `veh.js` | Igual: a escura quase não aparece de dia nas duas versões |

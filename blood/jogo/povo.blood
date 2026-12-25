@@ -662,7 +662,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         let dx = p.x - jx
         let dz = p.z - jz
         p.dist = hip(dx, dz)
-        p.visto = p.dist < 170.0 && ve_bola(j.planos, p.x, p.y + 0.9, p.z, 1.1)
+        p.visto = p.dist < 170.0 && (ve_bola(j.planos, p.x, p.y + 0.9, p.z, 1.1) || j.no_espelho(p.x, p.y + 0.9, p.z, 1.1))
         if p.longe > 0 {
             j.anima_vizinho(mut p, jx, jz, dt)
             j.povo.l[i] = p

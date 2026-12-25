@@ -297,6 +297,10 @@ pub fn cena_de_tras(mut j: Jogo, c: Ceu, pl: [f32; 24], x: f32, z: f32, aceso: b
     detalhe(mut j, pl, x, z, RESTO)
     soltas(mut j, false)
     carros(mut j, pl, x, z, aceso, false)
+    // gente e bicho: a pose e o lugar são os do quadro passado
+    povo(mut j, 3)
+    pombos(mut j, false)
+    vacas(mut j, 3)
     arvores(mut j, false, 0)
     mato(mut j, false, 0)
     pisos(mut j, pl, x, z, 0, COURO_RIO)
@@ -395,7 +399,13 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
         let c = j.corpo
         let q = j.quedas.de(0)
         j.vive_eu(q == NAO, dt)
-        if q == NAO { j.gente.posa(c, 0) } else { j.quedas.l[q].escreve(mut j.gente, c, 0) }
+        if q == NAO && j.embarque.tem && j.embarque.s > 0.0 {
+            let v = j.carros[j.embarque.i]
+            let b = FROTA[v.tipo].banco
+            let k = Piloto { tem: true }
+            let t = k.vai_sentando(v, j.embarque.s, j.gente.av[j.av].hq)
+            j.gente.posa_montado(j.av, 1.0, t, lugar(0.0f32 - b[0], v.bh, 0.0f32 - b[2], 0.0, 0.0, 0.0), 0)
+        } else if q == NAO { j.gente.posa(c, 0) } else { j.quedas.l[q].escreve(mut j.gente, c, 0) }
         j.gente.com_pronta = false
         for v in [j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 1.0, 0.0, 0.0] { j.copias_gente.push(v) }
     } else {
@@ -479,12 +489,17 @@ priv fn povo(mut j: Jogo, faixa: u64) needs { placa.Gl } {
     } else { placa.Gl.um4(p.ul, j.sombras[faixa]) }
     for i in 0..j.lotes_gente.len() {
         let l = j.lotes_gente[i]
+        if j.esp.desenhando {
+            let algum = false
+            for k in l.ini.to_u64()..(l.ini + l.n).to_u64() { if j.neste_espelho(j.copias_gente[k * 8], j.copias_gente[k * 8 + 1] + 0.9, j.copias_gente[k * 8 + 2], 1.4) { algum = true } }
+            if !algum { continue }
+        }
         copias_em(j.buf_gente, l.ini * 32)
         let nivel: u64 = if faixa == 3 { l.nivel } else { 2 }
         j.tri(j.gente.av[l.av].n[nivel], j.gente.av[l.av].ini[nivel], l.n)
     }
     if !j.some_eu && (faixa == 3 || j.em() == .None || j.montado()) {
-        placa.Gl.u4f(p.uj, if j.av == 6 { 1.0 } else { 0.0 }, if faixa == 3 && j.la_dentro() { 1.0 } else { 0.0 }, 0.0, 0.0)
+        placa.Gl.u4f(p.uj, if j.av == 6 { 1.0 } else { 0.0 }, if faixa == 3 && j.la_dentro() && !j.esp.desenhando { 1.0 } else { 0.0 }, 0.0, 0.0)
         copias_em(j.buf_gente, 0)
         let nivel: u64 = if faixa == 3 { 0 } else { 1 }
         j.tri(j.gente.av[j.av].n[nivel], j.gente.av[j.av].ini[nivel], 1)

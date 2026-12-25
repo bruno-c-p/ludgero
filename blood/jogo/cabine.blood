@@ -14,9 +14,11 @@ pub struct Palheta { p: [f32; 3], n: [f32; 3], e: [f32; 3], r: [f32; 2], ang: f3
 pub struct Espelhos { tipo: u64, t: Vec<u32>, z: Vec<u32>, a: Vec<u32>, lados: Vec<(i32, i32)>, novo: bool, vez: u64, conta: u64, pub desenhando: bool
     /// fase da varrida do limpador; balanço do terço e a rapidez dele
     pub limpa: f32, terco: [f32; 4]
+    /// o que cada um enquadra, para quem só aparece nele também ganhar pose; e qual está sendo desenhado
+    planos: Vec<[f32; 24]>, agora: u64
 }
 
-pub fn Espelhos.nenhum() -> Espelhos { Espelhos { tipo: NAO, t: [], z: [], a: [], lados: [], novo: true, vez: 0, conta: 0, desenhando: false, limpa: 0.0, terco: [0.0f32; 4] } }
+pub fn Espelhos.nenhum() -> Espelhos { Espelhos { tipo: NAO, t: [], z: [], a: [], lados: [], novo: true, vez: 0, conta: 0, desenhando: false, limpa: 0.0, terco: [0.0f32; 4], planos: [], agora: 0 } }
 
 
 pub fn Carro.le_vidros(mut c: Carro, j: Json, vivo: u64) {
@@ -100,6 +102,16 @@ pub fn Jogo.agua_no_vidro(j: Jogo, c: Carro) -> [f32; 24] {
     r
 }
 
+/// Aparece em algum retrovisor? Eles são refeitos quadro sim, quadro não, e por isso a folga.
+pub fn Jogo.no_espelho(j: Jogo, x: f32, y: f32, z: f32, r: f32) -> bool {
+    if j.esp.novo { return false }
+    for pl in j.esp.planos { if pl[0] != 0.0 && ve_bola(pl, x, y, z, r + 0.6) { return true } }
+    false
+}
+
+/// O mesmo, só no que está sendo desenhado agora.
+pub fn Jogo.neste_espelho(j: Jogo, x: f32, y: f32, z: f32, r: f32) -> bool { ve_bola(j.esp.planos[j.esp.agora], x, y, z, r) }
+
 /// Desenha as imagens dos retrovisores: uma por vez, quadro sim, quadro não, e só a que está à vista. Usa a sombra e as luzes do quadro anterior.
 pub fn Jogo.olha_para_tras(mut j: Jogo, c: Ceu, frente: [f32; 24], aceso: bool) needs { placa.Gl, placa.Pagina } {
     let i = j.volante_de()
@@ -134,6 +146,7 @@ priv fn Jogo.troca_espelhos(mut j: Jogo, tipo: u64) needs { placa.Gl } {
     j.esp.a.clear()
     j.esp.z.clear()
     j.esp.lados.clear()
+    j.esp.planos.clear()
     for k in 0..j.de_perto[tipo].espelhos.len() {
         let e = j.de_perto[tipo].espelhos[k]
         let w: f32 = [320.0f32, 480.0, 720.0][j.vida.q] * (if k > 0 { 0.5f32 } else { 1.0f32 })
@@ -148,6 +161,7 @@ priv fn Jogo.troca_espelhos(mut j: Jogo, tipo: u64) needs { placa.Gl } {
         j.esp.a.push(a)
         j.esp.z.push(z)
         j.esp.lados.push((w.to_i32(), h.to_i32()))
+        j.esp.planos.push([0.0f32; 24])
     }
     j.esp.tipo = tipo
     j.esp.novo = true
@@ -182,6 +196,8 @@ priv fn Jogo.um_espelho(mut j: Jogo, c: Ceu, e: Espelho, n: u64, m: [f32; 16], a
     // sem o reflexo da tela, que é da outra câmera
     for k in 0..4u64 { j.tabela[64 * 4 + k] = 0.0 }
     let pl = planos_de(vp)
+    j.esp.planos[n] = pl
+    j.esp.agora = n
     ao_contrario(mut vp, perto, longe)
     for k in 0..16u64 { j.tabela[24 + k] = vp[k] }
     j.bosque.escolhe(j.m, pl, x, z, false)

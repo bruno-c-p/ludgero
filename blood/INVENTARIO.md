@@ -14,17 +14,17 @@ Só vale o computador; o que é de celular ficou de fora.
 | Entrada do menu para o jogo, com a tela clareando | `main.js` | Igual |
 | Pausa (Esc, P) | `main.js` | Igual |
 | Opções: qualidade, sensibilidade, inverter câmera | `index.html`, `main.js` | Igual |
-| Volumes separados: geral, veículos, ambiente, gente | `audio.js` | Ver: escrito, falta comparar |
+| Volumes separados: geral, veículos, ambiente, gente | `audio.js` | Igual: usa o mesmo audio.js do jogo |
 | Aba de controles e aba de créditos | `index.html` | Igual |
-| Aba "Com amigos" | `sala.js` | Ver: escrito, falta comparar |
+| Aba "Com amigos" | `sala.js` | Igual no código; entrar, sair e a sala cheia foram testados |
 | Nome do jogo na janela | `index.html` | Igual |
 | F entra e sai | `main.js` | Igual |
 | E cumprimenta quem está perto | `main.js` | Igual: conferido no Mac |
-| L acende o farol | `main.js` | Ver: escrito, falta comparar |
-| Q, 1 e 2 trocam a arma | `main.js` | Ver: escrito, falta comparar |
-| Alt anda devagar | `main.js` | Ver: escrito, falta comparar |
-| Clicar e arrastar gira a câmera sem prender o mouse | `main.js` | Ver: escrito, falta comparar |
-| Controle de videogame | `main.js`, `menu.js` | Ver: escrito, falta comparar |
+| L acende o farol | `main.js` | Igual |
+| Q, 1 e 2 trocam a arma | `main.js` | Igual |
+| Alt anda devagar | `main.js` | Igual |
+| Clicar e arrastar gira a câmera sem prender o mouse | `main.js` | Igual |
+| Controle de videogame | `main.js`, `menu.js` | Igual no código; no Mac faltou confirmar o gatilho direito |
 | Palavras digitadas: nome do veículo, CHUVA, SOL, NOITE, SANTO, ENCRENCA | `main.js` | Igual |
 
 ## Tela do jogo
@@ -32,19 +32,19 @@ Só vale o computador; o que é de celular ficou de fora.
 | Item | No jogo | Na Blood |
 |---|---|---|
 | Velocímetro com arco de giro, marcha e estrago | `ui.js` | Igual |
-| Barra de vida, "Procurado", balas | `ui.js` | Ver: escrito, falta comparar |
+| Barra de vida, "Procurado", balas | `ui.js` | Igual |
 | Borda vermelha e azul no mapa pequeno com a polícia | `ui.js` | Igual |
 | Rua e bairro na parte de baixo | `ui.js` | Igual |
 | Mapa pequeno | `ui.js` | Igual |
 | Mapa grande com destino e caminho | `ui.js` | Igual |
 | Enter no mapa leva ao lugar marcado | `ui.js` | Igual |
 | Marcas dos veículos fixos e dos lugares no mapa | `mundo.js` | Igual |
-| "SE LASCOU" e "PRESO" | `main.js` | Ver: escrito, falta comparar |
+| "SE LASCOU" e "PRESO" | `main.js` | Igual |
 | Nome do veículo ao entrar e dica do grau | `main.js` | Igual |
-| Recado de recorde de grau | `grau.js` | Ver: escrito, falta comparar |
+| Recado de recorde de grau | `grau.js` | Igual |
 | "F: entrar" e "pegar carona com" | `ui.js` | Igual |
-| Mira | `ui.js` | Ver: escrito, falta comparar |
-| Tela do drone | `drone.js` | Ver: escrito, falta comparar |
+| Mira | `ui.js` | Igual |
+| Tela do drone | `drone.js` | Igual |
 
 ## Quem joga
 
@@ -90,7 +90,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Pombos | `pombos.js` | Igual |
 | Vacas nos pastos | `life.js`, `chars.js` | Igual, menos nas salas: cada um vê as suas |
 | Cone, lixeira, cesto e placa que voam na batida | `solto.js` | Igual |
-| Chuva que vem sozinha | `main.js` | Ver |
+| Chuva que vem sozinha | `main.js` | Igual: mesmo sorteio |
 | Salas com amigos | `rede.js` | Igual, menos vacas e recados da sala |
 
 ## Cenário e imagem
@@ -103,7 +103,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Móveis de rua e da praça | `mobiliario.js`, `praca_obj.js` | Igual: mesmo material, desgaste e ferrugem |
 | Prédios, casas, lojas por dentro, letreiros | `quadras.js`, `centro.js`, `vitrine.js` | Igual de dia e à noite nos pontos comparados |
 | Clarão das vitrines na calçada à noite | `noite.js` | Igual |
-| Muros e quintais | `quintais.js` | Ver: numa rua do bairro bate com o jogo; faltam outras |
+| Muros e quintais | `quintais.js` | Igual em três ruas de bairro comparadas por foto |
 | Igreja por dentro e por fora | `matriz.js` | Igual |
 | Canteiros da praça | `praca_chao.js` | Diferente: faixa preta no jardim do letreiro |
 | Canteiro central no semáforo | `marcos.js` | Igual |

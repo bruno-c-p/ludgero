@@ -1,6 +1,6 @@
 // Mapa grande (M): a cidade em traço, com nome de rua e de lugar, os amigos da sala e o caminho até o ponto marcado.
 // Quem calcula o caminho é blood/jogo/rota.blood; aqui só se desenha o que ele manda e se lê o mesmo world.json que o jogo já baixou.
-const $ = i => document.getElementById(i), PRINCIPAL = /primary|secondary|tertiary/, CORES = ['#ff5c8f', '#4fd18b', '#5cb8ff', '#ffc53d', '#c792ff', '#ff8a4c'];
+const $ = i => document.getElementById(i), PRINCIPAL = /primary|secondary|tertiary/, CORES = ['#ff5c8f', '#4fd18b', '#5cb8ff', '#ffc53d', '#c792ff', '#ff8a4c', '#5ee0d8', '#e6e36a', '#ff7ad9', '#9ad14f', '#8fa8ff', '#ffb0a0'];
 const LUGARES = [['Igreja Matriz São Ludgero', 13.6, -3.1], ['Pórtico', 2204, -928], ['Morro da Cruz', -1087, 3953.8]];
 const meio = p => { let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; z += p[i + 1]; } return [x / p.length * 2, z / p.length * 2]; };
 const traco = (p, fecha) => { const t = new Path2D(); for (let i = 0; i < p.length; i += 2) t[i ? 'lineTo' : 'moveTo'](p[i], p[i + 1]); if (fecha) t.closePath(); return t; };
@@ -30,12 +30,15 @@ function pinta({ piso, foto }, x0, z0, n, st) {
 }
 function risca(g, ruas, k, so) { g.lineCap = g.lineJoin = 'round'; for (const [i, cor, m, f] of [[0, '#7d766b', 5, 1.1], [1, '#96a0ac', 5, 1.1], [2, '#ece2be', 9, 2.4]]) { if (so && i < 2) continue; g.strokeStyle = cor; g.lineWidth = Math.max(m, f / k); g.stroke(ruas[i]); } }
 
-// onde() devolve { x, z, yaw, amigos: [[x, z, número]] }; marca(x, z) pede o caminho e marca() desiste; solta() larga as teclas que estavam apertadas
+// onde() devolve { x, z, yaw, marcas: [[x, z, qual]] }; nomes(i): apelido do amigo; marca(x, z) pede o caminho e marca() desiste; solta() larga as teclas que estavam apertadas
 // os veículos que ficam à mão pela cidade, na ordem de FIXOS em blood/jogo/lugares.blood, com as letras de game/js/mundo.js
 export const LETRA_FIXO = ['F', 'G', 'O', 'S', 'P', 'C', 'X', 'E', 'M', 'X', 'B', 'Z', 'H', 'b', 'b'];
-export function selo(g, x, z, l, s) { g.fillStyle = '#e8ece6'; g.strokeStyle = '#111'; g.lineWidth = 2; g.beginPath(); g.rect(x - s, z - s, s * 2, s * 2); g.fill(); g.stroke(); g.fillStyle = '#111'; g.font = `900 ${s * 1.45}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(l, x, z + s * .08); }
+const DRONE = 99, AMIGO = 100; export const cor = i => CORES[(i - 1) % CORES.length];
+// uma marca k de blood/jogo/jogo.blood: { l: letra, n: nome, c: cor, s: tamanho, q: quadrada, fica: na beirada quando está longe }
+export const marca_ = (k, nomes) => k === DRONE ? { l: 'D', n: 'Drone', c: '#fff', s: 8 } : k > AMIGO ? { l: [...nomes(k - AMIGO)][0].toUpperCase(), n: nomes(k - AMIGO), c: cor(k - AMIGO), s: 8, fica: 1 } : { l: LETRA_FIXO[k], n: '', c: '#e8ece6', s: 6, q: 1 };
+export function selo(g, x, z, { l, c, q }, s) { g.fillStyle = c; g.strokeStyle = '#111'; g.lineWidth = 2; g.beginPath(); if (q) g.rect(x - s, z - s, s * 2, s * 2); else g.arc(x, z, s, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#111'; g.font = `900 ${s * 1.45}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(l, x, z + s * .08); }
 
-export function ligaMapa({ onde, marca, solta }) {
+export function ligaMapa({ onde, marca, solta, nomes }) {
   const c = $('map'), g = c.getContext('2d'), dedos = new Map(); let M = null, C = null, geral = null; const placas = new Map(); let  aberto = false, cx = 0, cz = 0, k = .3, alvo = null, rota = [], andou = 0, abertura = 0;
   function desenha() {
     if (!aberto) return; const r = Math.min(2, devicePixelRatio), w = innerWidth, h = innerHeight; if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }
@@ -53,7 +56,7 @@ export function ligaMapa({ onde, marca, solta }) {
     g.setTransform(r, 0, 0, r, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle'; const usado = [], P = onde();
     const nome = (t, x, z, a, f, cor) => { if (x < -40 || z < 0 || x > w + 40 || z > h) return; g.font = f; const l = g.measureText(t).width / 2, mx = Math.abs(Math.cos(a)) * l + 8, mz = Math.abs(Math.sin(a)) * l + 9; if (usado.some(u => Math.abs(u[0] - x) < u[2] + mx && Math.abs(u[1] - z) < u[3] + mz)) return; usado.push([x, z, mx, mz]); g.save(); g.translate(x, z); g.rotate(a); g.lineWidth = 4; g.strokeStyle = '#10151ce0'; g.strokeText(t, 0, 0); g.fillStyle = cor; g.fillText(t, 0, 0); g.restore(); };
     for (const [x, z] of P.marcas) usado.push([X(x), Z(z), 12, 12]); if (k > .16) for (const [t, x, z] of M.lugares) nome(t, X(x), Z(z) - 15, 0, 'italic 600 13px Georgia', '#fff3cf'); for (const o of M.nomes) if (o.l * k > (o.k === 2 ? 45 : 85)) nome(o.nome, X(o.x), Z(o.z), o.a, '600 11px Arial', '#fff');
-    for (const [x, z, i] of P.marcas) selo(g, X(x), Z(z), LETRA_FIXO[i], 6); const bola = (x, z, cor, m) => { g.beginPath(); g.arc(X(x), Z(z), m, 0, 7); g.fillStyle = cor; g.fill(); g.lineWidth = 2; g.strokeStyle = '#0c0f14'; g.stroke(); }; if (alvo) bola(alvo[0], alvo[1], '#b24bff', 8); for (const [x, z, i] of P.amigos) bola(x, z, CORES[(i + 5) % 6], 7);
+    for (const [x, z, i] of P.marcas) { const m = marca_(i, nomes); selo(g, X(x), Z(z), m, m.s); if (k > .2 && m.n) { g.font = '700 12px Arial'; g.lineWidth = 3; g.strokeStyle = '#111'; g.strokeText(m.n, X(x), Z(z) + 20); g.fillStyle = '#ffe27a'; g.fillText(m.n, X(x), Z(z) + 20); } } const bola = (x, z, cor, m) => { g.beginPath(); g.arc(X(x), Z(z), m, 0, 7); g.fillStyle = cor; g.fill(); g.lineWidth = 2; g.strokeStyle = '#0c0f14'; g.stroke(); }; if (alvo) bola(alvo[0], alvo[1], '#b24bff', 8);
     g.save(); g.translate(X(P.x), Z(P.z)); g.rotate(Math.PI - P.yaw); g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#0c0f14'; g.stroke(); g.restore();
   }
   const gira = () => { if (!aberto) return; desenha(); setTimeout(() => requestAnimationFrame(gira), 120); };

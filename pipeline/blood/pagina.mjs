@@ -24,6 +24,7 @@ const DESENHOS = {
   desce: 'M6 6l6 6 6-6M6 13l6 6 6-6',
   guarda: 'M4 8h14l-3-3M20 16H6l3 3',
   volta: 'M12 4v10M7 10l5 5 5-5M5 20h14',
+  nada: 'M3 16c1.500-1.500 3-1.500 4.500 0s3 1.500 4.500 0 3-1.500 4.500 0 3 1.500 4.500 0M3 20c1.500-1.500 3-1.500 4.500 0s3 1.500 4.500 0 3-1.500 4.500 0 3 1.500 4.500 0M6 12l5-4 3 3 3.500-1M18 6a1.500 1.500 0 1 1-3 0a1.500 1.500 0 0 1 3 0',
 };
 const BOTOES = [ // [lugar, tecla, situações, desenho, nome]
   ['g', 'Fogo', 'pe', 'soco', 'Soco'], ['a1', 'Space', 'pe arma', 'pula', 'Pular'], ['a2', 'KeyQ', 'pe', 'arma', 'Arma'], ['a3', 'KeyZ', 'pe', 'drone', 'Drone'],
@@ -31,11 +32,12 @@ const BOTOES = [ // [lugar, tecla, situações, desenho, nome]
   ['g', 'Space', 'carro moto', 'freio', 'Freio'], ['a1', 'KeyH', 'carro', 'buzina', 'Buzina'], ['a2', 'KeyL', 'carro', 'farol', 'Farol'], ['a3', 'KeyC', 'carro moto carona', 'camera', 'Câmera'],
   ['a1', 'ShiftLeft', 'moto', 'grau', 'Grau'], ['a2', 'KeyH', 'moto', 'buzina', 'Buzina'],
   ['g', 'Space', 'voo', 'sobe', 'Sobe'], ['a1', 'KeyQ', 'voo', 'desce', 'Desce'], ['a2', 'KeyC', 'voo', 'camera', 'Câmera'], ['a3', 'KeyZ', 'voo', 'volta', 'Recolher'],
-  ['topo', 'KeyF', 'carro moto carona', 'sai', 'Sair'], ['pausa', 'KeyP', 'pe arma carro moto carona voo', 'pausa', 'Pausa'],
+  ['g', 'ShiftLeft', 'agua', 'nada', 'Rápido'], // na água só serve nadar: pular, soco e arma ficam de fora
+  ['topo', 'KeyF', 'carro moto carona', 'sai', 'Sair'], ['pausa', 'KeyP', 'pe arma agua carro moto carona voo', 'pausa', 'Pausa'],
 ];
 const botoes = `<svg class="molde" aria-hidden="true">${Object.entries(DESENHOS).map(([n, d]) => `<symbol id="d-${n}" viewBox="0 0 24 24"><path d="${d}"/></symbol>`).join('')}</svg><div class="b">`
   + BOTOES.map(([lugar, k, q, d, nome]) => `<button class="${lugar}" data-k="${k}" data-q="${q}" aria-label="${nome}"><svg aria-hidden="true"><use href="#d-${d}"/></svg><span>${nome}</span></button>`).join('')
-  + '<button id="entra" data-k="KeyF" data-q="pe arma"><i></i><b>Entrar</b><small></small></button></div>';
+  + '<button id="entra" data-k="KeyF" data-q="pe arma agua"><i></i><b>Entrar</b><small></small></button></div>';
 t = t.slice(0, a) + botoes + `<div id="st"><i></i></div><div id="mapat"><button type="button">Ir pra lá</button><button type="button">Fechar</button></div>
 <script type="importmap">{"imports":{"../js/pedalada.js":"./pedalada.js"}}</script><script type="module" src="~/js/mudanca.js"></script><script type="module" src="ponte.js"></script><script type="module" src="~/js/menu.js"></script>
 ` + t.slice(b);
@@ -47,5 +49,5 @@ troca('<div id="game"></div>', '<div id="game"><canvas id="tela"></canvas></div>
 troca('<div class="pe"><span class="so-tecla"><kbd>↑', '<div class="pe"><span class="so-barra">Tela cheia: Compartilhar, Adicionar à Tela de Início</span><span class="so-tecla"><kbd>↑');
 troca('<label class="row"><span class="titulo">Sensibilidade', '<label class="row"><span class="titulo">Escala de resolução <b id="escn"></b></span><input id="esc" type="range" min="30" max="100" step="1"></label><label class="row"><span class="titulo">Sensibilidade');
 // os botões de dedo daqui não são os do jogo antigo
-t = t.replace(/<dl class="teclas so-dedo">[\s\S]*?<\/dl>/, '<dl class="teclas so-dedo"><dt><b>Lado esquerdo</b></dt><dd>andar, e até a borda corre; no veículo, vira, acelera pra cima e freia pra baixo</dd><dt><b>Lado direito</b></dt><dd>arrasta pra olhar</dd><dt><b>Soco e Atirar</b></dt><dd>o botão grande; segura e arrasta o dedo pra mirar sem soltar</dd><dt><b>Mira</b></dt><dd>um toque liga, outro desliga</dd><dt><b>Entrar</b></dt><dd>aparece perto de carro, moto e bicicleta; fica vermelho e vira Roubar quando tem gente dentro</dd><dt><b>Freio</b></dt><dd>freio de mão</dd><dt><b>Grau</b></dt><dd>segura e acelera pra empinar a moto</dd><dt><b>Drone</b></dt><dd>solta o drone; no ar, Sobe e Desce mudam a altura e Recolher chama de volta</dd><dt><b>Mapinha</b></dt><dd>toca pra abrir o mapa e viajar rápido</dd></dl>');
+t = t.replace(/<dl class="teclas so-dedo">[\s\S]*?<\/dl>/, '<dl class="teclas so-dedo"><dt><b>Lado esquerdo</b></dt><dd>andar, e até a borda corre; no veículo, vira, acelera pra cima e freia pra baixo</dd><dt><b>Lado direito</b></dt><dd>arrasta pra olhar</dd><dt><b>Soco e Atirar</b></dt><dd>o botão grande; segura e arrasta o dedo pra mirar sem soltar</dd><dt><b>Mira</b></dt><dd>um toque liga, outro desliga</dd><dt><b>Entrar</b></dt><dd>aparece perto de carro, moto e bicicleta; fica vermelho e vira Roubar quando tem gente dentro</dd><dt><b>Na água</b></dt><dd>o direcional nada, e até a borda ou segurando Rápido vai mais depressa</dd><dt><b>Freio</b></dt><dd>freio de mão</dd><dt><b>Grau</b></dt><dd>segura e acelera pra empinar a moto</dd><dt><b>Drone</b></dt><dd>solta o drone; no ar, Sobe e Desce mudam a altura e Recolher chama de volta</dd><dt><b>Mapinha</b></dt><dd>toca pra abrir o mapa e viajar rápido</dd></dl>');
 fs.writeFileSync(new URL('blood/index.html', R), t);

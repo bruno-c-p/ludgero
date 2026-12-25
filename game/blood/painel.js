@@ -13,7 +13,7 @@ export function ligaPainel({ nomes, avisa }) {
   const toast = (t, d = 3.4) => { const e = $('toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(some); some = setTimeout(() => e.style.opacity = 0, d * 1000); };
   const big = (t, c = '', d = 4) => { $('bigt').textContent = t; $('bigs').textContent = ''; $('big').className = 'on ' + c; clearTimeout(grande); grande = setTimeout(() => $('big').className = '', d * 1000); };
   function recebe(d) {
-    const T = performance.now() / 1000, [vida, estrelas, foge, arma, balas, em, kmh, marcha, giro, dano, tipo, moto, dentro, relogio, mira, voa, lente, alto, longe, rapido, fraco, t, fim, preso] = d, dirige = em === 1;
+    const T = performance.now() / 1000, [vida, estrelas, foge, arma, balas, em, kmh, marcha, giro, dano, tipo, moto, dentro, relogio, mira, voa, lente, alto, longe, rapido, fraco, t, fim, preso, , , nada] = d, dirige = em === 1;
     estilo($('hp'), 'width', Math.round(corta(vida / 100) * 100) + '%'); muda($('hpb'), 'c', vida < 25 ? 'bars low' : vida < 100 ? 'bars' : 'bars off', v => $('hpb').className = v);
     estilo($('arma'), 'display', arma && !voa ? 'flex' : 'none'); if (arma) letra($('wpn'), String(balas));
     estilo($('tr'), 'opacity', String(estrelas ? (foge && Math.sin(T * 8) > 0 ? .25 : 1) : 0)); muda($('stars'), 'n', estrelas, n => [...$('stars').children].forEach((e, i) => e.classList.toggle('on', i < n)));
@@ -26,7 +26,7 @@ export function ligaPainel({ nomes, avisa }) {
     if (voa) { letra(alt, Math.round(alto) + ' m'); letra(lin, fraco ? 'Sinal fraco: não vai mais longe' : `${Math.round(longe)} m de ti · ${Math.round(rapido)} km/h`); }
     if (fim !== etapa) { if (fim && !etapa) big(preso ? 'PRESO' : 'SE LASCOU', 'bad', 4); if (fim === 2) $('fade').className = 'on'; else if (!fim) $('fade').className = ''; etapa = fim; }
     // os botões de dedo mudam com o que se está fazendo
-    muda(document.body, 'm45', voa ? 'voo' : !em ? arma ? 'arma' : 'pe' : em === 2 ? 'carona' : moto ? 'moto' : 'carro', v => document.body.dataset.m45 = v);
+    muda(document.body, 'm45', voa ? 'voo' : !em ? nada ? 'agua' : arma ? 'arma' : 'pe' : em === 2 ? 'carona' : moto ? 'moto' : 'carro', v => document.body.dataset.m45 = v);
   }
   const ditos = {
     2(t) { t = t.replace(/@(\d+)/, (_, i) => nomes(+i)); $('prompt').textContent = document.documentElement.classList.contains('toque') ? t.replace(/^[A-Z]: (\S)/, (_, l) => l.toUpperCase()) : t; $('prompt').style.display = t ? 'block' : 'none'; const b = $('entra'); if (b) { const rouba = /roubar/.test(t); b.classList.toggle('tem', /^F:/.test(t)); b.classList.toggle('rouba', rouba); b.children[1].textContent = rouba ? 'Roubar' : /carona/.test(t) ? 'Carona' : 'Entrar'; b.children[2].textContent = t.match(/\((.+)\)/)?.[1] || ''; } },

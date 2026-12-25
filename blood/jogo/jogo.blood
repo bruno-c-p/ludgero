@@ -86,7 +86,7 @@ pub struct Jogo {
     pub carona: Option<u64>, pub esp: Espelhos, pub embarque: Embarque, pub em_cima: EmCima, pub sobe: f32, pub descendo: bool, pub lugar: u64, pub garupa: Piloto, pub caronas: Vec<(u64, f32, [f32; 6])>
     vida: Vida, planos: [f32; 24], sinal: f32
     perto: Vec<u32>
-    cam: [f32; 3], fov: f32, dist: f32, oculto: Oculto
+    cam: [f32; 3], fov: f32, dist: f32, oculto: Oculto, relevo: Relevo
     hora: f32, tempo: f32, posou: f32, foco: f32, foco_em: [f32; 3], quadro: u64, farol: bool, tranco: f32, pub orbita: Orbita, caido: f32, deita: f32, olho: f32
     ceu_visto: f32, chuva_vista: f32, ceu_passo: u64
     tempo_: Tempo, efeitos: Efeitos, carta: Carta
@@ -114,7 +114,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
          fase: 0, abertos: 0, escala: 1.0, pronto: false, sem_longe: false, sem_perto: false, sem_guarda: false, aquece: 6,
         chegadas: [], vindo: Chegada {}, baixados: 0, obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), folhas: Folhas.nova(DA_CIDADE), montes: (0u32, 0u32), capim: Capim.novo(), beira: Beira.nova(), pombos: Pombos.novos(), vacas: Vacas.novas(), soltos: Soltos.novos(), turnos: Turnos.novo(), det: Detalhe.novo(), tons: Tons.novos(), noite: Noite.nova(), piso: Piso.novo(),
         e: Entrada { teclas: Vec.filled(TECLAS, false) }, quedas: Quedas.novas(), eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, fixos: [], dirige: .None, carona: .None, esp: Espelhos.nenhum(), embarque: Embarque {}, em_cima: EmCima {}, sobe: 1.0, descendo: false, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
-        cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, oculto: Oculto.novo(), hora: 19.05, tempo: 0.0, posou: 0.0, foco: 0.0, foco_em: [0.0f32; 3], quadro: 0, farol: false, tranco: 0.0, orbita: Orbita {}, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, ceu_passo: 0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], mapinha: [0.0f32; 4], destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
+        cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, oculto: Oculto.novo(), relevo: Relevo.vazio(), hora: 19.05, tempo: 0.0, posou: 0.0, foco: 0.0, foco_em: [0.0f32; 3], quadro: 0, farol: false, tranco: 0.0, orbita: Orbita {}, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, ceu_passo: 0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], mapinha: [0.0f32; 4], destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
         lamp_x: 1.0e9, lamp_z: 0.0, tabela: Vec.filled(260, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), guardadas: Vec.filled(3, Guardada {}), chao_n: [], chao_buf: placa.Gl.buffer(),
         chamadas: 0, tris: 0,
     }

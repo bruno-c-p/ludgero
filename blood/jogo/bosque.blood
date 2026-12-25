@@ -47,6 +47,8 @@ pub struct Moita {
     pub pronta: bool, pub enraizada: bool
     pub buf: u32, pub n: i32
     pub caixa: Caixa
+    /// os retratos de cada quadradinho: onde começam no buffer e a caixa deles
+    pub longe: [u64; 17], pub caixas: [Caixa; 16]
 }
 
 /// Samambaia, muda e capim alto no chão da mata, por quadradinho de 64 m.
@@ -336,7 +338,7 @@ pub fn Bosque.semeia(mut b: Bosque, m: Mundo, x: f32, z: f32) -> bool needs { pl
     for q in 0..b.moitas.len() { if b.moitas[q].i == bi && b.moitas[q].j == bj { k = q } }
     if k == NAO {
         k = b.moitas.len()
-        b.moitas.push(Moita { i: bi, j: bj, p: [], ini: [0u64; 17], pronta: false, enraizada: false, buf: 0, n: 0, caixa: Caixa.vazia() })
+        b.moitas.push(Moita { i: bi, j: bj, p: [], ini: [0u64; 17], pronta: false, enraizada: false, buf: 0, n: 0, caixa: Caixa.vazia(), longe: [0u64; 17], caixas: [Caixa.vazia(); 16] })
     }
     let postas = b.plantadas_em(bi, bj)
     let p: Vec<f32> = []
@@ -357,15 +359,29 @@ pub fn Bosque.semeia(mut b: Bosque, m: Mundo, x: f32, z: f32) -> bool needs { pl
     // os retratos ficam na placa: lugar, largura, altura, linha da foto e giro
     let longe: Vec<f32> = []
     let cx = Caixa { x0: bi.to_f32() * LADO_BOSQUE - 6.0, x1: (bi.to_f32() + 1.0) * LADO_BOSQUE + 6.0, y0: 1.0e9, y1: -1.0e9, z0: bj.to_f32() * LADO_BOSQUE - 6.0, z1: (bj.to_f32() + 1.0) * LADO_BOSQUE + 6.0 }
+    let conta: [u64; 17] = [0u64; 17]
+    let caixas: [Caixa; 16] = [Caixa.vazia(); 16]
+    let onde: u64 = 0
     for q in 0..p.len() / 6 {
+        while onde < 15 && q >= ini[onde + 1] {
+            onde += 1
+            conta[onde] = longe.len() / 6
+        }
         let t = p[q * 6 + 3].to_u64()
         let s = p[q * 6 + 4]
         cx.y0 = std.f32.min(cx.y0, p[q * 6 + 1] - 1.0)
         cx.y1 = std.f32.max(cx.y1, p[q * 6 + 1] + b.especies[t].h * s * 1.3)
         if !b.especies[t].arvore { continue }
+        // o retrato deita um pouco para a câmera e, de muito longe, cresce um quarto
+        let folga = std.f32.max(b.especies[t].w, b.especies[t].h) * s * 1.3
+        caixas[onde].junta(p[q * 6] - folga, p[q * 6 + 1] - 1.0, p[q * 6 + 2] - folga)
+        caixas[onde].junta(p[q * 6] + folga, p[q * 6 + 1] + folga, p[q * 6 + 2] + folga)
         let g = p[q * 6 + 5] / 6.28318
         for w in [p[q * 6], p[q * 6 + 1], p[q * 6 + 2], b.especies[t].w * s, b.especies[t].h * 1.02 * s, b.especies[t].linha + (g - std.f32.floor(g)) * 0.999] { longe.push(w) }
     }
+    for q in onde + 1..17 { conta[q] = longe.len() / 6 }
+    b.moitas[k].longe = conta
+    b.moitas[k].caixas = caixas
     b.moitas[k].caixa = cx
     b.moitas[k].p = p
     b.moitas[k].ini = ini
@@ -503,8 +519,11 @@ priv fn escolhe_uma(es: [Especie], tapa: Oculto, mut baldes: Vec<Vec<f32>>, l: [
     }
 }
 
-/// Os retratos: todos os quadrados à vista.
-pub fn Bosque.longe(b: Bosque, p: Pintor, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
+/// Até quantos retratos que não aparecem valem um desenho a mais.
+const EMENDA_RETRATO: u64 = 120
+
+/// Os retratos: só os quadradinhos à vista, longe o bastante para não serem árvore de malha e que não estão atrás de prédio.
+pub fn Bosque.longe(b: Bosque, p: Pintor, tapa: Oculto, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     placa.Gl.usa(p.retrato.p)
     placa.Gl.liga_vao(p.quadro)
     placa.Gl.liga_tex(0, placa.T2, p.t_retrato[0])
@@ -513,8 +532,26 @@ pub fn Bosque.longe(b: Bosque, p: Pintor, pl: [f32; 24], x: f32, z: f32) needs {
     for m in b.moitas {
         if m.buf == 0 || m.caixa.longe(x, z) > ALCANCE || !ve_caixa(pl, m.caixa) { continue }
         placa.Gl.liga_buffer(placa.VBO, m.buf)
-        placa.Gl.atributo(6, 4, placa.FLOAT, 0, 24, 0, 1)
-        placa.Gl.atributo(7, 2, placa.FLOAT, 0, 24, 16, 1)
-        placa.Gl.elementos(6, 0, m.n)
+        let (de, ate) = (0u64, 0u64)
+        for q in 0..17u64 {
+            if q < 16 {
+                let c = m.caixas[q]
+                if m.longe[q + 1] == m.longe[q] || (!tapa.desligado && (c.longe(x, z) > ALCANCE || c.canto(x, z) < PERTO - 12.0 || !ve_caixa(pl, c) || !tapa.ve(c))) { continue }
+                if ate > de && m.longe[q] <= ate + EMENDA_RETRATO {
+                    ate = m.longe[q + 1]
+                    continue
+                }
+            }
+            if ate > de {
+                placa.Gl.atributo(6, 4, placa.FLOAT, 0, 24, (de * 24).to_i32(), 1)
+                placa.Gl.atributo(7, 2, placa.FLOAT, 0, 24, (de * 24 + 16).to_i32(), 1)
+                placa.Gl.elementos(6, 0, (ate - de).to_i32())
+            }
+            // o programa pula um sim, um não, de muito longe: começa sempre num par
+            if q < 16 {
+                de = m.longe[q] / 2 * 2
+                ate = m.longe[q + 1]
+            }
+        }
     }
 }

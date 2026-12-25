@@ -20,6 +20,8 @@ pub struct Noite {
     pub postes: Vec<Lampada>
     /// x, y, z e tipo de cada lâmpada que se vê
     pub claroes: Vec<f32>
+    /// x e z das lâmpadas de rua que clareiam o chão molhado; a avenida tem duas por poste
+    pub manchas: Vec<f32>
     /// vitrines que clareiam a calçada: ponta, comprimento e para onde olham
     pub vitrines: Vec<f32>
     pub tex: u32, x0: f32, z0: f32, subiu: bool
@@ -28,7 +30,7 @@ pub struct Noite {
     pub olho: f32
 }
 
-pub fn Noite.nova() -> Noite { Noite { postes: [], claroes: [], vitrines: [], tex: 0, x0: 1.0e9, z0: 0.0, subiu: false, farois: [], copias: [], olho: 1.0 } }
+pub fn Noite.nova() -> Noite { Noite { postes: [], claroes: [], manchas: [], vitrines: [], tex: 0, x0: 1.0e9, z0: 0.0, subiu: false, farois: [], copias: [], olho: 1.0 } }
 
 /// Lê os postes que detalhe.bin traz.
 pub fn Noite.le(mut n: Noite, j: Json) {
@@ -37,6 +39,7 @@ pub fn Noite.le(mut n: Noite, j: Json) {
         if v.len() > 4 && n.postes.len() < CASAS_LUZ * FILEIRAS_LUZ { n.postes.push(Lampada { x: v[0], y: v[1], z: v[2], tipo: v[3].to_u64(), forca: v[4] }) }
     }
     n.claroes = j.nums(j.em(0, "claroes"))
+    n.manchas = j.nums(j.em(0, "manchas"))
     n.vitrines = j.nums(j.em(0, "vitrines"))
 }
 

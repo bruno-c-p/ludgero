@@ -93,7 +93,6 @@ pub struct Jogo {
     /// onde fica o mapinha: canto de baixo à esquerda, largura e altura, em pontos; sem largura ele não aparece
     pub mapinha: [f32; 4]
     lamp_x: f32, lamp_z: f32
-    luzes: Vec<f32>, luzes_praca: Vec<f32>
     tabela: Vec<f32>
     sombras: Vec<[f32; 16]>
     chao_n: Vec<f32>, chao_buf: u32
@@ -111,7 +110,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
         chegadas: [], obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), montes: (0u32, 0u32), capim: Capim.novo(), beira: Beira.nova(), pombos: Pombos.novos(), vacas: Vacas.novas(), soltos: Soltos.novos(), turnos: Turnos.novo(), det: Detalhe.novo(), tons: Tons.novos(), noite: Noite.nova(), piso: Piso.novo(),
         e: Entrada { teclas: Vec.filled(TECLAS, false) }, quedas: Quedas.novas(), eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, fixos: [], dirige: .None, carona: .None, esp: Espelhos.nenhum(), embarque: Embarque {}, em_cima: EmCima {}, sobe: 1.0, descendo: false, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
         cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, hora: 19.05, tempo: 0.0, posou: 0.0, foco: 0.0, foco_em: [0.0f32; 3], quadro: 0, farol: false, tranco: 0.0, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], mapinha: [0.0f32; 4], destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
-        lamp_x: 1.0e9, lamp_z: 0.0, luzes: [], luzes_praca: [], tabela: Vec.filled(260, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), chao_n: [], chao_buf: placa.Gl.buffer(),
+        lamp_x: 1.0e9, lamp_z: 0.0, tabela: Vec.filled(260, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), chao_n: [], chao_buf: placa.Gl.buffer(),
         chamadas: 0, tris: 0,
     }
     for _ in 0..7u64 { j.modelos.push(Modelo.vazio()) }
@@ -1029,15 +1028,12 @@ priv fn assenta_mundo(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     let l = Json.le(j.lista)
     j.lista = []
     j.cid.lista(mut j.tons, j.m, l)
-    for q in l.itens(0) {
-        for o in l.itens(l.em(q, "obras")) { for z in l.itens(l.em(o, "luzes")) { for k in 0..3u64 { j.luzes.push(l.f(l.item(z, k))) } } }
-    }
     let (vao, vbo, ibo) = sobe(j.cid.fundo, .Tamanho)
     j.fundo = Peca { vao, vbo, ibo, fase: .Pronta, ..Peca.vazia() }
     j.cid.fundo = Malha.nova()
     casario(mut j, l)
     j.bosque.liga_modelos(j.modelos, j.alto_jeriva)
-    j.det.finca(mut j.cid, mut j.bosque, j.modelos[5], mut j.luzes_praca)
+    j.det.finca(mut j.cid, mut j.bosque, j.modelos[5])
     j.prende_leves()
     j.bosque.troncos(mut j.cid.paredes)
     // Igreja Matriz
@@ -1187,36 +1183,32 @@ priv fn calca(mut j: Jogo, ate: f32) -> bool needs { placa.Gl } {
 priv fn acende(mut j: Jogo, x: f32, z: f32) needs { placa.Gl } {
     j.lamp_x = std.f32.floor(x) - 128.0
     j.lamp_z = std.f32.floor(z) - 128.0
-    let f: Vec<f32> = Vec.filled(256 * 256 * 3, 0.0)
-    for k in 0..j.ruas.postes.len() / 5 { pinga(mut f, j.ruas.postes[k * 5] + j.ruas.postes[k * 5 + 3] * 2.0 - j.lamp_x, j.ruas.postes[k * 5 + 2] + j.ruas.postes[k * 5 + 4] * 2.0 - j.lamp_z, 7.8, 17.0, 1.0) }
-    for k in 0..j.luzes.len() / 3 { pinga(mut f, j.luzes[k * 3] - j.lamp_x, j.luzes[k * 3 + 2] - j.lamp_z, 3.0, 7.0, 0.35) }
-    for k in 0..j.luzes_praca.len() / 2 { pinga(mut f, j.luzes_praca[k * 2] - j.lamp_x, j.luzes_praca[k * 2 + 1] - j.lamp_z, 3.25, 15.0, 0.5) }
+    let f: Vec<f32> = Vec.filled(256 * 256, 0.0)
+    for k in 0..j.noite.manchas.len() / 2 { pinga(mut f, j.noite.manchas[k * 2] - j.lamp_x, j.noite.manchas[k * 2 + 1] - j.lamp_z, 21.0, 1.0, 0.3) }
+    // o lampião da praça entra duas vezes, como em praca.js e noite.js
+    for p in j.noite.postes {
+        if p.tipo != 2 { continue }
+        pinga(mut f, p.x - j.lamp_x, p.z - j.lamp_z, 15.0, 0.8, 0.0)
+        pinga(mut f, p.x - j.lamp_x, p.z - j.lamp_z, 21.0, 1.0, 0.3)
+    }
     let v: Vec<f32> = Vec.filled(256 * 256 * 3, 0.0)
     j.noite.clareia(j.m, j.lamp_x, j.lamp_z, mut v)
     // força dos postes, claridade das vitrines e altura do chão embaixo delas
     let d: Vec<f32> = Vec.with_capacity(256 * 256 * 4)
     for i in 0..256u64 * 256 {
-        for q in [std.f32.sqrt(limita(f[i * 3], 0.0, 1.0)), v[i * 3 + 1], v[i * 3 + 2], 1.0] { d.push(q) }
+        for q in [limita(f[i], 0.0, 1.0), v[i * 3 + 1], v[i * 3 + 2], 1.0] { d.push(q) }
     }
     placa.Gl.liga_tex(5, placa.T2, j.p.t_lamp)
     placa.Gl.sobe_tex_f(placa.T2, 0, 0, 256, 256, placa.RGBA, d)
 }
 
-priv fn pinga(mut f: Vec<f32>, x: f32, z: f32, h: f32, r: f32, forca: f32) {
+/// Soma a mancha de um poste, forte embaixo dele e zero a `r` metros.
+priv fn pinga(mut f: Vec<f32>, x: f32, z: f32, r: f32, forca: f32, queda: f32) {
     if x < 0.0f32 - r || z < 0.0f32 - r || x > 256.0 + r || z > 256.0 + r { return }
     for j in limita(z - r, 0.0, 255.0).to_u64()..=limita(z + r, 0.0, 255.0).to_u64() {
         for i in limita(x - r, 0.0, 255.0).to_u64()..=limita(x + r, 0.0, 255.0).to_u64() {
-            let dx = x - i.to_f32() - 0.5
-            let dz = z - j.to_f32() - 0.5
-            let d2 = dx * dx + dz * dz
-            if d2 > r * r { continue }
-            let l = std.f32.sqrt(d2 + h * h)
-            let borda = 1.0f32 - d2 / (r * r)
-            let q = forca * h * h / (l * l) * (h / l) * borda
-            let k = (j * 256 + i) * 3
-            f[k] += q
-            f[k + 1] += q * dx / l
-            f[k + 2] += q * dz / l
+            let d = hip(x - i.to_f32() - 0.5, z - j.to_f32() - 0.5) / r
+            if d < 1.0 { f[j * 256 + i] += (1.0f32 - d) * (1.0f32 - d) * (1.0f32 - d * queda) * forca }
         }
     }
 }

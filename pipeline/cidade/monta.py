@@ -18,7 +18,7 @@ def assa(p): # sombra de canto por vértice: a cena inteira da obra, com chão, 
     e = V[F]; gr = np.max(np.linalg.norm(e - np.roll(e, 1, 1), axis=2), 1) > .6; so = np.linalg.norm(np.cross(e[:, 1] - e[:, 0], e[:, 2] - e[:, 0]), axis=1) > .06; m = np.unique(F[gr & so]); c[m] = np.maximum(c[m], .86); c = .4 + .6 * np.clip(c, 0, 1); av = {}
     for k, a0, a1 in zip(dono, of, of[1:]): av[k] = np.maximum(av[k], c[a0:a1]) if k in av else c[a0:a1]
     return av
-blob = bytearray(); obras = []; tt = 0; COM = {} if getattr(Q, 'COMUM', 0) else None # COMUM = 1 no q_NOME.py: peça de mesma chave entra uma vez só no arquivo, para todas as obras (game/js/comum.js lê)
+blob = bytearray(); obras = []; tt = 0; COM = {} if getattr(Q, 'COMUM', 0) else None # COMUM = 1 no q_NOME.py: peça de mesma chave entra uma vez só no arquivo, para todas as obras (pipeline/gerador/js/comum.js lê)
 def lugar(M): # quarto de volta e largura no lugar da matriz, quando dá
     v = [round(float(q), 2) for q in M[:3, 3]]; l = float(np.linalg.norm(M[:3, 0])); k = round(math.atan2(M[0, 2], M[2, 2]) / (math.pi / 2)) % 4; R = mv(0, 0, 0, k * math.pi / 2)[:3, :3] @ np.diag([l, 1, 1]); return v + [k] + ([round(l, 3)] if abs(l - 1) > 1e-3 else []) if abs(R - M[:3, :3]).max() < 1e-3 else [round(float(q), 4) for q in M[:3, :4].ravel()]
 JA = {}; FILA = {k: bytearray() for k in 'pNcuki'}

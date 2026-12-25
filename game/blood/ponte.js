@@ -1,0 +1,211 @@
+// O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
+// WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
+import { liga as ligaSom } from './som.js?v=61aa9e38d7d0';
+import { ligaMapa } from './mapa.js?v=badfe649585c';
+import { ligaPainel } from './painel.js?v=d730f6b5ae4b';
+import { ligaComando, guarda } from './comando.js?v=2919d65d93db';
+import { ligaSala } from './sala.js?v=b828947550fd';
+import { abre as abreApertado } from '../js/aperto.js';
+import { queda, anota, confere as confereDiario, conta as contaPlaca } from './diario.js?v=c1a56fecb8e6';
+import { poupa } from './poupa.js?v=69313c70fa8f';
+import { compressorDe } from './aperta.js?v=c8a25cd9d5a5';
+const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
+// 0 é o andamento da abertura e 9 o recado de quem mede; os outros são frases do painel (painel.js)
+let parou = false; // um arquivo não veio nem insistindo: o aviso fica no lugar do andamento
+const $ = i => document.getElementById(i), falha_ = t => { $('menu').className = ''; $('loading').style.display = ''; $('load').textContent = t; $('bar').style.display = 'none'; };
+const diga = (i, s) => {
+  if (ditos[i] === s || parou && i === 0) return; ditos[i] = s; if (i === 0) marca(); if (i === 4) return void ($('fps').textContent = s); if (i !== 0) return painel?.diz(i, s);
+  const m = /(\d+)%/.exec(s); if (m || s === 'Montando as ruas') { $('barf').style.width = (m ? Math.round(m[1] * .85) : 92) + '%'; $('load').textContent = s; } else if (/^Chegando/.test(s)) $('load').textContent = s; else if (s) falha_(s);
+};
+const SAIU = document.querySelector('script[src^="ponte.js"]')?.src.split('v=')[1] || '', DEDO = matchMedia('(pointer:coarse)').matches || qs.has('toque'); // ?toque abre no computador como abre no celular, para medir
+ if (DEDO) await confereDiario(SAIU);
+const gl = tela.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
+if (!gl) { falha_('Teu navegador não liberou WebGL 2. Tenta no Chrome ou no Edge com aceleração de hardware ligada.'); throw new Error('sem WebGL2'); }
+gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear'); const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+// Valor "flat" sai do primeiro vértice do triângulo. O padrão do WebGL é o último, e aí o Safari copia os índices a cada pedaço desenhado: foi o que fechava a página no jogo normal. ?pv=0 deixa no padrão, para comparar
+{ const pv = qs.get('pv') !== '0' && gl.getExtension('WEBGL_provoking_vertex'); if (pv) pv.provokingVertexWEBGL(pv.FIRST_VERTEX_CONVENTION_WEBGL); }
+const atributo = poupa(gl, !(qs.get('sem') || '').split(',').includes('poupa'));
+const placar = DEDO ? contaPlaca(gl) : null; let quadros = 0, fase = -1;
+const marca = DEDO ? anota(SAIU, () => ({ etapa: window.READY ? comando?.estado() === 'play' ? 'jogando' : 'no menu, cidade pronta' : ditos[0] || 'baixando o programa', fase, faltam, quadros, malhas: Math.round(placar.s.malhas), fotos: Math.round(placar.s.fotos), alvos: Math.round(placar.s.alvos), pico: Math.round(placar.s.pico), wasm: e ? Math.round(e.memory.buffer.byteLength / 1048576) : 0, tela: `${TELA.w}×${TELA.h}, desenha ${tela.width}×${tela.height}`, comprime: compressor?.tipo || 'não' })) : () => {};
+gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+const compressor = qs.has('solta') ? null : compressorDe(gl);
+let e, jogo = null, som = null, sala = null, mapa = null, painel = null, comando = null, audio = null, marcas_ = []; const O = [null], livre = [], texto = new TextDecoder();
+const poe = o => { const i = livre.pop() ?? O.length; O[i] = o; return i; }, tira = i => { const o = O[i]; if (i) { O[i] = null; livre.push(i); } return o; };
+const u8 = (p, n) => new Uint8Array(e.memory.buffer, p >>> 0, n >>> 0), u32 = (p, n) => new Uint32Array(e.memory.buffer, p >>> 0, n >>> 0), f32 = (p, n) => new Float32Array(e.memory.buffer, p >>> 0, n >>> 0), str = (p, n) => texto.decode(u8(p, n));
+const fila = []; let tarefas = 0; // o que chega da rede espera o quadro terminar: o WebAssembly nunca é chamado no meio de uma chamada dele
+// O arquivo baixado fica do lado do navegador até o jogo ter lugar para ele, e entra aos pedaços: todos juntos, e cada um inteiro duas vezes, dobravam a memória da abertura
+const esperam = [], PEDACO = 1 << 18, naAbertura = id => id < 21; let vindo = 0, baixados = 0;
+const entrega = (id, b) => { if (naAbertura(id)) baixados++; esperam.push([id, b]); };
+const acolhe = () => { e.jogo_baixou(jogo, baixados); for (let i = 0; i < esperam.length && vindo < 4;) { const [id, b] = esperam[i]; if (!e.jogo_aceita(jogo, id)) { i++; continue; } esperam.splice(i, 1); vindo++; (b instanceof Blob ? b.arrayBuffer() : Promise.resolve(b)).then(a => fila.push(() => { vindo--; const d = new Uint8Array(a), n = d.length, p = e.blood_alloc(PEDACO, 16) >>> 0; for (let k = 0; !k || k < n; k += PEDACO) { const m = Math.min(PEDACO, n - k); u8(p, m).set(d.subarray(k, k + m)); e.jogo_chegou(jogo, id, n, p, m); } e.blood_free(p, PEDACO); })).catch(falha(id)); } };
+// somas do jogo.wasm, do detalhe.bin, do pecinhas.bin, do nave.bin e do mato.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
+const VERSAO = 'c365aa3028ce', DETALHE = '511db5ad7aa2', MIUDOS = 'fd6835e0322c', NAVE = 'c70ba99e891b', PELE = 'f6680c7cb341', BEIRA = 'e26cf0d9fb16', MESAS = '0568961bf866', MATO = 'c131529b976e', PORTAS = '9545d84556f7';
+const comVersao = u => u === 'detalhe.bin' ? u + '?v=' + DETALHE : u === 'pecinhas.bin' ? u + '?v=' + MIUDOS : u === 'nave.bin' ? u + '?v=' + NAVE : u === 'pele.bin' || u === 'campo.webp' || u === 'quintal.webp' ? u + '?v=' + PELE : u === 'beira.bin' ? u + '?v=' + BEIRA : u === 'mesas.bin' ? u + '?v=' + MESAS : u.startsWith('mato') ? u + '?v=' + MATO : u;
+// logo depois de publicar, um arquivo pode levar alguns segundos para chegar a todo lugar, e a rede de casa também falha: tenta de novo por uns 25 segundos
+async function busca(u, k = 0) {
+  for (; ; k++) try { const r = await fetch(comVersao(u), k ? { cache: 'reload' } : {}); if (!r.ok) throw new Error(u + ' ' + r.status); const b = await r.blob(); if (!b.size) throw new Error(u + ' veio vazio'); return b; }
+  catch (x) { if (k > 6) throw x; console.warn('de novo', u, String(x)); await new Promise(ok => setTimeout(ok, Math.min(5000, 700 * 1.6 ** k))); }
+}
+const desaperta = async b => { const u = URL.createObjectURL(b); try { return await abreApertado(u); } finally { URL.revokeObjectURL(u); } };
+// recorte das portas de um carro, que vai no mesmo pacote que ele: "DUAS", tamanho do carro, carro e recorte. Se não vier, o carro entra sem porta que abre
+const recorte = u => fetch(u + '?v=' + PORTAS).then(r => r.ok ? r.blob().then(desaperta) : null).catch(() => null);
+const comRecorte = async (b, r) => { const c = await r; return c ? new Blob([Uint32Array.of(0x53415544, b.size ?? b.byteLength), b, c]) : b; };
+const abre = b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+// foto aberta ocupa 4 bytes por ponto: três por vez, e a próxima só abre depois que uma destas subiu para a placa
+const espera = []; let abertas = 0; const vez = () => { while (abertas < (celular ? 1 : 3) && espera.length) { abertas++; espera.shift()(); } }, naVez = f => new Promise((ok, ruim) => { espera.push(() => f().then(ok, x => { solta(); ruim(x); })); vez(); }), solta = () => { abertas--; vez(); };
+// foto que chega cortada ou estragada não abre: pede de novo, sem passar pelo que ficou guardado
+async function foto(u) { for (let k = 0; ; k++) { const b = await busca(u, k); try { return await naVez(() => abre(b)); } catch (x) { if (k > 3) throw x; console.warn('de novo', u, String(x)); await new Promise(ok => setTimeout(ok, 700 * 1.6 ** k)); } } }
+let faltam = 0; const subiu = id => { faltam--; e.jogo_foto(jogo, id, 1); }; // fotos pedidas que ainda não subiram
+const relevo = new Set(); // fotos de relevo: só valem os dois primeiros canais
+const sobe = (id, t, fmt, dona = O[t]) => b => fila.push(() => {
+  if (O[t] !== dona) { b.close(); solta(); subiu(id); return; } // quem pediu já foi embora
+  // foto que só é lida pelo desenho (modelo, letreiro, chão) fica comprimida na placa: um quarto do tamanho
+  const fica = id >= 200 && id < 400 || id === 140 || id === 141 || id === 142 || id === 145;
+  if (fica && compressor?.(O[t], b, fmt === gl.SRGB8_ALPHA8, id === 145 || id >= 200 && relevo.has(id))) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (aniso) gl.texParameteri(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4); b.close(); solta(); subiu(id); return; }
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, O[t]); const n = Math.floor(Math.log2(Math.max(b.width, b.height))) + 1; gl.texStorage2D(gl.TEXTURE_2D, n, fmt, b.width, b.height); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, fmt === gl.RG8 ? gl.RG : gl.RGBA, gl.UNSIGNED_BYTE, b); b.close(); solta(); gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (aniso) gl.texParameteri(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4); subiu(id);
+});
+const celular = DEDO || qs.has('leve'), encolhe = k => async b => { if (k < 2) return b; const c = await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', resizeWidth: b.width / k, resizeHeight: b.height / k, resizeQuality: 'medium' }); b.close(); return c; };
+const falha = id => x => { console.error(x); if (!window.READY) { diga(0, 'Não consegui baixar uma parte da cidade. Recarrega a página.'); parou = true; } else painel?.toast('Uma imagem não chegou. Recarrega a página.', 8); };
+// ?pula=12,13 deixa de desenhar esses programas, para medir quanto cada um custa; com ?fps o console mostra o número de cada
+const pula = new Set((qs.get('pula') || '').split(',').filter(Boolean).map(Number)); let pulando = false;
+// compila sem esperar; o resultado só é olhado quando o programa vai ser usado
+const porMontar = new Set(), paralelo = gl.getExtension('KHR_parallel_shader_compile');
+// ?sem=postes,farois,brilho tira essas partes da luz da noite, para medir quanto cada uma custa
+// ?sem=tinta: faixa e remendo voltam a gravar a distância, como na 0d7ab07
+let tinta = false; const semTinta = (qs.get('sem') || '').split(',').includes('tinta');
+const corta = (qs.get('sem') || '').split(',').filter(x => /^(postes|farois|brilho|pocas|mescla)$/.test(x)).map(x => `#define SEM_${x.toUpperCase()}\n`).join('');
+// Profundidade ao contrário, como no jogo: 1 perto e 0 no horizonte. Com número quebrado, isso guarda a mesma precisão perto e longe, e
+// letra ou moldura rente à parede não some a cem metros. Sem a extensão, fica o jeito comum. O mapa de sombra usa sempre o comum.
+const juntos = gl.getExtension('WEBGL_multi_draw'), recorta = gl.getExtension('EXT_clip_control'); let contrario = 0;
+const prova = qs.has('prova') ? (await import('./provas.js')).provas(qs.get('prova').split(',').filter(Boolean)) : null; // passes de tela mais baratos, para comparar (provas.js)
+const pedePrograma = (v, f) => { if (prova) f = prova.troca(f); if (corta) f = f.replace('\n', '\n' + corta); [v, f] = [v, f].map(s => s.replace('\n', `\n#define CONTRARIO ${recorta ? 1 : 0}\n`)); const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); const n = poe(p); if (qs.has('fps')) console.log('programa', n, f.length); return n; };
+const confere = n => {
+  const p = O[n]; if (gl.getProgramParameter(p, gl.LINK_STATUS)) return; const [v, g] = gl.getAttachedShaders(p), linhas = gl.getShaderSource(g).split('\n'), log = gl.getShaderInfoLog(g) || '';
+  console.error('programa', qs.has('teste') && log.match(/0:(\d+)/g)?.slice(0, 3).map(x => linhas[x.slice(2) - 1].slice(0, 700)).join('\n'), gl.getShaderInfoLog(v), log, gl.getProgramInfoLog(p));
+};
+// Escreve num pedaço de um buffer grande que a placa pode estar desenhando. Escrever direto nele pode obrigar o navegador a duplicar o
+// buffer inteiro; por isso o dado sobe num buffer de passagem e a própria placa o copia para o lugar. ?sem=passagem escreve direto, para medir.
+const passagem = {}, semPassagem = (qs.get('sem') || '').split(',').includes('passagem');
+const poeEm = (a, off, d) => {
+  if (semPassagem) return gl.bufferSubData(a, off, d);
+  // o WebGL só copia índices entre buffers de índices, e o tipo vem do primeiro lugar em que o buffer é ligado; a malha ligada não pode mudar
+  const alvo = gl.getParameter(a === gl.ELEMENT_ARRAY_BUFFER ? gl.ELEMENT_ARRAY_BUFFER_BINDING : gl.ARRAY_BUFFER_BINDING);
+  if (!passagem[a]) { passagem[a] = gl.createBuffer(); gl.bindBuffer(a, passagem[a]); gl.bindBuffer(a, alvo); }
+  gl.bindBuffer(gl.COPY_READ_BUFFER, passagem[a]); gl.bufferData(gl.COPY_READ_BUFFER, d, gl.STREAM_DRAW);
+  gl.bindBuffer(gl.COPY_WRITE_BUFFER, alvo); gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, 0, off, d.byteLength);
+  gl.bindBuffer(gl.COPY_READ_BUFFER, null); gl.bindBuffer(gl.COPY_WRITE_BUFFER, null);
+};
+const lugares = new WeakMap(), env = {
+  gl_programa: (a, b, c, d) => { const n = pedePrograma(str(a, b), str(c, d)); confere(n); return n; },
+  gl_pede_programa: (a, b, c, d) => { const n = pedePrograma(str(a, b), str(c, d)); porMontar.add(n); return n; }, gl_programa_pronto: n => !paralelo || gl.getProgramParameter(O[n], paralelo.COMPLETION_STATUS_KHR) ? (porMontar.delete(n), confere(n), 1) : 0,
+  gl_usa: p => { gl.useProgram(O[p]); pulando = pula.has(p); },
+  // perguntar à placa faz o jogo esperar por ela: cada nome só é perguntado uma vez
+  gl_uniforme: (p, a, n) => { const nome = str(a, n); let l = lugares.get(O[p]); if (!l) lugares.set(O[p], l = {}); if (!(nome in l)) { const u = gl.getUniformLocation(O[p], nome); l[nome] = u ? poe(u) : -1; } return l[nome]; },
+  gl_u1i: (l, x) => l > 0 && gl.uniform1i(O[l], x), gl_u1f: (l, x) => l > 0 && gl.uniform1f(O[l], x), gl_u4f: (l, x, y, z, w) => l > 0 && gl.uniform4f(O[l], x, y, z, w),
+  gl_um4: (l, p, n) => l > 0 && gl.uniformMatrix4fv(O[l], false, f32(p, n)), gl_uv4: (l, p, n) => l > 0 && gl.uniform4fv(O[l], f32(p, n)),
+  gl_buffer: () => poe(gl.createBuffer()), gl_liga_buffer: (a, b) => gl.bindBuffer(a, O[b]), gl_dados: (a, p, n, u) => gl.bufferData(a, u32(p, n), u), gl_dados_f: (a, p, n, u) => gl.bufferData(a, f32(p, n), u), gl_reserva: (a, n, u) => gl.bufferData(a, n, u), gl_dados_em: (a, off, p, n) => poeEm(a, off, u32(p, n)), gl_apaga_buffer: b => gl.deleteBuffer(tira(b)),
+  gl_vao: () => poe(gl.createVertexArray()), gl_liga_vao: v => gl.bindVertexArray(O[v]), gl_apaga_vao: v => gl.deleteVertexArray(tira(v)),
+  gl_atributo: (i, n, t, norma, passo, off, copia) => atributo(i, n, t, !!norma, passo, off, copia),
+  gl_textura: () => poe(gl.createTexture()), gl_liga_tex: (u, a, t) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(a, O[t]); },
+  gl_guarda_2d: (a, n, f, w, h) => gl.texStorage2D(a, n, f, w, h), gl_guarda_3d: (a, n, f, w, h, d) => gl.texStorage3D(a, n, f, w, h, d),
+  gl_sobe_tex: (a, x, y, w, h, f, p, n) => gl.texSubImage2D(a, 0, x, y, w, h, f, gl.UNSIGNED_BYTE, u8(p, n)), gl_sobe_tex_u: (a, x, y, w, h, f, p, n) => gl.texSubImage2D(a, 0, x, y, w, h, f, gl.UNSIGNED_SHORT, new Uint16Array(e.memory.buffer, p >>> 0, n >>> 0)), gl_sobe_tex_f: (a, x, y, w, h, f, p, n) => gl.texSubImage2D(a, 0, x, y, w, h, f, gl.FLOAT, f32(p, n)),
+  gl_tex_param: (a, p, v) => p === 0x84FE ? aniso && gl.texParameteri(a, p, Math.min(v, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT))) : gl.texParameteri(a, p, v), gl_mips: a => gl.generateMipmap(a), gl_apaga_tex: t => gl.deleteTexture(tira(t)),
+  gl_alvo: () => poe(gl.createFramebuffer()), gl_liga_alvo: (a, f) => gl.bindFramebuffer(a, O[f]), gl_alvo_tex: (a, t, n) => gl.framebufferTexture2D(gl.FRAMEBUFFER, a, gl.TEXTURE_2D, O[t], n), gl_alvo_camada: (a, t, c) => gl.framebufferTextureLayer(gl.FRAMEBUFFER, a, O[t], 0, c),
+  gl_alvo_amostras: (a, n, f, w, h) => { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, f, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, a, gl.RENDERBUFFER, r); return poe(r); },
+  gl_apaga_alvo: f => gl.deleteFramebuffer(tira(f)), gl_apaga_amostras: r => gl.deleteRenderbuffer(tira(r)), gl_copia_alvo: (w, h, z) => gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, z ? gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT : gl.COLOR_BUFFER_BIT, gl.NEAREST), gl_esquece_alvo: () => gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]), gl_duas_cores: () => gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]), gl_sem_cor: () => { gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); },
+  gl_liga: x => gl.enable(x), gl_desliga: x => { tinta = false; gl.disable(x); }, gl_face: x => gl.cullFace(x), gl_sentido: x => { contrario = x && recorta ? 1 : 0; recorta?.clipControlEXT(recorta.LOWER_LEFT_EXT, contrario ? recorta.ZERO_TO_ONE_EXT : recorta.NEGATIVE_ONE_TO_ONE_EXT); gl.clearDepth(contrario ? 0 : 1); gl.depthFunc(contrario ? gl.GEQUAL : gl.LEQUAL); return contrario; }, gl_escreve_z: x => { gl.depthMask(!!x || tinta); tinta = false; }, gl_mistura: (a, b) => gl.blendFuncSeparate(a, b, gl.ONE, b === 1 ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA), gl_empurra_z: (a, b) => (tinta = semTinta && (a === -2 || a === -3), contrario) ? gl.polygonOffset(-a, -b) : gl.polygonOffset(a, b), gl_janela: (x, y, w, h) => gl.viewport(x, y, w, h), gl_limpa: b => gl.clear(b),
+  gl_varios: (p, n) => { if (pulando) return; const l = new Int32Array(e.memory.buffer, p >>> 0, n >>> 0), m = n >> 1, a = new Int32Array(m), c = new Int32Array(m); for (let i = 0; i < m; i++) { a[i] = l[i * 2]; c[i] = l[i * 2 + 1]; } if (juntos) juntos.multiDrawElementsWEBGL(gl.TRIANGLES, c, 0, gl.UNSIGNED_INT, a, 0, m); else for (let i = 0; i < m; i++) gl.drawElements(gl.TRIANGLES, c[i], gl.UNSIGNED_INT, a[i]); },
+  gl_elementos: (n, off, c) => pulando || gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_INT, off, c), gl_elementos_curtos: (n, off, c) => pulando || gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, off, c), gl_ponto_do_alvo: () => { const u = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, u); return u[3]; }, gl_pontos: (m, n) => pulando || gl.drawArrays(m, 0, n),
+  // o detalhe dos veículos chega com o jogo andando: abre aqui, fora do quadro e aos poucos, porque dentro do WebAssembly seria um tranco
+  pagina_pede: (id, p, n) => { const [u, porta] = str(p, n).split('+'), r = porta && recorte(porta); busca(u).then(b => u.endsWith('.perto.bin') ? desaperta(b) : b).then(b => r ? comRecorte(b, r) : b).then(b => entrega(id, b)).catch(falha(id)); },
+  pagina_fotos: () => faltam,
+  // os dois mapas do chão da cidade inteira têm 4096 de lado: no celular vão com metade
+  pagina_pede_foto: (id, p, n, t, f) => { faltam++; foto(str(p, n)).then(encolhe(celular && (id === 540 || id === 541) ? 2 : 1)).then(sobe(id, t, f)).catch(falha(id)); },
+  pagina_abre_foto: (id, p, n, t, f, k, r) => { faltam++; if (r) relevo.add(id); const b = new Blob([u8(p, n).slice()]); naVez(() => abre(b).then(encolhe(k))).then(sobe(id, t, f)).catch(falha(id)); },
+  pagina_pede_pontos: (id, p, n) => { busca(str(p, n)).then(abre).then(b => { const c = new OffscreenCanvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); entrega(id, new Uint8Array(g.getImageData(0, 0, b.width, b.height).data.buffer)); }).catch(falha(id)); },
+  pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_celular: () => +celular, pagina_agora: () => performance.now(), pagina_data: () => Date.now() / 1000,
+  pagina_relato: (k, p, n) => k === 5 ? painel?.marcas(marcas_ = Array.from(f32(p, n))) : k === 4 ? painel?.recebe(f32(p, n)) : k === 3 ? mapa?.rota(f32(p, n)) : k === 2 ? sala?.placas(f32(p, n)) : som?.recebe(k, f32(p, n)), pagina_envia: (p, n) => sala?.envia(str(p, n)),
+};
+// logo após uma troca de versão a rede pode entregar o jogo.wasm antigo: confere a soma e pede de novo até bater
+const somaDe = async b => crypto.subtle ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 12) : VERSAO;
+const pega = async k => { const r = await fetch(`jogo.wasm?v=${VERSAO}${k ? '.' + k : ''}`, k ? { cache: 'reload' } : {}), b = r.ok ? await r.arrayBuffer() : null; if (b && await somaDe(b) === VERSAO) return b; if (k > 14) { diga(0, 'Saiu uma versão nova. Recarrega a página.'); throw new Error('jogo.wasm não é o desta página'); } diga(0, 'Chegando a versão nova'); await new Promise(ok => setTimeout(ok, 1500)); return pega(k + 1); };
+const w = await WebAssembly.instantiate(await pega(0), { env }); e = w.instance.exports; e.__wasm_call_ctors?.(); jogo = e.jogo_novo(); if ((qs.get('sem') || '').split(',').includes('longe')) e.jogo_sem_longe(jogo); if ((qs.get('sem') || '').split(',').includes('perto')) e.jogo_sem_perto(jogo); if ((qs.get('sem') || '').split(',').includes('guarda')) e.jogo_sem_guarda(jogo); if ((qs.get('sem') || '').split(',').includes('oculto')) e.jogo_sem_oculto(jogo, 1); 
+// ---- painel, capa, teclas e dedo ----
+const TESTE = qs.has('teste'), MEDE = qs.has('medir'), dedo = DEDO; let Q = Math.min(2, Math.max(0, +((queda ? 0 : qs.get('q')) ?? guarda.get('opt', {}).q ?? 1) | 0));
+// No celular as roupas chegam sempre no tamanho leve: as do Bonito são 95 MB a mais. O que foi escolhido vale depois de abrir.
+const poeQ = () => e.jogo_qualidade(jogo, dedo && !window.READY ? Math.min(Q, 1) : Q); poeQ();
+// Escala de resolução: quantos por cento dos pontos do aparelho, em cada lado, a cena tem. Só muda quando quem joga mexe na opção.
+// ESCALA_CEL e MAXIMO_CEL são sobre 2 pontos por ponto da página; no computador começa onde a imagem já ficava no gráfico médio.
+const ESCALA_CEL = .675, MAXIMO_CEL = 1.5, BASE = () => Math.min(devicePixelRatio, 2), porCento = x => Math.min(100, Math.round(x * BASE() / devicePixelRatio * 100));
+const INICIO = porCento(dedo ? ESCALA_CEL : Math.min(.75, 1.0125 / BASE())), MAXIMO = dedo ? porCento(MAXIMO_CEL) : 100, MINIMO = 30; let nitidez = Math.min(MAXIMO, Math.max(MINIMO, +guarda.get('opt', {}).esc || INICIO));
+painel = ligaPainel({ nomes: i => sala?.nome(i) || 'amigo', avisa: t => sala?.aviso(t) });
+comando = ligaComando({ e, jogo, tela, painel, faz: f => fila.push(f), mapa: () => mapa, som: () => audio, pronto: () => window.READY, qualidade: q => { Q = q; fila.push(poeQ); }, nitidez: { inicio: INICIO, maximo: MAXIMO, muda: v => nitidez = v } });
+if (TESTE || MEDE) comando.poe('play'); else { comando.abre(); e.jogo_estado(jogo, 0); }
+const usaDedo = () => { document.body.classList.add('dedo'); document.documentElement.classList.add('toque'); }; if (celular) usaDedo(); // .toque troca os textos de teclado pelos de dedo
+const tecla = comando.tecla;
+const D = {}; // metade esquerda anda, metade direita olha
+const st = $('st'), mostraSt = (d, x = 0, y = 0) => { st.classList.toggle('on', !!d); if (d) { st.style.left = d.x + 'px'; st.style.top = d.y + 'px'; } else st.style.left = st.style.top = ''; st.firstChild.style.transform = `translate(${x}px,${y}px)`; };
+tela.addEventListener('touchstart', v => { v.preventDefault(); usaDedo(); for (const t of v.changedTouches) D[t.identifier] = { x: TELA.x(t), y: TELA.y(t), a: TELA.x(t) < TELA.w / 2 && !Object.values(D).some(d => d.a) }, D[t.identifier].a && mostraSt(D[t.identifier]); }, { passive: false });
+// Na moto, o direcional todo para a frente contaria como correr, que nela é o grau: a ponta do curso vira a tecla de acelerar e o resto fica abaixo do limite
+let fundo = false; const anda = (x, z) => { const moto = document.body.dataset.m45 === 'moto', cheio = moto && z > .9, l = moto ? Math.max(1, Math.hypot(x, cheio ? 0 : z) / .9) : 1; if (cheio !== fundo) tecla('Dedo', (fundo = cheio) ? 1 : 0); fila.push(() => e.jogo_anda(jogo, x / l, cheio ? 0 : z / l)); };
+tela.addEventListener('touchmove', v => { v.preventDefault(); for (const t of v.changedTouches) { const d = D[t.identifier]; if (!d) continue; const x = TELA.x(t) - d.x, y = TELA.y(t) - d.y; if (d.a) { const l = Math.max(1, Math.hypot(x, y) / 60); anda(x / 60 / l, -y / 60 / l); mostraSt(d, x / l, y / l); } else { d.x = TELA.x(t); d.y = TELA.y(t); fila.push(() => e.jogo_olha(jogo, x * .006, y * .006)); } } }, { passive: false });
+for (const n of ['touchend', 'touchcancel']) tela.addEventListener(n, v => { for (const t of v.changedTouches) { if (D[t.identifier]?.a) { anda(0, 0); mostraSt(); } delete D[t.identifier]; } });
+// Botões. O dedo fica preso ao botão até soltar; no grande (soco e tiro), arrastar sem soltar vira a câmera, para mirar e atirar com o mesmo polegar. Mira liga num toque e desliga no outro.
+let mirando = null; const semMira = () => { if (!mirando) return; mirando.classList.remove('ligado'); mirando = null; tecla('Mira', 0); };
+for (const b of document.querySelectorAll('button[data-k]')) {
+  const k = b.dataset.k; let dedo = null;
+  b.addEventListener('pointerdown', v => { v.preventDefault(); usaDedo(); try { b.setPointerCapture(v.pointerId); } catch { /* dedo que já saiu */ } b.classList.add('on'); dedo = { id: v.pointerId, x: TELA.x(v), y: TELA.y(v) };
+    if (k === 'KeyP') comando.pausa(); else if (k === 'Mira') { if (mirando) semMira(); else { mirando = b; b.classList.add('ligado'); tecla('Mira', 1); } } else tecla(k, 1); });
+  b.addEventListener('pointermove', v => { if (k !== 'Fogo' || dedo?.id !== v.pointerId) return; const x = TELA.x(v) - dedo.x, y = TELA.y(v) - dedo.y; dedo.x += x; dedo.y += y; if (x || y) comando.olha(x * 2.4, y * 2.4); });
+  for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, v => { if (dedo?.id !== v.pointerId) return; dedo = null; b.classList.remove('on'); if (k !== 'Mira' && k !== 'KeyP') tecla(k, 0); });
+}
+new MutationObserver(() => { if (document.body.dataset.m45 !== 'arma' || !document.body.classList.contains('jogando')) semMira(); }).observe(document.body, { attributes: true, attributeFilter: ['data-m45', 'class'] });
+// ---- mapa ----
+mapa = ligaMapa({ nomes: i => sala?.nome(i) || 'amigo', solta: comando.solta, marca: (x, z) => fila.push(() => e.jogo_destino(jogo, x ?? 0, z ?? 0, x === undefined ? 0 : 1)), onde: () => { const n = k => e.jogo_numero(jogo, k), marcas = []; for (let i = 4; i < marcas_.length; i += 3) marcas.push(marcas_.slice(i, i + 3)); return { x: n(3), z: n(4), yaw: n(32), marcas }; } });
+$('mapat').firstChild.onclick = () => comando.vai(); $('mapat').lastChild.onclick = () => mapa.abre(false);
+// ---- sala ----
+const letras = new TextEncoder(), recado = s => fila.push(() => { const b = letras.encode(s), p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_recado(jogo, p, b.length); e.blood_free(p, b.length); });
+let chegou; const cidade = new Promise(r => chegou = r), abreSala = () => ligaSala({ guarda, recebe: recado, entra: av => fila.push(() => e.jogo_sala(jogo, 1, av, crypto.getRandomValues(new Uint32Array(1))[0])), sai: () => fila.push(() => e.jogo_sala(jogo, 0, 0, 0)), linha: ms => fila.push(() => e.jogo_linha(jogo, ms)), lugar: () => ({ x: e.jogo_numero(jogo, 3), z: e.jogo_numero(jogo, 4), hora: e.jogo_numero(jogo, 29), chuva: e.jogo_numero(jogo, 30) }), joga: comando.joga, estado: comando.estado, pronta: cidade, toast: painel.toast }).then(s => sala = s, x => console.warn('sem sala', x));
+// ---- quadros ----
+const comSom = !qs.has('mudo') && (!qs.has('teste') || qs.has('som')), mede = qs.has('fps') || qs.has('teste'); let medida = null, travada = +qs.get('escala') || 0, antes = performance.now(), soma = 0, conta = 0, custo = 0, morreu = 0;
+// ?escala=0.5 trava a cena em metade de BASE, para medir. No celular é a própria tela que encolhe; no computador ela fica com pelo menos FINO pontos por ponto da página.
+const FINO = 1.35, escala = () => travada || nitidez / 100 * devicePixelRatio / BASE(); let cena = 0, placa_ = '';
+function lado() {
+  const quer = BASE() * escala(), r = dedo ? quer : qs.has('escala') ? BASE() : Math.min(devicePixelRatio, Math.max(FINO, quer)), W = Math.max(1, Math.round(TELA.w * r)), H = Math.max(1, Math.round(TELA.h * r));
+  if (tela.width !== W || tela.height !== H) { tela.width = W; tela.height = H; placa_ = ''; }
+  const c = Math.min(1, quer / r); if (c !== cena) e.jogo_escala(jogo, cena = c);
+  // o mapinha é desenhado na placa, no lugar que a folha de estilo dá para ele
+  const on = $('hud').className === 'on' && comando.estado() === 'play', b = `${on}${tela.width}`; if (b !== placa_) { placa_ = b; const m = on ? TELA.caixa($('mm')) : null, k = W / TELA.w; if (m) e.jogo_mapinha(jogo, m.left * k, (TELA.h - m.bottom) * k, m.width * k, m.height * k); else e.jogo_mapinha(jogo, 0, 0, 0, 0); }
+  return [W, H];
+}
+const cercas = []; let esperou = 0, esperas = 0, semFila = false; // no máximo 3 quadros esperando a placa: sem isso eles se acumulam e a imagem para até a fila andar
+function cheia() { while (cercas.length && gl.getSyncParameter(cercas[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(cercas.shift()); if (semFila || cercas.length < 3 || ++esperou > 120) { if (esperou > 120) { for (const c of cercas.splice(0)) gl.deleteSync(c); } esperou = 0; return false; } esperas++; return true; }
+const esvazia = () => { for (const f of fila.splice(0)) f(); acolhe(); };
+// A placa só termina de montar um programa quando ele é usado pela primeira vez, e os da noite nem pedidos foram ainda: no iPhone isso parava o jogo uns 3 segundos logo depois de abrir, e no Windows travava de meio a um segundo e meio quando anoitecia.
+// Então, com a cidade pronta e a capa ainda na frente, o jogo dá uma volta sobre si mesmo à noite e outra na hora de começar, em imagem pequena, e só abre quando a placa esvaziou a fila.
+const quente = { passo: 0, hora: 0, desde: 0, fim: false }, VOLTA = 80;
+function aquece(W, H) {
+  const q = quente; if (!q.desde) { q.desde = performance.now(); q.hora = e.jogo_numero(jogo, 29); e.jogo_tempo(jogo, -1, 22); }
+  if (performance.now() - q.desde > 15000) { if (q.passo < VOLTA) e.jogo_tempo(jogo, -1, q.hora); return true; }
+  for (let k = 0; k < 4 && q.passo < VOLTA * 2; k++) {
+    if (q.passo === 8 && porMontar.size) break; // os da noite ainda estão compilando
+    if (q.passo === VOLTA) e.jogo_tempo(jogo, -1, q.hora); if (q.passo % 20 === 0) e.jogo_olha(jogo, Math.PI / 2, 0); e.jogo_passo(jogo, .001, W >> 1, H >> 1); q.passo++;
+  }
+  if (q.passo < VOLTA * 2) return false;
+  while (cercas.length && gl.getSyncParameter(cercas[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(cercas.shift());
+  if (!q.fim) { q.fim = true; cercas.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); return false; } return !!window.PARADO || cercas.length < 2;
+}
+function quadro(dt) {
+  const [W, H] = lado(); if (!window.READY || ++quadros < 5) marca();
+  const t = performance.now(); try { esvazia(); e.jogo_passo(jogo, dt, W, H); if (placar) fase = e.jogo_numero(jogo, 9); if (som) try { som.toca(dt); } catch (x) { console.warn('som desligado', x); som = null; } } catch (x) { morreu = 1; falha_('O jogo parou por um defeito. Recarrega a página.'); const p = e.__blood_last_trap_ptr?.() >>> 0; if (p) { const v = new DataView(e.memory.buffer), q = v.getUint32(p + 8, true), n = v.getInt32(p + 12, true); console.error('parou em', n > 0 && n < 500 ? str(q, n) : q, 'tipo', v.getInt32(p, true), 'expr', v.getInt32(p + 4, true)); } throw x; } custo += performance.now() - t; if (!window.READY && e.jogo_numero(jogo, 0) === 1 && (TESTE && !DEDO || aquece(W, H))) { window.READY = true; poeQ(); chegou(); if (queda) painel.toast('O jogo fechou da última vez. Abri no gráfico leve.', 6); setTimeout(() => placar?.para(), 20000); if (TESTE || MEDE) { $('loading').style.display = 'none'; document.documentElement.classList.add('cidade'); painel.mostra(); } else comando.chegou(); }
+}
+function gira(t) {
+  requestAnimationFrame(gira); if (window.PARADO || morreu || cheia()) return; const dt = (t - antes) / 1000; antes = t; const c0 = custo; comando.passo(Math.min(.05, dt)); quadro(Math.max(0, dt)); const js = custo - c0; medida?.(dt * 1000, js); cercas.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); soma += dt; conta++;
+  if (soma > .5) { if (mede) diga(4, `${Math.round(conta / soma)} fps · ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, 1)} desenhos · ${(e.jogo_numero(jogo, 2) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = 0; }
+}
+if (qs.has('partes')) import('./partes.js?v=462d3db2ea00').then(m => m.mede({ e, jogo, tela, gl, versao: VERSAO, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v, base: escala(), espera: () => esperas, fila: v => semFila = v })); // o que pesa na placa, com ?escala fixa
+if (qs.has('medir')) import('./medir.js?v=45f0683aa6fe').then(m => m.mede({ e, jogo, tela, gl, versao: VERSAO, celular, compressor: !!compressor, cena: () => cena, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v }));
+if (qs.has('teste')) window.PARADO = 1, window.T = { e, gl, quadro, get jogo() { return jogo; }, get marcas() { return marcas_; }, n: k => e.jogo_numero(jogo, k) };
+// o som e a sala abrem junto com a capa, como no jogo: dá para mexer no volume e combinar com os amigos enquanto a cidade baixa
+if (comSom) import('../js/audio.js').then(a => { audio = a; return ligaSom(a, e, jogo, comando.estado); }).then(s => som = s, x => console.warn('sem som', x));
+abreSala(); requestAnimationFrame(gira);

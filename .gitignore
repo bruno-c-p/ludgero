@@ -5,3 +5,4 @@ __pycache__/
 *.pyc
 /fotos/
 .DS_Store
+/blood/.blood/

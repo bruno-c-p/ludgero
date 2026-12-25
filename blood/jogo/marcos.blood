@@ -1,0 +1,32 @@
+/// Lugares escritos à mão, iguais aos do jogo em JavaScript.
+namespace jogo
+
+/// Veículos que ficam sempre à mão em volta da praça, os mesmos de game/js/mundo.js: lugar, direção, modelo em FROTA e cor.
+pub const FIXOS: [(f32, f32, f32, str, u32); 15] = [
+    (70.18, 1.38, -0.928, "fusca", 0x7FB6C8), (78.49, -4.21, -0.928, "gol", 0x0A5236), (62.18, 7.37, -0.928, "opala", 0x5C0E12),
+    (86.49, -10.20, -0.928, "sandero", 0xA81310), (48.57, 17.56, -0.928, "p307", 0x8D9194), (40.96, 23.25, -0.928, "focus", 0x9A9EA2),
+    (28.55, 32.54, -0.928, "onix", 0x9FA3A7), (44.90, -52.16, 1.721, "eletrica", 0x7FB8A8), (43.62, -53.28, 1.721, "cg160", 0xA81418),
+    (42.34, -54.40, 1.721, "xre", 0x9C1008), (41.06, -55.52, 1.721, "motorizada", 0x24406E), (39.78, -56.64, 1.721, "biz", 0xB30A10),
+    (35.76, -56.45, -0.019, "hilux", 0x969B9E), (52.40, 14.69, -0.928, "bici", 0x2F6F8F), (33.21, 29.05, -0.928, "bici", 0xA02820),
+]
+
+/// Os lugares com nome no mapa: parques de world.json e os marcos de game/js/ui.js.
+pub const LUGARES: [(str, f32, f32); 17] = [
+    ("Associação Sugaosso", -2326.3, 4129.4),
+    ("Estádio Municipal Alberto Warmeling", -306.6, 1307.4),
+    ("Praça Encosta do Sol", -142.3, 1384.0),
+    ("Cemitério Municipal", 448.7, 55.1),
+    ("Praça Santos Junior", 256.7, 224.9),
+    ("Praça Daniel Bruning", 5.7, -5.6),
+    ("Praça Igreja Sagrada Família", -277.8, 323.8),
+    ("Praça Espaço da Família", -9.7, -282.3),
+    ("Apec", -158.6, -1676.8),
+    ("Estádio Municipal Reinaldão", -475.5, 161.9),
+    ("Associação Amigos Baschirotto", -637.1, 1635.7),
+    ("Associação Becker", -2724.6, 418.9),
+    ("Igreja Matriz São Ludgero", 13.6, -3.1),
+    ("Rua Coberta", -43.9, -60.8),
+    ("Pórtico", 2204.0, -928.0),
+    ("Morro da Cruz", -1087.0, 3953.8),
+    ("Museu da Colonização", -473.2, -317.3),
+]

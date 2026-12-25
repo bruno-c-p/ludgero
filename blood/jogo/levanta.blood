@@ -1,0 +1,171 @@
+/// Levantar do chão, de costas ou de bruços: os quadros feitos à mão de game/js/golpe.js.
+namespace jogo
+
+/// Tempo que leva para ficar de pé.
+pub const LEVANTA: f32 = 1.35
+/// Tempo, altura do quadril, z do quadril, inclinação, coluna, cabeça e giro dela; cada pé (z, y, ponta); cada braço (para a frente,
+/// abre, cotovelo); cada mão no chão (quanto, x, z).
+const DE_COSTAS: [[f32; 25]; 6] = [
+    [0.0, 0.11, -0.60, -1.50, 0.0, 0.08, 0.45, -0.04, 0.0, 0.0, 0.24, 0.01, -0.85, -0.15, 0.85, 0.75, -0.1, 1.05, 0.35, 0.0, 0.5, -1.0, 0.0, 0.5, -1.0],
+    [0.30, 0.12, -0.57, -0.80, 0.62, 0.35, 0.1, -0.10, 0.0, 0.0, 0.06, 0.0, -0.1, 0.3, 0.45, 0.4, -0.7, 0.3, 0.5, 0.7, 0.36, -0.92, 0.0, 0.3, -0.6],
+    [0.58, 0.24, -0.42, -0.10, 0.72, 0.10, 0.0, -0.06, 0.0, 0.0, 0.04, 0.0, 0.0, 0.3, 0.5, 0.25, -0.9, 0.2, 0.4, 1.0, 0.36, -0.62, 0.0, 0.3, -0.4],
+    [0.86, 0.50, -0.20, 0.50, 0.55, -0.35, 0.0, -0.05, 0.01, 0.15, 0.06, 0.0, 0.0, -0.2, 0.3, 0.3, -0.65, 0.12, 0.45, 0.3, 0.36, -0.40, 0.0, 0.3, -0.3],
+    [1.12, 0.80, -0.05, 0.28, 0.24, -0.25, 0.0, -0.01, 0.0, 0.0, 0.04, 0.0, 0.0, -0.2, 0.15, 0.35, -0.3, 0.12, 0.4, 0.0, 0.3, -0.3, 0.0, 0.3, -0.3],
+    [1.35, 0.93, 0.0, 0.02, 0.05, 0.0, 0.0, 0.02, 0.0, 0.0, 0.02, 0.0, 0.0, 0.0, 0.1, 0.2, 0.0, 0.1, 0.2, 0.0, 0.3, -0.3, 0.0, 0.3, -0.3],
+]
+const DE_BRUCOS: [[f32; 25]; 6] = [
+    [0.0, 0.115, 0.36, 1.54, 0.0, 0.02, 1.0, -0.46, 0.02, 1.6, -0.44, 0.01, 1.55, -2.0, 0.8, 1.1, -1.2, 0.6, 1.3, 0.8, 0.38, 0.95, 0.8, 0.36, 0.74],
+    [0.30, 0.30, 0.24, 1.05, 0.16, -0.45, 0.1, -0.36, 0.02, 1.3, -0.34, 0.02, 1.3, -1.3, 0.3, 0.5, -1.3, 0.3, 0.5, 1.0, 0.25, 0.78, 1.0, 0.25, 0.76],
+    [0.60, 0.48, 0.06, 0.62, 0.40, -0.35, 0.0, 0.12, 0.02, 0.0, -0.34, 0.02, 1.0, -0.7, 0.2, 0.5, -1.0, 0.2, 0.3, 0.0, 0.2, 0.6, 0.8, 0.24, 0.56],
+    [0.88, 0.64, -0.02, 0.42, 0.40, -0.35, 0.0, 0.13, 0.0, 0.0, -0.22, 0.02, 0.7, -0.6, 0.15, 0.5, -0.3, 0.2, 0.4, 0.0, 0.2, 0.5, 0.0, 0.24, 0.5],
+    [1.12, 0.82, 0.0, 0.22, 0.22, -0.2, 0.0, 0.08, 0.0, 0.0, -0.12, 0.01, 0.3, -0.25, 0.12, 0.4, -0.15, 0.12, 0.35, 0.0, 0.2, 0.5, 0.0, 0.24, 0.5],
+    [1.35, 0.93, 0.0, 0.02, 0.05, 0.0, 0.0, 0.02, 0.0, 0.0, 0.02, 0.0, 0.0, 0.0, 0.1, 0.2, 0.0, 0.1, 0.2, 0.0, 0.2, 0.5, 0.0, 0.24, 0.5],
+]
+
+/// A curva passa pelos quadros sem parar em cada um.
+priv fn quadro_em(l: [[f32; 25]; 6], t: f32) -> [f32; 25] {
+    if t >= l[5][0] { return l[5] }
+    let j: u64 = 0
+    while j < 4 && t >= l[j + 1][0] { j += 1 }
+    let a = l[j]
+    let b = l[j + 1]
+    let h = b[0] - a[0]
+    let u = limita((t - a[0]) / h, 0.0, 1.0)
+    let u2 = u * u
+    let u3 = u2 * u
+    let k = a
+    for i in 1..25u64 {
+        let d = (b[i] - a[i]) / h
+        let e = if j > 0 { (a[i] - l[j - 1][i]) / (a[0] - l[j - 1][0]) } else { 0.0f32 }
+        let f = if j < 4 { (l[j + 2][i] - b[i]) / (l[j + 2][0] - b[0]) } else { 0.0f32 }
+        let m = if e * d > 0.0 { 2.0f32 * e * d / (e + d) } else { 0.0 }
+        let n = if f * d > 0.0 { 2.0f32 * f * d / (f + d) } else { 0.0 }
+        k[i] = (2.0f32 * u3 - 3.0f32 * u2 + 1.0) * a[i] + (u3 - 2.0f32 * u2 + u) * h * m + (3.0f32 * u2 - 2.0f32 * u3) * b[i] + (u3 - u2) * h * n
+    }
+    k
+}
+
+/// Perna com o tornozelo em (z, y) a partir do quadril: coxa, joelho e pé.
+pub fn perna_ate(z: f32, y: f32, ponta: f32, a: f32, b: f32) -> [f32; 3] {
+    let d = std.f32.min(hip(z, y), (a + b) * 0.9985)
+    let k = 3.14159265f32 - arco((a * a + b * b - d * d) / (2.0 * a * b))
+    let x = std.f32.atan2(0.0f32 - z, 0.0f32 - y) - arco((a * a + d * d - b * b) / (2.0 * a * d))
+    [x, k, ponta - x - k]
+}
+pub fn arco(c: f32) -> f32 {
+    let x = limita(c, -1.0, 1.0)
+    std.f32.atan2(std.f32.sqrt(1.0f32 - x * x), x)
+}
+
+/// Comprimento da coxa, da canela e altura do tornozelo.
+pub fn Avatar.pernas(a: Avatar) -> [f32; 3] {
+    let d: [f32; 3] = [0.0f32; 3]
+    for (k, i) in [(0u64, 15u64), (1u64, 16u64)] {
+        let s: f32 = 0.0
+        for m in 0..3u64 {
+            let e = a.rp[(i + 1) * 3 + m] - a.rp[i * 3 + m]
+            s += e * e
+        }
+        d[k] = std.f32.sqrt(s)
+    }
+    d[2] = a.rp[17 * 3 + 1]
+    d
+}
+
+pub fn Avatar.repouso(a: Avatar, i: u64) -> [f32; 4] { [a.rq[i * 4], a.rq[i * 4 + 1], a.rq[i * 4 + 2], a.rq[i * 4 + 3]] }
+
+/// Giro de referência do osso `i`: em pé, com braços e pernas caídos.
+pub fn Avatar.caido_de_pe(a: Avatar, i: u64) -> [f32; 4] {
+    let r = a.repouso(i)
+    let o = i
+    // os dedos vão com a mão
+    if i > 27 { o = if i < 38 { 10 } else { 14 } }
+    if o < 8 || o == 11 || o == 18 || o > 21 { return r }
+    let fim = if o == 10 { 32u64 } else if o == 14 { 42u64 } else { o + 1 }
+    junta_giro(giro_entre([a.rp[fim * 3] - a.rp[o * 3], a.rp[fim * 3 + 1] - a.rp[o * 3 + 1], a.rp[fim * 3 + 2] - a.rp[o * 3 + 2]], [0.0, -1.0, 0.0]), r)
+}
+
+/// Deixa em `g.q` e `g.p` o corpo que se levanta há `t` segundos. `q`: 0 a 1, para ninguém levantar igual.
+pub fn Gente.levantando(mut g: Gente, av: u64, t: f32, brucos: bool, q: f32) {
+    let k = quadro_em(if brucos { DE_BRUCOS } else { DE_COSTAS }, t)
+    let v = g.av[av].pernas()
+    let la = v[0]
+    let lb = v[1]
+    let lh = v[2]
+    let h0 = la + lb + lh
+    let e = h0 / 0.95
+    let alto = k[1] * e
+    let w = 1.0f32 - suave(0.0, 0.4, t)
+    let olha = if !brucos && q < 0.5 { 0.0f32 - k[6] } else { k[6] }
+    let abre: [f32; 2] = [k[14], k[17] + (if brucos { 0.0f32 } else { w * (q - 0.5) * 0.5 })]
+    let abre_perna: [f32; 2] = [0.1f32 + w * q * 0.22, 0.13f32 + w * (1.0f32 - q) * 0.22]
+    let quadril = giro_xyz(k[3], 0.0, 0.0)
+    let passo = giro_xyz(k[4] / 3.0, 0.0, 0.0)
+    let b2 = junta_giro(quadril, passo)
+    let b3 = junta_giro(b2, passo)
+    let peito = junta_giro(b3, passo)
+    let nuca = junta_giro(peito, giro_xyz(k[5] * 0.4, olha * 0.4, 0.0))
+    let cabeca = junta_giro(nuca, giro_xyz(k[5] * 0.6, olha * 0.6, 0.0))
+    for i in 0..OSSOS {
+        let d = quadril
+        if i == 2 { d = b2 }
+        if i == 3 { d = b3 }
+        if i == 4 { d = peito }
+        if i == 5 { d = nuca }
+        if i == 6 { d = cabeca }
+        if i > 6 && i < 15 {
+            let l = (i - 7) / 4
+            let s: f32 = if l == 0 { 1.0 } else { -1.0 }
+            let x = k[13 + l * 3]
+            let z = abre[l]
+            let sobe = limita((0.0f32 - x - 1.2) * 0.22, 0.0, 0.3) + limita((z - 0.9) * 0.25, 0.0, 0.3)
+            let ombro = junta_giro(peito, junta_giro(giro_xyz(x, 0.0, 0.0), giro_xyz(0.0, 0.0, s * z)))
+            d = match (i - 7) % 4 {
+                0 => junta_giro(peito, giro_xyz(0.0, 0.0, s * sobe * 0.7))
+                1 => ombro
+                _ => junta_giro(ombro, giro_xyz(0.0f32 - k[15 + l * 3], 0.0, 0.0))
+            }
+        }
+        if i > 14 && i < 23 {
+            let l = (i - 15) / 4
+            let s: f32 = if l == 0 { 1.0 } else { -1.0 }
+            let o = 7 + l * 3
+            let ponta = k[o + 2]
+            let z = abre_perna[l]
+            let v = perna_ate((k[o] - k[2]) * e, k[o + 1] * e + lh * (0.55f32 + 0.45 * std.f32.cos(std.f32.min(1.4, modulo(ponta)))) + std.f32.sin(std.f32.max(0.0, ponta)) * 0.1 - alto, ponta, la, lb)
+            let coxa = giro_xyz(v[0], 0.0, s * z)
+            let canela = junta_giro(coxa, giro_xyz(v[1], 0.0, 0.0))
+            let pe = junta_giro(canela, giro_xyz(v[2], 0.0, 0.0f32 - s * z * 0.8))
+            d = match (i - 15) % 4 {
+                0 => coxa
+                1 => canela
+                2 => pe
+                _ => junta_giro(pe, giro_xyz(std.f32.max(0.0, ponta) * -0.35, 0.0, 0.0))
+            }
+        }
+        if i > 22 {
+            // rosto e dedos seguem o osso de cima, como em repouso
+            let a = g.pai[i].to_u64()
+            let r = junta_giro(g.giro(a), junta_giro(inverso(g.av[av].repouso(a)), g.av[av].repouso(i)))
+            if i > 27 { r = junta_giro(r, giro_xyz(0.0, 0.0, if (i - 28) % 10 < 2 { 0.054 } else if i % 2 == 1 { 0.162 } else { 0.132 })) }
+            g.gira_osso(i, r)
+            continue
+        }
+        g.gira_osso(i, junta_giro(d, g.av[av].caido_de_pe(i)))
+    }
+    g.p[0] = 0.0
+    g.p[1] = g.av[av].hq + alto - h0
+    g.p[2] = k[2] * e
+    let ts = std.mem.take(mut g.av[av].t)
+    g.estica(ts)
+    // mão no chão
+    for l in 0..2u64 {
+        let m = limita(k[19 + l * 3], 0.0, 1.0)
+        if m < 0.01 { continue }
+        let s: f32 = if l == 0 { 1.0 } else { -1.0 }
+        let o = (10 + l * 4) * 3
+        g.alcanca(8 + l * 4, [mistura(g.p[o], s * k[20 + l * 3] * e, m), mistura(g.p[o + 1], 0.035, m), mistura(g.p[o + 2], k[21 + l * 3] * e, m)], [s, 0.5, -0.4], true)
+    }
+    g.estica(ts)
+    g.av[av].t = ts
+}

@@ -1,0 +1,240 @@
+/// Capim em volta da câmera, com as contas de game/js/veg_chao.js: lâminas até 7 m, aparadas na cidade e crescidas no mato, e touceiras em cartão até 29 m.
+/// A placa decide onde nasce cada tufo; aqui se escolhem os ladrilhos à vista que têm grama.
+namespace jogo
+
+/// Cada cópia é um ladrilho de 4 x 4 tufos.
+const TUFOS: u64 = 4
+/// Grama em volta do jogador, um ponto a cada 2 m, e o quanto o lugar é cidade.
+const JANELA: u64 = 64
+const LAMINAS: u64 = 10
+
+/// Uma grade de tufos: metros entre eles e até onde ela vai.
+struct Grade { passo: f32, alcance: f32, vao: u32, copias: u32, indices: i32, lista: Vec<f32> }
+
+pub struct Capim {
+    prog: [Prog; 2], grades: Vec<Grade>, janela: Vec<u8>, tex: u32, x0: f32, z0: f32
+}
+
+pub fn Capim.novo() -> Capim {
+    let v = Prog { p: 0, uc: 0, uj: 0, ul: 0, um: 0, ut: 0, ue: 0 }
+    Capim { prog: [v, v], grades: [], janela: Vec.filled(JANELA * JANELA * 2, 0), tex: 0, x0: 1.0e9, z0: 0.0 }
+}
+
+pub fn Capim.liga(mut c: Capim) needs { placa.Gl } {
+    c.prog = [de_dia(T_LAMINA), de_dia(T_TOUCEIRA)]
+    c.tex = textura_2d(placa.RG8, JANELA.to_i32(), JANELA.to_i32(), 1, placa.BORDA)
+    // lâminas soltas em volta de cada ponto da grade: lugar (altura de 0 a 1), sorteio
+    let so = Sorte { s: 3 }
+    let p: Vec<f32> = []
+    let ix: Vec<u32> = []
+    for b in 0..LAMINAS {
+        let (s, co) = std.f32.sin_cos(b.to_f32() * 2.4 + so.u())
+        let ox = (so.u() - 0.5) * 1.25
+        let oz = (so.u() - 0.5) * 1.25
+        let w = 0.021f32 + so.u() * 0.012
+        let l = 0.5f32 + so.u() * 0.5
+        let k = 0.15f32 + so.u() * 0.75
+        let f = so.u()
+        let i = (p.len() / 5).to_u32()
+        let inteira = b % 4 == 0
+        let pontos: Vec<[f32; 3]> = [[0.0f32 - w, 0.0, 0.0], [w, 0.0, 0.0]]
+        if inteira {
+            pontos.push([w * -0.75, l * 0.6, k * 0.16])
+            pontos.push([w * 0.75, l * 0.6, k * 0.16])
+        }
+        pontos.push([0.0, l, k * (if inteira { 0.5f32 } else { 0.4f32 })])
+        for q in pontos { for e in [ox + co * q[2] - s * q[0], q[1], oz + s * q[2] + co * q[0], f, 0.0] { p.push(e) } }
+        for e in if inteira { [0u32, 1, 2, 1, 3, 2, 2, 3, 4].to_vec() } else { [0u32, 1, 2].to_vec() } { ix.push(i + e) }
+    }
+    c.grades.push(grade(p, ix, 0.115, 128))
+    let p: Vec<f32> = []
+    let ix: Vec<u32> = []
+    for k in 0..2u32 {
+        let (s, co) = std.f32.sin_cos(k.to_f32() * 1.57 + 0.3)
+        for (a, y) in [(-1.0f32, 0.0f32), (1.0, 0.0), (1.0, 1.0), (-1.0, 1.0)] { for e in [a * co, y, a * s, a * 0.5 + 0.5, y] { p.push(e) } }
+        for e in [0u32, 1, 2, 0, 2, 3] { ix.push(k * 4 + e) }
+    }
+    c.grades.push(grade(p, ix, 0.44, 132))
+}
+
+/// Repete o tufo (cinco números por ponto) pelo ladrilho.
+priv fn grade(p: [f32], ix: [u32], passo: f32, n: u64) -> Grade needs { placa.Gl } {
+    let v: Vec<f32> = []
+    let i: Vec<u32> = []
+    let np = (p.len() / 5).to_u32()
+    for q in 0..TUFOS * TUFOS {
+        for k in 0..p.len() / 5 {
+            for e in 0..5u64 { v.push(p[k * 5 + e]) }
+            v.push((q % TUFOS).to_f32())
+            v.push((q / TUFOS).to_f32())
+        }
+        for e in ix { i.push(q.to_u32() * np + e) }
+    }
+    let vao = placa.Gl.vao()
+    placa.Gl.liga_vao(vao)
+    placa.Gl.liga_buffer(placa.VBO, placa.Gl.buffer())
+    placa.Gl.dados_f(placa.VBO, v, placa.FIXO)
+    placa.Gl.atributo(0, 3, placa.FLOAT, 0, 28, 0, 0)
+    placa.Gl.atributo(1, 4, placa.FLOAT, 0, 28, 12, 0)
+    placa.Gl.liga_buffer(placa.IBO, placa.Gl.buffer())
+    placa.Gl.dados(placa.IBO, i, placa.FIXO)
+    let copias = placa.Gl.buffer()
+    placa.Gl.liga_buffer(placa.VBO, copias)
+    placa.Gl.atributo(6, 2, placa.FLOAT, 0, 8, 0, 1)
+    placa.Gl.liga_vao(0)
+    Grade { passo, alcance: n.to_f32() * passo / 2.0, vao, copias, indices: i.len().to_i32(), lista: [] }
+}
+
+/// A mesma conta do mapa de grama de world.js: 200 onde não há piso nenhum, 255 no gramado da praça.
+priv fn relva_em(m: Mundo, x: f32, z: f32) -> u8 {
+    let i = std.f32.floor(x - X0).to_i32()
+    let j = std.f32.floor(z - Z0).to_i32()
+    let a = m.piso_em(i, j)
+    let b = m.piso_em(i + 1, j + 1)
+    if a == 0 && b == 0 && m.piso_em(i + 1, j) == 0 && m.piso_em(i, j + 1) == 0 { 200 } else if a == 8 && b == 8 { 255 } else { 0 }
+}
+
+pub fn Capim.poe_programa(mut c: Capim, k: u64, novo: Prog) -> Prog {
+    let a = c.prog[k]
+    c.prog[k] = novo
+    a
+}
+
+/// Cidade ou não, passando aos poucos de um quarteirão de 64 m para o vizinho.
+priv fn urbano(m: Mundo, x: f32, z: f32) -> f32 {
+    let u = (x - X0) / 64.0 - 0.5
+    let v = (z - Z0) / 64.0 - 0.5
+    let fu = u - std.f32.floor(u)
+    let fv = v - std.f32.floor(v)
+    let e = [0.0f32, 0.0, 0.0, 0.0]
+    for k in 0..4u64 { e[k] = if m.cidade(x - fu * 64.0 + (k % 2).to_f32() * 64.0, z - fv * 64.0 + (k / 2).to_f32() * 64.0) { 1.0 } else { 0.0 } }
+    mistura(mistura(e[0], e[1], fu), mistura(e[2], e[3], fu), fv)
+}
+
+priv fn Capim.acompanha(mut c: Capim, m: Mundo, x: f32, z: f32) needs { placa.Gl } {
+    let meio = JANELA.to_f32()
+    if hip(x - c.x0 - meio, z - c.z0 - meio) < 24.0 { return }
+    c.x0 = X0 + std.f32.floor((x - X0) / 2.0) * 2.0 - meio
+    c.z0 = Z0 + std.f32.floor((z - Z0) / 2.0) * 2.0 - meio
+    for j in 0..JANELA {
+        for i in 0..JANELA {
+            let px = c.x0 + i.to_f32() * 2.0
+            let pz = c.z0 + j.to_f32() * 2.0
+            c.janela[(j * JANELA + i) * 2] = relva_em(m, px + 0.5, pz + 0.5)
+            c.janela[(j * JANELA + i) * 2 + 1] = (urbano(m, px + 1.0, pz + 1.0) * 255.0).to_u8()
+        }
+    }
+    placa.Gl.liga_tex(1, placa.T2, c.tex)
+    placa.Gl.sobe_tex(placa.T2, 0, 0, JANELA.to_i32(), JANELA.to_i32(), placa.RG, c.janela)
+}
+
+/// Há grama no quadrado de `lado` metros que começa em (x, z)?
+priv fn Capim.tem(c: Capim, x: f32, z: f32, lado: f32) -> bool {
+    let n = JANELA.to_f32() - 1.0
+    let i0 = limita((x - c.x0) / 2.0 - 0.5, 0.0, n).to_u64()
+    let i1 = limita((x + lado - c.x0) / 2.0 + 0.5, 0.0, n).to_u64()
+    let j0 = limita((z - c.z0) / 2.0 - 0.5, 0.0, n).to_u64()
+    let j1 = limita((z + lado - c.z0) / 2.0 + 0.5, 0.0, n).to_u64()
+    for j in j0..=j1 { for i in i0..=i1 { if c.janela[(j * JANELA + i) * 2] > 150 { return true } } }
+    false
+}
+
+/// Vem logo depois do terreno e dos pisos, com os mapas deles ligados.
+pub fn capim(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
+    if j.p.rapido { return }
+    // do alto não se vê lâmina nenhuma
+    if j.cam[1] > j.m.altura(x, z) + 40.0 { return }
+    j.capim.acompanha(j.m, x, z)
+    placa.Gl.liga_tex(0, placa.T2, j.p.t_mato[0])
+    placa.Gl.liga_tex(1, placa.T2, j.capim.tex)
+    placa.Gl.liga_tex(2, placa.T2, j.piso.normal)
+    placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
+    placa.Gl.liga_tex(12, placa.T2, j.piso.quintal)
+    for g in 0..2u64 {
+        let b = j.capim.grades[g].passo * TUFOS.to_f32()
+        let r = j.capim.grades[g].alcance
+        let n = (r / b).to_i32() + 1
+        let ci = std.f32.floor(x / b).to_i32()
+        let cj = std.f32.floor(z / b).to_i32()
+        j.capim.grades[g].lista.clear()
+        for b1 in cj - n..=cj + n {
+            for a in ci - n..=ci + n {
+                let mx = (a.to_f32() + 0.5) * b
+                let mz = (b1.to_f32() + 0.5) * b
+                if hip(mx - x, mz - z) - b * 0.71 > r * 0.98 || !j.capim.tem(a.to_f32() * b, b1.to_f32() * b, b) || !ve_bola(pl, mx, j.m.altura(mx, mz), mz, b * 0.71 + 0.8) { continue }
+                j.capim.grades[g].lista.push(a.to_f32())
+                j.capim.grades[g].lista.push(b1.to_f32())
+            }
+        }
+        let q = j.capim.grades[g].lista.len() / 2
+        if q == 0 { continue }
+        placa.Gl.liga_vao(j.capim.grades[g].vao)
+        placa.Gl.liga_buffer(placa.VBO, j.capim.grades[g].copias)
+        placa.Gl.dados_f(placa.VBO, j.capim.grades[g].lista, placa.MUDA)
+        j.manda(j.capim.prog[g])
+        placa.Gl.u4f(j.capim.prog[g].uj, j.capim.x0, j.capim.z0, 1.0f32 / (JANELA.to_f32() * 2.0), 0.0)
+        if g == 1 { placa.Gl.liga(placa.COBERTURA) }
+        j.tri(j.capim.grades[g].indices.to_u32(), 0, q.to_i32())
+    }
+    placa.Gl.desliga(placa.COBERTURA)
+}
+
+/// Onde nasce o tufo: `w` lugar, `s` tamanho (0 some), `alto` 0 na cidade aparada e 1 no mato.
+pub const SOLO_CAPIM: str = r"
+layout(location=0) in vec3 aP;layout(location=1) in vec4 aL;layout(location=6) in vec2 aI;uniform highp sampler2D uAlt;uniform sampler2D uNor,uMata,uRuido,tA;uniform vec4 uJ;
+out vec3 vP;out vec4 vG;out vec2 vQ;out vec2 vU;const vec3 uO=vec3(-4296.,-3196.,8192.);
+float h21v(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float alt_(ivec2 p){vec2 q=texelFetch(uAlt,p,0).xy*255.;return (q.x+q.y*256.)/50.;}
+float solo(vec2 w){vec2 gp=(w-uO.xy)/4.;ivec2 gi=ivec2(floor(gp));vec2 f=fract(gp);float a=alt_(gi),b=alt_(gi+ivec2(1,0)),c=alt_(gi+ivec2(0,1)),d=alt_(gi+ivec2(1,1));return f.x+f.y<1.?a+(b-a)*f.x+(c-a)*f.y:d+(c-d)*(1.-f.x)+(b-d)*(1.-f.y);}
+#define LUGAR(sp,r0,r1) vec2 id=aI*4.+aL.zw,rr=vec2(h21v(id),h21v(id+71.7)),w=(id+rr)*sp,q=(w-uO.xy)/uO.z;vec2 jn=textureLod(uNor,(w-uJ.xy)*uJ.z,0.).rg;float sm=jn.r;vec4 mk=textureLod(uMata,q,0.),nz=textureLod(uRuido,w*.019,0.);\
+ float urb=max(max(jn.g,step(.9,sm)),1.-smoothstep(105.,125.,distance(w,vec2(10.,-30.)))),cd=distance(w,uCam.xz),s=step(.6,sm)*(1.-smoothstep(r0,r1,cd))*(1.-smoothstep(.35,.8,mk.g*(1.-urb)+(nz.r-.5)*.9)*.92),alto=1.-smoothstep(.3,.7,urb+(nz.g-.5)*.3);s*=mix(1.,.55,smoothstep(.3,.7,mk.r));\
+ vec2 lq=(w-vec2(-2600.,-1700.))/4600.;if(lq.x>0.&&lq.y>0.&&lq.x<1.&&lq.y<1.){float lv=textureLod(tA,lq,0.).g;if(lv>.847||lv>.353&&h21v(floor(vec2(.75*w.x+.66*w.y,-.66*w.x+.75*w.y)/vec2(15.,24.)))<.6)s=0.;}\
+ if(dot(w-uCam.xz,normalize(uC[28].xz))<-1.5&&abs(uC[28].y)<.75)s=0.;float a_=rr.X_*6.283;vec3 p=aP;float t=p.y;
+";
+
+pub const VS_LAMINA: str = r"
+#define X_ y
+void main(){LUGAR(.115,4.05,7.21)
+ float ap=.046+.03*nz.r+.02*rr.x,h=mix(ap,.12+.26*nz.b*rr.x+.08*rr.y,alto)*s;p.xz=mat2(cos(a_),-sin(a_),sin(a_),cos(a_))*p.xz*.115*step(.01,s)*(1.+.8*smoothstep(2.,6.,cd));p.y*=h;
+ float raj=.5+.5*sin(uTime*1.5+w.x*.35+w.y*.22);p.xz+=vec2(.8,.45)*(.25+raj*.75+.25*sin(uTime*6.+rr.x*40.))*t*t*h*.3;vP=vec3(w.x,solo(w)-.004,w.y)+p;vG=vec4(t,fract(aL.x*7.+rr.x*3.),alto,smoothstep(2.58,5.89,cd));vQ=w;vU=vec2(0.);espalha(vP);gl_Position=VP()*vec4(vP,1.);}
+";
+
+pub const VS_TOUCEIRA: str = r"
+#define X_ x
+void main(){LUGAR(.44,20.33,28.46)
+ float e=h21v(id+9.1),man=nz.b*.6+textureLod(uRuido,w*.07,0.).r*.5;int k=e<.16&&man>.50?1:e>.955-.03*alto?2:0;s*=smoothstep(.36,.52,nz.r+rr.y*.35+alto*.3);bool gr_=k==0&&alto<.35;float falha=smoothstep(.50,.66,man+rr.y*.16);
+ if(mk.r>.5&&k>0||k==2&&alto<.35)s=0.;if(k==1&&alto<.5)s*=.45;if(gr_)s*=falha*smoothstep(75.,110.,distance(w,vec2(10.,-30.)));s*=step(mk.r*.55,fract(rr.x*7.7+rr.y*3.1));s*=gr_?1.:mix(1.-smoothstep(8.,14.,cd),1.,alto);
+ // canto de baixo e canto de cima de cada desenho na foto das folhas: trevo, florzinha e capim
+ vec4 T=k==1?vec4(.7515,.8735,.8735,.7515):k==2?vec4(.8765,.8735,.9985,.7515):vec4(.5015,.9985,.7485,.7515);float cur=k==0?mix(.4,1.,alto):1.;
+ vec2 tam=k==1?vec2(.11,.09):k==2?vec2(.12,.13+.07*alto):mix(vec2(.24,.10+.13*rr.x*rr.x),vec2(.30+.14*rr.y,(.20+.62*rr.x*rr.x)*mix(.55,1.35,smoothstep(.35,.65,man))),alto);
+ vU=mix(T.xy,T.zw,vec2(aL.x,aL.y*cur));p.xz=mat2(cos(a_),-sin(a_),sin(a_),cos(a_))*p.xz*tam.x;p.y*=tam.y;p*=s;float raj=.5+.5*sin(uTime*1.5+w.x*.35+w.y*.22);p.xz+=vec2(.8,.45)*(raj+.2*sin(uTime*5.+rr.y*30.))*t*t*tam.y*s*.4;
+ vP=vec3(w.x,solo(w)-.012,w.y)+p;vG=vec4(t,float(k)+.45*h21v(id+33.3),alto,mk.r);vQ=w;espalha(vP);gl_Position=VP()*vec4(vP,1.);}
+";
+
+/// A lâmina nasce da cor do chão: as contas de `relva` e `pasto` são as do terreno.
+pub const FS_CAPIM: str = r"
+in vec3 vP;in vec4 vG;in vec2 vQ;in vec2 vU;uniform sampler2D uCor,uOrm,uFoto;uniform highp sampler2DArray uMatA;layout(location=0) out vec4 o;const vec3 uO=vec3(-4296.,-3196.,8192.);
+vec3 claro(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
+void chao(vec2 p,vec3 mac,out vec3 re,out vec3 pa){vec4 n1=texture(uRuido,p*.013),n2=texture(uRuido,p*.0021+.4),n3=texture(uRuido,p*.097+.2);vec3 a=textureLod(uMatA,vec3(p*.7143,23.),3.).rgb*vec3(1.1,1.2,1.25)*.85;float se=smoothstep(.50,.68,n3.r*.55+n1.r*.5),tr=smoothstep(.56,.66,n3.a*.6+n1.b*.42);
+ re=a*.857*vec3(.60,.74,.36)*(.58+.46*n2.r);re=mix(re,re*vec3(1.42,1.13,.80),se*.62);re=mix(re,re*vec3(.62,.86,.72),tr*.75);re=mix(vec3(dot(re,vec3(.35,.5,.15))),re,.54)*vec3(1.02,.91,.74);
+ pa=a*3.1*mix(vec3(.21,.29,.085),mac*1.35,.55)*(.72+.52*n2.r);pa=mix(pa,pa*vec3(1.42,1.13,.80),se*.62);pa=mix(pa,pa*vec3(.62,.86,.72),tr*.75);pa=mix(vec3(dot(pa,vec3(.35,.5,.15))),pa,.74)*vec3(.98,.95,.82)*vec3(1.05,.84,.66);}
+void main(){vec2 q=(vQ-uO.xy)/uO.z,nc=texture(uOrm,q).rg*2.-1.;vec3 Nc=normalize(vec3(nc.x,sqrt(max(.05,1.-dot(nc,nc))),nc.y)),mac=claro(texture(uFoto,q).rgb),re,pa,c,N,Lf;float al=1.,CA=mix(.5,1.,vG.x);
+#ifdef LAMINA
+ chao(vQ,mac,re,pa);float v=vG.y;
+#ifdef BEIRA
+ vec3 cb=re*mix(vec3(.80,.86,.80),vec3(1.22,1.14,1.05),fract(v*5.3));cb=mix(cb,vec3(.16,.132,.068),step(.93,fract(v*13.7))*.8);cb=mix(cb,vec3(.115,.098,.045),vG.z*(.35+.45*fract(v*3.1)));c=cb*mix(mix(1.35,2.7,vG.x),1.75,vG.w*.7);
+ vec3 gw=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(gw,uCam-vP)<0.)gw=-gw;N=normalize(vec3(0.,1.,0.)+gw*.22);Lf=normalize(gw*.35*(1.-vG.w)+vec3(0.,1.,0.));CA=mix(.75,1.,vG.x);
+#else
+ vec3 cb=mix(re,pa,vG.z);cb*=mix(vec3(.80,.86,.80),vec3(1.22,1.14,1.05),fract(v*5.3));cb=mix(cb,vec3(.20,.165,.085)*.8,step(.93,fract(v*13.7))*.8);c=cb*mix(mix(mix(.5,.85,vG.z),mix(1.95,1.5,vG.z),vG.x),1.12,vG.w*.7);
+ vec3 gw=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(gw,uCam-vP)<0.)gw=-gw;N=normalize(Nc+gw*.22);Lf=normalize(gw*.6*(1.-vG.w)+Nc);
+#endif
+ vec3 r=folha(vP,N,Lf,c,.6*(1.-.35*uWet),CA,.7,.35,vec3(1.));
+#else
+ vec4 t=texture(uCor,vU);al=nitida(t.a);if(al<.03)discard;t.rgb/=max(t.a,.02);chao(vQ,mac,re,pa);vec3 cg=mix(re*1.2,pa*1.1,vG.z);float lg=distance(vP.xz,uCam.xz);c=t.rgb;
+ if(vG.y<.5){float am=fract(vG.y)*2.2,lz=dot(c,vec3(.35,.5,.15)),pe=1.-smoothstep(10.,34.,lg);vec3 cb=cg*mix(.82,1.2,fract(am*7.3));cb=mix(cb,dot(cg,vec3(.35,.5,.15))*vec3(1.42,1.20,.76),smoothstep(.80,.92,am)*.75);float cz=dot(cb,vec3(.35,.5,.15));
+  c=max(mix(mix(vec3(cz),cb,.86)*.88,mix(vec3(cz),cb,.88)*clamp(lz*9.5,.22,1.9)*mix(.55,1.12,vG.x),pe*.85+.1)+(c-lz)*.16*pe,vec3(.004));}
+ else if(vG.y<1.5)c=mix(c,cg,.6);else c*=1.3;
+ c*=mix(mix(.75,1.08,vG.x),1.12,vG.z*smoothstep(6.,24.,lg));N=Nc;Lf=normalize(N+vec3(.3*sin(vQ.x*9.),0.,.3*cos(vQ.y*9.)));vec3 r=folha(vP,N,Lf,c,.7*(1.-.35*uWet),CA,.8,.25,vec3(1.));
+#endif
+ o=vec4(nevoa(r,vP),al);}
+";

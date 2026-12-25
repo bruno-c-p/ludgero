@@ -3,7 +3,7 @@
 //   interior    { material: malha }  tudo o que fica parado na cabine: painel, bancos, portas, forro, pedais, alavancas. Aguenta ser visto a 30 cm
 //   volante     { material: malha }  no lugar, em metros do carro; gira em volta de vivo.volante
 //   limpadores  [{ material: malha }, ...]  um por palheta, deitados no descanso, no lugar
-//   vivo        o que o jogo precisa saber, gravado no cabeçalho do .bin e lido por game/js/cabine.js:
+//   vivo        o que o jogo precisa saber, gravado no cabeçalho do .bin e lido por pipeline/gerador/js/cabine.js:
 //     olho         [x, y, z] do olho de quem dirige; os caronas saem daqui e de `lugares`
 //     volante      { c: centro, n: eixo apontando para quem dirige }
 //     limpadores   [{ p: eixo no vidro, n: normal do vidro para fora, e: direção da palheta no descanso, r: [começo, fim da borracha], ang: quanto varre }]; ang negativo varre para o outro lado

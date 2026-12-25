@@ -543,6 +543,18 @@ priv fn sombras(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) needs 
                     j.tri(pt.n, pt.ini, 1)
                 }
             }
+            if k == 2 {
+                // de longe, só quem está parado: esta faixa é refeita a cada seis quadros, e a sombra de quem anda viria aos pulos
+                for i in 0..j.carros.len() {
+                    let v = j.carros[i]
+                    let d = hip(v.x - x, v.z - z)
+                    if d < 80.0 || d > 260.0 || modulo(v.vx) + modulo(v.vz) > 0.1 { continue }
+                    placa.Gl.liga_vao(j.frota[v.tipo].vao)
+                    placa.Gl.um4(j.p.sombra.um, casco_de(v))
+                    let pt = j.frota[v.tipo].acha("inteiro2")
+                    j.tri(pt.n, pt.ini, 1)
+                }
+            }
             j.manda(j.p.sombra_modelo)
             placa.Gl.um4(j.p.sombra_modelo.ul, m)
             arvores(mut j, true, k)

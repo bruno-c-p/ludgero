@@ -227,6 +227,9 @@ priv fn Carrinho.rodar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, mut_: f32, 
     c.vz = co * f - s * l
     let escorre = modulo(l - b * w)
     c.derrapa = if escorre > 1.5 { limita((escorre - 1.2) / 4.5, 0.0, 1.0) } else { 0.0f32 }
+    // roda travada também risca o chão
+    if mao && hip(f, l) > 3.0 { c.derrapa = std.f32.max(c.derrapa, 0.55) }
+    if th < -0.8 && f > 8.0 { c.derrapa = std.f32.max(c.derrapa, 0.4) }
 }
 
 /// Chão embaixo de cada roda. O pneu engole a quina do meio-fio: a altura sobe no ritmo em que a roda anda.

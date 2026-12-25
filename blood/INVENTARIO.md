@@ -73,7 +73,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Retrovisores | `cabine.js` | Igual, fora as pessoas e os bichos, que ainda não aparecem neles |
 | Água no vidro e limpador | `cabine.js` | Igual |
 | Terço balançando | `cabine.js` | Igual |
-| Fumaça do motor, fogo e explosão | `veh.js` | Diferente: a fumaça preta ainda não foi vista em foto |
+| Fumaça do motor, fogo e explosão | `veh.js` | Igual: a escura quase não aparece de dia nas duas versões |
 | Veículos fixos pela cidade, que voltam quando somem | `mundo.js` | Igual: ficam onde foram deixados e voltam novos ao lugar deles depois de destruídos |
 | Carros nos pátios e garagens | `patios.js` | Igual |
 | Rastro de velocidade e marcas de pneu | `efeitos.js`, `fx.js` | Igual |
@@ -105,13 +105,13 @@ Só vale o computador; o que é de celular ficou de fora.
 | Clarão das vitrines na calçada à noite | `noite.js` | Igual |
 | Muros e quintais | `quintais.js` | Igual em três ruas de bairro comparadas por foto |
 | Igreja por dentro e por fora | `matriz.js` | Igual |
-| Canteiros da praça | `praca_chao.js` | Diferente: faixa preta no jardim do letreiro |
+| Canteiros da praça | `praca_chao.js` | Igual |
 | Canteiro central no semáforo | `marcos.js` | Igual |
 | Chão da esquina do semáforo | `pista.js` | Igual |
 | Calçada da Della Giustina | `piso.js` | Igual: no jogo o pé também afunda |
 | Árvores, capim, folhas, beira-rio, montanhas | `veg*.js`, `beira.js` | Igual |
 | Postes e faróis | `noite.js` | Diferente: com chuva, uma das manchas de luz no asfalto do semáforo ainda sai menor |
-| Sombra do sol | `sombra.js` | Ver em movimento |
+| Sombra do sol | `sombra.js` | Igual: as três faixas se misturam na beira |
 | Junção dos quadros, brilho, sombra nos cantos, raios, borrão | `post.js`, `efeitos.js` | Igual |
 | Reflexo da cena em vidro, pintura e rio | `efeitos.js` | Igual na vitrine, na pintura e no rio |
 | Rua de casas e postes refletida na lataria | `frota/rua.js` | Igual, fora a cor do espelho retrovisor |

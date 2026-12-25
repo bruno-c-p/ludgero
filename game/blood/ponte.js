@@ -25,9 +25,12 @@ let e, jogo = null, som = null, sala = null, mapa = null, painel = null, comando
 const poe = o => { const i = livre.pop() ?? O.length; O[i] = o; return i; }, tira = i => { const o = O[i]; if (i) { O[i] = null; livre.push(i); } return o; };
 const u8 = (p, n) => new Uint8Array(e.memory.buffer, p >>> 0, n >>> 0), u32 = (p, n) => new Uint32Array(e.memory.buffer, p >>> 0, n >>> 0), f32 = (p, n) => new Float32Array(e.memory.buffer, p >>> 0, n >>> 0), str = (p, n) => texto.decode(u8(p, n));
 const fila = []; let tarefas = 0; // o que chega da rede espera o quadro terminar: o WebAssembly nunca é chamado no meio de uma chamada dele
-const entrega = (id, b) => fila.push(() => { const p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_chegou(jogo, id, p, b.length); e.blood_free(p, b.length); });
+// O arquivo baixado fica do lado do navegador até o jogo ter lugar para ele, e entra aos pedaços: todos juntos, e cada um inteiro duas vezes, dobravam a memória da abertura
+const esperam = [], PEDACO = 1 << 18, naAbertura = id => id < 21; let vindo = 0, baixados = 0;
+const entrega = (id, b) => { if (naAbertura(id)) baixados++; esperam.push([id, b]); };
+const acolhe = () => { e.jogo_baixou(jogo, baixados); for (let i = 0; i < esperam.length && vindo < 4;) { const [id, b] = esperam[i]; if (!e.jogo_aceita(jogo, id)) { i++; continue; } esperam.splice(i, 1); vindo++; (b instanceof Blob ? b.arrayBuffer() : Promise.resolve(b)).then(a => fila.push(() => { vindo--; const d = new Uint8Array(a), n = d.length, p = e.blood_alloc(PEDACO, 16) >>> 0; for (let k = 0; !k || k < n; k += PEDACO) { const m = Math.min(PEDACO, n - k); u8(p, m).set(d.subarray(k, k + m)); e.jogo_chegou(jogo, id, n, p, m); } e.blood_free(p, PEDACO); })).catch(falha(id)); } };
 // somas do jogo.wasm, do detalhe.bin, do pecinhas.bin, do nave.bin e do mato.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
-const VERSAO = 'fc5ba9949ba4', DETALHE = '511db5ad7aa2', MIUDOS = 'fd6835e0322c', NAVE = 'c70ba99e891b', PELE = '7d61169ab4f0', BEIRA = 'e26cf0d9fb16', MESAS = '0568961bf866', MATO = 'c131529b976e';
+const VERSAO = '3408630f550b', DETALHE = '511db5ad7aa2', MIUDOS = 'fd6835e0322c', NAVE = 'c70ba99e891b', PELE = '7d61169ab4f0', BEIRA = 'e26cf0d9fb16', MESAS = '0568961bf866', MATO = 'c131529b976e';
 const comVersao = u => u === 'detalhe.bin' ? u + '?v=' + DETALHE : u === 'pecinhas.bin' ? u + '?v=' + MIUDOS : u === 'nave.bin' ? u + '?v=' + NAVE : u === 'pele.bin' || u === 'campo.webp' || u === 'quintal.webp' ? u + '?v=' + PELE : u === 'beira.bin' ? u + '?v=' + BEIRA : u === 'mesas.bin' ? u + '?v=' + MESAS : u.startsWith('mato') ? u + '?v=' + MATO : u;
 // logo depois de publicar, um arquivo pode levar alguns segundos para chegar a todo lugar, e a rede de casa também falha: tenta de novo por uns 25 segundos
 async function busca(u, k = 0) {
@@ -101,7 +104,7 @@ const env = {
   gl_varios: (p, n) => { if (pulando) return; const l = new Int32Array(e.memory.buffer, p >>> 0, n >>> 0), m = n >> 1, a = new Int32Array(m), c = new Int32Array(m); for (let i = 0; i < m; i++) { a[i] = l[i * 2]; c[i] = l[i * 2 + 1]; } if (juntos) juntos.multiDrawElementsWEBGL(gl.TRIANGLES, c, 0, gl.UNSIGNED_INT, a, 0, m); else for (let i = 0; i < m; i++) gl.drawElements(gl.TRIANGLES, c[i], gl.UNSIGNED_INT, a[i]); },
   gl_elementos: (n, off, c) => pulando || gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_INT, off, c), gl_elementos_curtos: (n, off, c) => pulando || gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, off, c), gl_ponto_do_alvo: () => { const u = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, u); return u[3]; }, gl_pontos: (m, n) => pulando || gl.drawArrays(m, 0, n),
   // o detalhe dos veículos chega com o jogo andando: abre aqui, fora do quadro e aos poucos, porque dentro do WebAssembly seria um tranco
-  pagina_pede: (id, p, n) => { const u = str(p, n); busca(u).then(b => u.endsWith('.perto.bin') ? desaperta(b) : b.arrayBuffer()).then(b => entrega(id, new Uint8Array(b))).catch(falha(id)); },
+  pagina_pede: (id, p, n) => { const u = str(p, n); busca(u).then(b => u.endsWith('.perto.bin') ? desaperta(b) : b).then(b => entrega(id, b)).catch(falha(id)); },
   pagina_fotos: () => faltam,
   pagina_pede_foto: (id, p, n, t, f) => { faltam++; foto(str(p, n)).then(sobe(id, t, f)).catch(falha(id)); },
   pagina_abre_foto: (id, p, n, t, f, k, r) => { faltam++; if (r) relevo.add(id); const b = new Blob([u8(p, n).slice()]); naVez(() => abre(b).then(encolhe(k))).then(sobe(id, t, f)).catch(falha(id)); },
@@ -147,7 +150,7 @@ function lado() {
 }
 const cercas = []; let esperou = 0; // no máximo 3 quadros esperando a placa: sem isso eles se acumulam e a imagem para até a fila andar
 function cheia() { while (cercas.length && gl.getSyncParameter(cercas[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(cercas.shift()); if (cercas.length < 3 || ++esperou > 120) { if (esperou > 120) { for (const c of cercas.splice(0)) gl.deleteSync(c); } esperou = 0; return false; } return true; }
-const esvazia = () => { for (const f of fila.splice(0)) f(); };
+const esvazia = () => { for (const f of fila.splice(0)) f(); acolhe(); };
 function quadro(dt) {
   const [W, H] = lado();
   const t = performance.now(); try { esvazia(); e.jogo_passo(jogo, dt, W, H); if (som) try { som.toca(dt); } catch (x) { console.warn('som desligado', x); som = null; } } catch (x) { morreu = 1; falha_('O jogo parou por um defeito. Recarrega a página.'); const p = e.__blood_last_trap_ptr?.() >>> 0; if (p) { const v = new DataView(e.memory.buffer), q = v.getUint32(p + 8, true), n = v.getInt32(p + 12, true); console.error('parou em', n > 0 && n < 500 ? str(q, n) : q, 'tipo', v.getInt32(p, true), 'expr', v.getInt32(p + 4, true)); } throw x; } custo += performance.now() - t; if (!window.READY && e.jogo_numero(jogo, 0) === 1) { window.READY = true; chegou(); if (TESTE || MEDE) { $('loading').style.display = 'none'; document.documentElement.classList.add('cidade'); painel.mostra(); } else comando.chegou(); }

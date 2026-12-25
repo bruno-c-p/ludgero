@@ -63,7 +63,7 @@ pub struct Jogo {
     /// câmera na cabeça de quem dirige; para onde o carro apontava no quadro passado; cabeça empurrada pela força; ponteiros
     /// a pé: 0 perto, 1 longe, 2 nos olhos; no veículo: 0 perto, 1 longe, 2 capô (ou capacete), 3 dentro
     modo: u32, modo_carro: u32, largura: f32, pub estado: u32, gira_menu: f32, pub some_eu: bool
-    olhava: f32, cabeca: [f32; 3], cabeca_v: [f32; 3], vf_antes: f32, pub ponteiros: [f32; 4], nave: (u32, u32), montes: u32, gomos: Vec<Gomo>, capim: Capim, pub beira: Beira, pub pombos: Pombos, pub vacas: Vacas, pub soltos: Soltos, pub turnos: Turnos, tem: Vec<bool>, gente: Gente, povo: Povo, corpo: Corpo, copias_gente: Vec<f32>, buf_gente: u32, lotes_gente: Vec<LoteGente>
+    olhava: f32, cabeca: [f32; 3], cabeca_v: [f32; 3], vf_antes: f32, pub ponteiros: [f32; 4], nave: (u32, u32), montes: u32, gomos: Vec<Gomo>, malha_rodas: u32, onde_rodas: [[u32; 2]; 6], pub oficina: bool, capim: Capim, pub beira: Beira, pub pombos: Pombos, pub vacas: Vacas, pub soltos: Soltos, pub turnos: Turnos, tem: Vec<bool>, gente: Gente, povo: Povo, corpo: Corpo, copias_gente: Vec<f32>, buf_gente: u32, lotes_gente: Vec<LoteGente>
     fase: u32, abertos: u64, escala: f32, pronto: bool
     /// ?sem=longe: a sombra dos carros parados entre 80 e 260 m não é desenhada, para medir quanto custa
     pub sem_longe: bool, pub sem_perto: bool, pub sem_guarda: bool
@@ -112,7 +112,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
         atl: Atleta.novo(6), quer_andar: false,
         p: Pintor.novo(), junta: [], modelos: [], frota: [], de_perto: [], lendo: [], capacete: Peca.vazia(), miudos: Carro.vazio(), relogio: 0, modo: 0, modo_carro: 0, largura: 1.6, estado: JOGANDO, gira_menu: 0.0, some_eu: false, olhava: 9.0, cabeca: [0.0f32; 3], cabeca_v: [0.0f32; 3], vf_antes: 0.0, ponteiros: [0.0f32; 4], nave: (0, 0), pol: Policia.nova(), sala: Sala.nova(), av: 6, drone: Drone {}, bateu_crime: -9.0, tem: Vec.filled(VEICULOS, false), gente: Gente.nova(), povo: Povo.novo(), corpo: Corpo {}, copias_gente: [], buf_gente: placa.Gl.buffer(), lotes_gente: [],
          fase: 0, abertos: 0, escala: 1.0, pronto: false, sem_longe: false, sem_perto: false, sem_guarda: false, aquece: 6,
-        chegadas: [], vindo: Chegada {}, baixados: 0, obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), folhas: Folhas.nova(DA_CIDADE), montes: 0, gomos: [], capim: Capim.novo(), beira: Beira.nova(), pombos: Pombos.novos(), vacas: Vacas.novas(), soltos: Soltos.novos(), turnos: Turnos.novo(), det: Detalhe.novo(), tons: Tons.novos(), noite: Noite.nova(), piso: Piso.novo(),
+        chegadas: [], vindo: Chegada {}, baixados: 0, obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), folhas: Folhas.nova(DA_CIDADE), montes: 0, gomos: [], malha_rodas: 0, onde_rodas: [[0u32; 2]; 6], oficina: false, capim: Capim.novo(), beira: Beira.nova(), pombos: Pombos.novos(), vacas: Vacas.novas(), soltos: Soltos.novos(), turnos: Turnos.novo(), det: Detalhe.novo(), tons: Tons.novos(), noite: Noite.nova(), piso: Piso.novo(),
         e: Entrada { teclas: Vec.filled(TECLAS, false) }, quedas: Quedas.novas(), eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, fixos: [], dirige: .None, carona: .None, esp: Espelhos.nenhum(), embarque: Embarque {}, em_cima: EmCima {}, sobe: 1.0, descendo: false, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
         cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, oculto: Oculto.novo(), relevo: Relevo.vazio(), hora: 19.05, tempo: 0.0, posou: 0.0, foco: 0.0, foco_em: [0.0f32; 3], quadro: 0, farol: false, tranco: 0.0, orbita: Orbita {}, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, ceu_passo: 0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], mapinha: [0.0f32; 4], destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
         lamp_x: 1.0e9, lamp_z: 0.0, tabela: Vec.filled(260, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), guardadas: Vec.filled(3, Guardada {}), chao_n: [], chao_buf: placa.Gl.buffer(),
@@ -1012,6 +1012,10 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
             j.capacete.vao = casca
             let (relogio, _, _) = sobe(mostrador(), .Material)
             j.relogio = relogio
+            let (rodas_, onde) = rodas_novas()
+            let (malha, _, _) = sobe(rodas_, .Material)
+            j.malha_rodas = malha
+            j.onde_rodas = onde
             j.gente = g
             j.gente.vao = vao
             j.gente.arruma(Jeito.jogador(6), 0)
@@ -1580,6 +1584,12 @@ priv fn mexe(mut j: Jogo, dt: f32) {
         mz = 0.0
         pula = false
     }
+    if j.oficina {
+        if j.dirige == .None || j.pol.fim > 0.0 { j.oficina = false }
+        mx = 0.0
+        mz = 0.0
+        pula = true
+    }
     match j.dirige {
         .Some(i) => {
             let c = j.carros[i]
@@ -1822,7 +1832,7 @@ pub fn Jogo.tipo_dirigido(j: Jogo) -> u64 {
 
 /// A câmera está na cabeça de quem dirige?
 pub fn Jogo.la_dentro(j: Jogo) -> bool {
-    if j.drone.est == .Voando || j.pol.fim > 0.0 || j.estado == NA_CAPA { return false }
+    if j.drone.est == .Voando || j.pol.fim > 0.0 || j.estado == NA_CAPA || j.oficina { return false }
     match j.em() {
         .Some(c) => j.modo_carro == 3 || (j.modo_carro == 2 && FROTA[j.carros[c].tipo].moto)
         .None => false
@@ -1953,7 +1963,7 @@ priv fn Jogo.recua(j: Jogo, p: [f32; 3], yaw: f32, pitch: f32, d: f32) -> f32 {
 
 /// Põe a câmera a `d` metros de `alvo`. `min`: distância que ainda mostra o corpo ou o veículo inteiro; se a parede não deixa, a
 /// câmera sobe por cima dela.
-priv fn Jogo.orbita_em(mut j: Jogo, alvo: [f32; 3], d: f32, min: f32, dt: f32) {
+pub fn Jogo.orbita_em(mut j: Jogo, alvo: [f32; 3], d: f32, min: f32, dt: f32) {
     let o = j.orbita
     if !o.tem {
         o.p = alvo
@@ -2017,6 +2027,11 @@ priv fn camera(mut j: Jogo, dt: f32) {
     match j.em() {
         .Some(i) => {
             let v = j.carros[i]
+            if j.oficina {
+                j.orbita = antes
+                j.olha_a_oficina(v, dt)
+                return
+            }
             let r = v.rapidez()
             if j.e.parado > 1.6 {
                 let rumo = if r > 3.0 && v.vf > 0.0 { v.yaw + limita(volta(std.f32.atan2(v.vx, v.vz) - v.yaw), -0.7, 0.7) * 0.6 } else { v.yaw }

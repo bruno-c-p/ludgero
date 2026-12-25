@@ -723,7 +723,8 @@ pub fn Jogo.volante_de(j: Jogo) -> u64 {
 
 pub fn casco_de(v: Carrinho) -> [f32; 16] {
     if FROTA[v.tipo].moto { return casco_moto(v, false) }
-    lugar(v.x, v.y + v.bh, v.z, v.yaw, v.pitch + v.bp, v.roll + v.br)
+    let (h, p) = v.regulado()
+    lugar(v.x, v.y + v.bh + h, v.z, v.yaw, v.pitch + v.bp + p, v.roll + v.br)
 }
 
 /// Todos os trechos de uma malha, com menos triângulo miúdo nas faixas de longe.
@@ -1151,7 +1152,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
         // pisca para o lado da próxima esquina
         let pisca: f32 = if v.dono != .Transito || q.prox == NAO || modulo(q.plado) < 0.4 || (j.tempo * 1.5 + q.sorte) % 1.0 > 0.5 { 0.0 } else if q.plado > 0.0 { 2.0 } else { 1.0 }
         placa.Gl.u4f(j.p.carro.ut, c.r, c.g, c.b, if vidro { 1.0 } else { 0.0 })
-        placa.Gl.u4f(j.p.carro.ue, if !v.morreu() && ((meu && aceso) || ((v.dono == .Transito || v.dono == .Policia || (v.dono == .Amigo && !meu)) && noite)) { 1.0 } else { 0.0 }, if ocupado && (v.pe < 0.0 && v.vf > 0.3 || v.mao) { 1.0 } else { 0.0 }, pisca, v.metalico() * 4.0 + v.dano)
+        placa.Gl.u4f(j.p.carro.ue, if !v.morreu() && ((meu && aceso) || ((v.dono == .Transito || v.dono == .Policia || (v.dono == .Amigo && !meu)) && noite)) { 1.0 } else { 0.0 }, if ocupado && (v.pe < 0.0 && v.vf > 0.3 || v.mao) { 1.0 } else { 0.0 }, pisca, v.tinta() * 4.0 + v.dano)
         // painel digital e relógios das motos: velocidade, giro, se está ligado e até quanto marca
         placa.Gl.u4f(j.p.carro.uj, v.rapidez() * 3.6, if v.dono == .Ninguem { 0.0 } else { 0.09f32 + limita(v.gira_motor(), 0.0, 1.0) * 0.78 }, if v.dono == .Ninguem { 0.0 } else { 1.0 }, FROTA[v.tipo].relogio)
         placa.Gl.um4(j.p.carro.um, casco_de(v))
@@ -1162,7 +1163,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
         }
         // segunda cor: capa interna da Biz, saia da Kombi, bico da RD
         let c2 = cor_de(FROTA[v.tipo].segunda_cor(v.cor))
-        placa.Gl.u4f(j.p.carro.ud, c2.r, c2.g, c2.b, 0.0)
+        placa.Gl.u4f(j.p.carro.ud, c2.r, c2.g, c2.b, v.pelicula())
         if v.chapa == 0 {
             v.chapa = v.sorte | 1
             j.carros[i].chapa = v.chapa
@@ -1184,7 +1185,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
             carro_fino(mut j, v, vidro)
             vao = 0
             if vidro { continue }
-            rodas(mut j, v, j.de_perto[v.tipo].acha("roda0"))
+            if v.solta_rodas() { j.rodas_mexidas(v, j.de_perto[v.tipo].acha("roda0"), j.de_perto[v.tipo].vao) } else { rodas(mut j, v, j.de_perto[v.tipo].acha("roda0")) }
             continue
         } else if vidro {
             let pt = mo.acha(if d < 45.0 && (ocupado || aberta || d < meio) { "vidro1" } else { "vidro2" })
@@ -1192,19 +1193,21 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
             continue
         }
         // parado, com a roda reta e sem ninguém perto, a peça inteira sai num desenho só
-        let rodando = meu || aberta || (v.dono == .Ninguem && v.solto) || (d < 27.0 && (ocupado || v.rapidez() > 0.05 || modulo(v.volante) > 0.03))
+        let rodando = meu || aberta || (d < 70.0 && v.solta_rodas()) || (v.dono == .Ninguem && v.solto) || (d < 27.0 && (ocupado || v.rapidez() > 0.05 || modulo(v.volante) > 0.03))
         if !(meu && j.la_dentro() && j.de_perto[v.tipo].vao != 0) {
-        let pt = mo.acha(if d > (if ocupado { 70.0f32 } else { meio }) { "inteiro2" } else if rodando { "corpo1" } else { "inteiro1" })
+        let pt = mo.acha(if d > (if ocupado || v.solta_rodas() { 70.0f32 } else { meio }) { "inteiro2" } else if rodando { "corpo1" } else { "inteiro1" })
         j.tri(pt.n, pt.ini, 1)
         if !rodando { continue }
         let lp = mo.acha("limpador1")
         j.tri(lp.n, lp.ini, 1)
         }
-        rodas(mut j, v, mo.acha("roda1"))
+        if v.solta_rodas() { j.rodas_mexidas(v, mo.acha("roda1"), mo.vao) } else { rodas(mut j, v, mo.acha("roda1")) }
     }
     if abriu { placa.Gl.u4f(j.p.carro.ua, 0.0, 0.0, 0.0, 0.0) }
     placa.Gl.u4f(j.p.carro.uj, 0.0, 0.0, 0.0, 0.0)
     placa.Gl.u4f(j.p.carro.ux, 0.0, 0.0, 0.0, 0.0)
+    placa.Gl.u4f(j.p.carro.ud, 0.0, 0.0, 0.0, 0.0)
+    if vidro { j.neons(pl, x, z) }
     if quais == .Meu { return }
     if !vidro { capacetes(mut j) }
     miudezas(mut j, pl, x, z, vidro)
@@ -1459,10 +1462,3 @@ priv fn miudezas(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, vidro: bool) needs 
 }
 
 priv fn escala(s: f32) -> [f32; 16] { [s, 0.0, 0.0, 0.0, 0.0, s, 0.0, 0.0, 0.0, 0.0, s, 0.0, 0.0, 0.0, 0.0, 1.0] }
-
-/// Tinta metálica ou lisa, conforme a cor na ficha.
-priv fn Carrinho.metalico(v: Carrinho) -> f32 {
-    let f = FROTA[v.tipo]
-    for k in 0..f.nc { if f.cores[k.to_u64()] == v.cor && f.metal >> k & 1 == 1 { return 1.0 } }
-    0.0
-}

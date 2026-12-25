@@ -120,10 +120,10 @@ pub fn Efeitos.fagulha(mut e: Efeitos, x: f32, y: f32, z: f32, vx: f32, vz: f32)
     let b = 0.4f32 + u * u * 2.6
     let c = vz * (0.15f32 + e.so.u() * 0.5) + e.em_volta(1.1)
     let l = 0.16f32 + e.so.u() * 0.34
-    let s = 0.012f32 + e.so.u() * 0.010
+    let s = 0.030f32 + e.so.u() * 0.026
     for k in 0..3u64 {
         let q = k.to_f32()
-        e.solta_grao(Grao { x: x - a * q * 0.007, y: y - b * q * 0.007, z: z - c * q * 0.007, vx: a, vy: b, vz: c, s: s * (1.0f32 - q * 0.22), l, peso: 9.0, arrasto: 0.6, c: [1.0, 0.62f32 - q * 0.1, 0.24f32 - q * 0.06, -1.0] })
+        e.solta_grao(Grao { x: x - a * q * 0.010, y: y - b * q * 0.010, z: z - c * q * 0.010, vx: a, vy: b, vz: c, s: s * (1.0f32 - q * 0.22), l, peso: 9.0, arrasto: 0.6, c: [3.4, 2.0f32 - q * 0.4, 0.7f32 - q * 0.2, -1.0] })
     }
 }
 

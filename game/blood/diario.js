@@ -17,11 +17,16 @@ export function conta(gl) {
   return { s, para: () => { for (const k of trocados) delete gl[k]; } };
 }
 
-/** Se a página fechou sozinha da última vez, mostra onde estava e só segue com um toque. */
+const linhasDe = (d, versao) => ['A página fechou sozinha da última vez. Manda um print deste quadro.', `Parou em: ${d.etapa}, ${d.seg} s depois de começar`, `Placa: malhas ${d.malhas} MB, texturas ${d.fotos} MB, imagens de tela ${d.alvos} MB, pico ${d.pico} MB`, `Programa: ${d.wasm} MB · fase ${d.fase} · ${d.faltam} imagens por subir · ${d.quadros} quadros`, `Tela ${d.tela} · compressão ${d.comprime} · versão ${d.versao}${d.versao === versao ? '' : ', agora ' + versao}`, `Fechou ${d.vezes} ${d.vezes > 1 ? 'vezes seguidas' : 'vez'}`];
+/** O que ficou anotado da última queda, para o aviso e para quem toca na versão. */
+export let queda = null;
+/** Se a página fechou sozinha da última vez, volta no gráfico leve; na segunda seguida, mostra onde estava e só segue com um toque. */
 export async function confere(versao) {
   const d = le(); if (!d || d.saiu || new URLSearchParams(location.search).has('medir')) return;
+  const o = JSON.parse(localStorage.gtasl_opt || '{}'); localStorage.gtasl_opt = JSON.stringify({ ...o, q: 0 }); // caiu com o que estava escolhido: volta no gráfico leve
+  if (d.vezes < 2) return void (queda = linhasDe(d, versao)); // caiu uma vez: abre de novo no leve e só avisa. Caiu de novo: para e mostra, em vez de insistir
   const q = document.createElement('div'); q.style.cssText = 'position:fixed;inset:0;z-index:60;background:#0d0f11;color:#fff;padding:24px max(24px,env(safe-area-inset-left));font:15px/1.45 Arial,sans-serif;overflow:auto';
-  const linhas = ['A página fechou sozinha da última vez. Manda um print deste quadro.', `Parou em: ${d.etapa}, ${d.seg} s depois de começar`, `Placa: malhas ${d.malhas} MB, texturas ${d.fotos} MB, imagens de tela ${d.alvos} MB, pico ${d.pico} MB`, `Programa: ${d.wasm} MB · fase ${d.fase} · ${d.faltam} imagens por subir · ${d.quadros} quadros`, `Tela ${d.tela} · compressão ${d.comprime} · versão ${d.versao}${d.versao === versao ? '' : ', agora ' + versao}`, `Fechou ${d.vezes} ${d.vezes > 1 ? 'vezes seguidas' : 'vez'}`];
+  const linhas = linhasDe(d, versao);
   for (const [i, l] of linhas.entries()) { const p = document.createElement('p'); p.textContent = l; p.style.cssText = i ? 'margin:0 0 6px' : 'margin:0 0 12px;font-weight:700;font-size:17px'; q.append(p); }
   const b = document.createElement('button'); b.textContent = 'Abrir mesmo assim'; b.style.cssText = 'margin-top:12px;padding:12px 20px;border:0;border-radius:6px;background:#fff;color:#000;font:700 16px Arial'; q.append(b); document.body.append(q);
   await new Promise(r => b.addEventListener('click', r)); q.remove();

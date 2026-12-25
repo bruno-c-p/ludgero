@@ -118,10 +118,11 @@ function desprende(p) { junta(p.x, p.z, 4.5, p.y - 3, p.y + 5); for (const dy of
 // p tem x, y, z, vx, vy, vz. Devolve { chao, piso, bateu: velocidade perdida na parede, queda: vy ao pousar, sobre: veículo debaixo do pé }
 const R = { chao: false, piso: 0, bateu: 0, queda: 0, sobre: null };
 export function anda(p, dt, o = {}) {
+  const noChao = o.chao && !o.nada; // quem nada não desce com o fundo
   const dx = p.vx * dt, dz = p.vz * dt, L = Math.hypot(dx, dz), dy = o.nada ? 0 : p.vy * dt; prepara(p.x, p.z); sobre = null; R.bateu = R.queda = 0; const fundo = o.chao || o.nada ? 1 : 15, r = RAIO + L + .5; junta(p.x, p.z, r, p.y + Math.min(0, dy) - fundo, p.y + Math.max(0, dy) + ALTO + .9);
   if (invade(p.x, p.z, p.y, RAIO) > FOLGA) { if (solta(p.x, p.z, p.y)) { p.x = lx; p.z = lz; } else if (desprende(p)) junta(p.x, p.z, r, p.y + Math.min(0, dy) - fundo, p.y + Math.max(0, dy) + ALTO + .9); }
   const x0 = p.x, z0 = p.z, n = Math.max(1, Math.ceil(L / .12)), sx = dx / n, sz = dz / n; for (let i = 0; i < n && L > 1e-6; i++) {
-    if (tenta(p, p.x + sx, p.z + sz, o.chao)) continue; let ok = 0; for (const a of [.5, -.5, 1, -1, 1.4, -1.4]) { const c = Math.cos(a), s = Math.sin(a); if (tenta(p, p.x + (sx * c - sz * s) * c, p.z + (sx * s + sz * c) * c, o.chao)) { ok = 1; break; } } if (!ok) break; // quina: procura por onde escorregar
+    if (tenta(p, p.x + sx, p.z + sz, noChao)) continue; let ok = 0; for (const a of [.5, -.5, 1, -1, 1.4, -1.4]) { const c = Math.cos(a), s = Math.sin(a); if (tenta(p, p.x + (sx * c - sz * s) * c, p.z + (sx * s + sz * c) * c, noChao)) { ok = 1; break; } } if (!ok) break; // quina: procura por onde escorregar
   }
   if (L > 1e-6) { const v = L / dt; let ax = (p.x - x0) / dt, az = (p.z - z0) / dt; const a = Math.hypot(ax, az); if (a > v) { ax *= v / a; az *= v / a; } const f = (ax * dx + az * dz) / L; if (f < v * .97) { R.bateu = v - f; if (f < 0) ax = az = 0; p.vx = ax; p.vz = az; } }
   if (o.nada) { R.chao = false; R.piso = apoio(p.x, p.z, p.y); return R; }

@@ -354,6 +354,7 @@ pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
             11 => p.id.to_f32()
             12 => if p.faz == .Papel { 0.0f32 - PAPEIS[p.papel].grupo.to_f32() } else { p.lider.to_f32() }
             13 => p.terra.to_f32()
+            14 => j.povo.quadril(p.id)
             _ => j.m.piso(p.x, p.z).to_f32()
         }).to_f64()
     }

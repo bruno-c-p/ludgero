@@ -423,7 +423,7 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
     for i in 0..n {
         // quem estava em cima da moto que caiu
         if j.carros[i].tomb == 0.0 || j.carros[i].dono == .Ninguem || j.carros[i].longe > 0 { continue }
-        if j.carros[i].dono == .Jogador { j.derruba() } else { j.expulsa(i) }
+        if j.carros[i].dono == .Jogador { j.derruba() } else { let _ = j.expulsa(i, 1.0) }
         j.carros[i].dono = .Ninguem
         j.mots[i] = Motorista {}
     }

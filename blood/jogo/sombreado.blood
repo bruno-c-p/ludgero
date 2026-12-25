@@ -36,11 +36,14 @@ pub const LUZES: str = r"
 uniform sampler2DArrayShadow uSombra;uniform sampler2D uEnv,uLamp,uRuido,uIrr;
 // quanto da luz do ponto veio direto do sol, e que parte do total não veio dele: a sombra de contato (junta.blood) lê a segunda
 float sol_=0.,fora_=1.;float lumen_(vec3 c){return dot(c,vec3(.3,.6,.1));}
-float sombra1(vec3 P,int k){vec4 p=mat4(uC[10+k*4],uC[11+k*4],uC[12+k*4],uC[13+k*4])*vec4(P,1.);vec3 q=p.xyz*.5+.5;if(any(greaterThan(abs(p.xyz),vec3(.985))))return -1.;
+// `m`: quanto falta para a beira da faixa, 1 na beira
+float sombra1(vec3 P,int k,out float m){vec4 p=mat4(uC[10+k*4],uC[11+k*4],uC[12+k*4],uC[13+k*4])*vec4(P,1.);vec3 q=p.xyz*.5+.5;m=max(abs(p.x),abs(p.y));if(m>.985||abs(p.z)>.985)return -1.;
  float s=0.;const float t=1./2048.;for(int i=0;i<4;i++){vec2 o=vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.)*.75*t;s+=texture(uSombra,vec4(q.xy+o,float(k),q.z));}return s*.25;}
 // `gSom`: desvio de onde a sombra é procurada
 vec3 gSom=vec3(0.);
-float sombra(vec3 P,vec3 N){float d=distance(P,uCam);P+=gSom;for(int k=0;k<3;k++){float e=k==0?.03:k==1?.10:.38;float s=sombra1(P+N*e*1.4,k);if(s>=0.)return mix(s,1.,k==2?smoothstep(300.,360.,d):0.);}return 1.;}
+// uma faixa se desmancha na seguinte perto da beira: trocar de uma vez deixava uma linha que andava com a câmera
+float sombra(vec3 P,vec3 N){float d=distance(P,uCam),r=0.,f=1.,m;P+=gSom;for(int k=0;k<3;k++){float e=k==0?.03:k==1?.10:.38;float s=sombra1(P+N*e*1.4,k,m);if(s<0.)continue;
+ if(k==2)s=mix(s,1.,smoothstep(348.,400.,d));float b=smoothstep(.84,.985,m);r+=f*s*(1.-b);f*=b;if(f<.004)break;}return r+f;}
 vec2 eq(vec3 d){return vec2(atan(d.z,d.x)/6.2831853,.5-asin(clamp(d.y,-1.,1.))/PI);}
 #ifdef RUA_
 // o mapa da lataria tem quatro vezes os pontos do ambiente

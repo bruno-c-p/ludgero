@@ -93,6 +93,7 @@ pub fn Carrinho.pilotar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, fora: bool
     c.vz = co * f - s * l
     c.derrapa = if modulo(l) > 1.4 { limita((modulo(l) - 1.0) / 4.0, 0.0, 1.0) } else { 0.0f32 }
     if c.mao && v > 4.0 { c.derrapa = std.f32.max(c.derrapa, 0.5) }
+    if th < -0.8 && f > 8.0 { c.derrapa = std.f32.max(c.derrapa, 0.35) }
 }
 
 /// Empinar: a moto gira em volta do eixo de trás; quem pilota equilibra no acelerador e no freio.

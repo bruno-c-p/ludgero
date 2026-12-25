@@ -75,6 +75,5 @@ export function ligaOficina({ e, jogo, guarda, tela, faz, comando, toast }) {
   function fecha() { if (!kit) return; kit = null; dedos.clear(); caixa.hidden = true; caixa.innerHTML = ''; document.body.classList.remove('oficina'); faz(() => e.jogo_oficina(jogo, 0)); if (comando().estado() === 'play') comando().prende(); }
   // quem perde o carro com a oficina aberta (outro entrou, a polícia levou) volta para a rua
   setInterval(() => { if (kit && dela && numero(5) !== 1) faz(() => { if (kit && dela && numero(5) !== 1) fecha(); }); }, 500);
-  document.getElementById('ofab').onclick = () => abre();
   return { abre, fecha, aberta };
 }

@@ -6,7 +6,7 @@ const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), dorm
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let ruins = 0; const confere = (ok, nome, mais = '') => { console.log(ok ? 'ok' : 'RUIM', nome, mais); if (!ok) ruins++; }, sala = 'oficina-' + (1000 + Math.random() * 9000 | 0);
 async function entra(n) {
-  const p = await (await b.newContext({ viewport: { width: 1000, height: 640 } })).newPage(); p.on('pageerror', x => { ruins++; console.log('ERRO', n, String(x).slice(0, 300)); });
+  const p = await (await b.newContext({ viewport: { width: 1000, height: 640 } })).newPage(); p.pedidos = []; p.on('request', q => p.pedidos.push(q.url())); p.on('pageerror', x => { ruins++; console.log('ERRO', n, String(x).slice(0, 300)); });
   await p.goto('http://localhost:8799/blood/?teste&mudo&sala=' + sala); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 120000, polling: 300 });
   await p.evaluate(`(async()=>{for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}
     window.PARADO=1;window.dorme=t=>new Promise(r=>setTimeout(r,t));while(T.n(9)!==3){T.quadro(.05);await dorme(20)}T.e.jogo_estado(T.jogo,1);window.V=(i,k)=>T.e.jogo_veiculo(T.jogo,i,k);window.K=k=>T.e.jogo_kit_de(T.jogo,k);
@@ -19,7 +19,8 @@ const a = await entra('Ana'), c = await entra('Beto'), junto = f => Promise.all(
 await a.evaluate(`(async()=>{let i=0;for(let k=0;k<T.n(14);k++)if(V(k,3)===2&&V(k,4)===0&&V(k,18)===0)i=k;T.e.jogo_vai(T.jogo,V(i,0)+1.4*Math.cos(V(i,2)),V(i,1)-1.4*Math.sin(V(i,2)),0,15);T.quadro(.03);T.e.jogo_carro(T.jogo)})()`); await junto('anda(5)');
 confere(await a.evaluate('T.n(7)===0'), 'Ana dirige');
 const toca = async s => { await a.evaluate(`document.querySelector(${JSON.stringify(s)}).click()`); await a.evaluate('anda(.1)'); };
-await a.keyboard.press('Tab'); await a.evaluate('anda(.2)'); confere(await a.evaluate('K(5)===1&&!!document.querySelector(".ofq")'), 'a tecla Tab abre a oficina');
+const baixou = () => a.pedidos.filter(u => /oficina\.(js|css)/.test(u)).length; confere(baixou() === 0, 'nada da oficina baixa antes de abrir');
+await a.keyboard.press('Tab'); await a.evaluate(`(async()=>{for(let i=0;i<100&&!document.querySelector('.ofq');i++)await anda(.1)})()`); confere(baixou() === 2, 'baixa ao abrir'); confere(await a.evaluate('K(5)===1&&!!document.querySelector(".ofq")'), 'a tecla Tab abre a oficina');
 await toca('[data-altura="-20"]'); await toca('[data-aba=rodas]'); await toca('[data-peca=roda][data-v="3"]'); await toca('[data-aba=luz]'); await toca('[data-neon]:nth-child(2)'); await toca('[data-aba=pintura]'); await toca('[data-cor]:nth-child(6)');
 const kit = await a.evaluate('[K(1),K(2),K(3)]'), vao = await a.evaluate('K(6)'); confere(vao < .03, 'o assoalho fica rente ao chão', vao.toFixed(3) + ' m'); await junto('anda(1.5)');
 const visto = p => p.evaluate(`(()=>{for(let i=0;i<T.n(14);i++)if(V(i,20)===${kit[0]}&&V(i,21)===${kit[1]}&&V(i,22)===${kit[2]})return true;return false})()`);

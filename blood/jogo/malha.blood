@@ -101,12 +101,23 @@ pub fn Fatias.vazias() -> Fatias { Fatias { ini: [0u32; 3], fim: [[0u32; 5]; 3] 
 
 pub fn Fatias.quantos(f: Fatias, g: u64, faixa: u64) -> u32 { f.fim[g][faixa] - f.ini[g] }
 
+/// O que é de uma obra dentro da malha da quadra: a caixa dela e, por programa e faixa de tamanho, de onde até onde vão os seus índices.
+@derive(Copy)
+pub struct Pedaco { pub caixa: Caixa, pub ini: [[u32; 5]; 3], pub fim: [[u32; 5]; 3] }
+
 /// Separa os triângulos por programa e, dentro de cada um, do maior para o menor.
-pub fn Malha.ordena(mut m: Malha) -> Fatias {
+pub fn Malha.ordena(mut m: Malha) -> Fatias { m.ordena_em([]).0 }
+
+/// O mesmo, e em cada faixa de tamanho uma obra depois da outra. `cortes`: o triângulo em que cada obra acaba.
+pub fn Malha.ordena_em(mut m: Malha, cortes: [u32]) -> (Fatias, Vec<Pedaco>) {
     let nt = m.i.len() / 3
-    let faixa: Vec<u8> = Vec.with_capacity(nt)
-    let conta: [u32; 15] = [0u32; 15]
+    let no = std.num.max(cortes.len(), 1u64)
+    let pd: Vec<Pedaco> = Vec.filled(cortes.len(), Pedaco { caixa: Caixa.vazia(), ini: [[0u32; 5]; 3], fim: [[0u32; 5]; 3] })
+    let faixa: Vec<u32> = Vec.with_capacity(nt)
+    let conta: Vec<u32> = Vec.filled(15 * no, 0)
+    let ob: u64 = 0
     for t in 0..nt {
+        while ob + 1 < no && t.to_u32() >= cortes[ob] { ob += 1 }
         let a = m.i[t * 3]
         let b = m.i[t * 3 + 1]
         let c = m.i[t * 3 + 2]
@@ -124,16 +135,22 @@ pub fn Malha.ordena(mut m: Malha) -> Fatias {
         while f < 4 && s < AREA[f] * AREA[f] { f += 1 }
         let tipo = m.v[a.to_u64() * PASSO + 3] >> 24
         f += (if !da_parede(tipo) { RESTO } else if de_vitrine(tipo) { VITRINE } else { COMUM }) * 5
-        faixa.push(f.to_u8())
+        f = f * no + ob
+        faixa.push(f.to_u32())
         conta[f] += 1
+        if cortes.len() > 0 { for q in [a, b, c] { pd[ob].caixa.junta(m.x(q), m.y(q), m.z(q)) } }
     }
-    let em: [u32; 15] = [0u32; 15]
+    let em: Vec<u32> = Vec.filled(15 * no, 0)
     let r = Fatias.vazias()
     let o: u32 = 0
     for f in 0..15u64 {
         if f % 5 == 0 { r.ini[f / 5] = o * 3 }
-        em[f] = o
-        o += conta[f]
+        for k in 0..no {
+            em[f * no + k] = o
+            if cortes.len() > 0 { pd[k].ini[f / 5][f % 5] = o * 3 }
+            o += conta[f * no + k]
+            if cortes.len() > 0 { pd[k].fim[f / 5][f % 5] = o * 3 }
+        }
         r.fim[f / 5][f % 5] = o * 3
     }
     let novo: Vec<u32> = Vec.filled(m.i.len(), 0)
@@ -146,5 +163,5 @@ pub fn Malha.ordena(mut m: Malha) -> Fatias {
         novo[d + 2] = m.i[t * 3 + 2]
     }
     m.i = novo
-    r
+    (r, move pd)
 }

@@ -185,8 +185,8 @@ pub fn Ruas.vaos(r: Ruas, mut m: Mundo) {
     }
 }
 
-/// Monta a malha do bloco (bi, bj). `d` é roads.bin e `j` o índice.
-pub fn bloco(mut f: Malha, m: Mundo, r: Ruas, d: [u8], j: Json, bi: u64, bj: u64) -> Bloco {
+/// Monta a malha do bloco (bi, bj).
+pub fn bloco(mut f: Malha, m: Mundo, r: Ruas, bi: u64, bj: u64) -> Bloco {
     let ini = f.i.len().to_u32()
     let v0 = f.conta()
     let x0 = X0 + bi.to_f32() * 256.0

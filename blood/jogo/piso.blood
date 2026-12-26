@@ -70,12 +70,18 @@ priv fn mapa(d: [u8], base: u64, j: Json, nome: str, volta_: i32, perto: bool) -
     let b = pedaco(d, base, j, q)
     let dois = j.num(j.em(q, "c")) == 2.0
     let niveis: i32 = if perto { 1 } else { 9 }
-    let t = textura_2d(if dois { placa.RG8 } else { placa.RGBA8 }, w, h, niveis, volta_)
+    // das letras pintadas no asfalto, os programas só leem o primeiro canal
+    let um = nome == "letra"
+    let t = textura_2d(if um { placa.R8 } else if dois { placa.RG8 } else { placa.RGBA8 }, w, h, niveis, volta_)
     if perto {
         placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
         placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)
     }
-    placa.Gl.sobe_tex(placa.T2, 0, 0, w, h, if dois { placa.RG } else { placa.RGBA }, b)
+    if um {
+        let c: Vec<u8> = Vec.with_capacity(b.len() / 4)
+        for k in 0..b.len() / 4 { c.push(b[k * 4]) }
+        placa.Gl.sobe_tex(placa.T2, 0, 0, w, h, placa.VERMELHO, c)
+    } else { placa.Gl.sobe_tex(placa.T2, 0, 0, w, h, if dois { placa.RG } else { placa.RGBA }, b) }
     if !perto {
         placa.Gl.tex_param(placa.T2, placa.ANISO, 6)
         placa.Gl.mips(placa.T2)

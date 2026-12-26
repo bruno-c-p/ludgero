@@ -522,25 +522,40 @@ priv fn povo(mut j: Jogo, faixa: u64) needs { placa.Gl } {
 
 /// O mapa de cada faixa guarda o que não se mexe (casa, muro, planta, carro parado) até a câmera se afastar, o sol andar ou ele ficar
 /// velho, como em game/js/sombra.js. Por quadro só entram por cima carro andando e gente.
-const FOLGA_SOMBRA: [f32; 3] = [2.0, 6.0, 24.0]
-/// Em quadros: é a idade que mostra a quadra que acabou de chegar.
+const FOLGA_SOMBRA: [f32; 3] = [2.0, 12.0, 24.0]
+/// Em quadros: de quanto em quanto se olha se chegou malha nova ou se, na faixa de longe, algum carro parou ou saiu.
 const IDADE_SOMBRA: [u32; 3] = [40, 70, 130]
+/// Sem nada mudar, refazer só de vez em quando: um mapa inteiro num quadro são centenas de milhares de triângulos.
+const VELHA_SOMBRA: u32 = 900
 /// Quanto o sol anda até a sombra guardada ser refeita: 0,15 grau.
 const GIRO_SOMBRA: f32 = 0.9999966
 
 @derive(Copy)
-pub struct Guardada { c: [f32; 3] = [0.0f32; 3], luz: [f32; 3] = [0.0f32; 3], idade: u32 = 0, conta: u32 = 0 }
+pub struct Guardada { c: [f32; 3] = [0.0f32; 3], luz: [f32; 3] = [0.0f32; 3], idade: u32 = 0, conta: u32 = 0, malhas: u32 = 0 }
 
 /// Carro que está no mapa guardado: sem ninguém e sem andar. Moto balança e cai, e fica de fora.
 priv fn estacionado(v: Carrinho) -> bool { v.dono == .Ninguem && modulo(v.vx) + modulo(v.vz) < 0.1 && !FROTA[v.tipo].moto }
 
-/// Muda quando um carro parado sai, chega ou anda, quando uma peça de rua é arrancada e quando alguém usa a academia.
+/// Muda quando um carro parado sai, chega ou anda, quando uma peça de rua é arrancada e, na faixa de perto, quando alguém começa ou para de usar a academia.
 @overflow(wrap)
-priv fn Jogo.confere_parados(j: Jogo, c: [f32; 3], r: f32) -> u32 {
-    let t = j.soltos.l.len().to_u32() * 7919 + (if j.malhando() { 1u32 } else { 0u32 })
+priv fn Jogo.confere_parados(j: Jogo, k: u64, c: [f32; 3]) -> u32 {
+    let t = j.soltos.l.len().to_u32() * 7919 + (if k == 0 && j.malhando() { 1u32 } else { 0u32 })
     for i in 0..j.carros.len() {
-        if hip(j.carros[i].x - c[0], j.carros[i].z - c[2]) > r * 1.5 || !estacionado(j.carros[i]) { continue }
+        if hip(j.carros[i].x - c[0], j.carros[i].z - c[2]) > RAIO[k] * 1.5 || !estacionado(j.carros[i]) { continue }
         t += ((i.to_u32() + 1) * 7919) ^ (((j.carros[i].x + 20000.0) * 8.0).to_u32() * 31 + ((j.carros[i].z + 20000.0) * 8.0).to_u32() * 1009)
+    }
+    t
+}
+
+/// O mesmo para a faixa de longe, que tem todo carro parado entre 80 e 260 metros, com ou sem motorista.
+@overflow(wrap)
+priv fn Jogo.confere_longe(j: Jogo, x: f32, z: f32) -> u32 {
+    let t = 1u32
+    if j.sem_longe { return t }
+    for i in 0..j.carros.len() {
+        let v = j.carros[i]
+        let d = hip(v.x - x, v.z - z)
+        if d >= 80.0 && d <= 260.0 && modulo(v.vx) + modulo(v.vz) <= 0.1 { t += ((i.to_u32() + 1) * 7919) ^ (((v.x + 20000.0) * 8.0).to_u32() * 31 + ((v.z + 20000.0) * 8.0).to_u32() * 1009) }
     }
     t
 }
@@ -562,9 +577,13 @@ priv fn Jogo.vencidas(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) 
         let g = j.guardadas[k]
         let d = hip(hip(p[0] - g.c[0], p[2] - g.c[2]), p[1] - g.c[1])
         let l = c.luz[0] * g.luz[0] + c.luz[1] * g.luz[1] + c.luz[2] * g.luz[2]
-        if !nunca && d < FOLGA_SOMBRA[k] && l > GIRO_SOMBRA && g.idade < IDADE_SOMBRA[k] && (k == 2 || g.conta == j.confere_parados(g.c, RAIO[k])) { continue }
+        let malhas = j.novidades + j.folhas.mudou
+        if !nunca && d < FOLGA_SOMBRA[k] && l > GIRO_SOMBRA && g.idade < VELHA_SOMBRA {
+            let passou = g.idade >= IDADE_SOMBRA[k]
+            if !(passou && g.malhas != malhas) && (if k == 2 { !passou || g.conta == j.confere_longe(x, z) } else { g.conta == j.confere_parados(k, g.c) }) { continue }
+        }
         r_[k] = true
-        j.guardadas[k] = Guardada { c: p, luz: c.luz, idade: 0, conta: if k == 2 { 0 } else { j.confere_parados(p, RAIO[k]) } }
+        j.guardadas[k] = Guardada { c: p, luz: c.luz, idade: 0, conta: if k == 2 { j.confere_longe(x, z) } else { j.confere_parados(k, p) }, malhas: malhas }
         j.sombras[k] = luz_de(c, p[0], p[1], p[2], RAIO[k], j.p.lado_sombra())
     }
     r_

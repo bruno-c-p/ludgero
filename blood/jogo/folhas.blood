@@ -51,17 +51,18 @@ pub fn Livres.larga(mut f: Livres, a: u64, n: u64) {
 /// `largo`: bytes de cada índice.
 struct Folha_ { vao: u32, vbo: u32, ibo: u32, largo: u64, v: Livres, i: Livres, malhas: u64, quer: Vec<i32> }
 
-pub struct Folhas { campos: u64, l: Vec<Folha_> }
+/// `passo`: números de 4 bytes por ponto; o chão só leva os que o material lê.
+pub struct Folhas { campos: u64, passo: u64, l: Vec<Folha_> }
 
 /// `campos`: o material do chão, ou DA_CIDADE.
-pub fn Folhas.nova(campos: u64) -> Folhas { Folhas { campos, l: [] } }
+pub fn Folhas.nova(campos: u64) -> Folhas { Folhas { campos, passo: if campos == DA_CIDADE { PASSO } else { passo_do_chao(campos) }, l: [] } }
 
 priv fn Folhas.abre_folha(f: Folhas, nv: u64, ni: u64) -> Folha_ needs { placa.Gl } {
     let vao = placa.Gl.vao()
     placa.Gl.liga_vao(vao)
     let vbo = placa.Gl.buffer()
     placa.Gl.liga_buffer(placa.VBO, vbo)
-    placa.Gl.reserva(placa.VBO, (nv * 28).to_i32(), placa.FIXO)
+    placa.Gl.reserva(placa.VBO, (nv * f.passo * 4).to_i32(), placa.FIXO)
     if f.campos == DA_CIDADE {
         atributos()
         placa.Gl.atributo(5, 2, placa.SHORT, 0, 28, 24, 0)
@@ -78,7 +79,7 @@ priv fn Folhas.abre_folha(f: Folhas, nv: u64, ni: u64) -> Folha_ needs { placa.G
 @inline
 priv fn vagas(ni: u64) -> u64 { ni + (ni & 1) }
 
-/// Sobe uma malha de 28 bytes por ponto.
+/// Sobe uma malha de PASSO números por ponto; o que passa de `passo` fica de fora.
 pub fn Folhas.poe(mut f: Folhas, v: [u32], i: [u32]) -> Vaga needs { placa.Gl } {
     let nv = v.len() / PASSO
     let ni = i.len()
@@ -124,7 +125,11 @@ pub fn Folhas.poe(mut f: Folhas, v: [u32], i: [u32]) -> Vaga needs { placa.Gl } 
     f.l[g.folha].malhas += 1
     placa.Gl.liga_vao(f.l[g.folha].vao)
     placa.Gl.liga_buffer(placa.VBO, f.l[g.folha].vbo)
-    placa.Gl.dados_em(placa.VBO, (g.v0 * 28).to_i32(), v)
+    if f.passo == PASSO { placa.Gl.dados_em(placa.VBO, (g.v0 * 28).to_i32(), v) } else {
+        let curto: Vec<u32> = Vec.with_capacity(nv * f.passo)
+        for k in 0..nv { for q in 0..f.passo { curto.push(v[k * PASSO + q]) } }
+        placa.Gl.dados_em(placa.VBO, (g.v0 * f.passo * 4).to_i32(), curto)
+    }
     placa.Gl.dados_em(placa.IBO, (g.i0 * largo).to_i32(), c)
     placa.Gl.liga_vao(0)
     g

@@ -165,11 +165,22 @@ priv fn pontos_do_piso(b: [u8], f: [u32], nv: u64, larg: [u64]) -> Vec<u32> {
     v
 }
 
+/// Quantos números de 4 bytes o material `k` lê de cada ponto: lugar, face e os campos dele.
+pub fn passo_do_chao(k: u64) -> u64 {
+    let fim: i32 = 16
+    for (_, n, tipo, _, off) in couro(k).campos {
+        let t: i32 = if tipo == placa.FLOAT { 4 } else if tipo == placa.SHORT || tipo == 0x1403 { 2 } else if tipo == 0x1404 || tipo == 0x1405 { 4 } else { 1 }
+        if n > 0 { fim = std.num.max(fim, off + n * t) }
+    }
+    ((fim + 3) / 4).to_u64()
+}
+
 /// Liga os campos do material `k` no VAO aberto.
 pub fn atributos_do_chao(k: u64) needs { placa.Gl } {
-    placa.Gl.atributo(0, 3, placa.FLOAT, 0, 28, 0, 0)
-    placa.Gl.atributo(1, 3, placa.BYTE, 1, 28, 12, 0)
-    for (onde, n, tipo, norma, off) in couro(k).campos { if n > 0 { placa.Gl.atributo(onde, n, tipo, norma, 28, off, 0) } }
+    let passo = passo_do_chao(k).to_i32() * 4
+    placa.Gl.atributo(0, 3, placa.FLOAT, 0, passo, 0, 0)
+    placa.Gl.atributo(1, 3, placa.BYTE, 1, passo, 12, 0)
+    for (onde, n, tipo, norma, off) in couro(k).campos { if n > 0 { placa.Gl.atributo(onde, n, tipo, norma, passo, off, 0) } }
 }
 
 priv fn Piso.monta(mut p: Piso, i: u64) needs { placa.Gl } {
@@ -284,4 +295,11 @@ pub fn pisos(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, de: u64, ate: u64) need
             placa.Gl.escreve_z(1)
         }
     }
+}
+
+test "cada material do chão leva só os números que lê" {
+    // 1: quatro bytes depois da face; 13: até o byte 28
+    assert(passo_do_chao(1) == 5)
+    assert(passo_do_chao(13) == 7)
+    for k in 0..COUROS { assert(passo_do_chao(k) >= 4 && passo_do_chao(k) <= PASSO) }
 }

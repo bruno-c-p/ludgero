@@ -340,14 +340,14 @@ priv fn Jogo.acorda(mut j: Jogo) {
             let px = cx + s * n.to_f32() * 3.0
             let pz = cz + c * n.to_f32() * 3.0
             if j.m.piso(px, pz) != 4 || j.m.perto_de_ponte(px, pz) { continue }
-            let y = j.pisa_em(px, pz)
+            let y = j.pisa_em(px, pz, ALTO)
             if j.cid.paredes.ocupa(j.perto, px, pz, 0.6, y + 0.3, y + 1.8) { continue }
             x = px
             z = pz
             achou = true
         }
     }
-    j.eu = Pessoa { x, z, y: j.pisa_em(x, z), yaw: j.eu.yaw }
+    j.eu = Pessoa { x, z, y: j.pisa_em(x, z, ALTO), yaw: j.eu.yaw }
     j.corpo = Corpo { av: j.av }
     j.caido = 0.0
     let q = j.quedas.de(0)

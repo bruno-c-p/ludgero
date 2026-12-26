@@ -1,0 +1,74 @@
+/// Movimentos de ação capturados de gente de verdade (CMU): socos, pulos, freada, levantar do chão e nado. pipeline/atos.py os põe
+/// em gente.bin; aqui eles são lidos e viram pose.
+namespace jogo
+
+const NOMES_ATO: [str; 9] = ["socos", "pulo", "salto", "freia", "costas", "brucos", "nada", "salto2", "freia2"]
+pub const SOCOS: u64 = 0
+pub const PULO_: u64 = 1
+pub const SALTO: u64 = 2
+pub const FREIA: u64 = 3
+pub const DE_COSTAS: u64 = 4
+pub const DE_BRUCOS: u64 = 5
+pub const BRACADA: u64 = 6
+/// Os mesmos com a outra perna na frente.
+pub const SALTO_2: u64 = 7
+pub const FREIA_2: u64 = 8
+/// Quadros por segundo da captura e ossos que ela mexe; o resto (olhos e dedos) segue a mão e a cabeça.
+pub const QPS: f32 = 30.0
+const OSSOS_ATO: u64 = 23
+
+/// `d`: quanto falta andar em cada quadro (menos de zero), nos que têm caminho.
+pub struct Captura { pub n: u64, pub hq: f32, q: Vec<f32>, r: Vec<f32>, pub d: Vec<f32> }
+
+/// Lê os atos do cabeçalho `j` e do corpo `b` de gente.bin.
+pub fn le_atos(j: Json, b: [u8]) -> Vec<Captura> {
+    let l: Vec<Captura> = []
+    let todos = j.itens(j.em(0, "ac"))
+    for nome in NOMES_ATO {
+        for c in todos {
+            if j.str(j.em(c, "nome")) != nome { continue }
+            let n = j.num(j.em(c, "n")).to_u64()
+            let q3 = solta(b, j.num(j.em(c, "q")).to_u64(), n, OSSOS_ATO * 3, 1.0 / 16000.0)
+            let q: Vec<f32> = Vec.with_capacity(n * OSSOS_ATO * 4)
+            for i in 0..n * OSSOS_ATO {
+                let s: f32 = 1.0
+                for m in 0..3u64 {
+                    q.push(q3[i * 3 + m])
+                    s -= q3[i * 3 + m] * q3[i * 3 + m]
+                }
+                q.push(std.f32.sqrt(std.f32.max(0.0, s)))
+            }
+            l.push(Captura { n, hq: j.f(j.em(c, "hq")), q, r: solta(b, j.num(j.em(c, "r")).to_u64(), n, 3, 1.0 / 8000.0), d: j.nums(j.em(c, "d")) })
+        }
+    }
+    l
+}
+
+/// A pose do ato `k` no quadro `f` (com fração) no corpo `av`, em giros locais; `punho`: 0 mão solta, 1 fechada. Devolve a raiz.
+pub fn Gente.ato(g: Gente, k: u64, f: f32, av: u64, punho: f32, mut q: Vec<f32>) -> [f32; 3] {
+    let n = g.atos[k].n
+    // o nado dá a volta; os outros param na ponta
+    let u = if k == BRACADA { fase(f / n.to_f32()) * n.to_f32() } else { limita(f, 0.0, n.to_f32() - 1.001) }
+    let i = std.num.min(u.to_u64(), n - 1)
+    let j = if i + 1 < n { i + 1 } else if k == BRACADA { 0 } else { i }
+    let e = u - i.to_f32()
+    for o in 0..OSSOS_ATO { poe_giro(mut q, o, mistura_giro(le_giro(g.atos[k].q, i * OSSOS_ATO + o), le_giro(g.atos[k].q, j * OSSOS_ATO + o), e)) }
+    for o in OSSOS_ATO..OSSOS {
+        let r = le_giro(g.av[av].q0, o)
+        if o > 27 { r = junta_giro(r, giro_no(2, if (o - 28) % 10 < 2 { 0.054f32 + punho * 0.45 } else { (0.12f32 + punho) * (if o % 2 == 1 { 1.35f32 } else { 1.1 }) })) }
+        poe_giro(mut q, o, r)
+    }
+    let s = g.av[av].hq / g.atos[k].hq
+    let r: [f32; 3] = [0.0f32; 3]
+    for m in 0..3u64 { r[m] = mistura(g.atos[k].r[i * 3 + m], g.atos[k].r[j * 3 + m], e) * s }
+    r
+}
+
+/// Em que quadro do ato `k` ainda falta andar `d` metros.
+pub fn Gente.quadro_a(g: Gente, k: u64, d: f32) -> f32 {
+    let l = g.atos[k].d
+    let i: u64 = 0
+    while i + 1 < l.len() && l[i + 1] < d { i += 1 }
+    if i + 1 >= l.len() { return i.to_f32() }
+    i.to_f32() + limita((d - l[i]) / (l[i + 1] - l[i] + 0.0001), 0.0, 1.0)
+}

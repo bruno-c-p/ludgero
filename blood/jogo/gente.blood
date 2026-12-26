@@ -43,6 +43,8 @@ pub struct Gente {
     pub av: Vec<Avatar>
     pub passos: Vec<Passo>
     pub ciclos: Vec<Ciclo>
+    /// movimentos de ação (atos.blood)
+    pub atos: Vec<Captura>
     /// pose pronta de quem vai ser gravado agora (atleta.blood) e a raiz dela, quando `com_pronta`
     pub pronta: Vec<f32>, pub pronta_r: [f32; 3], pub com_pronta: bool
     pub vao: u32
@@ -92,7 +94,7 @@ pub fn Corpo.leva(mut c: Corpo, e: [f32; 3], d: [f32; 3], tem_e: bool, tem_d: bo
 const COXA: [f32; 15] = [0.462, 0.424, 0.430, 0.435, 0.462, 0.46, 0.438, 0.452, 0.461, 0.47, 0.473, 0.451, 0.451, 0.46, 0.47]
 
 /// Inteiros guardados como diferença em planos de byte.
-priv fn solta(d: [u8], o: u64, n: u64, c: u64, e: f32) -> Vec<f32> {
+pub fn solta(d: [u8], o: u64, n: u64, c: u64, e: f32) -> Vec<f32> {
     let v: Vec<f32> = Vec.filled(n * c, 0.0)
     let t = n * c
     for q in 0..c {
@@ -162,7 +164,7 @@ priv fn fios(j: Json, a: u64, b: [u8], nv: u64, ix: [f32], v0: u32, homem: bool,
     (f.i.len() - ini).to_u32()
 }
 
-pub fn Gente.nova() -> Gente { Gente { pai: [], av: [], passos: [], ciclos: [], pronta: Vec.filled(OSSOS * 4, 0.0), pronta_r: [0.0f32; 3], com_pronta: false, vao: 0, jeitos: Vec.filled(LINHAS, Jeito {}), tela: Vec.filled(PONTOS * LINHAS * 4, 0.0), l: Vec.filled(OSSOS * 4, 0.0), q: Vec.filled(OSSOS * 4, 0.0), p: Vec.filled(OSSOS * 3, 0.0) } }
+pub fn Gente.nova() -> Gente { Gente { pai: [], av: [], passos: [], ciclos: [], atos: [], pronta: Vec.filled(OSSOS * 4, 0.0), pronta_r: [0.0f32; 3], com_pronta: false, vao: 0, jeitos: Vec.filled(LINHAS, Jeito {}), tela: Vec.filled(PONTOS * LINHAS * 4, 0.0), l: Vec.filled(OSSOS * 4, 0.0), q: Vec.filled(OSSOS * 4, 0.0), p: Vec.filled(OSSOS * 3, 0.0) } }
 
 /// Lê o arquivo inteiro. As 15 peles viram uma malha só: no lugar da cor vão os quatro ossos de cada ponto e no do material, os pesos.
 /// A segunda lista traz 16 bytes por ponto: quatro expressões do rosto (três eixos cada), e camada, tipo e comprimento do fio.
@@ -243,6 +245,7 @@ pub fn le_gente(d: [u8]) -> (Gente, Malha, Vec<u32>) {
             g.passos.push(Passo { n: k, fps: j.f(j.em(c, "fps")), v: j.f(j.em(c, "v")), hq: j.f(j.em(c, "hq")), q, r: solta(b, j.num(j.em(c, "r")).to_u64(), k, 3, 1.0 / 8000.0) })
         }
     }
+    g.atos = le_atos(j, b)
     g.prepara()
     (g, f, x)
 }

@@ -7,7 +7,7 @@ import { ligaComando, guarda } from './comando.js?v=e6fd26132544';
 import { ligaSala } from './sala.js?v=f534dc726875';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=a9bff03d7a61';
-import { nomeDaPlaca, formatoDaCena } from './aparelho.js?v=c7eb37a72b94';
+import { nomeDaPlaca, formatoDaCena } from './aparelho.js?v=770e05745feb';
 import { tiraTabelas, poeTabelas } from './tabelas.js?v=216124057f39';
 import { poupa } from './poupa.js?v=69313c70fa8f';
 import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=1999cd36bd11';
@@ -35,7 +35,7 @@ const perdeuPlaca = () => {
   const volta = () => { if (document.hidden) return; removeEventListener('visibilitychange', volta, true); setTimeout(() => location.reload(), 1500); }; addEventListener('visibilitychange', volta, true); volta();
 };
 tela.addEventListener('webglcontextlost', v => { v.preventDefault(); perdeuPlaca(); });
-const CENA = DEDO ? formatoDaCena(gl) : { cor: gl.R11F_G11F_B10F, amostras: 2 }, corDe = f => f === gl.R11F_G11F_B10F ? CENA.cor : f; // no celular, prova antes
+const CENA = ANDROID ? formatoDaCena(gl) : { cor: gl.R11F_G11F_B10F, amostras: 2 }, corDe = f => f === gl.R11F_G11F_B10F ? CENA.cor : f; // no Android, prova antes
 if (!CENA && !gl.isContextLost()) { falha_('A placa de vídeo deste aparelho não pinta as cores do jogo. Manda um print desta tela: ' + PLACA); throw new Error('sem cor'); }
 // tocando na versão, no canto da capa, aparece junto com as medidas da tela
 window.PLACA = () => `${PLACA} · cor ${CENA.cor === gl.R11F_G11F_B10F ? 'R11F' : 'RGBA16F'} ${CENA.amostras}x · compressão ${compressor?.tipo || 'não'} · ${recusados.length ? recusados.length + ' desenhos recusados: ' + recusados[0] : 'nenhum desenho recusado'}`;

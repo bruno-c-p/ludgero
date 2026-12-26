@@ -166,10 +166,10 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         recorta: Prog.novo([tela.clone()], [FS_RECORTA]),
         carro: de_dia(T_CARRO),
         ceu: Prog.novo([tela_fundo], [CEU]),
-        ambiente: Prog.novo([tela.clone()], ["#define AMB\n", CEU]),
+        ambiente: Prog.novo([tela.clone()], ["#define AMB\n", GRAO, CEU]),
         irradia: Prog.novo([tela.clone()], [FS_IRRADIA]),
-        borra: Prog.novo([tela.clone()], [FS_ASPERO]),
-        ambiente_rua: Prog.novo([tela.clone()], ["#define AMB\n#define RUA_\n", CEU]),
+        borra: Prog.novo([tela.clone()], [GRAO, FS_ASPERO]),
+        ambiente_rua: Prog.novo([tela.clone()], ["#define AMB\n#define RUA_\n", GRAO, CEU]),
         junta: Prog.novo([tela.clone()], [FS_JUNTA]),
         corta: Prog.novo([tela.clone()], [FS_CORTA]),
         desce: Prog.novo([tela.clone()], [FS_DESCE]),
@@ -201,13 +201,13 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     placa.Gl.sobe_tex(placa.T2, 0, 0, 1024, 1024, placa.RG, planta_da_praca())
     placa.Gl.mips(placa.T2)
     p.t_lamp = textura_2d(placa.RGBA16F, 256, 256, 1, placa.BORDA)
-    p.ceu_cru = textura_2d(placa.RGBA16F, 1024, 512, 10, placa.REPETE)
+    p.ceu_cru = textura_2d(placa.R11F, 1024, 512, 10, placa.REPETE)
     placa.Gl.tex_param(placa.T2, placa.WRAP_T, placa.BORDA)
     p.a_ceu_cru = alvo_de(p.ceu_cru)
     p.a_env = placa.Gl.alvo()
     // 0: o céu. 1: o que a lataria reflete, o mesmo céu com uma rua em volta
     for k in 0..2u64 {
-        p.env[k] = textura_2d(placa.RGBA16F, 1024, 512, 6, placa.REPETE)
+        p.env[k] = textura_2d(placa.R11F, 1024, 512, 6, placa.REPETE)
         placa.Gl.tex_param(placa.T2, placa.WRAP_T, placa.BORDA)
         p.irr[k] = textura_2d(placa.RGBA16F, 32, 16, 1, placa.REPETE)
         placa.Gl.tex_param(placa.T2, placa.WRAP_T, placa.BORDA)

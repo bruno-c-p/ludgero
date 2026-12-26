@@ -1625,8 +1625,11 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     let t0 = placa.Pagina.agora()
     if j.pronto {
         j.det.pede_longe()
-        recebe(mut j, 3.0)
-        if j.quadro % 2 == 0 { j.det.traz(mut j.folhas, j.m, x, z, 1) } else { j.piso.traz(x, z, 1) }
+        // O que não coube na abertura adianta-se na capa, onde um quadro mais lento não se sente. Com o jogo andando, as filas dividem o quadro em vez de somar:
+        // logo depois de abrir havia trabalho nas três, e os quadros de quem saía dirigindo passavam de 8 ms
+        let capa = j.estado == NA_CAPA
+        recebe(mut j, if capa { 11.0 } else { 3.0 })
+        if capa || placa.Pagina.agora() - t0 < 1.5 || j.quadro % 6 < 2 { if j.quadro % 2 == 0 { j.det.traz(mut j.folhas, j.m, x, z, 1) } else { j.piso.traz(x, z, 1) } }
         if j.quadro % 90 == 0 { j.piso.solta(x, z) }
         if j.quadro % 3 == 0 && placa.Pagina.agora() - t0 < 2.0 && !calca(mut j, ALCANCE_RUA) { j.bosque.semeia(j.m, x, z) }
     } else {

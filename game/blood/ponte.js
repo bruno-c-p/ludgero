@@ -8,6 +8,7 @@ import { ligaSala } from './sala.js?v=ea881c57c8b1';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, confere as confereDiario, conta as contaPlaca } from './diario.js?v=8fa5454ea7fe';
 import { poupa } from './poupa.js?v=69313c70fa8f';
+import { busca, existe, programa, VERSAO } from './rede.js?v=c7213535e607';
 import { compressorDe } from './aperta.js?v=9e312b5664f7';
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
 // 0 é o andamento da abertura e 9 o recado de quem mede; os outros são frases do painel (painel.js)
@@ -37,17 +38,9 @@ const fila = []; let tarefas = 0; // o que chega da rede espera o quadro termina
 const esperam = [], PEDACO = 1 << 18, naAbertura = id => id < 21; let vindo = 0, baixados = 0;
 const entrega = (id, b) => { if (naAbertura(id)) baixados++; esperam.push([id, b]); };
 const acolhe = () => { e.jogo_baixou(jogo, baixados); for (let i = 0; i < esperam.length && vindo < 4;) { const [id, b] = esperam[i]; if (!e.jogo_aceita(jogo, id)) { i++; continue; } esperam.splice(i, 1); vindo++; (b instanceof Blob ? b.arrayBuffer() : Promise.resolve(b)).then(a => fila.push(() => { vindo--; const d = new Uint8Array(a), n = d.length, p = e.blood_alloc(PEDACO, 16) >>> 0; for (let k = 0; !k || k < n; k += PEDACO) { const m = Math.min(PEDACO, n - k); u8(p, m).set(d.subarray(k, k + m)); e.jogo_chegou(jogo, id, n, p, m); } e.blood_free(p, PEDACO); })).catch(falha(id)); } };
-// somas do jogo.wasm, do detalhe.bin, do pecinhas.bin, do nave.bin e do mato.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
-const VERSAO = 'e1a37e60fa0a', DETALHE = '511db5ad7aa2', MIUDOS = 'fd6835e0322c', NAVE = 'c70ba99e891b', PELE = '4ff194bbc0e8', BEIRA = 'e26cf0d9fb16', MESAS = '0568961bf866', MATO = 'c131529b976e', PORTAS = '9545d84556f7';
-const comVersao = u => u === 'detalhe.bin' ? u + '?v=' + DETALHE : u === 'pecinhas.bin' ? u + '?v=' + MIUDOS : u === 'nave.bin' ? u + '?v=' + NAVE : u === 'pele.bin' || u.startsWith('piso/') || u === 'campo.webp' || u === 'quintal.webp' ? u + '?v=' + PELE : u === 'beira.bin' ? u + '?v=' + BEIRA : u === 'mesas.bin' ? u + '?v=' + MESAS : u.startsWith('mato') ? u + '?v=' + MATO : u;
-// logo depois de publicar, um arquivo pode levar alguns segundos para chegar a todo lugar, e a rede de casa também falha: tenta de novo por uns 25 segundos
-async function busca(u, k = 0) {
-  for (; ; k++) try { const r = await fetch(comVersao(u), k ? { cache: 'reload' } : {}); if (!r.ok) throw new Error(u + ' ' + r.status); const b = await r.blob(); if (!b.size) throw new Error(u + ' veio vazio'); return b; }
-  catch (x) { if (k > 6) throw x; console.warn('de novo', u, String(x)); await new Promise(ok => setTimeout(ok, Math.min(5000, 700 * 1.6 ** k))); }
-}
 const desaperta = async b => { const u = URL.createObjectURL(b); try { return await abreApertado(u); } finally { URL.revokeObjectURL(u); } };
 // recorte das portas de um carro, que vai no mesmo pacote que ele: "DUAS", tamanho do carro, carro e recorte. Se não vier, o carro entra sem porta que abre
-const recorte = u => fetch(u + '?v=' + PORTAS).then(r => r.ok ? r.blob().then(desaperta) : null).catch(() => null);
+const recorte = u => existe(u) ? busca(u).then(desaperta).catch(() => null) : null;
 const comRecorte = async (b, r) => { const c = await r; return c ? new Blob([Uint32Array.of(0x53415544, b.size ?? b.byteLength), b, c]) : b; };
 const abre = b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 // foto aberta ocupa 4 bytes por ponto: três por vez, e a próxima só abre depois que uma destas subiu para a placa
@@ -147,10 +140,7 @@ const lugares = new WeakMap(), env = {
   pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_celular: () => +celular, pagina_agora: () => performance.now(), pagina_data: () => Date.now() / 1000,
   pagina_relato: (k, p, n) => k === 5 ? painel?.marcas(marcas_ = Array.from(f32(p, n))) : k === 4 ? painel?.recebe(f32(p, n)) : k === 3 ? mapa?.rota(f32(p, n)) : k === 2 ? sala?.placas(f32(p, n)) : som?.recebe(k, f32(p, n)), pagina_envia: (p, n) => sala?.envia(str(p, n)),
 };
-// logo após uma troca de versão a rede pode entregar o jogo.wasm antigo: confere a soma e pede de novo até bater
-const somaDe = async b => crypto.subtle ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 12) : VERSAO;
-const pega = async k => { const r = await fetch(`jogo.wasm?v=${VERSAO}${k ? '.' + k : ''}`, k ? { cache: 'reload' } : {}), b = r.ok ? await r.arrayBuffer() : null; if (b && await somaDe(b) === VERSAO) return b; if (k > 14) { diga(0, 'Saiu uma versão nova. Recarrega a página.'); throw new Error('jogo.wasm não é o desta página'); } diga(0, 'Chegando a versão nova'); await new Promise(ok => setTimeout(ok, 1500)); return pega(k + 1); };
-const w = await WebAssembly.instantiate(await pega(0), { env }); e = w.instance.exports; e.__wasm_call_ctors?.(); jogo = e.jogo_novo(); if ((qs.get('sem') || '').split(',').includes('longe')) e.jogo_sem_longe(jogo); if ((qs.get('sem') || '').split(',').includes('perto')) e.jogo_sem_perto(jogo); if ((qs.get('sem') || '').split(',').includes('guarda')) e.jogo_sem_guarda(jogo); if ((qs.get('sem') || '').split(',').includes('oculto')) e.jogo_sem_oculto(jogo, 1); 
+e = (await WebAssembly.instantiate(await programa(s => diga(0, s)), { env })).exports; e.__wasm_call_ctors?.(); jogo = e.jogo_novo(); if ((qs.get('sem') || '').split(',').includes('longe')) e.jogo_sem_longe(jogo); if ((qs.get('sem') || '').split(',').includes('perto')) e.jogo_sem_perto(jogo); if ((qs.get('sem') || '').split(',').includes('guarda')) e.jogo_sem_guarda(jogo); if ((qs.get('sem') || '').split(',').includes('oculto')) e.jogo_sem_oculto(jogo, 1); 
 // ---- painel, capa, teclas e dedo ----
 const TESTE = qs.has('teste'), MEDE = qs.has('medir'), dedo = DEDO; let Q = Math.min(2, Math.max(0, +((queda ? 0 : qs.get('q')) ?? guarda.get('opt', {}).q ?? 1) | 0));
 // No celular as roupas chegam sempre no tamanho leve: as do Bonito são 95 MB a mais. O que foi escolhido vale depois de abrir.

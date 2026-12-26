@@ -124,7 +124,7 @@ pub fn Jogo.voa_drone(mut j: Jogo, mx: f32, mz: f32, corre: bool, sobe: bool, dt
 
 /// Barriga do aparelho apoiada nos dedos da mão direita, onde a pose do último quadro a deixou.
 priv fn Jogo.segura_drone(mut j: Jogo, k: f32) {
-    let o = j.gente.osso(6, 0, 42)
+    let o = j.gente.osso(j.av, 0, 42)
     let (s, c) = std.f32.sin_cos(j.eu.yaw)
     j.drone.x = mistura(j.drone.x, j.eu.x + c * o[0] + s * o[2], k)
     j.drone.y = mistura(j.drone.y, j.eu.y + o[1] + 0.09, k)
@@ -273,7 +273,8 @@ priv fn Jogo.anda_drone(mut j: Jogo, mut d: Drone, dt: f32) -> f32 {
             d.vy = std.f32.max(d.vy, 1.0)
         }
     }
-    let chao = j.m.altura(d.x, d.z) + MEIO
+    // meio metro abaixo dele já é a parte de baixo da ponte, e não o piso
+    let chao = std.f32.max(j.m.altura(d.x, d.z), j.m.vao(d.x, d.z, d.y - 0.5)) + MEIO
     if j.m.piso(d.x, d.z) == 6 { chao = std.f32.max(chao, j.m.agua(d.x, d.z) + 0.7) }
     if d.y < chao {
         if d.vy < -4.0 { bateu = std.f32.max(bateu, 0.0f32 - d.vy) }

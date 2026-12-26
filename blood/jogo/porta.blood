@@ -359,7 +359,7 @@ pub fn Jogo.poe_no_banco(mut j: Jogo, mut p: Alguem) {
         p.z = o[1]
         p.yaw = volta(v.yaw + q.d)
     }
-    p.y = if p.sai > 0.35 { v.y } else { chega(p.y, j.pisa_em(p.x, p.z), 10.0, 0.016) }
+    p.y = if p.sai > 0.35 { v.y } else { chega(p.y, j.pisa_em(p.x, p.z, v.y), 10.0, 0.016) }
 }
 
 priv fn Jogo.pose_do_refem(j: Jogo, p: Alguem) -> Pose_ {
@@ -577,7 +577,7 @@ pub fn Jogo.embarcando(mut j: Jogo, dt: f32) {
     if (v.dono != .Ninguem && !saindo) || v.morreu() || j.caido > 0.0 || j.pol.fim > 0.0 || v.rapidez() > 5.0 || e.total > 12.0 {
         // quem ficou preso é solto por `movimenta`
         j.embarque.tem = false
-        j.eu.y = j.pisa_em(j.eu.x, j.eu.z)
+        j.eu.y = j.pisa_em(j.eu.x, j.eu.z, j.eu.y)
         return
     }
     e.t += dt
@@ -715,13 +715,13 @@ pub fn Jogo.embarcando(mut j: Jogo, dt: f32) {
         j.eu.vz = 0.0
         j.eu.x = o[0]
         j.eu.z = o[1]
-        j.eu.y = if e.s > 0.4 { v.y } else { chega(j.eu.y, j.pisa_em(o[0], o[1]), 12.0, dt) }
+        j.eu.y = if e.s > 0.4 { v.y } else { chega(j.eu.y, j.pisa_em(o[0], o[1], v.y), 12.0, dt) }
         j.eu.yaw = volta(v.yaw + q.d)
         if e.passo == .Senta && e.s >= 1.0 {
             j.embarque.tem = false
             j.toma(e.i)
         }
-    } else { j.eu.y = chega(j.eu.y, j.pisa_em(j.eu.x, j.eu.z), 14.0, dt) }
+    } else { j.eu.y = chega(j.eu.y, j.pisa_em(j.eu.x, j.eu.z, v.y), 14.0, dt) }
     // o motorista e, do outro lado, o parceiro, que abre a própria porta
     j.leva_refem(0, sentado)
     let i = j.refem(1)

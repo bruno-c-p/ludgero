@@ -172,13 +172,13 @@ pub fn Ruas.vaos(r: Ruas, mut m: Mundo) {
             let dz = q.p[k * 2 + 3] - za
             let l = hip(dx, dz)
             if l < 0.01 { continue }
-            let partes = std.f32.ceil(l / 4.0)
+            let partes = std.f32.max(2.0, std.f32.floor(l / 3.0 + 0.5))
             for i in 0..partes.to_u64() {
                 let a = i.to_f32() / partes
                 let b = (i + 1).to_f32() / partes
                 let y0 = tabuleiro(m, q, (anda + l * a) / total)
                 let y1 = tabuleiro(m, q, (anda + l * b) / total)
-                m.pontes.push(Vao { x0: xa + dx * a, z0: za + dz * a, y0, x1: xa + dx * b, z1: za + dz * b, y1, hw: q.larg / 2.0 + 1.2 })
+                m.pontes.push(Vao { x0: xa + dx * a, z0: za + dz * a, y0, x1: xa + dx * b, z1: za + dz * b, y1, hw: if q.classe == .Pe { 0.9f32 } else { q.larg / 2.0 + 2.2 }, pista: if q.classe == .Pe { 9.0f32 } else { q.larg / 2.0 } })
             }
             anda += l
         }
@@ -202,10 +202,11 @@ pub fn bloco(mut f: Malha, m: Mundo, r: Ruas, bi: u64, bj: u64) -> Bloco {
     Bloco { ini, fim: agua, agua_ini: agua, agua_fim: f.i.len().to_u32(), caixa }
 }
 
-/// Altura do tabuleiro: reta entre as cabeceiras, com um arco leve.
+/// Altura do tabuleiro: reta entre as cabeceiras, com um arco leve. A passarela sobe nas pontas e pende no meio, como é desenhada.
 pub fn tabuleiro(m: Mundo, r: Rua, t: f32) -> f32 {
     let n = r.p.len()
-    mistura(m.altura(r.p[0], r.p[1]), m.altura(r.p[n - 2], r.p[n - 1]), t) + 0.06 + std.f32.sin(t * 3.14159) * 0.5
+    let arco = std.f32.sin(t * 3.14159)
+    mistura(m.altura(r.p[0], r.p[1]), m.altura(r.p[n - 2], r.p[n - 1]), t) + 0.06 + (if r.classe == .Pe { 1.2f32 * std.f32.min(1.0, std.f32.min(t, 1.0f32 - t) * 8.0) - arco * 1.5 } else { arco * 0.5 })
 }
 
 /// Cano de `n` lados, com as medidas da textura de Geo.cyl em game/js/core.js.

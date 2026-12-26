@@ -211,7 +211,7 @@ priv fn Jogo.nova_pessoa(mut j: Jogo, x: f32, z: f32) -> u32 {
     j.gente.arruma(v, lin)
     j.povo.id += 1
     let id = j.povo.id
-    let y = j.m.pisa(x, z, j.m.altura(x, z) + 1.3)
+    let y = j.m.pisa(x, z, ALTO)
     j.povo.l.push(Alguem { id, lin, x, y, z, semente, s: v.s, yaw: j.vida.so.u() * 6.28, pv: 1.05f32 + j.vida.so.u() * 0.4, corpo: Corpo { av: v.av }, camisa: v.camisa, pele: v.pele, t: j.vida.so.u() * 4.0 + 6.0, tx: x, tz: z, vez: j.vida.so.u() })
     id
 }

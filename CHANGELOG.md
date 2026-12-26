@@ -22,6 +22,7 @@
 - Quem desce do carro em cima da ponte fica na ponte, em vez de cair no rio. A calçada dela segura o pé, e a passarela tem o chão na altura das tábuas.
 - A calçada da ponte do interior não se parte mais na curva, e as linhas dos campos de futebol não passam mais por cima da rua.
 - O trânsito não freia mais na ponte por causa de quem nada embaixo dela.
+- O jogo não para mais na ponte do interior. Um pedaço pequeno de chão era lido errado e derrubava tudo, quase sempre ao descer de um carro e pegar outro; mais 53 pedaços espalhados pelo mapa eram lidos do mesmo jeito e não apareciam.
 - O drone fica apoiado na mão com qualquer personagem. "Ir direto" pelo mapa logo depois de um tombo leva mesmo ao lugar, e a moto da praça não aparece em dobro depois de uma queda.
 
 **Nome e cara nova**

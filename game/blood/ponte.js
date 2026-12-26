@@ -6,7 +6,7 @@ import { ligaPainel } from './painel.js?v=f47f106709d6';
 import { ligaComando, guarda } from './comando.js?v=0759391cfaad';
 import { ligaSala } from './sala.js?v=ea881c57c8b1';
 import { abre as abreApertado } from '../js/aperto.js';
-import { queda, anota, confere as confereDiario, conta as contaPlaca } from './diario.js?v=8fa5454ea7fe';
+import { queda, anota, confere as confereDiario, conta as contaPlaca } from './diario.js?v=37c6fa3d3391';
 import { poupa } from './poupa.js?v=69313c70fa8f';
 import { compressorDe } from './aperta.js?v=9e312b5664f7';
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
@@ -246,7 +246,10 @@ function gira(t) {
   requestAnimationFrame(gira); if (window.PARADO || morreu || cheia()) return; const dt = (t - antes) / 1000; antes = t; const c0 = custo; comando.passo(Math.min(.05, dt)); quadro(Math.max(0, dt)); const js = custo - c0; medida?.(dt * 1000, js); cercas.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); soma += dt; conta++;
   if (soma > .5) { if (mede) diga(4, `${Math.round(conta / soma)} fps · ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, 1)} desenhos · ${(e.jogo_numero(jogo, 2) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = 0; }
 }
-if (qs.has('partes')) import('./partes.js?v=9e5b9fa00daa').then(m => m.mede({ e, jogo, tela, gl, versao: VERSAO, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v, base: escala(), espera: () => esperas, fila: v => semFila = v })); // o que pesa na placa, com ?escala fixa
+// Benchmark (Opções): o que pesa na placa. Se a página fechou no meio e voltou sem ?partes, a tabela até ali aparece do mesmo jeito
+const comPartes = f => import('./partes.js?v=7113c417c893').then(f).catch(x => { console.warn('sem benchmark', x); painel.toast('O benchmark não carregou. Tenta de novo.'); }), medido = guarda.get('blood_partes', null);
+$('bmk').onclick = () => comPartes(m => m.vai(true)); $('bmu').onclick = () => comPartes(m => m.ultima(VERSAO)); $('bmu').hidden = !medido?.T;
+if (qs.has('partes')) comPartes(m => m.mede({ e, jogo, tela, gl, versao: VERSAO, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v, base: escala(), espera: () => esperas, fila: v => semFila = v })); else if (medido?.T && !medido.fim) comPartes(m => m.ultima(VERSAO));
 if (qs.has('medir')) import('./medir.js?v=45f0683aa6fe').then(m => m.mede({ e, jogo, tela, gl, versao: VERSAO, celular, compressor: !!compressor, cena: () => cena, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v }));
 if (qs.has('teste')) window.PARADO = 1, window.T = { e, gl, quadro, get jogo() { return jogo; }, get marcas() { return marcas_; }, n: k => e.jogo_numero(jogo, k) };
 // o som e a sala abrem junto com a capa, como no jogo: dá para mexer no volume e combinar com os amigos enquanto a cidade baixa

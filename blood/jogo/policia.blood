@@ -26,12 +26,12 @@ pub struct Policia {
     pub vida: f32, pub paz: f32, pub dor: f32
     pub arma: bool, pub balas: u32, pub cd: f32
     /// segundos desde o último soco e desde o último tiro; de que lado foi o soco
-    pub soco: f32, pub tiro: f32, pub canhota: bool, acertou: bool
+    pub soco: f32, pub tiro: f32, pub canhota: bool, acertou: bool, mirado: u32
     rotas: Vec<Rota>
 }
 
 pub fn Policia.nova() -> Policia {
-    Policia { calor: 0.0, estrelas: 0, sumiu: 0.0, foge: false, preso: 0.0, fim: 0.0, motivo: 0, aviso: "", aviso_t: 0.0, vida: 100.0, paz: 9.0, dor: 0.0, arma: false, balas: 48, cd: 0.0, soco: 9.0, tiro: 9.0, canhota: false, acertou: true, rotas: [] }
+    Policia { calor: 0.0, estrelas: 0, sumiu: 0.0, foge: false, preso: 0.0, fim: 0.0, motivo: 0, aviso: "", aviso_t: 0.0, vida: 100.0, paz: 9.0, dor: 0.0, arma: false, balas: 48, cd: 0.0, soco: 9.0, tiro: 9.0, canhota: false, acertou: true, mirado: 0, rotas: [] }
 }
 
 pub fn Jogo.avisa(mut j: Jogo, t: str) {
@@ -101,10 +101,13 @@ pub fn Jogo.fere(mut j: Jogo, i: u64, d: f32, vx: f32, vz: f32, leve: bool) {
     if !leve || p.vida < 20.0 {
         p.cai(vx, vz, if hip(vx, vz) > 5.0 { 4.0 } else { 1.5 }, 5.0f32 + j.vida.so.u() * 3.0)
         // soco ou tiro no peito
-        j.tomba_alguem(p, Tombo { v: [std.f32.sin(p.yaw) * p.sv, 0.0, std.f32.cos(p.yaw) * p.sv], pancada: [vx * 24.0, 8.0, vz * 24.0] })
+        // o soco leva o corpo todo um pouco e a cabeça mais; a bala e o carro batem num ponto só
+        let (corpo, k) = if d > 50.0 || hip(vx, vz) > 5.0 { (0.0f32, 24.0f32) } else { (0.30f32, 13.0f32) }
+        j.tomba_alguem(p, Tombo { v: [std.f32.sin(p.yaw) * p.sv + vx * corpo, 0.0, std.f32.cos(p.yaw) * p.sv + vz * corpo], pancada: [vx * k, k * 0.3, vz * k] })
     } else {
-        p.x += vx * 0.06
-        p.z += vz * 0.06
+        // cambaleia para trás antes de reagir
+        p.apanha(vx, vz)
+        p.zonza = 0.62
         if !p.pm {
             p.faz = .Foge
             p.foge = 9.0
@@ -137,13 +140,15 @@ pub fn Jogo.briga(mut j: Jogo, dt: f32) {
     j.atropelado()
     if j.e.teclas[FOGO] && j.pol.cd <= 0.0 {
         if j.pol.arma { j.atira() } else {
-            j.pol.cd = 0.38
+            j.pol.cd = 0.42
+            j.pol.mirado = j.quem_apanha(1.95)
             j.pol.soco = 0.0
             j.pol.canhota = !j.pol.canhota
             j.pol.acertou = false
         }
     }
-    if !j.pol.acertou && j.pol.soco > 0.14 {
+    if j.pol.soco < BATE + dt && j.pol.mirado != 0 { j.avanca_no_soco(dt) }
+    if !j.pol.acertou && j.pol.soco >= BATE {
         j.pol.acertou = true
         let (s, c) = std.f32.sin_cos(j.eu.yaw)
         for i in 0..j.povo.l.len() {
@@ -151,13 +156,54 @@ pub fn Jogo.briga(mut j: Jogo, dt: f32) {
             let x = p.x - j.eu.x
             let z = p.z - j.eu.z
             let d = hip(x, z)
-            if d > 1.6 || p.faz == .Caido || (x * s + z * c) / (d + 0.001) < 0.4 || modulo(p.y - j.eu.y) > 1.5 { continue }
+            if d > 1.45 || p.faz == .Caido || p.preso || (x * s + z * c) / (d + 0.001) < 0.4 || modulo(p.y - j.eu.y) > 1.5 { continue }
             j.eco(SOCO, p.x, p.y + 1.4, p.z, 0.0)
             j.fere(i, 34.0, s * 2.5, c * 2.5, true)
             if p.faz != .Amigo { j.crime(if p.pm { 30.0 } else { 9.0 }, p.id, p.pm) }
             break
         }
     }
+}
+
+/// Quem está na frente do jogador, ao alcance do braço ou de um passo; 0 é ninguém.
+priv fn Jogo.quem_apanha(j: Jogo, r: f32) -> u32 {
+    let (s, c) = std.f32.sin_cos(j.eu.yaw)
+    let melhor: (u32, f32) = (0, r)
+    for p in j.povo.l {
+        let x = p.x - j.eu.x
+        let z = p.z - j.eu.z
+        let d = hip(x, z)
+        if p.faz == .Caido || p.preso || modulo(p.y - j.eu.y) > 1.5 || (x * s + z * c) / (d + 0.001) < 0.35 { continue }
+        if d < melhor.1 { melhor = (p.id, d) }
+    }
+    melhor.0
+}
+
+/// O soco leva o corpo junto: vira para a pessoa e dá o passo que falta para o punho chegar no rosto.
+priv fn Jogo.avanca_no_soco(mut j: Jogo, dt: f32) {
+    for p in j.povo.l {
+        if p.id != j.pol.mirado { continue }
+        let x = p.x - j.eu.x
+        let z = p.z - j.eu.z
+        let d = hip(x, z)
+        j.eu.yaw = volta(j.eu.yaw + volta(std.f32.atan2(x, z) - j.eu.yaw) * (1.0f32 - std.f32.exp(-24.0f32 * dt)))
+        let falta = limita(d - 0.82, -0.25, 0.75) / (d + 0.001)
+        let k = limita(dt / std.f32.max(dt, BATE + dt - j.pol.soco), 0.0, 1.0)
+        j.eu.x += x * falta * k
+        j.eu.z += z * falta * k
+        return
+    }
+}
+
+/// A pancada `v` chega no corpo da pessoa: guarda de que lado veio, para o tronco sacudir, e o empurrão.
+pub fn Alguem.apanha(mut p: Alguem, vx: f32, vz: f32) {
+    let (s, c) = std.f32.sin_cos(p.yaw)
+    let f = 1.0f32 / std.f32.max(1.0, hip(vx, vz))
+    p.dor = 0.0
+    p.dor_x = (vx * c - vz * s) * f
+    p.dor_z = (vx * s + vz * c) * f
+    p.vx = vx * 0.9
+    p.vz = vz * 0.9
 }
 
 /// Carro em cima do jogador a pé: joga longe e machuca.
@@ -505,6 +551,7 @@ pub fn Jogo.ronda(mut j: Jogo, mut p: Alguem, dt: f32) -> (f32, f32, bool) {
             p.espera = 0.9f32 + j.vida.so.u() * 1.1
             if j.livre_entre([p.x, p.y + 1.5, p.z], [x, y + 1.2, z], 0.7) > 0.97 {
                 j.eco(TIRO, p.x, p.y + 1.45, p.z, 0.0)
+                p.atirou = 0.0
                 j.efeitos.clarao(p.x + std.f32.sin(a) * 0.7, p.y + 1.45, p.z + std.f32.cos(a) * 0.7)
                 let v = match j.em() {
                     .Some(k) => j.carros[k].rapidez()

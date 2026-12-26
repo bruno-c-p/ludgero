@@ -10,9 +10,23 @@ pub struct Modelo {
     pub cor: [u32; 3], pub nor: [u32; 3], pub orm: [u32; 3]
     /// onde o modelo cabe, na medida do arquivo
     pub caixa: Caixa
+    /// o que cada parte ocupa (ver medida)
+    pub medidas: Vec<[f32; 3]>
 }
 
-pub fn Modelo.vazio() -> Modelo { Modelo { partes: [], vao: 0, cor: [0u32; 3], nor: [0u32; 3], orm: [0u32; 3], caixa: Caixa.vazia() } }
+pub fn Modelo.vazio() -> Modelo { Modelo { partes: [], vao: 0, cor: [0u32; 3], nor: [0u32; 3], orm: [0u32; 3], caixa: Caixa.vazia(), medidas: [] } }
+
+/// Até onde vão os pontos de um pedaço da malha: afastamento do eixo em pé, altura de baixo e altura de cima.
+pub fn medida(f: Malha, ini: u32, n: u32) -> [f32; 3] {
+    let m: [f32; 3] = [0.0, 1.0e9, -1.0e9]
+    for k in ini.to_u64()..(ini + n).to_u64() {
+        let i = f.i[k]
+        m[0] = std.f32.max(m[0], hip(f.x(i), f.z(i)))
+        m[1] = std.f32.min(m[1], f.y(i))
+        m[2] = std.f32.max(m[2], f.y(i))
+    }
+    m
+}
 
 pub fn Modelo.acha(m: Modelo, nome: str) -> u64 {
     for i in 0..m.partes.len() { if m.partes[i].nome == nome { return i } }
@@ -29,14 +43,16 @@ pub fn le_glb(d: [u8], foto: u32) -> (Modelo, Malha) needs { placa.Gl, placa.Pag
     let mats = j.em(0, "materials")
     let imgs = j.em(0, "images")
     let vis = j.em(0, "bufferViews")
-    // aspereza e oclusão variam devagar: metade do lado basta. No celular tudo cai pela metade
-    let corte = placa.Pagina.celular() + 1
+    // aspereza e oclusão variam devagar: metade do lado basta. No celular tudo cai pela metade. O que já vem reduzido diz (pipeline/blood/modelos.py)
+    let feito = j.em(0, "reduzido")
+    let corte: u32 = if feito != NAO && j.num(feito) == 2.0 { 1 } else { placa.Pagina.celular() + 1 }
+    let corte_orm: u32 = if feito != NAO { corte } else { corte * 2 }
     for k in 0..std.num.min(j.conta(mats), 3) {
         let mat = j.item(mats, k)
         let pbr = j.em(mat, "pbrMetallicRoughness")
         m.nor[k] = foto_de(j, b, imgs, vis, j.em(j.em(mat, "normalTexture"), "index"), foto, false, corte, 1)
         m.cor[k] = foto_de(j, b, imgs, vis, j.em(j.em(pbr, "baseColorTexture"), "index"), foto, true, corte, 0)
-        m.orm[k] = foto_de(j, b, imgs, vis, j.em(j.em(pbr, "metallicRoughnessTexture"), "index"), foto, false, corte * 2, 0)
+        m.orm[k] = foto_de(j, b, imgs, vis, j.em(j.em(pbr, "metallicRoughnessTexture"), "index"), foto, false, corte_orm, 0)
     }
     for q in j.itens(j.em(0, "nodes")) {
         let malha = j.item(j.em(0, "meshes"), j.num(j.em(q, "mesh")).to_u64())
@@ -65,6 +81,7 @@ pub fn le_glb(d: [u8], foto: u32) -> (Modelo, Malha) needs { placa.Gl, placa.Pag
         }
     }
     for i in 0..f.conta() { m.caixa.junta(f.x(i), f.y(i), f.z(i)) }
+    for p in m.partes { m.medidas.push(medida(f, p.ini, p.n)) }
     (m, f)
 }
 
@@ -193,16 +210,22 @@ pub fn Lendo.comeca(k: u64, move dados: Vec<u8>, inteira: bool, move recorte: Re
 
 /// As direções dos `nv` pontos de uma peça. Pedaços muito finos vêm sem direção no arquivo, e aí a conta da luz não teria valor: eles ganham a dos
 /// triângulos em volta (semBuraco em game/js/frota/index.js).
-priv fn normais(b: [u8], nv: u64, ni: u64, p: u64, no: u64, ix: u64) -> Vec<u32> {
+priv fn normais(b: [u8], nv: u64, ni: u64, p: u64, no: u64, ix: u64, leve: bool) -> Vec<u32> {
     let e: f32 = 1.0 / 32767.0
     let nor: Vec<u32> = []
     nor.reserve(nv)
     let sem: Vec<u64> = []
-    for i in 0..nv {
+    if leve {
+        for i in 0..nv {
+            let n = b[no + i * 3].to_u32() | b[no + i * 3 + 1].to_u32() << 8 | b[no + i * 3 + 2].to_u32() << 16
+            if n == 0 { sem.push(i) }
+            nor.push(n)
+        }
+    } else { for i in 0..nv {
         let (x, y, z) = (i16le(b, no + i * 8).to_f32() * e, i16le(b, no + i * 8 + 2).to_f32() * e, i16le(b, no + i * 8 + 4).to_f32() * e)
         if modulo(x) + modulo(y) + modulo(z) < 0.0916 { sem.push(i) }
         nor.push(normal(x, y, z))
-    }
+    } }
     if sem.len() == 0 { return nor }
     // lugar de cada ponto em `sem`, contado de 1
     let vez: Vec<u32> = []
@@ -240,20 +263,41 @@ priv fn normais(b: [u8], nv: u64, ni: u64, p: u64, no: u64, ix: u64) -> Vec<u32>
     nor
 }
 
+/// Cada índice vem como a soma corrida de quanto ele ficou atrás do maior já visto (arquivo.mjs): aqui volta a ser o número do ponto.
+@overflow(wrap)
+priv fn desfaz_indices(mut d: Vec<u8>, ix: u64, ni: u64, largo: bool) {
+    let (a, topo) = (0u32, 0u32)
+    for i in 0..ni {
+        let at = ix + i * (if largo { 4u64 } else { 2u64 })
+        let s = if largo { u32le(d, at) } else { u16le(d, at) }
+        let x = topo - (if largo { s - a } else { (s - a) & 0xFFFF })
+        a = s
+        if x >= topo { topo = x + 1 }
+        d[at] = x.to_u8()
+        d[at + 1] = (x >> 8).to_u8()
+        if largo {
+            d[at + 2] = (x >> 16).to_u8()
+            d[at + 3] = (x >> 24).to_u8()
+        }
+    }
+}
+
 /// Lê a próxima peça; falso quando acabou.
 pub fn Lendo.anda(mut s: Lendo) -> bool {
     if s.i >= s.pecas.len() { return false }
     let q = s.pecas[s.i]
-    let b = s.dados.view_of()[s.ini..]
     let nv = s.j.num(s.j.em(q, "n")).to_u64()
     let ni = s.j.num(s.j.em(q, "ni")).to_u64()
+    let leve = s.j.em(0, "leve") != NAO
+    if leve { desfaz_indices(mut s.dados, s.ini + s.j.num(s.j.em(q, "i")).to_u64(), ni, nv >= 65536) }
+    let b = s.dados.view_of()[s.ini..]
     let p = s.j.num(s.j.em(q, "p")).to_u64()
     let no = s.j.num(s.j.em(q, "q")).to_u64()
     let co = s.j.num(s.j.em(q, "c")).to_u64()
     let a = s.j.num(s.j.em(q, "a")).to_u64()
     let ix = s.j.num(s.j.em(q, "i")).to_u64()
     let nome = s.j.str(s.j.em(q, "nome"))
-    let nor = normais(b, nv, ni, p, no, ix)
+    let nor = normais(b, nv, ni, p, no, ix, leve)
     let w = (1.0f32 / s.l + 0.5).to_u32() << 16
     let a0 = (s.a.v.len() / 5).to_u32()
     // recorte da porta: trechos de pontos, triângulos que saem e malha que entra

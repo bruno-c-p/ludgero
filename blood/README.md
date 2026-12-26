@@ -2,11 +2,17 @@
 
 O jogo, escrito em [Blood](https://blood-lang.org/) (0.0.20) e compilado para WebAssembly. Lê os dados de `game/data` e `game/arv`, e a página usa alguns módulos de `game/js` (sons, menus, falas e fichas).
 
-Abre em `/blood/`. `?medir` passa sozinho por sete cenas e mostra o resultado num quadro para mandar um print (`game/blood/medir.js`), `?fps` mostra quadros por segundo e tempo de processador, `?escala=0.7` fixa a resolução (no celular ela sobe e desce sozinha para segurar os 60 quadros), `?leve` usa as fotos menores que vão para o celular, `?solta` deixa as fotos sem compressão na placa.
+Abre em `/blood/`. `?medir` passa sozinho por sete cenas e mostra o resultado num quadro para mandar um print (`game/blood/medir.js`), `?tempos` mostra quanto levou cada etapa da abertura (`game/blood/tempos.js`), `?fps` mostra quadros por segundo e tempo de processador, `?escala=0.7` fixa a resolução (no celular ela sobe e desce sozinha para segurar os 60 quadros), `?leve` usa as fotos menores que vão para o celular, `?solta` deixa as fotos sem compressão na placa.
 
 ## O que é Blood e o que é JavaScript
 
 O navegador só deixa o WebAssembly chegar na placa de vídeo, na rede e no teclado por meio do JavaScript. Por isso existe `game/blood/ponte.js`, que só repassa: chama o WebGL2, busca arquivos, abre imagens e entrega as teclas. Mapa, malhas, física, câmera, céu, sombras, o que desenhar e os shaders ficam em Blood.
+
+Quem baixa é `game/blood/rede.js`. Todo endereço leva a soma do arquivo (`game/blood/somas.js`), e por isso `game/_headers` manda o aparelho guardar os dados por um ano: a segunda abertura só pergunta pela página e pelos `.js` e `.css`. `pipeline/blood/versao.mjs` refaz as somas e tem que rodar sempre que um arquivo de `game/` mudar; em conflito de `somas.js` ou de `?v=`, basta rodar de novo. O que a abertura pede é pedido logo que o jogo.wasm chega, pela lista de `pipeline/blood/cedo.json`, que `pipeline/blood/cedo.mjs` refaz, em três turnos: o mundo, depois ruas e quadras, depois fotos e veículos. O mundo é montado enquanto o último turno chega; ruas e quadras, só depois dele, para não somar com as fotos no pico de memória. As fotos que o jogo usa menores já são baixadas menores: `pipeline/blood/reduzidas.py` (materiais, roupas, mato e mapas do chão) e `pipeline/blood/modelos.py` (árvores, igreja e objetos) fazem as cópias, e têm que rodar quando o original mudar. Depois de `detalhe.mjs` ou de `pele.mjs`, rode `pipeline/blood/reparte.py`, que separa o que a abertura usa do que só aparece longe da praça. `world.json`, `roads.bin` e `arv/q/lista.json` são da versão em JavaScript: `pipeline/blood/mundo.mjs` tira deles só o que esta usa (`mundo.json`, `guias.bin` e `quadras.json`). Por último, `pipeline/blood/espreme.py` comprime melhor todo `.bin` que mudou, sem mexer no conteúdo.
+
+Arquivo que para no meio, vem errado ou não vem é pedido de novo, e se não der a tela avisa; `node tests/blood/rede_ruim.mjs` confere cada caso.
+
+Os arquivos pequenos da abertura vêm juntos em pacotes (`game/blood/pac`), e no Safari, que abre Brotli sozinho desde o 18.4, os dados vêm num gêmeo menor, `x.b.bin`. O `versao.mjs` refaz os dois quando um arquivo muda (`pipeline/blood/pacotes.mjs`; se mudar muita coisa, leva uns 3 minutos). Se um deles falhar, vem o arquivo de sempre. No computador, as fotos são abertas e os dados desfeitos por três ajudantes fora da página (`game/blood/ajudantes.js`), e depois da abertura fica um. No celular não há ajudantes, porque eles subiam o pico de memória do Safari; `?ajudantes=1` ou `?ajudantes=1d` (só os dados) liga, para medir. Para comparar: `?sem=pacotes`, `?sem=brotli`, `?sem=ajudantes`.
 
 `game/blood/aperta.js` é a exceção: comprime cada foto na própria placa quando ela chega (BC7 e BC5 no computador, ASTC e EAC no celular), para ocupar um quarto da memória. Antes, faz uma prova; se a placa errar, as fotos ficam sem compressão.
 
@@ -61,6 +67,16 @@ O `jogo.wasm` fica no repositório para o jogo publicar sem etapa de build. Com 
 ## Salas
 
 Até 6 amigos na mesma cidade, no mesmo servidor do jogo em JavaScript (`servidor/src/sala.js`, sem mudança). `game/blood/sala.js` cuida da conexão, do painel e dos nomes; `blood/jogo/rede.blood` escreve e lê os recados. Cada carro e cada pessoa da rua é simulado por um jogador só, os outros adivinham o caminho entre dois avisos, e a sala entrega para outro quando o dono se afasta ou sai. Falta nelas: o drone dos amigos.
+
+## Oficina
+
+Tab, o botão de chave na tela de toque ou "Oficina" na pausa, com o carro parado. As peças são dois números de 32 bits por carro (`ka` e `kb`, com o mapa dos bits no começo de `jogo/oficina.blood`), que vão no estado da sala junto com a cor. O carro original tem os dois em zero e não passa por nenhuma conta a mais no desenho.
+
+O aerofólio e as rodas novas só viram malha quando aparece o primeiro carro que usa. A música do som é feita em `game/blood/batida.js`, num Worker, com até 1 MB por estilo; sai da memória 15 s depois que ninguém ouve.
+
+`game/blood/oficina.js` põe um ponto em cima de cada parte do carro (altura, rodas, pintura, vidro, neon, motor, aerofólio e som), abre o balão da parte tocada e guarda a garagem no navegador (`gtasl_garagem`). Quem diz onde cada parte está na tela é `jogo_parte`, lido depois de cada quadro; com um balão aberto, `jogo_oficina_lado` leva o carro para a esquerda. O servidor da sala precisa ser publicado junto com a página: o antigo recusa o carro mexido.
+
+`node tests/blood/oficina.mjs` confere tudo com três jogadores, com `npx wrangler dev --port 8799` rodando em `servidor/`.
 
 ## Teste longo
 

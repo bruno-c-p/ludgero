@@ -119,6 +119,7 @@ priv fn Jogo.pinta_faixa(mut j: Jogo, q: u64) needs { placa.Gl } {
 
 /// Desenha a placa do mapinha por cima da imagem pronta.
 pub fn Jogo.carta_na_tela(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
+    if j.oficina { return }
     if !j.carta.pronta || j.mapinha[2] < 8.0 { return }
     let (x, z) = j.foco()
     let voa = j.drone.est == .Voando

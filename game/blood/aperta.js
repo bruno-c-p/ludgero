@@ -41,18 +41,22 @@ export function compressorDe(gl) {
   const F = mesa ? { cor: 0x8E8D, reta: 0x8E8C, dois: 0x8DBD } : { cor: 0x93D0, reta: 0x93B0, dois: 0x9272 }, prog = {};
   const faz = corpo => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, '#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID<<1&2,gl_VertexID&2)*2.-1.,0.,1.);}'], [gl.FRAGMENT_SHADER, COMUM + corpo]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'shader'); return { p, t: gl.getUniformLocation(p, 'uT') }; };
   const nada = gl.createVertexArray(), alvo = gl.createFramebuffer();
-  const comprime = (dest, img, cor, dois) => {
+  // img: uma imagem, ou { width, height, feita } com uma textura que já está na placa, com os tamanhos menores; ela é apagada no fim.
+  // Com camada, dest é uma pilha já reservada
+  const comprime = (dest, img, cor, dois, camada = -1) => {
     const w = img.width, h = img.height; if (w % 4 || h % 4) return false; const n = Math.floor(Math.log2(Math.max(w, h))) + 1, fmt = dois ? F.dois : cor ? F.cor : F.reta, q = prog[dois ? 'dois' : 'cor'] ||= faz(dois ? mesa ? BC5 : EAC : mesa ? BC7 : ASTC);
     const liga = [gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE, gl.SCISSOR_TEST].filter(x => gl.isEnabled(x)); liga.forEach(x => gl.disable(x)); gl.colorMask(true, true, true, true);
-    gl.activeTexture(gl.TEXTURE0); const src = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, src); gl.texStorage2D(gl.TEXTURE_2D, n, cor ? gl.SRGB8_ALPHA8 : gl.RGBA8, w, h); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.activeTexture(gl.TEXTURE0); const src = img.feita || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, src); if (!img.feita) { gl.texStorage2D(gl.TEXTURE_2D, n, cor ? gl.SRGB8_ALPHA8 : gl.RGBA8, w, h); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); } gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     const bw = w / 4, bh = h / 4, bl = gl.createTexture(), pb = gl.createBuffer(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bl); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, bw, bh); gl.bindFramebuffer(gl.FRAMEBUFFER, alvo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, bl, 0);
-    gl.bindTexture(gl.TEXTURE_2D, dest); gl.texStorage2D(gl.TEXTURE_2D, n, fmt, w, h); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pb); gl.bufferData(gl.PIXEL_PACK_BUFFER, bw * bh * 16, gl.STREAM_COPY); gl.useProgram(q.p); gl.bindVertexArray(nada);
+    if (camada < 0) { gl.bindTexture(gl.TEXTURE_2D, dest); gl.texStorage2D(gl.TEXTURE_2D, n, fmt, w, h); } else gl.bindTexture(gl.TEXTURE_2D_ARRAY, dest); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pb); gl.bufferData(gl.PIXEL_PACK_BUFFER, bw * bh * 16, gl.STREAM_COPY); gl.useProgram(q.p); gl.bindVertexArray(nada);
     for (let k = 0; k < n; k++) {
       const lw = Math.max(1, w >> k), lh = Math.max(1, h >> k), x = Math.ceil(lw / 4), y = Math.ceil(lh / 4); gl.viewport(0, 0, x, y); gl.uniform4i(q.t, lw, lh, k, +cor); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pb); gl.drawArrays(gl.TRIANGLES, 0, 3);
-      gl.readPixels(0, 0, x, y, gl.RGBA_INTEGER, gl.UNSIGNED_INT, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, pb); gl.compressedTexSubImage2D(gl.TEXTURE_2D, k, 0, 0, lw, lh, fmt, x * y * 16, 0);
+      gl.readPixels(0, 0, x, y, gl.RGBA_INTEGER, gl.UNSIGNED_INT, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, pb); if (camada < 0) gl.compressedTexSubImage2D(gl.TEXTURE_2D, k, 0, 0, lw, lh, fmt, x * y * 16, 0); else gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, k, 0, 0, camada, lw, lh, 1, fmt, x * y * 16, 0);
     }
-    gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindVertexArray(null); gl.deleteTexture(src); gl.deleteTexture(bl); gl.deleteBuffer(pb); liga.forEach(x => gl.enable(x)); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, dest); return true;
+    gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindVertexArray(null); gl.deleteTexture(src); gl.deleteTexture(bl); gl.deleteBuffer(pb); liga.forEach(x => gl.enable(x)); gl.activeTexture(gl.TEXTURE0); if (camada < 0) gl.bindTexture(gl.TEXTURE_2D, dest); return true;
   };
+  // reserva a pilha de fotos ligada agora, já no formato comprimido; as camadas entram uma a uma, por comprime
+  comprime.reserva = (w, h, camadas, cor, dois) => { if (w % 4 || h % 4) return false; gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(Math.max(w, h))) + 1, dois ? F.dois : cor ? F.cor : F.reta, w, h, camadas); return true; };
   // a placa passa por uma prova antes: uma rampa pequena vai e volta, e tem de sair quase igual
   const prova = (cor, dois) => {
     const N = 16, d = new Uint8ClampedArray(N * N * 4); for (let i = 0; i < N * N; i++) { const x = i % N, y = i / N | 0; d.set([40 + x * 11, 220 - y * 9, 60 + (x + y) * 4, dois || y < 8 ? 255 : 255 - x * 12], i * 4); }

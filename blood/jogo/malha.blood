@@ -54,12 +54,15 @@ pub fn Malha.tri(mut m: Malha, a: u32, b: u32, c: u32) {
 }
 
 @inline
+@overflow(wrap)
 pub fn Malha.x(m: Malha, i: u32) -> f32 { std.f32.from_bits(m.v[i.to_u64() * PASSO]) }
 
 @inline
+@overflow(wrap)
 pub fn Malha.y(m: Malha, i: u32) -> f32 { std.f32.from_bits(m.v[i.to_u64() * PASSO + 1]) }
 
 @inline
+@overflow(wrap)
 pub fn Malha.z(m: Malha, i: u32) -> f32 { std.f32.from_bits(m.v[i.to_u64() * PASSO + 2]) }
 
 /// Face de quatro cantos; a normal sai da ordem deles, virada para longe de (mx, my, mz).
@@ -110,13 +113,61 @@ pub fn Malha.ordena(mut m: Malha) -> Fatias { m.ordena_em([]).0 }
 
 /// O mesmo, e em cada faixa de tamanho uma obra depois da outra. `cortes`: o triângulo em que cada obra acaba.
 pub fn Malha.ordena_em(mut m: Malha, cortes: [u32]) -> (Fatias, Vec<Pedaco>) {
+    let o = Ordem.nova()
+    while o.anda(mut m, cortes) {}
+    (o.fatias, move o.partes)
+}
+
+/// Quantos triângulos `Ordem.anda` olha por vez.
+const LOTE_ORDEM: u64 = 12000
+
+/// Uma malha sendo posta em ordem aos poucos, para nunca segurar o quadro.
+pub struct Ordem {
+    /// o que sai: vale quando `anda` devolve false
+    pub fatias: Fatias, pub partes: Vec<Pedaco>
+    /// de cada triângulo, a faixa dele; de cada faixa, quantos tem e onde entra o próximo; e os índices já na ordem nova
+    faixa: Vec<u32>, conta: Vec<u32>, em: Vec<u32>, novo: Vec<u32>, ob: u64, t: u64
+}
+
+pub fn Ordem.nova() -> Ordem { Ordem { fatias: Fatias.vazias(), partes: [], faixa: [], conta: [], em: [], novo: [], ob: 0, t: 0 } }
+
+/// Mais um pedaço do trabalho: primeiro separa os triângulos em faixas, depois os põe no lugar. Devolve false quando a malha está pronta.
+pub fn Ordem.anda(mut o: Ordem, mut m: Malha, cortes: [u32]) -> bool {
     let nt = m.i.len() / 3
+    if o.conta.len() == 0 {
+        o.partes = Vec.filled(cortes.len(), Pedaco { caixa: Caixa.vazia(), ini: [[0u32; 5]; 3], fim: [[0u32; 5]; 3] })
+        o.faixa = Vec.with_capacity(nt)
+        o.conta = Vec.filled(15 * std.num.max(cortes.len(), 1u64), 0)
+    }
+    if o.novo.len() == 0 {
+        o.separa(m, cortes, std.num.min(o.t + LOTE_ORDEM, nt))
+        if o.t < nt { return true }
+        o.t = 0
+        o.reparte_faixas(cortes)
+        o.novo = Vec.filled(m.i.len(), 0)
+        return nt > 0
+    }
+    let ate = std.num.min(o.t + LOTE_ORDEM * 2, nt)
+    for t in o.t..ate {
+        let f = o.faixa[t].to_u64()
+        let d = o.em[f].to_u64() * 3
+        o.em[f] += 1
+        o.novo[d] = m.i[t * 3]
+        o.novo[d + 1] = m.i[t * 3 + 1]
+        o.novo[d + 2] = m.i[t * 3 + 2]
+    }
+    o.t = ate
+    if ate < nt { return true }
+    m.i = std.mem.take(mut o.novo)
+    o.faixa = []
+    false
+}
+
+/// Diz a faixa de cada triângulo, de `o.t` até `ate`.
+priv fn Ordem.separa(mut o: Ordem, m: Malha, cortes: [u32], ate: u64) {
     let no = std.num.max(cortes.len(), 1u64)
-    let pd: Vec<Pedaco> = Vec.filled(cortes.len(), Pedaco { caixa: Caixa.vazia(), ini: [[0u32; 5]; 3], fim: [[0u32; 5]; 3] })
-    let faixa: Vec<u32> = Vec.with_capacity(nt)
-    let conta: Vec<u32> = Vec.filled(15 * no, 0)
-    let ob: u64 = 0
-    for t in 0..nt {
+    let ob = o.ob
+    for t in o.t..ate {
         while ob + 1 < no && t.to_u32() >= cortes[ob] { ob += 1 }
         let a = m.i[t * 3]
         let b = m.i[t * 3 + 1]
@@ -136,32 +187,156 @@ pub fn Malha.ordena_em(mut m: Malha, cortes: [u32]) -> (Fatias, Vec<Pedaco>) {
         let tipo = m.v[a.to_u64() * PASSO + 3] >> 24
         f += (if !da_parede(tipo) { RESTO } else if de_vitrine(tipo) { VITRINE } else { COMUM }) * 5
         f = f * no + ob
-        faixa.push(f.to_u32())
-        conta[f] += 1
-        if cortes.len() > 0 { for q in [a, b, c] { pd[ob].caixa.junta(m.x(q), m.y(q), m.z(q)) } }
+        o.faixa.push(f.to_u32())
+        o.conta[f] += 1
+        if cortes.len() > 0 { for q in [a, b, c] { o.partes[ob].caixa.junta(m.x(q), m.y(q), m.z(q)) } }
     }
-    let em: Vec<u32> = Vec.filled(15 * no, 0)
-    let r = Fatias.vazias()
-    let o: u32 = 0
+    o.ob = ob
+    o.t = ate
+}
+
+/// Com todos contados, onde cada faixa e cada obra começam e acabam.
+priv fn Ordem.reparte_faixas(mut o: Ordem, cortes: [u32]) {
+    let no = std.num.max(cortes.len(), 1u64)
+    o.em = Vec.filled(15 * no, 0)
+    let n: u32 = 0
     for f in 0..15u64 {
-        if f % 5 == 0 { r.ini[f / 5] = o * 3 }
+        if f % 5 == 0 { o.fatias.ini[f / 5] = n * 3 }
         for k in 0..no {
-            em[f * no + k] = o
-            if cortes.len() > 0 { pd[k].ini[f / 5][f % 5] = o * 3 }
-            o += conta[f * no + k]
-            if cortes.len() > 0 { pd[k].fim[f / 5][f % 5] = o * 3 }
+            o.em[f * no + k] = n
+            if cortes.len() > 0 { o.partes[k].ini[f / 5][f % 5] = n * 3 }
+            n += o.conta[f * no + k]
+            if cortes.len() > 0 { o.partes[k].fim[f / 5][f % 5] = n * 3 }
         }
-        r.fim[f / 5][f % 5] = o * 3
+        o.fatias.fim[f / 5][f % 5] = n * 3
+    }
+}
+
+/// Junta os triângulos que caem no mesmo quadrado de `lado` metros. Devolve o triângulo em que cada quadrado acaba, para `ordena_em`.
+pub fn Malha.quadricula(mut m: Malha, lado: f32) -> Vec<u32> {
+    let nt = m.i.len() / 3
+    let cx = Caixa.vazia()
+    for k in m.i { cx.junta(m.x(k), m.y(k), m.z(k)) }
+    if nt == 0 { return [] }
+    let nx = ((cx.x1 - cx.x0) / lado).to_u64() + 1
+    let nz = ((cx.z1 - cx.z0) / lado).to_u64() + 1
+    let onde: Vec<u32> = Vec.with_capacity(nt)
+    let conta: Vec<u32> = Vec.filled(nx * nz, 0)
+    for t in 0..nt {
+        let x = (m.x(m.i[t * 3]) + m.x(m.i[t * 3 + 1]) + m.x(m.i[t * 3 + 2])) / 3.0 - cx.x0
+        let z = (m.z(m.i[t * 3]) + m.z(m.i[t * 3 + 1]) + m.z(m.i[t * 3 + 2])) / 3.0 - cx.z0
+        let q = std.num.min((limita(z, 0.0, 1.0e6) / lado).to_u64(), nz - 1) * nx + std.num.min((limita(x, 0.0, 1.0e6) / lado).to_u64(), nx - 1)
+        onde.push(q.to_u32())
+        conta[q] += 1
+    }
+    let cortes: Vec<u32> = []
+    let o: u32 = 0
+    let em: Vec<u32> = Vec.filled(nx * nz, 0)
+    for q in 0..nx * nz {
+        em[q] = o
+        o += conta[q]
+        if conta[q] > 0 { cortes.push(o) }
     }
     let novo: Vec<u32> = Vec.filled(m.i.len(), 0)
     for t in 0..nt {
-        let f = faixa[t].to_u64()
-        let d = em[f].to_u64() * 3
-        em[f] += 1
-        novo[d] = m.i[t * 3]
-        novo[d + 1] = m.i[t * 3 + 1]
-        novo[d + 2] = m.i[t * 3 + 2]
+        let q = onde[t].to_u64()
+        let d = em[q].to_u64() * 3
+        em[q] += 1
+        for c in 0..3u64 { novo[d + c] = m.i[t * 3 + c] }
     }
     m.i = novo
-    (r, move pd)
+    cortes
+}
+
+test "quadricular não perde triângulo e separa por lugar" {
+    let m = Malha.nova()
+    for k in 0..6u32 {
+        let v = m.conta()
+        let x = (k % 2).to_f32() * 40.0
+        for (a, b) in [(0.0f32, 0.0f32), (1.0, 0.0), (0.0, 1.0)] { m.v.append_copy([(x + a).to_bits(), b.to_bits(), 0u32, 0u32, 0u32, 0u32, 0u32]) }
+        m.tri(v, v + 1, v + 2)
+    }
+    let c = m.quadricula(32.0)
+    assert(c.len() == 2 && c[0] == 3 && c[1] == 6 && m.i.len() == 18)
+    for t in 0..18u64 { assert((m.x(m.i[t]) > 20.0) == (t >= 9)) }
+}
+
+/// Até que faixa de tamanho vai a malha principal de uma quadra; cada faixa acima dela é uma malha à parte.
+pub const GROSSAS: u64 = 3
+
+/// Só os pontos que os índices de `i` usam, na ordem em que aparecem.
+pub fn Malha.so_com(m: Malha, i: [u32]) -> Malha {
+    let novo: Vec<u32> = Vec.filled(m.conta().to_u64(), 0xFFFFFFFF)
+    let f = Malha.nova()
+    f.i = Vec.with_capacity(i.len())
+    let n: u32 = 0
+    for k in i {
+        let a = k.to_u64()
+        if novo[a] == 0xFFFFFFFF {
+            novo[a] = n
+            n += 1
+        }
+        f.i.push(novo[a])
+    }
+    f.v = Vec.filled(n.to_u64() * PASSO, 0)
+    for a in 0..novo.len() {
+        if novo[a] == 0xFFFFFFFF { continue }
+        let d = novo[a].to_u64() * PASSO
+        for c in 0..PASSO { f.v[d + c] = m.v[a * PASSO + c] }
+    }
+    f
+}
+
+/// Reparte a malha que saiu de `ordena_em`: as faixas grandes e, à parte, cada uma das duas miúdas. Devolve os índices de
+/// cada uma das três, para `so_com`. `f` e `l` passam a contar os índices
+/// da malha em que cada faixa ficou. Devolve também onde cada programa começa nas miúdas.
+pub fn Malha.reparte(m: Malha, mut f: Fatias, mut l: Vec<Pedaco>) -> ([Vec<u32>; 3], [[u32; 3]; 2]) {
+    let i: [Vec<u32>; 3] = [[], [], []]
+    let ini = [[0u32; 3]; 2]
+    let velha = f
+    for g in 0..3u64 {
+        for q in 0..3u64 {
+            // de que índice a que índice vai esta parte, antes e depois
+            let (a, b) = if q == 0 { (velha.ini[g], velha.fim[g][GROSSAS - 1]) } else { (velha.fim[g][GROSSAS + q - 2], velha.fim[g][GROSSAS + q - 1]) }
+            let em = i[q].len().to_u32()
+            i[q].append_copy(m.i[a.to_u64()..b.to_u64()].to_vec())
+            if q == 0 { f.ini[g] = em } else { ini[q - 1][g] = em }
+            for k in (if q == 0 { 0u64 } else { GROSSAS + q - 1 })..GROSSAS + q {
+                f.fim[g][k] = velha.fim[g][k] - a + em
+                for o in 0..l.len() {
+                    l[o].ini[g][k] = l[o].ini[g][k] - a + em
+                    l[o].fim[g][k] = l[o].fim[g][k] - a + em
+                }
+            }
+        }
+    }
+    (move i, ini)
+}
+
+test "repartir não perde triângulo" {
+    let m = Malha.nova()
+    // dois triângulos por faixa, de tamanhos diferentes, em duas obras
+    for o in 0..2u32 {
+        for lado in [3.0f32, 0.9, 0.42, 0.25, 0.1] {
+            let v = m.conta()
+            let x = o.to_f32() * 10.0
+            for (a, b) in [(0.0f32, 0.0f32), (lado, 0.0), (0.0, lado)] { m.v.append_copy([(x + a).to_bits(), b.to_bits(), 0u32, 0u32, 0u32, 0u32, 0u32]) }
+            m.tri(v, v + 1, v + 2)
+        }
+    }
+    let (f, l) = m.ordena_em([5, 10])
+    let (i, _) = m.reparte(mut f, mut l)
+    let r = [m.so_com(i[0]), m.so_com(i[1]), m.so_com(i[2])]
+    assert(r[0].i.len() + r[1].i.len() + r[2].i.len() == 30)
+    assert(r[1].i.len() == 6 && r[2].i.len() == 6)
+    for o in 0..2u64 {
+        for k in 0..5u64 {
+            let q = if k < GROSSAS { 0u64 } else { k + 1 - GROSSAS }
+            assert(l[o].fim[COMUM][k] - l[o].ini[COMUM][k] == 3)
+            for n in l[o].ini[COMUM][k]..l[o].fim[COMUM][k] {
+                let x = r[q].x(r[q].i[n.to_u64()])
+                assert(x >= o.to_f32() * 10.0 && x < o.to_f32() * 10.0 + 4.0)
+            }
+        }
+    }
 }

@@ -12,9 +12,14 @@ const NIVEIS: u64 = 6
 /// Trocas que todo programa com luz recebe: a textura é lida como se a cena fosse do tamanho da tela, a beirada da folha é
 /// sorteada (a junção faz a média) e o alfa guarda quanto da luz do ponto não vem do sol, que a sombra de contato lê.
 /// `uC[33].w`: sorteio do quadro, 0 sem junção; `uC[35].w` e `uC[36].w`: quanto a leitura fica mais nítida, em proporção e em nível;
-/// `uC[38].w`: 1 quando o desenho se mistura com o que está atrás.
+/// `uC[38].w`: 1 quando o desenho se mistura com o que está atrás. No celular não há junção, e a leitura é a comum.
 pub const NITIDO: str = r"
 #define uSor uC[33].w
+#ifdef CELULAR
+#define fw_ fwidth
+#define tx_ texture
+#define txg_ textureGrad
+#else
 #define fw_(x) (fwidth(x)*uC[35].w)
 vec4 tx_(sampler2D t,vec2 u){return texture(t,u,uC[36].w);}
 vec4 tx_(sampler2D t,vec2 u,float b){return texture(t,u,uC[36].w+b);}
@@ -22,12 +27,23 @@ vec4 tx_(highp sampler2DArray t,vec3 u){return texture(t,u,uC[36].w);}
 vec4 tx_(highp sampler2DArray t,vec3 u,float b){return texture(t,u,uC[36].w+b);}
 vec4 txg_(sampler2D t,vec2 u,vec2 a,vec2 b){return textureGrad(t,u,a*uC[35].w,b*uC[35].w);}
 vec4 txg_(highp sampler2DArray t,vec3 u,vec2 a,vec2 b){return textureGrad(t,u,a*uC[35].w,b*uC[35].w);}
+#endif
 float sorteio(float k){return fract(52.9829189*fract(dot(gl_FragCoord.xy+uSor*5.588238+k,vec2(.06711056,.00583715))));}
 ";
 
-/// O fim de cada programa com luz. Um ponto inválido (NaN ou infinito, visto pelos bits) ficaria para sempre na imagem juntada.
+/// O fim de cada programa com luz. O `discard` não pode nem aparecer onde não é preciso, que é no celular e em
+/// quem é sempre inteiro (CHEIO): basta existir, mesmo sem nunca rodar, para a placa da Apple deixar de saber de antemão que a parede tapa o
+/// que está atrás dela, e pintar as duas. Um ponto inválido (NaN ou infinito, visto pelos bits) ficaria para sempre na imagem juntada.
 const FIM: str = r"
-void main(){main_();if(uSor<.5||uC[38].w>.5)return;if(SAI_.a<sorteio(0.))discard;SAI_.a=fora_;uvec3 b_=floatBitsToUint(SAI_.rgb)&0x7f800000u;if(any(equal(b_,uvec3(0x7f800000u))))SAI_.rgb=vec3(.02);}
+void main(){main_();
+#ifndef CELULAR
+if(uSor<.5||uC[38].w>.5)return;
+#ifndef CHEIO
+if(SAI_.a<sorteio(0.))discard;
+#endif
+SAI_.a=fora_;uvec3 b_=floatBitsToUint(SAI_.rgb)&0x7f800000u;if(any(equal(b_,uvec3(0x7f800000u))))SAI_.rgb=vec3(.02);
+#endif
+}
 ";
 
 /// Os pedaços de um programa com luz, com as trocas de NITIDO.

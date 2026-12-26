@@ -63,7 +63,7 @@ pub fn Jogo.relata(mut j: Jogo) needs { placa.Pagina } {
         let v = j.carros[i]
         for q in [
             v.num.to_f32(), v.tipo.to_f32(), v.x, v.y, v.z, v.yaw, v.rapidez(), modulo(v.pe), v.rpm(), v.derrapa,
-            if v.dono == .Ninguem { 0.0 } else if v.dono == .Jogador { 1.0 } else { 2.0 }, v.ar, if v.pegou { 1.0 } else { 0.0 }, v.raspando(), j.mots[i].buzina, if v.dorme() { 1.0 } else { 0.0 }, if v.sirene { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0,
+            if v.dono == .Ninguem { 0.0 } else if v.dono == .Jogador { 1.0 } else { 2.0 }, v.ar, if v.pegou { 1.0 } else { 0.0 }, v.raspando(), j.mots[i].buzina, if v.dorme() { 1.0 } else { 0.0 }, if v.sirene { 1.0 } else { 0.0 }, (v.kb >> 29).to_f32(), 0.0, 0.0,
         ] { r.push(q) }
     }
     for p in j.povo.l {
@@ -106,7 +106,7 @@ priv fn Jogo.rio_perto(j: Jogo, x: f32, z: f32) -> f32 {
 
 /// Giro do motor para o som: 0,12 na lenta, 1 no corte.
 pub fn Carrinho.rpm(c: Carrinho) -> f32 {
-    let fi = FROTA[c.tipo]
+    let fi = c.ficha()
     let f = std.f32.max(0.0, modulo(c.vf))
     if fi.nm > 0 { return limita(std.f32.max(0.12, giro(fi, f, std.num.min(c.marcha.to_u64(), fi.nm - 1))), 0.12, 1.05) }
     // sem câmbio na ficha: as mesmas cinco faixas da conta da força
@@ -115,8 +115,9 @@ pub fn Carrinho.rpm(c: Carrinho) -> f32 {
     limita(if e < 1.0 { 0.12f32 + 0.88 * q } else { 0.5f32 + 0.5 * q }, 0.12, 1.0)
 }
 
-/// Rabeta no asfalto, quando a moto empina demais.
+/// Rabeta no asfalto, quando a moto empina demais, ou o assoalho do carro baixo.
 priv fn Carrinho.raspando(c: Carrinho) -> f32 {
+    if c.raspa > 0.05 { return c.raspa }
     if c.tomb != 0.0 { return if c.rapidez() > 1.0 { limita(c.rapidez() / 12.0, 0.2, 1.0) } else { 0.0 } }
     if c.emp > FROTA[c.tipo].graspa && c.rapidez() > 1.5 { 0.6 } else { 0.0 }
 }

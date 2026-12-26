@@ -19,12 +19,12 @@ pub struct Caixa { pub x0: f32, pub x1: f32, pub y0: f32, pub y1: f32, pub z0: f
 pub fn Caixa.vazia() -> Caixa { Caixa { x0: 1.0e9, x1: -1.0e9, y0: 1.0e9, y1: -1.0e9, z0: 1.0e9, z1: -1.0e9 } }
 
 pub fn Caixa.junta(mut c: Caixa, x: f32, y: f32, z: f32) {
-    c.x0 = std.f32.min(c.x0, x)
-    c.x1 = std.f32.max(c.x1, x)
-    c.y0 = std.f32.min(c.y0, y)
-    c.y1 = std.f32.max(c.y1, y)
-    c.z0 = std.f32.min(c.z0, z)
-    c.z1 = std.f32.max(c.z1, z)
+    if x < c.x0 { c.x0 = x }
+    if x > c.x1 { c.x1 = x }
+    if y < c.y0 { c.y0 = y }
+    if y > c.y1 { c.y1 = y }
+    if z < c.z0 { c.z0 = z }
+    if z > c.z1 { c.z1 = z }
 }
 
 @derive(Copy, Eq)
@@ -52,6 +52,9 @@ pub struct Quadra {
     /// paredes que podem esconder o que está atrás, com o número da obra; e, da malha de perto e da de longe, as obras e as paredes conferidas
     pub volumes: Vec<(u64, Solido)>
     pub partes: Partes, pub partes_longe: Partes
+    /// Triângulos miúdos da malha de perto, que só são desenhados com o jogador próximo: as duas últimas faixas de tamanho, cada uma na sua
+    /// vaga. `tem`: quantas estão na placa (a mais miúda é a última a chegar); `pedindo`: o arquivo foi pedido outra vez para trazer a que falta.
+    pub miudos: [Vaga; 2], pub ini_miudos: [[u32; 3]; 2], pub tem: u64, pub pedindo: bool
     /// pedaço da malha de caixas que vale por ela quando está muito longe
     pub fundo_ini: u32, pub fundo_fim: u32
     pub caixa: Caixa
@@ -132,19 +135,35 @@ pub fn Solido.empurra(s: Solido, x: f32, z: f32, r: f32) -> (f32, f32, f32) {
     (eu * s.c - ev * s.s, eu * s.s + ev * s.c, p)
 }
 
+/// As quatro malhas que a quadra pode ter na placa: de perto, de longe e as duas miúdas.
+pub fn Quadra.vaga(q: Quadra, n: u64) -> Vaga { if n == 0 { q.perto.vaga } else if n == 1 { q.longe.vaga } else { q.miudos[n - 2] } }
+
+pub fn Quadra.troca_vaga(mut q: Quadra, n: u64, g: Vaga) { if n == 0 { q.perto.vaga = g } else if n == 1 { q.longe.vaga = g } else { q.miudos[n - 2] = g } }
+
 pub struct Cidade { pub quadras: Vec<Quadra>, pub paredes: Paredes, pub fundo: Malha, pub rampas: Vec<f32> }
 
 pub fn Cidade.nova() -> Cidade { Cidade { quadras: [], paredes: Paredes.novas(), fundo: Malha.nova(), rampas: [] } }
 
 /// Lê a lista das quadras: assenta cada obra no relevo, levanta as paredes e planta as árvores.
-pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, m: Mundo, j: Json) {
-    for q in j.itens(0) {
+/// Devolve os pontos do mapa que as quadras cobrem. O arquivo tem 4 MB e aberto inteiro ocuparia o triplo: vai uma quadra por vez.
+pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, m: Mundo, move d: Vec<u8>) -> Vec<(f32, f32)> {
+    // do tamanho que elas têm hoje: crescendo dobrado, sobravam uns 14 MB de buracos
+    c.fundo.v.reserve(1_450_000)
+    c.fundo.i.reserve(320_000)
+    c.paredes.l.reserve(72_000)
+    c.paredes.prox.reserve(152_000)
+    let cobertos: Vec<(f32, f32)> = []
+    let p = Passada.nova(move d)
+    while p.proximo() {
+        let j = p.j
+        let q: u64 = 0
         if j.tipo(q) != .Objeto { continue }
+        for t in j.itens(j.em(q, "tira")) { cobertos.push((j.f(j.item(t, 0)), j.f(j.item(t, 1)))) }
         let centro = j.em(q, "c")
         let ini = c.fundo.i.len().to_u32()
         let quadra = Quadra {
             nome: j.str(j.em(q, "nome")), x: j.f(j.item(centro, 0)), z: j.f(j.item(centro, 1)), r: j.f(j.em(q, "r")),
-            bairro: j.num(j.em(q, "bairro")) != 0.0, obras: [], perto: Peca.vazia(), longe: Peca.vazia(), volumes: [], partes: Partes.vazias(), partes_longe: Partes.vazias(),
+            bairro: j.num(j.em(q, "bairro")) != 0.0, obras: [], perto: Peca.vazia(), longe: Peca.vazia(), volumes: [], partes: Partes.vazias(), partes_longe: Partes.vazias(), miudos: [Vaga {}; 2], ini_miudos: [[0u32; 3]; 2], tem: 0, pedindo: false,
             fundo_ini: ini, fundo_fim: ini, caixa: Caixa.vazia(),
         }
         let io: u32 = 0
@@ -163,6 +182,7 @@ pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, m: Mundo, j: Json) {
         quadra.caixa = Caixa { x0: quadra.x - r, x1: quadra.x + r, y0: y - 30.0, y1: y + 45.0, z0: quadra.z - r, z1: quadra.z + r }
         c.quadras.push(quadra)
     }
+    cobertos
 }
 
 priv fn assenta(m: Mundo, j: Json, o: u64) -> Obra {
@@ -270,49 +290,108 @@ priv fn Lugar.face(l: Lugar, mut f: Malha, p: [f32], t: Tinta) {
     f.face(q[0..n * 3], uv[0..n * 2], t, ob.x + ob.e * l.mx - ob.s * l.mz, ob.y + l.my, ob.z + ob.s * l.mx + ob.e * l.mz)
 }
 
-/// Uma quadra sendo montada, uma obra por vez, para nunca segurar o quadro.
-pub struct Obrando { pub quadra: u64, pub longe: bool, pub dados: Vec<u8>, pub ini: u64, pub j: Json, pub obra: u64, pub malha: Malha, pub cortes: Vec<u32>, pub tampas: Vec<Solido> }
-
-pub fn Obrando.comeca(quadra: u64, longe: bool, move dados: Vec<u8>) -> Obrando {
-    let n = u32le(dados, 0).to_u64()
-    let j = Json.le(dados.view_of()[4..4 + n])
-    Obrando { quadra, longe, dados, ini: 4 + n, j, obra: 0, malha: Malha.nova(), cortes: [], tampas: [] }
+/// Uma quadra sendo montada, uma parte de uma obra por vez, para nunca segurar o quadro. `passo`: 0 antes de ler o índice, 1 nas obras, e daí em
+/// diante o que falta para ir à placa (ver `monta`), com o que cada passo deixou para o seguinte.
+pub struct Obrando {
+    pub quadra: u64, pub longe: bool, pub dados: Vec<u8>, pub ini: u64, pub j: Json, pub obra: u64, pub malha: Malha, pub cortes: Vec<u32>, pub tampas: Vec<Solido>
+    pub passo: u32, pub caixa: Caixa, pub fatias: Fatias, pub partes: Vec<Pedaco>, pub repartida: Vec<Malha>, pub ini_miudos: [[u32; 3]; 2]
+    /// a obra em curso: a parte em que está (ver `anda`), onde ela começa na malha, quantos dos volumes já foram vistos e os cantos das paredes dela
+    parte: u32, de: u64, v0: u32, vistos: u64, cantos: Vec<(f32, f32, u32)>
+    /// o que `monta` ainda está fazendo: até que ponto ou índice já foi, a ordem, os índices de cada parte da malha o lugar dela na placa e qual faixa miúda sobe
+    pub onde: u64, pub ordem: Ordem, pub soltos: [Vec<u32>; 3], pub vaga: Vaga, pub miuda: u64
 }
 
-/// Monta a próxima obra; falso quando acabou.
+pub fn Obrando.comeca(quadra: u64, longe: bool, move dados: Vec<u8>) -> Obrando {
+    Obrando {
+        quadra, longe, dados, ini: 0, j: Json { texto: [], nos: [] }, obra: 0, malha: Malha.nova(), cortes: [], tampas: [], passo: 0, caixa: Caixa.vazia(), fatias: Fatias.vazias(), partes: [], repartida: [],
+        ini_miudos: [[0u32; 3]; 2], parte: 0, de: 0, v0: 0, vistos: 0, cantos: [],
+        onde: 0, ordem: Ordem.nova(), soltos: [[], [], []], vaga: Vaga {}, miuda: 0,
+    }
+}
+
+/// Lê o índice da quadra e separa de uma vez o lugar da malha: crescendo dobrada, ela ocupava até o triplo.
+priv fn Obrando.indice(mut b: Obrando) {
+    let n = u32le(b.dados, 0).to_u64()
+    b.ini = 4 + n
+    b.j = Json.le(b.dados.view_of()[4..4 + n])
+    let (nv, ni) = (0u64, 0u64)
+    let comum = b.j.em(0, "comum")
+    for o in b.j.itens(b.j.em(0, "obras")) {
+        for g in b.j.itens(b.j.em(o, "malhas")) {
+            let de = b.j.em(g, "de")
+            let base = if de == NAO { g } else { b.j.item(comum, b.j.num(de).to_u64()) }
+            let vezes = std.num.max(b.j.conta(b.j.em(g, "M")), 1u64)
+            nv += b.j.num(b.j.em(base, "n")).to_u64() * vezes
+            ni += b.j.num(b.j.em(base, "t")).to_u64() * vezes
+        }
+    }
+    // peitoris e panos entram depois
+    b.malha.v.reserve((nv + nv / 8) * PASSO)
+    b.malha.i.reserve(ni + ni / 8)
+    b.passo = 1
+}
+
+/// Mais uma parte da próxima obra: as malhas, os panos e o piso colado, as paredes e, um por vez, os volumes que tapam a vista. Falso quando
+/// acabou. A obra inteira num quadro só passava de 10 ms nas maiores.
 pub fn Obrando.anda(mut b: Obrando, mut tons: Tons, m: Mundo, obras: [Obra], volumes: [(u64, Solido)], rampas: [f32]) -> bool {
+    if b.passo > 1 { return false }
+    if b.passo == 0 {
+        b.indice()
+        return true
+    }
     let lista = b.j.em(0, "obras")
     if b.obra >= b.j.conta(lista) || b.obra >= obras.len() { return false }
-    let o = b.j.item(lista, b.obra)
     let ob = obras[b.obra]
-    let de = b.malha.i.len()
-    let v0 = b.malha.conta()
-    let comum = b.j.em(0, "comum")
-    for g in b.j.itens(b.j.em(o, "malhas")) {
-        let de = b.j.em(g, "de")
-        let base = if de == NAO { g } else { b.j.item(comum, b.j.num(de).to_u64()) }
-        let ms = b.j.itens(b.j.em(g, "M"))
-        if ms.len() == 0 {
-            poe(mut b.malha, mut tons, b.dados.view_of()[b.ini..], b.j, base, [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0], ob, m)
-        }
-        for i in ms {
-            let v = b.j.nums(i)
-            if v.len() > 5 { poe(mut b.malha, mut tons, b.dados.view_of()[b.ini..], b.j, base, v, ob, m) } else {
-                let k = if v.len() > 3 { v[3].to_u64() & 3 } else { 0 }
-                let l = if v.len() > 4 { v[4] } else { 1.0f32 }
-                let c: f32 = if k == 0 { 1.0 } else if k == 2 { -1.0 } else { 0.0 }
-                let s: f32 = if k == 1 { 1.0 } else if k == 3 { -1.0 } else { 0.0 }
-                poe(mut b.malha, mut tons, b.dados.view_of()[b.ini..], b.j, base, [c * l, 0.0, s, v[0], 0.0, 1.0, 0.0, v[1], 0.0f32 - s * l, 0.0, c, v[2]], ob, m)
+    if b.parte == 0 {
+        let o = b.j.item(lista, b.obra)
+        b.de = b.malha.i.len()
+        b.v0 = b.malha.conta()
+        let comum = b.j.em(0, "comum")
+        for g in b.j.itens(b.j.em(o, "malhas")) {
+            let de = b.j.em(g, "de")
+            let base = if de == NAO { g } else { b.j.item(comum, b.j.num(de).to_u64()) }
+            let ms = b.j.itens(b.j.em(g, "M"))
+            if ms.len() == 0 {
+                poe(mut b.malha, mut tons, b.dados.view_of()[b.ini..], b.j, base, [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0], ob, m)
+            }
+            for i in ms {
+                let v = b.j.nums(i)
+                if v.len() > 5 { poe(mut b.malha, mut tons, b.dados.view_of()[b.ini..], b.j, base, v, ob, m) } else {
+                    let k = if v.len() > 3 { v[3].to_u64() & 3 } else { 0 }
+                    let l = if v.len() > 4 { v[4] } else { 1.0f32 }
+                    let c: f32 = if k == 0 { 1.0 } else if k == 2 { -1.0 } else { 0.0 }
+                    let s: f32 = if k == 1 { 1.0 } else if k == 3 { -1.0 } else { 0.0 }
+                    poe(mut b.malha, mut tons, b.dados.view_of()[b.ini..], b.j, base, [c * l, 0.0, s, v[0], 0.0, 1.0, 0.0, v[1], 0.0f32 - s * l, 0.0, c, v[2]], ob, m)
+                }
             }
         }
+        b.parte = 1
+        return true
     }
-    panos(mut b.malha, mut tons, v0, de, ob)
-    if ob.cola { dobra(mut b.malha, de, m, rampas) }
-    mede_paredes(mut b.malha, v0, m)
-    if !b.longe { peitoris(mut b.malha, mut tons, de, m) }
-    for (k, s) in volumes {
-        if k == b.obra { tampas_de(b.malha, de, s, mut b.tampas) }
+    if b.parte == 1 {
+        panos(mut b.malha, mut tons, b.v0, b.de, ob)
+        if ob.cola { dobra(mut b.malha, b.de, m, rampas) }
+        b.parte = 2
+        return true
     }
+    if b.parte == 2 {
+        mede_paredes(mut b.malha, b.v0, b.malha.conta(), m)
+        if !b.longe { peitoris(mut b.malha, mut tons, b.de, m) }
+        b.parte = 3
+        b.vistos = 0
+        return true
+    }
+    while b.vistos < volumes.len() {
+        let (k, s) = volumes[b.vistos]
+        b.vistos += 1
+        if k == b.obra {
+            if b.cantos.len() == 0 { b.cantos = cantos_de(b.malha, b.de) }
+            tampas_de(b.malha, b.cantos, s, mut b.tampas)
+            return true
+        }
+    }
+    b.parte = 0
+    b.cantos = []
     b.cortes.push((b.malha.i.len() / 3).to_u32())
     b.obra += 1
     true

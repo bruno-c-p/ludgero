@@ -11,7 +11,7 @@ const SOBE: [f32; 9] = [0.0, 0.05, 0.05, 0.04, 0.17, 0.0, 0.0, 0.0, 0.06]
 
 pub struct Mundo {
     pub h: Vec<u16>
-    /// Ladrilhos de 16 m do tipo de piso: quase todo o mapa é ladrilho de um tipo só, então são guardados uma vez.
+    /// Ladrilhos de 16 m do tipo de piso: quase todo o mapa é ladrilho de um tipo só, então são guardados uma vez. Dois metros em cada byte.
     pub ladrilhos: Vec<u8>
     pub qual: Vec<u16>
     /// mata e terra nua: um valor a cada 8 m
@@ -21,8 +21,8 @@ pub struct Mundo {
     /// quantos prédios em cada quadrado de 64 m
     pub casas: Vec<u8>
     pub pontes: Vec<Vao>
-    /// Quadrados de 16 m com rua ou calçada: tipo de cada metro e quanto o chão sobe além de SOBE. `calcado` é o arquivo, até `calca` ler.
-    pub calcado: Vec<u8>, sobra: Vec<u8>, qual_sobra: Vec<u16>
+    /// Quadrados de 16 m com rua ou calçada: tipo de cada metro e quanto o chão sobe além de SOBE. `calcado` são as fatias do arquivo, compactadas, até `calca` ler.
+    pub calcado: Vec<Vec<u8>>, sobra: Vec<u8>, qual_sobra: Vec<u16>
     /// Pátios, entradas e degraus das quadras: em cada quadrado de 16 m que tem algum, quanto o piso sobe do relevo, de meio em meio metro e de 5 em 5 mm.
     laje: Vec<u8>, qual_laje: Vec<u16>
 }
@@ -108,10 +108,20 @@ pub fn Mundo.altura(m: Mundo, x: f32, z: f32) -> f32 {
     if a + b < 1.0 { h00 + (h10 - h00) * a + (h01 - h00) * b } else { h11 + (h01 - h11) * (1.0f32 - a) + (h10 - h11) * (1.0f32 - b) }
 }
 
+/// Bytes de um ladrilho, e quanto os da cidade toda ocupam: crescendo aos poucos, a lista acaba com quase o dobro, e a memória do
+/// programa não encolhe.
+const LADRILHO: u64 = 128
+const LADRILHOS_DA_CIDADE: u64 = 42500 * 128
+
+/// Guarda num ladrilho novo os 256 tipos que `l` dá, um por metro.
+priv fn Mundo.ladrilha(mut m: Mundo, l: [u8]) { for k in 0..LADRILHO { m.ladrilhos.push(l[k * 2] | l[k * 2 + 1] << 4) } }
+
 /// Uma fita de 16 linhas do mapa de pisos vira 512 ladrilhos, sem repetir os iguais.
 pub fn Mundo.fita(mut m: Mundo, d: [u8]) {
     if m.ladrilhos.len() == 0 {
-        for tipo in 0..9u8 { for _ in 0..256u64 { m.ladrilhos.push(tipo) } }
+        m.ladrilhos = Vec.with_capacity(LADRILHOS_DA_CIDADE)
+        m.qual = Vec.with_capacity(512 * 512)
+        for tipo in 0..9u8 { for _ in 0..LADRILHO { m.ladrilhos.push(tipo | tipo << 4) } }
     }
     for i in 0..512u64 {
         let t = d[i * 16]
@@ -123,8 +133,8 @@ pub fn Mundo.fita(mut m: Mundo, d: [u8]) {
         if igual && t < 9 {
             m.qual.push(t.to_u16())
         } else {
-            m.qual.push((m.ladrilhos.len() / 256).to_u16())
-            for y in 0..16u64 { m.ladrilhos.push_bytes(d[y * 8192 + i * 16..y * 8192 + i * 16 + 16]) }
+            m.qual.push((m.ladrilhos.len() / LADRILHO).to_u16())
+            for y in 0..16u64 { for x in 0..8u64 { m.ladrilhos.push(d[y * 8192 + i * 16 + x * 2] | d[y * 8192 + i * 16 + x * 2 + 1] << 4) } }
         }
     }
 }
@@ -132,7 +142,8 @@ pub fn Mundo.fita(mut m: Mundo, d: [u8]) {
 pub fn Mundo.piso_em(m: Mundo, i: i32, j: i32) -> u8 {
     if i < 0 || j < 0 || i > 8191 || j > 8191 { return 0 }
     let q = m.qual[((j >> 4) * 512 + (i >> 4)).to_u64()].to_u64()
-    m.ladrilhos[q * 256 + ((j & 15) * 16 + (i & 15)).to_u64()]
+    let v = m.ladrilhos[q * LADRILHO + ((j & 15) * 8 + ((i & 15) >> 1)).to_u64()]
+    if i & 1 == 1 { v >> 4 } else { v & 15 }
 }
 
 pub fn Mundo.piso(m: Mundo, x: f32, z: f32) -> u8 { m.piso_em(std.f32.floor(x - X0).to_i32(), std.f32.floor(z - Z0).to_i32()) }
@@ -237,23 +248,40 @@ pub fn Mundo.saliencia(m: Mundo, x: f32, z: f32) -> f32 {
 }
 
 /// Troca os quadrados calçados pelos do jogo, que já trazem a praça e as obras pintadas.
-pub fn Mundo.calca(mut m: Mundo, d: [u8]) {
-    let n = d.len() / 516
+pub fn Mundo.calca(mut m: Mundo, l: [Vec<u8>]) {
+    // o tamanho certo desde o começo, pelo mesmo motivo de LADRILHOS_DA_CIDADE. Quadrado sem saliência nenhuma usa o primeiro
+    let cabe: u64 = 256
     m.qual_sobra = Vec.filled(512 * 512, 0)
-    m.sobra = Vec.filled(256, 128)
-    for k in 0..n {
-        let onde = u32le(d, k * 4).to_u64()
-        let o = n * 4 + k * 512
-        let q = m.qual[onde].to_u64()
-        if q > 8 {
-            for i in 0..256u64 { m.ladrilhos[q * 256 + i] = d[o + i] }
-        } else {
-            m.qual[onde] = (m.ladrilhos.len() / 256).to_u16()
-            m.ladrilhos.push_bytes(d[o..o + 256])
-        }
-        m.qual_sobra[onde] = (m.sobra.len() / 256).to_u16()
-        m.sobra.push_bytes(d[o + 256..o + 512])
+    for b in l {
+        let d = aberto(b)
+        let n = d.len() / 516
+        for k in 0..n { if !liso(d[n * 4 + k * 512 + 256..n * 4 + k * 512 + 512]) { cabe += 256 } }
     }
+    m.sobra = Vec.with_capacity(cabe)
+    for _ in 0..256u64 { m.sobra.push(128) }
+    for b in l {
+        let d = aberto(b)
+        let n = d.len() / 516
+        for k in 0..n {
+            let onde = u32le(d, k * 4).to_u64()
+            let o = n * 4 + k * 512
+            let q = m.qual[onde].to_u64()
+            if q > 8 {
+                for i in 0..LADRILHO { m.ladrilhos[q * LADRILHO + i] = d[o + i * 2] | d[o + i * 2 + 1] << 4 }
+            } else {
+                m.qual[onde] = (m.ladrilhos.len() / LADRILHO).to_u16()
+                m.ladrilha(d[o..o + 256])
+            }
+            if liso(d[o + 256..o + 512]) { continue }
+            m.qual_sobra[onde] = (m.sobra.len() / 256).to_u16()
+            m.sobra.push_bytes(d[o + 256..o + 512])
+        }
+    }
+}
+
+priv fn liso(d: [u8]) -> bool {
+    for v in d { if v != 128 { return false } }
+    true
 }
 
 /// Altura do tabuleiro da ponte que passa aqui, até a altura `y`; -9999 quando não há.
@@ -336,4 +364,13 @@ pub fn Mundo.agua(m: Mundo, x: f32, z: f32) -> f32 {
         }
     }
     y
+}
+
+test "o mapa de pisos devolve cada metro, com dois em cada byte" {
+    let d: Vec<u8> = Vec.with_capacity(8192 * 16)
+    for y in 0..16u64 { for x in 0..8192u64 { d.push(if x < 16 { 6 } else if x < 32 { ((x * 3 + y) % 9).to_u8() } else { 0 }) } }
+    let m = Mundo.novo()
+    m.fita(d)
+    assert(m.piso_em(3, 2) == 6 && m.piso_em(40, 9) == 0)
+    for y in 0..16i32 { for x in 16..32i32 { assert(m.piso_em(x, y) == ((x * 3 + y) % 9).to_u8()) } }
 }

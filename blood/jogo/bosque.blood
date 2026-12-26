@@ -4,7 +4,7 @@ namespace jogo
 
 pub const LADO_BOSQUE: f32 = 256.0
 /// Até aqui é malha; daqui para longe, retrato.
-pub const PERTO: f32 = 92.0
+const PERTO: f32 = 92.0
 /// Até aqui a malha é a fina.
 /// Nos últimos 6 m antes daqui a fina e a média se misturam, cartão por cartão.
 pub const FINA: f32 = 24.0
@@ -78,15 +78,13 @@ pub struct Bosque {
     extras: Vec<f32>
     baixios: Vec<Baixio>
     baldes: Vec<Vec<f32>>
-    /// daqui para longe, retrato: PERTO, ou menos enquanto se mede
-    pub perto: f32
     pub copias: Vec<f32>
     pub lotes: Vec<Lote>
     pub vao: u32, pub vao_sopro: u32, pub n_sopro: u32
 }
 
 pub fn Bosque.novo() -> Bosque {
-    let b = Bosque { especies: [], moitas: [], plantadas: [], quadros: [], limpos: [], extras: [], baixios: [], baldes: [], perto: PERTO, copias: [], lotes: [], vao: 0, vao_sopro: 0, n_sopro: 0 }
+    let b = Bosque { especies: [], moitas: [], plantadas: [], quadros: [], limpos: [], extras: [], baixios: [], baldes: [], copias: [], lotes: [], vao: 0, vao_sopro: 0, n_sopro: 0 }
     for _ in 0..TIPOS_MATO * 5 { b.baldes.push([]) }
     b
 }
@@ -494,7 +492,7 @@ pub fn Bosque.escolhe(mut b: Bosque, m: Mundo, tapa: Oculto, pl: [f32; 24], x: f
             let x0 = b.moitas[k].i.to_f32() * LADO_BOSQUE + (q % 4).to_f32() * 64.0
             let z0 = b.moitas[k].j.to_f32() * LADO_BOSQUE + (q / 4).to_f32() * 64.0
             if hip(std.f32.max(0.0, std.f32.max(x0 - x, x - x0 - 64.0)), std.f32.max(0.0, std.f32.max(z0 - z, z - z0 - 64.0))) > alcance { continue }
-            for w in b.moitas[k].ini[q]..b.moitas[k].ini[q + 1] { escolhe_uma(b.especies, tapa, mut b.baldes, b.moitas[k].p, w * 6, pl, x, z, b.perto, luzes, faz, baixas) }
+            for w in b.moitas[k].ini[q]..b.moitas[k].ini[q + 1] { escolhe_uma(b.especies, tapa, mut b.baldes, b.moitas[k].p, w * 6, pl, x, z, PERTO, luzes, faz, baixas) }
         }
     }
     // o chão da mata em volta
@@ -559,7 +557,7 @@ pub fn Bosque.longe(b: Bosque, p: Pintor, tapa: Oculto, pl: [f32; 24], x: f32, z
     placa.Gl.liga_vao(p.quadro)
     placa.Gl.liga_tex(0, placa.T2, p.t_retrato[0])
     placa.Gl.liga_tex(1, placa.T2, p.t_retrato[1])
-    placa.Gl.u4f(p.retrato.uj, b.perto, ALCANCE, 0.0, 0.0)
+    placa.Gl.u4f(p.retrato.uj, PERTO, ALCANCE, 0.0, 0.0)
     for m in b.moitas {
         if m.buf == 0 || m.caixa.longe(x, z) > ALCANCE || !ve_caixa(pl, m.caixa) { continue }
         placa.Gl.liga_buffer(placa.VBO, m.buf)
@@ -567,7 +565,7 @@ pub fn Bosque.longe(b: Bosque, p: Pintor, tapa: Oculto, pl: [f32; 24], x: f32, z
         for q in 0..17u64 {
             if q < 16 {
                 let c = m.caixas[q]
-                if m.longe[q + 1] == m.longe[q] || (!tapa.desligado && (c.longe(x, z) > ALCANCE || c.canto(x, z) < b.perto - 12.0 || !ve_caixa(pl, c) || !tapa.ve(c))) { continue }
+                if m.longe[q + 1] == m.longe[q] || (!tapa.desligado && (c.longe(x, z) > ALCANCE || c.canto(x, z) < PERTO - 12.0 || !ve_caixa(pl, c) || !tapa.ve(c))) { continue }
                 if ate > de && m.longe[q] <= ate + EMENDA_RETRATO {
                     ate = m.longe[q + 1]
                     continue

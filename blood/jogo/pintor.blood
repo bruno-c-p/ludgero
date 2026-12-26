@@ -439,17 +439,10 @@ pub fn Pintor.relevo(mut p: Pintor, m: Mundo) needs { placa.Gl } {
     placa.Gl.guarda_2d(placa.T2, 1, placa.RG8, 2049, (N + TABELA_RIO + linhas * LADO_PAGINA).to_i32())
     placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
     placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)
-    let d: Vec<u8> = Vec.with_capacity(N * FAIXA_MAPA * 2)
     let ini: u64 = 0
     while ini < N {
         let fim = std.num.min(ini + FAIXA_MAPA, N)
-        d.clear()
-        for k in ini * N..fim * N {
-            let v = m.h[k].to_u32()
-            d.push((v & 255).to_u8())
-            d.push((v >> 8).to_u8())
-        }
-        placa.Gl.sobe_tex(placa.T2, 0, ini.to_i32(), N.to_i32(), (fim - ini).to_i32(), placa.RG, d)
+        placa.Gl.sobe_tex_pares(placa.T2, 0, ini.to_i32(), N.to_i32(), (fim - ini).to_i32(), placa.RG, m.h[ini * N..fim * N])
         ini = fim
     }
     placa.Gl.sobe_tex(placa.T2, 0, N.to_i32(), TABELA_RIO.to_i32(), TABELA_RIO.to_i32(), placa.RG, tabela)

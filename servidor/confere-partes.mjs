@@ -5,12 +5,14 @@
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(process.env.PLAYWRIGHT || '/usr/lib/node_modules/')(process.env.PLAYWRIGHT ? 'playwright-core' : 'playwright');
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const p = await b.newPage({ viewport: { width: 320, height: 180 } }), erros = []; p.on('pageerror', x => erros.push(String(x).slice(0, 300)));
+const p = await b.newPage({ viewport: { width: 320, height: 180 } }), erros = []; p.on('pageerror', x => erros.push(String(x).slice(0, 300))); p.on('console', m => /sem benchmark/.test(m.text()) && erros.push(m.text().slice(0, 300)));
 // conta na própria placa, por baixo do que o partes.js troca: quantos desenhos de cada programa saem fora da sombra em cada linha
 await p.addInitScript(() => {
   const P = WebGL2RenderingContext.prototype, nomes = new WeakMap(), conta = window.CONTA = {}; let prog = null, alvo = null, lado = [0, 0];
-  const nome = g => { if (!prog) return ''; let a = nomes.get(prog); if (a === undefined) { const v = g.getShaderSource(g.getAttachedShaders(prog)[0]) || ''; a = [...v.matchAll(/layout\(location=\d+\) in \w+ (\w+)/g)].map(m => m[1]).join(',') + (/float s8\(/.test(v) ? ' s8' : '') + (/uJ\.x-12/.test(v) ? ' longe' : ''); nomes.set(prog, a); } return a; };
-  const soma = g => { const t = window.LINHA; if (!t || alvo && lado[0] === lado[1] && lado[0] >= 512) return; const l = conta[t] ??= {}, k = nome(g); l[k] = (l[k] || 0) + 1; };
+  const nome = () => prog ? nomes.get(prog) || '' : '';
+  // o jogo solta o texto dos programas depois de montados: o nome é tirado antes
+  const liga = P.linkProgram; P.linkProgram = function (x) { const v = this.getShaderSource(this.getAttachedShaders(x)[0]) || ''; nomes.set(x, [...v.matchAll(/layout\(location=\d+\) in \w+ (\w+)/g)].map(m => m[1]).join(',') + (/float s8\(/.test(v) ? ' s8' : '') + (/uJ\.x-12/.test(v) ? ' longe' : '')); return liga.call(this, x); };
+  const soma = g => { const t = window.LINHA; if (!t || alvo && lado[0] === lado[1] && lado[0] >= 512) return; const l = conta[t] ??= {}, k = nome(); l[k] = (l[k] || 0) + 1; };
   const troca = (k, f) => { const o = P[k]; P[k] = function (...a) { f(this, a); return o.apply(this, a); }; };
   troca('useProgram', (g, a) => { prog = a[0]; }); troca('bindFramebuffer', (g, a) => { if (a[0] !== g.READ_FRAMEBUFFER) alvo = a[1]; }); troca('viewport', (g, a) => { lado = [a[2], a[3]]; });
   for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) troca(k, soma);
@@ -25,10 +27,11 @@ let encurtou = false; await p.route(/\/custo\.js/, async r => { const x = await 
 await p.goto(base + '/blood/?mudo'); await p.waitForSelector('#ops', { state: 'attached' }); const botao = await p.evaluate(() => !!document.getElementById('bmk'));
 if (botao) { await pronto(); await toca('Opções'); await p.waitForTimeout(500); await toca('Rodar benchmark'); await p.waitForURL(/[?&](partes|custo)/, { timeout: 60e3 }); console.log('ok: o botão em Opções começa o benchmark'); } else await p.goto(base + '/blood/?partes&mudo');
 const custo = /[?&]custo/.test(p.url()), fim = Date.now() + 14 * 60e3; let ultimo = '';
-for (;;) { const s = await p.evaluate(() => ({ fim: !!(window.PARTES_ || window.CUSTO_ && document.querySelector('table')), l: window.LINHA })); if (s.l && s.l !== ultimo) console.log('medindo', ultimo = s.l); if (s.fim) break; if (Date.now() > fim) { console.error('A tabela não chegou ao fim. Erros:', erros.join(' | ')); process.exit(1); } await new Promise(r => setTimeout(r, 500)); }
+for (;;) { const s = await p.evaluate(() => ({ fim: !!(window.PARTES_ || window.CUSTO_ && document.querySelector('table')), l: window.LINHA })); if (s.l && s.l !== ultimo) console.log('medindo', ultimo = s.l); if (s.fim) break; if (erros.length || Date.now() > fim) { console.error('A tabela não chegou ao fim. Erros:', erros.join(' | ')); process.exit(1); } await new Promise(r => setTimeout(r, 500)); }
 const { conta, T, nomes } = await p.evaluate(() => ({ conta: window.CONTA, T: window.PARTES_ || window.CUSTO_.T, nomes: window.CUSTO_?.nomes }));
 let ruins = 0; const ruim = t => { ruins++; console.log('RUIM', t); };
-if (T.some(l => l.length !== 7 || l.slice(1).some(x => !/\d/.test(x)))) ruim('linha incompleta na tabela'); console.log(T.length, 'linhas na tabela');
+// no ?custo, a primeira e a última linha não têm com o que comparar
+if (T.some((l, i) => l.length !== 7 || l.slice(1).some((x, k) => !/\d/.test(x) && !(custo && k % 3 === 2 && (!i || i === T.length - 1))))) ruim('linha incompleta na tabela'); console.log(T.length, 'linhas na tabela');
 const igual = (...l) => k => l.includes(k.replace(/^aL,/, 'aP,'));
 const SOME = {
   'sem prédios': igual('aP,aN,aC,aU,aW', 'aP,aN,aT,aC,aU,aW'), 'sem ruas e calçadas': igual('aP,aN', 'aP,aN,aA', 'aP,aN,aA,aE', 'aP,aN,aA,aE,aJ', 'aP,aN,aC'), 'sem terreno': igual('aP,aI'),

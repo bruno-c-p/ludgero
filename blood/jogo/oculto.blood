@@ -143,7 +143,7 @@ const RENTE_OLHO: f32 = 0.12
 const ALCANCE_TAMPA: f32 = 260.0
 
 /// A grade: em cada casa, um sobre a distância até onde a vista chega; zero onde está livre.
-pub struct Oculto { pub vale: bool, pub desligado: bool, cam: [f32; 3], r: [f32; 3], u: [f32; 3], f: [f32; 3], fecho: [f32; 2], g: Vec<f32>, pub vista: Vec<bool> }
+pub struct Oculto { pub vale: bool, pub desligado: bool, cam: [f32; 3], r: [f32; 3], u: [f32; 3], f: [f32; 3], fecho: [f32; 2], g: Vec<f32>, pub vista: Vec<u64> }
 
 pub fn Oculto.novo() -> Oculto { Oculto { vale: false, desligado: false, cam: [0.0f32; 3], r: [0.0f32; 3], u: [0.0f32; 3], f: [0.0f32; 3], fecho: [0.0f32; 2], g: Vec.filled(GW * GH, 0.0), vista: [] } }
 

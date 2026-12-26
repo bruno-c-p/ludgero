@@ -210,7 +210,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     placa.Gl.desliga(placa.MISTURA)
     capim(mut j, pl, x, z)
     beira(mut j, x, z)
-    nave(mut j, x, z)
+    nave(mut j, pl, x, z)
     placa.Gl.liga(placa.COBERTURA)
     j.manda(j.p.retrato)
     j.bosque.longe(j.p, j.oculto, pl, x, z)
@@ -759,8 +759,9 @@ priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) {
             }
             // obra por obra: a que não aparece fica de fora, e buraco pequeno entre duas que aparecem não parte o desenho
             let l = if q.perto.fase == .Pronta { q.partes.l } else { q.partes_longe.l }
+            // `vista`: quantas faixas de tamanho a obra mostra, pela distância dela e não da quadra
             j.oculto.vista.clear()
-            for o in l { j.oculto.vista.push(ve_caixa(pl, o.caixa) && j.oculto.ve(o.caixa)) }
+            for o in l { j.oculto.vista.push(if ve_caixa(pl, o.caixa) && j.oculto.ve(o.caixa) { std.num.min(n, faixa_de(o.caixa.longe(x, z))) + 1 } else { 0u64 }) }
             let (a, b) = (0u32, 0u32)
             let vaga = pc.vaga
             for f in 0..n + 1 {
@@ -771,7 +772,7 @@ priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) {
                     vaga = q.miudos[f - grossa - 1]
                 }
                 for k in 0..l.len() {
-                    if !j.oculto.vista[k] || l[k].fim[g][f] == l[k].ini[g][f] { continue }
+                    if f >= j.oculto.vista[k] || l[k].fim[g][f] == l[k].ini[g][f] { continue }
                     if b > a && l[k].ini[g][f] - b > EMENDA {
                         j.folhas.quer(vaga, a, b - a)
                         a = l[k].ini[g][f]
@@ -968,8 +969,8 @@ priv fn igreja(mut j: Jogo, p: Prog) needs { placa.Gl } {
 }
 
 /// Interior da igreja. De longe a porta é um pontinho e ele sai da conta.
-priv fn nave(mut j: Jogo, x: f32, z: f32) needs { placa.Gl } {
-    if hip(x + 3.8, z - 14.8) > 170.0 { return }
+priv fn nave(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
+    if hip(x + 3.8, z - 14.8) > 170.0 || !ve_caixa(pl, CAIXA_IGREJA) || !j.oculto.ve(CAIXA_IGREJA) { return }
     j.manda(j.p.nave)
     placa.Gl.liga(placa.FACES)
     placa.Gl.liga_vao(j.nave.0)

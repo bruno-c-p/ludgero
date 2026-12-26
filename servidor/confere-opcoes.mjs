@@ -5,13 +5,14 @@ const { chromium } = createRequire(process.env.PLAYWRIGHT || '/usr/lib/node_modu
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const base = process.argv[2].replace(/\/$/, ''); let ruins = 0; const diz = (certo, nome, nota = '') => { console.log(certo ? 'ok:' : 'RUIM:', nome, nota); if (!certo) ruins++; };
 for (const [w, h] of [[844, 390], [667, 375]]) {
-  const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }), p = await c.newPage(), cdp = await c.newCDPSession(p), erros = []; p.on('pageerror', x => erros.push(String(x).slice(0, 300)));
+  const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }), p = await c.newPage(), cdp = await c.newCDPSession(p), erros = []; p.setDefaultTimeout(240e3); p.on('pageerror', x => erros.push(String(x).slice(0, 300)));
   const botao = t => p.evaluateHandle(t => [...document.querySelectorAll('button')].find(x => x.textContent.trim() === t && x.offsetParent), t).then(x => x.asElement()), espera = () => p.waitForFunction(() => window.READY && document.getElementById('dobra'), null, { timeout: 300e3, polling: 500 });
   const opcoes = async () => { await (await botao('Opções')).tap(); await p.waitForTimeout(700); };
   const barras = () => p.evaluate(() => [...document.querySelectorAll('#ops input[type=range]')].map(x => +x.value));
   await p.goto(base + '/blood/?mudo&q=1'); await espera(); await opcoes(); if (process.env.FOTO) await p.screenshot({ path: `${process.env.FOTO}/op-${w}.png` });
   const n = (await barras()).length; let tocadas = 0, vizinha = 0, muda = 0, coberta = 0;
-  let ultimo = 0; for (let i = 0; i < n; i++) for (const alto of [.15, .5, .85]) for (const lado of [.25, .75]) {
+  // a uns 4 px da divisa entre duas linhas o próprio Chrome escolhe para qual delas vai o toque, então as alturas ficam longe dela
+  let ultimo = 0; for (let i = 0; i < n; i++) for (const alto of [.3, .5, .7]) for (const lado of [.25, .75]) {
     // o ponto é medido na linha da barra, não na barra: é onde o dedo cai
     // sem placa de vídeo um quadro leva segundos: rola primeiro e só toca depois de a rolagem aparecer na tela, senão o toque cai onde a linha estava antes
     await p.evaluate(i => new Promise(f => { document.querySelectorAll('#ops input[type=range]')[i].closest('.row').scrollIntoView({ block: 'center' }); requestAnimationFrame(() => requestAnimationFrame(f)); }), i);

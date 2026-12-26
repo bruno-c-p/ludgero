@@ -174,7 +174,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         corta: Prog.novo([tela.clone()], [FS_CORTA]),
         desce: Prog.novo([tela.clone()], [FS_DESCE]),
         final_: Prog.novo([tela.clone()], [FS_FINAL]),
-        sombra: Prog.novo([VS_SOMBRA], [FS_NADA]),
+        sombra: Prog.novo([LUGAR, VS_SOMBRA], [FS_NADA]),
         sombra_modelo: Prog.novo([sombra_mod.clone(), VS_MODELO], [FS_SOMBRA]),
         gente: de_dia(T_GENTE),
         sombra_gente: Prog.novo([sombra_mod, VS_GENTE], [FS_NADA]),

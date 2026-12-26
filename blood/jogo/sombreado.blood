@@ -190,15 +190,21 @@ vec3 rel(int k){return mA.rgb/MED[k];}
 vec3 torto(vec3 N,vec3 P,vec2 u,vec2 d,float f){vec3 a=dFdx(P),b=dFdy(P);vec2 s=dFdx(u),t=dFdy(u);vec3 x=cross(b,N),y=cross(N,a),T=x*s.x+y*t.x,B=x*s.y+y*t.y;float i=1./sqrt(max(max(dot(T,T),dot(B,B)),1e-12));return normalize(N+(T*d.x+B*d.y)*i*f);}
 ";
 
+/// Onde fica o ponto: a malha solta traz o lugar pronto, a de veículo traz em `w` o que falta dividir, e a da cidade vem apertada
+/// por `aperta_lugar`, em folhas.blood.
+pub const LUGAR: str = r"
+vec3 lugar_(vec4 a){if(a.w>0.&&a.w<1.5)return a.xyz/a.w;float y=floor(a.w/4096.),r=a.w-y*4096.,z=floor(r/64.);return vec3((a.x*64.+r-z*64.)/512.-4296.,(a.y*16.+y)/1024.-128.,(a.z*64.+z)/512.-3196.);}
+";
+
 pub const VS_CIDADE: str = r"
-layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in float aT;layout(location=3) in vec4 aC;layout(location=4) in vec2 aU;layout(location=5) in vec2 aW;
+layout(location=0) in vec4 aL;layout(location=1) in vec3 aN;layout(location=2) in float aT;layout(location=3) in vec4 aC;layout(location=4) in vec2 aU;layout(location=5) in vec2 aW;
 out vec3 vP;out vec3 vN;flat out float vT;flat out float vS;out vec4 vC;out vec2 vU;flat out vec2 vW;out vec3 vL;
 #ifdef PECA
 layout(location=6) in vec4 aI;layout(location=7) in vec4 aG;
 // giro da peça que o carro arrancou; parada, não muda nada
 uniform vec4 uJ;vec3 roda_(vec3 v){return v+2.*cross(uJ.xyz,cross(uJ.xyz,v)+uJ.w*v);}
 #endif
-void main(){vP=aP;vN=aN;vT=aT;vC=vec4(aC.rgb*aC.rgb,1.);vS=aC.a*255.;vU=aT>50.5&&aT<56.5?aU/16384.:aU/256.;vW=aW/64.;vL=aP;
+void main(){vec3 aP=lugar_(aL);vP=aP;vN=aN;vT=aT;vC=vec4(aC.rgb*aC.rgb,1.);vS=aC.a*255.;vU=aT>50.5&&aT<56.5?aU/16384.:aU/256.;vW=aW/64.;vL=aP;
 #ifdef PECA
  // nome, placa e propaganda ficam num atlas só; a peça traz o canto de cada um
  if(aT>50.5&&aT<54.5){vec2 s=aT<52.5?vec2(.25,60./3072.):aT<53.5?vec2(.125,256./3072.):vec2(.5,342./3072.);float k=aT>51.5&&aT<52.5?aG.z:aG.y,x=floor(k/4096.);vU=vec2(x/2048.,(k-x*4096.)/3072.)+vU*s;}
@@ -470,8 +476,7 @@ in vec2 vU;uniform vec4 uJ;uniform sampler2D uCor;void main(){if(uJ.x>0.&&textur
 ";
 
 pub const VS_SOMBRA: str = r"
-// veículo traz em aP.w o que falta dividir; nas outras malhas é 1
-layout(location=0) in vec4 aP;uniform mat4 uL,uM;void main(){gl_Position=uL*uM*vec4(aP.xyz/aP.w,1.);}
+layout(location=0) in vec4 aL;uniform mat4 uL,uM;void main(){gl_Position=uL*uM*vec4(lugar_(aL),1.);}
 ";
 
 pub const FS_NADA: str = r"

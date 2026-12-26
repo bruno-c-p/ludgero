@@ -55,10 +55,13 @@ struct Folha_ { vao: u32, vbo: u32, ibo: u32, largo: u64, v: Livres, i: Livres, 
 const PASSO_CIDADE: u64 = 6
 
 /// `passo`: números de 4 bytes por ponto; o chão só leva os que o material lê.
-pub struct Folhas { campos: u64, passo: u64, l: Vec<Folha_> }
+pub struct Folhas { campos: u64, passo: u64, l: Vec<Folha_>,
+    /// quantas vezes uma malha entrou ou saiu
+    pub mudou: u32
+}
 
 /// `campos`: o material do chão, ou DA_CIDADE.
-pub fn Folhas.nova(campos: u64) -> Folhas { Folhas { campos, passo: if campos == DA_CIDADE { PASSO_CIDADE } else { passo_do_chao(campos) }, l: [] } }
+pub fn Folhas.nova(campos: u64) -> Folhas { Folhas { campos, passo: if campos == DA_CIDADE { PASSO_CIDADE } else { passo_do_chao(campos) }, l: [], mudou: 0 } }
 
 priv fn Folhas.abre_folha(f: Folhas, nv: u64, ni: u64) -> Folha_ needs { placa.Gl } {
     let vao = placa.Gl.vao()
@@ -103,6 +106,7 @@ pub fn Folhas.poe(mut f: Folhas, v: [u32], i: [u32]) -> Vaga needs { placa.Gl } 
     let nv = v.len() / PASSO
     let ni = i.len()
     if ni == 0 { return Vaga {} }
+    f.mudou += 1
     let g = Vaga { nv, ni, folha: NAO }
     let vazia = NAO
     for k in 0..f.l.len() {
@@ -167,6 +171,7 @@ pub fn Folhas.poe(mut f: Folhas, v: [u32], i: [u32]) -> Vaga needs { placa.Gl } 
 /// Solta a malha; folha sem ninguém sai da placa.
 pub fn Folhas.tira(mut f: Folhas, g: Vaga) needs { placa.Gl } {
     if g.ni == 0 { return }
+    f.mudou += 1
     f.l[g.folha].v.larga(g.v0, g.nv)
     f.l[g.folha].i.larga(g.i0, vagas(g.ni))
     f.l[g.folha].malhas -= 1

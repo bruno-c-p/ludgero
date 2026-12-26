@@ -1,0 +1,22 @@
+# Abre o jogo 6 vezes em cada endereço escrito em servidor/repetir-abertura.txt, um por linha, cada vez numa máquina, para saber se uma falha é da versão ou da vez.
+name: Repetir a abertura no ar
+on:
+  push:
+    branches: [claude/project-thread-5d4lab]
+    paths: [servidor/repetir-abertura.txt]
+permissions:
+  contents: read
+jobs:
+  abrir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { worker: [gta-sao-ludgero-teste, ludgero], vez: [1, 2, 3, 4, 5, 6] } }
+    steps:
+      - uses: actions/checkout@v6
+        with: { sparse-checkout: servidor, persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - run: |
+          grep -q "^${{ matrix.worker }} " servidor/repetir-abertura.txt || exit 0
+          mkdir "$RUNNER_TEMP/pw" && npm i --prefix "$RUNNER_TEMP/pw" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          PLAYWRIGHT="$RUNNER_TEMP/pw/" CHROME="$(command -v google-chrome)" node servidor/confere-abertura.mjs "https://${{ matrix.worker }}.bruno-cardozo-pereira.workers.dev"

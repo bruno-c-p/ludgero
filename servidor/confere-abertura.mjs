@@ -5,6 +5,7 @@ const { chromium } = createRequire(process.env.PLAYWRIGHT || '/usr/lib/node_modu
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const p = await b.newPage({ viewport: { width: 320, height: 180 } }), erros = [], base = process.argv[2].replace(/\/$/, ''), local = /localhost|127\.0\.0\.1/.test(base);
 p.on('pageerror', x => erros.push(String(x).slice(0, 300))); p.on('response', r => r.status() >= 400 && !(local && /\/sala\//.test(r.url())) && !/favicon/.test(r.url()) && erros.push(r.status() + ' ' + r.url()));
+p.on('console', m => /de novo|versão nova|defeito|parou|compil/i.test(m.text()) && console.log('aviso da página:', m.text().slice(0, 200)));
 await p.addInitScript(() => { const P = WebGL2RenderingContext.prototype; window.DESENHOS = 0; for (const k of ['drawElements', 'drawElementsInstanced']) { const o = P[k]; P[k] = function (...a) { window.DESENHOS++; return o.apply(this, a); }; } });
 const sai = (t, ruim) => { console[ruim ? 'error' : 'log'](t); if (erros.length) console.error('erros:', erros.slice(0, 8).join(' | ')); process.exit(ruim ? 1 : 0); };
 setTimeout(() => sai('O jogo não abriu a tempo', true), 10 * 60e3).unref();

@@ -1,0 +1,35 @@
+# Dois jogadores de verdade, no endereço publicado, tentando pegar o mesmo carro quase juntos (tests/blood/roubo_sala.mjs do commit que está lá).
+# O pedido fica em servidor/roubo-no-ar.txt: o nome do Worker, o commit e os atrasos do segundo jogador em ms.
+name: Conferir o roubo em sala no ar
+on:
+  push:
+    branches: [claude/project-thread-5d4lab]
+    paths: [servidor/roubo-no-ar.txt]
+permissions:
+  contents: read
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with: { sparse-checkout: servidor, persist-credentials: false }
+      - id: pedido
+        run: |
+          read -r w c a < servidor/roubo-no-ar.txt
+          case "$w" in gta-sao-ludgero-teste|ludgero) ;; *) echo "::error::Endereço desconhecido"; exit 1 ;; esac
+          [[ $c =~ ^[0-9a-f]{40}$ && $a =~ ^[-0-9\ ]+$ ]] || { echo "::error::Pedido malfeito"; exit 1; }
+          { echo "w=$w"; echo "c=$c"; echo "a=$a"; } >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v6
+        with: { ref: "${{ steps.pedido.outputs.c }}", path: jogo, sparse-checkout: tests, persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - name: Roubar o mesmo carro, os dois quase juntos
+        shell: bash # com pipefail
+        env: { W: "${{ steps.pedido.outputs.w }}", A: "${{ steps.pedido.outputs.a }}" }
+        run: |
+          mkdir "$RUNNER_TEMP/pw" && npm i --prefix "$RUNNER_TEMP/pw" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          sed -e "s#http://localhost:8799#https://$W.bruno-cardozo-pereira.workers.dev#" -e "s#/usr/lib/node_modules/#$RUNNER_TEMP/pw/#" -e "s#('playwright')#('playwright-core')#" -e "s#launch({#launch({ executablePath: '$(command -v google-chrome)',#" jogo/tests/blood/roubo_sala.mjs > "$RUNNER_TEMP/roubo.mjs"
+          grep -c workers.dev "$RUNNER_TEMP/roubo.mjs"
+          node "$RUNNER_TEMP/roubo.mjs" $A | tee "$RUNNER_TEMP/saida"
+          ! grep -q '^PULA' "$RUNNER_TEMP/saida"

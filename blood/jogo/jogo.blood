@@ -55,7 +55,7 @@ const MASCARA: u32 = 6
 
 pub struct Jogo {
     m: Mundo, ruas: Ruas, cid: Cidade, bosque: Bosque, alto_jeriva: f32
-    mundo_json: Json, roads: Vec<u8>, surf: Vec<u8>, lista: Vec<u8>, mascara: Vec<u8>
+    mundo_json: Json, roads: Vec<u8>, pub guias: Guias, surf: Vec<u8>, lista: Vec<u8>, mascara: Vec<u8>
     p: Pintor
     /// só no computador: junta os quadros e fecha a imagem
     junta: Vec<Junta>
@@ -110,7 +110,7 @@ pub struct Jogo {
 pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
     let j = Jogo {
         m: Mundo.novo(), ruas: Ruas.vazia(), cid: Cidade.nova(), bosque: Bosque.novo(), alto_jeriva: 1.0,
-        mundo_json: Json { texto: [], nos: [] }, roads: [], surf: [], lista: [], mascara: [],
+        mundo_json: Json { texto: [], nos: [] }, roads: [], guias: Guias.vazias(), surf: [], lista: [], mascara: [],
         atl: Atleta.novo(6), quer_andar: false,
         p: Pintor.novo(), junta: [], modelos: [], frota: [], de_perto: [], lendo: [], capacete: Peca.vazia(), miudos: Carro.vazio(), relogio: 0, modo: 0, modo_carro: 0, largura: 1.6, estado: JOGANDO, gira_menu: 0.0, some_eu: false, olhava: 9.0, cabeca: [0.0f32; 3], cabeca_v: [0.0f32; 3], vf_antes: 0.0, ponteiros: [0.0f32; 4], nave: (0, 0), pol: Policia.nova(), sala: Sala.nova(), av: 6, drone: Drone {}, bateu_crime: -9.0, tem: Vec.filled(VEICULOS, false), gente: Gente.nova(), povo: Povo.novo(), corpo: Corpo {}, copias_gente: [], buf_gente: placa.Gl.buffer(), lotes_gente: [],
          fase: 0, abertos: 0, escala: 1.0, pronto: false, sem_longe: false, sem_perto: false, sem_guarda: false, aquece: 6,
@@ -1247,6 +1247,10 @@ priv fn assenta_mundo(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     casario(mut j, cobertos)
     j.bosque.liga_modelos(j.modelos, j.alto_jeriva)
     j.det.finca(mut j.cid, mut j.bosque, j.modelos[5])
+    // lidos: as duas listas abertas ocupam uns 8 MB
+    j.guias = Guias.de(j.roads, j.mundo_json)
+    j.roads = []
+    j.mundo_json = Json { texto: [], nos: [] }
     j.prende_leves()
     j.bosque.troncos(mut j.cid.paredes)
     // Igreja Matriz
@@ -1401,7 +1405,7 @@ priv fn calca(mut j: Jogo, ate: f32) -> bool needs { placa.Gl } {
     }
     if qual == NAO { return false }
     let f = Malha.nova()
-    let b = bloco(mut f, j.m, j.ruas, j.roads, j.mundo_json, j.ruas3d[qual].i, j.ruas3d[qual].j)
+    let b = bloco(mut f, j.m, j.ruas, j.ruas3d[qual].i, j.ruas3d[qual].j)
     let pc = Peca.vazia()
     if f.i.len() > 0 {
         pc = Peca { vaga: j.folhas.poe(f.v, f.i), ..pc }

@@ -1,0 +1,42 @@
+// Abre o ?partes num navegador e confere que a tabela chega ao fim e que cada linha "sem ..." tira da imagem só o que diz. Os fps daqui não valem.
+// Uso: node confere-partes.mjs https://endereco  (precisa do playwright ou do playwright-core; CHROME diz onde está o navegador)
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(process.env.PLAYWRIGHT || '/usr/lib/node_modules/')(process.env.PLAYWRIGHT ? 'playwright-core' : 'playwright');
+const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport: { width: 320, height: 180 } }), erros = []; p.on('pageerror', x => erros.push(String(x).slice(0, 300)));
+// conta na própria placa, por baixo do que o partes.js troca: quantos desenhos de cada programa saem fora da sombra em cada linha
+await p.addInitScript(() => {
+  const P = WebGL2RenderingContext.prototype, nomes = new WeakMap(), conta = window.CONTA = {}; let prog = null, alvo = null, lado = [0, 0];
+  const nome = g => { if (!prog) return ''; let a = nomes.get(prog); if (a === undefined) { const v = g.getShaderSource(g.getAttachedShaders(prog)[0]) || ''; a = [...v.matchAll(/layout\(location=\d+\) in \w+ (\w+)/g)].map(m => m[1]).join(',') + (/float s8\(/.test(v) ? ' s8' : '') + (/uJ\.x-12/.test(v) ? ' longe' : ''); nomes.set(prog, a); } return a; };
+  const soma = g => { const t = window.LINHA; if (!t || alvo && lado[0] === lado[1] && lado[0] >= 512) return; const l = conta[t] ??= {}, k = nome(g); l[k] = (l[k] || 0) + 1; };
+  const troca = (k, f) => { const o = P[k]; P[k] = function (...a) { f(this, a); return o.apply(this, a); }; };
+  troca('useProgram', (g, a) => { prog = a[0]; }); troca('bindFramebuffer', (g, a) => { if (a[0] !== g.READ_FRAMEBUFFER) alvo = a[1]; }); troca('viewport', (g, a) => { lado = [a[2], a[3]]; });
+  for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) troca(k, soma);
+  const ge = P.getExtension, feitos = new WeakSet(); P.getExtension = function (n) { const x = ge.call(this, n); if (x && n === 'WEBGL_multi_draw' && !feitos.has(x)) { feitos.add(x); const o = x.multiDrawElementsWEBGL, g = this; x.multiDrawElementsWEBGL = function (...a) { soma(g); return o.apply(x, a); }; } return x; };
+  // o texto e a regra mudam juntos, entre dois quadros: basta ver o texto antes do quadro seguinte
+  new MutationObserver(() => { const t = [...document.querySelectorAll('div')].map(d => d.childElementCount ? '' : d.textContent).find(s => /^Medindo /.test(s)); window.LINHA = t ? t.replace(/^Medindo /, '').replace(/ \(\d.*/, '') : ''; }).observe(document, { childList: true, subtree: true });
+});
+await p.goto(process.argv[2].replace(/\/$/, '') + '/blood/?partes&mudo');
+const fim = Date.now() + 14 * 60e3; let ultimo = '';
+for (;;) { const s = await p.evaluate(() => ({ fim: !!window.PARTES_, l: window.LINHA })); if (s.l && s.l !== ultimo) console.log('medindo', ultimo = s.l); if (s.fim) break; if (Date.now() > fim) { console.error('A tabela não chegou ao fim. Erros:', erros.join(' | ')); process.exit(1); } await new Promise(r => setTimeout(r, 500)); }
+const { conta, T } = await p.evaluate(() => ({ conta: window.CONTA, T: window.PARTES_ }));
+let ruins = 0; const ruim = t => { ruins++; console.log('RUIM', t); };
+if (T.some(l => l.length !== 7 || l.slice(1).some(x => !/\d/.test(x)))) ruim('linha incompleta na tabela'); console.log(T.length, 'linhas na tabela');
+const igual = (...l) => k => l.includes(k.replace(/^aL,/, 'aP,'));
+const SOME = {
+  'sem prédios': igual('aP,aN,aC,aU,aW', 'aP,aN,aT,aC,aU,aW'), 'sem ruas e calçadas': igual('aP,aN', 'aP,aN,aA', 'aP,aN,aA,aE', 'aP,aN,aA,aE,aJ', 'aP,aN,aC'), 'sem terreno': igual('aP,aI'),
+  'sem árvores de perto': igual('aP,aN,aC,aU,aI,aG'), 'sem árvores de longe': igual('aP,aI,aG longe'), 'sem objetos da rua': igual('aP,aN,aT,aC,aU,aW,aI,aG'), 'sem carros': igual('aP,aN,aT,aC,aW'), 'sem gente e bichos': k => /aX/.test(k),
+  'sem arbustos e cercas vivas': k => igual('aP,aN,aT,aC,aU,aW,aI,aG s8', 'aP,aI,aG', 'aP,aL,aI', 'aP,aL,aI,aG', 'aP,aN,aT,aI,aG')(k),
+};
+for (const lugar of ['avenida à noite', 'praça de dia']) {
+  const tudo = conta[`${lugar}: tudo ligado`] || {}; if (!Object.keys(tudo).length) { ruim(`${lugar}: nada contado com tudo ligado`); continue; }
+  for (const [linha, e] of Object.entries(SOME)) {
+    const c = conta[`${lugar}: ${linha}`]; if (!c) { ruim(`${lugar}: ${linha}: nada contado`); continue; }
+    const devia = Object.keys(tudo).filter(e), ficou = devia.filter(k => c[k]), sumiu = Object.keys(tudo).filter(k => /,/.test(k) && !e(k) && !c[k]);
+    if (ficou.length) ruim(`${lugar}: ${linha}: continuou desenhando ${ficou.join(' e ')}`);
+    if (sumiu.length) ruim(`${lugar}: ${linha}: sumiu também ${sumiu.join(' e ')}`);
+    if (!ficou.length && !sumiu.length) console.log(devia.length ? 'ok' : 'nada para tirar', `${lugar}: ${linha}`, devia.map(k => `${k} ×${tudo[k]}`).join('; '));
+  }
+}
+if (erros.length) ruim('erro na página: ' + erros.join(' | '));
+await b.close(); console.log(ruins ? `${ruins} defeitos` : 'O ?partes está certo'); process.exit(ruins ? 1 : 0);

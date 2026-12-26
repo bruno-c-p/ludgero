@@ -1,0 +1,21 @@
+# Abre o ?partes do endereço de teste num navegador e confere a tabela. Roda quando a conferência muda; para repetir, basta mandar rodar de novo no GitHub.
+name: Conferir o ?partes no teste
+on:
+  push:
+    branches: [claude/project-thread-5d4lab]
+    paths: [servidor/confere-partes.mjs, .github/workflows/conferir-partes.yml]
+permissions:
+  contents: read
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with: { sparse-checkout: servidor, persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - name: Abrir o ?partes e conferir linha por linha
+        run: |
+          mkdir "$RUNNER_TEMP/pw" && npm i --prefix "$RUNNER_TEMP/pw" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          PLAYWRIGHT="$RUNNER_TEMP/pw/" CHROME="$(command -v google-chrome)" node servidor/confere-partes.mjs https://gta-sao-ludgero-teste.bruno-cardozo-pereira.workers.dev

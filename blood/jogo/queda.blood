@@ -10,8 +10,8 @@ const CABEM_NO_CHAO: u64 = 24
 const LONGE_DEMAIS: f32 = 70.0
 const PASSOS_POR_SEGUNDO: f64 = 540.0
 /// Tempo em que a pose da queda vira a de levantar, e em que a de levantar vira a de quem está parado.
-const VIRA_LEVANTA: f32 = 0.55
-const VIRA_PARADO: f32 = 0.25
+const VIRA_LEVANTA: f32 = 0.5
+const VIRA_PARADO: f32 = 0.4
 
 /// Como alguém cai: velocidade, giro do corpo, pancada num ponto e o quanto as pernas ainda seguram no começo.
 @derive(Copy)
@@ -218,6 +218,9 @@ priv fn Queda.para_os_ossos(c: Queda, mut g: Gente) {
     g.av[c.av].t = t
 }
 
+/// Quanto leva para ficar de pé: nem todo mundo tem a mesma pressa.
+pub fn Queda.dura(c: Queda) -> f32 { (if c.brucos { 1.95f32 } else { 2.35 }) * (0.92f32 + c.jeito * 0.2) }
+
 /// Põe a pose na linha da tabela. `corpo`: o que a pessoa faz de pé, para onde a pose de levantar vai no fim.
 pub fn Queda.escreve(c: Queda, mut g: Gente, corpo: Corpo, lin: u64) {
     if c.de_pe < 0.0 {
@@ -225,7 +228,8 @@ pub fn Queda.escreve(c: Queda, mut g: Gente, corpo: Corpo, lin: u64) {
         g.grava(c.av, lin)
         return
     }
-    let fim = suave(LEVANTA - VIRA_PARADO, LEVANTA, c.de_pe)
+    let dura = c.dura()
+    let fim = suave(dura - VIRA_PARADO, dura, c.de_pe)
     let l: Vec<f32> = []
     let r: [f32; 3] = [0.0f32; 3]
     if fim > 0.0 {
@@ -233,7 +237,7 @@ pub fn Queda.escreve(c: Queda, mut g: Gente, corpo: Corpo, lin: u64) {
         l = g.locais()
         r = [g.p[0], g.p[1], g.p[2]]
     }
-    g.levantando(c.av, c.de_pe, c.brucos, c.jeito)
+    g.levantando(c.av, c.de_pe / dura, c.brucos)
     if c.de_pe < VIRA_LEVANTA { g.puxa_para(c.av, c.l0, c.r0, 1.0f32 - suave(0.0, VIRA_LEVANTA, c.de_pe)) }
     if fim > 0.0 { g.puxa_para(c.av, l, r, fim) }
     g.grava(c.av, lin)
@@ -498,9 +502,8 @@ priv fn Jogo.ergue(mut j: Jogo, mut c: Queda) {
     let o = c.b.p[0].x
     let d = vez3(menos3(c.b.p[CRANIO].x, o), k)
     let yaw = if d[0] * d[0] + d[2] * d[2] > 0.0225 { std.f64.atan2(d[0], d[2]).to_f32() } else { c.yaw }
-    let v = j.gente.av[c.av].pernas()
     // a animação começa com o quadril fora do meio: a pessoa nasce de pé a esta distância dele
-    let off = (if c.brucos { 0.36f32 } else { -0.6f32 }) * (v[0] + v[1] + v[2]) / 0.95 * c.s.to_f32()
+    let off = j.gente.sai_do_chao(c.av, c.brucos) * c.s.to_f32()
     let (s, co) = std.f32.sin_cos(yaw)
     let (ox, oz) = (o[0].to_f32(), o[2].to_f32())
     let y0 = (o[1] - 0.13f64 * c.s).to_f32()
@@ -583,8 +586,8 @@ priv fn Jogo.eu_no_chao(mut j: Jogo, mut c: Queda, dt: f32) -> bool {
     let k = std.f32.exp(-5.0f32 * dt)
     c.salto = [c.salto[0] * k, c.salto[1] * k]
     if c.de_pe >= 0.0 {
-        j.caido = std.f32.max(0.0, LEVANTA - c.de_pe)
-        return c.de_pe < LEVANTA
+        j.caido = std.f32.max(0.0, c.dura() - c.de_pe)
+        return c.de_pe < c.dura()
     }
     c.morto = j.pol.fim > 0.0 && j.pol.motivo == LASCOU
     let v = c.b.vel()
@@ -596,7 +599,7 @@ priv fn Jogo.eu_no_chao(mut j: Jogo, mut c: Queda, dt: f32) -> bool {
     if c.parou > 0.25 { j.caido -= dt }
     if (j.caido <= 0.0 || c.t > 15.0) && !c.morto {
         j.ergue(mut c)
-        j.caido = LEVANTA
+        j.caido = c.dura()
         v = [0.0f64; 3]
     } else { j.caido = std.f32.max(j.caido, 0.01) }
     j.eu = Pessoa { x: c.x, y: c.y, z: c.z, yaw: c.yaw, vx: v[0].to_f32(), vz: v[2].to_f32() }
@@ -609,12 +612,12 @@ priv fn Jogo.alguem_no_chao(mut j: Jogo, mut c: Queda, k: u64, dt: f32) -> bool 
     if c.de_pe >= 0.0 {
         if dela {
             // levanta como caiu nesta tela, e aos poucos acerta com a rede
-            let q = 1.0f32 - suave(0.0, LEVANTA, c.de_pe)
+            let q = 1.0f32 - suave(0.0, c.dura(), c.de_pe)
             j.povo.l[k].x += c.folga[0] * q
             j.povo.l[k].z += c.folga[1] * q
             j.povo.l[k].yaw = volta(p.yaw + c.folga[2] * q)
         }
-        if c.de_pe < LEVANTA { return true }
+        if c.de_pe < c.dura() { return true }
         if !dela {
             j.povo.l[k].faz = if p.pm { .Policial } else { .Foge }
             j.povo.l[k].foge = 8.0

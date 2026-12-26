@@ -8,7 +8,7 @@ const grava = (f, t) => { if (!fs.existsSync(f) || le(f) !== t) fs.writeFileSync
 // ---- somas.js: os dados ----
 const DADOS = ['blood', 'blood/piso', 'blood/portas', 'blood/relogios', 'arv', 'arv/c', 'arv/m', 'arv/q', 'arv/q/longe', 'data', 'data/frota', 'gente', 'gente/m', 'mat', 'mat/m', 'mat/c', 'ceu'], SOMAS = {};
 for (const d of DADOS) SOMAS[d === 'blood' ? '' : d.startsWith('blood/') ? d.slice(6) + '/' : `../${d}/`] = lista(d).filter(f => /\.(bin|json|webp|jpg)$/.test(f)).map(f => `${f} ${soma(`${JOGO}${d}/${f}`, 8)}`).join('|');
-const cedo = JSON.parse(le(fileURLToPath(new URL('cedo.json', import.meta.url)))), tem = u => fs.existsSync(path.join(B, u)), junta = l => JSON.stringify(l.filter(tem));
+const cedo = JSON.parse(le(fileURLToPath(new URL('cedo.json', import.meta.url)))), tem = u => fs.existsSync(path.join(B, u)), junta = l => JSON.stringify(l.map(g => g.filter(tem).join('|'))); // três turnos, na ordem em que o jogo usa
 grava(B + 'somas.js', `// Gravado por pipeline/blood/versao.mjs: a soma de cada arquivo de dados e, em CEDO, os que a abertura pede (pipeline/blood/cedo.mjs).
 export const WASM = '${soma(B + 'jogo.wasm')}';
 export const CEDO = ${junta(cedo.dos)}, CEDO_CELULAR = ${junta(cedo.celular)}, CEDO_COMPUTADOR = ${junta(cedo.computador)};

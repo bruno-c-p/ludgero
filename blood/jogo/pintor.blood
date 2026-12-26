@@ -250,7 +250,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     for k in 0..PILHA {
         p.tiras[k] = placa.Gl.textura()
         let zero = if k < 10 { "0" } else { "" }
-        placa.Pagina.pede_foto((500 + k).to_u32(), "../mat/m/$zero$k.webp", p.tiras[k], placa.RGBA8)
+        placa.Pagina.pede_foto((500 + k).to_u32(), "../mat/${if p.rapido { "c" } else { "m" }}/$zero$k.webp", p.tiras[k], placa.RGBA8)
     }
     // nomes de rua, placas e propagandas; letreiros do centro
     for k in 0..2u64 {
@@ -260,7 +260,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     // folhas (cor e relevo) e retratos das árvores (cor e relevo)
     p.t_mato = [placa.Gl.textura(), placa.Gl.textura()]
     p.t_retrato = [placa.Gl.textura(), placa.Gl.textura()]
-    for k in 0..4u64 { placa.Pagina.pede_foto((144 + k).to_u32(), "mato$k.webp", if k < 2 { p.t_mato[k] } else { p.t_retrato[k - 2] }, placa.RGBA8) }
+    for k in 0..4u64 { placa.Pagina.pede_foto((144 + k).to_u32(), foto_do_mato(k), if k < 2 { p.t_mato[k] } else { p.t_retrato[k - 2] }, placa.RGBA8) }
     // as 32 placas de carro
     p.t_chapas = placa.Gl.textura()
     placa.Pagina.pede_foto(FOTO_CHAPAS, "chapas.webp", p.t_chapas, placa.SRGBA8)
@@ -288,7 +288,7 @@ pub fn Pintor.guarda_material(mut p: Pintor, k: u64) needs { placa.Gl } {
     }
     for q in 0..2u64 {
         placa.Gl.usa(p.corta.p)
-        placa.Gl.u4f(p.corta.uj, q.to_f32(), 0.0, 0.0, 0.0)
+        placa.Gl.u4f(p.corta.uj, q.to_f32(), if p.rapido { 1.0 } else { 0.0 }, 0.0, 0.0)
         p.pilhas[2 + q].pinta(p, k, p.tiras[k])
     }
     placa.Gl.apaga_tex(p.tiras[k])
@@ -439,17 +439,10 @@ pub fn Pintor.relevo(mut p: Pintor, m: Mundo) needs { placa.Gl } {
     placa.Gl.guarda_2d(placa.T2, 1, placa.RG8, 2049, (N + TABELA_RIO + linhas * LADO_PAGINA).to_i32())
     placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
     placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)
-    let d: Vec<u8> = Vec.with_capacity(N * FAIXA_MAPA * 2)
     let ini: u64 = 0
     while ini < N {
         let fim = std.num.min(ini + FAIXA_MAPA, N)
-        d.clear()
-        for k in ini * N..fim * N {
-            let v = m.h[k].to_u32()
-            d.push((v & 255).to_u8())
-            d.push((v >> 8).to_u8())
-        }
-        placa.Gl.sobe_tex(placa.T2, 0, ini.to_i32(), N.to_i32(), (fim - ini).to_i32(), placa.RG, d)
+        placa.Gl.sobe_tex_pares(placa.T2, 0, ini.to_i32(), N.to_i32(), (fim - ini).to_i32(), placa.RG, m.h[ini * N..fim * N])
         ini = fim
     }
     placa.Gl.sobe_tex(placa.T2, 0, N.to_i32(), TABELA_RIO.to_i32(), TABELA_RIO.to_i32(), placa.RG, tabela)
@@ -588,9 +581,12 @@ priv fn Pintor.separa(p: Pintor, t: u32, lado: i32, volta_: i32) -> u32 needs { 
     q.t
 }
 
-/// Junta cor e recorte numa textura só, com as versões menores certas na beira. A foto original é solta.
+/// No celular cor, recorte e retratos são usados pela metade, e já vêm assim (reduzidas.py); o relevo da folha é usado inteiro.
+priv fn foto_do_mato(k: u64) -> str needs { placa.Pagina } { if placa.Pagina.celular() == 1 && k != 1 { "mato$k.m.webp" } else { "mato$k.webp" } }
+
+/// Junta cor e recorte numa textura só, com as versões menores certas na beira. A foto original é solta. Com `tiras`, a foto traz um canal em cada quarto da altura.
 /// Devolve 0, e guarda a original, se a textura saiu vazia: planta sem folha não se conserta depois. Com `aceita`, fica com ela assim mesmo.
-priv fn Pintor.recortada(p: Pintor, t: u32, fmt: u32, w: i32, h: i32, cor: bool, aceita: bool) -> u32 needs { placa.Gl } {
+priv fn Pintor.recortada(p: Pintor, t: u32, fmt: u32, w: i32, h: i32, cor: bool, tiras: bool, aceita: bool) -> u32 needs { placa.Gl } {
     let niveis: i32 = if h > 2047 { 12 } else { 11 }
     let n = textura_2d(fmt, w, h, niveis, placa.BORDA)
     placa.Gl.tex_param(placa.T2, placa.ANISO, 8)
@@ -600,7 +596,7 @@ priv fn Pintor.recortada(p: Pintor, t: u32, fmt: u32, w: i32, h: i32, cor: bool,
     placa.Gl.desliga(placa.MISTURA)
     placa.Gl.liga_vao(p.nada)
     placa.Gl.usa(p.recorta.p)
-    placa.Gl.u4f(p.recorta.uj, if cor { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0)
+    placa.Gl.u4f(p.recorta.uj, if cor { 1.0 } else { 0.0 }, if tiras { 1.0 } else { 0.0 }, 0.0, 0.0)
     placa.Gl.janela(0, 0, w, h)
     placa.Gl.liga_tex(0, placa.T2, t)
     placa.Gl.pontos(placa.TRI, 3)
@@ -623,7 +619,7 @@ pub fn Pintor.folhagem(mut p: Pintor) -> bool needs { placa.Gl, placa.Pagina } {
     for k in 0..3u64 {
         if p.mato_feito[k] { continue }
         let velha = if k == 0 { p.t_mato[0] } else { p.t_retrato[k - 1] }
-        let n = if k == 0 { p.recortada(velha, placa.SRGBA8, 2048 / menor, 2048 / menor, true, aceita) } else { p.recortada(velha, placa.RGBA8, 1152 / menor, 2160 / menor, false, aceita) }
+        let n = if k == 0 { p.recortada(velha, placa.SRGBA8, 2048 / menor, 2048 / menor, true, false, aceita) } else { p.recortada(velha, placa.RGBA8, 1152 / menor, 2160 / menor, false, k == 2 && menor == 2, aceita) }
         p.mato_feito[k] = n != 0
         let t = if k == 0 && n != 0 { p.separa(n, 2048 / menor, placa.BORDA) } else { n }
         if n == 0 {
@@ -631,7 +627,7 @@ pub fn Pintor.folhagem(mut p: Pintor) -> bool needs { placa.Gl, placa.Pagina } {
             placa.Gl.apaga_tex(velha)
             t = placa.Gl.textura()
             let foto: u64 = if k == 0 { 0 } else { k + 1 }
-            placa.Pagina.pede_foto((144 + foto).to_u32(), "mato$foto.webp", t, placa.RGBA8)
+            placa.Pagina.pede_foto((144 + foto).to_u32(), foto_do_mato(foto), t, placa.RGBA8)
         }
         if k == 0 { p.t_mato[0] = t } else { p.t_retrato[k - 1] = t }
     }

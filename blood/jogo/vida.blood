@@ -127,6 +127,11 @@ pub fn Jogo.some(mut j: Jogo, i: u64) {
         if j.em_cima.i == i { j.larga_de_cima() } else if j.em_cima.i > i { j.em_cima.i -= 1 }
     }
     if j.eu.salto != NAO { j.eu.salto = NAO }
+    // quem está sendo tirado de um veículo também guarda o número dele
+    for k in 0..j.povo.l.len() {
+        let b = j.povo.l[k].banco
+        if b.tem { if b.i == i { j.povo.l[k].banco.tem = false } else if b.i > i { j.povo.l[k].banco.i = b.i - 1 } }
+    }
     if j.embarque.tem {
         if j.embarque.i == i { j.embarque.tem = false } else if j.embarque.i > i { j.embarque.i -= 1 }
     }

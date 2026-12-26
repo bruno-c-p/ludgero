@@ -178,6 +178,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
         for k in 0..2u64 { placa.Gl.liga_tex(12 + k.to_u32(), placa.T2, j.p.placas[k]) }
         carros(mut j, pl, x, z, aceso, false, .Meu)
     }
+    acha_folhas(mut j, pl)
     placa.Gl.liga_tex(0, placa.T2, j.p.t_praca)
     for k in 0..2u64 { placa.Gl.liga_tex(12 + k.to_u32(), placa.T2, j.p.placas[k]) }
     j.tons.liga(2)
@@ -192,7 +193,8 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     detalhe(mut j, pl, x, z, RESTO)
     soltas(mut j, pl, false, true, true, 3)
     carros(mut j, pl, x, z, aceso, false, .Outros)
-    folhagem(mut j, pl)
+    arvores(mut j, pl, false, 0, false, false)
+    mato(mut j, false, 0, false, false)
     povo(mut j, 3)
     pombos(mut j, false)
     vacas(mut j, 3)
@@ -295,6 +297,7 @@ priv fn prepara_cena(j: Jogo) needs { placa.Gl } {
 pub fn cena_de_tras(mut j: Jogo, c: Ceu, pl: [f32; 24], x: f32, z: f32, aceso: bool) needs { placa.Gl, placa.Pagina } {
     prepara_cena(j)
     placa.Gl.liga_tex(14, placa.T2, j.noite.tex)
+    acha_folhas(mut j, pl)
     placa.Gl.liga_tex(0, placa.T2, j.p.t_praca)
     for k in 0..2u64 { placa.Gl.liga_tex(12 + k.to_u32(), placa.T2, j.p.placas[k]) }
     j.tons.liga(2)
@@ -313,7 +316,8 @@ pub fn cena_de_tras(mut j: Jogo, c: Ceu, pl: [f32; 24], x: f32, z: f32, aceso: b
     povo(mut j, 3)
     pombos(mut j, false)
     vacas(mut j, 3)
-    folhagem(mut j, pl)
+    arvores(mut j, pl, false, 0, false, false)
+    mato(mut j, false, 0, false, false)
     pisos(mut j, pl, x, z, 0, COURO_RIO)
     j.piso.mapas()
     placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
@@ -956,16 +960,14 @@ priv fn ladrilha(mut v: Vec<f32>, r: Relevo, tapa: Oculto, pl: [f32; 24], x: f32
     }
 }
 
-/// Árvores e plantas em duas passadas. A folha é recortada, e a placa de vídeo só sabe se ela tapa alguma coisa depois de fazer a conta: com
-/// várias camadas de copa, a luz era calculada para todas. A primeira passada só recorta e grava a distância; a segunda dá luz a quem
-/// ficou na frente.
-priv fn folhagem(mut j: Jogo, pl: [f32; 24]) needs { placa.Gl } {
+/// Onde estão as folhas, antes de pintar qualquer coisa. A folha é recortada, e a placa de vídeo só sabe se ela tapa algo depois de fazer a
+/// conta: com várias camadas de copa, a luz era calculada para todas. Esta passada só recorta e grava a distância. Depois dela a parede
+/// atrás da árvore não é pintada, e a folha só ganha luz onde ficou na frente de tudo.
+priv fn acha_folhas(mut j: Jogo, pl: [f32; 24]) needs { placa.Gl } {
     placa.Gl.escreve_cor(0)
     arvores(mut j, pl, false, 0, false, true)
     mato(mut j, false, 0, false, true)
     placa.Gl.escreve_cor(1)
-    arvores(mut j, pl, false, 0, false, false)
-    mato(mut j, false, 0, false, false)
 }
 
 /// Plantas de mato.bin; `so_z` é a passada que só grava a distância. Na sombra, `faixa` 0 e 1 usam malhas simples e a 2 uma copa só, igual para todas as árvores.
@@ -1009,7 +1011,7 @@ priv fn arvores(mut j: Jogo, pl: [f32; 24], sombra: bool, faixa: u64, parada: bo
             let t = if mu.modelo == 4 { 0 } else { q }
             let foto = j.modelos[mu.modelo].cor[t]
             if q == 1 { placa.Gl.liga_tex(FOTO_FOLHA, placa.T2A, foto) } else { placa.Gl.liga_tex(0, placa.T2, foto) }
-            if !sombra {
+            if !sombra && !so_z {
                 placa.Gl.liga_tex(1, placa.T2, j.modelos[mu.modelo].nor[t])
                 placa.Gl.liga_tex(2, placa.T2, j.modelos[mu.modelo].orm[t])
             }

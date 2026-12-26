@@ -8,9 +8,10 @@ const CASOS = [
   ['parado no meio', '/blood/mundo.json', 1, 'para'], ['programa parado no meio', '/blood/jogo.wasm', 1, 'para'], ['sem resposta', '/blood/guias.bin', 1, 'cala'],
   ['de outra versão', '/blood/guias.bin', 5, 'troca'], ['nunca vem certo', '/blood/guias.bin', 1e9, 'troca', /Não consegui baixar/], ['foto que nunca vem certa', '/blood/mato1.webp', 1e9, 'cauda'],
   ['módulo de outra versão', '/blood/sala.js', 1, 'js'], ['módulo sempre de outra versão', '/blood/sala.js', 1e9, 'js', /Não consegui abrir/], ['módulo que não vem', '/blood/som.js', 2, '404'],
+  ['pacote parado no meio', '/blood/pac/D0.0.bin', 1, 'para'], ['pacote que nunca vem certo', '/blood/pac/D0.0.bin', 1e9, 'troca'], ['pacote que não existe', '/blood/pac/D1.0.bin', 1e9, '404'],
 ].filter(c => !process.argv[2] || c[0].includes(process.argv[2]));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-async function roda([, alvo, falhas, modo, aviso]) {
+async function roda([caso, alvo, falhas, modo, aviso]) {
   let n = 0; const srv = http.createServer((q, r) => {
     let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(RAIZ, u);
     if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
@@ -22,7 +23,7 @@ async function roda([, alvo, falhas, modo, aviso]) {
     r.writeHead(200, c); r.end(d);
   }).listen(0, '127.0.0.1'); await new Promise(ok => srv.on('listening', ok));
   const cx = await b.newContext({ viewport: { width: 160, height: 90 } }), p = await cx.newPage(), t = Date.now(); let fim = 'nada em 100 s';
-  await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?teste&mudo`);
+  await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?teste&mudo${/^pacote/.test(caso) ? '' : '&sem=pacotes'}`);
   while (Date.now() - t < 100000) {
     const s = await p.evaluate(`(()=>{const T=window.T;if(T?.jogo){if(!window.CALADO){window.CALADO=1;for(const k of ['drawElementsInstanced','drawElements','drawArraysInstanced'])T.gl[k]=()=>{};const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}for(let i=0;i<4&&T.n(0)!==1;i++)T.quadro(.03);if(T.n(0)===1)return 'abriu'}return document.getElementById('load').textContent})()`).catch(() => '');
     if (s === 'abriu' || /Não consegui/.test(s)) { fim = s; break; } await new Promise(ok => setTimeout(ok, 30));

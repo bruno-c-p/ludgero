@@ -289,7 +289,7 @@ priv fn sorteia_folhas(m: Mundo, arv: [f32], guias: [f32], i: i32, j: i32) -> Qu
     Queda_ { i, j, p, t }
 }
 
-/// Os meios-fios do bloco de 256 m onde cai o quadrado, de roads.bin.
+/// Os meios-fios do bloco de 256 m onde cai o quadrado, de guias.bin (pipeline/blood/mundo.mjs).
 priv fn guias_de(d: [u8], j: Json, bi: i32, bj: i32) -> Vec<f32> {
     let v: Vec<f32> = []
     for q in j.itens(j.em(j.em(0, "mesh"), "curb")) {
@@ -327,7 +327,7 @@ priv fn varre(mut j: Jogo, x: f32, z: f32) needs { placa.Gl } {
             }
             novos += 1
             k = j.beira.folhas.len()
-            j.beira.folhas.push(sorteia_folhas(j.m, j.bosque.copas(cx, cz, LADO_FOLHA / 2.0 + 6.0), guias_de(j.roads, j.mundo_json, a >> 3, b >> 3), a, b))
+            j.beira.folhas.push(sorteia_folhas(j.m, j.bosque.copas(cx, cz, LADO_FOLHA / 2.0 + 6.0), guias_de(j.guias, j.mundo_json, a >> 3, b >> 3), a, b))
         }
         for q in 0..j.beira.folhas[k].p.len() / 8 {
             if p.len() >= MAX_FOLHAS * 8 || modulo(j.beira.folhas[k].p[q * 8] - x) > r || modulo(j.beira.folhas[k].p[q * 8 + 2] - z) > r { continue }

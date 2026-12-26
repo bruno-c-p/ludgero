@@ -91,8 +91,8 @@ pub fn panos(mut f: Malha, mut tons: Tons, v0: u32, i0: u64, ob: Obra) {
 }
 
 /// Altura acima do chão de cada ponto que suja, do ponto `v0` em diante.
-pub fn mede_paredes(mut f: Malha, v0: u32, m: Mundo) {
-    for i in v0..f.conta() {
+pub fn mede_paredes(mut f: Malha, v0: u32, v1: u32, m: Mundo) {
+    for i in v0..v1 {
         let tipo = tipo_de(f, i)
         if !da_parede(tipo) { continue }
         let q: u32 = 255
@@ -263,7 +263,7 @@ test "a janela alta escorre no reboco de baixo e a parede ganha o topo do pano" 
     panos(mut f, mut tons, 0, 0, ob)
     assert tons.v[f.v[6].to_u64() * 4 + 2] == -1.0
     assert tons.v[f.v[6].to_u64() * 4 + 3] == 3.0
-    mede_paredes(mut f, 0, m)
+    mede_paredes(mut f, 0, f.conta(), m)
     assert f.v[4] >> 24 == 26
     peitoris(mut f, mut tons, 0, m)
     assert f.conta() == 12

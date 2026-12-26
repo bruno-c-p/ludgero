@@ -38,7 +38,7 @@ const esperam = [], PEDACO = 1 << 18, naAbertura = id => id < 21; let vindo = 0,
 const entrega = (id, b) => { if (naAbertura(id)) baixados++; esperam.push([id, b]); };
 const acolhe = () => { e.jogo_baixou(jogo, baixados); for (let i = 0; i < esperam.length && vindo < 4;) { const [id, b] = esperam[i]; if (!e.jogo_aceita(jogo, id)) { i++; continue; } esperam.splice(i, 1); vindo++; (b instanceof Blob ? b.arrayBuffer() : Promise.resolve(b)).then(a => fila.push(() => { vindo--; const d = new Uint8Array(a), n = d.length, p = e.blood_alloc(PEDACO, 16) >>> 0; for (let k = 0; !k || k < n; k += PEDACO) { const m = Math.min(PEDACO, n - k); u8(p, m).set(d.subarray(k, k + m)); e.jogo_chegou(jogo, id, n, p, m); } e.blood_free(p, PEDACO); })).catch(falha(id)); } };
 // somas do jogo.wasm, do detalhe.bin, do pecinhas.bin, do nave.bin e do mato.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
-const VERSAO = 'e1a37e60fa0a', DETALHE = '511db5ad7aa2', MIUDOS = 'fd6835e0322c', NAVE = 'c70ba99e891b', PELE = '4ff194bbc0e8', BEIRA = 'e26cf0d9fb16', MESAS = '0568961bf866', MATO = 'c131529b976e', PORTAS = '9545d84556f7';
+const VERSAO = 'fb5d1ade0ab3', DETALHE = '0495f8bcd943', MIUDOS = 'fd6835e0322c', NAVE = 'c70ba99e891b', PELE = '4ff194bbc0e8', BEIRA = 'e26cf0d9fb16', MESAS = '0568961bf866', MATO = 'c131529b976e', PORTAS = '9545d84556f7';
 const comVersao = u => u === 'detalhe.bin' ? u + '?v=' + DETALHE : u === 'pecinhas.bin' ? u + '?v=' + MIUDOS : u === 'nave.bin' ? u + '?v=' + NAVE : u === 'pele.bin' || u.startsWith('piso/') || u === 'campo.webp' || u === 'quintal.webp' ? u + '?v=' + PELE : u === 'beira.bin' ? u + '?v=' + BEIRA : u === 'mesas.bin' ? u + '?v=' + MESAS : u.startsWith('mato') ? u + '?v=' + MATO : u;
 // logo depois de publicar, um arquivo pode levar alguns segundos para chegar a todo lugar, e a rede de casa também falha: tenta de novo por uns 25 segundos
 async function busca(u, k = 0) {
@@ -46,6 +46,8 @@ async function busca(u, k = 0) {
   catch (x) { if (k > 6) throw x; console.warn('de novo', u, String(x)); await new Promise(ok => setTimeout(ok, Math.min(5000, 700 * 1.6 ** k))); }
 }
 const desaperta = async b => { const u = URL.createObjectURL(b); try { return await abreApertado(u); } finally { URL.revokeObjectURL(u); } };
+// o arquivo de uma quadra o navegador abre fora do quadro: no programa, um grande segurava 13 ms. Quem não sabe abrir entrega como veio, e o programa abre
+const infla = b => typeof DecompressionStream === 'undefined' ? b : b.slice(0, 2).arrayBuffer().then(a => { const c = new Uint8Array(a); return c[0] === 31 && c[1] === 139 ? new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).blob() : b; }).catch(() => b);
 // recorte das portas de um carro, que vai no mesmo pacote que ele: "DUAS", tamanho do carro, carro e recorte. Se não vier, o carro entra sem porta que abre
 const recorte = u => fetch(u + '?v=' + PORTAS).then(r => r.ok ? r.blob().then(desaperta) : null).catch(() => null);
 const comRecorte = async (b, r) => { const c = await r; return c ? new Blob([Uint32Array.of(0x53415544, b.size ?? b.byteLength), b, c]) : b; };
@@ -78,7 +80,7 @@ const relevo = new Set(); // fotos de relevo: só valem os dois primeiros canais
 const sobe = (id, t, fmt, dona = O[t]) => b => fila.push(() => {
   if (O[t] !== dona) { b.close(); solta(); subiu(id); return; } // quem pediu já foi embora
   // foto que só é lida pelo desenho (modelo, letreiro, chão) fica comprimida na placa: um quarto do tamanho
-  const fica = id >= 200 && id < 400 || id === 140 || id === 141 || id === 142 || id === 145 || !semPilha && (id === 149 || id === 166 || id === 181); // 149: placas dos carros; 166 e 181: cor e relevo da pele de quem joga
+  const fica = id >= 200 && id < 400 || id === 140 || id === 141 || id === 142 || id === 145 || !semPilha && (id === 143 || id === 149 || id === 166 || id === 181 || id >= 545 && id < 548); // 143: painel do carro; 149: placas dos carros; 166 e 181: cor e relevo da pele de quem joga; 545 a 547: pombo
   if (fica && compressor?.(O[t], b, fmt === gl.SRGB8_ALPHA8, id === 145 || id === 181 || id >= 200 && relevo.has(id))) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (aniso) gl.texParameteri(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4); b.close(); solta(); subiu(id); return; }
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, O[t]); const n = Math.floor(Math.log2(Math.max(b.width, b.height))) + 1; gl.texStorage2D(gl.TEXTURE_2D, n, fmt, b.width, b.height); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, fmt === gl.RG8 ? gl.RG : gl.RGBA, gl.UNSIGNED_BYTE, b); b.close(); solta(); gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (aniso) gl.texParameteri(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4); subiu(id);
@@ -97,9 +99,14 @@ const corta = (qs.get('sem') || '').split(',').filter(x => /^(postes|farois|bril
 // letra ou moldura rente à parede não some a cem metros. Sem a extensão, fica o jeito comum. O mapa de sombra usa sempre o comum.
 const juntos = gl.getExtension('WEBGL_multi_draw'), recorta = gl.getExtension('EXT_clip_control'); let contrario = 0;
 const prova = qs.has('prova') ? (await import('./provas.js')).provas(qs.get('prova').split(',').filter(Boolean)) : null; // passes de tela mais baratos, para comparar (provas.js)
-const pedePrograma = (v, f) => { if (prova) f = prova.troca(f); if (corta) f = f.replace('\n', '\n' + corta); [v, f] = [v, f].map(s => s.replace('\n', `\n#define CONTRARIO ${recorta ? 1 : 0}\n`)); const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); const n = poe(p); if (qs.has('fps')) console.log('programa', n, f.length); return n; };
+const medido = guarda.get('blood_partes', null), interrompido = !!medido?.T && !medido.fim; // a última tabela do Benchmark, e se a página fechou no meio dela
+const custo_ = qs.has('custo') && !interrompido ? await import('./custo.js?v=8b728c234be2') : null; // quanto cada parte do quadro custa à placa (custo.js)
+const pedePrograma = (v, f) => { if (prova) f = prova.troca(f); if (custo_) f = custo_.marca(f); if (corta) f = f.replace('\n', '\n' + corta); [v, f] = [v, f].map(s => s.replace('\n', `\n#define CONTRARIO ${recorta ? 1 : 0}\n`)); const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); custo_?.anota(p, v, f); const n = poe(p); if (qs.has('fps')) console.log('programa', n, f.length); return n; };
+// Depois de montado, o programa não precisa mais do texto nem das duas partes compiladas, que o navegador guardaria até o fim.
+// O teste ?partes lê o texto para dar nome a cada programa
+const soltaTexto = p => { if (!qs.has('partes')) for (const h of gl.getAttachedShaders(p)) { gl.detachShader(p, h); gl.deleteShader(h); } };
 const confere = n => {
-  const p = O[n]; if (gl.getProgramParameter(p, gl.LINK_STATUS)) return; const [v, g] = gl.getAttachedShaders(p), linhas = gl.getShaderSource(g).split('\n'), log = gl.getShaderInfoLog(g) || '';
+  const p = O[n]; if (gl.getProgramParameter(p, gl.LINK_STATUS)) return soltaTexto(p); const [v, g] = gl.getAttachedShaders(p), linhas = gl.getShaderSource(g).split('\n'), log = gl.getShaderInfoLog(g) || '';
   console.error('programa', qs.has('teste') && log.match(/0:(\d+)/g)?.slice(0, 3).map(x => linhas[x.slice(2) - 1].slice(0, 700)).join('\n'), gl.getShaderInfoLog(v), log, gl.getProgramInfoLog(p));
 };
 // Escreve num pedaço de um buffer grande que a placa pode estar desenhando. Escrever direto nele pode obrigar o navegador a duplicar o
@@ -114,8 +121,17 @@ const poeEm = (a, off, d) => {
   gl.bindBuffer(gl.COPY_WRITE_BUFFER, alvo); gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, 0, off, d.byteLength);
   gl.bindBuffer(gl.COPY_READ_BUFFER, null); gl.bindBuffer(gl.COPY_WRITE_BUFFER, null);
 };
+// Chamadas que acontecem dezenas de vezes por quadro leem a memória do jogo por uma vista só e reaproveitam as listas: criadas de novo a
+// cada chamada, elas enchem a memória do navegador, e a limpeza cai no meio de um quadro. A vista só é refeita quando a memória cresce
+let vistaF = new Float32Array(0), vistaI = new Int32Array(0), onde = new Int32Array(256), quantos = new Int32Array(256);
+const vista = () => { const b = e.memory.buffer; if (vistaF.buffer !== b) { vistaF = new Float32Array(b); vistaI = new Int32Array(b); } };
 // pares de onde começa (em bytes) e quantos índices, num desenho só
-const varios = (p, n, tipo) => { if (pulando) return; const l = new Int32Array(e.memory.buffer, p >>> 0, n >>> 0), m = n >> 1, a = new Int32Array(m), c = new Int32Array(m); for (let i = 0; i < m; i++) { a[i] = l[i * 2]; c[i] = l[i * 2 + 1]; } if (juntos) juntos.multiDrawElementsWEBGL(gl.TRIANGLES, c, 0, tipo, a, 0, m); else for (let i = 0; i < m; i++) gl.drawElements(gl.TRIANGLES, c[i], tipo, a[i]); };
+const varios = (p, n, tipo) => {
+  if (pulando) return; vista(); const m = n >> 1, o = p >>> 2;
+  if (onde.length < m) { onde = new Int32Array(m * 2); quantos = new Int32Array(m * 2); }
+  for (let i = 0; i < m; i++) { onde[i] = vistaI[o + i * 2]; quantos[i] = vistaI[o + i * 2 + 1]; }
+  if (juntos) juntos.multiDrawElementsWEBGL(gl.TRIANGLES, quantos, 0, tipo, onde, 0, m); else for (let i = 0; i < m; i++) gl.drawElements(gl.TRIANGLES, quantos[i], tipo, onde[i]);
+};
 const lugares = new WeakMap(), env = {
   gl_programa: (a, b, c, d) => { const n = pedePrograma(str(a, b), str(c, d)); confere(n); return n; },
   gl_pede_programa: (a, b, c, d) => { const n = pedePrograma(str(a, b), str(c, d)); porMontar.add(n); return n; }, gl_programa_pronto: n => !paralelo || gl.getProgramParameter(O[n], paralelo.COMPLETION_STATUS_KHR) ? (porMontar.delete(n), confere(n), 1) : 0,
@@ -123,7 +139,8 @@ const lugares = new WeakMap(), env = {
   // perguntar à placa faz o jogo esperar por ela: cada nome só é perguntado uma vez
   gl_uniforme: (p, a, n) => { const nome = str(a, n); let l = lugares.get(O[p]); if (!l) lugares.set(O[p], l = {}); if (!(nome in l)) { const u = gl.getUniformLocation(O[p], nome); l[nome] = u ? poe(u) : -1; } return l[nome]; },
   gl_u1i: (l, x) => l > 0 && gl.uniform1i(O[l], x), gl_u1f: (l, x) => l > 0 && gl.uniform1f(O[l], x), gl_u4f: (l, x, y, z, w) => l > 0 && gl.uniform4f(O[l], x, y, z, w),
-  gl_um4: (l, p, n) => l > 0 && gl.uniformMatrix4fv(O[l], false, f32(p, n)), gl_uv4: (l, p, n) => l > 0 && gl.uniform4fv(O[l], f32(p, n)),
+  gl_um4: (l, p, n) => { if (l > 0) { vista(); gl.uniformMatrix4fv(O[l], false, vistaF, p >>> 2, n); } }, gl_uv4: (l, p, n) => { if (l > 0) { vista(); gl.uniform4fv(O[l], vistaF, p >>> 2, n); } },
+  gl_copia_dados: (de, para, a, b, n) => { gl.bindBuffer(gl.COPY_READ_BUFFER, O[de]); gl.bindBuffer(gl.COPY_WRITE_BUFFER, O[para]); gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, a, b, n); gl.bindBuffer(gl.COPY_READ_BUFFER, null); gl.bindBuffer(gl.COPY_WRITE_BUFFER, null); },
   gl_buffer: () => poe(gl.createBuffer()), gl_liga_buffer: (a, b) => gl.bindBuffer(a, O[b]), gl_dados: (a, p, n, u) => gl.bufferData(a, u32(p, n), u), gl_dados_f: (a, p, n, u) => gl.bufferData(a, f32(p, n), u), gl_reserva: (a, n, u) => gl.bufferData(a, n, u), gl_dados_em: (a, off, p, n) => poeEm(a, off, u32(p, n)), gl_apaga_buffer: b => gl.deleteBuffer(tira(b)),
   gl_vao: () => poe(gl.createVertexArray()), gl_liga_vao: v => gl.bindVertexArray(O[v]), gl_apaga_vao: v => gl.deleteVertexArray(tira(v)),
   gl_atributo: (i, n, t, norma, passo, off, copia) => atributo(i, n, t, !!norma, passo, off, copia),
@@ -138,11 +155,12 @@ const lugares = new WeakMap(), env = {
   gl_varios: (p, n) => varios(p, n, gl.UNSIGNED_INT), gl_varios_curtos: (p, n) => varios(p, n, gl.UNSIGNED_SHORT),
   gl_elementos: (n, off, c) => pulando || gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_INT, off, c), gl_elementos_curtos: (n, off, c) => pulando || gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, off, c), gl_ponto_do_alvo: () => { const u = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, u); return u[3]; }, gl_pontos: (m, n) => pulando || gl.drawArrays(m, 0, n),
   // o detalhe dos veículos chega com o jogo andando: abre aqui, fora do quadro e aos poucos, porque dentro do WebAssembly seria um tranco
-  pagina_pede: (id, p, n) => { const [u, porta] = str(p, n).split('+'), r = porta && recorte(porta); busca(u).then(b => u.endsWith('.perto.bin') ? desaperta(b) : b).then(b => r ? comRecorte(b, r) : b).then(b => entrega(id, b)).catch(falha(id)); },
+  pagina_pede: (id, p, n) => { const [u, porta] = str(p, n).split('+'), r = porta && recorte(porta); busca(u).then(b => u.endsWith('.perto.bin') ? desaperta(b) : b).then(b => r ? comRecorte(b, r) : b).then(b => id >= 1000 && id < 100000 ? infla(b) : b).then(b => entrega(id, b)).catch(falha(id)); },
   pagina_fotos: () => faltam,
   // os dois mapas do chão da cidade inteira têm 4096 de lado: no celular vão com metade
   pagina_pede_foto: (id, p, n, t, f) => { faltam++; foto(str(p, n)).then(encolhe(celular && (id === 540 || id === 541) ? 2 : 1)).then(sobe(id, t, f)).catch(falha(id)); },
   pagina_abre_foto: (id, p, n, t, f, k, r) => { faltam++; if (r) relevo.add(id); const b = new Blob([u8(p, n).slice()]); naVez(() => abre(b).then(encolhe(k))).then(sobe(id, t, f)).catch(falha(id)); },
+  pagina_abre: (id, p, n) => { const b = new Blob([u8(p, n)]); infla(b).then(b => entrega(id, b)).catch(falha(id)); },
   pagina_pede_pontos: (id, p, n) => { busca(str(p, n)).then(abre).then(b => { const c = new OffscreenCanvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); entrega(id, new Uint8Array(g.getImageData(0, 0, b.width, b.height).data.buffer)); }).catch(falha(id)); },
   pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_celular: () => +celular, pagina_agora: () => performance.now(), pagina_data: () => Date.now() / 1000,
   pagina_relato: (k, p, n) => k === 5 ? painel?.marcas(marcas_ = Array.from(f32(p, n))) : k === 4 ? painel?.recebe(f32(p, n)) : k === 3 ? mapa?.rota(f32(p, n)) : k === 2 ? sala?.placas(f32(p, n)) : som?.recebe(k, f32(p, n)), pagina_envia: (p, n) => sala?.envia(str(p, n)),
@@ -234,10 +252,11 @@ function gira(t) {
   requestAnimationFrame(gira); if (window.PARADO || morreu || cheia()) return; const dt = (t - antes) / 1000; antes = t; const c0 = custo; comando.passo(Math.min(.05, dt)); quadro(Math.max(0, dt)); const js = custo - c0; medida?.(dt * 1000, js); cercas.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); soma += dt; conta++;
   if (soma > .5) { if (mede) diga(4, `${Math.round(conta / soma)} fps · ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, 1)} desenhos · ${(e.jogo_numero(jogo, 2) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = 0; }
 }
-// Benchmark (Opções): o que pesa na placa. Se a página fechou no meio e voltou sem ?partes, a tabela até ali aparece do mesmo jeito
-const comPartes = f => import('./partes.js?v=7113c417c893').then(f).catch(x => { console.warn('sem benchmark', x); painel.toast('O benchmark não carregou. Tenta de novo.'); }), medido = guarda.get('blood_partes', null);
-$('bmk').onclick = () => comPartes(m => m.vai(true)); $('bmu').onclick = () => comPartes(m => m.ultima(VERSAO)); $('bmu').hidden = !medido?.T;
-if (qs.has('partes')) comPartes(m => m.mede({ e, jogo, tela, gl, versao: VERSAO, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v, base: escala(), espera: () => esperas, fila: v => semFila = v })); else if (medido?.T && !medido.fim) comPartes(m => m.ultima(VERSAO));
+// Benchmark (Opções): abre com ?custo=benchmark, e a tela dele é a de partes.js. Se a página fechou no meio, a próxima abertura mostra a tabela até ali em vez de medir
+const comPartes = f => import('./partes.js?v=703a3c885104').then(f).catch(x => { console.warn('sem benchmark', x); painel.toast('O benchmark não carregou. Tenta de novo.'); });
+$('bmk').onclick = () => comPartes(m => m.vai(true)); $('bmu').onclick = () => comPartes(m => m.ultima(VERSAO)); $('bmu').hidden = !medido?.T?.length;
+const medeCusto = fora => custo_.mede({ tela, gl, versao: VERSAO, quadro, vai: (...l) => e.jogo_vai(jogo, ...l), escala: v => travada = v, base: escala(), livre: () => { if (placar) { placar.para(); placar.para = () => {}; } }, fora });
+if (qs.has('partes')) comPartes(m => m.mede({ e, jogo, tela, gl, versao: VERSAO, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v, base: escala(), espera: () => esperas, fila: v => semFila = v })); else if (interrompido) comPartes(m => m.ultima(VERSAO)); else if (qs.get('custo') === 'benchmark') comPartes(m => medeCusto(m.telaDoCusto(VERSAO, () => cena < 1 ? `cena ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · ` : ''))); else if (custo_) medeCusto();
 if (qs.has('medir')) import('./medir.js?v=45f0683aa6fe').then(m => m.mede({ e, jogo, tela, gl, versao: VERSAO, celular, compressor: !!compressor, cena: () => cena, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v }));
 if (qs.has('teste')) window.PARADO = 1, window.T = { e, gl, quadro, get jogo() { return jogo; }, get marcas() { return marcas_; }, n: k => e.jogo_numero(jogo, k) };
 // o som e a sala abrem junto com a capa, como no jogo: dá para mexer no volume e combinar com os amigos enquanto a cidade baixa

@@ -99,6 +99,7 @@ O relevo e o satélite são baixados na primeira vez. As releases antigas do Ove
 | `perfil_ruas.py` | alisa o perfil de todas as ruas juntas em `height.bin` e acerta a chegada das pontes; roda depois do `margem.py` |
 | `barranco.py` | abranda o barranco da beira das ruas onde ele é bem mais íngreme que o morro medido; roda uma vez, depois do `perfil_ruas.py` |
 | `avatares.py` | empacota os avatares e movimentos Rocketbox (MIT) em `game/gente`; precisa dos GLB e de node |
+| `atos.py` | passa os movimentos de ação da CMU (BVH) para o esqueleto do jogo e grava em `game/gente/gente.bin`; roda depois de `avatares.py`, e recebe a pasta dos BVH |
 | `rosto.py` | acrescenta ao que `avatares.py` gravou as expressões do rosto, onde nasce cabelo e barba e a cor da pele e do cabelo de cada pessoa; roda depois dele e precisa dos `*_facial.fbx` do Rocketbox |
 | `vaca.py` | gera a vaca |
 
@@ -129,6 +130,7 @@ cd servidor && npm test           # regras da sala
 - Relevo do centro e dos morros, e cor, forma e altura de casas sem ficha: Governo de Santa Catarina, SDE/SIGSC, levantamento de 2010 a 2012.
 - Altura de outras casas sem ficha: [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), com valores ajustados.
 - Pessoas e movimentos: Microsoft Rocketbox, MIT.
+- Socos, pulos, freada, levantar do chão e nado: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), uso livre, na conversão para BVH de Bruce Hahne.
 - Materiais, céus e alguns objetos: ambientCG e Poly Haven, CC0. Lista completa em `game/mat/LICENCAS.csv`.
 - three.js: licença MIT.
 

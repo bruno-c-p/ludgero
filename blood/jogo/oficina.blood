@@ -425,14 +425,15 @@ pub fn Jogo.neons(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl }
 
 // ---------- a oficina ----------
 
-/// Câmera da oficina: baixa, perto e com o carro do lado esquerdo, que o painel ocupa o direito.
+/// Câmera da oficina: baixa e perto, com o carro no meio. Com um balão aberto o carro vai para a esquerda, que o balão ocupa a direita.
 pub fn Jogo.olha_a_oficina(mut j: Jogo, v: Carrinho, dt: f32) {
     let fi = FROTA[v.tipo]
     if j.e.parado > 4.0 { j.e.yaw = volta(j.e.yaw + 0.16 * dt) }
     j.e.pitch = limita(j.e.pitch, -0.9, 0.05)
-    let d = (fi.hz * 2.0 + 2.4) * limita(j.dist / 5.0, 0.6, 1.5)
+    let d = (fi.hz * 2.0 + 1.5) * limita(j.dist / 5.0, 0.6, 1.5)
     // em tela larga o carro sai do meio
-    let lado = if j.largura > 1.2 { d * 0.187 * std.f32.min(j.largura, 2.4) } else { 0.0f32 }
+    j.ofi_lado = chega(j.ofi_lado, j.ofi_quer, 5.0, dt)
+    let lado = if j.largura > 1.2 { d * 0.187 * std.f32.min(j.largura, 2.4) * j.ofi_lado } else { 0.0f32 }
     j.fov = chega(j.fov, 46.0, 6.0, dt)
     j.orbita_em([v.x - std.f32.cos(j.e.yaw) * lado, v.y + fi.h * 0.42, v.z + std.f32.sin(j.e.yaw) * lado], d, 2.0, dt)
 }
@@ -449,12 +450,73 @@ pub fn abre_oficina(h: u64, sim: u32) -> u32 {
                 if v.tipo >= BICIS || v.pm || v.morreu() || v.fundo || j.descendo || j.sobe < 1.0 { return 0 }
                 if v.rapidez() > 1.2 { return 99 }
                 j.oficina = true
+                j.ofi_lado = 0.0
+                j.ofi_quer = 0.0
                 j.e.yaw = volta(v.yaw + 2.5)
                 j.e.pitch = -0.20
                 j.e.parado = 0.0
                 v.tipo.to_u32() + 1
             }
             .None => 0
+        }
+    }
+}
+
+/// Quanto o carro sai do meio da tela na oficina: 0 no meio, 1 todo à esquerda.
+@export("jogo_oficina_lado")
+pub fn poe_de_lado(h: u64, k: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.ofi_quer = limita(k, 0.0, 1.0) } }
+
+/// Onde cada parte do veículo fica, no próprio veículo (x para o lado, y para cima, z para a frente). Com lado, vale o lado que a câmera vê.
+/// 0 altura, 1 rodas, 2 pintura, 3 vidro, 4 neon, 5 motor, 6 aerofólio, 7 som.
+priv fn parte_de(fi: Ficha, k: u32) -> ([f32; 3], bool) {
+    if fi.moto {
+        return match k {
+            2 => ([0.0, fi.tanque[1], fi.tanque[2]], false)
+            _ => ([0.16, fi.r + 0.12, 0.0], true)
+        }
+    }
+    let meio = fi.zf - fi.wb * 0.5
+    match k {
+        0 => ([fi.hx, fi.r * 2.0 + 0.10, fi.zf - fi.wb], true)
+        1 => ([fi.hx, fi.r, fi.zf], true)
+        2 => ([0.0, fi.h, meio - 0.15], false)
+        3 => ([fi.hx * 0.78, fi.h * 0.80, meio - 0.10], true)
+        4 => ([fi.hx, 0.05, meio + 0.25], true)
+        5 => ([0.0, fi.lentes[1] + 0.20, fi.zf + 0.05], false)
+        6 => ([0.0, fi.lentes[4] + 0.16, 0.25f32 - fi.hz], false)
+        _ => ([fi.hx, fi.h * 0.47, meio + 0.10], true)
+    }
+}
+
+/// Na oficina: onde uma parte do veículo aparece na tela, para a página pôr o ponto em cima. Devolve x * 4096 + y, os dois de 0 a 4095 a partir do canto de cima à esquerda; -1 se não dá para ver.
+@export("jogo_parte")
+pub fn onde_a_parte(h: u64, k: u32) -> f64 {
+    std.hot.with_box_mut<Jogo, f64>(h) { j =>
+        if !j.oficina { return -1.0 }
+        match j.dirige {
+            .Some(i) => {
+                let v = j.carros[i]
+                let (p, lados) = parte_de(FROTA[v.tipo], k)
+                // a roda não desce com a lata
+                let m = if k == 1 && !FROTA[v.tipo].moto { lugar(v.x, v.y, v.z, v.yaw, v.pitch, v.roll) } else { casco_de(v) }
+                let melhor: f64 = -1.0
+                let perto: f32 = 1.0e9
+                for n in 0..2u64 {
+                    if n == 1 && !lados { break }
+                    let x = if n == 1 { 0.0f32 - p[0] } else { p[0] }
+                    let (wx, wy, wz) = (m[0] * x + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * x + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * x + m[6] * p[1] + m[10] * p[2] + m[14])
+                    let cx = j.tabela[24] * wx + j.tabela[28] * wy + j.tabela[32] * wz + j.tabela[36]
+                    let cy = j.tabela[25] * wx + j.tabela[29] * wy + j.tabela[33] * wz + j.tabela[37]
+                    let cw = j.tabela[27] * wx + j.tabela[31] * wy + j.tabela[35] * wz + j.tabela[39]
+                    if cw < 0.2 || cw >= perto { continue }
+                    perto = cw
+                    let sx = limita((cx / cw * 0.5 + 0.5) * 4096.0, 0.0, 4095.0)
+                    let sy = limita((0.5f32 - cy / cw * 0.5) * 4096.0, 0.0, 4095.0)
+                    melhor = std.f32.floor(sx).to_f64() * 4096.0 + std.f32.floor(sy).to_f64()
+                }
+                melhor
+            }
+            .None => -1.0
         }
     }
 }

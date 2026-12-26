@@ -1,40 +1,27 @@
 // Mapa grande (M): a cidade em traço, com nome de rua e de lugar, os amigos da sala e o caminho até o ponto marcado.
-// Quem calcula o caminho é blood/jogo/rota.blood; aqui só se desenha o que ele manda e se lê o mesmo world.json que o jogo já baixou.
-const $ = i => document.getElementById(i), PRINCIPAL = /primary|secondary|tertiary/, CORES = ['#ff5c8f', '#4fd18b', '#5cb8ff', '#ffc53d', '#c792ff', '#ff8a4c', '#5ee0d8', '#e6e36a', '#ff7ad9', '#9ad14f', '#8fa8ff', '#ffb0a0'];
-const LUGARES = [['Igreja Matriz São Ludgero', 13.6, -3.1], ['Pórtico', 2204, -928], ['Morro da Cruz', -1087, 3953.8]];
-const meio = p => { let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; z += p[i + 1]; } return [x / p.length * 2, z / p.length * 2]; };
+// Quem calcula o caminho é blood/jogo/rota.blood; aqui só se desenha o que ele manda. As ruas, os nomes e o chão vêm prontos de pipeline/blood/mapa.mjs.
+const $ = i => document.getElementById(i), CORES = ['#ff5c8f', '#4fd18b', '#5cb8ff', '#ffc53d', '#c792ff', '#ff8a4c', '#5ee0d8', '#e6e36a', '#ff7ad9', '#9ad14f', '#8fa8ff', '#ffb0a0'];
 const traco = (p, fecha) => { const t = new Path2D(); for (let i = 0; i < p.length; i += 2) t[i ? 'lineTo' : 'moveTo'](p[i], p[i + 1]); if (fecha) t.closePath(); return t; };
-
-function monta(d) {
-  const ruas = [new Path2D(), new Path2D(), new Path2D()], nomes = new Map();
-  for (const [classe, , piso, , , nome, p] of d.roads) {
-    if (/service|unknown|footway|steps|path/.test(classe)) continue; const k = PRINCIPAL.test(classe) ? 2 : piso === 3 ? 0 : 1; ruas[k].addPath(traco(p)); if (!nome) continue;
-    let l = 0; for (let i = 2; i < p.length; i += 2) l += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]); const o = nomes.get(nome); if (o && o.l >= l) continue;
-    let s = l / 2, i = 2; for (; i < p.length - 2; i += 2) { const q = Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]); if (s < q) break; s -= q; }
-    const x = p[i] - p[i - 2], z = p[i + 1] - p[i - 1], q = Math.hypot(x, z) || 1; let a = Math.atan2(z, x); if (a > Math.PI / 2) a -= Math.PI; if (a < -Math.PI / 2) a += Math.PI; nomes.set(nome, { nome, l, a, x: p[i - 2] + x / q * s, z: p[i - 1] + z / q * s, k });
-  }
-  const lugares = [...LUGARES, ...d.parks.filter(p => p[0]).map(p => [p[0], ...meio(p[2])])]; for (const [n, re] of [['Rua Coberta', /Teresinha M/], ['Museu da Colonização', /Museu da Col/]]) { const o = d.bld.find(o => re.test(o[9])); if (o) lugares.push([n, ...o[3]]); }
-  return { ruas, lugares, nomes: [...nomes.values()].sort((a, b) => b.l - a.l) };
-}
 
 // O chão é o mesmo de game/js/ui.js: o tipo de cada metro em surf.bin e, onde não há cidade, a foto do terreno bem escurecida.
 const S = 8192, X0 = -4296, Z0 = -3196, COL = { 1: [150, 160, 172], 2: [150, 160, 172], 3: [104, 98, 90], 4: [58, 66, 78], 5: [40, 47, 58], 6: [27, 62, 92], 7: [150, 160, 172], 8: [36, 66, 50] };
-// O arquivo aberto tem 67 MB, um byte por metro. Ele é lido aos poucos, e quadrado de 16 m de um tipo só vira um número: ficam 6 MB, com dois metros em cada byte.
-async function pisos() {
-  const b = await (await fetch('../data/surf.bin')).blob(), c = new Uint8Array(await b.slice(0, 2).arrayBuffer()), r = (c[0] === 31 && c[1] === 139 ? b.stream().pipeThrough(new DecompressionStream('gzip')) : b.stream()).getReader();
-  const qual = new Uint16Array(512 * 512), faixa = new Uint8Array(S * 16); let q = new Uint8Array(1 << 20), n = 0, cheia = 0, linha = 0;
-  const guarda = () => { for (let i = 0; i < 512; i++) { const t = faixa[i * 16]; let igual = t < 9; for (let y = 0; igual && y < 16; y++) for (let x = 0; x < 16; x++) if (faixa[y * S + i * 16 + x] !== t) { igual = false; break; } if (igual) { qual[linha * 512 + i] = t; continue; } if ((n + 1) * 128 > q.length) { const m = new Uint8Array(q.length + (1 << 20)); m.set(q); q = m; } for (let y = 0; y < 16; y++) for (let x = 0; x < 8; x++) q[n * 128 + y * 8 + x] = faixa[y * S + i * 16 + x * 2] | faixa[y * S + i * 16 + x * 2 + 1] << 4; qual[linha * 512 + i] = 9 + n++; } linha++; };
-  for (;;) { const { done, value } = await r.read(); if (done) break; for (let k = 0; k < value.length;) { const m = Math.min(faixa.length - cheia, value.length - k); faixa.set(value.subarray(k, k + m), cheia); cheia += m; k += m; if (cheia === faixa.length) { guarda(); cheia = 0; } } }
-  if (linha !== 512) throw new Error('mapa de pisos incompleto'); return (x, z) => { const k = qual[(z >> 4) * 512 + (x >> 4)]; if (k < 9) return k; const v = q[(k - 9) * 128 + (z & 15) * 8 + ((x & 15) >> 1)]; return x & 1 ? v >> 4 : v & 15; };
+// Aberto, o arquivo tem uns 9 MB e fica num bloco só, preenchido aos pedaços: o celular não tem folga para duas cópias. Quadrado de 16 m de um tipo só é um número; os outros têm dois metros em cada byte.
+async function abreMapa() {
+  const r = await fetch('mapa.bin?v=cd11044c6249'); if (!r.ok) throw new Error('mapa.bin ' + r.status); const b = await r.blob(), c = new Uint8Array(await b.slice(0, 2).arrayBuffer()), l = (c[0] === 31 && c[1] === 139 ? b.stream().pipeThrough(new DecompressionStream('gzip')) : b.stream()).getReader();
+  let d = null, n = 0, resto = []; for (;;) { const { done, value } = await l.read(); if (done) break; if (d) { d.set(value, n); n += value.length; continue; } resto.push(value); n += value.length; if (n < 16) continue; const k = new Uint8Array(await new Blob(resto).arrayBuffer()); d = new Uint8Array(new DataView(k.buffer).getUint32(0, true)); d.set(k); resto = null; }
+  if (!d || n !== d.length) throw new Error('mapa.bin incompleto'); const [, texto, quantos] = new Uint32Array(d.buffer, 0, 4), qual = new Uint16Array(d.buffer, 16, 512 * 512), q = d.subarray(16 + qual.byteLength, 16 + qual.byteLength + quantos * 128), foto = new Uint16Array(d.buffer, q.byteOffset + q.length, 1024 * 1024);
+  const m = JSON.parse(new TextDecoder().decode(d.subarray(d.length - texto))); m.ruas = m.ruas.map(l => { const t = new Path2D(); for (const p of l) t.addPath(traco(p)); return t; });
+  return [m, { foto, piso(x, z) { const k = qual[(z >> 4) * 512 + (x >> 4)]; if (k < 9) return k; const v = q[(k - 9) * 128 + (z & 15) * 8 + ((x & 15) >> 1)]; return x & 1 ? v >> 4 : v & 15; } }];
 }
-async function chao() {
-  const [piso, foto] = await Promise.all([pisos(), new Promise((ok, x) => { const i = new Image(); i.onload = () => ok(i); i.onerror = x; i.src = '../data/ground.jpg'; })]);
-  const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(foto, 0, 0, 1024, 1024); return { piso, foto: g.getImageData(0, 0, 1024, 1024).data };
-}
+const COR = Object.entries(COL).reduce((l, [k, [r, v, b]]) => (l[k] = 0xff000000 | b << 16 | v << 8 | r, l), [0]);
+// uma faixa de cada vez: o desenho inteiro em números seria outro tanto de memória
 function pinta({ piso, foto }, x0, z0, n, st) {
-  const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), im = g.createImageData(n, n), d = new Uint32Array(im.data.buffer), cor = Object.entries(COL).reduce((l, [k, [r, v, b]]) => (l[k] = 0xff000000 | b << 16 | v << 8 | r, l), [0]);
-  for (let j = 0, o = 0; j < n; j++) for (let i = 0; i < n; i++, o++) { const x = x0 + i * st, z = z0 + j * st; let s = piso(x, z); if (st > 2 && s !== 6 && s !== 5) s = 0; if (s) { d[o] = cor[s]; continue; } const b = ((z >> 3) * 1024 + (x >> 3)) * 4; d[o] = 0xff000000 | 28 + foto[b + 2] * .08 << 16 | 20 + foto[b + 1] * .1 << 8 | 15 + foto[b] * .07; }
-  g.putImageData(im, 0, 0); return c;
+  const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), F = 128, im = g.createImageData(n, F), d = new Uint32Array(im.data.buffer);
+  for (let y = 0; y < n; y += F) {
+    for (let j = 0, o = 0; j < F; j++) for (let i = 0; i < n; i++, o++) { const x = x0 + i * st, z = z0 + (y + j) * st; let s = piso(x, z); if (st > 2 && s !== 6 && s !== 5) s = 0; if (s) { d[o] = COR[s]; continue; } const b = foto[(z >> 3) * 1024 + (x >> 3)]; d[o] = 0xff000000 | 28 + (b >> 10) << 16 | 20 + (b >> 5 & 31) << 8 | 15 + (b & 31); }
+    g.putImageData(im, 0, y);
+  }
+  return c;
 }
 function risca(g, ruas, k, so) { g.lineCap = g.lineJoin = 'round'; for (const [i, cor, m, f] of [[0, '#7d766b', 5, 1.1], [1, '#96a0ac', 5, 1.1], [2, '#ece2be', 9, 2.4]]) { if (so && i < 2) continue; g.strokeStyle = cor; g.lineWidth = Math.max(m, f / k); g.stroke(ruas[i]); } }
 
@@ -71,8 +58,8 @@ export function ligaMapa({ onde, marca, solta, nomes }) {
   // o Safari só devolve a memória de um desenho quando ele fica sem tamanho
   const larga = () => { for (const p of [geral, c, ...placas.values()]) if (p) p.width = p.height = 0; geral = null; placas.clear(); };
   async function abre(v = !aberto) {
-    if (v === aberto) return; aberto = v; document.body.classList.toggle('mapa', v); $('map').style.display = $('maph').style.display = v ? 'block' : 'none'; if (!v) { larga(); return; } solta(); const p = onde(); cx = p.x; cz = p.z; k = Math.max(k, .28); abertura = performance.now(); gira();
-    if (!C) try { const [d, q] = await Promise.all([fetch('../data/world.json').then(r => r.json()), chao()]); M = monta(d); C = q; } catch (x) { console.warn('sem mapa', x); }
+    if (v === aberto) return; aberto = v; document.body.classList.toggle('mapa', v); $('map').style.display = $('maph').style.display = v ? 'block' : 'none'; if (!v) { larga(); M = C = null; return; } solta(); const p = onde(); cx = p.x; cz = p.z; k = Math.max(k, .28); abertura = performance.now(); gira();
+    if (!C) try { const [m, q] = await abreMapa(); if (aberto) { M = m; C = q; } } catch (x) { console.warn('sem mapa', x); }
   }
   const zoom = (f, x, y) => { const n = Math.max(.09, Math.min(3, k * f)), a = x - TELA.w / 2, b = y - TELA.h / 2; cx += a / k - a / n; cz += b / k - b / n; k = n; desenha(); };
   c.addEventListener('wheel', v => { v.preventDefault(); zoom(Math.exp(-v.deltaY * .0012), TELA.x(v), TELA.y(v)); }, { passive: false });

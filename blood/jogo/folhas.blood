@@ -51,7 +51,7 @@ pub fn Livres.larga(mut f: Livres, a: u64, n: u64) {
 /// `largo`: bytes de cada índice.
 struct Folha_ { vao: u32, vbo: u32, ibo: u32, largo: u64, v: Livres, i: Livres, malhas: u64, quer: Vec<i32> }
 
-/// Números de 4 bytes por ponto da cidade: o lugar vai em quatro de 16 bits, e não em três de 32 (ver `aperta_lugar`).
+/// Números de 4 bytes por ponto da cidade: como no chão, o lugar vai em quatro de 16 bits, e não em três de 32 (ver `aperta_lugar`).
 const PASSO_CIDADE: u64 = 6
 
 /// `passo`: números de 4 bytes por ponto; o chão só leva os que o material lê.
@@ -89,7 +89,7 @@ priv fn Folhas.abre_folha(f: Folhas, nv: u64, ni: u64) -> Folha_ needs { placa.G
 @inline
 priv fn vagas(ni: u64) -> u64 { ni + (ni & 1) }
 
-/// O lugar de um ponto da cidade em dois números: x e z em passos de 1/512 m, com 22 bits, e y em passos de 1/1024 m, com 20.
+/// O lugar de um ponto da cidade ou do chão em dois números: x e z em passos de 1/512 m, com 22 bits, e y em passos de 1/1024 m, com 20.
 /// Os 16 de cima de cada um vêm primeiro; o que sobra vai junto no quarto. Ele nunca vale 1, que é como o programa reconhece a malha
 /// que não vem apertada (LUGAR, em sombreado.blood).
 pub fn aperta_lugar(x: f32, y: f32, z: f32) -> (u32, u32) {
@@ -101,7 +101,7 @@ pub fn aperta_lugar(x: f32, y: f32, z: f32) -> (u32, u32) {
     (a >> 6 | b >> 4 << 16, c >> 6 | resto << 16)
 }
 
-/// Sobe uma malha de PASSO números por ponto; o que passa de `passo` fica de fora.
+/// Sobe uma malha de PASSO números por ponto: o lugar vai em dois em vez de três, e o que passa de `passo` fica de fora.
 pub fn Folhas.poe(mut f: Folhas, v: [u32], i: [u32]) -> Vaga needs { placa.Gl } {
     let nv = v.len() / PASSO
     let ni = i.len()
@@ -148,21 +148,15 @@ pub fn Folhas.poe(mut f: Folhas, v: [u32], i: [u32]) -> Vaga needs { placa.Gl } 
     f.l[g.folha].malhas += 1
     placa.Gl.liga_vao(f.l[g.folha].vao)
     placa.Gl.liga_buffer(placa.VBO, f.l[g.folha].vbo)
-    if f.campos == DA_CIDADE {
-        let curto: Vec<u32> = Vec.with_capacity(nv * PASSO_CIDADE)
-        for k in 0..nv {
-            let p = k * PASSO
-            let (a, b) = aperta_lugar(std.f32.from_bits(v[p]), std.f32.from_bits(v[p + 1]), std.f32.from_bits(v[p + 2]))
-            curto.push(a)
-            curto.push(b)
-            for q in 3..PASSO { curto.push(v[p + q]) }
-        }
-        placa.Gl.dados_em(placa.VBO, (g.v0 * PASSO_CIDADE * 4).to_i32(), curto)
-    } else {
-        let curto: Vec<u32> = Vec.with_capacity(nv * f.passo)
-        for k in 0..nv { for q in 0..f.passo { curto.push(v[k * PASSO + q]) } }
-        placa.Gl.dados_em(placa.VBO, (g.v0 * f.passo * 4).to_i32(), curto)
+    let curto: Vec<u32> = Vec.with_capacity(nv * f.passo)
+    for k in 0..nv {
+        let p = k * PASSO
+        let (a, b) = aperta_lugar(std.f32.from_bits(v[p]), std.f32.from_bits(v[p + 1]), std.f32.from_bits(v[p + 2]))
+        curto.push(a)
+        curto.push(b)
+        for q in 3..f.passo + 1 { curto.push(v[p + q]) }
     }
+    placa.Gl.dados_em(placa.VBO, (g.v0 * f.passo * 4).to_i32(), curto)
     placa.Gl.dados_em(placa.IBO, (g.i0 * largo).to_i32(), c)
     placa.Gl.liga_vao(0)
     g

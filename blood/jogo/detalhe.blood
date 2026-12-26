@@ -162,6 +162,7 @@ pub fn Detalhe.finca(mut t: Detalhe, mut c: Cidade, mut b: Bosque, objetos: Mode
         s.amontoa(l)
         t.tipos.push(s)
     }
+    t.j = Json { texto: [], nos: [] }
 }
 
 /// Junta as cópias por quadrado, para descartar muitas de uma vez.

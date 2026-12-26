@@ -27,6 +27,7 @@ Os arquivos pequenos da abertura vêm juntos em pacotes (`game/blood/pac`), e no
 | `jogo/carta.blood` | o mapinha do canto e o nome da rua |
 | `jogo/policia.blood` | crime, estrelas, viaturas, policiais, soco, pistola, saúde e acordar depois |
 | `jogo/rota.blood` | caminho mais curto pelas ruas, usado pelas viaturas |
+| `jogo/entrega.blood` | entrega de motoboy: restaurantes, sorteio do cliente, prazo, gorjeta, mochila e seta |
 | `jogo/drone.blood` | soltar, voar, voltar para a mão e as poses dos braços |
 | `jogo/relato.blood` | o que a página precisa saber para tocar o som (`game/blood/som.js` usa os sons do jogo atual) |
 | `jogo/equilibrio.blood`, `motos.blood` | deitar, empinar, cair e o corpo de quem pilota |

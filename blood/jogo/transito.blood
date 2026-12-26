@@ -202,7 +202,7 @@ priv fn freia(v: Vulto, x: f32, z: f32, w: f32, comp: f32, ate: f32, mut sp: f32
     (false, false)
 }
 
-/// Uma decisão de quem dirige. `vs`: todos os carros; `gente`: x e z de quem anda a pé; `perto_`: a menos de 130 m do jogador.
+/// Uma decisão de quem dirige. `vs`: todos os carros; `gente`: x, z e altura de quem anda a pé; `perto_`: a menos de 130 m do jogador.
 pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f32], r: Ruas, m: Mundo, w: Paredes, mut so: Sorte, perto_: bool, calma: f32, t: f32, dt: f32, mut perto: Vec<u32>) {
     let v = vs[eu]
     let s = v.s
@@ -317,9 +317,10 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
         let (_, b) = freia(v, o.x, o.z, v.hx + o.hx + (if igual > 0.6 { -0.1f32 } else { 0.15f32 }), if modulo(igual) > 0.6 { o.hz } else { o.hx }, ate, mut sp)
         if b { blk = true }
     }
-    for k in 0..gente.len() / 2 {
-        if modulo(gente[k * 2] - c.x) > 25.0 { continue }
-        let (_, b) = freia(v, gente[k * 2], gente[k * 2 + 1], v.hx + 0.5, 0.3, ate, mut sp)
+    for k in 0..gente.len() / 3 {
+        // quem nada embaixo da ponte não está na frente de ninguém
+        if modulo(gente[k * 3] - c.x) > 25.0 || modulo(gente[k * 3 + 2] - c.y) > 4.0 { continue }
+        let (_, b) = freia(v, gente[k * 3], gente[k * 3 + 1], v.hx + 0.5, 0.3, ate, mut sp)
         if b { blk = true }
     }
     if passa == NAO {

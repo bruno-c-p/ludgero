@@ -573,7 +573,7 @@ priv fn Jogo.vaga_livre(mut j: Jogo, tipo: u64) -> (f32, f32, f32) {
             for g in [1.57f32, 0.0] {
                 let v = Carrinho { x: x + s * d, z: z + c * d, yaw: volta(j.e.yaw + a + g), tipo }
                 v.y = j.m.pisa(v.x, v.z, y + 1.0)
-                if modulo(v.y - y) > 1.2 || j.m.piso(v.x, v.z) == 6 { continue }
+                if modulo(v.y - y) > 1.2 || j.m.piso_de(v.x, v.z, v.y) == 6 { continue }
                 let livre = true
                 j.cid.paredes.perto(v.x, v.z, r, mut j.perto)
                 for id in j.perto {

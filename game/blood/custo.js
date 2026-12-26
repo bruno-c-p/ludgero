@@ -1,0 +1,74 @@
+// Quanto a placa gasta com cada parte do quadro, em ms: ?custo. Ao contrário de ?partes, não conta quadros por segundo: pinta, espera a placa terminar
+// e marca o tempo, então serve também onde o jogo já bate no limite da tela. Cada linha é comparada com o quadro inteiro medido logo antes e logo depois,
+// porque o aparelho quente vai ficando mais lento. A imagem sai errada de propósito enquanto mede. Só é baixado quando pedido.
+const espera = s => new Promise(r => setTimeout(r, s * 1000)), v1 = x => x.toFixed(1).replace('.', ',');
+const LUGARES = [['avenida à noite', 60, -85, 2, 22], ['praça de dia', 41, 48, -.84, 15]];
+const QUADROS = 14, FORA = 4;
+// `uTeste` liga cada desvio dentro dos programas da cena; com 0 a conta é a de sempre
+const LISA = 1, SOMBRA = 2, NEVOA = 4, REFLEXO = 8, POSTES = 16, FOTOS = 32;
+const sem = (...l) => ({ some: d => d.c && l.includes(d.q) });
+const PARTES = [
+  ['pontos de uma cor só', { teste: LISA }],
+  ['sem ler a sombra', { teste: SOMBRA }],
+  ['sem névoa', { teste: NEVOA }],
+  ['sem reflexo e luz do céu', { teste: REFLEXO }],
+  ['sem postes e faróis', { teste: POSTES }],
+  ['sem fotos dos materiais', { teste: FOTOS }],
+  ['sem suavizar as bordas', { amostras: 0 }],
+  ['sem pintar os pontos', { tesoura: true }],
+  ['1 triângulo por desenho', { um: true }],
+  ['sombra vazia', { some: d => d.s }],
+  ['sem o brilho na tela', { some: d => d.t }],
+  ['sem prédios', sem('prédio')], ['sem ruas e calçadas', sem('rua')], ['sem terreno', sem('terreno')], ['sem árvores de perto', sem('árvore')], ['sem plantas', sem('planta')],
+  ['sem árvores de longe', sem('retrato')], ['sem objetos da rua', sem('objeto')], ['sem gente', sem('gente')], ['sem carros', sem('carro')], ['sem céu', sem('céu')],
+  ['com metade dos pontos', { escala: Math.SQRT1_2 }],
+  ['com o dobro dos pontos', { escala: Math.SQRT2 }],
+];
+// quem é o programa, pelos nomes que ele recebe por vértice, como em partes.js; a cidade e o que fica na frente dela têm nomes iguais nas duas formas de lugar
+const quem = (l, v, f) => { const a = l.replace(/^aL,/, 'aP,'); return a === 'aP,aN,aC,aU,aW' || a === 'aP,aN,aT,aC,aU,aW' ? 'prédio' : a === 'aP,aI' ? 'terreno' : a === 'aP,aN,aT,aC,aW' ? 'carro' : a === 'aP,aI,aG' && /uJ\.x-12/.test(v) ? 'retrato' : a === 'aP,aN,aC,aU,aI,aG' ? 'árvore' : /aX/.test(a) ? 'gente' : a === 'aP,aN,aT,aC,aU,aW,aI,aG' ? /float s8\(/.test(v) ? 'planta' : 'objeto' : /aI|aG/.test(a) ? 'planta' : /^aP,aN(,aC|,aA|$)/.test(a) ? 'rua' : !a && /ceu|nuvem/i.test(f) ? 'céu' : ''; };
+const nomes = new WeakMap(), lugares = new WeakMap();
+/// Põe os desvios no texto de um programa da cena.
+export function marca(f) {
+  const s = f.match(/out vec4 (\w+)/); if (!s) return f;
+  const poe = (de, por) => { f = f.replace(de, m => m + por); };
+  poe(/float sombra\(vec3 P,vec3 N\)\{/, 'if((uTeste&2)!=0)return 1.;'); poe(/vec3 nevoa\(vec3 c,vec3 P\)\{/, 'if((uTeste&4)!=0)return c;');
+  poe(/vec3 env\(vec3 d,float R\)\{/, 'if((uTeste&8)!=0)return vec3(.2);'); poe(/vec3 irr\(vec3 d\)\{/, 'if((uTeste&8)!=0)return vec3(.2);');
+  poe(/void acesas\([^)]*\)\{E=Ef=B0=B1=vec3\(0\.\);/, 'if((uTeste&16)!=0)return;');
+  poe(/void le\(int k,vec2 u\)\{/, 'if((uTeste&32)!=0){mA=mB=vec4(.5);return;}'); poe(/void esc_\(int l,vec2 p\)\{/, 'if((uTeste&32)!=0){mA=mB=vec4(.5);return;}');
+  return f.replace(/precision highp float;/, m => m + 'uniform highp int uTeste;').replace(/void main\(\)/, 'void inteiro_()') + `\nvoid main(){if((uTeste&1)!=0){${s[1]}=vec4(.2,.25,.3,1.);return;}inteiro_();}\n`;
+}
+export function anota(p, v, f) { nomes.set(p, quem([...v.matchAll(/layout\(location=\d+\) in \w+ (\w+)/g)].map(m => m[1]).join(','), v, f)); }
+
+export async function mede({ tela, gl, versao, quadro, vai, escala, base, livre }) {
+  while (!window.READY) await espera(.1);
+  livre(); // o diário da memória devolve as funções da placa ao parar, e levaria junto as trocas daqui
+  const d = { s: false, t: false, c: false, q: '' }, ligados = new Set(); let regra = null, alvo = null, lado = [0, 0], mapa = 0, contados = 0;
+  const olha = () => { d.s = !!alvo && lado[0] === lado[1] && lado[0] >= 512; if (d.s) mapa = lado[0]; d.t = !!alvo && !d.s && lado[0] < tela.width; d.c = !!alvo && !d.s && !d.t; };
+  const antes = (k, f) => { const v = gl[k].bind(gl); gl[k] = (...a) => { f(...a); return v(...a); }; };
+  const usa = gl.useProgram.bind(gl); gl.useProgram = p => { usa(p); if (!p) return; d.q = nomes.get(p) || ''; if (!lugares.has(p)) lugares.set(p, gl.getUniformLocation(p, 'uTeste')); const l = lugares.get(p); if (l) gl.uniform1i(l, d.s ? 0 : regra?.teste || 0); };
+  antes('bindFramebuffer', (t, f) => { if (t !== gl.READ_FRAMEBUFFER) { alvo = f; olha(); } }); antes('viewport', (x, y, w, h) => { lado = [w, h]; olha(); });
+  // os alvos com amostras: guarda como foram feitos, para refazer sem amostras e de volta
+  const am = gl.renderbufferStorageMultisample.bind(gl); let feitos = []; gl.renderbufferStorageMultisample = (a, n, ...r) => { const b = gl.getParameter(gl.RENDERBUFFER_BINDING); feitos = feitos.filter(x => x[0] !== b); feitos.push([b, n, r]); am(a, n, ...r); };
+  antes('deleteRenderbuffer', b => { feitos = feitos.filter(x => x[0] !== b); });
+  const amostras = n => { for (const [b, m, r] of feitos) { gl.bindRenderbuffer(gl.RENDERBUFFER, b); am(gl.RENDERBUFFER, n ?? m, ...r); } };
+  const passa = () => { if (regra?.some?.(d)) return false; if (d.c) ligados.add(d.q); contados++; return true; };
+  const desenho = (k, um) => { const v = gl[k].bind(gl); gl[k] = (...a) => { if (passa()) v(...(regra?.um && !(k === 'drawArrays') ? um(a) : a)); }; };
+  desenho('drawElements', a => [a[0], 3, a[2], a[3]]); desenho('drawArrays'); desenho('drawElementsInstanced', a => [a[0], 3, a[2], a[3], 1]); desenho('drawArraysInstanced', a => [a[0], a[1], 3, 1]);
+  const md = gl.getExtension('WEBGL_multi_draw'); if (md) { const v = md.multiDrawElementsWEBGL.bind(md); md.multiDrawElementsWEBGL = (m, c, ...r) => { if (passa()) v(m, regra?.um ? new Int32Array(c.length).fill(3) : c, ...r); }; }
+  window.PARADO = 1; const px = new Uint8Array(4), pinta = () => { const t = performance.now(); quadro(1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; };
+  escala(base * .9); pinta(); escala(base); pinta(); // refaz os alvos, agora anotados
+  // o meio dos tempos, para um tropeço do aparelho não contar
+  const vez = async r => { regra = r; if (r?.tesoura) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); } if (r && 'amostras' in r) amostras(r.amostras); if (r?.escala) escala(base * r.escala); const l = []; for (let i = 0; i < QUADROS; i++) { const t = pinta(); if (i >= FORA) l.push(t); if (i % 5 === 4) await espera(0); } gl.disable(gl.SCISSOR_TEST); if (r && 'amostras' in r) amostras(); if (r?.escala) { escala(base); } regra = null; if (r) pinta(); await espera(.15); return l.sort((a, b) => a - b)[l.length >> 1]; };
+  const caixa = document.createElement('div'); caixa.style.cssText = 'position:fixed;inset:auto 0 0 0;z-index:99;background:#0b0f14;color:#fff;font:11px/1.35 system-ui,sans-serif;padding:8px 16px;max-height:100%;overflow:auto'; document.body.append(caixa);
+  const T = [['tudo ligado, no começo'], ...PARTES.map(p => [p[0]]), ['tudo ligado, no fim']];
+  for (const [nome, x, z, yaw, hora] of LUGARES) {
+    caixa.textContent = `Medindo ${nome}`; vai(x, z, yaw, hora); for (let i = 0; i < 400; i++) { pinta(); if (i % 5 === 0) await espera(0); }
+    let a = await vez(null); T[0].push(v1(a), '');
+    for (const [i, [parte, r]] of PARTES.entries()) { caixa.textContent = `Medindo ${nome}: ${parte} (${i + 1} de ${PARTES.length})`; const m = await vez(r), b = await vez(null), todo = (a + b) / 2; T[i + 1].push(v1(m), `${Math.round((m / todo - 1) * 100)}%`); a = b; }
+    T[T.length - 1].push(v1(a), '');
+  }
+  window.PARADO = 0; window.CUSTO_ = { T, nomes: [...ligados], pontos: `${tela.width}×${tela.height}` };
+  caixa.textContent = ''; caixa.style.inset = '0'; const q = document.createElement('table'); q.style.cssText = 'border-spacing:0;font-variant-numeric:tabular-nums';
+  for (const [i, l] of [['ms por quadro', ...LUGARES.flatMap(l => [l[0], 'diferença'])], ...T].entries()) { const r = q.insertRow(); l.forEach((s, k) => { const c = r.insertCell(); c.textContent = s; c.style.cssText = `padding:0 10px 0 0;${k ? 'text-align:right;' : ''}${i ? '' : 'font-weight:700'}`; }); }
+  const p = document.createElement('div'); p.textContent = `Tempo até a placa terminar o quadro. Diferença: contra o quadro inteiro medido logo antes e logo depois. ${tela.width}×${tela.height} · sombra ${mapa} · Blood ${versao}`; caixa.append(q, p);
+}

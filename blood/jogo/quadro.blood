@@ -935,7 +935,7 @@ priv fn mato(mut j: Jogo, sombra: bool, faixa: u64, parada: bool) needs { placa.
         placa.Gl.liga(placa.COBERTURA)
         placa.Gl.liga_tex(1, placa.T2, j.p.t_mato[1])
     }
-    placa.Gl.liga_tex(0, placa.T2, j.p.t_mato[0])
+    placa.Gl.liga_tex(FOTO_FOLHA, placa.T2A, j.p.t_mato[0])
     for k in 0..j.bosque.lotes.len() {
         let l = j.bosque.lotes[k]
         if sombra && faixa == 0 && j.bosque.especies[l.tipo].arvore == parada { continue }
@@ -966,7 +966,8 @@ priv fn arvores(mut j: Jogo, pl: [f32; 24], sombra: bool, faixa: u64, parada: bo
             let parte = if q == 0 { mu.casca } else { mu.folha }
             if parte == NAO { continue }
             let t = if mu.modelo == 4 { 0 } else { q }
-            placa.Gl.liga_tex(0, placa.T2, j.modelos[mu.modelo].cor[t])
+            let foto = j.modelos[mu.modelo].cor[t]
+            if q == 1 { placa.Gl.liga_tex(FOTO_FOLHA, placa.T2A, foto) } else { placa.Gl.liga_tex(0, placa.T2, foto) }
             if !sombra {
                 placa.Gl.liga_tex(1, placa.T2, j.modelos[mu.modelo].nor[t])
                 placa.Gl.liga_tex(2, placa.T2, j.modelos[mu.modelo].orm[t])

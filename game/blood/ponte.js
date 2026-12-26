@@ -1,14 +1,14 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
 import { liga as ligaSom } from './som.js?v=0cc97ec77dd6';
-import { ligaMapa } from './mapa.js?v=dcf785816dc8';
-import { ligaPainel } from './painel.js?v=f47f106709d6';
+import { ligaMapa } from './mapa.js?v=e31fc1580e11';
+import { ligaPainel } from './painel.js?v=6ce168e9bc31';
 import { ligaComando, guarda } from './comando.js?v=0759391cfaad';
-import { ligaSala } from './sala.js?v=ea881c57c8b1';
+import { ligaSala } from './sala.js?v=c3bdfa41d2f8';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, confere as confereDiario, conta as contaPlaca } from './diario.js?v=37c6fa3d3391';
 import { poupa } from './poupa.js?v=69313c70fa8f';
-import { abriu, busca, existe, programa, VERSAO } from './rede.js?v=38d293dcaba9';
+import { abriu, busca, existe, programa, VERSAO } from './rede.js?v=c2143167ab94';
 import { compressorDe } from './aperta.js?v=9e312b5664f7';
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
 // 0 é o andamento da abertura e 9 o recado de quem mede; os outros são frases do painel (painel.js)
@@ -50,9 +50,9 @@ const recorte = u => existe(u) ? busca(u).then(desaperta).catch(() => null) : nu
 const comRecorte = async (b, r) => { const c = await r; return c ? new Blob([Uint32Array.of(0x53415544, b.size ?? b.byteLength), b, c]) : b; };
 const abre = b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 // foto aberta ocupa 4 bytes por ponto. Abrem várias por vez enquanto a soma delas couber em CABEM pontos, e as próximas só depois que uma destas subiu para a placa.
-// No celular cabe o mesmo que uma folha das árvores aberta sozinha
-const CABEM = () => celular ? 2048 * 4096 : 3 * 2048 * 4096, espera = []; let abertos_ = 0, abertas = 0;
-const vez = () => { while (espera.length && abertas < 8 && (!abertas || abertos_ + espera[0].n <= CABEM())) { const c = espera.shift(); abertas++; abertos_ += c.n; c.f(); } };
+// Cabe o mesmo que uma folha das árvores aberta sozinha, 32 MB: é aqui que o navegador chegava ao pico de memória
+const CABEM = 2048 * 4096, espera = []; let abertos_ = 0, abertas = 0;
+const vez = () => { while (espera.length && abertas < 8 && (!abertas || abertos_ + espera[0].n <= CABEM)) { const c = espera.shift(); abertas++; abertos_ += c.n; c.f(); } };
 // quantos pontos tem a foto, pelo começo do arquivo; o que não for WebP conta como 2048 x 2048
 const pontos = async b => { const d = new DataView(await b.slice(0, 32).arrayBuffer()), q = d.byteLength < 30 || d.getUint32(8) !== 0x57454250 ? 0 : d.getUint32(12), u = k => d.getUint16(k, true); if (q === 0x56503820) return (u(26) & 16383) * (u(28) & 16383); if (q === 0x5650384C) { const v = d.getUint32(21, true); return ((v & 16383) + 1) * ((v >> 14 & 16383) + 1); } if (q === 0x56503858) return (u(24) + d.getUint8(26) * 65536 + 1) * (u(27) + d.getUint8(29) * 65536 + 1); return 2048 * 2048; };
 /** Abre a foto b na vez dela. Devolve [imagem, solta]; solta é chamada quando a imagem já não está na memória. */
@@ -61,22 +61,23 @@ const naVez = async (b, f) => { const n = await pontos(b); await new Promise(ok 
 async function foto(u) { for (let k = 0; ; k++) { const b = await busca(u, k); try { return await naVez(b, abre); } catch (x) { if (k > 3) throw x; console.warn('de novo', u, String(x)); await new Promise(ok => setTimeout(ok, 700 * 1.6 ** k)); } } }
 let faltam = 0; const subiu = id => { faltam--; e.jogo_foto(jogo, id, 1); }; // fotos pedidas que ainda não subiram
 // ?sem=pilha deixa sem compressão os materiais, as roupas, a pele, as placas e o pendor do terreno, para medir
-// Troca o céu recém-pintado, que está no alvo aberto, por um com metade do tamanho: três cores de 9 bits e um expoente. A placa não sabe
-// pintar nesse formato, então ele passa por aqui, uma faixa de cada vez
+// Troca o céu recém-pintado, que está no alvo aberto, por um com metade do tamanho: três cores de 9 bits e um expoente. A placa não sabe pintar nesse formato:
+// um programa monta os números, quatro pontos em cada, e eles vão de textura a textura por um buffer, sem passar pelo processador
+const CEU = `#version 300 es
+precision highp float;precision highp int;uniform highp sampler2D uF;out uvec4 o;
+uint um(ivec2 q){vec3 c=texelFetch(uF,q,0).rgb;float m=max(max(c.r,c.g),max(c.b,1e-5));int x=int(floatBitsToUint(m)>>23)-111;float e=exp2(float(24-x));if(floor(m*e+.5)>511.){x++;e*=.5;}uvec3 v=uvec3(floor(c*e+.5));return uint(x)<<27|v.b<<18|v.g<<9|v.r;}
+void main(){ivec2 q=ivec2(gl_FragCoord.xy)*ivec2(4,1);o=uvec4(um(q),um(q+ivec2(1,0)),um(q+ivec2(2,0)),um(q+ivec2(3,0)));}`;
+let ceu = null;
 function apertaCeu(t, w, h) {
-  if (semPilha) return; const n = gl.createTexture(), F = 64, d = new Float32Array(w * F * 4), s = new Uint32Array(w * F), v = new Float32Array(1), b = new Uint32Array(v.buffer);
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, n); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGB9_E5, w, h);
+  if (semPilha) return; const era = { p: gl.getParameter(gl.CURRENT_PROGRAM), j: gl.getParameter(gl.VIEWPORT), a: gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING) }, n = gl.createTexture(), m = gl.createTexture(), a = gl.createFramebuffer(), b = gl.createBuffer();
+  if (!ceu) { ceu = gl.createProgram(); for (const [k, s] of [[gl.VERTEX_SHADER, '#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID<<1&2,gl_VertexID&2)*2.-1.,0.,1.);}'], [gl.FRAGMENT_SHADER, CEU]]) { const x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(ceu, x); } gl.linkProgram(ceu); }
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, w / 4, h); gl.bindFramebuffer(gl.FRAMEBUFFER, a); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, m, 0);
+  gl.bindTexture(gl.TEXTURE_2D, O[t]); gl.useProgram(ceu); gl.viewport(0, 0, w / 4, h); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b); gl.bufferData(gl.PIXEL_PACK_BUFFER, w * h * 4, gl.STREAM_COPY); gl.readPixels(0, 0, w / 4, h, gl.RGBA_INTEGER, gl.UNSIGNED_INT, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  gl.bindTexture(gl.TEXTURE_2D, n); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGB9_E5, w, h);
   for (const [k, q] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, q);
-  for (let y = 0; y < h; y += F) {
-    gl.readPixels(0, y, w, F, gl.RGBA, gl.FLOAT, d);
-    for (let i = 0; i < s.length; i++) {
-      const R = d[i * 4], G = d[i * 4 + 1], B = d[i * 4 + 2]; v[0] = Math.max(R, G, B, 1e-5); let x = (b[0] >>> 23) - 127 + 16, e_ = 2 ** (24 - x);
-      if (Math.round(v[0] * e_) > 511) { x++; e_ /= 2; }
-      s[i] = (x << 27 | Math.round(B * e_) << 18 | Math.round(G * e_) << 9 | Math.round(R * e_)) >>> 0;
-    }
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, F, gl.RGB, gl.UNSIGNED_INT_5_9_9_9_REV, s);
-  }
-  gl.deleteTexture(O[t]); O[t] = n;
+  gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, b); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGB, gl.UNSIGNED_INT_5_9_9_9_REV, 0); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, era.a); gl.deleteFramebuffer(a); gl.deleteBuffer(b); gl.deleteTexture(m); gl.useProgram(era.p); gl.viewport(...era.j); gl.deleteTexture(O[t]); O[t] = n;
 }
 let Q = Math.min(2, Math.max(0, +((queda ? 0 : qs.get('q')) ?? guarda.get('opt', {}).q ?? 1) | 0));
 // fora do Bonito a roupa é usada com metade do lado, e já vem assim (pipeline/blood/reduzidas.py); a de quem joga vem inteira
@@ -91,6 +92,13 @@ const sobe = (id, t, fmt, dona = O[t]) => b => poeNaFila(() => {
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, O[t]); const n = Math.floor(Math.log2(Math.max(b.width, b.height))) + 1; gl.texStorage2D(gl.TEXTURE_2D, n, fmt, b.width, b.height); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, fmt === gl.RG8 ? gl.RG : gl.RGBA, gl.UNSIGNED_BYTE, b); { const { solta } = b; b.close(); solta(); } gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (aniso) gl.texParameteri(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4); subiu(id);
 });
+// Mapa grande que vem em quatro quadrados (pipeline/blood/reduzidas.py): inteiro, ocuparia 64 MB enquanto abre
+const quartos = (us, id, t, fmt, dona = O[t]) => { let n = 0; return Promise.all(us.map((u, k) => foto(u).then(b => poeNaFila(() => {
+  const { solta, width: L } = b, foi = O[t] !== dona;
+  if (!foi) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, O[t]); if (!n) gl.texStorage2D(gl.TEXTURE_2D, Math.log2(L) + 2, fmt, L * 2, L * 2); gl.texSubImage2D(gl.TEXTURE_2D, 0, (k & 1) * L, (k >> 1) * L, fmt === gl.RG8 ? gl.RG : gl.RGBA, gl.UNSIGNED_BYTE, b); }
+  b.close(); solta(); if (++n < 4) return;
+  if (!foi) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (aniso) gl.texParameteri(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4); } subiu(id);
+})))); };
 const celular = DEDO || qs.has('leve'), encolhe = k => async b => { if (k < 2) return b; const c = await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', resizeWidth: b.width / k, resizeHeight: b.height / k, resizeQuality: 'medium' }); b.close(); return c; };
 const falha = id => x => { console.error(x); if (!window.READY) { diga(0, 'Não consegui baixar uma parte da cidade. Recarrega a página.'); parou = true; } else painel?.toast('Uma imagem não chegou. Recarrega a página.', 8); };
 // ?pula=12,13 deixa de desenhar esses programas, para medir quanto cada um custa; com ?fps o console mostra o número de cada
@@ -148,7 +156,7 @@ const lugares = new WeakMap(), env = {
   // o detalhe dos veículos chega com o jogo andando: abre aqui, fora do quadro e aos poucos, porque dentro do WebAssembly seria um tranco
   pagina_pede: (id, p, n) => { const [u, porta] = str(p, n).split('+'), r = porta && recorte(porta); busca(u).then(b => u.endsWith('.perto.bin') ? desaperta(b) : b).then(b => r ? comRecorte(b, r) : b).then(b => id >= 1000 && id < 100000 ? infla(b) : b).then(b => entrega(id, b)).catch(falha(id)); },
   pagina_fotos: () => faltam,
-  pagina_pede_foto: (id, p, n, t, f) => { faltam++; foto(qualFoto(str(p, n))).then(sobe(id, t, f)).catch(falha(id)); },
+  pagina_pede_foto: (id, p, n, t, f) => { faltam++; const u = str(p, n), q = [0, 1, 2, 3].map(k => u.replace('.webp', `.${k}.webp`)); if (q.every(existe)) return void quartos(q, id, t, f).catch(falha(id)); foto(qualFoto(u)).then(sobe(id, t, f)).catch(falha(id)); },
   pagina_abre_foto: (id, p, n, t, f, k, r) => { faltam++; if (r) relevo.add(id); const b = new Blob([u8(p, n).slice()]); naVez(b, b => abre(b).then(encolhe(k))).then(sobe(id, t, f)).catch(falha(id)); },
   pagina_abre: (id, p, n) => { const b = new Blob([u8(p, n)]); infla(b).then(b => entrega(id, b)).catch(falha(id)); },
   pagina_pede_pontos: (id, p, n) => { busca(str(p, n)).then(abre).then(b => { const c = new OffscreenCanvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); entrega(id, new Uint8Array(g.getImageData(0, 0, b.width, b.height).data.buffer)); }).catch(falha(id)); },

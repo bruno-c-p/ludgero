@@ -25,6 +25,11 @@
 - O jogo não para mais na ponte do interior. Um pedaço pequeno de chão era lido errado e derrubava tudo, quase sempre ao descer de um carro e pegar outro; mais 53 pedaços espalhados pelo mapa eram lidos do mesmo jeito e não apareciam.
 - O drone fica apoiado na mão com qualquer personagem. "Ir direto" pelo mapa logo depois de um tombo leva mesmo ao lugar, e a moto da praça não aparece em dobro depois de uma queda.
 
+**Android**
+- Celular com placa de vídeo Mali, comum em Xiaomi e Samsung: os programas de desenho não levam mais tabelas de números no texto, que essas placas recusam. Aparelho que não pinta no formato de cor de sempre usa outro, em vez de ficar com a tela preta.
+- Quando o Android desliga a placa de vídeo, o jogo avisa e abre de novo sozinho, no gráfico leve.
+- Em Android lento, os gráficos baixam sozinhos. Tocando na versão, no canto da capa, aparecem o modelo da placa e o que ela recusou.
+
 **Nome e cara nova**
 - O jogo agora se chama só **Ludgero**. O letreiro é a palavra em letra larga com as três luzes do único semáforo da cidade de pé no fim, e ele funciona: fica vermelho enquanto a cidade baixa, amarelo na pausa e verde quando dá para jogar.
 - Menu inicial com a cidade ao vivo atrás: a câmera passeia por cima da praça da Matriz no fim da tarde, com gente, trânsito e pombos. Enquanto a cidade baixa, aparece uma foto do mesmo lugar.

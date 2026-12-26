@@ -27,6 +27,7 @@ const PARTES = [
   ['sem os efeitos depois da cena', { some: d => d.t }],
   ['sem prédios', sem('prédio')], ['sem ruas e calçadas', sem('rua')], ['sem terreno', sem('terreno')], ['sem árvores de perto', sem('árvore')], ['sem plantas', sem('planta')],
   ['sem árvores de longe', sem('retrato')], ['sem objetos da rua', sem('objeto')], ['sem gente', sem('gente')], ['sem carros', sem('carro')], ['sem céu', sem('céu')],
+  ['metade dos triângulos', { parte: .5 }], ['um quarto dos triângulos', { parte: .25 }], ['sem pintar, metade dos triângulos', { parte: .5, tesoura: true }], ['sombra com metade dos triângulos', { parte: .5, de: 'sombra' }],
   ['com metade dos pontos', { escala: Math.SQRT1_2 }],
   ['com o dobro dos pontos', { escala: Math.SQRT2 }],
 ];
@@ -49,6 +50,9 @@ const PROVAS = [
   ...['prédio', 'terreno', 'rua', 'árvore', 'planta', 'objeto', 'carro', 'gente'].map(q => [`${q}: 1 triângulo por desenho`, { um: true, de: q }]), ['sombra: 1 triângulo por desenho', { um: true, de: 'sombra' }], ['sombra vazia', { some: d => d.s }],
   ['sem borda macia nas folhas', { firme: true }], ['1 triângulo por desenho', { um: true }], ['nada mudado, de novo', {}],
 ];
+// `?custo=triangulos`: o tempo cresce com os triângulos, com os desenhos ou com os pontos da tela? Cada desenho sai com uma parte dos triângulos dele, na mesma quantidade de desenhos.
+// É a conta que diz, no celular, quanto renderia uma malha mais simples, e ela não se tira das medidas do computador
+const TRIANGULOS = ['nada mudado', 'metade dos triângulos', 'um quarto dos triângulos', '1 triângulo por desenho', 'sem desenhar nada', 'sem pintar os pontos', 'sem pintar, metade dos triângulos', 'pontos de uma cor só', 'sombra vazia', 'sombra com metade dos triângulos', 'sem suavizar as bordas', 'com metade dos pontos', 'com o dobro dos pontos', 'nada mudado, de novo'];
 // as linhas do Benchmark de Opções, que tem de caber num print do celular
 const CURTAS = ['nada mudado', 'pontos de uma cor só', 'prédios de uma cor só', 'terreno de uma cor só', 'sem ler a sombra', 'sem postes e faróis', 'bordas com 4 amostras', 'sem pintar os pontos', 'sem desenhar nada', 'sombra vazia', 'sem os efeitos depois da cena', 'sem árvores de perto', 'sem plantas'];
 // quem é o programa, pelos nomes que ele recebe por vértice, como em partes.js; a cidade e o que fica na frente dela têm nomes iguais nas duas formas de lugar
@@ -84,10 +88,12 @@ export async function mede({ tela, gl, versao, quadro, vai, entra, escala, base,
   antes('deleteRenderbuffer', b => { feitos = feitos.filter(x => x[0] !== b); });
   const amostras = n => { for (const [b, m, r] of feitos) { gl.bindRenderbuffer(gl.RENDERBUFFER, b); am(gl.RENDERBUFFER, n ?? m, ...r); } };
   const passa = () => { if (regra?.some?.(d)) return false; if (d.c) ligados.add(d.q); contados++; return true; };
-  const corta = () => regra?.um && (!regra.de || regra.de === (d.s ? 'sombra' : d.c ? d.q : ''));
-  const desenho = (k, um) => { const v = gl[k].bind(gl); gl[k] = (...a) => { if (passa()) v(...(corta() && !(k === 'drawArrays') ? um(a) : a)); }; };
-  desenho('drawElements', a => [a[0], 3, a[2], a[3]]); desenho('drawArrays'); desenho('drawElementsInstanced', a => [a[0], 3, a[2], a[3], 1]); desenho('drawArraysInstanced', a => [a[0], a[1], 3, 1]);
-  const md = gl.getExtension('WEBGL_multi_draw'); if (md) { const v = md.multiDrawElementsWEBGL.bind(md); md.multiDrawElementsWEBGL = (m, c, ...r) => { if (passa()) v(m, corta() ? new Int32Array(c.length).fill(3) : c, ...r); }; }
+  const vale = () => !regra.de || regra.de === (d.s ? 'sombra' : d.c ? d.q : ''), corta = () => regra?.um && vale();
+  // `parte`: só o começo de cada malha, em triângulos inteiros e nunca menos de um; as cópias ficam todas. Vale na sombra e na cena, e não no que é tela inteira ou efeito
+  const menos = n => Math.max(3, Math.floor(n * regra.parte / 3) * 3), parte = () => regra?.parte && (d.s || d.c) && vale();
+  const desenho = (k, um, pouco) => { const v = gl[k].bind(gl); gl[k] = (...a) => { if (passa()) v(...(k === 'drawArrays' ? a : corta() ? um(a) : parte() ? pouco(a) : a)); }; };
+  desenho('drawElements', a => [a[0], 3, a[2], a[3]], a => [a[0], menos(a[1]), a[2], a[3]]); desenho('drawArrays'); desenho('drawElementsInstanced', a => [a[0], 3, a[2], a[3], 1], a => [a[0], menos(a[1]), a[2], a[3], a[4]]); desenho('drawArraysInstanced', a => [a[0], a[1], 3, 1], a => [a[0], a[1], menos(a[2]), a[3]]);
+  const md = gl.getExtension('WEBGL_multi_draw'); if (md) { const v = md.multiDrawElementsWEBGL.bind(md); md.multiDrawElementsWEBGL = (m, c, ...r) => { if (passa()) v(m, corta() ? new Int32Array(c.length).fill(3) : parte() ? Int32Array.from(c, menos) : c, ...r); }; }
   const liga = gl.enable.bind(gl); gl.enable = x => { if (!regra?.firme || x !== gl.SAMPLE_ALPHA_TO_COVERAGE) liga(x); };
   window.PARADO = 1; let passo = 1 / 60, proc = 0; const px = new Uint8Array(4), pinta = (n = 1) => { const t = performance.now(); for (let i = 0; i < n; i++) quadro(passo); proc = (performance.now() - t) / n; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return (performance.now() - t) / n; };
   // botões e placar ficam fora da tela enquanto mede: juntar a página também gasta placa
@@ -105,7 +111,7 @@ export async function mede({ tela, gl, versao, quadro, vai, entra, escala, base,
     for (let i = 0; i < pares && (refaz || i < POUCOS || t < BASTA); i++) { const s0 = i % 2 ? sem() : 0, c = com(), s = i % 2 ? s0 : sem(); ms.push(s); razao.push(s / c); t += (s + c) * lote; await espera(0); }
     await espera(.1); return [meio(ms), meio(razao)];
   };
-  const partes = fora ? PARTES.filter(p => CURTAS.includes(p[0])) : new URLSearchParams(location.search).get('custo') === 'provas' ? PROVAS : PARTES, caixa = document.createElement('div'); caixa.style.cssText = 'position:fixed;inset:auto 0 0 0;z-index:99;background:#0b0f14;color:#fff;font:11px/1.35 system-ui,sans-serif;padding:8px 16px;max-height:100%;overflow:auto'; caixa.dataset.medida = ''; if (!fora) document.body.append(caixa);
+  const modo = new URLSearchParams(location.search).get('custo'), partes = fora ? PARTES.filter(p => CURTAS.includes(p[0])) : modo === 'provas' ? PROVAS : modo === 'triangulos' ? PARTES.filter(p => TRIANGULOS.includes(p[0])).sort((a, b) => TRIANGULOS.indexOf(a[0]) - TRIANGULOS.indexOf(b[0])).concat([['nada mudado, de novo', {}]]) : PARTES, caixa = document.createElement('div'); caixa.style.cssText = 'position:fixed;inset:auto 0 0 0;z-index:99;background:#0b0f14;color:#fff;font:11px/1.35 system-ui,sans-serif;padding:8px 16px;max-height:100%;overflow:auto'; caixa.dataset.medida = ''; if (!fora) document.body.append(caixa);
   const T = [['tudo ligado, no começo'], ...partes.map(p => [p[0]]), ['tudo ligado, no fim'], ['só o processador']], diz = t => fora ? fora.passo(t) : caixa.textContent = t, poe = (i, m, dif) => T[i].push(v1(1000 / m), v1(m), dif);
   for (const [nome, x, z, yaw, hora] of LUGARES) {
     diz(`Medindo ${nome}`); passo = 1 / 60; vai(x, z, yaw, hora); for (let i = 0; i < 400; i++) { pinta(); if (i % 5 === 0) await espera(0); }

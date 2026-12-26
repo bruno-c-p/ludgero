@@ -173,7 +173,7 @@ priv fn Jogo.no_vao(j: Jogo, v: Carrinho, s: f32, lado: f32, b: [f32; 9], volant
 // ---------- embarque ----------
 
 @derive(Copy, Eq)
-pub enum Passo_ { Anda, Maca, Abre, Puxa, Chega, Senta, Empurra, Desce, Larga }
+pub enum Passo_ { Anda, Maca, Abre, Puxa, Chega, Senta, Empurra, Desce, Larga, Fecha }
 
 /// Quem está indo para dentro ou para fora de um veículo. O caminho é em metros do veículo: se ele ainda rola um pouco, o caminho vai junto.
 @derive(Copy)
@@ -191,6 +191,7 @@ const T_AGARRA: f32 = 0.24
 const T_PUXA: f32 = 0.62
 const T_SENTA: f32 = 0.74
 const T_DESCE: f32 = 0.72
+const T_FECHA: f32 = 0.52
 
 /// Ponto do chão a `l` metros para a esquerda e `f` para a frente do veículo.
 pub fn ao_lado(v: Carrinho, l: f32, f: f32) -> [f32; 2] {
@@ -388,6 +389,7 @@ priv fn Jogo.maos_no_embarque(j: Jogo) -> (f32, f32) {
         }
         .Maca => (mistura(0.75, 1.0, limita(e.t / T_MACA, 0.0, 1.0)), 0.0)
         .Abre => (1.0f32 - suave(0.6, 1.0, e.t / T_ABRE), 0.0)
+        .Fecha => (suave(0.0, 0.14, e.t) * (1.0f32 - suave(T_FECHA * 0.8, T_FECHA + 0.1, e.t)), 0.0)
         .Puxa | .Empurra => {
             let preso = j.refem(0) != NAO
             (0.0, suave(0.0, T_AGARRA, e.t) * (if preso { 1.0f32 } else { 1.0f32 - suave(0.0, 0.16, e.t - T_AGARRA - (if e.passo == .Puxa { T_PUXA } else { 0.24f32 })) }))
@@ -543,7 +545,7 @@ pub fn Jogo.embarcando(mut j: Jogo, dt: f32) {
     let e = j.embarque
     let v = j.carros[e.i]
     let moto = FROTA[v.tipo].moto
-    let saindo = e.passo == .Desce || e.passo == .Larga
+    let saindo = e.passo == .Desce || e.passo == .Larga || e.passo == .Fecha
     if e.tomei && v.longe > 0 {
         // outro jogador sentou antes
         j.embarque.tem = false
@@ -657,9 +659,24 @@ pub fn Jogo.embarcando(mut j: Jogo, dt: f32) {
             }
         }
         .Larga => {
-            // sai do vão, e a porta fecha atrás dele
+            // sai do vão sem dar as costas para o carro
             let q = j.junto_da_porta(v.tipo, e.lado)
-            if j.caminha(ao_lado(v, q[0] + e.lado * 0.12, q[1] - 0.12), 2.4, false, dt) || e.t > 0.8 {
+            let yaw = j.eu.yaw
+            j.carros[e.i].abre_porta(e.lado, 1.0, 0.1)
+            let foi = j.caminha(ao_lado(v, q[0] + e.lado * 0.12, q[1] - 0.12), 2.4, false, dt)
+            j.eu.yaw = volta(yaw + volta(v.yaw - 0.9 * e.lado - yaw) * (1.0f32 - std.f32.exp(-9.0f32 * dt)))
+            if foi || e.t > 0.8 {
+                e.t = 0.0
+                e.passo = .Fecha
+            }
+        }
+        .Fecha => {
+            // empurra a porta com a mão; quem já quer ir embora deixa que ela feche sozinha
+            j.vira_para(v.yaw - 0.9 * e.lado, 9.0, dt)
+            let k: u64 = if e.lado > 0.0 { 0 } else { 1 }
+            j.carros[e.i].porta[k] = std.f32.min(j.carros[e.i].porta[k], 1.0f32 - 0.97 * suave(0.10, T_FECHA, e.t))
+            j.carros[e.i].segura[k] = 0.05
+            if e.t > T_FECHA + 0.08 || j.e.teclas[0] || j.e.teclas[1] || j.e.teclas[2] || j.e.teclas[3] {
                 j.embarque.tem = false
                 return
             }

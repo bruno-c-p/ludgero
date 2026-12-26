@@ -737,6 +737,21 @@ pub fn Jogo.expulsa(mut j: Jogo, c: u64, lado: f32, segura: bool) -> [u32; 2] {
     saiu
 }
 
+/// Quem foge ou persegue não passa por dentro de outra pessoa de pé: os dois se desviam.
+priv fn fora_da_gente(mut p: Alguem, j: Jogo, dt: f32) {
+    if p.dist > 45.0 { return }
+    for o in j.povo.l {
+        if o.id == p.id || o.faz == .Caido || modulo(o.x - p.x) > 0.55 || modulo(o.z - p.z) > 0.55 || modulo(o.y - p.y) > 1.2 { continue }
+        let dx = p.x - o.x
+        let dz = p.z - o.z
+        let d = hip(dx, dz)
+        if d >= 0.55 || d < 0.01 { continue }
+        let e = std.f32.min(0.55f32 - d, 3.5f32 * dt) / d
+        p.x += dx * e
+        p.z += dz * e
+    }
+}
+
 /// Quem corre, cai ou persegue não atravessa carro devagar ou parado. Os rápidos são com `escapa`.
 priv fn fora_dos_carros(mut p: Alguem, j: Jogo) {
     for v in j.carros {
@@ -895,7 +910,10 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         let (ax, az) = (p.x, p.z)
         let chao = p.y
         if p.faz == .Papel && PAPEIS[p.papel].y > 0.0 { chao = PAPEIS[p.papel].y } else if p.dist < 70.0 && (p.sv > 0.05 || p.nova) {
-            if p.faz == .Foge || p.faz == .Policial { fora_dos_carros(mut p, j) }
+            if p.faz == .Foge || p.faz == .Policial {
+                fora_dos_carros(mut p, j)
+                fora_da_gente(mut p, j, dt)
+            }
             chao = pe_no_chao(mut p, mut j)
         } else if p.sv > 0.05 { chao = j.m.pisa(p.x, p.z, p.y + 0.8) }
         if p.nova && p.dist < 70.0 {

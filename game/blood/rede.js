@@ -1,12 +1,20 @@
 // Os arquivos do jogo, da rede até a ponte. Cada um é pedido com a soma dele no endereço (somas.js, gravado por pipeline/blood/versao.mjs): o que não mudou fica
 // guardado no aparelho e nem é perguntado de novo (game/_headers). Os da abertura são pedidos assim que a página nasce, sem esperar o jogo.wasm descobrir quais são.
-import { SOMAS, CEDO, CEDO_CELULAR, CEDO_COMPUTADOR, WASM } from './somas.js?v=dc76f124ece1';
+import { SOMAS, CEDO, CEDO_CELULAR, CEDO_COMPUTADOR, WASM } from './somas.js?v=2ec02c9adb2c';
 const base = new URL('.', import.meta.url), qs = new URLSearchParams(location.search), sem = (qs.get('sem') || '').split(',');
 const somas = new Map(); for (const [pasta, l] of Object.entries(SOMAS)) for (const x of l.split('|')) { const [n, s] = x.split(' '); somas.set(pasta + n, s); }
 export const VERSAO = WASM, existe = u => somas.has(u);
 const endereco = u => { const s = somas.get(u); return new URL(s ? u + '?v=' + s : u, base); };
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const confere = async (b, s) => !s || !crypto.subtle || hex(await crypto.subtle.digest('SHA-256', b)).startsWith(s);
+// a soma de cada arquivo é feita fora da página: aqui dentro ela segurava a montagem da cidade por 1 s
+let ajudante = null; const perguntas = new Map(); let pergunta = 0;
+if (crypto.subtle && window.Worker) try {
+  ajudante = new Worker(URL.createObjectURL(new Blob(["onmessage=async({data:[k,b]})=>{let r='';try{r=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('')}catch{}postMessage([k,r])}"], { type: 'text/javascript' })));
+  ajudante.onmessage = ({ data: [k, r] }) => { perguntas.get(k)?.(r); perguntas.delete(k); }; ajudante.onerror = () => { ajudante = null; for (const f of perguntas.values()) f(''); perguntas.clear(); };
+} catch { }
+/** O Blob é o arquivo que se pediu? */
+const bate = async (b, s) => { const r = ajudante && await new Promise(ok => { perguntas.set(++pergunta, ok); ajudante.postMessage([pergunta, b]); }); return r ? r.startsWith(s) : confere(await b.arrayBuffer(), s); };
 // quatro somas por vez: para conferir, o arquivo passa inteiro pela memória
 const vezes = [0, 1, 2, 3].map(() => Promise.resolve()); let vez = 0; const naFila = f => { const k = vez++ & 3, p = vezes[k].then(f); vezes[k] = p.catch(() => {}); return p; };
 // quem já abriu esta versão até o fim tem os arquivos certos guardados, e não confere tudo outra vez
@@ -35,7 +43,7 @@ async function baixa(u, k = 0) {
     // da quarta vez em diante muda o endereço: a rede no meio do caminho pode ter guardado o errado neste
     const [r, l] = await vigia(s && k > 3 ? endereco(u) + '.' + k : endereco(u), k ? { cache: 'reload' } : {}); if (!r.ok) throw new Error(u + ' ' + r.status); const b = new Blob(l, { type: r.headers.get('content-type') || '' }); if (!b.size) throw new Error(u + ' veio vazio');
     // de outra versão: foto ainda serve, na última tentativa; dado em outro formato travaria o jogo no meio
-    if (s && !(visto && !k && PRIMEIROS.has(u)) && !await naFila(async () => confere(await b.arrayBuffer(), s))) { falhou = true; if (k <= URGE || !/\.(webp|jpg)$/.test(u)) throw new Error(u + ' é de outra versão'); console.warn(u, 'não bate com a soma'); }
+    if (s && !(visto && !k && PRIMEIROS.has(u)) && !await naFila(() => bate(b, s))) { falhou = true; if (k <= URGE || !/\.(webp|jpg)$/.test(u)) throw new Error(u + ' é de outra versão'); console.warn(u, 'não bate com a soma'); }
     else if (s && k > 3) fetch(endereco(u), { cache: 'reload' }).catch(() => { }); // o errado não fica guardado no aparelho com o endereço certo
     return b;
   } catch (x) { if (k > URGE) throw x; console.warn('de novo', u, String(x)); await new Promise(ok => setTimeout(ok, Math.min(5000, 700 * 1.6 ** k))); }

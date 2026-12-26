@@ -1652,8 +1652,8 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         povoa(mut j, false, Ceu.as(j.hora, 0.0).noite)
     }
     j.sala.agora = placa.Pagina.agora()
-    // com o jogo pausado o mundo para, menos numa sala com amigos
-    if j.estado != PARADO_ || j.sala.on { mexe(mut j, dt) }
+    // com o jogo pausado o mundo para, menos numa sala com amigos. Com dt0 negativo ele também para: é o Benchmark, que repinta o mesmo quadro (custo.js)
+    if dt0 >= 0.0 && (j.estado != PARADO_ || j.sala.on) { mexe(mut j, dt) }
     let (x, z) = j.foco()
     j.piso.abrindo = !j.pronto
     traz(mut j)

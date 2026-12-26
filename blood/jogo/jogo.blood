@@ -998,7 +998,7 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
         return
     }
     match id {
-        1 => j.mundo_json = Json.le(d)
+        1 => j.mundo_json = Json.toma(d)
         2 => j.m.relevo(aberto(d))
         3 => j.roads = aberto(d)
         4 => j.surf = d
@@ -1195,6 +1195,8 @@ priv fn assenta_mundo(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     let calcado = std.mem.take(mut j.m.calcado)
     try { abre_aos_pedacos(pisos, 8192 * 16) { _, d => j.m.fita(d) }? } catch { _ => placa.Pagina.texto(9, "mapa de pisos com defeito") }
     j.m.calca(calcado)
+    j.m.mata = Vec.with_capacity(1024 * 1024)
+    j.m.terra = Vec.with_capacity(1024 * 1024)
     for i in 0..1024u64 * 1024 {
         j.m.mata.push(j.mascara[i * 4])
         j.m.terra.push(j.mascara[i * 4 + 1])
@@ -1207,8 +1209,7 @@ priv fn assenta_mundo(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     j.piso.normal = j.p.inclinacoes(j.m)
     j.p.mata(j.m, mut j.mascara)
     j.mascara = []
-    let l = Json.le(j.lista)
-    j.lista = []
+    let l = Json.toma(std.mem.take(mut j.lista))
     j.cid.lista(mut j.tons, j.m, l)
     j.fundo = Peca { vaga: j.folhas.poe(j.cid.fundo.v, j.cid.fundo.i), fase: .Pronta, ..Peca.vazia() }
     j.cid.fundo = Malha.nova()

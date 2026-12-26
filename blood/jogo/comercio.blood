@@ -1,0 +1,225 @@
+/// Comércio: chegar num balcão, ver o que ele oferece e usar, e o dinheiro do jogador. Quem vende ou contrata põe as opções em
+/// opcoes_do_ponto e o que elas fazem em Jogo.escolhe; a lista na tela, as teclas e os botões do celular já servem para todas.
+namespace jogo
+
+pub enum Ramo { Bar, Loja, Restaurante, Academia, Outro }
+
+/// Um lugar que se usa a pé, chegando a menos de `r` metros dele.
+pub struct Ponto { pub id: u32 = 0, pub x: f32, pub z: f32, pub r: f32, pub ramo: Ramo, pub nome: str }
+
+/// Uma linha do balcão. `preco` em reais; sem preço a tela não mostra valor.
+pub struct Opcao { pub codigo: u32, pub nome: str, pub preco: i32 = 0 }
+
+pub struct Balcao {
+    /// ponto ao alcance e se a lista dele está aberta
+    pub perto: u64 = NAO, pub aberto: bool = false
+    /// segundos até procurar de novo quem está perto
+    olha: f32 = 0.0
+    /// a frase ou a lista mudou, e a página ainda não sabe; o mesmo para os lugares do mapa
+    pub muda: bool = true, pub mapa: bool = true
+    vez: u32 = 0
+}
+
+/// Como a página conhece cada ramo.
+priv fn Ramo.numero(r: Ramo) -> u32 {
+    match r {
+        .Bar => 0
+        .Loja => 1
+        .Restaurante => 2
+        .Academia => 3
+        .Outro => 4
+    }
+}
+
+const PASSO_DA_PROCURA: f32 = 0.2
+/// Quem fica sem dinheiro ganha isto a cada hora do jogo, para nunca ficar preso sem poder comprar.
+const PIX: i32 = 20
+const LISO: i32 = 20
+
+/// A porta de cada comércio, medida nas fachadas de pipeline/cidade: ramo, nome, lugar e alcance.
+const PORTAS_ABERTAS: [(Ramo, str, f32, f32, f32); 22] = [
+    (.Bar, "Quiosque da praça", -9.7, -78.6, 4.8),
+    (.Bar, "Bar da esquina", -171.8, -74.9, 3.2),
+    (.Bar, "Bar Menegasso", -519.8, 245.4, 3.6),
+    (.Bar, "MM Bar e Lanches", 1723.4, 235.4, 3.2),
+    (.Loja, "Bodega Vieira", -92.1, -127.7, 3.2),
+    (.Loja, "Supermercado Becker", -322.0, 160.2, 4.0),
+    (.Loja, "Supermercado Becker", 590.9, -352.7, 5.0),
+    (.Loja, "Supermercado Econômico", 545.9, -62.3, 5.0),
+    (.Loja, "Supermercado Medeiros", -532.3, 360.6, 4.0),
+    (.Loja, "Mercearia Sonho Meu", -275.4, 994.0, 4.5),
+    (.Loja, "Loja do posto", 154.5, -235.1, 3.6),
+    (.Restaurante, "Pizzaria Dalu", 41.6, -195.8, 3.6),
+    (.Restaurante, "Pizzaria Vila", -130.2, -79.2, 4.0),
+    (.Restaurante, "Pizzaria Açoriana", 198.5, 55.4, 4.0),
+    (.Restaurante, "Lanchonete", 61.9, -241.4, 4.0),
+    (.Restaurante, "Sabores da Paty", 206.9, -301.7, 4.5),
+    (.Restaurante, "Lanchonete da SC-108", -315.2, 116.2, 3.6),
+    (.Restaurante, "Lanchonete", -628.5, 375.2, 3.6),
+    (.Restaurante, "Grano Bistrô", -387.3, 277.5, 3.6),
+    (.Restaurante, "Restaurante", -461.7, -124.2, 3.6),
+    (.Restaurante, "Vikings Lanches", -29.5, -107.0, 3.2),
+    (.Restaurante, "Oka Sushi", -397.9, 190.9, 3.2),
+]
+
+pub fn pontos_da_cidade() -> Vec<Ponto> {
+    let l: Vec<Ponto> = []
+    for p in PORTAS_ABERTAS { l.push(Ponto { id: l.len().to_u32() + 1, x: p.2, z: p.3, r: p.4, ramo: p.0, nome: p.1.clone() }) }
+    l
+}
+
+/// Abre mais um lugar na cidade e devolve o número dele, para tirar depois.
+pub fn Jogo.poe_ponto(mut j: Jogo, move p: Ponto) -> u32 {
+    j.balcao.vez += 1
+    p.id = 1000 + j.balcao.vez
+    let id = p.id
+    j.pontos.push(move p)
+    j.balcao.mapa = true
+    j.balcao.olha = 0.0
+    id
+}
+
+pub fn Jogo.tira_ponto(mut j: Jogo, id: u32) {
+    for i in 0..j.pontos.len() {
+        if j.pontos[i].id != id { continue }
+        j.fecha_balcao()
+        j.balcao.perto = NAO
+        j.balcao.mapa = true
+        let _ = try { j.pontos.remove(i)? } catch { _ => return }
+        return
+    }
+}
+
+// ---------- dinheiro ----------
+
+pub fn Jogo.ganha(mut j: Jogo, v: i32) { j.grana = std.num.min(j.grana + v, 9999999) }
+
+/// Tira `v` reais do bolso. Sem ter tudo isso, não tira nada, avisa e responde falso.
+pub fn Jogo.paga(mut j: Jogo, v: i32) -> bool {
+    if v > j.grana {
+        j.avisa("Tá liso! Faltam R$ ${v - j.grana}.")
+        return false
+    }
+    j.grana -= v
+    true
+}
+
+/// O que estava guardado no navegador.
+@export("jogo_grana")
+pub fn poe_grana(h: u64, v: i32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.grana = std.num.max(0, std.num.min(v, 9999999)) } }
+
+/// Virou a hora no relógio do jogo.
+pub fn Jogo.socorre(mut j: Jogo) {
+    if j.grana >= LISO || j.estado != 1 { return }
+    j.ganha(PIX)
+    j.avisa("A vó mandou um Pix de R$ $PIX.")
+}
+
+// ---------- balcão ----------
+
+/// O jogador pode usar um balcão agora?
+pub fn Jogo.pode_usar(j: Jogo) -> bool {
+    j.em() == .None && j.estado == 1 && !j.drone.voando() && j.pol.fim <= 0.0 && j.caido <= 0.0 && !j.embarque.tem && !j.eu.nada && j.quedas.de(0) == NAO
+}
+
+/// O que se pode fazer no ponto `i`. Bebidas vão de 100 a 199, entregas de 200 a 299 e treino de 300 a 399.
+pub fn Jogo.opcoes_do_ponto(j: Jogo, i: u64) -> Vec<Opcao> {
+    let l: Vec<Opcao> = []
+    let p = j.pontos[i]
+    poe_bebidas(mut l, p.ramo)
+    l
+}
+
+/// A pessoa escolheu a opção `codigo` do ponto `i`.
+priv fn Jogo.escolhe(mut j: Jogo, i: u64, codigo: u32) {
+    if codigo >= 100 && codigo < 200 { j.compra_bebida(j.pontos[i].ramo, codigo) }
+}
+
+@export("jogo_escolhe")
+pub fn escolhe_de_fora(h: u64, codigo: u32) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        let i = j.balcao.perto
+        if j.balcao.aberto && i != NAO && j.pode_usar() {
+            // só vale o que está na lista
+            let tem = false
+            for o in j.opcoes_do_ponto(i) { if o.codigo == codigo { tem = true } }
+            if tem { j.escolhe(i, codigo) }
+            j.balcao.muda = true
+        }
+    }
+}
+
+@export("jogo_fecha_balcao")
+pub fn fecha_de_fora(h: u64) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.fecha_balcao() } }
+
+pub fn Jogo.fecha_balcao(mut j: Jogo) {
+    if j.balcao.aberto { j.balcao.muda = true }
+    j.balcao.aberto = false
+}
+
+/// O jogador apertou a tecla de usar. Responde falso quando não há balcão aqui.
+pub fn Jogo.usa_ponto(mut j: Jogo) -> bool {
+    if j.balcao.aberto {
+        j.fecha_balcao()
+        return true
+    }
+    let i = j.balcao.perto
+    if i == NAO || !j.pode_usar() { return false }
+    let l = j.opcoes_do_ponto(i)
+    if l.len() == 0 { return false }
+    if l.len() == 1 { j.escolhe(i, l[0].codigo) } else { j.balcao.aberto = true }
+    j.balcao.muda = true
+    true
+}
+
+/// De vez em quando vê qual ponto está ao alcance. Longe de todos custa uma conta de distância por ponto, cinco vezes por segundo.
+pub fn Jogo.anda_balcao(mut j: Jogo, dt: f32) {
+    j.balcao.olha -= dt
+    if j.balcao.olha > 0.0 { return }
+    j.balcao.olha = PASSO_DA_PROCURA
+    let qual = NAO
+    if j.pode_usar() {
+        let d: f32 = 1.0
+        for i in 0..j.pontos.len() {
+            let p = j.pontos[i]
+            // quem já está nele tem uma folga para não piscar na beirada
+            let e = hip(p.x - j.eu.x, p.z - j.eu.z) / (p.r + (if i == j.balcao.perto { 0.6f32 } else { 0.0f32 }))
+            if e < d {
+                d = e
+                qual = i
+            }
+        }
+        if qual != NAO && j.opcoes_do_ponto(qual).len() == 0 { qual = NAO }
+    }
+    if qual == j.balcao.perto { return }
+    j.fecha_balcao()
+    j.balcao.perto = qual
+    j.balcao.muda = true
+}
+
+/// Conta à página o que mostrar, só quando muda. Primeira linha: aberto ou não, nome e quanto há no bolso; depois uma por opção.
+pub fn Jogo.mostra_balcao(mut j: Jogo) needs { placa.Pagina } {
+    if j.balcao.mapa {
+        j.balcao.mapa = false
+        let t = ""
+        for p in j.pontos { t.push("${p.x}\t${p.z}\t${p.ramo.numero()}\t${p.nome}\n") }
+        placa.Pagina.texto(13, t)
+    }
+    if !j.balcao.muda { return }
+    j.balcao.muda = false
+    let i = j.balcao.perto
+    if i == NAO {
+        placa.Pagina.texto(12, "")
+        return
+    }
+    let t = "${if j.balcao.aberto { "1" } else { "0" }}\t${j.pontos[i].nome}\t${j.grana}"
+    let l = j.opcoes_do_ponto(i)
+    // com uma opção só, ela é a frase
+    if j.balcao.aberto || l.len() == 1 { for o in l { t.push("\n${o.codigo}\t${o.nome}\t${o.preco}") } }
+    placa.Pagina.texto(12, t)
+}
+
+test "cada comércio tem um lugar só dele" {
+    let l = pontos_da_cidade()
+    for i in 0..l.len() { for k in 0..i { assert hip(l[i].x - l[k].x, l[i].z - l[k].z) > l[i].r + l[k].r } }
+}

@@ -6,6 +6,8 @@ namespace jogo
 const CASAS_LUZ: u64 = 512
 const CASA_LUZ: f32 = 2.25
 const FILEIRAS_LUZ: u64 = 8
+/// Fileiras do mapa refeitas em cada quadro. Inteiro num quadro só, ele custava um tranco a cada 110 m.
+const FAIXA_LUZ: u64 = 32
 pub const FAROIS: u64 = 10
 const FAROIS_ACESOS: u64 = 6
 
@@ -24,13 +26,15 @@ pub struct Noite {
     pub manchas: Vec<f32>
     /// vitrines que clareiam a calçada: ponta, comprimento e para onde olham
     pub vitrines: Vec<f32>
-    pub tex: u32, x0: f32, z0: f32, subiu: bool
+    pub tex: u32, x0: f32, z0: f32
+    /// o próximo mapa, onde ele começa e quantas fileiras já tem; entra no lugar do outro quando fica pronto
+    outro: u32, ox: f32, oz: f32, feitas: u64
     farois: Vec<FarolPerto>, copias: Vec<f32>
     /// a vista se acostuma ao escuro longe dos postes
     pub olho: f32
 }
 
-pub fn Noite.nova() -> Noite { Noite { postes: [], claroes: [], manchas: [], vitrines: [], tex: 0, x0: 1.0e9, z0: 0.0, subiu: false, farois: [], copias: [], olho: 1.0 } }
+pub fn Noite.nova() -> Noite { Noite { postes: [], claroes: [], manchas: [], vitrines: [], tex: 0, x0: 1.0e9, z0: 0.0, outro: 0, ox: 0.0, oz: 0.0, feitas: CASAS_LUZ, farois: [], copias: [], olho: 1.0 } }
 
 /// Lê os postes que detalhe.bin traz.
 pub fn Noite.le(mut n: Noite, j: Json) {
@@ -50,22 +54,23 @@ priv fn alcance_da_luz(tipo: u64) -> f32 { if tipo == 2 { 15.0 } else { 34.0 } }
 
 priv fn inteiro(x: f32, max: f32) -> u16 { limita(std.f32.round(x), 0.0, max).to_u16() }
 
-/// Os quatro postes mais perto de cada casa, do mais perto para o mais longe; 0 é nenhum.
-priv fn Noite.casas(n: Noite) -> Vec<u16> {
+/// Os quatro postes mais perto de cada casa do próximo mapa, do mais perto para o mais longe, nas fileiras de `de` até antes de `ate`; 0 é nenhum.
+priv fn Noite.casas(n: Noite, de: u64, ate: u64) -> Vec<u16> {
     let lado = CASAS_LUZ
-    let id: Vec<u16> = Vec.filled(lado * lado * 4, 0)
-    let dist: Vec<f32> = Vec.filled(lado * lado * 4, 1.0e9)
+    let id: Vec<u16> = Vec.filled((ate - de) * lado * 4, 0)
+    let dist: Vec<f32> = Vec.filled((ate - de) * lado * 4, 1.0e9)
     let fim = (lado - 1).to_f32()
+    let (alto, baixo) = (de.to_f32(), (ate - 1).to_f32())
     for i in 0..n.postes.len() {
         let p = n.postes[i]
-        let cx = (p.x - n.x0) / CASA_LUZ
-        let cz = (p.z - n.z0) / CASA_LUZ
+        let cx = (p.x - n.ox) / CASA_LUZ
+        let cz = (p.z - n.oz) / CASA_LUZ
         let r = alcance_da_luz(p.tipo) / CASA_LUZ + 1.0
-        if cx < 0.0f32 - r || cz < 0.0f32 - r || cx > fim + r || cz > fim + r { continue }
-        for b in limita(cz - r, 0.0, fim).to_u64()..=limita(cz + r, 0.0, fim).to_u64() {
+        if cx < 0.0f32 - r || cx > fim + r || cz + r < alto || cz - r >= baixo + 1.0 { continue }
+        for b in limita(cz - r, alto, baixo).to_u64()..=limita(cz + r, alto, baixo).to_u64() {
             for a in limita(cx - r, 0.0, fim).to_u64()..=limita(cx + r, 0.0, fim).to_u64() {
                 let d = hip(a.to_f32() + 0.5 - cx, b.to_f32() + 0.5 - cz) / r
-                let e = (b * lado + a) * 4
+                let e = ((b - de) * lado + a) * 4
                 if d > 1.0 || d >= dist[e + 3] { continue }
                 let s: u64 = 3
                 while s > 0 && dist[e + s - 1] > d {
@@ -81,21 +86,12 @@ priv fn Noite.casas(n: Noite) -> Vec<u16> {
     id
 }
 
-/// Refaz o mapa quando o jogador se afasta do meio dele.
-pub fn Noite.acompanha(mut n: Noite, x: f32, z: f32) needs { placa.Gl } {
-    let meio = CASAS_LUZ.to_f32() * CASA_LUZ / 2.0
-    if n.postes.len() == 0 || hip(x - n.x0 - meio, z - n.z0 - meio) < 110.0 { return }
-    if n.tex == 0 {
-        n.tex = textura_2d(placa.RGBA16UI, CASAS_LUZ.to_i32(), (CASAS_LUZ + FILEIRAS_LUZ).to_i32(), 1, placa.BORDA)
-        placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
-        placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)
-    }
-    n.x0 = x - meio
-    n.z0 = z - meio
-    placa.Gl.liga_tex(0, placa.T2, n.tex)
+/// Um mapa vazio, já com os postes embaixo.
+priv fn Noite.mapa_novo(n: Noite) -> u32 needs { placa.Gl } {
     let lado = CASAS_LUZ.to_i32()
-    placa.Gl.sobe_tex_u(placa.T2, 0, 0, lado, lado, placa.RGBA_INTEIRO, n.casas())
-    if n.subiu { return }
+    let t = textura_2d(placa.RGBA16UI, lado, (CASAS_LUZ + FILEIRAS_LUZ).to_i32(), 1, placa.BORDA)
+    placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
+    placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)
     // de 12 em 12 centímetros no chão e de 1,5 em 1,5 na altura; quem lê é `lampada`
     let v: Vec<u16> = Vec.filled(CASAS_LUZ * FILEIRAS_LUZ * 4, 0)
     for i in 0..n.postes.len() {
@@ -106,7 +102,38 @@ pub fn Noite.acompanha(mut n: Noite, x: f32, z: f32) needs { placa.Gl } {
         v[i * 4 + 3] = p.tipo.to_u16() << 14 | inteiro(p.forca * 8000.0, 16383.0)
     }
     placa.Gl.sobe_tex_u(placa.T2, 0, lado, lado, FILEIRAS_LUZ.to_i32(), placa.RGBA_INTEIRO, v)
-    n.subiu = true
+    t
+}
+
+/// Refaz o mapa quando o jogador se afasta do meio dele, uma faixa por quadro; depois de um salto, tudo de uma vez. Vem antes de `anoitece`,
+/// que diz aos programas onde o mapa começa.
+pub fn Noite.acompanha(mut n: Noite, x: f32, z: f32) needs { placa.Gl } {
+    if n.postes.len() == 0 { return }
+    let meio = CASAS_LUZ.to_f32() * CASA_LUZ / 2.0
+    let longe = hip(x - n.x0 - meio, z - n.z0 - meio)
+    // o que estava a caminho não serve para quem saltou
+    let salto = longe > 300.0
+    if n.feitas >= CASAS_LUZ || salto {
+        if longe < 110.0 { return }
+        if n.tex == 0 { n.tex = n.mapa_novo() }
+        if n.outro == 0 { n.outro = n.mapa_novo() }
+        n.ox = x - meio
+        n.oz = z - meio
+        n.feitas = 0
+    }
+    placa.Gl.liga_tex(0, placa.T2, n.outro)
+    loop {
+        let ate = n.feitas + FAIXA_LUZ
+        placa.Gl.sobe_tex_u(placa.T2, 0, n.feitas.to_i32(), CASAS_LUZ.to_i32(), FAIXA_LUZ.to_i32(), placa.RGBA_INTEIRO, n.casas(n.feitas, ate))
+        n.feitas = ate
+        if n.feitas >= CASAS_LUZ { break }
+        if !salto { return }
+    }
+    let velho = n.tex
+    n.tex = n.outro
+    n.outro = velho
+    n.x0 = n.ox
+    n.z0 = n.oz
 }
 
 /// O farol deste veículo está ligado?
@@ -212,12 +239,17 @@ pub fn Jogo.pinta_claroes(mut j: Jogo, ponto: f32) needs { placa.Gl } {
 
 test "cada casa guarda os postes do mais perto para o mais longe" {
     let n = Noite.nova()
-    n.x0 = 0.0
-    n.z0 = 0.0
-    n.postes = [Lampada { x: 30.0, y: 8.0, z: 10.0, tipo: 0, forca: 1.0 }, Lampada { x: 12.0, y: 8.0, z: 10.0, tipo: 0, forca: 1.0 }, Lampada { x: 900.0, y: 8.0, z: 900.0, tipo: 2, forca: 1.0 }]
-    let c = n.casas()
+    n.postes = [Lampada { x: 30.0, y: 8.0, z: 10.0, tipo: 0, forca: 1.0 }, Lampada { x: 12.0, y: 8.0, z: 10.0, tipo: 0, forca: 1.0 }, Lampada { x: 900.0, y: 8.0, z: 900.0, tipo: 2, forca: 1.0 }, Lampada { x: 30.0, y: 8.0, z: 74.0, tipo: 1, forca: 1.0 }]
+    let c = n.casas(0, CASAS_LUZ)
     let e = (4 * 512 + 4) * 4u64
     assert c[e] == 2 && c[e + 1] == 1 && c[e + 2] == 0
+    // em faixas dá o mesmo mapa
+    let q: u64 = 0
+    while q < CASAS_LUZ {
+        let f = n.casas(q, q + FAIXA_LUZ)
+        for k in 0..f.len() { assert f[k] == c[q * CASAS_LUZ * 4 + k] }
+        q += FAIXA_LUZ
+    }
 }
 
 /// Luz que as vitrines jogam na calçada, somada em `f` (três números por metro: força, claridade da vitrine e altura do chão), num

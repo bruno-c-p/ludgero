@@ -879,14 +879,14 @@ pub struct Relevo { l: Vec<(f32, f32)> }
 pub fn Relevo.vazio() -> Relevo { Relevo { l: [] } }
 
 pub fn Relevo.de(m: Mundo) -> Relevo {
-    let l: Vec<(f32, f32)> = Vec.with_capacity(64 * 64)
-    for j in 0..64u64 {
-        for i in 0..64u64 {
+    let l: Vec<(f32, f32)> = Vec.with_capacity(128 * 128)
+    for j in 0..128u64 {
+        for i in 0..128u64 {
             let a: f32 = 1.0e9
             let b: f32 = -1.0e9
-            for v in 0..33u64 {
-                for u in 0..33u64 {
-                    let h = m.alto((j * 32 + v) * N + i * 32 + u)
+            for v in 0..17u64 {
+                for u in 0..17u64 {
+                    let h = m.alto((j * 16 + v) * N + i * 16 + u)
                     a = std.f32.min(a, h)
                     b = std.f32.max(b, h)
                 }
@@ -897,21 +897,22 @@ pub fn Relevo.de(m: Mundo) -> Relevo {
     Relevo { l }
 }
 
-/// De que altura a que altura vai um ladrilho, com a saia embaixo e o mato que o programa levanta ao longe.
-priv fn Relevo.altura(r: Relevo, x0: f32, z0: f32, lado: f32) -> (f32, f32) {
+/// De que altura a que altura vai um ladrilho, com a saia embaixo e o mato que o programa levanta a mais de 1144 m (ver VS_CHAO).
+priv fn Relevo.altura(r: Relevo, x: f32, z: f32, x0: f32, z0: f32, lado: f32) -> (f32, f32) {
     if r.l.len() == 0 { return (0.0, 420.0) }
-    let n = (lado / 128.0).to_u64()
-    let i = ((x0 - X0) / 128.0 + 0.5).to_u64()
-    let j = ((z0 - Z0) / 128.0 + 0.5).to_u64()
+    let n = (lado / 64.0).to_u64()
+    let i = ((x0 - X0) / 64.0 + 0.5).to_u64()
+    let j = ((z0 - Z0) / 64.0 + 0.5).to_u64()
     let a: f32 = 1.0e9
     let b: f32 = -1.0e9
-    for v in j..std.num.min(j + n, 64u64) {
-        for u in i..std.num.min(i + n, 64u64) {
-            a = std.f32.min(a, r.l[v * 64 + u].0)
-            b = std.f32.max(b, r.l[v * 64 + u].1)
+    for v in j..std.num.min(j + n, 128u64) {
+        for u in i..std.num.min(i + n, 128u64) {
+            a = std.f32.min(a, r.l[v * 128 + u].0)
+            b = std.f32.max(b, r.l[v * 128 + u].1)
         }
     }
-    (a - 1.0 - lado * 0.02, b + 12.5)
+    let longe = hip(std.f32.max(x - x0, x0 + lado - x), std.f32.max(z - z0, z0 + lado - z))
+    (a - 1.0 - lado * 0.02, b + (if longe > 1140.0 { 12.5f32 } else { 0.1 }))
 }
 
 /// Terreno em árvore de quatro: ladrilho pequeno perto, grande longe, tudo num desenho só.
@@ -928,7 +929,7 @@ priv fn terreno(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
 }
 
 priv fn ladrilha(mut v: Vec<f32>, r: Relevo, tapa: Oculto, pl: [f32; 24], x: f32, z: f32, x0: f32, z0: f32, lado: f32) {
-    let (y0, y1) = if tapa.desligado { (0.0f32, 420.0f32) } else { r.altura(x0, z0, lado) }
+    let (y0, y1) = if tapa.desligado { (0.0f32, 420.0f32) } else { r.altura(x, z, x0, z0, lado) }
     let c = Caixa { x0, x1: x0 + lado, y0, y1, z0, z1: z0 + lado }
     if !ve_caixa(pl, c) || !tapa.ve(c) { return }
     if lado > 130.0 && c.longe(x, z) < lado * 1.6 {
@@ -945,7 +946,7 @@ priv fn ladrilha(mut v: Vec<f32>, r: Relevo, tapa: Oculto, pl: [f32; 24], x: f32
         let a = x0 + (q % 2).to_f32() * m
         let b = z0 + (q / 2).to_f32() * m
         if !tapa.desligado {
-            let (y2, y3) = if lado > 130.0 { r.altura(a, b, m) } else { (y0, y1) }
+            let (y2, y3) = r.altura(x, z, a, b, m)
             // a saia do quarto desce o mesmo tanto que a do ladrilho inteiro
             let c2 = Caixa { x0: a, x1: a + m, y0: y2 - lado * 0.02, y1: y3, z0: b, z1: b + m }
             if !ve_caixa(pl, c2) || !tapa.ve(c2) { continue }
@@ -1040,7 +1041,7 @@ priv fn igreja(mut j: Jogo, p: Prog) needs { placa.Gl } {
 
 /// Interior da igreja. De longe a porta é um pontinho e ele sai da conta.
 priv fn nave(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
-    if hip(x + 3.8, z - 14.8) > 170.0 || !ve_caixa(pl, CAIXA_IGREJA) || !j.oculto.ve(CAIXA_IGREJA) { return }
+    if hip(x + 3.8, z - 14.8) > 170.0 || !ve_caixa(pl, j.cabe_nave) || !j.oculto.ve(j.cabe_nave) { return }
     j.manda(j.p.nave)
     placa.Gl.liga(placa.FACES)
     placa.Gl.liga_vao(j.nave.0)

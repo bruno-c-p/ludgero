@@ -5,6 +5,14 @@ namespace jogo
 
 struct Placa_ { k: u64, caixa: Caixa, parte: u64, at: u64, t: u64, nv: u64, ni: u64, vaga: Vaga }
 
+/// Lado do quadrado em que uma placa do chão é repartida, e quantos índices escondidos valem um desenho a mais.
+const LADO_PLACA: f32 = 32.0
+const EMENDA_PISO: u32 = 1200
+
+/// Um quadrado de uma placa: onde fica e de que índice a que índice vai.
+@derive(Copy)
+pub struct Quadrado { caixa: Caixa, ini: u32, fim: u32 }
+
 /// Um pedaço do chão: vazio até chegar.
 struct Parte_ { d: Vec<u8>, pedida: bool }
 
@@ -16,7 +24,10 @@ pub struct Piso {
     partes: Vec<Parte_>
     /// quantos pedaços foram pedidos e ainda não chegaram
     pub vindo: u32
-    placas: Vec<Placa_>, prontas: Vec<Vec<u64>>, folhas: Vec<Folhas>, progs: Vec<Prog>, ate: Vec<f32>
+    placas: Vec<Placa_>
+    /// os quadrados de cada placa montada; vazio quando ela sai inteira
+    quadrados: Vec<Vec<Quadrado>>
+    prontas: Vec<Vec<u64>>, folhas: Vec<Folhas>, progs: Vec<Prog>, ate: Vec<f32>
     pub postes: Vec<f32>
     /// Em pedaços de quantos bytes é lido cada um dos sete u32 do ponto, material a material.
     larg: Vec<u64>
@@ -25,7 +36,7 @@ pub struct Piso {
     pub campo: u32, pub quintal: u32, pub normal: u32
 }
 
-pub fn Piso.novo() -> Piso { Piso { partes: [], vindo: 0, placas: [], prontas: [], folhas: [], progs: [], ate: [], postes: [], larg: [], dono: 0, trinca: 0, praca: 0, letra: 0, lombada: 0, campo: 0, quintal: 0, normal: 0 } }
+pub fn Piso.novo() -> Piso { Piso { partes: [], vindo: 0, placas: [], quadrados: [], prontas: [], folhas: [], progs: [], ate: [], postes: [], larg: [], dono: 0, trinca: 0, praca: 0, letra: 0, lombada: 0, campo: 0, quintal: 0, normal: 0 } }
 
 /// Compila os programas e pede os dois mapas grandes.
 pub fn Piso.liga(mut p: Piso) needs { placa.Gl, placa.Pagina } {
@@ -76,6 +87,7 @@ pub fn Piso.le(mut p: Piso, mut m: Mundo, move d: Vec<u8>) -> u32 needs { placa.
     for _ in 0..j.num(j.em(0, "partes")).to_u64() { p.partes.push(Parte_ { d: [], pedida: false }) }
     for q in j.itens(j.em(0, "blocos")) {
         let v = j.nums(j.em(q, "c"))
+        p.quadrados.push([])
         p.placas.push(Placa_ {
             k: j.num(j.em(q, "k")).to_u64(), caixa: Caixa { x0: v[0], x1: v[1], y0: v[2], y1: v[3], z0: v[4], z1: v[5] }
             parte: j.num(j.em(q, "p")).to_u64(), at: j.num(j.em(q, "at")).to_u64(), t: j.num(j.em(q, "t")).to_u64(), nv: j.num(j.em(q, "nv")).to_u64(), ni: j.num(j.em(q, "ni")).to_u64(), vaga: Vaga {}
@@ -192,7 +204,20 @@ priv fn Piso.monta(mut p: Piso, i: u64) needs { placa.Gl } {
     for k in 0..q.nv {
         for c in 0..3u64 { v[k * 7 + c] = (v[k * 7 + c].to_i32().to_f32() / 1024.0).to_bits() }
     }
-    p.placas[i].vaga = p.folhas[q.k].poe(v, f)
+    let m = Malha { v, i: f }
+    if q.k < COURO_RIO {
+        // do rio em diante uma placa mistura com o que está embaixo, e a ordem dos triângulos apareceria
+        let l: Vec<Quadrado> = []
+        let de: u32 = 0
+        for c in m.quadricula(LADO_PLACA) {
+            let e = Quadrado { caixa: Caixa.vazia(), ini: de, fim: c * 3 }
+            for w in de..c * 3 { e.caixa.junta(m.x(m.i[w.to_u64()]), m.y(m.i[w.to_u64()]), m.z(m.i[w.to_u64()])) }
+            l.push(e)
+            de = c * 3
+        }
+        p.quadrados[i] = l
+    }
+    p.placas[i].vaga = p.folhas[q.k].poe(m.v, m.i)
     p.prontas[q.k].push(i)
 }
 
@@ -243,6 +268,7 @@ pub fn Piso.solta(mut p: Piso, x: f32, z: f32) needs { placa.Gl } {
             }
             p.folhas[k].tira(q.vaga)
             p.placas[i].vaga = Vaga {}
+            p.quadrados[i] = []
         }
         p.prontas[k] = ficam
     }
@@ -285,7 +311,23 @@ pub fn pisos(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, de: u64, ate: u64) need
         for n in 0..j.piso.prontas[k].len() {
             let i = j.piso.prontas[k][n]
             if j.piso.placas[i].caixa.longe(x, z) > j.piso.ate[k] || !ve_caixa(pl, j.piso.placas[i].caixa) || !j.oculto.ve(j.piso.placas[i].caixa) { continue }
-            j.piso.folhas[k].quer(j.piso.placas[i].vaga, 0, j.piso.placas[i].ni.to_u32())
+            if j.piso.quadrados[i].len() < 2 {
+                j.piso.folhas[k].quer(j.piso.placas[i].vaga, 0, j.piso.placas[i].ni.to_u32())
+                continue
+            }
+            let (a, b) = (0u32, 0u32)
+            for q in j.piso.quadrados[i] {
+                // ao longe o programa levanta o chão um pouco
+                let c = q.caixa
+                c.y1 += 0.5 + std.f32.max(0.0, c.canto(x, z) - 50.0) * 0.0035
+                if !ve_caixa(pl, c) || !j.oculto.ve(c) { continue }
+                if b > a && q.ini - b > EMENDA_PISO {
+                    j.piso.folhas[k].quer(j.piso.placas[i].vaga, a, b - a)
+                    a = q.ini
+                } else if b == a { a = q.ini }
+                b = q.fim
+            }
+            j.piso.folhas[k].quer(j.piso.placas[i].vaga, a, b - a)
         }
         let (d, t) = j.piso.folhas[k].desenha()
         j.chamadas += d

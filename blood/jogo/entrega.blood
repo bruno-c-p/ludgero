@@ -1,31 +1,15 @@
 /// Entrega de motoboy: num restaurante quem joga pega um pedido, leva até a casa de um cliente antes de esfriar e recebe na hora.
-/// Sem pedido na mão nada daqui roda por quadro, só a procura do restaurante mais perto quando se está a pé.
+/// O balcão e o dinheiro são de comercio.blood. Sem pedido na mão nada daqui roda por quadro.
 namespace jogo
 
-/// Um lugar que manda pedido: onde se fica para pegar, o nome na frase e o que sai da cozinha.
-struct Cozinha { x: f32, z: f32, nome: str, cardapio: Cardapio }
-
-@derive(Copy, Eq)
-priv enum Cardapio { Pizza, Lanche, Marmita, Padaria }
-
-/// Os pontos ficam na calçada da frente de cada um, tirados da malha das quadras.
-const COZINHAS: [Cozinha; 8] = [
-    Cozinha { x: 41.6, z: -193.9, nome: "Pizzaria Dalu", cardapio: .Pizza },
-    Cozinha { x: 193.6, z: 53.8, nome: "Pizzaria Açoriana", cardapio: .Pizza },
-    Cozinha { x: -129.7, z: -79.2, nome: "Vila Pizzaria", cardapio: .Pizza },
-    Cozinha { x: 210.3, z: -295.6, nome: "Sabores da Paty", cardapio: .Marmita },
-    Cozinha { x: -28.8, z: -107.9, nome: "Lanches Vikings", cardapio: .Lanche },
-    Cozinha { x: -315.0, z: 116.4, nome: "Lanchonete da SC-108", cardapio: .Lanche },
-    Cozinha { x: 57.4, z: -245.5, nome: "Lanchonete", cardapio: .Lanche },
-    Cozinha { x: 312.0, z: -279.6, nome: "Padaria Bom Gosto", cardapio: .Padaria },
-]
-/// A que distância do ponto a frase aparece.
-const NO_BALCAO: f32 = 4.0
+/// Opções que o balcão de um restaurante mostra.
+const PEGA: u32 = 200
+const DEVOLVE: u32 = 201
 
 const PIZZAS: [str; 5] = ["Pizza de calabresa", "Pizza portuguesa", "Pizza de frango com catupiry", "Pizza quatro queijos", "Pizza de coração"]
 const LANCHES: [str; 4] = ["Xis salada", "Xis bacon", "Cachorro-quente", "Porção de batata"]
 const MARMITAS: [str; 3] = ["Marmita de frango", "Marmita de bife", "Marmita com polenta"]
-const PADARIAS: [str; 3] = ["Cuca de banana", "Pão e queijo", "Caixa de salgados"]
+const SUSHIS: [str; 3] = ["Combinado de sushi", "Temaki de salmão", "Hot roll"]
 
 /// Longe demais deixa a corrida chata, perto demais não precisa de moto. Em metros, em linha reta e pela rua.
 const CORRIDA_MENOR: f32 = 250.0
@@ -42,7 +26,7 @@ const NA_MAO: f32 = 4.5
 pub struct Entrega {
     /// tem pedido nas costas
     pub on: bool = false
-    pub loja: u64 = 0, pub prato: str = "", pub rua: str = ""
+    pub prato: str = "", pub rua: str = ""
     /// onde o cliente espera e para onde ele olha
     pub x: f32 = 0.0, pub z: f32 = 0.0, pub yaw: f32 = 0.0
     /// segundos até o prazo (abaixo de zero já passou) e o prazo inteiro
@@ -51,7 +35,6 @@ pub struct Entrega {
     pub cuidado: f32 = 1.0, pub paga: u32 = 0
     /// entregas em seguida no prazo
     pub seguidas: u32 = 0, pub feitas: u32 = 0
-    pub grana: u32 = 0
     /// quem espera, em Povo; 0 quando ainda não apareceu
     pub cliente: u32 = 0
     /// o tranco e o tombo do quadro passado, para cada batida contar uma vez
@@ -66,22 +49,23 @@ pub struct Entrega {
 
 pub fn Entrega.nova() -> Entrega { Entrega {} }
 
-/// O restaurante em que quem joga está, a pé; NAO fora deles.
-pub fn Jogo.cozinha_perto(j: Jogo) -> u64 {
-    for i in 0..COZINHAS.len() { if hip(COZINHAS[i].x - j.eu.x, COZINHAS[i].z - j.eu.z) < NO_BALCAO { return i } }
-    NAO
+/// O que o restaurante oferece a quem faz entrega.
+pub fn poe_entregas(mut l: Vec<Opcao>, r: Ramo, com_pedido: bool) {
+    if r == .Restaurante { l.push(if com_pedido { Opcao { codigo: DEVOLVE, nome: "Devolver o pedido" } } else { Opcao { codigo: PEGA, nome: "Pegar uma entrega" } }) }
 }
 
-/// O que dá para fazer aqui com entregas, já como a tela mostra; vazia quando não há nada.
-pub fn Jogo.frase_da_entrega(j: Jogo) -> str {
-    let i = j.cozinha_perto()
-    if i == NAO { return "" }
-    if j.ent.on { "E: devolver o pedido" } else { "E: pegar uma entrega (${COZINHAS[i].nome})" }
+/// A escolha no balcão do ponto `i`.
+pub fn Jogo.atende_entrega(mut j: Jogo, i: u64, codigo: u32) {
+    if codigo == PEGA && !j.ent.on { j.pega_entrega(i) } else if codigo == DEVOLVE && j.ent.on {
+        j.ent.seguidas = 0
+        j.larga_entrega("Pedido devolvido.")
+    }
+    j.fecha_balcao()
 }
 
 /// Para os mapas: os restaurantes (90) e, com pedido, o cliente (91).
 pub fn Jogo.marcas_da_entrega(j: Jogo, mut l: Vec<f32>) {
-    if j.ent.on { for v in [j.ent.x, j.ent.z, 91.0] { l.push(v) } } else { for c in COZINHAS { for v in [c.x, c.z, 90.0] { l.push(v) } } }
+    if j.ent.on { for v in [j.ent.x, j.ent.z, 91.0] { l.push(v) } } else { for p in j.pontos { if p.ramo == .Restaurante { for v in [p.x, p.z, 90.0] { l.push(v) } } } }
 }
 
 /// Para conferir de fora: 60 tem pedido, 61 e 62 onde o cliente espera, 63 segundos que restam, 64 estado da comida, 65 entregas feitas, 66 dinheiro,
@@ -96,27 +80,17 @@ pub fn Jogo.mede_entrega(j: Jogo, k: u32) -> f64 {
         63 => e.resta
         64 => e.cuidado
         65 => e.feitas.to_f32()
-        66 => e.grana.to_f32()
+        66 => j.grana.to_f32()
         67 => e.seguidas.to_f32()
         68 => if e.cliente != 0 { 1.0f32 } else { 0.0f32 }
         _ => hip(x - e.x, z - e.z)
     }).to_f64()
 }
 
-/// Tecla E, ou o botão no celular. Devolve se era com a gente.
-pub fn Jogo.usa_entrega(mut j: Jogo) -> bool {
-    let i = j.cozinha_perto()
-    if i == NAO || j.caido > 0.0 || j.pol.fim > 0.0 || j.estado != JOGANDO { return false }
-    if j.ent.on {
-        j.ent.seguidas = 0
-        j.larga_entrega("Pedido devolvido.")
-    } else { j.pega_entrega(i) }
-    true
-}
-
 /// Sorteia o cliente e põe o pedido nas costas de quem joga.
-pub fn Jogo.pega_entrega(mut j: Jogo, i: u64) {
-    let c = COZINHAS[i]
+priv fn Jogo.pega_entrega(mut j: Jogo, i: u64) {
+    let cx = j.pontos[i].x
+    let cz = j.pontos[i].z
     let achou = false
     let contas: u64 = 0
     for _ in 0..400u64 {
@@ -126,7 +100,7 @@ pub fn Jogo.pega_entrega(mut j: Jogo, i: u64) {
         if !r.cidade || r.canteiro || r.classe == .Tronco || r.classe == .Servico || r.classe == .Pe || r.nome == "" || r.len < 30.0 { continue }
         let d = 8.0f32 + j.vida.so.u() * (r.len - 16.0)
         let (x, z, tx, tz) = r.em(d)
-        let e = hip(x - c.x, z - c.z)
+        let e = hip(x - cx, z - cz)
         if e < CORRIDA_MENOR || e > CORRIDA_MAIOR { continue }
         let lado: f32 = if j.vida.so.u() < 0.5 { 1.0 } else { -1.0 }
         let o = (r.larg / 2.0 + 1.15) * lado
@@ -134,9 +108,9 @@ pub fn Jogo.pega_entrega(mut j: Jogo, i: u64) {
         let pz = z + tx * o
         if !j.casa_atras(px, pz, 0.0f32 - tz * lado, tx * lado) { continue }
         contas += 1
-        let l = j.ruas.rota(c.x, c.z, px, pz)
+        let l = j.ruas.rota(cx, cz, px, pz)
         if l.len() < 4 { continue }
-        let anda: f32 = hip(l[0] - c.x, l[1] - c.z)
+        let anda: f32 = hip(l[0] - cx, l[1] - cz)
         for q in 1..l.len() / 2 { anda += hip(l[q * 2] - l[q * 2 - 2], l[q * 2 + 1] - l[q * 2 - 1]) }
         if anda > CAMINHO_MAIOR { continue }
         j.ent.x = px
@@ -154,13 +128,7 @@ pub fn Jogo.pega_entrega(mut j: Jogo, i: u64) {
         return
     }
     j.ent.on = true
-    j.ent.loja = i
-    j.ent.prato = match c.cardapio {
-        .Pizza => PIZZAS[j.vida.so.ate(PIZZAS.len())].clone()
-        .Lanche => LANCHES[j.vida.so.ate(LANCHES.len())].clone()
-        .Marmita => MARMITAS[j.vida.so.ate(MARMITAS.len())].clone()
-        .Padaria => PADARIAS[j.vida.so.ate(PADARIAS.len())].clone()
-    }
+    j.ent.prato = prato_de(j.pontos[i].nome, j.vida.so.u())
     j.ent.resta = j.ent.prazo
     j.ent.cuidado = 1.0
     j.ent.cliente = 0
@@ -168,9 +136,15 @@ pub fn Jogo.pega_entrega(mut j: Jogo, i: u64) {
     j.ent.caiu = false
     j.ent.olha = 0.0
     j.ent.dita = -9999
-    let moto = j.moto_do_restaurante(i)
+    let moto = j.moto_do_restaurante(cx, cz)
     j.avisa("${j.ent.prato} para a ${j.ent.rua}.${if moto { " A moto está na rua." } else { "" }}")
     j.marca_cliente()
+}
+
+/// O que sai da cozinha, pelo nome da casa. `t` de 0 a 1 escolhe no cardápio.
+priv fn prato_de(casa: str, t: f32) -> str {
+    let k = (t * 1000.0).to_u64()
+    if casa.contains("Pizz") { PIZZAS[k % PIZZAS.len()].clone() } else if casa.contains("Sushi") { SUSHIS[k % SUSHIS.len()].clone() } else if casa.contains("Lanch") { LANCHES[k % LANCHES.len()].clone() } else { MARMITAS[k % MARMITAS.len()].clone() }
 }
 
 /// Tem prédio logo atrás deste ponto da calçada, e lugar para ficar em pé?
@@ -185,16 +159,15 @@ priv fn Jogo.casa_atras(mut j: Jogo, x: f32, z: f32, nx: f32, nz: f32) -> bool {
 }
 
 /// Se não há moto livre por perto, o restaurante deixa a dele no meio-fio. Devolve se deixou.
-priv fn Jogo.moto_do_restaurante(mut j: Jogo, i: u64) -> bool {
-    let c = COZINHAS[i]
-    for v in j.carros { if v.dono == .Ninguem && v.tipo < BICIS && FROTA[v.tipo].moto && !FROTA[v.tipo].pedala && !v.morreu() && hip(v.x - c.x, v.z - c.z) < 40.0 { return false } }
+priv fn Jogo.moto_do_restaurante(mut j: Jogo, cx: f32, cz: f32) -> bool {
+    for v in j.carros { if v.dono == .Ninguem && v.tipo < BICIS && FROTA[v.tipo].moto && !FROTA[v.tipo].pedala && !v.morreu() && hip(v.x - cx, v.z - cz) < 40.0 { return false } }
     if !j.tem[CG] { return false }
-    let (k, d, _) = j.ruas.perto(c.x, c.z, false, NAO)
+    let (k, d, _) = j.ruas.perto(cx, cz, false, NAO)
     if k == NAO { return false }
     let r = j.ruas.ruas[k]
     let (mx, mz, ux, uz) = r.em(d)
     // do lado do restaurante
-    let lado: f32 = if (c.x - mx) * (0.0f32 - uz) + (c.z - mz) * ux > 0.0 { 1.0 } else { -1.0 }
+    let lado: f32 = if (cx - mx) * (0.0f32 - uz) + (cz - mz) * ux > 0.0 { 1.0 } else { -1.0 }
     for p in [0.0f32, 3.0, -3.0, 6.0, -6.0, 9.0, -9.0, 12.0, -12.0] {
         let (x, z, tx, tz) = r.em(limita(d + p, 1.0, r.len - 1.0))
         let o = (r.larg / 2.0 - 0.7) * lado
@@ -320,12 +293,10 @@ priv fn Jogo.entrega_na_mao(mut j: Jogo) {
     j.ent.seguidas = if no_prazo { j.ent.seguidas + 1 } else { 0 }
     j.ent.feitas += 1
     for p in j.povo.l { if p.id == j.ent.cliente { j.eco(CUMPRIMENTA, p.x, p.y + 1.6, p.z, p.id.to_f32()) } }
-    j.ganha(total)
+    j.ganha(total.to_i32())
     let recado = if j.ent.cuidado < 0.3 { "Chegou tudo amassado. R$ $total" } else if !no_prazo { "Chegou frio e sem gorjeta. R$ $total" } else { "Entregue! R$ $total, com R$ $mais de gorjeta" }
     j.larga_entrega(recado)
 }
-
-priv fn Jogo.ganha(mut j: Jogo, v: u32) { j.ent.grana += v }
 
 // ---------- desenho ----------
 

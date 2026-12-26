@@ -19,12 +19,12 @@ pub struct Caixa { pub x0: f32, pub x1: f32, pub y0: f32, pub y1: f32, pub z0: f
 pub fn Caixa.vazia() -> Caixa { Caixa { x0: 1.0e9, x1: -1.0e9, y0: 1.0e9, y1: -1.0e9, z0: 1.0e9, z1: -1.0e9 } }
 
 pub fn Caixa.junta(mut c: Caixa, x: f32, y: f32, z: f32) {
-    c.x0 = std.f32.min(c.x0, x)
-    c.x1 = std.f32.max(c.x1, x)
-    c.y0 = std.f32.min(c.y0, y)
-    c.y1 = std.f32.max(c.y1, y)
-    c.z0 = std.f32.min(c.z0, z)
-    c.z1 = std.f32.max(c.z1, z)
+    if x < c.x0 { c.x0 = x }
+    if x > c.x1 { c.x1 = x }
+    if y < c.y0 { c.y0 = y }
+    if y > c.y1 { c.y1 = y }
+    if z < c.z0 { c.z0 = z }
+    if z > c.z1 { c.z1 = z }
 }
 
 @derive(Copy, Eq)
@@ -295,8 +295,8 @@ priv fn Lugar.face(l: Lugar, mut f: Malha, p: [f32], t: Tinta) {
 pub struct Obrando {
     pub quadra: u64, pub longe: bool, pub dados: Vec<u8>, pub ini: u64, pub j: Json, pub obra: u64, pub malha: Malha, pub cortes: Vec<u32>, pub tampas: Vec<Solido>
     pub passo: u32, pub caixa: Caixa, pub fatias: Fatias, pub partes: Vec<Pedaco>, pub repartida: Vec<Malha>, pub ini_miudos: [[u32; 3]; 2]
-    /// a obra em curso: a parte em que está (ver `anda`), onde ela começa na malha e quantos dos volumes já foram vistos
-    parte: u32, de: u64, v0: u32, vistos: u64
+    /// a obra em curso: a parte em que está (ver `anda`), onde ela começa na malha, quantos dos volumes já foram vistos e os cantos das paredes dela
+    parte: u32, de: u64, v0: u32, vistos: u64, cantos: Vec<(f32, f32, u32)>
     /// o que `monta` ainda está fazendo: até que ponto ou índice já foi, a ordem, os índices de cada parte da malha o lugar dela na placa e qual faixa miúda sobe
     pub onde: u64, pub ordem: Ordem, pub soltos: [Vec<u32>; 3], pub vaga: Vaga, pub miuda: u64
 }
@@ -304,7 +304,7 @@ pub struct Obrando {
 pub fn Obrando.comeca(quadra: u64, longe: bool, move dados: Vec<u8>) -> Obrando {
     Obrando {
         quadra, longe, dados, ini: 0, j: Json { texto: [], nos: [] }, obra: 0, malha: Malha.nova(), cortes: [], tampas: [], passo: 0, caixa: Caixa.vazia(), fatias: Fatias.vazias(), partes: [], repartida: [],
-        ini_miudos: [[0u32; 3]; 2], parte: 0, de: 0, v0: 0, vistos: 0,
+        ini_miudos: [[0u32; 3]; 2], parte: 0, de: 0, v0: 0, vistos: 0, cantos: [],
         onde: 0, ordem: Ordem.nova(), soltos: [[], [], []], vaga: Vaga {}, miuda: 0,
     }
 }
@@ -385,11 +385,13 @@ pub fn Obrando.anda(mut b: Obrando, mut tons: Tons, m: Mundo, obras: [Obra], vol
         let (k, s) = volumes[b.vistos]
         b.vistos += 1
         if k == b.obra {
-            tampas_de(b.malha, b.de, s, mut b.tampas)
+            if b.cantos.len() == 0 { b.cantos = cantos_de(b.malha, b.de) }
+            tampas_de(b.malha, b.cantos, s, mut b.tampas)
             return true
         }
     }
     b.parte = 0
+    b.cantos = []
     b.cortes.push((b.malha.i.len() / 3).to_u32())
     b.obra += 1
     true

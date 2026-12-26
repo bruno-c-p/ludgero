@@ -59,7 +59,7 @@ No celular e no tablet os botões aparecem sozinhos, com a tela deitada. `?toque
 | Grau | empina moto e bicicleta: escorrega o dedo pra baixo pra equilibrar |
 | Mapinha, Câmera, Pausa | no mapa, um dedo arrasta, dois dão zoom, um toque marca e **Ir pra lá** viaja |
 
-No Android o jogo abre em tela cheia ao tocar em Jogar, e baixa os gráficos sozinho se ficar lento. Se algo sair errado, toca na versão, no canto da capa: aparecem o modelo da placa e o que ela recusou. No iPhone, usa Compartilhar > Adicionar à Tela de Início e abre pelo ícone.
+No Android o jogo abre em tela cheia ao tocar em Jogar, e passa sozinho para o gráfico Leve se ficar lento, sem mudar a resolução. Se algo sair errado, toca na versão, no canto da capa: aparecem o modelo da placa e o que ela recusou. No iPhone, usa Compartilhar > Adicionar à Tela de Início e abre pelo ícone.
 
 ## Código
 

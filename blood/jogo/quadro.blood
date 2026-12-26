@@ -603,7 +603,15 @@ priv fn sombra_parada(mut j: Jogo, k: u64, x: f32, z: f32) needs { placa.Gl } {
     for i in 0..j.det.blocos.len() {
         let b = j.det.blocos[i]
         if b.peca.vaga.ni == 0 || !b.em_sombra(k) || !na_faixa(m, b.peca.caixa) { continue }
-        j.sombreia(b.peca, k)
+        let l = j.det.partes[i]
+        if l.len() == 0 {
+            j.sombreia(b.peca, k)
+            continue
+        }
+        let n = faixa_da_sombra(k)
+        j.oculto.vista.clear()
+        for o in l { j.oculto.vista.push(if na_faixa(m, o.caixa) { n + 1 } else { 0u64 }) }
+        for g in 0..3u64 { marca(mut j.folhas, j.oculto.vista, l, b.peca.vaga, g, 0, n + 1) }
     }
     if k < 2 {
         for i in 0..j.ruas3d.len() {
@@ -751,31 +759,28 @@ priv fn faixa_de(d: f32) -> u64 { if d < 95.0 { 4 } else if d < 210.0 { 3 } else
 /// Quantos índices escondidos valem um desenho a mais.
 const EMENDA: u32 = 1800
 
-/// Marca da quadra `i` só as obras de `vista`, até a faixa de tamanho `n`; buraco pequeno entre duas que aparecem não parte o desenho.
-priv fn Jogo.por_obra(mut j: Jogo, i: u64, g: u64, n: u64) {
-    let q = j.cid.quadras[i]
-    let perto = q.perto.fase == .Pronta
-    let l = if perto { q.partes.l } else { q.partes_longe.l }
-    let grossa = if perto { GROSSAS - 1 } else { 4u64 }
-    let vaga = if perto { q.perto.vaga } else { q.longe.vaga }
+/// Marca as faixas de tamanho `de` até antes de `ate` só dos pedaços de `vista`; buraco pequeno entre dois que aparecem não parte o desenho.
+priv fn marca(mut folhas: Folhas, vista: [u64], l: [Pedaco], vaga: Vaga, g: u64, de: u64, ate: u64) {
     let (a, b) = (0u32, 0u32)
-    for f in 0..n + 1 {
-        if f > grossa {
-            j.folhas.quer(vaga, a, b - a)
-            a = 0
-            b = 0
-            vaga = q.miudos[f - grossa - 1]
-        }
+    for f in de..ate {
         for k in 0..l.len() {
-            if f >= j.oculto.vista[k] || l[k].fim[g][f] == l[k].ini[g][f] { continue }
+            if f >= vista[k] || l[k].fim[g][f] == l[k].ini[g][f] { continue }
             if b > a && l[k].ini[g][f] - b > EMENDA {
-                j.folhas.quer(vaga, a, b - a)
+                folhas.quer(vaga, a, b - a)
                 a = l[k].ini[g][f]
             } else if b == a { a = l[k].ini[g][f] }
             b = l[k].fim[g][f]
         }
     }
-    j.folhas.quer(vaga, a, b - a)
+    folhas.quer(vaga, a, b - a)
+}
+
+/// Marca da quadra `i` só as obras de `vista`, até a faixa de tamanho `n`.
+priv fn Jogo.por_obra(mut j: Jogo, i: u64, g: u64, n: u64) {
+    if j.cid.quadras[i].perto.fase == .Pronta {
+        marca(mut j.folhas, j.oculto.vista, j.cid.quadras[i].partes.l, j.cid.quadras[i].perto.vaga, g, 0, std.num.min(n + 1, GROSSAS))
+        for f in GROSSAS..n + 1 { marca(mut j.folhas, j.oculto.vista, j.cid.quadras[i].partes.l, j.cid.quadras[i].miudos[f - GROSSAS], g, f, f + 1) }
+    } else { marca(mut j.folhas, j.oculto.vista, j.cid.quadras[i].partes_longe.l, j.cid.quadras[i].longe.vaga, g, 0, n + 1) }
 }
 
 /// Marca os trechos das quadras que usam o programa `g`, para `detalhe` desenhar junto com os dela; o que ainda não tem malha sai no comum.
@@ -1009,6 +1014,13 @@ priv fn detalhe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) needs { plac
         let d = b.peca.caixa.longe(x, z)
         if !b.aparece(d) || !ve_caixa(pl, b.peca.caixa) || !j.oculto.ve(b.peca.caixa) { continue }
         let q = if g == NAO { RESTO } else { g }
+        let l = j.det.partes[i]
+        if l.len() > 0 && j.oculto.vale {
+            j.oculto.vista.clear()
+            for o in l { j.oculto.vista.push(if ve_caixa(pl, o.caixa) && j.oculto.ve(o.caixa) { faixa_de(o.caixa.longe(x, z)) + 1 } else { 0u64 }) }
+            marca(mut j.folhas, j.oculto.vista, l, b.peca.vaga, q, 0, 5)
+            continue
+        }
         let n = b.peca.fatias.quantos(q, if b.tipo >= PINTADO && b.tipo < MURO { 4u64 } else { faixa_de(d) })
         j.folhas.quer(b.peca.vaga, b.peca.fatias.ini[q], n)
     }

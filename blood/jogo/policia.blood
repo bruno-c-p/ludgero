@@ -138,6 +138,7 @@ pub fn Jogo.briga(mut j: Jogo, dt: f32) {
     let a_pe = j.em() == .None && j.caido <= 0.0 && !j.drone.voando()
     if !a_pe { return }
     j.atropelado()
+    if j.treinando() { return }
     if j.e.teclas[FOGO] && j.pol.cd <= 0.0 {
         if j.pol.arma { j.atira() } else {
             j.pol.cd = 0.42
@@ -158,7 +159,8 @@ pub fn Jogo.briga(mut j: Jogo, dt: f32) {
             let d = hip(x, z)
             if d > 1.45 || p.faz == .Caido || p.preso || (x * s + z * c) / (d + 0.001) < 0.4 || modulo(p.y - j.eu.y) > 1.5 { continue }
             j.eco(SOCO, p.x, p.y + 1.4, p.z, 0.0)
-            j.fere(i, 34.0, s * 2.5, c * 2.5, true)
+            // braço forte bate mais
+            j.fere(i, 34.0f32 + std.f32.max(0.0, j.forma) * 26.0, s * 2.5, c * 2.5, true)
             if p.faz != .Amigo { j.crime(if p.pm { 30.0 } else { 9.0 }, p.id, p.pm) }
             break
         }

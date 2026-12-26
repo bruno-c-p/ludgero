@@ -288,6 +288,11 @@ priv fn Jogo.anda_drone(mut j: Jogo, mut d: Drone, dt: f32) -> f32 {
 /// esquerda, y para cima, z para a frente.
 pub fn Jogo.maos(mut j: Jogo, dt: f32) {
     let c = j.corpo
+    if j.treinando() {
+        j.exercita(mut c, j.treino.k, j.treino.fase, 1.0, dt)
+        j.corpo = c
+        return
+    }
     let d = j.drone
     let nada: [f32; 3] = [0.0f32; 3]
     if j.pol.fim > 0.0 && j.pol.motivo == PRESO {

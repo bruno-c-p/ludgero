@@ -8,6 +8,7 @@
 - O corpo que cai cede pelos joelhos e pelo quadril, apara com as mãos, rola, sente a dor e se levanta apoiado no chão. Quem leva soco sente a pancada no lado certo e cambaleia antes de reagir.
 - Entrar, sair e roubar: a mão chega na maçaneta já no último passo, o motorista é agarrado, tropeça para fora e cai, e o piloto da moto é empurrado por cima dela. As poses passam de uma para a outra sem salto.
 - A pistola fica nas duas mãos e o tiro dá coice nos braços e no tronco.
+- Dentro do carro, a lataria não atravessa mais o forro da coluna e do teto, em nenhum dos 39 carros.
 - Ao sair do carro o boneco se vira e fecha a porta com a mão. Quem morre fica com o corpo todo solto.
 - Andando, a primeira passada é curta e a parada termina o passo, sem travar nem puxar o pé de volta.
 - Na sala, quem cai, cai do mesmo jeito e na mesma hora na tela do amigo, e quem é roubado só sai do banco quando é puxado.

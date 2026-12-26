@@ -30,7 +30,7 @@ const COMPLETA = [...abertura('abertura completa', [], 60), ...abertura('abertur
 const RAPIDA = [...abertura('abertura curta', CURTA, 10), ...abertura('abertura curta em pacotes', PACOTES, 10)];
 const FIXOS = [
   T('rede ruim', 'rede_ruim.mjs', [], { vagas: 3, gb: 5.5 }), T('horas', 'horas.mjs', [], { gb: 3 }), T('roubo em sala', 'roubo_sala.mjs', [], { sala: true, gb: 4.5 }), T('sala cruzada', 'sala_cruza.mjs', [], { sala: true, gb: 4.5 }),
-  T('trânsito com carro parado', 'parado.mjs', ['24', '--ate=2']), T('benchmark', 'benchmark.mjs', [], { gb: 2 }), T('oficina', 'oficina.mjs', [], { sala: true, gb: 6.5 }), T('roubo', 'roubo.mjs'),
+  T('trânsito com carro parado', 'parado.mjs', ['24', '--ate=2']), T('benchmark', 'benchmark.mjs', [], { gb: 2 }), T('quadro dobrado', 'dobra.mjs', [], { vagas: 2 }), T('oficina', 'oficina.mjs', [], { sala: true, gb: 6.5 }), T('roubo', 'roubo.mjs'),
   T('oficina no toque', 'oficina_toque.mjs', [], { gb: 3 }), T('pacotes', 'pacotes.mjs', [], { gb: 0.5 }),
   { nome: 'servidor', arquivo: 'servidor/teste.mjs', no: ['--test'], argumentos: [], sala: true, vagas: 1, gb: 0.5, minutos: 5 },
 ];

@@ -301,14 +301,12 @@ function quadro(dt) {
   const [W, H] = lado(); if (!window.READY || ++quadros < 5) marca();
   const t = performance.now(); try { gasta('subir', esvazia); gasta('programa', () => e.jogo_passo(jogo, dt, W, H)); posta?.quadro(); if (T && !window.READY) { if (e.jogo_numero(jogo, 9) === 3) nota('fotos'); if (e.jogo_numero(jogo, 0) === 1) nota('cidade'); } if (placar) fase = e.jogo_numero(jogo, 9); if (som) try { som.toca(dt); } catch (x) { console.warn('som desligado', x); som = null; } } catch (x) { if (gl.isContextLost()) return perdeuPlaca(); morreu = 1; falha_('O jogo parou por um defeito. Recarrega a página.'); const p = e.__blood_last_trap_ptr?.() >>> 0; if (p) { const v = new DataView(e.memory.buffer), q = v.getUint32(p + 8, true), n = v.getInt32(p + 12, true); console.error('parou em', n > 0 && n < 500 ? str(q, n) : q, 'tipo', v.getInt32(p, true), 'expr', v.getInt32(p + 4, true)); } throw x; } custo += performance.now() - t; if (!window.READY && e.jogo_numero(jogo, 0) === 1 && (TESTE && !DEDO || gasta('aquecer', () => aquece(W, H)))) { window.READY = true; dispensa(); nota('aberto'); if (T) T.rede = chegaram; if (T) import('./tempos.js?v=c22fcd9eb3b8').then(m => m.mostra(T)); abriu(); e.jogo_abriu(jogo); poeQ(); chegou(); if (queda) painel.toast('O jogo fechou da última vez. Abri no gráfico leve.', 6); else if (recusados.length && DEDO) painel.toast('Este aparelho recusou parte dos desenhos. Na capa, toca na versão, no canto de baixo, e manda um print.', 10); setTimeout(() => placar?.para(), 20000); if (TESTE || MEDE) { $('loading').style.display = 'none'; document.documentElement.classList.add('cidade'); painel.mostra(); } else comando.chegou(); }
 }
-// Android fraco: se ficar uns 4 segundos abaixo de 22 quadros, baixa um degrau (gráfico leve, depois a resolução, duas vezes). Só até fechar a página, e nunca se quem joga já escolheu a resolução
-let lentos = 0, degraus = 0;
+// Android fraco: se ficar uns 4 segundos abaixo de 22 quadros, passa uma vez para o gráfico Leve, até fechar a página. A resolução nunca muda sozinha
+let lentos = 0, aliviou = false;
 function alivia(fps) {
-  if (!ANDROID || !DEDO || travada || degraus > 2 || qs.has('custo') || qs.has('partes') || MEDE || TESTE || !window.READY || comando.estado() !== 'play' || guarda.get('opt', {}).esc) return;
-  lentos = fps < 22 ? lentos + soma : 0; if (lentos < 4) return; lentos = -2; degraus++; // o quadro seguinte à troca é sempre lento
-  if (Q > 0) { Q = 0; fila.push(poeQ); document.querySelectorAll('#ops [data-q]').forEach(b => b.classList.toggle('on', b.dataset.q === '0')); }
-  else { nitidez = Math.max(MINIMO, Math.round(nitidez * .8)); $('esc').value = nitidez; $('escn').textContent = nitidez + '%'; }
-  if (degraus === 1) painel.toast('Baixei os gráficos pra rodar melhor neste aparelho. Dá pra mudar em Opções.', 5);
+  if (!ANDROID || !DEDO || aliviou || !Q || qs.has('custo') || qs.has('partes') || MEDE || TESTE || !window.READY || comando.estado() !== 'play') return;
+  lentos = fps < 22 ? lentos + soma : 0; if (lentos < 4) return; aliviou = true; Q = 0; fila.push(poeQ);
+  document.querySelectorAll('#ops [data-q]').forEach(b => b.classList.toggle('on', b.dataset.q === '0')); painel.toast('Passei para o gráfico Leve, pra rodar melhor neste aparelho. Dá pra mudar em Opções.', 5);
 }
 function gira(t) {
   requestAnimationFrame(gira); if (window.PARADO || morreu || cheia()) return; const dt = (t - antes) / 1000; antes = t; const c0 = custo; comando.passo(Math.min(.05, dt)); quadro(Math.max(0, dt)); const js = custo - c0; medida?.(dt * 1000, js); cerca(); soma += dt; conta++;

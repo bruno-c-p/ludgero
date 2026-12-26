@@ -9,6 +9,7 @@ const LISA = 1, SOMBRA = 2, NEVOA = 4, REFLEXO = 8, POSTES = 16, FOTOS = 32;
 const sem = (...l) => ({ some: d => d.c && l.includes(d.q) });
 const PARTES = [
   ['pontos de uma cor só', { teste: LISA }],
+  ['prédios de uma cor só', { teste: LISA, de: 'prédio' }], ['terreno de uma cor só', { teste: LISA, de: 'terreno' }], ['ruas de uma cor só', { teste: LISA, de: 'rua' }],
   ['sem ler a sombra', { teste: SOMBRA }],
   ['sem névoa', { teste: NEVOA }],
   ['sem reflexo e luz do céu', { teste: REFLEXO }],
@@ -45,7 +46,7 @@ export async function mede({ tela, gl, versao, quadro, vai, escala, base, livre 
   const d = { z: false, s: false, t: false, c: false, q: '' }, ligados = new Set(); let regra = null, alvo = null, lado = [0, 0], mapa = 0, contados = 0;
   const olha = () => { d.s = !!alvo && lado[0] === lado[1] && lado[0] >= 512; if (d.s) mapa = lado[0]; d.t = !!alvo && !d.s && lado[0] < tela.width; d.c = !!alvo && !d.s && !d.t; };
   const antes = (k, f) => { const v = gl[k].bind(gl); gl[k] = (...a) => { f(...a); return v(...a); }; };
-  const usa = gl.useProgram.bind(gl); gl.useProgram = p => { usa(p); if (!p) return; d.q = nomes.get(p) || ''; if (!lugares.has(p)) lugares.set(p, gl.getUniformLocation(p, 'uTeste')); const l = lugares.get(p); if (l) gl.uniform1i(l, d.s ? 0 : regra?.teste || 0); };
+  const usa = gl.useProgram.bind(gl); gl.useProgram = p => { usa(p); if (!p) return; d.q = nomes.get(p) || ''; if (!lugares.has(p)) lugares.set(p, gl.getUniformLocation(p, 'uTeste')); const l = lugares.get(p); if (l) gl.uniform1i(l, d.s || regra?.de && regra.de !== d.q ? 0 : regra?.teste || 0); };
   antes('bindFramebuffer', (t, f) => { if (t !== gl.READ_FRAMEBUFFER) { alvo = f; olha(); } }); antes('colorMask', a => { d.z = !a; }); antes('viewport', (x, y, w, h) => { lado = [w, h]; olha(); });
   // os alvos com amostras: guarda como foram feitos, para refazer sem amostras e de volta
   const am = gl.renderbufferStorageMultisample.bind(gl); let feitos = []; gl.renderbufferStorageMultisample = (a, n, ...r) => { const b = gl.getParameter(gl.RENDERBUFFER_BINDING); feitos = feitos.filter(x => x[0] !== b); feitos.push([b, n, r]); am(a, n, ...r); };

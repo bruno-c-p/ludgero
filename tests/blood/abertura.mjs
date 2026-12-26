@@ -43,8 +43,8 @@ async function abre(alvo) {
 }
 
 const livre = await abre(''); if (livre.defeito) { console.log('RUIM sem segurar nada:', livre.defeito, livre.erros.join(' | ')); process.exit(1); }
-// das quadras, que são todas do mesmo tipo, bastam duas de cada
-let quadras = {}; const alvos = [...livre.pedidos].filter(u => { const m = u.match(/\/arv\/q\/(longe\/)?[^/]+\.bin$/); if (!m) return true; const k = m[1] || 'perto'; return (quadras[k] = (quadras[k] || 0) + 1) <= 2; }).filter(u => !SO.length || SO.some(s => u.includes(s)));
+// das quadras e dos pedaços do chão, que são todos do mesmo tipo, bastam dois de cada
+let quadras = {}; const alvos = [...livre.pedidos].filter(u => { const m = u.match(/\/(?:arv\/q|blood\/(piso))\/(longe\/)?[^/]+\.bin$/); if (!m) return true; const k = m[1] || m[2] || 'perto'; return (quadras[k] = (quadras[k] || 0) + 1) <= 2; }).filter(u => !SO.length || SO.some(s => u.includes(s)));
 console.log(livre.pedidos.size, 'arquivos na abertura,', alvos.length, 'para segurar');
 let ruins = 0; const fila = [...alvos];
 await Promise.all(Array.from({ length: JUNTOS }, async () => { for (let u; u = fila.shift();) { const t = Date.now(), r = await abre(u); if (r.defeito) ruins++; console.log(r.defeito ? 'RUIM' : 'ok', u, ((Date.now() - t) / 1000).toFixed(0) + ' s', r.defeito, r.defeito ? r.erros.join(' | ').slice(0, 500) : ''); } }));

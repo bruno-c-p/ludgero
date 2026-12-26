@@ -30,34 +30,35 @@ const PAUSA: u64 = 2
 @derive(Copy)
 struct Turno { outro: Prog, noite: bool }
 
-pub struct Turnos { pedidos: Vec<u32>, l: Vec<Turno> }
+/// `ja`: com a capa na frente, os programas da noite e do dia trocam todos de uma vez.
+pub struct Turnos { pedidos: Vec<u32>, l: Vec<Turno>, pub ja: bool }
 
-pub fn Turnos.novo() -> Turnos { Turnos { pedidos: [], l: [] } }
+pub fn Turnos.novo() -> Turnos { Turnos { pedidos: [], l: [], ja: true } }
 
 /// Os pedaços de que é feito cada programa: pontos da malha e pontos da tela.
 priv fn fontes(k: u64) -> (Vec<str>, Vec<str>) {
     match k {
-        T_CIDADE => ([VS_CIDADE], [LUZES, MATERIAIS, FS_CIDADE])
-        T_PECA => (["#define PECA\n", VS_CIDADE], [LUZES, MATERIAIS, FS_CIDADE])
-        T_PAREDE => ([VS_PAREDE], ["#define PAREDE_\n#define LISO\n", LUZES, PELE_BASE, FS_PAREDE])
-        T_VITRINE => ([VS_PAREDE], ["#define PAREDE_\n#define ESPELHA_\n", LUZES, PELE_BASE, FS_PAREDE])
+        T_CIDADE => ([LUGAR, VS_CIDADE], [LUZES, MATERIAIS, FS_CIDADE])
+        T_PECA => (["#define PECA\n", LUGAR, VS_CIDADE], [LUZES, MATERIAIS, FS_CIDADE])
+        T_PAREDE => ([LUGAR, VS_PAREDE], ["#define PAREDE_\n#define LISO\n", LUZES, PELE_BASE, FS_PAREDE])
+        T_VITRINE => ([LUGAR, VS_PAREDE], ["#define PAREDE_\n#define ESPELHA_\n", LUZES, PELE_BASE, FS_PAREDE])
         T_CHAO => ([VS_CHAO], [LUZES, PELE_BASE, PELE_TERRENO])
-        T_MODELO => ([ESPALHA, VS_MODELO], [LUZES, MATERIAIS, FOLHA, FS_MODELO])
-        T_MATO => ([ESPALHA, VS_MATO], [LUZES, MATERIAIS, FOLHA, FS_MATO])
+        T_MODELO => ([ESPALHA, VS_MODELO], [LUZES, MATERIAIS, FOLHA, RAMO, FS_MODELO])
+        T_MATO => ([ESPALHA, VS_MATO], [LUZES, MATERIAIS, FOLHA, RAMO, FS_MATO])
         T_RETRATO => ([ESPALHA, VS_RETRATO], [LUZES, FOLHA, FS_RETRATO])
         T_CARRO => ([VS_CARRO], ["#define ESPELHA_\n#define SO_VERNIZ\n#define RUA_\n", LUZES, FS_CARRO])
         T_GENTE => ([VS_GENTE], [LUZES, MATERIAIS, FS_GENTE])
         T_NAVE => ([VS_NAVE], [LUZES, MATERIAIS, NAVE, FS_NAVE])
-        T_LAMINA => ([ESPALHA, SOLO_CAPIM, VS_LAMINA], ["#define LAMINA\n", LUZES, FOLHA, FS_CAPIM])
-        T_TOUCEIRA => ([ESPALHA, SOLO_CAPIM, VS_TOUCEIRA], [LUZES, FOLHA, FS_CAPIM])
-        T_BEIRA => ([ESPALHA, VS_BEIRA], ["#define BEIRA\n#define LAMINA\n", LUZES, FOLHA, FS_CAPIM])
-        T_CAIDAS => ([ESPALHA, VS_CAIDAS], [LUZES, FOLHA, FS_CAIDAS])
+        T_LAMINA => ([ESPALHA, SOLO_CAPIM, VS_LAMINA], ["#define LAMINA\n", LUZES, FOLHA, RAMO, FS_CAPIM])
+        T_TOUCEIRA => ([ESPALHA, SOLO_CAPIM, VS_TOUCEIRA], [LUZES, FOLHA, RAMO, FS_CAPIM])
+        T_BEIRA => ([ESPALHA, VS_BEIRA], ["#define BEIRA\n#define LAMINA\n", LUZES, FOLHA, RAMO, FS_CAPIM])
+        T_CAIDAS => ([ESPALHA, VS_CAIDAS], [LUZES, FOLHA, RAMO, FS_CAIDAS])
         T_POMBO => ([VS_POMBO], [LUZES, MATERIAIS, FS_POMBO])
         T_VACA => ([VS_VACA], [LUZES, MATERIAIS, FS_VACA])
         T_TAPETE => ([ESPALHA, VS_TAPETE], [LUZES, FOLHA, FS_TAPETE])
         _ => {
             let c = couro(k - T_PISO)
-            ([c.vs], [if k - T_PISO == COURO_RIO || k - T_PISO == COURO_AGUA { "#define ESPELHA_\n" } else { "" }, LUZES, PELE_BASE, if c.piso { PELE_PISO } else { "" }, c.fs])
+            ([LUGAR, c.vs], [if k - T_PISO == COURO_RIO || k - T_PISO == COURO_AGUA { "#define ESPELHA_\n" } else { "" }, LUZES, PELE_BASE, if c.piso { PELE_PISO } else { "" }, c.fs])
         }
     }
 }

@@ -190,15 +190,21 @@ vec3 rel(int k){return mA.rgb/MED[k];}
 vec3 torto(vec3 N,vec3 P,vec2 u,vec2 d,float f){vec3 a=dFdx(P),b=dFdy(P);vec2 s=dFdx(u),t=dFdy(u);vec3 x=cross(b,N),y=cross(N,a),T=x*s.x+y*t.x,B=x*s.y+y*t.y;float i=1./sqrt(max(max(dot(T,T),dot(B,B)),1e-12));return normalize(N+(T*d.x+B*d.y)*i*f);}
 ";
 
+/// Onde fica o ponto: a malha solta traz o lugar pronto, a de veículo traz em `w` o que falta dividir, e a da cidade vem apertada
+/// por `aperta_lugar`, em folhas.blood.
+pub const LUGAR: str = r"
+vec3 lugar_(vec4 a){if(a.w>0.&&a.w<1.5)return a.xyz/a.w;float y=floor(a.w/4096.),r=a.w-y*4096.,z=floor(r/64.);return vec3((a.x*64.+r-z*64.)/512.-4296.,(a.y*16.+y)/1024.-128.,(a.z*64.+z)/512.-3196.);}
+";
+
 pub const VS_CIDADE: str = r"
-layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in float aT;layout(location=3) in vec4 aC;layout(location=4) in vec2 aU;layout(location=5) in vec2 aW;
+layout(location=0) in vec4 aL;layout(location=1) in vec3 aN;layout(location=2) in float aT;layout(location=3) in vec4 aC;layout(location=4) in vec2 aU;layout(location=5) in vec2 aW;
 out vec3 vP;out vec3 vN;flat out float vT;flat out float vS;out vec4 vC;out vec2 vU;flat out vec2 vW;out vec3 vL;
 #ifdef PECA
 layout(location=6) in vec4 aI;layout(location=7) in vec4 aG;
 // giro da peça que o carro arrancou; parada, não muda nada
 uniform vec4 uJ;vec3 roda_(vec3 v){return v+2.*cross(uJ.xyz,cross(uJ.xyz,v)+uJ.w*v);}
 #endif
-void main(){vP=aP;vN=aN;vT=aT;vC=vec4(aC.rgb*aC.rgb,1.);vS=aC.a*255.;vU=aT>50.5&&aT<56.5?aU/16384.:aU/256.;vW=aW/64.;vL=aP;
+void main(){vec3 aP=lugar_(aL);vP=aP;vN=aN;vT=aT;vC=vec4(aC.rgb*aC.rgb,1.);vS=aC.a*255.;vU=aT>50.5&&aT<56.5?aU/16384.:aU/256.;vW=aW/64.;vL=aP;
 #ifdef PECA
  // nome, placa e propaganda ficam num atlas só; a peça traz o canto de cada um
  if(aT>50.5&&aT<54.5){vec2 s=aT<52.5?vec2(.25,60./3072.):aT<53.5?vec2(.125,256./3072.):vec2(.5,342./3072.);float k=aT>51.5&&aT<52.5?aG.z:aG.y,x=floor(k/4096.);vU=vec2(x/2048.,(k-x*4096.)/3072.)+vU*s;}
@@ -415,9 +421,12 @@ void main(){vec2 g=vec2(vG.x,vG.y+.8);float t=vT,r=.25+.65*t,y=g.y-(.9*t*(1.-t)*
 /// Terreno. Longe, onde as árvores já não aparecem, o chão da mata sobe até a altura das copas.
 pub const VS_CHAO: str = r"
 layout(location=0) in vec3 aP;layout(location=6) in vec4 aI;uniform highp sampler2D uAlt;uniform sampler2D uMata;out vec3 vP;out vec3 vN;out float vRio,vBe;
-vec2 h(ivec2 p){p=clamp(p,ivec2(0),ivec2(2048));vec4 q=texelFetch(uAlt,p,0)*255.;return vec2((q.x+q.y*256.)/50.,(q.z+q.w*256.)*.001-4.);}
-void main(){float s=aI.z/32.;vec2 w=aI.xy+aP.xy*s;ivec2 k=ivec2(floor((w-vec2(-4296.,-3196.))/4.+.5));int e=max(1,int(s/4.));vec2 y=h(k);vRio=y.y;vBe=9.;float d=distance(w,uCam.xz),f=smoothstep(.15,.75,textureLod(uMata,(w-vec2(-4296.,-3196.))/8192.,2.5).r);vP=vec3(w.x,y.x-aP.z*s*.6+f*f*(6.5+5.*fract(sin(dot(vec2(k),vec2(12.9898,78.233)))*437.58))*smoothstep(1144.,1300.,d)-smoothstep(500.,3000.,d)*.5,w.y);
- vN=normalize(vec3(h(k-ivec2(e,0)).x-h(k+ivec2(e,0)).x,8.*float(e),h(k-ivec2(0,e)).x-h(k+ivec2(0,e)).x));gl_Position=VP()*vec4(vP,1.);}
+float par(ivec2 p){vec2 q=texelFetch(uAlt,p,0).xy*255.;return q.x+q.y*256.;}
+float h(ivec2 p){return par(clamp(p,ivec2(0),ivec2(2048)))/50.;}
+// o rio fica embaixo do mapa de alturas: a tabela diz a página de cada quadrado de 32 pontos (ver Pintor.relevo)
+float rio(ivec2 p){p=clamp(p,ivec2(0),ivec2(2048));int n=int(par(ivec2(p.x>>5,2049+(p.y>>5)))+.5)-1;return n<0?9.:par(ivec2((n&63)<<5,2114+((n>>6)<<5))+(p&31))*.001-4.;}
+void main(){float s=aI.z/32.;vec2 w=aI.xy+aP.xy*s;ivec2 k=ivec2(floor((w-vec2(-4296.,-3196.))/4.+.5));int e=max(1,int(s/4.));float y=h(k);vRio=rio(k);vBe=9.;float d=distance(w,uCam.xz),f=smoothstep(.15,.75,textureLod(uMata,(w-vec2(-4296.,-3196.))/8192.,2.5).r);vP=vec3(w.x,y-aP.z*s*.6+f*f*(6.5+5.*fract(sin(dot(vec2(k),vec2(12.9898,78.233)))*437.58))*smoothstep(1144.,1300.,d)-smoothstep(500.,3000.,d)*.5,w.y);
+ vN=normalize(vec3(h(k-ivec2(e,0))-h(k+ivec2(e,0)),8.*float(e),h(k-ivec2(0,e))-h(k+ivec2(0,e))));gl_Position=VP()*vec4(vP,1.);}
 ";
 
 /// Modelos com textura: árvore, planta, igreja, gente. `uJ`: corte da folha, vento, ganho de cor, luz própria.
@@ -447,7 +456,7 @@ in vec3 vP;in vec3 vN;in vec2 vU;in vec4 vC;in float vY;in float vQ;flat in vec4
 void main(){if(vI.w>90.&&vI.z>vI.w-12.&&ign(gl_FragCoord.xy)<smoothstep(vI.w-12.,vI.w,vI.z))discard;float corte=abs(uJ.x),pf=0.;
  // a malha fina e a média se cruzam nos 6 m antes de 24: um cartão some e outro nasce de cada vez, cada um no seu metro
  if(uJ.w>.5&&uJ.w<2.5){pf=smoothstep(18.,24.,vI.z);if(corte>0.){pf=clamp((pf-vC.b*.8)*5.,0.,1.);if(vQ<.5)pf=1.-pf;if(pf>.95)discard;}else if(vQ>.5?pf>=.5:pf<.5)discard;}
- vec4 t=texture(uCor,vU,corte>0.?-.8:0.);if(corte>0.){vec2 q=vU*vec2(textureSize(uCor,0));float m=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q))))-.8);t.rgb/=max(t.a,.02);t.a*=1.+m*.22;
+ vec4 t=corte>0.?ramo_(vU,-.8):texture(uCor,vU);if(corte>0.){vec2 q=vU*vec2(textureSize(uFolha,0).xy);float m=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q))))-.8);t.rgb/=max(t.a,.02);t.a*=1.+m*.22;
   if(uJ.w<2.5)t.a*=(1.-.5*pf)*placa_(vP);
   // vão entre os folíolos da palmeira
   if(uJ.w>1.5&&uJ.w<2.5){float x=abs(vU.x-.2515);if(vU.x<.48&&vU.y>.5&&vU.y<.87){float s=(vU.y+1.35*x)*84.,f=fwidth(s);s=abs(fract(s)-.5)*2.;t.a*=1.-(1.-smoothstep(.30,.30+max(f,.12),s))*smoothstep(.004,.035,x)*(1.-smoothstep(.35,.9,f))*.75;}}
@@ -463,12 +472,11 @@ void main(){if(vI.w>90.&&vI.z>vI.w-12.&&ign(gl_FragCoord.xy)<smoothstep(vI.w-12.
 ";
 
 pub const FS_SOMBRA: str = r"
-in vec2 vU;uniform vec4 uJ;uniform sampler2D uCor;void main(){if(uJ.x>0.&&texture(uCor,vU).a<uJ.x)discard;}
+in vec2 vU;uniform vec4 uJ;void main(){if(uJ.x>0.&&recorte_(vU)<uJ.x)discard;}
 ";
 
 pub const VS_SOMBRA: str = r"
-// veículo traz em aP.w o que falta dividir; nas outras malhas é 1
-layout(location=0) in vec4 aP;uniform mat4 uL,uM;void main(){gl_Position=uL*uM*vec4(aP.xyz/aP.w,1.);}
+layout(location=0) in vec4 aL;uniform mat4 uL,uM;void main(){gl_Position=uL*uM*vec4(lugar_(aL),1.);}
 ";
 
 pub const FS_NADA: str = r"
@@ -606,9 +614,16 @@ pub const FS_SOMBRA_GUARDADA: str = r"
 uniform highp sampler2DArray uCor;uniform vec4 uJ;void main(){gl_FragDepth=texelFetch(uCor,ivec3(ivec2(gl_FragCoord.xy),int(uJ.x)),0).r;}
 ";
 
-/// Copia uma foto. `uJ.x`: 1 multiplica a cor pelo recorte, para a beira da folha não puxar a cor do vazio.
+/// Lê uma foto de folha: a cor já multiplicada pelo recorte, e o recorte, que mora na segunda camada.
+pub const RAMO: str = r"
+uniform highp sampler2DArray uFolha;float recorte_(vec2 u){return texture(uFolha,vec3(u,1.)).r;}
+vec4 ramo_(vec2 u,float b){return vec4(texture(uFolha,vec3(u,0.),b).rgb,texture(uFolha,vec3(u,1.),b).r);}
+";
+
+/// Copia uma foto. `uJ.x`: 1 multiplica a cor pelo recorte, para a beira da folha não puxar a cor do vazio. `uJ.y`: 1 fica só com a
+/// cor, 2 só com o recorte.
 pub const FS_COPIA: str = r"
-in vec2 vU;uniform vec4 uJ;uniform sampler2D uCor;layout(location=0) out vec4 o;void main(){o=texture(uCor,vU);if(uJ.x>.5)o.rgb*=o.a;}
+in vec2 vU;uniform vec4 uJ;uniform sampler2D uCor;layout(location=0) out vec4 o;void main(){o=texture(uCor,vU);if(uJ.x>.5)o.rgb*=o.a;if(uJ.y>1.5)o=vec4(o.aaa,1.);else if(uJ.y>.5)o.a=1.;}
 ";
 
 /// Carro: cor e material vêm em cada vértice. `uT`: cor da lataria e vidro; `uE`: farol, freio, sujeira.
@@ -745,7 +760,7 @@ void main(){float limpo;
 #else
  c=mix(c,uC[38].rgb,smoothstep(.02,-.06,r.y));
 #endif
- o=vec4(max(c,0.),1.);
+ o=vec4(grao(max(c,0.)),1.);
 #else
  vec2 q=vU*2.-1.;vec3 r=normalize(uC[28].xyz+uC[26].xyz*q.x+uC[27].xyz*q.y);vec3 c=ceu(r,limpo);
  if(r.y>0.){if(uNight>.02){vec3 g=floor(r*430.);float k=h13(g);vec3 f=fract(r*430.)-.5;c+=step(.9982,k)*smoothstep(.42,0.,length(f))*uNight*limpo*(.35+.65*fract(k*917.))*(.75+.25*sin(uTime*3.+k*999.))*smoothstep(0.,.2,r.y)*1.3;c+=smoothstep(.99955,.99965,dot(r,uC[36].xyz))*vec3(1.,.96,.88)*(1.1-.5*texture(uRuido,r.xz*9.).r)*uNight*(1.-uC[31].w);}
@@ -763,6 +778,12 @@ void main(){vec3 n=r(vU),s=vec3(0.);float t=0.;for(int j=0;j<16;j++)for(int i=0;
  ivec2 k=ivec2(gl_FragCoord.xy);vec2 m=unpackHalf2x16(DFG[k.y*16+(k.x&15)]);o=vec4(s/t,k.x<16?m.x:m.y);}
 ";
 
+/// Leva a cor aos degraus de R11F (6 bits de fração, 5 no azul) com um grão que troca de ponto a ponto: a média fica certa e o reflexo
+/// não ganha faixas. Cor que já está num degrau não muda.
+pub const GRAO: str = r"
+vec3 grao(vec3 c){vec3 p=exp2(floor(log2(max(c,vec3(6.2e-5))))-vec3(6.,6.,5.)),u=fract(52.9829189*fract((gl_FragCoord.x+vec3(0.,47.,113.))*.06711056+(gl_FragCoord.y+vec3(0.,17.,59.))*.00583715));return floor(c/p+u)*p;}
+";
+
 /// Borra o mapa do céu para uma aspereza, com a conta do PMREM do three.js. `uJ`: aspereza e o que somar ao nível lido.
 pub const FS_ASPERO: str = r"
 in vec2 vU;uniform sampler2D uEnv;uniform vec4 uJ;layout(location=0) out vec4 o;const float P=3.14159265;
@@ -771,7 +792,7 @@ float vira(uint b){b=(b<<16u)|(b>>16u);b=((b&0x55555555u)<<1u)|((b&0xAAAAAAAAu)>
 void main(){float a=vU.x*2.*P,e=(.5-vU.y)*P;vec3 N=vec3(cos(a)*cos(e),sin(e),sin(a)*cos(e));if(uJ.x<.001){o=vec4(textureLod(uEnv,vU,0.).rgb,1.);return;}
  float al=uJ.x*uJ.x,a2=al*al,t=0.;vec3 T=normalize(cross(abs(N.z)<.999?vec3(0.,0.,1.):vec3(1.,0.,0.),N)),B=cross(N,T),s=vec3(0.);
  for(uint i=0u;i<64u;i++){vec2 x=vec2(float(i)/64.,vira(i));float q=1./(1.-x.x+a2*x.x),nl=(1.-x.x-a2*x.x)*q;if(nl>0.){float f=2.*P*x.y,k=2.*al*sqrt(x.x*(1.-x.x))*q;vec3 L=N*nl+(T*cos(f)+B*sin(f))*k;s+=textureLod(uEnv,eq(L),max(log2(a2*q)+uJ.y,0.)).rgb*nl;t+=nl;}}
- o=vec4(s/t,1.);}
+ o=vec4(grao(s/t),1.);}
 ";
 
 /// Junta cor e brilho das fotos do céu num mapa de meia precisão. `uJ`: lo, hi.
@@ -783,7 +804,8 @@ void main(){vec3 c=q(0.,0.),a=q(1.,0.),b=q(-1.,0.),d=q(0.,1.),e=q(0.,-1.),m=min(
 /// Separa a tira de um material nas duas pilhas. `uJ.x`: 0 cor e aspereza, 1 relevo, oclusão e altura.
 pub const FS_CORTA: str = r"
 in vec2 vU;uniform sampler2D uCor;uniform vec4 uJ;layout(location=0) out vec4 o;vec4 f(float k){return textureLod(uCor,vec2(vU.x,(vU.y+k)/4.5),0.);}
-void main(){vec2 h=clamp(vU,.004,.996);if(uJ.x<.5)o=vec4(pow(f(0.).rgb,vec3(2.2)),textureLod(uCor,vec2(h.x*.5,(h.y*.5+4.)/4.5),0.).g);else o=vec4(f(1.).g,f(2.).g,textureLod(uCor,vec2(h.x*.5+.5,(h.y*.5+4.)/4.5),0.).g,f(3.).g);}
+float m(vec2 h,float x,float y){return textureLod(uCor,vec2((h.x+x)*.5,(h.y+2.+y)/5.),0.).g;}
+void main(){vec2 h=clamp(vU,.004,.996);if(uJ.y>.5){if(uJ.x<.5)o=vec4(pow(textureLod(uCor,vec2(vU.x,vU.y*.4),0.).rgb,vec3(2.2)),m(h,1.,1.));else{h=clamp(vU,.00196,.99804);o=vec4(m(h,0.,0.),m(h,1.,0.),m(h,0.,2.),m(h,0.,1.));}}else if(uJ.x<.5)o=vec4(pow(f(0.).rgb,vec3(2.2)),textureLod(uCor,vec2(h.x*.5,(h.y*.5+4.)/4.5),0.).g);else o=vec4(f(1.).g,f(2.).g,textureLod(uCor,vec2(h.x*.5+.5,(h.y*.5+4.)/4.5),0.).g,f(3.).g);}
 ";
 
 pub const FS_DESCE: str = r"

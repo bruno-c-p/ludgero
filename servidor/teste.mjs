@@ -94,3 +94,11 @@ test('drone vai junto do estado, conferido, e some quando é guardado', async ()
   const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); const diz = async d => { a.diz({ ...e(pessoa(1)), d }); return (await b.espera('e')).d; };
   assert.deepEqual(await diz([2, 1, 30, 3, .5, 4, 0, -2]), [2, 1, 30, 3, .5, 4, 0, -2]); for (const ruim of [undefined, 'x', [2, 1], [9, 0, 0, 0, 0, 0, 0, 0], [2, null, 0, 0, 0, 0, 0, 0]]) assert.equal(await diz(ruim), undefined); a.sai(); b.sai();
 });
+test('quem pega o carro fica sabendo que a sala ouviu, na ordem em que ela ouviu', async () => {
+  const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); a.diz(e(pessoa(1), carro('a-1', 0, 1))); assert.equal((await a.espera('teu')).id, 'a-1'); await b.espera('e');
+  b.diz(e(pessoa(1), carro('a-1', 0, 1))); assert.equal((await b.espera('teu')).id, 'a-1'); assert.equal((await a.espera('e')).c[0][0], 'a-1'); a.sai(); b.sai();
+});
+test('quem volta com a conexão antiga ainda aberta não encontra o próprio fantasma no volante', async () => {
+  const s = sala(), b = await entra(s, 'B'), a = await entra(s, 'A', { k: 'chave-a' }); await a.espera('ola'); a.diz(e(pessoa(1, 'a-1'), carro('a-1', 1, 1))); await b.espera('e');
+  const c = await entra(s, 'A', { k: 'chave-a' }), o = await c.espera('ola'); assert.equal((await b.espera('tchau')).i, 2); assert.equal(o.g.length, 1); assert.equal(o.c[0][3], 0); assert.equal(o.c[0][21], 0); b.sai(); c.sai();
+});

@@ -289,18 +289,44 @@ priv fn sorteia_folhas(m: Mundo, arv: [f32], guias: [f32], i: i32, j: i32) -> Qu
     Queda_ { i, j, p, t }
 }
 
-/// Os meios-fios do bloco de 256 m onde cai o quadrado, de roads.bin.
-priv fn guias_de(d: [u8], j: Json, bi: i32, bj: i32) -> Vec<f32> {
-    let v: Vec<f32> = []
+/// Os meios-fios de guias.bin (pipeline/blood/mundo.mjs): de cada bloco de 256 m, onde começam em `d` e quantos são.
+pub struct Guias { l: Vec<(i32, i32, u64, u64)>, d: Vec<u8> }
+
+pub fn Guias.vazias() -> Guias { Guias { l: [], d: [] } }
+
+pub fn Guias.de(d: [u8], j: Json) -> Guias {
+    let g = Guias.vazias()
     for q in j.itens(j.em(j.em(0, "mesh"), "curb")) {
-        if j.num(j.item(q, 0)).to_i32() != bi || j.num(j.item(q, 1)).to_i32() != bj { continue }
-        let o = j.num(j.item(q, 2)).to_u64()
-        for k in 0..j.num(j.item(q, 3)).to_u64() * 4 {
-            if o + k * 2 + 2 > d.len() { break }
-            v.push((if k % 2 == 0 { X0 + bi.to_f32() * 256.0 } else { Z0 + bj.to_f32() * 256.0 }) + u16le(d, o + k * 2).to_f32() / 200.0 - 1.0)
-        }
+        let o = std.num.min(j.num(j.item(q, 2)).to_u64(), d.len())
+        let n = std.num.min(j.num(j.item(q, 3)).to_u64(), (d.len() - o) / 8)
+        g.l.push((j.num(j.item(q, 0)).to_i32(), j.num(j.item(q, 1)).to_i32(), g.d.len(), n))
+        for k in o..o + n * 8 { g.d.push(d[k]) }
+    }
+    g
+}
+
+priv fn Guias.no_bloco(g: Guias, bi: i32, bj: i32) -> Vec<f32> {
+    let v: Vec<f32> = []
+    for (a, b, o, n) in g.l {
+        if a != bi || b != bj { continue }
+        for k in 0..n * 4 { v.push((if k % 2 == 0 { X0 + bi.to_f32() * 256.0 } else { Z0 + bj.to_f32() * 256.0 }) + u16le(g.d, o + k * 2).to_f32() / 200.0 - 1.0) }
     }
     v
+}
+
+test "as guias guardam só o meio-fio" {
+    let d: Vec<u8> = Vec.filled(40, 0)
+    d[20] = 200
+    d[30] = 144
+    d[31] = 1
+    let g = Guias.de(d, Json.le("{\"mesh\":{\"curb\":[[2,3,16,2],[4,5,32,9]]}}"))
+    assert g.d.len() == 24
+    let v = g.no_bloco(2, 3)
+    assert v.len() == 8
+    assert v[2] == X0 + 512.0
+    assert v[7] == Z0 + 768.0 + 1.0
+    assert g.no_bloco(4, 5).len() == 4
+    assert g.no_bloco(0, 0).len() == 0
 }
 
 /// Refaz as folhas quando a câmera anda seis metros. Um quadrado novo por quadro; depois de um salto, todos.
@@ -327,7 +353,7 @@ priv fn varre(mut j: Jogo, x: f32, z: f32) needs { placa.Gl } {
             }
             novos += 1
             k = j.beira.folhas.len()
-            j.beira.folhas.push(sorteia_folhas(j.m, j.bosque.copas(cx, cz, LADO_FOLHA / 2.0 + 6.0), guias_de(j.roads, j.mundo_json, a >> 3, b >> 3), a, b))
+            j.beira.folhas.push(sorteia_folhas(j.m, j.bosque.copas(cx, cz, LADO_FOLHA / 2.0 + 6.0), j.guias.no_bloco(a >> 3, b >> 3), a, b))
         }
         for q in 0..j.beira.folhas[k].p.len() / 8 {
             if p.len() >= MAX_FOLHAS * 8 || modulo(j.beira.folhas[k].p[q * 8] - x) > r || modulo(j.beira.folhas[k].p[q * 8 + 2] - z) > r { continue }
@@ -351,7 +377,7 @@ pub fn beira(mut j: Jogo, x: f32, z: f32) needs { placa.Gl } {
     if j.p.rapido || j.cam[1] > j.m.altura(x, z) + 40.0 { return }
     j.beira.capina(j.m, x, z)
     varre(mut j, x, z)
-    placa.Gl.liga_tex(0, placa.T2, j.p.t_mato[0])
+    placa.Gl.liga_tex(FOTO_FOLHA, placa.T2A, j.p.t_mato[0])
     placa.Gl.liga_tex(2, placa.T2, j.piso.normal)
     placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
     for k in 0..3u64 {
@@ -383,8 +409,8 @@ void main(){vec3 p=aP*aG.x*(1.-smoothstep(31.5,42.,distance(aI.xz,uCam.xz)));flo
  vU=vec2(.875)+(vec2(mod(aG.y,2.),floor(aG.y*.5))+vec2(.1+aL.x*.82,.12+aL.y*.76))*.0625;vF=aG.zw;vec2 n=m*vec2(0.,aL.z);vN=normalize(vec3(n.x,1.,n.y));espalha(vP);gl_Position=VP()*vec4(vP,1.);}
 ";
 pub const FS_CAIDAS: str = r"
-in vec3 vP;in vec3 vN;in vec2 vU;in vec2 vF;uniform sampler2D uCor;layout(location=0) out vec4 o;
-void main(){vec4 t=texture(uCor,vU);float al=nitida(t.a);if(al<.03)discard;vec3 c=t.rgb/max(t.a,.02)*(.7+.6*vF.y);if(vF.x>.5)c=(vF.x>1.5?vec3(.75,.16,.34):vec3(.85,.56,.03))*(.7+.4*vF.y);vec3 N=normalize(vN)*(gl_FrontFacing?1.:-1.);if(N.y<0.)N=-N;o=vec4(nevoa(folha(vP,N,N,c,.8*(1.-.35*uWet),1.,.35,.4,vec3(1.)),vP),al);}
+in vec3 vP;in vec3 vN;in vec2 vU;in vec2 vF;layout(location=0) out vec4 o;
+void main(){vec4 t=ramo_(vU,0.);float al=nitida(t.a);if(al<.03)discard;vec3 c=t.rgb/max(t.a,.02)*(.7+.6*vF.y);if(vF.x>.5)c=(vF.x>1.5?vec3(.75,.16,.34):vec3(.85,.56,.03))*(.7+.4*vF.y);vec3 N=normalize(vN)*(gl_FrontFacing?1.:-1.);if(N.y<0.)N=-N;o=vec4(nevoa(folha(vP,N,N,c,.8*(1.-.35*uWet),1.,.35,.4,vec3(1.)),vP),al);}
 ";
 
 /// Tapete de folhas secas: `aI` x, z e quanto; `aG` a altura dos quatro cantos.

@@ -103,9 +103,9 @@ void main(){float ds=distance(aI.xz,uCam.xz),tp=aT>19.5?aT-20.:aT>9.5?aT-10.:aT;
 ";
 
 pub const FS_MATO: str = r"
-in vec3 vP;in vec3 vN;in vec2 vU;in vec3 vC;in float vY;in float vF;flat in float vT;flat in vec4 vI;uniform sampler2D uCor,uNor;layout(location=0) out vec4 o;
+in vec3 vP;in vec3 vN;in vec2 vU;in vec3 vC;in float vY;in float vF;flat in float vT;flat in vec4 vI;uniform sampler2D uNor;layout(location=0) out vec4 o;
 void main(){float pf=smoothstep(vI.w-12.,vI.w,vI.z);if(vI.w>90.&&pf>0.&&ign(gl_FragCoord.xy)<pf)discard;vec3 N=normalize(vN),r;float al=1.;
- if(vT<.5){vec4 t=texture(uCor,vU,-.7);vec3 tn=texture(uNor,vU).xyz*2.-1.;tn.z=sqrt(max(.05,1.-dot(tn.xy,tn.xy)));vec2 q=vU*vec2(textureSize(uCor,0));float m=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q))))-.7);t.rgb/=max(t.a,.02);float pl=placa_(vP);al=nitida(t.a*(1.+m*.22)*(vT>.15?mix(1.,pl,.35):pl));if(al<.03)discard;
+ if(vT<.5){vec4 t=ramo_(vU,-.7);vec3 tn=texture(uNor,vU).xyz*2.-1.;tn.z=sqrt(max(.05,1.-dot(tn.xy,tn.xy)));vec2 q=vU*vec2(textureSize(uFolha,0).xy);float m=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q))))-.7);t.rgb/=max(t.a,.02);float pl=placa_(vP);al=nitida(t.a*(1.+m*.22)*(vT>.15?mix(1.,pl,.35):pl));if(al<.03)discard;
   float CA=max(vC.r,max(vC.g,vC.b));vec3 c=tinta(teto_(t.rgb*vC*2./max(CA,.05))*manchas_(vP,vF),vI.xy);
   // folha avulsa: a claridade dela é escolhida à mão
   if(vT<.05){CA=min(CA,1.);c*=.85*mix(CA,1.,.55);CA=mix(CA,1.,.5);}
@@ -120,7 +120,7 @@ void main(){float pf=smoothstep(vI.w-12.,vI.w,vI.z);if(vI.w>90.&&pf>0.&&ign(gl_F
 ";
 
 pub const FS_SOMBRA_MATO: str = r"
-in vec2 vU;flat in float vT;uniform sampler2D uCor;void main(){if(vT<.5&&texture(uCor,vU).a<.5)discard;}
+in vec2 vU;flat in float vT;void main(){if(vT<.5&&recorte_(vU)<.5)discard;}
 ";
 
 /// Árvore de longe. `aI`: lugar e largura; `aG`: altura e, juntos, a linha da foto e o giro. `uJ`: onde começa e onde acaba.
@@ -143,5 +143,6 @@ void main(){float dt=ign(gl_FragCoord.xy),pf=smoothstep(uJ.x-12.,uJ.x,vJ.z);if(p
 /// Junta a cor e o recorte, que vêm um embaixo do outro na mesma foto. `uJ.x`: 1 quando a cor está em sRGB.
 pub const FS_RECORTA: str = r"
 in vec2 vU;uniform vec4 uJ;uniform sampler2D uCor;layout(location=0) out vec4 o;
-void main(){vec3 c=texture(uCor,vec2(vU.x,vU.y*.5)).rgb;float a=texture(uCor,vec2(vU.x,vU.y*.5+.5)).r;if(uJ.x>.5)c=mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));o=vec4(c*a,a);}
+float tira(float k){return texture(uCor,vec2(vU.x,vU.y*.25+k*.25)).r;}
+void main(){vec3 c=texture(uCor,vec2(vU.x,vU.y*.5)).rgb;float a=texture(uCor,vec2(vU.x,vU.y*.5+.5)).r;if(uJ.y>.5){c=vec3(tira(0.),tira(1.),tira(2.));a=tira(3.);}if(uJ.x>.5)c=mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));o=vec4(c*a,a);}
 ";

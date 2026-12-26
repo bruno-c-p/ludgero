@@ -283,7 +283,7 @@ pub fn vai(h: u64, x: f32, z: f32, yaw: f32, hora: f32) {
         j.dirige = .None
         j.carona = .None
         j.embarque.tem = false
-        j.eu = Pessoa { x, z, yaw, y: j.pisa_em(x, z) }
+        j.eu = Pessoa { x, z, yaw, y: j.pisa_em(x, z, ALTO) }
         j.e.yaw = yaw
         j.e.pitch = -0.12
         j.hora = hora
@@ -566,6 +566,7 @@ pub fn passo(h: u64, dt: f32, w: u32, a: u32) needs { placa.Gl, placa.Pagina } {
 /// Liga o quadro dobrado, em prova (dobra.blood).
 @export("jogo_dobra")
 pub fn liga_dobra(h: u64, sim: u32) { std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        if !j.p.rapido { return }
         j.dobra.ligada = sim == 1
         j.dobra.pode = false
         j.p.funda = sim == 1
@@ -1352,14 +1353,23 @@ priv fn assenta_mundo(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
         let y = j.ruas.postes[k * 6 + 1]
         j.cid.paredes.poe(Solido { x: j.ruas.postes[k * 6], z: j.ruas.postes[k * 6 + 2], c: 1.0, s: 0.0, hx: 0.0, hz: 0.0, base: y - 1.0, topo: y + 9.0, r: 0.17 })
     }
+    // corrimão da passarela, dos dois lados
+    for v in j.m.pontes {
+        if v.pista < 9.0 { continue }
+        let (dx, dz) = (v.x1 - v.x0, v.z1 - v.z0)
+        let l = hip(dx, dz)
+        for s in [-1.0f32, 1.0] {
+            j.cid.paredes.poe(Solido { x: (v.x0 + v.x1) / 2.0 - dz / l * s * 0.87, z: (v.z0 + v.z1) / 2.0 + dx / l * s * 0.87, c: dx / l, s: dz / l, hx: l / 2.0, hz: 0.03, base: std.f32.min(v.y0, v.y1) - 0.2, topo: std.f32.max(v.y0, v.y1) + 1.1, r: 0.0 })
+        }
+    }
     guarda_fusca(mut j)
     for b in 0..32u64 { for a in 0..32u64 { j.ruas3d.push(Rua3d { peca: Peca.vazia(), b: Bloco { ini: 0, fim: 0, agua_ini: 0, agua_fim: 0, caixa: Caixa.vazia() }, i: a, j: b }) } }
     j.eu.y = j.m.chao(j.eu.x, j.eu.z)
 }
 
-/// Altura do piso num lugar, contando degrau e patamar; deixa em `j.perto` as paredes da volta.
-pub fn Jogo.pisa_em(mut j: Jogo, x: f32, z: f32) -> f32 {
-    let y = j.m.chao(x, z)
+/// Altura do piso num lugar, contando degrau, patamar e a ponte que passa até a altura `de`; deixa em `j.perto` as paredes da volta.
+pub fn Jogo.pisa_em(mut j: Jogo, x: f32, z: f32, de: f32) -> f32 {
+    let y = j.m.pisa(x, z, de)
     j.cid.paredes.perto(x, z, 1.0, mut j.perto)
     let h = y
     for id in j.perto {
@@ -2041,10 +2051,16 @@ pub fn vai_direto(h: u64) {
             j.mandar = true
             j.caminho.clear()
             j.embarque.tem = false
+            // quem estava no chão já chega de pé
+            let q = j.quedas.de(0)
+            if q != NAO { j.quedas.tira(q) }
+            j.caido = 0.0
             if j.carona != .None { j.desce_carona() }
             match j.dirige {
                 .Some(c) => {
                     j.carros[c].dono = .Ninguem
+                    j.carros[c].pe = 0.0
+                    j.carros[c].mao = true
                     j.carros[c].vx = 0.0
                     j.carros[c].vz = 0.0
                 }
@@ -2054,14 +2070,14 @@ pub fn vai_direto(h: u64) {
             let a = std.f32.atan2(0.0f32 - mx, 0.0f32 - mz)
             let x = mx + std.f32.sin(a) * 5.0
             let z = mz + std.f32.cos(a) * 5.0
-            let y = j.m.altura(x, z)
+            let y = j.m.pisa(x, z, ALTO)
             j.cid.paredes.perto(x, z, 3.0, mut j.perto)
             if j.cid.paredes.ocupa(j.perto, x, z, 0.4, y + 0.4, y + 1.6) {
                 x = mx + 2.5
                 z = mz + 2.5
             }
             let yaw = std.f32.atan2(mx - x, mz - z)
-            j.eu = Pessoa { x, z, yaw, y: j.pisa_em(x, z) }
+            j.eu = Pessoa { x, z, yaw, y: j.pisa_em(x, z, ALTO) }
             j.corpo = Corpo { av: j.av }
             j.e.yaw = yaw
             j.e.pitch = -0.12

@@ -1,5 +1,5 @@
 /// Quadro dobrado, no celular: a cidade é pintada num quadro e, no seguinte, a imagem pronta só se move conforme a câmera, os carros e as
-/// pessoas andaram. O mundo segue andando em todos os quadros. Em prova: só com `?dobra` ou `jogo_dobra`.
+/// pessoas andaram. O mundo segue andando em todos os quadros. Em teste: liga em Opções ou com `?dobra`.
 namespace jogo
 
 /// Corpos que têm o próprio movimento: os mais perto que andaram.

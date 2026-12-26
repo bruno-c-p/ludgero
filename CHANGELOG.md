@@ -11,12 +11,19 @@
 - Dentro do carro, a lataria não atravessa mais o forro da coluna e do teto, em nenhum dos 39 carros.
 - A porta aberta leva a moldura da janela, o vidro, o retrovisor e o forro inteiros. Antes sobravam lascas na dobradiça, frestas no teto da Kombi, e a saída de ar do painel ia junto com a porta.
 - Com a porta aberta, saíram os cacos de vidro que boiavam na Kombi, a placa preta que atravessava a mão do boneco no C3 e a ponta preta na janela do Santana e do Passat. A grade do alto-falante e os frisos agora vão junto com a porta.
+- Passat: fechou a fresta na coluna do para-brisa, que se via de dentro. Nele e no Santana, sumiu também o triângulo preto que tapava parte da janela com o carro parado.
 - Ao sair do carro o boneco se vira e fecha a porta com a mão. Quem morre fica com o corpo todo solto.
 - Andando, a primeira passada é curta e a parada termina o passo, sem travar nem puxar o pé de volta.
 - Na sala, quem cai, cai do mesmo jeito e na mesma hora na tela do amigo, e quem é roubado só sai do banco quando é puxado.
 - Subir e descer da moto emenda com a corrida e com o andar, e a câmera vai para trás do veículo aos poucos, sem corte. Quem joga levanta mais depressa do chão e já sai andando.
 - O trânsito não encosta mais no carro largado na pista: enxerga o que está no caminho mesmo com outro estacionado ao lado, e só volta para a faixa depois de passar.
 - Correndo, o boneco não atravessa mais ninguém: a pessoa leva o encontrão e cambaleia, e ele perde embalo. Quem foge desvia dos outros.
+- As pontes de carro têm o asfalto inteiro de volta. Uma cunha de pedra atravessava a rua na entrada delas.
+- Quem desce do carro em cima da ponte fica na ponte, em vez de cair no rio. A calçada dela segura o pé, e a passarela tem o chão na altura das tábuas.
+- A calçada da ponte do interior não se parte mais na curva, e as linhas dos campos de futebol não passam mais por cima da rua.
+- O trânsito não freia mais na ponte por causa de quem nada embaixo dela.
+- O jogo não para mais na ponte do interior. Um pedaço pequeno de chão era lido errado e derrubava tudo, quase sempre ao descer de um carro e pegar outro; mais 53 pedaços espalhados pelo mapa eram lidos do mesmo jeito e não apareciam.
+- O drone fica apoiado na mão com qualquer personagem. "Ir direto" pelo mapa logo depois de um tombo leva mesmo ao lugar, e a moto da praça não aparece em dobro depois de uma queda.
 
 **Nome e cara nova**
 - O jogo agora se chama só **Ludgero**. O letreiro é a palavra em letra larga com as três luzes do único semáforo da cidade de pé no fim, e ele funciona: fica vermelho enquanto a cidade baixa, amarelo na pausa e verde quando dá para jogar.

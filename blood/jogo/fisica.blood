@@ -263,7 +263,7 @@ priv fn Carrinho.apoio(mut c: Carrinho, fi: Ficha, m: Mundo, w: Paredes, perto: 
 
 pub fn Carrinho.assenta(mut c: Carrinho, m: Mundo, w: Paredes) {
     // em cima da ponte, se houver uma
-    c.y = m.pisa(c.x, c.z, 9000.0)
+    c.y = m.pisa(c.x, c.z, ALTO)
     c.q[0] = -9999.0
     let (h, p, r) = c.apoio(FROTA[c.tipo], m, w, [], 0.0)
     c.y = h

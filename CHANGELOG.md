@@ -17,6 +17,11 @@
 - Subir e descer da moto emenda com a corrida e com o andar, e a câmera vai para trás do veículo aos poucos, sem corte. Quem joga levanta mais depressa do chão e já sai andando.
 - O trânsito não encosta mais no carro largado na pista: enxerga o que está no caminho mesmo com outro estacionado ao lado, e só volta para a faixa depois de passar.
 - Correndo, o boneco não atravessa mais ninguém: a pessoa leva o encontrão e cambaleia, e ele perde embalo. Quem foge desvia dos outros.
+- As pontes de carro têm o asfalto inteiro de volta. Uma cunha de pedra atravessava a rua na entrada delas.
+- Quem desce do carro em cima da ponte fica na ponte, em vez de cair no rio. A calçada dela segura o pé, e a passarela tem o chão na altura das tábuas.
+- A calçada da ponte do interior não se parte mais na curva, e as linhas dos campos de futebol não passam mais por cima da rua.
+- O trânsito não freia mais na ponte por causa de quem nada embaixo dela.
+- O drone fica apoiado na mão com qualquer personagem. "Ir direto" pelo mapa logo depois de um tombo leva mesmo ao lugar, e a moto da praça não aparece em dobro depois de uma queda.
 
 **Nome e cara nova**
 - O jogo agora se chama só **Ludgero**. O letreiro é a palavra em letra larga com as três luzes do único semáforo da cidade de pé no fim, e ele funciona: fica vermelho enquanto a cidade baixa, amarelo na pausa e verde quando dá para jogar.

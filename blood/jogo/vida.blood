@@ -365,7 +365,7 @@ pub fn Jogo.bateu(mut j: Jogo, i: u64, v: f32) {
 }
 
 pub fn transita(mut j: Jogo, dt: f32) -> f32 {
-    let (x, _, z) = j.onde_esta()
+    let (x, y, z) = j.onde_esta()
     let n = j.carros.len()
     // o carro em que alguém está entrando ou de que está saindo não é um carro largado: quem vem atrás espera
     for i in 0..n { if j.carros[i].longe <= 1 { j.carros[i].entrando = j.embarque.tem && j.embarque.i == i } }
@@ -373,13 +373,11 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
     for i in 0..n { vs.push(vulto_de(j.carros[i], j.mots[i].re > 0.0)) }
     let gente: Vec<f32> = []
     if j.em() == .None {
-        gente.push(j.eu.x)
-        gente.push(j.eu.z)
+        for v in [x, z, y] { gente.push(v) }
     }
     for p in j.povo.l {
         if p.faz == .Caido && p.t < 0.0 { continue }
-        gente.push(p.x)
-        gente.push(p.z)
+        for v in [p.x, p.z, p.y] { gente.push(v) }
     }
     let forte: f32 = 0.0
     for i in 0..n {
@@ -434,7 +432,8 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
         if j.carros[i].tomb == 0.0 || j.carros[i].dono == .Ninguem || j.carros[i].longe > 0 { continue }
         if j.carros[i].dono == .Jogador { j.derruba() } else { let _ = j.expulsa(i, 1.0, false) }
         j.carros[i].dono = .Ninguem
-        j.mots[i] = Motorista {}
+        // continua sendo a mesma moto fixa: sem o número dela, outra igual nascia no lugar de onde esta saiu
+        j.mots[i] = Motorista { fixo: j.mots[i].fixo }
     }
     for i in 0..n {
         for k in i + 1..n {

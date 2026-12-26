@@ -124,7 +124,7 @@ pub fn Jogo.voa_drone(mut j: Jogo, mx: f32, mz: f32, corre: bool, sobe: bool, dt
 
 /// Barriga do aparelho apoiada nos dedos da mão direita, onde a pose do último quadro a deixou.
 priv fn Jogo.segura_drone(mut j: Jogo, k: f32) {
-    let o = j.gente.osso(6, 0, 42)
+    let o = j.gente.osso(j.av, 0, 42)
     let (s, c) = std.f32.sin_cos(j.eu.yaw)
     j.drone.x = mistura(j.drone.x, j.eu.x + c * o[0] + s * o[2], k)
     j.drone.y = mistura(j.drone.y, j.eu.y + o[1] + 0.09, k)

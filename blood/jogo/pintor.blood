@@ -30,6 +30,8 @@ pub fn Prog.de(p: u32) -> Prog needs { placa.Gl } {
 
 /// Lado do mapa de sombra; no celular, `lado_sombra`.
 priv const SOMBRA_LADO: i32 = 2048
+/// Amostras por ponto nas bordas, no celular. `?bordas=2` troca por fora, para comparar.
+priv const AMOSTRAS: i32 = 4
 priv const SOMBRA_CELULAR: i32 = 1536
 
 pub fn Pintor.lado_sombra(p: Pintor) -> i32 { if p.rapido { SOMBRA_CELULAR } else { SOMBRA_LADO } }
@@ -650,8 +652,8 @@ pub fn Pintor.tamanho(mut p: Pintor, w: i32, h: i32) needs { placa.Gl } {
     p.a_cor = alvo_de(p.t_cor)
     p.a_ms = placa.Gl.alvo()
     placa.Gl.liga_alvo(placa.ALVO, p.a_ms)
-    p.r_cor = placa.Gl.alvo_amostras(placa.COR0, 4, placa.R11F, w, h)
-    p.r_z = placa.Gl.alvo_amostras(placa.FUNDO, 4, placa.Z32F, w, h)
+    p.r_cor = placa.Gl.alvo_amostras(placa.COR0, AMOSTRAS, placa.R11F, w, h)
+    p.r_z = placa.Gl.alvo_amostras(placa.FUNDO, AMOSTRAS, placa.Z32F, w, h)
     for k in 0..4u64 {
         let q = 4i32 << k.to_i32()
         p.t_brilho[k] = textura_2d(placa.R11F, std.num.max(1, w / q), std.num.max(1, h / q), 1, placa.BORDA)

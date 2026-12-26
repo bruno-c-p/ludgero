@@ -1,10 +1,11 @@
 // Um carro vazio fica parado na frente de quem vem dirigindo. O trânsito tem que contornar ou esperar atrás, sem bater.
 // Com --entrando, quem joga está entrando nesse carro: ninguém pode bater nem contornar, só esperar.
 // Com --vem, há outro carro na pista por onde ele contornaria: tem que esperar atrás.
-// Uso: node tests/blood/parado.mjs [quantas vezes] [--entrando] [--vem]
+// Uso: node tests/blood/parado.mjs [quantas vezes] [--entrando] [--vem] [--ate=N]
+// Sai com erro se houver batida, ou mais de N com --ate: os carros nascem em lugares sorteados, e mesmo na versão no ar 1 ou 2 em cada 100 encostam.
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), RAIZ = path.resolve(process.env.RAIZ || new URL('../../game', import.meta.url).pathname);
-const M = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', css: 'text/css' }, VEZES = +(process.argv[2] || 24), ENTRANDO = process.argv.includes('--entrando'), VEM = process.argv.includes('--vem');
+const M = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', css: 'text/css' }, VEZES = +(process.argv[2] || 24), ENTRANDO = process.argv.includes('--entrando'), VEM = process.argv.includes('--vem'), ATE = +(process.argv.find(a => a.startsWith('--ate='))?.slice(6) || 0);
 const s = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(RAIZ, u); if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': M[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
 await new Promise(r => s.listen(0, '127.0.0.1', r));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 800, height: 500 } });
@@ -27,4 +28,4 @@ const r = await p.evaluate(`(async()=>{window.PARADO=1;const j=T.jogo,V=(i,k)=>T
     if(perto>9){C[3]++;C[4]=perto;continue}v++;L.push({v0:+v0.toFixed(1),bateu:+bateu.toFixed(1),perto:+perto.toFixed(1),derrubou:T.n(49)>0})}
   console.log('CONTA',C.join(),window.D);return L})()`);
 for (const q of r) { const mau = q.bateu > .8 || q.derrubou; if (mau) ruins++; console.log(mau ? 'RUIM' : 'ok', `vinha a ${q.v0} m/s, chegou a ${q.perto} m do centro, empurrou a ${q.bateu} m/s${q.derrubou ? ' e derrubou quem joga' : ''}`); }
-console.log(r.length ? `${r.filter(q => q.bateu > .8 || q.derrubou).length} batidas em ${r.length}` : 'NADA TESTADO'); await b.close(); process.exit(ruins || !r.length ? 1 : 0);
+console.log(r.length ? `${r.filter(q => q.bateu > .8 || q.derrubou).length} batidas em ${r.length}` : 'NADA TESTADO'); await b.close(); process.exit(ruins > ATE || !r.length ? 1 : 0);

@@ -1,8 +1,9 @@
 // Testa a sala de verdade: sobe o wrangler dev e conversa por WebSocket. Uso: npm test
 import { test, before, after } from 'node:test'; import assert from 'node:assert/strict'; import { spawn } from 'node:child_process'; import { request } from 'node:http';
 const PORTA = 8799, BASE = `localhost:${PORTA}`; let srv;
-before(async () => { srv = spawn('npx', ['wrangler', 'dev', '--port', PORTA, '--persist-to', `.wrangler/teste-${process.pid}`], { stdio: 'ignore', detached: true }); for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://${BASE}/sala/`)).ok) return; } catch { /* subindo */ } await dorme(250); } throw new Error('wrangler não subiu'); });
-after(() => process.kill(-srv.pid));
+// tests/roda.mjs já deixa o servidor ligado e avisa por SALA_PRONTA
+before(async () => { if (!process.env.SALA_PRONTA) srv = spawn('npx', ['wrangler', 'dev', '--port', PORTA, '--persist-to', `.wrangler/teste-${process.pid}`], { stdio: 'ignore', detached: true }); for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://${BASE}/sala/`)).ok) return; } catch { /* subindo */ } await dorme(250); } throw new Error('wrangler não subiu'); });
+after(() => srv && process.kill(-srv.pid));
 const dorme = ms => new Promise(r => setTimeout(r, ms)); let ns = 0; const sala = () => `teste-${process.pid}-${++ns}`;
 async function entra(s, n, extra = {}) {
   const ws = new WebSocket(`ws://${BASE}/sala/${s}`), msgs = []; ws.onmessage = e => msgs.push(e.data === '.' ? '.' : JSON.parse(e.data)); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });

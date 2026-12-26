@@ -105,7 +105,13 @@ O relevo e o satélite são baixados na primeira vez. As releases antigas do Ove
 
 ## Testes
 
-Precisam de `npm install -g playwright` e do Chromium dele. Cada um explica o uso no começo do arquivo.
+Precisam de `npm install -g playwright` e do Chromium dele.
+
+```sh
+node tests/roda.mjs               # todos juntos, com um resultado só no fim
+```
+
+Ele liga o servidor da sala, roda ao mesmo tempo o que couber no processador e na memória e não repete o que já passou com os mesmos arquivos. A abertura completa, que segura um arquivo por vez e leva muito mais que o resto, só entra quando muda o código que baixa ou abre arquivos, ou a lista deles. O começo do arquivo explica as opções. Para rodar um só:
 
 ```sh
 node tests/blood/horas.mjs        # horas de jogo em segundos: acusa conta que estoura com o tempo

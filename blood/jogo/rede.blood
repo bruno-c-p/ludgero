@@ -671,8 +671,8 @@ priv fn Jogo.chega_perto(mut j: Jogo) {
             let (s, c) = std.f32.sin_cos(j.sala.eu.to_f32() * 1.9 + k.to_f32() * 0.785)
             let x = a.x + c * r
             let z = a.z + s * r
-            let y = j.pisa_em(x, z)
-            if j.m.piso(x, z) == 6 || modulo(y - a.y) > 1.5 || j.cid.paredes.ocupa(j.perto, x, z, 0.5, y + 0.3, y + 1.7) { continue }
+            let y = j.pisa_em(x, z, a.y)
+            if j.m.piso_de(x, z, y) == 6 || modulo(y - a.y) > 1.5 || j.cid.paredes.ocupa(j.perto, x, z, 0.5, y + 0.3, y + 1.7) { continue }
             let longe = hip(x - j.eu.x, z - j.eu.z) > 60.0
             j.eu = Pessoa { x, z, y, yaw: std.f32.atan2(a.x - x, a.z - z) }
             j.e.yaw = j.eu.yaw

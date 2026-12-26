@@ -4,6 +4,8 @@ namespace jogo
 
 pub const N: u64 = 2049
 pub const X0: f32 = -4296.0
+/// Acima de qualquer ponte: `pisa` a partir daqui dá sempre o piso de cima.
+pub const ALTO: f32 = 9000.0
 pub const Z0: f32 = -3196.0
 pub const LADO: f32 = 8192.0
 /// Quanto cada piso fica acima do relevo: nada, asfalto, lajota, terra, calçada, prédio, água, _, praça.
@@ -27,9 +29,9 @@ pub struct Mundo {
     laje: Vec<u8>, qual_laje: Vec<u16>
 }
 
-/// Um trecho de ponte: de (x0, z0, y0) a (x1, z1, y1), com meia largura `hw`.
+/// Um trecho de ponte: de (x0, z0, y0) a (x1, z1, y1), com meia largura `hw`. A mais de `pista` do meio começa a calçada, 16 cm acima.
 @derive(Copy)
-pub struct Vao { pub x0: f32, pub z0: f32, pub y0: f32, pub x1: f32, pub z1: f32, pub y1: f32, pub hw: f32 }
+pub struct Vao { pub x0: f32, pub z0: f32, pub y0: f32, pub x1: f32, pub z1: f32, pub y1: f32, pub hw: f32, pub pista: f32 }
 
 pub fn Mundo.novo() -> Mundo { Mundo { h: [], ladrilhos: [], qual: [], mata: [], terra: [], rio: [], casas: Vec.filled(128 * 128, 0), pontes: [], calcado: [], sobra: [], qual_sobra: [], laje: [], qual_laje: Vec.filled(512 * 512, 0) } }
 
@@ -293,8 +295,9 @@ pub fn Mundo.vao(m: Mundo, x: f32, z: f32, y: f32) -> f32 {
         let l = dx * dx + dz * dz
         let t = ((x - v.x0) * dx + (z - v.z0) * dz) / l
         if t < 0.0 || t > 1.0 { continue }
-        if modulo((x - v.x0) * dz - (z - v.z0) * dx) > v.hw * std.f32.sqrt(l) { continue }
-        let a = mistura(v.y0, v.y1, t)
+        let lado = modulo((x - v.x0) * dz - (z - v.z0) * dx) / std.f32.sqrt(l)
+        if lado > v.hw { continue }
+        let a = mistura(v.y0, v.y1, t) + (if lado > v.pista { 0.16f32 } else { 0.0f32 })
         if a < y + 0.8 && a > h { h = a }
     }
     h

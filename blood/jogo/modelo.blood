@@ -381,20 +381,18 @@ pub fn Lendo.anda(mut s: Lendo) -> bool {
 priv fn Lendo.meios(mut s: Lendo) {
     let lista = s.recorte.meios()
     for w in 0..lista.len() {
-        let (nome, peca, de, n) = lista[w].clone()
+        let (nome, peca, l) = lista[w].clone()
+        let n = l.len()
         let a0 = NENHUMA_BASE
         for q in 0..s.bases.len() { if s.bases[q].0 == peca { a0 = s.bases[q].1 } }
         if a0 == NENHUMA_BASE { continue }
-        let l: Vec<u32> = []
         let topo: u32 = 0
         for i in 0..n {
-            let x = s.recorte.num(de + i)
-            let k = if x & 1 != 0 { topo + (x >> 1) } else { topo - 1 - (x >> 1) }
-            if k >= topo { topo = k + 1 }
-            l.push(a0 + k)
+            l[i] += a0
+            if l[i] >= topo { topo = l[i] + 1 }
         }
         let i0 = s.a.i.len().to_u32()
-        if a0 + topo < 65536 {
+        if topo < 65536 {
             let k: u64 = 0
             while k < n {
                 s.a.i.push(l[k] | (if k + 1 < n { l[k + 1] } else { 0u32 }) << 16)

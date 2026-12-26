@@ -1,14 +1,14 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
 import { liga as ligaSom } from './som.js?v=fbfbaac9c2ec';
-import { ligaMapa } from './mapa.js?v=e5ec033efc15';
-import { ligaPainel } from './painel.js?v=a7bbc22654cb';
-import { ligaComando, guarda } from './comando.js?v=08d837197c4a';
-import { ligaSala } from './sala.js?v=de9b6dddef0a';
+import { ligaMapa } from './mapa.js?v=36081aff6066';
+import { ligaPainel } from './painel.js?v=3719d679a72c';
+import { ligaComando, guarda } from './comando.js?v=c610401a8af4';
+import { ligaSala } from './sala.js?v=dd3164372d9e';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, confere as confereDiario, conta as contaPlaca } from './diario.js?v=37c6fa3d3391';
 import { poupa } from './poupa.js?v=69313c70fa8f';
-import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=c0284e81faa5';
+import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=b9d9303df28c';
 import { compressorDe } from './aperta.js?v=9e312b5664f7';
 window.VIVA = 1; const nasceu = performance.now(); try { delete sessionStorage.ludgero_volta; } catch { } // todos os programas da página chegaram (o aviso de quem não chegou está em pagina.mjs)
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
@@ -291,7 +291,7 @@ function gira(t) {
   if (soma > .5) { if (mede) diga(4, `${Math.round(conta / soma)} fps · ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, 1)} desenhos · ${(e.jogo_numero(jogo, 2) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = 0; }
 }
 // Benchmark (Opções): abre com ?custo=benchmark, e a tela dele é a de partes.js. Se a página fechou no meio, a próxima abertura mostra a tabela até ali em vez de medir
-const comPartes = f => import('./partes.js?v=e53f03c69749').then(f).catch(x => { console.warn('sem benchmark', x); painel.toast('O benchmark não carregou. Tenta de novo.'); });
+const comPartes = f => import('./partes.js?v=3444d255dac9').then(f).catch(x => { console.warn('sem benchmark', x); painel.toast('O benchmark não carregou. Tenta de novo.'); });
 $('bmk').onclick = () => comPartes(m => m.vai(true)); $('bmu').onclick = () => comPartes(m => m.ultima(VERSAO)); $('bmu').hidden = !medido?.T?.length;
 const entraParaMedir = () => { comando.poe('play'); e.jogo_estado(jogo, 1); };
 const medeCusto = fora => custo_.mede({ tela, gl, versao: VERSAO, quadro, vai: (...l) => e.jogo_vai(jogo, ...l), entra: entraParaMedir, escala: v => travada = v, base: escala(), livre: () => { if (placar) { placar.para(); placar.para = () => {}; } }, fora });

@@ -1,4 +1,4 @@
-// Dois jogadores na mesma sala: um abre a oficina pelo painel, rebaixa e troca as peças; o outro tem que ver o mesmo carro, e quem chega depois também.
+// Dois jogadores na mesma sala: um abre a oficina, toca nos pontos do carro, rebaixa e troca as peças; o outro tem que ver o mesmo carro, e quem chega depois também.
 // Confere ainda se o carro no mais baixo raspa andando, se a garagem guarda e traz, e se dá para voltar ao original.
 // Uso: com `npx wrangler dev --port 8799` rodando em servidor/, node tests/blood/oficina.mjs
 import { createRequire } from 'module';
@@ -20,8 +20,9 @@ await a.evaluate(`(async()=>{let i=0;for(let k=0;k<T.n(14);k++)if(V(k,3)===2&&V(
 confere(await a.evaluate('T.n(7)===0'), 'Ana dirige');
 const toca = async s => { await a.evaluate(`document.querySelector(${JSON.stringify(s)}).click()`); await a.evaluate('anda(.1)'); };
 const baixou = () => a.pedidos.filter(u => /oficina\.(js|css)/.test(u)).length; confere(baixou() === 0, 'nada da oficina baixa antes de abrir');
-await a.keyboard.press('Tab'); await a.evaluate(`(async()=>{for(let i=0;i<100&&!document.querySelector('.ofq');i++)await anda(.1)})()`); confere(baixou() === 2, 'baixa ao abrir'); confere(await a.evaluate('K(5)===1&&!!document.querySelector(".ofq")'), 'a tecla Tab abre a oficina');
-await toca('[data-altura="-20"]'); await toca('[data-aba=rodas]'); await toca('[data-peca=roda][data-v="3"]'); await toca('[data-aba=luz]'); await toca('[data-neon]:nth-child(2)'); await toca('[data-aba=asa]'); await toca('[data-peca=asa][data-v="4"]'); await toca('[data-aba=som]'); await toca('[data-peca=som][data-v="2"]'); await toca('[data-aba=pintura]'); await toca('[data-cor]:nth-child(6)');
+await a.keyboard.press('Tab'); await a.evaluate(`(async()=>{for(let i=0;i<100&&!document.querySelector('.oft');i++)await anda(.1)})()`); confere(baixou() === 2, 'baixa ao abrir'); confere(await a.evaluate('K(5)===1&&!!document.querySelector(".oft")'), 'a tecla Tab abre a oficina');
+const pontos = await a.evaluate(`[...document.querySelectorAll('.ofo')].map(b => { const r = b.getBoundingClientRect(); return b.hidden ? -1 : r.x + 22 > 0 && r.x + 22 < innerWidth && r.y + 22 > 0 && r.y + 22 < innerHeight ? 1 : 0; })`); confere(pontos.length === 8 && pontos.every(v => v === 1), 'os oito pontos estão em cima do carro, dentro da tela', pontos.join());
+await toca('[data-parte=altura]'); await toca('[data-altura="-20"]'); await toca('[data-parte=rodas]'); await toca('[data-peca=roda][data-v="3"]'); await toca('[data-parte=neon]'); await toca('[data-neon]:nth-child(2)'); await toca('[data-parte=asa]'); await toca('[data-peca=asa][data-v="4"]'); await toca('[data-parte=som]'); await toca('[data-peca=som][data-v="2"]'); await toca('[data-parte=pintura]'); await toca('[data-cor]:nth-child(6)');
 const kit = await a.evaluate('[K(1),K(2),K(3)]'), vao = await a.evaluate('K(6)'); confere(vao < .03, 'o assoalho fica rente ao chão', vao.toFixed(3) + ' m'); await junto('anda(1.5)');
 confere(kit[0] >>> 29 === 4 && kit[1] >>> 29 === 2, 'aerofólio e som entram no kit'); const visto = p => p.evaluate(`(()=>{for(let i=0;i<T.n(14);i++)if(V(i,20)===${kit[0]}&&V(i,21)===${kit[1]}&&V(i,22)===${kit[2]})return true;return false})()`);
 confere(kit[0] > 0 && await visto(c), 'Beto vê as peças e a cor', kit.join()); // Ana e Beto continuam jogando enquanto Caio carrega: com todos parados por uns 10 s a sala dorme, e o carro de quem dirige só volta quando o jogo dele anda

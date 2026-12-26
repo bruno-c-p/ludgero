@@ -23,6 +23,8 @@ export let queda = null;
 /** Se a página fechou sozinha da última vez, volta no gráfico leve; na segunda seguida, mostra onde estava e só segue com um toque. */
 export async function confere(versao) {
   const d = le(); if (!d || d.saiu || new URLSearchParams(location.search).has('medir')) return;
+  // caiu no meio do benchmark (partes.js): foi o teste que pesou, não o gráfico escolhido. A tabela até ali aparece no lugar deste aviso
+  let teste = null; try { teste = JSON.parse(localStorage.gtasl_blood_partes || 'null'); } catch { } if (teste?.T && !teste.fim) return void (localStorage[NOME] = JSON.stringify({ ...d, saiu: 1 }));
   const o = JSON.parse(localStorage.gtasl_opt || '{}'); delete o.esc; localStorage.gtasl_opt = JSON.stringify({ ...o, q: 0 }); // caiu com o que estava escolhido: volta no gráfico leve
   if (d.vezes < 2) return void (queda = linhasDe(d, versao)); // caiu uma vez: abre de novo no leve e só avisa. Caiu de novo: para e mostra, em vez de insistir
   const q = document.createElement('div'); q.style.cssText = 'position:fixed;inset:0;z-index:60;background:#0d0f11;color:#fff;padding:24px max(24px,env(safe-area-inset-left));font:15px/1.45 Arial,sans-serif;overflow:auto';

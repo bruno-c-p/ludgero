@@ -143,5 +143,6 @@ void main(){float dt=ign(gl_FragCoord.xy),pf=smoothstep(uJ.x-12.,uJ.x,vJ.z);if(p
 /// Junta a cor e o recorte, que vêm um embaixo do outro na mesma foto. `uJ.x`: 1 quando a cor está em sRGB.
 pub const FS_RECORTA: str = r"
 in vec2 vU;uniform vec4 uJ;uniform sampler2D uCor;layout(location=0) out vec4 o;
-void main(){vec3 c=texture(uCor,vec2(vU.x,vU.y*.5)).rgb;float a=texture(uCor,vec2(vU.x,vU.y*.5+.5)).r;if(uJ.x>.5)c=mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));o=vec4(c*a,a);}
+float tira(float k){return texture(uCor,vec2(vU.x,vU.y*.25+k*.25)).r;}
+void main(){vec3 c=texture(uCor,vec2(vU.x,vU.y*.5)).rgb;float a=texture(uCor,vec2(vU.x,vU.y*.5+.5)).r;if(uJ.y>.5){c=vec3(tira(0.),tira(1.),tira(2.));a=tira(3.);}if(uJ.x>.5)c=mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));o=vec4(c*a,a);}
 ";

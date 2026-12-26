@@ -54,12 +54,15 @@ pub fn Malha.tri(mut m: Malha, a: u32, b: u32, c: u32) {
 }
 
 @inline
+@overflow(wrap)
 pub fn Malha.x(m: Malha, i: u32) -> f32 { std.f32.from_bits(m.v[i.to_u64() * PASSO]) }
 
 @inline
+@overflow(wrap)
 pub fn Malha.y(m: Malha, i: u32) -> f32 { std.f32.from_bits(m.v[i.to_u64() * PASSO + 1]) }
 
 @inline
+@overflow(wrap)
 pub fn Malha.z(m: Malha, i: u32) -> f32 { std.f32.from_bits(m.v[i.to_u64() * PASSO + 2]) }
 
 /// Face de quatro cantos; a normal sai da ordem deles, virada para longe de (mx, my, mz).

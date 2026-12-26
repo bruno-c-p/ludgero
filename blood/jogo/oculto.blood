@@ -16,8 +16,15 @@ const PASSO_TAMPA: f32 = 0.25
 const RECUO: f32 = 0.45
 const FOLGA_TAMPA: f32 = 0.5
 
+/// O ponto a `p` do meio não está rente a nenhum dos dois lados que ficam a `meio` dele.
+priv fn longe_do_lado(p: f32, meio: f32) -> bool {
+    let (a, b) = (p - meio, 0.0f32 - p - meio)
+    (a < 0.0f32 - RECUO || a > 0.3) && (b < 0.0f32 - RECUO || b > 0.3)
+}
+
 /// Confere na malha, a partir do índice `de`, que paredes do volume existem mesmo. Fechado dos quatro lados, vira um corpo só; senão,
 /// de cada lado entra o maior pedaço fechado, como uma placa. Garagem aberta, varanda e telheiro não escondem nada.
+@overflow(wrap)
 pub fn tampas_de(f: Malha, de: u64, s: Solido, mut fica: Vec<Solido>) {
     let ny = std.num.min(((s.topo - s.base) / PASSO_TAMPA).to_u64(), 160u64)
     let nu = std.num.min((s.hx * 2.0 / PASSO_TAMPA).to_u64(), 400u64)
@@ -28,7 +35,13 @@ pub fn tampas_de(f: Malha, de: u64, s: Solido, mut fica: Vec<Solido>) {
         if !da_parede(f.v[f.i[t * 3].to_u64() * PASSO + 3] >> 24) { continue }
         // cada canto: ao longo de um lado, ao longo do outro, altura
         let p: [f32; 9] = [0.0f32; 9]
+        let outra = false
         for k in 0..3u64 {
+            // quase todo triângulo é de outra parede: o primeiro canto já diz que ele não encosta em lado nenhum
+            if k == 1 && longe_do_lado(p[0], s.hx) && longe_do_lado(p[1], s.hz) {
+                outra = true
+                break
+            }
             let i = f.i[t * 3 + k]
             let dx = f.x(i) - s.x
             let dz = f.z(i) - s.z
@@ -36,6 +49,7 @@ pub fn tampas_de(f: Malha, de: u64, s: Solido, mut fica: Vec<Solido>) {
             p[k * 3 + 1] = dz * s.c - dx * s.s
             p[k * 3 + 2] = f.y(i) - s.base
         }
+        if outra { continue }
         for lado in 0..4u64 {
             let eixo = lado / 2
             let sinal: f32 = if lado % 2 == 0 { 1.0 } else { -1.0 }
@@ -89,6 +103,7 @@ pub fn tampas_de(f: Malha, de: u64, s: Solido, mut fica: Vec<Solido>) {
 }
 
 /// O maior retângulo todo marcado: colunas e fileiras, de onde até onde.
+@overflow(wrap)
 priv fn maior_cheio(g: [bool], n: u64, ny: u64) -> (u64, u64, u64, u64) {
     let r = (0u64, 0u64, 0u64, 0u64)
     let maior: u64 = 0
@@ -98,6 +113,8 @@ priv fn maior_cheio(g: [bool], n: u64, ny: u64) -> (u64, u64, u64, u64) {
         for x in 0..n { h[x] = if g[y * n + x] { h[x] + 1 } else { 0 } }
         for x in 0..n {
             if h[x] == 0 || h[x] * n <= maior { continue }
+            // com a vizinha da esquerda tão alta quanto esta, o retângulo maior começa antes
+            if x > 0 && h[x - 1] >= h[x] { continue }
             let baixa = h[x]
             for k in x..n {
                 baixa = std.num.min(baixa, h[k])
@@ -113,6 +130,7 @@ priv fn maior_cheio(g: [bool], n: u64, ny: u64) -> (u64, u64, u64, u64) {
 }
 
 /// Marca as casinhas cujo centro cai no triângulo.
+@overflow(wrap)
 priv fn cobre(mut g: Vec<bool>, n: u64, ny: u64, a: [f32; 6]) {
     let area = (a[2] - a[0]) * (a[5] - a[1]) - (a[4] - a[0]) * (a[3] - a[1])
     if modulo(area) < 0.0001 { return }

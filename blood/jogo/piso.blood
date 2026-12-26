@@ -18,12 +18,16 @@ struct Parte_ { d: Vec<u8>, pedida: bool }
 
 /// Quantos pedaços do chão podem estar vindo ao mesmo tempo, e o número do primeiro como arquivo.
 const VINDO: u32 = 8
+/// até onde a abertura espera pelo chão, em metros
+const PISO_ABRINDO: f32 = 320.0
 pub const PARTE_DO_PISO: u32 = 100000
 
 pub struct Piso {
     partes: Vec<Parte_>
     /// quantos pedaços foram pedidos e ainda não chegaram
     pub vindo: u32
+    /// a abertura só espera pelo chão de perto; o resto vem logo depois
+    pub abrindo: bool
     placas: Vec<Placa_>
     /// os quadrados de cada placa montada; vazio quando ela sai inteira
     quadrados: Vec<Vec<Quadrado>>
@@ -40,7 +44,7 @@ pub struct Piso {
     pub campo: u32, pub quintal: u32, pub normal: u32
 }
 
-pub fn Piso.novo() -> Piso { Piso { partes: [], vindo: 0, placas: [], quadrados: [], prontas: [], folhas: [], progs: [], ate: [], postes: [], larg: [], dorme: 0, fazendo: NAO, cru: [], malha: Malha.nova(), dono: 0, trinca: 0, praca: 0, letra: 0, lombada: 0, campo: 0, quintal: 0, normal: 0 } }
+pub fn Piso.novo() -> Piso { Piso { partes: [], vindo: 0, abrindo: true, placas: [], quadrados: [], prontas: [], folhas: [], progs: [], ate: [], postes: [], larg: [], dorme: 0, fazendo: NAO, cru: [], malha: Malha.nova(), dono: 0, trinca: 0, praca: 0, letra: 0, lombada: 0, campo: 0, quintal: 0, normal: 0 } }
 
 /// Compila os programas e pede os dois mapas grandes.
 pub fn Piso.liga(mut p: Piso) needs { placa.Gl, placa.Pagina } {
@@ -53,8 +57,8 @@ pub fn Piso.liga(mut p: Piso) needs { placa.Gl, placa.Pagina } {
     }
     p.campo = placa.Gl.textura()
     p.quintal = placa.Gl.textura()
-    placa.Pagina.pede_foto(540, "campo.webp", p.campo, placa.RG8)
-    placa.Pagina.pede_foto(541, "quintal.webp", p.quintal, placa.RG8)
+    placa.Pagina.pede_foto(540, if placa.Pagina.celular() == 1 { "campo.m.webp" } else { "campo.webp" }, p.campo, placa.RG8)
+    placa.Pagina.pede_foto(541, if placa.Pagina.celular() == 1 { "quintal.m.webp" } else { "quintal.webp" }, p.quintal, placa.RG8)
 }
 
 priv fn pedaco(d: [u8], base: u64, j: Json, q: u64) -> Vec<u8> {
@@ -87,7 +91,7 @@ priv fn mapa(d: [u8], base: u64, j: Json, nome: str, volta_: i32, perto: bool) -
 pub fn Piso.le(mut p: Piso, mut m: Mundo, move d: Vec<u8>) -> u32 needs { placa.Gl } {
     let n = u32le(d, 0).to_u64()
     let base = 4 + n
-    let j = Json.le(d[4..4 + n])
+    let j = le_indice(d[4..4 + n])
     for _ in 0..j.num(j.em(0, "partes")).to_u64() { p.partes.push(Parte_ { d: [], pedida: false }) }
     for q in j.itens(j.em(0, "blocos")) {
         let v = j.nums(j.em(q, "c"))
@@ -263,7 +267,7 @@ pub fn Piso.traz(mut p: Piso, x: f32, z: f32, n: u64) -> bool needs { placa.Gl, 
         let (perto, falta) = (1.0f32, NAO)
         for i in 0..p.placas.len() {
             if p.placas[i].vaga.ni != 0 { continue }
-            let d = p.placas[i].caixa.longe(x, z) / (p.ate[p.placas[i].k] + 40.0)
+            let d = p.placas[i].caixa.longe(x, z) / (if p.abrindo { std.f32.min(p.ate[p.placas[i].k], PISO_ABRINDO) } else { p.ate[p.placas[i].k] } + 40.0)
             let q = p.placas[i].parte
             if p.partes[q].d.len() == 0 {
                 if d < perto && !p.partes[q].pedida {

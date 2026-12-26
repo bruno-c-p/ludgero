@@ -1,6 +1,6 @@
 // Os arquivos do jogo, da rede até a ponte. Cada um é pedido com a soma dele no endereço (somas.js, gravado por pipeline/blood/versao.mjs): o que não mudou fica
 // guardado no aparelho e nem é perguntado de novo (game/_headers). Os da abertura são pedidos assim que a página nasce, sem esperar o jogo.wasm descobrir quais são.
-import { SOMAS, CEDO, CEDO_CELULAR, CEDO_COMPUTADOR, WASM } from './somas.js?v=e3ed673f6201';
+import { SOMAS, CEDO, CEDO_CELULAR, CEDO_COMPUTADOR, WASM } from './somas.js?v=2b625b751f22';
 const base = new URL('.', import.meta.url), qs = new URLSearchParams(location.search), sem = (qs.get('sem') || '').split(',');
 const somas = new Map(); for (const [pasta, l] of Object.entries(SOMAS)) for (const x of l.split('|')) { const [n, s] = x.split(' '); somas.set(pasta + n, s); }
 export const VERSAO = WASM, existe = u => somas.has(u);
@@ -10,9 +10,9 @@ const confere = async (b, s) => !s || !crypto.subtle || hex(await crypto.subtle.
 // quatro somas por vez: para conferir, o arquivo passa inteiro pela memória
 const vezes = [0, 1, 2, 3].map(() => Promise.resolve()); let vez = 0; const naFila = f => { const k = vez++ & 3, p = vezes[k].then(f); vezes[k] = p.catch(() => {}); return p; };
 // quem já abriu esta versão até o fim tem os arquivos certos guardados, e não confere tudo outra vez
-const MARCA = 'ludgero_conferido', ESTA = import.meta.url.split('v=')[1] || ''; let visto = false; try { visto = !!ESTA && localStorage[MARCA] === ESTA; } catch { }
+const MARCA = 'ludgero_conferido', ESTA = import.meta.url.split('v=')[1] || ''; let visto = false, falhou = false; try { const [v, t] = (localStorage[MARCA] || '').split(' '); visto = !!ESTA && v === ESTA && Date.now() - t > 36e5; } catch { } // na primeira hora ainda pode vir um antigo
 /** A abertura chegou ao fim com tudo conferido. */
-export const abriu = () => { try { if (ESTA && !falhou) localStorage[MARCA] = ESTA; } catch { } }; let falhou = false;
+export const abriu = () => { try { if (ESTA && !falhou && !(localStorage[MARCA] || '').startsWith(ESTA)) localStorage[MARCA] = ESTA + ' ' + Date.now(); } catch { } };
 const URGE = 6;
 /** Baixa um arquivo e devolve o Blob. Logo depois de publicar, um arquivo pode levar alguns segundos para chegar a todo lugar, e a rede de casa também falha: tenta de novo por uns 25 segundos. */
 async function baixa(u, k = 0) {

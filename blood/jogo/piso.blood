@@ -89,7 +89,7 @@ priv fn mapa(d: [u8], base: u64, j: Json, nome: str, volta_: i32, perto: bool) -
 pub fn Piso.le(mut p: Piso, mut m: Mundo, move d: Vec<u8>) -> u32 needs { placa.Gl } {
     let n = u32le(d, 0).to_u64()
     let base = 4 + n
-    let j = Json.le(d[4..4 + n])
+    let j = le_indice(d[4..4 + n])
     for _ in 0..j.num(j.em(0, "partes")).to_u64() { p.partes.push(Parte_ { d: [], pedida: false }) }
     for q in j.itens(j.em(0, "blocos")) {
         let v = j.nums(j.em(q, "c"))

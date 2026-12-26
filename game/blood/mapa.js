@@ -4,10 +4,11 @@ const $ = i => document.getElementById(i), CORES = ['#ff5c8f', '#4fd18b', '#5cb8
 const traco = (p, fecha) => { const t = new Path2D(); for (let i = 0; i < p.length; i += 2) t[i ? 'lineTo' : 'moveTo'](p[i], p[i + 1]); if (fecha) t.closePath(); return t; };
 
 // O chão é o mesmo de game/js/ui.js: o tipo de cada metro em surf.bin e, onde não há cidade, a foto do terreno bem escurecida.
+import { busca } from './rede.js?v=c2143167ab94';
 const S = 8192, X0 = -4296, Z0 = -3196, COL = { 1: [150, 160, 172], 2: [150, 160, 172], 3: [104, 98, 90], 4: [58, 66, 78], 5: [40, 47, 58], 6: [27, 62, 92], 7: [150, 160, 172], 8: [36, 66, 50] };
 // Aberto, o arquivo tem uns 9 MB e fica num bloco só, preenchido aos pedaços: o celular não tem folga para duas cópias. Quadrado de 16 m de um tipo só é um número; os outros têm dois metros em cada byte.
 async function abreMapa() {
-  const r = await fetch('mapa.bin?v=cd11044c6249'); if (!r.ok) throw new Error('mapa.bin ' + r.status); const b = await r.blob(), c = new Uint8Array(await b.slice(0, 2).arrayBuffer()), l = (c[0] === 31 && c[1] === 139 ? b.stream().pipeThrough(new DecompressionStream('gzip')) : b.stream()).getReader();
+  const b = await busca('mapa.bin'), c = new Uint8Array(await b.slice(0, 2).arrayBuffer()), l = (c[0] === 31 && c[1] === 139 ? b.stream().pipeThrough(new DecompressionStream('gzip')) : b.stream()).getReader();
   let d = null, n = 0, resto = []; for (;;) { const { done, value } = await l.read(); if (done) break; if (d) { d.set(value, n); n += value.length; continue; } resto.push(value); n += value.length; if (n < 16) continue; const k = new Uint8Array(await new Blob(resto).arrayBuffer()); d = new Uint8Array(new DataView(k.buffer).getUint32(0, true)); d.set(k); resto = null; }
   if (!d || n !== d.length) throw new Error('mapa.bin incompleto'); const [, texto, quantos] = new Uint32Array(d.buffer, 0, 4), qual = new Uint16Array(d.buffer, 16, 512 * 512), q = d.subarray(16 + qual.byteLength, 16 + qual.byteLength + quantos * 128), foto = new Uint16Array(d.buffer, q.byteOffset + q.length, 1024 * 1024);
   const m = JSON.parse(new TextDecoder().decode(d.subarray(d.length - texto))); m.ruas = m.ruas.map(l => { const t = new Path2D(); for (const p of l) t.addPath(traco(p)); return t; });

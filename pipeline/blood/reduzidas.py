@@ -61,8 +61,13 @@ def roupa(f):
 
 
 def chao(f):
-    # não é figura: cada canal é uma medida, e por isso vai sem perda
-    m = np.round(metade(np.asarray(Image.open(f).convert('RGB')))).astype(np.uint8)
+    # não é figura: cada canal é uma medida, e por isso vai sem perda. No computador vai inteiro, em quatro quadrados: aberto de uma vez, ocupava 64 MB
+    a = np.asarray(Image.open(f).convert('RGB'))
+    n = a.shape[0] // 2
+    for k in range(4):
+        y, x = k // 2 * n, k % 2 * n
+        Image.fromarray(a[y:y + n, x:x + n]).save(f.replace('.webp', f'.{k}.webp'), lossless=True, quality=100, method=6)
+    m = np.round(metade(a)).astype(np.uint8)
     Image.fromarray(m).save(f.replace('.webp', '.m.webp'), lossless=True, quality=100, method=6)
 
 

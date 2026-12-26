@@ -950,6 +950,9 @@ priv fn Jogo.larga_miudos(mut j: Jogo, k: u64, n: u64) needs { placa.Gl } {
     }
 }
 
+/// O índice do começo de um arquivo, comprimido ou não.
+pub fn le_indice(d: [u8]) -> Json { if d.len() > 1 && d[0] == 0x1F && d[1] == 0x8B { Json.toma(aberto(d)) } else { Json.le(d) } }
+
 pub fn aberto(d: [u8]) -> Vec<u8> { try { abre(d)? } catch { _ => [] } }
 
 /// O detalhe que acabou de ser lido vai para a placa.
@@ -1058,7 +1061,11 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
             j.noite.le(j.det.j)
         }
         18 => j.bosque.le(d)
-        // estes dois não seguram a abertura
+        // estes não seguram a abertura
+        DETALHE_LONGE => {
+            j.det.chegou_longe(move d)
+            return
+        }
         21 => {
             j.beira.le(move d)
             return
@@ -1543,6 +1550,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     }
     let t0 = placa.Pagina.agora()
     if j.pronto {
+        j.det.pede_longe()
         recebe(mut j, 3.0)
         if j.quadro % 2 == 0 { j.det.traz(mut j.folhas, j.m, x, z, 1) } else { j.piso.traz(x, z, 1) }
         if j.quadro % 90 == 0 { j.piso.solta(x, z) }

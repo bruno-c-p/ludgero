@@ -3,7 +3,8 @@
 // porque o aparelho quente vai ficando mais lento. A imagem sai errada de propósito enquanto mede. Só é baixado quando pedido.
 const espera = s => new Promise(r => setTimeout(r, s * 1000)), v1 = x => x.toFixed(1).replace('.', ',');
 const LUGARES = [['avenida à noite', 60, -85, 2, 22], ['praça de dia', 41, 48, -.84, 15]];
-const LOTE = 10, LOTES = 5; // cada linha: 5 vezes 10 quadros, mais 3 no começo que não contam
+// cada linha: até 5 vezes 10 quadros, mais 3 no começo que não contam; em aparelho lento bastam 3 vezes, para ele não esquentar à toa
+const LOTE = 10, LOTES = 5, POUCOS = 3, BASTA = 600;
 // `uTeste` liga cada desvio dentro dos programas da cena; com 0 a conta é a de sempre
 const LISA = 1, SOMBRA = 2, NEVOA = 4, REFLEXO = 8, POSTES = 16, FOTOS = 32;
 const sem = (...l) => ({ some: d => d.c && l.includes(d.q) });
@@ -25,6 +26,8 @@ const PARTES = [
   ['com metade dos pontos', { escala: Math.SQRT1_2 }],
   ['com o dobro dos pontos', { escala: Math.SQRT2 }],
 ];
+// as linhas do Benchmark de Opções, que tem de caber num print do celular
+const CURTAS = ['pontos de uma cor só', 'prédios de uma cor só', 'terreno de uma cor só', 'ruas de uma cor só', 'sem ler a sombra', 'sem postes e faróis', 'sem suavizar as bordas', 'sem pintar os pontos', '1 triângulo por desenho', 'sombra vazia', 'sem os efeitos depois da cena', 'sem árvores de perto', 'sem plantas', 'com metade dos pontos'];
 // quem é o programa, pelos nomes que ele recebe por vértice, como em partes.js; a cidade e o que fica na frente dela têm nomes iguais nas duas formas de lugar
 const quem = (l, v, f) => { const a = l.replace(/^aL,/, 'aP,'); return a === 'aP,aN,aC,aU,aW' || a === 'aP,aN,aT,aC,aU,aW' ? 'prédio' : a === 'aP,aI' ? 'terreno' : a === 'aP,aN,aT,aC,aW' ? 'carro' : a === 'aP,aI,aG' && /uJ\.x-12/.test(v) ? 'retrato' : a === 'aP,aN,aC,aU,aI,aG' ? 'árvore' : /aX/.test(a) ? 'gente' : a === 'aP,aN,aT,aC,aU,aW,aI,aG' ? /float s8\(/.test(v) ? 'planta' : 'objeto' : /aI|aG/.test(a) ? 'planta' : /^aP,aN(,aC|,aA|$)/.test(a) ? 'rua' : !a && /ceu|nuvem/i.test(f) ? 'céu' : ''; };
 const nomes = new WeakMap(), lugares = new WeakMap();
@@ -40,7 +43,9 @@ export function marca(f) {
 }
 export function anota(p, v, f) { nomes.set(p, quem([...v.matchAll(/layout\(location=\d+\) in \w+ (\w+)/g)].map(m => m[1]).join(','), v, f)); }
 
-export async function mede({ tela, gl, versao, quadro, vai, escala, base, livre }) {
+/// `fora`: quem mostra no lugar desta página, para o Benchmark. `passo(texto)` a cada linha, `salva(T, texto)` com a tabela até ali, e `fim(T, nota)`.
+/// Cada linha de T: nome e, por lugar, fps e ms do quadro sem aquela parte e a diferença no tempo, em %.
+export async function mede({ tela, gl, versao, quadro, vai, escala, base, livre, fora }) {
   while (!window.READY) await espera(.1);
   livre(); // o diário da memória devolve as funções da placa ao parar, e levaria junto as trocas daqui
   const d = { s: false, t: false, c: false, q: '' }, ligados = new Set(); let regra = null, alvo = null, lado = [0, 0], mapa = 0, contados = 0;
@@ -60,17 +65,18 @@ export async function mede({ tela, gl, versao, quadro, vai, escala, base, livre 
   window.PARADO = 1; const px = new Uint8Array(4), pinta = (n = 1) => { const t = performance.now(); for (let i = 0; i < n; i++) quadro(1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return (performance.now() - t) / n; };
   escala(base * .9); pinta(); escala(base); pinta(); // refaz os alvos, agora anotados
   // o meio dos tempos, para um tropeço do aparelho não contar
-  const vez = async r => { regra = r; if (r?.tesoura) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); } if (r && 'amostras' in r) amostras(r.amostras); if (r?.escala) escala(base * r.escala); const l = []; pinta(3); for (let i = 0; i < LOTES; i++) { l.push(pinta(LOTE)); await espera(0); } gl.disable(gl.SCISSOR_TEST); if (r && 'amostras' in r) amostras(); if (r?.escala) { escala(base); } regra = null; if (r) pinta(); await espera(.15); return l.sort((a, b) => a - b)[l.length >> 1]; };
-  const caixa = document.createElement('div'); caixa.style.cssText = 'position:fixed;inset:auto 0 0 0;z-index:99;background:#0b0f14;color:#fff;font:11px/1.35 system-ui,sans-serif;padding:8px 16px;max-height:100%;overflow:auto'; document.body.append(caixa);
-  const T = [['tudo ligado, no começo'], ...PARTES.map(p => [p[0]]), ['tudo ligado, no fim']];
+  const vez = async r => { regra = r; if (r?.tesoura) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); } if (r && 'amostras' in r) amostras(r.amostras); if (r?.escala) escala(base * r.escala); const l = []; pinta(3); for (let i = 0, t = 0; i < LOTES && (i < POUCOS || t < BASTA); i++) { const m = pinta(LOTE); l.push(m); t += m * LOTE; await espera(0); } gl.disable(gl.SCISSOR_TEST); if (r && 'amostras' in r) amostras(); if (r?.escala) { escala(base); } regra = null; if (r) pinta(); await espera(.15); return l.sort((a, b) => a - b)[l.length >> 1]; };
+  const partes = fora ? PARTES.filter(p => CURTAS.includes(p[0])) : PARTES, caixa = document.createElement('div'); caixa.style.cssText = 'position:fixed;inset:auto 0 0 0;z-index:99;background:#0b0f14;color:#fff;font:11px/1.35 system-ui,sans-serif;padding:8px 16px;max-height:100%;overflow:auto'; if (!fora) document.body.append(caixa);
+  const T = [['tudo ligado, no começo'], ...partes.map(p => [p[0]]), ['tudo ligado, no fim']], diz = t => fora ? fora.passo(t) : caixa.textContent = t, poe = (i, m, dif) => T[i].push(v1(1000 / m), v1(m), dif);
   for (const [nome, x, z, yaw, hora] of LUGARES) {
-    caixa.textContent = `Medindo ${nome}`; vai(x, z, yaw, hora); for (let i = 0; i < 400; i++) { pinta(); if (i % 5 === 0) await espera(0); }
-    let a = await vez(null); T[0].push(v1(a), '');
-    for (const [i, [parte, r]] of PARTES.entries()) { caixa.textContent = `Medindo ${nome}: ${parte} (${i + 1} de ${PARTES.length})`; const m = await vez(r), b = await vez(null), todo = (a + b) / 2; T[i + 1].push(v1(m), `${Math.round((m / todo - 1) * 100)}%`); a = b; }
-    T[T.length - 1].push(v1(a), '');
+    diz(`Medindo ${nome}`); vai(x, z, yaw, hora); for (let i = 0; i < 400; i++) { pinta(); if (i % 5 === 0) await espera(0); }
+    let a = await vez(null); poe(0, a, '');
+    for (const [i, [parte, r]] of partes.entries()) { const t = `${nome}: ${parte}`; diz(`Medindo ${t} (${i + 1} de ${partes.length})`); const m = await vez(r), b = await vez(null), todo = (a + b) / 2; poe(i + 1, m, `${Math.round((m / todo - 1) * 100)}%`); a = b; fora?.salva(T, t); }
+    poe(T.length - 1, a, '');
   }
-  window.PARADO = 0; window.CUSTO_ = { T, nomes: [...ligados], pontos: `${tela.width}×${tela.height}` };
+  window.PARADO = 0; const pontos = `${tela.width}×${tela.height}`, nota = `${pontos} · sombra ${mapa}`; window.CUSTO_ = { T, nomes: [...ligados], pontos };
+  if (fora) return fora.fim(T, nota);
   caixa.textContent = ''; caixa.style.inset = '0'; const q = document.createElement('table'); q.style.cssText = 'border-spacing:0;font-variant-numeric:tabular-nums';
-  for (const [i, l] of [['ms por quadro', ...LUGARES.flatMap(l => [l[0], 'diferença'])], ...T].entries()) { const r = q.insertRow(); l.forEach((s, k) => { const c = r.insertCell(); c.textContent = s; c.style.cssText = `padding:0 10px 0 0;${k ? 'text-align:right;' : ''}${i ? '' : 'font-weight:700'}`; }); }
-  const p = document.createElement('div'); p.textContent = `Tempo até a placa terminar o quadro. Diferença: contra o quadro inteiro medido logo antes e logo depois. ${tela.width}×${tela.height} · sombra ${mapa} · Blood ${versao}`; caixa.append(q, p);
+  for (const [i, l] of [['', ...LUGARES.flatMap(l => [`${l[0]}, fps`, 'ms', 'diferença'])], ...T].entries()) { const r = q.insertRow(); l.forEach((s, k) => { const c = r.insertCell(); c.textContent = s; c.style.cssText = `padding:0 10px 0 0;${k ? 'text-align:right;' : ''}${i ? '' : 'font-weight:700'}`; }); }
+  const p = document.createElement('div'); p.textContent = `Tempo até a placa terminar o quadro, e os quadros por segundo que ele daria sem o limite da tela. Diferença no tempo: contra o quadro inteiro medido logo antes e logo depois. ${nota} · Blood ${versao}`; caixa.append(q, p);
 }

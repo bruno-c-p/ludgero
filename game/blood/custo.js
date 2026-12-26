@@ -7,7 +7,7 @@ const LUGARES = [['avenida à noite', 29.5, -70.3, -2.29, 22], ['praça de dia',
 // ou 4 pares em aparelho lento. Onde a tela é refeita a cada troca (amostras e tamanho), 3 pares de 10
 const LOTE = 4, PARES = 8, POUCOS = 4, BASTA = 1600, REFAZ = [3, 10];
 // `uTeste` liga cada desvio dentro dos programas da cena; com 0 a conta é a de sempre
-const LISA = 1, SOMBRA = 2, NEVOA = 4, REFLEXO = 8, POSTES = 16, FOTOS = 32, SO_POSTES = 64, SO_FAROIS = 128, FACHO = 256, PISOS = 512;
+const LISA = 1, SOMBRA = 2, NEVOA = 4, REFLEXO = 8, POSTES = 16, FOTOS = 32, SO_POSTES = 64, SO_FAROIS = 128, FACHO = 256, PISOS = 512, COPA = 1024;
 const sem = (...l) => ({ some: d => d.c && l.includes(d.q) });
 const PARTES = [
   ['nada mudado', {}],
@@ -45,7 +45,7 @@ const PROVAS = [
   ['céu de uma cor só', { teste: LISA, de: 'céu' }],
   ['sem ler a sombra', { teste: SOMBRA }], ['sem névoa', { teste: NEVOA }], ['sem reflexo e luz do céu', { teste: REFLEXO }], ['sem postes e faróis', { teste: POSTES }], ['sem fotos dos materiais', { teste: FOTOS }],
   ['sem fotos de rua, terreno e parede', { teste: PISOS }], ['fotos sem anisotropia', { aniso: 1 }], ['fotos com anisotropia 2', { aniso: 2 }],
-  ['sem postes', { teste: SO_POSTES }], ['sem faróis', { teste: SO_FAROIS }], ['faróis sem a saída antecipada', { teste: FACHO }],
+  ['sem postes e faróis nas folhas', { teste: COPA }], ['sem postes', { teste: SO_POSTES }], ['sem faróis', { teste: SO_FAROIS }], ['faróis sem a saída antecipada', { teste: FACHO }],
   ...['prédio', 'terreno', 'rua', 'árvore', 'planta', 'objeto', 'carro', 'gente'].map(q => [`${q}: 1 triângulo por desenho`, { um: true, de: q }]), ['sombra: 1 triângulo por desenho', { um: true, de: 'sombra' }], ['sombra vazia', { some: d => d.s }],
   ['sem borda macia nas folhas', { firme: true }], ['1 triângulo por desenho', { um: true }], ['nada mudado, de novo', {}],
 ];
@@ -71,6 +71,8 @@ export function marca(f) {
   poe(/void le\(int k,vec2 u\)\{/, 'if((uTeste&32)!=0){mA=mB=vec4(.5);return;}'); poe(/void esc_\(int l,vec2 p\)\{/, 'if((uTeste&32)!=0){mA=mB=vec4(.5);return;}');
   return f.replace(/precision highp float;/, m => m + 'uniform highp int uTeste;').replace(/void main\(\)/, 'void inteiro_()') + `\nvoid main(){if((uTeste&1)!=0){${s[1]}=vec4(.2,.25,.3,1.);return;}inteiro_();}\n`;
 }
+/// O mesmo no texto que põe cada ponto no lugar: a folhagem soma os postes e faróis ali.
+export function marcaPontos(v) { const de = 'void espalha(vec3 P){vLA=vLD=vec3(0.);'; return v.includes(de) ? v.replace(de, 'uniform highp int uTeste;\n' + de + 'if((uTeste&1024)!=0)return;') : v; }
 export function anota(p, v, f) { nomes.set(p, quem([...v.matchAll(/layout\(location=\d+\) in \w+ (\w+)/g)].map(m => m[1]).join(','), v, f)); }
 
 /// `fora`: quem mostra no lugar desta página, para o Benchmark. `passo(texto)` a cada linha, `salva(T, texto)` com a tabela até ali, e `fim(T, nota)`.

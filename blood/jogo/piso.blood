@@ -31,6 +31,8 @@ pub struct Piso {
     pub postes: Vec<f32>
     /// Em pedaços de quantos bytes é lido cada um dos sete u32 do ponto, material a material.
     larg: Vec<u64>
+    /// Quantas vezes ainda passar sem procurar, quando não faltava nada por perto.
+    dorme: u32
     /// A placa que está sendo montada, um passo por quadro: os bytes abertos, depois a malha.
     fazendo: u64, cru: Vec<u8>, malha: Malha
     /// Quem mora em cada pedaço de calçada, trincas, desenho da praça e letras de estrada.
@@ -38,7 +40,7 @@ pub struct Piso {
     pub campo: u32, pub quintal: u32, pub normal: u32
 }
 
-pub fn Piso.novo() -> Piso { Piso { partes: [], vindo: 0, placas: [], quadrados: [], prontas: [], folhas: [], progs: [], ate: [], postes: [], larg: [], fazendo: NAO, cru: [], malha: Malha.nova(), dono: 0, trinca: 0, praca: 0, letra: 0, lombada: 0, campo: 0, quintal: 0, normal: 0 } }
+pub fn Piso.novo() -> Piso { Piso { partes: [], vindo: 0, placas: [], quadrados: [], prontas: [], folhas: [], progs: [], ate: [], postes: [], larg: [], dorme: 0, fazendo: NAO, cru: [], malha: Malha.nova(), dono: 0, trinca: 0, praca: 0, letra: 0, lombada: 0, campo: 0, quintal: 0, normal: 0 } }
 
 /// Compila os programas e pede os dois mapas grandes.
 pub fn Piso.liga(mut p: Piso) needs { placa.Gl, placa.Pagina } {
@@ -247,6 +249,10 @@ priv fn Piso.assenta(mut p: Piso, i: u64, move m: Malha) needs { placa.Gl } {
 
 /// Dá até `n` passos na montagem do que falta por perto (três por placa) e pede os pedaços que ainda não vieram. Verdadeiro enquanto houver o que montar agora.
 pub fn Piso.traz(mut p: Piso, x: f32, z: f32, n: u64) -> bool needs { placa.Gl, placa.Pagina } {
+    if n == 1 && p.dorme > 0 {
+        p.dorme -= 1
+        return false
+    }
     for _ in 0..n {
         if p.fazendo != NAO {
             p.anda()
@@ -268,6 +274,7 @@ pub fn Piso.traz(mut p: Piso, x: f32, z: f32, n: u64) -> bool needs { placa.Gl, 
                 qual = i
             }
         }
+        if falta == NAO && qual == NAO { p.dorme = 4 }
         if falta != NAO && p.vindo < VINDO {
             p.partes[falta].pedida = true
             p.vindo += 1
@@ -282,6 +289,7 @@ pub fn Piso.traz(mut p: Piso, x: f32, z: f32, n: u64) -> bool needs { placa.Gl, 
 pub fn Piso.chega(mut p: Piso, k: u64, move d: Vec<u8>) {
     if p.partes[k].d.len() == 0 && p.vindo > 0 { p.vindo -= 1 }
     p.partes[k].d = d
+    p.dorme = 0
 }
 
 /// Solta da placa o que ficou para trás.
@@ -344,11 +352,14 @@ pub fn pisos(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, de: u64, ate: u64) need
                 continue
             }
             let (a, b) = (0u32, 0u32)
-            for q in j.piso.quadrados[i] {
+            // na lembrança, depois das quadras e dos blocos do centro
+            let lugar = j.cid.quadras.len() + j.det.blocos.len() + i
+            for w in 0..j.piso.quadrados[i].len() {
+                let q = j.piso.quadrados[i][w]
                 // ao longe o programa levanta o chão um pouco
                 let c = q.caixa
                 c.y1 += 0.5 + std.f32.max(0.0, c.canto(x, z) - 50.0) * 0.0035
-                if !ve_caixa(pl, c) || !j.oculto.ve(c) { continue }
+                if !ve_caixa(pl, c) || !j.oculto.ainda_ve(lugar, w, c) { continue }
                 if b > a && q.ini - b > EMENDA_PISO {
                     j.piso.folhas[k].quer(j.piso.placas[i].vaga, a, b - a)
                     a = q.ini

@@ -1155,7 +1155,7 @@ priv fn Jogo.detalha_veiculos(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     if velho != NAO && guardados > (if j.p.rapido { 0u64 } else { GUARDA_PERTO }) { j.solta_detalhe(velho) }
 }
 
-/// Modelo que saiu do elenco e não tem mais nenhum na rua sai da placa, o que faz mais tempo primeiro, quando passam de 20, como GUARDA.rua no jogo.
+/// Modelo que saiu do elenco e não tem mais nenhum na rua sai da placa, o que faz mais tempo primeiro, quando passam de 20, ou de 14 no celular: cada um ocupa 1,4 MB.
 priv fn Jogo.solta_modelos(mut j: Jogo) needs { placa.Gl } {
     let quer: Vec<bool> = Vec.filled(VEICULOS, false)
     quer[FUSCA] = true
@@ -1171,7 +1171,7 @@ priv fn Jogo.solta_modelos(mut j: Jogo) needs { placa.Gl } {
         if quer[k] { j.frota[k].uso = j.tempo } else if velho == NAO || j.frota[k].uso < j.frota[velho].uso { velho = k }
     }
     // com o detalhe a caminho, espera ele chegar
-    if n <= 20 || velho == NAO || (j.de_perto[velho].pedido && j.de_perto[velho].vao == 0) { return }
+    if n <= (if j.p.rapido { 14u64 } else { 20u64 }) || velho == NAO || (j.de_perto[velho].pedido && j.de_perto[velho].vao == 0) { return }
     if j.de_perto[velho].vao != 0 { j.solta_detalhe(velho) }
     placa.Gl.apaga_vao(j.frota[velho].vao)
     placa.Gl.apaga_buffer(j.frota[velho].vbo)

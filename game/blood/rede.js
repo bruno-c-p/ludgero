@@ -1,6 +1,6 @@
 // Os arquivos do jogo, da rede até a ponte. Cada um é pedido com a soma dele no endereço (somas.js, gravado por pipeline/blood/versao.mjs): o que não mudou fica
 // guardado no aparelho e nem é perguntado de novo (game/_headers). Os da abertura são pedidos assim que a página nasce, sem esperar o jogo.wasm descobrir quais são.
-import { SOMAS, CEDO, CEDO_CELULAR, CEDO_COMPUTADOR, WASM } from './somas.js?v=8e746592b0dd';
+import { SOMAS, CEDO, CEDO_CELULAR, CEDO_COMPUTADOR, WASM } from './somas.js?v=c5e3faa5f6f8';
 const base = new URL('.', import.meta.url), qs = new URLSearchParams(location.search), sem = (qs.get('sem') || '').split(',');
 const somas = new Map(); for (const [pasta, l] of Object.entries(SOMAS)) for (const x of l.split('|')) { const [n, s] = x.split(' '); somas.set(pasta + n, s); }
 export const VERSAO = WASM, existe = u => somas.has(u);
@@ -36,16 +36,19 @@ async function vigia(u, o, usa) {
   } finally { abertos.delete(a); }
 }
 const PRIMEIROS = new Set([CEDO, CEDO_CELULAR, CEDO_COMPUTADOR].flat().flatMap(x => x.split('|')));
+// O Safari abre Brotli sozinho, e nele os arquivos grandes da abertura vêm num gêmeo 10% menor (pipeline/blood/gemeos.py). Se o gêmeo falhar, vem o de sempre
+const gemeo = (() => { try { new DecompressionStream('brotli'); } catch { return u => u; } return u => { const g = u.replace(/\.(bin|json)$/, '.b.bin'); return !sem.includes('brotli') && somas.has(g) ? g : u; }; })();
 /** Baixa um arquivo e devolve o Blob. Logo depois de publicar, um arquivo pode levar alguns segundos para chegar a todo lugar, e a rede de casa também falha: tenta de novo por uns 25 segundos. */
 async function baixa(u, k = 0) {
-  const s = somas.get(u); let cortes = 0; // com os outros andando, um corte não gasta tentativa
+  let cortes = 0; // com os outros andando, um corte não gasta tentativa
   for (; ; k++) try {
+    const g = k ? u : gemeo(u), s = somas.get(g);
     // da quarta vez em diante muda o endereço: a rede no meio do caminho pode ter guardado o errado neste
-    const [r, l] = await vigia(s && k > 3 ? endereco(u) + '.' + k : endereco(u), k ? { cache: 'reload' } : {}); if (!r.ok) throw new Error(u + ' ' + r.status); const b = new Blob(l, { type: r.headers.get('content-type') || '' }); if (!b.size) throw new Error(u + ' veio vazio');
+    const [r, l] = await vigia(s && k > 3 ? endereco(g) + '.' + k : endereco(g), k ? { cache: 'reload' } : {}); if (!r.ok) throw new Error(u + ' ' + r.status); const b = new Blob(l, { type: r.headers.get('content-type') || '' }); if (!b.size) throw new Error(u + ' veio vazio');
     // de outra versão: foto ainda serve, na última tentativa; dado em outro formato travaria o jogo no meio
     if (s && !(visto && !k && PRIMEIROS.has(u)) && !await naFila(() => bate(b, s))) { falhou = true; if (k <= URGE || !/\.(webp|jpg)$/.test(u)) throw new Error(u + ' é de outra versão'); console.warn(u, 'não bate com a soma'); }
     else if (s && k > 3) fetch(endereco(u), { cache: 'reload' }).catch(() => { }); // o errado não fica guardado no aparelho com o endereço certo
-    return b;
+    return g === u ? b : await new Response(b.stream().pipeThrough(new DecompressionStream('brotli'))).blob();
   } catch (x) { if (x?.fila && ++cortes < 6) { k--; continue; } if (k > URGE) throw x; console.warn('de novo', u, String(x)); await new Promise(ok => setTimeout(ok, Math.min(5000, 700 * 1.6 ** k))); }
 }
 // ---- pedidos adiantados ----

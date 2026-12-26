@@ -40,6 +40,8 @@ pub struct Especie {
     pub mudas: [Muda; 3], pub modelada: bool, pub escala: f32, pub ganho: f32
     /// o que a malha ocupa com o vento, antes do tamanho: raio, altura de baixo e altura de cima
     pub cabe: [f32; 3]
+    /// o mesmo para as malhas simples que só fazem sombra
+    pub cabe_sombra: [f32; 3]
 }
 
 pub struct Moita {
@@ -105,10 +107,13 @@ pub fn Bosque.le(mut b: Bosque, d: [u8]) needs { placa.Gl } {
     let (vao, _, _) = sobe(f, .Material)
     b.vao = vao
     for t in j.itens(j.em(0, "tipos")) {
-        let e = Especie { w: j.f(j.em(t, "w")), h: j.f(j.em(t, "h")), raio: j.f(j.em(t, "raio")), arvore: j.num(j.em(t, "arv")) == 1.0, linha: j.f(j.em(t, "linha")), partes: [(0u32, 0u32); 4], mudas: [SEM_MUDA; 3], modelada: false, escala: 1.0, ganho: 1.0, cabe: [0.0f32; 3] }
+        let e = Especie { w: j.f(j.em(t, "w")), h: j.f(j.em(t, "h")), raio: j.f(j.em(t, "raio")), arvore: j.num(j.em(t, "arv")) == 1.0, linha: j.f(j.em(t, "linha")), partes: [(0u32, 0u32); 4], mudas: [SEM_MUDA; 3], modelada: false, escala: 1.0, ganho: 1.0, cabe: [0.0f32; 3], cabe_sombra: [0.0f32; 3] }
         let l = j.itens(j.em(t, "partes"))
         for k in 0..std.num.min(l.len(), 4) { e.partes[k] = (j.num(j.item(l[k], 0)).to_u32(), j.num(j.item(l[k], 1)).to_u32()) }
-        for k in 0..2u64 { e.cabe = com_vento(e.cabe, medida(f, e.partes[k].0, e.partes[k].1)) }
+        for k in 0..2u64 {
+            e.cabe = com_vento(e.cabe, medida(f, e.partes[k].0, e.partes[k].1))
+            e.cabe_sombra = com_vento(e.cabe_sombra, medida(f, e.partes[k + 2].0, e.partes[k + 2].1))
+        }
         b.especies.push(e)
     }
     let at: u64 = 0
@@ -130,10 +135,10 @@ priv fn com_vento(a: [f32; 3], m: [f32; 3]) -> [f32; 3] {
     [std.f32.max(a[0], m[0] + 0.0032 * m[2] * m[2] + 0.2), std.f32.min(a[1], m[1] - 0.2), std.f32.max(a[2], m[2] + 0.2)]
 }
 
-/// O que a malha de perto e a média ocupam.
-priv fn cabe_muda(m: [Modelo], l: [Muda; 3]) -> [f32; 3] {
+/// O que as malhas dos níveis `de` até `ate` ocupam.
+priv fn cabe_muda(m: [Modelo], l: [Muda; 3], de: u64, ate: u64) -> [f32; 3] {
     let c: [f32; 3] = [0.0, 0.0, 0.0]
-    for k in 0..2u64 {
+    for k in de..ate {
         for q in [l[k].casca, l[k].folha] { if q != NAO { c = com_vento(c, m[l[k].modelo].medidas[q]) } }
     }
     c
@@ -150,7 +155,8 @@ pub fn Bosque.liga_modelos(mut b: Bosque, m: [Modelo], alto: f32) {
             i += 1
         }
         b.especies[tipo].mudas = l
-        b.especies[tipo].cabe = cabe_muda(m, l)
+        b.especies[tipo].cabe = cabe_muda(m, l, 0, 2)
+        b.especies[tipo].cabe_sombra = cabe_muda(m, l, 2, 3)
         b.especies[tipo].modelada = true
         b.especies[tipo].escala = if tipo == JERIVA { 10.4f32 / alto } else { escala }
         b.especies[tipo].ganho = ganho
@@ -163,7 +169,7 @@ pub fn Bosque.liga_modelos(mut b: Bosque, m: [Modelo], alto: f32) {
             l[i] = Muda { modelo: 4, casca: NAO, folha: if q == NAO { m[4].acha("${nome}_medio") } else { q } }
             i += 1
         }
-        b.especies.push(Especie { w, h, raio: 0.0, arvore: false, linha: -1.0, partes: [(0u32, 0u32); 4], mudas: l, modelada: true, escala: 1.0, ganho: 1.25, cabe: cabe_muda(m, l) })
+        b.especies.push(Especie { w, h, raio: 0.0, arvore: false, linha: -1.0, partes: [(0u32, 0u32); 4], mudas: l, modelada: true, escala: 1.0, ganho: 1.25, cabe: cabe_muda(m, l, 0, 2), cabe_sombra: cabe_muda(m, l, 2, 3) })
     }
 }
 
@@ -523,8 +529,6 @@ priv fn escolhe_uma(es: [Especie], tapa: Oculto, mut baldes: Vec<Vec<f32>>, l: [
     if !arvore && d > ate { return }
     // planta miúda encolhe antes de sumir
     let s = if arvore { l[o + 4] } else { l[o + 4] * std.f32.min(1.0, (ate - d) / (ate * 0.22)) }
-    let h = es[t].h * s
-    let r = std.f32.max(h, es[t].w * s) * 0.62
     let c: [f32; 8] = [l[o], l[o + 1], l[o + 2], s * es[t].escala, l[o + 5], 1.0, ate, 0.0]
     let m: [f32; 3] = [es[t].cabe[0] * c[3], es[t].cabe[1] * c[3], es[t].cabe[2] * c[3]]
     if d < ate && ve_cilindro(pl, l[o], l[o + 1], l[o + 2], m) && tapa.ve(Caixa { x0: l[o] - m[0], x1: l[o] + m[0], y0: l[o + 1] + m[1], y1: l[o + 1] + m[2], z0: l[o + 2] - m[0], z1: l[o + 2] + m[0] }) {
@@ -532,8 +536,8 @@ priv fn escolhe_uma(es: [Especie], tapa: Oculto, mut baldes: Vec<Vec<f32>>, l: [
         if d >= FINA || (arvore && es[t].modelada && d > FINA - 6.0) { baldes[MEDIO * TIPOS_MATO + t].append_copy(c.to_vec()) }
     }
     // a sombra de quem está fora da caixa de luz da faixa não cai em lugar nenhum dela
-    let q = r * 1.25 + 1.0
-    let caixa = Caixa { x0: l[o] - q, x1: l[o] + q, y0: l[o + 1] + h * 0.5 - q, y1: l[o + 1] + h * 0.5 + q, z0: l[o + 2] - q, z1: l[o + 2] + q }
+    let q: [f32; 3] = [es[t].cabe_sombra[0] * c[3], es[t].cabe_sombra[1] * c[3], es[t].cabe_sombra[2] * c[3]]
+    let caixa = Caixa { x0: l[o] - q[0], x1: l[o] + q[0], y0: l[o + 1] + q[1], y1: l[o + 1] + q[2], z0: l[o + 2] - q[0], z1: l[o + 2] + q[0] }
     if faz[0] && (arvore || baixas) && (d < (if arvore { 62.0f32 } else { 34.0f32 }) && ate > 50.0 || d < 27.0) && (tapa.desligado || na_faixa(luzes[0], caixa)) { baldes[SOMBRA_PERTO * TIPOS_MATO + t].append_copy(c.to_vec()) }
     if !arvore { return }
     if faz[1] && d < 110.0 && (tapa.desligado || na_faixa(luzes[1], caixa)) { baldes[SOMBRA_MEIO * TIPOS_MATO + t].append_copy(c.to_vec()) }

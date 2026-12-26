@@ -26,6 +26,14 @@ const PARTES = [
   ['com metade dos pontos', { escala: Math.SQRT1_2 }],
   ['com o dobro dos pontos', { escala: Math.SQRT2 }],
 ];
+// `?custo=provas`: só os cortes ainda em prova (jogo_prova) e o que ajuda a entendê-los. A primeira linha não muda nada: mostra o quanto a medida balança
+const PROVAS = [
+  ['nada mudado', {}],
+  ['chão antes do que tem furo', { prova: 1 }], ['árvore de longe desde 60 m', { prova: 2 }], ['os dois juntos', { prova: 3 }],
+  ['sem borda macia nas folhas', { firme: true }], ['bordas com 2 amostras', { amostras: 2 }],
+  ['árvores de perto de uma cor só', { teste: LISA, de: 'árvore' }], ['plantas de uma cor só', { teste: LISA, de: 'planta' }],
+  ['sem árvores de perto', sem('árvore')], ['sem plantas', sem('planta')], ['sem árvores de longe', sem('retrato')], ['nada mudado, de novo', {}],
+];
 // as linhas do Benchmark de Opções, que tem de caber num print do celular
 const CURTAS = ['pontos de uma cor só', 'prédios de uma cor só', 'terreno de uma cor só', 'ruas de uma cor só', 'sem ler a sombra', 'sem postes e faróis', 'sem suavizar as bordas', 'sem pintar os pontos', '1 triângulo por desenho', 'sombra vazia', 'sem os efeitos depois da cena', 'sem árvores de perto', 'sem plantas', 'com metade dos pontos'];
 // quem é o programa, pelos nomes que ele recebe por vértice, como em partes.js; a cidade e o que fica na frente dela têm nomes iguais nas duas formas de lugar
@@ -45,7 +53,7 @@ export function anota(p, v, f) { nomes.set(p, quem([...v.matchAll(/layout\(locat
 
 /// `fora`: quem mostra no lugar desta página, para o Benchmark. `passo(texto)` a cada linha, `salva(T, texto)` com a tabela até ali, e `fim(T, nota)`.
 /// Cada linha de T: nome e, por lugar, fps e ms do quadro sem aquela parte e a diferença no tempo, em %.
-export async function mede({ tela, gl, versao, quadro, vai, escala, base, livre, fora }) {
+export async function mede({ tela, gl, versao, quadro, vai, prova, escala, base, livre, fora }) {
   while (!window.READY) await espera(.1);
   livre(); // o diário da memória devolve as funções da placa ao parar, e levaria junto as trocas daqui
   const d = { s: false, t: false, c: false, q: '' }, ligados = new Set(); let regra = null, alvo = null, lado = [0, 0], mapa = 0, contados = 0;
@@ -62,11 +70,12 @@ export async function mede({ tela, gl, versao, quadro, vai, escala, base, livre,
   const desenho = (k, um) => { const v = gl[k].bind(gl); gl[k] = (...a) => { if (passa()) v(...(regra?.um && !(k === 'drawArrays') ? um(a) : a)); }; };
   desenho('drawElements', a => [a[0], 3, a[2], a[3]]); desenho('drawArrays'); desenho('drawElementsInstanced', a => [a[0], 3, a[2], a[3], 1]); desenho('drawArraysInstanced', a => [a[0], a[1], 3, 1]);
   const md = gl.getExtension('WEBGL_multi_draw'); if (md) { const v = md.multiDrawElementsWEBGL.bind(md); md.multiDrawElementsWEBGL = (m, c, ...r) => { if (passa()) v(m, regra?.um ? new Int32Array(c.length).fill(3) : c, ...r); }; }
+  const liga = gl.enable.bind(gl); gl.enable = x => { if (!regra?.firme || x !== gl.SAMPLE_ALPHA_TO_COVERAGE) liga(x); };
   window.PARADO = 1; const px = new Uint8Array(4), pinta = (n = 1) => { const t = performance.now(); for (let i = 0; i < n; i++) quadro(1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return (performance.now() - t) / n; };
   escala(base * .9); pinta(); escala(base); pinta(); // refaz os alvos, agora anotados
   // o meio dos tempos, para um tropeço do aparelho não contar
-  const vez = async r => { regra = r; if (r?.tesoura) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); } if (r && 'amostras' in r) amostras(r.amostras); if (r?.escala) escala(base * r.escala); const l = []; pinta(3); for (let i = 0, t = 0; i < LOTES && (i < POUCOS || t < BASTA); i++) { const m = pinta(LOTE); l.push(m); t += m * LOTE; await espera(0); } gl.disable(gl.SCISSOR_TEST); if (r && 'amostras' in r) amostras(); if (r?.escala) { escala(base); } regra = null; if (r) pinta(); await espera(.15); return l.sort((a, b) => a - b)[l.length >> 1]; };
-  const partes = fora ? PARTES.filter(p => CURTAS.includes(p[0])) : PARTES, caixa = document.createElement('div'); caixa.style.cssText = 'position:fixed;inset:auto 0 0 0;z-index:99;background:#0b0f14;color:#fff;font:11px/1.35 system-ui,sans-serif;padding:8px 16px;max-height:100%;overflow:auto'; if (!fora) document.body.append(caixa);
+  const vez = async r => { regra = r; if (r?.tesoura) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); } if (r && 'amostras' in r) amostras(r.amostras); if (r?.escala) escala(base * r.escala); if (r?.prova) prova(r.prova); const l = []; pinta(3); for (let i = 0, t = 0; i < LOTES && (i < POUCOS || t < BASTA); i++) { const m = pinta(LOTE); l.push(m); t += m * LOTE; await espera(0); } gl.disable(gl.SCISSOR_TEST); if (r && 'amostras' in r) amostras(); if (r?.escala) { escala(base); } if (r?.prova) prova(0); regra = null; if (r) pinta(); await espera(.15); return l.sort((a, b) => a - b)[l.length >> 1]; };
+  const partes = fora ? PARTES.filter(p => CURTAS.includes(p[0])) : new URLSearchParams(location.search).get('custo') === 'provas' ? PROVAS : PARTES, caixa = document.createElement('div'); caixa.style.cssText = 'position:fixed;inset:auto 0 0 0;z-index:99;background:#0b0f14;color:#fff;font:11px/1.35 system-ui,sans-serif;padding:8px 16px;max-height:100%;overflow:auto'; if (!fora) document.body.append(caixa);
   const T = [['tudo ligado, no começo'], ...partes.map(p => [p[0]]), ['tudo ligado, no fim']], diz = t => fora ? fora.passo(t) : caixa.textContent = t, poe = (i, m, dif) => T[i].push(v1(1000 / m), v1(m), dif);
   for (const [nome, x, z, yaw, hora] of LUGARES) {
     diz(`Medindo ${nome}`); vai(x, z, yaw, hora); for (let i = 0; i < 400; i++) { pinta(); if (i % 5 === 0) await espera(0); }

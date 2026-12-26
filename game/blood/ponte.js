@@ -288,7 +288,7 @@ function gira(t) {
   if (soma > .5) { if (mede) diga(4, `${Math.round(conta / soma)} fps · ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, 1)} desenhos · ${(e.jogo_numero(jogo, 2) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = 0; }
 }
 // Benchmark (Opções): abre com ?custo=benchmark, e a tela dele é a de partes.js. Se a página fechou no meio, a próxima abertura mostra a tabela até ali em vez de medir
-const comPartes = f => import('./partes.js?v=cdc89952efe6').then(f).catch(x => { console.warn('sem benchmark', x); painel.toast('O benchmark não carregou. Tenta de novo.'); });
+const comPartes = f => import('./partes.js?v=e53f03c69749').then(f).catch(x => { console.warn('sem benchmark', x); painel.toast('O benchmark não carregou. Tenta de novo.'); });
 $('bmk').onclick = () => comPartes(m => m.vai(true)); $('bmu').onclick = () => comPartes(m => m.ultima(VERSAO)); $('bmu').hidden = !medido?.T?.length;
 const entraParaMedir = () => { comando.poe('play'); e.jogo_estado(jogo, 1); };
 const medeCusto = fora => custo_.mede({ tela, gl, versao: VERSAO, quadro, vai: (...l) => e.jogo_vai(jogo, ...l), entra: entraParaMedir, escala: v => travada = v, base: escala(), livre: () => { if (placar) { placar.para(); placar.para = () => {}; } }, fora });

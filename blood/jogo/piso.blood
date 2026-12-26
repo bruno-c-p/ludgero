@@ -31,12 +31,14 @@ pub struct Piso {
     pub postes: Vec<f32>
     /// Em pedaços de quantos bytes é lido cada um dos sete u32 do ponto, material a material.
     larg: Vec<u64>
+    /// A placa que está sendo montada, um passo por quadro: os bytes abertos, depois a malha.
+    fazendo: u64, cru: Vec<u8>, malha: Malha
     /// Quem mora em cada pedaço de calçada, trincas, desenho da praça e letras de estrada.
     dono: u32, trinca: u32, praca: u32, letra: u32, lombada: u32
     pub campo: u32, pub quintal: u32, pub normal: u32
 }
 
-pub fn Piso.novo() -> Piso { Piso { partes: [], vindo: 0, placas: [], quadrados: [], prontas: [], folhas: [], progs: [], ate: [], postes: [], larg: [], dono: 0, trinca: 0, praca: 0, letra: 0, lombada: 0, campo: 0, quintal: 0, normal: 0 } }
+pub fn Piso.novo() -> Piso { Piso { partes: [], vindo: 0, placas: [], quadrados: [], prontas: [], folhas: [], progs: [], ate: [], postes: [], larg: [], fazendo: NAO, cru: [], malha: Malha.nova(), dono: 0, trinca: 0, praca: 0, letra: 0, lombada: 0, campo: 0, quintal: 0, normal: 0 } }
 
 /// Compila os programas e pede os dois mapas grandes.
 pub fn Piso.liga(mut p: Piso) needs { placa.Gl, placa.Pagina } {
@@ -195,16 +197,38 @@ pub fn atributos_do_chao(k: u64) needs { placa.Gl } {
     for (onde, n, tipo, norma, off) in couro(k).campos { if n > 0 { placa.Gl.atributo(onde, n, tipo, norma, passo, off, 0) } }
 }
 
-priv fn Piso.monta(mut p: Piso, i: u64) needs { placa.Gl } {
+/// Abre a placa `i`; os dois passos seguintes são de `anda`.
+priv fn Piso.comeca(mut p: Piso, i: u64) {
     let q = p.placas[i]
     let b = if p.partes[q.parte].d.len() < q.at + q.t { [] } else { try { abre(p.partes[q.parte].d[q.at..q.at + q.t])? } catch { _ => [] } }
     if b.len() < q.ni * 4 { return }
+    p.cru = b
+    p.fazendo = i
+}
+
+priv fn Piso.anda(mut p: Piso) needs { placa.Gl } {
+    let i = p.fazendo
+    let q = p.placas[i]
+    if p.cru.len() > 0 {
+        let b = std.mem.take(mut p.cru)
+        p.malha = p.pontos(q, b)
+        return
+    }
+    p.fazendo = NAO
+    p.assenta(i, std.mem.replace(mut p.malha, Malha.nova()))
+}
+
+priv fn Piso.pontos(p: Piso, q: Placa_, b: [u8]) -> Malha {
     let f = cantos(b, q.ni)
     let v = pontos_do_piso(b, f, q.nv, p.larg[q.k * 7..q.k * 7 + 7])
     for k in 0..q.nv {
         for c in 0..3u64 { v[k * 7 + c] = (v[k * 7 + c].to_i32().to_f32() / 1024.0).to_bits() }
     }
-    let m = Malha { v, i: f }
+    Malha { v, i: f }
+}
+
+priv fn Piso.assenta(mut p: Piso, i: u64, move m: Malha) needs { placa.Gl } {
+    let q = p.placas[i]
     if q.k < COURO_RIO {
         // do rio em diante uma placa mistura com o que está embaixo, e a ordem dos triângulos apareceria
         let l: Vec<Quadrado> = []
@@ -221,9 +245,13 @@ priv fn Piso.monta(mut p: Piso, i: u64) needs { placa.Gl } {
     p.prontas[q.k].push(i)
 }
 
-/// Monta até `n` quadrados que faltam por perto e pede os pedaços que ainda não vieram. Verdadeiro enquanto houver o que montar agora.
+/// Dá até `n` passos na montagem do que falta por perto (três por placa) e pede os pedaços que ainda não vieram. Verdadeiro enquanto houver o que montar agora.
 pub fn Piso.traz(mut p: Piso, x: f32, z: f32, n: u64) -> bool needs { placa.Gl, placa.Pagina } {
     for _ in 0..n {
+        if p.fazendo != NAO {
+            p.anda()
+            continue
+        }
         let (melhor, qual) = (1.0f32, NAO)
         let (perto, falta) = (1.0f32, NAO)
         for i in 0..p.placas.len() {
@@ -245,7 +273,7 @@ pub fn Piso.traz(mut p: Piso, x: f32, z: f32, n: u64) -> bool needs { placa.Gl, 
             p.vindo += 1
             placa.Pagina.pede(PARTE_DO_PISO + falta.to_u32(), "piso/$falta.bin")
         } else if qual == NAO { return false }
-        if qual != NAO { p.monta(qual) }
+        if qual != NAO { p.comeca(qual) }
     }
     true
 }

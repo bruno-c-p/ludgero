@@ -10,6 +10,7 @@
 - A pistola fica nas duas mãos e o tiro dá coice nos braços e no tronco.
 - Ao sair do carro o boneco se vira e fecha a porta com a mão. Quem morre fica com o corpo todo solto.
 - Andando, a primeira passada é curta e a parada termina o passo, sem travar nem puxar o pé de volta.
+- Na sala, quem cai, cai do mesmo jeito e na mesma hora na tela do amigo, e quem é roubado só sai do banco quando é puxado.
 - Subir e descer da moto emenda com a corrida e com o andar, e a câmera vai para trás do veículo aos poucos, sem corte. Quem joga levanta mais depressa do chão e já sai andando.
 - Correndo, o boneco não atravessa mais ninguém: a pessoa leva o encontrão e cambaleia, e ele perde embalo. Quem foge desvia dos outros.
 

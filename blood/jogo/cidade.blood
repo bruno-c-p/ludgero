@@ -140,9 +140,18 @@ pub struct Cidade { pub quadras: Vec<Quadra>, pub paredes: Paredes, pub fundo: M
 pub fn Cidade.nova() -> Cidade { Cidade { quadras: [], paredes: Paredes.novas(), fundo: Malha.nova(), rampas: [] } }
 
 /// Lê a lista das quadras: assenta cada obra no relevo, levanta as paredes e planta as árvores.
-pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, m: Mundo, j: Json) {
-    for q in j.itens(0) {
+/// Devolve os pontos do mapa que as quadras cobrem. O arquivo tem 4 MB e aberto inteiro ocuparia o triplo: vai uma quadra por vez.
+pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, m: Mundo, move d: Vec<u8>) -> Vec<(f32, f32)> {
+    // do tamanho que elas têm hoje: crescendo dobrado, sobravam uns 10 MB de buracos
+    c.fundo.v.reserve(1_450_000)
+    c.fundo.i.reserve(320_000)
+    let cobertos: Vec<(f32, f32)> = []
+    let p = Passada.nova(move d)
+    while p.proximo() {
+        let j = p.j
+        let q: u64 = 0
         if j.tipo(q) != .Objeto { continue }
+        for t in j.itens(j.em(q, "tira")) { cobertos.push((j.f(j.item(t, 0)), j.f(j.item(t, 1)))) }
         let centro = j.em(q, "c")
         let ini = c.fundo.i.len().to_u32()
         let quadra = Quadra {
@@ -166,6 +175,7 @@ pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, m: Mundo, j: Json) {
         quadra.caixa = Caixa { x0: quadra.x - r, x1: quadra.x + r, y0: y - 30.0, y1: y + 45.0, z0: quadra.z - r, z1: quadra.z + r }
         c.quadras.push(quadra)
     }
+    cobertos
 }
 
 priv fn assenta(m: Mundo, j: Json, o: u64) -> Obra {
@@ -273,17 +283,49 @@ priv fn Lugar.face(l: Lugar, mut f: Malha, p: [f32], t: Tinta) {
     f.face(q[0..n * 3], uv[0..n * 2], t, ob.x + ob.e * l.mx - ob.s * l.mz, ob.y + l.my, ob.z + ob.s * l.mx + ob.e * l.mz)
 }
 
-/// Uma quadra sendo montada, uma obra por vez, para nunca segurar o quadro.
-pub struct Obrando { pub quadra: u64, pub longe: bool, pub dados: Vec<u8>, pub ini: u64, pub j: Json, pub obra: u64, pub malha: Malha, pub cortes: Vec<u32>, pub tampas: Vec<Solido> }
+/// Uma quadra sendo montada, uma obra por vez, para nunca segurar o quadro. `passo`: 0 antes de ler o índice, 1 nas obras, e daí em
+/// diante o que falta para ir à placa (ver `monta`), com o que cada passo deixou para o seguinte.
+pub struct Obrando {
+    pub quadra: u64, pub longe: bool, pub dados: Vec<u8>, pub ini: u64, pub j: Json, pub obra: u64, pub malha: Malha, pub cortes: Vec<u32>, pub tampas: Vec<Solido>
+    pub passo: u32, pub caixa: Caixa, pub fatias: Fatias, pub partes: Vec<Pedaco>, pub repartida: Vec<Malha>, pub ini_miudos: [[u32; 3]; 2]
+}
 
 pub fn Obrando.comeca(quadra: u64, longe: bool, move dados: Vec<u8>) -> Obrando {
-    let n = u32le(dados, 0).to_u64()
-    let j = Json.le(dados.view_of()[4..4 + n])
-    Obrando { quadra, longe, dados, ini: 4 + n, j, obra: 0, malha: Malha.nova(), cortes: [], tampas: [] }
+    Obrando {
+        quadra, longe, dados, ini: 0, j: Json { texto: [], nos: [] }, obra: 0, malha: Malha.nova(), cortes: [], tampas: [], passo: 0, caixa: Caixa.vazia(), fatias: Fatias.vazias(), partes: [], repartida: [],
+        ini_miudos: [[0u32; 3]; 2],
+    }
+}
+
+/// Lê o índice da quadra e separa de uma vez o lugar da malha: crescendo dobrada, ela ocupava até o triplo.
+priv fn Obrando.indice(mut b: Obrando) {
+    let n = u32le(b.dados, 0).to_u64()
+    b.ini = 4 + n
+    b.j = Json.le(b.dados.view_of()[4..4 + n])
+    let (nv, ni) = (0u64, 0u64)
+    let comum = b.j.em(0, "comum")
+    for o in b.j.itens(b.j.em(0, "obras")) {
+        for g in b.j.itens(b.j.em(o, "malhas")) {
+            let de = b.j.em(g, "de")
+            let base = if de == NAO { g } else { b.j.item(comum, b.j.num(de).to_u64()) }
+            let vezes = std.num.max(b.j.conta(b.j.em(g, "M")), 1u64)
+            nv += b.j.num(b.j.em(base, "n")).to_u64() * vezes
+            ni += b.j.num(b.j.em(base, "t")).to_u64() * vezes
+        }
+    }
+    // peitoris e panos entram depois
+    b.malha.v.reserve((nv + nv / 8) * PASSO)
+    b.malha.i.reserve(ni + ni / 8)
+    b.passo = 1
 }
 
 /// Monta a próxima obra; falso quando acabou.
 pub fn Obrando.anda(mut b: Obrando, mut tons: Tons, m: Mundo, obras: [Obra], volumes: [(u64, Solido)], rampas: [f32]) -> bool {
+    if b.passo > 1 { return false }
+    if b.passo == 0 {
+        b.indice()
+        return true
+    }
     let lista = b.j.em(0, "obras")
     if b.obra >= b.j.conta(lista) || b.obra >= obras.len() { return false }
     let o = b.j.item(lista, b.obra)
@@ -311,7 +353,7 @@ pub fn Obrando.anda(mut b: Obrando, mut tons: Tons, m: Mundo, obras: [Obra], vol
     }
     panos(mut b.malha, mut tons, v0, de, ob)
     if ob.cola { dobra(mut b.malha, de, m, rampas) }
-    mede_paredes(mut b.malha, v0, m)
+    mede_paredes(mut b.malha, v0, b.malha.conta(), m)
     if !b.longe { peitoris(mut b.malha, mut tons, de, m) }
     for (k, s) in volumes {
         if k == b.obra { tampas_de(b.malha, de, s, mut b.tampas) }

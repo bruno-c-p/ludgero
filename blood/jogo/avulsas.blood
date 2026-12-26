@@ -1,11 +1,9 @@
 /// O que não vem nas quadras: prédios do mapa que ninguém modelou e o desenho da Praça Daniel Bruning.
 namespace jogo
 
-/// Levanta em `f` os prédios do mapa que ficaram sem modelo, com paredes, laje ou telhado.
-pub fn avulsas(mut f: Malha, mut tons: Tons, mut p: Paredes, m: Mundo, w: Json, lista: Json, fora: [(f32, f32)]) {
-    // pontos onde já existe construção, em quadrados de 8 m
-    let ja: Vec<(f32, f32)> = []
-    for q in lista.itens(0) { for t in lista.itens(lista.em(q, "tira")) { ja.push((lista.f(lista.item(t, 0)), lista.f(lista.item(t, 1)))) } }
+/// Levanta em `f` os prédios do mapa que ficaram sem modelo, com paredes, laje ou telhado. `ja`: pontos onde já existe construção.
+pub fn avulsas(mut f: Malha, mut tons: Tons, mut p: Paredes, m: Mundo, w: Json, ja: [(f32, f32)], fora: [(f32, f32)]) {
+    // os pontos em quadrados de 8 m
     let cab: Vec<u32> = Vec.filled(1024 * 1024, 0)
     let prox: Vec<u32> = [0u32]
     for (x, z) in ja {

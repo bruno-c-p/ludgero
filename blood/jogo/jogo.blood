@@ -840,51 +840,76 @@ priv fn anda_obra(mut j: Jogo) -> bool {
     j.obra[0].anda(mut j.tons, j.m, j.cid.quadras[q].obras, j.cid.quadras[q].volumes, j.cid.rampas)
 }
 
-/// Quadra completa: sobe para a placa.
+/// Quadra completa: um passo por vez do caminho dela até a placa. Tudo num quadro só, uma quadra grande travava 20 ms.
 priv fn monta(mut j: Jogo) needs { placa.Gl } {
     let b = try { j.obra.remove(0)? } catch { _ => return }
-    let pc = Peca.vazia()
-    pc.fase = .Pronta
-    let partes = Partes.vazias()
     let k = b.quadra
-    if !b.longe { j.cid.quadras[k].pedindo = false }
-    if b.malha.i.len() > 0 && !b.longe && j.cid.quadras[k].perto.fase == .Pronta {
-        // a quadra já está aqui: o arquivo voltou só pelos triângulos miúdos
+    b.passo += 1
+    if b.passo == 2 {
+        // o arquivo e o índice já deram o que tinham
+        b.dados = []
+        b.j = Json { texto: [], nos: [] }
+        if b.malha.i.len() == 0 {
+            let pc = Peca.vazia()
+            pc.fase = .Pronta
+            j.poe_quadra(b, pc)
+            return
+        }
+        for q in 0..b.malha.conta() { b.caixa.junta(b.malha.x(q), b.malha.y(q), b.malha.z(q)) }
+        // a quadra que já está aqui voltou só pelos triângulos miúdos
+        if !b.longe && j.cid.quadras[k].perto.fase != .Pronta { j.assoalha_quadra(b) }
+    } else if b.passo == 3 {
         let (f, l) = b.malha.ordena_em(b.cortes)
-        let (r, _) = b.malha.reparte(mut f, mut l)
-        j.poe_miudos(k, r)
+        b.fatias = f
+        b.partes = l
+    } else if b.passo == 4 && !b.longe {
+        let (f, l) = (b.fatias, std.mem.take(mut b.partes))
+        let (r, ini) = b.malha.reparte(mut f, mut l)
+        b.malha = Malha.nova()
+        b.fatias = f
+        b.partes = move l
+        b.repartida = move r
+        b.ini_miudos = ini
+    } else if b.passo == 5 || b.longe {
+        if b.longe || j.cid.quadras[k].perto.fase != .Pronta {
+            let pc = Peca.vazia()
+            pc.fase = .Pronta
+            pc.caixa = b.caixa
+            pc.fatias = b.fatias
+            pc.vaga = if b.longe { j.folhas.poe(b.malha.v, b.malha.i) } else { j.folhas.poe(b.repartida[0].v, b.repartida[0].i) }
+            if !b.longe { j.cid.quadras[k].ini_miudos = b.ini_miudos }
+            j.poe_quadra(b, pc)
+        }
+        if b.longe { return }
+        b.repartida[0] = Malha.nova()
+    } else {
+        j.poe_miudos(k, b.repartida)
+        j.cid.quadras[k].pedindo = false
         return
     }
-    if b.malha.i.len() > 0 {
-        for k in 0..b.malha.conta() { pc.caixa.junta(b.malha.x(k), b.malha.y(k), b.malha.z(k)) }
-        let (fatias, l) = b.malha.ordena_em(b.cortes)
-        if b.longe { pc.vaga = j.folhas.poe(b.malha.v, b.malha.i) } else {
-            let (r, ini) = b.malha.reparte(mut fatias, mut l)
-            pc.vaga = j.folhas.poe(r[0].v, r[0].i)
-            j.cid.quadras[k].ini_miudos = ini
-            // a caixa é o que diz a que distância ela está
-            j.cid.quadras[k].perto = pc
-            j.poe_miudos(k, r)
-        }
-        pc.fatias = fatias
-        partes = Partes { l, tampas: b.tampas.clone() }
-        if !b.longe {
-            j.m.assoalha(b.malha)
-            // quem já estava parado aqui sobe para o piso que chegou
-            for i in 0..j.carros.len() {
-                let c = j.carros[i]
-                if !c.dorme() || c.dono != .Ninguem || c.longe > 0 || pc.caixa.longe(c.x, c.z) > 0.0 || FROTA[c.tipo].moto { continue }
-                c.assenta(j.m, j.cid.paredes)
-                j.carros[i] = c
-            }
-        }
+    j.obra.push(b)
+}
+
+/// O piso da quadra passa a valer, e quem já estava parado ali sobe para ele.
+priv fn Jogo.assoalha_quadra(mut j: Jogo, b: Obrando) {
+    j.m.assoalha(b.malha)
+    for i in 0..j.carros.len() {
+        let c = j.carros[i]
+        if !c.dorme() || c.dono != .Ninguem || c.longe > 0 || b.caixa.longe(c.x, c.z) > 0.0 || FROTA[c.tipo].moto { continue }
+        c.assenta(j.m, j.cid.paredes)
+        j.carros[i] = c
     }
+}
+
+priv fn Jogo.poe_quadra(mut j: Jogo, b: Obrando, pc: Peca) {
+    let partes = Partes { l: b.partes.clone(), tampas: b.tampas.clone() }
     if b.longe {
         j.cid.quadras[b.quadra].longe = pc
         j.cid.quadras[b.quadra].partes_longe = move partes
     } else {
         j.cid.quadras[b.quadra].perto = pc
         j.cid.quadras[b.quadra].partes = move partes
+        if pc.vaga.ni == 0 { j.cid.quadras[b.quadra].pedindo = false }
     }
 }
 
@@ -971,6 +996,10 @@ priv fn Jogo.traz_painel(mut j: Jogo, k: u64) needs { placa.Gl, placa.Pagina } {
 }
 
 priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.Pagina } {
+    if id >= BLOCO_ABERTO {
+        j.det.chega((id - BLOCO_ABERTO).to_u64(), d)
+        return
+    }
     j.novidades += 1
     if id >= PARTE_DO_PISO {
         j.piso.chega((id - PARTE_DO_PISO).to_u64(), move d)
@@ -1212,11 +1241,10 @@ priv fn assenta_mundo(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     j.piso.normal = j.p.inclinacoes(j.m)
     j.p.mata(j.m, mut j.mascara)
     j.mascara = []
-    let l = Json.toma(std.mem.take(mut j.lista))
-    j.cid.lista(mut j.tons, j.m, l)
+    let cobertos = j.cid.lista(mut j.tons, j.m, std.mem.take(mut j.lista))
     j.fundo = Peca { vaga: j.folhas.poe(j.cid.fundo.v, j.cid.fundo.i), fase: .Pronta, ..Peca.vazia() }
     j.cid.fundo = Malha.nova()
-    casario(mut j, l)
+    casario(mut j, cobertos)
     j.bosque.liga_modelos(j.modelos, j.alto_jeriva)
     j.det.finca(mut j.cid, mut j.bosque, j.modelos[5])
     j.prende_leves()
@@ -1258,10 +1286,10 @@ pub fn na_nave(x: f32, y: f32, z: f32) -> bool {
 }
 
 /// Os prédios avulsos, fora das quadras.
-priv fn casario(mut j: Jogo, lista: Json) needs { placa.Gl } {
+priv fn casario(mut j: Jogo, cobertos: [(f32, f32)]) needs { placa.Gl } {
     let f = Malha.nova()
-    avulsas(mut f, mut j.tons, mut j.cid.paredes, j.m, j.mundo_json, lista, j.det.fora)
-    mede_paredes(mut f, 0, j.m)
+    avulsas(mut f, mut j.tons, mut j.cid.paredes, j.m, j.mundo_json, cobertos, j.det.fora)
+    mede_paredes(mut f, 0, f.conta(), j.m)
     j.longe.vaga = j.folhas.poe(f.v, f.i)
     j.longe.fatias.fim[COMUM][0] = f.i.len().to_u32()
 }
@@ -1510,7 +1538,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         while placa.Pagina.agora() - t0 < 300.0 && j.bosque.semeia(j.m, x, z) {}
         let detalhe = j.det.traz(mut j.folhas, j.m, x, z, 24)
         let falta_piso = true
-        while falta_piso && placa.Pagina.agora() - t0 < 400.0 { falta_piso = j.piso.traz(x, z, 4) }
+        while falta_piso && placa.Pagina.agora() - t0 < 400.0 { falta_piso = j.piso.traz(x, z, 12) }
         if !falta && !detalhe && !falta_piso && j.piso.vindo == 0 && j.obra.len() == 0 && j.pedidos == 0 && j.chegadas.len() == 0 {
             // povoa o lugar antes de o jogador ver
             let noite = Ceu.as(j.hora, 0.0).noite

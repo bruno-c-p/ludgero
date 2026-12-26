@@ -12,6 +12,8 @@ Quem baixa é `game/blood/rede.js`. Todo endereço leva a soma do arquivo (`game
 
 Arquivo que para no meio, vem errado ou não vem é pedido de novo, e se não der a tela avisa; `node tests/blood/rede_ruim.mjs` confere cada caso.
 
+O Safari abre Brotli sozinho desde o 18.4, e nele os arquivos grandes da abertura vêm num gêmeo menor, `x.b.bin`, que `pipeline/blood/gemeos.py` faz; rode depois do `cedo.mjs` e do `espreme.py`. Os outros navegadores, e qualquer falha, ficam com o arquivo de sempre.
+
 `game/blood/aperta.js` é a exceção: comprime cada foto na própria placa quando ela chega (BC7 e BC5 no computador, ASTC e EAC no celular), para ocupar um quarto da memória. Antes, faz uma prova; se a placa errar, as fotos ficam sem compressão.
 
 | Arquivo | O que faz |

@@ -1,14 +1,14 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
 import { liga as ligaSom } from './som.js?v=0cc97ec77dd6';
-import { ligaMapa } from './mapa.js?v=09e08022c3a2';
-import { ligaPainel } from './painel.js?v=ee08f4ece489';
+import { ligaMapa } from './mapa.js?v=3493044574fd';
+import { ligaPainel } from './painel.js?v=e519176efe19';
 import { ligaComando, guarda } from './comando.js?v=0759391cfaad';
-import { ligaSala } from './sala.js?v=6f92eaaeb158';
+import { ligaSala } from './sala.js?v=9f47eaf62c4b';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, confere as confereDiario, conta as contaPlaca } from './diario.js?v=37c6fa3d3391';
 import { poupa } from './poupa.js?v=69313c70fa8f';
-import { abriu, busca, existe, programa, VERSAO } from './rede.js?v=1120070edab0';
+import { abriu, busca, existe, programa, VERSAO } from './rede.js?v=dc9769fa9d26';
 import { compressorDe } from './aperta.js?v=9e312b5664f7';
 window.VIVA = 1; try { delete sessionStorage.ludgero_volta; } catch { } // todos os programas da página chegaram (o aviso de quem não chegou está em pagina.mjs)
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
@@ -167,7 +167,8 @@ const lugares = new WeakMap(), env = {
   gl_varios: (p, n) => varios(p, n, gl.UNSIGNED_INT), gl_varios_curtos: (p, n) => varios(p, n, gl.UNSIGNED_SHORT),
   gl_elementos: (n, off, c) => pulando || gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_INT, off, c), gl_elementos_curtos: (n, off, c) => pulando || gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, off, c), gl_ponto_do_alvo: () => { const u = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, u); return u[3]; }, gl_pontos: (m, n) => pulando || gl.drawArrays(m, 0, n),
   // o detalhe dos veículos chega com o jogo andando: abre aqui, fora do quadro e aos poucos, porque dentro do WebAssembly seria um tranco
-  pagina_pede: (id, p, n) => { const [u, porta] = str(p, n).split('+'), r = porta && recorte(porta); busca(u).then(b => u.endsWith('.perto.bin') ? desaperta(b) : b).then(b => r ? comRecorte(b, r) : b).then(b => id >= 1000 && id < 100000 ? infla(b) : b).then(b => entrega(id, b)).catch(falha(id)); },
+  // o surf.bin (4) vai fechado: o jogo o abre aos pedaços, para não ter o mapa inteiro na memória
+  pagina_pede: (id, p, n) => { const [u, porta] = str(p, n).split('+'), r = porta && recorte(porta); busca(u).then(b => u.endsWith('.perto.bin') ? desaperta(b) : b).then(b => r ? comRecorte(b, r) : b).then(b => b instanceof Blob && id !== 4 ? infla(b) : b).then(b => entrega(id, b)).catch(falha(id)); },
   pagina_fotos: () => faltam,
   pagina_pede_foto: (id, p, n, t, f) => { faltam++; const u = str(p, n), q = [0, 1, 2, 3].map(k => u.replace('.webp', `.${k}.webp`)); if (q[0] !== u && q.every(existe)) return void quartos(q, id, t, f).catch(falha(id)); foto(qualFoto(u)).then(sobe(id, t, f)).catch(falha(id)); },
   pagina_abre_foto: (id, p, n, t, f, k, r) => { faltam++; if (r) relevo.add(id); const b = new Blob([u8(p, n).slice()]); naVez(b, b => abre(b).then(encolhe(k))).then(sobe(id, t, f)).catch(falha(id)); },

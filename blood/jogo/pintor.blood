@@ -372,27 +372,27 @@ pub fn Pintor.guarda_corpo(mut p: Pintor, k: u64, inteira: bool) needs { placa.G
 
 
 priv fn Pintor.malhas_fixas(mut p: Pintor) needs { placa.Gl } {
-    // grade de 32 x 32 com uma saia em volta, que tapa a fresta entre ladrilhos de tamanhos diferentes
+    // um quarto da grade de 32 x 32 de um ladrilho, com uma saia em volta, que tapa a fresta entre ladrilhos de tamanhos diferentes
     let v: Vec<f32> = []
     let i: Vec<u32> = []
-    for z in 0..33u32 {
-        for x in 0..33u32 {
+    for z in 0..17u32 {
+        for x in 0..17u32 {
             v.push(x.to_f32())
             v.push(z.to_f32())
             v.push(0.0)
         }
     }
-    for z in 0..32u32 {
-        for x in 0..32u32 {
-            let a = z * 33 + x
-            for k in [a, a + 33, a + 1, a + 34, a + 1, a + 33] { i.push(k) }
+    for z in 0..16u32 {
+        for x in 0..16u32 {
+            let a = z * 17 + x
+            for k in [a, a + 17, a + 1, a + 18, a + 1, a + 17] { i.push(k) }
         }
     }
     for lado in 0..4u32 {
-        for k in 0..32u32 {
+        for k in 0..16u32 {
             let ini = (v.len() / 3).to_u32()
             for q in [k, k + 1] {
-                let (x, z) = if lado == 0 { (q, 0u32) } else if lado == 1 { (32u32, q) } else if lado == 2 { (32u32 - q, 32u32) } else { (0u32, 32u32 - q) }
+                let (x, z) = if lado == 0 { (q, 0u32) } else if lado == 1 { (16u32, q) } else if lado == 2 { (16u32 - q, 16u32) } else { (0u32, 16u32 - q) }
                 for f in [0.0f32, 1.0] {
                     v.push(x.to_f32())
                     v.push(z.to_f32())

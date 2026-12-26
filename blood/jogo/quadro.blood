@@ -895,7 +895,7 @@ priv fn terreno(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     placa.Gl.dados_f(placa.VBO, j.chao_n, placa.MUDA)
     placa.Gl.atributo(6, 4, placa.FLOAT, 0, 16, 0, 1)
     j.manda(j.p.chao)
-    j.tri(32 * 32 * 6 + 128 * 6, 0, (j.chao_n.len() / 4).to_i32())
+    j.tri(16 * 16 * 6 + 64 * 6, 0, (j.chao_n.len() / 4).to_i32())
 }
 
 priv fn ladrilha(mut v: Vec<f32>, r: Relevo, tapa: Oculto, pl: [f32; 24], x: f32, z: f32, x0: f32, z0: f32, lado: f32) {
@@ -910,10 +910,22 @@ priv fn ladrilha(mut v: Vec<f32>, r: Relevo, tapa: Oculto, pl: [f32; 24], x: f32
         ladrilha(mut v, r, tapa, pl, x, z, x0 + m, z0 + m, m)
         return
     }
-    v.push(x0)
-    v.push(z0)
-    v.push(lado)
-    v.push(0.0)
+    // cada ladrilho sai em quatro quartos, para pular o que não aparece
+    let m = lado / 2.0
+    for q in 0..4u64 {
+        let a = x0 + (q % 2).to_f32() * m
+        let b = z0 + (q / 2).to_f32() * m
+        if !tapa.desligado {
+            let (y2, y3) = if lado > 130.0 { r.altura(a, b, m) } else { (y0, y1) }
+            // a saia do quarto desce o mesmo tanto que a do ladrilho inteiro
+            let c2 = Caixa { x0: a, x1: a + m, y0: y2 - lado * 0.02, y1: y3, z0: b, z1: b + m }
+            if !ve_caixa(pl, c2) || !tapa.ve(c2) { continue }
+        }
+        v.push(a)
+        v.push(b)
+        v.push(lado)
+        v.push(0.0)
+    }
 }
 
 /// Plantas de mato.bin. Na sombra, `faixa` 0 e 1 usam malhas simples e a 2 uma copa só, igual para todas as árvores.

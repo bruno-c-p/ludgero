@@ -18,7 +18,7 @@ const PARTES = [
   ['sem reflexo e luz do céu', { teste: REFLEXO }],
   ['sem postes e faróis', { teste: POSTES }],
   ['sem fotos dos materiais', { teste: FOTOS }],
-  ['bordas com 2 amostras', { amostras: 2 }],
+  ['bordas com 4 amostras', { amostras: 4 }],
   ['sem suavizar as bordas', { amostras: 0 }],
   ['sem pintar os pontos', { tesoura: true }],
   ['1 triângulo por desenho', { um: true }],
@@ -32,12 +32,22 @@ const PARTES = [
 ];
 // `?custo=provas`: poucas linhas, para repetir várias vezes. As que não mudam nada mostram o quanto a medida balança
 const PROVAS = [
-  ['nada mudado', {}], ['bordas com 2 amostras', { amostras: 2 }], ['sem suavizar as bordas', { amostras: 0 }],
-  ['sem borda macia nas folhas', { firme: true }], ['árvores de perto de uma cor só', { teste: LISA, de: 'árvore' }], ['plantas de uma cor só', { teste: LISA, de: 'planta' }],
-  ['sem árvores de perto', sem('árvore')], ['sem plantas', sem('planta')], ['sem árvores de longe', sem('retrato')], ['1 triângulo por desenho', { um: true }], ['sem desenhar nada', { some: () => true }], ['nada mudado, de novo', {}],
+  ['nada mudado', {}], ['pontos de uma cor só', { teste: LISA }],
+  ['prédios de uma cor só', { teste: LISA, de: 'prédio' }],
+  ['terreno de uma cor só', { teste: LISA, de: 'terreno' }],
+  ['ruas de uma cor só', { teste: LISA, de: 'rua' }],
+  ['árvores de perto de uma cor só', { teste: LISA, de: 'árvore' }],
+  ['plantas de uma cor só', { teste: LISA, de: 'planta' }],
+  ['árvores de longe de uma cor só', { teste: LISA, de: 'retrato' }],
+  ['objetos da rua de uma cor só', { teste: LISA, de: 'objeto' }],
+  ['carros de uma cor só', { teste: LISA, de: 'carro' }],
+  ['gente de uma cor só', { teste: LISA, de: 'gente' }],
+  ['céu de uma cor só', { teste: LISA, de: 'céu' }],
+  ['sem ler a sombra', { teste: SOMBRA }], ['sem névoa', { teste: NEVOA }], ['sem reflexo e luz do céu', { teste: REFLEXO }], ['sem postes e faróis', { teste: POSTES }], ['sem fotos dos materiais', { teste: FOTOS }],
+  ['sem borda macia nas folhas', { firme: true }], ['1 triângulo por desenho', { um: true }], ['nada mudado, de novo', {}],
 ];
 // as linhas do Benchmark de Opções, que tem de caber num print do celular
-const CURTAS = ['nada mudado', 'pontos de uma cor só', 'prédios de uma cor só', 'terreno de uma cor só', 'sem ler a sombra', 'sem postes e faróis', 'bordas com 2 amostras', 'sem pintar os pontos', 'sem desenhar nada', 'sombra vazia', 'sem os efeitos depois da cena', 'sem árvores de perto', 'sem plantas'];
+const CURTAS = ['nada mudado', 'pontos de uma cor só', 'prédios de uma cor só', 'terreno de uma cor só', 'sem ler a sombra', 'sem postes e faróis', 'bordas com 4 amostras', 'sem pintar os pontos', 'sem desenhar nada', 'sombra vazia', 'sem os efeitos depois da cena', 'sem árvores de perto', 'sem plantas'];
 // quem é o programa, pelos nomes que ele recebe por vértice, como em partes.js; a cidade e o que fica na frente dela têm nomes iguais nas duas formas de lugar
 const quem = (l, v, f) => { const a = l.replace(/^aL,/, 'aP,'); return a === 'aP,aN,aC,aU,aW' || a === 'aP,aN,aT,aC,aU,aW' ? 'prédio' : a === 'aP,aI' ? 'terreno' : a === 'aP,aN,aT,aC,aW' ? 'carro' : a === 'aP,aI,aG' && /uJ\.x-12/.test(v) ? 'retrato' : a === 'aP,aN,aC,aU,aI,aG' ? 'árvore' : /aX/.test(a) ? 'gente' : a === 'aP,aN,aT,aC,aU,aW,aI,aG' ? /float s8\(/.test(v) ? 'planta' : 'objeto' : /aI|aG/.test(a) ? 'planta' : /^aP,aN(,aC|,aA|$)/.test(a) ? 'rua' : !a && /ceu|nuvem/i.test(f) ? 'céu' : ''; };
 const nomes = new WeakMap(), lugares = new WeakMap();

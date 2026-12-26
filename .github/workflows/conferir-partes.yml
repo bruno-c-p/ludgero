@@ -1,9 +1,10 @@
-# Abre o ?partes do endereço de teste num navegador e confere a tabela. Roda quando a conferência muda; para repetir, basta mandar rodar de novo no GitHub.
-name: Conferir o ?partes no teste
+# Abre o Benchmark (?partes) num navegador, no endereço escrito em servidor/partes-no-ar.txt, e confere a tabela.
+# O pedido é o nome do Worker; o commit que está nele pode vir depois, para o pedido mudar. Leva uns 5 minutos.
+name: Conferir o Benchmark no ar
 on:
   push:
     branches: [claude/project-thread-5d4lab]
-    paths: [servidor/confere-partes.mjs, .github/workflows/conferir-partes.yml]
+    paths: [servidor/partes-no-ar.txt]
 permissions:
   contents: read
 jobs:
@@ -17,5 +18,7 @@ jobs:
         with: { node-version: 22 }
       - name: Abrir o ?partes e conferir linha por linha
         run: |
+          read -r w _ < servidor/partes-no-ar.txt
+          case "$w" in gta-sao-ludgero-teste|ludgero) ;; *) echo "::error::Endereço desconhecido"; exit 1 ;; esac
           mkdir "$RUNNER_TEMP/pw" && npm i --prefix "$RUNNER_TEMP/pw" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
-          PLAYWRIGHT="$RUNNER_TEMP/pw/" CHROME="$(command -v google-chrome)" node servidor/confere-partes.mjs https://gta-sao-ludgero-teste.bruno-cardozo-pereira.workers.dev
+          PLAYWRIGHT="$RUNNER_TEMP/pw/" CHROME="$(command -v google-chrome)" node servidor/confere-partes.mjs "https://$w.bruno-cardozo-pereira.workers.dev"

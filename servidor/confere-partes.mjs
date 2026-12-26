@@ -1,4 +1,5 @@
 // Abre o ?partes num navegador e confere que a tabela chega ao fim e que cada linha "sem ..." tira da imagem só o que diz. Os fps daqui não valem.
+// Se o jogo tem o botão, entra por Opções > Benchmark e, no fim, volta ao jogo e começa a jogar.
 // Uso: node confere-partes.mjs https://endereco  (precisa do playwright ou do playwright-core; CHROME diz onde está o navegador)
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(process.env.PLAYWRIGHT || '/usr/lib/node_modules/')(process.env.PLAYWRIGHT ? 'playwright-core' : 'playwright');
@@ -14,9 +15,12 @@ await p.addInitScript(() => {
   for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) troca(k, soma);
   const ge = P.getExtension, feitos = new WeakSet(); P.getExtension = function (n) { const x = ge.call(this, n); if (x && n === 'WEBGL_multi_draw' && !feitos.has(x)) { feitos.add(x); const o = x.multiDrawElementsWEBGL, g = this; x.multiDrawElementsWEBGL = function (...a) { soma(g); return o.apply(x, a); }; } return x; };
   // o texto e a regra mudam juntos, entre dois quadros: basta ver o texto antes do quadro seguinte
-  new MutationObserver(() => { const t = [...document.querySelectorAll('div')].map(d => d.childElementCount ? '' : d.textContent).find(s => /^Medindo /.test(s)); window.LINHA = t ? t.replace(/^Medindo /, '').replace(/ \(\d.*/, '') : ''; }).observe(document, { childList: true, subtree: true });
+  new MutationObserver(() => { const t = [...document.querySelectorAll('div,span')].map(d => d.childElementCount ? '' : d.textContent).find(s => /^Medindo /.test(s)); window.LINHA = t ? t.replace(/^Medindo /, '').replace(/ \(\d.*/, '') : ''; }).observe(document, { childList: true, subtree: true });
 });
-await p.goto(process.argv[2].replace(/\/$/, '') + '/blood/?partes&mudo');
+const base = process.argv[2].replace(/\/$/, ''), jogar = `[...document.querySelectorAll('button')].find(x => /^\\s*jogar/i.test(x.textContent) && x.offsetParent && !x.disabled)`;
+const toca = t => p.evaluate(t => { const x = [...document.querySelectorAll('button')].find(x => x.textContent.trim() === t && x.offsetParent); if (!x) throw Error('sem o botão ' + t); x.click(); }, t), pronto = () => p.waitForFunction(`window.READY && !!(${jogar})`, null, { timeout: 240e3, polling: 500 });
+await p.goto(base + '/blood/?mudo'); await p.waitForSelector('#ops', { state: 'attached' }); const botao = await p.evaluate(() => !!document.getElementById('bmk'));
+if (botao) { await pronto(); await toca('Opções'); await p.waitForTimeout(500); await toca('Rodar benchmark'); await p.waitForURL(/[?&]partes/, { timeout: 60e3 }); console.log('ok: o botão em Opções começa o benchmark'); } else await p.goto(base + '/blood/?partes&mudo');
 const fim = Date.now() + 14 * 60e3; let ultimo = '';
 for (;;) { const s = await p.evaluate(() => ({ fim: !!window.PARTES_, l: window.LINHA })); if (s.l && s.l !== ultimo) console.log('medindo', ultimo = s.l); if (s.fim) break; if (Date.now() > fim) { console.error('A tabela não chegou ao fim. Erros:', erros.join(' | ')); process.exit(1); } await new Promise(r => setTimeout(r, 500)); }
 const { conta, T } = await p.evaluate(() => ({ conta: window.CONTA, T: window.PARTES_ }));
@@ -37,6 +41,11 @@ for (const lugar of ['avenida à noite', 'praça de dia']) {
     if (sumiu.length) ruim(`${lugar}: ${linha}: sumiu também ${sumiu.join(' e ')}`);
     if (!ficou.length && !sumiu.length) console.log(devia.length ? 'ok' : 'nada para tirar', `${lugar}: ${linha}`, devia.map(k => `${k} ×${tudo[k]}`).join('; '));
   }
+}
+if (botao) {
+  if (!await p.evaluate(() => document.querySelectorAll('table tr').length === 17)) ruim('a tabela não está na tela');
+  await toca('Voltar pro jogo'); await p.waitForURL(u => !/partes/.test(String(u)), { timeout: 60e3 }); await pronto(); if (await p.evaluate(() => !!document.querySelector('table'))) ruim('a tabela ficou por cima do jogo');
+  await p.evaluate(`${jogar}.click()`); await p.waitForFunction(`!(${jogar}) && window.READY`, null, { timeout: 120e3, polling: 500 }); await p.waitForTimeout(3000); console.log('ok: volta ao jogo normal e Jogar entra na cidade');
 }
 if (erros.length) ruim('erro na página: ' + erros.join(' | '));
 await b.close(); console.log(ruins ? `${ruins} defeitos` : 'O ?partes está certo'); process.exit(ruins ? 1 : 0);

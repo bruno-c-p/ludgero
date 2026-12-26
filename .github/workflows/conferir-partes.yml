@@ -1,5 +1,5 @@
 # Abre o Benchmark (?partes) num navegador, no endereço escrito em servidor/partes-no-ar.txt, e confere a tabela.
-# O pedido é o nome do Worker; o commit que está nele pode vir depois, para o pedido mudar. Leva uns 5 minutos.
+# O pedido é o nome do Worker; o commit que está nele pode vir depois, para o pedido mudar. Leva uns 17 minutos, porque lá não há placa de vídeo.
 name: Conferir o Benchmark no ar
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
 jobs:
   conferir:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
         with: { sparse-checkout: servidor, persist-credentials: false }

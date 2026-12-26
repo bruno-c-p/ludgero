@@ -26,7 +26,7 @@ const toca = t => p.evaluate(t => { const x = [...document.querySelectorAll('but
 let encurtou = false; await p.route(/\/custo\.js/, async r => { const x = await r.fetch(), t = await x.text(), c = t.replace('LOTE = 10, LOTES = 5, POUCOS = 3', 'LOTE = 1, LOTES = 1, POUCOS = 1').replace('i < 400', 'i < 60'); encurtou = c !== t; await r.fulfill({ response: x, body: c }); });
 await p.goto(base + '/blood/?mudo'); await p.waitForSelector('#ops', { state: 'attached' }); const botao = await p.evaluate(() => !!document.getElementById('bmk'));
 if (botao) { await pronto(); await toca('Opções'); await p.waitForTimeout(500); await toca('Rodar benchmark'); await p.waitForURL(/[?&](partes|custo)/, { timeout: 60e3 }); console.log('ok: o botão em Opções começa o benchmark'); } else await p.goto(base + '/blood/?partes&mudo');
-const custo = /[?&]custo/.test(p.url()), fim = Date.now() + 14 * 60e3; let ultimo = '';
+const custo = /[?&]custo/.test(p.url()), fim = Date.now() + 22 * 60e3; let ultimo = '';
 for (;;) { const s = await p.evaluate(() => ({ fim: !!(window.PARTES_ || window.CUSTO_ && document.querySelector('table')), l: window.LINHA })); if (s.l && s.l !== ultimo) console.log('medindo', ultimo = s.l); if (s.fim) break; if (erros.length || Date.now() > fim) { console.error('A tabela não chegou ao fim. Erros:', erros.join(' | ')); process.exit(1); } await new Promise(r => setTimeout(r, 500)); }
 const { conta, T, nomes } = await p.evaluate(() => ({ conta: window.CONTA, T: window.PARTES_ || window.CUSTO_.T, nomes: window.CUSTO_?.nomes }));
 let ruins = 0; const ruim = t => { ruins++; console.log('RUIM', t); };

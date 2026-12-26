@@ -439,8 +439,9 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
             if p.visto { j.quedas.l[q].escreve(mut j.gente, p.corpo, p.lin) }
             j.povo.l[i].nova = false
         }
-        if p.preso {
+        if p.banco.tem && p.banco.i < j.carros.len() {
             j.posa_refem(i)
+            j.povo.l[i].nova = false
             if p.visto { todos.push((p.corpo.av, p.dist, [p.x, p.y, p.z, p.yaw, p.lin.to_f32(), p.s])) }
             continue
         }

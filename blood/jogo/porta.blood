@@ -322,6 +322,7 @@ pub fn Jogo.solta_refem(mut j: Jogo, i: u64, l: f32, f: f32, vy: f32) {
     let yaw = j.carros[j.embarque.i].yaw
     let (s, co) = std.f32.sin_cos(yaw)
     j.povo.l[i].preso = false
+    j.povo.l[i].banco.tem = false
     j.povo.l[i].nova = false
     j.povo.l[i].caiu = false
     let v: [f32; 3] = [co * l + s * f, vy, co * f - s * l]
@@ -337,9 +338,16 @@ pub fn Jogo.solta_refem(mut j: Jogo, i: u64, l: f32, f: f32, vy: f32) {
 priv fn Jogo.leva_refem(mut j: Jogo, k: u64, s: f32) {
     let i = j.refem(k)
     if i == NAO { return }
-    j.povo.l[i].sai = s
-    let v = j.carros[j.embarque.i]
     let p = j.povo.l[i]
+    p.sai = s
+    p.banco = Banco { tem: true, i: j.embarque.i, par: k == 1, lado: j.embarque.lado }
+    j.poe_no_banco(mut p)
+    j.povo.l[i] = p
+}
+
+/// O lugar de quem ainda está no banco `p.banco`, ou já a caminho da rua.
+pub fn Jogo.poe_no_banco(mut j: Jogo, mut p: Alguem) {
+    let v = j.carros[p.banco.i]
     if FROTA[v.tipo].moto {
         p.x = v.x
         p.z = v.z
@@ -351,14 +359,13 @@ priv fn Jogo.leva_refem(mut j: Jogo, k: u64, s: f32) {
         p.z = o[1]
         p.yaw = volta(v.yaw + q.d)
     }
-    p.y = if s > 0.35 { v.y } else { chega(p.y, j.pisa_em(p.x, p.z), 10.0, 0.016) }
-    j.povo.l[i] = p
+    p.y = if p.sai > 0.35 { v.y } else { chega(p.y, j.pisa_em(p.x, p.z), 10.0, 0.016) }
 }
 
 priv fn Jogo.pose_do_refem(j: Jogo, p: Alguem) -> Pose_ {
-    let v = j.carros[j.embarque.i]
-    let par = p.id == j.embarque.saiu[1]
-    let lado = if par { 0.0f32 - j.embarque.lado } else { j.embarque.lado }
+    let v = j.carros[p.banco.i]
+    let par = p.banco.par
+    let lado = if par { 0.0f32 - p.banco.lado } else { p.banco.lado }
     let fi = FROTA[v.tipo]
     j.no_vao(v, p.sai, lado, if par && fi.cabem > 1 { fi.caronas[0] } else { fi.banco }, !par && p.sai > 0.97, j.gente.av[p.corpo.av].hq * p.s)
 }
@@ -366,7 +373,7 @@ priv fn Jogo.pose_do_refem(j: Jogo, p: Alguem) -> Pose_ {
 /// Escreve os ossos de quem está preso no banco ou na moto.
 pub fn Jogo.posa_refem(mut j: Jogo, i: u64) {
     let p = j.povo.l[i]
-    let v = j.carros[j.embarque.i]
+    let v = j.carros[p.banco.i]
     if FROTA[v.tipo].moto {
         let k = Piloto { tem: true, chao: 1.0 }
         let t = k.monta(v, 0.0)
@@ -376,8 +383,8 @@ pub fn Jogo.posa_refem(mut j: Jogo, i: u64) {
     let q = j.pose_do_refem(p)
     // puxado pela roupa: o tronco vai na frente e os braços ficam para trás
     let u = std.f32.sin(3.14159265 * limita(p.sai, 0.0, 1.0))
-    if p.id == j.embarque.saiu[0] {
-        q.t.lado -= j.embarque.lado * u * 0.55
+    if !p.banco.par {
+        q.t.lado -= p.banco.lado * u * 0.55
         q.t.cabeca += u * 0.25
         for a in 0..2u64 { q.t.m[a][1] += u * 0.35 }
     }

@@ -136,7 +136,7 @@ pub fn Jogo.camera_tonta(j: Jogo) -> (f32, f32) {
 }
 
 /// Distância entre as duas imagens de quem vê dobrado, em frações da tela.
-pub fn Jogo.ve_dobrado(j: Jogo) -> f32 { suave(0.3, 1.0, j.porre.alcool) * 0.016 }
+pub fn Jogo.ve_dobrado(j: Jogo) -> f32 { suave(0.3, 1.0, j.porre.alcool) * 0.012 }
 
 /// O tronco balança em cima das pernas.
 pub fn Jogo.balanca(j: Jogo, mut o: Ato) {

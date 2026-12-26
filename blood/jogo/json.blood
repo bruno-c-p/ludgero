@@ -37,6 +37,24 @@ pub fn Json.toma(move d: Vec<u8>) -> Json {
     Json { texto: move d, nos }
 }
 
+/// Para uma lista grande: um item de cada vez, no nó 0, com os nós do anterior já largados. Começa sem item nenhum.
+pub struct Passada { pub j: Json, at: u64 }
+
+pub fn Passada.nova(move d: Vec<u8>) -> Passada {
+    let at: u64 = 0
+    while at < d.len() && d[at] != '[' { at += 1 }
+    Passada { j: Json { texto: move d, nos: [] }, at: at + 1 }
+}
+
+/// Lê o próximo item; falso quando a lista acabou.
+pub fn Passada.proximo(mut p: Passada) -> bool {
+    p.j.nos.clear()
+    pula(p.j.texto, mut p.at)
+    if p.at >= p.j.texto.len() || p.j.texto[p.at] == ']' { return false }
+    valor(p.j.texto, mut p.at, mut p.j.nos)
+    true
+}
+
 priv fn pula(d: [u8], mut at: u64) {
     while at < d.len() && (d[at] <= 32 || d[at] == ',' || d[at] == ':') { at += 1 }
 }
@@ -208,4 +226,13 @@ test "lê listas, objetos, números e textos" {
     assert j.tipo(j.em(b, "d")) == .Nada
     assert j.em(b, "z") == NAO
     assert j.num(j.item(j.item(j.em(0, "e"), 1), 0)) == 3.0
+}
+
+test "um item de cada vez" {
+    let d = "[{\"a\": [1, 2]}, {\"a\": [], \"n\": \"x\"}, 7]"
+    let p = Passada.nova(std.bytes.of_str(d))
+    assert p.proximo() && p.j.conta(p.j.em(0, "a")) == 2 && p.j.num(p.j.item(p.j.em(0, "a"), 1)) == 2.0
+    assert p.proximo() && p.j.conta(p.j.em(0, "a")) == 0 && p.j.str(p.j.em(0, "n")) == "x"
+    assert p.proximo() && p.j.num(0) == 7.0
+    assert !p.proximo() && !p.proximo()
 }

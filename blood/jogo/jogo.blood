@@ -102,6 +102,8 @@ pub struct Jogo {
     /// onde fica o mapinha: canto de baixo à esquerda, largura e altura, em pontos; sem largura ele não aparece
     pub mapinha: [f32; 4]
     lamp_x: f32, lamp_z: f32
+    /// pedido de motoboy, em entrega.blood
+    pub ent: Entrega
     tabela: Vec<f32>
     sombras: Vec<[f32; 16]>, guardadas: Vec<Guardada>
     chao_n: Vec<f32>, chao_buf: u32
@@ -119,7 +121,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
         chegadas: [], vindo: Chegada {}, baixados: 0, obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), folhas: Folhas.nova(DA_CIDADE), montes: 0, gomos: [], malha_rodas: 0, onde_rodas: [[0u32; 2]; 6], malha_asas: 0, onde_asas: [[0u32; 2]; 5], oficina: false, ofi_lado: 0.0, ofi_quer: 0.0, capim: Capim.novo(), beira: Beira.nova(), pombos: Pombos.novos(), vacas: Vacas.novas(), soltos: Soltos.novos(), turnos: Turnos.novo(), det: Detalhe.novo(), tons: Tons.novos(), noite: Noite.nova(), piso: Piso.novo(),
         e: Entrada { teclas: Vec.filled(TECLAS, false) }, quedas: Quedas.novas(), eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, fixos: [], dirige: .None, carona: .None, esp: Espelhos.nenhum(), embarque: Embarque {}, em_cima: EmCima {}, sobe: 1.0, descendo: false, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
         cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, oculto: Oculto.novo(), novidades: 0, arrumando: 0, arrumou: 0, malhas_antes: 0, relevo: Relevo.vazio(), hora: 19.05, tempo: 0.0, posou: 0.0, foco: 0.0, foco_em: [0.0f32; 3], quadro: 0, farol: false, tranco: 0.0, orbita: Orbita {}, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, ceu_passo: 0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], mapinha: [0.0f32; 4], destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
-        lamp_x: 1.0e9, lamp_z: 0.0, tabela: Vec.filled(260, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), guardadas: Vec.filled(3, Guardada {}), chao_n: [], chao_buf: placa.Gl.buffer(),
+        lamp_x: 1.0e9, lamp_z: 0.0, ent: Entrega.nova(), tabela: Vec.filled(260, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), guardadas: Vec.filled(3, Guardada {}), chao_n: [], chao_buf: placa.Gl.buffer(),
         chamadas: 0, tris: 0,
     }
     for _ in 0..7u64 { j.modelos.push(Modelo.vazio()) }
@@ -331,7 +333,8 @@ pub fn no_carro(h: u64) {
 
 /// Números para conferir de fora: 0 pronto, 1 desenhos, 2 triângulos, 3 e 4 lugar, 5 velocidade, 6 altura, 7 a pé, 11 a 13 o Fusca do jogador,
 /// 14 carros, 16 os que estão no trânsito, 17 a soma da rapidez deles, 18 pessoas, 19 as que estão no chão, 20 estrelas,
-/// 21 saúde, 22 viaturas na rua, em serviço ou não, 23 policiais, 24 segundos até acordar, 25 a 28 o drone: o que faz e onde está.
+/// 21 saúde, 22 viaturas na rua, em serviço ou não, 23 policiais, 24 segundos até acordar, 25 a 28 o drone: o que faz e onde está,
+/// 60 a 69 a entrega de motoboy, em entrega.blood.
 @export("jogo_numero")
 pub fn numero(h: u64, k: u32) -> f64 {
     std.hot.with_box_mut<Jogo, f64>(h) { j => mede(j, k) }
@@ -543,6 +546,7 @@ priv fn mede(j: Jogo, k: u32) -> f64 {
         47 => j.eu.y.to_f64()
         34 => if j.carona == .None { 0.0 } else { j.lugar.to_f64() }
         33 => (j.caminho.len() / 2).to_f64()
+        q if q >= 60 && q <= 69 => j.mede_entrega(k)
         19 => {
             let n: f64 = 0.0
             for p in j.povo.l { if p.faz == .Caido { n += 1.0 } }
@@ -616,7 +620,7 @@ priv fn aperta(mut j: Jogo, k: u64, sim: bool) {
         if k == ARMA { j.pol.arma = !j.pol.arma }
         if k == MAO_LIVRE { j.pol.arma = false }
         if k == PISTOLA { j.pol.arma = true }
-        if k == FALA_ { j.cumprimenta() }
+        if k == FALA_ && !j.usa_entrega() { j.cumprimenta() }
     }
     if k == DRONE { j.aperta_drone() }
     if k == CAMERA {
@@ -1762,6 +1766,10 @@ priv fn painel(mut j: Jogo) needs { placa.Pagina } {
         if j.em() == .None && j.eu.nada { 1.0 } else { 0.0 },
     ] { q.push(x) }
     placa.Pagina.relato(4, q)
+    let usa = if j.em() == .None && !dr.voando() && l.fim <= 0.0 && j.caido <= 0.0 && !j.embarque.tem && j.estado == JOGANDO { j.frase_da_entrega() } else { "" }
+    if usa != "" { frase = if frase == "" { usa.clone() } else { "$frase · $usa" } }
+    placa.Pagina.texto(12, j.ent.ficha)
+    placa.Pagina.texto(13, usa)
     placa.Pagina.texto(2, frase)
     match j.em() {
         .Some(c) => {
@@ -1798,6 +1806,7 @@ priv fn conta_marcas(j: Jogo) needs { placa.Pagina } {
     }
     for a in j.sala.am { for p in j.povo.l { if p.id == a.id { for v in [p.x, p.z, 100.0f32 + a.i.to_f32()] { l.push(v) } } } }
     if j.drone.est == .Voando || j.drone.est == .Voltando { for v in [j.drone.x, j.drone.z, 99.0] { l.push(v) } }
+    j.marcas_da_entrega(mut l)
     placa.Pagina.relato(5, l)
 }
 
@@ -1935,6 +1944,7 @@ priv fn mexe(mut j: Jogo, dt: f32) {
         .None => {}
     }
     j.anda_sala(dt)
+    j.anda_entrega(dt)
     j.guia_ate(dt)
     j.some_eu = false
     if j.estado == NA_CAPA { gira_na_capa(mut j, dt) } else { camera(mut j, dt) }

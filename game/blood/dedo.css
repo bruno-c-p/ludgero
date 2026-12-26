@@ -17,10 +17,14 @@
 .b .fogo{border-color:#ef4a36;box-shadow:inset 0 0 0 3px rgba(239,74,54,.28)}
 .b button:is(.on,.ligado){transform:scale(.93);background:var(--cal);border-color:var(--cal);color:var(--asf)}.b .fogo.on{background:#ef4a36;border-color:#ef4a36;color:#fff}
 /* Entrar: a luz verde do semáforo; com gente dentro fica vermelha e vira Roubar. Só existe com veículo ao alcance */
-.b #entra{display:none;width:auto;height:calc(46*var(--u));right:calc(var(--d) + 200*var(--u));bottom:calc(32*var(--u));padding:0 calc(20*var(--u)) 0 calc(16*var(--u));border-radius:calc(23*var(--u));border-color:#35c46f;background:rgba(13,15,17,.78);white-space:nowrap}
-:is([data-m45=pe],[data-m45=arma],[data-m45=agua]) .b #entra.tem{display:flex;align-items:center;gap:calc(9*var(--u))}
+.b :is(#entra,#usa){display:none;width:auto;height:calc(46*var(--u));right:calc(var(--d) + 200*var(--u));bottom:calc(32*var(--u));padding:0 calc(20*var(--u)) 0 calc(16*var(--u));border-radius:calc(23*var(--u));border-color:#35c46f;background:rgba(13,15,17,.78);white-space:nowrap}
+:is([data-m45=pe],[data-m45=arma],[data-m45=agua]) .b :is(#entra,#usa).tem{display:flex;align-items:center;gap:calc(9*var(--u))}
 #entra i{width:calc(10*var(--u));height:calc(10*var(--u));border-radius:50%;background:#35c46f;box-shadow:0 0 10px #35c46f}#entra b{font:900 calc(15*var(--u))/1 Archivo,Arial,sans-serif;font-stretch:125%;text-transform:uppercase}#entra small{font:500 calc(11*var(--u))/1 Archivo,Arial,sans-serif;opacity:.7}#entra small:empty{display:none}
-#entra.rouba{border-color:#ef4a36}#entra.rouba i{background:#ef4a36;box-shadow:0 0 10px #ef4a36}.b #entra.on{transform:scale(.96)}
+#entra.rouba{border-color:#ef4a36}#entra.rouba i{background:#ef4a36;box-shadow:0 0 10px #ef4a36}.b :is(#entra,#usa).on{transform:scale(.96)}
+/* Entrega: em cima do Entrar, para os dois caberem quando a moto está na frente do restaurante */
+.b #usa{bottom:calc(86*var(--u));border-color:#f6b93b}#usa i{width:calc(10*var(--u));height:calc(10*var(--u));border-radius:50%;background:#f6b93b;box-shadow:0 0 10px #f6b93b}#usa b{font:900 calc(15*var(--u))/1 Archivo,Arial,sans-serif;font-stretch:125%;text-transform:uppercase}
+/* o cartão da entrega fica ao lado do mapinha */
+.dedo #ped{left:17.4em}.dedo #hud:has(#ped.on) #toast{top:calc(6.6em + 1cqh);font-size:18px}
 /* direcional: descansa no canto e pula para onde o dedo encostar */
 .jogando.dedo #st{display:block;position:fixed;z-index:4;left:calc(91*var(--u) + var(--sl));top:calc(100% - 103*var(--u));width:120px;height:120px;margin:-60px;border-radius:50%;border:1.5px solid rgba(244,238,225,.3);background:rgba(13,15,17,.22);pointer-events:none;opacity:.75}#st.on{opacity:1!important}#st i{position:absolute;left:34px;top:34px;width:52px;height:52px;border-radius:50%;background:rgba(244,238,225,.5);border:1.5px solid rgba(244,238,225,.8)}#st.on i{background:var(--cal)}
 .dedo #left{bottom:auto;top:1.25em;pointer-events:auto}.dedo #br{right:236px}.mapa .b,.mapa #st{display:none!important}

@@ -316,7 +316,13 @@ pub fn Jogo.solta_refem(mut j: Jogo, i: u64, l: f32, f: f32, vy: f32) {
     j.povo.l[i].preso = false
     j.povo.l[i].nova = false
     j.povo.l[i].caiu = false
-    j.povo.l[i].cai(co * l + s * f, co * f - s * l, vy, 2.2)
+    let v: [f32; 3] = [co * l + s * f, vy, co * f - s * l]
+    j.povo.l[i].cai(v[0], v[2], vy, 1.0)
+    // cai com a pose em que estava saindo, e o veículo de onde saiu não bate nela
+    let p = j.povo.l[i]
+    p.dist = 0.0
+    p.visto = true
+    let _ = j.tomba_alguem(p, Tombo { v, lin: p.lin, solta: j.embarque.i })
 }
 
 /// Põe quem está preso no lugar dele: no banco ou a caminho da rua. O corpo sai de `pose`, em quadro.blood.
@@ -384,7 +390,7 @@ priv fn Jogo.maos_no_embarque(j: Jogo) -> (f32, f32) {
         .Abre => (1.0f32 - suave(0.6, 1.0, e.t / T_ABRE), 0.0)
         .Puxa | .Empurra => {
             let preso = j.refem(0) != NAO
-            (0.0, suave(0.0, T_AGARRA, e.t) * (if preso { 1.0f32 } else { 1.0f32 - suave(0.0, 0.16, e.t - T_AGARRA - (if e.passo == .Puxa { T_PUXA } else { 0.0f32 })) }))
+            (0.0, suave(0.0, T_AGARRA, e.t) * (if preso { 1.0f32 } else { 1.0f32 - suave(0.0, 0.16, e.t - T_AGARRA - (if e.passo == .Puxa { T_PUXA } else { 0.24f32 })) }))
         }
         _ => (0.0, 0.0)
     }
@@ -406,6 +412,14 @@ pub fn Jogo.ato_do_embarque(j: Jogo, mut o: Ato) {
     if gente > 0.0 {
         // entra com o tronco, agarra, e aí joga o peso para trás
         let forca = suave(T_AGARRA * 0.8, T_AGARRA + 0.22, e.t)
+        if e.passo == .Empurra {
+            // o peso vai junto com os braços
+            o.inclina = gente * mistura(0.02, 0.42, forca)
+            o.recua = gente * mistura(-0.06, 0.12, forca)
+            o.agacha = gente * 0.07
+            o.torce = s * gente * -0.22 * forca
+            return
+        }
         o.inclina = gente * mistura(0.62, -0.10, forca)
         o.recua = gente * mistura(0.10, -0.16, forca)
         o.agacha = gente * mistura(0.07, 0.12, forca)
@@ -442,7 +456,8 @@ pub fn Jogo.posa_embarque(mut j: Jogo) -> bool {
     }
     if gente > 0.01 {
         let i = j.refem(0)
-        let alvo: [f32; 3] = if FROTA[v.tipo].moto { [0.16f32, FROTA[v.tipo].senta[0] + 0.42, FROTA[v.tipo].senta[1] + 0.05] } else if i != NAO {
+        // na moto, os braços esticam no empurrão
+        let alvo: [f32; 3] = if FROTA[v.tipo].moto { [0.16f32 - 0.34 * suave(T_AGARRA * 0.7, T_AGARRA + 0.16, e.t), FROTA[v.tipo].senta[0] + 0.42, FROTA[v.tipo].senta[1] + 0.05] } else if i != NAO {
             let p = j.pose_do_refem(j.povo.l[i])
             [p.x + e.lado * 0.16, p.t.q[1] + 0.40, p.z]
         } else { [e.lado * (FROTA[v.tipo].hx + 0.5), 1.0, j.vao_de(v.tipo)[0] + 0.3] }
@@ -609,7 +624,7 @@ pub fn Jogo.embarcando(mut j: Jogo, dt: f32) {
             j.vira_para(v.yaw - 1.3, 14.0, dt)
             let i = j.refem(0)
             if i != NAO && e.t >= T_AGARRA + 0.10 { j.solta_refem(i, -2.6, 0.1, 1.5) }
-            if e.t > T_AGARRA + 0.42 {
+            if e.t > T_AGARRA + 0.52 {
                 j.eu.yaw = v.yaw
                 j.embarque = e
                 j.embarque.tem = false

@@ -1711,7 +1711,7 @@ priv fn mexe(mut j: Jogo, dt: f32) {
                 if caindo < -12.0 { j.machuca((0.0f32 - caindo - 11.0) * 7.0) }
             }
             j.quer_andar = j.embarque.tem || l < 1.0e8 && hip(wx, wz) > 0.1
-            if j.eu.nada && !mole && j.vida.so.u() < dt * 6.0 { j.efeitos.respinga(j.eu.x, j.m.agua(j.eu.x, j.eu.z), j.eu.z, 1) }
+            if j.eu.nada && !mole && v > 0.6 && j.vida.so.u() < dt * 22.0 { j.efeitos.bracada(j.eu.x, j.m.agua(j.eu.x, j.eu.z), j.eu.z, j.eu.yaw, v) }
             // um passo a cada 0,9 m andando e 2,1 m correndo
             if !j.eu.no_ar && !j.eu.nada && j.caido <= 0.0 && v > 0.25 { j.passada += v * dt / (if v > 4.2 { 2.1f32 } else { 0.9 }) }
             if j.passada > 1.0 || pisou {

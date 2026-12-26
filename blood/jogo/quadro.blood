@@ -353,7 +353,7 @@ pub fn Jogo.vive_eu(mut j: Jogo, inteiro: bool, dt: f32) {
     let mira = j.apontando()
     let alto = p.no_ar && p.y - j.m.pisa(p.x, p.z, p.y + 0.3) > 0.25
     let faz: Estado_ = if !inteiro { .Parado } else if p.nada { .Nada } else if alto { .Ar } else if mira { .Mira } else if v > (if j.quer_andar { 0.25f32 } else { 1.1f32 }) { .Anda } else { .Parado }
-    let o = Ato { faz, v, pitch: j.e.pitch, soco: if j.pol.arma { 9.0 } else { j.pol.soco }, canhota: j.pol.canhota, ocupada: j.corpo.fe > 0.1 || j.corpo.fd > 0.1, solto: !inteiro, arma: p.arma, freia: p.freia, dor: if j.pol.dor > 0.0 { (1.0f32 - j.pol.dor) / 2.0 } else { 9.0 }, dor_x: 0.25, dor_z: -0.6 }
+    let o = Ato { faz, v, pitch: j.e.pitch, soco: if j.pol.arma { 9.0 } else { j.pol.soco }, canhota: j.pol.canhota, ocupada: j.corpo.fe > 0.1 || j.corpo.fd > 0.1, solto: !inteiro, arma: p.arma, freia: p.freia, dor: if j.pol.dor > 0.0 { (1.0f32 - j.pol.dor) / 2.0 } else { 9.0 }, dor_x: 0.25, dor_z: -0.6, tiro: j.pol.tiro }
     j.ato_do_embarque(mut o)
     j.cid.paredes.perto(p.x, p.z, 1.2, mut j.perto)
     j.atl.vive(j.gente, j.m, j.cid.paredes, j.perto, p, o, dt, mut j.vida.so)
@@ -380,7 +380,7 @@ priv fn Jogo.vive_perto(mut j: Jogo, p: Alguem, dt: f32) {
     j.povo.at[k].uso = j.quadro
     let aponta = p.solta == 3 || (p.mira && p.pm)
     let faz: Estado_ = if p.solta == 2 { .Nada } else if p.solta == 1 { .Ar } else if aponta { .Mira } else if p.sv > 0.25 { .Anda } else if p.prosa { .Conversa } else { .Parado }
-    let o = Ato { faz, v: p.sv / p.s, pitch: p.aponta, soco: p.golpe, canhota: p.canhota, ocupada: p.corpo.fe > 0.1, solto: false, vez: p.vez, fone: j.gente.jeitos[p.lin].fone && p.faz != .Papel, acena: j.gente.jeitos[p.lin].acena && p.corpo.fe < 0.1 && p.corpo.fd < 0.1, dist: p.dist, dor: p.dor, dor_x: p.dor_x, dor_z: p.dor_z }
+    let o = Ato { faz, v: p.sv / p.s, pitch: p.aponta, soco: p.golpe, canhota: p.canhota, ocupada: p.corpo.fe > 0.1, solto: false, vez: p.vez, fone: j.gente.jeitos[p.lin].fone && p.faz != .Papel, acena: j.gente.jeitos[p.lin].acena && p.corpo.fe < 0.1 && p.corpo.fd < 0.1, dist: p.dist, dor: p.dor, dor_x: p.dor_x, dor_z: p.dor_z, tiro: p.atirou }
     j.cid.paredes.perto(p.x, p.z, 0.8, mut j.perto)
     j.povo.at[k].a.vive(j.gente, j.m, j.cid.paredes, j.perto, Pessoa { x: p.x, y: p.y, z: p.z, yaw: p.yaw }, o, dt, mut j.vida.so)
     for i in 0..OSSOS * 4 { j.gente.pronta[i] = j.povo.at[k].a.qf[i] }

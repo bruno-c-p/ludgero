@@ -266,7 +266,8 @@ priv fn Queda.musculo(mut c: Queda, dt: f64) {
     let r = tam3(d) + 0.3
     let (fr, la) = (d[2] / r, d[0] / r)
     if c.pe > 0.0 && c.t < 0.75 && em_pe > 0.6 && alto > 0.75 {
-        c.b.quer(pose_desaba(s, fr, la), 20.0f64 * f, k * 1.6, 1.0)
+        // mesmo apagada, a pessoa cede pelos joelhos e pelo quadril: não vira tábua
+        c.b.quer(pose_desaba(s, fr, la), 20.0f64 * std.f64.max(f, 0.75), k * 2.2, 1.0)
         return
     }
     if c.b.ar > 0.08 || (alto > 0.5 && c.t < 2.5) {
@@ -646,6 +647,17 @@ priv fn Jogo.alguem_no_chao(mut j: Jogo, mut c: Queda, k: u64, dt: f32) -> bool 
             j.povo.l[k].x += c.folga[0] * q
             j.povo.l[k].z += c.folga[1] * q
             j.povo.l[k].yaw = volta(p.yaw + c.folga[2] * q)
+        }
+        if !dela && j.em() == .None {
+            // não se levanta por dentro do jogador que está ali em cima: sai para o lado
+            let dx = j.povo.l[k].x - j.eu.x
+            let dz = j.povo.l[k].z - j.eu.z
+            let d = hip(dx, dz)
+            if d < 0.7 && modulo(j.povo.l[k].y - j.eu.y) < 1.2 {
+                let e = std.f32.min(0.7f32 - d, 1.6f32 * dt) / std.f32.max(d, 0.05)
+                j.povo.l[k].x += (if d < 0.05 { 0.05f32 } else { dx }) * e
+                j.povo.l[k].z += dz * e
+            }
         }
         if c.de_pe < c.dura() { return true }
         if !dela {

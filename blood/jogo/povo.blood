@@ -59,6 +59,8 @@ pub struct Alguem {
     pub prosa: bool = false, pub aponta: f32 = 0.0, pub golpe: f32 = 9.0, pub canhota: bool = false, pub solta: u32 = 0
     /// segundos desde a última pancada, de que lado ela veio no corpo e quanto ainda fica tonta por causa dela
     pub dor: f32 = 9.0, pub dor_x: f32 = 0.0, pub dor_z: f32 = 0.0, pub zonza: f32 = 0.0
+    /// segundos desde o último tiro que deu
+    pub atirou: f32 = 9.0
     pub vida: f32 = 60.0, pub pm: bool = false, pub mira: bool = false
     /// na sala: caída na tela de quem a simula, e o tombo já começou aqui
     pub caiu: bool = false
@@ -725,7 +727,13 @@ pub fn Jogo.expulsa(mut j: Jogo, c: u64, lado: f32, segura: bool) -> [u32; 2] {
             let t = Tombo.da_moto(v, c, vy, mut j.vida.so)
             let _ = j.tomba_alguem(p, Tombo { lin: q.lin, ..t })
         }
-    } else { j.povo.l[k].cai(co * 2.5 * lado, 0.0f32 - s * 2.5 * lado, 1.2, 2.2) }
+    } else {
+        j.povo.l[k].cai(co * 2.5 * lado, 0.0f32 - s * 2.5 * lado, 1.2, 1.4)
+        let p = j.povo.l[k]
+        p.dist = q.dist
+        p.visto = q.visto
+        let _ = j.tomba_alguem(p, Tombo { v: [co * 2.5 * lado, 1.2, 0.0f32 - s * 2.5 * lado], solta: c })
+    }
     saiu
 }
 
@@ -768,7 +776,8 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
                 p.preso = false
                 p.nova = false
                 let (s, c) = std.f32.sin_cos(p.yaw)
-                p.cai(c * 2.0, 0.0f32 - s * 2.0, 1.0, 2.0)
+                p.cai(c * 2.0, 0.0f32 - s * 2.0, 1.0, 1.0)
+                let _ = j.tomba_alguem(p, Tombo { v: [c * 2.0, 1.0, 0.0f32 - s * 2.0], lin: p.lin })
             }
             j.povo.l[i] = p
             continue
@@ -788,6 +797,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         let conversa = false
         let mira = false
         p.dor += dt
+        p.atirou += dt
         if p.zonza > 0.0 && p.faz != .Caido {
             // tonta de uma pancada: vai para trás com o empurrão, sem fazer mais nada
             p.zonza -= dt

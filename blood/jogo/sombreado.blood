@@ -460,7 +460,7 @@ void main(){if(vI.w>90.&&vI.z>vI.w-12.&&ign(gl_FragCoord.xy)<smoothstep(vI.w-12.
   if(uJ.w<2.5)t.a*=(1.-.5*pf)*placa_(vP);
   // vão entre os folíolos da palmeira
   if(uJ.w>1.5&&uJ.w<2.5){float x=abs(vU.x-.2515);if(vU.x<.48&&vU.y>.5&&vU.y<.87){float s=(vU.y+1.35*x)*84.,f=fwidth(s);s=abs(fract(s)-.5)*2.;t.a*=1.-(1.-smoothstep(.30,.30+max(f,.12),s))*smoothstep(.004,.035,x)*(1.-smoothstep(.35,.9,f))*.75;}}
-  t.a=nitida(t.a);if(t.a<.03)discard;}else t.a=1.;if(uJ.z<0.){o=vec4(0.,0.,0.,t.a);return;}vec3 N=normalize(vN);vec3 orm=texture(uOrm,vU).rgb;vec3 c=t.rgb*uJ.z*vC.a;
+  t.a=nitida(t.a);if(t.a<.03)discard;}else t.a=1.;vec3 N=normalize(vN);vec3 orm=texture(uOrm,vU).rgb;vec3 c=t.rgb*uJ.z*vC.a;
  float ao=vC.r*orm.r;vec3 V=normalize(uCam-vP);vec3 r;
  if(uJ.x>0.&&uJ.w>2.5){float az=smoothstep(.0,.12,t.b-max(t.g,t.r*.9)),CA=mix(vC.r,1.,.15)*mix(1.,orm.r,.6);c=mix(t.rgb,vec3(dot(t.rgb,vec3(.3,.5,.2)))*vec3(1.05,1.,1.5)*1.25,az*.5)*1.2*(.85+.3*texture(uRuido,vP.xz*.21).r);
   vec3 g=normalize(cross(dFdx(vP),dFdy(vP))+1e-9);if(dot(g,V)<0.)g=-g;vec3 Lf=normalize(g+N*.6);N=normalize(N+Lf*.3);r=folha(vP,N,Lf,c,mix(.5,orm.g,.7)*(1.-.35*uWet),CA,orm.b*1.4,.5,vec3(1.));}

@@ -106,8 +106,12 @@ float gVao_=1.,gCeu_=1.,gPalha_=0.;
 float gBri_=1.;
 // gRc_: aspereza só para o céu refletido, quando é outra (rio)
 float gRc_=-1.;float gDen_=1.;vec3 gSo_=vec3(0.);
-#ifdef ESPELHA_
 vec3 gFace_=vec3(0.,1.,0.);
+// o reflexo do que está na tela precisa do quadro anterior, que só o computador guarda
+#ifdef CELULAR
+#undef ESPELHA_
+#endif
+#ifdef ESPELHA_
 // quem é liso segue o raio refletido pela distância do quadro anterior e troca o céu pelo que a tela mostrava ali. uC[60..63]: do lugar em volta da câmera para a tela de antes; uC[64].zw: lados da imagem guardada, 0 quando não há
 uniform highp sampler2D uEc;float eD_=1e3;
 vec4 espelha(vec3 p,vec3 r,float ru,float d,float nv){vec2 g=floor(gl_FragCoord.xy);

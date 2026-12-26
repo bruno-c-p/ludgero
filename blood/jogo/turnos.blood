@@ -39,9 +39,9 @@ priv fn fontes(k: u64) -> (Vec<str>, Vec<str>) {
     match k {
         T_CIDADE => ([LUGAR, VS_CIDADE], [LUZES, MATERIAIS, FS_CIDADE])
         T_PECA => (["#define PECA\n", LUGAR, VS_CIDADE], [LUZES, MATERIAIS, FS_CIDADE])
-        T_PAREDE => ([LUGAR, VS_PAREDE], ["#define PAREDE_\n#define LISO\n", LUZES, PELE_BASE, FS_PAREDE])
-        T_VITRINE => ([LUGAR, VS_PAREDE], ["#define PAREDE_\n#define ESPELHA_\n", LUZES, PELE_BASE, FS_PAREDE])
-        T_CHAO => ([VS_CHAO], [LUZES, PELE_BASE, PELE_TERRENO])
+        T_PAREDE => ([LUGAR, VS_PAREDE], ["#define CHEIO\n#define PAREDE_\n#define LISO\n", LUZES, PELE_BASE, FS_PAREDE])
+        T_VITRINE => ([LUGAR, VS_PAREDE], ["#define CHEIO\n#define PAREDE_\n#define ESPELHA_\n", LUZES, PELE_BASE, FS_PAREDE])
+        T_CHAO => ([VS_CHAO], ["#define CHEIO\n", LUZES, PELE_BASE, PELE_TERRENO])
         T_MODELO => ([ESPALHA, VS_MODELO], [LUZES, MATERIAIS, FOLHA, RAMO, FS_MODELO])
         T_MATO => ([ESPALHA, VS_MATO], [LUZES, MATERIAIS, FOLHA, RAMO, FS_MATO])
         T_RETRATO => ([ESPALHA, VS_RETRATO], [LUZES, FOLHA, FS_RETRATO])
@@ -57,7 +57,7 @@ priv fn fontes(k: u64) -> (Vec<str>, Vec<str>) {
         T_TAPETE => ([ESPALHA, VS_TAPETE], [LUZES, FOLHA, FS_TAPETE])
         _ => {
             let c = couro(k - T_PISO)
-            ([LUGAR, c.vs], [if k - T_PISO == COURO_RIO || k - T_PISO == COURO_AGUA { "#define ESPELHA_\n" } else { "" }, LUZES, PELE_BASE, if c.piso { PELE_PISO } else { "" }, c.fs])
+            ([LUGAR, c.vs], [if k - T_PISO == COURO_RIO || k - T_PISO == COURO_AGUA { "#define ESPELHA_\n" } else if k - T_PISO < COURO_RIO { "#define CHEIO\n" } else { "" }, LUZES, PELE_BASE, if c.piso { PELE_PISO } else { "" }, c.fs])
         }
     }
 }

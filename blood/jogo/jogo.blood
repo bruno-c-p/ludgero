@@ -2039,10 +2039,16 @@ pub fn vai_direto(h: u64) {
             j.mandar = true
             j.caminho.clear()
             j.embarque.tem = false
+            // quem estava no chão já chega de pé
+            let q = j.quedas.de(0)
+            if q != NAO { j.quedas.tira(q) }
+            j.caido = 0.0
             if j.carona != .None { j.desce_carona() }
             match j.dirige {
                 .Some(c) => {
                     j.carros[c].dono = .Ninguem
+                    j.carros[c].pe = 0.0
+                    j.carros[c].mao = true
                     j.carros[c].vx = 0.0
                     j.carros[c].vz = 0.0
                 }

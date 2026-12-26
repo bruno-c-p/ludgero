@@ -11,7 +11,9 @@ pub enum Estado_ { Parado, Conversa, Anda, Ar, Nada, Mira }
 @derive(Copy)
 pub struct Ato { pub faz: Estado_, pub v: f32, pub pitch: f32, pub soco: f32, pub canhota: bool, pub ocupada: bool, pub solto: bool, pub vez: f32 = 0.0, pub fone: bool = false, pub acena: bool = false, pub dist: f32 = 99.0
     /// agachando para pular; metros que faltam até parar; segundos desde a última pancada e de onde ela veio, no corpo (x, z), com a força
-    pub arma: f32 = 0.0, pub freia: f32 = 0.0, pub dor: f32 = 9.0, pub dor_x: f32 = 0.0, pub dor_z: f32 = 0.0 }
+    pub arma: f32 = 0.0, pub freia: f32 = 0.0, pub dor: f32 = 9.0, pub dor_x: f32 = 0.0, pub dor_z: f32 = 0.0
+    /// debruçado para a frente (radianos), quadril para a frente e para baixo (metros): quem abre porta ou puxa alguém
+    pub inclina: f32 = 0.0, pub recua: f32 = 0.0, pub agacha: f32 = 0.0, pub torce: f32 = 0.0 }
 
 /// Um pé: preso no mundo ou dando um passo de ajuste.
 @derive(Copy)
@@ -411,6 +413,15 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
     if anda || faz == .Parado || faz == .Conversa { a.solta(g, if faz == .Conversa { 0.6 } else { 1.0f32 - a.gg }) }
     if vivo { a.soltas(g, alvo, anda) }
     a.sacode(g, o, dt)
+    if o.inclina != 0.0 || o.recua != 0.0 || o.torce != 0.0 {
+        for i in 2..5u64 {
+            a.no_eixo(g, i, [1.0, 0.0, 0.0], o.inclina / 3.0)
+            a.no_eixo(g, i, [0.0, 1.0, 0.0], o.torce / 3.0)
+        }
+        a.no_eixo(g, 5, [1.0, 0.0, 0.0], o.inclina * -0.5)
+        a.rf[2] += o.recua
+        a.rf[1] -= o.agacha
+    }
     a.pesa(g, m, w, perto, dt, if o.solto { 0 } else if a.freando() { if o.freia > 0.02 { 2 } else { 1 } } else if anda || mira { 2 } else if em_pe || faz == .Mira { 1 } else { 0 })
 }
 
@@ -728,7 +739,7 @@ priv fn Atleta.pesa(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32],
     let al = a.ax * cy - a.az * sy
     let ca = limita(a.v * a.giro, -16.0, 16.0)
     // no soco o passo à frente é do golpe, não de quem arranca
-    let f1 = limita(af * 0.030, -0.24, 0.22) * (1.0f32 - 0.75 * a.gw)
+    let f1 = limita(af * 0.030, -0.24, 0.22) * (1.0f32 - 0.75 * a.gw) * (if a.dant < 0.8 { 0.45f32 } else { 1.0 })
     let f2 = limita((if modo == 2 { ca } else { al * 0.5 }) * 0.026, -0.30, 0.30)
     a.ux += ((f1 - a.lx) * 121.0 - 19.25 * a.ux) * std.f32.min(dt, 0.04)
     a.lx = limita(a.lx + a.ux * dt, -0.32, 0.3)
@@ -764,19 +775,21 @@ priv fn Atleta.pesa(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32],
             } else if q.t > 0.0 {
                 q.t = std.f32.min(1.0, q.t + dt / q.d)
                 let e = suave(0.0, 1.0, q.t)
-                ax = mistura(q.sx, wx, e)
-                az = mistura(q.sz, wz, e)
+                // empurrado, o pé vai buscar o lugar para onde o corpo está indo
+                let fr = if a.dant < 0.8 { 0.13f32 } else { 0.0 }
+                ax = mistura(q.sx, wx + a.vx * fr, e)
+                az = mistura(q.sz, wz + a.vz * fr, e)
                 q.ox = ax - wx
                 q.oz = az - wz
                 q.oa = q.sa * (1.0f32 - e)
                 sobe = std.f32.sin(PI_ * q.t) * q.h
                 if q.t >= 1.0 {
                     q.t = 0.0
-                    q.x = wx
-                    q.z = wz
+                    q.x = ax
+                    q.z = az
                     q.ya = a.ya
-                    q.ox = 0.0
-                    q.oz = 0.0
+                    q.ox = ax - wx
+                    q.oz = az - wz
                     q.oa = 0.0
                     q.preso = true
                 }
@@ -799,7 +812,7 @@ priv fn Atleta.pesa(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32],
                     q.sx = q.x
                     q.sz = q.z
                     q.sa = q.oa
-                    q.d = limita(0.20f32 + d * 0.22, 0.2, 0.34)
+                    q.d = limita(0.20f32 + d * 0.22, 0.2, 0.34) * (if a.dant < 0.8 { 0.7f32 } else { 1.0 })
                     q.h = limita(0.025f32 + d * 0.16, 0.03, 0.11)
                     q.preso = false
                 }

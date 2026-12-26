@@ -92,7 +92,7 @@ pub struct Jogo {
     hora: f32, tempo: f32, posou: f32, foco: f32, foco_em: [f32; 3], quadro: u64, farol: bool, tranco: f32, pub orbita: Orbita, caido: f32, deita: f32, olho: f32
     ceu_visto: f32, chuva_vista: f32, ceu_passo: u64
     tempo_: Tempo, efeitos: Efeitos, carta: Carta
-    pol: Policia, sala: Sala, av: u64, atl: Atleta, quer_andar: bool, drone: Drone, bateu_crime: f32
+    pol: Policia, sala: Sala, av: u64, atl: Atleta, emen: Emenda, quer_andar: bool, drone: Drone, bateu_crime: f32
     /// para o som: o que aconteceu, a lista que vai para a página, passos dados e hora do último sino
     ecos: Vec<f32>, relato: Vec<f32>
     /// ponto marcado no mapa, caminho até ele e quando refazer a conta
@@ -111,7 +111,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
     let j = Jogo {
         m: Mundo.novo(), ruas: Ruas.vazia(), cid: Cidade.nova(), bosque: Bosque.novo(), alto_jeriva: 1.0,
         mundo_json: Json { texto: [], nos: [] }, roads: [], surf: [], lista: [], mascara: [],
-        atl: Atleta.novo(6), quer_andar: false,
+        atl: Atleta.novo(6), emen: Emenda.nova(), quer_andar: false,
         p: Pintor.novo(), junta: [], modelos: [], frota: [], de_perto: [], lendo: [], capacete: Peca.vazia(), miudos: Carro.vazio(), relogio: 0, modo: 0, modo_carro: 0, largura: 1.6, estado: JOGANDO, gira_menu: 0.0, some_eu: false, olhava: 9.0, cabeca: [0.0f32; 3], cabeca_v: [0.0f32; 3], vf_antes: 0.0, ponteiros: [0.0f32; 4], nave: (0, 0), pol: Policia.nova(), sala: Sala.nova(), av: 6, drone: Drone {}, bateu_crime: -9.0, tem: Vec.filled(VEICULOS, false), gente: Gente.nova(), povo: Povo.novo(), corpo: Corpo {}, copias_gente: [], buf_gente: placa.Gl.buffer(), lotes_gente: [],
          fase: 0, abertos: 0, escala: 1.0, pronto: false, sem_longe: false, sem_perto: false, sem_guarda: false, aquece: 6,
         chegadas: [], vindo: Chegada {}, baixados: 0, obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), folhas: Folhas.nova(DA_CIDADE), montes: 0, gomos: [], malha_rodas: 0, onde_rodas: [[0u32; 2]; 6], malha_asas: 0, onde_asas: [[0u32; 2]; 5], oficina: false, capim: Capim.novo(), beira: Beira.nova(), pombos: Pombos.novos(), vacas: Vacas.novas(), soltos: Soltos.novos(), turnos: Turnos.novo(), det: Detalhe.novo(), tons: Tons.novos(), noite: Noite.nova(), piso: Piso.novo(),
@@ -338,7 +338,7 @@ pub fn encrenca(h: u64) {
 /// Derruba quem joga com esta velocidade, para conferir de fora.
 @export("jogo_tomba")
 pub fn tomba_de_fora(h: u64, vx: f32, vy: f32, vz: f32) {
-    std.hot.with_box_mut<Jogo, ()>(h) { j => if j.em() == .None && j.tomba_eu(Tombo { v: [vx, vy, vz], pe: 0.0 }) { j.caido = 1.0 } }
+    std.hot.with_box_mut<Jogo, ()>(h) { j => if j.em() == .None && j.tomba_eu(Tombo { v: [vx, vy, vz], pe: if hip(vx, vz) < 4.0 { 1.0 } else { 0.0 } }) { j.caido = 1.0 } }
 }
 
 /// Faz o veículo `i` andar a `v` metros por segundo para a frente, para conferir de fora quem está em cima dele.

@@ -354,6 +354,7 @@ pub fn Jogo.vive_eu(mut j: Jogo, inteiro: bool, dt: f32) {
     let alto = p.no_ar && p.y - j.m.pisa(p.x, p.z, p.y + 0.3) > 0.25
     let faz: Estado_ = if !inteiro { .Parado } else if p.nada { .Nada } else if alto { .Ar } else if mira { .Mira } else if v > (if j.quer_andar { 0.25f32 } else { 1.1f32 }) { .Anda } else { .Parado }
     let o = Ato { faz, v, pitch: j.e.pitch, soco: if j.pol.arma { 9.0 } else { j.pol.soco }, canhota: j.pol.canhota, ocupada: j.corpo.fe > 0.1 || j.corpo.fd > 0.1, solto: !inteiro, arma: p.arma, freia: p.freia, dor: if j.pol.dor > 0.0 { (1.0f32 - j.pol.dor) / 2.0 } else { 9.0 }, dor_x: 0.25, dor_z: -0.6 }
+    j.ato_do_embarque(mut o)
     j.cid.paredes.perto(p.x, p.z, 1.2, mut j.perto)
     j.atl.vive(j.gente, j.m, j.cid.paredes, j.perto, p, o, dt, mut j.vida.so)
     for i in 0..OSSOS * 4 { j.gente.pronta[i] = j.atl.qf[i] }
@@ -412,8 +413,12 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
         let c = j.corpo
         let q = j.quedas.de(0)
         j.vive_eu(q == NAO, dt)
-        if q == NAO && j.posa_embarque() {
-        } else if q == NAO { j.gente.posa(c, 0) } else { j.quedas.l[q].escreve(mut j.gente, c, 0) }
+        let modo: u32 = 0
+        if q == NAO && j.posa_embarque() { modo = 1 } else if q == NAO { j.gente.posa(c, 0) } else {
+            j.quedas.l[q].escreve(mut j.gente, c, 0)
+            modo = 2
+        }
+        j.emenda(modo, dt)
         j.gente.com_pronta = false
         for v in [j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 1.0, 0.0, 0.0] { j.copias_gente.push(v) }
     } else {

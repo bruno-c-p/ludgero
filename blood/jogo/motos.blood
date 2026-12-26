@@ -522,6 +522,7 @@ pub fn pilotos(mut j: Jogo, dt: f32) {
                 if !moto && v.porta[0] > 0.0 { j.puxa_a_porta(v, mut t) }
                 let casco = if moto { casco_moto(v, true) } else { lugar_no_carro(v) }
                 j.gente.posa_montado(if v.dono == .Jogador { j.av } else { k.av }, if v.dono == .Jogador { 1.0 } else { k.s }, t, casco, lin)
+                if moto && v.dono == .Jogador { j.emenda(3, dt) }
             }
         }
         j.mots[i].pil = k

@@ -16,6 +16,8 @@ pub const DA_CIDADE: u64 = 0xFFFF
 @derive(Copy)
 pub struct Vaga { folha: u64 = 0, v0: u64 = 0, nv: u64 = 0, i0: u64 = 0, pub ni: u64 = 0 }
 
+pub fn Vaga.igual(a: Vaga, b: Vaga) -> bool { a.folha == b.folha && a.i0 == b.i0 }
+
 /// Pedaços livres de um buffer, em ordem, sem dois encostados.
 pub struct Livres { l: Vec<(u64, u64)> }
 
@@ -29,6 +31,39 @@ pub fn Livres.livres(f: Livres) -> u64 {
 
 pub fn Livres.cabe(f: Livres, n: u64) -> bool {
     for (_, t) in f.l { if t >= n { return true } }
+    false
+}
+
+/// Até onde o buffer de `n` está em uso.
+pub fn Livres.ate(f: Livres, n: u64) -> u64 {
+    for (a, t) in f.l { if a + t == n { return a } }
+    n
+}
+
+/// O mesmo, num buffer que acaba em `n`.
+pub fn Livres.corta(f: Livres, n: u64) -> Livres {
+    let r: Vec<(u64, u64)> = []
+    for (a, t) in f.l { if a < n { r.push((a, t)) } }
+    Livres { l: r }
+}
+
+/// Reserva `n` a partir de `a`; falso quando algo ali já tem dono.
+pub fn Livres.toma(mut f: Livres, a: u64, n: u64) -> bool {
+    for k in 0..f.l.len() {
+        let (b, t) = f.l[k]
+        if a < b || a + n > b + t { continue }
+        let r: Vec<(u64, u64)> = Vec.with_capacity(f.l.len() + 1)
+        for q in 0..f.l.len() {
+            if q != k {
+                r.push(f.l[q])
+                continue
+            }
+            if a > b { r.push((b, a - b)) }
+            if a + n < b + t { r.push((a + n, b + t - a - n)) }
+        }
+        f.l = r
+        return true
+    }
     false
 }
 
@@ -61,8 +96,8 @@ pub fn Livres.larga(mut f: Livres, a: u64, n: u64) {
     f.l = r
 }
 
-/// `largo`: bytes de cada índice.
-struct Folha_ { vao: u32, vbo: u32, ibo: u32, largo: u64, v: Livres, i: Livres, malhas: u64, quer: Vec<i32> }
+/// `largo`: bytes de cada índice. `nv` e `ni`: quantos pontos e índices cabem.
+struct Folha_ { nv: u64, ni: u64, vao: u32, vbo: u32, ibo: u32, largo: u64, v: Livres, i: Livres, malhas: u64, quer: Vec<i32> }
 
 /// Números de 4 bytes por ponto da cidade: como no chão, o lugar vai em quatro de 16 bits, e não em três de 32 (ver `aperta_lugar`).
 const PASSO_CIDADE: u64 = 6
@@ -95,7 +130,7 @@ priv fn Folhas.abre_folha(f: Folhas, nv: u64, ni: u64) -> Folha_ needs { placa.G
     let largo: u64 = if nv <= CURTA { 2 } else { 4 }
     placa.Gl.reserva(placa.IBO, (ni * largo).to_i32(), placa.FIXO)
     placa.Gl.liga_vao(0)
-    Folha_ { vao, vbo, ibo, largo, v: Livres.novo(nv), i: Livres.novo(ni), malhas: 0, quer: [] }
+    Folha_ { nv, ni, vao, vbo, ibo, largo, v: Livres.novo(nv), i: Livres.novo(ni), malhas: 0, quer: [] }
 }
 
 /// Índices que a malha ocupa: sempre em número par, porque os de 2 bytes sobem de dois em dois.
@@ -197,10 +232,64 @@ pub fn Folhas.sobe(f: Folhas, g: Vaga, v: [u32], i: [u32], em: u64) -> u64 needs
     if ate == g.ni { NAO } else { g.nv + ate }
 }
 
+/// Passa a malha para uma folha mais cheia, para a dela esvaziar e sair da placa. Os pontos têm de caber no mesmo lugar em que estavam:
+/// assim os índices valem como são, e a cópia é toda da placa. Devolve a vaga nova, ou a mesma quando não há para onde ir.
+pub fn Folhas.muda(mut f: Folhas, g: Vaga) -> Vaga needs { placa.Gl } {
+    if g.ni == 0 { return g }
+    let vazio = f.l[g.folha].v.livres()
+    if vazio < FOLHA_CIDADE.0 / 4 { return g }
+    for k in 0..f.l.len() {
+        if k == g.folha || f.l[k].vao == 0 || f.l[k].largo != f.l[g.folha].largo { continue }
+        let sobra = f.l[k].v.livres()
+        if sobra >= vazio || sobra < g.nv || !f.l[k].i.cabe(vagas(g.ni)) || !f.l[k].v.toma(g.v0, g.nv) { continue }
+        let n = Vaga { folha: k, i0: f.l[k].i.pega(vagas(g.ni)), ..g }
+        f.l[k].malhas += 1
+        let (p, largo) = (f.passo * 4, f.l[k].largo)
+        placa.Gl.copia_dados(f.l[g.folha].vbo, f.l[k].vbo, (g.v0 * p).to_i32(), (g.v0 * p).to_i32(), (g.nv * p).to_i32())
+        placa.Gl.copia_dados(f.l[g.folha].ibo, f.l[k].ibo, (g.i0 * largo).to_i32(), (n.i0 * largo).to_i32(), (vagas(g.ni) * largo).to_i32())
+        f.larga(g)
+        return n
+    }
+    g
+}
+
+/// Corta o espaço vazio do fim de uma folha, se alguma tem muito: o que ela guarda passa para buffers menores, nos mesmos lugares.
+/// Devolve falso quando não havia o que cortar.
+pub fn Folhas.apara(mut f: Folhas) -> bool needs { placa.Gl } {
+    for k in 0..f.l.len() {
+        if f.l[k].vao == 0 { continue }
+        // folha só de uma malha enorme fica como está: menor, ela mudaria o tamanho dos índices
+        if f.l[k].largo == 4 { continue }
+        let nv = f.l[k].v.ate(f.l[k].nv)
+        let ni = f.l[k].i.ate(f.l[k].ni)
+        let (p, largo) = (f.passo * 4, f.l[k].largo)
+        if (f.l[k].nv - nv) * p + (f.l[k].ni - ni) * largo < APARA { continue }
+        let n = f.abre_folha(nv, ni)
+        placa.Gl.copia_dados(f.l[k].vbo, n.vbo, 0, 0, (nv * p).to_i32())
+        placa.Gl.copia_dados(f.l[k].ibo, n.ibo, 0, 0, (ni * largo).to_i32())
+        n.v = f.l[k].v.corta(nv)
+        n.i = f.l[k].i.corta(ni)
+        n.malhas = f.l[k].malhas
+        placa.Gl.apaga_vao(f.l[k].vao)
+        placa.Gl.apaga_buffer(f.l[k].vbo)
+        placa.Gl.apaga_buffer(f.l[k].ibo)
+        f.l[k] = n
+        return true
+    }
+    false
+}
+
+/// Quantos bytes vazios no fim de uma folha já valem a troca.
+const APARA: u64 = 100_000
+
 /// Solta a malha; folha sem ninguém sai da placa.
 pub fn Folhas.tira(mut f: Folhas, g: Vaga) needs { placa.Gl } {
     if g.ni == 0 { return }
     f.mudou += 1
+    f.larga(g)
+}
+
+priv fn Folhas.larga(mut f: Folhas, g: Vaga) needs { placa.Gl } {
     f.l[g.folha].v.larga(g.v0, g.nv)
     f.l[g.folha].i.larga(g.i0, vagas(g.ni))
     f.l[g.folha].malhas -= 1
@@ -208,7 +297,7 @@ pub fn Folhas.tira(mut f: Folhas, g: Vaga) needs { placa.Gl } {
     placa.Gl.apaga_vao(f.l[g.folha].vao)
     placa.Gl.apaga_buffer(f.l[g.folha].vbo)
     placa.Gl.apaga_buffer(f.l[g.folha].ibo)
-    f.l[g.folha] = Folha_ { vao: 0, vbo: 0, ibo: 0, largo: 4, v: Livres { l: [] }, i: Livres { l: [] }, malhas: 0, quer: [] }
+    f.l[g.folha] = Folha_ { nv: 0, ni: 0, vao: 0, vbo: 0, ibo: 0, largo: 4, v: Livres { l: [] }, i: Livres { l: [] }, malhas: 0, quer: [] }
 }
 
 /// Marca `n` índices da malha, a partir de `ini`, para o próximo desenho.

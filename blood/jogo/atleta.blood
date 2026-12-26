@@ -13,7 +13,9 @@ pub struct Ato { pub faz: Estado_, pub v: f32, pub pitch: f32, pub soco: f32, pu
     /// agachando para pular; metros que faltam até parar; segundos desde a última pancada e de onde ela veio, no corpo (x, z), com a força
     pub arma: f32 = 0.0, pub freia: f32 = 0.0, pub dor: f32 = 9.0, pub dor_x: f32 = 0.0, pub dor_z: f32 = 0.0
     /// debruçado para a frente (radianos), quadril para a frente e para baixo (metros): quem abre porta ou puxa alguém
-    pub inclina: f32 = 0.0, pub recua: f32 = 0.0, pub agacha: f32 = 0.0, pub torce: f32 = 0.0 }
+    pub inclina: f32 = 0.0, pub recua: f32 = 0.0, pub agacha: f32 = 0.0, pub torce: f32 = 0.0
+    /// segundos desde o último tiro
+    pub tiro: f32 = 9.0 }
 
 /// Um pé: preso no mundo ou dando um passo de ajuste.
 @derive(Copy)
@@ -62,6 +64,8 @@ pub struct Atleta {
     pico: f32 = 31.0, sant: f32 = 9.0, socos: u64 = 0
     // tronco sacudido por uma pancada: ângulo e velocidade para a frente, para o lado e de giro
     sac: [f32; 3] = [0.0f32; 3], vsac: [f32; 3] = [0.0f32; 3], dant: f32 = 9.0
+    // quanto as duas mãos já estão na arma
+    emp: f32 = 0.0
 }
 
 priv fn sem_pose() -> Vec<f32> { Vec.filled(OSSOS * 4, 0.0) }
@@ -370,7 +374,7 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
             a.rb = g.converte(a.av, a.a, mut a.b)
             if faz == .Nada && a.nado > 0.0 {
                 let r = g.ato(BRACADA, a.ph * g.atos[BRACADA].n.to_f32(), a.av, -0.1, mut a.ti)
-                r[1] += 1.27
+                r[1] += 1.40
                 a.junta_ti(r, suave(0.0, 1.0, a.nado))
             } else if faz == .Ar {
                 // o salto capturado, no ponto em que a subida ou a descida está; em queda alta, braços e pernas procuram apoio
@@ -422,7 +426,38 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
         a.rf[2] += o.recua
         a.rf[1] -= o.agacha
     }
+    a.empunha(g, o, faz == .Mira || mira, dt)
     a.pesa(g, m, w, perto, dt, if o.solto { 0 } else if a.freando() { if o.freia > 0.02 { 2 } else { 1 } } else if anda || mira { 2 } else if em_pe || faz == .Mira { 1 } else { 0 })
+}
+
+/// Arma nas duas mãos, na linha dos olhos: a esquerda fecha por cima da direita, e o tiro joga braços, tronco e cabeça para trás.
+priv fn Atleta.empunha(mut a: Atleta, g: Gente, o: Ato, mira: bool, dt: f32) {
+    a.emp = chega(a.emp, if mira && !o.solto { 1.0 } else { 0.0 }, if mira { 11.0 } else { 9.0 }, dt)
+    let k = if a.emp > 0.985 { 1.0f32 } else { a.emp }
+    if k < 0.02 { return }
+    let c = std.f32.exp(-10.0f32 * o.tiro) * (1.0f32 - std.f32.exp(-70.0f32 * (o.tiro + 0.01))) * k
+    if c > 0.002 {
+        for i in 2..5u64 { a.no_eixo(g, i, [1.0, 0.0, 0.0], c * -0.05) }
+        a.no_eixo(g, 6, [1.0, 0.0, 0.0], c * -0.08)
+    }
+    let e = g.ate_osso(a.av, a.qf, a.rf, 8).1
+    let d = g.ate_osso(a.av, a.qf, a.rf, 12).1
+    let (wd, md) = g.ate_osso(a.av, a.qf, a.rf, 14)
+    let me = g.ate_osso(a.av, a.qf, a.rf, 10).1
+    let (s, co) = std.f32.sin_cos(o.pitch + c * 0.16)
+    let l = 0.47f32 - c * 0.07
+    let x: [f32; 3] = [(e[0] + d[0]) / 2.0 - 0.02, (e[1] + d[1]) / 2.0 + 0.05 * co + l * s, (e[2] + d[2]) / 2.0 + l * co - 0.05 * s]
+    // a direita aponta para onde já apontava, com o cano subindo no coice
+    let gd = junta_giro(giro_no(0, c * -0.30), wd)
+    g.dobra(a.av, mut a.qf, a.rf, 12, [mistura(md[0], x[0], k), mistura(md[1], x[1], k), mistura(md[2], x[2], k)], [-0.75, -1.0, 0.0])
+    poe_giro(mut a.qf, 14, junta_giro(inverso(g.ate_osso(a.av, a.qf, a.rf, 13).0), gd))
+    let y: [f32; 3] = [x[0] + 0.035, x[1] - 0.025, x[2] - 0.01]
+    g.dobra(a.av, mut a.qf, a.rf, 8, [mistura(me[0], y[0], k), mistura(me[1], y[1], k), mistura(me[2], y[2], k)], [0.75, -1.0, 0.0])
+    let r = junta_giro(gd, inverso(g.av[a.av].caido_de_pe(14)))
+    let ge = junta_giro([r[0], 0.0f32 - r[1], 0.0f32 - r[2], r[3]], g.av[a.av].caido_de_pe(10))
+    let w9 = inverso(g.ate_osso(a.av, a.qf, a.rf, 9).0)
+    poe_giro(mut a.qf, 10, mistura_giro(le_giro(a.qf, 10), junta_giro(w9, ge), k))
+    for i in 2..10u64 { curva(mut a.qf, 28 + i, 2, 0.6f32 * k) }
 }
 
 /// Gira um osso num eixo dado na pose de referência.

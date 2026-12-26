@@ -181,16 +181,20 @@ pub fn Detalhe.finca(mut t: Detalhe, mut c: Cidade, mut b: Bosque, objetos: Mode
 /// Junta as cópias por quadrado, para descartar muitas de uma vez.
 priv fn Solta.amontoa(mut s: Solta, l: [f32]) {
     let casas: Vec<(i32, i32)> = []
+    // de que casa é cada cópia
+    let de: Vec<u32> = Vec.with_capacity(l.len() / 8)
     for k in 0..l.len() / 8 {
         let q = (std.f32.floor(l[k * 8] / 64.0).to_i32(), std.f32.floor(l[k * 8 + 2] / 64.0).to_i32())
-        let ja = false
-        for c in casas { if c.0 == q.0 && c.1 == q.1 { ja = true } }
-        if !ja { casas.push(q) }
+        let c: u64 = 0
+        while c < casas.len() && (casas[c].0 != q.0 || casas[c].1 != q.1) { c += 1 }
+        if c == casas.len() { casas.push(q) }
+        de.push(c.to_u32())
     }
-    for c in casas {
+    for n in 0..casas.len() {
+        let c = casas[n]
         let m = Monte { x: (c.0.to_f32() + 0.5) * 64.0, y: 0.0, z: (c.1.to_f32() + 0.5) * 64.0, ini: s.copias.len() / 8, n: 0 }
         for k in 0..l.len() / 8 {
-            if std.f32.floor(l[k * 8] / 64.0).to_i32() != c.0 || std.f32.floor(l[k * 8 + 2] / 64.0).to_i32() != c.1 { continue }
+            if de[k] != n.to_u32() { continue }
             for w in 0..8u64 { s.copias.push(l[k * 8 + w]) }
             m.y = l[k * 8 + 1]
             m.n += 1
@@ -237,7 +241,7 @@ pub fn Detalhe.traz(mut t: Detalhe, mut folhas: Folhas, m: Mundo, x: f32, z: f32
             if espera { t.pede_longe() }
             return espera
         }
-        t.fazendo.push(BlocoFazendo { qual, passo: 0, cru: [], medidos: 0, volume: 0, f: Malha.nova(), partes: [], fatias: Fatias.vazias(), tampas: [] })
+        t.fazendo.push(BlocoFazendo { qual, passo: 0, cru: [], medidos: 0, volume: 0, cantos: [], f: Malha.nova(), partes: [], fatias: Fatias.vazias(), tampas: [] })
         if aos_poucos {
             let q = t.blocos[qual].trecho
             placa.Pagina.abre(BLOCO_ABERTO + qual.to_u32(), if q.longe { t.longe[q.at..q.at + q.t] } else { t.d[q.at..q.at + q.t] })
@@ -254,7 +258,7 @@ const MEDE_POR_QUADRO: u32 = 8000
 pub struct BlocoFazendo {
     qual: u64
     /// 0 enquanto o navegador abre os bytes
-    passo: u32, cru: Vec<u8>, medidos: u32, volume: u64
+    passo: u32, cru: Vec<u8>, medidos: u32, volume: u64, cantos: Vec<(f32, f32, u32)>
     f: Malha, partes: Vec<Pedaco>, fatias: Fatias, tampas: Vec<Solido>
 }
 
@@ -289,17 +293,18 @@ priv fn Detalhe.anda_bloco(mut t: Detalhe, mut folhas: Folhas, m: Mundo, mede: u
         q.medidos = ate
         if ate < q.f.conta() { q.passo = 2 }
     } else if q.passo == 4 && b.tipo < PINTADO {
-        // cada parede que esconde lê a malha toda
+        // cada parede que esconde passa por todos os cantos
+        if q.volume == 0 { q.cantos = cantos_de(q.f, 0) }
         let lidos: u64 = 0
         while q.volume < t.volumes.len() && lidos < mede.to_u64() * 3 {
             let s = t.volumes[q.volume]
             q.volume += 1
             if b.peca.caixa.longe(s.x, s.z) < s.hx + s.hz && s.topo > b.peca.caixa.y0 && s.base < b.peca.caixa.y1 {
-                tampas_de(q.f, 0, s, mut q.tampas)
-                lidos += q.f.i.len()
+                tampas_de(q.f, q.cantos, s, mut q.tampas)
+                lidos += q.cantos.len() * 3
             }
         }
-        if q.volume < t.volumes.len() { q.passo = 3 }
+        if q.volume < t.volumes.len() { q.passo = 3 } else { q.cantos = [] }
     } else if q.passo == 5 {
         // vidro e pintura saem inteiros: a ordem dos triângulos deles aparece
         if b.tipo < VIDRO || b.tipo == MURO || b.tipo == LOJA {

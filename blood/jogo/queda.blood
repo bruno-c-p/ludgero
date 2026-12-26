@@ -36,8 +36,8 @@ pub struct Queda {
     em: u32, colado: f64, lado: f64, roda_t: f64
     /// lugar que a rede conta, para o corpo de quem outro navegador simula
     pub puxa: Option<[f64; 2]>
-    /// segundos levantando (menos de zero: ainda no chão), a pose de onde levanta e o que ainda falta para o lugar da rede
-    pub de_pe: f32, brucos: bool, jeito: f32, l0: Vec<f32>, r0: [f32; 3], pub folga: [f32; 3]
+    /// segundos levantando (menos de zero: ainda no chão), e a pose de onde levanta
+    pub de_pe: f32, brucos: bool, jeito: f32, l0: Vec<f32>, r0: [f32; 3]
     /// quanto a câmera ainda está atrás de quem levantou
     pub salto: [f32; 2]
     /// é um amigo da sala, que levanta no tempo de quem joga
@@ -175,7 +175,7 @@ priv fn Queda.nova(mut g: Gente, quem: u32, av: u64, lin: u64, onde: [f32; 3], y
         x: onde[0], y: onde[1], z: onde[2], yaw, t: 0.0, parou: 0.0, morto: false
         solo: 0.95, zonzo: 0.0, lento: 0.0, som: 0.0, solta: (op.solta, 0), solta_t: if op.solta == NAO { 0.0 } else { op.solta_t }
         em: 0, colado: 0.0, lado: 1.0, roda_t: 0.0, puxa: .None
-        de_pe: -1.0, brucos: false, jeito: so.u(), l0: [], r0: [0.0f32; 3], folga: [0.0f32; 3], salto: [0.0f32; 2], jogador: false
+        de_pe: -1.0, brucos: false, jeito: so.u(), l0: [], r0: [0.0f32; 3], salto: [0.0f32; 2], jogador: false
     }
 }
 
@@ -662,11 +662,11 @@ priv fn Jogo.alguem_no_chao(mut j: Jogo, mut c: Queda, k: u64, dt: f32) -> bool 
     let dela = p.longe > 0 || p.faz == .Amigo
     if c.de_pe >= 0.0 {
         if dela {
-            // levanta como caiu nesta tela, e aos poucos acerta com a rede
-            let q = 1.0f32 - suave(0.0, c.dura(), c.de_pe)
-            j.povo.l[k].x += c.folga[0] * q
-            j.povo.l[k].z += c.folga[1] * q
-            j.povo.l[k].yaw = volta(p.yaw + c.folga[2] * q)
+            // levanta de onde caiu nesta tela, e só acerta com a rede quando já está ficando de pé
+            let q = suave(c.dura() * 0.45, c.dura(), c.de_pe)
+            j.povo.l[k].x = mistura(c.x, p.x, q)
+            j.povo.l[k].z = mistura(c.z, p.z, q)
+            j.povo.l[k].yaw = volta(c.yaw + volta(p.yaw - c.yaw) * q)
         }
         if !dela && j.em() == .None {
             // não se levanta por dentro do jogador que está ali em cima: sai para o lado
@@ -691,8 +691,7 @@ priv fn Jogo.alguem_no_chao(mut j: Jogo, mut c: Queda, k: u64, dt: f32) -> bool 
         c.puxa = .Some([p.x.to_f64(), p.z.to_f64()])
         if !p.caiu {
             j.ergue(mut c)
-            c.folga = [c.x - p.x, c.z - p.z, volta(c.yaw - p.yaw)]
-            if hip(c.folga[0], c.folga[1]) > 4.0 { return false }
+            if hip(c.x - p.x, c.z - p.z) > 4.0 { return false }
             // já neste quadro, senão ele aparece um instante no lugar da rede
             j.povo.l[k].x = c.x
             j.povo.l[k].z = c.z

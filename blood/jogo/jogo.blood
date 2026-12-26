@@ -1537,7 +1537,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
             assenta_mundo(mut j)
             return
         }
-        // Ruas e quadras só depois: subindo junto com as fotos, o Safari passava 130 MB do pico na placa e não abria antes
+        // Ruas e quadras só depois: na versão em que subiam junto com as fotos, o pico no Safari era uns 125 MB maior, e ele não abria antes
         if !veste(mut j) { return }
         j.fase = 3
         return

@@ -10,6 +10,7 @@ const LOTE = 4, PARES = 8, POUCOS = 4, BASTA = 1600, REFAZ = [3, 10];
 const LISA = 1, SOMBRA = 2, NEVOA = 4, REFLEXO = 8, POSTES = 16, FOTOS = 32;
 const sem = (...l) => ({ some: d => d.c && l.includes(d.q) });
 const PARTES = [
+  ['nada mudado', {}],
   ['pontos de uma cor só', { teste: LISA }],
   ['prédios de uma cor só', { teste: LISA, de: 'prédio' }], ['terreno de uma cor só', { teste: LISA, de: 'terreno' }], ['ruas de uma cor só', { teste: LISA, de: 'rua' }],
   ['sem ler a sombra', { teste: SOMBRA }],
@@ -21,6 +22,7 @@ const PARTES = [
   ['sem suavizar as bordas', { amostras: 0 }],
   ['sem pintar os pontos', { tesoura: true }],
   ['1 triângulo por desenho', { um: true }],
+  ['sem desenhar nada', { some: () => true }],
   ['sombra vazia', { some: d => d.s }],
   ['sem os efeitos depois da cena', { some: d => d.t }],
   ['sem prédios', sem('prédio')], ['sem ruas e calçadas', sem('rua')], ['sem terreno', sem('terreno')], ['sem árvores de perto', sem('árvore')], ['sem plantas', sem('planta')],
@@ -32,10 +34,10 @@ const PARTES = [
 const PROVAS = [
   ['nada mudado', {}], ['bordas com 2 amostras', { amostras: 2 }], ['sem suavizar as bordas', { amostras: 0 }],
   ['sem borda macia nas folhas', { firme: true }], ['árvores de perto de uma cor só', { teste: LISA, de: 'árvore' }], ['plantas de uma cor só', { teste: LISA, de: 'planta' }],
-  ['sem árvores de perto', sem('árvore')], ['sem plantas', sem('planta')], ['sem árvores de longe', sem('retrato')], ['nada mudado, de novo', {}],
+  ['sem árvores de perto', sem('árvore')], ['sem plantas', sem('planta')], ['sem árvores de longe', sem('retrato')], ['1 triângulo por desenho', { um: true }], ['sem desenhar nada', { some: () => true }], ['nada mudado, de novo', {}],
 ];
 // as linhas do Benchmark de Opções, que tem de caber num print do celular
-const CURTAS = ['pontos de uma cor só', 'prédios de uma cor só', 'terreno de uma cor só', 'ruas de uma cor só', 'sem ler a sombra', 'sem postes e faróis', 'bordas com 2 amostras', 'sem pintar os pontos', '1 triângulo por desenho', 'sombra vazia', 'sem os efeitos depois da cena', 'sem árvores de perto', 'sem plantas', 'com metade dos pontos'];
+const CURTAS = ['nada mudado', 'pontos de uma cor só', 'prédios de uma cor só', 'terreno de uma cor só', 'sem ler a sombra', 'sem postes e faróis', 'bordas com 2 amostras', 'sem pintar os pontos', 'sem desenhar nada', 'sombra vazia', 'sem os efeitos depois da cena', 'sem árvores de perto', 'sem plantas'];
 // quem é o programa, pelos nomes que ele recebe por vértice, como em partes.js; a cidade e o que fica na frente dela têm nomes iguais nas duas formas de lugar
 const quem = (l, v, f) => { const a = l.replace(/^aL,/, 'aP,'); return a === 'aP,aN,aC,aU,aW' || a === 'aP,aN,aT,aC,aU,aW' ? 'prédio' : a === 'aP,aI' ? 'terreno' : a === 'aP,aN,aT,aC,aW' ? 'carro' : a === 'aP,aI,aG' && /uJ\.x-12/.test(v) ? 'retrato' : a === 'aP,aN,aC,aU,aI,aG' ? 'árvore' : /aX/.test(a) ? 'gente' : a === 'aP,aN,aT,aC,aU,aW,aI,aG' ? /float s8\(/.test(v) ? 'planta' : 'objeto' : /aI|aG/.test(a) ? 'planta' : /^aP,aN(,aC|,aA|$)/.test(a) ? 'rua' : !a && /ceu|nuvem/i.test(f) ? 'céu' : ''; };
 const nomes = new WeakMap(), lugares = new WeakMap();
@@ -71,7 +73,7 @@ export async function mede({ tela, gl, versao, quadro, vai, entra, escala, base,
   desenho('drawElements', a => [a[0], 3, a[2], a[3]]); desenho('drawArrays'); desenho('drawElementsInstanced', a => [a[0], 3, a[2], a[3], 1]); desenho('drawArraysInstanced', a => [a[0], a[1], 3, 1]);
   const md = gl.getExtension('WEBGL_multi_draw'); if (md) { const v = md.multiDrawElementsWEBGL.bind(md); md.multiDrawElementsWEBGL = (m, c, ...r) => { if (passa()) v(m, regra?.um ? new Int32Array(c.length).fill(3) : c, ...r); }; }
   const liga = gl.enable.bind(gl); gl.enable = x => { if (!regra?.firme || x !== gl.SAMPLE_ALPHA_TO_COVERAGE) liga(x); };
-  window.PARADO = 1; let passo = 1 / 60; const px = new Uint8Array(4), pinta = (n = 1) => { const t = performance.now(); for (let i = 0; i < n; i++) quadro(passo); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return (performance.now() - t) / n; };
+  window.PARADO = 1; let passo = 1 / 60, proc = 0; const px = new Uint8Array(4), pinta = (n = 1) => { const t = performance.now(); for (let i = 0; i < n; i++) quadro(passo); proc = (performance.now() - t) / n; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return (performance.now() - t) / n; };
   // botões e placar ficam fora da tela enquanto mede: juntar a página também gasta placa
   const escondido = document.createElement('style'); escondido.textContent = 'body>:not(#game):not([data-medida]),#game>:not(#tela){visibility:hidden!important}'; document.head.append(escondido);
   entra(); // sem sair da capa, a câmera é a dela, e não a de quem está na rua
@@ -79,7 +81,7 @@ export async function mede({ tela, gl, versao, quadro, vai, entra, escala, base,
   const meio = l => l.sort((a, b) => a - b)[l.length >> 1];
   const poe_ = r => { regra = r; if (r.tesoura) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); } if ('amostras' in r) amostras(r.amostras); if (r.escala) escala(base * r.escala); };
   const tira = r => { if (r.tesoura) gl.disable(gl.SCISSOR_TEST); if ('amostras' in r) amostras(); if (r.escala) escala(base); regra = null; };
-  const inteiro = async () => { const l = []; pinta(3); for (let i = 0; i < PARES; i++) { l.push(pinta(LOTE)); await espera(0); } return meio(l); };
+  const inteiro = async () => { const l = [], c = []; pinta(3); for (let i = 0; i < PARES; i++) { l.push(pinta(LOTE)); c.push(proc); await espera(0); } return [meio(l), meio(c)]; };
   // devolve o meio dos tempos sem a parte e o meio das razões de cada par, para um tropeço do aparelho não contar. Quem vai primeiro se alterna
   const compara = async r => {
     const refaz = 'amostras' in r || r.escala, [pares, lote] = refaz ? REFAZ : [PARES, LOTE], ms = [], razao = []; let t = 0;
@@ -88,13 +90,13 @@ export async function mede({ tela, gl, versao, quadro, vai, entra, escala, base,
     await espera(.1); return [meio(ms), meio(razao)];
   };
   const partes = fora ? PARTES.filter(p => CURTAS.includes(p[0])) : new URLSearchParams(location.search).get('custo') === 'provas' ? PROVAS : PARTES, caixa = document.createElement('div'); caixa.style.cssText = 'position:fixed;inset:auto 0 0 0;z-index:99;background:#0b0f14;color:#fff;font:11px/1.35 system-ui,sans-serif;padding:8px 16px;max-height:100%;overflow:auto'; caixa.dataset.medida = ''; if (!fora) document.body.append(caixa);
-  const T = [['tudo ligado, no começo'], ...partes.map(p => [p[0]]), ['tudo ligado, no fim']], diz = t => fora ? fora.passo(t) : caixa.textContent = t, poe = (i, m, dif) => T[i].push(v1(1000 / m), v1(m), dif);
+  const T = [['tudo ligado, no começo'], ...partes.map(p => [p[0]]), ['tudo ligado, no fim'], ['só o processador']], diz = t => fora ? fora.passo(t) : caixa.textContent = t, poe = (i, m, dif) => T[i].push(v1(1000 / m), v1(m), dif);
   for (const [nome, x, z, yaw, hora] of LUGARES) {
     diz(`Medindo ${nome}`); passo = 1 / 60; vai(x, z, yaw, hora); for (let i = 0; i < 400; i++) { pinta(); if (i % 5 === 0) await espera(0); }
-    passo = 0; // daqui em diante o mundo fica parado: carro e gente andando mudariam o quadro de uma linha para a outra
-    poe(0, await inteiro(), '');
+    passo = -1; // daqui em diante o mundo fica parado: carro e gente andando mudariam o quadro de uma linha para a outra
+    poe(0, (await inteiro())[0], '');
     for (const [i, [parte, r]] of partes.entries()) { const t = `${nome}: ${parte}`; diz(`Medindo ${t} (${i + 1} de ${partes.length})`); const [m, k] = await compara(r); poe(i + 1, m, `${Math.round((k - 1) * 100)}%`); fora?.salva(T, t); }
-    poe(T.length - 1, await inteiro(), '');
+    const [m, c] = await inteiro(); poe(T.length - 2, m, ''); T.at(-1).push('', v1(c), `${Math.round(c / m * 100)}%`);
   }
   escondido.remove(); window.PARADO = 0; const pontos = `${tela.width}×${tela.height}`, nota = `${pontos} · sombra ${mapa}`; window.CUSTO_ = { T, nomes: [...ligados], pontos };
   if (fora) return fora.fim(T, nota);

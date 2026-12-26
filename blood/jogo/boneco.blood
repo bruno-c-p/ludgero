@@ -134,25 +134,71 @@ priv fn em_z(a: f64) -> [f64; 4] { [0.0, 0.0, std.f64.sin(a / 2.0), std.f64.cos(
 @derive(Copy)
 pub struct Alvo { pub q: [[f64; 4]; 13] }
 
-/// Barriga, peito e pescoço dobram para a frente; ombro e quadril vão para a frente e para o lado; cotovelo, joelho e ponta do pé.
-priv fn alvo_do_corpo(t: [f64; 3], ombro: [f64; 2], cotovelo: f64, quadril: [f64; 2], joelho: f64, pe: f64) -> Alvo {
+/// Um lado do corpo: ombro para a frente, para o lado e girado para dentro, cotovelo, quadril para a frente e para o lado, joelho e ponta do pé.
+@derive(Copy)
+pub struct Membros { pub o: f64 = 0.12, pub ol: f64 = 0.42, pub og: f64 = 0.0, pub c: f64 = 0.4, pub q: f64 = 0.16, pub ql: f64 = 0.15, pub j: f64 = 0.28, pub p: f64 = 0.45 }
+
+/// Barriga, peito e pescoço dobram para a frente; `e` e `d` são os lados esquerdo e direito.
+pub fn alvo_corpo(t: [f64; 3], e: Membros, d: Membros) -> Alvo {
     let a = Alvo { q: [[0.0f64, 0.0, 0.0, 1.0]; 13] }
     for k in 0..3u64 { a.q[k] = em_x(t[k]) }
     for (o, q, s) in [(3u64, 7u64, 1.0f64), (5u64, 10u64, -1.0f64)] {
-        a.q[o] = vez4(em_x(0.0f64 - ombro[0]), em_z(s * ombro[1]))
-        a.q[o + 1] = em_x(0.0f64 - cotovelo)
-        a.q[q] = vez4(em_x(0.0f64 - quadril[0]), em_z(s * quadril[1]))
-        a.q[q + 1] = em_x(joelho)
-        a.q[q + 2] = em_x(pe)
+        let l = if s > 0.0 { e } else { d }
+        a.q[o] = vez4(vez4(em_x(0.0f64 - l.o), em_z(s * l.ol)), [0.0, std.f64.sin(s * l.og / -2.0), 0.0, std.f64.cos(l.og / 2.0)])
+        a.q[o + 1] = em_x(0.0f64 - l.c)
+        a.q[q] = vez4(em_x(0.0f64 - l.q), em_z(s * l.ql))
+        a.q[q + 1] = em_x(l.j)
+        a.q[q + 2] = em_x(l.p)
     }
     a
 }
-/// No ar: mãos na frente para aparar, pernas encolhendo.
-pub fn pose_voa() -> Alvo { alvo_do_corpo([0.1, 0.12, 0.22], [1.25, 0.5], 0.85, [0.6, 0.14], 0.8, 0.3) }
-/// Rolando: antebraços no rosto, joelhos juntos.
-pub fn pose_encolhe() -> Alvo { alvo_do_corpo([0.2, 0.22, 0.42], [1.95, 0.22], 2.0, [1.0, 0.1], 1.35, 0.35) }
-/// Largado.
-pub fn pose_mole() -> Alvo { alvo_do_corpo([0.03, 0.03, 0.05], [0.12, 0.42], 0.4, [0.16, 0.15], 0.28, 0.45) }
+
+/// As pernas perdem a força e o corpo desce em cima delas; `s` de 0 a 1 é o jeito de cada um, `f` e `l` para onde cai.
+pub fn pose_desaba(s: f64, f: f64, l: f64) -> Alvo {
+    let b = 0.0f64 - lim64(f, -1.0, 0.0)
+    let um = Membros { o: 0.35 - b * 0.5, ol: 0.55 + lim64(l, 0.0, 1.0) * 0.5, c: 0.9, q: 0.55 + s * 0.45, ql: 0.16, j: 1.15 + s * 0.6, p: 0.2 }
+    let dois = Membros { o: 0.55 - b * 0.7, ol: 0.55 - lim64(l, -1.0, 0.0) * 0.5, c: 0.7, q: 0.95 - s * 0.4, ql: 0.2, j: 1.7 - s * 0.55, p: 0.2 }
+    alvo_corpo([0.12 + b * 0.05, 0.14, 0.3], if s * 7.0 % 1.0 < 0.5 { um } else { dois }, if s * 7.0 % 1.0 < 0.5 { dois } else { um })
+}
+
+/// Caindo: os braços vão para o lado do chão que vem, na frente, atrás ou de um lado, e o queixo se afasta dele.
+pub fn pose_apara(f: f64, l: f64, t: f64) -> Alvo {
+    let fr = lim64(f, 0.0, 1.0)
+    let tr = lim64(0.0f64 - f, 0.0, 1.0)
+    let bate = std.f64.sin(t * 11.0) * 0.22
+    let m: [Membros; 2] = [Membros {}; 2]
+    for i in 0..2u64 {
+        let s: f64 = if i == 0 { 1.0 } else { -1.0 }
+        let dele = lim64(l * s, 0.0, 1.0)
+        m[i] = Membros { o: 0.5 + fr * 1.0 - tr * 0.95 + bate * s, ol: 0.45 + dele * 0.75 + tr * 0.25, c: 0.55 - dele * 0.25 + (1.0f64 - fr) * 0.15, q: 0.35 + tr * 0.45 + s * bate, ql: 0.16 + dele * 0.12, j: 0.55 + fr * 0.25 - s * bate, p: 0.3 }
+    }
+    alvo_corpo([0.08 + tr * 0.22, 0.08 + tr * 0.2, tr * 0.5 - fr * 0.45], m[0], m[1])
+}
+
+/// Rolando: recolhe os braços e as pernas sem fechar numa bola, cada lado no seu tempo.
+pub fn pose_rola(t: f64, s: f64) -> Alvo {
+    let a = std.f64.sin(t * 6.5 + s * 6.0)
+    let b = std.f64.sin(t * 5.2 + s * 11.0)
+    alvo_corpo([0.16, 0.18, 0.38], Membros { o: 1.05 + a * 0.4, ol: 0.35, c: 1.5 - a * 0.35, q: 0.55 + b * 0.35, ql: 0.16, j: 0.95 + b * 0.4, p: 0.35 }, Membros { o: 1.05 - b * 0.4, ol: 0.35, c: 1.45 + b * 0.35, q: 0.55 - a * 0.35, ql: 0.16, j: 0.95 - a * 0.4, p: 0.35 })
+}
+
+/// No chão, com dor: uma mão procura a barriga ou a cabeça e um joelho sobe e desce devagar. `b`: de bruços, onde só os braços se juntam.
+pub fn pose_doi(t: f64, s: f64, b: bool) -> Alvo {
+    let a = std.f64.sin(t * 1.7 + s * 6.0)
+    let k: f64 = if b { 0.25 } else { 1.0 }
+    let um = Membros { o: 0.12 + a * 0.10, ol: 0.22, og: 1.0, c: 1.45 + a * 0.15, q: 0.25 + (0.35 + a * 0.22) * k, ql: 0.14, j: 0.35 + (0.65 + a * 0.4) * k, p: 0.35 }
+    let dois = Membros { o: 0.3 - a * 0.1, ol: 0.55, c: 0.7, q: 0.14, ql: 0.2, j: 0.22, p: 0.45 }
+    alvo_corpo([0.12 + a * 0.05, 0.12, 0.2 + a * 0.1], if s < 0.5 { um } else { dois }, if s < 0.5 { dois } else { um })
+}
+
+/// Largado; ninguém fica igual ao outro.
+pub fn pose_larga(s: f64) -> Alvo {
+    let a = s * 13.0 % 1.0
+    let b = s * 29.0 % 1.0
+    alvo_corpo([0.03, 0.03, 0.05], Membros { o: a * 0.6 - 0.1, ol: 0.3 + b * 0.6, c: 0.25 + a * 0.7, q: 0.1 + b * 0.25, ql: 0.12 + a * 0.15, j: 0.12 + b * 0.55 }, Membros { o: b * 0.6 - 0.1, ol: 0.3 + a * 0.6, c: 0.25 + b * 0.7, q: 0.1 + (1.0f64 - b) * 0.2, ql: 0.12 + b * 0.15, j: 0.12 + (1.0f64 - b) * 0.4 })
+}
+/// Sem jeito nenhum: o começo de todo boneco.
+pub fn pose_mole() -> Alvo { alvo_corpo([0.03, 0.03, 0.05], Membros {}, Membros {}) }
 
 // ---------- esqueleto ----------
 

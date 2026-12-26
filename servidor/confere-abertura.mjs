@@ -7,11 +7,14 @@ const p = await b.newPage({ viewport: { width: 320, height: 180 } }), erros = []
 p.on('pageerror', x => erros.push(String(x).slice(0, 300))); p.on('response', r => r.status() >= 400 && !(local && /\/sala\//.test(r.url())) && !/favicon/.test(r.url()) && erros.push(r.status() + ' ' + r.url()));
 await p.addInitScript(() => { const P = WebGL2RenderingContext.prototype; window.DESENHOS = 0; for (const k of ['drawElements', 'drawElementsInstanced']) { const o = P[k]; P[k] = function (...a) { window.DESENHOS++; return o.apply(this, a); }; } });
 const sai = (t, ruim) => { console[ruim ? 'error' : 'log'](t); if (erros.length) console.error('erros:', erros.slice(0, 8).join(' | ')); process.exit(ruim ? 1 : 0); };
-setTimeout(() => sai('O jogo não abriu a tempo', true), 6 * 60e3).unref();
+setTimeout(() => sai('O jogo não abriu a tempo', true), 10 * 60e3).unref();
 await p.goto(base + '/'); await p.waitForURL(/\/blood\//, { timeout: 30e3 }).catch(() => sai('A raiz não leva à Blood: ' + p.url(), true)); console.log('ok: a raiz leva à Blood');
 const jogar = () => [...document.querySelectorAll('button')].find(x => /^\s*jogar/i.test(x.textContent) && x.offsetParent && !x.disabled);
 await p.waitForFunction(jogar, null, { timeout: 240e3, polling: 500 }).catch(() => sai('A capa não chegou ao botão Jogar', true)); console.log('ok: a capa chegou ao botão Jogar');
-await p.evaluate(`(${jogar})().click()`); await p.waitForFunction(f => !eval(f)() && window.READY, `(${jogar})`, { timeout: 120e3, polling: 500 }).catch(() => sai('Jogar não entrou na cidade', true));
+// a capa aparece antes da cidade: o Jogar fica anotado e entra quando ela acaba de montar. Sem placa de vídeo, no GitHub, isso leva de 1 a 2 minutos
+await p.evaluate(`(${jogar})().click()`); const t0 = Date.now(), seg = () => Math.round((Date.now() - t0) / 1000) + ' s', estado = () => p.evaluate(f => `cidade pronta: ${!!window.READY}, capa na tela: ${!!eval(f)()}, aviso: ${document.getElementById('cid')?.textContent}`, `(${jogar})`).catch(String);
+await p.waitForFunction(() => window.READY, null, { timeout: 300e3, polling: 500 }).catch(async () => sai('A cidade não montou. ' + await estado(), true)); console.log('ok: a cidade montou em', seg());
+await p.waitForFunction(f => !eval(f)(), `(${jogar})`, { timeout: 60e3, polling: 500 }).catch(async () => sai('Jogar não entrou na cidade. ' + await estado(), true));
 const n = await p.evaluate(() => window.DESENHOS); await p.waitForFunction(n => window.DESENHOS > n + 300, n, { timeout: 90e3, polling: 500 }).catch(() => sai('A cidade não está sendo desenhada', true)); console.log('ok: Jogar entra e a cidade é desenhada');
 await p.waitForTimeout(5000); if (process.env.FOTO) await p.screenshot({ path: process.env.FOTO, timeout: 60e3 }).catch(() => {});
 sai(erros.length ? 'Abriu, mas com erros' : `Abertura certa em ${base}`, erros.length > 0);

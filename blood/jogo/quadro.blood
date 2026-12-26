@@ -804,8 +804,10 @@ priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) {
             // obra por obra: a que não aparece fica de fora
             let l = if q.perto.fase == .Pronta { q.partes.l } else { q.partes_longe.l }
             // `vista`: quantas faixas de tamanho a obra mostra, pela distância dela e não da quadra
-            j.oculto.vista.clear()
-            for o in l { j.oculto.vista.push(if ve_caixa(pl, o.caixa) && j.oculto.ve(o.caixa) { std.num.min(n, faixa_de(o.caixa.longe(x, z))) + 1 } else { 0u64 }) }
+            if !j.oculto.lembra(i, l.len()) {
+                for o in l { j.oculto.vista.push(if ve_caixa(pl, o.caixa) && j.oculto.ve(o.caixa) { std.num.min(n, faixa_de(o.caixa.longe(x, z))) + 1 } else { 0u64 }) }
+                j.oculto.guarda(i)
+            }
             j.por_obra(i, g, n)
         }
     }
@@ -1023,14 +1025,18 @@ priv fn nave(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
 priv fn detalhe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) needs { placa.Gl } {
     for i in 0..j.det.blocos.len() {
         let b = j.det.blocos[i]
-        if b.peca.vaga.ni == 0 || b.vaza() != (g == NAO) { continue }
+        let q = if g == NAO { RESTO } else { g }
+        if b.peca.vaga.ni == 0 || b.vaza() != (g == NAO) || b.peca.fatias.quantos(q, 4) == 0 { continue }
         let d = b.peca.caixa.longe(x, z)
         if !b.aparece(d) || !ve_caixa(pl, b.peca.caixa) || !j.oculto.ve(b.peca.caixa) { continue }
-        let q = if g == NAO { RESTO } else { g }
         let l = j.det.partes[i]
         if l.len() > 0 && j.oculto.vale {
-            j.oculto.vista.clear()
-            for o in l { j.oculto.vista.push(if ve_caixa(pl, o.caixa) && j.oculto.ve(o.caixa) { faixa_de(o.caixa.longe(x, z)) + 1 } else { 0u64 }) }
+            // as quadras ocupam os primeiros lugares da lembrança
+            let lugar = j.cid.quadras.len() + i
+            if !j.oculto.lembra(lugar, l.len()) {
+                for o in l { j.oculto.vista.push(if ve_caixa(pl, o.caixa) && j.oculto.ve(o.caixa) { faixa_de(o.caixa.longe(x, z)) + 1 } else { 0u64 }) }
+                j.oculto.guarda(lugar)
+            }
             marca(mut j.folhas, j.oculto.vista, l, b.peca.vaga, q, 0, 5)
             continue
         }

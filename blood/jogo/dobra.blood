@@ -14,24 +14,31 @@ pub struct Dobra {
     eu: [f32; 3] = [0.0f32; 3], rumo: [f32; 3] = [0.0f32; 3], corpos: Vec<Corpo3> = [], agora: Vec<Corpo3> = [], dentro: bool = false, fov: f32 = 0.0, em: u64 = 0
     /// câmera do quadro passado, qualquer que ele seja, e quanto ela andou nele
     ultima: [f32; 3] = [0.0f32; 3], passada: f32 = 0.0
-    prog: Option<Prog> = .None, u_b: i32 = 0
+    prog: Option<Prog> = .None, u_b: i32 = 0, vp: [f32; 16] = [0.0f32; 16]
 }
 
-/// `uM`: do lugar em volta da câmera do quadro pintado para a tela de agora. `uB`: por corpo, a esfera em volta, do lugar para dentro da caixa
-/// e do lugar para a tela de agora. Para cada ponto procura, em poucas voltas e de quatro partidas, de onde da
+/// `uM`: do lugar em volta da câmera do quadro pintado para a tela de agora. `uN`: do rumo na tela de agora, com 1 sobre a distância, para a
+/// tela do quadro pintado. `uB`: por corpo, a esfera em volta, do lugar para dentro da caixa
+/// e do lugar para a tela de agora. Para cada ponto procura, em poucas voltas e de até três partidas, de onde da
 /// imagem pintada ele veio, e fica com o mais perto da câmera. O que estava escondido no quadro pintado repete o fundo ao lado, nunca um corpo.
 const FS_DOBRA: str = r"
-uniform mat4 uM;uniform vec4 uB[54];uniform int uX;
+uniform mat4 uM,uN;uniform vec4 uB[54];uniform int uX;
 bool corpo_;
 vec2 vai_(vec3 r){corpo_=false;vec4 k=uM*vec4(r,1.);
  for(int i=0;i<6;i++){if(i>=uX)break;int b=i*9;vec3 e=r-uB[b].xyz;if(dot(e,e)>uB[b].w)continue;vec3 l=abs((mat4(uB[b+1],uB[b+2],uB[b+3],uB[b+4])*vec4(r,1.)).xyz);if(max(l.x,max(l.y,l.z))<1.){k=mat4(uB[b+5],uB[b+6],uB[b+7],uB[b+8])*vec4(r,1.);corpo_=true;break;}}
  return k.w<.01?vec2(9.):k.xy/k.w*.5+.5;}
+vec2 ponto_(vec2 u){return (floor(clamp(u,uJ.xy,1.-uJ.xy)/uJ.xy)+.5)*uJ.xy;}
+vec2 onde_(vec4 c){return c.xy/max(c.w,1e-4)*.5+.5;}
 vec2 vem_(vec2 s){mat3 B=mat3(normalize(uC[26].xyz),normalize(uC[27].xyz),-uC[28].xyz);vec2 m=s,o=s;float z=1e9,h=1e9,g=-1.;
- for(int a=0;a<4;a++){vec2 u=s;if(a>0){vec3 p=vec3((s*2.-1.)*uTam,-1.)*(a==1?3.:a==2?7.:16.);u=s-(vai_(B*p)-s);}
-  vec2 e=vec2(0.);float d=0.;
-  for(int j=0;j<3;j++){vec2 c=(floor(clamp(u,uJ.xy,1.-uJ.xy)/uJ.xy)+.5)*uJ.xy;vec3 p=vp(c);d=-p.z;e=s-(vai_(B*p)-c)-u;if(a==0&&!corpo_&&d>g){g=d;o=c;}u+=e;}
-  float f=max(abs(e.x)/uJ.x,abs(e.y)/uJ.y);
-  if(f<.75&&d<z){m=u;z=d;h=f;}}
+ // quem anda junto com a câmera está quase no mesmo ponto da tela: parte dele e corrige
+ {vec2 u=s,e=vec2(0.);float d=0.;for(int j=0;j<3;j++){vec2 c=ponto_(u);vec3 p=vp(c);d=-p.z;e=s-(vai_(B*p)-c)-u;if(!corpo_&&d>g){g=d;o=c;}u+=e;}
+  h=max(abs(e.x)/uJ.x,abs(e.y)/uJ.y);if(h<.75){m=u;z=d;}else h=1e9;}
+ // o que está parado fica numa linha da imagem pintada, conforme a distância: `t` é 1 sobre ela, vista de agora. Anda de perto para longe
+ // e para na primeira coisa que esteja mesmo na distância daquele passo
+ vec4 q=uN*vec4(s*2.-1.,1.,0.),w=uN[3];const float P=.45;vec2 v=(onde_(q+w*P)-onde_(q))/uJ.xy;int n=int(min(max(abs(v.x),abs(v.y))/5.+1.,16.));float x=0.;
+ if(n>1)for(int i=0;i<16;i++){if(i>=n)break;float t=P*(1.-(float(i)+.5)/float(n));vec2 u=onde_(q+w*t);if(abs(u.x-.5)>.5||abs(u.y-.5)>.5)continue;float k=q.w/(-vp(u).z-w.w);if(k>0.&&abs(k-t)*float(n)<P*1.1){x=k;break;}}
+ for(int a=0;a<2;a++){if(a==1&&x==0.)break;vec2 u=onde_(q+w*(a==0?0.:x)),e=vec2(0.),c=u;for(int j=0;j<3;j++){c=ponto_(u);e=onde_(q+w*(q.w/(-vp(c).z-w.w)))-u;u+=e;}
+  float f=max(abs(e.x)/uJ.x,abs(e.y)/uJ.y);vec3 p=vp(c);if(f<.75&&-p.z<z){vai_(B*p);if(!corpo_){m=u;z=-p.z;h=f;}}}
  if(h>1e8)m=o;
  // ponto do fundo encostado em algo mais perto que andou diferente: a cor dele tem um pouco do vizinho, então lê um ponto para longe
  {vec2 c=(floor(clamp(m,uJ.xy,1.-uJ.xy)/uJ.xy)+.5)*uJ.xy;vec3 p=vp(c);float d=-p.z;vec2 v=vai_(B*p)-c,t=vec2(0.);
@@ -44,7 +51,9 @@ vec3 nitida_(vec2 u){const float a=-NIT_;vec2 p=u/uJ.xy-.5,i=floor(p),f=p-i,g=f*
  vec2 w0=a*f*(1.-f)*(1.-f),w1=((a+2.)*f-(a+3.))*f*f+1.,w3=a*f*f*(1.-f),w2=1.-w0-w1-w3,w=w1+w2,c=(i+.5+w2/w)*uJ.xy,x=(i-.5)*uJ.xy,y=(i+2.5)*uJ.xy;
  vec3 m=texture(uCor,c).rgb;float k=w.x*w.y;vec3 t=m*k;float b=w0.x*w.y;t+=texture(uCor,vec2(x.x,c.y)).rgb*b;k+=b;b=w3.x*w.y;t+=texture(uCor,vec2(y.x,c.y)).rgb*b;k+=b;
  b=w.x*w0.y;t+=texture(uCor,vec2(c.x,x.y)).rgb*b;k+=b;b=w.x*w3.y;t+=texture(uCor,vec2(c.x,y.y)).rgb*b;k+=b;return clamp(t/k,m*.5,m*2.);}
-void main(){gU_=vem_(vU);fim_();}
+void main(){gU_=vem_(vU);vec2 a=dFdx(gU_)/uJ.xy,b=dFdy(gU_)/uJ.xy;float x=max(dot(a,a),dot(b,b));
+ // chão que vem ao encontro da câmera sai aumentado, e por isso mais mole: afia na medida
+ cresce_=x<1.?clamp((1./sqrt(max(min(dot(a,a),dot(b,b)),.25))-1.)*4.,0.,.8):0.;fim_();}
 ";
 
 priv fn Dobra.programa(mut d: Dobra) -> Prog needs { placa.Gl } {
@@ -52,8 +61,8 @@ priv fn Dobra.programa(mut d: Dobra) -> Prog needs { placa.Gl } {
         .Some(p) => { return p }
         .None => {}
     }
-    let t = FS_FINAL.replace("in vec2 vU;", "in vec2 vU;vec2 gU_;").replace("uniform vec4 uJ,uT;", "uniform vec4 uT;").replace("texture(uCor,vU).rgb", "nitida_(gU_)").replace("in vec2 vU;vec2 gU_;", "in vec2 vU;vec2 gU_;float meio_;vec3 nitida_(vec2 u);")
-    t = t.replace("texture(uNor,vU)", "texture(uNor,gU_)").replace("lg(vU", "lg(gU_").replace("void main(){", "void fim_(){").replace("#define NI_ .42", "#define NI_ (.42+NIB_*meio_)")
+    let t = FS_FINAL.replace("in vec2 vU;", "in vec2 vU;vec2 gU_;").replace("uniform vec4 uJ,uT;", "uniform vec4 uT;").replace("texture(uCor,vU).rgb", "nitida_(gU_)").replace("in vec2 vU;vec2 gU_;", "in vec2 vU;vec2 gU_;float meio_,cresce_;vec3 nitida_(vec2 u);")
+    t = t.replace("texture(uNor,vU)", "texture(uNor,gU_)").replace("lg(vU", "lg(gU_").replace("void main(){", "void fim_(){").replace("#define NI_ .42", "#define NI_ (.42+NIB_*meio_+cresce_)")
     let p = Prog.novo([VS_TELA.replace("ZTELA", "0.")], ["#define NIT_ .85\n#define NIB_ .9\n", DA_TELA, t, FS_DOBRA])
     d.prog = .Some(p)
     d.u_b = placa.Gl.uniforme(p.p, "uB")
@@ -76,7 +85,7 @@ pub fn Jogo.so_move(j: Jogo, f: [f32; 3]) -> bool {
 }
 
 /// Depois de um quadro inteiro: guarda de onde ele foi visto e onde estava cada corpo.
-pub fn Jogo.anota_dobra(mut j: Jogo, f: [f32; 3]) {
+pub fn Jogo.anota_dobra(mut j: Jogo, f: [f32; 3], vp: [f32; 16]) {
     j.dobra.inteiros += 1
     j.dobra.pode = j.dobra.ligada
     if !j.dobra.ligada { return }
@@ -85,6 +94,7 @@ pub fn Jogo.anota_dobra(mut j: Jogo, f: [f32; 3]) {
     j.dobra.corpos = q
     j.dobra.eu = j.cam
     j.dobra.rumo = f
+    j.dobra.vp = vp
     j.dobra.dentro = j.la_dentro()
     j.dobra.fov = j.fov
     j.dobra.em = match j.em() {
@@ -93,8 +103,9 @@ pub fn Jogo.anota_dobra(mut j: Jogo, f: [f32; 3]) {
     }
 }
 
-/// Move a imagem do último quadro inteiro para a vista de agora. `vp` leva do lugar em volta da câmera de agora para a tela.
-pub fn Jogo.move_quadro(mut j: Jogo, vp: [f32; 16], w: i32, h: i32) needs { placa.Gl } {
+/// Move a imagem do último quadro inteiro para a vista de agora. `vp` leva do lugar em volta da câmera de agora para a tela; `r` e `u` são os
+/// rumos da câmera para o lado e para cima, já abertos pela lente, e `f` o da frente.
+pub fn Jogo.move_quadro(mut j: Jogo, vp: [f32; 16], r: [f32; 3], u: [f32; 3], f: [f32; 3], w: i32, h: i32) needs { placa.Gl } {
     j.dobra.pode = false
     let p = j.dobra.programa()
     let eu = j.dobra.eu
@@ -131,6 +142,8 @@ pub fn Jogo.move_quadro(mut j: Jogo, vp: [f32; 16], w: i32, h: i32) needs { plac
     placa.Gl.liga_tex(9, placa.T2, j.p.t_z)
     placa.Gl.uv4(p.uc, j.tabela)
     placa.Gl.um4(p.um, volta_)
+    let olha: [f32; 16] = [r[0], r[1], r[2], 0.0, u[0], u[1], u[2], 0.0, f[0], f[1], f[2], 0.0, j.cam[0] - eu[0], j.cam[1] - eu[1], j.cam[2] - eu[2], 1.0]
+    placa.Gl.um4(placa.Gl.uniforme(p.p, "uN"), vezes(j.dobra.vp, olha))
     placa.Gl.u1i(placa.Gl.uniforme(p.p, "uX"), n.to_i32())
     if n > 0 { placa.Gl.uv4(j.dobra.u_b, caixas) }
     placa.Gl.u4f(p.uj, 1.0f32 / j.p.w.to_f32(), 1.0f32 / j.p.h.to_f32(), 0.0, 0.0)

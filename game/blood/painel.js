@@ -1,6 +1,6 @@
 // O que aparece por cima da imagem: vida, estrelas, velocímetro, balas, recados e o quadro do drone. Os elementos, os números e os tempos são os de game/js/ui.js e
 // game/js/drone.js; aqui eles recebem o que o WebAssembly conta (a lista de painel() em blood/jogo/jogo.blood, na mesma ordem).
-import { selo, marca_ } from './mapa.js?v=255bd943743c';
+import { selo, marca_ } from './mapa.js?v=c2de39a8c266';
 
 const $ = i => document.getElementById(i), corta = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const guarda = new Map(), muda = (e, k, v, f) => { let m = guarda.get(e); if (!m) guarda.set(e, m = {}); if (m[k] !== v) { m[k] = v; f(v); } };
@@ -36,6 +36,14 @@ export function ligaPainel({ nomes, avisa }) {
     7(t) { const [nome, moto] = t.split('|'); if (nome) toast(+moto && dica++ < 2 ? `${nome}. ${document.documentElement.classList.contains('toque') ? 'Segura Grau' : 'Segura Shift'} e acelera pra dar grau` : nome); },
     // quem me derrubou; o número do quadro só serve para dois recados iguais não virarem um
     11(t) { avisa(t.split('|')[0].replace(/@(\d+)/, (_, i) => nomes(+i))); },
+    // entrega de motoboy: prato, rua, segundos, estado da comida, metros e preço, uma vez por segundo
+    12(t) {
+      const e = $('ped'); e.classList.toggle('on', !!t); if (!t) return; const [prato, rua, seg, boa, metros, paga] = t.split('|'), s = Math.abs(+seg), [b, r, d, l] = e.children;
+      b.textContent = prato; r.textContent = `${rua} · ${metros} m`; d.children[0].textContent = `${+seg < 0 ? '-' : ''}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; d.children[1].textContent = `R$ ${paga}${+seg > 0 ? ' + gorjeta' : ''}`; l.children[0].style.width = boa + '%';
+      e.classList.toggle('pouco', +seg > 0 && +seg <= 20); e.classList.toggle('tarde', +seg <= 0); e.classList.toggle('amassou', +boa < 30);
+    },
+    // o botão de dedo do restaurante
+    13(t) { const b = $('usa'); if (b) { b.classList.toggle('tem', !!t); b.children[1].textContent = /devolver/.test(t) ? 'Devolver' : 'Pegar pedido'; } },
     // metros de um grau que acabou
     8(t) { const m = +t.split('|')[0]; if (!(m > 25)) return; let o = {}; try { o = JSON.parse(localStorage.getItem('gtasl_opt')) || {}; } catch { /* sem armazenamento */ } const b = m > (o.grau || 0); if (b) try { localStorage.setItem('gtasl_opt', JSON.stringify({ q: 1, sens: 1, vol: 1, inv: 0, ...o, grau: Math.round(m) })); } catch { /* idem */ } toast(`Grau de ${Math.round(m)} metros${b ? '. Teu recorde!' : ''}`); },
   };

@@ -1309,7 +1309,10 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
     placa.Gl.u4f(j.p.carro.ud, 0.0, 0.0, 0.0, 0.0)
     if vidro { j.neons(pl, x, z) }
     if quais == .Meu { return }
-    if !vidro { capacetes(mut j) }
+    if !vidro {
+        capacetes(mut j)
+        j.desenha_entrega()
+    }
     miudezas(mut j, pl, x, z, vidro)
 }
 
@@ -1561,4 +1564,4 @@ priv fn miudezas(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, vidro: bool) needs 
     }
 }
 
-priv fn escala(s: f32) -> [f32; 16] { [s, 0.0, 0.0, 0.0, 0.0, s, 0.0, 0.0, 0.0, 0.0, s, 0.0, 0.0, 0.0, 0.0, 1.0] }
+pub fn escala(s: f32) -> [f32; 16] { [s, 0.0, 0.0, 0.0, 0.0, s, 0.0, 0.0, 0.0, 0.0, s, 0.0, 0.0, 0.0, 0.0, 1.0] }

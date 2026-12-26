@@ -4,7 +4,7 @@ const $ = i => document.getElementById(i), CORES = ['#ff5c8f', '#4fd18b', '#5cb8
 const traco = (p, fecha) => { const t = new Path2D(); for (let i = 0; i < p.length; i += 2) t[i ? 'lineTo' : 'moveTo'](p[i], p[i + 1]); if (fecha) t.closePath(); return t; };
 
 // O chão é o mesmo de game/js/ui.js: o tipo de cada metro em surf.bin e, onde não há cidade, a foto do terreno bem escurecida.
-import { busca } from './rede.js?v=ac1dc819a78c';
+import { busca } from './rede.js?v=f3ebadc0f3f2';
 const S = 8192, X0 = -4296, Z0 = -3196, COL = { 1: [150, 160, 172], 2: [150, 160, 172], 3: [104, 98, 90], 4: [58, 66, 78], 5: [40, 47, 58], 6: [27, 62, 92], 7: [150, 160, 172], 8: [36, 66, 50] };
 // Aberto, o arquivo tem uns 9 MB e fica num bloco só, preenchido aos pedaços: o celular não tem folga para duas cópias. Quadrado de 16 m de um tipo só é um número; os outros têm dois metros em cada byte.
 async function abreMapa() {
@@ -29,9 +29,9 @@ function risca(g, ruas, k, so) { g.lineCap = g.lineJoin = 'round'; for (const [i
 // onde() devolve { x, z, yaw, marcas: [[x, z, qual]] }; nomes(i): apelido do amigo; marca(x, z) pede o caminho e marca() desiste; solta() larga as teclas que estavam apertadas
 // os veículos que ficam à mão pela cidade, na ordem de FIXOS em blood/jogo/lugares.blood, com as letras de game/js/mundo.js
 export const LETRA_FIXO = ['F', 'G', 'O', 'S', 'P', 'C', 'X', 'E', 'M', 'X', 'B', 'Z', 'H', 'b', 'b'];
-const DRONE = 99, AMIGO = 100; export const cor = i => CORES[(i - 1) % CORES.length];
-// uma marca k de blood/jogo/jogo.blood: { l: letra, n: nome, c: cor, s: tamanho, q: quadrada, fica: na beirada quando está longe }
-export const marca_ = (k, nomes) => k === DRONE ? { l: 'D', n: 'Drone', c: '#fff', s: 8 } : k > AMIGO ? { l: [...nomes(k - AMIGO)][0].toUpperCase(), n: nomes(k - AMIGO), c: cor(k - AMIGO), s: 8, fica: 1 } : { l: LETRA_FIXO[k], n: '', c: '#e8ece6', s: 6, q: 1 };
+const DRONE = 99, AMIGO = 100, PEDIDO = { 90: { l: 'R', n: 'Entregas', c: '#f6b93b', s: 6, q: 1 }, 91: { l: '!', n: 'Cliente', c: '#f6b93b', s: 9, fica: 1 } }; export const cor = i => CORES[(i - 1) % CORES.length];
+// uma marca k de blood/jogo/jogo.blood: { l: letra, n: nome, c: cor, s: tamanho, q: quadrada, fica: na beirada quando está longe }; 90 é restaurante que dá entrega e 91 o cliente
+export const marca_ = (k, nomes) => PEDIDO[k] || (k === DRONE ? { l: 'D', n: 'Drone', c: '#fff', s: 8 } : k > AMIGO ? { l: [...nomes(k - AMIGO)][0].toUpperCase(), n: nomes(k - AMIGO), c: cor(k - AMIGO), s: 8, fica: 1 } : { l: LETRA_FIXO[k], n: '', c: '#e8ece6', s: 6, q: 1 });
 export function selo(g, x, z, { l, c, q }, s) { g.fillStyle = c; g.strokeStyle = '#111'; g.lineWidth = 2; g.beginPath(); if (q) g.rect(x - s, z - s, s * 2, s * 2); else g.arc(x, z, s, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#111'; g.font = `900 ${s * 1.45}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(l, x, z + s * .08); }
 
 export function ligaMapa({ onde, marca, solta, nomes }) {

@@ -10,7 +10,7 @@ const NA_PRACA: [f32; 3] = [4.0, 8.0, 12.0]
 const COM_PAPEL: [u64; 3] = [13, 23, 36]
 
 @derive(Copy, Eq)
-pub enum Faz { Calcada, Papel, Passeio, Foge, Caido, Policial, Amigo, Vizinho }
+pub enum Faz { Calcada, Papel, Passeio, Foge, Caido, Policial, Amigo, Vizinho, Cliente }
 
 pub fn Faz.numero(f: Faz) -> f32 {
     match f {
@@ -22,6 +22,7 @@ pub fn Faz.numero(f: Faz) -> f32 {
         .Policial => 5.0
         .Amigo => 6.0
         .Vizinho => 7.0
+        .Cliente => 8.0
     }
 }
 
@@ -193,7 +194,7 @@ priv fn Jogo.sorteia_jeito(mut j: Jogo) -> (Jeito, u32) {
 }
 
 /// Uma pessoa que não se parece com quem já está por perto.
-priv fn Jogo.nova_pessoa(mut j: Jogo, x: f32, z: f32) -> u32 {
+pub fn Jogo.nova_pessoa(mut j: Jogo, x: f32, z: f32) -> u32 {
     let lin = j.povo.ocupa_linha()
     if lin == NAO { return 0 }
     let (v, semente) = j.sorteia_jeito()
@@ -888,6 +889,14 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
                 v = a
                 ty = b
                 mira = c
+            }
+            // espera a entrega no lugar dele, virado para a rua ou para quem chega
+            .Cliente => {
+                let ex = p.tx - p.x
+                let ez = p.tz - p.z
+                let l = hip(ex, ez)
+                ty = if l > 0.6 { std.f32.atan2(ex, ez) } else if p.dist < 14.0 { std.f32.atan2(0.0f32 - dx, 0.0f32 - dz) } else { p.des }
+                v = if l > 0.6 { limita(l * 1.4, 0.6, 1.6) } else { 0.0 }
             }
             .Papel => {
                 ty = PAPEIS[p.papel].yaw

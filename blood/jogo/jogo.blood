@@ -42,7 +42,7 @@ const NA_CAPA: u32 = 0
 const JOGANDO: u32 = 1
 const PARADO_: u32 = 2
 /// Os arquivos sem os quais o jogo não abre, na ordem em que são abertos; os grandes ficam por último. A rede entrega em
-/// qualquer ordem: quem chega antes da vez espera. Só depois de todos, dos veículos do elenco e das fotos o mundo é montado.
+/// qualquer ordem: quem chega antes da vez espera. Só depois de todos o mundo é montado; os veículos do elenco e as fotos podem chegar enquanto isso.
 const ABERTURA: [(u32, str); 20] = [
     (1, "mundo.json"), (2, "../data/height.bin"), (3, "guias.bin"), (4, "../data/surf.bin"),
     (5, "quadras.json"), (MASCARA, "../data/mask.webp"), (7, "modelo arvores"), (8, "modelo sibipiruna"),
@@ -55,7 +55,7 @@ const MASCARA: u32 = 6
 
 pub struct Jogo {
     m: Mundo, ruas: Ruas, cid: Cidade, bosque: Bosque, alto_jeriva: f32
-    mundo_json: Json, assentou: bool, guias: Vec<u8>, surf: Vec<u8>, lista: Vec<u8>, mascara: Vec<u8>
+    mundo_json: Json, vestido: bool, mais_fotos: u32, guias: Vec<u8>, surf: Vec<u8>, lista: Vec<u8>, mascara: Vec<u8>
     p: Pintor
     /// só no computador: junta os quadros e fecha a imagem
     junta: Vec<Junta>
@@ -110,7 +110,7 @@ pub struct Jogo {
 pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
     let j = Jogo {
         m: Mundo.novo(), ruas: Ruas.vazia(), cid: Cidade.nova(), bosque: Bosque.novo(), alto_jeriva: 1.0,
-        mundo_json: Json { texto: [], nos: [] }, assentou: false, guias: [], surf: [], lista: [], mascara: [],
+        mundo_json: Json { texto: [], nos: [] }, vestido: false, mais_fotos: 0, guias: [], surf: [], lista: [], mascara: [],
         atl: Atleta.novo(6), quer_andar: false,
         p: Pintor.novo(), junta: [], modelos: [], frota: [], de_perto: [], lendo: [], capacete: Peca.vazia(), miudos: Carro.vazio(), relogio: 0, modo: 0, modo_carro: 0, largura: 1.6, estado: JOGANDO, gira_menu: 0.0, some_eu: false, olhava: 9.0, cabeca: [0.0f32; 3], cabeca_v: [0.0f32; 3], vf_antes: 0.0, ponteiros: [0.0f32; 4], nave: (0, 0), pol: Policia.nova(), sala: Sala.nova(), av: 6, drone: Drone {}, bateu_crime: -9.0, tem: Vec.filled(VEICULOS, false), gente: Gente.nova(), povo: Povo.novo(), corpo: Corpo {}, copias_gente: [], buf_gente: placa.Gl.buffer(), lotes_gente: [],
          fase: 0, abertos: 0, escala: 1.0, pronto: false, sem_longe: false, sem_perto: false, sem_guarda: false, aquece: 6,
@@ -1501,28 +1501,33 @@ priv fn pinga(mut f: Vec<f32>, x: f32, z: f32, r: f32, forca: f32, queda: f32) {
 
 // ---------- um quadro ----------
 
+/// O andamento da abertura: metade são os arquivos do mundo, metade as fotos e os veículos, que chegam depois deles.
+priv fn diz_quanto(mut j: Jogo) needs { placa.Pagina } {
+    let fotos = placa.Pagina.fotos()
+    j.mais_fotos = std.num.max(j.mais_fotos, fotos)
+    let n = std.num.max(j.abertos, j.baixados.to_u64()) * 50 / ABERTURA.len()
+    placa.Pagina.texto(0, "Carregando a cidade ${n + 50 - (fotos * 50 / std.num.max(j.mais_fotos, 1)).to_u64()}%")
+}
+
+/// O que depende das fotos e dos veículos: folhagem, céu e folhas. Falso enquanto faltar alguma coisa.
+priv fn veste(mut j: Jogo) -> bool needs { placa.Gl, placa.Pagina } {
+    if j.vestido { return true }
+    if !j.elenco_aqui() || placa.Pagina.fotos() > 0 || !j.p.folhagem() { return false }
+    j.p.prepara()
+    for (k, q) in [(0u64, 1u64), (1, 1), (2, 1), (4, 0)] { j.modelos[k].cor[q] = j.p.folha(j.modelos[k].cor[q]) }
+    j.vestido = true
+    true
+}
+
 priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
     // dois quadros no mesmo instante dariam divisão por zero nas contas de força
     let dt = limita(dt0, 0.0005, 0.1)
     j.quadro += 1
     if j.fase != 3 {
         recebe(mut j, 200.0)
-        let n = std.num.max(j.abertos, j.baixados.to_u64())
-        placa.Pagina.texto(0, "Carregando a cidade ${n * 100 / ABERTURA.len()}%")
+        diz_quanto(mut j)
         if j.abertos < ABERTURA.len() { return }
-        // o mundo é montado enquanto as últimas fotos chegam
-        if !j.assentou {
-            j.assentou = true
-            assenta_mundo(mut j)
-            return
-        }
-        if !j.elenco_aqui() || placa.Pagina.fotos() > 0 { return }
-        if !j.p.folhagem() {
-            placa.Pagina.texto(0, "Carregando as árvores")
-            return
-        }
-        j.p.prepara()
-        for (k, q) in [(0u64, 1u64), (1, 1), (2, 1), (4, 0)] { j.modelos[k].cor[q] = j.p.folha(j.modelos[k].cor[q]) }
+        assenta_mundo(mut j)
         j.fase = 3
         return
     }
@@ -1569,13 +1574,15 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         let detalhe = j.det.traz(mut j.folhas, j.m, x, z, 24)
         let falta_piso = true
         while falta_piso && placa.Pagina.agora() - t0 < 400.0 { falta_piso = j.piso.traz(x, z, 12) }
-        if !falta && !detalhe && !falta_piso && j.piso.vindo == 0 && j.obra.len() == 0 && j.pedidos == 0 && j.chegadas.len() == 0 {
+        // as ruas e as quadras são montadas enquanto as fotos ainda chegam
+        let vestido = veste(mut j)
+        if vestido && !falta && !detalhe && !falta_piso && j.piso.vindo == 0 && j.obra.len() == 0 && j.pedidos == 0 && j.chegadas.len() == 0 {
             // povoa o lugar antes de o jogador ver
             let noite = Ceu.as(j.hora, 0.0).noite
             for _ in 0..90u64 { povoa(mut j, true, noite) }
             j.pronto = true
             if j.aquece == 0 { placa.Pagina.texto(0, "") }
-        } else { placa.Pagina.texto(0, "Montando as ruas") }
+        } else if vestido { placa.Pagina.texto(0, "Montando as ruas") } else { diz_quanto(mut j) }
     }
     if !j.pronto { return }
     if hip(x - j.lamp_x - 128.0, z - j.lamp_z - 128.0) > 28.0 { acende(mut j, x, z) }

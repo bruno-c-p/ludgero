@@ -1,6 +1,6 @@
 // Os arquivos do jogo, da rede até a ponte. Cada um é pedido com a soma dele no endereço (somas.js, gravado por pipeline/blood/versao.mjs): o que não mudou fica
 // guardado no aparelho e nem é perguntado de novo (game/_headers). Os da abertura são pedidos assim que a página nasce, sem esperar o jogo.wasm descobrir quais são.
-import { SOMAS, CEDO, CEDO_CELULAR, CEDO_COMPUTADOR, WASM } from './somas.js?v=2ec02c9adb2c';
+import { SOMAS, CEDO, CEDO_CELULAR, CEDO_COMPUTADOR, WASM } from './somas.js?v=99e99d13b6a6';
 const base = new URL('.', import.meta.url), qs = new URLSearchParams(location.search), sem = (qs.get('sem') || '').split(',');
 const somas = new Map(); for (const [pasta, l] of Object.entries(SOMAS)) for (const x of l.split('|')) { const [n, s] = x.split(' '); somas.set(pasta + n, s); }
 export const VERSAO = WASM, existe = u => somas.has(u);
@@ -49,13 +49,16 @@ async function baixa(u, k = 0) {
   } catch (x) { if (k > URGE) throw x; console.warn('de novo', u, String(x)); await new Promise(ok => setTimeout(ok, Math.min(5000, 700 * 1.6 ** k))); }
 }
 // ---- pedidos adiantados ----
-const JUNTOS = 16, adiantados = new Map(), espera = []; let indo = 0;
-const anda = () => { while (indo < JUNTOS && espera.length) { const c = espera.shift(); if (c.p) continue; indo++; c.p = baixa(c.u); c.p.catch(() => {}).then(() => { indo--; anda(); }); } };
+// Vão em três turnos (cedo.json): o mundo, as ruas e quadras, as fotos e os veículos. A rede divide a banda entre tudo o que está aberto, e com todos juntos o mundo, que são os
+// arquivos grandes, só ficava pronto no fim. Um turno começa quando faltam dois arquivos do anterior; assim o jogo monta a cidade enquanto o resto chega.
+const JUNTOS = 16, adiantados = new Map(), espera = [], faltam = [0, 0, 0]; let indo = 0;
+const comeca = c => { if (c.foi) return; c.foi = true; indo++; baixa(c.u).then(c.ok, c.nao).then(() => { indo--; faltam[c.g]--; anda(); }); };
+const anda = () => { while (indo < JUNTOS && espera.length) { const c = espera[0]; if (faltam.slice(0, c.g).some(n => n > 2)) return; espera.shift(); comeca(c); } };
 /** Um arquivo do jogo. k > 0 pede de novo, sem passar pelo que ficou guardado. */
-export function busca(u, k = 0) { const c = adiantados.get(u); if (!c || k) return baixa(u, k); adiantados.delete(u); return c.p ||= baixa(u); }
+export function busca(u, k = 0) { const c = adiantados.get(u); if (!c || k) return baixa(u, k); adiantados.delete(u); return c.p; }
 if (!sem.includes('cedo')) {
-  const celular = matchMedia('(pointer:coarse)').matches || qs.has('toque') || qs.has('leve');
-  for (const u of [...CEDO, ...celular ? CEDO_CELULAR : CEDO_COMPUTADOR].join('|').split('|')) { const c = { u, p: null }; adiantados.set(u, c); espera.push(c); }
+  const celular = matchMedia('(pointer:coarse)').matches || qs.has('toque') || qs.has('leve'), so = celular ? CEDO_CELULAR : CEDO_COMPUTADOR;
+  CEDO.forEach((x, g) => { for (const u of [x, so[g]].filter(Boolean).join('|').split('|')) { const c = { u, g }; c.p = new Promise((ok, nao) => { c.ok = ok; c.nao = nao; }); c.p.catch(() => { }); faltam[g]++; adiantados.set(u, c); espera.push(c); } });
 }
 // ---- jogo.wasm ----
 // compila enquanto baixa. Logo após uma troca de versão a rede pode entregar o antigo: confere a soma e pede de novo até bater

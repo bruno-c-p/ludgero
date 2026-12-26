@@ -1,16 +1,16 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
 import { liga as ligaSom } from './som.js?v=0cc97ec77dd6';
-import { ligaMapa } from './mapa.js?v=f17c7c3384c0';
-import { ligaPainel } from './painel.js?v=07db90c73265';
+import { ligaMapa } from './mapa.js?v=878c09177f32';
+import { ligaPainel } from './painel.js?v=2183bc2532cc';
 import { ligaComando, guarda } from './comando.js?v=0759391cfaad';
-import { ligaSala } from './sala.js?v=609598d65bd3';
+import { ligaSala } from './sala.js?v=7a1f7d361be4';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, confere as confereDiario, conta as contaPlaca } from './diario.js?v=37c6fa3d3391';
 import { poupa } from './poupa.js?v=69313c70fa8f';
-import { abriu, busca, existe, programa, VERSAO } from './rede.js?v=fe4d21020392';
+import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=44f7d1df43e5';
 import { compressorDe } from './aperta.js?v=9e312b5664f7';
-window.VIVA = 1; try { delete sessionStorage.ludgero_volta; } catch { } // todos os programas da página chegaram (o aviso de quem não chegou está em pagina.mjs)
+window.VIVA = 1; const nasceu = performance.now(); try { delete sessionStorage.ludgero_volta; } catch { } // todos os programas da página chegaram (o aviso de quem não chegou está em pagina.mjs)
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
 // 0 é o andamento da abertura e 9 o recado de quem mede; os outros são frases do painel (painel.js)
 let parou = false; // um arquivo não veio nem insistindo: o aviso fica no lugar do andamento
@@ -36,24 +36,43 @@ const poe = o => { const i = livre.pop() ?? O.length; O[i] = o; return i; }, tir
 const u8 = (p, n) => new Uint8Array(e.memory.buffer, p >>> 0, n >>> 0), u32 = (p, n) => new Uint32Array(e.memory.buffer, p >>> 0, n >>> 0), f32 = (p, n) => new Float32Array(e.memory.buffer, p >>> 0, n >>> 0), str = (p, n) => texto.decode(u8(p, n));
 const fila = []; let tarefas = 0; // o que chega da rede espera o quadro terminar: o WebAssembly nunca é chamado no meio de uma chamada dele
 // O arquivo baixado fica do lado do navegador até o jogo ter lugar para ele, e entra aos pedaços: todos juntos, e cada um inteiro duas vezes, dobravam a memória da abertura
+// ?tempos: quando cada etapa da abertura terminou e quanto cada serviço gastou (tempos.js mostra)
+const T = new URLSearchParams(location.search).has('tempos') ? { quando: { pagina: nasceu }, soma: {} } : null; if (T) performance.setResourceTimingBufferSize?.(3000);
+const nota = n => { if (T) T.quando[n] ??= performance.now(); }, gasta = (n, f) => { if (!T || window.READY) return f(); const t = performance.now(); try { return f(); } finally { T.soma[n] = (T.soma[n] || 0) + performance.now() - t; } };
 const esperam = [], PEDACO = 1 << 18, naAbertura = id => id < 21; let vindo = 0, baixados = 0;
 // Durante a abertura ninguém espera a vez da tela: o que chega é tratado na hora. Um quadro por arquivo, com centenas deles, somava segundos.
 // Mas a placa tem que acompanhar (cheia): o que ela ainda não terminou ocupa memória duas vezes
 let chamado = false; const campainha = new MessageChannel(), acorda = () => { if (chamado || window.READY) return; chamado = true; campainha.port2.postMessage(0); };
-campainha.port1.onmessage = () => { chamado = false; if (!jogo || !painel || window.READY || window.PARADO || morreu || e.jogo_numero(jogo, 50) === 1) return; if (cheia()) return void setTimeout(acorda, 4); const t = performance.now(); quadro(.0005); cercas.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); if (performance.now() - t > 8) acorda(); };
+campainha.port1.onmessage = () => { chamado = false; if (!jogo || !painel || window.READY || window.PARADO || morreu || e.jogo_numero(jogo, 50) === 1) return; if (cheia()) { if (T) T.soma.placa = (T.soma.placa || 0) + 4; return void setTimeout(acorda, 4); } const t = performance.now(); quadro(.0005); cerca(); if (performance.now() - t > 8) acorda(); };
+// quanto de malha cada passo da abertura manda para a placa, e quanto dela a placa ainda não terminou de receber: com vários passos cheios na fila, o Safari guardava uns 140 MB a mais por um instante
+const LEVA = (+qs.get('leva') || 8) * 1e6; let subindo = 0; const conta_ = d => { subindo += d.byteLength; return d; }, pesa = () => cercas.reduce((a, s) => a + (s?.pesa || 0), 0);
+const cerca = () => { const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (s) s.pesa = subindo; subindo = 0; cercas.push(s); gl.flush(); };
 const poeNaFila = f => { fila.push(f); acorda(); };
-const entrega = (id, b) => { if (naAbertura(id)) baixados++; esperam.push([id, b]); acorda(); };
+const entrega = (id, b) => { if (naAbertura(id) && ++baixados === 20) nota('mundo'); esperam.push([id, b]); acorda(); };
 const acolhe = () => { e.jogo_baixou(jogo, baixados); for (let i = 0; i < esperam.length && vindo < 4;) { const [id, b] = esperam[i]; if (!e.jogo_aceita(jogo, id)) { i++; continue; } esperam.splice(i, 1); vindo++; (b instanceof Blob ? b.arrayBuffer() : Promise.resolve(b)).then(a => poeNaFila(() => { vindo--; const d = new Uint8Array(a), n = d.length, p = e.blood_alloc(PEDACO, 16) >>> 0; for (let k = 0; !k || k < n; k += PEDACO) { const m = Math.min(PEDACO, n - k); u8(p, m).set(d.subarray(k, k + m)); e.jogo_chegou(jogo, id, n, p, m); } e.blood_free(p, PEDACO); })).catch(falha(id)); } };
 const desaperta = async b => { const u = URL.createObjectURL(b); try { return await abreApertado(u); } finally { URL.revokeObjectURL(u); } };
 // o arquivo de uma quadra o navegador abre fora do quadro: no programa, um grande segurava 13 ms. Quem não sabe abrir entrega como veio, e o programa abre
-const infla = b => typeof DecompressionStream === 'undefined' ? b : b.slice(0, 2).arrayBuffer().then(a => { const c = new Uint8Array(a); return c[0] === 31 && c[1] === 139 ? new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).blob() : b; }).catch(() => b);
+// Vários gzip seguidos também vão como estão: o tamanho no fim do arquivo não bate com o que abriu
+const infla = async b => { try { const c = new Uint8Array(await b.slice(0, 2).arrayBuffer()); if (c[0] !== 31 || c[1] !== 139) return b; const r = await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).blob(); return new DataView(await b.slice(-4).arrayBuffer()).getUint32(0, true) === r.size ? r : b; } catch { return b; } };
+// abre num ajudante; sem ele, do jeito de `aqui`
+const solta = async (b, aqui) => await fora('dado', b) || aqui(b);
 // recorte das portas de um carro, que vai no mesmo pacote que ele: "DUAS", tamanho do carro, carro e recorte. Se não vier, o carro entra sem porta que abre
-const recorte = u => existe(u) ? busca(u).then(desaperta).catch(() => null) : null;
+const recorte = u => existe(u) ? busca(u).then(b => solta(b, desaperta)).catch(() => null) : null;
 const comRecorte = async (b, r) => { const c = await r; return c ? new Blob([Uint32Array.of(0x53415544, b.size ?? b.byteLength), b, c]) : b; };
-const abre = b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+// Abrir foto e desfazer o formato dos dados (blood/jogo/aperto.blood, planos) é conta de processador: ajudantes.js faz fora da página. No computador são três na abertura e um depois dela.
+// No celular não há nenhum: no Safari eles poupavam 0,6 s das visitas seguintes, mas subiam o pico em 75 MB, e é a memória que fecha a página ali.
+// Para medir: ?ajudantes=2 muda quantos são, e ?ajudantes=1d deixa com eles só os dados, com as fotos na página
+// O que falhar neles a página abre, e o programa desfaz
+const OPCAO = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }, pedidas = new Map(); const ajuda = qs.get('ajudantes') || (DEDO || qs.has('leve') ? '0' : '3'), soDados = ajuda.endsWith('d'); let ajudantes = [], pedida = 0, vagas = Math.min(8, parseInt(ajuda) || 0);
+function dispensa(ficam = Math.min(1, vagas)) { vagas = ficam; for (const w of ajudantes.splice(ficam)) { w.terminate(); for (const [k, x] of pedidas) if (x.w === w) { pedidas.delete(k); x.ok(null); } } }
+if (window.Worker && !(qs.get('sem') || '').split(',').includes('ajudantes')) try {
+  for (let k = vagas; k--;) { const w = new Worker(new URL('./ajudantes.js?v=ff54a358641b', import.meta.url)); w.n = 0; w.onmessage = ({ data: [k, r] }) => { if (!k) { if (ajudantes.length < vagas) ajudantes.push(w); else w.terminate(); return; } w.n--; pedidas.get(k)?.ok(r); pedidas.delete(k); }; w.onerror = () => dispensa(0); } // só conta quando avisa que está de pé: o arquivo dele pode não chegar
+} catch { ajudantes = []; }
+const fora = (o, b) => { if (soDados && o === 'foto') return null; const w = ajudantes.reduce((a, x) => !a || x.n < a.n ? x : a, null); return w ? new Promise(ok => { w.n++; pedidas.set(++pedida, { w, ok }); w.postMessage([pedida, o, b]); }) : null; };
+const abre = async b => { const t = performance.now(), i = await fora('foto', b) || await createImageBitmap(b, OPCAO); if (T && !window.READY) { T.soma.abrir = (T.soma.abrir || 0) + performance.now() - t; T.fotos = (T.fotos || 0) + 1; T.pontos = (T.pontos || 0) + i.width * i.height; } return i; };
 // foto aberta ocupa 4 bytes por ponto. Abrem várias por vez enquanto a soma delas couber em CABEM pontos, e as próximas só depois que uma destas subiu para a placa.
 // Cabe o mesmo que uma folha das árvores aberta sozinha, 32 MB: é aqui que o navegador chegava ao pico de memória
-const CABEM = 2048 * 4096, espera = []; let abertos_ = 0, abertas = 0;
+const CABEM = 2048 * 4096 * (+qs.get('cabe') || 1), espera = []; let abertos_ = 0, abertas = 0;
 const vez = () => { while (espera.length && abertas < 8 && (!abertas || abertos_ + espera[0].n <= CABEM)) { const c = espera.shift(); abertas++; abertos_ += c.n; c.f(); } };
 // quantos pontos tem a foto, pelo começo do arquivo; o que não for WebP conta como 2048 x 2048
 const pontos = async b => { const d = new DataView(await b.slice(0, 32).arrayBuffer()), q = d.byteLength < 30 || d.getUint32(8) !== 0x57454250 ? 0 : d.getUint32(12), u = k => d.getUint16(k, true); if (q === 0x56503820) return (u(26) & 16383) * (u(28) & 16383); if (q === 0x5650384C) { const v = d.getUint32(21, true); return ((v & 16383) + 1) * ((v >> 14 & 16383) + 1); } if (q === 0x56503858) return (u(24) + d.getUint8(26) * 65536 + 1) * (u(27) + d.getUint8(29) * 65536 + 1); return 2048 * 2048; };
@@ -61,7 +80,7 @@ const pontos = async b => { const d = new DataView(await b.slice(0, 32).arrayBuf
 const naVez = async (b, f) => { const n = await pontos(b); await new Promise(ok => { espera.push({ n, f: ok }); vez(); }); let foi = false; const solta = () => { if (foi) return; foi = true; abertas--; abertos_ -= n; vez(); }; try { const i = await f(b); i.solta = solta; return i; } catch (x) { solta(); throw x; } };
 // foto que chega cortada ou estragada não abre: pede de novo, sem passar pelo que ficou guardado
 async function foto(u) { for (let k = 0; ; k++) { const b = await busca(u, k); try { return await naVez(b, abre); } catch (x) { if (k > 3) throw x; console.warn('de novo', u, String(x)); await new Promise(ok => setTimeout(ok, 700 * 1.6 ** k)); } } }
-let faltam = 0; const subiu = id => { faltam--; e.jogo_foto(jogo, id, 1); }; // fotos pedidas que ainda não subiram
+let faltam = 0; const subiu = id => { if (!--faltam && baixados >= 20) { dispensa(); if (T) T.quando.placa ??= performance.now(); } e.jogo_foto(jogo, id, 1); }; // fotos pedidas que ainda não subiram
 // ?sem=pilha deixa sem compressão os materiais, as roupas, a pele, as placas e o pendor do terreno, para medir
 // Troca o céu recém-pintado, que está no alvo aberto, por um com metade do tamanho: três cores de 9 bits e um expoente. A placa não sabe pintar nesse formato:
 // um programa monta os números, quatro pontos em cada, e eles vão de textura a textura por um buffer, sem passar pelo processador
@@ -91,7 +110,7 @@ const acaba = b => { const { solta } = b, s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_
 const sobe = (id, t, fmt, dona = O[t]) => b => poeNaFila(() => {
   if (O[t] !== dona) { acaba(b); subiu(id); return; } // quem pediu já foi embora
   // foto que só é lida pelo desenho (modelo, letreiro, chão) fica comprimida na placa: um quarto do tamanho
-  const fica = id >= 200 && id < 400 || id === 140 || id === 141 || id === 142 || id === 145 || !semPilha && (id === 149 || id === 166 || id === 181); // 149: placas dos carros; 166 e 181: cor e relevo da pele de quem joga
+  const fica = id >= 200 && id < 400 || id === 140 || id === 141 || id === 142 || id === 145 || !semPilha && (id === 143 || id === 149 || id === 166 || id === 181 || id >= 545 && id < 548); // 143: painel do carro; 149: placas dos carros; 166 e 181: cor e relevo da pele de quem joga; 545 a 547: pombo
   if (fica && compressor?.(O[t], b, fmt === gl.SRGB8_ALPHA8, id === 145 || id === 181 || id >= 200 && relevo.has(id))) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (aniso) gl.texParameteri(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4); acaba(b); subiu(id); return; }
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, O[t]); const n = Math.floor(Math.log2(Math.max(b.width, b.height))) + 1; gl.texStorage2D(gl.TEXTURE_2D, n, fmt, b.width, b.height); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, fmt === gl.RG8 ? gl.RG : gl.RGBA, gl.UNSIGNED_BYTE, b); acaba(b); gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (aniso) gl.texParameteri(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4); subiu(id);
@@ -153,7 +172,8 @@ const lugares = new WeakMap(), env = {
   gl_uniforme: (p, a, n) => { const nome = str(a, n); let l = lugares.get(O[p]); if (!l) lugares.set(O[p], l = {}); if (!(nome in l)) { const u = gl.getUniformLocation(O[p], nome); l[nome] = u ? poe(u) : -1; } return l[nome]; },
   gl_u1i: (l, x) => l > 0 && gl.uniform1i(O[l], x), gl_u1f: (l, x) => l > 0 && gl.uniform1f(O[l], x), gl_u4f: (l, x, y, z, w) => l > 0 && gl.uniform4f(O[l], x, y, z, w),
   gl_um4: (l, p, n) => { if (l > 0) { vista(); gl.uniformMatrix4fv(O[l], false, vistaF, p >>> 2, n); } }, gl_uv4: (l, p, n) => { if (l > 0) { vista(); gl.uniform4fv(O[l], vistaF, p >>> 2, n); } },
-  gl_buffer: () => poe(gl.createBuffer()), gl_liga_buffer: (a, b) => gl.bindBuffer(a, O[b]), gl_dados: (a, p, n, u) => gl.bufferData(a, u32(p, n), u), gl_dados_f: (a, p, n, u) => gl.bufferData(a, f32(p, n), u), gl_reserva: (a, n, u) => gl.bufferData(a, n, u), gl_dados_em: (a, off, p, n) => poeEm(a, off, u32(p, n)), gl_apaga_buffer: b => gl.deleteBuffer(tira(b)),
+  gl_copia_dados: (de, para, a, b, n) => { gl.bindBuffer(gl.COPY_READ_BUFFER, O[de]); gl.bindBuffer(gl.COPY_WRITE_BUFFER, O[para]); gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, a, b, n); gl.bindBuffer(gl.COPY_READ_BUFFER, null); gl.bindBuffer(gl.COPY_WRITE_BUFFER, null); },
+  gl_buffer: () => poe(gl.createBuffer()), gl_liga_buffer: (a, b) => gl.bindBuffer(a, O[b]), gl_dados: (a, p, n, u) => gl.bufferData(a, conta_(u32(p, n)), u), gl_dados_f: (a, p, n, u) => gl.bufferData(a, conta_(f32(p, n)), u), gl_reserva: (a, n, u) => gl.bufferData(a, n, u), gl_dados_em: (a, off, p, n) => poeEm(a, off, conta_(u32(p, n))), gl_apaga_buffer: b => gl.deleteBuffer(tira(b)),
   gl_vao: () => poe(gl.createVertexArray()), gl_liga_vao: v => gl.bindVertexArray(O[v]), gl_apaga_vao: v => gl.deleteVertexArray(tira(v)),
   gl_atributo: (i, n, t, norma, passo, off, copia) => atributo(i, n, t, !!norma, passo, off, copia),
   gl_textura: () => poe(gl.createTexture()), gl_liga_tex: (u, a, t) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(a, O[t]); },
@@ -167,16 +187,17 @@ const lugares = new WeakMap(), env = {
   gl_varios: (p, n) => varios(p, n, gl.UNSIGNED_INT), gl_varios_curtos: (p, n) => varios(p, n, gl.UNSIGNED_SHORT),
   gl_elementos: (n, off, c) => pulando || gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_INT, off, c), gl_elementos_curtos: (n, off, c) => pulando || gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, off, c), gl_ponto_do_alvo: () => { const u = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, u); return u[3]; }, gl_pontos: (m, n) => pulando || gl.drawArrays(m, 0, n),
   // o detalhe dos veículos chega com o jogo andando: abre aqui, fora do quadro e aos poucos, porque dentro do WebAssembly seria um tranco
-  pagina_pede: (id, p, n) => { const [u, porta] = str(p, n).split('+'), r = porta && recorte(porta); busca(u).then(b => u.endsWith('.perto.bin') ? desaperta(b) : b).then(b => r ? comRecorte(b, r) : b).then(b => id >= 1000 && id < 100000 ? infla(b) : b).then(b => entrega(id, b)).catch(falha(id)); },
+  // o surf.bin (4) vai fechado: o jogo o abre aos pedaços, para não ter o mapa inteiro na memória
+  pagina_pede: (id, p, n) => { const [u, porta] = str(p, n).split('+'), r = porta && recorte(porta); busca(u).then(b => id === 4 ? b : solta(b, u.endsWith('.perto.bin') ? desaperta : infla)).then(b => r ? comRecorte(b, r) : b).then(b => entrega(id, b)).catch(falha(id)); },
   pagina_fotos: () => faltam,
   pagina_pede_foto: (id, p, n, t, f) => { faltam++; const u = str(p, n), q = [0, 1, 2, 3].map(k => u.replace('.webp', `.${k}.webp`)); if (q[0] !== u && q.every(existe)) return void quartos(q, id, t, f).catch(falha(id)); foto(qualFoto(u)).then(sobe(id, t, f)).catch(falha(id)); },
   pagina_abre_foto: (id, p, n, t, f, k, r) => { faltam++; if (r) relevo.add(id); const b = new Blob([u8(p, n).slice()]); naVez(b, b => abre(b).then(encolhe(k))).then(sobe(id, t, f)).catch(falha(id)); },
   pagina_abre: (id, p, n) => { const b = new Blob([u8(p, n)]); infla(b).then(b => entrega(id, b)).catch(falha(id)); },
   pagina_pede_pontos: (id, p, n) => { busca(str(p, n)).then(abre).then(b => { const c = new OffscreenCanvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); entrega(id, new Uint8Array(g.getImageData(0, 0, b.width, b.height).data.buffer)); }).catch(falha(id)); },
-  pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_celular: () => +celular, pagina_agora: () => performance.now(), pagina_data: () => Date.now() / 1000,
+  pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_celular: () => +celular, pagina_agora: () => performance.now(), pagina_cabe: () => +(window.READY || subindo < LEVA), pagina_data: () => Date.now() / 1000,
   pagina_relato: (k, p, n) => k === 5 ? painel?.marcas(marcas_ = Array.from(f32(p, n))) : k === 4 ? painel?.recebe(f32(p, n)) : k === 3 ? mapa?.rota(f32(p, n)) : k === 2 ? sala?.placas(f32(p, n)) : som?.recebe(k, f32(p, n)), pagina_envia: (p, n) => sala?.envia(str(p, n)),
 };
-e = (await WebAssembly.instantiate(await programa(s => diga(0, s)), { env })).exports; e.__wasm_call_ctors?.(); jogo = e.jogo_novo(); if ((qs.get('sem') || '').split(',').includes('longe')) e.jogo_sem_longe(jogo); if ((qs.get('sem') || '').split(',').includes('perto')) e.jogo_sem_perto(jogo); if ((qs.get('sem') || '').split(',').includes('guarda')) e.jogo_sem_guarda(jogo); if ((qs.get('sem') || '').split(',').includes('oculto')) e.jogo_sem_oculto(jogo, 1); 
+e = (await WebAssembly.instantiate(await programa(s => diga(0, s)), { env })).exports; e.__wasm_call_ctors?.(); nota('compilado'); jogo = e.jogo_novo(); nota('nascido'); if ((qs.get('sem') || '').split(',').includes('longe')) e.jogo_sem_longe(jogo); if ((qs.get('sem') || '').split(',').includes('perto')) e.jogo_sem_perto(jogo); if ((qs.get('sem') || '').split(',').includes('guarda')) e.jogo_sem_guarda(jogo); if ((qs.get('sem') || '').split(',').includes('oculto')) e.jogo_sem_oculto(jogo, 1); 
 // ---- painel, capa, teclas e dedo ----
 const TESTE = qs.has('teste'), MEDE = qs.has('medir'), dedo = DEDO;
 // No celular as roupas chegam sempre no tamanho leve: as do Bonito são 95 MB a mais. O que foi escolhido vale depois de abrir.
@@ -236,7 +257,7 @@ function lado() {
   return [W, H];
 }
 const cercas = []; let esperou = 0, esperas = 0, semFila = false; // no máximo 3 quadros esperando a placa: sem isso eles se acumulam e a imagem para até a fila andar
-function cheia() { while (cercas.length && gl.getSyncParameter(cercas[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(cercas.shift()); if (semFila || cercas.length < 3 || ++esperou > 120) { if (esperou > 120) { for (const c of cercas.splice(0)) gl.deleteSync(c); } esperou = 0; return false; } esperas++; return true; }
+function cheia() { while (cercas.length && gl.getSyncParameter(cercas[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(cercas.shift()); if (semFila || cercas.length < 3 && (window.READY || pesa() < LEVA) || ++esperou > 120) { if (esperou > 120) { for (const c of cercas.splice(0)) gl.deleteSync(c); } esperou = 0; return false; } esperas++; return true; }
 const esvazia = () => { for (const f of fila.splice(0)) f(); acolhe(); };
 // A placa só termina de montar um programa quando ele é usado pela primeira vez, e os da noite nem pedidos foram ainda: no iPhone isso parava o jogo uns 3 segundos logo depois de abrir, e no Windows travava de meio a um segundo e meio quando anoitecia.
 // Então, com a cidade pronta e a capa ainda na frente, o jogo dá uma volta sobre si mesmo à noite e outra na hora de começar, em imagem pequena, e só abre quando a placa esvaziou a fila.
@@ -253,11 +274,12 @@ function aquece(W, H) {
   if (!q.fim) { q.fim = true; cercas.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); return false; } return !!window.PARADO || cercas.length < 2;
 }
 function quadro(dt) {
+  subindo = 0; // quem chama o quadro direto, como os testes, não passa pela cerca
   const [W, H] = lado(); if (!window.READY || ++quadros < 5) marca();
-  const t = performance.now(); try { esvazia(); e.jogo_passo(jogo, dt, W, H); posta?.quadro(); if (placar) fase = e.jogo_numero(jogo, 9); if (som) try { som.toca(dt); } catch (x) { console.warn('som desligado', x); som = null; } } catch (x) { morreu = 1; falha_('O jogo parou por um defeito. Recarrega a página.'); const p = e.__blood_last_trap_ptr?.() >>> 0; if (p) { const v = new DataView(e.memory.buffer), q = v.getUint32(p + 8, true), n = v.getInt32(p + 12, true); console.error('parou em', n > 0 && n < 500 ? str(q, n) : q, 'tipo', v.getInt32(p, true), 'expr', v.getInt32(p + 4, true)); } throw x; } custo += performance.now() - t; if (!window.READY && e.jogo_numero(jogo, 0) === 1 && (TESTE && !DEDO || aquece(W, H))) { window.READY = true; abriu(); e.jogo_abriu(jogo); poeQ(); chegou(); if (queda) painel.toast('O jogo fechou da última vez. Abri no gráfico leve.', 6); setTimeout(() => placar?.para(), 20000); if (TESTE || MEDE) { $('loading').style.display = 'none'; document.documentElement.classList.add('cidade'); painel.mostra(); } else comando.chegou(); }
+  const t = performance.now(); try { gasta('subir', esvazia); gasta('programa', () => e.jogo_passo(jogo, dt, W, H)); posta?.quadro(); if (T && !window.READY) { if (e.jogo_numero(jogo, 9) === 3) nota('fotos'); if (e.jogo_numero(jogo, 0) === 1) nota('cidade'); } if (placar) fase = e.jogo_numero(jogo, 9); if (som) try { som.toca(dt); } catch (x) { console.warn('som desligado', x); som = null; } } catch (x) { morreu = 1; falha_('O jogo parou por um defeito. Recarrega a página.'); const p = e.__blood_last_trap_ptr?.() >>> 0; if (p) { const v = new DataView(e.memory.buffer), q = v.getUint32(p + 8, true), n = v.getInt32(p + 12, true); console.error('parou em', n > 0 && n < 500 ? str(q, n) : q, 'tipo', v.getInt32(p, true), 'expr', v.getInt32(p + 4, true)); } throw x; } custo += performance.now() - t; if (!window.READY && e.jogo_numero(jogo, 0) === 1 && (TESTE && !DEDO || gasta('aquecer', () => aquece(W, H)))) { window.READY = true; dispensa(); nota('aberto'); if (T) T.rede = chegaram; if (T) import('./tempos.js?v=c22fcd9eb3b8').then(m => m.mostra(T)); abriu(); e.jogo_abriu(jogo); poeQ(); chegou(); if (queda) painel.toast('O jogo fechou da última vez. Abri no gráfico leve.', 6); setTimeout(() => placar?.para(), 20000); if (TESTE || MEDE) { $('loading').style.display = 'none'; document.documentElement.classList.add('cidade'); painel.mostra(); } else comando.chegou(); }
 }
 function gira(t) {
-  requestAnimationFrame(gira); if (window.PARADO || morreu || cheia()) return; const dt = (t - antes) / 1000; antes = t; const c0 = custo; comando.passo(Math.min(.05, dt)); quadro(Math.max(0, dt)); const js = custo - c0; medida?.(dt * 1000, js); cercas.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); soma += dt; conta++;
+  requestAnimationFrame(gira); if (window.PARADO || morreu || cheia()) return; const dt = (t - antes) / 1000; antes = t; const c0 = custo; comando.passo(Math.min(.05, dt)); quadro(Math.max(0, dt)); const js = custo - c0; medida?.(dt * 1000, js); cerca(); soma += dt; conta++;
   if (soma > .5) { if (mede) diga(4, `${Math.round(conta / soma)} fps · ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, 1)} desenhos · ${(e.jogo_numero(jogo, 2) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = 0; }
 }
 // Benchmark (Opções): o que pesa na placa. Se a página fechou no meio e voltou sem ?partes, a tabela até ali aparece do mesmo jeito

@@ -422,14 +422,22 @@ priv fn Pintor.malhas_fixas(mut p: Pintor) needs { placa.Gl } {
 /// Linhas de um mapa grande montadas e subidas por vez: inteiro, ele ficaria na memória do programa, que não encolhe.
 const FAIXA_MAPA: u64 = 128
 
-/// Alturas na placa, dois bytes por ponto.
+/// O mapa de alturas em dois bytes por ponto. Embaixo dele, na mesma textura, vai a altura do chão sobre a água do rio, que só existe
+/// perto do rio: primeiro uma tabela com um ponto por quadrado de 32, com o número da página dele ou zero, e depois as páginas.
+const LADO_PAGINA: u64 = 32
+const TABELA_RIO: u64 = 65
+const POR_LINHA: u64 = 64
+
+/// Alturas na placa.
 pub fn Pintor.relevo(mut p: Pintor, m: Mundo) needs { placa.Gl } {
+    let (tabela, paginas) = paginas_do_rio(m)
+    let linhas = (paginas.len() + POR_LINHA - 1) / POR_LINHA
     p.t_alt = placa.Gl.textura()
     placa.Gl.liga_tex(0, placa.T2, p.t_alt)
-    placa.Gl.guarda_2d(placa.T2, 1, placa.RGBA8, 2049, 2049)
+    placa.Gl.guarda_2d(placa.T2, 1, placa.RG8, 2049, (N + TABELA_RIO + linhas * LADO_PAGINA).to_i32())
     placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
     placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)
-    let d: Vec<u8> = Vec.with_capacity(N * FAIXA_MAPA * 4)
+    let d: Vec<u8> = Vec.with_capacity(N * FAIXA_MAPA * 2)
     let ini: u64 = 0
     while ini < N {
         let fim = std.num.min(ini + FAIXA_MAPA, N)
@@ -438,28 +446,49 @@ pub fn Pintor.relevo(mut p: Pintor, m: Mundo) needs { placa.Gl } {
             let v = m.h[k].to_u32()
             d.push((v & 255).to_u8())
             d.push((v >> 8).to_u8())
-            // quanto o chão está acima da água do rio, em milímetros a partir de -4 m; longe do rio, 9 m
-            d.push(200)
-            d.push(50)
         }
-        for q in 0..m.rio.len() / 3 {
-            let a = std.f32.round((m.rio[q * 3] - X0) / 4.0).to_i32()
-            let b = std.f32.round((m.rio[q * 3 + 1] - Z0) / 4.0).to_i32()
-            for v in std.num.max(b - 18, ini.to_i32())..std.num.min(b + 19, fim.to_i32()) {
-                for u in std.num.max(a - 18, 0)..std.num.min(a + 19, N.to_i32()) {
-                    let em = v.to_u64() * N + u.to_u64()
-                    let k = (em - ini * N) * 4
-                    if d[k + 2] != 200 || d[k + 3] != 50 { continue }
-                    let e = (limita(m.alto(em) - m.agua(X0 + u.to_f32() * 4.0, Z0 + v.to_f32() * 4.0), -4.0, 8.9) + 4.0) * 1000.0
-                    d[k + 2] = (e.to_u32() & 255).to_u8()
-                    d[k + 3] = (e.to_u32() >> 8).to_u8()
-                }
-            }
-        }
-        placa.Gl.liga_tex(0, placa.T2, p.t_alt)
-        placa.Gl.sobe_tex(placa.T2, 0, ini.to_i32(), N.to_i32(), (fim - ini).to_i32(), placa.RGBA, d)
+        placa.Gl.sobe_tex(placa.T2, 0, ini.to_i32(), N.to_i32(), (fim - ini).to_i32(), placa.RG, d)
         ini = fim
     }
+    placa.Gl.sobe_tex(placa.T2, 0, N.to_i32(), TABELA_RIO.to_i32(), TABELA_RIO.to_i32(), placa.RG, tabela)
+    let lado = LADO_PAGINA.to_i32()
+    for k in 0..paginas.len() {
+        placa.Gl.sobe_tex(placa.T2, (k % POR_LINHA).to_i32() * lado, (N + TABELA_RIO + k / POR_LINHA * LADO_PAGINA).to_i32(), lado, lado, placa.RG, paginas[k])
+    }
+}
+
+/// Quanto o chão está acima da água do rio, em milímetros a partir de -4 m, nos quadrados por onde ele passa; longe do rio, 9 m.
+priv fn paginas_do_rio(m: Mundo) -> (Vec<u8>, Vec<Vec<u8>>) {
+    let tabela: Vec<u8> = Vec.filled(TABELA_RIO * TABELA_RIO * 2, 0)
+    let paginas: Vec<Vec<u8>> = []
+    for q in 0..m.rio.len() / 3 {
+        let a = std.f32.round((m.rio[q * 3] - X0) / 4.0).to_i32()
+        let b = std.f32.round((m.rio[q * 3 + 1] - Z0) / 4.0).to_i32()
+        for v in std.num.max(b - 18, 0)..std.num.min(b + 19, N.to_i32()) {
+            for u in std.num.max(a - 18, 0)..std.num.min(a + 19, N.to_i32()) {
+                let (x, z) = (u.to_u64(), v.to_u64())
+                let t = (z / LADO_PAGINA * TABELA_RIO + x / LADO_PAGINA) * 2
+                let n = tabela[t].to_u64() | tabela[t + 1].to_u64() << 8
+                if n == 0 {
+                    let nova: Vec<u8> = Vec.with_capacity(LADO_PAGINA * LADO_PAGINA * 2)
+                    for _ in 0..LADO_PAGINA * LADO_PAGINA {
+                        nova.push(200)
+                        nova.push(50)
+                    }
+                    paginas.push(nova)
+                    n = paginas.len()
+                    tabela[t] = (n & 255).to_u8()
+                    tabela[t + 1] = (n >> 8).to_u8()
+                }
+                let k = (z % LADO_PAGINA * LADO_PAGINA + x % LADO_PAGINA) * 2
+                if paginas[n - 1][k] != 200 || paginas[n - 1][k + 1] != 50 { continue }
+                let e = (limita(m.alto(z * N + x) - m.agua(X0 + u.to_f32() * 4.0, Z0 + v.to_f32() * 4.0), -4.0, 8.9) + 4.0) * 1000.0
+                paginas[n - 1][k] = (e.to_u32() & 255).to_u8()
+                paginas[n - 1][k + 1] = (e.to_u32() >> 8).to_u8()
+            }
+        }
+    }
+    (tabela, paginas)
 }
 
 /// Para que lado o terreno pende, um ponto a cada 4 m.

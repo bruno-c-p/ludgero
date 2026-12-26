@@ -415,9 +415,12 @@ void main(){vec2 g=vec2(vG.x,vG.y+.8);float t=vT,r=.25+.65*t,y=g.y-(.9*t*(1.-t)*
 /// Terreno. Longe, onde as árvores já não aparecem, o chão da mata sobe até a altura das copas.
 pub const VS_CHAO: str = r"
 layout(location=0) in vec3 aP;layout(location=6) in vec4 aI;uniform highp sampler2D uAlt;uniform sampler2D uMata;out vec3 vP;out vec3 vN;out float vRio,vBe;
-vec2 h(ivec2 p){p=clamp(p,ivec2(0),ivec2(2048));vec4 q=texelFetch(uAlt,p,0)*255.;return vec2((q.x+q.y*256.)/50.,(q.z+q.w*256.)*.001-4.);}
-void main(){float s=aI.z/32.;vec2 w=aI.xy+aP.xy*s;ivec2 k=ivec2(floor((w-vec2(-4296.,-3196.))/4.+.5));int e=max(1,int(s/4.));vec2 y=h(k);vRio=y.y;vBe=9.;float d=distance(w,uCam.xz),f=smoothstep(.15,.75,textureLod(uMata,(w-vec2(-4296.,-3196.))/8192.,2.5).r);vP=vec3(w.x,y.x-aP.z*s*.6+f*f*(6.5+5.*fract(sin(dot(vec2(k),vec2(12.9898,78.233)))*437.58))*smoothstep(1144.,1300.,d)-smoothstep(500.,3000.,d)*.5,w.y);
- vN=normalize(vec3(h(k-ivec2(e,0)).x-h(k+ivec2(e,0)).x,8.*float(e),h(k-ivec2(0,e)).x-h(k+ivec2(0,e)).x));gl_Position=VP()*vec4(vP,1.);}
+float par(ivec2 p){vec2 q=texelFetch(uAlt,p,0).xy*255.;return q.x+q.y*256.;}
+float h(ivec2 p){return par(clamp(p,ivec2(0),ivec2(2048)))/50.;}
+// o rio fica embaixo do mapa de alturas: a tabela diz a página de cada quadrado de 32 pontos (ver Pintor.relevo)
+float rio(ivec2 p){p=clamp(p,ivec2(0),ivec2(2048));int n=int(par(ivec2(p.x>>5,2049+(p.y>>5)))+.5)-1;return n<0?9.:par(ivec2((n&63)<<5,2114+((n>>6)<<5))+(p&31))*.001-4.;}
+void main(){float s=aI.z/32.;vec2 w=aI.xy+aP.xy*s;ivec2 k=ivec2(floor((w-vec2(-4296.,-3196.))/4.+.5));int e=max(1,int(s/4.));float y=h(k);vRio=rio(k);vBe=9.;float d=distance(w,uCam.xz),f=smoothstep(.15,.75,textureLod(uMata,(w-vec2(-4296.,-3196.))/8192.,2.5).r);vP=vec3(w.x,y-aP.z*s*.6+f*f*(6.5+5.*fract(sin(dot(vec2(k),vec2(12.9898,78.233)))*437.58))*smoothstep(1144.,1300.,d)-smoothstep(500.,3000.,d)*.5,w.y);
+ vN=normalize(vec3(h(k-ivec2(e,0))-h(k+ivec2(e,0)),8.*float(e),h(k-ivec2(0,e))-h(k+ivec2(0,e))));gl_Position=VP()*vec4(vP,1.);}
 ";
 
 /// Modelos com textura: árvore, planta, igreja, gente. `uJ`: corte da folha, vento, ganho de cor, luz própria.

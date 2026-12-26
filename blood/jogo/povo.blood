@@ -737,6 +737,29 @@ pub fn Jogo.expulsa(mut j: Jogo, c: u64, lado: f32, segura: bool) -> [u32; 2] {
     saiu
 }
 
+/// O jogador a pé não atravessa ninguém: devagar, a pessoa dá passagem; correndo, ela leva o encontrão e cambaleia, e ele perde embalo.
+priv fn esbarra(mut p: Alguem, mut j: Jogo, dt: f32) {
+    if j.caido > 0.0 || j.embarque.tem || modulo(p.y - j.eu.y) > 1.2 { return }
+    let dx = p.x - j.eu.x
+    let dz = p.z - j.eu.z
+    let d = std.f32.max(hip(dx, dz), 0.03)
+    let (nx, nz) = (dx / d, dz / d)
+    // de frente, ela sai para o lado para onde já está um pouco
+    let vem = j.eu.vx * nx + j.eu.vz * nz
+    if vem > 2.4 && p.dor > 0.7 && p.zonza <= 0.0 {
+        let v = hip(j.eu.vx, j.eu.vz)
+        let l: f32 = if j.eu.vx * dz - j.eu.vz * dx > 0.0 { 1.0 } else { -1.0 }
+        let k = limita(v * 0.42, 1.0, 3.0)
+        p.apanha((nx * 0.6 - j.eu.vz / v * l * 0.8) * k, (nz * 0.6 + j.eu.vx / v * l * 0.8) * k)
+        p.zonza = if v > 5.0 { 0.62 } else { 0.4 }
+        j.eu.vs *= if v > 5.0 { 0.72f32 } else { 0.8 }
+    }
+    let e = std.f32.min(0.56f32 - d, std.f32.max(1.5, vem * 1.1) * dt)
+    if e <= 0.0 { return }
+    p.x += nx * e
+    p.z += nz * e
+}
+
 /// Quem foge ou persegue não passa por dentro de outra pessoa de pé: os dois se desviam.
 priv fn fora_da_gente(mut p: Alguem, j: Jogo, dt: f32) {
     if p.dist > 45.0 { return }
@@ -813,6 +836,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         let mira = false
         p.dor += dt
         p.atirou += dt
+        if a_pe && p.dist < 0.6 && p.faz != .Caido && p.corpo.assento <= 0.0 { esbarra(mut p, mut j, dt) }
         if p.zonza > 0.0 && p.faz != .Caido {
             // tonta de uma pancada: vai para trás com o empurrão, sem fazer mais nada
             p.zonza -= dt

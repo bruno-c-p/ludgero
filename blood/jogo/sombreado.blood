@@ -208,7 +208,7 @@ layout(location=6) in vec4 aI;layout(location=7) in vec4 aG;
 // giro da peça que o carro arrancou; parada, não muda nada
 uniform vec4 uJ;vec3 roda_(vec3 v){return v+2.*cross(uJ.xyz,cross(uJ.xyz,v)+uJ.w*v);}
 #endif
-void main(){vec3 aP=lugar_(aL);vP=aP;vN=aN;vT=aT;vC=vec4(aC.rgb*aC.rgb,1.);vS=aC.a*255.;vU=aT>50.5&&aT<56.5?aU/16384.:aU/256.;vW=aW/64.;vL=aP;
+void main(){vec3 aP=lugar_(aL);vP=aP;vN=dot(aN,aN)>0.?aN:vec3(0.,1.,0.);vT=aT;vC=vec4(aC.rgb*aC.rgb,1.);vS=aC.a*255.;vU=aT>50.5&&aT<56.5?aU/16384.:aU/256.;vW=aW/64.;vL=aP;
 #ifdef PECA
  // nome, placa e propaganda ficam num atlas só; a peça traz o canto de cada um
  if(aT>50.5&&aT<54.5){vec2 s=aT<52.5?vec2(.25,60./3072.):aT<53.5?vec2(.125,256./3072.):vec2(.5,342./3072.);float k=aT>51.5&&aT<52.5?aG.z:aG.y,x=floor(k/4096.);vU=vec2(x/2048.,(k-x*4096.)/3072.)+vU*s;}

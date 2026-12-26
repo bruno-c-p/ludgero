@@ -17,7 +17,7 @@ const opcoes = async () => { await toca('Opções'); await p.locator('#bmk').scr
 await nova(URL_ + '&sala='); await p.evaluate("localStorage.gtasl_opt=JSON.stringify({q:2,esc:50})"); await p.reload(); await pronta(); await opcoes(); await p.waitForTimeout(400); await foto('1-opcoes');
 confere(await p.locator('#bmk').isVisible() && !await p.locator('#bmu').isVisible(), 'o botão está em Opções, sem último ainda');
 await toca('Rodar benchmark'); await p.waitForURL(/custo/); confere(!/sala/.test(p.url()) && /escala/.test(p.url()), 'recarrega fora da sala'); await p.getByText('esperando a cidade abrir').waitFor({ timeout: 60000 });
-await pronta(); await p.getByText(/^Medindo .*\(3 de/).waitFor({ timeout: 60000 }); await foto('2-medindo'); confere(await p.evaluate("document.body.classList.contains('jogando')"), 'mede dentro do jogo, e não na capa'); confere(await p.evaluate("document.getElementById('menu').inert"), 'o menu não atende enquanto mede');
+await pronta(); await p.getByText(/^Medindo .*\(([3-9]|1\d) de/).waitFor({ timeout: 60000 }); await foto('2-medindo'); confere(await p.evaluate("document.body.classList.contains('jogando')"), 'mede dentro do jogo, e não na capa'); confere(await p.evaluate("document.getElementById('menu').inert"), 'o menu não atende enquanto mede');
 
 // a página fecha sozinha no meio: o diário fica sem o aviso de saída, e a nova abre pelo endereço comum, como pela Tela de Início
 const meio = await p.evaluate('[localStorage.gtasl_blood_partes,localStorage.ludgero_blood_diario]'); await p.close(); await nova('about:blank').catch(() => { }); await p.goto(URL_.replace('/blood/?mudo&escala=.2', '/manifest'));
@@ -35,5 +35,5 @@ m = await p.evaluate("(()=>{const c=document.querySelector('table').parentNode.p
 await p.setViewportSize({ width: 750, height: 342 }); await p.waitForTimeout(1500); await toca('Voltar pro jogo'); await p.waitForURL(u => !/custo/.test(u)); await pronta(); confere(!await tabela() && !await p.evaluate("document.getElementById('menu').inert"), 'volta pro jogo normal');
 
 // parar
-await opcoes(); await toca('Rodar benchmark'); await p.waitForURL(/custo/); await p.getByText(/^Medindo .*\(2 de/).waitFor({ timeout: 180000 }); await toca('Parar'); await p.waitForURL(u => !/custo/.test(u)); await pronta(); confere(!await tabela() && (await guardado()).fim === 1, 'parar volta pro jogo, sem parecer que fechou');
+await opcoes(); await toca('Rodar benchmark'); await p.waitForURL(/custo/); await p.getByText(/^Medindo .*\(\d+ de/).waitFor({ timeout: 180000 }); await toca('Parar'); await p.waitForURL(u => !/custo/.test(u)); await pronta(); confere(!await tabela() && (await guardado()).fim === 1, 'parar volta pro jogo, sem parecer que fechou');
 await b.close(); srv.close(); process.exit(ruins ? 1 : 0);

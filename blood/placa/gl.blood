@@ -22,6 +22,8 @@ pub extern service Gl {
     /// Buffer sem conteúdo, de `bytes`; `dados_em` escreve a partir de `off` bytes.
     fn reserva(alvo: u32, bytes: i32, uso: u32) = "gl_reserva";
     fn dados_em(alvo: u32, off: i32, d: [u32]) = "gl_dados_em";
+    /// Copia bytes de um buffer para outro, do mesmo tipo, sem sair da placa.
+    fn copia_dados(de: u32, para: u32, off_de: i32, off_para: i32, bytes: i32) = "gl_copia_dados";
     fn apaga_buffer(b: u32) = "gl_apaga_buffer";
     fn vao() -> u32 = "gl_vao";
     fn liga_vao(v: u32) = "gl_liga_vao";
@@ -107,6 +109,8 @@ pub extern service Pagina {
     fn envia(s: [u8]) = "pagina_envia";
     /// Relógio, em milésimos.
     fn agora() -> f64 = "pagina_agora";
+    /// Na abertura, se ainda cabe mandar mais malha para a placa neste passo; com o jogo aberto, sempre.
+    fn cabe() -> i32 = "pagina_cabe";
     /// Data e hora do mundo, em segundos.
     fn data() -> f64 = "pagina_data";
 }

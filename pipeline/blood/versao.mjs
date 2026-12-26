@@ -1,17 +1,17 @@
 // Amarra a página aos arquivos que saíram junto com ela: node pipeline/blood/versao.mjs, depois de cada compilação e de cada arquivo trocado em game/.
 // Todo arquivo é pedido com a soma dele no endereço. Por isso o aparelho guarda cada um por um ano e nem pergunta de novo (game/_headers), e logo após uma troca de versão,
 // quando a rede ainda pode entregar um arquivo antigo, rede.js percebe pela soma e pede outra vez.
-import fs from 'fs'; import path from 'path'; import { createHash } from 'crypto'; import { fileURLToPath } from 'url';
+import fs from 'fs'; import path from 'path'; import { createHash } from 'crypto'; import { fileURLToPath } from 'url'; import { pacotes } from './pacotes.mjs';
 const JOGO = fileURLToPath(new URL('../../game/', import.meta.url)), B = JOGO + 'blood/', le = f => fs.readFileSync(f, 'utf8');
 const soma = (f, n = 12) => createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, n), lista = d => fs.readdirSync(JOGO + d, { withFileTypes: true }).filter(x => x.isFile()).map(x => x.name).sort();
 const grava = (f, t) => { if (!fs.existsSync(f) || le(f) !== t) fs.writeFileSync(f, t); };
 // ---- somas.js: os dados ----
-const DADOS = ['blood', 'blood/piso', 'blood/portas', 'blood/relogios', 'arv', 'arv/c', 'arv/m', 'arv/q', 'arv/q/longe', 'data', 'data/frota', 'gente', 'gente/m', 'mat', 'mat/m', 'mat/c', 'ceu'], SOMAS = {};
+const DADOS = ['blood', 'blood/pac', 'blood/piso', 'blood/portas', 'blood/relogios', 'arv', 'arv/c', 'arv/m', 'arv/q', 'arv/q/longe', 'data', 'data/frota', 'gente', 'gente/m', 'mat', 'mat/m', 'mat/c', 'ceu'], SOMAS = {};
+const LISTAS = pacotes().map(l => JSON.stringify(l));
 for (const d of DADOS) SOMAS[d === 'blood' ? '' : d.startsWith('blood/') ? d.slice(6) + '/' : `../${d}/`] = lista(d).filter(f => /\.(bin|json|webp|jpg)$/.test(f)).map(f => `${f} ${soma(`${JOGO}${d}/${f}`, 8)}`).join('|');
-const cedo = JSON.parse(le(fileURLToPath(new URL('cedo.json', import.meta.url)))), tem = u => fs.existsSync(path.join(B, u)), junta = l => JSON.stringify(l.map(g => g.filter(tem).join('|'))); // três turnos, na ordem em que o jogo usa
-grava(B + 'somas.js', `// Gravado por pipeline/blood/versao.mjs: a soma de cada arquivo de dados e, em CEDO, os que a abertura pede (pipeline/blood/cedo.mjs).
+grava(B + 'somas.js', `// Gravado por pipeline/blood/versao.mjs: a soma de cada arquivo de dados e, em CEDO, os que a abertura pede (pipeline/blood/cedo.mjs), por turno e por pacote (pipeline/blood/pacotes.mjs).
 export const WASM = '${soma(B + 'jogo.wasm')}';
-export const CEDO = ${junta(cedo.dos)}, CEDO_CELULAR = ${junta(cedo.celular)}, CEDO_COMPUTADOR = ${junta(cedo.computador)};
+export const CEDO = ${LISTAS[0]}, CEDO_CELULAR = ${LISTAS[1]}, CEDO_COMPUTADOR = ${LISTAS[2]};
 export const SOMAS = ${JSON.stringify(SOMAS, null, 0).replaceAll('","', '",\n"')};
 `);
 // ---- quem chama quem: os arquivos de blood/ levam a soma escrita no próprio texto ----

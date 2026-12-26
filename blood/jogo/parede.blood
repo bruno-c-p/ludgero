@@ -5,7 +5,7 @@ namespace jogo
 pub const VS_PAREDE: str = r"
 layout(location=0) in vec4 aL;layout(location=1) in vec3 aN;layout(location=3) in vec4 aC;layout(location=4) in vec2 aU;layout(location=5) in vec2 aW;
 uniform highp sampler2D uOrm,uAlt;out vec3 vP;out vec3 vN;out vec4 vC;flat out vec4 vQ;out vec2 vF;out float vChao;
-void main(){vec3 aP=lugar_(aL);vP=aP;vN=aN;vC=vec4(aC.rgb*aC.rgb,aC.a);vF=aU/256.;int k=int(aW.x)&65535;vQ=texelFetch(uOrm,ivec2(k&255,k>>8),0);
+void main(){vec3 aP=lugar_(aL);vP=aP;vN=dot(aN,aN)>0.?aN:vec3(0.,1.,0.);vC=vec4(aC.rgb*aC.rgb,aC.a);vF=aU/256.;int k=int(aW.x)&65535;vQ=texelFetch(uOrm,ivec2(k&255,k>>8),0);
 // o meio do vidro é o mesmo nos quatro cantos: cada janela da cidade sorteia o próprio cômodo, cortina e luz
 if(vQ.x==34.){vec3 o=aP-cross(vec3(0.,1.,0.),aN)*(vF.x-vQ.z*.5)-vec3(0.,vF.y-vQ.w*.5,0.);vQ.y+=floor(fract(dot(floor(o*2.),vec3(.1031,.0973,.1447)))*64.);}
 vec4 q=texelFetch(uAlt,clamp(ivec2(floor((aP.xz-vec2(-4296.,-3196.))/4.+.5)),ivec2(0),ivec2(2048)),0)*255.;vChao=(q.x+q.y*256.)/50.;gl_Position=VP()*vec4(aP,1.);}
@@ -117,7 +117,7 @@ else if(k==5.){ am=0.; gEm+=c*(1.5+uNight*2.2); }
 else if(k==6.){ float t=texture2D(uNoise,vF*9.).a; c*=.8+.3*t; gR=.95; }
 float ci=fN_.y; gEm+=am*c*WW*(ci>0.?.62+.38*ci:.62+.26*ci)*(1.05+.12*dot(fN_.xz,uSun.xz))*mix(vec3(.52,.525,.53),vec3(1.15,.98,.76),uNight); c*=.42*am; }
 else if(T==34.){
-float s=sd; vec2 of=rd.xy/max(rd.z,.12),q=vF+of*.13; float t=hs1(s*3.17),n=floor(vF.x/.62); vec3 tl=(vec3(hs1(n+s),hs1(n*3.1+s),hs1(n*7.7+s))-.5)*.022; gTl=tl; vec3 nn=normalize(fN_+tl),vd=normalize(vWP-cameraPosition); float F=.10+.90*pow(1.-max(dot(-vd,nn),0.),5.),ceu; vec3 rf=rua(vWP,reflect(vd,nn),ceu);
+float s=sd; vec2 of=rd.xy/max(rd.z,.12),q=vF+of*.13; float t=hs1(s*3.17),n=floor(vF.x/.62); vec3 tl=(vec3(hs1(n+s),hs1(n*3.1+s),hs1(n*7.7+s))-.5)*.022; gTl=tl; vec3 nn=normalize(fN_+tl),vd=normalize(vWP-cameraPosition); float F=.10+.90*pow(clamp(1.-dot(-vd,nn),0.,1.),5.),ceu; vec3 rf=rua(vWP,reflect(vd,nn),ceu);
 vec3 am; {
 float D=2.4+1.8*hs1(s*6.3),L0=-.3-1.6*hs1(s*2.7),L1=WW+.3+1.6*hs1(s*4.9),Y1=HH+.45,Y0=Y1-2.65,tx=(of.x>0.?L1-vF.x:L0-vF.x)/(of.x+(of.x<0.?-1e-4:1e-4)),ty=(of.y>0.?Y1-vF.y:Y0-vF.y)/(of.y+(of.y<0.?-1e-4:1e-4)),tt=min(D,min(tx,ty)); vec2 h=vF+of*tt; float k=hs1(s*7.7); vec3 pa=k<.4?vec3(.62,.59,.52):k<.6?vec3(.50,.56,.50):k<.8?vec3(.62,.50,.38):vec3(.52,.56,.60); vec3 lj=pa*.12;
 if(cdv>60.) am=lj; else { if(tt==D){ float mx=mix(L0+.7,L1-.7,hs1(s*8.3)); vec2 g=vec2(h.x-mx,h.y-Y0); if(hs1(s*3.9)<.55){ if(abs(g.x)<.62&&g.y<2.0) pa=vec3(.22,.12,.065)*(1.-.5*step(abs(g.x),.012)); } else { float b=bx(g-vec2(0.,1.6),vec2(.42,.28)); if(b<0.) pa=b>-.035?vec3(.10,.07,.04):mix(vec3(.16,.22,.24),vec3(.42,.34,.20),hs1(s*1.1)); } } else pa*=tt==ty?(of.y>0.?1.12:.42):.72;

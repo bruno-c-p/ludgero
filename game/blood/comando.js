@@ -9,6 +9,7 @@ const T = { KeyW: 0, ArrowUp: 0, Dedo: 0, KeyS: 1, ArrowDown: 1, KeyA: 2, ArrowL
 
 // e: o WebAssembly; faz(f): roda f entre dois quadros; painel: painel.js; mapa(): mapa.js; som(): audio.js, quando houver; qualidade(q): troca na hora; nitidez: a escala de resolução, em por cento: { inicio, maximo, muda(v) }
 export function ligaComando({ e, jogo, faz, tela, painel, mapa, som, qualidade, nitidez, pronto, oficina }) {
+  if (new URLSearchParams(location.search).has('dobra')) faz(() => e.jogo_dobra(jogo, 1)); // em prova, só no celular: a cidade é pintada um quadro sim, outro não (dobra.blood)
   const opt = { q: 1, sens: 1, vol: 1, inv: 0, ...guarda.get('opt', {}) }, apertadas = new Map(); let estado = 'load', quer = false, indo = false, arrasta = false, mira = false, preso = false;
   // duas teclas podem fazer a mesma coisa: só solta quando a última sobe
   const manda = (k, sim) => faz(() => e.jogo_tecla(jogo, k, sim)), tecla = (c, sim) => { if (c === 'KeyQ') tecla('Desce', sim); const k = T[c]; if (k === undefined) return false; let s = apertadas.get(k); if (!s) apertadas.set(k, s = new Set()); const havia = s.size > 0; sim ? s.add(c) : s.delete(c); if (s.size > 0 !== havia) manda(k, sim ? 1 : 0); if (c === 'Mira') mira = !!sim; return true; };

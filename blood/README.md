@@ -10,6 +10,8 @@ O navegador só deixa o WebAssembly chegar na placa de vídeo, na rede e no tecl
 
 Quem baixa é `game/blood/rede.js`. Todo endereço leva a soma do arquivo (`game/blood/somas.js`), e por isso `game/_headers` manda o aparelho guardar os dados por um ano: a segunda abertura só pergunta pela página e pelos `.js` e `.css`. `pipeline/blood/versao.mjs` refaz as somas e tem que rodar sempre que um arquivo de `game/` mudar; em conflito de `somas.js` ou de `?v=`, basta rodar de novo. O que a abertura pede é pedido logo que o jogo.wasm chega, pela lista de `pipeline/blood/cedo.json`, que `pipeline/blood/cedo.mjs` refaz. As fotos que o jogo usa menores já são baixadas menores: `pipeline/blood/reduzidas.py` (materiais, roupas, mato e mapas do chão) e `pipeline/blood/modelos.py` (árvores, igreja e objetos) fazem as cópias, e têm que rodar quando o original mudar. Depois de `detalhe.mjs` ou de `pele.mjs`, rode `pipeline/blood/reparte.py`, que separa o que a abertura usa do que só aparece longe da praça. `world.json`, `roads.bin` e `arv/q/lista.json` são da versão em JavaScript: `pipeline/blood/mundo.mjs` tira deles só o que esta usa (`mundo.json`, `guias.bin` e `quadras.json`). Por último, `pipeline/blood/espreme.py` comprime melhor todo `.bin` que mudou, sem mexer no conteúdo.
 
+Arquivo que para no meio, vem errado ou não vem é pedido de novo, e se não der a tela avisa; `node tests/blood/rede_ruim.mjs` confere cada caso.
+
 `game/blood/aperta.js` é a exceção: comprime cada foto na própria placa quando ela chega (BC7 e BC5 no computador, ASTC e EAC no celular), para ocupar um quarto da memória. Antes, faz uma prova; se a placa errar, as fotos ficam sem compressão.
 
 | Arquivo | O que faz |

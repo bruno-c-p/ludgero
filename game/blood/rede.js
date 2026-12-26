@@ -14,13 +14,29 @@ const MARCA = 'ludgero_conferido', ESTA = import.meta.url.split('v=')[1] || ''; 
 /** A abertura chegou ao fim com tudo conferido. */
 export const abriu = () => { try { if (ESTA && !falhou && !(localStorage[MARCA] || '').startsWith(ESTA)) localStorage[MARCA] = ESTA + ' ' + Date.now(); } catch { } };
 const URGE = 6;
+// Pedido que não anda: o fetch não desiste sozinho, e um só parado segurava a abertura para sempre. Desiste com 20 s sem chegar nada em pedido nenhum, ou 60 s sem chegar nada
+// neste enquanto os outros andam (em rede lenta ele pode só estar na fila).
+const abertos = new Set(); let chegou = Date.now(), volta_ = chegou; // página que dormiu no bolso não conta como rede parada
+setInterval(() => { const t = Date.now(); if (t - volta_ > 9000) { chegou = t; for (const a of abertos) a.t = t; } volta_ = t; for (const a of abertos) if (t - a.t > 60000 || t - a.t > 20000 && t - chegou > 20000) a.c.abort(new Error('parou no meio')); }, 3000);
+/** Busca com vigia. Devolve [resposta, bytes em pedaços]. `usa` recebe a resposta inteira na hora em que ela começa, e aí os bytes vêm de uma cópia. */
+async function vigia(u, o, usa) {
+  const a = { c: new AbortController(), t: Date.now() }, anda = () => { a.t = chegou = Date.now(); }; abertos.add(a);
+  try {
+    const r = await fetch(u, { ...o, signal: a.c.signal }); anda(); const c = r.ok && usa ? r.clone() : r; if (c !== r) usa(r); const l = [], q = r.ok && c.body?.getReader();
+    if (q) for (; ;) { const { done, value } = await q.read(); if (done) break; anda(); l.push(value); }
+    return [r, l];
+  } finally { abertos.delete(a); }
+}
+const PRIMEIROS = new Set([CEDO, CEDO_CELULAR, CEDO_COMPUTADOR].flat().flatMap(x => x.split('|')));
 /** Baixa um arquivo e devolve o Blob. Logo depois de publicar, um arquivo pode levar alguns segundos para chegar a todo lugar, e a rede de casa também falha: tenta de novo por uns 25 segundos. */
 async function baixa(u, k = 0) {
   const s = somas.get(u);
   for (; ; k++) try {
-    const r = await fetch(endereco(u), k ? { cache: 'reload' } : {}); if (!r.ok) throw new Error(u + ' ' + r.status); const b = await r.blob(); if (!b.size) throw new Error(u + ' veio vazio');
-    // de outra versão: na última tentativa entra assim mesmo, porque a soma também pode ter ficado para trás
-    if (s && !(visto && !k) && !await naFila(async () => confere(await b.arrayBuffer(), s))) { if (k <= URGE) throw new Error(u + ' é de outra versão'); falhou = true; console.warn(u, 'não bate com a soma'); }
+    // da quarta vez em diante muda o endereço: a rede no meio do caminho pode ter guardado o errado neste
+    const [r, l] = await vigia(s && k > 3 ? endereco(u) + '.' + k : endereco(u), k ? { cache: 'reload' } : {}); if (!r.ok) throw new Error(u + ' ' + r.status); const b = new Blob(l, { type: r.headers.get('content-type') || '' }); if (!b.size) throw new Error(u + ' veio vazio');
+    // de outra versão: foto ainda serve, na última tentativa; dado em outro formato travaria o jogo no meio
+    if (s && !(visto && !k && PRIMEIROS.has(u)) && !await naFila(async () => confere(await b.arrayBuffer(), s))) { falhou = true; if (k <= URGE || !/\.(webp|jpg)$/.test(u)) throw new Error(u + ' é de outra versão'); console.warn(u, 'não bate com a soma'); }
+    else if (s && k > 3) fetch(endereco(u), { cache: 'reload' }).catch(() => { }); // o errado não fica guardado no aparelho com o endereço certo
     return b;
   } catch (x) { if (k > URGE) throw x; console.warn('de novo', u, String(x)); await new Promise(ok => setTimeout(ok, Math.min(5000, 700 * 1.6 ** k))); }
 }
@@ -37,9 +53,12 @@ if (!sem.includes('cedo')) {
 // compila enquanto baixa. Logo após uma troca de versão a rede pode entregar o antigo: confere a soma e pede de novo até bater
 let foi; const veio = new Promise(ok => foi = ok);
 async function programa_(k = 0, avisa) {
-  const r = await fetch(new URL(`jogo.wasm?v=${WASM}${k ? '.' + k : ''}`, base), k ? { cache: 'reload' } : {});
-  if (r.ok) { const c = r.clone(), m = (WebAssembly.compileStreaming ? WebAssembly.compileStreaming(r) : r.arrayBuffer().then(b => WebAssembly.compile(b))).catch(() => null); const b = await c.arrayBuffer(); foi(); if (await confere(b, WASM)) { const p = await m; if (p) return p; } }
-  if (k > 14) { avisa?.('Saiu uma versão nova. Recarrega a página.'); throw new Error('jogo.wasm não é o desta página'); }
+  let m = null, b = null;
+  try {
+    const [r, l] = await vigia(new URL(`jogo.wasm?v=${WASM}${k ? '.' + k : ''}`, base), k ? { cache: 'reload' } : {}, r => m = (WebAssembly.compileStreaming ? WebAssembly.compileStreaming(r) : r.arrayBuffer().then(b => WebAssembly.compile(b))).catch(() => null));
+    if (r.ok) { b = await new Blob(l).arrayBuffer(); foi(); if (await confere(b, WASM)) { const p = await m; if (p) return p; } }
+  } catch (x) { console.warn('de novo jogo.wasm', String(x)); }
+  if (k > 14) { avisa?.(b ? 'Saiu uma versão nova. Recarrega a página.' : 'Não consegui baixar o jogo. Vê a internet e recarrega a página.'); throw new Error('jogo.wasm não é o desta página'); }
   if (k) avisa?.('Chegando a versão nova'); await new Promise(ok => setTimeout(ok, 1500)); return programa_(k + 1, avisa);
 }
 // os dados só saem depois que ele chegou: juntos, dividiriam a rede, e sem ele nada anda

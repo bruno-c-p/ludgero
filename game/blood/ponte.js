@@ -1,15 +1,16 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
 import { liga as ligaSom } from './som.js?v=0cc97ec77dd6';
-import { ligaMapa } from './mapa.js?v=78377aedd04d';
-import { ligaPainel } from './painel.js?v=067b0dfaffc1';
+import { ligaMapa } from './mapa.js?v=867abfa1b378';
+import { ligaPainel } from './painel.js?v=5619721affa2';
 import { ligaComando, guarda } from './comando.js?v=0759391cfaad';
-import { ligaSala } from './sala.js?v=d16e84385165';
+import { ligaSala } from './sala.js?v=59393bf82705';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, confere as confereDiario, conta as contaPlaca } from './diario.js?v=37c6fa3d3391';
 import { poupa } from './poupa.js?v=69313c70fa8f';
-import { abriu, busca, existe, programa, VERSAO } from './rede.js?v=9428bce5964f';
+import { abriu, busca, existe, programa, VERSAO } from './rede.js?v=23e39ff5d5a7';
 import { compressorDe } from './aperta.js?v=9e312b5664f7';
+window.VIVA = 1; try { delete sessionStorage.ludgero_volta; } catch { } // todos os programas da página chegaram (o aviso de quem não chegou está em pagina.mjs)
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
 // 0 é o andamento da abertura e 9 o recado de quem mede; os outros são frases do painel (painel.js)
 let parou = false; // um arquivo não veio nem insistindo: o aviso fica no lugar do andamento

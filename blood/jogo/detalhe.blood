@@ -15,6 +15,8 @@ const TELA: u64 = 8
 const LOJA: u64 = 9
 const ATE: [f32; 10] = [1500.0, 75.0, 1500.0, 160.0, 420.0, 230.0, 90.0, 500.0, 420.0, 80.0]
 const TROCA: f32 = 60.0
+/// Lado do quadrado em que um bloco é repartido, para pular o que não aparece e simplificar o que está longe.
+const LADO_PEDACO: f32 = 32.0
 
 @derive(Copy)
 struct Trecho { at: u64, t: u64, nv: u64, ni: u64 }
@@ -49,14 +51,17 @@ pub struct Detalhe {
     d: Vec<u8>, base: u64, pub j: Json
     /// a linha da tabela da cidade de cada linha do arquivo
     linhas: Vec<u32>
-    pub blocos: Vec<Bloco3d>, tipos: Vec<Solta>
+    pub blocos: Vec<Bloco3d>
+    /// os pedaços de cada bloco que está na placa; vazio quando ele sai sempre inteiro
+    pub partes: Vec<Vec<Pedaco>>
+    tipos: Vec<Solta>
     pub fora: Vec<(f32, f32)>
     copias: Vec<f32>, pub lotes: Vec<LoteSolto>, pub buf: u32
     /// paredes que podem esconder o que está atrás; e as conferidas, com o número do bloco
     volumes: Vec<Solido>, pub tampas: Vec<(u64, Solido)>
 }
 
-pub fn Detalhe.novo() -> Detalhe needs { placa.Gl } { Detalhe { d: [], base: 0, j: Json { texto: [], nos: [] }, linhas: [], blocos: [], tipos: [], fora: [], copias: [], lotes: [], buf: placa.Gl.buffer(), volumes: [], tampas: [] } }
+pub fn Detalhe.novo() -> Detalhe needs { placa.Gl } { Detalhe { d: [], base: 0, j: Json { texto: [], nos: [] }, linhas: [], blocos: [], partes: [], tipos: [], fora: [], copias: [], lotes: [], buf: placa.Gl.buffer(), volumes: [], tampas: [] } }
 
 pub fn Detalhe.le(mut t: Detalhe, mut tons: Tons, move d: Vec<u8>) {
     let n = u32le(d, 0).to_u64()
@@ -116,6 +121,7 @@ pub fn Detalhe.finca(mut t: Detalhe, mut c: Cidade, mut b: Bosque, objetos: Mode
         let pc = Peca.vazia()
         pc.caixa = Caixa { x0: v[0], x1: v[1], y0: v[2], y1: v[3], z0: v[4], z1: v[5] }
         t.blocos.push(Bloco3d { tipo, peca: pc, trecho: t.trecho(q) })
+        t.partes.push([])
     }
     for q in t.j.itens(t.j.em(0, "pecas")) {
         let v = t.abre(t.trecho(t.j.em(q, "lista")))
@@ -192,6 +198,7 @@ pub fn Detalhe.traz(mut t: Detalhe, mut folhas: Folhas, m: Mundo, x: f32, z: f32
                     let l = t.tampas.clone()
                     t.tampas.clear()
                     for (k, s) in l { if k != i { t.tampas.push((k, s)) } }
+                    t.partes[i] = []
                     t.blocos[i].peca = Peca { caixa: b.peca.caixa, ..Peca.vazia() }
                 }
                 continue
@@ -210,7 +217,15 @@ pub fn Detalhe.traz(mut t: Detalhe, mut folhas: Folhas, m: Mundo, x: f32, z: f32
             for s in t.volumes { if b.peca.caixa.longe(s.x, s.z) < s.hx + s.hz && s.topo > b.peca.caixa.y0 && s.base < b.peca.caixa.y1 { tampas_de(f, 0, s, mut l) } }
             for s in l { t.tampas.push((qual, s)) }
         }
-        b.peca.fatias = f.ordena()
+        // vidro e pintura saem inteiros: a ordem dos triângulos deles aparece
+        let l: Vec<Pedaco> = []
+        if b.tipo < VIDRO || b.tipo == MURO || b.tipo == LOJA {
+            let cortes = f.quadricula(LADO_PEDACO)
+            let (fa, pd) = f.ordena_em(cortes)
+            b.peca.fatias = fa
+            l = pd
+        } else { b.peca.fatias = f.ordena() }
+        t.partes[qual] = l
         b.peca = Peca { fase: .Pronta, vaga: folhas.poe(f.v, f.i), fatias: b.peca.fatias, caixa: b.peca.caixa, ..Peca.vazia() }
         t.blocos[qual] = b
     }

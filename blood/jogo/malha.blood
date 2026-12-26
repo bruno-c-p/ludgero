@@ -166,6 +166,55 @@ pub fn Malha.ordena_em(mut m: Malha, cortes: [u32]) -> (Fatias, Vec<Pedaco>) {
     (r, move pd)
 }
 
+/// Junta os triângulos que caem no mesmo quadrado de `lado` metros. Devolve o triângulo em que cada quadrado acaba, para `ordena_em`.
+pub fn Malha.quadricula(mut m: Malha, lado: f32) -> Vec<u32> {
+    let nt = m.i.len() / 3
+    let cx = Caixa.vazia()
+    for k in m.i { cx.junta(m.x(k), m.y(k), m.z(k)) }
+    if nt == 0 { return [] }
+    let nx = ((cx.x1 - cx.x0) / lado).to_u64() + 1
+    let nz = ((cx.z1 - cx.z0) / lado).to_u64() + 1
+    let onde: Vec<u32> = Vec.with_capacity(nt)
+    let conta: Vec<u32> = Vec.filled(nx * nz, 0)
+    for t in 0..nt {
+        let x = (m.x(m.i[t * 3]) + m.x(m.i[t * 3 + 1]) + m.x(m.i[t * 3 + 2])) / 3.0 - cx.x0
+        let z = (m.z(m.i[t * 3]) + m.z(m.i[t * 3 + 1]) + m.z(m.i[t * 3 + 2])) / 3.0 - cx.z0
+        let q = std.num.min((limita(z, 0.0, 1.0e6) / lado).to_u64(), nz - 1) * nx + std.num.min((limita(x, 0.0, 1.0e6) / lado).to_u64(), nx - 1)
+        onde.push(q.to_u32())
+        conta[q] += 1
+    }
+    let cortes: Vec<u32> = []
+    let o: u32 = 0
+    let em: Vec<u32> = Vec.filled(nx * nz, 0)
+    for q in 0..nx * nz {
+        em[q] = o
+        o += conta[q]
+        if conta[q] > 0 { cortes.push(o) }
+    }
+    let novo: Vec<u32> = Vec.filled(m.i.len(), 0)
+    for t in 0..nt {
+        let q = onde[t].to_u64()
+        let d = em[q].to_u64() * 3
+        em[q] += 1
+        for c in 0..3u64 { novo[d + c] = m.i[t * 3 + c] }
+    }
+    m.i = novo
+    cortes
+}
+
+test "quadricular não perde triângulo e separa por lugar" {
+    let m = Malha.nova()
+    for k in 0..6u32 {
+        let v = m.conta()
+        let x = (k % 2).to_f32() * 40.0
+        for (a, b) in [(0.0f32, 0.0f32), (1.0, 0.0), (0.0, 1.0)] { m.v.append_copy([(x + a).to_bits(), b.to_bits(), 0u32, 0u32, 0u32, 0u32, 0u32]) }
+        m.tri(v, v + 1, v + 2)
+    }
+    let c = m.quadricula(32.0)
+    assert(c.len() == 2 && c[0] == 3 && c[1] == 6 && m.i.len() == 18)
+    for t in 0..18u64 { assert((m.x(m.i[t]) > 20.0) == (t >= 9)) }
+}
+
 /// Até que faixa de tamanho vai a malha principal de uma quadra; cada faixa acima dela é uma malha à parte.
 pub const GROSSAS: u64 = 3
 

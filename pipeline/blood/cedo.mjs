@@ -9,11 +9,10 @@ await new Promise(ok => srv.on('listening', ok));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 async function lista(modo) {
   pedidos.length = 0; const p = await b.newPage({ viewport: { width: 160, height: 90 } }); await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?teste&mudo&sem=cedo${modo}`);
-  await p.evaluate(`(async()=>{const dorme=t=>new Promise(r=>setTimeout(r,t));while(!window.T?.jogo)await dorme(50);const T=window.T;for(const k of ['drawElementsInstanced','drawElements','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}while(!(T.n(9)===3&&T.n(8)===0&&T.n(0)===1)){T.quadro(.03);await dorme(10)}})()`);
+  await p.evaluate(`(async()=>{const dorme=t=>new Promise(r=>setTimeout(r,t));while(!window.T?.jogo)await dorme(50);const T=window.T;for(const k of ['drawElementsInstanced','drawElements','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}while(T.n(50)!==1){T.quadro(.03);await dorme(10)}})()`);
   const l = [...new Set(pedidos)]; await p.close(); return l;
 }
-// o elenco de veículos muda com a hora: só entram os que o jogo pede sempre, e os outros ele pede sozinho logo em seguida
-const dado = u => /\.(bin|json|webp|jpg)$/.test(u) && !/^\/img\//.test(u) && (!/^\/(data\/frota|blood\/portas)\//.test(u) || /\/fusca\.bin$/.test(u)), nome = u => u.startsWith('/blood/') ? u.slice(7) : '..' + u;
+const dado = u => /\.(bin|json|webp|jpg)$/.test(u) && !/^\/img\//.test(u), nome = u => u.startsWith('/blood/') ? u.slice(7) : '..' + u;
 const cel = (await lista('&toque')).filter(dado).map(nome), pc = (await lista('')).filter(dado).map(nome); await b.close(); srv.close();
 // primeiro o que o jogo abre primeiro; ruas e quadras só são montadas depois de tudo o mais
 const fim = u => /arv\/q\/|^piso\//.test(u) && !u.endsWith('lista.json') ? 1 : 0, ordem = l => l.map((u, i) => [fim(u), i, u]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);

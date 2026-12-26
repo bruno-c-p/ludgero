@@ -250,7 +250,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     for k in 0..PILHA {
         p.tiras[k] = placa.Gl.textura()
         let zero = if k < 10 { "0" } else { "" }
-        placa.Pagina.pede_foto((500 + k).to_u32(), "../mat/m/$zero$k.webp", p.tiras[k], placa.RGBA8)
+        placa.Pagina.pede_foto((500 + k).to_u32(), "../mat/${if p.rapido { "c" } else { "m" }}/$zero$k.webp", p.tiras[k], placa.RGBA8)
     }
     // nomes de rua, placas e propagandas; letreiros do centro
     for k in 0..2u64 {
@@ -288,7 +288,7 @@ pub fn Pintor.guarda_material(mut p: Pintor, k: u64) needs { placa.Gl } {
     }
     for q in 0..2u64 {
         placa.Gl.usa(p.corta.p)
-        placa.Gl.u4f(p.corta.uj, q.to_f32(), 0.0, 0.0, 0.0)
+        placa.Gl.u4f(p.corta.uj, q.to_f32(), if p.rapido { 1.0 } else { 0.0 }, 0.0, 0.0)
         p.pilhas[2 + q].pinta(p, k, p.tiras[k])
     }
     placa.Gl.apaga_tex(p.tiras[k])

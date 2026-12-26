@@ -118,6 +118,7 @@ node tests/blood/horas.mjs        # horas de jogo em segundos: acusa conta que e
 node tests/blood/abertura.mjs     # segura um arquivo de cada vez na abertura
 node tests/blood/roubo.mjs        # roubar carro
 node tests/blood/benchmark.mjs    # o botão Benchmark de Opções, do começo ao fim, num celular simulado
+node tests/blood/academia.mjs     # dois jogadores: um treina e o outro vê o músculo (com `npm run dev` em servidor/)
 node tests/blood/roubo_sala.mjs   # dois jogadores roubam o mesmo carro (com `npm run dev` em servidor/)
 cd servidor && npm test           # regras da sala
 ```

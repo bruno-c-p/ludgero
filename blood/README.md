@@ -36,6 +36,8 @@ Os arquivos pequenos da abertura vêm juntos em pacotes (`game/blood/pac`), e no
 | `jogo/turnos.blood` | programas do dia, sem a conta dos postes, e da noite, compilados com o jogo aberto e trocados um por quadro |
 | `jogo/capim.blood` | grama aparada na cidade e capim alto no mato, em volta da câmera |
 | `jogo/beira.blood` | tufos na beira da calçada e no canteiro, folhas caídas e o tapete de folhas da copa; as faixas de grama vêm de `beira.bin`, feito por `pipeline/blood/beira.mjs` |
+| `jogo/treino.blood` | academias: os aparelhos, os exercícios, a barra e o corpo que ganha e perde músculo |
+| `jogo/comercio.blood`, `bebida.blood` | pontos de usar a pé, dinheiro e bebidas |
 | `jogo/pombos.blood` | pombos da praça: bicam, andam e levantam voo quando alguém corre ou um carro passa |
 | `jogo/cabine.blood` | dentro do carro: retrovisores, água no vidro, limpador e terço |
 | `jogo/relogios.blood` | mostradores do painel, gravados por `pipeline/blood/relogios.mjs` a partir de `pipeline/gerador/js/cabine.js` |
@@ -77,6 +79,10 @@ O aerofólio e as rodas novas só viram malha quando aparece o primeiro carro qu
 `game/blood/oficina.js` põe um ponto em cima de cada parte do carro (altura, rodas, pintura, vidro, neon, motor, aerofólio e som), abre o balão da parte tocada e guarda a garagem no navegador (`gtasl_garagem`). Quem diz onde cada parte está na tela é `jogo_parte`, lido depois de cada quadro; com um balão aberto, `jogo_oficina_lado` leva o carro para a esquerda. O servidor da sala precisa ser publicado junto com a página: o antigo recusa o carro mexido.
 
 `node tests/blood/oficina.mjs` confere tudo com três jogadores, com `npx wrangler dev --port 8799` rodando em `servidor/`.
+
+## Academias
+
+O corpo vai de -1 (seco) a 1 (musculoso), em `Jogo.forma`, e cada aparelho é uma linha de `ESTACOES` em `jogo/treino.blood`. Quanto cada ponto da malha cresce ou encolhe vem de `game/gente/musculo/<corpo>.bin`, feito por `python3 pipeline/musculo.py` e depois `python3 pipeline/blood/espreme.py game/gente/musculo`. O arquivo, de 4 a 7 KB, só é pedido quando alguém com aquele corpo tem músculo. O `.1` do sombreado de gente tem de ser igual ao `ALCANCE` do script. Teste: `npx wrangler dev --port 8799` em `servidor/` e `node tests/blood/academia.mjs`.
 
 ## Teste longo
 

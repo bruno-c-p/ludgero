@@ -9,6 +9,8 @@ const RECADOS: [str; 6] = ["", "A polícia tá de olho em ti!", "Duas estrelas. 
 const APAGADO: f32 = 4.2
 pub const PRESO: u32 = 1
 pub const LASCOU: u32 = 2
+/// bebeu demais
+pub const APAGOU: u32 = 3
 
 /// Caminho de uma viatura até o jogador.
 struct Rota { num: u32, pts: Vec<f32>, pi: u64, t: f32 }
@@ -67,7 +69,7 @@ pub fn Jogo.machuca(mut j: Jogo, d: f32) {
     }
 }
 
-priv fn Jogo.apaga(mut j: Jogo, motivo: u32) {
+pub fn Jogo.apaga(mut j: Jogo, motivo: u32) {
     if j.pol.fim > 0.0 || (motivo == PRESO && j.pol.estrelas == 0) { return }
     j.pol.fim = APAGADO
     j.pol.motivo = motivo
@@ -331,7 +333,7 @@ priv fn Jogo.acorda(mut j: Jogo) {
     }
     j.dirige = .None
     j.carona = .None
-    let (x, z): (f32, f32) = if j.pol.motivo == PRESO { (-170.0, 60.0) } else { (180.0, -190.0) }
+    let (x, z): (f32, f32) = if j.pol.motivo == PRESO { (-170.0, 60.0) } else if j.pol.motivo == APAGOU { (-14.0, -40.0) } else { (180.0, -190.0) }
     // na calçada mais perto que não seja ponte nem tenha muro, mureta ou poste em cima
     let (cx, cz) = (x, z)
     let achou = false
@@ -349,6 +351,7 @@ priv fn Jogo.acorda(mut j: Jogo) {
             achou = true
         }
     }
+    j.ressaca(if j.pol.motivo == APAGOU { 0.3 } else { 0.0 })
     j.eu = Pessoa { x, z, y: j.pisa_em(x, z, ALTO), yaw: j.eu.yaw }
     j.corpo = Corpo { av: j.av }
     j.caido = 0.0

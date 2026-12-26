@@ -175,7 +175,8 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     placa.Gl.liga_buffer(placa.VBO, j.p.copias)
     placa.Gl.dados_f(placa.VBO, j.bosque.copias, placa.MUDA)
     j.det.escolhe(j.oculto, pl, x, z)
-    pose(mut j, limita(c.sol[1] * 1.6, 0.0, 1.0) * (1.0f32 - c.noite))
+    j.dobra.luz = limita(c.sol[1] * 1.6, 0.0, 1.0) * (1.0f32 - c.noite)
+    pose(mut j, j.dobra.luz)
     separa_pombos(mut j, pl, x, y, z, c.noite)
     separa_vacas(mut j, pl, x, z)
     separa_soltos(mut j)
@@ -415,6 +416,24 @@ priv fn Jogo.larga_longe(mut j: Jogo) {
     }
 }
 
+/// A pose do jogador a pé. No quadro dobrado ela também anda nos quadros que só movem a imagem.
+pub fn Jogo.posa_eu(mut j: Jogo, luz: f32) {
+    let dt = limita(j.tempo - j.posou_eu, 0.0, 0.1)
+    j.posou_eu = j.tempo
+    let so = Sorte.de(j.quadro, 0)
+    j.corpo.expressa(j.gente.jeitos[0], hip(j.eu.vx, j.eu.vz) > 4.2, j.tempo, luz, dt, mut so)
+    let c = j.corpo
+    let q = j.quedas.de(0)
+    j.vive_eu(q == NAO, dt)
+    let modo: u32 = 0
+    if q == NAO && j.posa_embarque() { modo = 1 } else if q == NAO { j.gente.posa(c, 0) } else {
+        j.quedas.l[q].escreve(mut j.gente, c, 0)
+        modo = 2
+    }
+    j.emenda(modo, dt)
+    j.gente.com_pronta = false
+}
+
 /// Calcula as poses deste quadro, sobe a tabela e separa os lotes.
 priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
     let dt = limita(j.tempo - j.posou, 0.0, 0.1)
@@ -422,18 +441,7 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
     j.copias_gente.clear()
     j.lotes_gente.clear()
     if j.em() == .None {
-        let so = Sorte.de(j.quadro, 0)
-        j.corpo.expressa(j.gente.jeitos[0], hip(j.eu.vx, j.eu.vz) > 4.2, j.tempo, luz, dt, mut so)
-        let c = j.corpo
-        let q = j.quedas.de(0)
-        j.vive_eu(q == NAO, dt)
-        let modo: u32 = 0
-        if q == NAO && j.posa_embarque() { modo = 1 } else if q == NAO { j.gente.posa(c, 0) } else {
-            j.quedas.l[q].escreve(mut j.gente, c, 0)
-            modo = 2
-        }
-        j.emenda(modo, dt)
-        j.gente.com_pronta = false
+        j.posa_eu(luz)
         for v in [j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 1.0, 0.0, 0.0] { j.copias_gente.push(v) }
     } else {
         j.gente.com_pronta = false

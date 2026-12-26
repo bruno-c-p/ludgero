@@ -10,18 +10,18 @@ pub const MUSCULO: u32 = 700
 pub enum Exercicio { Empurra, Anda, Agacha, Ergue, Rosca, Pula }
 
 /// Um lugar de treinar: onde fica quem treina e para onde olha. `mx` e `mz`: o aparelho da praça, que se mexe junto.
-pub struct Estacao { pub x: f32, pub z: f32, pub yaw: f32, pub faz: Exercicio, pub nome: str, pub mx: f32 = 0.0, pub mz: f32 = 0.0 }
+pub struct Estacao { pub x: f32, pub z: f32, pub yaw: f32, pub faz: Exercicio, pub nome: str, pub onde: str, pub mx: f32 = 0.0, pub mz: f32 = 0.0 }
 
-/// Os dois aparelhos livres da praça, os vãos e a frente da MYBOX, o Espaço Funcional e a academia da SC-108. Quem mora na cidade usa os outros três da praça (PAPEIS).
+/// Os dois aparelhos livres da praça, o vão e as duas frentes da MYBOX, o Espaço Funcional e a academia da SC-108. Quem mora na cidade usa os outros três da praça (PAPEIS).
 pub const ESTACOES: [Estacao; 8] = [
-    Estacao { x: -40.774, z: -46.419, yaw: 0.823, faz: .Empurra, nome: "fazer supino", mx: -40.36, mz: -46.03 },
-    Estacao { x: -41.522, z: -44.385, yaw: -2.319, faz: .Anda, nome: "caminhar no aparelho", mx: -41.72, mz: -44.57 },
-    Estacao { x: 253.14, z: -186.93, yaw: 2.436, faz: .Ergue, nome: "erguer a barra" },
-    Estacao { x: 249.18, z: -190.3, yaw: 2.436, faz: .Agacha, nome: "agachar com a barra" },
-    Estacao { x: 223.51, z: -200.38, yaw: -2.285, faz: .Rosca, nome: "fazer rosca com a barra" },
-    Estacao { x: 298.76, z: -147.8, yaw: 2.436, faz: .Pula, nome: "fazer polichinelo" },
-    Estacao { x: 295.1, z: -150.92, yaw: 2.436, faz: .Agacha, nome: "agachar com a barra" },
-    Estacao { x: -230.02, z: 44.69, yaw: -2.289, faz: .Rosca, nome: "fazer rosca com a barra" },
+    Estacao { x: -40.774, z: -46.419, yaw: 0.823, faz: .Empurra, nome: "Fazer supino", onde: "Academia da praça", mx: -40.36, mz: -46.03 },
+    Estacao { x: -41.522, z: -44.385, yaw: -2.319, faz: .Anda, nome: "Caminhar no aparelho", onde: "Academia da praça", mx: -41.72, mz: -44.57 },
+    Estacao { x: 253.14, z: -186.93, yaw: 2.436, faz: .Ergue, nome: "Erguer a barra", onde: "MYBOX" },
+    Estacao { x: 252.0, z: -189.6, yaw: 2.436, faz: .Agacha, nome: "Agachar com a barra", onde: "MYBOX" },
+    Estacao { x: 223.51, z: -200.38, yaw: -2.285, faz: .Rosca, nome: "Fazer rosca com a barra", onde: "MYBOX" },
+    Estacao { x: 298.76, z: -147.8, yaw: 2.436, faz: .Pula, nome: "Fazer polichinelo", onde: "Espaço Funcional" },
+    Estacao { x: 295.1, z: -150.92, yaw: 2.436, faz: .Agacha, nome: "Agachar com a barra", onde: "Espaço Funcional" },
+    Estacao { x: -230.02, z: 44.69, yaw: -2.289, faz: .Rosca, nome: "Fazer rosca com a barra", onde: "Academia da SC-108" },
 ]
 
 /// O treino de quem joga. `fase`: em que ponto do movimento está, em radianos. `volta_`: onde estava antes de subir no aparelho.
@@ -48,20 +48,19 @@ priv fn Exercicio.passo(e: Exercicio) -> f32 {
 
 pub fn Jogo.treinando(j: Jogo) -> bool { j.treino.k != NAO }
 
-/// O lugar livre de treinar ao alcance, ou NAO.
-pub fn Jogo.estacao_perto(j: Jogo) -> u64 {
-    if j.em() != .None || j.treinando() || j.caido > 0.0 || j.pol.fim > 0.0 || j.embarque.tem || j.eu.no_ar || j.eu.nada || j.drone.est != .Guardado { return NAO }
-    let qual = NAO
-    let d = AO_ALCANCE
+/// Cada aparelho é um ponto de usar, como os balcões do comércio.
+pub fn poe_academias(mut l: Vec<Ponto>) {
     for i in 0..ESTACOES.len() {
         let e = ESTACOES[i]
-        let q = hip(e.x - j.eu.x, e.z - j.eu.z)
-        if q < d && !j.ocupada(i) {
-            d = q
-            qual = i
-        }
+        l.push(Ponto { id: 500 + i.to_u32(), x: e.x, z: e.z, r: AO_ALCANCE, ramo: .Academia, nome: e.onde.clone() })
     }
-    qual
+}
+
+/// O que se faz no aparelho do ponto `p`: nada enquanto um amigo está nele.
+pub fn Jogo.poe_treino(j: Jogo, mut l: Vec<Opcao>, p: Ponto) {
+    let k = (p.id - 500).to_u64()
+    if j.ocupada(k) { return }
+    l.push(Opcao { codigo: 300 + k.to_u32(), nome: ESTACOES[k].nome.clone() })
 }
 
 /// Um amigo já está nesse lugar.

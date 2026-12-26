@@ -20,8 +20,8 @@ async function entra(n) {
 const [a, c] = await Promise.all([entra('Ana'), entra('Beto')]), junto = f => Promise.all([a, c].map(p => p.evaluate(f)));
 const E = 17, ESPACO = 5, FRENTE = 0;
 // a dois passos do supino da praça
-await a.evaluate('(async()=>{T.e.jogo_vai(T.jogo,-41.5,-47.2,.8,15);await corre(1)})()'); const antes = await a.evaluate('[T.n(3),T.n(4)]');
-confere(/^E: /.test(await a.textContent('#prompt')) && await a.evaluate("document.getElementById('usa').classList.contains('tem')"), 'perto do aparelho aparecem a frase e o botão do dedo', await a.textContent('#prompt'));
+await a.evaluate('(async()=>{T.e.jogo_vai(T.jogo,-41.5,-47.2,.8,15);for(let i=0;i<900&&(i<20||T.n(0)!==1);i++){T.quadro(1/30);await dorme(3)}await corre(1)})()'); const antes = await a.evaluate('[T.n(3),T.n(4)]');
+confere(/^Fazer supino/.test(await a.textContent('#chegan')) && await a.isVisible('#chega') && await a.evaluate("document.getElementById('usa').classList.contains('tem')"), 'perto do aparelho aparecem a frase e o botão do dedo', await a.textContent('#chegan'));
 confere(a.musculos.length + c.musculos.length === 0, 'nada do músculo baixa antes de treinar');
 await a.evaluate(`toca(${E})`); confere(await a.evaluate('F(2)') === 0, 'a tecla E começa o supino');
 const lento = await a.evaluate('(async()=>{const f=F(0);await corre(10);return F(0)-f})()'), rapido = await a.evaluate(`(async()=>{const f=F(0);for(let i=0;i<20;i++){toca(${ESPACO});await corre(.48)}return F(0)-f})()`);

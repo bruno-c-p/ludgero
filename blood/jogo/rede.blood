@@ -1479,7 +1479,7 @@ pub fn Jogo.anda_sala(mut j: Jogo, dt: f32) {
     }
     j.sala.h0 = j.hora
     j.sala.c0 = j.tempo_.alvo
-    let morto = j.pol.fim > 0.0 && j.pol.motivo == LASCOU
+    let morto = j.pol.fim > 0.0 && j.pol.motivo != PRESO
     if morto && !j.sala.morto {
         // quem me acertou há pouco leva a fama
         let por = if t - j.sala.bateu_em < 6000.0 { j.sala.bateu } else { 0u32 }

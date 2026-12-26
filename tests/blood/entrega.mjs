@@ -35,13 +35,13 @@ for (let i = 0; i < n; i++) diz(await p.evaluate(`LOJAS[${i}][2]`), await p.eval
   await vai(cx+20,cz);await passa(60);if(!T.n(68))return 'o cliente não apareceu';if(!T.n(60))return 'entregou de longe';
   let c=-1;for(let i=0;i<T.n(18);i++)if(T.e.jogo_alguem(T.jogo,i,5)===8)c=i;if(c<0)return 'ninguém espera';const a=Math.hypot(T.e.jogo_alguem(T.jogo,c,0)-cx,T.e.jogo_alguem(T.jogo,c,1)-cz);if(a>1)return 'o cliente está a '+a.toFixed(1)+' m do lugar';
   await vai(cx+1.5,cz);await passa(40);if(T.n(60))return 'não entregou a '+T.n(69).toFixed(1)+' m';const v=T.n(66)-antes;if(v<9||v>60)return 'pagou '+v;if(tela().ped)return 'o cartão ficou na tela';return ''})()`).catch(String));
-diz('devolver', await p.evaluate(`(async()=>{const [x,z]=LOJAS[0],g=T.n(66);await vai(x,z);await passa(10);await E();await passa(4);if(!T.n(60))return 'não pegou';await E(201);await passa(4);return T.n(60)?'não devolveu':T.n(66)!==g?'pagou':T.n(67)?'manteve a sequência':T.n(33)?'ficou o caminho':''})()`).catch(String));
-diz('atraso', await p.evaluate(`(async()=>{const [x,z]=LOJAS[0],g=T.n(66);await vai(x,z);await passa(10);await E();await passa(4);if(!T.n(60))return 'não pegou';
+diz('devolver', await p.evaluate(`(async()=>{const [x,z]=LOJAS[0],g=T.n(66);await vai(x,z);await passa(20);await E();await passa(4);if(!T.n(60))return 'não pegou';await E(201);await passa(4);return T.n(60)?'não devolveu':T.n(66)!==g?'pagou':T.n(67)?'manteve a sequência':T.n(33)?'ficou o caminho':''})()`).catch(String));
+diz('atraso', await p.evaluate(`(async()=>{const [x,z]=LOJAS[0],g=T.n(66);await vai(x,z);await passa(20);await E();await passa(4);if(!T.n(60))return 'não pegou';
   const cx=T.n(61),cz=T.n(62);for(let i=0;T.n(63)>0&&i<9000;i++){T.e.jogo_perdoa(T.jogo);T.e.jogo_simula(T.jogo,.05);if(i%50===0)await new Promise(r=>setTimeout(r,1))}
   await vai(cx+1.5,cz);await passa(60);if(T.n(60))return 'não entregou';const v=T.n(66)-g;if(v<8||v>28)return 'pagou '+v;if(T.n(67))return 'contou como no prazo';
-  await vai(x,z);await passa(10);await E();await passa(4);for(let i=0;T.n(60)&&i<9000;i++){T.e.jogo_perdoa(T.jogo);T.e.jogo_simula(T.jogo,.05);if(i%50===0)await new Promise(r=>setTimeout(r,1))}
+  await vai(x,z);await passa(20);await E();await passa(4);for(let i=0;T.n(60)&&i<9000;i++){T.e.jogo_perdoa(T.jogo);T.e.jogo_simula(T.jogo,.05);if(i%50===0)await new Promise(r=>setTimeout(r,1))}
   return T.n(60)?'o cliente esperou para sempre':T.n(66)-g!==v?'pagou o cancelado':''})()`).catch(String));
-diz('de cima da moto', await p.evaluate(`(async()=>{const V=(i,k)=>T.e.jogo_veiculo(T.jogo,i,k),[x,z]=LOJAS[0];await vai(x,z);await passa(10);await E();await passa(4);if(!T.n(60))return 'não pegou';const cx=T.n(61),cz=T.n(62),g=T.n(66);
+diz('de cima da moto', await p.evaluate(`(async()=>{const V=(i,k)=>T.e.jogo_veiculo(T.jogo,i,k),[x,z]=LOJAS[0];await vai(x,z);await passa(20);await E();await passa(4);if(!T.n(60))return 'não pegou';const cx=T.n(61),cz=T.n(62),g=T.n(66);
   await vai(cx+20,cz);await passa(60);let c=-1;for(let i=0;i<T.n(18);i++)if(T.e.jogo_alguem(T.jogo,i,5)===8)c=i;if(c<0)return 'ninguém espera';
   // a moto fica na calçada a 4 m do cliente e quem joga chega nela pelo lado de lá
   const a=T.e.jogo_alguem(T.jogo,c,3)+Math.PI/2;for(const s of [1,-1]){const ux=Math.sin(a)*s,uz=Math.cos(a)*s;T.e.jogo_vai(T.jogo,cx+ux*10,cz+uz*10,Math.atan2(-ux,-uz),15);T.quadro(.001);if(!T.e.jogo_surge(T.jogo,13))return 'sem moto';

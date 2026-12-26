@@ -140,10 +140,12 @@ priv fn vagas(ni: u64) -> u64 { ni + (ni & 1) }
 /// O lugar de um ponto da cidade ou do chão em dois números: x e z em passos de 1/512 m, com 22 bits, e y em passos de 1/1024 m, com 20.
 /// Os 16 de cima de cada um vêm primeiro; o que sobra vai junto no quarto. Ele nunca vale 1, que é como o programa reconhece a malha
 /// que não vem apertada (LUGAR, em sombreado.blood).
+@inline
+@overflow(wrap)
 pub fn aperta_lugar(x: f32, y: f32, z: f32) -> (u32, u32) {
-    let a = limita(std.f32.round((x - X0) * 512.0), 0.0, 4194303.0).to_u32()
-    let b = limita(std.f32.round((y + 128.0) * 1024.0), 0.0, 1048575.0).to_u32()
-    let c = limita(std.f32.round((z - Z0) * 512.0), 0.0, 4194303.0).to_u32()
+    let a = (limita((x - X0) * 512.0, 0.0, 4194303.0) + 0.5).to_u32()
+    let b = (limita((y + 128.0) * 1024.0, 0.0, 1048575.0) + 0.5).to_u32()
+    let c = (limita((z - Z0) * 512.0, 0.0, 4194303.0) + 0.5).to_u32()
     let resto = (a & 63) | (c & 63) << 6 | (b & 15) << 12
     if resto == 1 { resto = 0 }
     (a >> 6 | b >> 4 << 16, c >> 6 | resto << 16)
@@ -198,6 +200,20 @@ pub fn Folhas.reserva(mut f: Folhas, nv: u64, ni: u64) -> Vaga needs { placa.Gl 
     g
 }
 
+@overflow(wrap)
+priv fn aperta_pontos(v: [u32], passo: u64, mut curto: Vec<u32>) {
+    let s = curto.items.slice_mut(0, curto.len())
+    let (p, d): (u64, u64) = (0, 0)
+    while p < v.len() {
+        let (a, b) = aperta_lugar(std.f32.from_bits(v[p]), std.f32.from_bits(v[p + 1]), std.f32.from_bits(v[p + 2]))
+        s[d] = a
+        s[d + 1] = b
+        for q in 2..passo { s[d + q] = v[p + q + 1] }
+        p += PASSO
+        d += passo
+    }
+}
+
 /// Manda mais um pedaço da malha para o lugar que `reserva` separou, primeiro os pontos e depois os índices. `em`: 0 no começo, e daí em
 /// diante o que a chamada anterior devolveu; NAO quer dizer que acabou.
 pub fn Folhas.sobe(f: Folhas, g: Vaga, v: [u32], i: [u32], em: u64) -> u64 needs { placa.Gl } {
@@ -206,14 +222,8 @@ pub fn Folhas.sobe(f: Folhas, g: Vaga, v: [u32], i: [u32], em: u64) -> u64 needs
     if em < g.nv {
         let ate = std.num.min(em + LOTE_PONTOS, g.nv)
         placa.Gl.liga_buffer(placa.VBO, f.l[g.folha].vbo)
-        let curto: Vec<u32> = Vec.with_capacity((ate - em) * f.passo)
-        for k in em..ate {
-            let p = k * PASSO
-            let (a, b) = aperta_lugar(std.f32.from_bits(v[p]), std.f32.from_bits(v[p + 1]), std.f32.from_bits(v[p + 2]))
-            curto.push(a)
-            curto.push(b)
-            for q in 3..f.passo + 1 { curto.push(v[p + q]) }
-        }
+        let curto: Vec<u32> = Vec.filled((ate - em) * f.passo, 0)
+        aperta_pontos(v[em * PASSO..ate * PASSO], f.passo, mut curto)
         placa.Gl.dados_em(placa.VBO, ((g.v0 + em) * f.passo * 4).to_i32(), curto)
         placa.Gl.liga_vao(0)
         return ate

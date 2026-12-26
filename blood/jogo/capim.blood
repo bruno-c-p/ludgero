@@ -145,7 +145,7 @@ pub fn capim(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     // do alto não se vê lâmina nenhuma
     if j.cam[1] > j.m.altura(x, z) + 40.0 { return }
     j.capim.acompanha(j.m, x, z)
-    placa.Gl.liga_tex(0, placa.T2, j.p.t_mato[0])
+    placa.Gl.liga_tex(FOTO_FOLHA, placa.T2A, j.p.t_mato[0])
     placa.Gl.liga_tex(1, placa.T2, j.capim.tex)
     placa.Gl.liga_tex(2, placa.T2, j.piso.normal)
     placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
@@ -213,7 +213,7 @@ void main(){LUGAR(.44,20.33,28.46)
 
 /// A lâmina nasce da cor do chão: as contas de `relva` e `pasto` são as do terreno.
 pub const FS_CAPIM: str = r"
-in vec3 vP;in vec4 vG;in vec2 vQ;in vec2 vU;uniform sampler2D uCor,uOrm,uFoto;uniform highp sampler2DArray uMatA;layout(location=0) out vec4 o;const vec3 uO=vec3(-4296.,-3196.,8192.);
+in vec3 vP;in vec4 vG;in vec2 vQ;in vec2 vU;uniform sampler2D uOrm,uFoto;uniform highp sampler2DArray uMatA;layout(location=0) out vec4 o;const vec3 uO=vec3(-4296.,-3196.,8192.);
 vec3 claro(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
 void chao(vec2 p,vec3 mac,out vec3 re,out vec3 pa){vec4 n1=texture(uRuido,p*.013),n2=texture(uRuido,p*.0021+.4),n3=texture(uRuido,p*.097+.2);vec3 a=textureLod(uMatA,vec3(p*.7143,23.),3.).rgb*vec3(1.1,1.2,1.25)*.85;float se=smoothstep(.50,.68,n3.r*.55+n1.r*.5),tr=smoothstep(.56,.66,n3.a*.6+n1.b*.42);
  re=a*.857*vec3(.60,.74,.36)*(.58+.46*n2.r);re=mix(re,re*vec3(1.42,1.13,.80),se*.62);re=mix(re,re*vec3(.62,.86,.72),tr*.75);re=mix(vec3(dot(re,vec3(.35,.5,.15))),re,.54)*vec3(1.02,.91,.74);
@@ -230,7 +230,7 @@ void main(){vec2 q=(vQ-uO.xy)/uO.z,nc=texture(uOrm,q).rg*2.-1.;vec3 Nc=normalize
 #endif
  vec3 r=folha(vP,N,Lf,c,.6*(1.-.35*uWet),CA,.7,.35,vec3(1.));
 #else
- vec4 t=texture(uCor,vU);al=nitida(t.a);if(al<.03)discard;t.rgb/=max(t.a,.02);chao(vQ,mac,re,pa);vec3 cg=mix(re*1.2,pa*1.1,vG.z);float lg=distance(vP.xz,uCam.xz);c=t.rgb;
+ vec4 t=ramo_(vU,0.);al=nitida(t.a);if(al<.03)discard;t.rgb/=max(t.a,.02);chao(vQ,mac,re,pa);vec3 cg=mix(re*1.2,pa*1.1,vG.z);float lg=distance(vP.xz,uCam.xz);c=t.rgb;
  if(vG.y<.5){float am=fract(vG.y)*2.2,lz=dot(c,vec3(.35,.5,.15)),pe=1.-smoothstep(10.,34.,lg);vec3 cb=cg*mix(.82,1.2,fract(am*7.3));cb=mix(cb,dot(cg,vec3(.35,.5,.15))*vec3(1.42,1.20,.76),smoothstep(.80,.92,am)*.75);float cz=dot(cb,vec3(.35,.5,.15));
   c=max(mix(mix(vec3(cz),cb,.86)*.88,mix(vec3(cz),cb,.88)*clamp(lz*9.5,.22,1.9)*mix(.55,1.12,vG.x),pe*.85+.1)+(c-lz)*.16*pe,vec3(.004));}
  else if(vG.y<1.5)c=mix(c,cg,.6);else c*=1.3;

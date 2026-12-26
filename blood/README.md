@@ -8,6 +8,8 @@ Abre em `/blood/`. `?medir` passa sozinho por sete cenas e mostra o resultado nu
 
 O navegador só deixa o WebAssembly chegar na placa de vídeo, na rede e no teclado por meio do JavaScript. Por isso existe `game/blood/ponte.js`, que só repassa: chama o WebGL2, busca arquivos, abre imagens e entrega as teclas. Mapa, malhas, física, câmera, céu, sombras, o que desenhar e os shaders ficam em Blood.
 
+Quem baixa é `game/blood/rede.js`. Todo endereço leva a soma do arquivo (`game/blood/somas.js`), e por isso `game/_headers` manda o aparelho guardar tudo por um ano: a segunda abertura só pergunta pela página. `pipeline/blood/versao.mjs` refaz as somas e tem que rodar sempre que um arquivo de `game/` mudar; em conflito de `somas.js` ou de `?v=`, basta rodar de novo. O que a abertura pede é pedido logo que o jogo.wasm chega, pela lista de `pipeline/blood/cedo.json`, que `pipeline/blood/cedo.mjs` refaz.
+
 `game/blood/aperta.js` é a exceção: comprime cada foto na própria placa quando ela chega (BC7 e BC5 no computador, ASTC e EAC no celular), para ocupar um quarto da memória. Antes, faz uma prova; se a placa errar, as fotos ficam sem compressão.
 
 | Arquivo | O que faz |

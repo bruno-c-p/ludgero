@@ -39,7 +39,7 @@
 #menu nav button:is(:focus,.ab,nav:not(:focus-within) :hover){opacity:1;outline:none;transform:translateX(1em)}
 #menu nav button.ab::before{opacity:1;transform:none;background:var(--atencao);box-shadow:0 0 .8em var(--atencao)}
 #menu nav button:is(:focus,nav:not(:focus-within) :hover)::before{opacity:1;transform:none;background:var(--siga);box-shadow:0 0 .8em var(--siga)}
-#menu nav #play{font-size:3.4em;font-weight:900;font-stretch:125%;letter-spacing:0;line-height:1;opacity:1;padding:.14em .4em .14em 0;margin-bottom:.14em}
+#menu nav #play{font-size:3.4em;font-weight:900;font-stretch:125%;letter-spacing:0;line-height:1;opacity:1;white-space:nowrap;padding:.14em .4em .14em 0;margin-bottom:.14em}
 #menu nav #play::before{left:-.5em;width:.2em;height:.2em;margin-top:-.1em}#menu nav #play:is(:focus,nav:not(:focus-within) :hover){transform:translateX(.5em)}
 #menu.pause nav #play{font-size:2.3em}#menu.pause nav #play::before{left:-.72em;width:.29em;height:.29em;margin-top:-.145em}#menu.pause nav #play:is(:focus,nav:not(:focus-within) :hover){transform:translateX(.72em)}
 

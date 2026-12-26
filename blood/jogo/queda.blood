@@ -219,7 +219,8 @@ priv fn Queda.para_os_ossos(c: Queda, mut g: Gente) {
 }
 
 /// Quanto leva para ficar de pé: nem todo mundo tem a mesma pressa.
-pub fn Queda.dura(c: Queda) -> f32 { (if c.brucos { 1.95f32 } else { 2.35 }) * (0.92f32 + c.jeito * 0.2) }
+/// Quem joga levanta mais depressa, para não ficar esperando.
+pub fn Queda.dura(c: Queda) -> f32 { if c.quem == 0 { if c.brucos { 1.5 } else { 1.75 } } else { (if c.brucos { 1.95f32 } else { 2.35 }) * (0.92f32 + c.jeito * 0.2) } }
 
 /// Põe a pose na linha da tabela. `corpo`: o que a pessoa faz de pé, para onde a pose de levantar vai no fim.
 pub fn Queda.escreve(c: Queda, mut g: Gente, corpo: Corpo, lin: u64) {
@@ -618,6 +619,11 @@ priv fn Jogo.eu_no_chao(mut j: Jogo, mut c: Queda, dt: f32) -> bool {
     let k = std.f32.exp(-5.0f32 * dt)
     c.salto = [c.salto[0] * k, c.salto[1] * k]
     if c.de_pe >= 0.0 {
+        if j.quer_andar && c.de_pe > c.dura() * 0.72 {
+            // já está quase de pé e quer ir: sai andando dali
+            j.caido = 0.0
+            return false
+        }
         j.caido = std.f32.max(0.0, c.dura() - c.de_pe)
         return c.de_pe < c.dura()
     }

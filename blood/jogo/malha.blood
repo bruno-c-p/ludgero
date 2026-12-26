@@ -165,3 +165,132 @@ pub fn Malha.ordena_em(mut m: Malha, cortes: [u32]) -> (Fatias, Vec<Pedaco>) {
     m.i = novo
     (r, move pd)
 }
+
+/// Junta os triângulos que caem no mesmo quadrado de `lado` metros. Devolve o triângulo em que cada quadrado acaba, para `ordena_em`.
+pub fn Malha.quadricula(mut m: Malha, lado: f32) -> Vec<u32> {
+    let nt = m.i.len() / 3
+    let cx = Caixa.vazia()
+    for k in m.i { cx.junta(m.x(k), m.y(k), m.z(k)) }
+    if nt == 0 { return [] }
+    let nx = ((cx.x1 - cx.x0) / lado).to_u64() + 1
+    let nz = ((cx.z1 - cx.z0) / lado).to_u64() + 1
+    let onde: Vec<u32> = Vec.with_capacity(nt)
+    let conta: Vec<u32> = Vec.filled(nx * nz, 0)
+    for t in 0..nt {
+        let x = (m.x(m.i[t * 3]) + m.x(m.i[t * 3 + 1]) + m.x(m.i[t * 3 + 2])) / 3.0 - cx.x0
+        let z = (m.z(m.i[t * 3]) + m.z(m.i[t * 3 + 1]) + m.z(m.i[t * 3 + 2])) / 3.0 - cx.z0
+        let q = std.num.min((limita(z, 0.0, 1.0e6) / lado).to_u64(), nz - 1) * nx + std.num.min((limita(x, 0.0, 1.0e6) / lado).to_u64(), nx - 1)
+        onde.push(q.to_u32())
+        conta[q] += 1
+    }
+    let cortes: Vec<u32> = []
+    let o: u32 = 0
+    let em: Vec<u32> = Vec.filled(nx * nz, 0)
+    for q in 0..nx * nz {
+        em[q] = o
+        o += conta[q]
+        if conta[q] > 0 { cortes.push(o) }
+    }
+    let novo: Vec<u32> = Vec.filled(m.i.len(), 0)
+    for t in 0..nt {
+        let q = onde[t].to_u64()
+        let d = em[q].to_u64() * 3
+        em[q] += 1
+        for c in 0..3u64 { novo[d + c] = m.i[t * 3 + c] }
+    }
+    m.i = novo
+    cortes
+}
+
+test "quadricular não perde triângulo e separa por lugar" {
+    let m = Malha.nova()
+    for k in 0..6u32 {
+        let v = m.conta()
+        let x = (k % 2).to_f32() * 40.0
+        for (a, b) in [(0.0f32, 0.0f32), (1.0, 0.0), (0.0, 1.0)] { m.v.append_copy([(x + a).to_bits(), b.to_bits(), 0u32, 0u32, 0u32, 0u32, 0u32]) }
+        m.tri(v, v + 1, v + 2)
+    }
+    let c = m.quadricula(32.0)
+    assert(c.len() == 2 && c[0] == 3 && c[1] == 6 && m.i.len() == 18)
+    for t in 0..18u64 { assert((m.x(m.i[t]) > 20.0) == (t >= 9)) }
+}
+
+/// Até que faixa de tamanho vai a malha principal de uma quadra; cada faixa acima dela é uma malha à parte.
+pub const GROSSAS: u64 = 3
+
+/// Só os pontos que os índices de `i` usam, na ordem em que aparecem.
+priv fn Malha.so_com(m: Malha, i: [u32]) -> Malha {
+    let novo: Vec<u32> = Vec.filled(m.conta().to_u64(), 0xFFFFFFFF)
+    let f = Malha.nova()
+    f.i = Vec.with_capacity(i.len())
+    let n: u32 = 0
+    for k in i {
+        let a = k.to_u64()
+        if novo[a] == 0xFFFFFFFF {
+            novo[a] = n
+            n += 1
+        }
+        f.i.push(novo[a])
+    }
+    f.v = Vec.filled(n.to_u64() * PASSO, 0)
+    for a in 0..novo.len() {
+        if novo[a] == 0xFFFFFFFF { continue }
+        let d = novo[a].to_u64() * PASSO
+        for c in 0..PASSO { f.v[d + c] = m.v[a * PASSO + c] }
+    }
+    f
+}
+
+/// Reparte a malha que saiu de `ordena_em`: as faixas grandes e, à parte, cada uma das duas miúdas. `f` e `l` passam a contar os índices
+/// da malha em que cada faixa ficou. Devolve também onde cada programa começa nas miúdas.
+pub fn Malha.reparte(m: Malha, mut f: Fatias, mut l: Vec<Pedaco>) -> (Vec<Malha>, [[u32; 3]; 2]) {
+    let i: [Vec<u32>; 3] = [[], [], []]
+    let ini = [[0u32; 3]; 2]
+    let velha = f
+    for g in 0..3u64 {
+        for q in 0..3u64 {
+            // de que índice a que índice vai esta parte, antes e depois
+            let (a, b) = if q == 0 { (velha.ini[g], velha.fim[g][GROSSAS - 1]) } else { (velha.fim[g][GROSSAS + q - 2], velha.fim[g][GROSSAS + q - 1]) }
+            let em = i[q].len().to_u32()
+            i[q].append_copy(m.i[a.to_u64()..b.to_u64()].to_vec())
+            if q == 0 { f.ini[g] = em } else { ini[q - 1][g] = em }
+            for k in (if q == 0 { 0u64 } else { GROSSAS + q - 1 })..GROSSAS + q {
+                f.fim[g][k] = velha.fim[g][k] - a + em
+                for o in 0..l.len() {
+                    l[o].ini[g][k] = l[o].ini[g][k] - a + em
+                    l[o].fim[g][k] = l[o].fim[g][k] - a + em
+                }
+            }
+        }
+    }
+    let r: Vec<Malha> = []
+    for q in 0..3u64 { r.push(m.so_com(i[q])) }
+    (move r, ini)
+}
+
+test "repartir não perde triângulo" {
+    let m = Malha.nova()
+    // dois triângulos por faixa, de tamanhos diferentes, em duas obras
+    for o in 0..2u32 {
+        for lado in [3.0f32, 0.9, 0.42, 0.25, 0.1] {
+            let v = m.conta()
+            let x = o.to_f32() * 10.0
+            for (a, b) in [(0.0f32, 0.0f32), (lado, 0.0), (0.0, lado)] { m.v.append_copy([(x + a).to_bits(), b.to_bits(), 0u32, 0u32, 0u32, 0u32, 0u32]) }
+            m.tri(v, v + 1, v + 2)
+        }
+    }
+    let (f, l) = m.ordena_em([5, 10])
+    let (r, _) = m.reparte(mut f, mut l)
+    assert(r[0].i.len() + r[1].i.len() + r[2].i.len() == 30)
+    assert(r[1].i.len() == 6 && r[2].i.len() == 6)
+    for o in 0..2u64 {
+        for k in 0..5u64 {
+            let q = if k < GROSSAS { 0u64 } else { k + 1 - GROSSAS }
+            assert(l[o].fim[COMUM][k] - l[o].ini[COMUM][k] == 3)
+            for n in l[o].ini[COMUM][k]..l[o].fim[COMUM][k] {
+                let x = r[q].x(r[q].i[n.to_u64()])
+                assert(x >= o.to_f32() * 10.0 && x < o.to_f32() * 10.0 + 4.0)
+            }
+        }
+    }
+}

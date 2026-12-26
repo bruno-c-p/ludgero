@@ -1,14 +1,14 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
-import { liga as ligaSom } from './som.js?v=61aa9e38d7d0';
-import { ligaMapa } from './mapa.js?v=badfe649585c';
-import { ligaPainel } from './painel.js?v=d730f6b5ae4b';
-import { ligaComando, guarda } from './comando.js?v=2919d65d93db';
-import { ligaSala } from './sala.js?v=b828947550fd';
+import { liga as ligaSom } from './som.js?v=0cc97ec77dd6';
+import { ligaMapa } from './mapa.js?v=5d79c8ceb204';
+import { ligaPainel } from './painel.js?v=429a3ff6398a';
+import { ligaComando, guarda } from './comando.js?v=0759391cfaad';
+import { ligaSala } from './sala.js?v=6a1488055ed0';
 import { abre as abreApertado } from '../js/aperto.js';
-import { queda, anota, confere as confereDiario, conta as contaPlaca } from './diario.js?v=c1a56fecb8e6';
+import { queda, anota, confere as confereDiario, conta as contaPlaca } from './diario.js?v=37c6fa3d3391';
 import { poupa } from './poupa.js?v=69313c70fa8f';
-import { compressorDe } from './aperta.js?v=c8a25cd9d5a5';
+import { compressorDe } from './aperta.js?v=9e312b5664f7';
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
 // 0 é o andamento da abertura e 9 o recado de quem mede; os outros são frases do painel (painel.js)
 let parou = false; // um arquivo não veio nem insistindo: o aviso fica no lugar do andamento
@@ -38,8 +38,8 @@ const esperam = [], PEDACO = 1 << 18, naAbertura = id => id < 21; let vindo = 0,
 const entrega = (id, b) => { if (naAbertura(id)) baixados++; esperam.push([id, b]); };
 const acolhe = () => { e.jogo_baixou(jogo, baixados); for (let i = 0; i < esperam.length && vindo < 4;) { const [id, b] = esperam[i]; if (!e.jogo_aceita(jogo, id)) { i++; continue; } esperam.splice(i, 1); vindo++; (b instanceof Blob ? b.arrayBuffer() : Promise.resolve(b)).then(a => fila.push(() => { vindo--; const d = new Uint8Array(a), n = d.length, p = e.blood_alloc(PEDACO, 16) >>> 0; for (let k = 0; !k || k < n; k += PEDACO) { const m = Math.min(PEDACO, n - k); u8(p, m).set(d.subarray(k, k + m)); e.jogo_chegou(jogo, id, n, p, m); } e.blood_free(p, PEDACO); })).catch(falha(id)); } };
 // somas do jogo.wasm, do detalhe.bin, do pecinhas.bin, do nave.bin e do mato.bin que saíram junto com este arquivo, gravadas por pipeline/blood/versao.mjs
-const VERSAO = 'c365aa3028ce', DETALHE = '511db5ad7aa2', MIUDOS = 'fd6835e0322c', NAVE = 'c70ba99e891b', PELE = 'f6680c7cb341', BEIRA = 'e26cf0d9fb16', MESAS = '0568961bf866', MATO = 'c131529b976e', PORTAS = '9545d84556f7';
-const comVersao = u => u === 'detalhe.bin' ? u + '?v=' + DETALHE : u === 'pecinhas.bin' ? u + '?v=' + MIUDOS : u === 'nave.bin' ? u + '?v=' + NAVE : u === 'pele.bin' || u === 'campo.webp' || u === 'quintal.webp' ? u + '?v=' + PELE : u === 'beira.bin' ? u + '?v=' + BEIRA : u === 'mesas.bin' ? u + '?v=' + MESAS : u.startsWith('mato') ? u + '?v=' + MATO : u;
+const VERSAO = '31b14688f6a3', DETALHE = '511db5ad7aa2', MIUDOS = 'fd6835e0322c', NAVE = 'c70ba99e891b', PELE = '4ff194bbc0e8', BEIRA = 'e26cf0d9fb16', MESAS = '0568961bf866', MATO = 'c131529b976e', PORTAS = '9545d84556f7';
+const comVersao = u => u === 'detalhe.bin' ? u + '?v=' + DETALHE : u === 'pecinhas.bin' ? u + '?v=' + MIUDOS : u === 'nave.bin' ? u + '?v=' + NAVE : u === 'pele.bin' || u.startsWith('piso/') || u === 'campo.webp' || u === 'quintal.webp' ? u + '?v=' + PELE : u === 'beira.bin' ? u + '?v=' + BEIRA : u === 'mesas.bin' ? u + '?v=' + MESAS : u.startsWith('mato') ? u + '?v=' + MATO : u;
 // logo depois de publicar, um arquivo pode levar alguns segundos para chegar a todo lugar, e a rede de casa também falha: tenta de novo por uns 25 segundos
 async function busca(u, k = 0) {
   for (; ; k++) try { const r = await fetch(comVersao(u), k ? { cache: 'reload' } : {}); if (!r.ok) throw new Error(u + ' ' + r.status); const b = await r.blob(); if (!b.size) throw new Error(u + ' veio vazio'); return b; }
@@ -55,12 +55,31 @@ const espera = []; let abertas = 0; const vez = () => { while (abertas < (celula
 // foto que chega cortada ou estragada não abre: pede de novo, sem passar pelo que ficou guardado
 async function foto(u) { for (let k = 0; ; k++) { const b = await busca(u, k); try { return await naVez(() => abre(b)); } catch (x) { if (k > 3) throw x; console.warn('de novo', u, String(x)); await new Promise(ok => setTimeout(ok, 700 * 1.6 ** k)); } } }
 let faltam = 0; const subiu = id => { faltam--; e.jogo_foto(jogo, id, 1); }; // fotos pedidas que ainda não subiram
+// ?sem=pilha deixa sem compressão os materiais, as roupas, a pele, as placas e o pendor do terreno, para medir
+// Troca o céu recém-pintado, que está no alvo aberto, por um com metade do tamanho: três cores de 9 bits e um expoente. A placa não sabe
+// pintar nesse formato, então ele passa por aqui, uma faixa de cada vez
+function apertaCeu(t, w, h) {
+  if (semPilha) return; const n = gl.createTexture(), F = 64, d = new Float32Array(w * F * 4), s = new Uint32Array(w * F), v = new Float32Array(1), b = new Uint32Array(v.buffer);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, n); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGB9_E5, w, h);
+  for (const [k, q] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, q);
+  for (let y = 0; y < h; y += F) {
+    gl.readPixels(0, y, w, F, gl.RGBA, gl.FLOAT, d);
+    for (let i = 0; i < s.length; i++) {
+      const R = d[i * 4], G = d[i * 4 + 1], B = d[i * 4 + 2]; v[0] = Math.max(R, G, B, 1e-5); let x = (b[0] >>> 23) - 127 + 16, e_ = 2 ** (24 - x);
+      if (Math.round(v[0] * e_) > 511) { x++; e_ /= 2; }
+      s[i] = (x << 27 | Math.round(B * e_) << 18 | Math.round(G * e_) << 9 | Math.round(R * e_)) >>> 0;
+    }
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, F, gl.RGB, gl.UNSIGNED_INT_5_9_9_9_REV, s);
+  }
+  gl.deleteTexture(O[t]); O[t] = n;
+}
+const semPilha = (qs.get('sem') || '').split(',').includes('pilha');
 const relevo = new Set(); // fotos de relevo: só valem os dois primeiros canais
 const sobe = (id, t, fmt, dona = O[t]) => b => fila.push(() => {
   if (O[t] !== dona) { b.close(); solta(); subiu(id); return; } // quem pediu já foi embora
   // foto que só é lida pelo desenho (modelo, letreiro, chão) fica comprimida na placa: um quarto do tamanho
-  const fica = id >= 200 && id < 400 || id === 140 || id === 141 || id === 142 || id === 145;
-  if (fica && compressor?.(O[t], b, fmt === gl.SRGB8_ALPHA8, id === 145 || id >= 200 && relevo.has(id))) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (aniso) gl.texParameteri(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4); b.close(); solta(); subiu(id); return; }
+  const fica = id >= 200 && id < 400 || id === 140 || id === 141 || id === 142 || id === 145 || !semPilha && (id === 149 || id === 166 || id === 181); // 149: placas dos carros; 166 e 181: cor e relevo da pele de quem joga
+  if (fica && compressor?.(O[t], b, fmt === gl.SRGB8_ALPHA8, id === 145 || id === 181 || id >= 200 && relevo.has(id))) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (aniso) gl.texParameteri(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4); b.close(); solta(); subiu(id); return; }
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, O[t]); const n = Math.floor(Math.log2(Math.max(b.width, b.height))) + 1; gl.texStorage2D(gl.TEXTURE_2D, n, fmt, b.width, b.height); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, fmt === gl.RG8 ? gl.RG : gl.RGBA, gl.UNSIGNED_BYTE, b); b.close(); solta(); gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (aniso) gl.texParameteri(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4); subiu(id);
 });
@@ -95,6 +114,8 @@ const poeEm = (a, off, d) => {
   gl.bindBuffer(gl.COPY_WRITE_BUFFER, alvo); gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, 0, off, d.byteLength);
   gl.bindBuffer(gl.COPY_READ_BUFFER, null); gl.bindBuffer(gl.COPY_WRITE_BUFFER, null);
 };
+// pares de onde começa (em bytes) e quantos índices, num desenho só
+const varios = (p, n, tipo) => { if (pulando) return; const l = new Int32Array(e.memory.buffer, p >>> 0, n >>> 0), m = n >> 1, a = new Int32Array(m), c = new Int32Array(m); for (let i = 0; i < m; i++) { a[i] = l[i * 2]; c[i] = l[i * 2 + 1]; } if (juntos) juntos.multiDrawElementsWEBGL(gl.TRIANGLES, c, 0, tipo, a, 0, m); else for (let i = 0; i < m; i++) gl.drawElements(gl.TRIANGLES, c[i], tipo, a[i]); };
 const lugares = new WeakMap(), env = {
   gl_programa: (a, b, c, d) => { const n = pedePrograma(str(a, b), str(c, d)); confere(n); return n; },
   gl_pede_programa: (a, b, c, d) => { const n = pedePrograma(str(a, b), str(c, d)); porMontar.add(n); return n; }, gl_programa_pronto: n => !paralelo || gl.getProgramParameter(O[n], paralelo.COMPLETION_STATUS_KHR) ? (porMontar.delete(n), confere(n), 1) : 0,
@@ -107,14 +128,14 @@ const lugares = new WeakMap(), env = {
   gl_vao: () => poe(gl.createVertexArray()), gl_liga_vao: v => gl.bindVertexArray(O[v]), gl_apaga_vao: v => gl.deleteVertexArray(tira(v)),
   gl_atributo: (i, n, t, norma, passo, off, copia) => atributo(i, n, t, !!norma, passo, off, copia),
   gl_textura: () => poe(gl.createTexture()), gl_liga_tex: (u, a, t) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(a, O[t]); },
-  gl_guarda_2d: (a, n, f, w, h) => gl.texStorage2D(a, n, f, w, h), gl_guarda_3d: (a, n, f, w, h, d) => gl.texStorage3D(a, n, f, w, h, d),
+  gl_guarda_2d: (a, n, f, w, h) => gl.texStorage2D(a, n, f, w, h), gl_aperta_ceu: apertaCeu, gl_reserva_apertada: (w, h, d, cor, dois) => !semPilha && compressor?.reserva(w, h, d, !!cor, !!dois) ? 1 : 0, gl_aperta_camada: (t, c, s, w, h, cor, dois) => compressor(O[t], { width: w, height: h, feita: tira(s) }, !!cor, !!dois, c), gl_aperta_foto: (t, w, h, cor, dois) => { if (!compressor || semPilha) return; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, O[t]); const P = [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].map(k => [k, gl.getTexParameter(gl.TEXTURE_2D, k)]), n = gl.createTexture(); if (!compressor(n, { width: w, height: h, feita: O[t] }, !!cor, !!dois)) return gl.deleteTexture(n); for (const [k, v] of P) gl.texParameteri(gl.TEXTURE_2D, k, v); O[t] = n; }, gl_guarda_3d: (a, n, f, w, h, d) => gl.texStorage3D(a, n, f, w, h, d),
   gl_sobe_tex: (a, x, y, w, h, f, p, n) => gl.texSubImage2D(a, 0, x, y, w, h, f, gl.UNSIGNED_BYTE, u8(p, n)), gl_sobe_tex_u: (a, x, y, w, h, f, p, n) => gl.texSubImage2D(a, 0, x, y, w, h, f, gl.UNSIGNED_SHORT, new Uint16Array(e.memory.buffer, p >>> 0, n >>> 0)), gl_sobe_tex_f: (a, x, y, w, h, f, p, n) => gl.texSubImage2D(a, 0, x, y, w, h, f, gl.FLOAT, f32(p, n)),
   gl_tex_param: (a, p, v) => p === 0x84FE ? aniso && gl.texParameteri(a, p, Math.min(v, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT))) : gl.texParameteri(a, p, v), gl_mips: a => gl.generateMipmap(a), gl_apaga_tex: t => gl.deleteTexture(tira(t)),
   gl_alvo: () => poe(gl.createFramebuffer()), gl_liga_alvo: (a, f) => gl.bindFramebuffer(a, O[f]), gl_alvo_tex: (a, t, n) => gl.framebufferTexture2D(gl.FRAMEBUFFER, a, gl.TEXTURE_2D, O[t], n), gl_alvo_camada: (a, t, c) => gl.framebufferTextureLayer(gl.FRAMEBUFFER, a, O[t], 0, c),
   gl_alvo_amostras: (a, n, f, w, h) => { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, f, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, a, gl.RENDERBUFFER, r); return poe(r); },
   gl_apaga_alvo: f => gl.deleteFramebuffer(tira(f)), gl_apaga_amostras: r => gl.deleteRenderbuffer(tira(r)), gl_copia_alvo: (w, h, z) => gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, z ? gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT : gl.COLOR_BUFFER_BIT, gl.NEAREST), gl_esquece_alvo: () => gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]), gl_duas_cores: () => gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]), gl_sem_cor: () => { gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); },
   gl_liga: x => gl.enable(x), gl_desliga: x => { tinta = false; gl.disable(x); }, gl_face: x => gl.cullFace(x), gl_sentido: x => { contrario = x && recorta ? 1 : 0; recorta?.clipControlEXT(recorta.LOWER_LEFT_EXT, contrario ? recorta.ZERO_TO_ONE_EXT : recorta.NEGATIVE_ONE_TO_ONE_EXT); gl.clearDepth(contrario ? 0 : 1); gl.depthFunc(contrario ? gl.GEQUAL : gl.LEQUAL); return contrario; }, gl_escreve_z: x => { gl.depthMask(!!x || tinta); tinta = false; }, gl_mistura: (a, b) => gl.blendFuncSeparate(a, b, gl.ONE, b === 1 ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA), gl_empurra_z: (a, b) => (tinta = semTinta && (a === -2 || a === -3), contrario) ? gl.polygonOffset(-a, -b) : gl.polygonOffset(a, b), gl_janela: (x, y, w, h) => gl.viewport(x, y, w, h), gl_limpa: b => gl.clear(b),
-  gl_varios: (p, n) => { if (pulando) return; const l = new Int32Array(e.memory.buffer, p >>> 0, n >>> 0), m = n >> 1, a = new Int32Array(m), c = new Int32Array(m); for (let i = 0; i < m; i++) { a[i] = l[i * 2]; c[i] = l[i * 2 + 1]; } if (juntos) juntos.multiDrawElementsWEBGL(gl.TRIANGLES, c, 0, gl.UNSIGNED_INT, a, 0, m); else for (let i = 0; i < m; i++) gl.drawElements(gl.TRIANGLES, c[i], gl.UNSIGNED_INT, a[i]); },
+  gl_varios: (p, n) => varios(p, n, gl.UNSIGNED_INT), gl_varios_curtos: (p, n) => varios(p, n, gl.UNSIGNED_SHORT),
   gl_elementos: (n, off, c) => pulando || gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_INT, off, c), gl_elementos_curtos: (n, off, c) => pulando || gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, off, c), gl_ponto_do_alvo: () => { const u = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, u); return u[3]; }, gl_pontos: (m, n) => pulando || gl.drawArrays(m, 0, n),
   // o detalhe dos veículos chega com o jogo andando: abre aqui, fora do quadro e aos poucos, porque dentro do WebAssembly seria um tranco
   pagina_pede: (id, p, n) => { const [u, porta] = str(p, n).split('+'), r = porta && recorte(porta); busca(u).then(b => u.endsWith('.perto.bin') ? desaperta(b) : b).then(b => r ? comRecorte(b, r) : b).then(b => entrega(id, b)).catch(falha(id)); },
@@ -139,8 +160,18 @@ const poeQ = () => e.jogo_qualidade(jogo, dedo && !window.READY ? Math.min(Q, 1)
 const ESCALA_CEL = .675, MAXIMO_CEL = 1.5, BASE = () => Math.min(devicePixelRatio, 2), porCento = x => Math.min(100, Math.round(x * BASE() / devicePixelRatio * 100));
 const INICIO = porCento(dedo ? ESCALA_CEL : Math.min(.75, 1.0125 / BASE())), MAXIMO = dedo ? porCento(MAXIMO_CEL) : 100, MINIMO = 30; let nitidez = Math.min(MAXIMO, Math.max(MINIMO, +guarda.get('opt', {}).esc || INICIO));
 painel = ligaPainel({ nomes: i => sala?.nome(i) || 'amigo', avisa: t => sala?.aviso(t) });
-comando = ligaComando({ e, jogo, tela, painel, faz: f => fila.push(f), mapa: () => mapa, som: () => audio, pronto: () => window.READY, qualidade: q => { Q = q; fila.push(poeQ); }, nitidez: { inicio: INICIO, maximo: MAXIMO, muda: v => nitidez = v } });
+comando = ligaComando({ e, jogo, tela, painel, faz: f => fila.push(f), mapa: () => mapa, som: () => audio, pronto: () => window.READY, oficina: () => oficina, qualidade: q => { Q = q; fila.push(poeQ); }, nitidez: { inicio: INICIO, maximo: MAXIMO, muda: v => nitidez = v } });
 if (TESTE || MEDE) comando.poe('play'); else { comando.abre(); e.jogo_estado(jogo, 0); }
+// a oficina só baixa quando alguém abre
+let posta = null, trazendo = false;
+const oficina = { aberta: () => !!posta?.aberta(), fecha: () => posta?.fecha(), async abre() {
+  if (posta) return posta.abre(); if (trazendo) return; trazendo = true;
+  try {
+    const estilo = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'oficina.css?v=fb2a1b620a58' }), chegou = new Promise((s, n) => { estilo.onload = s; estilo.onerror = n; }); document.head.append(estilo);
+    const [m] = await Promise.all([import('./oficina.js?v=4ad1c2a30c73'), chegou.catch(x => { estilo.remove(); throw x; })]); posta = m.ligaOficina({ e, jogo, guarda, tela, faz: f => fila.push(f), comando: () => comando, toast: painel.toast }); posta.abre();
+  } catch { painel.toast('A oficina não carregou. Tenta de novo.'); } finally { trazendo = false; }
+} };
+$('ofab').onclick = () => oficina.abre();
 const usaDedo = () => { document.body.classList.add('dedo'); document.documentElement.classList.add('toque'); }; if (celular) usaDedo(); // .toque troca os textos de teclado pelos de dedo
 const tecla = comando.tecla;
 const D = {}; // metade esquerda anda, metade direita olha
@@ -155,9 +186,9 @@ let mirando = null; const semMira = () => { if (!mirando) return; mirando.classL
 for (const b of document.querySelectorAll('button[data-k]')) {
   const k = b.dataset.k; let dedo = null;
   b.addEventListener('pointerdown', v => { v.preventDefault(); usaDedo(); try { b.setPointerCapture(v.pointerId); } catch { /* dedo que já saiu */ } b.classList.add('on'); dedo = { id: v.pointerId, x: TELA.x(v), y: TELA.y(v) };
-    if (k === 'KeyP') comando.pausa(); else if (k === 'Mira') { if (mirando) semMira(); else { mirando = b; b.classList.add('ligado'); tecla('Mira', 1); } } else tecla(k, 1); });
+    if (k === 'KeyP') comando.pausa(); else if (k === 'Oficina') oficina.abre(); else if (k === 'Mira') { if (mirando) semMira(); else { mirando = b; b.classList.add('ligado'); tecla('Mira', 1); } } else tecla(k, 1); });
   b.addEventListener('pointermove', v => { if (k !== 'Fogo' || dedo?.id !== v.pointerId) return; const x = TELA.x(v) - dedo.x, y = TELA.y(v) - dedo.y; dedo.x += x; dedo.y += y; if (x || y) comando.olha(x * 2.4, y * 2.4); });
-  for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, v => { if (dedo?.id !== v.pointerId) return; dedo = null; b.classList.remove('on'); if (k !== 'Mira' && k !== 'KeyP') tecla(k, 0); });
+  for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, v => { if (dedo?.id !== v.pointerId) return; dedo = null; b.classList.remove('on'); if (k !== 'Mira' && k !== 'KeyP' && k !== 'Oficina') tecla(k, 0); });
 }
 new MutationObserver(() => { if (document.body.dataset.m45 !== 'arma' || !document.body.classList.contains('jogando')) semMira(); }).observe(document.body, { attributes: true, attributeFilter: ['data-m45', 'class'] });
 // ---- mapa ----
@@ -203,7 +234,10 @@ function gira(t) {
   requestAnimationFrame(gira); if (window.PARADO || morreu || cheia()) return; const dt = (t - antes) / 1000; antes = t; const c0 = custo; comando.passo(Math.min(.05, dt)); quadro(Math.max(0, dt)); const js = custo - c0; medida?.(dt * 1000, js); cercas.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); soma += dt; conta++;
   if (soma > .5) { if (mede) diga(4, `${Math.round(conta / soma)} fps · ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, 1)} desenhos · ${(e.jogo_numero(jogo, 2) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = 0; }
 }
-if (qs.has('partes')) import('./partes.js?v=462d3db2ea00').then(m => m.mede({ e, jogo, tela, gl, versao: VERSAO, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v, base: escala(), espera: () => esperas, fila: v => semFila = v })); // o que pesa na placa, com ?escala fixa
+// Benchmark (Opções): o que pesa na placa. Se a página fechou no meio e voltou sem ?partes, a tabela até ali aparece do mesmo jeito
+const comPartes = f => import('./partes.js?v=7113c417c893').then(f).catch(x => { console.warn('sem benchmark', x); painel.toast('O benchmark não carregou. Tenta de novo.'); }), medido = guarda.get('blood_partes', null);
+$('bmk').onclick = () => comPartes(m => m.vai(true)); $('bmu').onclick = () => comPartes(m => m.ultima(VERSAO)); $('bmu').hidden = !medido?.T;
+if (qs.has('partes')) comPartes(m => m.mede({ e, jogo, tela, gl, versao: VERSAO, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v, base: escala(), espera: () => esperas, fila: v => semFila = v })); else if (medido?.T && !medido.fim) comPartes(m => m.ultima(VERSAO));
 if (qs.has('medir')) import('./medir.js?v=45f0683aa6fe').then(m => m.mede({ e, jogo, tela, gl, versao: VERSAO, celular, compressor: !!compressor, cena: () => cena, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v }));
 if (qs.has('teste')) window.PARADO = 1, window.T = { e, gl, quadro, get jogo() { return jogo; }, get marcas() { return marcas_; }, n: k => e.jogo_numero(jogo, k) };
 // o som e a sala abrem junto com a capa, como no jogo: dá para mexer no volume e combinar com os amigos enquanto a cidade baixa

@@ -93,7 +93,7 @@ priv fn Jogo.macaneta(j: Jogo, v: Carrinho, lado: f32, dentro: bool) -> [f32; 3]
     let (s, c) = std.f32.sin_cos(a)
     let dx = (if dentro { hx - 0.16 } else { hx + 0.02 }) - ex
     let dz = w[0] + (if dentro { 0.32f32 } else { 0.13f32 }) - ez
-    [lado * (ex + dx * c - dz * s), w[2] + (if dentro { 0.42f32 } else { 0.52f32 }), ez + dx * s + dz * c]
+    [lado * (ex + dx * c - dz * s), v.regulado().0 + w[2] + (if dentro { 0.42f32 } else { 0.52f32 }), ez + dx * s + dz * c]
 }
 
 // ---------- poses ----------
@@ -255,6 +255,10 @@ priv fn Jogo.traca(mut j: Jogo, mut e: Embarque, c: u64) -> bool {
 /// Começa a ir até o veículo. Quem está no volante fica preso no banco até ser puxado; o carro para e já não é de mais ninguém.
 pub fn Jogo.vai_ate(mut j: Jogo, c: u64) {
     let v = j.carros[c]
+    if !regras.posso_ir(v.entrando, v.longe) {
+        j.avisa("Já tem gente entrando nesse.")
+        return
+    }
     let moto = FROTA[v.tipo].moto
     let cheio = v.dono == .Transito || v.dono == .Morador || (v.dono == .Policia && (j.mots[c].dentro > 0 || v.longe > 0))
     let e = Embarque { tem: true, i: c }
@@ -278,9 +282,10 @@ pub fn Jogo.vai_ate(mut j: Jogo, c: u64) {
     }
     if cheio { e.saiu = j.expulsa(c, e.lado, true) } else { j.carros[c].dono = .Ninguem }
     // na sala o veículo já passa a ser meu: quem simulava tira o motorista do lado dele, e ninguém rouba duas vezes a mesma pessoa
-    e.tomei = cheio && j.sala.on
+    e.tomei = j.sala.on
     if e.tomei { j.assume(c, j.mots[c].vaga) }
     if v.pm && j.mots[c].vaga == 0 && c != j.meu { j.crime(40.0, 0, false) } else if v.dono == .Transito || v.dono == .Morador { j.crime(16.0, 0, false) }
+    j.carros[c].entrando = true
     j.carros[c].sirene = false
     j.carros[c].pe = 0.0
     j.carros[c].mao = true
@@ -362,7 +367,7 @@ pub fn Jogo.posa_refem(mut j: Jogo, i: u64) {
         q.t.cabeca += u * 0.25
         for a in 0..2u64 { q.t.m[a][1] += u * 0.35 }
     }
-    j.gente.posa_montado(p.corpo.av, p.s, q.t, lugar(0.0, v.y - p.y, 0.0, 0.0, 0.0, 0.0), p.lin)
+    j.gente.posa_montado(p.corpo.av, p.s, q.t, lugar(0.0, v.y - p.y + v.regulado().0 * p.sai, 0.0, 0.0, 0.0, 0.0), p.lin)
 }
 
 /// Escreve os ossos do jogador enquanto ele abre, puxa, senta ou sai. Falso: ele está só andando.
@@ -373,7 +378,7 @@ pub fn Jogo.posa_embarque(mut j: Jogo) -> bool {
     let hq = j.gente.av[j.av].hq
     if e.passo == .Senta || e.passo == .Desce {
         let q = j.no_vao(v, e.s, e.lado, FROTA[v.tipo].banco, true, hq)
-        j.gente.posa_montado(j.av, 1.0, q.t, lugar(0.0, v.y - j.eu.y + v.bh, 0.0, 0.0, 0.0, 0.0), 0)
+        j.gente.posa_montado(j.av, 1.0, q.t, lugar(0.0, v.y - j.eu.y + v.bh + v.regulado().0 * e.s, 0.0, 0.0, 0.0, 0.0), 0)
         return true
     }
     let t = em_pe(hq)

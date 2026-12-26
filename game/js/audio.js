@@ -163,6 +163,12 @@ function veiculos(o, dt) {
 }
 
 // zumbido de drone: uma voz por aparelho (q guarda a dele), calada quando ele está guardado
+// som de carro: uma voz por carro (q guarda a dele). O pedaço vem pronto, em b; quem está na sala ouve todos no mesmo ponto da música
+export function caixa(q, b, x, y, z, v, dentro) {
+  if (!audio.on) return; if (!q.voz) q.voz = new Voz('veic', 7, .10);
+  if (q.b !== b) { if (q.src) { q.src.stop(); q.src.disconnect(); } q.b = b; q.src = null; if (b) { const s = q.src = A.createBufferSource(); if (!b.pronto) { b.pronto = A.createBuffer(1, b.d.length, b.sr); b.pronto.copyToChannel(b.d, 0); b.d = null; } s.buffer = b.pronto; s.loop = true; s.connect(q.voz.g); s.start(0, Date.now() / 1000 % (b.pronto.length / b.sr)); } }
+  if (b) { q.voz.poe(x, y, z, { interno: dentro }); set(q.voz.g.gain, v, .15); }
+}
 export function zumbido(q, x, y, z, v, tom) { if (!audio.on || !q.voz && v <= 0) return; if (!q.voz) { q.voz = new Voz('veic', 3, .08); q.laco = new Laco('drone', q.voz.g); } if (v > 0) q.voz.poe(x, y, z); q.laco.vol(v, .1, tom); }
 
 // ---------- ambiente ----------

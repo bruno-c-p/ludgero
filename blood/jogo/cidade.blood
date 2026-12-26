@@ -52,6 +52,9 @@ pub struct Quadra {
     /// paredes que podem esconder o que está atrás, com o número da obra; e, da malha de perto e da de longe, as obras e as paredes conferidas
     pub volumes: Vec<(u64, Solido)>
     pub partes: Partes, pub partes_longe: Partes
+    /// Triângulos miúdos da malha de perto, que só são desenhados com o jogador próximo: as duas últimas faixas de tamanho, cada uma na sua
+    /// vaga. `tem`: quantas estão na placa (a mais miúda é a última a chegar); `pedindo`: o arquivo foi pedido outra vez para trazer a que falta.
+    pub miudos: [Vaga; 2], pub ini_miudos: [[u32; 3]; 2], pub tem: u64, pub pedindo: bool
     /// pedaço da malha de caixas que vale por ela quando está muito longe
     pub fundo_ini: u32, pub fundo_fim: u32
     pub caixa: Caixa
@@ -144,7 +147,7 @@ pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, m: Mundo, j: Json) {
         let ini = c.fundo.i.len().to_u32()
         let quadra = Quadra {
             nome: j.str(j.em(q, "nome")), x: j.f(j.item(centro, 0)), z: j.f(j.item(centro, 1)), r: j.f(j.em(q, "r")),
-            bairro: j.num(j.em(q, "bairro")) != 0.0, obras: [], perto: Peca.vazia(), longe: Peca.vazia(), volumes: [], partes: Partes.vazias(), partes_longe: Partes.vazias(),
+            bairro: j.num(j.em(q, "bairro")) != 0.0, obras: [], perto: Peca.vazia(), longe: Peca.vazia(), volumes: [], partes: Partes.vazias(), partes_longe: Partes.vazias(), miudos: [Vaga {}; 2], ini_miudos: [[0u32; 3]; 2], tem: 0, pedindo: false,
             fundo_ini: ini, fundo_fim: ini, caixa: Caixa.vazia(),
         }
         let io: u32 = 0

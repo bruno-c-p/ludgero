@@ -12,6 +12,7 @@
 .b .g{width:calc(86*var(--u));height:calc(86*var(--u));right:calc(var(--d) + 28*var(--u));bottom:calc(54*var(--u));border:2.5px solid var(--cal)}.b .g svg{width:calc(34*var(--u));height:calc(34*var(--u))}
 .b .a1{right:calc(var(--d) + 141*var(--u));bottom:calc(69*var(--u))}.b .a2{right:calc(var(--d) + 112*var(--u));bottom:calc(138*var(--u))}.b .a3{right:calc(var(--d) + 43*var(--u));bottom:calc(167*var(--u))}
 .b .topo,.b .pausa{width:calc(40*var(--u));height:calc(40*var(--u));top:calc(max(var(--st),0px) + 14*var(--u));right:calc(var(--d) + 8*var(--u))}.b .topo{right:calc(var(--d) + 61*var(--u))}.b :is(.topo,.pausa) span{display:none}.b :is(.topo,.pausa) svg{width:calc(20*var(--u));height:calc(20*var(--u))}
+.b .topo.chave{right:calc(var(--d) + 114*var(--u))}.b .topo.chave::after{display:none}
 .b .topo::after{content:"";position:absolute;right:12%;top:12%;width:calc(7*var(--u));height:calc(7*var(--u));border-radius:50%;background:#f6b93b;box-shadow:0 0 8px #f6b93b}
 .b .fogo{border-color:#ef4a36;box-shadow:inset 0 0 0 3px rgba(239,74,54,.28)}
 .b button:is(.on,.ligado){transform:scale(.93);background:var(--cal);border-color:var(--cal);color:var(--asf)}.b .fogo.on{background:#ef4a36;border-color:#ef4a36;color:#fff}

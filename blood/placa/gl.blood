@@ -37,6 +37,13 @@ pub extern service Gl {
     fn sobe_tex_u(alvo: u32, x: i32, y: i32, w: i32, h: i32, fmt: u32, d: [u16]) = "gl_sobe_tex_u";
     fn tex_param(alvo: u32, p: u32, v: i32) = "gl_tex_param";
     fn mips(alvo: u32) = "gl_mips";
+    /// Troca a foto `t`, já com os tamanhos menores, por uma comprimida. Onde a placa não comprime, fica a que estava.
+    fn aperta_ceu(t: u32, w: i32, h: i32) = "gl_aperta_ceu";
+    fn aperta_foto(t: u32, w: i32, h: i32, cor: i32, dois: i32) = "gl_aperta_foto";
+    /// Reserva comprimida a pilha de fotos ligada agora. Zero onde a placa não comprime: aí a reserva é de quem chamou.
+    fn reserva_apertada(w: i32, h: i32, d: i32, cor: i32, dois: i32) -> u32 = "gl_reserva_apertada";
+    /// Comprime a foto `s`, com os tamanhos menores, na camada `c` da pilha `t`, e apaga `s`.
+    fn aperta_camada(t: u32, c: i32, s: u32, w: i32, h: i32, cor: i32, dois: i32) = "gl_aperta_camada";
 
     fn alvo() -> u32 = "gl_alvo";
     fn liga_alvo(tipo: u32, f: u32) = "gl_liga_alvo";
@@ -67,6 +74,8 @@ pub extern service Gl {
     fn elementos_curtos(n: i32, off: i32, copias: i32) = "gl_elementos_curtos";
     /// Vários trechos do VAO aberto num desenho só: byte onde cada um começa e quantos índices tem.
     fn varios(l: [i32]) = "gl_varios";
+    /// O mesmo, com índices de 2 bytes.
+    fn varios_curtos(l: [i32]) = "gl_varios_curtos";
     fn ponto_do_alvo() -> u32 = "gl_ponto_do_alvo";
     fn pontos(modo: u32, n: i32) = "gl_pontos";
 }
@@ -120,6 +129,7 @@ pub const RG32F: u32 = 0x8230
 pub const RGBA32F: u32 = 0x8814
 pub const RG32UI: u32 = 0x823C
 pub const RGBA16UI: u32 = 0x8D76
+pub const Z16: u32 = 0x81A5
 pub const Z24: u32 = 0x81A6
 pub const Z32F: u32 = 0x8CAC
 pub const VERMELHO: u32 = 0x1903

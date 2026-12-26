@@ -1212,11 +1212,10 @@ priv fn assenta_mundo(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     j.piso.normal = j.p.inclinacoes(j.m)
     j.p.mata(j.m, mut j.mascara)
     j.mascara = []
-    let l = Json.toma(std.mem.take(mut j.lista))
-    j.cid.lista(mut j.tons, j.m, l)
+    let cobertos = j.cid.lista(mut j.tons, j.m, std.mem.take(mut j.lista))
     j.fundo = Peca { vaga: j.folhas.poe(j.cid.fundo.v, j.cid.fundo.i), fase: .Pronta, ..Peca.vazia() }
     j.cid.fundo = Malha.nova()
-    casario(mut j, l)
+    casario(mut j, cobertos)
     j.bosque.liga_modelos(j.modelos, j.alto_jeriva)
     j.det.finca(mut j.cid, mut j.bosque, j.modelos[5])
     j.prende_leves()
@@ -1258,9 +1257,9 @@ pub fn na_nave(x: f32, y: f32, z: f32) -> bool {
 }
 
 /// Os prédios avulsos, fora das quadras.
-priv fn casario(mut j: Jogo, lista: Json) needs { placa.Gl } {
+priv fn casario(mut j: Jogo, cobertos: [(f32, f32)]) needs { placa.Gl } {
     let f = Malha.nova()
-    avulsas(mut f, mut j.tons, mut j.cid.paredes, j.m, j.mundo_json, lista, j.det.fora)
+    avulsas(mut f, mut j.tons, mut j.cid.paredes, j.m, j.mundo_json, cobertos, j.det.fora)
     mede_paredes(mut f, 0, j.m)
     j.longe.vaga = j.folhas.poe(f.v, f.i)
     j.longe.fatias.fim[COMUM][0] = f.i.len().to_u32()

@@ -5,7 +5,11 @@ import fs from 'node:fs'; import { gzipSync } from 'node:zlib'; import { pathToF
 import { le } from '../frota/arquivo.mjs'; import { arvore, acha } from '../frota/oclusao.mjs'; import { FROTA } from '../../game/js/frota/catalogo.js';
 const FUNDO = .23; // até quantos metros para dentro da lataria vai a porta, com o forro e o descansa-braço
 // contorno à mão (z, y) de quem tem a chapa da porta emendada na malha: o mesmo de pipeline/frota
-const CONTORNO = { ecosport: [[-.345, 1.566], [-.121, 1.572], [.072, 1.568], [.265, 1.532], [.459, 1.434], [.624, 1.317], [.755, 1.194], [.796, 1.125], [.822, .971], [.830, .706], [.809, .567], [.778, .452], [.750, .412], [.720, .404], [.258, .408], [-.250, .413], [-.248, .661], [-.234, .729], [-.262, .795], [-.281, 1.093], [-.330, 1.317]] };
+const CONTORNO = { ecosport: [[-.345, 1.566], [-.121, 1.572], [.072, 1.568], [.265, 1.532], [.459, 1.434], [.624, 1.317], [.755, 1.194], [.796, 1.125], [.822, .971], [.830, .706], [.809, .567], [.778, .452], [.750, .412], [.720, .404], [.258, .408], [-.250, .413], [-.248, .661], [-.234, .729], [-.262, .795], [-.281, 1.093], [-.330, 1.317]],
+  // nestes três a borda solta da chapa entra pela janela, e a moldura dela ficava parada no carro com a porta aberta: aqui vai só a volta de fora
+  kombi: [[1.419, .773], [1.388, .786], [1.326, .794], [1.245, .797], [.815, .798], [.805, .804], [.801, .815], [.801, .824], [.803, 1.209], [.811, 1.712], [.813, 1.720], [.822, 1.727], [1.615, 1.721], [1.604, 1.685], [1.739, 1.345], [1.768, 1.321], [1.813, 1.313], [1.823, 1.297], [1.839, 1.279], [1.869, 1.254], [1.887, 1.235], [1.918, 1.195], [1.928, 1.177], [1.943, 1.144], [1.952, 1.114], [1.960, 1.078], [1.972, .992], [1.980, .851], [1.983, .700], [1.981, .629], [1.977, .590], [1.965, .522], [1.952, .462], [1.945, .452], [1.939, .449], [1.621, .452], [1.612, .453], [1.606, .457], [1.600, .466], [1.582, .505], [1.536, .634], [1.510, .689], [1.495, .711], [1.471, .737], [1.444, .759]],
+  c3: [[-.218, .578], [-.223, .683], [-.235, .787], [-.266, .985], [-.268, .998], [-.266, 1.000], [-.325, 1.456], [-.322, 1.460], [-.167, 1.454], [-.089, 1.449], [.055, 1.430], [.139, 1.415], [.204, 1.400], [.286, 1.373], [.361, 1.344], [.443, 1.306], [.497, 1.277], [.560, 1.236], [.587, 1.217], [.641, 1.173], [.677, 1.139], [.705, 1.107], [.721, 1.084], [.753, 1.026], [.764, .998], [.778, .953], [.788, .904], [.794, .863], [.797, .792], [.796, .710], [.794, .649], [.788, .575], [.779, .505], [.770, .459], [.740, .331], [.730, .329], [.271, .340], [-.051, .350], [-.214, .357], [-.220, .360], [-.218, .415]],
+  hb20: [[.740, .987], [.753, .921], [.761, .845], [.764, .741], [.762, .654], [.751, .540], [.733, .417], [.722, .357], [.715, .331], [.709, .317], [.699, .305], [.692, .302], [.660, .300], [.569, .299], [-.195, .312], [-.297, .314], [-.299, .317], [-.301, .354], [-.299, .501], [-.303, .621], [-.309, .701], [-.351, 1.110], [-.403, 1.425], [-.339, 1.444], [-.289, 1.449], [-.214, 1.453], [-.159, 1.452], [-.051, 1.443], [.009, 1.432], [.070, 1.417], [.131, 1.398], [.165, 1.385], [.273, 1.342], [.381, 1.294], [.439, 1.266], [.496, 1.235], [.606, 1.169], [.634, 1.148]] };
 // sem coluna: a moldura das janelas fica no teto e só o vidro vai com a porta
 const SEM_MOLDURA = ['opala'];
 export function abrePeca(arq, nome) {
@@ -44,46 +48,73 @@ export function desenha(nome) {
   const topo = Math.max(...P.map(p => p[1])), z0 = Math.min(...P.map(p => p[0])), z1 = Math.max(...P.map(p => p[0])); let V = null;
   if (topo < 1.12) { const L = grupos(v0.n, v0.I, v0.w).map(c => ({ c, x: caixa(v0, c) })).filter(({ x: [a, b] }) => a[0] > .3 && b[1] > topo + .1 && (a[2] + b[2]) / 2 > z0 && (a[2] + b[2]) / 2 < z1 && b[2] - a[2] > .3).sort((p, q) => q.c.v.length - p.c.v.length)[0];
     if (L) { const K = L.c.v.map(i => [v0.P[i * 4 + 2] * v0.k, v0.P[i * 4 + 1] * v0.k]).sort((a, b) => a[0] - b[0] || a[1] - b[1]), meia = Q => { const h = []; for (const p of Q) { while (h.length > 1 && (h.at(-1)[0] - h.at(-2)[0]) * (p[1] - h.at(-2)[1]) - (h.at(-1)[1] - h.at(-2)[1]) * (p[0] - h.at(-2)[0]) <= 0) h.pop(); h.push(p); } return h.slice(0, -1); }; V = enxuga([...meia(K), ...meia(K.reverse())]); } else console.log('  sem vidro para a porta de', nome); }
-  const mold = .030, f = V ? (z, y) => Math.min(longe(P, z, y), Math.max(longe(V, z, y) - mold, z0 - .02 - z)) : (z, y) => longe(P, z, y);
-  return { nome, S, P, V, f, topo, z0, z1, y0: Math.min(...P.map(p => p[1])), alto: Math.max(topo, ...(V || []).map(p => p[1] + mold)), c0, c1, v0 };
+  // entre a chapa e o vidro sobra uma faixa da cintura que também é da porta: por isso o vidro vale 5 cm mais para baixo
+  const mold = .030, f = V ? (z, y) => Math.min(longe(P, z, y), Math.max(Math.min(longe(V, z, y), y < topo + .03 ? longe(V, z, y + .05) : 9) - mold, z0 - .02 - z)) : (z, y) => longe(P, z, y);
+  const fv = (z, y) => Math.min(longe(P, z, y), longe(V, z, y) - .018); // para a borracha do para-brisa, que em alguns carros vem emendada na da janela
+  return { nome, S, P, V, f, fv, topo, z0, z1, y0: Math.min(...P.map(p => p[1])), alto: Math.max(topo, ...(V || []).map(p => p[1] + mold)), c0, c1, v0 };
 }
 const norm = (P, N, i) => [N[i * 4] / 32767, N[i * 4 + 1] / 32767, N[i * 4 + 2] / 32767];
 // parte uma peça: devolve o lado de cada ponto (0 fica, 1 porta da esquerda, 2 da direita), os triângulos que saem e a malha que entra
 export function parte(d, g, comPele) {
   const f = SEM_MOLDURA.includes(d.nome) && !g.nome.startsWith('vidro') ? (z, y) => longe(d.P, z, y) : d.f, lado = new Uint8Array(g.n), sai = [], V = [], T = [], k = g.k, X = i => g.P[i * 4] * k, Y = i => g.P[i * 4 + 1] * k, Z = i => g.P[i * 4 + 2] * k;
   // de onde até onde vai a porta para dentro: a pele do lado, medida na peça da lataria
-  const pele = d.pele, dentroDe = (x, y, z) => { const p = pele(y, z); return p - x < FUNDO; };
+  const pele = d.pele, prof = (x, y, z) => Math.abs(x) < .2 ? 1 : d.chapa(y, z) - Math.abs(x), dentroDe = (x, y, z) => { const p = pele(y, z); return p - x < FUNDO; };
   const ponto = (i, s) => { const n = norm(g.P, g.N, i); return { p: [X(i), Y(i), Z(i)], n, c: [g.C[i * 4], g.C[i * 4 + 1], g.C[i * 4 + 2], g.C[i * 4 + 3]], a: [g.A[i * 4], g.A[i * 4 + 1], g.A[i * 4 + 2], g.A[i * 4 + 3]], f: f(Z(i), Y(i)) }; };
   const meio = (a, b, t) => ({ p: a.p.map((v, e) => v + (b.p[e] - v) * t), n: a.n.map((v, e) => v + (b.n[e] - v) * t), c: a.c.map((v, e) => v + (b.c[e] - v) * t), a: a.a });
   const mete = (v, s) => { v.i ??= {}; return v.i[s] ??= V.push({ ...v, s }) - 1; }, tri = (a, b, c, s) => T.push(mete(a, s), mete(b, s), mete(c, s));
-  const corta = (A, B, C, s, n = 0) => { // parte na junta; triângulo grande se divide antes, porque a junta é curva
+  const corta = (A, B, C, s, F = f, n = 0) => { // parte na junta; triângulo grande se divide antes, porque a junta é curva
     const L = [A, B, C], q = [0, 1, 2].map(e => { const a = L[e], b = L[(e + 1) % 3]; return Math.hypot(a.p[1] - b.p[1], a.p[2] - b.p[2]); }), m = Math.max(...q), menor = Math.min(...L.map(v => Math.abs(v.f)));
-    if (m > .06 && menor < m * .5 && n < 6) { const e = q.indexOf(m), a = L[e], b = L[(e + 1) % 3], c = L[(e + 2) % 3], h = meio(a, b, .5); h.f = f(h.p[2], h.p[1]); corta(a, h, c, s, n + 1); corta(h, b, c, s, n + 1); return; }
+    if (m > .06 && menor < m * .5 && n < 6) { const e = q.indexOf(m), a = L[e], b = L[(e + 1) % 3], c = L[(e + 2) % 3], h = meio(a, b, .5); h.f = F(h.p[2], h.p[1], h.p[0]); corta(a, h, c, s, F, n + 1); corta(h, b, c, s, F, n + 1); return; }
     const den = L.filter(v => v.f < 0).length; if (den === 3) return tri(A, B, C, s); if (den === 0) return tri(A, B, C, 0);
     const e = L.findIndex(v => v.f < 0 === (den === 1)), a = L[e], b = L[(e + 1) % 3], c = L[(e + 2) % 3], ab = meio(a, b, a.f / (a.f - b.f)), ac = meio(a, c, a.f / (a.f - c.f)), u = den === 1 ? s : 0, w = den === 1 ? 0 : s;
     tri(a, ab, ac, u); tri(ab, b, c, w); tri(ab, c, ac, w);
   };
+  const miudas = [];
   for (const c of grupos(g.n, g.I, g.w)) for (const s of [1, 2]) {
-    const sg = s === 1 ? 1 : -1, D = c.v.filter(i => X(i) * sg > .2 && f(Z(i), Y(i)) < .003 && dentroDe(X(i) * sg, Y(i), Z(i))); if (!D.length) continue;
-    const r = D.length / c.v.length, [a, b] = caixa(g, c), fora = Math.max(a[0] * sg, b[0] * sg) > d.fora + .01 && Math.min(a[0] * sg, b[0] * sg) > d.fora - .16 && a[1] > d.alto - .75 && b[2] - a[2] < .5; // retrovisor
+    const sg = s === 1 ? 1 : -1, D = c.v.filter(i => X(i) * sg > .2 && f(Z(i), Y(i)) < .003 && dentroDe(X(i) * sg, Y(i), Z(i)));
+    const r = D.length / c.v.length, [a, b] = caixa(g, c), fora = Math.max(a[0] * sg, b[0] * sg) > d.fora + .01 && Math.min(a[0] * sg, b[0] * sg) > d.fora - .16 && a[1] > d.alto - .75 && b[2] - a[2] < .5 && a[2] > d.z0; // retrovisor
+    if (!D.length && !fora) continue;
+    const cabe = b[2] < d.z1 + .04 && a[2] > d.z0 - .09 && b[1] < d.alto + .04 && a[1] > d.y0 - .12, curta = b[2] - a[2] < .4 && b[0] - a[0] < .4;
+    const painel = cabe && r > .3 && b[2] - a[2] > .75 && b[1] - a[1] > .4 && Math.min(a[0] * sg, b[0] * sg) > .5; // o forro inteiro da porta: tem poucos pontos, e a conta deles engana
+    if (painel && g.nome === 'interior0') { for (const i of c.v) lado[i] = s; continue; }
+    if (g.nome === 'interior0') { // banco, cinto, quebra-sol e alça do teto ficam no carro, mesmo rentes à porta; a casca da cabine e o friso que atravessa duas portas ainda são partidos
+      const casca = a[0] < -.2 && b[0] > .2 && a[2] < d.z0, friso = b[2] - a[2] > .8 && b[1] - a[1] < .3 && a[1] > d.y0 + .15 && Math.min(a[0] * sg, b[0] * sg) > .5;
+      if (r < .4 && !casca && !friso || !casca && Math.min(a[0] * sg, b[0] * sg) < .4 && r < .97 || b[2] < d.z0 + .14 || a[1] > d.peitoril + .27) continue;
+      if (Math.max(b[0] - a[0], b[1] - a[1], b[2] - a[2]) < .3 && c.v.some(i => pele(Y(i), Z(i)) - X(i) * sg > .10)) { miudas.push([c, s]); continue; }
+    }
+    const frente = a[0] < -.2 && b[0] > .2 && a[2] >= d.z0; if (frente && g.nome === 'interior0') continue; // o painel atravessa o carro
     if (r > .97 && b[1] < d.y0 + .14 && pele(b[1], (a[2] + b[2]) / 2) - Math.max(a[0] * sg, b[0] * sg) > .10) continue; // tapete e trilho do banco
-    if (r > .97 || fora && r > .3) { for (const i of c.v) lado[i] = s; continue; }
+    if (r > .97 || fora && (r > .3 || (a[2] + b[2]) / 2 < d.z1 + .03)) { for (const i of c.v) lado[i] = s; continue; }
     if (r < .01) continue;
-    // fita da fresta: acompanha a junta e fica na lataria, de batente
-    const media = D.reduce((t, i) => t - f(Z(i), Y(i)), 0) / D.length; if (media < .012 && r < .9 && b[1] - a[1] > .35) continue;
+    // peça que cabe na porta, ou curta demais para atravessar a junta: vai inteira ou fica inteira, para não deixar lasca de um lado nem do outro
+    if ((cabe || curta) && r >= .4) { for (const i of c.v) lado[i] = s; continue; } if (curta) continue;
+    // fita da fresta: acompanha a junta e fica na lataria, de batente. A moldura que contorna as janelas das duas portas também passa rente à junta, mas é partida
+    const media = D.reduce((t, i) => t - f(Z(i), Y(i)), 0) / D.length; if (media < .012 && r < .9 && b[1] - a[1] > .35 && (r < .15 || media < .0005 || SEM_MOLDURA.includes(d.nome))) continue;
     // triângulo só de dentro passa a ser da porta sem mudar; o que cruza a junta é partido; o resto fica
-    const den = [], cruza = [], usado = new Set();
+    const den = [], cruza = [], usado = new Set(), fp = frente && d.V && f === d.f ? d.fv : f, forro = a[0] < -.2 && b[0] > .2 && !g.nome.startsWith('vidro'), PANO = .05, funda = (z, y, x) => Math.max(f(z, y), prof(x, y, z) - PANO);
     for (const t of c.t) {
       const I = [g.I[t], g.I[t + 1], g.I[t + 2]], q = I.map(i => ponto(i)), fica = () => I.forEach(i => usado.add(i)); if (q.some(v => v.p[0] * sg < .2)) { fica(); continue; }
+      if (fp !== f) for (const v of q) v.f = fp(v.p[2], v.p[1]);
       const m = [0, 1, 2].map(e => (q[0].p[e] + q[1].p[e] + q[2].p[e]) / 3); if (!dentroDe(m[0] * sg, m[1], m[2])) { fica(); continue; }
+      if (forro && m[1] > d.peitoril + .24) { // da janela para cima, o forro da porta acaba numa linha só, a 5 cm da chapa, e não de triângulo em triângulo
+        const w = q.map(v => prof(...v.p) - PANO); if (Math.min(...w) >= 0 || q.every(v => v.f >= 0) && Math.min(...q.map(v => v.f)) > .06) { fica(); continue; }
+        if (Math.max(...w) > -.002) { q.forEach((v, e) => v.f = Math.max(v.f, w[e])); fica(); cruza.push([t, q, funda]); continue; }
+      }
       const u = [0, 1, 2].map(e => q[1].p[e] - q[0].p[e]), w = [0, 1, 2].map(e => q[2].p[e] - q[0].p[e]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], rente = pele(m[1], m[2]) - m[0] * sg < .05;
-      if (!rente && (pele(m[1], m[2]) - m[0] * sg > .12 || Math.abs(n[0]) < .5 * Math.hypot(...n) || m[1] < d.y0 + .05)) { fica(); continue; }
+      const tampo = m[1] > d.y0 + .3 && m[1] < d.peitoril + .24 && m[2] < d.z1 - .3 && m[2] > d.z0; // a parte de cima do forro da porta, deitada
+      if (!rente && !tampo && (pele(m[1], m[2]) - m[0] * sg > .12 || Math.abs(n[0]) < .5 * Math.hypot(...n) || m[1] < d.y0 + .05)) { fica(); continue; }
       const maior = Math.max(...[0, 1, 2].map(e => Math.hypot(q[e].p[1] - q[(e + 1) % 3].p[1], q[e].p[2] - q[(e + 1) % 3].p[2]))), nd = q.filter(v => v.f < 0).length, perto = Math.min(...q.map(v => Math.abs(v.f))) < maior * .3 && maior > .06;
-      if (nd === 3 && !perto) den.push([t, I, q]); else if (nd === 0 && !perto) fica(); else { fica(); cruza.push([t, q]); }
+      if (nd === 3 && !perto) den.push([t, I, q]); else if (nd === 0 && !perto) fica(); else { fica(); cruza.push([t, q, fp]); }
     }
     for (const [t, I, q] of den) if (I.some(i => usado.has(i))) { sai.push(t / 3); q.forEach(v => v.f = -1); corta(...q, s); } else for (const i of I) lado[i] = s;
     // ponto que ficou na porta mas também é de triângulo copiado não atrapalha: a cópia tem os pontos dela
-    for (const [t, q] of cruza) { sai.push(t / 3); corta(...q, s); }
+    for (const [t, q, F] of cruza) { sai.push(t / 3); corta(...q, s, F); }
+  }
+  // peça miúda longe da chapa: saída de ar e botão do painel ficam no carro, puxador e manivela vão com a porta. Vale a peça grande mais perto dela
+  if (miudas.length) {
+    const fixo = [], movel = []; for (const c of grupos(g.n, g.I, g.w)) { const [a, b] = caixa(g, c); if (Math.max(b[0] - a[0], b[1] - a[1], b[2] - a[2]) < .4) continue; for (const t of c.t) (lado[g.I[t]] ? movel : fixo).push(t); }
+    const longeDe = (L, i) => { let m = .3; for (const t of L) m = Math.min(m, aoTriangulo([X(i), Y(i), Z(i)], [0, 1, 2].map(e => { const j = g.I[t + e]; return [X(j), Y(j), Z(j)]; }))); return m; };
+    for (const [c, s] of miudas) { const K = c.v.filter((_, i) => i % Math.ceil(c.v.length / 12) === 0), [a, b] = caixa(g, c), perto = t => [X, Y, Z].every((q, e) => { const v = [q(g.I[t]), q(g.I[t + 1]), q(g.I[t + 2])]; return Math.min(...v) < b[e] + .1 && Math.max(...v) > a[e] - .1; }), m = L => { const V = L.filter(perto); return K.reduce((t, i) => t + longeDe(V, i), 0); }; if (m(movel) <= m(fixo)) for (const i of c.v) lado[i] = s; }
   }
   if (comPele) for (const s of [1, 2]) { // espessura: da borda da chapa para dentro, na porta e no batente
     const sg = s === 1 ? 1 : -1, L = d.P, cor = [255, 255, 255, 150], lata = [90, 0, 255, 1], pt = []; const n = L.length, cx = L.reduce((t, p) => t + p[0], 0) / n, giro = Math.sign(L.reduce((t, p, i) => t + p[0] * L[(i + 1) % n][1] - p[1] * L[(i + 1) % n][0], 0));
@@ -98,6 +129,12 @@ export function parte(d, g, comPele) {
         const o3 = sg * giro * dir > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]; const id = v.map(q => V.push({ ...q, s: qual }) - 1); T.push(...o3.map(q => id[q])); } }
   }
   return { lado, sai: [...new Set(sai)].sort((a, b) => a - b), V, T };
+}
+// distância de um ponto a um triângulo
+function aoTriangulo(p, [a, b, c]) {
+  const m = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2], d = (u, v) => [u[0] - v[0], u[1] - v[1], u[2] - v[2]], u = d(b, a), v = d(c, a), w = d(p, a), uu = m(u, u), uv = m(u, v), vv = m(v, v), wu = m(w, u), wv = m(w, v), D = uu * vv - uv * uv, s = (vv * wu - uv * wv) / D, t = (uu * wv - uv * wu) / D;
+  if (D > 1e-14 && s >= 0 && t >= 0 && s + t <= 1) return Math.hypot(w[0] - u[0] * s - v[0] * t, w[1] - u[1] * s - v[1] * t, w[2] - u[2] * s - v[2] * t);
+  return Math.min(...[[a, b], [b, c], [c, a]].map(([i, j]) => { const e = d(j, i), o = d(p, i), h = Math.max(0, Math.min(1, m(o, e) / (m(e, e) || 1))); return Math.hypot(o[0] - e[0] * h, o[1] - e[1] * h, o[2] - e[2] * h); }));
 }
 // a lataria do lado esquerdo vista de lado: x da pele em cada (y, z), numa grade de 2 cm
 export function pele(d) {

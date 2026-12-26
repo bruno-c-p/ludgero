@@ -1,0 +1,26 @@
+# Lido pela Cloudflare ao publicar. Só vale por um ano o que game/blood/rede.js confere: ele pede com a soma do arquivo no endereço (?v=, pipeline/blood/versao.mjs) e, se vier
+# outro no lugar, pede de novo. Página, .js e .css ficam de fora e são perguntados a cada abertura: neles ninguém confere, e um arquivo antigo entregue logo depois de
+# publicar ficaria um ano no aparelho.
+/blood/*.wasm
+  Cache-Control: public, max-age=31536000, immutable
+/blood/*.bin
+  Cache-Control: public, max-age=31536000, immutable
+/blood/*.webp
+  Cache-Control: public, max-age=31536000, immutable
+/arv/*
+  Cache-Control: public, max-age=31536000, immutable
+/data/*
+  Cache-Control: public, max-age=31536000, immutable
+/gente/*
+  Cache-Control: public, max-age=31536000, immutable
+/mat/*
+  Cache-Control: public, max-age=31536000, immutable
+/ceu/*
+  Cache-Control: public, max-age=31536000, immutable
+# sem soma no endereço
+/fonts/*
+  Cache-Control: public, max-age=2592000
+/voz/*
+  Cache-Control: public, max-age=2592000
+/img/*
+  Cache-Control: public, max-age=86400

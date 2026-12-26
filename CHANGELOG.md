@@ -3,7 +3,7 @@
 ## Próxima versão
 
 **Entrega de motoboy**
-- Oito restaurantes, pizzarias e lanchonetes dão entrega: a pé, na frente de um deles, aperta E (ou o botão Pegar pedido, no celular). Eles aparecem no mapa com um R amarelo.
+- Onze restaurantes, pizzarias e lanchonetes dão entrega: a pé, na frente de um deles, abre o balcão com E (ou o botão, no celular) e escolhe Pegar uma entrega. No mapinha eles aparecem com um R.
 - O pedido vai na mochila térmica, o mapa mostra o caminho e o cliente espera na calçada, com uma seta em cima. É só parar perto, de moto ou a pé, que ele recebe e paga. Sem moto por perto, o restaurante empresta uma CG.
 - Quem chega antes do prazo ganha gorjeta, maior quanto mais rápido e com mais entregas em seguida. Batida e tombo estragam a comida; um minuto depois do prazo o cliente cancela.
 

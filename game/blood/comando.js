@@ -25,10 +25,15 @@ export function ligaComando({ e, jogo, faz, tela, painel, mapa, som, qualidade, 
   const naOficina = () => oficina().aberta();
   $('play').onclick = joga; for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { for (const t of document.querySelectorAll('.tab')) t.classList.toggle('on', t.id === b.dataset.tab && !t.classList.contains('on')); };
   const qb = [...document.querySelectorAll('[data-q]')].filter(b => b.closest('#ops')), marca = q => qb.forEach(b => b.classList.toggle('on', +b.dataset.q === q)); qb.forEach(b => b.onclick = () => { opt.q = +b.dataset.q; grava(); marca(opt.q); qualidade(opt.q); });
-  const grava = () => guarda.set('opt', { ...guarda.get('opt', {}), q: opt.q, esc: opt.esc, sens: opt.sens, inv: opt.inv }); 
+  const grava = () => guarda.set('opt', { ...guarda.get('opt', {}), q: opt.q, esc: opt.esc, sens: opt.sens, inv: opt.inv, dobra: opt.dobra }); 
   // escala de resolução: o número acompanha o dedo, a imagem só muda quando ele solta
   const esc = $('esc'), dizEsc = () => $('escn').textContent = esc.value + '%'; esc.max = nitidez.maximo; esc.value = opt.esc || nitidez.inicio; dizEsc(); esc.oninput = dizEsc; esc.onchange = () => { opt.esc = +esc.value; grava(); nitidez.muda(opt.esc); };
   $('sens').value = opt.sens; $('sens').oninput = v => { opt.sens = +v.target.value; grava(); }; $('inv').checked = !!opt.inv; $('inv').onchange = v => { opt.inv = v.target.checked ? 1 : 0; grava(); };
+
+  // em teste, só no celular: a cidade é pintada um quadro sim, outro não (dobra.blood). ?dobra liga sem mexer no que está guardado; o Benchmark lê de dataset se estava ligada
+  [...document.querySelectorAll('#ops .titulo')].find(t => t.textContent === 'Benchmark').previousElementSibling.insertAdjacentHTML('beforebegin', '<div class="linha so-dedo"></div><label class="row so-dedo"><span class="titulo">Mais fps (em teste)</span><input id="dobra" type="checkbox"></label><p class="nota so-dedo">Pinta a cidade um quadro sim, outro não, e no meio só move a imagem. Dirigindo, a nitidez pode oscilar um pouco.</p>');
+  const dobra = $('dobra'), poeDobra = () => { document.body.dataset.dobra = dobra.checked ? 1 : ''; faz(() => e.jogo_dobra(jogo, dobra.checked ? 1 : 0)); };
+  dobra.checked = !!opt.dobra || new URLSearchParams(location.search).has('dobra'); dobra.onchange = () => { opt.dobra = dobra.checked ? 1 : 0; grava(); poeDobra(); }; if (dobra.checked) poeDobra();
 
   // ---- palavras digitadas ----
   const nomes = [...Object.keys(FROTA), 'bici'], surge = k => { const i = nomes.indexOf(k); let avisou = false, vezes = 0; const tenta = () => faz(() => { if (e.jogo_surge(jogo, i)) return painel.toast('Apareceu: ' + (FROTA[k]?.ficha.nome || 'Bicicleta')); if (!avisou) { avisou = true; painel.toast('Já vem...'); } if (++vezes < 150) setTimeout(tenta, 100); }); tenta(); };

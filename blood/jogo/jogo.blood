@@ -45,8 +45,8 @@ const PARADO_: u32 = 2
 /// qualquer ordem: quem chega antes da vez espera. Só depois de todos, dos veículos do elenco e das fotos o mundo é montado.
 const ABERTURA: [(u32, str); 20] = [
     (1, "../data/world.json"), (2, "../data/height.bin"), (3, "../data/roads.bin"), (4, "../data/surf.bin"),
-    (5, "../arv/q/lista.json"), (MASCARA, "../data/mask.webp"), (7, "../arv/arvores.bin"), (8, "../arv/sibipiruna.bin"),
-    (9, "../arv/jeriva.bin"), (10, "../arv/igreja.bin"), (11, "../arv/canteiro.bin"), (15, "../arv/objetos.bin"),
+    (5, "../arv/q/lista.json"), (MASCARA, "../data/mask.webp"), (7, "modelo arvores"), (8, "modelo sibipiruna"),
+    (9, "modelo jeriva"), (10, "modelo igreja"), (11, "modelo canteiro"), (15, "modelo objetos"),
     (12, "../data/frota/fusca.bin+portas/fusca.bin"), (13, "../gente/gente.bin"), (16, "pecinhas.bin"), (17, "nave.bin"), (20, "serra.bin"),
     (14, "detalhe.bin"), (18, "mato.bin"), (19, "pele.bin"),
 ]
@@ -139,7 +139,9 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
     for f in FIXOS { j.pede_carro(qual_veiculo(f.3)) }
     j.pede_carro(CG)
     for k in BICIS..VEICULOS { j.pede_carro(k) }
-    for (id, u) in ABERTURA { if id == MASCARA { placa.Pagina.pede_pontos(id, u) } else { placa.Pagina.pede(id, u) } }
+    // os modelos vêm com as fotos já no tamanho deste aparelho (pipeline/blood/modelos.py)
+    let modelos = if j.p.rapido { "../arv/c/" } else { "../arv/m/" }
+    for (id, u) in ABERTURA { if id == MASCARA { placa.Pagina.pede_pontos(id, u) } else if u.starts_with("modelo ") { placa.Pagina.pede(id, "$modelos${u[7..]}.bin") } else { placa.Pagina.pede(id, u) } }
     j.piso.liga()
     if !j.p.rapido {
         j.junta.push(Junta.nova())
@@ -149,7 +151,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
     }
     j.pombos.liga()
     j.vacas.liga()
-    placa.Pagina.pede(24, "mesas.bin")
+    placa.Pagina.pede(24, "${modelos}mesas.bin")
     std.hot.box_new(move j)
 }
 
@@ -1566,7 +1568,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     let lw = std.num.max(2, (w.to_f32() * j.escala + 0.5).to_i32())
     let lh = std.num.max(2, (h.to_f32() * j.escala + 0.5).to_i32())
     if j.p.rapido { j.p.tamanho(lw, lh) }
-    let na_hora = j.vira_turno(Ceu.as(j.hora, j.tempo_.chuva).noite > 0.02, j.aquece > 0)
+    let na_hora = j.vira_turno(Ceu.as(j.hora, j.tempo_.chuva).noite > 0.02, j.aquece > 0 || j.turnos.ja)
     desenha(mut j, lw, lh, w, h)
     if j.aquece > 1 || (j.aquece == 1 && na_hora) {
         j.aquece -= 1
@@ -1848,6 +1850,10 @@ pub fn muda_estado(h: u64, k: u32) {
 }
 
 /// Muda o tempo e a hora, como as palavras digitadas CHUVA, SOL e NOITE. Número negativo deixa como está.
+/// A capa saiu: daqui em diante nada pode parar um quadro.
+@export("jogo_abriu")
+pub fn abriu(h: u64) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.turnos.ja = false } }
+
 @export("jogo_tempo")
 pub fn muda_tempo(h: u64, chuva: f32, hora: f32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>

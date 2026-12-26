@@ -29,14 +29,16 @@ pub fn le_glb(d: [u8], foto: u32) -> (Modelo, Malha) needs { placa.Gl, placa.Pag
     let mats = j.em(0, "materials")
     let imgs = j.em(0, "images")
     let vis = j.em(0, "bufferViews")
-    // aspereza e oclusão variam devagar: metade do lado basta. No celular tudo cai pela metade
-    let corte = placa.Pagina.celular() + 1
+    // aspereza e oclusão variam devagar: metade do lado basta. No celular tudo cai pela metade. O que já vem reduzido diz (pipeline/blood/modelos.py)
+    let feito = j.em(0, "reduzido")
+    let corte: u32 = if feito != NAO && j.num(feito) == 2.0 { 1 } else { placa.Pagina.celular() + 1 }
+    let corte_orm: u32 = if feito != NAO { corte } else { corte * 2 }
     for k in 0..std.num.min(j.conta(mats), 3) {
         let mat = j.item(mats, k)
         let pbr = j.em(mat, "pbrMetallicRoughness")
         m.nor[k] = foto_de(j, b, imgs, vis, j.em(j.em(mat, "normalTexture"), "index"), foto, false, corte, 1)
         m.cor[k] = foto_de(j, b, imgs, vis, j.em(j.em(pbr, "baseColorTexture"), "index"), foto, true, corte, 0)
-        m.orm[k] = foto_de(j, b, imgs, vis, j.em(j.em(pbr, "metallicRoughnessTexture"), "index"), foto, false, corte * 2, 0)
+        m.orm[k] = foto_de(j, b, imgs, vis, j.em(j.em(pbr, "metallicRoughnessTexture"), "index"), foto, false, corte_orm, 0)
     }
     for q in j.itens(j.em(0, "nodes")) {
         let malha = j.item(j.em(0, "meshes"), j.num(j.em(q, "mesh")).to_u64())

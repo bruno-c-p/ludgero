@@ -1,14 +1,18 @@
 // Os arquivos do jogo, da rede até a ponte. Cada um é pedido com a soma dele no endereço (somas.js, gravado por pipeline/blood/versao.mjs): o que não mudou fica
 // guardado no aparelho e nem é perguntado de novo (game/_headers). Os da abertura são pedidos assim que a página nasce, sem esperar o jogo.wasm descobrir quais são.
-import { SOMAS, CEDO, CEDO_CELULAR, CEDO_COMPUTADOR, WASM } from './somas.js?v=176b51c87cdc';
+import { SOMAS, CEDO, CEDO_CELULAR, CEDO_COMPUTADOR, WASM } from './somas.js?v=e3ed673f6201';
 const base = new URL('.', import.meta.url), qs = new URLSearchParams(location.search), sem = (qs.get('sem') || '').split(',');
 const somas = new Map(); for (const [pasta, l] of Object.entries(SOMAS)) for (const x of l.split('|')) { const [n, s] = x.split(' '); somas.set(pasta + n, s); }
 export const VERSAO = WASM, existe = u => somas.has(u);
 const endereco = u => { const s = somas.get(u); return new URL(s ? u + '?v=' + s : u, base); };
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const confere = async (b, s) => !s || !crypto.subtle || hex(await crypto.subtle.digest('SHA-256', b)).startsWith(s);
-// uma soma por vez: para conferir, o arquivo passa inteiro pela memória
-let antes = Promise.resolve(); const naFila = f => { const p = antes.then(f); antes = p.catch(() => {}); return p; };
+// quatro somas por vez: para conferir, o arquivo passa inteiro pela memória
+const vezes = [0, 1, 2, 3].map(() => Promise.resolve()); let vez = 0; const naFila = f => { const k = vez++ & 3, p = vezes[k].then(f); vezes[k] = p.catch(() => {}); return p; };
+// quem já abriu esta versão até o fim tem os arquivos certos guardados, e não confere tudo outra vez
+const MARCA = 'ludgero_conferido', ESTA = import.meta.url.split('v=')[1] || ''; let visto = false; try { visto = !!ESTA && localStorage[MARCA] === ESTA; } catch { }
+/** A abertura chegou ao fim com tudo conferido. */
+export const abriu = () => { try { if (ESTA && !falhou) localStorage[MARCA] = ESTA; } catch { } }; let falhou = false;
 const URGE = 6;
 /** Baixa um arquivo e devolve o Blob. Logo depois de publicar, um arquivo pode levar alguns segundos para chegar a todo lugar, e a rede de casa também falha: tenta de novo por uns 25 segundos. */
 async function baixa(u, k = 0) {
@@ -16,7 +20,7 @@ async function baixa(u, k = 0) {
   for (; ; k++) try {
     const r = await fetch(endereco(u), k ? { cache: 'reload' } : {}); if (!r.ok) throw new Error(u + ' ' + r.status); const b = await r.blob(); if (!b.size) throw new Error(u + ' veio vazio');
     // de outra versão: na última tentativa entra assim mesmo, porque a soma também pode ter ficado para trás
-    if (s && !await naFila(async () => confere(await b.arrayBuffer(), s))) { if (k <= URGE) throw new Error(u + ' é de outra versão'); console.warn(u, 'não bate com a soma'); }
+    if (s && !(visto && !k) && !await naFila(async () => confere(await b.arrayBuffer(), s))) { if (k <= URGE) throw new Error(u + ' é de outra versão'); falhou = true; console.warn(u, 'não bate com a soma'); }
     return b;
   } catch (x) { if (k > URGE) throw x; console.warn('de novo', u, String(x)); await new Promise(ok => setTimeout(ok, Math.min(5000, 700 * 1.6 ** k))); }
 }

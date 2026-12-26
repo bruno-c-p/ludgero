@@ -51,11 +51,14 @@ pub fn Livres.larga(mut f: Livres, a: u64, n: u64) {
 /// `largo`: bytes de cada índice.
 struct Folha_ { vao: u32, vbo: u32, ibo: u32, largo: u64, v: Livres, i: Livres, malhas: u64, quer: Vec<i32> }
 
+/// Números de 4 bytes por ponto da cidade: o lugar vai em quatro de 16 bits, e não em três de 32 (ver `aperta_lugar`).
+const PASSO_CIDADE: u64 = 6
+
 /// `passo`: números de 4 bytes por ponto; o chão só leva os que o material lê.
 pub struct Folhas { campos: u64, passo: u64, l: Vec<Folha_> }
 
 /// `campos`: o material do chão, ou DA_CIDADE.
-pub fn Folhas.nova(campos: u64) -> Folhas { Folhas { campos, passo: if campos == DA_CIDADE { PASSO } else { passo_do_chao(campos) }, l: [] } }
+pub fn Folhas.nova(campos: u64) -> Folhas { Folhas { campos, passo: if campos == DA_CIDADE { PASSO_CIDADE } else { passo_do_chao(campos) }, l: [] } }
 
 priv fn Folhas.abre_folha(f: Folhas, nv: u64, ni: u64) -> Folha_ needs { placa.Gl } {
     let vao = placa.Gl.vao()
@@ -64,8 +67,12 @@ priv fn Folhas.abre_folha(f: Folhas, nv: u64, ni: u64) -> Folha_ needs { placa.G
     placa.Gl.liga_buffer(placa.VBO, vbo)
     placa.Gl.reserva(placa.VBO, (nv * f.passo * 4).to_i32(), placa.FIXO)
     if f.campos == DA_CIDADE {
-        atributos()
-        placa.Gl.atributo(5, 2, placa.SHORT, 0, 28, 24, 0)
+        placa.Gl.atributo(0, 4, placa.USHORT, 0, 24, 0, 0)
+        placa.Gl.atributo(1, 3, placa.BYTE, 1, 24, 8, 0)
+        placa.Gl.atributo(2, 1, placa.UBYTE, 0, 24, 11, 0)
+        placa.Gl.atributo(3, 4, placa.UBYTE, 1, 24, 12, 0)
+        placa.Gl.atributo(4, 2, placa.SHORT, 0, 24, 16, 0)
+        placa.Gl.atributo(5, 2, placa.SHORT, 0, 24, 20, 0)
     } else { atributos_do_chao(f.campos) }
     let ibo = placa.Gl.buffer()
     placa.Gl.liga_buffer(placa.IBO, ibo)
@@ -78,6 +85,18 @@ priv fn Folhas.abre_folha(f: Folhas, nv: u64, ni: u64) -> Folha_ needs { placa.G
 /// Índices que a malha ocupa: sempre em número par, porque os de 2 bytes sobem de dois em dois.
 @inline
 priv fn vagas(ni: u64) -> u64 { ni + (ni & 1) }
+
+/// O lugar de um ponto da cidade em dois números: x e z em passos de 1/512 m, com 22 bits, e y em passos de 1/1024 m, com 20.
+/// Os 16 de cima de cada um vêm primeiro; o que sobra vai junto no quarto. Ele nunca vale 1, que é como o programa reconhece a malha
+/// que não vem apertada (LUGAR, em sombreado.blood).
+pub fn aperta_lugar(x: f32, y: f32, z: f32) -> (u32, u32) {
+    let a = limita(std.f32.round((x - X0) * 512.0), 0.0, 4194303.0).to_u32()
+    let b = limita(std.f32.round((y + 128.0) * 1024.0), 0.0, 1048575.0).to_u32()
+    let c = limita(std.f32.round((z - Z0) * 512.0), 0.0, 4194303.0).to_u32()
+    let resto = (a & 63) | (c & 63) << 6 | (b & 15) << 12
+    if resto == 1 { resto = 0 }
+    (a >> 6 | b >> 4 << 16, c >> 6 | resto << 16)
+}
 
 /// Sobe uma malha de PASSO números por ponto; o que passa de `passo` fica de fora.
 pub fn Folhas.poe(mut f: Folhas, v: [u32], i: [u32]) -> Vaga needs { placa.Gl } {
@@ -125,7 +144,17 @@ pub fn Folhas.poe(mut f: Folhas, v: [u32], i: [u32]) -> Vaga needs { placa.Gl } 
     f.l[g.folha].malhas += 1
     placa.Gl.liga_vao(f.l[g.folha].vao)
     placa.Gl.liga_buffer(placa.VBO, f.l[g.folha].vbo)
-    if f.passo == PASSO { placa.Gl.dados_em(placa.VBO, (g.v0 * 28).to_i32(), v) } else {
+    if f.campos == DA_CIDADE {
+        let curto: Vec<u32> = Vec.with_capacity(nv * PASSO_CIDADE)
+        for k in 0..nv {
+            let p = k * PASSO
+            let (a, b) = aperta_lugar(std.f32.from_bits(v[p]), std.f32.from_bits(v[p + 1]), std.f32.from_bits(v[p + 2]))
+            curto.push(a)
+            curto.push(b)
+            for q in 3..PASSO { curto.push(v[p + q]) }
+        }
+        placa.Gl.dados_em(placa.VBO, (g.v0 * PASSO_CIDADE * 4).to_i32(), curto)
+    } else {
         let curto: Vec<u32> = Vec.with_capacity(nv * f.passo)
         for k in 0..nv { for q in 0..f.passo { curto.push(v[k * PASSO + q]) } }
         placa.Gl.dados_em(placa.VBO, (g.v0 * f.passo * 4).to_i32(), curto)
@@ -199,4 +228,16 @@ test "a folha devolve o lugar de quem sai" {
     f.larga(c, 40)
     f.larga(0, 60)
     assert(f.pega(100) == 0)
+}
+
+test "o lugar apertado volta com menos de 1 mm de erro" {
+    for (x, y, z) in [(0.0f32, 0.0f32, 0.0f32), (-4295.99, -3.21, 4995.9), (1203.123, 311.777, -877.31), (-4296.0 + 1.0 / 512.0, -128.0, -3196.0)] {
+        let (a, b) = aperta_lugar(x, y, z)
+        let w = b >> 16
+        assert(w != 1)
+        let (yl, zl, xl) = (w >> 12, w >> 6 & 63, w & 63)
+        assert(modulo(((a & 65535) * 64 + xl).to_f32() / 512.0 - 4296.0 - x) < 0.0021)
+        assert(modulo(((a >> 16) * 16 + yl).to_f32() / 1024.0 - 128.0 - y) < 0.0006)
+        assert(modulo(((b & 65535) * 64 + zl).to_f32() / 512.0 - 3196.0 - z) < 0.0013)
+    }
 }

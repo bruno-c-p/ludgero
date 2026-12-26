@@ -2,7 +2,7 @@
 
 O jogo, escrito em [Blood](https://blood-lang.org/) (0.0.20) e compilado para WebAssembly. Lê os dados de `game/data` e `game/arv`, e a página usa alguns módulos de `game/js` (sons, menus, falas e fichas).
 
-Abre em `/blood/`. `?medir` passa sozinho por sete cenas e mostra o resultado num quadro para mandar um print (`game/blood/medir.js`), `?fps` mostra quadros por segundo e tempo de processador, `?escala=0.7` fixa a resolução (no celular ela sobe e desce sozinha para segurar os 60 quadros), `?leve` usa as fotos menores que vão para o celular, `?solta` deixa as fotos sem compressão na placa.
+Abre em `/blood/`. `?medir` passa sozinho por sete cenas e mostra o resultado num quadro para mandar um print (`game/blood/medir.js`), `?tempos` mostra quanto levou cada etapa da abertura (`game/blood/tempos.js`), `?fps` mostra quadros por segundo e tempo de processador, `?escala=0.7` fixa a resolução (no celular ela sobe e desce sozinha para segurar os 60 quadros), `?leve` usa as fotos menores que vão para o celular, `?solta` deixa as fotos sem compressão na placa.
 
 ## O que é Blood e o que é JavaScript
 

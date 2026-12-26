@@ -84,6 +84,8 @@ pub extern service Gl {
 pub extern service Pagina {
     /// Pede um arquivo; ele volta por `jogo_chegou` com o mesmo número.
     fn pede(id: u32, url: [u8]) = "pagina_pede";
+    /// Abre bytes em gzip fora do quadro; eles voltam por `jogo_chegou`, ou como foram quando o navegador não sabe abrir.
+    fn abre(id: u32, d: [u8]) = "pagina_abre";
     /// Pede uma foto que o navegador abre direto na textura. `camada` só vale em textura de pilha; `modo` 1 guarda a
     /// foto inteira numa textura provisória. Avisa por `jogo_foto`.
     fn pede_foto(id: u32, url: [u8], t: u32, fmt: u32) = "pagina_pede_foto";

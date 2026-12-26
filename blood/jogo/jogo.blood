@@ -1183,8 +1183,8 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
 /// As bicicletas comuns têm arquivo próprio, ao lado desta página.
 priv fn pasta(k: u64) -> str { if k >= BICIS { "" } else { "../data/frota/" } }
 
-/// O recorte das portas vem junto com o carro (pipeline/blood/portas.mjs).
-priv fn porta_de(k: u64, qual: str) -> str { if FROTA[k].moto { "" } else { "+portas/${NOMES[k]}$qual.bin" } }
+/// O recorte das portas e a malha de meia distância vêm junto com o veículo (pipeline/blood/portas.mjs). Moto só tem a segunda.
+priv fn porta_de(k: u64, qual: str) -> str { if k >= BICIS || (FROTA[k].moto && qual != "") { "" } else { "+portas/${NOMES[k]}$qual.bin" } }
 
 pub fn Jogo.pede_carro(mut j: Jogo, k: u64) needs { placa.Pagina } {
     if j.frota[k].pedido { return }

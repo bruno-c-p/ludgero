@@ -1,8 +1,9 @@
 // Portas da frente que abrem, para a versão em Blood: node pipeline/blood/portas.mjs [nome ...] grava game/blood/portas/<nome>.bin e <nome>.perto.bin, do que se vê da rua e do detalhe.
 // As malhas dos carros não mudam. Este arquivo diz, de cada peça, que pontos são da porta, que triângulos saem (os que passavam por cima da junta)
 // e que triângulos entram (os mesmos, partidos na junta, e a espessura da porta e do batente).
+// No que se vê da rua vão também as malhas de meia distância (meios.mjs), das motos inclusive, que não têm porta.
 import fs from 'node:fs'; import { gzipSync } from 'node:zlib'; import { pathToFileURL } from 'node:url';
-import { le } from '../frota/arquivo.mjs'; import { arvore, acha } from '../frota/oclusao.mjs'; import { FROTA } from '../../game/js/frota/catalogo.js';
+import { le } from '../frota/arquivo.mjs'; import { arvore, acha } from '../frota/oclusao.mjs'; import { FROTA } from '../../game/js/frota/catalogo.js'; import { guarda } from './meios.mjs';
 const FUNDO = .23; // até quantos metros para dentro da lataria vai a porta, com o forro e o descansa-braço
 // contorno à mão (z, y) de quem tem a chapa da porta emendada na malha: o mesmo de pipeline/frota
 const CONTORNO = { ecosport: [[-.345, 1.566], [-.121, 1.572], [.072, 1.568], [.265, 1.532], [.459, 1.434], [.624, 1.317], [.755, 1.194], [.796, 1.125], [.822, .971], [.830, .706], [.809, .567], [.778, .452], [.750, .412], [.720, .404], [.258, .408], [-.250, .413], [-.248, .661], [-.234, .729], [-.262, .795], [-.281, 1.093], [-.330, 1.317]],
@@ -170,7 +171,7 @@ export function porta(nome, qual) {
 // Trecho de porta: primeiro ponto | lado << 30, quantos. Trecho que sai: primeiro triângulo, quantos. Ponto: os 20 bytes de Lendo.anda. Índice: conta dos pontos que entram.
 function trechos(n, vale) { const R = []; for (let i = 0; i < n; i++) { const v = vale(i); if (v) if (R.length && R.at(-1)[2] === v && R.at(-1)[0] + R.at(-1)[1] === i) R.at(-1)[1]++; else R.push([i, 1, v]); } return R; }
 export function empacota(nome, qual) {
-    const U = [], p = porta(nome, qual), J = { eixo: p.eixo.map(v => +v.toFixed(4)), vao: p.meio.map(v => +v.toFixed(3)), pecas: {} };
+    const U = [], p = FROTA[nome].moto ? { eixo: [0, 0], meio: [0, 0, 0, 0], pecas: {} } : porta(nome, qual), J = { eixo: p.eixo.map(v => +v.toFixed(4)), vao: p.meio.map(v => +v.toFixed(3)), pecas: {} };
     for (const [q, { g, lado, sai, V, T }] of Object.entries(p.pecas)) {
       const ini = U.length, a = trechos(g.n, i => lado[i]), S = new Set(sai), b = trechos(g.I.length / 3, i => S.has(i) ? 1 : 0), w = Math.floor(1 / g.k + .5) & 65535, s16 = v => Math.max(-32767, Math.min(32767, Math.round(v))) & 65535;
       for (const [i, n, l] of a) U.push((i | l << 30) >>> 0, n); for (const [i, n] of b) U.push(i, n);
@@ -180,9 +181,10 @@ export function empacota(nome, qual) {
       for (let c = 0; c < 5; c++) for (const t of P) U.push(t[c]); U.push(...I); J.pecas[q] = [ini, a.length, b.length, P.length, I.length];
     }
     console.log(nome, Object.entries(J.pecas).map(([q, v]) => `${q} ${v[3]}/${v[4] / 3}`).join(' '));
+  if (qual === 'rua') { J.meio = guarda(nome, U); console.log(nome, Object.entries(J.meio).map(([q, v]) => `${q} ${v[2] / 3}`).join(' ')); }
   const j = Buffer.from(JSON.stringify(J)), f = Buffer.alloc((4 - j.length % 4) % 4, 32), t = Buffer.alloc(4); t.writeUInt32LE(j.length + f.length); return Buffer.concat([t, j, f, Buffer.from(Uint32Array.from(U).buffer)]);
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const pasta = new URL('../../game/blood/portas/', import.meta.url); fs.mkdirSync(pasta, { recursive: true }); let t = 0;
-  for (const k of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(FROTA).filter(k => !FROTA[k].moto)) for (const [q, fim] of [['rua', '.bin'], ['perto', '.perto.bin']]) { const z = gzipSync(empacota(k, q), { level: 9 }); fs.writeFileSync(new URL(k + fim, pasta), z); t += z.length; } console.log((t / 1e6).toFixed(2), 'MB no disco');
+  for (const k of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(FROTA)) for (const [q, fim] of FROTA[k].moto ? [['rua', '.bin']] : [['rua', '.bin'], ['perto', '.perto.bin']]) { const z = gzipSync(empacota(k, q), { level: 9 }); fs.writeFileSync(new URL(k + fim, pasta), z); t += z.length; } console.log((t / 1e6).toFixed(2), 'MB no disco');
 }

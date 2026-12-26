@@ -195,7 +195,7 @@ pub fn pose_doi(t: f64, s: f64, b: bool) -> Alvo {
 pub fn pose_larga(s: f64) -> Alvo {
     let a = s * 13.0 % 1.0
     let b = s * 29.0 % 1.0
-    alvo_corpo([0.03, 0.03, 0.05], Membros { o: a * 0.6 - 0.1, ol: 0.3 + b * 0.6, c: 0.25 + a * 0.7, q: 0.1 + b * 0.25, ql: 0.12 + a * 0.15, j: 0.12 + b * 0.55 }, Membros { o: b * 0.6 - 0.1, ol: 0.3 + a * 0.6, c: 0.25 + b * 0.7, q: 0.1 + (1.0f64 - b) * 0.2, ql: 0.12 + b * 0.15, j: 0.12 + (1.0f64 - b) * 0.4 })
+    alvo_corpo([0.03, 0.03, 0.05], Membros { o: a * 0.6 - 0.1, ol: 0.3 + b * 0.6, c: 0.12 + a * 0.4, q: 0.1 + b * 0.25, ql: 0.12 + a * 0.15, j: 0.12 + b * 0.55 }, Membros { o: b * 0.6 - 0.1, ol: 0.3 + a * 0.6, c: 0.12 + b * 0.4, q: 0.1 + (1.0f64 - b) * 0.2, ql: 0.12 + b * 0.15, j: 0.12 + (1.0f64 - b) * 0.4 })
 }
 /// Sem jeito nenhum: o começo de todo boneco.
 pub fn pose_mole() -> Alvo { alvo_corpo([0.03, 0.03, 0.05], Membros {}, Membros {}) }

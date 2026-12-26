@@ -4,7 +4,7 @@ const $ = i => document.getElementById(i), CORES = ['#ff5c8f', '#4fd18b', '#5cb8
 const traco = (p, fecha) => { const t = new Path2D(); for (let i = 0; i < p.length; i += 2) t[i ? 'lineTo' : 'moveTo'](p[i], p[i + 1]); if (fecha) t.closePath(); return t; };
 
 // O chão é o mesmo de game/js/ui.js: o tipo de cada metro em surf.bin e, onde não há cidade, a foto do terreno bem escurecida.
-import { busca } from './rede.js?v=ac1dc819a78c';
+import { busca } from './rede.js?v=c0284e81faa5';
 const S = 8192, X0 = -4296, Z0 = -3196, COL = { 1: [150, 160, 172], 2: [150, 160, 172], 3: [104, 98, 90], 4: [58, 66, 78], 5: [40, 47, 58], 6: [27, 62, 92], 7: [150, 160, 172], 8: [36, 66, 50] };
 // Aberto, o arquivo tem uns 9 MB e fica num bloco só, preenchido aos pedaços: o celular não tem folga para duas cópias. Quadrado de 16 m de um tipo só é um número; os outros têm dois metros em cada byte.
 async function abreMapa() {
@@ -29,6 +29,8 @@ function risca(g, ruas, k, so) { g.lineCap = g.lineJoin = 'round'; for (const [i
 // onde() devolve { x, z, yaw, marcas: [[x, z, qual]] }; nomes(i): apelido do amigo; marca(x, z) pede o caminho e marca() desiste; solta() larga as teclas que estavam apertadas
 // os veículos que ficam à mão pela cidade, na ordem de FIXOS em blood/jogo/lugares.blood, com as letras de game/js/mundo.js
 export const LETRA_FIXO = ['F', 'G', 'O', 'S', 'P', 'C', 'X', 'E', 'M', 'X', 'B', 'Z', 'H', 'b', 'b'];
+// bar, loja que vende bebida, restaurante, academia e o resto
+const RAMO = [['B', '#ffb52e'], ['L', '#6fd08c'], ['R', '#ff8a5c'], ['A', '#7cb8ff'], ['•', '#e8ece6']];
 const DRONE = 99, AMIGO = 100; export const cor = i => CORES[(i - 1) % CORES.length];
 // uma marca k de blood/jogo/jogo.blood: { l: letra, n: nome, c: cor, s: tamanho, q: quadrada, fica: na beirada quando está longe }
 export const marca_ = (k, nomes) => k === DRONE ? { l: 'D', n: 'Drone', c: '#fff', s: 8 } : k > AMIGO ? { l: [...nomes(k - AMIGO)][0].toUpperCase(), n: nomes(k - AMIGO), c: cor(k - AMIGO), s: 8, fica: 1 } : { l: LETRA_FIXO[k], n: '', c: '#e8ece6', s: 6, q: 1 };
@@ -52,6 +54,8 @@ export function ligaMapa({ onde, marca, solta, nomes }) {
     g.setTransform(r, 0, 0, r, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle'; const usado = [], P = onde();
     const nome = (t, x, z, a, f, cor) => { if (x < -40 || z < 0 || x > w + 40 || z > h) return; g.font = f; const l = g.measureText(t).width / 2, mx = Math.abs(Math.cos(a)) * l + 8, mz = Math.abs(Math.sin(a)) * l + 9; if (usado.some(u => Math.abs(u[0] - x) < u[2] + mx && Math.abs(u[1] - z) < u[3] + mz)) return; usado.push([x, z, mx, mz]); g.save(); g.translate(x, z); g.rotate(a); g.lineWidth = 4; g.strokeStyle = '#10151ce0'; g.strokeText(t, 0, 0); g.fillStyle = cor; g.fillText(t, 0, 0); g.restore(); };
     for (const [x, z] of P.marcas) usado.push([X(x), Z(z), 12, 12]); if (k > .16) for (const [t, x, z] of M.lugares) nome(t, X(x), Z(z) - 15, 0, 'italic 600 13px Georgia', '#fff3cf'); for (const o of M.nomes) if (o.l * k > (o.k === 2 ? 45 : 85)) nome(o.nome, X(o.x), Z(o.z), o.a, '600 11px Arial', '#fff');
+    // comércios: a cor diz o ramo, e o nome aparece de perto
+    for (const l of P.lojas || []) { const [L, c] = RAMO[l.ramo], x = X(l.x), z = Z(l.z); selo(g, x, z, { l: L, c, s: 7 }, k > .3 ? 7 : 5); if (k > .6) nome(l.nome, x, z + 17, 0, '700 12px Arial', '#ffe27a'); }
     for (const [x, z, i] of P.marcas) { const m = marca_(i, nomes); selo(g, X(x), Z(z), m, m.s); if (k > .2 && m.n) { g.font = '700 12px Arial'; g.lineWidth = 3; g.strokeStyle = '#111'; g.strokeText(m.n, X(x), Z(z) + 20); g.fillStyle = '#ffe27a'; g.fillText(m.n, X(x), Z(z) + 20); } } const bola = (x, z, cor, m) => { g.beginPath(); g.arc(X(x), Z(z), m, 0, 7); g.fillStyle = cor; g.fill(); g.lineWidth = 2; g.strokeStyle = '#0c0f14'; g.stroke(); }; if (alvo) bola(alvo[0], alvo[1], '#b24bff', 8);
     g.save(); g.translate(X(P.x), Z(P.z)); g.rotate(Math.PI - P.yaw); g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#0c0f14'; g.stroke(); g.restore();
   }

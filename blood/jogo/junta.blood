@@ -414,8 +414,8 @@ priv fn Junta.liga(q: Junta, k: u64, p: Prog, tab: [f32]) needs { placa.Gl } {
 priv fn pinta_tela() needs { placa.Gl } { placa.Gl.pontos(placa.TRI, 3) }
 
 /// Da cena desenhada até a tela. `dirige`: num veículo o borrão de movimento é maior; `sombra`: o mapa de sombra; `ferida`: quanto a
-/// tela avermelha e quanto ela vai perder da cor.
-pub fn Junta.fecha(mut q: Junta, tab: [f32], nada: u32, sombra: u32, dirige: bool, ferida: [f32; 2]) needs { placa.Gl } {
+/// tela avermelha e quanto ela vai perder da cor; `dobra`: distância entre as duas imagens de quem bebeu.
+pub fn Junta.fecha(mut q: Junta, tab: [f32], nada: u32, sombra: u32, dirige: bool, ferida: [f32; 2], dobra: f32) needs { placa.Gl } {
     placa.Gl.desliga(placa.PROFUNDIDADE)
     placa.Gl.desliga(placa.FACES)
     placa.Gl.desliga(placa.MISTURA)
@@ -546,7 +546,7 @@ pub fn Junta.fecha(mut q: Junta, tab: [f32], nada: u32, sombra: u32, dirige: boo
     placa.Gl.liga_tex(0, placa.T2, imagem)
     placa.Gl.liga_tex(1, placa.T2, q.t[A_BRILHO])
     placa.Gl.liga_tex(11, placa.T2, olho)
-    placa.Gl.u4f(q.fecho.uj, 1.0f32 / q.tw.to_f32(), 1.0f32 / q.th.to_f32(), 0.0, 0.0)
+    placa.Gl.u4f(q.fecho.uj, 1.0f32 / q.tw.to_f32(), 1.0f32 / q.th.to_f32(), dobra, 0.0)
     q.cinza += (ferida[1] - q.cinza) * (1.0f32 - std.f32.exp(limita(dt, 0.0, 0.1) * -2.0))
     placa.Gl.u4f(q.fecho.ut, ferida[0], q.cinza, 0.0, 0.0)
     pinta_tela()

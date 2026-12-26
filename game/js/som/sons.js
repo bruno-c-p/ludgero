@@ -118,6 +118,10 @@ varia('tiro', 3, v => {
 });
 // arma vazia: o cão bate no ferro e nada acontece
 R.tiro_seco = () => { const r = rng(930), d = vazio(.2), b = bate(branco(.003, r), .0003, .001); soma(d, modal(.1, [[2600, .012, 1], [4100, .01, .8], [6300, .006, .5]], b), 0, .5); soma(d, modal(.15, [[420, .03, 1], [1150, .02, .6], [3300, .012, .5], [5200, .01, .3]], b), .034, 1); return pontas(normaliza(d, .6), .0003, .03); };
+// três goles: a garganta fecha num estalo mole e o ar borbulha no gargalo, cada vez mais agudo porque a garrafa esvazia
+R.gole = () => { const r = rng(970), d = vazio(1.3); for (let i = 0; i < 3; i++) { const t0 = .04 + i * .36, f = 210 + i * 35; soma(d, tom(.16, t => f + 260 * (t / .16) ** 1.6, t => Math.sin(Math.PI * Math.min(1, t / .16)) ** 1.5, [.25, .1]), t0, .8); soma(d, estalo(r, .06, 900, 2, .012), t0 + .13, .5); soma(d, bate(filtra(branco(.12, r), 'lp', 520, .8), .01, .03), t0 + .02, .35); } return pontas(normaliza(d, .7), .003, .05); };
+// soluço: o ar entra num tranco e a voz corta no meio
+R.soluco = () => { const r = rng(971), d = vazio(.34), voz = tom(.13, t => 250 + 330 * Math.min(1, t / .07), t => Math.min(1, t / .008) * (t < .09 ? 1 : Math.exp(-(t - .09) / .008)), [.6, .45, .3, .2, .12]); filtra(voz, 'bp', 760, .8); soma(d, voz, .02, 1); soma(d, bate(filtra(branco(.05, r), 'bp', 1500, 1), .002, .01), .11, .25); return pontas(normaliza(d, .6), .003, .03); };
 // a cápsula de latão pulando no chão duro
 varia('capsula', 2, v => { const r = rng(940 + v), d = vazio(.6); let t = 0, g = 1; for (let i = 0; i < 4; i++) { soma(d, modal(.15, desafina(r, [[4150, .05, 1], [6800, .04, .7], [9400, .03, .4], [12100, .02, .2]], .03), bate(branco(.002, r), .0002, .0006)), t, g); t += r.f(.07, .11) * (1 - i * .2); g *= r.f(.4, .6); } return pontas(normaliza(d, .5), .0003, .05); });
 // bala na parede (estalo seco e farelo) e na lataria (tinido)

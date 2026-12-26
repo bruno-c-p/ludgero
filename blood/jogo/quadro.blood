@@ -1292,16 +1292,15 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
             continue
         }
         // parado, com a roda reta e sem ninguém perto, a peça inteira sai num desenho só
-        let longinho = d > j.folga_do_meio()
         let rodando = meu || aberta || (d < 70.0 && (v.solta_rodas() || v.aerofolio() > 0)) || (v.dono == .Ninguem && v.solto) || (d < 27.0 && (ocupado || v.rapidez() > 0.05 || modulo(v.volante) > 0.03))
         if !(meu && j.la_dentro() && j.de_perto[v.tipo].vao != 0) {
-        let pt = mo.acha(if d > (if ocupado || v.solta_rodas() || v.aerofolio() > 0 { 70.0f32 } else { meio }) { "inteiro2" } else if rodando { if longinho && !aberta { "corpo1a" } else { "corpo1" } } else { j.malha_do_meio(d) })
+        let pt = mo.acha(if d > (if ocupado || v.solta_rodas() || v.aerofolio() > 0 { 70.0f32 } else { meio }) { "inteiro2" } else if rodando { "corpo1" } else { "inteiro1" })
         j.tri(pt.n, pt.ini, 1)
         if !rodando { continue }
         let lp = mo.acha("limpador1")
         j.tri(lp.n, lp.ini, 1)
         }
-        if v.solta_rodas() { j.rodas_mexidas(v, mo.acha("roda1"), mo.vao) } else { rodas(mut j, v, mo.acha(if longinho { "roda1a" } else { "roda1" })) }
+        if v.solta_rodas() { j.rodas_mexidas(v, mo.acha("roda1"), mo.vao) } else { rodas(mut j, v, mo.acha("roda1")) }
         j.asa(v, mo.vao)
     }
     if abriu { placa.Gl.u4f(j.p.carro.ua, 0.0, 0.0, 0.0, 0.0) }
@@ -1313,11 +1312,6 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
     if !vidro { capacetes(mut j) }
     miudezas(mut j, pl, x, z, vidro)
 }
-
-/// De quantos metros para longe 1 cm dá menos de meio ponto da tela, com a lente e a altura da imagem de agora.
-priv fn Jogo.folga_do_meio(j: Jogo) -> f32 { std.f32.max(14.0, 0.0105 * j.p.h.to_f32() / std.f32.tan(j.fov * 0.0087266)) }
-/// A malha do veículo inteiro a `d` metros: a de perto ou uma das de meia distância, com erro de até 0,5, 1 e 2 cm (pipeline/blood/meios.mjs).
-priv fn Jogo.malha_do_meio(j: Jogo, d: f32) -> str { if d > j.folga_do_meio() * 2.0 { "inteiro1b" } else if d > j.folga_do_meio() { "inteiro1a" } else if d > j.folga_do_meio() * 0.5 { "inteiro1z" } else { "inteiro1" } }
 
 priv fn rodas(mut j: Jogo, v: Carrinho, rd: Parte) needs { placa.Gl } {
     let fi = FROTA[v.tipo]
@@ -1403,7 +1397,7 @@ priv fn moto(mut j: Jogo, v: Carrinho, d: f32, vidro: bool, vao0: u32) -> u32 ne
     let um = j.p.carro.um
     if (d > 16.0 && v.dono != .Jogador) || mo.vao == 0 {
         if vidro { return vao0 }
-        let pt = j.frota[v.tipo].acha(if d > 55.0 { "inteiro2" } else { j.malha_do_meio(d) })
+        let pt = j.frota[v.tipo].acha(if d > 55.0 { "inteiro2" } else { "inteiro1" })
         j.tri(pt.n, pt.ini, 1)
         return vao0
     }

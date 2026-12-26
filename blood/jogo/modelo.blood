@@ -177,9 +177,7 @@ pub struct Aperto { pub v: Vec<u32>, pub i: Vec<u32>, pub partes: Vec<Parte> }
 pub const CURTO: u32 = 0x80000000
 
 /// Um veículo sendo lido, uma peça por vez: o detalhe de um carro inteiro num quadro só daria um tranco.
-pub struct Lendo { pub k: u64, dados: Vec<u8>, ini: u64, j: Json, pecas: Vec<u64>, i: u64, l: f32, pub c: Carro, pub f: Malha, inteira: bool, pub a: Aperto, recorte: Recorte,
-    /// onde começam os pontos de cada peça já lida
-    bases: Vec<(str, u32)> }
+pub struct Lendo { pub k: u64, dados: Vec<u8>, ini: u64, j: Json, pecas: Vec<u64>, i: u64, l: f32, pub c: Carro, pub f: Malha, inteira: bool, pub a: Aperto, recorte: Recorte }
 
 /// `inteira`: guarda também a malha aberta, para quem precisa das contas dela.
 pub fn Lendo.comeca(k: u64, move dados: Vec<u8>, inteira: bool, move recorte: Recorte) -> Lendo {
@@ -207,7 +205,7 @@ pub fn Lendo.comeca(k: u64, move dados: Vec<u8>, inteira: bool, move recorte: Re
     for q in j.itens(j.em(0, "pecas")) { if q != maior { pecas.push(q) } }
     if maior != NAO { pecas.push(maior) }
     let l = j.f(j.em(0, "L")) / 32767.0
-    Lendo { k, dados, ini: 4 + n, j, pecas, i: 0, l, c, f: Malha.nova(), inteira, a: Aperto { v: [], i: [], partes: [] }, recorte: move recorte, bases: [] }
+    Lendo { k, dados, ini: 4 + n, j, pecas, i: 0, l, c, f: Malha.nova(), inteira, a: Aperto { v: [], i: [], partes: [] }, recorte: move recorte }
 }
 
 /// As direções dos `nv` pontos de uma peça. Pedaços muito finos vêm sem direção no arquivo, e aí a conta da luz não teria valor: eles ganham a dos
@@ -302,7 +300,6 @@ pub fn Lendo.anda(mut s: Lendo) -> bool {
     let nor = normais(b, nv, ni, p, no, ix, leve)
     let w = (1.0f32 / s.l + 0.5).to_u32() << 16
     let a0 = (s.a.v.len() / 5).to_u32()
-    s.bases.push((nome.clone(), a0))
     // recorte da porta: trechos de pontos, triângulos que saem e malha que entra
     let rt = s.recorte.peca(nome)
     let (rp, rn, rs, rv, ri) = (rt[0], rt[1], rt[2], rt[3], rt[4])
@@ -377,40 +374,9 @@ pub fn Lendo.anda(mut s: Lendo) -> bool {
     true
 }
 
-/// As malhas de meia distância: só triângulos, sobre os pontos da peça de perto.
-priv fn Lendo.meios(mut s: Lendo) {
-    let lista = s.recorte.meios()
-    for w in 0..lista.len() {
-        let (nome, peca, l) = lista[w].clone()
-        let n = l.len()
-        let a0 = NENHUMA_BASE
-        for q in 0..s.bases.len() { if s.bases[q].0 == peca { a0 = s.bases[q].1 } }
-        if a0 == NENHUMA_BASE { continue }
-        let topo: u32 = 0
-        for i in 0..n {
-            l[i] += a0
-            if l[i] >= topo { topo = l[i] + 1 }
-        }
-        let i0 = s.a.i.len().to_u32()
-        if topo < 65536 {
-            let k: u64 = 0
-            while k < n {
-                s.a.i.push(l[k] | (if k + 1 < n { l[k + 1] } else { 0u32 }) << 16)
-                k += 2
-            }
-            s.a.partes.push(Parte { nome, ini: (i0 * 2) | CURTO, n: n.to_u32() })
-        } else {
-            for q in l { s.a.i.push(q) }
-            s.a.partes.push(Parte { nome, ini: i0, n: n.to_u32() })
-        }
-    }
-}
-const NENHUMA_BASE: u32 = 0xFFFFFFFF
-
 pub fn le_carro(move d: Vec<u8>, move r: Recorte) -> (Carro, Malha, Aperto) {
     let s = Lendo.comeca(0, move d, true, move r)
     while s.anda() {}
-    s.meios()
     (s.c, s.f, s.a)
 }
 

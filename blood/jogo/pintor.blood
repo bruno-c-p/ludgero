@@ -698,9 +698,9 @@ pub fn Pintor.espalha_ceu(p: Pintor, k: u64, passo: i32) needs { placa.Gl } {
     placa.Gl.pontos(placa.TRI, 3)
 }
 
-/// No celular: copia as amostras para uma textura, espalha o que brilha e fecha a imagem na tela, de `w` por `h` pontos. `dobra`: distância entre as
+/// No celular: copia as amostras para uma textura, espalha o que brilha e fecha a imagem na tela, de `w` por `h` pontos. `tonteira`: distância entre as
 /// duas imagens de quem bebeu, em frações da tela.
-pub fn Pintor.fecha(mut p: Pintor, tab: [f32], w: i32, h: i32, dobra: f32) needs { placa.Gl } {
+pub fn Pintor.fecha(mut p: Pintor, tab: [f32], w: i32, h: i32, tonteira: f32) needs { placa.Gl } {
     placa.Gl.liga_alvo(placa.ALVO_LE, p.a_ms)
     placa.Gl.liga_alvo(placa.ALVO_ESCREVE, p.a_cor)
     placa.Gl.copia_alvo(p.w, p.h, if p.funda { 1 } else { 0 })
@@ -736,6 +736,6 @@ pub fn Pintor.fecha(mut p: Pintor, tab: [f32], w: i32, h: i32, dobra: f32) needs
     placa.Gl.liga_tex(0, placa.T2, p.t_cor)
     placa.Gl.liga_tex(1, placa.T2, p.t_brilho[0])
     placa.Gl.uv4(p.final_.uc, tab)
-    placa.Gl.u4f(p.final_.uj, 1.0f32 / p.w.to_f32(), 1.0f32 / p.h.to_f32(), dobra, 0.0)
+    placa.Gl.u4f(p.final_.uj, 1.0f32 / p.w.to_f32(), 1.0f32 / p.h.to_f32(), tonteira, 0.0)
     placa.Gl.pontos(placa.TRI, 3)
 }

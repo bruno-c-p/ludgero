@@ -7,7 +7,7 @@ const LUGARES = [['avenida à noite', 29.5, -70.3, -2.29, 22], ['praça de dia',
 // ou 4 pares em aparelho lento. Onde a tela é refeita a cada troca (amostras e tamanho), 3 pares de 10
 const LOTE = 4, PARES = 8, POUCOS = 4, BASTA = 1600, REFAZ = [3, 10];
 // `uTeste` liga cada desvio dentro dos programas da cena; com 0 a conta é a de sempre
-const LISA = 1, SOMBRA = 2, NEVOA = 4, REFLEXO = 8, POSTES = 16, FOTOS = 32;
+const LISA = 1, SOMBRA = 2, NEVOA = 4, REFLEXO = 8, POSTES = 16, FOTOS = 32, SO_POSTES = 64, SO_FAROIS = 128, PISOS = 256;
 const sem = (...l) => ({ some: d => d.c && l.includes(d.q) });
 const PARTES = [
   ['nada mudado', {}],
@@ -44,6 +44,9 @@ const PROVAS = [
   ['gente de uma cor só', { teste: LISA, de: 'gente' }],
   ['céu de uma cor só', { teste: LISA, de: 'céu' }],
   ['sem ler a sombra', { teste: SOMBRA }], ['sem névoa', { teste: NEVOA }], ['sem reflexo e luz do céu', { teste: REFLEXO }], ['sem postes e faróis', { teste: POSTES }], ['sem fotos dos materiais', { teste: FOTOS }],
+  ['sem fotos de rua, terreno e parede', { teste: PISOS }],
+  ['sem postes', { teste: SO_POSTES }], ['sem faróis', { teste: SO_FAROIS }],
+  ...['prédio', 'terreno', 'rua', 'árvore', 'planta', 'objeto', 'carro', 'gente'].map(q => [`${q}: 1 triângulo por desenho`, { um: true, de: q }]), ['sombra: 1 triângulo por desenho', { um: true, de: 'sombra' }], ['sombra vazia', { some: d => d.s }],
   ['sem borda macia nas folhas', { firme: true }], ['1 triângulo por desenho', { um: true }], ['nada mudado, de novo', {}],
 ];
 // as linhas do Benchmark de Opções, que tem de caber num print do celular
@@ -58,6 +61,8 @@ export function marca(f) {
   poe(/float sombra\(vec3 P,vec3 N\)\{/, 'if((uTeste&2)!=0)return 1.;'); poe(/vec3 nevoa\(vec3 c,vec3 P\)\{/, 'if((uTeste&4)!=0)return c;');
   poe(/vec3 env\(vec3 d,float R\)\{/, 'if((uTeste&8)!=0)return vec3(.2);'); poe(/vec3 irr\(vec3 d\)\{/, 'if((uTeste&8)!=0)return vec3(.2);');
   poe(/void acesas\([^)]*\)\{E=Ef=B0=B1=vec3\(0\.\);/, 'if((uTeste&16)!=0)return;');
+  f = f.replace('if(acende>0.&&k.x>=0', 'if((uTeste&64)==0&&acende>0.&&k.x>=0').replace('int nf=int(uC[37].w+.5);', 'int nf=(uTeste&128)!=0?0:int(uC[37].w+.5);');
+  poe(/void esc[GL]?\(int l,vec2 p[^)]*\)\{/, 'if((uTeste&256)!=0){mA=mB=vec4(.5);return;}'); poe(/vec2 escL\(vec2 q\)\{/, 'if((uTeste&256)!=0){mA=mB=vec4(.5);return vec2(.5);}');
   poe(/void le\(int k,vec2 u\)\{/, 'if((uTeste&32)!=0){mA=mB=vec4(.5);return;}'); poe(/void esc_\(int l,vec2 p\)\{/, 'if((uTeste&32)!=0){mA=mB=vec4(.5);return;}');
   return f.replace(/precision highp float;/, m => m + 'uniform highp int uTeste;').replace(/void main\(\)/, 'void inteiro_()') + `\nvoid main(){if((uTeste&1)!=0){${s[1]}=vec4(.2,.25,.3,1.);return;}inteiro_();}\n`;
 }
@@ -79,9 +84,10 @@ export async function mede({ tela, gl, versao, quadro, vai, entra, escala, base,
   antes('deleteRenderbuffer', b => { feitos = feitos.filter(x => x[0] !== b); });
   const amostras = n => { for (const [b, m, r] of feitos) { gl.bindRenderbuffer(gl.RENDERBUFFER, b); am(gl.RENDERBUFFER, n ?? m, ...r); } };
   const passa = () => { if (regra?.some?.(d)) return false; if (d.c) ligados.add(d.q); contados++; return true; };
-  const desenho = (k, um) => { const v = gl[k].bind(gl); gl[k] = (...a) => { if (passa()) v(...(regra?.um && !(k === 'drawArrays') ? um(a) : a)); }; };
+  const corta = () => regra?.um && (!regra.de || regra.de === (d.s ? 'sombra' : d.c ? d.q : ''));
+  const desenho = (k, um) => { const v = gl[k].bind(gl); gl[k] = (...a) => { if (passa()) v(...(corta() && !(k === 'drawArrays') ? um(a) : a)); }; };
   desenho('drawElements', a => [a[0], 3, a[2], a[3]]); desenho('drawArrays'); desenho('drawElementsInstanced', a => [a[0], 3, a[2], a[3], 1]); desenho('drawArraysInstanced', a => [a[0], a[1], 3, 1]);
-  const md = gl.getExtension('WEBGL_multi_draw'); if (md) { const v = md.multiDrawElementsWEBGL.bind(md); md.multiDrawElementsWEBGL = (m, c, ...r) => { if (passa()) v(m, regra?.um ? new Int32Array(c.length).fill(3) : c, ...r); }; }
+  const md = gl.getExtension('WEBGL_multi_draw'); if (md) { const v = md.multiDrawElementsWEBGL.bind(md); md.multiDrawElementsWEBGL = (m, c, ...r) => { if (passa()) v(m, corta() ? new Int32Array(c.length).fill(3) : c, ...r); }; }
   const liga = gl.enable.bind(gl); gl.enable = x => { if (!regra?.firme || x !== gl.SAMPLE_ALPHA_TO_COVERAGE) liga(x); };
   window.PARADO = 1; let passo = 1 / 60, proc = 0; const px = new Uint8Array(4), pinta = (n = 1) => { const t = performance.now(); for (let i = 0; i < n; i++) quadro(passo); proc = (performance.now() - t) / n; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return (performance.now() - t) / n; };
   // botões e placar ficam fora da tela enquanto mede: juntar a página também gasta placa

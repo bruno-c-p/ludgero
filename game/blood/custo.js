@@ -20,7 +20,7 @@ const PARTES = [
   ['1 triângulo por desenho', { um: true }],
   ['sombra vazia', { some: d => d.s }],
   ['sem os efeitos depois da cena', { some: d => d.t }],
-  ['sem prédios', sem('prédio')], ['sem ruas e calçadas', sem('rua')], ['sem terreno', sem('terreno')], ['sem árvores de perto', sem('árvore')], ['sem plantas', sem('planta')], ['sem a passada que acha a folha da frente', { some: d => d.z }],
+  ['sem prédios', sem('prédio')], ['sem ruas e calçadas', sem('rua')], ['sem terreno', sem('terreno')], ['sem árvores de perto', sem('árvore')], ['sem plantas', sem('planta')],
   ['sem árvores de longe', sem('retrato')], ['sem objetos da rua', sem('objeto')], ['sem gente', sem('gente')], ['sem carros', sem('carro')], ['sem céu', sem('céu')],
   ['com metade dos pontos', { escala: Math.SQRT1_2 }],
   ['com o dobro dos pontos', { escala: Math.SQRT2 }],
@@ -43,17 +43,17 @@ export function anota(p, v, f) { nomes.set(p, quem([...v.matchAll(/layout\(locat
 export async function mede({ tela, gl, versao, quadro, vai, escala, base, livre }) {
   while (!window.READY) await espera(.1);
   livre(); // o diário da memória devolve as funções da placa ao parar, e levaria junto as trocas daqui
-  const d = { z: false, s: false, t: false, c: false, q: '' }, ligados = new Set(); let regra = null, alvo = null, lado = [0, 0], mapa = 0, contados = 0;
+  const d = { s: false, t: false, c: false, q: '' }, ligados = new Set(); let regra = null, alvo = null, lado = [0, 0], mapa = 0, contados = 0;
   // a cena é o que se pinta com a profundidade ligada; no computador o alvo dela é menor que a tela, então o tamanho não serve
   let fundo = gl.isEnabled(gl.DEPTH_TEST); const olha = () => { d.s = !!alvo && lado[0] === lado[1] && lado[0] >= 512; if (d.s) mapa = lado[0]; d.c = !!alvo && !d.s && fundo; d.t = !!alvo && !d.s && !fundo; };
   const antes = (k, f) => { const v = gl[k].bind(gl); gl[k] = (...a) => { f(...a); return v(...a); }; };
   const usa = gl.useProgram.bind(gl); gl.useProgram = p => { usa(p); if (!p) return; d.q = nomes.get(p) || ''; if (!lugares.has(p)) lugares.set(p, gl.getUniformLocation(p, 'uTeste')); const l = lugares.get(p); if (l) gl.uniform1i(l, d.s || regra?.de && regra.de !== d.q ? 0 : regra?.teste || 0); };
-  antes('bindFramebuffer', (t, f) => { if (t !== gl.READ_FRAMEBUFFER) { alvo = f; olha(); } }); antes('colorMask', a => { d.z = !a; }); antes('enable', x => { if (x === gl.DEPTH_TEST) { fundo = true; olha(); } }); antes('disable', x => { if (x === gl.DEPTH_TEST) { fundo = false; olha(); } }); antes('viewport', (x, y, w, h) => { lado = [w, h]; olha(); });
+  antes('bindFramebuffer', (t, f) => { if (t !== gl.READ_FRAMEBUFFER) { alvo = f; olha(); } }); antes('enable', x => { if (x === gl.DEPTH_TEST) { fundo = true; olha(); } }); antes('disable', x => { if (x === gl.DEPTH_TEST) { fundo = false; olha(); } }); antes('viewport', (x, y, w, h) => { lado = [w, h]; olha(); });
   // os alvos com amostras: guarda como foram feitos, para refazer sem amostras e de volta
   const am = gl.renderbufferStorageMultisample.bind(gl); let feitos = []; gl.renderbufferStorageMultisample = (a, n, ...r) => { const b = gl.getParameter(gl.RENDERBUFFER_BINDING); feitos = feitos.filter(x => x[0] !== b); feitos.push([b, n, r]); am(a, n, ...r); };
   antes('deleteRenderbuffer', b => { feitos = feitos.filter(x => x[0] !== b); });
   const amostras = n => { for (const [b, m, r] of feitos) { gl.bindRenderbuffer(gl.RENDERBUFFER, b); am(gl.RENDERBUFFER, n ?? m, ...r); } };
-  const passa = () => { if (regra?.some?.(d)) return false; if (d.c && !d.z) ligados.add(d.q); contados++; return true; };
+  const passa = () => { if (regra?.some?.(d)) return false; if (d.c) ligados.add(d.q); contados++; return true; };
   const desenho = (k, um) => { const v = gl[k].bind(gl); gl[k] = (...a) => { if (passa()) v(...(regra?.um && !(k === 'drawArrays') ? um(a) : a)); }; };
   desenho('drawElements', a => [a[0], 3, a[2], a[3]]); desenho('drawArrays'); desenho('drawElementsInstanced', a => [a[0], 3, a[2], a[3], 1]); desenho('drawArraysInstanced', a => [a[0], a[1], 3, 1]);
   const md = gl.getExtension('WEBGL_multi_draw'); if (md) { const v = md.multiDrawElementsWEBGL.bind(md); md.multiDrawElementsWEBGL = (m, c, ...r) => { if (passa()) v(m, regra?.um ? new Int32Array(c.length).fill(3) : c, ...r); }; }

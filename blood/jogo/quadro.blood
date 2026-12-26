@@ -178,7 +178,6 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
         for k in 0..2u64 { placa.Gl.liga_tex(12 + k.to_u32(), placa.T2, j.p.placas[k]) }
         carros(mut j, pl, x, z, aceso, false, .Meu)
     }
-    acha_folhas(mut j, pl)
     placa.Gl.liga_tex(0, placa.T2, j.p.t_praca)
     for k in 0..2u64 { placa.Gl.liga_tex(12 + k.to_u32(), placa.T2, j.p.placas[k]) }
     j.tons.liga(2)
@@ -193,8 +192,8 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     detalhe(mut j, pl, x, z, RESTO)
     soltas(mut j, pl, false, true, true, 3)
     carros(mut j, pl, x, z, aceso, false, .Outros)
-    arvores(mut j, pl, false, 0, false, false)
-    mato(mut j, false, 0, false, false)
+    arvores(mut j, pl, false, 0, false)
+    mato(mut j, false, 0, false)
     povo(mut j, 3)
     pombos(mut j, false)
     vacas(mut j, 3)
@@ -297,7 +296,6 @@ priv fn prepara_cena(j: Jogo) needs { placa.Gl } {
 pub fn cena_de_tras(mut j: Jogo, c: Ceu, pl: [f32; 24], x: f32, z: f32, aceso: bool) needs { placa.Gl, placa.Pagina } {
     prepara_cena(j)
     placa.Gl.liga_tex(14, placa.T2, j.noite.tex)
-    acha_folhas(mut j, pl)
     placa.Gl.liga_tex(0, placa.T2, j.p.t_praca)
     for k in 0..2u64 { placa.Gl.liga_tex(12 + k.to_u32(), placa.T2, j.p.placas[k]) }
     j.tons.liga(2)
@@ -316,8 +314,8 @@ pub fn cena_de_tras(mut j: Jogo, c: Ceu, pl: [f32; 24], x: f32, z: f32, aceso: b
     povo(mut j, 3)
     pombos(mut j, false)
     vacas(mut j, 3)
-    arvores(mut j, pl, false, 0, false, false)
-    mato(mut j, false, 0, false, false)
+    arvores(mut j, pl, false, 0, false)
+    mato(mut j, false, 0, false)
     pisos(mut j, pl, x, z, 0, COURO_RIO)
     j.piso.mapas()
     placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
@@ -673,10 +671,10 @@ priv fn sombra_parada(mut j: Jogo, k: u64, x: f32, z: f32) needs { placa.Gl } {
 priv fn plantas_na_sombra(mut j: Jogo, k: u64, parada: bool) needs { placa.Gl } {
     j.manda(j.p.sombra_modelo)
     placa.Gl.um4(j.p.sombra_modelo.ul, j.sombras[k])
-    arvores(mut j, SEM_PLANOS, true, k, parada, false)
+    arvores(mut j, SEM_PLANOS, true, k, parada)
     j.manda(j.p.sombra_mato)
     placa.Gl.um4(j.p.sombra_mato.ul, j.sombras[k])
-    mato(mut j, true, k, parada, false)
+    mato(mut j, true, k, parada)
 }
 
 priv fn carro_na_faixa(m: [f32; 16], v: Carrinho) -> bool { na_faixa(m, Caixa { x0: v.x - 5.0, x1: v.x + 5.0, y0: v.y - 1.0, y1: v.y + 4.0, z0: v.z - 5.0, z1: v.z + 5.0 }) }
@@ -960,23 +958,12 @@ priv fn ladrilha(mut v: Vec<f32>, r: Relevo, tapa: Oculto, pl: [f32; 24], x: f32
     }
 }
 
-/// Onde estão as folhas, antes de pintar qualquer coisa. A folha é recortada, e a placa de vídeo só sabe se ela tapa algo depois de fazer a
-/// conta: com várias camadas de copa, a luz era calculada para todas. Esta passada só recorta e grava a distância. Depois dela a parede
-/// atrás da árvore não é pintada, e a folha só ganha luz onde ficou na frente de tudo.
-priv fn acha_folhas(mut j: Jogo, pl: [f32; 24]) needs { placa.Gl } {
-    placa.Gl.escreve_cor(0)
-    arvores(mut j, pl, false, 0, false, true)
-    mato(mut j, false, 0, false, true)
-    placa.Gl.escreve_cor(1)
-}
-
-/// Plantas de mato.bin; `so_z` é a passada que só grava a distância. Na sombra, `faixa` 0 e 1 usam malhas simples e a 2 uma copa só, igual para todas as árvores.
-priv fn mato(mut j: Jogo, sombra: bool, faixa: u64, parada: bool, so_z: bool) needs { placa.Gl } {
+/// Plantas de mato.bin. Na sombra, `faixa` 0 e 1 usam malhas simples e a 2 uma copa só, igual para todas as árvores.
+priv fn mato(mut j: Jogo, sombra: bool, faixa: u64, parada: bool) needs { placa.Gl } {
     if !sombra {
         j.manda(j.p.mato)
         placa.Gl.liga(placa.COBERTURA)
         placa.Gl.liga_tex(1, placa.T2, j.p.t_mato[1])
-        placa.Gl.u4f(j.p.mato.uj, 0.0, 0.0, if so_z { -1.0 } else { 1.0 }, 0.0)
     }
     placa.Gl.liga_tex(FOTO_FOLHA, placa.T2A, j.p.t_mato[0])
     for k in 0..j.bosque.lotes.len() {
@@ -992,7 +979,7 @@ priv fn mato(mut j: Jogo, sombra: bool, faixa: u64, parada: bool, so_z: bool) ne
 }
 
 /// `pl` só vale fora da sombra.
-priv fn arvores(mut j: Jogo, pl: [f32; 24], sombra: bool, faixa: u64, parada: bool, so_z: bool) needs { placa.Gl } {
+priv fn arvores(mut j: Jogo, pl: [f32; 24], sombra: bool, faixa: u64, parada: bool) needs { placa.Gl } {
     let p = if sombra { j.p.sombra_modelo } else { j.p.modelo }
     if !sombra {
         j.manda(p)
@@ -1011,19 +998,19 @@ priv fn arvores(mut j: Jogo, pl: [f32; 24], sombra: bool, faixa: u64, parada: bo
             let t = if mu.modelo == 4 { 0 } else { q }
             let foto = j.modelos[mu.modelo].cor[t]
             if q == 1 { placa.Gl.liga_tex(FOTO_FOLHA, placa.T2A, foto) } else { placa.Gl.liga_tex(0, placa.T2, foto) }
-            if !sombra && !so_z {
+            if !sombra {
                 placa.Gl.liga_tex(1, placa.T2, j.modelos[mu.modelo].nor[t])
                 placa.Gl.liga_tex(2, placa.T2, j.modelos[mu.modelo].orm[t])
             }
             // qual folhagem: 1 árvore, 2 palmeira, 3 planta de canteiro
-            placa.Gl.u4f(p.uj, if q == 1 { 0.45 } else { 0.0 }, 1.0, if so_z { -1.0 } else { j.bosque.especies[l.tipo].ganho }, if l.tipo == JERIVA { 2.0 } else if mu.modelo == 4 { 3.0 } else { 1.0 })
+            placa.Gl.u4f(p.uj, if q == 1 { 0.45 } else { 0.0 }, 1.0, j.bosque.especies[l.tipo].ganho, if l.tipo == JERIVA { 2.0 } else if mu.modelo == 4 { 3.0 } else { 1.0 })
             let pt = j.modelos[mu.modelo].partes[parte]
             j.tri(pt.n, pt.ini, l.n)
         }
     }
     if !sombra {
         placa.Gl.desliga(placa.COBERTURA)
-        if !so_z && ve_caixa(pl, CAIXA_IGREJA) && j.oculto.ve(CAIXA_IGREJA) { igreja(mut j, p) }
+        if ve_caixa(pl, CAIXA_IGREJA) && j.oculto.ve(CAIXA_IGREJA) { igreja(mut j, p) }
     }
 }
 

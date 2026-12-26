@@ -67,7 +67,6 @@ pub extern service Gl {
     /// Sentido da profundidade: 1 para a cena, 0 para o mapa de sombra. Devolve 1 se a cena ficou ao contrário (1 perto, 0 longe).
     fn sentido(x: u32) -> u32 = "gl_sentido";
     fn escreve_z(x: u32) = "gl_escreve_z";
-    fn escreve_cor(x: u32) = "gl_escreve_cor";
     fn mistura(a: u32, b: u32) = "gl_mistura";
     fn empurra_z(a: f32, b: f32) = "gl_empurra_z";
     fn janela(x: i32, y: i32, w: i32, h: i32) = "gl_janela";

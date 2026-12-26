@@ -1,5 +1,6 @@
 // Abre o ?partes num navegador e confere que a tabela chega ao fim e que cada linha "sem ..." tira da imagem só o que diz. Os fps daqui não valem.
 // Se o jogo tem o botão, entra por Opções > Benchmark e, no fim, volta ao jogo e começa a jogar.
+// Do 8b36915 em diante o botão abre o ?custo=benchmark, que mede de outro jeito: aí confere que a tabela sai inteira e que ele reconheceu cada parte da cidade.
 // Uso: node confere-partes.mjs https://endereco  (precisa do playwright ou do playwright-core; CHROME diz onde está o navegador)
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(process.env.PLAYWRIGHT || '/usr/lib/node_modules/')(process.env.PLAYWRIGHT ? 'playwright-core' : 'playwright');
@@ -19,11 +20,13 @@ await p.addInitScript(() => {
 });
 const base = process.argv[2].replace(/\/$/, ''), jogar = `[...document.querySelectorAll('button')].find(x => /^\\s*jogar/i.test(x.textContent) && x.offsetParent && !x.disabled)`;
 const toca = t => p.evaluate(t => { const x = [...document.querySelectorAll('button')].find(x => x.textContent.trim() === t && x.offsetParent); if (!x) throw Error('sem o botão ' + t); x.click(); }, t), pronto = () => p.waitForFunction(`window.READY && !!(${jogar})`, null, { timeout: 240e3, polling: 500 });
+// o ?custo pinta uns 40 quadros por linha, e esta máquina não tem placa de vídeo: mede menos vezes, com o resto do arquivo como está no ar
+let encurtou = false; await p.route(/\/custo\.js/, async r => { const x = await r.fetch(), t = await x.text(), c = t.replace('LOTE = 10, LOTES = 5, POUCOS = 3', 'LOTE = 1, LOTES = 1, POUCOS = 1').replace('i < 400', 'i < 60'); encurtou = c !== t; await r.fulfill({ response: x, body: c }); });
 await p.goto(base + '/blood/?mudo'); await p.waitForSelector('#ops', { state: 'attached' }); const botao = await p.evaluate(() => !!document.getElementById('bmk'));
-if (botao) { await pronto(); await toca('Opções'); await p.waitForTimeout(500); await toca('Rodar benchmark'); await p.waitForURL(/[?&]partes/, { timeout: 60e3 }); console.log('ok: o botão em Opções começa o benchmark'); } else await p.goto(base + '/blood/?partes&mudo');
-const fim = Date.now() + 14 * 60e3; let ultimo = '';
-for (;;) { const s = await p.evaluate(() => ({ fim: !!window.PARTES_, l: window.LINHA })); if (s.l && s.l !== ultimo) console.log('medindo', ultimo = s.l); if (s.fim) break; if (Date.now() > fim) { console.error('A tabela não chegou ao fim. Erros:', erros.join(' | ')); process.exit(1); } await new Promise(r => setTimeout(r, 500)); }
-const { conta, T } = await p.evaluate(() => ({ conta: window.CONTA, T: window.PARTES_ }));
+if (botao) { await pronto(); await toca('Opções'); await p.waitForTimeout(500); await toca('Rodar benchmark'); await p.waitForURL(/[?&](partes|custo)/, { timeout: 60e3 }); console.log('ok: o botão em Opções começa o benchmark'); } else await p.goto(base + '/blood/?partes&mudo');
+const custo = /[?&]custo/.test(p.url()), fim = Date.now() + 14 * 60e3; let ultimo = '';
+for (;;) { const s = await p.evaluate(() => ({ fim: !!(window.PARTES_ || window.CUSTO_ && document.querySelector('table')), l: window.LINHA })); if (s.l && s.l !== ultimo) console.log('medindo', ultimo = s.l); if (s.fim) break; if (Date.now() > fim) { console.error('A tabela não chegou ao fim. Erros:', erros.join(' | ')); process.exit(1); } await new Promise(r => setTimeout(r, 500)); }
+const { conta, T, nomes } = await p.evaluate(() => ({ conta: window.CONTA, T: window.PARTES_ || window.CUSTO_.T, nomes: window.CUSTO_?.nomes }));
 let ruins = 0; const ruim = t => { ruins++; console.log('RUIM', t); };
 if (T.some(l => l.length !== 7 || l.slice(1).some(x => !/\d/.test(x)))) ruim('linha incompleta na tabela'); console.log(T.length, 'linhas na tabela');
 const igual = (...l) => k => l.includes(k.replace(/^aL,/, 'aP,'));
@@ -32,7 +35,10 @@ const SOME = {
   'sem árvores de perto': igual('aP,aN,aC,aU,aI,aG'), 'sem árvores de longe': igual('aP,aI,aG longe'), 'sem objetos da rua': igual('aP,aN,aT,aC,aU,aW,aI,aG'), 'sem carros': igual('aP,aN,aT,aC,aW'), 'sem gente e bichos': k => /aX/.test(k),
   'sem arbustos e cercas vivas': k => igual('aP,aN,aT,aC,aU,aW,aI,aG s8', 'aP,aI,aG', 'aP,aL,aI', 'aP,aL,aI,aG', 'aP,aN,aT,aI,aG')(k),
 };
-for (const lugar of ['avenida à noite', 'praça de dia']) {
+if (custo) {
+  const faltam = ['prédio', 'terreno', 'rua', 'árvore', 'retrato', 'planta', 'objeto', 'gente', 'carro', 'céu'].filter(n => !nomes.includes(n)); if (faltam.length) ruim('não reconheceu: ' + faltam.join(', ')); else console.log('ok: reconheceu cada parte da cidade'); if (!encurtou) console.log('aviso: mediu pelo tempo inteiro');
+  for (const l of T) console.log(l.join(' | '));
+} else for (const lugar of ['avenida à noite', 'praça de dia']) {
   const tudo = conta[`${lugar}: tudo ligado`] || {}; if (!Object.keys(tudo).length) { ruim(`${lugar}: nada contado com tudo ligado`); continue; }
   for (const [linha, e] of Object.entries(SOME)) {
     const c = conta[`${lugar}: ${linha}`]; if (!c) { ruim(`${lugar}: ${linha}: nada contado`); continue; }
@@ -44,8 +50,8 @@ for (const lugar of ['avenida à noite', 'praça de dia']) {
 }
 if (botao) {
   if (!await p.evaluate(() => document.querySelectorAll('table tr').length === 17)) ruim('a tabela não está na tela');
-  await toca('Voltar pro jogo'); await p.waitForURL(u => !/partes/.test(String(u)), { timeout: 60e3 }); await pronto(); if (await p.evaluate(() => !!document.querySelector('table'))) ruim('a tabela ficou por cima do jogo');
+  await toca('Voltar pro jogo'); await p.waitForURL(u => !/partes|custo/.test(String(u)), { timeout: 60e3 }); await pronto(); if (await p.evaluate(() => !!document.querySelector('table'))) ruim('a tabela ficou por cima do jogo');
   await p.evaluate(`${jogar}.click()`); await p.waitForFunction(`!(${jogar}) && window.READY`, null, { timeout: 120e3, polling: 500 }); await p.waitForTimeout(3000); console.log('ok: volta ao jogo normal e Jogar entra na cidade');
 }
 if (erros.length) ruim('erro na página: ' + erros.join(' | '));
-await b.close(); console.log(ruins ? `${ruins} defeitos` : 'O ?partes está certo'); process.exit(ruins ? 1 : 0);
+await b.close(); console.log(ruins ? `${ruins} defeitos` : `O ${custo ? 'Benchmark' : '?partes'} está certo`); process.exit(ruins ? 1 : 0);

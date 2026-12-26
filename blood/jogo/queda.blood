@@ -281,13 +281,14 @@ priv fn Queda.musculo(mut c: Queda, dt: f64) {
         return
     }
     c.lento += dt
-    if c.lento < 0.8 {
-        // sai de cima dos joelhos e estende o corpo
-        c.b.quer(pose_larga(s), 24.0f64 * (if c.morto { 0.6 } else { 1.0 }), k * 0.8, 1.1)
+    if c.morto {
+        // sem músculo nenhum: braço que ficou de pé e joelho dobrado caem com o próprio peso
+        c.b.quer(pose_larga(s), if c.lento < 0.25 { 5.0 } else { 0.35 }, k * 1.5, 0.55)
         return
     }
-    if c.morto {
-        c.b.quer(pose_larga(s), 1.6, k, 0.9)
+    if c.lento < 0.8 {
+        // sai de cima dos joelhos e estende o corpo
+        c.b.quer(pose_larga(s), 24.0, k * 0.8, 1.1)
         return
     }
     c.b.quer(pose_doi(c.t, s, roda3(peito.q, [0.0, 0.0, 1.0])[1] < -0.02), 9.0, k * 0.35, 1.3)

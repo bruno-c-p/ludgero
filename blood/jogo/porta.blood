@@ -623,7 +623,8 @@ pub fn Jogo.embarcando(mut j: Jogo, dt: f32) {
             if i != NAO {
                 sentado = 1.0f32 - limita((e.t - T_AGARRA) / T_PUXA, 0.0, 1.0)
                 if sentado <= 0.24 {
-                    j.solta_refem(i, 2.6 * e.lado, 1.1, 0.7)
+                    // com outro carro ou parede do lado, cai para a frente e deixa a porta livre
+                    if j.ao_pe(e.i, (FROTA[v.tipo].hx + 1.5) * e.lado, 0.4).2 { j.solta_refem(i, 2.6 * e.lado, 1.1, 0.7) } else { j.solta_refem(i, 1.2 * e.lado, 3.0, 0.7) }
                     e.t = T_AGARRA + T_PUXA
                 }
             } else if e.t > T_AGARRA + T_PUXA + 0.16 {

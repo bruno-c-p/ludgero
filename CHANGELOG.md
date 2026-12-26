@@ -9,6 +9,7 @@
 - Entrar, sair e roubar: a mão chega na maçaneta já no último passo, o motorista é agarrado, tropeça para fora e cai, e o piloto da moto é empurrado por cima dela. As poses passam de uma para a outra sem salto.
 - A pistola fica nas duas mãos e o tiro dá coice nos braços e no tronco.
 - Ao sair do carro o boneco se vira e fecha a porta com a mão. Quem morre fica com o corpo todo solto.
+- Andando, a primeira passada é curta e a parada termina o passo, sem travar nem puxar o pé de volta.
 - Correndo, o boneco não atravessa mais ninguém: a pessoa leva o encontrão e cambaleia, e ele perde embalo. Quem foge desvia dos outros.
 
 **Nome e cara nova**

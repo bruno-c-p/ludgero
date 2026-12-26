@@ -604,6 +604,8 @@ pub struct Pessoa {
     pub freia: f32 = 0.0
     /// a pé, a rapidez que as pernas pedem; dentro da água fundo o bastante para nadar
     pub vs: f32 = 0.0, pub nada: bool = false
+    /// vinha a passo: para em cima do pé da frente, sem travar
+    pub calma: bool = false
     /// o que a câmera ainda não subiu ou desceu do último degrau
     pub folga: f32 = 0.0
     /// tempo do passo parado e do passo andando
@@ -630,8 +632,9 @@ priv fn Pessoa.guia(mut p: Pessoa, dx: f32, dz: f32, sp: f32, dt: f32) {
         alvo = sp * limita((std.f32.cos(d) + 0.3) / 1.25, 0.12, 1.0)
     }
     let s = std.f32.min(p.vs, v + 1.6)
-    // quem vem disparado leva dois passos para parar
-    let a: f32 = if s < alvo { if s < 3.0 { 17.0 } else { 7.5 } } else if s > 4.0 { 12.0 } else { 17.0 }
+    // quem vem disparado leva dois passos para parar, e quem vem a passo termina o que começou
+    if sp > 0.1 { p.calma = s < 2.2 && sp < 2.2 }
+    let a: f32 = if s < alvo { if p.calma { 6.5 } else if s < 3.0 { 17.0 } else { 7.5 } } else if s > 4.0 { 12.0 } else if p.calma && sp <= 0.1 { 4.6 } else { 17.0 }
     p.freia = if sp > 0.1 { 0.0 } else if s > 4.0 { (s * s - 16.0) / 24.0 + 16.0 / 34.0 } else { s * s / 34.0 }
     s += limita(alvo - s, a * dt * -1.0, a * dt)
     p.vs = s

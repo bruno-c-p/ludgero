@@ -310,7 +310,11 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
         a.rb = g.ato(PULO_, 5.0f32 + (1.0f32 - o.arma / ARMA_PULO) * 5.0, a.av, 0.15, mut a.b)
         a.vv = 0.0
     } else if anda {
-        if a.vv < 0.05 { a.ph = if a.pe[0].lz > a.pe[1].lz { 0.10 } else { 0.60 } }
+        if a.vv < 0.05 {
+            // a passo, sai com o pé de apoio já embaixo do corpo: a primeira passada é curta
+            let meio: f32 = if p.calma { 0.27 } else { 0.10 }
+            a.ph = if a.pe[0].lz > a.pe[1].lz { meio } else { meio + 0.5 }
+        }
         a.vv = chega(if a.vv < 0.2 { std.f32.min(o.v, 1.2) } else { a.vv }, o.v, 12.0, dt)
         a.muda(1, if ant == .Ar { 0.16 } else { 0.2 })
         a.anda(g, std.f32.max(0.25, a.vv), dt, 1.0)
@@ -354,8 +358,11 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
                 let k = de + so.ate(n)
                 if dentro && k == a.c && so.u() < 0.8 { k = de + (k - de + 1) % n }
                 if k == PARADO + 3 { k = PARADO }
+                // quem acabou de parar fica quieto primeiro; olhar em volta vem depois
+                let chegou = !dentro && ant == .Anda && faz == .Parado && de == PARADO
+                if chegou { k = PARADO }
                 a.c = k
-                a.t = if dentro || de == FONE + 1 { 0.0 } else { so.u() * g.dura(a.av, k) * 0.8 }
+                a.t = if dentro || chegou || de == FONE + 1 { 0.0 } else { so.u() * g.dura(a.av, k) * 0.8 }
                 a.nc += 1
                 a.muda(100 + a.nc % 1000, if a.roda { 0.6 } else { 0.4 })
                 a.roda = true

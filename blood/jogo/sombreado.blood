@@ -456,7 +456,7 @@ in vec3 vP;in vec3 vN;in vec2 vU;in vec4 vC;in float vY;in float vQ;flat in vec4
 void main(){if(vI.w>90.&&vI.z>vI.w-12.&&ign(gl_FragCoord.xy)<smoothstep(vI.w-12.,vI.w,vI.z))discard;float corte=abs(uJ.x),pf=0.;
  // a malha fina e a média se cruzam nos 6 m antes de 24: um cartão some e outro nasce de cada vez, cada um no seu metro
  if(uJ.w>.5&&uJ.w<2.5){pf=smoothstep(18.,24.,vI.z);if(corte>0.){pf=clamp((pf-vC.b*.8)*5.,0.,1.);if(vQ<.5)pf=1.-pf;if(pf>.95)discard;}else if(vQ>.5?pf>=.5:pf<.5)discard;}
- vec4 t=texture(uCor,vU,corte>0.?-.8:0.);if(corte>0.){vec2 q=vU*vec2(textureSize(uCor,0));float m=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q))))-.8);t.rgb/=max(t.a,.02);t.a*=1.+m*.22;
+ vec4 t=corte>0.?ramo_(vU,-.8):texture(uCor,vU);if(corte>0.){vec2 q=vU*vec2(textureSize(uFolha,0).xy);float m=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q))))-.8);t.rgb/=max(t.a,.02);t.a*=1.+m*.22;
   if(uJ.w<2.5)t.a*=(1.-.5*pf)*placa_(vP);
   // vão entre os folíolos da palmeira
   if(uJ.w>1.5&&uJ.w<2.5){float x=abs(vU.x-.2515);if(vU.x<.48&&vU.y>.5&&vU.y<.87){float s=(vU.y+1.35*x)*84.,f=fwidth(s);s=abs(fract(s)-.5)*2.;t.a*=1.-(1.-smoothstep(.30,.30+max(f,.12),s))*smoothstep(.004,.035,x)*(1.-smoothstep(.35,.9,f))*.75;}}
@@ -472,7 +472,7 @@ void main(){if(vI.w>90.&&vI.z>vI.w-12.&&ign(gl_FragCoord.xy)<smoothstep(vI.w-12.
 ";
 
 pub const FS_SOMBRA: str = r"
-in vec2 vU;uniform vec4 uJ;uniform sampler2D uCor;void main(){if(uJ.x>0.&&texture(uCor,vU).a<uJ.x)discard;}
+in vec2 vU;uniform vec4 uJ;void main(){if(uJ.x>0.&&recorte_(vU)<uJ.x)discard;}
 ";
 
 pub const VS_SOMBRA: str = r"
@@ -614,9 +614,16 @@ pub const FS_SOMBRA_GUARDADA: str = r"
 uniform highp sampler2DArray uCor;uniform vec4 uJ;void main(){gl_FragDepth=texelFetch(uCor,ivec3(ivec2(gl_FragCoord.xy),int(uJ.x)),0).r;}
 ";
 
-/// Copia uma foto. `uJ.x`: 1 multiplica a cor pelo recorte, para a beira da folha não puxar a cor do vazio.
+/// Lê uma foto de folha: a cor já multiplicada pelo recorte, e o recorte, que mora na segunda camada.
+pub const RAMO: str = r"
+uniform highp sampler2DArray uFolha;float recorte_(vec2 u){return texture(uFolha,vec3(u,1.)).r;}
+vec4 ramo_(vec2 u,float b){return vec4(texture(uFolha,vec3(u,0.),b).rgb,texture(uFolha,vec3(u,1.),b).r);}
+";
+
+/// Copia uma foto. `uJ.x`: 1 multiplica a cor pelo recorte, para a beira da folha não puxar a cor do vazio. `uJ.y`: 1 fica só com a
+/// cor, 2 só com o recorte.
 pub const FS_COPIA: str = r"
-in vec2 vU;uniform vec4 uJ;uniform sampler2D uCor;layout(location=0) out vec4 o;void main(){o=texture(uCor,vU);if(uJ.x>.5)o.rgb*=o.a;}
+in vec2 vU;uniform vec4 uJ;uniform sampler2D uCor;layout(location=0) out vec4 o;void main(){o=texture(uCor,vU);if(uJ.x>.5)o.rgb*=o.a;if(uJ.y>1.5)o=vec4(o.aaa,1.);else if(uJ.y>.5)o.a=1.;}
 ";
 
 /// Carro: cor e material vêm em cada vértice. `uT`: cor da lataria e vidro; `uE`: farol, freio, sujeira.

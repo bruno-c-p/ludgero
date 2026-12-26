@@ -290,12 +290,15 @@ pub struct Obrando {
     pub passo: u32, pub caixa: Caixa, pub fatias: Fatias, pub partes: Vec<Pedaco>, pub repartida: Vec<Malha>, pub ini_miudos: [[u32; 3]; 2]
     /// a obra em curso: a parte em que está (ver `anda`), onde ela começa na malha e quantos dos volumes já foram vistos
     parte: u32, de: u64, v0: u32, vistos: u64
+    /// o que `monta` ainda está fazendo: até que ponto ou índice já foi, a ordem, os índices de cada parte da malha o lugar dela na placa e qual faixa miúda sobe
+    pub onde: u64, pub ordem: Ordem, pub soltos: [Vec<u32>; 3], pub vaga: Vaga, pub miuda: u64
 }
 
 pub fn Obrando.comeca(quadra: u64, longe: bool, move dados: Vec<u8>) -> Obrando {
     Obrando {
         quadra, longe, dados, ini: 0, j: Json { texto: [], nos: [] }, obra: 0, malha: Malha.nova(), cortes: [], tampas: [], passo: 0, caixa: Caixa.vazia(), fatias: Fatias.vazias(), partes: [], repartida: [],
         ini_miudos: [[0u32; 3]; 2], parte: 0, de: 0, v0: 0, vistos: 0,
+        onde: 0, ordem: Ordem.nova(), soltos: [[], [], []], vaga: Vaga {}, miuda: 0,
     }
 }
 

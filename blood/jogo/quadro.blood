@@ -97,6 +97,17 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     let pl = planos_de(vp)
     j.planos = pl
     if !j.p.rapido { marca_detalhe(mut j, pl) }
+    if j.so_move(f) {
+        let v0 = vp
+        v0[12] = 0.0
+        v0[13] = 0.0
+        v0[14] = 0.0f32 - b
+        v0[15] = 0.0
+        j.move_quadro(v0, tw, th)
+        j.anota_passada()
+        j.carta_na_tela(tw, th)
+        return
+    }
     let junta = !j.p.rapido
     let des: (f32, f32, f32, f32) = (0.0, 0.0, 0.0, 1.0)
     if junta {
@@ -239,6 +250,8 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
         let dor = std.f32.max(j.pol.dor * 0.7, if v < 25.0 { 0.35f32 + 0.15 * std.f32.sin(j.tempo * 5.0) } else { 0.0f32 })
         j.junta[0].fecha(j.tabela, j.p.nada, j.p.t_sombra, j.em() != .None, [dor, if j.pol.fim > 0.0 { 1.0 } else { 0.0 }], j.ve_dobrado())
     } else { j.p.fecha(j.tabela, tw, th, j.ve_dobrado()) }
+    j.anota_dobra(f)
+    j.anota_passada()
     j.carta_na_tela(tw, th)
 }
 
@@ -577,7 +590,7 @@ priv fn Jogo.vencidas(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) 
     let r_ = [false; 3]
     for k in 0..3u64 {
         let nunca = j.sombras[k][15] == 0.0 || !j.pronto || j.sem_guarda
-        let vez = k == 0 || (k == 1 && j.quadro % 2 == 0) || (k == 2 && j.quadro % 6 == 1)
+        let vez = k == 0 || (k == 1 && j.dobra.inteiros % 2 == 0) || (k == 2 && j.dobra.inteiros % 6 == 1)
         j.guardadas[k].idade += 1
         if !vez && j.sombras[k][15] != 0.0 && j.pronto { continue }
         let p: [f32; 3] = [x + f[0] * RAIO[k] * 0.65, y, z + f[2] * RAIO[k] * 0.65]
@@ -697,7 +710,7 @@ priv fn sombras(mut j: Jogo, c: Ceu, x: f32, z: f32, refaz: [bool; 3]) needs { p
             placa.Gl.limpa(0x100)
             sombra_parada(mut j, k, x, z)
         }
-        if k == 0 || (k == 1 && (refaz[1] || j.quadro % 2 == 0)) {
+        if k == 0 || (k == 1 && (refaz[1] || j.dobra.inteiros % 2 == 0)) {
             let m = j.sombras[k]
             placa.Gl.liga_alvo(placa.ALVO, j.p.a_sombra[k])
             placa.Gl.limpa(0x100)

@@ -607,8 +607,11 @@ pub fn Jogo.embarcando(mut j: Jogo, dt: f32) {
             let k = suave(T_AGARRA, T_AGARRA + 0.5, e.t)
             let q = j.junto_da_porta(v.tipo, e.lado)
             let o = ao_lado(v, q[0] + e.lado * 0.22 * k, q[1] - 0.32 * k)
-            j.eu.x = o[0]
-            j.eu.z = o[1]
+            // o carro pode ter andado um palmo enquanto a porta abria: vai atrás dele em passo de gente
+            let falta = hip(o[0] - j.eu.x, o[1] - j.eu.z)
+            let passo = std.f32.min(1.0, 3.2f32 * dt / (falta + 0.0001))
+            j.eu.x += (o[0] - j.eu.x) * passo
+            j.eu.z += (o[1] - j.eu.z) * passo
             let i = j.refem(0)
             if i != NAO {
                 sentado = 1.0f32 - limita((e.t - T_AGARRA) / T_PUXA, 0.0, 1.0)

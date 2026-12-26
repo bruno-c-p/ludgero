@@ -87,13 +87,13 @@ export function parte(d, g, comPele) {
   }
   if (comPele) for (const s of [1, 2]) { // espessura: da borda da chapa para dentro, na porta e no batente
     const sg = s === 1 ? 1 : -1, L = d.P, cor = [255, 255, 255, 150], lata = [90, 0, 255, 1], pt = []; const n = L.length, cx = L.reduce((t, p) => t + p[0], 0) / n, giro = Math.sign(L.reduce((t, p, i) => t + p[0] * L[(i + 1) % n][1] - p[1] * L[(i + 1) % n][0], 0));
-    // até onde a espessura vai para dentro sem furar o forro: ela acaba antes do primeiro ponto que alguém sentado veria, medido em cinco lugares de cada pedaço
+    // até onde a espessura vai para dentro sem furar o forro: da janela para cima, ela acaba antes do primeiro ponto que alguém sentado veria, medido em cinco lugares de cada pedaço. Dali para baixo é a soleira e a porta grossa, que se veem mesmo
     const vai = (a, b, fundo) => { const L = [0, .25, .5, .75, 1].map(u => { const p = a.map((v, e) => v + (b[e] - v) * u); for (let t = 0; t < fundo; t += .002) if (d.aVista(sg * (p[0] - t), p[1], p[2])) return Math.max(0, t - .004); return fundo; }); return [Math.min(L[0], L[1], L[2]), Math.min(L[2], L[3], L[4])]; };
     const F = []; for (let i = 0; i < n; i++) { const a = L[i], b = L[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), q = Math.max(1, Math.ceil(l / .06)); for (let e = 0; e < q; e++) F.push([a[0] + (b[0] - a[0]) * e / q, a[1] + (b[1] - a[1]) * e / q]); }
     for (let i = 0; i < F.length; i++) { const a = F[i], b = F[(i + 1) % F.length], mz = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; if (d.V && my > d.topo - .12 && f(mz, my + .03) < 0) continue;
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nz = giro * (b[1] - a[1]) / l, ny = -giro * (b[0] - a[0]) / l; // para fora da porta, no plano (z, y)
       for (const [qual, o, fundo] of [[s, -.0025, my > d.topo - .4 && !d.V && d.topo > 1.12 && my > 1.0 ? .035 : .075], [0, .0025, .10]]) {
-        const dir = qual ? 1 : -1, [A, B] = [a, b].map(p => [d.chapa(p[1], p[0]) - .004, p[1] + ny * o, p[0] + nz * o]), [ta, tb] = vai(A, B, fundo); if (!ta && !tb) continue;
+        const dir = qual ? 1 : -1, [A, B] = [a, b].map(p => [d.chapa(p[1], p[0]) - .004, p[1] + ny * o, p[0] + nz * o]), [ta, tb] = my < d.peitoril ? [fundo, fundo] : vai(A, B, fundo); if (!ta && !tb) continue;
         const v = [[A, 0], [B, 0], [B, tb], [A, ta]].map(([p, t]) => ({ p: [sg * (p[0] - t), p[1], p[2]], n: [0, ny * dir, nz * dir], c: cor, a: lata }));
         const o3 = sg * giro * dir > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]; const id = v.map(q => V.push({ ...q, s: qual }) - 1); T.push(...o3.map(q => id[q])); } }
   }
@@ -112,6 +112,10 @@ function chapa(d) {
   const g = d.c0, T = []; for (const q of grupos(g.n, g.I, g.w)) { const [a, b] = caixa(g, q); if (b[1] - a[1] < .4 && b[2] - a[2] < .5) continue; for (const t of q.t) for (let e = 0; e < 3; e++) for (let k = 0; k < 3; k++) T.push(g.P[g.I[t + e] * 4 + k] * g.k); }
   const A = arvore(Float32Array.from(T)); return (y, z) => { const x = 1.5 - acha(A, 1.5, y, z, -1, 0, 0, 1.2), p = d.pele(y, z); return Math.abs(x - p) < .06 ? x : p; };
 }
+// a altura de baixo do vidro da porta
+function peitoril(d) {
+  const g = d.v0, L = grupos(g.n, g.I, g.w).map(c => caixa(g, c)).filter(([a, b]) => a[0] > .3 && b[2] - a[2] > .3 && (a[2] + b[2]) / 2 > d.z0 && (a[2] + b[2]) / 2 < d.z1); return L.length ? Math.min(...L.map(([a]) => a[1])) : d.topo - .5;
+}
 // diz se um ponto aparece para quem está sentado, com as portas fechadas: solta raios até os olhos de cada banco da frente e de trás, com folga para a cabeça mexer
 function vista(d) {
   const T = []; for (const g of [d.c0, abrePeca(d.nome + '.perto.bin', 'interior0')]) if (g) for (const i of g.I) T.push(g.P[i * 4] * g.k, g.P[i * 4 + 1] * g.k, g.P[i * 4 + 2] * g.k);
@@ -121,7 +125,7 @@ function vista(d) {
 }
 const VARRE = { rua: ['.bin', ['corpo1', 'vidro1']], perto: ['.perto.bin', ['corpo0', 'interior0', 'vidro0']] };
 export function porta(nome, qual) {
-  const d = desenha(nome); [d.pele, d.fora] = pele(d); d.chapa = chapa(d); d.aVista = vista(d); const pecas = {}; const [f, L] = VARRE[qual]; for (const q of L) { const g = abrePeca(nome + f, q); if (g) pecas[q] = { g, ...parte(d, g, q.startsWith('corpo')) }; }
+  const d = desenha(nome); [d.pele, d.fora] = pele(d); d.chapa = chapa(d); d.aVista = vista(d); d.peitoril = peitoril(d) - .12; const pecas = {}; const [f, L] = VARRE[qual]; for (const q of L) { const g = abrePeca(nome + f, q); if (g) pecas[q] = { g, ...parte(d, g, q.startsWith('corpo')) }; }
   const zd = d.z1 - .015; return { d, pecas, eixo: [d.pele(d.y0 + .35, zd) - .035, zd], meio: [d.z0, d.z1, d.y0, d.alto] };
 }
 

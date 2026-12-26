@@ -58,7 +58,7 @@ priv fn fontes(k: u64) -> (Vec<str>, Vec<str>) {
         T_TAPETE => ([ESPALHA, VS_TAPETE], [LUZES, FOLHA, FS_TAPETE])
         _ => {
             let c = couro(k - T_PISO)
-            ([c.vs], [if k - T_PISO == COURO_RIO || k - T_PISO == COURO_AGUA { "#define ESPELHA_\n" } else { "" }, LUZES, PELE_BASE, if c.piso { PELE_PISO } else { "" }, c.fs])
+            ([LUGAR, c.vs], [if k - T_PISO == COURO_RIO || k - T_PISO == COURO_AGUA { "#define ESPELHA_\n" } else { "" }, LUZES, PELE_BASE, if c.piso { PELE_PISO } else { "" }, c.fs])
         }
     }
 }

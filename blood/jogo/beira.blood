@@ -289,18 +289,44 @@ priv fn sorteia_folhas(m: Mundo, arv: [f32], guias: [f32], i: i32, j: i32) -> Qu
     Queda_ { i, j, p, t }
 }
 
-/// Os meios-fios do bloco de 256 m onde cai o quadrado, de guias.bin (pipeline/blood/mundo.mjs).
-priv fn guias_de(d: [u8], j: Json, bi: i32, bj: i32) -> Vec<f32> {
-    let v: Vec<f32> = []
+/// Os meios-fios de guias.bin (pipeline/blood/mundo.mjs): de cada bloco de 256 m, onde começam em `d` e quantos são.
+pub struct Guias { l: Vec<(i32, i32, u64, u64)>, d: Vec<u8> }
+
+pub fn Guias.vazias() -> Guias { Guias { l: [], d: [] } }
+
+pub fn Guias.de(d: [u8], j: Json) -> Guias {
+    let g = Guias.vazias()
     for q in j.itens(j.em(j.em(0, "mesh"), "curb")) {
-        if j.num(j.item(q, 0)).to_i32() != bi || j.num(j.item(q, 1)).to_i32() != bj { continue }
-        let o = j.num(j.item(q, 2)).to_u64()
-        for k in 0..j.num(j.item(q, 3)).to_u64() * 4 {
-            if o + k * 2 + 2 > d.len() { break }
-            v.push((if k % 2 == 0 { X0 + bi.to_f32() * 256.0 } else { Z0 + bj.to_f32() * 256.0 }) + u16le(d, o + k * 2).to_f32() / 200.0 - 1.0)
-        }
+        let o = std.num.min(j.num(j.item(q, 2)).to_u64(), d.len())
+        let n = std.num.min(j.num(j.item(q, 3)).to_u64(), (d.len() - o) / 8)
+        g.l.push((j.num(j.item(q, 0)).to_i32(), j.num(j.item(q, 1)).to_i32(), g.d.len(), n))
+        for k in o..o + n * 8 { g.d.push(d[k]) }
+    }
+    g
+}
+
+priv fn Guias.no_bloco(g: Guias, bi: i32, bj: i32) -> Vec<f32> {
+    let v: Vec<f32> = []
+    for (a, b, o, n) in g.l {
+        if a != bi || b != bj { continue }
+        for k in 0..n * 4 { v.push((if k % 2 == 0 { X0 + bi.to_f32() * 256.0 } else { Z0 + bj.to_f32() * 256.0 }) + u16le(g.d, o + k * 2).to_f32() / 200.0 - 1.0) }
     }
     v
+}
+
+test "as guias guardam só o meio-fio" {
+    let d: Vec<u8> = Vec.filled(40, 0)
+    d[20] = 200
+    d[30] = 144
+    d[31] = 1
+    let g = Guias.de(d, Json.le("{\"mesh\":{\"curb\":[[2,3,16,2],[4,5,32,9]]}}"))
+    assert g.d.len() == 24
+    let v = g.no_bloco(2, 3)
+    assert v.len() == 8
+    assert v[2] == X0 + 512.0
+    assert v[7] == Z0 + 768.0 + 1.0
+    assert g.no_bloco(4, 5).len() == 4
+    assert g.no_bloco(0, 0).len() == 0
 }
 
 /// Refaz as folhas quando a câmera anda seis metros. Um quadrado novo por quadro; depois de um salto, todos.
@@ -327,7 +353,7 @@ priv fn varre(mut j: Jogo, x: f32, z: f32) needs { placa.Gl } {
             }
             novos += 1
             k = j.beira.folhas.len()
-            j.beira.folhas.push(sorteia_folhas(j.m, j.bosque.copas(cx, cz, LADO_FOLHA / 2.0 + 6.0), guias_de(j.guias, j.mundo_json, a >> 3, b >> 3), a, b))
+            j.beira.folhas.push(sorteia_folhas(j.m, j.bosque.copas(cx, cz, LADO_FOLHA / 2.0 + 6.0), j.guias.no_bloco(a >> 3, b >> 3), a, b))
         }
         for q in 0..j.beira.folhas[k].p.len() / 8 {
             if p.len() >= MAX_FOLHAS * 8 || modulo(j.beira.folhas[k].p[q * 8] - x) > r || modulo(j.beira.folhas[k].p[q * 8 + 2] - z) > r { continue }

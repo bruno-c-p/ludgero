@@ -141,6 +141,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     j.grava(36, c.lua[0], c.lua[1], c.lua[2], std.f32.log2(des.3))
     j.tinta(38, c.chao, 0.0)
     j.noite.acostuma(x, y, z, c.noite, limita(j.tempo - j.posou, 0.0, 0.1))
+    j.noite.acompanha(x, z)
     j.anoitece(pl, x, y, z, c.noite, aceso)
     j.tinta(39, c.rebate, 0.0)
     j.tinta(22, c.rebate_parede, 0.0)
@@ -172,7 +173,6 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     placa.Gl.janela(0, 0, w, h)
     prepara_cena(j)
     if junta { placa.Gl.liga_tex(15, placa.T2, j.junta[0].guardada()) }
-    j.noite.acompanha(x, z)
     placa.Gl.liga_tex(14, placa.T2, j.noite.tex)
     if j.em() != .None {
         for k in 0..2u64 { placa.Gl.liga_tex(12 + k.to_u32(), placa.T2, j.p.placas[k]) }

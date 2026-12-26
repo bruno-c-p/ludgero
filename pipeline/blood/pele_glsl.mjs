@@ -41,7 +41,7 @@ export function grava({ s, lib, uB }, M) {
   const cru = t => { if (t.includes('"')) throw Error('aspas no GLSL'); return `r"${t}"`; };
   const extra = k => (k.startsWith('p_') ? s[k].fp.slice(comum.length) : s[k].fp);
   const ub = `const vec4 uB[3]=vec4[3](${uB.map(v => `vec4(${v.map(n)})`)});`;
-  const vs = (k, m) => `layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;${m.vs}out vec3 vP;out vec3 vN;\nvoid main(){vP=aP;vN=aN;${m.vb}vec3 p=vP;float d=distance(vP,uCam);p.y+=max(0.,d-${m.sobe ? 30 : 50}.)*${m.sobe || (k === 'rio' || k === 'agua' ? '0.' : k === 'aterro' ? '.0012' : '.0035')};gl_Position=VP()*vec4(p,1.);}`;
+  const vs = (k, m) => `layout(location=0) in vec4 aL;layout(location=1) in vec3 aN;${m.vs}out vec3 vP;out vec3 vN;\nvoid main(){vP=lugar_(aL);vN=aN;${m.vb}vec3 p=vP;float d=distance(vP,uCam);p.y+=max(0.,d-${m.sobe ? 30 : 50}.)*${m.sobe || (k === 'rio' || k === 'agua' ? '0.' : k === 'aterro' ? '.0012' : '.0035')};gl_Position=VP()*vec4(p,1.);}`;
   const out = `/// O chão da cidade: como cada material é lido e pintado. Este arquivo é gravado por pipeline/blood/pele.mjs a partir do jogo em JavaScript: não edite aqui.
 namespace jogo
 

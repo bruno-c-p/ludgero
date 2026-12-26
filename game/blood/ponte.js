@@ -1,14 +1,14 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
 import { liga as ligaSom } from './som.js?v=0cc97ec77dd6';
-import { ligaMapa } from './mapa.js?v=27d5a6cac5eb';
-import { ligaPainel } from './painel.js?v=26296272e459';
+import { ligaMapa } from './mapa.js?v=7e9fa09c5e6b';
+import { ligaPainel } from './painel.js?v=ae4b12df9744';
 import { ligaComando, guarda } from './comando.js?v=0759391cfaad';
-import { ligaSala } from './sala.js?v=be7f87ce7de7';
+import { ligaSala } from './sala.js?v=830f09a1bc9c';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, confere as confereDiario, conta as contaPlaca } from './diario.js?v=37c6fa3d3391';
 import { poupa } from './poupa.js?v=69313c70fa8f';
-import { abriu, busca, existe, programa, VERSAO } from './rede.js?v=ece60d42076c';
+import { abriu, busca, existe, programa, VERSAO } from './rede.js?v=a5d7de4f85a1';
 import { compressorDe } from './aperta.js?v=9e312b5664f7';
 window.VIVA = 1; try { delete sessionStorage.ludgero_volta; } catch { } // todos os programas da página chegaram (o aviso de quem não chegou está em pagina.mjs)
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];

@@ -22,23 +22,23 @@ const MARCA = 'ludgero_conferido', ESTA = import.meta.url.split('v=')[1] || ''; 
 /** A abertura chegou ao fim com tudo conferido. */
 export const abriu = () => { try { if (ESTA && !falhou && !(localStorage[MARCA] || '').startsWith(ESTA)) localStorage[MARCA] = ESTA + ' ' + Date.now(); } catch { } };
 const URGE = 6;
-// Pedido que não anda: o fetch não desiste sozinho, e um só parado segurava a abertura para sempre. Desiste com 20 s sem chegar nada em pedido nenhum, ou 60 s sem chegar nada
-// neste enquanto os outros andam (em rede lenta ele pode só estar na fila).
+// Pedido que não anda: o fetch não desiste sozinho, e um só parado segurava a abertura para sempre. Desiste com 20 s sem chegar nada em pedido nenhum, ou quando este já tinha
+// começado e parou por 60 s enquanto os outros andam. O que ainda não começou espera: em rede lenta, o servidor pode estar mandando um arquivo de cada vez.
 const abertos = new Set(); let chegou = Date.now(), volta_ = chegou; // página que dormiu no bolso não conta como rede parada
-setInterval(() => { const t = Date.now(); if (t - volta_ > 9000) { chegou = t; for (const a of abertos) a.t = t; } volta_ = t; for (const a of abertos) if (t - a.t > 60000 || t - a.t > 20000 && t - chegou > 20000) a.c.abort(new Error('parou no meio')); }, 3000);
+setInterval(() => { const t = Date.now(); if (t - volta_ > 9000) { chegou = t; for (const a of abertos) a.t = t; } volta_ = t; for (const a of abertos) if (a.veio && t - a.t > 60000 || t - a.t > 20000 && t - chegou > 20000) a.c.abort(Object.assign(new Error('parou no meio'), { fila: t - chegou <= 20000 })); }, 3000);
 /** Busca com vigia. Devolve [resposta, bytes em pedaços]. `usa` recebe a resposta inteira na hora em que ela começa, e aí os bytes vêm de uma cópia. */
 async function vigia(u, o, usa) {
   const a = { c: new AbortController(), t: Date.now() }, anda = () => { a.t = chegou = Date.now(); }; abertos.add(a);
   try {
     const r = await fetch(u, { ...o, signal: a.c.signal }); anda(); const c = r.ok && usa ? r.clone() : r; if (c !== r) usa(r); const l = [], q = r.ok && c.body?.getReader();
-    if (q) for (; ;) { const { done, value } = await q.read(); if (done) break; anda(); l.push(value); }
+    if (q) for (; ;) { const { done, value } = await q.read(); if (done) break; anda(); a.veio = true; l.push(value); }
     return [r, l];
   } finally { abertos.delete(a); }
 }
 const PRIMEIROS = new Set([CEDO, CEDO_CELULAR, CEDO_COMPUTADOR].flat().flatMap(x => x.split('|')));
 /** Baixa um arquivo e devolve o Blob. Logo depois de publicar, um arquivo pode levar alguns segundos para chegar a todo lugar, e a rede de casa também falha: tenta de novo por uns 25 segundos. */
 async function baixa(u, k = 0) {
-  const s = somas.get(u);
+  const s = somas.get(u); let cortes = 0; // com os outros andando, um corte não gasta tentativa
   for (; ; k++) try {
     // da quarta vez em diante muda o endereço: a rede no meio do caminho pode ter guardado o errado neste
     const [r, l] = await vigia(s && k > 3 ? endereco(u) + '.' + k : endereco(u), k ? { cache: 'reload' } : {}); if (!r.ok) throw new Error(u + ' ' + r.status); const b = new Blob(l, { type: r.headers.get('content-type') || '' }); if (!b.size) throw new Error(u + ' veio vazio');
@@ -46,7 +46,7 @@ async function baixa(u, k = 0) {
     if (s && !(visto && !k && PRIMEIROS.has(u)) && !await naFila(() => bate(b, s))) { falhou = true; if (k <= URGE || !/\.(webp|jpg)$/.test(u)) throw new Error(u + ' é de outra versão'); console.warn(u, 'não bate com a soma'); }
     else if (s && k > 3) fetch(endereco(u), { cache: 'reload' }).catch(() => { }); // o errado não fica guardado no aparelho com o endereço certo
     return b;
-  } catch (x) { if (k > URGE) throw x; console.warn('de novo', u, String(x)); await new Promise(ok => setTimeout(ok, Math.min(5000, 700 * 1.6 ** k))); }
+  } catch (x) { if (x?.fila && ++cortes < 6) { k--; continue; } if (k > URGE) throw x; console.warn('de novo', u, String(x)); await new Promise(ok => setTimeout(ok, Math.min(5000, 700 * 1.6 ** k))); }
 }
 // ---- pedidos adiantados ----
 // Vão em três turnos (cedo.json): o mundo, as ruas e quadras, as fotos e os veículos. A rede divide a banda entre tudo o que está aberto, e com todos juntos o mundo, que são os

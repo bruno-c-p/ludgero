@@ -66,6 +66,8 @@ pub struct Atleta {
     sac: [f32; 3] = [0.0f32; 3], vsac: [f32; 3] = [0.0f32; 3], dant: f32 = 9.0
     // quanto as duas mãos já estão na arma
     emp: f32 = 0.0
+    // quanto do impulso dos braços do pulo parado está valendo
+    salta: f32 = 0.0
 }
 
 priv fn sem_pose() -> Vec<f32> { Vec.filled(OSSOS * 4, 0.0) }
@@ -291,7 +293,7 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
         a.vy = chega(a.vy, a.vcai, 14.0, dt)
     } else if novo && ant == .Ar {
         // aterrissou: os joelhos seguram, e quem segue andando cai em cima da perna da frente
-        a.dv -= limita(0.0f32 - a.vy, 0.0, 13.0) * (if anda || a.vy < -7.0 { 0.62f32 } else { 0.2 })
+        a.dv -= limita(0.0f32 - a.vy, 0.0, 13.0) * (if anda || a.vy < -7.0 { 0.62f32 } else { 0.55 })
         if em_pe { a.faz_um(PULO_, 26.0, 42.0, 1.1) }
         if anda { a.ph = if a.frente { 0.55 } else { 0.05 } }
     }
@@ -426,8 +428,30 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
         a.rf[2] += o.recua
         a.rf[1] -= o.agacha
     }
+    a.impulso(g, faz == .Ar && a.co < 0.45 && !o.solto, dt)
     a.empunha(g, o, faz == .Mira || mira, dt)
     a.pesa(g, m, w, perto, dt, if o.solto { 0 } else if a.freando() { if o.freia > 0.02 { 2 } else { 1 } } else if anda || mira { 2 } else if em_pe || faz == .Mira { 1 } else { 0 })
+}
+
+/// Pulo parado: os braços sobem com o impulso e descem para equilibrar, e as pernas recolhem no alto. Na chegada eles baixam sozinhos.
+priv fn Atleta.impulso(mut a: Atleta, g: Gente, ar: bool, dt: f32) {
+    let u = limita((5.2f32 - a.vy) / 10.4, 0.0, 1.0)
+    let quer = if ar { mistura(0.95, 0.5, suave(0.45, 1.0, u)) * (1.0f32 - suave(7.0, 10.0, 0.0f32 - a.vy)) } else { 0.0f32 }
+    a.salta += (quer - a.salta) * (1.0f32 - std.f32.exp((if ar { -11.0f32 } else { -7.0 }) * dt))
+    let k = a.salta
+    if k < 0.01 { return }
+    let junto = if ar { std.f32.sin(3.14159265 * u) } else { 0.0f32 }
+    for l in 0..2u64 {
+        let s: f32 = if l == 0 { 1.0 } else { -1.0 }
+        // um lado sempre um pouco à frente do outro
+        let d = 1.0f32 + s * 0.10
+        a.no_eixo(g, 8 + l * 4, [1.0, 0.0, 0.0], -1.15 * k * d)
+        a.no_eixo(g, 8 + l * 4, [0.0, 0.0, 1.0], s * 0.30 * k)
+        a.no_eixo(g, 9 + l * 4, [1.0, 0.0, 0.0], -0.75 * k)
+        a.no_eixo(g, 15 + l * 4, [1.0, 0.0, 0.0], -0.62 * junto * k * d)
+        a.no_eixo(g, 16 + l * 4, [1.0, 0.0, 0.0], 1.05 * junto * k * d)
+    }
+    a.no_eixo(g, 2, [1.0, 0.0, 0.0], 0.14 * k)
 }
 
 /// Arma nas duas mãos, na linha dos olhos: a esquerda fecha por cima da direita, e o tiro joga braços, tronco e cabeça para trás.

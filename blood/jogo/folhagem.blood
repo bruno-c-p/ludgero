@@ -66,7 +66,7 @@ void espalha(vec3 P){vLA=vLD=vec3(0.);float so=0.,acende=smoothstep(.25,.95,uNig
   float E=(t==2?330.:440.)*smoothstep(-.05,.42,c)*(1.12*mix(1.,min(1./max(c,.3),2.4),.25))*(1.-h)*(1.-h)/D2*acende;E/=1.+E*.045;
   vec3 e=(t==0?vec3(1.,.72,.43):t==1?vec3(1.,.88,.72):vec3(1.,.80,.54))*(float(a.w&16383u)/8000.*E);vLA+=e;so+=e.g;vLD+=d/D*e.g;}}
  int nf=int(uC[37].w+.5);for(int i=0;i<6;i++){if(i>=nf)break;vec4 p=uC[40+i],q=uC[50+i];vec3 d=p.xyz-P;float D2=dot(d,d);if(D2>3000.)continue;vec3 f=q.xyz;float D=sqrt(D2),fr=-dot(d,f);if(fr<=0.)continue;
-  vec3 u=-d/D;float la=dot(u.xz,vec2(-f.z,f.x))/max(length(f.xz),.1),el=u.y-f.y,g=exp(-la*la*9.)*smoothstep(.045,-.03,el)*mix(1.,.45,smoothstep(-.06,-.30,el))*smoothstep(-.62,-.22,el)*smoothstep(0.,1.2,fr);
+  vec3 u=-d/D;float el=u.y-f.y;if(el>=.045||el<=-.62)continue;float la=dot(u.xz,vec2(-f.z,f.x))/max(length(f.xz),.1),g=exp(-la*la*9.)*smoothstep(.045,-.03,el)*mix(1.,.45,smoothstep(-.06,-.30,el))*smoothstep(-.62,-.22,el)*smoothstep(0.,1.2,fr);
   vec3 e=vec3(1.,.90,.72)*(p.w*uNight*1700.*g/(D2*.5+250.)*(1.-smoothstep(1200.,3000.,D2)));vLA+=e;so+=e.g;vLD+=d/D*e.g;}
  vLD/=max(so,1e-5);}
 #endif

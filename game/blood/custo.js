@@ -7,7 +7,7 @@ const LUGARES = [['avenida à noite', 29.5, -70.3, -2.29, 22], ['praça de dia',
 // ou 4 pares em aparelho lento. Onde a tela é refeita a cada troca (amostras e tamanho), 3 pares de 10
 const LOTE = 4, PARES = 8, POUCOS = 4, BASTA = 1600, REFAZ = [3, 10];
 // `uTeste` liga cada desvio dentro dos programas da cena; com 0 a conta é a de sempre
-const LISA = 1, SOMBRA = 2, NEVOA = 4, REFLEXO = 8, POSTES = 16, FOTOS = 32;
+const LISA = 1, SOMBRA = 2, NEVOA = 4, REFLEXO = 8, POSTES = 16, FOTOS = 32, SO_POSTES = 64, SO_FAROIS = 128, FACHO = 256, PISOS = 512, COPA = 1024;
 const sem = (...l) => ({ some: d => d.c && l.includes(d.q) });
 const PARTES = [
   ['nada mudado', {}],
@@ -44,12 +44,19 @@ const PROVAS = [
   ['gente de uma cor só', { teste: LISA, de: 'gente' }],
   ['céu de uma cor só', { teste: LISA, de: 'céu' }],
   ['sem ler a sombra', { teste: SOMBRA }], ['sem névoa', { teste: NEVOA }], ['sem reflexo e luz do céu', { teste: REFLEXO }], ['sem postes e faróis', { teste: POSTES }], ['sem fotos dos materiais', { teste: FOTOS }],
+  ['sem fotos de rua, terreno e parede', { teste: PISOS }], ['fotos sem anisotropia', { aniso: 1 }], ['fotos com anisotropia 2', { aniso: 2 }],
+  ['sem postes e faróis nas folhas', { teste: COPA }], ['sem postes', { teste: SO_POSTES }], ['sem faróis', { teste: SO_FAROIS }], ['faróis sem a saída antecipada', { teste: FACHO }],
+  ...['prédio', 'terreno', 'rua', 'árvore', 'planta', 'objeto', 'carro', 'gente'].map(q => [`${q}: 1 triângulo por desenho`, { um: true, de: q }]), ['sombra: 1 triângulo por desenho', { um: true, de: 'sombra' }], ['sombra vazia', { some: d => d.s }],
   ['sem borda macia nas folhas', { firme: true }], ['1 triângulo por desenho', { um: true }], ['nada mudado, de novo', {}],
 ];
 // as linhas do Benchmark de Opções, que tem de caber num print do celular
 const CURTAS = ['nada mudado', 'pontos de uma cor só', 'prédios de uma cor só', 'terreno de uma cor só', 'sem ler a sombra', 'sem postes e faróis', 'bordas com 4 amostras', 'sem pintar os pontos', 'sem desenhar nada', 'sombra vazia', 'sem os efeitos depois da cena', 'sem árvores de perto', 'sem plantas'];
 // quem é o programa, pelos nomes que ele recebe por vértice, como em partes.js; a cidade e o que fica na frente dela têm nomes iguais nas duas formas de lugar
 const quem = (l, v, f) => { const a = l.replace(/^aL,/, 'aP,'); return a === 'aP,aN,aC,aU,aW' || a === 'aP,aN,aT,aC,aU,aW' ? 'prédio' : a === 'aP,aI' ? 'terreno' : a === 'aP,aN,aT,aC,aW' ? 'carro' : a === 'aP,aI,aG' && /uJ\.x-12/.test(v) ? 'retrato' : a === 'aP,aN,aC,aU,aI,aG' ? 'árvore' : /aX/.test(a) ? 'gente' : a === 'aP,aN,aT,aC,aU,aW,aI,aG' ? /float s8\(/.test(v) ? 'planta' : 'objeto' : /aI|aG/.test(a) ? 'planta' : /^aP,aN(,aC|,aA|$)/.test(a) ? 'rua' : !a && /ceu|nuvem/i.test(f) ? 'céu' : ''; };
+// as fotos com anisotropia, para medir com menos: `texParameteri` diz em quais ela foi posta
+const ANISO = 0x84FE, tortas = new Map(), poeNaFoto = WebGL2RenderingContext.prototype.texParameteri;
+WebGL2RenderingContext.prototype.texParameteri = function (a, p, v) { if (p === ANISO) tortas.set(this.getParameter(a === this.TEXTURE_2D ? this.TEXTURE_BINDING_2D : this.TEXTURE_BINDING_2D_ARRAY), [a, v]); poeNaFoto.call(this, a, p, v); };
+const anisotropia = (gl, n) => { const u = gl.getParameter(gl.ACTIVE_TEXTURE); gl.activeTexture(gl.TEXTURE0); const q = [gl.getParameter(gl.TEXTURE_BINDING_2D), gl.getParameter(gl.TEXTURE_BINDING_2D_ARRAY)]; for (const [t, [a, v]] of tortas) if (gl.isTexture(t)) { gl.bindTexture(a, t); poeNaFoto.call(gl, a, ANISO, Math.min(v, n)); } gl.bindTexture(gl.TEXTURE_2D, q[0]); gl.bindTexture(gl.TEXTURE_2D_ARRAY, q[1]); gl.activeTexture(u); };
 const nomes = new WeakMap(), lugares = new WeakMap();
 /// Põe os desvios no texto de um programa da cena.
 export function marca(f) {
@@ -58,9 +65,14 @@ export function marca(f) {
   poe(/float sombra\(vec3 P,vec3 N\)\{/, 'if((uTeste&2)!=0)return 1.;'); poe(/vec3 nevoa\(vec3 c,vec3 P\)\{/, 'if((uTeste&4)!=0)return c;');
   poe(/vec3 env\(vec3 d,float R\)\{/, 'if((uTeste&8)!=0)return vec3(.2);'); poe(/vec3 irr\(vec3 d\)\{/, 'if((uTeste&8)!=0)return vec3(.2);');
   poe(/void acesas\([^)]*\)\{E=Ef=B0=B1=vec3\(0\.\);/, 'if((uTeste&16)!=0)return;');
+  f = f.replace('if(acende>0.&&k.x>=0', 'if((uTeste&64)==0&&acende>0.&&k.x>=0').replace('int nf=int(uC[37].w+.5);', 'int nf=(uTeste&128)!=0?0:int(uC[37].w+.5);')
+    .replace(/if\((dot\(N,d\)\+N\.y\*D\*\.22<=0\.\|\|el>=\.045\|\|el<=-\.62)\)/, 'if((uTeste&256)==0&&($1))').replace('if(la*la>.7)', 'if((uTeste&256)==0&&la*la>.7)');
+  poe(/void esc[GL]?\(int l,vec2 p[^)]*\)\{/, 'if((uTeste&512)!=0){mA=mB=vec4(.5);return;}'); poe(/vec2 escL\(vec2 q\)\{/, 'if((uTeste&512)!=0){mA=mB=vec4(.5);return vec2(.5);}');
   poe(/void le\(int k,vec2 u\)\{/, 'if((uTeste&32)!=0){mA=mB=vec4(.5);return;}'); poe(/void esc_\(int l,vec2 p\)\{/, 'if((uTeste&32)!=0){mA=mB=vec4(.5);return;}');
   return f.replace(/precision highp float;/, m => m + 'uniform highp int uTeste;').replace(/void main\(\)/, 'void inteiro_()') + `\nvoid main(){if((uTeste&1)!=0){${s[1]}=vec4(.2,.25,.3,1.);return;}inteiro_();}\n`;
 }
+/// O mesmo no texto que põe cada ponto no lugar: a folhagem soma os postes e faróis ali.
+export function marcaPontos(v) { const de = 'void espalha(vec3 P){vLA=vLD=vec3(0.);'; return v.includes(de) ? v.replace(de, 'uniform highp int uTeste;\n' + de + 'if((uTeste&1024)!=0)return;') : v; }
 export function anota(p, v, f) { nomes.set(p, quem([...v.matchAll(/layout\(location=\d+\) in \w+ (\w+)/g)].map(m => m[1]).join(','), v, f)); }
 
 /// `fora`: quem mostra no lugar desta página, para o Benchmark. `passo(texto)` a cada linha, `salva(T, texto)` com a tabela até ali, e `fim(T, nota)`.
@@ -79,9 +91,10 @@ export async function mede({ tela, gl, versao, quadro, vai, entra, escala, base,
   antes('deleteRenderbuffer', b => { feitos = feitos.filter(x => x[0] !== b); });
   const amostras = n => { for (const [b, m, r] of feitos) { gl.bindRenderbuffer(gl.RENDERBUFFER, b); am(gl.RENDERBUFFER, n ?? m, ...r); } };
   const passa = () => { if (regra?.some?.(d)) return false; if (d.c) ligados.add(d.q); contados++; return true; };
-  const desenho = (k, um) => { const v = gl[k].bind(gl); gl[k] = (...a) => { if (passa()) v(...(regra?.um && !(k === 'drawArrays') ? um(a) : a)); }; };
+  const corta = () => regra?.um && (!regra.de || regra.de === (d.s ? 'sombra' : d.c ? d.q : ''));
+  const desenho = (k, um) => { const v = gl[k].bind(gl); gl[k] = (...a) => { if (passa()) v(...(corta() && !(k === 'drawArrays') ? um(a) : a)); }; };
   desenho('drawElements', a => [a[0], 3, a[2], a[3]]); desenho('drawArrays'); desenho('drawElementsInstanced', a => [a[0], 3, a[2], a[3], 1]); desenho('drawArraysInstanced', a => [a[0], a[1], 3, 1]);
-  const md = gl.getExtension('WEBGL_multi_draw'); if (md) { const v = md.multiDrawElementsWEBGL.bind(md); md.multiDrawElementsWEBGL = (m, c, ...r) => { if (passa()) v(m, regra?.um ? new Int32Array(c.length).fill(3) : c, ...r); }; }
+  const md = gl.getExtension('WEBGL_multi_draw'); if (md) { const v = md.multiDrawElementsWEBGL.bind(md); md.multiDrawElementsWEBGL = (m, c, ...r) => { if (passa()) v(m, corta() ? new Int32Array(c.length).fill(3) : c, ...r); }; }
   const liga = gl.enable.bind(gl); gl.enable = x => { if (!regra?.firme || x !== gl.SAMPLE_ALPHA_TO_COVERAGE) liga(x); };
   window.PARADO = 1; let passo = 1 / 60, proc = 0; const px = new Uint8Array(4), pinta = (n = 1) => { const t = performance.now(); for (let i = 0; i < n; i++) quadro(passo); proc = (performance.now() - t) / n; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return (performance.now() - t) / n; };
   // botões e placar ficam fora da tela enquanto mede: juntar a página também gasta placa
@@ -89,8 +102,8 @@ export async function mede({ tela, gl, versao, quadro, vai, entra, escala, base,
   entra(); // sem sair da capa, a câmera é a dela, e não a de quem está na rua
   escala(base * .9); pinta(); escala(base); pinta(); // refaz os alvos, agora anotados
   const meio = l => l.sort((a, b) => a - b)[l.length >> 1];
-  const poe_ = r => { regra = r; if (r.tesoura) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); } if ('amostras' in r) amostras(r.amostras); if (r.escala) escala(base * r.escala); };
-  const tira = r => { if (r.tesoura) gl.disable(gl.SCISSOR_TEST); if ('amostras' in r) amostras(); if (r.escala) escala(base); regra = null; };
+  const poe_ = r => { regra = r; if (r.tesoura) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); } if ('amostras' in r) amostras(r.amostras); if (r.aniso) anisotropia(gl, r.aniso); if (r.escala) escala(base * r.escala); };
+  const tira = r => { if (r.tesoura) gl.disable(gl.SCISSOR_TEST); if ('amostras' in r) amostras(); if (r.aniso) anisotropia(gl, 16); if (r.escala) escala(base); regra = null; };
   const inteiro = async () => { const l = [], c = []; pinta(3); for (let i = 0; i < PARES; i++) { l.push(pinta(LOTE)); c.push(proc); await espera(0); } return [meio(l), meio(c)]; };
   // devolve o meio dos tempos sem a parte e o meio das razões de cada par, para um tropeço do aparelho não contar. Quem vai primeiro se alterna
   const compara = async r => {

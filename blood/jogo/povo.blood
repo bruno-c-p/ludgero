@@ -57,6 +57,8 @@ pub struct Alguem {
     pub semente: u32 = 1, pub nid: u64 = 0, pub longe: u32 = 0
     /// está de prosa; para onde aponta a arma; amigo: segundos desde o último soco, com que mão, e se está no ar (1), nadando (2) ou apontando (3)
     pub prosa: bool = false, pub aponta: f32 = 0.0, pub golpe: f32 = 9.0, pub canhota: bool = false, pub solta: u32 = 0
+    /// segundos desde a última pancada, de que lado ela veio no corpo e quanto ainda fica tonta por causa dela
+    pub dor: f32 = 9.0, pub dor_x: f32 = 0.0, pub dor_z: f32 = 0.0, pub zonza: f32 = 0.0
     pub vida: f32 = 60.0, pub pm: bool = false, pub mira: bool = false
     /// na sala: caída na tela de quem a simula, e o tombo já começou aqui
     pub caiu: bool = false
@@ -785,6 +787,22 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         let ty = p.yaw
         let conversa = false
         let mira = false
+        p.dor += dt
+        if p.zonza > 0.0 && p.faz != .Caido {
+            // tonta de uma pancada: vai para trás com o empurrão, sem fazer mais nada
+            p.zonza -= dt
+            p.sv = 0.0
+            p.x += p.vx * dt
+            p.z += p.vz * dt
+            let k = std.f32.exp(-6.0f32 * dt)
+            p.vx *= k
+            p.vz *= k
+            p.prosa = false
+            p.y = chega(p.y, pe_no_chao(mut p, mut j), 14.0, dt)
+            p.corpo.para(j.gente, dt, mut j.vida.so)
+            j.povo.l[i] = p
+            continue
+        }
         if p.faz == .Caido {
             if j.quedas.de(p.id) != NAO {
                 // com o corpo mole quem move é queda.blood

@@ -187,15 +187,6 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     j.manda(j.p.vitrine)
     quadras(mut j, pl, x, z, VITRINE)
     detalhe(mut j, pl, x, z, VITRINE)
-    // chão e terreno não têm furo: juntos com as paredes, a placa do celular acha o que está na frente de uma vez só,
-    // e cada coisa com furo que vem no meio a obriga a pintar o que já tem
-    let chao_antes = j.prova & 1 != 0
-    if chao_antes {
-        chao(mut j, pl, x, z)
-        placa.Gl.liga_tex(0, placa.T2, j.p.t_praca)
-        for k in 0..2u64 { placa.Gl.liga_tex(12 + k.to_u32(), placa.T2, j.p.placas[k]) }
-        j.tons.liga(2)
-    }
     j.manda(j.p.cidade)
     ruas_de_pe(mut j, pl, x, z)
     detalhe(mut j, pl, x, z, RESTO)
@@ -206,7 +197,11 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     povo(mut j, 3)
     pombos(mut j, false)
     vacas(mut j, 3)
-    if !chao_antes { chao(mut j, pl, x, z) }
+    // a rua antes do terreno: a placa não pinta o mato que ficou escondido embaixo dela
+    pisos(mut j, pl, x, z, 0, COURO_RIO)
+    j.piso.mapas()
+    placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
+    terreno(mut j, pl, x, z)
     placa.Gl.liga(placa.MISTURA)
     placa.Gl.mistura(0x0302, 0x0303)
     j.tabela[38 * 4 + 3] = 1.0
@@ -245,14 +240,6 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
         j.junta[0].fecha(j.tabela, j.p.nada, j.p.t_sombra, j.em() != .None, [dor, if j.pol.fim > 0.0 { 1.0 } else { 0.0 }])
     } else { j.p.fecha(j.tabela, tw, th) }
     j.carta_na_tela(tw, th)
-}
-
-/// A rua antes do terreno: a placa não pinta o mato que ficou escondido embaixo dela.
-priv fn chao(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
-    pisos(mut j, pl, x, z, 0, COURO_RIO)
-    j.piso.mapas()
-    placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
-    terreno(mut j, pl, x, z)
 }
 
 /// Sete pedaços para o céu e sete para a rua: o nível 0 leva junto a pintura do céu.

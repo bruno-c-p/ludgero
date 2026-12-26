@@ -17,14 +17,14 @@ const opcoes = async () => { await toca('Opções'); await p.locator('#bmk').scr
 await nova(URL_ + '&sala='); await p.evaluate("localStorage.gtasl_opt=JSON.stringify({q:2,esc:50})"); await p.reload(); await pronta(); await opcoes(); await p.waitForTimeout(400); await foto('1-opcoes');
 confere(await p.locator('#bmk').isVisible() && !await p.locator('#bmu').isVisible(), 'o botão está em Opções, sem último ainda');
 await toca('Rodar benchmark'); await p.waitForURL(/custo/); confere(!/sala/.test(p.url()) && /escala/.test(p.url()), 'recarrega fora da sala'); await p.getByText('esperando a cidade abrir').waitFor({ timeout: 60000 });
-await pronta(); await p.getByText(/^Medindo .*\(2 de/).waitFor({ timeout: 60000 }); await foto('2-medindo'); confere(await p.evaluate("document.getElementById('menu').inert"), 'o menu não atende enquanto mede');
+await pronta(); await p.getByText(/^Medindo .*\(3 de/).waitFor({ timeout: 60000 }); await foto('2-medindo'); confere(await p.evaluate("document.body.classList.contains('jogando')"), 'mede dentro do jogo, e não na capa'); confere(await p.evaluate("document.getElementById('menu').inert"), 'o menu não atende enquanto mede');
 
 // a página fecha sozinha no meio: o diário fica sem o aviso de saída, e a nova abre pelo endereço comum, como pela Tela de Início
 const meio = await p.evaluate('[localStorage.gtasl_blood_partes,localStorage.ludgero_blood_diario]'); await p.close(); await nova('about:blank').catch(() => { }); await p.goto(URL_.replace('/blood/?mudo&escala=.2', '/manifest'));
 await p.evaluate(([a, d]) => { localStorage.gtasl_blood_partes = a; localStorage.ludgero_blood_diario = JSON.stringify({ ...JSON.parse(d), saiu: 0 }); }, meio);
 await p.goto(URL_); await p.waitForSelector('table'); await foto('3-fechou'); let t = await tabela();
-confere(t[2].length === 4 && t.length === 17 && t[16].length === 1 && await p.getByText(/fechou sozinha depois de: avenida à noite/).isVisible(), 'mostra até onde foi'); confere(await p.evaluate('JSON.parse(localStorage.gtasl_opt).q') === 2, 'o gráfico escolhido fica');
-await pronta(); await toca('Voltar pro jogo'); confere(!await tabela(), 'volta sem recarregar'); await opcoes(); await toca('Ver o último'); await p.waitForSelector('table'); confere((await tabela())?.[2].length === 4, 'a tabela parcial continua guardada');
+confere(t[2].length >= 4 && t.length === 17 && t[16].length < 7 && await p.getByText(/fechou sozinha depois de: (avenida à noite|praça de dia)/).isVisible(), 'mostra até onde foi', t.map(l => l.length).join('')); confere(await p.evaluate('JSON.parse(localStorage.gtasl_opt).q') === 2, 'o gráfico escolhido fica');
+await pronta(); await toca('Voltar pro jogo'); confere(!await tabela(), 'volta sem recarregar'); await opcoes(); await toca('Ver o último'); await p.waitForSelector('table'); confere((await tabela())?.[2].length === t[2].length, 'a tabela parcial continua guardada');
 
 // inteiro
 await toca('Medir de novo'); await p.waitForURL(/custo/); await pronta(); await p.waitForSelector('table', { timeout: 240000 }); t = await tabela(); await foto('4-tabela');

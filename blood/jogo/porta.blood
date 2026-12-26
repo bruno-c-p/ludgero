@@ -490,14 +490,21 @@ pub struct Emenda { q: Vec<f32>, r: [f32; 3], dq: Vec<f32>, dr: [f32; 3], onde: 
 
 pub fn Emenda.nova() -> Emenda { Emenda { q: [], r: [0.0f32; 3], dq: [], dr: [0.0f32; 3], onde: [0.0f32; 4], donde: [0.0f32; 4], modo: 0, t: 9.0, dura: 0.2 } }
 
-/// `modo`: 0 atleta.blood, 1 entrando ou saindo do banco, 2 corpo mole. A pose deste quadro está em `g.q` e `g.p`, já gravada na linha 0.
+/// `modo`: 0 atleta.blood, 1 entrando ou saindo do banco, 2 corpo mole, 3 em cima da moto. A pose deste quadro está em `g.q` e `g.p`, já gravada na linha 0.
 pub fn Jogo.emenda(mut j: Jogo, modo: u32, dt: f32) {
     let m = std.mem.replace(mut j.emen, Emenda.nova())
     let aqui: [f32; 4] = [j.eu.x, j.eu.y, j.eu.z, j.eu.yaw]
+    if modo == 3 {
+        // a moto leva junto a pose de onde a pessoa saiu
+        let v = j.carros[j.volante_de()]
+        aqui = [v.x, v.y, v.z, v.yaw]
+        m.donde[0] += v.vx * dt
+        m.donde[2] += v.vz * dt
+    }
     if modo != m.modo {
         // quem cai já sai da pose em que estava
         m.t = if modo == 2 || m.q.len() == 0 { 9.0 } else { 0.0 }
-        m.dura = if modo == 1 { 0.2 } else { 0.28 }
+        m.dura = if modo == 1 { 0.2 } else if modo == 3 { 0.34 } else if m.modo == 2 { 0.46 } else { 0.28 }
         m.modo = modo
         m.dq = m.q.clone()
         m.dr = m.r

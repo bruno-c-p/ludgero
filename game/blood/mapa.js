@@ -19,13 +19,21 @@ function monta(d) {
 
 // O chão é o mesmo de game/js/ui.js: o tipo de cada metro em surf.bin e, onde não há cidade, a foto do terreno bem escurecida.
 const S = 8192, X0 = -4296, Z0 = -3196, COL = { 1: [150, 160, 172], 2: [150, 160, 172], 3: [104, 98, 90], 4: [58, 66, 78], 5: [40, 47, 58], 6: [27, 62, 92], 7: [150, 160, 172], 8: [36, 66, 50] };
+// O arquivo aberto tem 67 MB, um byte por metro. Ele é lido aos poucos, e quadrado de 16 m de um tipo só vira um número: ficam 6 MB, com dois metros em cada byte.
+async function pisos() {
+  const b = await (await fetch('../data/surf.bin')).blob(), c = new Uint8Array(await b.slice(0, 2).arrayBuffer()), r = (c[0] === 31 && c[1] === 139 ? b.stream().pipeThrough(new DecompressionStream('gzip')) : b.stream()).getReader();
+  const qual = new Uint16Array(512 * 512), faixa = new Uint8Array(S * 16); let q = new Uint8Array(1 << 20), n = 0, cheia = 0, linha = 0;
+  const guarda = () => { for (let i = 0; i < 512; i++) { const t = faixa[i * 16]; let igual = t < 9; for (let y = 0; igual && y < 16; y++) for (let x = 0; x < 16; x++) if (faixa[y * S + i * 16 + x] !== t) { igual = false; break; } if (igual) { qual[linha * 512 + i] = t; continue; } if ((n + 1) * 128 > q.length) { const m = new Uint8Array(q.length + (1 << 20)); m.set(q); q = m; } for (let y = 0; y < 16; y++) for (let x = 0; x < 8; x++) q[n * 128 + y * 8 + x] = faixa[y * S + i * 16 + x * 2] | faixa[y * S + i * 16 + x * 2 + 1] << 4; qual[linha * 512 + i] = 9 + n++; } linha++; };
+  for (;;) { const { done, value } = await r.read(); if (done) break; for (let k = 0; k < value.length;) { const m = Math.min(faixa.length - cheia, value.length - k); faixa.set(value.subarray(k, k + m), cheia); cheia += m; k += m; if (cheia === faixa.length) { guarda(); cheia = 0; } } }
+  if (linha !== 512) throw new Error('mapa de pisos incompleto'); return (x, z) => { const k = qual[(z >> 4) * 512 + (x >> 4)]; if (k < 9) return k; const v = q[(k - 9) * 128 + (z & 15) * 8 + ((x & 15) >> 1)]; return x & 1 ? v >> 4 : v & 15; };
+}
 async function chao() {
-  const [piso, foto] = await Promise.all([fetch('../data/surf.bin').then(async r => { const b = new Uint8Array(await r.arrayBuffer()); return b[0] === 31 && b[1] === 139 ? new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : b; }), new Promise((ok, x) => { const i = new Image(); i.onload = () => ok(i); i.onerror = x; i.src = '../data/ground.jpg'; })]);
+  const [piso, foto] = await Promise.all([pisos(), new Promise((ok, x) => { const i = new Image(); i.onload = () => ok(i); i.onerror = x; i.src = '../data/ground.jpg'; })]);
   const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(foto, 0, 0, 1024, 1024); return { piso, foto: g.getImageData(0, 0, 1024, 1024).data };
 }
 function pinta({ piso, foto }, x0, z0, n, st) {
   const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), im = g.createImageData(n, n), d = new Uint32Array(im.data.buffer), cor = Object.entries(COL).reduce((l, [k, [r, v, b]]) => (l[k] = 0xff000000 | b << 16 | v << 8 | r, l), [0]);
-  for (let j = 0, o = 0; j < n; j++) for (let i = 0; i < n; i++, o++) { const x = x0 + i * st, z = z0 + j * st; let s = piso[z * S + x]; if (st > 2 && s !== 6 && s !== 5) s = 0; if (s) { d[o] = cor[s]; continue; } const b = ((z >> 3) * 1024 + (x >> 3)) * 4; d[o] = 0xff000000 | 28 + foto[b + 2] * .08 << 16 | 20 + foto[b + 1] * .1 << 8 | 15 + foto[b] * .07; }
+  for (let j = 0, o = 0; j < n; j++) for (let i = 0; i < n; i++, o++) { const x = x0 + i * st, z = z0 + j * st; let s = piso(x, z); if (st > 2 && s !== 6 && s !== 5) s = 0; if (s) { d[o] = cor[s]; continue; } const b = ((z >> 3) * 1024 + (x >> 3)) * 4; d[o] = 0xff000000 | 28 + foto[b + 2] * .08 << 16 | 20 + foto[b + 1] * .1 << 8 | 15 + foto[b] * .07; }
   g.putImageData(im, 0, 0); return c;
 }
 function risca(g, ruas, k, so) { g.lineCap = g.lineJoin = 'round'; for (const [i, cor, m, f] of [[0, '#7d766b', 5, 1.1], [1, '#96a0ac', 5, 1.1], [2, '#ece2be', 9, 2.4]]) { if (so && i < 2) continue; g.strokeStyle = cor; g.lineWidth = Math.max(m, f / k); g.stroke(ruas[i]); } }
@@ -47,7 +55,7 @@ export function ligaMapa({ onde, marca, solta, nomes }) {
       if (!geral) { geral = pinta(C, 0, 0, 2048, 4); const q = geral.getContext('2d'); q.scale(.25, .25); q.translate(-X0, -Z0); risca(q, M.ruas, .25); } g.drawImage(geral, X(X0), Z(Z0), S * k, S * k);
       const de = (c, m, o) => Math.max(0, Math.floor((c - m / 2 / k - o) / 512)), ate = (c, m, o) => Math.min(16, Math.ceil((c + m / 2 / k - o) / 512));
       if (k > .55) for (let i = de(cx, w, X0); i < ate(cx, w, X0); i++) for (let j = de(cz, h, Z0); j < ate(cz, h, Z0); j++) {
-        const n = i * 16 + j; let p = placas.get(n); if (!p) { p = pinta(C, i * 512, j * 512, 512, 1); const q = p.getContext('2d'); q.translate(-i * 512 - X0, -j * 512 - Z0); q.globalAlpha = .75; risca(q, M.ruas, 1, 1); if (placas.size > 24) placas.delete(placas.keys().next().value); placas.set(n, p); }
+        const n = i * 16 + j; let p = placas.get(n); if (!p) { p = pinta(C, i * 512, j * 512, 512, 1); const q = p.getContext('2d'); q.translate(-i * 512 - X0, -j * 512 - Z0); q.globalAlpha = .75; risca(q, M.ruas, 1, 1); if (placas.size > 24) { const [v, a] = placas.entries().next().value; a.width = a.height = 0; placas.delete(v); } placas.set(n, p); }
         g.drawImage(p, X(X0 + i * 512), Z(Z0 + j * 512), 512 * k + .6, 512 * k + .6);
       }
     }
@@ -60,8 +68,10 @@ export function ligaMapa({ onde, marca, solta, nomes }) {
     g.save(); g.translate(X(P.x), Z(P.z)); g.rotate(Math.PI - P.yaw); g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#0c0f14'; g.stroke(); g.restore();
   }
   const gira = () => { if (!aberto) return; desenha(); setTimeout(() => requestAnimationFrame(gira), 120); };
+  // o Safari só devolve a memória de um desenho quando ele fica sem tamanho
+  const larga = () => { for (const p of [geral, c, ...placas.values()]) if (p) p.width = p.height = 0; geral = null; placas.clear(); };
   async function abre(v = !aberto) {
-    if (v === aberto) return; aberto = v; document.body.classList.toggle('mapa', v); $('map').style.display = $('maph').style.display = v ? 'block' : 'none'; if (!v) return; solta(); const p = onde(); cx = p.x; cz = p.z; k = Math.max(k, .28); abertura = performance.now(); gira();
+    if (v === aberto) return; aberto = v; document.body.classList.toggle('mapa', v); $('map').style.display = $('maph').style.display = v ? 'block' : 'none'; if (!v) { larga(); return; } solta(); const p = onde(); cx = p.x; cz = p.z; k = Math.max(k, .28); abertura = performance.now(); gira();
     if (!C) try { const [d, q] = await Promise.all([fetch('../data/world.json').then(r => r.json()), chao()]); M = monta(d); C = q; } catch (x) { console.warn('sem mapa', x); }
   }
   const zoom = (f, x, y) => { const n = Math.max(.09, Math.min(3, k * f)), a = x - TELA.w / 2, b = y - TELA.h / 2; cx += a / k - a / n; cz += b / k - b / n; k = n; desenha(); };

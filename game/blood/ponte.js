@@ -1,10 +1,10 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
 import { liga as ligaSom } from './som.js?v=0cc97ec77dd6';
-import { ligaMapa } from './mapa.js?v=badfe649585c';
-import { ligaPainel } from './painel.js?v=d730f6b5ae4b';
+import { ligaMapa } from './mapa.js?v=5d79c8ceb204';
+import { ligaPainel } from './painel.js?v=429a3ff6398a';
 import { ligaComando, guarda } from './comando.js?v=0759391cfaad';
-import { ligaSala } from './sala.js?v=17a0d5bda893';
+import { ligaSala } from './sala.js?v=6a1488055ed0';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, confere as confereDiario, conta as contaPlaca } from './diario.js?v=8fa5454ea7fe';
 import { poupa } from './poupa.js?v=69313c70fa8f';

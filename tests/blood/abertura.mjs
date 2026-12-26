@@ -1,6 +1,7 @@
 // Abre a versão em Blood várias vezes, cada uma segurando um arquivo diferente até todos os outros terem chegado.
 // O jogo tem que abrir e andar em qualquer ordem de chegada.
 // Com --vazio, em vez de segurar, a primeira resposta do arquivo vem sem nada dentro: a página tem que pedir de novo.
+// Os arquivos vêm um a um (?sem=pacotes), que é o caso mais solto; para segurar os pacotes, peça "pac/".
 // Uso: node tests/blood/abertura.mjs [parte do nome dos arquivos a segurar; sem nada, todos]. Sai com erro se algum atraso travar.
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url'
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright');
@@ -27,7 +28,7 @@ async function abre(alvo) {
   const p = await b.newPage({ viewport: { width: 160, height: 90 } }), erros = []; p.on('pageerror', x => erros.push(String(x))); p.on('console', m => m.type() === 'error' && !/favicon|\/sala\//.test(m.location().url) && erros.push(m.text().slice(0, 300)));
   let defeito = '';
   try {
-    await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?teste&mudo${/^\/blood\/pac\//.test(alvo) || SO.includes('pac/') ? '' : '&sem=pacotes'}`);
+    await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?teste&mudo${/^\/blood\/pac\//.test(alvo) || SO.some(s => s.includes('pac/')) ? '' : '&sem=pacotes'}`);
     defeito = await p.evaluate(`(async()=>{const dorme=t=>new Promise(r=>setTimeout(r,t)),fim=Date.now()+100000;while(!window.T?.jogo)await dorme(50);const T=window.T;
       for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}
       try{while(T.n(0)!==1){if(Date.now()>fim)return 'não abriu: fase '+T.n(9)+', fotos '+T.n(10);T.quadro(.03);await dorme(10)}

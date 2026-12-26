@@ -8,7 +8,7 @@ import { ligaSala } from './sala.js?v=ea881c57c8b1';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, confere as confereDiario, conta as contaPlaca } from './diario.js?v=37c6fa3d3391';
 import { poupa } from './poupa.js?v=69313c70fa8f';
-import { busca, existe, programa, VERSAO } from './rede.js?v=c7213535e607';
+import { busca, existe, programa, VERSAO } from './rede.js?v=e368e5732588';
 import { compressorDe } from './aperta.js?v=9e312b5664f7';
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
 // 0 é o andamento da abertura e 9 o recado de quem mede; os outros são frases do painel (painel.js)
@@ -66,6 +66,9 @@ function apertaCeu(t, w, h) {
   }
   gl.deleteTexture(O[t]); O[t] = n;
 }
+let Q = Math.min(2, Math.max(0, +((queda ? 0 : qs.get('q')) ?? guarda.get('opt', {}).q ?? 1) | 0));
+// fora do Bonito a roupa é usada com metade do lado, e já vem assim (pipeline/blood/reduzidas.py); a de quem joga vem inteira
+const daRoupa = u => (celular || Q < 2) && u.replace(/gente\/(?=n?\d\d\.webp$)/, 'gente/m/'), qualFoto = u => { const m = daRoupa(u); return m && existe(m) ? m : u; };
 const semPilha = (qs.get('sem') || '').split(',').includes('pilha');
 const relevo = new Set(); // fotos de relevo: só valem os dois primeiros canais
 const sobe = (id, t, fmt, dona = O[t]) => b => fila.push(() => {
@@ -133,8 +136,7 @@ const lugares = new WeakMap(), env = {
   // o detalhe dos veículos chega com o jogo andando: abre aqui, fora do quadro e aos poucos, porque dentro do WebAssembly seria um tranco
   pagina_pede: (id, p, n) => { const [u, porta] = str(p, n).split('+'), r = porta && recorte(porta); busca(u).then(b => u.endsWith('.perto.bin') ? desaperta(b) : b).then(b => r ? comRecorte(b, r) : b).then(b => entrega(id, b)).catch(falha(id)); },
   pagina_fotos: () => faltam,
-  // os dois mapas do chão da cidade inteira têm 4096 de lado: no celular vão com metade
-  pagina_pede_foto: (id, p, n, t, f) => { faltam++; foto(str(p, n)).then(encolhe(celular && (id === 540 || id === 541) ? 2 : 1)).then(sobe(id, t, f)).catch(falha(id)); },
+  pagina_pede_foto: (id, p, n, t, f) => { faltam++; foto(qualFoto(str(p, n))).then(sobe(id, t, f)).catch(falha(id)); },
   pagina_abre_foto: (id, p, n, t, f, k, r) => { faltam++; if (r) relevo.add(id); const b = new Blob([u8(p, n).slice()]); naVez(() => abre(b).then(encolhe(k))).then(sobe(id, t, f)).catch(falha(id)); },
   pagina_pede_pontos: (id, p, n) => { busca(str(p, n)).then(abre).then(b => { const c = new OffscreenCanvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); entrega(id, new Uint8Array(g.getImageData(0, 0, b.width, b.height).data.buffer)); }).catch(falha(id)); },
   pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_celular: () => +celular, pagina_agora: () => performance.now(), pagina_data: () => Date.now() / 1000,
@@ -142,7 +144,7 @@ const lugares = new WeakMap(), env = {
 };
 e = (await WebAssembly.instantiate(await programa(s => diga(0, s)), { env })).exports; e.__wasm_call_ctors?.(); jogo = e.jogo_novo(); if ((qs.get('sem') || '').split(',').includes('longe')) e.jogo_sem_longe(jogo); if ((qs.get('sem') || '').split(',').includes('perto')) e.jogo_sem_perto(jogo); if ((qs.get('sem') || '').split(',').includes('guarda')) e.jogo_sem_guarda(jogo); if ((qs.get('sem') || '').split(',').includes('oculto')) e.jogo_sem_oculto(jogo, 1); 
 // ---- painel, capa, teclas e dedo ----
-const TESTE = qs.has('teste'), MEDE = qs.has('medir'), dedo = DEDO; let Q = Math.min(2, Math.max(0, +((queda ? 0 : qs.get('q')) ?? guarda.get('opt', {}).q ?? 1) | 0));
+const TESTE = qs.has('teste'), MEDE = qs.has('medir'), dedo = DEDO;
 // No celular as roupas chegam sempre no tamanho leve: as do Bonito são 95 MB a mais. O que foi escolhido vale depois de abrir.
 const poeQ = () => e.jogo_qualidade(jogo, dedo && !window.READY ? Math.min(Q, 1) : Q); poeQ();
 // Escala de resolução: quantos por cento dos pontos do aparelho, em cada lado, a cena tem. Só muda quando quem joga mexe na opção.

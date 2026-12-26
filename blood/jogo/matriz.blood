@@ -69,6 +69,15 @@ pub fn ve_bola(p: [f32; 24], x: f32, y: f32, z: f32, r: f32) -> bool {
     true
 }
 
+/// Um cilindro em pé: `m` traz raio, altura de baixo e altura de cima, a partir do pé.
+pub fn ve_cilindro(p: [f32; 24], x: f32, y: f32, z: f32, m: [f32; 3]) -> bool {
+    for i in 0..6u64 {
+        let (a, b, d) = (p[i * 4], p[i * 4 + 1], p[i * 4 + 2])
+        if a * x + d * z + b * (y + (if b > 0.0 { m[2] } else { m[1] })) + hip(a, d) * m[0] + p[i * 4 + 3] < 0.0 { return false }
+    }
+    true
+}
+
 /// Até o canto mais longe da caixa, no plano.
 pub fn Caixa.canto(c: Caixa, x: f32, z: f32) -> f32 { hip(std.f32.max(x - c.x0, c.x1 - x), std.f32.max(z - c.z0, c.z1 - z)) }
 

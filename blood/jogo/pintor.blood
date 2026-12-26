@@ -50,6 +50,8 @@ pub struct Pintor {
     pub t_guarda: u32, pub a_guarda: [u32; 2], pub guarda: Prog
     // alvos do tamanho da tela
     pub w: i32, pub h: i32, pub a_ms: u32, pub r_cor: u32, pub r_z: u32, pub a_cor: u32, pub t_cor: u32
+    /// guarda também a distância de cada ponto, para o quadro dobrado (dobra.blood)
+    pub funda: bool = false, pub t_z: u32 = 0
     /// celular: sem a junção dos quadros, com duas amostras por ponto
     pub rapido: bool
     pub a_brilho: [u32; 4], pub t_brilho: [u32; 4]
@@ -652,6 +654,15 @@ pub fn Pintor.tamanho(mut p: Pintor, w: i32, h: i32) needs { placa.Gl } {
     p.h = h
     p.t_cor = textura_2d(placa.R11F, w, h, 1, placa.BORDA)
     p.a_cor = alvo_de(p.t_cor)
+    if p.t_z != 0 { placa.Gl.apaga_tex(p.t_z) }
+    p.t_z = 0
+    if p.funda {
+        p.t_z = textura_2d(placa.Z32F, w, h, 1, placa.BORDA)
+        placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
+        placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)
+        placa.Gl.liga_alvo(placa.ALVO, p.a_cor)
+        placa.Gl.alvo_tex(placa.FUNDO, p.t_z, 0)
+    }
     p.a_ms = placa.Gl.alvo()
     placa.Gl.liga_alvo(placa.ALVO, p.a_ms)
     p.r_cor = placa.Gl.alvo_amostras(placa.COR0, AMOSTRAS, placa.R11F, w, h)
@@ -691,7 +702,7 @@ pub fn Pintor.espalha_ceu(p: Pintor, k: u64, passo: i32) needs { placa.Gl } {
 pub fn Pintor.fecha(mut p: Pintor, tab: [f32], w: i32, h: i32) needs { placa.Gl } {
     placa.Gl.liga_alvo(placa.ALVO_LE, p.a_ms)
     placa.Gl.liga_alvo(placa.ALVO_ESCREVE, p.a_cor)
-    placa.Gl.copia_alvo(p.w, p.h, 0)
+    placa.Gl.copia_alvo(p.w, p.h, if p.funda { 1 } else { 0 })
     // as amostras já viraram textura: a placa não precisa gravá-las na memória
     placa.Gl.esquece_alvo()
     placa.Gl.desliga(placa.PROFUNDIDADE)

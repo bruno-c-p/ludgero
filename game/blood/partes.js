@@ -30,6 +30,8 @@ const quem = (l, v) => { const a = l.replace(/^aL,/, 'aP,'); return a === 'aP,aN
 // `saindo`: a medida segue até a página nova chegar, e o que ela gravasse nesse meio tempo faria a nova achar que esta fechou sozinha
 let saindo = false;
 const K = 'gtasl_blood_partes', guarda = d => { if (saindo) return; try { localStorage.setItem(K, JSON.stringify(d)); } catch { } }, le = () => { try { return JSON.parse(localStorage.getItem(K)); } catch { return null; } };
+/** Para o print dizer se a opção em teste do celular estava ligada (comando.js). */
+const dobra = () => document.body.classList.contains('dedo') ? ` · Mais fps ${document.body.dataset.dobra ? 'ligado' : 'desligado'}` : '';
 /** Recarrega a página com ou sem o benchmark. Fora da sala: os amigos entrariam na conta. */
 export const vai = medindo => { const u = new URL(location.href); if (medindo) guarda({ ...le(), fim: 1 }); saindo = true; u.searchParams.delete('sala'); for (const k of ['partes', 'custo']) u.searchParams.delete(k); if (medindo) u.searchParams.set('custo', 'benchmark'); location.replace(u.href); };
 const botao = (t, f) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.style.cssText = 'position:static;width:auto;height:auto;margin:0 0 0 8px;padding:9px 14px;border:0;border-radius:6px;background:#f4eee1;color:#0d0f11;font:600 13px/1 system-ui,sans-serif;cursor:pointer'; b.onclick = f; return b; };
@@ -54,7 +56,7 @@ export function ultima(versao) {
 // a faixa de baixo enquanto mede. O menu fica atrás dela: um toque nele começaria o jogo no meio da conta
 function faixa() {
   document.getElementById('menu').inert = true; const caixa = abre(), diz = document.createElement('span'); caixa.style.display = 'flex'; caixa.style.alignItems = 'center'; caixa.style.justifyContent = 'space-between'; diz.textContent = 'Benchmark: esperando a cidade abrir';
-  caixa.append(diz, botao('Parar', () => { const d = le(); if (d?.T && !d.fim) guarda({ ...d, nota: `Parado depois de: ${d.parou}`, fim: 1 }); vai(false); })); return [caixa, diz];
+  caixa.append(diz, botao('Parar', () => { const d = le(); if (d?.T && !d.fim) guarda({ ...d, nota: `Parado depois de: ${d.parou}${dobra()}`, fim: 1 }); vai(false); })); return [caixa, diz];
 }
 /** O que custo.js chama no lugar de desenhar a própria tabela. `cena()`: o tamanho da cena, quando ela é menor que a tela. */
 export function telaDoCusto(versao, cena) {
@@ -62,7 +64,7 @@ export function telaDoCusto(versao, cena) {
   return {
     passo(t) { diz.textContent = t; if (!comecou) { comecou = true; guarda({ T: [], parou: 'começar', tipo: 'custo', versao, fim: 0 }); } },
     salva(T, parou) { guarda({ T, parou, tipo: 'custo', versao, fim: 0 }); },
-    fim(T, nota) { nota = cena() + 'tela ' + nota; guarda({ T, nota, tipo: 'custo', versao, fim: 1 }); caixa.style.display = 'block'; mostra(caixa, T, nota, versao, undefined, 'custo'); },
+    fim(T, nota) { nota = cena() + 'tela ' + nota + dobra(); guarda({ T, nota, tipo: 'custo', versao, fim: 1 }); caixa.style.display = 'block'; mostra(caixa, T, nota, versao, undefined, 'custo'); },
   };
 }
 export async function mede({ entra, e, jogo, tela, gl, versao, faz, ouve, escala, base, espera: esperas, fila }) {

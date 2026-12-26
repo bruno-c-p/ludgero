@@ -1,17 +1,37 @@
-// Amarra a página ao jogo.wasm que saiu junto com ela: node pipeline/blood/versao.mjs, depois de cada compilação da versão em Blood.
-// Logo após uma troca de versão a rede pode entregar arquivos de épocas diferentes; a ponte confere a soma e pede de novo até bater.
-import fs from 'fs'; import { createHash } from 'crypto';
-const R = new URL('../../game/blood/', import.meta.url), soma = f => createHash('sha256').update(fs.readFileSync(new URL(f, R))).digest('hex').slice(0, 12);
-const troca = (f, de, por) => { const u = new URL(f, R), t = fs.readFileSync(u, 'utf8'); if (!de.test(t)) throw Error(f + ' mudou: não achei ' + de); fs.writeFileSync(u, t.replace(de, por)); };
-troca('mapa.js', /mapa\.bin\?v=\w+/, `mapa.bin?v=${soma('mapa.bin')}`); troca('som.js', /batida\.js(\?v=\w+)?'/, `batida.js?v=${soma('batida.js')}'`); troca('sala.js', /mapa\.js(\?v=\w+)?'/, `mapa.js?v=${soma('mapa.js')}'`); troca('painel.js', /mapa\.js(\?v=\w+)?'/, `mapa.js?v=${soma('mapa.js')}'`); troca('ponte.js', /VERSAO = '[^']*'/, `VERSAO = '${soma('jogo.wasm')}'`); troca('ponte.js', /aperta\.js(\?v=\w+)?'/, `aperta.js?v=${soma('aperta.js')}'`); troca('ponte.js', /poupa\.js(\?v=\w+)?'/, `poupa.js?v=${soma('poupa.js')}'`); troca('ponte.js', /diario\.js(\?v=\w+)?'/, `diario.js?v=${soma('diario.js')}'`); troca('ponte.js', /som\.js(\?v=\w+)?'/, `som.js?v=${soma('som.js')}'`); troca('ponte.js', /medir\.js(\?v=\w+)?'/, `medir.js?v=${soma('medir.js')}'`); troca('ponte.js', /mapa\.js(\?v=\w+)?'/, `mapa.js?v=${soma('mapa.js')}'`); for (const f of ['painel', 'comando']) troca('ponte.js', new RegExp(f + "\\.js(\\?v=\\w+)?'"), `${f}.js?v=${soma(f + '.js')}'`); troca('ponte.js', /sala\.js(\?v=\w+)?'/, `sala.js?v=${soma('sala.js')}'`); troca('ponte.js', /DETALHE = '[^']*'/, `DETALHE = '${soma('detalhe.bin')}'`); troca('ponte.js', /MIUDOS = '[^']*'/, `MIUDOS = '${soma('pecinhas.bin')}'`); troca('ponte.js', /NAVE = '[^']*'/, `NAVE = '${soma('nave.bin')}'`);
-troca('ponte.js', /partes\.js(\?v=\w+)?'/, `partes.js?v=${soma('partes.js')}'`);
-troca('ponte.js', /custo\.js(\?v=\w+)?'/, `custo.js?v=${soma('custo.js')}'`);
-troca('ponte.js', /BEIRA = '[^']*'/, `BEIRA = '${soma('beira.bin')}'`); troca('ponte.js', /MESAS = '[^']*'/, `MESAS = '${soma('mesas.bin')}'`);
-// os pedaços do chão saem junto com pele.bin, que tem o tamanho de cada bloco deles, e levam a mesma soma
-troca('ponte.js', /PELE = '[^']*'/, `PELE = '${soma('pele.bin')}'`);
-// as fotos mato0 a mato3 saem junto com mato.bin e levam a mesma soma
-troca('ponte.js', /MATO = '[^']*'/, `MATO = '${soma('mato.bin')}'`);
-// todos os recortes de porta levam a mesma soma
-troca('ponte.js', /PORTAS = '[^']*'/, `PORTAS = '${createHash('sha256').update(fs.readdirSync(new URL('portas/', R)).sort().map(f => soma('portas/' + f)).join()).digest('hex').slice(0, 12)}'`);
-troca('ponte.js', /oficina\.js(\?v=\w+)?'/, `oficina.js?v=${soma('oficina.js')}'`); troca('ponte.js', /oficina\.css(\?v=\w+)?'/, `oficina.css?v=${soma('oficina.css')}'`);
-troca('index.html', /tela\.js(\?v=\w+)?"/, `tela.js?v=${soma('tela.js')}"`); troca('index.html', /dedo\.css(\?v=\w+)?"/, `dedo.css?v=${soma('dedo.css')}"`); troca('index.html', /ponte\.js(\?v=\w+)?"/, `ponte.js?v=${soma('ponte.js')}"`); console.log('versão', soma('jogo.wasm'));
+// Amarra a página aos arquivos que saíram junto com ela: node pipeline/blood/versao.mjs, depois de cada compilação e de cada arquivo trocado em game/.
+// Todo arquivo é pedido com a soma dele no endereço. Por isso o aparelho guarda cada um por um ano e nem pergunta de novo (game/_headers), e logo após uma troca de versão,
+// quando a rede ainda pode entregar um arquivo antigo, rede.js percebe pela soma e pede outra vez.
+import fs from 'fs'; import path from 'path'; import { createHash } from 'crypto'; import { fileURLToPath } from 'url'; import { pacotes } from './pacotes.mjs';
+const JOGO = fileURLToPath(new URL('../../game/', import.meta.url)), B = JOGO + 'blood/', le = f => fs.readFileSync(f, 'utf8');
+const soma = (f, n = 12) => createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, n), lista = d => fs.readdirSync(JOGO + d, { withFileTypes: true }).filter(x => x.isFile()).map(x => x.name).sort();
+const grava = (f, t) => { if (!fs.existsSync(f) || le(f) !== t) fs.writeFileSync(f, t); };
+// ---- somas.js: os dados ----
+const DADOS = ['blood', 'blood/pac', 'blood/piso', 'blood/portas', 'blood/relogios', 'arv', 'arv/c', 'arv/m', 'arv/q', 'arv/q/longe', 'data', 'data/frota', 'gente', 'gente/m', 'mat', 'mat/m', 'mat/c', 'ceu'], SOMAS = {};
+const LISTAS = pacotes().map(l => JSON.stringify(l));
+for (const d of DADOS) SOMAS[d === 'blood' ? '' : d.startsWith('blood/') ? d.slice(6) + '/' : `../${d}/`] = lista(d).filter(f => /\.(bin|json|webp|jpg)$/.test(f)).map(f => `${f} ${soma(`${JOGO}${d}/${f}`, 8)}`).join('|');
+grava(B + 'somas.js', `// Gravado por pipeline/blood/versao.mjs: a soma de cada arquivo de dados e, em CEDO, os que a abertura pede (pipeline/blood/cedo.mjs), por turno e por pacote (pipeline/blood/pacotes.mjs).
+export const WASM = '${soma(B + 'jogo.wasm')}';
+export const CEDO = ${LISTAS[0]}, CEDO_CELULAR = ${LISTAS[1]}, CEDO_COMPUTADOR = ${LISTAS[2]};
+export const SOMAS = ${JSON.stringify(SOMAS, null, 0).replaceAll('","', '",\n"')};
+`);
+// ---- quem chama quem: os arquivos de blood/ levam a soma escrita no próprio texto ----
+const QUEM = [...lista('blood').filter(f => /\.(js|css)$/.test(f)), 'index.html'], REF = /([\w./]+\.(?:js|css|bin))\?v=\w*/g;
+// módulos de game/js não têm soma no texto, porque o servidor e o gerador também os leem: a página traduz o endereço deles num mapa
+const js = d => lista(d).filter(f => f.endsWith('.js')).map(f => `../${d}/${f}`), MODULOS = ['js', 'js/frota', 'js/som'].flatMap(js), mapa = Object.fromEntries(MODULOS.map(u => [u, `${u}?v=${soma(path.join(B, u))}`]));
+mapa['../js/pedalada.js'] = `./pedalada.js?v=${soma(B + 'pedalada.js')}`;
+const PRE = /<!--pre-->.*?<!--\/pre-->/s, MAPA = /<script type="importmap">.*?<\/script>/s;
+// tudo o que é importado na abertura, de uma vez: sem isto o navegador só descobre cada módulo depois de ler o que o chama
+function carregados() {
+  const vistos = new Set(), anda = f => { if (vistos.has(f)) return; vistos.add(f); for (const m of le(f).matchAll(/(?:^|[;\s])(?:import|export)\s[^;'"()]*?from\s*'([^'?]+)[^']*'/g)) { const u = path.resolve(path.dirname(f), m[1]), rel = path.relative(B, u); anda(mapa[rel] ? path.resolve(B, mapa[rel].split('?')[0]) : u); } };
+  anda(B + 'ponte.js'); for (const f of ['mudanca.js', 'menu.js']) anda(JOGO + 'js/' + f);
+  return [...vistos].map(f => { const rel = path.relative(B, f); return Object.values(mapa).find(x => x.replace(/^\.\//, '').split('?')[0] === rel)?.replace(/^\.\//, '') || `${rel}?v=${soma(f)}`; });
+}
+for (let volta = 0, mudou = true; mudou; volta++) {
+  if (volta > 20) throw Error('os arquivos se chamam em círculo'); mudou = false;
+  for (const f of QUEM) {
+    const a = le(B + f); let n = a.replace(REF, (t, u) => { const g = path.resolve(B, u); return fs.existsSync(g) ? `${u}?v=${soma(g)}` : t; });
+    if (f === 'index.html') { if (!PRE.test(n) || !MAPA.test(n)) throw Error('index.html mudou: não achei onde pôr os módulos'); n = n.replace(MAPA, () => `<script type="importmap">${JSON.stringify({ imports: mapa })}</script>`).replace(PRE, () => `<!--pre-->${carregados().map(u => `<link rel="modulepreload" href="${u}">`).join('')}<!--/pre-->`); }
+    if (n !== a) { fs.writeFileSync(B + f, n); mudou = true; }
+  }
+}
+console.log('versão', soma(B + 'jogo.wasm'));

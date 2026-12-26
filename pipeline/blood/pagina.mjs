@@ -39,7 +39,8 @@ const botoes = `<svg class="molde" aria-hidden="true">${Object.entries(DESENHOS)
   + BOTOES.map(([lugar, k, q, d, nome]) => `<button class="${lugar}" data-k="${k}" data-q="${q}" aria-label="${nome}"><svg aria-hidden="true"><use href="#d-${d}"/></svg><span>${nome}</span></button>`).join('')
   + '<button id="entra" data-k="KeyF" data-q="pe arma agua"><i></i><b>Entrar</b><small></small></button></div>';
 t = t.slice(0, a) + botoes + `<div id="st"><i></i></div><div id="mapat"><button type="button">Ir pra lá</button><button type="button">Fechar</button></div>
-<script type="importmap">{"imports":{"../js/pedalada.js":"./pedalada.js"}}</script><script type="module" src="~/js/mudanca.js"></script><script type="module" src="ponte.js"></script><script type="module" src="~/js/menu.js"></script>
+<script type="importmap">{"imports":{"../js/pedalada.js":"./pedalada.js"}}</script><script>/* se um dos programas não chegar, ou chegar o de outra versão, nada mais roda: tenta de novo e, se não der, avisa. ponte.js marca VIVA quando todos chegaram */
+{let n=0,t=0;try{n=+sessionStorage.ludgero_volta||0}catch{}const f=x=>{if(window.VIVA||t||x.target.tagName&&x.target.tagName!=='SCRIPT')return;t=setTimeout(()=>{if(window.VIVA)return;if(n<3&&navigator.onLine!==false)try{sessionStorage.ludgero_volta=n+1;return location.reload()}catch{}const l=document.getElementById('load');if(l)l.textContent='Não consegui abrir o jogo. Vê a internet e recarrega a página.'},1500*(n+1))};addEventListener('error',f,true)}</script><script type="module" src="~/js/mudanca.js"></script><script type="module" src="ponte.js"></script><script type="module" src="~/js/menu.js"></script>
 ` + t.slice(b);
 t = t.replace(/<script>\/\* o jogo agora[\s\S]*?<\/script>/, '');
 t = t.replaceAll('"./', '"../').replaceAll('"~/', '"../').replace('"../pedalada.js"', '"./pedalada.js"');

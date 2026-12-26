@@ -36,6 +36,8 @@ pub extern service Gl {
     fn guarda_3d(alvo: u32, niveis: i32, fmt: u32, w: i32, h: i32, d: i32) = "gl_guarda_3d";
     fn sobe_tex(alvo: u32, x: i32, y: i32, w: i32, h: i32, fmt: u32, d: [u8]) = "gl_sobe_tex";
     fn sobe_tex_f(alvo: u32, x: i32, y: i32, w: i32, h: i32, fmt: u32, d: [f32]) = "gl_sobe_tex_f";
+    /// `d` vai como está na memória: de cada número, o byte baixo e depois o alto.
+    fn sobe_tex_pares(alvo: u32, x: i32, y: i32, w: i32, h: i32, fmt: u32, d: [u16]) = "gl_sobe_tex_pares";
     fn sobe_tex_u(alvo: u32, x: i32, y: i32, w: i32, h: i32, fmt: u32, d: [u16]) = "gl_sobe_tex_u";
     fn tex_param(alvo: u32, p: u32, v: i32) = "gl_tex_param";
     fn mips(alvo: u32) = "gl_mips";
@@ -107,6 +109,8 @@ pub extern service Pagina {
     fn envia(s: [u8]) = "pagina_envia";
     /// Relógio, em milésimos.
     fn agora() -> f64 = "pagina_agora";
+    /// Na abertura, se ainda cabe mandar mais malha para a placa neste passo; com o jogo aberto, sempre.
+    fn cabe() -> i32 = "pagina_cabe";
     /// Data e hora do mundo, em segundos.
     fn data() -> f64 = "pagina_data";
 }

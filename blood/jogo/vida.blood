@@ -103,7 +103,7 @@ pub fn Jogo.tem_perto(j: Jogo, x: f32, z: f32, r: f32) -> bool {
     false
 }
 
-pub fn Jogo.visto(j: Jogo, x: f32, z: f32) -> bool { ve_bola(j.planos, x, j.m.altura(x, z) + 1.0, z, 1.0) }
+pub fn Jogo.visto(j: Jogo, x: f32, z: f32) -> bool { ve_bola(j.planos, x, j.m.pisa(x, z, ALTO) + 1.0, z, 1.0) }
 
 /// Tira um carro da cena e acerta quem guardava o número dele.
 pub fn Jogo.some(mut j: Jogo, i: u64) {

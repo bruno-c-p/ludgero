@@ -97,13 +97,14 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     let pl = planos_de(vp)
     j.planos = pl
     if !j.p.rapido { marca_detalhe(mut j, pl) }
+    // a mesma conta com a câmera no zero
+    let vc = vp
+    vc[12] = 0.0
+    vc[13] = 0.0
+    vc[14] = 0.0f32 - b
+    vc[15] = 0.0
     if j.so_move(f) {
-        let v0 = vp
-        v0[12] = 0.0
-        v0[13] = 0.0
-        v0[14] = 0.0f32 - b
-        v0[15] = 0.0
-        j.move_quadro(v0, tw, th)
+        j.move_quadro(vc, [r[0] * ta, r[1] * ta, r[2] * ta], [u[0] * tg, u[1] * tg, u[2] * tg], f, tw, th)
         j.anota_passada()
         j.carta_na_tela(tw, th)
         return
@@ -250,7 +251,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
         let dor = std.f32.max(j.pol.dor * 0.7, if v < 25.0 { 0.35f32 + 0.15 * std.f32.sin(j.tempo * 5.0) } else { 0.0f32 })
         j.junta[0].fecha(j.tabela, j.p.nada, j.p.t_sombra, j.em() != .None, [dor, if j.pol.fim > 0.0 { 1.0 } else { 0.0 }])
     } else { j.p.fecha(j.tabela, tw, th) }
-    j.anota_dobra(f)
+    j.anota_dobra(f, vc)
     j.anota_passada()
     j.carta_na_tela(tw, th)
 }

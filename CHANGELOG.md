@@ -8,6 +8,8 @@
 - O corpo que cai cede pelos joelhos e pelo quadril, apara com as mãos, rola, sente a dor e se levanta apoiado no chão. Quem leva soco sente a pancada no lado certo e cambaleia antes de reagir.
 - Entrar, sair e roubar: a mão chega na maçaneta já no último passo, o motorista é agarrado, tropeça para fora e cai, e o piloto da moto é empurrado por cima dela. As poses passam de uma para a outra sem salto.
 - A pistola fica nas duas mãos e o tiro dá coice nos braços e no tronco.
+- Ao sair do carro o boneco se vira e fecha a porta com a mão. Quem morre fica com o corpo todo solto.
+- Correndo, o boneco não atravessa mais ninguém: a pessoa leva o encontrão e cambaleia, e ele perde embalo. Quem foge desvia dos outros.
 
 **Nome e cara nova**
 - O jogo agora se chama só **Ludgero**. O letreiro é a palavra em letra larga com as três luzes do único semáforo da cidade de pé no fim, e ele funciona: fica vermelho enquanto a cidade baixa, amarelo na pausa e verde quando dá para jogar.

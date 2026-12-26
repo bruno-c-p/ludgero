@@ -181,7 +181,7 @@ export function empacota(nome, qual) {
       for (let c = 0; c < 5; c++) for (const t of P) U.push(t[c]); U.push(...I); J.pecas[q] = [ini, a.length, b.length, P.length, I.length];
     }
     console.log(nome, Object.entries(J.pecas).map(([q, v]) => `${q} ${v[3]}/${v[4] / 3}`).join(' '));
-  if (qual === 'rua') { J.meio = guarda(nome, U); console.log(nome, Object.entries(J.meio).map(([q, v]) => `${q} ${v[2] / 3}`).join(' ')); }
+  if (qual === 'rua') { J.meio = guarda(nome, U); console.log(nome, Object.entries(J.meio).slice(1).map(([q, v]) => `${q} ${v[1] / 3}`).join(' ')); }
   const j = Buffer.from(JSON.stringify(J)), f = Buffer.alloc((4 - j.length % 4) % 4, 32), t = Buffer.alloc(4); t.writeUInt32LE(j.length + f.length); return Buffer.concat([t, j, f, Buffer.from(Uint32Array.from(U).buffer)]);
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

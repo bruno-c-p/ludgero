@@ -99,7 +99,7 @@ const corta = (qs.get('sem') || '').split(',').filter(x => /^(postes|farois|bril
 // letra ou moldura rente à parede não some a cem metros. Sem a extensão, fica o jeito comum. O mapa de sombra usa sempre o comum.
 const juntos = gl.getExtension('WEBGL_multi_draw'), recorta = gl.getExtension('EXT_clip_control'); let contrario = 0;
 const prova = qs.has('prova') ? (await import('./provas.js')).provas(qs.get('prova').split(',').filter(Boolean)) : null; // passes de tela mais baratos, para comparar (provas.js)
-const custo_ = qs.has('custo') ? await import('./custo.js?v=77a967d1767b') : null; // quanto cada parte do quadro custa à placa (custo.js)
+const custo_ = qs.has('custo') ? await import('./custo.js?v=159219428fb5') : null; // quanto cada parte do quadro custa à placa (custo.js)
 const pedePrograma = (v, f) => { if (prova) f = prova.troca(f); if (custo_) f = custo_.marca(f); if (corta) f = f.replace('\n', '\n' + corta); [v, f] = [v, f].map(s => s.replace('\n', `\n#define CONTRARIO ${recorta ? 1 : 0}\n`)); const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); custo_?.anota(p, v, f); const n = poe(p); if (qs.has('fps')) console.log('programa', n, f.length); return n; };
 // Depois de montado, o programa não precisa mais do texto nem das duas partes compiladas, que o navegador guardaria até o fim.
 // O teste ?partes lê o texto para dar nome a cada programa

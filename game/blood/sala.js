@@ -1,7 +1,7 @@
 // Jogar com amigos: abre a conexão com o servidor de salas do jogo (servidor/src/sala.js), repassa os recados ao WebAssembly e cuida do
 // painel, do link e dos nomes em cima da cabeça. Quem anda, quem dirige o quê e o que cada recado quer dizer é com blood/jogo/rede.blood.
 // O jogo em JavaScript conta os carros e as pessoas da rua de outro jeito e parou no PROTO 4: o servidor o recusa e ele pede para recarregar a página, que abre esta versão.
-import { cor } from './mapa.js?v=255bd943743c';
+import { cor } from './mapa.js?v=de0541771ac9';
 const PROTO = 5, $ = i => document.getElementById(i), PESSOAS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 0, 1, 2, 3, 4, 5];
 const NOMES = ['fusca', 'cuca', 'praca', 'matriz', 'ponte', 'sino', 'morro', 'polka', 'jeriva', 'ganso'];
 const codigo = s => { s = s.trim(); try { s = new URL(s).searchParams.get('sala') || s; } catch { /* não é link */ } s = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-'); return /^[a-z0-9-]{3,18}$/.test(s) ? s : ''; };

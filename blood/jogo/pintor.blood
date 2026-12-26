@@ -135,14 +135,16 @@ pub fn sobe(m: Malha, sobra: Sobra) -> (u32, u32, u32) needs { placa.Gl } {
     (vao, v, i)
 }
 
-/// Expressões do rosto e camadas de fio: 16 bytes por ponto, ao lado da malha das pessoas.
-pub fn sobe_rosto(vao: u32, x: [u32]) needs { placa.Gl } {
+/// Expressões do rosto e camadas de fio: 16 bytes por ponto, ao lado da malha das pessoas. Nos pontos do corpo entra depois o músculo de quem treina.
+pub fn sobe_rosto(vao: u32, x: [u32]) -> u32 needs { placa.Gl } {
+    let b = placa.Gl.buffer()
     placa.Gl.liga_vao(vao)
-    placa.Gl.liga_buffer(placa.VBO, placa.Gl.buffer())
+    placa.Gl.liga_buffer(placa.VBO, b)
     placa.Gl.dados(placa.VBO, x, placa.FIXO)
     for k in 0..3u32 { placa.Gl.atributo(8 + k, 4, placa.BYTE, 1, 16, k.to_i32() * 4, 0) }
     placa.Gl.atributo(11, 4, placa.UBYTE, 1, 16, 12, 0)
     placa.Gl.liga_vao(0)
+    b
 }
 
 /// Aponta os números de cada cópia para o pedaço que começa em `off` bytes.

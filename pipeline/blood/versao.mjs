@@ -6,7 +6,7 @@ const JOGO = fileURLToPath(new URL('../../game/', import.meta.url)), B = JOGO + 
 const soma = (f, n = 12) => createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, n), lista = d => fs.readdirSync(JOGO + d, { withFileTypes: true }).filter(x => x.isFile()).map(x => x.name).sort();
 const grava = (f, t) => { if (!fs.existsSync(f) || le(f) !== t) fs.writeFileSync(f, t); };
 // ---- somas.js: os dados ----
-const DADOS = ['blood', 'blood/pac', 'blood/piso', 'blood/portas', 'blood/relogios', 'arv', 'arv/c', 'arv/m', 'arv/q', 'arv/q/longe', 'data', 'data/frota', 'gente', 'gente/m', 'mat', 'mat/m', 'mat/c', 'ceu'], SOMAS = {};
+const DADOS = ['blood', 'blood/pac', 'blood/piso', 'blood/portas', 'blood/relogios', 'arv', 'arv/c', 'arv/m', 'arv/q', 'arv/q/longe', 'data', 'data/frota', 'gente', 'gente/m', 'gente/musculo', 'mat', 'mat/m', 'mat/c', 'ceu'], SOMAS = {};
 const LISTAS = pacotes().map(l => JSON.stringify(l));
 for (const d of DADOS) SOMAS[d === 'blood' ? '' : d.startsWith('blood/') ? d.slice(6) + '/' : `../${d}/`] = lista(d).filter(f => /\.(bin|json|webp|jpg)$/.test(f)).map(f => `${f} ${soma(`${JOGO}${d}/${f}`, 8)}`).join('|');
 grava(B + 'somas.js', `// Gravado por pipeline/blood/versao.mjs: a soma de cada arquivo de dados e, em CEDO, os que a abertura pede (pipeline/blood/cedo.mjs), por turno e por pacote (pipeline/blood/pacotes.mjs).

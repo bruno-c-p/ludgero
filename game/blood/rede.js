@@ -1,6 +1,6 @@
 // Os arquivos do jogo, da rede até a ponte. Cada um é pedido com a soma dele no endereço (somas.js, gravado por pipeline/blood/versao.mjs): o que não mudou fica
 // guardado no aparelho e nem é perguntado de novo (game/_headers). Os da abertura são pedidos assim que a página nasce, sem esperar o jogo.wasm descobrir quais são.
-import { SOMAS, CEDO, CEDO_CELULAR, CEDO_COMPUTADOR, WASM } from './somas.js?v=c5e3faa5f6f8';
+import { SOMAS, CEDO, CEDO_CELULAR, CEDO_COMPUTADOR, WASM } from './somas.js?v=5e083b28295f';
 const base = new URL('.', import.meta.url), qs = new URLSearchParams(location.search), sem = (qs.get('sem') || '').split(',');
 const somas = new Map(); for (const [pasta, l] of Object.entries(SOMAS)) for (const x of l.split('|')) { const [n, s] = x.split(' '); somas.set(pasta + n, s); }
 export const VERSAO = WASM, existe = u => somas.has(u);
@@ -35,33 +35,42 @@ async function vigia(u, o, usa) {
     return [r, l];
   } finally { abertos.delete(a); }
 }
-const PRIMEIROS = new Set([CEDO, CEDO_CELULAR, CEDO_COMPUTADOR].flat().flatMap(x => x.split('|')));
-// O Safari abre Brotli sozinho, e nele os arquivos grandes da abertura vêm num gêmeo 10% menor (pipeline/blood/gemeos.py). Se o gêmeo falhar, vem o de sempre
+const PRIMEIROS = new Set([CEDO, CEDO_CELULAR, CEDO_COMPUTADOR].flat().flatMap(x => x.split(/[|;]/)));
+// O Safari abre Brotli sozinho, e nele os arquivos grandes da abertura vêm num gêmeo 10% menor (pipeline/blood/pacotes.mjs). Se o gêmeo falhar, vem o de sempre
 const gemeo = (() => { try { new DecompressionStream('brotli'); } catch { return u => u; } return u => { const g = u.replace(/\.(bin|json)$/, '.b.bin'); return !sem.includes('brotli') && somas.has(g) ? g : u; }; })();
 /** Baixa um arquivo e devolve o Blob. Logo depois de publicar, um arquivo pode levar alguns segundos para chegar a todo lugar, e a rede de casa também falha: tenta de novo por uns 25 segundos. */
-async function baixa(u, k = 0) {
+async function baixa(u, k = 0, urge = URGE) {
   let cortes = 0; // com os outros andando, um corte não gasta tentativa
   for (; ; k++) try {
     const g = k ? u : gemeo(u), s = somas.get(g);
     // da quarta vez em diante muda o endereço: a rede no meio do caminho pode ter guardado o errado neste
     const [r, l] = await vigia(s && k > 3 ? endereco(g) + '.' + k : endereco(g), k ? { cache: 'reload' } : {}); if (!r.ok) throw new Error(u + ' ' + r.status); const b = new Blob(l, { type: r.headers.get('content-type') || '' }); if (!b.size) throw new Error(u + ' veio vazio');
     // de outra versão: foto ainda serve, na última tentativa; dado em outro formato travaria o jogo no meio
-    if (s && !(visto && !k && PRIMEIROS.has(u)) && !await naFila(() => bate(b, s))) { falhou = true; if (k <= URGE || !/\.(webp|jpg)$/.test(u)) throw new Error(u + ' é de outra versão'); console.warn(u, 'não bate com a soma'); }
+    if (s && !(visto && !k && (PRIMEIROS.has(u) || u.startsWith('pac/'))) && !await naFila(() => bate(b, s))) { falhou = true; if (k <= urge || !/\.(webp|jpg)$/.test(u)) throw new Error(u + ' é de outra versão'); console.warn(u, 'não bate com a soma'); }
     else if (s && k > 3) fetch(endereco(u), { cache: 'reload' }).catch(() => { }); // o errado não fica guardado no aparelho com o endereço certo
     return g === u ? b : await new Response(b.stream().pipeThrough(new DecompressionStream('brotli'))).blob();
-  } catch (x) { if (x?.fila && ++cortes < 6) { k--; continue; } if (k > URGE) throw x; console.warn('de novo', u, String(x)); await new Promise(ok => setTimeout(ok, Math.min(5000, 700 * 1.6 ** k))); }
+  } catch (x) { if (x?.fila && ++cortes < 6) { k--; continue; } if (k > urge) throw x; console.warn('de novo', u, String(x)); await new Promise(ok => setTimeout(ok, Math.min(5000, 700 * 1.6 ** k))); }
 }
 // ---- pedidos adiantados ----
 // Vão em três turnos (cedo.json): o mundo, as ruas e quadras, as fotos e os veículos. A rede divide a banda entre tudo o que está aberto, e com todos juntos o mundo, que são os
-// arquivos grandes, só ficava pronto no fim. Um turno começa quando faltam dois arquivos do anterior; assim o jogo monta a cidade enquanto o resto chega.
-const JUNTOS = 16, adiantados = new Map(), espera = [], faltam = [0, 0, 0]; let indo = 0;
-const comeca = c => { if (c.foi) return; c.foi = true; indo++; baixa(c.u).then(c.ok, c.nao).then(() => { indo--; faltam[c.g]--; anda(); }); };
+// arquivos grandes, só ficava pronto no fim. Um turno começa quando faltam dois pedidos do anterior; assim o jogo monta a cidade enquanto o resto chega.
+const JUNTOS = 16, adiantados = new Map(), espera = [], faltam = [0, 0, 0]; let indo = 0, ultimo = 0;
+/** Quando chegou o último dos pedidos adiantados (?tempos). */
+export const chegaram = () => ultimo;
+// Os pequenos vêm juntos num pacote (pipeline/blood/pacotes.mjs), que se reparte sem ser lido inteiro. Pacote que não vem depois de três tentativas é trocado pelos arquivos dele, um a um
+const reparte = async (b, n) => { const h = new DataView(await b.slice(0, 4 + 4 * n).arrayBuffer()), l = []; if (h.getUint32(0, true) !== n) throw new Error('pacote de outra lista'); for (let i = 0, o = 4 + 4 * n; i < n; i++) { const t = h.getUint32(4 + 4 * i, true); l.push(b.slice(o, o + t)); o += t; } return l; };
+const traz = c => c.l.length === 1 ? baixa(c.l[0].u).then(c.l[0].ok, c.l[0].nao) : baixa(c.nome, 0, 1).then(b => reparte(b, c.l.length)).then(l => l.forEach((b, i) => c.l[i].ok(b))).catch(x => { console.warn('sem o pacote', c.nome, String(x)); return Promise.all(c.l.map(a => baixa(a.u).then(a.ok, a.nao))); });
+const comeca = c => { indo++; traz(c).then(() => { indo--; faltam[c.g]--; ultimo = performance.now(); anda(); }); };
 const anda = () => { while (indo < JUNTOS && espera.length) { const c = espera[0]; if (faltam.slice(0, c.g).some(n => n > 2)) return; espera.shift(); comeca(c); } };
 /** Um arquivo do jogo. k > 0 pede de novo, sem passar pelo que ficou guardado. */
 export function busca(u, k = 0) { const c = adiantados.get(u); if (!c || k) return baixa(u, k); adiantados.delete(u); return c.p; }
 if (!sem.includes('cedo')) {
   const celular = matchMedia('(pointer:coarse)').matches || qs.has('toque') || qs.has('leve'), so = celular ? CEDO_CELULAR : CEDO_COMPUTADOR;
-  CEDO.forEach((x, g) => { for (const u of [x, so[g]].filter(Boolean).join('|').split('|')) { const c = { u, g }; c.p = new Promise((ok, nao) => { c.ok = ok; c.nao = nao; }); c.p.catch(() => { }); faltam[g]++; adiantados.set(u, c); espera.push(c); } });
+  for (const [letra, turnos] of [['D', CEDO], [celular ? 'L' : 'P', so]]) turnos.forEach((x, g) => { if (x) x.split(';').forEach((t, i) => {
+    const l = t.split('|').map(u => { const a = { u }; a.p = new Promise((ok, nao) => { a.ok = ok; a.nao = nao; }); a.p.catch(() => { }); adiantados.set(u, a); return a; });
+    for (const c of l.length > 1 && sem.includes('pacotes') ? l.map(a => [a]) : [l]) { espera.push({ l: c, g, nome: `pac/${letra}${g}.${i}.bin` }); faltam[g]++; }
+  }); });
+  espera.sort((a, b) => a.g - b.g);
 }
 // ---- jogo.wasm ----
 // compila enquanto baixa. Logo após uma troca de versão a rede pode entregar o antigo: confere a soma e pede de novo até bater

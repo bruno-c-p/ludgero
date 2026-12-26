@@ -103,8 +103,18 @@ pub fn aperta_lugar(x: f32, y: f32, z: f32) -> (u32, u32) {
 
 /// Sobe uma malha de PASSO números por ponto: o lugar vai em dois em vez de três, e o que passa de `passo` fica de fora.
 pub fn Folhas.poe(mut f: Folhas, v: [u32], i: [u32]) -> Vaga needs { placa.Gl } {
-    let nv = v.len() / PASSO
-    let ni = i.len()
+    let g = f.reserva(v.len() / PASSO, i.len())
+    let em: u64 = 0
+    while em != NAO { em = f.sobe(g, v, i, em) }
+    g
+}
+
+/// Quantos pontos e quantos índices `sobe` manda por vez.
+const LOTE_PONTOS: u64 = 8000
+const LOTE_INDICES: u64 = 60000
+
+/// Separa o lugar da malha numa folha, sem mandar nada: quem sobe aos poucos chama `sobe` até acabar.
+pub fn Folhas.reserva(mut f: Folhas, nv: u64, ni: u64) -> Vaga needs { placa.Gl } {
     if ni == 0 { return Vaga {} }
     f.mudou += 1
     let g = Vaga { nv, ni, folha: NAO }
@@ -139,27 +149,42 @@ pub fn Folhas.poe(mut f: Folhas, v: [u32], i: [u32]) -> Vaga needs { placa.Gl } 
             f.l[vazia] = n
         }
     }
-    let base = g.v0.to_u32()
-    let c: Vec<u32> = Vec.with_capacity(ni)
-    let largo = f.l[g.folha].largo
-    if largo == 2 {
-        for k in 0..vagas(ni) / 2 { c.push((i[k * 2] + base) | (if k * 2 + 1 < ni { i[k * 2 + 1] + base } else { 0u32 }) << 16) }
-    } else { for k in 0..ni { c.push(i[k] + base) } }
     f.l[g.folha].malhas += 1
-    placa.Gl.liga_vao(f.l[g.folha].vao)
-    placa.Gl.liga_buffer(placa.VBO, f.l[g.folha].vbo)
-    let curto: Vec<u32> = Vec.with_capacity(nv * f.passo)
-    for k in 0..nv {
-        let p = k * PASSO
-        let (a, b) = aperta_lugar(std.f32.from_bits(v[p]), std.f32.from_bits(v[p + 1]), std.f32.from_bits(v[p + 2]))
-        curto.push(a)
-        curto.push(b)
-        for q in 3..f.passo + 1 { curto.push(v[p + q]) }
-    }
-    placa.Gl.dados_em(placa.VBO, (g.v0 * f.passo * 4).to_i32(), curto)
-    placa.Gl.dados_em(placa.IBO, (g.i0 * largo).to_i32(), c)
-    placa.Gl.liga_vao(0)
     g
+}
+
+/// Manda mais um pedaço da malha para o lugar que `reserva` separou, primeiro os pontos e depois os índices. `em`: 0 no começo, e daí em
+/// diante o que a chamada anterior devolveu; NAO quer dizer que acabou.
+pub fn Folhas.sobe(f: Folhas, g: Vaga, v: [u32], i: [u32], em: u64) -> u64 needs { placa.Gl } {
+    if g.ni == 0 { return NAO }
+    placa.Gl.liga_vao(f.l[g.folha].vao)
+    if em < g.nv {
+        let ate = std.num.min(em + LOTE_PONTOS, g.nv)
+        placa.Gl.liga_buffer(placa.VBO, f.l[g.folha].vbo)
+        let curto: Vec<u32> = Vec.with_capacity((ate - em) * f.passo)
+        for k in em..ate {
+            let p = k * PASSO
+            let (a, b) = aperta_lugar(std.f32.from_bits(v[p]), std.f32.from_bits(v[p + 1]), std.f32.from_bits(v[p + 2]))
+            curto.push(a)
+            curto.push(b)
+            for q in 3..f.passo + 1 { curto.push(v[p + q]) }
+        }
+        placa.Gl.dados_em(placa.VBO, ((g.v0 + em) * f.passo * 4).to_i32(), curto)
+        placa.Gl.liga_vao(0)
+        return ate
+    }
+    // LOTE_INDICES é par: os índices de 2 bytes sobem de dois em dois
+    let de = em - g.nv
+    let ate = std.num.min(de + LOTE_INDICES, g.ni)
+    let base = g.v0.to_u32()
+    let largo = f.l[g.folha].largo
+    let c: Vec<u32> = Vec.with_capacity(ate - de)
+    if largo == 2 {
+        for k in de / 2..vagas(ate) / 2 { c.push((i[k * 2] + base) | (if k * 2 + 1 < g.ni { i[k * 2 + 1] + base } else { 0u32 }) << 16) }
+    } else { for k in de..ate { c.push(i[k] + base) } }
+    placa.Gl.dados_em(placa.IBO, ((g.i0 + de) * largo).to_i32(), c)
+    placa.Gl.liga_vao(0)
+    if ate == g.ni { NAO } else { g.nv + ate }
 }
 
 /// Solta a malha; folha sem ninguém sai da placa.

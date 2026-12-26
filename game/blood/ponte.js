@@ -1,14 +1,14 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
 import { liga as ligaSom } from './som.js?v=0cc97ec77dd6';
-import { ligaMapa } from './mapa.js?v=0845e5ec7d77';
-import { ligaPainel } from './painel.js?v=5fcdf2adf6e3';
+import { ligaMapa } from './mapa.js?v=78377aedd04d';
+import { ligaPainel } from './painel.js?v=067b0dfaffc1';
 import { ligaComando, guarda } from './comando.js?v=0759391cfaad';
-import { ligaSala } from './sala.js?v=e371306ddf38';
+import { ligaSala } from './sala.js?v=d16e84385165';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, confere as confereDiario, conta as contaPlaca } from './diario.js?v=37c6fa3d3391';
 import { poupa } from './poupa.js?v=69313c70fa8f';
-import { abriu, busca, existe, programa, VERSAO } from './rede.js?v=e0bbe8d689b1';
+import { abriu, busca, existe, programa, VERSAO } from './rede.js?v=9428bce5964f';
 import { compressorDe } from './aperta.js?v=9e312b5664f7';
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
 // 0 é o andamento da abertura e 9 o recado de quem mede; os outros são frases do painel (painel.js)

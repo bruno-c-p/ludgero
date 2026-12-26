@@ -214,7 +214,10 @@ pub fn atributos_do_chao(k: u64) needs { placa.Gl } {
 priv fn Piso.comeca(mut p: Piso, i: u64) {
     let q = p.placas[i]
     let b = if p.partes[q.parte].d.len() < q.at + q.t { [] } else { try { abre(p.partes[q.parte].d[q.at..q.at + q.t])? } catch { _ => [] } }
-    if b.len() < q.ni * 4 { return }
+    // faltando bytes a placa fica de fora, em vez de parar o jogo
+    let colunas: u64 = 0
+    for w in p.larg[q.k * 7..q.k * 7 + 7] { if w > 0 { colunas += 1 } }
+    if b.len() < (q.ni + colunas * q.nv) * 4 { return }
     p.cru = b
     p.fazendo = i
 }

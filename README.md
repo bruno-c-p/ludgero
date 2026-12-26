@@ -59,7 +59,7 @@ No celular e no tablet os botões aparecem sozinhos, com a tela deitada. `?toque
 | Grau | empina moto e bicicleta: escorrega o dedo pra baixo pra equilibrar |
 | Mapinha, Câmera, Pausa | no mapa, um dedo arrasta, dois dão zoom, um toque marca e **Ir pra lá** viaja |
 
-No Android o jogo abre em tela cheia ao tocar em Jogar. No iPhone, usa Compartilhar > Adicionar à Tela de Início e abre pelo ícone.
+No Android o jogo abre em tela cheia ao tocar em Jogar, e baixa os gráficos sozinho se ficar lento. Se algo sair errado, toca na versão, no canto da capa: aparecem o modelo da placa e o que ela recusou. No iPhone, usa Compartilhar > Adicionar à Tela de Início e abre pelo ícone.
 
 ## Código
 
@@ -117,6 +117,7 @@ Ele liga o servidor da sala, roda ao mesmo tempo o que couber no processador e n
 node tests/blood/horas.mjs        # horas de jogo em segundos: acusa conta que estoura com o tempo
 node tests/blood/abertura.mjs     # segura um arquivo de cada vez na abertura
 node tests/blood/roubo.mjs        # roubar carro
+node tests/blood/android.mjs      # abre como num Android de placa limitada, e compara com o celular comum
 node tests/blood/benchmark.mjs    # o botão Benchmark de Opções, do começo ao fim, num celular simulado
 node tests/blood/roubo_sala.mjs   # dois jogadores roubam o mesmo carro (com `npm run dev` em servidor/)
 cd servidor && npm test           # regras da sala

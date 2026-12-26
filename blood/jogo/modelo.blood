@@ -10,9 +10,23 @@ pub struct Modelo {
     pub cor: [u32; 3], pub nor: [u32; 3], pub orm: [u32; 3]
     /// onde o modelo cabe, na medida do arquivo
     pub caixa: Caixa
+    /// o que cada parte ocupa (ver medida)
+    pub medidas: Vec<[f32; 3]>
 }
 
-pub fn Modelo.vazio() -> Modelo { Modelo { partes: [], vao: 0, cor: [0u32; 3], nor: [0u32; 3], orm: [0u32; 3], caixa: Caixa.vazia() } }
+pub fn Modelo.vazio() -> Modelo { Modelo { partes: [], vao: 0, cor: [0u32; 3], nor: [0u32; 3], orm: [0u32; 3], caixa: Caixa.vazia(), medidas: [] } }
+
+/// Até onde vão os pontos de um pedaço da malha: afastamento do eixo em pé, altura de baixo e altura de cima.
+pub fn medida(f: Malha, ini: u32, n: u32) -> [f32; 3] {
+    let m: [f32; 3] = [0.0, 1.0e9, -1.0e9]
+    for k in ini.to_u64()..(ini + n).to_u64() {
+        let i = f.i[k]
+        m[0] = std.f32.max(m[0], hip(f.x(i), f.z(i)))
+        m[1] = std.f32.min(m[1], f.y(i))
+        m[2] = std.f32.max(m[2], f.y(i))
+    }
+    m
+}
 
 pub fn Modelo.acha(m: Modelo, nome: str) -> u64 {
     for i in 0..m.partes.len() { if m.partes[i].nome == nome { return i } }
@@ -65,6 +79,7 @@ pub fn le_glb(d: [u8], foto: u32) -> (Modelo, Malha) needs { placa.Gl, placa.Pag
         }
     }
     for i in 0..f.conta() { m.caixa.junta(f.x(i), f.y(i), f.z(i)) }
+    for p in m.partes { m.medidas.push(medida(f, p.ini, p.n)) }
     (m, f)
 }
 

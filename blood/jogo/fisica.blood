@@ -589,14 +589,23 @@ pub fn Carrinho.sorteia(mut c: Carrinho) -> f32 {
     ((c.sorte >> 8) & 0xFFFF).to_f32() / 65536.0 - 0.5
 }
 
+/// Quanto dura o agachar de quem pula parado.
+pub const ARMA_PULO: f32 = 0.13
+
 /// Quem anda a pé.
 @derive(Copy)
 pub struct Pessoa {
     pub x: f32 = 0.0, pub y: f32 = 0.0, pub z: f32 = 0.0, pub yaw: f32 = 0.0
     pub vx: f32 = 0.0, pub vy: f32 = 0.0, pub vz: f32 = 0.0
     pub no_ar: bool = false
+    /// agachando para pular parado: quanto falta para sair do chão
+    pub arma: f32 = 0.0
+    /// ninguém pede para andar: quantos metros ainda faltam até parar
+    pub freia: f32 = 0.0
     /// a pé, a rapidez que as pernas pedem; dentro da água fundo o bastante para nadar
     pub vs: f32 = 0.0, pub nada: bool = false
+    /// vinha a passo: para em cima do pé da frente, sem travar
+    pub calma: bool = false
     /// o que a câmera ainda não subiu ou desceu do último degrau
     pub folga: f32 = 0.0
     /// tempo do passo parado e do passo andando
@@ -618,12 +627,15 @@ priv fn Pessoa.guia(mut p: Pessoa, dx: f32, dz: f32, sp: f32, dt: f32) {
     let alvo: f32 = 0.0
     if sp > 0.1 {
         let d = volta(std.f32.atan2(dx, dz) - p.yaw)
-        let g = mistura(14.0, 7.0, limita(v / 7.4, 0.0, 1.0))
-        p.yaw = volta(p.yaw + limita(d * 13.0, 0.0f32 - g, g) * dt)
+        let g = mistura(12.5, 5.4, limita(v / 7.4, 0.0, 1.0))
+        p.yaw = volta(p.yaw + limita(d * 11.0, 0.0f32 - g, g) * dt)
         alvo = sp * limita((std.f32.cos(d) + 0.3) / 1.25, 0.12, 1.0)
     }
     let s = std.f32.min(p.vs, v + 1.6)
-    let a: f32 = if s < alvo { if s < 3.0 { 17.0 } else { 7.5 } } else { 19.0 }
+    // quem vem disparado leva dois passos para parar, e quem vem a passo termina o que começou
+    if sp > 0.1 { p.calma = s < 2.2 && sp < 2.2 }
+    let a: f32 = if s < alvo { if p.calma { 6.5 } else if s < 3.0 { 17.0 } else { 7.5 } } else if s > 4.0 { 12.0 } else if p.calma && sp <= 0.1 { 4.6 } else { 17.0 }
+    p.freia = if sp > 0.1 { 0.0 } else if s > 4.0 { (s * s - 16.0) / 24.0 + 16.0 / 34.0 } else { s * s / 34.0 }
     s += limita(alvo - s, a * dt * -1.0, a * dt)
     p.vs = s
     let (sy, cy) = std.f32.sin_cos(p.yaw)
@@ -662,7 +674,11 @@ pub fn Pessoa.anda(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: 
         if hip(c.x - p.x, c.z - p.z) > 3.6 { continue }
         if c.tem_vao() {
             for _ in 0..3u64 { p.empurra_de(c.barra(p.x, p.y, p.z)) }
-        } else if p.y + 0.42 < c.y + FROTA[c.tipo].h && p.y + 1.75 > c.y + 0.15 { p.sai(c.solido()) }
+        } else if p.y + 0.42 < c.y + FROTA[c.tipo].h && p.y + 1.75 > c.y + 0.15 {
+            // quem já estava bem dentro sai em passo de gente, sem salto
+            let (nx, nz, q) = c.solido().empurra(p.x, p.z, 0.3)
+            p.empurra_de((nx, nz, std.f32.min(q, (c.rapidez() + hip(p.vx, p.vz) + 2.0) * dt)))
+        }
     }
     let h = m.pisa(p.x, p.z, p.y + 0.6)
     // muro baixo e degrau também são chão
@@ -689,7 +705,12 @@ pub fn Pessoa.anda(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: 
         p.y = std.f32.max(h, chega(p.y, tona - 1.42, 6.0, dt))
         return
     }
-    if !p.no_ar && pula {
+    // parado, dobra os joelhos antes de sair do chão; correndo, o passo já dá o impulso
+    let sai = p.arma > 0.0 && p.arma <= dt
+    p.arma = std.f32.max(0.0, p.arma - dt)
+    if pula && !p.no_ar && p.arma <= 0.0 && !sai && hip(p.vx, p.vz) < 2.0 && !p.junto && mira_vao(p, carros, std.f32.sin(p.yaw), std.f32.cos(p.yaw)) == NAO {
+        p.arma = ARMA_PULO
+    } else if !p.no_ar && (sai || pula && p.arma <= 0.0) {
         let (s, c) = std.f32.sin_cos(p.yaw)
         p.salto = if p.junto { NAO } else { mira_vao(p, carros, if anda { mx } else { s }, if anda { mz } else { c }) }
         p.vy = if p.salto != NAO { 5.8 } else { 5.4 }

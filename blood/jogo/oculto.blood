@@ -145,9 +145,9 @@ const RENTE_OLHO: f32 = 0.12
 const ALCANCE_TAMPA: f32 = 260.0
 
 /// A grade: em cada casa, um sobre a distância até onde a vista chega; zero onde está livre.
-pub struct Oculto { pub vale: bool, pub desligado: bool, cam: [f32; 3], r: [f32; 3], u: [f32; 3], f: [f32; 3], fecho: [f32; 2], g: Vec<f32>, blocos: Vec<f32>, pub vista: Vec<u64>, guardadas: Vec<u64>, onde: Vec<u64> }
+pub struct Oculto { pub vale: bool, pub desligado: bool, cam: [f32; 3], r: [f32; 3], u: [f32; 3], f: [f32; 3], fecho: [f32; 2], g: Vec<f32>, blocos: Vec<f32>, pub vista: Vec<u64>, guardadas: Vec<u64>, onde: Vec<u64>, quadro: u64, antes: Vec<Vec<bool>> }
 
-pub fn Oculto.novo() -> Oculto { Oculto { vale: false, desligado: false, cam: [0.0f32; 3], r: [0.0f32; 3], u: [0.0f32; 3], f: [0.0f32; 3], fecho: [0.0f32; 2], g: Vec.filled(GW * GH, 0.0), blocos: Vec.filled(GW / BLOCO * (GH / BLOCO), 0.0), vista: [], guardadas: [], onde: [] } }
+pub fn Oculto.novo() -> Oculto { Oculto { vale: false, desligado: false, cam: [0.0f32; 3], r: [0.0f32; 3], u: [0.0f32; 3], f: [0.0f32; 3], fecho: [0.0f32; 2], g: Vec.filled(GW * GH, 0.0), blocos: Vec.filled(GW / BLOCO * (GH / BLOCO), 0.0), vista: [], guardadas: [], onde: [], quadro: 0, antes: [] } }
 
 /// Quadro novo. `r` e `u` já divididos pela abertura da lente.
 pub fn Oculto.comeca(mut o: Oculto, cam: [f32; 3], r: [f32; 3], u: [f32; 3], f: [f32; 3]) {
@@ -158,6 +158,7 @@ pub fn Oculto.comeca(mut o: Oculto, cam: [f32; 3], r: [f32; 3], u: [f32; 3], f: 
     o.f = f
     o.fecho = [std.f32.sqrt(r[0] * r[0] + r[1] * r[1] + r[2] * r[2]) * GW.to_f32() / 2.5, std.f32.sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]) * GH.to_f32() / 2.0]
     for i in 0..GW * GH { o.g[i] = 0.0 }
+    o.quadro += 1
     o.guardadas.clear()
     for i in 0..o.onde.len() { o.onde[i] = 0 }
 }
@@ -331,31 +332,49 @@ priv fn Oculto.livre(o: Oculto, a0: u64, a1: u64, b0: u64, b1: u64, v: f32) -> b
     false
 }
 
+/// Os quatro cantos de baixo de uma caixa: `a`, mais uma aresta, mais a outra, mais as duas.
+@inline
+priv fn quatro(a: f32, x: f32, z: f32) -> simd<f32, 4> { std.simd.f32x4.from_array([a, a + x, a + z, a + x + z]) }
+
+@inline
+priv fn menor_canto(v: simd<f32, 4>) -> f32 {
+    let a = std.simd.f32x4.to_array(v)
+    std.f32.min(std.f32.min(a[0], a[1]), std.f32.min(a[2], a[3]))
+}
+
+@inline
+priv fn maior_canto(v: simd<f32, 4>) -> f32 {
+    let a = std.simd.f32x4.to_array(v)
+    std.f32.max(std.f32.max(a[0], a[1]), std.f32.max(a[2], a[3]))
+}
+
+/// `ve` para o pedaço `k` da malha `i`. Quem apareceu continua aparecendo por até três quadros sem nova conta: o erro só pode ser desenhar
+/// à toa. Quem está escondido é conferido em todo quadro.
+pub fn Oculto.ainda_ve(mut o: Oculto, i: u64, k: u64, c: Caixa) -> bool {
+    while o.antes.len() <= i { o.antes.push([]) }
+    while o.antes[i].len() <= k { o.antes[i].push(false) }
+    if o.antes[i][k] && (o.quadro + k) % 4 != 0 { return true }
+    let r = o.ve(c)
+    o.antes[i][k] = r
+    r
+}
+
 /// Falso só quando a caixa inteira está atrás de paredes.
 pub fn Oculto.ve(o: Oculto, c: Caixa) -> bool {
     if !o.vale { return true }
-    let x0: f32 = 1.0e9
-    let x1: f32 = -1.0e9
-    let y0: f32 = 1.0e9
-    let y1: f32 = -1.0e9
-    let perto: f32 = 1.0e9
-    // um canto e as três arestas: os outros sete saem de somas
+    // um canto e as três arestas: os outros sete saem de somas, quatro cantos de cada vez
     let q = o.projeta(c.x0, c.y0, c.z0)
     let ax = o.anda(0, c.x1 - c.x0)
     let ay = o.anda(1, c.y1 - c.y0)
     let az = o.anda(2, c.z1 - c.z0)
-    for k in 0..8u64 {
-        let p = q
-        if k & 1 != 0 { p = [p[0] + ax[0], p[1] + ax[1], p[2] + ax[2]] }
-        if k & 2 != 0 { p = [p[0] + az[0], p[1] + az[1], p[2] + az[2]] }
-        if k & 4 != 0 { p = [p[0] + ay[0], p[1] + ay[1], p[2] + ay[2]] }
-        if p[2] < RENTE_OLHO { return true }
-        perto = std.f32.min(perto, p[2])
-        x0 = std.f32.min(x0, p[0] / p[2])
-        x1 = std.f32.max(x1, p[0] / p[2])
-        y0 = std.f32.min(y0, p[1] / p[2])
-        y1 = std.f32.max(y1, p[1] / p[2])
-    }
+    let (xa, ya, wa) = (quatro(q[0], ax[0], az[0]), quatro(q[1], ax[1], az[1]), quatro(q[2], ax[2], az[2]))
+    let wb = wa + std.simd.f32x4.splat(ay[2])
+    let perto = menor_canto(std.simd.f32x4.min(wa, wb))
+    if perto < RENTE_OLHO { return true }
+    let (sa, sb) = (xa / wa, (xa + std.simd.f32x4.splat(ay[0])) / wb)
+    let (ta, tb) = (ya / wa, (ya + std.simd.f32x4.splat(ay[1])) / wb)
+    let (x0, x1) = (menor_canto(std.simd.f32x4.min(sa, sb)), maior_canto(std.simd.f32x4.max(sa, sb)))
+    let (y0, y1) = (menor_canto(std.simd.f32x4.min(ta, tb)), maior_canto(std.simd.f32x4.max(ta, tb)))
     // a tela treme até meio ponto para alisar as bordas
     let a0 = limita(x0 - 0.3, 0.0, GW.to_f32()).to_u64()
     let a1 = std.f32.ceil(limita(x1 + 0.3, 0.0, GW.to_f32())).to_u64()

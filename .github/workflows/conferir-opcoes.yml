@@ -1,0 +1,24 @@
+# Abre as Opções do endereço publicado no tamanho de celular e mexe nas barras e no "Mais fps" com toques (servidor/confere-opcoes.mjs).
+# O pedido fica em servidor/opcoes-no-ar.txt: o nome do Worker e o commit que está lá.
+name: Conferir as Opções no celular
+on:
+  push:
+    branches: [claude/project-thread-5d4lab]
+    paths: [servidor/opcoes-no-ar.txt]
+permissions:
+  contents: read
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with: { sparse-checkout: servidor, persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - name: Mexer nas Opções
+        run: |
+          read -r w c < servidor/opcoes-no-ar.txt
+          case "$w" in gta-sao-ludgero-teste|ludgero) ;; *) echo "::error::Endereço desconhecido"; exit 1 ;; esac
+          mkdir "$RUNNER_TEMP/pw" && npm i --prefix "$RUNNER_TEMP/pw" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          PLAYWRIGHT="$RUNNER_TEMP/pw/" CHROME="$(command -v google-chrome)" node servidor/confere-opcoes.mjs "https://$w.bruno-cardozo-pereira.workers.dev"

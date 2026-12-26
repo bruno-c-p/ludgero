@@ -8,7 +8,7 @@ const CASOS = [
   ['parado no meio', '/blood/mundo.json', 1, 'para'], ['programa parado no meio', '/blood/jogo.wasm', 1, 'para'], ['sem resposta', '/blood/guias.bin', 1, 'cala'],
   ['de outra versão', '/blood/guias.bin', 5, 'troca'], ['nunca vem certo', '/blood/guias.bin', 1e9, 'troca', /Não consegui baixar/], ['foto que nunca vem certa', '/blood/mato1.webp', 1e9, 'cauda'],
   ['módulo de outra versão', '/blood/sala.js', 1, 'js'], ['módulo sempre de outra versão', '/blood/sala.js', 1e9, 'js', /Não consegui abrir/], ['módulo que não vem', '/blood/som.js', 2, '404'],
-  ['pacote parado no meio', '/blood/pac/D0.0.bin', 1, 'para'], ['pacote que nunca vem certo', '/blood/pac/D0.0.bin', 1e9, 'troca'], ['pacote que não existe', '/blood/pac/D1.0.bin', 1e9, '404'],
+  ['ajudante que não vem', '/blood/ajudantes.js', 9, 'cala'], ['ajudante de outra versão', '/blood/ajudantes.js', 9, 'js'], ['pacote parado no meio', '/blood/pac/D0.0.bin', 1, 'para'], ['pacote que nunca vem certo', '/blood/pac/D0.0.bin', 1e9, 'troca'], ['pacote que não existe', '/blood/pac/D1.0.bin', 1e9, '404'],
 ].filter(c => !process.argv[2] || c[0].includes(process.argv[2]));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 async function roda([caso, alvo, falhas, modo, aviso]) {

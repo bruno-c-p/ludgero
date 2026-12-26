@@ -49,19 +49,22 @@ const entrega = (id, b) => { if (naAbertura(id) && ++baixados === 20) nota('mund
 const acolhe = () => { e.jogo_baixou(jogo, baixados); for (let i = 0; i < esperam.length && vindo < 4;) { const [id, b] = esperam[i]; if (!e.jogo_aceita(jogo, id)) { i++; continue; } esperam.splice(i, 1); vindo++; (b instanceof Blob ? b.arrayBuffer() : Promise.resolve(b)).then(a => poeNaFila(() => { vindo--; const d = new Uint8Array(a), n = d.length, p = e.blood_alloc(PEDACO, 16) >>> 0; for (let k = 0; !k || k < n; k += PEDACO) { const m = Math.min(PEDACO, n - k); u8(p, m).set(d.subarray(k, k + m)); e.jogo_chegou(jogo, id, n, p, m); } e.blood_free(p, PEDACO); })).catch(falha(id)); } };
 const desaperta = async b => { const u = URL.createObjectURL(b); try { return await abreApertado(u); } finally { URL.revokeObjectURL(u); } };
 // o arquivo de uma quadra o navegador abre fora do quadro: no programa, um grande segurava 13 ms. Quem não sabe abrir entrega como veio, e o programa abre
-const infla = b => typeof DecompressionStream === 'undefined' ? b : b.slice(0, 2).arrayBuffer().then(a => { const c = new Uint8Array(a); return c[0] === 31 && c[1] === 139 ? new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).blob() : b; }).catch(() => b);
+// Vários gzip seguidos também vão como estão: o tamanho no fim do arquivo não bate com o que abriu
+const infla = async b => { try { const c = new Uint8Array(await b.slice(0, 2).arrayBuffer()); if (c[0] !== 31 || c[1] !== 139) return b; const r = await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).blob(); return new DataView(await b.slice(-4).arrayBuffer()).getUint32(0, true) === r.size ? r : b; } catch { return b; } };
+// abre num ajudante; sem ele, do jeito de `aqui`
+const solta = async (b, aqui) => await fora('dado', b) || aqui(b);
 // recorte das portas de um carro, que vai no mesmo pacote que ele: "DUAS", tamanho do carro, carro e recorte. Se não vier, o carro entra sem porta que abre
-const recorte = u => existe(u) ? busca(u).then(desaperta).catch(() => null) : null;
+const recorte = u => existe(u) ? busca(u).then(b => solta(b, desaperta)).catch(() => null) : null;
 const comRecorte = async (b, r) => { const c = await r; return c ? new Blob([Uint32Array.of(0x53415544, b.size ?? b.byteLength), b, c]) : b; };
-// Abrir uma foto é conta de processador, e são mais de cem na abertura: três ajudantes as abrem fora da página, e são dispensados quando elas acabam. O que falhar neles a página abre
-const OPCAO = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }, pedidas = new Map(); let ajudantes = [], pedida = 0;
+// Abrir foto e desfazer o formato dos dados (blood/jogo/aperto.blood, planos) é conta de processador: ajudantes.js faz fora da página. São três na abertura e um depois dela.
+// O que falhar neles a página abre, e o programa desfaz
+const OPCAO = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }, pedidas = new Map(); let ajudantes = [], pedida = 0, vagas = 3;
+function dispensa(ficam = 1) { vagas = ficam; for (const w of ajudantes.splice(ficam)) { w.terminate(); for (const [k, x] of pedidas) if (x.w === w) { pedidas.delete(k); x.ok(null); } } }
 if (window.Worker && !(qs.get('sem') || '').split(',').includes('ajudantes')) try {
-  const u = URL.createObjectURL(new Blob([`onmessage=async({data:[k,b]})=>{let i=null;try{i=await createImageBitmap(b,${JSON.stringify(OPCAO)})}catch{}postMessage([k,i],i?[i]:[])}`], { type: 'text/javascript' }));
-  for (let k = 0; k < 3; k++) { const w = new Worker(u); w.n = 0; w.onmessage = ({ data: [k, i] }) => { w.n--; pedidas.get(k)?.(i); pedidas.delete(k); }; w.onerror = () => dispensa(); ajudantes.push(w); }
+  for (let k = 0; k < 3; k++) { const w = new Worker(new URL('./ajudantes.js?v=ff54a358641b', import.meta.url)); w.n = 0; w.onmessage = ({ data: [k, r] }) => { if (!k) { if (ajudantes.length < vagas) ajudantes.push(w); else w.terminate(); return; } w.n--; pedidas.get(k)?.ok(r); pedidas.delete(k); }; w.onerror = () => dispensa(0); } // só conta quando avisa que está de pé: o arquivo dele pode não chegar
 } catch { ajudantes = []; }
-function dispensa() { for (const w of ajudantes) w.terminate(); ajudantes = []; for (const f of pedidas.values()) f(null); pedidas.clear(); }
-const fora = b => { const w = ajudantes.reduce((a, x) => !a || x.n < a.n ? x : a, null); return w ? new Promise(ok => { w.n++; pedidas.set(++pedida, ok); w.postMessage([pedida, b]); }) : null; };
-const abre = async b => { const t = performance.now(), i = await fora(b) || await createImageBitmap(b, OPCAO); if (T && !window.READY) { T.soma.abrir = (T.soma.abrir || 0) + performance.now() - t; T.fotos = (T.fotos || 0) + 1; T.pontos = (T.pontos || 0) + i.width * i.height; } return i; };
+const fora = (o, b) => { const w = ajudantes.reduce((a, x) => !a || x.n < a.n ? x : a, null); return w ? new Promise(ok => { w.n++; pedidas.set(++pedida, { w, ok }); w.postMessage([pedida, o, b]); }) : null; };
+const abre = async b => { const t = performance.now(), i = await fora('foto', b) || await createImageBitmap(b, OPCAO); if (T && !window.READY) { T.soma.abrir = (T.soma.abrir || 0) + performance.now() - t; T.fotos = (T.fotos || 0) + 1; T.pontos = (T.pontos || 0) + i.width * i.height; } return i; };
 // foto aberta ocupa 4 bytes por ponto. Abrem várias por vez enquanto a soma delas couber em CABEM pontos, e as próximas só depois que uma destas subiu para a placa.
 // Cabe o mesmo que uma folha das árvores aberta sozinha, 32 MB: é aqui que o navegador chegava ao pico de memória
 const CABEM = 2048 * 4096 * (+qs.get('cabe') || 1), espera = []; let abertos_ = 0, abertas = 0;
@@ -179,7 +182,7 @@ const lugares = new WeakMap(), env = {
   gl_elementos: (n, off, c) => pulando || gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_INT, off, c), gl_elementos_curtos: (n, off, c) => pulando || gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, off, c), gl_ponto_do_alvo: () => { const u = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, u); return u[3]; }, gl_pontos: (m, n) => pulando || gl.drawArrays(m, 0, n),
   // o detalhe dos veículos chega com o jogo andando: abre aqui, fora do quadro e aos poucos, porque dentro do WebAssembly seria um tranco
   // o surf.bin (4) vai fechado: o jogo o abre aos pedaços, para não ter o mapa inteiro na memória
-  pagina_pede: (id, p, n) => { const [u, porta] = str(p, n).split('+'), r = porta && recorte(porta); busca(u).then(b => u.endsWith('.perto.bin') ? desaperta(b) : b).then(b => r ? comRecorte(b, r) : b).then(b => b instanceof Blob && id !== 4 ? infla(b) : b).then(b => entrega(id, b)).catch(falha(id)); },
+  pagina_pede: (id, p, n) => { const [u, porta] = str(p, n).split('+'), r = porta && recorte(porta); busca(u).then(b => id === 4 ? b : solta(b, u.endsWith('.perto.bin') ? desaperta : infla)).then(b => r ? comRecorte(b, r) : b).then(b => entrega(id, b)).catch(falha(id)); },
   pagina_fotos: () => faltam,
   pagina_pede_foto: (id, p, n, t, f) => { faltam++; const u = str(p, n), q = [0, 1, 2, 3].map(k => u.replace('.webp', `.${k}.webp`)); if (q[0] !== u && q.every(existe)) return void quartos(q, id, t, f).catch(falha(id)); foto(qualFoto(u)).then(sobe(id, t, f)).catch(falha(id)); },
   pagina_abre_foto: (id, p, n, t, f, k, r) => { faltam++; if (r) relevo.add(id); const b = new Blob([u8(p, n).slice()]); naVez(b, b => abre(b).then(encolhe(k))).then(sobe(id, t, f)).catch(falha(id)); },

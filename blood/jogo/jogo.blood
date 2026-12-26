@@ -834,7 +834,7 @@ priv fn recebe(mut j: Jogo, ms: f64) needs { placa.Gl, placa.Pagina } {
             let c = try { j.chegadas.remove(k)? } catch { _ => return }
             abre_um(mut j, c.id, move c.dados)
         } else if !anda_obra(mut j) { monta(mut j) }
-        if placa.Pagina.agora() - t0 > ms { return }
+        if placa.Pagina.agora() - t0 > ms || placa.Pagina.cabe() == 0 { return }
     }
 }
 
@@ -1634,12 +1634,14 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         if j.quadro % 3 == 0 && placa.Pagina.agora() - t0 < 2.0 && !calca(mut j, ALCANCE_RUA) { j.bosque.semeia(j.m, x, z) }
     } else {
         recebe(mut j, 120.0)
-        let falta = calca(mut j, 420.0)
-        while placa.Pagina.agora() - t0 < 250.0 && falta { falta = calca(mut j, 420.0) }
-        while placa.Pagina.agora() - t0 < 300.0 && j.bosque.semeia(j.m, x, z) {}
-        let detalhe = j.det.traz(mut j.folhas, j.m, x, z, 24)
+        // o que a placa ainda não terminou de receber ocupa memória duas vezes, então cada passo para quando a leva encheu (cabe)
+        let falta = true
+        while falta && placa.Pagina.agora() - t0 < 250.0 && placa.Pagina.cabe() != 0 { falta = calca(mut j, 420.0) }
+        while placa.Pagina.agora() - t0 < 300.0 && placa.Pagina.cabe() != 0 && j.bosque.semeia(j.m, x, z) {}
+        let detalhe = true
+        for _ in 0..12u64 { if detalhe && placa.Pagina.cabe() != 0 { detalhe = j.det.traz(mut j.folhas, j.m, x, z, 2) } }
         let falta_piso = true
-        while falta_piso && placa.Pagina.agora() - t0 < 400.0 { falta_piso = j.piso.traz(x, z, 12) }
+        while falta_piso && placa.Pagina.agora() - t0 < 400.0 && placa.Pagina.cabe() != 0 { falta_piso = j.piso.traz(x, z, 12) }
         if !falta && !detalhe && !falta_piso && j.piso.vindo == 0 && j.obra.len() == 0 && j.pedidos == 0 && j.chegadas.len() == 0 {
             // povoa o lugar antes de o jogador ver
             let noite = Ceu.as(j.hora, 0.0).noite

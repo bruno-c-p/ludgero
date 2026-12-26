@@ -107,6 +107,8 @@ pub extern service Pagina {
     fn envia(s: [u8]) = "pagina_envia";
     /// Relógio, em milésimos.
     fn agora() -> f64 = "pagina_agora";
+    /// Na abertura, se ainda cabe mandar mais malha para a placa neste passo; com o jogo aberto, sempre.
+    fn cabe() -> i32 = "pagina_cabe";
     /// Data e hora do mundo, em segundos.
     fn data() -> f64 = "pagina_data";
 }

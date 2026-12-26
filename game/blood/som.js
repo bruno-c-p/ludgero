@@ -52,7 +52,7 @@ export function liga(a, e, jogo, estado) {
     for (let i = 0; i < d[20]; i++, at += 20) {
       let c = carros.get(d[at]); if (!c) { const kind = NOMES[d[at + 1]], f = FROTA[kind] || BICI; carros.set(d[at], c = { kind: f === BICI ? 'bici' : kind, bici: f === BICI ? 1 : 0, S: f.ficha || f, moto: MOTOS.has(kind), dmg: 0 }); }
       c.x = d[at + 2]; c.y = d[at + 3]; c.z = d[at + 4]; c.yaw = d[at + 5]; c.speed = d[at + 6]; c.th = d[at + 7]; c.rpm = d[at + 8]; c.skid = d[at + 9]; c.ai = d[at + 10] === 2 ? 1 : 0; c.drv = d[at + 10] === 1 ? 1 : 0;
-      c.air = d[at + 11]; c.pegou = d[at + 12] > 0; c.raspa = d[at + 13]; c.sleep = d[at + 15] > 0; c.cop = c.siren = d[at + 16] > 0; c.em = conta; o.carros.push(c); if (i === meu) o.v = c; if (d[at + 14] > 0 && !o.honk) { o.honk = 1; o.honkV = c; }
+      c.air = d[at + 11]; c.pegou = d[at + 12] > 0; c.raspa = d[at + 13]; c.sleep = d[at + 15] > 0; c.som = d[at + 10] > 0 ? d[at + 17] : 0; c.cop = c.siren = d[at + 16] > 0; c.em = conta; o.carros.push(c); if (i === meu) o.v = c; if (d[at + 14] > 0 && !o.honk) { o.honk = 1; o.honkV = c; }
     }
     if (d[24] > 0 || drone.voz) { a.zumbido(drone, d[25], d[26], d[27], d[24], d[28]); } P.car = o.v; o.buzina = !!(o.v && d[23]); o.peds.length = 0;
     for (let i = 0; i < d[21]; i++, at += 10) {
@@ -62,8 +62,23 @@ export function liga(a, e, jogo, estado) {
     for (const l of [carros, gente]) for (const [k, c] of l) if (c.em !== conta) { c.gone = true; l.delete(k); }
     for (let i = 0; i < d[22]; i++, at += 5) fila.push(d.slice(at, at + 5)); if (fila.length > 60) fila.splice(0, fila.length - 60);
   }
+  // som dos carros mexidos: só os dois mais perto, e a música só é feita quando aparece o primeiro que toca
+  const musicas = new Map(), caixas = [{}, {}];
+  function musica(n) {
+    let m = musicas.get(n); if (!m) { musicas.set(n, m = { b: null }); const w = new Worker(new URL('batida.js?v=e79909a85e50', import.meta.url)); w.onmessage = r => { m.b = r.data; w.terminate(); }; w.onerror = () => w.terminate(); w.postMessage(n); }
+    m.visto = agora; return m.b;
+  }
+  function pancadao() {
+    const l = []; if (o.estado === 'play') for (const c of o.carros) if (c.som > 0 && c.som < 5) { const D = Math.hypot(c.x - P.x, c.z - P.z); if (D < 110) l.push([D, c]); }
+    if (!l.length && !musicas.size) return;
+    const perto = l.sort((a, b) => a[0] - b[0]).slice(0, 2).map(q => q[1]);
+    for (const q of caixas) if (q.c && !perto.includes(q.c)) { a.caixa?.(q, null); q.c = null; }
+    for (const c of perto) { const q = caixas.find(q => q.c === c) || caixas.find(q => !q.c); q.c = c; const s = Math.sin(c.yaw), k = Math.cos(c.yaw); a.caixa?.(q, musica(c.som), c.x - s * 1.4, c.y + .7, c.z - k * 1.4, c === o.v ? .55 : .8, c === o.v); }
+    // sem ninguém tocando por 15 s, a música sai da memória
+    for (const [n, m] of musicas) if (m.b && agora - m.visto > 15) musicas.delete(n);
+  }
   return {
     recebe,
-    toca(dt) { if (!q) return; if (!a.audio.on) { q = null; return; } le(); q = null; o.dt = dt; o.estado = estado() === 'load' ? 'menu' : estado(); a.tick(o); for (const [k, x, y, z, v] of fila.splice(0)) ECOS[k]?.(x, y, z, v); agora += dt; if (o.estado === 'play') papo(); bocas(dt); },
+    toca(dt) { if (!q) return; if (!a.audio.on) { q = null; return; } le(); q = null; o.dt = dt; o.estado = estado() === 'load' ? 'menu' : estado(); a.tick(o); pancadao(); for (const [k, x, y, z, v] of fila.splice(0)) ECOS[k]?.(x, y, z, v); agora += dt; if (o.estado === 'play') papo(); bocas(dt); },
   };
 }

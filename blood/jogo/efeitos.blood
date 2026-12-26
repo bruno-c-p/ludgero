@@ -85,6 +85,16 @@ pub fn Efeitos.respinga(mut e: Efeitos, x: f32, y: f32, z: f32, n: u64) {
     }
 }
 
+/// Água de quem nada: gotas miúdas onde a mão entra e onde os pés batem.
+pub fn Efeitos.bracada(mut e: Efeitos, x: f32, y: f32, z: f32, yaw: f32, v: f32) {
+    let (s, c) = std.f32.sin_cos(yaw)
+    let pe = e.so.u() < 0.6
+    let f: f32 = if pe { -0.95 } else { 0.62 }
+    let l: f32 = if e.so.u() < 0.5 { -0.2 } else { 0.2 }
+    let g = Grao { x: x + s * f + c * l, y: y + 0.02, z: z + c * f - s * l, vx: s * v * 0.6 + e.em_volta(0.5), vy: 0.7f32 + e.so.u() * 0.9, vz: c * v * 0.6 + e.em_volta(0.5), s: 0.07, cresce: 0.45, l: 0.32, peso: 7.0, c: [0.85, 0.9, 0.9, 0.3] }
+    e.solta_grao(g)
+}
+
 pub fn Efeitos.faiscas(mut e: Efeitos, x: f32, y: f32, z: f32, v: f32) {
     for _ in 0..(v * 1.3).to_u64() {
         let g = Grao { x, y, z, vx: e.em_volta(v * 0.4), vy: e.so.u() * v * 0.4, vz: e.em_volta(v * 0.4), s: 0.06, l: 0.3f32 + e.so.u() * 0.3, peso: 12.0, arrasto: 0.3, c: [1.0, 0.6, 0.2, -1.0] }
@@ -120,10 +130,10 @@ pub fn Efeitos.fagulha(mut e: Efeitos, x: f32, y: f32, z: f32, vx: f32, vz: f32)
     let b = 0.4f32 + u * u * 2.6
     let c = vz * (0.15f32 + e.so.u() * 0.5) + e.em_volta(1.1)
     let l = 0.16f32 + e.so.u() * 0.34
-    let s = 0.012f32 + e.so.u() * 0.010
+    let s = 0.030f32 + e.so.u() * 0.026
     for k in 0..3u64 {
         let q = k.to_f32()
-        e.solta_grao(Grao { x: x - a * q * 0.007, y: y - b * q * 0.007, z: z - c * q * 0.007, vx: a, vy: b, vz: c, s: s * (1.0f32 - q * 0.22), l, peso: 9.0, arrasto: 0.6, c: [1.0, 0.62f32 - q * 0.1, 0.24f32 - q * 0.06, -1.0] })
+        e.solta_grao(Grao { x: x - a * q * 0.010, y: y - b * q * 0.010, z: z - c * q * 0.010, vx: a, vy: b, vz: c, s: s * (1.0f32 - q * 0.22), l, peso: 9.0, arrasto: 0.6, c: [3.4, 2.0f32 - q * 0.4, 0.7f32 - q * 0.2, -1.0] })
     }
 }
 

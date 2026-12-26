@@ -7,13 +7,19 @@ pub enum Tipo { Nada, Numero, Texto, Lista, Objeto }
 
 @derive(Copy)
 pub struct No {
-    pub tipo: Tipo
-    /// Número, ou onde o texto começa e acaba.
+    /// O número; no texto, os bits dizem onde ele começa e acaba; na lista e no objeto, quantos itens têm.
     pub n: f64
-    pub ini: u32
-    pub fim: u32
     /// Primeiro nó depois deste valor inteiro.
     pub prox: u32
+    pub tipo: Tipo
+}
+
+priv fn trecho(ini: u64, fim: u64) -> f64 { std.f64.from_bits(ini | fim << 32) }
+
+/// O texto do nó `i`, em bytes.
+pub fn Json.letras(j: Json, i: u64) -> [u8] {
+    let b = j.nos[i].n.to_bits()
+    j.texto.view_of()[b & 0xFFFFFFFF..b >> 32]
 }
 
 pub struct Json { pub texto: Vec<u8>, pub nos: Vec<No> }
@@ -21,11 +27,32 @@ pub struct Json { pub texto: Vec<u8>, pub nos: Vec<No> }
 /// Endereço de valor que não existe.
 pub const NAO: u64 = 0xFFFFFFFF
 
-pub fn Json.le(d: [u8]) -> Json {
-    let j = Json { texto: d.to_vec(), nos: Vec.with_capacity(d.len() / 5 + 4) }
+pub fn Json.le(d: [u8]) -> Json { Json.toma(d.to_vec()) }
+
+/// O mesmo, ficando com os bytes em vez de copiar.
+pub fn Json.toma(move d: Vec<u8>) -> Json {
+    let nos: Vec<No> = Vec.with_capacity(d.len() / 5 + 4)
     let at: u64 = 0
-    valor(d, mut at, mut j.nos)
-    j
+    valor(d, mut at, mut nos)
+    Json { texto: move d, nos }
+}
+
+/// Para uma lista grande: um item de cada vez, no nó 0, com os nós do anterior já largados. Começa sem item nenhum.
+pub struct Passada { pub j: Json, at: u64 }
+
+pub fn Passada.nova(move d: Vec<u8>) -> Passada {
+    let at: u64 = 0
+    while at < d.len() && d[at] != '[' { at += 1 }
+    Passada { j: Json { texto: move d, nos: [] }, at: at + 1 }
+}
+
+/// Lê o próximo item; falso quando a lista acabou.
+pub fn Passada.proximo(mut p: Passada) -> bool {
+    p.j.nos.clear()
+    pula(p.j.texto, mut p.at)
+    if p.at >= p.j.texto.len() || p.j.texto[p.at] == ']' { return false }
+    valor(p.j.texto, mut p.at, mut p.j.nos)
+    true
 }
 
 priv fn pula(d: [u8], mut at: u64) {
@@ -40,7 +67,7 @@ priv fn texto(d: [u8], mut at: u64, mut nos: Vec<No>) {
         at += 1
     }
     let k = nos.len().to_u32() + 1
-    nos.push(No { tipo: .Texto, n: 0.0, ini: ini.to_u32(), fim: at.to_u32(), prox: k })
+    nos.push(No { tipo: .Texto, n: trecho(ini, at), prox: k })
     at += 1
 }
 
@@ -90,7 +117,7 @@ priv fn valor(d: [u8], mut at: u64, mut nos: Vec<No>) {
     let eu = nos.len()
     if c == '[' || c == '{' {
         let fecha: u8 = if c == '[' { ']' } else { '}' }
-        nos.push(No { tipo: if c == '[' { .Lista } else { .Objeto }, n: 0.0, ini: 0, fim: 0, prox: 0 })
+        nos.push(No { tipo: if c == '[' { .Lista } else { .Objeto }, n: 0.0, prox: 0 })
         at += 1
         let quantos: u32 = 0
         loop {
@@ -107,10 +134,10 @@ priv fn valor(d: [u8], mut at: u64, mut nos: Vec<No>) {
             quantos += 1
         }
         nos[eu].prox = nos.len().to_u32()
-        nos[eu].fim = quantos
+        nos[eu].n = quantos.to_f64()
         return
     }
-    let no = No { tipo: .Numero, n: 0.0, ini: 0, fim: 0, prox: eu.to_u32() + 1 }
+    let no = No { tipo: .Numero, n: 0.0, prox: eu.to_u32() + 1 }
     if c == '-' || (c >= '0' && c <= '9') { no.n = le_numero(d, mut at) } else {
         if c == 't' { no.n = 1.0 } else if c == 'n' { no.tipo = .Nada }
         while at < d.len() && d[at] >= 'a' && d[at] <= 'z' { at += 1 }
@@ -118,36 +145,40 @@ priv fn valor(d: [u8], mut at: u64, mut nos: Vec<No>) {
     nos.push(no)
 }
 
-pub fn Json.num(j: Json, i: u64) -> f64 { if i < j.nos.len() { j.nos[i].n } else { 0.0 } }
+pub fn Json.num(j: Json, i: u64) -> f64 { if j.tipo(i) == .Numero { j.nos[i].n } else { 0.0 } }
 
 pub fn Json.f(j: Json, i: u64) -> f32 { j.num(i).to_f32() }
+
+/// Número sem sinal de 32 bits; zero quando falta ou não cabe.
+pub fn Json.inteiro(j: Json, i: u64) -> u32 {
+    let n = j.num(i)
+    if n >= 0.0 && n < 4294967296.0 { n.to_u32() } else { 0 }
+}
 
 pub fn Json.tipo(j: Json, i: u64) -> Tipo { if i < j.nos.len() { j.nos[i].tipo } else { .Nada } }
 
 /// Quantos itens a lista ou o objeto tem.
 pub fn Json.conta(j: Json, i: u64) -> u64 {
     match j.tipo(i) {
-        .Lista => j.nos[i].fim.to_u64(),
-        .Objeto => j.nos[i].fim.to_u64(),
+        .Lista => j.nos[i].n.to_u64(),
+        .Objeto => j.nos[i].n.to_u64(),
         _ => 0,
     }
 }
 
 pub fn Json.eh(j: Json, i: u64, s: str) -> bool {
     if j.tipo(i) != .Texto { return false }
-    let n = j.nos[i]
-    j.texto.view_of()[n.ini.to_u64()..n.fim.to_u64()].eq(s)
+    j.letras(i).eq(s)
 }
 
 pub fn Json.str(j: Json, i: u64) -> str {
     if j.tipo(i) != .Texto { return "" }
-    let n = j.nos[i]
-    std.text.from_utf8_lossy(j.texto.view_of()[n.ini.to_u64()..n.fim.to_u64()])
+    std.text.from_utf8_lossy(j.letras(i))
 }
 
 /// O k-ésimo item de uma lista.
 pub fn Json.item(j: Json, i: u64, k: u64) -> u64 {
-    if j.tipo(i) != .Lista || k >= j.nos[i].fim { return NAO }
+    if j.tipo(i) != .Lista || k >= j.conta(i) { return NAO }
     let q = i + 1
     for _ in 0..k { q = j.nos[q].prox.to_u64() }
     q
@@ -157,7 +188,7 @@ pub fn Json.item(j: Json, i: u64, k: u64) -> u64 {
 pub fn Json.em(j: Json, i: u64, nome: str) -> u64 {
     if j.tipo(i) != .Objeto { return NAO }
     let q = i + 1
-    for _ in 0..j.nos[i].fim {
+    for _ in 0..j.conta(i) {
         if j.eh(q, nome) { return q + 1 }
         q = j.nos[q + 1].prox.to_u64()
     }
@@ -169,7 +200,7 @@ pub fn Json.itens(j: Json, i: u64) -> Vec<u64> {
     let v: Vec<u64> = []
     if j.tipo(i) != .Lista { return v }
     let q = i + 1
-    for _ in 0..j.nos[i].fim {
+    for _ in 0..j.conta(i) {
         v.push(q)
         q = j.nos[q].prox.to_u64()
     }
@@ -180,7 +211,7 @@ pub fn Json.itens(j: Json, i: u64) -> Vec<u64> {
 pub fn Json.nums(j: Json, i: u64) -> Vec<f32> {
     let v: Vec<f32> = []
     if j.tipo(i) != .Lista { return v }
-    for k in 0..j.nos[i].fim.to_u64() { v.push(j.f(i + 1 + k)) }
+    for k in 0..j.conta(i) { v.push(j.f(i + 1 + k)) }
     v
 }
 
@@ -195,4 +226,13 @@ test "lê listas, objetos, números e textos" {
     assert j.tipo(j.em(b, "d")) == .Nada
     assert j.em(b, "z") == NAO
     assert j.num(j.item(j.item(j.em(0, "e"), 1), 0)) == 3.0
+}
+
+test "um item de cada vez" {
+    let d = "[{\"a\": [1, 2]}, {\"a\": [], \"n\": \"x\"}, 7]"
+    let p = Passada.nova(std.bytes.of_str(d))
+    assert p.proximo() && p.j.conta(p.j.em(0, "a")) == 2 && p.j.num(p.j.item(p.j.em(0, "a"), 1)) == 2.0
+    assert p.proximo() && p.j.conta(p.j.em(0, "a")) == 0 && p.j.str(p.j.em(0, "n")) == "x"
+    assert p.proximo() && p.j.num(0) == 7.0
+    assert !p.proximo() && !p.proximo()
 }

@@ -1,10 +1,10 @@
 // Passa as fichas dos veículos (game/js/frota) para a versão em Blood: node pipeline/blood/frota.mjs grava blood/jogo/frota.blood.
-import fs from 'fs'; import { FROTA } from '../../game/js/frota/catalogo.js'; import { abre } from '../../game/js/aperto.js';
+import fs from 'fs'; import { FROTA } from '../../game/js/frota/catalogo.js'; import { le } from '../frota/arquivo.mjs';
 // para onde olha o meio do volante, gravado no arquivo do veículo; sem ele, a inclinação de costume (chars.js, noCarro)
 async function normal(nome) {
   for (const f of ['.bin', '.perto.bin']) {
     const arq = new URL(`../../game/data/frota/${nome}${f}`, import.meta.url); if (!fs.existsSync(arq)) continue;
-    const b = (await abre('data:;base64,' + fs.readFileSync(arq).toString('base64'))).buffer, J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, new DataView(b).getUint32(0, true)))); if (J.vivo?.volante) return J.vivo.volante.n;
+    const { J } = le(nome + f); if (J.vivo?.volante) return J.vivo.volante.n;
   }
   return [0, .503, -.864];
 }
@@ -13,7 +13,7 @@ const meio = (L, k) => { L.sort((p, q) => p[k] - q[k]); let s = L.reduce((t, p) 
 async function lentes(nome, moto, S) {
   const arq = new URL(`../../game/data/frota/${nome}.bin`, import.meta.url), G = {}; let vira = 0;
   if (fs.existsSync(arq)) {
-    const b = (await abre('data:;base64,' + fs.readFileSync(arq).toString('base64'))).buffer, n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n;
+    const { J, corpo } = le(nome + '.bin'), b = new Uint8Array(corpo).buffer, o = 0;
     for (const q of J.pecas) G[q.nome] = { p: new Int16Array(b, o + q.p, q.n * 4), k: J.L / 32767, a: new Uint8Array(b, o + q.a, q.n * 4), i: q.n < 65536 ? new Uint16Array(b, o + q.i, q.ni) : new Uint32Array(b, o + q.i, q.ni) };
   }
   const mede = (g, e) => {
@@ -81,4 +81,4 @@ pub const TITULOS: [str; ${N}] = [${titulos.map(x => `"${x}"`).join(', ')}]
 pub const FROTA: [Ficha; ${N}] = [
 ${linhas.join('\n').replace(/,$/, '')}
 ]
-`); console.log(N, 'veículos'); process.exit(0); // o canal do aperto.js seguraria o processo
+`); console.log(N, 'veículos');

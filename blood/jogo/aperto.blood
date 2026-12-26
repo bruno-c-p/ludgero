@@ -53,16 +53,50 @@ priv fn planos(d: [u8]) -> Vec<u8> {
         let bytes = j.num(j.item(q, 3)).to_u64()
         let total = linhas * cols
         let s = d[8 + n + ini..8 + n + ini + total * bytes]
-        let k: u64 = 0
+        let passo = cols * bytes
         for c in 0..cols {
             let a: u32 = 0
-            for i in 0..linhas {
-                let x: u32 = 0
-                for b in 0..bytes { x |= s[k + b * total].to_u32() << (b.to_u32() * 8) }
-                a += x
-                let em = ini + (i * cols + c) * bytes
-                for b in 0..bytes { v[em + b] = (a >> (b.to_u32() * 8)).to_u8() }
-                k += 1
+            let em = ini + c * bytes
+            let k = c * linhas
+            // um laço por largura: o geral, com a largura em laço, levava 11 ms na maior quadra
+            if bytes == 1 {
+                for x in s[k..k + linhas] {
+                    a += x.to_u32()
+                    v[em] = a.to_u8()
+                    em += passo
+                }
+            } else if bytes == 2 {
+                let alto = s[k + total..k + total + linhas]
+                let i: u64 = 0
+                for x in s[k..k + linhas] {
+                    a += x.to_u32() | alto[i].to_u32() << 8
+                    i += 1
+                    v[em] = a.to_u8()
+                    v[em + 1] = (a >> 8).to_u8()
+                    em += passo
+                }
+            } else if bytes == 4 {
+                let b1 = s[k + total..k + total + linhas]
+                let b2 = s[k + 2 * total..k + 2 * total + linhas]
+                let b3 = s[k + 3 * total..k + 3 * total + linhas]
+                let i: u64 = 0
+                for x in s[k..k + linhas] {
+                    a += x.to_u32() | b1[i].to_u32() << 8 | b2[i].to_u32() << 16 | b3[i].to_u32() << 24
+                    v[em] = a.to_u8()
+                    v[em + 1] = (a >> 8).to_u8()
+                    v[em + 2] = (a >> 16).to_u8()
+                    v[em + 3] = (a >> 24).to_u8()
+                    i += 1
+                    em += passo
+                }
+            } else {
+                for i in k..k + linhas {
+                    let x: u32 = 0
+                    for b in 0..bytes { x |= s[i + b * total].to_u32() << (b.to_u32() * 8) }
+                    a += x
+                    for b in 0..bytes { v[em + b] = (a >> (b.to_u32() * 8)).to_u8() }
+                    em += passo
+                }
             }
         }
     }

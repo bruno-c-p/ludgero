@@ -127,6 +127,11 @@ pub fn Jogo.some(mut j: Jogo, i: u64) {
         if j.em_cima.i == i { j.larga_de_cima() } else if j.em_cima.i > i { j.em_cima.i -= 1 }
     }
     if j.eu.salto != NAO { j.eu.salto = NAO }
+    // quem está sendo tirado de um veículo também guarda o número dele
+    for k in 0..j.povo.l.len() {
+        let b = j.povo.l[k].banco
+        if b.tem { if b.i == i { j.povo.l[k].banco.tem = false } else if b.i > i { j.povo.l[k].banco.i = b.i - 1 } }
+    }
     if j.embarque.tem {
         if j.embarque.i == i { j.embarque.tem = false } else if j.embarque.i > i { j.embarque.i -= 1 }
     }
@@ -362,6 +367,8 @@ pub fn Jogo.bateu(mut j: Jogo, i: u64, v: f32) {
 pub fn transita(mut j: Jogo, dt: f32) -> f32 {
     let (x, _, z) = j.onde_esta()
     let n = j.carros.len()
+    // o carro em que alguém está entrando ou de que está saindo não é um carro largado: quem vem atrás espera
+    for i in 0..n { if j.carros[i].longe <= 1 { j.carros[i].entrando = j.embarque.tem && j.embarque.i == i } }
     let vs: Vec<Vulto> = Vec.with_capacity(n)
     for i in 0..n { vs.push(vulto_de(j.carros[i], j.mots[i].re > 0.0)) }
     let gente: Vec<f32> = []
@@ -383,6 +390,7 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
             j.carros[i] = c
             if d0 < 200.0 { j.derruba_peca(i, dt) }
             j.esfumaca(i, d0, dt)
+            j.raspa_no_chao(i, d0, dt)
             if d0 < 90.0 { j.rastro(i, dt) }
             continue
         }
@@ -417,6 +425,7 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
         j.carros[i] = c
         if c.fundo && seco { j.mergulha(c) }
         j.esfumaca(i, d, dt)
+        j.raspa_no_chao(i, d, dt)
         if d < 90.0 { j.rastro(i, dt) }
         if b > 2.0 && d < 90.0 { j.bateu(i, b) }
     }

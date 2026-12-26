@@ -1,21 +1,50 @@
 /// O chão da cidade: asfalto, lajota, calçada, meio-fio, tinta, bueiro, barranco e rio, com as malhas que o jogo em
-/// JavaScript monta. Vêm de pele.bin em quadrados de 128 m; o arquivo fica compactado na memória e só abre o que está perto.
+/// JavaScript monta. São quadrados de 128 m, juntos em pedaços de 512 m (pipeline/blood/pele_parte.mjs): só vem da rede, e só fica na
+/// memória, o pedaço que tem quadrado para montar por perto.
 namespace jogo
 
-struct Placa_ { k: u64, caixa: Caixa, at: u64, t: u64, nv: u64, ni: u64, vaga: Vaga }
+struct Placa_ { k: u64, caixa: Caixa, parte: u64, at: u64, t: u64, nv: u64, ni: u64, vaga: Vaga }
+
+/// Lado do quadrado em que uma placa do chão é repartida, e quantos índices escondidos valem um desenho a mais.
+const LADO_PLACA: f32 = 32.0
+const EMENDA_PISO: u32 = 1200
+
+/// Um quadrado de uma placa: onde fica e de que índice a que índice vai.
+@derive(Copy)
+pub struct Quadrado { caixa: Caixa, ini: u32, fim: u32 }
+
+/// Um pedaço do chão: vazio até chegar.
+struct Parte_ { d: Vec<u8>, pedida: bool }
+
+/// Quantos pedaços do chão podem estar vindo ao mesmo tempo, e o número do primeiro como arquivo.
+const VINDO: u32 = 8
+/// até onde a abertura espera pelo chão, em metros
+const PISO_ABRINDO: f32 = 320.0
+pub const PARTE_DO_PISO: u32 = 100000
 
 pub struct Piso {
-    d: Vec<u8>, base: u64
-    placas: Vec<Placa_>, prontas: Vec<Vec<u64>>, folhas: Vec<Folhas>, progs: Vec<Prog>, ate: Vec<f32>
+    partes: Vec<Parte_>
+    /// quantos pedaços foram pedidos e ainda não chegaram
+    pub vindo: u32
+    /// a abertura só espera pelo chão de perto; o resto vem logo depois
+    pub abrindo: bool
+    placas: Vec<Placa_>
+    /// os quadrados de cada placa montada; vazio quando ela sai inteira
+    quadrados: Vec<Vec<Quadrado>>
+    prontas: Vec<Vec<u64>>, folhas: Vec<Folhas>, progs: Vec<Prog>, ate: Vec<f32>
     pub postes: Vec<f32>
     /// Em pedaços de quantos bytes é lido cada um dos sete u32 do ponto, material a material.
     larg: Vec<u64>
+    /// Quantas vezes ainda passar sem procurar, quando não faltava nada por perto.
+    dorme: u32
+    /// A placa que está sendo montada, um passo por quadro: os bytes abertos, depois a malha.
+    fazendo: u64, cru: Vec<u8>, malha: Malha
     /// Quem mora em cada pedaço de calçada, trincas, desenho da praça e letras de estrada.
     dono: u32, trinca: u32, praca: u32, letra: u32, lombada: u32
     pub campo: u32, pub quintal: u32, pub normal: u32
 }
 
-pub fn Piso.novo() -> Piso { Piso { d: [], base: 0, placas: [], prontas: [], folhas: [], progs: [], ate: [], postes: [], larg: [], dono: 0, trinca: 0, praca: 0, letra: 0, lombada: 0, campo: 0, quintal: 0, normal: 0 } }
+pub fn Piso.novo() -> Piso { Piso { partes: [], vindo: 0, abrindo: true, placas: [], quadrados: [], prontas: [], folhas: [], progs: [], ate: [], postes: [], larg: [], dorme: 0, fazendo: NAO, cru: [], malha: Malha.nova(), dono: 0, trinca: 0, praca: 0, letra: 0, lombada: 0, campo: 0, quintal: 0, normal: 0 } }
 
 /// Compila os programas e pede os dois mapas grandes.
 pub fn Piso.liga(mut p: Piso) needs { placa.Gl, placa.Pagina } {
@@ -28,30 +57,35 @@ pub fn Piso.liga(mut p: Piso) needs { placa.Gl, placa.Pagina } {
     }
     p.campo = placa.Gl.textura()
     p.quintal = placa.Gl.textura()
-    placa.Pagina.pede_foto(540, "campo.webp", p.campo, placa.RG8)
-    placa.Pagina.pede_foto(541, "quintal.webp", p.quintal, placa.RG8)
+    placa.Pagina.pede_foto(540, if placa.Pagina.celular() == 1 { "campo.m.webp" } else { "campo.webp" }, p.campo, placa.RG8)
+    placa.Pagina.pede_foto(541, if placa.Pagina.celular() == 1 { "quintal.m.webp" } else { "quintal.webp" }, p.quintal, placa.RG8)
 }
 
-priv fn Piso.pedaco(p: Piso, j: Json, nome: str) -> Vec<u8> {
-    let q = j.em(j.em(0, "mapas"), nome)
-    let at = p.base + j.num(j.em(q, "at")).to_u64()
-    try { abre(p.d[at..at + j.num(j.em(q, "t")).to_u64()])? } catch { _ => [] }
+priv fn pedaco(d: [u8], base: u64, j: Json, q: u64) -> Vec<u8> {
+    let at = base + j.num(j.em(q, "at")).to_u64()
+    try { abre(d[at..at + j.num(j.em(q, "t")).to_u64()])? } catch { _ => [] }
 }
 
 /// Um mapa pequeno, cru dentro do arquivo.
-priv fn Piso.mapa(p: Piso, j: Json, nome: str, volta_: i32, perto: bool) -> u32 needs { placa.Gl } {
+priv fn mapa(d: [u8], base: u64, j: Json, nome: str, volta_: i32, perto: bool) -> u32 needs { placa.Gl } {
     let q = j.em(j.em(0, "mapas"), nome)
     let w = j.num(j.em(q, "w")).to_i32()
     let h = j.num(j.em(q, "h")).to_i32()
-    let b = p.pedaco(j, nome)
+    let b = pedaco(d, base, j, q)
     let dois = j.num(j.em(q, "c")) == 2.0
     let niveis: i32 = if perto { 1 } else { 9 }
-    let t = textura_2d(if dois { placa.RG8 } else { placa.RGBA8 }, w, h, niveis, volta_)
+    // das letras pintadas no asfalto, os programas só leem o primeiro canal
+    let um = nome == "letra"
+    let t = textura_2d(if um { placa.R8 } else if dois { placa.RG8 } else { placa.RGBA8 }, w, h, niveis, volta_)
     if perto {
         placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
         placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)
     }
-    placa.Gl.sobe_tex(placa.T2, 0, 0, w, h, if dois { placa.RG } else { placa.RGBA }, b)
+    if um {
+        let c: Vec<u8> = Vec.with_capacity(b.len() / 4)
+        for k in 0..b.len() / 4 { c.push(b[k * 4]) }
+        placa.Gl.sobe_tex(placa.T2, 0, 0, w, h, placa.VERMELHO, c)
+    } else { placa.Gl.sobe_tex(placa.T2, 0, 0, w, h, if dois { placa.RG } else { placa.RGBA }, b) }
     if !perto {
         placa.Gl.tex_param(placa.T2, placa.ANISO, 6)
         placa.Gl.mips(placa.T2)
@@ -62,25 +96,29 @@ priv fn Piso.mapa(p: Piso, j: Json, nome: str, volta_: i32, perto: bool) -> u32 
 /// Devolve o ruído do jogo, que todos os programas leem.
 pub fn Piso.le(mut p: Piso, mut m: Mundo, move d: Vec<u8>) -> u32 needs { placa.Gl } {
     let n = u32le(d, 0).to_u64()
-    p.base = 4 + n
-    let j = Json.le(d[4..4 + n])
-    p.d = d
+    let base = 4 + n
+    let j = le_indice(d[4..4 + n])
+    for _ in 0..j.num(j.em(0, "partes")).to_u64() { p.partes.push(Parte_ { d: [], pedida: false }) }
     for q in j.itens(j.em(0, "blocos")) {
         let v = j.nums(j.em(q, "c"))
+        p.quadrados.push([])
         p.placas.push(Placa_ {
             k: j.num(j.em(q, "k")).to_u64(), caixa: Caixa { x0: v[0], x1: v[1], y0: v[2], y1: v[3], z0: v[4], z1: v[5] }
-            at: p.base + j.num(j.em(q, "at")).to_u64(), t: j.num(j.em(q, "t")).to_u64(), nv: j.num(j.em(q, "nv")).to_u64(), ni: j.num(j.em(q, "ni")).to_u64(), vaga: Vaga {}
+            parte: j.num(j.em(q, "p")).to_u64(), at: j.num(j.em(q, "at")).to_u64(), t: j.num(j.em(q, "t")).to_u64(), nv: j.num(j.em(q, "nv")).to_u64(), ni: j.num(j.em(q, "ni")).to_u64(), vaga: Vaga {}
         })
     }
     p.postes = j.nums(j.em(0, "postes"))
     for w in j.nums(j.em(0, "larg")) { p.larg.push(w.to_u64()) }
-    p.dono = p.mapa(j, "dono", placa.BORDA, true)
-    p.trinca = p.mapa(j, "trinca", placa.REPETE, false)
-    p.praca = p.mapa(j, "praca", placa.BORDA, false)
-    p.letra = p.mapa(j, "letra", placa.BORDA, false)
-    p.lombada = p.mapa(j, "lombada", placa.REPETE, false)
-    m.calcado = p.pedaco(j, "chao")
-    p.mapa(j, "ruido", placa.REPETE, false)
+    p.dono = mapa(d, base, j, "dono", placa.BORDA, true)
+    p.trinca = mapa(d, base, j, "trinca", placa.REPETE, false)
+    p.praca = mapa(d, base, j, "praca", placa.BORDA, false)
+    p.letra = mapa(d, base, j, "letra", placa.BORDA, false)
+    p.lombada = mapa(d, base, j, "lombada", placa.REPETE, false)
+    for q in j.itens(j.em(j.em(j.em(0, "mapas"), "chao"), "l")) {
+        let at = base + j.num(j.em(q, "at")).to_u64()
+        m.calcado.push(d[at..at + j.num(j.em(q, "t")).to_u64()].to_vec())
+    }
+    mapa(d, base, j, "ruido", placa.REPETE, false)
 }
 
 /// Os triângulos: de cada canto o arquivo diz quanto falta para o próximo ponto novo. Quem aperta é pipeline/blood/piso_aperta.mjs.
@@ -153,42 +191,116 @@ priv fn pontos_do_piso(b: [u8], f: [u32], nv: u64, larg: [u64]) -> Vec<u32> {
     v
 }
 
-/// Liga os campos do material `k` no VAO aberto.
-pub fn atributos_do_chao(k: u64) needs { placa.Gl } {
-    placa.Gl.atributo(0, 3, placa.FLOAT, 0, 28, 0, 0)
-    placa.Gl.atributo(1, 3, placa.BYTE, 1, 28, 12, 0)
-    for (onde, n, tipo, norma, off) in couro(k).campos { if n > 0 { placa.Gl.atributo(onde, n, tipo, norma, 28, off, 0) } }
+/// Quantos números de 4 bytes o material `k` lê de cada ponto: lugar (dois, ver `aperta_lugar`), face e os campos dele.
+pub fn passo_do_chao(k: u64) -> u64 {
+    let fim: i32 = 16
+    for (_, n, tipo, _, off) in couro(k).campos {
+        let t: i32 = if tipo == placa.FLOAT { 4 } else if tipo == placa.SHORT || tipo == 0x1403 { 2 } else if tipo == 0x1404 || tipo == 0x1405 { 4 } else { 1 }
+        if n > 0 { fim = std.num.max(fim, off + n * t) }
+    }
+    ((fim + 3) / 4).to_u64() - 1
 }
 
-priv fn Piso.monta(mut p: Piso, i: u64) needs { placa.Gl } {
+/// Liga os campos do material `k` no VAO aberto.
+pub fn atributos_do_chao(k: u64) needs { placa.Gl } {
+    let passo = passo_do_chao(k).to_i32() * 4
+    placa.Gl.atributo(0, 4, placa.USHORT, 0, passo, 0, 0)
+    placa.Gl.atributo(1, 3, placa.BYTE, 1, passo, 8, 0)
+    // o arquivo conta com o lugar em três números
+    for (onde, n, tipo, norma, off) in couro(k).campos { if n > 0 { placa.Gl.atributo(onde, n, tipo, norma, passo, off - 4, 0) } }
+}
+
+/// Abre a placa `i`; os dois passos seguintes são de `anda`.
+priv fn Piso.comeca(mut p: Piso, i: u64) {
     let q = p.placas[i]
-    let b = try { abre(p.d[q.at..q.at + q.t])? } catch { _ => [] }
+    let b = if p.partes[q.parte].d.len() < q.at + q.t { [] } else { try { abre(p.partes[q.parte].d[q.at..q.at + q.t])? } catch { _ => [] } }
     if b.len() < q.ni * 4 { return }
+    p.cru = b
+    p.fazendo = i
+}
+
+priv fn Piso.anda(mut p: Piso) needs { placa.Gl } {
+    let i = p.fazendo
+    let q = p.placas[i]
+    if p.cru.len() > 0 {
+        let b = std.mem.take(mut p.cru)
+        p.malha = p.pontos(q, b)
+        return
+    }
+    p.fazendo = NAO
+    p.assenta(i, std.mem.replace(mut p.malha, Malha.nova()))
+}
+
+priv fn Piso.pontos(p: Piso, q: Placa_, b: [u8]) -> Malha {
     let f = cantos(b, q.ni)
     let v = pontos_do_piso(b, f, q.nv, p.larg[q.k * 7..q.k * 7 + 7])
     for k in 0..q.nv {
         for c in 0..3u64 { v[k * 7 + c] = (v[k * 7 + c].to_i32().to_f32() / 1024.0).to_bits() }
     }
-    p.placas[i].vaga = p.folhas[q.k].poe(v, f)
+    Malha { v, i: f }
+}
+
+priv fn Piso.assenta(mut p: Piso, i: u64, move m: Malha) needs { placa.Gl } {
+    let q = p.placas[i]
+    if q.k < COURO_RIO {
+        // do rio em diante uma placa mistura com o que está embaixo, e a ordem dos triângulos apareceria
+        let l: Vec<Quadrado> = []
+        let de: u32 = 0
+        for c in m.quadricula(LADO_PLACA) {
+            let e = Quadrado { caixa: Caixa.vazia(), ini: de, fim: c * 3 }
+            for w in de..c * 3 { e.caixa.junta(m.x(m.i[w.to_u64()]), m.y(m.i[w.to_u64()]), m.z(m.i[w.to_u64()])) }
+            l.push(e)
+            de = c * 3
+        }
+        p.quadrados[i] = l
+    }
+    p.placas[i].vaga = p.folhas[q.k].poe(m.v, m.i)
     p.prontas[q.k].push(i)
 }
 
-/// Monta até `n` quadrados que faltam por perto e solta os que ficaram longe. Verdadeiro enquanto houver o que montar.
-pub fn Piso.traz(mut p: Piso, x: f32, z: f32, n: u64) -> bool needs { placa.Gl } {
+/// Dá até `n` passos na montagem do que falta por perto (três por placa) e pede os pedaços que ainda não vieram. Verdadeiro enquanto houver o que montar agora.
+pub fn Piso.traz(mut p: Piso, x: f32, z: f32, n: u64) -> bool needs { placa.Gl, placa.Pagina } {
+    if n == 1 && p.dorme > 0 {
+        p.dorme -= 1
+        return false
+    }
     for _ in 0..n {
-        let melhor: f32 = 1.0
-        let qual = NAO
+        if p.fazendo != NAO {
+            p.anda()
+            continue
+        }
+        let (melhor, qual) = (1.0f32, NAO)
+        let (perto, falta) = (1.0f32, NAO)
         for i in 0..p.placas.len() {
-            let d = p.placas[i].caixa.longe(x, z) / (p.ate[p.placas[i].k] + 40.0)
-            if p.placas[i].vaga.ni == 0 && d < melhor {
+            if p.placas[i].vaga.ni != 0 { continue }
+            let d = p.placas[i].caixa.longe(x, z) / (if p.abrindo { std.f32.min(p.ate[p.placas[i].k], PISO_ABRINDO) } else { p.ate[p.placas[i].k] } + 40.0)
+            let q = p.placas[i].parte
+            if p.partes[q].d.len() == 0 {
+                if d < perto && !p.partes[q].pedida {
+                    perto = d
+                    falta = q
+                }
+            } else if d < melhor {
                 melhor = d
                 qual = i
             }
         }
-        if qual == NAO { return false }
-        p.monta(qual)
+        if falta == NAO && qual == NAO { p.dorme = 4 }
+        if falta != NAO && p.vindo < VINDO {
+            p.partes[falta].pedida = true
+            p.vindo += 1
+            placa.Pagina.pede(PARTE_DO_PISO + falta.to_u32(), "piso/$falta.bin")
+        } else if qual == NAO { return false }
+        if qual != NAO { p.comeca(qual) }
     }
     true
+}
+
+/// Chegou o pedaço `k`.
+pub fn Piso.chega(mut p: Piso, k: u64, move d: Vec<u8>) {
+    if p.partes[k].d.len() == 0 && p.vindo > 0 { p.vindo -= 1 }
+    p.partes[k].d = d
+    p.dorme = 0
 }
 
 /// Solta da placa o que ficou para trás.
@@ -203,9 +315,14 @@ pub fn Piso.solta(mut p: Piso, x: f32, z: f32) needs { placa.Gl } {
             }
             p.folhas[k].tira(q.vaga)
             p.placas[i].vaga = Vaga {}
+            p.quadrados[i] = []
         }
         p.prontas[k] = ficam
     }
+    // pedaço sem nada para montar por perto sai da memória; se fizer falta, volta do que o navegador guardou
+    let serve: Vec<bool> = Vec.filled(p.partes.len(), false)
+    for q in p.placas { if q.vaga.ni == 0 && q.caixa.longe(x, z) < p.ate[q.k] + 140.0 { serve[q.parte] = true } }
+    for k in 0..p.partes.len() { if !serve[k] && p.partes[k].d.len() > 0 { p.partes[k] = Parte_ { d: [], pedida: false } } }
 }
 
 pub fn Piso.poe_programa(mut p: Piso, k: u64, novo: Prog) -> Prog {
@@ -241,7 +358,26 @@ pub fn pisos(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, de: u64, ate: u64) need
         for n in 0..j.piso.prontas[k].len() {
             let i = j.piso.prontas[k][n]
             if j.piso.placas[i].caixa.longe(x, z) > j.piso.ate[k] || !ve_caixa(pl, j.piso.placas[i].caixa) || !j.oculto.ve(j.piso.placas[i].caixa) { continue }
-            j.piso.folhas[k].quer(j.piso.placas[i].vaga, 0, j.piso.placas[i].ni.to_u32())
+            if j.piso.quadrados[i].len() < 2 {
+                j.piso.folhas[k].quer(j.piso.placas[i].vaga, 0, j.piso.placas[i].ni.to_u32())
+                continue
+            }
+            let (a, b) = (0u32, 0u32)
+            // na lembrança, depois das quadras e dos blocos do centro
+            let lugar = j.cid.quadras.len() + j.det.blocos.len() + i
+            for w in 0..j.piso.quadrados[i].len() {
+                let q = j.piso.quadrados[i][w]
+                // ao longe o programa levanta o chão um pouco
+                let c = q.caixa
+                c.y1 += 0.5 + std.f32.max(0.0, c.canto(x, z) - 50.0) * 0.0035
+                if !ve_caixa(pl, c) || !j.oculto.ainda_ve(lugar, w, c) { continue }
+                if b > a && q.ini - b > EMENDA_PISO {
+                    j.piso.folhas[k].quer(j.piso.placas[i].vaga, a, b - a)
+                    a = q.ini
+                } else if b == a { a = q.ini }
+                b = q.fim
+            }
+            j.piso.folhas[k].quer(j.piso.placas[i].vaga, a, b - a)
         }
         let (d, t) = j.piso.folhas[k].desenha()
         j.chamadas += d
@@ -251,4 +387,23 @@ pub fn pisos(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, de: u64, ate: u64) need
             placa.Gl.escreve_z(1)
         }
     }
+}
+
+test "cada material do chão leva só os números que lê" {
+    // 1: quatro bytes depois da face; 13: até o byte 28 do arquivo
+    assert(passo_do_chao(1) == 4)
+    assert(passo_do_chao(13) == 6)
+    for k in 0..COUROS { assert(passo_do_chao(k) >= 3 && passo_do_chao(k) < PASSO) }
+}
+
+/// Quantas vezes uma malha do chão entrou ou saiu da placa.
+pub fn Piso.mudou(p: Piso) -> u32 {
+    let n: u32 = 0
+    for f in p.folhas { n += f.mudou }
+    n
+}
+
+pub fn Piso.apara(mut p: Piso) -> bool needs { placa.Gl } {
+    for k in 0..p.folhas.len() { if p.folhas[k].apara() { return true } }
+    false
 }

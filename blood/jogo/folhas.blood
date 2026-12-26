@@ -5,6 +5,8 @@ namespace jogo
 /// Pontos e índices de uma folha comum, da cidade e do chão; malha maior que isso ganha uma folha só dela.
 const FOLHA_CIDADE: (u64, u64) = (60000, 100000)
 const FOLHA_CHAO: (u64, u64) = (20000, 72000)
+/// Malha que passa de uma parte em tantas da folha comum fica numa folha só dela.
+const GRANDE: u64 = 4
 /// Folha com até tantos pontos guarda cada índice em 2 bytes em vez de 4. O 65535 é proibido: para a placa, ele corta o triângulo.
 const CURTA: u64 = 65535
 /// Endereço de quem mora na malha da cidade, e não num material do chão.
@@ -18,6 +20,17 @@ pub struct Vaga { folha: u64 = 0, v0: u64 = 0, nv: u64 = 0, i0: u64 = 0, pub ni:
 pub struct Livres { l: Vec<(u64, u64)> }
 
 pub fn Livres.novo(n: u64) -> Livres { Livres { l: [(0u64, n)] } }
+
+pub fn Livres.livres(f: Livres) -> u64 {
+    let n: u64 = 0
+    for (_, t) in f.l { n += t }
+    n
+}
+
+pub fn Livres.cabe(f: Livres, n: u64) -> bool {
+    for (_, t) in f.l { if t >= n { return true } }
+    false
+}
 
 /// Reserva `n` no primeiro pedaço em que cabe; NAO quando não cabe.
 pub fn Livres.pega(mut f: Livres, n: u64) -> u64 {
@@ -118,29 +131,24 @@ pub fn Folhas.reserva(mut f: Folhas, nv: u64, ni: u64) -> Vaga needs { placa.Gl 
     if ni == 0 { return Vaga {} }
     f.mudou += 1
     let g = Vaga { nv, ni, folha: NAO }
+    let (cabe_v, cabe_i) = if f.campos == DA_CIDADE { FOLHA_CIDADE } else { FOLHA_CHAO }
+    // malha grande ganha uma folha do tamanho dela: dividindo, o que sobrava ao lado quase nunca servia a outra
+    let so_dela = nv * GRANDE > cabe_v || ni * GRANDE > cabe_i
     let vazia = NAO
+    let menor: u64 = NAO
     for k in 0..f.l.len() {
         if f.l[k].vao == 0 {
             vazia = k
             continue
         }
-        let a = f.l[k].v.pega(nv)
-        if a == NAO { continue }
-        let b = f.l[k].i.pega(vagas(ni))
-        if b == NAO {
-            f.l[k].v.larga(a, nv)
-            continue
-        }
+        // entre as folhas em que cabe, a que fica mais cheia: as quase vazias esvaziam de vez e saem da placa
+        let sobra = f.l[k].v.livres()
+        if so_dela || sobra >= menor || !f.l[k].v.cabe(nv) || !f.l[k].i.cabe(vagas(ni)) { continue }
+        menor = sobra
         g.folha = k
-        g.v0 = a
-        g.i0 = b
-        break
     }
     if g.folha == NAO {
-        let (cabe_v, cabe_i) = if f.campos == DA_CIDADE { FOLHA_CIDADE } else { FOLHA_CHAO }
-        let n = f.abre_folha(std.num.max(nv, cabe_v), std.num.max(vagas(ni), cabe_i))
-        g.v0 = n.v.pega(nv)
-        g.i0 = n.i.pega(vagas(ni))
+        let n = if so_dela { f.abre_folha(nv, vagas(ni)) } else { f.abre_folha(cabe_v, cabe_i) }
         if vazia == NAO {
             g.folha = f.l.len()
             f.l.push(n)
@@ -149,6 +157,8 @@ pub fn Folhas.reserva(mut f: Folhas, nv: u64, ni: u64) -> Vaga needs { placa.Gl 
             f.l[vazia] = n
         }
     }
+    g.v0 = f.l[g.folha].v.pega(nv)
+    g.i0 = f.l[g.folha].i.pega(vagas(ni))
     f.l[g.folha].malhas += 1
     g
 }

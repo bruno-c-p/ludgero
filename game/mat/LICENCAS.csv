@@ -51,6 +51,7 @@ ceus/kloppenheim_06_puresky_2k.hdr,kloppenheim_06_puresky,"Greg Zaal, Jarod Gues
 ceus/wasteland_clouds_puresky_2k.hdr,wasteland_clouds_puresky,"Sergej Majboroda, Jarod Guest / Poly Haven",https://polyhaven.com/a/wasteland_clouds_puresky,CC0 1.0,,
 ceus/kloofendal_48d_partly_cloudy_puresky_2k.hdr,kloofendal_48d_partly_cloudy_puresky,"Greg Zaal, Jarod Guest / Poly Haven",https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky,CC0 1.0,,
 gente (15 avatares e 34 movimentos),Microsoft Rocketbox,Microsoft,https://github.com/microsoft/Microsoft-Rocketbox,MIT (texto em game/gente/LICENSE-Rocketbox.md),altura real,Color NormalGL Opacity
+gente (9 movimentos de ação),CMU Graphics Lab Motion Capture Database,Carnegie Mellon University; BVH de Bruce Hahne,http://mocap.cs.cmu.edu,uso livre (The data used in this project was obtained from mocap.cs.cmu.edu),altura real,C
 pasta,nome,autor,link,licenca,lado_real_m,mapas
 materiais/reboco_claro__PaintedPlaster017,PaintedPlaster017,ambientCG (Lennart Demes),https://ambientcg.com/view?id=PaintedPlaster017,CC0 1.0,,Color Displacement NormalGL Roughness
 materiais/reboco_claro_2__Plaster003,Plaster003,ambientCG (Lennart Demes),https://ambientcg.com/view?id=Plaster003,CC0 1.0,,Color Displacement NormalGL Roughness

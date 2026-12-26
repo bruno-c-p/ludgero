@@ -166,7 +166,7 @@ void main(){float s=0.,w=0.;for(int y=0;y<9;y++)for(int x=0;x<14;x++){vec2 u=(ve
 
 /// Um corpo que pode ter se movido: quem é, onde está e a meia caixa em volta (lado, de baixo, até em cima, frente).
 @derive(Copy)
-struct Corpo3 { quem: u64, m: [f32; 16], cx: [f32; 4] }
+pub struct Corpo3 { pub quem: u64, pub m: [f32; 16], pub cx: [f32; 4] }
 
 pub struct Junta {
     compoe: Prog, soma: Prog, ar: Prog, raios: Prog, ladrilho: Prog, vizinho: Prog, borra: Prog, desce: Prog, sobe: Prog, vista: Prog, fecho: Prog, guarda: Prog
@@ -289,12 +289,10 @@ priv fn alternado(i: u64, b: u64) -> f32 {
     r
 }
 
-/// Começa o quadro: escolhe o deslocamento e compara câmera e corpos com o quadro anterior. `vp` leva do lugar em volta da câmera
-/// para a tela, sem deslocamento; `f`, `r` e `u` são os rumos da câmera, os dois últimos já abertos pela lente.
-pub fn Jogo.junta_antes(mut j: Jogo, vp: [f32; 16], f: [f32; 3], r: [f32; 3], u: [f32; 3]) {
-    let q = std.mem.take(mut j.junta[0].agora)
+/// Os corpos que podem ter andado sozinhos, até 90 m da câmera.
+pub fn Jogo.corpos_perto(j: Jogo, mut q: Vec<Corpo3>) {
     q.clear()
-    let (x, y, z) = (j.cam[0], j.cam[1], j.cam[2])
+    let (x, z) = (j.cam[0], j.cam[2])
     for i in 0..j.carros.len() {
         let v = j.carros[i]
         if hip(v.x - x, v.z - z) > 90.0 { continue }
@@ -302,7 +300,16 @@ pub fn Jogo.junta_antes(mut j: Jogo, vp: [f32; 16], f: [f32; 3], r: [f32; 3], u:
         q.push(Corpo3 { quem: 1000000 + i * 100 + v.tipo, m: casco_de(v), cx: [fi.hx + 0.12, 0.10, fi.h + (if fi.moto { 0.9f32 } else { 0.15f32 }), fi.hz + 0.12] })
     }
     for p in j.povo.l { if p.visto && p.dist < 90.0 { q.push(Corpo3 { quem: p.id.to_u64() + 1, m: lugar(p.x, p.y, p.z, p.yaw, 0.0, 0.0), cx: [0.5, 0.03, 2.0, 0.5] }) } }
-    if j.em() == .None { q.push(Corpo3 { quem: 0, m: lugar(j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 0.0), cx: [0.5, 0.03, 2.0, 0.5] }) }
+    if j.em() == .None { q.push(Corpo3 { quem: 0, m: lugar(j.eu.x, j.eu.y + j.eu.folga, j.eu.z, j.eu.yaw, 0.0, 0.0), cx: [0.5, 0.03, 2.0, 0.5] }) }
+}
+
+/// Começa o quadro: escolhe o deslocamento e compara câmera e corpos com o quadro anterior. `vp` leva do lugar em volta da câmera
+/// para a tela, sem deslocamento; `f`, `r` e `u` são os rumos da câmera, os dois últimos já abertos pela lente.
+pub fn Jogo.junta_antes(mut j: Jogo, vp: [f32; 16], f: [f32; 3], r: [f32; 3], u: [f32; 3]) {
+    let q = std.mem.take(mut j.junta[0].agora)
+    q.clear()
+    let (x, y, z) = (j.cam[0], j.cam[1], j.cam[2])
+    j.corpos_perto(mut q)
     j.junta[0].antes_(mut q, vp, x, y, z, f, r, u)
     j.junta[0].agora = q
 }
@@ -380,7 +387,7 @@ priv fn Junta.encaixa(mut s: Junta, c: Corpo3, a: Corpo3, x: f32, y: f32, z: f32
     s.corpo_ = std.f32.max(s.corpo_, andou / std.f32.max(1.0, std.f32.sqrt(px * px + py * py + pz * pz) - hz) * 0.83)
 }
 
-priv fn muda(x: f32, y: f32, z: f32) -> [f32; 16] { [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, x, y, z, 1.0] }
+pub fn muda(x: f32, y: f32, z: f32) -> [f32; 16] { [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, x, y, z, 1.0] }
 
 priv fn na_vista(m: [f32; 16], p: [f32; 3]) -> (f32, f32, f32) {
     let r: [f32; 3] = [0.0f32; 3]

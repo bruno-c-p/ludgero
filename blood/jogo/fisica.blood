@@ -625,8 +625,8 @@ priv fn Pessoa.guia(mut p: Pessoa, dx: f32, dz: f32, sp: f32, dt: f32) {
     let alvo: f32 = 0.0
     if sp > 0.1 {
         let d = volta(std.f32.atan2(dx, dz) - p.yaw)
-        let g = mistura(14.0, 7.0, limita(v / 7.4, 0.0, 1.0))
-        p.yaw = volta(p.yaw + limita(d * 13.0, 0.0f32 - g, g) * dt)
+        let g = mistura(12.5, 5.4, limita(v / 7.4, 0.0, 1.0))
+        p.yaw = volta(p.yaw + limita(d * 11.0, 0.0f32 - g, g) * dt)
         alvo = sp * limita((std.f32.cos(d) + 0.3) / 1.25, 0.12, 1.0)
     }
     let s = std.f32.min(p.vs, v + 1.6)

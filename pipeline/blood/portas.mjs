@@ -63,6 +63,7 @@ const norm = (P, N, i) => [N[i * 4] / 32767, N[i * 4 + 1] / 32767, N[i * 4 + 2] 
 export function parte(d, g, comPele, inteiro) {
   const f = SEM_MOLDURA.includes(d.nome) && !g.nome.startsWith('vidro') ? (z, y) => longe(d.P, z, y) : d.f, lado = new Uint8Array(g.n), sai = [], V = [], T = [], k = g.k, X = i => g.P[i * 4] * k, Y = i => g.P[i * 4 + 1] * k, Z = i => g.P[i * 4 + 2] * k;
   // de onde até onde vai a porta para dentro: a pele do lado, medida na peça da lataria
+  const antigo = BORRACHA.includes(d.nome) || g.nome === 'interior0' && PAINEL[d.nome]; // nestes, o forro só é cortado a 5 cm da chapa
   const pele = d.pele, prof = (x, y, z) => Math.abs(x) < .2 ? 1 : d.chapa(y, z) - Math.abs(x), dentroDe = (x, y, z) => { const p = pele(y, z); return p - x < FUNDO; };
   const ponto = (i, s) => { const n = norm(g.P, g.N, i); return { p: [X(i), Y(i), Z(i)], n, c: [g.C[i * 4], g.C[i * 4 + 1], g.C[i * 4 + 2], g.C[i * 4 + 3]], a: [g.A[i * 4], g.A[i * 4 + 1], g.A[i * 4 + 2], g.A[i * 4 + 3]], f: f(Z(i), Y(i)) }; };
   const meio = (a, b, t) => ({ p: a.p.map((v, e) => v + (b.p[e] - v) * t), n: a.n.map((v, e) => v + (b.n[e] - v) * t), c: a.c.map((v, e) => v + (b.c[e] - v) * t), a: a.a });
@@ -103,7 +104,7 @@ export function parte(d, g, comPele, inteiro) {
     // fita da fresta: acompanha a junta e fica na lataria, de batente. A moldura que contorna as janelas das duas portas também passa rente à junta, mas é partida
     const media = D.reduce((t, i) => t - f(Z(i), Y(i)), 0) / D.length; if (media < .012 && r < .9 && b[1] - a[1] > .35 && (r < .15 || media < .0005 || SEM_MOLDURA.includes(d.nome))) continue;
     // triângulo só de dentro passa a ser da porta sem mudar; o que cruza a junta é partido; o resto fica
-    const den = [], cruza = [], usado = new Set(), fp = frente && d.V && f === d.f ? d.fv : f, forro = a[0] < -.2 && b[0] > .2 && !g.nome.startsWith('vidro'), pano = y => !comPele || !CANTO.includes(d.nome) ? .05 : .05 + .10 * Math.max(0, Math.min(1, (d.peitoril + .33 - y) / .06)), funda = (z, y, x) => Math.max(f(z, y), prof(x, y, z) - pano(y));
+    const den = [], cruza = [], usado = new Set(), fp = frente && d.V && f === d.f ? d.fv : f, forro = a[0] < -.2 && b[0] > .2 && !g.nome.startsWith('vidro'), pano = y => !comPele || !CANTO.includes(d.nome) ? .05 : .05 + .10 * Math.max(0, Math.min(1, (d.peitoril + .33 - y) / .06)), alem = (x, y, z) => { const p = prof(x, y, z); return !g.nome.startsWith('vidro') && z > d.z1 - .7 && !antigo ? Math.min(p - pano(y), Math.max(f(z, y) + .01, p - .21)) : p - pano(y); }, funda = (z, y, x) => Math.max(f(z, y), alem(x, y, z));
     for (const t of c.t) {
       if (agulha.has(t)) continue; const I = [g.I[t], g.I[t + 1], g.I[t + 2]], q = I.map(i => ponto(i)), fica = () => I.forEach(i => usado.add(i)); if (q.some(v => v.p[0] * sg < .2)) { fica(); continue; }
       if (fp !== f) for (const v of q) v.f = fp(v.p[2], v.p[1]);
@@ -113,9 +114,10 @@ export function parte(d, g, comPele, inteiro) {
       if (!tampo && !dentroDe(m[0] * sg, m[1], m[2])) { fica(); continue; }
       // vidro da porta emendado no para-brisa: o que olha para o lado é da porta, inteiro, sem corte na coluna
       if (g.nome.startsWith('vidro') && a[0] < -.2 && b[0] > .2) { if (Math.abs(n[0]) > .8 * Math.hypot(...n) && f(m[2], m[1]) < .03 || Math.abs(n[0]) > .5 * Math.hypot(...n) && f(m[2], m[1]) < .012) den.push([t, I, q]); else fica(); continue; }
-      if (forro && m[1] > d.peitoril + .15) { // da janela para cima, o forro da porta acaba numa linha só, a 5 cm da chapa, e não de triângulo em triângulo. Nos carros de CANTO, a linha vai até 15 cm no canto do retrovisor
-        const w = q.map(v => prof(...v.p) - pano(v.p[1])); if (Math.min(...w) >= 0 || q.every(v => v.f >= 0) && Math.min(...q.map(v => v.f)) > .06) { fica(); continue; }
-        if (Math.max(...w) > -.002) { q.forEach((v, e) => v.f = Math.max(v.f, w[e])); fica(); cruza.push([t, q, funda]); continue; }
+      const canto = m[2] > d.z1 - .4 && !antigo;
+      if ((forro || !frente && !g.nome.startsWith('vidro') && canto) && m[1] > d.peitoril + (canto ? .12 : .15)) { // da janela para cima, o forro da porta acaba numa linha só, a 5 cm da chapa, e não de triângulo em triângulo. Na coluna da frente, tudo o que avança mais de 1 cm no vão vai com a porta: ali a linha dos 5 cm saía toda recortada. Nos carros de CANTO, a linha vai até 15 cm no canto do retrovisor
+        const w = q.map(v => alem(...v.p)); if (Math.min(...w) >= 0 || q.every(v => v.f >= 0) && Math.min(...q.map(v => v.f)) > .06) { fica(); continue; }
+        if (Math.max(...w) > -.002 || m[2] > d.z1 - .7 && !antigo) { q.forEach((v, e) => v.f = Math.max(v.f, w[e])); fica(); cruza.push([t, q, funda]); continue; }
       }
       const rente = pele(m[1], m[2]) - m[0] * sg < .05;
       if (!rente && !tampo && (pele(m[1], m[2]) - m[0] * sg > .12 || Math.abs(n[0]) < .5 * Math.hypot(...n) || m[1] < d.y0 + .05)) { fica(); continue; }
@@ -170,7 +172,7 @@ export function parte(d, g, comPele, inteiro) {
     for (let i = 0; i < F.length; i++) { const a = F[i], b = F[(i + 1) % F.length], mz = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; if (d.V && my > d.topo - .12 && f(mz, my + .03) < 0 || d.nome === 'kombi' && mz > 1.8 && my > d.peitoril || d.nome === 'santana' && mz > d.z1 - .3 && my > d.topo - .06) continue; // na Kombi, a junta sobe por cima do capô, e ali a espessura saía para fora da lata; no Santana, ela boiava no pé da coluna
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nz = giro * (b[1] - a[1]) / l, ny = -giro * (b[0] - a[0]) / l; // para fora da porta, no plano (z, y)
       for (const [qual, o, fundo] of [[s, -.0025, my > d.topo - .4 && !d.V && d.topo > 1.12 && my > 1.0 ? .035 : .075], [0, .0025, .10]]) {
-        const dir = qual ? 1 : -1, [A, B] = [a, b].map(p => [d.chapa(p[1], p[0]) - .004, p[1] + ny * o, p[0] + nz * o]), [ta, tb] = my < d.peitoril ? [fundo, fundo] : vai(A, B, fundo); if (!ta && !tb) continue;
+        const dir = qual ? 1 : -1, [A, B] = [a, b].map(p => [d.chapa(p[1], p[0]) - .004, p[1] + ny * o, p[0] + nz * o]), [ta, tb] = my < d.peitoril ? [fundo, fundo] : vai(A, B, fundo); if (!ta && !tb || !qual && my > d.peitoril + .1 && my < d.peitoril + .45 && mz > d.z1 - .5 && (d.nome === 'd20' || Math.max(ta, tb) < .014 || !d.temChapa(my + ny * .012, mz + nz * .012, (A[0] + B[0]) / 2))) continue; // fina demais, ou sem lata do lado de fora, a espessura do batente ficaria boiando
         const v = [[A, 0], [B, 0], [B, tb], [A, ta]].map(([p, t]) => ({ p: [sg * (p[0] - t), p[1], p[2]], n: [0, ny * dir, nz * dir], c: cor, a: lata }));
         const o3 = sg * giro * dir > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]; const id = v.map(q => V.push({ ...q, s: qual }) - 1); T.push(...o3.map(q => id[q])); } }
   }
@@ -195,7 +197,8 @@ export function pele(d) {
 // o x da chapa medido por um raio de lado, sem as peças pequenas presas nela (retrovisor, maçaneta); onde não há chapa, vale o da grade
 function chapa(d) {
   const g = d.c0, T = []; for (const q of grupos(g.n, g.I, g.w)) { const [a, b] = caixa(g, q); if (b[1] - a[1] < .4 && b[2] - a[2] < .5) continue; for (const t of q.t) for (let e = 0; e < 3; e++) for (let k = 0; k < 3; k++) T.push(g.P[g.I[t + e] * 4 + k] * g.k); }
-  const A = arvore(Float32Array.from(T)); return (y, z) => { const x = 1.5 - acha(A, 1.5, y, z, -1, 0, 0, 1.2), p = d.pele(y, z); return Math.abs(x - p) < .06 ? x : p; };
+  const A = arvore(Float32Array.from(T)), raio = (y, z) => 1.5 - acha(A, 1.5, y, z, -1, 0, 0, 1.2); d.temChapa = (y, z, x) => Math.abs(raio(y, z) - x) < .018;
+  return (y, z) => { const x = raio(y, z), p = d.pele(y, z); return Math.abs(x - p) < .06 ? x : p; };
 }
 // a altura de baixo do vidro da porta
 function peitoril(d) {

@@ -120,7 +120,7 @@ priv fn poe_nid(mut v: Vec<u8>, nid: u64) {
 
 priv fn le_nid(j: Json, i: u64) -> u64 {
     if j.tipo(i) != .Texto { return 0 }
-    let s = j.texto.view_of()[j.nos[i].ini.to_u64()..j.nos[i].fim.to_u64()]
+    let s = j.letras(i)
     let q: u64 = 0
     let n: u64 = 0
     let tem = false

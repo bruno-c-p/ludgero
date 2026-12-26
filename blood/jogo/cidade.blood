@@ -140,9 +140,18 @@ pub struct Cidade { pub quadras: Vec<Quadra>, pub paredes: Paredes, pub fundo: M
 pub fn Cidade.nova() -> Cidade { Cidade { quadras: [], paredes: Paredes.novas(), fundo: Malha.nova(), rampas: [] } }
 
 /// Lê a lista das quadras: assenta cada obra no relevo, levanta as paredes e planta as árvores.
-pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, m: Mundo, j: Json) {
-    for q in j.itens(0) {
+/// Devolve os pontos do mapa que as quadras cobrem. O arquivo tem 4 MB e aberto inteiro ocuparia o triplo: vai uma quadra por vez.
+pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, m: Mundo, move d: Vec<u8>) -> Vec<(f32, f32)> {
+    // do tamanho que elas têm hoje: crescendo dobrado, sobravam uns 10 MB de buracos
+    c.fundo.v.reserve(1_450_000)
+    c.fundo.i.reserve(320_000)
+    let cobertos: Vec<(f32, f32)> = []
+    let p = Passada.nova(move d)
+    while p.proximo() {
+        let j = p.j
+        let q: u64 = 0
         if j.tipo(q) != .Objeto { continue }
+        for t in j.itens(j.em(q, "tira")) { cobertos.push((j.f(j.item(t, 0)), j.f(j.item(t, 1)))) }
         let centro = j.em(q, "c")
         let ini = c.fundo.i.len().to_u32()
         let quadra = Quadra {
@@ -166,6 +175,7 @@ pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, m: Mundo, j: Json) {
         quadra.caixa = Caixa { x0: quadra.x - r, x1: quadra.x + r, y0: y - 30.0, y1: y + 45.0, z0: quadra.z - r, z1: quadra.z + r }
         c.quadras.push(quadra)
     }
+    cobertos
 }
 
 priv fn assenta(m: Mundo, j: Json, o: u64) -> Obra {

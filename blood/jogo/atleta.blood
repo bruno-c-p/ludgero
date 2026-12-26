@@ -383,7 +383,9 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
             a.rb = g.converte(a.av, a.a, mut a.b)
             if faz == .Nada && a.nado > 0.0 {
                 let r = g.ato(BRACADA, a.ph * g.atos[BRACADA].n.to_f32(), a.av, -0.1, mut a.ti)
-                r[1] += 1.40
+                // o quadril vai na flor da água, com o peito um pouco mais alto que ele
+                r[1] += 1.29
+                poe_giro(mut a.ti, 0, junta_giro(giro_no(0, -0.13), le_giro(a.ti, 0)))
                 a.junta_ti(r, suave(0.0, 1.0, a.nado))
             } else if faz == .Ar {
                 // o salto capturado, no ponto em que a subida ou a descida está; em queda alta, braços e pernas procuram apoio

@@ -4,7 +4,7 @@ const $ = i => document.getElementById(i), CORES = ['#ff5c8f', '#4fd18b', '#5cb8
 const traco = (p, fecha) => { const t = new Path2D(); for (let i = 0; i < p.length; i += 2) t[i ? 'lineTo' : 'moveTo'](p[i], p[i + 1]); if (fecha) t.closePath(); return t; };
 
 // O chão é o mesmo de game/js/ui.js: o tipo de cada metro em surf.bin e, onde não há cidade, a foto do terreno bem escurecida.
-import { busca } from './rede.js?v=7e18d3bce957';
+import { busca } from './rede.js?v=c861a43a9b4d';
 const S = 8192, X0 = -4296, Z0 = -3196, COL = { 1: [150, 160, 172], 2: [150, 160, 172], 3: [104, 98, 90], 4: [58, 66, 78], 5: [40, 47, 58], 6: [27, 62, 92], 7: [150, 160, 172], 8: [36, 66, 50] };
 // Aberto, o arquivo tem uns 9 MB e fica num bloco só, preenchido aos pedaços: o celular não tem folga para duas cópias. Quadrado de 16 m de um tipo só é um número; os outros têm dois metros em cada byte.
 async function abreMapa() {

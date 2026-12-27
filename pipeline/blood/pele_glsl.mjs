@@ -2,13 +2,17 @@
 //   node pipeline/blood/pele_glsl.mjs /tmp/pele_info.json
 import fs from 'node:fs';
 const SAIDA = new URL('../../blood/jogo/pele.blood', import.meta.url), GL = { FLOAT: 0x1406, INT: 0x1404, SHORT: 0x1402, BYTE: 0x1400, UBYTE: 0x1401 };
-// As fotos têm lugar fixo na placa (FOTOS, em pintor.blood): campo da rua em uCor, capim e quintal em uNor, normal do terreno em uOrm, dono da calçada em tA, trinca em tB; uFoto muda com o material
+// As fotos têm lugar fixo na placa (FOTOS, em pintor.blood): campo da rua e capim em uCor, quintal em uNor, inclinação do terreno em uOrm, dono da calçada em tA, trinca em tB; uFoto muda com o material
 const PRELUDIO = `in vec3 vP;in vec3 vN;layout(location=0) out vec4 saida;uniform sampler2D uCor,uNor,uMata,uFoto,tA,tB;uniform highp sampler2DArray uMatA,uMatB;
 // a parede lê a tabela da cidade em uOrm também nos vértices, e os dois lados têm que declarar a mesma precisão: há placa que recusa o programa
 #ifdef PAREDE_
 uniform highp sampler2D uOrm;
 #else
-uniform sampler2D uOrm;
+uniform sampler2DArray uOrm;
+JANELA_
+INCLINA
+// distância da rua mais perto, em dois canais, e quanto o lugar é gramado: fora da janela, longe de qualquer rua
+vec4 rua_(vec2 w){return mix(vec4(1.),texture(uCor,(w-MUNDO.xy)/4096.),smoothstep(8.,40.,dentro_(w)));}
 #endif
 #define texture2D texture
 #define vWP vP
@@ -16,8 +20,6 @@ uniform sampler2D uOrm;
 #define uNoise uRuido
 #define uPm uMatA
 #define uPn uMatB
-#define uCampo uCor
-#define uNt uOrm
 #define uMt uMata
 #define uLt tA
 #define tC tB
@@ -27,11 +29,10 @@ uniform sampler2D uOrm;
 #define viewMatrix 1.
 #define vViewPosition (uCam-vP)
 #define inverseTransformDirection(n,m) (n)
-const vec3 uO=vec3(-4296.,-3196.,8192.);
 vec3 claro(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
 `;
 const limpa = s => s.replace(/uniform (highp )?(sampler2D|sampler2DArray|float|vec3|vec4) [^;]*;/g, '').replaceAll('flat varying', 'flat in').replaceAll('varying', 'in')
-  .replaceAll('texture2D(uSm,q).r', 'texture(uNor,q).r').replaceAll('texture2D(uLot,lq).r', 'texture(uNor,lq).g').replace(/texture2D\(uGt,q\)\.rgb/g, 'claro(texture(uFoto,q).rgb)').replace(/textureLod\(uGt,q,4\.\)\.rgb/g, 'claro(textureLod(uFoto,q,4.).rgb)')
+  .replaceAll('texture2D(uSm,q).r', 'rua_(vWP.xz).b').replaceAll('texture2D(uCampo,q)', 'rua_(vWP.xz)').replaceAll('texture2D(uCampo,(p-CO)/8192.)', 'rua_(p)').replace(/const vec2 CO=[^;]*;/g, '').replaceAll('texture2D(uNt,q).rg*2.-1.', 'pende_(vWP.xz)').replaceAll('(vWP.xz-uO.xy)/uO.z', '(vWP.xz-MUNDO.xy)/MUNDO.zw').replaceAll('texture2D(uLot,lq).r', 'texture(uNor,lq).g').replace(/texture2D\(uGt,q\)\.rgb/g, 'claro(texture(uFoto,q).rgb)').replace(/textureLod\(uGt,q,4\.\)\.rgb/g, 'claro(textureLod(uFoto,q,4.).rgb)')
   .split('\n').map(l => l.replace(/(^|\s)\/\/.*$/, '').trim()).filter(Boolean).join('\n');
 // mato não espelha: o quanto o brilho cai vem da luz do jogo
 const matoFosco = fl => { const m = fl.match(/float bs_=(.*?); reflectedLight/); if (!m) throw Error('brilho do mato'); return `gBri_=${m[1]};`; };

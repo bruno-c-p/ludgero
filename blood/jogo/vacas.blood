@@ -109,7 +109,7 @@ priv fn Vacas.pasta(mut p: Vacas, m: Mundo, px: f32, pz: f32) {
     for c in p.casas { if c.0 == i && c.1 == k { return } }
     let x = i.to_f32() * PASTO + 45.0
     let z = k.to_f32() * PASTO + 45.0
-    if m.cidade(x, z) || m.piso(x, z) != 0 || m.verde(x, z) > 0.25 || m.inclina(x, z, 8.0).1 < 0.93 { return }
+    if !m.tem(x, z, 50.0) || m.cidade(x, z) || m.piso(x, z) != 0 || m.verde(x, z) > 0.25 || m.inclina(x, z, 8.0).1 < 0.93 { return }
     p.casas.push((i, k))
     let n = 2 + (acaso(k, i) * 5.0).to_i32()
     for q in 0..n {

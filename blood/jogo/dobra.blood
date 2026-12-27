@@ -9,6 +9,11 @@ const CORPOS_DOBRA: u64 = 6
 /// O tronco vem primeiro; depois a cabeça, os braços e as pernas.
 const CAPSULAS: [(u64, u64, u64, f32, f32); 14] = [(0, 15, 19, 1.0, 0.16), (3, 0, 4, 1.0, 0.17), (4, 4, 6, 0.75, 0.20), (6, 5, 6, 2.6, 0.13), (8, 8, 9, 1.0, 0.09), (9, 9, 10, 1.7, 0.07), (12, 12, 13, 1.0, 0.09), (13, 13, 14, 1.7, 0.07), (15, 15, 16, 1.0, 0.12), (16, 16, 17, 1.0, 0.09), (17, 17, 18, 1.4, 0.08), (19, 19, 20, 1.0, 0.12), (20, 20, 21, 1.0, 0.09), (21, 21, 22, 1.4, 0.08)]
 const N_CAPSULAS: u64 = 14
+/// Com pedido de entrega há mais uma, a mochila: o osso do peito, o meio dela dali para trás, meio comprimento para os lados e o raio.
+const MOCHILA: u64 = 5
+const MEIO_MOCHILA: [f32; 3] = [0.0, -0.13, -0.30]
+const LADO_MOCHILA: f32 = 0.08
+const RAIO_MOCHILA: f32 = 0.21
 
 pub struct Dobra {
     pub ligada: bool = false
@@ -36,11 +41,11 @@ pub struct Dobra {
 const FS_DOBRA: str = r"
 uniform mat4 uM,uN;uniform vec4 uB[54],uV[12];uniform int uX;
 // o jogador: esfera em volta e chão; por parte, a cápsula de onde ela estava e o giro com lugar que a leva para agora
-uniform vec4 uE[56],uG,uR;uniform float uY;uniform mat4 uO,uP;
+uniform vec4 uE[60],uG,uR;uniform int uW;uniform float uY;uniform mat4 uO,uP;
 bool corpo_;
 vec3 roda_(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
 bool parte_(vec3 r,out vec3 p){vec3 e=r-uG.xyz;if(dot(e,e)>uG.w||r.y<uY)return false;float m=1.;int n=0;
- for(int i=0;i<14;i++){vec4 a=uE[i*4],b=uE[i*4+1];vec3 l=b.xyz-a.xyz,q=r-a.xyz;float d=length(q-l*clamp(dot(q,l)/max(dot(l,l),1e-5),0.,1.))/(a.w*1.2+.04);if(d<m){m=d;n=i;}}
+ for(int i=0;i<15;i++){if(i>=uW)break;vec4 a=uE[i*4],b=uE[i*4+1];vec3 l=b.xyz-a.xyz,q=r-a.xyz;float d=length(q-l*clamp(dot(q,l)/max(dot(l,l),1e-5),0.,1.))/(a.w*1.2+.04);if(d<m){m=d;n=i;}}
  p=roda_(uE[n*4+2],r)+uE[n*4+3].xyz;return m<1.;}
 vec2 vai_(vec3 r){corpo_=false;vec4 k=uM*vec4(r,1.);vec3 g;if(uG.w>0.&&parte_(r,g)){k=uP*vec4(g,1.);corpo_=true;return k.w<.01?vec2(9.):k.xy/k.w*.5+.5;}
  for(int i=0;i<6;i++){if(i>=uX)break;int b=i*9;vec3 e=r-uB[b].xyz;if(dot(e,e)>uB[b].w)continue;vec3 l=abs((mat4(uB[b+1],uB[b+2],uB[b+3],uB[b+4])*vec4(r,1.)).xyz);if(max(l.x,max(l.y,l.z))<1.){k=mat4(uB[b+5],uB[b+6],uB[b+7],uB[b+8])*vec4(r,1.);corpo_=true;break;}}
@@ -57,7 +62,7 @@ vec2 vem_(vec2 s){mat3 B=mat3(normalize(uC[26].xyz),normalize(uC[27].xyz),-uC[28
   float f=max(abs(e.x)/uJ.x,abs(e.y)/uJ.y);if(corpo_&&f<.75&&d<z){m=u;z=d;h=f;}}
  // o mesmo com o jogador, parte por parte: as duas mais perto deste ponto da tela
  if(uG.w>0.&&s.x>uR.x&&s.y>uR.y&&s.x<uR.z&&s.y<uR.w){vec2 P=.5/uJ.xy;float y=length(vec3(uP[0].y,uP[1].y,uP[2].y))*P.y,m0=1.5,m1=1.5;vec2 u0=s,u1=s;
-  for(int i=0;i<14;i++){vec4 a=uE[i*4],b=uE[i*4+1],q=uE[i*4+2];vec3 t=uE[i*4+3].xyz;vec4 A=uP*vec4(roda_(q,a.xyz)+t,1.),C=uP*vec4(roda_(q,b.xyz)+t,1.);if(A.w<.1||C.w<.1)continue;
+  for(int i=0;i<15;i++){if(i>=uW)break;vec4 a=uE[i*4],b=uE[i*4+1],q=uE[i*4+2];vec3 t=uE[i*4+3].xyz;vec4 A=uP*vec4(roda_(q,a.xyz)+t,1.),C=uP*vec4(roda_(q,b.xyz)+t,1.);if(A.w<.1||C.w<.1)continue;
    vec2 c=A.xy/A.w,l=(C.xy/C.w-c)*P,e=(s*2.-1.-c)*P;float k=clamp(dot(e,l)/max(dot(l,l),1e-3),0.,1.),d=length(e-l*k)*mix(A.w,C.w,k)/(y*a.w);
    if(d<m1){vec4 o=uO*vec4(mix(a.xyz,b.xyz,k),1.);vec2 u=s-(c*.5+.5+l*k*uJ.xy)+onde_(o);if(d<m0){m1=m0;u1=u0;m0=d;u0=u;}else{m1=d;u1=u;}}}
   for(int a=0;a<2;a++){if((a==0?m0:m1)>1.4)break;vec2 u=a==0?u0:u1,e=vec2(0.);float d=0.;for(int j=0;j<3;j++){vec2 c=ponto_(u);vec3 p=vp(c);d=-p.z;e=s-(vai_(B*p)-c)-u;if(!corpo_)break;u+=e;}
@@ -145,6 +150,8 @@ const GIRO_DOBRA: f32 = 0.99905
 /// Este quadro pode só mover o anterior? `f` é o rumo da câmera. Câmera que pulou ou girou demais, lente que mudou e entrada ou saída de carro pedem o quadro inteiro.
 pub fn Jogo.so_move(j: Jogo, f: [f32; 3]) -> bool {
     let d = j.dobra
+    // pegou ou largou a mochila
+    if j.em() == .None && d.partes.len() != j.quantas_partes() { return false }
     if d.rumo[0] * f[0] + d.rumo[1] * f[1] + d.rumo[2] * f[2] < GIRO_DOBRA { return false }
     if !(d.ligada && d.pode) || j.parede_rente(f, longe_de(j.cam, d.eu)) || j.alguem_colado(f) { return false }
     let em = match j.em() {
@@ -231,7 +238,7 @@ pub fn Jogo.move_quadro(mut j: Jogo, vp: [f32; 16], r: [f32; 3], u: [f32; 3], f:
     let p = j.dobra.programa()
     let eu = j.dobra.eu
     let volta_ = vezes(vp, muda(eu[0] - j.cam[0], eu[1] - j.cam[1], eu[2] - j.cam[2]))
-    let a_pe = j.em() == .None && j.dobra.partes.len() == N_CAPSULAS
+    let a_pe = j.em() == .None && j.dobra.partes.len() == j.quantas_partes()
     if a_pe { j.posa_eu(j.dobra.luz) }
     let q = std.mem.take(mut j.dobra.agora)
     j.corpos_perto(mut q)
@@ -310,17 +317,29 @@ pub fn Jogo.move_quadro(mut j: Jogo, vp: [f32; 16], r: [f32; 3], u: [f32; 3], f:
     placa.Gl.pontos(placa.TRI, 42)
 }
 
+/// O corpo a pé e, com pedido na mão, a mochila.
+priv fn Jogo.quantas_partes(j: Jogo) -> u64 { if j.ent.on { N_CAPSULAS + 1 } else { N_CAPSULAS } }
+
 /// Giro e lugar no mundo de cada parte do jogador, da pose que está na tabela.
 priv fn Jogo.partes_de_mim(j: Jogo) -> Vec<([f32; 4], [f32; 3])> {
     let s: Vec<([f32; 4], [f32; 3])> = []
     if j.em() != .None { return s }
     let v = giro_no(1, j.eu.yaw)
-    for k in 0..N_CAPSULAS {
-        let e = CAPSULAS[k].0 * 8
+    for k in 0..j.quantas_partes() {
+        let e = (if k < N_CAPSULAS { CAPSULAS[k].0 } else { MOCHILA }) * 8
         let t = j.gente.tela
         s.push((junta_giro(v, [t[e], t[e + 1], t[e + 2], t[e + 3]]), mais_v([j.eu.x, j.eu.y, j.eu.z], roda_v(v, [t[e + 4], t[e + 5], t[e + 6]]))))
     }
     s
+}
+
+/// As duas pontas e o raio da cápsula `k` no corpo parado, com os ossos em `rp`.
+priv fn capsula(rp: [f32], k: u64) -> ([f32; 3], [f32; 3], f32) {
+    let (_, a, b, ate, raio) = CAPSULAS[k]
+    let da: [f32; 3] = [rp[a * 3], rp[a * 3 + 1], rp[a * 3 + 2]]
+    let pb = da
+    for i in 0..3u64 { pb[i] += (rp[b * 3 + i] - da[i]) * ate }
+    (da, pb, raio)
 }
 
 /// Manda para o programa onde cada parte do jogador estava, visto de `eu`, e o que a leva para agora, na tela `vp` da câmera. Devolve o
@@ -336,18 +355,19 @@ priv fn Jogo.leva_partes(j: Jogo, p: u32, tem: bool, eu: [f32; 3], vp: [f32; 16]
     let meio: [f32; 3] = [0.0f32; 3]
     let r: [f32; 4] = [9.0, 9.0, -9.0, -9.0]
     let pontas: Vec<([f32; 3], f32)> = []
-    for k in 0..N_CAPSULAS {
-        let (_, a, b, ate, raio) = CAPSULAS[k]
+    let quantas = agora.len()
+    for k in 0..quantas {
         let (q, t) = j.dobra.partes[k]
         let (nq, nt) = agora[k]
-        let da: [f32; 3] = [rp[a * 3], rp[a * 3 + 1], rp[a * 3 + 2]]
-        let pb = da
-        for i in 0..3u64 { pb[i] += (rp[b * 3 + i] - da[i]) * ate }
+        let (da, pb, raio) = if k < N_CAPSULAS { capsula(rp, k) } else {
+            let c: [f32; 3] = [rp[MOCHILA * 3] + MEIO_MOCHILA[0], rp[MOCHILA * 3 + 1] + MEIO_MOCHILA[1], rp[MOCHILA * 3 + 2] + MEIO_MOCHILA[2]]
+            ([c[0] - LADO_MOCHILA, c[1], c[2]], [c[0] + LADO_MOCHILA, c[1], c[2]], RAIO_MOCHILA)
+        }
         let gira_ = junta_giro(nq, inverso(q))
         let vai = mais_v(roda_v(gira_, menos_v(eu, t)), menos_v(nt, j.cam))
         let ca = menos_v(mais_v(roda_v(q, da), t), eu)
         let cb = menos_v(mais_v(roda_v(q, pb), t), eu)
-        for i in 0..3u64 { meio[i] += (ca[i] + cb[i]) / (N_CAPSULAS * 2).to_f32() }
+        for i in 0..3u64 { meio[i] += (ca[i] + cb[i]) / (quantas * 2).to_f32() }
         for (c, w) in [(ca, raio), (cb, 0.0f32)] {
             for i in 0..3u64 { s.push(c[i]) }
             s.push(w)
@@ -367,6 +387,7 @@ priv fn Jogo.leva_partes(j: Jogo, p: u32, tem: bool, eu: [f32; 3], vp: [f32; 16]
     let longe: f32 = 0.0
     for (c, raio) in pontas { longe = std.f32.max(longe, longe_de(c, meio) + raio * 1.2 + 0.04) }
     placa.Gl.uv4(placa.Gl.uniforme(p, "uE"), s)
+    placa.Gl.u1i(placa.Gl.uniforme(p, "uW"), quantas.to_i32())
     placa.Gl.u4f(placa.Gl.uniforme(p, "uG"), meio[0], meio[1], meio[2], longe * longe)
     placa.Gl.u4f(placa.Gl.uniforme(p, "uR"), r[0], r[1], r[2], r[3])
     placa.Gl.u1f(placa.Gl.uniforme(p, "uY"), j.dobra.pes - eu[1] + 0.02)

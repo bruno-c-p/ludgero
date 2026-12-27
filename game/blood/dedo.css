@@ -1,7 +1,7 @@
 /* A imagem cobre a janela; o resto vem do menu.css, do sala.css e do drone.css do jogo. */
 #tela{width:100%;height:100%;touch-action:none;outline:none}
 /* botões para jogar com o dedo */
-.b,#st{display:none}.b [data-q]{display:none}[data-m45=pe] [data-q~=pe],[data-m45=arma] [data-q~=arma],[data-m45=carro] [data-q~=carro],[data-m45=moto] [data-q~=moto],[data-m45=carona] [data-q~=carona],[data-m45=voo] [data-q~=voo],[data-m45=agua] [data-q~=agua]{display:grid}
+.b,#st{display:none}.b [data-q]{display:none}[data-m45=pe] [data-q~=pe],[data-m45=arma] [data-q~=arma],[data-m45=carro] [data-q~=carro],[data-m45=moto] [data-q~=moto],[data-m45=carona] [data-q~=carona],[data-m45=voo] [data-q~=voo],[data-m45=agua] [data-q~=agua],[data-m45=treino] [data-q~=treino]{display:grid}
 /* As medidas são em pontos de um iPhone deitado (393 de altura) e crescem pouco em tela maior. --d é a borda direita livre da câmera e dos cantos.
    Um botão grande onde o polegar descansa (.g) e três em arco em volta dele (.a1 a .a3); Sair e Pausa ficam em cima, longe do dedo, para não sair do carro sem querer. */
 .b,#st{--u:clamp(1px,calc(100cqh/393),1.3px);--d:max(var(--sr),14px);--cal:#f4eee1;--asf:#0d0f11}
@@ -43,10 +43,19 @@ html.toque #hud{left:var(--sl);right:var(--sr);top:var(--st)}html.toque #menu{--
 /* o botão Entrar já diz o que dá para fazer: a frase no meio da tela só repetia. O nome da rua não passa da largura do mapinha */
 html.toque #prompt{display:none!important}
 .dedo #rua,.dedo.dentro #rua{width:15em;max-width:none}.dedo #rua div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dedo #street{font-size:1em}.dedo #zone{letter-spacing:.12em}
+/* o cartão da entrega fica ao lado do mapinha, os recados embaixo dele e os números do drone à direita */
+.dedo #hud:has(#ped.on) #dr .n{left:32.6em}
+.dedo #ped{left:17.4em}.dedo #hud:has(#ped.on) #toast{top:calc(6.6em + 1cqh);font-size:18px}
 /* pausa: "Voltar pro jogo" cabe numa linha só. Fechar e as barras das Opções continuam finos, mas o dedo pega o Fechar em 40 px e cada barra na altura da linha dela, sem invadir a de baixo */
 html.toque #menu.pause nav #play{font-size:min(2.3em,3.1cqw)}
 html.toque .tab .x{position:relative}html.toque .tab .x::after{content:"";position:absolute;inset:-12px -14px}
 html.toque .row input[type=range]{height:2.7em;margin:-.55em 0}
+/* academia: quantas repetições e para onde o corpo está indo, só enquanto se treina */
+#treino{position:absolute;left:50%;bottom:calc(16% + .8em);transform:translateX(-50%);width:15em;padding:.7em 1em .8em;border-radius:.5em;background:rgba(13,15,17,.62);color:#f4eee1;text-align:center;opacity:0;transition:opacity .35s;pointer-events:none}#treino.on{opacity:1}
+#treino b{font:800 1.05em/1 Archivo,Arial,sans-serif;font-stretch:112%}#treino div{display:flex;align-items:center;gap:.6em;margin-top:.6em}#treino span{font:600 .72em/1 Archivo,Arial,sans-serif;opacity:.8}
+#treino p{position:relative;flex:1;height:.42em;margin:0;border-radius:.3em;background:rgba(244,238,225,.22)}#treino p::before{content:"";position:absolute;left:50%;top:-.18em;bottom:-.18em;width:2px;margin-left:-1px;background:#f4eee1}
+#treino i{position:absolute;top:0;bottom:0;left:50%;width:0;border-radius:.3em;background:#f6b93b}
+.dedo #treino{bottom:auto;top:1.2em}
 /* ---- comércio: a frase de quem chega, a lista do balcão e o dinheiro ---- */
 #chega{position:absolute;left:50%;top:84%;transform:translate(-50%,-116%);display:flex;align-items:center;gap:.5em;font:700 18px Arial,sans-serif;background:rgba(10,15,12,.72);padding:7px 14px 7px 9px;white-space:nowrap}#chega[hidden]{display:none}:is(#chega,#balcao) kbd{display:inline-grid;place-items:center;min-width:1.55em;height:1.55em;border-radius:.3em;background:#f4eee1;color:#0d0f11;font:800 .82em/1 Archivo,Arial,sans-serif}
 #grana{position:absolute;right:1.4em;top:1.25em;font:500 1.7em/1 Oswald,sans-serif;font-variant-numeric:tabular-nums;color:#8fe0a6;opacity:0;transition:opacity .25s}#grana:is(.on,.perto){opacity:1}.dedo #grana{right:auto;left:50%;top:1.1em;transform:translateX(-50%);font-size:1.35em}

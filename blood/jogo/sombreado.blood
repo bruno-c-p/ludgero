@@ -479,7 +479,7 @@ void main(){float s=aI.z/32.;vec2 w=aI.xy+aP.xy*s;ivec2 k=ivec2(floor((w-vec2(-4
 
 /// Modelos com textura: árvore, planta, igreja, gente. `uJ`: corte da folha, vento, ganho de cor, luz própria.
 pub const VS_MODELO: str = r"
-layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=3) in vec4 aC;layout(location=4) in vec2 aU;layout(location=6) in vec4 aI;layout(location=7) in vec4 aG;uniform vec4 uJ;uniform vec4 uV[3];
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=3) in vec4 aC;layout(location=4) in vec2 aU;layout(location=6) in vec4 aI;layout(location=7) in vec4 aG;uniform vec4 uJ;uniform vec4 uV[5];
 #ifdef SOMBRA
 uniform mat4 uL;
 #endif
@@ -488,7 +488,7 @@ void main(){float s=sin(aG.x),c=cos(aG.x);vec3 p=aP;vI=vec4(aI.xz,distance(aI.xz
  if(uJ.y>0.){float fa=aI.x*.13+aI.z*.17,y=max(p.y,0.),v=(1.+uWet*.5)*(.55+.45*sin(uTime*.37+aI.x*.021+aI.z*.017)),tr=y*y*.0011*v,b=aC.g*v*uJ.y,f=aC.b;p.x+=tr*(.6+sin(uTime*1.1+fa));p.z+=tr*.6*sin(uTime*.83+fa*1.7);
   p+=vec3(sin(uTime*1.9+fa+f*23.),sin(uTime*2.3+f*31.)*.6,cos(uTime*1.7+f*17.))*b*.06+vec3(sin(uTime*6.3+f*61.+aU.x*7.),cos(uTime*7.1+f*47.),sin(uTime*5.7+aU.y*9.))*b*.012;}
  // academia: quem está no aparelho mexe os pêndulos (w 1) ou a alavanca (w 2); as contas de game/js/praca_glb.js
- for(int i=0;i<3;i++)if(uV[i].w>.5&&distance(aI.xz,uV[i].xy)<.3){float g=0.;vec2 e=vec2(1.18,0.);if(uV[i].w<1.5){if(abs(p.x)>.205&&p.y>.2)g=-sign(p.x)*(uV[i].z-.378);}else{e=vec2(1.42,.03);if(abs(p.x)>.09&&p.y>.95&&p.y<1.47&&p.z<.55)g=uV[i].z;}float a=cos(g),b=sin(g);vec2 r=p.yz-e;p.yz=e+vec2(a*r.x-b*r.y,b*r.x+a*r.y);}
+ for(int i=0;i<5;i++)if(uV[i].w>.5&&distance(aI.xz,uV[i].xy)<.3){float g=0.;vec2 e=vec2(1.18,0.);if(uV[i].w<1.5){if(abs(p.x)>.205&&p.y>.2)g=-sign(p.x)*(uV[i].z-.378);}else{e=vec2(1.42,.03);if(abs(p.x)>.09&&p.y>.95&&p.y<1.47&&p.z<.55)g=uV[i].z;}float a=cos(g),b=sin(g);vec2 r=p.yz-e;p.yz=e+vec2(a*r.x-b*r.y,b*r.x+a*r.y);}
  p*=aI.w;vY=p.y;p=vec3(c*p.x+s*p.z,p.y,c*p.z-s*p.x);vN=vec3(c*aN.x+s*aN.z,aN.y,c*aN.z-s*aN.x);
  vP=p+aI.xyz;vU=aU;vC=vec4(aC.rgb,aG.y);vQ=aC.a;
 #ifdef SOMBRA
@@ -543,10 +543,11 @@ void main(){}
 pub const VS_GENTE: str = r"
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in float aT;layout(location=3) in vec4 aC;layout(location=4) in vec2 aU;layout(location=5) in vec4 aW;layout(location=6) in vec4 aI;layout(location=7) in vec4 aG;
 uniform sampler2D uCor;
+layout(location=8) in vec4 aX;
 #ifdef SOMBRA
 uniform mat4 uL;
 #else
-uniform vec4 uJ;layout(location=8) in vec4 aX;layout(location=9) in vec4 aY;layout(location=10) in vec4 aZ;layout(location=11) in vec4 aF;flat out vec2 vF;out vec3 vTg;out vec2 vCa;
+uniform vec4 uJ;layout(location=9) in vec4 aY;layout(location=10) in vec4 aZ;layout(location=11) in vec4 aF;flat out vec2 vF;out vec3 vTg;out vec2 vCa;
 #endif
 out vec3 vP;out vec3 vN;out vec3 vR;out vec2 vU;flat out float vT;flat out int vLin;
 vec4 lin(int k){return texelFetch(uCor,ivec2(k,vLin),0);}
@@ -560,7 +561,10 @@ void main(){vLin=int(aG.x+.5);vec4 c1=lin(100),c2=lin(101),ro=lin(103),tr=lin(10
   if(vF.y>2.5)p+=aN*lin(105).y*aF.x*.8;else if(vF.x>0.){vec4 f=lin(105);float c=f.y*aF.z,k=.72;if(vF.y>1.5){vec3 g=vec3(0.,-1.,.25);pt=normalize(g-aN*dot(g,aN));c=f.z;k=.62;}p+=(aN*k*vF.x+pt*.70*vF.x*vF.x)*c;}
   // a mecha é uma placa reta: a luz segue o volume da cabeça, não a placa
   if(aT<.5)n=aN*.25+r*.8;}
+ else n+=aY.xyz*ch.w;
 #endif
+ // o músculo de quem treina (pipeline/musculo.py): no corpo, os números do rosto dizem para onde cada ponto cresce
+ if(aT>1.5)p+=aX.xyz*(ch.w*.1);
  {float h=tr.y-tr.x,t=(q.y-tr.x)/h,ax=abs(q.x),m=smoothstep(-.62,-.12,t)*(1.-smoothstep(.84,1.02,t))*(1.-smoothstep(.17,.27,ax));
  p.x+=q.x*m*(c1.x*.15+c1.z*.06*smoothstep(.45,.85,t));p.z+=(q.z-tr.z)*m*c1.x*.15;
  float ba=exp(-pow((t-.22)/.27,2.))*smoothstep(-.02,.10,q.z-tr.z)*(1.-smoothstep(.06,.20,ax));p.z+=ba*c1.y*.10;

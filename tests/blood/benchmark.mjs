@@ -38,7 +38,7 @@ await p.setViewportSize({ width: 750, height: 342 }); await p.waitForTimeout(150
 // parar, com a página do jogo demorando: a medida segue até ela chegar, e as linhas que acabam nesse meio tempo não podem apagar o aviso de que parou
 await opcoes(); await toca('Rodar benchmark'); await p.waitForURL(/custo/); await p.getByText(/^Medindo .*\(\d+ de/).waitFor({ timeout: 180000 }); let solta, linhas = 0; segura = new Promise(ok => solta = ok);
 // com a página nova a caminho o Playwright não lê mais esta: ela mesma conta as linhas que terminam depois do toque, e solta a página na segunda
-p.on('console', m => { if (m.text() === 'linha medida' && ++linhas === 2) solta(); }); await p.evaluate("{const b=[...document.querySelectorAll('button')].find(b=>b.textContent==='Parar');b.addEventListener('click',()=>{const d=b.previousSibling;let t=d.textContent;setInterval(()=>{if(d.textContent!==t){t=d.textContent;console.log('linha medida')}},20)})}");
+p.on('console', m => { if (m.text() === 'linha medida' && ++linhas === 2) solta(); }); await p.evaluate("{const b=[...document.querySelectorAll('button')].find(b=>b.textContent==='Parar'&&b.getClientRects().length);b.addEventListener('click',()=>{const d=b.previousSibling;let t=d.textContent;setInterval(()=>{if(d.textContent!==t){t=d.textContent;console.log('linha medida')}},20)})}");
 await toca('Parar'); await Promise.race([segura, new Promise(ok => setTimeout(ok, 60000))]); confere(linhas >= 2, 'a medida seguiu enquanto a página não chegava'); solta(); segura = null;
 await p.waitForURL(u => !/custo/.test(u)); await pronta(); confere(!await tabela() && (await guardado()).fim === 1, 'parar volta pro jogo, sem parecer que fechou');
 await b.close(); srv.close(); process.exit(ruins ? 1 : 0);

@@ -17,7 +17,7 @@ export function buildLandmarks(scene, veg) {
   }
   // ===== Rua Coberta =====
   { const a = [-33.5, -72.5], b = [-83, -13]; void a; void b; const o = W.d.bld.find(o => /Teresinha M/.test(o[9])); if (o) { const [, , , [x, z], ang, hx, hz] = o; const y = H(x, z), m = M(x, y, z, -ang); G.m = m; poeFachada(scene, 'coberta', m); /* casca em pipeline/fachadas/predios.py: coberta */ for (let i = 0; i <= 11; i++) for (const s of [-1, 1]) { const p = world(m, lerp(-hx, hx, i / 11), 0, s * (hz - .3)); addSolid({ x: p.x, z: p.z, r: .15, base: y - 1, top: y + 4.6 }); }
-      for (let i = 0; i < 90; i++) { P(21, [0xffc23a, 0xffffff, 0xffa53a][i % 3], i * .37); G.sph(lerp(-hx, hx, i / 89), 4.55 - Math.abs(Math.sin(i * .55)) * .5, (i % 2 ? 1 : -1) * (hz - .4), .06, .06, .06, 5, 3); } G.m = null; LM.coberta = { x, z, ang }; textPlane(scene, 'RUA COBERTA', 5, .8, ...world(m, hx + .15, 4.9, 0).toArray(), Math.PI / 2 - ang, { bg: '#7a1f1f', f: 'Arial Black, sans-serif' }); } }
+      for (let i = 0; i < 90; i++) { P(21, [0xffc23a, 0xffffff, 0xffa53a][i % 3], i * .37); G.sph(lerp(-hx, hx, i / 89), 4.55 - Math.abs(Math.sin(i * .55)) * .5, (i % 2 ? 1 : -1) * (hz - .4), .06, .06, .06, 5, 3); } G.m = null; LM.coberta = { x, z, ang }; } }
   // ===== Pórtico, Morro da Cruz, semáforo e grade da ponte =====
   buildMarcos(scene, veg, G, P, LM);
   // ===== Museu da Colonização: casa antiga + dinossauro de sucata =====

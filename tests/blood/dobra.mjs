@@ -28,7 +28,7 @@ for (const liga of ['', '&dobra']) {
     const foto = () => { const a = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
     const fora = (a, c) => { let n = 0; for (let i = 0; i < a.length; i++) if (i % 4 < 3 && Math.abs(a[i] - c[i]) > 24) n++; return 100 * n / (a.length * .75); };
     // um quadro inteiro, o que só move e, no mesmo instante, a pintura certa; sem pausa, que o navegador limpa a tela
-    pinta = true; T.quadro(-1); if (T.n(2) === 0) T.quadro(-1); const antes = foto(); passo(); const moveu = T.n(2) === 0, movido = foto(); T.quadro(-1); const certo = foto();
+    pinta = true; do passo(); while (T.n(2) === 0); const antes = foto(); passo(); const moveu = T.n(2) === 0, movido = foto(); T.quadro(-1); const certo = foto();
     // giro depressa demais pinta inteiro
     T.e.jogo_olha(j, .3, 0); T.quadro(1 / 60); const giro = T.n(2);
     return { movidos, moveu, movido: fora(movido, certo), parado: fora(antes, certo), giro };

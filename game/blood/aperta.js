@@ -27,11 +27,11 @@ const ASTC = `void main(){le();float mi=1.;for(int i=0;i<16;i++)mi=min(mi,P[i].a
  uvec4 x=uvec4(round(a*255.)),y=uvec4(round(b*255.));if(x.r+x.g+x.b>y.r+y.g+y.b){uvec4 z=x;x=y;y=z;}vec4 A=vec4(x)/255.,D=vec4(y)/255.-A;float q=max(dot(D,D),1e-9);
  B=uvec4(0u);K=0;poe(op?83u:66u,11);poe(0u,2);poe(op?8u:12u,4);for(int c=0;c<(op?3:4);c++){poe(x[c],8);poe(y[c],8);}
  int nb=op?3:2;for(int i=0;i<16;i++){uint w=uint(clamp(dot(P[i]-A,D)/q,0.,1.)*n+.5);for(int k=0;k<nb;k++){int e=127-(i*nb+k);B[e>>5]|=((w>>k)&1u)<<(e&31);}}o=B;}`;
-const EAC = `const int M[40]=int[40](-3,-7,-10,-13,2,6,9,12, -2,-6,-8,-10,1,5,7,9, -1,-2,-3,-10,0,1,2,9, -3,-5,-7,-9,2,4,6,8, -3,-6,-9,-15,2,5,8,14);const uint N[5]=uint[5](1u,8u,13u,15u,0u);
+const EAC = `const int M[40]=int[40](-3,-7,-10,-13,2,6,9,12, -2,-6,-8,-10,1,5,7,9, -1,-2,-3,-10,0,1,2,9, -3,-5,-7,-9,2,4,6,8, -3,-6,-9,-15,2,5,8,14);const int N[5]=int[5](1,8,13,15,0);
 uvec2 um(int c){float l=1.,h=0.;for(int i=0;i<16;i++){l=min(l,P[i][c]);h=max(h,P[i][c]);}l*=2047.;h*=2047.;float me=1e18;int mt=0;float mb=0.,mm=1.;
  for(int t=0;t<5;t++){float n0=float(M[t*8+3]),n1=float(M[t*8+7]),m=clamp(ceil((h-l)/8./(n1-n0)),1.,15.),b=clamp(round(((l+h)*.5-(n0+n1)*.5*m*8.-4.)/8.),0.,255.),s=0.;
   for(int i=0;i<16;i++){float v=P[i][c]*2047.,e=1e9;for(int k=0;k<8;k++)e=min(e,abs(clamp(b*8.+4.+float(M[t*8+k])*m*8.,0.,2047.)-v));s+=e*e;}if(s<me){me=s;mt=t;mb=b;mm=m;}}
- uint H=uint(mb)<<24|uint(mm)<<20|N[mt]<<16,L=0u;for(int i=0;i<16;i++){float v=P[(i&3)*4+(i>>2)][c]*2047.,e=1e9;uint q=0u;for(int k=0;k<8;k++){float d=abs(clamp(mb*8.+4.+float(M[mt*8+k])*mm*8.,0.,2047.)-v);if(d<e){e=d;q=uint(k);}}int s=45-3*i;if(s>=32)H|=q<<(s-32);else{L|=q<<s;if(s>29)H|=q>>(32-s);}}return uvec2(H,L);}
+ uint H=uint(mb)<<24|uint(mm)<<20|uint(N[mt])<<16,L=0u;for(int i=0;i<16;i++){float v=P[(i&3)*4+(i>>2)][c]*2047.,e=1e9;uint q=0u;for(int k=0;k<8;k++){float d=abs(clamp(mb*8.+4.+float(M[mt*8+k])*mm*8.,0.,2047.)-v);if(d<e){e=d;q=uint(k);}}int s=45-3*i;if(s>=32)H|=q<<(s-32);else{L|=q<<s;if(s>29)H|=q>>(32-s);}}return uvec2(H,L);}
 uint vira(uint v){return v>>24|(v>>8&0xFF00u)|(v<<8&0xFF0000u)|v<<24;}
 void main(){le();uvec2 r=um(0),g=um(1);o=uvec4(vira(r.x),vira(r.y),vira(g.x),vira(g.y));}`;
 

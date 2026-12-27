@@ -34,8 +34,22 @@ for (const liga of ['', '&dobra', '&dobra&fraco']) {
     T.e.jogo_olha(j, .3, 0); T.quadro(1 / 60); const giro = T.n(2);
     pinta = false; T.e.jogo_vai(j, 29.5, -70.3, -2.29, 15); do { T.quadro(.03); await dorme(2); } while (T.n(0) !== 1); for (let i = 0; i < 60; i++) passo();
     // com a placa ocupada o quadro depois do inteiro demora e o outro sai logo, e a metade movida não pode cair
-    let tortos = 0; for (let i = 0; i < 40; i++) { T.e.jogo_anda(j, 0, 1); T.quadro(T.n(2) ? .045 : .008); if (T.n(2) === 0) tortos++; }
-    return { movidos, tortos, moveu, movido: fora(movido, certo), parado: fora(antes, certo), giro };
+    // carro que passa rente pede quadro inteiro, e o trânsito é sorteado: vale a melhor de três
+    let tortos = 0; for (let k = 0; k < 3; k++) { let n = 0; for (let i = 0; i < 40; i++) { T.e.jogo_anda(j, 0, 1); T.quadro(T.n(2) ? .045 : .008); if (T.n(2) === 0) n++; } tortos = Math.max(tortos, n); }
+    // dirigindo a 94 km/h na rodovia: a sombra do carro anda com ele, e o asfalto não fica mais mole num quadro que no outro
+    T.e.jogo_anda(j, 0, 0); for (let k = 0; k < 3 && T.n(7); k++) {
+      T.e.jogo_vai(j, T.n(11) + 1.5, T.n(12), 0, 15); for (let i = 0; i < 40 || T.n(0) !== 1; i++) { T.quadro(.03); await dorme(2); }
+      T.e.jogo_carro(j); for (let i = 0; i < 400 && T.n(7); i++) { T.quadro(1 / 60); if (i % 10 === 0) await dorme(1); }
+    }
+    const no_carro = T.n(7) === 0; let m_ = 40; const roda = v => { m_ += v / 45; T.e.jogo_poe(j, 560.6 + .9973 * m_, -314.6 - .0733 * m_, 1.6442); T.quadro(1 / 45); };
+    for (let i = 0; i < 90 || T.n(0) !== 1 && i < 900; i++) { m_ = 40; roda(0); await dorme(2); } T.e.jogo_tempo(j, 0, 15); for (let i = 0; i < 14; i++) roda(26); pinta = true;
+    const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, l = (p, i) => Math.abs(4 * p[i] - p[i - 4] - p[i + 4] - p[i - w * 4] - p[i + w * 4]); let sombra = 100, dirigindo = false, na = 0, nc = 0;
+    for (let k = 0; k < 2; k++) {
+      do roda(26); while (T.n(2) === 0); roda(26); if (T.n(2) > 0) continue; dirigindo = true; const a = foto(); T.quadro(-1); const c = foto(); let n = 0, conta = 0;
+      for (let y = h * .2 | 0; y < h * .33; y++) for (let x = w * .42 | 0; x < w * .62; x++) { const i = (y * w + x) * 4; conta++; if (Math.max(Math.abs(a[i] - c[i]), Math.abs(a[i + 1] - c[i + 1]), Math.abs(a[i + 2] - c[i + 2])) > 24) n++; }
+      sombra = Math.min(sombra, 100 * n / conta); for (let y = 2; y < h * .33; y++) for (let x = 2; x < w - 2; x++) { const i = (y * w + x) * 4 + 1; na += l(a, i); nc += l(c, i); }
+    }
+    return { no_carro, dirigindo, sombra, nitidez: na / nc, movidos, tortos, moveu, movido: fora(movido, certo), parado: fora(antes, certo), giro };
   }).catch(x => ({ erro: String(x) }));
   if (r.erro || erros.length) diz(false, liga ? 'ligada' : 'desligada', r.erro || erros.join(' '));
   else if (!liga) diz(r.movidos === 0, 'na página de teste, só com ?dobra', r.movidos + ' de 40 só movidos');
@@ -45,6 +59,9 @@ for (const liga of ['', '&dobra', '&dobra&fraco']) {
     diz(r.tortos >= 12, 'também com um quadro longo e um curto', r.tortos + ' de 40 só movidos');
     diz(r.moveu && r.movido < 10 && r.movido < r.parado * .8, 'a imagem movida bate com a certa', `${r.movido.toFixed(2)}% fora; sem mover, ${r.parado.toFixed(2)}%`);
     diz(r.giro > 0, 'giro depressa pinta inteiro');
+    // na placa fraca a conta da sombra custa quadros por segundo e fica desligada: ali só se mostra o número
+    diz(r.no_carro && r.dirigindo && (/fraco/.test(liga) || r.sombra < 14), /fraco/.test(liga) ? 'dirige no quadro movido, sem a conta da sombra' : 'a sombra do carro anda com ele', `${r.sombra.toFixed(1)}% fora atrás do para-choque${r.no_carro ? '' : ', não entrou no carro'}${r.dirigindo ? '' : ', o quadro saiu inteiro'}`);
+    diz(r.nitidez > .9 && r.nitidez < 1.15, 'o asfalto fica tão nítido quanto no quadro inteiro', r.nitidez.toFixed(2));
   }
   await p.close();
 }

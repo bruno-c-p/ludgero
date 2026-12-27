@@ -19,8 +19,8 @@ pub struct Dobra {
     /// quadros pintados inteiros
     pub inteiros: u64 = 0
     eu: [f32; 3] = [0.0f32; 3], rumo: [f32; 3] = [0.0f32; 3], corpos: Vec<Corpo3> = [], agora: Vec<Corpo3> = [], dentro: bool = false, fov: f32 = 0.0, em: u64 = 0
-    /// câmera do quadro passado, qualquer que ele seja, e quanto ela andou nele
-    ultima: [f32; 3] = [0.0f32; 3], passada: f32 = 0.0
+    /// câmera do quadro passado, qualquer que ele seja, a quantos metros por segundo ela ia e em que hora do jogo
+    ultima: [f32; 3] = [0.0f32; 3], passada: f32 = 0.0, quando: f32 = 0.0
     /// claridade do último quadro inteiro, para os olhos do jogador, e onde estava cada parte dele: giro e lugar
     pub luz: f32 = 1.0, partes: Vec<([f32; 4], [f32; 3])> = [], pes: f32 = 0.0
     prog: Option<Prog> = .None, u_b: i32 = 0, vp: [f32; 16] = [0.0f32; 16]
@@ -110,7 +110,7 @@ pub fn Jogo.so_move(j: Jogo, f: [f32; 3]) -> bool {
         .Some(i) => i + 1
         .None => 0
     }
-    d.ligada && d.pode && j.p.rapido && j.pronto && j.aquece == 0 && longe_de(j.cam, d.eu) < std.f32.min(3.0, d.passada * 1.6 + 0.08) && d.dentro == j.la_dentro() && modulo(d.fov - j.fov) < 2.0 && d.em == em
+    d.ligada && d.pode && j.p.rapido && j.pronto && j.aquece == 0 && longe_de(j.cam, d.eu) < std.f32.min(3.0, d.passada * (j.tempo - d.quando) * 1.6 + 0.08) && d.dentro == j.la_dentro() && modulo(d.fov - j.fov) < 2.0 && d.em == em
 }
 
 /// Quanto um corpo pode andar em volta da câmera de um quadro para o outro, em radianos, e ainda ser movido.
@@ -355,8 +355,11 @@ priv fn longe_de(a: [f32; 3], b: [f32; 3]) -> f32 { hip(hip(a[0] - b[0], a[2] - 
 
 /// No fim de todo quadro, inteiro ou não: a câmera que de repente anda bem mais que no anterior pulou.
 pub fn Jogo.anota_passada(mut j: Jogo) {
-    j.dobra.passada = longe_de(j.cam, j.dobra.ultima)
+    // por segundo, e não por quadro: com a placa ocupada um quadro demora o triplo do outro
+    let dt = j.tempo - j.dobra.quando
+    if dt > 0.0001 { j.dobra.passada = longe_de(j.cam, j.dobra.ultima) / dt }
     j.dobra.ultima = j.cam
+    j.dobra.quando = j.tempo
 }
 
 /// Parede, muro ou poste tão perto da câmera que, no que ela andou, a beira da tela muda demais para vir do quadro anterior.

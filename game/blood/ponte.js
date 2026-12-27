@@ -1,16 +1,16 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
 import { liga as ligaSom } from './som.js?v=fbfbaac9c2ec';
-import { ligaMapa } from './mapa.js?v=61525ee00ee3';
-import { ligaPainel } from './painel.js?v=562813423ee9';
+import { ligaMapa } from './mapa.js?v=cd73ba916cc8';
+import { ligaPainel } from './painel.js?v=4b20316bcb82';
 import { ligaComando, guarda } from './comando.js?v=f67d571047d1';
-import { ligaSala } from './sala.js?v=755b013a991f';
+import { ligaSala } from './sala.js?v=af7e58d73b97';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=a9bff03d7a61';
 import { nomeDaPlaca, formatoDaCena, placaFraca } from './aparelho.js?v=48c0300aa8af';
 import { tiraTabelas, poeTabelas } from './tabelas.js?v=216124057f39';
 import { poupa } from './poupa.js?v=69313c70fa8f';
-import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=83d513d411cc';
+import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=eb3a9d3a3ead';
 import { compressorDe, semCompressao } from './aperta.js?v=e98c34c1d1a2';
 window.VIVA = 1; const nasceu = performance.now(); try { delete sessionStorage.ludgero_volta; } catch { } // todos os programas da página chegaram (o aviso de quem não chegou está em pagina.mjs)
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
@@ -292,15 +292,17 @@ const esvazia = () => { for (const f of fila.splice(0)) f(); acolhe(); };
 // No Android a volta da noite fica para quando anoitecer: preparar os dois turnos de uma vez, com tudo recém-chegado na memória, era onde a página fechava num Galaxy com placa Mali.
 const quente = { passo: 0, hora: 0, desde: 0, fim: false }, LADO = 5, VOLTA = LADO * 4; // cada volta olha para os quatro lados, cinco quadros em cada
 function aquece(W, H) {
-  const q = quente; if (!q.desde) { q.desde = performance.now(); q.hora = e.jogo_numero(jogo, 29); if (ANDROID) q.passo = VOLTA; else e.jogo_tempo(jogo, -1, 22); }
-  if (performance.now() - q.desde > 15000) { if (q.passo < VOLTA) e.jogo_tempo(jogo, -1, q.hora); return true; }
+  const q = quente; if (!q.desde) { q.desde = performance.now(); q.hora = e.jogo_numero(jogo, 29); if (ANDROID) q.passo = VOLTA; else e.jogo_tempo(jogo, -1, 22); e.jogo_dobra(jogo, qs.get('dobra') === '0' ? 0 : 1); } // o quadro dobrado também é preparado aqui: montado no meio da partida, parava o jogo
+  const larga = () => { if (!document.body.dataset.dobra) e.jogo_dobra(jogo, 0); };
+  if (performance.now() - q.desde > 15000) { if (q.passo < VOLTA) e.jogo_tempo(jogo, -1, q.hora); larga(); return true; }
   for (const t = performance.now(); q.passo < VOLTA * 2 && performance.now() - t < 12;) {
+    if (q.passo === VOLTA * 2 - 3 && qs.get('dobra') !== '0' && !e.jogo_dobra_pronta(jogo)) { e.jogo_passo(jogo, .001, W >> 1, H >> 1); break; } // falta mover uma imagem de verdade: é aí que a placa termina de montar
     if (q.passo === 1 && porMontar.size) break; // os da noite, pedidos no passo anterior, ainda estão compilando
     if (q.passo === VOLTA) e.jogo_tempo(jogo, -1, q.hora); if (q.passo % LADO === 0) e.jogo_olha(jogo, Math.PI / 2, 0); e.jogo_passo(jogo, .001, W >> 1, H >> 1); q.passo++;
   }
   if (q.passo < VOLTA * 2) return false;
   while (cercas.length && gl.getSyncParameter(cercas[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(cercas.shift());
-  if (!q.fim) { q.fim = true; cercas.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); return false; } return !!window.PARADO || cercas.length < 2;
+  if (!q.fim) { q.fim = true; larga(); cercas.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); return false; } return !!window.PARADO || cercas.length < 2;
 }
 function quadro(dt) {
   subindo = 0; // quem chama o quadro direto, como os testes, não passa pela cerca

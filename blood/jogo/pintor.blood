@@ -641,6 +641,16 @@ pub fn Pintor.folhagem(mut p: Pintor) -> bool needs { placa.Gl, placa.Pagina } {
     certo
 }
 
+/// O lugar da distância do quadro dobrado. Depois de feito fica: refazer os alvos toda vez que a ajuda liga ou desliga era um tranco a cada conferência.
+pub fn Pintor.poe_funda(mut p: Pintor) needs { placa.Gl } {
+    if p.t_z != 0 { return }
+    p.t_z = textura_2d(placa.Z32F, p.w, p.h, 1, placa.BORDA)
+    placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
+    placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)
+    placa.Gl.liga_alvo(placa.ALVO, p.a_cor)
+    placa.Gl.alvo_tex(placa.FUNDO, p.t_z, 0)
+}
+
 /// No celular: refaz os alvos quando a tela muda de tamanho.
 pub fn Pintor.tamanho(mut p: Pintor, w: i32, h: i32) needs { placa.Gl } {
     if p.w == w && p.h == h { return }
@@ -656,13 +666,7 @@ pub fn Pintor.tamanho(mut p: Pintor, w: i32, h: i32) needs { placa.Gl } {
     p.a_cor = alvo_de(p.t_cor)
     if p.t_z != 0 { placa.Gl.apaga_tex(p.t_z) }
     p.t_z = 0
-    if p.funda {
-        p.t_z = textura_2d(placa.Z32F, w, h, 1, placa.BORDA)
-        placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
-        placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)
-        placa.Gl.liga_alvo(placa.ALVO, p.a_cor)
-        placa.Gl.alvo_tex(placa.FUNDO, p.t_z, 0)
-    }
+    if p.funda { p.poe_funda() }
     p.a_ms = placa.Gl.alvo()
     placa.Gl.liga_alvo(placa.ALVO, p.a_ms)
     p.r_cor = placa.Gl.alvo_amostras(placa.COR0, AMOSTRAS, placa.R11F, w, h)

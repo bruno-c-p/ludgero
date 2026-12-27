@@ -445,6 +445,7 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
         for v in [j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 1.0, 0.0, 0.0] { j.copias_gente.push(v) }
     } else {
         j.gente.com_pronta = false
+        j.posou_eu = j.tempo
         // a pose de quem dirige já vem pronta de `pilotos`
         for v in [j.eu.x, j.eu.y, j.eu.z, j.carros[j.volante_de()].yaw, 0.0, 1.0, 0.0, 0.0] { j.copias_gente.push(v) }
     }

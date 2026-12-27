@@ -68,7 +68,7 @@ priv fn Soltos.acha(s: Soltos, id: u32) -> u64 {
 priv fn vezes3(a: [f32; 3], b: [f32; 3]) -> [f32; 3] { [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]] }
 
 /// Gira `v` pelo quatérnio `q`.
-priv fn rodado(q: [f32; 4], v: [f32; 3]) -> [f32; 3] {
+fn rodado(q: [f32; 4], v: [f32; 3]) -> [f32; 3] {
     let u: [f32; 3] = [q[0], q[1], q[2]]
     let a = vezes3(u, v)
     let b = vezes3(u, [a[0] + q[3] * v[0], a[1] + q[3] * v[1], a[2] + q[3] * v[2]])
@@ -196,7 +196,7 @@ pub fn anda_soltos(mut j: Jogo, dt: f32) {
 }
 
 /// Cai, gira e bate com as oito quinas no chão.
-priv fn Avulso.rola(mut o: Avulso, m: Mundo, dt: f32) {
+fn Avulso.rola(mut o: Avulso, m: Mundo, dt: f32) {
     let n = limita(std.f32.ceil(dt / 0.009), 1.0, 20.0)
     let h = dt / n
     for _ in 0..n.to_u64() {

@@ -534,7 +534,7 @@ in vec2 vU;uniform vec4 uJ;void main(){if(uJ.x>0.&&recorte_(vU)<uJ.x)discard;}
 ";
 
 pub const VS_SOMBRA: str = r"
-layout(location=0) in vec4 aL;uniform mat4 uL,uM;void main(){gl_Position=uL*uM*vec4(lugar_(aL),1.);}
+layout(location=0) in vec4 aL;uniform mat4 uL,uM;void main(){vec3 q=lugar_(aL);if(uK[3].x>0.)q=amassa_(q);gl_Position=uL*uM*vec4(q,1.);}
 ";
 
 pub const FS_NADA: str = r"
@@ -688,12 +688,36 @@ pub const FS_COPIA: str = r"
 in vec2 vU;uniform vec4 uJ;uniform sampler2D uCor;layout(location=0) out vec4 o;void main(){o=texture(uCor,vU);if(uJ.x>.5)o.rgb*=o.a;if(uJ.y>1.5)o=vec4(o.aaa,1.);else if(uJ.y>.5)o.a=1.;}
 ";
 
+/// Lataria amassada, igual nos pontos da malha e nos da tela. `uK`: quanto afunda a frente (esquerda, meio, direita) e onde fica o eixo da
+/// frente; o mesmo atrás; lados esquerdo e direito, meia largura e meio comprimento; bits do que falta (os de `lata` a partir do 24, e 128 para
+/// ligado), qual peça solta é esta (0: o carro) e o pé do para-brisa, z e y.
+pub const AMASSA: str = r"
+uniform vec4 uK[4];
+bool falta_(int b){return (int(uK[3].x+.5)&b)>0;}
+// afundo da frente, de trás e do lado neste ponto, em metros
+vec3 fundo_(vec3 p){float u=clamp(p.x/uK[2].z,-1.,1.),m=abs(u),a=clamp((p.z-uK[0].w+.2)/(uK[2].w-uK[0].w+.2),0.,1.),b=clamp((uK[1].w+.2-p.z)/(uK[2].w+uK[1].w+.2),0.,1.),q=p.z/(uK[2].w*.85);
+ return vec3(mix(uK[0].y,u>0.?uK[0].x:uK[0].z,m)*a*a,mix(uK[1].y,u>0.?uK[1].x:uK[1].z,m)*b*b,(u>0.?uK[2].x:uK[2].y)*max(0.,1.-q*q)*smoothstep(.25,1.,m)*(1.-smoothstep(uK[3].w*.9,uK[3].w*1.6,p.y)));}
+vec3 amassa_(vec3 p){vec3 f=fundo_(p)*(.75+.25*sin(p.x*11.+p.y*7.)*sin(p.y*13.-p.x*5.+p.z*3.)+.12*sin(p.z*17.+p.x*3.));float m=clamp(abs(p.x)/uK[2].z,0.,1.),t=smoothstep(uK[3].w*.55,uK[3].w*.9,p.y)*(1.-smoothstep(uK[3].w*1.1,uK[3].w*1.3,p.y)),a=clamp((p.z-uK[0].w+.2)/(uK[2].w-uK[0].w+.2),0.,1.),b=clamp((uK[1].w+.2-p.z)/(uK[2].w+uK[1].w+.2),0.,1.);
+ // a chapa que não tem para onde ir dobra para cima, e a ponta cai
+ p.y+=t*(f.x*(1.5*(1.-a)-.25)+f.y*(1.2*(1.-b)-.25))*(1.-.4*m*m);p.z+=f.y-f.x;p.x-=sign(p.x)*f.z;return p;}
+// de que peça é este ponto: 1 capô, 2 para-choque da frente, 3 o de trás. `cima`: quanto a chapa olha para o céu
+int peca_(vec3 p,float cima){float y=uK[3].w;if(p.y<y*.62&&abs(p.z)>uK[2].w-.42&&p.y>.16)return p.z>0.?2:3;return p.z>uK[3].z+.04&&p.z<uK[2].w-.10&&cima>.5&&p.y>y*.6&&abs(p.x)<uK[2].z*.80?1:0;}
+";
+
 /// Carro: cor e material vêm em cada vértice. `uT`: cor da lataria e vidro; `uE`: farol, freio, sujeira.
 pub const VS_CARRO: str = r"
 layout(location=0) in vec4 aP;layout(location=1) in vec3 aN;layout(location=2) in float aT;layout(location=3) in vec4 aC;layout(location=5) in vec4 aW;uniform mat4 uM;uniform vec4 uA,uT,uD;out vec3 vP;out vec3 vN;out vec3 vQ;flat out float vT;out vec4 vC;out vec4 vW;
 // uA: dobradiça das portas da frente (x, z) e quanto cada uma está aberta. O ponto de porta diz de qual é no último byte do material
 // roda mexida (uT.a = 0.2): uD é quanto o aro cresce, raio dele, raio do pneu e se o aro original some, que aí só o pneu fica. Mostrador do painel (tipo 24) usa uT para outra conta e não é roda
-void main(){vQ=aP.xyz/aP.w;vec3 q=vQ,m=aN;if(uT.a>.1&&uT.a<.3&&aT<23.5){float r=length(q.yz),k=uD.y*uD.x;if(uD.w>.5&&!(aT>5.5&&aT<6.5&&aW.y<.05))q=vec3(0.);else if(r>1e-4)q.yz*=(r<uD.y?r*uD.x:k+(r-uD.y)*(uD.z-k)/(uD.z-uD.y))/r;}if(uA.z+uA.w>0.){float l=floor(aW.w*255.+.5),e=l<1.5?1.:-1.,a=l==1.?uA.z:l==2.?-uA.w:0.,s=sin(a),c=cos(a);vec2 o=vec2(e*uA.x,uA.y),d=q.xz-o;q.xz=o+vec2(d.x*c-d.y*s,d.x*s+d.y*c);m.xz=vec2(m.x*c-m.z*s,m.x*s+m.z*c);}
+void main(){vQ=aP.xyz/aP.w;vec3 q=vQ,m=aN;if(uT.a>.1&&uT.a<.3&&aT<23.5){float r=length(q.yz),k=uD.y*uD.x;if(uD.w>.5&&!(aT>5.5&&aT<6.5&&aW.y<.05))q=vec3(0.);else if(r>1e-4)q.yz*=(r<uD.y?r*uD.x:k+(r-uD.y)*(uD.z-k)/(uD.z-uD.y))/r;}
+if(uK[3].x>0.){float l=floor(aW.w*255.+.5);int s=int(uK[3].y+.5),w=peca_(q,abs(m.y));
+ // o buraco do capô afunda aos poucos da beira para o meio: pela normal de cada ponto a chapa virava espeto
+ if(s==0){if(falta_(4))q.y-=.10*smoothstep(uK[3].z+.02,uK[3].z+.16,q.z)*(1.-smoothstep(uK[2].w-.30,uK[2].w-.12,q.z))*(1.-smoothstep(uK[2].z*.62,uK[2].z*.80,abs(q.x)))*smoothstep(uK[3].w*.6,uK[3].w*.8,q.y);if(w==2&&falta_(1)||w==3&&falta_(2))q.z-=sign(q.z)*.07;}
+ // a normal sai de dois pontos vizinhos, amassados também
+ vec3 d=amassa_(q);if(dot(m,m)>.01){m=normalize(m);vec3 t=normalize(cross(m,abs(m.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),b=cross(m,t);m=cross(amassa_(q+t*.03)-d,amassa_(q+b*.03)-d);m=dot(m,m)>1e-12?normalize(m):aN;}q=d;
+ // porta que caiu some do carro, e na peça solta só ela fica
+ if(s>3?l!=float(s-3):s==0&&(l==1.&&falta_(8)||l==2.&&falta_(16)))q=vec3(0.);}
+if(uA.z+uA.w>0.){float l=floor(aW.w*255.+.5),e=l<1.5?1.:-1.,a=l==1.?uA.z:l==2.?-uA.w:0.,s=sin(a),c=cos(a);vec2 o=vec2(e*uA.x,uA.y),d=q.xz-o;q.xz=o+vec2(d.x*c-d.y*s,d.x*s+d.y*c);m.xz=vec2(m.x*c-m.z*s,m.x*s+m.z*c);}
 vec4 p=uM*vec4(q,1.);vP=p.xyz;vN=mat3(uM)*m;vT=aT;vC=aC;vW=aW;gl_Position=VP()*p;}
 ";
 
@@ -729,7 +753,18 @@ vec3 rel_(vec2 p,bool ve){float q=length(p),a=atan(p.x,p.y)/4.3633+.5,m=ve?uJ.w:
 vec3 bone_(vec3 N,vec3 V,inout vec3 c,inout vec3 E){float ra=length(vQ.xz+vec2(0.,.012)),an=atan(vQ.z+.012,vQ.x),px=length(fwidth(vQ)),copa=smoothstep(.1375,.1385,vQ.y),n1=texture(uRuido,vQ.xy*9.+vQ.z*7.).r,d=abs(fract(an*.95493)-.5)*1.0472*ra,co=1.-smoothstep(.0004,.0012+px,d),po=(1.-smoothstep(.0003,.0008+px,abs(d-.0042)))*smoothstep(.25,.45,abs(fract(vQ.y*330.)-.5)*2.);
  float ab=(1.-smoothstep(.0004,.0010+px,abs(fract(ra*150.)-.5)/150.))*(1.-copa),tr=sin((an*ra+vQ.y*1.2)*5200.)*(1.-smoothstep(.0002,.0007,px)),h=n1*.0016-co*copa*.0010-ab*.00012+tr*.00008;c*=(.86+.26*n1)*(1.-.45*co*copa)*(1.+.22*po*copa)*(1.-.12*ab)*(1.+.10*tr);
  vec3 x=dFdx(vP),y=dFdy(vP),r1=cross(y,N),r2=cross(N,x);float e=dot(x,r1);E+=(c*.5+.02)*uFog*pow(clamp(1.-dot(N,V),0.,1.),3.)*.25;return normalize(abs(e)*N-sign(e)*(dFdx(h)*r1+dFdy(h)*r2));}
-void main(){int kd=int(vT+.5);vec3 N=normalize(vN),V=normalize(uCam-vP),nx_=max(abs(dFdx(N)),abs(dFdy(N)));float liso_=max(nx_.x,max(nx_.y,nx_.z));if(!gl_FrontFacing)N=-N;vec3 c=vC.rgb*vC.rgb;float R=vW.x,M=vW.y,K=vW.z;vec3 E=vec3(0.);float ao=1.,gomo=1.;if(uX.x>0.&&uT.a<.5){gVao_=max(mix(vC.a*vC.a,vC.a,.4),.02);gCeu_=smoothstep(.10,.80,vC.a);}else ao=mix(.35,1.,smoothstep(.10,.75,vQ.y));
+// vidro trincado: raios que saem do meio da pancada e anéis em volta. Devolve quanto do ponto é risco branco
+float trinca_(vec2 p,float q){float r=length(p),a=atan(p.y,p.x)*2.2,s=floor(a+cn_(vec3(p*7.,1.))*.9),f=fract(a+cn_(vec3(p*7.,1.))*.9),w=fwidth(r)*1.2+.0015,l=1.-smoothstep(0.,w*2.2/max(r,.05),min(f,1.-f)),n=fract(r*(5.+3.*ch_(vec3(s,2.,5.)))+ch_(vec3(s,1.,9.)));l=max(l,(1.-smoothstep(0.,w*8.,min(n,1.-n)))*step(ch_(vec3(s,floor(r*6.),3.)),.7));return clamp(l*q+.10*q,0.,1.);}
+void main(){int kd=int(vT+.5);vec3 am=vec3(0.);float tr=0.,af=0.;bool buraco=false,preto=false;
+ if(uK[3].x>0.&&kd!=24){vec3 g=cross(dFdx(vQ),dFdy(vQ));g/=max(length(g),1e-9);am=fundo_(vQ);af=am.x+am.y+am.z;preto=falta_(64);int w=peca_(vQ,abs(g.y)),s=int(uK[3].y+.5);
+  if(s>0){if(s<4&&w!=s)discard;}
+  else if(uT.a>.5){
+   // vidro: o da frente trinca e some quando alguém passa por ele; o das portas e o de trás estouram
+   bool lente=vT>.5;if(preto)discard;if(!lente){bool la=abs(g.x)>.6;float fr=max(uK[0].x,max(uK[0].y,uK[0].z)),tz=max(uK[1].x,max(uK[1].y,uK[1].z)),ld=vQ.x>0.?uK[2].x:uK[2].y;
+    if(la){if(ld>.10)discard;tr=ld>.06?trinca_(vQ.zy-vec2(.1,uK[3].w+.2),.8):0.;}else if(vQ.z>0.){if(falta_(32))discard;tr=fr>.18?trinca_(vQ.xy-vec2(uK[0].x>uK[0].z?.25:-.25,uK[3].w+.22),smoothstep(.15,.4,fr)):0.;}else{if(uK[1].y>.25)discard;tr=tz>.12?trinca_(vQ.xy-vec2(.1,uK[3].w+.2),.8):0.;}}
+   else if(af>.10)discard;}
+  else if(uT.a<.1&&(w==1&&falta_(4)||w==2&&falta_(1)||w==3&&falta_(2)))buraco=true;}
+ vec3 N=normalize(vN),V=normalize(uCam-vP),nx_=max(abs(dFdx(N)),abs(dFdy(N)));float liso_=max(nx_.x,max(nx_.y,nx_.z));if(!gl_FrontFacing)N=-N;vec3 c=vC.rgb*vC.rgb;float R=vW.x,M=vW.y,K=vW.z;vec3 E=vec3(0.);float ao=1.,gomo=1.;if(uX.x>0.&&uT.a<.5){gVao_=max(mix(vC.a*vC.a,vC.a,.4),.02);gCeu_=smoothstep(.10,.80,vC.a);}else ao=mix(.35,1.,smoothstep(.10,.75,vQ.y));
  // lanterna tem fundo: o refletor em gomos aparece uns 15 mm atrás da lente e desliza com o olhar
  vec3 dx=dFdx(vQ),dy=dFdy(vQ),dX=dFdx(vP),dY=dFdy(vP);
  // pintura, sujeira de barro embaixo, lata riscada, borracha e refletor, como em game/js/frota/index.js. uX: idade, sorte, número da placa e ré
@@ -741,6 +776,8 @@ void main(){int kd=int(vT+.5);vec3 N=normalize(vN),V=normalize(uCam-vP),nx_=max(
    if(tn==2.){R=.62;K*=.08;}else if(tn==3.)c=mix(c,c.gbr*.75+vec3(.05,.05,.09),pow(max(1.-abs(dot(N,V)),0.),1.6)*.75);else if(tn>3.5){c=mix(vec3(.88),uT.rgb,.55);M=1.;R=.06;}
    float e=cn_(vec3(vQ.x*60.,vQ.y*4.,vQ.z*60.)),s=(smoothstep(.60,.24,vQ.y+dq*.2-.06)*.6+smoothstep(.55,.9,e)*.04+dq*.04)*uX.x;c=mix(c,vec3(.23,.165,.115)*(.75+dq*.4),s);R=mix(R,.95,s);K*=1.-s*.95;}
   else c=uT.rgb;
+  // chapa amassada: vinco de quina viva, e a tinta que descascou
+  if(af>.01){vec3 g=cross(dFdx(vP),dFdy(vP));g/=max(length(g),1e-9);g*=dot(g,N)<0.?-1.:1.;N=normalize(mix(N,g,.75*smoothstep(.02,.16,af)));es=max(es,smoothstep(.0,.35,af)*1.15);}
   if(es>.02){float k=cn_(vQ*vec3(5.,34.,5.)+si*3.)*.62+cn_(vQ*vec3(26.,90.,26.))*.38,z=cn_(vQ*2.1+si*5.),a=smoothstep(.0,.05,k-(.80-es*.22*z*1.6));c=mix(c,vec3(.16,.155,.15),a*.8);R=mix(R,.7,a);K*=1.-a;c*=1.-es*.25*dq;}}
  if(kd==6&&M>.05&&uT.a>.1&&uT.a<.3&&uT.r>=0.){c=uT.rgb*(.4+.6*vC.a);M=.5;R=.27;K=.7;}
  if(kd==6&&uX.x>0.){float s=(.03+dq*dq*.13)*uX.x*1.8;c=mix(c,vec3(.16,.145,.13)*(.75+dq*.4),s);R=mix(R,.95,s);}
@@ -768,11 +805,15 @@ void main(){int kd=int(vT+.5);vec3 N=normalize(vN),V=normalize(uCam-vP),nx_=max(
   if(pt){vec2 d=vec2(sin(uE.x),cos(uE.x));float a=dot(vQ.xy,d),w=abs(dot(vQ.xy,vec2(d.y,-d.x))),p=(1.-smoothstep(-px,px,w-(a<0.?.030+a*.04:.030-a*.0286)))*step(-.20,a)*step(a,.84);c=mix(c,uV[1].rgb,p);e=mix(e,uV[1].rgb,p);p=1.-smoothstep(.11-px,.11+px,l);c=mix(c,vec3(.0037),p);e*=1.-p;}
   E+=e*uE.z;R=.75;M=0.;K=0.;ao=es_(vec3(0.,.9,.5),1.5);}
  if(kd==7){vec2 q=vec2((mod(uX.z,4.)+vC.x)*.25,(floor(uX.z*.25)+1.-vC.y)*.125);c=texture(uCor,q).rgb;E+=c*uE.x*.10*step(vQ.z,0.);}
+ // onde faltava o capô, o cofre do motor; o para-choque deixa o ferro à vista. Queimado, tudo é fuligem e ferrugem; lente quebrada não acende
+ if(buraco){float n=cn_(vQ*vec3(9.,9.,12.)),k=cn_(vQ*31.);c=mix(vec3(.012),vec3(.075,.072,.068),smoothstep(.45,.7,n))*(.5+k);M=.35;R=.62;K=0.;ao*=.7;E=vec3(0.);}
+ if(preto&&uT.a<.5){float n=cn_(vQ*5.)*.6+cn_(vQ*19.)*.4;c=mix(vec3(.014,.013,.012),vec3(.105,.045,.022),smoothstep(.52,.72,n));R=.92;M=0.;K=0.;E=vec3(0.);}
+ bool caco=preto||buraco||af>.10;if(caco&&(kd==2||kd==3||kd==4||kd==8||kd==9||kd==10||kd==12)){c*=.18;E=vec3(0.);}
  vec3 El=vec3(0.);if(kd==2)El=vec3(1.,.90,.72)*uE.x*2.2;if(kd==8)El=vec3(1.,.92,.78)*uE.x*5.;if(kd==3){float lp=.5+.5*cos(vQ.y*52.+1.);lp*=lp;El=vec3(1.,.012,.006)*(.012+uE.x*(.22+.50*lp)+uE.y*(.30+2.*lp))*gomo;}if(kd==12)El=vec3(.86,.94,1.)*uE.x*2.6;if(kd==9)El=vec3(1.,.96,.9)*uX.w*2.;if(kd==4)El=vec3(1.,.30,.02)*(.012+(uE.z>.5&&(uE.z>1.5)==(vQ.x<0.)?6.:0.))*gomo;
  // da rua se vê a cabine pelo vidro: a lente só acende do lado de fora
- if(gl_FrontFacing)E+=El;
+ if(gl_FrontFacing&&!caco)E+=El;
  if(uWet>.01&&kd<7&&uX.x>0.&&uT.a<.3)R=mix(R,min(R,.22),uWet*.7);
- if(uT.a>.5&&kd!=24){float F=.08+.92*pow(max(1.-abs(dot(N,V)),0.),5.);vec3 r=env(reflect(-V,N),.0525+liso_)*uAmb*1.3*mix(1.6,1.,uNight)*F;float s=sombra(vP,N);vec3 H=normalize(uLuzDir+V);r+=uSunCol*s*F*min(ggx(max(dot(N,H),0.),.0525+liso_)*.25,14.);if(uT.a>1.5){o=vec4(nevoa(r*.35,vP),clamp(.05+F*.35,0.,1.));if(uV[0].x>.01){vec4 g=agua_();o=vec4(mix(o.rgb,g.rgb,g.a/max(g.a+o.a*(1.-g.a),1e-3)),g.a+o.a*(1.-g.a));}return;}float pe=uD.a*step(vT,.5);c*=1.-.9*pe;float a0=mix(min(1.,vC.a+uE.x*.5*step(7.5,vT)),1.,pe),aa=a0+(1.-a0)*(F-.08)/.92;r+=(c*(irr(N)*uAmb+uSunCol*s*max(dot(N,uLuzDir),0.)/PI)+E)*a0;o=vec4(nevoa(r/max(aa,.05),vP),aa);return;}
+ if(uT.a>.5&&kd!=24){float F=.08+.92*pow(max(1.-abs(dot(N,V)),0.),5.);vec3 r=env(reflect(-V,N),.0525+liso_)*uAmb*1.3*mix(1.6,1.,uNight)*F;float s=sombra(vP,N);vec3 H=normalize(uLuzDir+V);r+=uSunCol*s*F*min(ggx(max(dot(N,H),0.),.0525+liso_)*.25,14.);if(uT.a>1.5){o=vec4(nevoa(r*.35,vP),clamp(.05+F*.35,0.,1.));if(uV[0].x>.01){vec4 g=agua_();o=vec4(mix(o.rgb,g.rgb,g.a/max(g.a+o.a*(1.-g.a),1e-3)),g.a+o.a*(1.-g.a));}if(tr>0.)o=mix(o,vec4(uFog*1.1,1.),tr*.85);return;}float pe=uD.a*step(vT,.5);c*=1.-.9*pe;float a0=mix(min(1.,vC.a+uE.x*.5*step(7.5,vT)),1.,pe),aa=a0+(1.-a0)*(F-.08)/.92;r+=(c*(irr(N)*uAmb+uSunCol*s*max(dot(N,uLuzDir),0.)/PI)+E)*a0;o=vec4(nevoa(r/max(aa,.05),vP),aa);if(tr>0.)o=mix(o,vec4(nevoa(irr(N)*uAmb*.8+uSunCol*s*.12,vP),1.),tr*.9);return;}
 #ifdef ESPELHA_
  // raio que sobe acerta copa de árvore furada e vira chuvisco no capô: ali fica o céu. De tão perto a lata acertaria a própria curva
  {vec3 q=reflect(-V,N);float cd=distance(vP,uCam),bx=1.-smoothstep(.12,.34,q.y);if(uC[64].w>0.&&cd<60.&&bx>0.&&K>0.){gEsp_=espelha(vP-uCam,q,.045,cd,1.);gEsp_.a*=smoothstep(.35,.9,eD_)*bx*.65;}gEsp_=vizinhos(gEsp_);gEs_=gEsp_.a;}

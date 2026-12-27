@@ -232,6 +232,7 @@ pub fn rodas_novas() -> (Malha, [[u32; 2]; 6]) {
 pub fn Jogo.rodas_mexidas(mut j: Jogo, v: Carrinho, rd: Parte, vao: u32) needs { placa.Gl } {
     let fi = FROTA[v.tipo]
     let ri = AROS[v.tipo][0]
+    j.sem_amassado()
     let meio_pneu = AROS[v.tipo][1]
     let escala = std.f32.min(1.0f32 + 0.07 * campo(v.ka, 16, 3).to_f32(), (fi.r - 0.038) / ri)
     let cai = campo(v.ka, 10, 3).to_f32() * 0.0212
@@ -521,7 +522,7 @@ pub fn onde_a_parte(h: u64, k: u32) -> f64 {
     }
 }
 
-/// Do veículo que o jogador dirige: 0 modelo, 1 `ka`, 2 `kb`, 3 cor, 4 se é moto, 5 a oficina está aberta, 6 metros do assoalho ao chão, 7 quanto raspa.
+/// Do veículo que o jogador dirige: 0 modelo, 1 `ka`, 2 `kb`, 3 cor, 4 se é moto, 5 a oficina está aberta, 6 metros do assoalho ao chão, 7 quanto raspa, 8 se tem estrago para consertar.
 @export("jogo_kit_de")
 pub fn kit_de(h: u64, k: u32) -> f64 {
     std.hot.with_box_mut<Jogo, f64>(h) { j =>
@@ -537,6 +538,7 @@ pub fn kit_de(h: u64, k: u32) -> f64 {
                     4 => if FROTA[v.tipo].moto { 1.0 } else { 0.0 }
                     6 => (FROTA[v.tipo].vao + v.regulado().0 + v.bh).to_f64()
                     7 => v.raspa.to_f64()
+                    8 => if v.dano > 0.0 || v.lata != 0 { 1.0 } else { 0.0 }
                     _ => 0.0
                 }
             }
@@ -555,6 +557,21 @@ pub fn bota_kit(h: u64, ka: u32, kb: u32, cor: u32) {
                 j.carros[i].ka = ka
                 j.carros[i].kb = kb
                 j.carros[i].cor = cor & 0xFFFFFF
+                j.sala.conta_de_novo(j.carros[i].nid)
+            }
+            .None => {}
+        }
+    }
+}
+
+/// Conserta o veículo que o jogador dirige: motor, lataria, vidros e as peças que caíram. Só com a oficina aberta.
+@export("jogo_conserta")
+pub fn conserta(h: u64) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        if !j.oficina { return }
+        match j.dirige {
+            .Some(i) => {
+                j.carros[i].conserta()
                 j.sala.conta_de_novo(j.carros[i].nid)
             }
             .None => {}

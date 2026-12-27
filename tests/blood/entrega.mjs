@@ -25,12 +25,13 @@ await p.evaluate(`(async()=>{const dorme=t=>new Promise(r=>setTimeout(r,t));whil
   window.vai=async(x,z)=>{T.e.jogo_vai(j,x,z,0,15);for(let i=0;i<3000;i++){T.quadro(.001);if(T.n(0)===1)break;await dorme(4)}};
   window.tela=()=>({ped:document.getElementById('ped').classList.contains('on'),lista:document.getElementById('opcoes').textContent});
   window.LOJAS=T.lojas.filter(l=>l.ramo===2).map(l=>[l.x,l.z,l.nome])})()`);
+// o jogo sorteia entre 250 e 900 m no meio da rua, e o cliente fica na calçada: por isso a folga de 15 m
 let ruins = 0; const diz = (nome, r) => { console.log(r ? 'RUIM' : 'ok', nome, r); if (r) ruins++; };
 const n = await p.evaluate('LOJAS.length'); if (n < 10) diz('restaurantes no mapa', `só ${n}`);
 for (let i = 0; i < n; i++) diz(await p.evaluate(`LOJAS[${i}][2]`), await p.evaluate(`(async()=>{const [x,z]=LOJAS[${i}];await vai(x,z);await passa(30);
   if(Math.hypot(T.n(3)-x,T.n(4)-z)>1.5)return 'o ponto fica dentro de alguma coisa: '+[T.n(3)-x,T.n(4)-z].map(v=>v.toFixed(1));
   const antes=T.n(66);await E();if(!/entrega/.test(tela().lista))return 'não está no balcão: '+tela().lista;await passa(4);if(!T.n(60))return 'não deu pedido';if(!tela().ped)return 'sem cartão na tela';
-  const cx=T.n(61),cz=T.n(62),d=Math.hypot(cx-x,cz-z);if(d<250||d>900)return 'cliente a '+d.toFixed(0)+' m';if(T.n(33)<3)return 'sem caminho';
+  const cx=T.n(61),cz=T.n(62),d=Math.hypot(cx-x,cz-z);if(d<235||d>915)return 'cliente a '+d.toFixed(0)+' m';if(T.n(33)<3)return 'sem caminho';
   if(T.n(63)<40)return 'prazo de '+T.n(63).toFixed(0)+' s';
   if(!Array.from({length:T.n(14)},(_,i)=>i).some(i=>T.e.jogo_veiculo(T.jogo,i,4)===0&&Math.hypot(T.e.jogo_veiculo(T.jogo,i,0)-x,T.e.jogo_veiculo(T.jogo,i,1)-z)<40))return 'sem moto por perto';
   await vai(cx+20,cz);await passa(60);if(!T.n(68))return 'o cliente não apareceu';if(!T.n(60))return 'entregou de longe';

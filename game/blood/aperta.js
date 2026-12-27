@@ -1,5 +1,7 @@
 // Comprime uma foto na própria placa de vídeo, na hora em que ela chega: 1 byte por ponto em vez de 4, com todos os tamanhos menores.
 // Computador usa BC7 (cor) e BC5 (relevo); celular usa ASTC 4x4 e EAC. Cada bloco de 4x4 pontos sai pronto de um shader, em 16 bytes.
+// Cada formato passa por uma prova antes. No Samsung com placa Mali a prova falhava e as fotos subiam inteiras, 471 MB, até a página fechar. Por isso o celular tem troca:
+// sem EAC o relevo vai em ASTC, e se o shader do ASTC falhar quem monta os blocos é o processador, que é mais lento mas não depende dele.
 const COMUM = `#version 300 es
 precision highp float;precision highp int;uniform highp sampler2D uF;uniform ivec4 uT;out uvec4 o;vec4 P[16];
 uvec4 B;int K;void poe(uint v,int n){int w=K>>5,s=K&31;B[w]|=v<<s;if(s+n>32)B[w+1]|=v>>(32-s);K+=n;}
@@ -35,18 +37,55 @@ uvec2 um(int c){float l=1.,h=0.;for(int i=0;i<16;i++){l=min(l,P[i][c]);h=max(h,P
 uint vira(uint v){return v>>24|(v>>8&0xFF00u)|(v<<8&0xFF0000u)|v<<24;}
 void main(){le();uvec2 r=um(0),g=um(1);o=uvec4(vira(r.x),vira(r.y),vira(g.x),vira(g.y));}`;
 
-// Devolve comprime(textura, imagem, ehCor, soDoisCanais), ou nulo onde a placa não tem os formatos ou erra no teste.
+/** O mesmo bloco ASTC do shader, montado pelo processador. `d`: pontos em RGBA, `w` x `h`. As pontas são os cantos da caixa das cores, no sentido em que os canais andam juntos. */
+export function blocosASTC(d, w, h) {
+  const bw = Math.ceil(w / 4), bh = Math.ceil(h / 4), o = new Uint32Array(bw * bh * 4), P = new Uint8Array(64), a = [0, 0, 0, 0], b = [0, 0, 0, 0];
+  for (let y = 0, s = 0; y < bh; y++) for (let x = 0; x < bw; x++, s += 4) {
+    let r0 = 255, g0 = 255, b0 = 255, a0 = 255, r1 = 0, g1 = 0, b1 = 0, a1 = 0;
+    for (let i = 0, k = 0; i < 16; i++, k += 4) {
+      const q = (Math.min(y * 4 + (i >> 2), h - 1) * w + Math.min(x * 4 + (i & 3), w - 1)) * 4, r = P[k] = d[q], g = P[k + 1] = d[q + 1], u = P[k + 2] = d[q + 2], v = P[k + 3] = d[q + 3];
+      if (r < r0) r0 = r; if (r > r1) r1 = r; if (g < g0) g0 = g; if (g > g1) g1 = g; if (u < b0) b0 = u; if (u > b1) b1 = u; if (v < a0) a0 = v; if (v > a1) a1 = v;
+    }
+    const op = a0 > 253; if (op) a0 = a1 = 255; a[0] = r0; a[1] = g0; a[2] = b0; a[3] = a0; b[0] = r1; b[1] = g1; b[2] = b1; b[3] = a1;
+    // o canal que mais varia manda; o que anda ao contrário dele troca de ponta
+    let m = 0; for (let c = 1; c < 4; c++) if (b[c] - a[c] > b[m] - a[m]) m = c; const meio = (a[m] + b[m]) / 2;
+    for (let c = 0; c < 4; c++) if (c !== m && b[c] > a[c]) { const z = (a[c] + b[c]) / 2; let v = 0; for (let k = 0; k < 64; k += 4) v += (P[k + m] - meio) * (P[k + c] - z); if (v < 0) { const t = a[c]; a[c] = b[c]; b[c] = t; } }
+    // com a primeira ponta mais clara que a segunda, o ASTC lê o bloco de outro jeito
+    if (a[0] + a[1] + a[2] > b[0] + b[1] + b[2]) for (let c = 0; c < 4; c++) { const t = a[c]; a[c] = b[c]; b[c] = t; }
+    const e0 = b[0] - a[0], e1 = b[1] - a[1], e2 = b[2] - a[2], e3 = b[3] - a[3], n = op ? 7 : 3, f = n / Math.max(1e-9, e0 * e0 + e1 * e1 + e2 * e2 + e3 * e3); let alto = 0, baixo = 0;
+    for (let i = 0, k = 0; i < 16; i++, k += 4) {
+      const t = Math.max(0, Math.min(n, ((P[k] - a[0]) * e0 + (P[k + 1] - a[1]) * e1 + (P[k + 2] - a[2]) * e2 + (op ? 0 : (P[k + 3] - a[3]) * e3)) * f)) + .5 | 0;
+      if (!op) alto = alto << 2 | (t & 1) << 1 | t >> 1; else { const v = (t & 1) << 2 | t & 2 | t >> 2; if (i < 10) alto = alto << 3 | v; else baixo = baixo << 3 | v; }
+    }
+    o[s] = (op ? 83 | 8 << 13 : 66 | 12 << 13) | a[0] << 17 | b[0] << 25; o[s + 1] = b[0] >> 7 | a[1] << 1 | b[1] << 9 | a[2] << 17 | b[2] << 25;
+    o[s + 2] = b[2] >> 7 | (op ? baixo << 16 : a[3] << 1 | b[3] << 9); o[s + 3] = op ? alto << 2 | baixo >> 16 : alto;
+  }
+  return new Uint8Array(o.buffer);
+}
+
+// Devolve comprime(textura, imagem, ehCor, soDoisCanais), ou nulo onde a placa não tem os formatos ou erra no teste; o motivo fica em semCompressao.
+export let semCompressao = '';
 export function compressorDe(gl) {
-  const X = n => gl.getExtension(n), celular = X('WEBGL_compressed_texture_astc') && X('WEBGL_compressed_texture_etc'), mesa = X('EXT_texture_compression_bptc') && X('EXT_texture_compression_rgtc'); if (!mesa && !celular) return null;
-  const F = mesa ? { cor: 0x8E8D, reta: 0x8E8C, dois: 0x8DBD } : { cor: 0x93D0, reta: 0x93B0, dois: 0x9272 }, prog = {};
+  const X = n => gl.getExtension(n), astc = X('WEBGL_compressed_texture_astc'), etc = X('WEBGL_compressed_texture_etc'), mesa = X('EXT_texture_compression_bptc') && X('EXT_texture_compression_rgtc'); if (!mesa && !astc) { semCompressao = 'a placa não tem ASTC'; return null; }
+  const F = mesa ? { cor: 0x8E8D, reta: 0x8E8C, dois: 0x8DBD } : { cor: 0x93D0, reta: 0x93B0, dois: 0x9272 }, prog = {}; let relevoEmASTC = !mesa && !etc, naMao = false;
   const faz = corpo => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, '#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID<<1&2,gl_VertexID&2)*2.-1.,0.,1.);}'], [gl.FRAGMENT_SHADER, COMUM + corpo]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'shader'); return { p, t: gl.getUniformLocation(p, 'uT') }; };
   const nada = gl.createVertexArray(), alvo = gl.createFramebuffer();
   // img: uma imagem, ou { width, height, feita } com uma textura que já está na placa, com os tamanhos menores; ela é apagada no fim.
   // Com camada, dest é uma pilha já reservada
   const comprime = (dest, img, cor, dois, camada = -1) => {
-    const w = img.width, h = img.height; if (w % 4 || h % 4) return false; const n = Math.floor(Math.log2(Math.max(w, h))) + 1, fmt = dois ? F.dois : cor ? F.cor : F.reta, q = prog[dois ? 'dois' : 'cor'] ||= faz(dois ? mesa ? BC5 : EAC : mesa ? BC7 : ASTC);
+    if (relevoEmASTC) dois = false;
+    const w = img.width, h = img.height; if (w % 4 || h % 4) return false; const n = Math.floor(Math.log2(Math.max(w, h))) + 1, fmt = dois ? F.dois : cor ? F.cor : F.reta, q = naMao ? null : prog[dois ? 'dois' : 'cor'] ||= faz(dois ? mesa ? BC5 : EAC : mesa ? BC7 : ASTC);
     const liga = [gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE, gl.SCISSOR_TEST].filter(x => gl.isEnabled(x)); liga.forEach(x => gl.disable(x)); gl.colorMask(true, true, true, true);
     gl.activeTexture(gl.TEXTURE0); const src = img.feita || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, src); if (!img.feita) { gl.texStorage2D(gl.TEXTURE_2D, n, cor ? gl.SRGB8_ALPHA8 : gl.RGBA8, w, h); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); } gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    if (naMao) {
+      if (camada < 0) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, dest); gl.texStorage2D(gl.TEXTURE_2D, n, fmt, w, h); } else { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, dest); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, alvo); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+      for (let k = 0; k < n; k++) {
+        const lw = Math.max(1, w >> k), lh = Math.max(1, h >> k), d = new Uint8Array(lw * lh * 4); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, src, k); gl.readPixels(0, 0, lw, lh, gl.RGBA, gl.UNSIGNED_BYTE, d);
+        const c = blocosASTC(d, lw, lh); if (camada < 0) gl.compressedTexSubImage2D(gl.TEXTURE_2D, k, 0, 0, lw, lh, fmt, c); else gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, k, 0, 0, camada, lw, lh, 1, fmt, c);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteTexture(src); liga.forEach(x => gl.enable(x)); gl.activeTexture(gl.TEXTURE0); if (camada < 0) gl.bindTexture(gl.TEXTURE_2D, dest); return true;
+    }
     const bw = w / 4, bh = h / 4, bl = gl.createTexture(), pb = gl.createBuffer(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bl); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, bw, bh); gl.bindFramebuffer(gl.FRAMEBUFFER, alvo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, bl, 0);
     if (camada < 0) { gl.bindTexture(gl.TEXTURE_2D, dest); gl.texStorage2D(gl.TEXTURE_2D, n, fmt, w, h); } else gl.bindTexture(gl.TEXTURE_2D_ARRAY, dest); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pb); gl.bufferData(gl.PIXEL_PACK_BUFFER, bw * bh * 16, gl.STREAM_COPY); gl.useProgram(q.p); gl.bindVertexArray(nada);
     for (let k = 0; k < n; k++) {
@@ -56,7 +95,7 @@ export function compressorDe(gl) {
     gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindVertexArray(null); gl.deleteTexture(src); gl.deleteTexture(bl); gl.deleteBuffer(pb); liga.forEach(x => gl.enable(x)); gl.activeTexture(gl.TEXTURE0); if (camada < 0) gl.bindTexture(gl.TEXTURE_2D, dest); return true;
   };
   // reserva a pilha de fotos ligada agora, já no formato comprimido; as camadas entram uma a uma, por comprime
-  comprime.reserva = (w, h, camadas, cor, dois) => { if (w % 4 || h % 4) return false; gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(Math.max(w, h))) + 1, dois ? F.dois : cor ? F.cor : F.reta, w, h, camadas); return true; };
+  comprime.reserva = (w, h, camadas, cor, dois) => { if (relevoEmASTC) dois = false; if (w % 4 || h % 4) return false; gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(Math.max(w, h))) + 1, dois ? F.dois : cor ? F.cor : F.reta, w, h, camadas); return true; };
   // a placa passa por uma prova antes: uma rampa pequena vai e volta, e tem de sair quase igual
   const prova = (cor, dois) => {
     const N = 16, d = new Uint8ClampedArray(N * N * 4); for (let i = 0; i < N * N; i++) { const x = i % N, y = i / N | 0; d.set([40 + x * 11, 220 - y * 9, 60 + (x + y) * 4, dois || y < 8 ? 255 : 255 - x * 12], i * 4); }
@@ -65,5 +104,11 @@ export function compressorDe(gl) {
     const v = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, v); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, N, N); gl.bindFramebuffer(gl.FRAMEBUFFER, alvo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, v, 0); gl.useProgram(p); gl.uniform1i(gl.getUniformLocation(p, 'uC'), +cor); gl.bindVertexArray(nada); gl.viewport(0, 0, N, N); gl.drawArrays(gl.TRIANGLES, 0, 3);
     const r = new Uint8Array(N * N * 4); gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, r); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindVertexArray(null); gl.deleteTexture(t); gl.deleteTexture(v); let e = 0; for (let i = 0; i < r.length; i++) if (!dois || i % 4 < 2) e += Math.abs(r[i] - d[i]); return e / (N * N * (dois ? 2 : 4));
   };
-  try { while (gl.getError()); const E = [prova(true, false), prova(false, false), prova(false, true)], x = gl.getError(); comprime.erro = E; comprime.tipo = mesa ? 'BC' : 'ASTC'; if (x || !(Math.max(...E) < 5)) { console.warn('sem compressão de textura', x, E); return null; } return comprime; } catch (x) { console.warn('sem compressão de textura', x); while (gl.getError()); return null; }
+  // O erro médio de uma prova, em 255 avos; o que a placa recusar vira texto
+  const mede = (cor, dois) => { while (gl.getError()) if (gl.isContextLost()) return 'placa desligada'; try { const e = prova(cor, dois), x = gl.getError(); return x ? 'erro 0x' + x.toString(16) : e < 5 ? 0 : 'saiu errado, ' + e.toFixed(0); } catch (x) { while (gl.getError()) if (gl.isContextLost()) break; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); return String(x?.message || x).trim().slice(0, 120); } };
+  const cores = () => mede(true, false) || mede(false, false), motivos = [];
+  let r = cores(); if (r && !mesa) { motivos.push('ASTC: ' + r); naMao = relevoEmASTC = true; r = cores(); }
+  if (r) { motivos.push(r); semCompressao = motivos.join(' · '); console.warn('sem compressão de textura', semCompressao); return null; }
+  if (!relevoEmASTC && (r = mede(false, true))) { motivos.push('relevo: ' + r); if (mesa) { semCompressao = motivos.join(' · '); console.warn('sem compressão de textura', semCompressao); return null; } relevoEmASTC = true; }
+  comprime.tipo = mesa ? 'BC' : 'ASTC' + (naMao ? ' pelo processador' : relevoEmASTC ? ' também no relevo' : ''); comprime.motivo = motivos.join(' · '); return comprime;
 }

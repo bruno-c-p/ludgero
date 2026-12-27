@@ -168,6 +168,8 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     if j.ceu_passo > 0 { j.clareia(c) }
     // o clarão do raio entra depois, para não virar luz ambiente
     j.tabela[32 * 4 + 3] = raio
+    // antes do retrovisor, que também as desenha: a peça derrubada neste quadro ainda não tinha lugar no buffer, e a placa recusava o desenho
+    separa_soltos(mut j)
     if j.la_dentro() && !j.montado() { j.olha_para_tras(c, pl, aceso) } else if j.esp.tipo != NAO { j.esp.recomeca() }
     let refaz = j.vencidas(c, x, y, z, f)
     j.esconde(pl, [x, y, z], [r[0] / ta, r[1] / ta, r[2] / ta], [u[0] / tg, u[1] / tg, u[2] / tg], f)
@@ -183,7 +185,6 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     pose(mut j, j.dobra.luz)
     separa_pombos(mut j, pl, x, y, z, c.noite)
     separa_vacas(mut j, pl, x, z)
-    separa_soltos(mut j)
     sombras(mut j, c, x, z, refaz)
     // cena
     placa.Gl.liga_alvo(placa.ALVO, if junta { j.junta[0].a_cena } else { j.p.a_ms })

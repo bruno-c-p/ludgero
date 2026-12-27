@@ -19,6 +19,7 @@
 - A porta aberta leva a moldura da janela, o vidro, o retrovisor e o forro inteiros. Antes sobravam lascas na dobradiça, frestas no teto da Kombi, e a saída de ar do painel ia junto com a porta.
 - Com a porta aberta, saíram os cacos de vidro que boiavam na Kombi, a placa preta que atravessava a mão do boneco no C3 e a ponta preta na janela do Santana e do Passat. A grade do alto-falante e os frisos agora vão junto com a porta.
 - Passat: fechou a fresta na coluna do para-brisa, que se via de dentro. Nele e no Santana, sumiu também o triângulo preto que tapava parte da janela com o carro parado.
+- Com a porta aberta, a coluna do para-brisa ficou limpa em mais carros: saíram as lascas de forro e de lataria no Escort, Monza, Omega, Vectra, Hilux, Sandero, 307 e outros.
 - Ao sair do carro o boneco se vira e fecha a porta com a mão. Quem morre fica com o corpo todo solto.
 - Andando, a primeira passada é curta e a parada termina o passo, sem travar nem puxar o pé de volta.
 - Na sala, quem cai, cai do mesmo jeito e na mesma hora na tela do amigo, e quem é roubado só sai do banco quando é puxado.
@@ -33,6 +34,11 @@
 - À noite, a sapata dos lampiões da praça não brilha mais junto com a lâmpada.
 - No celular, "Voltar pro jogo" cabe numa linha só na pausa, e o dedo acerta mais fácil o Fechar e as barras das Opções.
 - O drone fica apoiado na mão com qualquer personagem. "Ir direto" pelo mapa logo depois de um tombo leva mesmo ao lugar, e a moto da praça não aparece em dobro depois de uma queda.
+
+**Android**
+- Celular com placa de vídeo Mali, comum em Xiaomi e Samsung: os programas de desenho não levam mais tabelas de números no texto, que essas placas recusam. Aparelho que não pinta no formato de cor de sempre usa outro, em vez de ficar com a tela preta.
+- Quando o Android desliga a placa de vídeo, o jogo avisa e abre de novo sozinho, no gráfico leve.
+- Em Android lento, o jogo passa sozinho para o gráfico Leve, sem mudar a resolução. Tocando na versão, no canto da capa, aparecem o modelo da placa e o que ela recusou.
 
 **Nome e cara nova**
 - O jogo agora se chama só **Ludgero**. O letreiro é a palavra em letra larga com as três luzes do único semáforo da cidade de pé no fim, e ele funciona: fica vermelho enquanto a cidade baixa, amarelo na pausa e verde quando dá para jogar.

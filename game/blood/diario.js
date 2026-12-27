@@ -17,9 +17,12 @@ export function conta(gl) {
   return { s, para: () => { for (const [k, o] of trocados) gl[k] = o; } };
 }
 
-const linhasDe = (d, versao) => ['A página fechou sozinha da última vez. Manda um print deste quadro.', `Parou em: ${d.etapa}, ${d.seg} s depois de começar`, `Placa: malhas ${d.malhas} MB, texturas ${d.fotos} MB, imagens de tela ${d.alvos} MB, pico ${d.pico} MB`, `Programa: ${d.wasm} MB · fase ${d.fase} · ${d.faltam} imagens por subir · ${d.quadros} quadros`, `Tela ${d.tela} · compressão ${d.comprime} · versão ${d.versao}${d.versao === versao ? '' : ', agora ' + versao}`, `Fechou ${d.vezes} ${d.vezes > 1 ? 'vezes seguidas' : 'vez'}`];
+const linhasDe = (d, versao) => ['A página fechou sozinha da última vez. Manda um print deste quadro.', `Parou em: ${d.etapa}, ${d.seg} s depois de começar`, `Placa: malhas ${d.malhas} MB, texturas ${d.fotos} MB, imagens de tela ${d.alvos} MB, pico ${d.pico} MB`, `Programa: ${d.wasm} MB · fase ${d.fase} · ${d.faltam} imagens por subir · ${d.quadros} quadros`, `Tela ${d.tela} · compressão ${d.comprime} · placa ${d.placa || '?'} · versão ${d.versao}${d.versao === versao ? '' : ', agora ' + versao}`, `Fechou ${d.vezes} ${d.vezes > 1 ? 'vezes seguidas' : 'vez'}`];
 /** O que ficou anotado da última queda, para o aviso e para quem toca na versão. */
 export let queda = null;
+let aoPerder = null;
+/** O aparelho desligou a placa de vídeo. Com a página atrás de outra coisa é normal e não conta; na frente, conta como queda. Depois disto nada mais é anotado. */
+export const perdeu = atras => aoPerder?.(atras);
 /** Se a página fechou sozinha da última vez, volta no gráfico leve; na segunda seguida, mostra onde estava e só segue com um toque. */
 export async function confere(versao) {
   const d = le(); if (!d || d.saiu || new URLSearchParams(location.search).has('medir')) return;
@@ -36,8 +39,9 @@ export async function confere(versao) {
 
 /** Anota já e a cada dois segundos; devolve como anotar na hora. diz() devolve o que muda. */
 export function anota(versao, diz) {
-  const antes = le(), vezes = antes && !antes.saiu ? antes.vezes + 1 : 1, t0 = performance.now(); let fim = 0;
-  const grava = saiu => { if (fim) return; fim = saiu; let d; try { d = diz(); } catch { d = { etapa: 'preparando a placa', malhas: 0, fotos: 0, alvos: 0, pico: 0, wasm: 0, fase: -1, faltam: 0, quadros: 0, tela: innerWidth + '×' + innerHeight, comprime: 'ainda não' }; } try { localStorage[NOME] = JSON.stringify({ ...d, versao, vezes, saiu, seg: Math.round((performance.now() - t0) / 1000) }); } catch { } };
+  let trancado = false; const antes = le(), vezes = antes && !antes.saiu ? antes.vezes + 1 : 1, t0 = performance.now(); let fim = 0;
+  const grava = saiu => { if (fim || trancado) return; fim = saiu; let d; try { d = diz(); } catch { d = { etapa: 'preparando a placa', malhas: 0, fotos: 0, alvos: 0, pico: 0, wasm: 0, fase: -1, faltam: 0, quadros: 0, tela: innerWidth + '×' + innerHeight, comprime: 'ainda não' }; } try { localStorage[NOME] = JSON.stringify({ ...d, versao, vezes, saiu, seg: Math.round((performance.now() - t0) / 1000) }); } catch { } };
+  aoPerder = atras => { fim = 0; grava(atras ? 1 : 0); trancado = true; };
   let ultima = 0; const passa = () => { const t = performance.now(); if (document.hidden || t - ultima < 120) return; ultima = t; grava(0); };
   grava(0); setInterval(passa, 2000);
   // sair de propósito não conta. Página escondida também não: o iPhone fecha as que ficam atrás, e isso é normal

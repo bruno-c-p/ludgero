@@ -19,7 +19,7 @@
     async cheia() { if (!dedo || document.fullscreenElement || !raiz.requestFullscreen) return; try { await raiz.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape'); } catch { /* fica na janela */ } },
     numeros() {
       const p = document.createElement('div'); p.style.cssText = 'position:absolute;visibility:hidden;width:0'; raiz.append(p); const alto = v => { p.style.height = v; return Math.round(p.getBoundingClientRect().height); }, u = ['100vh', '100lvh', '100svh', '100dvh', 'env(safe-area-inset-top)', 'env(safe-area-inset-right)', 'env(safe-area-inset-bottom)', 'env(safe-area-inset-left)'].map(alto); p.remove();
-      return `jogo ${TELA.w}×${TELA.h}${gira ? ' girado' : ''} · janela ${innerWidth}×${innerHeight} · tela ${screen.width}×${screen.height} · vh ${u.slice(0, 4).join('/')} · cantos ${u.slice(4).join('/')} · ${app ? 'Tela de Início' : 'navegador'}`;
+      return `jogo ${TELA.w}×${TELA.h}${gira ? ' girado' : ''} · janela ${innerWidth}×${innerHeight} · tela ${screen.width}×${screen.height} · vh ${u.slice(0, 4).join('/')} · cantos ${u.slice(4).join('/')} · ${app ? 'Tela de Início' : 'navegador'}${window.PLACA ? ' · ' + window.PLACA() : ''}`;
     },
   };
   mede(); let espera = []; const remede = () => { mede(); espera.forEach(clearTimeout); espera = [100, 400, 1200].map(t => setTimeout(mede, t)); }; // o iPhone avisa do giro antes de ter as medidas novas

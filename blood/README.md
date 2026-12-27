@@ -16,6 +16,8 @@ Os arquivos pequenos da abertura vêm juntos em pacotes (`game/blood/pac`), e no
 
 `game/blood/aperta.js` é a exceção: comprime cada foto na própria placa quando ela chega (BC7 e BC5 no computador, ASTC e EAC no celular), para ocupar um quarto da memória. Antes, faz uma prova; se a placa errar, as fotos ficam sem compressão.
 
+`game/blood/aparelho.js` prova, no Android, em que formato de cor a placa pinta, e `game/blood/tabelas.js` tira dos shaders, no Android, as tabelas `const vec3 T[31]=vec3[31](...)`, que a placa Mali recusa: elas viram uniformes. Escreve a tabela sempre só com números, para ele saber ler; `?tabelas` liga isso em qualquer aparelho.
+
 | Arquivo | O que faz |
 | --- | --- |
 | `placa/gl.blood` | as funções que a ponte oferece |

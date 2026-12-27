@@ -16,7 +16,7 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftsha
 const p = await b.newPage({ viewport: { width: 160, height: 90 } }), erros = [];
 p.on('pageerror', x => erros.push(String(x)));
 await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?teste&mudo`);
-await p.evaluate(`(async()=>{const dorme=t=>new Promise(r=>setTimeout(r,t));while(!window.T?.jogo)await dorme(100);const T=window.T,j=T.jogo;window.PARADO=1;
+const PREPARA = `(async()=>{const dorme=t=>new Promise(r=>setTimeout(r,t));while(!window.T?.jogo)await dorme(100);const T=window.T,j=T.jogo;window.PARADO=1;
   for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}
   while(T.n(0)!==1){T.quadro(.05);await dorme(20)}T.e.jogo_estado(j,1);T.quadro(.02);T.quadro(.02);
   window.passa=async(n,dt=1/60)=>{for(let i=0;i<n;i++){T.e.jogo_perdoa(j);T.quadro(dt);if(i%20===0)await dorme(1)}};
@@ -24,7 +24,8 @@ await p.evaluate(`(async()=>{const dorme=t=>new Promise(r=>setTimeout(r,t));whil
   // em lugar novo as ruas são montadas antes de a tela voltar
   window.vai=async(x,z)=>{T.e.jogo_vai(j,x,z,0,15);for(let i=0;i<3000;i++){T.quadro(.001);if(T.n(0)===1)break;await dorme(4)}};
   window.tela=()=>({ped:document.getElementById('ped').classList.contains('on'),lista:document.getElementById('opcoes').textContent});
-  window.LOJAS=T.lojas.filter(l=>l.ramo===2).map(l=>[l.x,l.z,l.nome])})()`);
+  window.LOJAS=T.lojas.filter(l=>l.ramo===2).map(l=>[l.x,l.z,l.nome])})()`;
+await p.evaluate(PREPARA);
 // o jogo sorteia entre 250 e 900 m no meio da rua, e o cliente fica na calçada: por isso a folga de 15 m
 let ruins = 0; const diz = (nome, r) => { console.log(r ? 'RUIM' : 'ok', nome, r); if (r) ruins++; };
 const n = await p.evaluate('LOJAS.length'); if (n < 10) diz('restaurantes no mapa', `só ${n}`);
@@ -66,5 +67,14 @@ diz('cliente atropelado', await p.evaluate(`(async()=>{const V=(i,k)=>T.e.jogo_v
   for(const s of [1,-1]){const a=yaw+s*Math.PI/2,ux=Math.sin(a),uz=Math.cos(a),y=a-1.57;T.e.jogo_vai(j,cx-ux*6-Math.sin(y)*6,cz-uz*6-Math.cos(y)*6,y,15);T.quadro(.001);if(!T.e.jogo_surge(j,0))return 'sem carro';
     const m=T.n(14)-1;for(let i=0;i<50&&T.n(60);i++){if(i<25)T.e.jogo_empurra(j,m,24);await passa(1)}await passa(45);if(!T.n(60))break}
   if(T.n(60)){await vai(cx+1,cz);await passa(40);return T.n(60)?'o cliente levantou e o pedido ficou na mão':'pagou '+(T.n(66)-g)}await vai(cx+1,cz);await passa(60);return T.n(66)!==g?'pagou':T.n(67)?'manteve a sequência':T.n(68)?'ainda espera':''})()`).catch(String));
+// no celular, pelo botão do mapa: com pedido e sem ponto marcado o mapa fecha e vem o recado; com o drone no ar os números dele não caem em cima do cartão
+const q = await (await b.newContext({ viewport: { width: 750, height: 342 }, hasTouch: true, isMobile: true })).newPage(); q.on('pageerror', x => erros.push(String(x)));
+await q.goto(`http://127.0.0.1:${srv.address().port}/blood/?teste&mudo&toque`); await q.evaluate(PREPARA);
+await q.locator('#tela').tap({ position: { x: 380, y: 150 }, force: true }); await q.waitForTimeout(500);
+diz('Ir pra lá sem ponto marcado', await q.evaluate(`(async()=>{const [x,z]=LOJAS[0];await vai(x,z);await passa(30);await E();await passa(30);if(!T.n(60))return 'não pegou';const ve=()=>document.getElementById('mapat').getBoundingClientRect().width>0;document.getElementById('mm').click();for(let i=0;i<100&&!ve();i++)await new Promise(r=>setTimeout(r,50));if(!ve())return 'o mapa não abriu';
+  document.getElementById('mapat').firstChild.click();await passa(20);if(ve())return 'o mapa ficou aberto';const t=document.getElementById('toast');return /pela rua/.test(t.textContent)?'':'recado: '+t.textContent})()`).catch(String));
+diz('drone e cartão no celular', await q.evaluate(`(async()=>{T.e.jogo_tecla(T.jogo,14,1);T.e.jogo_tecla(T.jogo,14,0);await passa(240);const n=document.querySelector('#dr .n').getBoundingClientRect(),c=document.getElementById('ped').getBoundingClientRect();
+  if(!n.width||!c.width)return 'falta um dos dois na tela: '+[n.width,c.width];return n.left<c.right&&n.right>c.left&&n.top<c.bottom&&n.bottom>c.top?'um em cima do outro':n.right>innerWidth-90?'chega na pausa':''})()`).catch(String));
+if (process.env.FOTO) await q.screenshot({ path: process.env.FOTO });
 if (erros.length) diz('página', erros.join(' | '));
 await b.close(); process.exit(ruins ? 1 : 0);

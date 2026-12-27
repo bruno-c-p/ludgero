@@ -43,7 +43,8 @@ html.toque #hud{left:var(--sl);right:var(--sr);top:var(--st)}html.toque #menu{--
 /* o botão Entrar já diz o que dá para fazer: a frase no meio da tela só repetia. O nome da rua não passa da largura do mapinha */
 html.toque #prompt{display:none!important}
 .dedo #rua,.dedo.dentro #rua{width:15em;max-width:none}.dedo #rua div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dedo #street{font-size:1em}.dedo #zone{letter-spacing:.12em}
-/* o cartão da entrega fica ao lado do mapinha, e os recados embaixo dele */
+/* o cartão da entrega fica ao lado do mapinha, os recados embaixo dele e os números do drone à direita */
+.dedo #hud:has(#ped.on) #dr .n{left:32.6em}
 .dedo #ped{left:17.4em}.dedo #hud:has(#ped.on) #toast{top:calc(6.6em + 1cqh);font-size:18px}
 /* pausa: "Voltar pro jogo" cabe numa linha só. Fechar e as barras das Opções continuam finos, mas o dedo pega o Fechar em 40 px e cada barra na altura da linha dela, sem invadir a de baixo */
 html.toque #menu.pause nav #play{font-size:min(2.3em,3.1cqw)}

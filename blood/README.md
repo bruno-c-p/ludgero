@@ -87,6 +87,18 @@ O aerofólio e as rodas novas só viram malha quando aparece o primeiro carro qu
 
 `node tests/blood/oficina.mjs` confere tudo com três jogadores, com `npx wrangler dev --port 8799` rodando em `servidor/`.
 
+## Estrago
+
+A lataria amassa onde a pancada pegou, e com ela mais forte caem para-choque, capô e porta, os vidros trincam ou estouram e o farol apaga. Tudo cabe num número de 32 bits por carro, `lata`, com o mapa dos bits no começo de `jogo/destroco.blood`: oito partes de 0 a 7, as peças que caíram e os vidros. Ele vai na sala junto com as peças da oficina, e por isso o servidor precisa ser publicado junto com a página: o antigo recusa o carro amassado.
+
+Quem entorta os pontos é o programa dos carros (`AMASSA`, em `jogo/sombreado.blood`), com as medidas da `FROTA` e o pé do para-brisa tirado da malha. Modelo novo não precisa de nada a mais; só a porta que cai depende do recorte de `game/blood/portas`. A peça solta é a própria malha do carro com só aquele pedaço à vista. Moto não amassa: quem está nela já cai.
+
+Pancada de frente de 16 m/s (58 km/h) ou mais joga quem dirige pelo para-brisa: `VOA`, no mesmo arquivo. Vale para quem joga, para o trânsito e para quem vai de carona. Consertar é na oficina.
+
+Tiro entra por `Jogo.fura_em`, com o ponto e a direção no mundo: acha por onde a bala entra e se ali é vidro. O da porta e o de trás estouram no primeiro, o para-brisa trinca e cai no terceiro. O furo é desenhado pelo programa dos carros (`uF`, até dez por veículo) e cada tela guarda os seus: na sala, a mensagem de tiro (`s`) já traz o ponto, e a de estrago (`d`) leva o vidro que quebrou para quem simula o carro. Quem chega depois vê os vidros, não os furos.
+
+`node tests/blood/destroi.mjs` confere tudo em sala, com `npx wrangler dev --port 8799` rodando em `servidor/`.
+
 ## Academias
 
 O corpo vai de -1 (seco) a 1 (musculoso), em `Jogo.forma`, e cada aparelho é uma linha de `ESTACOES` em `jogo/treino.blood`. Quanto cada ponto da malha cresce ou encolhe vem de `game/gente/musculo/<corpo>.bin`, feito por `python3 pipeline/musculo.py` e depois `python3 pipeline/blood/espreme.py game/gente/musculo`. O arquivo, de 4 a 7 KB, só é pedido quando alguém com aquele corpo tem músculo. O `.1` do sombreado de gente tem de ser igual ao `ALCANCE` do script. Teste: `npx wrangler dev --port 8799` em `servidor/` e `node tests/blood/academia.mjs`.

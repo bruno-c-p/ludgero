@@ -9,7 +9,8 @@ for (const [w, h] of [[844, 390], [667, 375]]) {
   const botao = t => p.evaluateHandle(t => [...document.querySelectorAll('button')].find(x => x.textContent.trim() === t && x.offsetParent), t).then(x => x.asElement()), espera = () => p.waitForFunction(() => window.READY && document.getElementById('dobra'), null, { timeout: 300e3, polling: 500 });
   const opcoes = async () => { await (await botao('Opções')).tap(); await p.waitForTimeout(700); };
   const barras = () => p.evaluate(() => [...document.querySelectorAll('#ops input[type=range]')].map(x => +x.value));
-  await p.goto(base + '/blood/?mudo&q=1'); await espera(); await opcoes(); if (process.env.FOTO) await p.screenshot({ path: `${process.env.FOTO}/op-${w}.png` });
+  // sem ?mudo: com ele o som não carrega e os volumes não são guardados
+  await p.goto(base + '/blood/?q=1'); await espera(); await opcoes(); if (process.env.FOTO) await p.screenshot({ path: `${process.env.FOTO}/op-${w}.png` });
   const n = (await barras()).length; let tocadas = 0, vizinha = 0, muda = 0, coberta = 0;
   // a uns 4 px da divisa entre duas linhas o próprio Chrome escolhe para qual delas vai o toque, então as alturas ficam longe dela
   let ultimo = 0; for (let i = 0; i < n; i++) for (const alto of [.3, .5, .7]) for (const lado of [.25, .75]) {

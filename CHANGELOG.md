@@ -2,8 +2,15 @@
 
 ## Próxima versão
 
+**Entrega de motoboy**
+- Onze restaurantes, pizzarias e lanchonetes dão entrega: a pé, na frente de um deles, abre o balcão com E (ou o botão, no celular) e escolhe Pegar uma entrega. No mapinha eles aparecem com um R.
+- O pedido vai na mochila térmica, o mapa mostra o caminho e o cliente espera na calçada, com uma seta em cima. É só parar perto, de moto ou a pé, que ele recebe e paga. Sem moto por perto, o restaurante empresta uma CG.
+- Quem chega antes do prazo ganha gorjeta, maior quanto mais rápido e com mais entregas em seguida. Batida e tombo estragam a comida; um minuto depois do prazo o cliente cancela. Com pedido na mão, o Ir pra lá do mapa não vale.
+
 **Versão em Blood**
 - Em `/blood/` tem uma versão experimental do jogo reescrita na linguagem Blood e compilada para WebAssembly. Usa o mesmo mapa e dá para andar, nadar, dirigir os carros e as motos do jogo no meio do trânsito e de pessoas, de dia, de noite e na chuva, com som, mapinha, polícia, soco, pistola e drone. Dá para dirigir com a câmera de dentro (C), com painel e volante que funcionam, abrir o mapa (M) e traçar o caminho até um lugar, entrar na Igreja Matriz e jogar em sala com até 5 amigos, ir de carona no carro ou na garupa da moto de um deles, com o mesmo trânsito e as mesmas pessoas para todos; as salas dela são separadas das do jogo normal. O jogo normal não muda. No celular abre sozinha na versão leve, com botões de toque, e a resolução sobe e desce para segurar os 60 quadros. `/blood/?medir` mede sozinho e mostra o resultado num quadro. Quem cai agora cai de corpo mole, com as mesmas contas do jogo: rola, bate em muro, poste e lataria, e levanta de onde parou. Pátios, garagens e revendas têm os mesmos carros do jogo, que dá para dirigir, e pé e roda apoiam no piso do pátio. As pessoas têm os mesmos fios de cabelo e barba, olhos, pele, expressões, bonés, chapéus e óculos do jogo. Paredes, telhados e vitrines têm o material do jogo, e de noite cada poste e cada farol ilumina de verdade. Os cantos têm sombra e o chão molhado reflete poste, gente e carro. Tem montanha em volta, capim e tufos que balançam, e folhas caídas no meio-fio e debaixo das árvores. Na praça tem pombos, que voam quando alguém corre perto. Pelo vidro das lojas dá para ver os móveis e as prateleiras, e as palavras pintadas no asfalto são as do jogo. Batida, tiro e água estragam o carro: a pintura risca, o motor solta fumaça, apaga e o carro explode. A abertura não trava mais quando um arquivo demora mais que os outros. Em tela grande, como a de 5K, a cena sai com menos pontos e a resolução se ajusta sozinha para segurar 60 quadros, como no jogo normal. O jogador anda, dispara, pula, nada, mira e briga com os movimentos do jogo normal. O rio, a vitrine e a lataria refletem a rua, e os buracos e as tampas de poço do asfalto aparecem. Os carros têm pintura metálica, sujeira conforme a idade, 32 placas diferentes, luz de ré e lanterna que só brilha quando acende.
+- No celular que não segura 60 quadros por segundo, o jogo passa sozinho a pintar a cidade um quadro sim, outro não, e no meio move a imagem pronta. Se isso não ajudar no aparelho, ele volta ao normal sozinho. Não tem mais a opção "Mais fps".
+- As academias funcionam: na praça, na MYBOX, no Espaço Funcional e na da SC-108, chegue perto e aperte E, ou o botão no celular. Supino e barra deixam o boneco musculoso, caminhada e polichinelo deixam seco, e Espaço capricha para render mais. O corpo muda de verdade, a turma da sala vê, o soco de quem é forte dói mais, e ficar sem treinar faz o músculo ir embora aos poucos.
 - Bares, supermercados, lojas e restaurantes vendem bebida: chega na porta, aperta E (ou o botão Ver no celular) e escolhe. São 22 lugares, marcados no mapa grande. Quem bebe fica tonto: anda torto, tropeça correndo, vê dobrado e o carro puxa para o lado. Passa com o tempo ou com água, e quem exagera apaga e acorda na praça.
 - Agora tem dinheiro. Começa com R$ 200, fica guardado no navegador, e quem fica liso ganha um Pix da vó a cada hora do jogo.
 - Animações da versão em Blood refeitas com movimentos capturados de gente de verdade: soco, pulo parado e correndo, freada da disparada, nado e o levantar do chão.
@@ -16,11 +23,13 @@
 - Passat: fechou a fresta na coluna do para-brisa, que se via de dentro. Nele e no Santana, sumiu também o triângulo preto que tapava parte da janela com o carro parado.
 - Com a porta aberta, a coluna do para-brisa ficou limpa em mais carros: saíram as lascas de forro e de lataria no Escort, Monza, Omega, Vectra, Hilux, Sandero, 307 e outros.
 - Ao abrir a porta, o painel não vai mais junto: no 307, no Sandero, no Onix e no Passat iam a saída de ar ou a capa do painel; no Fusca, o canto do painel e um pedaço do volante.
+- A imagem do retrovisor de fora vai junto com a porta quando ela abre; antes ficava parada no ar. O vidro da porta do 307 não tem mais rasgos, e saíram as lascas no pé da coluna do Corcel, do Del Rey, do Escort e do Corolla.
 - Ao sair do carro o boneco se vira e fecha a porta com a mão. Quem morre fica com o corpo todo solto.
 - Andando, a primeira passada é curta e a parada termina o passo, sem travar nem puxar o pé de volta.
 - Na sala, quem cai, cai do mesmo jeito e na mesma hora na tela do amigo, e quem é roubado só sai do banco quando é puxado.
 - Subir e descer da moto emenda com a corrida e com o andar, e a câmera vai para trás do veículo aos poucos, sem corte. Quem joga levanta mais depressa do chão e já sai andando.
 - Encostado de costas no quiosque da praça, a tela não fica mais cinza: a câmera entrava nele. Também não entra mais em tronco grosso, pilar e parede.
+- Perto de tronco grosso, do brinquedo do parquinho e do quiosque, a câmera não pula mais 2 m de uma vez, a pé e de carro, e recua da parede sem degraus. Olhando de cima perto de casa, ela também não entra mais no telhado.
 - O trânsito não encosta mais no carro largado na pista: enxerga o que está no caminho mesmo com outro estacionado ao lado, e só volta para a faixa depois de passar.
 - Correndo, o boneco não atravessa mais ninguém: a pessoa leva o encontrão e cambaleia, e ele perde embalo. Quem foge desvia dos outros.
 - As pontes de carro têm o asfalto inteiro de volta. Uma cunha de pedra atravessava a rua na entrada delas.
@@ -32,9 +41,15 @@
 - No celular, "Voltar pro jogo" cabe numa linha só na pausa, e o dedo acerta mais fácil o Fechar e as barras das Opções.
 - O drone fica apoiado na mão com qualquer personagem. "Ir direto" pelo mapa logo depois de um tombo leva mesmo ao lugar, e a moto da praça não aparece em dobro depois de uma queda.
 - Jogando com amigos: quando dois roubam o mesmo carro quase juntos com a internet ruim, o carro não fica mais trocando de dono entre eles, e o motorista não aparece mais em dobro para quem perdeu a vez.
+- No celular, a Sensibilidade e o Inverter olhar das Opções passaram a valer para o dedo. Antes só valiam para o mouse.
+- Chuva de dia ficou mais clara: o chão e as casas estavam quase pretos no meio da tarde.
+- Vitrine de mercado, farmácia, pizzaria, sorveteria e bar não mostra mais roupa em manequim: mostra prateleira ou balcão.
+- No celular, os avisos não passam mais por cima do mapinha.
+- "Oficina" saiu da capa e fica só na pausa, onde funciona.
 
 **Android**
 - Celular com placa de vídeo Mali, comum em Xiaomi e Samsung: os programas de desenho não levam mais tabelas de números no texto, que essas placas recusam. Aparelho que não pinta no formato de cor de sempre usa outro, em vez de ficar com a tela preta.
+- Celular Android com placa de vídeo fraca (Mali-G57 e parecidas) usa uma pintura mais leve, ligada sozinha: luz, chão, paredes, árvores e carros com menos contas, metade dos triângulos e sombra de quem anda atualizada a cada dois quadros. A resolução é a mesma.
 - Nos Galaxy com placa Mali, as fotos da cidade voltam a ir comprimidas para a placa quando ela recusa o primeiro jeito de comprimir, e os desenhos são preparados um por vez. Sem isso a página fechava sozinha ao abrir.
 - Quando o Android desliga a placa de vídeo, o jogo avisa e abre de novo sozinho, no gráfico leve.
 - Em Android lento, o jogo passa sozinho para o gráfico Leve, sem mudar a resolução. Tocando na versão, no canto da capa, aparecem o modelo da placa e o que ela recusou.

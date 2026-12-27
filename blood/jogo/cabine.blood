@@ -102,6 +102,17 @@ pub fn Jogo.agua_no_vidro(j: Jogo, c: Carro) -> [f32; 24] {
     r
 }
 
+/// Do carro para o mundo, para um retrovisor: os de fora são presos na porta e giram com ela, como VS_CARRO gira a capa.
+priv fn Jogo.preso_na_porta(j: Jogo, v: Carrinho, e: Espelho, m: [f32; 16]) -> [f32; 16] {
+    let g = j.giro_das_portas(v)
+    let lado: f32 = if e.c[0] > 0.0 { 1.0 } else { -1.0 }
+    let a = if lado > 0.0 { g[2] } else { 0.0f32 - g[3] }
+    if a == 0.0 || g[0] == 0.0 || std.f32.abs(e.c[0]) < 0.3 { return m }
+    let (s, c) = std.f32.sin_cos(a)
+    let (x, z) = (lado * g[0], g[1])
+    vezes(m, [c, 0.0, s, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0f32 - s, 0.0, c, 0.0, x - x * c + z * s, 0.0, z - x * s - z * c, 1.0])
+}
+
 /// Aparece em algum retrovisor? Eles são refeitos quadro sim, quadro não, e por isso a folga.
 pub fn Jogo.no_espelho(j: Jogo, x: f32, y: f32, z: f32, r: f32) -> bool {
     if j.esp.novo { return false }
@@ -121,11 +132,12 @@ pub fn Jogo.olha_para_tras(mut j: Jogo, c: Ceu, frente: [f32; 24], aceso: bool) 
     if j.esp.tipo != v.tipo { j.troca_espelhos(v.tipo) }
     j.esp.conta += 1
     if !j.esp.novo && j.esp.conta % 2 == 1 { return }
-    let m = casco_de(v)
+    let casco = casco_de(v)
     let feito = false
     for k in 0..q {
         let n = if j.esp.novo { k } else { (j.esp.vez + k) % q }
         let e = j.de_perto[v.tipo].espelhos[n]
+        let m = j.preso_na_porta(v, e, casco)
         let o: [f32; 3] = [0.0f32; 3]
         for a in 0..3u64 { o[a] = m[a] * e.c[0] + m[4 + a] * e.c[1] + m[8 + a] * e.c[2] + m[12 + a] }
         if !j.esp.novo && (feito || !ve_bola(frente, o[0], o[1], o[2], 0.12)) { continue }
@@ -217,14 +229,15 @@ priv fn Jogo.um_espelho(mut j: Jogo, c: Ceu, e: Espelho, n: u64, m: [f32; 16], a
 priv fn virado(m: [f32; 16], a: [f32; 3]) -> [f32; 3] { [m[0] * a[0] + m[4] * a[1] + m[8] * a[2], m[1] * a[0] + m[5] * a[1] + m[9] * a[2], m[2] * a[0] + m[6] * a[1] + m[10] * a[2]] }
 
 /// Vidros do painel, já com a malha do quadrado ligada: os retrovisores.
-pub fn Jogo.pinta_espelhos(mut j: Jogo, tipo: u64, m: [f32; 16]) needs { placa.Gl } {
+pub fn Jogo.pinta_espelhos(mut j: Jogo, v: Carrinho, m: [f32; 16]) needs { placa.Gl } {
+    let tipo = v.tipo
     if j.esp.desenhando || j.esp.tipo != tipo || j.esp.novo { return }
     for k in 0..j.de_perto[tipo].espelhos.len() {
         let e = j.de_perto[tipo].espelhos[k]
         placa.Gl.liga_tex(11, placa.T2, j.esp.t[k])
         placa.Gl.u4f(j.p.carro.ut, e.w, e.h, if e.redondo { 1.0 } else { 0.0 }, 0.0)
         placa.Gl.u4f(j.p.carro.ue, 1.0, 5.0, 0.0, 0.0)
-        placa.Gl.um4(j.p.carro.um, vezes(m, e.plano()))
+        placa.Gl.um4(j.p.carro.um, vezes(j.preso_na_porta(v, e, m), e.plano()))
         j.tri(6, 0, 1)
     }
     placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)

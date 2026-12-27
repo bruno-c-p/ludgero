@@ -24,7 +24,7 @@ def onda(p, x0, x1, y0, y1, z0, z1, c, amp=.35, n=18): # faixa cheia de topo ond
     [p.quad((x, y0, a), (x, y0, b), (x, t, b), (x, t, a)) for x, a, b, t in ((x0, z0, z1, T[0]), (x1, z1, z0, T[-1]))]
 def riscas(p, xs, z0, z1, c=0xc9a52e, y=.075): [tapete(p, x - .05, x + .05, z0, z1, 'liso', c, y, 3) for x in xs]
 def becker(p): # prédio branco de dois pisos do supermercado, com a faixa vermelha e a entrada de vidro no fundo da cobertura
-    L, D = p.L, p.D; b = 0xe4e3df; r = 0xb0262b; corpo(p, 0, L, -D, 0, 7.6, b, [V_(.6, .05, 5.6, 2.8, n=4, pf=2, ramo=1), V_(7.2, .3, 3.4, 2.5, n=2, ramo=1)] + jan((9, 13, 17), 5.6, 1.8, .9), lados(jan(np.arange(3, D - 2, 5.5), 5.4, 1.8, .9)), lados(jan(np.arange(3, D - 2, 5.5), 5.4, 1.8, .9)), lados(jan((3, 9, 15), 5.4, 1.8, .9)), suj=.6)
+    L, D = p.L, p.D; b = 0xe4e3df; r = 0xb0262b; corpo(p, 0, L, -D, 0, 7.6, b, [V_(.6, .05, 5.6, 2.8, n=4, pf=2, ramo=0), V_(7.2, .3, 3.4, 2.5, n=2, ramo=0)] + jan((9, 13, 17), 5.6, 1.8, .9), lados(jan(np.arange(3, D - 2, 5.5), 5.4, 1.8, .9)), lados(jan(np.arange(3, D - 2, 5.5), 5.4, 1.8, .9)), lados(jan((3, 9, 15), 5.4, 1.8, .9)), suj=.6)
     fx(p, r, -.05, 10.9, 3.1, 4.9, 0, .15, t='t'); fx(p, r, 6.3, 7.1, 0, 3.1, 0, .06, t='t'); platibanda(p, 0, L, -D, 0, 7.5, .7, b); caixadagua(p, 15, 7.5, -8); caixadagua(p, 17, 7.5, -8); solido(p, 0, L, -D, 0, -2, 7.6)
 def becker_frente(p): # cobertura metálica vermelha sobre o estacionamento, quiosque envidraçado à direita e guia amarela
     L, D = p.L, p.D; r = 0xb0262b; w = 0xf0efec
@@ -34,7 +34,7 @@ def becker_frente(p): # cobertura metálica vermelha sobre o estacionamento, qui
     with p.lado('e'): texto(p, 'BECKER', D - 3.2, 3.95, .75, .15, w, larg=4.2, grosso=.03)
     for x in (.15, 4.4): fx(p, 0xb01f26, x - .08, x + .08, -.6, 4.0, -.5, -.34, t='b'); solido(p, x - .1, x + .1, -.52, -.32, 0, 4)
     x0 = 6.4 # quiosque
-    with p.em(mv(x0, 0, -.7)): corpo(p, 0, L - x0, -4.6, 0, 3.6, 0xdfddd8, [V_(.15, .5, L - x0 - .3, 2.5, n=3, ramo=1)], [V_(.2, .5, 4.0, 2.5, n=3, ramo=1)], [V_(.2, .05, 4.0, 2.9, n=3, pf=2, ramo=1)], suj=.4); fx(p, 0xe2b93a, .3, 1.35, .7, 2.0, .03, .05, t='t'); fx(p, r, 1.5, 2.6, .7, 2.0, .03, .05, t='t'); recado(p, 1.65, 2.45, .9, 1.8, .05, w, 4); recado(p, .42, 1.25, .9, 1.8, .05, 0xb3222a, 3)
+    with p.em(mv(x0, 0, -.7)): corpo(p, 0, L - x0, -4.6, 0, 3.6, 0xdfddd8, [V_(.15, .5, L - x0 - .3, 2.5, n=3, ramo=0)], [V_(.2, .5, 4.0, 2.5, n=3, ramo=0)], [V_(.2, .05, 4.0, 2.9, n=3, pf=2, ramo=0)], suj=.4); fx(p, 0xe2b93a, .3, 1.35, .7, 2.0, .03, .05, t='t'); fx(p, r, 1.5, 2.6, .7, 2.0, .03, .05, t='t'); recado(p, 1.65, 2.45, .9, 1.8, .05, w, 4); recado(p, .42, 1.25, .9, 1.8, .05, 0xb3222a, 3)
     solido(p, x0, L, -5.3, -.7, 0, 3.6)
 def totem_becker(p): fx(p, 0x1d1e21, 0, 1.7, -.3, 8, -.4, 0); fx(p, 0xb0262b, .1, 1.6, 5.9, 7.2, 0, .05, t='t'); texto(p, 'BECKER', .85, 6.35, .34, .05, 0xf0efec, larg=1.3, grosso=.02); recado(p, .25, 1.45, 3.9, 5.3, 0, 0x8d8f92, 4); solido(p, 0, 1.7, -.4, 0, 0, 8)
 def rosa(p): # casa rosa-lilás de telha de barro: alpendre do carro à esquerda, duas janelas de madeira, parabólica

@@ -728,8 +728,13 @@ priv fn carro_na_faixa(m: [f32; 16], v: Carrinho) -> bool { na_faixa(m, Caixa { 
 
 priv fn sombras(mut j: Jogo, c: Ceu, x: f32, z: f32, refaz: [bool; 3]) needs { placa.Gl } {
     let lado = j.p.lado_sombra()
-    // celular fraco: copiar o mapa guardado pinta mais pontos que a tela. Quem anda leva a sombra um quadro atrasada, e a copa balança a cada dois
+    // celular fraco: copiar o mapa guardado pinta mais pontos que a tela. Quem anda leva a sombra um quadro atrasada, e a copa balança a cada dois.
+    // Dirigindo depressa a faixa de perto volta a ser de todo quadro: a 94 km/h o carro anda mais de meio metro por quadro, e a sombra dele ficava para trás e pulava
     let fraco = j.peso > 2.5
+    let depressa = match j.em() {
+        .Some(i) => j.carros[i].rapidez() > 8.0
+        .None => false
+    }
     let n = j.dobra.inteiros
     placa.Gl.liga(placa.PROFUNDIDADE)
     placa.Gl.sentido(0)
@@ -745,7 +750,7 @@ priv fn sombras(mut j: Jogo, c: Ceu, x: f32, z: f32, refaz: [bool; 3]) needs { p
             placa.Gl.limpa(0x100)
             sombra_parada(mut j, k, x, z)
         }
-        if refaz[k] && k < 2 || (k == 0 && (!fraco || n % 2 == 0)) || (k == 1 && (if fraco { n % 4 == 1 } else { n % 2 == 0 })) {
+        if refaz[k] && k < 2 || (k == 0 && (!fraco || depressa || n % 2 == 0)) || (k == 1 && (if fraco { n % 4 == 1 } else { n % 2 == 0 })) {
             let m = j.sombras[k]
             placa.Gl.liga_alvo(placa.ALVO, j.p.a_sombra[k])
             placa.Gl.limpa(0x100)
@@ -1268,6 +1273,9 @@ priv fn carro_fino(mut j: Jogo, v: Carrinho, vidro: bool) needs { placa.Gl } {
 @derive(Copy, Eq)
 priv enum Quais { Todos, Meu, Outros }
 
+/// No celular fraco, até onde o carro dos outros leva a malha do meio e as rodas que giram.
+const PERTO_FRACO: f32 = 10.0
+
 priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: bool, quais: Quais) needs { placa.Gl } {
     j.manda(j.p.carro)
     placa.Gl.liga_tex(0, placa.T2, j.p.t_chapas)
@@ -1276,6 +1284,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
     // pátio cheio: dezenas de carros parados a poucos metros, então só os mais próximos levam a malha do meio
     // se o último carro deixou o programa com porta aberta
     let abriu = false
+    let fraco = j.peso > 2.5
     let juntos: u64 = 0
     for v in j.carros { if v.dono == .Ninguem && hip(v.x - x, v.z - z) < 40.0 { juntos += 1 } }
     let meio: f32 = if juntos > 7 { 16.0 } else { 70.0 }
@@ -1337,14 +1346,16 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
             j.asa(v, j.de_perto[v.tipo].vao)
             continue
         } else if vidro {
-            let pt = mo.acha(if d < 45.0 && (ocupado || aberta || d < meio) { "vidro1" } else { "vidro2" })
+            let pt = mo.acha(if d < 45.0 && (ocupado || aberta || d < meio) && !(fraco && !meu && !aberta && d > PERTO_FRACO) { "vidro1" } else { "vidro2" })
             j.tri(pt.n, pt.ini, 1)
             continue
         }
         // parado, com a roda reta e sem ninguém perto, a peça inteira sai num desenho só
-        let rodando = meu || aberta || (d < 70.0 && (v.solta_rodas() || v.aerofolio() > 0)) || (v.dono == .Ninguem && v.solto) || (d < 27.0 && (ocupado || v.rapidez() > 0.05 || modulo(v.volante) > 0.03))
+        // no celular fraco só o carro bem perto leva a malha do meio: ela e as quatro rodas passam de 40 mil triângulos, contra uns 3 mil da de longe
+        let longe = !meu && !aberta && fraco && d > (if v.solta_rodas() || v.aerofolio() > 0 { PERTO_FRACO * 2.0 } else { PERTO_FRACO })
+        let rodando = !longe && (meu || aberta || (d < 70.0 && (v.solta_rodas() || v.aerofolio() > 0)) || (v.dono == .Ninguem && v.solto) || (d < 27.0 && (ocupado || v.rapidez() > 0.05 || modulo(v.volante) > 0.03)))
         if !(meu && j.la_dentro() && j.de_perto[v.tipo].vao != 0) {
-        let pt = mo.acha(if d * j.peso > (if ocupado || v.solta_rodas() || v.aerofolio() > 0 { 70.0f32 } else { meio }) { "inteiro2" } else if rodando { "corpo1" } else { "inteiro1" })
+        let pt = mo.acha(if longe || d * j.peso > (if ocupado || v.solta_rodas() || v.aerofolio() > 0 { 70.0f32 } else { meio }) { "inteiro2" } else if rodando { "corpo1" } else { "inteiro1" })
         j.tri(pt.n, pt.ini, 1)
         if !rodando { continue }
         let lp = mo.acha("limpador1")

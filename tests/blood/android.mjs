@@ -40,5 +40,5 @@ const presos = (await fraco.p.evaluate('TEXTOS')).filter(t => TABELA.test(t) && 
 confere(!presos.length, 'nenhuma tabela dentro dos programas', presos.slice(0, 3).join(' | '));
 await fraco.p.evaluate(() => { window.VELHA = 1; T.gl.getExtension('WEBGL_lose_context').loseContext(); });
 const voltou = await fraco.p.waitForFunction('!window.VELHA', null, { timeout: 15000, polling: 200 }).then(() => true, () => false); confere(voltou, 'abre de novo quando a placa é desligada');
-if (voltou) confere(await fraco.p.evaluate(`JSON.parse(localStorage.gtasl_opt||'{}').q===0`), 'volta no gráfico leve');
+if (voltou) confere(await fraco.p.waitForFunction(`JSON.parse(localStorage.gtasl_opt||'{}').q===0`, null, { timeout: 15000, polling: 200 }).then(() => true, () => false), 'volta no gráfico leve'); // a página nova escolhe o gráfico só depois de baixar os programas
 await b.close(); process.exit(ruins ? 1 : 0);

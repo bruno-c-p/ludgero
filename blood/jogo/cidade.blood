@@ -87,12 +87,19 @@ pub fn Paredes.poe(mut p: Paredes, s: Solido) {
 
 /// Pontos em que o telhado é medido, de cada lado da construção.
 const NOS_TETO: u64 = 9
-/// Até onde o beiral passa da parede, em metros.
+/// Até onde o beiral passa da parede, em metros, e onde ele é procurado: prédio de laje não tem nada ali, e a câmera cabe no vão entre dois.
 const BEIRAL: f32 = 0.7
+const PROCURA_BEIRAL: f32 = 0.3
+/// Altura de um ponto em que não há telhado.
+const SEM_TETO: f32 = -9000.0
 
 /// A altura do telhado em `NOS_TETO` por `NOS_TETO` pontos, de beiral a beiral. Só a câmera usa: os sólidos param no alto da parede.
 @derive(Copy)
-pub struct Teto { pub y: [f32; 81] }
+pub struct Teto {
+    pub y: [f32; 81]
+    /// quanto o beiral passa da parede de cada lado: para +u, -u, +v e -v
+    pub beiral: [f32; 4]
+}
 
 /// Os triângulos da malha, a partir do índice `de`, que podem ser telhado: os que não estão em pé.
 @overflow(wrap)
@@ -109,13 +116,13 @@ pub fn telhas_de(f: Malha, de: u64) -> Vec<u32> {
     l
 }
 
-/// Mede o telhado em cima de `s`. Onde não há nenhum, vale o alto da parede.
+/// Mede o telhado em cima de `s`.
 @overflow(wrap)
 pub fn teto_de(f: Malha, telhas: [u32], s: Solido) -> Teto {
-    let r = Teto { y: [s.topo; 81] }
+    let r = Teto { y: [SEM_TETO; 81], beiral: [0.0f32; 4] }
     let ate = s.topo + 1.0 + std.f32.min(s.hx, s.hz) * 0.7
     let n = (NOS_TETO - 1).to_f32()
-    let (lu, lv) = (s.hx + BEIRAL, s.hz + BEIRAL)
+    let (lu, lv) = (s.hx + PROCURA_BEIRAL, s.hz + PROCURA_BEIRAL)
     for t in telhas {
         let p: [[f32; 3]; 3] = [[0.0f32; 3]; 3]
         for k in 0..3u64 {
@@ -126,6 +133,13 @@ pub fn teto_de(f: Malha, telhas: [u32], s: Solido) -> Teto {
         }
         let (a, b, c) = (p[0], p[1], p[2])
         if std.f32.min(a[2], std.f32.min(b[2], c[2])) < s.topo - 0.9 || std.f32.max(a[2], std.f32.max(b[2], c[2])) > ate { continue }
+        for q in p {
+            let u = (q[0] / n * 2.0 - 1.0) * lu
+            let v = (q[1] / n * 2.0 - 1.0) * lv
+            if modulo(u) < s.hx + 1.5 && modulo(v) < s.hz + 1.5 {
+                r.beiral = [std.f32.max(r.beiral[0], u - s.hx), std.f32.max(r.beiral[1], 0.0f32 - u - s.hx), std.f32.max(r.beiral[2], v - s.hz), std.f32.max(r.beiral[3], 0.0f32 - v - s.hz)]
+            }
+        }
         let u0 = std.f32.ceil(std.f32.max(0.0, std.f32.min(a[0], std.f32.min(b[0], c[0]))))
         let u1 = std.f32.min(n, std.f32.max(a[0], std.f32.max(b[0], c[0])))
         let v0 = std.f32.ceil(std.f32.max(0.0, std.f32.min(a[1], std.f32.min(b[1], c[1]))))
@@ -168,16 +182,29 @@ pub fn Paredes.no_teto(p: Paredes, id: u64, x: f32, y: f32, z: f32) -> bool {
     if y < s.topo - 0.3 { return false }
     let dx = x - s.x
     let dz = z - s.z
+    let du = dx * s.c + dz * s.s
+    let dv = dz * s.c - dx * s.s
+    let t = p.tetos[q - 1]
+    let bu = std.f32.min(BEIRAL, t.beiral[if du > 0.0 { 0u64 } else { 1u64 }] + 0.15)
+    let bv = std.f32.min(BEIRAL, t.beiral[if dv > 0.0 { 2u64 } else { 3u64 }] + 0.15)
+    if modulo(du) > s.hx + bu || modulo(dv) > s.hz + bv { return false }
+    let fora = modulo(du) > s.hx || modulo(dv) > s.hz
     let n = (NOS_TETO - 1).to_f32()
-    let u = ((dx * s.c + dz * s.s) / (s.hx + BEIRAL) + 1.0) * 0.5 * n
-    let v = ((dz * s.c - dx * s.s) / (s.hz + BEIRAL) + 1.0) * 0.5 * n
-    if u < 0.0 || v < 0.0 || u > n || v > n { return false }
+    let u = limita((du / (s.hx + PROCURA_BEIRAL) + 1.0) * 0.5 * n, 0.0, n)
+    let v = limita((dv / (s.hz + PROCURA_BEIRAL) + 1.0) * 0.5 * n, 0.0, n)
     let i = std.num.min(u.to_u64(), NOS_TETO - 2)
     let k = std.num.min(v.to_u64(), NOS_TETO - 2)
     let (a, b) = (u - i.to_f32(), v - k.to_f32())
-    let t = p.tetos[q - 1]
     let o = k * NOS_TETO + i
-    y < mistura(mistura(t.y[o], t.y[o + 1], a), mistura(t.y[o + NOS_TETO], t.y[o + NOS_TETO + 1], a), b) + 0.25
+    if fora {
+        // do lado de fora vale só a fileira do beiral mais perto
+        let perto = (if b < 0.5 { o } else { o + NOS_TETO }) + (if a < 0.5 { 0u64 } else { 1u64 })
+        return y < t.y[perto] + 0.25
+    }
+    let c: [f32; 4] = [t.y[o], t.y[o + 1], t.y[o + NOS_TETO], t.y[o + NOS_TETO + 1]]
+    // sem telhado medido, vale o alto da parede
+    for h in 0..4u64 { c[h] = std.f32.max(c[h], s.topo) }
+    y < mistura(mistura(c[0], c[1], a), mistura(c[2], c[3], a), b) + 0.25
 }
 
 /// Junta em `v`, sem repetir, os sólidos que passam a menos de `r` metros.

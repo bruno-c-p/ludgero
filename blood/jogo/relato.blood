@@ -28,6 +28,8 @@ pub const RECLAMA: f32 = 18.0
 /// engole e soluça
 pub const GOLE: f32 = 19.0
 pub const SOLUCO: f32 = 20.0
+/// vidro de carro que estilhaça, de 0 a 1
+pub const ESTILHACO: f32 = 21.0
 /// na lista de pessoas, quem pedala tem o número da bicicleta somado a isto
 const PEDALA: u32 = 1000000
 

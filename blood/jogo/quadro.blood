@@ -217,7 +217,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     vacas(mut j, 3)
     // a rua antes do terreno: a placa não pinta o mato que ficou escondido embaixo dela
     pisos(mut j, pl, x, z, 0, COURO_RIO)
-    j.piso.mapas()
+    j.piso.mapas(j.p)
     placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
     terreno(mut j, pl, x, z)
     placa.Gl.liga(placa.MISTURA)
@@ -351,7 +351,7 @@ pub fn cena_de_tras(mut j: Jogo, c: Ceu, pl: [f32; 24], x: f32, z: f32, aceso: b
         pisos(mut j, pl, x, z, so - PISO_DE_TRAS, so - PISO_DE_TRAS + 1)
     }
     if so == NAO || so == 8 {
-        j.piso.mapas()
+        j.piso.mapas(j.p)
         placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
         terreno(mut j, pl, x, z)
     }
@@ -645,8 +645,10 @@ priv fn Jogo.vencidas(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) 
 priv fn Jogo.sombra_de_carro(mut j: Jogo, v: Carrinho) needs { placa.Gl } {
     placa.Gl.liga_vao(j.frota[v.tipo].vao)
     placa.Gl.um4(j.p.sombra.um, casco_de(v))
+    j.amassa_sombra(v, true)
     let pt = j.frota[v.tipo].acha("inteiro2")
     j.tri(pt.n, pt.ini, 1)
+    j.amassa_sombra(v, false)
 }
 
 /// O que não se mexe, na faixa `k`, para o mapa guardado.
@@ -930,27 +932,15 @@ priv fn ruas_de_pe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl 
     }
 }
 
-/// O mais baixo e o mais alto do terreno em cada quadrado de 128 m.
+/// O mais baixo e o mais alto do terreno em cada quadrado de 64 m.
 pub struct Relevo { l: Vec<(f32, f32)> }
 
 pub fn Relevo.vazio() -> Relevo { Relevo { l: [] } }
 
 pub fn Relevo.de(m: Mundo) -> Relevo {
-    let l: Vec<(f32, f32)> = Vec.with_capacity(128 * 128)
-    for j in 0..128u64 {
-        for i in 0..128u64 {
-            let a: f32 = 1.0e9
-            let b: f32 = -1.0e9
-            for v in 0..17u64 {
-                for u in 0..17u64 {
-                    let h = m.alto((j * 16 + v) * N + i * 16 + u)
-                    a = std.f32.min(a, h)
-                    b = std.f32.max(b, h)
-                }
-            }
-            l.push((a, b))
-        }
-    }
+    let n = m.faixa.len() / 2
+    let l: Vec<(f32, f32)> = Vec.with_capacity(n)
+    for k in 0..n { l.push((m.faixa[k].to_f32() / 50.0, m.faixa[n + k].to_f32() / 50.0)) }
     Relevo { l }
 }
 
@@ -962,10 +952,11 @@ priv fn Relevo.altura(r: Relevo, x: f32, z: f32, x0: f32, z0: f32, lado: f32) ->
     let j = ((z0 - Z0) / 64.0 + 0.5).to_u64()
     let a: f32 = 1.0e9
     let b: f32 = -1.0e9
-    for v in j..std.num.min(j + n, 128u64) {
-        for u in i..std.num.min(i + n, 128u64) {
-            a = std.f32.min(a, r.l[v * 128 + u].0)
-            b = std.f32.max(b, r.l[v * 128 + u].1)
+    let w = (CX * 8).to_u64()
+    for v in j..std.num.min(j + n, (CZ * 8).to_u64()) {
+        for u in i..std.num.min(i + n, w) {
+            a = std.f32.min(a, r.l[v * w + u].0)
+            b = std.f32.max(b, r.l[v * w + u].1)
         }
     }
     let longe = hip(std.f32.max(x - x0, x0 + lado - x), std.f32.max(z - z0, z0 + lado - z))
@@ -976,7 +967,7 @@ priv fn Relevo.altura(r: Relevo, x: f32, z: f32, x0: f32, z0: f32, lado: f32) ->
 priv fn terreno(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     j.chao_n.clear()
     if j.relevo.l.len() == 0 && j.pronto { j.relevo = Relevo.de(j.m) }
-    ladrilha(mut j.chao_n, j.relevo, j.oculto, pl, x, z, X0, Z0, LADO, 1.6 / j.peso)
+    ladrilha(mut j.chao_n, j.relevo, j.oculto, pl, x, z, X0, Z0, LADO_X, 1.6 / j.peso)
     placa.Gl.liga_vao(j.p.grade)
     placa.Gl.liga_buffer(placa.VBO, j.chao_buf)
     placa.Gl.dados_f(placa.VBO, j.chao_n, placa.MUDA)
@@ -1200,7 +1191,7 @@ priv fn marca_detalhe(mut j: Jogo, pl: [f32; 24]) {
         let v = j.carros[i]
         if FROTA[v.tipo].moto { continue }
         let d = hip(hip(v.x - j.cam[0], v.z - j.cam[2]), v.y - j.cam[1])
-        let quieto = v.porta[0] + v.porta[1] == 0.0 && v.dono == .Ninguem && v.longe == 0 && v.dano == 0.0 && v.rapidez() < 0.05
+        let quieto = v.porta[0] + v.porta[1] == 0.0 && v.dono == .Ninguem && v.longe == 0 && v.dano == 0.0 && v.lata == 0 && v.furos == 0 && v.rapidez() < 0.05
         if !quieto {
             j.carros[i].fino = !(j.sem_perto && j.em() == .Some(i)) && d < DETALHE * (if v.fino { 1.0f32 } else { 0.92f32 })
             continue
@@ -1254,6 +1245,7 @@ priv fn carro_fino(mut j: Jogo, v: Carrinho, vidro: bool) needs { placa.Gl } {
     placa.Gl.u4f(j.p.carro.ut, c.r, c.g, c.b, 0.4)
     q = mo.acha("interior0")
     j.tri(q.n, q.ini, 1)
+    j.sem_amassado()
     placa.Gl.um4(um, vezes(m, em_volta(mo.aro, v.volante * 2.2)))
     q = mo.acha("volante0")
     j.tri(q.n, q.ini, 1)
@@ -1314,6 +1306,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
         // painel digital e relógios das motos: velocidade, giro, se está ligado e até quanto marca
         placa.Gl.u4f(j.p.carro.uj, v.rapidez() * 3.6, if v.dono == .Ninguem { 0.0 } else { 0.09f32 + limita(v.gira_motor(), 0.0, 1.0) * 0.78 }, if v.dono == .Ninguem { 0.0 } else { 1.0 }, FROTA[v.tipo].relogio)
         placa.Gl.um4(j.p.carro.um, casco_de(v))
+        j.com_amassado(v)
         if aberta || abriu {
             let a = j.giro_das_portas(v)
             placa.Gl.u4f(j.p.carro.ua, a[0], a[1], a[2], a[3])
@@ -1354,11 +1347,12 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
         // parado, com a roda reta e sem ninguém perto, a peça inteira sai num desenho só
         // no celular fraco só o carro bem perto leva a malha do meio: ela e as quatro rodas passam de 40 mil triângulos, contra uns 3 mil da de longe
         let longe = !meu && !aberta && fraco && d > (if v.solta_rodas() || v.aerofolio() > 0 { PERTO_FRACO * 2.0 } else { PERTO_FRACO })
-        let rodando = !longe && (meu || aberta || (d < 70.0 && (v.solta_rodas() || v.aerofolio() > 0)) || (v.dono == .Ninguem && v.solto) || (d < 27.0 && (ocupado || v.rapidez() > 0.05 || modulo(v.volante) > 0.03)))
+        let rodando = !longe && (meu || (v.lata != 0 && d < 45.0) || aberta || (d < 70.0 && (v.solta_rodas() || v.aerofolio() > 0)) || (v.dono == .Ninguem && v.solto) || (d < 27.0 && (ocupado || v.rapidez() > 0.05 || modulo(v.volante) > 0.03)))
         if !(meu && j.la_dentro() && j.de_perto[v.tipo].vao != 0) {
         let pt = mo.acha(if longe || d * j.peso > (if ocupado || v.solta_rodas() || v.aerofolio() > 0 { 70.0f32 } else { meio }) { "inteiro2" } else if rodando { "corpo1" } else { "inteiro1" })
         j.tri(pt.n, pt.ini, 1)
         if !rodando { continue }
+        j.sem_amassado()
         let lp = mo.acha("limpador1")
         j.tri(lp.n, lp.ini, 1)
         }
@@ -1369,9 +1363,13 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
     placa.Gl.u4f(j.p.carro.uj, 0.0, 0.0, 0.0, 0.0)
     placa.Gl.u4f(j.p.carro.ux, 0.0, 0.0, 0.0, 0.0)
     placa.Gl.u4f(j.p.carro.ud, 0.0, 0.0, 0.0, 0.0)
+    j.sem_amassado()
     if vidro { j.neons(pl, x, z) }
     if quais == .Meu { return }
     if !vidro {
+        j.pinta_pedacos(pl, x, z)
+        placa.Gl.u4f(j.p.carro.ux, 0.0, 0.0, 0.0, 0.0)
+        placa.Gl.u4f(j.p.carro.ud, 0.0, 0.0, 0.0, 0.0)
         capacetes(mut j)
         j.desenha_entrega()
     }
@@ -1379,6 +1377,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
 }
 
 priv fn rodas(mut j: Jogo, v: Carrinho, rd: Parte) needs { placa.Gl } {
+    j.sem_amassado()
     let fi = FROTA[v.tipo]
     let casco = lugar(v.x, v.y, v.z, v.yaw, v.pitch, v.roll)
     for k in 0..4u64 {
@@ -1414,6 +1413,7 @@ priv fn cabine(mut j: Jogo, v: Carrinho, vidro: bool, noite: bool, aceso: bool) 
         let q = mo.acha(nome)
         j.tri(q.n, q.ini, 1)
     }
+    j.sem_amassado()
     placa.Gl.um4(um, vezes(m, em_volta(mo.aro, v.volante * 2.2)))
     let q = mo.acha("volante0")
     j.tri(q.n, q.ini, 1)

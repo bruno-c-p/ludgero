@@ -40,10 +40,12 @@ pub fn abre(d: [u8]) -> Vec<u8> fails { std.compress.deflate.Error } {
     if v.len() > 8 && u32le(v, 0) == 0x314E4C50 { planos(v) } else { v }
 }
 
+/// Desfaz as diferenças. Volta vazio quando o arquivo é menor do que o cabeçalho promete.
 @overflow(wrap)
 priv fn planos(d: [u8]) -> Vec<u8> {
     if d.len() < 8 || u32le(d, 0) != 0x314E4C50 { return d.to_vec() }
     let n = u32le(d, 4).to_u64()
+    if n > d.len() - 8 { return [] }
     let v: Vec<u8> = d[8 + n..].to_vec()
     let j = Json.le(d[8..8 + n])
     for q in j.itens(0) {
@@ -52,6 +54,8 @@ priv fn planos(d: [u8]) -> Vec<u8> {
         let cols = j.num(j.item(q, 2)).to_u64()
         let bytes = j.num(j.item(q, 3)).to_u64()
         let total = linhas * cols
+        // tabela que passa do fim: o arquivo chegou cortado
+        if ini > v.len() || total * bytes > v.len() - ini { return [] }
         let s = d[8 + n + ini..8 + n + ini + total * bytes]
         let passo = cols * bytes
         for c in 0..cols {
@@ -127,4 +131,16 @@ pub fn abre_aos_pedacos(d: [u8], passo: u64, recebe: (u64, [u8]) -> ()) fails { 
         if n > 0 { v.drop_front(n * passo) }
         if parou { break }
     }
+}
+
+test "tabela que passa do fim do arquivo volta vazia" {
+    // "PLN1", cabeçalho de 11 bytes, [[0,4,1,1]]: uma tabela de 4 linhas, 1 coluna e 1 byte
+    let d: Vec<u8> = [0x50, 0x4C, 0x4E, 0x31, 11, 0, 0, 0]
+    for c in [0x5Bu8, 0x5B, 0x30, 0x2C, 0x34, 0x2C, 0x31, 0x2C, 0x31, 0x5D, 0x5D] { d.push(c) }
+    for x in [1u8, 1, 1] { d.push(x) }
+    assert planos(d).len() == 0
+    d.push(1)
+    assert planos(d).len() == 4
+    assert planos(d)[3] == 4
+    assert planos(d[0..12]).len() == 0
 }

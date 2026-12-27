@@ -1,10 +1,10 @@
 import numpy as np,math
 from PIL import Image
 from scipy.ndimage import map_coordinates,gaussian_filter
-X0,Y0=5950,9532
-M=np.zeros((10*256,9*256))
+X0,Y0=5950,9534
+M=np.zeros((13*256,9*256))
 for x in range(9):
-  for y in range(10):
+  for y in range(13):
     a=np.asarray(Image.open(f'dem/{X0+x}-{Y0+y}.png').convert('RGB')).astype(float); M[y*256:y*256+256,x*256:x*256+256]=a[...,0]*256+a[...,1]+a[...,2]/256-32768
 LON,LAT=-49.1761,-28.3266; KX=111320*math.cos(math.radians(LAT))*1.0011; KY=110860
 def ll(x,z): return LON+x/KX, LAT-z/KY

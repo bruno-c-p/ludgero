@@ -1,4 +1,4 @@
-import json,numpy as np,math,gzip,re,collections,time
+import os,json,numpy as np,math,gzip,re,collections,time
 import shapely,shapely.wkt as SW
 from shapely.geometry import LineString,Polygon,box,Point
 from shapely.ops import linemerge,substring,unary_union
@@ -11,7 +11,8 @@ import mapbox_earcut as earcut
 from dem import samp,altura,LON,LAT,KX,KY
 t0=time.time()
 def T(*a): print(round(time.time()-t0,1),*a,flush=True)
-X0,Z0,N,C=-4296,-3196,2049,4; S=(N-1)*C; W=box(X0,Z0,X0+S,Z0+S); IN=box(X0+20,Z0+20,X0+S-20,Z0+S-20)
+# MUNDO_Z0: sul.py emenda um segundo mundo, 2048 m mais ao sul
+X0,Z0,N,C=-4296,int(os.environ.get('MUNDO_Z0',-3196)),2049,4; S=(N-1)*C; W=box(X0,Z0,X0+S,Z0+S); IN=box(X0+20,Z0+20,X0+S-20,Z0+S-20)
 loc=lambda g: shapely.transform(g,lambda p:np.c_[(p[:,0]-LON)*KX,-(p[:,1]-LAT)*KY])
 L=lambda n:json.load(gzip.open(n+'.json.gz'))
 nm=lambda x:((x.get('names') or {}).get('primary') or '')
@@ -37,7 +38,7 @@ for x in L('bld'):
   if IN.contains(p) and p.area>14: B.append([p,x])
 bc=np.array([b[0].centroid.coords[0] for b in B]); bt=cKDTree(bc)
 # roads
-CW=dict(primary=(9.5,1),secondary=(9,1),tertiary=(8,1),residential=(7.4,2),unclassified=(5.6,3),service=(4.2,3),track=(3.4,3),unknown=(4.5,3),footway=(2.2,4),path=(1.6,3),steps=(2.4,4),pedestrian=(9,4))
+CW=dict(primary=(9.5,1),secondary=(9,1),tertiary=(8,1),residential=(7.4,2),unclassified=(5.6,3),service=(4.2,3),track=(3.4,3),unknown=(4.5,3),footway=(2.2,4),path=(1.6,3),steps=(2.4,4),pedestrian=(9,4),living_street=(6,2))
 R=[];BR=[]
 for x in L('seg'):
   if x['subtype']!='road': continue
@@ -56,26 +57,7 @@ for x in L('seg'):
     if 'Trombock' in str(x.get('names')): s=1 # avenida asfaltada, conferida nas imagens de rua
     fl=[f for r in x['road_flags'] or [] for f in r['values']]
     R.append(dict(l=l,w=w,s=s,c=x['class'],n=nm(x),u=int(urb and x['class'] in('primary','secondary','tertiary','residential')),b=0))
-# extend dirt road to Morro da Cruz peak
-pk=np.array([-1110.,3930.]); 
-yy,xx=np.mgrid[-250:251:10,-250:251:10]; hh=samp(xx+pk[0],yy+pk[1]); k=np.unravel_index(hh.argmax(),hh.shape); pk=np.array([xx[k]+pk[0],yy[k]+pk[1]]); T('peak',pk,hh.max())
-near=min((r for r in R if r['c']!='footway' and r['w']>3.3 and r['s']<4),key=lambda r:r['l'].distance(Point(pk))+0*r['w']); T('near road',near['l'].distance(Point(pk)),near['n'],near['c'])
-# least-slope path via dijkstra on 20m grid
-from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import dijkstra
-st=near['l'].interpolate(near['l'].project(Point(pk))).coords[0]
-a0=np.minimum(st,pk)-400; a1=np.maximum(st,pk)+400; q=20; nx,nz=((a1-a0)/q).astype(int)+1
-ax,az=np.meshgrid(a0[0]+np.arange(nx)*q,a0[1]+np.arange(nz)*q); ah=samp(ax,az); idx=np.arange(nx*nz).reshape(nz,nx); E=[[],[],[]]
-for dx,dz in((1,0),(0,1),(1,1),(1,-1),(2,1),(1,2),(2,-1),(1,-2)):
-  A=idx[max(0,-dz):nz-max(0,dz),:nx-dx]; Bq=idx[max(0,dz):nz-max(0,-dz) if dz<0 else nz,dx:]
-  d=q*math.hypot(dx,dz); sl=abs(ah.flat[A.ravel()]-ah.flat[Bq.ravel()])/d
-  E[0]+=list(A.ravel());E[1]+=list(Bq.ravel());E[2]+=list(d*(1+(sl/.09)**3))
-ii=lambda p:idx[int(round((p[1]-a0[1])/q)),int(round((p[0]-a0[0])/q))]
-_,pr=dijkstra(coo_matrix((E[2],(E[0],E[1])),shape=(nx*nz,)*2).tocsr(),directed=False,indices=ii(pk),return_predecessors=True)
-c=ii(st);P=[st]
-while c>=0: P.append((ax.flat[c],az.flat[c])); c=pr[c]
-P=np.array(P); P[1:-1]=np.c_[gaussian_filter1d(P[:,0],1.5),gaussian_filter1d(P[:,1],1.5)][1:-1]
-R.append(dict(l=LineString(P),w=5.6,s=3,c='unclassified',n='Subida do Morro da Cruz',u=0,b=0)); T('morro road',R[-1]['l'].length)
+pk=np.array([-1473.4,5495.7]) # capela do Morro da Cruz: entre o fim da rua e o alto da escadaria do mapa aberto
 # split at the river -> bridges
 R2=[]
 rb=river.buffer(1)
@@ -122,7 +104,7 @@ for p in lakes:
   if p.is_empty: continue
   m=rasterize([p],out_shape=(N,N),transform=tr).astype(bool)
   if m.sum()>1: H[m]=H[m].min()-1.2
-pi=((pk-[X0,Z0])/C).round().astype(int); rr=np.hypot(gx-pk[0],gz-pk[1]); f=np.clip((60-rr)/30,0,1); f=f*f*(3-2*f); H=H*(1-f)+H[pi[1],pi[0]]*f
+pi=((pk-[X0,Z0])/C).round().astype(int); rr=np.hypot(gx-pk[0],gz-pk[1]); f=np.clip((22-rr)/12,0,1); f=f*f*(3-2*f); H=H*(1-f)+H[pi[1],pi[0]]*f
 T('height',H.min(),H.max())
 q=np.clip(np.round(H*50),0,65535).astype(np.uint16); e=np.diff(np.diff(q.astype(np.int32),axis=0,prepend=0),axis=1,prepend=0).astype(np.int16).astype(np.int32); dl=np.where(e<0,-2*e-1,2*e).astype(np.uint16)
 by=dl.astype('<u2').view(np.uint8).reshape(-1,2); open('../../game/data/height.bin','wb').write(gzip.compress(by[:,0].tobytes()+by[:,1].tobytes(),9))
@@ -167,6 +149,7 @@ for r in R3:
   q=np.array(r['l'].coords)[:,:2]; 
   for i0,i1,i in((0,1,0),(-2,-1,-1)): d=q[i1]-q[i0]; d/=math.hypot(*d)+1e-9; mv[kk(q[i])].append((-d[1]*e,d[0]*e))
 for m in json.load(open('../pisos.json')): # piso conferido depois do mapa (pisos.py troca só isso num mapa pronto)
+  if not any(r['n']==m['rua'] and isc(r) for r in R3): continue
   r=min((r for r in R3 if r['n']==m['rua'] and isc(r)),key=lambda r:r['l'].interpolate(.5,True).distance(Point(m['meio']))); r['s']=PISO[m['piso']]; r['tl']=LAJ.get(m['piso'],0)
 def desl(r):
   q=np.array(r['l'].coords)[:,:2]; e=r.get('eixo',0); A,B_=[np.array(mv.get(kk(q[i]),[(0,0)])).mean(0) for i in(0,-1)]
@@ -289,8 +272,8 @@ from PIL import Image
 Image.fromarray((np.clip(rgb,0,1)**(1/2.2)*255).astype(np.uint8)).save('../../game/data/ground.jpg',quality=88)
 bare=np.clip((.42-nd)/.2,0,1); field=np.clip((nd-.4)/.2,0,1)*(1-forest)
 Image.fromarray((np.stack([forest,bare,field],-1)*255).astype(np.uint8)).resize((1024,1024),2).save('../../game/data/mask.webp',lossless=True,quality=100,method=6)
-# morros além do mapa: grade de 125 m até 6 km
-fg=np.arange(-6000,6001,125.); fx,fz=np.meshgrid(fg,fg); FH=np.round(samp(fx,fz)).astype(int)
+# morros além do mapa: grade de 125 m até 6 km, e 9 km ao sul
+fg=np.arange(-6000,6001,125.); fx,fz=np.meshgrid(fg,np.arange(-6000,9001,125.)); FH=np.round(samp(fx,fz)).astype(int)
 json.dump(dict(X0=X0,Z0=Z0,N=N,C=C,longe=FH.ravel().tolist(),peak=[float(v) for v in pk],mesh=idxs,
  roads=[[r['c'],r['w'],r['s'],r['u'],r['b'],r['n'],[round(float(v),1) for v in np.array(r['l'].simplify(.25).coords)[:,:2].ravel()],*r.get('cal',[0,0]),r.get('tl',0),r.get('pin',0)] for r in R3],
  river=[[round(float(v),2) for v in p] for p in np.c_[cp,wl][::3] if W.buffer(300).contains(Point(p[:2]))],

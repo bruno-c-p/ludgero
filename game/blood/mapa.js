@@ -4,21 +4,21 @@ const $ = i => document.getElementById(i), CORES = ['#ff5c8f', '#4fd18b', '#5cb8
 const traco = (p, fecha) => { const t = new Path2D(); for (let i = 0; i < p.length; i += 2) t[i ? 'lineTo' : 'moveTo'](p[i], p[i + 1]); if (fecha) t.closePath(); return t; };
 
 // O chão é o mesmo de game/js/ui.js: o tipo de cada metro em surf.bin e, onde não há cidade, a foto do terreno bem escurecida.
-import { busca } from './rede.js?v=6064d1db2736';
-const S = 8192, X0 = -4296, Z0 = -3196, COL = { 1: [150, 160, 172], 2: [150, 160, 172], 3: [104, 98, 90], 4: [58, 66, 78], 5: [40, 47, 58], 6: [27, 62, 92], 7: [150, 160, 172], 8: [36, 66, 50] };
+import { busca } from './rede.js?v=31a03b96897c';
+const S = 8192, SZ = 10240, X0 = -4296, Z0 = -3196, COL = { 1: [150, 160, 172], 2: [150, 160, 172], 3: [104, 98, 90], 4: [58, 66, 78], 5: [40, 47, 58], 6: [27, 62, 92], 7: [150, 160, 172], 8: [36, 66, 50] };
 // Aberto, o arquivo tem uns 9 MB e fica num bloco só, preenchido aos pedaços: o celular não tem folga para duas cópias. Quadrado de 16 m de um tipo só é um número; os outros têm dois metros em cada byte.
 async function abreMapa() {
   const b = await busca('mapa.bin'), c = new Uint8Array(await b.slice(0, 2).arrayBuffer()), l = (c[0] === 31 && c[1] === 139 ? b.stream().pipeThrough(new DecompressionStream('gzip')) : b.stream()).getReader();
   let d = null, n = 0, resto = []; for (;;) { const { done, value } = await l.read(); if (done) break; if (d) { d.set(value, n); n += value.length; continue; } resto.push(value); n += value.length; if (n < 16) continue; const k = new Uint8Array(await new Blob(resto).arrayBuffer()); d = new Uint8Array(new DataView(k.buffer).getUint32(0, true)); d.set(k); resto = null; }
-  if (!d || n !== d.length) throw new Error('mapa.bin incompleto'); const [, texto, quantos] = new Uint32Array(d.buffer, 0, 4), qual = new Uint16Array(d.buffer, 16, 512 * 512), q = d.subarray(16 + qual.byteLength, 16 + qual.byteLength + quantos * 128), foto = new Uint16Array(d.buffer, q.byteOffset + q.length, 1024 * 1024);
+  if (!d || n !== d.length) throw new Error('mapa.bin incompleto'); const [, texto, quantos] = new Uint32Array(d.buffer, 0, 4), qual = new Uint16Array(d.buffer, 16, 512 * SZ / 16), q = d.subarray(16 + qual.byteLength, 16 + qual.byteLength + quantos * 128), foto = new Uint16Array(d.buffer, q.byteOffset + q.length, 1024 * SZ / 8);
   const m = JSON.parse(new TextDecoder().decode(d.subarray(d.length - texto))); m.ruas = m.ruas.map(l => { const t = new Path2D(); for (const p of l) t.addPath(traco(p)); return t; });
   return [m, { foto, piso(x, z) { const k = qual[(z >> 4) * 512 + (x >> 4)]; if (k < 9) return k; const v = q[(k - 9) * 128 + (z & 15) * 8 + ((x & 15) >> 1)]; return x & 1 ? v >> 4 : v & 15; } }];
 }
 const COR = Object.entries(COL).reduce((l, [k, [r, v, b]]) => (l[k] = 0xff000000 | b << 16 | v << 8 | r, l), [0]);
 // uma faixa de cada vez: o desenho inteiro em números seria outro tanto de memória
-function pinta({ piso, foto }, x0, z0, n, st) {
-  const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), F = 128, im = g.createImageData(n, F), d = new Uint32Array(im.data.buffer);
-  for (let y = 0; y < n; y += F) {
+function pinta({ piso, foto }, x0, z0, n, st, alto = n) {
+  const c = document.createElement('canvas'); c.width = n; c.height = alto; const g = c.getContext('2d'), F = 128, im = g.createImageData(n, F), d = new Uint32Array(im.data.buffer);
+  for (let y = 0; y < alto; y += F) {
     for (let j = 0, o = 0; j < F; j++) for (let i = 0; i < n; i++, o++) { const x = x0 + i * st, z = z0 + (y + j) * st; let s = piso(x, z); if (st > 2 && s !== 6 && s !== 5) s = 0; if (s) { d[o] = COR[s]; continue; } const b = foto[(z >> 3) * 1024 + (x >> 3)]; d[o] = 0xff000000 | 28 + (b >> 10) << 16 | 20 + (b >> 5 & 31) << 8 | 15 + (b & 31); }
     g.putImageData(im, 0, y);
   }
@@ -42,10 +42,10 @@ export function ligaMapa({ onde, marca, solta, nomes }) {
     if (!aberto) return; const r = Math.min(2, devicePixelRatio), w = TELA.w, h = TELA.h; if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }
     g.setTransform(r, 0, 0, r, 0, 0); g.fillStyle = '#10151c'; g.fillRect(0, 0, w, h); const X = x => (x - cx) * k + w / 2, Z = z => (z - cz) * k + h / 2; if (!M) return;
     if (C) {
-      if (!geral) { geral = pinta(C, 0, 0, 2048, 4); const q = geral.getContext('2d'); q.scale(.25, .25); q.translate(-X0, -Z0); risca(q, M.ruas, .25); } g.drawImage(geral, X(X0), Z(Z0), S * k, S * k);
-      const de = (c, m, o) => Math.max(0, Math.floor((c - m / 2 / k - o) / 512)), ate = (c, m, o) => Math.min(16, Math.ceil((c + m / 2 / k - o) / 512));
-      if (k > .55) for (let i = de(cx, w, X0); i < ate(cx, w, X0); i++) for (let j = de(cz, h, Z0); j < ate(cz, h, Z0); j++) {
-        const n = i * 16 + j; let p = placas.get(n); if (!p) { p = pinta(C, i * 512, j * 512, 512, 1); const q = p.getContext('2d'); q.translate(-i * 512 - X0, -j * 512 - Z0); q.globalAlpha = .75; risca(q, M.ruas, 1, 1); if (placas.size > 24) { const [v, a] = placas.entries().next().value; a.width = a.height = 0; placas.delete(v); } placas.set(n, p); }
+      if (!geral) { geral = pinta(C, 0, 0, S / 4, 4, SZ / 4); const q = geral.getContext('2d'); q.scale(.25, .25); q.translate(-X0, -Z0); risca(q, M.ruas, .25); } g.drawImage(geral, X(X0), Z(Z0), S * k, SZ * k);
+      const de = (c, m, o) => Math.max(0, Math.floor((c - m / 2 / k - o) / 512)), ate = (c, m, o, L = S) => Math.min(L / 512, Math.ceil((c + m / 2 / k - o) / 512));
+      if (k > .55) for (let i = de(cx, w, X0); i < ate(cx, w, X0); i++) for (let j = de(cz, h, Z0); j < ate(cz, h, Z0, SZ); j++) {
+        const n = i * 32 + j; let p = placas.get(n); if (!p) { p = pinta(C, i * 512, j * 512, 512, 1); const q = p.getContext('2d'); q.translate(-i * 512 - X0, -j * 512 - Z0); q.globalAlpha = .75; risca(q, M.ruas, 1, 1); if (placas.size > 24) { const [v, a] = placas.entries().next().value; a.width = a.height = 0; placas.delete(v); } placas.set(n, p); }
         g.drawImage(p, X(X0 + i * 512), Z(Z0 + j * 512), 512 * k + .6, 512 * k + .6);
       }
     }

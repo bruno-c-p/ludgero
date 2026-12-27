@@ -87,9 +87,25 @@ vec3 nitida_(vec2 u){const float a=-NIT_;vec2 p=u/uJ.xy-.5,i=floor(p),f=p-i,g=f*
  vec2 w0=a*f*(1.-f)*(1.-f),w1=((a+2.)*f-(a+3.))*f*f+1.,w3=a*f*f*(1.-f),w2=1.-w0-w1-w3,w=w1+w2,c=(i+.5+w2/w)*uJ.xy,x=(i-.5)*uJ.xy,y=(i+2.5)*uJ.xy;
  vec3 m=texture(uCor,c).rgb;float k=w.x*w.y;vec3 t=m*k;float b=w0.x*w.y;t+=texture(uCor,vec2(x.x,c.y)).rgb*b;k+=b;b=w3.x*w.y;t+=texture(uCor,vec2(y.x,c.y)).rgb*b;k+=b;
  b=w.x*w0.y;t+=texture(uCor,vec2(c.x,x.y)).rgb*b;k+=b;b=w.x*w3.y;t+=texture(uCor,vec2(c.x,y.y)).rgb*b;k+=b;return clamp(t/k,m*.5,m*2.);}
-void main(){gU_=vem_(vU);vec2 a=dFdx(gU_)/uJ.xy,b=dFdy(gU_)/uJ.xy;float x=max(dot(a,a),dot(b,b));
+// A sombra do carro em que se está anda com ele, e o chão embaixo dela não: `uE` traz a caixa do carro vista do quadro pintado, para onde a luz vem e
+// a tela em que este ponto do chão estava em relação ao carro. A claridade de lá troca a sombra que veio com o chão pela de agora.
+vec3 clara_(vec2 u){vec2 e=uJ.xy*1.5;vec3 c=texture(uCor,u).rgb,b=log((c+texture(uCor,u+e).rgb+texture(uCor,u-e).rgb+texture(uCor,u+vec2(e.x,-e.y)).rgb+texture(uCor,u-vec2(e.x,-e.y)).rgb)*.2+.004);
+ // no contorno da sombra a média mistura os dois lados: ali vale o próprio ponto
+ c=log(c+.004)-b;return b+c*smoothstep(.1,.28,abs(c.g+c.b)*.5);}
+bool tapa_(vec3 r){mat4 D=mat4(uE[4],uE[5],uE[6],uE[7]);vec3 a=(D*vec4(r,1.)).xyz,d=(D*vec4(uE[8].xyz,0.)).xyz;d+=vec3(lessThan(abs(d),vec3(1e-4)))*1e-3;vec3 p=(-1.15-a)/d,q=(1.15-a)/d,m=min(p,q),n=max(p,q);return max(max(m.x,m.y),max(m.z,0.))<min(n.x,min(n.y,n.z));}
+void sombra_carro_(){vec2 u=gU_,n=vU*2.-1.;mat3 B=mat3(normalize(uC[26].xyz),normalize(uC[27].xyz),-uC[28].xyz);vec3 a=vec3(uE[10].w,uE[11].w,uE[12].w),r=B*vp(u);
+ // só no chão; e o ponto dele sai da tela de agora, que embaixo do carro a imagem pintada não o tem
+ if(abs(dot(a,r-uG.xyz))>.25)return;vai_(r);if(corpo_)return;vec3 v=uE[10].xyz*n.x+uE[11].xyz*n.y+uE[12].xyz;float t=dot(a,uG.xyz-uE[13].xyz)/dot(a,v);if(t<=0.)return;r=uE[13].xyz+v*t;vec3 e=r-uG.xyz;if(dot(e,e)>-uG.w)return;
+ vec3 q=r+uE[9].xyz;bool era=tapa_(r),e_=tapa_(q);if(!era&&!e_)return;vec4 k=mat4(uE[0],uE[1],uE[2],uE[3])*vec4(r,1.);if(k.w<.1)return;vec2 c=k.xy/k.w*.5+.5;if(abs(c.x-.5)>.499||abs(c.y-.5)>.499)return;
+ // lá também tem de ser o mesmo chão, e não a lataria
+ vec3 g=B*vp(c)-q;if(abs(dot(a,g))>.12||dot(g,g)>.5)return;
+ // verde e azul juntos quase não mudam entre asfalto e faixa amarela, só com a luz
+ vec3 d=clara_(c)-clara_(u);float l=(d.g+d.b)*.5;if(!e_)l=max(l,0.);if(!era)l=min(l,0.);
+ // o sol é mais quente que o céu: o vermelho muda mais que o verde, e o azul menos
+ float w=l<0.?-1.:1.;d=l+w*clamp((d-l)*w,vec3(0.,-.15,-.4),vec3(.3,.15,0.));sombra_=exp(clamp(d,-3.,3.)*smoothstep(.12,.4,abs(l)));}
+void main(){gU_=vem_(vU);if(uG.w<0.)sombra_carro_();vec2 a=dFdx(gU_)/uJ.xy,b=dFdy(gU_)/uJ.xy;float x=max(dot(a,a),dot(b,b));
  // chão que vem ao encontro da câmera sai aumentado, e por isso mais mole: afia na medida
- cresce_=x<1.?clamp((1./sqrt(max(min(dot(a,a),dot(b,b)),.25))-1.)*4.,0.,.8):0.;fim_();}
+ cresce_=x<1.?clamp((1./sqrt(max(min(dot(a,a),dot(b,b)),.25))-1.)*9.,0.,1.8):0.;fim_();}
 ";
 
 /// O caminho curto, para placa fraca: a tela toda como se nada tivesse andado, em duas leituras da distância. Com `q` o rumo na tela pintada e `i` um
@@ -108,7 +124,7 @@ void main(){vec2 a=vQ.xy/vQ.z,b=uN[3].xy-a*uN[3].w;a=a*.5+.5;float n=uC[28].w;
 #endif
  b*=.5;vec2 u=a+b*(textureLod(uAlt,vU,0.).r*k.x+k.y);u=a+b*(textureLod(uAlt,clamp(u,uJ.xy*.5,1.-uJ.xy*.5),0.).r*k.x+k.y);
  u=1.-abs(1.-abs(u));gU_=clamp(u,uJ.xy*.5,1.-uJ.xy*.5);
- vec2 e=dFdx(gU_)/uJ.xy,f=dFdy(gU_)/uJ.xy;float x=dot(e,e),y=dot(f,f);cresce_=max(x,y)<1.?clamp((1./sqrt(max(min(x,y),.25))-1.)*4.,0.,.8):0.;fim_();}
+ vec2 e=dFdx(gU_)/uJ.xy,f=dFdy(gU_)/uJ.xy;float x=dot(e,e),y=dot(f,f);cresce_=max(x,y)<1.?clamp((1./sqrt(max(min(x,y),.25))-1.)*9.,0.,1.8):0.;fim_();}
 vec3 nitida_(vec2 u){vec2 p=u/uJ.xy-.5,f=p-floor(p);f*=(1.-f)*4.;meio_=max(f.x,f.y);return texture(uCor,u).rgb;}
 ";
 /// Um retângulo por corpo, e o último do jogador, em cantos da tela.
@@ -128,13 +144,13 @@ priv fn Dobra.programa(mut d: Dobra) -> Prog needs { placa.Gl } {
         .None => {}
     }
     let t = FS_FINAL.replace("in vec2 vU;", "in vec2 vU;vec2 gU_;").replace("uniform vec4 uJ,uT;", "uniform vec4 uT;").replace("texture(uCor,vU).rgb", "nitida_(gU_)").replace("texture(uCor,vU+d).rgb", "texture(uCor,gU_+d).rgb").replace("texture(uCor,vU-d).rgb", "texture(uCor,gU_-d).rgb").replace("in vec2 vU;vec2 gU_;", "in vec2 vU;vec2 gU_;float meio_,cresce_;vec3 nitida_(vec2 u);vec2 vem_(vec2 s);")
-    t = t.replace("texture(uNor,vU)", "texture(uNor,gU_)").replace("lg(vU", "lg(gU_").replace("void main(){", "void fim_(){").replace("#define NI_ .42", "#define NI_ (.42+(NIB_*meio_+cresce_)*(uJ.z>0.?.2:1.))")
+    t = t.replace("texture(uNor,vU)", "texture(uNor,gU_)").replace("lg(vU", "lg(gU_").replace("void main(){", "vec3 sombra_=vec3(1.);void fim_(){").replace(" c=agx(c);", " c*=sombra_;c=agx(c);").replace("-.03,max(k1-yl,0.)+.03", "-.03-.01*cresce_-FOLGA_*meio_,max(k1-yl,0.)+.03+.01*cresce_+FOLGA_*meio_").replace("#define NI_ .42", "#define NI_ (.42+(NIB_*meio_+cresce_)*(uJ.z>0.?.2:1.))")
     if d.curta {
-        d.toda = .Some(Prog.novo([VS_CURTA], ["#define NIB_ 2.4\n", DA_TELA, t.clone(), FS_CURTA]))
+        d.toda = .Some(Prog.novo([VS_CURTA], ["#define FOLGA_ .03\n#define NIB_ 2.4\n", DA_TELA, t.clone(), FS_CURTA]))
         let i = "vec3 nitida_(vec2 u){"
-        d.prog = .Some(Prog.novo([VS_QUEM], ["#define NIB_ 2.4\n", DA_TELA, t, FS_DOBRA.replace(i, "vec3 nitida_(vec2 u){vec2 p_=u/uJ.xy-.5,f_=p_-floor(p_);f_*=(1.-f_)*4.;meio_=max(f_.x,f_.y);return texture(uCor,u).rgb;}\n#define NIT_ .85\nvec3 cubica_(vec2 u){")]))
+        d.prog = .Some(Prog.novo([VS_QUEM], ["#define FOLGA_ .03\n#define NIB_ 2.4\n", DA_TELA, t, FS_DOBRA.replace(i, "vec3 nitida_(vec2 u){vec2 p_=u/uJ.xy-.5,f_=p_-floor(p_);f_*=(1.-f_)*4.;meio_=max(f_.x,f_.y);return texture(uCor,u).rgb;}\n#define NIT_ .85\nvec3 cubica_(vec2 u){")]))
     } else {
-        d.prog = .Some(Prog.novo([VS_TELA.replace("ZTELA", "0.")], ["#define NIT_ .85\n#define NIB_ .9\n", DA_TELA, t, FS_DOBRA]))
+        d.prog = .Some(Prog.novo([VS_TELA.replace("ZTELA", "0.")], ["#define NIT_ .85\n#define FOLGA_ 0.\n#define NIB_ .9\n", DA_TELA, t, FS_DOBRA]))
     }
     let p = match d.prog {
         .Some(p) => p
@@ -313,6 +329,13 @@ pub fn Jogo.move_quadro(mut j: Jogo, vp: [f32; 16], r: [f32; 3], u: [f32; 3], f:
         placa.Gl.uv4(placa.Gl.uniforme(p.p, "uV"), telas)
     }
     let eu_na_tela = j.leva_partes(p.p, a_pe, eu, vp)
+    for e in 0..n {
+        let (_, i, k) = l[e]
+        match j.em() {
+            .Some(c) => { if j.dobra.corpos[i].quem >= 1000000 && (j.dobra.corpos[i].quem - 1000000) / 100 == c { eu_na_tela = j.leva_sombra(p.p, j.dobra.corpos[i], j.dobra.agora[k], eu, vp, olha) } }
+            .None => {}
+        }
+    }
     placa.Gl.u4f(p.uj, 1.0f32 / j.p.w.to_f32(), 1.0f32 / j.p.h.to_f32(), j.ve_dobrado(), 0.0)
     if !j.dobra.curta {
         placa.Gl.pontos(placa.TRI, 3)
@@ -436,6 +459,59 @@ priv fn caixa_movida(mut s: Vec<f32>, c: Corpo3, a: Corpo3, eu: [f32; 3], la: [f
     let n = a.m
     for k in 0..3u64 { n[12 + k] -= la[k] }
     for e in vezes(vp, vezes(n, v)) { s.push(e) }
+}
+
+/// Manda para o programa o que ele precisa para a sombra do carro em que se está andar com ele: `c` é onde o carro estava e `a` onde está.
+/// Vai no lugar das partes do jogador, que dentro do carro não têm uso. Devolve o pedaço da tela que a sombra ocupa ou ocupava.
+priv fn Jogo.leva_sombra(j: Jogo, p: u32, c: Corpo3, a: Corpo3, eu: [f32; 3], vp: [f32; 16], olha: [f32; 16]) -> [f32; 4] needs { placa.Gl } {
+    let luz = j.guardadas[0].luz
+    if luz[1] < 0.08 { return [0.0f32; 4] }
+    let (hx, y0, y1, hz) = (c.cx[0], c.cx[1], c.cx[2], c.cx[3])
+    let m = c.m
+    let n = a.m
+    let s: Vec<f32> = []
+    // do chão visto do quadro pintado para onde ele estaria se tivesse andado com o carro para trás
+    let v = desfaz(n, eu)
+    let m_ = m
+    for k in 0..3u64 { m_[12 + k] -= eu[k] }
+    let volta_ = vezes(m_, v)
+    for e in vezes(j.dobra.vp, volta_) { s.push(e) }
+    let me = (y0 + y1) / 2.0
+    let hy = (y1 - y0) / 2.0
+    for e in vezes([1.0f32 / hx, 0.0, 0.0, 0.0, 0.0, 1.0f32 / hy, 0.0, 0.0, 0.0, 0.0, 1.0f32 / hz, 0.0, 0.0, 0.0f32 - me / hy, 0.0, 1.0], desfaz(m, eu)) { s.push(e) }
+    for e in luz { s.push(e) }
+    s.push(0.0)
+    // de um quadro para o outro o carro gira tão pouco que, em volta dele, o passo é um só
+    for k in 0..3u64 { s.push(m[12 + k] - n[12 + k]) }
+    s.push(0.0)
+    // os rumos da câmera de agora, com o de cima do carro na sobra, e onde ela está
+    for k in 0..4u64 {
+        for e in 0..3u64 { s.push(olha[k * 4 + e]) }
+        s.push(if k < 3 { n[4 + k] } else { 0.0 })
+    }
+    // até onde a sombra chega
+    let alto = y1 + 0.3
+    let raio = hip(hx, hz) + alto * hip(luz[0], luz[2]) / luz[1] + 1.0
+    if raio > 12.0 { raio = 12.0 }
+    placa.Gl.uv4(placa.Gl.uniforme(p, "uE"), s)
+    placa.Gl.u4f(placa.Gl.uniforme(p, "uG"), n[12] - eu[0], n[13] - eu[1], n[14] - eu[2], 0.0f32 - raio * raio)
+    let r: [f32; 4] = [9.0, 9.0, -9.0, -9.0]
+    for k in 0..8u64 {
+        let o = do_corpo(if k < 4 { n } else { m }, [if k % 2 == 0 { hx + 0.3 } else { -0.3f32 - hx }, 0.0, if k / 2 % 2 == 0 { hz + 0.4 } else { -0.4f32 - hz }], j.cam)
+        for q in 0..2u64 {
+            let t = alto * q.to_f32() / luz[1]
+            let (x, y, w) = na_vista(vp, [o[0] - luz[0] * t, o[1], o[2] - luz[2] * t])
+            if w < 0.1 { return [0.0, 0.0, 1.0, 1.0] }
+            r = [std.f32.min(r[0], x / w * 0.5 + 0.5), std.f32.min(r[1], y / w * 0.5 + 0.5), std.f32.max(r[2], x / w * 0.5 + 0.5), std.f32.max(r[3], y / w * 0.5 + 0.5)]
+        }
+    }
+    [std.f32.max(r[0] - 0.01, 0.0), std.f32.max(r[1] - 0.01, 0.0), std.f32.min(r[2] + 0.01, 1.0), std.f32.min(r[3] + 0.01, 1.0)]
+}
+
+/// Do lugar visto de `eu` para o lugar dentro do corpo `m`.
+priv fn desfaz(m: [f32; 16], eu: [f32; 3]) -> [f32; 16] {
+    let (x, y, z) = (m[12] - eu[0], m[13] - eu[1], m[14] - eu[2])
+    [m[0], m[4], m[8], 0.0, m[1], m[5], m[9], 0.0, m[2], m[6], m[10], 0.0, 0.0f32 - (m[0] * x + m[1] * y + m[2] * z), 0.0f32 - (m[4] * x + m[5] * y + m[6] * z), 0.0f32 - (m[8] * x + m[9] * y + m[10] * z), 1.0]
 }
 
 /// Onde o corpo está na tela de agora, de canto a canto, e quanto o meio dele andou desde a tela `era`: dois vec4. Corpo que passa por trás da

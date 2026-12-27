@@ -3,7 +3,13 @@
 import fs from 'node:fs';
 const SAIDA = new URL('../../blood/jogo/pele.blood', import.meta.url), GL = { FLOAT: 0x1406, INT: 0x1404, SHORT: 0x1402, BYTE: 0x1400, UBYTE: 0x1401 };
 // As fotos têm lugar fixo na placa (FOTOS, em pintor.blood): campo da rua em uCor, capim e quintal em uNor, normal do terreno em uOrm, dono da calçada em tA, trinca em tB; uFoto muda com o material
-const PRELUDIO = `in vec3 vP;in vec3 vN;layout(location=0) out vec4 saida;uniform sampler2D uCor,uNor,uOrm,uMata,uFoto,tA,tB;uniform highp sampler2DArray uMatA,uMatB;
+const PRELUDIO = `in vec3 vP;in vec3 vN;layout(location=0) out vec4 saida;uniform sampler2D uCor,uNor,uMata,uFoto,tA,tB;uniform highp sampler2DArray uMatA,uMatB;
+// a parede lê a tabela da cidade em uOrm também nos vértices, e os dois lados têm que declarar a mesma precisão: há placa que recusa o programa
+#ifdef PAREDE_
+uniform highp sampler2D uOrm;
+#else
+uniform sampler2D uOrm;
+#endif
 #define texture2D texture
 #define vWP vP
 #define cameraPosition uCam

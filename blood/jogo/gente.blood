@@ -470,6 +470,8 @@ pub fn Gente.posa(mut g: Gente, c: Corpo, lin: u64) {
         if (c.garra == .Barra || c.garra == .Rosca) && c.fe > 0.6 {
             let rq = std.mem.take(mut g.av[av].rq)
             let rp = std.mem.take(mut g.av[av].rp)
+            g.estica(t)
+            for i in 0..2u64 { g.vira_cotovelo(rq, rp, 8 + i * 4) }
             for i in 0..2u64 {
                 let (a, b) = ((9 + i * 4) * 3, (10 + i * 4) * 3)
                 let f: [f32; 3] = [0.0, g.p[b + 1] - g.p[a + 1], g.p[b + 2] - g.p[a + 2]]
@@ -642,6 +644,40 @@ pub fn Gente.alcanca(mut g: Gente, c: u64, x: [f32; 3], n0: [f32; 3], solta: boo
         let d0: u64 = if c == 8 { 28 } else { 38 }
         for i in d0..d0 + 10 { g.gira_osso(i, junta_giro(r2, g.giro(i))) }
     }
+}
+
+/// Roda o braço `c` em volta dele mesmo até a dobra do cotovelo olhar para onde o antebraço vai. Sem isso a pele dobra de lado e faz uma ponta.
+priv fn Gente.vira_cotovelo(mut g: Gente, rq: [f32], rp: [f32], c: u64) {
+    let j = c + 1
+    let a: [f32; 3] = [0.0f32; 3]
+    let b: [f32; 3] = [0.0f32; 3]
+    for m in 0..3u64 {
+        a[m] = g.p[j * 3 + m] - g.p[c * 3 + m]
+        b[m] = g.p[(c + 2) * 3 + m] - g.p[j * 3 + m]
+    }
+    let la = std.f32.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) + 0.00001
+    for m in 0..3u64 { a[m] /= la }
+    // no corpo parado, de braços abertos, a dobra olha para a frente
+    let r = junta_giro(g.giro(c), [0.0f32 - rq[c * 4], 0.0f32 - rq[c * 4 + 1], 0.0f32 - rq[c * 4 + 2], rq[c * 4 + 3]])
+    let f = roda_v(r, [0.0, 0.0, 1.0])
+    let ef = f[0] * a[0] + f[1] * a[1] + f[2] * a[2]
+    let eb = b[0] * a[0] + b[1] * a[1] + b[2] * a[2]
+    let v = b
+    for m in 0..3u64 {
+        f[m] -= a[m] * ef
+        v[m] -= a[m] * eb
+    }
+    let x = f[0] * v[0] + f[1] * v[1] + f[2] * v[2]
+    let y = a[0] * (f[1] * v[2] - f[2] * v[1]) + a[1] * (f[2] * v[0] - f[0] * v[2]) + a[2] * (f[0] * v[1] - f[1] * v[0])
+    if x * x + y * y < 1.0e-8 { return }
+    let (s, co) = std.f32.sin_cos(std.f32.atan2(y, x) * 0.5)
+    let gira: [f32; 4] = [a[0] * s, a[1] * s, a[2] * s, co]
+    g.gira_osso(c, junta_giro(gira, g.giro(c)))
+    // o antebraço sai do braço só dobrando, sem torcer
+    let r1 = junta_giro(gira, r)
+    let reto = junta_giro(r1, [rq[j * 4], rq[j * 4 + 1], rq[j * 4 + 2], rq[j * 4 + 3]])
+    let a0 = roda_v(r1, [rp[j * 3 + 3] - rp[j * 3], rp[j * 3 + 4] - rp[j * 3 + 1], rp[j * 3 + 5] - rp[j * 3 + 2]])
+    g.gira_osso(j, junta_giro(giro_entre(a0, b), reto))
 }
 
 /// Em cima de moto ou bicicleta: pés, mãos e quadril nos lugares de `k`, tudo levado depois pelo lugar da moto em `m`.

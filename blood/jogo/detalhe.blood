@@ -18,8 +18,9 @@ const TROCA: f32 = 60.0
 /// Lado do quadrado em que um bloco é repartido, para pular o que não aparece e simplificar o que está longe.
 const LADO_PEDACO: f32 = 32.0
 
+/// `parte`: o arquivo da vizinhança, em detalhe/N.bin; NAO é o próprio detalhe.bin.
 @derive(Copy)
-struct Trecho { at: u64, t: u64, nv: u64, ni: u64, longe: bool }
+struct Trecho { at: u64, t: u64, nv: u64, ni: u64, parte: u64 }
 
 @derive(Copy)
 pub struct Bloco3d { pub tipo: u64, pub peca: Peca, trecho: Trecho }
@@ -49,8 +50,8 @@ pub struct LoteSolto { pub vao: u32, pub ini: u32, pub tris: u32, pub off: i32, 
 
 pub struct Detalhe {
     d: Vec<u8>, base: u64, pub j: Json
-    /// detalhe2.bin, os blocos que não se veem de onde o jogo começa (pipeline/blood/reparte.py). Vazio enquanto não chega
-    longe: Vec<u8>, pedido: bool
+    /// os blocos que não se veem de onde o jogo começa, um arquivo por vizinhança (pipeline/blood/reparte.py). Vazio enquanto não chega ou quando ficou longe
+    partes_longe: Vec<Vec<u8>>, pedidas: Vec<bool>
     /// a linha da tabela da cidade de cada linha do arquivo
     linhas: Vec<u32>
     pub blocos: Vec<Bloco3d>
@@ -65,7 +66,7 @@ pub struct Detalhe {
     volumes: Vec<Solido>, pub tampas: Vec<(u64, Solido)>, fazendo: Vec<BlocoFazendo>
 }
 
-pub fn Detalhe.novo() -> Detalhe needs { placa.Gl } { Detalhe { d: [], longe: [], pedido: false, base: 0, j: Json { texto: [], nos: [] }, linhas: [], blocos: [], partes: [], tipos: [], fora: [], copias: [], lotes: [], buf: placa.Gl.buffer(), volumes: [], tampas: [], fazendo: [] } }
+pub fn Detalhe.novo() -> Detalhe needs { placa.Gl } { Detalhe { d: [], partes_longe: [], pedidas: [], base: 0, j: Json { texto: [], nos: [] }, linhas: [], blocos: [], partes: [], tipos: [], fora: [], copias: [], lotes: [], buf: placa.Gl.buffer(), volumes: [], tampas: [], fazendo: [] } }
 
 pub fn Detalhe.le(mut t: Detalhe, mut tons: Tons, move d: Vec<u8>) {
     let n = u32le(d, 0).to_u64()
@@ -80,21 +81,36 @@ pub fn Detalhe.le(mut t: Detalhe, mut tons: Tons, move d: Vec<u8>) {
 }
 
 priv fn Detalhe.trecho(t: Detalhe, q: u64) -> Trecho {
-    let longe = t.j.em(q, "l") != NAO
-    Trecho { longe, at: (if longe { 0u64 } else { t.base }) + t.j.num(t.j.em(q, "at")).to_u64(), t: t.j.num(t.j.em(q, "t")).to_u64(), nv: t.j.num(t.j.em(q, "nv")).to_u64(), ni: t.j.num(t.j.em(q, "ni")).to_u64() }
+    let l = t.j.em(q, "l")
+    let parte = if l == NAO { NAO } else { t.j.num(l).to_u64() }
+    Trecho { parte, at: (if parte != NAO { 0u64 } else { t.base }) + t.j.num(t.j.em(q, "at")).to_u64(), t: t.j.num(t.j.em(q, "t")).to_u64(), nv: t.j.num(t.j.em(q, "nv")).to_u64(), ni: t.j.num(t.j.em(q, "ni")).to_u64() }
 }
 
-priv fn Detalhe.abre(t: Detalhe, q: Trecho) -> Vec<u8> { try { abre(if q.longe { t.longe[q.at..q.at + q.t] } else { t.d[q.at..q.at + q.t] })? } catch { _ => [] } }
+priv fn Detalhe.abre(t: Detalhe, q: Trecho) -> Vec<u8> { try { abre(if q.parte != NAO { t.partes_longe[q.parte][q.at..q.at + q.t] } else { t.d[q.at..q.at + q.t] })? } catch { _ => [] } }
 
-/// Pede os blocos de longe, uma vez só.
-pub fn Detalhe.pede_longe(mut t: Detalhe) needs { placa.Pagina } {
-    if t.pedido { return }
-    t.pedido = true
-    placa.Pagina.pede(DETALHE_LONGE, "detalhe2.bin")
+priv fn Detalhe.pede_parte(mut t: Detalhe, k: u64) needs { placa.Pagina } {
+    if t.pedidas[k] { return }
+    t.pedidas[k] = true
+    placa.Pagina.pede(PARTE_DO_DETALHE + k.to_u32(), "detalhe/$k.bin")
 }
 
-pub const DETALHE_LONGE: u32 = 25
-pub fn Detalhe.chegou_longe(mut t: Detalhe, move d: Vec<u8>) { t.longe = d }
+/// A vizinhança `k` chega como arquivo de número `PARTE_DO_DETALHE + k`.
+pub const PARTE_DO_DETALHE: u32 = 400000
+pub fn Detalhe.chegou_parte(mut t: Detalhe, k: u64, move d: Vec<u8>) { if k < t.partes_longe.len() { t.partes_longe[k] = d } }
+
+/// Solta as vizinhanças de que nenhum bloco por perto precisa mais.
+pub fn Detalhe.solta(mut t: Detalhe, x: f32, z: f32) {
+    let usa: Vec<bool> = []
+    for _ in 0..t.partes_longe.len() { usa.push(false) }
+    for b in t.blocos { if b.trecho.parte != NAO && b.peca.caixa.longe(x, z) < (ATE[b.tipo] + 40.0) * 1.4 { usa[b.trecho.parte] = true } }
+    for q in t.fazendo { if t.blocos[q.qual].trecho.parte != NAO { usa[t.blocos[q.qual].trecho.parte] = true } }
+    for k in 0..usa.len() {
+        // a que ainda está vindo fica para depois
+        if usa[k] || t.partes_longe[k].len() == 0 { continue }
+        t.partes_longe[k] = []
+        t.pedidas[k] = false
+    }
+}
 
 /// Nos blocos, os pontos de parede trazem a linha no lugar do tamanho.
 priv fn Detalhe.malha(t: Detalhe, q: Trecho, bloco: bool) -> Malha { t.traduz(q, t.abre(q), bloco) }
@@ -136,8 +152,13 @@ pub fn Detalhe.finca(mut t: Detalhe, mut c: Cidade, mut b: Bosque, objetos: Mode
         let v = t.j.nums(t.j.em(q, "c"))
         let pc = Peca.vazia()
         pc.caixa = Caixa { x0: v[0], x1: v[1], y0: v[2], y1: v[3], z0: v[4], z1: v[5] }
-        t.blocos.push(Bloco3d { tipo, peca: pc, trecho: t.trecho(q) })
+        let trecho = t.trecho(q)
+        t.blocos.push(Bloco3d { tipo, peca: pc, trecho })
         t.partes.push([])
+        while trecho.parte != NAO && t.partes_longe.len() <= trecho.parte {
+            t.partes_longe.push([])
+            t.pedidas.push(false)
+        }
     }
     for q in t.j.itens(t.j.em(0, "pecas")) {
         let v = t.abre(t.trecho(t.j.em(q, "lista")))
@@ -232,7 +253,8 @@ pub fn Detalhe.traz(mut t: Detalhe, mut folhas: Folhas, m: Mundo, x: f32, z: f32
             }
             // a parede mede a altura dela no chão, que tem de estar aqui
             if d < 1.0 && !m.tem_em(b.peca.caixa.x0, b.peca.caixa.x1, b.peca.caixa.z0, b.peca.caixa.z1) { continue }
-            if d < 1.0 && b.trecho.longe && t.longe.len() == 0 {
+            if d < 1.0 && b.trecho.parte != NAO && t.partes_longe[b.trecho.parte].len() == 0 {
+                t.pede_parte(b.trecho.parte)
                 espera = true
                 continue
             }
@@ -241,14 +263,11 @@ pub fn Detalhe.traz(mut t: Detalhe, mut folhas: Folhas, m: Mundo, x: f32, z: f32
                 qual = i
             }
         }
-        if qual == NAO {
-            if espera { t.pede_longe() }
-            return espera
-        }
+        if qual == NAO { return espera }
         t.fazendo.push(BlocoFazendo { qual, passo: 0, cru: [], medidos: 0, volume: 0, cantos: [], f: Malha.nova(), partes: [], fatias: Fatias.vazias(), tampas: [] })
         if aos_poucos {
             let q = t.blocos[qual].trecho
-            placa.Pagina.abre(BLOCO_ABERTO + qual.to_u32(), if q.longe { t.longe[q.at..q.at + q.t] } else { t.d[q.at..q.at + q.t] })
+            placa.Pagina.abre(BLOCO_ABERTO + qual.to_u32(), if q.parte != NAO { t.partes_longe[q.parte][q.at..q.at + q.t] } else { t.d[q.at..q.at + q.t] })
         } else { t.termina(mut folhas, m) }
     }
     true

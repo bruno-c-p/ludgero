@@ -25,6 +25,9 @@ pub const ORDEM: f32 = 16.0
 pub const MUGE: f32 = 17.0
 /// quase atropelado pelo jogador: só reclama, sem grito
 pub const RECLAMA: f32 = 18.0
+/// engole e soluça
+pub const GOLE: f32 = 19.0
+pub const SOLUCO: f32 = 20.0
 /// na lista de pessoas, quem pedala tem o número da bicicleta somado a isto
 const PEDALA: u32 = 1000000
 

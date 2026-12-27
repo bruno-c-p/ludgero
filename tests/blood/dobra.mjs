@@ -32,7 +32,7 @@ for (const liga of ['', '&dobra', '&dobra&fraco']) {
     pinta = true; do passo(); while (T.n(55) > 0); const antes = foto(); passo(); const moveu = T.n(55) > 0, movido = foto(); T.quadro(-1); const certo = foto();
     // com dois movidos para cada inteiro, o segundo também bate com a pintura certa
     T.e.jogo_dobra_vezes(j, 2); pinta = false; let dois = 0; for (let i = 0; i < 45; i++) { passo(); if (T.n(55) > 0) dois++; }
-    pinta = true; let quais = 0, segundo = 100; for (let k = 0; k < 4 && quais < 2; k++) { do passo(); while (T.n(55) > 0); quais = 0; while (quais < 2) { passo(); if (!T.n(55)) break; quais++; } } if (quais === 2) { const a = foto(); T.quadro(-1); segundo = fora(a, foto()); } T.e.jogo_dobra_vezes(j, 1); passo();
+    pinta = true; let quais = 0, segundo = 100; for (let k = 0; k < 14 && quais < 2; k++) { do passo(); while (T.n(55) > 0); quais = 0; while (quais < 2) { passo(); if (!T.n(55)) break; quais++; } } if (quais === 2) { const a = foto(); T.quadro(-1); segundo = fora(a, foto()); } T.e.jogo_dobra_vezes(j, 1); passo();
     // o quadro que só move adianta as sombras do próximo, e o inteiro sai igual ao que faz tudo sozinho
     let adiantou = 0; for (let i = 0; i < 12; i++) { passo(); if (T.n(55) > 0 && T.n(2) > 0) adiantou++; } for (let i = 0; i < 40 && !T.n(55); i++) passo(); while (T.n(55) > 0) passo(); const com = foto(); T.quadro(-1); const adiantado = fora(com, foto());
     // giro depressa demais pinta inteiro
@@ -54,7 +54,16 @@ for (const liga of ['', '&dobra', '&dobra&fraco']) {
       for (let y = h * .2 | 0; y < h * .33; y++) for (let x = w * .42 | 0; x < w * .62; x++) { const i = (y * w + x) * 4; conta++; if (Math.max(Math.abs(a[i] - c[i]), Math.abs(a[i + 1] - c[i + 1]), Math.abs(a[i + 2] - c[i + 2])) > 24) n++; }
       sombra = Math.min(sombra, 100 * n / conta); for (let y = 2; y < h * .33; y++) for (let x = 2; x < w - 2; x++) { const i = (y * w + x) * 4 + 1; na += l(a, i); nc += l(c, i); }
     }
-    return { adiantou, adiantado, dois, segundo, no_carro, dirigindo, sombra, nitidez: na / nc, movidos, tortos, moveu, movido: fora(movido, certo), parado: fora(antes, certo), giro };
+    // a 65 km/h são dois movidos, e o segundo não deixa poste em dobro nem risco atrás do carro. A 130 ele ficaria longe demais do pintado: ali é um só
+    pinta = false; T.e.jogo_dobra_vezes(j, 2); const seguidos = v => { let mais = 0; for (let i = 0; i < 40; i++) { m_ += v / 57; T.e.jogo_poe(j, 560.6 + .9973 * m_, -314.6 - .0733 * m_, 1.6442); T.quadro(1 / 57); if (i > 5) mais = Math.max(mais, T.n(55)); } return mais; };
+    const depressa = seguidos(36), devagar = seguidos(18); let correndo = 100, risco = 100; pinta = true;
+    for (let k = 0, vistos = 0; k < 30 && vistos < 2; k++) {
+      roda(26 * 45 / 65); if (T.n(55) !== 2) continue; vistos++; const a = foto(); T.quadro(-1); const c = foto(); correndo = Math.min(correndo, fora(a, c)); let n = 0, conta = 0;
+      for (let y = h * .1 | 0; y < h * .3; y++) for (let x = w * .4 | 0; x < w * .62; x++) { const i = (y * w + x) * 4 + 1; conta++; if (Math.abs(a[i] - c[i]) > 24) n++; }
+      risco = Math.min(risco, 100 * n / conta);
+    }
+    pinta = false; T.e.jogo_dobra_vezes(j, 1);
+    return { depressa, devagar, correndo, risco, adiantou, adiantado, dois, segundo, no_carro, dirigindo, sombra, nitidez: na / nc, movidos, tortos, moveu, movido: fora(movido, certo), parado: fora(antes, certo), giro };
   }).catch(x => ({ erro: String(x) }));
   if (r.erro || erros.length) diz(false, liga ? 'ligada' : 'desligada', r.erro || erros.join(' '));
   else if (!liga) diz(r.movidos === 0, 'na página de teste, só com ?dobra', r.movidos + ' de 40 só movidos');
@@ -65,6 +74,8 @@ for (const liga of ['', '&dobra', '&dobra&fraco']) {
     diz(r.moveu && r.movido < 10 && r.movido < r.parado * .8, 'a imagem movida bate com a certa', `${r.movido.toFixed(2)}% fora; sem mover, ${r.parado.toFixed(2)}%`);
     diz(r.dois >= 24 && r.segundo < 12, 'no aparelho mais lento, dois movidos para cada inteiro', `${r.dois} de 45 só movidos, o segundo com ${r.segundo.toFixed(2)}% fora`);
     diz(r.adiantou >= (/fraco/.test(liga) ? 3 : 5) && r.adiantado < 4, 'o quadro movido adianta as sombras do próximo', `${r.adiantou} de 12, e o inteiro com ${r.adiantado.toFixed(2)}% fora`);
+    diz(r.depressa === 1 && r.devagar === 2, 'a 130 km/h move um só, a 65 km/h dois', `${r.depressa} e ${r.devagar}`);
+    diz(r.correndo < 10 && r.risco < 14, 'a 65 km/h o segundo movido não sai em dobro', `${r.correndo.toFixed(2)}% fora, e ${r.risco.toFixed(1)}% atrás do para-choque`);
     diz(r.giro > 0, 'giro depressa pinta inteiro');
     diz(r.no_carro && r.dirigindo && r.sombra < 14, 'a sombra do carro anda com ele', `${r.sombra.toFixed(1)}% fora atrás do para-choque${r.no_carro ? '' : ', não entrou no carro'}${r.dirigindo ? '' : ', o quadro saiu inteiro'}`);
     diz(r.nitidez > .9 && r.nitidez < 1.15, 'o asfalto fica tão nítido quanto no quadro inteiro', r.nitidez.toFixed(2));

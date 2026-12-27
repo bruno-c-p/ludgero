@@ -644,7 +644,7 @@ pub fn dobra_vezes(h: u64, n: u32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.
 pub fn dobra_pronta(h: u64) -> u32 needs { placa.Gl } { std.hot.with_box_mut<Jogo, u32>(h) { j =>
     if !j.p.rapido { return 1 }
     if j.peso > 2.5 { j.dobra.encurta() }
-    if j.dobra.pronta() { 1u32 } else { 0u32 }
+    if j.dobra_pronta() { 1u32 } else { 0u32 }
 } }
 
 /// Para medir: a malha simples entra `k` vezes mais perto.

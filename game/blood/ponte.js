@@ -1,16 +1,16 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
 import { liga as ligaSom } from './som.js?v=83f489e19a09';
-import { ligaMapa } from './mapa.js?v=8b9f5a8ad71d';
-import { ligaPainel } from './painel.js?v=e09056edb797';
+import { ligaMapa } from './mapa.js?v=f1d2f7660717';
+import { ligaPainel } from './painel.js?v=f045892e631c';
 import { ligaComando, guarda } from './comando.js?v=cdf7207e38fa';
-import { ligaSala } from './sala.js?v=2045be7d9656';
+import { ligaSala } from './sala.js?v=dc732796f6d9';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=a9bff03d7a61';
 import { nomeDaPlaca, formatoDaCena, placaFraca } from './aparelho.js?v=48c0300aa8af';
 import { tiraTabelas, poeTabelas } from './tabelas.js?v=216124057f39';
 import { poupa } from './poupa.js?v=69313c70fa8f';
-import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=dbcbc9a949e9';
+import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=26916775af5b';
 import { compressorDe, semCompressao } from './aperta.js?v=e98c34c1d1a2';
 window.VIVA = 1; const nasceu = performance.now(); try { delete sessionStorage.ludgero_volta; } catch { } // todos os programas da página chegaram (o aviso de quem não chegou está em pagina.mjs)
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
@@ -205,6 +205,7 @@ const lugares = new WeakMap(), env = {
   gl_textura: () => poe(gl.createTexture()), gl_liga_tex: (u, a, t) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(a, O[t]); },
   gl_guarda_2d: (a, n, f, w, h) => gl.texStorage2D(a, n, corDe(f), w, h), gl_aperta_ceu: apertaCeu, gl_reserva_apertada: (w, h, d, cor, dois) => !semPilha && compressor?.reserva(w, h, d, !!cor, !!dois) ? 1 : 0, gl_aperta_camada: (t, c, s, w, h, cor, dois) => compressor(O[t], { width: w, height: h, feita: tira(s) }, !!cor, !!dois, c), gl_aperta_foto: (t, w, h, cor, dois) => { if (!compressor || semPilha) return; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, O[t]); const P = [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].map(k => [k, gl.getTexParameter(gl.TEXTURE_2D, k)]), n = gl.createTexture(); if (!compressor(n, { width: w, height: h, feita: O[t] }, !!cor, !!dois)) return gl.deleteTexture(n); for (const [k, v] of P) gl.texParameteri(gl.TEXTURE_2D, k, v); O[t] = n; }, gl_guarda_3d: (a, n, f, w, h, d) => gl.texStorage3D(a, n, f, w, h, d),
   gl_sobe_tex: (a, x, y, w, h, f, p, n) => gl.texSubImage2D(a, 0, x, y, w, h, f, gl.UNSIGNED_BYTE, u8(p, n)), gl_sobe_tex_pares: (a, x, y, w, h, f, p, n) => gl.texSubImage2D(a, 0, x, y, w, h, f, gl.UNSIGNED_BYTE, u8(p, n * 2)), gl_sobe_tex_u: (a, x, y, w, h, f, p, n) => gl.texSubImage2D(a, 0, x, y, w, h, f, gl.UNSIGNED_SHORT, new Uint16Array(e.memory.buffer, p >>> 0, n >>> 0)), gl_sobe_tex_f: (a, x, y, w, h, f, p, n) => gl.texSubImage2D(a, 0, x, y, w, h, f, gl.FLOAT, f32(p, n)),
+  gl_sobe_nivel: (a, l, x, y, c, w, h, f, p, n) => a === gl.TEXTURE_2D_ARRAY ? gl.texSubImage3D(a, l, x, y, c, w, h, 1, f, gl.UNSIGNED_BYTE, u8(p, n)) : gl.texSubImage2D(a, l, x, y, w, h, f, gl.UNSIGNED_BYTE, u8(p, n)),
   gl_sobe_camada: (x, y, c, w, h, f, p, n) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, x, y, c, w, h, 1, f, gl.UNSIGNED_BYTE, u8(p, n)),
   gl_tex_param: (a, p, v) => p === 0x84FE ? aniso && gl.texParameteri(a, p, Math.min(v, anisoMax)) : gl.texParameteri(a, p, v), gl_mips: a => gl.generateMipmap(a), gl_apaga_tex: t => gl.deleteTexture(tira(t)),
   gl_alvo: () => poe(gl.createFramebuffer()), gl_liga_alvo: (a, f) => gl.bindFramebuffer(a, O[f]), gl_alvo_tex: (a, t, n) => gl.framebufferTexture2D(gl.FRAMEBUFFER, a, gl.TEXTURE_2D, O[t], n), gl_alvo_camada: (a, t, c) => gl.framebufferTextureLayer(gl.FRAMEBUFFER, a, O[t], 0, c),

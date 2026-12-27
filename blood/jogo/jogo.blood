@@ -848,12 +848,20 @@ pub fn Jogo.desce_carona(mut j: Jogo) {
     }
 }
 
+/// Do pé até o meio da cabine: num caminhão ela fica a uns 4 m do meio do veículo.
+priv fn da_cabine(c: Carrinho, x: f32, z: f32) -> f32 {
+    let (s, co) = std.f32.sin_cos(c.yaw)
+    let f = FROTA[c.tipo].banco[2]
+    hip(c.x + s * f - x, c.z + co * f - z)
+}
+
 priv fn Jogo.carro_perto(j: Jogo) -> u64 {
     let melhor: f32 = 4.0
     let qual = NAO
     for i in 0..j.carros.len() {
         let c = j.carros[i]
         let d = hip(c.x - j.eu.x, c.z - j.eu.z)
+        if FROTA[c.tipo].caminhao { d = std.f32.min(d, da_cabine(c, j.eu.x, j.eu.z)) }
         if d < melhor && c.rapidez() < 4.0 && !c.morreu() && c.dono != .Amigo {
             melhor = d
             qual = i

@@ -264,27 +264,46 @@ test "quadricular não perde triângulo e separa por lugar" {
 /// Até que faixa de tamanho vai a malha principal de uma quadra; cada faixa acima dela é uma malha à parte.
 pub const GROSSAS: u64 = 3
 
-/// Só os pontos que os índices de `i` usam, na ordem em que aparecem.
-pub fn Malha.so_com(m: Malha, i: [u32]) -> Malha {
+/// Só os pontos que os índices de `i` usam, na ordem em que aparecem. `cortes`: os índices em que um trecho desenhado à parte acaba. O ponto que um
+/// trecho de antes já usou entra de novo: muita placa de celular calcula todos os pontos entre o menor e o maior índice do desenho.
+pub fn Malha.so_com(m: Malha, i: [u32], cortes: [u32]) -> Malha {
     let novo: Vec<u32> = Vec.filled(m.conta().to_u64(), 0xFFFFFFFF)
     let f = Malha.nova()
     f.i = Vec.with_capacity(i.len())
+    f.v = Vec.with_capacity(novo.len() * PASSO)
     let n: u32 = 0
-    for k in i {
-        let a = k.to_u64()
-        if novo[a] == 0xFFFFFFFF {
+    let base: u32 = 0
+    let q: u64 = 0
+    for k in 0..i.len() {
+        while q < cortes.len() && k.to_u32() >= cortes[q] {
+            base = n
+            q += 1
+        }
+        let a = i[k].to_u64()
+        if novo[a] == 0xFFFFFFFF || novo[a] < base {
             novo[a] = n
             n += 1
+            for c in a * PASSO..(a + 1) * PASSO { f.v.push(m.v[c]) }
         }
         f.i.push(novo[a])
     }
-    f.v = Vec.filled(n.to_u64() * PASSO, 0)
-    for a in 0..novo.len() {
-        if novo[a] == 0xFFFFFFFF { continue }
-        let d = novo[a].to_u64() * PASSO
-        for c in 0..PASSO { f.v[d + c] = m.v[a * PASSO + c] }
-    }
     f
+}
+
+/// Onde acaba cada faixa de tamanho, até antes de `faixas`, para `so_com`.
+pub fn Fatias.cortes(f: Fatias, faixas: u64) -> Vec<u32> {
+    let c: Vec<u32> = []
+    for g in 0..3u64 { for q in 0..faixas { c.push(f.fim[g][q]) } }
+    c
+}
+
+test "ponto dividido entre duas faixas entra nas duas" {
+    let m = Malha.nova()
+    for x in 0..4u32 { m.v.append_copy([x.to_f32().to_bits(), 0u32, 0u32, 0u32, 0u32, 0u32, 0u32]) }
+    let r = m.so_com([3, 1, 2, 2, 1, 0], [3, 6])
+    assert(r.conta() == 6 && r.i[3] == 3 && r.i[5] == 5)
+    for k in 0..6u64 { assert(r.x(r.i[k]) == [3.0f32, 1.0, 2.0, 2.0, 1.0, 0.0][k]) }
+    assert(m.so_com([3, 1, 2, 2, 1, 0], []).conta() == 4)
 }
 
 /// Reparte a malha que saiu de `ordena_em`: as faixas grandes e, à parte, cada uma das duas miúdas. Devolve os índices de
@@ -326,7 +345,7 @@ test "repartir não perde triângulo" {
     }
     let (f, l) = m.ordena_em([5, 10])
     let (i, _) = m.reparte(mut f, mut l)
-    let r = [m.so_com(i[0]), m.so_com(i[1]), m.so_com(i[2])]
+    let r = [m.so_com(i[0], f.cortes(GROSSAS)), m.so_com(i[1], []), m.so_com(i[2], [])]
     assert(r[0].i.len() + r[1].i.len() + r[2].i.len() == 30)
     assert(r[1].i.len() == 6 && r[2].i.len() == 6)
     for o in 0..2u64 {

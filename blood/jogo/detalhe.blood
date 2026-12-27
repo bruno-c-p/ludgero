@@ -340,7 +340,9 @@ priv fn Detalhe.anda_bloco(mut t: Detalhe, mut folhas: Folhas, m: Mundo, mede: u
             q.fatias = fa
             q.partes = pd
         } else { q.fatias = q.f.ordena() }
-    } else if q.passo > 5 {
+    } else if q.passo == 6 {
+        q.f = q.f.so_com(q.f.i, q.fatias.cortes(FAIXAS))
+    } else if q.passo > 6 {
         t.partes[q.qual] = q.partes.clone()
         // parede só esconde quando já aparece
         for s in q.tampas { t.tampas.push((q.qual, s)) }

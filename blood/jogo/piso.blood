@@ -249,6 +249,9 @@ priv fn Piso.assenta(mut p: Piso, i: u64, move m: Malha) needs { placa.Gl } {
             l.push(e)
             de = c * 3
         }
+        let cortes: Vec<u32> = []
+        for e in l { cortes.push(e.fim) }
+        m = m.so_com(m.i, cortes)
         p.quadrados[i] = l
     }
     p.placas[i].vaga = p.folhas[q.k].poe(m.v, m.i)

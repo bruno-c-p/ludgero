@@ -1003,7 +1003,11 @@ priv fn monta(mut j: Jogo) needs { placa.Gl } {
         4 => if !b.ordem.anda(mut b.malha, b.cortes) {
             b.fatias = b.ordem.fatias
             b.partes = std.mem.take(mut b.ordem.partes)
-            b.passo = if b.longe { 7 } else { 5 }
+            b.passo = if b.longe { 11 } else { 5 }
+        }
+        11 => {
+            b.malha = b.malha.so_com(b.malha.i, b.fatias.cortes(FAIXAS))
+            b.passo = 7
         }
         5 => {
             let (f, l) = (b.fatias, std.mem.take(mut b.partes))
@@ -1016,7 +1020,7 @@ priv fn monta(mut j: Jogo) needs { placa.Gl } {
         }
         6 => {
             let q = b.repartida.len()
-            b.repartida.push(b.malha.so_com(b.soltos[q]))
+            b.repartida.push(b.malha.so_com(b.soltos[q], if q == 0 { b.fatias.cortes(GROSSAS) } else { b.ini_miudos[q - 1].to_vec() }))
             b.soltos[q] = []
             if q == 2 {
                 b.malha = Malha.nova()
@@ -1540,7 +1544,7 @@ priv fn traz_chao(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
         j.chao_pedido += 1
         placa.Pagina.pede(PEDACO + k, "chao/$k.bin")
     }
-    j.p.pedacos(mut j.m)
+    j.p.pedacos(mut j.m, !j.pronto)
     j.tabela[65 * 4] = (j.m.bx * 128).to_f32()
     j.tabela[65 * 4 + 1] = (j.m.bz * 128).to_f32()
 }

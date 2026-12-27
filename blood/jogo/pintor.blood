@@ -42,7 +42,10 @@ pub struct Pintor {
     pub sombra: Prog, pub sombra_lata: Prog, pub sombra_modelo: Prog, pub gente: Prog, pub sombra_gente: Prog, pub copia: Prog
     pub risco: Prog, pub grao: Prog, pub chuva: Prog, pub nave: Prog, pub pingo: Prog, pub carta: Prog
     pub nada: u32, pub grade: u32, pub quadro: u32, pub copias: u32
-    pub t_alt: u32, pub t_pende: u32, pub t_rua_perto: u32, paginas: Vec<Pagina_>, pub t_mata: u32, pub t_foto: u32, pub t_ruido: u32, pub t_lamp: u32, pub t_poste: u32, pub t_ceu: [u32; 6]
+    pub t_alt: u32, pub t_pende: u32, pub t_rua_perto: u32, paginas: Vec<Pagina_>,
+    /// a vaga cujo mapa de ruas entra no próximo quadro
+    sem_rua: u64,
+    pub t_mata: u32, pub t_foto: u32, pub t_ruido: u32, pub t_lamp: u32, pub t_poste: u32, pub t_ceu: [u32; 6]
     pub ceus: [u32; 3], pub env: [u32; 2], pub a_env: u32, pub ceu_cru: u32, pub a_ceu_cru: u32, pub irr: [u32; 2], pub a_irr: [u32; 2], pub t_rua: u32, pub mat_a: u32, pub mat_b: u32, pub tiras: [u32; 31]
     pub t_mato: [u32; 2], pub mato_feito: [bool; 3] = [false, false, false], pub mato_pedidos: u32 = 0, pub t_chapas: u32 = 0, pub t_retrato: [u32; 2], pub t_pele: u32, pub t_poro: u32, pub fotos_gente: [u32; 30], pub corpos: [u32; 2], pilhas: [Pilha_; 4], pub t_ossos: u32, pub t_praca: u32, pub placas: [u32; 2], pub reta: u32, pub fosca: u32
     pub t_sombra: u32, pub a_sombra: [u32; 3]
@@ -200,7 +203,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         pingo: Prog.novo([VS_PINGO], [FS_PINGO]),
         carta: Prog.novo([VS_CARTA], [FS_CARTA]),
         nada: placa.Gl.vao(), grade: 0, quadro: 0, copias: placa.Gl.buffer(),
-        t_alt: 0, t_pende: 0, t_rua_perto: 0, paginas: [], t_mata: 0, t_foto: 0, t_ruido: 0, t_lamp: 0, t_poste: 0, t_ceu: [0u32; 6], ceus: [0u32; 3], env: [0u32; 2], a_env: 0, ceu_cru: 0, a_ceu_cru: 0, irr: [0u32; 2], a_irr: [0u32; 2], t_rua: 0, mat_a: 0, mat_b: 0, tiras: [0u32; 31],
+        t_alt: 0, t_pende: 0, t_rua_perto: 0, paginas: [], sem_rua: NAO, t_mata: 0, t_foto: 0, t_ruido: 0, t_lamp: 0, t_poste: 0, t_ceu: [0u32; 6], ceus: [0u32; 3], env: [0u32; 2], a_env: 0, ceu_cru: 0, a_ceu_cru: 0, irr: [0u32; 2], a_irr: [0u32; 2], t_rua: 0, mat_a: 0, mat_b: 0, tiras: [0u32; 31],
         t_mato: [0u32; 2], t_retrato: [0u32; 2], t_pele: 0, t_poro: 0, fotos_gente: [0u32; 30], corpos: [0u32; 2], pilhas: [Pilha_ {}; 4], t_ossos: 0, t_praca: 0, placas: [0u32; 2], reta: 0, fosca: 0, t_sombra: 0, a_sombra: [0u32; 3], t_guarda: 0, a_guarda: [0u32; 3], guarda_em: 1,
         w: 0, h: 0, a_ms: 0, r_cor: 0, r_z: 0, a_cor: 0, t_cor: 0, rapido: placa.Pagina.celular() == 1, a_brilho: [0u32; 4], t_brilho: [0u32; 4], n: 0,
     }
@@ -526,10 +529,29 @@ priv fn Pintor.sobe_pagina(p: Pintor, k: u64, d: [u8]) needs { placa.Gl } {
 }
 
 /// Leva para a placa as vagas que mudaram.
-pub fn Pintor.pedacos(mut p: Pintor, mut m: Mundo) needs { placa.Gl } {
-    if m.mudou.len() == 0 || p.t_alt == 0 { return }
-    let lado = p.lado_campo()
+pub fn Pintor.pedacos(mut p: Pintor, mut m: Mundo, abrindo: bool) needs { placa.Gl } {
+    if p.t_alt == 0 { return }
+    if p.sem_rua != NAO {
+        // a vaga que já trocou de pedaço está na lista de novo, e a rua vai com o relevo dela
+        let trocou = false
+        for k in m.mudou { if k == p.sem_rua { trocou = true } }
+        if !trocou { p.rua_do_pedaco(mut m, p.sem_rua) }
+        p.sem_rua = NAO
+        if !trocou && !abrindo { return }
+    }
+    if m.mudou.len() == 0 { return }
+    // quem foi levado para longe espera por muitos de uma vez
+    let chegaram: u64 = 0
+    for k in m.mudou { if m.vagas[k].cheio { chegaram += 1 } }
+    let tudo = abrindo || chegaram > 3
+    // com o jogo andando, um pedaço que chegou por quadro, e a rua dele no quadro seguinte: até lá vale o relevo grosso, que já está na placa
+    let fica: Vec<u64> = []
+    let feito = false
     for k in std.mem.take(mut m.mudou) {
+        if feito && !tudo && m.vagas[k].cheio {
+            fica.push(k)
+            continue
+        }
         let (x, y) = ((k % JAN.to_u64()).to_i32(), (k / JAN.to_u64()).to_i32())
         let (h, n) = m.para_placa(k)
         placa.Gl.liga_tex(0, placa.T2, p.t_alt)
@@ -541,13 +563,34 @@ pub fn Pintor.pedacos(mut p: Pintor, mut m: Mundo) needs { placa.Gl } {
         placa.Gl.liga_tex(0, placa.T2A, p.t_pende)
         placa.Gl.sobe_camada(x * 128, y * 128, 0, 128, 128, placa.RG, n)
         sobe_menores(placa.T2A, x, y, 128, 2, n)
-        placa.Gl.liga_tex(0, placa.T2, p.t_rua_perto)
-        let c = std.mem.take(mut m.vagas[k].campo)
-        // sem o arquivo, nenhuma rua por perto
-        if c.len() == 0 { c = Vec.filled((lado * lado * 4).to_u64(), 255) } else if p.rapido { c = metade(c, LADO_CAMPO, 4) }
-        placa.Gl.sobe_tex(placa.T2, x * lado, y * lado, lado, lado, placa.RGBA, c)
-        sobe_menores(placa.T2, x, y, lado, 4, c)
+        if tudo || !m.vagas[k].cheio { p.rua_do_pedaco(mut m, k) } else {
+            p.sem_rua = k
+            feito = true
+        }
     }
+    m.mudou = fica
+}
+
+/// O mapa das ruas do pedaço da vaga `k`.
+priv fn Pintor.rua_do_pedaco(p: Pintor, mut m: Mundo, k: u64) needs { placa.Gl } {
+    let lado = p.lado_campo()
+    let (x, y) = ((k % JAN.to_u64()).to_i32(), (k / JAN.to_u64()).to_i32())
+    placa.Gl.liga_tex(0, placa.T2, p.t_rua_perto)
+    let c = std.mem.take(mut m.vagas[k].campo)
+    if c.len() == 0 {
+        // sem o arquivo, nenhuma rua por perto: todos os níveis são iguais
+        c = Vec.filled((lado * lado * 4).to_u64(), 255)
+        let (n, nivel) = (lado, 0i32)
+        while n > 0 {
+            placa.Gl.sobe_nivel(placa.T2, nivel, x * n, y * n, 0, n, n, placa.RGBA, c[0..(n * n * 4).to_u64()])
+            n /= 2
+            nivel += 1
+        }
+        return
+    }
+    if p.rapido { c = metade(c, LADO_CAMPO, 4) }
+    placa.Gl.sobe_tex(placa.T2, x * lado, y * lado, lado, lado, placa.RGBA, c)
+    sobe_menores(placa.T2, x, y, lado, 4, c)
 }
 
 /// As versões menores de um pedaço de `lado` pontos na vaga (x, y) da janela, até ele caber num ponto só. Refazer as da janela inteira a cada pedaço

@@ -21,7 +21,10 @@ pub const T_CAIDAS: u64 = 14
 pub const T_TAPETE: u64 = 15
 pub const T_POMBO: u64 = 16
 pub const T_VACA: u64 = 17
-pub const T_PISO: u64 = 18
+/// O carro batido ou furado, e o que tem tudo: vidro que estoura, peça solta e os quadrados do painel, do espelho e do neon.
+pub const T_LATA: u64 = 18
+pub const T_TUDO: u64 = 19
+pub const T_PISO: u64 = 20
 const TURNOS: u64 = T_PISO + COUROS
 /// Quadros entre a troca de um programa e a do seguinte.
 const PAUSA: u64 = 2
@@ -46,7 +49,9 @@ priv fn fontes(k: u64) -> (Vec<str>, Vec<str>) {
         T_MODELO => ([ESPALHA, VS_MODELO], [LUZES, MATERIAIS, FOLHA, RAMO, FS_MODELO])
         T_MATO => ([ESPALHA, VS_MATO], [LUZES, MATERIAIS, FOLHA, RAMO, FS_MATO])
         T_RETRATO => ([ESPALHA, VS_RETRATO], [LUZES, FOLHA, FS_RETRATO])
-        T_CARRO => ([AMASSA, VS_CARRO], ["#define ESPELHA_\n#define SO_VERNIZ\n#define RUA_\n", LUZES, AMASSA, FS_CARRO])
+        T_CARRO => ([VS_CARRO], ["#define ESPELHA_\n#define SO_VERNIZ\n#define RUA_\n", LUZES, FS_CARRO])
+        T_LATA => (["#define AMASSADO\n", AMASSA, VS_CARRO], ["#define AMASSADO\n#define ESPELHA_\n#define SO_VERNIZ\n#define RUA_\n", LUZES, AMASSA, FS_CARRO])
+        T_TUDO => (["#define AMASSADO\n", AMASSA, VS_CARRO], ["#define AMASSADO\n#define CACO\n#define QUADRADO\n#define ESPELHA_\n#define SO_VERNIZ\n#define RUA_\n", LUZES, AMASSA, FS_CARRO])
         T_GENTE => ([VS_GENTE], [LUZES, MATERIAIS, FS_GENTE])
         T_NAVE => ([VS_NAVE], [LUZES, MATERIAIS, NAVE, FS_NAVE])
         T_LAMINA => ([ESPALHA, SOLO_CAPIM, VS_LAMINA], ["#define LAMINA\n", LUZES, FOLHA, RAMO, FS_CAPIM])
@@ -79,7 +84,9 @@ priv fn Jogo.poe_programa(mut j: Jogo, k: u64, p: Prog) -> Prog {
         T_MODELO => { let a = j.p.modelo; j.p.modelo = p; a }
         T_MATO => { let a = j.p.mato; j.p.mato = p; a }
         T_RETRATO => { let a = j.p.retrato; j.p.retrato = p; a }
-        T_CARRO => { let a = j.p.carro; j.p.carro = p; a }
+        T_CARRO => j.poe_traje(INTEIRO, p)
+        T_LATA => j.poe_traje(BATIDO, p)
+        T_TUDO => j.poe_traje(COMPLETO, p)
         T_GENTE => { let a = j.p.gente; j.p.gente = p; a }
         T_NAVE => { let a = j.p.nave; j.p.nave = p; a }
         T_LAMINA => j.capim.poe_programa(0, p)
@@ -91,6 +98,14 @@ priv fn Jogo.poe_programa(mut j: Jogo, k: u64, p: Prog) -> Prog {
         T_TAPETE => j.beira.poe_programa(2, p)
         _ => j.piso.poe_programa(k - T_PISO, p)
     }
+}
+
+/// Troca um dos programas dos carros. Se é o que está vestido, é o novo que passa a desenhar.
+priv fn Jogo.poe_traje(mut j: Jogo, q: u64, p: Prog) -> Prog {
+    let a = j.p.trajes[q]
+    j.p.trajes[q] = p
+    if j.p.vestido == q { j.p.carro = p }
+    a
 }
 
 /// Um passo por quadro: pede os programas da noite, recolhe os que ficaram prontos e troca os que não são da hora.

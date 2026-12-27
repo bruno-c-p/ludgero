@@ -577,7 +577,7 @@ pub fn Jogo.ronda(mut j: Jogo, mut p: Alguem, dt: f32) -> (f32, f32, bool) {
                         j.efeitos.faiscas(x, y + 0.8, z, 4.0)
                         j.eco(IMPACTO, x, y + 0.8, z, 1.0)
                         match j.dirige {
-                            .Some(k) => j.carros[k].sofre(0.035)
+                            .Some(k) => j.fura_em(k, 0.035, [x + j.efeitos.sorte() - 0.5, y + 0.4 + j.efeitos.sorte() * 0.9, z + j.efeitos.sorte() - 0.5], [x - p.x, -0.4, z - p.z])
                             .None => {}
                         }
                     } else { j.machuca(7.0) }

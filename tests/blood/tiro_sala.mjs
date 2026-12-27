@@ -12,7 +12,7 @@ for (const n of ['Ana', 'Beto']) {
     while(T.n(9)!==3){T.quadro(.05);await new Promise(r=>setTimeout(r,20))}const j=T.jogo;window.V=(i,k)=>T.e.jogo_veiculo(j,i,k);window.G=(i,k)=>T.e.jogo_alguem(j,i,k);
     // o veículo pelo nome dele na sala: a posição na lista muda e não é a mesma para os dois
     window.I=n=>{for(let i=0;i<T.n(14);i++)if(V(i,18)===n)return i;return -1};
-    window.ve=n=>{const i=I(n);if(i<0)return null;const l=[];for(let q=0;q<T.n(18);q++)l.push(G(q,16));return {saiu:!!window.QUEM&&l.includes(QUEM),dono:V(i,4),dano:V(i,24),ferido:V(i,25),fogo:V(i,27),longe:V(i,10)}}})()`);
+    window.ve=n=>{const i=I(n);if(i<0)return null;const l=[];for(let q=0;q<T.n(18);q++)l.push(G(q,16));return {saiu:!!window.QUEM&&l.includes(QUEM),dono:V(i,4),dano:V(i,34),ferido:V(i,35),fogo:V(i,37),longe:V(i,10)}}})()`);
   await p.evaluate(`document.querySelector('#sln').value='${n}';document.querySelector('#slc').value='${sala}';document.querySelector('#sle').onclick()`); await dorme(800);
   // SEGURA: o carro de teste fica onde nasceu. A polícia não entra na cena, e perdoar também devolve a vida: na hora de medir a vida, SEM_PERDAO
   await p.evaluate(`T.e.jogo_estado(T.jogo,1);T.e.jogo_vai(T.jogo,${n === 'Ana' ? 0 : -3},-60,3.14,15);window.U=performance.now();setInterval(()=>{const a=performance.now();if(!window.SEM_PERDAO)T.e.jogo_perdoa(T.jogo);const i=window.SEGURA?I(SEGURA):-1;if(i>=0&&V(i,10)===0&&V(i,4)===2)T.e.jogo_empurra(T.jogo,i,0);T.quadro(Math.min(.05,(a-U)/1000));U=a},30)`);

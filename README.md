@@ -123,6 +123,7 @@ node tests/blood/android.mjs      # abre como num Android de placa limitada, e c
 node tests/blood/arvores.mjs      # a malha leve do celular não pode tirar árvore, arbusto nem peça de perto
 node tests/blood/benchmark.mjs    # o botão Benchmark de Opções, do começo ao fim, num celular simulado
 node tests/blood/academia.mjs     # dois jogadores: um treina e o outro vê o músculo (com `npm run dev` em servidor/)
+node tests/blood/destroi.mjs      # carro amassa, quem dirige voa e a sala vê igual (com `npm run dev` em servidor/)
 node tests/blood/roubo_sala.mjs   # dois jogadores roubam o mesmo carro (com `npm run dev` em servidor/)
 cd servidor && npm test           # regras da sala
 ```

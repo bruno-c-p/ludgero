@@ -113,6 +113,7 @@ pub fn Jogo.some(mut j: Jogo, i: u64) {
         // fica onde foi deixado; o que explodiu volta novo ao lugar dele
         let c = j.carros[i]
         let (x, z, yaw, _, _) = FIXOS[fixo - 1]
+        j.fixos_lata[fixo - 1] = if c.morreu() || c.fundo { 0u32 } else { c.lata }
         j.fixos[fixo - 1] = if c.morreu() || c.fundo { [x, z, yaw, 0.0] } else { [c.x, c.z, c.yaw, c.dano] }
     }
     if j.mots[i].pil.tem { j.povo.larga_linha(j.mots[i].pil.lin) }
@@ -228,7 +229,7 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
         let nome = DA_PRACA + 1000 + k.to_u32()
         let t = qual_veiculo(modelo)
         if d > 200.0 || !j.tem[t] || j.fixo_na_rua(k) || j.vaga_tomada(nome) || !(cheio || d > 120.0 || !j.visto(vx, vz)) || j.tem_perto(vx, vz, 1.2) { continue }
-        let c = Carrinho { x: vx, z: vz, yaw, cor, tipo: t, sorte: nome, dano: j.fixos[k][3] }
+        let c = Carrinho { x: vx, z: vz, yaw, cor, tipo: t, sorte: nome, dano: j.fixos[k][3], lata: j.fixos_lata[k] }
         c.assenta(j.m, j.cid.paredes)
         j.entra_carro(c, Motorista { vaga: nome, fixo: k.to_u32() + 1 })
     }
@@ -385,6 +386,8 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
     for i in 0..n {
         let c = j.carros[i]
         let d0 = hip(c.x - x, c.z - z)
+        j.ve_estrago(i, d0)
+        c.vista = c.lata
         if c.longe > 0 {
             j.anda_de_longe(mut c, i, dt)
             j.carros[i] = c
@@ -462,5 +465,6 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
             }
         }
     }
+    j.joga_para_fora()
     forte
 }

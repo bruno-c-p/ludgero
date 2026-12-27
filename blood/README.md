@@ -93,7 +93,7 @@ A lataria amassa onde a pancada pegou, e com ela mais forte caem para-choque, ca
 
 Quem entorta os pontos é o programa dos carros (`AMASSA`, em `jogo/sombreado.blood`), com as medidas da `FROTA` e o pé do para-brisa tirado da malha. Modelo novo não precisa de nada a mais; só a porta que cai depende do recorte de `game/blood/portas`. A peça solta é a própria malha do carro com só aquele pedaço à vista. Moto não amassa: quem está nela já cai.
 
-Pancada de frente de 16 m/s (58 km/h) ou mais joga quem dirige pelo para-brisa: `VOA`, no mesmo arquivo. Vale para quem joga, para o trânsito e para quem vai de carona. Consertar é na oficina.
+Pancada de frente de 16 m/s (58 km/h) ou mais joga quem dirige pelo para-brisa: `VOA`, no mesmo arquivo. Conta o tranco que o carro leva, não a velocidade dele: contra um muro dá no mesmo, contra outro carro do mesmo peso é 0,65 da velocidade, e aí precisa de uns 89 km/h. Vale para quem joga, para o trânsito e para quem vai de carona. Consertar é na oficina.
 
 Tiro entra por `Jogo.fura_em`, com o ponto e a direção no mundo: acha por onde a bala entra e se ali é vidro. O da porta e o de trás estouram no primeiro, o para-brisa trinca e cai no terceiro. O furo é desenhado pelo programa dos carros (`uF`, até dez por veículo) e cada tela guarda os seus: na sala, a mensagem de tiro (`s`) já traz o ponto, e a de estrago (`d`) leva o vidro que quebrou para quem simula o carro. Quem chega depois vê os vidros, não os furos.
 

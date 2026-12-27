@@ -283,7 +283,7 @@ priv fn Jogo.adianta(mut j: Jogo, c: Ceu, pl: [f32; 24]) needs { placa.Gl, placa
     let refaz = j.vencidas(c, x, y, z, [sy * cp, 0.0, cy * cp])
     let vivas = j.vivas(refaz)
     // com o carro depressa a sombra dele tem de sair junto com ele: essa fica para o quadro inteiro
-    if vivas[0] && j.depressa() {
+    if vivas[0] && (j.depressa() || (j.em() != .None && j.dobra.passada > 8.0)) {
         vivas[0] = false
         j.dobra.falta_viva = true
     }
@@ -301,7 +301,10 @@ priv fn Jogo.adianta(mut j: Jogo, c: Ceu, pl: [f32; 24]) needs { placa.Gl, placa
         separa_pombos(mut j, pl, x, y, z, c.noite)
         separa_vacas(mut j, pl, x, z)
     }
+    // a sombra vai aparecer no quadro que vem: o carro é posto onde deve estar nele
+    j.dobra.adiante = std.f32.min(j.dobra.intervalo, 0.05)
     sombras(mut j, x, z, refaz, vivas)
+    j.dobra.adiante = 0.0
     j.dobra.adiantou = true
     j.dobra.adiantou_em = j.cam
 }
@@ -823,7 +826,10 @@ priv fn sombras(mut j: Jogo, x: f32, z: f32, refaz: [bool; 3], vivas: [bool; 3])
             soltos(mut j, x, z, true)
             for i in 0..j.carros.len() {
                 let v = j.carros[i]
-                if !estacionado(v) && carro_na_faixa(m, v) { j.sombra_de_carro(v) }
+                if estacionado(v) { continue }
+                v.x += v.vx * j.dobra.adiante
+                v.z += v.vz * j.dobra.adiante
+                if carro_na_faixa(m, v) { j.sombra_de_carro(v) }
             }
             so_costas(false)
             if k == 0 {

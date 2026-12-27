@@ -3,7 +3,7 @@
 import { liga as ligaSom } from './som.js?v=fbfbaac9c2ec';
 import { ligaMapa } from './mapa.js?v=130d6afba409';
 import { ligaPainel } from './painel.js?v=323329f6525b';
-import { ligaComando, guarda } from './comando.js?v=c45e4c25bc54';
+import { ligaComando, guarda } from './comando.js?v=e353dfa5b89a';
 import { ligaSala } from './sala.js?v=644dba4e252d';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=a9bff03d7a61';
@@ -235,7 +235,7 @@ const ESCALA_CEL = .675, MAXIMO_CEL = 1.5, BASE = () => Math.min(devicePixelRati
 const INICIO = porCento(dedo ? ESCALA_CEL : Math.min(.75, 1.0125 / BASE())), MAXIMO = dedo ? porCento(MAXIMO_CEL) : 100, MINIMO = 30; let nitidez = Math.min(MAXIMO, Math.max(MINIMO, +guarda.get('opt', {}).esc || INICIO));
 painel = ligaPainel({ nomes: i => sala?.nome(i) || 'amigo', avisa: t => sala?.aviso(t), balcao: { escolhe: c => fila.push(() => e.jogo_escolhe(jogo, c)), fecha: () => fila.push(() => e.jogo_fecha_balcao(jogo)), guarda: v => guarda.set('grana', v) }, guardaForma: v => guarda.set('forma', v) });
 { const v = guarda.get('grana', null); if (Number.isFinite(v)) e.jogo_grana(jogo, v); }
-comando = ligaComando({ e, jogo, tela, painel, faz: f => fila.push(f), mapa: () => mapa, som: () => audio, pronto: () => window.READY, oficina: () => oficina, qualidade: q => { Q = q; fila.push(poeQ); }, nitidez: { inicio: INICIO, maximo: MAXIMO, muda: v => nitidez = v } });
+comando = ligaComando({ e, jogo, fraco: FRACO, tela, painel, faz: f => fila.push(f), mapa: () => mapa, som: () => audio, pronto: () => window.READY, oficina: () => oficina, qualidade: q => { Q = q; fila.push(poeQ); }, nitidez: { inicio: INICIO, maximo: MAXIMO, muda: v => nitidez = v } });
 if (TESTE || MEDE) comando.poe('play'); else { comando.abre(); e.jogo_estado(jogo, 0); }
 // a oficina só baixa quando alguém abre
 let posta = null, trazendo = false;
@@ -322,7 +322,7 @@ function anotaFps(seg, quadros) {
   if (r.seg < 10 || r.partes % 10) return; let falta = r.partes / 10, baixo = 0; for (const k of Object.keys(r.faixas).map(Number).sort((a, b) => a - b)) { baixo = k; if ((falta -= r.faixas[k]) <= 0) break; }
   guarda.set('rendeu', { fps: Math.round(r.quadros / r.seg), baixo, min: Math.max(1, Math.round(r.seg / 60)), dobra: !!document.body.dataset.dobra, q: Q, tela: `${tela.width}×${tela.height}`, versao: VERSAO });
 }
-window.RENDEU = () => { const r = guarda.get('rendeu', null); return r ? `jogando: ${r.fps} fps em média, ${r.baixo} nos piores momentos, em ${r.min} min · meio quadro ${r.dobra ? 'ligado' : 'desligado'} · gráfico ${['Leve', 'Médio', 'Bonito'][r.q]} · ${r.tela}${r.versao === VERSAO ? '' : ' · versão ' + r.versao}` : 'fps: joga um pouco e volta aqui'; };
+window.RENDEU = () => { const r = guarda.get('rendeu', null); return r ? `jogando: ${r.fps} fps em média, ${r.baixo} nos piores momentos, em ${r.min} min · quadro dobrado: ${r.dobra ? 'ligado' : 'desligado'} · gráfico ${['Leve', 'Médio', 'Bonito'][r.q]} · ${r.tela}${r.versao === VERSAO ? '' : ' · versão ' + r.versao}` : 'fps: joga um pouco e volta aqui'; };
 function gira(t) {
   requestAnimationFrame(gira); if (window.PARADO || morreu || cheia()) return; const dt = (t - antes) / 1000; antes = t; const c0 = custo; comando.passo(Math.min(.05, dt)); quadro(Math.max(0, dt)); const js = custo - c0; medida?.(dt * 1000, js); cerca(); soma += dt; conta++;
   if (soma > .5) { alivia(conta / soma); anotaFps(soma, conta); if (mede) diga(4, `${Math.round(conta / soma)} fps · ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, 1)} desenhos · ${(e.jogo_numero(jogo, 2) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = 0; }

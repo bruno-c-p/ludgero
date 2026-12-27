@@ -93,5 +93,18 @@
 {"rua": "Rua João Lucas Weber", "meio": [4.4, 1572.4], "piso": "terra", "fonte": "Street View 06/2025"},
 {"rua": "Rua João Lucas Weber", "meio": [-59.9, 1572.2], "piso": "terra", "fonte": "Street View 06/2025"},
 {"rua": "Rua Elisabeth Henckemeier Locks", "meio": [928.9, 335.4], "piso": "terra", "fonte": "Street View 06/2025"},
-{"rua": "Rua Deolinda Cachoeira Schilickman", "meio": [2304.1, -1626.3], "piso": "terra", "fonte": "Street View 06/2025"}
+{"rua": "Rua Deolinda Cachoeira Schilickman", "meio": [2304.1, -1626.3], "piso": "terra", "fonte": "Street View 06/2025"},
+{"rua": "Avenida Antônio Warmeling", "meio": [981.2, -66.4], "piso": "paver", "fonte": "Street View 06/2025 de uma das pistas; a outra é deduzida"},
+{"rua": "Avenida Antônio Warmeling", "meio": [1054.2, -52.2], "piso": "paver", "fonte": "Street View 06/2025 de uma das pistas; a outra é deduzida"},
+{"rua": "Avenida Antônio Warmeling", "meio": [1126.7, -38.3], "piso": "paver", "fonte": "Street View 06/2025 de uma das pistas; a outra é deduzida"},
+{"rua": "Rua Dona Gertrudes", "meio": [1454.1, 360.7], "piso": "asfalto", "fonte": "Street View 06/2025 do trecho principal; o ramal da esquina é deduzido"},
+{"rua": "Rua Dona Gertrudes", "meio": [1495.0, 369.6], "piso": "asfalto", "fonte": "Street View 06/2025 do trecho principal; o ramal da esquina é deduzido"},
+{"rua": "Rua Dona Gertrudes", "meio": [1503.5, 389.2], "piso": "asfalto", "fonte": "Street View 06/2025 do trecho principal; o ramal da esquina é deduzido"},
+{"rua": "Rua Dona Gertrudes", "meio": [1727.7, 780.5], "piso": "asfalto", "fonte": "Street View 06/2025 do trecho principal; o ramal da esquina é deduzido"},
+{"rua": "Rua José Simão dos Santos", "meio": [1583.5, 249.4], "piso": "asfalto", "fonte": "Street View 06/2025 do trecho principal; o ramal da esquina é deduzido"},
+{"rua": "Rua Cláudio Warmeling", "meio": [1017.0, -55.2], "piso": "paver", "fonte": "Street View 06/2025"},
+{"rua": "Rua Cláudio Warmeling", "meio": [1026.0, -104.8], "piso": "paver", "fonte": "Street View 06/2025 da esquina"},
+{"rua": "Rua Anita Garibald", "meio": [619.0, -127.0], "piso": "asfalto", "fonte": "ligação de 8 m entre as duas pistas; deduzido"},
+{"rua": "Rua Jacó Becker", "meio": [953.9, -118.2], "piso": "paver", "fonte": "Street View 06/2025 da esquina"},
+{"rua": "Rua Jacó Becker", "meio": [944.0, -69.5], "piso": "paver", "fonte": "Street View 06/2025"}
 ]

@@ -23,6 +23,8 @@
 - O celular fraco já começa pintando a cidade um quadro sim, outro não, e uma medida azarada não desliga mais isso por minutos. O aparelho que já faz perto de 60 quadros por segundo fica com todos os quadros inteiros: um tranco solto não conta mais como lentidão.
 - No celular fraco, o carro dos outros usa uma malha mais simples a partir de 10 metros. Tocando na versão, no canto da capa, aparece também quantos quadros por segundo o jogo fez da última vez.
 - No celular que ainda fica lento com a ajuda do quadro dobrado, o jogo move a imagem em dois quadros para cada um pintado, em vez de um. Decide sozinho, e a resolução não muda.
+- De carro no celular fraco, com o quadro dobrado, poste e cerca não saem mais em dobro na beira da rua nem fica risco da sombra atrás do carro, e os dois quadros movidos valem até uns 90 km/h.
+- No celular fraco, os quadros saem num ritmo mais igual: o quadro que só move a imagem já faz as sombras e o retrovisor do próximo.
 - O jogo não para mais na primeira vez que o quadro dobrado liga: os programas dele são preparados com a capa na tela, sem alongar a abertura.
 - No celular, os retrovisores pintam os carros com malha simples. Antes o interior inteiro do próprio carro entrava neles.
 - Lixeira ou placa derrubada com a câmera dentro do carro aparece no retrovisor já no primeiro quadro.

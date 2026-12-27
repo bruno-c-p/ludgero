@@ -103,7 +103,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     vc[13] = 0.0
     vc[14] = 0.0f32 - b
     vc[15] = 0.0
-    if j.so_move(f) && j.dobra.pronta() {
+    if j.so_move(f) && j.dobra_pronta() {
         j.move_quadro(vc, [r[0] * ta, r[1] * ta, r[2] * ta], [u[0] * tg, u[1] * tg, u[2] * tg], f, tw, th)
         j.anota_passada()
         j.carta_na_tela(tw, th)
@@ -283,7 +283,7 @@ priv fn Jogo.adianta(mut j: Jogo, c: Ceu, pl: [f32; 24]) needs { placa.Gl, placa
     let refaz = j.vencidas(c, x, y, z, [sy * cp, 0.0, cy * cp])
     let vivas = j.vivas(refaz)
     // com o carro depressa a sombra dele tem de sair junto com ele: essa fica para o quadro inteiro
-    if vivas[0] && (j.depressa() || (j.em() != .None && j.dobra.passada > 8.0)) {
+    if vivas[0] && j.depressa() {
         vivas[0] = false
         j.dobra.falta_viva = true
     }
@@ -312,7 +312,7 @@ priv fn Jogo.adianta(mut j: Jogo, c: Ceu, pl: [f32; 24]) needs { placa.Gl, placa
 /// Dirigindo depressa a faixa de perto da sombra é de todo quadro: a 94 km/h o carro anda mais de meio metro por quadro, e a sombra dele ficava para trás e pulava.
 priv fn Jogo.depressa(j: Jogo) -> bool {
     match j.em() {
-        .Some(i) => j.carros[i].rapidez() > 8.0
+        .Some(i) => std.f32.max(j.carros[i].rapidez(), j.dobra.passada) > 8.0
         .None => false
     }
 }

@@ -21,6 +21,8 @@ pub struct Amigo {
     q: Vec<Aviso>, off: f64, em: f64, ouvi: bool
     /// lugar do último aviso, pose (posição em POSES), marcas, veículo e lugar nele
     pub x: f32, pub y: f32, pub z: f32, pub pose: u64, pub mao: u32, pub nid: u64, pub banco: u32
+    /// as marcas do quadro passado, para saber quando ele larga o aparelho da academia
+    antes: u32
     soco: f32, canhota: bool, v: [f32; 3]
     /// em pé em cima de um veículo: qual, e o lugar e o giro no sistema dele
     pub sobre: u64, pub em_cima: [f32; 4], yaw: f32, vinha: u64, vinha_t: f32
@@ -443,7 +445,7 @@ priv fn Jogo.novo_amigo(mut j: Jogo, i: u32, av: u64) {
     j.povo.id += 1
     let id = j.povo.id
     j.povo.l.push(Alguem { id, lin, y: -99.0, faz: .Amigo, corpo: Corpo { av }, camisa: DA_FOTO })
-    j.sala.am.push(Amigo { i, av, id, lin, q: [], off: 0.0, em: 0.0, ouvi: false, x: 0.0, y: -99.0, z: 0.0, pose: 0, mao: 0, nid: 0, banco: 0, soco: 9.0, canhota: false, v: [0.0f32; 3], sobre: 0, em_cima: [0.0f32; 4], yaw: 0.0, vinha: 0, vinha_t: -9.0, vai: Piloto {} })
+    j.sala.am.push(Amigo { i, av, id, lin, q: [], off: 0.0, em: 0.0, ouvi: false, x: 0.0, y: -99.0, z: 0.0, pose: 0, mao: 0, antes: 0, nid: 0, banco: 0, soco: 9.0, canhota: false, v: [0.0f32; 3], sobre: 0, em_cima: [0.0f32; 4], yaw: 0.0, vinha: 0, vinha_t: -9.0, vai: Piloto {} })
 }
 
 priv fn Jogo.tchau(mut j: Jogo, i: u32) {
@@ -1258,6 +1260,9 @@ pub fn Jogo.anima_amigo(mut j: Jogo, mut p: Alguem, jx: f32, jz: f32, dt: f32) {
     p.sv = if faz > 0.6 || pose == CAIDO_ || pose == SENTADO { 0.0 } else { a[4] }
     p.mira = mao & 1 != 0
     if p.dist > 170.0 { return }
+    let antes = j.sala.am[k].antes
+    j.sala.am[k].antes = mao
+    if faz <= 0.6 && j.treina_amigo(mut p, antes, mao, dt) { return }
     if p.sv > 0.25 { p.corpo.passeia(j.gente, p.sv, dt) } else { p.corpo.para(j.gente, dt, mut j.vida.so) }
     // quem caiu de cima de um veículo sai com a velocidade dele
     if s != NAO {
@@ -1557,7 +1562,7 @@ priv fn Jogo.a_pe_onde(j: Jogo) -> (u64, [f32; 4]) {
     (0u64, [x, y, z, j.eu.yaw])
 }
 
-priv fn Jogo.minha_mao(j: Jogo) -> u32 { if j.em() != .None { 0 } else { (if j.pol.arma { 1u32 } else { 0u32 }) + (if j.pol.soco < 0.2 { 2u32 } else { 0u32 }) } }
+priv fn Jogo.minha_mao(j: Jogo) -> u32 { j.conta_treino() | if j.em() != .None { 0u32 } else { (if j.pol.arma { 1u32 } else { 0u32 }) + (if j.pol.soco < 0.2 { 2u32 } else { 0u32 }) } }
 
 priv fn Jogo.envia(mut j: Jogo, t: f64, rua: bool, perto: f32) {
     let (x, y, z) = j.onde_esta()

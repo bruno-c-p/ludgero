@@ -690,8 +690,8 @@ in vec2 vU;uniform vec4 uJ;uniform sampler2D uCor;layout(location=0) out vec4 o;
 pub const VS_CARRO: str = r"
 layout(location=0) in vec4 aP;layout(location=1) in vec3 aN;layout(location=2) in float aT;layout(location=3) in vec4 aC;layout(location=5) in vec4 aW;uniform mat4 uM;uniform vec4 uA,uT,uD;out vec3 vP;out vec3 vN;out vec3 vQ;flat out float vT;out vec4 vC;out vec4 vW;
 // uA: dobradiça das portas da frente (x, z) e quanto cada uma está aberta. O ponto de porta diz de qual é no último byte do material
-// roda mexida (uT.a = 0.2): uD é quanto o aro cresce, raio dele, raio do pneu e se o aro original some, que aí só o pneu fica
-void main(){vQ=aP.xyz/aP.w;vec3 q=vQ,m=aN;if(uT.a>.1&&uT.a<.3){float r=length(q.yz),k=uD.y*uD.x;if(uD.w>.5&&!(aT>5.5&&aT<6.5&&aW.y<.05))q=vec3(0.);else if(r>1e-4)q.yz*=(r<uD.y?r*uD.x:k+(r-uD.y)*(uD.z-k)/(uD.z-uD.y))/r;}if(uA.z+uA.w>0.){float l=floor(aW.w*255.+.5),e=l<1.5?1.:-1.,a=l==1.?uA.z:l==2.?-uA.w:0.,s=sin(a),c=cos(a);vec2 o=vec2(e*uA.x,uA.y),d=q.xz-o;q.xz=o+vec2(d.x*c-d.y*s,d.x*s+d.y*c);m.xz=vec2(m.x*c-m.z*s,m.x*s+m.z*c);}
+// roda mexida (uT.a = 0.2): uD é quanto o aro cresce, raio dele, raio do pneu e se o aro original some, que aí só o pneu fica. Mostrador do painel (tipo 24) usa uT para outra conta e não é roda
+void main(){vQ=aP.xyz/aP.w;vec3 q=vQ,m=aN;if(uT.a>.1&&uT.a<.3&&aT<23.5){float r=length(q.yz),k=uD.y*uD.x;if(uD.w>.5&&!(aT>5.5&&aT<6.5&&aW.y<.05))q=vec3(0.);else if(r>1e-4)q.yz*=(r<uD.y?r*uD.x:k+(r-uD.y)*(uD.z-k)/(uD.z-uD.y))/r;}if(uA.z+uA.w>0.){float l=floor(aW.w*255.+.5),e=l<1.5?1.:-1.,a=l==1.?uA.z:l==2.?-uA.w:0.,s=sin(a),c=cos(a);vec2 o=vec2(e*uA.x,uA.y),d=q.xz-o;q.xz=o+vec2(d.x*c-d.y*s,d.x*s+d.y*c);m.xz=vec2(m.x*c-m.z*s,m.x*s+m.z*c);}
 vec4 p=uM*vec4(q,1.);vP=p.xyz;vN=mat3(uM)*m;vT=aT;vC=aC;vW=aW;gl_Position=VP()*p;}
 ";
 
@@ -770,7 +770,7 @@ void main(){int kd=int(vT+.5);vec3 N=normalize(vN),V=normalize(uCam-vP),nx_=max(
  // da rua se vê a cabine pelo vidro: a lente só acende do lado de fora
  if(gl_FrontFacing)E+=El;
  if(uWet>.01&&kd<7&&uX.x>0.&&uT.a<.3)R=mix(R,min(R,.22),uWet*.7);
- if(uT.a>.5){float F=.08+.92*pow(max(1.-abs(dot(N,V)),0.),5.);vec3 r=env(reflect(-V,N),.0525+liso_)*uAmb*1.3*mix(1.6,1.,uNight)*F;float s=sombra(vP,N);vec3 H=normalize(uLuzDir+V);r+=uSunCol*s*F*min(ggx(max(dot(N,H),0.),.0525+liso_)*.25,14.);if(uT.a>1.5){o=vec4(nevoa(r*.35,vP),clamp(.05+F*.35,0.,1.));if(uV[0].x>.01){vec4 g=agua_();o=vec4(mix(o.rgb,g.rgb,g.a/max(g.a+o.a*(1.-g.a),1e-3)),g.a+o.a*(1.-g.a));}return;}float pe=uD.a*step(vT,.5);c*=1.-.9*pe;float a0=mix(min(1.,vC.a+uE.x*.5*step(7.5,vT)),1.,pe),aa=a0+(1.-a0)*(F-.08)/.92;r+=(c*(irr(N)*uAmb+uSunCol*s*max(dot(N,uLuzDir),0.)/PI)+E)*a0;o=vec4(nevoa(r/max(aa,.05),vP),aa);return;}
+ if(uT.a>.5&&kd!=24){float F=.08+.92*pow(max(1.-abs(dot(N,V)),0.),5.);vec3 r=env(reflect(-V,N),.0525+liso_)*uAmb*1.3*mix(1.6,1.,uNight)*F;float s=sombra(vP,N);vec3 H=normalize(uLuzDir+V);r+=uSunCol*s*F*min(ggx(max(dot(N,H),0.),.0525+liso_)*.25,14.);if(uT.a>1.5){o=vec4(nevoa(r*.35,vP),clamp(.05+F*.35,0.,1.));if(uV[0].x>.01){vec4 g=agua_();o=vec4(mix(o.rgb,g.rgb,g.a/max(g.a+o.a*(1.-g.a),1e-3)),g.a+o.a*(1.-g.a));}return;}float pe=uD.a*step(vT,.5);c*=1.-.9*pe;float a0=mix(min(1.,vC.a+uE.x*.5*step(7.5,vT)),1.,pe),aa=a0+(1.-a0)*(F-.08)/.92;r+=(c*(irr(N)*uAmb+uSunCol*s*max(dot(N,uLuzDir),0.)/PI)+E)*a0;o=vec4(nevoa(r/max(aa,.05),vP),aa);return;}
 #ifdef ESPELHA_
  // raio que sobe acerta copa de árvore furada e vira chuvisco no capô: ali fica o céu. De tão perto a lata acertaria a própria curva
  {vec3 q=reflect(-V,N);float cd=distance(vP,uCam),bx=1.-smoothstep(.12,.34,q.y);if(uC[64].w>0.&&cd<60.&&bx>0.&&K>0.){gEsp_=espelha(vP-uCam,q,.045,cd,1.);gEsp_.a*=smoothstep(.35,.9,eD_)*bx*.65;}gEsp_=vizinhos(gEsp_);gEs_=gEsp_.a;}

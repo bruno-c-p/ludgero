@@ -4,7 +4,17 @@ namespace jogo
 
 pub const CABECA: str = r"#version 300 es
 precision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DArrayShadow;
-uniform vec4 uC[65];
+uniform vec4 uC[66];
+// o canto e o tamanho do mundo, e onde começa a janela de pedaços de chão que estão na placa, em pontos de 4 m (ver Mundo.centra)
+#define MUNDO vec4(-4296.,-3196.,8192.,8192.)
+#define uJan uC[65].xy
+// o ponto p do relevo, de 4 em 4 m: dentro da janela, o do pedaço; fora, tirado do relevo grosso, que fica embaixo na mesma textura (ver Pintor.relevo)
+#define ALTURAS float par_(ivec2 p){vec2 q=texelFetch(uAlt,p,0).xy*255.;return q.x+q.y*256.;} \
+float alto_(ivec2 p){p=clamp(p,ivec2(0),ivec2(MUNDO.zw*.25));ivec2 d=p-ivec2(uJan);if(min(d.x,d.y)>=0&&max(d.x,d.y)<1024)return par_(p&1023)/50.; \
+ivec2 i=min(p>>3,ivec2(MUNDO.zw/32.)-1);vec2 f=vec2(p-i*8)/8.;i.y+=1024;return mix(mix(par_(i),par_(i+ivec2(1,0)),f.x),mix(par_(i+ivec2(0,1)),par_(i+ivec2(1,1)),f.x),f.y)/50.;}
+// quanto o lugar está para dentro da janela, em pontos de 4 m; e para que lado o terreno pende: a primeira camada é a janela, a segunda o mundo inteiro
+#define JANELA_ float dentro_(vec2 w){vec2 o=(w-MUNDO.xy)*.25-uJan;return min(min(o.x,o.y),1024.-max(o.x,o.y));}
+#define INCLINA vec2 pende_(vec2 w){vec2 o=w-MUNDO.xy;return mix(texture(uOrm,vec3(o/MUNDO.zw,1.)).rg,texture(uOrm,vec3(o/4096.,0.)).rg,smoothstep(8.,40.,dentro_(w)))*2.-1.;}
 #define uCam uC[0].xyz
 #define uTime uC[0].w
 #define uSun uC[1].xyz
@@ -472,11 +482,11 @@ void main(){vec2 g=vec2(vG.x,vG.y+.8);float t=vT,r=.25+.65*t,y=g.y-(.9*t*(1.-t)*
 /// Terreno. Longe, onde as árvores já não aparecem, o chão da mata sobe até a altura das copas.
 pub const VS_CHAO: str = r"
 layout(location=0) in vec3 aP;layout(location=6) in vec4 aI;uniform highp sampler2D uAlt;uniform sampler2D uMata;out vec3 vP;out vec3 vN;out float vRio,vBe;
-float par(ivec2 p){vec2 q=texelFetch(uAlt,p,0).xy*255.;return q.x+q.y*256.;}
-float h(ivec2 p){return par(clamp(p,ivec2(0),ivec2(2048)))/50.;}
-// o rio fica embaixo do mapa de alturas: a tabela diz a página de cada quadrado de 32 pontos (ver Pintor.relevo)
-float rio(ivec2 p){p=clamp(p,ivec2(0),ivec2(2048));int n=int(par(ivec2(p.x>>5,2049+(p.y>>5)))+.5)-1;return n<0?9.:par(ivec2((n&63)<<5,2114+((n>>6)<<5))+(p&31))*.001-4.;}
-void main(){float s=aI.z/32.;vec2 w=aI.xy+aP.xy*s;ivec2 k=ivec2(floor((w-vec2(-4296.,-3196.))/4.+.5));int e=max(1,int(s/4.));float y=h(k);vRio=rio(k);vBe=9.;float d=distance(w,uCam.xz),f=smoothstep(.15,.75,textureLod(uMata,(w-vec2(-4296.,-3196.))/8192.,2.5).r);vP=vec3(w.x,y-aP.z*s*.6+f*f*(6.5+5.*fract(sin(dot(vec2(k),vec2(12.9898,78.233)))*437.58))*smoothstep(1144.,1300.,d)-smoothstep(500.,3000.,d)*.5,w.y);
+ALTURAS
+#define h alto_
+// o rio fica embaixo das alturas: ao lado do relevo grosso, a tabela que diz a página de cada quadrado de 32 pontos, e depois as páginas (ver Pintor.relevo)
+float rio(ivec2 p){p=clamp(p,ivec2(0),ivec2(MUNDO.zw*.25)-1);int n=int(par_(ivec2(300+(p.x>>5),1024+(p.y>>5)))+.5)-1;return n<0?9.:par_(ivec2((n&31)<<5,1026+int(MUNDO.w/32.)+((n>>5)<<5))+(p&31))*.001-4.;}
+void main(){float s=aI.z/32.;vec2 w=aI.xy+aP.xy*s;ivec2 k=ivec2(floor((w-MUNDO.xy)/4.+.5));int e=max(1,int(s/4.));float y=h(k);vRio=rio(k);vBe=9.;float d=distance(w,uCam.xz),f=smoothstep(.15,.75,textureLod(uMata,(w-MUNDO.xy)/MUNDO.zw,2.5).r);vP=vec3(w.x,y-aP.z*s*.6+f*f*(6.5+5.*fract(sin(dot(vec2(k),vec2(12.9898,78.233)))*437.58))*smoothstep(1144.,1300.,d)-smoothstep(500.,3000.,d)*.5,w.y);
  vN=normalize(vec3(h(k-ivec2(e,0))-h(k+ivec2(e,0)),8.*float(e),h(k-ivec2(0,e))-h(k+ivec2(0,e))));gl_Position=VP()*vec4(vP,1.);}
 ";
 

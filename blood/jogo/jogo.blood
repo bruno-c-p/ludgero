@@ -43,8 +43,8 @@ const JOGANDO: u32 = 1
 const PARADO_: u32 = 2
 /// Os arquivos sem os quais o jogo não abre, na ordem em que são abertos; os grandes ficam por último. A rede entrega em
 /// qualquer ordem: quem chega antes da vez espera. Só depois de todos o mundo é montado; as ruas e as quadras esperam também os veículos do elenco e as fotos.
-const ABERTURA: [(u32, str); 20] = [
-    (1, "mundo.json"), (2, "../data/height.bin"), (3, "guias.bin"), (4, "../data/surf.bin"),
+const ABERTURA: [(u32, str); 19] = [
+    (1, "mundo.json"), (2, "chao/longe.bin"), (3, "guias.bin"),
     (5, "quadras.json"), (MASCARA, "../data/mask.webp"), (7, "modelo arvores"), (8, "modelo sibipiruna"),
     (9, "modelo jeriva"), (10, "modelo igreja"), (11, "modelo canteiro"), (15, "modelo objetos"),
     (12, "../data/frota/fusca.bin+portas/fusca.bin"), (13, "../gente/gente.bin"), (16, "pecinhas.bin"), (17, "nave.bin"), (20, "serra.bin"),
@@ -55,7 +55,7 @@ const MASCARA: u32 = 6
 
 pub struct Jogo {
     m: Mundo, ruas: Ruas, cid: Cidade, bosque: Bosque, alto_jeriva: f32
-    mundo_json: Json, assentou: bool, vestido: bool, mais_fotos: u32, meios_fios: Vec<u8>, pub guias: Guias, surf: Vec<u8>, lista: Vec<u8>, mascara: Vec<u8>
+    mundo_json: Json, assentou: bool, vestido: bool, mais_fotos: u32, meios_fios: Vec<u8>, pub guias: Guias, inclina: Vec<u8>, lista: Vec<u8>, mascara: Vec<u8>
     p: Pintor
     /// só no computador: junta os quadros e fecha a imagem
     junta: Vec<Junta>
@@ -73,7 +73,7 @@ pub struct Jogo {
     /// quadros desenhados por trás do aviso de abertura: a placa termina de montar cada shader na primeira vez que ele desenha
     aquece: u32
     /// `vindo`: o arquivo que a página está entregando
-    chegadas: Vec<Chegada>, vindo: Chegada, baixados: u32, obra: Vec<Obrando>, pedidos: u32
+    chegadas: Vec<Chegada>, vindo: Chegada, baixados: u32, obra: Vec<Obrando>, pedidos: u32, chao_pedido: u32
     ruas3d: Vec<Rua3d>
     fundo: Peca, fundo_fora: u64
     longe: Peca
@@ -119,14 +119,14 @@ pub struct Jogo {
 pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
     let j = Jogo {
         m: Mundo.novo(), ruas: Ruas.vazia(), cid: Cidade.nova(), bosque: Bosque.novo(), alto_jeriva: 1.0,
-        mundo_json: Json { texto: [], nos: [] }, assentou: false, vestido: false, mais_fotos: 0, meios_fios: [], guias: Guias.vazias(), surf: [], lista: [], mascara: [],
+        mundo_json: Json { texto: [], nos: [] }, assentou: false, vestido: false, mais_fotos: 0, meios_fios: [], guias: Guias.vazias(), inclina: [], lista: [], mascara: [],
         atl: Atleta.novo(6), emen: Emenda.nova(), atras: 0.0, quer_andar: false,
         p: Pintor.novo(), junta: [], dobra: Dobra {}, modelos: [], frota: [], de_perto: [], lendo: [], capacete: Peca.vazia(), miudos: Carro.vazio(), relogio: 0, modo: 0, modo_carro: 0, largura: 1.6, estado: JOGANDO, gira_menu: 0.0, some_eu: false, olhava: 9.0, cabeca: [0.0f32; 3], cabeca_v: [0.0f32; 3], vf_antes: 0.0, ponteiros: [0.0f32; 4], nave: (0, 0), cabe_nave: Caixa.vazia(), pol: Policia.nova(), sala: Sala.nova(), av: 6, drone: Drone {}, bateu_crime: -9.0, tem: Vec.filled(VEICULOS, false), gente: Gente.nova(), povo: Povo.novo(), corpo: Corpo {}, copias_gente: [], buf_gente: placa.Gl.buffer(), lotes_gente: [],
          fase: 0, abertos: 0, escala: 1.0, pronto: false, sem_longe: false, sem_perto: false, sem_guarda: false, aquece: 6,
-        chegadas: [], vindo: Chegada {}, baixados: 0, obra: [], pedidos: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), folhas: Folhas.nova(DA_CIDADE), montes: 0, gomos: [], malha_rodas: 0, onde_rodas: [[0u32; 2]; 6], malha_asas: 0, malha_barra: (0, 0), treino: Treino {}, forma: 0.0, onde_asas: [[0u32; 2]; 5], oficina: false, ofi_lado: 0.0, ofi_quer: 0.0, capim: Capim.novo(), beira: Beira.nova(), pombos: Pombos.novos(), vacas: Vacas.novas(), soltos: Soltos.novos(), turnos: Turnos.novo(), det: Detalhe.novo(), tons: Tons.novos(), noite: Noite.nova(), piso: Piso.novo(),
+        chegadas: [], vindo: Chegada {}, baixados: 0, obra: [], pedidos: 0, chao_pedido: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), folhas: Folhas.nova(DA_CIDADE), montes: 0, gomos: [], malha_rodas: 0, onde_rodas: [[0u32; 2]; 6], malha_asas: 0, malha_barra: (0, 0), treino: Treino {}, forma: 0.0, onde_asas: [[0u32; 2]; 5], oficina: false, ofi_lado: 0.0, ofi_quer: 0.0, capim: Capim.novo(), beira: Beira.nova(), pombos: Pombos.novos(), vacas: Vacas.novas(), soltos: Soltos.novos(), turnos: Turnos.novo(), det: Detalhe.novo(), tons: Tons.novos(), noite: Noite.nova(), piso: Piso.novo(),
         e: Entrada { teclas: Vec.filled(TECLAS, false) }, quedas: Quedas.novas(), eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, fixos: [], dirige: .None, carona: .None, esp: Espelhos.nenhum(), embarque: Embarque {}, em_cima: EmCima {}, sobe: 1.0, descendo: false, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
         cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, oculto: Oculto.novo(), novidades: 0, arrumando: 0, arrumou: 0, malhas_antes: 0, relevo: Relevo.vazio(), hora: 19.05, tempo: 0.0, posou: 0.0, posou_eu: 0.0, foco: 0.0, foco_em: [0.0f32; 3], quadro: 0, farol: false, tranco: 0.0, orbita: Orbita {}, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, ceu_passo: 0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], mapinha: [0.0f32; 4], destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
-        lamp_x: 1.0e9, lamp_z: 0.0, ent: Entrega.nova(), tabela: Vec.filled(260, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), guardadas: Vec.filled(3, Guardada {}), chao_n: [], chao_buf: placa.Gl.buffer(),
+        lamp_x: 1.0e9, lamp_z: 0.0, ent: Entrega.nova(), tabela: Vec.filled(264, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), guardadas: Vec.filled(3, Guardada {}), chao_n: [], chao_buf: placa.Gl.buffer(),
         chamadas: 0, tris: 0, pontos: pontos_da_cidade(), balcao: Balcao {}, grana: 200, porre: Porre {},
     }
     for _ in 0..7u64 { j.modelos.push(Modelo.vazio()) }
@@ -1107,6 +1107,17 @@ priv fn Jogo.traz_painel(mut j: Jogo, k: u64) needs { placa.Gl, placa.Pagina } {
 }
 
 priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.Pagina } {
+    if id >= PARTE_DO_DETALHE {
+        j.det.chegou_parte((id - PARTE_DO_DETALHE).to_u64(), move d)
+        j.novidades += 1
+        return
+    }
+    if id >= PEDACO {
+        j.m.chega(id - PEDACO, d)
+        j.chao_pedido -= 1
+        j.novidades += 1
+        return
+    }
     if id >= BLOCO_ABERTO {
         j.det.chega((id - BLOCO_ABERTO).to_u64(), d)
         return
@@ -1127,6 +1138,7 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
             if longe { j.cid.quadras[q].longe = pc } else if j.cid.quadras[q].perto.fase != .Pronta { j.cid.quadras[q].perto = pc }
             return
         }
+        if longe { j.cid.quadras[q].grossa = !j.m.tem(j.cid.quadras[q].x, j.cid.quadras[q].z, j.cid.quadras[q].r) }
         j.obra.push(Obrando.comeca(q, longe, move v))
         return
     }
@@ -1146,9 +1158,8 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
     }
     match id {
         1 => j.mundo_json = Json.toma(d)
-        2 => j.m.relevo(aberto(d))
+        2 => j.inclina = j.m.longe(aberto(d))
         3 => j.meios_fios = aberto(d)
-        4 => j.surf = d
         5 => j.lista = d
         6 => j.mascara = d
         7 => poe_modelo(mut j, 0, aberto(d), 200)
@@ -1162,10 +1173,6 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
         }
         18 => j.bosque.le(d)
         // estes não seguram a abertura
-        DETALHE_LONGE => {
-            j.det.chegou_longe(move d)
-            return
-        }
         21 => {
             j.beira.le(move d)
             return
@@ -1182,7 +1189,7 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
             poe_modelo(mut j, 6, aberto(d), 310)
             return
         }
-        19 => j.p.t_ruido = j.piso.le(mut j.m, move d)
+        19 => j.p.t_ruido = j.piso.le(move d)
         16 => {
             let (c, f) = le_pecinhas(d)
             let (vao, _, _) = sobe(f, .Material)
@@ -1344,25 +1351,15 @@ priv fn poe_modelo(mut j: Jogo, k: u64, d: Vec<u8>, foto: u32) needs { placa.Gl,
 
 /// Tudo em mãos: monta o mundo.
 priv fn assenta_mundo(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
-    let pisos = std.mem.take(mut j.surf)
-    let calcado = std.mem.take(mut j.m.calcado)
-    try { abre_aos_pedacos(pisos, 8192 * 16) { _, d => j.m.fita(d) }? } catch { _ => placa.Pagina.texto(9, "mapa de pisos com defeito") }
-    j.m.calca(calcado)
-    j.m.mata = Vec.with_capacity(1024 * 1024)
-    j.m.terra = Vec.with_capacity(1024 * 1024)
-    for i in 0..1024u64 * 1024 {
-        j.m.mata.push(j.mascara[i * 4])
-        j.m.terra.push(j.mascara[i * 4 + 1])
-    }
     j.ruas = Ruas.le(mut j.m, j.mundo_json)
     j.ruas.emenda()
     j.ruas.vaos(mut j.m)
     j.ruas.postes = j.piso.postes.clone()
-    j.p.relevo(j.m)
-    j.piso.normal = j.p.inclinacoes(j.m)
+    let inclina = std.mem.take(mut j.inclina)
+    j.p.relevo(j.m, inclina)
     j.p.mata(j.m, mut j.mascara)
     j.mascara = []
-    let cobertos = j.cid.lista(mut j.tons, j.m, std.mem.take(mut j.lista))
+    let cobertos = j.cid.lista(mut j.tons, std.mem.take(mut j.lista))
     j.fundo = Peca { vaga: j.folhas.poe(j.cid.fundo.v, j.cid.fundo.i), fase: .Pronta, ..Peca.vazia() }
     j.cid.fundo = Malha.nova()
     casario(mut j, cobertos)
@@ -1396,7 +1393,6 @@ priv fn assenta_mundo(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     }
     guarda_fusca(mut j)
     for b in 0..32u64 { for a in 0..32u64 { j.ruas3d.push(Rua3d { peca: Peca.vazia(), b: Bloco { ini: 0, fim: 0, agua_ini: 0, agua_fim: 0, caixa: Caixa.vazia() }, i: a, j: b }) } }
-    j.eu.y = j.m.chao(j.eu.x, j.eu.z)
 }
 
 /// Altura do piso num lugar, contando degrau, patamar e a ponte que passa até a altura `de`; deixa em `j.perto` as paredes da volta.
@@ -1422,8 +1418,7 @@ pub fn na_nave(x: f32, y: f32, z: f32) -> bool {
 /// Os prédios avulsos, fora das quadras.
 priv fn casario(mut j: Jogo, cobertos: [(f32, f32)]) needs { placa.Gl } {
     let f = Malha.nova()
-    avulsas(mut f, mut j.tons, mut j.cid.paredes, j.m, j.mundo_json, cobertos, j.det.fora)
-    mede_paredes(mut f, 0, f.conta(), j.m)
+    avulsas(mut f, mut j.tons, mut j.cid.paredes, j.mundo_json, cobertos, j.det.fora)
     j.longe.vaga = j.folhas.poe(f.v, f.i)
     j.longe.fatias.fim[COMUM][0] = f.i.len().to_u32()
 }
@@ -1444,6 +1439,25 @@ priv fn dispensa_longe(bairro: bool) -> f32 { if bairro { 195.0 } else { 400.0 }
 /// Até onde a abertura espera pela malha de perto, no bairro e no centro. Dali em diante abre com a de longe, e a de perto entra depois no lugar dela.
 const PERTO_ABRINDO: [f32; 2] = [140.0, 240.0]
 
+/// O pedaço de chão `k` chega como arquivo de número `PEDACO + k`.
+const PEDACO: u32 = 300000
+
+/// A janela do chão acompanha o jogador: pede os pedaços que entraram nela, os mais perto primeiro, e leva para a placa os que chegaram.
+priv fn traz_chao(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
+    let (x, z) = j.foco()
+    j.m.centra(x, z)
+    let max: u32 = if j.pronto { 6 } else { 16 }
+    while j.chao_pedido < max {
+        let k = j.m.falta(x, z)
+        if k == SEM_CHUNK { break }
+        j.chao_pedido += 1
+        placa.Pagina.pede(PEDACO + k, "chao/$k.bin")
+    }
+    j.p.pedacos(mut j.m)
+    j.tabela[65 * 4] = (j.m.bx * 128).to_f32()
+    j.tabela[65 * 4 + 1] = (j.m.bz * 128).to_f32()
+}
+
 /// Pede as quadras que faltam e solta as que ficaram para trás.
 priv fn traz(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     let (x, z) = j.foco()
@@ -1461,6 +1475,8 @@ priv fn traz(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
                 let pc = if passo == 1 { q.longe } else { q.perto }
                 // com o jogo aberto, a de longe cobre a espera pela de perto
                 if passo == 1 && (q.perto.fase == .Pronta || !j.pronto && q.perto.fase != .Fora) && d < dispensa_longe(q.bairro) { continue }
+                // a de perto assenta no chão, que tem de estar aqui; a de longe pode vir antes, no relevo grosso
+                if passo == 0 && pc.fase == .Fora && d < ate && !j.m.tem(q.x, q.z, q.r) { continue }
                 if pc.fase == .Fora && d < ate && d / ate < melhor {
                     melhor = d / ate
                     qual = i
@@ -1507,7 +1523,9 @@ priv fn traz(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
         let tem = j.cid.quadras[i].tem
         if tem > 0 && j.cid.quadras[i].perto.caixa.longe(x, z) > LARGA_MIUDO[tem - 1] { j.larga_miudos(i, tem - 1) }
         let sobra = j.cid.quadras[i].perto.fase == .Pronta && d < dispensa_longe(j.cid.quadras[i].bairro) - 25.0
-        if (sobra || d > 950.0 && j.cid.quadras[i].bairro) && j.cid.quadras[i].longe.fase == .Pronta {
+        // montada antes de o chão chegar: agora que ele está aqui, vem outra vez
+        let refaz = j.cid.quadras[i].grossa && j.m.tem(j.cid.quadras[i].x, j.cid.quadras[i].z, j.cid.quadras[i].r)
+        if (sobra || refaz || d > 950.0 && j.cid.quadras[i].bairro) && j.cid.quadras[i].longe.fase == .Pronta {
             j.folhas.tira(j.cid.quadras[i].longe.vaga)
             j.cid.quadras[i].longe = Peca.vazia()
             j.cid.quadras[i].partes_longe = Partes.vazias()
@@ -1697,7 +1715,11 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     }
     j.sala.agora = placa.Pagina.agora()
     // com o jogo pausado o mundo para, menos numa sala com amigos. Com dt0 negativo ele também para: é o Benchmark, que repinta o mesmo quadro (custo.js)
-    if dt0 >= 0.0 && (j.estado != PARADO_ || j.sala.on) { mexe(mut j, dt) }
+    // e enquanto o chão onde a pessoa está não chega, depois de um salto para longe
+    let (ex, ez) = j.foco()
+    if dt0 >= 0.0 && (j.estado != PARADO_ || j.sala.on) && (j.m.tem(ex, ez, 40.0) || !j.pronto) { mexe(mut j, dt) }
+    traz_chao(mut j)
+    let chao = j.m.completo()
     let (x, z) = j.foco()
     j.piso.abrindo = !j.pronto
     traz(mut j)
@@ -1713,13 +1735,13 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     }
     let t0 = placa.Pagina.agora()
     if j.pronto {
-        j.det.pede_longe()
         // O que não coube na abertura adianta-se na capa, onde um quadro mais lento não se sente. Com o jogo andando, as filas dividem o quadro em vez de somar:
         // logo depois de abrir havia trabalho nas três, e os quadros de quem saía dirigindo passavam de 8 ms
         let capa = j.estado == NA_CAPA
         recebe(mut j, if capa { 11.0 } else { 3.0 })
         if capa || placa.Pagina.agora() - t0 < 1.5 || j.quadro % 6 < 2 { if j.quadro % 2 == 0 { j.det.traz(mut j.folhas, j.m, x, z, 1) } else { j.piso.traz(x, z, 1) } }
         if j.quadro % 90 == 0 { j.piso.solta(x, z) }
+        if j.quadro % 90 == 45 { j.det.solta(x, z) }
         if j.quadro % 3 == 0 && placa.Pagina.agora() - t0 < 2.0 && !calca(mut j, ALCANCE_RUA) { j.bosque.semeia(j.m, x, z) }
     } else {
         recebe(mut j, 120.0)
@@ -1731,7 +1753,12 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         for _ in 0..12u64 { if detalhe && placa.Pagina.cabe() != 0 { detalhe = j.det.traz(mut j.folhas, j.m, x, z, 2) } }
         let falta_piso = true
         while falta_piso && placa.Pagina.agora() - t0 < 400.0 && placa.Pagina.cabe() != 0 { falta_piso = j.piso.traz(x, z, 12) }
-        if !falta && !detalhe && !falta_piso && j.piso.vindo == 0 && j.obra.len() == 0 && j.pedidos == 0 && j.chegadas.len() == 0 {
+        if chao && !falta && !detalhe && !falta_piso && j.piso.vindo == 0 && j.obra.len() == 0 && j.pedidos == 0 && j.chegadas.len() == 0 {
+            j.eu.y = j.m.chao(j.eu.x, j.eu.z)
+            // o Fusca da praça foi posto antes de o chão chegar
+            let fusca = j.carros[0]
+            fusca.assenta(j.m, j.cid.paredes)
+            j.carros[0] = fusca
             // povoa o lugar antes de o jogador ver
             let noite = Ceu.as(j.hora, 0.0).noite
             for _ in 0..90u64 { povoa(mut j, true, noite) }

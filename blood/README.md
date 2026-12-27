@@ -91,11 +91,24 @@ O aerofólio e as rodas novas só viram malha quando aparece o primeiro carro qu
 
 O corpo vai de -1 (seco) a 1 (musculoso), em `Jogo.forma`, e cada aparelho é uma linha de `ESTACOES` em `jogo/treino.blood`. Quanto cada ponto da malha cresce ou encolhe vem de `game/gente/musculo/<corpo>.bin`, feito por `python3 pipeline/musculo.py` e depois `python3 pipeline/blood/espreme.py game/gente/musculo`. O arquivo, de 4 a 7 KB, só é pedido quando alguém com aquele corpo tem músculo. O `.1` do sombreado de gente tem de ser igual ao `ALCANCE` do script. Teste: `npx wrangler dev --port 8799` em `servidor/` e `node tests/blood/academia.mjs`.
 
+## Mapa em pedaços
+
+O mundo é cortado em pedaços de 512 m, e o jogo só tem na memória os que estão em volta de quem joga: uma janela de 8 por 8, que anda junto (`Mundo.centra`). O mapa pode crescer sem o jogo pesar mais.
+
+| Arquivo | O que tem | Quem faz |
+|---|---|---|
+| `game/blood/chao/N.bin` | relevo, tipo de piso, mata, terra, distância da rua e capim de um pedaço | `pipeline/blood/pedacos.py` |
+| `game/blood/chao/longe.bin` | o relevo do mundo inteiro em grosso, para o que se vê ao longe e enquanto o pedaço não chega | `pipeline/blood/pedacos.py` |
+| `game/blood/detalhe/N.bin` | muros, fios, pintura e lojas de uma vizinhança | `pipeline/blood/reparte.py` |
+| `game/blood/piso/N.bin` | asfalto e calçada | `pele.mjs` e `reparte.py` |
+
+Nada que dependa da altura do chão pode ser montado antes de `Mundo.tem` dizer que o pedaço está ali. Continuam inteiros na memória: as listas de prédios e ruas, as paredes que seguram quem bate, a lista das plantas postas à mão, a foto aérea e a máscara de mata.
+
 ## Teste longo
 
 `node tests/blood/horas.mjs` roda muitos minutos de jogo em segundos, sem desenhar, e acusa conta que estoura com o tempo. Rode antes de publicar.
 
-`node tests/blood/abertura.mjs` abre o jogo segurando um arquivo de cada vez até todos os outros chegarem. `node tests/blood/abertura.mjs height mato` segura só os que têm esses nomes.
+`node tests/blood/abertura.mjs` abre o jogo segurando um arquivo de cada vez até todos os outros chegarem. `node tests/blood/abertura.mjs longe mato` segura só os que têm esses nomes.
 
 ## Falta
 

@@ -16,7 +16,7 @@ for (const fraco of [0, 1]) {
   await p.goto(`http://127.0.0.1:${s.address().port}/blood/?teste&mudo&fraco=${fraco}`); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 90000, polling: 200 });
   const abriu = await p.evaluate(`(async()=>{const G=T.gl,md=G.getExtension('WEBGL_multi_draw');window.pinta=0;
     for(const k of ['drawElementsInstanced','drawElements']){const v=G[k].bind(G);G[k]=(...a)=>{if(pinta)v(...a)}}if(md){const v=md.multiDrawElementsWEBGL.bind(md);md.multiDrawElementsWEBGL=(...a)=>{if(pinta)v(...a)}}
-    window.espera=async()=>{const fim=Date.now()+100000;let g=0;while(T.n(0)!==1||T.n(9)!==3||T.n(10)!==0){if(T.n(0)===1&&T.n(9)===3){g||=Date.now()+12000;if(Date.now()>g)return true}if(Date.now()>fim)return false;T.quadro(.05);await new Promise(r=>setTimeout(r,5))}return true};
+    window.espera=async()=>{const fim=Date.now()+100000;let g=0;while(!window.READY||T.n(0)!==1||T.n(9)!==3||T.n(10)!==0){if(window.READY&&T.n(0)===1&&T.n(9)===3){g||=Date.now()+12000;if(Date.now()>g)return true}if(Date.now()>fim)return false;T.quadro(.05);await new Promise(r=>setTimeout(r,5))}return true};
     const r=await espera();T.e.jogo_estado(T.jogo,1);return r&&typeof T.e.jogo_peso==='function'})()`);
   confere(abriu, `abre${fraco ? ' com a pintura curta' : ''} e tem a chave da malha leve`); if (!abriu) { await c.close(); continue; }
   for (const [nome, x, z, olha] of LUGARES) {

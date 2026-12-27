@@ -121,6 +121,7 @@ node tests/blood/tiro.mjs         # tiro em quem dirige cada modelo, carro que p
 node tests/blood/bebida.mjs       # comprar bebida e ficar bêbado, no teclado e no dedo, e chegar a pé em todo comércio
 node tests/blood/android.mjs      # abre como num Android de placa limitada, e compara com o celular comum
 node tests/blood/arvores.mjs      # a malha leve do celular não pode tirar árvore, arbusto nem peça de perto
+node tests/blood/trajes.mjs       # carro inteiro, batido e completo: os três programas pintam igual ao programa único de antes
 node tests/blood/benchmark.mjs    # o botão Benchmark de Opções, do começo ao fim, num celular simulado
 node tests/blood/academia.mjs     # dois jogadores: um treina e o outro vê o músculo (com `npm run dev` em servidor/)
 node tests/blood/destroi.mjs      # carro amassa, quem dirige voa e a sala vê igual (com `npm run dev` em servidor/)

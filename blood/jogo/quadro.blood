@@ -173,6 +173,10 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     j.esconde(pl, [x, y, z], [r[0] / ta, r[1] / ta, r[2] / ta], [u[0] / tg, u[1] / tg, u[2] / tg], f)
     // a árvore não tem malha do meio que aguente de tão perto: o corte dela para em 2
     j.bosque.fina = FINA / std.f32.min(j.peso, 2.0)
+    // acima de 2 some o que é miúdo de longe: árvore vira retrato, peça solta, carro e gente saem mais cedo
+    let corte = std.f32.max(1.0, j.peso * 0.5)
+    j.bosque.perto = std.f32.max(40.0, PERTO / corte)
+    j.det.peso = j.peso
     j.bosque.escolhe(j.m, j.oculto, pl, x, z, j.sombras, [true, refaz[1], refaz[2]], refaz[0])
     placa.Gl.liga_buffer(placa.VBO, j.p.copias)
     placa.Gl.dados_f(placa.VBO, j.bosque.copias, placa.MUDA)
@@ -458,7 +462,7 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
     for i in 0..j.povo.l.len() {
         let p = j.povo.l[i]
         ult = std.num.max(ult, p.lin)
-        if p.dist > 170.0 { continue }
+        if p.dist > 170.0 / std.f32.max(1.0, j.peso * 0.5) { continue }
         // de longe a pose muda menos vezes, revezando os quadros
         let q = if j.quedas.l.len() > 0 { j.quedas.de(p.id) } else { NAO }
         if q != NAO {
@@ -1261,7 +1265,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
         let d = hip(v.x - x, v.z - z)
         let meu = j.em() == .Some(i)
         if (quais == .Meu && !meu) || (quais == .Outros && meu) { continue }
-        if d > 330.0 || !ve_bola(pl, v.x, v.y + 0.7, v.z, 3.0) { continue }
+        if d > 330.0 / std.f32.max(1.0, j.peso * 0.5) || !ve_bola(pl, v.x, v.y + 0.7, v.z, 3.0) { continue }
         let aberta = v.porta[0] + v.porta[1] > 0.0
         if !meu && !j.oculto.ve_bola(v.x, v.y + 0.7, v.z, 3.0) { continue }
         let ocupado = v.dono != .Ninguem

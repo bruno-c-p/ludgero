@@ -2469,12 +2469,13 @@ priv fn camera(mut j: Jogo, dt: f32) {
             // da parede ainda a tem atrás
             j.cid.paredes.perto(j.eu.x, j.eu.z, d + 0.5, mut j.perto)
             let (sy, cy) = std.f32.sin_cos(j.e.yaw)
-            for k in 0..5u64 {
-                let atras = d * k.to_f32() * 0.25
+            for k in 0..13u64 {
+                // de 30 em 30 cm: de metro em metro, a quina da casa passava no meio
+                let atras = d * k.to_f32() / 12.0
                 let (x, y, z) = (j.eu.x - sy * atras, j.eu.y + j.eu.folga + 1.5, j.eu.z - cy * atras)
                 if j.camera_bate(x, y, z) {
-                    // costas na parede: no meio do corredor sobra mais lugar para subir
-                    if k == 1 { lado = 0.0 }
+                    // costas na parede, e do ombro também não dá para recuar: no meio do corredor sobra mais lugar para subir
+                    if atras < 1.0 && j.recua([j.eu.x - cy * lado, y, j.eu.z + sy * lado], j.e.yaw, j.e.pitch, d) < 0.9 { lado = 0.0 }
                     break
                 }
                 lado = std.f32.max(0.0, j.recua([x, y, z], j.e.yaw + 1.5707963, 0.0, lado))

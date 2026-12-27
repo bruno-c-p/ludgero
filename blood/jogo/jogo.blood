@@ -895,7 +895,7 @@ priv fn Jogo.da_vez(j: Jogo) -> u64 {
 /// Mais uma construção da quadra que está sendo montada.
 priv fn anda_obra(mut j: Jogo) -> bool {
     let q = j.obra[0].quadra
-    j.obra[0].anda(mut j.tons, j.m, j.cid.quadras[q].obras, j.cid.quadras[q].volumes, j.cid.rampas)
+    j.obra[0].anda(mut j.tons, j.m, j.cid.quadras[q].obras, j.cid.quadras[q].volumes, j.cid.rampas, mut j.cid.paredes)
 }
 
 /// Quadra completa: um passo por vez do caminho dela até a placa. Tudo num quadro só, uma quadra grande travava 20 ms.
@@ -2247,6 +2247,8 @@ pub struct Orbita {
     tem: bool = false, p: [f32; 3] = [0.0f32; 3], d: f32 = 5.0
     /// quanto a câmera subiu, em radianos, para olhar por cima do que tapa a vista
     alca: f32 = 0.0
+    /// para onde o alvo anda, em metros por segundo, e quanto a vista gira, em radianos por segundo: a câmera se adianta à parede que vem
+    v: [f32; 3] = [0.0f32; 3], yaw: f32 = 0.0, gira: f32 = 0.0
 }
 
 const ALCAS: [f32; 6] = [0.0, 0.2, 0.4, 0.6, 0.85, 1.1]
@@ -2261,37 +2263,55 @@ priv fn Jogo.treme(mut j: Jogo, k: f32) -> [f32; 3] {
     [(j.efeitos.so.u() - 0.5) * s, (j.efeitos.so.u() - 0.5) * s, (j.efeitos.so.u() - 0.5) * s]
 }
 
-/// Raio, em metros, a partir do qual uma coisa redonda tapa a vista como parede.
-const REDONDO: f32 = 1.3
+/// Raio, em metros, a partir do qual uma coisa redonda tapa a vista como parede: o quiosque da praça, o bambuzal, o brinquedo do parquinho.
+const REDONDO: f32 = 0.6
 
-/// Até onde dá para recuar de `p`, em metros, com a câmera olhando para `yaw` e `pitch`. Poste e haste não tapam a vista. Tronco
-/// e pilar também não, mas a câmera não para dentro deles; o que é redondo e largo, como o quiosque da praça, vale como parede.
+/// A câmera não cabe neste ponto: chão, parede, telhado ou coisa redonda e larga. Poste, haste, pilar e tronco fino não contam.
+priv fn Jogo.camera_bate(j: Jogo, x: f32, y: f32, z: f32) -> bool {
+    if y < j.m.pisa(x, z, y) + 0.1 { return true }
+    for id in j.perto {
+        let o = j.cid.paredes.l[id.to_u64()]
+        if j.cid.paredes.no_teto(id.to_u64(), x, y, z) { return true }
+        if (if o.r > 0.0 { o.r < REDONDO } else { std.f32.max(o.hx, o.hz) < 0.2 }) || o.topo < y - 0.1 || o.base > y + 0.1 { continue }
+        if o.empurra(x, z, 0.2).2 > 0.0 { return true }
+    }
+    false
+}
+
+/// Até onde dá para recuar de `p`, em metros, com a câmera olhando para `yaw` e `pitch`.
 priv fn Jogo.recua(j: Jogo, p: [f32; 3], yaw: f32, pitch: f32, d: f32) -> f32 {
     let (sy, cy) = std.f32.sin_cos(yaw)
     let (sp, cp) = std.f32.sin_cos(pitch)
     let s: f32 = 0.0
     while s < d {
+        let livre = s
         s = std.f32.min(s + 0.2, d)
-        let x = p[0] - sy * cp * s
-        let y = p[1] - sp * s
-        let z = p[2] - cy * cp * s
-        if y < j.m.pisa(x, z, y) + 0.1 { return s - 0.3 }
-        for id in j.perto {
-            let o = j.cid.paredes.l[id.to_u64()]
-            if (if o.r > 0.0 { o.r < REDONDO } else { std.f32.max(o.hx, o.hz) < 0.2 }) || o.topo < y - 0.1 || o.base > y + 0.1 { continue }
-            if o.empurra(x, z, 0.2).2 > 0.0 { return s - 0.3 }
+        if !j.camera_bate(p[0] - sy * cp * s, p[1] - sp * s, p[2] - cy * cp * s) { continue }
+        // acha o ponto certo do encontro: de 20 em 20 cm a câmera andaria em degraus
+        for _ in 0..4u64 {
+            let meio = (livre + s) / 2.0
+            if j.camera_bate(p[0] - sy * cp * meio, p[1] - sp * meio, p[2] - cy * cp * meio) { s = meio } else { livre = meio }
         }
+        return livre - 0.2
     }
+    d
+}
+
+/// Traz a câmera, que está a `s` metros de `p`, para a frente do pilar ou do tronco fino em que ela cairia.
+priv fn Jogo.fora_do_tronco(j: Jogo, p: [f32; 3], yaw: f32, pitch: f32, s: f32) -> f32 {
+    let (sy, cy) = std.f32.sin_cos(yaw)
+    let (sp, cp) = std.f32.sin_cos(pitch)
+    let r = s
     for id in j.perto {
         let o = j.cid.paredes.l[id.to_u64()]
         if if o.r > 0.0 { o.r < 0.3 || o.r >= REDONDO } else { std.f32.max(o.hx, o.hz) >= 0.2 } { continue }
-        while s > 0.0 {
-            let y = p[1] - sp * s
-            if o.topo < y - 0.1 || o.base > y + 0.1 || o.empurra(p[0] - sy * cp * s, p[2] - cy * cp * s, 0.2).2 <= 0.0 { break }
-            s -= 0.1
+        while r > 0.0 {
+            let y = p[1] - sp * r
+            if o.topo < y - 0.1 || o.base > y + 0.1 || o.empurra(p[0] - sy * cp * r, p[2] - cy * cp * r, 0.2).2 <= 0.0 { break }
+            r -= 0.05
         }
     }
-    s
+    r
 }
 
 /// Põe a câmera a `d` metros de `alvo`. `min`: distância que ainda mostra o corpo ou o veículo inteiro; se a parede não deixa, a
@@ -2301,14 +2321,21 @@ pub fn Jogo.orbita_em(mut j: Jogo, alvo: [f32; 3], d: f32, min: f32, dt: f32) {
     if !o.tem {
         o.p = alvo
         o.d = d
+        o.yaw = j.e.yaw
         o.tem = true
     }
     let (a, b, c) = (alvo[0] - o.p[0], alvo[1] - o.p[1], alvo[2] - o.p[2])
     let longe = a * a + b * b + c * c > 900.0
     let k: f32 = if longe { 1.0 } else { 1.0f32 - std.f32.exp((if j.atras > 0.0 { -9.0f32 } else { -22.0f32 }) * dt) }
+    let antes = o.p
     for n in 0..3u64 { o.p[n] += (alvo[n] - o.p[n]) * k }
-    j.cid.paredes.perto(o.p[0], o.p[2], d + 0.5, mut j.perto)
     let yaw = j.e.yaw
+    if dt > 0.0 {
+        for n in 0..3u64 { o.v[n] = if longe { 0.0f32 } else { chega(o.v[n], (o.p[n] - antes[n]) / dt, 12.0, dt) } }
+        o.gira = if longe { 0.0f32 } else { chega(o.gira, volta(yaw - o.yaw) / dt, 12.0, dt) }
+    }
+    o.yaw = yaw
+    j.cid.paredes.perto(o.p[0], o.p[2], d + 0.5, mut j.perto)
     let quer: f32 = 0.0
     let bom: f32 = -1.0
     for q in ALCAS {
@@ -2320,11 +2347,22 @@ pub fn Jogo.orbita_em(mut j: Jogo, alvo: [f32; 3], d: f32, min: f32, dt: f32) {
         }
         if w >= std.f32.min(min, d) { break }
     }
-    o.alca = if longe { quer } else { chega(o.alca, quer, if quer > o.alca { 9.0 } else { 3.0 }, dt) }
+    // para descer, primeiro chega perto o quanto lá embaixo cabe: descendo já, a parede entraria no meio e a câmera pularia
+    let espera = !longe && quer < o.alca - 0.02 && o.d > bom + 0.25
+    if espera { o.d = chega(o.d, bom, 5.0, dt) } else { o.alca = if longe { quer } else { chega(o.alca, quer, if quer > o.alca { 9.0 } else { 3.0 }, dt) } }
     if o.alca < 0.002 { o.alca = 0.0 }
     let p = std.f32.max(j.e.pitch - o.alca, -1.45)
     let w = std.f32.max(0.05, j.recua(o.p, yaw, p, d))
-    o.d = if w < o.d { w } else { chega(o.d, w, 4.0, dt) }
+    if w < o.d { o.d = w }
+    // a parede que vai entrar no meio daqui a pouco já puxa a câmera, que assim não pula de uma vez
+    let ja = std.f32.min(0.3, 2.5 / (hip(o.v[0], o.v[2]) + 0.01))
+    let q: [f32; 3] = [o.p[0] + o.v[0] * ja, o.p[1] + o.v[1] * ja, o.p[2] + o.v[2] * ja]
+    let vem = j.recua(q, yaw + limita(o.gira * ja, -0.6, 0.6), p, d)
+    // por cima do que tapa a vista, um pouco mais baixo já pode bater nele: chega perto antes de raspar na beirada
+    if o.alca > 0.05 { vem = std.f32.min(vem, std.f32.max(1.7, j.recua(o.p, yaw, p + std.f32.min(o.alca, 0.2), d))) }
+    vem = std.f32.min(w, std.f32.max(0.9, vem))
+    if vem < o.d { o.d = chega(o.d, vem, 7.0, dt) } else if !espera { o.d = chega(o.d, vem, 4.0, dt) }
+    o.d = std.f32.max(0.05, j.fora_do_tronco(o.p, yaw, p, o.d))
     // colada no boneco: ele some
     if j.em() == .None && j.drone.est != .Voando && j.foco <= 0.0 && o.d < 0.75 { j.some_eu = true }
     let (sy, cy) = std.f32.sin_cos(yaw)
@@ -2418,9 +2456,16 @@ priv fn camera(mut j: Jogo, dt: f32) {
                 j.fov = chega(j.fov, fov + 6.0, 8.0, dt)
                 return
             }
-            // com a parede do lado, a câmera fica atrás da cabeça, e não do ombro que entraria nela
-            j.cid.paredes.perto(j.eu.x, j.eu.z, lado + 0.5, mut j.perto)
-            lado = std.f32.max(0.0, j.recua([j.eu.x, j.eu.y + j.eu.folga + 1.5, j.eu.z], j.e.yaw + 1.5707963, 0.0, lado))
+            // com a parede do lado, a câmera fica atrás da cabeça, e não do ombro que entraria nela. Vale daqui até a câmera: quem passa do fim
+            // da parede ainda a tem atrás
+            j.cid.paredes.perto(j.eu.x, j.eu.z, d + 0.5, mut j.perto)
+            let (sy, cy) = std.f32.sin_cos(j.e.yaw)
+            for k in 0..5u64 {
+                let atras = d * k.to_f32() * 0.25
+                let (x, y, z) = (j.eu.x - sy * atras, j.eu.y + j.eu.folga + 1.5, j.eu.z - cy * atras)
+                if j.camera_bate(x, y, z) { break }
+                lado = std.f32.max(0.0, j.recua([x, y, z], j.e.yaw + 1.5707963, 0.0, lado))
+            }
             alvo = [j.eu.x - std.f32.cos(j.e.yaw) * lado + s[0], j.eu.y + j.eu.folga + (if j.apontando() { 1.6f32 } else if j.eu.nada { 1.7 } else { j.olho }), j.eu.z + std.f32.sin(j.e.yaw) * lado + s[1]]
         }
     }

@@ -20,6 +20,7 @@
 - Andando, a primeira passada é curta e a parada termina o passo, sem travar nem puxar o pé de volta.
 - Na sala, quem cai, cai do mesmo jeito e na mesma hora na tela do amigo, e quem é roubado só sai do banco quando é puxado.
 - Subir e descer da moto emenda com a corrida e com o andar, e a câmera vai para trás do veículo aos poucos, sem corte. Quem joga levanta mais depressa do chão e já sai andando.
+- Encostado de costas no quiosque da praça, a tela não fica mais cinza: a câmera entrava nele. Também não entra mais em tronco grosso, pilar e parede.
 - O trânsito não encosta mais no carro largado na pista: enxerga o que está no caminho mesmo com outro estacionado ao lado, e só volta para a faixa depois de passar.
 - Correndo, o boneco não atravessa mais ninguém: a pessoa leva o encontrão e cambaleia, e ele perde embalo. Quem foge desvia dos outros.
 - As pontes de carro têm o asfalto inteiro de volta. Uma cunha de pedra atravessava a rua na entrada delas.

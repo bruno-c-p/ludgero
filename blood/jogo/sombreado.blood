@@ -59,6 +59,8 @@ vec3 env(vec3 d,float R){float r=clamp(R,0.,1.);return textureLod(uEnv,eq(d),5.*
 // o que chega do céu inteiro a uma face fosca, já somado pelo cosseno: IRRADIA faz a conta uma vez por mudança do céu
 // com o céu fechado (uC[31].w) o sol some e só isto clareia a rua: sem reforço, chuva ao meio-dia ficava mais escura que a noite com poste
 vec3 irr(vec3 d){return textureLod(uIrr,eq(d),0.).rgb*(1.+6.*uC[31].w*(1.-uNight));}
+// folha e gente não ficam na sombra da rua: com o reforço inteiro, chuva de dia deixava as duas quase brancas
+vec3 irrSolta(vec3 d){return irr(d)*(1.-.58*uC[31].w*(1.-uNight));}
 // superfície áspera espelha quase o céu inteiro: do meio para cima a soma toma o lugar das versões menores do mapa
 vec2 dfg_(float R,float nv){vec2 u=clamp(vec2(R,nv)*16.,.5,15.5)*vec2(1./32.,1./16.);return vec2(textureLod(uIrr,u,0.).a,textureLod(uIrr,u+vec2(.5,0.),0.).a);}
 // o reflexo se abre com o quadrado da aspereza, como no mapa do three.js
@@ -650,7 +652,7 @@ void main(){if(vH>.3)discard;int T=int(vT+.5);vec4 e2=lin(102),cam=lin(96),cal=l
  // o cabelo procura a sua sombra uns centímetros na direção do sol: a de árvore e de prédio continua, e a de uma mecha na outra some
  gSom=uLuzDir*.045*(T==0||vF.y>2.5||vF.x>0.&&vF.y<1.5?1.:T==1?max(max(smoothstep(-.03,-.05,vR.z-uRos.z),smoothstep(.045,.065,vR.y-uRos.y)),smoothstep(.066,.074,abs(vR.x-uRos.x))*step(-.08,vR.y-uRos.y)*.7):0.);
  // a mesma conta de luz(), com as quatro partes separadas
- vec3 L=uLuzDir,F0=vec3(.04);float nv=max(dot(N,V),1e-3),nl=max(dot(N,L),0.),fz=pow(max(1.-nv,0.),4.),bk=max(-dot(N.xz,uSun.xz),0.),s=0.;vec3 dd=vec3(0.),ds=vec3(0.),id=b*irr(N)*uAmb+b/PI*(uC[39].rgb*(.5-.5*N.y)*(1.-uNight*.85*smoothstep(3.,18.,vP.y-uCam.y))+uC[22].rgb*(.22+bk*(1.-abs(N.y)*.6)));
+ vec3 L=uLuzDir,F0=vec3(.04);float nv=max(dot(N,V),1e-3),nl=max(dot(N,L),0.),fz=pow(max(1.-nv,0.),4.),bk=max(-dot(N.xz,uSun.xz),0.),s=0.;vec3 dd=vec3(0.),ds=vec3(0.),id=b*irrSolta(N)*uAmb+b/PI*(uC[39].rgb*(.5-.5*N.y)*(1.-uNight*.85*smoothstep(3.,18.,vP.y-uCam.y))+uC[22].rgb*(.22+bk*(1.-abs(N.y)*.6)));
  vec3 is=brilho_(reflect(-V,N),gR)*uAmb*(F0+(max(vec3(1.-gR),F0)-F0)*pow(max(1.-nv,0.),5.))*mix(1.,.5,gR);
  if(nl>0.||gK>.01)s=sombra(vP,N);if(nl>0.&&s>0.){vec3 H=normalize(L+V);float nh=max(dot(N,H),0.),vh=max(dot(V,H),0.),k=(gR+1.)*(gR+1.)/8.,g=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.);vec3 f=F0+(1.-F0)*pow(max(1.-vh,0.),5.);dd=uSunCol*nl*s*b/PI;ds=uSunCol*nl*s*min(f*ggx(nh,max(gR,.06))*g,vec3(6.));sol_=lumen_(dd+ds);}
 #ifdef NOITE

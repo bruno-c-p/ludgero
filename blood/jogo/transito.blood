@@ -42,6 +42,8 @@ pub struct Motorista {
     pub dentro: u32 = 0
     /// ainda buzinando, em segundos
     pub buzina: f32 = 0.0
+    /// tiros: o que quem dirige já levou, por quanto tempo ainda foge assustado, o estrago que as balas fizeram no veículo e há quanto tempo está sem conseguir fugir
+    pub ferido: f32 = 0.0, pub susto: f32 = 0.0, pub baleado: f32 = 0.0, pub parou: f32 = 0.0
     /// na moto, quem vai em cima aparece
     pub pil: Piloto = Piloto {}
     /// morador de bicicleta: por onde vai, com as mesmas contas de quem passeia a pé
@@ -221,7 +223,8 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
     }
     q.gd = q.d
     q.gy = c.yaw
-    let sp = q.vmax * calma
+    // assustado com tiro, corre e fura o sinal
+    let sp = q.vmax * calma * (if q.susto > 0.0 { 1.45f32 } else { 1.0f32 })
     if reta < 0.8 { sp = std.f32.min(sp, mistura(4.2, 9.0, limita(reta, 0.0, 1.0))) }
     if torto { sp = std.f32.min(sp, 3.5) }
     if perto_ { w.perto(c.x, c.z, v.hz + 4.0, mut perto) }
@@ -245,7 +248,7 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
     }
     let lom = lombada(c.x, c.z, s, co)
     if lom < 26.0 { sp = std.f32.min(sp, 4.6f32 + lom * 0.4) }
-    let sem = sinal_fechado(c, v.hz, s, co, t)
+    let sem = if q.susto > 0.0 { -1.0f32 } else { sinal_fechado(c, v.hz, s, co, t) }
     if sem >= 0.0 {
         sp = std.f32.min(sp, if sem < 0.4 { 0.0f32 } else { sem * 0.8 })
         q.trava = 0.0
@@ -285,6 +288,8 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
         let lo = modulo(igual) * o.hz + cr * o.hx
         if o.dono == .Ninguem && o.v < 0.5 && f > 0.0f32 - v.hz - lo {
             let g = f - v.hz - lo
+            // já do lado da carroceria comprida: não está mais no caminho
+            if v.hz > 2.9 && g < -1.5 { continue }
             let meu = hip(o.x - q.px, o.z - q.pz) < 0.5
             if l < v.hx + la + (if meu { 1.6f32 } else { 0.3f32 }) && g < (if modulo(igual) > 0.7 { std.f32.max(9.0, ate) } else { 3.5 }) {
                 let bate = l < v.hx + la + 0.04

@@ -117,6 +117,7 @@ Ele liga o servidor da sala, roda ao mesmo tempo o que couber no processador e n
 node tests/blood/horas.mjs        # horas de jogo em segundos: acusa conta que estoura com o tempo
 node tests/blood/abertura.mjs     # segura um arquivo de cada vez na abertura
 node tests/blood/roubo.mjs        # roubar carro
+node tests/blood/tiro.mjs         # tiro em quem dirige cada modelo, carro que para, queima e explode; tiro_sala.mjs é o mesmo com dois jogadores
 node tests/blood/bebida.mjs       # comprar bebida e ficar bêbado, no teclado e no dedo, e chegar a pé em todo comércio
 node tests/blood/android.mjs      # abre como num Android de placa limitada, e compara com o celular comum
 node tests/blood/arvores.mjs      # a malha leve do celular não pode tirar árvore, arbusto nem peça de perto
@@ -145,4 +146,4 @@ cd servidor && npm test           # regras da sala
 - Materiais, céus e alguns objetos: ambientCG e Poly Haven, CC0. Lista completa em `game/mat/LICENCAS.csv`.
 - three.js: licença MIT.
 
-O Fusca, o Gol, o Focus, o Sandero, o Opala, a Hilux, o Peugeot 307, o Onix, o Chevette, o Monza, o Kadett, o Corsa, o Omega, o Uno, o Palio, a Strada, o Gol quadrado, o Del Rey, o Corcel, o Escort, o Celta, o Astra, o Vectra, a D-20, a S10, o Fiat 147, o Tempra, o Voyage, a Parati, a Saveiro, o Santana, o Passat, a Kombi, o Fiesta, a EcoSport, o Civic, o Corolla, o HB20, o C3, a XRE, a Biz, a Titan, a CG 160, a Bros, a YBR, a Twister, a Lander, a Hornet, a CB 400, a RD 350, a bicicleta motorizada, a motinha elétrica, a igreja, a praça, as fachadas, os sons e as músicas são feitos para este jogo. Os créditos precisam continuar visíveis no jogo.
+O Fusca, o Gol, o Focus, o Sandero, o Opala, a Hilux, o Peugeot 307, o Onix, o Chevette, o Monza, o Kadett, o Corsa, o Omega, o Uno, o Palio, a Strada, o Gol quadrado, o Del Rey, o Corcel, o Escort, o Celta, o Astra, o Vectra, a D-20, a S10, o Fiat 147, o Tempra, o Voyage, a Parati, a Saveiro, o Santana, o Passat, a Kombi, o Fiesta, a EcoSport, o Civic, o Corolla, o HB20, o C3, os vinte caminhões (Mercedes-Benz, Volkswagen, Ford, Volvo, Scania, Iveco, DAF e Hyundai), a XRE, a Biz, a Titan, a CG 160, a Bros, a YBR, a Twister, a Lander, a Hornet, a CB 400, a RD 350, a bicicleta motorizada, a motinha elétrica, a igreja, a praça, as fachadas, os sons e as músicas são feitos para este jogo. Os créditos precisam continuar visíveis no jogo.

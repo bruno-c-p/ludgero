@@ -172,12 +172,21 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     separa_soltos(mut j)
     if j.la_dentro() && !j.montado() { j.olha_para_tras(c, pl, aceso) } else if j.esp.tipo != NAO { j.esp.recomeca() }
     let refaz = j.vencidas(c, x, y, z, f)
+    // a planta de uma faixa que começa a ser refeita é escolhida pela luz dela, que só vale para a cena quando a faixa acabar
+    let luzes = j.sombras.clone()
+    let planta = refaz
+    let parcela: [u64; 3] = [3, 0, 1]
+    if j.sombreando.k < 3 && j.sombreando.onde < PARTE_PECAS {
+        luzes[j.sombreando.k] = j.sombreando.m
+        planta[j.sombreando.k] = true
+        parcela = [j.sombreando.k, j.sombreando.onde, parcelas(j.peso, j.sombreando.k)]
+    }
     j.esconde(pl, [x, y, z], [r[0] / ta, r[1] / ta, r[2] / ta], [u[0] / tg, u[1] / tg, u[2] / tg], f)
     // a árvore e o arbusto não acompanham o peso. O programa cruza a malha fina e a média entre 18 e 24 m fixos (FS_MODELO): trocando antes,
     // a média era jogada fora e a árvore sumia entre 12 e 24 m. E o retrato, entrando antes dos 92 m, sai mais escuro que a malha
     // acima de 2 some o que é miúdo de longe: peça solta, carro e gente saem mais cedo
     j.det.peso = j.peso
-    j.bosque.escolhe(j.m, j.oculto, pl, x, z, j.sombras, [true, refaz[1], refaz[2]], refaz[0])
+    j.bosque.escolhe(j.m, j.oculto, pl, x, z, luzes, [true, planta[1], planta[2]], refaz[0], parcela)
     placa.Gl.liga_buffer(placa.VBO, j.p.copias)
     placa.Gl.dados_f(placa.VBO, j.bosque.copias, placa.MUDA)
     j.det.escolhe(j.oculto, pl, x, z)
@@ -576,6 +585,8 @@ priv fn povo(mut j: Jogo, faixa: u64) needs { placa.Gl } {
 /// O mapa de cada faixa guarda o que não se mexe (casa, muro, planta, carro parado) até a câmera se afastar, o sol andar ou ele ficar
 /// velho, como em game/js/sombra.js. Por quadro só entram por cima carro andando e gente.
 const FOLGA_SOMBRA: [f32; 3] = [2.0, 12.0, 24.0]
+/// A da primeira para quem passa depressa: de 2 em 2 m ela era refeita a cada dois quadros. Ela cobre de 10 m atrás da câmera a 46 m à frente.
+const FOLGA_DEPRESSA: f32 = 5.0
 /// Em quadros: de quanto em quanto se olha se chegou malha nova ou se, na faixa de longe, algum carro parou ou saiu.
 const IDADE_SOMBRA: [u32; 3] = [40, 70, 130]
 /// Sem nada mudar, refazer só de vez em quando: um mapa inteiro num quadro são centenas de milhares de triângulos.
@@ -585,6 +596,21 @@ const GIRO_SOMBRA: f32 = 0.9999966
 
 @derive(Copy)
 pub struct Guardada { c: [f32; 3] = [0.0f32; 3], luz: [f32; 3] = [0.0f32; 3], idade: u32 = 0, conta: u32 = 0, malhas: u32 = 0 }
+
+/// A segunda e a terceira faixas são refeitas aos poucos, uma de cada vez: quem passa de carro pede uma a cada 12 m, e até 450 mil triângulos num
+/// quadro só travavam o celular. Até acabar vale a de antes. `k`: qual, ou 3 com tudo em dia; `m` e `g`: a luz e a guarda da nova; `onde`: ver
+/// `sombra_parada`.
+@derive(Copy)
+pub struct Sombreando { k: u64 = 3, m: [f32; 16] = [0.0f32; 16], g: Guardada = Guardada {}, onde: u64 = 0 }
+
+/// Quantos triângulos dela entram por quadro, mais ou menos.
+priv fn cabe_na_sombra(peso: f32) -> u64 { if peso > 2.5 { 40000 } else if peso > 1.5 { 60000 } else { 160000 } }
+
+/// Em quantos quadros entram as plantas dela. No mato, só as copas da faixa de longe passam de 290 mil triângulos.
+priv fn parcelas(peso: f32, k: u64) -> u64 {
+    let n = if peso > 2.5 { 8u64 } else if peso > 1.5 { 6 } else { 2 }
+    if k == 2 { n } else { (n + 1) / 2 }
+}
 
 /// Carro que está no mapa guardado: sem ninguém e sem andar. Moto balança e cai, e fica de fora.
 priv fn estacionado(v: Carrinho) -> bool { v.dono == .Ninguem && modulo(v.vx) + modulo(v.vz) < 0.1 && !FROTA[v.tipo].moto }
@@ -631,13 +657,21 @@ priv fn Jogo.vencidas(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) 
         let d = hip(hip(p[0] - g.c[0], p[2] - g.c[2]), p[1] - g.c[1])
         let l = c.luz[0] * g.luz[0] + c.luz[1] * g.luz[1] + c.luz[2] * g.luz[2]
         let malhas = j.novidades + j.folhas.mudou
-        if !nunca && d < FOLGA_SOMBRA[k] && l > GIRO_SOMBRA && g.idade < VELHA_SOMBRA {
+        if !nunca && d < (if k == 0 && j.depressa() { FOLGA_DEPRESSA } else { FOLGA_SOMBRA[k] }) && l > GIRO_SOMBRA && g.idade < VELHA_SOMBRA {
             let passou = g.idade >= IDADE_SOMBRA[k]
             if !(passou && g.malhas != malhas) && (if k == 2 { !passou || g.conta == j.confere_longe(x, z) } else { g.conta == j.confere_parados(k, g.c) }) { continue }
         }
+        let nova = Guardada { c: p, luz: c.luz, idade: 0, conta: if k == 2 { j.confere_longe(x, z) } else { j.confere_parados(k, p) }, malhas: malhas }
+        let m = luz_de(c, p[0], p[1], p[2], RAIO[k], j.p.lado_sombra())
+        // quem pulou para longe, ou mudou a hora, não pode esperar
+        if k > 0 && !nunca && d < RAIO[k] * 0.8 && l > 0.9998 {
+            if j.sombreando.k == 3 { j.sombreando = Sombreando { k, m, g: nova, onde: 0 } }
+            continue
+        }
+        if j.sombreando.k == k { j.sombreando.k = 3 }
         r_[k] = true
-        j.guardadas[k] = Guardada { c: p, luz: c.luz, idade: 0, conta: if k == 2 { j.confere_longe(x, z) } else { j.confere_parados(k, p) }, malhas: malhas }
-        j.sombras[k] = luz_de(c, p[0], p[1], p[2], RAIO[k], j.p.lado_sombra())
+        j.guardadas[k] = nova
+        j.sombras[k] = m
     }
     r_
 }
@@ -651,69 +685,143 @@ priv fn Jogo.sombra_de_carro(mut j: Jogo, v: Carrinho) needs { placa.Gl } {
     j.amassa_sombra(v, false)
 }
 
-/// O que não se mexe, na faixa `k`, para o mapa guardado.
-priv fn sombra_parada(mut j: Jogo, k: u64, x: f32, z: f32) needs { placa.Gl } {
+/// As partes de uma faixa, na ordem em que são pintadas: plantas, igreja, peças da rua, carros parados, casas e muros. O lugar de quem
+/// parou no meio é a parte mais o número do carro ou da quadra.
+const PARTE_PECAS: u64 = 200000
+const PARTE_SOLTAS: u64 = 250000
+const PARTE_CARROS: u64 = 300000
+const PASSO_IGREJA: u64 = 1000
+const PARTE_CASAS: u64 = 400000
+
+/// O que não se mexe, na faixa `k`, para o mapa guardado, com a luz de `j.sombras[k]`. Começa em `onde`; para quando passa de `cabe` triângulos e
+/// devolve onde continuar, ou `NAO` quando acabou. As plantas têm de ter sido escolhidas neste quadro, para esta luz.
+priv fn sombra_parada(mut j: Jogo, k: u64, x: f32, z: f32, onde: u64, cabe: u64) -> u64 needs { placa.Gl } {
     let m = j.sombras[k]
+    let antes = j.tris
+    if onde < PARTE_PECAS {
+        so_costas(false)
+        plantas_na_sombra(mut j, k, true)
+        // repartida, a mata vem uma parcela por quadro (`Bosque.escolhe`)
+        if cabe != NAO { return if onde + 1 < parcelas(j.peso, k) { onde + 1 } else { PARTE_PECAS } }
+    }
+    if onde < PARTE_CARROS {
+        so_costas(false)
+        j.manda(j.p.sombra_modelo)
+        placa.Gl.um4(j.p.sombra_modelo.ul, m)
+        if onde < PARTE_SOLTAS && na_faixa(m, CAIXA_IGREJA) {
+            // a igreja sozinha passa do que cabe num quadro: vai em pedaços também
+            let de = (std.num.max(onde, PARTE_PECAS) - PARTE_PECAS) * PASSO_IGREJA
+            let ate = if cabe == NAO { NAO } else { de + std.num.max(cabe / PASSO_IGREJA, 1u64) * PASSO_IGREJA }
+            if igreja(mut j, j.p.sombra_modelo, if k == 0 { nivel_da_igreja(j) } else { "medio" }, de, ate) { return PARTE_PECAS + ate / PASSO_IGREJA }
+            if j.tris - antes > cabe / 2 { return PARTE_SOLTAS }
+        }
+        if k < 2 {
+            j.manda(j.p.sombra_modelo)
+            soltas(mut j, SEM_PLANOS, true, true, k == 1 || !j.malhando(), k)
+        }
+        if j.tris - antes >= cabe { return PARTE_CARROS }
+    }
     placa.Gl.usa(j.p.sombra.p)
     placa.Gl.um4(j.p.sombra.ul, m)
-    placa.Gl.um4(j.p.sombra.um, IGUAL)
     so_costas(true)
-    for i in 0..j.cid.quadras.len() {
-        let q = j.cid.quadras[i]
-        let pc = if q.perto.fase == .Pronta { q.perto } else { q.longe }
-        if pc.vaga.ni == 0 || !na_faixa(m, pc.caixa) { continue }
-        // de cada quadra, só as obras que a luz desta faixa alcança
-        let l = if q.perto.fase == .Pronta { q.partes.l } else { q.partes_longe.l }
-        if l.len() == 0 {
-            j.sombreia(pc, k)
-            continue
+    if onde < PARTE_CASAS {
+        for i in std.num.max(onde, PARTE_CARROS) - PARTE_CARROS..j.carros.len() {
+            if j.tris - antes >= cabe { return PARTE_CARROS + i }
+            let v = j.carros[i]
+            if k < 2 {
+                if estacionado(v) && carro_na_faixa(m, v) { j.sombra_de_carro(v) }
+            } else if !j.sem_longe {
+                // de longe, só quem está parado: esta faixa demora a ser refeita, e a sombra de quem anda viria aos pulos
+                let d = hip(v.x - x, v.z - z)
+                if d >= 80.0 && d <= 260.0 && modulo(v.vx) + modulo(v.vz) <= 0.1 { j.sombra_de_carro(v) }
+            }
         }
-        let n = faixa_da_sombra(k, j.peso)
-        j.oculto.vista.clear()
-        for o in l { j.oculto.vista.push(if na_faixa(m, o.caixa) { n + 1 } else { 0u64 }) }
-        for g in 0..3u64 { j.por_obra(i, g, n) }
     }
-    j.folhas.quer(j.longe.vaga, j.longe.fatias.ini[COMUM], j.longe.fatias.quantos(COMUM, 0))
-    for i in 0..j.det.blocos.len() {
-        let b = j.det.blocos[i]
-        if b.peca.vaga.ni == 0 || !b.em_sombra(k) || !na_faixa(m, b.peca.caixa) { continue }
-        let l = j.det.partes[i]
-        if l.len() == 0 {
-            j.sombreia(b.peca, k)
-            continue
-        }
-        let n = faixa_da_sombra(k, j.peso)
-        j.oculto.vista.clear()
-        for o in l { j.oculto.vista.push(if na_faixa(m, o.caixa) { n + 1 } else { 0u64 }) }
-        for g in 0..3u64 { marca(mut j.folhas, j.oculto.vista, l, b.peca.vaga, g, 0, n + 1) }
+    placa.Gl.um4(j.p.sombra.um, IGUAL)
+    let nq = j.cid.quadras.len()
+    let nb = j.det.blocos.len()
+    let v = std.num.max(onde, PARTE_CASAS) - PARTE_CASAS
+    while v < nq + nb && j.tris - antes + j.folhas.marcados() < cabe {
+        if v < nq { quadra_na_sombra(mut j, k, v) } else { bloco_na_sombra(mut j, k, v - nq) }
+        v += 1
     }
-    if k < 2 {
-        for i in 0..j.ruas3d.len() {
-            let q = j.ruas3d[i]
-            if q.peca.vaga.ni == 0 || !na_faixa(m, q.b.caixa) { continue }
-            j.folhas.quer(q.peca.vaga, q.b.ini, q.b.fim - q.b.ini)
+    let acabou = v >= nq + nb
+    if acabou {
+        j.folhas.quer(j.longe.vaga, j.longe.fatias.ini[COMUM], j.longe.fatias.quantos(COMUM, 0))
+        if k < 2 {
+            for i in 0..j.ruas3d.len() {
+                let q = j.ruas3d[i]
+                if q.peca.vaga.ni == 0 || !na_faixa(m, q.b.caixa) { continue }
+                j.folhas.quer(q.peca.vaga, q.b.ini, q.b.fim - q.b.ini)
+            }
         }
     }
     j.despeja()
-    for i in 0..j.carros.len() {
-        let v = j.carros[i]
-        if k < 2 {
-            if estacionado(v) && carro_na_faixa(m, v) { j.sombra_de_carro(v) }
-        } else if !j.sem_longe {
-            // de longe, só quem está parado: esta faixa demora a ser refeita, e a sombra de quem anda viria aos pulos
-            let d = hip(v.x - x, v.z - z)
-            if d >= 80.0 && d <= 260.0 && modulo(v.vx) + modulo(v.vz) <= 0.1 { j.sombra_de_carro(v) }
-        }
+    if acabou { NAO } else { PARTE_CASAS + v }
+}
+
+/// De cada quadra, só as obras que a luz desta faixa alcança.
+priv fn quadra_na_sombra(mut j: Jogo, k: u64, i: u64) {
+    let m = j.sombras[k]
+    let q = j.cid.quadras[i]
+    let pc = if q.perto.fase == .Pronta { q.perto } else { q.longe }
+    if pc.vaga.ni == 0 || !na_faixa(m, pc.caixa) { return }
+    let l = if q.perto.fase == .Pronta { q.partes.l } else { q.partes_longe.l }
+    if l.len() == 0 {
+        j.sombreia(pc, k)
+        return
     }
+    let n = faixa_da_sombra(k, j.peso)
+    j.oculto.vista.clear()
+    for o in l { j.oculto.vista.push(if na_faixa(m, o.caixa) { n + 1 } else { 0u64 }) }
+    for g in 0..3u64 { j.por_obra(i, g, n) }
+}
+
+priv fn bloco_na_sombra(mut j: Jogo, k: u64, i: u64) {
+    let m = j.sombras[k]
+    let b = j.det.blocos[i]
+    if b.peca.vaga.ni == 0 || !b.em_sombra(k) || !na_faixa(m, b.peca.caixa) { return }
+    let l = j.det.partes[i]
+    if l.len() == 0 {
+        j.sombreia(b.peca, k)
+        return
+    }
+    let n = faixa_da_sombra(k, j.peso)
+    j.oculto.vista.clear()
+    for o in l { j.oculto.vista.push(if na_faixa(m, o.caixa) { n + 1 } else { 0u64 }) }
+    for g in 0..3u64 { marca(mut j.folhas, j.oculto.vista, l, b.peca.vaga, g, 0, n + 1) }
+}
+
+/// O próximo pedaço da faixa que está sendo refeita. Verdadeiro quando ela acabou e já vale.
+priv fn sombreia_mais(mut j: Jogo, x: f32, z: f32) -> bool needs { placa.Gl } {
+    let s = j.sombreando
+    let vaga = 3 - j.p.guarda_em
+    placa.Gl.liga_alvo(placa.ALVO, j.p.a_guarda[vaga])
+    if s.onde == 0 { placa.Gl.limpa(0x100) }
+    let antes = j.sombras[s.k]
+    j.sombras[s.k] = s.m
+    j.sombreando.onde = sombra_parada(mut j, s.k, x, z, s.onde, cabe_na_sombra(j.peso))
     so_costas(false)
-    j.manda(j.p.sombra_modelo)
-    placa.Gl.um4(j.p.sombra_modelo.ul, m)
-    if na_faixa(m, CAIXA_IGREJA) { igreja(mut j, j.p.sombra_modelo) }
-    plantas_na_sombra(mut j, k, true)
-    if k < 2 {
-        j.manda(j.p.sombra_modelo)
-        soltas(mut j, SEM_PLANOS, true, true, k == 1 || !j.malhando(), k)
+    if j.sombreando.onde != NAO {
+        j.sombras[s.k] = antes
+        return false
     }
+    j.guardadas[s.k] = s.g
+    j.sombreando.k = 3
+    // a faixa de longe só tem o que não se mexe: a cena lê uma cópia dela
+    if s.k == 2 { copia_guardada(j, vaga, j.p.a_sombra[2]) } else { j.p.guarda_em = vaga }
+    true
+}
+
+/// Passa a camada `vaga` do que foi guardado para o alvo `a`.
+priv fn copia_guardada(j: Jogo, vaga: u64, a: u32) needs { placa.Gl } {
+    placa.Gl.liga_alvo(placa.ALVO, a)
+    placa.Gl.limpa(0x100)
+    placa.Gl.usa(j.p.guarda.p)
+    placa.Gl.liga_tex(0, placa.T2A, j.p.t_guarda)
+    placa.Gl.u4f(j.p.guarda.uj, vaga.to_f32(), 0.0, 0.0, 0.0)
+    placa.Gl.liga_vao(j.p.nada)
+    placa.Gl.pontos(placa.TRI, 3)
 }
 
 /// A planta que faz sombra na faixa. Na primeira, a árvore balança a cada quadro (`parada` falso); a planta baixa mexe menos que um ponto
@@ -732,15 +840,20 @@ priv fn carro_na_faixa(m: [f32; 16], v: Carrinho) -> bool {
     na_faixa(m, Caixa { x0: v.x - r, x1: v.x + r, y0: v.y - 1.0, y1: v.y + 4.0, z0: v.z - r, z1: v.z + r })
 }
 
+/// Dirigindo a mais de 29 km/h.
+priv fn Jogo.depressa(j: Jogo) -> bool {
+    match j.em() {
+        .Some(i) => j.carros[i].rapidez() > 8.0
+        .None => false
+    }
+}
+
 priv fn sombras(mut j: Jogo, c: Ceu, x: f32, z: f32, refaz: [bool; 3]) needs { placa.Gl } {
     let lado = j.p.lado_sombra()
     // celular fraco: copiar o mapa guardado pinta mais pontos que a tela. Quem anda leva a sombra um quadro atrasada, e a copa balança a cada dois.
     // Dirigindo depressa a faixa de perto volta a ser de todo quadro: a 94 km/h o carro anda mais de meio metro por quadro, e a sombra dele ficava para trás e pulava
     let fraco = j.peso > 2.5
-    let depressa = match j.em() {
-        .Some(i) => j.carros[i].rapidez() > 8.0
-        .None => false
-    }
+    let depressa = j.depressa()
     let n = j.dobra.inteiros
     placa.Gl.liga(placa.PROFUNDIDADE)
     placa.Gl.sentido(0)
@@ -750,21 +863,21 @@ priv fn sombras(mut j: Jogo, c: Ceu, x: f32, z: f32, refaz: [bool; 3]) needs { p
     placa.Gl.liga(placa.EMPURRA)
     placa.Gl.empurra_z(1.6, 2.5)
     for k in 0..3u64 {
+        let vaga = if k == 1 { j.p.guarda_em } else { 0u64 }
+        let nova = refaz[k]
         if refaz[k] {
             // a faixa de longe só tem o que não se mexe: vai direto para o mapa que a cena lê
-            placa.Gl.liga_alvo(placa.ALVO, if k < 2 { j.p.a_guarda[k] } else { j.p.a_sombra[2] })
+            placa.Gl.liga_alvo(placa.ALVO, if k < 2 { j.p.a_guarda[vaga] } else { j.p.a_sombra[2] })
             placa.Gl.limpa(0x100)
-            sombra_parada(mut j, k, x, z)
+            let _ = sombra_parada(mut j, k, x, z, 0, NAO)
+            so_costas(false)
+        } else if j.sombreando.k == k {
+            nova = sombreia_mais(mut j, x, z)
+            if k == 1 { vaga = j.p.guarda_em }
         }
-        if refaz[k] && k < 2 || (k == 0 && (!fraco || depressa || n % 2 == 0)) || (k == 1 && (if fraco { n % 4 == 1 } else { n % 2 == 0 })) {
+        if nova && k < 2 || (k == 0 && (!fraco || depressa || n % 2 == 0)) || (k == 1 && (if fraco { n % 4 == 1 } else { n % 2 == 0 })) {
             let m = j.sombras[k]
-            placa.Gl.liga_alvo(placa.ALVO, j.p.a_sombra[k])
-            placa.Gl.limpa(0x100)
-            placa.Gl.usa(j.p.guarda.p)
-            placa.Gl.liga_tex(0, placa.T2A, j.p.t_guarda)
-            placa.Gl.u4f(j.p.guarda.uj, k.to_f32(), 0.0, 0.0, 0.0)
-            placa.Gl.liga_vao(j.p.nada)
-            placa.Gl.pontos(placa.TRI, 3)
+            copia_guardada(j, vaga, j.p.a_sombra[k])
             placa.Gl.usa(j.p.sombra.p)
             placa.Gl.um4(j.p.sombra.ul, m)
             so_costas(true)
@@ -1061,7 +1174,7 @@ priv fn arvores(mut j: Jogo, pl: [f32; 24], sombra: bool, faixa: u64, parada: bo
     }
     if !sombra {
         placa.Gl.desliga(placa.COBERTURA)
-        if ve_caixa(pl, CAIXA_IGREJA) && j.oculto.ve(CAIXA_IGREJA) { igreja(mut j, p) }
+        if ve_caixa(pl, CAIXA_IGREJA) && j.oculto.ve(CAIXA_IGREJA) { let _ = igreja(mut j, p, nivel_da_igreja(j), 0, NAO) }
     }
 }
 
@@ -1069,11 +1182,14 @@ priv fn arvores(mut j: Jogo, pl: [f32; 24], sombra: bool, faixa: u64, parada: bo
 const CAIXA_IGREJA: Caixa = Caixa { x0: -30.0, x1: 58.0, y0: 45.0, y1: 105.0, z0: -45.0, z1: 40.0 }
 
 /// A igreja entra com uma cópia só.
-priv fn igreja(mut j: Jogo, p: Prog) needs { placa.Gl } {
+priv fn nivel_da_igreja(j: Jogo) -> str { if hip(j.cam[0], j.cam[2]) * j.peso < 140.0 { "perto" } else { "medio" } }
+
+/// Desenha os triângulos de `de` até `ate` e diz se ainda sobrou igreja.
+priv fn igreja(mut j: Jogo, p: Prog, nivel: str, de: u64, ate: u64) -> bool needs { placa.Gl } {
     let um: [f32; 8] = [13.6, 49.7017, -3.1, 1.0, 2.37142, 1.0, 0.0, 0.0]
     placa.Gl.liga_buffer(placa.VBO, j.chao_buf)
     placa.Gl.dados_f(placa.VBO, um, placa.MUDA)
-    let nivel = if hip(j.cam[0], j.cam[2]) * j.peso < 140.0 { "perto" } else { "medio" }
+    let antes = 0u64
     let ig = j.modelos[3].vao
     placa.Gl.liga_vao(ig)
     copias_em(j.chao_buf, 0)
@@ -1086,8 +1202,13 @@ priv fn igreja(mut j: Jogo, p: Prog) needs { placa.Gl } {
         placa.Gl.liga_tex(2, placa.T2, j.modelos[3].orm[k])
         placa.Gl.u4f(p.uj, 0.0, 0.0, 1.0, if k == 2 { 2.5 } else { 0.04 })
         let pt = j.modelos[3].partes[parte]
-        j.tri(pt.n, pt.ini, 1)
+        let n = (pt.n / 3).to_u64()
+        let a = std.num.min(std.num.max(de, antes) - antes, n)
+        let b = if ate == NAO { n } else { std.num.min(std.num.max(ate, antes) - antes, n) }
+        antes += n
+        if b > a { j.tri(((b - a) * 3).to_u32(), pt.ini + (a * 3).to_u32(), 1) }
     }
+    ate < antes
 }
 
 /// Interior da igreja. De longe a porta é um pontinho e ele sai da conta.

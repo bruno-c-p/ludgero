@@ -41,6 +41,8 @@ pub extern service Gl {
     fn sobe_tex_u(alvo: u32, x: i32, y: i32, w: i32, h: i32, fmt: u32, d: [u16]) = "gl_sobe_tex_u";
     /// Um pedaço da camada `c` de uma pilha.
     fn sobe_camada(x: i32, y: i32, c: i32, w: i32, h: i32, fmt: u32, d: [u8]) = "gl_sobe_camada";
+    /// Um pedaço de uma das versões menores; `c` é a camada, quando `alvo` é uma pilha.
+    fn sobe_nivel(alvo: u32, nivel: i32, x: i32, y: i32, c: i32, w: i32, h: i32, fmt: u32, d: [u8]) = "gl_sobe_nivel";
     fn tex_param(alvo: u32, p: u32, v: i32) = "gl_tex_param";
     fn mips(alvo: u32) = "gl_mips";
     /// Troca a foto `t`, já com os tamanhos menores, por uma comprimida. Onde a placa não comprime, fica a que estava.
@@ -151,6 +153,7 @@ pub const MAG: u32 = 0x2800
 pub const WRAP_S: u32 = 0x2802
 pub const WRAP_T: u32 = 0x2803
 pub const ANISO: u32 = 0x84FE
+pub const NIVEL_MAX: u32 = 0x813D
 pub const NEAREST: i32 = 0x2600
 pub const LINEAR: i32 = 0x2601
 pub const TRILINEAR: i32 = 0x2703

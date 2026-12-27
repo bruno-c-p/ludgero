@@ -39,13 +39,13 @@ confere(await a.evaluate(`(()=>{let n=0;for(let i=0;i<T.n(14);i++)n+=V(i,20)===$
 await a.evaluate('T.e.jogo_carro(T.jogo)'); await a.evaluate('anda(4)'); await a.keyboard.press('Tab'); await a.evaluate('anda(.2)'); await toca('[data-original]'); confere(await a.evaluate('K(1)===0&&K(2)===0'), 'volta ao original'); await toca('[data-fecha]');
 // peça de rua derrubada com a câmera dentro do carro: já no mesmo quadro o retrovisor a desenha, e o lugar dela tem que estar no buffer
 const peca = await a.evaluate(`(async()=>{const G=T.gl,P=WebGL2RenderingContext.prototype,novos=VIDROS;let em=null,pinta=0,erros=0,quedas=0;G.createFramebuffer=()=>{const f=P.createFramebuffer.call(G);novos.add(f);return f};G.bindFramebuffer=(t,f)=>{em=f;P.bindFramebuffer.call(G,t,f)};
-  // este navegador pinta com o buffer curto sem reclamar, e o do iPhone e do Mac recusa o desenho: a conta é feita aqui, com o tamanho de cada atributo, porque o terreno usa 16 bytes por cópia e a peça usa 32
-  G.drawElementsInstanced=(...x)=>{if(!novos.has(em))return;pinta++;if(x[4]===1){const c=G.getParameter(G.ARRAY_BUFFER_BINDING);let ruim=0;for(const a of [6,7])if(G.getVertexAttrib(a,G.VERTEX_ATTRIB_ARRAY_ENABLED)){const o=G.getVertexAttribOffset(a,G.VERTEX_ATTRIB_ARRAY_POINTER)+4*G.getVertexAttrib(a,G.VERTEX_ATTRIB_ARRAY_SIZE);P.bindBuffer.call(G,G.ARRAY_BUFFER,G.getVertexAttrib(a,G.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING));if(o>G.getBufferParameter(G.ARRAY_BUFFER,G.BUFFER_SIZE))ruim=1}erros+=ruim;P.bindBuffer.call(G,G.ARRAY_BUFFER,c)}};
+  // este navegador pinta com o buffer curto sem reclamar, e o do iPhone e do Mac recusa o desenho: a conta é feita aqui
+  G.drawElementsInstanced=(...x)=>{if(!novos.has(em))return;pinta++;if(x[4]===1&&G.getVertexAttrib(6,G.VERTEX_ATTRIB_ARRAY_ENABLED)&&G.getVertexAttrib(6,G.VERTEX_ATTRIB_ARRAY_STRIDE)===32){const c=G.getParameter(G.ARRAY_BUFFER_BINDING),o=G.getVertexAttribOffset(6,G.VERTEX_ATTRIB_ARRAY_POINTER);P.bindBuffer.call(G,G.ARRAY_BUFFER,G.getVertexAttrib(6,G.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING));if(o+32>G.getBufferParameter(G.ARRAY_BUFFER,G.BUFFER_SIZE))erros++;P.bindBuffer.call(G,G.ARRAY_BUFFER,c)}};
   for(let i=0;i<3;i++){T.e.jogo_tecla(T.jogo,16,1);T.e.jogo_tecla(T.jogo,16,0)}
   let EU=0;for(let k=0,d=1e9;k<T.n(14);k++){const h=Math.hypot(V(k,0)-T.n(3),V(k,1)-T.n(4));if(h<d){d=h;EU=k}}for(let i=0;i<40;i++){T.quadro(1/30);await dorme(5)}
-  // só vale a queda que cai num quadro em que o retrovisor é pintado, que é um sim e outro não, e com mais peças no ar do que antes
-  let k=0;for(;k<120&&quedas<3;k++){for(let q=k*5%23+k%2;q>=0;q--)T.quadro(.001);const x=T.n(45),z=T.n(46),h=k%4*Math.PI/2;T.e.jogo_poe(T.jogo,x-Math.sin(h)*3.2,z-Math.cos(h)*3.2,h);
-    for(let i=0;i<8;i++){const antes=T.n(44),pintou=pinta;T.e.jogo_perdoa(T.jogo);T.e.jogo_empurra(T.jogo,EU,11);T.quadro(1/30);if(T.n(44)>antes){if(pinta>pintou)quedas++;break}}await dorme(5)}
+  // só vale a queda que cai num quadro em que o retrovisor é pintado, que é um sim e outro não, e com mais peças no ar do que as que a placa já tem
+  let k=0,tem=0;const passa=t=>{T.quadro(t);tem=T.n(44)||tem};for(;k<150&&quedas<3;k++){for(let q=k*5%23+k%2;q>=0;q--)passa(.001);const x=T.n(45),z=T.n(46),h=k%4*Math.PI/2;T.e.jogo_poe(T.jogo,x-Math.sin(h)*3.2,z-Math.cos(h)*3.2,h);
+    for(let i=0;i<8;i++){const antes=tem,pintou=pinta;T.e.jogo_perdoa(T.jogo);T.e.jogo_empurra(T.jogo,EU,11);passa(1/30);if(tem>antes){if(pinta>pintou)quedas++;break}}await dorme(5)}
   return {pinta,quedas,erros,voltas:k,noAr:T.n(44)}})()`);
 confere(peca.quedas >= 1 && peca.pinta > 0 && peca.erros === 0, 'peça derrubada aparece no retrovisor sem erro da placa', JSON.stringify(peca));
 await b.close(); process.exit(ruins ? 1 : 0);

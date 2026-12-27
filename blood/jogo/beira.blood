@@ -374,11 +374,11 @@ priv fn varre(mut j: Jogo, x: f32, z: f32) needs { placa.Gl } {
 
 /// Vem logo depois do capim, com a foto das folhas ainda ligada.
 pub fn beira(mut j: Jogo, x: f32, z: f32) needs { placa.Gl } {
-    if j.p.rapido || j.cam[1] > j.m.altura(x, z) + 40.0 { return }
+    if j.p.rapido || !j.m.tem(x, z, 130.0) || j.cam[1] > j.m.altura(x, z) + 40.0 { return }
     j.beira.capina(j.m, x, z)
     varre(mut j, x, z)
     placa.Gl.liga_tex(FOTO_FOLHA, placa.T2A, j.p.t_mato[0])
-    placa.Gl.liga_tex(2, placa.T2, j.piso.normal)
+    placa.Gl.liga_tex(2, placa.T2A, j.p.t_pende)
     placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
     for k in 0..3u64 {
         if j.beira.n[k] == 0 { continue }

@@ -1,4 +1,4 @@
-"""Fotos já no tamanho em que o jogo usa: mat/c (celular), gente/m (celular e gráficos leve e médio) os dois mapas do chão e as fotos do
+"""Fotos já no tamanho em que o jogo usa: mat/c (celular), gente/m (celular e gráficos leve e médio) o mapa dos quintais e as fotos do
 mato pela metade (celular).
 
 Antes a foto inteira era baixada e reduzida na hora de subir para a placa. A conta aqui é a mesma que a placa fazia: média de cada quatro pontos,
@@ -87,8 +87,8 @@ def faz(t):
 
 if __name__ == '__main__':
     l = [(material, f) for f in glob.glob(f'{JOGO}/mat/m/*.webp')] + [(roupa, f) for f in glob.glob(f'{JOGO}/gente/*.webp')]
-    l += [(chao, f'{JOGO}/blood/{n}.webp') for n in ('campo', 'quintal')] + [(mato, f'{JOGO}/blood/mato{n}.webp') for n in (0, 2, 3)]
+    l += [(chao, f'{JOGO}/blood/{n}.webp') for n in ('quintal',)] + [(mato, f'{JOGO}/blood/mato{n}.webp') for n in (0, 2, 3)]
     with ProcessPoolExecutor() as ex:
         list(ex.map(faz, l))
-    for p in ('mat/m/*', 'mat/c/*', 'gente/*.webp', 'gente/m/*', 'blood/campo*', 'blood/quintal*', 'blood/mato*.webp'):
+    for p in ('mat/m/*', 'mat/c/*', 'gente/*.webp', 'gente/m/*', 'blood/quintal*', 'blood/mato*.webp'):
         print(p, round(sum(map(os.path.getsize, glob.glob(f'{JOGO}/{p}'))) / 1e6, 2), 'MB')

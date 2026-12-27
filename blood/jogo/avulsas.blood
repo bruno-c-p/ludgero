@@ -2,9 +2,9 @@
 namespace jogo
 
 /// Levanta em `f` os prédios do mapa que ficaram sem modelo, com paredes, laje ou telhado. `ja`: pontos onde já existe construção.
-pub fn avulsas(mut f: Malha, mut tons: Tons, mut p: Paredes, m: Mundo, w: Json, ja: [(f32, f32)], fora: [(f32, f32)]) {
+pub fn avulsas(mut f: Malha, mut tons: Tons, mut p: Paredes, w: Json, ja: [(f32, f32)], fora: [(f32, f32)]) {
     // os pontos em quadrados de 8 m
-    let cab: Vec<u32> = Vec.filled(1024 * 1024, 0)
+    let cab: Vec<u32> = Vec.filled((CX * 64 * CZ * 64).to_u64(), 0)
     let prox: Vec<u32> = [0u32]
     for (x, z) in ja {
         let k = casa8(x, z)
@@ -45,8 +45,10 @@ pub fn avulsas(mut f: Malha, mut tons: Tons, mut p: Paredes, m: Mundo, w: Json, 
         }
         let y0: f32 = 9999.0
         let alto: f32 = -9999.0
-        for k in 0..planta.len() / 2 {
-            let h = m.altura(planta[k * 2], planta[k * 2 + 1])
+        // a altura do terreno em cada canto (mundo.mjs)
+        let cantos = w.nums(w.item(b, 9))
+        while cantos.len() < planta.len() / 2 { cantos.push(0.0) }
+        for h in cantos {
             y0 = std.f32.min(y0, h)
             alto = std.f32.max(alto, h)
         }
@@ -66,6 +68,9 @@ pub fn avulsas(mut f: Malha, mut tons: Tons, mut p: Paredes, m: Mundo, w: Json, 
             // a parede enterra até o ponto mais baixo; a janela conta do mais alto
             let d = y0 - alto - 0.3
             f.face([xa, y0 - 0.3, za, xb, y0 - 0.3, zb, xb, topo, zb, xa, topo, za], [0.0, d, l, d, l, topo - alto, 0.0, topo - alto], tt, x, y0, z)
+            // o ponto de baixo e o de cima de cada ponta da parede
+            let v = f.conta()
+            for (n, h) in [(4u32, cantos[k]), (3, cantos[q]), (2, cantos[q]), (1, cantos[k])] { mede_ponto(mut f, v - n, h) }
             if !reto { p.poe(Solido { x: (xa + xb) / 2.0, z: (za + zb) / 2.0, c: (xb - xa) / l, s: (zb - za) / l, hx: l / 2.0, hz: 0.3, base: y0 - 1.0, topo, r: 0.0 }) }
         }
         if reto { p.poe(Solido { x, z, c, s, hx, hz, base: y0 - 1.0, topo, r: 0.0 }) }
@@ -85,7 +90,7 @@ pub fn avulsas(mut f: Malha, mut tons: Tons, mut p: Paredes, m: Mundo, w: Json, 
 
 const CORES: [u32; 6] = [0xE9E3D4, 0xD8CDB6, 0xE6DCC0, 0xCFD6D4, 0xE3CFAE, 0xDAD8D0]
 
-priv fn casa8(x: f32, z: f32) -> u64 { limita((z - Z0) / 8.0, 0.0, 1023.0).to_u64() * 1024 + limita((x - X0) / 8.0, 0.0, 1023.0).to_u64() }
+priv fn casa8(x: f32, z: f32) -> u64 { limita((z - Z0) / 8.0, 0.0, (CZ * 64 - 1).to_f32()).to_u64() * (CX * 64).to_u64() + limita((x - X0) / 8.0, 0.0, (CX * 64 - 1).to_f32()).to_u64() }
 
 priv fn telhado(mut f: Malha, x: f32, z: f32, c: f32, s: f32, y: f32, hx: f32, hz: f32, lx: f32, lz: f32, h: f32, t: Tinta) {
     // cantos do beiral e as duas pontas da cumeeira

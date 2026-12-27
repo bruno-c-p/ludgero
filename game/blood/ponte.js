@@ -1,16 +1,16 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
 import { liga as ligaSom } from './som.js?v=83f489e19a09';
-import { ligaMapa } from './mapa.js?v=3b6e0ae21586';
-import { ligaPainel } from './painel.js?v=a29ecbcff48c';
-import { ligaComando, guarda } from './comando.js?v=e353dfa5b89a';
-import { ligaSala } from './sala.js?v=64cf12bd5fab';
+import { ligaMapa } from './mapa.js?v=8ed0fead801e';
+import { ligaPainel } from './painel.js?v=7bc037a5bcb1';
+import { ligaComando, guarda } from './comando.js?v=f67d571047d1';
+import { ligaSala } from './sala.js?v=d353300af3ed';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=a9bff03d7a61';
 import { nomeDaPlaca, formatoDaCena, placaFraca } from './aparelho.js?v=48c0300aa8af';
 import { tiraTabelas, poeTabelas } from './tabelas.js?v=216124057f39';
 import { poupa } from './poupa.js?v=69313c70fa8f';
-import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=5ab444bf0e33';
+import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=bffbee2ba7af';
 import { compressorDe, semCompressao } from './aperta.js?v=e98c34c1d1a2';
 window.VIVA = 1; const nasceu = performance.now(); try { delete sessionStorage.ludgero_volta; } catch { } // todos os programas da página chegaram (o aviso de quem não chegou está em pagina.mjs)
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];

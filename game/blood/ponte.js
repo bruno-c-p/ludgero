@@ -1,16 +1,16 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
 import { liga as ligaSom } from './som.js?v=fbfbaac9c2ec';
-import { ligaMapa } from './mapa.js?v=e921e2c84447';
-import { ligaPainel } from './painel.js?v=6ae88755c786';
-import { ligaComando, guarda } from './comando.js?v=c610401a8af4';
-import { ligaSala } from './sala.js?v=77d76f782527';
+import { ligaMapa } from './mapa.js?v=1a830b8e39a9';
+import { ligaPainel } from './painel.js?v=81fbbb3b97f4';
+import { ligaComando, guarda } from './comando.js?v=c45e4c25bc54';
+import { ligaSala } from './sala.js?v=bf05c5484ae5';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=a9bff03d7a61';
-import { nomeDaPlaca, formatoDaCena } from './aparelho.js?v=770e05745feb';
+import { nomeDaPlaca, formatoDaCena, placaFraca } from './aparelho.js?v=48c0300aa8af';
 import { tiraTabelas, poeTabelas } from './tabelas.js?v=216124057f39';
 import { poupa } from './poupa.js?v=69313c70fa8f';
-import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=ef696e780e27';
+import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=a79e45d8f3d5';
 import { compressorDe, semCompressao } from './aperta.js?v=e98c34c1d1a2';
 window.VIVA = 1; const nasceu = performance.now(); try { delete sessionStorage.ludgero_volta; } catch { } // todos os programas da página chegaram (o aviso de quem não chegou está em pagina.mjs)
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
@@ -39,7 +39,9 @@ tela.addEventListener('webglcontextlost', v => { v.preventDefault(); perdeuPlaca
 const CENA = ANDROID ? formatoDaCena(gl) : { cor: gl.R11F_G11F_B10F, amostras: 2 }, corDe = f => f === gl.R11F_G11F_B10F ? CENA.cor : f; // no Android, prova antes
 if (!CENA && !gl.isContextLost()) { falha_('A placa de vídeo deste aparelho não pinta as cores do jogo. Manda um print desta tela: ' + PLACA); throw new Error('sem cor'); }
 // tocando na versão, no canto da capa, aparece junto com as medidas da tela
-window.PLACA = () => `${PLACA} · cor ${CENA.cor === gl.R11F_G11F_B10F ? 'R11F' : 'RGBA16F'} ${CENA.amostras}x · compressão ${comprime()} · ${recusados.length ? recusados.length + ' desenhos recusados: ' + recusados[0] : 'nenhum desenho recusado'}`;
+// Celular fraco: a placa pinta poucos pontos por quadro, então os programas saem com a conta de luz curta (#define FRACO, em sombreado.blood). ?fraco liga em qualquer aparelho, ?fraco=0 desliga
+const FRACO = qs.has('fraco') ? qs.get('fraco') !== '0' : ANDROID && placaFraca(PLACA);
+window.PLACA = () => `${PLACA}${FRACO ? ' · luz curta' : ''} · cor ${CENA.cor === gl.R11F_G11F_B10F ? 'R11F' : 'RGBA16F'} ${CENA.amostras}x · compressão ${comprime()} · ${recusados.length ? recusados.length + ' desenhos recusados: ' + recusados[0] : 'nenhum desenho recusado'}`;
 // Valor "flat" sai do primeiro vértice do triângulo. O padrão do WebGL é o último, e aí o Safari copia os índices a cada pedaço desenhado: foi o que fechava a página no jogo normal. ?pv=0 deixa no padrão, para comparar
 { const pv = qs.get('pv') !== '0' && gl.getExtension('WEBGL_provoking_vertex'); if (pv) pv.provokingVertexWEBGL(pv.FIRST_VERTEX_CONVENTION_WEBGL); }
 const atributo = poupa(gl, !(qs.get('sem') || '').split(',').includes('poupa'));
@@ -156,7 +158,7 @@ const prova = qs.has('prova') ? (await import('./provas.js')).provas(qs.get('pro
 const medido = guarda.get('blood_partes', null), interrompido = !!medido?.T && !medido.fim; // a última tabela do Benchmark, e se a página fechou no meio dela
 const custo_ = qs.has('custo') && !interrompido ? await import('./custo.js?v=8de8ab7fad0c') : null; // quanto cada parte do quadro custa à placa (custo.js)
 const comTabelas = new WeakMap(); // o que tabelas.js tirou do texto de cada programa
-const pedePrograma = (v, f, n = poe(gl.createProgram())) => { if (prova) f = prova.troca(f); if (custo_) f = custo_.marca(f); if (corta) f = f.replace('\n', '\n' + corta); [v, f] = [v, f].map(s => s.replace('\n', `\n#define CONTRARIO ${recorta ? 1 : 0}\n${celular ? '#define CELULAR\n' : ''}`)); let tabelas = []; if (ANDROID || qs.has('tabelas')) [f, tabelas] = tiraTabelas(f); const p = O[n]; for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); if (tabelas.length) comTabelas.set(p, tabelas); custo_?.anota(p, v, f); if (qs.has('fps')) console.log('programa', n, f.length); return n; };
+const pedePrograma = (v, f, n = poe(gl.createProgram())) => { if (prova) f = prova.troca(f); if (custo_) f = custo_.marca(f); if (corta) f = f.replace('\n', '\n' + corta); [v, f] = [v, f].map(s => s.replace('\n', `\n#define CONTRARIO ${recorta ? 1 : 0}\n${celular ? '#define CELULAR\n' : ''}${FRACO ? '#define FRACO\n' : ''}`)); let tabelas = []; if (ANDROID || qs.has('tabelas')) [f, tabelas] = tiraTabelas(f); const p = O[n]; for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); if (tabelas.length) comTabelas.set(p, tabelas); custo_?.anota(p, v, f); if (qs.has('fps')) console.log('programa', n, f.length); return n; };
 // Depois de montado, o programa não precisa mais do texto nem das duas partes compiladas, que o navegador guardaria até o fim.
 // O teste ?partes lê o texto para dar nome a cada programa
 const soltaTexto = p => { if (!qs.has('partes')) for (const h of gl.getAttachedShaders(p)) { gl.detachShader(p, h); gl.deleteShader(h); } };
@@ -222,7 +224,7 @@ const lugares = new WeakMap(), env = {
   pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_celular: () => +celular, pagina_agora: () => performance.now(), pagina_cabe: () => +(window.READY || subindo < LEVA), pagina_data: () => Date.now() / 1000,
   pagina_relato: (k, p, n) => k === 5 ? painel?.marcas(marcas_ = Array.from(f32(p, n))) : k === 4 ? painel?.recebe(f32(p, n)) : k === 3 ? mapa?.rota(f32(p, n)) : k === 2 ? sala?.placas(f32(p, n)) : som?.recebe(k, f32(p, n)), pagina_envia: (p, n) => sala?.envia(str(p, n)),
 };
-e = (await WebAssembly.instantiate(await programa(s => diga(0, s)), { env })).exports; e.__wasm_call_ctors?.(); nota('compilado'); jogo = e.jogo_novo(); nota('nascido'); if ((qs.get('sem') || '').split(',').includes('longe')) e.jogo_sem_longe(jogo); if ((qs.get('sem') || '').split(',').includes('perto')) e.jogo_sem_perto(jogo); if ((qs.get('sem') || '').split(',').includes('guarda')) e.jogo_sem_guarda(jogo); if ((qs.get('sem') || '').split(',').includes('oculto')) e.jogo_sem_oculto(jogo, 1); 
+e = (await WebAssembly.instantiate(await programa(s => diga(0, s)), { env })).exports; e.__wasm_call_ctors?.(); nota('compilado'); jogo = e.jogo_novo(); nota('nascido'); e.jogo_forma(jogo, +guarda.get('forma', 0) || 0); e.jogo_peso(jogo, +qs.get('peso') || (FRACO ? 4 : DEDO || qs.has('leve') ? 2 : 1)); // no celular a imagem tem metade da altura: o triângulo miúdo some mais perto. ?peso=1 volta, para comparar if ((qs.get('sem') || '').split(',').includes('longe')) e.jogo_sem_longe(jogo); if ((qs.get('sem') || '').split(',').includes('perto')) e.jogo_sem_perto(jogo); if ((qs.get('sem') || '').split(',').includes('guarda')) e.jogo_sem_guarda(jogo); if ((qs.get('sem') || '').split(',').includes('oculto')) e.jogo_sem_oculto(jogo, 1); 
 // ---- painel, capa, teclas e dedo ----
 const TESTE = qs.has('teste'), MEDE = qs.has('medir'), dedo = DEDO;
 // No celular as roupas chegam sempre no tamanho leve: as do Bonito são 95 MB a mais. O que foi escolhido vale depois de abrir.
@@ -231,7 +233,7 @@ const poeQ = () => e.jogo_qualidade(jogo, dedo && !window.READY ? Math.min(Q, 1)
 // ESCALA_CEL e MAXIMO_CEL são sobre 2 pontos por ponto da página; no computador começa onde a imagem já ficava no gráfico médio.
 const ESCALA_CEL = .675, MAXIMO_CEL = 1.5, BASE = () => Math.min(devicePixelRatio, 2), porCento = x => Math.min(100, Math.round(x * BASE() / devicePixelRatio * 100));
 const INICIO = porCento(dedo ? ESCALA_CEL : Math.min(.75, 1.0125 / BASE())), MAXIMO = dedo ? porCento(MAXIMO_CEL) : 100, MINIMO = 30; let nitidez = Math.min(MAXIMO, Math.max(MINIMO, +guarda.get('opt', {}).esc || INICIO));
-painel = ligaPainel({ nomes: i => sala?.nome(i) || 'amigo', avisa: t => sala?.aviso(t), balcao: { escolhe: c => fila.push(() => e.jogo_escolhe(jogo, c)), fecha: () => fila.push(() => e.jogo_fecha_balcao(jogo)), guarda: v => guarda.set('grana', v) } });
+painel = ligaPainel({ nomes: i => sala?.nome(i) || 'amigo', avisa: t => sala?.aviso(t), balcao: { escolhe: c => fila.push(() => e.jogo_escolhe(jogo, c)), fecha: () => fila.push(() => e.jogo_fecha_balcao(jogo)), guarda: v => guarda.set('grana', v) }, guardaForma: v => guarda.set('forma', v) });
 { const v = guarda.get('grana', null); if (Number.isFinite(v)) e.jogo_grana(jogo, v); }
 comando = ligaComando({ e, jogo, tela, painel, faz: f => fila.push(f), mapa: () => mapa, som: () => audio, pronto: () => window.READY, oficina: () => oficina, qualidade: q => { Q = q; fila.push(poeQ); }, nitidez: { inicio: INICIO, maximo: MAXIMO, muda: v => nitidez = v } });
 if (TESTE || MEDE) comando.poe('play'); else { comando.abre(); e.jogo_estado(jogo, 0); }
@@ -252,7 +254,7 @@ const st = $('st'), mostraSt = (d, x = 0, y = 0) => { st.classList.toggle('on', 
 tela.addEventListener('touchstart', v => { v.preventDefault(); usaDedo(); for (const t of v.changedTouches) D[t.identifier] = { x: TELA.x(t), y: TELA.y(t), a: TELA.x(t) < TELA.w / 2 && !Object.values(D).some(d => d.a) }, D[t.identifier].a && mostraSt(D[t.identifier]); }, { passive: false });
 // Na moto, o direcional todo para a frente contaria como correr, que nela é o grau: a ponta do curso vira a tecla de acelerar e o resto fica abaixo do limite
 let fundo = false; const anda = (x, z) => { const moto = document.body.dataset.m45 === 'moto', cheio = moto && z > .9, l = moto ? Math.max(1, Math.hypot(x, cheio ? 0 : z) / .9) : 1; if (cheio !== fundo) tecla('Dedo', (fundo = cheio) ? 1 : 0); fila.push(() => e.jogo_anda(jogo, x / l, cheio ? 0 : z / l)); };
-tela.addEventListener('touchmove', v => { v.preventDefault(); for (const t of v.changedTouches) { const d = D[t.identifier]; if (!d) continue; const x = TELA.x(t) - d.x, y = TELA.y(t) - d.y; if (d.a) { const l = Math.max(1, Math.hypot(x, y) / 60); anda(x / 60 / l, -y / 60 / l); mostraSt(d, x / l, y / l); } else { d.x = TELA.x(t); d.y = TELA.y(t); fila.push(() => e.jogo_olha(jogo, x * .006, y * .006)); } } }, { passive: false });
+tela.addEventListener('touchmove', v => { v.preventDefault(); for (const t of v.changedTouches) { const d = D[t.identifier]; if (!d) continue; const x = TELA.x(t) - d.x, y = TELA.y(t) - d.y; if (d.a) { const l = Math.max(1, Math.hypot(x, y) / 60); anda(x / 60 / l, -y / 60 / l); mostraSt(d, x / l, y / l); } else { d.x = TELA.x(t); d.y = TELA.y(t); comando.dedo(x, y); } } }, { passive: false });
 for (const n of ['touchend', 'touchcancel']) tela.addEventListener(n, v => { for (const t of v.changedTouches) { if (D[t.identifier]?.a) { anda(0, 0); mostraSt(); } delete D[t.identifier]; } });
 // Botões. O dedo fica preso ao botão até soltar; no grande (soco e tiro), arrastar sem soltar vira a câmera, para mirar e atirar com o mesmo polegar. Mira liga num toque e desliga no outro.
 let mirando = null; const semMira = () => { if (!mirando) return; mirando.classList.remove('ligado'); mirando = null; tecla('Mira', 0); };
@@ -317,7 +319,7 @@ function gira(t) {
   if (soma > .5) { alivia(conta / soma); if (mede) diga(4, `${Math.round(conta / soma)} fps · ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, 1)} desenhos · ${(e.jogo_numero(jogo, 2) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = 0; }
 }
 // Benchmark (Opções): abre com ?custo=benchmark, e a tela dele é a de partes.js. Se a página fechou no meio, a próxima abertura mostra a tabela até ali em vez de medir
-const comPartes = f => import('./partes.js?v=3444d255dac9').then(f).catch(x => { console.warn('sem benchmark', x); painel.toast('O benchmark não carregou. Tenta de novo.'); });
+const comPartes = f => import('./partes.js?v=b5f86e9e831b').then(f).catch(x => { console.warn('sem benchmark', x); painel.toast('O benchmark não carregou. Tenta de novo.'); });
 $('bmk').onclick = () => comPartes(m => m.vai(true)); $('bmu').onclick = () => comPartes(m => m.ultima(VERSAO)); $('bmu').hidden = !medido?.T?.length;
 const entraParaMedir = () => { comando.poe('play'); e.jogo_estado(jogo, 1); };
 const medeCusto = fora => custo_.mede({ tela, gl, versao: VERSAO, quadro, vai: (...l) => e.jogo_vai(jogo, ...l), entra: entraParaMedir, escala: v => travada = v, base: escala(), livre: () => { if (placar) { placar.para(); placar.para = () => {}; } }, fora });

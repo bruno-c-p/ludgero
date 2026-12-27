@@ -2,7 +2,7 @@
 
 > O jogo agora é a versão em Blood (`blood/README.md`). As partes daqui que falam de three.js, `core.js`, materiais e programas valem para `pipeline/gerador/`, o jogo antigo guardado como ferramenta que grava o mapa. As de acabamento, limites, veículos, cor e cidade valem para os dois. Os testes `tests/foto.sh` e `tests/webgpu.mjs` saíram: estão no commit `0eb5570`.
 
-Mundo aberto de São Ludgero/SC no navegador, em português. Sandbox livre: **sem história e sem placar**. O dinheiro serve para usar os comércios, e quem fica sem ganha o bastante para continuar. A meta de acabamento é foto de rua: tudo que o jogador vê a 2 metros precisa ter relevo, espessura e desgaste. Caixa lisa, textura esticada, objeto flutuando ou repetição óbvia não passam.
+Mundo aberto de São Ludgero/SC no navegador, em português. Sandbox livre: **sem história e sem placar**. As entregas de motoboy são opcionais. O dinheiro serve para usar os comércios, e quem fica sem ganha o bastante para continuar. A meta de acabamento é foto de rua: tudo que o jogador vê a 2 metros precisa ter relevo, espessura e desgaste. Caixa lisa, textura esticada, objeto flutuando ou repetição óbvia não passam.
 
 ## Técnica
 - Three.js 0.187 em `pipeline/gerador/vendor`, módulos ES sem build e sem dependência nova. Só entra asset com licença livre anotada em `game/mat/LICENCAS.csv` (CC0, MIT, CC BY, Apache-2.0). Imagem do Google é só para olhar, nunca para usar.

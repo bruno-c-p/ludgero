@@ -7,6 +7,26 @@ export const guarda = { get(k, d) { try { return JSON.parse(localStorage.getItem
 // na ordem das constantes do começo de blood/jogo/jogo.blood
 const T = { KeyW: 0, ArrowUp: 0, Dedo: 0, KeyS: 1, ArrowDown: 1, KeyA: 2, ArrowLeft: 2, KeyD: 3, ArrowRight: 3, ShiftLeft: 4, ShiftRight: 4, Space: 5, KeyF: 6, KeyL: 8, KeyH: 9, Fogo: 11, Mira: 12, KeyQ: 13, KeyZ: 14, Desce: 15, KeyC: 16, KeyE: 17, AltLeft: 18, Digit1: 19, Digit2: 20 };
 
+/// Quando vale a pena pintar a cidade só um quadro sim, outro não. Devolve a função que recebe o intervalo de cada quadro, em ms.
+/// A conta não é a média de quadros por segundo: é o intervalo em que se está num instante qualquer (soma dos quadrados sobre a soma), que piora quando os quadros saem um longo e um curto.
+/// Quem segura perto de 60 vê todos os quadros inteiros. Quem não segura experimenta, e só fica assim se o intervalo cair de verdade; de tempos em tempos confere de novo.
+/// `antes`: o que ficou guardado da última vez, { liga, sem, com } em ms. `muda(sim)` liga e desliga, `guarda(r)` grava.
+export function ritmo(antes, muda, guarda) {
+  const LENTO = 1000 / 52, GANHO = .92, ASSENTA = 500, PROVA = 2000, OLHADA = 1000;
+  let modo = 'sem', sem = antes?.sem || 0, com = antes?.com || 0, lentas = 0, falta = 0, recuo = 30e3, volta = 30e3, pula = 0, t = 0, q = 0;
+  const vai = (m, liga) => { modo = m; pula = ASSENTA; t = q = lentas = 0; if (liga !== undefined) muda(liga); }, grava = liga => guarda({ liga, sem: Math.round(sem * 10) / 10, com: Math.round(com * 10) / 10 });
+  if (antes?.liga) { vai('com', true); falta = volta; }
+  return ms => {
+    if (!(ms > 0) || ms > 250) { t = q = 0; return; } // a página parou ou carregou um pedaço: não diz nada do ritmo
+    if (falta > 0) falta -= ms; if (pula > 0) { pula -= ms; return; }
+    t += ms; q += ms * ms; if (t < (modo === 'prova' ? PROVA : OLHADA)) return; const v = q / t; t = q = 0;
+    if (modo === 'sem') { lentas = v > LENTO ? lentas + 1 : 0; if (lentas >= 2 && falta <= 0) { sem = v; vai('prova', true); } }
+    else if (modo === 'prova') { com = v; if (com < sem * GANHO) { recuo = 30e3; falta = volta; modo = 'com'; grava(true); } else { falta = recuo; recuo = Math.min(recuo * 2, 480e3); vai('sem', false); grava(false); } }
+    else if (modo === 'com') { if (falta <= 0) { com = v; vai('confere', false); } }
+    else { sem = v; if (sem > LENTO && com < sem * GANHO) { volta = Math.min(volta * 2, 480e3); falta = volta; vai('com', true); } else { volta = 30e3; modo = 'sem'; } grava(modo === 'com'); }
+  };
+}
+
 // e: o WebAssembly; faz(f): roda f entre dois quadros; painel: painel.js; mapa(): mapa.js; som(): audio.js, quando houver; qualidade(q): troca na hora; nitidez: a escala de resolução, em por cento: { inicio, maximo, muda(v) }
 export function ligaComando({ e, jogo, faz, tela, painel, mapa, som, qualidade, nitidez, pronto, oficina }) {
   const opt = { q: 1, sens: 1, vol: 1, inv: 0, ...guarda.get('opt', {}) }, apertadas = new Map(); let estado = 'load', quer = false, indo = false, arrasta = false, mira = false, preso = false;
@@ -25,15 +45,19 @@ export function ligaComando({ e, jogo, faz, tela, painel, mapa, som, qualidade, 
   const naOficina = () => oficina().aberta();
   $('play').onclick = joga; for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { for (const t of document.querySelectorAll('.tab')) t.classList.toggle('on', t.id === b.dataset.tab && !t.classList.contains('on')); };
   const qb = [...document.querySelectorAll('[data-q]')].filter(b => b.closest('#ops')), marca = q => qb.forEach(b => b.classList.toggle('on', +b.dataset.q === q)); qb.forEach(b => b.onclick = () => { opt.q = +b.dataset.q; grava(); marca(opt.q); qualidade(opt.q); });
-  const grava = () => guarda.set('opt', { ...guarda.get('opt', {}), q: opt.q, esc: opt.esc, sens: opt.sens, inv: opt.inv, dobra: opt.dobra }); 
+  const grava = () => guarda.set('opt', { ...guarda.get('opt', {}), q: opt.q, esc: opt.esc, sens: opt.sens, inv: opt.inv }); 
   // escala de resolução: o número acompanha o dedo, a imagem só muda quando ele solta
   const esc = $('esc'), dizEsc = () => $('escn').textContent = esc.value + '%'; esc.max = nitidez.maximo; esc.value = opt.esc || nitidez.inicio; dizEsc(); esc.oninput = dizEsc; esc.onchange = () => { opt.esc = +esc.value; grava(); nitidez.muda(opt.esc); };
   $('sens').value = opt.sens; $('sens').oninput = v => { opt.sens = +v.target.value; grava(); }; $('inv').checked = !!opt.inv; $('inv').onchange = v => { opt.inv = v.target.checked ? 1 : 0; grava(); };
 
-  // em teste, só no celular: a cidade é pintada um quadro sim, outro não (dobra.blood). ?dobra liga sem mexer no que está guardado; o Benchmark lê de dataset se estava ligada
-  [...document.querySelectorAll('#ops .titulo')].find(t => t.textContent === 'Benchmark').previousElementSibling.insertAdjacentHTML('beforebegin', '<div class="linha so-dedo"></div><label class="row so-dedo"><span class="titulo">Mais fps (em teste)</span><input id="dobra" type="checkbox"></label><p class="nota so-dedo">Pinta a cidade um quadro sim, outro não, e no meio só move a imagem. Dirigindo, a nitidez pode oscilar um pouco.</p>');
-  const dobra = $('dobra'), poeDobra = () => { document.body.dataset.dobra = dobra.checked ? 1 : ''; faz(() => e.jogo_dobra(jogo, dobra.checked ? 1 : 0)); };
-  dobra.checked = !!opt.dobra || new URLSearchParams(location.search).has('dobra'); dobra.onchange = () => { opt.dobra = dobra.checked ? 1 : 0; grava(); poeDobra(); }; if (dobra.checked) poeDobra();
+  // quadro dobrado, só no celular: a cidade é pintada um quadro sim, outro não, e no meio a imagem se move (dobra.blood). O jogo decide sozinho.
+  // ?dobra trava ligado e ?dobra=0 trava desligado, para medir; nas páginas de medida só vale o que está no endereço
+  const qs = new URLSearchParams(location.search), preso_ = qs.has('dobra'), dobra = sim => { document.body.dataset.dobra = sim ? 1 : ''; faz(() => e.jogo_dobra(jogo, sim ? 1 : 0)); };
+  const pode = !preso_ && !['teste', 'custo', 'partes', 'medir'].some(k => qs.has(k)); let sozinho = null; // nasce com o jogo andando: a página só diz que é de dedo depois daqui
+  if (preso_ && qs.get('dobra') !== '0') dobra(true); let ultimo = 0;
+  const olhaRitmo = () => { const t = performance.now(), ms = t - ultimo; ultimo = t; if (!pode || estado !== 'play' || !window.READY || document.hidden || !document.body.classList.contains('dedo')) return;
+    (sozinho ||= ritmo(guarda.get('ritmo', null), dobra, r => guarda.set('ritmo', r)))(ms);
+  };
 
   // ---- palavras digitadas ----
   const nomes = [...Object.keys(FROTA), 'bici'], surge = k => { const i = nomes.indexOf(k); let avisou = false, vezes = 0; const tenta = () => faz(() => { if (e.jogo_surge(jogo, i)) return painel.toast('Apareceu: ' + (FROTA[k]?.ficha.nome || 'Bicicleta')); if (!avisou) { avisou = true; painel.toast('Já vem...'); } if (++vezes < 150) setTimeout(tenta, 100); }); tenta(); };
@@ -65,15 +89,17 @@ export function ligaComando({ e, jogo, faz, tela, painel, mapa, som, qualidade, 
   addEventListener('mousedown', v => { if (estado !== 'play' || naOficina() || mapa().aberto() || document.body.classList.contains('dedo')) return; if (document.pointerLockElement !== tela) { arrasta = true; prende(); } if (v.button === 0) tecla('Fogo', 1); if (v.button === 2) tecla('Mira', 1); });
   addEventListener('mouseup', v => { arrasta = false; if (v.button === 0) tecla('Fogo', 0); if (v.button === 2) tecla('Mira', 0); });
   const olha = (x, y) => { const s = .0021 * opt.sens * (mira ? .55 : 1); faz(() => e.jogo_olha(jogo, corta(x, -250, 250) * s, corta(y, -250, 250) * s * (opt.inv ? -1 : 1))); };
+  const arrastaDedo = (x, y) => { const s = .006 * opt.sens; faz(() => e.jogo_olha(jogo, x * s, y * s * (opt.inv ? -1 : 1))); };
   addEventListener('mousemove', v => { if (estado === 'play' && !naOficina() && !mapa().aberto() && (document.pointerLockElement === tela || arrasta)) olha(v.movementX, v.movementY); });
   addEventListener('wheel', v => { if (estado === 'play' && !mapa().aberto()) faz(() => e.jogo_aproxima(jogo, v.deltaY * .001)); }, { passive: true });
   document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) preso = true; else if (preso && estado === 'play' && !naOficina() && !mapa().aberto()) pausa(); });
-  // direto para o ponto marcado, com a tela escura até a rua de lá ficar pronta
-  function vai() { if (!mapa().marcado()) return; mapa().abre(false); $('fade').className = 'on'; prende(); setTimeout(() => faz(() => { e.jogo_ir(jogo); const t = performance.now(), abre = setInterval(() => { if (e.jogo_numero(jogo, 0) !== 1 && performance.now() - t < 15e3) return; clearInterval(abre); setTimeout(() => $('fade').className = '', 250); }, 60); }), 500); }
+  // direto para o ponto marcado, com a tela escura até a rua de lá ficar pronta; com um pedido de entrega o jogo só avisa que não dá
+  function vai() { const pedido = e.jogo_numero(jogo, 60); if (!pedido && !mapa().marcado()) return; mapa().abre(false); if (pedido) { prende(); faz(() => e.jogo_ir(jogo)); return; } $('fade').className = 'on'; prende(); setTimeout(() => faz(() => { e.jogo_ir(jogo); const t = performance.now(), abre = setInterval(() => { if (e.jogo_numero(jogo, 0) !== 1 && performance.now() - t < 15e3) return; clearInterval(abre); setTimeout(() => $('fade').className = '', 250); }, 60); }), 500); }
 
   // ---- controle de videogame: os mesmos botões do jogo ----
   const antes = {}; let andava = false; const segura = {};
   function passo(dt) {
+    olhaRitmo();
     const g = estado === 'play' && !naOficina() && navigator.getGamepads?.()?.[0]; if (!g) return; const d = v => Math.abs(v) < .16 ? 0 : v, b = i => g.buttons[i]?.value || 0, novo = i => { const v = b(i) > .5, o = antes[i]; antes[i] = v; return v && !o; }, m = document.body.dataset.m45, carro = m === 'carro' || m === 'moto', voa = m === 'voo';
     const x = d(g.axes[0]), z = carro ? b(7) - b(6) : -d(g.axes[1]); if (x || z || andava) faz(() => e.jogo_anda(jogo, x, z)); andava = !!(x || z); const lx = d(g.axes[2]), ly = d(g.axes[3]); if (lx || ly) faz(() => e.jogo_olha(jogo, lx * 2.7 * dt, ly * 1.8 * dt));
     const toca = c => { tecla(c, 1); setTimeout(() => tecla(c, 0), 60); }, fica = (c, on) => { if (!!segura[c] !== !!on) { segura[c] = on; tecla(c, on ? 1 : 0); } };
@@ -83,7 +109,7 @@ export function ligaComando({ e, jogo, faz, tela, painel, mapa, som, qualidade, 
     if (novo(12)) toca('KeyZ'); if (novo(3)) toca('KeyF'); if (novo(2)) toca('KeyE'); if (novo(4)) toca('KeyQ'); if (novo(8)) toca('KeyC'); if (novo(9)) pausa();
   }
   marca(opt.q);
-  return { tecla, solta, olha, prende, passo, pausa, joga, vai, opt, estado: () => estado, poe,
+  return { tecla, solta, olha, dedo: arrastaDedo, prende, passo, pausa, joga, vai, opt, estado: () => estado, poe,
     // a página abre na capa enquanto a cidade baixa; quem já apertou Jogar entra assim que ela fica pronta
     abre() { $('loading').style.display = 'none'; $('menu').className = 'on carrega'; },
     chegou() { estado = 'menu'; $('ver').textContent = 'versão ' + VERSAO; raiz.classList.add('cidade'); $('loading').style.display = 'none'; if (quer) joga(); else $('menu').className = 'on'; } };

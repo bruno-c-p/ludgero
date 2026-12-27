@@ -59,6 +59,8 @@ pub struct Detalhe {
     tipos: Vec<Solta>
     pub fora: Vec<(f32, f32)>
     copias: Vec<f32>, pub lotes: Vec<LoteSolto>, pub buf: u32
+    /// maior que 1, a peça solta troca de malha e some mais perto
+    pub peso: f32 = 1.0
     /// paredes que podem esconder o que está atrás; e as conferidas, com o número do bloco
     volumes: Vec<Solido>, pub tampas: Vec<(u64, Solido)>, fazendo: Vec<BlocoFazendo>
 }
@@ -330,10 +332,10 @@ pub fn Detalhe.escolhe(mut t: Detalhe, tapa: Oculto, pl: [f32; 24], x: f32, z: f
     for i in 0..t.tipos.len() {
         for nivel in 0..3u64 {
             let ini = t.copias.len()
-            let r = t.tipos[i].alcance
+            let rente = t.tipos[i].rente / std.f32.sqrt(t.peso)
+            let r = std.f32.max(rente, t.tipos[i].alcance / std.f32.max(1.0, t.peso * 0.5))
             // 0 de perto, 1 de longe, 2 sombra
             if nivel == 2 && !t.tipos[i].sombra { continue }
-            let rente = t.tipos[i].rente
             let da_rua = t.tipos[i].obj == NAO
             let de: f32 = if nivel == 1 { rente } else { 0.0 }
             let ate: f32 = if nivel == 1 { r } else if nivel == 0 || da_rua { rente } else { 60.0 }

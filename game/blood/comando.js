@@ -14,10 +14,11 @@ const T = { KeyW: 0, ArrowUp: 0, Dedo: 0, KeyS: 1, ArrowDown: 1, KeyA: 2, ArrowL
 /// uma prova azarada, num trecho pesado, deixava o celular sem a ajuda por minutos. Quem mostra folga sai em menos conferências.
 /// Só liga abaixo de 45 quadros por segundo e só sai por folga acima de 50: no meio fica como está.
 /// Para ligar conta a média das últimas oito olhadas com a cidade inteira (quatro, no começo): senão uma esquina pesada fazia quem passa de 50 ficar ligando e desligando.
+/// Com a ajuda ligada e ainda lento por quatro olhadas seguidas, `mais(2)` passa a mover dois quadros para cada inteiro; depois de cada conferência volta a um e olha de novo.
 /// `antes`: o que ficou guardado da última vez, { liga, sem, com } em ms. `muda(sim)` liga e desliga, `guarda(r)` grava.
-export function ritmo(antes, muda, guarda, fraco = false) {
-  const LENTO = 1000 / 45, FOLGADO = 1000 / 50, GANHO = .92, ASSENTA = 500, OLHADA = 1000, PROVAS = fraco ? 5 : 3;
-  let modo = 'sem', sem = antes?.sem || 0, com = antes?.com || 0, primeira = 0, folga = false, vistas = [], sinal = 0, falta = 0, recuo = 10e3, volta = 30e3, pula = 0, t = 0, lista = [];
+export function ritmo(antes, muda, guarda, fraco = false, mais = () => { }) {
+  const LENTO = 1000 / 45, FOLGADO = 1000 / 50, GANHO = .92, POUCO = 1000 / (fraco ? 52 : 45), ASSENTA = 500, OLHADA = 1000, PROVAS = fraco ? 5 : 3;
+  let modo = 'sem', sem = antes?.sem || 0, com = antes?.com || 0, primeira = 0, folga = false, vistas = [], sinal = 0, falta = 0, recuo = 10e3, volta = 30e3, pula = 0, t = 0, lista = [], lentas = 0;
   const vai = (m, liga) => { modo = m; pula = ASSENTA; t = 0; lista = []; if (liga !== undefined) muda(liga); }, grava = liga => guarda({ liga, sem: Math.round(sem * 10) / 10, com: Math.round(com * 10) / 10 });
   if (antes?.liga) { vai('com', true); falta = volta; }
   return ms => {
@@ -34,11 +35,11 @@ export function ritmo(antes, muda, guarda, fraco = false) {
       sem = (primeira + v) / 2; const serve = media > FOLGADO && com < sem * GANHO;
       if (serve) { sinal = 0; falta = volta = 30e3; vai('com', true); } else { falta = recuo; recuo = Math.min(recuo * 2, 480e3); modo = 'sem'; } grava(serve);
     }
-    else if (modo === 'com') { if (falta <= 0) { primeira = v; vai('confere', false); } }
+    else if (modo === 'com') { if (falta <= 0) { primeira = v; vai('confere', false); } else if ((lentas = media > POUCO ? lentas + 1 : 0) === 4) mais(2); }
     else if (modo === 'confere') { sem = v; folga = media < FOLGADO; vai('volta', true); }
     else {
       com = (primeira + v) / 2; modo = 'com';
-      if (!folga && com < sem * GANHO) { sinal = 0; recuo = 10e3; volta = Math.min(volta * 2, 480e3); falta = volta; grava(true); }
+      lentas = 0; mais(1); if (!folga && com < sem * GANHO) { sinal = 0; recuo = 10e3; volta = Math.min(volta * 2, 480e3); falta = volta; grava(true); }
       else if ((sinal += folga ? 2 : 1) < PROVAS) falta = 5e3;
       else { sinal = 0; vistas = []; volta = 30e3; falta = recuo; recuo = Math.min(recuo * 2, 480e3); vai('sem', false); grava(false); }
     }
@@ -74,7 +75,7 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, qual
   const pode = !preso_ && !['teste', 'custo', 'partes', 'medir'].some(k => qs.has(k)); let sozinho = null; // nasce com o jogo andando: a página só diz que é de dedo depois daqui. No celular fraco começa ligado, e a conferência tira se não ajudar
   if (preso_ && qs.get('dobra') !== '0') dobra(true); let ultimo = 0;
   const olhaRitmo = () => { const t = performance.now(), ms = t - ultimo; ultimo = t; if (!pode || estado !== 'play' || !window.READY || document.hidden || !document.body.classList.contains('dedo')) return;
-    (sozinho ||= ritmo(fraco ? { ...guarda.get('ritmo', {}), liga: true } : guarda.get('ritmo', null), dobra, r => guarda.set('ritmo', r), fraco))(ms);
+    (sozinho ||= ritmo(fraco ? { ...guarda.get('ritmo', {}), liga: true } : guarda.get('ritmo', null), dobra, r => guarda.set('ritmo', r), fraco, n => faz(() => e.jogo_dobra_vezes(jogo, n))))(ms);
   };
 
   // ---- palavras digitadas ----

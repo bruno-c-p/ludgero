@@ -19,6 +19,8 @@ pub struct Dobra {
     pub ligada: bool = false
     /// o último quadro foi pintado inteiro e tem a distância guardada
     pub pode: bool = false
+    /// quantos quadros seguidos só movem a imagem, quantos já moveram desde o último inteiro e a que hora do jogo ele foi pintado
+    pub vezes: u32 = 1, movidos: u32 = 0, pintou: f32 = 0.0
     /// quantos quadros seguidos ainda podem sair inteiros por causa de alguém colado à câmera
     pub folga: f32 = FOLGA
     /// quadros pintados inteiros
@@ -30,6 +32,8 @@ pub struct Dobra {
     pub luz: f32 = 1.0, partes: Vec<([f32; 4], [f32; 3])> = [], pes: f32 = 0.0
     /// placa fraca: a tela toda pelo caminho curto (`toda`), a sombra do carro em volta dele (`chao`) e `prog` só em volta de quem andou
     pub curta: bool = false, toda: Option<Prog> = .None, chao: Option<Prog> = .None
+    /// programas pedidos à placa e ainda não montados
+    pedidos: Vec<u32> = [], montada: bool = false
     prog: Option<Prog> = .None, u_b: i32 = 0, vp: [f32; 16] = [0.0f32; 16]
 }
 
@@ -158,30 +162,49 @@ uniform vec4 uQ[7];out vec2 vU;void main(){vec4 q=uQ[gl_VertexID/6];int k=gl_Ver
 pub fn Dobra.encurta(mut d: Dobra) {
     if d.curta { return }
     d.curta = true
-    d.prog = .None
+    d.montada = false
+    d.pedidos.clear()
 }
 
-priv fn Dobra.programa(mut d: Dobra) -> Prog needs { placa.Gl } {
-    match d.prog {
-        .Some(p) => { return p }
-        .None => {}
-    }
+/// Os textos dos programas: `prog` e, no caminho curto, também `toda` e `chao`.
+priv fn Dobra.textos(d: Dobra) -> Vec<(str, str)> {
     let t = FS_FINAL.replace("in vec2 vU;", "in vec2 vU;vec2 gU_;").replace("uniform vec4 uJ,uT;", "uniform vec4 uT;").replace("texture(uCor,vU).rgb", "nitida_(gU_)").replace("texture(uCor,vU+d).rgb", "texture(uCor,gU_+d).rgb").replace("texture(uCor,vU-d).rgb", "texture(uCor,gU_-d).rgb").replace("in vec2 vU;vec2 gU_;", "in vec2 vU;vec2 gU_;float meio_,cresce_;vec3 nitida_(vec2 u);vec2 vem_(vec2 s);")
     t = t.replace("texture(uNor,vU)", "texture(uNor,gU_)").replace("lg(vU", "lg(gU_").replace("void main(){", "vec3 sombra_=vec3(1.);float beira_=1e3;void fim_(){").replace("c*=exp(", "if(k1-k0<beira_)c*=exp(").replace(" c=agx(c);", " c*=sombra_;c=agx(c);").replace("-.03,max(k1-yl,0.)+.03", "-.03-.01*cresce_-FOLGA_*meio_,max(k1-yl,0.)+.03+.01*cresce_+FOLGA_*meio_").replace("#define NI_ .42", "#define NI_ (.42+(NIB_*meio_+cresce_)*(uJ.z>0.?.2:1.))")
+    let l: Vec<(str, str)> = []
     if d.curta {
-        d.chao = .Some(Prog.novo([VS_VOLTA], ["#define FOLGA_ .03\n#define NIB_ 2.4\n", DA_TELA, t.clone(), NO_CHAO, SOMBRA_DO_CARRO, FS_CURTA.replace("fim_();}", "sombra_carro_();fim_();}")]))
-        d.toda = .Some(Prog.novo([VS_CURTA], ["#define FOLGA_ .03\n#define NIB_ 2.4\n", DA_TELA, t.clone(), FS_CURTA]))
         let i = "vec3 nitida_(vec2 u){"
-        d.prog = .Some(Prog.novo([VS_QUEM], ["#define FOLGA_ .03\n#define NIB_ 2.4\n", DA_TELA, t, FS_DOBRA.replace(i, "vec3 nitida_(vec2 u){vec2 p_=u/uJ.xy-.5,f_=p_-floor(p_);f_*=(1.-f_)*4.;meio_=max(f_.x,f_.y);return texture(uCor,u).rgb;}\n#define NIT_ .85\nvec3 cubica_(vec2 u){"), SOMBRA_DO_CARRO, FIM_DOBRA]))
+        l.push((cabeca("", [VS_QUEM]), cabeca("", ["#define FOLGA_ .03\n#define NIB_ 2.4\n", DA_TELA, t.clone(), FS_DOBRA.replace(i, "vec3 nitida_(vec2 u){vec2 p_=u/uJ.xy-.5,f_=p_-floor(p_);f_*=(1.-f_)*4.;meio_=max(f_.x,f_.y);return texture(uCor,u).rgb;}\n#define NIT_ .85\nvec3 cubica_(vec2 u){"), SOMBRA_DO_CARRO, FIM_DOBRA])))
+        l.push((cabeca("", [VS_CURTA]), cabeca("", ["#define FOLGA_ .03\n#define NIB_ 2.4\n", DA_TELA, t.clone(), FS_CURTA])))
+        l.push((cabeca("", [VS_VOLTA]), cabeca("", ["#define FOLGA_ .03\n#define NIB_ 2.4\n", DA_TELA, t.clone(), NO_CHAO, SOMBRA_DO_CARRO, FS_CURTA.replace("fim_();}", "sombra_carro_();fim_();}")])))
     } else {
-        d.prog = .Some(Prog.novo([VS_TELA.replace("ZTELA", "0.")], ["#define NIT_ .85\n#define FOLGA_ 0.\n#define NIB_ .9\n", DA_TELA, t, FS_DOBRA, SOMBRA_DO_CARRO, FIM_DOBRA]))
+        l.push((cabeca("", [VS_TELA.replace("ZTELA", "0.")]), cabeca("", ["#define NIT_ .85\n#define FOLGA_ 0.\n#define NIB_ .9\n", DA_TELA, t.clone(), FS_DOBRA, SOMBRA_DO_CARRO, FIM_DOBRA])))
     }
-    let p = match d.prog {
-        .Some(p) => p
-        .None => { return d.programa() }
-    }
+    l
+}
+
+/// Pede os programas à placa sem esperar por eles. Montados só na primeira vez que a ajuda ligava, paravam o jogo uns 0,3 s no meio da partida.
+pub fn Dobra.pede(mut d: Dobra) needs { placa.Gl } {
+    if d.montada || d.pedidos.len() > 0 { return }
+    for t in d.textos() { d.pedidos.push(placa.Gl.pede_programa(t.0, t.1)) }
+}
+
+/// Já dá para mover a imagem? Enquanto a placa monta os programas, os quadros saem inteiros.
+pub fn Dobra.pronta(mut d: Dobra) -> bool needs { placa.Gl } {
+    if d.montada { return true }
+    d.pede()
+    let falta = false
+    for p in d.pedidos { if placa.Gl.programa_pronto(p) == 0 { falta = true } }
+    if falta { return false }
+    let p = Prog.de(d.pedidos[0])
+    d.prog = .Some(p)
     d.u_b = placa.Gl.uniforme(p.p, "uB")
-    p
+    if d.curta {
+        d.toda = .Some(Prog.de(d.pedidos[1]))
+        d.chao = .Some(Prog.de(d.pedidos[2]))
+    }
+    d.pedidos.clear()
+    d.montada = true
+    true
 }
 
 /// Cosseno do maior giro da câmera entre dois quadros, 2,5 graus: acima disso aparece na borda uma faixa que ninguém pintou.
@@ -194,13 +217,15 @@ pub fn Jogo.so_move(j: Jogo, f: [f32; 3]) -> bool {
     if j.em() == .None && d.partes.len() != j.quantas_partes() { return false }
     if d.rumo[0] * f[0] + d.rumo[1] * f[1] + d.rumo[2] * f[2] < GIRO_DOBRA { return false }
     if !(d.ligada && d.pode) || j.parede_rente(f, longe_de(j.cam, d.eu)) || j.alguem_colado(f) { return false }
+    // no meio das folhas cada uma anda muito mais que o fundo: ali só um quadro pode vir do inteiro
+    if d.movidos > 0 && longe_de(j.cam, d.eu) > 0.02 && j.bosque.nas_folhas(j.cam[0], j.cam[1], j.cam[2]) { return false }
     let em = match j.em() {
         .Some(i) => i + 1
         .None => 0
     }
     // dentro do carro o painel e a coluna ficam a um palmo: o olho que pula no banco descobre um lado deles que ninguém pintou
     if d.dentro && longe_de(j.olho_no_carro(), d.olho) > PULO_NO_BANCO { return false }
-    d.ligada && d.pode && j.p.rapido && j.pronto && j.aquece == 0 && longe_de(j.cam, d.eu) < std.f32.min(3.0, d.passada * (j.tempo - d.quando) * 1.6 + 0.08) && d.dentro == j.la_dentro() && modulo(d.fov - j.fov) < 2.0 && d.em == em
+    d.ligada && d.pode && j.p.rapido && j.pronto && j.aquece == 0 && longe_de(j.cam, d.eu) < std.f32.min(3.0, d.passada * (j.tempo - d.pintou) * 1.6 + 0.08) && d.dentro == j.la_dentro() && modulo(d.fov - j.fov) < 2.0 && d.em == em
 }
 
 /// Quanto o olho pode andar no banco de um quadro para o outro, em metros. A cabeça que balança com a freada anda menos que isso.
@@ -269,6 +294,8 @@ pub fn Jogo.anota_dobra(mut j: Jogo, f: [f32; 3], vp: [f32; 16]) {
     // dois inteiros seguidos gastam a folga
     if j.dobra.pode { j.dobra.folga = std.f32.max(j.dobra.folga - 1.0, 0.0) }
     j.dobra.pode = j.dobra.ligada
+    j.dobra.movidos = 0
+    j.dobra.pintou = j.tempo
     if !j.dobra.ligada { return }
     let q = std.mem.take(mut j.dobra.corpos)
     j.corpos_perto(mut q)
@@ -291,9 +318,13 @@ pub fn Jogo.anota_dobra(mut j: Jogo, f: [f32; 3], vp: [f32; 16]) {
 /// Move a imagem do último quadro inteiro para a vista de agora. `vp` leva do lugar em volta da câmera de agora para a tela; `r` e `u` são os
 /// rumos da câmera para o lado e para cima, já abertos pela lente, e `f` o da frente.
 pub fn Jogo.move_quadro(mut j: Jogo, vp: [f32; 16], r: [f32; 3], u: [f32; 3], f: [f32; 3], w: i32, h: i32) needs { placa.Gl } {
-    j.dobra.pode = false
+    j.dobra.movidos += 1
+    j.dobra.pode = j.dobra.movidos < j.dobra.vezes
     j.dobra.folga = std.f32.min(j.dobra.folga + 0.5, FOLGA)
-    let p = j.dobra.programa()
+    let p = match j.dobra.prog {
+        .Some(p) => p
+        .None => { return }
+    }
     let eu = j.dobra.eu
     let volta_ = vezes(vp, muda(eu[0] - j.cam[0], eu[1] - j.cam[1], eu[2] - j.cam[2]))
     let a_pe = j.em() == .None && j.dobra.partes.len() == j.quantas_partes()

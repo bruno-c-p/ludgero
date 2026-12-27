@@ -1,16 +1,16 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
 import { liga as ligaSom } from './som.js?v=83f489e19a09';
-import { ligaMapa } from './mapa.js?v=27420638a776';
-import { ligaPainel } from './painel.js?v=a979a3a4dd2e';
+import { ligaMapa } from './mapa.js?v=6ff21b73fb1a';
+import { ligaPainel } from './painel.js?v=c909f3709dc9';
 import { ligaComando, guarda } from './comando.js?v=cdf7207e38fa';
-import { ligaSala } from './sala.js?v=e041709c884e';
+import { ligaSala } from './sala.js?v=4814d732e496';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=a9bff03d7a61';
 import { nomeDaPlaca, formatoDaCena, placaFraca } from './aparelho.js?v=48c0300aa8af';
 import { tiraTabelas, poeTabelas } from './tabelas.js?v=216124057f39';
 import { poupa } from './poupa.js?v=69313c70fa8f';
-import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=a5aae3ae1e18';
+import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=8a4ae2882604';
 import { compressorDe, semCompressao } from './aperta.js?v=e98c34c1d1a2';
 window.VIVA = 1; const nasceu = performance.now(); try { delete sessionStorage.ludgero_volta; } catch { } // todos os programas da página chegaram (o aviso de quem não chegou está em pagina.mjs)
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
@@ -304,18 +304,14 @@ function aquece(W, H) {
   while (cercas.length && gl.getSyncParameter(cercas[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(cercas.shift());
   if (!q.fim) { q.fim = true; cercas.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); return false; } return !!window.PARADO || cercas.length < 2;
 }
-// Os programas do quadro dobrado são montados ao lado, com a capa já na tela: a abertura não espera por eles, e montados só na primeira ligada, no meio da partida, paravam o jogo.
-// Prontos, movem algumas imagens ainda na capa, que é quando a placa termina de montar. Quem entra antes disso joga com os quadros inteiros até ficarem prontos
-let ensaio = 7, pedidos = 0;
-function ensaiaDobra() {
-  const solta = () => { if (!document.body.dataset.dobra) e.jogo_dobra(jogo, 0); };
-  if (ensaio === 7) { if (++pedidos % 8 || !e.jogo_dobra_pronta(jogo)) return; if (comando.estado() === 'play') { ensaio = 0; return; } e.jogo_dobra(jogo, 1); }
-  if (--ensaio === 0) solta();
-}
+// Os programas do quadro dobrado são montados ao lado, com a capa já na tela, e depois ensaiados um por vez (dobra.blood): a abertura não espera por eles, e montados só na
+// primeira ligada, no meio da partida, paravam o jogo. Começa quase um segundo depois de abrir, para não segurar quem já vai tocar em Jogar. Quem entra antes joga com os quadros inteiros até ficarem prontos
+let ensaio = 0;
+function ensaiaDobra() { if (++ensaio > 45 && ensaio % 2 && (comando.estado() === 'play' || e.jogo_dobra_pronta(jogo))) ensaio = -1; }
 function quadro(dt) {
   subindo = 0; // quem chama o quadro direto, como os testes, não passa pela cerca
   const [W, H] = lado(); if (!window.READY || ++quadros < 5) marca();
-  if (window.READY && ensaio > 0 && qs.get('dobra') !== '0' && !TESTE) ensaiaDobra();
+  if (window.READY && ensaio >= 0 && qs.get('dobra') !== '0' && !TESTE) ensaiaDobra();
   const t = performance.now(); try { gasta('subir', esvazia); gasta('programa', () => e.jogo_passo(jogo, dt, W, H)); posta?.quadro(); if (T && !window.READY) { if (e.jogo_numero(jogo, 9) === 3) nota('fotos'); if (e.jogo_numero(jogo, 0) === 1) nota('cidade'); } if (placar) fase = e.jogo_numero(jogo, 9); if (som) try { som.toca(dt); } catch (x) { console.warn('som desligado', x); som = null; } } catch (x) { if (gl.isContextLost()) return perdeuPlaca(); morreu = 1; falha_('O jogo parou por um defeito. Recarrega a página.'); const p = e.__blood_last_trap_ptr?.() >>> 0; if (p) { const v = new DataView(e.memory.buffer), q = v.getUint32(p + 8, true), n = v.getInt32(p + 12, true); console.error('parou em', n > 0 && n < 500 ? str(q, n) : q, 'tipo', v.getInt32(p, true), 'expr', v.getInt32(p + 4, true)); } throw x; } custo += performance.now() - t; if (!window.READY && e.jogo_numero(jogo, 0) === 1 && (TESTE && !DEDO || gasta('aquecer', () => aquece(W, H)))) { window.READY = true; dispensa(); nota('aberto'); if (T) T.rede = chegaram; if (T) import('./tempos.js?v=c22fcd9eb3b8').then(m => m.mostra(T)); abriu(); e.jogo_abriu(jogo); poeQ(); chegou(); if (queda) painel.toast('O jogo fechou da última vez. Abri no gráfico leve.', 6); else if (recusados.length && DEDO) painel.toast('Este aparelho recusou parte dos desenhos. Na capa, toca na versão, no canto de baixo, e manda um print.', 10); setTimeout(() => placar?.para(), 20000); if (TESTE || MEDE) { $('loading').style.display = 'none'; document.documentElement.classList.add('cidade'); painel.mostra(); } else comando.chegou(); }
 }
 // Android fraco: se ficar uns 4 segundos abaixo de 22 quadros, passa uma vez para o gráfico Leve, até fechar a página. A resolução nunca muda sozinha

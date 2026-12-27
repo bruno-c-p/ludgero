@@ -27,6 +27,6 @@ pub const LUGARES: [(str, f32, f32); 17] = [
     ("Igreja Matriz São Ludgero", 13.6, -3.1),
     ("Rua Coberta", -43.9, -60.8),
     ("Pórtico", 2204.0, -928.0),
-    ("Morro da Cruz", -1087.0, 3953.8),
+    ("Morro da Cruz", -1478.0, 5495.7),
     ("Museu da Colonização", -473.2, -317.3),
 ]

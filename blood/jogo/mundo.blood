@@ -8,9 +8,9 @@ pub const ALTO: f32 = 9000.0
 pub const Z0: f32 = -3196.0
 /// O mundo é cortado em pedaços de 512 m (pipeline/blood/pedacos.py): quantos há de oeste a leste e de norte a sul.
 pub const CX: i32 = 16
-pub const CZ: i32 = 16
+pub const CZ: i32 = 20
 pub const LADO_X: f32 = 8192.0
-pub const LADO_Z: f32 = 8192.0
+pub const LADO_Z: f32 = 10240.0
 pub const LADO_CHUNK: f32 = 512.0
 /// Só os `JAN` por `JAN` pedaços em volta de quem joga ficam na memória e na placa. Cada um mora sempre na mesma vaga, a do resto da divisão do lugar dele
 /// por `JAN`: quando a janela anda, a coluna que entra ocupa as vagas da que saiu e o resto não se mexe.

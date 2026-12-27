@@ -8,7 +8,7 @@ let ruins = 0; const confere = (ok, nome, mais = '') => { console.log(ok ? 'ok' 
 async function abre(p, n) {
   await p.goto('http://localhost:8799/blood/?teste&mudo&sala=' + sala); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 120000, polling: 300 });
   await p.evaluate(`(async()=>{for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}
-    window.PARADO=1;window.dorme=t=>new Promise(r=>setTimeout(r,t));while(T.n(9)!==3){T.quadro(.05);await dorme(20)}T.e.jogo_estado(T.jogo,1);window.F=k=>T.e.jogo_treino(T.jogo,k);
+    window.PARADO=1;window.dorme=t=>new Promise(r=>setTimeout(r,t));while(T.n(9)!==3||!window.READY){T.quadro(.05);await dorme(20)}T.e.jogo_estado(T.jogo,1);window.F=k=>T.e.jogo_treino(T.jogo,k);
     window.toca=k=>{T.e.jogo_tecla(T.jogo,k,1);T.quadro(.01);T.e.jogo_tecla(T.jogo,k,0);T.quadro(.01)};
     window.anda=async s=>{for(let i=0;i<s*30;i++){T.quadro(1/30);await dorme(33)}};window.corre=async s=>{for(let i=0;i<s*20;i++){T.quadro(.05);if(i%10===0)await dorme(5)}}})()`);
   await p.waitForSelector('#sln', { state: 'attached', timeout: 60000 }); await p.evaluate(`document.getElementById('sln').value='${n}';document.getElementById('slf').requestSubmit()`); await p.evaluate('anda(2)');

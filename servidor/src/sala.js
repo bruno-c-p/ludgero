@@ -6,7 +6,7 @@
 import { DurableObject } from 'cloudflare:workers';
 
 import { FROTA } from '../../game/js/frota/catalogo.js';
-export const PROTO = 6, MAX_JOGADORES = 6, MAX_CARROS = 40, MAX_VIVOS = 1200;
+export const PROTO = 7, MAX_JOGADORES = 6, MAX_CARROS = 40, MAX_VIVOS = 1200;
 const VISTA = 350, LONGE = 180, ATIVO = 3000; // metros e ms: alcance da cidade viva, distância em que o dono pode ceder, silêncio de quem parou
 const ENTRA = 430, SAI = 520; // metros: a que distância a cidade viva passa a ir para um jogador e deixa de ir. O jogo desenha até 390
 const MUDO = 150e3; // sem sinal de vida por este tempo, a conexão morreu

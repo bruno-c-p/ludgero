@@ -4,7 +4,7 @@ from rasterio.warp import transform_bounds,reproject,Resampling
 from concurrent.futures import ThreadPoolExecutor as T
 from PIL import Image
 os.environ.update(GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR')
-bb=(-49.2255,-28.3785,-49.1290,-28.2950)
+bb=(-49.2255,-28.3950,-49.1290,-28.2950)
 sc=[l.strip() for l in open('s2.txt')]
 def rd(s,b,ov=None):
   with rasterio.open(f'https://sentinel-cogs.s3.us-west-2.amazonaws.com/{s}{b}.tif') as d:

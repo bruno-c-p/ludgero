@@ -4,20 +4,32 @@
 // 3. Foto sem compressão ocupa mais que o dobro da memória e fechava a página num Galaxy: com o shader da compressão recusado, o processador monta os blocos (game/blood/aperta.js), e a praça sai igual.
 // 4. Placa que o sistema desliga: a página avisa e abre de novo sozinha.
 // 5. Placa fraca (aqui, a que diz ser uma Mali-G57) usa programas próprios, mais curtos (#define FRACO), e a praça tem que continuar parecida.
+// 6. O que o ponto e o pixel leem com o mesmo nome tem que ter a mesma precisão nos dois: esta placa aceita diferente, outras recusam o programa inteiro.
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), R = path.resolve(import.meta.dirname, '../../game'), FOTOS = process.argv[2], M = { html: 'text/html', js: 'text/javascript', css: 'text/css', wasm: 'application/wasm', json: 'application/json', webp: 'image/webp' };
 const s = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u === '/blood/vazia') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end(''); } if (u.endsWith('/')) u += 'index.html'; const f = path.join(R, u); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': M[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
 let ruins = 0; const confere = (ok, nome, mais = '') => { console.log(ok ? 'ok' : 'RUIM', nome, mais); if (!ok) ruins++; };
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// as fotos que um programa lê, com a precisão de cada uma, depois de resolver os #ifdef
+function fotosDe(t) {
+  const nomes = new Set(), pilha = [], fotos = new Map(); let padrao = 'lowp';
+  for (const l of t.split('\n')) {
+    const d = /^\s*#\s*(ifdef|ifndef|if|else|elif|endif|define)\b\s*(\w*)/.exec(l), vale = pilha.every(x => x);
+    if (d) { const [, c, n] = d; if (c === 'define') vale && nomes.add(n); else if (c === 'ifdef') pilha.push(nomes.has(n)); else if (c === 'ifndef') pilha.push(!nomes.has(n)); else if (c === 'if') pilha.push(true); else if (c === 'else') pilha.push(!pilha.pop()); else if (c === 'endif') pilha.pop(); continue; }
+    if (vale) for (const m of l.matchAll(/precision (\w+) sampler2D;|uniform (?:(\w+) )?sampler2D ([^;]+);/g)) if (m[1]) padrao = m[1]; else for (const n of m[3].split(',')) fotos.set(n.trim(), m[2] || padrao);
+  }
+  return fotos;
+}
 const TABELA = /\b(?:float|uint|u?vec[234]|mat[234])\s*\[\d*\]\s*\(/;
 
 async function abre(nome, android, placa = '') {
   const c = await b.newContext({ viewport: { width: 480, height: 216 }, hasTouch: true, isMobile: true, ...android ? { userAgent: 'Mozilla/5.0 (Linux; Android 13; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36' } : { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0.0.0' } }), p = await c.newPage();
   p.on('pageerror', e => confere(false, nome + ': erro na página', String(e).slice(0, 300)));
   await p.addInitScript(([android, placa]) => {
-    const P = WebGL2RenderingContext.prototype, pede = P.getExtension, texto = P.shaderSource, diz = P.getParameter; window.TEXTOS = []; if (placa) P.getParameter = function (k) { return k === 37446 ? placa : diz.call(this, k); };
+    const P = WebGL2RenderingContext.prototype, pede = P.getExtension, texto = P.shaderSource, diz = P.getParameter; window.TEXTOS = []; window.PARES = []; if (placa) P.getParameter = function (k) { return k === 37446 ? placa : diz.call(this, k); };
     if (android) P.getExtension = function (n) { return ['EXT_color_buffer_float', 'OES_texture_float_linear', 'EXT_texture_compression_bptc', 'WEBGL_compressed_texture_etc'].includes(n) ? null : pede.call(this, n); };
-    P.shaderSource = function (h, t) { TEXTOS.push(t); if (android && t.includes('void pontas(')) t = t.replace('void main', 'recusado void main'); return texto.call(this, h, t); };
+    P.shaderSource = function (h, t) { TEXTOS.push(t); h.texto = t; if (android && t.includes('void pontas(')) t = t.replace('void main', 'recusado void main'); return texto.call(this, h, t); };
+    const junta = P.linkProgram; P.linkProgram = function (p) { PARES.push(this.getAttachedShaders(p).map(h => h.texto || '')); return junta.call(this, p); };
     let semente = 7; Math.random = () => (semente = semente * 16807 % 2147483647) / 2147483647;
   }, [android && !placa, placa]);
   await p.goto(`http://127.0.0.1:${s.address().port}/blood/?teste&mudo&escala=.5`); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 90000, polling: 200 });
@@ -44,6 +56,8 @@ if (comum.foto && curta.foto) {
   confere(/luz curta/.test(curta.foto.placa) && /nenhum desenho recusado/.test(curta.foto.placa) && !/luz curta/.test(comum.foto.placa), 'programas curtos só na placa fraca', curta.foto.placa);
   const dif = curta.foto.q.reduce((a, x, i) => a + Math.abs(x - comum.foto.q[i]), 0) / curta.foto.q.length; confere(dif < 8, 'a praça sai parecida na placa fraca', `diferença média ${dif.toFixed(2)} de 255`);
 }
+const trocadas = []; for (const p of [comum.p, fraco.p, curta.p]) for (const [v, f] of await p.evaluate('PARES')) { const a = fotosDe(v), b = fotosDe(f); for (const [n, x] of a) if (b.has(n) && b.get(n) !== x) trocadas.push(`${n}: ${x} e ${b.get(n)}`); }
+confere(!trocadas.length, 'a mesma precisão nos pontos e nos pixels', [...new Set(trocadas)].join(', '));
 await curta.p.close();
 // os textos da compressão (aperta.js) para placa de computador também estão aqui, porque esta placa aceita BC7; no Android eles não são usados
 const presos = (await fraco.p.evaluate('TEXTOS')).filter(t => TABELA.test(t) && !/uvec4 sete\(/.test(t)).map(t => TABELA.exec(t)[0] + ' em ' + t.slice(TABELA.exec(t).index - 40, TABELA.exec(t).index + 40).replace(/\n/g, ' '));

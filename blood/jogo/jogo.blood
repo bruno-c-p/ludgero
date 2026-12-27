@@ -1459,7 +1459,7 @@ priv fn assenta_mundo(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
         }
     }
     guarda_fusca(mut j)
-    for b in 0..32u64 { for a in 0..32u64 { j.ruas3d.push(Rua3d { peca: Peca.vazia(), b: Bloco { ini: 0, fim: 0, agua_ini: 0, agua_fim: 0, caixa: Caixa.vazia() }, i: a, j: b }) } }
+    for b in 0..CZ.to_u64() * 2 { for a in 0..CX.to_u64() * 2 { j.ruas3d.push(Rua3d { peca: Peca.vazia(), b: Bloco { ini: 0, fim: 0, agua_ini: 0, agua_fim: 0, caixa: Caixa.vazia() }, i: a, j: b }) } }
 }
 
 /// Altura do piso num lugar, contando degrau, patamar e a ponte que passa até a altura `de`; deixa em `j.perto` as paredes da volta.

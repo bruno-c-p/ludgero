@@ -966,11 +966,15 @@ priv fn Relevo.altura(r: Relevo, x: f32, z: f32, x0: f32, z0: f32, lado: f32) ->
     (a - 1.0 - lado * 0.02, b + (if longe > 1140.0 { 12.5f32 } else { 0.1 }))
 }
 
+const LADO_SUL: f32 = LADO_Z - LADO_X
+
 /// Terreno em árvore de quatro: ladrilho pequeno perto, grande longe, tudo num desenho só.
 priv fn terreno(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     j.chao_n.clear()
     if j.relevo.l.len() == 0 && j.pronto { j.relevo = Relevo.de(j.m) }
     ladrilha(mut j.chao_n, j.relevo, j.oculto, pl, x, z, X0, Z0, LADO_X, 1.6 / j.peso)
+    // o mapa é mais comprido que largo: a sobra ao sul vai em quadrados de LADO_SUL
+    for k in 0..4u64 { ladrilha(mut j.chao_n, j.relevo, j.oculto, pl, x, z, X0 + k.to_f32() * LADO_SUL, Z0 + LADO_X, LADO_SUL, 1.6 / j.peso) }
     placa.Gl.liga_vao(j.p.grade)
     placa.Gl.liga_buffer(placa.VBO, j.chao_buf)
     placa.Gl.dados_f(placa.VBO, j.chao_n, placa.MUDA)

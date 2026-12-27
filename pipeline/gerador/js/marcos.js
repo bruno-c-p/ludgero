@@ -11,15 +11,18 @@ let PT, CZ; // pórtico e alto do morro
 function lugares() {
   if (PT) return; let b = null; for (const r of W.roads) if (/Daniel Bruning/.test(r.n) && r.c === 'primary') for (let d = 0; d < r.len; d += 2) { const q = along(r, d), D = Math.hypot(q[0] - 2204, q[1] + 928); if (!b || D < b[0]) b = [D, r, d, q]; }
   const [, r, d, [x, z, tx, tz]] = b, s = tz > 0 ? -1 : 1; PT = { r, d, x, z, ry: Math.atan2(tx * s, tz * s), w: r.w / 2 }; PT.m = M(x, H(x, z), z, PT.ry); // +z local olha para Braço do Norte
-  const [px, pz] = W.d.peak; CZ = { x: px + 2, z: pz + 29, ry: 0 }; CZ.y = H(CZ.x, CZ.z - 5); CZ.m = M(CZ.x, CZ.y, CZ.z, 0);
+  const [px, pz] = W.d.peak; CZ = { x: px, z: pz, ry: Math.PI / 2 }; CZ.y = H(...ali(0, -5)); CZ.m = M(CZ.x, CZ.y, CZ.z, CZ.ry); // a escadaria desce para leste, como no mapa aberto
 }
-const ESC = 38, LE = 1.6; // comprimento e meia largura da escadaria
+const ali = (u, v) => [CZ.x + u * Math.cos(CZ.ry) + v * Math.sin(CZ.ry), CZ.z - u * Math.sin(CZ.ry) + v * Math.cos(CZ.ry)]; // u para a direita e v para a frente da capela
+// o que fica fora do pátio de pedra acompanha a ladeira; da casca, só o oratório está fora
+const solo = (x, z, casca) => casca ? x > 5 ? solo(7.2, 3.4) : 0 : x > -6.5 && x < 3.5 && z > -9.3 && z < .5 ? 0 : H(...ali(x, z)) - CZ.y;
+const ESC = 45, LE = 1.6; // comprimento e meia largura da escadaria
 export function pintaMarcos() { // acostamento de terra e escadaria: sem capim nem árvore em cima
   lugares(); let A = W.surfA; const poe = (x, z, c) => { const k = chao(x, z); if (!A[k]) A[k] = c; };
   for (let v = -46; v <= 46; v += .5) for (const s of [-1, 1]) for (let u = PT.w; u < largura(v, s) - .4; u += .5) { const p = em(PT.m, s * u, 0, v); poe(p.x, p.z, 3); }
-  for (let v = 0; v <= ESC; v += .5) for (let u = -LE; u <= LE; u += .5) poe(CZ.x + u, CZ.z + v, 4); for (let v = -9; v < 0; v += .5) for (let u = -6.2; u < 3.3; u += .5) poe(CZ.x + u, CZ.z + v, 3);
-  const u0 = W.urb; W.urb = (a, b) => u0(a, b) || (a - CZ.x) ** 2 + (b - CZ.z - 14) ** 2 < 6400; // roçado como na cidade
-  for (let v = -30; v < 60; v += 4) for (let u = -44; u <= 44; u += 4) if ((u / 40) ** 2 + ((v - 14) / 42) ** 2 < 1) { const i = Math.floor((CZ.x + u - W.X0) / 8), j = Math.floor((CZ.z + v - W.Z0) / 8), k = (j * 1024 + i) * 4; W.mask[k] = W.mask[k + 1] = 0; } // alto do morro é gramado, a mata fica em volta
+  for (let v = 0; v <= ESC; v += .5) for (let u = -LE; u <= LE; u += .5) poe(...ali(u, v), 4); for (let v = -9; v < 0; v += .5) for (let u = -6.2; u < 3.3; u += .5) poe(...ali(u, v), 3);
+  const u0 = W.urb, [mx, mz] = ali(0, 14); W.urb = (a, b) => u0(a, b) || (a - mx) ** 2 + (b - mz) ** 2 < 6400; // roçado como na cidade
+  for (let v = -30; v < 60; v += 4) for (let u = -44; u <= 44; u += 4) if ((u / 40) ** 2 + ((v - 14) / 42) ** 2 < 1) { const [a, b] = ali(u, v), i = Math.floor((a - W.X0) / 8), j = Math.floor((b - W.Z0) / 8), k = (j * 1024 + i) * 4; W.mask[k] = W.mask[k + 1] = 0; } // alto do morro é gramado, a mata fica em volta
   A = null; // W.urb continua vivo e seguraria os 64 MB do mapa junto
 }
 const largura = (v, s) => PT.w + 8.6 * Math.min(1, (46 - Math.abs(v)) / 22) + Math.sin(v * .31 + s * 2) * .5 + Math.sin(v * .83 + s) * .25;
@@ -55,18 +58,18 @@ const I = (veg, t) => veg.tr.findIndex(q => q.nome === t);
 
 // ---------- Morro da Cruz ----------
 function morro(scene, veg, G, P, LM) {
-  const { x, y, z, m } = CZ, r = rng(91); LM.cruz = { x: x + 1, y: y + .5, z: z - 5.2 }; poeFachada(scene, 'santacruz', m);
+  const { x, y, z, m } = CZ, r = rng(91); { const [a, b] = ali(1, -5.2); LM.cruz = { x: a, y: y + .5, z: b }; }; poeFachada(scene, 'santacruz', m, solo);
   for (const [b, t] of [[0, .17], [-.75, .34], [-1.5, .51]]) caixa(m, 0, -1.5, (b - 9.2) / 2, 4.9, (b + 9.2) / 2, y - 1, y + t); // os três degraus do pátio
   caixa(m, 0, 1, -5.2, .5, .5, y, y + 10); { const f = -3, c = -3.4; for (const s of [-1, 1]) { caixa(m, 0, c + s * 1.6, f - 1.75, .12, 1.8, y, y + 4.2); caixa(m, 0, c + s * 1.3, f - .11, .42, .13, y, y + 4.2); } for (const s of [-1.32, 1.32]) { const q = em(m, c + s, 0, f + .42); addSolid({ x: q.x, z: q.z, r: .3, base: y, top: y + 1.3 }); } caixa(m, 0, c, f - 3.4, 1.7, .12, y, y + 4.2); caixa(m, 0, c, f - 3, .7, .3, y, y + 1.45); }
-  caixa(m, -.5, 7.2, 3.4, .66, .52, y - 1, y + 2.3); for (const [a, b, ry] of [[10.6, 1, -.25], [-8.6, -4.2, 1.35], [6.2, -7.8, 2.4], [-9, 3.2, .4]]) caixa(m, ry, a, b, 1.25, .2, y - 1, y + .5);
+  { const q = y + solo(7.2, 3.4); caixa(m, -.5, 7.2, 3.4, .66, .52, q - 1, q + 2.3); } for (const [a, b, ry] of [[10.6, 1, -.25], [-8.6, -4.2, 1.35], [6.2, -7.8, 2.4], [-9, 3.2, .4]]) caixa(m, ry, a, b, 1.25, .2, y + solo(a, b) - 1, y + solo(a, b) + .5);
   // escadaria de pedra que acompanha a ladeira
-  G.m = null; let d = .1, i = 0; while (d < ESC) { const c = .62 + r() * .22, zz = z + d + c / 2, h = H(x, zz) + .14; P(4, [0xa9a8a3, 0x9d9c97, 0xb3b2ac][i++ % 3]); let u = -LE; while (u < LE - .05) { let l = .7 + r() * .7; if (LE - u - l < .45) l = LE - u; G.box(x + u + l / 2, h - .2 + r() * .012, zz, l - .025, .4, c - .03); u += l; } d += c; }
-  const c0 = W.clear; W.clear = (a, b) => c0?.(a, b) || ((a - x) / 38) ** 2 + ((b - z - 14) / 42) ** 2 < 1;
+  G.m = null; let d = .1, i = 0; while (d < ESC) { const c = .62 + r() * .22, v = d + c / 2, h = H(...ali(0, v)) + .14; P(4, [0xa9a8a3, 0x9d9c97, 0xb3b2ac][i++ % 3]); let u = -LE; while (u < LE - .05) { let l = .7 + r() * .7; if (LE - u - l < .45) l = LE - u; const [a, b] = ali(u + l / 2, v); G.box(a, h - .2 + r() * .012, b, l - .025, .4, c - .03, CZ.ry); u += l; } d += c; }
+  const c0 = W.clear, [mx, mz] = ali(0, 14); W.clear = (a, b) => c0?.(a, b) || ((a - mx) / 42) ** 2 + ((b - mz) / 42) ** 2 < 1;
   // capim nas bordas, arbustos podados e a mata de eucalipto atrás
-  const pl = (t, a, b, k, so = false) => { const X = x + a, Z = z + b; if (!surf(X, Z)) veg.add(X, Z, I(veg, t), k, so, r() * 6.28); };
+  const pl = (t, a, b, k, so = false) => { const [X, Z] = ali(a, b); if (!surf(X, Z)) veg.add(X, Z, I(veg, t), k, so, r() * 6.28); };
   for (const s of [-1, 1]) { for (let v = .8; v < ESC; v += .62) pl(r() < .7 ? 'touceira' : 'tufo', s * (LE + .62 + r() * .3), v, .55 + r() * .3); for (let v = 5, k = 0; v < ESC - 2; v += 6.2, k++) { pl('ligustro', s * (6 + k % 2 * 3.2 + r()), v + r() * 2, .42 + r() * .14, true); if (k % 2) pl('buxinho', s * (4.3 + r()), v + 3, 1.2); } }
   pl('buxinho', -.6, -3.4, .9); pl('buxinho', 2.9, -4.4, 1); pl('azaleia', 4.4, -2.6, .9); pl('buxinho', -7.6, -1, 1.1);
-  for (let k = 0; k < 190; k++) { const a = Math.PI * (1.0 + r()), R = 42 + r() * 40, X = x + Math.cos(a) * R, Z = z - 22 + Math.sin(a) * R * .9; if (surf(X, Z) || surf(X + 3, Z) || surf(X - 3, Z) || surf(X, Z + 3)) continue; veg.add(X, Z, I(veg, 'euc'), .62 + r() * .3); }
+  for (let k = 0; k < 190; k++) { const a = Math.PI * (1.0 + r()), R = 42 + r() * 40, [X, Z] = ali(Math.cos(a) * R, -22 + Math.sin(a) * R * .9); if (surf(X, Z) || surf(X + 3, Z) || surf(X - 3, Z) || surf(X, Z + 3)) continue; veg.add(X, Z, I(veg, 'euc'), .62 + r() * .3); }
 }
 
 // ---------- ponte ----------

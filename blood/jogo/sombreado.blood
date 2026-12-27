@@ -6,7 +6,7 @@ pub const CABECA: str = r"#version 300 es
 precision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DArrayShadow;
 uniform vec4 uC[66];
 // o canto e o tamanho do mundo, e onde começa a janela de pedaços de chão que estão na placa, em pontos de 4 m (ver Mundo.centra)
-#define MUNDO vec4(-4296.,-3196.,8192.,8192.)
+#define MUNDO vec4(-4296.,-3196.,8192.,10240.)
 #define uJan uC[65].xy
 // o ponto p do relevo, de 4 em 4 m: dentro da janela, o do pedaço; fora, tirado do relevo grosso, que fica embaixo na mesma textura (ver Pintor.relevo)
 #define ALTURAS float par_(ivec2 p){vec2 q=texelFetch(uAlt,p,0).xy*255.;return q.x+q.y*256.;} \
@@ -38,7 +38,7 @@ float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fr
 /// (dois bits) e força de cada um.
 pub const DE_NOITE: str = r"#define NOITE
 uniform highp usampler2D uPos;
-vec3 lampada(uvec4 a){return vec3(float(a.x)*.125-4296.,float(a.y)/64.-100.,float(a.z)*.125-3196.);}
+vec3 lampada(uvec4 a){return vec3(float(a.x)*.125-4296.,float(a.y)/64.-100.,float(a.z)/6.-3196.);}
 ";
 
 /// Luz comum: sol com sombra, céu, postes, faróis e névoa.
@@ -254,7 +254,7 @@ vec3 torto(vec3 N,vec3 P,vec2 u,vec2 d,float f){vec3 a=dFdx(P),b=dFdy(P);vec2 s=
 /// Onde fica o ponto: a malha solta traz o lugar pronto, a de veículo traz em `w` o que falta dividir, e a da cidade vem apertada
 /// por `aperta_lugar`, em folhas.blood.
 pub const LUGAR: str = r"
-vec3 lugar_(vec4 a){if(a.w>0.&&a.w<1.5)return a.xyz/a.w;float y=floor(a.w/4096.),r=a.w-y*4096.,z=floor(r/64.);return vec3((a.x*64.+r-z*64.)/512.-4296.,(a.y*16.+y)/1024.-128.,(a.z*64.+z)/512.-3196.);}
+vec3 lugar_(vec4 a){if(a.w>0.&&a.w<1.5)return a.xyz/a.w;float y=floor(a.w/4096.),r=a.w-y*4096.,z=floor(r/64.);return vec3((a.x*64.+r-z*64.)/512.-4296.,(a.y*16.+y)/1024.-128.,(a.z*64.+z)/400.-3196.);}
 ";
 
 pub const VS_CIDADE: str = r"

@@ -1,0 +1,243 @@
+/// Bebida: o que bares, lojas e restaurantes vendem e o que ela faz com quem joga. O álcool sobe devagar depois de cada gole e
+/// passa em alguns minutos; o passo, o volante, a câmera e a imagem perguntam a Jogo.tonto() quanto devem sair do lugar.
+namespace jogo
+
+pub enum Copo { Garrafa, Lata, Copinho, Copo_ }
+
+struct Bebida { codigo: u32, nome: str, dose: f32, copo: Copo, bar: i32, loja: i32, mesa: i32 }
+
+/// Preço zero: não vende ali.
+const BEBIDAS: [Bebida; 6] = [
+    Bebida { codigo: 100, nome: "Cerveja", dose: 0.17, copo: .Garrafa, bar: 10, loja: 0, mesa: 12 },
+    Bebida { codigo: 101, nome: "Latão de cerveja", dose: 0.17, copo: .Lata, bar: 0, loja: 6, mesa: 0 },
+    Bebida { codigo: 102, nome: "Cachaça", dose: 0.28, copo: .Copinho, bar: 6, loja: 0, mesa: 0 },
+    Bebida { codigo: 103, nome: "Caipirinha", dose: 0.34, copo: .Copo_, bar: 18, loja: 0, mesa: 20 },
+    Bebida { codigo: 104, nome: "Vinho colonial", dose: 0.40, copo: .Garrafa, bar: 0, loja: 22, mesa: 0 },
+    Bebida { codigo: 105, nome: "Água", dose: -0.22, copo: .Copo_, bar: 4, loja: 3, mesa: 5 },
+]
+
+/// Quanto dura o gole, da mão subindo até descer.
+const GOLE_DURA: f32 = 2.6
+/// Fração por segundo: o álcool que já foi bebido chega à cabeça, e o corpo se livra dele.
+const SOBE_: f32 = 0.05
+const PASSA: f32 = 0.0035
+/// Daqui para cima o corpo desliga.
+const APAGA_EM: f32 = 1.0
+
+pub struct Porre {
+    /// na cabeça e já bebido: o primeiro vai atrás do segundo
+    pub alcool: f32 = 0.0, pub bebido: f32 = 0.0
+    /// segundos que faltam do gole e o que está na mão
+    pub gole: f32 = 0.0, pub copo: Copo = .Garrafa, engoliu: bool = true
+    solucao: f32 = 6.0, fase: f32 = 0.0, degrau: u32 = 0
+    pub malha: u32 = 0
+}
+
+priv fn Bebida.preco(b: Bebida, r: Ramo) -> i32 {
+    match r {
+        .Bar => b.bar
+        .Loja => b.loja
+        .Restaurante => b.mesa
+        _ => 0
+    }
+}
+
+pub fn poe_bebidas(mut l: Vec<Opcao>, r: Ramo) { for b in BEBIDAS { if b.preco(r) > 0 { l.push(Opcao { codigo: b.codigo, nome: b.nome.clone(), preco: b.preco(r) }) } } }
+
+pub fn Jogo.compra_bebida(mut j: Jogo, r: Ramo, codigo: u32) {
+    // um copo por vez
+    if j.porre.gole > 0.0 { return }
+    for b in BEBIDAS {
+        if b.codigo != codigo || b.preco(r) <= 0 || !j.paga(b.preco(r)) { continue }
+        j.pol.arma = false
+        j.porre.gole = GOLE_DURA
+        j.porre.copo = b.copo
+        j.porre.engoliu = false
+        j.porre.bebido = std.f32.max(0.0, j.porre.bebido + b.dose)
+        if b.dose < 0.0 { j.porre.alcool = std.f32.max(0.0, j.porre.alcool + b.dose * 0.5) }
+    }
+}
+
+/// De 0, sóbrio, a 1, quase apagando.
+pub fn Jogo.tonto(j: Jogo) -> f32 { suave(0.12, 0.95, j.porre.alcool) }
+
+pub fn Jogo.anda_porre(mut j: Jogo, dt: f32) {
+    let p = j.porre
+    if p.gole > 0.0 {
+        p.gole = if j.em() == .None && j.caido <= 0.0 { std.f32.max(0.0, p.gole - dt) } else { 0.0 }
+        if !p.engoliu && p.gole < GOLE_DURA - 0.75 {
+            p.engoliu = true
+            j.eco(GOLE, j.eu.x, j.eu.y + 1.5, j.eu.z, 0.0)
+        }
+    }
+    if p.bebido <= 0.0 && p.alcool <= 0.0 {
+        j.porre = p
+        return
+    }
+    p.fase += dt
+    p.bebido = std.f32.max(0.0, p.bebido - PASSA * dt)
+    p.alcool = if p.alcool < p.bebido { std.f32.min(p.bebido, p.alcool + SOBE_ * dt) } else { std.f32.max(p.bebido, p.alcool - SOBE_ * dt) }
+    let grau: u32 = if p.alcool > 0.8 { 3 } else if p.alcool > 0.5 { 2 } else if p.alcool > 0.2 { 1 } else { 0 }
+    let subiu = grau > p.degrau
+    p.degrau = grau
+    if subiu { j.avisa(["", "Já tá alegrinho.", "Tá trançando as pernas.", "Mais uma e tu apaga!"][grau.to_u64()]) }
+    p.solucao -= dt
+    if p.solucao < 0.0 {
+        p.solucao = 5.0f32 + j.vida.so.u() * 9.0
+        if p.alcool > 0.35 && j.pol.fim <= 0.0 {
+            let (x, y, z) = j.onde_esta()
+            j.eco(SOLUCO, x, y + 1.5, z, 0.0)
+        }
+    }
+    j.porre = p
+    if j.porre.alcool >= APAGA_EM && j.pol.fim <= 0.0 && j.estado == 1 { j.apaga(APAGOU) }
+    // correndo assim, uma hora o pé não acompanha
+    let k = j.tonto()
+    let v = hip(j.eu.vx, j.eu.vz)
+    if k > 0.4 && v > 2.0 && j.pode_usar() && !j.eu.no_ar && j.vida.so.u() < dt * (k - 0.35) * (if v > 4.5 { 0.32f32 } else { 0.07f32 }) {
+        if j.tomba_eu(Tombo { v: [j.eu.vx * 1.05, 0.2, j.eu.vz * 1.05], pe: 0.0 }) {
+            j.caido = 0.7
+            j.eco(TOMBO, j.eu.x, j.eu.y + 0.4, j.eu.z, 0.5)
+        }
+    }
+}
+
+/// Acordou em outro lugar: de ressaca, se apagou de beber; sóbrio, se foi preso ou se lascou.
+pub fn Jogo.ressaca(mut j: Jogo, k: f32) {
+    j.porre.alcool = k
+    j.porre.bebido = k
+    j.porre.gole = 0.0
+}
+
+/// Onda que não se repete à vista, de -1 a 1.
+priv fn Porre.onda(p: Porre, r: f32, de: f32) -> f32 { std.f32.sin(p.fase * r + de) * 0.62 + std.f32.sin(p.fase * r * 2.37 + de * 1.7) * 0.38 }
+
+/// O rumo que o jogador quer, desviado de um lado para o outro.
+pub fn Jogo.tranca_o_passo(j: Jogo, x: f32, z: f32) -> (f32, f32) {
+    let k = j.tonto()
+    if k <= 0.0 { return (x, z) }
+    let (s, c) = std.f32.sin_cos(j.porre.onda(1.15, 0.4) * k * 0.95)
+    let e = 1.0f32 - k * 0.22
+    ((x * c + z * s) * e, (z * c - x * s) * e)
+}
+
+/// O volante de quem bebeu: puxa sozinho e exagera.
+pub fn Jogo.volante_tonto(j: Jogo, mx: f32) -> f32 {
+    let k = j.tonto()
+    if k <= 0.0 { return mx }
+    limita(mx * (1.0f32 + k * 0.25) + j.porre.onda(0.95, 2.1) * k * 0.42, -1.0, 1.0)
+}
+
+/// Quanto a cabeça deita e quanto a lente abre.
+pub fn Jogo.camera_tonta(j: Jogo) -> (f32, f32) {
+    let k = j.tonto()
+    if k <= 0.0 { return (0.0, 0.0) }
+    (j.porre.onda(0.7, 1.0) * k * 0.13, j.porre.onda(0.52, 3.0) * k * 7.0)
+}
+
+/// Distância entre as duas imagens de quem vê dobrado, em frações da tela.
+pub fn Jogo.ve_dobrado(j: Jogo) -> f32 { suave(0.3, 1.0, j.porre.alcool) * 0.012 }
+
+/// O tronco balança em cima das pernas.
+pub fn Jogo.balanca(j: Jogo, mut o: Ato) {
+    let k = j.tonto()
+    if k <= 0.0 { return }
+    o.inclina += (0.10f32 + 0.16 * j.porre.onda(1.3, 0.0)) * k
+    o.torce += 0.34f32 * j.porre.onda(0.9, 1.9) * k
+}
+
+/// Com o copo na mão: quanto ele já subiu, de 0 a 1.
+pub fn Porre.ergue(p: Porre) -> f32 {
+    let t = GOLE_DURA - p.gole
+    suave(0.15, 0.7, t) * (1.0f32 - suave(1.75, 2.2, t))
+}
+
+/// Lugar do copo no espaço do boneco: na palma, em pé, e virado para a boca quando a mão chega nela.
+pub fn Jogo.copo_na_mao(j: Jogo) -> [f32; 16] {
+    let g = j.gente.fone_na_mao(j.av, 0)
+    let c = j.gente.osso(j.av, 0, 6)
+    let k = j.porre.ergue()
+    let k2 = k * k
+    // a boca fica abaixo e na frente do osso da cabeça
+    let y: [f32; 3] = [(c[0] - g[12]) * k2, mistura(1.0, c[1] + 0.03 - g[13], k2), (c[2] + 0.10 - g[14]) * k2]
+    let l = std.f32.sqrt(y[0] * y[0] + y[1] * y[1] + y[2] * y[2]) + 0.0001
+    for i in 0..3u64 { y[i] /= l }
+    // perpendiculares a y
+    let x: [f32; 3] = [y[1], 0.0f32 - y[0], 0.0]
+    let l = hip(x[0], x[1]) + 0.0001
+    for i in 0..3u64 { x[i] /= l }
+    let z: [f32; 3] = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]
+    [x[0], x[1], x[2], 0.0, y[0], y[1], y[2], 0.0, z[0], z[1], z[2], 0.0, g[12], g[13], g[14], 1.0]
+}
+
+const LADOS_COPO: u32 = 14
+/// Perfis, do fundo à boca, em volta de onde a mão segura: raio e altura.
+const PERFIL: [[(f32, f32); 8]; 4] = [
+    [(0.0, -0.085), (0.031, -0.083), (0.032, -0.02), (0.031, 0.045), (0.015, 0.085), (0.0125, 0.135), (0.0145, 0.142), (0.0, 0.142)],
+    [(0.0, -0.08), (0.027, -0.08), (0.033, -0.07), (0.033, 0.0), (0.033, 0.065), (0.027, 0.08), (0.025, 0.077), (0.0, 0.076)],
+    [(0.0, -0.028), (0.018, -0.028), (0.020, -0.02), (0.022, 0.0), (0.024, 0.026), (0.0225, 0.026), (0.021, 0.012), (0.0, 0.012)],
+    [(0.0, -0.05), (0.029, -0.05), (0.031, -0.04), (0.034, 0.0), (0.037, 0.052), (0.035, 0.052), (0.033, 0.03), (0.0, 0.03)],
+]
+const COR_COPO: [u32; 4] = [0xFF0E2446, 0xFF3A6FD0, 0xFFE8E4DC, 0xFFD6E8DC]
+
+/// Garrafa, latão, copinho e copo, um depois do outro na mesma malha.
+pub fn copos() -> Malha {
+    let f = Malha.nova()
+    for q in 0..4u64 {
+        let v0 = f.conta()
+        for i in 0..8u64 {
+            let a = PERFIL[q][if i == 0 { 0 } else { i - 1 }]
+            let b = PERFIL[q][if i == 7 { 7 } else { i + 1 }]
+            let l = hip(b.0 - a.0, b.1 - a.1) + 0.00001
+            for n in 0..LADOS_COPO + 1 {
+                let (s, c) = std.f32.sin_cos(n.to_f32() / LADOS_COPO.to_f32() * 6.2831853)
+                let p = PERFIL[q][i]
+                f.v.push((p.0 * s).to_bits())
+                f.v.push(p.1.to_bits())
+                f.v.push((p.0 * c).to_bits())
+                let r = (b.1 - a.1) / l
+                f.v.push(normal(r * s, (a.0 - b.0) / l, r * c) | 23u32 << 24)
+                f.v.push(COR_COPO[q])
+                f.v.push(0)
+                // lisos e envernizados; a lata também é metal
+                f.v.push(if q == 1 { 0xFFA040 } else { 0xFF0020 })
+            }
+        }
+        for i in 0..7u32 {
+            for n in 0..LADOS_COPO {
+                let a = v0 + i * (LADOS_COPO + 1) + n
+                f.tri(a, a + 1, a + LADOS_COPO + 1)
+                f.tri(a + 1, a + LADOS_COPO + 2, a + LADOS_COPO + 1)
+            }
+        }
+    }
+    f
+}
+
+/// Desenha o copo que está na mão. A malha só sobe para a placa no primeiro gole.
+pub fn Jogo.pinta_copo(mut j: Jogo) needs { placa.Gl } {
+    if j.porre.gole <= 0.0 || j.em() != .None || j.some_eu { return }
+    if j.porre.malha == 0 {
+        let (v, _, _) = sobe(copos(), .Material)
+        j.porre.malha = v
+    }
+    placa.Gl.liga_vao(j.porre.malha)
+    placa.Gl.u4f(j.p.carro.ut, 1.0, 1.0, 1.0, 0.0)
+    placa.Gl.um4(j.p.carro.um, vezes(lugar(j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 0.0), j.copo_na_mao()))
+    let n: u32 = 7 * LADOS_COPO * 6
+    let q: u32 = match j.porre.copo {
+        .Garrafa => 0
+        .Lata => 1
+        .Copinho => 2
+        .Copo_ => 3
+    }
+    j.tri(n, q * n, 1)
+}
+
+test "sóbrio, nada sai do lugar" {
+    let p = Porre {}
+    assert p.ergue() < 0.001 || p.gole == 0.0
+    assert suave(0.12, 0.95, p.alcool) == 0.0
+    // cinco cervejas seguidas não apagam ninguém; sete, sim
+    assert 5.0f32 * BEBIDAS[0].dose < APAGA_EM && 7.0f32 * BEBIDAS[0].dose > APAGA_EM
+}

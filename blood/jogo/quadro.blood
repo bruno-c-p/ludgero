@@ -250,8 +250,8 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     if junta {
         let v = j.pol.vida
         let dor = std.f32.max(j.pol.dor * 0.7, if v < 25.0 { 0.35f32 + 0.15 * std.f32.sin(j.tempo * 5.0) } else { 0.0f32 })
-        j.junta[0].fecha(j.tabela, j.p.nada, j.p.t_sombra, j.em() != .None, [dor, if j.pol.fim > 0.0 { 1.0 } else { 0.0 }])
-    } else { j.p.fecha(j.tabela, tw, th) }
+        j.junta[0].fecha(j.tabela, j.p.nada, j.p.t_sombra, j.em() != .None, [dor, if j.pol.fim > 0.0 { 1.0 } else { 0.0 }], j.ve_dobrado())
+    } else { j.p.fecha(j.tabela, tw, th, j.ve_dobrado()) }
     j.anota_dobra(f, vc)
     j.anota_passada()
     j.carta_na_tela(tw, th)
@@ -370,6 +370,7 @@ pub fn Jogo.vive_eu(mut j: Jogo, inteiro: bool, dt: f32) {
     let faz: Estado_ = if !inteiro { .Parado } else if p.nada { .Nada } else if alto { .Ar } else if mira { .Mira } else if v > (if j.quer_andar { 0.25f32 } else if p.calma { 0.4 } else { 1.1f32 }) { .Anda } else { .Parado }
     let o = Ato { faz, v, pitch: j.e.pitch, soco: if j.pol.arma { 9.0 } else { j.pol.soco }, canhota: j.pol.canhota, ocupada: j.corpo.fe > 0.1 || j.corpo.fd > 0.1, solto: !inteiro, arma: p.arma, freia: p.freia, dor: if j.pol.dor > 0.0 { (1.0f32 - j.pol.dor) / 2.0 } else { 9.0 }, dor_x: 0.25, dor_z: -0.6, tiro: j.pol.tiro }
     j.ato_do_embarque(mut o)
+    if inteiro && !j.embarque.tem { j.balanca(mut o) }
     j.cid.paredes.perto(p.x, p.z, 1.2, mut j.perto)
     j.atl.vive(j.gente, j.m, j.cid.paredes, j.perto, p, o, dt, mut j.vida.so)
     for i in 0..OSSOS * 4 { j.gente.pronta[i] = j.atl.qf[i] }
@@ -1546,6 +1547,8 @@ priv fn miudezas(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, vidro: bool) needs 
     }
     // xícaras, garrafas e copos do quiosque
     if hip(j.cam[0] + 9.7, j.cam[2] + 78.6) < 60.0 { miudo(mut j, "louca", IGUAL, um) }
+    j.pinta_copo()
+    placa.Gl.liga_vao(j.miudos.vao)
     if j.em() == .None && !j.some_eu { adereco(mut j, lugar(j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 0.0), j.av, 0, 0.0) }
     for i in 0..j.povo.l.len() {
         let p = j.povo.l[i]

@@ -15,6 +15,7 @@
 - Com a porta aberta, saíram os cacos de vidro que boiavam na Kombi, a placa preta que atravessava a mão do boneco no C3 e a ponta preta na janela do Santana e do Passat. A grade do alto-falante e os frisos agora vão junto com a porta.
 - Passat: fechou a fresta na coluna do para-brisa, que se via de dentro. Nele e no Santana, sumiu também o triângulo preto que tapava parte da janela com o carro parado.
 - Com a porta aberta, a coluna do para-brisa ficou limpa em mais carros: saíram as lascas de forro e de lataria no Escort, Monza, Omega, Vectra, Hilux, Sandero, 307 e outros.
+- Ao abrir a porta, o painel não vai mais junto: no 307, no Sandero, no Onix e no Passat iam a saída de ar ou a capa do painel; no Fusca, o canto do painel e um pedaço do volante.
 - Ao sair do carro o boneco se vira e fecha a porta com a mão. Quem morre fica com o corpo todo solto.
 - Andando, a primeira passada é curta e a parada termina o passo, sem travar nem puxar o pé de volta.
 - Na sala, quem cai, cai do mesmo jeito e na mesma hora na tela do amigo, e quem é roubado só sai do banco quando é puxado.

@@ -128,26 +128,12 @@ def rodrigues(p, l, c): # galpão de duas águas: tábua na frente, bloco cinza 
     p.mat('liso', 0x1d1e21); p.cx(W / 2 - 4.6, W / 2 + 4.6, 3.0, 4.02, .02, .14, 0, 't'); nome(p, 'RODRIGUES', W / 2, 3.52, .38, .14, 0xe8e7e3, 5.0); nome(p, 'Casa & Construção', W / 2, 3.12, .26, .14, 0xe8e7e3, 4.8)
     chapa(p, x0 - 2.5, x0 - .05, .05, 2.95, .1, 0x8a6a4c, 1, 1); solido(p, 0, W, -D, 0, -1.4, H) # folha de correr aberta
     [(p.mat('madeira', 0xa9825a), p.cx(x, x + 1.2, 0, .12 + .5, .5, 1.6, 0, 'b')) for x in (W - 3.4,)]; p.mat('concreto', 0x9c9f9d); p.cx(.8, 2.2, 0, .8, .4, 1.5, 0, 'b'); solido(p, W - 3.4, W - 2.2, .5, 1.6, -.5, .62); solido(p, .8, 2.2, .4, 1.5, -.5, .8)
-def ubs(p): # obra do posto de saúde: frente de terra, tapume de chapa bege e branca, pilares e a bomba de concreto azul de lança alta
-    L, D = p.L, p.D; tapete(p, 0, L, -D, 0, 'casca', 0xa8805e, .1, 5); n, w, k = cabe(L - .6, 2.4); zt = -13.5
-    for i in range(n): # cada chapa acompanha o chão
-        c = 0xc7b695 if i % 3 else 0xdddcd5
-        def f(): chapa(p, .01, 2.39, 0, 2.3, 0, c); q = [(2.39, 0), (.01, 0), (.01, 2.3), (2.39, 2.3)]; p.mat('enrolar', esc(c, .85), 0); p.quad(*[(*t, -.03) for t in q], [(t[1], t[0]) for t in q]); p.mat('madeira', 0x8a6a4c); p.cx(-.04, .04, -.4, 2.35, -.12, -.03, 0, 'b')
-        p.peca(('tpm', c), .3 + i * w, .05, zt, f, esp(k))
-    solidos_(p, .3, L - .3, zt)
-    x = L * .3; p.mat('madeira', 0x7d6d5a); [p.cx(x + a - .05, x + a + .05, -.4, 3.4, zt + .2, zt + .3, 0, 'b') for a in (-1.9, 1.9)]; p.mat('liso', 0x1d1e21); p.cx(x - 2.1, x + 2.1, 1.5, 3.5, zt + .3, zt + .36, 0); p.mat('liso', 0x2f6b45); p.cx(x - 2.1, x + 2.1, 1.5, 1.9, zt + .36, zt + .375, 0, 'tb')
-    for t, y, h, W in (('CONSTRUÇÃO', 2.95, .3, 2.8), ('Unidade Básica', 2.48, .28, 3.2), ('de Saúde', 2.08, .28, 1.9)): nome(p, t, x, y, h, zt + .365, 0xe8e7e3, W)
-    X = np.linspace(6, 27, 6); Z = (-17, -21.5, -26)
-    def pil(): p.mat('concreto', 0xa9a8a2); p.cx(-.15, .15, -.8, 3.4, -.15, .15, 0, 'b'); p.mat('zinco', 0x7a4a36); [fio(p, a, 3.4, 4.1, .012, b) for a in (-.09, .09) for b in (-.09, .09)]
-    for a in X:
-        for b in Z: p.peca(('pilu',), float(a), 0, b, pil); solido(p, a - .15, a + .15, b - .15, b + .15, -1, 3.4)
-    for b in Z[:2]: p.mat('concreto', 0xb0afa8); p.cx(X[0] - .15, X[3] + .15, 3.1, 3.5, b - .13, b + .13, 0)
-    p.mat('madeira', 0xa9825a); [p.cx(a - .04, a + .04, 0, 3.1, Z[0] - .04, Z[0] + .04, 0, 'bc') for a in np.linspace(X[0] + .8, X[3] - .8, 9)]; p.mat('casca', 0x9a7352); bola(p, 0x9a7352, 1.8, .95, -.1, L - 5, -8, 3)
-    az = 0x2f5f9c; bx, bz = L - 7.5, -20.; p.mat('liso', az); p.cx(bx - 4, bx + 1.6, 1.0, 1.5, bz - 1.1, bz + 1.1, 0); p.cx(bx + 1.8, bx + 3.9, .7, 2.9, bz - 1.15, bz + 1.15, 0); p.mat('vidro', 0xffffff, 41.5, 2, 1); qd(p, bx + 2.3, bx + 3.7, 1.8, 2.6, bz + 1.17); p.mat('liso', esc(az, .85)); p.cx(bx - 3.6, bx - 1.6, 1.5, 2.6, bz - .9, bz + .9, 0)
-    for a in (-3.2, -1.9, 2.8):
-        for s in (-1, 1): p.mat('borracha', 0x1c1d1f); p.tubo([(bx + a, .5, bz + s * .8), (bx + a, .5, bz + s * 1.1)], .5, 10, 0, 1)
-    p.mat('liso', az); J_ = [(bx + .6, 1.5, bz), (bx + .6, 3.0, bz), (bx - 3.4, 12.2, bz), (bx - 9.6, 14.6, bz + .4), (bx - 15.4, 10.2, bz + .4)]; [p.tubo([a, b], r, 6, 0, 1) for a, b, r in zip(J_, J_[1:], (.32, .2, .16, .12))]; p.mat('borracha', 0x33363a); p.tubo([J_[-1], (J_[-1][0] - .3, 7.6, J_[-1][2]), (J_[-1][0] - .2, 4.4, J_[-1][2])], .08, 5); [p.tubo([(bx + a, .1, bz + b), (bx + a * .8, 1.1, bz + b * .3)], .07, 5) for a, b in ((-1.2, 2.), (-1.2, -2.), (1.7, 2.), (1.7, -2.))]
-    solido(p, bx - 4, bx + 1.6, bz - 1.1, bz + 1.1, -1, 1.5); solido(p, bx - 3.6, bx - 1.6, bz - .9, bz + .9, 1.5, 2.6); solido(p, bx + 1.8, bx + 3.9, bz - 1.15, bz + 1.15, -1, 2.9)
+def ubs(p): # posto de saúde térreo de 481 m², inaugurado em 22/12/2026: tamanho e nome certos, fachada deduzida (a última foto da rua é de 06/2025, ainda em obra)
+    L, D = p.L, p.D; tapete(p, 0, L, -D, 0, 'ladrilho', 0xbdbbb3, .06, 3); x0, x1, z0, z1, H = L / 2 - 13, L / 2 + 13, -26.5, -8., 3.9; b, az = 0xe9e8e3, 0x2c5f9e; m = L / 2
+    fr = [v for v in jan(26, 7, 1.1, 1.8, 1.2, 'm', 0xc9cccc, 0) if abs(v['x'] + .9 - 13) > 3] + [dict(k='W', x=11.4, y=.05, w=3.2, h=2.5, c=0x8f9496)]
+    la = lambda r: jan(18.5, 5, 1.1, 1.6, 1.2, 'm', 0xc9cccc, r); caixa(p, (x0, x1, z0, z1, H), b, dict(a=fr, d=la(1), e=la(1), f=jan(26, 6, 1.5, 1.4, .8, 'm', 0xc9cccc, 2)), barra=(0xb9bec4, .9), suj=.2); plat(p, x0, x1, z0, z1, H, .9, b, capa=az, forro=0); solido(p, x0, x1, z0, z1, -1.6, H + chao_plat(.9))
+    p.mat('reboco', az, 5); p.cx(m - 3.2, m + 3.2, 2.9, 3.25, z1, z1 + 2.6, 0, 't'); [(p.cx(x, x + .25, p.low, 2.9, z1 + 2.2, z1 + 2.45, 0, 'bc'), solido(p, x, x + .25, z1 + 2.2, z1 + 2.45, -1, 2.9)) for x in (m - 3, m + 2.75)]
+    p.mat('liso', az); p.cx(m - 5, m + 5, 3.85, 4.65, z1 + .02, z1 + .1, 0, 'b'); nome(p, 'UBS Encosta do Sol', m, 4.05, .42, z1 + .11, 0xf1f1ee, 8.4)
 def solidos_(p, x0, x1, z, h=2.3):
     with p.em(mv(x0, 0, z)): solidos(p, x1 - x0, -.1, .04, h)
 def escola(p): # corpos de platibanda em degraus, janelas em faixa, base bege; ginásio de telhado azul-escuro no fundo

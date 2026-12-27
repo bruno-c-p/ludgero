@@ -328,8 +328,8 @@ priv fn Carrinho.passo(mut c: Carrinho, fi: Ficha, m: Mundo, p: Paredes, dt: f32
     }
     if fi.moto { c.encosta(dt) }
     c.yaw += c.yr * dt
-    c.x = limita(c.x + c.vx * dt, X0 + 40.0, X0 + 8150.0)
-    c.z = limita(c.z + c.vz * dt, Z0 + 40.0, Z0 + 8150.0)
+    c.x = limita(c.x + c.vx * dt, X0 + 40.0, X0 + LADO_X - 42.0)
+    c.z = limita(c.z + c.vz * dt, Z0 + 40.0, Z0 + LADO_Z - 42.0)
     let forte: f32 = 0.0
     for id in perto {
         let o = p.l[id.to_u64()]

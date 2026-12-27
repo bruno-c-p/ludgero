@@ -230,6 +230,8 @@ pub fn Detalhe.traz(mut t: Detalhe, mut folhas: Folhas, m: Mundo, x: f32, z: f32
                 }
                 continue
             }
+            // a parede mede a altura dela no chão, que tem de estar aqui
+            if d < 1.0 && !m.tem_em(b.peca.caixa.x0, b.peca.caixa.x1, b.peca.caixa.z0, b.peca.caixa.z1) { continue }
             if d < 1.0 && b.trecho.longe && t.longe.len() == 0 {
                 espera = true
                 continue

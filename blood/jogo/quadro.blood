@@ -216,7 +216,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     vacas(mut j, 3)
     // a rua antes do terreno: a placa não pinta o mato que ficou escondido embaixo dela
     pisos(mut j, pl, x, z, 0, COURO_RIO)
-    j.piso.mapas()
+    j.piso.mapas(j.p)
     placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
     terreno(mut j, pl, x, z)
     placa.Gl.liga(placa.MISTURA)
@@ -350,7 +350,7 @@ pub fn cena_de_tras(mut j: Jogo, c: Ceu, pl: [f32; 24], x: f32, z: f32, aceso: b
         pisos(mut j, pl, x, z, so - PISO_DE_TRAS, so - PISO_DE_TRAS + 1)
     }
     if so == NAO || so == 8 {
-        j.piso.mapas()
+        j.piso.mapas(j.p)
         placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
         terreno(mut j, pl, x, z)
     }
@@ -929,27 +929,15 @@ priv fn ruas_de_pe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl 
     }
 }
 
-/// O mais baixo e o mais alto do terreno em cada quadrado de 128 m.
+/// O mais baixo e o mais alto do terreno em cada quadrado de 64 m.
 pub struct Relevo { l: Vec<(f32, f32)> }
 
 pub fn Relevo.vazio() -> Relevo { Relevo { l: [] } }
 
 pub fn Relevo.de(m: Mundo) -> Relevo {
-    let l: Vec<(f32, f32)> = Vec.with_capacity(128 * 128)
-    for j in 0..128u64 {
-        for i in 0..128u64 {
-            let a: f32 = 1.0e9
-            let b: f32 = -1.0e9
-            for v in 0..17u64 {
-                for u in 0..17u64 {
-                    let h = m.alto((j * 16 + v) * N + i * 16 + u)
-                    a = std.f32.min(a, h)
-                    b = std.f32.max(b, h)
-                }
-            }
-            l.push((a, b))
-        }
-    }
+    let n = m.faixa.len() / 2
+    let l: Vec<(f32, f32)> = Vec.with_capacity(n)
+    for k in 0..n { l.push((m.faixa[k].to_f32() / 50.0, m.faixa[n + k].to_f32() / 50.0)) }
     Relevo { l }
 }
 
@@ -961,10 +949,11 @@ priv fn Relevo.altura(r: Relevo, x: f32, z: f32, x0: f32, z0: f32, lado: f32) ->
     let j = ((z0 - Z0) / 64.0 + 0.5).to_u64()
     let a: f32 = 1.0e9
     let b: f32 = -1.0e9
-    for v in j..std.num.min(j + n, 128u64) {
-        for u in i..std.num.min(i + n, 128u64) {
-            a = std.f32.min(a, r.l[v * 128 + u].0)
-            b = std.f32.max(b, r.l[v * 128 + u].1)
+    let w = (CX * 8).to_u64()
+    for v in j..std.num.min(j + n, (CZ * 8).to_u64()) {
+        for u in i..std.num.min(i + n, w) {
+            a = std.f32.min(a, r.l[v * w + u].0)
+            b = std.f32.max(b, r.l[v * w + u].1)
         }
     }
     let longe = hip(std.f32.max(x - x0, x0 + lado - x), std.f32.max(z - z0, z0 + lado - z))
@@ -975,7 +964,7 @@ priv fn Relevo.altura(r: Relevo, x: f32, z: f32, x0: f32, z0: f32, lado: f32) ->
 priv fn terreno(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     j.chao_n.clear()
     if j.relevo.l.len() == 0 && j.pronto { j.relevo = Relevo.de(j.m) }
-    ladrilha(mut j.chao_n, j.relevo, j.oculto, pl, x, z, X0, Z0, LADO, 1.6 / j.peso)
+    ladrilha(mut j.chao_n, j.relevo, j.oculto, pl, x, z, X0, Z0, LADO_X, 1.6 / j.peso)
     placa.Gl.liga_vao(j.p.grade)
     placa.Gl.liga_buffer(placa.VBO, j.chao_buf)
     placa.Gl.dados_f(placa.VBO, j.chao_n, placa.MUDA)

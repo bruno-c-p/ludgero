@@ -57,6 +57,8 @@ pub struct Quadra {
     pub miudos: [Vaga; 2], pub ini_miudos: [[u32; 3]; 2], pub tem: u64, pub pedindo: bool
     /// pedaço da malha de caixas que vale por ela quando está muito longe
     pub fundo_ini: u32, pub fundo_fim: u32
+    /// a malha de longe foi montada sobre o relevo grosso, antes de o chão dali chegar
+    pub grossa: bool
     pub caixa: Caixa
 }
 
@@ -64,20 +66,25 @@ pub struct Quadra {
 /// `tetos`: a altura do telhado das construções que já têm a malha na placa; `teto_de`: o de cada sólido, contado a partir de 1, ou zero.
 pub struct Paredes { pub l: Vec<Solido>, pub cab: Vec<u32>, pub prox: Vec<(u32, u32)>, pub tetos: Vec<Teto>, pub teto_de: Vec<u32> }
 
-pub const GRADE: u64 = 514
+/// Quadrados de cada lado, com um de sobra em cada ponta para o que está fora do mundo.
+pub const GRADE: u64 = CX.to_u64() * 32 + 2
+const GRADE_Z: u64 = CZ.to_u64() * 32 + 2
 
-pub fn Paredes.novas() -> Paredes { Paredes { l: [], cab: Vec.filled(GRADE * GRADE, 0), prox: [(0u32, 0u32)], tetos: [], teto_de: [] } }
+pub fn Paredes.novas() -> Paredes { Paredes { l: [], cab: Vec.filled(GRADE * GRADE_Z, 0), prox: [(0u32, 0u32)], tetos: [], teto_de: [] } }
 
 @inline
-pub fn quadrado(x: f32, o: f32) -> u64 { limita((x - o) / 16.0 + 1.0, 0.0, 513.0).to_u64() }
+priv fn quadrado(x: f32) -> u64 { limita((x - X0) / 16.0 + 1.0, 0.0, (GRADE - 1).to_f32()).to_u64() }
+
+@inline
+priv fn quadrado_z(z: f32) -> u64 { limita((z - Z0) / 16.0 + 1.0, 0.0, (GRADE_Z - 1).to_f32()).to_u64() }
 
 pub fn Paredes.poe(mut p: Paredes, s: Solido) {
     let r = if s.r > 0.0 { s.r } else { hip(s.hx, s.hz) }
     let id = p.l.len().to_u32()
     p.l.push(s)
     p.teto_de.push(0)
-    for j in quadrado(s.z - r, Z0)..=quadrado(s.z + r, Z0) {
-        for i in quadrado(s.x - r, X0)..=quadrado(s.x + r, X0) {
+    for j in quadrado_z(s.z - r)..=quadrado_z(s.z + r) {
+        for i in quadrado(s.x - r)..=quadrado(s.x + r) {
             let k = j * GRADE + i
             p.prox.push((id, p.cab[k]))
             p.cab[k] = (p.prox.len() - 1).to_u32()
@@ -210,8 +217,8 @@ pub fn Paredes.no_teto(p: Paredes, id: u64, x: f32, y: f32, z: f32) -> bool {
 /// Junta em `v`, sem repetir, os sólidos que passam a menos de `r` metros.
 pub fn Paredes.perto(p: Paredes, x: f32, z: f32, r: f32, mut v: Vec<u32>) {
     v.clear()
-    for j in quadrado(z - r, Z0)..=quadrado(z + r, Z0) {
-        for i in quadrado(x - r, X0)..=quadrado(x + r, X0) {
+    for j in quadrado_z(z - r)..=quadrado_z(z + r) {
+        for i in quadrado(x - r)..=quadrado(x + r) {
             let k = p.cab[j * GRADE + i]
             while k != 0 {
                 let (id, outro) = p.prox[k.to_u64()]
@@ -268,9 +275,9 @@ pub struct Cidade { pub quadras: Vec<Quadra>, pub paredes: Paredes, pub fundo: M
 
 pub fn Cidade.nova() -> Cidade { Cidade { quadras: [], paredes: Paredes.novas(), fundo: Malha.nova(), rampas: [] } }
 
-/// Lê a lista das quadras: assenta cada obra no relevo, levanta as paredes e planta as árvores.
+/// Lê a lista das quadras: põe cada obra na altura dela, que mundo.mjs tirou do relevo, levanta as paredes e planta as árvores.
 /// Devolve os pontos do mapa que as quadras cobrem. O arquivo tem 4 MB e aberto inteiro ocuparia o triplo: vai uma quadra por vez.
-pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, m: Mundo, move d: Vec<u8>) -> Vec<(f32, f32)> {
+pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, move d: Vec<u8>) -> Vec<(f32, f32)> {
     // do tamanho que elas têm hoje: crescendo dobrado, sobravam uns 14 MB de buracos
     c.fundo.v.reserve(1_450_000)
     c.fundo.i.reserve(320_000)
@@ -288,20 +295,20 @@ pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, m: Mundo, move d: Vec<u8>) ->
         let quadra = Quadra {
             nome: j.str(j.em(q, "nome")), x: j.f(j.item(centro, 0)), z: j.f(j.item(centro, 1)), r: j.f(j.em(q, "r")),
             bairro: j.num(j.em(q, "bairro")) != 0.0, obras: [], perto: Peca.vazia(), longe: Peca.vazia(), volumes: [], partes: Partes.vazias(), partes_longe: Partes.vazias(), miudos: [Vaga {}; 2], ini_miudos: [[0u32; 3]; 2], tem: 0, pedindo: false,
-            fundo_ini: ini, fundo_fim: ini, caixa: Caixa.vazia(),
+            fundo_ini: ini, fundo_fim: ini, grossa: false, caixa: Caixa.vazia(),
         }
         let io: u32 = 0
         for o in j.itens(j.em(q, "obras")) {
-            let ob = assenta(m, j, o)
+            let ob = assenta(j, o)
             quadra.obras.push(ob)
             let ja = c.paredes.l.len()
-            solidos(mut c.paredes, m, j, o, ob)
+            solidos(mut c.paredes, j, o, ob)
             for k in ja..c.paredes.l.len() { if !ob.cola && c.paredes.l[k].tapa_vista() { quadra.volumes.push((io.to_u64(), k, c.paredes.l[k])) } }
             if quadra.bairro { caixas(mut c.fundo, mut tons, j, o, ob, io) }
             io += 1
         }
         quadra.fundo_fim = c.fundo.i.len().to_u32()
-        let y = m.altura(quadra.x, quadra.z)
+        let y = j.f(j.em(q, "y"))
         let r = quadra.r
         quadra.caixa = Caixa { x0: quadra.x - r, x1: quadra.x + r, y0: y - 30.0, y1: y + 45.0, z0: quadra.z - r, z1: quadra.z + r }
         c.quadras.push(quadra)
@@ -309,7 +316,7 @@ pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, m: Mundo, move d: Vec<u8>) ->
     cobertos
 }
 
-priv fn assenta(m: Mundo, j: Json, o: u64) -> Obra {
+priv fn assenta(j: Json, o: u64) -> Obra {
     let a = j.em(o, "a")
     let b = j.em(o, "b")
     let x = j.f(j.item(a, 0))
@@ -317,24 +324,10 @@ priv fn assenta(m: Mundo, j: Json, o: u64) -> Obra {
     let dx = j.f(j.item(b, 0)) - x
     let dz = j.f(j.item(b, 1)) - z
     let l = hip(dx, dz) + 0.00001
-    let ob = Obra { x, z, e: dx / l, s: dz / l, y: 0.0, cola: j.num(j.em(o, "cola")) != 0.0 }
-    if ob.cola { return ob }
-    let d = j.f(j.em(o, "D"))
-    let lo: f32 = 1.0e9
-    let hi: f32 = -1.0e9
-    let us: [f32; 5] = [0.0, l, 0.0, l, l / 2.0]
-    let vs: [f32; 5] = [0.0, 0.0, 0.0f32 - d, 0.0f32 - d, 0.0]
-    let h: f32 = 0.0
-    for k in 0..5u64 {
-        h = m.altura(x + ob.e * us[k] - ob.s * vs[k], z + ob.s * us[k] + ob.e * vs[k])
-        lo = std.f32.min(lo, h)
-        hi = std.f32.max(hi, h)
-    }
-    ob.y = std.f32.max(h + 0.19, mistura(lo, hi, 0.7) + 0.12) + j.f(j.em(o, "alt"))
-    ob
+    Obra { x, z, e: dx / l, s: dz / l, y: j.f(j.em(o, "y")), cola: j.num(j.em(o, "cola")) != 0.0 }
 }
 
-priv fn solidos(mut p: Paredes, m: Mundo, j: Json, o: u64, ob: Obra) {
+priv fn solidos(mut p: Paredes, j: Json, o: u64, ob: Obra) {
     for i in j.itens(j.em(o, "solidos")) {
         let v = j.nums(i)
         if v.len() < 6 { continue }
@@ -342,8 +335,8 @@ priv fn solidos(mut p: Paredes, m: Mundo, j: Json, o: u64, ob: Obra) {
         let z = (v[2] + v[3]) / 2.0
         let wx = ob.x + ob.e * x - ob.s * z
         let wz = ob.z + ob.s * x + ob.e * z
-        let y = if ob.cola { m.altura(wx, wz) } else { ob.y }
-        p.poe(Solido { x: wx, z: wz, c: ob.e, s: ob.s, hx: (v[1] - v[0]) / 2.0, hz: (v[3] - v[2]) / 2.0, base: y + v[4], topo: y + v[5], r: 0.0 })
+        // o que segue o terreno já vem com a altura do lugar, e a obra dele tem `y` zero
+        p.poe(Solido { x: wx, z: wz, c: ob.e, s: ob.s, hx: (v[1] - v[0]) / 2.0, hz: (v[3] - v[2]) / 2.0, base: ob.y + v[4], topo: ob.y + v[5], r: 0.0 })
     }
 }
 

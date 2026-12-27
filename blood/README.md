@@ -95,7 +95,7 @@ O corpo vai de -1 (seco) a 1 (musculoso), em `Jogo.forma`, e cada aparelho é um
 
 `node tests/blood/horas.mjs` roda muitos minutos de jogo em segundos, sem desenhar, e acusa conta que estoura com o tempo. Rode antes de publicar.
 
-`node tests/blood/abertura.mjs` abre o jogo segurando um arquivo de cada vez até todos os outros chegarem. `node tests/blood/abertura.mjs height mato` segura só os que têm esses nomes.
+`node tests/blood/abertura.mjs` abre o jogo segurando um arquivo de cada vez até todos os outros chegarem. `node tests/blood/abertura.mjs longe mato` segura só os que têm esses nomes.
 
 ## Falta
 

@@ -43,7 +43,7 @@ pub struct Fio {
     a: [f32; 15] = [0.0f32; 15], ms: f64 = 0.0, off: f64 = 0.0, em: f64 = 0.0, tem: bool = false
     e: [f32; 4] = [0.0f32; 4], s: [f32; 7] = [0.0f32; 7], tem_s: bool = false, novo: bool = false, marcas: u32 = 0
     // o último aviso que eu dei, e o que o veículo vem fazendo
-    f: [f32; 15] = [0.0f32; 15], fms: f64 = 0.0, fmarcas: u32 = 0, fdono: u32 = 0, avisei: bool = false, toma: bool = false
+    f: [f32; 15] = [0.0f32; 15], fms: f64 = 0.0, fmarcas: u32 = 0, fdono: u32 = 0, flata: u32 = 0, avisei: bool = false, toma: bool = false
     giro: f32 = 0.0, acel: f32 = 0.0, curso: f32 = 0.0, yaw: f32 = 0.0, vel: f32 = 0.0, rumo: f32 = 0.0, mede: bool = false
     /// até quando não repito a mesma batida
     bt: f64 = 0.0
@@ -359,6 +359,7 @@ priv fn Jogo.chega_carro(mut j: Jogo, m: Json, o: u64, dono: u32, ms: f64, forca
     }
     c.ka = m.inteiro(m.item(o, 22))
     c.kb = m.inteiro(m.item(o, 23))
+    c.lata = m.inteiro(m.item(o, 24))
     let cor = m.item(o, 2)
     if m.tipo(cor) == .Numero { c.cor = m.num(cor).to_u32() }
     c.nid = nid
@@ -649,6 +650,7 @@ priv fn ouve(mut j: Jogo, d: [u8]) {
         // já senti esta mesma batida daqui
         if j.sala.fios[f].bt > j.sala.agora || hip(v[2] - j.carros[c].x, v[3] - j.carros[c].z) > 9.0 { return }
         j.sala.fios[f].bt = j.sala.agora + 350.0
+        j.carros[c].amassa_de_longe(v[0], v[1], v[4])
         j.carros[c].vx += v[0]
         j.carros[c].vz += v[1]
         j.carros[c].pancada(v[4])
@@ -851,6 +853,7 @@ priv fn Jogo.chega_vivo(mut j: Jogo, m: Json, o: u64, dono: u32, ms: f64) {
         c.cor = m.num(m.em(x, "c")).to_u32()
         c.ka = m.inteiro(m.em(x, "ka"))
         c.kb = m.inteiro(m.em(x, "kb"))
+        c.lata = m.inteiro(m.em(x, "l"))
         c.tipo = tipo
         c.pm = m.eh(m.item(o, 1), "pm")
         let d = m.num(m.em(x, "d")).to_u32()
@@ -1058,7 +1061,7 @@ priv fn Jogo.conta_rua(mut j: Jogo, mut o: Vec<u8>, t: f64, ms: f64, perto: f32)
         let k = j.sala.fio_de(c.nid)
         let f = j.sala.fios[k]
         let dono = c.dono.numero()
-        let inteiro = !f.avisei || f.fdono != dono
+        let inteiro = !f.avisei || f.fdono != dono || f.flata != c.lata
         let marcas = c.marcas_de(j.mots[i].buzina > 0.0)
         if !inteiro && (f.fmarcas ^ marcas) & 24 == 0 && modulo(f.f[11] - c.tipo.to_f32() - std.f32.min(c.dano, 0.99)) < 0.02 && (c.dorme() && hip(f.f[6], f.f[8]) < 0.1 || !f.fugiu(c, t, tol, PREV_RUA)) { continue }
         let a = c.estado(f)
@@ -1070,13 +1073,14 @@ priv fn Jogo.conta_rua(mut j: Jogo, mut o: Vec<u8>, t: f64, ms: f64, perto: f32)
         poe_lista(mut o, a[0..12], 2)
         escreve(mut o, ",$marcas,")
         poe_lista(mut o, a[12..15], 2)
-        if inteiro { escreve(mut o, ",{\"c\":${c.cor},\"g\":${j.mots[i].gente},\"d\":$dono${if dono > 2 { ",\"f\":1" } else { "" }}${if c.ka | c.kb != 0 { ",\"ka\":${c.ka},\"kb\":${c.kb}" } else { "" }}}") }
+        if inteiro { escreve(mut o, ",{\"c\":${c.cor},\"g\":${j.mots[i].gente},\"d\":$dono${if dono > 2 { ",\"f\":1" } else { "" }}${if c.ka | c.kb != 0 { ",\"ka\":${c.ka},\"kb\":${c.kb}" } else { "" }}${if c.lata != 0 { ",\"l\":${c.lata}" } else { "" }}}") }
         o.push(']')
         n += 1
         f.f = a
         f.fms = ms
         f.fmarcas = marcas
         f.fdono = dono
+        f.flata = c.lata
         f.avisei = true
         j.sala.fios[k] = f
     }
@@ -1617,7 +1621,7 @@ priv fn Jogo.envia(mut j: Jogo, t: f64, rua: bool, perto: f32) {
         let meu = c.dono == .Jogador
         let a = c.estado(f)
         // parado e já contado: não gasta mensagem
-        if f.avisei && !f.toma && !meu && c.entrando == (f.fmarcas & 6 == 6) && hip(a[0] - f.f[0], a[2] - f.f[2]) < 0.05 && modulo(volta(a[3] - f.f[3])) < 0.02 && c.rapidez() < 0.3 && hip(f.f[6], f.f[8]) < 0.3 && modulo(a[11] - f.f[11]) < 0.02 { continue }
+        if f.avisei && !f.toma && !meu && f.flata == c.lata && c.entrando == (f.fmarcas & 6 == 6) && hip(a[0] - f.f[0], a[2] - f.f[2]) < 0.05 && modulo(volta(a[3] - f.f[3])) < 0.02 && c.rapidez() < 0.3 && hip(f.f[6], f.f[8]) < 0.3 && modulo(a[11] - f.f[11]) < 0.02 { continue }
         if n > 0 { o.push(',') }
         o.push('[')
         poe_nid(mut o, c.nid)
@@ -1627,12 +1631,14 @@ priv fn Jogo.envia(mut j: Jogo, t: f64, rua: bool, perto: f32) {
         poe_lista(mut o, a[0..12], 3)
         escreve(mut o, ",$marcas,")
         poe_lista(mut o, a[12..15], 2)
-        if c.ka | c.kb != 0 { escreve(mut o, ",0,${c.ka},${c.kb}") }
+        if c.ka | c.kb | c.lata != 0 { escreve(mut o, ",0,${c.ka},${c.kb}") }
+        if c.lata != 0 { escreve(mut o, ",${c.lata}") }
         o.push(']')
         n += 1
         f.f = a
         f.fms = ms
         f.fmarcas = marcas
+        f.flata = c.lata
         f.avisei = true
         f.toma = false
         j.sala.fios[k] = f

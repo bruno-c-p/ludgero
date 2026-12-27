@@ -30,10 +30,11 @@ export function lePessoa(p) {
 const leDrone = d => { const v = Array.isArray(d) && d.length === 8 && nums(d, 0, 8); return v && v[0] >= 1 && v[0] <= 4 ? [v[0] | 0, ...v.slice(1)] : null; };
 // [id, tipo, cor, dirigindo, tomando, x, y, z, giro, arfagem, rolagem, vx, vy, vz, direção, rotação, dano, marcas, velocidade do giro, aceleração, curva do caminho]
 // Carro mexido na oficina traz mais três: o lugar do dono, que só a sala preenche, e os dois números das peças. Quem não conhece as peças lê os 21 primeiros.
+// Amassado traz ainda o número da lataria (blood/jogo/destroco.blood) depois dos das peças.
 export function leCarro(c) {
-  if (!Array.isArray(c) || (c.length !== 21 && c.length !== 24) || !idCarro(c[0]) || !TIPOS.has(c[1])) return null;
+  if (!Array.isArray(c) || (c.length !== 21 && c.length !== 24 && c.length !== 25) || !idCarro(c[0]) || !TIPOS.has(c[1])) return null;
   const n = nums(c, 5, 16); if (!n) return null;
-  return [c[0], c[1], c[2] === null ? null : (c[2] >>> 0) & 0xffffff, c[3] ? 1 : 0, c[4] ? 1 : 0, ...n, ...(c.length === 24 && (c[22] || c[23]) ? [0, c[22] >>> 0, c[23] >>> 0] : [])];
+  return [c[0], c[1], c[2] === null ? null : (c[2] >>> 0) & 0xffffff, c[3] ? 1 : 0, c[4] ? 1 : 0, ...n, ...(c[24] ? [0, c[22] >>> 0, c[23] >>> 0, c[24] >>> 0] : c[22] || c[23] ? [0, c[22] >>> 0, c[23] >>> 0] : [])];
 }
 
 const comDono = k => [...k.c.slice(0, 21), k.dono, ...k.c.slice(22)];

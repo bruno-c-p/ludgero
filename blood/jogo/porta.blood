@@ -76,7 +76,7 @@ pub fn Jogo.giro_das_portas(j: Jogo, v: Carrinho) -> [f32; 4] {
 }
 
 /// O vão da porta, ou um palpite pelo banco quando o recorte não chegou.
-priv fn Jogo.vao_de(j: Jogo, tipo: u64) -> [f32; 4] {
+fn Jogo.vao_de(j: Jogo, tipo: u64) -> [f32; 4] {
     let v = j.frota[tipo].vao_
     if v[1] > v[0] { return v }
     let b = FROTA[tipo].banco

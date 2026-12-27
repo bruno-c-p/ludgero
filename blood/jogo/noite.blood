@@ -179,7 +179,7 @@ pub fn Jogo.anoitece(mut j: Jogo, pl: [f32; 24], x: f32, y: f32, z: f32, noite: 
                 let k = suave(0.0, 0.9, e * (s * (x - v.x) + c * (z - v.z)) / d) * noite
                 if k < 0.01 { continue }
                 for lado in [-1.0f32, 1.0f32] {
-                    if fi.moto && lado > 0.0 { continue }
+                    if (fi.moto && lado > 0.0) || (v.lata != 0 && v.lente_quebrada(e > 0.0, lado > 0.0)) { continue }
                     let q: u64 = if e > 0.0 { 0 } else { 3 }
                     let m = if e > 0.0 && fi.farol_vira { garfo(casco, fi, v.volante) } else { casco }
                     let (a, b, f) = (fi.lentes[q] * lado, fi.lentes[q + 1], fi.lentes[q + 2])

@@ -46,7 +46,7 @@ priv fn fontes(k: u64) -> (Vec<str>, Vec<str>) {
         T_MODELO => ([ESPALHA, VS_MODELO], [LUZES, MATERIAIS, FOLHA, RAMO, FS_MODELO])
         T_MATO => ([ESPALHA, VS_MATO], [LUZES, MATERIAIS, FOLHA, RAMO, FS_MATO])
         T_RETRATO => ([ESPALHA, VS_RETRATO], [LUZES, FOLHA, FS_RETRATO])
-        T_CARRO => ([VS_CARRO], ["#define ESPELHA_\n#define SO_VERNIZ\n#define RUA_\n", LUZES, FS_CARRO])
+        T_CARRO => ([AMASSA, VS_CARRO], ["#define ESPELHA_\n#define SO_VERNIZ\n#define RUA_\n", LUZES, AMASSA, FS_CARRO])
         T_GENTE => ([VS_GENTE], [LUZES, MATERIAIS, FS_GENTE])
         T_NAVE => ([VS_NAVE], [LUZES, MATERIAIS, NAVE, FS_NAVE])
         T_LAMINA => ([ESPALHA, SOLO_CAPIM, VS_LAMINA], ["#define LAMINA\n", LUZES, FOLHA, RAMO, FS_CAPIM])

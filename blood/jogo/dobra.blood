@@ -26,6 +26,8 @@ pub struct Dobra {
     /// quadros pintados inteiros
     pub inteiros: u64 = 0
     eu: [f32; 3] = [0.0f32; 3], rumo: [f32; 3] = [0.0f32; 3], olho: [f32; 3] = [0.0f32; 3], corpos: Vec<Corpo3> = [], agora: Vec<Corpo3> = [], dentro: bool = false, fov: f32 = 0.0, em: u64 = 0
+    /// o quadro movido já fez o retrovisor e as sombras do próximo inteiro, e com a câmera onde; e se ficou faltando a do que se mexe perto
+    pub adiantou: bool = false, adiantou_em: [f32; 3] = [0.0f32; 3], falta_viva: bool = false
     /// câmera do quadro passado, qualquer que ele seja, a quantos metros por segundo ela ia e em que hora do jogo
     ultima: [f32; 3] = [0.0f32; 3], passada: f32 = 0.0, quando: f32 = 0.0
     /// claridade do último quadro inteiro, para os olhos do jogador, e onde estava cada parte dele: giro e lugar

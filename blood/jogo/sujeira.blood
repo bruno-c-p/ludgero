@@ -92,14 +92,17 @@ pub fn panos(mut f: Malha, mut tons: Tons, v0: u32, i0: u64, ob: Obra) {
 
 /// Altura acima do chão de cada ponto que suja, do ponto `v0` em diante.
 pub fn mede_paredes(mut f: Malha, v0: u32, v1: u32, m: Mundo) {
-    for i in v0..v1 {
-        let tipo = tipo_de(f, i)
-        if !da_parede(tipo) { continue }
-        let q: u32 = 255
-        if que_suja(tipo) { q = limita(std.f32.floor((f.y(i) - m.altura(f.x(i), f.z(i)) + 2.55) * 10.0 + 0.5), 0.0, 254.0).to_u32() }
-        let k = i.to_u64() * PASSO + 4
-        f.v[k] = f.v[k] & 0xFFFFFF | q << 24
-    }
+    for i in v0..v1 { if da_parede(tipo_de(f, i)) { mede_ponto(mut f, i, m.altura(f.x(i), f.z(i))) } }
+}
+
+/// O mesmo de um ponto só, com o chão dali na altura `h`.
+pub fn mede_ponto(mut f: Malha, i: u32, h: f32) {
+    let tipo = tipo_de(f, i)
+    if !da_parede(tipo) { return }
+    let q: u32 = 255
+    if que_suja(tipo) { q = limita(std.f32.floor((f.y(i) - h + 2.55) * 10.0 + 0.5), 0.0, 254.0).to_u32() }
+    let k = i.to_u64() * PASSO + 4
+    f.v[k] = f.v[k] & 0xFFFFFF | q << 24
 }
 
 /// Uma janela na parede: para onde olha, a que distância está o plano, de onde até onde vai e as duas alturas.
@@ -254,7 +257,6 @@ test "a janela alta escorre no reboco de baixo e a parede ganha o topo do pano" 
     let tons = Tons.novos()
     let ob = Obra { x: X0 + 4.0, z: Z0 + 4.0, e: 1.0, s: 0.0, y: 0.0, cola: false }
     let m = Mundo.novo()
-    m.h = Vec.filled(N * 6, 0u16)
     let t = Tinta { tipo: 4, cor: 0x808080, linha: tons.linha(4, 0.0, 6.0, 3.0) }
     let x = X0 + 4.0
     let z = Z0 + 4.0

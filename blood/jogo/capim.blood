@@ -143,11 +143,11 @@ priv fn Capim.tem(c: Capim, x: f32, z: f32, lado: f32) -> bool {
 pub fn capim(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     if j.p.rapido { return }
     // do alto não se vê lâmina nenhuma
-    if j.cam[1] > j.m.altura(x, z) + 40.0 { return }
+    if !j.m.tem(x, z, JANELA.to_f32() + 24.0) || j.cam[1] > j.m.altura(x, z) + 40.0 { return }
     j.capim.acompanha(j.m, x, z)
     placa.Gl.liga_tex(FOTO_FOLHA, placa.T2A, j.p.t_mato[0])
     placa.Gl.liga_tex(1, placa.T2, j.capim.tex)
-    placa.Gl.liga_tex(2, placa.T2, j.piso.normal)
+    placa.Gl.liga_tex(2, placa.T2A, j.p.t_pende)
     placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
     placa.Gl.liga_tex(12, placa.T2, j.piso.quintal)
     for g in 0..2u64 {
@@ -182,11 +182,11 @@ pub fn capim(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
 /// Onde nasce o tufo: `w` lugar, `s` tamanho (0 some), `alto` 0 na cidade aparada e 1 no mato.
 pub const SOLO_CAPIM: str = r"
 layout(location=0) in vec3 aP;layout(location=1) in vec4 aL;layout(location=6) in vec2 aI;uniform highp sampler2D uAlt;uniform sampler2D uNor,uMata,uRuido,tA;uniform vec4 uJ;
-out vec3 vP;out vec4 vG;out vec2 vQ;out vec2 vU;const vec3 uO=vec3(-4296.,-3196.,8192.);
+out vec3 vP;out vec4 vG;out vec2 vQ;out vec2 vU;
 float h21v(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-float alt_(ivec2 p){vec2 q=texelFetch(uAlt,p,0).xy*255.;return (q.x+q.y*256.)/50.;}
-float solo(vec2 w){vec2 gp=(w-uO.xy)/4.;ivec2 gi=ivec2(floor(gp));vec2 f=fract(gp);float a=alt_(gi),b=alt_(gi+ivec2(1,0)),c=alt_(gi+ivec2(0,1)),d=alt_(gi+ivec2(1,1));return f.x+f.y<1.?a+(b-a)*f.x+(c-a)*f.y:d+(c-d)*(1.-f.x)+(b-d)*(1.-f.y);}
-#define LUGAR(sp,r0,r1) vec2 id=aI*4.+aL.zw,rr=vec2(h21v(id),h21v(id+71.7)),w=(id+rr)*sp,q=(w-uO.xy)/uO.z;vec2 jn=textureLod(uNor,(w-uJ.xy)*uJ.z,0.).rg;float sm=jn.r;vec4 mk=textureLod(uMata,q,0.),nz=textureLod(uRuido,w*.019,0.);\
+ALTURAS
+float solo(vec2 w){vec2 gp=(w-MUNDO.xy)/4.;ivec2 gi=ivec2(floor(gp));vec2 f=fract(gp);float a=alto_(gi),b=alto_(gi+ivec2(1,0)),c=alto_(gi+ivec2(0,1)),d=alto_(gi+ivec2(1,1));return f.x+f.y<1.?a+(b-a)*f.x+(c-a)*f.y:d+(c-d)*(1.-f.x)+(b-d)*(1.-f.y);}
+#define LUGAR(sp,r0,r1) vec2 id=aI*4.+aL.zw,rr=vec2(h21v(id),h21v(id+71.7)),w=(id+rr)*sp,q=(w-MUNDO.xy)/MUNDO.zw;vec2 jn=textureLod(uNor,(w-uJ.xy)*uJ.z,0.).rg;float sm=jn.r;vec4 mk=textureLod(uMata,q,0.),nz=textureLod(uRuido,w*.019,0.);\
  float urb=max(max(jn.g,step(.9,sm)),1.-smoothstep(105.,125.,distance(w,vec2(10.,-30.)))),cd=distance(w,uCam.xz),s=step(.6,sm)*(1.-smoothstep(r0,r1,cd))*(1.-smoothstep(.35,.8,mk.g*(1.-urb)+(nz.r-.5)*.9)*.92),alto=1.-smoothstep(.3,.7,urb+(nz.g-.5)*.3);s*=mix(1.,.55,smoothstep(.3,.7,mk.r));\
  vec2 lq=(w-vec2(-2600.,-1700.))/4600.;if(lq.x>0.&&lq.y>0.&&lq.x<1.&&lq.y<1.){float lv=textureLod(tA,lq,0.).g;if(lv>.847||lv>.353&&h21v(floor(vec2(.75*w.x+.66*w.y,-.66*w.x+.75*w.y)/vec2(15.,24.)))<.6)s=0.;}\
  if(dot(w-uCam.xz,normalize(uC[28].xz))<-1.5&&abs(uC[28].y)<.75)s=0.;float a_=rr.X_*6.283;vec3 p=aP;float t=p.y;
@@ -213,12 +213,14 @@ void main(){LUGAR(.44,20.33,28.46)
 
 /// A lâmina nasce da cor do chão: as contas de `relva` e `pasto` são as do terreno.
 pub const FS_CAPIM: str = r"
-in vec3 vP;in vec4 vG;in vec2 vQ;in vec2 vU;uniform sampler2D uOrm,uFoto;uniform highp sampler2DArray uMatA;layout(location=0) out vec4 o;const vec3 uO=vec3(-4296.,-3196.,8192.);
+in vec3 vP;in vec4 vG;in vec2 vQ;in vec2 vU;uniform sampler2D uFoto;uniform sampler2DArray uOrm;uniform highp sampler2DArray uMatA;layout(location=0) out vec4 o;
+JANELA_
+INCLINA
 vec3 claro(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
 void chao(vec2 p,vec3 mac,out vec3 re,out vec3 pa){vec4 n1=texture(uRuido,p*.013),n2=texture(uRuido,p*.0021+.4),n3=texture(uRuido,p*.097+.2);vec3 a=textureLod(uMatA,vec3(p*.7143,23.),3.).rgb*vec3(1.1,1.2,1.25)*.85;float se=smoothstep(.50,.68,n3.r*.55+n1.r*.5),tr=smoothstep(.56,.66,n3.a*.6+n1.b*.42);
  re=a*.857*vec3(.60,.74,.36)*(.58+.46*n2.r);re=mix(re,re*vec3(1.42,1.13,.80),se*.62);re=mix(re,re*vec3(.62,.86,.72),tr*.75);re=mix(vec3(dot(re,vec3(.35,.5,.15))),re,.54)*vec3(1.02,.91,.74);
  pa=a*3.1*mix(vec3(.21,.29,.085),mac*1.35,.55)*(.72+.52*n2.r);pa=mix(pa,pa*vec3(1.42,1.13,.80),se*.62);pa=mix(pa,pa*vec3(.62,.86,.72),tr*.75);pa=mix(vec3(dot(pa,vec3(.35,.5,.15))),pa,.74)*vec3(.98,.95,.82)*vec3(1.05,.84,.66);}
-void main(){vec2 q=(vQ-uO.xy)/uO.z,nc=texture(uOrm,q).rg*2.-1.;vec3 Nc=normalize(vec3(nc.x,sqrt(max(.05,1.-dot(nc,nc))),nc.y)),mac=claro(texture(uFoto,q).rgb),re,pa,c,N,Lf;float al=1.,CA=mix(.5,1.,vG.x);
+void main(){vec2 q=(vQ-MUNDO.xy)/MUNDO.zw,nc=pende_(vQ);vec3 Nc=normalize(vec3(nc.x,sqrt(max(.05,1.-dot(nc,nc))),nc.y)),mac=claro(texture(uFoto,q).rgb),re,pa,c,N,Lf;float al=1.,CA=mix(.5,1.,vG.x);
 #ifdef LAMINA
  chao(vQ,mac,re,pa);float v=vG.y;
 #ifdef BEIRA

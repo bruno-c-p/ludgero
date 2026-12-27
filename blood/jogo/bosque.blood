@@ -274,7 +274,7 @@ priv fn rocado(m: Mundo, x: f32, z: f32) -> bool { m.cidade(x, z) || (x + 1088.0
 priv fn Bosque.brota(b: Bosque, m: Mundo, i: i32, j: i32, mut c: Vec<f32>) {
     let x0 = i.to_f32() * 64.0
     let z0 = j.to_f32() * 64.0
-    if x0 <= X0 || z0 <= Z0 || x0 >= X0 + 8128.0 || z0 >= Z0 + 8128.0 { return }
+    if x0 <= X0 || z0 <= Z0 || x0 >= X0 + LADO_X - 64.0 || z0 >= Z0 + LADO_Z - 64.0 { return }
     let passo: f32 = 6.4
     let nf = c.len() / 6
     for a in 0..10i32 {
@@ -355,7 +355,8 @@ pub fn Bosque.semeia(mut b: Bosque, m: Mundo, x: f32, z: f32) -> bool needs { pl
             if d >= melhor { continue }
             let feito = false
             for q in b.moitas { if q.i == i && q.j == j && q.pronta { feito = true } }
-            if feito { continue }
+            // sem o chão, a árvore nasceria no meio da rua
+            if feito || !m.tem_em(c.x0 - 6.0, c.x1 + 6.0, c.z0 - 6.0, c.z1 + 6.0) { continue }
             melhor = d
             bi = i
             bj = j

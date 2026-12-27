@@ -88,7 +88,7 @@ priv fn Dobra.programa(mut d: Dobra) -> Prog needs { placa.Gl } {
         .Some(p) => { return p }
         .None => {}
     }
-    let t = FS_FINAL.replace("in vec2 vU;", "in vec2 vU;vec2 gU_;").replace("uniform vec4 uJ,uT;", "uniform vec4 uT;").replace("texture(uCor,vU).rgb", "nitida_(gU_)").replace("in vec2 vU;vec2 gU_;", "in vec2 vU;vec2 gU_;float meio_,cresce_;vec3 nitida_(vec2 u);")
+    let t = FS_FINAL.replace("in vec2 vU;", "in vec2 vU;vec2 gU_;").replace("uniform vec4 uJ,uT;", "uniform vec4 uT;").replace("texture(uCor,vU).rgb", "nitida_(gU_)").replace("texture(uCor,vU+d).rgb", "nitida_(vem_(vU+d))").replace("texture(uCor,vU-d).rgb", "nitida_(vem_(vU-d))").replace("in vec2 vU;vec2 gU_;", "in vec2 vU;vec2 gU_;float meio_,cresce_;vec3 nitida_(vec2 u);vec2 vem_(vec2 s);")
     t = t.replace("texture(uNor,vU)", "texture(uNor,gU_)").replace("lg(vU", "lg(gU_").replace("void main(){", "void fim_(){").replace("#define NI_ .42", "#define NI_ (.42+NIB_*meio_+cresce_)")
     let p = Prog.novo([VS_TELA.replace("ZTELA", "0.")], ["#define NIT_ .85\n#define NIB_ .9\n", DA_TELA, t, FS_DOBRA])
     d.prog = .Some(p)
@@ -175,6 +175,7 @@ pub fn Jogo.move_quadro(mut j: Jogo, vp: [f32; 16], r: [f32; 3], u: [f32; 3], f:
     placa.Gl.liga_tex(0, placa.T2, j.p.t_cor)
     placa.Gl.liga_tex(1, placa.T2, j.p.t_brilho[0])
     placa.Gl.liga_tex(9, placa.T2, j.p.t_z)
+    j.tabela[3] = j.tempo
     placa.Gl.uv4(p.uc, j.tabela)
     placa.Gl.um4(p.um, volta_)
     let olha: [f32; 16] = [r[0], r[1], r[2], 0.0, u[0], u[1], u[2], 0.0, f[0], f[1], f[2], 0.0, j.cam[0] - eu[0], j.cam[1] - eu[1], j.cam[2] - eu[2], 1.0]
@@ -185,7 +186,7 @@ pub fn Jogo.move_quadro(mut j: Jogo, vp: [f32; 16], r: [f32; 3], u: [f32; 3], f:
         placa.Gl.uv4(placa.Gl.uniforme(p.p, "uV"), telas)
     }
     j.leva_partes(p.p, a_pe, eu, vp)
-    placa.Gl.u4f(p.uj, 1.0f32 / j.p.w.to_f32(), 1.0f32 / j.p.h.to_f32(), 0.0, 0.0)
+    placa.Gl.u4f(p.uj, 1.0f32 / j.p.w.to_f32(), 1.0f32 / j.p.h.to_f32(), j.ve_dobrado(), 0.0)
     placa.Gl.pontos(placa.TRI, 3)
 }
 

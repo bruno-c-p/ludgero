@@ -596,6 +596,10 @@ priv fn ouve(mut j: Jogo, d: [u8]) {
         if c != NAO && j.carros[c].longe > 0 {
             j.apeia(c)
             j.assume(c, 0)
+            // já é meu: conto como ele está, sem pedir de novo. Pedindo, a sala responderia outro "teu", e o carro ficaria trocando de mão com quem está entrando
+            let k = j.sala.fio_de(j.carros[c].nid)
+            j.sala.fios[k].toma = false
+            j.sala.fios[k].avisei = false
         }
     } else if m.eh(t, "x") {
         let c = j.carro_da_rede(le_nid(m, m.em(0, "id")))

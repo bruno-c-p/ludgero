@@ -35,6 +35,7 @@
 - À noite, a sapata dos lampiões da praça não brilha mais junto com a lâmpada.
 - No celular, "Voltar pro jogo" cabe numa linha só na pausa, e o dedo acerta mais fácil o Fechar e as barras das Opções.
 - O drone fica apoiado na mão com qualquer personagem. "Ir direto" pelo mapa logo depois de um tombo leva mesmo ao lugar, e a moto da praça não aparece em dobro depois de uma queda.
+- Jogando com amigos: quando dois roubam o mesmo carro quase juntos com a internet ruim, o carro não fica mais trocando de dono entre eles, e o motorista não aparece mais em dobro para quem perdeu a vez.
 
 **Android**
 - Celular com placa de vídeo Mali, comum em Xiaomi e Samsung: os programas de desenho não levam mais tabelas de números no texto, que essas placas recusam. Aparelho que não pinta no formato de cor de sempre usa outro, em vez de ficar com a tela preta.

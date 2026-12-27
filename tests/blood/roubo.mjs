@@ -11,6 +11,7 @@ const CENAS = [
   ['solto', '', 1], ['andando', 'if(!q)T.e.jogo_empurra(j,I(v),3.4)', 1],
   ['batido na porta da esquerda', 'if(!q)T.e.jogo_encosta(j,I(v),I(a),1)', 1], ['preso dos dois lados', 'T.e.jogo_empurra(j,I(v),0);T.e.jogo_encosta(j,I(v),I(a),1);T.e.jogo_encosta(j,I(v),I(b),-1)', 0],
 ];
+const SEM_CAMINHO = 'nenhum dos carros tinha caminho até a porta';
 const VEZES = +(process.argv[2] || 2);
 const srv = http.createServer((q, r) => {
   let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html';
@@ -23,7 +24,8 @@ const p = await b.newPage({ viewport: { width: 160, height: 90 } });
 await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?teste&mudo`);
 let ruins = 0;
 for (const [nome, prepara, saem] of Array.from({ length: VEZES }, () => CENAS).flat()) {
-  const r = await p.evaluate(`(async()=>{const dorme=t=>new Promise(r=>setTimeout(r,t));while(!window.T?.jogo)await dorme(100);const T=window.T,j=T.jogo,V=(i,k)=>T.e.jogo_veiculo(j,i,k),G=(i,k)=>T.e.jogo_alguem(j,i,k);window.PARADO=1;
+  // cercado por outros carros e paredes, o jogo diz com razão que não dá para chegar na porta: esse carro não serve à cena, e o teste procura outro
+  let r; for (let t = 0; t < 5 && (!t || r === SEM_CAMINHO); t++) r = await p.evaluate(`(async()=>{const dorme=t=>new Promise(r=>setTimeout(r,t));while(!window.T?.jogo)await dorme(100);const T=window.T,j=T.jogo,V=(i,k)=>T.e.jogo_veiculo(j,i,k),G=(i,k)=>T.e.jogo_alguem(j,i,k);window.PARADO=1;
     for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}
     while(T.n(9)!==3){T.quadro(.05);await dorme(20)}T.e.jogo_estado(j,1);
     const I=n=>{for(let i=0;i<T.n(14);i++)if(V(i,14)===n)return i;throw 'sumiu o carro '+n};
@@ -41,6 +43,7 @@ for (const [nome, prepara, saem] of Array.from({ length: VEZES }, () => CENAS).f
     const av=V(I(v),15),camisa=Math.fround(V(I(v),16)),novos=[];
     for(let q=0;q<12;q++){${prepara};if(!q&&T.n(48)!==I(v))return 'o teste pôs outro carro mais perto';const antes=new Set(ids());if(T.n(7)!==0)T.e.jogo_carro(j);for(const i of ids().filter(i=>!antes.has(i))){const k=ids().indexOf(i);novos.push([G(k,6),Math.fround(G(k,15)),i])}await mede(3)}
     await mede(${saem ? 480 : 60});const dentro=V(I(v),4)===1?1:0;
+    if(${saem}&&!novos.length&&/chegar na porta/.test(document.getElementById('toast')?.textContent||''))return '${SEM_CAMINHO}';
     if(novos.length!==${saem})return 'saíram '+novos.length+' em vez de ${saem}, a pé '+T.n(7)+', dirige '+dentro+', porta '+V(I(v),19);
     if(${saem}&&(novos[0][0]!==av||novos[0][1]!==camisa))return 'saiu outra pessoa: '+novos[0]+' em vez de '+[av,camisa];
     if(${saem}&&voo>5.5)return 'o boneco voou a '+voo.toFixed(1)+' m/s';if(${saem}&&junto<(V(I(v),3)>=5&&V(I(v),3)<=9?.3:.38))return 'passou por dentro do motorista: '+junto.toFixed(2)+' m';

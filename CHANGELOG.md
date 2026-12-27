@@ -18,7 +18,7 @@
 - Tiro acerta quem está no carro, na moto e na bicicleta. O motorista ferido acelera e foge, ou larga o carro e corre se estiver preso; no segundo tiro morre no volante e o carro para sozinho. Da moto a pessoa cai. O carro muito baleado solta fumaça, pega fogo e explode. Na sala, a turma vê igual e também leva tiro dirigindo.
 - Os carros se destroem: a lataria amassa onde a batida pegou, para-choque, capô e porta caem e ficam no chão, vidro trinca e estoura, farol quebrado não acende, e o carro que explode vira carcaça. Na sala todos veem o mesmo estrago. Na oficina, o botão Consertar deixa inteiro.
 - Tiro também estraga o carro: fica o furo na lata, o vidro da porta e o de trás estouram, e o para-brisa trinca e cai no terceiro. Os da polícia também.
-- Batida violenta de frente, a uns 60 km/h para cima, joga quem dirige pelo para-brisa. Vale também para o trânsito e para quem vai de carona.
+- Batida violenta de frente joga quem dirige pelo para-brisa: contra muro ou poste, a uns 60 km/h para cima; contra outro carro parado, que cede, a uns 90. Vale também para o trânsito e para quem vai de carona.
 - As paredes não somem mais em aparelho com placa de vídeo mais exigente, que recusava o programa delas.
 - O celular fraco já começa pintando a cidade um quadro sim, outro não, e uma medida azarada não desliga mais isso por minutos. O aparelho que já faz perto de 60 quadros por segundo fica com todos os quadros inteiros: um tranco solto não conta mais como lentidão.
 - No celular fraco, o carro dos outros usa uma malha mais simples a partir de 10 metros. Tocando na versão, no canto da capa, aparece também quantos quadros por segundo o jogo fez da última vez.

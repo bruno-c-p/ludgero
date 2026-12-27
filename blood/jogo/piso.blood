@@ -338,6 +338,15 @@ pub fn Piso.mapas(p: Piso, t: Pintor) needs { placa.Gl } {
 }
 
 /// Desenha os materiais de `de` até antes de `ate`.
+/// No celular fraco o que é miúdo no chão some mais cedo: de longe o meio-fio tem um ponto de altura e a faixa pintada menos que isso,
+/// e juntos passavam de 40 mil triângulos por quadro.
+priv fn Jogo.perto_do_piso(j: Jogo, k: u64) -> f32 {
+    let b = if k == COURO_CURB { 3u64 } else if k == COURO_TINTA || k == COURO_DECAL || k == COURO_LOMBADA { 4u64 } else if k == COURO_SIDE || k == COURO_FOOT || k == COURO_LADR { 5u64 } else { 6u64 }
+    if j.botao[b] > 0.0 { return j.botao[b] }
+    if j.peso <= 2.5 { return 1.0 }
+    if b == 3 { 0.44 } else if b == 4 { 0.4 } else if b == 5 { 0.45 } else { 0.6 }
+}
+
 pub fn pisos(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, de: u64, ate: u64) needs { placa.Gl } {
     j.piso.mapas(j.p)
     for k in de..ate {
@@ -352,9 +361,10 @@ pub fn pisos(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, de: u64, ate: u64) need
             placa.Gl.escreve_z(0)
         }
         placa.Gl.liga_tex(11, placa.T2, if k == COURO_FOOT || k == COURO_LADR { j.piso.praca } else if k == COURO_DECAL { j.piso.letra } else if k == COURO_LOMBADA { j.piso.lombada } else { j.p.t_foto })
+        let ate = j.piso.ate[k] * j.perto_do_piso(k)
         for n in 0..j.piso.prontas[k].len() {
             let i = j.piso.prontas[k][n]
-            if j.piso.placas[i].caixa.longe(x, z) > j.piso.ate[k] || !ve_caixa(pl, j.piso.placas[i].caixa) || !j.oculto.ve(j.piso.placas[i].caixa) { continue }
+            if j.piso.placas[i].caixa.longe(x, z) > ate || !ve_caixa(pl, j.piso.placas[i].caixa) || !j.oculto.ve(j.piso.placas[i].caixa) { continue }
             if j.piso.quadrados[i].len() < 2 {
                 j.piso.folhas[k].quer(j.piso.placas[i].vaga, 0, j.piso.placas[i].ni.to_u32())
                 continue

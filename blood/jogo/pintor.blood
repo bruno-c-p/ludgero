@@ -37,9 +37,9 @@ priv const SOMBRA_CELULAR: i32 = 1536
 pub fn Pintor.lado_sombra(p: Pintor) -> i32 { if p.rapido { SOMBRA_CELULAR } else { SOMBRA_LADO } }
 
 pub struct Pintor {
-    pub cidade: Prog, pub clarao: Prog, pub parede: Prog, pub vitrine: Prog, pub peca: Prog, pub chao: Prog, pub modelo: Prog, pub mato: Prog, pub sombra_mato: Prog, pub retrato: Prog, pub recorta: Prog, pub carro: Prog, pub ceu: Prog
+    pub cidade: Prog, pub clarao: Prog, pub parede: Prog, pub vitrine: Prog, pub peca: Prog, pub chao: Prog, pub modelo: Prog, pub mato: Prog, pub sombra_mato: Prog, pub retrato: Prog, pub recorta: Prog, pub carro: Prog, pub trajes: [Prog; 3], pub vestido: u64 = 0, pub provado: [u32; 3] = [0, 0, 0], pub ceu: Prog
     pub ambiente: Prog, pub irradia: Prog, pub borra: Prog, pub ambiente_rua: Prog, pub junta: Prog, pub corta: Prog, pub desce: Prog, pub final_: Prog
-    pub sombra: Prog, pub sombra_modelo: Prog, pub gente: Prog, pub sombra_gente: Prog, pub copia: Prog
+    pub sombra: Prog, pub sombra_lata: Prog, pub sombra_modelo: Prog, pub gente: Prog, pub sombra_gente: Prog, pub copia: Prog
     pub risco: Prog, pub grao: Prog, pub chuva: Prog, pub nave: Prog, pub pingo: Prog, pub carta: Prog
     pub nada: u32, pub grade: u32, pub quadro: u32, pub copias: u32
     pub t_alt: u32, pub t_pende: u32, pub t_rua_perto: u32, paginas: Vec<Pagina_>, pub t_mata: u32, pub t_foto: u32, pub t_ruido: u32, pub t_lamp: u32, pub t_poste: u32, pub t_ceu: [u32; 6]
@@ -47,7 +47,9 @@ pub struct Pintor {
     pub t_mato: [u32; 2], pub mato_feito: [bool; 3] = [false, false, false], pub mato_pedidos: u32 = 0, pub t_chapas: u32 = 0, pub t_retrato: [u32; 2], pub t_pele: u32, pub t_poro: u32, pub fotos_gente: [u32; 30], pub corpos: [u32; 2], pilhas: [Pilha_; 4], pub t_ossos: u32, pub t_praca: u32, pub placas: [u32; 2], pub reta: u32, pub fosca: u32
     pub t_sombra: u32, pub a_sombra: [u32; 3]
     /// o que não se mexe nas duas primeiras faixas, copiado para `t_sombra` antes do que anda
-    pub t_guarda: u32, pub a_guarda: [u32; 2], pub guarda: Prog
+    pub t_guarda: u32, pub a_guarda: [u32; 3], pub guarda: Prog
+    /// em qual camada de `t_guarda` está a segunda faixa, 1 ou 2; na outra vai sendo pintada a próxima
+    pub guarda_em: u64
     // alvos do tamanho da tela
     pub w: i32, pub h: i32, pub a_ms: u32, pub r_cor: u32, pub r_z: u32, pub a_cor: u32, pub t_cor: u32
     /// guarda também a distância de cada ponto, para o quadro dobrado (dobra.blood)
@@ -160,6 +162,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     let tela = VS_TELA.replace("ZTELA", "0.")
     let tela_fundo = VS_TELA.replace("ZTELA", "float(1-CONTRARIO)*.9999999")
     let sombra_mod = "#define SOMBRA\n"
+    let inteiro = de_dia(T_CARRO)
     let p = Pintor {
         cidade: de_dia(T_CIDADE),
         peca: de_dia(T_PECA),
@@ -172,7 +175,8 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         sombra_mato: Prog.novo([sombra_mod.clone(), VS_MATO], [RAMO, FS_SOMBRA_MATO]),
         retrato: de_dia(T_RETRATO),
         recorta: Prog.novo([tela.clone()], [FS_RECORTA]),
-        carro: de_dia(T_CARRO),
+        carro: inteiro,
+        trajes: [inteiro, de_dia(T_LATA), de_dia(T_TUDO)],
         ceu: Prog.novo([tela_fundo], [CEU]),
         ambiente: Prog.novo([tela.clone()], ["#define AMB\n", GRAO, CEU]),
         irradia: Prog.novo([tela.clone()], [FS_IRRADIA]),
@@ -182,7 +186,8 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         corta: Prog.novo([tela.clone()], [FS_CORTA]),
         desce: Prog.novo([tela.clone()], [FS_DESCE]),
         final_: Prog.novo([tela.clone()], [FS_FINAL]),
-        sombra: Prog.novo([LUGAR, AMASSA, VS_SOMBRA], [FS_NADA]),
+        sombra: Prog.novo([LUGAR, VS_SOMBRA], [FS_NADA]),
+        sombra_lata: Prog.novo(["#define AMASSADO\n", LUGAR, AMASSA, VS_SOMBRA], [FS_NADA]),
         sombra_modelo: Prog.novo([sombra_mod.clone(), VS_MODELO], [RAMO, FS_SOMBRA]),
         gente: de_dia(T_GENTE),
         sombra_gente: Prog.novo([sombra_mod, VS_GENTE], [FS_NADA]),
@@ -196,7 +201,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         carta: Prog.novo([VS_CARTA], [FS_CARTA]),
         nada: placa.Gl.vao(), grade: 0, quadro: 0, copias: placa.Gl.buffer(),
         t_alt: 0, t_pende: 0, t_rua_perto: 0, paginas: [], t_mata: 0, t_foto: 0, t_ruido: 0, t_lamp: 0, t_poste: 0, t_ceu: [0u32; 6], ceus: [0u32; 3], env: [0u32; 2], a_env: 0, ceu_cru: 0, a_ceu_cru: 0, irr: [0u32; 2], a_irr: [0u32; 2], t_rua: 0, mat_a: 0, mat_b: 0, tiras: [0u32; 31],
-        t_mato: [0u32; 2], t_retrato: [0u32; 2], t_pele: 0, t_poro: 0, fotos_gente: [0u32; 30], corpos: [0u32; 2], pilhas: [Pilha_ {}; 4], t_ossos: 0, t_praca: 0, placas: [0u32; 2], reta: 0, fosca: 0, t_sombra: 0, a_sombra: [0u32; 3], t_guarda: 0, a_guarda: [0u32; 2],
+        t_mato: [0u32; 2], t_retrato: [0u32; 2], t_pele: 0, t_poro: 0, fotos_gente: [0u32; 30], corpos: [0u32; 2], pilhas: [Pilha_ {}; 4], t_ossos: 0, t_praca: 0, placas: [0u32; 2], reta: 0, fosca: 0, t_sombra: 0, a_sombra: [0u32; 3], t_guarda: 0, a_guarda: [0u32; 3], guarda_em: 1,
         w: 0, h: 0, a_ms: 0, r_cor: 0, r_z: 0, a_cor: 0, t_cor: 0, rapido: placa.Pagina.celular() == 1, a_brilho: [0u32; 4], t_brilho: [0u32; 4], n: 0,
     }
     p.malhas_fixas()
@@ -238,10 +243,10 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     }
     p.t_guarda = placa.Gl.textura()
     placa.Gl.liga_tex(0, placa.T2A, p.t_guarda)
-    placa.Gl.guarda_3d(placa.T2A, 1, placa.Z16, p.lado_sombra(), p.lado_sombra(), 2)
+    placa.Gl.guarda_3d(placa.T2A, 1, placa.Z16, p.lado_sombra(), p.lado_sombra(), 3)
     placa.Gl.tex_param(placa.T2A, placa.MIN, placa.NEAREST)
     placa.Gl.tex_param(placa.T2A, placa.MAG, placa.NEAREST)
-    for k in 0..2u64 {
+    for k in 0..3u64 {
         p.a_guarda[k] = placa.Gl.alvo()
         placa.Gl.liga_alvo(placa.ALVO, p.a_guarda[k])
         placa.Gl.alvo_camada(placa.FUNDO, p.t_guarda, k.to_i32())
@@ -486,8 +491,11 @@ pub fn Pintor.relevo(mut p: Pintor, m: Mundo, n: [u8]) needs { placa.Gl } {
     placa.Gl.tex_param(placa.T2A, placa.WRAP_S, placa.REPETE)
     placa.Gl.tex_param(placa.T2A, placa.WRAP_T, placa.REPETE)
     placa.Gl.sobe_camada(0, 0, 1, LADO_JANELA, LADO_JANELA, placa.RG, estica(n, (CX * 32).to_u64(), (CZ * 32).to_u64(), LADO_JANELA.to_u64()))
+    // a do mundo não muda mais; a janela traz as versões menores com cada pedaço (ver sobe_menores), que acabam quando ele cabe num ponto
+    placa.Gl.mips(placa.T2A)
+    placa.Gl.tex_param(placa.T2A, placa.NIVEL_MAX, 7)
     // distância da rua e capim, a cada 2 m; no celular, a cada 4
-    p.t_rua_perto = textura_2d(placa.RGBA8, p.lado_campo() * JAN, p.lado_campo() * JAN, if p.rapido { 11 } else { 12 }, placa.REPETE)
+    p.t_rua_perto = textura_2d(placa.RGBA8, p.lado_campo() * JAN, p.lado_campo() * JAN, if p.rapido { 8 } else { 9 }, placa.REPETE)
 }
 
 priv fn Pintor.lado_campo(p: Pintor) -> i32 { if p.rapido { 128 } else { 256 } }
@@ -532,24 +540,38 @@ pub fn Pintor.pedacos(mut p: Pintor, mut m: Mundo) needs { placa.Gl } {
         }
         placa.Gl.liga_tex(0, placa.T2A, p.t_pende)
         placa.Gl.sobe_camada(x * 128, y * 128, 0, 128, 128, placa.RG, n)
+        sobe_menores(placa.T2A, x, y, 128, 2, n)
         placa.Gl.liga_tex(0, placa.T2, p.t_rua_perto)
         let c = std.mem.take(mut m.vagas[k].campo)
         // sem o arquivo, nenhuma rua por perto
-        if c.len() == 0 { c = Vec.filled((lado * lado * 4).to_u64(), 255) } else if p.rapido { c = metade(c, LADO_CAMPO) }
+        if c.len() == 0 { c = Vec.filled((lado * lado * 4).to_u64(), 255) } else if p.rapido { c = metade(c, LADO_CAMPO, 4) }
         placa.Gl.sobe_tex(placa.T2, x * lado, y * lado, lado, lado, placa.RGBA, c)
+        sobe_menores(placa.T2, x, y, lado, 4, c)
     }
-    placa.Gl.mips(placa.T2)
-    placa.Gl.liga_tex(0, placa.T2A, p.t_pende)
-    placa.Gl.mips(placa.T2A)
 }
 
-/// Uma foto de quatro canais e `n` pontos de lado, com a média de cada quatro pontos.
-priv fn metade(d: [u8], n: u64) -> Vec<u8> {
-    let r: Vec<u8> = Vec.with_capacity(n * n)
+/// As versões menores de um pedaço de `lado` pontos na vaga (x, y) da janela, até ele caber num ponto só. Refazer as da janela inteira a cada pedaço
+/// que chegava travava o celular de quem passava de carro.
+priv fn sobe_menores(alvo: u32, x: i32, y: i32, lado: i32, canais: u64, d: [u8]) needs { placa.Gl } {
+    let c = d.to_vec()
+    let n = lado
+    let nivel: i32 = 1
+    while n > 1 {
+        c = metade(c, n.to_u64(), canais)
+        n /= 2
+        placa.Gl.sobe_nivel(alvo, nivel, x * n, y * n, 0, n, n, if canais == 2 { placa.RG } else { placa.RGBA }, c)
+        nivel += 1
+    }
+}
+
+/// Uma foto de `n` pontos de lado, com a média de cada quatro pontos.
+priv fn metade(d: [u8], n: u64, canais: u64) -> Vec<u8> {
+    let r: Vec<u8> = Vec.with_capacity(n * n * canais / 4)
+    let l = n * canais
     for y in 0..n / 2 {
         for x in 0..n / 2 {
-            let o = (y * n + x) * 8
-            for c in 0..4u64 { r.push(((d[o + c].to_u32() + d[o + c + 4].to_u32() + d[o + n * 4 + c].to_u32() + d[o + n * 4 + c + 4].to_u32() + 2) / 4).to_u8()) }
+            let o = (y * l + x * canais) * 2
+            for c in o..o + canais { r.push(((d[c].to_u32() + d[c + canais].to_u32() + d[c + l].to_u32() + d[c + l + canais].to_u32() + 2) / 4).to_u8()) }
         }
     }
     r

@@ -77,7 +77,7 @@ O jogo é escrito em Blood e compilado para WebAssembly. O código fica em `bloo
 
 A última versão com o jogo antigo jogável é o commit `0eb5570`.
 
-O mundo é um quadrado de 8192 m, em metros, com a origem na Igreja Matriz: `x` cresce para leste e `z` para sul.
+O mundo tem 8192 m de oeste a leste e 10240 m de norte a sul, em metros, com a origem na Igreja Matriz: `x` cresce para leste e `z` para sul.
 
 ## Refazer o mapa
 
@@ -96,6 +96,7 @@ O relevo e o satélite são baixados na primeira vez. As releases antigas do Ove
 | `q.py`, `sat.py`, `dem.py` | baixa o mapa; baixa o satélite; lê o relevo |
 | `build.py` | gera terreno, ruas, prédios e textura do solo |
 | `margem.py` | leito, barranco, nível e linha d'água do rio, por cima do que `build.py` gravou |
+| `sul.py` | emenda a faixa ao sul de z = 4228, feita por `build.py` com `MUNDO_Z0=-1148`; depois, `blood/emenda_sul.mjs` junta o chão, os detalhes e o mato |
 | `perfil_ruas.py` | alisa o perfil de todas as ruas juntas em `height.bin` e acerta a chegada das pontes; roda depois do `margem.py` |
 | `barranco.py` | abranda o barranco da beira das ruas onde ele é bem mais íngreme que o morro medido; roda uma vez, depois do `perfil_ruas.py` |
 | `avatares.py` | empacota os avatares e movimentos Rocketbox (MIT) em `game/gente`; precisa dos GLB e de node |
@@ -121,6 +122,7 @@ node tests/blood/tiro.mjs         # tiro em quem dirige cada modelo, carro que p
 node tests/blood/bebida.mjs       # comprar bebida e ficar bêbado, no teclado e no dedo, e chegar a pé em todo comércio
 node tests/blood/android.mjs      # abre como num Android de placa limitada, e compara com o celular comum
 node tests/blood/arvores.mjs      # a malha leve do celular não pode tirar árvore, arbusto nem peça de perto
+node tests/blood/trajes.mjs       # carro inteiro, batido e completo: os três programas pintam igual ao programa único de antes
 node tests/blood/benchmark.mjs    # o botão Benchmark de Opções, do começo ao fim, num celular simulado
 node tests/blood/academia.mjs     # dois jogadores: um treina e o outro vê o músculo (com `npm run dev` em servidor/)
 node tests/blood/destroi.mjs      # carro amassa, quem dirige voa e a sala vê igual (com `npm run dev` em servidor/)

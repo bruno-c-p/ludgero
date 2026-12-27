@@ -41,20 +41,21 @@ diffuseColor.rgb=c*mo*mix(.30,1.,ao); if(!gl_FrontFacing) diffuseColor.rgb*=.35;
 }
 const V = new THREE.Vector3(), M4 = new THREE.Matrix4(), M5 = new THREE.Matrix4();
 // junta casca e peças de um nível, já no lugar do mundo
-function monta(e, nv, m, lo) {
+// solo(x, z, casca): quanto o chão ali está acima ou abaixo do pé do prédio, para o que fica solto no terreno
+function monta(e, nv, m, solo) {
   const pedaços = []; for (const [k, cx] of Object.entries(nv.caixas)) { const p = ARQ.nos[nv.nome + '_' + k], a = p.attributes, g = { P: ARQ.ler(a.POSITION).array, N: ARQ.ler(a.NORMAL).array, U: ARQ.ler(a.TEXCOORD_0).array, L: ARQ.ler(a.TEXCOORD_1).array, C: ARQ.ler(a.COLOR_0).array, I: ARQ.ler(p.indices).array, cx }; for (const u of k === 'casca' ? [null] : nv.usos[k]) pedaços.push([g, u]); }
   let nv_ = 0, ni = 0; for (const [g] of pedaços) { nv_ += g.P.length / 4; ni += g.I.length; }
   const P = new Float32Array(nv_ * 3), N = new Int8Array(nv_ * 4), T = new Float32Array(nv_ * 2), C = new Uint8Array(nv_ * 4), L = new Float32Array(nv_ * 4), I = new Uint32Array(ni); let o = 0, q = 0;
   for (const [g, u] of pedaços) {
-    if (u) M4.set(u[0], u[3], u[6], u[9], u[1], u[4], u[7], u[10], u[2], u[5], u[8], u[11], 0, 0, 0, 1), M5.multiplyMatrices(m, M4); else M5.copy(m); const n = g.P.length / 4, c = g.cx, E = M5.elements;
-    for (let i = 0; i < n; i++) { const j = o + i; V.set(c[0] + g.P[i * 4] / 65535 * c[3], c[1] + g.P[i * 4 + 1] / 65535 * c[4], c[2] + g.P[i * 4 + 2] / 65535 * c[5]).applyMatrix4(M5); P[j * 3] = V.x; P[j * 3 + 1] = V.y; P[j * 3 + 2] = V.z; const x = g.N[i * 4], y = g.N[i * 4 + 1], z = g.N[i * 4 + 2]; N[j * 4] = E[0] * x + E[4] * y + E[8] * z; N[j * 4 + 1] = E[1] * x + E[5] * y + E[9] * z; N[j * 4 + 2] = E[2] * x + E[6] * y + E[10] * z; T[j * 2] = g.U[i * 2] / 512; T[j * 2 + 1] = g.U[i * 2 + 1] / 512; const a = g.L[i * 2], b = g.L[i * 2 + 1]; L[j * 4] = a / 65535; L[j * 4 + 1] = b / 65535; L[j * 4 + 2] = a || b ? e.camada : -1; L[j * 4 + 3] = g.N[i * 4 + 3]; }
+    if (u) M4.set(u[0], u[3], u[6], u[9], u[1], u[4], u[7], u[10], u[2], u[5], u[8], u[11], 0, 0, 0, 1), solo && (M4.elements[13] += solo(u[9], u[11])), M5.multiplyMatrices(m, M4); else M5.copy(m); const n = g.P.length / 4, c = g.cx, E = M5.elements;
+    for (let i = 0; i < n; i++) { const j = o + i; V.set(c[0] + g.P[i * 4] / 65535 * c[3], c[1] + g.P[i * 4 + 1] / 65535 * c[4], c[2] + g.P[i * 4 + 2] / 65535 * c[5]); if (solo && !u) V.y += solo(V.x, V.z, 1); V.applyMatrix4(M5); P[j * 3] = V.x; P[j * 3 + 1] = V.y; P[j * 3 + 2] = V.z; const x = g.N[i * 4], y = g.N[i * 4 + 1], z = g.N[i * 4 + 2]; N[j * 4] = E[0] * x + E[4] * y + E[8] * z; N[j * 4 + 1] = E[1] * x + E[5] * y + E[9] * z; N[j * 4 + 2] = E[2] * x + E[6] * y + E[10] * z; T[j * 2] = g.U[i * 2] / 512; T[j * 2 + 1] = g.U[i * 2 + 1] / 512; const a = g.L[i * 2], b = g.L[i * 2 + 1]; L[j * 4] = a / 65535; L[j * 4 + 1] = b / 65535; L[j * 4 + 2] = a || b ? e.camada : -1; L[j * 4 + 3] = g.N[i * 4 + 3]; }
     C.set(g.C, o * 4); for (let i = 0; i < g.I.length; i++) I[q + i] = g.I[i] + o; o += n; q += g.I.length;
   }
   const g = new THREE.BufferGeometry(); for (const [k, a, n, z] of [['position', P, 3], ['normal', N, 4, 1], ['uv', T, 2], ['aC', C, 4, 1], ['aL', L, 4]]) g.setAttribute(k, new THREE.BufferAttribute(a, n, !!z)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingBox(); g.computeBoundingSphere(); return g;
 }
-export function poeFachada(scene, nome, m) {
+export function poeFachada(scene, nome, m, solo) {
   MAT ||= material(); const e = ARQ.extras[nome], v = { cx: null, ms: [] };
-  for (const q of [1, 0]) { const g = monta(e, { ...e.nivel[q], nome: nome + q }, m), o = porte(new THREE.Mesh(g, MAT)); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.visible = !q; scene.add(o); v.ms.push(o); v.cx = g.boundingBox; }
+  for (const q of [1, 0]) { const g = monta(e, { ...e.nivel[q], nome: nome + q }, m, solo), o = porte(new THREE.Mesh(g, MAT)); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.visible = !q; scene.add(o); v.ms.push(o); v.cx = g.boundingBox; }
   maciça(v.ms[1]); /* corpo e câmera batem na versão média */ VIVAS.push(v); return e;
 }
 export function veFachadas(p, q) { for (const v of VIVAS) { const d = v.cx.distanceToPoint(p), a = d < [16, 34, 55][q] + (v.ms[0].visible ? 3 : 0); v.ms[0].visible = a; v.ms[1].visible = !a; } }

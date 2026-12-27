@@ -248,6 +248,7 @@ pub fn Jogo.anota_dobra(mut j: Jogo, f: [f32; 3], vp: [f32; 16]) {
     if !j.dobra.ligada { return }
     let q = std.mem.take(mut j.dobra.corpos)
     j.corpos_perto(mut q)
+    j.barra_que_anda(mut q)
     j.dobra.corpos = q
     j.dobra.partes = j.partes_de_mim()
     j.dobra.pes = j.eu.y
@@ -275,6 +276,7 @@ pub fn Jogo.move_quadro(mut j: Jogo, vp: [f32; 16], r: [f32; 3], u: [f32; 3], f:
     if a_pe { j.posa_eu(j.dobra.luz) }
     let q = std.mem.take(mut j.dobra.agora)
     j.corpos_perto(mut q)
+    j.barra_que_anda(mut q)
     let l: Vec<(f32, u64, u64)> = []
     for i in 0..j.dobra.corpos.len() {
         let a = j.dobra.corpos[i]

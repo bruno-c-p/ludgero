@@ -18,6 +18,11 @@ const a = await entra('Ana'), c = await entra('Beto'), junto = f => Promise.all(
 // Ana entra no Fusca da praça, que na sala é o mesmo para todos
 await a.evaluate(`(async()=>{let i=0;for(let k=0;k<T.n(14);k++)if(V(k,3)===2&&V(k,4)===0&&V(k,18)===0)i=k;T.e.jogo_vai(T.jogo,V(i,0)+1.4*Math.cos(V(i,2)),V(i,1)-1.4*Math.sin(V(i,2)),0,15);T.quadro(.03);T.e.jogo_carro(T.jogo)})()`); await junto('anda(5)');
 confere(await a.evaluate('T.n(7)===0'), 'Ana dirige');
+// na câmera de dentro, os retrovisores são preparados aos poucos: com todos no mesmo quadro o jogo parava
+const vidros = await a.evaluate(`(async()=>{const G=T.gl,P=WebGL2RenderingContext.prototype,novos=new Set();let em=null,n=0;G.createFramebuffer=()=>{const f=P.createFramebuffer.call(G);novos.add(f);return f};G.bindFramebuffer=(t,f)=>{em=f;P.bindFramebuffer.call(G,t,f)};G.clear=m=>{if(novos.has(em))n++;P.clear.call(G,m)};
+  const troca=()=>{T.e.jogo_tecla(T.jogo,16,1);T.e.jogo_tecla(T.jogo,16,0)};for(let i=0;i<3;i++)troca();let mais=0,total=0;for(let i=0;i<600&&total<24;i++){n=0;T.quadro(1/30);mais=Math.max(mais,n);total+=n;await dorme(33)}
+  for(const k of ['createFramebuffer','bindFramebuffer','clear'])delete G[k];troca();return {feitos:novos.size,mais,total}})()`);
+confere(vidros.feitos >= 2 && vidros.mais === 1 && vidros.total >= 24, 'os retrovisores entram um por quadro', JSON.stringify(vidros));
 const toca = async s => { await a.evaluate(`document.querySelector(${JSON.stringify(s)}).click()`); await a.evaluate('anda(.1)'); };
 const baixou = () => a.pedidos.filter(u => /oficina\.(js|css)/.test(u)).length; confere(baixou() === 0, 'nada da oficina baixa antes de abrir');
 await a.keyboard.press('Tab'); await a.evaluate(`(async()=>{for(let i=0;i<100&&!document.querySelector('.oft');i++)await anda(.1)})()`); confere(baixou() === 2, 'baixa ao abrir'); confere(await a.evaluate('K(5)===1&&!!document.querySelector(".oft")'), 'a tecla Tab abre a oficina');

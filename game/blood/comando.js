@@ -10,25 +10,37 @@ const T = { KeyW: 0, ArrowUp: 0, Dedo: 0, KeyS: 1, ArrowDown: 1, KeyA: 2, ArrowL
 /// Quando vale a pena pintar a cidade só um quadro sim, outro não. Devolve a função que recebe o intervalo de cada quadro, em ms.
 /// A conta não é a média de quadros por segundo: é o intervalo em que se está num instante qualquer (soma dos quadrados sobre a soma), que piora quando os quadros saem um longo e um curto.
 /// Quem segura perto de 60 vê todos os quadros inteiros. Quem não segura experimenta, e só fica assim se o intervalo cair de verdade; de tempos em tempos confere de novo.
+/// Cada prova é comparada com o que se via antes e depois dela, porque a cena muda no meio, e só três perdas seguidas desligam (duas, se já segura perto de 60):
+/// uma prova azarada, num trecho pesado, deixava o celular sem a ajuda por minutos.
 /// `antes`: o que ficou guardado da última vez, { liga, sem, com } em ms. `muda(sim)` liga e desliga, `guarda(r)` grava.
 export function ritmo(antes, muda, guarda) {
-  const LENTO = 1000 / 52, GANHO = .92, ASSENTA = 500, PROVA = 2000, OLHADA = 1000;
-  let modo = 'sem', sem = antes?.sem || 0, com = antes?.com || 0, lentas = 0, falta = 0, recuo = 30e3, volta = 30e3, pula = 0, t = 0, q = 0;
+  const LENTO = 1000 / 52, GANHO = .92, ASSENTA = 500, OLHADA = 1000;
+  let modo = 'sem', sem = antes?.sem || 0, com = antes?.com || 0, primeira = 0, sinal = 0, lentas = 0, falta = 0, recuo = 10e3, volta = 30e3, pula = 0, t = 0, q = 0;
   const vai = (m, liga) => { modo = m; pula = ASSENTA; t = q = lentas = 0; if (liga !== undefined) muda(liga); }, grava = liga => guarda({ liga, sem: Math.round(sem * 10) / 10, com: Math.round(com * 10) / 10 });
   if (antes?.liga) { vai('com', true); falta = volta; }
   return ms => {
     if (!(ms > 0) || ms > 250) { t = q = 0; return; } // a página parou ou carregou um pedaço: não diz nada do ritmo
     if (falta > 0) falta -= ms; if (pula > 0) { pula -= ms; return; }
-    t += ms; q += ms * ms; if (t < (modo === 'prova' ? PROVA : OLHADA)) return; const v = q / t; t = q = 0;
-    if (modo === 'sem') { lentas = v > LENTO ? lentas + 1 : 0; if (lentas >= 2 && falta <= 0) { sem = v; vai('prova', true); } }
-    else if (modo === 'prova') { com = v; if (com < sem * GANHO) { recuo = 30e3; falta = volta; modo = 'com'; grava(true); } else { falta = recuo; recuo = Math.min(recuo * 2, 480e3); vai('sem', false); grava(false); } }
-    else if (modo === 'com') { if (falta <= 0) { com = v; vai('confere', false); } }
-    else { sem = v; if (sem > LENTO && com < sem * GANHO) { volta = Math.min(volta * 2, 480e3); falta = volta; vai('com', true); } else { volta = 30e3; modo = 'sem'; } grava(modo === 'com'); }
+    t += ms; q += ms * ms; if (t < OLHADA) return; const v = q / t; t = q = 0;
+    if (modo === 'sem') { lentas = v > LENTO ? lentas + 1 : 0; if (lentas >= 2 && falta <= 0) { primeira = v; vai('prova', true); } }
+    else if (modo === 'prova') { com = v; vai('depois', false); }
+    else if (modo === 'depois') {
+      sem = (primeira + v) / 2; const serve = com < sem * GANHO;
+      if (serve) { sinal = 0; falta = volta = 30e3; vai('com', true); } else { falta = recuo; recuo = Math.min(recuo * 2, 480e3); modo = 'sem'; } grava(serve);
+    }
+    else if (modo === 'com') { if (falta <= 0) { primeira = v; vai('confere', false); } }
+    else if (modo === 'confere') { sem = v; vai('volta', true); }
+    else {
+      com = (primeira + v) / 2; modo = 'com';
+      if (sem > LENTO && com < sem * GANHO) { sinal = 0; recuo = 10e3; volta = Math.min(volta * 2, 480e3); falta = volta; grava(true); }
+      else if ((sinal += sem > LENTO ? 1 : 2) < 3) falta = 5e3;
+      else { sinal = 0; volta = 30e3; falta = recuo; recuo = Math.min(recuo * 2, 480e3); vai('sem', false); grava(false); }
+    }
   };
 }
 
-// e: o WebAssembly; faz(f): roda f entre dois quadros; painel: painel.js; mapa(): mapa.js; som(): audio.js, quando houver; qualidade(q): troca na hora; nitidez: a escala de resolução, em por cento: { inicio, maximo, muda(v) }
-export function ligaComando({ e, jogo, faz, tela, painel, mapa, som, qualidade, nitidez, pronto, oficina }) {
+// e: o WebAssembly; fraco: a placa pinta com a luz curta; faz(f): roda f entre dois quadros; painel: painel.js; mapa(): mapa.js; som(): audio.js, quando houver; qualidade(q): troca na hora; nitidez: a escala de resolução, em por cento: { inicio, maximo, muda(v) }
+export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, qualidade, nitidez, pronto, oficina }) {
   const opt = { q: 1, sens: 1, vol: 1, inv: 0, ...guarda.get('opt', {}) }, apertadas = new Map(); let estado = 'load', quer = false, indo = false, arrasta = false, mira = false, preso = false;
   // duas teclas podem fazer a mesma coisa: só solta quando a última sobe
   const manda = (k, sim) => faz(() => e.jogo_tecla(jogo, k, sim)), tecla = (c, sim) => { if (c === 'KeyQ') tecla('Desce', sim); const k = T[c]; if (k === undefined) return false; let s = apertadas.get(k); if (!s) apertadas.set(k, s = new Set()); const havia = s.size > 0; sim ? s.add(c) : s.delete(c); if (s.size > 0 !== havia) manda(k, sim ? 1 : 0); if (c === 'Mira') mira = !!sim; return true; };
@@ -53,10 +65,10 @@ export function ligaComando({ e, jogo, faz, tela, painel, mapa, som, qualidade, 
   // quadro dobrado, só no celular: a cidade é pintada um quadro sim, outro não, e no meio a imagem se move (dobra.blood). O jogo decide sozinho.
   // ?dobra trava ligado e ?dobra=0 trava desligado, para medir; nas páginas de medida só vale o que está no endereço
   const qs = new URLSearchParams(location.search), preso_ = qs.has('dobra'), dobra = sim => { document.body.dataset.dobra = sim ? 1 : ''; faz(() => e.jogo_dobra(jogo, sim ? 1 : 0)); };
-  const pode = !preso_ && !['teste', 'custo', 'partes', 'medir'].some(k => qs.has(k)); let sozinho = null; // nasce com o jogo andando: a página só diz que é de dedo depois daqui
+  const pode = !preso_ && !['teste', 'custo', 'partes', 'medir'].some(k => qs.has(k)); let sozinho = null; // nasce com o jogo andando: a página só diz que é de dedo depois daqui. No celular fraco começa ligado, e a conferência tira se não ajudar
   if (preso_ && qs.get('dobra') !== '0') dobra(true); let ultimo = 0;
   const olhaRitmo = () => { const t = performance.now(), ms = t - ultimo; ultimo = t; if (!pode || estado !== 'play' || !window.READY || document.hidden || !document.body.classList.contains('dedo')) return;
-    (sozinho ||= ritmo(guarda.get('ritmo', null), dobra, r => guarda.set('ritmo', r)))(ms);
+    (sozinho ||= ritmo(fraco ? { ...guarda.get('ritmo', {}), liga: true } : guarda.get('ritmo', null), dobra, r => guarda.set('ritmo', r)))(ms);
   };
 
   // ---- palavras digitadas ----

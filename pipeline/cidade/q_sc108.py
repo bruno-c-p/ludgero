@@ -223,7 +223,7 @@ def dizco(p): # esquina: loja de dois pisos, faixa preta que dobra a esquina, sa
     L, D = p.L, p.D; b = 0xe3e2dd; k = 0x24262a; f = [V_(.9, .05, 3.9, 2.5, n=3, pf=2, ramo=1), P_(6.0, 1.0, 2.4, pc=0x35383c), P_(8.4, .9, 2.4, pc=0x35383c), dict(t='o', x=.3, y=3.95, w=3.6, h=2.2, d=1.3, fc=b, piso=0xa8a49b, vs=[J(.8, 4.0, 1.8, 2.05, n=2, cq=0xb9bcbd, ps=0, fino=1)]), J(6.0, 4.6, 2.0, 1.35, n=3, cq=0xb9bcbd, fino=1)]
     e = [V_(D - 5.2, .05, 4.2, 2.5, n=3, ramo=1), R_(1.0, 3.2, 2.6, pc=0xb4b6b5)] + jan((D - 3.0, D - 8.4, D - 13.2, D - 17.6), 4.7, 1.9, 1.2, c=0xb9bcbd)
     corpo(p, 0, L, -D, 0, 6.6, b, f, [], lados(e), lados(jan((2, 6), 4.6, 1.4, 1.1)), suj=.7); fx(p, k, -.35, 7.2, 2.75, 3.65, -.02, .35); fx(p, k, -.35, 0, 2.75, 3.65, -13, 0); recado(p, .6, 2.2, 2.95, 3.4, .35, n=2)
-    with p.lado('e'): recado(p, D - 5.5, D - 3.6, 2.95, 3.4, .35, n=2)
+    with p.lado('e'): texto(p, 'URBAN SKATE SHOP', D - 4.4, 3.02, .34, .36, 0xecebe6, larg=5.4)
     grade_(p, .3, 3.9, 4.0, 4.85, 0xcfd1d0, -.03, .14, 'v', 1.8)
     fx(p, 0xe9e7e1, -.9, L + .1, 6.55, 6.85, -D - .3, 1.0, mt='reboco'); p.mat('fibro', 0x6e6b67); X0, X1, Z0, Z1, y = -.85, L + .05, -D - .25, .95, 6.86; m = (X0 + X1) / 2; quatro_aguas(p, 0, L - .8, -D, 0, 6.9, 1.3, .7, 0x77736e, 'fibro', calhas=0); split(p, 5.2, 4.3, 0); solido(p, 0, L, -D, 0, -1, 6.6)
 def fritzen(p): # joalheria no térreo recuado, marquise preta com o nome, sacadas de peitoril cheio com vidro em cima e laje de beiral

@@ -129,11 +129,12 @@ def rodrigues(p, l, c): # galpão de duas águas: tábua na frente, bloco cinza 
     chapa(p, x0 - 2.5, x0 - .05, .05, 2.95, .1, 0x8a6a4c, 1, 1); solido(p, 0, W, -D, 0, -1.4, H) # folha de correr aberta
     [(p.mat('madeira', 0xa9825a), p.cx(x, x + 1.2, 0, .12 + .5, .5, 1.6, 0, 'b')) for x in (W - 3.4,)]; p.mat('concreto', 0x9c9f9d); p.cx(.8, 2.2, 0, .8, .4, 1.5, 0, 'b'); solido(p, W - 3.4, W - 2.2, .5, 1.6, -.5, .62); solido(p, .8, 2.2, .4, 1.5, -.5, .8)
 def ubs(p): # posto de saúde térreo de 481 m², inaugurado em 22/12/2026: tamanho e nome certos, fachada deduzida (a última foto da rua é de 06/2025, ainda em obra)
-    L, D = p.L, p.D; tapete(p, 0, L, -D, 0, 'ladrilho', 0xbdbbb3, .06, 3); x0, x1, z0, z1, H = L / 2 - 13, L / 2 + 13, -26.5, -8., 3.9; b, az = 0xe9e8e3, 0x2c5f9e; m = L / 2
+    x0, x1, z0, z1, H = 0, 26, -18.5, 0, 3.9; b, az, m = 0xe9e8e3, 0x2c5f9e, 13
     fr = [v for v in jan(26, 7, 1.1, 1.8, 1.2, 'm', 0xc9cccc, 0) if abs(v['x'] + .9 - 13) > 3] + [dict(k='W', x=11.4, y=.05, w=3.2, h=2.5, c=0x8f9496)]
     la = lambda r: jan(18.5, 5, 1.1, 1.6, 1.2, 'm', 0xc9cccc, r); caixa(p, (x0, x1, z0, z1, H), b, dict(a=fr, d=la(1), e=la(1), f=jan(26, 6, 1.5, 1.4, .8, 'm', 0xc9cccc, 2)), barra=(0xb9bec4, .9), suj=.2); plat(p, x0, x1, z0, z1, H, .9, b, capa=az, forro=0); solido(p, x0, x1, z0, z1, -1.6, H + chao_plat(.9))
     p.mat('reboco', az, 5); p.cx(m - 3.2, m + 3.2, 2.9, 3.25, z1, z1 + 2.6, 0, 't'); [(p.cx(x, x + .25, p.low, 2.9, z1 + 2.2, z1 + 2.45, 0, 'bc'), solido(p, x, x + .25, z1 + 2.2, z1 + 2.45, -1, 2.9)) for x in (m - 3, m + 2.75)]
     p.mat('liso', az); p.cx(m - 5, m + 5, 3.85, 4.65, z1 + .02, z1 + .1, 0, 'b'); nome(p, 'UBS Encosta do Sol', m, 4.05, .42, z1 + .11, 0xf1f1ee, 8.4)
+def patioubs(p): tapete(p, 0, p.L, -p.D, 0, 'concreto', 0x918f88, .06, 3)
 def solidos_(p, x0, x1, z, h=2.3):
     with p.em(mv(x0, 0, z)): solidos(p, x1 - x0, -.1, .04, h)
 def escola(p): # corpos de platibanda em degraus, janelas em faixa, base bege; ginásio de telhado azul-escuro no fundo

@@ -728,8 +728,13 @@ priv fn carro_na_faixa(m: [f32; 16], v: Carrinho) -> bool { na_faixa(m, Caixa { 
 
 priv fn sombras(mut j: Jogo, c: Ceu, x: f32, z: f32, refaz: [bool; 3]) needs { placa.Gl } {
     let lado = j.p.lado_sombra()
-    // celular fraco: copiar o mapa guardado pinta mais pontos que a tela. Quem anda leva a sombra um quadro atrasada, e a copa balança a cada dois
+    // celular fraco: copiar o mapa guardado pinta mais pontos que a tela. Quem anda leva a sombra um quadro atrasada, e a copa balança a cada dois.
+    // Dirigindo depressa a faixa de perto volta a ser de todo quadro: a 94 km/h o carro anda mais de meio metro por quadro, e a sombra dele ficava para trás e pulava
     let fraco = j.peso > 2.5
+    let depressa = match j.em() {
+        .Some(i) => j.carros[i].rapidez() > 8.0
+        .None => false
+    }
     let n = j.dobra.inteiros
     placa.Gl.liga(placa.PROFUNDIDADE)
     placa.Gl.sentido(0)
@@ -745,7 +750,7 @@ priv fn sombras(mut j: Jogo, c: Ceu, x: f32, z: f32, refaz: [bool; 3]) needs { p
             placa.Gl.limpa(0x100)
             sombra_parada(mut j, k, x, z)
         }
-        if refaz[k] && k < 2 || (k == 0 && (!fraco || n % 2 == 0)) || (k == 1 && (if fraco { n % 4 == 1 } else { n % 2 == 0 })) {
+        if refaz[k] && k < 2 || (k == 0 && (!fraco || depressa || n % 2 == 0)) || (k == 1 && (if fraco { n % 4 == 1 } else { n % 2 == 0 })) {
             let m = j.sombras[k]
             placa.Gl.liga_alvo(placa.ALVO, j.p.a_sombra[k])
             placa.Gl.limpa(0x100)

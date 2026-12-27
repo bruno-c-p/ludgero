@@ -3,6 +3,7 @@
 // 2. Sem EXT_color_buffer_float a cena tem que ser pintada em outro formato (game/blood/aparelho.js), e a praça tem que sair igual à do celular comum.
 // 3. Foto sem compressão ocupa mais que o dobro da memória e fechava a página num Galaxy: com o shader da compressão recusado, o processador monta os blocos (game/blood/aperta.js), e a praça sai igual.
 // 4. Placa que o sistema desliga: a página avisa e abre de novo sozinha.
+// 5. Placa fraca (aqui, a que diz ser uma Mali-G57) usa programas próprios, mais curtos (#define FRACO), e a praça tem que continuar parecida.
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), R = path.resolve(import.meta.dirname, '../../game'), FOTOS = process.argv[2], M = { html: 'text/html', js: 'text/javascript', css: 'text/css', wasm: 'application/wasm', json: 'application/json', webp: 'image/webp' };
 const s = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u === '/blood/vazia') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end(''); } if (u.endsWith('/')) u += 'index.html'; const f = path.join(R, u); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': M[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
@@ -10,15 +11,15 @@ let ruins = 0; const confere = (ok, nome, mais = '') => { console.log(ok ? 'ok' 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const TABELA = /\b(?:float|uint|u?vec[234]|mat[234])\s*\[\d*\]\s*\(/;
 
-async function abre(nome, android) {
+async function abre(nome, android, placa = '') {
   const c = await b.newContext({ viewport: { width: 480, height: 216 }, hasTouch: true, isMobile: true, ...android ? { userAgent: 'Mozilla/5.0 (Linux; Android 13; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36' } : { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0.0.0' } }), p = await c.newPage();
   p.on('pageerror', e => confere(false, nome + ': erro na página', String(e).slice(0, 300)));
-  await p.addInitScript(android => {
-    const P = WebGL2RenderingContext.prototype, pede = P.getExtension, texto = P.shaderSource; window.TEXTOS = [];
+  await p.addInitScript(([android, placa]) => {
+    const P = WebGL2RenderingContext.prototype, pede = P.getExtension, texto = P.shaderSource, diz = P.getParameter; window.TEXTOS = []; if (placa) P.getParameter = function (k) { return k === 37446 ? placa : diz.call(this, k); };
     if (android) P.getExtension = function (n) { return ['EXT_color_buffer_float', 'OES_texture_float_linear', 'EXT_texture_compression_bptc', 'WEBGL_compressed_texture_etc'].includes(n) ? null : pede.call(this, n); };
     P.shaderSource = function (h, t) { TEXTOS.push(t); if (android && t.includes('void pontas(')) t = t.replace('void main', 'recusado void main'); return texto.call(this, h, t); };
     let semente = 7; Math.random = () => (semente = semente * 16807 % 2147483647) / 2147483647;
-  }, android);
+  }, [android && !placa, placa]);
   await p.goto(`http://127.0.0.1:${s.address().port}/blood/?teste&mudo&escala=.5`); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 90000, polling: 200 });
   // abre sem pintar, que aqui é lento, e pinta só os últimos quadros. Quantos quadros a abertura leva depende da máquina, e com eles andam a hora e a câmera:
   // antes da foto as duas páginas vão para o mesmo lugar, na mesma hora
@@ -37,6 +38,12 @@ if (comum.foto && fraco.foto) {
   const media = fraco.foto.q.reduce((a, x) => a + x, 0) / fraco.foto.q.length, dif = fraco.foto.q.reduce((a, x, i) => a + Math.abs(x - comum.foto.q[i]), 0) / fraco.foto.q.length;
   confere(media > 40 && dif < 4, 'a praça sai igual', `claro ${media.toFixed(1)}, diferença média ${dif.toFixed(2)} de 255`);
 }
+const curta = await abre('fraca', true, 'ANGLE (ARM, Mali-G57 MC2, OpenGL ES 3.2)');
+if (comum.foto && curta.foto) {
+  confere(/luz curta/.test(curta.foto.placa) && /nenhum desenho recusado/.test(curta.foto.placa) && !/luz curta/.test(comum.foto.placa), 'programas curtos só na placa fraca', curta.foto.placa);
+  const dif = curta.foto.q.reduce((a, x, i) => a + Math.abs(x - comum.foto.q[i]), 0) / curta.foto.q.length; confere(dif < 8, 'a praça sai parecida na placa fraca', `diferença média ${dif.toFixed(2)} de 255`);
+}
+await curta.p.close();
 // os textos da compressão (aperta.js) para placa de computador também estão aqui, porque esta placa aceita BC7; no Android eles não são usados
 const presos = (await fraco.p.evaluate('TEXTOS')).filter(t => TABELA.test(t) && !/uvec4 sete\(/.test(t)).map(t => TABELA.exec(t)[0] + ' em ' + t.slice(TABELA.exec(t).index - 40, TABELA.exec(t).index + 40).replace(/\n/g, ' '));
 confere(!presos.length, 'nenhuma tabela dentro dos programas', presos.slice(0, 3).join(' | '));

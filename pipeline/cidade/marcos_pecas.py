@@ -24,3 +24,13 @@ def evolucao(p): # testeira cinza-clara sobre pilares laranja, com o nome em pre
     for x in (.3, L / 2 - 2.6, L / 2 + 2.2, L - .7): p.cx(x, x + .4, p.low, 3.1, -.55, -.15, 0, 'b'); solido(p, x, x + .4, -.55, -.15, -1, 3.1)
     p.mat('reboco', ci, 5); p.cx(0, L, 3.1, 4.9, -3.1, 0, 0, ''); nome(p, 'COLÉGIO EVOLUÇÃO', L / 2, 3.65, .72, .02, 0x1c1c1e, L - 1.4)
     p.mat('liso', 0x2a2c2e); [p.cx(x - .12, x + .12, 4.9, 5.12, -.3, -.05, 0, 'b') for x in np.linspace(1.5, L - 1.5, 4)]; solido(p, 0, L, -3.1, 0, 3.1, 4.9)
+
+def comercio(letreiro, parede, faixa, letra, pisos=2, porta=0x2a2c2e, sacada=0, larg=.7, vitrine=1): # loja simples de fachada reta: vitrine, faixa com o nome e janelas em cima. Letreiros e cores do Street View de 06/2025
+    def f(p):
+        L, D = p.L, p.D; H = 3.5 + 3.1 * (pisos - 1); n = max(2, round(L / 3.2)); w = L / n - .5
+        fr = [dict(k='W' if vitrine else 'm', x=(i + .5) * L / n - w / 2, y=.05, w=round(w, 2), h=2.45, c=porta) for i in range(n)] + ([] if pisos < 2 else jan(L, n, 4.55, 1.6, 1.3, 'm', porta))
+        la = [v for k in range(1, pisos) for v in jan(D, max(1, round(D / 4)), 1.4 + 3.1 * k, 1.2, 1.1, 'm', porta)]
+        caixa(p, (0, L, -D, 0, H), parede, dict(a=fr, d=la, e=la), suj=.3); plat(p, 0, L, -D, 0, H, .7, parede, capa=faixa, forro=0); solido(p, 0, L, -D, 0, -1.5, H + chao_plat(.7))
+        p.mat('liso', faixa); p.cx(0, L, 2.7, 3.5, .02, .14, 0, 'tb'); nome(p, letreiro, L / 2, 2.92, .42, .15, letra, L * larg)
+        if sacada: p.mat('concreto', 0xb9b7b0); p.cx(L * .08, L * .92, 3.6, 3.72, 0, 1, 0, 'tb'); p.mat('verniz', 0xa3b3b6); p.cx(L * .08, L * .92, 3.72, 4.6, .94, .98, 0, 'tb')
+    return f

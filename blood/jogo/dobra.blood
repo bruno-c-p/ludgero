@@ -23,7 +23,7 @@ pub struct Dobra {
     pub folga: f32 = FOLGA
     /// quadros pintados inteiros
     pub inteiros: u64 = 0
-    eu: [f32; 3] = [0.0f32; 3], rumo: [f32; 3] = [0.0f32; 3], corpos: Vec<Corpo3> = [], agora: Vec<Corpo3> = [], dentro: bool = false, fov: f32 = 0.0, em: u64 = 0
+    eu: [f32; 3] = [0.0f32; 3], rumo: [f32; 3] = [0.0f32; 3], olho: [f32; 3] = [0.0f32; 3], corpos: Vec<Corpo3> = [], agora: Vec<Corpo3> = [], dentro: bool = false, fov: f32 = 0.0, em: u64 = 0
     /// câmera do quadro passado, qualquer que ele seja, a quantos metros por segundo ela ia e em que hora do jogo
     ultima: [f32; 3] = [0.0f32; 3], passada: f32 = 0.0, quando: f32 = 0.0
     /// claridade do último quadro inteiro, para os olhos do jogador, e onde estava cada parte dele: giro e lugar
@@ -158,7 +158,23 @@ pub fn Jogo.so_move(j: Jogo, f: [f32; 3]) -> bool {
         .Some(i) => i + 1
         .None => 0
     }
+    // dentro do carro o painel e a coluna ficam a um palmo: o olho que pula no banco descobre um lado deles que ninguém pintou
+    if d.dentro && longe_de(j.olho_no_carro(), d.olho) > PULO_NO_BANCO { return false }
     d.ligada && d.pode && j.p.rapido && j.pronto && j.aquece == 0 && longe_de(j.cam, d.eu) < std.f32.min(3.0, d.passada * (j.tempo - d.quando) * 1.6 + 0.08) && d.dentro == j.la_dentro() && modulo(d.fov - j.fov) < 2.0 && d.em == em
+}
+
+/// Quanto o olho pode andar no banco de um quadro para o outro, em metros. A cabeça que balança com a freada anda menos que isso.
+const PULO_NO_BANCO: f32 = 0.015
+
+/// A câmera, do ponto de vista do carro em que se está.
+priv fn Jogo.olho_no_carro(j: Jogo) -> [f32; 3] {
+    let i = match j.em() {
+        .Some(i) => i
+        .None => { return [0.0f32; 3] }
+    }
+    let m = casco_de(j.carros[i])
+    let d: [f32; 3] = [j.cam[0] - m[12], j.cam[1] - m[13], j.cam[2] - m[14]]
+    [d[0] * m[0] + d[1] * m[1] + d[2] * m[2], d[0] * m[4] + d[1] * m[5] + d[2] * m[6], d[0] * m[8] + d[1] * m[9] + d[2] * m[10]]
 }
 
 /// Quanto um corpo pode andar em volta da câmera de um quadro para o outro, em radianos, e ainda ser movido.
@@ -220,6 +236,7 @@ pub fn Jogo.anota_dobra(mut j: Jogo, f: [f32; 3], vp: [f32; 16]) {
     j.dobra.partes = j.partes_de_mim()
     j.dobra.pes = j.eu.y
     j.dobra.eu = j.cam
+    j.dobra.olho = j.olho_no_carro()
     j.dobra.rumo = f
     j.dobra.vp = vp
     j.dobra.dentro = j.la_dentro()

@@ -68,8 +68,8 @@ export function ligaComando({ e, jogo, faz, tela, painel, mapa, som, qualidade, 
   addEventListener('mousemove', v => { if (estado === 'play' && !naOficina() && !mapa().aberto() && (document.pointerLockElement === tela || arrasta)) olha(v.movementX, v.movementY); });
   addEventListener('wheel', v => { if (estado === 'play' && !mapa().aberto()) faz(() => e.jogo_aproxima(jogo, v.deltaY * .001)); }, { passive: true });
   document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) preso = true; else if (preso && estado === 'play' && !naOficina() && !mapa().aberto()) pausa(); });
-  // direto para o ponto marcado, com a tela escura até a rua de lá ficar pronta
-  function vai() { if (!mapa().marcado()) return; mapa().abre(false); $('fade').className = 'on'; prende(); setTimeout(() => faz(() => { e.jogo_ir(jogo); const t = performance.now(), abre = setInterval(() => { if (e.jogo_numero(jogo, 0) !== 1 && performance.now() - t < 15e3) return; clearInterval(abre); setTimeout(() => $('fade').className = '', 250); }, 60); }), 500); }
+  // direto para o ponto marcado, com a tela escura até a rua de lá ficar pronta; com um pedido de entrega o jogo só avisa que não dá
+  function vai() { if (!mapa().marcado()) return; mapa().abre(false); if (e.jogo_numero(jogo, 60)) { prende(); faz(() => e.jogo_ir(jogo)); return; } $('fade').className = 'on'; prende(); setTimeout(() => faz(() => { e.jogo_ir(jogo); const t = performance.now(), abre = setInterval(() => { if (e.jogo_numero(jogo, 0) !== 1 && performance.now() - t < 15e3) return; clearInterval(abre); setTimeout(() => $('fade').className = '', 250); }, 60); }), 500); }
 
   // ---- controle de videogame: os mesmos botões do jogo ----
   const antes = {}; let andava = false; const segura = {};

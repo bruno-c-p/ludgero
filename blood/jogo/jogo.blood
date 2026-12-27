@@ -2060,11 +2060,11 @@ pub fn surge(h: u64, tipo: u32) -> u32 needs { placa.Pagina } {
     }
 }
 
-/// Vai direto para o ponto marcado no mapa, a uns 5 m dele, olhando para ele.
+/// Vai direto para o ponto marcado no mapa, a uns 5 m dele, olhando para ele. Com um pedido na mão não vale: a entrega é paga pelo caminho.
 @export("jogo_ir")
 pub fn vai_direto(h: u64) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
-        if j.tem_destino {
+        if j.ent.on { j.avisa("Com pedido na mão tem que ir pela rua.") } else if j.tem_destino {
             let mx = j.destino[0]
             let mz = j.destino[1]
             j.tem_destino = false

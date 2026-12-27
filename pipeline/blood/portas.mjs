@@ -114,7 +114,7 @@ export function parte(d, g, comPele, inteiro) {
       const tampo = (g.nome === 'interior0' && q.every(v => v.f < 0) || Math.abs(n[1]) > .7 * Math.hypot(...n)) && m[1] > d.peitoril + .02 && m[1] < d.peitoril + .24 && m[2] < d.z1 - (g.nome === 'interior0' ? .15 : .3) && m[2] > d.z0&& pele(m[1], m[2]) - m[0] * sg < (g.nome === 'corpo1' ? .16 : .32); // na malha da rua o painel vem junto, e a capa dele ia com a porta; a parte de cima do forro da porta, deitada
       if (!tampo && !dentroDe(m[0] * sg, m[1], m[2])) { fica(); continue; }
       const lata = forro && g.A[I[0] * 4 + 3] === 1 && m[2] > d.z1 - .15; // no Fusca, o painel é de lata e chega mais perto da porta
-      if (g.nome === 'corpo1' && m[1] > d.peitoril + (lata ? -.03 : .05) && g.A[I[0] * 4] !== 242 && pele(m[1], m[2]) - m[0] * sg > (lata ? .09 : .14)) { fica(); continue; } // capa do painel e volante, que na malha da rua estão emendados no forro (242 é o tecido do teto e das colunas)
+      if (g.nome === 'corpo1' && (forro || g.A[I[0] * 4] === 184) && m[1] > d.peitoril + (lata ? -.03 : .05) && ![242, 217].includes(g.A[I[0] * 4]) && pele(m[1], m[2]) - m[0] * sg > (lata ? .09 : .14)) { fica(); continue; } // capa do painel e volante, que na malha da rua estão emendados no forro (242 e 217 são o tecido do teto e das colunas, 184 o plástico do painel). No Onix, a borracha da janela também é funda, e é da porta
       // vidro da porta emendado no para-brisa: o que olha para o lado é da porta, inteiro, sem corte na coluna
       if (g.nome.startsWith('vidro') && a[0] < -.2 && b[0] > .2) { if (Math.abs(n[0]) > .8 * Math.hypot(...n) && f(m[2], m[1]) < .03 || Math.abs(n[0]) > .5 * Math.hypot(...n) && f(m[2], m[1]) < .012) den.push([t, I, q]); else fica(); continue; }
       const canto = m[2] > d.z1 - .4 && !antigo;
@@ -142,8 +142,8 @@ export function parte(d, g, comPele, inteiro) {
       if (Math.max(...vao) > .2 || !p.every(v => Math.abs(v[0]) > .4 && v[1] > d.peitoril + .1 && v[1] < d.peitoril + .45 && v[2] > d.z1 - .5 && f(v[2], v[1]) < .003)) continue;
       for (const o of G) if (o.novo === undefined) { sai.push(o.t / 3); tri(...o.q, s); } else for (let e = 0; e < 3; e++) T[o.novo + e] = V.push({ ...o.q[e], s, i: undefined }) - 1; }
   }
-  // retalho preto solto na janela, que não é de peça nenhuma: o 307 tem três
-  if (comPele) for (const c of grupos(g.n, g.I, g.w)) if (c.t.length <= 4 && lado[c.v[0]] && borracha([g.C[c.v[0] * 4], g.C[c.v[0] * 4 + 1], g.C[c.v[0] * 4 + 2]])) { const [a, b] = caixa(g, c); if (a[1] > d.peitoril + .1 && b[2] - a[2] > .02 && f((a[2] + b[2]) / 2, (a[1] + b[1]) / 2) < -.05) { for (const t of c.t) sai.push(t / 3); if (process.env.VE) console.log('retalho', d.nome, a.map(v => v.toFixed(2)).join(), b.map(v => v.toFixed(2)).join()); } }
+  // retalho preto solto na janela, que não é de peça nenhuma: o 307 tem quatro
+  if (comPele) for (const c of grupos(g.n, g.I, g.w)) if (c.t.length <= 4 && lado[c.v[0]] && borracha([g.C[c.v[0] * 4], g.C[c.v[0] * 4 + 1], g.C[c.v[0] * 4 + 2]])) { const [a, b] = caixa(g, c); if (a[1] > d.peitoril + .1 && b[2] - a[2] > .02 && f((a[2] + b[2]) / 2, (a[1] + b[1]) / 2) < -.03) { for (const t of c.t) sai.push(t / 3); if (process.env.VE) console.log('retalho', d.nome, a.map(v => v.toFixed(2)).join(), b.map(v => v.toFixed(2)).join()); } }
   // peça miúda longe da chapa: saída de ar e botão do painel ficam no carro, puxador e manivela vão com a porta. Vale a peça grande mais perto dela
   if (miudas.length) {
     const fixo = [], movel = []; for (const c of grupos(g.n, g.I, g.w)) { const [a, b] = caixa(g, c); if (Math.max(b[0] - a[0], b[1] - a[1], b[2] - a[2]) < .4) continue; for (const t of c.t) (lado[g.I[t]] ? movel : fixo).push(t); }

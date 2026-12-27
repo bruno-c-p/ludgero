@@ -171,11 +171,9 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     if j.la_dentro() && !j.montado() { j.olha_para_tras(c, pl, aceso) } else if j.esp.tipo != NAO { j.esp.novo = true }
     let refaz = j.vencidas(c, x, y, z, f)
     j.esconde(pl, [x, y, z], [r[0] / ta, r[1] / ta, r[2] / ta], [u[0] / tg, u[1] / tg, u[2] / tg], f)
-    // a árvore não tem malha do meio que aguente de tão perto: o corte dela para em 2
-    j.bosque.fina = FINA / std.f32.min(j.peso, 2.0)
-    // acima de 2 some o que é miúdo de longe: árvore vira retrato, peça solta, carro e gente saem mais cedo
-    let corte = std.f32.max(1.0, j.peso * 0.5)
-    j.bosque.perto = std.f32.max(40.0, PERTO / corte)
+    // a árvore e o arbusto não acompanham o peso. O programa cruza a malha fina e a média entre 18 e 24 m fixos (FS_MODELO): trocando antes,
+    // a média era jogada fora e a árvore sumia entre 12 e 24 m. E o retrato, entrando antes dos 92 m, sai mais escuro que a malha
+    // acima de 2 some o que é miúdo de longe: peça solta, carro e gente saem mais cedo
     j.det.peso = j.peso
     j.bosque.escolhe(j.m, j.oculto, pl, x, z, j.sombras, [true, refaz[1], refaz[2]], refaz[0])
     placa.Gl.liga_buffer(placa.VBO, j.p.copias)
@@ -505,7 +503,8 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
             let ini = n
             for (qual, dist, c) in todos {
                 if qual != av { continue }
-                let q: u64 = if dist * j.peso < 7.0 { 0 } else if dist * j.peso < 26.0 { 1 } else { 2 }
+                // a malha cheia não acompanha o peso: na troca para a do meio o cabelo muda de cor, e a 3,5 m isso se vê
+                let q: u64 = if dist < 7.0 { 0 } else if dist * j.peso < 26.0 { 1 } else { 2 }
                 if q != nivel { continue }
                 for v in c { j.copias_gente.push(v) }
                 j.copias_gente.push(0.0)

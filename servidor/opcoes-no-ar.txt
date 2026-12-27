@@ -1,1 +1,1 @@
-gta-sao-ludgero-teste entrada comum,fraco,computador,dobra,dobra0,fraco-dobra,fraco-dobra0 1798349834
+gta-sao-ludgero-teste entrada comum,fraco,computador,dobra,dobra0,fraco-dobra,fraco-dobra0 1798354921

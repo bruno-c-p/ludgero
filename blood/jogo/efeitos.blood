@@ -115,6 +115,21 @@ pub fn Efeitos.fumaca(mut e: Efeitos, x: f32, y: f32, z: f32, k: f32, c: f32) {
     e.solta_grao(g)
 }
 
+/// Uma língua de fogo que sobe e some.
+pub fn Efeitos.chama(mut e: Efeitos, x: f32, y: f32, z: f32, vx: f32, vz: f32) {
+    let g = Grao { x: x + e.em_volta(0.25), y, z: z + e.em_volta(0.25), vx: vx * 0.6 + e.em_volta(0.3), vy: 1.0f32 + e.so.u() * 1.2, vz: vz * 0.6 + e.em_volta(0.3), s: 0.22f32 + e.so.u() * 0.2, cresce: 0.35, l: 0.25f32 + e.so.u() * 0.3, c: [1.4, 0.5f32 + e.so.u() * 0.25, 0.1, -0.8] }
+    e.solta_grao(g)
+}
+
+/// O estouro de um veículo: clarão e fogo que abre para todo lado.
+pub fn Efeitos.bola_de_fogo(mut e: Efeitos, x: f32, y: f32, z: f32) {
+    e.solta_grao(Grao { x, y: y + 0.6, z, s: 3.2, cresce: 9.0, l: 0.14, c: [2.0, 1.4, 0.7, -0.9] })
+    for _ in 0..34u64 {
+        let g = Grao { x: x + e.em_volta(1.0), y: y + e.so.u() * 0.8, z: z + e.em_volta(1.0), vx: e.em_volta(5.0), vy: 1.5f32 + e.so.u() * 4.5, vz: e.em_volta(5.0), s: 0.6f32 + e.so.u() * 0.7, cresce: 1.6, l: 0.35f32 + e.so.u() * 0.55, arrasto: 2.2, c: [1.15, 0.26f32 + e.so.u() * 0.24, 0.04, -0.8] }
+        e.solta_grao(g)
+    }
+}
+
 /// Pedaços que saltam de onde a bala pegou.
 pub fn Efeitos.lasca(mut e: Efeitos, x: f32, y: f32, z: f32) {
     for _ in 0..5u64 {

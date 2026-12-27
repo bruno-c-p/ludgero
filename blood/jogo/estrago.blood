@@ -46,8 +46,16 @@ pub fn Jogo.explode(mut j: Jogo, i: u64) {
     let c = j.carros[i]
     j.conta_explosao(i)
     j.carros[i].fogo = 1.0e9
+    if c.longe == 0 && c.dono != .Jogador && c.dono != .Amigo && c.dono != .Ninguem {
+        // quem não saiu a tempo morre ali; da moto, cai
+        if FROTA[c.tipo].moto { let _ = j.fere_motorista(i, 90.0, 0.0, 0.0) } else {
+            j.carros[i].dono = .Ninguem
+            j.mots[i].dentro = 0
+        }
+    }
     j.carros[i].carboniza()
     j.efeitos.faiscas(c.x, c.y + 1.0, c.z, 30.0)
+    j.efeitos.bola_de_fogo(c.x, c.y + 0.9, c.z)
     for k in 0..30u64 {
         let x = c.x + j.efeitos.sorte() * 3.0 - 1.5
         let y = c.y + 1.0 + j.efeitos.sorte() * 2.0
@@ -60,6 +68,16 @@ pub fn Jogo.explode(mut j: Jogo, i: u64) {
         j.larga_volante("")
         j.machuca(70.0)
         if j.tomba_eu(Tombo { v: [0.0f32; 3], solta: i }) { j.caido = 1.2 }
+    } else if j.em() == .None && modulo(j.eu.y - c.y) < 4.0 {
+        let x = j.eu.x - c.x
+        let z = j.eu.z - c.z
+        let d = hip(x, z)
+        if d < ALCANCE_DA_EXPLOSAO {
+            let k = 1.0f32 - d / ALCANCE_DA_EXPLOSAO
+            let e = 9.0f32 * k / std.f32.max(d, 0.05)
+            j.machuca(80.0f32 * k)
+            if k > 0.25 && j.tomba_eu(Tombo { v: [x * e, 2.0f32 + 3.0 * k, z * e], solta: i }) { j.caido = 1.2 }
+        }
     }
     for q in 0..j.povo.l.len() {
         let p = j.povo.l[q]

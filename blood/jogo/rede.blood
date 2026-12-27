@@ -251,6 +251,11 @@ pub fn Jogo.anda_de_longe(mut j: Jogo, mut c: Carrinho, i: u64, dt: f32) {
     c.sirene = f.marcas & 16 != 0
     if f.marcas & 8 != 0 { j.mots[i].buzina = 0.3 }
     let fi = FROTA[c.tipo]
+    if !fi.moto {
+        // sem vida no volante e pegando fogo
+        j.mots[i].ferido = if f.marcas & 32 != 0 { 99.0 } else { 0.0 }
+        if f.marcas & 64 != 0 { j.labareda(c, dt) }
+    }
     if fi.moto { c.emp = chega(c.emp, (f.marcas >> 5).to_f32() / 100.0, 10.0, dt) }
     c.derrapa = if modulo(c.vl) > 2.4 || (c.mao && modulo(c.vf) > 4.0) { 0.6 } else { 0.0 }
     c.roda = volta(c.roda + c.vf * dt / fi.r)
@@ -579,6 +584,9 @@ priv fn ouve(mut j: Jogo, d: [u8]) {
         }
         let q = j.vacas.qual(nid)
         if q != NAO && j.vacas.l[q].longe == 0 { j.vacas.l[q].corre = 6.0 }
+        // tiro em quem dirige um veículo que eu simulo
+        let c = j.carro_da_rede(nid)
+        if c != NAO && j.carros[c].longe == 0 { let _ = j.fere_motorista(c, m.f(m.em(0, "d")), m.f(m.em(0, "x")), m.f(m.em(0, "z"))) }
     } else if m.eh(t, "chega") {
         j.novo_amigo(i, m.num(m.em(0, "a")).to_u64())
         j.sala.foi = 0.0
@@ -615,8 +623,11 @@ priv fn ouve(mut j: Jogo, d: [u8]) {
     } else if m.eh(t, "d") {
         let c = j.carro_da_rede(le_nid(m, m.em(0, "id")))
         if c != NAO && j.carros[c].longe == 0 {
-            j.carros[c].sofre(m.f(m.em(0, "d")))
+            let d = m.f(m.em(0, "d"))
+            j.carros[c].sofre(d)
+            j.mots[c].baleado += d
             if !FROTA[j.carros[c].tipo].moto { j.carros[c].lata |= m.inteiro(m.em(0, "l")) & VIDROS }
+            j.assusta_motorista(c)
         }
     } else if m.eh(t, "b") {
         let c = j.carro_da_rede(le_nid(m, m.em(0, "id")))
@@ -634,6 +645,11 @@ priv fn ouve(mut j: Jogo, d: [u8]) {
             j.eu.vx += m.f(m.em(0, "x"))
             j.eu.vz += m.f(m.em(0, "z"))
         }
+        // tiro em quem vai na moto derruba
+        if m.f(m.em(0, "d")) > 50.0 { match j.dirige {
+            .Some(c) => j.carros[c].cai()
+            .None => {}
+        } }
         j.eco(SOCO, j.eu.x, j.eu.y + 1.4, j.eu.z, 0.0)
         j.machuca(m.f(m.em(0, "d")))
     } else if m.eh(t, "s") {
@@ -902,7 +918,7 @@ priv fn Jogo.troca_dono(mut j: Jogo, nid: u64, dono: u32) {
                 let (_, _, tx, tz) = j.ruas.ruas[r].em(onde)
                 let (s, c) = std.f32.sin_cos(v.yaw)
                 let dir: f32 = if j.ruas.ruas[r].canteiro || tx * s + tz * c > 0.0 { 1.0 } else { -1.0 }
-                j.mots[i] = Motorista { rua: r, d: onde, dir, vmax: std.f32.max(9.0, v.rapidez()), gy: v.yaw, gente: j.mots[i].gente, pil: j.mots[i].pil }
+                j.mots[i] = Motorista { rua: r, d: onde, dir, vmax: std.f32.max(9.0, v.rapidez()), gy: v.yaw, gente: j.mots[i].gente, pil: j.mots[i].pil, ferido: j.mots[i].ferido }
                 return
             }
         }
@@ -1067,7 +1083,10 @@ priv fn Jogo.conta_rua(mut j: Jogo, mut o: Vec<u8>, t: f64, ms: f64, perto: f32)
         let dono = c.dono.numero()
         let inteiro = !f.avisei || f.fdono != dono || f.flata != c.lata
         let marcas = c.marcas_de(j.mots[i].buzina > 0.0)
-        if !inteiro && (f.fmarcas ^ marcas) & 24 == 0 && modulo(f.f[11] - c.tipo.to_f32() - std.f32.min(c.dano, 0.99)) < 0.02 && (c.dorme() && hip(f.f[6], f.f[8]) < 0.1 || !f.fugiu(c, t, tol, PREV_RUA)) { continue }
+        // carro não empina: esse lugar conta que quem dirige morreu e que o carro pega fogo
+        let olha: u32 = if FROTA[c.tipo].moto { 24 } else { 120 }
+        if !FROTA[c.tipo].moto { marcas = (marcas & 31) + (if j.mots[i].morto(c) { 32u32 } else { 0u32 }) + (if c.queima() { 64u32 } else { 0u32 }) }
+        if !inteiro && (f.fmarcas ^ marcas) & olha == 0 && modulo(f.f[11] - c.tipo.to_f32() - std.f32.min(c.dano, 0.99)) < 0.02 && (c.dorme() && hip(f.f[6], f.f[8]) < 0.1 || !f.fugiu(c, t, tol, PREV_RUA)) { continue }
         let a = c.estado(f)
         if n > 0 { o.push(',') }
         o.push('[')
@@ -1340,6 +1359,12 @@ pub fn Jogo.fura(mut j: Jogo, i: u64, d: f32, vidro: u32) {
     if vidro != 0 { escreve(mut v, ",\"l\":$vidro") }
     v.push('}')
     j.conta_sala(v)
+}
+
+/// Esse amigo está dentro ou em cima de um veículo?
+pub fn Sala.num_veiculo(s: Sala, id: u32) -> bool {
+    for a in s.am { if a.id == id { return a.nid != 0 } }
+    false
 }
 
 /// O meu explodiu: os outros também veem.

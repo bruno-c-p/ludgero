@@ -41,12 +41,17 @@ vec3 gSom=vec3(0.);
 // Uma faixa se desmancha na seguinte perto da beira: trocar de uma vez deixava uma linha que andava com a câmera.
 // Cada ponto sorteia onde a sua faixa acaba e lê uma só, e a junção dos quadros faz a média. Ler as duas e misturar custava uns 6 ms à noite
 float sombra(vec3 P,vec3 N){vec4 p;float d=distance(P,uCam),lim=.985;P+=gSom;int k=0;
-#ifndef SEM_MESCLA
+#if !defined(SEM_MESCLA)&&!defined(FRACO)
  lim=.985-.145*(.5+sin(asin(1.-2.*fract(52.9829189*fract(dot(gl_FragCoord.xy+uC[33].w*5.588238+17.,vec2(.06711056,.00583715)))))/3.));
 #endif
  for(;k<3;k++){float e=k==0?.03:k==1?.10:.38;p=mat4(uC[10+k*4],uC[11+k*4],uC[12+k*4],uC[13+k*4])*vec4(P+N*e*1.4,1.);if(max(abs(p.x),abs(p.y))<lim&&abs(p.z)<.985)break;}
  if(k>2)return 1.;
- vec3 q=p.xyz*.5+.5;float s=0.;float t=1./float(textureSize(uSombra,0).x);for(int i=0;i<4;i++){vec2 o=vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.)*.75*t;s+=texture(uSombra,vec4(q.xy+o,float(k),q.z));}s*=.25;
+ vec3 q=p.xyz*.5+.5;float s=0.;
+#ifdef FRACO
+ s=texture(uSombra,vec4(q.xy,float(k),q.z));
+#else
+ float t=1./float(textureSize(uSombra,0).x);for(int i=0;i<4;i++){vec2 o=vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.)*.75*t;s+=texture(uSombra,vec4(q.xy+o,float(k),q.z));}s*=.25;
+#endif
  return k==2?mix(s,1.,smoothstep(348.,400.,d)):s;}
 vec2 eq(vec3 d){return vec2(atan(d.z,d.x)/6.2831853,.5-asin(clamp(d.y,-1.,1.))/PI);}
 // cada nível do mapa já vem borrado para uma aspereza (FS_ASPERO), como o PMREM do three.js: o nível é 5 r (2 - r)
@@ -57,6 +62,15 @@ vec3 irr(vec3 d){return textureLod(uIrr,eq(d),0.).rgb;}
 vec2 dfg_(float R,float nv){vec2 u=clamp(vec2(R,nv)*16.,.5,15.5)*vec2(1./32.,1./16.);return vec2(textureLod(uIrr,u,0.).a,textureLod(uIrr,u+vec2(.5,0.),0.).a);}
 // o reflexo se abre com o quadrado da aspereza, como no mapa do three.js
 vec3 brilho_(vec3 d,float R){return env(d,R);}
+#ifdef FRACO
+// celular fraco: só a luz fosca, dos dois postes mais perto e de três faróis. O brilho de cada lâmpada na superfície custava metade da noite
+#define SEM_BRILHO
+#define POSTES_ 2
+#define FAROIS_ 3
+#else
+#define POSTES_ 4
+#define FAROIS_ 6
+#endif
 #ifdef NOITE
 // postes e faróis, com a mesma conta de game/js/core.js: o mapa diz quais são os quatro postes mais perto de cada casa. E: o que chega; Ef, B0, B1: as partes do brilho
 #ifdef SEM_BRILHO
@@ -68,7 +82,7 @@ vec3 brilho_(vec3 d,float R){return env(d,R);}
 void acesas(vec3 P,vec3 N,vec3 V,float R,out vec3 E,out vec3 Ef,out vec3 B0,out vec3 B1){E=Ef=B0=B1=vec3(0.);
  float a2=max(R,.045);a2*=a2;a2*=a2;float nV=dot(N,V),nv=clamp(nV,0.,1.),gv=sqrt(a2+(1.-a2)*nv*nv),acende=smoothstep(.25,.95,uNight);ivec2 k=ivec2(floor((P.xz-uC[37].xy)*uC[37].z));
 #ifndef SEM_POSTES
- if(acende>0.&&k.x>=0&&k.y>=0&&k.x<512&&k.y<512){uvec4 id=texelFetch(uPos,k,0);for(int i=0;i<4;i++){int j=int(id[i]);if(j==0)break;j--;uvec4 a=texelFetch(uPos,ivec2(j&511,512+(j>>9)),0);int t=int(a.w>>14);
+ if(acende>0.&&k.x>=0&&k.y>=0&&k.x<512&&k.y<512){uvec4 id=texelFetch(uPos,k,0);for(int i=0;i<POSTES_;i++){int j=int(id[i]);if(j==0)break;j--;uvec4 a=texelFetch(uPos,ivec2(j&511,512+(j>>9)),0);int t=int(a.w>>14);
   vec3 d=lampada(a)-P;float h=length(d.xz)*(t==2?1./15.:1./28.);if(h>=1.)continue;
   // o chão claro devolve luz: quem está de costas para o poste não vira silhueta preta. A lataria fica de fora, como no jogo
 #ifndef SO_VERNIZ
@@ -79,7 +93,7 @@ void acesas(vec3 P,vec3 N,vec3 V,float R,out vec3 E,out vec3 Ef,out vec3 B0,out 
   vec3 L_=normalize(d),c_=(t==0?vec3(1.,.72,.43):t==1?vec3(1.,.88,.72):vec3(1.,.80,.54))*(float(a.w&16383u)/8000.*e);LUZ_}}
 #endif
 #ifndef SEM_FAROIS
- int nf=int(uC[37].w+.5);for(int i=0;i<6;i++){if(i>=nf)break;vec4 p=uC[40+i],q=uC[50+i];vec3 d=p.xyz-P,c_;float D2=dot(d,d);if(D2>3000.)continue;vec3 f=q.xyz;float fr=-dot(d,f);if(fr<=0.&&D2>130.)continue;/* atrás do carro só a lanterna, e ela morre a 6 m */float D=sqrt(D2);
+ int nf=int(uC[37].w+.5);for(int i=0;i<FAROIS_;i++){if(i>=nf)break;vec4 p=uC[40+i],q=uC[50+i];vec3 d=p.xyz-P,c_;float D2=dot(d,d);if(D2>3000.)continue;vec3 f=q.xyz;float fr=-dot(d,f);if(fr<=0.&&D2>130.)continue;/* atrás do carro só a lanterna, e ela morre a 6 m */float D=sqrt(D2);
   if(fr>0.){vec3 u=-d/D;float la=dot(u.xz,vec2(-f.z,f.x))/max(length(f.xz),.1),el=u.y-f.y,g=exp(-la*la*9.)*smoothstep(.045,-.03,el)*mix(1.,.45,smoothstep(-.06,-.30,el))*smoothstep(-.62,-.22,el)*smoothstep(0.,1.2,fr);if(g*p.w*(3000.-D2)<6.)continue;c_=vec3(1.,.90,.72)*(p.w*uNight*1700.*g/(D2*.5+250.)*(1.-smoothstep(1200.,3000.,D2)));d.y+=D*.22;}
   else{vec3 t=P-(p.xyz-f*(q.w+.1));D2=dot(t,t);float k_=-dot(t,f)/sqrt(D2+.01);if(D2>40.||k_<0.)continue;d=-t;c_=vec3(1.,.045,.02)*(p.w*uNight*3.2*k_/(D2+.7)*(1.-D2/40.));}
   if(dot(N,d)<=0.)continue;vec3 L_=normalize(d);LUZ_}
@@ -137,6 +151,30 @@ vec4 gEsp_=vec4(0.);
 #else
 #define RUA_K 1.
 #endif
+#ifdef FRACO
+// A mesma luz sem o que quase não se vê: o reflexo do céu numa superfície áspera sai da soma do céu, que já foi lida, e o sol só faz brilho no que é liso
+vec3 luz(vec3 P,vec3 N,vec3 alb,float R,float M,float ao){
+ vec3 V=normalize(uCam-P);float nv=max(dot(N,V),1e-3),nl=max(dot(N,uLuzDir),0.),Rc=gRc_<0.?R:gRc_;vec3 F0=mix(vec3(.04),alb,M),dif=alb*(1.-M);bool liso=Rc<.55;
+ vec4 r=Rc*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a4=min(r.x*r.x,exp2(-9.28*nv))*r.x+r.y;vec2 fab=vec2(-1.04,1.04)*a4+r.zw;vec3 um_=F0*fab.x+max(fab.y,0.);
+ ao*=gVao_;vec3 ce=irr(N)*uAmb*RUA_K,c=ce*dif*.95;
+ c+=alb/PI*(uC[39].rgb*(.5-.5*N.y)*(1.-uNight*.85*smoothstep(3.,18.,P.y-uCam.y))+uC[22].rgb*(.22+max(-dot(N.xz,uSun.xz),0.)*(1.-abs(N.y)*.6)));c*=ao;c=mix(c,vec3(dot(c,vec3(.3,.6,.1))),gPalha_);
+ vec3 es=ce;if(liso)es=env(reflect(-V,N),Rc)*uAmb*RUA_K;
+#ifdef RUA_
+ if(R<.3)es=es*(1.-gEsp_.a*.8)+gEsp_.rgb*.56;
+ es*=mix(1.6,1.,uNight);
+#endif
+ c+=es*mix(vec3(1.),vec3(.135,.15,.09),gMa)*um_*ao/gVao_*gCeu_*gBri_;
+ if(nl>0.){float s=sombra(P+gSo_,N);if(s>0.){vec3 b=dif/PI;if(liso){vec3 H=normalize(uLuzDir+V);float nh=max(dot(N,H),0.),k=(R+1.)*(R+1.)/8.;b+=min(F0*(ggx(nh,max(R,.06))/((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.)),vec3(6.))*(1.-.9*gMa)*gBri_;}vec3 d=uSunCol*nl*s*b;c+=d;sol_=lumen_(d);}}
+#ifdef NOITE
+#ifdef RUA_
+ c+=alb*(1.-.85*M)*vitrine_(P,N)*gDen_;
+#else
+ c+=alb*vitrine_(P,N)*gDen_;
+#endif
+ {vec3 E,Ef,B0,B1;acesas(P,N,V,99.,E,Ef,B0,B1);c+=E*gDen_*(dif*.303+.007+F0*M*.25);}
+#endif
+ return c;}
+#else
 vec3 luz(vec3 P,vec3 N,vec3 alb,float R,float M,float ao){
  vec3 V=normalize(uCam-P),L=uLuzDir;float nv=max(dot(N,V),1e-3),nl=max(dot(N,L),0.);vec3 F0=mix(vec3(.04),alb,M),dif=alb*(1.-M);
  // reflexo do céu com a energia certa, como o three.js: uma volta (um_) e as seguintes (mais_), e só o que sobra vai para a cor
@@ -177,9 +215,15 @@ vec3 luz(vec3 P,vec3 N,vec3 alb,float R,float M,float ao){
   c+=(B0/(1.+B0*.55)*F0+B1/(1.+B1*.55))*comp_+dif/PI*(E-(E-Ef)*F0-Ef);}
 #endif
  return c;}
+#endif
 // névoa: camada geral de 240 m e bruma rasa de fundo de vale; o azul some antes do vermelho, e é isso que separa um morro do outro
 float camada(float y0,float dy,float L,float h){float a=dy*L/h;return exp(-max(y0,-60.)/h)*L*(abs(a)>1e-3?(1.-exp(-a))/a:1.);}
+#ifdef FRACO
+// uma exponencial no lugar de três; o vermelho e o azul saem dela
+vec3 nevoa(vec3 c,vec3 P){vec3 d=P-uCam;float L=length(d);vec3 r=d/max(L,1e-3);float y0=uCam.y-25.,od=uFogD*camada(y0,r.y,L,240.);if(uMist>1e-5&&L>60.)od+=uMist*camada(y0,r.y,L-60.,38.);float t=exp(-od),s=max(dot(r,uSun),0.);vec3 x=vec3(t+t*(1.-t)*.42,t,t-t*(1.-t)*.5);s*=s;s*=s;return c*x+mix(uFog,uFogSun,s*.75)*(1.-x);}
+#else
 vec3 nevoa(vec3 c,vec3 P){fora_=1.-clamp(sol_/max(lumen_(c),1e-4),0.,1.);vec3 d=P-uCam;float L=length(d);vec3 r=d/max(L,1e-3);float y0=uCam.y-25.,od=uFogD*camada(y0,r.y,L,240.)+uMist*camada(y0,r.y,max(L-60.,0.),38.);vec3 x=exp(-od*vec3(.74,1.,1.42));float s=max(dot(r,uSun),0.);s*=s;s*=s;return c*x+mix(uFog,uFogSun,s*.75)*(1.-x);}
+#endif
 ";
 
 /// Materiais escaneados do jogo: cor e aspereza numa pilha, relevo e oclusão na outra.

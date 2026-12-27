@@ -685,6 +685,9 @@ pub fn Jogo.expulsa(mut j: Jogo, c: u64, lado: f32, segura: bool) -> [u32; 2] {
         p.vida = 90.0
         p.espera = 1.0
     }
+    // sai com os tiros que já levou
+    p.vida -= m.ferido
+    j.mots[c].ferido = 0.0
     saiu[0] = p.id
     let k = j.povo.l.len()
     j.povo.l.push(p)

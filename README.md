@@ -117,6 +117,7 @@ Ele liga o servidor da sala, roda ao mesmo tempo o que couber no processador e n
 node tests/blood/horas.mjs        # horas de jogo em segundos: acusa conta que estoura com o tempo
 node tests/blood/abertura.mjs     # segura um arquivo de cada vez na abertura
 node tests/blood/roubo.mjs        # roubar carro
+node tests/blood/tiro.mjs         # tiro em quem dirige cada modelo, carro que para, queima e explode; tiro_sala.mjs é o mesmo com dois jogadores
 node tests/blood/bebida.mjs       # comprar bebida e ficar bêbado, no teclado e no dedo, e chegar a pé em todo comércio
 node tests/blood/android.mjs      # abre como num Android de placa limitada, e compara com o celular comum
 node tests/blood/arvores.mjs      # a malha leve do celular não pode tirar árvore, arbusto nem peça de perto

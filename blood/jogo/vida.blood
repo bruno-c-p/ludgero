@@ -371,6 +371,8 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
     for i in 0..n { if j.carros[i].longe <= 1 { j.carros[i].entrando = j.embarque.tem && j.embarque.i == i } }
     let vs: Vec<Vulto> = Vec.with_capacity(n)
     for i in 0..n { vs.push(vulto_de(j.carros[i], j.mots[i].re > 0.0)) }
+    // sem ninguém vivo no volante é um carro largado: quem vem atrás contorna
+    for i in 0..n { if j.mots[i].morto(j.carros[i]) && !j.carros[i].entrando { vs[i].dono = .Ninguem } }
     let gente: Vec<f32> = []
     if j.em() == .None {
         for v in [x, z, y] { gente.push(v) }
@@ -397,7 +399,7 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
         if c.morreu() && c.dono != .Jogador {
             c.pe = 0.0
             c.mao = true
-        } else if c.dono == .Transito {
+        } else if j.mots[i].morto(c) { j.sem_motorista(mut c, i, dt) } else if c.dono == .Transito {
             let m = j.mots[i]
             dirige(mut c, mut m, i, vs, gente, j.ruas, j.m, j.cid.paredes, mut j.vida.so, d < 130.0, if j.tempo_.molhado > 0.4 { 0.85 } else { 1.0 }, j.sinal, dt, mut j.perto)
             j.mots[i] = m
@@ -407,7 +409,7 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
             j.pedala_na_praca(mut c, mut m, dt)
             j.mots[i] = m
         }
-        if c.dono == .Policia && !c.morreu() {
+        if c.dono == .Policia && !c.morreu() && !j.mots[i].morto(c) {
             let m = j.mots[i]
             j.persegue(mut c, mut m, dt)
             j.mots[i] = m
@@ -427,6 +429,7 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
         if d < 90.0 { j.rastro(i, dt) }
         if b > 2.0 && d < 90.0 { j.bateu(i, b) }
     }
+    j.sofre_os_tiros(dt)
     for i in 0..n {
         // quem estava em cima da moto que caiu
         if j.carros[i].tomb == 0.0 || j.carros[i].dono == .Ninguem || j.carros[i].longe > 0 { continue }

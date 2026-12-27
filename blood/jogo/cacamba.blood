@@ -15,7 +15,7 @@ pub fn Carrinho.tem_vao(c: Carrinho) -> bool { FROTA[c.tipo].cacamba[0] > 0.0 }
 /// Lugar do veículo como está desenhado: a caçamba inclina com o morro e com as molas, o teto de carro comum fica no nível.
 priv fn eixos(c: Carrinho) -> [f32; 16] { if c.tem_vao() { casco_de(c) } else { lugar(c.x, c.y, c.z, c.yaw, 0.0, 0.0) } }
 
-priv fn para_dentro(e: [f32; 16], x: f32, y: f32, z: f32) -> [f32; 3] {
+pub fn para_dentro(e: [f32; 16], x: f32, y: f32, z: f32) -> [f32; 3] {
     let (a, b, c) = (x - e[12], y - e[13], z - e[14])
     [e[0] * a + e[1] * b + e[2] * c, e[4] * a + e[5] * b + e[6] * c, e[8] * a + e[9] * b + e[10] * c]
 }

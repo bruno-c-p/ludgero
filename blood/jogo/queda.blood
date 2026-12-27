@@ -640,7 +640,7 @@ priv fn Jogo.eu_no_chao(mut j: Jogo, mut c: Queda, dt: f32) -> bool {
         j.caido = std.f32.max(0.0, c.dura() - c.de_pe)
         return c.de_pe < c.dura()
     }
-    c.morto = j.pol.fim > 0.0 && j.pol.motivo == LASCOU
+    c.morto = j.pol.fim > 0.0 && j.pol.motivo != PRESO
     let v = c.b.vel()
     if c.b.p[0].x[1] < c.b.agua + 0.1 && j.m.pisa(c.x, c.z, c.y) < c.b.agua.to_f32() - 1.1 {
         // caiu na água funda: nada

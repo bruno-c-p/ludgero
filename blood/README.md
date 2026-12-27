@@ -87,6 +87,16 @@ O aerofólio e as rodas novas só viram malha quando aparece o primeiro carro qu
 
 `node tests/blood/oficina.mjs` confere tudo com três jogadores, com `npx wrangler dev --port 8799` rodando em `servidor/`.
 
+## Estrago
+
+A lataria amassa onde a pancada pegou, e com ela mais forte caem para-choque, capô e porta, os vidros trincam ou estouram e o farol apaga. Tudo cabe num número de 32 bits por carro, `lata`, com o mapa dos bits no começo de `jogo/destroco.blood`: oito partes de 0 a 7 e o que falta. Ele vai na sala junto com as peças da oficina, e por isso o servidor precisa ser publicado junto com a página: o antigo recusa o carro amassado.
+
+Quem entorta os pontos é o programa dos carros (`AMASSA`, em `jogo/sombreado.blood`), com as medidas da `FROTA` e o pé do para-brisa tirado da malha. Modelo novo não precisa de nada a mais; só a porta que cai depende do recorte de `game/blood/portas`. A peça solta é a própria malha do carro com só aquele pedaço à vista. Moto não amassa: quem está nela já cai.
+
+Pancada de frente de 16 m/s (58 km/h) ou mais joga quem dirige pelo para-brisa: `VOA`, no mesmo arquivo. Vale para quem joga, para o trânsito e para quem vai de carona. Consertar é na oficina.
+
+`node tests/blood/destroi.mjs` confere tudo em sala, com `npx wrangler dev --port 8799` rodando em `servidor/`.
+
 ## Academias
 
 O corpo vai de -1 (seco) a 1 (musculoso), em `Jogo.forma`, e cada aparelho é uma linha de `ESTACOES` em `jogo/treino.blood`. Quanto cada ponto da malha cresce ou encolhe vem de `game/gente/musculo/<corpo>.bin`, feito por `python3 pipeline/musculo.py` e depois `python3 pipeline/blood/espreme.py game/gente/musculo`. O arquivo, de 4 a 7 KB, só é pedido quando alguém com aquele corpo tem músculo. O `.1` do sombreado de gente tem de ser igual ao `ALCANCE` do script. Teste: `npx wrangler dev --port 8799` em `servidor/` e `node tests/blood/academia.mjs`.

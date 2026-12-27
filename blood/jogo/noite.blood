@@ -92,13 +92,13 @@ priv fn Noite.mapa_novo(n: Noite) -> u32 needs { placa.Gl } {
     let t = textura_2d(placa.RGBA16UI, lado, (CASAS_LUZ + FILEIRAS_LUZ).to_i32(), 1, placa.BORDA)
     placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
     placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)
-    // de 12 em 12 centímetros no chão e de 1,5 em 1,5 na altura; quem lê é `lampada`
+    // de 12 em 12 centímetros em x, de 17 em 17 em z e de 1,5 em 1,5 na altura; quem lê é `lampada`
     let v: Vec<u16> = Vec.filled(CASAS_LUZ * FILEIRAS_LUZ * 4, 0)
     for i in 0..n.postes.len() {
         let p = n.postes[i]
         v[i * 4] = inteiro((p.x - X0) * 8.0, 65535.0)
         v[i * 4 + 1] = inteiro((p.y + 100.0) * 64.0, 65535.0)
-        v[i * 4 + 2] = inteiro((p.z - Z0) * 8.0, 65535.0)
+        v[i * 4 + 2] = inteiro((p.z - Z0) * 6.0, 65535.0)
         v[i * 4 + 3] = p.tipo.to_u16() << 14 | inteiro(p.forca * 8000.0, 16383.0)
     }
     placa.Gl.sobe_tex_u(placa.T2, 0, lado, lado, FILEIRAS_LUZ.to_i32(), placa.RGBA_INTEIRO, v)

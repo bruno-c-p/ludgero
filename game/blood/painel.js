@@ -1,6 +1,6 @@
 // O que aparece por cima da imagem: vida, estrelas, velocímetro, balas, recados e o quadro do drone. Os elementos, os números e os tempos são os de game/js/ui.js e
 // game/js/drone.js; aqui eles recebem o que o WebAssembly conta (a lista de painel() em blood/jogo/jogo.blood, na mesma ordem).
-import { selo, marca_ } from './mapa.js?v=e2a91819151c';
+import { selo, marca_ } from './mapa.js?v=8b058580b46e';
 
 const $ = i => document.getElementById(i), corta = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const guarda = new Map(), muda = (e, k, v, f) => { let m = guarda.get(e); if (!m) guarda.set(e, m = {}); if (m[k] !== v) { m[k] = v; f(v); } };

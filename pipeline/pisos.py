@@ -1,6 +1,7 @@
 # Troca o piso (asfalto, lajota, terra) das ruas de pisos.json em game/data, sem refazer o relevo nem o resto do mapa: python3 pipeline/pisos.py
 # Cada linha de pisos.json tem a rua, o meio do trecho, o piso e de onde veio a informação. build.py lê a mesma lista quando refaz o mapa do zero.
-# Depois: pele.mjs, mapa.mjs, mundo.mjs, detalhe.mjs, reparte.py, espreme.py e versao.mjs, de pipeline/blood.
+# Depois, em pipeline/blood: pele.mjs, detalhe.mjs, mapa.mjs, mundo.mjs, reparte.py (sempre depois dos dois primeiros), espreme.py e versao.mjs.
+# pele.mjs também regrava blood/jogo/pele.blood e tira de lá o que foi escrito à mão para o celular fraco: devolva com git checkout blood/jogo/pele.blood.
 import collections, gzip, json, math, pathlib
 import mapbox_earcut as earcut, numpy as np, shapely
 from rasterio.features import rasterize

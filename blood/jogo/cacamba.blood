@@ -91,7 +91,7 @@ priv fn ate_dentro(v: [f32; 11], q: [f32; 3]) -> (f32, f32) {
 pub fn mira_vao(p: Pessoa, carros: [Carrinho], dx: f32, dz: f32) -> u64 {
     for i in 0..carros.len() {
         let c = carros[i]
-        if !c.tem_vao() || c.rapidez() > 3.0 || modulo(c.x - p.x) + modulo(c.z - p.z) > 6.0 { continue }
+        if !c.tem_vao() || c.rapidez() > 3.0 || modulo(c.x - p.x) + modulo(c.z - p.z) > FROTA[c.tipo].hz + 3.5 { continue }
         let v = FROTA[c.tipo].cacamba
         let e = eixos(c)
         let q = para_dentro(e, p.x, p.y, p.z)

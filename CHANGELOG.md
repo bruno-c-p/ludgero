@@ -2,6 +2,11 @@
 
 ## Próxima versão
 
+**Caminhões**
+- Vinte caminhões brasileiros: MB L-1113 (MB1113), MB L 608 D (MB608), MB 710 (MB710), MB L-1620 (MB1620), MB Accelo 1117 (ACCELO), MB Atego 2429 (ATEGO), MB Actros 2651 (ACTROS), VW Delivery 11.180 (DELIVERY), VW Worker 26.220 (WORKER), VW Constellation 24.280 (CONSTEL), Ford F-4000 (F4000), Ford Cargo 2629 (CARGO), Volvo FH 540 (FH540), Volvo VM 290 (VM290), Scania 113 H (SC113), Scania 111 S (JACARE), Scania R 450 (R450), Iveco Daily (DAILY), DAF XF 530 (XF530), Hyundai HR (HYUNDAIHR). A palavra entre parênteses faz o caminhão aparecer.
+- Todos têm cabine por dentro, porta que abre, painel, som e peso próprios, com rodas duplas atrás e, nos trucados, o terceiro eixo. Cada um vem com uma carroceria: madeira, graneleiro, baú, caçamba basculante, tanque, gaiola boiadeira, prancha, coletor de lixo, betoneira ou só o cavalo.
+- Eles rodam no trânsito e param na beira da rua, poucos por vez para o jogo não pesar. A câmera recua para caber o caminhão, e a oficina mexe na pintura, no vidro, no neon, no motor e no som deles.
+
 **Entrega de motoboy**
 - Onze restaurantes, pizzarias e lanchonetes dão entrega: a pé, na frente de um deles, abre o balcão com E (ou o botão, no celular) e escolhe Pegar uma entrega. No mapinha eles aparecem com um R.
 - O pedido vai na mochila térmica, o mapa mostra o caminho e o cliente espera na calçada, com uma seta em cima. É só parar perto, de moto ou a pé, que ele recebe e paga. Sem moto por perto, o restaurante empresta uma CG.

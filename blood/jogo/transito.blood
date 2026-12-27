@@ -288,6 +288,8 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
         let lo = modulo(igual) * o.hz + cr * o.hx
         if o.dono == .Ninguem && o.v < 0.5 && f > 0.0f32 - v.hz - lo {
             let g = f - v.hz - lo
+            // já do lado da carroceria comprida: não está mais no caminho
+            if v.hz > 2.9 && g < -1.5 { continue }
             let meu = hip(o.x - q.px, o.z - q.pz) < 0.5
             if l < v.hx + la + (if meu { 1.6f32 } else { 0.3f32 }) && g < (if modulo(igual) > 0.7 { std.f32.max(9.0, ate) } else { 3.5 }) {
                 let bate = l < v.hx + la + 0.04

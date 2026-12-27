@@ -19,7 +19,7 @@ const SETA = { volta: 'M14 6l-6 6 6 6', vai: 'M10 6l6 6-6 6', menos: 'M5 12h14',
 const ORDEM = ['altura', 'rodas', 'pintura', 'vidro', 'neon', 'motor', 'asa', 'som'];
 
 export function ligaOficina({ e, jogo, guarda, tela, faz, comando, toast }) {
-  const caixa = document.getElementById('ofi'); let kit = null, novo = null, parte = null, pag = 0, dela = false, moto = false;
+  const caixa = document.getElementById('ofi'); let kit = null, novo = null, parte = null, pag = 0, dela = false, classe = 0;
   const numero = k => e.jogo_kit_de(jogo, k), aberta = () => !!kit;
   const bota = k => { kit = k; faz(() => { if (kit) e.jogo_kit(jogo, kit.ka, kit.kb, kit.cor); }); };
   const garagem = () => { const l = guarda.get('garagem', []); return Array.isArray(l) ? l.filter(c => c && MODELOS[c.tipo]) : []; };
@@ -46,7 +46,7 @@ export function ligaOficina({ e, jogo, guarda, tela, faz, comando, toast }) {
     asa: ['Aerofólio', () => ASAS[le(kit, 'asa')]?.[0] ?? '', [() => pecas('asa', ASAS, d => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M6 84h88" stroke-width="4"/><path d="${d}" stroke-width="6"/></svg>`)]],
     som: ['Som', () => '', [() => escolha('som', 'O que toca', [[0, 'Sem som'], [1, 'Funk'], [2, 'Eletrônico'], [3, 'Rap'], [4, 'Vanerão']]) + '<p class="ofp">Toca com alguém no carro, e quem está perto na sala ouve.</p>']],
     garagem: ['Garagem', () => '', [() => { const l = garagem(); return l.length ? `<ul class="ofg">${l.map((c, i) => `<li><i style="--c:${hex(c.cor)}"></i><b>${nomeDe(c.tipo)}</b>${kit && c.tipo === kit.tipo && dela ? '<span>é este</span>' : `<button type="button" data-traz="${i}">Trazer</button>`}</li>`).join('')}</ul>` : '<p class="ofp">Muda qualquer coisa num carro e ele fica guardado aqui. Depois é só trazer.</p>'; }]] };
-  const pontos = () => !dela ? [] : moto ? ['pintura', 'motor'] : ORDEM;
+  const pontos = () => !dela ? [] : classe === 1 ? ['pintura', 'motor'] : classe === 2 ? ['pintura', 'vidro', 'neon', 'motor', 'som'] : ORDEM;
   const mexido = () => dela && !!(kit.ka || kit.kb || kit.cor !== fabrica());
   // só o corpo do balão é refeito, e nunca com o dedo numa barra: a barra sumiria no meio do arrasto
   const corpo = () => {
@@ -110,7 +110,7 @@ export function ligaOficina({ e, jogo, guarda, tela, faz, comando, toast }) {
     faz(() => {
       const t = e.jogo_oficina(jogo, 1); if (t === 99) return toast('Para o carro primeiro.');
       dela = t > 0; if (!dela) { if (!garagem().length) return toast('Entra num carro e abre a oficina para mexer nele.'); kit = { tipo: -1, ka: 0, kb: 0, cor: 0 }; novo = { fabrica: 0 }; return mostra(); }
-      kit = { tipo: t - 1, ka: numero(1) >>> 0, kb: numero(2) >>> 0, cor: numero(3) >>> 0 }; moto = numero(4) > 0;
+      kit = { tipo: t - 1, ka: numero(1) >>> 0, kb: numero(2) >>> 0, cor: numero(3) >>> 0 }; classe = numero(4);
       // a cor com que o carro chegou é a de fábrica; o que veio da garagem traz anotada a que tinha
       const guardado = garagem().find(c => c.tipo === kit.tipo && igual(c, kit)); novo = { fabrica: guardado?.fabrica ?? kit.cor };
       mostra();

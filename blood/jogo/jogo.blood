@@ -890,12 +890,20 @@ pub fn Jogo.desce_carona(mut j: Jogo) {
     }
 }
 
+/// Do pé até o meio da cabine: num caminhão ela fica a uns 4 m do meio do veículo.
+priv fn da_cabine(c: Carrinho, x: f32, z: f32) -> f32 {
+    let (s, co) = std.f32.sin_cos(c.yaw)
+    let f = FROTA[c.tipo].banco[2]
+    hip(c.x + s * f - x, c.z + co * f - z)
+}
+
 priv fn Jogo.carro_perto(j: Jogo) -> u64 {
     let melhor: f32 = 4.0
     let qual = NAO
     for i in 0..j.carros.len() {
         let c = j.carros[i]
         let d = hip(c.x - j.eu.x, c.z - j.eu.z)
+        if FROTA[c.tipo].caminhao { d = std.f32.min(d, da_cabine(c, j.eu.x, j.eu.z)) }
         if d < melhor && c.rapidez() < 4.0 && !c.morreu() && c.dono != .Amigo {
             melhor = d
             qual = i
@@ -1332,6 +1340,7 @@ priv fn Jogo.solta_modelos(mut j: Jogo) needs { placa.Gl } {
     for k in BICIS..VEICULOS { quer[k] = true }
     for k in j.vida.elenco { quer[k] = true }
     for k in j.vida.motos { quer[k] = true }
+    for k in j.vida.caminhoes { quer[k] = true }
     for f in FIXOS { quer[qual_veiculo(f.3)] = true }
     for c in j.carros { quer[c.tipo] = true }
     let (n, velho) = (0u64, NAO)
@@ -1758,6 +1767,8 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         j.vida.escala(agora)
         for k in j.vida.elenco { j.pede_carro(k) }
         for k in j.vida.motos { j.pede_carro(k) }
+        // no aparelho fraco, um modelo de caminhão por vez
+        for i in 0..std.num.min(if j.peso > 2.5 { 1u64 } else { 2u64 }, j.vida.caminhoes.len()) { j.pede_carro(j.vida.caminhoes[i]) }
         povoa(mut j, false, Ceu.as(j.hora, 0.0).noite)
     }
     j.sala.agora = placa.Pagina.agora()
@@ -2506,7 +2517,7 @@ priv fn camera(mut j: Jogo, dt: f32) {
             if j.modo_carro == 2 && j.drone.est != .Voando && j.pol.fim <= 0.0 {
                 // em cima do capô
                 let q = casco_de(v)
-                let y0 = FROTA[v.tipo].h - 0.22
+                let y0 = FROTA[v.tipo].teto - 0.22
                 if j.e.parado > 1.6 {
                     j.e.yaw = v.yaw
                     j.e.pitch = v.pitch - 0.06
@@ -2519,6 +2530,11 @@ priv fn camera(mut j: Jogo, dt: f32) {
             d = (if FROTA[v.tipo].moto { 4.6f32 } else { 6.2f32 }) * (if j.modo_carro == 1 { 1.5f32 } else { 1.0f32 }) * j.dist / 5.0 * (1.0f32 + limita(r / 60.0, 0.0, 1.0) * 0.12)
             alvo = [v.x, v.y + 1.35, v.z]
             min = FROTA[v.tipo].hz + 1.6
+            if FROTA[v.tipo].caminhao {
+                // mais para trás e mais alto: a carroceria não pode tapar a rua
+                d += FROTA[v.tipo].hz * 1.25 - 1.6
+                alvo[1] = v.y + 0.7 + FROTA[v.tipo].h * 0.62
+            }
         }
         .None => {
             d = j.dist * 0.78

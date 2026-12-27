@@ -59,6 +59,8 @@ vec3 env(vec3 d,float R){float r=clamp(R,0.,1.);return textureLod(uEnv,eq(d),5.*
 // o que chega do céu inteiro a uma face fosca, já somado pelo cosseno: IRRADIA faz a conta uma vez por mudança do céu
 // com o céu fechado (uC[31].w) o sol some e só isto clareia a rua: sem reforço, chuva ao meio-dia ficava mais escura que a noite com poste
 vec3 irr(vec3 d){return textureLod(uIrr,eq(d),0.).rgb*(1.+6.*uC[31].w*(1.-uNight));}
+// folha e gente não ficam na sombra da rua: com o reforço inteiro, chuva de dia deixava as duas quase brancas
+vec3 irrSolta(vec3 d){return irr(d)*(1.-.58*uC[31].w*(1.-uNight));}
 // superfície áspera espelha quase o céu inteiro: do meio para cima a soma toma o lugar das versões menores do mapa
 vec2 dfg_(float R,float nv){vec2 u=clamp(vec2(R,nv)*16.,.5,15.5)*vec2(1./32.,1./16.);return vec2(textureLod(uIrr,u,0.).a,textureLod(uIrr,u+vec2(.5,0.),0.).a);}
 // o reflexo se abre com o quadrado da aspereza, como no mapa do three.js
@@ -488,8 +490,8 @@ out vec3 vP;out vec3 vN;out vec2 vU;out vec4 vC;out float vY;out float vQ;flat o
 void main(){float s=sin(aG.x),c=cos(aG.x);vec3 p=aP;vI=vec4(aI.xz,distance(aI.xz,uCam.xz),aG.z);
  if(uJ.y>0.){float fa=aI.x*.13+aI.z*.17,y=max(p.y,0.),v=(1.+uWet*.5)*(.55+.45*sin(uTime*.37+aI.x*.021+aI.z*.017)),tr=y*y*.0011*v,b=aC.g*v*uJ.y,f=aC.b;p.x+=tr*(.6+sin(uTime*1.1+fa));p.z+=tr*.6*sin(uTime*.83+fa*1.7);
   p+=vec3(sin(uTime*1.9+fa+f*23.),sin(uTime*2.3+f*31.)*.6,cos(uTime*1.7+f*17.))*b*.06+vec3(sin(uTime*6.3+f*61.+aU.x*7.),cos(uTime*7.1+f*47.),sin(uTime*5.7+aU.y*9.))*b*.012;}
- // academia: quem está no aparelho mexe os pêndulos (w 1) ou a alavanca (w 2); as contas de game/js/praca_glb.js
- for(int i=0;i<5;i++)if(uV[i].w>.5&&distance(aI.xz,uV[i].xy)<.3){float g=0.;vec2 e=vec2(1.18,0.);if(uV[i].w<1.5){if(abs(p.x)>.205&&p.y>.2)g=-sign(p.x)*(uV[i].z-.378);}else{e=vec2(1.42,.03);if(abs(p.x)>.09&&p.y>.95&&p.y<1.47&&p.z<.55)g=uV[i].z;}float a=cos(g),b=sin(g);vec2 r=p.yz-e;p.yz=e+vec2(a*r.x-b*r.y,b*r.x+a*r.y);}
+ // academia (planta balança e não entra aqui): quem está no aparelho mexe os pêndulos (w 1) ou a alavanca (w 2); as contas de game/js/praca_glb.js
+ else for(int i=0;i<5;i++)if(uV[i].w>.5&&distance(aI.xz,uV[i].xy)<.3){float g=0.;vec2 e=vec2(1.18,0.);if(uV[i].w<1.5){if(abs(p.x)>.205&&p.y>.2)g=-sign(p.x)*(uV[i].z-.378);}else{e=vec2(1.42,.03);if(abs(p.x)>.09&&p.y>.95&&p.y<1.47&&p.z<.55)g=uV[i].z;}float a=cos(g),b=sin(g);vec2 r=p.yz-e;p.yz=e+vec2(a*r.x-b*r.y,b*r.x+a*r.y);}
  p*=aI.w;vY=p.y;p=vec3(c*p.x+s*p.z,p.y,c*p.z-s*p.x);vN=vec3(c*aN.x+s*aN.z,aN.y,c*aN.z-s*aN.x);
  vP=p+aI.xyz;vU=aU;vC=vec4(aC.rgb,aG.y);vQ=aC.a;
 #ifdef SOMBRA
@@ -650,7 +652,7 @@ void main(){if(vH>.3)discard;int T=int(vT+.5);vec4 e2=lin(102),cam=lin(96),cal=l
  // o cabelo procura a sua sombra uns centímetros na direção do sol: a de árvore e de prédio continua, e a de uma mecha na outra some
  gSom=uLuzDir*.045*(T==0||vF.y>2.5||vF.x>0.&&vF.y<1.5?1.:T==1?max(max(smoothstep(-.03,-.05,vR.z-uRos.z),smoothstep(.045,.065,vR.y-uRos.y)),smoothstep(.066,.074,abs(vR.x-uRos.x))*step(-.08,vR.y-uRos.y)*.7):0.);
  // a mesma conta de luz(), com as quatro partes separadas
- vec3 L=uLuzDir,F0=vec3(.04);float nv=max(dot(N,V),1e-3),nl=max(dot(N,L),0.),fz=pow(max(1.-nv,0.),4.),bk=max(-dot(N.xz,uSun.xz),0.),s=0.;vec3 dd=vec3(0.),ds=vec3(0.),id=b*irr(N)*uAmb+b/PI*(uC[39].rgb*(.5-.5*N.y)*(1.-uNight*.85*smoothstep(3.,18.,vP.y-uCam.y))+uC[22].rgb*(.22+bk*(1.-abs(N.y)*.6)));
+ vec3 L=uLuzDir,F0=vec3(.04);float nv=max(dot(N,V),1e-3),nl=max(dot(N,L),0.),fz=pow(max(1.-nv,0.),4.),bk=max(-dot(N.xz,uSun.xz),0.),s=0.;vec3 dd=vec3(0.),ds=vec3(0.),id=b*irrSolta(N)*uAmb+b/PI*(uC[39].rgb*(.5-.5*N.y)*(1.-uNight*.85*smoothstep(3.,18.,vP.y-uCam.y))+uC[22].rgb*(.22+bk*(1.-abs(N.y)*.6)));
  vec3 is=brilho_(reflect(-V,N),gR)*uAmb*(F0+(max(vec3(1.-gR),F0)-F0)*pow(max(1.-nv,0.),5.))*mix(1.,.5,gR);
  if(nl>0.||gK>.01)s=sombra(vP,N);if(nl>0.&&s>0.){vec3 H=normalize(L+V);float nh=max(dot(N,H),0.),vh=max(dot(V,H),0.),k=(gR+1.)*(gR+1.)/8.,g=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.);vec3 f=F0+(1.-F0)*pow(max(1.-vh,0.),5.);dd=uSunCol*nl*s*b/PI;ds=uSunCol*nl*s*min(f*ggx(nh,max(gR,.06))*g,vec3(6.));sol_=lumen_(dd+ds);}
 #ifdef NOITE
@@ -690,8 +692,8 @@ in vec2 vU;uniform vec4 uJ;uniform sampler2D uCor;layout(location=0) out vec4 o;
 pub const VS_CARRO: str = r"
 layout(location=0) in vec4 aP;layout(location=1) in vec3 aN;layout(location=2) in float aT;layout(location=3) in vec4 aC;layout(location=5) in vec4 aW;uniform mat4 uM;uniform vec4 uA,uT,uD;out vec3 vP;out vec3 vN;out vec3 vQ;flat out float vT;out vec4 vC;out vec4 vW;
 // uA: dobradiça das portas da frente (x, z) e quanto cada uma está aberta. O ponto de porta diz de qual é no último byte do material
-// roda mexida (uT.a = 0.2): uD é quanto o aro cresce, raio dele, raio do pneu e se o aro original some, que aí só o pneu fica
-void main(){vQ=aP.xyz/aP.w;vec3 q=vQ,m=aN;if(uT.a>.1&&uT.a<.3){float r=length(q.yz),k=uD.y*uD.x;if(uD.w>.5&&!(aT>5.5&&aT<6.5&&aW.y<.05))q=vec3(0.);else if(r>1e-4)q.yz*=(r<uD.y?r*uD.x:k+(r-uD.y)*(uD.z-k)/(uD.z-uD.y))/r;}if(uA.z+uA.w>0.){float l=floor(aW.w*255.+.5),e=l<1.5?1.:-1.,a=l==1.?uA.z:l==2.?-uA.w:0.,s=sin(a),c=cos(a);vec2 o=vec2(e*uA.x,uA.y),d=q.xz-o;q.xz=o+vec2(d.x*c-d.y*s,d.x*s+d.y*c);m.xz=vec2(m.x*c-m.z*s,m.x*s+m.z*c);}
+// roda mexida (uT.a = 0.2): uD é quanto o aro cresce, raio dele, raio do pneu e se o aro original some, que aí só o pneu fica. Mostrador do painel (tipo 24) usa uT para outra conta e não é roda
+void main(){vQ=aP.xyz/aP.w;vec3 q=vQ,m=aN;if(uT.a>.1&&uT.a<.3&&aT<23.5){float r=length(q.yz),k=uD.y*uD.x;if(uD.w>.5&&!(aT>5.5&&aT<6.5&&aW.y<.05))q=vec3(0.);else if(r>1e-4)q.yz*=(r<uD.y?r*uD.x:k+(r-uD.y)*(uD.z-k)/(uD.z-uD.y))/r;}if(uA.z+uA.w>0.){float l=floor(aW.w*255.+.5),e=l<1.5?1.:-1.,a=l==1.?uA.z:l==2.?-uA.w:0.,s=sin(a),c=cos(a);vec2 o=vec2(e*uA.x,uA.y),d=q.xz-o;q.xz=o+vec2(d.x*c-d.y*s,d.x*s+d.y*c);m.xz=vec2(m.x*c-m.z*s,m.x*s+m.z*c);}
 vec4 p=uM*vec4(q,1.);vP=p.xyz;vN=mat3(uM)*m;vT=aT;vC=aC;vW=aW;gl_Position=VP()*p;}
 ";
 
@@ -770,7 +772,7 @@ void main(){int kd=int(vT+.5);vec3 N=normalize(vN),V=normalize(uCam-vP),nx_=max(
  // da rua se vê a cabine pelo vidro: a lente só acende do lado de fora
  if(gl_FrontFacing)E+=El;
  if(uWet>.01&&kd<7&&uX.x>0.&&uT.a<.3)R=mix(R,min(R,.22),uWet*.7);
- if(uT.a>.5){float F=.08+.92*pow(max(1.-abs(dot(N,V)),0.),5.);vec3 r=env(reflect(-V,N),.0525+liso_)*uAmb*1.3*mix(1.6,1.,uNight)*F;float s=sombra(vP,N);vec3 H=normalize(uLuzDir+V);r+=uSunCol*s*F*min(ggx(max(dot(N,H),0.),.0525+liso_)*.25,14.);if(uT.a>1.5){o=vec4(nevoa(r*.35,vP),clamp(.05+F*.35,0.,1.));if(uV[0].x>.01){vec4 g=agua_();o=vec4(mix(o.rgb,g.rgb,g.a/max(g.a+o.a*(1.-g.a),1e-3)),g.a+o.a*(1.-g.a));}return;}float pe=uD.a*step(vT,.5);c*=1.-.9*pe;float a0=mix(min(1.,vC.a+uE.x*.5*step(7.5,vT)),1.,pe),aa=a0+(1.-a0)*(F-.08)/.92;r+=(c*(irr(N)*uAmb+uSunCol*s*max(dot(N,uLuzDir),0.)/PI)+E)*a0;o=vec4(nevoa(r/max(aa,.05),vP),aa);return;}
+ if(uT.a>.5&&kd!=24){float F=.08+.92*pow(max(1.-abs(dot(N,V)),0.),5.);vec3 r=env(reflect(-V,N),.0525+liso_)*uAmb*1.3*mix(1.6,1.,uNight)*F;float s=sombra(vP,N);vec3 H=normalize(uLuzDir+V);r+=uSunCol*s*F*min(ggx(max(dot(N,H),0.),.0525+liso_)*.25,14.);if(uT.a>1.5){o=vec4(nevoa(r*.35,vP),clamp(.05+F*.35,0.,1.));if(uV[0].x>.01){vec4 g=agua_();o=vec4(mix(o.rgb,g.rgb,g.a/max(g.a+o.a*(1.-g.a),1e-3)),g.a+o.a*(1.-g.a));}return;}float pe=uD.a*step(vT,.5);c*=1.-.9*pe;float a0=mix(min(1.,vC.a+uE.x*.5*step(7.5,vT)),1.,pe),aa=a0+(1.-a0)*(F-.08)/.92;r+=(c*(irr(N)*uAmb+uSunCol*s*max(dot(N,uLuzDir),0.)/PI)+E)*a0;o=vec4(nevoa(r/max(aa,.05),vP),aa);return;}
 #ifdef ESPELHA_
  // raio que sobe acerta copa de árvore furada e vira chuvisco no capô: ali fica o céu. De tão perto a lata acertaria a própria curva
  {vec3 q=reflect(-V,N);float cd=distance(vP,uCam),bx=1.-smoothstep(.12,.34,q.y);if(uC[64].w>0.&&cd<60.&&bx>0.&&K>0.){gEsp_=espelha(vP-uCam,q,.045,cd,1.);gEsp_.a*=smoothstep(.35,.9,eD_)*bx*.65;}gEsp_=vizinhos(gEsp_);gEs_=gEsp_.a;}

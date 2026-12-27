@@ -204,7 +204,7 @@ def escola(p): # prédio grande do fundo: branco com panos vermelho, verde e ama
         with p.em(anda(q, r)): n = math.dist(q, r); parede(p, 0, n, p.low, H, w, [dict(t='j', x=x, y=y, w=2.2, h=1.2, n=2, cq=0xd4d6d6, fino=1) for y in (1.1, 4.4) for x in np.arange(3, n - 4, 6)] if n > 10 else [], suj=.5); m = max(1, round(n / 6)); [solido(p, n * k / m, n * (k + 1) / m, -1.2, 0, -1, H) for k in range(m)]
     deitado(p, C, H - .15, 'fibro', 0xb9b8b0); solido(p, 0, L, -1, 0, -1, H); solido(p, 6, L - 10, -14, -1, -1, H)
     cores = [w, 0xb03f36, w, 0x4f9150, w, 0xd6ab3a, w]; E = np.linspace(0, L, 8)
-    parede(p, 0, L, p.low, H + .4, w, [V_(L / 2 - 2.4, .05, 4.8, 2.7, n=4, pf=2, cq=0xcfd2d0)] + [J(x, 1.0, 1.7, 1.2, n=2, cq=0xd4d6d6, fino=1) for x in (2.1, 8.4, L - 9.8, L - 3.8)], suj=.4); p.mat('reboco', w); p.quad((L, H - .2, -.2), (0, H - .2, -.2), (0, H + .4, -.2), (L, H + .4, -.2)); p.cx(0, L, H + .4, H + .46, -.22, .05)
+    parede(p, 0, L, p.low, H + .4, w, [V_(L / 2 - 2.4, .05, 4.8, 2.7, n=4, pf=2, cq=0xcfd2d0, ramo=3)] + [J(x, 1.0, 1.7, 1.2, n=2, cq=0xd4d6d6, fino=1) for x in (2.1, 8.4, L - 9.8, L - 3.8)], suj=.4); p.mat('reboco', w); p.quad((L, H - .2, -.2), (0, H - .2, -.2), (0, H + .4, -.2), (L, H + .4, -.2)); p.cx(0, L, H + .4, H + .46, -.22, .05)
     for i, c in enumerate(cores):
         if c == w: continue
         x0, x1 = E[i] + .5, E[i + 1] - .5; fx(p, c, x0, x1, 3.35, H + .75, 0, .12, mt='reboco', t='t')

@@ -2150,11 +2150,14 @@ pub fn Jogo.tipo_dirigido(j: Jogo) -> u64 {
     }
 }
 
-/// A câmera está na cabeça de quem dirige?
+/// A câmera está na cabeça de quem dirige? Carro que ainda não abriu o painel e o volante fica visto de fora até eles chegarem.
 pub fn Jogo.la_dentro(j: Jogo) -> bool {
     if j.drone.est == .Voando || j.pol.fim > 0.0 || j.estado == NA_CAPA || j.oficina { return false }
     match j.em() {
-        .Some(c) => j.modo_carro == 3 || (j.modo_carro == 2 && FROTA[j.carros[c].tipo].moto)
+        .Some(c) => {
+            let k = j.carros[c].tipo
+            if FROTA[k].moto { j.modo_carro >= 2 } else { j.modo_carro == 3 && j.de_perto[k].vao != 0 }
+        }
         .None => false
     }
 }

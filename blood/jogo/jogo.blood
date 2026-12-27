@@ -1347,7 +1347,7 @@ priv fn Jogo.detalha_veiculos(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     if velho != NAO && guardados > (if j.p.rapido { 0u64 } else { GUARDA_PERTO }) { j.solta_detalhe(velho) }
 }
 
-/// Modelo que saiu do elenco e não tem mais nenhum na rua sai da placa, o que faz mais tempo primeiro, quando passam de 20, ou de 14 no celular: cada um ocupa 1,4 MB.
+/// Modelo que saiu do elenco e não tem mais nenhum na rua sai da placa, o que faz mais tempo primeiro, quando os carros e motos passam de 20, ou de 14 no celular. Caminhão sai logo. Cada modelo ocupa uns 1,1 MB.
 priv fn Jogo.solta_modelos(mut j: Jogo) needs { placa.Gl } {
     let quer: Vec<bool> = Vec.filled(VEICULOS, false)
     quer[FUSCA] = true
@@ -1357,20 +1357,29 @@ priv fn Jogo.solta_modelos(mut j: Jogo) needs { placa.Gl } {
     for k in j.vida.caminhoes { quer[k] = true }
     for f in FIXOS { quer[qual_veiculo(f.3)] = true }
     for c in j.carros { quer[c.tipo] = true }
-    let (n, velho) = (0u64, NAO)
+    let (n, velho, caminhao) = (0u64, NAO, NAO)
     for k in 0..BICIS {
         if !j.tem[k] { continue }
-        n += 1
-        if quer[k] { j.frota[k].uso = j.tempo } else if velho == NAO || j.frota[k].uso < j.frota[velho].uso { velho = k }
+        if !FROTA[k].caminhao { n += 1 }
+        if quer[k] { j.frota[k].uso = j.tempo } else if FROTA[k].caminhao { caminhao = k } else if velho == NAO || j.frota[k].uso < j.frota[velho].uso { velho = k }
     }
+    // caminhão que saiu da ronda e não tem mais nenhum na rua sai logo; carro, só quando a placa está cheia
+    if caminhao != NAO { velho = caminhao } else if n <= (if j.p.rapido { 14u64 } else { 20u64 }) { return }
     // com o detalhe a caminho, espera ele chegar
-    if n <= (if j.p.rapido { 14u64 } else { 20u64 }) || velho == NAO || (j.de_perto[velho].pedido && j.de_perto[velho].vao == 0) { return }
+    if velho == NAO || (j.de_perto[velho].pedido && j.de_perto[velho].vao == 0) { return }
     if j.de_perto[velho].vao != 0 { j.solta_detalhe(velho) }
     placa.Gl.apaga_vao(j.frota[velho].vao)
     placa.Gl.apaga_buffer(j.frota[velho].vbo)
     placa.Gl.apaga_buffer(j.frota[velho].ibo)
     j.frota[velho] = Carro.vazio()
     j.tem[velho] = false
+}
+
+/// Quantos modelos de caminhão estão a caminho.
+priv fn Jogo.caminhoes_vindo(j: Jogo) -> u64 {
+    let n: u64 = 0
+    for k in 0..BICIS { if FROTA[k].caminhao && j.frota[k].pedido && !j.tem[k] { n += 1 } }
+    n
 }
 
 priv fn Jogo.solta_detalhe(mut j: Jogo, k: u64) needs { placa.Gl } {
@@ -1781,8 +1790,9 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         j.vida.escala(agora)
         for k in j.vida.elenco { j.pede_carro(k) }
         for k in j.vida.motos { j.pede_carro(k) }
-        // no aparelho fraco, um modelo de caminhão por vez
-        for i in 0..std.num.min(if j.peso > 2.5 { 1u64 } else { 2u64 }, j.vida.caminhoes.len()) { j.pede_carro(j.vida.caminhoes[i]) }
+        j.escolhe_caminhoes(agora)
+        // dois a caminho por vez, para a chegada deles não engasgar
+        for k in j.vida.caminhoes { if !j.frota[k].pedido && j.caminhoes_vindo() < 2 { j.pede_carro(k) } }
         povoa(mut j, false, Ceu.as(j.hora, 0.0).noite)
     }
     j.sala.agora = placa.Pagina.agora()

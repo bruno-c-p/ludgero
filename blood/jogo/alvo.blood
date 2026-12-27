@@ -1,0 +1,229 @@
+/// O tiro que acerta um veículo e quem vai nele: onde a bala entra, quem ela pega no banco e o que cada um faz depois.
+namespace jogo
+
+/// Estrago de uma bala na lataria.
+const TIRO_NA_LATA: f32 = 0.09
+/// Estrago de tiros que basta para o veículo pegar fogo quando o motor morre; só de batida ele não queima sozinho.
+const BALA_QUEIMA: f32 = 0.25
+/// Depois disso já explodiu.
+const EXPLODIU: f32 = 1.0e8
+
+pub enum NoBanco { Ninguem, Motorista, Amigo(u32) }
+
+/// `k`: metros até onde a bala bateu; `lata`: pegou no veículo, e não só em quem vai em cima dele.
+pub struct Pontaria { pub carro: u64, pub k: f32, pub lata: bool, pub quem: NoBanco }
+
+/// Quem dirige já morreu dos tiros que levou?
+pub fn Motorista.morto(q: Motorista, c: Carrinho) -> bool { q.ferido >= (if c.pm { 90.0f32 } else { 60.0f32 }) }
+
+/// Pegou fogo e ainda não explodiu.
+pub fn Carrinho.queima(c: Carrinho) -> bool { c.fogo > 0.0 && c.fogo < EXPLODIU }
+
+/// A que distância a reta entra na caixa de `a` até `b`, e por que lado (0 x, 1 y, 2 z). Não entra: 1e9.
+priv fn entra_na_caixa(o: [f32; 3], d: [f32; 3], a: [f32; 3], b: [f32; 3]) -> (f32, u64) {
+    let ini: f32 = -1.0e9
+    let fim: f32 = 1.0e9
+    let lado: u64 = 0
+    for n in 0..3u64 {
+        if modulo(d[n]) < 1.0e-6 {
+            if o[n] < a[n] || o[n] > b[n] { return (1.0e9, 0) }
+            continue
+        }
+        let p = (a[n] - o[n]) / d[n]
+        let q = (b[n] - o[n]) / d[n]
+        if std.f32.min(p, q) > ini {
+            ini = std.f32.min(p, q)
+            lado = n
+        }
+        fim = std.f32.min(fim, std.f32.max(p, q))
+    }
+    if ini > fim || ini < 0.0 { return (1.0e9, 0) }
+    (ini, lado)
+}
+
+/// A reta passa a menos de `r` do corpo, do quadril `a` ao alto da cabeça `b`? Devolve a distância até lá, ou 1e9.
+priv fn pega_o_corpo(o: [f32; 3], d: [f32; 3], a: [f32; 3], b: [f32; 3], r: f32) -> f32 {
+    let melhor = r
+    let onde: f32 = 1.0e9
+    for n in 0..7u64 {
+        let t = n.to_f32() / 6.0
+        let v: [f32; 3] = [mistura(a[0], b[0], t) - o[0], mistura(a[1], b[1], t) - o[1], mistura(a[2], b[2], t) - o[2]]
+        let k = v[0] * d[0] + v[1] * d[1] + v[2] * d[2]
+        let e = hip(hip(v[0] - d[0] * k, v[1] - d[1] * k), v[2] - d[2] * k)
+        if k > 0.0 && e < melhor {
+            melhor = e
+            onde = k
+        }
+    }
+    onde
+}
+
+/// Quadril e alto da cabeça de quem vai no lugar `n` (0 dirige), no sistema do veículo.
+pub fn corpo_no_banco(v: Carrinho, n: u64) -> ([f32; 3], [f32; 3]) {
+    let f = FROTA[v.tipo]
+    if f.moto {
+        let q = if n == 0 { f.senta } else { f.senta2 }
+        return ([0.0f32, q[0], q[1]], [0.0f32, q[0] + 0.82, q[1] + 0.16])
+    }
+    let b = if n == 0 { f.banco } else { f.caronas[n - 1] }
+    ([b[0], b[1], b[2]], [b[0], b[1] + 0.8, b[2] - 0.12])
+}
+
+/// O primeiro veículo na reta que sai de `o`, entre `de` e `ate` metros, e quem a bala pega nele.
+pub fn Jogo.mira_nos_veiculos(j: Jogo, o: [f32; 3], d: [f32; 3], de: f32, ate: f32) -> Pontaria {
+    let r = Pontaria { carro: NAO, k: ate, lata: false, quem: .Ninguem }
+    for i in 0..j.carros.len() {
+        let v = j.carros[i]
+        let f = FROTA[v.tipo]
+        // longe da reta: nem faz a conta
+        let c: [f32; 3] = [v.x - o[0], v.y + 0.8 - o[1], v.z - o[2]]
+        let k0 = c[0] * d[0] + c[1] * d[1] + c[2] * d[2]
+        if k0 < de - f.hz || k0 > r.k + f.hz + 1.0 || hip(hip(c[0] - d[0] * k0, c[1] - d[1] * k0), c[2] - d[2] * k0) > f.hz + f.h { continue }
+        let m = casco_de(v)
+        let p = para_dentro(m, o[0], o[1], o[2])
+        let q = para_dentro(m, d[0] + m[12], d[1] + m[13], d[2] + m[14])
+        let lata: f32 = 1.0e9
+        // pela frente e por trás, embaixo do vidro, o motor e o porta-malas seguram a bala; pela porta e pelo vidro ela passa
+        let passa = true
+        if f.moto {
+            let (k, _) = entra_na_caixa(p, q, [0.0f32 - f.hx * 0.6, 0.12, 0.0f32 - f.hz], [f.hx * 0.6, f.h * 0.72, f.hz])
+            lata = k
+        } else {
+            let tras = f.banco[2]
+            for n in 1..f.cabem.to_u64() { tras = std.f32.min(tras, f.caronas[n - 1][2]) }
+            let alto = f.h > 2.1
+            let cintura = if alto { f.h } else { f.h * 0.63 }
+            let (k, lado) = entra_na_caixa(p, q, [0.0f32 - f.hx, 0.16, 0.0f32 - f.hz], [f.hx, cintura, f.hz])
+            lata = k
+            passa = lado == 0 || (alto && lado == 2 && q[2] < 0.0)
+            if !alto {
+                let (k, _) = entra_na_caixa(p, q, [f.hx * -0.86, cintura, std.f32.max(f.hz * -0.92, tras - 0.75)], [f.hx * 0.86, f.h, std.f32.min(f.hz, f.banco[2] + 0.95)])
+                if k < lata {
+                    lata = k
+                    passa = true
+                }
+            }
+        }
+        if lata >= 1.0e9 && !f.moto { continue }
+        let k: f32 = 1.0e9
+        let quem: NoBanco = .Ninguem
+        if passa {
+            let raio: f32 = if f.moto { 0.36 } else { 0.27 }
+            if v.dono == .Transito || v.dono == .Morador || v.dono == .Policia {
+                let (a, b) = corpo_no_banco(v, 0)
+                k = pega_o_corpo(p, q, a, b, raio)
+                // o que já morreu não reage mais, mas ainda segura a bala
+                if k < 1.0e9 && !j.mots[i].morto(v) { quem = .Motorista }
+            }
+            for g in j.sala.am {
+                if g.nid == 0 || g.nid != v.nid || g.banco >= f.cabem { continue }
+                let (a, b) = corpo_no_banco(v, g.banco.to_u64())
+                let e = pega_o_corpo(p, q, a, b, raio)
+                if e < k {
+                    k = e
+                    quem = .Amigo(g.id)
+                }
+            }
+        }
+        // na moto quem vai em cima está do lado de fora; no carro a bala entra antes pela lataria
+        let bate = if f.moto { std.f32.min(k, lata) } else { lata }
+        if bate < de || bate >= r.k { continue }
+        r = Pontaria { carro: i, k: bate, lata: !f.moto || k >= 1.0e9, quem }
+    }
+    r
+}
+
+/// Bala em quem dirige. Da moto a pessoa cai; no carro segue ferida e foge, até morrer no volante. Devolve o número de quem caiu.
+/// Se outro jogador simula o veículo, quem decide é ele.
+pub fn Jogo.fere_motorista(mut j: Jogo, i: u64, d: f32, vx: f32, vz: f32) -> u32 {
+    let c = j.carros[i]
+    if c.longe > 0 {
+        j.conta_ferido(c.nid, d, vx, vz)
+        return 0
+    }
+    if c.dono != .Transito && c.dono != .Morador && c.dono != .Policia || j.mots[i].morto(c) { return 0 }
+    j.mots[i].ferido += d
+    if !FROTA[c.tipo].moto {
+        if j.mots[i].morto(c) {
+            // cai por cima da buzina
+            j.mots[i].buzina = 4.0
+            j.eco(SUSTO, c.x, c.y + 1.2, c.z, c.num.to_f32())
+        } else {
+            j.assusta_motorista(i)
+            j.eco(XINGA, c.x, c.y + 1.2, c.z, c.num.to_f32())
+        }
+        return 0
+    }
+    let id = j.expulsa(i, if vx * std.f32.cos(c.yaw) - vz * std.f32.sin(c.yaw) > 0.0 { 1.0f32 } else { -1.0f32 }, false)[0]
+    // a moto segue sozinha e tomba
+    j.carros[i].cai()
+    j.mots[i] = Motorista { fixo: j.mots[i].fixo, vaga: j.mots[i].vaga, baleado: j.mots[i].baleado }
+    j.eco(SUSTO, c.x, c.y + 1.2, c.z, id.to_f32())
+    id
+}
+
+/// Atiraram no carro dele: acelera para longe dali.
+pub fn Jogo.assusta_motorista(mut j: Jogo, i: u64) {
+    if j.carros[i].longe > 0 || j.carros[i].dono != .Transito || j.mots[i].morto(j.carros[i]) { return }
+    j.mots[i].susto = 14.0
+    j.mots[i].buzina = std.f32.max(j.mots[i].buzina, 0.4)
+}
+
+/// Um passo do carro com o motorista morto: vai perdendo velocidade até parar. Na viatura o parceiro desce.
+pub fn Jogo.sem_motorista(mut j: Jogo, mut c: Carrinho, i: u64, dt: f32) {
+    c.pe = if c.vf > 1.5 { -0.25 } else { 0.0 }
+    c.mao = c.rapidez() < 1.5
+    c.sirene = false
+    j.mots[i].buzina = std.f32.max(0.0, j.mots[i].buzina - dt)
+    if c.pm && j.mots[i].dentro > 1 && c.rapidez() < 1.0 {
+        j.mots[i].dentro = 1
+        let (x, z, livre) = j.ao_pe(i, 0.0f32 - FROTA[c.tipo].hx - 0.7, 0.0)
+        if !livre {
+            let (a, b, _) = j.ao_pe(i, FROTA[c.tipo].hx + 0.7, -1.0)
+            x = a
+            z = b
+        }
+        j.novo_policial(x, z, c.y)
+    }
+}
+
+/// Fogo no motor.
+pub fn Jogo.labareda(mut j: Jogo, c: Carrinho, dt: f32) {
+    let (x, _, z) = j.onde_esta()
+    if hip(c.x - x, c.z - z) > 120.0 { return }
+    let (s, co) = std.f32.sin_cos(c.yaw)
+    let f = FROTA[c.tipo].hz * 0.65
+    let alto = c.y + FROTA[c.tipo].h * 0.62
+    // umas 50 chamas por segundo, em qualquer aparelho
+    let n = dt * 50.0 + j.efeitos.sorte()
+    for _ in 0..std.f32.min(n, 6.0).to_u64() {
+        let l = (j.efeitos.sorte() - 0.5) * FROTA[c.tipo].hx * 1.5
+        j.efeitos.chama(c.x + s * f + co * l, alto, c.z + co * f - s * l, c.vx, c.vz)
+    }
+    if j.efeitos.sorte() < dt * 12.0 { j.efeitos.fumaca(c.x + s * f, alto + 0.5, c.z + co * f, 0.9, 0.05) }
+}
+
+/// O que os tiros ainda causam: quem não consegue fugir larga o carro e corre, e o veículo que morreu baleado pega fogo e explode.
+pub fn Jogo.sofre_os_tiros(mut j: Jogo, dt: f32) {
+    for i in 0..j.carros.len() {
+        let c = j.carros[i]
+        if c.longe > 0 || c.dono == .Jogador { continue }
+        let q = j.mots[i]
+        let arde = c.morreu() && !c.fundo && q.baleado >= BALA_QUEIMA && c.fogo < EXPLODIU
+        if !arde && q.susto <= 0.0 { continue }
+        j.mots[i].susto = std.f32.max(0.0, q.susto - dt)
+        let dirige = c.dono == .Transito || c.dono == .Policia
+        j.mots[i].parou = if dirige && c.rapidez() < 0.7 { q.parou + dt } else { 0.0 }
+        let vivo = dirige && !q.morto(c) && c.rapidez() < 2.0
+        // só quem levou tiro no carro larga tudo; quem está preso só atrás de um sinal espera
+        if vivo && (arde || (q.susto > 0.0 && q.baleado + q.ferido > 0.0 && j.mots[i].parou > 1.6 && !c.pm)) {
+            let lado = j.porta_livre(i)
+            if lado != 0.0 { let _ = j.expulsa(i, lado, false) }
+        }
+        if !arde { continue }
+        if c.fogo <= 0.0 { j.carros[i].fogo = PAVIO }
+        j.carros[i].fogo -= dt
+        j.labareda(c, dt)
+        if j.carros[i].fogo <= 0.0 { j.explode(i) }
+    }
+}

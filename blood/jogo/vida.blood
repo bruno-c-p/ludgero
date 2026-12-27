@@ -375,7 +375,7 @@ priv fn estaciona_um(mut j: Jogo, x: f32, z: f32, cheio: bool) {
         if j.tem_perto(cx, cz, 6.0) || j.caminhao_perto(cx, cz) { continue }
         let (outra, _, longe) = j.ruas.perto(cx, cz, false, i)
         if outra != NAO && !j.ruas.ruas[outra].ponte && j.ruas.ruas[outra].classe != .Servico && longe < j.ruas.ruas[outra].larg / 2.0 + 1.0 { continue }
-        let grande = j.vida.caminhao(acaso(k.to_i32() + 91, i.to_i32()) * 1.6, j.tem)
+        let grande = j.vida.caminhao(acaso(k.to_i32() + 91, i.to_i32()) * 0.5, j.tem)
         // caminhão só para onde sobra lugar na frente e atrás, e em pista larga
         let cabe = grande != NAO && r.larg > 7.0 && !j.tem_perto(cx, cz, FROTA[grande].hz + 5.0) && cabe_na_vaga(j, grande, cx, cz, std.f32.atan2(tx * lado, tz * lado))
         let tipo = if cabe { grande } else { j.vida.modelo(acaso(k.to_i32(), i.to_i32()), j.tem) }

@@ -164,6 +164,23 @@ vec3 dt=mix(nG*1.2,nD,bare)*(1.-.45*ft)*(1.-duro*.88); vec3 fb=vec3(n1.b-.5,0.,t
 gBri_=1.-ft*.9*(1.-uWet*max(duro,bare*.8));vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.)+pocas(vP,normal)*(1.-smoothstep(1.1,1.35,diffuseColor.g*2./(diffuseColor.r+diffuseColor.b+1e-3)));saida=vec4(nevoa(l_,vP),diffuseColor.a);}" }
         1 => Couro { ate: 1100.0, piso: true, campos: [(3, 4, 0x1401, 1, 16), (0, 0, 0x1406, 0, 0), (0, 0, 0x1406, 0, 0)], vs: r"layout(location=0) in vec4 aL;layout(location=1) in vec3 aN;layout(location=3) in vec4 aC;out float vH;out vec3 vP;out vec3 vN;
 void main(){vP=lugar_(aL);vN=aN;vH=aC.x*2.-1.;vec3 p=vP;float d=distance(vP,uCam);p.y+=max(0.,d-50.)*.0035;gl_Position=VP()*vec4(p,1.);}", fs: r"const vec4 uB[3]=vec4[3](vec4(3.,-93.5,55.9,-47.1),vec4(102.7,-5.9,110.7,1.5),vec4(110.7,1.5,196.5,75.2));in float vH;
+#ifdef FRACO
+// celular fraco: uma foto do asfalto sem o sorteio de giro, dois ruídos, e a areia, o remendo e a trinca sem foto própria
+void main(){vec3 normal=normalize(vN);vec4 diffuseColor=vec4(vec3(1.),1.);float roughnessFactor=.9;
+vec2 P=vWP.xz; float cd=distance(vWP,cameraPosition),far=smoothstep(40.,160.,cd); vec4 nz=texture2D(uNoise,P*.021),n3=texture2D(uNoise,P*.13+.6); float pud=0.,e=cmp(P).x; vec3 c;
+float by=-9.; vec2 pl=P; mat2 Rj=mat2(1.); for(int i=0;i<3;i++){ vec2 d=uB[i].zw-uB[i].xy,r=P-uB[i].xy; float L=length(d); d/=L; vec2 n=vec2(-d.y,d.x); float t=dot(r,d),l=dot(r,n); if(l>-.6&&l<5.5&&t>-.5&&t<L+.5){ float b=min(l-.1,i==1?t:i==2?L-t:min(t,L-t)); if(b>by){ by=b; pl=vec2(t,l); Rj=mat2(d,n); } } }
+by+=(n3.a-.5)*.16;
+if(by>0.){ vec2 hp=escL(pl*vec2(.8,.7698)); c=rel(10)*vec3(.283,.262,.228)*mix(1.,mB.b,.85)*(.76+.46*nz.r)*(.80+.40*hp.x); gB=Rj*((mB.xy*2.-1.)*1.9); gR=mA.a; float jt=smoothstep(.44,.18,mB.a)*(1.-smoothstep(30.,80.,cd)); c*=1.-.30*jt;
+float bo=smoothstep(-.80,-.04,e+(n3.r-.5)*.9); c=mix(c,vec3(.230,.203,.162)*(.7+.6*n3.a),bo*.45+jt*.2); pud=smoothstep(.42,.55,nz.r)*smoothstep(-.6,-.12,e); c=mix(c,vec3(.10,.094,.084),(1.-smoothstep(0.,.16,by))*.75); }
+else { esc(8,P); c=rel(8)*vec3(.122,.120,.116)*mix(.86,1.12,smoothstep(.2,.8,mB.a))*mix(1.,mB.b,.75)*mix(.70,1.16,smoothstep(.35,.7,nz.r))*(.80+.28*n3.a); gR=mix(.84,1.,mA.a); gB=(mB.xy*2.-1.)*1.7;
+float tr=(max(0.,1.-abs(e+1.3)*1.9)+max(0.,1.-abs(e+2.85)*1.9))*(.55+.7*n3.r); c*=1.-.15*tr; gK*=1.-.38*tr; gR-=.14*tr;
+vec4 k1=texture2D(tC,P*.21); float cr=smoothstep(.35,1.,k1.r)*smoothstep(.55,.66,nz.r)*.85*(1.-far*.6); c=mix(c,vec3(.030,.028,.025),cr*.72); gR=mix(gR,.98,cr); c*=1.-.16*k1.b*smoothstep(.48,.66,nz.a)*(1.-.6*far);
+float gz=e+(n3.r-.5)*.42,su=smoothstep(-.42,-.05,gz)*(.45+.55*smoothstep(.3,.6,nz.g)); c=mix(c,vec3(.255,.222,.168)*(.75+.45*n3.a),su*.7); gR=mix(gR,.97,su); gB*=1.-.4*su;
+pud=max(smoothstep(.50,.60,nz.g),smoothstep(-.55,-.12,e)*smoothstep(.40,.55,nz.r)); c*=1.+.14*smoothstep(.06,.4,vH)-.26*smoothstep(.08,.45,-vH); pud=max(pud,smoothstep(.10,.32,-vH)); }
+diffuseColor.rgb=c;
+roughnessFactor=mix(gR,mix(max(.38,gR-.45),.045,pud),uWet); diffuseColor.rgb*=1.-uWet*mix(.42,.6,pud); gK*=1.-pud*uWet*.95; normal=normalize(normal+vec3(gB.x,0.,gB.y)*gK);
+vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.)+pocas(vP,normal);saida=vec4(nevoa(l_,vP),diffuseColor.a);}
+#else
 void main(){vec3 normal=normalize(vN);vec4 diffuseColor=vec4(vec3(1.),1.);float roughnessFactor=.9;
 vec2 P=vWP.xz; float cd=distance(vWP,cameraPosition),dt=1.-smoothstep(25.,90.,cd); vec4 nz=texture2D(uNoise,P*.021),n2=texture2D(uNoise,P*.0043+.3),n3=texture2D(uNoise,P*.13+.6); float pud=0.;
 vec2 f=cmp(P); float e=f.x,far=smoothstep(40.,160.,cd); vec2 Q=mat2(.8,.6,-.6,.8)*P;
@@ -194,7 +211,8 @@ float gr=smoothstep(-.16,-.02,gz)*smoothstep(.60,.70,n3.a*.5+nz.a*.5)*(1.-um); i
 pud=max(smoothstep(.50,.60,n2.r*.55+nz.g*.45),smoothstep(-.55,-.12,e)*smoothstep(.40,.55,nz.r)); float bx_=smoothstep(.08,.45,-vH+(n3.r-.5)*.12); c=mix(c,c*vec3(.74,.72,.70),bx_)*(1.+.14*smoothstep(.06,.4,vH)); pud=max(pud,smoothstep(.10,.32,-vH+(n3.r-.5)*.12)); diffuseColor.rgb=c; }
 roughnessFactor=mix(gR,mix(max(.38,gR-.45),.045,pud),uWet); diffuseColor.rgb*=1.-uWet*mix(.42,.6,pud); gK*=1.-pud*uWet*.95;
 vec3 wn=inverseTransformDirection(normal,viewMatrix); wn=normalize(wn+vec3(gB.x,0.,gB.y)*gK); if(uWet>.3){ float cr_=distance(vWP,cameraPosition); if(cr_<24.){ vec2 o_=(anel(vWP.xz*2.6,0.)+anel(vWP.xz*3.7+7.3,.43))*uWet*pud*(1.-smoothstep(10.,24.,cr_)); wn=normalize(wn+vec3(o_.x,0.,o_.y)); } } normal=normalize((viewMatrix*vec4(wn,0.)).xyz);
-vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.)+pocas(vP,normal)*(1.-smoothstep(1.1,1.35,diffuseColor.g*2./(diffuseColor.r+diffuseColor.b+1e-3)));saida=vec4(nevoa(l_,vP),diffuseColor.a);}" }
+vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.)+pocas(vP,normal)*(1.-smoothstep(1.1,1.35,diffuseColor.g*2./(diffuseColor.r+diffuseColor.b+1e-3)));saida=vec4(nevoa(l_,vP),diffuseColor.a);}
+#endif" }
         2 => Couro { ate: 1100.0, piso: true, campos: [(3, 4, 0x1401, 1, 16), (0, 0, 0x1406, 0, 0), (0, 0, 0x1406, 0, 0)], vs: r"layout(location=0) in vec4 aL;layout(location=1) in vec3 aN;layout(location=3) in vec4 aC;out float vH;out vec3 vP;out vec3 vN;
 void main(){vP=lugar_(aL);vN=aN;vH=aC.x*2.-1.;vec3 p=vP;float d=distance(vP,uCam);p.y+=max(0.,d-50.)*.0035;gl_Position=VP()*vec4(p,1.);}", fs: r"in float vH;
 void main(){vec3 normal=normalize(vN);vec4 diffuseColor=vec4(vec3(1.),1.);float roughnessFactor=.9;
@@ -254,6 +272,18 @@ vec3 wn=inverseTransformDirection(normal,viewMatrix); wn=normalize(wn+vec3(gB.x,
 vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.)+pocas(vP,normal)*(1.-smoothstep(1.1,1.35,diffuseColor.g*2./(diffuseColor.r+diffuseColor.b+1e-3)));saida=vec4(nevoa(l_,vP),diffuseColor.a);}" }
         6 => Couro { ate: 700.0, piso: true, campos: [(3, 4, 0x1401, 1, 16), (0, 0, 0x1406, 0, 0), (0, 0, 0x1406, 0, 0)], vs: r"layout(location=0) in vec4 aL;layout(location=1) in vec3 aN;out vec3 vP;out vec3 vN;
 void main(){vP=lugar_(aL);vN=aN;vec3 p=vP;float d=distance(vP,uCam);p.y+=max(0.,d-50.)*.0035;gl_Position=VP()*vec4(p,1.);}", fs: r"vec4 mCor=vec4(1.); vec2 pqd(vec2 p){ vec2 q=(p-vec2(-92.,-112.))/vec2(192.,172.); if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) return vec2(3.,0.); vec2 t=texture2D(uPq,q).rg; return vec2((t.r-.5)*6.,t.g*8.5); }
+#ifdef FRACO
+// celular fraco: a pedra com três ruídos; rejunte, mancha e folha caída sem foto própria
+void main(){vec3 normal=normalize(vN);vec4 diffuseColor=vec4(vec3(1.),1.);float roughnessFactor=.9;
+vec2 P=vWP.xz; float cd=distance(vWP,cameraPosition),dt=1.-smoothstep(25.,90.,cd); vec4 nz=texture2D(uNoise,P*.021),n2=texture2D(uNoise,P*.0043+.3),n3=texture2D(uNoise,P*.13+.6); float pud=0.; vec2 pd=pqd(P); float bd=abs(pd.x),vaga=step(2.6,pd.y)*step(pd.y,3.4);
+vec2 ce=escL(mat2(.7531,-.6579,.6579,.7531)*P*MS[10]); gR=mA.a; vec3 c=rel(10); c=mix(vec3(dot(c,vec3(.33))),c,.55)*vec3(.262,.246,.215)*mix(1.,mB.b,.9)*(.70+.56*nz.r)*(.80+.38*n2.a)*(.87+.20*ce.x)*(1.-.2*vaga); gB=mat2(.7531,.6579,-.6579,.7531)*(mB.xy*2.-1.)*1.45;
+float jt=smoothstep(.40,.16,mB.a)*(1.-smoothstep(28.,75.,cd)); c=mix(c,vec3(.105,.095,.062),jt*.82); c=mix(c,c*vec3(.74,.80,.62),smoothstep(.52,.72,n2.g*.55+nz.b*.45)*.55); c*=1.-.13*smoothstep(.45,.62,nz.a);
+c*=1.+.12*smoothstep(1.,2.8,bd)*(1.-vaga)*smoothstep(.4,.6,nz.r);
+float sujo=smoothstep(.42,.02,bd+(n3.r-.5)*.5); c=mix(c,vec3(.27,.225,.165)*(.7+.6*n3.a),sujo*.6*smoothstep(.25,.7,nz.a+.25));
+float gi=smoothstep(.16,.0,bd-.07+(n3.g-.62)*.34)*dt; if(gi>0.) c=mix(c,capim(P)*(.75+.6*n3.a),gi); gR=mix(gR,.97,gi); pud=smoothstep(.53,.63,n2.r*.5+nz.g*.5)*(1.-gi); diffuseColor.rgb=c;
+roughnessFactor=mix(gR,mix(max(.38,gR-.45),.045,pud),uWet); diffuseColor.rgb*=1.-uWet*mix(.42,.6,pud); gK*=1.-pud*uWet*.95; normal=normalize(normal+vec3(gB.x,0.,gB.y)*gK);
+vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.)+pocas(vP,normal);saida=vec4(nevoa(l_,vP),diffuseColor.a);}
+#else
 void main(){vec3 normal=normalize(vN);vec4 diffuseColor=vec4(vec3(1.),1.);float roughnessFactor=.9;
 vec2 P=vWP.xz; float cd=distance(vWP,cameraPosition),dt=1.-smoothstep(25.,90.,cd); vec4 nz=texture2D(uNoise,P*.021),n2=texture2D(uNoise,P*.0043+.3),n3=texture2D(uNoise,P*.13+.6); float pud=0.; vec2 pd=pqd(P); float bd=abs(pd.x),vaga=step(2.6,pd.y)*step(pd.y,3.4); vec2 rp=mat2(.7531,-.6579,.6579,.7531)*P; vec2 q10=rp*MS[10]; escL(q10); vec4 nn=mB; gR=mA.a; vec3 c=rel(10); c=mix(vec3(dot(c,vec3(.33))),c,.55)*vec3(.262,.246,.215)*mix(1.,mB.b,.9)*(.70+.56*nz.r)*(.80+.38*n2.a); gB=mat2(.7531,.6579,-.6579,.7531)*(nn.xy*2.-1.)*1.45;
 vec2 ce=hs2(floor(q10*vec2(4.,3.5))+13.); c*=.90+.20*ce.x;
@@ -264,7 +294,8 @@ float sujo=smoothstep(.42,.02,bd+(n3.r-.5)*.5); vec3 ar=vec3(.27,.225,.165)*(.7+
 float gi=smoothstep(.16,.0,bd-.07+(n3.g-.62)*.34+(texture2D(uNoise,P*1.7).r-.5)*.12)*dt; c=mix(c,capim(P)*(.75+.6*n3.a),gi); gR=mix(gR,.97,gi); pud=smoothstep(.53,.63,n2.r*.5+nz.g*.5)*(1.-gi); diffuseColor.rgb=c;
 roughnessFactor=mix(gR,mix(max(.38,gR-.45),.045,pud),uWet); diffuseColor.rgb*=1.-uWet*mix(.42,.6,pud); gK*=1.-pud*uWet*.95;
 vec3 wn=inverseTransformDirection(normal,viewMatrix); wn=normalize(wn+vec3(gB.x,0.,gB.y)*gK); if(uWet>.3){ float cr_=distance(vWP,cameraPosition); if(cr_<24.){ vec2 o_=(anel(vWP.xz*2.6,0.)+anel(vWP.xz*3.7+7.3,.43))*uWet*pud*(1.-smoothstep(10.,24.,cr_)); wn=normalize(wn+vec3(o_.x,0.,o_.y)); } } normal=normalize((viewMatrix*vec4(wn,0.)).xyz);
-vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.)+pocas(vP,normal)*(1.-smoothstep(1.1,1.35,diffuseColor.g*2./(diffuseColor.r+diffuseColor.b+1e-3)));saida=vec4(nevoa(l_,vP),diffuseColor.a);}" }
+vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.)+pocas(vP,normal)*(1.-smoothstep(1.1,1.35,diffuseColor.g*2./(diffuseColor.r+diffuseColor.b+1e-3)));saida=vec4(nevoa(l_,vP),diffuseColor.a);}
+#endif" }
         7 => Couro { ate: 700.0, piso: true, campos: [(3, 4, 0x1401, 1, 16), (0, 0, 0x1406, 0, 0), (0, 0, 0x1406, 0, 0)], vs: r"layout(location=0) in vec4 aL;layout(location=1) in vec3 aN;out vec3 vP;out vec3 vN;
 void main(){vP=lugar_(aL);vN=aN;vec3 p=vP;float d=distance(vP,uCam);p.y+=max(0.,d-50.)*.0035;gl_Position=VP()*vec4(p,1.);}", fs: r"vec4 mCor=vec4(1.); vec2 pqd(vec2 p){ vec2 q=(p-vec2(-92.,-112.))/vec2(192.,172.); if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) return vec2(3.,0.); vec2 t=texture2D(uPq,q).rg; return vec2((t.r-.5)*6.,t.g*8.5); }
 void main(){vec3 normal=normalize(vN);vec4 diffuseColor=vec4(vec3(1.),1.);float roughnessFactor=.9;

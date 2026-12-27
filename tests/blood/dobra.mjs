@@ -1,4 +1,5 @@
-// Quadro dobrado (?dobra, no celular): desligado por padrão; ligado, um quadro sim e outro não só move a imagem, e ela bate com a pintura do mesmo instante.
+// Quadro dobrado, no celular (?dobra trava ligado): um quadro sim e outro não só move a imagem, e ela bate com a pintura do mesmo instante.
+// Sem ?dobra é o jogo que decide (ritmo, em comando.js): só fica no aparelho que não segura 60 quadros por segundo e em que o intervalo cai de verdade.
 // Uso: node tests/blood/dobra.mjs
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url'
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright');
@@ -34,12 +35,29 @@ for (const liga of ['', '&dobra']) {
     return { movidos, moveu, movido: fora(movido, certo), parado: fora(antes, certo), giro };
   }).catch(x => ({ erro: String(x) }));
   if (r.erro || erros.length) diz(false, liga ? 'ligada' : 'desligada', r.erro || erros.join(' '));
-  else if (!liga) diz(r.movidos === 0, 'desligada por padrão', r.movidos + ' de 40 só movidos');
+  else if (!liga) diz(r.movidos === 0, 'na página de teste, só com ?dobra', r.movidos + ' de 40 só movidos');
   else {
     diz(r.movidos >= 15 && r.movidos <= 25, 'um quadro sim e outro não', r.movidos + ' de 40 só movidos');
     diz(r.moveu && r.movido < 10 && r.movido < r.parado * .8, 'a imagem movida bate com a certa', `${r.movido.toFixed(2)}% fora; sem mover, ${r.parado.toFixed(2)}%`);
     diz(r.giro > 0, 'giro depressa pinta inteiro');
   }
   await p.close();
+}
+// quem decide, com aparelhos de mentira: `inteiro` e `movido` são o tempo de cada quadro na placa e `tela` o passo da tela, em ms
+{
+  const p = await (await b.newContext({ viewport: { width: 640, height: 300 }, hasTouch: true, isMobile: true })).newPage();
+  // esta placa simulada não pinta, e a tela anda a 30 por segundo com ou sem a ajuda: tem que experimentar e desistir
+  await p.addInitScript(() => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) WebGL2RenderingContext.prototype[k] = () => {}; const g = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { return n === 'WEBGL_multi_draw' ? null : g.call(this, n); }; const r = requestAnimationFrame.bind(window); window.requestAnimationFrame = f => r(() => r(f)); });
+  await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?mudo&escala=.2`); await p.waitForFunction('window.READY', null, { timeout: 90000, polling: 300 });
+  const casos = await p.evaluate(async () => {
+    const { ritmo } = await import(performance.getEntriesByType('resource').find(x => /blood\/comando\.js/.test(x.name)).name);
+    const roda = (inteiro, movido, tela, seg, antes = null) => { let on = false, vez = 0, trocas = 0; const r = ritmo(antes, s => { on = s; trocas++; }, () => {}); for (let t = 0; t < seg * 1000;) { const c = on && (vez ^= 1) ? movido : typeof inteiro === 'function' ? inteiro(t) : inteiro, ms = Math.max(1, Math.ceil(c / tela - .05)) * tela; t += ms; r(ms); } return [on, trocas]; };
+    return { rapido: roda(10, 3, 16.67, 120), lento: roda(25, 6, 16.67, 50), quente: roda(t => t > 60e3 ? 25 : 12, 5, 16.67, 80), igual: roda(25, 24, 16.67, 300), economia: roda(20, 5, 33.3, 300), melhorou: roda(10, 3, 16.67, 120, { liga: true, sem: 33, com: 20 }), opcao: !!document.querySelector('#ops #dobra') };
+  });
+  diz(!casos.rapido[0] && !casos.rapido[1], 'quem segura 60 fica sempre com o quadro inteiro'); diz(casos.lento[0] && casos.quente[0], 'quem não segura, ou esquenta, passa a mover');
+  diz(!casos.igual[0] && !casos.economia[0] && casos.igual[1] <= 10, 'onde não ajuda, desiste, e tenta cada vez menos', casos.igual[1] + ' trocas em 5 min'); diz(!casos.melhorou[0], 'volta ao inteiro quando sobra folga'); diz(!casos.opcao, 'não tem opção para isso');
+  await p.evaluate("document.getElementById('play').click()"); const provou = await p.waitForFunction("document.body.dataset.dobra==='1'", null, { timeout: 40000, polling: 50 }).then(() => true, () => false);
+  const largou = provou && await p.waitForFunction("document.body.dataset.dobra===''&&localStorage.gtasl_ritmo", null, { timeout: 30000, polling: 100 }).then(() => true, () => false);
+  diz(provou && largou, 'no jogo aberto, experimenta e larga sozinho', await p.evaluate('localStorage.gtasl_ritmo')); await p.close();
 }
 await b.close(); srv.close(); process.exit(ruins ? 1 : 0);

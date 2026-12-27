@@ -13,7 +13,7 @@ pub const FIXOS: [(f32, f32, f32, str, u32); 15] = [
 /// Caminhões parados onde se carrega, se abastece ou se constrói, um de cada modelo: lugar, direção e modelo em FROTA.
 pub const CARGAS: [(f32, f32, f32, str); 20] = [
     (103.0, -143.0, -0.785, "l1113"),
-    (-169.5, -84.0, 2.356, "fh540"),
+    (-160.5, -76.5, 2.356, "fh540"),
     (541.0, -66.5, -1.309, "delivery"),
     (574.0, -344.5, -1.571, "accelo"),
     (-344.0, 668.0, -2.356, "atego"),

@@ -334,6 +334,12 @@ pub fn lata_de_fora(h: u64, i: u32, n: u32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j => if i.to_u64() < j.carros.len() { j.carros[i.to_u64()].lata = n } }
 }
 
+/// Só para os testes: um tiro no veículo `i`, no ponto e na direção dados no mundo.
+@export("jogo_fura")
+pub fn fura_de_fora(h: u64, i: u32, x: f32, y: f32, z: f32, dx: f32, dy: f32, dz: f32) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j => if i.to_u64() < j.carros.len() { j.conta_tiro([x - dx * 5.0, y - dy * 5.0, z - dz * 5.0], [x, y, z]); j.fura_em(i.to_u64(), 0.07, [x, y, z], [dx, dy, dz]) } }
+}
+
 /// Bota o jogador no carro mais perto.
 @export("jogo_carro")
 pub fn no_carro(h: u64) {
@@ -432,6 +438,8 @@ pub fn veiculo(h: u64, i: u32, k: u32) -> f64 {
             22 => c.cor.to_f64()
             // lataria amassada
             23 => c.lata.to_f64()
+            24 => j.frota[c.tipo].pe[0].to_f64()
+            25 => j.frota[c.tipo].pe[1].to_f64()
             18 => (c.nid & 0xFFFFFFFFFFFF).to_f64()
             17 => Sorte.de(0, j.mots[i.to_u64()].gente.to_u64()).s.to_f64()
             _ => c.tomb.to_f64()

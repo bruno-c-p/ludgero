@@ -689,8 +689,8 @@ in vec2 vU;uniform vec4 uJ;uniform sampler2D uCor;layout(location=0) out vec4 o;
 ";
 
 /// Lataria amassada, igual nos pontos da malha e nos da tela. `uK`: quanto afunda a frente (esquerda, meio, direita) e onde fica o eixo da
-/// frente; o mesmo atrás; lados esquerdo e direito, meia largura e meio comprimento; bits do que falta (os de `lata` a partir do 24, e 128 para
-/// ligado), qual peça solta é esta (0: o carro) e o pé do para-brisa, z e y.
+/// frente; o mesmo atrás; lados esquerdo e direito, meia largura e meio comprimento; bits do que falta (1 e 2 para-choques, 4 capô, 8 e 16 portas, 32 para-brisa,
+/// 64 queimado, 128 ligado, 256 vidro de trás, 512 e 1024 os das portas), qual peça solta é esta (0: o carro) e o pé do para-brisa, z e y.
 pub const AMASSA: str = r"
 uniform vec4 uK[4];
 bool falta_(int b){return (int(uK[3].x+.5)&b)>0;}
@@ -722,7 +722,7 @@ vec4 p=uM*vec4(q,1.);vP=p.xyz;vN=mat3(uM)*m;vT=aT;vC=aC;vW=aW;gl_Position=VP()*p
 ";
 
 pub const FS_CARRO: str = r"
-in vec3 vP;in vec3 vN;in vec3 vQ;flat in float vT;in vec4 vC;in vec4 vW;uniform mat4 uM;uniform vec4 uT,uE,uJ,uD,uX;uniform vec4 uV[6];uniform sampler2D uFoto,uCor;layout(location=0) out vec4 o;
+in vec3 vP;in vec3 vN;in vec3 vQ;flat in float vT;in vec4 vC;in vec4 vW;uniform mat4 uM;uniform vec4 uT,uE,uJ,uD,uX;uniform vec4 uV[6],uF[10];uniform sampler2D uFoto,uCor;layout(location=0) out vec4 o;
 // ruído de volume: os oito cantos sorteados na hora, só para quem está riscado
 float ch_(vec3 p){p=fract(mod(p,64.)*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 #ifdef FRACO
@@ -755,14 +755,18 @@ vec3 bone_(vec3 N,vec3 V,inout vec3 c,inout vec3 E){float ra=length(vQ.xz+vec2(0
  vec3 x=dFdx(vP),y=dFdy(vP),r1=cross(y,N),r2=cross(N,x);float e=dot(x,r1);E+=(c*.5+.02)*uFog*pow(clamp(1.-dot(N,V),0.,1.),3.)*.25;return normalize(abs(e)*N-sign(e)*(dFdx(h)*r1+dFdy(h)*r2));}
 // vidro trincado: raios que saem do meio da pancada e anéis em volta. Devolve quanto do ponto é risco branco
 float trinca_(vec2 p,float q){float r=length(p),a=atan(p.y,p.x)*2.2,s=floor(a+cn_(vec3(p*7.,1.))*.9),f=fract(a+cn_(vec3(p*7.,1.))*.9),w=fwidth(r)*1.2+.0015,l=1.-smoothstep(0.,w*2.2/max(r,.05),min(f,1.-f)),n=fract(r*(5.+3.*ch_(vec3(s,2.,5.)))+ch_(vec3(s,1.,9.)));l=max(l,(1.-smoothstep(0.,w*8.,min(n,1.-n)))*step(ch_(vec3(s,floor(r*6.),3.)),.7));return clamp(l*q+.10*q,0.,1.);}
-void main(){int kd=int(vT+.5);vec3 am=vec3(0.);float tr=0.,af=0.;bool buraco=false,preto=false;
+// furo de bala: a que distância passa a bala mais perto deste ponto, e em `f` o desvio. Só vale onde ela entra, não do outro lado do carro
+float furo_(vec3 p,out vec3 f){float m=9.;f=vec3(0.);for(int i=0;i<10;i++){vec4 u=uF[i];if(u.w<.5)break;float e=u.w-1.,h=floor(e/2048.);vec2 k=vec2(h,e-h*2048.)/2047.*2.-1.;vec3 d=vec3(k,1.-abs(k.x)-abs(k.y));if(d.z<0.)d.xy=(1.-abs(d.yx))*vec2(d.x<0.?-1.:1.,d.y<0.?-1.:1.);d=normalize(d);vec3 v=p-u.xyz;float t=dot(v,d);if(t<-.6||t>.9)continue;v-=d*t;float r=length(v);if(r<m){m=r;f=v;}}return m;}
+void main(){int kd=int(vT+.5);vec3 am=vec3(0.);float tr=0.,fu=9.,af=0.;bool buraco=false,preto=false;
  if(uK[3].x>0.&&kd!=24){vec3 g=cross(dFdx(vQ),dFdy(vQ));g/=max(length(g),1e-9);am=fundo_(vQ);af=am.x+am.y+am.z;preto=falta_(64);int w=peca_(vQ,abs(g.y)),s=int(uK[3].y+.5);
+  vec3 fd;fu=furo_(vQ,fd);
   if(s>0){if(s<4&&w!=s)discard;}
   else if(uT.a>.5){
    // vidro: o da frente trinca e some quando alguém passa por ele; o das portas e o de trás estouram
    bool lente=vT>.5;if(preto)discard;if(!lente){bool la=abs(g.x)>.6;float fr=max(uK[0].x,max(uK[0].y,uK[0].z)),tz=max(uK[1].x,max(uK[1].y,uK[1].z)),ld=vQ.x>0.?uK[2].x:uK[2].y;
-    if(la){if(ld>.10)discard;tr=ld>.06?trinca_(vQ.zy-vec2(.1,uK[3].w+.2),.8):0.;}else if(vQ.z>0.){if(falta_(32))discard;tr=fr>.18?trinca_(vQ.xy-vec2(uK[0].x>uK[0].z?.25:-.25,uK[3].w+.22),smoothstep(.15,.4,fr)):0.;}else{if(uK[1].y>.25)discard;tr=tz>.12?trinca_(vQ.xy-vec2(.1,uK[3].w+.2),.8):0.;}}
-   else if(af>.10)discard;}
+    if(la){if(falta_(vQ.x>0.?512:1024))discard;tr=ld>.06?trinca_(vQ.zy-vec2(.1,uK[3].w+.2),.8):0.;}else if(vQ.z>0.){if(falta_(32))discard;tr=fr>.18?trinca_(vQ.xy-vec2(uK[0].x>uK[0].z?.25:-.25,uK[3].w+.22),smoothstep(.15,.4,fr)):0.;}else{if(falta_(256))discard;tr=tz>.12?trinca_(vQ.xy-vec2(.1,uK[3].w+.2),.8):0.;}}
+   else if(af>.10)discard;
+   if(!lente&&fu<.24)tr=max(tr,max(trinca_(abs(g.x)>.6?fd.zy:fd.xy,.95)*smoothstep(.24,.10,fu),smoothstep(.022,.012,fu)));}
   else if(uT.a<.1&&(w==1&&falta_(4)||w==2&&falta_(1)||w==3&&falta_(2)))buraco=true;}
  vec3 N=normalize(vN),V=normalize(uCam-vP),nx_=max(abs(dFdx(N)),abs(dFdy(N)));float liso_=max(nx_.x,max(nx_.y,nx_.z));if(!gl_FrontFacing)N=-N;vec3 c=vC.rgb*vC.rgb;float R=vW.x,M=vW.y,K=vW.z;vec3 E=vec3(0.);float ao=1.,gomo=1.;if(uX.x>0.&&uT.a<.5){gVao_=max(mix(vC.a*vC.a,vC.a,.4),.02);gCeu_=smoothstep(.10,.80,vC.a);}else ao=mix(.35,1.,smoothstep(.10,.75,vQ.y));
  // lanterna tem fundo: o refletor em gomos aparece uns 15 mm atrás da lente e desliza com o olhar
@@ -779,6 +783,8 @@ void main(){int kd=int(vT+.5);vec3 am=vec3(0.);float tr=0.,af=0.;bool buraco=fal
   // chapa amassada: vinco de quina viva, e a tinta que descascou
   if(af>.01){vec3 g=cross(dFdx(vP),dFdy(vP));g/=max(length(g),1e-9);g*=dot(g,N)<0.?-1.:1.;N=normalize(mix(N,g,.75*smoothstep(.02,.16,af)));es=max(es,smoothstep(.0,.35,af)*1.15);}
   if(es>.02){float k=cn_(vQ*vec3(5.,34.,5.)+si*3.)*.62+cn_(vQ*vec3(26.,90.,26.))*.38,z=cn_(vQ*2.1+si*5.),a=smoothstep(.0,.05,k-(.80-es*.22*z*1.6));c=mix(c,vec3(.16,.155,.15),a*.8);R=mix(R,.7,a);K*=1.-a;c*=1.-es*.25*dq;}}
+ // em volta do furo a tinta salta e fica o metal
+ if(fu<.03&&uT.a<.5){float b=smoothstep(.013,.009,fu),a=smoothstep(.028,.020,fu+cn_(vQ*160.)*.010);c=mix(mix(c,vec3(.42,.41,.40),a),vec3(.004),b);M=mix(mix(M,.8,a),0.,b);R=mix(mix(R,.45,a),1.,b);K*=1.-b;}
  if(kd==6&&M>.05&&uT.a>.1&&uT.a<.3&&uT.r>=0.){c=uT.rgb*(.4+.6*vC.a);M=.5;R=.27;K=.7;}
  if(kd==6&&uX.x>0.){float s=(.03+dq*dq*.13)*uX.x*1.8;c=mix(c,vec3(.16,.145,.13)*(.75+dq*.4),s);R=mix(R,.95,s);}
  if(kd==10){float s=abs(fract(vQ.x*118.)*2.-1.),t=abs(fract((vQ.y-.7)*24.)*2.-1.);c*=.68+.32*smoothstep(.1,.9,s)*(.75+.25*t);R=.16+.3*s;E+=vec3(1.,.90,.72)*uE.x*(1.2+1.6*s);}

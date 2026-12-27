@@ -614,7 +614,10 @@ priv fn ouve(mut j: Jogo, d: [u8]) {
         }
     } else if m.eh(t, "d") {
         let c = j.carro_da_rede(le_nid(m, m.em(0, "id")))
-        if c != NAO && j.carros[c].longe == 0 { j.carros[c].sofre(m.f(m.em(0, "d"))) }
+        if c != NAO && j.carros[c].longe == 0 {
+            j.carros[c].sofre(m.f(m.em(0, "d")))
+            if !FROTA[j.carros[c].tipo].moto { j.carros[c].lata |= m.inteiro(m.em(0, "l")) & VIDROS }
+        }
     } else if m.eh(t, "b") {
         let c = j.carro_da_rede(le_nid(m, m.em(0, "id")))
         if c == NAO { return }
@@ -640,6 +643,7 @@ priv fn ouve(mut j: Jogo, d: [u8]) {
         if hip(p[0] - j.eu.x, p[2] - j.eu.z) < 260.0 {
             j.efeitos.clarao(p[0], p[1], p[2])
             j.efeitos.lasca(p[3], p[4], p[5])
+            j.fura_de_longe([p[0], p[1], p[2]], [p[3], p[4], p[5]])
             j.assusta(p[0], p[2], 45.0)
         }
     } else if m.eh(t, "bt") {
@@ -1323,7 +1327,7 @@ pub fn Jogo.acerta_amigo(mut j: Jogo, id: u32, d: f32, vx: f32, vz: f32) {
 }
 
 /// Estrago de tiro num veículo: se outro simula, quem decide é ele.
-pub fn Jogo.fura(mut j: Jogo, i: u64, d: f32) {
+pub fn Jogo.fura(mut j: Jogo, i: u64, d: f32, vidro: u32) {
     if j.carros[i].longe == 0 {
         j.carros[i].sofre(d)
         return
@@ -1333,6 +1337,7 @@ pub fn Jogo.fura(mut j: Jogo, i: u64, d: f32) {
     poe_nid(mut v, j.carros[i].nid)
     escreve(mut v, ",\"d\":")
     poe_n(mut v, d, 2)
+    if vidro != 0 { escreve(mut v, ",\"l\":$vidro") }
     v.push('}')
     j.conta_sala(v)
 }

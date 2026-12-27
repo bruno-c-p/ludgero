@@ -1,5 +1,5 @@
-# Confere o endereço publicado no tamanho de celular. opcoes: as barras e o "Mais fps" com toques (servidor/confere-opcoes.mjs). maisfps: entra na cidade com ele desligado e ligado (servidor/confere-maisfps.mjs).
-# O pedido fica em servidor/opcoes-no-ar.txt: o nome do Worker, qual das duas e, para repetir, qualquer número.
+# Confere o endereço publicado no tamanho de celular. opcoes: as barras e o "Mais fps" com toques (servidor/confere-opcoes.mjs). entrada: entra na cidade nos modos pedidos (servidor/confere-entrada.mjs).
+# O pedido fica em servidor/opcoes-no-ar.txt: o nome do Worker, qual das duas, os modos (ou -) e, para repetir, qualquer número.
 name: Conferir no tamanho de celular
 on:
   push:
@@ -18,8 +18,8 @@ jobs:
         with: { node-version: 22 }
       - name: Conferir
         run: |
-          read -r w q _ < servidor/opcoes-no-ar.txt
+          read -r w q m _ < servidor/opcoes-no-ar.txt
           case "$w" in gta-sao-ludgero-teste|ludgero) ;; *) echo "::error::Endereço desconhecido"; exit 1 ;; esac
-          case "$q" in opcoes|maisfps) ;; *) echo "::error::Conferência desconhecida"; exit 1 ;; esac
+          case "$q" in opcoes|entrada) ;; *) echo "::error::Conferência desconhecida"; exit 1 ;; esac
           mkdir "$RUNNER_TEMP/pw" && npm i --prefix "$RUNNER_TEMP/pw" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
-          PLAYWRIGHT="$RUNNER_TEMP/pw/" CHROME="$(command -v google-chrome)" node "servidor/confere-$q.mjs" "https://$w.bruno-cardozo-pereira.workers.dev"
+          PLAYWRIGHT="$RUNNER_TEMP/pw/" CHROME="$(command -v google-chrome)" node "servidor/confere-$q.mjs" "https://$w.bruno-cardozo-pereira.workers.dev" "$m"

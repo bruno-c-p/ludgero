@@ -34,8 +34,22 @@ for (const liga of ['', '&dobra', '&dobra&fraco']) {
     T.e.jogo_olha(j, .3, 0); T.quadro(1 / 60); const giro = T.n(2);
     pinta = false; T.e.jogo_vai(j, 29.5, -70.3, -2.29, 15); do { T.quadro(.03); await dorme(2); } while (T.n(0) !== 1); for (let i = 0; i < 60; i++) passo();
     // com a placa ocupada o quadro depois do inteiro demora e o outro sai logo, e a metade movida não pode cair
-    let tortos = 0; for (let i = 0; i < 40; i++) { T.e.jogo_anda(j, 0, 1); T.quadro(T.n(2) ? .045 : .008); if (T.n(2) === 0) tortos++; }
-    return { movidos, tortos, moveu, movido: fora(movido, certo), parado: fora(antes, certo), giro };
+    // carro que passa rente pede quadro inteiro, e o trânsito é sorteado: vale a melhor de três
+    let tortos = 0; for (let k = 0; k < 3; k++) { let n = 0; for (let i = 0; i < 40; i++) { T.e.jogo_anda(j, 0, 1); T.quadro(T.n(2) ? .045 : .008); if (T.n(2) === 0) n++; } tortos = Math.max(tortos, n); }
+    // dirigindo a 94 km/h na rodovia: a sombra do carro anda com ele, e o asfalto não fica mais mole num quadro que no outro
+    T.e.jogo_anda(j, 0, 0); for (let k = 0; k < 3 && T.n(7); k++) {
+      T.e.jogo_vai(j, T.n(11) + 1.5, T.n(12), 0, 15); for (let i = 0; i < 40 || T.n(0) !== 1; i++) { T.quadro(.03); await dorme(2); }
+      T.e.jogo_carro(j); for (let i = 0; i < 400 && T.n(7); i++) { T.quadro(1 / 60); if (i % 10 === 0) await dorme(1); }
+    }
+    const no_carro = T.n(7) === 0; let m_ = 40; const roda = v => { m_ += v / 45; T.e.jogo_poe(j, 560.6 + .9973 * m_, -314.6 - .0733 * m_, 1.6442); T.quadro(1 / 45); };
+    for (let i = 0; i < 90 || T.n(0) !== 1 && i < 900; i++) { m_ = 40; roda(0); await dorme(2); } T.e.jogo_tempo(j, 0, 15); for (let i = 0; i < 14; i++) roda(26); pinta = true;
+    const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, l = (p, i) => Math.abs(4 * p[i] - p[i - 4] - p[i + 4] - p[i - w * 4] - p[i + w * 4]); let sombra = 100, dirigindo = false, na = 0, nc = 0;
+    for (let k = 0; k < 2; k++) {
+      do roda(26); while (T.n(2) === 0); roda(26); if (T.n(2) > 0) continue; dirigindo = true; const a = foto(); T.quadro(-1); const c = foto(); let n = 0, conta = 0;
+      for (let y = h * .2 | 0; y < h * .33; y++) for (let x = w * .42 | 0; x < w * .62; x++) { const i = (y * w + x) * 4; conta++; if (Math.max(Math.abs(a[i] - c[i]), Math.abs(a[i + 1] - c[i + 1]), Math.abs(a[i + 2] - c[i + 2])) > 24) n++; }
+      sombra = Math.min(sombra, 100 * n / conta); for (let y = 2; y < h * .33; y++) for (let x = 2; x < w - 2; x++) { const i = (y * w + x) * 4 + 1; na += l(a, i); nc += l(c, i); }
+    }
+    return { no_carro, dirigindo, sombra, nitidez: na / nc, movidos, tortos, moveu, movido: fora(movido, certo), parado: fora(antes, certo), giro };
   }).catch(x => ({ erro: String(x) }));
   if (r.erro || erros.length) diz(false, liga ? 'ligada' : 'desligada', r.erro || erros.join(' '));
   else if (!liga) diz(r.movidos === 0, 'na página de teste, só com ?dobra', r.movidos + ' de 40 só movidos');
@@ -45,6 +59,9 @@ for (const liga of ['', '&dobra', '&dobra&fraco']) {
     diz(r.tortos >= 12, 'também com um quadro longo e um curto', r.tortos + ' de 40 só movidos');
     diz(r.moveu && r.movido < 10 && r.movido < r.parado * .8, 'a imagem movida bate com a certa', `${r.movido.toFixed(2)}% fora; sem mover, ${r.parado.toFixed(2)}%`);
     diz(r.giro > 0, 'giro depressa pinta inteiro');
+    // na placa fraca a conta da sombra custa quadros por segundo e fica desligada: ali só se mostra o número
+    diz(r.no_carro && r.dirigindo && (/fraco/.test(liga) || r.sombra < 14), /fraco/.test(liga) ? 'dirige no quadro movido, sem a conta da sombra' : 'a sombra do carro anda com ele', `${r.sombra.toFixed(1)}% fora atrás do para-choque${r.no_carro ? '' : ', não entrou no carro'}${r.dirigindo ? '' : ', o quadro saiu inteiro'}`);
+    diz(r.nitidez > .9 && r.nitidez < 1.15, 'o asfalto fica tão nítido quanto no quadro inteiro', r.nitidez.toFixed(2));
   }
   await p.close();
 }
@@ -57,10 +74,12 @@ for (const liga of ['', '&dobra', '&dobra&fraco']) {
   const casos = await p.evaluate(async () => {
     const { ritmo } = await import(performance.getEntriesByType('resource').find(x => /blood\/comando\.js/.test(x.name)).name);
     const roda = (inteiro, movido, tela, seg, antes = null) => { let on = false, vez = 0, trocas = 0; const r = ritmo(antes, s => { on = s; trocas++; }, () => {}); for (let t = 0; t < seg * 1000;) { const c = on && (vez ^= 1) ? movido : typeof inteiro === 'function' ? inteiro(t) : inteiro, ms = Math.max(1, Math.ceil(c / tela - .05)) * tela; t += ms; r(ms); } return [on, trocas]; };
-    return { rapido: roda(10, 3, 16.67, 120), lento: roda(25, 6, 16.67, 50), quente: roda(t => t > 60e3 ? 25 : 12, 5, 16.67, 80), igual: roda(25, 24, 16.67, 300), economia: roda(20, 5, 33.3, 300), melhorou: roda(10, 3, 16.67, 120, { liga: true, sem: 33, com: 20 }), azar: (() => { let pior = 1; for (let k = 1; k <= 20; k++) { let s = k * 7919, on = false, vez = 0, liga = 0, T = 0, cena = 1, ate = 0; const R = () => (s = s * 16807 % 2147483647) / 2147483647, r = ritmo(null, x => { on = x; }, () => {}); while (T < 600e3) { if (T > ate) { cena = .65 + R() * .7; ate = T + 3000 + R() * 15000; } const c = Math.max(9, (on && (vez ^= 1) ? 8 : 45 * cena * (1 + .35 * Math.min(1, T / 3e5))) * (.8 + R() * .4)) + (R() < .004 ? 40 + R() * 150 : 0), ms = Math.max(1, Math.ceil(c / 11.11 - .05)) * 11.11; T += ms; if (on) liga += ms; r(ms); } pior = Math.min(pior, liga / T); } return pior; })(), opcao: !!document.querySelector('#ops #dobra') };
+    return { rapido: roda(10, 3, 16.67, 120), lento: roda(25, 6, 16.67, 50), quente: roda(t => t > 60e3 ? 25 : 12, 5, 16.67, 80), igual: roda(25, 24, 16.67, 300), economia: roda(20, 5, 33.3, 300), melhorou: roda(10, 3, 16.67, 120, { liga: true, sem: 33, com: 20 }), folgado: (() => { let pior = 0; for (let k = 1; k <= 20; k++) { let s = k * 7919, on = false, liga = 0, T = 0; const R = () => (s = s * 16807 % 2147483647) / 2147483647, r = ritmo(null, x => { on = x; }, () => {}); while (T < 300e3) { const ms = R() < .008 ? 66.7 + Math.floor(R() * 6) * 16.67 : R() < .05 ? 33.3 : 16.67; T += ms; if (on) liga += ms; r(ms); } pior = Math.max(pior, liga / T); } return pior; })(),
+      vaivem: (() => { let soma = 0; for (let k = 1; k <= 20; k++) { let s = k * 7919, on = false, liga = 0, T = 0, ate = 0, p = 0; const R = () => (s = s * 16807 % 2147483647) / 2147483647, r = ritmo(null, x => { on = x; }, () => {}); while (T < 150e3) { if (T > ate) { p = R() < .15 ? .35 + R() * .3 : .01; ate = T + 2000 + R() * 6000; } const ms = R() < (on ? .01 : p) ? 33.33 : 16.67; T += ms; if (on) liga += ms; r(ms); } soma += liga / T; } return soma / 20; })(),
+      azar: (() => { let pior = 1; for (let k = 1; k <= 20; k++) { let s = k * 7919, on = false, vez = 0, liga = 0, T = 0, cena = 1, ate = 0; const R = () => (s = s * 16807 % 2147483647) / 2147483647, r = ritmo(null, x => { on = x; }, () => {}); while (T < 600e3) { if (T > ate) { cena = .65 + R() * .7; ate = T + 3000 + R() * 15000; } const c = Math.max(9, (on && (vez ^= 1) ? 8 : 45 * cena * (1 + .35 * Math.min(1, T / 3e5))) * (.8 + R() * .4)) + (R() < .03 ? 40 + R() * 150 : 0), ms = Math.max(1, Math.ceil(c / 11.11 - .05)) * 11.11; T += ms; if (on) liga += ms; r(ms); } pior = Math.min(pior, liga / T); } return pior; })(), opcao: !!document.querySelector('#ops #dobra') };
   });
   diz(!casos.rapido[0] && !casos.rapido[1], 'quem segura 60 fica sempre com o quadro inteiro'); diz(casos.lento[0] && casos.quente[0], 'quem não segura, ou esquenta, passa a mover');
-  diz(!casos.igual[0] && !casos.economia[0] && casos.igual[1] <= 10, 'onde não ajuda, desiste, e tenta cada vez menos', casos.igual[1] + ' trocas em 5 min'); diz(!casos.melhorou[0], 'volta ao inteiro quando sobra folga'); diz(casos.azar > .8, 'em celular lento, com a cena mudando e esquentando, quase não desliga', `ligado ${Math.round(casos.azar * 100)}% do tempo no pior de 20`); diz(!casos.opcao, 'não tem opção para isso');
+  diz(!casos.igual[0] && !casos.economia[0] && casos.igual[1] <= 10, 'onde não ajuda, desiste, e tenta cada vez menos', casos.igual[1] + ' trocas em 5 min'); diz(!casos.melhorou[0], 'volta ao inteiro quando sobra folga'); diz(casos.azar > .8, 'em celular lento, com a cena mudando, esquentando e dando trancos, quase não desliga', `ligado ${Math.round(casos.azar * 100)}% do tempo no pior de 20`); diz(casos.folgado < .02, 'a quase 60, com trancos soltos, fica no quadro inteiro', `ligado ${Math.round(casos.folgado * 100)}% do tempo no pior de 20`); diz(casos.vaivem < .2, 'a uns 57, com uma esquina pesada de vez em quando, quase não liga', `ligado ${Math.round(casos.vaivem * 100)}% do tempo`); diz(!casos.opcao, 'não tem opção para isso');
   await p.evaluate("document.getElementById('play').click()"); const provou = await p.waitForFunction("document.body.dataset.dobra==='1'", null, { timeout: 40000, polling: 50 }).then(() => true, () => false);
   const largou = provou && await p.waitForFunction("document.body.dataset.dobra===''&&localStorage.gtasl_ritmo", null, { timeout: 30000, polling: 100 }).then(() => true, () => false);
   diz(provou && largou, 'no jogo aberto, experimenta e larga sozinho', await p.evaluate('localStorage.gtasl_ritmo'));

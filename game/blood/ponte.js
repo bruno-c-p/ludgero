@@ -1,16 +1,16 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
 import { liga as ligaSom } from './som.js?v=fbfbaac9c2ec';
-import { ligaMapa } from './mapa.js?v=2c3cb2fd09ff';
-import { ligaPainel } from './painel.js?v=aee1f6b6178f';
+import { ligaMapa } from './mapa.js?v=b83e633bed8b';
+import { ligaPainel } from './painel.js?v=9e9ae19b4cbf';
 import { ligaComando, guarda } from './comando.js?v=c610401a8af4';
-import { ligaSala } from './sala.js?v=260e9bf78d65';
+import { ligaSala } from './sala.js?v=ef002033bdb3';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=a9bff03d7a61';
 import { nomeDaPlaca, formatoDaCena } from './aparelho.js?v=770e05745feb';
 import { tiraTabelas, poeTabelas } from './tabelas.js?v=216124057f39';
 import { poupa } from './poupa.js?v=69313c70fa8f';
-import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=6a0a1c120ca2';
+import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=0835e50a4952';
 import { compressorDe } from './aperta.js?v=5ad9364000c8';
 window.VIVA = 1; const nasceu = performance.now(); try { delete sessionStorage.ludgero_volta; } catch { } // todos os programas da página chegaram (o aviso de quem não chegou está em pagina.mjs)
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
@@ -153,7 +153,7 @@ const corta = (qs.get('sem') || '').split(',').filter(x => /^(postes|farois|bril
 const juntos = gl.getExtension('WEBGL_multi_draw'), recorta = gl.getExtension('EXT_clip_control'); let contrario = 0;
 const prova = qs.has('prova') ? (await import('./provas.js')).provas(qs.get('prova').split(',').filter(Boolean)) : null; // passes de tela mais baratos, para comparar (provas.js)
 const medido = guarda.get('blood_partes', null), interrompido = !!medido?.T && !medido.fim; // a última tabela do Benchmark, e se a página fechou no meio dela
-const custo_ = qs.has('custo') && !interrompido ? await import('./custo.js?v=c00e7d506f4f') : null; // quanto cada parte do quadro custa à placa (custo.js)
+const custo_ = qs.has('custo') && !interrompido ? await import('./custo.js?v=8de8ab7fad0c') : null; // quanto cada parte do quadro custa à placa (custo.js)
 const comTabelas = new WeakMap(); // o que tabelas.js tirou do texto de cada programa
 const pedePrograma = (v, f) => { if (prova) f = prova.troca(f); if (custo_) f = custo_.marca(f); if (corta) f = f.replace('\n', '\n' + corta); [v, f] = [v, f].map(s => s.replace('\n', `\n#define CONTRARIO ${recorta ? 1 : 0}\n${celular ? '#define CELULAR\n' : ''}`)); let tabelas = []; if (ANDROID || qs.has('tabelas')) [f, tabelas] = tiraTabelas(f); const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); if (tabelas.length) comTabelas.set(p, tabelas); custo_?.anota(p, v, f); const n = poe(p); if (qs.has('fps')) console.log('programa', n, f.length); return n; };
 // Depois de montado, o programa não precisa mais do texto nem das duas partes compiladas, que o navegador guardaria até o fim.
@@ -319,7 +319,7 @@ const comPartes = f => import('./partes.js?v=3444d255dac9').then(f).catch(x => {
 $('bmk').onclick = () => comPartes(m => m.vai(true)); $('bmu').onclick = () => comPartes(m => m.ultima(VERSAO)); $('bmu').hidden = !medido?.T?.length;
 const entraParaMedir = () => { comando.poe('play'); e.jogo_estado(jogo, 1); };
 const medeCusto = fora => custo_.mede({ tela, gl, versao: VERSAO, quadro, vai: (...l) => e.jogo_vai(jogo, ...l), entra: entraParaMedir, escala: v => travada = v, base: escala(), livre: () => { if (placar) { placar.para(); placar.para = () => {}; } }, fora });
-if (qs.has('partes')) comPartes(m => m.mede({ entra: entraParaMedir, e, jogo, tela, gl, versao: VERSAO, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v, base: escala(), espera: () => esperas, fila: v => semFila = v })); else if (interrompido) comPartes(m => m.ultima(VERSAO)); else if (qs.get('custo') === 'benchmark') comPartes(m => medeCusto(m.telaDoCusto(VERSAO, () => cena < 1 ? `cena ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · ` : ''))); else if (custo_) medeCusto();
+if (qs.has('partes')) comPartes(m => m.mede({ entra: entraParaMedir, e, jogo, tela, gl, versao: VERSAO, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v, base: escala(), espera: () => esperas, fila: v => semFila = v })); else if (interrompido) comPartes(m => m.ultima(VERSAO)); else if (['benchmark', 'triangulos'].includes(qs.get('custo'))) comPartes(m => medeCusto(m.telaDoCusto(VERSAO, () => cena < 1 ? `cena ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · ` : ''))); else if (custo_) medeCusto();
 if (qs.has('medir')) import('./medir.js?v=45f0683aa6fe').then(m => m.mede({ e, jogo, tela, gl, versao: VERSAO, celular, compressor: !!compressor, cena: () => cena, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v }));
 if (qs.has('teste')) window.PARADO = 1, window.T = { e, gl, quadro, get jogo() { return jogo; }, get marcas() { return marcas_; }, get lojas() { return lojas; }, n: k => e.jogo_numero(jogo, k) };
 // o som e a sala abrem junto com a capa, como no jogo: dá para mexer no volume e combinar com os amigos enquanto a cidade baixa

@@ -1,10 +1,11 @@
 // Imita um Android de placa limitada e confere que o jogo abre e pinta. Uso: node tests/blood/android.mjs [pasta para as fotos]
 // 1. A placa Mali recusa tabela escrita dentro do programa (game/blood/tabelas.js): nenhum programa pode chegar nela com uma. Aqui a placa aceita, por isso o texto é que é conferido.
 // 2. Sem EXT_color_buffer_float a cena tem que ser pintada em outro formato (game/blood/aparelho.js), e a praça tem que sair igual à do celular comum.
-// 3. Placa que o sistema desliga: a página avisa e abre de novo sozinha.
+// 3. Foto sem compressão ocupa mais que o dobro da memória e fechava a página num Galaxy: com o shader da compressão recusado, o processador monta os blocos (game/blood/aperta.js), e a praça sai igual.
+// 4. Placa que o sistema desliga: a página avisa e abre de novo sozinha.
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), R = path.resolve(import.meta.dirname, '../../game'), FOTOS = process.argv[2], M = { html: 'text/html', js: 'text/javascript', css: 'text/css', wasm: 'application/wasm', json: 'application/json', webp: 'image/webp' };
-const s = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(R, u); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': M[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
+const s = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u === '/blood/vazia') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end(''); } if (u.endsWith('/')) u += 'index.html'; const f = path.join(R, u); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': M[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
 let ruins = 0; const confere = (ok, nome, mais = '') => { console.log(ok ? 'ok' : 'RUIM', nome, mais); if (!ok) ruins++; };
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const TABELA = /\b(?:float|uint|u?vec[234]|mat[234])\s*\[\d*\]\s*\(/;
@@ -14,8 +15,8 @@ async function abre(nome, android) {
   p.on('pageerror', e => confere(false, nome + ': erro na página', String(e).slice(0, 300)));
   await p.addInitScript(android => {
     const P = WebGL2RenderingContext.prototype, pede = P.getExtension, texto = P.shaderSource; window.TEXTOS = [];
-    if (android) P.getExtension = function (n) { return n === 'EXT_color_buffer_float' || n === 'OES_texture_float_linear' ? null : pede.call(this, n); };
-    P.shaderSource = function (h, t) { TEXTOS.push(t); return texto.call(this, h, t); };
+    if (android) P.getExtension = function (n) { return ['EXT_color_buffer_float', 'OES_texture_float_linear', 'EXT_texture_compression_bptc', 'WEBGL_compressed_texture_etc'].includes(n) ? null : pede.call(this, n); };
+    P.shaderSource = function (h, t) { TEXTOS.push(t); if (android && t.includes('void pontas(')) t = t.replace('void main', 'recusado void main'); return texto.call(this, h, t); };
     let semente = 7; Math.random = () => (semente = semente * 16807 % 2147483647) / 2147483647;
   }, android);
   await p.goto(`http://127.0.0.1:${s.address().port}/blood/?teste&mudo&escala=.5`); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 90000, polling: 200 });
@@ -32,7 +33,7 @@ async function abre(nome, android) {
 }
 const [comum, fraco] = await Promise.all([abre('comum', false), abre('limitado', true)]);
 if (comum.foto && fraco.foto) {
-  confere(/RGBA16F/.test(fraco.foto.placa) && /R11F/.test(comum.foto.placa), 'troca o formato da cor só onde falta'); confere(/nenhum desenho recusado/.test(fraco.foto.placa), 'nenhum programa recusado');
+  confere(/RGBA16F/.test(fraco.foto.placa) && /R11F/.test(comum.foto.placa), 'troca o formato da cor só onde falta'); confere(/nenhum desenho recusado/.test(fraco.foto.placa), 'nenhum programa recusado'); confere(/ASTC pelo processador/.test(fraco.foto.placa), 'compressão recusada vai para o processador');
   const media = fraco.foto.q.reduce((a, x) => a + x, 0) / fraco.foto.q.length, dif = fraco.foto.q.reduce((a, x, i) => a + Math.abs(x - comum.foto.q[i]), 0) / fraco.foto.q.length;
   confere(media > 40 && dif < 4, 'a praça sai igual', `claro ${media.toFixed(1)}, diferença média ${dif.toFixed(2)} de 255`);
 }
@@ -42,4 +43,20 @@ confere(!presos.length, 'nenhuma tabela dentro dos programas', presos.slice(0, 3
 await fraco.p.evaluate(() => { window.VELHA = 1; T.gl.getExtension('WEBGL_lose_context').loseContext(); });
 const voltou = await fraco.p.waitForFunction('!window.VELHA', null, { timeout: 15000, polling: 200 }).then(() => true, () => false); confere(voltou, 'abre de novo quando a placa é desligada');
 if (voltou) confere(await fraco.p.waitForFunction(`JSON.parse(localStorage.gtasl_opt||'{}').q===0`, null, { timeout: 15000, polling: 200 }).then(() => true, () => false), 'volta no gráfico leve'); // a página nova escolhe o gráfico só depois de baixar os programas
+// cada caminho da compressão, numa imagem com cor, degrau e transparência: o que volta da placa tem que parecer com o que foi
+const v = await b.newPage(); await v.goto(`http://127.0.0.1:${s.address().port}/blood/vazia`);
+for (const [nome, sem, recusa, tipo] of [['inteira', [], '', 'ASTC'], ['sem EAC', ['WEBGL_compressed_texture_etc'], '', 'ASTC também no relevo'], ['EAC recusado', [], 'uvec2 um(int', 'ASTC também no relevo'], ['shaders recusados', [], 'void pontas(', 'ASTC pelo processador']]) {
+  const r = await v.evaluate(async ([sem, recusa]) => {
+    const gl = document.createElement('canvas').getContext('webgl2'), pede = gl.getExtension.bind(gl), texto = gl.shaderSource.bind(gl); gl.getExtension = n => /bptc|rgtc/.test(n) || sem.includes(n) ? null : pede(n); gl.shaderSource = (h, t) => texto(h, recusa && t.includes(recusa) ? t.replace('void main', 'recusado void main') : t);
+    const C = (await import('./aperta.js')).compressorDe(gl), N = 256, d = new Uint8ClampedArray(N * N * 4); if (!C) return { tipo: 'nada' };
+    for (let i = 0; i < N * N; i++) { const x = i % N, y = i / N | 0; d.set([128 + 90 * Math.sin(x * .1) + 20 * Math.sin(y * .9), 128 + 80 * Math.cos(y * .07 + x * .02), (x >> 5 & 1) * 160 + 40, y < 128 ? 255 : 255 * Math.abs(Math.sin(x * .05))], i * 4); }
+    let pior = 0; for (const dois of [false, true]) {
+      const t = gl.createTexture(), a = gl.createTexture(), f = gl.createFramebuffer(), p = gl.createProgram(), r = new Uint8Array(N * N * 4); C(t, new ImageData(d, N, N), false, dois); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      for (const [k, s] of [[gl.VERTEX_SHADER, 'void main(){gl_Position=vec4(vec2(gl_VertexID<<1&2,gl_VertexID&2)*2.-1.,0.,1.);}'], [gl.FRAGMENT_SHADER, 'precision highp float;uniform sampler2D u;out vec4 o;void main(){o=texelFetch(u,ivec2(gl_FragCoord.xy),0);}']]) { const h = gl.createShader(k); texto(h, '#version 300 es\n' + s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, a); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, N, N); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, a, 0); gl.useProgram(p); gl.viewport(0, 0, N, N); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, r); gl.activeTexture(gl.TEXTURE0);
+      let e = 0, n = 0; for (let i = 0; i < r.length; i++) if (!dois || i % 4 < 2) { e += (r[i] - d[i]) ** 2; n++; } pior = Math.max(pior, Math.sqrt(e / n));
+    } return { tipo: C.tipo, pior, erro: gl.getError() };
+  }, [sem, recusa]);
+  confere(r.tipo === tipo && r.pior < 6 && !r.erro, 'compressão ' + nome, JSON.stringify(r));
+}
 await b.close(); process.exit(ruins ? 1 : 0);

@@ -168,7 +168,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     if j.ceu_passo > 0 { j.clareia(c) }
     // o clarão do raio entra depois, para não virar luz ambiente
     j.tabela[32 * 4 + 3] = raio
-    if j.la_dentro() && !j.montado() { j.olha_para_tras(c, pl, aceso) } else if j.esp.tipo != NAO { j.esp.novo = true }
+    if j.la_dentro() && !j.montado() { j.olha_para_tras(c, pl, aceso) } else if j.esp.tipo != NAO { j.esp.recomeca() }
     let refaz = j.vencidas(c, x, y, z, f)
     j.esconde(pl, [x, y, z], [r[0] / ta, r[1] / ta, r[2] / ta], [u[0] / tg, u[1] / tg, u[2] / tg], f)
     // a árvore e o arbusto não acompanham o peso. O programa cruza a malha fina e a média entre 18 e 24 m fixos (FS_MODELO): trocando antes,
@@ -312,33 +312,49 @@ priv fn prepara_cena(j: Jogo) needs { placa.Gl } {
 }
 
 /// O que se vê num retrovisor: a mesma cidade, sem gente, bichos e efeitos.
-pub fn cena_de_tras(mut j: Jogo, c: Ceu, pl: [f32; 24], x: f32, z: f32, aceso: bool) needs { placa.Gl, placa.Pagina } {
+///
+/// `so`: desenha um grupo só, contado como em PISO_DE_TRAS, ou tudo com NAO. Na primeira vez que um programa pinta uma imagem deste formato a placa
+/// ainda tem de prepará-lo, e com todos no mesmo quadro o jogo parava perto de um segundo ao entrar na câmera de dentro do carro.
+pub fn cena_de_tras(mut j: Jogo, c: Ceu, pl: [f32; 24], x: f32, z: f32, aceso: bool, so: u64) needs { placa.Gl, placa.Pagina } {
     prepara_cena(j)
     placa.Gl.liga_tex(14, placa.T2, j.noite.tex)
     placa.Gl.liga_tex(0, placa.T2, j.p.t_praca)
     for k in 0..2u64 { placa.Gl.liga_tex(12 + k.to_u32(), placa.T2, j.p.placas[k]) }
     j.tons.liga(2)
-    j.manda(j.p.parede)
-    quadras(mut j, pl, x, z, COMUM)
-    detalhe(mut j, pl, x, z, COMUM)
-    j.manda(j.p.vitrine)
-    quadras(mut j, pl, x, z, VITRINE)
-    detalhe(mut j, pl, x, z, VITRINE)
-    j.manda(j.p.cidade)
-    ruas_de_pe(mut j, pl, x, z)
-    detalhe(mut j, pl, x, z, RESTO)
-    soltas(mut j, pl, false, true, true, 3)
-    carros(mut j, pl, x, z, aceso, false, .Todos)
+    if so == NAO || so == 0 {
+        j.manda(j.p.parede)
+        quadras(mut j, pl, x, z, COMUM)
+        detalhe(mut j, pl, x, z, COMUM)
+    }
+    if so == NAO || so == 1 {
+        j.manda(j.p.vitrine)
+        quadras(mut j, pl, x, z, VITRINE)
+        detalhe(mut j, pl, x, z, VITRINE)
+    }
+    if so == NAO || so == 2 {
+        j.manda(j.p.cidade)
+        ruas_de_pe(mut j, pl, x, z)
+        detalhe(mut j, pl, x, z, RESTO)
+    }
+    if so == NAO || so == 3 { soltas(mut j, pl, false, true, true, 3) }
+    if so == NAO || so == 4 { carros(mut j, pl, x, z, aceso, false, .Todos) }
     // gente e bicho: a pose e o lugar são os do quadro passado
-    povo(mut j, 3)
-    pombos(mut j, false)
-    vacas(mut j, 3)
-    arvores(mut j, pl, false, 0, false)
-    mato(mut j, false, 0, false)
-    pisos(mut j, pl, x, z, 0, COURO_RIO)
-    j.piso.mapas()
-    placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
-    terreno(mut j, pl, x, z)
+    if so == NAO || so == 5 {
+        povo(mut j, 3)
+        pombos(mut j, false)
+        vacas(mut j, 3)
+    }
+    if so == NAO || so == 6 { arvores(mut j, pl, false, 0, false) }
+    if so == NAO || so == 7 { mato(mut j, false, 0, false) }
+    if so == NAO { pisos(mut j, pl, x, z, 0, COURO_RIO) } else if so >= PISO_DE_TRAS && so < PISO_DE_TRAS + COURO_RIO {
+        pisos(mut j, pl, x, z, so - PISO_DE_TRAS, so - PISO_DE_TRAS + 1)
+    }
+    if so == NAO || so == 8 {
+        j.piso.mapas()
+        placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
+        terreno(mut j, pl, x, z)
+    }
+    if so != NAO && so != 9 { return }
     placa.Gl.liga(placa.MISTURA)
     placa.Gl.mistura(0x0302, 0x0303)
     j.tabela[38 * 4 + 3] = 1.0

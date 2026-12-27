@@ -372,6 +372,8 @@ const CROMO: u32 = 0x00F048
 const BORRACHA: u32 = 0x0020A0
 /// Raio da anilha maior.
 const ANILHA: f32 = 0.225
+/// Do meio até a ponta.
+const MEIA_BARRA: f32 = 0.98
 
 /// Um cilindro fechado, deitado em x.
 priv fn cilindro(mut f: Malha, x0: f32, x1: f32, r: f32, cor: u32, mat: u32) {
@@ -385,7 +387,7 @@ priv fn barra() -> Malha {
     let f = Malha.nova()
     cilindro(mut f, -0.66, 0.66, 0.0145, 0xFFC4C6C8, CROMO)
     for l in [1.0f32, -1.0] {
-        for (a, b, r, cor, mat) in [(0.66f32, 0.98f32, 0.025f32, 0xFFB4B6B8u32, CROMO), (0.66f32, 0.685f32, 0.04f32, 0xFFB4B6B8u32, CROMO), (0.69f32, 0.75f32, ANILHA, 0xFF1C1C1Eu32, BORRACHA), (0.755f32, 0.80f32, 0.17f32, 0xFF262AA8u32, BORRACHA)] { if l > 0.0 { cilindro(mut f, a, b, r, cor, mat) } else { cilindro(mut f, 0.0f32 - b, 0.0f32 - a, r, cor, mat) } }
+        for (a, b, r, cor, mat) in [(0.66f32, MEIA_BARRA, 0.025f32, 0xFFB4B6B8u32, CROMO), (0.66f32, 0.685f32, 0.04f32, 0xFFB4B6B8u32, CROMO), (0.69f32, 0.75f32, ANILHA, 0xFF1C1C1Eu32, BORRACHA), (0.755f32, 0.80f32, 0.17f32, 0xFF262AA8u32, BORRACHA)] { if l > 0.0 { cilindro(mut f, a, b, r, cor, mat) } else { cilindro(mut f, 0.0f32 - b, 0.0f32 - a, r, cor, mat) } }
     }
     f
 }
@@ -405,7 +407,7 @@ pub fn Jogo.barras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl 
             j.malha_barra = (vao, n)
         }
         let m = vezes(lugar(e.x, chao, e.z, e.yaw, 0.0, 0.0), lugar(0.0, ANILHA, 0.42, 0.0, 0.0, 0.0))
-        if j.treino.k == k && j.corpo.fe > 0.5 && !j.some_eu { m = vezes(lugar(j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 0.0), j.gente.barra_na_mao(j.av, 0, e.faz == .Rosca)) }
+        if j.treino.k == k && j.com_a_barra() { m = j.minha_barra() }
         for a in j.sala.am {
             if estacao_da_mao(a.mao) != k { continue }
             for p in j.povo.l { if p.id == a.id { m = vezes(vezes(lugar(p.x, p.y, p.z, p.yaw, 0.0, 0.0), escala(p.s)), j.gente.barra_na_mao(p.corpo.av, p.lin, e.faz == .Rosca)) } }
@@ -416,6 +418,19 @@ pub fn Jogo.barras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl 
         j.tri(j.malha_barra.1, 0, 1)
     }
 }
+
+/// Quem joga está com a barra na mão?
+priv fn Jogo.com_a_barra(j: Jogo) -> bool { j.treinando() && ESTACOES[j.treino.k].faz.com_barra() && j.corpo.fe > 0.5 && !j.some_eu }
+
+priv fn Jogo.minha_barra(j: Jogo) -> [f32; 16] { vezes(lugar(j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 0.0), j.gente.barra_na_mao(j.av, 0, ESTACOES[j.treino.k].faz == .Rosca)) }
+
+/// Para o quadro dobrado: a barra na mão anda por conta própria. A caixa é justa, porque há parede e chão perto: desconta a folga que
+/// `caixa_movida` dá aos carros.
+pub fn Jogo.barra_que_anda(j: Jogo, mut q: Vec<Corpo3>) {
+    if j.com_a_barra() { q.push(Corpo3 { quem: BARRA_ANDA, m: j.minha_barra(), cx: [MEIA_BARRA - 0.10, 0.015 - ANILHA, ANILHA - 0.10, ANILHA - 0.28] }) }
+}
+/// Número da barra entre os corpos, longe dos das pessoas e dos carros.
+const BARRA_ANDA: u64 = 900000000000
 
 /// O meio entre as duas palmas, no espaço da pessoa, com a barra atravessada de uma à outra.
 priv fn Gente.barra_na_mao(g: Gente, av: u64, lin: u64, rosca: bool) -> [f32; 16] {

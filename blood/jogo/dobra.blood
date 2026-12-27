@@ -217,6 +217,8 @@ pub fn Jogo.so_move(j: Jogo, f: [f32; 3]) -> bool {
     if j.em() == .None && d.partes.len() != j.quantas_partes() { return false }
     if d.rumo[0] * f[0] + d.rumo[1] * f[1] + d.rumo[2] * f[2] < GIRO_DOBRA { return false }
     if !(d.ligada && d.pode) || j.parede_rente(f, longe_de(j.cam, d.eu)) || j.alguem_colado(f) { return false }
+    // no meio das folhas cada uma anda muito mais que o fundo: ali só um quadro pode vir do inteiro
+    if d.movidos > 0 && longe_de(j.cam, d.eu) > 0.02 && j.bosque.nas_folhas(j.cam[0], j.cam[1], j.cam[2]) { return false }
     let em = match j.em() {
         .Some(i) => i + 1
         .None => 0

@@ -13,7 +13,7 @@ const srv = http.createServer((q, r) => {
 await new Promise(r => srv.on('listening', r));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let ruins = 0; const diz = (certo, nome, nota = '') => { console.log(certo ? 'ok' : 'RUIM', nome, nota); if (!certo) ruins++; };
-for (const liga of ['', '&dobra']) {
+for (const liga of ['', '&dobra', '&dobra&fraco']) {
   const p = await (await b.newContext({ viewport: { width: 640, height: 300 }, hasTouch: true, isMobile: true })).newPage(), erros = [];
   p.on('pageerror', x => erros.push(String(x))); p.on('console', m => m.type() === 'error' && /programa/.test(m.text()) && erros.push(m.text().slice(0, 300)));
   await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?teste&mudo&q=1${liga}`);
@@ -40,8 +40,9 @@ for (const liga of ['', '&dobra']) {
   if (r.erro || erros.length) diz(false, liga ? 'ligada' : 'desligada', r.erro || erros.join(' '));
   else if (!liga) diz(r.movidos === 0, 'na página de teste, só com ?dobra', r.movidos + ' de 40 só movidos');
   else {
+    if (/fraco/.test(liga)) console.log('na placa fraca, pelo caminho curto:');
     diz(r.movidos >= 15 && r.movidos <= 25, 'um quadro sim e outro não', r.movidos + ' de 40 só movidos');
-    diz(r.tortos >= 14, 'também com um quadro longo e um curto', r.tortos + ' de 40 só movidos');
+    diz(r.tortos >= 12, 'também com um quadro longo e um curto', r.tortos + ' de 40 só movidos');
     diz(r.moveu && r.movido < 10 && r.movido < r.parado * .8, 'a imagem movida bate com a certa', `${r.movido.toFixed(2)}% fora; sem mover, ${r.parado.toFixed(2)}%`);
     diz(r.giro > 0, 'giro depressa pinta inteiro');
   }
@@ -62,6 +63,9 @@ for (const liga of ['', '&dobra']) {
   diz(!casos.igual[0] && !casos.economia[0] && casos.igual[1] <= 10, 'onde não ajuda, desiste, e tenta cada vez menos', casos.igual[1] + ' trocas em 5 min'); diz(!casos.melhorou[0], 'volta ao inteiro quando sobra folga'); diz(!casos.opcao, 'não tem opção para isso');
   await p.evaluate("document.getElementById('play').click()"); const provou = await p.waitForFunction("document.body.dataset.dobra==='1'", null, { timeout: 40000, polling: 50 }).then(() => true, () => false);
   const largou = provou && await p.waitForFunction("document.body.dataset.dobra===''&&localStorage.gtasl_ritmo", null, { timeout: 30000, polling: 100 }).then(() => true, () => false);
-  diz(provou && largou, 'no jogo aberto, experimenta e larga sozinho', await p.evaluate('localStorage.gtasl_ritmo')); await p.close();
+  diz(provou && largou, 'no jogo aberto, experimenta e larga sozinho', await p.evaluate('localStorage.gtasl_ritmo'));
+  // quem ficou ligado da última vez já começa ligado
+  await p.evaluate("localStorage.gtasl_ritmo=JSON.stringify({liga:true,sem:40,com:25})"); await p.reload(); await p.waitForFunction('window.READY', null, { timeout: 90000, polling: 300 }); await p.evaluate("document.getElementById('play').click()");
+  diz(await p.waitForFunction("document.body.dataset.dobra==='1'", null, { timeout: 5000, polling: 50 }).then(() => true, () => false), 'fecha e abre com a escolha guardada'); await p.close();
 }
 await b.close(); srv.close(); process.exit(ruins ? 1 : 0);

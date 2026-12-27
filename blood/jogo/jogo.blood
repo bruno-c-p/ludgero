@@ -60,6 +60,8 @@ pub struct Jogo {
     /// só no computador: junta os quadros e fecha a imagem
     junta: Vec<Junta>
     pub dobra: Dobra
+    /// maior que 1, a malha simples entra mais perto
+    pub peso: f32 = 1.0
     modelos: Vec<Modelo>, frota: Vec<Carro>, de_perto: Vec<Carro>, lendo: Vec<Lendo>, capacete: Peca, miudos: Carro, relogio: u32
     /// câmera na cabeça de quem dirige; para onde o carro apontava no quadro passado; cabeça empurrada pela força; ponteiros
     /// a pé: 0 perto, 1 longe, 2 nos olhos; no veículo: 0 perto, 1 longe, 2 capô (ou capacete), 3 dentro
@@ -570,17 +572,20 @@ pub fn passo(h: u64, dt: f32, w: u32, a: u32) needs { placa.Gl, placa.Pagina } {
     std.hot.with_box_mut<Jogo, ()>(h) { j => um_quadro(mut j, dt, w.to_i32(), a.to_i32()) }
 }
 
-/// Liga o quadro dobrado (dobra.blood). 1: inteiro. 2: pelo caminho curto, para placa fraca, e aí fica nele até a página fechar.
+/// Liga o quadro dobrado (dobra.blood). 1: inteiro. 2, ou placa fraca: pelo caminho curto, e aí fica nele até a página fechar.
 @export("jogo_dobra")
 pub fn liga_dobra(h: u64, sim: u32) { std.hot.with_box_mut<Jogo, ()>(h) { j =>
         if !j.p.rapido { return }
-        if sim == 2 { j.dobra.encurta() }
+        if sim == 2 || j.peso > 2.5 { j.dobra.encurta() }
         j.dobra.ligada = sim > 0
         j.dobra.pode = false
         j.p.funda = sim > 0
         j.p.h = 0
     }
 }
+/// Para medir: a malha simples entra `k` vezes mais perto.
+@export("jogo_peso")
+pub fn muda_peso(h: u64, k: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.peso = k } }
 
 /// Só o mundo anda, sem desenhar (para as medições).
 @export("jogo_simula")

@@ -2,7 +2,7 @@ from bairro import *
 from dest5_pecas import *
 # as frentes e6, e7 e e276 saíam atravessadas na SC-108 (o lado e desta rua é a rodovia): ficam fora, o gramado vai do outro lado
 def becker(p): # e6: caixa de frente vermelha e lados brancos, painéis de foto e o nome; fundo do prédio sem referência
-    L, D = p.L, p.D; H = 7.; vm = 0xb52e2a; b = 0xe2e2dd; F = [dict(k='W', x=12.2, y=.02, w=6.4, h=3., c=0x55585a)]
+    L, D = p.L, p.D; H = 7.; vm = 0xb52e2a; b = 0xe2e2dd; F = [dict(k='W', ramo=0, x=12.2, y=.02, w=6.4, h=3., c=0x55585a)]
     par(p, L, p.low, H, vm, F)
     for q in 'def':
         with p.lado(q): par(p, L if q == 'f' else D, p.low, H, b)

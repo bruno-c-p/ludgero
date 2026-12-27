@@ -1,16 +1,16 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
 import { liga as ligaSom } from './som.js?v=83f489e19a09';
-import { ligaMapa } from './mapa.js?v=da10af2e420e';
-import { ligaPainel } from './painel.js?v=67a4b251d8c8';
+import { ligaMapa } from './mapa.js?v=ceb2351856a2';
+import { ligaPainel } from './painel.js?v=83c75cf810f2';
 import { ligaComando, guarda } from './comando.js?v=cdf7207e38fa';
-import { ligaSala } from './sala.js?v=8990e6658144';
+import { ligaSala } from './sala.js?v=3d354f326200';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=a9bff03d7a61';
 import { nomeDaPlaca, formatoDaCena, placaFraca } from './aparelho.js?v=48c0300aa8af';
 import { tiraTabelas, poeTabelas } from './tabelas.js?v=216124057f39';
 import { poupa } from './poupa.js?v=69313c70fa8f';
-import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=50bd61eaddad';
+import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=66c8a2f30a83';
 import { compressorDe, semCompressao } from './aperta.js?v=e98c34c1d1a2';
 window.VIVA = 1; const nasceu = performance.now(); try { delete sessionStorage.ludgero_volta; } catch { } // todos os programas da página chegaram (o aviso de quem não chegou está em pagina.mjs)
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
@@ -244,7 +244,7 @@ const oficina = { aberta: () => !!posta?.aberta(), fecha: () => posta?.fecha(), 
   if (posta) return posta.abre(); if (trazendo) return; trazendo = true;
   try {
     const estilo = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'oficina.css?v=18bdea795362' }), chegou = new Promise((s, n) => { estilo.onload = s; estilo.onerror = n; }); document.head.append(estilo);
-    const [m] = await Promise.all([import('./oficina.js?v=47bfc92f7679'), chegou.catch(x => { estilo.remove(); throw x; })]); posta = m.ligaOficina({ e, jogo, guarda, tela, faz: f => fila.push(f), comando: () => comando, toast: painel.toast }); posta.abre();
+    const [m] = await Promise.all([import('./oficina.js?v=3c9f25727c2b'), chegou.catch(x => { estilo.remove(); throw x; })]); posta = m.ligaOficina({ e, jogo, guarda, tela, faz: f => fila.push(f), comando: () => comando, toast: painel.toast }); posta.abre();
   } catch { painel.toast('A oficina não carregou. Tenta de novo.'); } finally { trazendo = false; }
 } };
 $('ofab').onclick = () => oficina.abre();

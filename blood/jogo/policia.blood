@@ -86,6 +86,10 @@ pub fn Jogo.assusta(mut j: Jogo, x: f32, z: f32, r: f32) {
         j.povo.l[q].foge = 8.0f32 + j.vida.so.u() * 4.0
         j.povo.l[q].lider = 0
     }
+    for i in 0..j.carros.len() {
+        let c = j.carros[i]
+        if c.dono == .Transito && !c.pm && c.longe == 0 && hip(c.x - x, c.z - z) < r * 0.7 { j.mots[i].susto = std.f32.max(j.mots[i].susto, 5.0f32 + j.vida.so.u() * 4.0) }
+    }
 }
 
 /// Machuca a pessoa `i` e a empurra. `leve`: só cai se já estava mal.
@@ -262,27 +266,21 @@ priv fn Jogo.atira(mut j: Jogo) {
     let boca: [f32; 3] = [j.eu.x + h[0] * cy + h[2] * sy + d[0] * 0.3, j.eu.y + h[1] + d[1] * 0.3 + 0.03, j.eu.z + h[2] * cy - h[0] * sy + d[2] * 0.3]
     j.efeitos.clarao(boca[0], boca[1], boca[2])
     let gente = NAO
-    let carro = NAO
+    // nada entre a câmera e o jogador leva o tiro
+    let sai = std.f32.max(1.0, (j.eu.x - o[0]) * d[0] + (j.eu.y + 1.2 - o[1]) * d[1] + (j.eu.z - o[2]) * d[2])
     for i in 0..j.povo.l.len() {
         let p = j.povo.l[i]
-        if p.faz == .Caido { continue }
+        if p.faz == .Caido || (p.faz == .Amigo && j.sala.num_veiculo(p.id)) { continue }
         let v: [f32; 3] = [p.x - o[0], p.y + 1.0 - o[1], p.z - o[2]]
         let k = v[0] * d[0] + v[1] * d[1] + v[2] * d[2]
-        if k < 1.0 || k > ate || hip(v[0] - d[0] * k, v[2] - d[2] * k) > 0.38 || modulo(v[1] - d[1] * k) > 0.95 { continue }
+        if k < sai || k > ate || hip(v[0] - d[0] * k, v[2] - d[2] * k) > 0.38 || modulo(v[1] - d[1] * k) > 0.95 { continue }
         ate = k
         gente = i
     }
-    for i in 0..j.carros.len() {
-        let q = j.carros[i]
-        let v: [f32; 3] = [q.x - o[0], q.y + 0.8 - o[1], q.z - o[2]]
-        let k = v[0] * d[0] + v[1] * d[1] + v[2] * d[2]
-        if k < 1.0 || k > ate { continue }
-        let a = v[0] - d[0] * k
-        let b = v[1] - d[1] * k
-        let e = v[2] - d[2] * k
-        if std.f32.sqrt(a * a + b * b + e * e) > FROTA[q.tipo].hx + 0.35 { continue }
-        ate = k
-        carro = i
+    let alvo = j.mira_nos_veiculos(o, d, sai, ate)
+    let carro = alvo.carro
+    if carro != NAO {
+        ate = alvo.k
         gente = NAO
     }
     let vaca = NAO
@@ -308,10 +306,22 @@ priv fn Jogo.atira(mut j: Jogo) {
         j.fere(gente, 55.0, d[0] * 3.0, d[2] * 3.0, false)
         if p.faz != .Amigo { j.crime(if p.pm { 24.0 } else { 18.0 }, p.id, p.pm) }
     } else if carro != NAO {
-        j.fura_em(carro, 0.07, [x, y, z], d)
-        j.efeitos.faiscas(x, y, z, 4.0)
-        j.eco(IMPACTO, x, y, z, 1.0)
-        j.crime(if j.carros[carro].pm { 25.0 } else { 8.0 }, 0, false)
+        let pm = j.carros[carro].pm
+        if alvo.lata {
+            j.fura_em(carro, TIRO_NA_LATA, [x, y, z], d)
+            if j.carros[carro].longe == 0 { j.mots[carro].baleado += TIRO_NA_LATA }
+            j.assusta_motorista(carro)
+            j.efeitos.faiscas(x, y, z, 4.0)
+            j.eco(IMPACTO, x, y, z, 1.0)
+        }
+        match alvo.quem {
+            .Ninguem => j.crime(if pm { 25.0 } else { 8.0 }, 0, false)
+            .Motorista => {
+                let id = j.fere_motorista(carro, 55.0, d[0] * 3.0, d[2] * 3.0)
+                j.crime(if pm { 24.0 } else { 18.0 }, id, pm)
+            }
+            .Amigo(id) => j.acerta_amigo(id, 55.0, d[0] * 3.0, d[2] * 3.0)
+        }
     } else {
         if ate < alcance - 1.0 {
             j.efeitos.lasca(x, y, z)
@@ -370,7 +380,7 @@ pub fn Jogo.vigia(mut j: Jogo, dt: f32) {
     let (x, _, z) = j.onde_esta()
     if j.pol.estrelas > 0 {
         let perto = false
-        for c in j.carros { if c.dono == .Policia && c.longe == 0 && hip(c.x - x, c.z - z) < 105.0 { perto = true } }
+        for c in j.carros { if c.dono == .Policia && c.longe == 0 && !c.morreu() && hip(c.x - x, c.z - z) < 105.0 { perto = true } }
         if perto { j.pol.sumiu = 0.0 } else {
             j.pol.sumiu += dt
             if j.pol.sumiu > 9.0 + j.pol.estrelas.to_f32() * 4.0 {
@@ -401,7 +411,7 @@ pub fn Jogo.chama_policia(mut j: Jogo) {
             continue
         }
         let d = hip(v.x - x, v.z - z)
-        if (d > 380.0 || (quer == 0 && d > 90.0) || (d > 60.0 && v.morreu())) && !j.visto(v.x, v.z) {
+        if (d > 380.0 || (quer == 0 && d > 90.0) || (d > 60.0 && (v.morreu() || j.mots[i].morto(v)))) && !j.visto(v.x, v.z) {
             j.some(i)
             continue
         }
@@ -409,8 +419,8 @@ pub fn Jogo.chama_policia(mut j: Jogo) {
             i += 1
             continue
         }
-        if v.morreu() {
-            // destruída não conta: outra vem no lugar
+        if v.morreu() || j.mots[i].morto(v) {
+            // destruída, ou sem motorista, não conta: outra vem no lugar
             i += 1
             continue
         }

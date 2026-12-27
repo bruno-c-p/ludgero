@@ -10,6 +10,8 @@ pub struct Piloto {
     pub visto: bool = false, pub dist: f32 = 999.0
     /// 0 em pé do lado esquerdo da moto, 1 montado
     pub sobe: f32 = 1.0
+    /// 1 caído por cima do volante, sem vida
+    pub tomba: f32 = 0.0
 }
 
 /// Alvos do corpo montado, em metros da moto: quadril, tronco, pés e mãos (esquerdo primeiro).
@@ -519,6 +521,17 @@ pub fn pilotos(mut j: Jogo, dt: f32) {
             if v.dono == .Jogador || (j.quadro + lin) % n == 0 {
                 if v.dono == .Jogador { k.sobe = limita(j.sobe, 0.0, 1.0) } else { k.sobe = std.f32.min(1.0, k.sobe + dt * n.to_f32() / 0.95) }
                 let t = if moto { k.monta(v, dt * n.to_f32()) } else { k.senta(v, dt * n.to_f32()) }
+                if !moto && v.dono != .Jogador {
+                    k.tomba = if j.mots[i].morto(v) { std.f32.min(1.0, k.tomba + dt * n.to_f32() / 0.45) } else { 0.0f32 }
+                    if k.tomba > 0.0 {
+                        let q = suave(0.0, 1.0, k.tomba)
+                        t.pitch += 0.42 * q
+                        t.curva += 0.55 * q
+                        t.cabeca += 0.35 * q
+                        t.lado += 0.12 * q
+                        t.olha *= 1.0f32 - q
+                    }
+                }
                 if !moto && v.porta[0] > 0.0 { j.puxa_a_porta(v, mut t) }
                 let casco = if moto { casco_moto(v, true) } else { lugar_no_carro(v) }
                 j.gente.posa_montado(if v.dono == .Jogador { j.av } else { k.av }, if v.dono == .Jogador { 1.0 } else { k.s }, t, casco, lin)

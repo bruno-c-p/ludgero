@@ -223,6 +223,27 @@ pub fn olha(h: u64, dx: f32, dy: f32) {
     }
 }
 
+/// Para os testes: vira a vista para o ponto (x, y, z) do sistema do veículo `i`, com y a partir do chão; com y negativo, para o peito de quem dirige.
+@export("jogo_mira")
+pub fn mira(h: u64, i: u32, x0: f32, y0: f32, z0: f32) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        let (x, y, z) = (x0, y0, z0)
+        let v = j.carros[i.to_u64()]
+        if y < 0.0 {
+            let (a, b) = corpo_no_banco(v, 0)
+            x = a[0]
+            y = mistura(a[1], b[1], 0.6)
+            z = mistura(a[2], b[2], 0.6)
+        }
+        let (s, c) = std.f32.sin_cos(v.yaw)
+        let dx = v.x + c * x + s * z - j.cam[0]
+        let dz = v.z - s * x + c * z - j.cam[2]
+        j.e.yaw = std.f32.atan2(dx, dz)
+        j.e.pitch = limita(j.e.pitch + std.f32.atan2(v.y + y - j.cam[1], hip(dx, dz)) - j.olhar(), -1.25, 1.1)
+        j.e.parado = 0.0
+    }
+}
+
 /// Para conferir as pessoas: o jogador vira o corpo `av`, com a aparência pedida, e a câmera fica a `d` metros do rosto dele.
 @export("jogo_retrato")
 pub fn retrato(h: u64, av: u32, pele: u32, barba: f32, chapeu: u32, oculos: u32, k: f32, giro: f32, d: f32) {
@@ -442,6 +463,11 @@ pub fn veiculo(h: u64, i: u32, k: u32) -> f64 {
             25 => j.frota[c.tipo].pe[1].to_f64()
             18 => (c.nid & 0xFFFFFFFFFFFF).to_f64()
             17 => Sorte.de(0, j.mots[i.to_u64()].gente.to_u64()).s.to_f64()
+            // tiros: estrago, o que quem dirige levou, se foge, se queima (1) ou já explodiu (2)
+            34 => c.dano.to_f64()
+            35 => if j.mots[i.to_u64()].morto(c) { 99.0 } else { j.mots[i.to_u64()].ferido.to_f64() }
+            36 => j.mots[i.to_u64()].susto.to_f64()
+            37 => if c.queima() { 1.0 } else if c.fogo > 0.0 { 2.0 } else { 0.0 }
             _ => c.tomb.to_f64()
         }
     }
@@ -880,12 +906,20 @@ pub fn Jogo.desce_carona(mut j: Jogo) {
     }
 }
 
+/// Do pé até o meio da cabine: num caminhão ela fica a uns 4 m do meio do veículo.
+priv fn da_cabine(c: Carrinho, x: f32, z: f32) -> f32 {
+    let (s, co) = std.f32.sin_cos(c.yaw)
+    let f = FROTA[c.tipo].banco[2]
+    hip(c.x + s * f - x, c.z + co * f - z)
+}
+
 priv fn Jogo.carro_perto(j: Jogo) -> u64 {
     let melhor: f32 = 4.0
     let qual = NAO
     for i in 0..j.carros.len() {
         let c = j.carros[i]
         let d = hip(c.x - j.eu.x, c.z - j.eu.z)
+        if FROTA[c.tipo].caminhao { d = std.f32.min(d, da_cabine(c, j.eu.x, j.eu.z)) }
         if d < melhor && c.rapidez() < 4.0 && !c.morreu() && c.dono != .Amigo {
             melhor = d
             qual = i
@@ -1322,6 +1356,7 @@ priv fn Jogo.solta_modelos(mut j: Jogo) needs { placa.Gl } {
     for k in BICIS..VEICULOS { quer[k] = true }
     for k in j.vida.elenco { quer[k] = true }
     for k in j.vida.motos { quer[k] = true }
+    for k in j.vida.caminhoes { quer[k] = true }
     for f in FIXOS { quer[qual_veiculo(f.3)] = true }
     for c in j.carros { quer[c.tipo] = true }
     let (n, velho) = (0u64, NAO)
@@ -1748,6 +1783,8 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         j.vida.escala(agora)
         for k in j.vida.elenco { j.pede_carro(k) }
         for k in j.vida.motos { j.pede_carro(k) }
+        // no aparelho fraco, um modelo de caminhão por vez
+        for i in 0..std.num.min(if j.peso > 2.5 { 1u64 } else { 2u64 }, j.vida.caminhoes.len()) { j.pede_carro(j.vida.caminhoes[i]) }
         povoa(mut j, false, Ceu.as(j.hora, 0.0).noite)
     }
     j.sala.agora = placa.Pagina.agora()
@@ -2122,6 +2159,7 @@ pub fn muda_tempo(h: u64, chuva: f32, hora: f32) {
 pub fn perdoa(h: u64) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
         j.pol.estrelas = 0
+        j.pol.balas = std.num.max(j.pol.balas, 12)
         j.pol.calor = 0.0
     }
 }
@@ -2137,7 +2175,8 @@ pub fn surge(h: u64, tipo: u32) -> u32 needs { placa.Pagina } {
         if j.tem[k] {
             let (x, _, z) = j.onde_esta()
             let (s, c) = std.f32.sin_cos(j.e.yaw)
-            let v = Carrinho { x: x + s * 6.0, z: z + c * 6.0, yaw: j.e.yaw + 1.57, mao: true, tipo: k, cor: cor_nova(k, j.carros, mut j.vida.so), dono: .Ninguem }
+            j.numero_carro += 1
+            let v = Carrinho { x: x + s * 6.0, z: z + c * 6.0, yaw: j.e.yaw + 1.57, mao: true, tipo: k, cor: cor_nova(k, j.carros, mut j.vida.so), dono: .Ninguem, num: j.numero_carro }
             if tipo & 256 != 0 { v.dono = .Transito }
             if pm {
                 v.pm = true
@@ -2494,7 +2533,7 @@ priv fn camera(mut j: Jogo, dt: f32) {
             if j.modo_carro == 2 && j.drone.est != .Voando && j.pol.fim <= 0.0 {
                 // em cima do capô
                 let q = casco_de(v)
-                let y0 = FROTA[v.tipo].h - 0.22
+                let y0 = FROTA[v.tipo].teto - 0.22
                 if j.e.parado > 1.6 {
                     j.e.yaw = v.yaw
                     j.e.pitch = v.pitch - 0.06
@@ -2507,6 +2546,11 @@ priv fn camera(mut j: Jogo, dt: f32) {
             d = (if FROTA[v.tipo].moto { 4.6f32 } else { 6.2f32 }) * (if j.modo_carro == 1 { 1.5f32 } else { 1.0f32 }) * j.dist / 5.0 * (1.0f32 + limita(r / 60.0, 0.0, 1.0) * 0.12)
             alvo = [v.x, v.y + 1.35, v.z]
             min = FROTA[v.tipo].hz + 1.6
+            if FROTA[v.tipo].caminhao {
+                // mais para trás e mais alto: a carroceria não pode tapar a rua
+                d += FROTA[v.tipo].hz * 1.25 - 1.6
+                alvo[1] = v.y + 0.7 + FROTA[v.tipo].h * 0.62
+            }
         }
         .None => {
             d = j.dist * 0.78

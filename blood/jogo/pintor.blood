@@ -3,7 +3,7 @@ namespace jogo
 
 /// Um programa e onde ficam os seus números.
 @derive(Copy)
-pub struct Prog { pub p: u32, pub uc: i32, pub uj: i32, pub ul: i32, pub um: i32, pub ut: i32, pub ue: i32, pub uv: i32 = 0, pub ud: i32 = 0, pub ux: i32 = 0, pub ua: i32 = 0 }
+pub struct Prog { pub p: u32, pub uc: i32, pub uj: i32, pub ul: i32, pub um: i32, pub ut: i32, pub ue: i32, pub uv: i32 = 0, pub ud: i32 = 0, pub ux: i32 = 0, pub ua: i32 = 0, pub uk: i32 = 0, pub uf: i32 = 0 }
 
 const FOTOS: [str; 19] = ["uCor", "uNor", "uOrm", "uSombra", "uEnv", "uLamp", "uRuido", "uMatA", "uMatB", "uAlt", "uMata", "uFoto", "tA", "tB", "uPos", "uEc", "uIrr", "uPoste", "uFolha"]
 /// Onde fica a foto de folha: a cor numa camada e o recorte na outra (ver Pintor.separa).
@@ -25,7 +25,7 @@ pub fn cabeca(marca: str, l: [str]) -> str {
 pub fn Prog.de(p: u32) -> Prog needs { placa.Gl } {
     placa.Gl.usa(p)
     for i in 0..19u64 { placa.Gl.u1i(placa.Gl.uniforme(p, FOTOS[i]), i.to_i32()) }
-    Prog { p, uc: placa.Gl.uniforme(p, "uC"), uj: placa.Gl.uniforme(p, "uJ"), ul: placa.Gl.uniforme(p, "uL"), um: placa.Gl.uniforme(p, "uM"), ut: placa.Gl.uniforme(p, "uT"), ue: placa.Gl.uniforme(p, "uE"), uv: placa.Gl.uniforme(p, "uV"), ud: placa.Gl.uniforme(p, "uD"), ux: placa.Gl.uniforme(p, "uX"), ua: placa.Gl.uniforme(p, "uA") }
+    Prog { p, uc: placa.Gl.uniforme(p, "uC"), uj: placa.Gl.uniforme(p, "uJ"), ul: placa.Gl.uniforme(p, "uL"), um: placa.Gl.uniforme(p, "uM"), ut: placa.Gl.uniforme(p, "uT"), ue: placa.Gl.uniforme(p, "uE"), uv: placa.Gl.uniforme(p, "uV"), ud: placa.Gl.uniforme(p, "uD"), ux: placa.Gl.uniforme(p, "uX"), ua: placa.Gl.uniforme(p, "uA"), uk: placa.Gl.uniforme(p, "uK"), uf: placa.Gl.uniforme(p, "uF") }
 }
 
 /// Lado do mapa de sombra; no celular, `lado_sombra`.
@@ -42,7 +42,7 @@ pub struct Pintor {
     pub sombra: Prog, pub sombra_modelo: Prog, pub gente: Prog, pub sombra_gente: Prog, pub copia: Prog
     pub risco: Prog, pub grao: Prog, pub chuva: Prog, pub nave: Prog, pub pingo: Prog, pub carta: Prog
     pub nada: u32, pub grade: u32, pub quadro: u32, pub copias: u32
-    pub t_alt: u32, pub t_mata: u32, pub t_foto: u32, pub t_ruido: u32, pub t_lamp: u32, pub t_poste: u32, pub t_ceu: [u32; 6]
+    pub t_alt: u32, pub t_pende: u32, pub t_rua_perto: u32, paginas: Vec<Pagina_>, pub t_mata: u32, pub t_foto: u32, pub t_ruido: u32, pub t_lamp: u32, pub t_poste: u32, pub t_ceu: [u32; 6]
     pub ceus: [u32; 3], pub env: [u32; 2], pub a_env: u32, pub ceu_cru: u32, pub a_ceu_cru: u32, pub irr: [u32; 2], pub a_irr: [u32; 2], pub t_rua: u32, pub mat_a: u32, pub mat_b: u32, pub tiras: [u32; 31]
     pub t_mato: [u32; 2], pub mato_feito: [bool; 3] = [false, false, false], pub mato_pedidos: u32 = 0, pub t_chapas: u32 = 0, pub t_retrato: [u32; 2], pub t_pele: u32, pub t_poro: u32, pub fotos_gente: [u32; 30], pub corpos: [u32; 2], pilhas: [Pilha_; 4], pub t_ossos: u32, pub t_praca: u32, pub placas: [u32; 2], pub reta: u32, pub fosca: u32
     pub t_sombra: u32, pub a_sombra: [u32; 3]
@@ -182,7 +182,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         corta: Prog.novo([tela.clone()], [FS_CORTA]),
         desce: Prog.novo([tela.clone()], [FS_DESCE]),
         final_: Prog.novo([tela.clone()], [FS_FINAL]),
-        sombra: Prog.novo([LUGAR, VS_SOMBRA], [FS_NADA]),
+        sombra: Prog.novo([LUGAR, AMASSA, VS_SOMBRA], [FS_NADA]),
         sombra_modelo: Prog.novo([sombra_mod.clone(), VS_MODELO], [RAMO, FS_SOMBRA]),
         gente: de_dia(T_GENTE),
         sombra_gente: Prog.novo([sombra_mod, VS_GENTE], [FS_NADA]),
@@ -195,7 +195,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         pingo: Prog.novo([VS_PINGO], [FS_PINGO]),
         carta: Prog.novo([VS_CARTA], [FS_CARTA]),
         nada: placa.Gl.vao(), grade: 0, quadro: 0, copias: placa.Gl.buffer(),
-        t_alt: 0, t_mata: 0, t_foto: 0, t_ruido: 0, t_lamp: 0, t_poste: 0, t_ceu: [0u32; 6], ceus: [0u32; 3], env: [0u32; 2], a_env: 0, ceu_cru: 0, a_ceu_cru: 0, irr: [0u32; 2], a_irr: [0u32; 2], t_rua: 0, mat_a: 0, mat_b: 0, tiras: [0u32; 31],
+        t_alt: 0, t_pende: 0, t_rua_perto: 0, paginas: [], t_mata: 0, t_foto: 0, t_ruido: 0, t_lamp: 0, t_poste: 0, t_ceu: [0u32; 6], ceus: [0u32; 3], env: [0u32; 2], a_env: 0, ceu_cru: 0, a_ceu_cru: 0, irr: [0u32; 2], a_irr: [0u32; 2], t_rua: 0, mat_a: 0, mat_b: 0, tiras: [0u32; 31],
         t_mato: [0u32; 2], t_retrato: [0u32; 2], t_pele: 0, t_poro: 0, fotos_gente: [0u32; 30], corpos: [0u32; 2], pilhas: [Pilha_ {}; 4], t_ossos: 0, t_praca: 0, placas: [0u32; 2], reta: 0, fosca: 0, t_sombra: 0, a_sombra: [0u32; 3], t_guarda: 0, a_guarda: [0u32; 2],
         w: 0, h: 0, a_ms: 0, r_cor: 0, r_z: 0, a_cor: 0, t_cor: 0, rapido: placa.Pagina.celular() == 1, a_brilho: [0u32; 4], t_brilho: [0u32; 4], n: 0,
     }
@@ -427,106 +427,177 @@ priv fn Pintor.malhas_fixas(mut p: Pintor) needs { placa.Gl } {
     placa.Gl.liga_vao(0)
 }
 
-/// Linhas de um mapa grande montadas e subidas por vez: inteiro, ele ficaria na memória do programa, que não encolhe.
-const FAIXA_MAPA: u64 = 128
-
-/// O mapa de alturas em dois bytes por ponto. Embaixo dele, na mesma textura, vai a altura do chão sobre a água do rio, que só existe
-/// perto do rio: primeiro uma tabela com um ponto por quadrado de 32, com o número da página dele ou zero, e depois as páginas.
+/// Pontos, de 4 em 4 m, de cada lado da janela de pedaços: as alturas dela enchem a parte de cima da textura.
+const LADO_JANELA: i32 = 1024
+/// Embaixo da janela vão o relevo grosso do mundo e, ao lado, a tabela do rio: um ponto por quadrado de 32, com o número da página dele ou zero. Depois
+/// deles, as páginas: a altura do chão sobre a água, que só existe perto do rio.
 const LADO_PAGINA: u64 = 32
-const TABELA_RIO: u64 = 65
-const POR_LINHA: u64 = 64
+const TABELA_EM: i32 = 300
+const POR_LINHA: u64 = 32
+const PAGINAS_EM: i32 = 1024 + CZ * 16 + 2
 
-/// Alturas na placa.
-pub fn Pintor.relevo(mut p: Pintor, m: Mundo) needs { placa.Gl } {
-    let (tabela, paginas) = paginas_do_rio(m)
-    let linhas = (paginas.len() + POR_LINHA - 1) / POR_LINHA
-    p.t_alt = placa.Gl.textura()
-    placa.Gl.liga_tex(0, placa.T2, p.t_alt)
-    placa.Gl.guarda_2d(placa.T2, 1, placa.RG8, 2049, (N + TABELA_RIO + linhas * LADO_PAGINA).to_i32())
-    placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
-    placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)
-    let ini: u64 = 0
-    while ini < N {
-        let fim = std.num.min(ini + FAIXA_MAPA, N)
-        placa.Gl.sobe_tex_pares(placa.T2, 0, ini.to_i32(), N.to_i32(), (fim - ini).to_i32(), placa.RG, m.h[ini * N..fim * N])
-        ini = fim
-    }
-    placa.Gl.sobe_tex(placa.T2, 0, N.to_i32(), TABELA_RIO.to_i32(), TABELA_RIO.to_i32(), placa.RG, tabela)
-    let lado = LADO_PAGINA.to_i32()
-    for k in 0..paginas.len() {
-        placa.Gl.sobe_tex(placa.T2, (k % POR_LINHA).to_i32() * lado, (N + TABELA_RIO + k / POR_LINHA * LADO_PAGINA).to_i32(), lado, lado, placa.RG, paginas[k])
-    }
-}
+/// Uma página do rio: o quadrado dela e os pontos do rio que contam ali.
+pub struct Pagina_ { i: i32, j: i32, perto: Vec<f32> }
 
-/// Quanto o chão está acima da água do rio, em milímetros a partir de -4 m, nos quadrados por onde ele passa; longe do rio, 9 m.
-priv fn paginas_do_rio(m: Mundo) -> (Vec<u8>, Vec<Vec<u8>>) {
-    let tabela: Vec<u8> = Vec.filled(TABELA_RIO * TABELA_RIO * 2, 0)
-    let paginas: Vec<Vec<u8>> = []
+/// As texturas do chão, ainda sem pedaço nenhum. `n`: a inclinação do mundo a cada 16 m (Mundo.longe).
+pub fn Pintor.relevo(mut p: Pintor, m: Mundo, n: [u8]) needs { placa.Gl } {
+    let (tw, th) = ((CX * 4).to_u64(), (CZ * 4).to_u64())
+    let tabela: Vec<u8> = Vec.filled(tw * th * 2, 0)
     for q in 0..m.rio.len() / 3 {
         let a = std.f32.round((m.rio[q * 3] - X0) / 4.0).to_i32()
         let b = std.f32.round((m.rio[q * 3 + 1] - Z0) / 4.0).to_i32()
-        for v in std.num.max(b - 18, 0)..std.num.min(b + 19, N.to_i32()) {
-            for u in std.num.max(a - 18, 0)..std.num.min(a + 19, N.to_i32()) {
-                let (x, z) = (u.to_u64(), v.to_u64())
-                let t = (z / LADO_PAGINA * TABELA_RIO + x / LADO_PAGINA) * 2
-                let n = tabela[t].to_u64() | tabela[t + 1].to_u64() << 8
-                if n == 0 {
-                    let nova: Vec<u8> = Vec.with_capacity(LADO_PAGINA * LADO_PAGINA * 2)
-                    for _ in 0..LADO_PAGINA * LADO_PAGINA {
-                        nova.push(200)
-                        nova.push(50)
-                    }
-                    paginas.push(nova)
-                    n = paginas.len()
-                    tabela[t] = (n & 255).to_u8()
-                    tabela[t + 1] = (n >> 8).to_u8()
+        for v in std.num.max(b - 18, 0) >> 5..=std.num.min(b + 18, CZ * 128 - 1) >> 5 {
+            for u in std.num.max(a - 18, 0) >> 5..=std.num.min(a + 18, CX * 128 - 1) >> 5 {
+                let t = (v.to_u64() * tw + u.to_u64()) * 2
+                if tabela[t] != 0 || tabela[t + 1] != 0 { continue }
+                let g = Pagina_ { i: u, j: v, perto: [] }
+                // a água de um ponto é a do trecho do rio a menos de 160 m
+                for w in 0..m.rio.len() / 3 {
+                    let x = m.rio[w * 3] - X0 - (u.to_f32() * 128.0 + 64.0)
+                    let z = m.rio[w * 3 + 1] - Z0 - (v.to_f32() * 128.0 + 64.0)
+                    if modulo(x) < 230.0 && modulo(z) < 230.0 { for e in 0..3u64 { g.perto.push(m.rio[w * 3 + e]) } }
                 }
-                let k = (z % LADO_PAGINA * LADO_PAGINA + x % LADO_PAGINA) * 2
-                if paginas[n - 1][k] != 200 || paginas[n - 1][k + 1] != 50 { continue }
-                let e = (limita(m.alto(z * N + x) - m.agua(X0 + u.to_f32() * 4.0, Z0 + v.to_f32() * 4.0), -4.0, 8.9) + 4.0) * 1000.0
-                paginas[n - 1][k] = (e.to_u32() & 255).to_u8()
-                paginas[n - 1][k + 1] = (e.to_u32() >> 8).to_u8()
+                p.paginas.push(g)
+                tabela[t] = (p.paginas.len() & 255).to_u8()
+                tabela[t + 1] = (p.paginas.len() >> 8).to_u8()
             }
         }
     }
-    (tabela, paginas)
+    let linhas = ((p.paginas.len() + POR_LINHA - 1) / POR_LINHA * LADO_PAGINA).to_i32()
+    p.t_alt = placa.Gl.textura()
+    placa.Gl.liga_tex(0, placa.T2, p.t_alt)
+    placa.Gl.guarda_2d(placa.T2, 1, placa.RG8, LADO_JANELA, PAGINAS_EM + linhas)
+    placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
+    placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)
+    placa.Gl.sobe_tex_pares(placa.T2, 0, LADO_JANELA, CX * 16 + 1, CZ * 16 + 1, placa.RG, m.grosso)
+    placa.Gl.sobe_tex(placa.T2, TABELA_EM, LADO_JANELA, tw.to_i32(), th.to_i32(), placa.RG, tabela)
+    let seca: Vec<u8> = Vec.with_capacity(LADO_PAGINA * LADO_PAGINA * 2)
+    for _ in 0..LADO_PAGINA * LADO_PAGINA {
+        seca.push(200)
+        seca.push(50)
+    }
+    for k in 0..p.paginas.len() { p.sobe_pagina(k, seca) }
+    // para que lado o terreno pende: na primeira camada a janela, um ponto a cada 4 m; na segunda o mundo, esticado para caber
+    p.t_pende = placa.Gl.textura()
+    placa.Gl.liga_tex(0, placa.T2A, p.t_pende)
+    placa.Gl.guarda_3d(placa.T2A, 11, placa.RG8, LADO_JANELA, LADO_JANELA, 2)
+    placa.Gl.tex_param(placa.T2A, placa.MIN, placa.TRILINEAR)
+    placa.Gl.tex_param(placa.T2A, placa.MAG, placa.LINEAR)
+    placa.Gl.tex_param(placa.T2A, placa.WRAP_S, placa.REPETE)
+    placa.Gl.tex_param(placa.T2A, placa.WRAP_T, placa.REPETE)
+    placa.Gl.sobe_camada(0, 0, 1, LADO_JANELA, LADO_JANELA, placa.RG, estica(n, (CX * 32).to_u64(), (CZ * 32).to_u64(), LADO_JANELA.to_u64()))
+    // distância da rua e capim, a cada 2 m; no celular, a cada 4
+    p.t_rua_perto = textura_2d(placa.RGBA8, p.lado_campo() * JAN, p.lado_campo() * JAN, if p.rapido { 11 } else { 12 }, placa.REPETE)
 }
 
-/// Para que lado o terreno pende, um ponto a cada 4 m.
-pub fn Pintor.inclinacoes(p: Pintor, m: Mundo) -> u32 needs { placa.Gl } {
-    let t = textura_2d(placa.RG8, 2048, 2048, 12, placa.BORDA)
-    let d: Vec<u8> = Vec.with_capacity(2048 * FAIXA_MAPA * 2)
-    for j in 0..2048u64 {
-        for i in 0..2048u64 {
-            let k = j * N + i
-            let a = (m.alto(k) - m.alto(k + 1) + m.alto(k + N) - m.alto(k + N + 1)) / 8.0
-            let b = (m.alto(k) - m.alto(k + N) + m.alto(k + 1) - m.alto(k + N + 1)) / 8.0
-            let l = 127.0f32 / std.f32.sqrt(a * a + 1.0 + b * b)
-            d.push((a * l + 128.0).to_u8())
-            d.push((b * l + 128.0).to_u8())
+priv fn Pintor.lado_campo(p: Pintor) -> i32 { if p.rapido { 128 } else { 256 } }
+
+/// Um mapa de dois bytes por ponto, de `w` por `h`, em `lado` por `lado`.
+priv fn estica(d: [u8], w: u64, h: u64, lado: u64) -> Vec<u8> {
+    let r: Vec<u8> = Vec.with_capacity(lado * lado * 2)
+    for y in 0..lado {
+        let v = limita((y.to_f32() + 0.5) * h.to_f32() / lado.to_f32() - 0.5, 0.0, h.to_f32() - 1.001)
+        let j = v.to_u64()
+        let b = v - j.to_f32()
+        for x in 0..lado {
+            let u = limita((x.to_f32() + 0.5) * w.to_f32() / lado.to_f32() - 0.5, 0.0, w.to_f32() - 1.001)
+            let i = u.to_u64()
+            let a = u - i.to_f32()
+            for c in 0..2u64 {
+                let o = (j * w + i) * 2 + c
+                r.push((mistura(mistura(d[o].to_f32(), d[o + 2].to_f32(), a), mistura(d[o + w * 2].to_f32(), d[o + w * 2 + 2].to_f32(), a), b) + 0.5).to_u8())
+            }
         }
-        if j % FAIXA_MAPA != FAIXA_MAPA - 1 { continue }
-        placa.Gl.sobe_tex(placa.T2, 0, (j + 1 - FAIXA_MAPA).to_i32(), 2048, FAIXA_MAPA.to_i32(), placa.RG, d)
-        d.clear()
+    }
+    r
+}
+
+priv fn Pintor.sobe_pagina(p: Pintor, k: u64, d: [u8]) needs { placa.Gl } {
+    let l = LADO_PAGINA.to_i32()
+    placa.Gl.sobe_tex(placa.T2, (k % POR_LINHA).to_i32() * l, PAGINAS_EM + (k / POR_LINHA).to_i32() * l, l, l, placa.RG, d)
+}
+
+/// Leva para a placa as vagas que mudaram.
+pub fn Pintor.pedacos(mut p: Pintor, mut m: Mundo) needs { placa.Gl } {
+    if m.mudou.len() == 0 || p.t_alt == 0 { return }
+    let lado = p.lado_campo()
+    for k in std.mem.take(mut m.mudou) {
+        let (x, y) = ((k % JAN.to_u64()).to_i32(), (k / JAN.to_u64()).to_i32())
+        let (h, n) = m.para_placa(k)
+        placa.Gl.liga_tex(0, placa.T2, p.t_alt)
+        placa.Gl.sobe_tex_pares(placa.T2, x * 128, y * 128, 128, 128, placa.RG, h)
+        if m.vagas[k].cheio {
+            let (i, j) = (m.vagas[k].id.to_i32() % CX, m.vagas[k].id.to_i32() / CX)
+            for q in 0..p.paginas.len() { if p.paginas[q].i >> 2 == i && p.paginas[q].j >> 2 == j { p.sobe_pagina(q, p.paginas[q].margem(m)) } }
+        }
+        placa.Gl.liga_tex(0, placa.T2A, p.t_pende)
+        placa.Gl.sobe_camada(x * 128, y * 128, 0, 128, 128, placa.RG, n)
+        placa.Gl.liga_tex(0, placa.T2, p.t_rua_perto)
+        let c = std.mem.take(mut m.vagas[k].campo)
+        // sem o arquivo, nenhuma rua por perto
+        if c.len() == 0 { c = Vec.filled((lado * lado * 4).to_u64(), 255) } else if p.rapido { c = metade(c, LADO_CAMPO) }
+        placa.Gl.sobe_tex(placa.T2, x * lado, y * lado, lado, lado, placa.RGBA, c)
     }
     placa.Gl.mips(placa.T2)
-    placa.Gl.aperta_foto(t, 2048, 2048, 0, 1)
-    t
+    placa.Gl.liga_tex(0, placa.T2A, p.t_pende)
+    placa.Gl.mips(placa.T2A)
+}
+
+/// Uma foto de quatro canais e `n` pontos de lado, com a média de cada quatro pontos.
+priv fn metade(d: [u8], n: u64) -> Vec<u8> {
+    let r: Vec<u8> = Vec.with_capacity(n * n)
+    for y in 0..n / 2 {
+        for x in 0..n / 2 {
+            let o = (y * n + x) * 8
+            for c in 0..4u64 { r.push(((d[o + c].to_u32() + d[o + c + 4].to_u32() + d[o + n * 4 + c].to_u32() + d[o + n * 4 + c + 4].to_u32() + 2) / 4).to_u8()) }
+        }
+    }
+    r
+}
+
+/// Quanto o chão está acima da água do rio, em milímetros a partir de -4 m, até 72 m do eixo dele; mais longe, 9 m.
+priv fn Pagina_.margem(g: Pagina_, m: Mundo) -> Vec<u8> {
+    let d: Vec<u8> = Vec.with_capacity(LADO_PAGINA * LADO_PAGINA * 2)
+    let n = g.perto.len() / 3
+    for y in 0..32i32 {
+        for x in 0..32i32 {
+            let (u, v) = (g.i * 32 + x, g.j * 32 + y)
+            let (wx, wz) = (X0 + u.to_f32() * 4.0, Z0 + v.to_f32() * 4.0)
+            let h = m.alto(u, v)
+            let agua = h + 0.9
+            let (melhor, junto) = (25600.0f32, false)
+            for k in 0..n {
+                let dx = g.perto[k * 3] - wx
+                let dz = g.perto[k * 3 + 1] - wz
+                if modulo(dx) < 74.0 && modulo(dz) < 74.0 { junto = true }
+                let l = dx * dx + dz * dz
+                if l < melhor {
+                    melhor = l
+                    agua = g.perto[k * 3 + 2]
+                }
+            }
+            let e: u32 = if junto { ((limita(h - agua, -4.0, 8.9) + 4.0) * 1000.0).to_u32() } else { 13000 }
+            d.push((e & 255).to_u8())
+            d.push((e >> 8).to_u8())
+        }
+    }
+    d
 }
 
 /// Mapa da mata; no quarto canal vai o quanto o lugar é cidade.
 pub fn Pintor.mata(mut p: Pintor, m: Mundo, mut d: Vec<u8>) needs { placa.Gl } {
-    for j in 0..1024u64 {
-        for i in 0..1024u64 {
+    let (w, h) = ((CX * 64).to_u64(), (CZ * 64).to_u64())
+    for j in 0..h {
+        for i in 0..w {
             let x = X0 + i.to_f32() * 8.0
             let z = Z0 + j.to_f32() * 8.0
             let t: u32 = 0
             for (a, b) in [(0.0f32, 0.0f32), (70.0, 0.0), (-70.0, 0.0), (0.0, 70.0), (0.0, -70.0), (50.0, 50.0), (-50.0, 50.0), (50.0, -50.0), (-50.0, -50.0)] { if m.cidade(x + a, z + b) { t += 42 } }
-            d[(j * 1024 + i) * 4 + 3] = std.num.min(255u32, t).to_u8()
+            d[(j * w + i) * 4 + 3] = std.num.min(255u32, t).to_u8()
         }
     }
-    p.t_mata = textura_2d(placa.RGBA8, 1024, 1024, 8, placa.BORDA)
-    placa.Gl.sobe_tex(placa.T2, 0, 0, 1024, 1024, placa.RGBA, d)
+    p.t_mata = textura_2d(placa.RGBA8, w.to_i32(), h.to_i32(), 8, placa.BORDA)
+    placa.Gl.sobe_tex(placa.T2, 0, 0, w.to_i32(), h.to_i32(), placa.RGBA, d)
     placa.Gl.mips(placa.T2)
 }
 

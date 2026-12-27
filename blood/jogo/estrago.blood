@@ -46,6 +46,7 @@ pub fn Jogo.explode(mut j: Jogo, i: u64) {
     let c = j.carros[i]
     j.conta_explosao(i)
     j.carros[i].fogo = 1.0e9
+    j.carros[i].carboniza()
     j.efeitos.faiscas(c.x, c.y + 1.0, c.z, 30.0)
     for k in 0..30u64 {
         let x = c.x + j.efeitos.sorte() * 3.0 - 1.5

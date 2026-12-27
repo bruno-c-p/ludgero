@@ -166,7 +166,8 @@ pub fn Jogo.anoitece(mut j: Jogo, pl: [f32; 24], x: f32, y: f32, z: f32, noite: 
             let (t, h) = std.f32.sin_cos(v.pitch + v.bp)
             // carro a mais de 80 m: fica o clarão da lente, e o facho no chão não pesa em cada ponto da tela
             let perto = 1.0f32 - limita((hip(v.x - x, v.z - z) - 55.0) / 25.0, 0.0, 1.0)
-            if n < FAROIS_ACESOS && perto > 0.01 && ve_bola(pl, v.x + s * 22.0, v.y, v.z + c * 22.0, 34.0) {
+            let sem_farol = v.lata != 0 && v.lente_quebrada(true, true) && v.lente_quebrada(true, false)
+            if !sem_farol && n < FAROIS_ACESOS && perto > 0.01 && ve_bola(pl, v.x + s * 22.0, v.y, v.z + c * 22.0, 34.0) {
                 j.grava(40 + n, v.x + s * (fi.hz - 0.1), v.y + (if fi.moto { 0.8f32 } else { 0.66f32 }) + t * fi.hz, v.z + c * (fi.hz - 0.1), if fi.moto { perto * 0.6 } else { perto })
                 j.grava(50 + n, s * h, t, c * h, 2.0 * fi.hz)
                 n += 1
@@ -179,7 +180,7 @@ pub fn Jogo.anoitece(mut j: Jogo, pl: [f32; 24], x: f32, y: f32, z: f32, noite: 
                 let k = suave(0.0, 0.9, e * (s * (x - v.x) + c * (z - v.z)) / d) * noite
                 if k < 0.01 { continue }
                 for lado in [-1.0f32, 1.0f32] {
-                    if fi.moto && lado > 0.0 { continue }
+                    if (fi.moto && lado > 0.0) || (v.lata != 0 && v.lente_quebrada(e > 0.0, lado > 0.0)) { continue }
                     let q: u64 = if e > 0.0 { 0 } else { 3 }
                     let m = if e > 0.0 && fi.farol_vira { garfo(casco, fi, v.volante) } else { casco }
                     let (a, b, f) = (fi.lentes[q] * lado, fi.lentes[q + 1], fi.lentes[q + 2])

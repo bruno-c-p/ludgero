@@ -677,6 +677,13 @@ pub fn Jogo.expulsa(mut j: Jogo, c: u64, lado: f32, segura: bool) -> [u32; 2] {
         j.gente.arruma(r, lin)
     }
     let (x, z) = if moto { (v.x, v.z) } else { (v.x + co * l, v.z - s * l) }
+    // pancada violenta de frente: sai pelo para-brisa
+    let voa = !moto && v.golpe >= VOA
+    let (onde, voo) = if voa { j.pelo_vidro(c, v.voa) } else { ([x, v.y, z], Tombo {}) }
+    if voa {
+        x = onde[0]
+        z = onde[2]
+    }
     let r = j.gente.jeitos[lin]
     j.povo.id += 1
     let p = Alguem { id: j.povo.id, lin, semente, x, y: j.m.pisa(x, z, v.y + 0.8), z, yaw: v.yaw, tx: x, tz: z, s: r.s, pv: 1.05f32 + j.vida.so.u() * 0.4, corpo: Corpo { av: r.av }, camisa: r.camisa, pele: r.pele, t: 6.0, vez: j.vida.so.u() }
@@ -729,6 +736,14 @@ pub fn Jogo.expulsa(mut j: Jogo, c: u64, lado: f32, segura: bool) -> [u32; 2] {
             let t = Tombo.da_moto(v, c, vy, mut j.vida.so)
             let _ = j.tomba_alguem(p, Tombo { lin: q.lin, ..t })
         }
+    } else if voa {
+        j.povo.l[k].cai(voo.v[0], voo.v[2], voo.v[1], 3.0f32 + v.golpe * 0.08)
+        j.povo.l[k].y = onde[1]
+        let p = j.povo.l[k]
+        p.dist = q.dist
+        p.visto = q.visto
+        let _ = j.tomba_alguem(p, voo)
+        j.eco(TOMBO, onde[0], onde[1], onde[2], 0.8)
     } else {
         j.povo.l[k].cai(co * 2.5 * lado, 0.0f32 - s * 2.5 * lado, 1.2, 1.4)
         let p = j.povo.l[k]

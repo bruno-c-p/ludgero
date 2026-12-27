@@ -32,12 +32,16 @@ for (const liga of ['', '&dobra']) {
     pinta = true; do passo(); while (T.n(2) === 0); const antes = foto(); passo(); const moveu = T.n(2) === 0, movido = foto(); T.quadro(-1); const certo = foto();
     // giro depressa demais pinta inteiro
     T.e.jogo_olha(j, .3, 0); T.quadro(1 / 60); const giro = T.n(2);
-    return { movidos, moveu, movido: fora(movido, certo), parado: fora(antes, certo), giro };
+    pinta = false; T.e.jogo_vai(j, 29.5, -70.3, -2.29, 15); do { T.quadro(.03); await dorme(2); } while (T.n(0) !== 1); for (let i = 0; i < 60; i++) passo();
+    // com a placa ocupada o quadro depois do inteiro demora e o outro sai logo, e a metade movida não pode cair
+    let tortos = 0; for (let i = 0; i < 40; i++) { T.e.jogo_anda(j, 0, 1); T.quadro(T.n(2) ? .045 : .008); if (T.n(2) === 0) tortos++; }
+    return { movidos, tortos, moveu, movido: fora(movido, certo), parado: fora(antes, certo), giro };
   }).catch(x => ({ erro: String(x) }));
   if (r.erro || erros.length) diz(false, liga ? 'ligada' : 'desligada', r.erro || erros.join(' '));
   else if (!liga) diz(r.movidos === 0, 'na página de teste, só com ?dobra', r.movidos + ' de 40 só movidos');
   else {
     diz(r.movidos >= 15 && r.movidos <= 25, 'um quadro sim e outro não', r.movidos + ' de 40 só movidos');
+    diz(r.tortos >= 14, 'também com um quadro longo e um curto', r.tortos + ' de 40 só movidos');
     diz(r.moveu && r.movido < 10 && r.movido < r.parado * .8, 'a imagem movida bate com a certa', `${r.movido.toFixed(2)}% fora; sem mover, ${r.parado.toFixed(2)}%`);
     diz(r.giro > 0, 'giro depressa pinta inteiro');
   }

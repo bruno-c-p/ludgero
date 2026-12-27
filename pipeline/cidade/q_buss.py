@@ -51,7 +51,7 @@ def rosa(p): # quatro pisos rosados da esquina com a Padre Auling: loja verde, f
     L, D = p.L, p.D; c = 0xdfcec6; vn = 0x5e2c26; vd = 0x9ab783; md = 0x4a3a35; H = 11.0
     vs = [V_(.95, .12, 1.0, 2.85, n=1, cq=0xd8c23e, ramo=2), V_(2.7, .55, 3.0, 2.35, n=2, cq=0xe7e8e4, ramo=2), V_(6.5, .55, 2.6, 2.35, n=2, cq=0xe7e8e4, ramo=2), dict(t='o', x=10.9, y=.02, w=2.0, h=2.85, d=1.6, fc=0x6e675f, vs=[P_(11.35, 1.0, 2.2, pc=md, al=(1, 3))]), V_(13.6, .12, 3.6, 2.85, n=3, pf=2, cq=PR, ramo=0)]
     parede(p, 0, 10.35, p.low, 3.25, vd, vs[:3], suj=.5); parede(p, 10.35, L, p.low, 3.25, 0xcfc2b8, vs[3:], suj=.5)
-    with p.lado('d'): parede(p, 0, D, p.low, 3.25, 0xcfc2b8, [V_(.7, .5, 2.9, 2.35, n=2, cq=PR, ramo=0), P_(6.6, 1.0, 2.2, pc=md, al=(1, 3))], suj=.6)
+    with p.lado('d'): parede(p, 0, D, p.low, 3.25, 0x45484b, [V_(.7, .5, 2.9, 2.35, n=2, cq=PR, ramo=0), V_(4.0, .5, 2.3, 2.35, n=2, cq=PR, ramo=0), P_(6.6, 1.0, 2.2, pc=md, al=(1, 3))], suj=.3); p.mat('reboco', 0x45484b, 5); p.cx(0, D, 3.05, 3.25, 0, .8, 0, 't') # Padre Auling: térreo grafite de duas vitrines e marquise lisa
     for q in 'ef':
         with p.lado(q): parede(p, 0, D if q == 'e' else L, p.low, 3.25, c, [])
     p.mat('liso', 0xc65f2e); p.cx(.02, .5, .02, 3.0, 0, .06, .004, 't'); p.mat('liso', 0x3b3f7a); p.cx(.5, .9, .02, 3.0, 0, .06, .004, 't'); p.mat('reboco', c); p.cx(10.35, L + .05, 3.0, 3.3, -.0, .1, .006, 't')

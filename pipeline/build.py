@@ -166,6 +166,8 @@ for r in R3:
   e=m['eixo'] if perto and m['eixo'] is not None and .5<abs(m['eixo'])<3.6 else 0; r['eixo']=e
   q=np.array(r['l'].coords)[:,:2]; 
   for i0,i1,i in((0,1,0),(-2,-1,-1)): d=q[i1]-q[i0]; d/=math.hypot(*d)+1e-9; mv[kk(q[i])].append((-d[1]*e,d[0]*e))
+for m in json.load(open('../pisos.json')): # piso conferido depois do mapa (pisos.py troca só isso num mapa pronto)
+  r=min((r for r in R3 if r['n']==m['rua'] and isc(r)),key=lambda r:r['l'].interpolate(.5,True).distance(Point(m['meio']))); r['s']=PISO[m['piso']]; r['tl']=LAJ.get(m['piso'],0)
 def desl(r):
   q=np.array(r['l'].coords)[:,:2]; e=r.get('eixo',0); A,B_=[np.array(mv.get(kk(q[i]),[(0,0)])).mean(0) for i in(0,-1)]
   if not e and not A.any() and not B_.any(): return

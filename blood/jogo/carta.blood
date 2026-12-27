@@ -14,9 +14,12 @@ pub struct Carta {
     qual: u64, linha: i32, pronta: bool
     zoom: f32
     faixa: Vec<u8>
-    /// ruas principais que cruzam a carta em obra: x0, z0, x1, z1
+    /// ruas principais e pontes que cruzam a carta em obra: x0, z0, x1, z1 e a meia largura do traço
     eixos: Vec<f32>
 }
+
+/// Meia largura do traço das ruas principais, em metros.
+const MEIA_PRINCIPAL: f32 = 5.0
 
 pub fn Carta.nova() -> Carta { Carta { t: [0u32; 2], x: [0i32; 2], z: [0i32; 2], qual: 0, linha: -1, pronta: false, zoom: 1.7, faixa: [], eixos: [] } }
 
@@ -43,11 +46,13 @@ pub fn Jogo.traca_carta(mut j: Jogo, x: f32, z: f32) needs { placa.Gl } {
         let z0 = Z0 + j.carta.z[q].to_f32()
         let l = LADO_CARTA.to_f32()
         for r in j.ruas.ruas {
-            if !r.principal { continue }
+            // embaixo da ponte o chão é rio: sem o traço, a rua sumia no meio do mapinha
+            if !r.principal && !r.ponte { continue }
+            let meia = if r.principal { MEIA_PRINCIPAL } else { std.f32.max(r.larg / 2.0, 1.5) + 0.5 }
             for i in 0..r.p.len() / 2 - 1 {
                 let (a, b, c, d) = (r.p[i * 2] - x0, r.p[i * 2 + 1] - z0, r.p[i * 2 + 2] - x0, r.p[i * 2 + 3] - z0)
                 if std.f32.max(a, c) < -6.0 || std.f32.min(a, c) > l + 6.0 || std.f32.max(b, d) < -6.0 || std.f32.min(b, d) > l + 6.0 { continue }
-                for v in [a, b, c, d] { j.carta.eixos.push(v) }
+                for v in [a, b, c, d, meia] { j.carta.eixos.push(v) }
             }
         }
     }
@@ -83,11 +88,13 @@ priv fn Jogo.pinta_faixa(mut j: Jogo, q: u64) needs { placa.Gl } {
             j.carta.faixa.push(255)
         }
     }
-    // ruas principais em creme, com nove metros de largura
+    // ruas principais em creme, com nove metros de largura, e as outras pontes na cor das outras ruas
     let de = ini.to_f32()
     let ate = (ini + n).to_f32()
-    for e in 0..j.carta.eixos.len() / 4 {
-        let (a, b, c, d) = (j.carta.eixos[e * 4], j.carta.eixos[e * 4 + 1], j.carta.eixos[e * 4 + 2], j.carta.eixos[e * 4 + 3])
+    for e in 0..j.carta.eixos.len() / 5 {
+        let (a, b, c, d) = (j.carta.eixos[e * 5], j.carta.eixos[e * 5 + 1], j.carta.eixos[e * 5 + 2], j.carta.eixos[e * 5 + 3])
+        let meia = j.carta.eixos[e * 5 + 4]
+        let tom: [f32; 3] = if meia == MEIA_PRINCIPAL { [236.0, 226.0, 190.0] } else { [150.0, 160.0, 172.0] }
         let z0 = std.f32.max(std.f32.min(b, d) - 5.0, de)
         let z1 = std.f32.min(std.f32.max(b, d) + 5.0, ate)
         let x0 = std.f32.max(std.f32.min(a, c) - 5.0, 0.0)
@@ -101,14 +108,14 @@ priv fn Jogo.pinta_faixa(mut j: Jogo, q: u64) needs { placa.Gl } {
                 let x = i.to_f32() + 0.5
                 let z = l.to_f32() + 0.5
                 let t = limita(((x - a) * ux + (z - b) * uz) / l2, 0.0, 1.0)
-                let f = limita(5.0f32 - hip(x - a - ux * t, z - b - uz * t), 0.0, 1.0) * 0.75
+                let f = limita(meia - hip(x - a - ux * t, z - b - uz * t), 0.0, 1.0) * (if meia == MEIA_PRINCIPAL { 0.75f32 } else { 1.0f32 })
                 if f <= 0.0 { continue }
                 let o = ((l - ini.to_u64()) * LADO_CARTA.to_u64() + i) * 4
                 // onde dois trechos se encontram vale o mais forte, sem somar
                 let k: f32 = 1.0f32 - f
-                j.carta.faixa[o] = std.num.max(j.carta.faixa[o], (150.0f32 * k + 236.0 * f).to_u8())
-                j.carta.faixa[o + 1] = std.num.max(j.carta.faixa[o + 1], (160.0f32 * k + 226.0 * f).to_u8())
-                j.carta.faixa[o + 2] = std.num.max(j.carta.faixa[o + 2], (172.0f32 * k + 190.0 * f).to_u8())
+                j.carta.faixa[o] = std.num.max(j.carta.faixa[o], (150.0f32 * k + tom[0] * f).to_u8())
+                j.carta.faixa[o + 1] = std.num.max(j.carta.faixa[o + 1], (160.0f32 * k + tom[1] * f).to_u8())
+                j.carta.faixa[o + 2] = std.num.max(j.carta.faixa[o + 2], (172.0f32 * k + tom[2] * f).to_u8())
             }
         }
     }

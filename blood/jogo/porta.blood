@@ -568,9 +568,8 @@ pub fn Jogo.embarcando(mut j: Jogo, dt: f32) {
     let moto = FROTA[v.tipo].moto
     let saindo = e.passo == .Desce || e.passo == .Larga || e.passo == .Fecha
     if e.tomei && v.longe > 0 {
-        // outro jogador sentou antes
-        j.embarque.tem = false
-        j.avisa("Pegaram esse antes de ti.")
+        // outro jogador sentou antes: a pessoa que ele tirou é a que vale
+        j.desiste_do_roubo()
         return
     }
     e.total += dt

@@ -44,6 +44,8 @@ pub struct Carrinho {
     pub ka: u32 = 0, pub kb: u32 = 0, pub raspa: f32 = 0.0
     /// lataria amassada e peças que faltam (ver destroco.blood), o que esta tela já mostrou, a maior pancada de frente deste passo e a que velocidade vinha
     pub lata: u32 = 0, pub vista: u32 = NAO_VI, pub golpe: f32 = 0.0, pub voa: [f32; 2] = [0.0f32, 0.0]
+    /// quantas balas já entraram, nesta tela
+    pub furos: u32 = 0
     pub guia: f32 = 0.0, pub pede: f32 = 0.0, pub encosto: f32 = -9.0, pub bambo: f32 = 0.0
 }
 

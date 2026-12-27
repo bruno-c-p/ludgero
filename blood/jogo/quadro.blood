@@ -1201,7 +1201,7 @@ priv fn marca_detalhe(mut j: Jogo, pl: [f32; 24]) {
         let v = j.carros[i]
         if FROTA[v.tipo].moto { continue }
         let d = hip(hip(v.x - j.cam[0], v.z - j.cam[2]), v.y - j.cam[1])
-        let quieto = v.porta[0] + v.porta[1] == 0.0 && v.dono == .Ninguem && v.longe == 0 && v.dano == 0.0 && v.lata == 0 && v.rapidez() < 0.05
+        let quieto = v.porta[0] + v.porta[1] == 0.0 && v.dono == .Ninguem && v.longe == 0 && v.dano == 0.0 && v.lata == 0 && v.furos == 0 && v.rapidez() < 0.05
         if !quieto {
             j.carros[i].fino = !(j.sem_perto && j.em() == .Some(i)) && d < DETALHE * (if v.fino { 1.0f32 } else { 0.92f32 })
             continue

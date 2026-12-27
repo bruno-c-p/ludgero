@@ -287,25 +287,39 @@ vec3 wn=inverseTransformDirection(normal,viewMatrix); wn=normalize(wn+vec3(gB.x,
 vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.)+pocas(vP,normal)*(1.-smoothstep(1.1,1.35,diffuseColor.g*2./(diffuseColor.r+diffuseColor.b+1e-3)));saida=vec4(nevoa(l_,vP),diffuseColor.a);}" }
         5 => Couro { ate: 700.0, piso: true, campos: [(3, 2, 0x1404, 0, 16), (4, 2, 0x1402, 0, 24), (0, 0, 0x1406, 0, 0)], vs: r"layout(location=0) in vec4 aL;layout(location=1) in vec3 aN;layout(location=3) in vec2 aA;layout(location=4) in vec2 aE;out vec2 vS;flat out vec2 vB;out vec3 vP;out vec3 vN;
 void main(){vP=lugar_(aL);vN=aN;vS=vec2(aA.x/1024.,aE.x/2048.);vB=vec2(aA.y,aE.y+32768.);vec3 p=vP;float d=distance(vP,uCam);p.y+=max(0.,d-50.)*.0035;gl_Position=VP()*vec4(p,1.);}", fs: r"in vec2 vS; flat in vec2 vB;
+#ifdef FRACO
+// celular fraco: sem o terceiro ruído e sem as fotos de mancha, trinca e relevo do capim
+#define N2_ nz
+#define K1_ vec4(.3)
+#define K3_ vec4(.5)
+#define TRINCA_(u) .3
+#define TUFO_ vec2(0.)
+#else
+#define N2_ texture2D(uNoise,P*.0043+.3)
+#define K1_ texture2D(tC,p*.23+sd*.137)
+#define K3_ texture2D(tC,P*.37)
+#define TRINCA_(u) texture2D(tC,u).r
+#define TUFO_ (texture2D(tC,P*2.3).ab-.5)
+#endif
 void main(){vec3 normal=normalize(vN);vec4 diffuseColor=vec4(vec3(1.),1.);float roughnessFactor=.9;
-vec2 P=vWP.xz; float cd=distance(vWP,cameraPosition),dt=1.-smoothstep(25.,90.,cd); vec4 nz=texture2D(uNoise,P*.021),n2=texture2D(uNoise,P*.0043+.3),n3=texture2D(uNoise,P*.13+.6); float pud=0.;
+vec2 P=vWP.xz; float cd=distance(vWP,cameraPosition),dt=1.-smoothstep(25.,90.,cd); vec4 nz=texture2D(uNoise,P*.021),n2=N2_,n3=texture2D(uNoise,P*.13+.6); float pud=0.;
 float v=vS.y,pn=max(vB.y,1.),ui=clamp(floor(vS.x*2.),0.,pn-1.),bz=floor(vB.x+.5); ivec2 it=ivec2(int(mod(bz+ui,1024.)),int((bz+ui)/1024.)); vec4 L=texelFetch(uLt,it,0); float fx=fract(vS.x*2.),uo=clamp(ui+(fx<.5?-1.:1.),0.,pn-1.); vec4 L2=texelFetch(uLt,ivec2(int(mod(bz+uo,1024.)),int((bz+uo)/1024.)),0); int ty=int(L.r*255.+.5); float sd=floor(L.g*255.+.5),tn=L.b;
 vec2 dx=dFdx(vS),dy=dFdy(vS),wx=dFdx(P),wy=dFdy(P); float dz_=wx.x*wy.y-wx.y*wy.x; mat2 Rs=mat2(normalize(vec2(dx.x*wy.y-dy.x*wx.y,dy.x*wx.x-dx.x*wy.x)*dz_+1e-12),normalize(vec2(dx.y*wy.y-dy.y*wx.y,dy.y*wx.x-dx.y*wy.x)*dz_+1e-12)); float px=max(length(dx),length(dy)),fin=1.-smoothstep(.02,.09,px); vec2 p=vS; float div=distance(L.rg,L2.rg)>.003?1.-smoothstep(.009,.012+px,min(fx,1.-fx)*.5):0.;
 int la=ty==7?0:ty; float sc=MS[la].x; vec3 tint=vec3(1.); float jt=0.,tg=1.;
 if(la==1||la==2||la==4){ vec3 cz=mix(vec3(.80,.79,.77),vec3(.94,.92,.88),tn),vm=vec3(.80,.44,.33),am=vec3(.92,.76,.48),gf=vec3(.49,.475,.445); tint=sd<170.?cz:sd<205.?vm:sd<225.?am:gf; vec3 bo=sd<60.?vm*.9:sd<110.?gf:tint; float bw=la==1?.4:.44; tint=mix(tint,bo,step(v,bw)+step(2.3-bw,v)); if(la==2&&sd>120.&&sd<170.) tint=mix(tint,vm,step(.5,fract(p.x*.2841))*step(.62,fract(p.y*.4545+.2))); }
 else if(la==0) tint=mix(vec3(.80,.785,.75),vec3(.98,.965,.93),tn); else if(la==5) tint=vec3(1.);
 vec2 cz=vec2(mix(1.1,1.9,fract(sd*.37)),fract(sd*.71)<.45?2.32:1.16),po=p; if(la==0&&ty!=7) po+=hs2(floor((p+vec2(sd,0.))/cz)+sd*3.7)*7.; else if(la==1||la==2||la==4){ p=fundo(la,p,Rs,vec2(sc),.02); po=p; }
-vec4 a=textureGrad(uPm,vec3(po*sc,float(la==6?0:la)),dx*sc,dy*sc),nn=textureGrad(uPn,vec3(po*sc,float(la==6?0:la)),dx*sc,dy*sc); vec3 c=a.rgb/MC[la]*(la==5?vec3(.20):la==3?vec3(.40):vec3(.40))*tint*mix(1.,nn.b,.8); gB=Rs*(nn.xy*2.-1.)*(la==0?1.8:1.7); gR=a.a; vec4 k1=texture2D(tC,p*.23+sd*.137);
+vec4 a=textureGrad(uPm,vec3(po*sc,float(la==6?0:la)),dx*sc,dy*sc),nn=textureGrad(uPn,vec3(po*sc,float(la==6?0:la)),dx*sc,dy*sc); vec3 c=a.rgb/MC[la]*(la==5?vec3(.20):la==3?vec3(.40):vec3(.40))*tint*mix(1.,nn.b,.8); gB=Rs*(nn.xy*2.-1.)*(la==0?1.8:1.7); gR=a.a; vec4 k1=K1_;
 if(la==0&&ty!=7){ vec2 q=(p+vec2(sd,0.))/cz,id=floor(q),l=(fract(q)-.5)*cz; vec2 h=hs2(id+sd*3.),h2=hs2(id*3.+sd+9.); float dj=min(cz.x*.5-abs(l.x),cz.y*.5-abs(l.y)),wj=.005; jt=(1.-smoothstep(wj,wj+max(px,.004),dj))*clamp(wj*2.6/px,0.,1.); c*=.84+.30*h.x; c=mix(c,c*vec3(1.05,.99,.90),h.y); c=mix(c,a.rgb/MC[la]*.46,step(.93,h2.x)); gB+=(h2-.5)*.05*fin+normalize(l+1e-4)*(1.-smoothstep(wj,.03,dj))*.35*fin;
-float qb=step(.62,h2.y); vec2 rp=mat2(h.x,h.y,-h.y,h.x)*p; float cr=smoothstep(.35,.95,texture2D(tC,rp*.5+h).r)*qb*fin; c*=1.-.62*cr; }
+float qb=step(.62,h2.y); vec2 rp=mat2(h.x,h.y,-h.y,h.x)*p; float cr=smoothstep(.35,.95,TRINCA_(rp*.5+h))*qb*fin; c*=1.-.62*cr; }
 else if(ty==7){ c*=vec3(.80,.77,.71)*(.8+.4*n3.r); vec4 br=texture(uPm,vec3(p*.6,7.)); float s=smoothstep(.46,.60,n3.r*.6+nz.a*.45); c=mix(c,br.rgb*vec3(.72,.69,.63),s); gB=mix(gB,texture(uPn,vec3(p*.6,7.)).xy*2.-1.,s); float cr=k1.r*(1.-s); c*=1.-.6*cr; }
 else if(ty!=6){ jt=smoothstep(.45,.30,nn.a)*fin; float af=smoothstep(.55,.72,n3.r)*.10; gB+=(n3.ra-.5)*af; }
 if(L.a>.5&&ty!=6){ float s=step(abs(v-1.3),.125); vec2 tp=vec2(p.y-1.175,p.x); vec4 t=textureGrad(uPm,vec3(tp*MS[6],6.),dx.yx*MS[6],dy.yx*MS[6]); t.rgb=vec3(dot(t.rgb/MC[6],vec3(.5,.5,0.))); vec3 cor=fract(sd*.17)<.55?vec3(1.,.62,.10):vec3(.72,.24,.17); c=mix(c,t.rgb*cor*.45,s); gB=mix(gB,(textureGrad(uPn,vec3(tp*MS[6],6.),dx.yx*MS[6],dy.yx*MS[6]).yx*2.-1.),s); jt*=1.-s; }
 c*=(.80+.40*nz.r)*(.86+.28*n2.a); float bk=1.-smoothstep(.0,.42,v-.16+(n3.r-.5)*.3),bm=smoothstep(1.75,2.28,v+(n3.a-.5)*.5); c*=1.-.24*bk-.28*bm; c=mix(c,vec3(.17,.145,.11),div*.8);
-vec4 k3=texture2D(tC,P*.37); c*=1.-.33*k3.b*smoothstep(.45,.62,nz.a)*fin; float ch=smoothstep(.60,.80,nz.a+.2*(n3.r-.5)); c*=1.-.20*ch;
+vec4 k3=K3_; c*=1.-.33*k3.b*smoothstep(.45,.62,nz.a)*fin; float ch=smoothstep(.60,.80,nz.a+.2*(n3.r-.5)); c*=1.-.20*ch;
 float gg=smoothstep(.60,.74,.42*max(bm,bk*.8)+n3.r*.62+.10*n2.r); float gr=max(max(jt,div)*gg,smoothstep(.86,.97,bm+.35*(n3.r-.5))*smoothstep(.50,.60,n3.r)*.8);
 if(ty==6){ float tl=exp(-pow((v-1.2+.35*(n2.r-.5))/.34,2.)); gr=clamp(1.-tl*1.1+.5*(n3.r-.5),0.,1.); c=mix(texture(uPm,vec3(p*.5,7.)).rgb*vec3(.42,.36,.28),vec3(.30,.255,.19)*(.7+.6*n3.a),.6); }
-if(gr>0.){ vec3 gv=capim(P)*(.75+.6*n3.a); c=mix(c,gv,gr*.92); gR=mix(gR,.97,gr); gB+=gr*(texture2D(tC,P*2.3).ab-.5)*.7*fin; } c=mix(c,vec3(.15,.13,.10),jt*(1.-gr)*(la==0?.62:.15));
+if(gr>0.){ vec3 gv=capim(P)*(.75+.6*n3.a); c=mix(c,gv,gr*.92); gR=mix(gR,.97,gr); gB+=gr*TUFO_*.7*fin; } c=mix(c,vec3(.15,.13,.10),jt*(1.-gr)*(la==0?.62:.15));
 pud=smoothstep(.55,.64,n2.r*.45+nz.g*.35+n3.g*.2)*(1.-gr); gK=1.05*fin+.15; diffuseColor.rgb=c;
 roughnessFactor=mix(gR,mix(max(.38,gR-.45),.045,pud),uWet); diffuseColor.rgb*=1.-uWet*mix(.42,.6,pud); gK*=1.-pud*uWet*.95;
 vec3 wn=inverseTransformDirection(normal,viewMatrix); wn=normalize(wn+vec3(gB.x,0.,gB.y)*gK); if(uWet>.3){ float cr_=distance(vWP,cameraPosition); if(cr_<24.){ vec2 o_=(anel(vWP.xz*2.6,0.)+anel(vWP.xz*3.7+7.3,.43))*uWet*pud*(1.-smoothstep(10.,24.,cr_)); wn=normalize(wn+vec3(o_.x,0.,o_.y)); } } normal=normalize((viewMatrix*vec4(wn,0.)).xyz);

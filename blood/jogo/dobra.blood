@@ -28,8 +28,8 @@ pub struct Dobra {
     ultima: [f32; 3] = [0.0f32; 3], passada: f32 = 0.0, quando: f32 = 0.0
     /// claridade do último quadro inteiro, para os olhos do jogador, e onde estava cada parte dele: giro e lugar
     pub luz: f32 = 1.0, partes: Vec<([f32; 4], [f32; 3])> = [], pes: f32 = 0.0
-    /// placa fraca: a tela toda pelo caminho curto (`toda`), e `prog` só em volta de quem andou
-    pub curta: bool = false, toda: Option<Prog> = .None
+    /// placa fraca: a tela toda pelo caminho curto (`toda`), a sombra do carro em volta dele (`chao`) e `prog` só em volta de quem andou
+    pub curta: bool = false, toda: Option<Prog> = .None, chao: Option<Prog> = .None
     prog: Option<Prog> = .None, u_b: i32 = 0, vp: [f32; 16] = [0.0f32; 16]
 }
 
@@ -87,27 +87,41 @@ vec3 nitida_(vec2 u){const float a=-NIT_;vec2 p=u/uJ.xy-.5,i=floor(p),f=p-i,g=f*
  vec2 w0=a*f*(1.-f)*(1.-f),w1=((a+2.)*f-(a+3.))*f*f+1.,w3=a*f*f*(1.-f),w2=1.-w0-w1-w3,w=w1+w2,c=(i+.5+w2/w)*uJ.xy,x=(i-.5)*uJ.xy,y=(i+2.5)*uJ.xy;
  vec3 m=texture(uCor,c).rgb;float k=w.x*w.y;vec3 t=m*k;float b=w0.x*w.y;t+=texture(uCor,vec2(x.x,c.y)).rgb*b;k+=b;b=w3.x*w.y;t+=texture(uCor,vec2(y.x,c.y)).rgb*b;k+=b;
  b=w.x*w0.y;t+=texture(uCor,vec2(c.x,x.y)).rgb*b;k+=b;b=w.x*w3.y;t+=texture(uCor,vec2(c.x,y.y)).rgb*b;k+=b;return clamp(t/k,m*.5,m*2.);}
-// Em placa fraca esta conta custa quadros por segundo, e ela fica de fora do programa.
-#ifndef CURTA_
+";
+
+const SOMBRA_DO_CARRO: str = r"
 // A sombra do carro em que se está anda com ele, e o chão embaixo dela não. O mapa de sombra do quadro pintado tem tudo, e o guardado só o que não se
 // mexe: com os dois se sabe o que era sombra do carro. `uE`: a caixa do carro vista do quadro pintado, de onde vem a luz e quanto o carro andou.
 uniform sampler2DArrayShadow uSombra,uMatA;uniform sampler2D uIrr;
 bool tapa_(vec3 r,float f){mat4 D=mat4(uE[0],uE[1],uE[2],uE[3]);vec3 a=(D*vec4(r,1.)).xyz,d=(D*vec4(uE[4].xyz,0.)).xyz;d+=vec3(lessThan(abs(d),vec3(1e-4)))*1e-3;vec3 p=(-f-a)/d,q=(f-a)/d,m=min(p,q),n=max(p,q);return max(max(m.x,m.y),max(m.z,0.))<min(n.x,min(n.y,n.z));}
 // quanto do sol chega a este ponto do chão, com tudo (x) e só com o que não se mexe (y)
-vec2 sol_em_(vec3 r){vec4 p=mat4(uC[10],uC[11],uC[12],uC[13])*vec4(uCam+r+vec3(0.,.042,0.),1.);if(max(abs(p.x),max(abs(p.y),abs(p.z)))>.985)return vec2(1.);vec3 q=p.xyz*.5+.5;vec2 s=vec2(0.);float t=.75/float(textureSize(uSombra,0).x);
- for(int i=0;i<4;i++){vec2 o=q.xy+vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.)*t;s+=vec2(texture(uSombra,vec4(o,0.,q.z)),texture(uMatA,vec4(o,0.,q.z)));}return s*.25;}
+vec2 sol_em_(vec3 r){vec4 p=mat4(uC[10],uC[11],uC[12],uC[13])*vec4(uCam+r+vec3(0.,.042,0.),1.);if(max(abs(p.x),max(abs(p.y),abs(p.z)))>.985)return vec2(1.);vec3 q=p.xyz*.5+.5;
+ // tem de ler como `sombra`, em sombreado.blood, leu: em placa fraca é uma vez só, e outra beira deixava no asfalto o contorno da sombra antiga
+#ifdef FRACO
+ return vec2(texture(uSombra,vec4(q.xy,0.,q.z)),texture(uMatA,vec4(q.xy,0.,q.z)));
+#else
+ vec2 s=vec2(0.);float t=.75/float(textureSize(uSombra,0).x);
+ for(int i=0;i<4;i++){vec2 o=q.xy+vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.)*t;s+=vec2(texture(uSombra,vec4(o,0.,q.z)),texture(uMatA,vec4(o,0.,q.z)));}return s*.25;
+#endif
+}
 void sombra_carro_(){vec2 n=vU*2.-1.;vec3 a=vec3(uE[6].w,uE[7].w,uE[8].w),p=mat3(normalize(uC[26].xyz),normalize(uC[27].xyz),-uC[28].xyz)*vp(gU_);
  // só no chão; e o ponto dele sai da tela de agora, que embaixo do carro a imagem pintada não o tem
  float h=dot(a,p-uG.xyz);if(abs(h)>.25)return;vai_(p);if(corpo_)return;vec3 v=uE[6].xyz*n.x+uE[7].xyz*n.y+uE[8].xyz;float t=(dot(a,uG.xyz-uE[9].xyz)+h)/dot(a,v);if(t<=0.)return;vec3 r=uE[9].xyz+v*t,e=r-uG.xyz,q=r+uE[5].xyz;if(dot(e,e)>-uG.w||!(tapa_(p,1.15)||tapa_(q,1.15)))return;
  // onde outra sombra já cobria o lugar o mapa não diz se o carro também cobria: vale a caixa dele
  vec2 c=sol_em_(q);float era=sol_em_(p).x,g=sol_em_(r).y,f=g*mix(tapa_(q,.9)?0.:1.,min(c.x/max(c.y,.01),1.),smoothstep(.2,.8,c.y));
- vec3 b=textureLod(uIrr,vec2(0.),0.).rgb*uE[10].x*uAmb*.95+uC[22].rgb*.07,l=uSunCol*max(dot(a,uE[4].xyz),0.)*.3183;sombra_=(b+l*f)/(b+l*era);}
-#else
-void sombra_carro_(){}
+ // em placa fraca a beira da sombra é seca, e o mapa e a imagem pintada discordam dela por uma fração de ponto: rente a ela a cor vem de um
+ // ponto e meio para o lado do sol, senão sobra no asfalto o risco de onde a sombra estava
+#ifdef FRACO
+ beira_=.3;vec2 o=vec2(0.);float z=dot(a,p),k=dot(p,uC[28].xyz)*2.;for(int i=0;i<3;i++){vec2 w=(i==0?vec2(0.,1.5):vec2(float(i)*2.6-3.9,-.75))*uJ.xy;vec3 m=p+(normalize(uC[26].xyz)*w.x*uTam.x+normalize(uC[27].xyz)*w.y*uTam.y)*k;
+  float s=sol_em_(m*z/dot(a,m)).x;if(s>era+.02){era=s;o=w;}}gU_+=o;
 #endif
-void main(){gU_=vem_(vU);if(uG.w<0.)sombra_carro_();vec2 a=dFdx(gU_)/uJ.xy,b=dFdy(gU_)/uJ.xy;float x=max(dot(a,a),dot(b,b));
+ vec3 b=textureLod(uIrr,vec2(0.),0.).rgb*uE[10].x*uAmb*.95+uC[22].rgb*.07,l=uSunCol*max(dot(a,uE[4].xyz),0.)*.3183;sombra_=(b+l*f)/(b+l*era);}
+";
+
+const FIM_DOBRA: str = r"
+void main(){gU_=vem_(vU);vec2 a=dFdx(gU_)/uJ.xy,b=dFdy(gU_)/uJ.xy;float x=max(dot(a,a),dot(b,b));
  // chão que vem ao encontro da câmera sai aumentado, e por isso mais mole: afia na medida
- cresce_=x<1.?clamp((1./sqrt(max(min(dot(a,a),dot(b,b)),.25))-1.)*9.,0.,1.8):0.;fim_();}
+ cresce_=x<1.?clamp((1./sqrt(max(min(dot(a,a),dot(b,b)),.25))-1.)*9.,0.,1.8):0.;if(uG.w<0.)sombra_carro_();fim_();}
 ";
 
 /// O caminho curto, para placa fraca: a tela toda como se nada tivesse andado, em duas leituras da distância. Com `q` o rumo na tela pintada e `i` um
@@ -129,6 +143,13 @@ void main(){vec2 a=vQ.xy/vQ.z,b=uN[3].xy-a*uN[3].w;a=a*.5+.5;float n=uC[28].w;
  vec2 e=dFdx(gU_)/uJ.xy,f=dFdy(gU_)/uJ.xy;float x=dot(e,e),y=dot(f,f);cresce_=max(x,y)<1.?clamp((1./sqrt(max(min(x,y),.25))-1.)*9.,0.,1.8):0.;fim_();}
 vec3 nitida_(vec2 u){vec2 p=u/uJ.xy-.5,f=p-floor(p);f*=(1.-f)*4.;meio_=max(f.x,f.y);return texture(uCor,u).rgb;}
 ";
+/// O chão em volta do carro em que se está, onde a sombra dele cai: o caminho curto com a conta da sombra. `FS_DOBRA` ali custava quatro vezes mais.
+const VS_VOLTA: str = r"
+uniform mat4 uN;uniform vec4 uQ;out vec2 vU;out vec3 vQ;void main(){int k=gl_VertexID;vU=vec2(k==1||k>=3&&k!=5?uQ.z:uQ.x,k==2||k>=4?uQ.w:uQ.y);vQ=(uN*vec4(vU*2.-1.,1.,0.)).xyw;gl_Position=vec4(vU*2.-1.,0.,1.);}
+";
+const NO_CHAO: str = r"
+uniform vec4 uE[11],uG;const bool corpo_=false;void vai_(vec3 r){}
+";
 /// Um retângulo por corpo, e o último do jogador, em cantos da tela.
 const VS_QUEM: str = r"
 uniform vec4 uQ[7];out vec2 vU;void main(){vec4 q=uQ[gl_VertexID/6];int k=gl_VertexID%6;vU=vec2(k==1||k>=3&&k!=5?q.z:q.x,k==2||k>=4?q.w:q.y);gl_Position=vec4(vU*2.-1.,0.,1.);}
@@ -146,13 +167,14 @@ priv fn Dobra.programa(mut d: Dobra) -> Prog needs { placa.Gl } {
         .None => {}
     }
     let t = FS_FINAL.replace("in vec2 vU;", "in vec2 vU;vec2 gU_;").replace("uniform vec4 uJ,uT;", "uniform vec4 uT;").replace("texture(uCor,vU).rgb", "nitida_(gU_)").replace("texture(uCor,vU+d).rgb", "texture(uCor,gU_+d).rgb").replace("texture(uCor,vU-d).rgb", "texture(uCor,gU_-d).rgb").replace("in vec2 vU;vec2 gU_;", "in vec2 vU;vec2 gU_;float meio_,cresce_;vec3 nitida_(vec2 u);vec2 vem_(vec2 s);")
-    t = t.replace("texture(uNor,vU)", "texture(uNor,gU_)").replace("lg(vU", "lg(gU_").replace("void main(){", "vec3 sombra_=vec3(1.);void fim_(){").replace(" c=agx(c);", " c*=sombra_;c=agx(c);").replace("-.03,max(k1-yl,0.)+.03", "-.03-.01*cresce_-FOLGA_*meio_,max(k1-yl,0.)+.03+.01*cresce_+FOLGA_*meio_").replace("#define NI_ .42", "#define NI_ (.42+(NIB_*meio_+cresce_)*(uJ.z>0.?.2:1.))")
+    t = t.replace("texture(uNor,vU)", "texture(uNor,gU_)").replace("lg(vU", "lg(gU_").replace("void main(){", "vec3 sombra_=vec3(1.);float beira_=1e3;void fim_(){").replace("c*=exp(", "if(k1-k0<beira_)c*=exp(").replace(" c=agx(c);", " c*=sombra_;c=agx(c);").replace("-.03,max(k1-yl,0.)+.03", "-.03-.01*cresce_-FOLGA_*meio_,max(k1-yl,0.)+.03+.01*cresce_+FOLGA_*meio_").replace("#define NI_ .42", "#define NI_ (.42+(NIB_*meio_+cresce_)*(uJ.z>0.?.2:1.))")
     if d.curta {
+        d.chao = .Some(Prog.novo([VS_VOLTA], ["#define FOLGA_ .03\n#define NIB_ 2.4\n", DA_TELA, t.clone(), NO_CHAO, SOMBRA_DO_CARRO, FS_CURTA.replace("fim_();}", "sombra_carro_();fim_();}")]))
         d.toda = .Some(Prog.novo([VS_CURTA], ["#define FOLGA_ .03\n#define NIB_ 2.4\n", DA_TELA, t.clone(), FS_CURTA]))
         let i = "vec3 nitida_(vec2 u){"
-        d.prog = .Some(Prog.novo([VS_QUEM], ["#define CURTA_\n#define FOLGA_ .03\n#define NIB_ 2.4\n", DA_TELA, t, FS_DOBRA.replace(i, "vec3 nitida_(vec2 u){vec2 p_=u/uJ.xy-.5,f_=p_-floor(p_);f_*=(1.-f_)*4.;meio_=max(f_.x,f_.y);return texture(uCor,u).rgb;}\n#define NIT_ .85\nvec3 cubica_(vec2 u){")]))
+        d.prog = .Some(Prog.novo([VS_QUEM], ["#define FOLGA_ .03\n#define NIB_ 2.4\n", DA_TELA, t, FS_DOBRA.replace(i, "vec3 nitida_(vec2 u){vec2 p_=u/uJ.xy-.5,f_=p_-floor(p_);f_*=(1.-f_)*4.;meio_=max(f_.x,f_.y);return texture(uCor,u).rgb;}\n#define NIT_ .85\nvec3 cubica_(vec2 u){"), SOMBRA_DO_CARRO, FIM_DOBRA]))
     } else {
-        d.prog = .Some(Prog.novo([VS_TELA.replace("ZTELA", "0.")], ["#define NIT_ .85\n#define FOLGA_ 0.\n#define NIB_ .9\n", DA_TELA, t, FS_DOBRA]))
+        d.prog = .Some(Prog.novo([VS_TELA.replace("ZTELA", "0.")], ["#define NIT_ .85\n#define FOLGA_ 0.\n#define NIB_ .9\n", DA_TELA, t, FS_DOBRA, SOMBRA_DO_CARRO, FIM_DOBRA]))
     }
     let p = match d.prog {
         .Some(p) => p
@@ -310,11 +332,9 @@ pub fn Jogo.move_quadro(mut j: Jogo, vp: [f32; 16], r: [f32; 3], u: [f32; 3], f:
     placa.Gl.liga_tex(0, placa.T2, j.p.t_cor)
     placa.Gl.liga_tex(1, placa.T2, j.p.t_brilho[0])
     placa.Gl.liga_tex(9, placa.T2, j.p.t_z)
-    if !j.dobra.curta {
-        placa.Gl.liga_tex(16, placa.T2, j.p.irr[0])
-        placa.Gl.liga_tex(3, placa.T2A, j.p.t_sombra)
-        j.compara_guarda(true)
-    }
+    placa.Gl.liga_tex(16, placa.T2, j.p.irr[0])
+    placa.Gl.liga_tex(3, placa.T2A, j.p.t_sombra)
+    j.compara_guarda(true)
     j.tabela[3] = j.tempo
     let olha: [f32; 16] = [r[0], r[1], r[2], 0.0, u[0], u[1], u[2], 0.0, f[0], f[1], f[2], 0.0, j.cam[0] - eu[0], j.cam[1] - eu[1], j.cam[2] - eu[2], 1.0]
     let da_tela = vezes(j.dobra.vp, olha)
@@ -341,10 +361,15 @@ pub fn Jogo.move_quadro(mut j: Jogo, vp: [f32; 16], r: [f32; 3], u: [f32; 3], f:
     for e in 0..n {
         let (_, i, k) = l[e]
         match j.em() {
-            .Some(c) => { if !j.dobra.curta && j.dobra.corpos[i].quem >= 1000000 && (j.dobra.corpos[i].quem - 1000000) / 100 == c { eu_na_tela = j.leva_sombra(p.p, j.dobra.corpos[i], j.dobra.agora[k], eu, vp, olha) } }
+            .Some(c) => {
+                if j.dobra.corpos[i].quem < 1000000 || (j.dobra.corpos[i].quem - 1000000) / 100 != c { continue }
+                let q = j.leva_sombra(p.p, j.dobra.corpos[i], j.dobra.agora[k], eu, vp, olha)
+                if j.dobra.curta && q[2] > q[0] { j.sombra_no_chao(j.dobra.corpos[i], j.dobra.agora[k], eu, vp, olha, da_tela, q) }
+            }
             .None => {}
         }
     }
+    placa.Gl.usa(p.p)
     placa.Gl.u4f(p.uj, 1.0f32 / j.p.w.to_f32(), 1.0f32 / j.p.h.to_f32(), j.ve_dobrado(), 0.0)
     if !j.dobra.curta {
         placa.Gl.pontos(placa.TRI, 3)
@@ -365,6 +390,23 @@ pub fn Jogo.move_quadro(mut j: Jogo, vp: [f32; 16], r: [f32; 3], u: [f32; 3], f:
     for e in eu_na_tela { quem.push(e) }
     placa.Gl.uv4(placa.Gl.uniforme(p.p, "uQ"), quem)
     placa.Gl.pontos(placa.TRI, 42)
+    j.compara_guarda(false)
+}
+
+/// Em placa fraca: pinta de novo, com a sombra do carro no lugar, só o pedaço `q` da tela que ela ocupa ou ocupava.
+priv fn Jogo.sombra_no_chao(j: Jogo, c: Corpo3, a: Corpo3, eu: [f32; 3], vp: [f32; 16], olha: [f32; 16], da_tela: [f32; 16], q: [f32; 4]) needs { placa.Gl } {
+    match j.dobra.chao {
+        .Some(p) => {
+            placa.Gl.usa(p.p)
+            placa.Gl.uv4(p.uc, j.tabela)
+            placa.Gl.um4(placa.Gl.uniforme(p.p, "uN"), da_tela)
+            placa.Gl.u4f(p.uj, 1.0f32 / j.p.w.to_f32(), 1.0f32 / j.p.h.to_f32(), j.ve_dobrado(), 0.0)
+            placa.Gl.u4f(placa.Gl.uniforme(p.p, "uQ"), q[0], q[1], q[2], q[3])
+            let _ = j.leva_sombra(p.p, c, a, eu, vp, olha)
+            placa.Gl.pontos(placa.TRI, 6)
+        }
+        .None => {}
+    }
 }
 
 /// O corpo a pé e, com pedido na mão, a mochila.
@@ -532,17 +574,14 @@ priv fn desfaz(m: [f32; 16], eu: [f32; 3]) -> [f32; 16] {
 /// Onde o corpo está na tela de agora, de canto a canto, e quanto o meio dele andou desde a tela `era`: dois vec4. Corpo que passa por trás da
 /// câmera não tem canto: vale a tela toda, sem andar.
 priv fn tela_do_corpo(mut s: Vec<f32>, c: Corpo3, a: Corpo3, eu: [f32; 3], la: [f32; 3], era: [f32; 16], vp: [f32; 16]) {
-    let (hx, hz) = (a.cx[0] + 0.12, a.cx[3] + 0.3)
-    let r: [f32; 4] = [9.0, 9.0, -9.0, -9.0]
-    for k in 0..8u64 {
-        let l: [f32; 3] = [if k % 2 == 0 { hx } else { 0.0f32 - hx }, if k / 2 % 2 == 0 { a.cx[1] } else { a.cx[2] + 0.12 }, if k / 4 == 0 { hz } else { 0.0f32 - hz }]
-        let (x, y, w) = na_vista(vp, do_corpo(a.m, l, la))
-        if w < 0.1 {
-            for e in [0.0f32, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0] { s.push(e) }
-            return
-        }
-        let (u, v) = (x / w * 0.5 + 0.5, y / w * 0.5 + 0.5)
-        r = [std.f32.min(r[0], u), std.f32.min(r[1], v), std.f32.max(r[2], u), std.f32.max(r[3], v)]
+    let (r, corta) = cerca_do_corpo(a, la, vp)
+    if corta {
+        // passa do lado ou por trás da câmera: o meio dele não diz quanto andou na tela, então vale tudo que ele ocupa e ocupava
+        let (o, _) = cerca_do_corpo(c, eu, era)
+        let q: [f32; 4] = [std.f32.max(std.f32.min(r[0], o[0]), 0.0), std.f32.max(std.f32.min(r[1], o[1]), 0.0), std.f32.min(std.f32.max(r[2], o[2]), 1.0), std.f32.min(std.f32.max(r[3], o[3]), 1.0)]
+        for e in 0..4u64 { s.push(if q[0] < q[2] && q[1] < q[3] { q[e] } else { 0.0 }) }
+        for _ in 0..4u64 { s.push(0.0) }
+        return
     }
     let meio: [f32; 3] = [0.0, (a.cx[1] + a.cx[2]) / 2.0, 0.0]
     let (x, y, w) = na_vista(vp, do_corpo(a.m, meio, la))
@@ -550,6 +589,38 @@ priv fn tela_do_corpo(mut s: Vec<f32>, c: Corpo3, a: Corpo3, eu: [f32; 3], la: [
     for e in r { s.push(e) }
     let andou = if ow < 0.1 { (0.0f32, 0.0f32) } else { ((x / w - ox / ow) * 0.5, (y / w - oy / ow) * 0.5) }
     for e in [andou.0, andou.1, 0.0f32, 0.0] { s.push(e) }
+}
+
+/// O pedaço da tela que a caixa do corpo ocupa, e se parte dela fica atrás da câmera: aí só conta o que está na frente.
+priv fn cerca_do_corpo(a: Corpo3, eu: [f32; 3], vp: [f32; 16]) -> ([f32; 4], bool) {
+    let (hx, hz) = (a.cx[0] + 0.12, a.cx[3] + 0.3)
+    let p: Vec<(f32, f32, f32)> = []
+    for k in 0..8u64 {
+        p.push(na_vista(vp, do_corpo(a.m, [if k % 2 == 0 { hx } else { 0.0f32 - hx }, if k / 2 % 2 == 0 { a.cx[1] } else { a.cx[2] + 0.12 }, if k / 4 == 0 { hz } else { 0.0f32 - hz }], eu)))
+    }
+    let r: [f32; 4] = [9.0, 9.0, -9.0, -9.0]
+    let corta = false
+    for k in 0..8u64 {
+        let (x, y, w) = p[k]
+        if w >= 0.1 {
+            r = abre_cerca(r, x / w, y / w)
+            continue
+        }
+        corta = true
+        // as três quinas vizinhas: a aresta que chega à frente é cortada rente à câmera
+        for b in [1u64, 2, 4] {
+            let (ox, oy, ow) = p[if k / b % 2 == 0 { k + b } else { k - b }]
+            if ow < 0.1 { continue }
+            let t = (0.1 - w) / (ow - w)
+            r = abre_cerca(r, (x + (ox - x) * t) / 0.1, (y + (oy - y) * t) / 0.1)
+        }
+    }
+    (r, corta)
+}
+
+priv fn abre_cerca(r: [f32; 4], x: f32, y: f32) -> [f32; 4] {
+    let (u, v) = (x * 0.5 + 0.5, y * 0.5 + 0.5)
+    [std.f32.min(r[0], u), std.f32.min(r[1], v), std.f32.max(r[2], u), std.f32.max(r[3], v)]
 }
 
 /// Do lugar dentro do corpo para o lugar em volta da câmera.

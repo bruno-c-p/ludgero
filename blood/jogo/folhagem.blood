@@ -22,10 +22,6 @@ float nitida(float a){return clamp((a-.5)/max(fwidth(a),.002)+.5,0.,1.);}
 vec3 gPl;
 // cartão visto de lado vira um risco: perde as folhas aos poucos até sumir
 float placa_(vec3 P){gPl=normalize(cross(dFdx(P),dFdy(P))+1e-9);float d=dot(gPl,normalize(uCam-P));if(d<0.)gPl=-gPl;return mix(.42,1.,smoothstep(.04,.34,abs(d)));}
-#ifdef FRACO
-// celular fraco: a folha não brilha, e a luz solta não olha de que lado está o sol
-#define ambiente_(N) (irr(N)*uAmb+(uC[39].rgb*(.5-.5*(N).y)+uC[22].rgb*.3)/PI)
-#endif
 // folha verde e flor clara têm um teto de claridade, senão a pintada estoura no sol
 vec3 teto_(vec3 c){float e=max(c.r,c.b);return c*min(1.,mix(.62,.20,smoothstep(1.,1.25,c.g/max(e,.001)))/max(max(e,c.g),.001));}
 // normal da folha: a foto do ramo inclina cada folhinha, e o conjunto é puxado para a normal da copa
@@ -33,10 +29,8 @@ vec3 vira_folha(vec3 P,vec2 u,vec3 t,vec3 n){vec3 a=dFdx(P),b=dFdy(P);vec2 du=dF
 // variação de cor por trecho da copa, sem recorte entre um cartão e outro
 vec3 manchas_(vec3 P,float f){float k=sin(P.x*1.7+sin(P.y*1.3)*1.4)*sin(P.z*1.9+P.y*1.1)*.5+.5;return mix(vec3(.86,.95,1.04),vec3(1.12,1.04,.86),k*.65+f*.35)*(.90+.20*fract(f*7.3));}
 vec3 apaga_(vec3 c){return mix(vec3(dot(c,vec3(.3,.6,.1))),c,.60)*mix(vec3(1.16,1.04,1.),vec3(.94,.98,1.04),uNight);}
-#ifndef FRACO
 vec3 lustro_(vec3 V,vec3 L,vec3 Lf,float R,float fr){vec3 H=normalize(L+V);float nh=max(dot(Lf,H),0.),nv=max(dot(Lf,V),.05),k=(R+1.)*(R+1.)/8.;return vec3(PI*fr*min(.05*ggx(nh,R)/((fr*(1.-k)+k)*(nv*(1.-k)+k)*4.),.045));}
 vec3 ambiente_(vec3 N){float bk=max(-dot(N.xz,uSun.xz),0.);return irr(N)*uAmb+(uC[39].rgb*(.5-.5*N.y)+uC[22].rgb*(.22+bk*(1.-abs(N.y)*.6)))/PI;}
-#endif
 vec3 folha(vec3 P,vec3 N,vec3 Lf,vec3 alb,float R,float CA,float TR,float ES,vec3 amb){
  alb=apaga_(alb);vec3 V=normalize(uCam-P),L=uLuzDir;float d=dot(Lf,L),c=dot(N,L),fr=max(d,0.),tr=max(-d,0.);
  vec3 E=uSunCol*sombra(P,N)*clamp(c*.5+.62,.08,1.)*mix(CA,1.,.45)/PI,r=E*alb*(fr+vec3(2.15,1.85,.62)*tr*TR);
@@ -71,13 +65,21 @@ pub const ESPALHA: str = r"
 #ifndef NOITE
 vec3 vLA,vLD;void espalha(vec3 P){}
 #else
+// celular fraco: dois postes e três faróis, como em LUZES
+#ifdef FRACO
+#define VP_ 2
+#define VF_ 3
+#else
+#define VP_ 4
+#define VF_ 6
+#endif
 out vec3 vLA;out vec3 vLD;
 void espalha(vec3 P){vLA=vLD=vec3(0.);float so=0.,acende=smoothstep(.25,.95,uNight);ivec2 k=ivec2(floor((P.xz-uC[37].xy)*uC[37].z));
- if(acende>0.&&k.x>=0&&k.y>=0&&k.x<512&&k.y<512){uvec4 id=texelFetch(uPos,k,0);for(int i=0;i<4;i++){int j=int(id[i]);if(j==0)break;j--;uvec4 a=texelFetch(uPos,ivec2(j&511,512+(j>>9)),0);int t=int(a.w>>14);
+ if(acende>0.&&k.x>=0&&k.y>=0&&k.x<512&&k.y<512){uvec4 id=texelFetch(uPos,k,0);for(int i=0;i<VP_;i++){int j=int(id[i]);if(j==0)break;j--;uvec4 a=texelFetch(uPos,ivec2(j&511,512+(j>>9)),0);int t=int(a.w>>14);
   vec3 d=lampada(a)-P;float h=length(d.xz)*(t==2?1./15.:1./28.);if(h>=1.)continue;float D2=dot(d,d)+.4,D=sqrt(D2),c=d.y/D;h*=h;
   float E=(t==2?330.:440.)*smoothstep(-.05,.42,c)*(1.12*mix(1.,min(1./max(c,.3),2.4),.25))*(1.-h)*(1.-h)/D2*acende;E/=1.+E*.045;
   vec3 e=(t==0?vec3(1.,.72,.43):t==1?vec3(1.,.88,.72):vec3(1.,.80,.54))*(float(a.w&16383u)/8000.*E);vLA+=e;so+=e.g;vLD+=d/D*e.g;}}
- int nf=int(uC[37].w+.5);for(int i=0;i<6;i++){if(i>=nf)break;vec4 p=uC[40+i],q=uC[50+i];vec3 d=p.xyz-P;float D2=dot(d,d);if(D2>3000.)continue;vec3 f=q.xyz;float D=sqrt(D2),fr=-dot(d,f);if(fr<=0.)continue;
+ int nf=int(uC[37].w+.5);for(int i=0;i<VF_;i++){if(i>=nf)break;vec4 p=uC[40+i],q=uC[50+i];vec3 d=p.xyz-P;float D2=dot(d,d);if(D2>3000.)continue;vec3 f=q.xyz;float D=sqrt(D2),fr=-dot(d,f);if(fr<=0.)continue;
   vec3 u=-d/D;float la=dot(u.xz,vec2(-f.z,f.x))/max(length(f.xz),.1),el=u.y-f.y,g=exp(-la*la*9.)*smoothstep(.045,-.03,el)*mix(1.,.45,smoothstep(-.06,-.30,el))*smoothstep(-.62,-.22,el)*smoothstep(0.,1.2,fr);
   vec3 e=vec3(1.,.90,.72)*(p.w*uNight*1700.*g/(D2*.5+250.)*(1.-smoothstep(1200.,3000.,D2)));vLA+=e;so+=e.g;vLD+=d/D*e.g;}
  vLD/=max(so,1e-5);}

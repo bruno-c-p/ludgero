@@ -34,7 +34,7 @@
 #cidb{display:block;height:100%;width:0;background:var(--cal);transition:width .3s}
 #menu nav{margin-top:auto;margin-bottom:clamp(8px,5.5cqh,64px);display:flex;flex-direction:column;align-items:flex-start;gap:.1em}
 #menu nav button{position:relative;display:block;background:none;border:0;margin:0;padding:.3em .8em .3em 0;cursor:pointer;font:700 1.5em/1.1 Archivo,"Helvetica Neue",Arial,sans-serif;font-stretch:112%;letter-spacing:.03em;text-transform:uppercase;color:var(--cal);opacity:.62;transition:opacity .15s,transform .2s cubic-bezier(.2,.8,.2,1)}
-#menu nav button[hidden]{display:none}
+#menu nav button[hidden],#menu:not(.pause) nav .so-pausa{display:none}
 #menu nav button::before{content:"";position:absolute;left:-1em;top:50%;width:.42em;height:.42em;margin-top:-.21em;border-radius:50%;background:var(--siga);box-shadow:0 0 .8em var(--siga);opacity:0;transform:scale(.2);transition:opacity .15s,transform .2s}
 #menu nav button:is(:focus,.ab,nav:not(:focus-within) :hover){opacity:1;outline:none;transform:translateX(1em)}
 #menu nav button.ab::before{opacity:1;transform:none;background:var(--atencao);box-shadow:0 0 .8em var(--atencao)}

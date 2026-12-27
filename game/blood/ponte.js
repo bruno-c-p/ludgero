@@ -1,16 +1,16 @@
 // O navegador só entrega placa de vídeo, rede e teclado por JavaScript. Este arquivo repassa essas chamadas ao
 // WebAssembly e nada mais (aperta.js comprime as fotos na placa): cidade, física, câmera e desenho são decididos em blood/jogo. As assinaturas estão em blood/placa/gl.blood.
 import { liga as ligaSom } from './som.js?v=fbfbaac9c2ec';
-import { ligaMapa } from './mapa.js?v=e921e2c84447';
-import { ligaPainel } from './painel.js?v=6ae88755c786';
-import { ligaComando, guarda } from './comando.js?v=c610401a8af4';
-import { ligaSala } from './sala.js?v=77d76f782527';
+import { ligaMapa } from './mapa.js?v=b60b2086877d';
+import { ligaPainel } from './painel.js?v=4a5843520671';
+import { ligaComando, guarda } from './comando.js?v=317b08069523';
+import { ligaSala } from './sala.js?v=a94c51def427';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=a9bff03d7a61';
 import { nomeDaPlaca, formatoDaCena } from './aparelho.js?v=770e05745feb';
 import { tiraTabelas, poeTabelas } from './tabelas.js?v=216124057f39';
 import { poupa } from './poupa.js?v=69313c70fa8f';
-import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=ef696e780e27';
+import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=78eafb901d33';
 import { compressorDe } from './aperta.js?v=5ad9364000c8';
 window.VIVA = 1; const nasceu = performance.now(); try { delete sessionStorage.ludgero_volta; } catch { } // todos os programas da página chegaram (o aviso de quem não chegou está em pagina.mjs)
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
@@ -251,7 +251,7 @@ const st = $('st'), mostraSt = (d, x = 0, y = 0) => { st.classList.toggle('on', 
 tela.addEventListener('touchstart', v => { v.preventDefault(); usaDedo(); for (const t of v.changedTouches) D[t.identifier] = { x: TELA.x(t), y: TELA.y(t), a: TELA.x(t) < TELA.w / 2 && !Object.values(D).some(d => d.a) }, D[t.identifier].a && mostraSt(D[t.identifier]); }, { passive: false });
 // Na moto, o direcional todo para a frente contaria como correr, que nela é o grau: a ponta do curso vira a tecla de acelerar e o resto fica abaixo do limite
 let fundo = false; const anda = (x, z) => { const moto = document.body.dataset.m45 === 'moto', cheio = moto && z > .9, l = moto ? Math.max(1, Math.hypot(x, cheio ? 0 : z) / .9) : 1; if (cheio !== fundo) tecla('Dedo', (fundo = cheio) ? 1 : 0); fila.push(() => e.jogo_anda(jogo, x / l, cheio ? 0 : z / l)); };
-tela.addEventListener('touchmove', v => { v.preventDefault(); for (const t of v.changedTouches) { const d = D[t.identifier]; if (!d) continue; const x = TELA.x(t) - d.x, y = TELA.y(t) - d.y; if (d.a) { const l = Math.max(1, Math.hypot(x, y) / 60); anda(x / 60 / l, -y / 60 / l); mostraSt(d, x / l, y / l); } else { d.x = TELA.x(t); d.y = TELA.y(t); fila.push(() => e.jogo_olha(jogo, x * .006, y * .006)); } } }, { passive: false });
+tela.addEventListener('touchmove', v => { v.preventDefault(); for (const t of v.changedTouches) { const d = D[t.identifier]; if (!d) continue; const x = TELA.x(t) - d.x, y = TELA.y(t) - d.y; if (d.a) { const l = Math.max(1, Math.hypot(x, y) / 60); anda(x / 60 / l, -y / 60 / l); mostraSt(d, x / l, y / l); } else { d.x = TELA.x(t); d.y = TELA.y(t); comando.dedo(x, y); } } }, { passive: false });
 for (const n of ['touchend', 'touchcancel']) tela.addEventListener(n, v => { for (const t of v.changedTouches) { if (D[t.identifier]?.a) { anda(0, 0); mostraSt(); } delete D[t.identifier]; } });
 // Botões. O dedo fica preso ao botão até soltar; no grande (soco e tiro), arrastar sem soltar vira a câmera, para mirar e atirar com o mesmo polegar. Mira liga num toque e desliga no outro.
 let mirando = null; const semMira = () => { if (!mirando) return; mirando.classList.remove('ligado'); mirando = null; tecla('Mira', 0); };

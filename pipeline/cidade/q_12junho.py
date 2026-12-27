@@ -24,7 +24,7 @@ def casabranca(p): # casa antiga elevada, varanda de colunas brancas e telhado e
     solido(p, 0, L, -D, 0, -1, 4.2)
 def pizzaria(p): # três pisos sem acabamento em cima, sacadas de laje manchada; no térreo a pizzaria azul-escura com pilares amarelos
     L, D = p.L, p.D; az, am = 0x747b86, 0xd9a92a
-    corpo(p, 0, L, -D, 0, 3.55, az, [V_(.5, .04, 2.5, 2.55, n=2, pf=1, cq=PR, ramo=1), V_(3.9, .9, 2.2, 1.7, n=2, cq=PR, ramo=1), V_(7.0, .04, 2.4, 2.55, n=2, pf=1, cq=PR, ramo=1)]); p.mat('liso', am)
+    corpo(p, 0, L, -D, 0, 3.55, az, [V_(.5, .04, 2.5, 2.55, n=2, pf=1, cq=PR, ramo=2), V_(3.9, .9, 2.2, 1.7, n=2, cq=PR, ramo=2), V_(7.0, .04, 2.4, 2.55, n=2, pf=1, cq=PR, ramo=2)]); p.mat('liso', am)
     for x in (3.05, 6.2): p.cx(x, x + .75, -.4, 2.7, 0, .09, .008, 't')
     p.mat('liso', 0x1b2430); p.cx(-.05, L - .3, 2.72, 3.72, 0, .62, .01, 't'); p.mat('zinco', 0x59606a); p.cx(-.08, L - .27, 3.72, 3.76, 0, .66); texto(p, 'PIZZARIA', L * .46, 3.12, .36, .62, 0xf0b92c, larg=3.2); texto(p, 'DALU', L * .46 - 2.6, 3.12, .36, .62, 0xf4efe2, larg=1.3)
     b = 0xe7e6e2; cz = 0xa9a69f

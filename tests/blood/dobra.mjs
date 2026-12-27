@@ -37,7 +37,10 @@ for (const liga of ['', '&dobra', '&dobra&fraco']) {
     // carro que passa rente pede quadro inteiro, e o trânsito é sorteado: vale a melhor de três
     let tortos = 0; for (let k = 0; k < 3; k++) { let n = 0; for (let i = 0; i < 40; i++) { T.e.jogo_anda(j, 0, 1); T.quadro(T.n(2) ? .045 : .008); if (T.n(2) === 0) n++; } tortos = Math.max(tortos, n); }
     // dirigindo a 94 km/h na rodovia: a sombra do carro anda com ele, e o asfalto não fica mais mole num quadro que no outro
-    T.e.jogo_vai(j, T.n(11) + 1.5, T.n(12), 0, 15); do { T.quadro(.03); await dorme(2); } while (T.n(0) !== 1); T.e.jogo_carro(j); for (let i = 0; i < 400 && T.n(7); i++) { T.quadro(1 / 60); if (i % 10 === 0) await dorme(1); }
+    T.e.jogo_anda(j, 0, 0); for (let k = 0; k < 3 && T.n(7); k++) {
+      T.e.jogo_vai(j, T.n(11) + 1.5, T.n(12), 0, 15); for (let i = 0; i < 40 || T.n(0) !== 1; i++) { T.quadro(.03); await dorme(2); }
+      T.e.jogo_carro(j); for (let i = 0; i < 400 && T.n(7); i++) { T.quadro(1 / 60); if (i % 10 === 0) await dorme(1); }
+    }
     const no_carro = T.n(7) === 0; let m_ = 40; const roda = v => { m_ += v / 45; T.e.jogo_poe(j, 560.6 + .9973 * m_, -314.6 - .0733 * m_, 1.6442); T.quadro(1 / 45); };
     for (let i = 0; i < 90 || T.n(0) !== 1 && i < 900; i++) { m_ = 40; roda(0); await dorme(2); } T.e.jogo_tempo(j, 0, 15); for (let i = 0; i < 14; i++) roda(26); pinta = true;
     const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, l = (p, i) => Math.abs(4 * p[i] - p[i - 4] - p[i + 4] - p[i - w * 4] - p[i + w * 4]); let sombra = 100, dirigindo = false, na = 0, nc = 0;

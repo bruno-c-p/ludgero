@@ -1403,7 +1403,7 @@ priv fn cabine(mut j: Jogo, v: Carrinho, vidro: bool, noite: bool, aceso: bool) 
         miudo(mut j, "terco", vezes(m, lugar(mo.pendura[0], mo.pendura[1], mo.pendura[2], 0.0, j.esp.terco[0] - v.pitch, j.esp.terco[1])), [1.0f32; 3])
     }
     placa.Gl.liga_vao(j.relogio)
-    j.pinta_espelhos(v.tipo, m)
+    j.pinta_espelhos(v, m)
     placa.Gl.liga_tex(11, placa.T2, mo.t_painel)
     let claro = 1.0f32 - j.tabela[7]
     for r in mo.relogios {

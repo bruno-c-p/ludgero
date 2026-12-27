@@ -137,7 +137,7 @@ priv fn Folhas.abre_folha(f: Folhas, nv: u64, ni: u64) -> Folha_ needs { placa.G
 @inline
 priv fn vagas(ni: u64) -> u64 { ni + (ni & 1) }
 
-/// O lugar de um ponto da cidade ou do chão em dois números: x e z em passos de 1/512 m, com 22 bits, e y em passos de 1/1024 m, com 20.
+/// O lugar de um ponto da cidade ou do chão em dois números: x em passos de 1/512 m e z, que é o lado comprido do mapa, de 1/400 m, com 22 bits, e y em passos de 1/1024 m, com 20.
 /// Os 16 de cima de cada um vêm primeiro; o que sobra vai junto no quarto. Ele nunca vale 1, que é como o programa reconhece a malha
 /// que não vem apertada (LUGAR, em sombreado.blood).
 @inline
@@ -145,7 +145,7 @@ priv fn vagas(ni: u64) -> u64 { ni + (ni & 1) }
 pub fn aperta_lugar(x: f32, y: f32, z: f32) -> (u32, u32) {
     let a = (limita((x - X0) * 512.0, 0.0, 4194303.0) + 0.5).to_u32()
     let b = (limita((y + 128.0) * 1024.0, 0.0, 1048575.0) + 0.5).to_u32()
-    let c = (limita((z - Z0) * 512.0, 0.0, 4194303.0) + 0.5).to_u32()
+    let c = (limita((z - Z0) * 400.0, 0.0, 4194303.0) + 0.5).to_u32()
     let resto = (a & 63) | (c & 63) << 6 | (b & 15) << 12
     if resto == 1 { resto = 0 }
     (a >> 6 | b >> 4 << 16, c >> 6 | resto << 16)
@@ -325,6 +325,19 @@ pub fn Folhas.quer(mut f: Folhas, g: Vaga, ini: u32, n: u32) {
     f.l[g.folha].quer.push(n.to_i32())
 }
 
+/// Quantos triângulos já foram marcados.
+pub fn Folhas.marcados(f: Folhas) -> u64 {
+    let t: u64 = 0
+    for q in f.l {
+        let k: u64 = 1
+        while k < q.quer.len() {
+            t += (q.quer[k] / 3).to_u64()
+            k += 2
+        }
+    }
+    t
+}
+
 /// Desenha o que foi marcado, uma folha de cada vez. Devolve quantos desenhos e quantos triângulos.
 pub fn Folhas.desenha(mut f: Folhas) -> (u32, u64) needs { placa.Gl } {
     let (d, t) = (0u32, 0u64)
@@ -364,13 +377,13 @@ test "a folha devolve o lugar de quem sai" {
 }
 
 test "o lugar apertado volta com menos de 1 mm de erro" {
-    for (x, y, z) in [(0.0f32, 0.0f32, 0.0f32), (-4295.99, -3.21, 4995.9), (1203.123, 311.777, -877.31), (-4296.0 + 1.0 / 512.0, -128.0, -3196.0)] {
+    for (x, y, z) in [(0.0f32, 0.0f32, 0.0f32), (-4295.99, -3.21, 7043.9), (1203.123, 311.777, -877.31), (-4296.0 + 1.0 / 512.0, -128.0, -3196.0)] {
         let (a, b) = aperta_lugar(x, y, z)
         let w = b >> 16
         assert(w != 1)
         let (yl, zl, xl) = (w >> 12, w >> 6 & 63, w & 63)
         assert(modulo(((a & 65535) * 64 + xl).to_f32() / 512.0 - 4296.0 - x) < 0.0021)
         assert(modulo(((a >> 16) * 16 + yl).to_f32() / 1024.0 - 128.0 - y) < 0.0006)
-        assert(modulo(((b & 65535) * 64 + zl).to_f32() / 512.0 - 3196.0 - z) < 0.0013)
+        assert(modulo(((b & 65535) * 64 + zl).to_f32() / 400.0 - 3196.0 - z) < 0.0017)
     }
 }

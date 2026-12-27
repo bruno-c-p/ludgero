@@ -14,6 +14,8 @@ pub struct Dobra {
     pub ligada: bool = false
     /// o último quadro foi pintado inteiro e tem a distância guardada
     pub pode: bool = false
+    /// quantos quadros seguidos ainda podem sair inteiros por causa de alguém colado à câmera
+    pub folga: f32 = FOLGA
     /// quadros pintados inteiros
     pub inteiros: u64 = 0
     eu: [f32; 3] = [0.0f32; 3], rumo: [f32; 3] = [0.0f32; 3], corpos: Vec<Corpo3> = [], agora: Vec<Corpo3> = [], dentro: bool = false, fov: f32 = 0.0, em: u64 = 0
@@ -88,7 +90,7 @@ priv fn Dobra.programa(mut d: Dobra) -> Prog needs { placa.Gl } {
         .Some(p) => { return p }
         .None => {}
     }
-    let t = FS_FINAL.replace("in vec2 vU;", "in vec2 vU;vec2 gU_;").replace("uniform vec4 uJ,uT;", "uniform vec4 uT;").replace("texture(uCor,vU).rgb", "nitida_(gU_)").replace("texture(uCor,vU+d).rgb", "texture(uCor,vem_(vU+d)).rgb").replace("texture(uCor,vU-d).rgb", "texture(uCor,vem_(vU-d)).rgb").replace("in vec2 vU;vec2 gU_;", "in vec2 vU;vec2 gU_;float meio_,cresce_;vec3 nitida_(vec2 u);vec2 vem_(vec2 s);")
+    let t = FS_FINAL.replace("in vec2 vU;", "in vec2 vU;vec2 gU_;").replace("uniform vec4 uJ,uT;", "uniform vec4 uT;").replace("texture(uCor,vU).rgb", "nitida_(gU_)").replace("texture(uCor,vU+d).rgb", "texture(uCor,gU_+d).rgb").replace("texture(uCor,vU-d).rgb", "texture(uCor,gU_-d).rgb").replace("in vec2 vU;vec2 gU_;", "in vec2 vU;vec2 gU_;float meio_,cresce_;vec3 nitida_(vec2 u);vec2 vem_(vec2 s);")
     t = t.replace("texture(uNor,vU)", "texture(uNor,gU_)").replace("lg(vU", "lg(gU_").replace("void main(){", "void fim_(){").replace("#define NI_ .42", "#define NI_ (.42+(NIB_*meio_+cresce_)*(uJ.z>0.?.2:1.))")
     let p = Prog.novo([VS_TELA.replace("ZTELA", "0.")], ["#define NIT_ .85\n#define NIB_ .9\n", DA_TELA, t, FS_DOBRA])
     d.prog = .Some(p)
@@ -103,7 +105,7 @@ const GIRO_DOBRA: f32 = 0.99905
 pub fn Jogo.so_move(j: Jogo, f: [f32; 3]) -> bool {
     let d = j.dobra
     if d.rumo[0] * f[0] + d.rumo[1] * f[1] + d.rumo[2] * f[2] < GIRO_DOBRA { return false }
-    if !(d.ligada && d.pode) || j.parede_rente(f, longe_de(j.cam, d.eu)) { return false }
+    if !(d.ligada && d.pode) || j.parede_rente(f, longe_de(j.cam, d.eu)) || j.alguem_colado(f) { return false }
     let em = match j.em() {
         .Some(i) => i + 1
         .None => 0
@@ -111,9 +113,57 @@ pub fn Jogo.so_move(j: Jogo, f: [f32; 3]) -> bool {
     d.ligada && d.pode && j.p.rapido && j.pronto && j.aquece == 0 && longe_de(j.cam, d.eu) < std.f32.min(3.0, d.passada * 1.6 + 0.08) && d.dentro == j.la_dentro() && modulo(d.fov - j.fov) < 2.0 && d.em == em
 }
 
+/// Quanto um corpo pode andar em volta da câmera de um quadro para o outro, em radianos, e ainda ser movido.
+const PASSA_COLADO: f32 = 0.12
+
+/// Um carro que passa some em menos quadros que isto. Quem anda ao lado da câmera fica, e não pode tirar o ganho o tempo todo.
+const FOLGA: f32 = 12.0
+
+/// Carro que passa depressa rente à câmera mostra um lado que ninguém pintou, e quem acabou de entrar na tela ali perto não está na imagem.
+priv fn Jogo.alguem_colado(j: Jogo, f: [f32; 3]) -> bool {
+    let d = j.dobra
+    if d.folga < 1.0 { return false }
+    for a in d.corpos {
+        if a.quem == 0 { continue }
+        let era: [f32; 3] = [a.m[12] - d.eu[0], a.m[13] + 1.0 - d.eu[1], a.m[14] - d.eu[2]]
+        let longe = hip(era[0], era[2])
+        if longe > 12.0 { continue }
+        let v: [f32; 3] = [0.0f32; 3]
+        let raio: f32 = 0.5
+        if a.quem >= 1000000 {
+            let i = (a.quem - 1000000) / 100
+            if i >= j.carros.len() || j.em() == .Some(i) { continue }
+            let c = j.carros[i]
+            v = [c.x - j.cam[0], era[1], c.z - j.cam[2]]
+            raio = FROTA[c.tipo].hz
+        } else {
+            let achou = false
+            for p in j.povo.l { if p.id.to_u64() + 1 == a.quem {
+                v = [p.x - j.cam[0], era[1], p.z - j.cam[2]]
+                achou = true
+                break
+            } }
+            if !achou { continue }
+        }
+        let perto = hip(v[0], v[2])
+        // atrás da câmera ninguém vê
+        if v[0] * f[0] + v[2] * f[2] < 0.0f32 - raio { continue }
+        if hip(v[0] - era[0], v[2] - era[2]) > PASSA_COLADO * std.f32.max(0.6, perto - raio * 0.5) { return true }
+        // só quem vem depressa da beira para o meio: devagar falta uma tira fina, e um carro encostado repintaria tudo sem parar
+        let era_no_rumo = (era[0] * d.rumo[0] + era[2] * d.rumo[2]) / std.f32.max(longe, 0.1)
+        if perto < raio + 2.5 && (v[0] * f[0] + v[2] * f[2]) / std.f32.max(perto, 0.1) > era_no_rumo + 0.02 {
+            let (x, _, w) = na_vista(d.vp, era)
+            if w < 0.1 || modulo(x) > w * 0.94 { return true }
+        }
+    }
+    false
+}
+
 /// Depois de um quadro inteiro: guarda de onde ele foi visto e onde estava cada corpo.
 pub fn Jogo.anota_dobra(mut j: Jogo, f: [f32; 3], vp: [f32; 16]) {
     j.dobra.inteiros += 1
+    // dois inteiros seguidos gastam a folga
+    if j.dobra.pode { j.dobra.folga = std.f32.max(j.dobra.folga - 1.0, 0.0) }
     j.dobra.pode = j.dobra.ligada
     if !j.dobra.ligada { return }
     let q = std.mem.take(mut j.dobra.corpos)
@@ -136,6 +186,7 @@ pub fn Jogo.anota_dobra(mut j: Jogo, f: [f32; 3], vp: [f32; 16]) {
 /// rumos da câmera para o lado e para cima, já abertos pela lente, e `f` o da frente.
 pub fn Jogo.move_quadro(mut j: Jogo, vp: [f32; 16], r: [f32; 3], u: [f32; 3], f: [f32; 3], w: i32, h: i32) needs { placa.Gl } {
     j.dobra.pode = false
+    j.dobra.folga = std.f32.min(j.dobra.folga + 0.2, FOLGA)
     let p = j.dobra.programa()
     let eu = j.dobra.eu
     let volta_ = vezes(vp, muda(eu[0] - j.cam[0], eu[1] - j.cam[1], eu[2] - j.cam[2]))

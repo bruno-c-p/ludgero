@@ -629,7 +629,7 @@ pub fn Jogo.embarcando(mut j: Jogo, dt: f32) {
             let o = ao_lado(v, q[0] + e.lado * 0.22 * k, q[1] - 0.32 * k)
             // o carro pode ter andado um palmo enquanto a porta abria: vai atrás dele em passo de gente
             let falta = hip(o[0] - j.eu.x, o[1] - j.eu.z)
-            let passo = std.f32.min(1.0, 3.2f32 * dt / (falta + 0.0001))
+            let passo = std.f32.min(1.0, std.f32.min(3.2f32 + v.rapidez(), 5.2) * dt / (falta + 0.0001))
             j.eu.x += (o[0] - j.eu.x) * passo
             j.eu.z += (o[1] - j.eu.z) * passo
             let i = j.refem(0)
@@ -663,7 +663,8 @@ pub fn Jogo.embarcando(mut j: Jogo, dt: f32) {
             // do lado da porta para o vão dela
             j.carros[e.i].abre_porta(e.lado, 1.0, 0.5)
             let q = j.no_vao(v, 0.0, e.lado, FROTA[v.tipo].banco, true, 1.0)
-            if j.caminha(ao_lado(v, q.x, q.z), 2.2, false, dt) || e.t > 0.8 {
+            // empurrado por outro, o carro pode estar andando: vai atrás dele, e só senta quando chega
+            if j.caminha(ao_lado(v, q.x, q.z), std.f32.min(2.2f32 + v.rapidez(), 5.2), false, dt) {
                 e.t = 0.0
                 e.s = 0.0
                 e.passo = .Senta

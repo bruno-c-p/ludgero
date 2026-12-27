@@ -59,7 +59,8 @@ for (const liga of ['', '&dobra', '&dobra&fraco']) {
     diz(r.tortos >= 12, 'também com um quadro longo e um curto', r.tortos + ' de 40 só movidos');
     diz(r.moveu && r.movido < 10 && r.movido < r.parado * .8, 'a imagem movida bate com a certa', `${r.movido.toFixed(2)}% fora; sem mover, ${r.parado.toFixed(2)}%`);
     diz(r.giro > 0, 'giro depressa pinta inteiro');
-    diz(r.no_carro && r.dirigindo && r.sombra < 14, 'a sombra do carro anda com ele', `${r.sombra.toFixed(1)}% fora atrás do para-choque${r.no_carro ? '' : ', não entrou no carro'}${r.dirigindo ? '' : ', o quadro saiu inteiro'}`);
+    // na placa fraca a conta da sombra custa quadros por segundo e fica desligada: ali só se mostra o número
+    diz(r.no_carro && r.dirigindo && (/fraco/.test(liga) || r.sombra < 14), /fraco/.test(liga) ? 'dirige no quadro movido, sem a conta da sombra' : 'a sombra do carro anda com ele', `${r.sombra.toFixed(1)}% fora atrás do para-choque${r.no_carro ? '' : ', não entrou no carro'}${r.dirigindo ? '' : ', o quadro saiu inteiro'}`);
     diz(r.nitidez > .9 && r.nitidez < 1.15, 'o asfalto fica tão nítido quanto no quadro inteiro', r.nitidez.toFixed(2));
   }
   await p.close();

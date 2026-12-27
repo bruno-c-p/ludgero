@@ -298,6 +298,10 @@ pub fn Jogo.maos(mut j: Jogo, dt: f32) {
         c.leva([0.093, 1.10, 0.315], [-0.093, 1.10, 0.315], true, true, 0.30, 0.45, 7.5, dt)
     } else if d.est == .NaMao || (d.est == .Voltando && j.longe_do_drone() < 4.5 && j.em() == .None && d.y < j.eu.y + 6.0) {
         if d.est == .NaMao && d.t > 0.45 { c.leva(nada, [-0.14, 1.06, 0.34], false, true, 0.2, 0.45, 7.5, dt) } else { c.leva(nada, [-0.26, 1.90, 0.35], false, true, -0.2, 0.1, 7.5, dt) }
+    } else if j.porre.gole > 0.0 {
+        // o copo sobe à boca e a cabeça acompanha para trás
+        let k = j.porre.ergue()
+        c.leva(nada, [mistura(-0.20, -0.055, k), mistura(1.12, 1.52, k), mistura(0.32, 0.25, k)], false, j.porre.gole > 0.35, k * -0.3, 0.6, 9.0, dt)
     } else { c.leva(nada, nada, false, false, 0.0, if j.pol.arma && !j.apontando() { 0.8 } else { 0.0 }, 8.0, dt) }
     j.corpo = c
 }

@@ -3,6 +3,7 @@
 import * as g from './geo.js'; import * as Pc from './pecas.js'; import * as D from './dentro.js'; import { emblema, limpadores as limpa } from './serie.js';
 const { add, sub, mul, norm, mix, clamp, suave } = g, { bl, gira, botao } = D, P = Pc.aponta;
 const BASE = {
+  meiaL: .68,                                                                   // meia-largura em que a quina do painel recua 5 cm
   cx: .335, vy: .87, vz: .33, vr: .185, vinc: .42, raios: 2, almofada: 'redonda',   // volante: centro, raio, inclinação, jeito dos raios (2 = barra, 3, 4)
   topo: .945, pe: .675, face: .46, puxa: .10, gordo: .02,                        // painel: altura do topo e da barra de baixo, z da face na coluna, quanto cai para trás embaixo, raio da borda
   capela: { w: .175, h: .085, y: .905, reta: 0 }, mostra: [['vel', .068, 0, .050], ['gas', -.050, .020, .022], ['temp', -.050, -.026, .022]], max: 180, giro: 7, // relógios: [tipo, dx (para a esquerda), dy, raio] a partir do meio da capela
@@ -17,7 +18,7 @@ export function dentro(T, cfg) {
   const VC = [c.cx, c.vy, c.vz], VN = norm([0, c.vinc, -.90]), PN = norm([0, .22, -.975]), CN = norm([0, .10, -1]), R = [0, 0, 0];
   const largura = (y, z) => { const h = lat(z, y); return (h ? h.p[0] : .7) - .030; };
   // ---------- painel ----------
-  const vidro = x => { const h = fr(x, forma.capo(.8) + .035 - .09 * x * x); return h ? h.p[2] - .03 : .8; }, frente = x => c.face - .05 * (Math.abs(x) / .68) ** 4, yf = y => (c.topo - y) * c.puxa; // z da face numa altura
+  const vidro = x => { const h = fr(x, forma.capo(.8) + .035 - .09 * x * x); return h ? h.p[2] - .03 : .8; }, frente = x => c.face - .05 * (Math.abs(x) / c.meiaL) ** 4, yf = y => (c.topo - y) * c.puxa; // z da face numa altura
   { const nu = 56, X = u => mix(-1, 1, u), perfil = u => { const s = X(u), w0 = largura(c.topo - .04, c.face + .1), x = s * w0, a = Math.max(vidro(x * .97), c.face + .09), f = frente(x), r = c.gordo; return [x, g.curva([[c.topo - .006, a], [c.topo, mix(a, f, .5)], [c.topo - r * .15, f + r * 1.4], [c.topo - r * .9, f + r * .15], [c.topo - r * 2.2, f + yf(c.topo - r * 2.2)], [mix(c.topo, c.pe, .55), f + yf(mix(c.topo, c.pe, .55))], [c.pe + .015, f + yf(c.pe)], [c.pe, f + yf(c.pe) + .025], [c.pe + .005, c.face + .24]])]; };
     const cs = g.lin(nu).map(perfil); O.poe('plasticoP', g.grade((u, v) => { const i = u * nu, k = Math.min(nu - 1, i | 0), t = i - k, a = cs[k], b = cs[k + 1], A = a[1](v), B = b[1](v); return [mix(a[0], b[0], t), mix(A[0], B[0], t), mix(A[1], B[1], t)]; }, nu, 40));
     O.poe('plasticoP', g.grade((u, v) => { const x = mix(-1, 1, u) * largura(c.topo - .04, c.face + .1), xr = x * .97, y1 = forma.capo(.8) + .012 - .09 * xr * xr, h = fr(xr, y1 + .02), a = Math.max(vidro(xr), c.face + .09); return [x, mix(c.topo - .008, y1 - .004, v), mix(a - .004, h ? h.p[2] + .015 : a + .05, v)]; }, 30, 2)); // do painel ao pé do vidro

@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 const NIVEIS = 14; // cada raio a mais custa tempo de assar; menos degraus de cinza deixam o arquivo menor
 // peça: [quem faz sombra nela, alcance em metros, quanto o raio sai da chapa, raios]
 const ALVO = {
-  corpo0: [['corpo0', 'roda0'], .45, .0012, 24], interior0: [['corpo0', 'interior0'], .38, .0012, 44], volante0: [['volante0'], .12, .0012, 24], roda0: [['roda0_'], .20, .0012, 24],
+  corpo0: [['corpo0', 'roda0'], .45, .0012, 24], interior0: [['corpo0', 'interior0'], .38, .0012, 44], volante0: [['volante0'], .12, .0012, 24], roda0: [['roda0_'], .20, .0012, 24], roda0t: [['roda0t_'], .20, .0012, 24], roda1t: [['roda1t_'], .20, .003, 24],
   corpo1: [['corpo1', 'roda1'], .45, .003, 32], roda1: [['roda1_'], .20, .003, 24], inteiro1: [['inteiro1'], .45, .004, 32], inteiro2: [['inteiro2'], .45, .008, 64] };
 // direções fixas com peso de cosseno: as mesmas em todo ponto, para não haver chuvisco entre vizinhos
 const leque = RAIOS => Array.from({ length: RAIOS }, (_, i) => { const u = (i + .5) / RAIOS, r = Math.sqrt(u), a = i * 2.399963; return [r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - u)]; });
@@ -27,7 +27,7 @@ export function acha({ T, o, cx, fi }, x, y, z, dx, dy, dz, tm) { // distância 
 export function oclui(M, eixo, passo) {
   const tri = (m, muda) => { const r = new Float32Array(m.I.length * 3); for (let i = 0; i < m.I.length; i++) { const p = [m.P[m.I[i] * 3], m.P[m.I[i] * 3 + 1], m.P[m.I[i] * 3 + 2]]; r.set(muda ? muda(p) : p, i * 3); } return r; };
   const soma = L => { const r = new Float32Array(L.reduce((s, x) => s + x.length, 0)); let o = 0; for (const x of L) { r.set(x, o); o += x.length; } return r; };
-  const cena = q => soma(q.flatMap(k => { const m = M[k.replace('_', '')]; if (!m) return []; return /^roda.$/.test(k) ? [[1, eixo.xd, eixo.zd], [-1, eixo.xd, eixo.zd], [1, eixo.xt, eixo.zt], [-1, eixo.xt, eixo.zt]].map(([s, x, z]) => tri(m, p => [s * (p[0] + x), p[1] + eixo.r, s * p[2] + z])) : [tri(m)]; }));
+  const cena = q => soma(q.flatMap(k => { const m = M[k.replace('_', '')]; if (!m) return []; return /^roda.$/.test(k) ? [[1, eixo.xd, eixo.zd], [-1, eixo.xd, eixo.zd], [1, eixo.xt, eixo.zt], [-1, eixo.xt, eixo.zt], ...(eixo.zu === undefined ? [] : [[1, eixo.xt, eixo.zu], [-1, eixo.xt, eixo.zu]])].map(([s, x, z], i) => tri(i > 1 && M[k + 't'] || m, p => [s * (p[0] + x), p[1] + eixo.r, s * p[2] + z])) : [tri(m)]; }));
   for (const k in ALVO) {
     const m = M[k]; if (!m) continue; const [quem, D, sai, RAIOS] = ALVO[k], DIR = leque(RAIOS), A = arvore(cena(quem)), n = m.P.length / 3, ao = new Float32Array(n), ruim = new Uint8Array(n);
     const ve = (i, lado) => { // [luz que chega, enterrado]

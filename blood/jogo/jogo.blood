@@ -570,7 +570,7 @@ pub fn passo(h: u64, dt: f32, w: u32, a: u32) needs { placa.Gl, placa.Pagina } {
     std.hot.with_box_mut<Jogo, ()>(h) { j => um_quadro(mut j, dt, w.to_i32(), a.to_i32()) }
 }
 
-/// Liga o quadro dobrado, em prova (dobra.blood).
+/// Liga o quadro dobrado (dobra.blood).
 @export("jogo_dobra")
 pub fn liga_dobra(h: u64, sim: u32) { std.hot.with_box_mut<Jogo, ()>(h) { j =>
         if !j.p.rapido { return }

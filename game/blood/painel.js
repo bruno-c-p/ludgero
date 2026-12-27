@@ -1,6 +1,6 @@
 // O que aparece por cima da imagem: vida, estrelas, velocímetro, balas, recados e o quadro do drone. Os elementos, os números e os tempos são os de game/js/ui.js e
 // game/js/drone.js; aqui eles recebem o que o WebAssembly conta (a lista de painel() em blood/jogo/jogo.blood, na mesma ordem).
-import { selo, marca_ } from './mapa.js?v=be29fae70281';
+import { selo, marca_ } from './mapa.js?v=9aae0cdf1aa0';
 
 const $ = i => document.getElementById(i), corta = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const guarda = new Map(), muda = (e, k, v, f) => { let m = guarda.get(e); if (!m) guarda.set(e, m = {}); if (m[k] !== v) { m[k] = v; f(v); } };
@@ -30,7 +30,7 @@ export function ligaPainel({ nomes, avisa, balcao, guardaForma }) {
     const T = performance.now() / 1000, [vida, estrelas, foge, arma, balas, em, kmh, marcha, giro, dano, tipo, moto, dentro, relogio, mira, voa, lente, alto, longe, rapido, fraco, t, fim, preso, , , nada, grana, treina, vezes, , forma] = d, dirige = em === 1;
     estilo($('hp'), 'width', Math.round(corta(vida / 100) * 100) + '%'); muda($('hpb'), 'c', vida < 25 ? 'bars low' : vida < 100 ? 'bars' : 'bars off', v => $('hpb').className = v);
     estilo($('arma'), 'display', arma && !voa ? 'flex' : 'none'); if (arma) letra($('wpn'), String(balas));
-    estilo($('tr'), 'opacity', String(estrelas ? (foge && Math.sin(T * 8) > 0 ? .25 : 1) : 0)); muda($('stars'), 'n', estrelas, n => [...$('stars').children].forEach((e, i) => e.classList.toggle('on', i < n)));
+    classe($('tr'), 'on', estrelas > 0); estilo($('tr'), 'opacity', String(estrelas ? (foge && Math.sin(T * 8) > 0 ? .25 : 1) : 0)); muda($('stars'), 'n', estrelas, n => [...$('stars').children].forEach((e, i) => e.classList.toggle('on', i < n)));
     classe($('mm'), 'alerta', estrelas > 0); if (estrelas) classe($('mm'), 'azul', Math.sin(T * 9) < 0);
     estilo($('spd'), 'display', dirige && !relogio && !voa ? 'block' : 'none');
     if (dirige) { letra($('kmh'), String(Math.round(Math.abs(kmh)))); letra($('gear'), tipo & 3 ? '' : kmh < -1.8 ? 'R' : tipo === 4 ? 'D' : String(marcha + 1)); estilo($('rpm'), 'visibility', tipo === 1 || tipo === 2 && giro <= 0 ? 'hidden' : 'visible'); estilo($('rpm'), 'strokeDasharray', `${Math.round(corta(giro) * 270)} 360`); estilo($('dmg'), 'width', Math.round((1 - dano) * 100) + '%'); }

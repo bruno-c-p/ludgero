@@ -34,12 +34,14 @@ confere(await a.evaluate('F(2)') === -1 && Math.hypot(depois[0] - antes[0], depo
 const sobe = [1, -1, 1, 1, 1, -1, 1, 1]; for (const k of [1, 2, 3, 4, 5, 6, 7]) { const d = await a.evaluate(`(async()=>{T.e.jogo_forma(T.jogo,.2);T.e.jogo_treina(T.jogo,${k});await corre(4);const r=[F(0)-.2,F(1),F(2)];toca(${E});return[...r,F(2)]})()`); confere(d[0] * sobe[k] > .01 && d[1] > 0 && d[2] === k && d[3] === -1, `lugar ${k} puxa para ${sobe[k] > 0 ? 'forte' : 'seco'}`, d[0].toFixed(3)); }
 // com um carro parado ao lado, o botão de usar não some: na barra e no bar. Aqui a tela é de dedo, e o toque começa o treino
 const d = await (await b.newContext({ viewport: { width: 750, height: 342 }, hasTouch: true, isMobile: true })).newPage(); d.on('request', () => { }); d.musculos = []; await abre(d, 'Duda');
-await d.evaluate(`(()=>{window.chega=async(x,z)=>{T.e.jogo_vai(T.jogo,x,z,.8,15);for(let i=0;i<900&&(i<20||T.n(0)!==1);i++){T.quadro(1/30);await dorme(3)}await corre(1)};const V=(i,k)=>T.e.jogo_veiculo(T.jogo,i,k);
-  window.larga=async(x,z,yaw)=>{for(let vez=0;vez<6&&T.n(7)!==0;vez++){const l=[];for(let k=0;k<T.n(14);k++)if(V(k,3)===2&&V(k,4)===0&&V(k,18)===0)l.push(k);if(!l.length){await corre(1);continue}const i=window.MEU??l[(l.length-1+vez)%l.length];await chega(V(i,0)+1.4*Math.cos(V(i,2)),V(i,1)-1.4*Math.sin(V(i,2)));T.e.jogo_carro(T.jogo);for(let s=0;s<12&&T.n(7)!==0;s++)await corre(.5);if(T.n(7)===0)window.MEU=i}T.e.jogo_poe(T.jogo,x,z,yaw);await corre(.3);return T.n(7)}})()`);
+await d.evaluate(`(()=>{window.chega=async(x,z,yaw=.8)=>{T.e.jogo_vai(T.jogo,x,z,yaw,15);for(let i=0;i<900&&(i<20||T.n(0)!==1);i++){T.quadro(1/30);await dorme(3)}await corre(1)};
+  window.larga=async(x,z,yaw)=>{await chega(x-6*Math.sin(yaw),z-6*Math.cos(yaw),yaw);for(let i=0;i<200;i++){if(T.e.jogo_surge(T.jogo,2))return true;T.quadro(.05);await dorme(50)}return false}})()`);
 await d.locator('#tela').tap({ position: { x: 380, y: 150 }, force: true });
-for (const [onde, carro, pe] of [['no bar', [-171.8, -78.4, 0], [-171.8, -75.6]], ['na barra', [221.1, -202.4, -.71], [223.1, -200.7]]]) {
-  const dirige = await d.evaluate(`larga(${carro})`); await d.evaluate(`chega(${pe})`); const [usa, entra] = [await d.isVisible('#usa'), await d.isVisible('#entra')];
-  confere(dirige === 0 && usa && entra, `com um carro ao lado, ${onde}, os dois botões aparecem`, `${dirige === 0 ? '' : 'sem carro '}${await d.textContent('#usa')} e ${await d.textContent('#entra')}: ${usa} ${entra}`);
+// o Fusca nasce parado 6 m à frente de quem olha, atravessado: não depende de achar carro livre nem de conseguir entrar nele
+for (const [onde, carro, pe] of [['no bar', [-171.8, -78.4, -1.57], [-171.8, -75.6]], ['na barra', [221.1, -202.4, .86], [223.1, -200.7]]]) {
+  const nasceu = await d.evaluate(`larga(${carro})`); await d.evaluate(`chega(${pe})`); const [usa, entra] = [await d.isVisible('#usa'), await d.isVisible('#entra')];
+  const longe = await d.evaluate(`Math.min(...Array.from({length:T.n(14)},(_,i)=>T.e.jogo_veiculo(T.jogo,i,3)===2?Math.hypot(T.e.jogo_veiculo(T.jogo,i,0)-T.n(3),T.e.jogo_veiculo(T.jogo,i,1)-T.n(4)):1e9))`);
+  confere(nasceu && usa && entra, `com um carro ao lado, ${onde}, os dois botões aparecem`, `Fusca a ${longe.toFixed(1)} m${nasceu ? '' : ', não nasceu'}. ${await d.textContent('#usa')} e ${await d.textContent('#entra')}: ${usa} ${entra}`);
 }
 await d.locator('#usa').tap({ timeout: 5000 }); await d.evaluate('corre(.3)'); confere(await d.evaluate('F(2)') === 4, 'o toque começa o treino com o carro ao lado'); await d.close();
 // quem veio da pista da SC-108 sai da barra na calçada, a um passo dela

@@ -58,7 +58,7 @@ vec2 vem_(vec2 s){mat3 B=mat3(normalize(uC[26].xyz),normalize(uC[27].xyz),-uC[28
   h=max(abs(e.x)/uJ.x,abs(e.y)/uJ.y);if(h<.75){m=u;z=d;}else h=1e9;}
  // dentro de onde um corpo está agora, parte também de onde ele estava: na beira do lado para onde ele foi, o ponto de cima era fundo
  for(int i=0;i<6;i++){if(i>=uX)break;vec4 r=uV[i*2];if(s.x<r.x||s.y<r.y||s.x>r.z||s.y>r.w)continue;
-  vec2 u=s-uV[i*2+1].xy,e=vec2(0.);float d=0.;for(int j=0;j<3;j++){vec2 c=ponto_(u);vec3 p=vp(c);d=-p.z;e=s-(vai_(B*p)-c)-u;if(!corpo_)break;u+=e;}
+  vec2 u=s-uV[i*2+1].xy,e=vec2(0.);float d=0.;for(int j=0;j<9;j++){vec2 c=ponto_(u);vec3 p=vp(c);d=-p.z;e=s-(vai_(B*p)-c)-u;if(!corpo_)break;u+=e;if(max(abs(e.x)/uJ.x,abs(e.y)/uJ.y)<.5)break;}
   float f=max(abs(e.x)/uJ.x,abs(e.y)/uJ.y);if(corpo_&&f<.75&&d<z){m=u;z=d;h=f;}}
  // o mesmo com o jogador, parte por parte: as duas mais perto deste ponto da tela
  if(uG.w>0.&&s.x>uR.x&&s.y>uR.y&&s.x<uR.z&&s.y<uR.w){vec2 P=.5/uJ.xy;float y=length(vec3(uP[0].y,uP[1].y,uP[2].y))*P.y,m0=1.5,m1=1.5;vec2 u0=s,u1=s;
@@ -165,7 +165,7 @@ pub fn Jogo.so_move(j: Jogo, f: [f32; 3]) -> bool {
 const PASSA_COLADO: f32 = 0.12
 
 /// Um carro que passa some em menos quadros que isto. Quem anda ao lado da câmera fica, e não pode tirar o ganho o tempo todo.
-const FOLGA: f32 = 12.0
+const FOLGA: f32 = 18.0
 
 /// Carro que passa depressa rente à câmera mostra um lado que ninguém pintou, e quem acabou de entrar na tela ali perto não está na imagem.
 priv fn Jogo.alguem_colado(j: Jogo, f: [f32; 3]) -> bool {
@@ -234,7 +234,7 @@ pub fn Jogo.anota_dobra(mut j: Jogo, f: [f32; 3], vp: [f32; 16]) {
 /// rumos da câmera para o lado e para cima, já abertos pela lente, e `f` o da frente.
 pub fn Jogo.move_quadro(mut j: Jogo, vp: [f32; 16], r: [f32; 3], u: [f32; 3], f: [f32; 3], w: i32, h: i32) needs { placa.Gl } {
     j.dobra.pode = false
-    j.dobra.folga = std.f32.min(j.dobra.folga + 0.2, FOLGA)
+    j.dobra.folga = std.f32.min(j.dobra.folga + 0.5, FOLGA)
     let p = j.dobra.programa()
     let eu = j.dobra.eu
     let volta_ = vezes(vp, muda(eu[0] - j.cam[0], eu[1] - j.cam[1], eu[2] - j.cam[2]))

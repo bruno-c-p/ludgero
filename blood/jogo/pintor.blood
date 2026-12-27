@@ -37,9 +37,9 @@ priv const SOMBRA_CELULAR: i32 = 1536
 pub fn Pintor.lado_sombra(p: Pintor) -> i32 { if p.rapido { SOMBRA_CELULAR } else { SOMBRA_LADO } }
 
 pub struct Pintor {
-    pub cidade: Prog, pub clarao: Prog, pub parede: Prog, pub vitrine: Prog, pub peca: Prog, pub chao: Prog, pub modelo: Prog, pub mato: Prog, pub sombra_mato: Prog, pub retrato: Prog, pub recorta: Prog, pub carro: Prog, pub ceu: Prog
+    pub cidade: Prog, pub clarao: Prog, pub parede: Prog, pub vitrine: Prog, pub peca: Prog, pub chao: Prog, pub modelo: Prog, pub mato: Prog, pub sombra_mato: Prog, pub retrato: Prog, pub recorta: Prog, pub carro: Prog, pub trajes: [Prog; 3], pub vestido: u64 = 0, pub provado: [u32; 3] = [0, 0, 0], pub ceu: Prog
     pub ambiente: Prog, pub irradia: Prog, pub borra: Prog, pub ambiente_rua: Prog, pub junta: Prog, pub corta: Prog, pub desce: Prog, pub final_: Prog
-    pub sombra: Prog, pub sombra_modelo: Prog, pub gente: Prog, pub sombra_gente: Prog, pub copia: Prog
+    pub sombra: Prog, pub sombra_lata: Prog, pub sombra_modelo: Prog, pub gente: Prog, pub sombra_gente: Prog, pub copia: Prog
     pub risco: Prog, pub grao: Prog, pub chuva: Prog, pub nave: Prog, pub pingo: Prog, pub carta: Prog
     pub nada: u32, pub grade: u32, pub quadro: u32, pub copias: u32
     pub t_alt: u32, pub t_pende: u32, pub t_rua_perto: u32, paginas: Vec<Pagina_>, pub t_mata: u32, pub t_foto: u32, pub t_ruido: u32, pub t_lamp: u32, pub t_poste: u32, pub t_ceu: [u32; 6]
@@ -160,6 +160,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     let tela = VS_TELA.replace("ZTELA", "0.")
     let tela_fundo = VS_TELA.replace("ZTELA", "float(1-CONTRARIO)*.9999999")
     let sombra_mod = "#define SOMBRA\n"
+    let inteiro = de_dia(T_CARRO)
     let p = Pintor {
         cidade: de_dia(T_CIDADE),
         peca: de_dia(T_PECA),
@@ -172,7 +173,8 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         sombra_mato: Prog.novo([sombra_mod.clone(), VS_MATO], [RAMO, FS_SOMBRA_MATO]),
         retrato: de_dia(T_RETRATO),
         recorta: Prog.novo([tela.clone()], [FS_RECORTA]),
-        carro: de_dia(T_CARRO),
+        carro: inteiro,
+        trajes: [inteiro, de_dia(T_LATA), de_dia(T_TUDO)],
         ceu: Prog.novo([tela_fundo], [CEU]),
         ambiente: Prog.novo([tela.clone()], ["#define AMB\n", GRAO, CEU]),
         irradia: Prog.novo([tela.clone()], [FS_IRRADIA]),
@@ -182,7 +184,8 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         corta: Prog.novo([tela.clone()], [FS_CORTA]),
         desce: Prog.novo([tela.clone()], [FS_DESCE]),
         final_: Prog.novo([tela.clone()], [FS_FINAL]),
-        sombra: Prog.novo([LUGAR, AMASSA, VS_SOMBRA], [FS_NADA]),
+        sombra: Prog.novo([LUGAR, VS_SOMBRA], [FS_NADA]),
+        sombra_lata: Prog.novo(["#define AMASSADO\n", LUGAR, AMASSA, VS_SOMBRA], [FS_NADA]),
         sombra_modelo: Prog.novo([sombra_mod.clone(), VS_MODELO], [RAMO, FS_SOMBRA]),
         gente: de_dia(T_GENTE),
         sombra_gente: Prog.novo([sombra_mod, VS_GENTE], [FS_NADA]),

@@ -646,13 +646,14 @@ priv fn Jogo.vencidas(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) 
     r_
 }
 
-priv fn Jogo.sombra_de_carro(mut j: Jogo, v: Carrinho) needs { placa.Gl } {
+/// `m`: a luz da faixa, que o programa da sombra já tem.
+priv fn Jogo.sombra_de_carro(mut j: Jogo, v: Carrinho, m: [f32; 16]) needs { placa.Gl } {
     placa.Gl.liga_vao(j.frota[v.tipo].vao)
-    placa.Gl.um4(j.p.sombra.um, casco_de(v))
-    j.amassa_sombra(v, true)
     let pt = j.frota[v.tipo].acha("inteiro2")
+    let amassado = j.sombra_da_lata(v, m)
+    if !amassado { placa.Gl.um4(j.p.sombra.um, casco_de(v)) }
     j.tri(pt.n, pt.ini, 1)
-    j.amassa_sombra(v, false)
+    if amassado { placa.Gl.usa(j.p.sombra.p) }
 }
 
 /// O que não se mexe, na faixa `k`, para o mapa guardado.
@@ -702,11 +703,11 @@ priv fn sombra_parada(mut j: Jogo, k: u64, x: f32, z: f32) needs { placa.Gl } {
     for i in 0..j.carros.len() {
         let v = j.carros[i]
         if k < 2 {
-            if estacionado(v) && carro_na_faixa(m, v) { j.sombra_de_carro(v) }
+            if estacionado(v) && carro_na_faixa(m, v) { j.sombra_de_carro(v, m) }
         } else if !j.sem_longe {
             // de longe, só quem está parado: esta faixa demora a ser refeita, e a sombra de quem anda viria aos pulos
             let d = hip(v.x - x, v.z - z)
-            if d >= 80.0 && d <= 260.0 && modulo(v.vx) + modulo(v.vz) <= 0.1 { j.sombra_de_carro(v) }
+            if d >= 80.0 && d <= 260.0 && modulo(v.vx) + modulo(v.vz) <= 0.1 { j.sombra_de_carro(v, m) }
         }
     }
     so_costas(false)
@@ -777,7 +778,7 @@ priv fn sombras(mut j: Jogo, c: Ceu, x: f32, z: f32, refaz: [bool; 3]) needs { p
             soltos(mut j, x, z, true)
             for i in 0..j.carros.len() {
                 let v = j.carros[i]
-                if !estacionado(v) && carro_na_faixa(m, v) { j.sombra_de_carro(v) }
+                if !estacionado(v) && carro_na_faixa(m, v) { j.sombra_de_carro(v, m) }
             }
             so_costas(false)
             if k == 0 {
@@ -1283,9 +1284,18 @@ priv enum Quais { Todos, Meu, Outros }
 /// No celular fraco, até onde o carro dos outros leva a malha do meio e as rodas que giram.
 const PERTO_FRACO: f32 = 10.0
 
+/// Painel digital e relógios das motos: velocidade, giro, se está ligado e até quanto marca.
+priv fn Jogo.manda_painel(j: Jogo, v: Carrinho) needs { placa.Gl } {
+    placa.Gl.u4f(j.p.carro.uj, v.rapidez() * 3.6, if v.dono == .Ninguem { 0.0 } else { 0.09f32 + limita(v.gira_motor(), 0.0, 1.0) * 0.78 }, if v.dono == .Ninguem { 0.0 } else { 1.0 }, FROTA[v.tipo].relogio)
+}
+
 priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: bool, quais: Quais) needs { placa.Gl } {
+    // começa sempre no programa de todo dia (ver INTEIRO): quem vestiu outro devolveu
+    j.p.vestido = INTEIRO
+    j.p.carro = j.p.trajes[INTEIRO]
     j.manda(j.p.carro)
     placa.Gl.liga_tex(0, placa.T2, j.p.t_chapas)
+    if !vidro { j.prova_trajes() }
     let noite = j.tabela[7] > 0.25
     let vao: u32 = 0
     // pátio cheio: dezenas de carros parados a poucos metros, então só os mais próximos levam a malha do meio
@@ -1315,20 +1325,23 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
             placa.Gl.liga_vao(vao)
         }
         if FROTA[v.tipo].moto && d > (if vidro { 30.0f32 } else { 330.0f32 }) { continue }
+        // o batido tem o programa dele, e o vidro dele, que estoura, vai no completo
+        let batido = estragado(v)
+        j.traja(if !batido { INTEIRO } else if vidro { COMPLETO } else { BATIDO })
         let c = cor_de(v.cor)
         let q = j.mots[i]
         // pisca para o lado da próxima esquina
         let pisca: f32 = if v.dono != .Transito || q.prox == NAO || modulo(q.plado) < 0.4 || (j.tempo * 1.5 + q.sorte) % 1.0 > 0.5 { 0.0 } else if q.plado > 0.0 { 2.0 } else { 1.0 }
         placa.Gl.u4f(j.p.carro.ut, c.r, c.g, c.b, if vidro { 1.0 } else { 0.0 })
         placa.Gl.u4f(j.p.carro.ue, if !v.morreu() && ((meu && aceso) || ((v.dono == .Transito || v.dono == .Policia || (v.dono == .Amigo && !meu)) && noite)) { 1.0 } else { 0.0 }, if ocupado && (v.pe < 0.0 && v.vf > 0.3 || v.mao) { 1.0 } else { 0.0 }, pisca, v.tinta() * 4.0 + v.dano)
-        // painel digital e relógios das motos: velocidade, giro, se está ligado e até quanto marca
-        placa.Gl.u4f(j.p.carro.uj, v.rapidez() * 3.6, if v.dono == .Ninguem { 0.0 } else { 0.09f32 + limita(v.gira_motor(), 0.0, 1.0) * 0.78 }, if v.dono == .Ninguem { 0.0 } else { 1.0 }, FROTA[v.tipo].relogio)
+        j.manda_painel(v)
         placa.Gl.um4(j.p.carro.um, casco_de(v))
         j.com_amassado(v)
-        if aberta || abriu {
+        // `abriu` é do programa de todo dia; no do batido a porta vai sempre
+        if batido || aberta || abriu {
             let a = j.giro_das_portas(v)
             placa.Gl.u4f(j.p.carro.ua, a[0], a[1], a[2], a[3])
-            abriu = aberta
+            if !batido { abriu = aberta }
         }
         // segunda cor: capa interna da Biz, saia da Kombi, bico da RD
         let c2 = cor_de(FROTA[v.tipo].segunda_cor(v.cor))
@@ -1377,6 +1390,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
         if v.solta_rodas() { j.rodas_mexidas(v, mo.acha("roda1"), mo.vao) } else { rodas(mut j, v, mo.acha("roda1")) }
         j.asa(v, mo.vao)
     }
+    j.traja(INTEIRO)
     if abriu { placa.Gl.u4f(j.p.carro.ua, 0.0, 0.0, 0.0, 0.0) }
     placa.Gl.u4f(j.p.carro.uj, 0.0, 0.0, 0.0, 0.0)
     placa.Gl.u4f(j.p.carro.ux, 0.0, 0.0, 0.0, 0.0)
@@ -1462,6 +1476,12 @@ priv fn cabine(mut j: Jogo, v: Carrinho, vidro: bool, noite: bool, aceso: bool) 
         miudo(mut j, "terco", vezes(m, lugar(mo.pendura[0], mo.pendura[1], mo.pendura[2], 0.0, j.esp.terco[0] - v.pitch, j.esp.terco[1])), [1.0f32; 3])
     }
     placa.Gl.liga_vao(j.relogio)
+    // os quadrados do espelho e do painel descartam ponto: vão no programa completo, e depois a lata volta para o dela
+    let antes = j.p.vestido
+    j.traja(COMPLETO)
+    j.sem_amassado()
+    j.manda_painel(v)
+    um = j.p.carro.um
     j.pinta_espelhos(v, m)
     placa.Gl.liga_tex(11, placa.T2, mo.t_painel)
     let claro = 1.0f32 - j.tabela[7]
@@ -1486,6 +1506,7 @@ priv fn cabine(mut j: Jogo, v: Carrinho, vidro: bool, noite: bool, aceso: bool) 
         j.tri(6, 0, 1)
     }
     placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
+    j.traja(antes)
 }
 
 priv fn moto(mut j: Jogo, v: Carrinho, d: f32, vidro: bool, vao0: u32) -> u32 needs { placa.Gl } {

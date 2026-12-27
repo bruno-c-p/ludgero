@@ -34,3 +34,11 @@ def comercio(letreiro, parede, faixa, letra, pisos=2, porta=0x2a2c2e, sacada=0, 
         p.mat('liso', faixa); p.cx(0, L, 2.7, 3.5, .02, .14, 0, 'tb'); nome(p, letreiro, L / 2, 2.92, .42, .15, letra, L * larg)
         if sacada: p.mat('concreto', 0xb9b7b0); p.cx(L * .08, L * .92, 3.6, 3.72, 0, 1, 0, 'tb'); p.mat('verniz', 0xa3b3b6); p.cx(L * .08, L * .92, 3.72, 4.6, .94, .98, 0, 'tb')
     return f
+def concreteira(p): # pátio de brita com dois silos amarelos altos, galpão branco no fundo e muro baixo; medidas a olho
+    L, D = p.L, p.D; am = 0xe3b31c; tapete(p, 0, L, -D, 0, 'concreto', 0x9d968a, .05, 5)
+    for x in (L * .3, L * .3 + 4.2):
+        p.mat('liso', am); p.tubo([(x, 2.2, -12), (x, 4.2, -12), (x, 12, -12), (x, 12.6, -12)], [.35, 1.5, 1.5, .9], 14); p.mat('zinco', 0x8a8d8f); [p.cx(x + a - .09, x + a + .09, -1, 4.4, -12 + b - .09, -12 + b + .09, 0, 'b') for a in (-1.2, 1.2) for b in (-1.2, 1.2)]; solido(p, x - 1.4, x + 1.4, -13.4, -10.6, -1, 12)
+    p.mat('liso', am); p.cx(L * .3 - 1.2, L * .3 + 5.4, 7.6, 9.2, -10.5, -10.35, 0, 'b'); nome(p, 'TRAÇO FORTE', L * .3 + 2.1, 8.1, .75, -10.34, 0x1c1c1e, 5.8)
+    x0, x1, z0, z1 = L * .3 + 8, L - 1, -D + 1, -D + 11; caixa(p, (x0, x1, z0, z1, 4.6), 0xe6e5df, dict(a=[dict(k='c', x=x0 + 1.5, y=1.6, w=1.8, h=1.1, c=0x8f969a)]), suj=.5); duas_aguas(p, x0, x1, z0, z1, 4.6, 1.3, .4, 0xb9bdbd, 'fibro', 0xe6e5df, 0, 0x8a8d8f); solido(p, x0, x1, z0, z1, -1, 4.6)
+def murobaixo(p): p.mat('reboco', 0xd9d7d0, 3); [p.cx(a, b, p.low, 1.0, -.18, 0, 0, 't') for a, b in ((0, p.L * .55), (p.L * .55 + 6, p.L))]; [solido(p, a, b, -.18, 0, -.8, 1.0) for a, b in ((0, p.L * .55), (p.L * .55 + 6, p.L))]
+def tapume(p): p.mat('enrolar', 0xe2e2dc, 1); p.cx(0, p.L, p.low, 2.2, -.06, 0, 0, 't'); solido(p, 0, p.L, -.08, 0, -.8, 2.2)

@@ -115,13 +115,13 @@ def esquadria(p, v): # tudo que enche um vão, numa peça só: ombreiras, caixil
                     for x in np.arange(-h, w, .42):
                         a, b = max(0, x), min(w, x + h); 
                         if b - a > .05: ya, yb = a - x, b - x; A, B = ((a, ya), (b, yb)) if s > 0 else ((a, h - ya), (b, h - yb)); p.quad((A[0], A[1] - .013, z + .02), (B[0], B[1] - .013, z + .02), (B[0], B[1] + .013, z + .02), (A[0], A[1] + .013, z + .02))
-    if k == 'W': vitrine2(p, v['x'], v['y'], -d, w, h, c)
+    if k == 'W': vitrine2(p, v['x'], v['y'], -d, w, h, c, v.get('ramo'))
     if VID: p.peca(('vid', w, h, sd), v['x'], v['y'], -d + .012, lambda: vid(0))
     p.peca(('esq', k, w, h, c, rc, g, v.get('gc') if g else 0, v.get('pt', 0), mo, v.get('moc') if mo else 0), v['x'], v['y'], -d, f)
-def vitrine2(p, x, y, z, w, h, c): # vitrine de loja: caixilho chapado, porta de duas folhas no primeiro vão
+def vitrine2(p, x, y, z, w, h, c, ramo=None): # vitrine de loja: caixilho chapado, porta de duas folhas no primeiro vão
     n = max(1, round(w / 1.75)); e = w / n
     def f(): p.mat('alu', c); aro(p, 0, w, 0, h, .05, .06); [qd(p, e * i - .025, e * i + .025, .05, h - .05, .055) for i in range(1, n)]; qd(p, .05, w - .05, 2.08, 2.14, .055); p.mat('zinco', 0xc4c6c8); qd(p, e - .1, e - .075, .8, 1.4, .09)
-    p.peca(('vit2', w, h, n, c), x, y, z, f); s = int(p.R.integers(0, 200)); p.mat('vitrine', 0xffffff, s * 4 + s % 4, w, h); p.quad((x, y, z + .012), (x + w, y, z + .012), (x + w, y + h, z + .012), (x, y + h, z + .012), [(0, 0), (w, 0), (w, h), (0, h)])
+    p.peca(('vit2', w, h, n, c), x, y, z, f); s = int(p.R.integers(0, 200)); p.mat('vitrine', 0xffffff, s * 4 + (s % 4 if ramo is None else ramo), w, h); p.quad((x, y, z + .012), (x + w, y, z + .012), (x + w, y + h, z + .012), (x, y + h, z + .012), [(0, 0), (w, 0), (w, h), (0, h)])
 def caixa(p, c, cor, F={}, mat='reboco', suj=1., barra=None, faces='adef', y0=None): # corpo c = (x0, x1, z0, z1, h) com vãos por face
     x0, x1, z0, z1, h = c[:5]; y0 = p.low if y0 is None else y0
     for q in faces:

@@ -176,7 +176,7 @@ def matinha(ks): return lambda p: (tapete(p, 1, 2, -3, -2, 'grama', 0xffffff, .0
 def sorveteria(p): # prédio claro de quatro pisos: panos de vidro entre pilares; embaixo a sorveteria azul e uma loja preta, sob marquise que faz o letreiro
     L, D = p.L, p.D; b = 0xd6d8d8; z0 = -1.35; H = 13.0; a = 0x2a78c4
     with p.em(mv(0, 0, z0)):
-        f = [V_(.35, .1, 4.9, 2.3, n=4, pf=2, cq=0xaeb2b4, ramo=0), V_(5.6, .1, 3.3, 2.3, n=3, cq=0xaeb2b4, ramo=0), V_(9.9, .06, 5.0, 2.4, n=3, pf=1, ramo=1), V_(15.6, .06, 4.9, 2.4, n=3, pf=2, ramo=2)]
+        f = [V_(.35, .1, 4.9, 2.3, n=4, pf=2, cq=0xaeb2b4, ramo=0), V_(5.6, .1, 3.3, 2.3, n=3, cq=0xaeb2b4, ramo=0), V_(9.9, .06, 5.0, 2.4, n=3, pf=1, ramo=2), V_(15.6, .06, 4.9, 2.4, n=3, pf=2, ramo=2)]
         for y in (5.0, 7.95, 10.9): f += jan((1.5,), y, 4.6, 1.45, 4) + jan((8.0,), y, 4.6, 1.45, 4) + jan((14.6,), y, 4.6, 1.45, 4)
         corpo(p, 0, L, -D, 0, H, b, f, lados(jan((4.5, 11), 5.2, 1.3, 1.1) + [J(D - 9, y, 1.1, 1.9, n=1, cq=0x7c8184, fino=1) for y in (5, 7.9)] + jan((15.5, 12), 8.6, 1.3, 1.1)) + [R_(3, 3.6, 2.7, pc=0x8b8f92)], [], lados(jan((3, 8, 13, 18), 5.2, 1.3, 1.1) + jan((3, 8, 13, 18), 8.2, 1.3, 1.1) + jan((3, 8, 13, 18), 11.1, 1.3, 1.1)), suj=.6)
         for x in (0, 7.0, 13.6, L - .45): fx(p, 0xc4c6c6, x, x + .45, 4.2, H, 0, .22, mt='reboco', t='t')

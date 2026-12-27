@@ -22,11 +22,12 @@ async function abre(nome, android, placa = '') {
   }, [android && !placa, placa]);
   await p.goto(`http://127.0.0.1:${s.address().port}/blood/?teste&mudo&escala=.5`); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 90000, polling: 200 });
   // abre sem pintar, que aqui é lento, e pinta só os últimos quadros. Quantos quadros a abertura leva depende da máquina, e com eles andam a hora e a câmera:
-  // antes da foto as duas páginas vão para o mesmo lugar, na mesma hora
+  // antes da foto as duas páginas vão para o mesmo lugar, na mesma hora, e esperam o lugar ficar pronto: antes disso o jogo não pinta e a foto sai preta
+  // o mapa de sombra guardado pode ter sido feito com a pintura calada, sem nada dentro: sem ele, sete quadros refazem as três faixas
   const foto = await p.evaluate(`(async()=>{const G=T.gl,md=G.getExtension('WEBGL_multi_draw'),fim=Date.now()+100000;let pinta=0;
     for(const k of ['drawElementsInstanced','drawElements']){const v=G[k].bind(G);G[k]=(...a)=>{if(pinta)v(...a)}}if(md){const v=md.multiDrawElementsWEBGL.bind(md);md.multiDrawElementsWEBGL=(...a)=>{if(pinta)v(...a)}}
     const espera=async()=>{while(T.n(0)!==1||T.n(9)!==3||T.n(10)!==0&&Date.now()<fim-40000){if(Date.now()>fim)return false;T.quadro(.05);await new Promise(r=>setTimeout(r,10))}return true},vai=()=>T.e.jogo_vai(T.jogo,20,-20,0,12);
-    if(!await espera())return null;T.e.jogo_estado(T.jogo,1);vai();if(!await espera())return null;vai();T.quadro(.001);while(G.getError());pinta=1;for(let i=0;i<3;i++)T.quadro(.001);const erro=G.getError(),w=G.drawingBufferWidth,h=G.drawingBufferHeight,v=new Uint8Array(w*h*4);T.quadro(.001);G.readPixels(0,0,w,h,G.RGBA,G.UNSIGNED_BYTE,v);pinta=0;
+    if(!await espera())return null;T.e.jogo_estado(T.jogo,1);vai();if(!await espera())return null;vai();while(T.n(0)!==1){if(Date.now()>fim)return null;T.quadro(.001);await new Promise(r=>setTimeout(r,10))}while(G.getError());pinta=1;T.e.jogo_sem_guarda(T.jogo);for(let i=0;i<7;i++)T.quadro(.001);const erro=G.getError(),w=G.drawingBufferWidth,h=G.drawingBufferHeight,v=new Uint8Array(w*h*4);T.quadro(.001);G.readPixels(0,0,w,h,G.RGBA,G.UNSIGNED_BYTE,v);pinta=0;
     const N=12,q=Array(N*N*3).fill(0),n=Array(N*N).fill(0);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=(y*N/h|0)*N+(x*N/w|0);n[k]++;for(let c=0;c<3;c++)q[k*3+c]+=v[(y*w+x)*4+c]}
     return{q:q.map((x,i)=>x/n[i/3|0]),erro,placa:PLACA(),programas:TEXTOS.length}})()`);
   confere(foto && foto.erro === 0, nome + ': abre e pinta sem erro da placa', foto ? `erro ${foto.erro} · ${foto.placa}` : 'não abriu'); if (FOTOS) await p.screenshot({ path: path.join(FOTOS, `android-${nome}.png`), timeout: 60000 });

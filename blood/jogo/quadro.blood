@@ -103,7 +103,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     vc[13] = 0.0
     vc[14] = 0.0f32 - b
     vc[15] = 0.0
-    if j.so_move(f) {
+    if j.so_move(f) && j.dobra.pronta() {
         j.move_quadro(vc, [r[0] * ta, r[1] * ta, r[2] * ta], [u[0] * tg, u[1] * tg, u[2] * tg], f, tw, th)
         j.anota_passada()
         j.carta_na_tela(tw, th)
@@ -723,6 +723,8 @@ priv fn sombra_parada(mut j: Jogo, k: u64, x: f32, z: f32) needs { placa.Gl } {
 /// A planta que faz sombra na faixa. Na primeira, a árvore balança a cada quadro (`parada` falso); a planta baixa mexe menos que um ponto
 /// do mapa e fica no guardado.
 priv fn plantas_na_sombra(mut j: Jogo, k: u64, parada: bool) needs { placa.Gl } {
+    // no celular fraco a árvore de perto já está no mapa guardado: aqui não sobra planta nenhuma para refazer
+    if k == 0 && !parada && j.arvore_parada() { return }
     j.manda(j.p.sombra_modelo)
     placa.Gl.um4(j.p.sombra_modelo.ul, j.sombras[k])
     arvores(mut j, SEM_PLANOS, true, k, parada)
@@ -731,7 +733,10 @@ priv fn plantas_na_sombra(mut j: Jogo, k: u64, parada: bool) needs { placa.Gl } 
     mato(mut j, true, k, parada)
 }
 
-priv fn carro_na_faixa(m: [f32; 16], v: Carrinho) -> bool { na_faixa(m, Caixa { x0: v.x - 5.0, x1: v.x + 5.0, y0: v.y - 1.0, y1: v.y + 4.0, z0: v.z - 5.0, z1: v.z + 5.0 }) }
+priv fn carro_na_faixa(m: [f32; 16], v: Carrinho) -> bool {
+    let r = std.f32.max(5.0, bola_de(v.tipo))
+    na_faixa(m, Caixa { x0: v.x - r, x1: v.x + r, y0: v.y - 1.0, y1: v.y + 4.0, z0: v.z - r, z1: v.z + r })
+}
 
 priv fn sombras(mut j: Jogo, c: Ceu, x: f32, z: f32, refaz: [bool; 3]) needs { placa.Gl } {
     let lado = j.p.lado_sombra()
@@ -1287,6 +1292,9 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
     // se o último carro deixou o programa com porta aberta
     let abriu = false
     let fraco = j.peso > 2.5
+    // no celular a imagem do retrovisor tem poucos pontos: cada carro entra nela como se estivesse ao dobro da distância, e o próprio com a malha de fora.
+    // Com o interior inteiro o retrovisor passava de 270 mil triângulos, quase o mesmo que a cena toda
+    let miudo = j.esp.desenhando && j.p.rapido
     let juntos: u64 = 0
     for v in j.carros { if v.dono == .Ninguem && hip(v.x - x, v.z - z) < 40.0 { juntos += 1 } }
     let meio: f32 = if juntos > 7 { 16.0 } else { 70.0 }
@@ -1295,9 +1303,10 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
         let d = hip(v.x - x, v.z - z)
         let meu = j.em() == .Some(i)
         if (quais == .Meu && !meu) || (quais == .Outros && meu) { continue }
-        if d > 330.0 / std.f32.max(1.0, j.peso * 0.5) || !ve_bola(pl, v.x, v.y + 0.7, v.z, 3.0) { continue }
+        if d > 330.0 / std.f32.max(1.0, j.peso * 0.5) || !ve_bola(pl, v.x, v.y + meia_altura(v.tipo), v.z, bola_de(v.tipo)) { continue }
         let aberta = v.porta[0] + v.porta[1] > 0.0
-        if !meu && !j.oculto.ve_bola(v.x, v.y + 0.7, v.z, 3.0) { continue }
+        if !meu && !j.oculto.ve_bola(v.x, v.y + meia_altura(v.tipo), v.z, bola_de(v.tipo)) { continue }
+        if miudo && !meu { d *= 2.0 }
         let ocupado = v.dono != .Ninguem
         let mo = j.frota[v.tipo]
         if mo.vao == 0 { continue }
@@ -1334,14 +1343,14 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
             vao = moto(mut j, v, d, vidro, vao)
             continue
         }
-        if meu && j.la_dentro() && j.de_perto[v.tipo].vao != 0 {
+        if meu && !miudo && j.la_dentro() && j.de_perto[v.tipo].vao != 0 {
             cabine(mut j, v, vidro, noite, aceso)
             vao = 0
             if vidro { continue }
             placa.Gl.liga_vao(mo.vao)
             vao = mo.vao
             placa.Gl.u4f(j.p.carro.ut, c.r, c.g, c.b, 0.0)
-        } else if v.fino && j.de_perto[v.tipo].vao != 0 {
+        } else if v.fino && !miudo && j.de_perto[v.tipo].vao != 0 {
             carro_fino(mut j, v, vidro)
             vao = 0
             if vidro { continue }
@@ -1357,7 +1366,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
         // no celular fraco só o carro bem perto leva a malha do meio: ela e as quatro rodas passam de 40 mil triângulos, contra uns 3 mil da de longe
         let longe = !meu && !aberta && fraco && d > (if v.solta_rodas() || v.aerofolio() > 0 { PERTO_FRACO * 2.0 } else { PERTO_FRACO })
         let rodando = !longe && (meu || (v.lata != 0 && d < 45.0) || aberta || (d < 70.0 && (v.solta_rodas() || v.aerofolio() > 0)) || (v.dono == .Ninguem && v.solto) || (d < 27.0 && (ocupado || v.rapidez() > 0.05 || modulo(v.volante) > 0.03)))
-        if !(meu && j.la_dentro() && j.de_perto[v.tipo].vao != 0) {
+        if !(meu && !miudo && j.la_dentro() && j.de_perto[v.tipo].vao != 0) {
         let pt = mo.acha(if longe || d * j.peso > (if ocupado || v.solta_rodas() || v.aerofolio() > 0 { 70.0f32 } else { meio }) { "inteiro2" } else if rodando { "corpo1" } else { "inteiro1" })
         j.tri(pt.n, pt.ini, 1)
         if !rodando { continue }
@@ -1394,9 +1403,23 @@ priv fn rodas(mut j: Jogo, v: Carrinho, rd: Parte) needs { placa.Gl } {
         let frente = k < 2
         let vira = (if frente { v.volante } else { 0.0f32 }) + (if esq < 0.0 { 3.14159265f32 } else { 0.0f32 })
         placa.Gl.um4(j.p.carro.um, vezes(casco, lugar(esq * (if frente { fi.ef } else { fi.et }), fi.r, if frente { fi.zf } else { fi.zf - fi.wb }, vira, 0.0f32 - v.roda * esq, 0.0)))
+        if !frente && fi.caminhao { continue }
         j.tri(rd.n, rd.ini, 1)
     }
+    if !fi.caminhao { return }
+    // atrás a roda é dupla, e é outra malha; o de três eixos leva mais um par
+    let par = if j.de_perto[v.tipo].vao != 0 && rd.nome == "roda0" { j.de_perto[v.tipo].acha("roda0t") } else { j.frota[v.tipo].acha("roda1t") }
+    for k in 0..(if fi.eixo3 > 0.0 { 4u64 } else { 2u64 }) {
+        let esq: f32 = if k % 2 == 0 { 1.0 } else { -1.0 }
+        let z = fi.zf - fi.wb - (if k > 1 { fi.eixo3 } else { 0.0f32 })
+        placa.Gl.um4(j.p.carro.um, vezes(casco, lugar(esq * fi.et, fi.r, z, if esq < 0.0 { 3.14159265f32 } else { 0.0f32 }, 0.0f32 - v.roda * esq, 0.0)))
+        j.tri(par.n, par.ini, 1)
+    }
 }
+
+/// Bola que cobre o veículo, para saber se ele está à vista: o caminhão passa dos 3 metros que bastam aos carros.
+pub fn bola_de(tipo: u64) -> f32 { if FROTA[tipo].caminhao { hip(FROTA[tipo].hz, FROTA[tipo].h * 0.5) + 0.4 } else { 3.0 } }
+pub fn meia_altura(tipo: u64) -> f32 { if FROTA[tipo].caminhao { FROTA[tipo].h * 0.5 } else { 0.7 } }
 
 /// Uma moto: de perto em peças, com garfo e rodas soltas; de longe inteira. Devolve a malha que ficou ligada.
 /// O carro do jogador visto de dentro: lataria, painel, volante que gira e ponteiros que andam.

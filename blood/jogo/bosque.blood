@@ -488,6 +488,20 @@ pub fn Bosque.copas(b: Bosque, x: f32, z: f32, r: f32) -> Vec<f32> {
     v
 }
 
+/// O ponto está no meio da folhagem de uma árvore, ou a um palmo dela?
+pub fn Bosque.nas_folhas(b: Bosque, x: f32, y: f32, z: f32) -> bool {
+    for m in b.moitas {
+        if !m.pronta || m.caixa.longe(x, z) > 8.0 { continue }
+        for q in 0..m.p.len() / 6 {
+            let e = b.especies[m.p[q * 6 + 3].to_u64()]
+            let s = m.p[q * 6 + 4]
+            let r = e.w * 0.5 * s + 0.5
+            if e.arvore && modulo(m.p[q * 6] - x) < r && modulo(m.p[q * 6 + 2] - z) < r && y > m.p[q * 6 + 1] + e.h * s * 0.2 { return true }
+        }
+    }
+    false
+}
+
 /// Separa em baldes as plantas de perto, para a câmera e para a sombra, e junta tudo num buffer. `luzes`: a caixa de luz de cada faixa de sombra;
 /// `faz`: quais delas vão ser desenhadas com planta neste quadro; na primeira, árvore entra sempre e planta baixa só com `baixas`.
 pub fn Bosque.escolhe(mut b: Bosque, m: Mundo, tapa: Oculto, pl: [f32; 24], x: f32, z: f32, luzes: [[f32; 16]], faz: [bool; 3], baixas: bool) {

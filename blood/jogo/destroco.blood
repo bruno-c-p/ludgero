@@ -154,9 +154,9 @@ struct Destroco { o: Avulso, qual: u32, meio: [f32; 3], v: Carrinho }
 @derive(Copy)
 struct Furo { chapa: u32, p: [f32; 3], d: [f32; 3], frente: bool }
 
-pub struct Destrocos { l: Vec<Destroco>, furos: Vec<Furo>, so: Sorte, ligado: bool }
+pub struct Destrocos { l: Vec<Destroco>, furos: Vec<Furo>, so: Sorte, ligado: [bool; 3] }
 
-pub fn Destrocos.novos() -> Destrocos { Destrocos { l: [], furos: [], so: Sorte { s: 4711 }, ligado: false } }
+pub fn Destrocos.novos() -> Destrocos { Destrocos { l: [], furos: [], so: Sorte { s: 4711 }, ligado: [false, false, false] } }
 
 /// Compara com o que já tinha visto deste veículo: o que caiu agora voa, o vidro estilhaça, e quem vai de carona num para-brisa que se foi sai por ele.
 pub fn Jogo.ve_estrago(mut j: Jogo, i: u64, d: f32) {
@@ -285,31 +285,79 @@ priv fn Jogo.numeros_da_lata(j: Jogo, v: Carrinho, peca: u32) -> [f32; 16] {
     k
 }
 
-/// Liga o amassado para a lataria, os vidros e o interior deste veículo.
+/// Os carros têm três programas. O de todo dia não leva a conta do amassado e do furo, nem descarta ponto nenhum: só de estar no
+/// programa essa conta custava em todo carro, mesmo inteiro, e com um descarte que seja a placa do celular já não sabe antes da hora
+/// o que a lata tapa, e pinta também o que fica atrás dela. O batido leva o amassado e continua sem descarte, que carro batido é quase
+/// sempre o de quem joga. O completo tem ainda o vidro que estoura, a peça solta e os quadrados do painel, do espelho e do neon.
+pub const INTEIRO: u64 = 0
+pub const BATIDO: u64 = 1
+pub const COMPLETO: u64 = 2
+
+/// Se o veículo tem lata amassada, peça caída ou furo de bala. Moto não amassa.
+pub fn estragado(v: Carrinho) -> bool { (v.lata != 0 || v.furos != 0) && !FROTA[v.tipo].moto }
+
+/// Passa a desenhar os carros com o programa `qual`; `j.p.carro` é sempre o que está em uso. Quem troca devolve o INTEIRO quando acaba.
+/// Com o botão 7 (jogo_botao) vai tudo no completo, que é o programa único de antes: serve para comparar e medir.
+pub fn Jogo.traja(mut j: Jogo, qual: u64) needs { placa.Gl } {
+    let q = if j.botao[7] > 0.0 { COMPLETO } else { qual }
+    if j.p.vestido == q { return }
+    j.p.vestido = q
+    j.p.carro = j.p.trajes[q]
+    j.manda(j.p.carro)
+}
+
+/// A placa só acaba de montar um programa na primeira vez em que ele desenha, e o batido e o completo quase nunca desenham logo de
+/// saída: a primeira batida pararia o jogo. Então cada um pinta um triângulo sem tamanho assim que chega, na abertura, com a capa
+/// ainda na frente, e na troca do dia pela noite.
+pub fn Jogo.prova_trajes(mut j: Jogo) needs { placa.Gl } {
+    for q in 1..3u64 {
+        if j.p.provado[q] == j.p.trajes[q].p { continue }
+        let k: u64 = 0
+        while k < j.frota.len() && j.frota[k].vao == 0 { k += 1 }
+        if k == j.frota.len() { break }
+        j.p.provado[q] = j.p.trajes[q].p
+        j.traja(q)
+        placa.Gl.liga_vao(j.frota[k].vao)
+        placa.Gl.um4(j.p.carro.um, [0.0f32; 16])
+        let pt = j.frota[k].acha("inteiro2")
+        j.tri(std.num.min(3u32, pt.n), pt.ini, 1)
+    }
+    j.traja(INTEIRO)
+}
+
+/// Liga o amassado para a lataria, os vidros e o interior deste veículo. O programa de todo dia não tem o que ligar.
 pub fn Jogo.com_amassado(mut j: Jogo, v: Carrinho) needs { placa.Gl } {
-    if (v.lata == 0 && v.furos == 0) || FROTA[v.tipo].moto {
+    if !estragado(v) {
         j.sem_amassado()
         return
     }
+    if j.p.vestido == INTEIRO { return }
     placa.Gl.uv4(j.p.carro.uk, j.numeros_da_lata(v, 0))
     j.manda_furos(v)
-    j.pedacos.ligado = true
+    j.pedacos.ligado[j.p.vestido] = true
 }
 
 /// Roda, volante e o mais que tem lugar próprio não entortam.
 pub fn Jogo.sem_amassado(mut j: Jogo) needs { placa.Gl } {
-    if !j.pedacos.ligado { return }
+    let q = j.p.vestido
+    if !j.pedacos.ligado[q] { return }
     placa.Gl.uv4(j.p.carro.uk, [0.0f32; 16])
-    j.pedacos.ligado = false
+    j.pedacos.ligado[q] = false
 }
 
-/// A sombra acompanha: a lata que afundou ficaria no escuro dentro da sombra do carro inteiro.
-pub fn Jogo.amassa_sombra(mut j: Jogo, v: Carrinho, sim: bool) needs { placa.Gl } {
-    if v.lata == 0 || FROTA[v.tipo].moto { return }
-    placa.Gl.uv4(j.p.sombra.uk, if sim { j.numeros_da_lata(v, 0) } else { [0.0f32; 16] })
+/// A sombra acompanha: a lata que afundou ficaria no escuro dentro da sombra do carro inteiro. O amassado tem o programa dele, que
+/// entorta a malha, e a cidade e os outros carros ficam com o que não faz essa conta. Devolve se ligou o do amassado, já com a luz
+/// `m` da faixa e o lugar do carro; quem chama desenha e volta para o de todos.
+pub fn Jogo.sombra_da_lata(mut j: Jogo, v: Carrinho, m: [f32; 16]) -> bool needs { placa.Gl } {
+    if v.lata == 0 || FROTA[v.tipo].moto { return false }
+    placa.Gl.usa(j.p.sombra_lata.p)
+    placa.Gl.um4(j.p.sombra_lata.ul, m)
+    placa.Gl.um4(j.p.sombra_lata.um, casco_de(v))
+    placa.Gl.uv4(j.p.sombra_lata.uk, j.numeros_da_lata(v, 0))
+    true
 }
 
-/// As peças no chão e no ar, com o programa dos carros já ligado.
+/// As peças no chão e no ar, com o programa de todo dia dos carros ligado, que é como fica na volta.
 pub fn Jogo.pinta_pedacos(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     for n in 0..j.pedacos.l.len() {
         let q = j.pedacos.l[n]
@@ -320,6 +368,12 @@ pub fn Jogo.pinta_pedacos(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { pl
         let c = cor_de(v.cor)
         let c2 = cor_de(FROTA[v.tipo].segunda_cor(v.cor))
         let sd = ((v.chapa % 65521) * 40503 & 0xFFFF).to_f32() / 65536.0
+        // a peça é recortada da malha do carro todo, e quem recorta é o programa completo
+        if j.p.vestido != COMPLETO {
+            j.traja(COMPLETO)
+            placa.Gl.u4f(j.p.carro.ua, 0.0, 0.0, 0.0, 0.0)
+            placa.Gl.u4f(j.p.carro.uj, 0.0, 0.0, 0.0, 0.0)
+        }
         placa.Gl.liga_vao(mo.vao)
         placa.Gl.u4f(j.p.carro.ut, c.r, c.g, c.b, 0.0)
         placa.Gl.u4f(j.p.carro.ue, 0.0, 0.0, 0.0, v.tinta() * 4.0 + std.f32.min(v.dano, 0.99))
@@ -327,7 +381,7 @@ pub fn Jogo.pinta_pedacos(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { pl
         placa.Gl.u4f(j.p.carro.ux, (0.25f32 + (sd * 7.3) % 1.0 * 0.5) * FROTA[v.tipo].idade * 2.0 + 0.0001, sd, std.f32.floor(sd * 31.99), 0.0)
         placa.Gl.uv4(j.p.carro.uk, j.numeros_da_lata(v, q.qual))
         j.manda_furos(v)
-        j.pedacos.ligado = true
+        j.pedacos.ligado[COMPLETO] = true
         // a peça gira em volta do meio dela, e a malha é a do carro todo
         let a = rodado(q.o.q, [1.0, 0.0, 0.0])
         let b = rodado(q.o.q, [0.0, 1.0, 0.0])
@@ -338,7 +392,9 @@ pub fn Jogo.pinta_pedacos(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { pl
         let m = mo.acha(if q.qual > 3 || (j.peso <= 2.5 && hip(p[0] - x, p[2] - z) < 25.0) { "corpo1" } else { "inteiro2" })
         j.tri(m.n, m.ini, 1)
     }
+    if j.p.vestido != COMPLETO { return }
     j.sem_amassado()
+    j.traja(INTEIRO)
 }
 
 // ---------- tiro ----------

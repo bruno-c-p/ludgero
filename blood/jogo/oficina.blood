@@ -401,6 +401,9 @@ pub fn Jogo.neons(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl }
         if v.kb & 0xFFF == 0 || FROTA[v.tipo].moto || v.morreu() || hip(v.x - x, v.z - z) > 140.0 || !ve_bola(pl, v.x, v.y, v.z, std.f32.max(3.5, bola_de(v.tipo))) { continue }
         if !algum {
             algum = true
+            // o quadrado é do programa completo dos carros
+            j.traja(COMPLETO)
+            j.sem_amassado()
             placa.Gl.liga_vao(j.relogio)
             placa.Gl.mistura(1, 1)
             placa.Gl.u4f(j.p.carro.ue, 0.0, 6.0, 0.0, 0.0)
@@ -422,6 +425,7 @@ pub fn Jogo.neons(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl }
     placa.Gl.mistura(0x0302, 0x0303)
     placa.Gl.u4f(j.p.carro.ue, 0.0, 0.0, 0.0, 0.0)
     placa.Gl.u4f(j.p.carro.ud, 0.0, 0.0, 0.0, 0.0)
+    j.traja(INTEIRO)
 }
 
 // ---------- a oficina ----------

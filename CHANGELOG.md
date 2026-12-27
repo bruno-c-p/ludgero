@@ -12,6 +12,9 @@
 - As paredes não somem mais em aparelho com placa de vídeo mais exigente, que recusava o programa delas.
 - O celular fraco já começa pintando a cidade um quadro sim, outro não, e uma medida azarada não desliga mais isso por minutos. O aparelho que já faz perto de 60 quadros por segundo fica com todos os quadros inteiros: um tranco solto não conta mais como lentidão.
 - No celular fraco, o carro dos outros usa uma malha mais simples a partir de 10 metros. Tocando na versão, no canto da capa, aparece também quantos quadros por segundo o jogo fez da última vez.
+- No celular que ainda fica lento com a ajuda do quadro dobrado, o jogo move a imagem em dois quadros para cada um pintado, em vez de um. Decide sozinho, e a resolução não muda.
+- O jogo não para mais na primeira vez que o quadro dobrado liga: os programas dele são preparados na abertura.
+- No celular, os retrovisores pintam os carros com malha simples. Antes o interior inteiro do próprio carro entrava neles.
 - Lixeira ou placa derrubada com a câmera dentro do carro aparece no retrovisor já no primeiro quadro.
 - Entrar na câmera de dentro do carro não para mais o jogo: os retrovisores são preparados aos poucos e aparecem logo depois.
 - No celular que não segura 60 quadros por segundo, o jogo passa sozinho a pintar a cidade um quadro sim, outro não, e no meio move a imagem pronta. Se isso não ajudar no aparelho, ele volta ao normal sozinho. Não tem mais a opção "Mais fps".

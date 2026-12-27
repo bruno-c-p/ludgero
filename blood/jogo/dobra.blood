@@ -359,6 +359,9 @@ priv fn Jogo.alguem_colado(j: Jogo, f: [f32; 3]) -> bool {
     false
 }
 
+/// O próximo quadro vai com certeza pintar a cidade: já se moveu a imagem todas as vezes.
+pub fn Jogo.vai_pintar(j: Jogo) -> bool { j.dobra.ligada && j.dobra.movidos >= j.dobra.vezes }
+
 /// Depois de um quadro inteiro: guarda de onde ele foi visto e onde estava cada corpo.
 pub fn Jogo.anota_dobra(mut j: Jogo, f: [f32; 3], vp: [f32; 16]) {
     j.dobra.inteiros += 1

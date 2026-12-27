@@ -5,8 +5,8 @@
 import fs from 'fs'; import path from 'path'; import { createHash } from 'crypto'; import { brotliCompressSync, gunzipSync, gzipSync, constants as Z } from 'zlib'; import { fileURLToPath } from 'url';
 const B = fileURLToPath(new URL('../../game/blood/', import.meta.url)), PASTA = B + 'pac/', FEITOS = new URL('pacotes.json', import.meta.url);
 const PEQUENO = 300e3, CHEIO = 1.2e6, VALE = 4096, FOTO = /\.(webp|jpg)$/;
-/** O conteúdo sem o gzip. Fica como está o surf.bin, que o jogo abre aos pedaços para não ter o mapa inteiro na memória, e o que não é um gzip só. */
-function miolo(u, d) { if (u.endsWith('/surf.bin') || d[0] !== 31 || d[1] !== 139) return d; try { const c = gunzipSync(d), n = d.length; return c.length === d.readUInt32LE(n - 4) ? c : d; } catch { return d; } }
+/** O conteúdo sem o gzip. Fica como está o que não é um gzip só. */
+function miolo(u, d) { if (d[0] !== 31 || d[1] !== 139) return d; try { const c = gunzipSync(d), n = d.length; return c.length === d.readUInt32LE(n - 4) ? c : d; } catch { return d; } }
 const junta = l => { const h = Buffer.alloc(4 + 4 * l.length); h.writeUInt32LE(l.length, 0); l.forEach((d, i) => h.writeUInt32LE(d.length, 4 + 4 * i)); return Buffer.concat([h, ...l]); };
 const brotli = d => brotliCompressSync(d, { params: { [Z.BROTLI_PARAM_QUALITY]: 11, [Z.BROTLI_PARAM_LGWIN]: 22, [Z.BROTLI_PARAM_SIZE_HINT]: d.length } });
 /** Os grupos de um turno: arquivo grande vai sozinho; os pequenos enchem pacotes, dados com dados e fotos com fotos. */
@@ -25,7 +25,7 @@ export function pacotes() {
     if (antes[nome]?.s === s && fs.existsSync(b) === antes[nome].b && (so || fs.existsSync(a))) agora[nome] = antes[nome];
     else {
       const inteiro = so ? dados[0] : junta(dados), cru = g.map((u, k) => miolo(u, dados[k])), foto = FOTO.test(g[0]);
-      if (!so) fs.writeFileSync(a, inteiro); const z = foto || so && g[0].endsWith('/surf.bin') ? null : brotli(so ? cru[0] : junta(cru)); // .json a Cloudflare já manda apertado
+      if (!so) fs.writeFileSync(a, inteiro); const z = foto ? null : brotli(so ? cru[0] : junta(cru)); // .json a Cloudflare já manda apertado
       const vale = !!z && (g[0].endsWith('.json') && so ? gzipSync(inteiro).length : inteiro.length) - z.length >= VALE; if (vale) fs.writeFileSync(b, z); else fs.rmSync(b, { force: true });
       agora[nome] = { s, b: vale }; refeitos++;
     }

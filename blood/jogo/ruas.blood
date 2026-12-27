@@ -22,6 +22,8 @@ pub struct Rua {
     pub classe: Classe, pub cidade: bool, pub canteiro: bool
     /// carros param nela: 0 não, 1 de um lado, 2 dos dois
     pub vaga: u32
+    /// numa ponte, a altura do terreno nas duas cabeceiras
+    pub cabeceiras: [f32; 2]
 }
 
 @derive(Copy, Eq)
@@ -45,9 +47,8 @@ pub fn Ruas.le(mut m: Mundo, j: Json) -> Ruas {
     for p in j.itens(j.em(0, "river")) { for k in 0..3u64 { m.rio.push(j.f(j.item(p, k))) } }
     for b in j.itens(j.em(0, "bld")) {
         let c = j.item(b, 3)
-        let i = limita((j.f(j.item(c, 0)) - X0) / 64.0, 0.0, 127.0).to_u64()
-        let q = limita((j.f(j.item(c, 1)) - Z0) / 64.0, 0.0, 127.0).to_u64()
-        if m.casas[q * 128 + i] < 200 { m.casas[q * 128 + i] += 1 }
+        let k = quadra64(j.f(j.item(c, 0)), j.f(j.item(c, 1)))
+        if m.casas[k] < 200 { m.casas[k] += 1 }
     }
     let r = Ruas.vazia()
     for q in j.itens(j.em(0, "roads")) {
@@ -62,8 +63,9 @@ pub fn Ruas.le(mut m: Mundo, j: Json) -> Ruas {
             l.push(len)
         }
         let pin = j.item(q, 10)
+        let cab: Vec<f32> = if j.conta(q) > 11 { j.nums(j.item(q, 11)) } else { [0.0f32, 0.0] }
         r.ruas.push(Rua {
-            l, len, canteiro: false, cidade: j.num(j.item(q, 3)) != 0.0, vaga: if j.conta(pin) > 5 { j.num(j.item(pin, 5)).to_u32() } else { 0 },
+            l, len, cabeceiras: [cab[0], cab[1]], canteiro: false, cidade: j.num(j.item(q, 3)) != 0.0, vaga: if j.conta(pin) > 5 { j.num(j.item(pin, 5)).to_u32() } else { 0 },
             classe: if pe { .Pe } else if classe == "primary" || classe == "secondary" { .Tronco } else if classe == "tertiary" { .Media } else if classe == "service" || classe == "unknown" { .Servico } else { .Comum },
             p, larg: j.f(j.item(q, 1)), piso: j.num(j.item(q, 2)).to_u8(), nome: j.str(j.item(q, 5)),
             carro: classe != "footway" && classe != "steps" && classe != "path", ponte: j.num(j.item(q, 4)) != 0.0, principal,
@@ -157,7 +159,7 @@ pub fn Ruas.perto(r: Ruas, x: f32, z: f32, so_cidade: bool, menos: u64) -> (u64,
     (qual, onde, std.f32.sqrt(bd))
 }
 
-/// Os vãos das pontes, para as rodas e os pés. Precisa do relevo.
+/// Os vãos das pontes, para as rodas e os pés.
 pub fn Ruas.vaos(r: Ruas, mut m: Mundo) {
     for q in r.ruas {
         if !q.ponte || q.p.len() < 4 { continue }
@@ -176,8 +178,8 @@ pub fn Ruas.vaos(r: Ruas, mut m: Mundo) {
             for i in 0..partes.to_u64() {
                 let a = i.to_f32() / partes
                 let b = (i + 1).to_f32() / partes
-                let y0 = tabuleiro(m, q, (anda + l * a) / total)
-                let y1 = tabuleiro(m, q, (anda + l * b) / total)
+                let y0 = tabuleiro(q, (anda + l * a) / total)
+                let y1 = tabuleiro(q, (anda + l * b) / total)
                 m.pontes.push(Vao { x0: xa + dx * a, z0: za + dz * a, y0, x1: xa + dx * b, z1: za + dz * b, y1, hw: if q.classe == .Pe { 0.9f32 } else { q.larg / 2.0 + 2.2 }, pista: if q.classe == .Pe { 9.0f32 } else { q.larg / 2.0 } })
             }
             anda += l
@@ -203,10 +205,9 @@ pub fn bloco(mut f: Malha, m: Mundo, r: Ruas, bi: u64, bj: u64) -> Bloco {
 }
 
 /// Altura do tabuleiro: reta entre as cabeceiras, com um arco leve. A passarela sobe nas pontas e pende no meio, como é desenhada.
-pub fn tabuleiro(m: Mundo, r: Rua, t: f32) -> f32 {
-    let n = r.p.len()
+pub fn tabuleiro(r: Rua, t: f32) -> f32 {
     let arco = std.f32.sin(t * 3.14159)
-    mistura(m.altura(r.p[0], r.p[1]), m.altura(r.p[n - 2], r.p[n - 1]), t) + 0.06 + (if r.classe == .Pe { 1.2f32 * std.f32.min(1.0, std.f32.min(t, 1.0f32 - t) * 8.0) - arco * 1.5 } else { arco * 0.5 })
+    mistura(r.cabeceiras[0], r.cabeceiras[1], t) + 0.06 + (if r.classe == .Pe { 1.2f32 * std.f32.min(1.0, std.f32.min(t, 1.0f32 - t) * 8.0) - arco * 1.5 } else { arco * 0.5 })
 }
 
 /// Cano de `n` lados, com as medidas da textura de Geo.cyl em game/js/core.js.

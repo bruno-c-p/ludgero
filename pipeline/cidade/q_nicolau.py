@@ -113,6 +113,9 @@ def torre(p): # sete pisos sobre térreo, sacadas fechadas de vidro verde com ca
     x0, x1 = -.9, L + .9; H2 = H + .6 # corpo de trás, um pouco mais largo
     for q in 'de':
         with p.lado(q, x0, x1, -D, zm): parede(p, 0, D + zm, p.low, H2, 0xc4b8aa, [J(k, y, w, 1.05, n=2 if w > 1 else 1, cq=0xdfe2e0, fino=1) for k, w in ((2.6, 1.3), (8.0, 1.3), (13.4, 1.3)) for y in ys], suj=.6)
+    with p.lado('d', x0, x1, -D, zm): # garagens da XV de Novembro: portões brancos de ripa deitada entre panos de pedrinha bege
+        for k in range(3): u = 1.2 + k * 4.3; p.mat('enrolar', 0xe9e9e5, 0); p.cx(u, u + 3.1, 0, 2.5, .0, .07, 0, 'tb'); p.mat('pedra', 0xcdb992); p.cx(u + 3.2, u + 4.2, -.4, 2.5, .0, .06, 0, 'tb')
+        p.mat('reboco', cl); p.cx(1, 14.2, 2.5, 2.75, 0, .35, 0, 'tb')
     with p.lado('f', x0, x1, -D, zm): parede(p, 0, x1 - x0, p.low, H2, 0xc4b8aa, [J(k, y, 1.4, 1.1, n=2, cq=0xdfe2e0, fino=1) for k in (3.5, 12.5) for y in ys], suj=.6)
     for a, b_ in ((x0, 0), (L, x1)): p.mat('reboco', b); p.quad((a, p.low, zm), (b_, p.low, zm), (b_, H2, zm), (a, H2, zm))
     platibanda(p, x0, x1, -D, zm, H2 - .5, .5, b, fora=0); laje(p, 0, L, zm, z0, H + .3); p.mat('reboco', b); p.quad((L, H + .3, zm), (0, H + .3, zm), (0, H + 1.15, zm), (L, H + 1.15, zm))

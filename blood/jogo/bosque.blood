@@ -8,6 +8,10 @@ pub const PERTO: f32 = 92.0
 /// Até aqui a malha é a fina.
 /// Nos últimos 6 m antes daqui a fina e a média se misturam, cartão por cartão.
 pub const FINA: f32 = 24.0
+/// No celular fraco: até onde vai a malha fina e onde entra o retrato. O retrato não pode entrar antes de 50 m, que é de onde o programa
+/// separa a árvore, que se desfaz, da planta baixa, que encolhe.
+pub const FINA_FRACO: f32 = 9.0
+pub const PERTO_FRACO_: f32 = 56.0
 const ALCANCE: f32 = 1300.0
 const CHAO_DA_MATA: f32 = 58.0
 const SOMBRA_LONGE: f32 = 210.0

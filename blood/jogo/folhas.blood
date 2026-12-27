@@ -325,6 +325,19 @@ pub fn Folhas.quer(mut f: Folhas, g: Vaga, ini: u32, n: u32) {
     f.l[g.folha].quer.push(n.to_i32())
 }
 
+/// Quantos triângulos já foram marcados.
+pub fn Folhas.marcados(f: Folhas) -> u64 {
+    let t: u64 = 0
+    for q in f.l {
+        let k: u64 = 1
+        while k < q.quer.len() {
+            t += (q.quer[k] / 3).to_u64()
+            k += 2
+        }
+    }
+    t
+}
+
 /// Desenha o que foi marcado, uma folha de cada vez. Devolve quantos desenhos e quantos triângulos.
 pub fn Folhas.desenha(mut f: Folhas) -> (u32, u64) needs { placa.Gl } {
     let (d, t) = (0u32, 0u64)

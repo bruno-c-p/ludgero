@@ -42,6 +42,10 @@ pub struct Carrinho {
     pub porta: [f32; 2] = [0.0f32, 0.0], pub segura: [f32; 2] = [0.0f32, 0.0]
     /// peças da oficina (ver oficina.blood) e quanto o assoalho raspa no chão agora, de 0 a 1
     pub ka: u32 = 0, pub kb: u32 = 0, pub raspa: f32 = 0.0
+    /// lataria amassada e peças que faltam (ver destroco.blood), o que esta tela já mostrou, a maior pancada de frente deste passo e a que velocidade vinha
+    pub lata: u32 = 0, pub vista: u32 = NAO_VI, pub golpe: f32 = 0.0, pub voa: [f32; 2] = [0.0f32, 0.0]
+    /// quantas balas já entraram, nesta tela
+    pub furos: u32 = 0
     pub guia: f32 = 0.0, pub pede: f32 = 0.0, pub encosto: f32 = -9.0, pub bambo: f32 = 0.0
 }
 
@@ -328,8 +332,8 @@ priv fn Carrinho.passo(mut c: Carrinho, fi: Ficha, m: Mundo, p: Paredes, dt: f32
     }
     if fi.moto { c.encosta(dt) }
     c.yaw += c.yr * dt
-    c.x = limita(c.x + c.vx * dt, X0 + 40.0, X0 + 8150.0)
-    c.z = limita(c.z + c.vz * dt, Z0 + 40.0, Z0 + 8150.0)
+    c.x = limita(c.x + c.vx * dt, X0 + 40.0, X0 + LADO_X - 42.0)
+    c.z = limita(c.z + c.vz * dt, Z0 + 40.0, Z0 + LADO_Z - 42.0)
     let forte: f32 = 0.0
     for id in perto {
         let o = p.l[id.to_u64()]
@@ -438,6 +442,7 @@ priv fn Carrinho.bate(mut c: Carrinho, fi: Ficha, o: Solido) -> f32 {
     let rz = pz - c.z
     let vn = 0.0f32 - ((c.vx + c.yr * rz) * nx + (c.vz - c.yr * rx) * nz)
     if vn <= 0.0 { return 0.0 }
+    c.amassa(px, pz, nx, nz, vn)
     let k = rz * nx - rx * nz
     let j = (if vn > 1.5 { 1.16f32 } else { 1.0f32 }) * vn / (1.0f32 + k * k / k2)
     c.vx += nx * j
@@ -493,10 +498,12 @@ pub fn trombada(mut a: Carrinho, mut b: Carrinho) -> f32 {
     let f = limita(0.0f32 - (vx * tx + vz * tz) / ((1.0f32 + wa * wa / fa.k2) / fa.massa + (1.0f32 + wb * wb / fb.k2) / fb.massa), -0.3f32 * j, 0.3 * j)
     let jx = t.nx * j + tx * f
     let jz = t.nz * j + tz * f
+    let d = 1.3f32 * vn / (fa.massa + fb.massa)
+    a.amassa(t.x, t.z, t.nx, t.nz, d * fb.massa)
+    b.amassa(t.x, t.z, 0.0f32 - t.nx, 0.0f32 - t.nz, d * fa.massa)
     a.empurrao(fa, jx, jz, rax, raz)
     b.empurrao(fb, 0.0f32 - jx, 0.0f32 - jz, rbx, rbz)
     if vn > 2.5 {
-        let d = 1.3f32 * vn / (fa.massa + fb.massa)
         a.pancada(d * fb.massa)
         b.pancada(d * fa.massa)
     }

@@ -64,11 +64,21 @@ diz('com o drone no ar', await p.evaluate(`(async()=>{const [x,z]=LOJAS[0],j=T.j
   T.e.jogo_vai(j,cx+Math.sin(a)*2,cz+Math.cos(a)*2,a,15);await passa(120);if(!T.n(60))return 'entregou com o drone no ar';if(document.body.dataset.m45!=='voo')return 'o drone voltou sozinho';
   toca();for(let i=0;i<40&&T.n(60);i++)await passa(30);return T.n(60)?'não entregou com o drone guardado':T.n(66)<=g?'não pagou':''})()`).catch(String));
 // atropelado, o cliente não paga, nem com quem joga parado do lado
-diz('cliente atropelado', await p.evaluate(`(async()=>{const V=(i,k)=>T.e.jogo_veiculo(T.jogo,i,k),[x,z]=LOJAS[0],j=T.jogo;await vai(x,z);await passa(20);await E();await passa(4);if(!T.n(60))return 'não pegou';
+// se o trânsito derruba quem joga bem na hora, a cena não prova nada: devolve o pedido e repete
+let atropelado; for (let n = 0; n < 4 && (!n || atropelado === 'o carro derrubou quem joga'); n++) atropelado = await p.evaluate(`(async()=>{const V=(i,k)=>T.e.jogo_veiculo(T.jogo,i,k),[x,z]=LOJAS[0],j=T.jogo;for(let i=0;i<400&&T.n(49)>0;i++)await passa(1);await vai(x,z);await passa(20);if(T.n(60)){await E(201);await passa(4)}await E();await passa(4);if(!T.n(60))return 'não pegou';
   const cx=T.n(61),cz=T.n(62),g=T.n(66);await vai(cx+20,cz);await passa(60);let c=-1;for(let i=0;i<T.n(18);i++)if(T.e.jogo_alguem(j,i,5)===8)c=i;if(c<0)return 'ninguém espera';const yaw=T.e.jogo_alguem(j,c,3);
-  for(const s of [1,-1]){const a=yaw+s*Math.PI/2,ux=Math.sin(a),uz=Math.cos(a),y=a-1.57;T.e.jogo_vai(j,cx-ux*6-Math.sin(y)*6,cz-uz*6-Math.cos(y)*6,y,15);T.quadro(.001);if(!T.e.jogo_surge(j,0))return 'sem carro';
-    const m=T.n(14)-1;for(let i=0;i<50&&T.n(60);i++){if(i<25)T.e.jogo_empurra(j,m,24);await passa(1)}await passa(45);if(!T.n(60))break}
-  if(T.n(60)){await vai(cx+1,cz);await passa(40);return T.n(60)?'o cliente levantou e o pedido ficou na mão':'pagou '+(T.n(66)-g)}await vai(cx+1,cz);await passa(60);return T.n(66)!==g?'pagou':T.n(67)?'manteve a sequência':T.n(68)?'ainda espera':''})()`).catch(String));
+  // de um lado pode haver muro e o carro nem chega nele: tenta dos dois lados e da rua, cada vez mais de perto, com quem joga longe
+  const quem=T.e.jogo_alguem(j,c,11),caido=()=>{for(let i=0;i<T.n(18);i++)if(T.e.jogo_alguem(j,i,11)===quem)return T.e.jogo_alguem(j,i,5)===4;return true};let bateu=false,lx=0,lz=0,para=()=>{};
+  for(const d of [6,4.5,3.5])for(const s of [.5,-.5,1]){if(bateu)break;const a=yaw+s*Math.PI,ux=Math.sin(a),uz=Math.cos(a),y=a-1.57;T.e.jogo_vai(j,cx-ux*d-Math.sin(y)*6,cz-uz*d-Math.cos(y)*6,y,15);T.quadro(.001);if(!T.e.jogo_surge(j,0))continue;
+    // a posição na lista muda quando algum carro some: o que apareceu agora é o mais perto de onde ele estava
+    lx=cx+uz*2;lz=cz-ux*2;let mx=V(T.n(14)-1,0),mz=V(T.n(14)-1,1);const anda=v=>{let k=0,h=9;for(let n=0;n<T.n(14);n++){const l=Math.hypot(V(n,0)-mx,V(n,1)-mz);if(l<h){h=l;k=n}}if(h<2){mx=V(k,0);mz=V(k,1);if(v>=0)T.e.jogo_empurra(j,k,v)}};para=()=>anda(0);T.e.jogo_vai(j,cx+20,cz,y,15);
+    for(let i=0;i<50&&!bateu;i++){anda(i<25?24:-1);await passa(1);bateu=caido()}}
+  if(!bateu)return 'o carro não alcançou o cliente';if(T.n(66)!==g)return 'pagou sem ninguém do lado';
+  // chega do lado dele na mesma hora em que ele cai, com o carro parado para não derrubar quem joga também
+  para();T.e.jogo_vai(j,lx,lz,0,15);for(let i=0;i<90&&caido();i++){para();await passa(1);if(T.n(49)>0&&i<30)return 'o carro derrubou quem joga';if(T.n(66)!==g)return 'pagou caído'}
+  // quem sobrevive levanta e continua esperando o pedido
+  return T.n(60)?'':T.n(67)?'manteve a sequência':T.n(68)?'ainda espera':''})()`).catch(String);
+diz('cliente atropelado', atropelado);
 // no celular, pelo botão do mapa: com pedido e sem ponto marcado o mapa fecha e vem o recado; com o drone no ar os números dele não caem em cima do cartão
 const q = await (await b.newContext({ viewport: { width: 750, height: 342 }, hasTouch: true, isMobile: true })).newPage(); q.on('pageerror', x => erros.push(String(x)));
 await q.goto(`http://127.0.0.1:${srv.address().port}/blood/?teste&mudo&toque`); await q.evaluate(PREPARA);

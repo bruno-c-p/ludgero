@@ -100,6 +100,11 @@ function batida(forca, v) {
 }
 for (const [n, f] of [['leve', 0], ['media', 1], ['forte', 2]]) varia('batida_' + n, 2, v => batida(f, v));
 
+// vidro de carro que estoura: um estalo seco e os cacos pequenos caindo no chão
+varia('vidro', 2, v => { const r = rng(870 + v * 13), d = vazio(1.1); soma(d, bate(filtra(branco(.3, r), 'hp', 3000), .001, .035), 0, .7); soma(d, bate(filtra(branco(.1, r), 'bp', 1900, .8), .001, .012), 0, .5);
+  for (let i = 0; i < 60; i++) { const f = r.f(3000, 11000), t0 = .02 + r() ** 1.6 * .8; soma(d, modal(.12, [[f, r.f(.02, .07), 1], [f * 1.47, .025, .5]]), t0, r.f(.02, .07) * (1 - t0 * .7)); }
+  filtra(d, 'hp', 300); return pontas(normaliza(d, .8), .0003, .1); });
+
 // ---------------- tiros ----------------
 // Pistola na rua: o estouro da boca do cano (muito curto), o corpo grave do estampido, o ferrolho,
 // e depois a cidade respondendo: ecos das fachadas e uma cauda que escurece.

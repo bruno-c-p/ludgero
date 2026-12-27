@@ -35,6 +35,7 @@
 
 **Android**
 - Celular com placa de vídeo Mali, comum em Xiaomi e Samsung: os programas de desenho não levam mais tabelas de números no texto, que essas placas recusam. Aparelho que não pinta no formato de cor de sempre usa outro, em vez de ficar com a tela preta.
+- Nos Galaxy com placa Mali, as fotos da cidade voltam a ir comprimidas para a placa quando ela recusa o primeiro jeito de comprimir, e os desenhos são preparados um por vez. Sem isso a página fechava sozinha ao abrir.
 - Quando o Android desliga a placa de vídeo, o jogo avisa e abre de novo sozinho, no gráfico leve.
 - Em Android lento, o jogo passa sozinho para o gráfico Leve, sem mudar a resolução. Tocando na versão, no canto da capa, aparecem o modelo da placa e o que ela recusou.
 

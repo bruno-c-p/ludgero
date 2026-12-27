@@ -37,8 +37,12 @@ pub struct Entrega {
     pub seguidas: u32 = 0, pub feitas: u32 = 0
     /// quem espera, em Povo; 0 quando ainda não apareceu
     pub cliente: u32 = 0
+    /// o cliente está no lugar dele, e não caído nem correndo
+    espera: bool = false
     /// o tranco e o tombo do quadro passado, para cada batida contar uma vez
     tranco: f32 = 0.0, caiu: bool = false
+    /// já ouviu, neste pedido, que de moto é melhor que de carro
+    de_carro: bool = false
     /// segundos até a próxima olhada no cliente e no caminho
     olha: f32 = 0.0
     /// o que a tela mostra: muda uma vez por segundo
@@ -134,10 +138,11 @@ priv fn Jogo.pega_entrega(mut j: Jogo, i: u64) {
     j.ent.cliente = 0
     j.ent.tranco = j.tranco
     j.ent.caiu = false
+    j.ent.de_carro = false
     j.ent.olha = 0.0
     j.ent.dita = -9999
     let moto = j.moto_do_restaurante(cx, cz)
-    j.avisa("${j.ent.prato} para a ${j.ent.rua}.${if moto { " A moto está na rua." } else { "" }}")
+    j.avisa("${j.ent.prato} para a ${j.ent.rua}.${match moto { .Deixou => " A moto está na rua.", .TemPerto => " Tem uma moto aqui perto.", .Nenhuma => "" }}")
     j.marca_cliente()
 }
 
@@ -158,12 +163,15 @@ priv fn Jogo.casa_atras(mut j: Jogo, x: f32, z: f32, nx: f32, nz: f32) -> bool {
     !j.cid.paredes.ocupa(j.perto, x, z, 0.5, y + 0.3, y + 1.8)
 }
 
-/// Se não há moto livre por perto, o restaurante deixa a dele no meio-fio. Devolve se deixou.
-priv fn Jogo.moto_do_restaurante(mut j: Jogo, cx: f32, cz: f32) -> bool {
-    for v in j.carros { if v.dono == .Ninguem && v.tipo < BICIS && FROTA[v.tipo].moto && !FROTA[v.tipo].pedala && !v.morreu() && hip(v.x - cx, v.z - cz) < 40.0 { return false } }
-    if !j.tem[CG] { return false }
+/// Com que moto quem pega o pedido pode contar.
+priv enum MotoPerto { Deixou, TemPerto, Nenhuma }
+
+/// Se não há moto livre por perto, o restaurante deixa a dele no meio-fio.
+priv fn Jogo.moto_do_restaurante(mut j: Jogo, cx: f32, cz: f32) -> MotoPerto {
+    for v in j.carros { if v.dono == .Ninguem && v.tipo < BICIS && FROTA[v.tipo].moto && !FROTA[v.tipo].pedala && !v.morreu() && hip(v.x - cx, v.z - cz) < 40.0 { return .TemPerto } }
+    if !j.tem[CG] { return .Nenhuma }
     let (k, d, _) = j.ruas.perto(cx, cz, false, NAO)
-    if k == NAO { return false }
+    if k == NAO { return .Nenhuma }
     let r = j.ruas.ruas[k]
     let (mx, mz, ux, uz) = r.em(d)
     // do lado do restaurante
@@ -177,9 +185,9 @@ priv fn Jogo.moto_do_restaurante(mut j: Jogo, cx: f32, cz: f32) -> bool {
         let v = Carrinho { x: vx, z: vz, yaw: std.f32.atan2(tx, tz), mao: true, tipo: CG, cor: cor_nova(CG, j.carros, mut j.vida.so), dono: .Ninguem }
         v.assenta(j.m, j.cid.paredes)
         j.entra_carro(v, Motorista {})
-        return true
+        return .Deixou
     }
-    false
+    .Nenhuma
 }
 
 priv fn Jogo.marca_cliente(mut j: Jogo) {
@@ -223,6 +231,13 @@ pub fn Jogo.anda_entrega(mut j: Jogo, dt: f32) {
     let caiu = j.quedas.de(0) != NAO
     if caiu && !j.ent.caiu { j.ent.cuidado = std.f32.max(0.0, j.ent.cuidado - 0.35) }
     j.ent.caiu = caiu
+    match j.em() {
+        .Some(c) => if !j.ent.de_carro && !FROTA[j.carros[c].tipo].moto {
+            j.ent.de_carro = true
+            j.avisa("De carro também vale, mas de moto é mais ligeiro.")
+        }
+        .None => {}
+    }
     let (x, y, z) = j.onde_esta()
     let e = hip(x - j.ent.x, z - j.ent.z)
     j.ent.olha -= dt
@@ -241,7 +256,7 @@ pub fn Jogo.anda_entrega(mut j: Jogo, dt: f32) {
         .Some(c) => j.carros[c].rapidez()
         .None => hip(j.eu.vx, j.eu.vz)
     }
-    if e < NA_MAO && v < 1.5 && !caiu && j.caido <= 0.0 && !j.drone.voando() && j.ent.cliente != 0 && modulo(y - j.m.pisa(j.ent.x, j.ent.z, y + 1.0)) < 2.0 { j.entrega_na_mao() }
+    if e < NA_MAO && v < 1.5 && !caiu && j.caido <= 0.0 && !j.drone.voando() && j.ent.cliente != 0 && j.ent.espera && modulo(y - j.m.pisa(j.ent.x, j.ent.z, y + 1.0)) < 2.0 { j.entrega_na_mao() }
 }
 
 /// O cliente aparece na calçada quando se chega perto e volta para o lugar dele depois de um susto. Falso: a entrega acabou aqui.
@@ -260,6 +275,7 @@ priv fn Jogo.cuida_do_cliente(mut j: Jogo, e: f32) -> bool {
                 j.povo.l[k].tz = j.ent.z
                 j.povo.l[k].des = j.ent.yaw
             }
+            j.ent.espera = j.povo.l[k].faz == .Cliente && hip(j.povo.l[k].x - j.ent.x, j.povo.l[k].z - j.ent.z) < 4.0
             return true
         }
         j.ent.cliente = 0
@@ -274,6 +290,7 @@ priv fn Jogo.cuida_do_cliente(mut j: Jogo, e: f32) -> bool {
     j.povo.l[k].des = j.ent.yaw
     j.povo.l[k].yaw = j.ent.yaw
     j.ent.cliente = id
+    j.ent.espera = true
     true
 }
 
@@ -408,9 +425,9 @@ pub fn Jogo.desenha_entrega(mut j: Jogo) needs { placa.Gl } {
     }
     let d = hip(j.cam[0] - j.ent.x, j.cam[2] - j.ent.z)
     if d > 260.0 { return }
-    // de longe ela cresce um pouco para não sumir
-    let k = std.f32.max(1.0, d / 45.0)
-    let y = j.m.pisa(j.ent.x, j.ent.z, ALTO) + 2.1 + std.f32.sin(j.tempo * 3.0) * 0.1
+    // cresce e sobe com a distância: na tela fica sempre do mesmo tamanho e acima da cabeça de quem joga
+    let k = std.f32.max(1.0, d * 0.15)
+    let y = j.m.pisa(j.ent.x, j.ent.z, ALTO) + 2.1 + d * 0.1 + std.f32.sin(j.tempo * 3.0) * 0.1
     placa.Gl.u4f(j.p.carro.ut, 1.6, 0.0, 0.0, 0.0)
     placa.Gl.um4(j.p.carro.um, vezes(lugar(j.ent.x, y, j.ent.z, j.tempo * 1.6, 0.0, 0.0), escala(k)))
     j.tri(DA_SETA, DA_MOCHILA, 1)

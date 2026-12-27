@@ -1,4 +1,5 @@
-// Entrega de motoboy: em cada restaurante pega um pedido, vai até o cliente e recebe; depois devolve um, deixa outro esfriar e entrega um de cima da moto.
+// Entrega de motoboy: em cada restaurante pega um pedido, vai até o cliente e recebe; depois devolve um, deixa outro esfriar, entrega um de cima da moto,
+// tenta ir direto pelo mapa, chega com o drone no ar e atropela um cliente.
 // Uso: node tests/blood/entrega.mjs. Sai com erro se um restaurante não der pedido, se o cliente ficar dentro de parede ou sem caminho, se ele não
 // aparecer ou se o dinheiro não bater.
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
@@ -48,5 +49,21 @@ diz('de cima da moto', await p.evaluate(`(async()=>{const V=(i,k)=>T.e.jogo_veic
     let m=T.n(14)-1;T.e.jogo_vai(T.jogo,V(m,0)+ux*1.6,V(m,1)+uz*1.6,Math.atan2(-ux,-uz),15);await passa(3);T.e.jogo_carro(T.jogo);
     for(let i=0;i<240&&T.n(60);i++)await passa(1);if(T.n(60))continue;return T.n(7)!==0?'entregou a pé':T.n(66)<=g?'não pagou':''}
   return 'não entregou: a pé '+T.n(7)+', a '+T.n(69).toFixed(1)+' m'})()`).catch(String));
+// marcar o cliente no mapa e pedir para ir direto não anda nem paga; sem pedido, continua valendo
+diz('ir direto', await p.evaluate(`(async()=>{const [x,z]=LOJAS[0],j=T.jogo,g=T.n(66);await vai(x,z);await passa(20);await E();await passa(4);if(!T.n(60))return 'não pegou';
+  const cx=T.n(61),cz=T.n(62);T.e.jogo_destino(j,cx,cz,1);T.e.jogo_ir(j);await passa(400);if(Math.hypot(T.n(3)-x,T.n(4)-z)>3)return 'foi direto com o pedido na mão';if(!T.n(60)||T.n(66)!==g)return 'pagou';if(T.n(33)<3)return 'perdeu o caminho';
+  await E(201);await passa(4);T.e.jogo_destino(j,cx,cz,1);T.e.jogo_ir(j);for(let i=0;i<3000;i++){T.quadro(.001);if(T.n(0)===1)break;await new Promise(r=>setTimeout(r,4))}return Math.hypot(T.n(3)-cx,T.n(4)-cz)>8?'sem pedido não foi':''})()`).catch(String));
+// com o drone no ar quem joga não está com a mão livre: entrega quando ele volta
+diz('com o drone no ar', await p.evaluate(`(async()=>{const [x,z]=LOJAS[0],j=T.jogo,toca=()=>{T.e.jogo_tecla(j,14,1);T.e.jogo_tecla(j,14,0)};await vai(x,z);await passa(20);await E();await passa(4);if(!T.n(60))return 'não pegou';
+  const cx=T.n(61),cz=T.n(62),g=T.n(66);await vai(cx+20,cz);await passa(60);let c=-1;for(let i=0;i<T.n(18);i++)if(T.e.jogo_alguem(j,i,5)===8)c=i;if(c<0)return 'ninguém espera';const a=T.e.jogo_alguem(j,c,3);
+  await vai(cx+Math.sin(a)*6,cz+Math.cos(a)*6);toca();await passa(240);if(!document.body.dataset.m45||document.body.dataset.m45!=='voo')return 'o drone não subiu: '+document.body.dataset.m45;
+  T.e.jogo_vai(j,cx+Math.sin(a)*2,cz+Math.cos(a)*2,a,15);await passa(120);if(!T.n(60))return 'entregou com o drone no ar';if(document.body.dataset.m45!=='voo')return 'o drone voltou sozinho';
+  toca();for(let i=0;i<40&&T.n(60);i++)await passa(30);return T.n(60)?'não entregou com o drone guardado':T.n(66)<=g?'não pagou':''})()`).catch(String));
+// atropelado, o cliente não paga, nem com quem joga parado do lado
+diz('cliente atropelado', await p.evaluate(`(async()=>{const V=(i,k)=>T.e.jogo_veiculo(T.jogo,i,k),[x,z]=LOJAS[0],j=T.jogo;await vai(x,z);await passa(20);await E();await passa(4);if(!T.n(60))return 'não pegou';
+  const cx=T.n(61),cz=T.n(62),g=T.n(66);await vai(cx+20,cz);await passa(60);let c=-1;for(let i=0;i<T.n(18);i++)if(T.e.jogo_alguem(j,i,5)===8)c=i;if(c<0)return 'ninguém espera';const yaw=T.e.jogo_alguem(j,c,3);
+  for(const s of [1,-1]){const a=yaw+s*Math.PI/2,ux=Math.sin(a),uz=Math.cos(a),y=a-1.57;T.e.jogo_vai(j,cx-ux*6-Math.sin(y)*6,cz-uz*6-Math.cos(y)*6,y,15);T.quadro(.001);if(!T.e.jogo_surge(j,0))return 'sem carro';
+    const m=T.n(14)-1;for(let i=0;i<50&&T.n(60);i++){if(i<25)T.e.jogo_empurra(j,m,24);await passa(1)}await passa(45);if(!T.n(60))break}
+  if(T.n(60)){await vai(cx+1,cz);await passa(40);return T.n(60)?'o cliente levantou e o pedido ficou na mão':'pagou '+(T.n(66)-g)}await vai(cx+1,cz);await passa(60);return T.n(66)!==g?'pagou':T.n(67)?'manteve a sequência':T.n(68)?'ainda espera':''})()`).catch(String));
 if (erros.length) diz('página', erros.join(' | '));
 await b.close(); process.exit(ruins ? 1 : 0);

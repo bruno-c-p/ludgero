@@ -138,6 +138,15 @@ pub fn Efeitos.lasca(mut e: Efeitos, x: f32, y: f32, z: f32) {
     }
 }
 
+/// Vidro estilhaçado: cacos que brilham, vão com o carro e caem.
+pub fn Efeitos.cacos(mut e: Efeitos, x: f32, y: f32, z: f32, vx: f32, vz: f32, n: u64) {
+    for _ in 0..n {
+        let k = 0.4f32 + e.so.u() * 0.6
+        let g = Grao { x: x + e.em_volta(0.4), y: y + e.em_volta(0.15), z: z + e.em_volta(0.4), vx: vx * k + e.em_volta(2.6), vy: 0.6f32 + e.so.u() * 2.6, vz: vz * k + e.em_volta(2.6), s: 0.045f32 + e.so.u() * 0.035, l: 0.6f32 + e.so.u() * 0.6, peso: 9.8, arrasto: 0.5, c: [0.78, 0.92, 0.95, 0.85] }
+        e.solta_grao(g)
+    }
+}
+
 /// Metal raspando: três pontos na mesma linha, jogados para trás de quem passa.
 pub fn Efeitos.fagulha(mut e: Efeitos, x: f32, y: f32, z: f32, vx: f32, vz: f32) {
     let a = vx * (0.15f32 + e.so.u() * 0.5) + e.em_volta(1.1)

@@ -256,6 +256,7 @@ export const sfx = {
   blip() { toca('tiro_seco', ...eu(), { vol: .5, ref: 5 }); },
   crash(vel = 8, x, y, z) { const p = eu(x, y, z, .6), n = vel < 6 ? 'leve' : vel < 12 ? 'media' : 'forte'; toca('batida_' + n, ...p, { vol: clamp(.45 + vel / 22, .45, 1), grupo: 'veic', ref: 9, rev: .25, max: 500, jit: .08, interno: x === undefined || (M.P?.car && Math.hypot(p[0] - M.P.x, p[2] - M.P.z) < 3) }); },
   gole(x, y, z) { toca('gole', x, y, z, { vol: .55, grupo: 'gente', ref: 5, jit: .06 }); },
+  vidro(x, y, z, v = 1) { toca('vidro', x, y, z, { vol: .35 + .4 * v, grupo: 'veic', ref: 7, rev: .2, max: 200, jit: .1 }); },
   soluco(x, y, z) { toca('soluco', x, y, z, { vol: .5, grupo: 'gente', ref: 5, jit: .12 }); },
   bell() { badala(); },
   moo(x, y, z) { toca('vaca', ...eu(x, y, z), { vol: .7, grupo: 'amb', ref: 9, rev: .2, jit: .06 }); },

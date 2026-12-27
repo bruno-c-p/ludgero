@@ -30,13 +30,13 @@ await p.evaluate(`(async()=>{const d=t=>new Promise(r=>setTimeout(r,t));while(!w
 const E = f => p.evaluate(`(async()=>{const j=T.jogo;${f}})()`).catch(String);
 // um tiro no peito de quem dirige cada modelo.
 const erros = await E(`const o=[];for(let t=0;t<55;t++){try{const n=await surge(t+256),antes=new Set(id());await tiro(n,0,-1,0);
-  const dono=V(n,4),f=V(n,25),novos=id().filter(i=>!antes.has(i)).length;if(!(dono===2&&f===55)&&!(dono===0&&novos>=1))o.push(t+': dono '+dono+', ferido '+f+', estrago '+V(n,24).toFixed(2))}catch(e){o.push(t+': '+e)}}return o.join('; ')`);
+  const dono=V(n,4),f=V(n,35),novos=id().filter(i=>!antes.has(i)).length;if(!(dono===2&&f===55)&&!(dono===0&&novos>=1))o.push(t+': dono '+dono+', ferido '+f+', estrago '+V(n,34).toFixed(2))}catch(e){o.push(t+': '+e)}}return o.join('; ')`);
 diz('acerta quem dirige cada modelo', erros);
-diz('motorista morre no segundo tiro e o carro para sozinho', await E(`const n=await surge(257);await tiro(n,0,-1,0);if(V(n,25)!==55)return 'primeiro tiro: '+V(n,25);if(!(V(n,26)>5))return 'não se assustou';
-  await tiro(n,0,-1,0);if(V(n,25)!==99)return 'segundo tiro: '+V(n,25);T.e.jogo_empurra(j,V(n,-1),9);await passa(30);const r=V(n,5);if(r<4)return 'parou de repente: '+r.toFixed(1);await passa(420);return V(n,5)>.5?'seguiu a '+V(n,5).toFixed(1)+' m/s':V(n,4)!==2?'o corpo sumiu do volante':''`));
-diz('porta-malas segura a bala', await E(`const n=await surge(257),i=V(n,-1),y=V(n,2);T.e.jogo_vai(j,V(n,0)-6*Math.sin(y),V(n,1)-6*Math.cos(y),y,15);await passa(5);await tiro(n,.33,.45,-.15);return V(n,25)?'acertou o motorista por trás':V(n,24)>.05?'':'não estragou o carro'`));
+diz('motorista morre no segundo tiro e o carro para sozinho', await E(`const n=await surge(257);await tiro(n,0,-1,0);if(V(n,35)!==55)return 'primeiro tiro: '+V(n,35);if(!(V(n,36)>5))return 'não se assustou';
+  await tiro(n,0,-1,0);if(V(n,35)!==99)return 'segundo tiro: '+V(n,35);T.e.jogo_empurra(j,V(n,-1),9);await passa(30);const r=V(n,5);if(r<4)return 'parou de repente: '+r.toFixed(1);await passa(420);return V(n,5)>.5?'seguiu a '+V(n,5).toFixed(1)+' m/s':V(n,4)!==2?'o corpo sumiu do volante':''`));
+diz('porta-malas segura a bala', await E(`const n=await surge(257),i=V(n,-1),y=V(n,2);T.e.jogo_vai(j,V(n,0)-6*Math.sin(y),V(n,1)-6*Math.cos(y),y,15);await passa(5);await tiro(n,.33,.45,-.15);return V(n,35)?'acertou o motorista por trás':V(n,34)>.05?'':'não estragou o carro'`));
 diz('quem não consegue fugir larga o carro', await E(`const n=await surge(257),antes=new Set(id());await tiro(n,.5,.5,-1.7);for(let k=0;k<240&&V(n,4)===2;k++)await passa(1,()=>leva(n));return V(n,4)!==0?'continua no volante':Array.from({length:T.n(18)},(_,i)=>i).filter(i=>!antes.has(G(i,11))&&Math.hypot(G(i,0)-V(n,0),G(i,1)-V(n,1))<4).length!==1?'não saiu uma pessoa só':''`));
-diz('carro baleado queima e explode, uma vez', await E(`const n=await surge(1);let k=0;while(V(n,27)!==1&&k++<30)await tiro(n,.5,.5,-1.7);if(V(n,27)!==1)return 'não queimou, estrago '+V(n,24);if(k<8)return 'queimou com '+k+' tiros';
-  const t0=k;for(k=0;k<400&&V(n,27)===1;k++)await passa(1);if(V(n,27)!==2)return 'não explodiu';if(k<150)return 'explodiu depressa: '+k;await passa(60);return V(n,27)===2&&V(n,4)===0?'':'dono '+V(n,4)`));
-diz('sem o tiro ninguém sai', await E(`const n=await surge(257);await passa(200,()=>leva(n));return V(n,4)===2&&!V(n,25)?'':'dono '+V(n,4)`));
+diz('carro baleado queima e explode, uma vez', await E(`const n=await surge(1);let k=0;while(V(n,37)!==1&&k++<30)await tiro(n,.5,.5,-1.7);if(V(n,37)!==1)return 'não queimou, estrago '+V(n,34);if(k<8)return 'queimou com '+k+' tiros';
+  const t0=k;for(k=0;k<400&&V(n,37)===1;k++)await passa(1);if(V(n,37)!==2)return 'não explodiu';if(k<150)return 'explodiu depressa: '+k;await passa(60);return V(n,37)===2&&V(n,4)===0?'':'dono '+V(n,4)`));
+diz('sem o tiro ninguém sai', await E(`const n=await surge(257);await passa(200,()=>leva(n));return V(n,4)===2&&!V(n,35)?'':'dono '+V(n,4)`));
 await b.close(); srv.close(); process.exit(ruins ? 1 : 0);

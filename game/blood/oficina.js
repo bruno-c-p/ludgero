@@ -14,7 +14,7 @@ const DESENHO = 'M50 50m-42 0a42 42 0 1 0 84 0a42 42 0 1 0-84 0', raios = (n, l,
 const RODAS = [['Original', ''], ['Cinco pontas', raios(5, 13)], ['Palito', raios(16, 3)], ['Dupla', raios(5, 5, 6)], ['Turbina', raios(11, 5, 0, 16)], ['Estrela', raios(6, 8)], ['Três pontas', raios(3, 22)]];
 const ASAS = [['Sem', ''], ['Rente', 'M14 80Q50 68 86 80'], ['Baixo', 'M10 62h80M18 62v20M82 62v20'], ['Alto', 'M8 44h84M28 44v38M72 44v38M8 36v16M92 36v16'], ['De pista', 'M4 30h92M34 30v52M66 30v52M4 18v28M96 18v28'], ['Duplo', 'M8 52h84M8 28h84M28 52v30M72 52v30M8 22v36M92 22v36']];
 
-const SETA = { volta: 'M14 6l-6 6 6 6', vai: 'M10 6l6 6-6 6', menos: 'M5 12h14', mais: 'M12 5v14M5 12h14', fecha: 'M6 6l12 12M18 6L6 18', garagem: 'M3 11l9-6 9 6v9H3zM7 20v-6h10v6', desfaz: 'M8 6L3 11l5 5M3 11h11a5 5 0 0 1 0 10h-3' }, ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SETA[n]}"/></svg>`;
+const SETA = { volta: 'M14 6l-6 6 6 6', vai: 'M10 6l6 6-6 6', menos: 'M5 12h14', mais: 'M12 5v14M5 12h14', fecha: 'M6 6l12 12M18 6L6 18', garagem: 'M3 11l9-6 9 6v9H3zM7 20v-6h10v6', desfaz: 'M8 6L3 11l5 5M3 11h11a5 5 0 0 1 0 10h-3', conserta: 'M20 7a5 5 0 0 1-7 5l-7 8-3-3 8-7a5 5 0 0 1 5-7l-2 4 2 2z' }, ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SETA[n]}"/></svg>`;
 // a ordem é a de `parte_de`, em blood/jogo/oficina.blood
 const ORDEM = ['altura', 'rodas', 'pintura', 'vidro', 'neon', 'motor', 'asa', 'som'];
 
@@ -59,7 +59,7 @@ export function ligaOficina({ e, jogo, guarda, tela, faz, comando, toast }) {
   const lado = () => { const larga = caixa.clientWidth > caixa.clientHeight * 1.2; caixa.classList.toggle('alto', !larga); const k = parte && larga ? .8 : 0; faz(() => e.jogo_oficina_lado?.(jogo, k)); };
   const abreParte = (p, g = 0) => { parte = p; pag = g; for (const b of caixa.querySelectorAll('[data-parte]')) b.setAttribute('aria-pressed', b.dataset.parte === parte); caixa.querySelector('[data-garagem]')?.setAttribute('aria-pressed', parte === 'garagem'); caixa.classList.toggle('balao', !!parte); corpo(); lado(); };
   const monta = () => {
-    caixa.innerHTML = `<div class="ofv"></div><header class="oft"><div><small>Oficina</small><h2>${dela ? nomeDe(kit.tipo) : 'Garagem'}</h2></div>${dela ? `<button type="button" data-garagem aria-pressed="false">${ic('garagem')}<span>Garagem</span></button><button type="button" data-original hidden>${ic('desfaz')}<span>Original</span></button>` : ''}<button type="button" class="ofx" data-fecha>Pronto</button></header>${pontos().map(p => `<button type="button" class="ofo" data-parte="${p}" aria-pressed="false" hidden><i></i><span>${PARTES[p][0]}</span></button>`).join('')}<section class="ofq" aria-label="Ajustes" hidden><header><button type="button" data-pag="0" aria-label="Voltar" hidden>${ic('volta')}</button><h3></h3><span></span><button type="button" class="ofm" data-pag="1" hidden> ${ic('vai')}</button><button type="button" data-balao aria-label="Fechar">${ic('fecha')}</button></header><div class="ofb"></div></section>${dela ? '<p class="ofh">Toca num ponto para mexer. Arrasta fora deles para girar.</p>' : ''}`;
+    caixa.innerHTML = `<div class="ofv"></div><header class="oft"><div><small>Oficina</small><h2>${dela ? nomeDe(kit.tipo) : 'Garagem'}</h2></div>${dela ? `<button type="button" data-garagem aria-pressed="false">${ic('garagem')}<span>Garagem</span></button>${numero(8) > 0 ? `<button type="button" data-conserta>${ic('conserta')}<span>Consertar</span></button>` : ''}<button type="button" data-original hidden>${ic('desfaz')}<span>Original</span></button>` : ''}<button type="button" class="ofx" data-fecha>Pronto</button></header>${pontos().map(p => `<button type="button" class="ofo" data-parte="${p}" aria-pressed="false" hidden><i></i><span>${PARTES[p][0]}</span></button>`).join('')}<section class="ofq" aria-label="Ajustes" hidden><header><button type="button" data-pag="0" aria-label="Voltar" hidden>${ic('volta')}</button><h3></h3><span></span><button type="button" class="ofm" data-pag="1" hidden> ${ic('vai')}</button><button type="button" data-balao aria-label="Fechar">${ic('fecha')}</button></header><div class="ofb"></div></section>${dela ? '<p class="ofh">Toca num ponto para mexer. Arrasta fora deles para girar.</p>' : ''}`;
     abreParte(dela ? null : 'garagem');
   };
   const muda = (peca, v) => { bota(poe(kit, peca, v)); salva(); };
@@ -91,6 +91,7 @@ export function ligaOficina({ e, jogo, guarda, tela, faz, comando, toast }) {
     if ('garagem' in d) return abreParte(parte === 'garagem' ? null : 'garagem');
     if ('balao' in d) return dela ? abreParte(null) : fecha();
     if (d.pag) return abreParte(parte, +d.pag);
+    if ('conserta' in d) { faz(() => e.jogo_conserta(jogo)); b.remove(); return toast('Consertado, novo em folha.'); }
     if ('original' in d) { bota({ ...kit, ka: 0, kb: 0, cor: fabrica() }); salva(); } else if (d.altura) { bota(poe(poe(kit, 'frente', daBarra(+d.altura)), 'tras', daBarra(+d.altura))); salva(); } else if (d.peca) muda(d.peca, +d.v); else if (d.traz) return traz(garagem()[+d.traz]); else pinta(b, +(d.cor ?? d.neon ?? d.roda));
     corpo();
   });

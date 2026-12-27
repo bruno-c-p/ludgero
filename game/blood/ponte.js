@@ -11,7 +11,7 @@ import { nomeDaPlaca, formatoDaCena } from './aparelho.js?v=770e05745feb';
 import { tiraTabelas, poeTabelas } from './tabelas.js?v=216124057f39';
 import { poupa } from './poupa.js?v=69313c70fa8f';
 import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=78eafb901d33';
-import { compressorDe } from './aperta.js?v=5ad9364000c8';
+import { compressorDe, semCompressao } from './aperta.js?v=e98c34c1d1a2';
 window.VIVA = 1; const nasceu = performance.now(); try { delete sessionStorage.ludgero_volta; } catch { } // todos os programas da página chegaram (o aviso de quem não chegou está em pagina.mjs)
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
 // 0 é o andamento da abertura e 9 o recado de quem mede; os outros são frases do painel (painel.js)
@@ -39,14 +39,14 @@ tela.addEventListener('webglcontextlost', v => { v.preventDefault(); perdeuPlaca
 const CENA = ANDROID ? formatoDaCena(gl) : { cor: gl.R11F_G11F_B10F, amostras: 2 }, corDe = f => f === gl.R11F_G11F_B10F ? CENA.cor : f; // no Android, prova antes
 if (!CENA && !gl.isContextLost()) { falha_('A placa de vídeo deste aparelho não pinta as cores do jogo. Manda um print desta tela: ' + PLACA); throw new Error('sem cor'); }
 // tocando na versão, no canto da capa, aparece junto com as medidas da tela
-window.PLACA = () => `${PLACA} · cor ${CENA.cor === gl.R11F_G11F_B10F ? 'R11F' : 'RGBA16F'} ${CENA.amostras}x · compressão ${compressor?.tipo || 'não'} · ${recusados.length ? recusados.length + ' desenhos recusados: ' + recusados[0] : 'nenhum desenho recusado'}`;
+window.PLACA = () => `${PLACA} · cor ${CENA.cor === gl.R11F_G11F_B10F ? 'R11F' : 'RGBA16F'} ${CENA.amostras}x · compressão ${comprime()} · ${recusados.length ? recusados.length + ' desenhos recusados: ' + recusados[0] : 'nenhum desenho recusado'}`;
 // Valor "flat" sai do primeiro vértice do triângulo. O padrão do WebGL é o último, e aí o Safari copia os índices a cada pedaço desenhado: foi o que fechava a página no jogo normal. ?pv=0 deixa no padrão, para comparar
 { const pv = qs.get('pv') !== '0' && gl.getExtension('WEBGL_provoking_vertex'); if (pv) pv.provokingVertexWEBGL(pv.FIRST_VERTEX_CONVENTION_WEBGL); }
 const atributo = poupa(gl, !(qs.get('sem') || '').split(',').includes('poupa'));
 const placar = DEDO ? contaPlaca(gl) : null; let quadros = 0, fase = -1;
-const marca = DEDO ? anota(SAIU, () => ({ etapa: window.READY ? comando?.estado() === 'play' ? 'jogando' : 'no menu, cidade pronta' : ditos[0] || 'baixando o programa', fase, faltam, quadros, malhas: Math.round(placar.s.malhas), fotos: Math.round(placar.s.fotos), alvos: Math.round(placar.s.alvos), pico: Math.round(placar.s.pico), wasm: e ? Math.round(e.memory.buffer.byteLength / 1048576) : 0, tela: `${TELA.w}×${TELA.h}, desenha ${tela.width}×${tela.height}`, comprime: compressor?.tipo || 'não', placa: PLACA })) : () => {};
+const marca = DEDO ? anota(SAIU, () => ({ etapa: window.READY ? comando?.estado() === 'play' ? 'jogando' : 'no menu, cidade pronta' : ditos[0] || (e ? 'cidade montada, preparando os desenhos' : 'baixando o programa'), fase, faltam, quadros, malhas: Math.round(placar.s.malhas), fotos: Math.round(placar.s.fotos), alvos: Math.round(placar.s.alvos), pico: Math.round(placar.s.pico), wasm: e ? Math.round(e.memory.buffer.byteLength / 1048576) : 0, tela: `${TELA.w}×${TELA.h}, desenha ${tela.width}×${tela.height}`, comprime: comprime(), placa: PLACA })) : () => {};
 gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-const compressor = qs.has('solta') ? null : compressorDe(gl);
+const compressor = qs.has('solta') ? null : compressorDe(gl), comprime = () => compressor ? compressor.tipo + (compressor.motivo && ` (${compressor.motivo})`) : 'não' + (semCompressao && ` (${semCompressao})`);
 let e, jogo = null, som = null, sala = null, mapa = null, painel = null, comando = null, audio = null, marcas_ = []; const O = [null], livre = [], texto = new TextDecoder();
 const poe = o => { const i = livre.pop() ?? O.length; O[i] = o; return i; }, tira = i => { const o = O[i]; if (i) { O[i] = null; livre.push(i); } return o; };
 const u8 = (p, n) => new Uint8Array(e.memory.buffer, p >>> 0, n >>> 0), u32 = (p, n) => new Uint32Array(e.memory.buffer, p >>> 0, n >>> 0), f32 = (p, n) => new Float32Array(e.memory.buffer, p >>> 0, n >>> 0), str = (p, n) => texto.decode(u8(p, n));
@@ -143,7 +143,8 @@ const falha = id => x => { console.error(x); if (!window.READY) { diga(0, 'Não 
 // ?pula=12,13 deixa de desenhar esses programas, para medir quanto cada um custa; com ?fps o console mostra o número de cada
 const pula = new Set((qs.get('pula') || '').split(',').filter(Boolean).map(Number)); let pulando = false;
 // compila sem esperar; o resultado só é olhado quando o programa vai ser usado
-const porMontar = new Set(), paralelo = gl.getExtension('KHR_parallel_shader_compile');
+// Os programas do outro turno são pedidos todos no mesmo quadro. No Android cada um só começa quando o anterior termina: montar dezenas ao mesmo tempo ocupa muita memória
+const adiados = new Map(), porMontar = new Set(), paralelo = gl.getExtension('KHR_parallel_shader_compile');
 // ?sem=postes,farois,brilho tira essas partes da luz da noite, para medir quanto cada uma custa
 // ?sem=tinta: faixa e remendo voltam a gravar a distância, como na 0d7ab07
 let tinta = false; const semTinta = (qs.get('sem') || '').split(',').includes('tinta');
@@ -155,7 +156,7 @@ const prova = qs.has('prova') ? (await import('./provas.js')).provas(qs.get('pro
 const medido = guarda.get('blood_partes', null), interrompido = !!medido?.T && !medido.fim; // a última tabela do Benchmark, e se a página fechou no meio dela
 const custo_ = qs.has('custo') && !interrompido ? await import('./custo.js?v=8de8ab7fad0c') : null; // quanto cada parte do quadro custa à placa (custo.js)
 const comTabelas = new WeakMap(); // o que tabelas.js tirou do texto de cada programa
-const pedePrograma = (v, f) => { if (prova) f = prova.troca(f); if (custo_) f = custo_.marca(f); if (corta) f = f.replace('\n', '\n' + corta); [v, f] = [v, f].map(s => s.replace('\n', `\n#define CONTRARIO ${recorta ? 1 : 0}\n${celular ? '#define CELULAR\n' : ''}`)); let tabelas = []; if (ANDROID || qs.has('tabelas')) [f, tabelas] = tiraTabelas(f); const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); if (tabelas.length) comTabelas.set(p, tabelas); custo_?.anota(p, v, f); const n = poe(p); if (qs.has('fps')) console.log('programa', n, f.length); return n; };
+const pedePrograma = (v, f, n = poe(gl.createProgram())) => { if (prova) f = prova.troca(f); if (custo_) f = custo_.marca(f); if (corta) f = f.replace('\n', '\n' + corta); [v, f] = [v, f].map(s => s.replace('\n', `\n#define CONTRARIO ${recorta ? 1 : 0}\n${celular ? '#define CELULAR\n' : ''}`)); let tabelas = []; if (ANDROID || qs.has('tabelas')) [f, tabelas] = tiraTabelas(f); const p = O[n]; for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); if (tabelas.length) comTabelas.set(p, tabelas); custo_?.anota(p, v, f); if (qs.has('fps')) console.log('programa', n, f.length); return n; };
 // Depois de montado, o programa não precisa mais do texto nem das duas partes compiladas, que o navegador guardaria até o fim.
 // O teste ?partes lê o texto para dar nome a cada programa
 const soltaTexto = p => { if (!qs.has('partes')) for (const h of gl.getAttachedShaders(p)) { gl.detachShader(p, h); gl.deleteShader(h); } };
@@ -189,7 +190,7 @@ const varios = (p, n, tipo) => {
 };
 const lugares = new WeakMap(), env = {
   gl_programa: (a, b, c, d) => { const n = pedePrograma(str(a, b), str(c, d)); confere(n); return n; },
-  gl_pede_programa: (a, b, c, d) => { const n = pedePrograma(str(a, b), str(c, d)); porMontar.add(n); return n; }, gl_programa_pronto: n => !paralelo || gl.getProgramParameter(O[n], paralelo.COMPLETION_STATUS_KHR) ? (porMontar.delete(n), confere(n), 1) : 0,
+  gl_pede_programa: (a, b, c, d) => { if (ANDROID && paralelo) { const n = poe(gl.createProgram()); adiados.set(n, [str(a, b), str(c, d)]); return n; } const n = pedePrograma(str(a, b), str(c, d)); porMontar.add(n); return n; }, gl_programa_pronto: n => { const a = adiados.get(n); if (a) { adiados.delete(n); pedePrograma(...a, n); porMontar.add(n); return 0; } return !paralelo || gl.getProgramParameter(O[n], paralelo.COMPLETION_STATUS_KHR) ? (porMontar.delete(n), confere(n), 1) : 0; },
   gl_usa: p => { gl.useProgram(O[p]); pulando = pula.has(p); },
   // perguntar à placa faz o jogo esperar por ela: cada nome só é perguntado uma vez
   gl_uniforme: (p, a, n) => { const nome = str(a, n); let l = lugares.get(O[p]); if (!l) lugares.set(O[p], l = {}); if (!(nome in l)) { const u = gl.getUniformLocation(O[p], nome); l[nome] = u ? poe(u) : -1; } return l[nome]; },
@@ -286,9 +287,10 @@ function cheia() { while (cercas.length && gl.getSyncParameter(cercas[0], gl.SYN
 const esvazia = () => { for (const f of fila.splice(0)) f(); acolhe(); };
 // A placa só termina de montar um programa quando ele é usado pela primeira vez, e os da noite nem pedidos foram ainda: no iPhone isso parava o jogo uns 3 segundos logo depois de abrir, e no Windows travava de meio a um segundo e meio quando anoitecia.
 // Então, com a cidade pronta e a capa ainda na frente, o jogo dá uma volta sobre si mesmo à noite e outra na hora de começar, em imagem pequena, e só abre quando a placa esvaziou a fila.
+// No Android a volta da noite fica para quando anoitecer: preparar os dois turnos de uma vez, com tudo recém-chegado na memória, era onde a página fechava num Galaxy com placa Mali.
 const quente = { passo: 0, hora: 0, desde: 0, fim: false }, LADO = 5, VOLTA = LADO * 4; // cada volta olha para os quatro lados, cinco quadros em cada
 function aquece(W, H) {
-  const q = quente; if (!q.desde) { q.desde = performance.now(); q.hora = e.jogo_numero(jogo, 29); e.jogo_tempo(jogo, -1, 22); }
+  const q = quente; if (!q.desde) { q.desde = performance.now(); q.hora = e.jogo_numero(jogo, 29); if (ANDROID) q.passo = VOLTA; else e.jogo_tempo(jogo, -1, 22); }
   if (performance.now() - q.desde > 15000) { if (q.passo < VOLTA) e.jogo_tempo(jogo, -1, q.hora); return true; }
   for (const t = performance.now(); q.passo < VOLTA * 2 && performance.now() - t < 12;) {
     if (q.passo === 1 && porMontar.size) break; // os da noite, pedidos no passo anterior, ainda estão compilando

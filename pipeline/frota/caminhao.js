@@ -97,7 +97,7 @@ function interior(C, T, cx) {
   r.interior = O.malhas(); return r;
 }
 
-// ---------- frente: grades, faróis, degraus, para-choque, espelhos, nomes ----------
+// ---------- frente: grades, faróis, degraus, para-choque, espelhos, nomes, barra em diagonal (Volvo) ----------
 function frente(C, T, { grades, farois, degraus, cx }) {
   const { O, fino, med, fr, lat, dy, S } = T;
   for (const q of grades) { s.nicho(T, q.f, q.prof ?? .05, q.fundo || 'fundo', q.mat || 'plastico'); if (!med) continue; const xs = q.P.map(p => p[0]), ys = q.P.map(p => p[1]), a = Math.min(...ys) - dy, b = Math.max(...ys) - dy, x1 = Math.max(...xs), n = q.barras || 0; if (n) s.barras(T, q.f, g.lin(n + 1, a, b).slice(1, -1), { mat: q.matB || 'grade', larg: q.larg || (b - a) / (n + 1) * .28, fundo: .014, d: q.d ?? -.010, x0: -x1, x1, n: 24, r: .003 });
@@ -113,7 +113,7 @@ function frente(C, T, { grades, farois, degraus, cx }) {
   if (!med) return; s.macaneta(T, Math.min(...C.porta.map(p => p[0])) + .13, C.puxa - dy, { w: .07, h: .015, tipo: C.puxador || 'puxa', mat: 'preto' });
   for (const [t, x, y, h, mat = 'cromo', o = {}] of C.nomes || []) { const l = .75 + .28, L0 = [...t].reduce((a, c) => a + (/[I.1]/.test(c) ? .73 : l), 0) * h * (o.larg || 1); s.letreiro(O, t, (a, b) => { const q = fr((x === 0 ? -L0 / 2 : x) + a, y - dy + b); return q ? { p: add(q.p, q.n, .003), n: q.n } : { p: [0, y - dy, 0], n: [0, 0, 1] }; }, h, { mat, traco: .11, ...o }); }
   for (const [t, z, y, h, mat = 'cromo', o = {}] of C.nomesL || []) for (const sg of [1, -1]) { const w = [...t].reduce((a, c) => a + (/[I.1]/.test(c) ? .73 : 1.03), 0) * h; s.letreiro(O, t, (a, b) => { const q = lat(sg > 0 ? z + w / 2 - a : z - w / 2 + a, y - dy + b, sg); return q ? { p: add(q.p, q.n, .003), n: q.n } : { p: [0, 0, 0], n: [sg, 0, 0] }; }, h, { mat, traco: .11, ...o }); }
-  if (C.emb) { const h = fr(0, C.emb[0] - dy); T.emb(O, { p: h.p, n: h.n }, C.emb[1]); } for (const q of C.faixas || []) s.faixa(T, y_f(q.P, dy), q.h, q.mat);
+  if (C.emb) { const h = fr(0, C.emb[0] - dy); T.emb(O, { p: h.p, n: h.n }, C.emb[1]); } if (C.barra) { const [P, w, mat] = C.barra, l = g.lin(16).map(t => fr(mix(P[0][0], P[1][0], t), mix(P[0][1], P[1][1], t) - dy)).filter(Boolean).map(h => ({ p: add(h.p, h.n, .002), n: h.n })); O.poe(mat, g.varre(l, g.retR(w, .006, .002, 1))); } for (const q of C.faixas || []) s.faixa(T, y_f(q.P, dy), q.h, q.mat);
   // teto: quebra-sol, luzinhas, buzinas, climatizador, defletor
   const t = C.teto || {}; if (t.sol) { const [y, b, h, mat] = t.sol, l = g.lin(fino ? 24 : 10, -1, 1).map(a => { const x = a * (C.meia - .16), q = fr(x, y - dy); return q && { p: [x, y - dy, q.p[2] + b], n: norm([0, .3, 1]) }; }).filter(Boolean); O.poe(mat || 'fume', g.varre(l, g.retR(h, .006, .004, 1))); for (const a of [.75, -.75]) { const q = fr(a * C.meia, y - dy + .02); if (q) O.poe('plastico', reto(.012, .012, b / 2 + .02, [a * C.meia, y - dy + .02, q.p[2] + b / 2])); } }
   if (t.luzes) for (const a of g.lin(t.luzes - 1, -1, 1)) { const x = a * (C.meia - .32), h = fr(x, t.yl - dy); if (h) O.poe('luzT', g.poe(g.bloco(.045, .018, .022, .012, fino ? 3 : 1), g.M4(add(h.p, h.n, .010)))); }

@@ -5,8 +5,9 @@ import fs from 'fs'; import zlib from 'zlib'; import { createRequire } from 'mod
 const { chromium } = createRequire(import.meta.url)('playwright'), D = new URL('../../game/data/', import.meta.url), le = f => fs.readFileSync(new URL(f, D)), aberto = b => b[0] === 31 && b[1] === 139 ? zlib.gunzipSync(b) : b;
 const PRINCIPAL = /primary|secondary|tertiary/, LUGARES = [['Igreja Matriz São Ludgero', 13.6, -3.1], ['Pórtico', 2204, -928], ['Morro da Cruz', -1087, 3953.8]];
 const meio = p => { let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; z += p[i + 1]; } return [x / p.length * 2, z / p.length * 2]; };
-const d = JSON.parse(aberto(le('world.json'))), ruas = [[], [], []], nomes = new Map();
-for (const [classe, , piso, , , nome, p] of d.roads) {
+const d = JSON.parse(aberto(le('world.json'))), ruas = [[], [], [], []], nomes = new Map();
+for (const [classe, , piso, , ponte, nome, p] of d.roads) {
+  if (ponte && !PRINCIPAL.test(classe)) ruas[3].push(p); // embaixo da ponte o chão é rio: sem o traço, a rua sumia no meio do mapinha
   if (/service|unknown|footway|steps|path/.test(classe)) continue; const k = PRINCIPAL.test(classe) ? 2 : piso === 3 ? 0 : 1; ruas[k].push(p); if (!nome) continue;
   let l = 0; for (let i = 2; i < p.length; i += 2) l += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]); const o = nomes.get(nome); if (o && o.l >= l) continue;
   let s = l / 2, i = 2; for (; i < p.length - 2; i += 2) { const q = Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]); if (s < q) break; s -= q; }

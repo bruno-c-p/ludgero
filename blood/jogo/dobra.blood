@@ -88,8 +88,8 @@ priv fn Dobra.programa(mut d: Dobra) -> Prog needs { placa.Gl } {
         .Some(p) => { return p }
         .None => {}
     }
-    let t = FS_FINAL.replace("in vec2 vU;", "in vec2 vU;vec2 gU_;").replace("uniform vec4 uJ,uT;", "uniform vec4 uT;").replace("texture(uCor,vU).rgb", "nitida_(gU_)").replace("texture(uCor,vU+d).rgb", "nitida_(vem_(vU+d))").replace("texture(uCor,vU-d).rgb", "nitida_(vem_(vU-d))").replace("in vec2 vU;vec2 gU_;", "in vec2 vU;vec2 gU_;float meio_,cresce_;vec3 nitida_(vec2 u);vec2 vem_(vec2 s);")
-    t = t.replace("texture(uNor,vU)", "texture(uNor,gU_)").replace("lg(vU", "lg(gU_").replace("void main(){", "void fim_(){").replace("#define NI_ .42", "#define NI_ (.42+NIB_*meio_+cresce_)")
+    let t = FS_FINAL.replace("in vec2 vU;", "in vec2 vU;vec2 gU_;").replace("uniform vec4 uJ,uT;", "uniform vec4 uT;").replace("texture(uCor,vU).rgb", "nitida_(gU_)").replace("texture(uCor,vU+d).rgb", "texture(uCor,vem_(vU+d)).rgb").replace("texture(uCor,vU-d).rgb", "texture(uCor,vem_(vU-d)).rgb").replace("in vec2 vU;vec2 gU_;", "in vec2 vU;vec2 gU_;float meio_,cresce_;vec3 nitida_(vec2 u);vec2 vem_(vec2 s);")
+    t = t.replace("texture(uNor,vU)", "texture(uNor,gU_)").replace("lg(vU", "lg(gU_").replace("void main(){", "void fim_(){").replace("#define NI_ .42", "#define NI_ (.42+(NIB_*meio_+cresce_)*(uJ.z>0.?.2:1.))")
     let p = Prog.novo([VS_TELA.replace("ZTELA", "0.")], ["#define NIT_ .85\n#define NIB_ .9\n", DA_TELA, t, FS_DOBRA])
     d.prog = .Some(p)
     d.u_b = placa.Gl.uniforme(p.p, "uB")

@@ -92,17 +92,30 @@ vec3 nitida_(vec2 u){const float a=-NIT_;vec2 p=u/uJ.xy-.5,i=floor(p),f=p-i,g=f*
 uniform sampler2DArrayShadow uSombra,uMatA;uniform sampler2D uIrr;
 bool tapa_(vec3 r,float f){mat4 D=mat4(uE[0],uE[1],uE[2],uE[3]);vec3 a=(D*vec4(r,1.)).xyz,d=(D*vec4(uE[4].xyz,0.)).xyz;d+=vec3(lessThan(abs(d),vec3(1e-4)))*1e-3;vec3 p=(-f-a)/d,q=(f-a)/d,m=min(p,q),n=max(p,q);return max(max(m.x,m.y),max(m.z,0.))<min(n.x,min(n.y,n.z));}
 // quanto do sol chega a este ponto do chão, com tudo (x) e só com o que não se mexe (y)
-vec2 sol_em_(vec3 r){vec4 p=mat4(uC[10],uC[11],uC[12],uC[13])*vec4(uCam+r+vec3(0.,.042,0.),1.);if(max(abs(p.x),max(abs(p.y),abs(p.z)))>.985)return vec2(1.);vec3 q=p.xyz*.5+.5;vec2 s=vec2(0.);float t=.75/float(textureSize(uSombra,0).x);
- for(int i=0;i<4;i++){vec2 o=q.xy+vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.)*t;s+=vec2(texture(uSombra,vec4(o,0.,q.z)),texture(uMatA,vec4(o,0.,q.z)));}return s*.25;}
+vec2 sol_em_(vec3 r){vec4 p=mat4(uC[10],uC[11],uC[12],uC[13])*vec4(uCam+r+vec3(0.,.042,0.),1.);if(max(abs(p.x),max(abs(p.y),abs(p.z)))>.985)return vec2(1.);vec3 q=p.xyz*.5+.5;
+ // tem de ler como `sombra`, em sombreado.blood, leu: em placa fraca é uma vez só, e outra beira deixava no asfalto o contorno da sombra antiga
+#ifdef FRACO
+ return vec2(texture(uSombra,vec4(q.xy,0.,q.z)),texture(uMatA,vec4(q.xy,0.,q.z)));
+#else
+ vec2 s=vec2(0.);float t=.75/float(textureSize(uSombra,0).x);
+ for(int i=0;i<4;i++){vec2 o=q.xy+vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.)*t;s+=vec2(texture(uSombra,vec4(o,0.,q.z)),texture(uMatA,vec4(o,0.,q.z)));}return s*.25;
+#endif
+}
 void sombra_carro_(){vec2 n=vU*2.-1.;vec3 a=vec3(uE[6].w,uE[7].w,uE[8].w),p=mat3(normalize(uC[26].xyz),normalize(uC[27].xyz),-uC[28].xyz)*vp(gU_);
  // só no chão; e o ponto dele sai da tela de agora, que embaixo do carro a imagem pintada não o tem
  float h=dot(a,p-uG.xyz);if(abs(h)>.25)return;vai_(p);if(corpo_)return;vec3 v=uE[6].xyz*n.x+uE[7].xyz*n.y+uE[8].xyz;float t=(dot(a,uG.xyz-uE[9].xyz)+h)/dot(a,v);if(t<=0.)return;vec3 r=uE[9].xyz+v*t,e=r-uG.xyz,q=r+uE[5].xyz;if(dot(e,e)>-uG.w||!(tapa_(p,1.15)||tapa_(q,1.15)))return;
  // onde outra sombra já cobria o lugar o mapa não diz se o carro também cobria: vale a caixa dele
  vec2 c=sol_em_(q);float era=sol_em_(p).x,g=sol_em_(r).y,f=g*mix(tapa_(q,.9)?0.:1.,min(c.x/max(c.y,.01),1.),smoothstep(.2,.8,c.y));
+ // em placa fraca a beira da sombra é seca, e o mapa e a imagem pintada discordam dela por uma fração de ponto: rente a ela a cor vem de um
+ // ponto e meio para o lado do sol, senão sobra no asfalto o risco de onde a sombra estava
+#ifdef FRACO
+ beira_=.3;vec2 o=vec2(0.);float z=dot(a,p),k=dot(p,uC[28].xyz)*2.;for(int i=0;i<3;i++){vec2 w=(i==0?vec2(0.,1.5):vec2(float(i)*2.6-3.9,-.75))*uJ.xy;vec3 m=p+(normalize(uC[26].xyz)*w.x*uTam.x+normalize(uC[27].xyz)*w.y*uTam.y)*k;
+  float s=sol_em_(m*z/dot(a,m)).x;if(s>era+.02){era=s;o=w;}}gU_+=o;
+#endif
  vec3 b=textureLod(uIrr,vec2(0.),0.).rgb*uE[10].x*uAmb*.95+uC[22].rgb*.07,l=uSunCol*max(dot(a,uE[4].xyz),0.)*.3183;sombra_=(b+l*f)/(b+l*era);}
-void main(){gU_=vem_(vU);if(uG.w<0.)sombra_carro_();vec2 a=dFdx(gU_)/uJ.xy,b=dFdy(gU_)/uJ.xy;float x=max(dot(a,a),dot(b,b));
+void main(){gU_=vem_(vU);vec2 a=dFdx(gU_)/uJ.xy,b=dFdy(gU_)/uJ.xy;float x=max(dot(a,a),dot(b,b));
  // chão que vem ao encontro da câmera sai aumentado, e por isso mais mole: afia na medida
- cresce_=x<1.?clamp((1./sqrt(max(min(dot(a,a),dot(b,b)),.25))-1.)*9.,0.,1.8):0.;fim_();}
+ cresce_=x<1.?clamp((1./sqrt(max(min(dot(a,a),dot(b,b)),.25))-1.)*9.,0.,1.8):0.;if(uG.w<0.)sombra_carro_();fim_();}
 ";
 
 /// O caminho curto, para placa fraca: a tela toda como se nada tivesse andado, em duas leituras da distância. Com `q` o rumo na tela pintada e `i` um
@@ -141,7 +154,7 @@ priv fn Dobra.programa(mut d: Dobra) -> Prog needs { placa.Gl } {
         .None => {}
     }
     let t = FS_FINAL.replace("in vec2 vU;", "in vec2 vU;vec2 gU_;").replace("uniform vec4 uJ,uT;", "uniform vec4 uT;").replace("texture(uCor,vU).rgb", "nitida_(gU_)").replace("texture(uCor,vU+d).rgb", "texture(uCor,gU_+d).rgb").replace("texture(uCor,vU-d).rgb", "texture(uCor,gU_-d).rgb").replace("in vec2 vU;vec2 gU_;", "in vec2 vU;vec2 gU_;float meio_,cresce_;vec3 nitida_(vec2 u);vec2 vem_(vec2 s);")
-    t = t.replace("texture(uNor,vU)", "texture(uNor,gU_)").replace("lg(vU", "lg(gU_").replace("void main(){", "vec3 sombra_=vec3(1.);void fim_(){").replace(" c=agx(c);", " c*=sombra_;c=agx(c);").replace("-.03,max(k1-yl,0.)+.03", "-.03-.01*cresce_-FOLGA_*meio_,max(k1-yl,0.)+.03+.01*cresce_+FOLGA_*meio_").replace("#define NI_ .42", "#define NI_ (.42+(NIB_*meio_+cresce_)*(uJ.z>0.?.2:1.))")
+    t = t.replace("texture(uNor,vU)", "texture(uNor,gU_)").replace("lg(vU", "lg(gU_").replace("void main(){", "vec3 sombra_=vec3(1.);float beira_=1e3;void fim_(){").replace("c*=exp(", "if(k1-k0<beira_)c*=exp(").replace(" c=agx(c);", " c*=sombra_;c=agx(c);").replace("-.03,max(k1-yl,0.)+.03", "-.03-.01*cresce_-FOLGA_*meio_,max(k1-yl,0.)+.03+.01*cresce_+FOLGA_*meio_").replace("#define NI_ .42", "#define NI_ (.42+(NIB_*meio_+cresce_)*(uJ.z>0.?.2:1.))")
     if d.curta {
         d.toda = .Some(Prog.novo([VS_CURTA], ["#define FOLGA_ .03\n#define NIB_ 2.4\n", DA_TELA, t.clone(), FS_CURTA]))
         let i = "vec3 nitida_(vec2 u){"

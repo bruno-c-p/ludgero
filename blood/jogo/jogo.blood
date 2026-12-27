@@ -96,7 +96,7 @@ pub struct Jogo {
     novidades: u32
     /// a última malha que `arruma` olhou
     arrumando: u64, arrumou: u64, malhas_antes: u32
-    hora: f32, tempo: f32, posou: f32, posou_eu: f32, foco: f32, foco_em: [f32; 3], quadro: u64, farol: bool, tranco: f32, pub orbita: Orbita, caido: f32, deita: f32, olho: f32
+    hora: f32, tempo: f32, posou: f32, posou_eu: f32, foco: f32, foco_em: [f32; 3], quadro: u64, trouxe: u64, farol: bool, tranco: f32, pub orbita: Orbita, caido: f32, deita: f32, olho: f32
     ceu_visto: f32, chuva_vista: f32, ceu_passo: u64
     tempo_: Tempo, efeitos: Efeitos, carta: Carta
     pol: Policia, sala: Sala, av: u64, atl: Atleta, emen: Emenda, atras: f32, quer_andar: bool, drone: Drone, bateu_crime: f32
@@ -127,7 +127,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
          fase: 0, abertos: 0, escala: 1.0, pronto: false, sem_longe: false, sem_perto: false, sem_guarda: false, aquece: 6,
         chegadas: [], vindo: Chegada {}, baixados: 0, obra: [], pedidos: 0, chao_pedido: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), folhas: Folhas.nova(DA_CIDADE), montes: 0, gomos: [], malha_rodas: 0, onde_rodas: [[0u32; 2]; 6], malha_asas: 0, malha_barra: (0, 0), treino: Treino {}, forma: 0.0, onde_asas: [[0u32; 2]; 5], oficina: false, ofi_lado: 0.0, ofi_quer: 0.0, capim: Capim.novo(), beira: Beira.nova(), pombos: Pombos.novos(), vacas: Vacas.novas(), soltos: Soltos.novos(), turnos: Turnos.novo(), det: Detalhe.novo(), tons: Tons.novos(), noite: Noite.nova(), piso: Piso.novo(),
         e: Entrada { teclas: Vec.filled(TECLAS, false) }, quedas: Quedas.novas(), eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, fixos: [], fixos_lata: [], pedacos: Destrocos.novos(), dirige: .None, carona: .None, esp: Espelhos.nenhum(), embarque: Embarque {}, em_cima: EmCima {}, sobe: 1.0, descendo: false, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
-        cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, oculto: Oculto.novo(), novidades: 0, arrumando: 0, arrumou: 0, malhas_antes: 0, relevo: Relevo.vazio(), hora: 19.05, tempo: 0.0, posou: 0.0, posou_eu: 0.0, foco: 0.0, foco_em: [0.0f32; 3], quadro: 0, farol: false, tranco: 0.0, orbita: Orbita {}, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, ceu_passo: 0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], mapinha: [0.0f32; 4], destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
+        cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, oculto: Oculto.novo(), novidades: 0, arrumando: 0, arrumou: 0, malhas_antes: 0, relevo: Relevo.vazio(), hora: 19.05, tempo: 0.0, posou: 0.0, posou_eu: 0.0, foco: 0.0, foco_em: [0.0f32; 3], quadro: 0, trouxe: 0, farol: false, tranco: 0.0, orbita: Orbita {}, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, ceu_passo: 0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], mapinha: [0.0f32; 4], destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
         lamp_x: 1.0e9, lamp_z: 0.0, ent: Entrega.nova(), tabela: Vec.filled(264, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), guardadas: Vec.filled(3, Guardada {}), sombreando: Sombreando {}, chao_n: [], chao_buf: placa.Gl.buffer(),
         chamadas: 0, tris: 0, pontos: pontos_da_cidade(), balcao: Balcao {}, grana: 200, porre: Porre {},
     }
@@ -646,7 +646,7 @@ pub fn dobra_vezes(h: u64, n: u32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.
 pub fn dobra_pronta(h: u64) -> u32 needs { placa.Gl } { std.hot.with_box_mut<Jogo, u32>(h) { j =>
     if !j.p.rapido { return 1 }
     if j.peso > 2.5 { j.dobra.encurta() }
-    if j.dobra.pronta() { 1u32 } else { 0u32 }
+    if j.dobra_pronta() { 1u32 } else { 0u32 }
 } }
 
 /// Para medir: a malha simples entra `k` vezes mais perto.
@@ -1818,11 +1818,15 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         // O que não coube na abertura adianta-se na capa, onde um quadro mais lento não se sente. Com o jogo andando, as filas dividem o quadro em vez de somar:
         // logo depois de abrir havia trabalho nas três, e os quadros de quem saía dirigindo passavam de 8 ms
         let capa = j.estado == NA_CAPA
-        recebe(mut j, if capa { 11.0 } else { 3.0 })
-        if capa || placa.Pagina.agora() - t0 < 1.5 || j.quadro % 6 < 2 { if j.quadro % 2 == 0 { j.det.traz(mut j.folhas, j.m, x, z, 1) } else { j.piso.traz(x, z, 1) } }
+        // com o quadro dobrado, o quadro que pinta a cidade não monta nada antes: a placa esperava parada por isso, e no movido ela ainda está ocupada
+        if capa || !j.vai_pintar() {
+            j.trouxe += 1
+            recebe(mut j, if capa { 11.0 } else if j.dobra.ligada { 4.0 } else { 3.0 })
+            if capa || placa.Pagina.agora() - t0 < 1.5 || j.trouxe % 6 < 2 { if j.trouxe % 2 == 0 { j.det.traz(mut j.folhas, j.m, x, z, 1) } else { j.piso.traz(x, z, 1) } }
+            if j.trouxe % 3 == 0 && placa.Pagina.agora() - t0 < 2.0 && !calca(mut j, ALCANCE_RUA) { j.bosque.semeia(j.m, x, z) }
+        }
         if j.quadro % 90 == 0 { j.piso.solta(x, z) }
         if j.quadro % 90 == 45 { j.det.solta(x, z) }
-        if j.quadro % 3 == 0 && placa.Pagina.agora() - t0 < 2.0 && !calca(mut j, ALCANCE_RUA) { j.bosque.semeia(j.m, x, z) }
     } else {
         recebe(mut j, 120.0)
         // o que a placa ainda não terminou de receber ocupa memória duas vezes, então cada passo para quando a leva encheu (cabe)

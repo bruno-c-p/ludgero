@@ -23,6 +23,8 @@ const PREPARA = `(async()=>{const dorme=t=>new Promise(r=>setTimeout(r,t));while
   window.E=async(c=200)=>{T.e.jogo_tecla(j,17,1);T.e.jogo_tecla(j,17,0);await passa(3);T.e.jogo_escolhe(j,c)};
   // em lugar novo as ruas são montadas antes de a tela voltar
   window.vai=async(x,z)=>{T.e.jogo_vai(j,x,z,0,15);for(let i=0;i<3000;i++){T.quadro(.001);if(T.n(0)===1)break;await dorme(4)}};
+  // chega pela frente do cliente, que olha para a rua: dos lados pode haver muro, e em cima dele não se entrega; mais longe já é a pista, com carro
+  window.chega=async(cx,cz,d=.9)=>{const A=(i,k)=>T.e.jogo_alguem(j,i,k);await vai(cx+20,cz);await passa(40);let a=null;for(let i=0;i<T.n(18);i++)if(A(i,5)===8)a=A(i,3);if(a===null)return false;await vai(cx+Math.sin(a)*d,cz+Math.cos(a)*d);return true};
   window.tela=()=>({ped:document.getElementById('ped').classList.contains('on'),lista:document.getElementById('opcoes').textContent});
   window.LOJAS=T.lojas.filter(l=>l.ramo===2).map(l=>[l.x,l.z,l.nome])})()`;
 await p.evaluate(PREPARA);
@@ -37,11 +39,11 @@ for (let i = 0; i < n; i++) diz(await p.evaluate(`LOJAS[${i}][2]`), await p.eval
   if(!Array.from({length:T.n(14)},(_,i)=>i).some(i=>T.e.jogo_veiculo(T.jogo,i,4)===0&&Math.hypot(T.e.jogo_veiculo(T.jogo,i,0)-x,T.e.jogo_veiculo(T.jogo,i,1)-z)<40))return 'sem moto por perto';
   await vai(cx+20,cz);await passa(60);if(!T.n(68))return 'o cliente não apareceu';if(!T.n(60))return 'entregou de longe';
   let c=-1;for(let i=0;i<T.n(18);i++)if(T.e.jogo_alguem(T.jogo,i,5)===8)c=i;if(c<0)return 'ninguém espera';const a=Math.hypot(T.e.jogo_alguem(T.jogo,c,0)-cx,T.e.jogo_alguem(T.jogo,c,1)-cz);if(a>1)return 'o cliente está a '+a.toFixed(1)+' m do lugar';
-  await vai(cx+1.5,cz);await passa(40);if(T.n(60))return 'não entregou a '+T.n(69).toFixed(1)+' m';const v=T.n(66)-antes;if(v<9||v>60)return 'pagou '+v;if(tela().ped)return 'o cartão ficou na tela';return ''})()`).catch(String));
+  const cara=T.e.jogo_alguem(T.jogo,c,3);await vai(cx+Math.sin(cara)*.9,cz+Math.cos(cara)*.9);await passa(40);if(T.n(60))return 'não entregou a '+T.n(69).toFixed(1)+' m';const v=T.n(66)-antes;if(v<9||v>60)return 'pagou '+v;if(tela().ped)return 'o cartão ficou na tela';return ''})()`).catch(String));
 diz('devolver', await p.evaluate(`(async()=>{const [x,z]=LOJAS[0],g=T.n(66);await vai(x,z);await passa(20);await E();await passa(4);if(!T.n(60))return 'não pegou';await E(201);await passa(4);return T.n(60)?'não devolveu':T.n(66)!==g?'pagou':T.n(67)?'manteve a sequência':T.n(33)?'ficou o caminho':''})()`).catch(String));
 diz('atraso', await p.evaluate(`(async()=>{const [x,z]=LOJAS[0],g=T.n(66);await vai(x,z);await passa(20);await E();await passa(4);if(!T.n(60))return 'não pegou';
   const cx=T.n(61),cz=T.n(62);for(let i=0;T.n(63)>0&&i<9000;i++){T.e.jogo_perdoa(T.jogo);T.e.jogo_simula(T.jogo,.05);if(i%50===0)await new Promise(r=>setTimeout(r,1))}
-  await vai(cx+1.5,cz);await passa(60);if(T.n(60))return 'não entregou';const v=T.n(66)-g;if(v<8||v>28)return 'pagou '+v;if(T.n(67))return 'contou como no prazo';
+  if(!await chega(cx,cz))return 'ninguém espera';await passa(60);if(T.n(60))return 'não entregou';const v=T.n(66)-g;if(v<8||v>28)return 'pagou '+v;if(T.n(67))return 'contou como no prazo';
   await vai(x,z);await passa(20);await E();await passa(4);for(let i=0;T.n(60)&&i<9000;i++){T.e.jogo_perdoa(T.jogo);T.e.jogo_simula(T.jogo,.05);if(i%50===0)await new Promise(r=>setTimeout(r,1))}
   return T.n(60)?'o cliente esperou para sempre':T.n(66)-g!==v?'pagou o cancelado':''})()`).catch(String));
 diz('de cima da moto', await p.evaluate(`(async()=>{const V=(i,k)=>T.e.jogo_veiculo(T.jogo,i,k),[x,z]=LOJAS[0];await vai(x,z);await passa(20);await E();await passa(4);if(!T.n(60))return 'não pegou';const cx=T.n(61),cz=T.n(62),g=T.n(66);

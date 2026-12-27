@@ -1,6 +1,6 @@
 // O que aparece por cima da imagem: vida, estrelas, velocímetro, balas, recados e o quadro do drone. Os elementos, os números e os tempos são os de game/js/ui.js e
 // game/js/drone.js; aqui eles recebem o que o WebAssembly conta (a lista de painel() em blood/jogo/jogo.blood, na mesma ordem).
-import { selo, marca_ } from './mapa.js?v=e9c93c7503a6';
+import { selo, marca_ } from './mapa.js?v=06c3862315e9';
 
 const $ = i => document.getElementById(i), corta = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const guarda = new Map(), muda = (e, k, v, f) => { let m = guarda.get(e); if (!m) guarda.set(e, m = {}); if (m[k] !== v) { m[k] = v; f(v); } };
@@ -47,7 +47,7 @@ export function ligaPainel({ nomes, avisa, balcao, guardaForma }) {
     muda(document.body, 'm45', voa ? 'voo' : !em ? treina ? 'treino' : nada ? 'agua' : arma ? 'arma' : 'pe' : em === 2 ? 'carona' : moto ? 'moto' : 'carro', v => document.body.dataset.m45 = v);
   }
   const ditos = {
-    2(t) { t = t.replace(/@(\d+)/, (_, i) => nomes(+i)); $('prompt').textContent = document.documentElement.classList.contains('toque') ? t.replace(/^[A-Z]: (\S)/, (_, l) => l.toUpperCase()) : t; $('prompt').style.display = t ? 'block' : 'none'; const b = $('entra'); if (b) { const rouba = /roubar/.test(t); b.classList.toggle('tem', /^F:/.test(t)); b.classList.toggle('rouba', rouba); b.children[1].textContent = rouba ? 'Roubar' : /carona/.test(t) ? 'Carona' : 'Entrar'; b.children[2].textContent = t.match(/\((.+)\)/)?.[1] || ''; } const u = $('usa'), faz = t.match(/^E: (.+)/)?.[1]; if (u) { u.classList.toggle('tem', !!faz); u.children[2].textContent = faz || ''; } },
+    2(t) { t = t.replace(/@(\d+)/, (_, i) => nomes(+i)); $('prompt').textContent = document.documentElement.classList.contains('toque') ? t.replace(/^[A-Z]: (\S)/, (_, l) => l.toUpperCase()) : t; $('prompt').style.display = t ? 'block' : 'none'; const b = $('entra'); if (b) { const rouba = /roubar/.test(t); b.classList.toggle('tem', /^F:/.test(t)); b.classList.toggle('rouba', rouba); b.children[1].textContent = rouba ? 'Roubar' : /carona/.test(t) ? 'Carona' : 'Entrar'; b.children[2].textContent = t.match(/\((.+)\)/)?.[1] || ''; } },
     5(t) { $('street').textContent = t; }, 6(t) { $('zone').textContent = t; },
     10(t) { if (t) toast(t); },
     // nome do veículo em que se acabou de entrar; nas duas primeiras motos vai junto a dica do grau

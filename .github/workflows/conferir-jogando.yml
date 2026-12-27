@@ -1,0 +1,34 @@
+# Roda no endereço publicado um teste que joga de verdade (tests/blood do commit que está lá), em vez de servir os arquivos daqui.
+# O pedido fica em servidor/jogando-no-ar.txt: o nome do Worker, o commit e o nome do teste.
+name: Jogar um teste no ar
+on:
+  push:
+    branches: [claude/project-thread-5d4lab]
+    paths: [servidor/jogando-no-ar.txt]
+permissions:
+  contents: read
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with: { sparse-checkout: servidor, persist-credentials: false }
+      - id: pedido
+        run: |
+          read -r w c t _ < servidor/jogando-no-ar.txt
+          case "$w" in gta-sao-ludgero-teste|ludgero) ;; *) echo "::error::Endereço desconhecido"; exit 1 ;; esac
+          [[ $c =~ ^[0-9a-f]{40}$ && $t =~ ^[a-z_]+$ ]] || { echo "::error::Pedido malfeito"; exit 1; }
+          { echo "w=$w"; echo "c=$c"; echo "t=$t"; } >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v6
+        with: { ref: "${{ steps.pedido.outputs.c }}", path: jogo, sparse-checkout: tests, persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - name: Jogar
+        env: { W: "${{ steps.pedido.outputs.w }}", T: "${{ steps.pedido.outputs.t }}" }
+        run: |
+          mkdir "$RUNNER_TEMP/pw" && npm i --prefix "$RUNNER_TEMP/pw" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          f="jogo/tests/blood/no-ar.mjs"
+          sed -e "s#http://127.0.0.1:\${s.address().port}#https://$W.bruno-cardozo-pereira.workers.dev#" -e "s#/usr/lib/node_modules/#$RUNNER_TEMP/pw/#" -e "s#('playwright')#('playwright-core')#" -e "s#launch({#launch({ executablePath: '$(command -v google-chrome)',#" "jogo/tests/blood/$T.mjs" > "$f"
+          grep -q 'https://.*workers.dev' "$f" || { echo "::error::Este teste não sabe abrir um endereço"; exit 1; }
+          node "$f"

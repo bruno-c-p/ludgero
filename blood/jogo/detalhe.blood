@@ -86,7 +86,11 @@ priv fn Detalhe.trecho(t: Detalhe, q: u64) -> Trecho {
     Trecho { parte, at: (if parte != NAO { 0u64 } else { t.base }) + t.j.num(t.j.em(q, "at")).to_u64(), t: t.j.num(t.j.em(q, "t")).to_u64(), nv: t.j.num(t.j.em(q, "nv")).to_u64(), ni: t.j.num(t.j.em(q, "ni")).to_u64() }
 }
 
-priv fn Detalhe.abre(t: Detalhe, q: Trecho) -> Vec<u8> { try { abre(if q.parte != NAO { t.partes_longe[q.parte][q.at..q.at + q.t] } else { t.d[q.at..q.at + q.t] })? } catch { _ => [] } }
+priv fn Detalhe.abre(t: Detalhe, q: Trecho) -> Vec<u8> {
+    let tem = if q.parte != NAO { t.partes_longe[q.parte].len() } else { t.d.len() }
+    if q.at + q.t > tem { return [] }
+    try { abre(if q.parte != NAO { t.partes_longe[q.parte][q.at..q.at + q.t] } else { t.d[q.at..q.at + q.t] })? } catch { _ => [] }
+}
 
 priv fn Detalhe.pede_parte(mut t: Detalhe, k: u64) needs { placa.Pagina } {
     if t.pedidas[k] { return }

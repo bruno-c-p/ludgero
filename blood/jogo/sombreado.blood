@@ -514,9 +514,9 @@ void main(){float s=sin(aG.x),c=cos(aG.x);vec3 p=aP;vI=vec4(aI.xz,distance(aI.xz
 
 pub const FS_MODELO: str = r"
 in vec3 vP;in vec3 vN;in vec2 vU;in vec4 vC;in float vY;in float vQ;flat in vec4 vI;uniform vec4 uJ;uniform sampler2D uCor,uNor,uOrm;layout(location=0) out vec4 o;
-void main(){if(vI.w>90.&&vI.z>vI.w-12.&&ign(gl_FragCoord.xy)<smoothstep(vI.w-12.,vI.w,vI.z))discard;float corte=abs(uJ.x),pf=0.;
+void main(){if(vI.w>50.&&vI.z>vI.w-12.&&ign(gl_FragCoord.xy)<smoothstep(vI.w-12.,vI.w,vI.z))discard;float corte=abs(uJ.x),pf=0.;
  // a malha fina e a média se cruzam nos 6 m antes de 24: um cartão some e outro nasce de cada vez, cada um no seu metro
- if(uJ.w>.5&&uJ.w<2.5){pf=smoothstep(18.,24.,vI.z);if(corte>0.){pf=clamp((pf-vC.b*.8)*5.,0.,1.);if(vQ<.5)pf=1.-pf;if(pf>.95)discard;}else if(vQ>.5?pf>=.5:pf<.5)discard;}
+ if(uJ.w>.5&&uJ.w<2.5){pf=smoothstep(uC[65].z-6.,uC[65].z,vI.z);if(corte>0.){pf=clamp((pf-vC.b*.8)*5.,0.,1.);if(vQ<.5)pf=1.-pf;if(pf>.95)discard;}else if(vQ>.5?pf>=.5:pf<.5)discard;}
  vec4 t=corte>0.?ramo_(vU,-.8):texture(uCor,vU);if(corte>0.){vec2 q=vU*vec2(textureSize(uFolha,0).xy);float m=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q))))-.8);t.rgb/=max(t.a,.02);t.a*=1.+m*.22;
   if(uJ.w<2.5)t.a*=(1.-.5*pf)*placa_(vP);
   // vão entre os folíolos da palmeira

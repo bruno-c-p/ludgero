@@ -5,7 +5,7 @@
 // 4. Placa que o sistema desliga: a página avisa e abre de novo sozinha.
 // 5. Placa fraca (aqui, a que diz ser uma Mali-G57) usa programas próprios, mais curtos (#define FRACO), e a praça tem que continuar parecida.
 // 6. O que o ponto e o pixel leem com o mesmo nome tem que ter a mesma precisão nos dois: esta placa aceita diferente, outras recusam o programa inteiro.
-import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module';
+import http from 'http'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), R = path.resolve(import.meta.dirname, '../../game'), FOTOS = process.argv[2], M = { html: 'text/html', js: 'text/javascript', css: 'text/css', wasm: 'application/wasm', json: 'application/json', webp: 'image/webp' };
 const s = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u === '/blood/vazia') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end(''); } if (u.endsWith('/')) u += 'index.html'; const f = path.join(R, u); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': M[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
 let ruins = 0; const confere = (ok, nome, mais = '') => { console.log(ok ? 'ok' : 'RUIM', nome, mais); if (!ok) ruins++; };
@@ -40,9 +40,9 @@ async function abre(nome, android, placa = '') {
   const foto = await p.evaluate(`(async()=>{const G=T.gl,md=G.getExtension('WEBGL_multi_draw'),fim=Date.now()+100000;let pinta=0;
     for(const k of ['drawElementsInstanced','drawElements']){const v=G[k].bind(G);G[k]=(...a)=>{if(pinta)v(...a)}}if(md){const v=md.multiDrawElementsWEBGL.bind(md);md.multiDrawElementsWEBGL=(...a)=>{if(pinta)v(...a)}}
     const espera=async()=>{while(T.n(0)!==1||T.n(9)!==3||T.n(10)!==0&&Date.now()<fim-40000){if(Date.now()>fim)return false;T.e.jogo_tempo(T.jogo,0,-1);T.quadro(.05);await new Promise(r=>setTimeout(r,10))}return true},vai=()=>T.e.jogo_vai(T.jogo,20,-20,0,12);
-    if(!await espera())return null;T.e.jogo_estado(T.jogo,1);vai();if(!await espera())return null;vai();while(T.n(0)!==1){if(Date.now()>fim)return null;T.quadro(.001);await new Promise(r=>setTimeout(r,10))}while(G.getError());pinta=1;T.e.jogo_sem_guarda(T.jogo);for(let i=0;i<7;i++)T.quadro(.001);const erro=G.getError(),w=G.drawingBufferWidth,h=G.drawingBufferHeight,v=new Uint8Array(w*h*4);T.quadro(.001);G.readPixels(0,0,w,h,G.RGBA,G.UNSIGNED_BYTE,v);pinta=0;
+    if(!await espera())return null;T.e.jogo_estado(T.jogo,1);vai();if(!await espera())return null;vai();while(T.n(0)!==1){if(Date.now()>fim)return null;T.quadro(.001);await new Promise(r=>setTimeout(r,10))}while(G.getError());pinta=1;T.e.jogo_sem_guarda(T.jogo);for(let i=0;i<7;i++)T.quadro(.001);const erro=G.getError(),w=G.drawingBufferWidth,h=G.drawingBufferHeight,v=new Uint8Array(w*h*4);T.quadro(.001);G.readPixels(0,0,w,h,G.RGBA,G.UNSIGNED_BYTE,v);const url=document.getElementById('tela').toDataURL('image/jpeg',.9);pinta=0;
     const N=12,q=Array(N*N*3).fill(0),n=Array(N*N).fill(0);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=(y*N/h|0)*N+(x*N/w|0);n[k]++;for(let c=0;c<3;c++)q[k*3+c]+=v[(y*w+x)*4+c]}
-    return{q:q.map((x,i)=>x/n[i/3|0]),erro,placa:PLACA(),programas:TEXTOS.length}})()`);
+    return{url,q:q.map((x,i)=>x/n[i/3|0]),erro,placa:PLACA(),programas:TEXTOS.length}})()`);
   confere(foto && foto.erro === 0, nome + ': abre e pinta sem erro da placa', foto ? `erro ${foto.erro} · ${foto.placa}` : 'não abriu'); if (FOTOS) await p.screenshot({ path: path.join(FOTOS, `android-${nome}.png`), timeout: 60000 });
   return { p, foto };
 }
@@ -50,7 +50,10 @@ const [comum, fraco] = await Promise.all([abre('comum', false), abre('limitado',
 if (comum.foto && fraco.foto) {
   confere(/RGBA16F/.test(fraco.foto.placa) && /R11F/.test(comum.foto.placa), 'troca o formato da cor só onde falta'); confere(/nenhum desenho recusado/.test(fraco.foto.placa), 'nenhum programa recusado'); confere(/ASTC pelo processador/.test(fraco.foto.placa), 'compressão recusada vai para o processador');
   const media = fraco.foto.q.reduce((a, x) => a + x, 0) / fraco.foto.q.length, dif = fraco.foto.q.reduce((a, x, i) => a + Math.abs(x - comum.foto.q[i]), 0) / fraco.foto.q.length;
-  confere(media > 40 && dif < 4, 'a praça sai igual', `claro ${media.toFixed(1)}, diferença média ${dif.toFixed(2)} de 255`);
+  const igual = media > 40 && dif < 4; let onde = '';
+  // na falha, as duas fotos ficam guardadas para ver o que mudou
+  if (!igual) { const d = FOTOS || fs.mkdtempSync(path.join(os.tmpdir(), 'praca-android-')); for (const [n, f] of [['comum', comum.foto], ['limitado', fraco.foto]]) fs.writeFileSync(path.join(d, `praca-${n}.jpg`), Buffer.from(f.url.split(',')[1], 'base64')); onde = `, fotos em ${d}`; }
+  confere(igual, 'a praça sai igual', `claro ${media.toFixed(1)}, diferença média ${dif.toFixed(2)} de 255${onde}`);
 }
 const curta = await abre('fraca', true, 'ANGLE (ARM, Mali-G57 MC2, OpenGL ES 3.2)');
 if (comum.foto && curta.foto) {

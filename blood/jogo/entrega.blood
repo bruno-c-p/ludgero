@@ -256,7 +256,10 @@ pub fn Jogo.anda_entrega(mut j: Jogo, dt: f32) {
         .Some(c) => j.carros[c].rapidez()
         .None => hip(j.eu.vx, j.eu.vz)
     }
-    if e < NA_MAO && v < 1.5 && !caiu && j.caido <= 0.0 && !j.drone.voando() && j.ent.cliente != 0 && j.ent.espera && modulo(y - j.m.pisa(j.ent.x, j.ent.z, y + 1.0)) < 2.0 { j.entrega_na_mao() }
+    if e < NA_MAO && v < 1.5 && !caiu && j.caido <= 0.0 && !j.drone.voando() && j.ent.cliente != 0 && j.ent.espera && modulo(y - j.m.pisa(j.ent.x, j.ent.z, y + 1.0)) < 2.0 {
+        // a última olhada pode ser de meio segundo atrás: quem acabou de ser atropelado não recebe nem paga
+        if j.cuida_do_cliente(e) && j.ent.espera { j.entrega_na_mao() }
+    }
 }
 
 /// O cliente aparece na calçada quando se chega perto e volta para o lugar dele depois de um susto. Falso: a entrega acabou aqui.

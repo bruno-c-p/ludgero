@@ -22,6 +22,10 @@ test('entrar, ver quem está e avisar quem sai', async () => {
 test('estado repassado só para os outros e só da mesma sala', async () => {
   const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'), c = await entra(sala(), 'C'); await a.espera('ola'); await b.espera('ola'); await c.espera('ola'); a.diz(e(pessoa(1), carro('a-1', 0, 1))); const m = await b.espera('e'); assert.equal(m.i, 1); assert.equal(m.c[0][0], 'a-1'); await a.nada('e'); await c.nada('e'); for (const j of [a, b, c]) j.sai();
 });
+test('carro amassado chega igual aos outros, e a quem entra depois', async () => {
+  const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await a.espera('ola'); await b.espera('ola'); a.diz(e(pessoa(1), [...carro('a-1', 0, 1), 0, 0, 0, 0x250001e9])); let m = await b.espera('e'); assert.deepEqual(m.c[0].slice(21), [0, 0, 0, 0x250001e9]);
+  a.diz(e(pessoa(1), [...carro('a-1', 0, 1), 0, 7, 9, 3])); m = await b.espera('e'); assert.deepEqual(m.c[0].slice(22), [7, 9, 3]); const c = await entra(s, 'C'), o = await c.espera('ola'); assert.deepEqual(o.c[0].slice(21), [1, 7, 9, 3]); a.diz(e(pessoa(1), carro('a-1', 0, 1))); m = await b.espera('e'); assert.equal(m.c[0].length, 21); for (const j of [a, b, c]) j.sai();
+});
 test('ninguém toma o volante de quem está dirigindo; depois que larga, pode', async () => {
   const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); a.diz(e(pessoa(1, 'a-1'), carro('a-1', 1, 1))); await b.espera('e');
   b.diz(e(pessoa(1, 'a-1'), carro('a-1', 1, 1, 9))); const n = await b.espera('n'); assert.equal(n.c[21], 1); assert.equal(n.c[5], 5); assert.deepEqual((await a.espera('e')).c, []);

@@ -1,6 +1,6 @@
 """Separa o que a abertura usa do que só aparece longe da praça. Rode depois de detalhe.mjs e de pele.mjs; pode rodar de novo sem estragar nada.
 
-detalhe.bin fica com os blocos que se veem de onde o jogo começa e detalhe2.bin com os outros, que o jogo pede depois de abrir.
+detalhe.bin fica com os blocos que se veem de onde o jogo começa e detalhe/N.bin com os outros, um arquivo para cada vizinhança de 512 m, que o jogo pede e solta em volta de quem joga.
 Os quadrados do chão (piso/N.bin) são agrupados de novo: primeiro os que a abertura espera, depois os outros por vizinhança. Nenhum quadrado muda.
 Os índices dos dois arquivos passam a vir comprimidos.
 Cada pedaço é comprimido de novo com mais capricho, sem mudar o conteúdo.
@@ -62,24 +62,33 @@ def muda(q, corpo, para):
 
 def detalhe():
     j, corpo = le('detalhe.bin')
-    outro = open(B + 'detalhe2.bin', 'rb').read() if os.path.exists(B + 'detalhe2.bin') else b''
+    outros = {int(os.path.basename(f)[:-4]): open(f, 'rb').read() for f in glob.glob(B + 'detalhe/*.bin')}
     ate = [float(x) for x in re.search(r'const ATE: \[f32; \d+\] = \[(.*?)\]', blood('detalhe.blood'))[1].split(',')]
-    perto, resto = bytearray(), bytearray()
+    perto, partes, lugar = bytearray(), [], {}
 
     for k, v in j.items():
         if k != 'blocos':
             muda(v, corpo, perto)
     for q in j['blocos']:
-        d = aperta((outro if q.pop('l', 0) else corpo)[q['at']:q['at'] + q['t']])
-        fora = longe(q['c']) > (ate[q['k']] + 40) * FOLGA
-        para = resto if fora else perto
+        l = q.pop('l', None)
+        d = aperta((corpo if l is None else outros[l])[q['at']:q['at'] + q['t']])
+        c, para = q['c'], perto
+        if longe(c) > (ate[q['k']] + 40) * FOLGA:
+            v = (c[0] + c[1]) // 1024, (c[4] + c[5]) // 1024
+            if v not in lugar:
+                lugar[v] = len(partes)
+                partes.append(bytearray())
+            q['l'] = lugar[v]
+            para = partes[lugar[v]]
         q['at'], q['t'] = len(para), len(d)
         para.extend(d)
-        if fora:
-            q['l'] = 1
     grava('detalhe.bin', j, bytes(perto))
-    open(B + 'detalhe2.bin', 'wb').write(resto)
-    print('detalhe', os.path.getsize(B + 'detalhe.bin'), 'e', len(resto))
+    os.makedirs(B + 'detalhe', exist_ok=True)
+    for f in glob.glob(B + 'detalhe/*.bin'):
+        os.remove(f)
+    for k, d in enumerate(partes):
+        open(f'{B}detalhe/{k}.bin', 'wb').write(d)
+    print('detalhe', os.path.getsize(B + 'detalhe.bin'), 'e', len(partes), 'vizinhanças com', sum(map(len, partes)))
 
 
 def piso():

@@ -116,6 +116,8 @@ pub struct Carro { pub partes: Vec<Parte>, pub vao: u32, pub vbo: u32, pub ibo: 
     pub uso: f32
     /// dobradiça das portas da frente (x, z) e vão delas (z de trás, z da frente, y de baixo, y de cima); zeros em quem não tem
     pub eixo: [f32; 2], pub vao_: [f32; 4]
+    /// pé do para-brisa, (z, y): daí para a frente é capô
+    pub pe: [f32; 2] = [0.0f32, 0.0]
 }
 
 /// Um mostrador: 0 velocidade, 1 giro, 2 gasolina, 3 temperatura, 4 visor digital. `m`: lugar no carro, já com o raio.

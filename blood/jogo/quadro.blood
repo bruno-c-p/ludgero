@@ -107,6 +107,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
         j.move_quadro(vc, [r[0] * ta, r[1] * ta, r[2] * ta], [u[0] * tg, u[1] * tg, u[2] * tg], f, tw, th)
         j.anota_passada()
         j.carta_na_tela(tw, th)
+        if !j.dobra.pode { j.adianta(c, pl) }
         return
     }
     let junta = !j.p.rapido
@@ -170,14 +171,21 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     j.tabela[32 * 4 + 3] = raio
     // antes do retrovisor, que também as desenha: a peça derrubada neste quadro ainda não tinha lugar no buffer, e a placa recusava o desenho
     separa_soltos(mut j)
-    if j.la_dentro() && !j.montado() { j.olha_para_tras(c, pl, aceso) } else if j.esp.tipo != NAO { j.esp.recomeca() }
-    let refaz = j.vencidas(c, x, y, z, f)
+    // o que o quadro movido já deixou pronto. Câmera que pulou no meio pede tudo de novo
+    let feito = j.dobra.adiantou && hip(x - j.dobra.adiantou_em[0], z - j.dobra.adiantou_em[2]) < 3.0
+    j.dobra.adiantou = false
+    if !j.la_dentro() || j.montado() {
+        if j.esp.tipo != NAO { j.esp.recomeca() }
+    } else if !feito { j.olha_para_tras(c, pl, aceso) }
+    let refaz: [bool; 3] = if feito { [false; 3] } else { j.vencidas(c, x, y, z, f) }
+    let vivas: [bool; 3] = if feito { [j.dobra.falta_viva, false, false] } else { j.vivas(refaz) }
+    j.dobra.falta_viva = false
     j.esconde(pl, [x, y, z], [r[0] / ta, r[1] / ta, r[2] / ta], [u[0] / tg, u[1] / tg, u[2] / tg], f)
     // a árvore e o arbusto não acompanham o peso. O programa cruza a malha fina e a média entre 18 e 24 m fixos (FS_MODELO): trocando antes,
     // a média era jogada fora e a árvore sumia entre 12 e 24 m. E o retrato, entrando antes dos 92 m, sai mais escuro que a malha
     // acima de 2 some o que é miúdo de longe: peça solta, carro e gente saem mais cedo
     j.det.peso = j.peso
-    j.bosque.escolhe(j.m, j.oculto, pl, x, z, j.sombras, [true, refaz[1], refaz[2]], refaz[0])
+    j.bosque.escolhe(j.m, j.oculto, pl, x, z, j.sombras, [vivas[0] || refaz[0], refaz[1], refaz[2]], refaz[0])
     placa.Gl.liga_buffer(placa.VBO, j.p.copias)
     placa.Gl.dados_f(placa.VBO, j.bosque.copias, placa.MUDA)
     j.det.escolhe(j.oculto, pl, x, z)
@@ -185,7 +193,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     pose(mut j, j.dobra.luz)
     separa_pombos(mut j, pl, x, y, z, c.noite)
     separa_vacas(mut j, pl, x, z)
-    sombras(mut j, c, x, z, refaz)
+    sombras(mut j, x, z, refaz, vivas)
     // cena
     placa.Gl.liga_alvo(placa.ALVO, if junta { j.junta[0].a_cena } else { j.p.a_ms })
     placa.Gl.janela(0, 0, w, h)
@@ -261,6 +269,61 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     j.anota_passada()
     j.carta_na_tela(tw, th)
 }
+
+/// Depois de mover a imagem sobra placa até o próximo quadro: o retrovisor e as sombras dele são feitos já aqui. Senão o quadro inteiro
+/// carregava tudo, o movido quase nada, e a imagem andava aos trancos.
+priv fn Jogo.adianta(mut j: Jogo, c: Ceu, pl: [f32; 24]) needs { placa.Gl, placa.Pagina } {
+    let (x, y, z) = (j.cam[0], j.cam[1], j.cam[2])
+    let (sy, cy) = std.f32.sin_cos(j.e.yaw)
+    let cp = std.f32.cos(j.olhar())
+    placa.Gl.desliga(placa.MISTURA)
+    separa_soltos(mut j)
+    // antes das sombras: ele usa as do quadro que está na tela
+    if j.la_dentro() && !j.montado() { j.olha_para_tras(c, pl, j.farol || c.noite > 0.25) }
+    let refaz = j.vencidas(c, x, y, z, [sy * cp, 0.0, cy * cp])
+    let vivas = j.vivas(refaz)
+    // com o carro depressa a sombra dele tem de sair junto com ele: essa fica para o quadro inteiro
+    if vivas[0] && j.depressa() {
+        vivas[0] = false
+        j.dobra.falta_viva = true
+    }
+    j.det.peso = j.peso
+    if vivas[0] || refaz[0] || refaz[1] || refaz[2] {
+        j.bosque.escolhe(j.m, j.oculto, NADA_A_VISTA, x, z, j.sombras, [vivas[0] || refaz[0], refaz[1], refaz[2]], refaz[0])
+        placa.Gl.liga_buffer(placa.VBO, j.p.copias)
+        placa.Gl.dados_f(placa.VBO, j.bosque.copias, placa.MUDA)
+        j.det.escolhe(j.oculto, pl, x, z)
+    }
+    if vivas[0] || vivas[1] {
+        // o olho se acostuma pelo tempo desde a última pose
+        j.noite.acostuma(x, y, z, c.noite, limita(j.tempo - j.posou, 0.0, 0.1))
+        pose(mut j, j.dobra.luz)
+        separa_pombos(mut j, pl, x, y, z, c.noite)
+        separa_vacas(mut j, pl, x, z)
+    }
+    sombras(mut j, x, z, refaz, vivas)
+    j.dobra.adiantou = true
+    j.dobra.adiantou_em = j.cam
+}
+
+/// Dirigindo depressa a faixa de perto da sombra é de todo quadro: a 94 km/h o carro anda mais de meio metro por quadro, e a sombra dele ficava para trás e pulava.
+priv fn Jogo.depressa(j: Jogo) -> bool {
+    match j.em() {
+        .Some(i) => j.carros[i].rapidez() > 8.0
+        .None => false
+    }
+}
+
+/// Em quais faixas a sombra do que se mexe é refeita agora. Celular fraco: copiar o mapa guardado pinta mais pontos que a tela.
+/// Quem anda leva a sombra um quadro atrasada, e a copa balança a cada dois.
+priv fn Jogo.vivas(j: Jogo, refaz: [bool; 3]) -> [bool; 3] {
+    let fraco = j.peso > 2.5
+    let n = j.dobra.inteiros
+    [refaz[0] || !fraco || j.depressa() || n % 2 == 0, refaz[1] || (if fraco { n % 4 == 1 } else { n % 2 == 0 }), false]
+}
+
+/// Planos que não deixam ver nada: para escolher só o que faz sombra.
+const NADA_A_VISTA: [f32; 24] = [0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0]
 
 /// Sete pedaços para o céu e sete para a rua: o nível 0 leva junto a pintura do céu.
 const PASSOS_CEU: u64 = 14
@@ -729,16 +792,8 @@ priv fn plantas_na_sombra(mut j: Jogo, k: u64, parada: bool) needs { placa.Gl } 
 
 priv fn carro_na_faixa(m: [f32; 16], v: Carrinho) -> bool { na_faixa(m, Caixa { x0: v.x - 5.0, x1: v.x + 5.0, y0: v.y - 1.0, y1: v.y + 4.0, z0: v.z - 5.0, z1: v.z + 5.0 }) }
 
-priv fn sombras(mut j: Jogo, c: Ceu, x: f32, z: f32, refaz: [bool; 3]) needs { placa.Gl } {
+priv fn sombras(mut j: Jogo, x: f32, z: f32, refaz: [bool; 3], vivas: [bool; 3]) needs { placa.Gl } {
     let lado = j.p.lado_sombra()
-    // celular fraco: copiar o mapa guardado pinta mais pontos que a tela. Quem anda leva a sombra um quadro atrasada, e a copa balança a cada dois.
-    // Dirigindo depressa a faixa de perto volta a ser de todo quadro: a 94 km/h o carro anda mais de meio metro por quadro, e a sombra dele ficava para trás e pulava
-    let fraco = j.peso > 2.5
-    let depressa = match j.em() {
-        .Some(i) => j.carros[i].rapidez() > 8.0
-        .None => false
-    }
-    let n = j.dobra.inteiros
     placa.Gl.liga(placa.PROFUNDIDADE)
     placa.Gl.sentido(0)
     placa.Gl.escreve_z(1)
@@ -753,7 +808,7 @@ priv fn sombras(mut j: Jogo, c: Ceu, x: f32, z: f32, refaz: [bool; 3]) needs { p
             placa.Gl.limpa(0x100)
             sombra_parada(mut j, k, x, z)
         }
-        if refaz[k] && k < 2 || (k == 0 && (!fraco || depressa || n % 2 == 0)) || (k == 1 && (if fraco { n % 4 == 1 } else { n % 2 == 0 })) {
+        if vivas[k] {
             let m = j.sombras[k]
             placa.Gl.liga_alvo(placa.ALVO, j.p.a_sombra[k])
             placa.Gl.limpa(0x100)

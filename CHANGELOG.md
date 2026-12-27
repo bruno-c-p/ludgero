@@ -40,6 +40,11 @@
 - No celular, "Voltar pro jogo" cabe numa linha só na pausa, e o dedo acerta mais fácil o Fechar e as barras das Opções.
 - O drone fica apoiado na mão com qualquer personagem. "Ir direto" pelo mapa logo depois de um tombo leva mesmo ao lugar, e a moto da praça não aparece em dobro depois de uma queda.
 - Jogando com amigos: quando dois roubam o mesmo carro quase juntos com a internet ruim, o carro não fica mais trocando de dono entre eles, e o motorista não aparece mais em dobro para quem perdeu a vez.
+- No celular, a Sensibilidade e o Inverter olhar das Opções passaram a valer para o dedo. Antes só valiam para o mouse.
+- Chuva de dia ficou mais clara: o chão e as casas estavam quase pretos no meio da tarde.
+- Vitrine de mercado, farmácia, pizzaria, sorveteria e bar não mostra mais roupa em manequim: mostra prateleira ou balcão.
+- No celular, os avisos não passam mais por cima do mapinha.
+- "Oficina" saiu da capa e fica só na pausa, onde funciona.
 
 **Android**
 - Celular com placa de vídeo Mali, comum em Xiaomi e Samsung: os programas de desenho não levam mais tabelas de números no texto, que essas placas recusam. Aparelho que não pinta no formato de cor de sempre usa outro, em vez de ficar com a tela preta.

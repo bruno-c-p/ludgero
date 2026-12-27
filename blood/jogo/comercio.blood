@@ -48,7 +48,7 @@ const PORTAS_ABERTAS: [(Ramo, str, f32, f32, f32); 22] = [
     (.Loja, "Supermercado Becker", 590.9, -352.7, 5.0),
     (.Loja, "Supermercado Econômico", 545.9, -62.3, 5.0),
     (.Loja, "Supermercado Medeiros", -532.3, 360.6, 4.0),
-    (.Loja, "Mercearia Sonho Meu", -275.4, 994.0, 4.5),
+    (.Loja, "Mercearia Dois Irmãos", -275.4, 994.0, 4.5),
     (.Loja, "Loja do posto", 154.5, -235.1, 3.6),
     (.Restaurante, "Pizzaria Dalu", 41.6, -195.8, 3.6),
     (.Restaurante, "Pizzaria Vila", -130.2, -79.2, 4.0),

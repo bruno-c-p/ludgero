@@ -46,6 +46,11 @@ for (const [onde, carro, pe] of [['no bar', [-171.8, -78.4, -1.57], [-171.8, -75
 await d.locator('#usa').tap({ timeout: 5000 }); await d.evaluate('corre(.3)'); confere(await d.evaluate('F(2)') === 4, 'o toque começa o treino com o carro ao lado'); await d.close();
 // quem veio da pista da SC-108 sai da barra na calçada, a um passo dela
 const passo = await a.evaluate(`(async()=>{T.e.jogo_vai(T.jogo,-231,43.8,.8,15);for(let i=0;i<900&&(i<20||T.n(0)!==1);i++){T.quadro(1/30);await dorme(3)}await corre(.5);toca(${E});const k=F(2);await corre(1);const p=[T.n(3),T.n(4)];toca(${E});return[k,F(2),Math.hypot(T.n(3)-p[0],T.n(4)-p[1])]})()`); confere(passo[0] === 7 && passo[1] === -1 && passo[2] > .3 && passo[2] < 1, 'sai da barra com um passo só', passo.join());
+// treinar não protege: o Beto chega a 1 m, dá um soco, e a Ana perde vida sem largar a barra
+await a.evaluate('(async()=>{T.e.jogo_treina(T.jogo,4);await anda(1)})()');
+const [soco] = await Promise.all([a.evaluate('(async()=>{const v=T.n(21);for(let i=0;i<20&&T.n(21)===v;i++)await anda(.5);return[v,T.n(21),F(2)]})()'),
+  c.evaluate(`(async()=>{T.e.jogo_vai(T.jogo,222.754,-201.034,.856,15);for(let i=0;i<900&&(i<20||T.n(0)!==1);i++){T.quadro(1/30);await dorme(3)}await anda(1);T.e.jogo_tecla(T.jogo,11,1);await anda(.2);T.e.jogo_tecla(T.jogo,11,0);await anda(.6)})()`)]);
+confere(soco[1] < soco[0] - 20 && soco[2] === 4, 'soco em quem treina tira vida', soco.join());
 await a.evaluate('(async()=>{T.e.jogo_forma(T.jogo,.5);await corre(60)})()'); const cai = await a.evaluate('F(0)'); confere(cai < .5 && cai > .48, 'sem treinar o músculo vai embora devagar', cai.toFixed(4));
 await a.evaluate('(async()=>{T.e.jogo_treina(T.jogo,2);await corre(1);T.e.jogo_tomba(T.jogo,3,2,0);await corre(.3)})()'); confere(await a.evaluate('F(2)') === -1, 'quem cai larga a barra');
 await a.evaluate('dorme(5200)'); await a.evaluate('corre(1)'); const guardada = await a.evaluate('F(0)'); await abre(a, 'Ana'); const volta = await a.evaluate('F(0)'); confere(Math.abs(volta - guardada) < .01 && volta > .4, 'a forma volta ao abrir de novo', volta.toFixed(3));

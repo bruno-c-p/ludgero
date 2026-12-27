@@ -157,6 +157,18 @@ pub fn Corpo.conversa(mut c: Corpo, g: Gente, vez: f32, tempo: f32, dt: f32, mut
     if u - std.f32.floor(u) < 0.5 { c.reveza(g, FALA, 3, dt, mut so) } else { c.reveza(g, OUVE, 2, dt, mut so) }
 }
 
+/// De pé e de frente, sem olhar em volta: o corpo de quem treina, que só se mexe com o exercício.
+pub fn Corpo.firme(mut c: Corpo, dt: f32) {
+    c.assento = 0.0
+    c.fala = std.f32.max(0.0, c.fala - dt * 2.0)
+    if c.b != PARADO {
+        c.muda(PARADO, 0.0, 0.35)
+        c.rb = 1.0
+    }
+    c.corre_tempo(dt)
+    c.tb = 0.0
+}
+
 /// Fica num movimento só. `conversa`: fala sentado, com as pernas paradas.
 pub fn Corpo.fixo(mut c: Corpo, k: u64, conversa: bool, vez: f32, tempo: f32, dt: f32, mut so: Sorte) {
     if c.b != k {

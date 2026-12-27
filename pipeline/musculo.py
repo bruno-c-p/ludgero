@@ -55,7 +55,7 @@ def musculos(p, nr, peso, O, homem):
     """Quanto cada ponto anda, em metros."""
     d = np.zeros_like(p)
     tronco = peso[:, [0, 1, 2, 3, 4, 5, 7, 11]].sum(1)
-    peito, costas = (1., 1.) if homem else (.30, .7)
+    peito, costas, ombro = (1., 1., .017) if homem else (.30, .6, .012)
     for s, (om, co, mao, coxa, joe, pe) in ((1, (8, 9, 10, 15, 16, 17)), (-1, (12, 13, 14, 19, 20, 21))):
         def membro(a, b):
             eixo = O[b] - O[a]; L = np.linalg.norm(eixo); e = eixo / L
@@ -70,7 +70,7 @@ def musculos(p, nr, peso, O, homem):
         # ombro: uma bola por cima da junta, no peso do braço e do peito
         perto = sino(np.linalg.norm(p - O[om] - np.array([s * .028, -.028, 0]), axis=1), .045, .065)
         lado = p - O[om] + np.array([s * .03, .035, 0]); lado /= np.maximum(np.linalg.norm(lado, axis=1), .02)[:, None]
-        d += lado * (.027 * perto * (.35 + .65 * fora))[:, None]
+        d += lado * (ombro * perto * (.35 + .65 * fora))[:, None]
         # antebraço, sem mexer no pulso
         t, r = membro(co, mao); w = peso[:, co]
         d += r * (w * .008 * sino(t, .30, .30) * (1 - degrau(.6, .9, t)))[:, None]
@@ -86,7 +86,7 @@ def musculos(p, nr, peso, O, homem):
         d += np.outer(peito * .030 * fr * alto * sino(x, .088, .062), [s * .25, .05, 1])
         # costas largas em cima e cintura no lugar
         asa = degrau(-.33, -.13, y) * (1 - degrau(-.09, .0, y)) * tronco * degrau(.05, .14, x)
-        d += np.outer(costas * .025 * asa, [s, 0, -.25])
+        d += np.outer(costas * .017 * asa, [s, 0, -.25])
         d += np.outer(costas * .013 * degrau(-.30, -.16, y) * (1 - degrau(-.05, .03, y)) * degrau(.0, .6, -nr[:, 2]) * tronco * sino(x, .085, .06), [0, 0, -1])
         # trapézio
         d += np.outer(costas * .020 * sino(x, .088, .045) * sino(y, .045, .05) * degrau(-.1, .5, nr[:, 1]), [0, 1, -.15])

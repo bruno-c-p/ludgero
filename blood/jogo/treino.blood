@@ -17,7 +17,7 @@ pub const ESTACOES: [Estacao; 8] = [
     Estacao { x: -40.774, z: -46.419, yaw: 0.823, faz: .Empurra, nome: "Fazer supino", onde: "Academia da praça", mx: -40.36, mz: -46.03 },
     Estacao { x: -41.522, z: -44.385, yaw: -2.319, faz: .Anda, nome: "Caminhar no aparelho", onde: "Academia da praça", mx: -41.72, mz: -44.57 },
     Estacao { x: 253.14, z: -186.93, yaw: 2.436, faz: .Ergue, nome: "Erguer a barra", onde: "MYBOX" },
-    Estacao { x: 252.0, z: -189.6, yaw: 2.436, faz: .Agacha, nome: "Agachar com a barra", onde: "MYBOX" },
+    Estacao { x: 251.62, z: -189.93, yaw: 2.436, faz: .Agacha, nome: "Agachar com a barra", onde: "MYBOX" },
     Estacao { x: 223.51, z: -200.38, yaw: -2.285, faz: .Rosca, nome: "Fazer rosca com a barra", onde: "MYBOX" },
     Estacao { x: 298.76, z: -147.8, yaw: 2.436, faz: .Pula, nome: "Fazer polichinelo", onde: "Espaço Funcional" },
     Estacao { x: 295.1, z: -150.92, yaw: 2.436, faz: .Agacha, nome: "Agachar com a barra", onde: "Espaço Funcional" },
@@ -82,7 +82,7 @@ priv fn Jogo.altura_da_estacao(j: Jogo, k: u64, y: f32) -> f32 {
     if e.mx != 0.0 { j.m.pisa(e.mx, e.mz, y + 0.6) } else { j.m.pisa(e.x, e.z, y + 0.6) }
 }
 
-/// Sai do aparelho para onde estava. `solto`: quem caiu ou foi levado fica onde está.
+/// Sai do aparelho para o lado de onde veio. `solto`: quem caiu ou foi levado fica onde está.
 pub fn Jogo.larga_treino(mut j: Jogo, solto: bool) {
     let t = j.treino
     if t.k == NAO { return }
@@ -90,7 +90,15 @@ pub fn Jogo.larga_treino(mut j: Jogo, solto: bool) {
     j.treino = Treino {}
     j.corpo = Corpo { av: j.av }
     if solto { return }
-    j.eu = Pessoa { x: t.volta_[0], z: t.volta_[1], y: t.y, yaw: j.eu.yaw }
+    // da barra ele só dá um passo: quem veio da pista não volta para o meio dos carros
+    let e = ESTACOES[t.k]
+    let ate: f32 = if e.mx != 0.0 { AO_ALCANCE } else { 0.8 }
+    let vx = t.volta_[0] - e.x
+    let vz = t.volta_[1] - e.z
+    let p = std.f32.min(1.0, ate / (hip(vx, vz) + 0.0001))
+    let x = e.x + vx * p
+    let z = e.z + vz * p
+    j.eu = Pessoa { x, z, y: j.m.pisa(x, z, t.y + 0.6), yaw: j.eu.yaw }
     j.atl = Atleta.novo(j.av)
     j.atl.assume(j.gente, j.corpo, 0.0)
 }
@@ -185,8 +193,7 @@ pub fn Jogo.exercita(mut j: Jogo, mut c: Corpo, k: u64, q: f32, s: f32, dt: f32)
         c.fixo(SENTA, false, 0.0, j.tempo, dt, mut j.vida.so)
         c.assento = 0.53f32 * e
     } else {
-        c.assento = 0.0
-        c.para(j.gente, dt, mut j.vida.so)
+        c.firme(dt)
     }
     // ombro e tornozelo deste corpo, parado
     let om: [f32; 3] = [j.gente.av[c.av].rp[24], j.gente.av[c.av].rp[25], j.gente.av[c.av].rp[26]]
@@ -229,9 +236,10 @@ pub fn Jogo.exercita(mut j: Jogo, mut c: Corpo, k: u64, q: f32, s: f32, dt: f32)
             garra = .Barra
         }
         .Ergue => {
-            let y = om[1] + mistura(0.02, 0.47, u)
-            let z = om[2] + mistura(0.19, 0.05, u)
-            m.me = [om[0] + mistura(0.10, 0.06, u), y, z]
+            // com a mão mais perto que isto, o cotovelo dobra tanto que a pele dele faz uma ponta
+            let y = om[1] + mistura(-0.01, 0.47, u)
+            let z = om[2] + mistura(0.25, 0.05, u)
+            m.me = [om[0] + mistura(0.13, 0.06, u), y, z]
             m.md = [0.0f32 - m.me[0], y, z]
             m.pe = [to[0] + 0.05, to[1], to[2]]
             m.pd = [0.0f32 - m.pe[0], to[1], to[2]]

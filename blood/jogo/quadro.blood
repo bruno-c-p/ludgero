@@ -1286,6 +1286,9 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
     // se o último carro deixou o programa com porta aberta
     let abriu = false
     let fraco = j.peso > 2.5
+    // no celular a imagem do retrovisor tem poucos pontos: cada carro entra nela como se estivesse ao dobro da distância, e o próprio com a malha de fora.
+    // Com o interior inteiro o retrovisor passava de 270 mil triângulos, quase o mesmo que a cena toda
+    let miudo = j.esp.desenhando && j.p.rapido
     let juntos: u64 = 0
     for v in j.carros { if v.dono == .Ninguem && hip(v.x - x, v.z - z) < 40.0 { juntos += 1 } }
     let meio: f32 = if juntos > 7 { 16.0 } else { 70.0 }
@@ -1297,6 +1300,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
         if d > 330.0 / std.f32.max(1.0, j.peso * 0.5) || !ve_bola(pl, v.x, v.y + 0.7, v.z, 3.0) { continue }
         let aberta = v.porta[0] + v.porta[1] > 0.0
         if !meu && !j.oculto.ve_bola(v.x, v.y + 0.7, v.z, 3.0) { continue }
+        if miudo && !meu { d *= 2.0 }
         let ocupado = v.dono != .Ninguem
         let mo = j.frota[v.tipo]
         if mo.vao == 0 { continue }
@@ -1332,14 +1336,14 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
             vao = moto(mut j, v, d, vidro, vao)
             continue
         }
-        if meu && j.la_dentro() && j.de_perto[v.tipo].vao != 0 {
+        if meu && !miudo && j.la_dentro() && j.de_perto[v.tipo].vao != 0 {
             cabine(mut j, v, vidro, noite, aceso)
             vao = 0
             if vidro { continue }
             placa.Gl.liga_vao(mo.vao)
             vao = mo.vao
             placa.Gl.u4f(j.p.carro.ut, c.r, c.g, c.b, 0.0)
-        } else if v.fino && j.de_perto[v.tipo].vao != 0 {
+        } else if v.fino && !miudo && j.de_perto[v.tipo].vao != 0 {
             carro_fino(mut j, v, vidro)
             vao = 0
             if vidro { continue }
@@ -1355,7 +1359,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
         // no celular fraco só o carro bem perto leva a malha do meio: ela e as quatro rodas passam de 40 mil triângulos, contra uns 3 mil da de longe
         let longe = !meu && !aberta && fraco && d > (if v.solta_rodas() || v.aerofolio() > 0 { PERTO_FRACO * 2.0 } else { PERTO_FRACO })
         let rodando = !longe && (meu || aberta || (d < 70.0 && (v.solta_rodas() || v.aerofolio() > 0)) || (v.dono == .Ninguem && v.solto) || (d < 27.0 && (ocupado || v.rapidez() > 0.05 || modulo(v.volante) > 0.03)))
-        if !(meu && j.la_dentro() && j.de_perto[v.tipo].vao != 0) {
+        if !(meu && !miudo && j.la_dentro() && j.de_perto[v.tipo].vao != 0) {
         let pt = mo.acha(if longe || d * j.peso > (if ocupado || v.solta_rodas() || v.aerofolio() > 0 { 70.0f32 } else { meio }) { "inteiro2" } else if rodando { "corpo1" } else { "inteiro1" })
         j.tri(pt.n, pt.ini, 1)
         if !rodando { continue }

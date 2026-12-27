@@ -30,6 +30,8 @@ pub struct Avatar {
     pub q0: Vec<f32>
     /// começo e quantidade dos triângulos nas três malhas, da mais fina para a mais leve
     pub ini: [u32; 3], pub n: [u32; 3]
+    /// primeiro ponto dele na malha, e se o arquivo do músculo já foi pedido (treino.blood)
+    pub v0: u32 = 0, pub musculo: bool = false
     /// quanto a sola fica fora do chão em cada movimento
     pub sola: Vec<f32>
     /// centro do rosto e ponta do nariz; quadril, pescoço e meio das costas; claridade da camisa e da calça da foto
@@ -48,6 +50,8 @@ pub struct Gente {
     /// pose pronta de quem vai ser gravado agora (atleta.blood) e a raiz dela, quando `com_pronta`
     pub pronta: Vec<f32>, pub pronta_r: [f32; 3], pub com_pronta: bool
     pub vao: u32
+    /// onde moram as expressões do rosto e o músculo do corpo
+    pub rosto: u32 = 0
     /// a aparência de quem está em cada linha, para o que se desenha à parte: chapéu e óculos
     pub jeitos: Vec<Jeito>
     /// tabela que sobe para a placa
@@ -74,6 +78,10 @@ pub struct Corpo {
     pub ex: [f32; 4] = [0.0f32; 4], pub ideia: u64 = 0, pub dura: f32 = 0.5, pub pisca: f32 = 2.0
     /// lugar que cada mão procura (esquerda e direita), com que força, quanto os dedos fecham e quanto a cabeça baixa
     pub esq: [f32; 3] = [0.0f32; 3], pub dir: [f32; 3] = [0.0f32; 3], pub fe: f32 = 0.0, pub fd: f32 = 0.0, pub fecha: f32 = 0.0, pub cab: f32 = 0.0
+    /// quanto o quadril vai para a frente (para trás, no agachamento)
+    pub tras: f32 = 0.0
+    /// com os pés em lugares fixos, a sola fica deitada no chão em vez de seguir a canela
+    pub plano: bool = false
     /// pés em lugares fixos (aparelho da academia), quanto o corpo sobe, o tronco inclinado e os cotovelos para fora
     pub pe: [f32; 3] = [0.0f32; 3], pub pd: [f32; 3] = [0.0f32; 3], pub fp: f32 = 0.0, pub sobe: f32 = 0.0, pub incl: f32 = 0.0, pub fora: f32 = 0.55
     /// celular nas duas mãos, e onde
@@ -198,6 +206,7 @@ pub fn le_gente(d: [u8]) -> (Gente, Malha, Vec<u32>) {
         }
         rosto(j, a, b, nv, mut x)
         let v = Avatar { pele: tres(j, j.em(a, "pele")), cabelo: tres(j, j.em(a, "cabelo")), olho: 0.0, chapeu: [1.0f32; 2], homem: j.str(j.em(a, "s")) == "m", t: [], rq: [], rp: [], q0: [], hq: 1.0, ini: [0u32; 3], n: [0u32; 3], sola: [], ros: [0.0f32; 4], tr: [0.0f32; 3], luz: [1.0f32; 2] }
+        v.v0 = v0
         for k in 0..3u64 {
             v.ini[k] = f.i.len().to_u32()
             let nt = j.num(j.item(j.em(a, "t"), k)).to_u64()
@@ -378,6 +387,7 @@ pub fn Gente.posa(mut g: Gente, c: Corpo, lin: u64) {
         for m in 0..4u64 { g.l[i * 4 + m] *= s }
     }
     if c.sobe != 0.0 { raiz[1] += c.sobe }
+    if c.tras != 0.0 { raiz[2] += c.tras }
     if modulo(c.incl) > 0.005 {
         for (i, a) in [(2u64, c.incl), (5u64, c.incl * -0.7)] {
             let r = junta_giro([g.l[i * 4], g.l[i * 4 + 1], g.l[i * 4 + 2], g.l[i * 4 + 3]], giro_xyz(0.0, 0.0, a))
@@ -442,11 +452,11 @@ pub fn Gente.posa(mut g: Gente, c: Corpo, lin: u64) {
             if forca < 0.02 { continue }
             let o = (k + 2) * 3
             let f = suave(0.0, 1.0, forca)
-            let alvo = if c.garra == .Solta { alvo } else { no_celular(c.garra, c.tel, (k - 8) / 4).0 }
+            let alvo = if !c.garra.no_celular() { alvo } else { no_celular(c.garra, c.tel, (k - 8) / 4).0 }
             g.alcanca(k, [mistura(g.p[o], alvo[0], f), mistura(g.p[o + 1], alvo[1], f), mistura(g.p[o + 2], alvo[2], f)], [lado * c.fora, -1.0, -0.3], true)
         }
         // celular nas duas mãos: a mão inteira vai no jeito de segurar, não só o pulso
-        if c.garra != .Solta && c.fe > 0.6 && c.fd > 0.6 {
+        if c.garra.no_celular() && c.fe > 0.6 && c.fd > 0.6 {
             let rq = std.mem.take(mut g.av[av].rq)
             let rp = std.mem.take(mut g.av[av].rp)
             for i in 0..2u64 {
@@ -456,11 +466,26 @@ pub fn Gente.posa(mut g: Gente, c: Corpo, lin: u64) {
             g.av[av].rq = rq
             g.av[av].rp = rp
         }
+        // na barra a mão segue o antebraço: palma para a frente, com o polegar para dentro, ou para fora na rosca
+        if (c.garra == .Barra || c.garra == .Rosca) && c.fe > 0.6 {
+            let rq = std.mem.take(mut g.av[av].rq)
+            let rp = std.mem.take(mut g.av[av].rp)
+            for i in 0..2u64 {
+                let (a, b) = ((9 + i * 4) * 3, (10 + i * 4) * 3)
+                let f: [f32; 3] = [0.0, g.p[b + 1] - g.p[a + 1], g.p[b + 2] - g.p[a + 2]]
+                let l = hip(f[1], f[2]) + 0.0001
+                let lado: f32 = if (i == 0) == (c.garra == .Rosca) { 1.0 } else { -1.0 }
+                g.empunha(rq, rp, i, [0.0, f[1] / l, f[2] / l], [lado, 0.0, 0.0], .Punho)
+            }
+            g.av[av].rq = rq
+            g.av[av].rp = rp
+        }
         g.estica(t)
     }
     if c.fp > 0.0 {
         g.alcanca(15, c.pe, [0.15, 0.1, 1.0], false)
         g.alcanca(19, c.pd, [-0.15, 0.1, 1.0], false)
+        if c.plano { for i in [17u64, 18, 21, 22] { g.gira_osso(i, [g.av[av].rq[i * 4], g.av[av].rq[i * 4 + 1], g.av[av].rq[i * 4 + 2], g.av[av].rq[i * 4 + 3]]) } }
         g.estica(t)
     }
     g.av[av].t = t
@@ -739,9 +764,11 @@ pub fn Gente.posa_montado(mut g: Gente, av: u64, s: f32, k: Montado, m: [f32; 16
     g.grava(av, lin)
 }
 
-/// Jeito de segurar com a mão inteira: o volante, o celular deitado para a foto e o celular em pé nos dedos.
+/// Jeito de segurar com a mão inteira: o volante, o celular deitado para a foto, o celular em pé nos dedos e a barra da academia, por cima ou por baixo.
 @derive(Copy, Eq)
-pub enum Garra { Solta, Aro, Punho, Foto, Fone }
+pub enum Garra { Solta, Aro, Punho, Foto, Fone, Barra, Rosca }
+
+priv fn Garra.no_celular(q: Garra) -> bool { q == .Foto || q == .Fone }
 
 /// Para onde vai cada parte do dedo `u` (0 é o polegar), em três direções: a dos nós dos dedos, a da palma e a do polegar.
 priv fn Garra.dedo(q: Garra, u: u64) -> ([f32; 3], [f32; 3]) {
@@ -893,6 +920,8 @@ pub struct Jeito {
     pub acena: bool = false
     /// quanto a boca está aberta pela voz gravada que está tocando, e se há uma
     pub boca: f32 = 0.0, pub fala: bool = false
+    /// o corpo de quem treina: 1 é o mais musculoso, 0 o da foto, -1 o mais seco
+    pub forma: f32 = 0.0
 }
 
 @derive(Copy, Eq)
@@ -1014,7 +1043,20 @@ priv fn Gente.amassa(mut g: Gente, av: u64, lin: u64, c: Chapeu) {
         .Capacete => r[1] - 0.03
         _ => r[1] + 0.046
     }
-    g.ponto(lin * PONTOS + 109, y, r[0], r[2], 0.0)
+    g.ponto(lin * PONTOS + 109, y, r[0], r[2], musculo_de(g.jeitos[lin].forma))
+}
+
+/// Quem emagrece perde menos do que o forte ganha: abaixo disso o braço vira graveto.
+priv fn musculo_de(forma: f32) -> f32 { if forma < 0.0 { forma * 0.42 } else { forma } }
+
+/// O corpo de quem está na linha `lin` muda aos poucos, sem mexer no resto da aparência. Forte ou seco, a barriga diminui.
+pub fn Gente.modela(mut g: Gente, lin: u64, forma: f32) {
+    let c = g.jeitos[lin].c
+    g.jeitos[lin].forma = forma
+    let o = lin * PONTOS
+    g.tela[(o + 109) * 4 + 3] = musculo_de(forma)
+    g.tela[(o + 100) * 4] = c[0] + std.f32.min(0.0, forma) * 0.8
+    g.tela[(o + 100) * 4 + 1] = c[1] - modulo(forma) * 0.5
 }
 
 pub fn Gente.poe_capacete(mut g: Gente, av: u64, lin: u64) {

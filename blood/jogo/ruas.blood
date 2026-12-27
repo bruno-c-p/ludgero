@@ -13,7 +13,13 @@ pub const POSTE: u32 = 49
 pub const LUZ: u32 = 50
 
 @derive(Copy)
-pub struct Bloco { pub ini: u32, pub fim: u32, pub agua_ini: u32, pub agua_fim: u32, pub caixa: Caixa }
+/// Um poste do bloco: o pé dele e de que índice a que índice vai a malha inteira e a de longe.
+pub struct Poste_ { pub x: f32, pub y: f32, pub z: f32, pub ini: u32, pub fim: u32, pub longe_ini: u32, pub longe_fim: u32 }
+
+/// Primeiro as malhas inteiras de todos os postes, depois as de longe, para os vizinhos saírem num trecho só.
+pub struct Bloco { pub postes: Vec<Poste_>, pub caixa: Caixa }
+
+pub fn Bloco.vazio() -> Bloco { Bloco { postes: [], caixa: Caixa.vazia() } }
 
 pub struct Rua {
     pub p: Vec<f32>, pub larg: f32, pub piso: u8, pub nome: str, pub carro: bool, pub ponte: bool, pub principal: bool
@@ -189,19 +195,30 @@ pub fn Ruas.vaos(r: Ruas, mut m: Mundo) {
 
 /// Monta a malha do bloco (bi, bj).
 pub fn bloco(mut f: Malha, m: Mundo, r: Ruas, bi: u64, bj: u64) -> Bloco {
-    let ini = f.i.len().to_u32()
-    let v0 = f.conta()
     let x0 = X0 + bi.to_f32() * 256.0
     let z0 = Z0 + bj.to_f32() * 256.0
+    let l: Vec<Poste_> = []
+    let caixa = Caixa.vazia()
     for k in 0..r.postes.len() / 6 {
         let x = r.postes[k * 6]
         let z = r.postes[k * 6 + 2]
-        if x >= x0 && x < x0 + 256.0 && z >= z0 && z < z0 + 256.0 { poste(mut f, x, r.postes[k * 6 + 1], z, r.postes[k * 6 + 3], r.postes[k * 6 + 4], r.postes[k * 6 + 5]) }
+        if !(x >= x0 && x < x0 + 256.0 && z >= z0 && z < z0 + 256.0) { continue }
+        let (ini, v0) = (f.i.len().to_u32(), f.conta())
+        poste(mut f, x, r.postes[k * 6 + 1], z, r.postes[k * 6 + 3], r.postes[k * 6 + 4], r.postes[k * 6 + 5])
+        for q in v0..f.conta() { caixa.junta(f.x(q), f.y(q), f.z(q)) }
+        l.push(Poste_ { x, y: r.postes[k * 6 + 1], z, ini, fim: f.i.len().to_u32(), longe_ini: 0, longe_fim: 0 })
     }
-    let agua = f.i.len().to_u32()
-    let caixa = Caixa.vazia()
-    for k in v0..f.conta() { caixa.junta(f.x(k), f.y(k), f.z(k)) }
-    Bloco { ini, fim: agua, agua_ini: agua, agua_fim: f.i.len().to_u32(), caixa }
+    let n: u64 = 0
+    for k in 0..r.postes.len() / 6 {
+        let x = r.postes[k * 6]
+        let z = r.postes[k * 6 + 2]
+        if !(x >= x0 && x < x0 + 256.0 && z >= z0 && z < z0 + 256.0) { continue }
+        l[n].longe_ini = f.i.len().to_u32()
+        poste_de_longe(mut f, x, r.postes[k * 6 + 1], z, r.postes[k * 6 + 3], r.postes[k * 6 + 4], r.postes[k * 6 + 5])
+        l[n].longe_fim = f.i.len().to_u32()
+        n += 1
+    }
+    Bloco { postes: l, caixa }
 }
 
 /// Altura do tabuleiro: reta entre as cabeceiras, com um arco leve. A passarela sobe nas pontas e pende no meio, como é desenhada.
@@ -259,6 +276,24 @@ priv fn viga(mut f: Malha, x: f32, y: f32, z: f32, c: f32, h: f32, l: f32, bx: f
         f.face([ox - px, y - b, oz - pz, ox + px, y - b, oz + pz, ox + px, y + b, oz + pz, ox - px, y + b, oz - pz], [0.0, 0.0, c, 0.0, c, h, 0.0, h], t, x, y, z)
         f.face([x - px - dx, y + b * s, z - pz - dz, x + px - dx, y + b * s, z + pz - dz, x + px + dx, y + b * s, z + pz + dz, x - px + dx, y + b * s, z - pz + dz], [0.0, 0.0, c, 0.0, c, l, 0.0, l], t, x, y, z)
     }
+}
+
+/// Uma chapa em pé de (xa, za) a (xb, zb), entre duas alturas em cada ponta.
+priv fn chapa(mut f: Malha, xa: f32, ya: f32, za: f32, xb: f32, yb: f32, zb: f32, h: f32, t: Tinta) {
+    let l = hip(xb - xa, zb - za)
+    f.face([xa, ya, za, xb, yb, zb, xb, yb + h, zb, xa, ya + h, za], [0.0, 0.0, l, 0.0, l, h, 0.0, h], t, xa, ya, za)
+}
+
+/// O mesmo poste visto de longe, com menos de um quinto dos triângulos: o cano de quatro lados e uma chapa no lugar de cada travessa e do braço.
+priv fn poste_de_longe(mut f: Malha, x: f32, y: f32, z: f32, bx: f32, bz: f32, sorte: f32) {
+    cano(mut f, x, y - 0.3, z, x, y + 9.0, z, 0.17, 0.11, 4, Tinta { tipo: POSTE, cor: 0x909DA3 })
+    if sorte < 0.16 { chapa(mut f, x - bx * 0.75 - bz * 0.2, y + 6.3, z - bz * 0.75 + bx * 0.2, x - bx * 0.15 + bz * 0.2, y + 6.3, z - bz * 0.15 - bx * 0.2, 1.1, Tinta { tipo: 22, cor: 0xA2A09A }) }
+    let pau = Tinta { tipo: 13, cor: 0x46515D }
+    chapa(mut f, x - bx * 0.975, y + 8.54, z - bz * 0.975, x + bx * 0.975, y + 8.54, z + bz * 0.975, 0.115, pau)
+    chapa(mut f, x - bx * 0.75, y + 7.85, z - bz * 0.75, x + bx * 0.75, y + 7.85, z + bz * 0.75, 0.10, pau)
+    let braco = Tinta { tipo: 22, cor: 0xB0ACA8 }
+    chapa(mut f, x, y + 6.96, z, x + bx * 1.9, y + 7.68, z + bz * 1.9, 0.07, braco)
+    chapa(mut f, x + bx * 1.82, y + 7.65, z + bz * 1.82, x + bx * 2.38, y + 7.65, z + bz * 2.38, 0.13, Tinta { tipo: LUZ, cor: 0xD0CCC8 })
 }
 
 /// Poste com as medidas de buildings.js: as travessas atravessam a rua, no rumo do braço.

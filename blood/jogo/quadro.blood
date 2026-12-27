@@ -832,7 +832,7 @@ priv fn sombra_parada(mut j: Jogo, k: u64, x: f32, z: f32, onde: u64, cabe: u64)
             for i in 0..j.ruas3d.len() {
                 let q = j.ruas3d[i]
                 if q.peca.vaga.ni == 0 || !na_faixa(m, q.b.caixa) { continue }
-                j.folhas.quer(q.peca.vaga, q.b.ini, q.b.fim - q.b.ini)
+                for p in q.b.postes { if k == 0 { j.folhas.quer(q.peca.vaga, p.ini, p.fim - p.ini) } else { j.folhas.quer(q.peca.vaga, p.longe_ini, p.longe_fim - p.longe_ini) } }
             }
         }
     }
@@ -1027,8 +1027,16 @@ priv fn Jogo.sombreia(mut j: Jogo, p: Peca, k: u64) {
 /// De longe só os triângulos que ainda aparecem.
 priv fn faixa_de(d: f32) -> u64 { if d < 95.0 { 4 } else if d < 210.0 { 3 } else if d < 420.0 { 2 } else if d < 900.0 { 1 } else { 0 } }
 
+/// Daqui em diante a casa é desenhada como caixa com telhado: a janela dela tem menos de dois pontos na tela. Prédio alto, que se vê por cima
+/// dos outros, só bem mais longe.
+const CASA_CAIXA: f32 = 1400.0
+/// E daqui em diante o muro da casa não vai mais: a caixa também não tem um.
+const SEM_MURO: f32 = 2800.0
+/// No lugar das faixas de tamanho: a obra aparece, e é a caixa dela que se desenha.
+const SO_CAIXA: u64 = 99
+
 /// Quantos índices escondidos valem um desenho a mais.
-const EMENDA: u32 = 1800
+const EMENDA: u32 = 120
 
 /// Marca as faixas de tamanho `de` até antes de `ate` só dos pedaços de `vista`; buraco pequeno entre dois que aparecem não parte o desenho.
 priv fn marca(mut folhas: Folhas, vista: [u64], l: [Pedaco], vaga: Vaga, g: u64, de: u64, ate: u64) {
@@ -1078,9 +1086,17 @@ priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) {
             if !j.oculto.lembra(i, l.len()) {
                 for w in 0..l.len() {
                     let o = l[w].caixa
-                    j.oculto.vista.push(if ve_caixa(pl, o) && j.oculto.ainda_ve(i, w, o) { std.num.min(n, faixa_de(o.longe(x, z) * j.peso)) + 1 } else { 0u64 })
+                    let d = o.longe(x, z) * j.peso
+                    let (a, b) = j.cid.quadras[i].caixa_de(w)
+                    j.oculto.vista.push(if !ve_caixa(pl, o) || (d > SEM_MURO && j.cid.quadras[i].bairro && j.cid.quadras[i].obras[w].cola) || !j.oculto.ainda_ve(i, w, o) { 0u64 } else if d > (if o.y1 - o.y0 > 9.0 { CASA_CAIXA * 2.5 } else { CASA_CAIXA }) && b > a { SO_CAIXA } else { std.num.min(n, faixa_de(d)) + 1 })
                 }
                 j.oculto.guarda(i)
+            }
+            for w in 0..j.oculto.vista.len() {
+                if j.oculto.vista[w] != SO_CAIXA { continue }
+                j.oculto.vista[w] = 0
+                let (a, b) = j.cid.quadras[i].caixa_de(w)
+                if g == COMUM { j.folhas.quer(j.fundo.vaga, a, b - a) }
             }
             j.por_obra(i, g, n)
         }
@@ -1089,10 +1105,13 @@ priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) {
     // quadras ainda sem malha: as caixas
     for i in 0..j.cid.quadras.len() {
         let q = j.cid.quadras[i]
-        if q.perto.fase == .Pronta || q.longe.fase == .Pronta || q.fundo_fim == q.fundo_ini || q.caixa.longe(x, z) > 3000.0 || !ve_caixa(pl, q.caixa) { continue }
+        if q.perto.fase == .Pronta || q.longe.fase == .Pronta || q.fundo_fim == q.fundo_ini || q.caixa.longe(x, z) > 3000.0 || !ve_caixa(pl, q.caixa_fundo) || !j.oculto.ve(q.caixa_fundo) { continue }
         j.folhas.quer(j.fundo.vaga, q.fundo_ini, q.fundo_fim - q.fundo_ini)
     }
 }
+
+/// Até aqui o poste sai inteiro; depois, com as chapas de longe, em que o cano tem menos de três pontos de largura.
+const POSTE_INTEIRO: f32 = 320.0
 
 /// Os morros em volta do mapa e o que fica de pé na rua.
 priv fn ruas_de_pe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
@@ -1113,10 +1132,15 @@ priv fn ruas_de_pe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl 
         }
         if n > 0 { j.tri(n, ini, 1) }
     }
+    let ate = (ALCANCE_RUA + 200.0) / std.f32.max(1.0, j.peso * 0.6)
     for i in 0..j.ruas3d.len() {
         let q = j.ruas3d[i]
-        if q.peca.vaga.ni == 0 || q.b.caixa.longe(x, z) > ALCANCE_RUA + 200.0 || !ve_caixa(pl, q.b.caixa) || !j.oculto.ve(q.b.caixa) { continue }
-        j.folhas.quer(q.peca.vaga, q.b.ini, q.b.agua_fim - q.b.ini)
+        if q.peca.vaga.ni == 0 || q.b.caixa.longe(x, z) > ate || !ve_caixa(pl, q.b.caixa) || !j.oculto.ve(q.b.caixa) { continue }
+        for p in q.b.postes {
+            let d = hip(p.x - x, p.z - z)
+            if d > ate || !ve_bola(pl, p.x, p.y + 4.5, p.z, 5.2) || !j.oculto.ve_bola(p.x, p.y + 4.5, p.z, 5.2) { continue }
+            if d * j.peso < POSTE_INTEIRO { j.folhas.quer(q.peca.vaga, p.ini, p.fim - p.ini) } else { j.folhas.quer(q.peca.vaga, p.longe_ini, p.longe_fim - p.longe_ini) }
+        }
     }
 }
 

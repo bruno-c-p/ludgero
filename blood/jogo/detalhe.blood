@@ -63,10 +63,10 @@ pub struct Detalhe {
     /// maior que 1, a peça solta troca de malha e some mais perto
     pub peso: f32 = 1.0
     /// paredes que podem esconder o que está atrás; e as conferidas, com o número do bloco
-    volumes: Vec<Solido>, pub tampas: Vec<(u64, Solido)>, fazendo: Vec<BlocoFazendo>
+    volumes: Vec<Solido>, pub tapumes: Vec<Tapume>, fazendo: Vec<BlocoFazendo>
 }
 
-pub fn Detalhe.novo() -> Detalhe needs { placa.Gl } { Detalhe { d: [], partes_longe: [], pedidas: [], base: 0, j: Json { texto: [], nos: [] }, linhas: [], blocos: [], partes: [], tipos: [], fora: [], copias: [], lotes: [], buf: placa.Gl.buffer(), volumes: [], tampas: [], fazendo: [] } }
+pub fn Detalhe.novo() -> Detalhe needs { placa.Gl } { Detalhe { d: [], partes_longe: [], pedidas: [], base: 0, j: Json { texto: [], nos: [] }, linhas: [], blocos: [], partes: [], tipos: [], fora: [], copias: [], lotes: [], buf: placa.Gl.buffer(), volumes: [], tapumes: [], fazendo: [] } }
 
 pub fn Detalhe.le(mut t: Detalhe, mut tons: Tons, move d: Vec<u8>) {
     let n = u32le(d, 0).to_u64()
@@ -247,9 +247,8 @@ pub fn Detalhe.traz(mut t: Detalhe, mut folhas: Folhas, m: Mundo, x: f32, z: f32
             if b.peca.fase == .Pronta {
                 if d > 1.4 {
                     folhas.tira(b.peca.vaga)
-                    let l = t.tampas.clone()
-                    t.tampas.clear()
-                    for (k, s) in l { if k != i { t.tampas.push((k, s)) } }
+                    let k: u64 = 0
+                    while k < t.tapumes.len() { if t.tapumes[k].qual == i { let _ = try { t.tapumes.remove(k)? } catch { _ => break } } else { k += 1 } }
                     t.partes[i] = []
                     t.blocos[i].peca = Peca { caixa: b.peca.caixa, ..Peca.vazia() }
                 }
@@ -268,7 +267,7 @@ pub fn Detalhe.traz(mut t: Detalhe, mut folhas: Folhas, m: Mundo, x: f32, z: f32
             }
         }
         if qual == NAO { return espera }
-        t.fazendo.push(BlocoFazendo { qual, passo: 0, cru: [], medidos: 0, volume: 0, cantos: [], f: Malha.nova(), partes: [], fatias: Fatias.vazias(), tampas: [] })
+        t.fazendo.push(BlocoFazendo { qual, passo: 0, cru: [], medidos: 0, volume: 0, cantos: [], f: Malha.nova(), partes: [], fatias: Fatias.vazias(), lonas: [], tapumes: [] })
         if aos_poucos {
             let q = t.blocos[qual].trecho
             placa.Pagina.abre(BLOCO_ABERTO + qual.to_u32(), if q.parte != NAO { t.partes_longe[q.parte][q.at..q.at + q.t] } else { t.d[q.at..q.at + q.t] })
@@ -286,7 +285,7 @@ pub struct BlocoFazendo {
     qual: u64
     /// 0 enquanto o navegador abre os bytes
     passo: u32, cru: Vec<u8>, medidos: u32, volume: u64, cantos: Vec<(f32, f32, u32)>
-    f: Malha, partes: Vec<Pedaco>, fatias: Fatias, tampas: Vec<Solido>
+    f: Malha, partes: Vec<Pedaco>, fatias: Fatias, lonas: Vec<Lona>, tapumes: Vec<Tapume>
 }
 
 /// Os bytes do bloco `k`, abertos pelo navegador. Se a cidade precisou dele antes, já está montado.
@@ -321,17 +320,31 @@ priv fn Detalhe.anda_bloco(mut t: Detalhe, mut folhas: Folhas, m: Mundo, mede: u
         if ate < q.f.conta() { q.passo = 2 }
     } else if q.passo == 4 && b.tipo < PINTADO {
         // cada parede que esconde passa por todos os cantos
-        if q.volume == 0 { q.cantos = cantos_de(q.f, 0) }
+        if q.volume == 0 {
+            q.cantos = cantos_de(q.f, 0)
+            q.lonas.clear()
+            lonas_de(q.f, 0, -1.0e9, mut q.lonas)
+        }
         let lidos: u64 = 0
         while q.volume < t.volumes.len() && lidos < mede.to_u64() * 3 {
             let s = t.volumes[q.volume]
             q.volume += 1
             if b.peca.caixa.longe(s.x, s.z) < s.hx + s.hz && s.topo > b.peca.caixa.y0 && s.base < b.peca.caixa.y1 {
-                tampas_de(q.f, q.cantos, s, mut q.tampas)
-                lidos += q.cantos.len() * 3
+                let p = Tapume { qual: q.qual, x: s.x, z: s.z, raio: hip(s.hx, s.hz) + 2.0, base: s.base, topo: s.topo, tampas: [], lonas: [] }
+                tampas_de(q.f, q.cantos, s, mut p.tampas)
+                // as peças do mapa não vêm separadas por obra: fica com esta parede o que está em cima dela
+                // corpo fechado já cobre as próprias paredes
+                let alto = if p.tampas.len() > 0 && p.tampas[0].hx > 0.1 && p.tampas[0].hz > 0.1 { p.tampas[0].topo - 0.4 } else { s.base + 2.4 }
+                for l in q.lonas { if l.sobre(s, alto) { p.lonas.push(l) } }
+                for l in p.lonas { p.topo = std.f32.max(p.topo, std.f32.max(l.p[1], std.f32.max(l.p[4], l.p[7]))) }
+                if p.tampas.len() + p.lonas.len() > 0 { q.tapumes.push(p) }
+                lidos += q.cantos.len() * 3 + q.lonas.len()
             }
         }
-        if q.volume < t.volumes.len() { q.passo = 3 } else { q.cantos = [] }
+        if q.volume < t.volumes.len() { q.passo = 3 } else {
+            q.cantos = []
+            q.lonas = []
+        }
     } else if q.passo == 5 {
         // vidro e pintura saem inteiros: a ordem dos triângulos deles aparece
         if b.tipo < VIDRO || b.tipo == MURO || b.tipo == LOJA {
@@ -345,7 +358,7 @@ priv fn Detalhe.anda_bloco(mut t: Detalhe, mut folhas: Folhas, m: Mundo, mede: u
     } else if q.passo > 6 {
         t.partes[q.qual] = q.partes.clone()
         // parede só esconde quando já aparece
-        for s in q.tampas { t.tampas.push((q.qual, s)) }
+        for p in q.tapumes { t.tapumes.push(p.clone()) }
         t.blocos[q.qual].peca = Peca { fase: .Pronta, vaga: folhas.poe(q.f.v, q.f.i), fatias: q.fatias, caixa: b.peca.caixa, ..Peca.vazia() }
         return
     }

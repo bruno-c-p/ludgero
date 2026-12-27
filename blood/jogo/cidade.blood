@@ -55,11 +55,17 @@ pub struct Quadra {
     /// Triângulos miúdos da malha de perto, que só são desenhados com o jogador próximo: as duas últimas faixas de tamanho, cada uma na sua
     /// vaga. `tem`: quantas estão na placa (a mais miúda é a última a chegar); `pedindo`: o arquivo foi pedido outra vez para trazer a que falta.
     pub miudos: [Vaga; 2], pub ini_miudos: [[u32; 3]; 2], pub tem: u64, pub pedindo: bool
-    /// pedaço da malha de caixas que vale por ela quando está muito longe
-    pub fundo_ini: u32, pub fundo_fim: u32
+    /// pedaço da malha de caixas que vale por ela quando está muito longe, e onde acaba o de cada obra
+    pub fundo_ini: u32, pub fundo_fim: u32, pub fundo_de: Vec<u32>, pub caixa_fundo: Caixa
     /// a malha de longe foi montada sobre o relevo grosso, antes de o chão dali chegar
     pub grossa: bool
     pub caixa: Caixa
+}
+
+/// De que índice a que índice da malha de caixas vai a obra `w`; vazio quando ela não tem caixa.
+pub fn Quadra.caixa_de(q: Quadra, w: u64) -> (u32, u32) {
+    if w >= q.fundo_de.len() { return (0, 0) }
+    (if w == 0 { q.fundo_ini } else { q.fundo_de[w - 1] }, q.fundo_de[w])
 }
 
 /// Sólidos em quadrados de 16 m, em lista encadeada.
@@ -291,11 +297,11 @@ pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, move d: Vec<u8>) -> Vec<(f32,
         if j.tipo(q) != .Objeto { continue }
         for t in j.itens(j.em(q, "tira")) { cobertos.push((j.f(j.item(t, 0)), j.f(j.item(t, 1)))) }
         let centro = j.em(q, "c")
-        let ini = c.fundo.i.len().to_u32()
+        let (ini, v0) = (c.fundo.i.len().to_u32(), c.fundo.conta())
         let quadra = Quadra {
             nome: j.str(j.em(q, "nome")), x: j.f(j.item(centro, 0)), z: j.f(j.item(centro, 1)), r: j.f(j.em(q, "r")),
             bairro: j.num(j.em(q, "bairro")) != 0.0, obras: [], perto: Peca.vazia(), longe: Peca.vazia(), volumes: [], partes: Partes.vazias(), partes_longe: Partes.vazias(), miudos: [Vaga {}; 2], ini_miudos: [[0u32; 3]; 2], tem: 0, pedindo: false,
-            fundo_ini: ini, fundo_fim: ini, grossa: false, caixa: Caixa.vazia(),
+            fundo_ini: ini, fundo_fim: ini, fundo_de: [], caixa_fundo: Caixa.vazia(), grossa: false, caixa: Caixa.vazia(),
         }
         let io: u32 = 0
         for o in j.itens(j.em(q, "obras")) {
@@ -305,9 +311,11 @@ pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, move d: Vec<u8>) -> Vec<(f32,
             solidos(mut c.paredes, j, o, ob)
             for k in ja..c.paredes.l.len() { if !ob.cola && c.paredes.l[k].tapa_vista() { quadra.volumes.push((io.to_u64(), k, c.paredes.l[k])) } }
             if quadra.bairro { caixas(mut c.fundo, mut tons, j, o, ob, io) }
+            quadra.fundo_de.push(c.fundo.i.len().to_u32())
             io += 1
         }
         quadra.fundo_fim = c.fundo.i.len().to_u32()
+        for k in v0..c.fundo.conta() { quadra.caixa_fundo.junta(c.fundo.x(k), c.fundo.y(k), c.fundo.z(k)) }
         let y = j.f(j.em(q, "y"))
         let r = quadra.r
         quadra.caixa = Caixa { x0: quadra.x - r, x1: quadra.x + r, y0: y - 30.0, y1: y + 45.0, z0: quadra.z - r, z1: quadra.z + r }
@@ -413,7 +421,8 @@ pub struct Obrando {
     pub quadra: u64, pub longe: bool, pub dados: Vec<u8>, pub ini: u64, pub j: Json, pub obra: u64, pub malha: Malha, pub cortes: Vec<u32>, pub tampas: Vec<Solido>
     pub passo: u32, pub caixa: Caixa, pub fatias: Fatias, pub partes: Vec<Pedaco>, pub repartida: Vec<Malha>, pub ini_miudos: [[u32; 3]; 2]
     /// a obra em curso: a parte em que está (ver `anda`), onde ela começa na malha, quantos dos volumes já foram vistos e os cantos das paredes dela
-    parte: u32, de: u64, v0: u32, vistos: u64, cantos: Vec<(f32, f32, u32)>, telhas: Vec<u32>
+    parte: u32, de: u64, v0: u32, vistos: u64, cantos: Vec<(f32, f32, u32)>, telhas: Vec<u32>, alto: f32
+    pub lonas: Vec<Lona>, pub tampas_fim: Vec<(u32, u32)>
     /// o que `monta` ainda está fazendo: até que ponto ou índice já foi, a ordem, os índices de cada parte da malha o lugar dela na placa e qual faixa miúda sobe
     pub onde: u64, pub ordem: Ordem, pub soltos: [Vec<u32>; 3], pub vaga: Vaga, pub miuda: u64
 }
@@ -421,7 +430,7 @@ pub struct Obrando {
 pub fn Obrando.comeca(quadra: u64, longe: bool, move dados: Vec<u8>) -> Obrando {
     Obrando {
         quadra, longe, dados, ini: 0, j: Json { texto: [], nos: [] }, obra: 0, malha: Malha.nova(), cortes: [], tampas: [], passo: 0, caixa: Caixa.vazia(), fatias: Fatias.vazias(), partes: [], repartida: [],
-        ini_miudos: [[0u32; 3]; 2], parte: 0, de: 0, v0: 0, vistos: 0, cantos: [], telhas: [],
+        ini_miudos: [[0u32; 3]; 2], parte: 0, de: 0, v0: 0, vistos: 0, cantos: [], telhas: [], alto: 1.0e9, lonas: [], tampas_fim: [],
         onde: 0, ordem: Ordem.nova(), soltos: [[], [], []], vaga: Vaga {}, miuda: 0,
     }
 }
@@ -508,10 +517,19 @@ pub fn Obrando.anda(mut b: Obrando, mut tons: Tons, m: Mundo, obras: [Obra], vol
             }
             if !b.longe { paredes.cobre_com(id, teto_de(b.malha, b.telhas, s)) }
             tampas_de(b.malha, b.cantos, s, mut b.tampas)
+            b.alto = std.f32.min(b.alto, s.topo - 0.6)
             return true
         }
     }
     b.parte = 0
+    // sem corpo pode ser só o telhado de um prédio grande, guardado à parte
+    if b.alto > 1.0e8 {
+        for i in b.v0..b.malha.conta() { b.alto = std.f32.min(b.alto, b.malha.y(i)) }
+        b.alto += 2.4
+    }
+    lonas_de(b.malha, b.de, b.alto, mut b.lonas)
+    b.alto = 1.0e9
+    b.tampas_fim.push((b.tampas.len().to_u32(), b.lonas.len().to_u32()))
     b.cantos = []
     b.telhas = []
     b.cortes.push((b.malha.i.len() / 3).to_u32())

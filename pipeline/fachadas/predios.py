@@ -217,7 +217,7 @@ def capela(p): # casa da capela mortuária: base de pedra, janelas estreitas de 
     p.dens = .35
     with p.lado('f'): parede(p, 0, L, lo, h, b, [dict(t='j', x=1.8 + i * 3.6, y=y, w=1.7, h=1.2, n=2, cq=al, fino=1) for y in (1.3, 4.1) for i in range(5)], topo=0)
     p.dens = .5; quatro(p, 0, L, -D, 0, 5.735, 4.495, .55, 7.27, 0xffe2cc, calhas='fde')
-def coberta(p): # Rua Coberta: pórticos treliçados de aço, terças, telha trapezoidal de chapa, calhas com descida nos pilares e luminárias. x = 0 no meio.
+def coberta(p): # Rua Coberta: pórticos treliçados de aço, terças, telha trapezoidal de chapa, calhas com descida nos pilares, luminárias e o brasão da cidade nas duas empenas. x = 0 no meio.
     hx, hz = 48.8, 4.7; e, w, y0, y1 = hx + .8, hz + .9, 4.35, 6.45; br, zn = 0xe6e8e7, 0xaeb3b5; alt = lambda z: y1 - (y1 - y0) * abs(z) / w; X = np.linspace(-hx, hx, 12); zs = hz - .3
     def portico():
         for s in (-1, 1):
@@ -226,7 +226,7 @@ def coberta(p): # Rua Coberta: pórticos treliçados de aço, terças, telha tra
                 for a in (-.15, .15): [p.tubo([(a, .02, s * zs + b), (a, .055, s * zs + b)], .016, 6, 0, 1) for b in (-.15, .15)]
                 for a in (0, 1): q = [(-.008, 0), (.008, 0)]; p.mat('alu', br); p.cx(-.17, .17, .02, .16, s * zs - .006, s * zs + .006, 0, 'b')
             p.mat('concreto', 0xa9a79f); p.cx(-.28, .28, -.6, 0, s * zs - .28, s * zs + .28, .015, 'b')
-        p.mat('alu', br); f = lambda z: alt(z) - .22; n = 5; Z = np.linspace(-hz, hz, 2 * n + 1)
+        p.mat('alu', 0x2a2c2e); f = lambda z: alt(z) - .22; n = 5; Z = np.linspace(-hz, hz, 2 * n + 1)
         p.tubo([(0, 4.36, -hz), (0, 4.36, hz)], .045, 8); [p.tubo([(0, f(hz), s * hz), (0, f(0), 0)], .05, 8) for s in (-1, 1)]; p.tubo([(0, 4.36, -hz), (0, f(hz), -hz)], .04, 6); p.tubo([(0, 4.36, hz), (0, f(hz), hz)], .04, 6)
         if p.q:
             for k, z in enumerate(Z[1:-1]): p.tubo([(0, 4.36, z), (0, f(z), z)], .024, 6)
@@ -252,8 +252,8 @@ def coberta(p): # Rua Coberta: pórticos treliçados de aço, terças, telha tra
             for x in X[1::3]: p.mat('liso', 0xdadcda); p.tubo([(x + .2, y0 - .08, w + .07), (x + .2, y0 - .25, w + .06), (x + .2, y0 - .52, zs), (x + .2, .3, zs), (x + .2, .18, zs + .12)], .045, 9, .12); p.mat('zinco', 0x9a9da0); [p.cx(x + .08, x + .26, y, y + .03, zs - .055, zs + .055) for y in (.9, 2.4)]
     p.mat('zinco', 0x74797c); p.corre([(-.32, y1 - .085), (0, y1 + .045), (.32, y1 - .085)][::-1], [(-e, 0), (e, 0)], 0, 0)
     for s in (-1, 1): # tímpano de chapa com friso
-        with p.em(mv(s * e, 0, 0, s * math.pi / 2)): p.mat('alu', br); [p.fita([[(c, alt(c) - .22, 0), (c, alt(c) + .03, 0)], [(d, alt(d) - .22, 0), (d, alt(d) + .03, 0)]], [0, w], [0, .25]) for c, d in ((-w, 0), (0, w))]
+        with p.em(mv(s * e, 0, 0, s * math.pi / 2)): p.mat('alu', br); [p.fita([[(c, alt(c) - .22, 0), (c, alt(c) + .03, 0)], [(d, alt(d) - .22, 0), (d, alt(d) + .03, 0)]], [0, w], [0, .25]) for c, d in ((-w, 0), (0, w))]; brasao(p, 0, y1 - .75, .03)
     def lum(): p.mat('alu', 0xd5d7d6); p.cx(-.6, .6, .03, .08, -.07, .07, .008); [p.tubo([(a, .08, 0), (a, .5, 0)], .006, 4) for a in (-.5, .5)]; p.mat('luz', 0xfff0d8); p.quad((-.57, .029, -.055), (.57, .029, -.055), (.57, .029, .055), (-.57, .029, .055))
     for a, c in zip(X, X[1:]): [p.peca(('lum',), (a + c) / 2, alt(z) - .62, z, lum) for z in (-2.2, 2.2)]
-from marcos import portico, santacruz
+from marcos import portico, santacruz, brasao
 PREDIOS = dict(moveis=(moveis, 26.83, 41.8, -1.6), vermelha=(vermelha, 30.555, 22, -1.6), torre=(torre, 32.893, 21.4, -2), seminario=(seminario, 47.38, 11.9, -2), coberta=(coberta, 48.8, 4.7, -.6), capela=(capela, 19.6, 14.6, -1.7), portico=(portico, 11, 3, -.6), santacruz=(santacruz, 12, 10, -.6))

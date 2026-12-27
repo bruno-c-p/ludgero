@@ -4,7 +4,7 @@ ALT4 = 1.3
 M = reta((522, -10), (546, -137))
 def economico(p, l, c): # d4: galpão largo de painéis brancos e pilares pretos, varanda de metal com a faixa preta ondulada; x = 0 do lado da polícia
     W, D = c['w'], c['d']; H = 4.; pr = 0x17181a; az = 0x3b66a5; b = 0xdfe0dc; V = 3.; n = 9; e = W / n; ip = 6 # a porta fica em s 55 a 60
-    F = [dict(k='c', x=e * i + .9, y=1.1, w=round(e - 1.8, 1), h=1.5, c=az) for i in range(n) if i not in (ip, ip + 1)] + [dict(k='W', x=e * ip + .5, y=.02, w=round(e - 1., 1), h=2.8, c=az), dict(k='G', x=e * (ip + 1) + .7, y=.02, w=3.2, h=2.8, c=0xdfe0dc, pt=2)]
+    F = [dict(k='c', x=e * i + .9, y=1.1, w=round(e - 1.8, 1), h=1.5, c=az) for i in range(n) if i not in (ip, ip + 1)] + [dict(k='W', ramo=0, x=e * ip + .5, y=.02, w=round(e - 1., 1), h=2.8, c=az), dict(k='G', x=e * (ip + 1) + .7, y=.02, w=3.2, h=2.8, c=0xdfe0dc, pt=2)]
     caixa(p, (0, W, -D, 0, H), b, dict(a=F), suj=.5); duas_aguas(p, 0, W, -D, 0, H, 1.9, .25, 0xb4b7b2, 'fibro', b, 0, 0x55585a); solido(p, 0, W, -D, 0, -1, H); p.mat('liso', pr)
     [p.cx(e * i - .14 + (.14 if not i else -.14 if i == n else 0), e * i + .14 + (.14 if not i else -.14 if i == n else 0), p.low, H, 0, .1, 0, 'tbc') for i in range(n + 1)]
     for i in range(n + 1): x = min(max(e * i, .1), W - .1); p.cx(x - .08, x + .08, p.low, 3.4, V - .25, V - .09, 0, 'bc'); solido(p, x - .1, x + .1, V - .28, V - .06, -1, 3.4)

@@ -56,3 +56,5 @@ html.toque .row input[type=range]{height:2.7em;margin:-.55em 0}
 .dedo #balcao{right:auto;left:50%;top:calc(max(var(--st),0px) + 2.6em);transform:translateX(-50%);width:min(19em,40cqw);font-size:clamp(14px,4.1cqh,18px);padding:.5em}.dedo #opcoes button{min-height:44px}.dedo #balcaox{min-height:38px;padding:0 .8em}html:not(.toque) .dedo #opcoes .foco{background:rgba(244,238,225,.2)!important}html.toque #opcoes .foco:not(:active){background:rgba(244,238,225,.09)!important}
 /* com a lista aberta, os avisos passam por cima dela; no celular vão para baixo, onde nada os cobre */
 .nobalcao #hud{z-index:8}.nobalcao.dedo #toast{top:auto;bottom:.7em;font-size:18px;padding:.3em .8em;border-radius:.5em;background:rgba(13,15,17,.84);width:max-content;max-width:40cqw}
+/* no celular o aviso cabe entre o mapinha e o botão de pausa, sem passar por cima de nenhum dos dois */
+.dedo:not(.nobalcao) #toast,.dedo.dentro:not(.nobalcao) #toast{left:13.2em;right:5em;top:2.9em;max-width:none;transform:none;text-align:center;font-size:1.3em}

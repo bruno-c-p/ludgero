@@ -76,7 +76,7 @@ def sorvetes(p): # sobrado branco atrás da laje: frente de azulejo sob a cobert
     # lado da SC-108: x cresce do fundo para a rua
     with p.lado('e'):
         W = D; v = 1.9
-        parede(p, 0, W, p.low, 3.75, b, [dict(t='h', x=5.4, y=.02, w=2.6, h=2.55, d=.5), dict(t='h', x=10.4, y=1.3, w=2.5, h=1.35, d=.2), V_(1.2, .5, 2.4, 2.1, n=2, cq=PR, ramo=1)], suj=.4)
+        parede(p, 0, W, p.low, 3.75, b, [dict(t='h', x=5.4, y=.02, w=2.6, h=2.55, d=.5), dict(t='h', x=10.4, y=1.3, w=2.5, h=1.35, d=.2), V_(1.2, .5, 2.4, 2.1, n=2, cq=PR, ramo=2)], suj=.4)
         p.mat('liso', 0x15171a); p.quad((5.4, 0, -.5), (8, 0, -.5), (8, 2.57, -.5), (5.4, 2.57, -.5)); p.quad((10.4, 1.3, -.19), (12.9, 1.3, -.19), (12.9, 2.65, -.19), (10.4, 2.65, -.19)); p.mat('liso', 0x2c3033); [p.cx(x, x + .04, .02, 2.55, -.42, -.38, 0, 'tcb') for x in np.linspace(5.45, 7.9, 9)]; [p.cx(5.4, 8, y, y + .05, -.43, -.37, 0, 'ted') for y in (.1, 1.2, 2.4)]
         p.mat('liso', am); [p.cx(*q, 0, .05, 0, 't') for q in ((10.25, 10.4, 1.15, 2.8), (12.9, 13.05, 1.15, 2.8), (10.4, 12.9, 2.65, 2.8), (10.4, 12.9, 1.15, 1.3))]; p.mat('liso', VM)
         [p.cx(x, x + w, -.4, 3.0, 0, .14, 0, 'tcb') for x, w in ((4.2, .45), (8.3, .4), (8.85, .4), (9.4, .4))]; p.cx(4.2, W, 3.0, 3.75, 0, .16, 0, 't'); p.mat('liso', 0xe2682f); p.cx(10.2, W - .1, .12, 1.05, 0, .03, 0, 't'); disco(p, 12.4, .62, .04, .42, .3, 0xf0e2c8, 14); texto(p, 'SORVETES', 11.4, 3.2, .34, .16, 0xf4efe6, larg=2.7); recado(p, 5.3, 7.7, 3.2, 3.55, .16, 0xf4efe6, 1)
@@ -97,7 +97,7 @@ def placahora(p): # totem oval vermelho da sorveteria na calçada da SC-108
     solido(p, 1.1, 1.3, -.1, .1, -1, 3.4)
 def bar(p): # bar preto na ponta da laje: parede escura, caixa do letreiro com emblema vermelho (dizeres ilegíveis), corpo claro atrás
     L, D = p.L, p.D; pt = 0x1f2224; H = 7.0
-    parede(p, 0, L, p.low, H, pt, [dict(t='v', x=4.6, y=.02, w=2.3, h=2.5, n=2, pf=1, cq=0xa8352c, ramo=1), J(1.4, 4.2, .7, .5, n=1, cq=0x8a8d8f, fino=1)], mat='caiado', suj=.2); p.mat('liso', 0x2b2f35); p.cx(3.4, 6.6, 3.0, 4.6, .05, .3, 0, 't'); disco(p, 5.0, 4.0, .31, .36, .36, 0xb2342c, 6); p.mat('liso', 0x2b2f35); [p.cx(5.0 + k, 5.0 + k + .06, 3.78, 4.22, .31, .318, 0, 't') for k in (-.16, .1)]; recado(p, 3.7, 6.4, 3.12, 3.5, .3, 0xd9d6cf, 1)
+    parede(p, 0, L, p.low, H, pt, [dict(t='v', x=4.6, y=.02, w=2.3, h=2.5, n=2, pf=1, cq=0xa8352c, ramo=2), J(1.4, 4.2, .7, .5, n=1, cq=0x8a8d8f, fino=1)], mat='caiado', suj=.2); p.mat('liso', 0x2b2f35); p.cx(3.4, 6.6, 3.0, 4.6, .05, .3, 0, 't'); disco(p, 5.0, 4.0, .31, .36, .36, 0xb2342c, 6); p.mat('liso', 0x2b2f35); [p.cx(5.0 + k, 5.0 + k + .06, 3.78, 4.22, .31, .318, 0, 't') for k in (-.16, .1)]; recado(p, 3.7, 6.4, 3.12, 3.5, .3, 0xd9d6cf, 1)
     p.mat('liso', VM); p.cx(4.4, 7.1, 1.15, 1.27, .0, .06, 0, 't'); p.mat('alu', 0xdfe0dc); p.cx(.55, 1.15, 2.5, 2.95, 0, .3, 0, 't')
     for q, W in (('d', D), ('e', D), ('f', L)):
         with p.lado(q): parede(p, 0, W, p.low, 6.1, 0xd9d6cc, [] if q != 'f' else [P_(2, 1), J(4.4, 1.2, 1.6, 1.1, n=2, fino=1)], suj=.8)

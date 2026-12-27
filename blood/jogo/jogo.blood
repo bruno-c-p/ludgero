@@ -570,6 +570,8 @@ priv fn mede(j: Jogo, k: u32) -> f64 {
         52 => j.porre.alcool.to_f64()
         53 => if j.balcao.perto == NAO { -1.0 } else { j.balcao.perto.to_f64() }
         54 => if j.balcao.aberto { 1.0 } else { 0.0 }
+        // quantos quadros só moveram a imagem desde o último pintado inteiro
+        55 => j.dobra.movidos.to_f64()
         // chão em que quem joga pisa
         47 => j.eu.y.to_f64()
         34 => if j.carona == .None { 0.0 } else { j.lugar.to_f64() }

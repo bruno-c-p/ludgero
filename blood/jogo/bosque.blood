@@ -261,14 +261,14 @@ priv fn Bosque.tronco(b: Bosque, x: f32, y: f32, z: f32, t: u64, s: f32) -> Soli
 
 /// Lugares sem mata sorteada: a praça e o morro do Cristo, com a vista para a cidade.
 priv fn limpo(x: f32, z: f32) -> bool {
-    let dx = x + 1090.0
-    let dz = z - 3930.0
+    let dx = x + 1473.4
+    let dz = z - 5495.7
     let d = hip(dx, dz)
-    d < 34.0 || hip(x - 10.0, z + 30.0) < 62.0 || (d < 130.0 && (dx * 1090.0 - dz * 3930.0) / (d * hip(1090.0, 3930.0)) > 0.72)
+    d < 34.0 || hip(x - 10.0, z + 30.0) < 62.0 || (d < 130.0 && (dx * 1473.4 - dz * 5495.7) / (d * hip(1473.4, 5495.7)) > 0.72)
 }
 
 @inline
-priv fn rocado(m: Mundo, x: f32, z: f32) -> bool { m.cidade(x, z) || (x + 1088.0) * (x + 1088.0) + (z - 3973.0) * (z - 3973.0) < 6400.0 }
+priv fn rocado(m: Mundo, x: f32, z: f32) -> bool { m.cidade(x, z) || (x + 1473.4) * (x + 1473.4) + (z - 5495.7) * (z - 5495.7) < 6400.0 }
 
 /// A mata de um quadradinho de 64 m, com a mesma conta de Veg.cell: `c` já traz as plantas postas à mão.
 priv fn Bosque.brota(b: Bosque, m: Mundo, i: i32, j: i32, mut c: Vec<f32>) {

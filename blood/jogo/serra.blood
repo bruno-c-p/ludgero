@@ -60,7 +60,7 @@ pub fn Malha.montanhas(d: [u8]) -> Malha {
             let i = 8 + (r * (per + 1) + k) * 3
             let h = d[i].to_i32() + d[i + 1].to_i32() * 256
             let y = (if h > 32767 { h - 65536 } else { h }).to_f32() / 16.0
-            p.push([X0 + 4096.0 + e[0] * 4094.0 + abre_canto(e[0]) * longe_do_anel(r), y, Z0 + 4096.0 + e[1] * 4094.0 + abre_canto(e[1]) * longe_do_anel(r)])
+            p.push([X0 + LADO_X / 2.0 + e[0] * (LADO_X / 2.0 - 2.0) + abre_canto(e[0]) * longe_do_anel(r), y, Z0 + LADO_Z / 2.0 + e[1] * (LADO_Z / 2.0 - 2.0) + abre_canto(e[1]) * longe_do_anel(r)])
         }
     }
     let no: Vec<[f32; 3]> = Vec.filled(n, [0.0f32; 3])

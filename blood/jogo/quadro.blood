@@ -103,7 +103,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     vc[13] = 0.0
     vc[14] = 0.0f32 - b
     vc[15] = 0.0
-    if j.so_move(f) {
+    if j.so_move(f) && j.dobra.pronta() {
         j.move_quadro(vc, [r[0] * ta, r[1] * ta, r[2] * ta], [u[0] * tg, u[1] * tg, u[2] * tg], f, tw, th)
         j.anota_passada()
         j.carta_na_tela(tw, th)

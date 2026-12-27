@@ -19,6 +19,8 @@ pub struct Dobra {
     pub ligada: bool = false
     /// o último quadro foi pintado inteiro e tem a distância guardada
     pub pode: bool = false
+    /// quantos quadros seguidos só movem a imagem, quantos já moveram desde o último inteiro e a que hora do jogo ele foi pintado
+    pub vezes: u32 = 1, movidos: u32 = 0, pintou: f32 = 0.0
     /// quantos quadros seguidos ainda podem sair inteiros por causa de alguém colado à câmera
     pub folga: f32 = FOLGA
     /// quadros pintados inteiros
@@ -221,7 +223,7 @@ pub fn Jogo.so_move(j: Jogo, f: [f32; 3]) -> bool {
     }
     // dentro do carro o painel e a coluna ficam a um palmo: o olho que pula no banco descobre um lado deles que ninguém pintou
     if d.dentro && longe_de(j.olho_no_carro(), d.olho) > PULO_NO_BANCO { return false }
-    d.ligada && d.pode && j.p.rapido && j.pronto && j.aquece == 0 && longe_de(j.cam, d.eu) < std.f32.min(3.0, d.passada * (j.tempo - d.quando) * 1.6 + 0.08) && d.dentro == j.la_dentro() && modulo(d.fov - j.fov) < 2.0 && d.em == em
+    d.ligada && d.pode && j.p.rapido && j.pronto && j.aquece == 0 && longe_de(j.cam, d.eu) < std.f32.min(3.0, d.passada * (j.tempo - d.pintou) * 1.6 + 0.08) && d.dentro == j.la_dentro() && modulo(d.fov - j.fov) < 2.0 && d.em == em
 }
 
 /// Quanto o olho pode andar no banco de um quadro para o outro, em metros. A cabeça que balança com a freada anda menos que isso.
@@ -290,6 +292,8 @@ pub fn Jogo.anota_dobra(mut j: Jogo, f: [f32; 3], vp: [f32; 16]) {
     // dois inteiros seguidos gastam a folga
     if j.dobra.pode { j.dobra.folga = std.f32.max(j.dobra.folga - 1.0, 0.0) }
     j.dobra.pode = j.dobra.ligada
+    j.dobra.movidos = 0
+    j.dobra.pintou = j.tempo
     if !j.dobra.ligada { return }
     let q = std.mem.take(mut j.dobra.corpos)
     j.corpos_perto(mut q)
@@ -312,7 +316,8 @@ pub fn Jogo.anota_dobra(mut j: Jogo, f: [f32; 3], vp: [f32; 16]) {
 /// Move a imagem do último quadro inteiro para a vista de agora. `vp` leva do lugar em volta da câmera de agora para a tela; `r` e `u` são os
 /// rumos da câmera para o lado e para cima, já abertos pela lente, e `f` o da frente.
 pub fn Jogo.move_quadro(mut j: Jogo, vp: [f32; 16], r: [f32; 3], u: [f32; 3], f: [f32; 3], w: i32, h: i32) needs { placa.Gl } {
-    j.dobra.pode = false
+    j.dobra.movidos += 1
+    j.dobra.pode = j.dobra.movidos < j.dobra.vezes
     j.dobra.folga = std.f32.min(j.dobra.folga + 0.5, FOLGA)
     let p = match j.dobra.prog {
         .Some(p) => p

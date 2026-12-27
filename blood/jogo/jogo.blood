@@ -591,6 +591,10 @@ pub fn liga_dobra(h: u64, sim: u32) needs { placa.Gl } { std.hot.with_box_mut<Jo
     }
 }
 
+/// Quantos quadros seguidos só movem a imagem antes do próximo inteiro: 1, ou 2 no aparelho em que um só não chega.
+@export("jogo_dobra_vezes")
+pub fn dobra_vezes(h: u64, n: u32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.dobra.vezes = std.num.min(std.num.max(n, 1u32), 2u32) } }
+
 /// A placa já montou os programas do quadro dobrado? Onde ele não é usado, sempre 1.
 @export("jogo_dobra_pronta")
 pub fn dobra_pronta(h: u64) -> u32 needs { placa.Gl } { std.hot.with_box_mut<Jogo, u32>(h) { j => if !j.p.rapido || j.dobra.pronta() { 1u32 } else { 0u32 } } }

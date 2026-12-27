@@ -30,10 +30,11 @@ export function lePessoa(p) {
 const leDrone = d => { const v = Array.isArray(d) && d.length === 8 && nums(d, 0, 8); return v && v[0] >= 1 && v[0] <= 4 ? [v[0] | 0, ...v.slice(1)] : null; };
 // [id, tipo, cor, dirigindo, tomando, x, y, z, giro, arfagem, rolagem, vx, vy, vz, direção, rotação, dano, marcas, velocidade do giro, aceleração, curva do caminho]
 // Carro mexido na oficina traz mais três: o lugar do dono, que só a sala preenche, e os dois números das peças. Quem não conhece as peças lê os 21 primeiros.
+// Amassado traz ainda o número da lataria (blood/jogo/destroco.blood) depois dos das peças.
 export function leCarro(c) {
-  if (!Array.isArray(c) || (c.length !== 21 && c.length !== 24) || !idCarro(c[0]) || !TIPOS.has(c[1])) return null;
+  if (!Array.isArray(c) || (c.length !== 21 && c.length !== 24 && c.length !== 25) || !idCarro(c[0]) || !TIPOS.has(c[1])) return null;
   const n = nums(c, 5, 16); if (!n) return null;
-  return [c[0], c[1], c[2] === null ? null : (c[2] >>> 0) & 0xffffff, c[3] ? 1 : 0, c[4] ? 1 : 0, ...n, ...(c.length === 24 && (c[22] || c[23]) ? [0, c[22] >>> 0, c[23] >>> 0] : [])];
+  return [c[0], c[1], c[2] === null ? null : (c[2] >>> 0) & 0xffffff, c[3] ? 1 : 0, c[4] ? 1 : 0, ...n, ...(c[24] ? [0, c[22] >>> 0, c[23] >>> 0, c[24] >>> 0] : c[22] || c[23] ? [0, c[22] >>> 0, c[23] >>> 0] : [])];
 }
 
 const comDono = k => [...k.c.slice(0, 21), k.dono, ...k.c.slice(22)];
@@ -93,7 +94,8 @@ export class Sala extends DurableObject {
     switch (m.t) {
       case 'x': { const k = this.carros.get(m.id); if (k && k.dono === eu.i && !k.mot) this.tiraCarro(m.id); return; }
       case 'h': { const alvo = this.todos.find(w => w.deserializeAttachment().i === m.a), v = nums([m.d, m.x, m.z], 0, 3); if (alvo && alvo !== ws && v) alvo.send(JSON.stringify({ t: 'h', i: eu.i, d: Math.max(0, Math.min(60, v[0])), x: Math.max(-6, Math.min(6, v[1])), z: Math.max(-6, Math.min(6, v[2])) })); return; }
-      case 'd': { const k = this.carros.get(m.id) || this.vivos.get(m.id), d = num(m.d, .2), w = k && this.todos.find(w => w.deserializeAttachment().i === k.dono); if (w && w !== ws && d > 0) w.send(JSON.stringify({ t: 'd', id: m.id, d })); return; }
+      // l: o vidro que o tiro quebrou, nos bits da lataria
+      case 'd': { const k = this.carros.get(m.id) || this.vivos.get(m.id), d = num(m.d, .2), w = k && this.todos.find(w => w.deserializeAttachment().i === k.dono); if (w && w !== ws && d > 0) w.send(JSON.stringify({ t: 'd', id: m.id, d, ...(m.l ? { l: (m.l & 0xa3000000) >>> 0 } : {}) })); return; }
       case 'bt': { const k = this.carros.get(m.id) || this.vivos.get(m.id), j = nums(m.j || [], 0, 5), w = k && j && this.todos.find(w => w.deserializeAttachment().i === k.dono); if (w && w !== ws) w.send(JSON.stringify({ t: 'bt', id: m.id, de: idCarro(m.de) || '', j: [...j.slice(0, 4), Math.max(0, Math.min(60, j[4]))] })); return; } // empurrão de batida entre dois donos: só quem simula o outro carro recebe
       case 'pf': { const k = this.vivos.get(m.id), v = nums([m.d, m.x, m.z], 0, 3), w = k && v && this.todos.find(w => w.deserializeAttachment().i === k.dono); if (w && w !== ws) w.send(JSON.stringify({ t: 'pf', id: m.id, d: Math.max(0, Math.min(100, v[0])), x: Math.max(-30, Math.min(30, v[1])), z: Math.max(-30, Math.min(30, v[2])) })); return; }
       case 'fora': this.visto.set(eu.i, 0); return this.revisa();

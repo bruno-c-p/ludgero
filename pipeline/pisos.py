@@ -52,7 +52,10 @@ def corta(poly, i, j, cell=8): # igual a mesh() de build.py
     return (np.vstack(V), np.vstack(T)) if n else None
 
 # 3. refaz só os quadros tocados: o asfalto ganha da lajota, que ganha da terra, como no mapa inteiro
-toca = {(int((x - X0) // 256), int((z - Z0) // 256)) for i in muda for x, z in np.array(buf(i).exterior.coords)}
+toca = set() # todo quadro que a rua atravessa, também os que ela cruza em linha reta sem ter vértice dentro
+for i in muda:
+    b = buf(i); x0, z0, x1, z1 = b.bounds
+    toca |= {(a, c) for a in range(int((x0 - X0) // 256), int((x1 - X0) // 256) + 1) for c in range(int((z0 - Z0) // 256), int((z1 - Z0) // 256) + 1) if b.intersects(box(X0 + a * 256, Z0 + c * 256, X0 + a * 256 + 256, Z0 + c * 256 + 256))}
 sup = np.frombuffer(gzip.decompress((DADOS / 'surf.bin').read_bytes()), np.uint8).reshape(8192, 8192).copy(); arv = shapely.STRtree(linha); antes = depois = 0
 for i, j in sorted(toca):
     q = i, j; quadro = box(X0 + i * 256, Z0 + j * 256, X0 + i * 256 + 256, Z0 + j * 256 + 256); perto = [int(a) for a in arv.query(quadro.buffer(12)) if R[a][0] not in A_PE and not R[a][4]]

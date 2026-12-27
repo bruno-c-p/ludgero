@@ -13,6 +13,9 @@
 - No celular fraco, o carro dos outros usa uma malha mais simples a partir de 10 metros. Tocando na versão, no canto da capa, aparece também quantos quadros por segundo o jogo fez da última vez.
 - Entrar na câmera de dentro do carro não para mais o jogo: os retrovisores são preparados aos poucos e aparecem logo depois.
 - No celular que não segura 60 quadros por segundo, o jogo passa sozinho a pintar a cidade um quadro sim, outro não, e no meio move a imagem pronta. Se isso não ajudar no aparelho, ele volta ao normal sozinho. Não tem mais a opção "Mais fps".
+- As trilhas do interior têm chão de terra. Antes apareciam no mapinha e, no lugar, só tinha capim.
+- A ponte do interior e a passarela aparecem inteiras no mapinha e no mapa grande.
+- Na chuva de dia, árvore e gente não ficam mais quase brancas.
 - As academias funcionam: na praça, na MYBOX, no Espaço Funcional e na da SC-108, chegue perto e aperte E, ou o botão no celular. Supino e barra deixam o boneco musculoso, caminhada e polichinelo deixam seco, e Espaço capricha para render mais. O corpo muda de verdade, a turma da sala vê, o soco de quem é forte dói mais, e ficar sem treinar faz o músculo ir embora aos poucos.
 - Bares, supermercados, lojas e restaurantes vendem bebida: chega na porta, aperta E (ou o botão Ver no celular) e escolhe. São 22 lugares, marcados no mapa grande. Quem bebe fica tonto: anda torto, tropeça correndo, vê dobrado e o carro puxa para o lado. Passa com o tempo ou com água, e quem exagera apaga e acorda na praça.
 - Agora tem dinheiro. Começa com R$ 200, fica guardado no navegador, e quem fica liso ganha um Pix da vó a cada hora do jogo.
@@ -49,6 +52,12 @@
 - Vitrine de mercado, farmácia, pizzaria, sorveteria e bar não mostra mais roupa em manequim: mostra prateleira ou balcão.
 - No celular, os avisos não passam mais por cima do mapinha.
 - "Oficina" saiu da capa e fica só na pausa, onde funciona.
+- No celular, a altura do drone fica ao lado do mapinha, e não em cima dele. Aviso comprido no carro e na moto não passa mais por baixo dos botões de cima.
+- Sumiu o espeto preto que subia do painel na frente do para-brisa em vários carros, visto de dentro. Era um mostrador pequeno esticado.
+- No celular, a barra de Procurado, o dinheiro, o treino, o cartão da entrega, a lista do balcão e as bolinhas dos amigos não ficam mais um por cima do outro.
+- Onix, F147 e outros: o velocímetro visto de dentro não fica mais todo branco. Dá para ler os números.
+- Na câmera de dentro, carro que ainda está carregando o painel aparece de fora até ele chegar. Antes ficavam só as mãos no ar, sem volante.
+- Controles do celular explicam os botões Ver, Câmera e o da oficina. Créditos dizem com o que o jogo é feito hoje.
 
 **Android**
 - Celular com placa de vídeo Mali, comum em Xiaomi e Samsung: os programas de desenho não levam mais tabelas de números no texto, que essas placas recusam. Aparelho que não pinta no formato de cor de sempre usa outro, em vez de ficar com a tela preta.

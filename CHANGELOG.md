@@ -47,6 +47,12 @@
 - Vitrine de mercado, farmácia, pizzaria, sorveteria e bar não mostra mais roupa em manequim: mostra prateleira ou balcão.
 - No celular, os avisos não passam mais por cima do mapinha.
 - "Oficina" saiu da capa e fica só na pausa, onde funciona.
+- No celular, a altura do drone fica ao lado do mapinha, e não em cima dele. Aviso comprido no carro e na moto não passa mais por baixo dos botões de cima.
+- Sumiu o espeto preto que subia do painel na frente do para-brisa em vários carros, visto de dentro. Era um mostrador pequeno esticado.
+- No celular, a barra de Procurado, o dinheiro, o treino, o cartão da entrega, a lista do balcão e as bolinhas dos amigos não ficam mais um por cima do outro.
+- Onix, F147 e outros: o velocímetro visto de dentro não fica mais todo branco. Dá para ler os números.
+- Na câmera de dentro, carro que ainda está carregando o painel aparece de fora até ele chegar. Antes ficavam só as mãos no ar, sem volante.
+- Controles do celular explicam os botões Ver, Câmera e o da oficina. Créditos dizem com o que o jogo é feito hoje.
 
 **Android**
 - Celular com placa de vídeo Mali, comum em Xiaomi e Samsung: os programas de desenho não levam mais tabelas de números no texto, que essas placas recusam. Aparelho que não pinta no formato de cor de sempre usa outro, em vez de ficar com a tela preta.

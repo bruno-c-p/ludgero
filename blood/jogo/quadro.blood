@@ -184,6 +184,8 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     } else if !feito { j.olha_para_tras(c, pl, aceso) }
     let refaz: [bool; 3] = if feito { [false; 3] } else { j.vencidas(c, x, y, z, f) }
     let vivas: [bool; 3] = if feito { [j.dobra.falta_viva, false, false] } else { j.vivas(refaz) }
+    // a do carro depressa ficou para agora, mesmo que o resto do adiantado não sirva mais
+    if j.dobra.falta_viva { vivas[0] = true }
     j.dobra.falta_viva = false
     // a faixa repartida já ganhou o pedaço dela no quadro movido
     let (luzes, planta, parcela) = j.planta_na_luz(refaz, !feito)
@@ -941,7 +943,7 @@ priv fn sombras(mut j: Jogo, x: f32, z: f32, refaz: [bool; 3], vivas: [bool; 3],
             nova = sombreia_mais(mut j, x, z)
             if k == 1 { vaga = j.p.guarda_em }
         }
-        if vivas[k] || (nova && k < 2) {
+        if vivas[k] || (nova && k == 1) {
             let m = j.sombras[k]
             copia_guardada(j, vaga, j.p.a_sombra[k])
             placa.Gl.usa(j.p.sombra.p)

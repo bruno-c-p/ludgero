@@ -12,13 +12,25 @@ pub struct Palheta { p: [f32; 3], n: [f32; 3], e: [f32; 3], r: [f32; 2], ang: f3
 
 /// As imagens dos retrovisores do carro em que se está.
 pub struct Espelhos { tipo: u64, t: Vec<u32>, z: Vec<u32>, a: Vec<u32>, lados: Vec<(i32, i32)>, novo: bool, vez: u64, conta: u64, pub desenhando: bool
+    /// grupos da cena que a placa já preparou para estas imagens
+    treino: u64
     /// fase da varrida do limpador; balanço do terço e a rapidez dele
     pub limpa: f32, terco: [f32; 4]
     /// o que cada um enquadra, para quem só aparece nele também ganhar pose; e qual está sendo desenhado
     planos: Vec<[f32; 24]>, agora: u64
 }
 
-pub fn Espelhos.nenhum() -> Espelhos { Espelhos { tipo: NAO, t: [], z: [], a: [], lados: [], novo: true, vez: 0, conta: 0, desenhando: false, limpa: 0.0, terco: [0.0f32; 4], planos: [], agora: 0 } }
+/// Os grupos de `cena_de_tras`: dez, e depois um por material de piso.
+pub const PISO_DE_TRAS: u64 = 10
+const GRUPOS_DE_TRAS: u64 = PISO_DE_TRAS + COURO_RIO
+
+/// Fora do carro as imagens envelhecem: na volta são refeitas antes de aparecer.
+pub fn Espelhos.recomeca(mut e: Espelhos) {
+    e.novo = true
+    e.vez = 0
+}
+
+pub fn Espelhos.nenhum() -> Espelhos { Espelhos { tipo: NAO, t: [], z: [], a: [], lados: [], novo: true, vez: 0, conta: 0, desenhando: false, treino: 0, limpa: 0.0, terco: [0.0f32; 4], planos: [], agora: 0 } }
 
 
 pub fn Carro.le_vidros(mut c: Carro, j: Json, vivo: u64) {
@@ -131,21 +143,32 @@ pub fn Jogo.olha_para_tras(mut j: Jogo, c: Ceu, frente: [f32; 24], aceso: bool) 
     if q == 0 || j.de_perto[v.tipo].vao == 0 || j.sombras[2][15] == 0.0 { return }
     if j.esp.tipo != v.tipo { j.troca_espelhos(v.tipo) }
     j.esp.conta += 1
-    if !j.esp.novo && j.esp.conta % 2 == 1 { return }
     let casco = casco_de(v)
-    let feito = false
+    if j.esp.novo {
+        // ainda não aparecem: primeiro a placa prepara os programas, um grupo a cada dois quadros, e depois vem uma imagem por quadro
+        let ensaia = j.esp.treino < GRUPOS_DE_TRAS
+        if ensaia && j.esp.conta % 2 == 1 { return }
+        let n = if ensaia { 0u64 } else { j.esp.vez }
+        let e = j.de_perto[v.tipo].espelhos[n]
+        j.um_espelho(c, e, n, j.preso_na_porta(v, e, casco), aceso, if ensaia { j.esp.treino } else { NAO })
+        if ensaia { j.esp.treino += 1 } else {
+            j.esp.vez += 1
+            if j.esp.vez == q { j.esp.novo = false }
+        }
+        return
+    }
+    if j.esp.conta % 2 == 1 { return }
     for k in 0..q {
-        let n = if j.esp.novo { k } else { (j.esp.vez + k) % q }
+        let n = (j.esp.vez + k) % q
         let e = j.de_perto[v.tipo].espelhos[n]
         let m = j.preso_na_porta(v, e, casco)
         let o: [f32; 3] = [0.0f32; 3]
         for a in 0..3u64 { o[a] = m[a] * e.c[0] + m[4 + a] * e.c[1] + m[8 + a] * e.c[2] + m[12 + a] }
-        if !j.esp.novo && (feito || !ve_bola(frente, o[0], o[1], o[2], 0.12)) { continue }
-        feito = true
-        if !j.esp.novo { j.esp.vez = n + 1 }
-        j.um_espelho(c, e, n, m, aceso)
+        if !ve_bola(frente, o[0], o[1], o[2], 0.12) { continue }
+        j.esp.vez = n + 1
+        j.um_espelho(c, e, n, m, aceso, NAO)
+        return
     }
-    j.esp.novo = false
 }
 
 priv fn Jogo.troca_espelhos(mut j: Jogo, tipo: u64) needs { placa.Gl } {
@@ -180,7 +203,7 @@ priv fn Jogo.troca_espelhos(mut j: Jogo, tipo: u64) needs { placa.Gl } {
     j.esp.vez = 0
 }
 
-priv fn Jogo.um_espelho(mut j: Jogo, c: Ceu, e: Espelho, n: u64, m: [f32; 16], aceso: bool) needs { placa.Gl, placa.Pagina } {
+priv fn Jogo.um_espelho(mut j: Jogo, c: Ceu, e: Espelho, n: u64, m: [f32; 16], aceso: bool, so: u64) needs { placa.Gl, placa.Pagina } {
     let grau: f32 = 0.0174533
     let (st, ct) = std.f32.sin_cos((if e.c[0] < 0.0 { 1.0f32 } else { -1.0f32 }) * e.olha[0] * grau)
     let (sp, cp) = std.f32.sin_cos(e.olha[1] * grau)
@@ -219,7 +242,7 @@ priv fn Jogo.um_espelho(mut j: Jogo, c: Ceu, e: Espelho, n: u64, m: [f32; 16], a
     j.esp.desenhando = true
     placa.Gl.liga_alvo(placa.ALVO, j.esp.a[n])
     placa.Gl.janela(0, 0, j.esp.lados[n].0, j.esp.lados[n].1)
-    cena_de_tras(mut j, c, pl, x, z, aceso)
+    cena_de_tras(mut j, c, pl, x, z, aceso, so)
     j.esp.desenhando = false
     j.tabela = antes
     j.cam = cam

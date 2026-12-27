@@ -4,7 +4,7 @@ const $ = i => document.getElementById(i), CORES = ['#ff5c8f', '#4fd18b', '#5cb8
 const traco = (p, fecha) => { const t = new Path2D(); for (let i = 0; i < p.length; i += 2) t[i ? 'lineTo' : 'moveTo'](p[i], p[i + 1]); if (fecha) t.closePath(); return t; };
 
 // O chão é o mesmo de game/js/ui.js: o tipo de cada metro em surf.bin e, onde não há cidade, a foto do terreno bem escurecida.
-import { busca } from './rede.js?v=559bf1b703ce';
+import { busca } from './rede.js?v=82e8728f8fc8';
 const S = 8192, X0 = -4296, Z0 = -3196, COL = { 1: [150, 160, 172], 2: [150, 160, 172], 3: [104, 98, 90], 4: [58, 66, 78], 5: [40, 47, 58], 6: [27, 62, 92], 7: [150, 160, 172], 8: [36, 66, 50] };
 // Aberto, o arquivo tem uns 9 MB e fica num bloco só, preenchido aos pedaços: o celular não tem folga para duas cópias. Quadrado de 16 m de um tipo só é um número; os outros têm dois metros em cada byte.
 async function abreMapa() {
@@ -24,7 +24,7 @@ function pinta({ piso, foto }, x0, z0, n, st) {
   }
   return c;
 }
-function risca(g, ruas, k, so) { g.lineCap = g.lineJoin = 'round'; for (const [i, cor, m, f] of [[0, '#7d766b', 5, 1.1], [1, '#96a0ac', 5, 1.1], [2, '#ece2be', 9, 2.4]]) { if (so && i < 2) continue; g.strokeStyle = cor; g.lineWidth = Math.max(m, f / k); g.stroke(ruas[i]); } }
+function risca(g, ruas, k, so) { g.lineCap = g.lineJoin = 'round'; for (const [i, cor, m, f] of [[0, '#7d766b', 5, 1.1], [1, '#96a0ac', 5, 1.1], [3, '#96a0ac', 5, 1.1], [2, '#ece2be', 9, 2.4]]) { if (so && i < 2) continue; g.strokeStyle = cor; g.lineWidth = Math.max(m, f / k); g.stroke(ruas[i]); } }
 
 // onde() devolve { x, z, yaw, marcas: [[x, z, qual]] }; nomes(i): apelido do amigo; marca(x, z) pede o caminho e marca() desiste; solta() larga as teclas que estavam apertadas
 // os veículos que ficam à mão pela cidade, na ordem de FIXOS em blood/jogo/lugares.blood, com as letras de game/js/mundo.js

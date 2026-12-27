@@ -77,6 +77,10 @@ diz('Ir pra lá sem ponto marcado', await q.evaluate(`(async()=>{const [x,z]=LOJ
   document.getElementById('mapat').firstChild.click();await passa(20);if(ve())return 'o mapa ficou aberto';const t=document.getElementById('toast');return /pela rua/.test(t.textContent)?'':'recado: '+t.textContent})()`).catch(String));
 diz('drone e cartão no celular', await q.evaluate(`(async()=>{T.e.jogo_tecla(T.jogo,14,1);T.e.jogo_tecla(T.jogo,14,0);await passa(240);const n=document.querySelector('#dr .n').getBoundingClientRect(),c=document.getElementById('ped').getBoundingClientRect();
   if(!n.width||!c.width)return 'falta um dos dois na tela: '+[n.width,c.width];return n.left<c.right&&n.right>c.left&&n.top<c.bottom&&n.bottom>c.top?'um em cima do outro':n.right>innerWidth-90?'chega na pausa':''})()`).catch(String));
+// o quadro das repetições da academia não pode ficar embaixo do cartão
+const livre = `window.livre=id=>{const e=document.querySelector(id),n=e.getBoundingClientRect(),p=document.getElementById('ped'),c=p.getBoundingClientRect(),ve=getComputedStyle(p).visibility==='visible';if(!n.width||+getComputedStyle(e).opacity<.9)return id+' não apareceu';return ve&&n.left<c.right&&n.right>c.left&&n.top<c.bottom&&n.bottom>c.top?'um em cima do outro':n.right>innerWidth?'sai da tela':''}`;
+await q.evaluate(livre); await q.evaluate(`(async()=>{for(const v of [1,0])T.e.jogo_tecla(T.jogo,14,v);for(let i=0;i<20&&document.body.dataset.m45==='voo';i++)await passa(30)})()`);
+diz('repetições e cartão no celular', await q.evaluate(`(async()=>{T.e.jogo_treina(T.jogo,1);for(let i=0;i<3000&&T.n(0)!==1;i++){T.quadro(.001);await new Promise(r=>setTimeout(r,4))}await passa(120);await new Promise(r=>setTimeout(r,500));return T.n(60)?livre('#treino'):'perdeu o pedido'})()`).catch(String));
 if (process.env.FOTO) await q.screenshot({ path: process.env.FOTO });
 if (erros.length) diz('página', erros.join(' | '));
 await b.close(); process.exit(ruins ? 1 : 0);

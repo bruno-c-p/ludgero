@@ -1,10 +1,10 @@
 import { test, before, after } from 'node:test'; import assert from 'node:assert/strict'; import { spawn } from 'node:child_process'; import { request } from 'node:http';
 const PORTA = 8799, BASE = `localhost:${PORTA}`; let srv;
 before(async () => { if (!process.env.SALA_PRONTA) srv = spawn('npx', ['wrangler', 'dev', '--port', PORTA, '--persist-to', `.wrangler/teste-${process.pid}`], { stdio: 'ignore', detached: true }); for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://${BASE}/sala/`)).ok) return; } catch { } await dorme(250); } throw new Error('wrangler não subiu'); });
-after(() => srv && process.kill(-srv.pid));
+const abertas = []; after(() => { for (const ws of abertas) ws.close(); if (srv) process.kill(-srv.pid); });
 const dorme = ms => new Promise(r => setTimeout(r, ms)); let ns = 0; const sala = () => `teste-${process.pid}-${++ns}`;
 async function entra(s, n, extra = {}) {
-  const ws = new WebSocket(`ws://${BASE}/sala/${s}`), msgs = []; ws.onmessage = e => msgs.push(e.data === '.' ? '.' : JSON.parse(e.data)); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
+  const ws = new WebSocket(`ws://${BASE}/sala/${s}`), msgs = []; abertas.push(ws); ws.onmessage = e => msgs.push(e.data === '.' ? '.' : JSON.parse(e.data)); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
   const j = { ws, msgs, diz: m => ws.send(typeof m === 'string' ? m : JSON.stringify(m)), espera: async (t, ms = 2000) => { for (const f = Date.now() + ms; Date.now() < f; await dorme(10)) { const i = msgs.findIndex(m => m === t || m.t === t); if (i >= 0) return msgs.splice(i, 1)[0]; } throw new Error(`não chegou "${t}": ${JSON.stringify(msgs)}`); }, nada: async t => { await dorme(150); assert.equal(msgs.some(m => m.t === t), false); }, sai: () => ws.close(1000) };
   j.diz({ t: 'oi', v: 7, n, a: 3, h: 19, c: 0, ...extra }); return j;
 }
@@ -78,8 +78,12 @@ test('quem chega recebe só a cidade em volta de onde nasce; quem volta, a de on
   const ids = async x => { const j = await entra(s, 'J', x), o = await j.espera('ola'); j.sai(); return o.vs.map(v => v[1][0]); }; assert.deepEqual(await ids({}), ['p1']); assert.deepEqual(await ids({ p: [1000, 0] }), ['p2']); assert.deepEqual(await ids({ p: [5000, 0] }), []); a.sai();
 });
 test('o novo dono recebe o que ainda não conhecia antes de saber que é dele', async () => {
-  const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); a.diz(cid(0, [vivo('p1', 5, { l: {} })])); b.diz(e(pessoa(440))); await dorme(450); await b.nada('vs');
-  a.diz(e(pessoa(-2000))); b.diz(e(pessoa(400))); await dorme(1050); b.diz(e(pessoa(340))); const vs = (await b.espera('vs')).vs; assert.equal(vs[0][1][0], 'p1'); assert.deepEqual((await b.espera('dono')).ids, ['p1']); a.sai(); b.sai();
+  const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); a.diz(cid(0, [vivo('p1', 5, { l: {} })])); b.diz(e(pessoa(440))); await a.espera('e'); await b.espera('e'); await dorme(450); await b.nada('vs');
+  a.diz(e(pessoa(-2000))); b.diz(e(pessoa(400))); await a.espera('e'); await b.espera('e'); await dorme(1050); b.diz(e(pessoa(340))); const vs = (await b.espera('vs')).vs; assert.equal(vs[0][1][0], 'p1'); assert.deepEqual((await b.espera('dono')).ids, ['p1']); a.sai(); b.sai();
+});
+test('quem pede para simular o que a sala não lhe mostrou recebe a coisa antes de saber que é dele', async () => {
+  const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'), p1 = vivo('p1', 5, { l: {} }); await b.espera('ola'); b.diz(e(pessoa(2000))); await a.espera('e'); a.diz(cid(-2000, [p1])); assert.equal((await b.espera('e')).v, undefined); assert.deepEqual(b.msgs, []);
+  b.diz({ ...e(pessoa(2000)), q: ['p1'] }); await a.espera('dono'); a.diz(e(pessoa(-2000))); await b.espera('e'); assert.deepEqual(b.msgs, [{ t: 'vs', vs: [[0, p1]] }, { t: 'dono', i: 2, ids: ['p1'] }]); a.sai(); b.sai();
 });
 test('pedir para simular, machucar o que é de outro e pegar carro da rua', async () => {
   const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); const k = ['k-7', 'fusca', 5, 1, 2, ...Array(13).fill(0), { u: 'pk', c: 255 }]; a.diz(cid(0, [k, vivo('p1', 5, { l: {} })])); await b.espera('e');

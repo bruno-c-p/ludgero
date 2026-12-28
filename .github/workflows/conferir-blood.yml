@@ -2,10 +2,10 @@
 name: Conferir a Blood
 on:
   pull_request:
-    paths: &entra ['blood/**', 'game/blood/jogo.wasm', 'pipeline/blood/compila.sh', '.github/actions/blood/**', '.github/workflows/conferir-blood.yml']
+    paths: ['blood/**', 'game/blood/jogo.wasm', 'pipeline/blood/compila.sh', '.github/actions/blood/**', '.github/workflows/conferir-blood.yml']
   push:
     branches: [main]
-    paths: *entra
+    paths: ['blood/**', 'game/blood/jogo.wasm', 'pipeline/blood/compila.sh', '.github/actions/blood/**', '.github/workflows/conferir-blood.yml']
 permissions:
   contents: read
 concurrency: { group: 'conferir-blood-${{ github.ref }}', cancel-in-progress: true }

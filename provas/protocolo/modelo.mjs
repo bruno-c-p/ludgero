@@ -1,4 +1,4 @@
-import { le, novaSala, conexao, fecha } from './_sala.mjs';
+import { le, mod, novaSala, conexao, fecha } from './_sala.mjs';
 
 const fonte = le('blood/prova/roubo_tests.blood');
 const PORTADO = [
@@ -83,7 +83,7 @@ function real(s, passo, p, e) {
     return { n: abstrai(S, la), prap: [], praq: s.la[q] ? leSaida(w[q].tira()) : [] };
   }
   const nova = conexao(); S.ctx.acceptWebSocket(nova); nova.serializeAttachment({ i: 0 });
-  S.diz(nova, { t: 'oi', v: 7, n: 'x', a: 6, h: 19, c: 0 });
+  S.diz(nova, { t: 'oi', v: mod.PROTO, n: 'x', a: 6, h: 19, c: 0 });
   const la = [...s.la]; la[p] = true;
   return { n: abstrai(S, la), prap: leSaida(nova.tira()), praq: [] };
 }

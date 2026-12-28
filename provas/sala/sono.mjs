@@ -1,10 +1,10 @@
 // O sono da sala: a Cloudflare joga fora a memória e deixa as conexões, o anexo delas e o banco. Quem dirigia tem de acordar dirigindo o mesmo carro.
-import { Mundo, carrega, percorre, confere, pessoa, carro, relata } from './mundo.mjs';
+import { Mundo, carrega, percorre, confere, pessoa, carro, relata, PROTO } from './mundo.mjs';
 const e = (p, ...c) => ({ t: 'e', ms: 1, p, c });
 const foto = m => JSON.stringify([...m.sala.carros].map(([id, k]) => [id, k.mot, k.c[3], k.c[5]]).sort());
 const acoes = m => {
   const A = []; let n = 0; for (; n < 2; n++) { const eu = n;
-    if (!m.i(eu)) { A.push([`J${eu} entra`, q => q.manda(eu, { t: 'oi', v: 7, n: 'J', a: 0, h: 9, c: 0 })]); continue; }
+    if (!m.i(eu)) { A.push([`J${eu} entra`, q => q.manda(eu, { t: 'oi', v: PROTO, n: 'J', a: 0, h: 9, c: 0 })]); continue; }
     A.push([`J${eu} sai`, q => q.fecha(eu)], [`J${eu} anda a pé`, q => q.manda(eu, e(pessoa(0)))], [`J${eu} apaga a`, q => q.manda(eu, { t: 'x', id: 'a' })]);
     for (const x of [5, 9]) A.push([`J${eu} dirige a em ${x}`, q => q.manda(eu, e(pessoa(0, 'a'), carro('a', 1, 1, x)))], [`J${eu} para a em ${x}`, q => q.manda(eu, e(pessoa(0), carro('a', 0, 1, x)))], [`J${eu} empurra a em ${x}`, q => { const c = carro('a', 0, 1, x); c[11] = 5; q.manda(eu, e(pessoa(0), c)); }]);
     A.push([`J${eu} vai de carona em a`, q => q.manda(eu, e(pessoa(0, 'a', 1)))]);

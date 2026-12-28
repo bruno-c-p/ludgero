@@ -8,7 +8,7 @@ const MUTACOES = [
   ['tabelas', 'T2', F, '"focus", "gol"', '"p", "gol"'],
   ['tabelas', 'T3', F, '"focus", "gol"', '"gol", "focus"'],
   ['tabelas', 'T4', 'blood/jogo/rede.blood', '"down", "sit"]', '"down", "sentado"]'],
-  ['tabelas', 'T5', 'game/blood/sala.js', 'const PROTO = 7', 'const PROTO = 8'],
+  ['tabelas', 'T5', 'game/blood/sala.js', "import { PROTO } from '../js/proto.js'", 'const PROTO = 8'],
   ['tabelas', 'T6', 'blood/jogo/gente.blood', 'pub const CORPOS: u64 = 15', 'pub const CORPOS: u64 = 14'],
   ['tabelas', 'T7', 'servidor/src/index.js', '{3,24}', '{3,12}'],
   ['bits', 'B1', S, 'm.l & 0xa3000000', 'm.l & 0xa1000000'],

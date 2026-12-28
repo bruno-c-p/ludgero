@@ -25,7 +25,7 @@ const pessoa = pose => [0, 0, 0, 0, pose, 0, 0, 0, 0, 0];
 const semPose = POSES.filter(p => !mod.lePessoa(pessoa(p)));
 poe('T4', semPose.length === 0 && POSES.length === POSES_SALA.length && POSES_SALA.every(p => POSES.includes(p)), 'PROVED', `as ${POSES.length} poses do jogo e da sala são as mesmas`);
 
-const protoPagina = +salaJs.match(/const PROTO = (\d+)/)[1];
+const protoPagina = /^import \{ PROTO \} from '\.\.\/js\/proto\.js'/m.test(salaJs) ? +le('game/js/proto.js').match(/PROTO = (\d+)/)[1] : NaN;
 poe('T5', protoPagina === mod.PROTO, 'PROVED', `PROTO da página (${protoPagina}) igual ao da sala (${mod.PROTO})`);
 
 const PESSOAS = JSON.parse(salaJs.match(/PESSOAS = (\[[^\]]*\])/)[1]);

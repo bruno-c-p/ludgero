@@ -1,64 +1,42 @@
-/// O chão da cidade: altura, tipo de piso de cada metro e as contas que todo o resto usa. Mesmo mundo do jogo em
-/// JavaScript: metros, origem na Igreja Matriz, x para leste, z para sul, y para cima.
 namespace jogo
 
 pub const X0: f32 = -4296.0
-/// Acima de qualquer ponte: `pisa` a partir daqui dá sempre o piso de cima.
 pub const ALTO: f32 = 9000.0
 pub const Z0: f32 = -3196.0
-/// O mundo é cortado em pedaços de 512 m (pipeline/blood/pedacos.py): quantos há de oeste a leste e de norte a sul.
 pub const CX: i32 = 16
 pub const CZ: i32 = 20
 pub const LADO_X: f32 = 8192.0
 pub const LADO_Z: f32 = 10240.0
 pub const LADO_CHUNK: f32 = 512.0
-/// Só os `JAN` por `JAN` pedaços em volta de quem joga ficam na memória e na placa. Cada um mora sempre na mesma vaga, a do resto da divisão do lugar dele
-/// por `JAN`: quando a janela anda, a coluna que entra ocupa as vagas da que saiu e o resto não se mexe.
 pub const JAN: i32 = 8
 pub const NA_JANELA: u64 = 64
-/// Pontos de altura, a cada 4 m, de um lado de um pedaço, contando os da beira do vizinho; e quantos bytes ou pontos cada pedaço tem de cada coisa.
 const BEIRA_H: u64 = 129
 const PONTOS_H: u64 = 16641
 const LADRILHOS_H: u64 = 1024
 const MASCARA_H: u64 = 4096
-/// Quanto cada piso fica acima do relevo: nada, asfalto, lajota, terra, calçada, prédio, água, _, praça.
 const SOBE: [f32; 9] = [0.0, 0.05, 0.05, 0.04, 0.17, 0.0, 0.0, 0.0, 0.06]
-/// Pedaço de número nenhum.
 pub const SEM_CHUNK: u32 = 0xFFFFFFFF
 
 pub struct Mundo {
-    /// de onde a janela começa, em pedaços, e as vagas que mudaram desde a última vez que a placa olhou
     pub bx: i32, pub bz: i32, pub mudou: Vec<u64>
     pub vagas: Vec<Vaga_>
-    /// Alturas da janela, uma vaga depois da outra: de quem ainda não chegou, tiradas do relevo grosso.
     h: Vec<u16>
-    /// Que ladrilho de 16 m, dos da vaga, está em cada quadrado: do tipo de piso, da saliência e dos pátios.
     qual: Vec<u16>, qual_sobra: Vec<u16>, qual_laje: Vec<u16>
-    /// mata e terra nua: um valor a cada 8 m
     mata: Vec<u8>, terra: Vec<u8>
-    /// O mundo inteiro, sempre aqui: altura a cada 32 m, e o mais baixo e o mais alto de cada quadrado de 64 m.
     pub grosso: Vec<u16>, pub faixa: Vec<u16>
-    /// pontos do rio: x, z, altura da água
     pub rio: Vec<f32>
-    /// quantos prédios em cada quadrado de 64 m
     pub casas: Vec<u8>
     pub pontes: Vec<Vao>
 }
 
-/// Onde mora um pedaço. `cheio`: o arquivo dele já chegou.
 pub struct Vaga_ {
     pub id: u32, pub cheio: bool, pub pedido: bool
-    /// Ladrilhos de 16 m do tipo de piso, dois metros em cada byte; os nove primeiros são os de um tipo só.
     ladrilhos: Vec<u8>
-    /// Nos quadrados com rua ou calçada, quanto o chão sobe além de SOBE, um byte por metro.
     sobra: Vec<u8>
-    /// Pátios, entradas e degraus das quadras: em cada quadrado de 16 m que tem algum, quanto o piso sobe do relevo, de meio em meio metro e de 5 em 5 mm.
     laje: Vec<u8>
-    /// Distância da rua (dois canais) e capim, a cada 2 m, até a placa receber.
     pub campo: Vec<u8>
 }
 
-/// Um trecho de ponte: de (x0, z0, y0) a (x1, z1, y1), com meia largura `hw`. A mais de `pista` do meio começa a calçada, 16 cm acima.
 @derive(Copy)
 pub struct Vao { pub x0: f32, pub z0: f32, pub y0: f32, pub x1: f32, pub z1: f32, pub y1: f32, pub hw: f32, pub pista: f32 }
 
@@ -71,7 +49,6 @@ pub fn Mundo.novo() -> Mundo {
     }
 }
 
-/// Um ladrilho de cada tipo de piso, com lugar para mais `n`.
 priv fn ladrilhos_lisos(n: u64) -> Vec<u8> {
     let l: Vec<u8> = Vec.with_capacity((9 + n) * LADRILHO)
     for tipo in 0..9u8 { for _ in 0..LADRILHO { l.push(tipo | tipo << 4) } }
@@ -90,7 +67,6 @@ pub fn suave(a: f32, b: f32, x: f32) -> f32 {
     t * t * (3.0f32 - 2.0 * t)
 }
 
-/// Anda de `a` até `b` no ritmo `k`, igual em qualquer taxa de quadros.
 @inline
 pub fn chega(a: f32, b: f32, k: f32, dt: f32) -> f32 { b + (a - b) * std.f32.exp(0.0f32 - k * dt) }
 
@@ -107,7 +83,6 @@ pub fn volta(a: f32) -> f32 {
     x
 }
 
-/// Sorteio que depende só do lugar.
 @overflow(wrap)
 pub fn acaso(a: i32, b: i32) -> f32 {
     let h: u32 = a.to_u32() * 374761393 + b.to_u32() * 668265263
@@ -116,7 +91,6 @@ pub fn acaso(a: i32, b: i32) -> f32 {
     (h & 0xFFFFFF).to_f32() / 16777216.0
 }
 
-/// O mundo em grosso, que chega na abertura. Devolve a inclinação do terreno a cada 16 m, dois bytes por ponto, para a placa.
 @overflow(wrap)
 pub fn Mundo.longe(mut m: Mundo, d: [u8]) -> Vec<u8> {
     let n = m.grosso.len()
@@ -140,7 +114,6 @@ pub fn Mundo.longe(mut m: Mundo, d: [u8]) -> Vec<u8> {
     v
 }
 
-/// Altura do ponto (i, j) do relevo, contado de 4 em 4 m, tirada do relevo grosso.
 pub fn Mundo.grosso_em(m: Mundo, i: i32, j: i32) -> u16 {
     let u = std.num.min(std.num.max(i, 0), CX * 128)
     let v = std.num.min(std.num.max(j, 0), CZ * 128)
@@ -155,7 +128,6 @@ pub fn Mundo.grosso_em(m: Mundo, i: i32, j: i32) -> u16 {
     ((cima * (8 - fv) + baixo * fv + 32) / 64).to_u16()
 }
 
-/// A vaga do pedaço (i, j), ou `NA_JANELA` se ele está fora da janela.
 @inline
 priv fn Mundo.vaga(m: Mundo, i: i32, j: i32) -> u64 {
     let a = i - m.bx
@@ -164,11 +136,9 @@ priv fn Mundo.vaga(m: Mundo, i: i32, j: i32) -> u64 {
     ((j & 7) * JAN + (i & 7)).to_u64()
 }
 
-/// Põe a janela em volta de (x, z). Os pedaços que entram começam com o relevo grosso e sem piso, até o arquivo chegar.
 pub fn Mundo.centra(mut m: Mundo, x: f32, z: f32) {
     let u = limita((x - X0) / LADO_CHUNK - JAN.to_f32() / 2.0, 0.0, (CX - JAN).to_f32())
     let v = limita((z - Z0) / LADO_CHUNK - JAN.to_f32() / 2.0, 0.0, (CZ - JAN).to_f32())
-    // só anda quando o meio passou bem do vizinho: na divisa, a mesma coluna entrava e saía sem parar
     if modulo(u - m.bx.to_f32()) > 0.65 { m.bx = (u + 0.5).to_i32() }
     if modulo(v - m.bz.to_f32()) > 0.65 { m.bz = (v + 0.5).to_i32() }
     for j in m.bz..m.bz + JAN {
@@ -192,7 +162,6 @@ pub fn Mundo.centra(mut m: Mundo, x: f32, z: f32) {
     }
 }
 
-/// O pedaço que falta mais perto de (x, z) e ainda não foi pedido.
 pub fn Mundo.falta(mut m: Mundo, x: f32, z: f32) -> u32 {
     let melhor: f32 = 1.0e9
     let qual = NA_JANELA
@@ -211,7 +180,6 @@ pub fn Mundo.falta(mut m: Mundo, x: f32, z: f32) -> u32 {
     m.vagas[qual].id
 }
 
-/// Chegou o arquivo do pedaço `id`, aberto. Se quem joga já se afastou dele, não serve mais.
 @overflow(wrap)
 pub fn Mundo.chega(mut m: Mundo, id: u32, d: [u8]) {
     let k = m.vaga(id.to_i32() % CX, id.to_i32() / CX)
@@ -222,7 +190,6 @@ pub fn Mundo.chega(mut m: Mundo, id: u32, d: [u8]) {
     let tipos = mapas + LADRILHOS_H * 4 + MASCARA_H * 2
     let campo = tipos + nt * LADRILHO + ns * 256
     if d.len() < campo + LADO_CAMPO * LADO_CAMPO * 3 { return }
-    // quanto cada ponto foge do vizinho da esquerda e do de cima
     for y in 0..BEIRA_H {
         let q: i32 = 0
         for x in 0..BEIRA_H {
@@ -246,7 +213,6 @@ pub fn Mundo.chega(mut m: Mundo, id: u32, d: [u8]) {
     l.push_bytes(d[tipos..tipos + nt * LADRILHO])
     m.vagas[k].ladrilhos = move l
     m.vagas[k].sobra = d[tipos + nt * LADRILHO..campo].to_vec()
-    // os três canais vêm um depois do outro, cada ponto como diferença do da esquerda; a placa quer os quatro juntos
     let c: Vec<u8> = Vec.filled(LADO_CAMPO * LADO_CAMPO * 4, 255)
     for t in 0..3u64 {
         for y in 0..LADO_CAMPO {
@@ -262,10 +228,8 @@ pub fn Mundo.chega(mut m: Mundo, id: u32, d: [u8]) {
     m.mudou.push(k)
 }
 
-/// Pontos, de 2 em 2 m, do mapa da distância da rua em um lado de um pedaço.
 pub const LADO_CAMPO: u64 = 256
 
-/// Todo o chão a menos de `r` metros já chegou? Fora do mundo não há o que esperar.
 pub fn Mundo.tem(m: Mundo, x: f32, z: f32, r: f32) -> bool { m.tem_em(x - r, x + r, z - r, z + r) }
 
 pub fn Mundo.tem_em(m: Mundo, x0: f32, x1: f32, z0: f32, z1: f32) -> bool {
@@ -280,13 +244,11 @@ pub fn Mundo.tem_em(m: Mundo, x0: f32, x1: f32, z0: f32, z1: f32) -> bool {
     true
 }
 
-/// A janela inteira já chegou?
 pub fn Mundo.completo(m: Mundo) -> bool {
     for v in m.vagas { if !v.cheio { return false } }
     true
 }
 
-/// As alturas da vaga `k` como a placa as guarda, 128 por 128, e a inclinação de cada quadrado de 4 m, em dois bytes.
 pub fn Mundo.para_placa(m: Mundo, k: u64) -> (Vec<u16>, Vec<u8>) {
     let h: Vec<u16> = Vec.with_capacity(128 * 128)
     let n: Vec<u8> = Vec.with_capacity(128 * 128 * 2)
@@ -306,7 +268,6 @@ pub fn Mundo.para_placa(m: Mundo, k: u64) -> (Vec<u16>, Vec<u8>) {
     (h, n)
 }
 
-/// Altura do ponto (i, j) do relevo, em metros.
 @inline
 pub fn Mundo.alto(m: Mundo, i: i32, j: i32) -> f32 {
     let k = m.vaga(i >> 7, j >> 7)
@@ -314,7 +275,6 @@ pub fn Mundo.alto(m: Mundo, i: i32, j: i32) -> f32 {
     m.h[k * PONTOS_H + ((j & 127) * 129 + (i & 127)).to_u64()].to_f32() / 50.0
 }
 
-/// Altura do terreno, na mesma triangulação da malha.
 pub fn Mundo.altura(m: Mundo, x: f32, z: f32) -> f32 {
     let u = limita((x - X0) / 4.0, 0.0, LADO_X / 4.0 - 0.001)
     let v = limita((z - Z0) / 4.0, 0.0, LADO_Z / 4.0 - 0.001)
@@ -339,10 +299,8 @@ pub fn Mundo.altura(m: Mundo, x: f32, z: f32) -> f32 {
     if a + b < 1.0 { h00 + (h10 - h00) * a + (h01 - h00) * b } else { h11 + (h01 - h11) * (1.0f32 - a) + (h10 - h11) * (1.0f32 - b) }
 }
 
-/// Bytes de um ladrilho de piso.
 const LADRILHO: u64 = 128
 
-/// O tipo do metro (i, j), contado do canto do mundo. Fora da janela, nada.
 pub fn Mundo.piso_em(m: Mundo, i: i32, j: i32) -> u8 {
     let k = m.vaga(i >> 9, j >> 9)
     if k == NA_JANELA { return 0 }
@@ -353,7 +311,6 @@ pub fn Mundo.piso_em(m: Mundo, i: i32, j: i32) -> u8 {
 
 pub fn Mundo.piso(m: Mundo, x: f32, z: f32) -> u8 { m.piso_em(std.f32.floor(x - X0).to_i32(), std.f32.floor(z - Z0).to_i32()) }
 
-/// Altura do que se pisa: terreno mais a espessura da rua ou da calçada.
 pub fn Mundo.chao(m: Mundo, x: f32, z: f32) -> f32 {
     let t = std.num.min(m.piso(x, z).to_u64(), 8)
     m.altura(x, z) + std.f32.max(SOBE[t] + (if t == 0 || t == 6 { 0.0f32 } else { m.saliencia(x, z) }), m.no_patio(x, z))
@@ -367,7 +324,6 @@ priv fn Mundo.laje_em(m: Mundo, i: i32, j: i32) -> f32 {
     m.vagas[k].laje[(q - 1) * 1024 + ((j & 31) * 32 + (i & 31)).to_u64()].to_f32() * 0.005
 }
 
-/// Quanto o pátio sobe aqui: a média dos quatro pontos em volta, ou só o mais próximo na beirada.
 priv fn Mundo.no_patio(m: Mundo, x: f32, z: f32) -> f32 {
     let u = (x - X0) * 2.0 - 0.5
     let v = (z - Z0) * 2.0 - 0.5
@@ -388,7 +344,6 @@ priv fn Mundo.no_patio(m: Mundo, x: f32, z: f32) -> f32 {
     if b < 0.5 { if a < 0.5 { h00 } else { h10 } } else if a < 0.5 { h01 } else { h11 }
 }
 
-/// Guarda como piso o que a malha de uma quadra tem de chato e baixo: até a altura de um degrau, e maior que uma folha.
 pub fn Mundo.assoalha(mut m: Mundo, f: Malha) {
     for t in 0..f.i.len() / 3 {
         let a = f.i[t * 3]
@@ -404,7 +359,6 @@ pub fn Mundo.assoalha(mut m: Mundo, f: Malha) {
         let vy = f.y(c) - ay
         let vz = f.z(c) - az
         let d = ux * vz - uz * vx
-        // no chão a sombra do triângulo tem quase a área dele
         if modulo(d) < 0.2 || modulo(uy * vz - uz * vy) + modulo(ux * vy - uy * vx) > modulo(d) * 0.6 { continue }
         let h0 = m.altura(ax, az)
         if ay < h0 - 0.6 || ay > h0 + 1.0 { continue }
@@ -443,7 +397,6 @@ priv fn Mundo.sobra_em(m: Mundo, i: i32, j: i32) -> f32 {
     (m.vagas[k].sobra[(q - 1) * 256 + ((j & 15) * 16 + (i & 15)).to_u64()].to_f32() - 128.0) / 400.0
 }
 
-/// Caimento da rua, ondulação, lombada, buraco, rampa de garagem: o que o chão tem além da espessura.
 pub fn Mundo.saliencia(m: Mundo, x: f32, z: f32) -> f32 {
     let u = x - X0 - 0.5
     let v = z - Z0 - 0.5
@@ -456,7 +409,6 @@ pub fn Mundo.saliencia(m: Mundo, x: f32, z: f32) -> f32 {
     mistura(mistura(m.sobra_em(p, q), m.sobra_em(p + 1, q), a), mistura(m.sobra_em(p, q + 1), m.sobra_em(p + 1, q + 1), a), b)
 }
 
-/// Altura do tabuleiro da ponte que passa aqui, até a altura `y`; -9999 quando não há.
 pub fn Mundo.vao(m: Mundo, x: f32, z: f32, y: f32) -> f32 {
     let h: f32 = -9999.0
     for v in m.pontes {
@@ -473,7 +425,6 @@ pub fn Mundo.vao(m: Mundo, x: f32, z: f32, y: f32) -> f32 {
     h
 }
 
-/// Em cima ou a menos de 15 m de um vão de ponte, onde ainda há mureta.
 pub fn Mundo.perto_de_ponte(m: Mundo, x: f32, z: f32) -> bool {
     for v in m.pontes {
         let dx = v.x1 - v.x0
@@ -484,10 +435,8 @@ pub fn Mundo.perto_de_ponte(m: Mundo, x: f32, z: f32) -> bool {
     false
 }
 
-/// Onde o pé ou a roda apoia, contando as pontes.
 pub fn Mundo.pisa(m: Mundo, x: f32, z: f32, y: f32) -> f32 { std.f32.max(m.chao(x, z), m.vao(x, z, y)) }
 
-/// Tipo de piso para quem está na altura `y`: em cima da ponte é asfalto.
 pub fn Mundo.piso_de(m: Mundo, x: f32, z: f32, y: f32) -> u64 {
     if y > m.altura(x, z) + 0.5 && m.vao(x, z, y + 0.5) > -9000.0 { return 1 }
     std.num.min(m.piso(x, z).to_u64(), 8)
@@ -502,10 +451,8 @@ pub fn Mundo.inclina(m: Mundo, x: f32, z: f32, e: f32) -> (f32, f32, f32) {
 
 pub fn Mundo.cidade(m: Mundo, x: f32, z: f32) -> bool { m.casas[quadra64(x, z)] >= 3 }
 
-/// Em que quadrado de 64 m do mundo fica o lugar.
 pub fn quadra64(x: f32, z: f32) -> u64 { limita((z - Z0) / 64.0, 0.0, (CZ * 8 - 1).to_f32()).to_u64() * (CX * 8).to_u64() + limita((x - X0) / 64.0, 0.0, (CX * 8 - 1).to_f32()).to_u64() }
 
-/// O ponto das máscaras em que cai o lugar, ou NAO fora da janela.
 priv fn Mundo.mascara(m: Mundo, x: f32, z: f32) -> u64 {
     let i = limita((x - X0) / 8.0, 0.0, (CX * 64 - 1).to_f32()).to_i32()
     let j = limita((z - Z0) / 8.0, 0.0, (CZ * 64 - 1).to_f32()).to_i32()
@@ -513,19 +460,16 @@ priv fn Mundo.mascara(m: Mundo, x: f32, z: f32) -> u64 {
     if k == NA_JANELA { NAO } else { k * MASCARA_H + ((j & 63) * 64 + (i & 63)).to_u64() }
 }
 
-/// Quanto de mata há no lugar, de 0 a 1.
 pub fn Mundo.verde(m: Mundo, x: f32, z: f32) -> f32 {
     let k = m.mascara(x, z)
     if k == NAO { 0.0 } else { m.mata[k].to_f32() / 255.0 }
 }
 
-/// Quanto de terra nua há no lugar, de 0 a 1.
 pub fn Mundo.nua(m: Mundo, x: f32, z: f32) -> f32 {
     let k = m.mascara(x, z)
     if k == NAO { 0.0 } else { m.terra[k].to_f32() / 255.0 }
 }
 
-/// Altura da água do rio no ponto do eixo mais perto.
 pub fn Mundo.agua(m: Mundo, x: f32, z: f32) -> f32 {
     let melhor: f32 = 25600.0
     let y: f32 = m.altura(x, z) + 0.9
@@ -542,10 +486,8 @@ pub fn Mundo.agua(m: Mundo, x: f32, z: f32) -> f32 {
     y
 }
 
-/// Um arquivo de pedaço como o de pedacos.py: plano a `y` / 50 m, com o ladrilho `t` no primeiro quadrado e asfalto no resto.
 priv fn pedaco_de_teste(y: i32, t: [u8]) -> Vec<u8> {
     let d: Vec<u8> = [1, 0, 0, 0, 0, 0, 0, 0]
-    // só o primeiro ponto foge dos vizinhos
     for k in 0..PONTOS_H { d.push(if k == 0 { (y * 2 & 255).to_u8() } else { 0 }) }
     for k in 0..PONTOS_H { d.push(if k == 0 { (y * 2 >> 8).to_u8() } else { 0 }) }
     for k in 0..LADRILHOS_H {
@@ -574,12 +516,10 @@ test "o pedaço que chega vale no lugar dele, e o que sai da janela volta ao rel
     assert m.altura(x + 9.0, z + 9.0) == 20.0 && m.altura(x - 9.0, z + 9.0) == 10.0
     for b in 0..16u64 { for a in 0..16u64 { assert(m.piso(x + a.to_f32() + 0.5, z + b.to_f32() + 0.5) == t[b * 16 + a]) } }
     assert m.piso(x + 40.0, z + 1.0) == 1 && m.verde(x + 40.0, z + 1.0) == 1.0
-    // a janela anda para leste: o pedaço 3 fica até a coluna dele sair
     m.centra(X0 + 2048.0 + 512.0 * 3.0, Z0 + 2048.0)
     assert m.bx == 3 && m.altura(x + 9.0, z + 9.0) == 20.0
     m.centra(X0 + 2048.0 + 512.0 * 4.0, Z0 + 2048.0)
     assert m.bx == 4 && m.altura(x + 9.0, z + 9.0) == 10.0 && m.piso(x + 40.0, z + 1.0) == 0
-    // o arquivo que chega tarde não entra na vaga de outro
     m.chega(id, pedaco_de_teste(1000, t))
     assert m.altura(x + 9.0, z + 9.0) == 10.0
 }

@@ -1,4 +1,3 @@
-// Troca só a altura do piso (alt) das obras de cada quadra, sem refazer a malha. Entrada: {quadra: {número da obra: alt}}. Chamado por plato.py; depois dele, node pipeline/quadras.mjs.
 import { readFileSync, writeFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { aperta, desaperta } from './aperta.mjs';
 const Q = new URL('../game/arv/q/', import.meta.url), M = JSON.parse(readFileSync(0, 'utf8'));
 for (const nome in M) {

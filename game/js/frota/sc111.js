@@ -1,4 +1,3 @@
-// Scania 111 S: o jacaré: 296 cv, motor na frente e muita distância para frear. O modelo está em pipeline/frota/sc111.js, de onde saem as medidas
 export const CORES = { laranja: 0xc4561a, vermelho: 0x9c1c1c, azul: 0x1f3f73, branco: 0xe8e8e4, verde: 0x24563a };
 const senta = x => ({ em: [x, 0, 2.51], quadril: 1.805, costas: .22, curva: .32, pe: [.10, 1.305, 3.05, .35] });
 export default { ficha: { nome: 'Scania 111 S', jeito: { peso: .46, mola: 28, amort: 3.0, curso: .14, mergulho: 1.25, rola: 1.45, treme: 1.15, cg: 1.0, freio: .66, volante: .52, inercia: 1.15, tras: 1.04, solta: .85, vao: .28, piso: 1.15, resiste: 4.2, morro: .65, marchas: [6.6, 3.9, 2.5, 1.65, 1.20, .85], torque: [1, 1, .95, .82, .55], folga: 1.04, cambio: .46 },

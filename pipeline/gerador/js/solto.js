@@ -1,18 +1,15 @@
-// Objetos leves que o carro leva embora: cone, lixeira, cesto e placa. Voam, rolam no chão e voltam ao lugar quando ninguém está olhando.
 import { THREE, clamp } from './core.js'; import { ground } from './world.js'; import { G } from './veh.js'; import { PECAS, tiraPeca, devolvePeca } from './mobiliario.js'; import { sfx } from './audio.js'; import { fx } from './fx.js';
-// massa em kg, meia largura, altura, meia profundidade; min = velocidade que arranca do chão (abaixo disso segura o carro)
 const LEVE = { cone: [3, .18, .7, .18, .6], lixeira: [16, .2, 1.22, .2, 2.6], cesto: [22, .42, 1.25, .23, 3], cestoVazio: [16, .42, 1.25, .23, 3], placa: [17, .3, 2.75, .06, 4.2], rua: [17, .3, 2.75, .3, 4.2] };
 const vivos = [], V = new THREE.Vector3(), R = new THREE.Vector3(), I = new THREE.Vector3(), Q = new THREE.Quaternion(), UM = new THREE.Vector3(1, 1, 1), M = new THREE.Matrix4();
-function cria(i, L) { // malha de uma peça só, com o mesmo material das outras
+function cria(i, L) {
   const im = PECAS[i[0]].im, m0 = (im.a || im.b).m, g = new THREE.BufferGeometry(); for (const k in m0.geometry.attributes) if (k !== 'iT') g.setAttribute(k, m0.geometry.attributes[k]); g.setIndex(m0.geometry.index); g.setAttribute('iT', new THREE.InstancedBufferAttribute(new Float32Array(i[6]), 4));
   const m = new THREE.InstancedMesh(g, m0.material, 1), s = i[7], a = Math.atan2(i[4], i[5]), q = new THREE.Quaternion().setFromAxisAngle(V.set(0, 1, 0), a), M0 = new THREE.Matrix4().compose(V.set(i[1], i[2], i[3]), q, R.set(s, s, s)); m.setMatrixAt(0, M0); m.castShadow = m.receiveShadow = m.movel = true; m.frustumCulled = false; m.matrixAutoUpdate = false; G.sc.add(m);
   const [kg, hx, h, hz] = L; return { i, m, inv: M0.clone().invert(), esc: s, kg, hc: h / 2 * s, meio: [hx * s, h / 2 * s, hz * s], k2: (h * h + 4 * hx * hx) * s * s / 12, p: new THREE.Vector3(i[1], i[2] + h / 2 * s, i[3]), q, v: new THREE.Vector3(), w: new THREE.Vector3(), t: 0, dorme: 0 };
 }
 function forca(o, X, Y, Z, jx, jy, jz) { o.v.x += jx; o.v.y += jy; o.v.z += jz; R.set(X - o.p.x, Y - o.p.y, Z - o.p.z).cross(I.set(jx, jy, jz)); o.w.addScaledVector(R, 1 / o.k2); }
-// o carro v encostou no sólido s. Devolve 1 se a peça saiu do caminho
 export function derruba(s, v) {
   const i = s.obj, L = i && LEVE[i[0]], V0 = v.speed; if (!L || V0 < L[4] || v.kind === 'bici' && L[0] > 5) return 0; if (vivos.length > 40) volta(vivos[0]);
-  s.off = 1; tiraPeca(i); const o = cria(i, L); o.s = s; vivos.push(o); const m = v.mass, q = m / (m + o.kg), dx = s.x - v.x, dz = s.z - v.z, c = Math.cos(v.yaw), n = Math.sin(v.yaw), lado = clamp((dx * c - dz * n) / v.hx, -1, 1), k = V0 * q * 1.12; // sai na frente e um pouco para o lado em que foi pego
+  s.off = 1; tiraPeca(i); const o = cria(i, L); o.s = s; vivos.push(o); const m = v.mass, q = m / (m + o.kg), dx = s.x - v.x, dz = s.z - v.z, c = Math.cos(v.yaw), n = Math.sin(v.yaw), lado = clamp((dx * c - dz * n) / v.hx, -1, 1), k = V0 * q * 1.12;
   forca(o, s.x, i[2] + Math.min(.55, o.hc * 1.4), s.z, v.vx * q * 1.1 + c * lado * k * .28, .9 + V0 * .13, v.vz * q * 1.1 - n * lado * k * .28); o.w.x += (Math.random() - .5) * 3; o.w.y += (Math.random() - .5) * 5; o.w.z += (Math.random() - .5) * 3;
   if (!v.remoto) { v.vx *= q; v.vz *= q; if (o.kg > 5) v.hurt(.004); if (v.moto && o.kg > 10 && V0 > 7) v.cai(); } if (v.near) { o.kg > 5 ? sfx.crash(clamp(V0 * .35, 1.5, 6), s.x, i[2] + .4, s.z) : sfx.baque(s.x, i[2] + .3, s.z, .5); if (o.kg > 5) fx.sparks(s.x, i[2] + .4, s.z, 3); if (v === G.P?.car) G.shake = Math.max(G.shake || 0, o.kg > 5 ? .12 : .03); } return 1;
 }

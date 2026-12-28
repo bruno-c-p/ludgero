@@ -1,8 +1,5 @@
-/// O que a página precisa saber para fazer o som: onde está cada carro e cada pessoa e o que acabou de acontecer. O navegador
-/// só toca som por JavaScript, então game/blood/som.js recebe estes números a cada quadro.
 namespace jogo
 
-// o que aconteceu, na ordem de ECOS em som.js
 pub const PASSO_: f32 = 0.0
 pub const PORTA: f32 = 1.0
 pub const BATIDA: f32 = 2.0
@@ -10,12 +7,10 @@ pub const ATROPELO: f32 = 3.0
 pub const TROVAO: f32 = 4.0
 pub const SINO: f32 = 5.0
 pub const TOMBO: f32 = 6.0
-/// alguém reclama, cumprimenta ou se assusta; o valor é o número de quem fala
 pub const XINGA: f32 = 7.0
 pub const CUMPRIMENTA: f32 = 8.0
 pub const SUSTO: f32 = 9.0
 pub const AGUA_: f32 = 10.0
-/// tiro (valor 1: do jogador), soco, gatilho sem bala, bala que pega (1: em lata), "se lascou" e ordem de policial
 pub const TIRO: f32 = 11.0
 pub const SOCO: f32 = 12.0
 pub const SECO: f32 = 13.0
@@ -23,21 +18,16 @@ pub const IMPACTO: f32 = 14.0
 pub const FALHA: f32 = 15.0
 pub const ORDEM: f32 = 16.0
 pub const MUGE: f32 = 17.0
-/// quase atropelado pelo jogador: só reclama, sem grito
 pub const RECLAMA: f32 = 18.0
-/// engole e soluça
 pub const GOLE: f32 = 19.0
 pub const SOLUCO: f32 = 20.0
-/// vidro de carro que estilhaça, de 0 a 1
 pub const ESTILHACO: f32 = 21.0
-/// na lista de pessoas, quem pedala tem o número da bicicleta somado a isto
 const PEDALA: u32 = 1000000
 
 pub fn Jogo.eco(mut j: Jogo, tipo: f32, x: f32, y: f32, z: f32, v: f32) {
     if j.ecos.len() < 200 { for q in [tipo, x, y, z, v] { j.ecos.push(q) } }
 }
 
-/// Manda tudo: 32 números do quadro, 20 por carro, 10 por pessoa e 5 por acontecimento.
 pub fn Jogo.relata(mut j: Jogo) needs { placa.Pagina } {
     let (x, y, z) = j.onde_esta()
     let r = std.mem.take(mut j.relato)
@@ -73,7 +63,6 @@ pub fn Jogo.relata(mut j: Jogo) needs { placa.Pagina } {
     }
     for p in j.povo.l {
         let faz: f32 = if p.faz == .Caido { 3.0 } else if p.faz == .Foge { 2.0 } else if p.sv > 0.3 { 1.0 } else if p.faz == .Papel { 4.0 } else { 0.0 }
-        // com quem conversa: o número de quem acompanha, ou o da roda, negativo
         let par: f32 = if p.faz == .Papel { 0.0f32 - PAPEIS[p.papel].grupo.to_f32() } else { p.lider.to_f32() }
         for q in [p.id.to_f32(), p.x, p.y, p.z, faz, p.corpo.av.to_f32(), p.s, p.camisa.to_f32(), if p.longe > 0 { 0.0 } else { p.terra.to_f32() }, par] { r.push(q) }
     }
@@ -87,7 +76,6 @@ pub fn Jogo.relata(mut j: Jogo) needs { placa.Pagina } {
     for q in j.ecos { r.push(q) }
     j.ecos.clear()
     placa.Pagina.relato(0, r)
-    // árvores em volta, para o vento nas folhas e os passarinhos
     if j.quadro % 90 == 0 {
         r.clear()
         j.bosque.em_volta(x, z, 70.0, mut r)
@@ -96,7 +84,6 @@ pub fn Jogo.relata(mut j: Jogo) needs { placa.Pagina } {
     j.relato = r
 }
 
-/// Quanto se ouve do rio daqui, de 0 a 1.
 priv fn Jogo.rio_perto(j: Jogo, x: f32, z: f32) -> f32 {
     if j.m.piso(x, z) == 6 { return 1.0 }
     let a: f32 = 0.0
@@ -109,18 +96,15 @@ priv fn Jogo.rio_perto(j: Jogo, x: f32, z: f32) -> f32 {
     a
 }
 
-/// Giro do motor para o som: 0,12 na lenta, 1 no corte.
 pub fn Carrinho.rpm(c: Carrinho) -> f32 {
     let fi = c.ficha()
     let f = std.f32.max(0.0, modulo(c.vf))
     if fi.nm > 0 { return limita(std.f32.max(0.12, giro(fi, f, std.num.min(c.marcha.to_u64(), fi.nm - 1))), 0.12, 1.05) }
-    // sem câmbio na ficha: as mesmas cinco faixas da conta da força
     let e = limita(f / fi.v * 5.0, 0.0, 4.999)
     let q = e - std.f32.floor(e)
     limita(if e < 1.0 { 0.12f32 + 0.88 * q } else { 0.5f32 + 0.5 * q }, 0.12, 1.0)
 }
 
-/// Rabeta no asfalto, quando a moto empina demais, ou o assoalho do carro baixo.
 priv fn Carrinho.raspando(c: Carrinho) -> f32 {
     if c.raspa > 0.05 { return c.raspa }
     if c.tomb != 0.0 { return if c.rapidez() > 1.0 { limita(c.rapidez() / 12.0, 0.2, 1.0) } else { 0.0 } }
@@ -157,7 +141,6 @@ pub fn parede_entre(h: u64, x0: f32, y0: f32, z0: f32, x1: f32, y1: f32, z1: f32
     }
 }
 
-/// O mesmo, olhando a cada `passo` metros. O chão também segura.
 pub fn Jogo.livre_entre(j: Jogo, a: [f32; 3], b: [f32; 3], passo: f32) -> f32 {
     let n = limita(std.f32.ceil(hip(b[0] - a[0], b[2] - a[2]) / passo), 1.0, 220.0).to_u64()
     let v: Vec<u32> = []

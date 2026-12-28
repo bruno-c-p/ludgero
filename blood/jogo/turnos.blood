@@ -1,8 +1,5 @@
-/// Dia e noite têm programas separados. O do dia não leva a conta dos postes e dos faróis: só de estar no programa ela já custava,
-/// mesmo pulada em todos os pontos. Os da noite são compilados com o jogo aberto e cada um entra num quadro diferente.
 namespace jogo
 
-/// Os programas com luz, na ordem de `fontes`. Depois destes vêm os do piso, um por material.
 pub const T_CIDADE: u64 = 0
 pub const T_PECA: u64 = 1
 pub const T_PAREDE: u64 = 2
@@ -21,24 +18,19 @@ pub const T_CAIDAS: u64 = 14
 pub const T_TAPETE: u64 = 15
 pub const T_POMBO: u64 = 16
 pub const T_VACA: u64 = 17
-/// O carro batido ou furado, e o que tem tudo: vidro que estoura, peça solta e os quadrados do painel, do espelho e do neon.
 pub const T_LATA: u64 = 18
 pub const T_TUDO: u64 = 19
 pub const T_PISO: u64 = 20
 const TURNOS: u64 = T_PISO + COUROS
-/// Quadros entre a troca de um programa e a do seguinte.
 const PAUSA: u64 = 2
 
-/// O programa que espera a sua vez e se o que está em uso é o da noite.
 @derive(Copy)
 struct Turno { outro: Prog, noite: bool }
 
-/// `ja`: com a capa na frente, os programas da noite e do dia trocam todos de uma vez.
 pub struct Turnos { pedidos: Vec<u32>, l: Vec<Turno>, pub ja: bool }
 
 pub fn Turnos.novo() -> Turnos { Turnos { pedidos: [], l: [], ja: true } }
 
-/// Os pedaços de que é feito cada programa: pontos da malha e pontos da tela.
 priv fn fontes(k: u64) -> (Vec<str>, Vec<str>) {
     match k {
         T_CIDADE => ([LUGAR, VS_CIDADE], [LUZES, MATERIAIS, FS_CIDADE])
@@ -73,7 +65,6 @@ pub fn de_dia(k: u64) -> Prog needs { placa.Gl } {
     Prog.novo(v, nitido(f))
 }
 
-/// Põe `p` no lugar do programa `k` e devolve o que estava lá.
 priv fn Jogo.poe_programa(mut j: Jogo, k: u64, p: Prog) -> Prog {
     match k {
         T_CIDADE => { let a = j.p.cidade; j.p.cidade = p; a }
@@ -100,7 +91,6 @@ priv fn Jogo.poe_programa(mut j: Jogo, k: u64, p: Prog) -> Prog {
     }
 }
 
-/// Troca um dos programas dos carros. Se é o que está vestido, é o novo que passa a desenhar.
 priv fn Jogo.poe_traje(mut j: Jogo, q: u64, p: Prog) -> Prog {
     let a = j.p.trajes[q]
     j.p.trajes[q] = p
@@ -108,8 +98,6 @@ priv fn Jogo.poe_traje(mut j: Jogo, q: u64, p: Prog) -> Prog {
     a
 }
 
-/// Um passo por quadro: pede os programas da noite, recolhe os que ficaram prontos e troca os que não são da hora.
-/// Devolve se já está tudo como a hora pede. `ja`: troca tudo de uma vez, antes de o jogador ver.
 pub fn Jogo.vira_turno(mut j: Jogo, noite: bool, ja: bool) -> bool needs { placa.Gl } {
     let vez: u64 = if ja { TURNOS } else { 1 }
     for _ in 0..vez {

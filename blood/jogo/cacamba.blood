@@ -1,18 +1,13 @@
-/// Caçamba de picape: dá para pular a borda, andar lá dentro e ir junto com o veículo, no plano ou no morro. Vale também para o teto de um carro.
-/// As contas são as de game/js/cacamba.js.
 namespace jogo
 
-/// Quem está em cima de um veículo: qual é, o lugar no sistema dele e onde ficou no mundo.
 @derive(Copy)
 pub struct EmCima { pub tem: bool = false, pub i: u64 = 0, pub x: f32 = 0.0, pub y: f32 = 0.0, pub z: f32 = 0.0, pub yaw: f32 = 0.0, wx: f32 = 0.0, wz: f32 = 0.0 }
 
-/// Um pedaço da picape: de onde até onde vai, a altura em que se pisa e a que barra.
 @derive(Copy)
 struct Tabua { x0: f32, x1: f32, z0: f32, z1: f32, pisa: f32, barra: f32 }
 
 pub fn Carrinho.tem_vao(c: Carrinho) -> bool { FROTA[c.tipo].cacamba[0] > 0.0 }
 
-/// Lugar do veículo como está desenhado: a caçamba inclina com o morro e com as molas, o teto de carro comum fica no nível.
 priv fn eixos(c: Carrinho) -> [f32; 16] { if c.tem_vao() { casco_de(c) } else { lugar(c.x, c.y, c.z, c.yaw, 0.0, 0.0) } }
 
 pub fn para_dentro(e: [f32; 16], x: f32, y: f32, z: f32) -> [f32; 3] {
@@ -22,7 +17,6 @@ pub fn para_dentro(e: [f32; 16], x: f32, y: f32, z: f32) -> [f32; 3] {
 
 priv fn tabuas(c: Carrinho) -> [Tabua; 8] {
     let fi = FROTA[c.tipo]
-    // meia largura, fundo, frente, assoalho, borda, caixa de roda (lado, topo, de, até), onde o teto acaba e altura do capô
     let v = fi.cacamba
     let (x, z, m, q) = (fi.hx, fi.hz, 0.0f32 - fi.hx, 0.0f32 - fi.hz)
     [
@@ -37,7 +31,6 @@ priv fn tabuas(c: Carrinho) -> [Tabua; 8] {
     ]
 }
 
-/// Para que lado sair da picape e quanto falta, se o corpo está dentro de algum pedaço dela.
 pub fn Carrinho.barra(c: Carrinho, x: f32, y: f32, z: f32) -> (f32, f32, f32) {
     let q = para_dentro(eixos(c), x, y, z)
     let r = (0.0f32, 0.0f32, 0.0f32)
@@ -56,7 +49,6 @@ pub fn Carrinho.barra(c: Carrinho, x: f32, y: f32, z: f32) -> (f32, f32, f32) {
     r
 }
 
-/// Altura de onde se pisa em cima do veículo neste ponto, sem passar de `lim`.
 pub fn Carrinho.topo_em(c: Carrinho, x: f32, z: f32, lim: f32) -> f32 {
     let g: f32 = -9999.0
     if !c.tem_vao() {
@@ -79,15 +71,11 @@ pub fn Carrinho.topo_em(c: Carrinho, x: f32, z: f32, lim: f32) -> f32 {
     g
 }
 
-// ---------- pular a borda ----------
-
-/// Daqui até o ponto livre mais perto do assoalho, no sistema da picape.
 priv fn ate_dentro(v: [f32; 11], q: [f32; 3]) -> (f32, f32) {
     let x = v[0] - 0.42
     (limita(q[0], 0.0f32 - x, x) - q[0], limita(q[2], v[1] + 0.45, v[2] - 0.5) - q[2])
 }
 
-/// Parado do lado de fora e virado para uma caçamba: diz em qual o pulo entra.
 pub fn mira_vao(p: Pessoa, carros: [Carrinho], dx: f32, dz: f32) -> u64 {
     for i in 0..carros.len() {
         let c = carros[i]
@@ -102,7 +90,6 @@ pub fn mira_vao(p: Pessoa, carros: [Carrinho], dx: f32, dz: f32) -> u64 {
     NAO
 }
 
-/// No ar: sobe reto, colado na lateral, e só passa por cima quando o pé já está na altura da borda.
 pub fn Pessoa.entra_no_vao(mut p: Pessoa, c: Carrinho) {
     let v = FROTA[c.tipo].cacamba
     let e = eixos(c)
@@ -118,9 +105,6 @@ pub fn Pessoa.entra_no_vao(mut p: Pessoa, c: Carrinho) {
     p.vz += (e[2] * x + e[10] * z) * k
 }
 
-// ---------- ir junto ----------
-
-/// Está dentro da caçamba ou logo acima de onde se pisa.
 pub fn Carrinho.leva_em_cima(c: Carrinho, p: Pessoa) -> bool {
     let fi = FROTA[c.tipo]
     let v = fi.cacamba
@@ -129,7 +113,6 @@ pub fn Carrinho.leva_em_cima(c: Carrinho, p: Pessoa) -> bool {
     c.tem_vao() && modulo(q[0]) < v[0] + 0.1 && q[2] > v[1] - 0.1 && q[2] < v[2] && q[1] > v[3] - 0.15 && q[1] < v[3] + 2.2
 }
 
-/// Depois de cada passo a pé: guarda em que veículo se está, também durante o pulo. Quem sai leva a velocidade dele, e de um veículo rápido cai rolando.
 pub fn Jogo.fica_junto(mut j: Jogo) {
     let i = j.eu.sobre
     if i == NAO && j.em_cima.tem && j.carros[j.em_cima.i].leva_em_cima(j.eu) { i = j.em_cima.i }
@@ -157,17 +140,14 @@ pub fn Jogo.larga_de_cima(mut j: Jogo) {
     j.eu.junto = false
 }
 
-/// De um lugar no sistema do veículo para o mundo.
 pub fn Carrinho.no_mundo(c: Carrinho, x: f32, y: f32, z: f32) -> [f32; 3] {
     let m = eixos(c)
     [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]]
 }
 
-/// Depois que os veículos andaram, põe o jogador de volta no lugar dele em cima. A câmera e o corpo acompanham a curva.
 pub fn Jogo.vai_com_veiculo(mut j: Jogo) {
     let e = j.em_cima
     if !e.tem { return }
-    // foi posto em outro lugar, caiu ou assumiu um volante
     if j.em() != .None || j.embarque.tem || j.caido > 0.0 || j.quedas.de(0) != NAO || modulo(j.eu.x - e.wx) + modulo(j.eu.z - e.wz) > 0.01 {
         j.larga_de_cima()
         return
@@ -184,7 +164,6 @@ pub fn Jogo.vai_com_veiculo(mut j: Jogo) {
     j.atl.vai_junto(j.eu, da)
 }
 
-/// O mesmo para os amigos em cima de um veículo: andam com ele neste passo, e não no seguinte.
 pub fn Jogo.leva_amigos(mut j: Jogo) {
     for k in 0..j.sala.am.len() {
         if j.sala.am[k].sobre == 0 || j.sala.am[k].nid != 0 { continue }

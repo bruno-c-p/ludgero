@@ -1,4 +1,3 @@
-// Volvo VM 290 6x2, semipesado de distribuição, com tanque de combustível.
 import { caminhao } from './caminhao.js'; export { MATERIAIS, ALIVIO } from './caminhao.js';
 export const carro = caminhao({ barra: [[[-.60, 1.52], [.60, 1.76]], .016, 'cromo'], 
   L: 9.60, bico: 1.06, piso: 1.20, alto: 2.90, meia: 1.17, base: .36, eixo: [1.0, .92], cx: .56, leito: 1, pneu: { r: .505, aro: .292, larg: .275, vao: .05 },

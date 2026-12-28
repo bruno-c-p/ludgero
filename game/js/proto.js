@@ -1,2 +1,1 @@
-// Gravado por pipeline/blood/versao.mjs, a partir de pipeline/blood/contrato.mjs.
-export const PROTO = 828987717;
+export const PROTO = 70623307;

@@ -1,5 +1,3 @@
-# Relevo do levantamento aéreo de SC (SDE/SIGSC, 2010-2012): junta o terreno de 1 m e o de 10 m num arquivo pequeno.
-# Uso: python3 relevo.py PASTA_COM_OS_TIF raw/relevo.npz
 import sys, numpy as np, rasterio
 from scipy.ndimage import zoom
 P, out = sys.argv[1:3]

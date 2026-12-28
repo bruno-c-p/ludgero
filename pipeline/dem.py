@@ -12,7 +12,6 @@ def samp_srtm(x,z):
   lo,la=ll(x,z); n=2**14
   px=((lo+180)/360*n-X0)*256-.5; py=((1-np.arcsinh(np.tan(np.radians(la)))/math.pi)/2*n-Y0)*256-.5
   return map_coordinates(M,[py,px],order=1,mode='nearest')
-# relevo do Estado: 2 m no miolo de 3 km, 10 m até 6 km; o SRTM só entra na borda de fora
 import os
 from pyproj import Transformer
 R=np.load('relevo.npz'); PE,LG=(np.cumsum(R[k].astype(np.int32),axis=1)/20. for k in('perto','longe')); AL=R['altura']/5.; AL[AL>50.9]=np.nan
@@ -24,7 +23,7 @@ def samp(x,z):
   for A,o,w in((LG,R['lo'],40),(PE,R['po'],60)):
     c,r=px(x,z,o); k=borda(c,r,A.shape,w); h=h*(1-k)+map_coordinates(A,[r,c],order=1,mode='nearest')*k
   return h
-def altura(x,z): # altura de prédio ou árvore acima do chão; NaN fora do levantamento
+def altura(x,z):
   c,r=px(x,z,(R['po'][0],R['po'][1],1.)); v=map_coordinates(AL,[r,c],order=0,mode='constant',cval=np.nan); return v
 if __name__=='__main__':
   g=np.arange(-4500,4501,30.); gx,gz=np.meshgrid(g,g); h=samp(gx,gz)

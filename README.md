@@ -33,7 +33,7 @@ npm test         # testa as regras da sala
 npm run deploy   # publica na sua conta (npx wrangler login antes)
 ```
 
-Dá para publicar pelo GitHub, sem computador: `.github/workflows/publicar.yml` explica como. Cabe no plano gratuito. Quando a cota diária acaba, as salas param até as 21h (meia-noite UTC) e o jogo sozinho continua.
+Dá para publicar pelo GitHub, sem computador: um PR para o `main` troca o commit, de 40 letras, em `servidor/teste-no-ar.txt` (endereço de teste) ou `servidor/ludgero-no-ar.txt` (link do Ludgero). Com `conferir` depois do commit, só compara o que está no ar e não publica. Cabe no plano gratuito. Quando a cota diária acaba, as salas param até as 21h (meia-noite UTC) e o jogo sozinho continua.
 
 ## Controles
 
@@ -112,7 +112,16 @@ Precisam de `npm install -g playwright` e do Chromium dele.
 node tests/roda.mjs               # todos juntos, com um resultado só no fim
 ```
 
-Ele liga o servidor da sala, roda ao mesmo tempo o que couber no processador e na memória e não repete o que já passou com os mesmos arquivos. A abertura completa, que segura um arquivo por vez e leva muito mais que o resto, só entra quando muda o código que baixa ou abre arquivos, ou a lista deles. O começo do arquivo explica as opções. Para rodar um só:
+Ele liga o servidor da sala, roda ao mesmo tempo o que couber no processador e na memória e não repete o que já passou com os mesmos arquivos. A abertura completa, que segura um arquivo por vez e leva muito mais que o resto, só entra quando muda o código que baixa ou abre arquivos, ou a lista deles. As opções:
+
+```text
+Uso: node tests/roda.mjs [parte do nome dos testes; sem nada, todos] [--tudo] [--de-novo] [--lista]
+  --tudo     faz a abertura completa mesmo sem mudança no carregamento
+  --de-novo  repete até o que já passou com estes mesmos arquivos
+  --lista    só mostra o que rodaria
+```
+
+Para rodar um só:
 
 ```sh
 node tests/blood/horas.mjs        # horas de jogo em segundos: acusa conta que estoura com o tempo

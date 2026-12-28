@@ -1,7 +1,7 @@
 from bairro import *
 from dest2_pecas import *
 AZ, AM, TJ = 0x2f5f9e, 0xe0b93a, 0xd2b791
-def galpao(p, l, c): # e14: tijolo bege, testeira de chapa azul com friso amarelo e marquise azul; a aérea mostra a frente mais perto da rua que a planta do mapa
+def galpao(p, l, c):
     W, D = c['w'], c['d']; f = max(0, -max(q[1] for q in c['lp'][:2]) - 4.2); h = 6.7
     with p.em(mv(0, 0, f)):
         D += f; Fl = [dict(k='b', x=(i + .5) * D / 5 - .9, y=4.6, w=1.8, h=.8, c=0xb9bcbc, r=1) for i in range(5)]

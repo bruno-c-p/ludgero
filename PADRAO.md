@@ -14,7 +14,7 @@ Mundo aberto de São Ludgero/SC no navegador, em português. Sandbox livre: **se
 ## Limites
 - Vista de rua no centro: até 900 draw calls e 3 milhões de triângulos somando sombra. Carregamento até 15 s num notebook comum. `game/` inteiro abaixo de 20 MB.
 - Tudo respeita a qualidade `q` (0 leve, 1 médio, 2 alto).
-- Veículo novo (`game/js/frota/catalogo.js` tem o formato): cada um é `nome.bin`, o que se vê da rua, e `nome.perto.bin`, o detalhe e o interior, que só desce quando alguém chega a 32 m. Limites, cobrados por `npm run assa` e por `node pipeline/frota/confere.mjs nome`: carro com 306 mil triângulos somando tudo, 33 mil na malha do meio, 4,5 mil na de longe, 0,75 MB o arquivo da rua e 2,4 MB os dois; moto com 112, 21 e 3 mil, 0,35 e 0,8 MB. Na rua andam 8 carros e 4 motos diferentes por vez. Não estacione veículo novo perto da praça: ele desceria na abertura.
+- Veículo novo (o formato está em "Ficha de veículo", no fim): cada um é `nome.bin`, o que se vê da rua, e `nome.perto.bin`, o detalhe e o interior, que só desce quando alguém chega a 32 m. Limites, cobrados por `npm run assa` e por `node pipeline/frota/confere.mjs nome`: carro com 306 mil triângulos somando tudo, 33 mil na malha do meio, 4,5 mil na de longe, 0,75 MB o arquivo da rua e 2,4 MB os dois; moto com 112, 21 e 3 mil, 0,35 e 0,8 MB. Na rua andam 8 carros e 4 motos diferentes por vez. Não estacione veículo novo perto da praça: ele desceria na abertura.
 - Malha nova em `game/arv`, `game/arv/q` ou `game/data/frota` passa por `node pipeline/aperta.mjs arquivo.bin`: fica com um terço do tamanho sem perder nada, e quem lê com `gunzip()`, `glb()` ou `Frota` já desfaz sozinho. `npm run assa` e `monta.py` fazem isso no fim.
 - Quadra da cidade: `monta.py` já refaz a versão de longe e `game/arv/q/lista.json` (`node pipeline/quadras.mjs NOME`). O jogo descobre as quadras por essa lista; não há nome para acrescentar no código. Conflito na lista ou em `q/longe/`? Rode `node pipeline/quadras.mjs` sem nomes. A malha só está na cena a menos de 460 m do jogador; parede, planta e luz valem sempre. Teste que depende de todas: `?test=1` já abre com tudo, e `T.Quadras.prontas()` espera o que falta (`&aos_poucos=1` liga a chegada por distância).
 
@@ -68,4 +68,46 @@ Para conferir, fotografe dentro do jogo, numa rua: num fundo vazio o cromado nã
 
 ## Carro visto de dentro
 
-O jogo tem câmera de dentro, então o interior é visto a uns 30 cm. O padrão está no começo de `pipeline/frota/dentro.js` e os exemplos são `fusca_dentro.js` e `gol_dentro.js`: `carro(0)` devolve também `interior`, `volante`, `limpadores` e `vivo`, e `npm run assa` grava tudo no `.bin`. O jogo desenha a face dos relógios, os ponteiros, os espelhos e as gotas (`pipeline/gerador/js/cabine.js`). Carro sem `vivo` abre a câmera do mesmo jeito, sem ponteiro nem espelho. Confere com `tests/foto.sh tests/cenarios/dentro.js saida.jpg`.
+O jogo tem câmera de dentro, então o interior é visto a uns 30 cm. O formato está em "Interior de veículo", no fim, e os exemplos são `fusca_dentro.js` e `gol_dentro.js`: `carro(0)` devolve também `interior`, `volante`, `limpadores` e `vivo`, e `npm run assa` grava tudo no `.bin`. O jogo desenha a face dos relógios, os ponteiros, os espelhos e as gotas (`pipeline/gerador/js/cabine.js`). Carro sem `vivo` abre a câmera do mesmo jeito, sem ponteiro nem espelho. Confere com `tests/foto.sh tests/cenarios/dentro.js saida.jpg`.
+
+## Ficha de veículo
+
+Vale para `game/js/frota/catalogo.js` e os arquivos ao lado dele.
+
+```text
+Catálogo da frota própria. Cada veículo mora num arquivo ao lado e em dois .bin em data/frota: nome.bin (o que se vê da rua) e nome.perto.bin (detalhe e interior), que pipeline/frota grava juntos.
+Veículo novo: só troque o arquivo dele, que já está na lista (null = ainda não existe). Tudo o que é dele vai ali dentro, som e mostrador também, para duas pessoas nunca mexerem no mesmo arquivo.
+Confira com node pipeline/frota/confere.mjs nome. Nome que não está na lista: um arquivo e uma linha aqui.
+A sala (servidor/src/sala.js) também lê daqui: nada de three nem de DOM neste arquivo e nos dos veículos.
+O nome é minúsculo, começa com letra e tem de 2 a 12 letras ou números; não pode ser moto, bici nem pm, que são de casa.
+Trânsito, vaga, código, letra no mapa, som e sala leem daqui; o modelo só é baixado quando o primeiro aparece.
+  ficha    medidas e física. eixo = [meia bitola da frente, de trás]; zf = z da roda da frente; wb = entre-eixos; r e tw = raio e largura do pneu. As rodas saem daqui, não do .bin
+           jeito = { … } é o caráter: o que muda em relação a PADRAO, em fisica.js (mola, marchas, torque, freio, volante, turbo, 4x4). Todo veículo tem um ponto forte e um fraco; tests/cenarios/carros.js compara todos
+  lugares  onde cada um senta, em metros do carro: em = raiz do corpo (x, chão, z do quadril); quadril = altura; costas = quanto deita; curva = quanto a coluna fecha;
+           pe = [afastamento, assoalho, z do tornozelo, ponta para cima]; volante = [x, y, z, raio]. 0 dirige, os outros são carona
+  rua      peso no trânsito e nas vagas (0 = só por código)     codigo  palavra que faz aparecer, ou lista delas     letra  marca no mapa
+  picape: gl e sg cobrem só a cabine; cacamba na ficha diz onde dá para ficar em pé (formato em game/js/cacamba.js)
+  painel   na ficha: [x, y, meia distância] dos dois mostradores, para quem usa o tipo 5
+  motor    como é o som (os campos de TIPOS, em som/motor.js) e giro = [lenta, corte de giro, volume]; ou som = nome de um tipo que já existe
+  mostrador  desenho do painel visto de dentro (os campos de ESTILO, em cabine.js)       moto    1 = duas rodas, com motociclista
+```
+
+## Interior de veículo
+
+O que `pipeline/frota/dentro.js` espera de cada carro.
+
+```text
+carro(0) devolve, além de corpo e roda:
+  interior    { material: malha }  tudo o que fica parado na cabine: painel, bancos, portas, forro, pedais, alavancas. Aguenta ser visto a 30 cm
+  volante     { material: malha }  no lugar, em metros do carro; gira em volta de vivo.volante
+  limpadores  [{ material: malha }, ...]  um por palheta, deitados no descanso, no lugar
+  vivo        o que o jogo precisa saber, gravado no cabeçalho do .bin e lido por pipeline/gerador/js/cabine.js:
+    olho         [x, y, z] do olho de quem dirige; os caronas saem daqui e de `lugares`
+    volante      { c: centro, n: eixo apontando para quem dirige }
+    limpadores   [{ p: eixo no vidro, n: normal do vidro para fora, e: direção da palheta no descanso, r: [começo, fim da borracha], ang: quanto varre }]; ang negativo varre para o outro lado
+    mostradores  [{ t, c, n, r, ... }] face virada para n. t: vel (max, passo), giro (max em mil), gas, temp; a = [ângulo do zero, do fim] em radianos a partir de cima, sentido do relógio; estilo: ver ESTILO em cabine.js
+                 t: 'bordo', w, h (meia largura e meia altura): computador de bordo; cor: 'ambar' (padrão) ou 'vermelho'
+                 t: 'luz', q: pisca | farol | oleo | bateria | freio;  t: 'lcd', w, h: visor laranja com a velocidade em números, a gasolina e a temperatura
+    espelhos     [{ c, n, w, h, o (1 = oval), olha: [para o lado, para cima, abertura em graus] }] o de dentro primeiro; olha é medido a partir de trás do carro
+    pendura      [x, y, z] de onde balança o terço, se tiver
+```

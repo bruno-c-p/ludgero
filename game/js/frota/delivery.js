@@ -1,4 +1,3 @@
-// VW Delivery 11.180: o mais vendido de 2026: 175 cv e curva fechada. O modelo está em pipeline/frota/delivery.js, de onde saem as medidas
 export const CORES = { branco: 0xe8e8e4, vermelho: 0x9c1c1c, prata: 0xa7abad, azul: 0x1f3f73, amarelo: 0xd8a21a };
 const senta = x => ({ em: [x, 0, 2.61], quadril: 1.465, costas: .22, curva: .32, pe: [.10, .965, 3.15, .35] });
 export default { ficha: { nome: 'VW Delivery 11.180', jeito: { peso: .52, mola: 38, amort: 3.4, curso: .13, mergulho: 1.35, rola: 1.35, treme: 1.15, cg: .80, freio: .74, volante: .70, inercia: 1.20, tras: .97, solta: .80, vao: .22, piso: 1.05, resiste: 2.6, morro: .40, marchas: [5.4, 2.9, 1.75, 1.18, .82], torque: [1, 1, .94, .80, .55], folga: 1.05, cambio: .34 },

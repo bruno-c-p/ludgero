@@ -1,5 +1,3 @@
-// Dois jogadores na mesma sala: Ana atira em quem Beto simula (motorista, motoqueiro, carro) e no próprio Beto no volante e na moto. Os dois têm que ver o mesmo fim.
-// Uso: com `npx wrangler dev --port 8799` rodando em servidor/, node tests/blood/tiro_sala.mjs
 import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), PORTA = process.env.PORTA || 8799, dorme = t => new Promise(r => setTimeout(r, t));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -10,18 +8,15 @@ for (const n of ['Ana', 'Beto']) {
   await p.goto(`http://localhost:${PORTA}/blood/?teste&mudo&sala=` + sala); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 120000, polling: 300 });
   await p.evaluate(`(async()=>{for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}
     while(T.n(9)!==3){T.quadro(.05);await new Promise(r=>setTimeout(r,20))}const j=T.jogo;window.V=(i,k)=>T.e.jogo_veiculo(j,i,k);window.G=(i,k)=>T.e.jogo_alguem(j,i,k);
-    // o veículo pelo nome dele na sala: a posição na lista muda e não é a mesma para os dois
     window.I=n=>{for(let i=0;i<T.n(14);i++)if(V(i,18)===n)return i;return -1};
     window.ve=n=>{const i=I(n);if(i<0)return null;const l=[];for(let q=0;q<T.n(18);q++)l.push(G(q,16));return {saiu:!!window.QUEM&&l.includes(QUEM),dono:V(i,4),dano:V(i,34),ferido:V(i,35),fogo:V(i,37),longe:V(i,10)}}})()`);
   await p.evaluate(`document.querySelector('#sln').value='${n}';document.querySelector('#slc').value='${sala}';document.querySelector('#sle').onclick()`); await dorme(800);
-  // SEGURA: o carro de teste fica onde nasceu. A polícia não entra na cena, e perdoar também devolve a vida: na hora de medir a vida, SEM_PERDAO
   await p.evaluate(`T.e.jogo_estado(T.jogo,1);T.e.jogo_vai(T.jogo,${n === 'Ana' ? 0 : -3},-60,3.14,15);window.U=performance.now();setInterval(()=>{const a=performance.now();if(!window.SEM_PERDAO)T.e.jogo_perdoa(T.jogo);const i=window.SEGURA?I(SEGURA):-1;if(i>=0&&V(i,10)===0&&V(i,4)===2)T.e.jogo_empurra(T.jogo,i,0);T.quadro(Math.min(.05,(a-U)/1000));U=a},30)`);
 }
 const [A, B] = P; await dorme(5000);
 const diz = (nome, r) => { console.log(r ? 'RUIM' : 'ok', nome, r); if (r) ruins++; };
 const ve = n => Promise.all(P.map(p => p.evaluate(`ve(${n})`)));
 const ate = async (f, t = 12000) => { const fim = Date.now() + t; for (;;) { const r = await f(); if (r || Date.now() > fim) return r; await dorme(250); } };
-// Beto põe o veículo na rua e é ele que simula; espera a Ana ver
 async function surge(tipo, x) {
   await B.evaluate(`window.SEGURA=0;T.e.jogo_vai(T.jogo,${x},-60,3.14,15)`); await A.evaluate(`T.e.jogo_vai(T.jogo,${x + 2.5},-59,3.14,15);T.e.jogo_tecla(T.jogo,20,1);T.e.jogo_tecla(T.jogo,20,0)`); await dorme(900);
   const n = await B.evaluate(`(async()=>{const d=t=>new Promise(r=>setTimeout(r,t)),a=new Set(Array.from({length:T.n(14)},(_,i)=>V(i,14)));let k=0;while(!T.e.jogo_surge(T.jogo,${tipo})&&k++<400)await d(50);

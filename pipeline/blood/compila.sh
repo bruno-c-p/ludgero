@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Compila o jogo e amarra a página a ele. Sempre de um banco vazio: com o banco de outra compilação a Blood gera outro binário do mesmo código.
-# Uso: pipeline/blood/compila.sh, ou pipeline/blood/compila.sh --confere, que não grava nada e sai com erro se o jogo.wasm não for deste código.
+# A Blood 0.0.20 gera outro binário do mesmo código quando parte do banco de outra compilação.
 set -euo pipefail
 cd "$(dirname "$0")/../../blood"
 banco=$(mktemp -d); trap 'rm -rf "$banco"' EXIT

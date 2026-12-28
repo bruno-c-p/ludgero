@@ -1,13 +1,8 @@
-/// Equilíbrio de moto e bicicleta, com as contas de game/js/equilibrio.js: o pedido de curva vira a força que cabe na
-/// velocidade, que vira inclinação, que vira giro, que vira guidão. Esquerda é positivo em tudo.
 namespace jogo
 
-/// Quem pilota joga o próprio peso para dentro: a moto deita um pouco menos do que a força da curva pediria.
 const CORPO_DENTRO: f32 = 0.84
-/// Força lateral com a direção toda, em g, por velocidade em m/s. Devagar a moto quase não deita.
 const CURVA_MOTO: [(f32, f32); 5] = [(0.0, 0.28), (3.0, 0.36), (5.5, 0.54), (10.0, 0.66), (20.0, 0.74)]
 const CURVA_BICI: [(f32, f32); 4] = [(0.0, 0.2), (3.0, 0.28), (6.0, 0.4), (9.0, 0.44)]
-/// Até onde o guidão vira, em radianos.
 const GUIDAO: f32 = 0.6
 
 priv fn lateral(t: [(f32, f32)], v: f32) -> f32 {
@@ -16,7 +11,6 @@ priv fn lateral(t: [(f32, f32)], v: f32) -> f32 {
     mistura(t[i].1, t[i + 1].1, limita((v - t[i].0) / (t[i + 1].0 - t[i].0), 0.0, 1.0))
 }
 
-/// Mola que não balança, exata para qualquer `dt`: o novo valor e a nova velocidade.
 pub fn segue(x: f32, v: f32, alvo: f32, w: f32, dt: f32) -> (f32, f32) {
     let d = x - alvo
     let k = (v + w * d) * dt
@@ -24,19 +18,16 @@ pub fn segue(x: f32, v: f32, alvo: f32, w: f32, dt: f32) -> (f32, f32) {
     (alvo + (d + k) * e, (v - w * k) * e)
 }
 
-/// O dedo de quem joga: o pedido sobe em rampa, e um toque curto vira uma correção pequena.
 pub fn Carrinho.pede_curva(mut c: Carrinho, mx: f32, dt: f32) {
     let t = 0.0f32 - mx
     let r = dt / mistura(0.16, 0.3, limita(modulo(c.vf) / 28.0, 0.0, 1.0)) * std.f32.sqrt(FROTA[c.tipo].volante) * (if c.guia * t < 0.0 || modulo(t) < modulo(c.guia) { 1.5f32 } else { 1.0f32 })
     c.guia = limita(c.guia + limita(t - c.guia, 0.0f32 - r, r), -1.0, 1.0)
 }
 
-/// O trânsito: a curva que leva até o alvo, `a` radianos para o lado e `d` metros à frente.
 pub fn Carrinho.mira_curva(mut c: Carrinho, a: f32, d: f32, dt: f32) {
     c.pede = chega(c.pede, limita(std.f32.atan2(2.7 * FROTA[c.tipo].wb * std.f32.sin(limita(a, -1.57, 1.57)), std.f32.max(d, 3.0)), 0.0f32 - GUIDAO, GUIDAO), 6.0, dt)
 }
 
-/// Um passo: deita, vira o guidão e devolve o giro. `puxa`: 1 com as duas rodas no chão, menos empinada.
 pub fn Carrinho.equilibra(mut c: Carrinho, fi: Ficha, dt: f32, f: f32, mu: f32, puxa: f32) -> f32 {
     let v = modulo(f)
     let eu = c.dono == .Jogador
@@ -46,7 +37,6 @@ pub fn Carrinho.equilibra(mut c: Carrinho, fi: Ficha, dt: f32, f: f32, mu: f32, 
     let q = if eu { c.guia } else { 0.0f32 }
     let re: f32 = if f < 0.0 { -1.0 } else { 1.0 }
     let yt = if eu { q * (0.75f32 + 0.25 * modulo(q)) * lim * re } else if c.dono != .Ninguem { limita(f * std.f32.tan(limita(c.pede, 0.0f32 - GUIDAO, GUIDAO)) / fi.wb, 0.0f32 - lim, lim) } else { 0.0f32 }
-    // rápida para obedecer, pesada para não chicotear
     let i0 = c.inc
     let (inc, incv) = segue(c.inc, c.incv, std.f32.atan2(CORPO_DENTRO * yt * f / G, 1.0), mistura(10.5, 8.0, limita((v - 6.0) / 24.0, 0.0, 1.0)) * std.f32.sqrt(fi.volante), dt)
     c.inc = inc
@@ -58,48 +48,39 @@ pub fn Carrinho.equilibra(mut c: Carrinho, fi: Ficha, dt: f32, f: f32, mu: f32, 
     }
     c.inc = limita(c.inc, -0.9, 0.9)
     let yi = G * std.f32.tan(c.inc) / CORPO_DENTRO / std.f32.max(3.0, v) * re
-    // o ângulo que a curva pede, mais o contraesterço de quem está deitando ou levantando a moto
     let st = mistura(q * 0.55, std.f32.atan2(fi.wb * c.yr, std.f32.max(v, 1.2)) * re, if eu { limita((v - 0.4) / 1.6, 0.0, 1.0) } else { 1.0f32 }) - c.incv * 0.045 * limita((v - 3.0) / 7.0, 0.0, 1.0)
     if c.dono != .Ninguem && v > 0.3 && v < 3.0 {
-        // quase parando, o guidão trabalha sozinho para a moto não cair
         c.bambo += dt
         st += std.f32.sin(c.bambo * 5.3) * 0.045 * limita((v - 0.3) / 0.5, 0.0, 1.0) * limita((3.0f32 - v) / 1.4, 0.0, 1.0)
     }
     c.volante = chega(c.volante, limita(st, 0.0f32 - GUIDAO, GUIDAO), 16.0, dt)
-    // primeiro deita, depois vira; bem devagar, vira no guidão
     mistura(yt, yi, limita((v - 2.0) / 4.0, 0.0, 1.0))
 }
 
-/// Sem chão embaixo a moto vai se endireitando.
 pub fn Carrinho.apruma(mut c: Carrinho, dt: f32) {
     let (a, b) = segue(c.inc, c.incv, 0.0, 1.6, dt)
     c.inc = a
     c.incv = b
 }
 
-/// Moto de um amigo: a inclinação sai da curva que ela está fazendo.
 pub fn Carrinho.deita_de_longe(mut c: Carrinho, dt: f32) {
     let (a, b) = segue(c.inc, c.incv, if c.tomb != 0.0 || modulo(c.roll) > 0.7 { 0.0f32 } else { std.f32.atan2(CORPO_DENTRO * limita(c.yr * c.vf / G, -0.9, 0.9), 1.0) }, 18.0, dt)
     c.inc = a
     c.incv = b
 }
 
-/// Quanto a moto parada quer encostar no pé esquerdo, ou no pezinho sem ninguém em cima.
 pub fn Carrinho.descanso(c: Carrinho) -> f32 { limita(1.0f32 - c.rapidez() / 1.2, 0.0, 1.0) * (if c.dono == .Ninguem { 0.12f32 } else { FROTA[c.tipo].parado }) }
 
-/// Vai e volta do descanso com calma.
 pub fn Carrinho.encosta(mut c: Carrinho, dt: f32) { c.encosto = if c.encosto < -1.0 { c.descanso() } else { chega(c.encosto, c.descanso(), 5.0, dt) } }
 
 pub fn Carrinho.assentou(c: Carrinho) -> bool { c.encosto < -1.0 || modulo(c.encosto - c.descanso()) < 0.004 }
 
-/// A suspensão trabalha e as rodas ficam no chão: quanto o corpo da moto anda e quanto cada roda desconta (frente, trás).
 pub fn Carrinho.curso_das_molas(c: Carrinho, fi: Ficha) -> (f32, f32, f32) {
     let k = 1.0f32 - limita(c.emp / 0.15, 0.0, 1.0)
     let h = c.bh * k
     (h, 0.0f32 - h - fi.zf * c.bp * k, 0.0f32 - h - (fi.zf - fi.wb) * c.bp * k)
 }
 
-/// Quanto a moto deita, em graus, com o dedo de `quem`: 0 um toque, 1 toques alternados, 2 segurando.
 priv fn quanto_deita(tipo: u64, kmh: f32, quem: u64) -> f32 {
     let fi = FROTA[tipo]
     let c = Carrinho { tipo, dono: .Jogador, vz: kmh / 3.6, vf: kmh / 3.6 }

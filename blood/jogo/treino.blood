@@ -1,18 +1,12 @@
-/// Academias: quem joga chega num aparelho, treina, e o corpo muda. Força deixa o boneco musculoso, caminhada e polichinelo deixam seco, e sem
-/// treinar ele volta devagar ao corpo de antes. O quanto cada ponto da malha cresce vem de pipeline/musculo.py, um arquivo por corpo, pedido só
-/// quando alguém com aquele corpo tem músculo: quem nunca treinou não baixa nada e não custa nada a mais.
 namespace jogo
 
-/// Os arquivos do músculo: este número mais o do corpo. Fica entre os do detalhe dos veículos (600) e os das quadras (1000).
 pub const MUSCULO: u32 = 700
 
 @derive(Copy, Eq)
 pub enum Exercicio { Empurra, Anda, Agacha, Ergue, Rosca, Pula }
 
-/// Um lugar de treinar: onde fica quem treina e para onde olha. `mx` e `mz`: o aparelho da praça, que se mexe junto.
 pub struct Estacao { pub x: f32, pub z: f32, pub yaw: f32, pub faz: Exercicio, pub nome: str, pub onde: str, pub mx: f32 = 0.0, pub mz: f32 = 0.0 }
 
-/// Os dois aparelhos livres da praça, o vão e as duas frentes da MYBOX, o Espaço Funcional e a academia da SC-108. Quem mora na cidade usa os outros três da praça (PAPEIS).
 pub const ESTACOES: [Estacao; 8] = [
     Estacao { x: -40.774, z: -46.419, yaw: 0.823, faz: .Empurra, nome: "Fazer supino", onde: "Academia da praça", mx: -40.36, mz: -46.03 },
     Estacao { x: -41.522, z: -44.385, yaw: -2.319, faz: .Anda, nome: "Caminhar no aparelho", onde: "Academia da praça", mx: -41.72, mz: -44.57 },
@@ -24,19 +18,15 @@ pub const ESTACOES: [Estacao; 8] = [
     Estacao { x: -230.02, z: 44.69, yaw: -2.289, faz: .Rosca, nome: "Fazer rosca com a barra", onde: "Academia da SC-108" },
 ]
 
-/// O treino de quem joga. `fase`: em que ponto do movimento está, em radianos. `volta_`: onde estava antes de subir no aparelho.
 @derive(Copy)
 pub struct Treino { pub k: u64 = NAO, pub t: f32 = 0.0, pub fase: f32 = 0.0, pub ritmo: f32 = 1.0, pub feitas: u32 = 0, volta_: [f32; 3] = [0.0f32; 3], y: f32 = 0.0 }
 
-/// Horas de jogo sem treino até o mais musculoso voltar ao corpo de antes, em segundos.
 const DESTREINA: f32 = 10800.0
-/// Até onde a mão alcança um aparelho.
 const AO_ALCANCE: f32 = 1.7
 
 pub fn Exercicio.forca(e: Exercicio) -> bool { e != .Anda && e != .Pula }
 pub fn Exercicio.com_barra(e: Exercicio) -> bool { e == .Agacha || e == .Ergue || e == .Rosca }
 
-/// Radianos por segundo no ritmo normal.
 priv fn Exercicio.passo(e: Exercicio) -> f32 {
     match e {
         .Anda => 2.5
@@ -48,7 +38,6 @@ priv fn Exercicio.passo(e: Exercicio) -> f32 {
 
 pub fn Jogo.treinando(j: Jogo) -> bool { j.treino.k != NAO }
 
-/// Cada aparelho é um ponto de usar, como os balcões do comércio.
 pub fn poe_academias(mut l: Vec<Ponto>) {
     for i in 0..ESTACOES.len() {
         let e = ESTACOES[i]
@@ -56,14 +45,12 @@ pub fn poe_academias(mut l: Vec<Ponto>) {
     }
 }
 
-/// O que se faz no aparelho do ponto `p`: nada enquanto um amigo está nele.
 pub fn Jogo.poe_treino(j: Jogo, mut l: Vec<Opcao>, p: Ponto) {
     let k = (p.id - 500).to_u64()
     if j.ocupada(k) { return }
     l.push(Opcao { codigo: 300 + k.to_u32(), nome: ESTACOES[k].nome.clone() })
 }
 
-/// Um amigo já está nesse lugar.
 priv fn Jogo.ocupada(j: Jogo, i: u64) -> bool {
     for a in j.sala.am { if estacao_da_mao(a.mao) == i { return true } }
     false
@@ -76,13 +63,11 @@ pub fn Jogo.comeca_treino(mut j: Jogo, k: u64) {
     j.eu = Pessoa { x: e.x, z: e.z, yaw: e.yaw, y: j.altura_da_estacao(k, j.eu.y) }
 }
 
-/// Os aparelhos da praça têm base: a altura é a do chão em volta, e quem sobe neles é o movimento.
 priv fn Jogo.altura_da_estacao(j: Jogo, k: u64, y: f32) -> f32 {
     let e = ESTACOES[k]
     if e.mx != 0.0 { j.m.pisa(e.mx, e.mz, y + 0.6) } else { j.m.pisa(e.x, e.z, y + 0.6) }
 }
 
-/// Sai do aparelho para o lado de onde veio. `solto`: quem caiu ou foi levado fica onde está.
 pub fn Jogo.larga_treino(mut j: Jogo, solto: bool) {
     let t = j.treino
     if t.k == NAO { return }
@@ -90,7 +75,6 @@ pub fn Jogo.larga_treino(mut j: Jogo, solto: bool) {
     j.treino = Treino {}
     j.corpo = Corpo { av: j.av }
     if solto { return }
-    // da barra ele só dá um passo: quem veio da pista não volta para o meio dos carros
     let e = ESTACOES[t.k]
     let ate: f32 = if e.mx != 0.0 { AO_ALCANCE } else { 0.8 }
     let vx = t.volta_[0] - e.x
@@ -105,10 +89,8 @@ pub fn Jogo.larga_treino(mut j: Jogo, solto: bool) {
 
 priv fn Jogo.para_aparelho(mut j: Jogo, k: u64) { if ESTACOES[k].mx != 0.0 { for n in 0..4u64 { j.povo.gin[12 + k * 4 + n] = 0.0 } } }
 
-/// Espaço, ou o botão do dedo: força mais, e por uns segundos o treino rende mais.
 pub fn Jogo.capricha(mut j: Jogo) { j.treino.ritmo = std.f32.min(1.9, j.treino.ritmo + 0.22) }
 
-/// Um passo do treino. `anda`: quem joga empurrou o direcional.
 pub fn Jogo.treina(mut j: Jogo, anda: bool, dt: f32) {
     let t = j.treino
     let e = ESTACOES[t.k]
@@ -136,7 +118,6 @@ pub fn Jogo.treina(mut j: Jogo, anda: bool, dt: f32) {
     j.eu.yaw = e.yaw
     j.eu.vx = 0.0
     j.eu.vz = 0.0
-    // perto do limite cada repetição rende menos: do corpo de antes ao mais forte dá uns quatro minutos
     let era = j.forma
     j.forma = if e.faz.forca() { std.f32.min(1.0, era + (1.15f32 - era) * 0.009 * t.ritmo * dt) } else { std.f32.max(-1.0, era - (1.15f32 + era) * 0.009 * t.ritmo * dt) }
     for (n, forte, seco) in [(0.34f32, "O músculo começou a aparecer!", "A barriga começou a sumir!"), (0.67f32, "Tás ficando forte, hein!", "Tás ficando sequinho!"), (0.995f32, "Tás o mais forte da cidade!", "Mais seco que isso não dá!")] {
@@ -145,16 +126,12 @@ pub fn Jogo.treina(mut j: Jogo, anda: bool, dt: f32) {
     }
 }
 
-/// Sem treinar, o corpo volta aos poucos ao que era.
 pub fn Jogo.destreina(mut j: Jogo, dt: f32) {
     if j.forma == 0.0 || j.treinando() || j.estado != JOGANDO { return }
     let d = dt / DESTREINA
     j.forma = if modulo(j.forma) <= d { 0.0 } else if j.forma > 0.0 { j.forma - d } else { j.forma + d }
 }
 
-// ---------- o movimento ----------
-
-/// Caminhada no ar: cada perna leva o seu pêndulo. Devolve o giro dele.
 pub fn Maos.anda_no_ar(mut m: Maos, q: f32) -> f32 {
     let a = std.f32.sin(q) * 0.25
     let (s1, c1) = std.f32.sin_cos(a)
@@ -168,7 +145,6 @@ pub fn Maos.anda_no_ar(mut m: Maos, q: f32) -> f32 {
     a
 }
 
-/// Supino sentado: `a` vai de 0, com os braços dobrados, a 1. Devolve o giro da alavanca.
 pub fn Maos.empurra(mut m: Maos, a: f32) -> f32 {
     let g = a * 0.42 - 0.02
     let (sg, cg) = std.f32.sin_cos(g)
@@ -180,12 +156,10 @@ pub fn Maos.empurra(mut m: Maos, a: f32) -> f32 {
     g
 }
 
-/// O corpo de quem treina no lugar `k`, na fase `q`. `s`: tamanho da pessoa.
 pub fn Jogo.exercita(mut j: Jogo, mut c: Corpo, k: u64, q: f32, s: f32, dt: f32) {
     let est = ESTACOES[k]
     let e = 1.0f32 / s
     let m = Maos { tem_e: true, tem_d: true, pes: true, fecha: 1.2, fora: 0.9 }
-    // de 0 a 1 e de volta, com uma parada curta nas pontas
     let u = suave(0.08, 0.92, 0.5f32 - 0.5 * std.f32.cos(q))
     let garra: Garra = .Solta
     c.tras = 0.0
@@ -195,7 +169,6 @@ pub fn Jogo.exercita(mut j: Jogo, mut c: Corpo, k: u64, q: f32, s: f32, dt: f32)
     } else {
         c.firme(dt)
     }
-    // ombro e tornozelo deste corpo, parado
     let om: [f32; 3] = [j.gente.av[c.av].rp[24], j.gente.av[c.av].rp[25], j.gente.av[c.av].rp[26]]
     let to: [f32; 3] = [j.gente.av[c.av].rp[51], j.gente.av[c.av].rp[52], j.gente.av[c.av].rp[53]]
     let quadril = j.gente.av[c.av].rp[7]
@@ -218,7 +191,6 @@ pub fn Jogo.exercita(mut j: Jogo, mut c: Corpo, k: u64, q: f32, s: f32, dt: f32)
             j.mexe_aparelho(k, g, 1.0)
         }
         .Agacha => {
-            // a barra nas costas desce com o tronco, que se inclina enquanto o quadril vai para trás
             m.sobe = u * -0.40
             c.tras = u * -0.20
             m.incl = u * 0.55
@@ -236,7 +208,6 @@ pub fn Jogo.exercita(mut j: Jogo, mut c: Corpo, k: u64, q: f32, s: f32, dt: f32)
             garra = .Barra
         }
         .Ergue => {
-            // com a mão mais perto que isto, o cotovelo dobra tanto que a pele dele faz uma ponta
             let y = om[1] + mistura(-0.01, 0.47, u)
             let z = om[2] + mistura(0.25, 0.05, u)
             m.me = [om[0] + mistura(0.13, 0.06, u), y, z]
@@ -249,7 +220,6 @@ pub fn Jogo.exercita(mut j: Jogo, mut c: Corpo, k: u64, q: f32, s: f32, dt: f32)
             garra = .Barra
         }
         .Rosca => {
-            // o cotovelo fica no lugar e a mão roda em volta dele
             let (sa, ca) = std.f32.sin_cos(mistura(0.22, 2.25, u))
             m.me = [om[0] + 0.05, om[1] - 0.275 - ca * 0.255, om[2] + 0.02 + sa * 0.255]
             m.md = [0.0f32 - m.me[0], m.me[1], m.me[2]]
@@ -271,7 +241,6 @@ pub fn Jogo.exercita(mut j: Jogo, mut c: Corpo, k: u64, q: f32, s: f32, dt: f32)
             m.fora = 0.6
         }
     }
-    // quem já está no movimento segue a mão de perto; entrando, ela chega aos poucos
     c.leva([m.me[0] * e, m.me[1] * e, m.me[2] * e], [m.md[0] * e, m.md[1] * e, m.md[2] * e], true, true, m.cab, m.fecha, if c.fe > 0.9 { 60.0 } else { 9.0 }, dt)
     c.garra = garra
     c.fora = m.fora
@@ -283,13 +252,11 @@ pub fn Jogo.exercita(mut j: Jogo, mut c: Corpo, k: u64, q: f32, s: f32, dt: f32)
     c.pd = [m.pd[0] * e, m.pd[1] * e, m.pd[2] * e]
 }
 
-/// Os aparelhos 0 e 1 usam o quarto e o quinto lugar da lista que o desenho da praça olha.
 priv fn Jogo.mexe_aparelho(mut j: Jogo, k: u64, g: f32, feitio: f32) {
     let v: [f32; 4] = [ESTACOES[k].mx, ESTACOES[k].mz, g, feitio]
     for n in 0..4u64 { j.povo.gin[12 + k * 4 + n] = v[n] }
 }
 
-/// O amigo que está treinando, visto daqui. Verdadeiro se está.
 pub fn Jogo.treina_amigo(mut j: Jogo, mut p: Alguem, antes: u32, mao: u32, dt: f32) -> bool {
     let k = estacao_da_mao(mao)
     if k == NAO {
@@ -311,9 +278,6 @@ pub fn Jogo.treina_amigo(mut j: Jogo, mut p: Alguem, antes: u32, mao: u32, dt: f
     true
 }
 
-// ---------- o corpo ----------
-
-/// O músculo de um corpo chegou: vai para o lugar das expressões do rosto, que no corpo não existem.
 pub fn Gente.poe_musculo(g: Gente, av: u64, d: [u8]) needs { placa.Gl } {
     if av >= g.av.len() || d.len() < 4 { return }
     let n = u32le(d, 0).to_u64()
@@ -329,7 +293,6 @@ pub fn Gente.poe_musculo(g: Gente, av: u64, d: [u8]) needs { placa.Gl } {
     }
 }
 
-/// O corpo de quem joga e o dos amigos acompanham a forma deles. O arquivo do músculo só é pedido por quem precisa.
 pub fn Jogo.modela_todos(mut j: Jogo) needs { placa.Pagina } {
     if j.gente.av.len() == 0 { return }
     j.modela_um(j.av, 0, j.forma)
@@ -348,9 +311,6 @@ priv fn Jogo.modela_um(mut j: Jogo, av: u64, lin: u64, forma: f32) needs { placa
     placa.Pagina.pede(MUSCULO + av.to_u32(), "../gente/musculo/$av.bin")
 }
 
-// ---------- o que os amigos veem ----------
-
-/// Nas marcas que já vão com o lugar de cada um: do terceiro bit em diante o lugar em que treina, e do sétimo a forma. Zero é quem nunca treinou.
 pub fn Jogo.conta_treino(j: Jogo) -> u32 {
     let k = if j.treinando() { j.treino.k.to_u32() + 1 } else { 0u32 }
     k << 2 | (if modulo(j.forma) < 0.02 { 0u32 } else { (j.forma * 31.0 + 32.5).to_u32() }) << 6
@@ -366,23 +326,17 @@ pub fn forma_da_mao(mao: u32) -> f32 {
     if q == 0 { 0.0 } else { (q.to_f32() - 32.0) / 31.0 }
 }
 
-// ---------- a barra ----------
-
 const CROMO: u32 = 0x00F048
 const BORRACHA: u32 = 0x0020A0
-/// Raio da anilha maior.
 const ANILHA: f32 = 0.225
-/// Do meio até a ponta.
 const MEIA_BARRA: f32 = 0.98
 
-/// Um cilindro fechado, deitado em x.
 priv fn cilindro(mut f: Malha, x0: f32, x1: f32, r: f32, cor: u32, mat: u32) {
     anel(mut f, [x0, r], [x0, 0.0], cor, 0, mat)
     anel(mut f, [x1, r], [x0, r], cor, 0, mat)
     anel(mut f, [x1, 0.0], [x1, r], cor, 0, mat)
 }
 
-/// Barra com duas anilhas de cada lado, deitada em x.
 priv fn barra() -> Malha {
     let f = Malha.nova()
     cilindro(mut f, -0.66, 0.66, 0.0145, 0xFFC4C6C8, CROMO)
@@ -392,7 +346,6 @@ priv fn barra() -> Malha {
     f
 }
 
-/// As barras: na mão de quem treina, ou no chão esperando. Só de perto, e a malha só vai para a placa na primeira vez.
 pub fn Jogo.barras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     for k in 0..ESTACOES.len() {
         let e = ESTACOES[k]
@@ -419,27 +372,21 @@ pub fn Jogo.barras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl 
     }
 }
 
-/// Quem joga está com a barra na mão?
 priv fn Jogo.com_a_barra(j: Jogo) -> bool { j.treinando() && ESTACOES[j.treino.k].faz.com_barra() && j.corpo.fe > 0.5 && !j.some_eu }
 
 priv fn Jogo.minha_barra(j: Jogo) -> [f32; 16] { vezes(lugar(j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 0.0), j.gente.barra_na_mao(j.av, 0, ESTACOES[j.treino.k].faz == .Rosca)) }
 
-/// Para o quadro dobrado: a barra na mão anda por conta própria. A caixa é justa, porque há parede e chão perto: desconta a folga que
-/// `caixa_movida` dá aos carros.
 pub fn Jogo.barra_que_anda(j: Jogo, mut q: Vec<Corpo3>) {
     if j.com_a_barra() { q.push(Corpo3 { quem: BARRA_ANDA, m: j.minha_barra(), cx: [MEIA_BARRA - 0.10, 0.015 - ANILHA, ANILHA - 0.10, ANILHA - 0.28] }) }
 }
-/// Número da barra entre os corpos, longe dos das pessoas e dos carros.
 const BARRA_ANDA: u64 = 900000000000
 
-/// O meio entre as duas palmas, no espaço da pessoa, com a barra atravessada de uma à outra.
 priv fn Gente.barra_na_mao(g: Gente, av: u64, lin: u64, rosca: bool) -> [f32; 16] {
     let p: [[f32; 3]; 2] = [[0.0f32; 3]; 2]
     for i in 0..2u64 {
         let punho = g.osso(av, lin, 10 + i * 4)
         let no = g.osso(av, lin, 32 + i * 10)
         let f: [f32; 3] = [no[0] - punho[0], no[1] - punho[1], no[2] - punho[2]]
-        // a palma olha para a frente com a mão para cima, e na rosca com ela para baixo
         let l = hip(f[1], f[2]) + 0.0001
         let v: f32 = if rosca { -0.026 } else { 0.026 }
         p[i] = [punho[0] + f[0] * 0.82, punho[1] + f[1] * 0.82 - f[2] / l * v, punho[2] + f[2] * 0.82 + f[1] / l * v]
@@ -448,9 +395,6 @@ priv fn Gente.barra_na_mao(g: Gente, av: u64, lin: u64, rosca: bool) -> [f32; 16
     lugar((p[0][0] + p[1][0]) / 2.0, (p[0][1] + p[1][1]) / 2.0, (p[0][2] + p[1][2]) / 2.0, vira, 0.0, 0.0)
 }
 
-// ---------- para a página ----------
-
-/// A forma guardada no aparelho, ao abrir o jogo.
 @export("jogo_forma")
 pub fn poe_forma(h: u64, v: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.forma = limita(v, -1.0, 1.0) } }
 
@@ -467,7 +411,6 @@ pub fn mede_treino(h: u64, k: u32) -> f64 {
     } }
 }
 
-/// Só para os testes: começa a treinar no lugar `k`, de onde estiver.
 @export("jogo_treina")
 pub fn treina_de_fora(h: u64, k: u32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>

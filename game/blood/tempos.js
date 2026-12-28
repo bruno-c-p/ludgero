@@ -1,5 +1,3 @@
-// ?tempos: quanto levou cada etapa da abertura, num quadro que cabe num print. Só é baixado quando pedido.
-// Os serviços se misturam com as etapas: eles somam o trabalho da página, e o que sobra é espera pela rede, pelas fotos ou pela placa.
 const ETAPAS = [['pagina', 'página e programas'], ['compilado', 'jogo.wasm pronto'], ['nascido', 'jogo criado'], ['mundo', 'arquivos do mundo'], ['rede', 'último arquivo que a abertura espera'], ['placa', 'última foto na placa'], ['fotos', 'veículos e folhagem'], ['cidade', 'cidade montada'], ['aberto', 'pronto para jogar']];
 const SERVICOS = [['programa', 'contas do jogo'], ['abrir', 'abrindo fotos (várias juntas)'], ['subir', 'fotos para a placa'], ['aquecer', 'aquecimento'], ['placa', 'esperando a placa']];
 const s2 = ms => (ms / 1000).toFixed(2).replace('.', ',') + ' s';

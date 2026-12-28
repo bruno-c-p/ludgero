@@ -1,7 +1,5 @@
-// O jogo inteiro rodando, em lugares, horas e ações sorteados.
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { paraTodo } from './base.mjs'; import { A, anda, CAIDO, lugar, naRua, noJogo, pega, PONTES } from './cidade.mjs';
 
-// quem já existe longe só ganha o corpo inteiro ao chegar perto, e é nessa hora que nascia com o quadril no chão: por isso o vaivém, sem esperar a rua
 test('bce9bb4e: quem entra no alcance não aparece enterrado até o joelho', () => paraTodo(4, s => ({ dx: s.entre(-12, 12), dz: s.entre(-12, 12), longe: s.entre(110, 170), yaw: s.entre(-3, 3), hora: s.entre(9, 18) }), noJogo((g, { dx, dz, longe, yaw, hora }) => {
   let vistos = 0; const x = 36 + dx, z = -20 + dz; g.vai(x, z, yaw, hora); for (let volta = 0; volta < 4; volta++) { g.e.jogo_vai(g.j, volta % 2 ? x : x + longe, z, yaw, hora); for (let i = 0; i < 60; i++) { anda(1, 1 / 60); for (let q = 0; q < g.n(18); q++) { const h = A(q, 14); if (h > -1) { vistos++; assert.ok(h > .6, `quadril a ${h.toFixed(2)} m no quadro ${i}`); } } } }
   assert.ok(vistos, 'ninguém por perto: o caso não prova nada');
@@ -11,7 +9,7 @@ test('b343c140: Ir pra lá logo depois de um tombo leva o jogador, e o corpo ca�
   const d = Math.hypot(g.n(3) - para[0], g.n(4) - para[1]); assert.ok(d < 9, `ficou a ${d.toFixed(1)} m do lugar marcado`);
 })));
 const naPonte = depois => noJogo((g, { p, t }) => {
-  const r = PONTES[p], q = r.p, [x, z] = naRua(r, Math.floor(q.length / 4) - (q.length === 4), t); g.vai(x, z); g.e.jogo_vai(g.j, x, z, 0, 15); depois(g); // com o lugar montado, a altura das cabeceiras vale
+  const r = PONTES[p], q = r.p, [x, z] = naRua(r, Math.floor(q.length / 4) - (q.length === 4), t); g.vai(x, z); g.e.jogo_vai(g.j, x, z, 0, 15); depois(g);
   const pontas = Math.min(g.e.jogo_altura(g.j, q[0], q[1]), g.e.jogo_altura(g.j, q.at(-2), q.at(-1))), y = g.n(47); assert.ok(y > pontas - 1, `${r.nome || r.classe}: está a ${y.toFixed(1)} m, e as cabeceiras a ${pontas.toFixed(1)}`);
 }), ponte = s => ({ p: s.inteiro(0, PONTES.length - 1), t: s.entre(.3, .7) });
 test('e9aa4566: quem é posto em cima de uma ponte chega ao tabuleiro, e não ao leito do rio', () => paraTodo(8, ponte, naPonte(() => { })));

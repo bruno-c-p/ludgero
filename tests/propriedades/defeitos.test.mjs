@@ -1,4 +1,3 @@
-// O livro dos defeitos (defeitos.tsv) e os testes dizem a mesma coisa: quem está como "propriedade" tem teste com o número do commit, e todo número de teste está no livro.
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path';
 const AQUI = import.meta.dirname, linhas = fs.readFileSync(path.join(AQUI, 'defeitos.tsv'), 'utf8').trim().split('\n').slice(1).map(l => l.split('\t'));
 test('cada propriedade do livro existe, e cada teste está no livro', () => {

@@ -1,5 +1,3 @@
-// O que os testes de propriedade do trânsito e de quem anda na rua ainda deixavam passar: o carro largado na faixa e a quina da fuga.
-// As cenas são montadas como em rua.test.mjs, mas cada caso abre um jogo: o que acontece nele não depende dos casos de antes.
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { paraTodo, Sorte } from './base.mjs'; import { A, abre, anda, g, V } from './cidade.mjs';
 
 const FOGE = 3, FUSCA = 2, MEIA = Math.PI / 2;
@@ -8,15 +6,12 @@ const acha = num => carros().find(i => V(i, 14) === num) ?? -1;
 const simula = (seg, depois, dt = 1 / 30) => { for (let t = 0; t < seg - 1e-9; t += dt) { g.e.jogo_simula(g.j, dt); if (depois(t) === false) return; } };
 const vai = (x, z, yaw = 0) => { g.e.jogo_perdoa(g.j); g.vai(x, z, yaw, 15); };
 const PRACAS = [[60, -85], [-42, -140], [200, -60], [41, -28], [0, -30], [-20, -90]];
-/** Um veículo vazio em (x, z), apontado para `a`; devolve o número dele. */
 const larga = (x, z, a, tipo = FUSCA) => {
   const y = a - MEIA, px = x - Math.sin(y) * 6, pz = z - Math.cos(y) * 6; g.e.jogo_vai(g.j, px, pz, y, 15);
   for (let i = 0; !g.e.jogo_surge(g.j, tipo); i++) { assert.ok(i < 40, 'o modelo não chegou: o caso não prova nada'); g.passo(.05); }
   g.e.jogo_vai(g.j, x - Math.cos(a) * 40, z + Math.sin(a) * 40, y, 15); return V(g.n(14) - 1, 14);
 };
-/** (x, z) a `f` metros à frente e `l` à direita do veículo `i`. */
 const frente = (i, f, l = 0) => { const a = V(i, 2); return [V(i, 0) + Math.sin(a) * f + Math.cos(a) * l, V(i, 1) + Math.cos(a) * f - Math.sin(a) * l]; };
-/** Jogo novo, e nele alguém do trânsito vindo depressa, sem ninguém pela frente; nulo se não apareceu. */
 const vindo = (s, serve) => {
   abre();
   for (let k = 0; k < 12; k++) {
@@ -26,7 +21,6 @@ const vindo = (s, serve) => {
   }
   return null;
 };
-/** Anda `seg` segundos olhando o largado `e` e quem vem, `q`: o quanto o largado saiu do lugar e se quem vem o deixou para trás. */
 const passagem = (e, q, seg) => {
   const de = [V(acha(e), 0), V(acha(e), 1)]; let mexeu = 0, forca = 0, aoLado = false, passou = false;
   simula(seg, () => {
@@ -50,7 +44,6 @@ test('9f369e93: caminhão passa pelo carro largado na faixa sem voltar para cima
   assert.ok(provados >= 2, `${provados} caminhões chegaram ao carro largado: o caso não prova nada`);
 });
 
-// uma cena achada entre 300: quem sai da curva ainda virando só via o largado quando já estava em cima dele
 test('1d0019ad: quem ainda está virando vê o carro largado a tempo de não empurrá-lo', async () => {
   const S = new Sorte(43 * 7919 + 1), q = vindo(S, () => true); assert.ok(q !== null, 'ninguém vindo: o caso não prova nada');
   const i = acha(q), a = V(i, 2), e = larga(...frente(i, Math.max(12, V(i, 5) * S.entre(1.3, 2.8)), S.entre(-1, 1)), a); assert.ok(acha(q) >= 0 && acha(e) >= 0, 'um dos dois sumiu: o caso não prova nada');
@@ -58,7 +51,6 @@ test('1d0019ad: quem ainda está virando vê o carro largado a tempo de não emp
   assert.ok(r.mexeu < .05, `empurrou o largado ${r.mexeu.toFixed(2)} m, a ${r.forca.toFixed(2)} m/s`); assert.ok(r.passou, 'não passou do largado');
 });
 
-// comprimento de cada metade, de frota.blood: os modelos 0, 1 e 4 e o fusca
 const METADE = { 0: 2.175, 1: 1.905, 4: 2.6275 }, METADE_FUSCA = 2;
 
 test('1d0019ad: quem está preso atrás de um carro largado não dá ré em cima de outro que está logo atrás', async () => {
@@ -73,7 +65,6 @@ test('1d0019ad: quem está preso atrás de um carro largado não dá ré em cima
   assert.ok(provados, 'ninguém ficou entre os dois largados: o caso não prova nada');
 });
 
-// a quina em que dois se juntavam fica para o sul da praça: quem atira está perto dela
 test('bbfc7971: dois que fogem para a mesma quina não ficam um no lugar do outro', async () => {
   let perto = 0;
   await paraTodo(8, s => ({ x: s.entre(-10, 10), z: s.entre(-57, -37), yaw: s.entre(-3, 3) }), ({ x: px, z: pz, yaw }) => {

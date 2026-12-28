@@ -1,7 +1,5 @@
-// Chevrolet Vectra GLS 2.2 sedã quatro portas, 2000 a 2005, motor atravessado e tração dianteira: o que só ele tem. A pele está em vectra_forma.js e a montagem em serie.js.
 import * as g from './geo.js'; import * as Pc from './pecas.js'; import * as s from './serie.js'; import { dentro } from './serie_dentro.js'; import { forma, EIXO, ARCO } from './vectra_forma.js';
 const { add, norm, mix, suave } = g, AB = p => Math.abs(p[0]);
-// recortes, lidos nas fotos
 const vPorta = s.deLado([[.728, .950], [.700, 1.020], [.540, 1.140], [.330, 1.262], [.160, 1.332], [.040, 1.354], [-.226, 1.358], [-.142, .958]], .020), vTras = s.deLado([[-.384, 1.360], [-.830, 1.346], [-.900, 1.316], [-.938, 1.262], [-1.006, .990], [-.326, .964]], .020), vQuarto = s.deLado([[-.992, 1.314], [-1.090, 1.274], [-1.200, 1.214], [-1.312, 1.132], [-1.390, 1.058], [-1.360, 1.006], [-1.148, .984]], .024);
 const brisa = (() => { const f = s.poli(s.sim([[0, .990], [.35, .988], [.660, .992], [.598, 1.180], [.538, 1.336], [.500, 1.352], [.25, 1.366], [0, 1.370]]), .032); return p => p[2] < 0 || p[2] > 1.02 ? 1 : f(p[0], p[1]); })();
 const vigia = (() => { const f = s.poli(s.sim([[0, 1.094], [.40, 1.092], [.586, 1.086], [.555, 1.210], [.512, 1.330], [.460, 1.356], [.25, 1.374], [0, 1.378]]), .034); return p => p[2] > -.85 ? 1 : f(p[0], p[1]); })();
@@ -15,25 +13,20 @@ const lanterna = s.cruza(s.atras2([[.473, .692], [.542, .945], [.90, .945], [.90
 const saia = p => Math.max(p[1] - .362, p[2] + 1.98, AB(p) - .66), yF = z => .6215 - .0098 * z;
 function pecas(T) {
   const { O, fino, med, fr, tr, lat, ci } = T;
-  // frente: grade em moldura cromada, farol largo com dois canhões, filete no para-choque, tomada de ar e neblina redonda no fundo do nicho
   s.nicho(T, grade, .040, 'fundo', 'preto'); if (med) { s.moldura(T, grade, .0085, .0050, 'cromo'); s.barras(T, grade, [.644, .662, .680, .698], { mat: 'plastico', larg: .0040, fundo: .014, d: -.008 }); } { const h = fr(0, .672); T.emb(O, { p: add(h.p, h.n, .004), n: h.n }, .040); }
   s.farolDe(T, farol, { prof: .070, conchas: [[.610, .686, .043], [.500, .682, .038]], liso: 1 }); if (med) for (const q of [1, -1]) { const h = fr(q * .715, .690); O.poe('ambar', Pc.aponta(g.torno([[0, .010], [.008, .008], [.013, 0], [.013, -.012]], 18), add(h.p, [0, 0, -1], .034), norm([q * .4, 0, 1]))); } if (med) s.moldura(T, farol, .0018, .0024, 'preto', { vezes: 0, passo: .006 });
   for (const f of [entrada, neblina]) s.nicho(T, f, .050, 'fundo', 'plastico'); if (med) { s.barras(T, entrada, [.350, .370, .390, .410], { mat: 'preto', larg: .0040, fundo: .016, d: -.012 }); s.barras(T, neblina, [.360, .400], { mat: 'preto', larg: .0035, fundo: .014, d: -.022 });
     for (const q of [1, -1]) { const h = fr(q * .634, .392), n = norm([q * .10, 0, 1]), P = m => Pc.aponta(m, add(h.p, n, -.016), n); O.poe('refletor', P(g.torno([[0, .006], [.020, .005], [.029, 0]], T.R(28)))).poe('cromoR', P(g.torno([[.029, 0], [.034, .001], [.035, -.030]], T.R(28)))); }
     for (const q of [1, -1]) s.lamina(T, { y: .5475, ang: 1, de: q * .23, ate: q * .83, fora: 0, pf: [[-.0165, -.003], [-.0165, .003], [-.012, .006], [.012, .006], [.0165, .003], [.0165, -.003]], mat: 'pintura' }); }
-  // friso da cor do carro, com o repetidor âmbar na ponta da frente
   for (const [a, b] of [[.856, -.213], [-.254, -1.022]]) s.friso(T, a, b, yF, s.perfilFriso(.0190, .0110), 'pintura'); s.friso(T, .955, .888, yF, s.perfilFriso(.0190, .0110), 'pintura'); if (med) for (const q of [1, -1]) { const h = lat(.925, yF(.925), q); O.poe('ambar', Pc.aponta(g.bloco(.006, .010, .020, .006, 3), add(h.p, h.n, .010), h.n)); }
-  // traseira: lanterna de canto com a faixa fumê, placa no nicho da tampa
   if (med) s.lanternaDe(T, lanterna, [[p => p[1] - .800, 'vermelho'], [p => Math.max(p[1] - .884, AB(p) - .700), 'fumeE']], 'vermelho'); else s.lente(T, lanterna, 'vermelho'); if (fino) s.moldura(T, lanterna, .0016, .0022, 'preto', { vezes: 0 });
   s.nicho(T, nichoP, .020, 'pintura'); s.placas(T, { yf: .530, zf: fr(0, .530).p[2] + .010, yt: .795, zt: tr(0, .795).p[2] + .012 });
   if (med) { T.emb(O, tr(0, .972), .032); const h = tr(0, .915); O.poe('cromo', Pc.aponta(g.torno([[0, .008], [.008, .007], [.011, .002], [.011, -.022]], 18), h.p, h.n)); const nome = (t, x, y, a) => s.letreiro(O, t, (u, v) => { const q = tr(x - u, y + v); return { p: add(q.p, q.n, .0006), n: q.n }; }, a, { traco: .13 }); nome('VECTRA', .500, .960, .022); nome('2.2', -.440, .960, .022); }
-  // retrovisor em gota: o braço nasce fino no pé do vidro e engrossa até a concha, como no carro
   s.espelhos(T, { c: [.915, .990, .585], w: .088, h: .056, f: .052, r: .028, base: [.700, .950], mat: 'pintura', haste: .020 });
   for (const q of [1, -1]) { const b = lat(.745, .955, q).p, P = [[b[0] - q * .045, b[1], b[2] + .020], [b[0] + q * .030, .962, .725], [q * .855, .980, .640], [q * .905, .990, .592]], l = g.lin(fino ? 14 : med ? 6 : 3).map(t => { const u = 1 - t; return { p: [0, 1, 2].map(i => u * u * u * P[0][i] + 3 * u * u * t * P[1][i] + 3 * u * t * t * P[2][i] + t * t * t * P[3][i]), n: [0, 1, 0] }; }); O.poe('pintura', g.varre(l, g.elipse(.050, .046, fino ? 20 : 8), { escala: t => .62 + .42 * t })); }
   if (med) { for (const [z, y] of [[-.100, .792], [-1.005, .828]]) s.macaneta(T, z, y, { w: .068, h: .022, tipo: 'puxa', mat: 'pintura', fundo: 'pintura' }); const h = lat(-1.625, .790, -1); O.poe('dobra', Pc.aponta(g.varre(Object.assign(g.lin(33).slice(0, -1).map(t => { const a = t * Math.PI * 2; return { p: [.0004, Math.sin(a) * .076, Math.cos(a) * .076], n: [1, 0, 0] }; }), { fechado: 1 }), g.retR(.0014, .0006, .0004, 1)), h.p, h.n));
     O.poe('cromo', Pc.tubo([[-.590, .285, -2.02], [-.590, .280, -2.165]], .024, { n: 18 })); { const c = ci(0, -.98); O.poe('preto', Pc.tubo([c.p, [0, c.p[1] + .020, -1.00], [0, c.p[1] + .20, -1.18]], .0030, { n: 6 })); } }
 }
-// liga leve de sete raios largos, com a janela arredondada perto do aro
 const roda = k => s.rodaDe({ r: EIXO.r, aro: .204, larg: .200, k, flanco: .98, passos: 96, pf: [[.214, -.014], [.2165, -.006], [.212, -.002], [.204, -.010], [.196, -.028], [.180, -.026], [.150, -.012], [.110, -.006], [.075, -.010], [.052, -.020], [.030, -.022]], mat: 'rodaP',
   furo: (r, a) => { const n = 7, P = Math.PI * 2 / n, d = (.5 - Math.abs(((a / P) % 1 + 1) % 1 - .5)) * P, u = r * Math.cos(d), v = r * Math.sin(d), w = mix(.010, .050, suave(.092, .165, u)); return Math.max(v - w, .094 - u, r - .187); },
   centro: (h, N) => ({ preto: g.junta(...g.lin(6).slice(0, 5).map(t => { const a = t * Math.PI * 2; return g.poe(g.torno([[0, .0010], [.010, .0010], [.011, -.004]], 12), g.M4([h - .012, Math.cos(a) * .054, Math.sin(a) * .054])); })), cromoE: g.torno([[0, h - .008], [.026, h - .009], [.030, h - .014], [.030, h - .022]], 28) }) });
@@ -44,7 +37,6 @@ export const carro = s.serie({ forma, EIXO, ARCO, comp: 4.49, alt: 1.44, larg: .
   janelas: [vPorta, vTras, vQuarto], brisa, vigia, frisoJ: { borracha: .012 }, frisoB: { borracha: .012 },
   paineis: [porta1, porta2, capo, mala, paraF, paraT], furos: [farol, grade, entrada, neblina, lanterna, nichoP], zonas: [[aroG, 'cromo'], [saia, 'plastico']], beico: 'pintura',
   limpa: [{ x0: .430, y0: .998, x1: -.070, y1: 1.014 }, { x0: -.100, y0: .996, x1: -.590, y1: .996 }], roda, pecas,
-  // painel inteiro escuro, relógio de velocidade grande no meio, volante de quatro raios com airbag
   dentro: T => dentro(T, { cx: .360, vy: .895, vz: .330, vr: .190, raios: 4, almofada: 'larga', topo: .982, pe: .665, face: .465, gordo: .031, puxa: .12, capela: { w: .210, h: .088, y: .938 }, mostra: [['giro', .104, -.008, .044], ['vel', 0, 0, .062], ['gas', -.104, .016, .025], ['temp', -.128, -.034, .022]], max: 240, giro: 7, estilo: 'vectra', luzY: -.064,
     difY: .905, radio: .822, ar: .750, consola: .125, piso: .270, tunel: .13, cambio: [0, .420, .24, .600, .200], freio: [0, .420, -.17, .490, .03], pedais: .67, banco: { x: .360, y: .385, z: -.09, w: .260, f: .252, alt: .335, deita: .31, p: .065 }, tras: { y: .395, z: -.98, w: .61, alt: .310, deita: .38, cabeca: 1 },
     porta: [.66, -.24], traseira: [-.30, -1.00], portas4: 1, manivela: 0, cinto: -.265, chapeleira: { y: 1.035, z: [-1.25, -1.58], w: .57 }, espelho: [0, 1.270, .380], sol: .15, olho: [.360, 1.145, -.105], esp: [.915, .990, .528, .155, .086, .046] }) });

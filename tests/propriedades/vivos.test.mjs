@@ -1,12 +1,9 @@
-// Consertos em código que segue no ar e que tinham sido dados por perdidos pelo título: a rua, a abertura, o painel, a folha de estilo e a página.
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import zlib from 'node:zlib'; import { abreJogo, importa, le, paraTodo, Sorte } from './base.mjs';
 import { anda, g, noJogo, V } from './cidade.mjs';
 
-const CAMERA = 16; // a tecla C
+const CAMERA = 16;
 const passos = (j, n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { j.e.jogo_perdoa(j.j); j.passo(dt); } };
 
-// ---- a rua
-/** Alguém do trânsito vindo reto, depressa e sem nada na frente, ou -1. */
 const quemVem = () => { for (let i = 0; i < g.n(14); i++) { if (V(i, 4) !== 2 || V(i, 3) > 60 || V(i, 5) < 6.5 || V(i, 10) !== 0) continue; const a = V(i, 2), s = Math.sin(a), c = Math.cos(a); let livre = true; for (let k = 0; k < g.n(14); k++) if (k !== i) { const x = V(k, 0) - V(i, 0), z = V(k, 1) - V(i, 1), f = x * s + z * c; if (f > -8 && f < 40 && Math.abs(x * c - z * s) < 2.6) livre = false; } if (livre) return i; } return -1; };
 const acha = n => { for (let i = 0; i < g.n(14); i++) if (V(i, 14) === n) return i; return -1; };
 let chegadas = 0;
@@ -19,30 +16,24 @@ test('970206d7: quem vem dirigindo espera atrás do carro em que alguém está e
   if (perto > 9) return; chegadas++; assert.ok(pancada <= .8, `bateram no carro e o empurraram a ${pancada.toFixed(1)} m/s`); assert.ok(!caiu, 'derrubaram quem estava entrando');
 })).then(() => assert.ok(chegadas >= 3, `só ${chegadas} chegaram perto: o caso não prova nada`)));
 
-// ---- o carro por dentro
 test('149e4647: carro cujo painel e volante ainda não chegaram é visto de fora, e por dentro quando chegam', () => paraTodo(3, s => ({ tipo: s.um([0, 1, 2, 3, 4, 5]), l: s.um([[60, -85], [41, -28], [200, -60]]) }), ({ tipo, l }) => {
-  const presos = []; let k = 600; // o interior do veículo k vem no arquivo k.perto.bin, com o número 600+k
+  const presos = []; let k = 600;
   const j = abreJogo({ troca: (u, b) => { if (!u.includes('.perto.bin')) return b; presos.push(b); return null; } }); j.e.jogo_estado(j.j, 1); j.passo();
   j.vai(...l, 0, 15); for (let i = 0; i < 300 && !j.e.jogo_surge(j.j, tipo); i++) passos(j, 1);
-  // o veículo é seguido pelo número dele, porque os da rua entram e saem da lista
   const num = j.e.jogo_veiculo(j.j, j.n(14) - 1, 14), V = k => { for (let i = 0; i < j.n(14); i++) if (j.e.jogo_veiculo(j.j, i, 14) === num) return j.e.jogo_veiculo(j.j, i, k); assert.fail('o veículo sumiu: o caso não prova nada'); };
   j.e.jogo_vai(j.j, V(0) + Math.cos(V(2)) * 1.9, V(1) - Math.sin(V(2)) * 1.9, V(2), 15); passos(j, 5); j.e.jogo_carro(j.j); for (let i = 0; i < 600 && (j.n(7) !== 0 || i < 120); i++) passos(j, 1); assert.equal(j.n(7), 0, 'não entrou: o caso não prova nada');
   const longe = () => Math.hypot(j.n(70) - V(0), j.n(72) - V(1));
-  for (let modo = 0; modo < 3; modo++) { j.e.jogo_tecla(j.j, CAMERA, 1); j.e.jogo_tecla(j.j, CAMERA, 0); passos(j, 2); } // a terceira é a de dentro
+  for (let modo = 0; modo < 3; modo++) { j.e.jogo_tecla(j.j, CAMERA, 1); j.e.jogo_tecla(j.j, CAMERA, 0); passos(j, 2); }
   passos(j, 30); assert.ok(presos.length, 'o interior não foi pedido: o caso não prova nada'); assert.ok(longe() > 2, `a câmera está a ${longe().toFixed(2)} m do meio de um carro sem painel nem volante`);
   k += V(3); for (const b of presos) j.entrega(k, b[0] === 31 && b[1] === 139 ? zlib.gunzipSync(b) : b); passos(j, 60); assert.ok(longe() < 1.5, `com o interior em mãos a câmera ficou a ${longe().toFixed(1)} m: o caso não prova nada`);
 }));
 
-// ---- a abertura
-/** Abre o jogo com os pedidos da abertura saindo na ordem de `s`, e um deles só depois de `atraso` quadros. */
 function abreFora(s, atraso) {
   const Era = WebAssembly.Instance, fila = []; let quadros = 0, juntando = true, preso = null, cedo = null, e;
   WebAssembly.Instance = function (m, imp) {
-    // o endereço é guardado já na chamada: os montados na hora somem da memória do jogo logo depois
     const env = { ...imp.env }, chama = ([k, id, u]) => { const p = e.blood_alloc(u.length, 1) >>> 0; new Uint8Array(e.memory.buffer).set(u, p); imp.env[k](id, p, u.length); };
     for (const k of ['pagina_pede', 'pagina_pede_pontos']) env[k] = (id, p, n) => juntando ? fila.push([k, id, new Uint8Array(e.memory.buffer, p >>> 0, n).slice()]) : imp.env[k](id, p, n);
     e = new Era(m, { env }).exports;
-    // sem jogo_aceita a página entrega tudo como chega, e quem veio antes da vez tem que esperar dentro do jogo
     return { exports: { ...e, jogo_aceita: null, jogo_novo: () => { const j = e.jogo_novo(); juntando = false; assert.ok(fila.length > 10, 'a abertura não pediu arquivo: o caso não prova nada'); for (let i = fila.length - 1; i > 0; i--) { const k = s.inteiro(0, i); [fila[i], fila[k]] = [fila[k], fila[i]]; } preso = fila.pop(); fila.forEach(chama); return j; }, jogo_passo: (...a) => { if (++quadros === atraso) chama(preso); e.jogo_passo(...a); if (quadros <= atraso && e.jogo_numero(a[0], 50) === 1) cedo ??= quadros; } } };
   };
   try { const j = abreJogo(); return { j, cedo, quadros }; } finally { WebAssembly.Instance = Era; }
@@ -54,10 +45,8 @@ test('fc2bc969: os arquivos chegam em qualquer ordem, o jogo só abre com todos,
   assert.equal(cedo, null, `abriu no quadro ${cedo}, sem o arquivo que só chegou no ${atraso}`); assert.ok(quadros > atraso, 'o arquivo atrasado nem fez falta: o caso não prova nada'); assert.deepEqual(CHAO(j), certo);
 }));
 
-// ---- o que a página faz com o que o jogo manda
 const estilo = () => le('game/blood/dedo.css').toString();
 const elemento = () => { const marcas = new Set(); const e = { marcas, style: { setProperty() { } }, dataset: {}, children: [], classList: { toggle: (n, on = !marcas.has(n)) => { on ? marcas.add(n) : marcas.delete(n); }, add: n => marcas.add(n), remove: n => marcas.delete(n), contains: n => marcas.has(n) }, append() { }, querySelector: () => elemento(), addEventListener() { }, setAttribute() { }, getContext: () => null }; e.firstChild = { textContent: '' }; return e; };
-/** Os elementos da página pelo nome, criados quando alguém pergunta. */
 const paginaDeMentira = () => { const por = {}, $ = i => por[i] ??= Object.assign(elemento(), { children: Array.from({ length: 5 }, elemento) }); Object.assign(globalThis, { window: globalThis, location: new URL('http://localhost/blood/?sem=cedo'), matchMedia: () => ({ matches: false }), document: { getElementById: $, createElement: () => elemento(), body: $('body'), documentElement: $('html'), addEventListener() { } } }); globalThis.localStorage ??= {}; return $; };
 
 test('149e4647: com estrelas a página marca o quadro de procurado, que é o que tira o dinheiro de baixo dele', async () => {
@@ -67,7 +56,6 @@ test('149e4647: com estrelas a página marca o quadro de procurado, que é o que
   });
 });
 
-// as duas regras que escondem uma coisa atrás da outra no celular, lidas como o navegador lê: marcas do corpo, depois o elemento
 const visivel = (css, id, corpo) => { let v = true; for (const [, sel, decl] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) { const m = /visibility:(hidden|visible)/.exec(decl); if (!m) continue; for (const um of sel.split(',')) { const q = /^((?:\.[\w-]+)+) #([\w-]+)$/.exec(um.trim()); if (q && q[2] === id && q[1].slice(1).split('.').every(c => corpo.includes(c))) v = m[1] === 'visible'; } } return v; };
 test('911028a8: no celular, com a lista do comércio aberta o cartão do pedido não fica por baixo dela, e volta quando ela fecha', () => paraTodo(100, s => ({ outras: ['jogando', 'dentro', 'capacete', 'semrelogio'].filter(() => s.sim()), aberta: s.sim() }), ({ outras, aberta }) => {
   const corpo = ['dedo', ...outras, ...(aberta ? ['nobalcao'] : [])]; assert.equal(visivel(estilo(), 'ped', corpo), !aberta, `lista ${aberta ? 'aberta' : 'fechada'}: cartão ${visivel(estilo(), 'ped', corpo) ? 'à mostra' : 'escondido'}`);
@@ -99,14 +87,12 @@ const nasFolhas = juncao => () => {
 test('3a5b2d05: as folhas de estilo vão sem marca de junção e com as chaves fechadas', nasFolhas(true));
 test('1bfd1052: nenhuma junção deixa um bloco repetido na folha de estilo', nasFolhas(false));
 
-// ---- falas
 const GIRIA = /(?<![\p{L}])(tchê|bah|capaz|barbaridade|guri|guria|piá|tri|bagual|tás|tolo|istepô|és)(?![\p{L}])/iu;
 test('dafea66e: ninguém fala gíria gaúcha nem manezinho', async () => {
   const f = await importa('game/js/falas.js'), tudo = []; const junta = x => { if (typeof x === 'string') tudo.push(x); else if (x && typeof x === 'object') Object.values(x).forEach(junta); }; junta([f.FALA, f.OI, f.MEDO, f.POLICIA, f.PAPO, ['ve', 'ne'].map(d => ['OI', 'FALA', 'MEDO'].map(q => f.fala(d, q)))]);
   assert.ok(tudo.length > 80, `só ${tudo.length} falas: o caso não prova nada`); assert.deepEqual(tudo.filter(t => GIRIA.test(t)), []);
 });
 
-// ---- depois de uma queda
 test('345d1e17: se a página fechou sozinha, abre de novo no gráfico leve, e o resto das opções fica', async () => {
   paginaDeMentira(); const { confere } = await importa('game/blood/diario.js');
   await paraTodo(200, s => ({ opt: { q: s.inteiro(0, 2), sens: s.entre(.3, 2.5), vol: s.u(), ...(s.sim(.7) ? { esc: s.um([.6, .75, 1, 1.25]) } : {}) }, saiu: +s.sim(.3) }), async ({ opt, saiu }) => {
@@ -121,9 +107,7 @@ test('8e6be1c3: depois de uma queda a escala de resolução escolhida volta ao i
   });
 });
 
-// ---- os arquivos pela rede
 let rede = null;
-/** Importa um módulo que puxa rede.js sem deixar o relógio dele de pé, nem sair atrás do jogo.wasm. */
 async function semRede(f) {
   paginaDeMentira(); const era = { s: globalThis.setInterval, f: globalThis.fetch }; globalThis.setInterval = () => 0; globalThis.fetch = () => new Promise(() => { });
   try { return await importa(f); } finally { globalThis.setInterval = era.s; globalThis.fetch = era.f; }
@@ -137,7 +121,6 @@ test('5e43674b: arquivo que não vem é pedido de novo até vir, seja erro do se
   });
 });
 
-// ---- o mapa grande
 test('a8816365: fechar o mapa da cidade devolve a memória dos desenhos feitos', async () => {
   await semRede('game/blood/mapa.js'); const $ = paginaDeMentira(), telas = []; const nada = new Proxy(function () { }, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : k === 'width' ? 9 : nada, set: () => true, apply: () => nada });
   const tela = () => { const c = Object.assign(elemento(), { width: 0, height: 0 }); c.getContext = () => new Proxy({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }, { get: (o, k) => o[k] ?? nada, set: () => true }); telas.push(c); return c; };

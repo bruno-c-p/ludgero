@@ -1,11 +1,7 @@
-/// Volume da copa, como em game/js/veg_copa.js. As folhas viram um mapa grosso de densidade; em cada casa dele, 26 direções dizem quanto céu chega ali.
-/// Disso saem a normal de cada canto de cartão, que aponta para onde a copa está mais aberta, e a claridade, que cai para dentro dela.
-/// Os três níveis de uma árvore leem o mesmo mapa, então a luz não muda quando a versão troca com a distância.
 namespace jogo
 
 struct Volume { o: [f32; 3], h: f32, t: [u64; 3], n: Vec<f32>, peso: f32, topo: f32 }
 
-/// `p`: x, y, z e área de folha, em sequência; `casas`: em quantas partes o lado maior é dividido.
 priv fn volume(p: [f32], casas: f32) -> Volume {
     let a: [f32; 3] = [1.0e9, 1.0e9, 1.0e9]
     let b: [f32; 3] = [-1.0e9, -1.0e9, -1.0e9]
@@ -39,7 +35,6 @@ priv fn volume(p: [f32], casas: f32) -> Volume {
         }
     }
     let r = Volume { o, h, t, n: Vec.filled(total * 4, 0.0f32), peso: 0.0, topo: 1.0 }
-    // a casca de fora do mapa é sempre vazia
     let s: Vec<f32> = Vec.filled(total, 0.0f32)
     let pesos: [f32; 4] = [0.0, 0.8, 1.0, 1.1]
     for e in 0..27i32 {
@@ -55,7 +50,6 @@ priv fn volume(p: [f32], casas: f32) -> Volume {
         let ux = dx.to_f32() / l * peso
         let uy = dy.to_f32() / l * peso
         let uz = dz.to_f32() / l * peso
-        // a soma ao longo da direção sai da casa vizinha, de fora para dentro
         for k in 1..t[2] - 1 {
             for j in 1..t[1] - 1 {
                 for i in 1..t[0] - 1 {
@@ -91,7 +85,6 @@ priv fn volume(p: [f32], casas: f32) -> Volume {
     r
 }
 
-/// Normal e claridade, de 0 a 1, num ponto da copa.
 priv fn Volume.claridade(m: Volume, x: f32, y: f32, z: f32) -> [f32; 4] {
     let p: [f32; 3] = [x, y, z]
     let c: [u64; 3] = [0, 0, 0]
@@ -119,14 +112,11 @@ priv fn sinal8(v: u32, k: u32) -> f32 {
     (if x > 127.5 { x - 256.0f32 } else { x }) / 127.0
 }
 
-/// Escreve a luz do volume nas folhas de uma árvore pronta. `raiz`: começo do nome das partes; `guarda`: quanto da normal do arquivo fica.
-/// O último byte da cor diz se é a versão de perto.
 pub fn clareia(m: Modelo, mut f: Malha, raiz: str, guarda: f32) {
     let casca = m.acha("${raiz}perto_casca")
     let folha = m.acha("${raiz}perto_folha")
     if casca == NAO || folha == NAO { return }
     let p: Vec<f32> = []
-    // um triângulo sim, outro não: o mapa é grosso
     let nc = m.partes[casca].n.to_u64()
     let i = (nc + 5) / 6 * 6 - nc
     while i + 2 < m.partes[folha].n.to_u64() {

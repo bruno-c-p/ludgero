@@ -1,4 +1,3 @@
-// Volkswagen Delivery 11.180, o caminhão mais vendido de 2026, com plataforma de guincho. Medidas da ficha da fábrica.
 import { caminhao } from './caminhao.js'; export { MATERIAIS, ALIVIO } from './caminhao.js';
 export const carro = caminhao({
   L: 7.60, bico: 1.08, piso: .94, alto: 2.45, meia: 1.057, base: .36, sobe: .20, eixo: [.89, .8375], cx: .48, pneu: { r: .398, aro: .226, larg: .235, vao: .04 },

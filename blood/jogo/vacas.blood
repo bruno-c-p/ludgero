@@ -1,22 +1,15 @@
-/// Vacas nos pastos em volta da cidade, com as contas de game/js/life.js: pastam, andam devagar, fogem de carro e de tiro.
-/// Cada rebanho mora num quadrado de 90 m e nasce sempre no mesmo lugar. Numa sala são as mesmas para todos: uma pessoa simula cada
-/// vaca e as outras só mostram, com o que rede.blood traz.
 namespace jogo
 
 const PASTO: f32 = 90.0
-/// Até onde o rebanho existe e até onde se vê.
 const SOME_VACA: f32 = 330.0
 const VE_VACA: f32 = 300.0
-/// Quantas já há quando nenhum rebanho novo entra.
 const CHEIO_VACA: u64 = 26
 
 @derive(Copy)
 pub struct Vaca {
     pub x: f32, pub y: f32, pub z: f32, yaw: f32
     casa: (i32, i32), pinta: f32, tam: f32
-    /// número na rede, tirado do quadrado e da posição no rebanho, e quem simula: 0 sou eu, senão o número do amigo mais um
     pub nid: u64, pub longe: u32 = 0
-    /// tempo até mudar de ideia, se anda, para onde, e quanto ainda corre
     t: f32, vai: bool = false, rumo: f32 = 0.0, pub corre: f32 = 0.0, parada: bool = false, empina: f32 = 0.0
 }
 
@@ -42,7 +35,6 @@ pub fn Vacas.poe_programa(mut p: Vacas, novo: Prog) -> Prog {
     a
 }
 
-/// vaca.bin: pontos, normais, de que parte é cada ponto (branco, mancha, focinho, casco e chifre) e triângulos.
 pub fn Vacas.le(mut p: Vacas, d: Vec<u8>) needs { placa.Gl } {
     let k = u32le(d, 0).to_u64()
     let j = Json.le(d[4..4 + k])
@@ -63,10 +55,8 @@ pub fn Vacas.le(mut p: Vacas, d: Vec<u8>) needs { placa.Gl } {
     p.vao = vao
 }
 
-/// Números de vaca na rede: quadrado e posição no rebanho.
 priv fn nid_da_vaca(casa: (i32, i32), q: i32) -> u64 { (4u64 << 32) | (((casa.0 + 512).to_u64() & 1023) << 14) | (((casa.1 + 512).to_u64() & 1023) << 4) | (q.to_u64() & 15) }
 
-/// A vaca `q` do rebanho do quadrado `casa`. Aparência e tamanho saem do número, então são os mesmos em todas as telas.
 priv fn Vaca.nova(casa: (i32, i32), q: i32, x: f32, y: f32, z: f32, yaw: f32, t: f32) -> Vaca {
     let (i, k) = casa
     Vaca { x, y, z, yaw, casa, nid: nid_da_vaca(casa, q), pinta: if acaso(i * 31 + q, k) < 0.75 { 0.0 } else { 1.0 }, tam: 0.92f32 + acaso(q + 9, i + k) * 0.16, t }
@@ -77,7 +67,6 @@ pub fn Vacas.qual(p: Vacas, nid: u64) -> u64 {
     NAO
 }
 
-/// Uma vaca que outra pessoa simula e que ainda não existe aqui.
 pub fn Vacas.chega(mut p: Vacas, nid: u64, x: f32, y: f32, z: f32, yaw: f32) -> u64 {
     let casa: (i32, i32) = (((nid >> 14) & 1023).to_i32() - 512, ((nid >> 4) & 1023).to_i32() - 512)
     p.ocupa(casa)
@@ -90,7 +79,6 @@ priv fn Vacas.ocupa(mut p: Vacas, casa: (i32, i32)) {
     p.casas.push(casa)
 }
 
-/// Tira a vaca `i`. O quadrado só se enche de novo quando não sobra nenhuma dele.
 pub fn Vacas.tira(mut p: Vacas, i: u64) {
     let casa = p.l[i].casa
     let ult = p.l.len() - 1
@@ -101,7 +89,6 @@ pub fn Vacas.tira(mut p: Vacas, i: u64) {
     for c in casas { if c.0 != casa.0 || c.1 != casa.1 { p.casas.push(c) } }
 }
 
-/// Um quadrado por vez, sorteado em volta do jogador: pasto aberto, plano e fora da cidade ganha de 2 a 6 vacas.
 priv fn Vacas.pasta(mut p: Vacas, m: Mundo, px: f32, pz: f32) {
     let i = std.f32.floor(px / PASTO).to_i32() + p.so.ate(7).to_i32() - 3
     let k = std.f32.floor(pz / PASTO).to_i32() + p.so.ate(7).to_i32() - 3
@@ -120,13 +107,11 @@ priv fn Vacas.pasta(mut p: Vacas, m: Mundo, px: f32, pz: f32) {
     }
 }
 
-/// Um passo de todas. Longe da cidade é que elas moram, então quase sempre não há nenhuma.
 pub fn anda_vacas(mut j: Jogo, dt: f32) {
     let (px, _, pz) = j.onde_esta()
     let i: u64 = 0
     while i < j.vacas.l.len() {
         let v = j.vacas.l[i]
-        // a de outra pessoa sai quando a sala avisa, e a minha fica enquanto um amigo está perto dela
         if v.longe > 0 || hip(v.x - px, v.z - pz) <= SOME_VACA || j.sala.amigo_perto(v.x, v.z, SOME_VACA) {
             i += 1
             continue
@@ -200,10 +185,8 @@ pub fn anda_vacas(mut j: Jogo, dt: f32) {
     }
 }
 
-/// Como ela anda agora, para contar na rede: corre (2), anda (1) ou pasta (0), e a rapidez.
 pub fn Vaca.passo(c: Vaca) -> (f32, f32) { if c.corre > 0.0 { (2.0, 5.0) } else if c.vai && !c.parada { (1.0, 0.5) } else if c.vai { (1.0, 0.0) } else { (0.0, 0.0) } }
 
-/// Levou tiro ou soco: muge e corre.
 pub fn Jogo.assusta_vaca(mut j: Jogo, i: u64) {
     let c = j.vacas.l[i]
     if c.longe > 0 { j.conta_ferido(c.nid, 1.0, 0.0, 0.0) } else {
@@ -213,7 +196,6 @@ pub fn Jogo.assusta_vaca(mut j: Jogo, i: u64) {
     j.crime(6.0, 0, false)
 }
 
-/// Junta as cópias deste quadro. O modelo só é pedido quando aparece a primeira vaca.
 pub fn separa_vacas(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl, placa.Pagina } {
     j.vacas.n = 0
     if j.vacas.l.len() == 0 { return }
@@ -225,7 +207,6 @@ pub fn separa_vacas(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl
     j.vacas.v.clear()
     for c in j.vacas.l {
         let d = hip(c.x - x, c.z - z)
-        // as de trás ainda podem fazer sombra na frente
         if d > VE_VACA || (d > 40.0 && !ve_bola(pl, c.x, c.y + 1.0, c.z, 2.5) && !j.no_espelho(c.x, c.y + 1.0, c.z, 2.5)) { continue }
         for w in [c.x, c.y, c.z, c.yaw, c.empina, c.tam, c.pinta, 0.0] { j.vacas.v.push(w) }
         j.vacas.n += 1
@@ -245,7 +226,6 @@ pub fn vacas(mut j: Jogo, faixa: u64) needs { placa.Gl } {
     j.tri(j.vacas.tris, 0, j.vacas.n)
 }
 
-/// `aI` lugar e giro; `aG` inclinação, tamanho e cor da mancha. O pescoço desce para pastar e o rabo balança.
 pub const VS_VACA: str = r"
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in float aT;layout(location=6) in vec4 aI;layout(location=7) in vec4 aG;
 #ifdef SOMBRA

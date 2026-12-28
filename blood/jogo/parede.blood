@@ -1,22 +1,17 @@
-/// As construções da cidade: reboco, telha, vidro, vitrine e móvel de loja. Este arquivo é gravado por pipeline/blood/parede.mjs a partir do jogo em JavaScript: não edite aqui.
 namespace jogo
 
-/// O tipo, o sorteio e o tamanho de cada peça vêm da tabela da cidade (Tons), pela linha que o ponto traz.
 pub const VS_PAREDE: str = r"
 layout(location=0) in vec4 aL;layout(location=1) in vec3 aN;layout(location=3) in vec4 aC;layout(location=4) in vec2 aU;layout(location=5) in vec2 aW;
 uniform highp sampler2D uOrm,uAlt;
 ALTURAS
 out vec3 vP;out vec3 vN;out vec4 vC;flat out vec4 vQ;out vec2 vF;out float vChao;
 void main(){vec3 aP=lugar_(aL);vP=aP;vN=dot(aN,aN)>0.?aN:vec3(0.,1.,0.);vC=vec4(aC.rgb*aC.rgb,aC.a);vF=aU/256.;int k=int(aW.x)&65535;vQ=texelFetch(uOrm,ivec2(k&255,k>>8),0);
-// o meio do vidro é o mesmo nos quatro cantos: cada janela da cidade sorteia o próprio cômodo, cortina e luz
 if(vQ.x==34.){vec3 o=aP-cross(vec3(0.,1.,0.),aN)*(vF.x-vQ.z*.5)-vec3(0.,vF.y-vQ.w*.5,0.);vQ.y+=floor(fract(dot(floor(o*2.),vec3(.1031,.0973,.1447)))*64.);}
 vChao=alto_(ivec2(floor((aP.xz-MUNDO.xy)/4.+.5)));gl_Position=VP()*vec4(aP,1.);}
 "
 
-/// Com LISO na frente entram só os tipos comuns, num programa curto.
 pub const FS_PAREDE: str = r"
 #ifdef FRACO
-// celular fraco: a foto da parede sem o sorteio de giro, e a mancha de umidade e o escorrido sem foto própria
 #define escR(l,p) esc(l,p)
 #define PT_ 0.
 #else
@@ -29,7 +24,6 @@ float bx(vec2 p,vec2 b){vec2 d=abs(p)-b;return max(d.x,d.y);}
 float aa(float d,float w){return clamp(.5-d/max(w,1e-4),0.,1.);}
 vec3 rd=vec3(0.,0.,1.),sd3=vec3(0.,0.,-1.);
 #ifdef FRACO
-// celular fraco: a janela sem a profundidade do vão, a sombra do sol dentro dele e as dobras da cortina
 void win(vec2 p,vec2 b,float sd,float w,inout vec3 c,float tp,float fe){
 float d=bx(p,b); if(d>.4) return;
 float sill=step(b.y,1.)*aa(bx(p+vec2(0.,b.y+.045),vec2(b.x+.07,.045)),w); c*=1.-.45*aa(bx(p+vec2(0.,b.y+.15),vec2(b.x+.05,.08)),.09); c=mix(c,vec3(.6,.58,.54),sill);

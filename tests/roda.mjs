@@ -1,13 +1,3 @@
-// Roda os testes do jogo todos juntos, cada um num processo, e dá um resultado só no fim.
-// Uso: node tests/roda.mjs [parte do nome dos testes; sem nada, todos] [--tudo] [--de-novo] [--lista]
-//   --tudo     faz a abertura completa mesmo sem mudança no carregamento
-//   --de-novo  repete até o que já passou com estes mesmos arquivos
-//   --lista    só mostra o que rodaria
-// O que passa fica anotado em LUDGERO_TESTES (ou /mnt/project-files/testes, se a pasta do projeto existir), pelo conteúdo de game/, do servidor e do teste:
-// quem rodar depois, em outra máquina ou em outro commit com o mesmo conteúdo, não repete. Com mudança fora do commit nada é aproveitado nem anotado.
-// A abertura completa, que segura um arquivo por vez, só entra quando muda o código que baixa ou abre arquivos, ou a lista deles. Senão vai a curta.
-// Teste que falha roda mais uma vez, sozinho, no fim. Se passar, sai como INSTÁVEL e não é anotado: pode ser máquina cheia ou defeito que aparece às vezes.
-// Saída: 0 passou, 1 falhou, 2 não deu para rodar, 3 só instáveis.
 import { spawn, execFileSync } from 'child_process'; import { createHash } from 'crypto'; import fs from 'fs'; import net from 'net'; import os from 'os'; import path from 'path'; import { fileURLToPath } from 'url';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), PORTA = 8799, MINUTO = 60000;
@@ -20,9 +10,6 @@ const git = (...a) => execFileSync('git', a, { cwd: RAIZ, encoding: 'utf8', maxB
 const le = f => fs.readFileSync(path.join(RAIZ, f), 'utf8');
 const soma = s => createHash('sha256').update(s).digest('hex').slice(0, 20);
 
-// ---- o que rodar ----
-// vagas: quantas páginas trabalham ao mesmo tempo no teste. A soma dos que estão rodando não passa do número de processadores.
-// gb: memória no pico, medida com cada um sozinho. Sem essa conta o sistema fecha um navegador no meio, e o teste falha sem defeito no jogo.
 const T = (nome, arquivo, argumentos = [], mais = {}) => ({ nome, arquivo: 'tests/blood/' + arquivo, argumentos, vagas: 1, gb: 2.5, minutos: 10, ...mais });
 const CURTA = ['blood/mundo.json', 'blood/detalhe.bin', 'gente/gente.bin'], PACOTES = ['pac/D0.0', 'pac/D1.0'];
 const abertura = (nome, argumentos, minutos) => ['', ' no celular'].map(c => T(nome + c, 'abertura.mjs', c ? ['--toque', ...argumentos] : argumentos, { vagas: 2, gb: 2.5, minutos }));
@@ -36,14 +23,12 @@ const FIXOS = [
   { nome: 'servidor', arquivo: 'servidor/teste.mjs', no: ['--test'], argumentos: [], sala: true, vagas: 1, gb: 0.5, minutos: 5 },
 ];
 
-/** Resumo do que decide a ordem e o jeito de baixar e abrir arquivos. As somas (?v=) mudam em todo commit e ficam de fora. */
 function carregamento() {
   const js = ['game/blood/index.html', 'game/blood/ponte.js', 'game/blood/rede.js', 'game/blood/ajudantes.js', 'game/blood/aperta.js', 'game/js/aperto.js', 'blood/jogo/aperto.blood'].map(f => le(f).replace(/\?v=[0-9a-f]+/g, ''));
   const pedidos = fs.readdirSync(path.join(RAIZ, 'blood/jogo')).filter(f => f.endsWith('.blood')).sort().flatMap(f => le('blood/jogo/' + f).split('\n').filter(l => !/^\s*\/\//.test(l) && /Pagina\.(pede|abre|fotos|cabe)|chegada|jogo_chegou|jogo_foto/.test(l)).map(l => f + l.trim()));
   return soma(JSON.stringify([js, pedidos, le('pipeline/blood/cedo.json'), Object.keys(JSON.parse(le('pipeline/blood/pacotes.json'))), le('tests/blood/abertura.mjs')]));
 }
 
-// ---- o que já passou ----
 const PASTA = process.env.LUDGERO_TESTES || (fs.existsSync('/mnt/project-files') ? '/mnt/project-files/testes' : '');
 const DEPENDE = ['game', 'servidor/src', 'servidor/wrangler.jsonc', 'servidor/package-lock.json'];
 const semMudanca = () => !git('status', '--porcelain', '--', ...DEPENDE, 'servidor/teste.mjs', 'tests', 'blood', 'pipeline/blood'), limpo = semMudanca();
@@ -67,16 +52,13 @@ console.log(completa ? `Abertura completa: ${tem('--tudo') ? 'foi pedida' : 'o c
 for (const [t, r] of feitos) console.log(`já passou  ${t.nome} (no ${r.commit}, em ${r.quando.slice(0, 16).replace('T', ' ')} UTC)`);
 if (tem('--lista')) { for (const t of fila) console.log('rodaria    ' + t.nome); sai(0); }
 
-// ---- rodar ----
 const espera = ms => new Promise(r => setTimeout(r, ms)), vivos = new Set();
 const mata = p => { try { process.kill(-p.pid, 'SIGKILL'); } catch { } };
 const acaba = codigo => { for (const p of vivos) mata(p); process.exit(codigo); };
 process.on('SIGINT', () => acaba(130)); process.on('SIGTERM', () => acaba(143));
 const REGISTROS = fs.mkdtempSync(path.join(os.tmpdir(), 'ludgero-testes-'));
-// os testes procuram o Playwright em /usr/lib/node_modules; com NODE_PATH acham também o do npm desta máquina
 const ambiente = { ...process.env, WRANGLER_SEND_METRICS: 'false', SALA_PRONTA: '1', NODE_PATH: [process.env.NODE_PATH, fila.length ? execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim() : ''].filter(Boolean).join(path.delimiter) };
 
-/** Cada programa vai num grupo próprio, para o navegador dele ir embora junto. */
 function abre(cmd, a, cwd, registro) {
   const saida = fs.openSync(registro, 'w'), p = spawn(cmd, a, { cwd, env: ambiente, detached: true, stdio: ['ignore', saida, saida] }); fs.closeSync(saida);
   vivos.add(p); p.fim = new Promise(r => { p.on('error', () => r(-1)); p.on('exit', c => { mata(p); vivos.delete(p); r(c ?? -1); }); }); return p;
@@ -91,7 +73,6 @@ async function roda(t, vez) {
 }
 const ocupada = () => new Promise(r => { const s = net.connect(PORTA, '127.0.0.1'); s.on('connect', () => { s.destroy(); r(true); }); s.on('error', () => r(false)); });
 async function ligaSala() {
-  // um servidor esquecido nesta porta pode estar servindo outra versão do jogo
   if (await ocupada()) sai(2, `A porta ${PORTA} já está em uso. Fecha o wrangler que ficou aberto e roda de novo.`);
   const pasta = path.join(RAIZ, 'servidor');
   if (!fs.existsSync(path.join(pasta, 'node_modules/wrangler'))) { console.log('Instalando o servidor da sala'); execFileSync('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: pasta, stdio: 'ignore' }); }
@@ -103,7 +84,6 @@ async function ligaSala() {
 const t0 = Date.now(), VAGAS = Math.max(2, +process.env.VAGAS || os.cpus().length), MEMORIA = Math.max(7, os.freemem() / 2 ** 30 * .85), resultado = new Map();
 if (fila.some(t => t.sala)) await ligaSala();
 await new Promise(pronto => {
-  // a abertura completa fica para o fim: se outro teste falhar, aparece logo nos primeiros minutos
   let livres = VAGAS, sobra = MEMORIA, rodando = 0; const espera = [...fila].sort((a, b) => COMPLETA.includes(a) - COMPLETA.includes(b) || b.gb - a.gb);
   const passa = () => {
     for (let i = 0; i < espera.length;) {
@@ -120,10 +100,8 @@ if (caidos.length) console.log('De novo, um de cada vez:');
 for (const t of caidos) { const r = await roda(t, 2); (r.ok ? instaveis : ruins).push(t); }
 
 const agora = new Date().toISOString(), commit = COMMIT;
-// arquivo mexido no meio da rodada: não dá para saber qual versão cada teste viu
 const vale = PASTA && limpo && semMudanca() && conteudo() === CONTEUDO; if (limpo && !vale && PASTA) console.log('Os arquivos mudaram durante a rodada: o resultado não foi anotado.');
 if (vale) for (const t of fila) { const r = resultado.get(t); if (r.ok) anota(chave(t), { teste: t.nome, commit, quando: agora, segundos: r.segundos }); }
-// a completa vale para os próximos commits só quando todas as partes dela passaram, agora ou antes
 if (vale && completa && COMPLETA.every(t => resultado.get(t)?.ok || feitos.some(([f]) => f === t))) anota(CARGA, { commit, quando: agora });
 
 for (const t of [...ruins, ...instaveis]) { const r = resultado.get(t); console.log(`\n${ruins.includes(t) ? 'FALHOU' : 'INSTÁVEL'}  ${t.nome} (${r.motivo})\n${r.texto.split('\n').filter(l => /RUIM|PULA|Error|not ok|travaram/.test(l)).slice(0, 8).join('\n') || r.texto.slice(-600)}\nregistro: ${r.registro}`); }

@@ -1,11 +1,8 @@
-// Oficina: os pontos em cima do carro, o balão de cada parte e a garagem que guarda os carros já feitos. As peças viram dois números, ka e kb, com as mesmas casas descritas em blood/jogo/oficina.blood.
 import { FROTA } from '../js/frota/catalogo.js';
 const MODELOS = Object.keys(FROTA), nomeDe = t => FROTA[MODELOS[t]]?.ficha.nome || 'Carro';
-// de cada peça: em qual número mora, a partir de que casa e quantas casas ocupa
 const CASAS = { frente: ['ka', 0, 5], tras: ['ka', 5, 5], cambagem: ['ka', 10, 3], fora: ['ka', 13, 3], aro: ['ka', 16, 3], mola: ['ka', 19, 2], tinta: ['ka', 21, 3], pelicula: ['ka', 24, 3], motor: ['ka', 27, 2], asa: ['ka', 29, 3], som: ['kb', 29, 3], neon: ['kb', 0, 12], corRoda: ['kb', 12, 12], temCor: ['kb', 24, 1], pulsa: ['kb', 25, 1], roda: ['kb', 26, 3] };
 export const le = (kit, peca) => { const [n, de, casas] = CASAS[peca]; return kit[n] >>> de & (1 << casas) - 1; };
 export const poe = (kit, peca, v) => { const [n, de, casas] = CASAS[peca], m = (1 << casas) - 1; return { ...kit, [n]: (kit[n] & ~(m << de) | (v & m) << de) >>> 0 }; };
-// 0 é a altura de fábrica; de 1 a 20 desce e de 21 a 31 sobe. A barra vai de -20 (no chão) a 11 (alto)
 const daBarra = v => v < 0 ? -v : v > 0 ? 20 + v : 0, paraBarra = n => n <= 20 ? -n || 0 : n - 20;
 const curta = c => [16, 8, 0].reduce((a, s) => a << 4 | Math.round((c >> s & 255) / 17), 0), longa = c => (c >> 8 & 15) * 0x110000 | (c >> 4 & 15) * 0x1100 | (c & 15) * 0x11, hex = c => '#' + (c >>> 0).toString(16).padStart(6, '0');
 const CORES = [0xececec, 0x121316, 0x7a7f85, 0xb30f17, 0xe8590c, 0xf4b400, 0xc6e01a, 0x128a3a, 0x0fa3a3, 0x1f6fe0, 0x14235e, 0x5b1fa8, 0xd61a7f, 0x5a2d12];
@@ -15,7 +12,6 @@ const RODAS = [['Original', ''], ['Cinco pontas', raios(5, 13)], ['Palito', raio
 const ASAS = [['Sem', ''], ['Rente', 'M14 80Q50 68 86 80'], ['Baixo', 'M10 62h80M18 62v20M82 62v20'], ['Alto', 'M8 44h84M28 44v38M72 44v38M8 36v16M92 36v16'], ['De pista', 'M4 30h92M34 30v52M66 30v52M4 18v28M96 18v28'], ['Duplo', 'M8 52h84M8 28h84M28 52v30M72 52v30M8 22v36M92 22v36']];
 
 const SETA = { volta: 'M14 6l-6 6 6 6', vai: 'M10 6l6 6-6 6', menos: 'M5 12h14', mais: 'M12 5v14M5 12h14', fecha: 'M6 6l12 12M18 6L6 18', garagem: 'M3 11l9-6 9 6v9H3zM7 20v-6h10v6', desfaz: 'M8 6L3 11l5 5M3 11h11a5 5 0 0 1 0 10h-3', conserta: 'M20 7a5 5 0 0 1-7 5l-7 8-3-3 8-7a5 5 0 0 1 5-7l-2 4 2 2z' }, ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SETA[n]}"/></svg>`;
-// a ordem é a de `parte_de`, em blood/jogo/oficina.blood
 const ORDEM = ['altura', 'rodas', 'pintura', 'vidro', 'neon', 'motor', 'asa', 'som'];
 
 export function ligaOficina({ e, jogo, guarda, tela, faz, comando, toast }) {
@@ -24,18 +20,15 @@ export function ligaOficina({ e, jogo, guarda, tela, faz, comando, toast }) {
   const bota = k => { kit = k; faz(() => { if (kit) e.jogo_kit(jogo, kit.ka, kit.kb, kit.cor); }); };
   const garagem = () => { const l = guarda.get('garagem', []); return Array.isArray(l) ? l.filter(c => c && MODELOS[c.tipo]) : []; };
   const igual = (a, b) => a.ka === b.ka && a.kb === b.kb && a.cor === b.cor;
-  // um de cada modelo, o mais novo na frente; o que voltou ao original sai da garagem
   const salva = () => { const l = garagem().filter(c => c.tipo !== kit.tipo); if (kit.ka || kit.kb || kit.cor !== fabrica()) l.unshift({ tipo: kit.tipo, ka: kit.ka, kb: kit.kb, cor: kit.cor, fabrica: fabrica() }); guarda.set('garagem', l.slice(0, 24)); };
   const fabrica = () => novo.fabrica;
 
   const barra = (peca, nome, de, ate, diz, lido = v => v) => { const v = lido(le(kit, peca)); return `<label class="ofl"><span>${nome}<b>${diz(v)}</b></span><input type="range" min="${de}" max="${ate}" step="1" value="${v}" data-peca="${peca}"></label>`; };
-  // de um em um, com dois botões grandes: no celular a barra curta erra o valor
   const passo = (peca, nome, ate, diz) => { const v = le(kit, peca); return `<div class="ofn"><span>${nome}</span><button type="button" data-peca="${peca}" data-v="${v - 1}" aria-label="${nome}: menos"${v ? '' : ' disabled'}>${ic('menos')}</button><b>${diz(v)}</b><button type="button" data-peca="${peca}" data-v="${v + 1}" aria-label="${nome}: mais"${v < ate ? '' : ' disabled'}>${ic('mais')}</button></div>`; };
   const escolha = (peca, nome, l) => `<div class="ofl"><span>${nome}</span><div class="ofs">${l.map(([v, t]) => `<button type="button" data-peca="${peca}" data-v="${v}" aria-pressed="${le(kit, peca) === v}">${t}</button>`).join('')}</div></div>`;
   const cores = (o, nome, l, atual, sem) => `<div class="ofl"><span>${nome}</span><div class="ofs ofc">${sem ? `<button type="button" class="sem" data-${o}="-1" aria-pressed="${atual === null}">${sem}</button>` : ''}${l.map(c => `<button type="button" data-${o}="${c}" style="--c:${hex(c)}" aria-label="Cor ${hex(c)}" aria-pressed="${atual === c}"></button>`).join('')}<label class="livre" style="--c:${hex(atual ?? 0x888888)}" aria-label="Outra cor"><input type="color" data-${o}="livre" value="${hex(atual ?? 0x888888)}"></label></div></div>`;
   const pecas = (peca, l, desenho) => `<div class="ofs ofr">${l.map(([n, d], i) => `<button type="button" data-peca="${peca}" data-v="${i}" aria-pressed="${le(kit, peca) === i}">${desenho(d)}${n}</button>`).join('')}</div>`;
   const NIVEL = v => v === 0 ? 'original' : v === -20 ? 'raspando no chão' : v < 0 ? `${Math.round(-v * 5)}% baixo` : `${v} de 11 mais alto`;
-  // de cada parte: o nome, o que está posto agora, as páginas do balão e o nome da segunda, que fica no cabeçalho para o balão caber em tela baixa
   const PARTES = {
     altura: ['Altura', () => '', [() => `<div class="ofs">${[['Original', 0], ['Baixo', -10], ['Socado', -16], ['Raspando', -20]].map(([t, v]) => `<button type="button" data-altura="${v}" aria-pressed="${['frente', 'tras'].every(p => paraBarra(le(kit, p)) === v)}">${t}</button>`).join('')}</div>` + barra('frente', 'Frente', -20, 11, NIVEL, paraBarra) + barra('tras', 'Traseira', -20, 11, NIVEL, paraBarra), () => escolha('mola', 'Mola', [[0, 'Original'], [1, 'Macia'], [2, 'Firme'], [3, 'De pista']])], 'Mola'],
     rodas: ['Rodas', () => RODAS[le(kit, 'roda')]?.[0] ?? '', [() => pecas('roda', RODAS, d => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${DESENHO}" stroke-width="6"/>${d || '<circle cx="50" cy="50" r="20"/>'}</svg>`) + passo('aro', 'Aro', 7, v => v ? `+${v}` : 'original'), () => cores('roda', 'Cor da roda', ARO.map(c => longa(curta(c))), le(kit, 'temCor') ? longa(le(kit, 'corRoda')) : null, 'Original') + passo('fora', 'Para fora', 7, v => v ? `${(v * .8).toFixed(1).replace('.', ',')} cm` : 'original') + passo('cambagem', 'Cambagem', 7, v => v ? `${(v * 1.2).toFixed(1).replace('.', ',')}°` : 'original')], 'Cor e ajuste'],
@@ -48,14 +41,12 @@ export function ligaOficina({ e, jogo, guarda, tela, faz, comando, toast }) {
     garagem: ['Garagem', () => '', [() => { const l = garagem(); return l.length ? `<ul class="ofg">${l.map((c, i) => `<li><i style="--c:${hex(c.cor)}"></i><b>${nomeDe(c.tipo)}</b>${kit && c.tipo === kit.tipo && dela ? '<span>é este</span>' : `<button type="button" data-traz="${i}">Trazer</button>`}</li>`).join('')}</ul>` : '<p class="ofp">Muda qualquer coisa num carro e ele fica guardado aqui. Depois é só trazer.</p>'; }]] };
   const pontos = () => !dela ? [] : classe === 1 ? ['pintura', 'motor'] : classe === 2 ? ['pintura', 'vidro', 'neon', 'motor', 'som'] : ORDEM;
   const mexido = () => dela && !!(kit.ka || kit.kb || kit.cor !== fabrica());
-  // só o corpo do balão é refeito, e nunca com o dedo numa barra: a barra sumiria no meio do arrasto
   const corpo = () => {
     const q = caixa.querySelector('.ofq'), o = caixa.querySelector('[data-original]'); if (o) o.hidden = !mexido(); q.hidden = !parte; if (!parte) return;
     const [nome, posto, pags, mais] = PARTES[parte], m = q.querySelector('.ofm'), c = q.querySelector('.ofb'), x = [...c.querySelectorAll('.ofs')].map(f => f.scrollLeft);
     q.querySelector('h3').textContent = nome; q.querySelector('header span').textContent = posto(); q.querySelector('[data-pag]').hidden = !pag; m.hidden = !mais || !!pag; m.firstChild.textContent = mais || '';
     c.innerHTML = pags[pag](); c.querySelectorAll('.ofs').forEach((f, i) => { if (x[i]) f.scrollLeft = x[i]; else f.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
   };
-  // com o balão aberto numa tela deitada, o carro vai para a esquerda e o balão fica à direita
   const lado = () => { const larga = caixa.clientWidth > caixa.clientHeight * 1.2; caixa.classList.toggle('alto', !larga); const k = parte && larga ? .8 : 0; faz(() => e.jogo_oficina_lado?.(jogo, k)); };
   const abreParte = (p, g = 0) => { parte = p; pag = g; for (const b of caixa.querySelectorAll('[data-parte]')) b.setAttribute('aria-pressed', b.dataset.parte === parte); caixa.querySelector('[data-garagem]')?.setAttribute('aria-pressed', parte === 'garagem'); caixa.classList.toggle('balao', !!parte); corpo(); lado(); };
   const monta = () => {
@@ -64,13 +55,11 @@ export function ligaOficina({ e, jogo, guarda, tela, faz, comando, toast }) {
   };
   const muda = (peca, v) => { bota(poe(kit, peca, v)); salva(); };
 
-  // o jogo diz onde cada parte está na tela, logo depois de cada quadro (ponte.js chama `quadro`); os pontos que caem um em cima do outro se afastam
   const poePontos = () => {
     const bs = [...caixa.querySelectorAll('.ofo')], W = caixa.clientWidth, H = caixa.clientHeight, ps = []; if (!bs.length || !W) return;
     for (const b of bs) { const v = e.jogo_parte ? e.jogo_parte(jogo, ORDEM.indexOf(b.dataset.parte)) : -1; if (v < 0) { b.hidden = true; continue; } ps.push({ b, x: Math.floor(v / 4096) / 4096 * W, y: v % 4096 / 4096 * H }); }
     for (let n = 0; n < 4; n++) for (let i = 0; i < ps.length; i++) for (let k = i + 1; k < ps.length; k++) { const a = ps[i], c = ps[k]; let dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy); if (d >= 46) continue; if (d < .01) dx = 0, dy = d = 1; const f = (46 - d) / 2 / d; a.x -= dx * f; a.y -= dy * f; c.x += dx * f; c.y += dy * f; }
     const meio = ps.reduce((s, p) => s + p.x, 0) / (ps.length || 1);
-    // o nome vai para o lado de fora do carro; se cair em cima de outro ponto ou de outro nome, troca de lado, e se ainda cair, some
     const postos = [], bate = (c, p) => ps.some(q => q !== p && q.x > c[0] - 14 && q.x < c[1] + 14 && Math.abs(q.y - p.y) < 25) || postos.some(o => o[0] < c[1] && o[1] > c[0] && Math.abs(o[2] - p.y) < 23);
     for (const p of ps) {
       const l = p.b.lastElementChild.offsetWidth || 60, lados = p.x < meio ? [1, 0] : [0, 1], cabe = lados.map(e => e ? [p.x - 18 - l, p.x - 18] : [p.x + 18, p.x + 18 + l]).findIndex(c => c[0] > 2 && c[1] < W - 2 && !bate(c, p)), e = lados[Math.max(0, cabe)];
@@ -95,29 +84,25 @@ export function ligaOficina({ e, jogo, guarda, tela, faz, comando, toast }) {
     if ('original' in d) { bota({ ...kit, ka: 0, kb: 0, cor: fabrica() }); salva(); } else if (d.altura) { bota(poe(poe(kit, 'frente', daBarra(+d.altura)), 'tras', daBarra(+d.altura))); salva(); } else if (d.peca) muda(d.peca, +d.v); else if (d.traz) return traz(garagem()[+d.traz]); else pinta(b, +(d.cor ?? d.neon ?? d.roda));
     corpo();
   });
-  // arrastar fora do balão gira a câmera; dois dedos chegam perto (a roda do mouse já é do comando.js); um toque sem arrastar fecha o balão
   const dedos = new Map(); let vao = 0, andou = 0;
-  caixa.addEventListener('pointerdown', v => { if (!v.target.classList.contains('ofv')) return; dedos.set(v.pointerId, [TELA.x(v), TELA.y(v)]); vao = 0; if (dedos.size === 1) andou = 0; else andou = 99; try { v.target.setPointerCapture(v.pointerId); } catch { /* dedo que já saiu */ } });
+  caixa.addEventListener('pointerdown', v => { if (!v.target.classList.contains('ofv')) return; dedos.set(v.pointerId, [TELA.x(v), TELA.y(v)]); vao = 0; if (dedos.size === 1) andou = 0; else andou = 99; try { v.target.setPointerCapture(v.pointerId); } catch { } });
   caixa.addEventListener('pointermove', v => { const a = dedos.get(v.pointerId); if (!a) return; const x = TELA.x(v), y = TELA.y(v); dedos.set(v.pointerId, [x, y]); andou += Math.abs(x - a[0]) + Math.abs(y - a[1]); if (dedos.size === 1) { faz(() => e.jogo_olha(jogo, (x - a[0]) * .006, (y - a[1]) * .004)); return; } const [p, q] = [...dedos.values()], l = Math.hypot(p[0] - q[0], p[1] - q[1]), k = vao; if (k) faz(() => e.jogo_aproxima(jogo, -Math.log(l / k))); vao = l; });
   for (const n of ['pointerup', 'pointercancel']) caixa.addEventListener(n, v => { if (!dedos.delete(v.pointerId)) return; vao = 0; if (n === 'pointerup' && !dedos.size && andou < 8 && parte && dela) abreParte(null); });
   addEventListener('resize', () => { if (kit) lado(); });
 
   function traz(c) { fecha(); let n = 0; const tenta = () => faz(() => { if (e.jogo_traz(jogo, c.tipo, c.ka, c.kb, c.cor)) return toast(nomeDe(c.tipo) + ' da garagem, na tua frente.'); if (!n) toast('Já vem...'); if (++n < 150) setTimeout(tenta, 100); }); tenta(); }
   function mostra() { document.body.classList.add('oficina'); comando().solta(); document.exitPointerLock?.(); caixa.hidden = false; monta(); }
-  // fora do carro abre só a garagem
   function abre() {
     if (kit) return; if (comando().estado() !== 'play') comando().joga();
     faz(() => {
       const t = e.jogo_oficina(jogo, 1); if (t === 99) return toast('Para o carro primeiro.');
       dela = t > 0; if (!dela) { if (!garagem().length) return toast('Entra num carro e abre a oficina para mexer nele.'); kit = { tipo: -1, ka: 0, kb: 0, cor: 0 }; novo = { fabrica: 0 }; return mostra(); }
       kit = { tipo: t - 1, ka: numero(1) >>> 0, kb: numero(2) >>> 0, cor: numero(3) >>> 0 }; classe = numero(4);
-      // a cor com que o carro chegou é a de fábrica; o que veio da garagem traz anotada a que tinha
       const guardado = garagem().find(c => c.tipo === kit.tipo && igual(c, kit)); novo = { fabrica: guardado?.fabrica ?? kit.cor };
       mostra();
     });
   }
   function fecha() { if (!kit) return; kit = null; parte = null; dedos.clear(); caixa.hidden = true; caixa.innerHTML = ''; caixa.classList.remove('balao', 'alto'); document.body.classList.remove('oficina'); faz(() => e.jogo_oficina(jogo, 0)); if (comando().estado() === 'play') comando().prende(); }
-  // quem perde o carro com a oficina aberta (outro entrou, a polícia levou) volta para a rua
   setInterval(() => { if (kit && dela && numero(5) !== 1) faz(() => { if (kit && dela && numero(5) !== 1) fecha(); }); }, 500);
   return { abre, fecha, aberta, quadro: () => { if (kit) poePontos(); } };
 }

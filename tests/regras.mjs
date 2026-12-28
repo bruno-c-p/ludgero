@@ -1,17 +1,6 @@
-// Duas regras do código em Blood, que pegam erros que já aconteceram:
-// - chão: em blood/jogo/, quem põe ou move coisa não ganha leitura nova de m.altura( nem m.chao(, que só veem o relevo e
-//   deixam a ponte e o vão de fora (8c7d9298). Use Mundo.pisa. As leituras que já existem estão contadas em CHAO, por arquivo,
-//   e a conta tem de bater: a mais ou a menos, corrija CHAO.
-// - pow: nos programas de cor (blood/**/*.blood), nada de pow(1.-max(...),n): o arredondamento deixa a base abaixo de zero
-//   e a potência dá valor inválido, o ponto preto de 64cb350c.
-// Uso: node tests/regras.mjs [commit [commit-base]]
-//   sem commit, olha os arquivos da pasta, inclusive os fora do git; com commit-base, as contas de CHAO vêm dele e só a mais é erro.
-// Saída: 0 passou, 1 achou, 2 o git falhou.
 import { spawnSync } from 'child_process'; import path from 'path'; import { fileURLToPath } from 'url';
 
-// Desenho e enfeite: assentam malha e planta no relevo de propósito.
 const ENFEITE = ['beira', 'bosque', 'capim', 'cidade', 'noite', 'sujeira'];
-// Leituras de relevo em cada arquivo que põe ou move coisa. Leitura crua de propósito ou arquivo renomeado: mude aqui, com o motivo no commit.
 const CHAO = { drone: 2, jogo: 4, pombos: 5, povo: 1, relato: 2, treino: 1, vacas: 3, vida: 1 };
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), [commit, base] = process.argv.slice(2);

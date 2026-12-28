@@ -1,4 +1,3 @@
-# Rua Antônio Phillippi da João Schulz até a curva da Reinaldo Bruninng (s 384 a 606), pelo gerador de bairro e pela ficha antonio_phillippi.json.
 from bairro import *
 AZ = 0x1c4fd0
 B = Bairro(__name__, ficha='antonio_phillippi', lim=(384, 606), semente=5, forca={

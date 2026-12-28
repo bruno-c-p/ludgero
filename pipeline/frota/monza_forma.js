@@ -1,4 +1,3 @@
-// Chevrolet Monza SL/E sedã duas portas (1985 a 1990): a pele. Medidas reais: 4,37 x 1,67 x 1,35 m, entre-eixos 2,574 m. As curvas saíram de quatro fotos resolvidas juntas (câmera, pontos e contorno), com erro médio de 5 mm.
 import { cria } from './serie_forma.js';
 export const EIXO = { zd: 1.300, zt: -1.274, r: .294, xd: .695, xt: .695 };
 export const ARCO = { d: { z: 1.300, y: .305, r: .345 }, t: { z: -1.268, y: .300, r: .340 } };

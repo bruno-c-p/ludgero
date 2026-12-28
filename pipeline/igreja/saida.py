@@ -1,4 +1,3 @@
-# Malha, material e exportação comuns a todos os modelos da praça.
 import bpy, numpy as np
 def malha(nome, V, N, U, C, T, mat):
     me = bpy.data.meshes.new(nome); me.from_pydata(V.tolist(), [], T.tolist()); uv = me.uv_layers.new(name='UVMap'); li = np.zeros(len(me.loops), int); me.loops.foreach_get('vertex_index', li); uv.data.foreach_set('uv', U[li].astype(np.float32).ravel()); at = me.color_attributes.new('COLOR_0', 'FLOAT_COLOR', 'POINT'); at.data.foreach_set('color', np.concatenate([C, np.ones((len(C), 1))], 1).astype(np.float32).ravel()); me.color_attributes.active_color = at

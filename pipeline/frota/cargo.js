@@ -1,4 +1,3 @@
-// Ford Cargo 2629 6x4, cabine nova de 2012, com betoneira.
 import { caminhao } from './caminhao.js'; export { MATERIAIS, ALIVIO } from './caminhao.js';
 export const carro = caminhao({ emb: [1.56, .10],
   L: 8.60, bico: 1.06, piso: 1.22, alto: 2.84, meia: 1.18, base: .36, eixo: [1.0, .92], cx: .56, pneu: { r: .522, aro: .292, larg: .275, vao: .05 },

@@ -1,8 +1,5 @@
-/// Quem dirige na rua: caminho pelas faixas, distância do carro da frente, cruzamento, semáforo, lombada e carro parado
-/// no caminho. As contas são as de game/js/nav.js e da função `ai` de game/js/life.js.
 namespace jogo
 
-/// Sorteio que anda sozinho.
 @derive(Copy)
 pub struct Sorte { pub s: u32 }
 
@@ -13,44 +10,30 @@ pub fn Sorte.u(mut s: Sorte) -> f32 {
     ((h ^ (h >> 13)) & 0xFFFFFF).to_f32() / 16777216.0
 }
 
-/// Um sorteio próprio de cada par (quadro e pessoa, por exemplo). A conta dá a volta: serve para números que só crescem.
 @overflow(wrap)
 pub fn Sorte.de(a: u64, b: u64) -> Sorte { Sorte { s: ((a & 0xFFFFFFFF) * 2654435 + (b & 0xFFFFFFFF) * 7919 + 7 & 0xFFFFFFFF).to_u32() } }
 
 pub fn Sorte.ate(mut s: Sorte, n: u64) -> u64 { std.num.min((s.u() * n.to_f32()).to_u64(), n - 1) }
 
-/// A cabeça de quem dirige.
 @derive(Copy)
 pub struct Motorista {
-    // caminho: rua, metros andados nela, sentido e a rua seguinte já escolhida
     pub rua: u64 = 0, pub d: f32 = 0.0, pub dir: f32 = 1.0
     pub prox: u64 = NAO, pub pponta: u64 = 0, pub preto: f32 = 1.0, pub plado: f32 = 0.0
     pub saiu: f32 = 1.0, pub lado: f32 = 0.0
     pub vmax: f32 = 9.0, pub sorte: f32 = 0.0
-    // paciência
     pub preso: f32 = 0.0, pub ignora: f32 = 0.0, pub livre: f32 = 0.0, pub trava: f32 = 0.0, pub re: f32 = 0.0, pub emperra: f32 = 0.0
     pub girou: f32 = 0.0, pub gd: f32 = 0.0, pub gy: f32 = 0.0
-    /// lugar do carro largado que está contornando: não esquece dele antes de passar
     pub px: f32 = 1.0e9, pub pz: f32 = 1.0e9, pub pk: f32 = 0.0, pub ps: f32 = 0.0, pub pc: f32 = 0.0
-    /// vaga de onde o carro parado saiu, para não encher a mesma duas vezes
     pub vaga: u32 = 0
-    /// qual dos veículos de FIXOS é este, contando de 1
     pub fixo: u32 = 0
-    /// quem está no volante: corpo e roupa
     pub gente: u32 = 0
-    /// policiais dentro da viatura
     pub dentro: u32 = 0
-    /// ainda buzinando, em segundos
     pub buzina: f32 = 0.0
-    /// tiros: o que quem dirige já levou, por quanto tempo ainda foge assustado, o estrago que as balas fizeram no veículo e há quanto tempo está sem conseguir fugir
     pub ferido: f32 = 0.0, pub susto: f32 = 0.0, pub baleado: f32 = 0.0, pub parou: f32 = 0.0
-    /// na moto, quem vai em cima aparece
     pub pil: Piloto = Piloto {}
-    /// morador de bicicleta: por onde vai, com as mesmas contas de quem passeia a pé
     pub passa: Alguem = Alguem {}
 }
 
-/// Rua que sai do cruzamento à frente: prefere seguir reto, evita rua sem saída e rua de serviço.
 priv fn Motorista.escolhe(mut q: Motorista, r: Ruas, mut s: Sorte) {
     let e: u64 = if q.dir > 0.0 { 1 } else { 0 }
     let (_, _, tx, tz) = r.ruas[q.rua].em(if e == 1 { r.ruas[q.rua].len } else { 0.0f32 })
@@ -84,7 +67,6 @@ priv fn Motorista.escolhe(mut q: Motorista, r: Ruas, mut s: Sorte) {
     }
 }
 
-/// Ponto da faixa que fica a `olha` metros do carro; o caminho anda junto.
 priv fn Motorista.alvo(mut q: Motorista, r: Ruas, mut s: Sorte, x: f32, z: f32, olha: f32) -> (f32, f32) {
     for volta_ in 0..62u64 {
         let u = r.ruas[q.rua]
@@ -110,7 +92,6 @@ priv fn Motorista.alvo(mut q: Motorista, r: Ruas, mut s: Sorte, x: f32, z: f32, 
 
 priv fn Motorista.feito(q: Motorista, r: Ruas) -> f32 { if q.dir > 0.0 { q.d } else { r.ruas[q.rua].len - q.d } }
 
-/// Quanto a pista vira perto do alvo: 1 é reta, 0 é esquina de 90 graus.
 priv fn Motorista.reta(q: Motorista, r: Ruas) -> f32 {
     let u = r.ruas[q.rua]
     let (_, _, ax, az) = u.em(q.d - q.dir * 9.0)
@@ -118,7 +99,6 @@ priv fn Motorista.reta(q: Motorista, r: Ruas) -> f32 {
     std.f32.min(std.f32.min(if q.prox != NAO { q.preto } else { 1.0f32 }, if q.feito(r) < 9.0 { q.saiu } else { 1.0f32 }), ax * bx + az * bz)
 }
 
-/// Pé e volante para chegar a (tx, tz) na velocidade `v`. `bruto`: pisa fundo e puxa o freio de mão na curva fechada.
 pub fn guia(mut c: Carrinho, mut q: Motorista, tx: f32, tz: f32, v: f32, dt: f32, bruto: bool) {
     let a = volta(std.f32.atan2(tx - c.x, tz - c.z) - c.yaw)
     c.mao = false
@@ -144,7 +124,6 @@ pub fn guia(mut c: Carrinho, mut q: Motorista, tx: f32, tz: f32, v: f32, dt: f32
     } else { q.emperra = 0.0 }
 }
 
-/// Metros até a lombada que vem, ou muito.
 priv fn lombada(x: f32, z: f32, s: f32, c: f32) -> f32 {
     let m: f32 = 1.0e9
     for (qx, qz, tx, tz, hw, meia, _) in LOMBADAS {
@@ -159,14 +138,12 @@ priv fn lombada(x: f32, z: f32, s: f32, c: f32) -> f32 {
 pub const SINAL_X: f32 = -55.0
 pub const SINAL_Z: f32 = -148.0
 
-/// Cor do semáforo na fase `g`: 0 verde, 1 amarelo, 2 vermelho. `t` em segundos.
 pub fn cor_do_sinal(g: u32, t: f32) -> u32 {
     let q = t + (if g == 1 { 23.0f32 } else { 0.0f32 })
     q -= std.f32.floor(q / 46.0) * 46.0
     if q < 19.0 { 0 } else if q < 22.0 { 1 } else { 2 }
 }
 
-/// Metros até a faixa de parar quando o sinal fecha para este carro, ou -1.
 priv fn sinal_fechado(c: Carrinho, hz: f32, s: f32, co: f32, t: f32) -> f32 {
     let x = c.x - SINAL_X
     let z = c.z - SINAL_Z
@@ -182,7 +159,6 @@ priv fn sinal_fechado(c: Carrinho, hz: f32, s: f32, co: f32, t: f32) -> f32 {
     -1.0
 }
 
-/// O que quem dirige enxerga dos outros carros.
 @derive(Copy)
 pub struct Vulto { pub x: f32, pub z: f32, pub s: f32, pub c: f32, pub hx: f32, pub hz: f32, pub v: f32, pub re: bool, pub dono: Dono }
 
@@ -192,7 +168,6 @@ pub fn vulto_de(c: Carrinho, re: bool) -> Vulto {
     Vulto { x: c.x, z: c.z, s, c: co, hx: fi.hx, hz: fi.hz, v: c.rapidez(), re, dono: if c.entrando { .Jogador } else { c.dono } }
 }
 
-/// Reduz para o que está à frente; diz se está a menos de três metros.
 priv fn freia(v: Vulto, x: f32, z: f32, w: f32, comp: f32, ate: f32, mut sp: f32) -> (bool, bool) {
     let dx = x - v.x
     let dz = z - v.z
@@ -204,7 +179,6 @@ priv fn freia(v: Vulto, x: f32, z: f32, w: f32, comp: f32, ate: f32, mut sp: f32
     (false, false)
 }
 
-/// Uma decisão de quem dirige. `vs`: todos os carros; `gente`: x, z e altura de quem anda a pé; `perto_`: a menos de 130 m do jogador.
 pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f32], r: Ruas, m: Mundo, w: Paredes, mut so: Sorte, perto_: bool, calma: f32, t: f32, dt: f32, mut perto: Vec<u32>) {
     let v = vs[eu]
     let s = v.s
@@ -214,7 +188,6 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
     let direita = (if q.prox != NAO { q.plado } else if q.feito(r) < 9.0 { q.lado } else { 0.0f32 }) > 0.4
     let olha = if direita { 3.4f32 + vf * 0.25 } else if reta < 0.8 { 4.6f32 + vf * 0.35 } else { 5.5f32 + vf * 0.5 }
     let (tx, tz) = q.alvo(r, mut so, c.x, c.z, olha)
-    // alvo perto demais para o raio de curva: depois de girar mais de meia volta sem chegar, mira adiante
     let torto = modulo(volta(std.f32.atan2(tx - c.x, tz - c.z) - c.yaw)) > 0.9
     q.girou = if modulo(q.d - q.gd) < 0.5 { q.girou + volta(c.yaw - q.gy) } else { 0.0f32 }
     if modulo(q.girou) > 4.0 {
@@ -223,20 +196,17 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
     }
     q.gd = q.d
     q.gy = c.yaw
-    // assustado com tiro, corre e fura o sinal
     let sp = q.vmax * calma * (if q.susto > 0.0 { 1.45f32 } else { 1.0f32 })
     if reta < 0.8 { sp = std.f32.min(sp, mistura(4.2, 9.0, limita(reta, 0.0, 1.0))) }
     if torto { sp = std.f32.min(sp, 3.5) }
     if perto_ { w.perto(c.x, c.z, v.hz + 4.0, mut perto) }
     if q.saiu == -1.0 && q.feito(r) < 14.0 {
-        // volta no fim da rua sem saída: dá ré antes de encostar no muro
         sp = std.f32.min(sp, 2.6)
         if perto_ && c.vf > 0.2 && q.re <= 0.0 {
             for l in [-0.6f32, 0.0f32, 0.6f32] { if w.ocupa(perto, c.x + s * (v.hz + 1.0) + co * v.hx * l, c.z + co * (v.hz + 1.0) - s * v.hx * l, 0.25, c.y + 0.3, c.y + 1.2) { q.re = 1.6 } }
         }
     }
     if perto_ {
-        // roda perto do meio-fio: abre a curva, se não for para cima de parede
         let lw = v.hx + 0.5
         let k = guia_perto(m, c, s, co, 0.0f32 - lw) - guia_perto(m, c, s, co, lw)
         if k != 0.0 {
@@ -270,11 +240,9 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
     let tras = false
     let cruz = NAO
     let passa = NAO
-    // metros livres até o parado que vou contornar; `toca`: está mesmo no caminho, e não só perto dele
     let vao: f32 = 1.0e9
     let toca = false
     let para = false
-    // parado encostado: o lado para onde não virar, se ele está do lado; de ré, se está do lado ou logo atrás
     let junto: f32 = 0.0
     let ombro = false
     let atras = false
@@ -299,19 +267,15 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
         }
         if o.dono == .Ninguem && o.v < 0.5 && f > 0.0f32 - v.hz - lo {
             let g = f - v.hz - lo
-            // já do lado da carroceria comprida: não espera mais por ele, mas voltar agora para a faixa encosta o lado nele
             if v.hz > 2.9 && g < -1.5 {
                 if l < v.hx + la + 1.2 { junto = if dx * co - dz * s > 0.0 { 1.0 } else { -1.0 } }
                 continue
             }
-            // quem ainda está virando olha também para onde vai: só pela frente do carro, vê o parado já em cima dele
             let lm = if g > 0.0 && hip(dx, dz) < mira + 4.0 { std.f32.min(l, modulo(dx * az - dz * ax) / mira) } else { l }
             let meu = hip(o.x - q.px, o.z - q.pz) < 0.5
             if lm < v.hx + la + (if meu { 1.6f32 } else { 0.3f32 }) && g < (if modulo(igual) > 0.7 { std.f32.max(9.0, ate) } else { 3.5 }) {
                 let bate = l < v.hx + la + 0.04
-                // já não dá para esperar mais: freia, seja este ou não o que vou contornar
                 if bate && g > -0.6 && vf * vf > 9.0 * (g - 0.5) && vf > 0.5 { para = true }
-                // o carro no meio-fio, que só está perto, não esconde o que está no caminho
                 let t = bate || meu
                 if (t && !toca) || (t == toca && g < vao) {
                     passa = i
@@ -339,7 +303,6 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
         if b { blk = true }
     }
     for k in 0..gente.len() / 3 {
-        // quem nada embaixo da ponte não está na frente de ninguém
         if modulo(gente[k * 3] - c.x) > 25.0 || modulo(gente[k * 3 + 2] - c.y) > 4.0 { continue }
         let (_, b) = freia(v, gente[k * 3], gente[k * 3 + 1], v.hx + 0.5, 0.3, ate, mut sp)
         if b { blk = true }
@@ -349,15 +312,11 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
         q.pz = 1.0e9
         q.pk = 0.0
     } else {
-        // carro parado sem motorista na faixa: contorna, se não vem ninguém
         let o = vs[passa]
-        // já emparelhando: o lado escolhido vale até passar
         let firme = q.pk != 0.0 && vao < 1.5 && hip(o.x - q.px, o.z - q.pz) < 0.5
-        // segue o rumo da rua: o parado pode estar torto, de uma batida
         let (_, _, rx, rz) = r.ruas[q.rua].em(q.d)
         let s1 = rx * q.dir
         let c1 = rz * q.dir
-        // no cruzamento a rua seguinte tem outro rumo, e ele só vale depois de passar
         if q.pk != 0.0 && hip(o.x - q.px, o.z - q.pz) < 0.5 && s1 * q.ps + c1 * q.pc < 0.98 {
             s1 = q.ps
             c1 = q.pc
@@ -373,7 +332,6 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
         let larg = v.hx + reto * o.hx + std.f32.sqrt(std.f32.max(0.0, 1.0f32 - reto * reto)) * o.hz + 0.5
         let k: f32 = if firme { q.pk } else if l > 0.0 { -1.0 } else { 1.0 }
         if !firme && pista_livre(m, c, s1, c1, l + k * larg) < 2 && pista_livre(m, c, s1, c1, l - k * larg) > pista_livre(m, c, s1, c1, l + k * larg) { k = 0.0f32 - k }
-        // outro parado tapa esse lado: tenta o outro, e se os dois estão tapados espera atrás
         let vem = false
         if !firme && tapado(vs, eu, passa, c, v, s1, c1, l + k * larg, vao) {
             if pista_livre(m, c, s1, c1, l - k * larg) == 2 && !tapado(vs, eu, passa, c, v, s1, c1, l - k * larg, vao) { k = 0.0f32 - k } else { vem = true }
@@ -389,11 +347,9 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
             if f > 0.0 && f < 26.0 && modulo(x * c1 - z * s1 - e) < 1.7 && p.s * s + p.c * co < 0.0 { vem = true }
         }
         if vem && vao > 0.0 {
-            // não dá para contornar agora: espera atrás
             sp = std.f32.min(sp, std.f32.max(0.0, (vao - 1.6) * 0.9))
             if vao < 3.0 { blk = true }
         } else {
-            // de longe abre aos poucos e já tira o pé
             let ante = 5.0f32 + std.f32.max(0.0, vao - 9.0)
             tx = c.x + s1 * ante + c1 * e
             tz = c.z + c1 * ante - s1 * e
@@ -412,12 +368,10 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
         q.re = 0.0
         sp = 0.0
     }
-    // de ré, reto: o lado não encosta no parado
     if q.re > 0.0 && ombro {
         tx = c.x + s * 8.0
         tz = c.z + co * 8.0
     }
-    // andando com ele do lado, segue a rua sem voltar para cima dele; parado, volta a valer o caminho, para não ficar preso
     if junto != 0.0 && vf > 0.6 {
         let (_, _, rx, rz) = r.ruas[q.rua].em(q.d)
         if ((tx - c.x) * rz - (tz - c.z) * rx) * q.dir * junto > 0.0 {
@@ -441,7 +395,6 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
     if sp < 0.4 { q.emperra = 0.0 }
 }
 
-/// Quem passar a `e` metros para o lado, no rumo (s1, c1), esbarra em outro carro largado antes de deixar o `passa` para trás?
 priv fn tapado(vs: [Vulto], eu: u64, passa: u64, c: Carrinho, v: Vulto, s1: f32, c1: f32, e: f32, vao: f32) -> bool {
     for i in 0..vs.len() {
         let o = vs[i]
@@ -456,7 +409,6 @@ priv fn tapado(vs: [Vulto], eu: u64, passa: u64, c: Carrinho, v: Vulto, s1: f32,
     false
 }
 
-/// Quantos de três pontos ao lado do carro caem fora da pista.
 priv fn guia_perto(m: Mundo, c: Carrinho, s: f32, co: f32, l: f32) -> f32 {
     let n: f32 = 0.0
     for f in [-0.6f32, 1.0f32, 2.6f32] {
@@ -475,7 +427,6 @@ priv fn pista_livre(m: Mundo, c: Carrinho, s: f32, co: f32, l: f32) -> u32 {
     n
 }
 
-/// Tem parede num círculo entre as alturas `y0` e `y1`? `ids`: as de perto.
 pub fn Paredes.ocupa(w: Paredes, ids: [u32], x: f32, z: f32, r: f32, y0: f32, y1: f32) -> bool {
     for id in ids {
         let o = w.l[id.to_u64()]
@@ -484,14 +435,11 @@ pub fn Paredes.ocupa(w: Paredes, ids: [u32], x: f32, z: f32, r: f32, y0: f32, y1
     false
 }
 
-/// Carro do trânsito pronto para sair: na faixa, já andando.
 pub fn sai_na_rua(r: Ruas, i: u64, d: f32, tipo: u64, cor: u32, jx: f32, jz: f32, mut so: Sorte) -> (Carrinho, Motorista) {
     let u = r.ruas[i]
     let (x, z, tx, tz) = u.em(d)
-    // a maioria vem na direção de quem joga: quem nasce de costas só é visto indo embora
     let vem = (jx - x) * tx + (jz - z) * tz > 0.0
     let dir: f32 = if u.canteiro || (so.u() < (if r.juntas { 0.75f32 } else { 0.5f32 })) == vem { 1.0 } else { -1.0 }
-    // não nasce indo para o fim de rua sem saída
     if !u.canteiro && r.grau(i, if dir > 0.0 { 1 } else { 0 }) < 2 { dir = 0.0f32 - dir }
     let o = u.faixa_de()
     let fi = FROTA[tipo]

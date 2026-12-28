@@ -1,4 +1,3 @@
-// Palio por dentro: painel em onda de palio_painel.js, bancos altos de tecido estampado e banco de trás inteiriço.
 import { norm } from './geo.js'; import { cabine } from './molde_dentro.js'; import { cria } from './palio_painel.js';
 const X0 = .350, pe = x => 1.050 - .012 * (x / .6) ** 2, PA = cria({ zf: .435, y: 1.010, x: X0, w: .690, pe });
 export const dentro = (F, C, X) => cabine(F, C, X, { painel: PA.painel, pe, vc: [X0, .905, .255], vn: norm([0, .42, -.90]), vr: .188, raios: [[1.70, .034], [-1.70, .034], [3.14, .040]], cubo: [.066, .078, -.008], piso: .278, lp: .745, alto: .880, pinta: .930, portas: [.620, -.300], laterais: [-.325, -1.05], cinto: [-.370, 1.250], braco: .665, tecidoPorta: 'tecido', manivela: [.06, .690], manivelaT: [-.62, .700],

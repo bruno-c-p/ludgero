@@ -1,30 +1,23 @@
-// O corpo de quem joga, o roubo de carro e as motos.
-// A(osso, k) com k de 120 a 122 é onde o osso foi desenhado no mundo, e com 123 a distância dele até o aro do volante.
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { paraTodo } from './base.mjs'; import { A, abre, anda, lugar, noJogo, toca, V } from './cidade.mjs';
 
 let g; const com = f => noJogo((jogo, c) => { g = jogo; return f(c); });
 const ENTRA = 6, FRENTE = 0, ESQUERDA = 2, DIREITA = 3, CORRE = 4;
-const MOTOS = [5, 6, 7], CARROS = [0, 1, 2, 3, 4], HX = [.9, .82, .77, .88, .915]; // HX: meia largura de cada um dos CARROS
+const MOTOS = [5, 6, 7], CARROS = [0, 1, 2, 3, 4], HX = [.9, .82, .77, .88, .915];
 const MAO_E = 10, MAO_D = 14, CORPO = [0, 6, MAO_E, MAO_D, 17, 21];
 const acha = num => { for (let i = 0; i < g.n(14); i++) if (V(i, 14) === num) return i; return -1; };
-/** Faz aparecer um veículo na frente da câmera e devolve o número dele; `tipo + 256` vem com alguém no volante. */
 const surge = tipo => {
   const antes = new Set(Array.from({ length: g.n(14) }, (_, i) => V(i, 14)));
   for (let k = 0; !g.e.jogo_surge(g.j, tipo); k++) { assert.ok(k < 600, 'o modelo do veículo não chegou'); anda(1); }
   return Array.from({ length: g.n(14) }, (_, i) => V(i, 14)).find(n => !antes.has(n));
 };
-/** O ponto do mundo a `l` metros para a esquerda e `f` para a frente do veículo, e o contrário. */
 const ao = (num, l, f) => { const i = acha(num), y = V(i, 2), s = Math.sin(y), c = Math.cos(y); return [V(i, 0) + c * l + s * f, V(i, 1) - s * l + c * f]; };
 const doCarro = (num, [x, z]) => { const i = acha(num), y = V(i, 2), s = Math.sin(y), c = Math.cos(y), dx = x - V(i, 0), dz = z - V(i, 1); return [dx * c - dz * s, dx * s + dz * c]; };
 const eu = () => [g.n(3), g.n(4)], aPe = () => g.n(7) === 1, dist = (a, b) => Math.hypot(...a.map((v, k) => v - b[k]));
-/** Vai a pé para perto do veículo, virado para ele. */
 const chegaEm = (num, l, f = 0) => { g.vai(...ao(num, l, f), V(acha(num), 2) - 1.57, 15); anda(10); };
-/** Um veículo num lugar, com quem joga do lado. Falso: ali não deu (parede, outro veículo mais perto). */
 const poe = (l, tipo, lado = 2.2) => { g.vai(...l, 15); assert.ok(aPe(), 'o caso anterior não desceu'); const num = surge(tipo); anda(15); chegaEm(num, lado, .3); return num; };
 const noVeiculo = num => !aPe() && V(acha(num), 4) === 1;
 const desce = () => { if (aPe()) return; anda(100); toca(ENTRA); for (let k = 0; k < 600 && !aPe(); k++) anda(1); anda(90); };
 const osso = b => [A(b, 120), A(b, 121), A(b, 122)];
-/** O que mais cada parte do corpo desenhado e a câmera andam de um quadro para o outro. */
 function segue(quadros) {
   const r = { corpo: 0, camera: 0 }; let a, c;
   for (let q = 0; q < quadros; q++) {
@@ -56,7 +49,7 @@ test('ea7e2c88: quem é pego pela lataria de um carro ou de uma picape sai em pa
 
 let colados = 0;
 test('ea7e2c88: colado do lado da porta, entra sem dar a volta no carro', () => paraTodo(8, s => ({ ...onde(s), folga: s.entre(0, .1), f: s.entre(-.2, .8) }), com(({ l, tipo, folga, f }) => {
-  const num = poe(l, tipo); g.e.jogo_vai(g.j, ...ao(num, HX[tipo] + folga, f), 0, 15); // sem quadro no meio, senão a lataria já o afasta
+  const num = poe(l, tipo); g.e.jogo_vai(g.j, ...ao(num, HX[tipo] + folga, f), 0, 15);
   if (g.n(48) !== acha(num)) return; toca(ENTRA);
   let antes = eu(), andou = 0; for (let q = 0; q < 600 && aPe(); q++) { anda(1, 1 / 60); if (!aPe()) break; const p = eu(); andou += dist(p, antes); antes = p; }
   if (!noVeiculo(num)) { assert.ok(andou < 4.5, `não entrou, e andou ${andou.toFixed(1)} m`); return; }
@@ -75,7 +68,6 @@ test('bf0da7c2: quem sobe na moto não vê a câmera pular para trás dela', () 
   .then(() => assert.ok(montou, 'não montou em nenhuma: o caso não prova nada')));
 
 const tombo = s => ({ l: lugar(s), v: [s.entre(-8, 8), s.entre(2, 5), s.entre(-8, 8)] });
-/** Derruba e devolve quanto durou o levantar, do primeiro movimento para ficar de pé até sair do chão. */
 function levanta({ l, v }, anda_) {
   g.vai(...l, 15); anda(20); g.e.jogo_tomba(g.j, ...v); assert.ok(g.n(49) > 0, 'não caiu: o caso não prova nada'); if (anda_) g.e.jogo_tecla(g.j, FRENTE, 1);
   let antes = g.n(49), de, q = 0; try { for (; q < 900 && g.n(49) > 0; q++) { anda(1, 1 / 60); if (g.n(49) > antes + .05) de = q; antes = g.n(49); } } finally { g.e.jogo_tecla(g.j, FRENTE, 0); }
@@ -118,14 +110,13 @@ test('8b512244: dirigindo qualquer carro e virando para qualquer lado, as duas m
 let desceu = 0;
 test('89f25a7a: descendo da moto, o primeiro quadro a pé não adianta a pose de quem estava montado', () => paraTodo(5, moto, com(({ l, tipo }) => {
   const num = poe(l, tipo, 1.3); if (g.n(48) !== acha(num)) return; toca(ENTRA); anda(200); if (!noVeiculo(num)) return; anda(60);
-  // o passo dos quadros em que a pose velha sai de cena: o primeiro, a pé, não pode ser o maior de todos
   toca(ENTRA); const passos = []; let a; for (let q = 0; q < 200 && passos.length < 8; q++) { const o = [MAO_E, MAO_D].map(osso); anda(1, 1 / 60); if (!aPe()) continue; a = o; passos.push(Math.max(...[MAO_E, MAO_D].map((b, k) => dist(osso(b), a[k])))); }
   assert.ok(aPe(), 'não desceu da moto'); desceu++; assert.ok(passos[0] < .05, `no primeiro quadro a pé a mão saltou ${(passos[0] * 100).toFixed(0)} cm`);
 })).then(() => assert.ok(desceu, 'não desceu de nenhuma: o caso não prova nada')));
 
 let acordou = 0;
 test('f6033157: quem é preso acorda em chão firme, sem nada em volta segurando os passos', () => paraTodo(2, s => s.um([[41, -28], [60, -85]]), com(l => {
-  g = abre(); g.vai(...l, 15); // jogo novo: se a polícia chega ou não depende do que os outros testes deixaram na rua
+  g = abre(); g.vai(...l, 15);
   g.e.jogo_encrenca(g.j); for (let q = 0; q < 2400 && g.n(24) <= 0; q++) g.passo(1 / 30); if (g.n(24) <= 0 || g.n(21) <= 0) return;
   for (let q = 0; g.n(24) > 0 && q < 600; q++) g.passo(1 / 30); g.pronto(); anda(30); acordou++;
   const [x, z] = eu(); assert.ok(Math.abs(g.n(47) - g.e.jogo_altura(g.j, x, z)) < .5, 'acordou fora do chão');

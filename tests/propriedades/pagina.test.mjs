@@ -1,7 +1,5 @@
-// O que é JavaScript na página: palavras digitadas e o texto dos programas da placa.
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { importa, paraTodo } from './base.mjs';
 
-// ---- palavras digitadas (comando.js), com uma página de mentira que aceita qualquer pergunta
 const ouve = {}, relogios = []; const nada = () => coisa, coisa = new Proxy(nada, { get: (_, k) => k === Symbol.toPrimitive ? () => '' : k === 'length' ? 0 : k === Symbol.iterator ? function* () { } : k === 'contains' ? () => false : k === 'matches' ? false : coisa, set: () => true, apply: () => coisa });
 Object.defineProperty(globalThis, 'navigator', { value: {}, configurable: true }); Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => null, setItem() { } }, configurable: true });
 Object.assign(globalThis, { window: globalThis, TELA: coisa, location: new URL('http://localhost/blood/'), document: coisa, matchMedia: () => coisa, addEventListener: (t, f) => { (ouve[t] ||= []).push(f); } });
@@ -19,7 +17,6 @@ test('72670fb1: toda palavra faz o que promete e o jogo não fica na pausa, tenh
   assert.equal(g.c.estado(), 'play', `${palavra} deixou o jogo em ${g.c.estado()}`); assert.ok(g.chamadas.some(([k]) => FAZEM.includes(k)), `${palavra} não fez nada`);
 }));
 
-// ---- tabelas dos programas (tabelas.js): a placa Mali recusa `const vec3 T[3]=vec3[3](...)`
 test('be7332ee: nenhuma tabela de números fica no texto, e cada leitura dá o mesmo valor', async () => {
   const { tiraTabelas } = await importa('game/blood/tabelas.js'), N = { float: 1, vec2: 2, vec3: 3, vec4: 4 };
   await paraTodo(400, s => ({ tabelas: Array.from({ length: s.inteiro(1, 4) }, (_, k) => { const tipo = s.um(Object.keys(N)); return { nome: 'T' + k, tipo, l: Array.from({ length: s.inteiro(1, 34) }, () => N[tipo] > 1 && s.sim(.2) ? [s.inteiro(-9, 9) / 4] : Array.from({ length: N[tipo] }, () => s.inteiro(-99, 99) / 8)) }; }) }), ({ tabelas }) => {

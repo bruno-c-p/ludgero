@@ -1,16 +1,10 @@
-// Jogar com amigos: abre a conexão com o servidor de salas do jogo (servidor/src/sala.js), repassa os recados ao WebAssembly e cuida do
-// painel, do link e dos nomes em cima da cabeça. Quem anda, quem dirige o quê e o que cada recado quer dizer é com blood/jogo/rede.blood.
-// O jogo em JavaScript conta os carros e as pessoas da rua de outro jeito e parou no PROTO 4: o servidor o recusa e ele pede para recarregar a página, que abre esta versão.
-// Do 5 para o 6 entraram os caminhões: o número das bicicletas mudou, e uma página do 5 via bicicleta no lugar de caminhão, e o contrário.
-// Do 6 para o 7 o mapa cresceu: o carro estacionado leva o número da rua, e as ruas mudaram de número.
-import { cor } from './mapa.js?v=99f61d3aed2c';
+import { cor } from './mapa.js?v=be72fa0a180a';
 const PROTO = 7, $ = i => document.getElementById(i), PESSOAS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 0, 1, 2, 3, 4, 5];
 const NOMES = ['fusca', 'cuca', 'praca', 'matriz', 'ponte', 'sino', 'morro', 'polka', 'jeriva', 'ganso'];
-const codigo = s => { s = s.trim(); try { s = new URL(s).searchParams.get('sala') || s; } catch { /* não é link */ } s = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-'); return /^[a-z0-9-]{3,18}$/.test(s) ? s : ''; };
+const codigo = s => { s = s.trim(); try { s = new URL(s).searchParams.get('sala') || s; } catch { } s = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-'); return /^[a-z0-9-]{3,18}$/.test(s) ? s : ''; };
 const sorteia = () => { const n = crypto.getRandomValues(new Uint32Array(2)); return `${NOMES[n[0] % NOMES.length]}-${1000 + n[1] % 9000}`; };
 const link = s => { const u = new URL(location.href); u.hash = ''; if (s) u.searchParams.set('sala', s); else u.searchParams.delete('sala'); return u.href; };
 
-// recebe(bytes), entra(corpo), sai(), linha(ms): o que o WebAssembly escuta; joga(), estado(), pronta e toast(): a capa e os recados do jogo
 export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga, estado, pronta, toast }) {
   let ws = null, on = false, sala = '', nome = '', av = 0, eu = 0, tenta = 0, foi = 0, lat = 0, mediu = false, novo = true, quer = false, volta = 0;
   const gente = new Map(), aviso = t => { const d = document.createElement('div'); d.textContent = t; $('avisos').append(d); while ($('avisos').children.length > 6) $('avisos').firstChild.remove(); setTimeout(() => d.classList.add('vai'), 9000); setTimeout(() => d.remove(), 10000); };
@@ -25,7 +19,7 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
   let convite = codigo(new URLSearchParams(location.search).get('sala') || '');
   const pinga = () => { if (ws?.readyState === 1) { foi = performance.now(); ws.send('.'); } };
   const limpa = () => { on = false; for (const i of [...gente.keys()]) tiraNome(i); };
-  const chave = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2, 8); // para a sala saber que quem voltou é o mesmo que caiu
+  const chave = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2, 8);
   function liga() {
     return new Promise((ok, erro) => {
       const w = ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/sala/${sala}`), lim = setTimeout(() => w.close(), 12e3); let motivo = '';
@@ -53,7 +47,6 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
     ocupado = false;
   }
   const R = { aviso, nome: i => gente.get(i)?.n, envia: s => { if (on && ws?.readyState === 1) ws.send(s); }, placas(d) { for (let k = 0; k + 4 < d.length; k += 5) { const g = gente.get(d[k]); if (!g) continue; const s = g.e.style, D = d[k + 3]; if (!d[k + 4]) { s.display = 'none'; continue; } s.display = 'flex'; s.transform = `translate(-50%,-100%) translate(${d[k + 1] * TELA.w}px,${d[k + 2] * TELA.h}px) scale(${Math.max(.68, Math.min(1, 1.1 - D / 220))})`; const t = D > 40 ? `${g.n} · ${Math.round(D)} m` : g.n; if (g.b.textContent !== t) g.b.textContent = t; } } };
-  // só aparece onde existe servidor de salas
   try { const r = await fetch('../sala/', { cache: 'no-store' }); if (!r.ok || (await r.json()).gtasl !== 1) return R; } catch { return R; }
   av = guarda.get('av', 6); if (!PESSOAS.includes(av)) av = 6; $('amg').hidden = false; $('sln').value = guarda.get('nome', '');
   const marca = () => { for (const b of $('slp').children) { b.classList.toggle('on', b.a === av); b.setAttribute('aria-checked', b.a === av); } };
@@ -61,6 +54,6 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
   $('slf').onsubmit = v => { v.preventDefault(); vai(convite || sorteia()); }; $('sle').onclick = () => vai(codigo($('slc').value)); $('slc').addEventListener('keydown', v => { if (v.key === 'Enter') { v.preventDefault(); $('sle').click(); } });
   $('slk').onclick = async () => { const s = $('slk').firstChild; try { await navigator.clipboard.writeText($('sll').value); s.textContent = 'Copiado!'; } catch { $('sll').select(); s.textContent = 'Aperta Ctrl+C'; } setTimeout(() => s.textContent = 'Copiar link', 1800); };
   $('sls').onclick = () => { larga(); convite = ''; history.replaceState(null, '', link('')); diz('Tu saiu da sala.'); mostra(); };
-  for (const i of ['sln', 'slc', 'sll']) for (const n of ['keydown', 'keyup']) $(i).addEventListener(n, v => { if (v.code !== 'Escape') v.stopPropagation(); }); // digitar "p" não pode despausar
+  for (const i of ['sln', 'slc', 'sll']) for (const n of ['keydown', 'keyup']) $(i).addEventListener(n, v => { if (v.code !== 'Escape') v.stopPropagation(); });
   setInterval(pinga, 25e3); document.addEventListener('visibilitychange', () => document.hidden && R.envia('{"t":"fora"}')); mostra(); if (convite) $('amg').click(); return R;
 }

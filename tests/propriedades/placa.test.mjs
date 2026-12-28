@@ -1,5 +1,3 @@
-// A página com uma placa de vídeo e um navegador de mentira: o filtro de chamadas, a prova do formato de cor, o diário das quedas, o Benchmark e as somas nos endereços.
-// O que só existe dentro de ponte.js, que não dá para importar, roda aqui com o trecho tirado do próprio arquivo, como está escrito.
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url'; import { RAIZ, le, importa, paraTodo } from './base.mjs';
 
@@ -7,14 +5,11 @@ const ponte = () => le('game/blood/ponte.js').toString();
 const trecho = re => { const t = re.exec(ponte())?.[0]; assert.ok(t, `o caso não prova nada: ponte.js mudou, não achei ${re}`); return t; };
 let casos = 0; const novoModulo = f => import(`${pathToFileURL(path.join(RAIZ, f))}?caso=${++casos}`);
 
-// ---- poupa.js: o que a placa vê na hora de desenhar, com e sem o filtro
 const ALVOS = ['TEXTURE_2D', 'TEXTURE_2D_ARRAY'], NOMES = ['TEXTURE0', 'ARRAY_BUFFER', 'ELEMENT_ARRAY_BUFFER', 'BLEND', 'DEPTH_TEST', 'CULL_FACE', ...ALVOS];
-/** Uma placa que guarda o estado como o WebGL manda, e o que chegou nela. */
 function placa() {
   const malha = () => ({ atributos: {}, indices: null }), padrao = malha(), e = { unidade: 0, fotos: {}, malha: null, buffer: null, programa: null, chaves: {}, uniformes: {} }, esquecido = new Set(), desenhos = [], chamadas = [], redundantes = [];
   const gl = Object.fromEntries(NOMES.map((n, i) => [n, n === 'TEXTURE0' ? 100 : 1000 + i])), atual = () => e.malha?.m ?? padrao, a = i => atual().atributos[i] ||= { liga: false, p: null, copia: 0 };
   const poe = (k, f) => { gl[k] = (...x) => { chamadas.push(k); f(...x); }; }, foto = alvo => e.fotos[e.unidade + ':' + alvo] ?? null;
-  // repetido é o que já tinha sido pedido: o primeiro pedido e o que vem depois de apagar podem sair, mesmo sem mudar nada
   const muda = (k, antes, depois, sabido = antes !== undefined) => { if (sabido && !esquecido.delete(k) && antes === depois) redundantes.push(k); return depois; };
   poe('activeTexture', u => { e.unidade = u - 100; });
   poe('bindTexture', (alvo, o) => { const k = e.unidade + ':' + alvo; e.fotos[k] = muda('bindTexture', foto(alvo), o, k in e.fotos); });
@@ -29,14 +24,12 @@ function placa() {
   poe('deleteTexture', o => { for (const k in e.fotos) if (e.fotos[k] === o) delete e.fotos[k]; });
   poe('deleteVertexArray', o => { if (e.malha === o) e.malha = null; });
   poe('deleteBuffer', o => { if (e.buffer === o) { e.buffer = null; esquecido.add('bindBuffer'); } if (atual().indices === o) atual().indices = null; });
-  poe('deleteProgram', p => { if (e.programa === p) esquecido.add('useProgram'); }); // o programa em uso segue em uso até outro entrar
-  /** O que um desenho leria agora. */
+  poe('deleteProgram', p => { if (e.programa === p) esquecido.add('useProgram'); });
   const ve = () => ({ fotos: Object.entries(e.fotos).filter(([, o]) => o).map(([k, o]) => `${k}=${o.n}:${o.feito}`).sort(), malha: e.malha?.n ?? null, atributos: JSON.stringify(atual().atributos), indices: atual().indices?.n ?? null, buffer: e.buffer?.n ?? null, programa: e.programa?.n ?? null, chaves: Object.entries(e.chaves).sort().join(';'), uniformes: JSON.stringify(Object.entries(e.uniformes).sort()) });
   gl.drawArrays = () => desenhos.push(ve());
   return { gl, ve, desenhos, chamadas, redundantes, malha };
 }
 const FEITOS = ['liga foto', 'escreve foto', 'malha', 'buffer', 'programa', 'chave', 'número', 'atributo', 'apaga', 'desenha'];
-/** Faz um passo na placa; os objetos são os do mesmo caso nas duas. */
 function passo(gl, atributo, o, [k, x, y, z, w]) {
   const foto = o.fotos[x % 3], alvo = gl[ALVOS[y % 2]];
   if (k === 'liga foto') { gl.activeTexture(gl.TEXTURE0 + z % 3); gl.bindTexture(alvo, w % 4 ? foto : null); }
@@ -48,7 +41,7 @@ function passo(gl, atributo, o, [k, x, y, z, w]) {
   else if (k === 'número') gl.uniform4f(o.numeros[x % 3], y % 2, z % 2, 0, 1);
   else if (k === 'atributo') atributo(x % 3, 2 + y % 2, 5126, false, 16, 4 * (z % 2), w % 2);
   else if (k === 'desenha') gl.drawArrays();
-  else { const l = [['deleteTexture', o.fotos], ['deleteVertexArray', o.malhas], ['deleteBuffer', o.buffers], ['deleteProgram', o.programas]][y % 4], i = x % l[1].length, v = l[1][i]; gl[l[0]](v); l[1][i] = { n: v.n + '+', feito: [], m: v.m && { atributos: {}, indices: null } }; } // no lugar do apagado nasce outro
+  else { const l = [['deleteTexture', o.fotos], ['deleteVertexArray', o.malhas], ['deleteBuffer', o.buffers], ['deleteProgram', o.programas]][y % 4], i = x % l[1].length, v = l[1][i]; gl[l[0]](v); l[1][i] = { n: v.n + '+', feito: [], m: v.m && { atributos: {}, indices: null } }; }
 }
 const objetos = p => { const o = (n, i) => ({ n: n + i, feito: [] }), l = (n, q) => Array.from({ length: q }, (_, i) => o(n, i)); return { fotos: l('foto', 3), buffers: l('buffer', 3), programas: l('programa', 2), numeros: l('número', 3), malhas: l('malha', 2).map(m => ({ ...m, m: p.malha() })) }; };
 
@@ -76,9 +69,7 @@ test('f4a33ff9: o lugar de cada número do programa é perguntado à placa uma v
   assert.equal(new Set(perguntas).size, perguntas.length, `perguntou de novo: ${perguntas}`);
 }));
 
-// ---- aparelho.js: em que formato pintar, numa placa que aceita só alguns
 const R11F = 0x8C3A, RGBA16F = 0x881A, COMBOS = [R11F, RGBA16F].flatMap(f => [0, 2, 4].map(n => `${f}:${n}`));
-/** `como[formato:amostras]`: 'certa', 'sem leitura' (aceita, mas o que se lê não confirma) ou nada (não aceita). */
 function placaDeCor(como) {
   let fmt = 0, n = 0, lendo = false; const obj = () => ({}), gl = new Proxy({
     getError: () => 0, isContextLost: () => false, texStorage2D: (a, l, f) => { fmt = f; lendo = true; }, renderbufferStorageMultisample: (a, m, f) => { if (f === R11F || f === RGBA16F) { n = m; fmt = f; lendo = false; } },
@@ -112,7 +103,6 @@ test('d367f416: a prova do formato de cor só roda no Android', () => paraTodo(4
   assert.equal(provas, ANDROID ? 1 : 0, `${ANDROID ? 'Android' : 'aparelho que não é Android'}, ${DEDO ? 'de dedo' : 'sem dedo'}: ${provas} provas`);
 }));
 
-// ---- diario.js: a placa que o sistema desliga
 test('be7332ee: placa desligada com a página na frente conta como queda; com ela atrás, não; e nada depois apaga isso', () => paraTodo(100, s => ({ atras: s.sim(.4), depois: s.lista(0, 8, s => s.um(['pagehide', 'some', 'volta', 'pageshow', 'relógio'])), q: s.inteiro(1, 2) }), async ({ atras, depois, q }) => {
   const ouve = {}, guardado = { gtasl_opt: JSON.stringify({ q }) }, relogios = []; let agora = 0;
   Object.defineProperty(globalThis, 'localStorage', { value: guardado, configurable: true }); Object.assign(globalThis, { location: new URL('http://localhost/blood/'), document: { hidden: false }, innerWidth: 800, innerHeight: 400 });
@@ -126,7 +116,6 @@ test('be7332ee: placa desligada com a página na frente conta como queda; com el
   } finally { [globalThis.addEventListener, globalThis.setInterval] = antes; }
 }));
 
-// ---- o Android lento
 test('c6feb716: Android lento passa uma vez para o gráfico Leve, e a resolução nunca muda sozinha', () => paraTodo(300, s => ({ Q: s.inteiro(0, 2), nitidez: s.um([60, 100]), trechos: Array.from({ length: s.inteiro(1, 6) }, () => [s.um([8, 15, 21, 30, 60]), s.inteiro(1, 40)]) }), ({ Q, nitidez, trechos }) => {
   const codigo = trecho(/let lentos = 0, [^\n]*\nfunction alivia\(fps\) \{[\s\S]*?\n\}/), telas = { value: nitidez, textContent: '' }, avisos = [];
   const mundo = { ANDROID: true, DEDO: true, travada: 0, qs: new URLSearchParams(), MEDE: false, TESTE: false, window: { READY: true }, comando: { estado: () => 'play' }, guarda: { get: () => ({}) }, MINIMO: 30, $: () => telas, fila: [], poeQ: () => { }, document: { querySelectorAll: () => [] }, painel: { toast: t => avisos.push(t) }, soma: .6, Q, nitidez };
@@ -140,7 +129,6 @@ test('c6feb716: Android lento passa uma vez para o gráfico Leve, e a resoluçã
   assert.ok(avisos.length <= 1, `avisou ${avisos.length} vezes`);
 }));
 
-// ---- partes.js: parar o Benchmark enquanto a página nova não chega
 test('a851241f: depois de Parar, o que a medida ainda grava não faz parecer que a página fechou sozinha', () => paraTodo(100, s => ({ antes: s.inteiro(1, 4), depois: s.lista(1, 6, s => s.um(['passo', 'salva', 'fim'])) }), async ({ antes, depois }) => {
   const guardado = {}, botoes = [], el = () => { const o = { style: {}, dataset: {}, append() { }, insertRow: () => el(), insertCell: () => el() }; botoes.push(o); return o; }; let foi = '';
   Object.defineProperty(globalThis, 'localStorage', { value: { getItem: k => guardado[k] ?? null, setItem: (k, v) => { guardado[k] = String(v); } }, configurable: true }); Object.defineProperty(globalThis, 'navigator', { value: {}, configurable: true });
@@ -151,7 +139,6 @@ test('a851241f: depois de Parar, o que a medida ainda grava não faz parecer que
   for (const [i, k] of depois.entries()) { if (k === 'passo') t.passo('x'); else if (k === 'salva') t.salva([['depois', i]], 'depois'); else t.fim([['depois', i]], 'x'); assert.equal(lido().fim, 1, `parou o Benchmark e o "${k}" que ainda veio fez parecer que a página fechou`); }
 }));
 
-// ---- os endereços com soma
 const soma = (f, n) => createHash('sha256').update(le(f)).digest('hex').slice(0, n);
 const arquivos = d => fs.readdirSync(path.join(RAIZ, d), { recursive: true, withFileTypes: true }).filter(x => x.isFile()).map(x => path.relative(RAIZ, path.join(x.parentPath, x.name)));
 test('296f2af7: toda soma escrita num endereço da página é a do arquivo, e nenhum programa dela é chamado sem soma', async () => {
@@ -159,7 +146,6 @@ test('296f2af7: toda soma escrita num endereço da página é a do arquivo, e ne
   for (const f of textos) {
     const t = le(f).toString();
     for (const [, u, v] of t.matchAll(/([\w./-]+\.(?:js|css|bin|wasm))\?v=([0-9a-f]{6,})/g)) { const g = path.posix.join(path.posix.dirname(f), u); assert.ok(le(g), `${f} chama ${u}, que não existe`); assert.equal(v, soma(g, v.length), `${f}: a soma de ${u} é de outra versão`); somas++; }
-    // provas.js só é baixado com ?prova, por quem está medindo
     if (f.startsWith('game/blood/')) for (const [, u] of t.matchAll(/(?:\bfrom |\bimport\(|new URL\()'(\.\/[\w.-]+\.js)'/g)) if (u !== './provas.js') assert.fail(`${f} chama ${u} sem a soma: o aparelho pode abrir o antigo`);
   }
   const { SOMAS, WASM } = await importa('game/blood/somas.js'); assert.equal(WASM, soma('game/blood/jogo.wasm', WASM.length), 'somas.js: o jogo.wasm é outro');

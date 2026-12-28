@@ -1,4 +1,3 @@
-// MB L 608 D: 85 cv para tudo: leve e fácil de manobrar, lenta em subida. O modelo está em pipeline/frota/mb608.js, de onde saem as medidas
 export const CORES = { azul: 0x1f3f73, creme: 0xd9d0b4, verde: 0x24563a, vermelho: 0x9c1c1c, branco: 0xe8e8e4, azulC: 0x4d86a8 };
 const senta = x => ({ em: [x, 0, 1.6], quadril: 1.345, costas: .22, curva: .32, pe: [.10, .845, 2.14, .35] });
 export default { ficha: { nome: 'MB L 608 D', jeito: { peso: .52, mola: 38, amort: 3.4, curso: .13, mergulho: 1.35, rola: 1.35, treme: 1.15, cg: .80, freio: .74, volante: .70, inercia: 1.20, tras: .97, solta: .80, vao: .22, piso: 1.05, resiste: 2.6, morro: .40, marchas: [5.4, 2.9, 1.75, 1.18, .82], torque: [1, 1, .94, .80, .55], folga: 1.05, cambio: .34 },

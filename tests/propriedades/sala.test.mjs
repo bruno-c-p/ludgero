@@ -1,4 +1,3 @@
-// A sala (servidor/src/sala.js) com qualquer sequência de entradas, recados e quedas.
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { abreSala, importa, paraTodo } from './base.mjs';
 const { MAX_JOGADORES } = await importa('servidor/src/sala.js');
 const pessoa = (x, carro = 0) => [x, 1, 2, 0, carro ? 'sit' : 'walk', 3, 0, 0, carro, 0], carro = (id, dirige, toma, n = Array(16).fill(0)) => [id, 'fusca', 0x3b7f9e, dirige, toma, ...n], e = (p, ...c) => ({ t: 'e', ms: 1, p, c });
@@ -16,7 +15,7 @@ test('855b1125: quem volta com a mesma chave antes de a sala notar a queda não 
 }));
 test('969ec09e: o carro de quem cai dirigindo fica parado, sem velocidade, giro nem curva', () => paraTodo(300, s => Array.from({ length: 16 }, () => s.entre(-30, 30)), async n => {
   const { sala, entra } = await abreSala(), a = entra('A'); entra('B'); a.diz(e(pessoa(1, 'a-1'), carro('a-1', 1, 1, n))); assert.equal(sala.carros.get('a-1').mot, a.i); a.sai();
-  const { c, mot } = sala.carros.get('a-1'); assert.equal(mot, 0); assert.deepEqual([3, 11, 12, 13, 18, 19, 20].map(k => c[k]), Array(7).fill(0)); assert.deepEqual(c.slice(5, 11), n.slice(0, 6)); // parado, e no mesmo lugar
+  const { c, mot } = sala.carros.get('a-1'); assert.equal(mot, 0); assert.deepEqual([3, 11, 12, 13, 18, 19, 20].map(k => c[k]), Array(7).fill(0)); assert.deepEqual(c.slice(5, 11), n.slice(0, 6));
 }));
 test('c4f52e3a: com qualquer entra e sai, nunca passam de 6, e quem sobra ouve que está cheia', () => paraTodo(150, s => s.lista(1, 40, s => s.sim(.7) ? -1 : s.inteiro(0, 5)), async passos => {
   assert.equal(MAX_JOGADORES, 6); const { sala, entra } = await abreSala(), dentro = [];

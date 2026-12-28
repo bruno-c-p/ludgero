@@ -1,4 +1,3 @@
-// C3 por dentro: painel cinza-escuro alto, conta-giros em meia-lua com a velocidade em números no visor laranja, volante de almofada em V, visor claro em cima do console e saídas de ar redondas.
 import * as g from './geo.js'; import * as F from './c3_forma.js'; import * as D from './dentro.js'; import { cabine } from './oficina_dentro.js';
 const { add, mix } = g, x = .350, xc = .350, yc = .962;
 export const dentro = () => cabine(F, {
@@ -8,7 +7,7 @@ export const dentro = () => cabine(F, {
   relogios: [['giro', xc, yc, .0800, 7, 1, [-1.36, 1.36], 0]],
   luzes: [['pisca', xc + .062, .932], ['farol', xc + .031, .932], ['oleo', xc, .932], ['bateria', xc - .031, .932], ['freio', xc - .062, .932]],
   telas: [T => ({ t: 'lcd', c: T.face(xc, yc + .0155, .0165), n: T.PN, w: .0390, h: .0145 })],
-  volante: { c: [x, .945, .395], n: [0, .44, -.90], r: .187, grosso: .0165, emblema: .006, ex: .0175, desenha: T => { // almofada larga em cima que afina até embaixo, com um braço chato de cada lado
+  volante: { c: [x, .945, .395], n: [0, .44, -.90], r: .187, grosso: .0165, emblema: .006, ex: .0175, desenha: T => {
     const V = (m, q) => T.W.poe(m, T.V(q)), n = 14, L = [[.062, .070], [.040, .078], [.010, .074], [-.030, .058], [-.075, .043], [-.110, .036], [-.132, .030]], c = g.curva(L.map(([y, w], i) => [y, w, [-.012, .004, .012, .012, .004, -.004, -.014][i]]));
     V('cinzaT', g.grade((u, v) => { const [y, w, e] = c(v), a = u * 2 - 1; return [e + .004 - .030 * Math.abs(a) ** 5, y, a * w]; }, 28, n * 2, -1)); V('cinzaT', g.poe(g.bloco(.018, .070, .040, .016, 5), g.M4([-.030, -.030, 0])));
     { const l = g.lin(48).slice(0, -1).map(t => ({ p: [.0168 - .030 * (Math.abs(Math.cos(t * 6.28319)) * .040 / .072) ** 5, .006 + Math.sin(t * 6.28319) * .040, Math.cos(t * 6.28319) * .040], n: [1, 0, 0] })); l.fechado = 1; V('plasticoB', g.varre(l, g.elipse(.0012, .0010, 6))); }
@@ -18,27 +17,19 @@ export const dentro = () => cabine(F, {
   banco: { x, y: .415, z: -.060, w: .252, f: .245, alt: .315, deita: .24, sobe: .12, cabeca: { w: .130, h: .080, f: .040 } }, atras: { y: .420, z: -.860, w: .565, f: .220, alt: .300, deita: .28, cabeca: 1 }, tampao: { y: .965, z0: -1.16, z1: -1.60, w: .56 }, gomo: {},
   espelho: [0, 1.330, .330], olho: [x, 1.245, -.050], retrovisor: { c: [.872, 1.016, .468], w: .086, h: .054, vira: .16 }, limpadores: [[.54, -.14, 1.034, 1.050, 1.5], [-.12, -.62, 1.034, 1.046, 1.5]],
   extra: T => { const { O, P, CN, bl, frente, PN } = T;
-    // meia-lua que segura o visor e cobre a raiz do ponteiro; soleira das luzes embaixo
     { const R = .0465, n = 40, q = []; for (let i = 0; i <= n; i++) { const a = Math.PI * i / n; q.push([Math.cos(a) * R, Math.sin(a) * R]); } const V = [{ p: T.face(xc, yc + .012, .0155), n: PN }, ...q.map(([a, b]) => ({ p: T.face(xc + a, yc + b, .0155), n: PN }))], I = []; for (let i = 1; i <= n; i++) I.push(0, i + 1, i); O.poe('cinzaM', { V, T: I }, { V, T: g.vira({ V, T: I }).T }); O.poe('pratinha', g.varre(q.map(([a, b]) => ({ p: T.face(xc + a, yc + b, .0140), n: PN })), g.elipse(.0022, .0035, 8)));
       O.poe('pratinha', g.varre(g.lin(44).map(t => { const a = Math.PI * t; return { p: T.face(xc + Math.cos(a) * .0825, yc + Math.sin(a) * .0825, .010), n: PN }; }), g.elipse(.0024, .0030, 8))); O.poe('plasticoB', P(g.bloco(.0010, .0320, .110, .001, 2), T.face(xc, yc - .030, .0080), PN)); for (const m of ['cinzaM']) O.poe(m, P(g.bloco(.004, .0042, .086, .003, 3), T.face(xc, yc - .003, .0120), PN)); }
-    // console do meio em uma peça
     O.poe('cinzaM', bl(.128, .172, .045, .034, [0, .792, .560], [.16, 0, 0], 6)); const face = (q, y, e = 0) => add([q, y, .513 + (y - .792) * .162], N, e), N = [0, .16, -.987];
-    // visor claro dentro de uma aba comprida, em cima do console
     { const A = (u, v) => { const a = mix(-1, 1, u); return [a * .118, .952 + .068 * Math.pow(Math.max(0, 1 - Math.abs(a) ** 3), .55) - v * .012, mix(.500, .66, v) + .02 * a * a]; }; O.poe('cinzaT', g.grade(A, 44, 8), g.varre(g.lin(44).map(u => ({ p: A(u, 0), n: [0, .2, -1] })), g.elipse(.0075, .0085, 10))); O.poe('plasticoB', g.grade((u, v) => { const p = A(u, 0); return [p[0], mix(.944, p[1], v), .552]; }, 36, 5)); O.poe('cinzaT', bl(.120, .007, .030, .006, [0, .947, .528], [-.05, 0, 0], 3));
       const c = [0, .977, .545]; O.poe('pratinha', P(g.bloco(.003, .0190, .088, .003, 3), c, PN)).poe('visorC', P(g.bloco(.001, .0120, .056, .0008, 1), add(c, PN, .003), PN)); for (const s of [1, -1]) O.poe('plasticoB', P(g.bloco(.003, .0095, .0050, .002, 2), add(add(c, [1, 0, 0], s * .073), PN, .003), PN)); }
-    // saída de ar redonda com lâminas prateadas em pé e uma travessa
     const saida = (c, n) => { O.poe('cinzaT', P(g.torno([[.050, -.010], [.050, .003], [.046, .007], [.041, .001]], 48), c, n)).poe('fundo', P(g.torno([[.042, .001], [0, -.006]], 40), c, n)); const u = g.norm(g.cross([0, 1, 0], n)); for (let i = -3; i <= 3; i++) O.poe('pratinha', P(g.bloco(.0022, Math.sqrt(.040 ** 2 - (i * .0112) ** 2), .0012, .0008, 1), add(add(c, u, i * .0112), n, .002), n)); for (const h of [-.014, .014]) O.poe('plasticoB', P(g.bloco(.0010, .0010, .037, .0006, 1), add(add(c, [0, 1, 0], h), n, .0010), n)); };
     for (const q of [-.070, .070]) saida(face(q, .893, .004), N); for (const s of [1, -1]) saida([s * .585, .900, frente(s * .585) - .006], CN);
-    // pisca-alerta vermelho em triângulo e a trava das portas embaixo dele
     { const l = [[0, -.017], [.017, .011], [-.017, .011]], c = face(0, .908, .008), V = [{ p: add(c, N, .003), n: N }, ...g.macia([...l, l[0]], 5).slice(0, -1).map(([a, b]) => ({ p: add(c, [a, b, 0]), n: N }))], I = []; for (let i = 1; i < V.length; i++) { const j = i % (V.length - 1) + 1; I.push(0, i, j); } O.poe('perigo', { V, T: I }, { V, T: g.vira({ V, T: I }).T }); O.poe('plasticoB', D.gira([[.0150, 0], [.0140, .006], [0, .007]], face(0, .872, .003), N, 28)); }
-    // rádio de botões, porta-treco e o ar digital
     O.poe('plasticoB', P(g.bloco(.004, .062, .112, .010, 4), face(0, .782, .003), N)); T.radio(face(0, .808, .008), .080, .029); O.poe('fundo', P(g.bloco(.001, .018, .076, .001, 1), face(0, .749, .0078), N)); for (const s of [1, -1]) for (const y of [.826, .803, .780]) O.poe('cinzaM', D.gira([[.0085, 0], [.0080, .004], [0, .005]], face(s * .097, y, .006), N, 22));
     O.poe('plasticoB', P(g.bloco(.004, .026, .098, .012, 4), face(0, .676, .003), N)).poe('vidroR', P(g.bloco(.001, .0105, .050, .001, 1), face(0, .684, .0078), N)); for (const i of [-3, -2, 2, 3]) for (const y of [.688, .672]) O.poe('cinzaM', P(g.bloco(.0025, .0060, .0100, .002, 2), face(i * .0265 + Math.sign(i) * .009 * (3 - Math.abs(i)), y, .008), N)); for (const i of [-1.5, -.5, .5, 1.5]) O.poe('cinzaM', P(g.bloco(.0025, .0045, .0100, .002, 2), face(i * .024, .662, .008), N));
     T.portaLuvas(-.610, -.180, .735, .860, q => frente(q) - .004);
-    // o tampo sobe até a borda do vidro, e o parapeito escuro da porta acompanha a janela, que sobe para trás
     O.poe('cinzaT', g.grade((u, v) => { const q = mix(-.648, .648, u), a = T.vidro(q, 1.034 - .010 * (q / .648) ** 2), b = T.vidro(q, .997).p[2]; return [q, mix(.986, a.p[1], v), mix(Math.min(b - .02, a.p[2] - .09), a.p[2] - .012, v)]; }, 60, 6));
     for (const s of [1, -1]) { const base = g.curva([[.700, .912], [.600, .930], [.400, .960], [.180, .987], [-.032, 1.002], [-.181, 1.014], [-.457, 1.025], [-.640, 1.031], [-.962, 1.034], [-1.050, 1.040]]); O.poe('cinzaM', g.grade((u, v) => { const [z, y1] = base(u), y = mix(.915, y1 - .004, v), h = T.lado(z, y, s); return [h.p[0] - s * mix(.046, .034, v * v), y, z]; }, 50, 6, s)); }
-    // console baixo: porta-copo, aro prateado do câmbio
     O.poe('cinzaM', bl(.100, .060, .290, .030, [0, .350, .240], [0, 0, 0], 5)); O.poe('pratinha', D.gira([[.074, -.004], [.074, .003], [.070, .007], [.064, .006], [.063, .000]], [0, .412, .205], [0, 1, 0], 48)); O.poe('fundo', D.gira([[.036, .004], [.032, .003], [.030, -.004], [0, -.005]], [-.040, .412, .345], [0, 1, 0], 32));
-    O.poe('cromo', D.gira([[.0125, 0], [.012, .0035], [.008, .004], [.008, .0005], [0, .0005]], [x - .085, .860, .480], g.norm([-.35, .25, -1]), 24)); // chave
+    O.poe('cromo', D.gira([[.0125, 0], [.012, .0035], [.008, .004], [.008, .0005], [0, .0005]], [x - .085, .860, .480], g.norm([-.35, .25, -1]), 24));
   } });

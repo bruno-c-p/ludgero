@@ -1,4 +1,3 @@
-/* Multiplayer: aba "Com amigos", apelidos em cima da cabeça, lista da sala e avisos. Letras e cores vêm do menu.css. */
 #sla [hidden]{display:none}
 #sla .corpo{overflow-x:hidden}
 .cx{display:block;width:100%;margin:.6em 0 1.4em;padding:.72em .9em;background:rgba(244,238,225,.06);border:1px solid var(--fio);border-radius:.6em;font:500 1.05em/1.2 Archivo,Arial,sans-serif;color:var(--cal);user-select:text;-webkit-user-select:text;transition:border-color .12s,background .12s}
@@ -10,11 +9,9 @@
 #sld p{margin:.5em 0 0}#slm{min-height:1.4em;color:var(--atencao)}#sls:is(:hover,:focus-visible){border-color:var(--pare);color:var(--pare)}
 #sld #slg{margin:.7em 0 1em}#slg span{font-size:.9em;overflow-wrap:anywhere}
 
-/* na tela do jogo */
 #amigos{display:none;position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:4}#hud.on~#amigos{display:block}#menu.on~#amigos,#menu.on~#social{display:none!important}
 .amigo{display:none;position:absolute;left:0;top:0;flex-direction:column;align-items:center;gap:5px;transform-origin:50% 100%}
 .amigo b{font:500 16px/1.2 Oswald,sans-serif;color:#fff;background:rgba(13,15,17,.72);border-bottom:3px solid var(--c);padding:1px 8px 2px;white-space:nowrap}
-/* HUD Limpo: avisos em cima à esquerda, a turma em bolinhas com a inicial em cima à direita */
 #social{display:none;position:fixed;left:1.4em;top:1.25em;width:min(19em,34cqw);z-index:6;pointer-events:none;color:#fff;font:400 clamp(12px,2.2222cqh,28px)/1.25 Oswald,sans-serif;text-shadow:0 .09em .16em rgba(0,0,0,.85)}#hud.on~#social.on{display:block}
 #gente{position:fixed;right:1.7em;top:1.25em;display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:40cqw}#gente span{display:grid;place-items:center;width:1.75em;height:1.75em;margin-right:-.3em;border-radius:50%;background:var(--c);color:#111;font-size:.9em;font-weight:600;text-shadow:none;box-shadow:0 0 0 .12em #10151c}
 #avisos div{width:fit-content;max-width:100%;font-size:.9em;margin-bottom:.2em;overflow-wrap:anywhere;transition:opacity .9s}#avisos div.vai{opacity:0}

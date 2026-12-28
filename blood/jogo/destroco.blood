@@ -1,10 +1,5 @@
-/// A lataria que amassa onde bateu e as peças que caem dela: para-choque, capô e porta. O estrago de cada veículo cabe num número,
-/// `lata`, que vai para a sala, então todos veem o mesmo amassado; os pedaços voando são de cada tela. Quem entorta os pontos é o
-/// programa dos carros, com AMASSA (sombreado.blood), a partir das medidas da FROTA e da malha: modelo novo não precisa de nada a mais.
-/// Zero é o veículo inteiro, e quem está assim não custa nada.
 namespace jogo
 
-// lata: oito partes de 3 bits, de 0 a 7 (frente esquerda, meio e direita; trás esquerda, meio e direita; lado esquerdo e direito) e, daí em diante:
 pub const SEM_VIDRO_TRAS: u32 = 1 << 24
 pub const SEM_VIDRO_E: u32 = 1 << 25
 pub const SEM_CAPO: u32 = 1 << 26
@@ -13,22 +8,16 @@ pub const SEM_PORTA_D: u32 = 1 << 28
 pub const SEM_PARABRISA: u32 = 1 << 29
 pub const QUEIMADO: u32 = 1 << 30
 pub const SEM_VIDRO_D: u32 = 1 << 31
-/// o que um tiro pode tirar
 pub const VIDROS: u32 = SEM_VIDRO_TRAS | SEM_VIDRO_E | SEM_VIDRO_D | SEM_PARABRISA
-/// ainda não olhei este veículo: o que já veio amassado não solta peça de novo
 pub const NAO_VI: u32 = 0xFFFFFFFF
-/// pancada de frente, em m/s, que joga quem dirige pelo para-brisa: uns 58 km/h contra um muro
 pub const VOA: f32 = 16.0
 
-/// Quantos metros afunda a parte mais amassada: na frente e atrás, e dos lados.
 const FUNDO_PONTA: f32 = 0.46
 const FUNDO_LADO: f32 = 0.24
-/// Capô menor que isto não é capô: van e caminhão de cara chata.
 const CAPO_MINIMO: f32 = 0.45
 const PEDACOS: u64 = 14
 const PEDACOS_FRACO: u64 = 5
 const VE_PEDACO: f32 = 70.0
-/// Furos de bala: quantos cabem num veículo (o tamanho de `uF`), quantos na cidade e com quantos o para-brisa desaba.
 const FUROS: u64 = 10
 const FUROS_TODOS: u64 = 60
 const FUROS_VIDRO: u32 = 3
@@ -36,7 +25,6 @@ const FUROS_VIDRO: u32 = 3
 @inline
 pub fn Carrinho.afundo(c: Carrinho, k: u64) -> u32 { c.lata >> (k * 3).to_u32() & 7 }
 
-/// O para-choque cai quando a ponta dele afunda.
 pub fn Carrinho.sem_frente(c: Carrinho) -> bool { c.afundo(0) >= 3 || c.afundo(1) >= 3 || c.afundo(2) >= 3 }
 
 pub fn Carrinho.sem_tras(c: Carrinho) -> bool { c.afundo(3) >= 3 || c.afundo(4) >= 3 || c.afundo(5) >= 3 }
@@ -44,12 +32,10 @@ pub fn Carrinho.sem_tras(c: Carrinho) -> bool { c.afundo(3) >= 3 || c.afundo(4) 
 priv fn Carrinho.afunda(mut c: Carrinho, k: u64, n: u32) {
     if n == 0 { return }
     let a = c.afundo(k)
-    // no que já está amassado, outra pancada quase igual afunda mais um pouco
     let b = if n > a { n } else if n + 2 > a { std.num.min(a + 1, 7) } else { a }
     c.lata = c.lata & ~(7u32 << (k * 3).to_u32()) | b << (k * 3).to_u32()
 }
 
-/// Pancada de `v` m/s no ponto (x, z), que empurra o veículo para (nx, nz). Chamar antes de mudar a velocidade dele.
 pub fn Carrinho.amassa(mut c: Carrinho, x: f32, z: f32, nx: f32, nz: f32, v: f32) {
     let fi = FROTA[c.tipo]
     if fi.moto || v < 3.5 { return }
@@ -62,7 +48,6 @@ pub fn Carrinho.amassa(mut c: Carrinho, x: f32, z: f32, nx: f32, nz: f32, v: f32
     let l = nx * co - nz * s
     let n = limita((v / std.f32.sqrt(fi.resiste) - 2.0) / 2.1, 0.0, 7.0).to_u32()
     let menos = if n > 2 { n - 2 } else { 0u32 }
-    // quina pega nas duas faces: vale a de onde vem o empurrão
     if modulo(f) > 0.6 {
         let ini: u64 = if f < 0.0 { 0 } else { 3 }
         let meio = if lado > 0.38 { 0u64 } else if lado < -0.38 { 2u64 } else { 1u64 }
@@ -78,7 +63,6 @@ pub fn Carrinho.amassa(mut c: Carrinho, x: f32, z: f32, nx: f32, nz: f32, v: f32
     c.solta_pecas()
 }
 
-/// A pancada que outro navegador contou: só se sabe para onde ela empurrou.
 pub fn Carrinho.amassa_de_longe(mut c: Carrinho, vx: f32, vz: f32, v: f32) {
     let d = hip(vx, vz)
     if d < 0.05 { return }
@@ -92,7 +76,6 @@ pub fn Carrinho.amassa_de_longe(mut c: Carrinho, vx: f32, vz: f32, v: f32) {
     c.amassa(c.x - nx * k, c.z - nz * k, nx, nz, v)
 }
 
-/// O que já não se segura no lugar.
 priv fn Carrinho.solta_pecas(mut c: Carrinho) {
     let frente = std.num.max(std.num.max(c.afundo(0), c.afundo(1)), c.afundo(2))
     if c.afundo(1) >= 5 || frente >= 6 { c.lata |= SEM_CAPO }
@@ -104,14 +87,12 @@ priv fn Carrinho.solta_pecas(mut c: Carrinho) {
     if c.afundo(7) >= 3 { c.lata |= SEM_VIDRO_D }
 }
 
-/// Explodiu: sobra a carcaça preta.
 pub fn Carrinho.carboniza(mut c: Carrinho) {
     if FROTA[c.tipo].moto { return }
     for k in 0..8u64 { if c.afundo(k) < 3 { c.afunda(k, 3) } }
     c.lata |= SEM_CAPO | SEM_PORTA_E | SEM_PORTA_D | VIDROS | QUEIMADO
 }
 
-/// Como saiu da fábrica.
 pub fn Carrinho.conserta(mut c: Carrinho) {
     c.dano = 0.0
     c.lata = 0
@@ -120,19 +101,15 @@ pub fn Carrinho.conserta(mut c: Carrinho) {
     c.furos = 0
 }
 
-/// A lente de um canto (frente ou trás, esquerda ou direita) quebrou?
 pub fn Carrinho.lente_quebrada(c: Carrinho, frente: bool, esquerda: bool) -> bool { c.lata & QUEIMADO != 0 || c.afundo((if frente { 0u64 } else { 3u64 }) + (if esquerda { 0u64 } else { 2u64 })) >= 2 }
 
-/// O pé do para-brisa no meio do carro, (z, y), tirado da malha: daí para a frente é capô.
 pub fn pe_do_vidro(c: Carro, f: Malha, fi: Ficha) -> [f32; 2] {
     let q = c.acha("vidro2")
     let r: [f32; 2] = [fi.hz * 0.4, fi.h * 0.62]
-    // capa de farol também é vidro, mas fica bem mais embaixo
     let baixo = std.f32.min(fi.h * 0.56, 1.05)
     let tem = false
     for k in q.ini.to_u64()..(q.ini + q.n).to_u64() {
         let i = f.i[k].to_u64() * PASSO
-        // o farol está na mesma peça: vidro de janela é o material 0
         if f.v[i + 3] >> 24 != 0 { continue }
         let x = std.f32.from_bits(f.v[i])
         let y = std.f32.from_bits(f.v[i + 1])
@@ -144,13 +121,9 @@ pub fn pe_do_vidro(c: Carro, f: Malha, fi: Ficha) -> [f32; 2] {
     r
 }
 
-// ---------- pedaços ----------
-
-/// Uma peça que caiu: é a própria malha do carro, só com o pedaço à vista.
 @derive(Copy)
 struct Destroco { o: Avulso, qual: u32, meio: [f32; 3], v: Carrinho }
 
-/// Por onde uma bala entrou, no lugar do carro: ponto e direção. O dono é a chapa, que não muda quando a lista de veículos anda.
 @derive(Copy)
 struct Furo { chapa: u32, p: [f32; 3], d: [f32; 3], frente: bool }
 
@@ -160,7 +133,6 @@ pub fn Destrocos.no_ar(d: Destrocos) -> u64 { d.l.len() }
 
 pub fn Destrocos.novos() -> Destrocos { Destrocos { l: [], furos: [], so: Sorte { s: 4711 }, ligado: [false, false, false] } }
 
-/// Compara com o que já tinha visto deste veículo: o que caiu agora voa, o vidro estilhaça, e quem vai de carona num para-brisa que se foi sai por ele.
 pub fn Jogo.ve_estrago(mut j: Jogo, i: u64, d: f32) {
     let c = j.carros[i]
     if c.vista == c.lata { return }
@@ -182,14 +154,12 @@ pub fn Jogo.ve_estrago(mut j: Jogo, i: u64, d: f32) {
         let lado: f32 = if k == 0 { 1.0 } else { -1.0 }
         j.solta_pedaco(c, 4 + k.to_u32(), [lado * (fi.hx - 0.1), (w[2] + w[3]) * 0.5, (w[0] + w[1]) * 0.5], [0.09, (w[3] - w[2]) * 0.5, (w[1] - w[0]) * 0.5])
     }
-    // estilhaço: para-brisa, vidro de trás e das portas, na altura deles
     let y = pe[1] + 0.2
     if novo & SEM_PARABRISA != 0 { j.estilhaca(casco, [0.0, y, pe[0] - 0.2], c, 26) }
     if novo & SEM_VIDRO_TRAS != 0 { j.estilhaca(casco, [0.0, y, 0.5f32 - fi.hz], c, 16) }
     if novo & SEM_VIDRO_E != 0 { j.estilhaca(casco, [fi.hx, y, 0.1], c, 14) }
     if novo & SEM_VIDRO_D != 0 { j.estilhaca(casco, [0.0f32 - fi.hx, y, 0.1], c, 14) }
     if novo & SEM_PARABRISA != 0 && c.sem_frente() && j.carona == .Some(i) {
-        // de carona a velocidade de antes não chega pela rede: vale a de agora, com um mínimo
         let (s, co) = std.f32.sin_cos(c.yaw)
         let r = std.f32.max(c.rapidez(), 13.0)
         j.voa_pelo_vidro(i, [s * r, co * r], VOA + 2.0)
@@ -211,7 +181,6 @@ priv fn Jogo.solta_pedaco(mut j: Jogo, c: Carrinho, qual: u32, p: [f32; 3], meio
     let casco = casco_de(c)
     let onde = no_casco(casco, p)
     let (s, co) = std.f32.sin_cos(c.yaw)
-    // sai para fora do carro: o capô para cima, o para-choque para a ponta e a porta para o lado
     let (fora, frente, sobe) = match qual {
         1 => (0.0f32, 0.5f32, 4.2f32)
         2 => (0.0f32, 1.8f32, 1.6f32)
@@ -235,13 +204,11 @@ pub fn Jogo.anda_pedacos(mut j: Jogo, dt: f32) {
         n -= 1
         let q = j.pedacos.l[n]
         q.o.t += dt
-        // some depois de um minuto e meio, ou antes se ninguém está por perto
         if q.o.t > 90.0 || hip(q.o.p[0] - x, q.o.p[2] - z) > 120.0 {
             let _ = try { j.pedacos.l.remove(n)? } catch { _ => return }
             continue
         }
         if q.o.dorme <= 0.5 { q.o.rola(j.m, dt) }
-        // quem passa por cima chuta
         for v in j.carros {
             if q.o.t < 1.0 || v.rapidez() < 1.5 || modulo(v.y - q.o.p[1]) > 1.2 { continue }
             let a = q.o.p[0] - v.x
@@ -258,8 +225,6 @@ pub fn Jogo.anda_pedacos(mut j: Jogo, dt: f32) {
     }
 }
 
-// ---------- desenho ----------
-
 priv fn Jogo.numeros_da_lata(j: Jogo, v: Carrinho, peca: u32) -> [f32; 16] {
     let fi = FROTA[v.tipo]
     let pe = j.frota[v.tipo].pe
@@ -274,7 +239,6 @@ priv fn Jogo.numeros_da_lata(j: Jogo, v: Carrinho, peca: u32) -> [f32; 16] {
     k[9] = v.afundo(7).to_f32() / 7.0 * FUNDO_LADO
     k[10] = fi.hx
     k[11] = fi.hz
-    // os números de `falta_`, em AMASSA; 128 diz que está ligado
     let bits: u32 = 128 | (if v.sem_frente() { 1u32 } else { 0u32 }) | (if v.sem_tras() { 2u32 } else { 0u32 }) | (v.lata >> 24 & 0x7C)
     if v.lata & SEM_VIDRO_TRAS != 0 { bits |= 256 }
     if v.lata & SEM_VIDRO_E != 0 { bits |= 512 }
@@ -287,19 +251,12 @@ priv fn Jogo.numeros_da_lata(j: Jogo, v: Carrinho, peca: u32) -> [f32; 16] {
     k
 }
 
-/// Os carros têm três programas. O de todo dia não leva a conta do amassado e do furo, nem descarta ponto nenhum: só de estar no
-/// programa essa conta custava em todo carro, mesmo inteiro, e com um descarte que seja a placa do celular já não sabe antes da hora
-/// o que a lata tapa, e pinta também o que fica atrás dela. O batido leva o amassado e continua sem descarte, que carro batido é quase
-/// sempre o de quem joga. O completo tem ainda o vidro que estoura, a peça solta e os quadrados do painel, do espelho e do neon.
 pub const INTEIRO: u64 = 0
 pub const BATIDO: u64 = 1
 pub const COMPLETO: u64 = 2
 
-/// Se o veículo tem lata amassada, peça caída ou furo de bala. Moto não amassa.
 pub fn estragado(v: Carrinho) -> bool { (v.lata != 0 || v.furos != 0) && !FROTA[v.tipo].moto }
 
-/// Passa a desenhar os carros com o programa `qual`; `j.p.carro` é sempre o que está em uso. Quem troca devolve o INTEIRO quando acaba.
-/// Com o botão 7 (jogo_botao) vai tudo no completo, que é o programa único de antes: serve para comparar e medir.
 pub fn Jogo.traja(mut j: Jogo, qual: u64) needs { placa.Gl } {
     let q = if j.botao[7] > 0.0 { COMPLETO } else { qual }
     if j.p.vestido == q { return }
@@ -327,7 +284,6 @@ pub fn Jogo.prova_trajes(mut j: Jogo) needs { placa.Gl } {
     j.traja(INTEIRO)
 }
 
-/// Liga o amassado para a lataria, os vidros e o interior deste veículo. O programa de todo dia não tem o que ligar.
 pub fn Jogo.com_amassado(mut j: Jogo, v: Carrinho) needs { placa.Gl } {
     if !estragado(v) {
         j.sem_amassado()
@@ -339,7 +295,6 @@ pub fn Jogo.com_amassado(mut j: Jogo, v: Carrinho) needs { placa.Gl } {
     j.pedacos.ligado[j.p.vestido] = true
 }
 
-/// Roda, volante e o mais que tem lugar próprio não entortam.
 pub fn Jogo.sem_amassado(mut j: Jogo) needs { placa.Gl } {
     let q = j.p.vestido
     if !j.pedacos.ligado[q] { return }
@@ -347,9 +302,6 @@ pub fn Jogo.sem_amassado(mut j: Jogo) needs { placa.Gl } {
     j.pedacos.ligado[q] = false
 }
 
-/// A sombra acompanha: a lata que afundou ficaria no escuro dentro da sombra do carro inteiro. O amassado tem o programa dele, que
-/// entorta a malha, e a cidade e os outros carros ficam com o que não faz essa conta. Devolve se ligou o do amassado, já com a luz
-/// `m` da faixa e o lugar do carro; quem chama desenha e volta para o de todos.
 pub fn Jogo.sombra_da_lata(mut j: Jogo, v: Carrinho, m: [f32; 16]) -> bool needs { placa.Gl } {
     if v.lata == 0 || FROTA[v.tipo].moto { return false }
     placa.Gl.usa(j.p.sombra_lata.p)
@@ -359,7 +311,6 @@ pub fn Jogo.sombra_da_lata(mut j: Jogo, v: Carrinho, m: [f32; 16]) -> bool needs
     true
 }
 
-/// As peças no chão e no ar, com o programa de todo dia dos carros ligado, que é como fica na volta.
 pub fn Jogo.pinta_pedacos(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     for n in 0..j.pedacos.l.len() {
         let q = j.pedacos.l[n]
@@ -370,7 +321,6 @@ pub fn Jogo.pinta_pedacos(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { pl
         let c = cor_de(v.cor)
         let c2 = cor_de(FROTA[v.tipo].segunda_cor(v.cor))
         let sd = ((v.chapa % 65521) * 40503 & 0xFFFF).to_f32() / 65536.0
-        // a peça é recortada da malha do carro todo, e quem recorta é o programa completo
         if j.p.vestido != COMPLETO {
             j.traja(COMPLETO)
             placa.Gl.u4f(j.p.carro.ua, 0.0, 0.0, 0.0, 0.0)
@@ -384,13 +334,11 @@ pub fn Jogo.pinta_pedacos(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { pl
         placa.Gl.uv4(j.p.carro.uk, j.numeros_da_lata(v, q.qual))
         j.manda_furos(v)
         j.pedacos.ligado[COMPLETO] = true
-        // a peça gira em volta do meio dela, e a malha é a do carro todo
         let a = rodado(q.o.q, [1.0, 0.0, 0.0])
         let b = rodado(q.o.q, [0.0, 1.0, 0.0])
         let e = rodado(q.o.q, [0.0, 0.0, 1.0])
         let t = rodado(q.o.q, q.meio)
         placa.Gl.um4(j.p.carro.um, [a[0], a[1], a[2], 0.0, b[0], b[1], b[2], 0.0, e[0], e[1], e[2], 0.0, p[0] - t[0], p[1] - t[1], p[2] - t[2], 1.0])
-        // a porta só existe separada na malha do meio
         let m = mo.acha(if q.qual > 3 || (j.peso <= 2.5 && hip(p[0] - x, p[2] - z) < 25.0) { "corpo1" } else { "inteiro2" })
         j.tri(m.n, m.ini, 1)
     }
@@ -399,17 +347,12 @@ pub fn Jogo.pinta_pedacos(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { pl
     j.traja(INTEIRO)
 }
 
-// ---------- tiro ----------
-
-/// Tiro que pegou no veículo: `d` de estrago no motor, no ponto `p` e na direção `v`, os dois no mundo. Fura a lata, e o vidro atingido estoura.
-/// Quem simula o veículo é que decide; se for outro navegador, vai o recado.
 pub fn Jogo.fura_em(mut j: Jogo, i: u64, d: f32, p: [f32; 3], v: [f32; 3]) {
     let vidro = j.marca_furo(i, p, v)
     if j.carros[i].longe == 0 { j.carros[i].lata |= vidro }
     j.fura(i, d, vidro)
 }
 
-/// O tiro que outro navegador contou: o furo aparece aqui também, no veículo que estiver no ponto.
 pub fn Jogo.fura_de_longe(mut j: Jogo, a: [f32; 3], b: [f32; 3]) {
     for i in 0..j.carros.len() {
         let c = j.carros[i]
@@ -428,7 +371,6 @@ priv fn para_o_casco(m: [f32; 16], v: [f32; 3]) -> [f32; 3] { [m[0] * v[0] + m[1
 @inline
 priv fn do_mundo(m: [f32; 16], p: [f32; 3]) -> [f32; 3] { para_o_casco(m, [p[0] - m[12], p[1] - m[13], p[2] - m[14]]) }
 
-/// Por onde a bala entra na caixa de meia largura `hx`, meio comprimento `hz` e altura `h`; quem passa por fora fica no ponto dado.
 fn entrada_na_caixa(p: [f32; 3], d: [f32; 3], fi: Ficha) -> [f32; 3] {
     let menos: [f32; 3] = [0.0f32 - fi.hx, 0.15, 0.0f32 - fi.hz]
     let mais: [f32; 3] = [fi.hx, fi.h, fi.hz]
@@ -448,7 +390,6 @@ fn entrada_na_caixa(p: [f32; 3], d: [f32; 3], fi: Ficha) -> [f32; 3] {
     [p[0] + d[0] * ini, p[1] + d[1] * ini, p[2] + d[2] * ini]
 }
 
-/// Que vidro a bala pega entrando por `p` na direção `d`, e em que ponto. `pe` é o pé do para-brisa. Zero é lata.
 fn vidro_no_caminho(p: [f32; 3], d: [f32; 3], fi: Ficha, pe: [f32; 2]) -> (u32, [f32; 3]) {
     let baixo = pe[1] + 0.03
     let alto = fi.h - 0.12
@@ -466,7 +407,6 @@ fn vidro_no_caminho(p: [f32; 3], d: [f32; 3], fi: Ficha, pe: [f32; 2]) -> (u32, 
     (if frente { SEM_PARABRISA } else { SEM_VIDRO_TRAS }, q)
 }
 
-/// Guarda o furo para o desenho e diz que vidro cai com ele.
 priv fn Jogo.marca_furo(mut j: Jogo, i: u64, p: [f32; 3], v: [f32; 3]) -> u32 {
     let c = j.carros[i]
     let fi = FROTA[c.tipo]
@@ -478,9 +418,7 @@ priv fn Jogo.marca_furo(mut j: Jogo, i: u64, p: [f32; 3], v: [f32; 3]) -> u32 {
     let d = para_o_casco(casco, [v[0] / r, v[1] / r, v[2] / r])
     let e = entrada_na_caixa(do_mundo(casco, p), d, fi)
     let (vidro, q) = vidro_no_caminho(e, d, fi, j.frota[c.tipo].pe)
-    // o vidro que já se foi deixa a bala passar
     if vidro & c.lata != 0 { return 0 }
-    // um furo só pode ser do carro novo: quem nasceu de novo com a mesma chapa não herda os velhos
     let meus: u64 = 0
     let no_vidro: u32 = 1
     let velho = NAO
@@ -501,11 +439,9 @@ priv fn Jogo.marca_furo(mut j: Jogo, i: u64, p: [f32; 3], v: [f32; 3]) -> u32 {
     if j.pedacos.furos.len() >= FUROS_TODOS { let _ = try { j.pedacos.furos.remove(0)? } catch { _ => return 0 } }
     j.pedacos.furos.push(Furo { chapa, p: q, d, frente: vidro == SEM_PARABRISA })
     j.carros[i].furos = std.num.min(c.furos + 1, 200)
-    // o para-brisa é laminado: segura os primeiros, trincado
     if vidro == SEM_PARABRISA && no_vidro < FUROS_VIDRO { 0 } else { vidro }
 }
 
-/// `uF`: ponto por onde cada bala entrou, e a direção num número só (octaedro, 11 bits por eixo, mais um). Zero acaba a lista.
 priv fn Jogo.manda_furos(mut j: Jogo, v: Carrinho) needs { placa.Gl } {
     let k: [f32; 40] = [0.0f32; 40]
     let n: u64 = 0
@@ -532,9 +468,6 @@ fn direcao_num_numero(d: [f32; 3]) -> f32 {
     std.f32.floor((x * 0.5 + 0.5) * 2047.0 + 0.5) * 2048.0 + std.f32.floor((y * 0.5 + 0.5) * 2047.0 + 0.5) + 1.0
 }
 
-// ---------- quem voa ----------
-
-/// Pancada violenta de frente: quem dirige sai pelo para-brisa com a velocidade que o carro vinha.
 pub fn Jogo.joga_para_fora(mut j: Jogo) {
     for i in 0..j.carros.len() {
         let c = j.carros[i]
@@ -554,7 +487,6 @@ pub fn Jogo.joga_para_fora(mut j: Jogo) {
     }
 }
 
-/// Onde a pessoa aparece, na frente do para-brisa, e como ela sai: de cabeça, girando para a frente.
 pub fn Jogo.pelo_vidro(mut j: Jogo, i: u64, v: [f32; 2]) -> ([f32; 3], Tombo) {
     let c = j.carros[i]
     let fi = FROTA[c.tipo]
@@ -627,7 +559,6 @@ test "moto não amassa, e a pancada de longe acha o lado" {
 test "tiro acha o vidro ou a lata" {
     let fi = FROTA[1]
     let pe: [f32; 2] = [0.75, 0.9]
-    // de lado, na altura do vidro e na da porta
     let (a, _) = vidro_no_caminho([fi.hx, 1.1, 0.0], [-1.0, 0.0, 0.0], fi, pe)
     let (b, _) = vidro_no_caminho([fi.hx, 0.6, 0.0], [-1.0, 0.0, 0.0], fi, pe)
     let (c, _) = vidro_no_caminho([0.0, 1.1, fi.hz], [0.0, 0.0, -1.0], fi, pe)

@@ -1,15 +1,11 @@
-// O recorte das portas (game/blood/portas) sobre a malha dos carros, visto por quem joga: o que vai com a porta, o que fica, e como fica fechada e aberta.
-// Cada regra passa pelos carros do conserto e por um sorteio dos outros: todos juntos não cabem no tempo, e VEZES alarga o sorteio.
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import zlib from 'node:zlib'; import { pathToFileURL } from 'node:url';
 import { importa, le, paraTodo } from './base.mjs';
 import { le as malha } from '../../pipeline/frota/arquivo.mjs'; import { arvore, acha } from '../../pipeline/frota/oclusao.mjs';
 
 const { FROTA } = await importa('game/js/frota/catalogo.js'), CARROS = Object.keys(FROTA).filter(k => !FROTA[k].moto), FINS = ['.bin', '.perto.bin'];
-// a malha passa por le() para que, com LUDGERO_REV, portas e carro sejam do mesmo commit
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'portas-')); process.on('exit', () => fs.rmSync(TMP, { recursive: true, force: true }));
 const carro = n => { const f = path.join(TMP, n); if (!fs.existsSync(f)) fs.writeFileSync(f, le('game/data/frota/' + n)); return malha(pathToFileURL(f).href); };
 
-/** Cada peça recortada: os triângulos do carro (`saiu`: tirado pelo recorte; `porta`: vai com ela) e os que o recorte põe (`esp`: a espessura). */
 let ultimo;
 function abre(nome, fim) {
   if (ultimo?.chave === nome + fim) return ultimo;
@@ -34,17 +30,13 @@ function aoTriangulo(p, [a, b, c]) {
   if (D > 1e-14 && s >= 0 && t >= 0 && s + t <= 1) return Math.hypot(w[0] - u[0] * s - v[0] * t, w[1] - u[1] * s - v[1] * t, w[2] - u[2] * s - v[2] * t);
   return Math.min(...[[a, b], [b, c], [c, a]].map(([i, j]) => { const e = sub(j, i), o = sub(p, i), h = Math.max(0, Math.min(1, escalar(o, e) / (escalar(e, e) || 1))); return Math.hypot(o[0] - e[0] * h, o[1] - e[1] * h, o[2] - e[2] * h); }));
 }
-/** Só os triângulos cuja caixa chega a `f` metros do ponto, sem olhar os eixos fora de `eixos`. */
 const perto = (tris, f, eixos = [0, 1, 2]) => { const C = tris.map(t => ({ t, a: [0, 1, 2].map(e => Math.min(t.p[0][e], t.p[1][e], t.p[2][e]) - f), b: [0, 1, 2].map(e => Math.max(t.p[0][e], t.p[1][e], t.p[2][e]) + f) })); return p => C.filter(c => eixos.every(e => p[e] >= c.a[e] && p[e] <= c.b[e])).map(c => c.t); };
-/** Pontos espalhados por um triângulo, a cada centímetro. */
 function* dentroDele([a, b, c]) { const n = Math.min(30, Math.max(1, Math.ceil(Math.max(Math.hypot(...sub(b, a)), Math.hypot(...sub(c, a))) / .01))); for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) yield [0, 1, 2].map(e => a[e] + (b[e] - a[e]) * i / n + (c[e] - a[e]) * j / n); }
-/** O contorno do vidro da porta visto de lado, e quanto um ponto (z, y) está para dentro dele (negativo: fora). */
 function janela(d) {
   const K = d.vidro.filter(t => t.p[0][0] > 0).flatMap(t => t.p.map(p => [p[2], p[1]])).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const meia = Q => { const h = []; for (const p of Q) { while (h.length > 1 && (h.at(-1)[0] - h.at(-2)[0]) * (p[1] - h.at(-2)[1]) - (h.at(-1)[1] - h.at(-2)[1]) * (p[0] - h.at(-2)[0]) <= 0) h.pop(); h.push(p); } return h.slice(0, -1); }, H = [...meia(K), ...meia([...K].reverse())];
   return (z, y) => Math.min(...H.map(([az, ay], i) => { const [bz, by] = H[(i + 1) % H.length]; return ((bz - az) * (y - ay) - (by - ay) * (z - az)) / Math.hypot(bz - az, by - ay); }));
 }
-/** `prova` nos carros `certos` e em `quantos` sorteados dos `outros`, nos arquivos `fins`; ela devolve quanto do caso apareceu. */
 async function nosCarros(certos, quantos, prova, { fins = FINS, outros = CARROS } = {}) {
   let n = 0; const feitos = new Set(), passa = nome => { if (!feitos.has(nome)) { feitos.add(nome); for (const fim of fins) n += prova(abre(nome, fim), nome + fim, nome); } };
   for (const nome of certos) passa(nome); if (quantos) await paraTodo(quantos, s => ({ nome: s.um(outros) }), ({ nome }) => passa(nome));
@@ -79,18 +71,16 @@ test('8ad3cb65: com a porta fechada, a borracha da coluna junto do vidro não te
   for (const g of d.pecas) { if (g.vidro) continue; const postos = perto(g.novos.filter(t => !t.esp), .006);
     for (const t of g.velhos) if (t.saiu && ['8,9,10', '42,43,46', '12,12,13', '38,39,42'].includes(t.cor)) for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4 - i; j++) {
       const p = [0, 1, 2].map(e => t.p[0][e] + (t.p[1][e] - t.p[0][e]) * i / 4 + (t.p[2][e] - t.p[0][e]) * j / 4), [x, y, z] = p;
-      // a até 2 cm do vidro e pelo menos 8 mm fora dele: é a que tapa a coluna
       if (Math.abs(x) < .35 || noVidro(z, y) || voltas(.008).some(([a, b]) => noVidro(z + a, y + b)) || !voltas(.02).some(([a, b]) => noVidro(z + a, y + b))) continue;
       tot++; if (!postos(p).some(o => aoTriangulo(p, o.p) < .006)) { sem++; ex ||= `${g.nome} em ${diz(p)}`; }
     } }
   assert.ok(!sem, `${onde}: ${sem} de ${tot} pontos da borracha ao lado do vidro sumiram e nada os cobre, o primeiro na ${ex}`); return tot;
 }));
 
-/** Cada tira de espessura do batente acima da cintura e abaixo do teto, com o meio da borda de fora a menos de 4,2 cm de alguma chapa que fica. */
 function semTiraSolta(d, onde) {
   const [, z1, , alto] = d.J.vao, chapa = d.fica.filter(t => !t.esp && t.p.some(p => p[1] > d.peitoril && p[2] > z1 - .9 && Math.abs(p[0]) > .35)); let n = 0;
   for (const g of d.pecas) for (const t of g.novos) {
-    if (!t.esp) continue; const m = media(t.p); if (!(m[1] > d.peitoril + .1 && m[1] < alto - .06 && m[2] > z1 - .75)) continue; n++; if (t.porta) continue; // a que vai com a porta não fica no ar; conta só para saber que ali há espessura
+    if (!t.esp) continue; const m = media(t.p); if (!(m[1] > d.peitoril + .1 && m[1] < alto - .06 && m[2] > z1 - .75)) continue; n++; if (t.porta) continue;
     const [a, b] = [...t.p].sort((a, b) => Math.abs(b[0]) - Math.abs(a[0])), e = a.map((v, k) => (v + b[k]) / 2); let perto = 9;
     for (const l of chapa) if (perto > .042 && [0, 1, 2].every(k => Math.min(l.p[0][k], l.p[1][k], l.p[2][k]) < e[k] + .2 && Math.max(l.p[0][k], l.p[1][k], l.p[2][k]) > e[k] - .2)) perto = Math.min(perto, aoTriangulo(e, l.p));
     assert.ok(perto <= .042, `${onde}: tira do batente solta no ar em ${diz(e)}, a ${perto > 1 ? 'mais de 20' : (perto * 100).toFixed(1)} cm de qualquer chapa`);
@@ -105,10 +95,9 @@ test('f3c68cbb: a espessura da porta e do batente para no forro e não aparece p
   for (const q of perto.J.pecas.filter(q => q.nome === 'corpo0' || q.nome === 'interior0')) { const buf = Uint8Array.from(perto.corpo).buffer, P = new Int16Array(buf, q.p, q.n * 4), I = q.n < 65536 ? new Uint16Array(buf, q.i, q.ni) : new Uint32Array(buf, q.i, q.ni), k = perto.J.L / 32767; for (const i of I) T.push(P[i * 4] * k, P[i * 4 + 1] * k, P[i * 4 + 2] * k); }
   const A = arvore(Float32Array.from(T)), [x, y, z] = perto.J.vivo.olho, L = FROTA[nome].lugares, olhos = L.map(l => [Math.sign(l.em[0]) * x, y, z + l.em[2] - L[0].em[2]]);
   const ve = p => olhos.some(o => { const u = sub(o, p), m = Math.hypot(...u); return acha(A, p[0], p[1], p[2], u[0] / m, u[1] / m, u[2] / m, m) >= m; });
-  // a ponta de dentro de cada tira é a que está mais de 8 mm para dentro da de fora, no mesmo (y, z)
   const E = d.pecas.flatMap(g => g.novos.filter(t => t.esp).flatMap(t => t.p)), lugar = p => `${p[0] > 0},${Math.round(p[1] * 100)},${Math.round(p[2] * 100)}`, fora = new Map();
   for (const p of E) fora.set(lugar(p), Math.max(fora.get(lugar(p)) || 0, Math.abs(p[0])));
-  const fundas = E.filter(p => fora.get(lugar(p)) - Math.abs(p[0]) > .008 && p[1] > d.peitoril); if (fundas.length < 20) return 0; // quase sem espessura acima da cintura
+  const fundas = E.filter(p => fora.get(lugar(p)) - Math.abs(p[0]) > .008 && p[1] > d.peitoril); if (fundas.length < 20) return 0;
   const vistas = fundas.filter(ve);
   assert.ok(vistas.length <= fundas.length * .15, `${onde}: de ${fundas.length} pontas de dentro da espessura, ${vistas.length} aparecem dos bancos, como em ${vistas[0] && diz(vistas[0])}`); return fundas.length;
 }, { fins: ['.bin'] }));

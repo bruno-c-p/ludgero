@@ -1,9 +1,8 @@
-// Arquivo que chega cortado, em qualquer ponto, não para o jogo.
 import { test } from 'node:test'; import { gunzipSync } from 'node:zlib'; import { abreJogo, le, paraTodo } from './base.mjs';
 
 const d = le('game/blood/detalhe.bin'), t = d.subarray(4, 4 + d.readUInt32LE(0)), BLOCOS = JSON.parse(t[0] === 31 ? gunzipSync(t) : t).blocos.filter(q => q.l !== undefined);
 const conta = {}; for (const { l } of BLOCOS) conta[l] = (conta[l] || 0) + 1;
-let g, corte = 1, vieram; // um jogo só, que passa de um lugar ao outro; se ele para, o próximo caso abre outro
+let g, corte = 1, vieram;
 const passa = async caso => {
   const { l, c } = caso.b; corte = caso.corte; vieram = new Set();
   try {

@@ -1,7 +1,5 @@
-// Roda fora da página (Worker), a pedido do ponte.js: abre fotos e desfaz o formato dos dados. Responde nulo quando não consegue, e aí a página faz.
 const OPCAO = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
 const PLN1 = 0x314E4C50;
-/** O inverso de pipeline/aperta.mjs: cada tabela vem por coluna, em diferenças, com os bytes baixos antes dos altos. */
 function planos(d) {
   const h = new DataView(d.buffer, d.byteOffset, d.byteLength); if (d.length < 8 || h.getUint32(0, true) !== PLN1) return d;
   const n = h.getUint32(4, true), s = d.subarray(8 + n), v = s.slice();
@@ -22,7 +20,7 @@ async function dado(b) {
   let c; try { c = new Uint8Array(await (z ? new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))) : b).arrayBuffer()); if (z && new DataView(await b.slice(-4).arrayBuffer()).getUint32(0, true) !== c.length) return b; } catch { return b; }
   const v = planos(c); return v === c && !z ? b : new Blob([v]);
 }
-postMessage([0]); // de pé
+postMessage([0]);
 onmessage = async ({ data: [k, o, b] }) => {
   let r = null; try { r = o === 'foto' ? await createImageBitmap(b, OPCAO) : await dado(b); } catch { }
   postMessage([k, r], o === 'foto' && r ? [r] : []);

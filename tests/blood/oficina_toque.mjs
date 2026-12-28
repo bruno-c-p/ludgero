@@ -1,5 +1,3 @@
-// Abre a oficina com o dedo numa tela de celular deitado: o botão, as rodas, a altura, a garagem e o fechar atendem ao toque.
-// Uso: node tests/blood/oficina_toque.mjs [pasta para as fotos]. Sai com erro se um toque não pegar.
 import http from 'http';import fs from 'fs';import path from 'path';import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'),R=path.resolve(import.meta.dirname,'../../game'),FOTOS=process.argv[2],M={html:'text/html',js:'text/javascript',css:'text/css',wasm:'application/wasm',json:'application/json',webp:'image/webp'};
 const s=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);if(u.endsWith('/'))u+='index.html';const f=path.join(R,u);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':M[f.split('.').pop()]||'application/octet-stream'});fs.createReadStream(f).pipe(r)}).listen(0);

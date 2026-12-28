@@ -1,29 +1,24 @@
-// Dois jogos na mesma sala, o roubo de carro, a pose de quem treina, o que o jogo manda para a placa e as malhas prontas.
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import zlib from 'node:zlib';
 import { abreJogo, abreSala, importa, le, paraTodo } from './base.mjs'; import { anda, lugar, noJogo, toca } from './cidade.mjs';
 import { le as malha } from '../../pipeline/frota/arquivo.mjs'; import { desaperta } from '../../pipeline/aperta.mjs'; 
 
-const ENTRA = 6, CARROS = [0, 1, 2, 3, 4], HX = [.9, .82, .77, .88, .915]; // HX: meia largura de cada um dos CARROS
+const ENTRA = 6, CARROS = [0, 1, 2, 3, 4], HX = [.9, .82, .77, .88, .915];
 const V = (g, i, k) => g.e.jogo_veiculo(g.j, i, k), A = (g, i, k) => g.e.jogo_alguem(g.j, i, k), carros = g => Array.from({ length: g.n(14) }, (_, i) => i);
 const povo = g => Array.from({ length: g.n(18) }, (_, i) => ({ x: A(g, i, 0), z: A(g, i, 1), faz: A(g, i, 5), longe: A(g, i, 8), id: A(g, i, 11) }));
 const acha = (g, num) => carros(g).find(i => V(g, i, 14) === num), eu = g => [g.n(3), g.n(4)], aPe = g => g.n(7) === 1, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), onde = p => [p.x, p.z];
-/** Um ponto `l` metros à esquerda e `f` à frente do veículo, e o contrário. */
 const ao = (g, num, l, f) => { const i = acha(g, num), y = V(g, i, 2), s = Math.sin(y), c = Math.cos(y); return [V(g, i, 0) + c * l + s * f, V(g, i, 1) - s * l + c * f]; };
 const doCarro = (g, num, [x, z]) => { const i = acha(g, num), y = V(g, i, 2), dx = x - V(g, i, 0), dz = z - V(g, i, 1); return [dx * Math.cos(y) - dz * Math.sin(y), dx * Math.sin(y) + dz * Math.cos(y)]; };
-/** Faz aparecer um veículo na frente da câmera e devolve o número dele; `tipo + 256` vem com alguém no volante. */
 function surge(g, tipo, passo) {
   const antes = new Set(carros(g).map(i => V(g, i, 14)));
   for (let k = 0; !g.e.jogo_surge(g.j, tipo); k++) { assert.ok(k < 600, 'o modelo do veículo não chegou'); passo(1); }
   return V(g, carros(g).find(i => !antes.has(V(g, i, 14))), 14);
 }
 
-// ---- dois jogos numa sala de verdade: o que um manda (g.sai) passa por servidor/src/sala.js e chega ao recado do outro
 let dois;
-/** Sala nova com os dois jogos, o segundo aparecendo ao lado do primeiro. `muda(mensagem)` mexe no que o primeiro manda. */
 async function junta(l, muda) {
   const abre = () => { const g = abreJogo(); g.e.jogo_estado(g.j, 1); g.passo(); return g; }; dois ??= [abre(), abre()];
   const [a, b] = dois, sala = await abreSala(), dentro = [];
-  for (const g of dois) g.e.jogo_sala(g.j, 0, 0, 0); // sai da sala do caso anterior
+  for (const g of dois) g.e.jogo_sala(g.j, 0, 0, 0);
   const entrega = () => { for (const g of dentro) for (const m of g.c.msgs.splice(0)) g.recado(JSON.stringify(m)); };
   const quadro = () => { for (const g of dentro) { g.e.jogo_perdoa(g.j); g.passo(1 / 30); for (const m of g.sai.splice(0)) g.c.diz(g === a && muda ? muda(m) : m); } entrega(); };
   const roda = n => { for (let i = 0; i < n; i++) quadro(); };
@@ -32,12 +27,10 @@ async function junta(l, muda) {
   assert.deepEqual([a.n(31), b.n(31)], [1, 1], 'os dois não se veem na sala: o caso não prova nada');
   return { a, b, roda, quadro };
 }
-/** Um veículo na frente de Ana, e Ana do lado da porta do motorista. */
 function carroNaPorta({ a, roda }, tipo) {
   const num = surge(a, tipo, roda); roda(20); a.vai(...ao(a, num, 2.2, .3), V(a, acha(a, num), 2) - 1.57, 15); roda(20);
   return a.n(48) === acha(a, num) && aPe(a) ? num : null;
 }
-/** Ana tira o motorista do carro; cada quadro vai para `olha(a pessoa de Ana, a mesma no jogo de Bia, o lugar do carro, q)`. */
 function rouba(s, tipo, quadros, olha) {
   const { a, b, quadro } = s, num = carroNaPorta(s, 256 + tipo); if (num === null) return false;
   const ja = new Set(povo(a).map(p => p.id)), jb = new Set(povo(b).map(p => p.id)), carro = ao(a, num, 0, 0); a.e.jogo_tecla(a.j, ENTRA, 1); a.e.jogo_tecla(a.j, ENTRA, 0);
@@ -55,7 +48,6 @@ test('5ca75971: na tela do amigo, quem é roubado só sai do banco quando é pux
   let vistos = 0;
   await paraTodo(3, assalto, async ({ l, tipo }) => {
     const s = await junta(l); let pior = 0, quadros = 0;
-    // enquanto está no banco para quem rouba; os primeiros quadros são os do aviso chegando
     rouba(s, tipo, 45, (x, y, carro, q) => { if (!y || q < 12 || dist(onde(x), carro) > 1) return; quadros++; pior = Math.max(pior, dist(onde(x), onde(y))); });
     if (quadros < 10) return; vistos++;
     assert.ok(pior < .22, `ainda no banco para quem rouba, quem é roubado aparece ao amigo a ${pior.toFixed(2)} m dali, já jogado fora`);
@@ -67,7 +59,6 @@ test('5ca75971: quem é jogado fora do carro cai no mesmo lugar na tela do amigo
   let medidos = 0;
   await paraTodo(3, assalto, async ({ l, tipo }) => {
     const s = await junta(l); let pior = 0, cheio = 0, n = 0;
-    // do puxão até parar no chão
     rouba(s, tipo, 165, (x, y, carro) => { cheio = Math.max(cheio, dist(onde(x), carro)); if (y && cheio > 1.5) { n++; pior = Math.max(pior, dist(onde(x), onde(y))); } });
     if (!n) return; medidos++; assert.ok(pior < 1.2, `as duas telas chegaram a ter o corpo a ${pior.toFixed(2)} m um do outro`);
   });
@@ -78,11 +69,10 @@ test('25472cd8: o corpo se levanta de onde caiu na tela do amigo, mesmo que quem
   let levantou = 0;
   await paraTodo(3, s => ({ l: lugar(s), v: [s.entre(-4, 4), s.entre(2, 4), s.entre(-4, 4)], dx: s.um([-1.6, 1.6]), dz: s.um([-1.6, 1.6]) }), async ({ l, v, dx, dz }) => {
     let caiu = false, ergue = false, andou = 0, t = 0;
-    // Ana se levanta e, pelo que ela conta, já está a uns passos de onde o corpo ficou no jogo de Bia
     const s = await junta(l, m => { const o = JSON.parse(m); if (o.t !== 'e') return m; if (o.p[4] === 'down') caiu = true; else if (caiu) { ergue = true; o.p[0] += dx; o.p[2] += dz; } return JSON.stringify(o); }), { a, b, quadro } = s;
     const bia = () => { for (let i = 0; i < b.n(18); i++) if (A(b, i, 9) === 1) return [A(b, i, 0), A(b, i, 1)]; };
     a.e.jogo_tomba(a.j, ...v); assert.ok(a.n(49) > 0, 'não caiu: o caso não prova nada'); let chao;
-    for (let q = 0; q < 400 && t < 18; q++) { quadro(); const p = bia(); // o primeiro quadro a levantar passa o lugar do quadril para o dos pés: a conta começa depois dele
+    for (let q = 0; q < 400 && t < 18; q++) { quadro(); const p = bia();
       if (ergue) { if (++t === 2) chao = p; else if (t > 2) andou = Math.max(andou, dist(p, chao)); } }
     if (t < 18) return; levantou++; assert.ok(andou < .25, `no começo de se levantar, o corpo escorregou ${andou.toFixed(2)} m na tela do amigo`);
   });
@@ -104,8 +94,6 @@ test('970206d7: enquanto um jogador entra num carro, outro não consegue entrar 
   assert.ok(tentou, 'o segundo jogador nunca chegou a tentar: o caso não prova nada');
 });
 
-// ---- a página antiga na sala
-/** Liga game/blood/sala.js num documento de mentira, com o WebSocket dele ligado à sala de verdade. `v` troca a versão que a página diz ter. */
 async function paginaNaSala(v) {
   const els = {}, ditos = [], oi = [], respostas = [], nada = () => { };
   const elem = () => { const e = { dataset: {}, style: { setProperty: nada }, classList: { add: nada, remove: nada, toggle: nada, contains: () => false }, children: [], value: '', append: (...x) => e.children.push(...x), replaceChildren: (...x) => { e.children = x; }, remove: nada, focus: nada, select: nada, click: nada, addEventListener: nada, setAttribute: nada, requestSubmit: nada }; let t = ''; Object.defineProperty(e, 'textContent', { get: () => t, set: x => { t = x; ditos.push(x); } }); e.firstChild = { textContent: '', remove: nada }; return e; };
@@ -113,7 +101,6 @@ async function paginaNaSala(v) {
   Object.assign(globalThis, { document: { getElementById: i => els[i] ??= elem(), createElement: elem, querySelector: () => elem(), querySelectorAll: () => [], addEventListener: nada, body: elem(), documentElement: elem() }, location: { protocol: 'https:', host: 'x', search: '', href: 'https://x/blood/' }, history: { replaceState: nada }, setInterval: () => 0, setTimeout: () => 0, fetch: () => new Promise(() => { }), window: {}, localStorage: { getItem: () => null, setItem: nada }, matchMedia: () => ({ matches: false }), addEventListener: nada });
   globalThis.WebSocket = class { constructor() { this.readyState = 1; const eu = this, c = sala.entra('x', { v: -1 }), antes = c.ws.close; c.msgs.length = 0; const s = sala.sala, ws = c.ws; ws.readyState = 1; ws.serializeAttachment({ i: 0 }); ws.close = antes; this.send = m => { if (m === '.') return; const o = JSON.parse(m); if (o.t === 'oi') { oi.push(o.v); if (v !== undefined) o.v = v; } s.webSocketMessage(ws, JSON.stringify(o)); for (const r of c.msgs.splice(0)) { respostas.push(r); eu.onmessage({ data: JSON.stringify(r) }); } if (ws.readyState === 3) eu.onclose?.(); }; this.close = nada; queueMicrotask(() => eu.onopen()); } };
   try {
-    // sem sair atrás do jogo.wasm na importação; depois, a única busca da sala é a que pergunta se há servidor
     const { ligaSala } = await importa('game/blood/sala.js'), toasts = []; globalThis.fetch = async () => new Response('{"gtasl":1}');
     await ligaSala({ guarda: { get: (_, d) => d, set: nada }, recebe: nada, entra: nada, sai: nada, linha: nada, lugar: () => ({ hora: 15, chuva: 0, x: 0, z: 0 }), joga: nada, estado: () => 'play', pronta: Promise.resolve(), toast: t => toasts.push(t) });
     document.getElementById('sln').value = 'Ana'; document.getElementById('slf').onsubmit({ preventDefault: nada });
@@ -121,7 +108,6 @@ async function paginaNaSala(v) {
     return { oi, respostas, ditos: [...ditos, ...toasts].join(' | ') };
   } finally { globalThis.WebSocket = era.ws; globalThis.fetch = era.fetch; globalThis.setInterval = era.si; globalThis.setTimeout = era.st; }
 }
-/** A página de uma versão até `ate` é recusada, e diz por quê. */
 async function recusa(ate) {
   await paraTodo(ate, s => s.inteiro(1, ate), async v => {
     const p = await paginaNaSala(v); assert.ok(p.oi.length, 'a página nem se apresentou: o caso não prova nada');
@@ -135,10 +121,8 @@ test('10090540: página de antes do mapa maior (até a versão 6) é recusada co
   assert.equal((await paginaNaSala()).respostas[0]?.t, 'ola', 'a sala recusou a página publicada junto com ela'); await recusa(6);
 });
 
-// ---- o roubo, num jogo só
 let g; const com = f => noJogo((jogo, c) => { g = jogo; return f(c); });
 const passa = n => anda(n, 1 / 30);
-/** Um veículo com alguém no volante, parado, e quem joga na porta dele. `outro`: um carro emparelhado a `vao` metros do lado do motorista. */
 function naPorta(l, tipo, vao) {
   g.vai(...l, 15); assert.ok(aPe(g), 'o caso anterior não desceu'); const num = surge(g, 256 + tipo, passa); anda(15);
   const i = acha(g, num), h = V(g, i, 2), y = h - 1.57; let outro;
@@ -146,7 +130,6 @@ function naPorta(l, tipo, vao) {
   g.vai(...ao(g, num, vao === undefined ? 2.2 : HX[tipo] + vao / 2, vao === undefined ? .3 : 1.6), y, 15); anda(10);
   return g.n(48) === acha(g, num) ? { num, outro } : null;
 }
-/** Aperta entrar e chama `cada` até quem joga estar no volante. Devolve o número de quem estava dirigindo. */
 function puxa(cada) {
   const ja = new Set(povo(g).map(p => p.id)); toca(ENTRA); let id;
   for (let q = 0; q < 600 && aPe(g); q++) { anda(1, 1 / 60); id ??= povo(g).find(p => !ja.has(p.id))?.id; cada(povo(g).find(p => p.id === id), q); }
@@ -158,7 +141,6 @@ test('d83901fe: puxado num lugar apertado, o motorista cai para a frente e deixa
   let puxados = 0;
   return paraTodo(13, s => ({ ...assalto(s), vao: s.entre(1.1, 1.5) }), com(({ l, tipo, vao }) => {
     const r = naPorta(l, tipo, vao); if (!r) return;
-    // só vale o carro do lado do motorista longe o bastante para a porta abrir e perto o bastante para não dar para cair de lado
     const [ol, of] = doCarro(g, r.num, ao(g, r.outro, 0, 0)), folga = ol - 2 * HX[tipo]; if (folga < 1.05 || folga > 1.5 || of < -1.3 || of > 2) return;
     let ultimo; const id = puxa(p => { if (p) ultimo = doCarro(g, r.num, onde(p)); });
     for (let q = 0; q < 90; q++) { anda(1, 1 / 60); const p = povo(g).find(p => p.id === id); if (p && p.faz === 4) ultimo = doCarro(g, r.num, onde(p)); }
@@ -174,7 +156,6 @@ test('a5fdc89e: quem puxa o motorista acompanha o carro que anda um palmo, sem p
     const r = naPorta(l, tipo); if (!r) return; let antes = eu(g), parado = 0, empurra = 0, pior = 0, longe = 0, de;
     puxa(p => {
       if (!aPe(g)) return; const q = eu(g), d = dist(q, antes); antes = q; parado = d < .004 ? parado + 1 : 0;
-      // já na porta, puxando: o carro anda
       if (p && parado > 6 && !empurra) { empurra = 30; de = ao(g, r.num, 0, 0); }
       if (empurra > 0) { pior = Math.max(pior, d); }
       if (empurra > 1) { empurra--; g.e.jogo_empurra(g.j, acha(g, r.num), v); longe = Math.max(longe, dist(ao(g, r.num, 0, 0), de)); }
@@ -184,9 +165,7 @@ test('a5fdc89e: quem puxa o motorista acompanha o carro que anda um palmo, sem p
   })).then(() => assert.ok(andaram > 1, 'o carro quase nunca andou durante o puxão: o caso não prova nada'));
 });
 
-// ---- as malhas prontas dos caminhões
 const { FROTA } = await importa('game/js/frota/catalogo.js'), CAMINHOES = Object.keys(FROTA).filter(k => FROTA[k].caminhao);
-/** `arquivo.mjs` só lê do disco: passa por um de rascunho o que `le` trouxe, que pode ser de outro commit. */
 function frota(nome) {
   const b = le(`game/data/frota/${nome}`), t = path.join(os.tmpdir(), `sobras-${process.pid}-${nome}`); fs.writeFileSync(t, b);
   try { return malha(new URL('file://' + t)); } finally { fs.rmSync(t); }
@@ -201,15 +180,12 @@ test('f8078c25: o branco do baú, da betoneira e do para-choque não pega a cor 
   assert.ok(brancos > 100, 'nenhum caminhão com branco: o caso não prova nada');
 });
 
-// ---- o que o jogo manda para a placa
-/** Abre um jogo com algumas funções da placa trocadas: `troca(env, memoria)` devolve as novas. */
 function comPlaca(troca) {
   const Era = WebAssembly.Instance; let e;
   WebAssembly.Instance = function (m, imp) { e = new Era(m, { env: { ...imp.env, ...troca(imp.env, () => e.memory.buffer) } }).exports; return { exports: e }; };
   try { return abreJogo(); } finally { WebAssembly.Instance = Era; }
 }
 let placa;
-/** Um jogo que guarda os programas que pede e o que cada desenho de árvore leva. */
 function gravaPlaca() {
   if (placa) return placa;
   const fontes = new Map(), buffers = new Map(), p = { fontes, desenhos: [], liga: false }; let prog = 0, buf = 0, off = -1, z = 0, uj = 0;
@@ -223,7 +199,6 @@ function gravaPlaca() {
       gl_atributo: (i, n, t, norma, passo, o) => { if (i === 6 && passo === 32) off = o; }, gl_elementos: (n, o, copias) => arvore(copias), gl_elementos_curtos: (n, o, copias) => arvore(copias),
     };
   });
-  // a árvore modelada é a que o programa cruza pela distância: o FS dele lê uC[65].z, e uJ.w é 1 ou 2
   function arvore(copias) {
     if (!p.liga || off < 0 || !fontes.get(prog)?.[1].includes('uC[65].z') || uj < .5 || uj > 2.5) return;
     const l = buffers.get(buf); if (l && off / 4 + copias * 8 <= l.length) p.desenhos.push({ z, off, l: l.slice(off / 4, off / 4 + copias * 8) });
@@ -233,13 +208,11 @@ function gravaPlaca() {
 
 test('02298b17: nenhuma árvore some de perto, com qualquer peso de malha', () => {
   const p = gravaPlaca(), { g } = p; let cruzando = 0;
-  // lugares com árvore modelada por perto, com os dois cortes: 24 m, e 9 m no peso 4
   const casos = [1, 2, 4].flatMap(peso => (peso === 4 ? [[150, 500], [300, 1200], [-800, 200]] : [[41, -28], [-1100, 900], [300, 1200]]).map(l => ({ peso, l })));
   return paraTodo(1, s => s.entre(-.3, .3), giro => { for (const { peso, l } of casos) for (const yaw of [0, 1.6, 3.1, -1.6]) {
-    g.e.jogo_peso(g.j, peso); g.vai(...l, yaw + giro, 15); p.liga = false; for (let i = 0; i < 5; i++) g.passo(1 / 30); p.liga = true; p.desenhos.length = 0; g.passo(1 / 30); p.liga = false; // um quadro só: o lugar de cada lote muda de um para outro
+    g.e.jogo_peso(g.j, peso); g.vai(...l, yaw + giro, 15); p.liga = false; for (let i = 0; i < 5; i++) g.passo(1 / 30); p.liga = true; p.desenhos.length = 0; g.passo(1 / 30); p.liga = false;
     const cam = [g.n(70), g.n(72)], arvores = new Map();
     for (const d of p.desenhos) for (let k = 0; k < d.l.length; k += 8) { const c = d.l[k] + ',' + d.l[k + 2]; if (!arvores.has(c)) arvores.set(c, { z: d.z, lotes: new Set(), d: Math.hypot(d.l[k] - cam[0], d.l[k + 2] - cam[1]) }); arvores.get(c).lotes.add(d.off); }
-    // entre z - 6 e z o programa desenha as duas malhas, cada uma num pedaço dos cartões: faltando uma, a árvore fica rala ou some
     for (const [c, a] of arvores) if (a.d > a.z - 5.5 && a.d < a.z - .5) { cruzando++; assert.equal(a.lotes.size, 2, `peso ${peso}: a árvore em ${c}, a ${a.d.toFixed(1)} m, foi com uma malha só, e o programa cruza as duas até ${a.z} m`); }
   } }).then(() => assert.ok(cruzando > 10, `só ${cruzando} árvores na faixa do cruzamento: o caso não prova nada`));
 });
@@ -253,21 +226,17 @@ test('74b56d85: cada parte que o ?partes desliga é reconhecida entre os program
 
 test('a11767ef: folha que sai vazia da placa é pedida de novo antes de o jogo abrir', () => paraTodo(3, s => ({ vazia: s.inteiro(0, 2), vezes: s.inteiro(1, 2) }), ({ vazia, vezes }) => {
   const pedidas = []; let olhou = 0, falta = vezes;
-  // as três texturas do mato são conferidas em ordem: a folha e os dois retratos
   comPlaca(env => ({ gl_ponto_do_alvo: () => { const k = olhou++; if (falta && (k === vazia || k > 2)) { falta--; return 0; } return 255; }, pagina_pede_foto: (id, ...a) => { if (id >= 144 && id < 148) pedidas.push(id); env.pagina_pede_foto(id, ...a); } }));
   assert.ok(olhou, 'o jogo abriu sem olhar as texturas do mato: ninguém pede de novo a que vier vazia');
   const id = 144 + (vazia ? vazia + 1 : 0); assert.equal(pedidas.filter(x => x === id).length, 1 + vezes, `a textura ${vazia} saiu vazia ${vezes} vez(es), e a foto dela foi pedida ${pedidas.filter(x => x === id).length}`);
 }));
 
-// ---- quem treina
-// A(g, osso, k) com k de 120 a 122 é onde o osso de quem joga foi desenhado no mundo
 const ACADEMIAS = [...fs.readFileSync(new URL('../../blood/jogo/treino.blood', import.meta.url), 'utf8').matchAll(/Estacao \{ x: (-?[\d.]+), z: (-?[\d.]+), yaw: (-?[\d.]+), faz: \.(\w+)/g)].map((m, k) => ({ k, x: +m[1], z: +m[2], yaw: +m[3], faz: m[4] }));
 const osso = b => [A(g, b, 120), A(g, b, 121), A(g, b, 122)], d3 = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])), CABECA = 6, OMBRO = 8, COTOVELO = 9, MAO = 10;
 const treina = k => { const e = ACADEMIAS[k]; g.vai(e.x, e.z, e.yaw, 15); g.e.jogo_treina(g.j, k); assert.equal(g.e.jogo_treino(g.j, 2), k, 'não começou a treinar: o caso não prova nada'); anda(45); return e; };
 
 test('70dfb815: quem treina de pé não fica olhando em volta', () => paraTodo(3, s => s.um(ACADEMIAS.filter(e => ['Ergue', 'Rosca', 'Agacha'].includes(e.faz))).k, com(k => {
   const e = treina(k); let min = 1e9, max = -1e9;
-  // para o lado, na linha dos ombros: nenhum destes exercícios mexe a cabeça para lá
   for (let q = 0; q < 900; q++) { anda(1, 1 / 30); const c = osso(CABECA), l = (c[0] - e.x) * Math.cos(e.yaw) - (c[2] - e.z) * Math.sin(e.yaw); min = Math.min(min, l); max = Math.max(max, l); }
   toca(17); anda(30); assert.ok(max - min < .03, `no lugar ${k}, a cabeça andou ${((max - min) * 100).toFixed(1)} cm para os lados`);
 })));
@@ -290,8 +259,6 @@ test('70dfb815: saindo da barra, dá só um passo, sem voltar para onde veio', (
   })).then(() => assert.ok(saiu > 1, 'quase ninguém chegou à barra andando: o caso não prova nada'));
 });
 
-// ---- as paredes prontas do centro (detalhe.bin)
-/** Os triângulos de parede do detalhe dentro da caixa [x0, x1, z0, z1, y0, y1]: cantos, direção, quanto está do zero e de que é feito. */
 function paredes([x0, x1, z0, z1, y0, y1]) {
   const b = le('game/blood/detalhe.bin'), n = b.readUInt32LE(0), abre = d => d[0] === 31 && d[1] === 139 ? zlib.gunzipSync(d) : d, T = [];
   for (const q of JSON.parse(abre(b.subarray(4, 4 + n))).blocos) {
@@ -307,7 +274,6 @@ function paredes([x0, x1, z0, z1, y0, y1]) {
   return T;
 }
 const area = p => p.reduce((s, [x, y], i) => { const [X, Y] = p[(i + 1) % p.length]; return s + x * Y - X * y; }, 0) / 2;
-/** A área em comum de dois triângulos num plano. */
 function comum(p, q) {
   if (area(q) < 0) q = q.toReversed();
   for (let i = 0; i < 3 && p.length; i++) {
@@ -317,7 +283,6 @@ function comum(p, q) {
   return Math.abs(area(p));
 }
 test('99052be7: na entrada do Edifício Matriz, a parede do lado e a do fundo da farmácia não ficam no mesmo plano, que pisca', () => {
-  // só as paredes que correm de lado, como a da entrada: a direção é a dela, na esquina
   const T = paredes([88, 101, -50, -38, 48.9, 52.4]).filter(t => Math.abs(t.n[0] * .637 - t.n[2] * .771) > .999); let pior = 0, onde_;
   assert.ok(T.length > 300, `só ${T.length} triângulos de parede na entrada: o caso não prova nada`);
   for (let i = 0; i < T.length; i++) for (let k = 0; k < i; k++) {

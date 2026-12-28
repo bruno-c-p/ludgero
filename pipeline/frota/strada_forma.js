@@ -1,5 +1,3 @@
-// Strada Working 2001, cabine simples: a pele do carro. Medidas de fábrica: 4,40 x 1,66 x 1,50 m, entre-eixos 2,72 m.
-// Os números de PAR saem de quatro fotos de fábrica: pontos achados em 3D e a silhueta. molde.js explica cada curva; com tres = 1, `capo` também é a borda da caçamba.
 import * as M from './molde.js'; import { suave, mix } from './geo.js';
 export const EIXO = { zd: 1.42, zt: -1.298, r: .288, xd: .706, xt: .706 };
 export const PAR = {
@@ -18,19 +16,17 @@ export const PAR = {
   tres: 1, cinta: [.90, 1.02], zc: [.95, -2.0], arcos: { d: { z: 1.42, y: .285, r: .345 }, t: { z: -1.298, y: .285, r: .338 } }, labio: { h: .006, l: .040 },
 };
 export const PRESO = ['c4', 'r2', 'r4', 'cr', 'tb', 'un', 'r0', 'cl', 'rl', 'bl', 'tl', 'vl', 'rv'];
-// para-choques, alargadores dos arcos e soleira são de plástico preto e saem um dedo da lata
 const abre = (p, a, r) => p[1] < a.y - .02 ? 1 : Math.hypot(p[2] - a.z, p[1] - a.y - .012) - r;
 export const CORTES = { choque: p => { const d = PAR.arcos.d, t = PAR.arcos.t, x = Math.abs(p[0]); return Math.min(Math.max(p[1] - (p[2] > 0 ? .670 : .622), Math.min(d.z - p[2], p[2] - t.z)), x < .5 ? 1 : Math.min(abre(p, d, .455), abre(p, t, .420)), p[1] - .375); } };
 export const cria = P => M.forma(P, (...a) => relevo(...a)); const inteira = cria(PAR);
-// caçamba: vão livre por dentro e caixas de roda
 export const CACAMBA = { x: .675, z0: -2.105, z1: -.505, y: .560 }, RODA_CX = { x: .530, h: .205, l: .440 };
 const bloco = (p, c, h, r) => { const q = [0, 1, 2].map(i => Math.abs(p[i] - c[i]) - h[i] + r); return Math.hypot(...q.map(a => Math.max(a, 0))) + Math.min(Math.max(...q), 0) - r; };
-export const fecha = z => .92 * suave(-1.3, -1.6, z) * Math.max(0, -inteira.Pb(z)); // a caçamba acompanha a planta, que fecha para trás
+export const fecha = z => .92 * suave(-1.3, -1.6, z) * Math.max(0, -inteira.Pb(z));
 export const vao = p => { const C = CACAMBA, a = [Math.abs(p[0]) + fecha(p[2]), p[1], p[2]], v = bloco(a, [0, C.y + .6, (C.z0 + C.z1) / 2], [C.x, .6, (C.z1 - C.z0) / 2], .030), c = bloco(a, [RODA_CX.x + .3, C.y, EIXO.zt], [.3, RODA_CX.h, RODA_CX.l], .06); return M.smax(v, -c, .03); };
 export const relevo = (x, y, z, choque) => {
   if (choque) return 0; let o = 0;
-  if (x > .55) o += M.crista(y - .800, .0045, .060, .012) * suave(2.0, 1.5, z) * suave(-2.1, -1.9, z); // ombro que corre do farol à lanterna
-  if (z > 1.0 && y > .65) o += .008 * suave(.012, -.022, x - .262 - (2.10 - z) * .24) * suave(1.02, 1.3, z); // meio do capô, que desce até a grade
-  if (z < -2.0 && y > .60) o -= .006 * suave(.605, .575, x) * suave(.925, .905, y) * suave(.640, .662, y); // rebaixo da tampa
+  if (x > .55) o += M.crista(y - .800, .0045, .060, .012) * suave(2.0, 1.5, z) * suave(-2.1, -1.9, z);
+  if (z > 1.0 && y > .65) o += .008 * suave(.012, -.022, x - .262 - (2.10 - z) * .24) * suave(1.02, 1.3, z);
+  if (z < -2.0 && y > .60) o -= .006 * suave(.605, .575, x) * suave(.925, .905, y) * suave(.640, .662, y);
   return o; };
 export default { ...inteira, cheia: inteira.pele, pele: (p, ch) => M.smax(inteira.pele(p, ch), -vao(p), .016) };

@@ -1,4 +1,3 @@
-// Mercedes-Benz Atego 2429 6x2, médio e semipesado, com baú frigorífico.
 import { caminhao } from './caminhao.js'; export { MATERIAIS, ALIVIO } from './caminhao.js';
 export const carro = caminhao({
   L: 10.30, bico: 1.06, piso: 1.20, alto: 2.92, meia: 1.18, base: .36, eixo: [1.0, .92], cx: .56, leito: 1, pneu: { r: .505, aro: .292, larg: .265, vao: .05 },

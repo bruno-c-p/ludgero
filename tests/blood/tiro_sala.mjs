@@ -7,7 +7,7 @@ for (const n of ['Ana', 'Beto']) {
   p.on('pageerror', e => { ruins++; console.log('RUIM', n, String(e).slice(0, 300)); });
   await p.goto(`http://localhost:${PORTA}/blood/?teste&mudo&sala=` + sala); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 120000, polling: 300 });
   await p.evaluate(`(async()=>{for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}
-    while(T.n(9)!==3){T.quadro(.05);await new Promise(r=>setTimeout(r,20))}const j=T.jogo;window.V=(i,k)=>T.e.jogo_veiculo(j,i,k);window.G=(i,k)=>T.e.jogo_alguem(j,i,k);
+    await T.pronto();const j=T.jogo;window.V=(i,k)=>T.e.jogo_veiculo(j,i,k);window.G=(i,k)=>T.e.jogo_alguem(j,i,k);
     window.I=n=>{for(let i=0;i<T.n(14);i++)if(V(i,18)===n)return i;return -1};
     window.ve=n=>{const i=I(n);if(i<0)return null;const l=[];for(let q=0;q<T.n(18);q++)l.push(G(q,16));return {saiu:!!window.QUEM&&l.includes(QUEM),dono:V(i,4),dano:V(i,34),ferido:V(i,35),fogo:V(i,37),longe:V(i,10)}}})()`);
   await p.evaluate(`document.querySelector('#sln').value='${n}';document.querySelector('#slc').value='${sala}';document.querySelector('#sle').onclick()`); await dorme(800);

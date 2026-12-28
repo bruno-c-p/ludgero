@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process'; import fs from 'node:fs'; import pat
 const AQUI = path.dirname(fileURLToPath(import.meta.url)), RAIZ = path.dirname(AQUI), VAGAS = 3, filtro = process.argv[2] || '';
 // apoio não é prova; os casos de rua.mjs vão separados
 const APOIO = new Set(['sala/mundo.mjs', 'dados/pln.mjs']), CASOS = { 'sala/rua.mjs': ['gente', 'policia', 'pega', 'trio'] };
-const fila = fs.readdirSync(AQUI, { withFileTypes: true }).filter(d => d.isDirectory()).flatMap(d => fs.readdirSync(path.join(AQUI, d.name)).filter(f => /\.(mjs|py)$/.test(f)).map(f => `${d.name}/${f}`)).filter(f => !APOIO.has(f) && f.includes(filtro)).flatMap(f => (CASOS[f] || [null]).map(c => [f, c]));
+const fila = fs.readdirSync(AQUI, { withFileTypes: true }).filter(d => d.isDirectory()).flatMap(d => fs.readdirSync(path.join(AQUI, d.name)).filter(f => /\.(mjs|py)$/.test(f)).map(f => `${d.name}/${f}`)).filter(f => !APOIO.has(f) && !f.includes('/_') && f.includes(filtro)).flatMap(f => (CASOS[f] || [null]).map(c => [f, c]));
 let falhou = 0, pulou = 0; const conta = {};
 const uma = ([f, c]) => new Promise(ok => {
   if (f === 'sala/ao_vivo.mjs' && !fs.existsSync(path.join(RAIZ, 'servidor/node_modules'))) { pulou++; console.log(`PULEI ${f}: rode npm ci em servidor/`); return ok(); }

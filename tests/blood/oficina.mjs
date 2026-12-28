@@ -1,6 +1,6 @@
 import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), dorme = t => new Promise(r => setTimeout(r, t));
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
 let ruins = 0; const confere = (ok, nome, mais = '') => { console.log(ok ? 'ok' : 'RUIM', nome, mais); if (!ok) ruins++; }, sala = 'oficina-' + (1000 + Math.random() * 9000 | 0);
 async function entra(n) {
   const p = await (await b.newContext({ viewport: { width: 1000, height: 640 } })).newPage(); p.pedidos = []; p.on('request', q => p.pedidos.push(q.url())); p.on('pageerror', x => { ruins++; console.log('ERRO', n, String(x).slice(0, 300)); });

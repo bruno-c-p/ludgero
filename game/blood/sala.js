@@ -4,7 +4,7 @@ const $ = i => document.getElementById(i), PESSOAS = [6, 7, 8, 9, 10, 11, 12, 13
 const NOMES = ['fusca', 'cuca', 'praca', 'matriz', 'ponte', 'sino', 'morro', 'polka', 'jeriva', 'ganso'];
 const codigo = s => { s = s.trim(); try { s = new URL(s).searchParams.get('sala') || s; } catch { } s = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-'); return /^[a-z0-9-]{3,18}$/.test(s) ? s : ''; };
 const sorteia = () => { const n = crypto.getRandomValues(new Uint32Array(2)); return `${NOMES[n[0] % NOMES.length]}-${1000 + n[1] % 9000}`; };
-const link = s => { const u = new URL(location.href); u.hash = ''; if (s) u.searchParams.set('sala', s); else u.searchParams.delete('sala'); return u.href; };
+const link = s => { const u = new URL(location.href); u.hash = ''; u.searchParams.delete('telemetria'); if (s) u.searchParams.set('sala', s); else u.searchParams.delete('sala'); return u.href; };
 
 export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga, estado, pronta, toast }) {
   let ws = null, on = false, sala = '', nome = '', av = 0, eu = 0, tenta = 0, foi = 0, lat = 0, mediu = false, novo = true, quer = false, volta = 0;

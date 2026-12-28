@@ -1,6 +1,6 @@
 import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright');
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
 let ruins = 0; const confere = (ok, nome, mais = '') => { console.log(ok ? 'ok' : 'RUIM', nome, mais); if (!ok) ruins++; }, sala = 'destroi-' + (1000 + Math.random() * 9000 | 0), hexa = n => (n >>> 0).toString(16);
 const SEM_PARABRISA = 1 << 29, QUEIMADO = 1 << 30, X = 30, Z = -45;
 const semFrente = n => [0, 3, 6].some(k => (n >> k & 7) >= 3), SEM_VIDRO_E = 1 << 25;

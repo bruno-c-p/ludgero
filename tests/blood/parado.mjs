@@ -3,7 +3,7 @@ const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), RAIZ
 const M = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', css: 'text/css' }, VEZES = +(process.argv[2] || 24), ENTRANDO = process.argv.includes('--entrando'), VEM = process.argv.includes('--vem'), ATE = +(process.argv.find(a => a.startsWith('--ate='))?.slice(6) || 0);
 const s = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(RAIZ, u); if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': M[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
 await new Promise(r => s.listen(0, '127.0.0.1', r));
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 800, height: 500 } });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 800, height: 500 } });
 let ruins = 0; p.on('console', m => /CONTA/.test(m.text()) && process.env.VER && console.log(m.text())); p.on('pageerror', x => { ruins++; console.log('ERRO', String(x).slice(0, 300)); });
 await p.goto(`http://127.0.0.1:${s.address().port}/blood/?teste&mudo`); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 120000, polling: 300 });
 const r = await p.evaluate(`(async()=>{window.PARADO=1;const j=T.jogo,V=(i,k)=>T.e.jogo_veiculo(j,i,k),dorme=t=>new Promise(r=>setTimeout(r,t));

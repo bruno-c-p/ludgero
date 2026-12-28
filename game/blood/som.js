@@ -80,6 +80,8 @@ export function liga(a, e, jogo, estado) {
   }
   return {
     recebe,
+    /// Com o jogo pausado e sem quadro novo: o mundo está parado, então vale o último que chegou.
+    segue(dt) { if (!conta || !a.audio.on) return; o.dt = dt; o.estado = estado(); a.tick(o); agora += dt; },
     toca(dt) { if (!q) return; if (!a.audio.on) { q = null; return; } le(); q = null; o.dt = dt; o.estado = estado() === 'load' ? 'menu' : estado(); a.tick(o); pancadao(); for (const [k, x, y, z, v] of fila.splice(0)) ECOS[k]?.(x, y, z, v); agora += dt; if (o.estado === 'play') papo(); bocas(dt); },
   };
 }

@@ -1,10 +1,10 @@
 name: Conferir
 on:
   pull_request:
-  push: { branches: [main] }
+  workflow_call:
 permissions:
   contents: read
-concurrency: { group: 'conferir-${{ github.ref }}', cancel-in-progress: true }
+concurrency: { group: 'conferir-${{ github.workflow }}-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   node:
     name: Gerados em dia e regras da sala

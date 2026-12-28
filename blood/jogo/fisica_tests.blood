@@ -1,0 +1,118 @@
+/// Invariantes da física que nenhum tipo garante, conferidas no código de verdade (provas/fisica/RELATO.md).
+/// Fica com o nome do arquivo porque `rodar` e ATRITO são privados de fisica.blood.
+/// Rodar com `blood test --engine vm jogo/fisica_tests.blood`: o pacote liga com a placa e não monta nativo.
+/// Um achado conhecido passa: o teste afirma o que o código faz hoje, e muda de cor se isso mudar.
+namespace jogo
+
+/// FIS01. As divisões e raízes de rodar, motor, giro, sofre, mola e passo têm divisor positivo para toda linha de FROTA,
+/// também com a ficha de viatura que anda troca (fisica.blood:281-287):
+/// v e terra (motor, fisica.blood:112, 144), wb (152-154, 265), k2 (191, 197, 447, 518), massa (477, 493, 516), resiste (58),
+/// piso (222, 310), r (349), atraso quando há turbo (151), marchas e folga quando há câmbio (94, 119).
+/// E as cargas por eixo ficam positivas com a transferência no limite: nf = G b / wb - tr com tr em [-2.6, 2.2] (152-154),
+/// então mf e mt de 184-185 não zeram e `ff / mf` (192) e `x / mt` (212) não viram 0 / 0.
+test "FIS01 toda linha de FROTA divide por numero positivo nas contas do carro" {
+    for i in 0..VEICULOS {
+        for pm in [false, true] {
+            let f = FROTA[i]
+            if pm {
+                f.v = 42.0
+                f.massa = 900.0
+                f.grip = 1.05
+            }
+            assert f.v > 0.0 && f.terra > 0.0
+            assert f.wb > 0.0 && f.a > 0.0 && f.a < f.wb
+            assert G * (f.wb - f.a) / f.wb - 2.2 > 0.0
+            assert G * f.a / f.wb - 2.6 > 0.0
+            assert f.k2 > 0.0 && f.massa > 0.0 && f.resiste > 0.0
+            assert f.piso > 0.0 && f.r > 0.0 && f.grip > 0.0
+            assert f.frente > 0.0 && f.tras > 0.0 && f.alta < 1.0
+            assert f.ganho <= 0.0 || f.atraso > 0.0
+            assert f.nm <= 6
+            if f.nm > 0 {
+                assert f.folga > 0.0
+                for m in 0..f.nm { assert f.marchas[m] > 0.0 }
+            }
+            assert f.hx > 0.0 && f.hz > 0.0 && f.volante >= 0.0
+        }
+    }
+    // aderência: todo piso tem atrito
+    for k in 0..9u64 { assert ATRITO[k] > 0.0 }
+}
+
+/// FIS02. A mola da carroceria (fisica.blood:581-586) é Euler semi-implícito: com passo h, rigidez k e amortecimento a, ele não cresce
+/// quando h a < 2 e h² k < 4 - 2 h a. O maior passo é 0,02 s (anda com dt = 0,1 longe: 5 passos, fisica.blood:289-290);
+/// a altura usa k * 1,25, que é a pior das três.
+test "FIS02 a mola da carroceria e estavel no maior passo que o quadro permite" {
+    let h: f32 = 0.1 / std.f32.ceil(0.1 / 0.02)
+    assert h <= 0.02 + 0.000001
+    for i in 0..VEICULOS {
+        let f = FROTA[i]
+        let k = f.mola * 1.25
+        assert f.mola >= 0.0 && f.amort >= 0.0
+        assert h * f.amort < 2.0
+        assert h * h * k < 4.0 - 2.0 * h * f.amort
+        assert f.curso > 0.0
+    }
+}
+
+/// FIS03. Com dt = 0 (o gancho jogo_simula, jogo.blood:661, não trava o dt) anda dá n = 1 e h = 0 (fisica.blood:289-290), e rodar
+/// faz `c.af = (f - f0) / dt` (fisica.blood:230). Com dt zero nada soma em f, então f == f0 e af é 0 / 0. A linha 232 guarda
+/// `eixo = chega(eixo, limita(af, -11, 9), 14, dt)`: limita devolve NaN, chega não sai de NaN, e 232 é a única escrita de eixo.
+/// No passo seguinte, já com dt de verdade, tr (152) é NaN, então nf, mf (153, 184) e a força q do pneu (193) também, e
+/// limita devolve q NaN; f, l e w ficam NaN (195-197), não zeram em 225 (NaN < 0,35 é falso), e c.vx, c.vz (236-237) e o
+/// lugar (passo, 335) ficam NaN. O Carrinho.anda inteiro não roda no VM (Mundo.novo tem um milhão de alturas), então cada elo
+/// roda aqui com as funções de verdade, e as contas das linhas citadas vão como estão no fonte.
+test "FIS03 um passo com dt zero deixa o carro NaN para sempre" {
+    let zero: f32 = 0.0
+    let f: f32 = 0.0
+    let f0 = f
+    let af = (f - f0) / zero
+    assert af != af
+    let eixo = chega(0.0, limita(af, -11.0, 9.0), 14.0, zero)
+    assert eixo != eixo
+    // chega não esquece NaN com nenhum dt
+    for dt in [0.0005f32, 0.016, 0.1, 5.0] {
+        let e2 = chega(eixo, limita(1.0, -11.0, 9.0), 14.0, dt)
+        assert e2 != e2
+    }
+    // o passo seguinte, linhas 152, 153, 184 e 193, com a ficha do Fusca
+    let fi = FROTA[FUSCA]
+    let tr = limita(eixo * fi.cg / fi.wb, -2.6, 2.2)
+    assert tr != tr
+    let nf = G * (fi.wb - fi.a) / fi.wb - tr
+    let mf = 1.0f32 * fi.frente * nf
+    let q = limita(0.0f32 - 0.3 * mf * 1.0, -5.0, 5.0)
+    assert q != q
+    // 225: NaN não zera; 335: limita guarda NaN no lugar
+    assert !(hip(q, q) < 0.35)
+    assert limita(100.0 + q * 0.016, X0 + 40.0, X0 + LADO_X - 42.0) != limita(100.0 + q * 0.016, X0 + 40.0, X0 + LADO_X - 42.0)
+    // com o menor dt do quadro, 0,0005, af é finito
+    let af2 = (f - f0) / 0.0005f32
+    assert af2 == 0.0
+}
+
+/// FIS04. No jogo o passo de física fica em [0,0005, 0,02]: um_quadro trava dt em [0,0005, 0,1] (jogo.blood:1765) e anda divide
+/// em n = ceil(dt / 0,0095) passos, n em [1, 8], ou dt / 0,02 longe (fisica.blood:289-290). Então as divisões por dt de rodar,
+/// altura e mola nunca veem zero. Amostra densa do intervalo; a conta escrita no RELATO cobre o resto.
+test "FIS04 o passo de fisica do jogo fica entre 0.0005 e 0.02" {
+    for k in 0..20000u64 {
+        let dt = limita(0.0004 + k.to_f32() * 0.000005, 0.0005, 0.1)
+        for longe in [false, true] {
+            let n = limita(std.f32.ceil(dt / (if longe { 0.02f32 } else { 0.0095f32 })), 1.0, 8.0)
+            let h = dt / n
+            assert h >= 0.0005 * 0.9999 && h <= 0.02 * 1.0001
+            assert n.to_u64() >= 1 && n.to_u64() <= 8
+        }
+    }
+}
+
+/// FIS05. perna_ate (levanta.blood:14) divide por 2 a d. Com o tornozelo no quadril (d = 0) e coxa igual à canela,
+/// (a² + 0 - b²) / 0 é 0 / 0, arco(NaN) é NaN e a perna sai NaN. Com coxa diferente da canela dá infinito, que limita põe em 1.
+test "FIS05 perna com tornozelo no quadril e ossos iguais sai NaN" {
+    let p = perna_ate(0.0, 0.0, 0.0, 0.45, 0.45)
+    assert p[0] != p[0]
+    let q = perna_ate(0.0, 0.0, 0.0, 0.45, 0.42)
+    assert q[0] == q[0] && q[1] == q[1] && q[2] == q[2]
+    let r = perna_ate(0.1, -0.8, 0.0, 0.45, 0.42)
+    assert r[0] == r[0] && r[1] == r[1]
+}

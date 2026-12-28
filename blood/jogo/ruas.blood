@@ -71,12 +71,13 @@ pub fn Ruas.le(mut m: Mundo, j: Json) -> Ruas {
             carro: classe != "footway" && classe != "steps" && classe != "path", ponte: j.num(j.item(q, 4)) != 0.0, principal,
         })
     }
+    // pistas de avenida com canteiro no meio: só um sentido
+    for i in j.nums(j.em(0, "cant")) { r.ruas[i.to_u64()].canteiro = true }
     r
 }
 
 /// Junta as pontas de rua que se encontram num cruzamento.
 pub fn Ruas.emenda(mut r: Ruas) {
-    for i in CANTEIRO { r.ruas[i.to_u64()].canteiro = true }
     let lugar: Vec<f32> = []
     for i in 0..r.ruas.len() {
         for e in 0..2u64 {

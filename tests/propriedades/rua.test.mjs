@@ -155,8 +155,6 @@ test('31fe3da8: amigo da sala não sai correndo quando o jogador atropela algué
 // marcos.blood: a CG da fila perto da praça, a oitava dos FIXOS; na sala ela é `v-<número da vaga>`
 const CG_EM = [43.62, -53.28], CG_VAGA = 0x40000000 + 1000 + 8;
 const motosNaVaga = () => carros().filter(i => V(i, 3) === CG && V(i, 4) === 0 && Math.hypot(V(i, 0) - CG_EM[0], V(i, 1) - CG_EM[1]) < 1.5).length;
-/** Muito depois, o lugar é montado de novo: quantas CG há no jogo perto da praça. */
-const volta = () => { g.e.jogo_idade(g.j, 1e5, 5000 + ms / 1000); vai(CG_EM[0] + 14, CG_EM[1] + 14); anda(30); return { vaga: motosNaVaga(), paradas: carros().filter(i => V(i, 3) === CG && V(i, 4) !== 2 && Math.hypot(V(i, 0) - CG_EM[0], V(i, 1) - CG_EM[1]) < 90).length }; };
 const paradas = () => carros().filter(i => V(i, 3) === CG && V(i, 4) !== 2 && Math.hypot(V(i, 0) - CG_EM[0], V(i, 1) - CG_EM[1]) < 90).length;
 /** Jogo novo na praça, com a CG no lugar; devolve quantas CG paradas há em volta. */
 const praca = () => { vai(CG_EM[0] + 6, CG_EM[1] + 6); anda(10); assert.equal(motosNaVaga(), 1, 'a moto da praça não está lá: o caso não prova nada'); return paradas(); };

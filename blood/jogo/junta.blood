@@ -1,18 +1,9 @@
-/// O fechamento da imagem no computador: a cena sai com menos pontos que a tela e com a câmera deslocada uma fração de ponto
-/// diferente a cada quadro, e os quadros se juntam na resolução cheia. É a junção que alisa as bordas (não há amostras a mais) e
-/// devolve o detalhe. As contas são as de game/js/post.js, tempo.js e efeitos.js.
 namespace jogo
 
-/// Caixas por quadro: as dos corpos mais perto que se moveram.
 const CAIXAS: u64 = 12
-/// Deslocamentos diferentes antes de repetir.
 const PASSOS: u64 = 32
 const NIVEIS: u64 = 6
 
-/// Trocas que todo programa com luz recebe: a textura é lida como se a cena fosse do tamanho da tela, a beirada da folha é
-/// sorteada (a junção faz a média) e o alfa guarda quanto da luz do ponto não vem do sol, que a sombra de contato lê.
-/// `uC[33].w`: sorteio do quadro, 0 sem junção; `uC[35].w` e `uC[36].w`: quanto a leitura fica mais nítida, em proporção e em nível;
-/// `uC[38].w`: 1 quando o desenho se mistura com o que está atrás. No celular não há junção, e a leitura é a comum.
 pub const NITIDO: str = r"
 #define uSor uC[33].w
 #ifdef CELULAR
@@ -46,7 +37,6 @@ SAI_.a=fora_;uvec3 b_=floatBitsToUint(SAI_.rgb)&0x7f800000u;if(any(equal(b_,uvec
 }
 ";
 
-/// Os pedaços de um programa com luz, com as trocas de NITIDO.
 pub fn nitido(l: [str]) -> Vec<str> {
     let r: Vec<str> = [NITIDO.clone()]
     for i in 0..l.len() {
@@ -65,34 +55,25 @@ pub fn nitido(l: [str]) -> Vec<str> {
     r
 }
 
-/// Cor da cena com sombra de contato, cantos, chão molhado, luz no ar e raios por cima; e de onde cada ponto veio no quadro anterior.
-/// `uL`: contato, reflexo, raios e luz no ar; `uT`: número do quadro, quantas caixas e o deslocamento; `uM`: do lugar em volta da
-/// câmera para a tela de antes; `uB`: para cada caixa, a esfera em volta, do lugar para dentro da caixa e do lugar para a tela de antes.
 const FS_COMPOE: str = r"
 in vec2 vU;uniform sampler2D uCor,uNor,uOrm,uMata,uFoto;uniform vec4 uL,uT,uB[108];uniform mat4 uM;layout(location=0) out vec4 o;layout(location=1) out highp vec4 oV;
 float ig_(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 void main(){vec2 u=vU;vec4 c4=texelFetch(uCor,ivec2(gl_FragCoord.xy),0);vec3 col=c4.rgb,p=vp(u);float z=min(-p.z,5e4),fz_=min(fwidth(z),z*.03),uDia=clamp((uSun.y-.1)/.25,0.,1.)*(1.-uWet)*(1.-uNight);
  vec3 X=normalize(uC[26].xyz),U=normalize(uC[27].xyz),F=uC[28].xyz,sv=vec3(dot(X,uLuzDir),dot(U,uLuzDir),-dot(F,uLuzDir));
- // um raio curto até o sol, pela distância de cada ponto: pega sapato no chão, pneu, soleira e grade, que o mapa de sombra não resolve
  if(uL.x>.5&&z<70.){float fs=1.-clamp(c4.a,0.,1.);if(fs>.03){float j=ig_(gl_FragCoord.xy+uT.x*5.588238),R=.28+min(z*.035,1.3),sh=0.;
   for(int i=0;i<10;i++){float k=(float(i)+j)/10.,s=.012+z*.0016+R*k*k;vec3 q=p+sv*s;vec2 w=na_tela(q);if(w.x<0.||w.y<0.||w.x>1.||w.y>1.)break;float e=-q.z-longe_(textureLod(uAlt,w,0.).r);if(e>.006+s*.05+z*.0008+fz_&&e<.10+s*.55+fz_){sh=1.-smoothstep(.55,1.,k);break;}}
   sh*=(1.-smoothstep(45.,70.,z))*smoothstep(.7,1.6,z);vec3 sc=uSunCol/max(dot(uSunCol,vec3(.3,.6,.1)),1e-4);col=max(col*(1.-fs*sh*mix(vec3(1.),sc,.35)),col*.04);}}
  {vec2 t=vec2(textureSize(uOrm,0)),g=u*t-.5,b=floor(g),f=g-b;vec4 a=vec4(0.);float w=0.;for(int j=0;j<2;j++)for(int i=0;i<2;i++){vec2 s=vec2(i,j);vec4 q=texelFetch(uOrm,clamp(ivec2(b+s),ivec2(0),ivec2(t)-1),0);vec2 h=mix(1.-f,f,s);float k=(h.x*h.y+.002)/(.02+abs(q.g-z)/(.02+z*.012));a+=q*k;w+=k;}a/=w;
-  // ao sol a sombra dos cantos pesa menos, e a quina de parede clara devolve luz da própria cor
   float Y=dot(col,vec3(.3,.6,.1)),ao=mix(1.,pow(a.r,mix(1.8,2.1,uDia)),(1.-.55*smoothstep(.35,1.5,Y))*exp(-z*.0035));vec3 al=clamp(col/(max(Y,.02)+.15),0.,.85);
   col*=ao/(1.-al*(1.-ao)*.55);col+=a.b*max(vec3(1.+a.a*.22,1.+a.a*.06,1.-a.a*.34),0.)*(.10+min(col/max(Y,.03),1.6)*.20);}
  if(uL.y>.01){vec2 h=1./vec2(textureSize(uMata,0));vec4 m=(texture(uMata,u)*2.+texture(uMata,u+vec2(h.x,h.y*.6))+texture(uMata,u-vec2(h.x,h.y*.6))+texture(uMata,u+vec2(-h.x*.4,h.y*1.8))+texture(uMata,u+vec2(h.x*.4,-h.y*1.8)))/6.;col=col*(1.-m.a)+m.rgb;}
  if(uL.w>0.){vec2 t=vec2(textureSize(uNor,0)),b=floor(u*t-.5),f=u*t-.5-b;float s=0.,w=0.;for(int j=0;j<2;j++)for(int i=0;i<2;i++){vec2 c=vec2(i,j),q=texelFetch(uNor,clamp(ivec2(b+c),ivec2(0),ivec2(t)-1),0).rg,h=mix(1.-f,f,c);float k=(h.x*h.y+.002)/(.03+abs(q.g-z)/(.1+z*.03));s+=q.r*k;w+=k;}float m=max(dot(normalize(p),sv),0.);col+=uSunCol*(uL.w*s/w*(.10+.9*pow(m,6.)));}
  if(uL.z>0.)col+=texture(uFoto,u).rgb*uL.z;
- // NaN e infinito pelos bits: um ponto inválido ficaria para sempre na imagem juntada
  uvec3 ru=floatBitsToUint(col)&0x7f800000u;if(any(equal(ru,uvec3(0x7f800000u))))col=vec3(.02);o=vec4(max(col,0.),1.);
- // parado no mundo, só a câmera andou; dentro da caixa de um carro ou de uma pessoa vale o movimento dela
  vec4 r=vec4(X*p.x+U*p.y-F*p.z,1.),k=uM*r;float mv=0.;int n=int(uT.y+.5);for(int i=0;i<12;i++){if(i>=n)break;int b=i*9;vec3 e=r.xyz-uB[b].xyz;if(dot(e,e)>uB[b].w)continue;vec3 l=abs((mat4(uB[b+1],uB[b+2],uB[b+3],uB[b+4])*r).xyz);if(max(l.x,max(l.y,l.z))<1.){k=mat4(uB[b+5],uB[b+6],uB[b+7],uB[b+8])*r;mv=1.;break;}}
  oV=vec4(u-uT.zw-(k.xy/k.w*.5+.5),z,mv);}
 ";
 
-/// Soma o quadro novo, que traz poucos pontos fora de lugar, ao que já se sabia. O alfa conta quantas amostras o ponto já juntou.
-/// `uL`: lados da cena e da tela; `uT`: deslocamento e 1 quando não há o que juntar.
 const FS_SOMA: str = r"
 in vec2 vU;uniform sampler2D uCor;uniform highp sampler2D uNor;uniform sampler2D uOrm;uniform vec4 uL,uT;layout(location=0) out vec4 o;
 #define C_ uL.zw
@@ -105,13 +86,11 @@ void main(){vec2 L=uL.xy,q=vU*L+uT.xy*L,b=floor(q)+.5;vec3 s=vec3(0.),m=vec3(0.)
  for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 e=b+vec2(i,j)-q;ivec2 x=clamp(ivec2(b)+ivec2(i,j),ivec2(0),ivec2(L)-1);vec3 c=vai(texelFetch(uCor,x,0).rgb);float d=dot(e,e),k=exp(-d*8.);s+=c*k;w+=k;float r=exp(-d*.9);m+=c*r;n+=c*c*r;g+=r;if(d<1.6){lo=min(lo,c);hi=max(hi,c);}
   if(i==0||j==0){vec4 h=texelFetch(uNor,x,0);if(h.z<v.z)v=h;}}
  s/=w;m/=g;n=sqrt(max(n/g-m*m,0.));float pf=clamp(w,0.,1.);vec2 u=vU-v.xy;float an=length(v.xy*C_);vec4 h=hist(u);float N=h.a*64.;if(uT.z>.5||u.x<0.||u.y<0.||u.x>1.||u.y>1.)N=0.;
- // vista parada: confia mais no que já juntou, e fio e folha fina não piscam
  vec3 H=vai(h.rgb);float par=(1.-smoothstep(.0,.6,an))*(1.-.55*v.w);
  vec3 G=n*mix(1.15,2.4,par)+.002,A=max(m-G,mix(lo,m-G,par)),B=min(m+G,mix(hi,m+G,par)),k=H-m,D=max(abs(k)/max(max(B-m,m-A),1e-4),0.);float f=max(D.x,max(D.y,D.z));if(f>1.){H=m+k/f;N*=mix(.55,.9,par);}
  N=min(N,mix(9.,24.,par));H=mix(H,s,N<.01?1.:pf/(N+pf));o=vec4(vem(H),min(N+pf,64.)/64.);}
 ";
 
-/// De quanto do caminho até o ponto recebe sol, pelo mapa de sombra: o feixe entre as copas e atrás da torre. `uT.x`: número do quadro.
 const FS_AR: str = r"
 in vec2 vU;uniform sampler2DArrayShadow uSombra;uniform vec4 uT;layout(location=0) out vec4 o;
 float luz_(vec3 w){for(int k=0;k<3;k++){vec4 p=mat4(uC[10+k*4],uC[11+k*4],uC[12+k*4],uC[13+k*4])*vec4(w,1.);if(any(greaterThan(abs(p.xyz),vec3(.985))))continue;vec3 q=p.xyz*.5+.5;return texture(uSombra,vec4(q.xy,float(k),q.z));}return 1.;}
@@ -120,20 +99,16 @@ void main(){vec2 c=(floor(vU/uJ.xy+.02)+.5)*uJ.xy;bool ce=ceu(c);vec3 p=vp(c);fl
  o=vec4(s*.15*L/90.,min(z,6e4),0.,0.);}
 ";
 
-/// A imagem que os materiais lisos leem no quadro seguinte.
 const FS_GUARDA: str = r"
 in vec2 vU;uniform sampler2D uCor;uniform highp sampler2D uNor;layout(location=0) out vec4 o;
 void main(){vec2 t=vec2(textureSize(uNor,0));o=vec4(min(texture(uCor,vU).rgb,vec3(60.)),texelFetch(uNor,ivec2(vU*t),0).b);}
 ";
 
-/// Raios que saem do sol pela tela. `uT.xy`: onde o sol está.
 const FS_RAIOS: str = r"
 in vec2 vU;uniform sampler2D uCor;uniform vec4 uT;layout(location=0) out vec4 o;
 void main(){vec2 d=(uT.xy-vU)/22.,p=vU+d*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));vec3 s=vec3(0.);float w=1.;for(int i=0;i<22;i++){if(ceu(p))s+=min(textureLod(uCor,p,0.).rgb,vec3(6.))*w;w*=.955;p+=d;}o=vec4(s/22.,1.);}
 ";
 
-/// Borrão de movimento: o maior deslocamento de cada ladrilho de 16 pontos, depois o dos vizinhos, e a média ao longo dele.
-/// `uT`: lados da tela, quanto do quadro o obturador fica aberto e número do quadro.
 const FS_LADRILHO: str = r"
 uniform highp sampler2D uNor;uniform vec4 uT;layout(location=0) out vec4 o;
 void main(){ivec2 b=ivec2(gl_FragCoord.xy)*16,t=textureSize(uNor,0)-1;vec2 m=vec2(0.);float g=0.;for(int y=0;y<16;y+=3)for(int x=0;x<16;x+=3){vec2 v=texelFetch(uNor,min(b+ivec2(x,y),t),0).xy*uT.xy*uT.z;float l=dot(v,v);if(l>g){g=l;m=v;}}o=vec4(m,sqrt(g),1.);}
@@ -146,50 +121,40 @@ const FS_BORRA: str = r"
 in vec2 vU;uniform sampler2D uCor,uOrm;uniform highp sampler2D uNor;uniform vec4 uT;layout(location=0) out vec4 o;
 void main(){vec3 c=texture(uCor,vU).rgb;vec2 C=uT.xy,m=texture(uOrm,vU).xy;float L=length(m),ob=uT.z;if(L<.6){o=vec4(c,1.);return;}int n=clamp(int(ceil(L*.5))+2,3,10);
  vec4 a=texture(uNor,vU);float z=a.z,l=max(min(length(a.xy*C*ob),42.),.5),j=fract(52.9829189*fract(dot(gl_FragCoord.xy+uT.w*5.588238,vec2(.06711056,.00583715))))-.5,w=1./l;vec3 s=c*w;
- for(int i=0;i<10;i++){if(i>=n)break;float k=(float(i)+.5+j)/float(n)*2.-1.;vec2 u=vU+m*k*.5/C;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)continue;vec4 b=texture(uNor,u);float d=abs(k)*L*.5,lb=min(length(b.xy*C*ob),42.);if(max(l,lb)<1.)continue;/* parado ao lado de parado: o sorteio só pontilhava a borda */float f=clamp(1.-(b.z-z)/(.05*z+.05),0.,1.),t2=clamp(1.-(z-b.z)/(.05*z+.05),0.,1.);
+ for(int i=0;i<10;i++){if(i>=n)break;float k=(float(i)+.5+j)/float(n)*2.-1.;vec2 u=vU+m*k*.5/C;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)continue;vec4 b=texture(uNor,u);float d=abs(k)*L*.5,lb=min(length(b.xy*C*ob),42.);if(max(l,lb)<1.)continue;float f=clamp(1.-(b.z-z)/(.05*z+.05),0.,1.),t2=clamp(1.-(z-b.z)/(.05*z+.05),0.,1.);
   float g=f*clamp(1.-d*2./max(lb,.5)+1.,0.,1.)/max(lb,.5)+t2*clamp(1.-d*2./l+1.,0.,1.)/l;s+=textureLod(uCor,u,0.).rgb*g;w+=g;}
  o=vec4(s/w,1.);}
 ";
 
-/// O brilho desce e sobe seis níveis. `uJ`: tamanho de um ponto de quem é lido e, só no primeiro, de quanta luz em diante conta.
 const FS_SOBE: str = r"
 in vec2 vU;uniform sampler2D uCor;uniform vec4 uJ;layout(location=0) out vec4 o;vec3 g(float x,float y){return texture(uCor,vU+vec2(x,y)*uJ.xy).rgb;}
 void main(){o=vec4((g(-1.,0.)*2.+g(1.,0.)*2.+g(0.,1.)*2.+g(0.,-1.)*2.+g(-1.,-1.)+g(1.,1.)+g(-1.,1.)+g(1.,-1.))/12.,1.);}
 ";
 
-/// A claridade média da vista, com mais peso no meio, seguindo devagar a do quadro: mais rápido para se fechar que para se abrir.
-/// `uJ.x`: quanto anda neste quadro.
 const FS_VISTA: str = r"
 uniform sampler2D uCor;uniform highp sampler2D uNor;uniform vec4 uJ;layout(location=0) out vec4 o;
 void main(){float s=0.,w=0.;for(int y=0;y<9;y++)for(int x=0;x<14;x++){vec2 u=(vec2(x,y)+.5)/vec2(14.,9.),d=u-vec2(.5,.45);float k=exp(-dot(d,d)*5.);s+=k*log2(clamp(dot(textureLod(uCor,u,0.).rgb,vec3(.3,.6,.1))*uExp,.004,8.));w+=k;}s/=w;float a=texelFetch(uNor,ivec2(0),0).r,k=uJ.x>=1.?1.:1.-pow(1.-uJ.x,s>a?1.8:1.);o=vec4(mix(a,s,k),0.,0.,1.);}
 ";
 
-/// Um corpo que pode ter se movido: quem é, onde está e a meia caixa em volta (lado, de baixo, até em cima, frente).
 @derive(Copy)
 pub struct Corpo3 { pub quem: u64, pub m: [f32; 16], pub cx: [f32; 4] }
 
 pub struct Junta {
     compoe: Prog, soma: Prog, ar: Prog, raios: Prog, ladrilho: Prog, vizinho: Prog, borra: Prog, desce: Prog, sobe: Prog, vista: Prog, fecho: Prog, guarda: Prog
     cantos: Prog, reduz: Prog, alisa: Prog, espelho: Prog
-    // lados da cena e da tela
     w: i32, h: i32, tw: i32, th: i32
-    /// onde a cena é desenhada; a cor traz no alfa quanto da luz não é do sol
     pub a_cena: u32
     t_cena: u32, t_z: u32
     a: Vec<u32>, t: Vec<u32>
-    /// qual das duas imagens juntadas é a de antes, e a claridade da vista
     vez: u64, viu: f32
     i: u64, jx: f32, jy: f32
-    /// não há quadro anterior que sirva
     novo: bool
-    /// câmera e projeção (sem o lugar) do quadro anterior, e os corpos dele
     eu: [f32; 3], antes: [f32; 16], corpos: Vec<Corpo3>, agora: Vec<Corpo3>
     volta_: [f32; 16], caixas: Vec<f32>, n: u64, u_b: i32
     cinza: f32
     vista_: f32, corpo_: f32
 }
 
-// alvos de `a` e `t`
 const A_REDUZ: u64 = 0
 const A_CANTO: u64 = 1
 const A_LISO: u64 = 2
@@ -203,10 +168,8 @@ const A_LADRILHO: u64 = 10
 const A_VIZINHO: u64 = 11
 const A_BORRA: u64 = 12
 const A_VISTA: u64 = 13
-/// O que a água, o vidro e a lataria refletem no quadro seguinte: cor e, no alfa, a distância.
 pub const A_GUARDA: u64 = 15
 const A_BRILHO: u64 = 16
-/// Movimento e distância de cada ponto, ao lado de A_COR.
 const T_VAI: u64 = A_BRILHO + NIVEIS
 
 pub fn Junta.nova() -> Junta needs { placa.Gl } {
@@ -223,16 +186,13 @@ pub fn Junta.nova() -> Junta needs { placa.Gl } {
     }
 }
 
-/// Lados do alvo `k`.
 priv fn Junta.lados(q: Junta, k: u64) -> (i32, i32) {
     let (a, b, d): (i32, i32, i32) = if k <= A_LISO { (q.w, q.h, 2) } else if k <= A_AR_LISO { (q.w, q.h, 3) } else if k == A_RAIOS { (q.w, q.h, 4) } else if k == A_COR || k == T_VAI { (q.w, q.h, 1) } else if k == A_LADRILHO || k == A_VIZINHO { (q.w + 15, q.h + 15, 16) } else if k == A_GUARDA { (q.tw, q.th, 2) } else if k >= A_BRILHO { (q.tw, q.th, 2i32 << (k - A_BRILHO).to_i32()) } else if k == A_VISTA || k == A_VISTA + 1 { return (1, 1) } else { (q.tw, q.th, 1) }
     (std.num.max(2, a / d), std.num.max(2, b / d))
 }
 
-/// Refaz os alvos quando a cena ou a tela muda de tamanho.
 pub fn Junta.tamanho(mut q: Junta, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl } {
     if q.w == w && q.h == h && q.tw == tw && q.th == th { return }
-    // com a tela igual, a imagem já juntada continua valendo
     let fica = q.tw == tw && q.th == th && q.t.len() > 0
     if !fica { q.novo = true; q.eu[0] = 1.0e9 }
     q.w = w
@@ -289,7 +249,6 @@ priv fn alternado(i: u64, b: u64) -> f32 {
     r
 }
 
-/// Os corpos que podem ter andado sozinhos, até 90 m da câmera.
 pub fn Jogo.corpos_perto(j: Jogo, mut q: Vec<Corpo3>) {
     q.clear()
     let (x, z) = (j.cam[0], j.cam[2])
@@ -303,8 +262,6 @@ pub fn Jogo.corpos_perto(j: Jogo, mut q: Vec<Corpo3>) {
     if j.em() == .None { q.push(Corpo3 { quem: 0, m: lugar(j.eu.x, j.eu.y + j.eu.folga, j.eu.z, j.eu.yaw, 0.0, 0.0), cx: [0.5, 0.03, 2.0, 0.5] }) }
 }
 
-/// Começa o quadro: escolhe o deslocamento e compara câmera e corpos com o quadro anterior. `vp` leva do lugar em volta da câmera
-/// para a tela, sem deslocamento; `f`, `r` e `u` são os rumos da câmera, os dois últimos já abertos pela lente.
 pub fn Jogo.junta_antes(mut j: Jogo, vp: [f32; 16], f: [f32; 3], r: [f32; 3], u: [f32; 3]) {
     let q = std.mem.take(mut j.junta[0].agora)
     q.clear()
@@ -321,7 +278,6 @@ priv fn Junta.antes_(mut s: Junta, mut q: Vec<Corpo3>, vp: [f32; 16], x: f32, y:
     let d: [f32; 3] = [x - s.eu[0], y - s.eu[1], z - s.eu[2]]
     s.novo = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] > 36.0
     s.volta_ = if s.novo { vp } else { vezes(s.antes, muda(d[0], d[1], d[2])) }
-    // o maior deslocamento, em alturas de tela, que a câmera dá a um ponto a 2 m ou no horizonte
     s.vista_ = 0.0
     if !s.novo {
         for a in [-1.0f32, 0.0, 1.0] { for b in [-1.0f32, 0.0, 1.0] { for c in [2.0f32, 2000.0] {
@@ -332,7 +288,6 @@ priv fn Junta.antes_(mut s: Junta, mut q: Vec<Corpo3>, vp: [f32; 16], x: f32, y:
         } } }
         if s.vista_ < 0.00025 { s.vista_ = 0.0 }
     }
-    // os corpos mais perto que se moveram
     s.caixas.clear()
     s.n = 0
     s.corpo_ = 0.0
@@ -366,12 +321,10 @@ priv fn Junta.antes_(mut s: Junta, mut q: Vec<Corpo3>, vp: [f32; 16], x: f32, y:
     s.corpos = q.clone()
 }
 
-/// Uma caixa que andou: esfera em volta, do lugar em volta da câmera para dentro dela, e dali para a tela de antes.
 priv fn Junta.encaixa(mut s: Junta, c: Corpo3, a: Corpo3, x: f32, y: f32, z: f32, f: [f32; 3]) {
     let (hx, y0, y1, hz) = (c.cx[0], c.cx[1], c.cx[2], c.cx[3])
     let m = c.m
     let (px, py, pz) = (m[12] - x, m[13] - y, m[14] - z)
-    // o contrário de um giro com lugar: o giro deitado e o lugar girado
     let v: [f32; 16] = [m[0], m[4], m[8], 0.0, m[1], m[5], m[9], 0.0, m[2], m[6], m[10], 0.0, 0.0f32 - (m[0] * px + m[1] * py + m[2] * pz), 0.0f32 - (m[4] * px + m[5] * py + m[6] * pz), 0.0f32 - (m[8] * px + m[9] * py + m[10] * pz), 1.0]
     let me = (y0 + y1) / 2.0
     let hy = (y1 - y0) / 2.0
@@ -396,12 +349,9 @@ priv fn na_vista(m: [f32; 16], p: [f32; 3]) -> (f32, f32, f32) {
     (r[0], r[1], r[2])
 }
 
-/// Grava na tabela o que os programas da cena precisam da junção, e devolve o deslocamento para somar à projeção.
 pub fn Junta.sorteio(q: Junta) -> (f32, f32) { (q.jx * 2.0, q.jy * 2.0) }
 
-/// Quanto a textura é lida mais nítida.
 pub fn Junta.nitidez(q: Junta) -> f32 { q.w.to_f32() / q.tw.to_f32() * 0.75 }
-/// O que os materiais lisos precisam para ler o quadro anterior: de onde veio cada lugar e os lados da imagem guardada, 0 sem ela.
 pub fn Junta.espelho_(q: Junta) -> ([f32; 16], f32, f32) {
     let (a, b) = q.lados(A_GUARDA)
     if q.novo || q.viu < 0.0 { (q.volta_, 0.0, 0.0) } else { (q.volta_, a.to_f32(), b.to_f32()) }
@@ -420,8 +370,6 @@ priv fn Junta.liga(q: Junta, k: u64, p: Prog, tab: [f32]) needs { placa.Gl } {
 
 priv fn pinta_tela() needs { placa.Gl } { placa.Gl.pontos(placa.TRI, 3) }
 
-/// Da cena desenhada até a tela. `dirige`: num veículo o borrão de movimento é maior; `sombra`: o mapa de sombra; `ferida`: quanto a
-/// tela avermelha e quanto ela vai perder da cor; `tonteira`: distância entre as duas imagens de quem bebeu.
 pub fn Junta.fecha(mut q: Junta, tab: [f32], nada: u32, sombra: u32, dirige: bool, ferida: [f32; 2], tonteira: f32) needs { placa.Gl } {
     placa.Gl.desliga(placa.PROFUNDIDADE)
     placa.Gl.desliga(placa.FACES)
@@ -432,7 +380,6 @@ pub fn Junta.fecha(mut q: Junta, tab: [f32], nada: u32, sombra: u32, dirige: boo
     let molhado = tab[21]
     let i = q.quadro_()
     placa.Gl.liga_tex(9, placa.T2, q.t_z)
-    // sombra dos cantos
     placa.Gl.liga_tex(0, placa.T2, q.t_cena)
     q.liga(A_REDUZ, q.reduz, tab)
     pinta_tela()
@@ -448,7 +395,6 @@ pub fn Junta.fecha(mut q: Junta, tab: [f32], nada: u32, sombra: u32, dirige: boo
         q.liga(A_ESPELHO, q.espelho, tab)
         pinta_tela()
     }
-    // luz do sol no ar
     let dia = std.f32.max(0.0, 1.0f32 - noite * 2.0)
     let baixo = std.f32.max(0.0, 1.0f32 - std.f32.max(0.0, sol - 0.12) * 1.5)
     let no_ar = (0.012f32 + 0.05 * baixo) * dia * (1.0f32 - molhado * 0.8)
@@ -461,18 +407,15 @@ pub fn Junta.fecha(mut q: Junta, tab: [f32], nada: u32, sombra: u32, dirige: boo
         q.liga(A_AR_LISO, q.alisa, tab)
         pinta_tela()
     }
-    // raios do sol
     let frente = tab[112] * tab[4] + tab[113] * tab[5] + tab[114] * tab[6]
     let raios = std.f32.max(0.0, frente) * dia * std.f32.max(0.0, 1.0f32 - std.f32.max(0.0, sol - 0.35) * 2.5)
     if raios > 0.01 {
-        // onde o sol cai na tela: os rumos da câmera já vêm abertos pela lente
         let a = (tab[104] * tab[4] + tab[105] * tab[5] + tab[106] * tab[6]) / (tab[104] * tab[104] + tab[105] * tab[105] + tab[106] * tab[106])
         let b = (tab[108] * tab[4] + tab[109] * tab[5] + tab[110] * tab[6]) / (tab[108] * tab[108] + tab[109] * tab[109] + tab[110] * tab[110])
         q.liga(A_RAIOS, q.raios, tab)
         placa.Gl.u4f(q.raios.ut, a / frente * 0.5 + 0.5, b / frente * 0.5 + 0.5, 0.0, 0.0)
         pinta_tela()
     }
-    // tudo por cima da cor
     placa.Gl.liga_tex(1, placa.T2, q.t[A_AR_LISO])
     placa.Gl.liga_tex(2, placa.T2, q.t[A_LISO])
     placa.Gl.liga_tex(10, placa.T2, q.t[A_ESPELHO])
@@ -484,7 +427,6 @@ pub fn Junta.fecha(mut q: Junta, tab: [f32], nada: u32, sombra: u32, dirige: boo
     placa.Gl.um4(p.um, q.volta_)
     if q.n > 0 { placa.Gl.uv4(q.u_b, q.caixas) }
     pinta_tela()
-    // junta com o que já se sabia
     let de = A_SOMA + q.vez
     let para = A_SOMA + 1 - q.vez
     placa.Gl.liga_tex(0, placa.T2, q.t[A_COR])
@@ -494,11 +436,9 @@ pub fn Junta.fecha(mut q: Junta, tab: [f32], nada: u32, sombra: u32, dirige: boo
     placa.Gl.u4f(q.soma.ul, q.w.to_f32(), q.h.to_f32(), q.tw.to_f32(), q.th.to_f32())
     placa.Gl.u4f(q.soma.ut, q.jx, q.jy, if q.novo { 1.0 } else { 0.0 }, 0.0)
     pinta_tela()
-    // guarda para o espelho do quadro seguinte
     placa.Gl.liga_tex(0, placa.T2, q.t[para])
     q.liga(A_GUARDA, q.guarda, tab)
     pinta_tela()
-    // a vista se acostuma
     let dt = tab[3] - q.viu
     let anda: f32 = if q.viu < 0.0 || q.novo || dt < 0.0 || dt > 2.0 { 1.0 } else { 1.0f32 - std.f32.exp(dt * -1.6) }
     q.viu = tab[3]
@@ -509,7 +449,6 @@ pub fn Junta.fecha(mut q: Junta, tab: [f32], nada: u32, sombra: u32, dirige: boo
     pinta_tela()
     let olho = q.t[A_VISTA + 1 - q.vez]
     q.vez = 1 - q.vez
-    // borrão de movimento; rastro curto não se vê e dispensa os três passos
     let imagem = q.t[para]
     let aberto_ = std.f32.min(0.45, (if dirige { 1.0f32 / 220.0 } else { 1.0f32 / 550.0 }) / limita(dt, 0.004, 0.1))
     if !q.novo && std.f32.max(q.vista_, q.corpo_) * q.th.to_f32() * aberto_ > (if dirige { 0.7f32 } else { 4.0f32 }) {
@@ -527,7 +466,6 @@ pub fn Junta.fecha(mut q: Junta, tab: [f32], nada: u32, sombra: u32, dirige: boo
         pinta_tela()
         imagem = q.t[A_BORRA]
     }
-    // brilho
     for k in 0..NIVEIS {
         let (a, b) = if k == 0 { (q.tw, q.th) } else { q.lados(A_BRILHO + k - 1) }
         placa.Gl.liga_tex(0, placa.T2, if k == 0 { imagem } else { q.t[A_BRILHO + k - 1] })

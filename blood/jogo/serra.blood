@@ -1,27 +1,20 @@
-/// As montanhas em volta do mapa: anéis que saem da beira, com a altura e o tom do mato gravados por pipeline/blood/serra.mjs.
-/// Onde fica cada ponto é a conta de game/js/world.js.
 namespace jogo
 
-/// Metros da beira do mapa até o anel `r`.
 priv fn longe_do_anel(r: u64) -> f32 {
     let perto: [f32; 13] = [-6.0, 90.0, 180.0, 260.0, 380.0, 500.0, 600.0, 760.0, 930.0, 1100.0, 1300.0, 1550.0, 1800.0]
     if r < 13 { perto[r] } else { 2040.0f32 + (r - 13).to_f32() * 240.0 }
 }
 
-/// O canto do mapa abre aos poucos.
 priv fn abre_canto(v: f32) -> f32 {
     let q = v * v
     v * (0.6f32 + 0.4 * q * q * q)
 }
 
-/// As montanhas vão em gomos, para só sair o pedaço que está na tela.
 pub const GOMOS: u64 = 20
 
-/// Um gomo: onde começa no índice, quantos pontos tem e a caixa que o contém.
 @derive(Copy)
 pub struct Gomo { pub ini: u32, pub n: u32, pub caixa: Caixa }
 
-/// Põe o índice em ordem de gomo. `m.i` chega em anéis de `per` quadrados.
 pub fn Malha.em_gomos(mut m: Malha, per: u64) -> Vec<Gomo> {
     let l: Vec<Gomo> = []
     if per == 0 { return l }
@@ -83,7 +76,6 @@ pub fn Malha.montanhas(d: [u8]) -> Malha {
     for i in 0..n {
         let c = no[i]
         let l = std.f32.sqrt(c[0] * c[0] + c[1] * c[1] + c[2] * c[2]) + 0.0001
-        // o primeiro ponto de cada anel é o mesmo que o último: sem isto aparece a emenda
         let s = d[8 + i * 3 + 2].to_f32() / 128.0
         let cor: [f32; 3] = if i / (per + 1) < 9 { [0.055f32 * s, 0.1f32 * s, 0.025f32 * s] } else { [0.028f32 * s, 0.062f32 * s, 0.02f32 * s] }
         let t = Tinta { tipo: 44, cor: cor_montes(cor[0]) | cor_montes(cor[1]) << 8 | cor_montes(cor[2]) << 16 }
@@ -105,10 +97,8 @@ test "montanhas saem para fora do mapa e olham para cima" {
     let m = Malha.montanhas(d)
     assert m.conta() == 18
     assert m.i.len() == 48
-    // o canto fica fora, e a altura do anel de fora é 10 m
     assert m.x(9) < X0 && m.z(9) < Z0
     assert m.y(9) == 10.0
-    // em gomos: nenhum triângulo some, e cada um fica dentro da caixa do seu
     let l = m.em_gomos(8)
     assert m.i.len() == 48
     let soma: u32 = 0

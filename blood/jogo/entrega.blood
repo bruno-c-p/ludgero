@@ -1,8 +1,5 @@
-/// Entrega de motoboy: num restaurante quem joga pega um pedido, leva até a casa de um cliente antes de esfriar e recebe na hora.
-/// O balcão e o dinheiro são de comercio.blood. Sem pedido na mão nada daqui roda por quadro.
 namespace jogo
 
-/// Opções que o balcão de um restaurante mostra.
 const PEGA: u32 = 200
 const DEVOLVE: u32 = 201
 
@@ -11,54 +8,36 @@ const LANCHES: [str; 4] = ["Xis salada", "Xis bacon", "Cachorro-quente", "Porç�
 const MARMITAS: [str; 3] = ["Marmita de frango", "Marmita de bife", "Marmita com polenta"]
 const SUSHIS: [str; 3] = ["Combinado de sushi", "Temaki de salmão", "Hot roll"]
 
-/// Longe demais deixa a corrida chata, perto demais não precisa de moto. Em metros, em linha reta e pela rua.
 const CORRIDA_MENOR: f32 = 250.0
 const CORRIDA_MAIOR: f32 = 900.0
 const CAMINHO_MAIOR: f32 = 2200.0
-/// O prazo: tantos metros por segundo pela rua, mais a folga de subir na moto e achar a casa.
 const RITMO: f32 = 11.0
 const FOLGA_ENTREGA: f32 = 30.0
-/// Quanto o cliente espera depois do prazo antes de desistir.
 const PACIENCIA: f32 = 60.0
-/// Do cliente, para o pedido trocar de mão.
 const NA_MAO: f32 = 4.5
 
 pub struct Entrega {
-    /// tem pedido nas costas
     pub on: bool = false
     pub prato: str = "", pub rua: str = ""
-    /// onde o cliente espera e para onde ele olha
     pub x: f32 = 0.0, pub z: f32 = 0.0, pub yaw: f32 = 0.0
-    /// segundos até o prazo (abaixo de zero já passou) e o prazo inteiro
     pub resta: f32 = 0.0, pub prazo: f32 = 1.0
-    /// estado da comida, de 1 a 0; a parte fixa do pagamento
     pub cuidado: f32 = 1.0, pub paga: u32 = 0
-    /// entregas em seguida no prazo
     pub seguidas: u32 = 0, pub feitas: u32 = 0
-    /// quem espera, em Povo; 0 quando ainda não apareceu
     pub cliente: u32 = 0
-    /// o cliente está no lugar dele, e não caído nem correndo
     espera: bool = false
-    /// o tranco e o tombo do quadro passado, para cada batida contar uma vez
     tranco: f32 = 0.0, caiu: bool = false
-    /// já ouviu, neste pedido, que de moto é melhor que de carro
     de_carro: bool = false
-    /// segundos até a próxima olhada no cliente e no caminho
     olha: f32 = 0.0
-    /// o que a tela mostra: muda uma vez por segundo
     pub ficha: str = "", dita: i32 = -9999
-    /// malha da mochila e da seta, que só sobe na primeira entrega
     malha: u32 = 0
 }
 
 pub fn Entrega.nova() -> Entrega { Entrega {} }
 
-/// O que o restaurante oferece a quem faz entrega.
 pub fn poe_entregas(mut l: Vec<Opcao>, r: Ramo, com_pedido: bool) {
     if r == .Restaurante { l.push(if com_pedido { Opcao { codigo: DEVOLVE, nome: "Devolver o pedido" } } else { Opcao { codigo: PEGA, nome: "Pegar uma entrega" } }) }
 }
 
-/// A escolha no balcão do ponto `i`.
 pub fn Jogo.atende_entrega(mut j: Jogo, i: u64, codigo: u32) {
     if codigo == PEGA && !j.ent.on { j.pega_entrega(i) } else if codigo == DEVOLVE && j.ent.on {
         j.ent.seguidas = 0
@@ -67,7 +46,6 @@ pub fn Jogo.atende_entrega(mut j: Jogo, i: u64, codigo: u32) {
     j.fecha_balcao()
 }
 
-/// Para os mapas: os restaurantes (90) e, com pedido, o cliente (91).
 pub fn Jogo.marcas_da_entrega(j: Jogo, mut l: Vec<f32>) {
     if j.ent.on { for v in [j.ent.x, j.ent.z, 91.0] { l.push(v) } } else { for p in j.pontos { if p.ramo == .Restaurante { for v in [p.x, p.z, 90.0] { l.push(v) } } } }
 }
@@ -91,7 +69,6 @@ pub fn Jogo.mede_entrega(j: Jogo, k: u32) -> f64 {
     }).to_f64()
 }
 
-/// Sorteia o cliente e põe o pedido nas costas de quem joga.
 priv fn Jogo.pega_entrega(mut j: Jogo, i: u64) {
     let cx = j.pontos[i].x
     let cz = j.pontos[i].z
@@ -119,7 +96,6 @@ priv fn Jogo.pega_entrega(mut j: Jogo, i: u64) {
         if anda > CAMINHO_MAIOR { continue }
         j.ent.x = px
         j.ent.z = pz
-        // de frente para a rua
         j.ent.yaw = std.f32.atan2(tz * lado, 0.0f32 - tx * lado)
         j.ent.rua = r.nome.clone()
         j.ent.prazo = anda / RITMO + FOLGA_ENTREGA
@@ -146,13 +122,11 @@ priv fn Jogo.pega_entrega(mut j: Jogo, i: u64) {
     j.marca_cliente()
 }
 
-/// O que sai da cozinha, pelo nome da casa. `t` de 0 a 1 escolhe no cardápio.
 priv fn prato_de(casa: str, t: f32) -> str {
     let k = (t * 1000.0).to_u64()
     if casa.contains("Pizz") { PIZZAS[k % PIZZAS.len()].clone() } else if casa.contains("Sushi") { SUSHIS[k % SUSHIS.len()].clone() } else if casa.contains("Lanch") { LANCHES[k % LANCHES.len()].clone() } else { MARMITAS[k % MARMITAS.len()].clone() }
 }
 
-/// Tem prédio logo atrás deste ponto da calçada, e lugar para ficar em pé?
 priv fn Jogo.casa_atras(mut j: Jogo, x: f32, z: f32, nx: f32, nz: f32) -> bool {
     if j.m.piso(x, z) != 4 { return false }
     let tem = false
@@ -163,10 +137,8 @@ priv fn Jogo.casa_atras(mut j: Jogo, x: f32, z: f32, nx: f32, nz: f32) -> bool {
     !j.cid.paredes.ocupa(j.perto, x, z, 0.5, y + 0.3, y + 1.8)
 }
 
-/// Com que moto quem pega o pedido pode contar.
 priv enum MotoPerto { Deixou, TemPerto, Nenhuma }
 
-/// Se não há moto livre por perto, o restaurante deixa a dele no meio-fio.
 priv fn Jogo.moto_do_restaurante(mut j: Jogo, cx: f32, cz: f32) -> MotoPerto {
     for v in j.carros { if v.dono == .Ninguem && v.tipo < BICIS && FROTA[v.tipo].moto && !FROTA[v.tipo].pedala && !v.morreu() && hip(v.x - cx, v.z - cz) < 40.0 { return .TemPerto } }
     if !j.tem[CG] { return .Nenhuma }
@@ -174,7 +146,6 @@ priv fn Jogo.moto_do_restaurante(mut j: Jogo, cx: f32, cz: f32) -> MotoPerto {
     if k == NAO { return .Nenhuma }
     let r = j.ruas.ruas[k]
     let (mx, mz, ux, uz) = r.em(d)
-    // do lado do restaurante
     let lado: f32 = if (cx - mx) * (0.0f32 - uz) + (cz - mz) * ux > 0.0 { 1.0 } else { -1.0 }
     for p in [0.0f32, 3.0, -3.0, 6.0, -6.0, 9.0, -9.0, 12.0, -12.0] {
         let (x, z, tx, tz) = r.em(limita(d + p, 1.0, r.len - 1.0))
@@ -196,7 +167,6 @@ priv fn Jogo.marca_cliente(mut j: Jogo) {
     j.refaz = 0.0
 }
 
-/// Acaba o serviço, com ou sem entrega: tira a mochila, o caminho e o cartão da tela.
 priv fn Jogo.larga_entrega(mut j: Jogo, recado: str) {
     j.ent.on = false
     j.ent.ficha = ""
@@ -205,13 +175,11 @@ priv fn Jogo.larga_entrega(mut j: Jogo, recado: str) {
         j.caminho.clear()
         j.mandar = true
     }
-    // quem esperava volta a ser gente da calçada
     for k in 0..j.povo.l.len() { if j.povo.l[k].id == j.ent.cliente && j.povo.l[k].faz == .Cliente { j.povo.l[k].retoma(j.ruas, mut j.vida.so) } }
     j.ent.cliente = 0
     j.avisa(recado)
 }
 
-/// Um passo da entrega: relógio, estado da comida, cliente e a hora de entregar.
 pub fn Jogo.anda_entrega(mut j: Jogo, dt: f32) {
     if !j.ent.on || j.estado != JOGANDO { return }
     if j.pol.fim > 0.0 {
@@ -225,7 +193,6 @@ pub fn Jogo.anda_entrega(mut j: Jogo, dt: f32) {
         j.larga_entrega("Demorou demais. O cliente cancelou.")
         return
     }
-    // batida de moto sacode a comida, e tombo amassa a caixa
     if j.em() != .None && j.tranco > j.ent.tranco + 0.05 { j.ent.cuidado = std.f32.max(0.0, j.ent.cuidado - j.tranco * 0.5) }
     j.ent.tranco = j.tranco
     let caiu = j.quedas.de(0) != NAO
@@ -244,7 +211,6 @@ pub fn Jogo.anda_entrega(mut j: Jogo, dt: f32) {
     if j.ent.olha <= 0.0 {
         j.ent.olha = 0.5
         if !j.cuida_do_cliente(e) { return }
-        // quem apaga o ponto do mapa ganha de novo o do cliente; quem marca outro lugar vai aonde quis
         if !j.tem_destino && e > 40.0 { j.marca_cliente() }
     }
     let seg = std.f32.ceil(j.ent.resta).to_i32()
@@ -257,12 +223,10 @@ pub fn Jogo.anda_entrega(mut j: Jogo, dt: f32) {
         .None => hip(j.eu.vx, j.eu.vz)
     }
     if e < NA_MAO && v < 1.5 && !caiu && j.caido <= 0.0 && !j.drone.voando() && j.ent.cliente != 0 && j.ent.espera && modulo(y - j.m.pisa(j.ent.x, j.ent.z, y + 1.0)) < 2.0 {
-        // a última olhada pode ser de meio segundo atrás: quem acabou de ser atropelado não recebe nem paga
         if j.cuida_do_cliente(e) && j.ent.espera { j.entrega_na_mao() }
     }
 }
 
-/// O cliente aparece na calçada quando se chega perto e volta para o lugar dele depois de um susto. Falso: a entrega acabou aqui.
 priv fn Jogo.cuida_do_cliente(mut j: Jogo, e: f32) -> bool {
     if j.ent.cliente != 0 {
         for k in 0..j.povo.l.len() {
@@ -297,13 +261,11 @@ priv fn Jogo.cuida_do_cliente(mut j: Jogo, e: f32) -> bool {
     true
 }
 
-/// Quanto o cliente dá além do preço: rapidez, comida inteira e a sequência de entregas no prazo.
 priv fn gorjeta(resta: f32, prazo: f32, cuidado: f32, seguidas: u32) -> u32 {
     if resta <= 0.0 { return 0 }
     (resta / prazo * 12.0 * cuidado + std.num.min(seguidas, 5).to_f32() + 0.5).to_u32()
 }
 
-/// O preço cheio, ou metade se a comida chegou destruída.
 priv fn preco(paga: u32, cuidado: f32) -> u32 { if cuidado < 0.3 { paga / 2 } else { paga } }
 
 priv fn Jogo.entrega_na_mao(mut j: Jogo) {
@@ -318,9 +280,6 @@ priv fn Jogo.entrega_na_mao(mut j: Jogo) {
     j.larga_entrega(recado)
 }
 
-// ---------- desenho ----------
-
-/// Caixa com os cantos retos, de `a` a `b`.
 priv fn caixote(mut f: Malha, a: [f32; 3], b: [f32; 3], cor: u32, tipo: u32) {
     for e in 0..3u64 {
         for s in 0..2u64 {
@@ -360,16 +319,13 @@ const REFLETIVA: u32 = 0xE6EAEC
 const PRETO: u32 = 0x1E1C1C
 const AMARELO: u32 = 0x3BB9F6
 
-/// Primeiro a mochila térmica, com o fundo encostado nas costas em z = 0, e depois a seta, com a ponta em y = 0. Devolve onde a seta começa.
 priv fn mochila() -> (Malha, u32) {
     let f = Malha.nova()
     caixote(mut f, [-0.19, -0.20, -0.33], [0.19, 0.18, 0.0], VERMELHO, 0)
-    // tampa, faixa refletiva nas costas e dos lados, e alças
     caixote(mut f, [-0.2, 0.18, -0.34], [0.2, 0.21, 0.005], PRETO, 0)
     caixote(mut f, [-0.193, -0.06, -0.333], [0.193, -0.015, -0.02], REFLETIVA, 0)
     for s in [-0.15f32, 0.11] { caixote(mut f, [s, -0.17, -0.01], [s + 0.04, 0.16, 0.045], PRETO, 0) }
     let ini = f.i.len().to_u32()
-    // quatro lados que se fecham embaixo
     for k in 0..4u64 {
         let (s0, c0) = std.f32.sin_cos(k.to_f32() * 1.5707963)
         let (s1, c1) = std.f32.sin_cos((k.to_f32() + 1.0) * 1.5707963)
@@ -385,7 +341,6 @@ priv fn mochila() -> (Malha, u32) {
     (f, ini)
 }
 
-/// Lugar da mochila nas costas de quem joga: vai com o osso do peito, em pé ou deitado na moto.
 priv fn Gente.nas_costas(g: Gente, av: u64, lin: u64) -> [f32; 16] {
     let e = lin * PONTOS * 4 + 5 * 8
     let r = g.av[av].rp
@@ -404,7 +359,6 @@ priv fn Gente.nas_costas(g: Gente, av: u64, lin: u64) -> [f32; 16] {
     m
 }
 
-/// A mochila nas costas e a seta em cima de quem espera, com o shader dos carros já ligado.
 pub fn Jogo.desenha_entrega(mut j: Jogo) needs { placa.Gl } {
     if !j.ent.on { return }
     if j.ent.malha == 0 {
@@ -420,7 +374,6 @@ pub fn Jogo.desenha_entrega(mut j: Jogo) needs { placa.Gl } {
             .None => j.eu.yaw
         }
         placa.Gl.u4f(j.p.carro.ut, 1.0, 1.0, 1.0, 0.0)
-        // dentro do carro ela vai no banco
         if j.em() == .None || j.montado() {
             placa.Gl.um4(j.p.carro.um, vezes(lugar(j.eu.x, j.eu.y, j.eu.z, yaw, 0.0, 0.0), j.gente.nas_costas(j.av, 0)))
             j.tri(DA_MOCHILA, 0, 1)
@@ -428,7 +381,6 @@ pub fn Jogo.desenha_entrega(mut j: Jogo) needs { placa.Gl } {
     }
     let d = hip(j.cam[0] - j.ent.x, j.cam[2] - j.ent.z)
     if d > 260.0 { return }
-    // cresce e sobe com a distância: na tela fica sempre do mesmo tamanho e acima da cabeça de quem joga
     let k = std.f32.max(1.0, d * 0.15)
     let y = j.m.pisa(j.ent.x, j.ent.z, ALTO) + 2.1 + d * 0.1 + std.f32.sin(j.tempo * 3.0) * 0.1
     placa.Gl.u4f(j.p.carro.ut, 1.6, 0.0, 0.0, 0.0)
@@ -436,7 +388,6 @@ pub fn Jogo.desenha_entrega(mut j: Jogo) needs { placa.Gl } {
     j.tri(DA_SETA, DA_MOCHILA, 1)
 }
 
-/// Índices da mochila (cinco caixas) e da seta (oito triângulos).
 const DA_MOCHILA: u32 = 180
 const DA_SETA: u32 = 24
 

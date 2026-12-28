@@ -1,4 +1,3 @@
-// Voyage quadrado (1987 a 1994): frente e portas do Gol; teto curto, vidro de trás e porta-malas medidos em três fotos, uma de lado, uma de frente e uma de trás.
 import { cria as nova, monta } from './quadrado_forma.js'; import { PAR as GOL } from './golq_forma.js';
 export const EIXO = { zd: 1.10, zt: -1.258, r: .285, xd: .682, xt: .690 }, ARCO = [{ z: 1.10, y: .325, r: .325 }, { z: -1.238, y: .325, r: .322 }], CAIXA = [[-.90, .12, -2.24], [.90, 1.46, 2.02]];
 export const PAR = {

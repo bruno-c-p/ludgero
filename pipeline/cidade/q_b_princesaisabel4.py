@@ -1,9 +1,8 @@
 from bairro import *
 from dest2_pecas import *
 from marcos_pecas import comercio
-# A igreja d23 é a mesma da Cônego Fuchter (quadra joseeing). O galpão e24 é o fundo de dois prédios da quadra wessler: aqui só a pele. O terreno e23 é da obra da esquina em q_b_franciscobuss3.
 PT_ = 0x222426
-def bistro(p): # d30: caixa preta de vidro e cortinas claras, jardineiras brancas; x = 493 - s
+def bistro(p):
     L, D = p.L, p.D; h = 3.5; n = 4; e = L / n; F = [dict(k='O', x=i * e + .25, y=.12, w=round(e - .5, 2), h=2.6, rc=PT_) for i in range(n)]
     caixa(p, (0, L, -D, 0, h), PT_, dict(a=F)); cobre(p, 'plat', 0, L, -D, 0, h, 'fibro', PT_, pl=.75, forro=0, capa=0x3a3d40); solido(p, 0, L, -D, 0, -1.5, h + chao_plat(.75))
     for i in range(n):
@@ -13,7 +12,7 @@ def bistro(p): # d30: caixa preta de vidro e cortinas claras, jardineiras branca
     p.mat('liso', PT_); p.cx(-.1, L + .1, 2.9, 3.05, 0, .9, 0, 't'); nome(p, 'GRANO BISTRÔ', L / 2, 3.42, .5, .0, 0xf0eee6, 5.2)
     for i in (0, 1, 3): x = (i + .5) * e; p.mat('reboco', 0xe8e6e0, 3); p.cx(x - 1.1, x + 1.1, -.3, .55, .55, .95, 0, 'b'); [moita(p, x + k, .75, .6, None, i) for k in (-.7, 0, .7)]; solido(p, x - 1.1, x + 1.1, .55, .95, -.5, .8)
 def calcadinha(p): tapete(p, 0, p.L, -8, .02, 'ladrilho', 0x9b9690, .155, 5)
-def pele(alt, n): # parede cinza em quadros com a faixa branca
+def pele(alt, n):
     def f(p):
         L = p.L; p.mat('reboco', 0xa9acac, 3); p.cx(0, L, p.low, alt, -.05, 0, 0, 'tb'); p.mat('reboco', 0xe6e5df, 3); p.cx(0, L, alt * .62, alt * .62 + .9, 0, .03, 0, 'tb'); p.mat('reboco', 0x8b8f8f, 3); [p.cx(x - .09, x + .09, p.low, alt, 0, .06, 0, 'tb') for x in np.linspace(.09, L - .09, n + 1)]; [p.cx(0, L, y - .07, y + .07, 0, .05, 0, 'tb') for y in (alt * .31, alt - .07)]
     return f

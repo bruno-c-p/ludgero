@@ -1,14 +1,10 @@
-/// Corpo das pessoas: 15 avatares, 34 movimentos capturados e o esqueleto de cada uma. A conta que dobra a pele em cima dos
-/// ossos roda na placa: daqui sai só uma tabela, com uma linha por pessoa.
 namespace jogo
 
 pub const OSSOS: u64 = 48
-/// Pontos por linha da tabela: dois por osso, e depois a roupa, o rosto, as medidas do corpo, os fios, os olhos, a expressão e o chapéu.
 pub const PONTOS: u64 = 110
 pub const LINHAS: u64 = 112
 pub const CORPOS: u64 = 15
 
-/// Movimentos na ordem em que ficam em `Gente.passos`: 17 de mulher e depois 17 de homem.
 const NOMES_PASSO: [str; 17] = ["devagar", "anda", "anda2", "rapido", "corre", "parado", "parado2", "olha", "espera", "fala", "fala2", "fala3", "ouve", "ri", "fone", "oi", "senta"]
 pub const DEVAGAR: u64 = 0
 pub const CORRE_: u64 = 4
@@ -24,19 +20,12 @@ pub struct Passo { pub n: u64, pub fps: f32, pub v: f32, pub hq: f32, pub q: Vec
 pub struct Avatar {
     pub homem: bool
     pub t: Vec<f32>
-    /// ossos da pose de repouso: giro e lugar
     pub rq: Vec<f32>, pub rp: Vec<f32>, pub hq: f32
-    /// giros locais do repouso
     pub q0: Vec<f32>
-    /// começo e quantidade dos triângulos nas três malhas, da mais fina para a mais leve
     pub ini: [u32; 3], pub n: [u32; 3]
-    /// primeiro ponto dele na malha, e se o arquivo do músculo já foi pedido (treino.blood)
     pub v0: u32 = 0, pub musculo: bool = false
-    /// quanto a sola fica fora do chão em cada movimento
     pub sola: Vec<f32>
-    /// centro do rosto e ponta do nariz; quadril, pescoço e meio das costas; claridade da camisa e da calça da foto
     pub ros: [f32; 4], pub tr: [f32; 3], pub luz: [f32; 2]
-    /// cor média da pele e do cabelo na foto, quanto o olho fica para o lado e a medida do chapéu (largura e fundo)
     pub pele: [f32; 3], pub cabelo: [f32; 3], pub olho: f32, pub chapeu: [f32; 2]
 }
 
@@ -45,22 +34,15 @@ pub struct Gente {
     pub av: Vec<Avatar>
     pub passos: Vec<Passo>
     pub ciclos: Vec<Ciclo>
-    /// movimentos de ação (atos.blood)
     pub atos: Vec<Captura>
-    /// pose pronta de quem vai ser gravado agora (atleta.blood) e a raiz dela, quando `com_pronta`
     pub pronta: Vec<f32>, pub pronta_r: [f32; 3], pub com_pronta: bool
     pub vao: u32
-    /// onde moram as expressões do rosto e o músculo do corpo
     pub rosto: u32 = 0
-    /// a aparência de quem está em cada linha, para o que se desenha à parte: chapéu e óculos
     pub jeitos: Vec<Jeito>
-    /// tabela que sobe para a placa
     pub tela: Vec<f32>
-    // rascunho da pose: giros locais, giros e lugares no corpo
     pub l: Vec<f32>, pub q: Vec<f32>, pub p: Vec<f32>
 }
 
-/// O que uma pessoa está fazendo com o corpo: dois movimentos que se misturam e uma fala por cima.
 @derive(Copy)
 pub struct Corpo {
     pub av: u64 = 6
@@ -68,27 +50,17 @@ pub struct Corpo {
     pub b: u64 = 5, pub tb: f32 = 0.0, pub rb: f32 = 1.0
     pub mix: f32 = 1.0, pub pressa: f32 = 3.0
     pub c: u64 = 9, pub tc: f32 = 0.0, pub fala: f32 = 0.0
-    /// altura do assento, ou zero para quem está de pé
     pub assento: f32 = 0.0
-    /// deitado: 0 de pé, 1 no chão
     pub tomba: f32 = 0.0
-    /// giro da cabeça para olhar alguém
     pub olha: f32 = 0.0
-    /// expressão (sorriso, sobrancelha, testa franzida, boca), o que passou pela cabeça e por quanto tempo, e até a próxima piscada
     pub ex: [f32; 4] = [0.0f32; 4], pub ideia: u64 = 0, pub dura: f32 = 0.5, pub pisca: f32 = 2.0
-    /// lugar que cada mão procura (esquerda e direita), com que força, quanto os dedos fecham e quanto a cabeça baixa
     pub esq: [f32; 3] = [0.0f32; 3], pub dir: [f32; 3] = [0.0f32; 3], pub fe: f32 = 0.0, pub fd: f32 = 0.0, pub fecha: f32 = 0.0, pub cab: f32 = 0.0
-    /// quanto o quadril vai para a frente (para trás, no agachamento)
     pub tras: f32 = 0.0
-    /// com os pés em lugares fixos, a sola fica deitada no chão em vez de seguir a canela
     pub plano: bool = false
-    /// pés em lugares fixos (aparelho da academia), quanto o corpo sobe, o tronco inclinado e os cotovelos para fora
     pub pe: [f32; 3] = [0.0f32; 3], pub pd: [f32; 3] = [0.0f32; 3], pub fp: f32 = 0.0, pub sobe: f32 = 0.0, pub incl: f32 = 0.0, pub fora: f32 = 0.55
-    /// celular nas duas mãos, e onde
     pub garra: Garra = .Solta, pub tel: [f32; 3] = [0.0f32; 3]
 }
 
-/// Leva as mãos para `e` e `d`, ou as solta, no ritmo `k`.
 pub fn Corpo.leva(mut c: Corpo, e: [f32; 3], d: [f32; 3], tem_e: bool, tem_d: bool, cab: f32, fecha: f32, k: f32, dt: f32) {
     if tem_e { for i in 0..3u64 { c.esq[i] = if c.fe < 0.03 { e[i] } else { chega(c.esq[i], e[i], k, dt) } } }
     if tem_d { for i in 0..3u64 { c.dir[i] = if c.fd < 0.03 { d[i] } else { chega(c.dir[i], d[i], k, dt) } } }
@@ -98,10 +70,8 @@ pub fn Corpo.leva(mut c: Corpo, e: [f32; 3], d: [f32; 3], tem_e: bool, tem_d: bo
     c.fecha = chega(c.fecha, fecha, 12.0, dt)
 }
 
-/// Altura da coxa sentada no movimento `senta`, medida em cada corpo.
 const COXA: [f32; 15] = [0.462, 0.424, 0.430, 0.435, 0.462, 0.46, 0.438, 0.452, 0.461, 0.47, 0.473, 0.451, 0.451, 0.46, 0.47]
 
-/// Inteiros guardados como diferença em planos de byte.
 pub fn solta(d: [u8], o: u64, n: u64, c: u64, e: f32) -> Vec<f32> {
     let v: Vec<f32> = Vec.filled(n * c, 0.0)
     let t = n * c
@@ -121,7 +91,6 @@ priv fn n_de(j: Json, a: u64, k: str) -> u64 { j.num(j.em(a, k)).to_u64() }
 
 pub fn tres(j: Json, a: u64) -> [f32; 3] { [j.f(j.item(a, 0)), j.f(j.item(a, 1)), j.f(j.item(a, 2))] }
 
-/// As quatro expressões de cada ponto da cabeça; o resto do corpo fica com zeros.
 priv fn rosto(j: Json, a: u64, b: [u8], nv: u64, mut x: Vec<u32>) {
     let o = x.len()
     for _ in 0..nv * 4 { x.push(0) }
@@ -135,14 +104,11 @@ priv fn rosto(j: Json, a: u64, b: [u8], nv: u64, mut x: Vec<u32>) {
     }
 }
 
-/// Camadas de cabelo e de barba da malha de perto: cópias das faces da cabeça, empilhadas em poucos milímetros, que a placa recorta em fios.
 const CAMADAS: [u32; 2] = [2, 3]
 
-/// Põe as camadas e as mechas no fim da malha e devolve quantos índices entraram.
 priv fn fios(j: Json, a: u64, b: [u8], nv: u64, ix: [f32], v0: u32, homem: bool, k: u64, mut f: Malha, mut x: Vec<u32>) -> u32 {
     let fio = j.em(a, "fio")
     let fm = solta(b, j.num(j.item(fio, 2)).to_u64(), nv, 1, 1.0)
-    // na cabeça, a terceira parte diz quanto cabelo nasce no ponto: a testa usa para tirar o resto de fio da foto
     for i in 0..nv { if f.v[(v0.to_u64() + i) * PASSO + 3] >> 24 == 1 { x[(v0.to_u64() + i) * 4 + 3] = fm[i].to_u32() << 16 } }
     let pente = Pente.novo(k, v0.to_u64(), nv, fm, mut f)
     let ini = f.i.len()
@@ -174,8 +140,6 @@ priv fn fios(j: Json, a: u64, b: [u8], nv: u64, ix: [f32], v0: u32, homem: bool,
 
 pub fn Gente.nova() -> Gente { Gente { pai: [], av: [], passos: [], ciclos: [], atos: [], pronta: Vec.filled(OSSOS * 4, 0.0), pronta_r: [0.0f32; 3], com_pronta: false, vao: 0, jeitos: Vec.filled(LINHAS, Jeito {}), tela: Vec.filled(PONTOS * LINHAS * 4, 0.0), l: Vec.filled(OSSOS * 4, 0.0), q: Vec.filled(OSSOS * 4, 0.0), p: Vec.filled(OSSOS * 3, 0.0) } }
 
-/// Lê o arquivo inteiro. As 15 peles viram uma malha só: no lugar da cor vão os quatro ossos de cada ponto e no do material, os pesos.
-/// A segunda lista traz 16 bytes por ponto: quatro expressões do rosto (três eixos cada), e camada, tipo e comprimento do fio.
 pub fn le_gente(d: [u8]) -> (Gente, Malha, Vec<u32>) {
     let n = u32le(d, 0).to_u64()
     let j = Json.le(d[4..4 + n])
@@ -194,7 +158,6 @@ pub fn le_gente(d: [u8]) -> (Gente, Malha, Vec<u32>) {
         let sw = solta(b, n_de(j, a, "sw"), nv, 4, 1.0)
         let tp = solta(b, n_de(j, a, "tp"), nv, 1, 1.0)
         let v0 = f.conta()
-        // o relógio não muda de cor com a camisa
         let qual = g.av.len()
         if qual == 13 || qual > 2 && qual < 6 { for i in 0..nv { if tp[i] == 2.0 && modulo(p[i * 3]) > 0.46 && p[i * 3 + 1] < 1.1375 { tp[i] = 4.0 } } }
         for i in 0..nv {
@@ -259,7 +222,6 @@ pub fn le_gente(d: [u8]) -> (Gente, Malha, Vec<u32>) {
     (g, f, x)
 }
 
-/// Um movimento no corpo de alguém: homem e mulher têm cada um os seus.
 @inline
 pub fn Gente.qual(g: Gente, av: u64, k: u64) -> u64 { if g.av[av].homem { k + 17 } else { k } }
 
@@ -280,13 +242,11 @@ pub fn gira(q: [f32], i: u64, x: f32, y: f32, z: f32) -> (f32, f32, f32) {
     (x + w * u + b * t - c * v, y + w * v + c * u - a * t, z + w * t + a * v - b * u)
 }
 
-/// Giro `a` depois de `b`.
 @inline
 pub fn junta_giro(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
     [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]]
 }
 
-/// O menor giro que leva uma direção na outra.
 pub fn giro_entre(a: [f32; 3], b: [f32; 3]) -> [f32; 4] {
     let l = 1.0f32 / std.f32.sqrt((a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) * (b[0] * b[0] + b[1] * b[1] + b[2] * b[2]) + 1.0e-12)
     let x = (a[1] * b[2] - a[2] * b[1]) * l
@@ -297,7 +257,6 @@ pub fn giro_entre(a: [f32; 3], b: [f32; 3]) -> [f32; 4] {
     [x * n, y * n, z * n, w * n]
 }
 
-/// Giro e lugar de cada osso no corpo, a partir dos giros locais em `g.l`.
 pub fn Gente.monta(mut g: Gente, t: [f32], rx: f32, ry: f32, rz: f32) {
     for i in 0..OSSOS {
         let x = g.l[i * 4]
@@ -330,7 +289,6 @@ pub fn Gente.monta(mut g: Gente, t: [f32], rx: f32, ry: f32, rz: f32) {
     }
 }
 
-/// Soma em `g.l` o quadro `t` do movimento `k`, com peso. `cima`: só da barriga para cima.
 priv fn Gente.soma(mut g: Gente, k: u64, t: f32, peso: f32, cima: bool, mut raiz: [f32; 3], hq: f32) {
     let n = g.passos[k].n
     let u = t * g.passos[k].fps
@@ -357,7 +315,6 @@ priv fn Gente.soma(mut g: Gente, k: u64, t: f32, peso: f32, cima: bool, mut raiz
     }
 }
 
-/// Calcula a pose e grava os ossos na linha `lin`.
 pub fn Gente.posa(mut g: Gente, c: Corpo, lin: u64) {
     let av = c.av
     let hq = g.av[av].hq
@@ -395,7 +352,6 @@ pub fn Gente.posa(mut g: Gente, c: Corpo, lin: u64) {
         }
     }
     if modulo(c.olha) > 0.01 {
-        // pescoço e cabeça dividem o giro, em torno do eixo do próprio osso
         for i in [5u64, 6] {
             let (s, co) = std.f32.sin_cos(c.olha * 0.25)
             let r = junta_giro([g.l[i * 4], g.l[i * 4 + 1], g.l[i * 4 + 2], g.l[i * 4 + 3]], [s, 0.0, 0.0, co])
@@ -409,7 +365,6 @@ pub fn Gente.posa(mut g: Gente, c: Corpo, lin: u64) {
             for m in 0..4u64 { g.l[i * 4 + m] = r[m] }
         }
     }
-    // queixo, no volume da voz
     let abre = g.jeitos[lin].boca * 0.11
     if abre > 0.0005 {
         let r = junta_giro([g.l[108], g.l[109], g.l[110], g.l[111]], giro_no(2, abre))
@@ -417,7 +372,6 @@ pub fn Gente.posa(mut g: Gente, c: Corpo, lin: u64) {
     }
     g.ponto(lin * PONTOS + 108, c.ex[0], c.ex[1], c.ex[2], c.ex[3])
     if c.fecha > 0.02 && (c.garra == .Solta || c.fe < 0.6) {
-        // dedos da mão direita; os da esquerda só quando ela também trabalha
         for i in 28..OSSOS {
             let forca = c.fecha * (if i < 38 { c.fe } else { 1.0f32 })
             if forca < 0.02 { continue }
@@ -455,7 +409,6 @@ pub fn Gente.posa(mut g: Gente, c: Corpo, lin: u64) {
             let alvo = if !c.garra.no_celular() { alvo } else { no_celular(c.garra, c.tel, (k - 8) / 4).0 }
             g.alcanca(k, [mistura(g.p[o], alvo[0], f), mistura(g.p[o + 1], alvo[1], f), mistura(g.p[o + 2], alvo[2], f)], [lado * c.fora, -1.0, -0.3], true)
         }
-        // celular nas duas mãos: a mão inteira vai no jeito de segurar, não só o pulso
         if c.garra.no_celular() && c.fe > 0.6 && c.fd > 0.6 {
             let rq = std.mem.take(mut g.av[av].rq)
             let rp = std.mem.take(mut g.av[av].rp)
@@ -466,7 +419,6 @@ pub fn Gente.posa(mut g: Gente, c: Corpo, lin: u64) {
             g.av[av].rq = rq
             g.av[av].rp = rp
         }
-        // na barra a mão segue o antebraço: palma para a frente, com o polegar para dentro, ou para fora na rosca
         if (c.garra == .Barra || c.garra == .Rosca) && c.fe > 0.6 {
             let rq = std.mem.take(mut g.av[av].rq)
             let rp = std.mem.take(mut g.av[av].rp)
@@ -495,7 +447,6 @@ pub fn Gente.posa(mut g: Gente, c: Corpo, lin: u64) {
     g.grava(av, lin)
 }
 
-/// Põe os ossos calculados na linha da tabela, como giro e deslocamento a partir do repouso.
 pub fn Gente.grava(mut g: Gente, av: u64, lin: u64) {
     let o = lin * PONTOS * 4
     for i in 0..OSSOS {
@@ -520,7 +471,6 @@ pub fn Gente.grava(mut g: Gente, av: u64, lin: u64) {
     }
 }
 
-/// Quem senta fica com a sola no chão: dobra a perna que começa no osso `c` até o tornozelo chegar lá.
 priv fn Gente.planta(mut g: Gente, c: u64, av: u64, subiu: f32) {
     let j = c + 1
     let p = c + 2
@@ -529,7 +479,6 @@ priv fn Gente.planta(mut g: Gente, c: u64, av: u64, subiu: f32) {
     let a: [f32; 3] = [g.p[j * 3] - h[0], g.p[j * 3 + 1] - h[1], g.p[j * 3 + 2] - h[2]]
     let b: [f32; 3] = [g.p[p * 3] - g.p[j * 3], g.p[p * 3 + 1] - g.p[j * 3 + 1], g.p[p * 3 + 2] - g.p[j * 3 + 2]]
     let x = g.p[p * 3]
-    // o tornozelo volta para onde o movimento o deixou, acertado pela sola
     let y = g.p[p * 3 + 1] - subiu + sola
     let z = g.p[p * 3 + 2] + (if g.av[av].homem { 0.0f32 } else { 0.06f32 })
     let la = std.f32.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2])
@@ -540,7 +489,6 @@ priv fn Gente.planta(mut g: Gente, c: u64, av: u64, subiu: f32) {
     d = limita(d, modulo(la - lb) + 0.02, (la + lb) * 0.995)
     let ca = limita((la * la + d * d - lb * lb) / (2.0 * la * d), -1.0, 1.0)
     let sa = std.f32.sqrt(1.0f32 - ca * ca)
-    // joelho para cima e para a frente
     let n: [f32; 3] = [x * 0.6, 0.5, 1.0]
     let e = n[0] * u[0] + n[1] * u[1] + n[2] * u[2]
     for m in 0..3u64 { n[m] -= e * u[m] }
@@ -561,9 +509,6 @@ priv fn Gente.planta(mut g: Gente, c: u64, av: u64, subiu: f32) {
     }
 }
 
-// ---------- montado ----------
-
-/// Giro em x, depois y, depois z.
 pub fn giro_xyz(x: f32, y: f32, z: f32) -> [f32; 4] {
     let (sx, cx) = std.f32.sin_cos(x / 2.0)
     let (sy, cy) = std.f32.sin_cos(y / 2.0)
@@ -575,10 +520,8 @@ pub fn inverso(q: [f32; 4]) -> [f32; 4] { [0.0f32 - q[0], 0.0f32 - q[1], 0.0f32 
 
 priv fn ate(p: [f32], a: u64, b: u64) -> [f32; 3] { [p[b * 3] - p[a * 3], p[b * 3 + 1] - p[a * 3 + 1], p[b * 3 + 2] - p[a * 3 + 2]] }
 
-/// O giro que leva z para `f` e y para o lado de `t`.
 priv fn base(f: [f32; 3], t: [f32; 3]) -> [f32; 4] {
     let a = giro_entre([0.0, 0.0, 1.0], f)
-    // falta girar em volta de `f` até o y ficar do lado de `t`
     let (x, y, _) = gira(inverso(a), 0, t[0], t[1], t[2])
     let v = std.f32.atan2(0.0f32 - x, y) / 2.0
     junta_giro(a, [0.0, 0.0, std.f32.sin(v), std.f32.cos(v)])
@@ -588,7 +531,6 @@ pub fn Gente.giro(g: Gente, i: u64) -> [f32; 4] { [g.q[i * 4], g.q[i * 4 + 1], g
 
 pub fn Gente.gira_osso(mut g: Gente, i: u64, d: [f32; 4]) { for m in 0..4u64 { g.q[i * 4 + m] = d[m] } }
 
-/// Lugar de cada osso a partir dos giros prontos em `g.q`.
 pub fn Gente.estica(mut g: Gente, t: [f32]) {
     for i in 1..OSSOS {
         let k = g.pai[i].to_u64()
@@ -599,7 +541,6 @@ pub fn Gente.estica(mut g: Gente, t: [f32]) {
     }
 }
 
-/// Leva a ponta do membro que começa em `c` até o alvo, dobrando para o lado de `n`. `solta`: a ponta segue o membro.
 pub fn Gente.alcanca(mut g: Gente, c: u64, x: [f32; 3], n0: [f32; 3], solta: bool) {
     let j = c + 1
     let p = c + 2
@@ -646,7 +587,6 @@ pub fn Gente.alcanca(mut g: Gente, c: u64, x: [f32; 3], n0: [f32; 3], solta: boo
     }
 }
 
-/// Roda o braço `c` em volta dele mesmo até a dobra do cotovelo olhar para onde o antebraço vai. Sem isso a pele dobra de lado e faz uma ponta.
 priv fn Gente.vira_cotovelo(mut g: Gente, rq: [f32], rp: [f32], c: u64) {
     let j = c + 1
     let a: [f32; 3] = [0.0f32; 3]
@@ -657,7 +597,6 @@ priv fn Gente.vira_cotovelo(mut g: Gente, rq: [f32], rp: [f32], c: u64) {
     }
     let la = std.f32.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) + 0.00001
     for m in 0..3u64 { a[m] /= la }
-    // no corpo parado, de braços abertos, a dobra olha para a frente
     let r = junta_giro(g.giro(c), [0.0f32 - rq[c * 4], 0.0f32 - rq[c * 4 + 1], 0.0f32 - rq[c * 4 + 2], rq[c * 4 + 3]])
     let f = roda_v(r, [0.0, 0.0, 1.0])
     let ef = f[0] * a[0] + f[1] * a[1] + f[2] * a[2]
@@ -673,14 +612,12 @@ priv fn Gente.vira_cotovelo(mut g: Gente, rq: [f32], rp: [f32], c: u64) {
     let (s, co) = std.f32.sin_cos(std.f32.atan2(y, x) * 0.5)
     let gira: [f32; 4] = [a[0] * s, a[1] * s, a[2] * s, co]
     g.gira_osso(c, junta_giro(gira, g.giro(c)))
-    // o antebraço sai do braço só dobrando, sem torcer
     let r1 = junta_giro(gira, r)
     let reto = junta_giro(r1, [rq[j * 4], rq[j * 4 + 1], rq[j * 4 + 2], rq[j * 4 + 3]])
     let a0 = roda_v(r1, [rp[j * 3 + 3] - rp[j * 3], rp[j * 3 + 4] - rp[j * 3 + 1], rp[j * 3 + 5] - rp[j * 3 + 2]])
     g.gira_osso(j, junta_giro(giro_entre(a0, b), reto))
 }
 
-/// Em cima de moto ou bicicleta: pés, mãos e quadril nos lugares de `k`, tudo levado depois pelo lugar da moto em `m`.
 pub fn Gente.posa_montado(mut g: Gente, av: u64, s: f32, k: Montado, m: [f32; 16], lin: u64) {
     let e = 1.0f32 / s
     let rq = std.mem.take(mut g.av[av].rq)
@@ -702,7 +639,6 @@ pub fn Gente.posa_montado(mut g: Gente, av: u64, s: f32, k: Montado, m: [f32; 16
         if i == 5 { d = nuca }
         if i == 6 || (i > 22 && i < 28) { d = cabeca }
         if i > 6 && i < 23 {
-            // braços e pernas saem pendurados para baixo
             let dir = i < 11 || (i > 14 && i < 19)
             let lado: f32 = if dir { 1.0 } else { -1.0 }
             let n = if i < 15 { (i - 7) % 4 } else { 4 + (i - 15) % 4 }
@@ -724,7 +660,6 @@ pub fn Gente.posa_montado(mut g: Gente, av: u64, s: f32, k: Montado, m: [f32; 16
             }
         }
         if i > 27 {
-            // dedos fechados na manopla
             let a = g.pai[i].to_u64()
             let volta: [f32; 4] = [0.0f32 - rq[a * 4], 0.0f32 - rq[a * 4 + 1], 0.0f32 - rq[a * 4 + 2], rq[a * 4 + 3]]
             let fecha: f32 = if k.solta { 0.3 } else if (i - 28) % 10 < 2 { 0.45 } else if i % 2 == 1 { 1.35 } else { 1.1 }
@@ -734,7 +669,6 @@ pub fn Gente.posa_montado(mut g: Gente, av: u64, s: f32, k: Montado, m: [f32; 16
     for n in 0..3u64 { g.p[n] = k.q[n] * e }
     g.estica(t)
     if k.aro {
-        // quem não alcança o volante chega o corpo para a frente
         let braco = 0.985f32 * (hip(hip(t[27], t[28]), t[29]) + hip(hip(t[30], t[31]), t[32]))
         let falta: f32 = 0.0
         for i in 0..2u64 {
@@ -746,7 +680,6 @@ pub fn Gente.posa_montado(mut g: Gente, av: u64, s: f32, k: Montado, m: [f32; 16
         falta = std.f32.min(falta, 0.20)
         for n in 0..OSSOS { g.p[n * 3 + 2] += falta }
     }
-    // sola na pedaleira, no pedal ou no chão
     let ta = rp[17 * 3 + 1]
     let tb = rp[18 * 3 + 1]
     let pt = rp[18 * 3 + 2] - rp[17 * 3 + 2]
@@ -755,10 +688,8 @@ pub fn Gente.posa_montado(mut g: Gente, av: u64, s: f32, k: Montado, m: [f32; 16
         let (sf, cf) = std.f32.sin_cos(k.f[i])
         let p = k.p[i]
         g.alcanca(15 + i * 4, [p[0] * e, p[1] * e + (ta - tb) * cf + pt * sf, p[2] * e + (ta - tb) * sf - pt * cf], [lado * (0.22f32 + k.abre[i]), 0.25, 1.0], false)
-        // palma por cima da manopla
         let o = (8 + i * 4) * 3
         if k.solta {
-            // mão pousada na coxa
             let q = (15 + i * 4) * 3
             let c: [f32; 3] = [0.0f32; 3]
             for n in 0..3u64 { c[n] = mistura(g.p[q + n], g.p[q + 3 + n], 0.6) }
@@ -784,7 +715,6 @@ pub fn Gente.posa_montado(mut g: Gente, av: u64, s: f32, k: Montado, m: [f32; 16
         g.alcanca(8 + i * 4, [x[0] + v[0] * l, x[1] + v[1] * l + 0.012, x[2] + v[2] * l], [lado * 0.55, -1.0, -0.25], true)
     }
     g.estica(t)
-    // do espaço da moto para o da rua
     let w = 0.5f32 * std.f32.sqrt(std.f32.max(0.0001, 1.0f32 + m[0] + m[5] + m[10]))
     let r: [f32; 4] = [(m[6] - m[9]) / (4.0 * w), (m[8] - m[2]) / (4.0 * w), (m[1] - m[4]) / (4.0 * w), w]
     for i in 0..OSSOS {
@@ -800,18 +730,15 @@ pub fn Gente.posa_montado(mut g: Gente, av: u64, s: f32, k: Montado, m: [f32; 16
     g.grava(av, lin)
 }
 
-/// Jeito de segurar com a mão inteira: o volante, o celular deitado para a foto, o celular em pé nos dedos e a barra da academia, por cima ou por baixo.
 @derive(Copy, Eq)
 pub enum Garra { Solta, Aro, Punho, Foto, Fone, Barra, Rosca }
 
 priv fn Garra.no_celular(q: Garra) -> bool { q == .Foto || q == .Fone }
 
-/// Para onde vai cada parte do dedo `u` (0 é o polegar), em três direções: a dos nós dos dedos, a da palma e a do polegar.
 priv fn Garra.dedo(q: Garra, u: u64) -> ([f32; 3], [f32; 3]) {
     let k = u.to_f32()
     let l = 0.05 * (2.5f32 - k)
     match q {
-        // os dedos descem pela frente da manopla e voltam por baixo; o polegar passa por baixo, pelo lado de dentro
         .Punho => if u == 0 { ([0.10, 0.62, 0.72], [0.42, 0.60, 0.60]) } else { ([0.42f32 + k * 0.02, 1.0, l], [-1.0, 0.10, l]) }
         .Foto => if u == 0 { ([0.45, 0.50, 0.55], [0.12, 1.0, 0.10]) } else { ([0.45, 1.0, l], [-0.35, 1.0, l]) }
         .Fone => if u == 0 { ([0.55, 0.85, 0.20], [0.70, 0.30, -0.75]) } else { ([1.0, -0.02, l - 0.25], [0.85, -0.12, l - 0.50]) }
@@ -819,7 +746,6 @@ priv fn Garra.dedo(q: Garra, u: u64) -> ([f32; 3], [f32; 3]) {
     }
 }
 
-/// Vira a mão `i` com os nós dos dedos para `f` e o polegar do lado de `t`, e fecha os dedos no jeito pedido.
 priv fn Gente.empunha(mut g: Gente, rq: [f32], rp: [f32], i: u64, f: [f32; 3], t: [f32; 3], garra: Garra) {
     let lado: f32 = if i == 0 { 1.0 } else { -1.0 }
     let h = 10 + i * 4
@@ -841,7 +767,6 @@ priv fn Gente.empunha(mut g: Gente, rq: [f32], rp: [f32], i: u64, f: [f32; 3], t
     }
 }
 
-/// Lugar, nós dos dedos e lado do polegar da mão `i` no celular em `tel`.
 priv fn no_celular(garra: Garra, tel: [f32; 3], i: u64) -> ([f32; 3], [f32; 3], [f32; 3]) {
     let s: f32 = if i == 0 { 1.0 } else { -1.0 }
     let (f, t, x): ([f32; 3], [f32; 3], [f32; 3]) = if garra == .Foto { ([s * -0.15, 0.35, 0.92], [0.0, 0.93, -0.35], [s * 0.100, tel[1] - 0.005, tel[2] - 0.025]) } else { ([s * -0.30, 0.55, 0.78], [s * 0.92, 0.10, 0.25], [tel[0] + s * 0.050, tel[1] - 0.085, tel[2] - 0.060]) }
@@ -853,7 +778,6 @@ priv fn no_celular(garra: Garra, tel: [f32; 3], i: u64) -> ([f32; 3], [f32; 3], 
     (x, u, [v[0] / l, v[1] / l, v[2] / l])
 }
 
-/// Onde está o osso `i` de quem está na linha `lin`, no espaço da pessoa.
 pub fn Gente.osso(g: Gente, av: u64, lin: u64, i: u64) -> [f32; 3] {
     let e = lin * PONTOS * 4 + i * 8
     let r = g.av[av].rp
@@ -861,7 +785,6 @@ pub fn Gente.osso(g: Gente, av: u64, lin: u64, i: u64) -> [f32; 3] {
     [x + g.tela[e + 4], y + g.tela[e + 5], z + g.tela[e + 6]]
 }
 
-/// Lugar do que se segura na mão direita, com o z na direção dos dedos e o y para cima, ou para a frente com o braço caído.
 pub fn Gente.na_mao(g: Gente, av: u64, lin: u64) -> [f32; 16] {
     let a = g.osso(av, lin, 13)
     let m = g.osso(av, lin, 14)
@@ -879,7 +802,6 @@ pub fn Gente.na_mao(g: Gente, av: u64, lin: u64) -> [f32; 16] {
     [x[0], x[1], x[2], 0.0, y[0], y[1], y[2], 0.0, z[0], z[1], z[2], 0.0, (m[0] + f[0]) / 2.0, (m[1] + f[1]) / 2.0, (m[2] + f[2]) / 2.0, 1.0]
 }
 
-/// Lugar da pistola na mão direita de quem tem a pose de atleta.blood: a mão manda no giro inteiro.
 pub fn Gente.arma_na_mao(g: Gente, av: u64, lin: u64) -> [f32; 16] {
     let e = lin * PONTOS * 4 + 14 * 8
     let q = junta_giro(junta_giro([g.tela[e], g.tela[e + 1], g.tela[e + 2], g.tela[e + 3]], g.av[av].repouso(14)), inverso(g.av[av].caido_de_pe(14)))
@@ -891,7 +813,6 @@ pub fn Gente.arma_na_mao(g: Gente, av: u64, lin: u64) -> [f32; 16] {
     [x[0], x[1], x[2], 0.0, y[0], y[1], y[2], 0.0, z[0], z[1], z[2], 0.0, p[0], p[1], p[2], 1.0]
 }
 
-/// Lugar do celular na mão direita: em pé na palma, com a mão mandando no giro.
 pub fn Gente.fone_na_mao(g: Gente, av: u64, lin: u64) -> [f32; 16] {
     let e = lin * PONTOS * 4 + 14 * 8
     let q = junta_giro(junta_giro([g.tela[e], g.tela[e + 1], g.tela[e + 2], g.tela[e + 3]], g.av[av].repouso(14)), inverso(g.av[av].caido_de_pe(14)))
@@ -902,10 +823,8 @@ pub fn Gente.fone_na_mao(g: Gente, av: u64, lin: u64) -> [f32; 16] {
     [x[0], x[1], x[2], 0.0, y[0], y[1], y[2], 0.0, z[0], z[1], z[2], 0.0, p[0], p[1], p[2], 1.0]
 }
 
-/// Lugar do capacete de quem está na linha `lin`, no espaço da pessoa.
 pub fn Gente.na_cabeca(g: Gente, av: u64, lin: u64) -> [f32; 16] { g.chapeu(av, lin, [1.05f32; 3], -0.095, -0.005) }
 
-/// Lugar de uma peça presa na cabeça: tamanho e quanto fica acima e à frente do olho.
 pub fn Gente.chapeu(g: Gente, av: u64, lin: u64, k: [f32; 3], sobe: f32, frente: f32) -> [f32; 16] {
     let e = lin * PONTOS * 4 + 6 * 8
     let r = g.av[av].ros
@@ -924,16 +843,11 @@ pub fn Gente.chapeu(g: Gente, av: u64, lin: u64, k: [f32; 3], sobe: f32, frente:
     m
 }
 
-// ---------- aparência ----------
-
 const CAMISAS: [u32; 16] = [0xe4e1da, 0x2c4870, 0x8e2f2b, 0x2f5e44, 0x34363a, 0xc09a4c, 0x6f8496, 0xb97886, 0x447682, 0x75523a, 0xb5ad9b, 0x5c3b64, 0xd3d8dd, 0x98b0c2, 0x7c8465, 0xd98f6a]
-/// A segunda cor da estampa.
 const FUNDO: [u32; 7] = [0xe4e1da, 0x34363a, 0x2c4870, 0x8b949c, 0xb5ad9b, 0xd3d8dd, 0x4a4038]
 const CALCAS: [u32; 8] = [0x2f4060, 0x232a36, 0x42546e, 0x5a6b80, 0x6f6452, 0x8d8573, 0x403c38, 0x51493f]
-/// Tons de pele do sul do Brasil: multiplicam a pele clara da foto.
 const PELES: [[f32; 3]; 5] = [[1.0, 1.0, 1.0], [0.84, 0.82, 0.79], [0.63, 0.60, 0.555], [0.42, 0.39, 0.355], [0.255, 0.235, 0.215]]
 const CABELOS: [[f32; 3]; 3] = [[0.30, 0.24, 0.20], [0.20, 0.165, 0.15], [0.42, 0.30, 0.22]]
-/// Sem cor própria: fica a roupa da foto.
 pub const DA_FOTO: u32 = 0xFFFFFFFF
 
 @derive(Copy)
@@ -941,22 +855,14 @@ pub struct Jeito {
     pub av: u64 = 6, pub s: f32 = 1.0
     pub camisa: u32 = 0xFFFFFFFF, pub calca: u32 = 0xFFFFFFFF
     pub pele: u64 = 0, pub cabelo: u64 = 9
-    /// barba (1 por fazer, 2 cheia, 3 bigode, 4 cavanhaque), grisalho, estampa (1 listra, 2 xadrez, 3 faixa) e a cor dela
     pub barba: f32 = 0.0, pub grisalho: f32 = 0.0, pub estampa: f32 = 0.0, pub cor2: u32 = 0
-    /// cheio, barriga, ombro, largura do rosto, queixo, nariz e altura do rosto, de -1 a 1
     pub c: [f32; 7] = [0.0f32; 7]
-    /// um número só da pessoa, de 0 a 9: cor dos olhos e jeito do rosto em repouso
     pub k: f32 = 1.0
     pub chapeu: Chapeu = .Nada, pub cor3: u32 = 0
-    /// 1 de grau, 2 escuros
     pub oculos: u64 = 0
-    /// anda e para falando no celular
     pub fone: bool = false
-    /// dá um oi com a mão para quem chega perto
     pub acena: bool = false
-    /// quanto a boca está aberta pela voz gravada que está tocando, e se há uma
     pub boca: f32 = 0.0, pub fala: bool = false
-    /// o corpo de quem treina: 1 é o mais musculoso, 0 o da foto, -1 o mais seco
     pub forma: f32 = 0.0
 }
 
@@ -966,12 +872,9 @@ pub enum Chapeu { Nada, Bone, Palha, Quepe, Capacete }
 const BONES: [u32; 6] = [0x24406e, 0x8f2a26, 0x26282b, 0xe9e7e2, 0x2c5a40, 0xb9b2a0]
 const BARBAS: [f32; 6] = [1.0, 1.0, 1.0, 2.0, 3.0, 4.0]
 const IRIS: [[f32; 3]; 5] = [[0.075, 0.036, 0.016], [0.040, 0.020, 0.010], [0.11, 0.062, 0.026], [0.082, 0.080, 0.042], [0.060, 0.088, 0.115]]
-/// A pele média das quinze fotos; cada uma é levada para perto dela.
 const TOM: [f32; 3] = [0.625, 0.294, 0.183]
-/// Comprimento do cabelo de cada corpo, em metros.
 const FIO: [f32; 15] = [0.003, 0.003, 0.004, 0.003, 0.004, 0.003, 0.006, 0.007, 0.004, 0.0055, 0.0032, 0.0035, 0.004, 0.0055, 0.0065]
 
-/// Uma pessoa qualquer. As chances são as de game/js/chars.js.
 pub fn Jeito.qualquer(mut so: Sorte) -> Jeito {
     let j = Jeito {}
     j.av = if so.u() < 0.47 { so.ate(6) } else { 7 + so.ate(8) }
@@ -987,7 +890,6 @@ pub fn Jeito.qualquer(mut so: Sorte) -> Jeito {
     j.c[1] = std.f32.max(-0.2, j.c[0] * 0.6 + (so.u() - 0.35) * 0.9)
     if j.av > 5 && so.u() < 0.46 { j.barba = BARBAS[so.ate(6)] }
     if j.av != 8 && (j.av > 5 || j.av == 2 || j.av == 5) && so.u() < 0.22 { j.grisalho = 0.35f32 + so.u() * 0.6 }
-    // blazer e colete ficam lisos, e a faixa no peito é só dos homens
     if j.camisa != DA_FOTO && j.av != 2 && j.av != 4 && u < 0.42 { j.estampa = 1.0f32 + std.f32.floor(u / 0.42 * (if j.av > 5 { 3.0f32 } else { 2.0f32 })) }
     j.cor2 = FUNDO[so.ate(7)]
     j.k = so.u() * 9.0
@@ -1000,10 +902,8 @@ pub fn Jeito.qualquer(mut so: Sorte) -> Jeito {
     j
 }
 
-/// Quem joga usa a roupa da foto; o corpo do começo vem de óculos escuros.
 pub fn Jeito.jogador(av: u64) -> Jeito { Jeito { av, oculos: if av == 6 { 2u64 } else { 0u64 }, k: if av == 6 { 1.0 } else { av.to_f32() } } }
 
-/// Morador de bicicleta: camisa da seleção da Venezuela em um ou outro, boné em um quarto deles.
 pub fn Jeito.veste_ciclista(mut j: Jeito, mut so: Sorte) {
     j.pele = [0u64, 1, 1, 2, 2, 2, 3, 3, 4][so.ate(9)]
     if j.pele > 1 { j.cabelo = so.ate(3) }
@@ -1012,7 +912,6 @@ pub fn Jeito.veste_ciclista(mut j: Jeito, mut so: Sorte) {
     j.fone = false
 }
 
-/// Um policial: rosto sorteado, farda igual.
 pub fn Jeito.farda(semente: u32) -> Jeito {
     let so = Sorte { s: semente }
     let v = Jeito.qualquer(mut so)
@@ -1032,7 +931,6 @@ priv fn Gente.ponto(mut g: Gente, o: u64, x: f32, y: f32, z: f32, w: f32) {
     g.tela[o * 4 + 3] = w
 }
 
-/// Grava roupa, pele, rosto e medidas na linha `lin`.
 pub fn Gente.arruma(mut g: Gente, j: Jeito, lin: u64) {
     g.jeitos[lin] = j
     let o = lin * PONTOS + OSSOS * 2
@@ -1046,10 +944,8 @@ pub fn Gente.arruma(mut g: Gente, j: Jeito, lin: u64) {
     let q: [f32; 3] = [0.0f32; 3]
     for k in 0..3u64 { q[k] = p[k] * std.f32.pow(TOM[k] / foto[k], 0.75) }
     g.ponto(o + 2, q[0], q[1], q[2], j.barba)
-    // o cabelo loiro ou ruivo da foto só fica em quem tem pele clara
     let claro = j.av == 0 || j.av == 4 || j.av == 5 || j.av == 13
     let h: [f32; 3] = if j.cabelo < 3 && claro { CABELOS[j.cabelo] } else if j.pele > 1 { [0.7, 0.65, 0.62] } else { [1.0, 1.0, 1.0] }
-    // cabelo preto demais na foto clareia até dar para ver os fios
     let cm = g.av[j.av].cabelo
     let e = std.f32.max(1.0, 0.036 / (cm[0] * 0.3 + cm[1] * 0.6 + cm[2] * 0.1))
     g.ponto(o + 3, h[0] * e, h[1] * e, h[2] * e, j.grisalho)
@@ -1071,7 +967,6 @@ pub fn Gente.arruma(mut g: Gente, j: Jeito, lin: u64) {
     g.amassa(j.av, lin, j.chapeu)
 }
 
-/// O cabelo de cima da cabeça se aperta debaixo do chapéu.
 priv fn Gente.amassa(mut g: Gente, av: u64, lin: u64, c: Chapeu) {
     let r = g.av[av].ros
     let y: f32 = match c {
@@ -1082,10 +977,8 @@ priv fn Gente.amassa(mut g: Gente, av: u64, lin: u64, c: Chapeu) {
     g.ponto(lin * PONTOS + 109, y, r[0], r[2], musculo_de(g.jeitos[lin].forma))
 }
 
-/// Quem emagrece perde menos do que o forte ganha: abaixo disso o braço vira graveto.
 priv fn musculo_de(forma: f32) -> f32 { if forma < 0.0 { forma * 0.42 } else { forma } }
 
-/// O corpo de quem está na linha `lin` muda aos poucos, sem mexer no resto da aparência. Forte ou seco, a barriga diminui.
 pub fn Gente.modela(mut g: Gente, lin: u64, forma: f32) {
     let c = g.jeitos[lin].c
     g.jeitos[lin].forma = forma
@@ -1101,7 +994,6 @@ pub fn Gente.poe_capacete(mut g: Gente, av: u64, lin: u64) {
     g.amassa(av, lin, .Capacete)
 }
 
-/// Lugar do chapéu e o dos óculos de quem está na linha `lin`, no espaço da pessoa.
 pub fn Gente.na_testa(g: Gente, av: u64, lin: u64) -> [f32; 16] {
     let c = g.av[av].chapeu
     let q: f32 = if g.jeitos[lin].chapeu == .Quepe { 0.92 } else { 1.0 }
@@ -1113,8 +1005,6 @@ pub fn Gente.nos_olhos(g: Gente, av: u64, lin: u64) -> [f32; 16] {
     if g.jeitos[lin].oculos == 2 { g.chapeu(av, lin, [1.1, 1.18, 1.06], 0.001, r[3] - r[2] + 0.010) } else { g.chapeu(av, lin, [1.03, 1.03, 1.06], 0.001, r[3] - r[2] + 0.013) }
 }
 
-/// Muda a expressão aos poucos: cada um tem o seu jeito em repouso, e por cima vêm o que está fazendo, a fala e uma mudança
-/// pequena de tempos em tempos. `luz`: força do sol nos olhos. As contas são as de `rosto` em game/js/chars.js.
 pub fn Corpo.expressa(mut c: Corpo, j: Jeito, corre: bool, t: f32, luz: f32, dt: f32, mut so: Sorte) {
     let s = std.f32.max(0.0, (j.k * 3.7 + 1.369) % 1.0 * 0.8 - 0.30)
     let e = (j.k * 5.3 + 1.961) % 1.0 * 0.30

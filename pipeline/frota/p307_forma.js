@@ -1,5 +1,3 @@
-// Peugeot 307 de cinco portas (frente de 2006 em diante, a do 2008 brasileiro): a pele do carro como campo implícito.
-// Medidas de fábrica: 4,21 x 1,75 x 1,51 m, entre-eixos 2,608 m, pneus 205/55 R16. Mesmo método do Gol: cada vista vira uma curva e o carro é o encontro suave delas.
 import { spline, suave, mix, implicita } from './geo.js';
 export const EIXO = { zd: 1.21, zt: -1.398, r: .316, xd: .752, xt: .756 };
 export const ARCO = { d: { z: 1.213, y: .318, r: .355 }, t: { z: -1.398, y: .320, r: .350 } };
@@ -14,9 +12,9 @@ const teto = fn([-1.75, 1.372], [-1.55, 1.410], [-1.25, 1.452], [-.95, 1.483], [
 const brisa = fn([.90, 1.330], [1.00, 1.140], [1.08, .990], [1.18, .790], [1.28, .580], [1.37, .375], [1.44, .195], [1.50, .02]);
 const incl = (f, t) => { const d = (f(t + .01) - f(t - .01)) / .02; return 1 / Math.sqrt(1 + d * d); };
 export const recuoBrisa = x => .40 * x * x, recuoFrente = x => .20 * x * x + .42 * x ** 4, recuoTras = x => .13 * x * x + .26 * x ** 4;
-export const vinco = z => .826 - .044 * z;                         // linha das maçanetas, subindo para trás
+export const vinco = z => .826 - .044 * z;
 export const CONCHA = [[-.075, .860], [-1.010, .898]];
-export const vincoX = z => mix(.20, .56, suave(2.0, 1.1, z));     // dobra do capô: sai do emblema e abre até a coluna
+export const vincoX = z => mix(.20, .56, suave(2.0, 1.1, z));
 function pele(p) {
   const x = Math.abs(p[0]), [, y, z] = p, x2 = x * x, cab = suave(.95, 1.12, y);
   const t = y - vinco(z), v = .0075 * (t > 0 ? suave(.050, 0, t) : suave(-.13, 0, t)) * suave(1.15, .80, z) * suave(-1.75, -1.3, z);
@@ -29,7 +27,7 @@ function pele(p) {
   if (x > .55) { for (const a of [ARCO.d, ARCO.t]) { const d = Math.hypot(z - a.z, y - a.y) - a.r; f -= .017 * suave(.075, .0, d) * suave(.58, .74, x); } f -= .014 * suave(.392, .335, y) * suave(-1.06, -.98, z) * suave(.87, .80, z); }
   if (y < .4 && x > .2 && z > 1.4) f -= .030 * suave(.338, .296, y) * suave(.22, .56, x) * suave(1.50, 1.64, z);
   if (y < .4 && z < -1.5) f -= .024 * suave(.345, .304, y) * suave(-1.62, -1.78, z);
-  for (const [a, b] of CONCHA) { const d = Math.hypot((z - a) / .062, (y - b) / .040); if (d < 1 && x > .6) f += .015 * (1 - d * d) ** 2; } // concha atrás da maçaneta
+  for (const [a, b] of CONCHA) { const d = Math.hypot((z - a) / .062, (y - b) / .040); if (d < 1 && x > .6) f += .015 * (1 - d * d) ** 2; }
   return f;
 }
 export const S = implicita(pele);

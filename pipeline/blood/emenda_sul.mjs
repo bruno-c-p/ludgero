@@ -1,11 +1,6 @@
-// Emenda o que os programas do chão, dos detalhes, da grama e do mato fizeram na janela do sul (pipeline/sul.py) com o que já havia ao norte:
-//   node pipeline/blood/emenda_sul.mjs PASTA_NORTE PASTA_JANELA PASTA_SAIDA
-// Cada pasta tem game/blood e pipeline/raw. O norte pode já estar separado em piso/ e detalhe/. Depois: reparte.py, pedacos.py, cedo.mjs e versao.mjs.
-// Os quadrados das malhas são de 64 e 128 m contados do zero do mundo, então elas trocam de dono em z = 4224. O resto troca em 4228, onde o relevo troca.
 import fs from 'node:fs'; import path from 'node:path'; import { gunzipSync } from 'node:zlib'; import { execFileSync } from 'node:child_process';
 import { aperta, desaperta } from '../aperta.mjs'; import { partePele } from './pele_parte.mjs';
 const [NORTE, JANELA, SAIDA] = process.argv.slice(2), Z0 = -3196, DESCE = 2048, MALHA = 4224, DIVISA = 4228, B = p => path.join(p, 'game/blood');
-// a capela antiga do Morro da Cruz, que estava no morro errado
 const velha = (x, z) => x > -1110 && x < -1066 && z > 3940 && z < 4002;
 const sul = (z, corte) => z >= corte, le = f => { const d = fs.readFileSync(f), n = d.readUInt32LE(0), t = d.subarray(4, 4 + n); return [JSON.parse(t[0] === 31 ? gunzipSync(t) : t), d.subarray(4 + n)]; };
 const igual = (a, b, o) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw Error(o + ' mudou entre o norte e a janela'); };
@@ -13,7 +8,6 @@ const abre = z => { const b = gunzipSync(z); return b.toString('latin1', 0, 4) =
 const arquivo = () => { const l = []; let n = 0; return { poe: b => { l.push(b); n += b.length; return { at: n - b.length, t: b.length }; }, tudo: () => Buffer.concat(l) }; };
 const corta = (l, n, fica) => { const r = []; for (let i = 0; i < l.length; i += n) if (fica(l, i)) for (let k = 0; k < n; k++) r.push(l[i + k]); return r; };
 const grava = (f, j, corpo) => { const c = Buffer.from(JSON.stringify(j)), h = Buffer.alloc(4); h.writeUInt32LE(c.length); fs.writeFileSync(f, Buffer.concat([h, c, corpo])); };
-// de que lado fica um bloco: o primeiro metro inteiro dele, com folga para a rampa que passa da borda
 const doSul = q => q.c[4] >= MALHA - 3;
 
 function pele() {
@@ -31,7 +25,6 @@ function pele() {
 
 function detalhe() {
   const [a, ca] = le(path.join(B(NORTE), 'detalhe.bin')), [b, cb] = le(path.join(B(JANELA), 'detalhe.bin')), A = arquivo(), tira = (c, q) => c.subarray(q.at, q.at + q.t), l_ = [], longe = q => q.l === undefined ? ca : l_[q.l] ||= fs.readFileSync(path.join(B(NORTE), 'detalhe', q.l + '.bin'));
-  // cada parede aponta para uma linha da lista de tipos e tamanhos: as novas entram no fim
   const linhas = [...a.linhas], lugar = new Map(linhas.map((l, i) => [l.join(), i])), linha = l => { const k = l.join(); if (!lugar.has(k)) { lugar.set(k, linhas.length); linhas.push(l); } return lugar.get(k); };
   const blocos = a.blocos.filter(q => !doSul(q) && !(velha((q.c[0] + q.c[1]) / 2, (q.c[4] + q.c[5]) / 2) && q.c[2] > 380)).map(({ l, ...q }) => ({ ...q, ...A.poe(tira(longe({ l }), q)) })), fica = blocos.length;
   for (const q of b.blocos.filter(doSul)) { const d = Buffer.from(abre(tira(cb, q)));
@@ -40,7 +33,6 @@ function detalhe() {
   const junta = (k, n, x, z) => [...corta(a[k], n, (l, i) => !sul(l[i + z], DIVISA) && !velha(l[i + x], l[i + z])), ...corta(b[k], n, (l, i) => sul(l[i + z], DIVISA))], pares = (k, x, z) => [...a[k].filter(p => !sul(p[z], DIVISA) && !velha(p[x], p[z])), ...b[k].filter(p => sul(p[z], DIVISA))];
   const lista = (qa, qb, T, n, x, z, um) => { const abrir = (c, q) => { const d = abre(tira(c, q)); return new T(d.buffer.slice(d.byteOffset, d.byteOffset + d.length)); }, r = T.from([...corta(abrir(ca, qa), n, (l, i) => !sul(l[i + z] / um, DIVISA) && !velha(l[i + x] / um, l[i + z] / um)), ...corta(abrir(cb, qb), n, (l, i) => sul(l[i + z] / um, DIVISA))]); return [A.poe(aperta(Buffer.from(r.buffer), [[0, r.length / n, n, 4]])), r.length / n]; };
   const pecas = a.pecas.map(p => { const q = b.pecas.find(q => q.nome === p.nome), perto = { ...p.perto, ...A.poe(tira(ca, p.perto)) }, longe = p.longe.at === p.perto.at ? perto : { ...p.longe, ...A.poe(tira(ca, p.longe)) }; const [l, n] = q ? lista(p.lista, q.lista, Float32Array, 7, 0, 2, 1) : [A.poe(tira(ca, p.lista)), p.n]; return { ...p, perto, longe, lista: l, n }; });
-  // os nomes de rua do sul teriam outro lugar na imagem das placas: hoje não há nenhum
   const novas = Object.fromEntries(pecas.map((p, i) => [p.nome, p.n - a.pecas[i].n]).filter(p => p[1])); if (novas.rua > 0) throw Error('placa com nome de rua no sul: falta juntar a imagem das placas');
   const [solidos, n] = lista(a.solidos, b.solidos, Int32Array, 9, 0, 1, 1000), [rampas] = lista(a.rampas, b.rampas, Int32Array, 7, 0, 1, 10000);
   grava(path.join(B(SAIDA), 'detalhe.bin'), { rampas, vitrines: junta('vitrines', 6, 0, 1), postes: pares('postes', 0, 2), manchas: junta('manchas', 2, 0, 1), claroes: junta('claroes', 4, 0, 2), linhas, blocos, pecas, obj: a.obj, solidos: { ...solidos, n }, fora: pares('fora', 0, 1) }, A.tudo());
@@ -61,7 +53,6 @@ function mato() {
   grava(path.join(B(SAIDA), 'mato.bin'), { ...a, quadros, limpos, plantas: L.length }, corpo); console.log('mato:', conta.join(' + '), 'plantas,', a.limpos.length, '>', limpos.length, 'pontos cercados');
 }
 
-// campo e capim: um ponto a cada 2 m
 const cola = f => execFileSync('python3', ['-I', '-c', 'import sys, numpy as np\nfrom PIL import Image\nImage.MAX_IMAGE_PIXELS = None\na, b = (np.asarray(Image.open(f).convert("RGB")) for f in sys.argv[1:3]); c, d = map(int, sys.argv[4:6])\nImage.fromarray(np.vstack([a[:c], b[c - d:]])).save(sys.argv[3], lossless=True, quality=80, method=4)', ...[NORTE, JANELA, SAIDA].map(p => path.join(p, f)), (DIVISA - Z0) / 2, DESCE / 2].map(String));
 const TUDO = { pele, detalhe, beira, mato, campo: () => cola('pipeline/raw/campo.webp'), quintal: () => cola('game/blood/quintal.webp') };
 for (const k of process.env.SO ? process.env.SO.split(',') : Object.keys(TUDO)) TUDO[k]();

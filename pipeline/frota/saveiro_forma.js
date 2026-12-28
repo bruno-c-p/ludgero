@@ -1,4 +1,3 @@
-// Saveiro quadrada (1987 a 1997): a frente e a cabine são as do Gol; da coluna para trás, a caçamba medida na foto de fábrica da Summer 1995. A mala do campo implícito é o topo da caçamba.
 import { cria as nova, monta } from './quadrado_forma.js'; import { PAR as GOL } from './golq_forma.js';
 export const EIXO = { zd: 1.10, zt: -1.258, r: .285, xd: .682, xt: .690 }, ARCO = [{ z: 1.10, y: .325, r: .325 }, { z: -1.225, y: .325, r: .318 }], CAIXA = [[-.90, .12, -2.24], [.90, 1.46, 2.02]];
 export const PAR = {

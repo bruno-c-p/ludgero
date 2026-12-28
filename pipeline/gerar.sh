@@ -1,5 +1,4 @@
 #!/bin/sh
-# Refaz game/data a partir dos dados brutos. "gerar.sh mapa" baixa de novo o OpenStreetMap/Overture antes.
 set -e
 cd "$(dirname "$0")/raw"
 q() { python3 ../q.py "$@"; }

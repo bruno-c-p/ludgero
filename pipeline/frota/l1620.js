@@ -1,4 +1,3 @@
-// Mercedes-Benz L-1620, o bicudo trucado dos anos 90 e 2000, aqui de gaiola boiadeira.
 import { caminhao } from './caminhao.js'; export { MATERIAIS, ALIVIO } from './caminhao.js';
 export const carro = caminhao({
   L: 9.90, bico: 2.06, piso: 1.14, alto: 2.68, meia: 1.13, base: .54, sobe: .36, paraBarro: -.35, eixo: [.99, .91], cx: .50, zB: .2, pneu: { r: .505, aro: .292, larg: .265, vao: .05 },

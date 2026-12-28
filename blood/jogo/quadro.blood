@@ -1,4 +1,3 @@
-/// O desenho de um quadro: tabela de números, sombras, cidade, árvores, carros, céu e fechamento.
 namespace jogo
 
 pub fn Jogo.grava(mut j: Jogo, k: u64, x: f32, y: f32, z: f32, w: f32) {
@@ -26,13 +25,11 @@ pub fn Jogo.tri(mut j: Jogo, n: u32, off: u32, copias: i32) needs { placa.Gl } {
 
 const RAIO: [f32; 3] = [28.0, 105.0, 380.0]
 
-/// Caixa de luz de uma faixa de sombra, presa na grade de pontos para a beira não tremer.
 priv fn luz_de(c: Ceu, x: f32, y: f32, z: f32, r: f32, lado: i32) -> [f32; 16] {
     let l = c.luz
     let h = hip(l[0], l[2]) + 0.00001
     let ax = l[2] / h
     let az = 0.0f32 - l[0] / h
-    // cima = luz x lado
     let bx = l[1] * az
     let by = l[2] * ax - l[0] * az
     let bz = 0.0f32 - l[1] * ax
@@ -44,7 +41,6 @@ priv fn luz_de(c: Ceu, x: f32, y: f32, z: f32, r: f32, lado: i32) -> [f32; 16] {
     [ax / r, bx / r, 0.0f32 - l[0] / f, 0.0, 0.0, by / r, 0.0f32 - l[1] / f, 0.0, az / r, bz / r, 0.0f32 - l[2] / f, 0.0, 0.0f32 - u / r, 0.0f32 - v / r, w / f, 1.0]
 }
 
-/// A caixa encosta na faixa de sombra?
 pub fn na_faixa(m: [f32; 16], c: Caixa) -> bool {
     let x = (c.x0 + c.x1) / 2.0
     let y = (c.y0 + c.y1) / 2.0
@@ -57,12 +53,10 @@ pub fn na_faixa(m: [f32; 16], c: Caixa) -> bool {
     true
 }
 
-/// `w` e `h` são o tamanho da cena; `tw` e `th`, o da tela.
 pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, placa.Pagina } {
     j.chamadas = 0
     j.tris = 0
     let c = Ceu.as(j.hora, j.tempo_.chuva)
-    // câmera
     if j.foco > 0.0 {
         j.e.pitch = 0.0
         j.orbita = Orbita {}
@@ -73,7 +67,6 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     let (sy, cy) = std.f32.sin_cos(j.e.yaw)
     let (sp, cp) = std.f32.sin_cos(j.olhar())
     let f: [f32; 3] = [sy * cp, sp, cy * cp]
-    // em duas rodas o horizonte acompanha um pouco a curva
     let (sr, cr) = std.f32.sin_cos(j.deita)
     let r: [f32; 3] = [0.0f32 - cy * cr - sy * sp * sr, cp * sr, sy * cr - cy * sp * sr]
     let u: [f32; 3] = [cy * sr - sy * sp * cr, cp * cr, 0.0f32 - sy * sr - cy * sp * cr]
@@ -89,7 +82,6 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     let df = f[0] * x + f[1] * y + f[2] * z
     let a = (longe + perto) / (longe - perto)
     let b = 2.0 * longe * perto / (longe - perto)
-    // o deslocamento da junção entra depois, então os planos e os sorteios de quem aparece não tremem
     let vp: [f32; 16] = [
         r[0] / ta, u[0] / tg, a * f[0], f[0], r[1] / ta, u[1] / tg, a * f[1], f[1], r[2] / ta, u[2] / tg, a * f[2], f[2],
         0.0f32 - dr / ta, 0.0f32 - du / tg, 0.0f32 - a * df - b, 0.0f32 - df,
@@ -97,7 +89,6 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     let pl = planos_de(vp)
     j.planos = pl
     if !j.p.rapido { marca_detalhe(mut j, pl) }
-    // a mesma conta com a câmera no zero
     let vc = vp
     vc[12] = 0.0
     vc[13] = 0.0
@@ -131,8 +122,6 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
         }
     }
     j.grava(0, x, y, z, j.tempo)
-    // árvore no celular fraco: a malha fina, de 8 a 15 mil triângulos cada, só bem de perto, e o retrato entra aos 56 m em vez dos 92.
-    // O programa lê daqui onde cruzar a fina com a média (FS_MODELO), e a malha se desfaz nos últimos 12 m para o retrato entrar no lugar
     j.bosque.fina = if j.botao[0] > 0.0 { j.botao[0] } else if j.peso > 2.5 { FINA_FRACO } else { FINA }
     j.bosque.perto = if j.botao[1] > 0.0 { j.botao[1] } else if j.peso > 2.5 { PERTO_FRACO_ } else { PERTO }
     j.tabela[65 * 4 + 2] = j.bosque.fina
@@ -163,7 +152,6 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     j.anoitece(pl, x, y, z, c.noite, aceso)
     j.tinta(39, c.rebate, 0.0)
     j.tinta(22, c.rebate_parede, 0.0)
-    // o céu vira luz ambiente quando o sol anda um grau, um pedaço por quadro; num salto de hora, tudo de uma vez
     let andou = modulo(c.elev - j.ceu_visto)
     if j.ceu_passo == 0 && (andou > 1.0 || modulo(j.tempo_.chuva - j.chuva_vista) > 0.08) || andou > 4.0 {
         j.ceu_visto = c.elev
@@ -172,11 +160,8 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
         if andou > 4.0 || !j.pronto || j.aquece > 0 { while j.ceu_passo > 0 { j.clareia(c) } }
     }
     if j.ceu_passo > 0 { j.clareia(c) }
-    // o clarão do raio entra depois, para não virar luz ambiente
     j.tabela[32 * 4 + 3] = raio
-    // antes do retrovisor, que também as desenha: a peça derrubada neste quadro ainda não tinha lugar no buffer, e a placa recusava o desenho
     separa_soltos(mut j)
-    // o que o quadro movido já deixou pronto. Câmera que pulou no meio pede tudo de novo
     let feito = j.dobra.adiantou && hip(x - j.dobra.adiantou_em[0], z - j.dobra.adiantou_em[2]) < 3.0
     j.dobra.adiantou = false
     if !j.la_dentro() || j.montado() {
@@ -184,13 +169,10 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     } else if !feito { j.olha_para_tras(c, pl, aceso) }
     let refaz: [bool; 3] = if feito { [false; 3] } else { j.vencidas(c, x, y, z, f) }
     let vivas: [bool; 3] = if feito { [j.dobra.falta_viva, false, false] } else { j.vivas(refaz) }
-    // a do carro depressa ficou para agora, mesmo que o resto do adiantado não sirva mais
     if j.dobra.falta_viva { vivas[0] = true }
     j.dobra.falta_viva = false
-    // a faixa repartida já ganhou o pedaço dela no quadro movido
     let (luzes, planta, parcela) = j.planta_na_luz(refaz, !feito)
     j.esconde(pl, [x, y, z], [r[0] / ta, r[1] / ta, r[2] / ta], [u[0] / tg, u[1] / tg, u[2] / tg], f)
-    // acima de 2 some o que é miúdo de longe: peça solta, carro e gente saem mais cedo
     j.det.peso = j.peso
     j.bosque.escolhe(j.m, j.oculto, pl, x, z, luzes, [vivas[0] || refaz[0], planta[1], planta[2]], refaz[0], parcela)
     placa.Gl.liga_buffer(placa.VBO, j.p.copias)
@@ -201,7 +183,6 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     separa_pombos(mut j, pl, x, y, z, c.noite)
     separa_vacas(mut j, pl, x, z)
     sombras(mut j, x, z, refaz, vivas, !feito)
-    // cena
     placa.Gl.liga_alvo(placa.ALVO, if junta { j.junta[0].a_cena } else { j.p.a_ms })
     placa.Gl.janela(0, 0, w, h)
     prepara_cena(j)
@@ -230,7 +211,6 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     povo(mut j, 3)
     pombos(mut j, false)
     vacas(mut j, 3)
-    // a rua antes do terreno: a placa não pinta o mato que ficou escondido embaixo dela
     pisos(mut j, pl, x, z, 0, COURO_RIO)
     j.piso.mapas(j.p)
     placa.Gl.liga_tex(11, placa.T2, j.p.t_foto)
@@ -248,7 +228,6 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     j.manda(j.p.retrato)
     j.bosque.longe(j.p, j.oculto, pl, x, z)
     placa.Gl.desliga(placa.COBERTURA)
-    // céu só onde nada foi desenhado
     j.manda(j.p.ceu)
     placa.Gl.liga_vao(j.p.nada)
     placa.Gl.liga_tex(12, placa.T2, j.p.ceus[c.a.foto])
@@ -277,19 +256,15 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     j.carta_na_tela(tw, th)
 }
 
-/// Depois de mover a imagem sobra placa até o próximo quadro: o retrovisor e as sombras dele são feitos já aqui. Senão o quadro inteiro
-/// carregava tudo, o movido quase nada, e a imagem andava aos trancos.
 priv fn Jogo.adianta(mut j: Jogo, c: Ceu, pl: [f32; 24]) needs { placa.Gl, placa.Pagina } {
     let (x, y, z) = (j.cam[0], j.cam[1], j.cam[2])
     let (sy, cy) = std.f32.sin_cos(j.e.yaw)
     let cp = std.f32.cos(j.olhar())
     placa.Gl.desliga(placa.MISTURA)
     separa_soltos(mut j)
-    // antes das sombras: ele usa as do quadro que está na tela
     if j.la_dentro() && !j.montado() { j.olha_para_tras(c, pl, j.farol || c.noite > 0.25) }
     let refaz = j.vencidas(c, x, y, z, [sy * cp, 0.0, cy * cp])
     let vivas = j.vivas(refaz)
-    // com o carro depressa a sombra dele tem de sair junto com ele: essa fica para o quadro inteiro
     if vivas[0] && j.depressa() {
         vivas[0] = false
         j.dobra.falta_viva = true
@@ -302,15 +277,12 @@ priv fn Jogo.adianta(mut j: Jogo, c: Ceu, pl: [f32; 24]) needs { placa.Gl, placa
         placa.Gl.dados_f(placa.VBO, j.bosque.copias, placa.MUDA)
         j.det.escolhe(j.oculto, pl, x, z)
     }
-    // a segunda faixa, quando acaba de ser refeita, leva por cima quem se mexe
     if vivas[0] || vivas[1] || (j.sombreando.k == 1 && j.sombreando.onde >= PARTE_PECAS) {
-        // o olho se acostuma pelo tempo desde a última pose
         j.noite.acostuma(x, y, z, c.noite, limita(j.tempo - j.posou, 0.0, 0.1))
         pose(mut j, j.dobra.luz)
         separa_pombos(mut j, pl, x, y, z, c.noite)
         separa_vacas(mut j, pl, x, z)
     }
-    // a sombra vai aparecer no quadro que vem: o carro é posto onde deve estar nele
     j.dobra.adiante = std.f32.min(j.dobra.intervalo, 0.05)
     sombras(mut j, x, z, refaz, vivas, true)
     j.dobra.adiante = 0.0
@@ -318,7 +290,6 @@ priv fn Jogo.adianta(mut j: Jogo, c: Ceu, pl: [f32; 24]) needs { placa.Gl, placa
     j.dobra.adiantou_em = j.cam
 }
 
-/// Dirigindo depressa a faixa de perto da sombra é de todo quadro: a 94 km/h o carro anda mais de meio metro por quadro, e a sombra dele ficava para trás e pulava.
 priv fn Jogo.depressa(j: Jogo) -> bool {
     match j.em() {
         .Some(i) => std.f32.max(j.carros[i].rapidez(), j.dobra.passada) > 8.0
@@ -326,8 +297,6 @@ priv fn Jogo.depressa(j: Jogo) -> bool {
     }
 }
 
-/// Com que luz, em quais faixas e em que parcela as plantas entram na sombra deste quadro. A planta de uma faixa que está sendo refeita aos poucos é
-/// escolhida pela luz dela, que só vale para a cena quando a faixa acabar.
 priv fn Jogo.planta_na_luz(j: Jogo, refaz: [bool; 3], reparte: bool) -> (Vec<[f32; 16]>, [bool; 3], [u64; 3]) {
     let luzes = j.sombras.clone()
     let planta = refaz
@@ -338,21 +307,16 @@ priv fn Jogo.planta_na_luz(j: Jogo, refaz: [bool; 3], reparte: bool) -> (Vec<[f3
     (luzes, planta, [s.k, s.onde, parcelas(j.peso, s.k)])
 }
 
-/// Em quais faixas a sombra do que se mexe é refeita agora. Celular fraco: copiar o mapa guardado pinta mais pontos que a tela.
-/// Quem anda leva a sombra um quadro atrasada, e a copa balança a cada dois.
 priv fn Jogo.vivas(j: Jogo, refaz: [bool; 3]) -> [bool; 3] {
     let fraco = j.peso > 2.5
     let n = j.dobra.inteiros
     [refaz[0] || !fraco || j.depressa() || n % 2 == 0, refaz[1] || (if fraco { n % 4 == 1 } else { n % 2 == 0 }), false]
 }
 
-/// Planos que não deixam ver nada: para escolher só o que faz sombra.
 const NADA_A_VISTA: [f32; 24] = [0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0]
 
-/// Sete pedaços para o céu e sete para a rua: o nível 0 leva junto a pintura do céu.
 const PASSOS_CEU: u64 = 14
 
-/// Um pedaço da luz ambiente.
 priv fn Jogo.clareia(mut j: Jogo, c: Ceu) needs { placa.Gl } {
     let feito = PASSOS_CEU - j.ceu_passo
     j.ceu_passo -= 1
@@ -362,7 +326,6 @@ priv fn Jogo.clareia(mut j: Jogo, c: Ceu) needs { placa.Gl } {
     placa.Gl.liga_vao(j.p.nada)
     if feito % 7 == 0 {
         let p = if k == 0 { j.p.ambiente } else { j.p.ambiente_rua }
-        // o disco do sol entra fraco, senão vira mancha no reflexo
         j.tabela[34 * 4 + 3] = c.disco * 0.25
         j.manda(p)
         placa.Gl.liga_tex(12, placa.T2, j.p.ceus[c.a.foto])
@@ -379,7 +342,6 @@ priv fn Jogo.clareia(mut j: Jogo, c: Ceu) needs { placa.Gl } {
     j.p.espalha_ceu(k, (feito % 7).to_i32())
 }
 
-/// Limpa o alvo aberto e liga as fotos que todos os programas usam.
 priv fn prepara_cena(j: Jogo) needs { placa.Gl } {
     placa.Gl.sentido(1)
     placa.Gl.limpa(0x4100)
@@ -399,8 +361,6 @@ priv fn prepara_cena(j: Jogo) needs { placa.Gl } {
     placa.Gl.desliga(placa.FACES)
 }
 
-/// O que se vê num retrovisor: a mesma cidade, sem gente, bichos e efeitos.
-///
 /// `so`: desenha um grupo só, contado como em PISO_DE_TRAS, ou tudo com NAO. Na primeira vez que um programa pinta uma imagem deste formato a placa
 /// ainda tem de prepará-lo, e com todos no mesmo quadro o jogo parava perto de um segundo ao entrar na câmera de dentro do carro.
 pub fn cena_de_tras(mut j: Jogo, c: Ceu, pl: [f32; 24], x: f32, z: f32, aceso: bool, so: u64) needs { placa.Gl, placa.Pagina } {
@@ -426,7 +386,6 @@ pub fn cena_de_tras(mut j: Jogo, c: Ceu, pl: [f32; 24], x: f32, z: f32, aceso: b
     }
     if so == NAO || so == 3 { soltas(mut j, pl, false, true, true, 3) }
     if so == NAO || so == 4 { carros(mut j, pl, x, z, aceso, false, .Todos) }
-    // gente e bicho: a pose e o lugar são os do quadro passado
     if so == NAO || so == 5 {
         povo(mut j, 3)
         pombos(mut j, false)
@@ -462,10 +421,8 @@ pub fn cena_de_tras(mut j: Jogo, c: Ceu, pl: [f32; 24], x: f32, z: f32, aceso: b
     placa.Gl.escreve_z(1)
 }
 
-/// Quem aparece, em lotes do mesmo corpo e da mesma malha: um desenho por lote.
 pub struct LoteGente { pub av: u64, pub nivel: u64, pub ini: i32, pub n: i32 }
 
-/// O corpo do jogador a pé, um quadro. `inteiro`: não está com o corpo mole nem levantando.
 pub fn Jogo.vive_eu(mut j: Jogo, inteiro: bool, dt: f32) {
     if j.atl.av != j.av {
         j.atl = Atleta.novo(j.av)
@@ -486,7 +443,6 @@ pub fn Jogo.vive_eu(mut j: Jogo, inteiro: bool, dt: f32) {
     j.gente.com_pronta = true
 }
 
-/// Quem está perto do jogador tem o corpo inteiro, com peso e pé preso no chão, como ele. Quem está caído, sentado ou no soco fica com o simples.
 priv fn Jogo.vive_perto(mut j: Jogo, p: Alguem, dt: f32) {
     if p.faz == .Caido || p.corpo.assento > 0.0 || p.corpo.tomba > 0.01 || p.corpo.fp > 0.0 { return }
     let k = NAO
@@ -512,7 +468,6 @@ priv fn Jogo.vive_perto(mut j: Jogo, p: Alguem, dt: f32) {
     j.gente.com_pronta = true
 }
 
-/// Quem se afastou volta ao corpo simples, no mesmo passo.
 priv fn Jogo.larga_longe(mut j: Jogo) {
     let k: u64 = 0
     while k < j.povo.at.len() {
@@ -525,7 +480,6 @@ priv fn Jogo.larga_longe(mut j: Jogo) {
     }
 }
 
-/// A pose do jogador a pé. No quadro dobrado ela também anda nos quadros que só movem a imagem.
 pub fn Jogo.posa_eu(mut j: Jogo, luz: f32) {
     let dt = limita(j.tempo - j.posou_eu, 0.0, 0.1)
     j.posou_eu = j.tempo
@@ -534,7 +488,6 @@ pub fn Jogo.posa_eu(mut j: Jogo, luz: f32) {
     let c = j.corpo
     let q = j.quedas.de(0)
     if !j.treinando() { j.vive_eu(q == NAO, dt) }
-    // no aparelho o corpo é o simples, com mãos e pés no lugar
     let modo: u32 = if j.treinando() { 4 } else { 0 }
     if q == NAO && j.posa_embarque() { modo = 1 } else if q == NAO { j.gente.posa(c, 0) } else {
         j.quedas.l[q].escreve(mut j.gente, c, 0)
@@ -544,7 +497,6 @@ pub fn Jogo.posa_eu(mut j: Jogo, luz: f32) {
     j.gente.com_pronta = false
 }
 
-/// Calcula as poses deste quadro, sobe a tabela e separa os lotes.
 priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
     let dt = limita(j.tempo - j.posou, 0.0, 0.1)
     j.posou = j.tempo
@@ -556,17 +508,14 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
     } else {
         j.gente.com_pronta = false
         j.posou_eu = j.tempo
-        // a pose de quem dirige já vem pronta de `pilotos`
         for v in [j.eu.x, j.eu.y, j.eu.z, j.carros[j.volante_de()].yaw, 0.0, 1.0, 0.0, 0.0] { j.copias_gente.push(v) }
     }
     let ult: u64 = 0
-    // corpo, distância e cópia de cada um que aparece, a pé ou de moto
     let todos: Vec<(u64, f32, [f32; 6])> = []
     for i in 0..j.povo.l.len() {
         let p = j.povo.l[i]
         ult = std.num.max(ult, p.lin)
         if p.dist > 170.0 / std.f32.max(1.0, j.peso * 0.5) { continue }
-        // de longe a pose muda menos vezes, revezando os quadros
         let q = if j.quedas.l.len() > 0 { j.quedas.de(p.id) } else { NAO }
         if q != NAO {
             if p.visto { j.quedas.l[q].escreve(mut j.gente, p.corpo, p.lin) }
@@ -607,7 +556,6 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
             let ini = n
             for (qual, dist, c) in todos {
                 if qual != av { continue }
-                // a malha cheia não acompanha o peso: na troca para a do meio o cabelo muda de cor, e a 3,5 m isso se vê
                 let q: u64 = if dist < 7.0 { 0 } else if dist * j.peso < 26.0 { 1 } else { 2 }
                 if q != nivel { continue }
                 for v in c { j.copias_gente.push(v) }
@@ -624,7 +572,6 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
     placa.Gl.dados_f(placa.VBO, j.copias_gente, placa.MUDA)
 }
 
-/// `faixa`: 3 desenha a cena; 0 e 1 são as faixas de sombra.
 priv fn povo(mut j: Jogo, faixa: u64) needs { placa.Gl } {
     if j.copias_gente.len() == 0 { return }
     let p = if faixa == 3 { j.p.gente } else { j.p.sombra_gente }
@@ -660,43 +607,29 @@ priv fn povo(mut j: Jogo, faixa: u64) needs { placa.Gl } {
     if faixa == 3 { placa.Gl.desliga(placa.COBERTURA) }
 }
 
-/// O mapa de cada faixa guarda o que não se mexe (casa, muro, planta, carro parado) até a câmera se afastar, o sol andar ou ele ficar
-/// velho, como em game/js/sombra.js. Por quadro só entram por cima carro andando e gente.
 const FOLGA_SOMBRA: [f32; 3] = [2.0, 12.0, 24.0]
-/// A da primeira para quem passa depressa: de 2 em 2 m ela era refeita a cada dois quadros. Ela cobre de 10 m atrás da câmera a 46 m à frente.
 const FOLGA_DEPRESSA: f32 = 5.0
-/// Em quadros: de quanto em quanto se olha se chegou malha nova ou se, na faixa de longe, algum carro parou ou saiu.
 const IDADE_SOMBRA: [u32; 3] = [40, 70, 130]
-/// Sem nada mudar, refazer só de vez em quando: um mapa inteiro num quadro são centenas de milhares de triângulos.
 const VELHA_SOMBRA: u32 = 900
-/// Quanto o sol anda até a sombra guardada ser refeita: 0,15 grau.
 const GIRO_SOMBRA: f32 = 0.9999966
 
 @derive(Copy)
 pub struct Guardada { c: [f32; 3] = [0.0f32; 3], luz: [f32; 3] = [0.0f32; 3], idade: u32 = 0, conta: u32 = 0, malhas: u32 = 0 }
 
-/// A segunda e a terceira faixas são refeitas aos poucos, uma de cada vez: quem passa de carro pede uma a cada 12 m, e até 450 mil triângulos num
-/// quadro só travavam o celular. Até acabar vale a de antes. `k`: qual, ou 3 com tudo em dia; `m` e `g`: a luz e a guarda da nova; `onde`: ver
-/// `sombra_parada`.
 @derive(Copy)
 pub struct Sombreando { k: u64 = 3, m: [f32; 16] = [0.0f32; 16], g: Guardada = Guardada {}, onde: u64 = 0 }
 
-/// Quantos triângulos dela entram por quadro, mais ou menos.
 priv fn cabe_na_sombra(peso: f32) -> u64 { if peso > 2.5 { 40000 } else if peso > 1.5 { 60000 } else { 160000 } }
 
-/// Em quantos quadros entram as plantas dela. No mato, só as copas da faixa de longe passam de 290 mil triângulos.
 priv fn parcelas(peso: f32, k: u64) -> u64 {
     let n = if peso > 2.5 { 8u64 } else if peso > 1.5 { 6 } else { 2 }
     if k == 2 { n } else { (n + 1) / 2 }
 }
 
-/// Carro que está no mapa guardado: sem ninguém e sem andar. Moto balança e cai, e fica de fora.
 priv fn estacionado(v: Carrinho) -> bool { v.dono == .Ninguem && modulo(v.vx) + modulo(v.vz) < 0.1 && !FROTA[v.tipo].moto }
 
-/// Muda quando um carro parado sai, chega ou anda, quando uma peça de rua é arrancada e, na faixa de perto, quando alguém começa ou para de usar a academia.
 @overflow(wrap)
 priv fn Jogo.confere_parados(j: Jogo, k: u64, c: [f32; 3]) -> u32 {
-    // a sombra da árvore mora no mapa guardado só no celular fraco: se a chave muda no meio do jogo, o mapa é refeito
     let t = j.soltos.l.len().to_u32() * 7919 + (if k == 0 && j.malhando() { 1u32 } else { 0u32 }) + (if k == 0 && j.arvore_parada() { 2u32 } else { 0u32 })
     for i in 0..j.carros.len() {
         if hip(j.carros[i].x - c[0], j.carros[i].z - c[2]) > RAIO[k] * 1.5 || !estacionado(j.carros[i]) { continue }
@@ -705,7 +638,6 @@ priv fn Jogo.confere_parados(j: Jogo, k: u64, c: [f32; 3]) -> u32 {
     t
 }
 
-/// O mesmo para a faixa de longe, que tem todo carro parado entre 80 e 260 metros, com ou sem motorista.
 @overflow(wrap)
 priv fn Jogo.confere_longe(j: Jogo, x: f32, z: f32) -> u32 {
     let t = 1u32
@@ -723,7 +655,6 @@ priv fn Jogo.malhando(j: Jogo) -> bool {
     false
 }
 
-/// Quais faixas têm de ser refeitas neste quadro. A segunda e a terceira têm a sua vez, para não caírem no mesmo quadro.
 priv fn Jogo.vencidas(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) -> [bool; 3] {
     let r_ = [false; 3]
     for k in 0..3u64 {
@@ -742,7 +673,6 @@ priv fn Jogo.vencidas(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) 
         }
         let nova = Guardada { c: p, luz: c.luz, idade: 0, conta: if k == 2 { j.confere_longe(x, z) } else { j.confere_parados(k, p) }, malhas: malhas }
         let m = luz_de(c, p[0], p[1], p[2], RAIO[k], j.p.lado_sombra())
-        // quem pulou para longe, ou mudou a hora, não pode esperar
         if k > 0 && !nunca && d < RAIO[k] * 0.8 && l > 0.9998 {
             if j.sombreando.k == 3 { j.sombreando = Sombreando { k, m, g: nova, onde: 0 } }
             continue
@@ -755,7 +685,6 @@ priv fn Jogo.vencidas(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) 
     r_
 }
 
-/// `m`: a luz da faixa, que o programa da sombra já tem.
 priv fn Jogo.sombra_de_carro(mut j: Jogo, v: Carrinho, m: [f32; 16]) needs { placa.Gl } {
     placa.Gl.liga_vao(j.frota[v.tipo].vao)
     let pt = j.frota[v.tipo].acha("inteiro2")
@@ -765,23 +694,18 @@ priv fn Jogo.sombra_de_carro(mut j: Jogo, v: Carrinho, m: [f32; 16]) needs { pla
     if amassado { placa.Gl.usa(j.p.sombra.p) }
 }
 
-/// As partes de uma faixa, na ordem em que são pintadas: plantas, igreja, peças da rua, carros parados, casas e muros. O lugar de quem
-/// parou no meio é a parte mais o número do carro ou da quadra.
 const PARTE_PECAS: u64 = 200000
 const PARTE_SOLTAS: u64 = 250000
 const PARTE_CARROS: u64 = 300000
 const PASSO_IGREJA: u64 = 1000
 const PARTE_CASAS: u64 = 400000
 
-/// O que não se mexe, na faixa `k`, para o mapa guardado, com a luz de `j.sombras[k]`. Começa em `onde`; para quando passa de `cabe` triângulos e
-/// devolve onde continuar, ou `NAO` quando acabou. As plantas têm de ter sido escolhidas neste quadro, para esta luz.
 priv fn sombra_parada(mut j: Jogo, k: u64, x: f32, z: f32, onde: u64, cabe: u64) -> u64 needs { placa.Gl } {
     let m = j.sombras[k]
     let antes = j.tris
     if onde < PARTE_PECAS {
         so_costas(false)
         plantas_na_sombra(mut j, k, true)
-        // repartida, a mata vem uma parcela por quadro (`Bosque.escolhe`)
         if cabe != NAO { return if onde + 1 < parcelas(j.peso, k) { onde + 1 } else { PARTE_PECAS } }
     }
     if onde < PARTE_CARROS {
@@ -789,7 +713,6 @@ priv fn sombra_parada(mut j: Jogo, k: u64, x: f32, z: f32, onde: u64, cabe: u64)
         j.manda(j.p.sombra_modelo)
         placa.Gl.um4(j.p.sombra_modelo.ul, m)
         if onde < PARTE_SOLTAS && na_faixa(m, CAIXA_IGREJA) {
-            // a igreja sozinha passa do que cabe num quadro: vai em pedaços também
             let de = (std.num.max(onde, PARTE_PECAS) - PARTE_PECAS) * PASSO_IGREJA
             let ate = if cabe == NAO { NAO } else { de + std.num.max(cabe / PASSO_IGREJA, 1u64) * PASSO_IGREJA }
             if igreja(mut j, j.p.sombra_modelo, if k == 0 { nivel_da_igreja(j) } else { "medio" }, de, ate) { return PARTE_PECAS + ate / PASSO_IGREJA }
@@ -811,7 +734,6 @@ priv fn sombra_parada(mut j: Jogo, k: u64, x: f32, z: f32, onde: u64, cabe: u64)
             if k < 2 {
                 if estacionado(v) && carro_na_faixa(m, v) { j.sombra_de_carro(v, m) }
             } else if !j.sem_longe {
-                // de longe, só quem está parado: esta faixa demora a ser refeita, e a sombra de quem anda viria aos pulos
                 let d = hip(v.x - x, v.z - z)
                 if d >= 80.0 && d <= 260.0 && modulo(v.vx) + modulo(v.vz) <= 0.1 { j.sombra_de_carro(v, m) }
             }
@@ -840,7 +762,6 @@ priv fn sombra_parada(mut j: Jogo, k: u64, x: f32, z: f32, onde: u64, cabe: u64)
     if acabou { NAO } else { PARTE_CASAS + v }
 }
 
-/// De cada quadra, só as obras que a luz desta faixa alcança.
 priv fn quadra_na_sombra(mut j: Jogo, k: u64, i: u64) {
     let m = j.sombras[k]
     let q = j.cid.quadras[i]
@@ -872,7 +793,6 @@ priv fn bloco_na_sombra(mut j: Jogo, k: u64, i: u64) {
     for g in 0..3u64 { marca(mut j.folhas, j.oculto.vista, l, b.peca.vaga, g, 0, n + 1) }
 }
 
-/// O próximo pedaço da faixa que está sendo refeita. Verdadeiro quando ela acabou e já vale.
 priv fn sombreia_mais(mut j: Jogo, x: f32, z: f32) -> bool needs { placa.Gl } {
     let s = j.sombreando
     let vaga = 3 - j.p.guarda_em
@@ -888,12 +808,10 @@ priv fn sombreia_mais(mut j: Jogo, x: f32, z: f32) -> bool needs { placa.Gl } {
     }
     j.guardadas[s.k] = s.g
     j.sombreando.k = 3
-    // a faixa de longe só tem o que não se mexe: a cena lê uma cópia dela
     if s.k == 2 { copia_guardada(j, vaga, j.p.a_sombra[2]) } else { j.p.guarda_em = vaga }
     true
 }
 
-/// Passa a camada `vaga` do que foi guardado para o alvo `a`.
 priv fn copia_guardada(j: Jogo, vaga: u64, a: u32) needs { placa.Gl } {
     placa.Gl.liga_alvo(placa.ALVO, a)
     placa.Gl.limpa(0x100)
@@ -904,10 +822,7 @@ priv fn copia_guardada(j: Jogo, vaga: u64, a: u32) needs { placa.Gl } {
     placa.Gl.pontos(placa.TRI, 3)
 }
 
-/// A planta que faz sombra na faixa. Na primeira, a árvore balança a cada quadro (`parada` falso); a planta baixa mexe menos que um ponto
-/// do mapa e fica no guardado.
 priv fn plantas_na_sombra(mut j: Jogo, k: u64, parada: bool) needs { placa.Gl } {
-    // no celular fraco a árvore de perto já está no mapa guardado: aqui não sobra planta nenhuma para refazer
     if k == 0 && !parada && j.arvore_parada() { return }
     j.manda(j.p.sombra_modelo)
     placa.Gl.um4(j.p.sombra_modelo.ul, j.sombras[k])
@@ -935,7 +850,6 @@ priv fn sombras(mut j: Jogo, x: f32, z: f32, refaz: [bool; 3], vivas: [bool; 3],
         let vaga = if k == 1 { j.p.guarda_em } else { 0u64 }
         let nova = refaz[k]
         if refaz[k] {
-            // a faixa de longe só tem o que não se mexe: vai direto para o mapa que a cena lê
             placa.Gl.liga_alvo(placa.ALVO, if k < 2 { j.p.a_guarda[vaga] } else { j.p.a_sombra[2] })
             placa.Gl.limpa(0x100)
             let _ = sombra_parada(mut j, k, x, z, 0, NAO)
@@ -978,8 +892,6 @@ priv fn sombras(mut j: Jogo, x: f32, z: f32, refaz: [bool; 3], vivas: [bool; 3],
     placa.Gl.desliga(placa.EMPURRA)
 }
 
-/// Prédio, carro e gente fazem sombra só com as faces que dão as costas para o sol, sem empurrão, como no jogo: a face iluminada não
-/// suja a si mesma e degrau de poucos centímetros não vira risco preto. Folha e peça de uma face só usam as duas, com empurrão.
 priv fn so_costas(sim: bool) needs { placa.Gl } {
     if sim {
         placa.Gl.liga(placa.FACES)
@@ -994,7 +906,6 @@ priv fn so_costas(sim: bool) needs { placa.Gl } {
 
 const IGUAL: [f32; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
 
-/// O jogador está em cima de uma moto?
 pub fn Jogo.montado(j: Jogo) -> bool {
     match j.em() {
         .Some(i) => FROTA[j.carros[i].tipo].moto
@@ -1015,22 +926,17 @@ pub fn casco_de(v: Carrinho) -> [f32; 16] {
     lugar(v.x, v.y + v.bh + h, v.z, v.yaw, v.pitch + v.bp + p, v.roll + v.br)
 }
 
-/// Com `peso` de celular a sombra de perto perde o triângulo miúdo uma faixa antes.
 priv fn faixa_da_sombra(k: u64, peso: f32) -> u64 { if peso > 1.5 { if k == 0 { 1 } else { 0 } } else if k == 0 { 2 } else if k == 1 { 1 } else { 0 } }
 
-/// Todos os trechos de uma malha, com menos triângulo miúdo nas faixas de longe.
 priv fn Jogo.sombreia(mut j: Jogo, p: Peca, k: u64) {
     let n = faixa_da_sombra(k, j.peso)
     for g in 0..3u64 { j.folhas.quer(p.vaga, p.fatias.ini[g], p.fatias.quantos(g, n)) }
 }
 
-/// De longe só os triângulos que ainda aparecem.
 priv fn faixa_de(d: f32) -> u64 { if d < 95.0 { 4 } else if d < 210.0 { 3 } else if d < 420.0 { 2 } else if d < 900.0 { 1 } else { 0 } }
 
-/// Quantos índices escondidos valem um desenho a mais.
 const EMENDA: u32 = 1800
 
-/// Marca as faixas de tamanho `de` até antes de `ate` só dos pedaços de `vista`; buraco pequeno entre dois que aparecem não parte o desenho.
 priv fn marca(mut folhas: Folhas, vista: [u64], l: [Pedaco], vaga: Vaga, g: u64, de: u64, ate: u64) {
     let (a, b) = (0u32, 0u32)
     for f in de..ate {
@@ -1046,7 +952,6 @@ priv fn marca(mut folhas: Folhas, vista: [u64], l: [Pedaco], vaga: Vaga, g: u64,
     folhas.quer(vaga, a, b - a)
 }
 
-/// Marca da quadra `i` só as obras de `vista`, até a faixa de tamanho `n`.
 priv fn Jogo.por_obra(mut j: Jogo, i: u64, g: u64, n: u64) {
     if j.cid.quadras[i].perto.fase == .Pronta {
         marca(mut j.folhas, j.oculto.vista, j.cid.quadras[i].partes.l, j.cid.quadras[i].perto.vaga, g, 0, std.num.min(n + 1, GROSSAS))
@@ -1054,7 +959,6 @@ priv fn Jogo.por_obra(mut j: Jogo, i: u64, g: u64, n: u64) {
     } else { marca(mut j.folhas, j.oculto.vista, j.cid.quadras[i].partes_longe.l, j.cid.quadras[i].longe.vaga, g, 0, n + 1) }
 }
 
-/// Marca os trechos das quadras que usam o programa `g`, para `detalhe` desenhar junto com os dela; o que ainda não tem malha sai no comum.
 priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) {
     if g == COMUM { j.folhas.quer(j.longe.vaga, j.longe.fatias.ini[COMUM], j.longe.fatias.quantos(COMUM, 0)) }
     for i in 0..j.cid.quadras.len() {
@@ -1064,7 +968,6 @@ priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) {
             if pc.vaga.ni == 0 || !ve_caixa(pl, pc.caixa) { continue }
             if !j.oculto.ve(pc.caixa) { continue }
             let n = faixa_de(pc.caixa.longe(x, z) * j.peso)
-            // as faixas miúdas da malha de perto moram à parte e podem ainda não ter chegado
             let grossa = if q.perto.fase == .Pronta { GROSSAS - 1 } else { 4u64 }
             n = std.num.min(n, grossa + q.tem)
             if !j.oculto.vale {
@@ -1072,9 +975,7 @@ priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) {
                 for f in grossa + 1..n + 1 { j.folhas.quer(q.miudos[f - grossa - 1], q.ini_miudos[f - grossa - 1][g], pc.fatias.fim[g][f] - q.ini_miudos[f - grossa - 1][g]) }
                 continue
             }
-            // obra por obra: a que não aparece fica de fora
             let l = if q.perto.fase == .Pronta { q.partes.l } else { q.partes_longe.l }
-            // `vista`: quantas faixas de tamanho a obra mostra, pela distância dela e não da quadra
             if !j.oculto.lembra(i, l.len()) {
                 for w in 0..l.len() {
                     let o = l[w].caixa
@@ -1086,7 +987,6 @@ priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) {
         }
     }
     if g != COMUM { return }
-    // quadras ainda sem malha: as caixas
     for i in 0..j.cid.quadras.len() {
         let q = j.cid.quadras[i]
         if q.perto.fase == .Pronta || q.longe.fase == .Pronta || q.fundo_fim == q.fundo_ini || q.caixa.longe(x, z) > 3000.0 || !ve_caixa(pl, q.caixa) { continue }
@@ -1094,11 +994,9 @@ priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) {
     }
 }
 
-/// Os morros em volta do mapa e o que fica de pé na rua.
 priv fn ruas_de_pe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     if j.montes != 0 {
         placa.Gl.liga_vao(j.montes)
-        // gomos seguidos saem num desenho só
         let ini: u32 = 0
         let n: u32 = 0
         for i in 0..j.gomos.len() {
@@ -1120,7 +1018,6 @@ priv fn ruas_de_pe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl 
     }
 }
 
-/// O mais baixo e o mais alto do terreno em cada quadrado de 64 m.
 pub struct Relevo { l: Vec<(f32, f32)> }
 
 pub fn Relevo.vazio() -> Relevo { Relevo { l: [] } }
@@ -1132,7 +1029,6 @@ pub fn Relevo.de(m: Mundo) -> Relevo {
     Relevo { l }
 }
 
-/// De que altura a que altura vai um ladrilho, com a saia embaixo e o mato que o programa levanta a mais de 1144 m (ver VS_CHAO).
 priv fn Relevo.altura(r: Relevo, x: f32, z: f32, x0: f32, z0: f32, lado: f32) -> (f32, f32) {
     if r.l.len() == 0 { return (0.0, 420.0) }
     let n = (lado / 64.0).to_u64()
@@ -1153,12 +1049,10 @@ priv fn Relevo.altura(r: Relevo, x: f32, z: f32, x0: f32, z0: f32, lado: f32) ->
 
 const LADO_SUL: f32 = LADO_Z - LADO_X
 
-/// Terreno em árvore de quatro: ladrilho pequeno perto, grande longe, tudo num desenho só.
 priv fn terreno(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     j.chao_n.clear()
     if j.relevo.l.len() == 0 && j.pronto { j.relevo = Relevo.de(j.m) }
     ladrilha(mut j.chao_n, j.relevo, j.oculto, pl, x, z, X0, Z0, LADO_X, 1.6 / j.peso)
-    // o mapa é mais comprido que largo: a sobra ao sul vai em quadrados de LADO_SUL
     for k in 0..4u64 { ladrilha(mut j.chao_n, j.relevo, j.oculto, pl, x, z, X0 + k.to_f32() * LADO_SUL, Z0 + LADO_X, LADO_SUL, 1.6 / j.peso) }
     placa.Gl.liga_vao(j.p.grade)
     placa.Gl.liga_buffer(placa.VBO, j.chao_buf)
@@ -1180,14 +1074,12 @@ priv fn ladrilha(mut v: Vec<f32>, r: Relevo, tapa: Oculto, pl: [f32; 24], x: f32
         ladrilha(mut v, r, tapa, pl, x, z, x0 + m, z0 + m, m, fino)
         return
     }
-    // cada ladrilho sai em quatro quartos, para pular o que não aparece
     let m = lado / 2.0
     for q in 0..4u64 {
         let a = x0 + (q % 2).to_f32() * m
         let b = z0 + (q / 2).to_f32() * m
         if !tapa.desligado {
             let (y2, y3) = r.altura(x, z, a, b, m)
-            // a saia do quarto desce o mesmo tanto que a do ladrilho inteiro
             let c2 = Caixa { x0: a, x1: a + m, y0: y2 - lado * 0.02, y1: y3, z0: b, z1: b + m }
             if !ve_caixa(pl, c2) || !tapa.ve(c2) { continue }
         }
@@ -1198,12 +1090,8 @@ priv fn ladrilha(mut v: Vec<f32>, r: Relevo, tapa: Oculto, pl: [f32; 24], x: f32
     }
 }
 
-/// No celular fraco a sombra de perto da árvore fica no mapa guardado, sem balançar.
 priv fn Jogo.arvore_parada(j: Jogo) -> bool { j.peso > 2.5 && j.botao[2] == 0.0 }
 
-/// Plantas de mato.bin. Na sombra, `faixa` 0 e 1 usam malhas simples e a 2 uma copa só, igual para todas as árvores.
-/// Na sombra de perto a árvore balança e é refeita junto com quem anda; a planta baixa fica na sombra guardada. No celular fraco a árvore
-/// também fica na guardada: refazê-la custava de 35 a 45 mil triângulos a cada dois quadros.
 priv fn mato(mut j: Jogo, sombra: bool, faixa: u64, parada: bool) needs { placa.Gl } {
     if !sombra {
         j.manda(j.p.mato)
@@ -1223,7 +1111,6 @@ priv fn mato(mut j: Jogo, sombra: bool, faixa: u64, parada: bool) needs { placa.
     if !sombra { placa.Gl.desliga(placa.COBERTURA) }
 }
 
-/// `pl` só vale fora da sombra.
 priv fn arvores(mut j: Jogo, pl: [f32; 24], sombra: bool, faixa: u64, parada: bool) needs { placa.Gl } {
     let p = if sombra { j.p.sombra_modelo } else { j.p.modelo }
     if !sombra {
@@ -1247,7 +1134,6 @@ priv fn arvores(mut j: Jogo, pl: [f32; 24], sombra: bool, faixa: u64, parada: bo
                 placa.Gl.liga_tex(1, placa.T2, j.modelos[mu.modelo].nor[t])
                 placa.Gl.liga_tex(2, placa.T2, j.modelos[mu.modelo].orm[t])
             }
-            // qual folhagem: 1 árvore, 2 palmeira, 3 planta de canteiro
             placa.Gl.u4f(p.uj, if q == 1 { 0.45 } else { 0.0 }, 1.0, j.bosque.especies[l.tipo].ganho, if l.tipo == JERIVA { 2.0 } else if mu.modelo == 4 { 3.0 } else { 1.0 })
             let pt = j.modelos[mu.modelo].partes[parte]
             j.tri(pt.n, pt.ini, l.n)
@@ -1259,13 +1145,10 @@ priv fn arvores(mut j: Jogo, pl: [f32; 24], sombra: bool, faixa: u64, parada: bo
     }
 }
 
-/// Onde a igreja está, com a torre.
 const CAIXA_IGREJA: Caixa = Caixa { x0: -30.0, x1: 58.0, y0: 45.0, y1: 105.0, z0: -45.0, z1: 40.0 }
 
-/// A igreja entra com uma cópia só.
 priv fn nivel_da_igreja(j: Jogo) -> str { if hip(j.cam[0], j.cam[2]) * j.peso < 140.0 { "perto" } else { "medio" } }
 
-/// Desenha os triângulos de `de` até `ate` e diz se ainda sobrou igreja.
 priv fn igreja(mut j: Jogo, p: Prog, nivel: str, de: u64, ate: u64) -> bool needs { placa.Gl } {
     let um: [f32; 8] = [13.6, 49.7017, -3.1, 1.0, 2.37142, 1.0, 0.0, 0.0]
     placa.Gl.liga_buffer(placa.VBO, j.chao_buf)
@@ -1292,7 +1175,6 @@ priv fn igreja(mut j: Jogo, p: Prog, nivel: str, de: u64, ate: u64) -> bool need
     ate < antes
 }
 
-/// Interior da igreja. De longe a porta é um pontinho e ele sai da conta.
 priv fn nave(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     if hip(x + 3.8, z - 14.8) > 170.0 || !ve_caixa(pl, j.cabe_nave) || !j.oculto.ve(j.cabe_nave) { return }
     j.manda(j.p.nave)
@@ -1302,7 +1184,6 @@ priv fn nave(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     placa.Gl.desliga(placa.FACES)
 }
 
-/// Prédios do centro, praça, pintura e fios, no trecho do programa `g`. Com NAO vai só o vidro, depois de tudo.
 priv fn detalhe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) needs { placa.Gl } {
     for i in 0..j.det.blocos.len() {
         let b = j.det.blocos[i]
@@ -1312,7 +1193,6 @@ priv fn detalhe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) needs { plac
         if !b.aparece(d) || !ve_caixa(pl, b.peca.caixa) || !j.oculto.ve(b.peca.caixa) { continue }
         let l = j.det.partes[i]
         if l.len() > 0 && j.oculto.vale {
-            // as quadras ocupam os primeiros lugares da lembrança
             let lugar = j.cid.quadras.len() + i
             if !j.oculto.lembra(lugar, l.len()) {
                 for w in 0..l.len() {
@@ -1330,11 +1210,8 @@ priv fn detalhe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) needs { plac
     j.despeja()
 }
 
-/// A sombra não corta pela tela.
 const SEM_PLANOS: [f32; 24] = [0.0f32; 24]
 
-/// Placas, lixeiras, tufos, bancos: muitas cópias de poucas malhas.
-/// `rua`: as da rua e as mesas do deque; `praca`: as que têm fotos próprias, com os aparelhos da academia.
 priv fn soltas(mut j: Jogo, pl: [f32; 24], sombra: bool, rua: bool, praca: bool, faixa: u64) needs { placa.Gl } {
     if !sombra { j.manda(j.p.peca) } else { placa.Gl.u4f(j.p.sombra_modelo.uj, 0.0, 0.0, 1.0, 0.0) }
     for i in 0..j.det.lotes.len() {
@@ -1345,7 +1222,6 @@ priv fn soltas(mut j: Jogo, pl: [f32; 24], sombra: bool, rua: bool, praca: bool,
         j.tri(l.tris, l.ini, l.n)
     }
     if !sombra { soltos(mut j, j.cam[0], j.cam[2], false) }
-    // as peças da praça têm fotos próprias
     let p = if sombra { j.p.sombra_modelo } else { j.p.modelo }
     if !sombra { j.manda(p) }
     placa.Gl.uv4(p.uv, j.povo.gin)
@@ -1363,7 +1239,6 @@ priv fn soltas(mut j: Jogo, pl: [f32; 24], sombra: bool, rua: bool, praca: bool,
         j.tri(l.tris, l.ini, l.n)
     }
     placa.Gl.uv4(p.uv, PARADA)
-    // mesas do deque e flores do letreiro (pipeline/blood/mesas.mjs), uma cópia só
     if !rua || j.modelos[6].vao == 0 || hip(j.cam[0] + 3.0, j.cam[2] + 80.0) > 170.0 { return }
     let q = j.modelos[6].caixa
     let c = Caixa { x0: q.x0 - 3.0, x1: q.x1 - 3.0, y0: q.y0 + 49.0, y1: q.y1 + 49.0, z0: q.z0 - 80.0, z1: q.z1 - 80.0 }
@@ -1382,13 +1257,10 @@ priv fn soltas(mut j: Jogo, pl: [f32; 24], sombra: bool, rua: bool, praca: bool,
     j.tri(j.modelos[6].partes[0].n, 0, 1)
 }
 
-/// Academia sem ninguém.
 const PARADA: [f32; 20] = [0.0f32; 20]
 
-/// Até quantos metros da câmera o carro aparece com o detalhe: bancos, volante e emblemas (NIVEL e TETO em game/js/frota).
 const DETALHE: f32 = 7.0
 
-/// Marca os carros que saem com o detalhe neste quadro. Dos parados, só o mais próximo, e de mais perto se o pátio está cheio.
 priv fn marca_detalhe(mut j: Jogo, pl: [f32; 24]) {
     let (um, nota, denso): (u64, f32, u64) = (NAO, 1.0e9, 0)
     let (dois, nota2): (u64, f32) = (NAO, 1.0e9)
@@ -1401,7 +1273,6 @@ priv fn marca_detalhe(mut j: Jogo, pl: [f32; 24]) {
             j.carros[i].fino = !(j.sem_perto && j.em() == .Some(i)) && d < DETALHE * (if v.fino { 1.0f32 } else { 0.92f32 })
             continue
         }
-        // quem já é o escolhido leva vantagem, para dois vizinhos não se revezarem
         let q = d - (if v.fino { 0.8f32 } else { 0.0f32 }) + (if ve_bola(pl, v.x, v.y + 0.8, v.z, FROTA[v.tipo].hz + 0.6) { 0.0f32 } else { 6.0f32 })
         if q < 14.0 { denso += 1 }
         if q < nota {
@@ -1413,12 +1284,10 @@ priv fn marca_detalhe(mut j: Jogo, pl: [f32; 24]) {
             nota2 = q
             dois = i
         }
-        // a malha do meio que se vê de longe perde a coluna e o vinco das portas: bem perto entra a de quem anda
         j.carros[i].solto = d < 4.5 * (if v.solto { 1.0f32 } else { 0.94f32 })
         j.carros[i].quase = v.fino
         j.carros[i].fino = false
     }
-    // os dois mais próximos ficam com ela até mais longe
     for i in [um, dois] {
         if i == NAO { continue }
         let v = j.carros[i]
@@ -1430,7 +1299,6 @@ priv fn marca_detalhe(mut j: Jogo, pl: [f32; 24]) {
     j.carros[um].fino = d < (if denso > 5 { 4.0f32 } else { DETALHE }) * (if v.quase { 1.0f32 } else { 0.92f32 })
 }
 
-/// Um carro visto de fora e de perto: lataria com emblemas, interior, volante e limpadores. As rodas saem depois.
 priv fn carro_fino(mut j: Jogo, v: Carrinho, vidro: bool) needs { placa.Gl } {
     let mo = j.de_perto[v.tipo]
     let m = casco_de(v)
@@ -1456,7 +1324,6 @@ priv fn carro_fino(mut j: Jogo, v: Carrinho, vidro: bool) needs { placa.Gl } {
     j.tri(q.n, q.ini, 1)
     let agua = j.tempo_.molhado
     let fase = if agua > 0.05 && v.dono != .Ninguem { (j.tempo * (if agua > 0.6 { 5.6f32 } else { 3.4f32 }) + v.sorte.to_f32() % 7.0) % 6.2832 } else { 0.0f32 }
-    // uma palheta vem com o detalhe e a outra com a malha do meio
     for k in 0..std.num.min(2u64, mo.palhetas.len()) {
         placa.Gl.um4(um, vezes(m, mo.palhetas[k].agora(fase)))
         if k == 1 { placa.Gl.liga_vao(j.frota[v.tipo].vao) }
@@ -1467,20 +1334,16 @@ priv fn carro_fino(mut j: Jogo, v: Carrinho, vidro: bool) needs { placa.Gl } {
     placa.Gl.u4f(j.p.carro.ut, c.r, c.g, c.b, 0.0)
 }
 
-/// Que carros pintar. O de quem joga vai antes do mundo: o que ele tapa, de dentro meia tela, nem chega a ser calculado.
 @derive(Copy, Eq)
 priv enum Quais { Todos, Meu, Outros }
 
-/// No celular fraco, até onde o carro dos outros leva a malha do meio e as rodas que giram.
 const PERTO_FRACO: f32 = 10.0
 
-/// Painel digital e relógios das motos: velocidade, giro, se está ligado e até quanto marca.
 priv fn Jogo.manda_painel(j: Jogo, v: Carrinho) needs { placa.Gl } {
     placa.Gl.u4f(j.p.carro.uj, v.rapidez() * 3.6, if v.dono == .Ninguem { 0.0 } else { 0.09f32 + limita(v.gira_motor(), 0.0, 1.0) * 0.78 }, if v.dono == .Ninguem { 0.0 } else { 1.0 }, FROTA[v.tipo].relogio)
 }
 
 priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: bool, quais: Quais) needs { placa.Gl } {
-    // começa sempre no programa de todo dia (ver INTEIRO): quem vestiu outro devolveu
     j.p.vestido = INTEIRO
     j.p.carro = j.p.trajes[INTEIRO]
     j.manda(j.p.carro)
@@ -1488,12 +1351,8 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
     if !vidro { j.prova_trajes() }
     let noite = j.tabela[7] > 0.25
     let vao: u32 = 0
-    // pátio cheio: dezenas de carros parados a poucos metros, então só os mais próximos levam a malha do meio
-    // se o último carro deixou o programa com porta aberta
     let abriu = false
     let fraco = j.peso > 2.5
-    // no celular a imagem do retrovisor tem poucos pontos: cada carro entra nela como se estivesse ao dobro da distância, e o próprio com a malha de fora.
-    // Com o interior inteiro o retrovisor passava de 270 mil triângulos, quase o mesmo que a cena toda
     let miudo = j.esp.desenhando && j.p.rapido
     let juntos: u64 = 0
     for v in j.carros { if v.dono == .Ninguem && hip(v.x - x, v.z - z) < 40.0 { juntos += 1 } }
@@ -1515,25 +1374,21 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
             placa.Gl.liga_vao(vao)
         }
         if FROTA[v.tipo].moto && d > (if vidro { 30.0f32 } else { 330.0f32 }) { continue }
-        // o batido tem o programa dele, e o vidro dele, que estoura, vai no completo
         let batido = estragado(v)
         j.traja(if !batido { INTEIRO } else if vidro { COMPLETO } else { BATIDO })
         let c = cor_de(v.cor)
         let q = j.mots[i]
-        // pisca para o lado da próxima esquina
         let pisca: f32 = if v.dono != .Transito || q.prox == NAO || modulo(q.plado) < 0.4 || (j.tempo * 1.5 + q.sorte) % 1.0 > 0.5 { 0.0 } else if q.plado > 0.0 { 2.0 } else { 1.0 }
         placa.Gl.u4f(j.p.carro.ut, c.r, c.g, c.b, if vidro { 1.0 } else { 0.0 })
         placa.Gl.u4f(j.p.carro.ue, if !v.morreu() && ((meu && aceso) || ((v.dono == .Transito || v.dono == .Policia || (v.dono == .Amigo && !meu)) && noite)) { 1.0 } else { 0.0 }, if ocupado && (v.pe < 0.0 && v.vf > 0.3 || v.mao) { 1.0 } else { 0.0 }, pisca, v.tinta() * 4.0 + v.dano)
         j.manda_painel(v)
         placa.Gl.um4(j.p.carro.um, casco_de(v))
         j.com_amassado(v)
-        // `abriu` é do programa de todo dia; no do batido a porta vai sempre
         if batido || aberta || abriu {
             let a = j.giro_das_portas(v)
             placa.Gl.u4f(j.p.carro.ua, a[0], a[1], a[2], a[3])
             if !batido { abriu = aberta }
         }
-        // segunda cor: capa interna da Biz, saia da Kombi, bico da RD
         let c2 = cor_de(FROTA[v.tipo].segunda_cor(v.cor))
         placa.Gl.u4f(j.p.carro.ud, c2.r, c2.g, c2.b, v.pelicula())
         if v.chapa == 0 {
@@ -1565,8 +1420,6 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
             j.tri(pt.n, pt.ini, 1)
             continue
         }
-        // parado, com a roda reta e sem ninguém perto, a peça inteira sai num desenho só
-        // no celular fraco só o carro bem perto leva a malha do meio: ela e as quatro rodas passam de 40 mil triângulos, contra uns 3 mil da de longe
         let longe = !meu && !aberta && fraco && d > (if v.solta_rodas() || v.aerofolio() > 0 { PERTO_FRACO * 2.0 } else { PERTO_FRACO })
         let rodando = !longe && (meu || (v.lata != 0 && d < 45.0) || aberta || (d < 70.0 && (v.solta_rodas() || v.aerofolio() > 0)) || (v.dono == .Ninguem && v.solto) || (d < 27.0 && (ocupado || v.rapidez() > 0.05 || modulo(v.volante) > 0.03)))
         if !(meu && !miudo && j.la_dentro() && j.de_perto[v.tipo].vao != 0) {
@@ -1611,7 +1464,6 @@ priv fn rodas(mut j: Jogo, v: Carrinho, rd: Parte) needs { placa.Gl } {
         j.tri(rd.n, rd.ini, 1)
     }
     if !fi.caminhao { return }
-    // atrás a roda é dupla, e é outra malha; o de três eixos leva mais um par
     let par = if j.de_perto[v.tipo].vao != 0 && rd.nome == "roda0" { j.de_perto[v.tipo].acha("roda0t") } else { j.frota[v.tipo].acha("roda1t") }
     for k in 0..(if fi.eixo3 > 0.0 { 4u64 } else { 2u64 }) {
         let esq: f32 = if k % 2 == 0 { 1.0 } else { -1.0 }
@@ -1621,12 +1473,9 @@ priv fn rodas(mut j: Jogo, v: Carrinho, rd: Parte) needs { placa.Gl } {
     }
 }
 
-/// Bola que cobre o veículo, para saber se ele está à vista: o caminhão passa dos 3 metros que bastam aos carros.
 pub fn bola_de(tipo: u64) -> f32 { if FROTA[tipo].caminhao { hip(FROTA[tipo].hz, FROTA[tipo].h * 0.5) + 0.4 } else { 3.0 } }
 pub fn meia_altura(tipo: u64) -> f32 { if FROTA[tipo].caminhao { FROTA[tipo].h * 0.5 } else { 0.7 } }
 
-/// Uma moto: de perto em peças, com garfo e rodas soltas; de longe inteira. Devolve a malha que ficou ligada.
-/// O carro do jogador visto de dentro: lataria, painel, volante que gira e ponteiros que andam.
 priv fn cabine(mut j: Jogo, v: Carrinho, vidro: bool, noite: bool, aceso: bool) needs { placa.Gl } {
     let mo = j.de_perto[v.tipo]
     let m = casco_de(v)
@@ -1653,7 +1502,6 @@ priv fn cabine(mut j: Jogo, v: Carrinho, vidro: bool, noite: bool, aceso: bool) 
     placa.Gl.um4(um, vezes(m, em_volta(mo.aro, v.volante * 2.2)))
     let q = mo.acha("volante0")
     j.tri(q.n, q.ini, 1)
-    // uma palheta vem com o detalhe e a outra com a malha do meio
     for k in 0..std.num.min(2u64, mo.palhetas.len()) {
         placa.Gl.um4(um, vezes(m, mo.palhetas[k].agora(j.esp.limpa)))
         if k == 1 { placa.Gl.liga_vao(j.frota[v.tipo].vao) }
@@ -1666,7 +1514,6 @@ priv fn cabine(mut j: Jogo, v: Carrinho, vidro: bool, noite: bool, aceso: bool) 
         miudo(mut j, "terco", vezes(m, lugar(mo.pendura[0], mo.pendura[1], mo.pendura[2], 0.0, j.esp.terco[0] - v.pitch, j.esp.terco[1])), [1.0f32; 3])
     }
     placa.Gl.liga_vao(j.relogio)
-    // os quadrados do espelho e do painel descartam ponto: vão no programa completo, e depois a lata volta para o dela
     let antes = j.p.vestido
     j.traja(COMPLETO)
     j.sem_amassado()
@@ -1678,7 +1525,6 @@ priv fn cabine(mut j: Jogo, v: Carrinho, vidro: bool, noite: bool, aceso: bool) 
     for r in mo.relogios {
         let w = MOSTRADORES[MOSTRADOR_DE[v.tipo].to_u64() + r.vez]
         let k = if r.tipo > 3 { 0.0f32 } else if r.tipo == 0 { j.ponteiros[0] / r.max } else { j.ponteiros[r.tipo.to_u64()] }
-        // cor da luz e a do ponteiro; aviso aceso: farol, óleo, bateria e freio de mão
         let cor: [f32; 24] = [0.0f32; 24]
         for n in 0..3u64 {
             cor[n] = w[5 + n]
@@ -1753,7 +1599,6 @@ priv fn moto(mut j: Jogo, v: Carrinho, d: f32, vidro: bool, vao0: u32) -> u32 ne
     mo.vao
 }
 
-/// O capacete de quem anda de moto no trânsito.
 priv fn capacetes(mut j: Jogo) needs { placa.Gl } {
     placa.Gl.liga_vao(j.capacete.vao)
     for i in 0..j.carros.len() {
@@ -1769,7 +1614,6 @@ priv fn capacetes(mut j: Jogo) needs { placa.Gl } {
     }
 }
 
-/// Uma peça pequena, no lugar `m`; `t` é a cor do que se pinta ou a força do que acende.
 priv fn miudo(mut j: Jogo, nome: str, m: [f32; 16], t: [f32; 3]) needs { placa.Gl } {
     let pt = j.miudos.acha(nome)
     placa.Gl.u4f(j.p.carro.ut, t[0], t[1], t[2], 0.0)
@@ -1777,7 +1621,6 @@ priv fn miudo(mut j: Jogo, nome: str, m: [f32; 16], t: [f32; 3]) needs { placa.G
     j.tri(pt.n, pt.ini, 1)
 }
 
-/// Chapéu e óculos de uma pessoa. O capacete é desenhado à parte.
 priv fn adereco(mut j: Jogo, m: [f32; 16], av: u64, lin: u64, dist: f32) needs { placa.Gl } {
     let v = j.gente.jeitos[lin]
     if v.chapeu != .Nada && v.chapeu != .Capacete && dist < 90.0 {
@@ -1791,7 +1634,6 @@ priv fn adereco(mut j: Jogo, m: [f32; 16], av: u64, lin: u64, dist: f32) needs {
     if v.oculos > 0 && dist < 20.0 { miudo(mut j, if v.oculos == 2 { "escuros" } else { "oculos" }, vezes(m, j.gente.nos_olhos(av, lin)), [1.0f32; 3]) }
 }
 
-/// Arma dos policiais, arma do jogador, giroflex e drone.
 priv fn miudezas(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, vidro: bool) needs { placa.Gl } {
     placa.Gl.liga_vao(j.miudos.vao)
     placa.Gl.u4f(j.p.carro.ue, 0.0, 0.0, 0.0, 0.0)
@@ -1819,7 +1661,6 @@ priv fn miudezas(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, vidro: bool) needs 
     }
     if j.em() == .None && !j.some_eu {
         if d.est == .Voando || (d.est == .Subindo && d.t > 0.5) {
-            // o controle fica entre as duas mãos
             let a = j.gente.osso(j.av, 0, 10)
             let b = j.gente.osso(j.av, 0, 14)
             let m = vezes(lugar(j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 0.0), lugar((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0 + 0.015, (a[2] + b[2]) / 2.0 + 0.06, 0.0, 0.62, 0.0))
@@ -1829,7 +1670,6 @@ priv fn miudezas(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, vidro: bool) needs 
             miudo(mut j, "arma", m, um)
         }
     }
-    // xícaras, garrafas e copos do quiosque
     if hip(j.cam[0] + 9.7, j.cam[2] + 78.6) < 60.0 { miudo(mut j, "louca", IGUAL, um) }
     j.pinta_copo()
     placa.Gl.liga_vao(j.miudos.vao)

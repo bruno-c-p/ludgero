@@ -1,10 +1,6 @@
-// Reduz os glTF escaneados da praça para um arquivo só. Uso: node pipeline/objetos.mjs PASTA_OBJETOS meshopt_simplifier.module.js game/mat
-// Depois: python3 -I pipeline/objetos_atlas.py PASTA_OBJETOS game/mat   (monta as duas texturas de 2048)
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 const [, , SRC, SIMP, OUT] = process.argv; const { MeshoptSimplifier: M } = await import(pathToFileURL(path.resolve(SIMP))); await M.ready;
-// ladrilho no atlas (x, y, lado) em pixels de 2048
 const LAD = { modular_street_seating_timber: [0, 0, 1024], planter_box_01: [1024, 0, 1024], modular_street_seating_supports: [0, 1024, 512], modular_street_seating_armrests: [512, 1024, 512], outdoor_table_chair_set_01_table: [1024, 1024, 512], outdoor_table_chair_set_01_chair: [1536, 1024, 512], metal_trash_can: [0, 1536, 512], flower_gazania: [1024, 1536, 512] };
-// peça: pasta, nós, triângulos desejados, deslocamento, erro
 const PECAS = {
   banco: ['modular_street_seating', ['legs_single', 'legs_single*', 'arm_rest_01', 'arm_rest_01*', 'back_support_r', 'back_support_l', 'suspended_support_01', 'crossbar', 'seat', 'seat_back'], 1500, [1.16, 0, 0], .02],
   mesa: ['outdoor_table_chair_set_01', null, 2200, [0, 0, 0], .02], lixo: ['metal_trash_can', ['metal_trash_can', 'metal_trash_can_handle_left', 'metal_trash_can_handle_right'], 900, [-.5, 0, 0], .02], floreira: ['planter_box_01', null, 700, [0, 0, 0], .02],

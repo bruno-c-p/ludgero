@@ -1,12 +1,8 @@
-// Mapa grande (M): a cidade em traço, com nome de rua e de lugar, os amigos da sala e o caminho até o ponto marcado.
-// Quem calcula o caminho é blood/jogo/rota.blood; aqui só se desenha o que ele manda. As ruas, os nomes e o chão vêm prontos de pipeline/blood/mapa.mjs.
 const $ = i => document.getElementById(i), CORES = ['#ff5c8f', '#4fd18b', '#5cb8ff', '#ffc53d', '#c792ff', '#ff8a4c', '#5ee0d8', '#e6e36a', '#ff7ad9', '#9ad14f', '#8fa8ff', '#ffb0a0'];
 const traco = (p, fecha) => { const t = new Path2D(); for (let i = 0; i < p.length; i += 2) t[i ? 'lineTo' : 'moveTo'](p[i], p[i + 1]); if (fecha) t.closePath(); return t; };
 
-// O chão é o mesmo de game/js/ui.js: o tipo de cada metro em surf.bin e, onde não há cidade, a foto do terreno bem escurecida.
-import { busca } from './rede.js?v=539f7e5362e6';
+import { busca } from './rede.js?v=fd0d443ee6f4';
 const S = 8192, SZ = 10240, X0 = -4296, Z0 = -3196, COL = { 1: [150, 160, 172], 2: [150, 160, 172], 3: [104, 98, 90], 4: [58, 66, 78], 5: [40, 47, 58], 6: [27, 62, 92], 7: [150, 160, 172], 8: [36, 66, 50] };
-// Aberto, o arquivo tem uns 9 MB e fica num bloco só, preenchido aos pedaços: o celular não tem folga para duas cópias. Quadrado de 16 m de um tipo só é um número; os outros têm dois metros em cada byte.
 async function abreMapa() {
   const b = await busca('mapa.bin'), c = new Uint8Array(await b.slice(0, 2).arrayBuffer()), l = (c[0] === 31 && c[1] === 139 ? b.stream().pipeThrough(new DecompressionStream('gzip')) : b.stream()).getReader();
   let d = null, n = 0, resto = []; for (;;) { const { done, value } = await l.read(); if (done) break; if (d) { d.set(value, n); n += value.length; continue; } resto.push(value); n += value.length; if (n < 16) continue; const k = new Uint8Array(await new Blob(resto).arrayBuffer()); d = new Uint8Array(new DataView(k.buffer).getUint32(0, true)); d.set(k); resto = null; }
@@ -15,7 +11,6 @@ async function abreMapa() {
   return [m, { foto, piso(x, z) { const k = qual[(z >> 4) * 512 + (x >> 4)]; if (k < 9) return k; const v = q[(k - 9) * 128 + (z & 15) * 8 + ((x & 15) >> 1)]; return x & 1 ? v >> 4 : v & 15; } }];
 }
 const COR = Object.entries(COL).reduce((l, [k, [r, v, b]]) => (l[k] = 0xff000000 | b << 16 | v << 8 | r, l), [0]);
-// uma faixa de cada vez: o desenho inteiro em números seria outro tanto de memória
 function pinta({ piso, foto }, x0, z0, n, st, alto = n) {
   const c = document.createElement('canvas'); c.width = n; c.height = alto; const g = c.getContext('2d'), F = 128, im = g.createImageData(n, F), d = new Uint32Array(im.data.buffer);
   for (let y = 0; y < alto; y += F) {
@@ -26,13 +21,9 @@ function pinta({ piso, foto }, x0, z0, n, st, alto = n) {
 }
 function risca(g, ruas, k, so) { g.lineCap = g.lineJoin = 'round'; for (const [i, cor, m, f] of [[0, '#7d766b', 5, 1.1], [1, '#96a0ac', 5, 1.1], [3, '#96a0ac', 5, 1.1], [2, '#ece2be', 9, 2.4]]) { if (so && i < 2) continue; g.strokeStyle = cor; g.lineWidth = Math.max(m, f / k); g.stroke(ruas[i]); } }
 
-// onde() devolve { x, z, yaw, marcas: [[x, z, qual]] }; nomes(i): apelido do amigo; marca(x, z) pede o caminho e marca() desiste; solta() larga as teclas que estavam apertadas
-// os veículos que ficam à mão pela cidade, na ordem de FIXOS em blood/jogo/lugares.blood, com as letras de game/js/mundo.js
 export const LETRA_FIXO = ['F', 'G', 'O', 'S', 'P', 'C', 'X', 'E', 'M', 'X', 'B', 'Z', 'H', 'b', 'b'];
-// bar, loja que vende bebida, restaurante, academia e o resto
 const RAMO = [['B', '#ffb52e'], ['L', '#6fd08c'], ['R', '#ff8a5c'], ['A', '#7cb8ff'], ['•', '#e8ece6']];
 const DRONE = 99, AMIGO = 100, DA_ENTREGA = 90, PEDIDO = { 90: { l: 'R', n: '', c: RAMO[2][1], s: 6 }, 91: { l: '!', n: 'Cliente', c: '#f6b93b', s: 9, fica: 1 } }; export const cor = i => CORES[(i - 1) % CORES.length];
-// uma marca k de blood/jogo/jogo.blood: { l: letra, n: nome, c: cor, s: tamanho, q: quadrada, fica: na beirada quando está longe }; 90 é restaurante, que aqui já vem na lista dos comércios, e 91 o cliente da entrega
 export const marca_ = (k, nomes) => PEDIDO[k] || (k === DRONE ? { l: 'D', n: 'Drone', c: '#fff', s: 8 } : k > AMIGO ? { l: [...nomes(k - AMIGO)][0].toUpperCase(), n: nomes(k - AMIGO), c: cor(k - AMIGO), s: 8, fica: 1 } : { l: LETRA_FIXO[k], n: '', c: '#e8ece6', s: 6, q: 1 });
 export function selo(g, x, z, { l, c, q }, s) { g.fillStyle = c; g.strokeStyle = '#111'; g.lineWidth = 2; g.beginPath(); if (q) g.rect(x - s, z - s, s * 2, s * 2); else g.arc(x, z, s, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#111'; g.font = `900 ${s * 1.45}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(l, x, z + s * .08); }
 
@@ -54,7 +45,6 @@ export function ligaMapa({ onde, marca, solta, nomes }) {
     g.setTransform(r, 0, 0, r, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle'; const usado = [], P = onde();
     const nome = (t, x, z, a, f, cor) => { if (x < -40 || z < 0 || x > w + 40 || z > h) return; g.font = f; const l = g.measureText(t).width / 2, mx = Math.abs(Math.cos(a)) * l + 8, mz = Math.abs(Math.sin(a)) * l + 9; if (usado.some(u => Math.abs(u[0] - x) < u[2] + mx && Math.abs(u[1] - z) < u[3] + mz)) return; usado.push([x, z, mx, mz]); g.save(); g.translate(x, z); g.rotate(a); g.lineWidth = 4; g.strokeStyle = '#10151ce0'; g.strokeText(t, 0, 0); g.fillStyle = cor; g.fillText(t, 0, 0); g.restore(); };
     for (const [x, z] of P.marcas) usado.push([X(x), Z(z), 12, 12]); if (k > .16) for (const [t, x, z] of M.lugares) nome(t, X(x), Z(z) - 15, 0, 'italic 600 13px Georgia', '#fff3cf'); for (const o of M.nomes) if (o.l * k > (o.k === 2 ? 45 : 85)) nome(o.nome, X(o.x), Z(o.z), o.a, '600 11px Arial', '#fff');
-    // comércios: a cor diz o ramo, e o nome aparece de perto; os aparelhos de uma academia são uma marca só
     let ja = ''; for (const l of P.lojas || []) { if (l.ramo === 3 && l.nome === ja) continue; ja = l.nome; const [L, c] = RAMO[l.ramo], x = X(l.x), z = Z(l.z); selo(g, x, z, { l: L, c, s: 7 }, k > .3 ? 7 : 5); if (k > .6) nome(l.nome, x, z + 17, 0, '700 12px Arial', '#ffe27a'); }
     for (const [x, z, i] of P.marcas) { if (i === DA_ENTREGA) continue; const m = marca_(i, nomes); selo(g, X(x), Z(z), m, m.s); if (k > .2 && m.n) { g.font = '700 12px Arial'; g.lineWidth = 3; g.strokeStyle = '#111'; g.strokeText(m.n, X(x), Z(z) + 20); g.fillStyle = '#ffe27a'; g.fillText(m.n, X(x), Z(z) + 20); } } const bola = (x, z, cor, m) => { g.beginPath(); g.arc(X(x), Z(z), m, 0, 7); g.fillStyle = cor; g.fill(); g.lineWidth = 2; g.strokeStyle = '#0c0f14'; g.stroke(); }; if (alvo) bola(alvo[0], alvo[1], '#b24bff', 8);
     g.save(); g.translate(X(P.x), Z(P.z)); g.rotate(Math.PI - P.yaw); g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#0c0f14'; g.stroke(); g.restore();
@@ -72,6 +62,5 @@ export function ligaMapa({ onde, marca, solta, nomes }) {
   c.addEventListener('pointermove', v => { const d = dedos.get(v.pointerId); if (!d) return; const x = TELA.x(v) - d[0], y = TELA.y(v) - d[1], o = [...dedos].find(([i]) => i !== v.pointerId)?.[1]; andou += Math.hypot(x, y); if (o) { const a = Math.hypot(d[0] - o[0], d[1] - o[1]), b = Math.hypot(TELA.x(v) - o[0], TELA.y(v) - o[1]); if (a > 10) zoom(b / a, (TELA.x(v) + o[0]) / 2, (TELA.y(v) + o[1]) / 2); } else { cx -= x / k; cz -= y / k; } d[0] = TELA.x(v); d[1] = TELA.y(v); desenha(); });
   c.addEventListener('pointerup', v => { if (dedos.delete(v.pointerId) && !dedos.size && andou < 8 && performance.now() - abertura > 250) { const x = (TELA.x(v) - TELA.w / 2) / k + cx, z = (TELA.y(v) - TELA.h / 2) / k + cz; if (alvo && Math.hypot(alvo[0] - x, alvo[1] - z) * k < 16) { alvo = null; rota = []; marca(); } else { alvo = [x, z]; marca(x, z); } desenha(); } }); c.addEventListener('pointercancel', v => dedos.delete(v.pointerId));
   $('mm').addEventListener('click', () => abre()); addEventListener('resize', desenha);
-  // o caminho novo chega a cada segundo e pouco; vazio quer dizer que se chegou
   return { rota(d) { rota = Array.from(d); if (!d.length) alvo = null; }, abre, aberto: () => aberto, marcado: () => !!alvo };
 }

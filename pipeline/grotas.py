@@ -1,14 +1,11 @@
-# Mata de grota: em pasto de morro, o fundo de cada sulco por onde a água desce tem uma fita de mata. A foto de satélite, com 10 m por ponto, perde quase todas.
-# Lê o relevo e acrescenta essas fitas ao canal da mata (vermelho) de game/data/mask.webp. Rode uma vez só, em cima da máscara que sai de build.py.
-# Uso: python3 -I pipeline/grotas.py game/data [previa.png]
 import sys, gzip, json
 import numpy as np
 from PIL import Image
 D = sys.argv[1]; w = json.load(open(f'{D}/world.json')); N = w['N']; X0, Z0 = w['X0'], w['Z0']
 b = open(f'{D}/height.bin', 'rb').read(); b = np.frombuffer(gzip.decompress(b) if b[:2] == b'\x1f\x8b' else b, np.uint8)
 e = b[:N * N].astype(np.int32) | b[N * N:2 * N * N].astype(np.int32) << 8; H = (np.cumsum(np.cumsum(((e >> 1) ^ -(e & 1)).reshape(N, N), 1), 0) & 65535) / 50.
-h = H[:-1, :-1].reshape(1024, 2, 1024, 2).mean((1, 3))  # 8 m por ponto, como a máscara
-def media(a, r):  # média em quadrado de 2r+1, duas vezes: quase redonda
+h = H[:-1, :-1].reshape(1024, 2, 1024, 2).mean((1, 3))
+def media(a, r):
     for _ in range(2):
         p = np.pad(a, r + 1, mode='edge').cumsum(0).cumsum(1); n = 2 * r + 1; a = (p[n:, n:] - p[:-n, n:] - p[n:, :-n] + p[:-n, :-n])[:a.shape[0], :a.shape[1]] / n ** 2
     return a

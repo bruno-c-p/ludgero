@@ -1,5 +1,3 @@
-/// Leitor de JSON em fita: uma passada só, um nó por valor, cada nó sabe onde acaba. Serve para os índices do jogo,
-/// que são nossos e bem formados; o que falta responde vazio em vez de falhar.
 namespace jogo
 
 @derive(Copy, Eq)
@@ -7,16 +5,13 @@ pub enum Tipo { Nada, Numero, Texto, Lista, Objeto }
 
 @derive(Copy)
 pub struct No {
-    /// O número; no texto, os bits dizem onde ele começa e acaba; na lista e no objeto, quantos itens têm.
     pub n: f64
-    /// Primeiro nó depois deste valor inteiro.
     pub prox: u32
     pub tipo: Tipo
 }
 
 priv fn trecho(ini: u64, fim: u64) -> f64 { std.f64.from_bits(ini | fim << 32) }
 
-/// O texto do nó `i`, em bytes.
 pub fn Json.letras(j: Json, i: u64) -> [u8] {
     let b = j.nos[i].n.to_bits()
     j.texto.view_of()[b & 0xFFFFFFFF..b >> 32]
@@ -24,12 +19,10 @@ pub fn Json.letras(j: Json, i: u64) -> [u8] {
 
 pub struct Json { pub texto: Vec<u8>, pub nos: Vec<No> }
 
-/// Endereço de valor que não existe.
 pub const NAO: u64 = 0xFFFFFFFF
 
 pub fn Json.le(d: [u8]) -> Json { Json.toma(d.to_vec()) }
 
-/// O mesmo, ficando com os bytes em vez de copiar.
 pub fn Json.toma(move d: Vec<u8>) -> Json {
     let nos: Vec<No> = Vec.with_capacity(d.len() / 5 + 4)
     let at: u64 = 0
@@ -37,7 +30,6 @@ pub fn Json.toma(move d: Vec<u8>) -> Json {
     Json { texto: move d, nos }
 }
 
-/// Para uma lista grande: um item de cada vez, no nó 0, com os nós do anterior já largados. Começa sem item nenhum.
 pub struct Passada { pub j: Json, at: u64 }
 
 pub fn Passada.nova(move d: Vec<u8>) -> Passada {
@@ -46,7 +38,6 @@ pub fn Passada.nova(move d: Vec<u8>) -> Passada {
     Passada { j: Json { texto: move d, nos: [] }, at: at + 1 }
 }
 
-/// Lê o próximo item; falso quando a lista acabou.
 pub fn Passada.proximo(mut p: Passada) -> bool {
     p.j.nos.clear()
     pula(p.j.texto, mut p.at)
@@ -149,7 +140,6 @@ pub fn Json.num(j: Json, i: u64) -> f64 { if j.tipo(i) == .Numero { j.nos[i].n }
 
 pub fn Json.f(j: Json, i: u64) -> f32 { j.num(i).to_f32() }
 
-/// Número sem sinal de 32 bits; zero quando falta ou não cabe.
 pub fn Json.inteiro(j: Json, i: u64) -> u32 {
     let n = j.num(i)
     if n >= 0.0 && n < 4294967296.0 { n.to_u32() } else { 0 }
@@ -157,7 +147,6 @@ pub fn Json.inteiro(j: Json, i: u64) -> u32 {
 
 pub fn Json.tipo(j: Json, i: u64) -> Tipo { if i < j.nos.len() { j.nos[i].tipo } else { .Nada } }
 
-/// Quantos itens a lista ou o objeto tem.
 pub fn Json.conta(j: Json, i: u64) -> u64 {
     match j.tipo(i) {
         .Lista => j.nos[i].n.to_u64(),
@@ -176,7 +165,6 @@ pub fn Json.str(j: Json, i: u64) -> str {
     std.text.from_utf8_lossy(j.letras(i))
 }
 
-/// O k-ésimo item de uma lista.
 pub fn Json.item(j: Json, i: u64, k: u64) -> u64 {
     if j.tipo(i) != .Lista || k >= j.conta(i) { return NAO }
     let q = i + 1
@@ -184,7 +172,6 @@ pub fn Json.item(j: Json, i: u64, k: u64) -> u64 {
     q
 }
 
-/// O valor de uma chave.
 pub fn Json.em(j: Json, i: u64, nome: str) -> u64 {
     if j.tipo(i) != .Objeto { return NAO }
     let q = i + 1
@@ -195,7 +182,6 @@ pub fn Json.em(j: Json, i: u64, nome: str) -> u64 {
     NAO
 }
 
-/// Endereço de cada item de uma lista, para percorrer.
 pub fn Json.itens(j: Json, i: u64) -> Vec<u64> {
     let v: Vec<u64> = []
     if j.tipo(i) != .Lista { return v }
@@ -207,7 +193,6 @@ pub fn Json.itens(j: Json, i: u64) -> Vec<u64> {
     v
 }
 
-/// Lista só de números.
 pub fn Json.nums(j: Json, i: u64) -> Vec<f32> {
     let v: Vec<f32> = []
     if j.tipo(i) != .Lista { return v }

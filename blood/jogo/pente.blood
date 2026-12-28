@@ -1,12 +1,8 @@
-/// Cabelo em volume, com as contas de `penteia` em game/js/chars.js: a superfície sobe e desce em tufos que correm no sentido do
-/// penteado, e por cima vão as mechas, fitas estreitas que nascem no couro e acabam cada uma numa altura.
 namespace jogo
 
-/// De cada corpo: quanto o cabelo sobe em tufos, comprimento da mecha, quanto a ponta se afasta, quanto espalha e se vai preso atrás.
 const PENTE: [[f32; 5]; 15] = [[0.0015, 0.040, 0.07, 0.12, 1.0], [0.0012, 0.036, 0.06, 0.12, 1.0], [0.0020, 0.046, 0.10, 0.20, 0.0], [0.0030, 0.050, 0.14, 0.30, 0.0], [0.0035, 0.044, 0.26, 0.42, 0.0], [0.0015, 0.036, 0.08, 0.14, 1.0], [0.0060, 0.031, 0.30, 0.50, 0.0], [0.0065, 0.026, 0.50, 0.95, 0.0], [0.0020, 0.015, 0.40, 0.70, 0.0], [0.0035, 0.017, 0.34, 0.50, 0.0], [0.0030, 0.017, 0.36, 0.50, 0.0], [0.0010, 0.010, 0.34, 0.60, 0.0], [0.0010, 0.010, 0.34, 0.60, 0.0], [0.0038, 0.019, 0.40, 0.55, 0.0], [0.0055, 0.028, 0.38, 0.70, 0.0]]
 const MECHAS: u64 = 300
 
-/// O sorteio de `rng` em game/js/core.js, para as mechas caírem no mesmo lugar.
 struct Dado { s: u32 }
 
 @overflow(wrap)
@@ -34,7 +30,6 @@ priv fn um(a: [f32; 3]) -> [f32; 3] {
     if l < 1.0e-9 { a } else { [a[0] / l, a[1] / l, a[2] / l] }
 }
 
-/// `d` deitado na superfície de normal `n`.
 priv fn deitado_em(d: [f32; 3], n: [f32; 3]) -> [f32; 3] {
     let e = vez(d, n)
     um([d[0] - e * n[0], d[1] - e * n[1], d[2] - e * n[2]])
@@ -56,7 +51,6 @@ priv fn poe_ponto(mut f: Malha, i: u64, p: [f32; 3], n: [f32; 3]) {
     f.v[i * PASSO + 3] = f.v[i * PASSO + 3] & 0xFF000000 | normal(n[0], n[1], n[2])
 }
 
-/// Altura do tufo neste ponto, de 0 a 1.
 priv fn Pente.alt(q: Pente, p: [f32; 3]) -> f32 {
     let y = p[1] - q.cy
     let z = p[2] - q.cz
@@ -69,7 +63,6 @@ priv fn Pente.alt(q: Pente, p: [f32; 3]) -> f32 {
     limita(0.5f32 + s * 0.28, -0.1, 1.1) * suave(0.05, 0.5, t)
 }
 
-/// Acha o meio da cabeça e levanta os tufos nos pontos `v0..v0 + nv`. `fm`: quanto cabelo há em cada ponto, de 0 a 255.
 pub fn Pente.novo(k: u64, v0: u64, nv: u64, fm: [f32], mut f: Malha) -> Pente {
     let q = Pente { k, d: Dado.novo((k * 77 + 5).to_u32()), cy: 0.0, cz: 0.0, ondas: [[0.0f32; 4]; 5] }
     let n: f32 = 0.0
@@ -108,7 +101,6 @@ pub fn Pente.novo(k: u64, v0: u64, nv: u64, fm: [f32], mut f: Malha) -> Pente {
     q
 }
 
-/// Para onde o cabelo corre neste ponto: desce do redemoinho, ou vai para onde está preso.
 priv fn Pente.rumo(q: Pente, p: [f32; 3], n: [f32; 3]) -> [f32; 3] {
     let (ry, rz) = (q.cy + 0.025, q.cz - 0.1)
     if PENTE[q.k][4] < 0.5 { return deitado_em([0.0, if p[1] > q.cy { -0.898f32 } else { -1.796f32 }, 0.44], n) }
@@ -116,8 +108,6 @@ priv fn Pente.rumo(q: Pente, p: [f32; 3], n: [f32; 3]) -> [f32; 3] {
     deitado_em([0.0f32 - p[0], ry - p[1] + 0.22 * suave(-0.03, 0.07, p[2] - q.cz), rz - p[2]], n)
 }
 
-/// Põe as mechas no fim da malha, sorteadas pela área das faces com cabelo e mais juntas na beirada. Cada ponto leva a pele e a
-/// expressão do canto mais perto; na quarta coluna de `x`: altura na mecha, semente (de 3 para cima) e lado.
 pub fn Pente.mechas(mut q: Pente, v0: u64, ix: [f32], faces: [f32], fm: [f32], mut f: Malha, mut x: Vec<u32>) {
     let h = PENTE[q.k]
     let ac: Vec<f32> = Vec.with_capacity(faces.len())
@@ -170,7 +160,6 @@ pub fn Pente.mechas(mut q: Pente, v0: u64, ix: [f32], faces: [f32], fm: [f32], m
             }
         }
         nn = um(nn)
-        // na testa a maioria é curta e umas poucas descem mais: sem isso a franja acaba em linha
         let fr = suave(q.cz + 0.035, q.cz + 0.055, pt[2])
         let comp = h[1] * (0.55f32 + 0.8 * q.d.rola()) * (0.55f32 + 0.45 * fo)
         let r = q.d.rola()
@@ -213,7 +202,6 @@ pub fn Pente.mechas(mut q: Pente, v0: u64, ix: [f32], faces: [f32], fm: [f32], m
     }
 }
 
-/// O esqueleto tem duas partes por dedo e a mão tem três: a última já vem dobrada na malha. `rq` e `rp`: giro e lugar dos ossos em repouso.
 pub fn falange(v0: u64, nv: u64, rq: [f32], rp: [f32], mut f: Malha) {
     for l in 0..2u64 {
         for d in 1..5u64 {

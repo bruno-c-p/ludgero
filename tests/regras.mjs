@@ -1,0 +1,45 @@
+// Duas regras do código em Blood, que pegam erros que já aconteceram:
+// - chão: em blood/jogo/, quem põe ou move coisa não ganha leitura nova de m.altura( nem m.chao(, que só veem o relevo e
+//   deixam a ponte e o vão de fora (8c7d9298). Use Mundo.pisa. As leituras que já existem estão contadas em CHAO, por arquivo.
+// - pow: nos programas de cor (blood/**/*.blood), nada de pow(1.-max(...),n): o arredondamento deixa a base abaixo de zero
+//   e a potência dá valor inválido, o ponto preto de 64cb350c.
+// Uso: node tests/regras.mjs [commit [commit-base]]
+//   sem commit, olha os arquivos da pasta, inclusive os fora do git; com commit-base, as contas de CHAO vêm dele.
+// Saída: 0 passou, 1 achou, 2 o git falhou.
+import { spawnSync } from 'child_process'; import path from 'path'; import { fileURLToPath } from 'url';
+
+// Desenho e enfeite: assentam malha e planta no relevo de propósito.
+const ENFEITE = ['avulsas', 'beira', 'bosque', 'capim', 'cidade', 'noite', 'quadro', 'ruas', 'sujeira'];
+// Leituras de relevo em cada arquivo que põe ou move coisa. Subir um número é uma linha aqui, com o motivo.
+const CHAO = { drone: 2, jogo: 5, pombos: 5, povo: 1, relato: 2, treino: 1, vacas: 3, vida: 1 };
+
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), [commit, base] = process.argv.slice(2);
+const LEITURA = /(^|[^\w.])(j\.)?m\.(altura|chao)\(/;
+
+function busca(padrao, onde, arquivos) {
+  const r = spawnSync('git', ['grep', '-n', '-I', ...(onde ? [] : ['--untracked']), ...padrao, ...(onde ? [onde] : []), '--', arquivos], { cwd: RAIZ, encoding: 'utf8' });
+  if (r.status > 1) { console.log(r.stderr.trim()); process.exit(2); }
+  return r.stdout.split('\n').filter(Boolean).map(l => { const [arquivo, linha, ...t] = (onde ? l.slice(onde.length + 1) : l).split(':'); return { arquivo, linha, texto: t.join(':') }; });
+}
+function leituras(onde) {
+  const por = {};
+  for (const a of busca(['-E', '(altura|chao)\\('], onde, 'blood/jogo/*.blood')) {
+    const nome = path.basename(a.arquivo, '.blood'), m = a.texto.match(LEITURA);
+    if (!m || a.texto.slice(0, m.index).includes('//') || nome === 'mundo' || ENFEITE.includes(nome)) continue;
+    (por[nome] ??= []).push(a);
+  }
+  return por;
+}
+
+const erros = [], agora = leituras(commit);
+const limite = base ? Object.fromEntries(Object.entries(leituras(base)).map(([n, l]) => [n, l.length])) : CHAO;
+for (const [nome, l] of Object.entries(agora)) {
+  if (l.length <= (limite[nome] ?? 0)) continue;
+  erros.push(`blood/jogo/${nome}.blood: ${l.length} leituras de m.altura/m.chao, o limite é ${limite[nome] ?? 0}. Para pôr ou mover coisa use Mundo.pisa, que vê ponte e vão; se for desenho, ponha o arquivo em ENFEITE em tests/regras.mjs.`);
+  for (const a of l) erros.push(`  ${a.arquivo}:${a.linha}: ${a.texto.trim().slice(0, 120)}`);
+}
+for (const a of busca(['-F', 'pow(1.-max('], commit, 'blood/*.blood'))
+  erros.push(`${a.arquivo}:${a.linha}: pow(1.-max(...),n) pode dar valor inválido; use pow(clamp(1.-...,0.,1.),n).`);
+
+console.log(erros.length ? erros.join('\n') : 'Regras: nada achado.');
+process.exit(erros.length ? 1 : 0);

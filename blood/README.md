@@ -64,14 +64,12 @@ Placa fraca (Mali-G57 e parecidas; `placaFraca`, em `game/blood/aparelho.js`) re
 Precisa da Blood e do LLVM 20 (`clang-20` e `wasm-ld-20`; o 18 não lê o que ela gera).
 
 ```sh
-cd blood
 export BLOOD_CC=/usr/bin/clang-20 BLOOD_WASM_LD=/usr/bin/wasm-ld-20
-blood check .
-blood build jogo --cdylib --target wasm32-unknown-unknown --opt 3 -o ../game/blood/jogo.wasm
-node ../pipeline/blood/versao.mjs   # amarra a página a este jogo.wasm
+(cd blood && blood check .)
+pipeline/blood/compila.sh   # compila e amarra a página a este jogo.wasm
 ```
 
-O `jogo.wasm` fica no repositório para o jogo publicar sem etapa de build. Com `--symbols`, um defeito mostra o nome da função no console.
+O `jogo.wasm` fica no repositório para o jogo publicar sem etapa de build. O `compila.sh` parte sempre de um banco vazio, porque com o banco de outra compilação o mesmo código dá outro binário; assim o GitHub refaz e compara byte a byte em todo PR. Com `--symbols`, um defeito mostra o nome da função no console.
 
 ## Salas
 

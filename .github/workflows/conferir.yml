@@ -1,0 +1,21 @@
+name: Conferir
+on:
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+concurrency: { group: 'conferir-${{ github.workflow }}-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  node:
+    name: Gerados em dia e regras da sala
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - run: node tests/gerados.mjs
+      - run: node tests/blood/pacotes.mjs
+      - working-directory: servidor
+        run: npm ci --ignore-scripts --no-audit --no-fund && npm test

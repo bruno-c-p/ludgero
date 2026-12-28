@@ -1,4 +1,4 @@
-// Acusa arquivo gerado por pipeline/blood que ficou velho: o que o gerador lê mudou e nenhuma das saídas dele mudou. A tabela é origens.json.
+// Acusa arquivo gerado por pipeline/blood que ficou velho: o que o gerador lê mudou e a saída principal dele (a primeira da lista) não. A tabela é origens.json.
 //   node pipeline/blood/origens.mjs              confere a tabela no último commit: caminhos que existem, todo script listado
 //   node pipeline/blood/origens.mjs <base>       e julga os commits de <base>...HEAD, como o CI faz num PR
 // Mudança que não muda a saída, ou refeita que deu o mesmo arquivo: uma linha num commit do PR, "Gerado-ok: pele.mjs: <por quê>".
@@ -18,7 +18,7 @@ export const entradas = (T, rev, nome) => { const g = T.geradores[nome];
 
 export function tabela(T, rev) {
   const e = [], scripts = [...arquivos(rev)].filter(f => /^pipeline\/blood\/[^/]+\.(mjs|py)$/.test(f)).map(f => path.posix.basename(f));
-  for (const f of scripts) if (!T.geradores[f] && !T.fora[f]) e.push(`pipeline/blood/${f} não está em pipeline/blood/origens.json. Se ele grava arquivo para o jogo, ponha-o em "geradores" com o que grava ("saidas"), o comando que refaz ("refaz") e o que ele lê além dos imports com caminho fixo ("le" para arquivos, "pagina" para módulos do jogo antigo que ele usa no navegador). Se não grava, ponha em "fora" com o porquê.`);
+  for (const f of scripts) if (!T.geradores[f] && !T.fora[f]) e.push(`pipeline/blood/${f} não está em pipeline/blood/origens.json. Se ele grava arquivo para o jogo, ponha-o em "geradores" com o que grava ("saidas", a principal primeiro), o comando que refaz ("refaz") e o que ele lê além dos imports com caminho fixo ("le" para arquivos, "pagina" para módulos do jogo antigo que ele usa no navegador). Se não grava, ponha em "fora" com o porquê.`);
   for (const [nome, g] of Object.entries(T.geradores)) {
     if (!scripts.includes(nome)) e.push(`origens.json cita ${nome}, que não existe em pipeline/blood.`);
     for (const p of [...g.saidas, ...(g.le || [])]) if (!casa(rev, p).length) e.push(`${nome}: não achei ${p}.`);
@@ -35,9 +35,9 @@ export function julga(T, base, head) {
     else ok.set(m[1], m[2].trim());
   }
   for (const [nome, g] of Object.entries(T.geradores)) {
-    const lidos = [...entradas(T, head, nome)].filter(f => mudou.has(f)), saidas = g.saidas.flatMap(p => casa(head, p)), refeito = !saidas.length || saidas.some(f => mudou.has(f));
+    const lidos = [...entradas(T, head, nome)].filter(f => mudou.has(f)), principal = casa(head, g.saidas[0]), refeito = !principal.length || principal.some(f => mudou.has(f));
     if (!lidos.length || refeito || ok.has(nome)) continue;
-    e.push(`${g.saidas.join(', ')} não foi refeito, mas o que ${nome} lê mudou:\n${lidos.slice(0, 8).map(f => '  ' + f).join('\n')}${lidos.length > 8 ? `\n  e mais ${lidos.length - 8}` : ''}\n  refaça: ${g.refaz}${g.aviso ? `\n  atenção: ${g.aviso}` : ''}\n  se a mudança não muda a saída, ou refazer deu o mesmo arquivo, ponha num commit deste PR a linha\n    Gerado-ok: ${nome}: <por quê>`);
+    e.push(`${g.saidas[0]} não foi refeito, mas o que ${nome} lê mudou:\n${lidos.slice(0, 8).map(f => '  ' + f).join('\n')}${lidos.length > 8 ? `\n  e mais ${lidos.length - 8}` : ''}\n  refaça: ${g.refaz}${g.aviso ? `\n  atenção: ${g.aviso}` : ''}\n  se a mudança não muda a saída, ou refazer deu o mesmo arquivo, ponha num commit deste PR a linha\n    Gerado-ok: ${nome}: <por quê>`);
   }
   return e;
 }

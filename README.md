@@ -112,7 +112,7 @@ Precisam de `npm install -g playwright` e do Chromium dele.
 node tests/roda.mjs               # todos juntos, com um resultado só no fim
 ```
 
-Ele liga o servidor da sala, roda ao mesmo tempo o que couber no processador e na memória e não repete o que já passou com os mesmos arquivos. A abertura completa, que segura um arquivo por vez e leva muito mais que o resto, só entra quando muda o código que baixa ou abre arquivos, ou a lista deles. As opções:
+Ele liga o servidor da sala, roda ao mesmo tempo o que couber no processador e na memória e não repete o que já passou com os mesmos arquivos, o mesmo Node e o mesmo Playwright. Cada teste que passa é anotado na hora, em `~/.cache/ludgero-testes` ou na pasta de `LUDGERO_TESTES`, então uma rodada interrompida continua de onde parou. Com mudança fora do commit, nada é aproveitado nem anotado. A abertura completa, que segura um arquivo por vez e leva muito mais que o resto, só entra quando muda o código que baixa ou abre arquivos, ou a lista deles. As opções:
 
 ```text
 Uso: node tests/roda.mjs [parte do nome dos testes; sem nada, todos] [--tudo] [--de-novo] [--lista]
@@ -137,6 +137,7 @@ node tests/blood/benchmark.mjs    # o botão Benchmark de Opções, do começo a
 node tests/blood/academia.mjs     # dois jogadores: um treina e o outro vê o músculo (com `npm run dev` em servidor/)
 node tests/blood/destroi.mjs      # carro amassa, quem dirige voa e a sala vê igual (com `npm run dev` em servidor/)
 node tests/blood/roubo_sala.mjs   # dois jogadores roubam o mesmo carro (com `npm run dev` em servidor/)
+node --test tests/roda.teste.mjs  # o próprio roda.mjs: o que ele repete, o que aproveita e o que esquece (sem navegador)
 node tests/regras.mjs             # recusa leitura nova de m.altura/m.chao em quem move coisa e pow(1.-max( nos programas de cor; aceita um commit
 cd servidor && npm test           # regras da sala
 ```

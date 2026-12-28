@@ -1,4 +1,4 @@
-import { spawn, execFileSync } from 'child_process'; import { createHash } from 'crypto'; import fs from 'fs'; import net from 'net'; import os from 'os'; import path from 'path'; import { fileURLToPath } from 'url';
+import { spawn, execFileSync } from 'child_process'; import { createHash } from 'crypto'; import fs from 'fs'; import { createRequire } from 'module'; import net from 'net'; import os from 'os'; import path from 'path'; import { fileURLToPath } from 'url';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), PORTA = 8799, MINUTO = 60000;
 const args = process.argv.slice(2), tem = o => args.includes(o), filtros = args.filter(a => !a.startsWith('--'));
@@ -28,12 +28,16 @@ function carregamento() {
   return soma(JSON.stringify([js, pedidos, le('pipeline/blood/cedo.json'), Object.keys(JSON.parse(le('pipeline/blood/pacotes.json'))), le('tests/blood/abertura.mjs')]));
 }
 
-const PASTA = process.env.LUDGERO_TESTES || (fs.existsSync('/mnt/project-files') ? '/mnt/project-files/testes' : '');
+const PASTA = process.env.LUDGERO_TESTES || (fs.existsSync('/mnt/project-files') ? '/mnt/project-files/testes' : path.join(os.homedir(), '.cache/ludgero-testes'));
 const DEPENDE = ['game', 'servidor/src', 'servidor/wrangler.jsonc', 'servidor/package-lock.json'];
 const semMudanca = () => !git('status', '--porcelain', '--', ...DEPENDE, 'servidor/teste.mjs', 'tests', 'blood', 'pipeline/blood'), limpo = semMudanca();
 const arvore = f => git('rev-parse', 'HEAD:' + f);
-const conteudo = () => DEPENDE.map(arvore).join(), CONTEUDO = conteudo(), COMMIT = git('rev-parse', '--short', 'HEAD');
-const chave = t => soma([CONTEUDO, t.soma, ...t.argumentos].join('|'));
+const CONTEUDO = DEPENDE.map(arvore).join(), COMMIT = git('rev-parse', '--short', 'HEAD');
+const retrato = () => [...DEPENDE, 'servidor/teste.mjs', 'tests'].map(arvore).join(), RETRATO = retrato();
+const GLOBAIS = execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim();
+const playwright = () => { try { const r = createRequire('/usr/lib/node_modules/'); return r(r.resolve('playwright/package.json', { paths: ['/usr/lib/node_modules', ...(process.env.NODE_PATH || '').split(path.delimiter).filter(Boolean), GLOBAIS] })).version; } catch { return ''; } };
+const MAQUINA = [process.platform, process.arch, process.version, playwright()].join();
+const chave = t => soma([CONTEUDO, MAQUINA, t.soma, ...t.argumentos].join('|'));
 const ficha = k => path.join(PASTA, k + '.json');
 const lido = k => { try { return JSON.parse(fs.readFileSync(ficha(k), 'utf8')); } catch { return null; } };
 function anota(k, dados) {
@@ -56,7 +60,7 @@ const mata = p => { try { process.kill(-p.pid, 'SIGKILL'); } catch { } };
 const acaba = codigo => { for (const p of vivos) mata(p); process.exit(codigo); };
 process.on('SIGINT', () => acaba(130)); process.on('SIGTERM', () => acaba(143));
 const REGISTROS = fs.mkdtempSync(path.join(os.tmpdir(), 'ludgero-testes-'));
-const ambiente = { ...process.env, WRANGLER_SEND_METRICS: 'false', SALA_PRONTA: '1', NODE_PATH: [process.env.NODE_PATH, fila.length ? execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim() : ''].filter(Boolean).join(path.delimiter) };
+const ambiente = { ...process.env, WRANGLER_SEND_METRICS: 'false', SALA_PRONTA: '1', NODE_PATH: [process.env.NODE_PATH, GLOBAIS].filter(Boolean).join(path.delimiter) };
 
 function abre(cmd, a, cwd, registro) {
   const saida = fs.openSync(registro, 'w'), p = spawn(cmd, a, { cwd, env: ambiente, detached: true, stdio: ['ignore', saida, saida] }); fs.closeSync(saida);
@@ -80,6 +84,15 @@ async function ligaSala() {
   console.log(fs.readFileSync(registro, 'utf8').slice(-1500)); console.log('O servidor da sala não abriu.'); acaba(2);
 }
 
+let mudou = false;
+function guarda(t, r) {
+  if (!r.ok) { fs.rmSync(ficha(chave(t)), { force: true }); if (COMPLETA.includes(t)) fs.rmSync(ficha(CARGA), { force: true }); return; }
+  if (!limpo || mudou) return;
+  if (!semMudanca() || retrato() !== RETRATO) { mudou = true; return console.log('Os arquivos mudaram durante a rodada: daqui em diante nada é anotado.'); }
+  const dados = { commit: COMMIT, quando: new Date().toISOString() }; anota(chave(t), { teste: t.nome, ...dados, segundos: r.segundos });
+  if (completa && COMPLETA.every(c => resultado.get(c)?.ok || feitos.some(([f]) => f === c))) anota(CARGA, dados);
+}
+
 const t0 = Date.now(), VAGAS = Math.max(2, +process.env.VAGAS || os.cpus().length), MEMORIA = Math.max(7, os.freemem() / 2 ** 30 * .85), resultado = new Map();
 if (fila.some(t => t.sala)) await ligaSala();
 await new Promise(pronto => {
@@ -88,7 +101,7 @@ await new Promise(pronto => {
     for (let i = 0; i < espera.length;) {
       const t = espera[i]; if (t.vagas > livres || t.gb > sobra) { i++; continue; }
       espera.splice(i, 1); livres -= t.vagas; sobra -= t.gb; rodando++;
-      roda(t, 1).then(r => { resultado.set(t, r); livres += t.vagas; sobra += t.gb; rodando--; passa(); });
+      roda(t, 1).then(r => { resultado.set(t, r); guarda(t, r); livres += t.vagas; sobra += t.gb; rodando--; passa(); });
     }
     if (!rodando && !espera.length) pronto();
   };
@@ -97,11 +110,6 @@ await new Promise(pronto => {
 const caidos = fila.filter(t => !resultado.get(t).ok), ruins = [], instaveis = [];
 if (caidos.length) console.log('De novo, um de cada vez:');
 for (const t of caidos) { const r = await roda(t, 2); (r.ok ? instaveis : ruins).push(t); }
-
-const agora = new Date().toISOString(), commit = COMMIT;
-const vale = PASTA && limpo && semMudanca() && conteudo() === CONTEUDO; if (limpo && !vale && PASTA) console.log('Os arquivos mudaram durante a rodada: o resultado não foi anotado.');
-if (vale) for (const t of fila) { const r = resultado.get(t); if (r.ok) anota(chave(t), { teste: t.nome, commit, quando: agora, segundos: r.segundos }); }
-if (vale && completa && COMPLETA.every(t => resultado.get(t)?.ok || feitos.some(([f]) => f === t))) anota(CARGA, { commit, quando: agora });
 
 for (const t of [...ruins, ...instaveis]) { const r = resultado.get(t); console.log(`\n${ruins.includes(t) ? 'FALHOU' : 'INSTÁVEL'}  ${t.nome} (${r.motivo})\n${r.texto.split('\n').filter(l => /RUIM|PULA|Error|not ok|travaram/.test(l)).slice(0, 8).join('\n') || r.texto.slice(-600)}\nregistro: ${r.registro}`); }
 const s = Math.round((Date.now() - t0) / 1000), passaram = fila.length - ruins.length - instaveis.length;

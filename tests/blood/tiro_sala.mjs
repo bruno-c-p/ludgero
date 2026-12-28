@@ -2,7 +2,7 @@
 // Uso: com `npx wrangler dev --port 8799` rodando em servidor/, node tests/blood/tiro_sala.mjs
 import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), PORTA = process.env.PORTA || 8799, dorme = t => new Promise(r => setTimeout(r, t));
-const b = await chromium.launch({ args: ['--use-gl=angle', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
 const sala = 'tiro-' + (1000 + Math.random() * 9000 | 0), P = []; let ruins = 0;
 for (const n of ['Ana', 'Beto']) {
   const p = await (await b.newContext({ viewport: { width: 1000, height: 640 } })).newPage(); P.push(p);

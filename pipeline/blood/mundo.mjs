@@ -1,10 +1,10 @@
-// Tira de game/data/world.json e roads.bin só o que a versão em Blood usa: game/blood/mundo.json (rio, construções, ruas e índice dos meios-fios) e
+// Tira de game/data/world.json e roads.bin só o que a versão em Blood usa: game/blood/mundo.json (rio, construções, ruas, quais são pista de avenida com canteiro e índice dos meios-fios) e
 // game/blood/guias.bin (os meios-fios). O resto de roads.bin são as malhas da versão em JavaScript, que aqui vêm de detalhe.bin e do chão.
 // E de game/arv/q/lista.json, game/blood/quadras.json: o lugar das quadras e das obras, as paredes e, nos bairros, as caixas de longe (blood/jogo/cidade.blood).
 // O relevo chega ao jogo aos pedaços (pedacos.py), então o que é assentado nele de uma vez já leva a altura daqui: cada obra, os muros que seguem o terreno, os cantos das
 // construções sem modelo e as cabeceiras das pontes.
 // Rode quando um dos três ou o height.bin mudar, e depois o espreme.py e o versao.mjs. Uso: node pipeline/blood/mundo.mjs
-import { readFileSync, writeFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { aperta } from '../aperta.mjs';
+import { readFileSync, writeFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { aperta } from '../aperta.mjs'; import { canteiros } from './canteiro.mjs';
 const JOGO = new URL('../../game/', import.meta.url), w = JSON.parse(readFileSync(new URL('data/world.json', JOGO))), r = gunzipSync(readFileSync(new URL('data/roads.bin', JOGO)));
 const g = gunzipSync(readFileSync(new URL('data/height.bin', JOGO))), CX = 2049, nh = g.length / 2, CZ = nh / CX, H = new Uint16Array(nh);
 for (let z = 0, k = 0; z < CZ; z++) for (let x = 0, q = 0; x < CX; x++, k++) { const e = g[k] | g[k + nh] << 8; q += (e >> 1) ^ -(e & 1); H[k] = (z ? H[k - CX] : 0) + q; }
@@ -17,7 +17,7 @@ const piso = ([x, z], [bx, bz], D, alt = 0) => { const l = Math.hypot(bx - x, bz
 const cantos = b => { const [x, z] = b[3], c = Math.cos(b[4]), s = Math.sin(b[4]), p = b[7] || !(b[8]?.length >= 8) ? [-1, -1, 1, -1, 1, 1, -1, 1].map((_, i, l) => i % 2 ? z + s * b[5] * l[i - 1] + c * b[6] * l[i] : x + c * b[5] * l[i] - s * b[6] * l[i + 1]) : b[8].flat(); const r = []; for (let i = 0; i + 1 < p.length; i += 2) r.push(mm(altura(p[i], p[i + 1]))); return r; };
 let o = 0; const bl = [], curb = w.mesh.curb.map(([i, j, em, n]) => { const c = r.subarray(em, em + n * 8), l = [i, j, o, c.length / 8]; bl.push(c); o += c.length; return l; });
 const tudo = Buffer.concat(bl); writeFileSync(new URL('blood/guias.bin', JOGO), aperta(tudo, [[0, tudo.length / 8, 4, 2]]));
-writeFileSync(new URL('blood/mundo.json', JOGO), JSON.stringify({ river: w.river, bld: w.bld.map(b => [b[0], b[1], 0, ...b.slice(3, 9), cantos(b)]), roads: w.roads.map(r => { if (!r[4]) return r; const q = r.slice(), p = r[6].flat(); q[11] = [altura(p[0], p[1]), altura(p.at(-2), p.at(-1))].map(mm); return q.length > 12 ? (() => { throw Error('a rua já usa a posição 11'); })() : Array.from(q, v => v ?? null); }), mesh: { curb } }));
+writeFileSync(new URL('blood/mundo.json', JOGO), JSON.stringify({ river: w.river, bld: w.bld.map(b => [b[0], b[1], 0, ...b.slice(3, 9), cantos(b)]), roads: w.roads.map(r => { if (!r[4]) return r; const q = r.slice(), p = r[6].flat(); q[11] = [altura(p[0], p[1]), altura(p.at(-2), p.at(-1))].map(mm); return q.length > 12 ? (() => { throw Error('a rua já usa a posição 11'); })() : Array.from(q, v => v ?? null); }), cant: canteiros(w.roads), mesh: { curb } }));
 const lista = JSON.parse(readFileSync(new URL('arv/q/lista.json', JOGO))).filter(q => q && typeof q === 'object' && !Array.isArray(q));
 const quadras = lista.map(({ nome, c, r, bairro, tira, obras }) => ({ nome, c, r, y: mm(altura(...c)), ...bairro && { bairro: 1 }, ...tira && { tira }, obras: obras.map(({ a, b, D, cola, alt, solidos = [], fundo }) => {
   const o = { a, b }; if (cola) o.cola = 1; else o.y = piso(a, b, D, alt); // sem lugar na lista, o jogo lê zero

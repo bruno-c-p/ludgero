@@ -9,7 +9,7 @@ const { chromium } = createRequire('/usr/lib/node_modules/')('playwright');
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../game'), VAZIO = process.argv.includes('--vazio'), TOQUE = process.argv.includes('--toque'), SO = process.argv.slice(2).filter(a => !a.startsWith('--')), JUNTOS = 2;
 const TIPO = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', css: 'text/css', jpg: 'image/jpeg' };
 const DADO = /\.(bin|json|webp|jpg)$/;
-const b = await chromium.launch({ args: ['--use-gl=angle', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
 
 /** Abre a página segurando `alvo`; devolve o defeito (vazio se abriu) e os arquivos pedidos. */
 async function abre(alvo) {

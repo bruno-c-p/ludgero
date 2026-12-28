@@ -10,7 +10,7 @@ const srv = http.createServer((q, r) => {
   r.writeHead(200, { 'content-type': TIPO[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
 }).listen(0, '127.0.0.1');
 await new Promise(r => srv.on('listening', r));
-const b = await chromium.launch({ args: ['--use-gl=angle', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
 const p = await b.newPage({ viewport: { width: 160, height: 90 } });
 let ruins = 0; const diz = (nome, r) => { console.log(r ? 'RUIM' : 'ok', nome, r); if (r) ruins++; };
 p.on('pageerror', e => diz('página', String(e).slice(0, 300)));

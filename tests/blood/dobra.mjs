@@ -11,7 +11,7 @@ const srv = http.createServer((q, r) => {
   r.writeHead(200, { 'content-type': TIPO[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
 }).listen(0, '127.0.0.1');
 await new Promise(r => srv.on('listening', r));
-const b = await chromium.launch({ args: ['--use-gl=angle', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
 let ruins = 0; const diz = (certo, nome, nota = '') => { console.log(certo ? 'ok' : 'RUIM', nome, nota); if (!certo) ruins++; };
 for (const liga of ['', '&dobra', '&dobra&fraco']) {
   const p = await (await b.newContext({ viewport: { width: 640, height: 300 }, hasTouch: true, isMobile: true })).newPage(), erros = [];

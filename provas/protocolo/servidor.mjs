@@ -93,6 +93,11 @@ const LIM = Number(cst(servidor, /bruto\.length > ([\de.]+)\)/)[1]);
 const fechado = (() => { const s3 = novaSala(), w = s3.entra(); s3.diz(w, 'x'.repeat(LIM + 1)); return w.fechou; })();
 poe('S13', pr(teto < LIM && fechado === 1009), 'PROVED', `sem a lista 'r', o maior aviso do jogo tem ${teto} letras, abaixo das ${LIM} em que a sala fecha (1009)`);
 
+const s4 = novaSala(), [dele, outro] = [s4.entra(), s4.entra()]; outro.tira();
+s4.diz(dele, { t: 'e', ms: 1, p: [0, 0, 0, 0, 'idle', 0, 0, 0, 0, 0], c: [['s9-1', 'gol', 0, 1, 0, ...Array(16).fill(0)]] });
+const repassado = outro.tira().find(m => m.t === 'e').c[0][3];
+poe('M1b', repassado === 1 ? 'PROVED' : 'LATENT', 'LATENT', `carro com dirige 1 de quem diz estar fora dele chega aos outros com dirige ${repassado}: a sala zera c[3] no mesmo array que vai no aviso; o jogo não manda isso`);
+
 const sessDe = sorte => sorte % Number(mod24) + +soma;
 const parSorte = [0, Number(mod24)], pares = 6 * 5 / 2, chance = pares / Number(mod24);
 poe('S14', parSorte[1] <= 0xFFFFFFFF && sessDe(parSorte[0]) === sessDe(parSorte[1]) ? 'LATENT' : 'PROVED', 'LATENT', `sorte ${parSorte.join(' e ')} dão a mesma sessão ${sessDe(0)}; numa sala cheia a chance de duas páginas colidirem é ${pares}/${Number(mod24)} = ${chance.toExponential(1)}`);

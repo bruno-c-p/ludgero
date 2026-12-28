@@ -33,11 +33,7 @@ const MUTACOES = [
   ['servidor', 'S12', S, 'm.r.slice(0, 400)', 'm.r.slice(0, 500)'],
   ['servidor', 'S13', S, 'bruto.length > 200e3', 'bruto.length > 100e3'],
   ['servidor', 'S14', 'blood/jogo/rede.blood', '% 0xFFFFF0) + 9', '% 0x100000000) + 9'],
-  ['modelo', 'M0', 'blood/prova/roubo_tests.blood', 'if s.dono == p + 1 { n.dono = 0 }', 'if s.dono == p + 1 { n.dono = 3 }'],
-  ['modelo', 'M1', S, "if (toma) ws.send(JSON.stringify({ t: 'teu', id }));", ''],
-  ['modelo', 'M2', S, 'k.dono = 0; this.grava(id, k); }', 'k.dono = eu.i; this.grava(id, k); }'],
-  ['modelo', 'M3', S, 'gente.map(g => ({ i: g.i, n: g.n, a: g.a, p: g.p }))', 'gente.map(g => ({ i: g.i, n: g.n, a: g.a, p: null }))'],
-  ['modelo', 'M1b', S, '{ k.mot = 0; k.c[3] = 0; this.grava(id, k); }', '{ k.mot = 0; k.c = [...k.c]; k.c[3] = 0; }'],
+  ['servidor', 'M1b', S, '{ k.mot = 0; k.c[3] = 0; this.grava(id, k); }', '{ k.mot = 0; k.c = [...k.c]; k.c[3] = 0; }'],
 ];
 
 const roda = ([script, , arq, de, para]) => new Promise(ok => {

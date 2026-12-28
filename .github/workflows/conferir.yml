@@ -17,5 +17,6 @@ jobs:
         with: { node-version: 22 }
       - run: node tests/gerados.mjs
       - run: node tests/blood/pacotes.mjs
+      - run: node pipeline/blood/sala_tabela.mjs --confere
       - working-directory: servidor
         run: npm ci --ignore-scripts --no-audit --no-fund && npm test

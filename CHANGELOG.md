@@ -19,7 +19,7 @@
 - Tiro acerta quem está no carro, na moto e na bicicleta. O motorista ferido acelera e foge, ou larga o carro e corre se estiver preso; no segundo tiro morre no volante e o carro para sozinho. Da moto a pessoa cai. O carro muito baleado solta fumaça, pega fogo e explode. Na sala, a turma vê igual e também leva tiro dirigindo.
 - Os carros se destroem: a lataria amassa onde a batida pegou, para-choque, capô e porta caem e ficam no chão, vidro trinca e estoura, farol quebrado não acende, e o carro que explode vira carcaça. Na sala todos veem o mesmo estrago. Na oficina, o botão Consertar deixa inteiro.
 - As avenidas com canteiro voltam a ter um sentido em cada pista, e as ruas comuns, os dois. Desde que o mapa cresceu, 54 pistas estavam trocadas.
-- As casas de bairro sem oitão, quase um terço delas, aparecem de longe.
+- Do alto do morro ou do drone, as casas de bairro sem oitão, quase um terço delas, aparecem também a mais de 800 m.
 - Na sala, quem está no volante continua nele quando todos escondem a aba. Antes o carro sumia ou voltava vazio para a vaga, e quem chegava podia levar.
 - Tiro também estraga o carro: fica o furo na lata, o vidro da porta e o de trás estouram, e o para-brisa trinca e cai no terceiro. Os da polícia também.
 - Batida violenta de frente joga quem dirige pelo para-brisa: contra muro ou poste, a uns 60 km/h para cima; contra outro carro parado, que cede, a uns 90. Vale também para o trânsito e para quem vai de carona.

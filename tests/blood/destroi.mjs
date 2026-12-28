@@ -11,7 +11,7 @@ async function entra(n) {
   const p = await (await b.newContext({ viewport: { width: 900, height: 560 } })).newPage(); p.on('pageerror', x => { ruins++; console.log('ERRO', n, String(x).slice(0, 300)); });
   await p.goto('http://localhost:8799/blood/?teste&mudo&sala=' + sala); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 120000, polling: 300 });
   await p.evaluate(`(async()=>{for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}
-    window.PARADO=1;window.dorme=t=>new Promise(r=>setTimeout(r,t));while(T.n(9)!==3){T.quadro(.05);await dorme(20)}T.e.jogo_estado(T.jogo,1);window.V=(i,k)=>T.e.jogo_veiculo(T.jogo,i,k);
+    window.PARADO=1;window.dorme=t=>new Promise(r=>setTimeout(r,t));await T.pronto();T.e.jogo_estado(T.jogo,1);window.V=(i,k)=>T.e.jogo_veiculo(T.jogo,i,k);
     window.meu=()=>{for(let i=0;i<T.n(14);i++)if(V(i,4)===1)return i;return -1};window.nid=n=>{for(let i=0;i<T.n(14);i++)if(V(i,18)===n)return i;return -1};window.lata=n=>{const i=nid(n);return i<0?-1:V(i,23)};
     window.anda=async s=>{for(let i=0;i<s*30;i++){T.quadro(1/30);await dorme(33)}};
     // faz aparecer um carro em (x,z), atravessado para quem olha para yaw 0

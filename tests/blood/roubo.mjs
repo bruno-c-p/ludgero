@@ -27,7 +27,7 @@ for (const [nome, prepara, saem] of Array.from({ length: VEZES }, () => CENAS).f
   // cercado por outros carros e paredes, o jogo diz com razão que não dá para chegar na porta: esse carro não serve à cena, e o teste procura outro
   let r; for (let t = 0; t < 5 && (!t || r === SEM_CAMINHO); t++) r = await p.evaluate(`(async()=>{const dorme=t=>new Promise(r=>setTimeout(r,t));while(!window.T?.jogo)await dorme(100);const T=window.T,j=T.jogo,V=(i,k)=>T.e.jogo_veiculo(j,i,k),G=(i,k)=>T.e.jogo_alguem(j,i,k);window.PARADO=1;const SEM=window.SEM||=new Set(),aviso=document.getElementById('toast');
     for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}
-    while(T.n(9)!==3){T.quadro(.05);await dorme(20)}T.e.jogo_estado(j,1);
+    await T.pronto();T.e.jogo_estado(j,1);
     const I=n=>{for(let i=0;i<T.n(14);i++)if(V(i,14)===n)return i;throw 'sumiu o carro '+n};
     const ids=()=>Array.from({length:T.n(18)},(_,i)=>G(i,11));
     // a polícia de um roubo não pode chegar no meio do seguinte

@@ -18,7 +18,7 @@ p.on('pageerror', x => erros.push(String(x)));
 await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?teste&mudo`);
 const PREPARA = `(async()=>{const dorme=t=>new Promise(r=>setTimeout(r,t));while(!window.T?.jogo)await dorme(100);const T=window.T,j=T.jogo;window.PARADO=1;
   for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}
-  while(T.n(0)!==1){T.quadro(.05);await dorme(20)}T.e.jogo_estado(j,1);T.quadro(.02);T.quadro(.02);
+  await T.pronto();T.e.jogo_estado(j,1);T.quadro(.02);T.quadro(.02);
   window.passa=async(n,dt=1/60)=>{for(let i=0;i<n;i++){T.e.jogo_perdoa(j);T.quadro(dt);if(i%20===0)await dorme(1)}};
   window.E=async(c=200)=>{T.e.jogo_tecla(j,17,1);T.e.jogo_tecla(j,17,0);await passa(3);T.e.jogo_escolhe(j,c)};
   // em lugar novo as ruas são montadas antes de a tela voltar

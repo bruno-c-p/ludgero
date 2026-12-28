@@ -22,7 +22,7 @@ for (const liga of ['', '&dobra', '&dobra&fraco']) {
     const T = window.T, gl = T.gl, j = T.jogo; let pinta = false; window.PARADO = 1;
     for (const k of ['drawElementsInstanced', 'drawElements', 'drawArrays', 'drawArraysInstanced']) { const v = gl[k].bind(gl); gl[k] = (...a) => { if (pinta || k === 'drawArrays' && a[2] <= 6) v(...a); }; } // as contas de luz do céu saem em triângulo solto e ficam
     const m = gl.getExtension('WEBGL_multi_draw'); if (m) { const v = m.multiDrawElementsWEBGL.bind(m); m.multiDrawElementsWEBGL = (...a) => { if (pinta) v(...a); }; }
-    while (T.n(0) !== 1) { T.quadro(.03); await dorme(2); }
+    await T.pronto();
     const passo = () => { T.e.jogo_anda(j, 0, 1); T.e.jogo_olha(j, .004, 0); T.quadro(1 / 60); };
     const foto = () => { const a = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
     const fora = (a, c) => { let n = 0; for (let i = 0; i < a.length; i++) if (i % 4 < 3 && Math.abs(a[i] - c[i]) > 24) n++; return 100 * n / (a.length * .75); };

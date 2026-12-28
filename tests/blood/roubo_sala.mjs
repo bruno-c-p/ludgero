@@ -10,7 +10,7 @@ for (const atraso of ATRASOS.length ? ATRASOS : [0, 40, -40, 200]) {
     const p = await (await b.newContext({ viewport: { width: 1000, height: 640 } })).newPage(); P.push(p); if (REDE) await p.addInitScript(`{const W=WebSocket,s=W.prototype.send;let fim=0;W.prototype.send=function(d){if(d==='.')return s.call(this,d);const t=fim=Math.max(fim,performance.now()+Math.random()*${REDE});setTimeout(()=>{if(this.readyState===1)s.call(this,d)},t-performance.now())}}`); p.on('pageerror', x => { ruins++; console.log('ERRO', n, String(x).slice(0, 300)); });
     await p.goto('http://localhost:8799/blood/?teste&mudo&sala=' + sala); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 120000, polling: 300 });
     await p.evaluate(`(async()=>{for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}
-      while(T.n(9)!==3){T.quadro(.05);await new Promise(r=>setTimeout(r,20))}window.V=(i,k)=>T.e.jogo_veiculo(T.jogo,i,k);window.G=(i,k)=>T.e.jogo_alguem(T.jogo,i,k);
+      await T.pronto();window.V=(i,k)=>T.e.jogo_veiculo(T.jogo,i,k);window.G=(i,k)=>T.e.jogo_alguem(T.jogo,i,k);
       // o carro pelo nome dele na sala: a posição na lista muda e não é a mesma para os dois
       window.I=n=>{for(let i=0;i<T.n(14);i++)if(V(i,18)===n)return i;return -1};
       window.gente=(x,z)=>{const o=[];for(let q=0;q<T.n(18);q++)if(G(q,5)!==6&&Math.hypot(G(q,0)-x,G(q,1)-z)<40)o.push([G(q,6),G(q,16),G(q,8)]);return o}})()`);

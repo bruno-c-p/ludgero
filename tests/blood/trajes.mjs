@@ -23,7 +23,7 @@ const NA_PAGINA = `(async()=>{const G=T.gl,md=G.getExtension('WEBGL_multi_draw')
   let agora=null;{const v=G.useProgram.bind(G);G.useProgram=p=>{agora=p;v(p)}}
   const nota=()=>{if(conta&&agora){const t=agora.__t||'outro';conta[t]=(conta[t]||0)+1}};
   for(const k of ['drawElementsInstanced','drawElements']){const v=G[k].bind(G);G[k]=(...a)=>{if(pinta){nota();v(...a)}}}if(md){const v=md.multiDrawElementsWEBGL.bind(md);md.multiDrawElementsWEBGL=(...a)=>{if(pinta){nota();v(...a)}}}
-  window.espera=async()=>{const fim=Date.now()+100000;let g=0;while(T.n(0)!==1||T.n(9)!==3||T.n(10)!==0){if(T.n(0)===1&&T.n(9)===3){g||=Date.now()+12000;if(Date.now()>g)return true}if(Date.now()>fim)return false;T.quadro(.05);await dorme(5)}return true};
+  window.espera=async()=>{const fim=Date.now()+100000;let g=0;while(T.n(0)!==1||T.n(10)!==0){if(T.n(0)===1){g||=Date.now()+12000;if(Date.now()>g)return true}if(Date.now()>fim)return false;T.quadro(.05);await dorme(5)}return true};
   window.V=(i,k)=>T.e.jogo_veiculo(T.jogo,i,k);window.nid=n=>{for(let i=0;i<T.n(14);i++)if(V(i,14)===n)return i;return -1};window.meu=()=>{for(let i=0;i<T.n(14);i++)if(V(i,4)===1)return i;return -1};window.anda=async s=>{for(let i=0;i<s*30;i++){T.quadro(1/30);if(i%5===0)await dorme(4)}};
   window.HORA=15;
   // faz aparecer um veículo em (x,z), atravessado para quem olha para yaw; devolve o número dele, que o lugar na lista muda com o trânsito
@@ -38,7 +38,7 @@ const NA_PAGINA = `(async()=>{const G=T.gl,md=G.getExtension('WEBGL_multi_draw')
     return {muda:100*n/(w*h),maior:m,C,U,erro:G.getError(),F0:F[0]}};
   // quanto duas fotos diferem, em % dos pontos
   window.difere=(a,b)=>{let n=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>90)n++;return 400*n/a.length};
-  const r=await espera();T.e.jogo_estado(T.jogo,1);return r&&typeof T.e.jogo_botao==='function'})()`;
+  await T.pronto();const r=await espera();T.e.jogo_estado(T.jogo,1);return r&&typeof T.e.jogo_botao==='function'})()`;
 // o pátio do posto: aberto, sem árvore por perto, que a beirada da folha muda de um quadro para o outro. FX,FZ para a frente; LX,LZ para o lado
 const X = 150, Z = -260, Y = 1.57, FX = Math.sin(Y), FZ = Math.cos(Y), LX = Math.cos(Y), LZ = -Math.sin(Y), em = (a, b) => `${(X + FX * a + LX * b).toFixed(2)},${(Z + FZ * a + LZ * b).toFixed(2)}`, grava = (nome, r) => { if (FOTOS) r.U.forEach((u, i) => fs.writeFileSync(path.join(FOTOS, `trajes-${nome}-${i ? 'so-completo' : 'tres'}.jpg`), Buffer.from(u.split(',')[1], 'base64'))); };
 const usa = c => `inteiro ${c.inteiro || 0}, batido ${c.batido || 0}, completo ${c.completo || 0}`;

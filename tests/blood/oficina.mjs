@@ -9,7 +9,7 @@ async function entra(n) {
   const p = await (await b.newContext({ viewport: { width: 1000, height: 640 } })).newPage(); p.pedidos = []; p.on('request', q => p.pedidos.push(q.url())); p.on('pageerror', x => { ruins++; console.log('ERRO', n, String(x).slice(0, 300)); });
   await p.goto('http://localhost:8799/blood/?teste&mudo&sala=' + sala); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 120000, polling: 300 });
   await p.evaluate(`(async()=>{for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}
-    window.PARADO=1;window.dorme=t=>new Promise(r=>setTimeout(r,t));while(T.n(9)!==3){T.quadro(.05);await dorme(20)}T.e.jogo_estado(T.jogo,1);window.V=(i,k)=>T.e.jogo_veiculo(T.jogo,i,k);window.K=k=>T.e.jogo_kit_de(T.jogo,k);
+    window.PARADO=1;window.dorme=t=>new Promise(r=>setTimeout(r,t));await T.pronto();T.e.jogo_estado(T.jogo,1);window.V=(i,k)=>T.e.jogo_veiculo(T.jogo,i,k);window.K=k=>T.e.jogo_kit_de(T.jogo,k);
     // o tempo do jogo anda junto com o do relógio, como na sala de verdade
     window.anda=async s=>{for(let i=0;i<s*30;i++){T.quadro(1/30);await dorme(33)}}})()`);
   await p.waitForSelector('#sln', { state: 'attached', timeout: 60000 }); await p.evaluate(`document.getElementById('sln').value='${n}';document.getElementById('slf').requestSubmit()`); await p.evaluate('anda(2)'); return p;

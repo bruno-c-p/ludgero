@@ -18,8 +18,8 @@ for (const fraco of [0, 1]) {
   const abriu = await p.evaluate(`(async()=>{const G=T.gl,md=G.getExtension('WEBGL_multi_draw');window.pinta=0;
     window.errado=0;{const v=G.uniform4fv.bind(G);G.uniform4fv=(l,a,o,n)=>{if(errado&&n>=264){const g=a[o+262];a[o+262]=24;v(l,a,o,n);a[o+262]=g}else v(l,a,o,n)}}
     for(const k of ['drawElementsInstanced','drawElements']){const v=G[k].bind(G);G[k]=(...a)=>{if(pinta)v(...a)}}if(md){const v=md.multiDrawElementsWEBGL.bind(md);md.multiDrawElementsWEBGL=(...a)=>{if(pinta)v(...a)}}
-    window.espera=async()=>{const fim=Date.now()+100000;let g=0;while(!window.READY||T.n(0)!==1||T.n(9)!==3||T.n(10)!==0){if(window.READY&&T.n(0)===1&&T.n(9)===3){g||=Date.now()+12000;if(Date.now()>g)return true}if(Date.now()>fim)return false;T.quadro(.05);await new Promise(r=>setTimeout(r,5))}return true};
-    const r=await espera();T.e.jogo_estado(T.jogo,1);return r&&typeof T.e.jogo_peso==='function'})()`);
+    window.espera=async()=>{const fim=Date.now()+100000;let g=0;while(T.n(0)!==1||T.n(10)!==0){if(T.n(0)===1){g||=Date.now()+12000;if(Date.now()>g)return true}if(Date.now()>fim)return false;T.quadro(.05);await new Promise(r=>setTimeout(r,5))}return true};
+    await T.pronto();const r=await espera();T.e.jogo_estado(T.jogo,1);return r&&typeof T.e.jogo_peso==='function'})()`);
   confere(abriu, `abre${fraco ? ' com a pintura curta' : ''} e tem a chave da malha leve`); if (!abriu) { await c.close(); continue; }
   for (const [nome, x, z, olha] of LUGARES) {
     const r = await p.evaluate(`(async()=>{const G=T.gl,vai=()=>{T.e.jogo_tempo(T.jogo,0,15);T.e.jogo_vai(T.jogo,${x},${z},${olha},15)};vai();await espera();for(let i=0;i<60;i++){T.quadro(.02);if(i%8===0)await new Promise(r=>setTimeout(r,10))}vai();await espera();

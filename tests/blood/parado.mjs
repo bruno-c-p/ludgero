@@ -13,7 +13,7 @@ let ruins = 0; p.on('console', m => /CONTA/.test(m.text()) && process.env.VER &&
 await p.goto(`http://127.0.0.1:${s.address().port}/blood/?teste&mudo`); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 120000, polling: 300 });
 const r = await p.evaluate(`(async()=>{window.PARADO=1;const j=T.jogo,V=(i,k)=>T.e.jogo_veiculo(j,i,k),dorme=t=>new Promise(r=>setTimeout(r,t));
   for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}
-  while(T.n(9)!==3){T.quadro(.05);await dorme(20)}T.e.jogo_estado(j,1);
+  await T.pronto();T.e.jogo_estado(j,1);
   for(let t=0;t<200&&!T.e.jogo_surge(j,0);t++){T.quadro(.03);await dorme(50)}window.C=[0,0,0,0,0];const acha=n=>{for(let i=0;i<T.n(14);i++)if(V(i,14)===n)return i;return -1},L=[],LUGAR=[[60,-85],[-42,-140],[200,-60],[41,-28]];
   for(let v=0,t=0;v<${VEZES}&&t<${VEZES}*12;t++){
     const [lx,lz]=LUGAR[(t/6|0)%4];if(T.n(7)===0){T.e.jogo_carro(j);for(let i=0;i<90;i++)T.quadro(.03)}if(t%6===0){T.e.jogo_vai(j,lx,lz,0,15);for(let i=0;i<30;i++){T.quadro(.05);await dorme(40)}for(let i=0;i<300;i++)T.quadro(.05)}else T.e.jogo_vai(j,lx,lz,0,15);for(let i=0;i<40+t*7%50;i++)T.quadro(.05);await dorme(20);

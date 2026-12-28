@@ -25,7 +25,9 @@ function descreve(x, arquivo = '') {
   return { tipo: [W.RuntimeError, W.CompileError, W.LinkError].some(c => x instanceof c) ? 'wasm' : 'js', erro: ERROS.has(x?.name) ? x.name : 'outro', motivo: MOTIVOS.find(([, r]) => r.test(texto))?.[0] || 'outro', onde };
 }
 
-export function liga({ versao, diz, ambiente = {} }) {
+/** `pode` diz, a cada vez, se a pessoa deixa coletar: sem isso nada é guardado nem enviado. */
+export function liga({ versao, diz, ambiente = {}, pode = () => true }) {
+  const grava = (k, d) => { if (pode()) poe(k, d); };
   const sessao = { id: novo(), em: Date.now() }; let contada = false;
   const feitos = new Set(), tratados = new WeakSet(); let vista = null, acabou = false, desligada = false, enviando = false, envios = 0, faltas = 0, relogio = 0;
   const ficha = (id, tipo, mais) => {
@@ -37,17 +39,17 @@ export function liga({ versao, diz, ambiente = {} }) {
   };
   const enfileira = (fila, d) => {
     const cheias = chaves(fila).map(k => [k, leia(k)?.em || 0]).sort((a, b) => a[1] - b[1]); for (const [k] of cheias.slice(0, Math.max(0, cheias.length - GUARDADOS + 1))) tira(k);
-    poe(fila + d.id, d);
+    grava(fila + d.id, d);
   };
   const anota = (tipo, mais) => {
     const igual = [tipo, mais.erro, mais.motivo, mais.onde].join(); if (feitos.has(igual) && !mais.parou || feitos.size >= POR_PAGINA && !mais.parou) return; feitos.add(igual);
     enfileira(EVENTO, ficha(novo(), tipo, mais)); agenda(0);
   };
 
-  const bate = seguro(() => { if (vista?.minha && !document.hidden) poe(VISTA + vista.id, ficha(vista.id, 'encerrou')); });
+  const bate = seguro(() => { if (vista?.minha && !document.hidden) grava(VISTA + vista.id, ficha(vista.id, 'encerrou')); });
   const abre = seguro(() => {
     if (vista || acabou || document.hidden) return;
-    if (!contada) { contada = true; enfileira(SESSAO, { ...sessao, versao, ...ambiente }); agenda(0); }
+    if (!contada && pode()) { contada = true; enfileira(SESSAO, { ...sessao, versao, ...ambiente }); agenda(0); }
     const v = vista = { id: novo(), minha: false, solta: null };
     if (!navigator.locks) { v.minha = true; return bate(); }
     navigator.locks.request(VISTA + v.id, () => { if (vista !== v) return; v.minha = true; bate(); return new Promise(ok => v.solta = ok); }).catch(() => { });
@@ -64,7 +66,7 @@ export function liga({ versao, diz, ambiente = {} }) {
 
   const agenda = ms => { clearTimeout(relogio); if (!desligada && envios < ENVIOS) relogio = setTimeout(() => envia().catch(() => { }), ms); };
   async function envia() {
-    if (enviando || desligada || navigator.onLine === false) return; const agora = Date.now(), fila = [], horas = em => Math.max(0, Math.floor(agora / HORA) - Math.floor(em / HORA));
+    if (enviando || desligada || !pode() || navigator.onLine === false) return; const agora = Date.now(), fila = [], horas = em => Math.max(0, Math.floor(agora / HORA) - Math.floor(em / HORA));
     for (const k of [...chaves(SESSAO), ...chaves(EVENTO)]) { const d = leia(k); if (d && agora - d.em < VALE) fila.push([k, d]); else tira(k); }
     const lote = fila.slice(0, POR_LOTE); if (!lote.length) return; enviando = true; envios++; let status = 0;
     try {

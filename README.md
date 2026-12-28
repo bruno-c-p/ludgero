@@ -33,7 +33,7 @@ npm test         # testa as regras da sala
 npm run deploy   # publica na sua conta (npx wrangler login antes)
 ```
 
-Dá para publicar pelo GitHub, sem computador: `.github/workflows/publicar.yml` explica como. Cabe no plano gratuito. Quando a cota diária acaba, as salas param até as 21h (meia-noite UTC) e o jogo sozinho continua.
+Dá para publicar pelo GitHub, sem computador: um PR para o `main` troca o commit, de 40 letras, em `servidor/teste-no-ar.txt` (endereço de teste) ou `servidor/ludgero-no-ar.txt` (link do Ludgero). Com `conferir` depois do commit, só compara o que está no ar e não publica. Cabe no plano gratuito. Quando a cota diária acaba, as salas param até as 21h (meia-noite UTC) e o jogo sozinho continua.
 
 ## Controles
 

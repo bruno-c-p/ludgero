@@ -13,5 +13,9 @@ certo(b.primeira().g?.[0]?.n === 'Ana', 'quem entra vê quem já estava');
 await a.espera(m => m.t === 'chega' && m.n === 'Beto'); certo(true, 'quem estava vê o outro chegar');
 a.ws.send(JSON.stringify({ t: 'e', ms: 1, p: [7, 1, 2, 0, 'walk', 3, 0, 0, 0, 0], c: [] }));
 const m = await b.espera(m => m.t === 'e' && m.p); certo(m.p[0] === 7, 'a posição de um chega no outro');
+if (/c\.length !== 24/.test(fs.readFileSync(fonte, 'utf8'))) {
+  const kit = [0, 4294967295, 7]; a.ws.send(JSON.stringify({ t: 'e', ms: 2, p: [7, 1, 2, 0, 'walk', 3, 0, 0, 0, 0], c: [['a-1', 'gol', null, 1, 1, ...Array(16).fill(0), ...kit]] }));
+  const k = await b.espera(m => m.t === 'e' && m.c?.length); certo(String(k.c[0].slice(21)) === String(kit), 'as peças do carro chegam no outro');
+}
 const velho = await entra('Velho', V - 1); certo(velho.primeira().por === 'versao', 'a versão anterior é recusada');
 for (const j of [a, b, velho]) j.ws.close(); console.log(`Sala certa em ${endereco}, versão ${V}`); process.exit(0);

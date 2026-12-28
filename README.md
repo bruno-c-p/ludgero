@@ -130,6 +130,16 @@ node tests/blood/roubo_sala.mjs   # dois jogadores roubam o mesmo carro (com `np
 cd servidor && npm test           # regras da sala
 ```
 
+`tests/propriedades/` tem os defeitos consertados que viraram propriedade: a regra é conferida em casos sorteados, com o jogo.wasm rodando no node, sem navegador nem placa. Só precisa de node 22.15 ou mais novo:
+
+```sh
+node --test tests/propriedades/*.test.mjs
+SEMENTE=7920 node --test tests/propriedades/mundo.test.mjs                 # repete o caso que falhou
+LUDGERO_REV=142553a3^ node --test tests/propriedades/arquivos.test.mjs     # com os arquivos de antes do conserto: tem que falhar
+```
+
+`tests/propriedades/defeitos.tsv` diz, conserto por conserto, qual propriedade o cobre, o que falta ou por que não dá.
+
 ## O que ainda não é fiel
 
 - Uns 30 prédios em volta da praça e na Tombrock foram feitos pelas imagens de rua. As outras fachadas são inventadas: só a planta e a posição são reais.

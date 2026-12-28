@@ -375,7 +375,7 @@ pub fn no_carro(h: u64) {
 /// Números para conferir de fora: 0 pronto, 1 desenhos, 2 triângulos, 3 e 4 lugar, 5 velocidade, 6 altura, 7 a pé, 11 a 13 o Fusca do jogador,
 /// 14 carros, 16 os que estão no trânsito, 17 a soma da rapidez deles, 18 pessoas, 19 as que estão no chão, 20 estrelas,
 /// 21 saúde, 22 viaturas na rua, em serviço ou não, 23 policiais, 24 segundos até acordar, 25 a 28 o drone: o que faz e onde está,
-/// 60 a 69 a entrega de motoboy, em entrega.blood.
+/// 60 a 69 a entrega de motoboy, em entrega.blood, 70 a 72 a câmera.
 @export("jogo_numero")
 pub fn numero(h: u64, k: u32) -> f64 {
     std.hot.with_box_mut<Jogo, f64>(h) { j => mede(j, k) }
@@ -600,6 +600,10 @@ priv fn mede(j: Jogo, k: u32) -> f64 {
         54 => if j.balcao.aberto { 1.0 } else { 0.0 }
         // quantos quadros só moveram a imagem desde o último pintado inteiro
         55 => j.dobra.movidos.to_f64()
+        // onde está a câmera
+        70 => j.cam[0].to_f64()
+        71 => j.cam[1].to_f64()
+        72 => j.cam[2].to_f64()
         // chão em que quem joga pisa
         47 => j.eu.y.to_f64()
         34 => if j.carona == .None { 0.0 } else { j.lugar.to_f64() }
@@ -1838,7 +1842,8 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         let falta_piso = true
         while falta_piso && placa.Pagina.agora() - t0 < 400.0 && placa.Pagina.cabe() != 0 { falta_piso = j.piso.traz(x, z, 12) }
         if chao && !falta && !detalhe && !falta_piso && j.piso.vindo == 0 && j.obra.len() == 0 && j.pedidos == 0 && j.chegadas.len() == 0 {
-            j.eu.y = j.m.chao(j.eu.x, j.eu.z)
+            // com o piso da ponte: só o relevo levava para o rio quem ia pelo mapa até em cima dela
+            j.eu.y = j.pisa_em(j.eu.x, j.eu.z, ALTO)
             // o Fusca da praça foi posto antes de o chão chegar
             let fusca = j.carros[0]
             fusca.assenta(j.m, j.cid.paredes)

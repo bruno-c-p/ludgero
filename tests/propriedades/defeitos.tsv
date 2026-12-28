@@ -1,0 +1,306 @@
+commit	situação	onde ou por quê	como se viu a propriedade falhar	assunto
+7389c156	sem propriedade	conserto de teste		Teste do quadro dobrado: volta a valer a primeira boa de três, perdida na junção
+cbe4809f	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Sombra: a faixa de perto não é pintada duas vezes com o carro depressa
+8b4b6465	sem propriedade	custo na placa		Carro inteiro sem a conta do amassado, e só o programa completo descarta ponto
+5f0ee80b	sem propriedade	travada		Tira as travadas de quem anda depressa: sombra em pedaços e chunk novo só no pedaço dele
+183cb5a3	falta	quadro movido depressa		Quadro movido sem poste em dobro nem risco de sombra a 65 km/h, e preparo dividido
+dcc671e4	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Mapa 2 km maior para o sul e Morro da Cruz no lugar certo
+142553a3	propriedade	arquivos.test.mjs	com 142553a3^	Conserta a parada ao passar por vizinhança com um bloco só
+497840a7	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Caminhões: baú, betoneira e para-choque branco não pegam mais a cor da cabine
+5557e5ab	sem propriedade	conserto de teste		Teste da oficina: conta o tamanho de cada atributo, e o terreno não vira mais erro
+742324c9	propriedade	sala.test.mjs	com 742324c9^	Tiro acerta quem dirige, a moto derruba e o carro baleado queima e explode
+f7102f6d	falta	caminhão ao lado do largado		Caminhões no trânsito: não travam em quem já ficou do lado da carroceria
+3754af75	sem propriedade	conserto de teste		Teste: o motorista do trânsito é o do carro certo
+ff30b8cc	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Retrovisor: a peça derrubada vai para a placa antes de ele a desenhar
+e991f52c	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Relevo, piso, mata e grama carregam em pedaços de 512 m em volta do jogador
+2b4740b4	sem propriedade	custo na placa		Celular fraco: carro atrás da câmera não pesa mais o quadro movido, e a sombra do carro volta por um caminho leve
+53e66d35	falta	só tests/blood/entrega.mjs, uma cena		Entrega: cliente que acabou de ser atropelado não paga
+c9b3715d	falta	só tests/blood/roubo.mjs		Roubo: o boneco vai atrás do carro empurrado em vez de pular até a porta
+4f324a06	sem propriedade	custo na placa		Celular fraco fica sem a conta da sombra do carro, que custava quadros por segundo
+738cd3c4	propriedade	ritmo.test.mjs	com 738cd3c4^	Quadro dobrado: liga abaixo de 45 fps e só sai por folga acima de 50
+f1f28c48	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Celular fraco: a sombra antiga do carro não deixa mais contorno no asfalto do quadro movido
+3d2de55d	propriedade	ritmo.test.mjs	com 3d2de55d^	Quadro dobrado: tranco solto não conta como lentidão, e quem faz 60 fica com o quadro inteiro
+dc8fcf74	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		A sombra do carro no quadro movido sai do mapa de sombras, e a do poste não se parte mais
+7bcc6d81	sem propriedade	conserto de teste		Teste do quadro movido: entra no carro parado ao lado dele antes de dirigir
+c3127e11	propriedade	ritmo.test.mjs	com c3127e11^	Quadro dobrado não desliga por engano em celular lento, e já começa ligado no fraco
+f5435b73	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Porta de verdade na UBS e na CEGERO, sem vitrine de roupa em prédio público; asfalto e lajota que faltaram
+8c07b2b2	falta	câmera: falta o jogo dizer onde ela está		A câmera não pula na quina da casa nem quando há um vão livre pelo ombro
+4e4073df	falta	câmera que pula pede quadro inteiro		Quadro movido: câmera que pula no banco do carro pede o quadro inteiro
+91c34c93	falta	quadro movido		Carro que passa colado: procura melhor o ponto certo no quadro movido e pinta inteiro por mais tempo
+0ede2e46	falta	câmera: idem		A câmera mostra o boneco em corredor estreito e passa por cima da mureta sem pular
+b310adbd	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Conserta o painel dos carros e as telas sobrepostas no celular
+dbfda0ba	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Mais fps: a barra da academia anda com a mão; no celular o cartão do pedido não tapa a lista do bar nem as repetições
+77892a79	sem propriedade	conserto de teste		Teste do Android refaz as sombras antes da foto
+9f95252d	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Árvore não some mais de perto com a malha leve
+ead01a69	sem propriedade	só dado ou texto		Tira nove pacotes velhos que sobraram de uma geração anterior
+9111cbe6	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Folha em celular fraco volta a receber a luz rebatida do lado contrário ao sol
+b99e89f3	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Rua Coberta com treliça preta e o brasão da cidade, sem a placa que não existe
+d1d0d4d5	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Piso certo em 95 trechos de rua, UBS Encosta do Sol pronta e lado leste da avenida conferido
+4a67f67d	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Avenida: sobrado de caixas sem parede preta e com a janela da frente
+f8914cde	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Quadro movido curto para placa fraca: 10 ciclos por ponto na tela toda, e a conta inteira só em volta de quem andou
+f3f3e72e	falta	distância da câmera por segundo no quadro movido		Quadro movido: a distância da câmera é por segundo, para não ser recusado quando a placa demora
+813ced06	falta	câmera: idem		Junta a main (PR 260); a câmera não deixa o telhado tapar o boneco nem pula rente a casa e quiosque
+8c90bcec	falta	quando mover a imagem		O jogo decide sozinho quando mover a imagem em vez de pintar tudo; a opção "Mais fps" sai
+16ad94ae	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		No corte fundo, o miúdo some de longe
+34888b2c	sem propriedade	conserto de teste		Deixa a lista de testes como estava, para juntar sem conflito com o motoboy
+fe63b762	sem propriedade	conserto de teste		Teste das academias: o carro nasce ao lado da barra, sem depender de achar um livre e entrar
+e7f1ba74	falta	recado sem ponto marcado		Entrega: recado do Ir pra lá sem ponto marcado, e números do drone ao lado do cartão no celular
+c1edce26	falta	câmera: idem		A câmera não pula mais perto de tronco e quiosque, nem entra no telhado; teste do Android espera o lugar ficar pronto
+991f3136	sem propriedade	conserto de teste		Teste da bebida não conta a saída em que o bêbado tropeça
+ecc8c862	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Onix e 307: tira as últimas pontas pretas da porta aberta
+5251049d	falta	câmera: idem		A câmera não entra mais no quiosque, em tronco, pilar e parede
+2391c09a	falta	botão de usar com carro por perto		Botão de usar não some com carro por perto; o cotovelo dobra para o lado certo na barra
+19e789d2	propriedade	mundo.test.mjs	tirando o conserto do código de hoje	Entrega: sem ir direto pelo mapa com pedido na mão, aviso da moto e seta maior
+3474f80f	sem propriedade	conserto de teste		Teste do roubo: carro sem caminho até a porta não serve à cena
+4ee2315f	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Tira do dedo.css o bloco do comércio que a junção repetiu
+bd1b0ed0	falta	pose ao sair do carro		Junta o conserto do Android (PR 257); pose do jogador não pula ao sair do carro
+d5c350cc	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Conserta a junção da folha de estilo dos botões de dedo
+7a8b2d00	modelo	blood/prova/roubo_tests.blood percorre todas as ordens		Roubo em sala: o carro não troca mais de dono sem parar
+c736074c	falta	troca para o Leve		Android lento só passa para o gráfico Leve: a resolução não muda sozinha
+109df63a	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Tira da coluna a espessura do batente que ficava pendurada
+c08ab681	falta	prova do formato de cor		Prova do formato de cor só no Android, e sem travar se a leitura não confirmar
+426f9111	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Bares, lojas e restaurantes vendem bebida, e o boneco fica bêbado
+4592265b	propriedade	pagina.test.mjs	tirando o conserto do código de hoje	Android: tabelas dos shaders viram uniformes, formato de cor provado antes e aviso quando a placa é desligada
+baa9fd90	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Entrega de motoboy nos restaurantes
+45454be6	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Barras das Opções no celular: a área de toque não invade mais a linha de baixo
+80d721d1	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Limpa a coluna do para-brisa com a porta aberta nos outros carros
+b0bac2c4	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Sapata do lampião não brilha mais à noite; no celular o menu de pausa cabe e o dedo pega o Fechar e as barras
+7771bdb7	falta	o pedaço curto em piso/ (o de detalhe/ já tem propriedade)		O jogo não para mais na ponte do interior: pedaço de chão com uma placa só era aberto duas vezes
+5bd77246	falta	parar o Benchmark com rede lenta		Benchmark: parar com internet lenta não parece mais que a página fechou
+05cba4ed	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Blood: tira a saída antecipada dos faróis, que não rendeu nada no Mac
+2b8b506f	propriedade	mundo.test.mjs	tirando o conserto do código de hoje	Campos fora da rua, calçada inteira na curva da ponte, drone na mão, moto sem dobro
+f0d476a9	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Blood: a folha também pula o farol que não chega nela
+bb704b77	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Blood: farol sai antes da conta onde não chega, e vitrine alta sem linha preta
+8c7d9298	propriedade	mundo.test.mjs	tirando o conserto do código de hoje	Pontes: asfalto de volta, descer do carro sem cair no rio e passarela com o chão no lugar
+6d7fa49d	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Fecha a fresta na coluna do Passat com a porta fechada
+64cb350c	falta	cor negativa em pow: dá para conferir no texto dos programas		Blood: cor que dava ponto preto com brilho em volta
+951d4df9	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Blood: Benchmark com o mundo parado, e sem os carros leves
+5245621b	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Tira os restos soltos da porta aberta, nas duas malhas dos carros
+c6b4335c	falta	só tests/blood/parado.mjs, que aceita 2 batidas em 24: a regra ainda não vale sempre		Trânsito: não encosta mais no carro largado na pista
+db740ea7	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		A placa da Apple volta a pular o que está escondido atrás das paredes
+461a9ce8	sem propriedade	conserto de teste		Testes: um comando só, tudo ao mesmo tempo, sem repetir o que já passou
+38e3674e	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Volta atrás nas duas passadas da folhagem: no Mac não deram ganho
+2c21ae31	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		?custo: no computador a cena não é mais confundida com o brilho
+635544c7	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		A passada das folhas vem antes da cidade: a parede atrás da árvore não é pintada
+0ee59c6f	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Portas: a espessura para no forro e a lataria não aparece mais por dentro
+9e3fee93	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		No celular, sem ajudantes na abertura: subiam o pico de memória do Safari
+39b6b087	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Oficina: toque no carro em vez do painel de abas
+a52f3c0f	falta	salto do corpo ao subir na moto		Moto sem salto ao subir e descer, câmera que gira aos poucos e jogador que levanta mais depressa
+ce437022	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		listas de paredes nascem do tamanho certo: uns 4 MB a menos de memória do programa
+3a264946	falta	só tests/blood/roubo.mjs		Roubo no aperto: acha caminho rente à lataria e não atravessa o carro
+5b0ab2be	falta	foto aberta quatro vezes		Blood: conserto da memória na abertura
+cc85badf	falta	só tests/blood/rede_ruim.mjs		Blood: internet lenta não é mais tomada por arquivo parado
+80d0569a	propriedade	mundo.test.mjs	tirando o conserto do código de hoje	Correr em cima de alguém dá encontrão em vez de atravessar
+eb69771d	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		o lugar de cada ponto do chão vai em 8 bytes em vez de 12
+7283010b	falta	só tests/blood/rede_ruim.mjs		Blood: arquivo que trava ou vem errado na abertura é pedido de novo, e a tela avisa se não der
+9f5b74f4	falta	corpo mole		Corpo sem vida solta os braços e os joelhos no chão
+6b600ec2	falta	fuga que desvia		Quem sai do carro fecha a porta com a mão; quem foge se desvia dos outros
+009e1009	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Meia-volta correndo menos brusca
+d64cc0a2	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Blood: a entrada do Edifício Matriz para de piscar
+c09f2f3c	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Abertura: 65 MB em vez de 81
+38c6574f	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Guarda o jogo no aparelho: a segunda abertura faz 3 pedidos em vez de 541
+b9c446e8	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Blood: ?partes volta a desligar os prédios e os objetos da rua
+9f742fc2	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Mapa da cidade: 6 MB de pisos em vez de 67, e os desenhos soltos ao fechar
+a45d2fee	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Lugar dos pontos da cidade em 8 bytes em vez de 12
+2d196c5e	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Terreno: cada ladrilho sai em quatro quartos, para pular o que não aparece
+60b0e890	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Ruas e calçadas: cada placa repartida em quadrados de 32 m, para pular o que não aparece
+2049b0d3	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Centro: cada bloco repartido em quadrados de 32 m, para pular o que não aparece e simplificar o que está longe
+13d9480f	propriedade	sala.test.mjs	com 13d9480f^1	Junta com a main e15609b; roubo em sala: quem fica com o carro se decide em regras/
+c451e81a	sem propriedade	conserto de teste		Teste do roubo: a polícia de um roubo não chega no meio do seguinte
+5d6f3d38	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Link do Ludgero: e2f0ab3, sem a antiga (volta: 19e48d6)
+e4d2e1ef	sem propriedade	conserto de teste		Endereço de teste: e2f0ab3, sem a antiga (volta: aec15a5)
+f22285a5	falta	só tests/blood/oficina.mjs		Oficina: raspada acertada, vaga livre para o carro da garagem, câmera ao lado do painel e testes da sala
+4fb9ae95	sem propriedade	conserto de teste		Endereço de teste: aec15a5 (volta: a36d2d3)
+04241d83	sem propriedade	conserto de teste		Endereço de teste: a36d2d3 (volta: fc144b4)
+a36d2d35	falta	soma na chamada		Blood: partes.js com a soma na chamada, para o celular não abrir a tabela velha
+62ed3d02	sem propriedade	conserto de teste		Endereço de teste: fc144b4 (volta: b506547)
+fc144b4f	falta	poupa.js: mesmo estado da placa com e sem ele		Blood: nenhuma pergunta à placa no meio do quadro, e pedido repetido não sai
+3abf3c05	sem propriedade	conserto de teste		Endereço de teste: b506547 (volta: bf42940)
+ebe8e9b1	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Endereço de teste: bf42940 (volta: 19e48d6)
+9f9ff2ff	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Blood: entrar e sair do carro pela porta, que agora abre de verdade
+64063b47	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Link do Ludgero: 19e48d6, a Blood (volta: d422365)
+dcfab1a4	falta	aviso de quem nada		Blood: testes de roubo que não trocam de carro no meio, e o aviso de quem está nadando
+3b0b11d1	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Publicação de teste: não repete se o commit já está no ar
+b71ae7ba	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Publicação no endereço de teste pelo GitHub, sem o Mac
+2794dc72	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Blood: beira do asfalto sem fresta preta, e o chão com os consertos das ruas de terra
+6ccbd1d9	modelo	blood/prova/roubo_tests.blood percorre todas as ordens		Blood: roubar carro tira quem está dentro, uma vez só, pela porta livre
+2e5b3edb	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Blood no celular: sem o aviso de entrar no meio da tela, e o nome da rua na largura do mapinha
+fe01b68f	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Blood: prédio que está atrás de outro não vai para a placa
+b25effc6	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Blood: sombra do que não se mexe guardada, como no jogo
+7a8d6eb5	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Blood: escala de resolução no gerador da página e de volta ao inicial depois de uma queda
+d9f10de0	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Blood: escala de resolução escolhida no menu, sem ajuste automático
+96fde931	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Blood: aquece a placa antes de abrir, volta no leve depois de uma queda, e a raiz abre ela
+56c57efe	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Blood no celular: pausa e mapa com o dedo, textos sem teclado e aviso para virar a tela
+8e99005c	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Fecha as frestas que o PR 237 abriu nas ruas de terra
+ad5aad41	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Blood: mão fechada na manopla e luz dos postes que não estoura no molhado
+d25838c0	falta	pose das mãos		Blood: mãos no volante, carros estacionados de perto e o carro de quem joga pintado antes
+29a8b884	propriedade	pagina.test.mjs	com 29a8b884^	Blood: números do painel já ao sentar, e palavras com P no meio não ficam na pausa
+e973bf9d	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Etapa 16 do visual: mão fechada na manopla, nuvem sem furo claro, poste sem estourar, dracena com folha arqueada
+1d85f8ab	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Beira da estrada de terra sem degrau preto nos cruzamentos
+27ac17f4	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Código com P no meio (OPALA) não morre mais na pausa
+85aba121	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Tufos do gramado sem risco reto: leitura girada e torcida
+c086cd4c	falta	contagem de viaturas		Blood: a contagem de viaturas inclui as que estão na rua sem serviço
+e3f5fcb8	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Sol no rio volta a ser caco de luz: só o céu refletido fica áspero
+7cde4be6	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Quem entra no rio pela margem nada na superfície, em vez de descer com o fundo
+b024d05e	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Rio sem nuvem recortada, brita com beirada irregular, letreiro do seminário inteiro e roupa sem repetir
+982ff59e	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Testa da calçada desce junto com a guia rebaixada, sem faixa escura atrás dela
+1fc0cca1	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Cabelo das pessoas: franja desfiada, fio visível no cabelo escuro e sem mancha vermelha na orelha
+2125c7b1	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Corrige o comentário do trânsito à noite com a medida refeita
+b4f3a9a7	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Trânsito da noite volta a se espalhar pela cidade; de dia continua junto na rua de quem joga
+a73b949a	propriedade	mundo.test.mjs	tirando o conserto do código de hoje	Blood: quem chega perto não aparece mais enterrado até o joelho
+ed960288	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Farol: carro a mais de 100 m não pesa mais em cada ponto da tela, e a rua atrás do carro sai cedo da conta
+31374294	falta	altura dos pés de quem nasce em canteiro ou degrau		Blood: reflexo dos postes no chão molhado e pedestre que nascia enterrado
+6b30a243	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Blood: clarão sai da lente, imagem vazia é pedida de novo e nitidez volta mais rápido
+31fe3da8	falta	amigo perto de atropelado, precisa de sala no jogo		Blood: amigo não foge mais quando alguém é atropelado perto dele
+e0c9cc43	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Noite: a luz do poste volta do chão para quem está de costas para ele
+f4d4c893	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Blood: plantas, carros, fachadas e chão com o visual novo do jogo; canteiro da praça sem faixa preta
+c87ed87a	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Blood: luz do céu somada como no jogo, calçada sem camada dobrada, 314 postes e material dos móveis de rua
+4018932d	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Folha e parede distantes sem a conta do que não aparece
+d6a431df	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Folhas voltam a abrir em WebGPU no Chrome, cerca viva e janela de longe mais leves
+d73a23a2	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Reflexo da margem some aos poucos ao longo do rio, sem degrau
+5be3e1fc	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		C3: ombro liso na cintura, sem degrau nem lanterna dobrada; forro mais discreto; notas no PADRAO
+dcfb109d	falta	só tests/blood/abertura.mjs		Blood: pombos na praça; arquivo que chega tarde não trava mais a abertura
+421ffa7b	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Mata mais macia à luz, serra com pasto e mata equilibrados e beira de estrada de chão sem faixa reta
+becdc613	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Blood: sombra dos cantos sem faixas no chão
+240a446c	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Frota: rodas para dentro da caixa de roda, lanterna com fundo e forro de furo miúdo
+7b106ef3	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Morros com mata copa a copa, grotas e serra com espigões; grama de verdade na praça e beira de terra entre grama, rua e calçada
+a8f68caa	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Gente: quem fotografa e quem lê segura o celular de verdade
+89fe142a	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Troca de nível cartão a cartão, teto de claridade na folha e miolo da cerca viva que não vaza
+271955af	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Blood: montanhas em volta do mapa e névoa iguais às do jogo
+d35b6cff	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Arbusto redondo de folha graúda e cerca viva mais fechada
+77b4a42b	propriedade	mundo.test.mjs	tirando o conserto do código de hoje	Blood: conserta a parada que vinha uns 27 s depois de abrir
+33c597c6	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Menu: uma luz verde só, e pausa que não depende do backdrop-filter
+51c0631f	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Gente: mechas soltas no contorno do cabelo, pele com poro, sangue e luz na orelha, pano com relevo, braços ao lado do corpo e dedos em volta do aro
+0835e377	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Blood: carros de verdade nos pátios e piso das quadras
+8bd07f5d	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Sujeira medida na malha: pé de parede, peitoril que escorre, idade por casa e reboco do seminário sem repetição
+02332e02	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Blood: chão mais leve, arquivo menor e nova tentativa quando algo não baixa
+a65974f6	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Conserta a queda de quem passeia ou pedala na praça
+5694a027	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Rio sem manchas recortadas, luz concentrada embaixo dos postes e grama da cidade menos verde-limão
+b14a5d16	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Motorista anda com o carro até sumir
+ed9cf406	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Beira do piso da praça com lateral, sem faixa preta
+9faf9731	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Robô de colisão não conta carro estacionado em lote como parede
+4abf8f12	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Calçada das quadras desce junto com a guia rebaixada, sem fresta preta
+8e0c8c4c	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Escuro macio do carro não é desenhado com sol aberto
+0ec50ffd	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Morro sem pintas claras, miolo da cerca viva com folha, beira de grama menos verde e pedrisco miúdo
+f43af913	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Gente: testa sem riscos claros, coque com fios e as duas mãos no aro com o volante virado
+f83a66ff	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Conserta o WebGPU depois do descarte: primeira passada das folhas sem código morto, getVertexAttrib na camada, e teste que valida todos os programas
+7f484403	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Terrenos vazios com terra e mato que nasce por ilhas, em vez de concreto pintado
+b6046af7	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Gente de perto: mecha vista pelo avesso não sai preta, cabelo comprido e rabo na cor do resto, brilho no cabelo preto, barba grisalha e boné de pano
+1fcc1b86	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Pintura do carro distante leva o céu do verniz: some o salto de cor a 38 m
+ac6f7b24	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Gente de perto: barba da cor do cabelo, franja sem corte reto, óculos à frente da sobrancelha e dedos em volta do aro
+53386a9c	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Carro troca para a malha leve a 38 m, em vez de 70
+ff906d93	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Canteiro da avenida com guia única e capim; palmito, miolo da cerca viva e sombra das folhas com cor natural; volta a conta que ralea o capim longe
+1be025c7	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Reflexo por raio só no programa de vidro, lataria e água; borrão pulado quando o rastro não chega a um ponto; caixas dos corpos com teste de esfera
+ad0ae173	falta	lugar de acordar		Blood: interior da Igreja Matriz e lugar certo para acordar
+3deb4e0a	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Blood: polícia, soco, pistola, saúde e drone; fala com caminho certo fora da página principal
+03ced702	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Chão molhado volta a espelhar fora das poças, num passe menor; o reflexo por raio sai do programa do chão e das paredes foscas
+5947095d	falta	entrar no carro mais de uma vez		Versão em Blood: entrar no carro pelas medições volta a funcionar mais de uma vez
+67f98c4a	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Tombo dos amigos da sala, contato certo com a lataria e robô das quedas
+bcd78b1b	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Sem chuvisco no capô e sem manchas no morro; reflexo só no programa de quem pode ser liso
+b31f5199	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		WebGPU: textura trocada no meio do quadro não apaga mais a cidade
+1a0b12a4	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Placa não recebe de novo os valores que já tem; tempo de cada etapa da abertura no ?teste (#206)
+8651b13e	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Tira os riscos pretos com halo branco dos carros
+610d1a00	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Tira os carros de mentira parados nos pátios e garagens
+363e5f04	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		No celular, serra, cerca viva, capim e chuva com o peso de antes
+ec3fb42a	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Quintais só no computador, ?toque abre como celular, e capim do barranco com a base enterrada
+9506a80f	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Visual: morro sem riscos claros fortes, canteiro sem mancha oval e barranco do rio mais fechado
+83abb250	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Malhas da cidade vão para a placa uma por vez na abertura; conserta o robô de colisão (#201)
+dcd6fd5c	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Reflexo da água: os quatro pontos vizinhos dividem o sorteio, sem trama
+ed0a75de	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Texturas grandes sem o nível mais fino na tela do celular (#200)
+9163bea5	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		WebGPU: limpar com recorte só apaga aquele pedaço
+26970722	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Sombra guardada não some mais no WebGPU quando nada anda por perto
+bdb3fa38	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Sombra de contato: sem trama no chão quando a resolução cai
+528e5c93	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Visual, etapa 4: piso seco não espelha, capim no barranco, canteiros até mais longe e copa mais clara
+622552f0	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Gente: cabelo e barba em fio, expressões no rosto, olho, pele e dedos fechados no volante
+368497bd	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Reflexo sem chuvisco no vidro e na lataria: média dos pontos vizinhos
+983da7ab	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Drone sai e volta apoiado nos dedos, também no boneco do amigo
+1b17e20e	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Visual, etapa 3: borrão mais fraco, contorno limpo, reflexo sem pontinhos e serra sem retalhos
+6c63ac5a	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Drone pra pilotar: o boneco ergue, solta e comanda; volta pra mão e aparece pros amigos
+b5814409	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Monta antes de jogar os programas da câmera de dentro e do reflexo da chuva
+15c8de1b	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Chuva em gota fina com respingo e anel na poça, lataria sem reflexo de si mesma, rio com onda miúda, pele e cabelo
+e4f47b66	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Etapa 2: noite mais escura com poças de luz, asfalto no tom certo, folha que deixa passar luz e a laranjeira sem a bola por dentro
+2ab4967f	propriedade	sala.test.mjs	tirando o conserto do código de hoje	Rede da sala: a curva do caminho vai na mensagem, para o carro do amigo não sair de lado em curva rápida
+e32be2eb	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Teste de física volta a rodar com o chão em ladrilhos
+bbacb3f8	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Cena sem ossos nem peças escondidas
+5c9300fa	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Abre uma imagem por vez no carregamento; ?teste avisa quando a tela fica sem desenhar (#186)
+fd670dbb	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Safari não copia mais os índices a cada pedaço desenhado (flat pelo primeiro vértice) (#185)
+74f02485	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Folha grava a profundidade antes de tudo; beira da vista mais segura no descarte; medidor com "folha depois"
+6385bd24	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		WebGPU: uniformes na regra rígida do WGSL (Safari), programas montados em paralelo, volta ao WebGL se algo falhar e espelhos no formato da cena
+6d913376	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		WebGPU: sem compressão ASTC por enquanto
+d6264059	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		WebGPU: duas saídas por passe, leitura de volta sem travar, tempos por passe no ?medir e volta ao WebGL se a placa cair
+82887aea	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		WebGPU: MSAA descartado só quando é seguro, tabelas sem cópia e ?medir&gpu
+92212310	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Descarte por grupos: fundo, árvores de longe e folhas caídas; veículo não tapa o que acabou de descobrir
+edc705b8	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Não desenha o que está tapado e pinta a folha uma vez por ponto
+254ebbaa	propriedade	sala.test.mjs	com 254ebbaa^	Sala com no máximo 6 pessoas e aviso claro para quem chega com ela cheia
+50badae7	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Encosta lisa em volta das construções rurais
+c29cd819	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Desfaz o PR 170: a conta das folhas não rendeu no Mac
+12090e47	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Prepara todos os materiais na placa antes de abrir
+b9eca425	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Construções rurais de encosta desenterradas
+8666b91c	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Casas sem foto com telhado e altura vistos de cima
+0bdc9ab7	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Malha grande das quadras nasce na placa, sem mandar 33 MB de zeros
+c1279d3c	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Ruas macias: perfil da rede inteira, pontes sem degrau e relevo pequeno na pista
+8b1bedab	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Desenha primeiro o que não tem recorte, do lote mais perto para o mais longe
+7e224b75	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Trânsito para de raspar nas esquinas
+ff2a8205	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Trânsito termina a curva antes de acelerar; gerador da área rural
+d73c87b6	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Beira-rio refeita: água na altura real, barranco liso, mata e bambuzal, sem calçada furando a grama
+0a5afcdc	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Lombadas e travessias elevadas com relevo de verdade
+6c3653f1	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Grama não fura mais as ruas em ladeira
+f1b4e26e	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Conserta o erro solto ao preparar as texturas das árvores
+2b4d5086	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Cabine dos carros à noite sem mancha branca nem lanterna acesa por dentro
+35a05f96	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		TRAVAS diz em que parte do quadro foi o tempo
+84538819	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Resolução automática volta aos limites de antes do PR 123
+36ed499d	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		?res=0.6 trava a resolução, para medir
+41544575	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Saveiro quadrada: a frente do Gol com caçamba de verdade (#117)
+adef0775	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Conserta o gerador da RD 350
+2e49729f	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Grão dos veículos lido de uma textura, em vez de calculado por ponto
+aaa3fc09	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Gol quadrado CL 1991 no jogo, e o limpador que sumia nos carros (#92)
+b0965d1a	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Tira o ruído em textura até o Mac medir (está em bf7ae82)
+6b375438	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Novidade da abertura sem trava
+fc207ed2	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Base de medidas com nome próprio, para não bater com a dos outros carros
+1d019b19	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Ruído dos veículos lido de uma textura pronta em vez de calculado por ponto
+41487d7d	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Troca a resolução sem recriar as imagens da placa e registra os quadros travados em ?fps
+7bb90b97	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Vista de dentro à noite: verniz só onde existe, luz barata no forro e resolução que reage antes
+6b043a61	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Quadras dividem malhas grandes: os desenhos não crescem com a cidade
+16ef47a6	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Mais oito quadras do centro e trânsito destravado na Álvaro Becker
+9d5fd3f2	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Onix: painel encosta no para-brisa, sem fresta
+15ad0aa5	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Relevo e máscara do mapa menores, sem perda
+141c9baa	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Arquivos de malha apertados sem perda: carros, centro e quadras
+9da06d01	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Vista de dentro: o carro é pintado antes do mundo; resolução automática não trava abaixo de 52 quadros
+40eca01b	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Onix: painel e forro param antes da lata nos cantos do para-brisa
+46271ffa	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Focus por dentro: painel, relógios, espelhos e limpadores na câmera de dentro
+6bea357d	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Sandero por dentro: painel de 2010, relógios, espelhos e limpadores na câmera de dentro
+39999d83	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Hilux: corpo não quebra quando o veículo ainda não carregou
+25621ead	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Sandero: lanterna com peças por dentro, aro maior, farol com refletor e clarão no lugar certo
+7a628c9a	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Boca de ponte sem poste no caminho
+30a315b0	sem propriedade	só dado ou texto		Notas da versão: tira título repetido
+2859238d	sem propriedade	só dado ou texto		Bernardo Phillippi calçada de pedra e Padre Auling sem faixa central, como na rua
+7a8ee686	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Câmera de dentro do carro: Fusca com interior, volante, painel, retrovisores, limpador e gotas
+a81a1b6e	sem propriedade	só dado ou texto		Versão 0.3.0: veículos novos, tela limpa e reflexos
+6ea53d33	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Tira o conflito que sobrou na física das motos
+ff3b3f51	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Etiqueta do amigo de volta: regras .amigo e o seletor do #social que o HUD Limpo cortou do sala.css
+393e2b3e	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Qualidade e defeito de cada veículo, com o percurso de comparação
+e701b9b8	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Motorizada: painel sem marcha, notas da versão e câmera de dentro
+8e03bf72	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Focus: frestas, farol, relevo da tampa, som e vaga
+c428f3ed	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Scooter elétrica: motor sem marcha, som, luz de LED, trânsito e uma parada perto da praça
+dddfebdd	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Contraste de dia sem alaranjar pele e telhado
+922d1ece	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Ciclistas sem atraso na tela dos amigos: mesma previsão dos veículos (0.2.1)
+e7d237e7	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Versão 0.2.0; jogador não atravessa bicicleta de morador
+837b2760	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Asfalto, lajota e pasto com a cor das fotos da cidade; sem manchas redondas no morro
+19a3b183	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Texturas com relevo e sem repetição: pasto novo, encosta sem esticar, capim fino, lajota sorteada peça a peça
+bc0cfb3f	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Medidor: sem pós ainda mostra a cena, senão a placa não espera por ela
+dbe2ab9f	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Tira o chat de texto entre jogadores
+6763c4ed	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Tira as gírias gaúchas das falas e junta as falas em falas.js
+abea9ca0	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Noite no Leve: poste vem do mapa pronto e farol só difuso, custo igual ao de antes
+6a7ec5ea	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Troca a qualidade gráfica sem recarregar o jogo
+443af5fb	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Corpo bate na malha desenhada: muretas, telhados, escadas, muros e objetos; câmera sem parede na frente
+fe3634a7	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Noite: postes e faróis iluminam de verdade, lua mais forte e vista que se acostuma ao escuro
+1f85e604	sem propriedade	imagem, malha, texto ou custo: a regra só se vê na foto ou no relógio		Buzina, socos, batidas, motores e sirenes dos outros soam do lugar certo
+2b5d8ff1	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Chão e asfalto não leem textura que não vai aparecer no pixel
+ffbf0548	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Pausa na sala não para o mundo: ele segue atrás do menu, borrado e em meia resolução
+997c8c0d	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Muros fora da avenida e Fusca sem compactação no arquivo
+7188c0b6	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Fachadas da praça: vitrines com cômodo de verdade, vidro que reflete e letreiros em relevo
+20e3a32a	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Vegetação da praça com fotos de folha, casca escaneada, gramado aparado e as árvores que existem de verdade
+507a8f13	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Centro refeito olhando as ruas: 32 prédios modelados em volta da praça, igreja e praça corrigidas
+671c9d05	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Refaz a luz: nuvens em mapa sem granulado, sombra em cascatas, rebatida, névoa em camadas e noite com poças de luz
+1ddd06e9	sem propriedade	o código do conserto saiu do repositório (jogo antigo)		Refaz todos os veículos: carroceria curva com vidro, interior, faróis e placas; bicicleta e direção com suspensão de verdade
+fa57e638	sem propriedade	gerador ou dado pronto: o defeito estava na malha ou no mapa gravado		Refaz o acabamento: sem missões, gente do MakeHuman, praça e avenida conforme o lugar real

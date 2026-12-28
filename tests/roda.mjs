@@ -32,6 +32,7 @@ const FIXOS = [
   T('rede ruim', 'rede_ruim.mjs', [], { vagas: 3, gb: 5.5 }), T('horas', 'horas.mjs', [], { gb: 3 }), T('roubo em sala', 'roubo_sala.mjs', [], { sala: true, gb: 4.5 }), T('sala cruzada', 'sala_cruza.mjs', [], { sala: true, gb: 4.5 }), T('tiro em veículo', 'tiro.mjs'), T('tiro em sala', 'tiro_sala.mjs', [], { sala: true, gb: 4.5 }), T('academia', 'academia.mjs', [], { sala: true, gb: 5 }),
   T('trânsito com carro parado', 'parado.mjs', ['24', '--ate=2']), T('benchmark', 'benchmark.mjs', [], { gb: 2 }), T('quadro dobrado', 'dobra.mjs', [], { vagas: 2 }), T('oficina', 'oficina.mjs', [], { sala: true, gb: 6.5 }), T('destruição', 'destroi.mjs', [], { sala: true, gb: 6.5 }), T('bebida', 'bebida.mjs', [], { gb: 5 }), T('roubo', 'roubo.mjs'), T('entrega', 'entrega.mjs'),
   T('android', 'android.mjs', [], { vagas: 2, gb: 4 }), T('árvores de perto', 'arvores.mjs', [], { vagas: 2, gb: 4 }), T('programas dos carros', 'trajes.mjs', [], { vagas: 2, gb: 4, minutos: 25 }), T('detalhe de longe', 'detalhe.mjs', [], { gb: 3 }), T('oficina no toque', 'oficina_toque.mjs', [], { gb: 3 }), T('pacotes', 'pacotes.mjs', [], { gb: 0.5 }),
+  ...['arquivos', 'defeitos', 'mundo', 'pagina', 'ritmo', 'sala'].map(n => ({ nome: 'propriedades: ' + n, arquivo: `tests/propriedades/${n}.test.mjs`, pasta: 'tests/propriedades', no: ['--test'], argumentos: [], vagas: 1, gb: 1, minutos: 10 })),
   { nome: 'servidor', arquivo: 'servidor/teste.mjs', no: ['--test'], argumentos: [], sala: true, vagas: 1, gb: 0.5, minutos: 5 },
 ];
 
@@ -58,7 +59,7 @@ function anota(k, dados) {
 const CARGA = 'carregamento-' + carregamento(), carga = lido(CARGA), completa = tem('--tudo') || !carga;
 const todos = [...(completa ? COMPLETA : RAPIDA), ...FIXOS], escolhidos = todos.filter(t => !filtros.length || filtros.some(f => t.nome.includes(f)));
 if (!escolhidos.length) sai(2, 'Nenhum teste com esse nome. Há: ' + todos.map(t => t.nome).join(', '));
-const feitos = [], fila = []; for (const t of todos) t.soma = limpo ? arvore(t.arquivo) : '';
+const feitos = [], fila = []; for (const t of todos) t.soma = limpo ? arvore(t.pasta || t.arquivo) : '';
 for (const t of escolhidos) { const r = limpo && !tem('--de-novo') && lido(chave(t)); if (r) feitos.push([t, r]); else fila.push(t); }
 
 console.log(`Commit ${COMMIT}${limpo ? '' : ', com mudanças fora do commit: nada é aproveitado nem anotado'}`);

@@ -142,6 +142,12 @@ node tests/regras.mjs             # recusa leitura nova de m.altura/m.chao em qu
 cd servidor && npm test           # regras da sala
 ```
 
+Para comparar a fluidez de dois commits na placa de vídeo do computador, com cenas fixas e repetições alternadas (o que mede e os limites estão em [tests/quadros](tests/quadros/README.md)):
+
+```sh
+node tests/quadros/quadros.mjs mede --commits=main,HEAD
+```
+
 ## O que ainda não é fiel
 
 - Uns 30 prédios em volta da praça e na Tombrock foram feitos pelas imagens de rua. As outras fachadas são inventadas: só a planta e a posição são reais.

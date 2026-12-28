@@ -1,4 +1,5 @@
 # Publica um commit na Cloudflare, sem o Mac. Chamado por publicar-teste.yml e publicar-ludgero.yml.
+# Para publicar, um PR para o main muda o pedido: servidor/teste-no-ar.txt (endereço de teste) ou servidor/ludgero-no-ar.txt (link do Ludgero).
 # O pedido é um arquivo com o commit inteiro, de 40 letras. Com "conferir" depois dele, só compara o que está no ar e não publica.
 # Segredos: CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID.
 name: Publicar
@@ -64,6 +65,10 @@ jobs:
       - name: Conferir uma sala com dois jogadores
         if: steps.pedido.outputs.modo == 'publicar'
         run: node pedido/servidor/confere-sala.mjs "$ENDERECO" jogo/servidor/src/sala.js
+      - name: Abrir o jogo num navegador
+        run: |
+          mkdir "$RUNNER_TEMP/pw" && npm i --prefix "$RUNNER_TEMP/pw" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          PLAYWRIGHT="$RUNNER_TEMP/pw/" CHROME="$(command -v google-chrome)" node pedido/servidor/confere-abertura.mjs "$ENDERECO"
       - name: O endereço antigo leva para o novo
         if: inputs.worker == 'ludgero'
         run: |

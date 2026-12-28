@@ -148,10 +148,24 @@ LUDGERO_REV=3db907d9^ node --test tests/propriedades/arquivos.test.mjs     # com
 - O Morro da Cruz e o pórtico estão em posição aproximada.
 - A fluidez ainda não foi medida numa placa de vídeo real.
 
+## Licença
+
+Copyright (C) 2026 Bruno Cardozo. Vale só para o que foi feito para este projeto:
+
+- **Código:** [GNU AGPL, versão 3](LICENSE). Dá para usar, mudar e vender, mas quem distribui ou põe no ar uma versão mudada tem de oferecer o código dela, com a mesma licença.
+- **Modelos 3D, imagens, falas, sons e músicas:** [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br). Pede crédito e a mesma licença no que for derivado.
+
+O resto continua com a licença de origem:
+
+- **Mapa** (`game/data`, os pedaços dele em `game/blood` e os arquivos do Overture em `pipeline/raw`): o que vem do OpenStreetMap e do Overture segue a [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Exceções: `poi.json.gz` (Overture Places, [licenças por fonte](https://docs.overturemaps.org/attribution/)) e `cover.json.gz` (© ESA WorldCover 2020, com dados modificados do Copernicus Sentinel de 2020, CC BY 4.0).
+- **Pessoas, movimentos, materiais, céus, fontes e bibliotecas:** as licenças listadas abaixo, em `game/mat/LICENCAS.csv` e em `game/fonts`, e os textos ao lado dos arquivos (three.js, meshoptimizer, Blood e Rocketbox).
+
+Nada aqui dá direito sobre marcas, nomes de lojas ou o brasão da cidade.
+
 ## Créditos e licenças dos dados
 
 - Ruas, prédios e rio: © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) e [Overture Maps Foundation](https://overturemaps.org), com contornos de prédios de Google e Microsoft.
-- Imagem do solo: contém dados modificados do Copernicus Sentinel-2.
+- Imagem do solo: contém dados modificados do Copernicus Sentinel-2 (2025 e 2026).
 - Relevo: SRTM (NASA/USGS), via Terrain Tiles.
 - Relevo do centro e dos morros, e cor, forma e altura de casas sem ficha: Governo de Santa Catarina, SDE/SIGSC, levantamento de 2010 a 2012.
 - Altura de outras casas sem ficha: [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), com valores ajustados.

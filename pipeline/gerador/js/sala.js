@@ -1,13 +1,11 @@
-// Aba "Com amigos" do menu, link da sala e quem está nela. A rede em si fica em rede.js.
 import { rede, roupa } from './rede.js'; import { G } from './veh.js'; import { ui } from './ui.js';
 const $ = i => document.getElementById(i), PESSOAS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 0, 1, 2, 3, 4, 5];
-const codigo = s => { s = s.trim(); try { s = new URL(s).searchParams.get('sala') || s; } catch { /* não é link */ } s = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-'); return /^[a-z0-9-]{3,24}$/.test(s) ? s : ''; };
+const codigo = s => { s = s.trim(); try { s = new URL(s).searchParams.get('sala') || s; } catch { } s = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-'); return /^[a-z0-9-]{3,24}$/.test(s) ? s : ''; };
 const NOMES = ['fusca', 'cuca', 'praca', 'matriz', 'ponte', 'sino', 'morro', 'polka', 'jeriva', 'ganso'];
 const sorteia = () => { const n = crypto.getRandomValues(new Uint32Array(2)); return `${NOMES[n[0] % NOMES.length]}-${1000 + n[1] % 9000}`; };
 const link = s => { const u = new URL(location.href); u.search = ''; u.hash = ''; if (s) u.searchParams.set('sala', s); return u.href; };
 
 export async function ligaMenu({ store, joga, estado, cidade }) {
-  // só aparece onde existe servidor de salas; aberto de um arquivo ou de outra hospedagem, o jogo segue igual
   try { const r = await fetch('./sala/', { cache: 'no-store' }); if (!r.ok || (await r.json()).gtasl !== 1) return; } catch { return; }
   let av = store.get('av', 6), convite = codigo(new URLSearchParams(location.search).get('sala') || ''), ocupado = 0; if (!PESSOAS.includes(av)) av = 6;
   const diz = t => $('slm').textContent = t; $('amg').hidden = false; $('sln').value = store.get('nome', '');
@@ -29,7 +27,7 @@ export async function ligaMenu({ store, joga, estado, cidade }) {
   $('slf').onsubmit = e => { e.preventDefault(); entra(convite || sorteia()); }; $('sle').onclick = () => entra(codigo($('slc').value)); $('slc').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('sle').click(); } });
   $('slk').onclick = async () => { const s = $('slk').firstChild; try { await navigator.clipboard.writeText($('sll').value); s.textContent = 'Copiado!'; } catch { $('sll').select(); s.textContent = 'Aperta Ctrl+C'; } setTimeout(() => s.textContent = 'Copiar link', 1800); };
   $('sls').onclick = () => { rede.sai(); convite = ''; history.replaceState(null, '', link('')); diz('Tu saiu da sala.'); mostra(); };
-  for (const i of ['sln', 'slc', 'sll']) for (const t of ['keydown', 'keyup']) $(i).addEventListener(t, e => { if (e.code !== 'Escape') e.stopPropagation(); }); // digitar "p" não pode despausar
+  for (const i of ['sln', 'slc', 'sll']) for (const t of ['keydown', 'keyup']) $(i).addEventListener(t, e => { if (e.code !== 'Escape') e.stopPropagation(); });
 
   rede.mudou = mostra; mostra(); if (convite) $('amg').click();
 }

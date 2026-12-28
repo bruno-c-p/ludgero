@@ -1,4 +1,3 @@
-// VW Constellation 24.280: 275 cv e muita força embaixo: feito para parar e arrancar o dia todo. O modelo está em pipeline/frota/constel.js, de onde saem as medidas
 export const CORES = { branco: 0xe8e8e4, azul: 0x1f3f73, vermelho: 0x9c1c1c, prata: 0xa7abad, amarelo: 0xd8a21a };
 const senta = x => ({ em: [x, 0, 3.33], quadril: 1.765, costas: .22, curva: .32, pe: [.10, 1.265, 3.87, .35] });
 export default { ficha: { nome: 'VW Constellation 24.280', jeito: { peso: .46, mola: 28, amort: 3.0, curso: .14, mergulho: 1.25, rola: 1.45, treme: 1.15, cg: 1.0, freio: .66, volante: .52, inercia: 1.15, tras: 1.04, solta: .85, vao: .28, piso: 1.15, resiste: 4.2, morro: .65, marchas: [6.6, 3.9, 2.5, 1.65, 1.20, .85], torque: [1, 1, .95, .82, .55], folga: 1.04, cambio: .46 },

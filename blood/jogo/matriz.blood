@@ -1,4 +1,3 @@
-/// Matrizes 4x4 em coluna, como a placa lê, e o que se faz com elas.
 namespace jogo
 
 pub fn vezes(a: [f32; 16], b: [f32; 16]) -> [f32; 16] {
@@ -13,8 +12,6 @@ pub fn vezes(a: [f32; 16], b: [f32; 16]) -> [f32; 16] {
     r
 }
 
-/// Move, gira (yaw, depois pitch, depois roll) e escala.
-/// Gira `a` em volta do eixo `e` (ponto e direção).
 pub fn em_volta(e: [f32; 6], a: f32) -> [f32; 16] {
     let (s, c) = std.f32.sin_cos(a)
     let k = 1.0f32 - c
@@ -26,13 +23,11 @@ pub fn em_volta(e: [f32; 6], a: f32) -> [f32; 16] {
 
 pub fn lugar(x: f32, y: f32, z: f32, yaw: f32, pitch: f32, roll: f32) -> [f32; 16] {
     let (sy, cy) = std.f32.sin_cos(yaw)
-    // o carro sobe a frente com pitch positivo
     let (sx, cx) = std.f32.sin_cos(0.0f32 - pitch)
     let (sz, cz) = std.f32.sin_cos(roll)
     [cy * cz + sy * sx * sz, cx * sz, cy * sx * sz - sy * cz, 0.0, sy * sx * cz - cy * sz, cx * cz, sy * sz + cy * sx * cz, 0.0, sy * cx, 0.0f32 - sx, cy * cx, 0.0, x, y, z, 1.0]
 }
 
-/// Seis planos do que a câmera vê: ponto dentro quando a*x + b*y + c*z + d > 0.
 pub fn planos_de(m: [f32; 16]) -> [f32; 24] {
     let p: [f32; 24] = [0.0f32; 24]
     for i in 0..6u64 {
@@ -45,7 +40,6 @@ pub fn planos_de(m: [f32; 16]) -> [f32; 24] {
     p
 }
 
-/// Troca a profundidade da projeção para o sentido da cena: 1 no plano de perto e 0 no de longe. Os planos do corte saem antes, da conta comum.
 pub fn ao_contrario(mut m: [f32; 16], perto: f32, longe: f32) needs { placa.Gl } {
     if placa.Gl.sentido(1) != 1 { return }
     let k = perto / (longe - perto)
@@ -69,7 +63,6 @@ pub fn ve_bola(p: [f32; 24], x: f32, y: f32, z: f32, r: f32) -> bool {
     true
 }
 
-/// Um cilindro em pé: `m` traz raio, altura de baixo e altura de cima, a partir do pé.
 pub fn ve_cilindro(p: [f32; 24], x: f32, y: f32, z: f32, m: [f32; 3]) -> bool {
     for i in 0..6u64 {
         let (a, b, d) = (p[i * 4], p[i * 4 + 1], p[i * 4 + 2])
@@ -78,10 +71,8 @@ pub fn ve_cilindro(p: [f32; 24], x: f32, y: f32, z: f32, m: [f32; 3]) -> bool {
     true
 }
 
-/// Até o canto mais longe da caixa, no plano.
 pub fn Caixa.canto(c: Caixa, x: f32, z: f32) -> f32 { hip(std.f32.max(x - c.x0, c.x1 - x), std.f32.max(z - c.z0, c.z1 - z)) }
 
-/// Distância no chão entre um ponto e uma caixa.
 pub fn Caixa.longe(c: Caixa, x: f32, z: f32) -> f32 {
     hip(std.f32.max(0.0, std.f32.max(c.x0 - x, x - c.x1)), std.f32.max(0.0, std.f32.max(c.z0 - z, z - c.z1)))
 }

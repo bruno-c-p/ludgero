@@ -1,5 +1,3 @@
-// A resolução automática do celular fraco (game/blood/folego.js), com aparelhos de mentira: `placa` é o tempo do quadro que depende dos pontos, e `resto` o que não depende, em ms.
-// Uso: node tests/blood/folego.mjs
 import { folego, DEGRAUS, MENOR } from '../../game/blood/folego.js';
 let ruins = 0; const diz = (ok, nome, mais = '') => { console.log(ok ? 'ok  ' : 'RUIM', nome, mais); if (!ok) ruins++; };
 const roda = (placa, resto, seg, treme = 0) => {

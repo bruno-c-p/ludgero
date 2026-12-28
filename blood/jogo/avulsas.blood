@@ -1,9 +1,6 @@
-/// O que não vem nas quadras: prédios do mapa que ninguém modelou e o desenho da Praça Daniel Bruning.
 namespace jogo
 
-/// Levanta em `f` os prédios do mapa que ficaram sem modelo, com paredes, laje ou telhado. `ja`: pontos onde já existe construção.
 pub fn avulsas(mut f: Malha, mut tons: Tons, mut p: Paredes, w: Json, ja: [(f32, f32)], fora: [(f32, f32)]) {
-    // os pontos em quadrados de 8 m
     let cab: Vec<u32> = Vec.filled((CX * 64 * CZ * 64).to_u64(), 0)
     let prox: Vec<u32> = [0u32]
     for (x, z) in ja {
@@ -17,7 +14,6 @@ pub fn avulsas(mut f: Malha, mut tons: Tons, mut p: Paredes, w: Json, ja: [(f32,
         let tipo = w.num(w.item(b, 0))
         let x = w.f(w.item(w.item(b, 3), 0))
         let z = w.f(w.item(w.item(b, 3), 1))
-        // a igreja e o que está dentro dela têm modelo próprio; o tipo 6 é só cobertura
         if tipo == 6.0 || hip(x + 5.8, z - 14.3) < 18.0 { continue }
         let tem = false
         for (a, c) in fora { if modulo(a - x) < 0.01 && modulo(c - z) < 0.01 { tem = true } }
@@ -45,7 +41,6 @@ pub fn avulsas(mut f: Malha, mut tons: Tons, mut p: Paredes, w: Json, ja: [(f32,
         }
         let y0: f32 = 9999.0
         let alto: f32 = -9999.0
-        // a altura do terreno em cada canto (mundo.mjs)
         let cantos = w.nums(w.item(b, 9))
         while cantos.len() < planta.len() / 2 { cantos.push(0.0) }
         for h in cantos {
@@ -65,17 +60,14 @@ pub fn avulsas(mut f: Malha, mut tons: Tons, mut p: Paredes, w: Json, ja: [(f32,
             let l = hip(xb - xa, zb - za)
             if l < 0.2 { continue }
             let tt = Tinta { tipo: 1, cor: hexa(cor), linha: tons.linha(1, so, l, topo - alto) }
-            // a parede enterra até o ponto mais baixo; a janela conta do mais alto
             let d = y0 - alto - 0.3
             f.face([xa, y0 - 0.3, za, xb, y0 - 0.3, zb, xb, topo, zb, xa, topo, za], [0.0, d, l, d, l, topo - alto, 0.0, topo - alto], tt, x, y0, z)
-            // o ponto de baixo e o de cima de cada ponta da parede
             let v = f.conta()
             for (n, h) in [(4u32, cantos[k]), (3, cantos[q]), (2, cantos[q]), (1, cantos[k])] { mede_ponto(mut f, v - n, h) }
             if !reto { p.poe(Solido { x: (xa + xb) / 2.0, z: (za + zb) / 2.0, c: (xb - xa) / l, s: (zb - za) / l, hx: l / 2.0, hz: 0.3, base: y0 - 1.0, topo, r: 0.0 }) }
         }
         if reto { p.poe(Solido { x, z, c, s, hx, hz, base: y0 - 1.0, topo, r: 0.0 }) }
         if reto && hz < 9.0 && tipo != 1.0 {
-            // quatro águas, com beiral
             let e: f32 = 0.6
             let v = std.f32.min(hx, hz) + e
             let sobe_ = v * 0.42
@@ -93,7 +85,6 @@ const CORES: [u32; 6] = [0xE9E3D4, 0xD8CDB6, 0xE6DCC0, 0xCFD6D4, 0xE3CFAE, 0xDAD
 priv fn casa8(x: f32, z: f32) -> u64 { limita((z - Z0) / 8.0, 0.0, (CZ * 64 - 1).to_f32()).to_u64() * (CX * 64).to_u64() + limita((x - X0) / 8.0, 0.0, (CX * 64 - 1).to_f32()).to_u64() }
 
 priv fn telhado(mut f: Malha, x: f32, z: f32, c: f32, s: f32, y: f32, hx: f32, hz: f32, lx: f32, lz: f32, h: f32, t: Tinta) {
-    // cantos do beiral e as duas pontas da cumeeira
     let u: [f32; 6] = [0.0f32 - hx, hx, hx, 0.0f32 - hx, 0.0f32 - lx, lx]
     let v: [f32; 6] = [0.0f32 - hz, 0.0f32 - hz, hz, hz, 0.0f32 - lz, lz]
     let aguas: [[u64; 4]; 4] = if lz == 0.0 { [[0, 1, 5, 4], [2, 3, 4, 5], [1, 2, 5, 5], [3, 0, 4, 4]] } else { [[0, 1, 4, 4], [2, 3, 5, 5], [1, 2, 5, 4], [3, 0, 4, 5]] }
@@ -117,7 +108,6 @@ priv fn telhado(mut f: Malha, x: f32, z: f32, c: f32, s: f32, y: f32, hx: f32, h
     f.face([x + c * u[0] - s * v[0], y, z + s * u[0] + c * v[0], x + c * u[1] - s * v[1], y, z + s * u[1] + c * v[1], x + c * u[2] - s * v[2], y, z + s * u[2] + c * v[2], x + c * u[3] - s * v[3], y, z + s * u[3] + c * v[3]], [0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0], Tinta { tipo: 4, cor: 0xE0E0E0 }, x, y + 50.0, z)
 }
 
-/// Fecha um contorno qualquer com triângulos, cortando uma orelha por vez.
 priv fn tampa(mut f: Malha, p: [f32], y: f32, t: Tinta) {
     let v0 = f.conta()
     let area: f32 = 0.0
@@ -164,7 +154,6 @@ pub const PRACA_X: f32 = -90.0
 pub const PRACA_Z: f32 = -95.0
 pub const PRACA_LADO: f32 = 180.0
 
-/// A praça vista de cima, em 1024 x 1024: um canal diz onde é canteiro, o outro onde a praça acaba.
 pub fn planta_da_praca() -> Vec<u8> {
     let v: Vec<u8> = Vec.filled(1024 * 1024 * 2, 0)
     pinta(mut v, 1, CONTORNO)
@@ -173,7 +162,6 @@ pub fn planta_da_praca() -> Vec<u8> {
         pinta(mut v, 0, CANTEIROS[ini..fim])
         ini = fim
     }
-    // um borrão curto deixa a beira lisa e dá a largura da guia
     let w: Vec<u8> = Vec.filled(1024 * 1024 * 2, 0)
     for y in 2..1022u64 {
         for x in 2..1022u64 {
@@ -187,7 +175,6 @@ pub fn planta_da_praca() -> Vec<u8> {
     w
 }
 
-/// Preenche um contorno, linha por linha.
 priv fn pinta(mut v: Vec<u8>, canal: u64, p: [f32]) {
     let e = 1024.0 / PRACA_LADO
     let n = p.len() / 2

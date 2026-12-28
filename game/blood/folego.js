@@ -1,6 +1,3 @@
-/// Resolução automática do celular fraco. Devolve a função que recebe os quadros por segundo de cada olhada e quantos segundos ela durou; null quando algo mudou e a conta recomeça.
-/// Abaixo de 40 quadros desce um degrau, e só fica nele se render de verdade: onde o que pesa é o processador ou a malha, perder nitidez não adianta, e ela volta.
-/// Com folga por um tempo sobe de novo. Quem sobe e logo precisa descer outra vez espera cada vez mais. `muda(k)`: quanto da escala escolhida em Opções vale agora, de MENOR a 1.
 export const DEGRAUS = [1, .85, .72], MENOR = DEGRAUS.at(-1);
 export function folego(muda) {
   const LENTO = 40, FOLGADO = 56, GANHO = 1.06, OLHADA = 3, ASSENTA = 1;

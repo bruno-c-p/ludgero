@@ -1,7 +1,7 @@
 name: Publicar em ludgero
 on:
   push:
-    branches: [claude/project-thread-5d4lab]
+    branches: [main]
     paths: [servidor/ludgero-no-ar.txt]
 permissions:
   contents: read

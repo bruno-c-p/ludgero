@@ -1,4 +1,3 @@
-// Volkswagen Constellation 24.280 6x2, o semipesado mais comum dos anos 2010, com compactador de lixo.
 import { caminhao } from './caminhao.js'; export { MATERIAIS, ALIVIO } from './caminhao.js';
 export const carro = caminhao({
   L: 9.00, bico: 1.06, piso: 1.24, alto: 2.96, meia: 1.20, base: .36, eixo: [1.02, .92], cx: .57, pneu: { r: .505, aro: .292, larg: .275, vao: .05 },

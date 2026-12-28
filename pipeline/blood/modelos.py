@@ -1,10 +1,3 @@
-"""Árvores, igreja, canteiros, objetos e mesas já do jeito que o jogo em Blood usa: game/arv/c (celular) e game/arv/m (computador).
-
-O jogo reduzia as fotos de dentro do arquivo na hora de abrir: no celular cor e relevo pela metade e aspereza por um quarto; no computador só a
-aspereza, pela metade. Aqui elas já vêm reduzidas, e o arquivo diz isso em "reduzido" (2 no celular, 1 no computador). As posições são arredondadas para
-1/4096 de metro e as texturas para 1/16384, que não se vê e comprime melhor. Os originais, em game/arv, ficam como estão.
-Uso: python3 pipeline/blood/modelos.py   (precisa do node; depois: node pipeline/blood/versao.mjs)
-"""
 import gzip, io, json, os, struct, subprocess
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
@@ -16,7 +9,6 @@ MODELOS = ['arv/arvores', 'arv/sibipiruna', 'arv/jeriva', 'arv/igreja', 'arv/can
 
 
 def desaperta(b):
-    """O caminho de volta de pipeline/aperta.mjs."""
     if b[:2] == b'\x1f\x8b':
         b = gzip.decompress(b)
     if b[:4] != b'PLN1':

@@ -1,21 +1,13 @@
-/// Plantas: as que o jogo em JavaScript plantou uma a uma (mato.bin, gravado por pipeline/blood/mato.mjs) e a mata sorteada pelo lugar, com
-/// a mesma conta de veg.js. Tudo fica em quadrados de 256 m. De perto é malha; de longe, um retrato da própria árvore, tirado por oito lados.
 namespace jogo
 
 pub const LADO_BOSQUE: f32 = 256.0
-/// Até aqui é malha; daqui para longe, retrato.
 pub const PERTO: f32 = 92.0
-/// Até aqui a malha é a fina.
-/// Nos últimos 6 m antes daqui a fina e a média se misturam, cartão por cartão.
 pub const FINA: f32 = 24.0
-/// No celular fraco: até onde vai a malha fina e onde entra o retrato. O retrato não pode entrar antes de 50 m, que é de onde o programa
-/// separa a árvore, que se desfaz, da planta baixa, que encolhe.
 pub const FINA_FRACO: f32 = 9.0
 pub const PERTO_FRACO_: f32 = 56.0
 const ALCANCE: f32 = 1300.0
 const CHAO_DA_MATA: f32 = 58.0
 const SOMBRA_LONGE: f32 = 210.0
-/// Tipos de veg.js, mais as quatro plantas modeladas dos canteiros da praça.
 const TIPOS_MATO: u64 = 33
 const RUA: u64 = 1
 const PINHEIRO: u64 = 4
@@ -25,48 +17,36 @@ pub const JERIVA: u64 = 10
 const MATA2: u64 = 11
 const TOUCEIRA: u64 = 20
 const SAMAMBAIA: u64 = 21
-/// O que nasce no mato da cidade, na ordem do sorteio.
 const TERRENO_BALDIO: [u64; 12] = [8, 7, 10, 6, 13, 1, 9, 2, 19, 7, 5, 14]
-/// Tamanho de cada modelo do Blender: sibipiruna, ligustro, extremosa, jerivá (medido ao abrir), plátano e figueira.
 pub const MODELADAS: [(u64, u64, str, f32, f32); 6] = [(1, 1, "", 0.8, 1.25), (8, 0, "ligustro_", 0.8, 1.25), (9, 0, "extremosa_", 0.9, 1.15), (10, 2, "", 1.0, 1.25), (25, 0, "platano_", 0.76, 1.25), (26, 0, "figueira_", 1.15, 1.3)]
-/// Plantas dos canteiros: nome, altura e largura.
 pub const MOITAS_DA_PRACA: [(str, f32, f32); 4] = [("azaleia", 1.2, 1.8), ("buxinho", 0.9, 1.1), ("agapanto", 0.9, 1.2), ("estrelitzia", 1.5, 1.8)]
 pub const PRIMEIRA_DO_CANTEIRO: u64 = 29
 
-/// Onde está uma árvore feita no Blender: modelo, parte da casca e parte da folha.
 @derive(Copy)
 pub struct Muda { pub modelo: u64, pub casca: u64, pub folha: u64 }
 
 pub struct Especie {
     pub w: f32, pub h: f32, pub raio: f32, pub arvore: bool, pub linha: f32
-    /// perto, médio, sombra e sombra de longe, em mato.bin
     pub partes: [(u32, u32); 4]
     pub mudas: [Muda; 3], pub modelada: bool, pub escala: f32, pub ganho: f32
-    /// o que a malha ocupa com o vento, antes do tamanho: raio, altura de baixo e altura de cima
     pub cabe: [f32; 3]
-    /// o mesmo para as malhas simples que só fazem sombra
     pub cabe_sombra: [f32; 3]
 }
 
 pub struct Moita {
     pub i: i32, pub j: i32
-    /// x, y, z, tipo, tamanho e giro, por quadradinho de 64 m
     pub p: Vec<f32>, pub ini: [u64; 17]
     pub pronta: bool, pub enraizada: bool
     pub buf: u32, pub n: i32
     pub caixa: Caixa
-    /// os retratos de cada quadradinho: onde começam no buffer e a caixa deles
     pub longe: [u64; 17], pub caixas: [Caixa; 16]
 }
 
-/// Samambaia, muda e capim alto no chão da mata, por quadradinho de 64 m.
 struct Baixio { i: i32, j: i32, p: Vec<f32> }
 
-/// Uma remessa de cópias iguais, já na ordem em que estão no buffer.
 @derive(Copy)
 pub struct Lote { pub tipo: u64, pub nivel: u64, pub off: i32, pub n: i32 }
 
-/// Níveis de um lote: malha fina, média, sombra de perto, sombra de longe e sopro (copa simples da última faixa de sombra).
 pub const FINO: u64 = 0
 pub const MEDIO: u64 = 1
 pub const SOMBRA_PERTO: u64 = 2
@@ -75,12 +55,10 @@ pub const SOPRO: u64 = 4
 
 pub struct Bosque {
     pub fina: f32 = FINA
-    /// até onde a árvore é malha; no aparelho fraco o retrato entra mais cedo
     pub perto: f32 = PERTO
     pub especies: Vec<Especie>
     pub moitas: Vec<Moita>
     plantadas: Vec<u8>, quadros: Vec<(i32, i32, u64, u64)>,
-    /// pontos onde a mata sorteada não nasce, porque o lugar é cercado
     limpos: Vec<(f32, f32)>
     extras: Vec<f32>
     baixios: Vec<Baixio>
@@ -98,7 +76,6 @@ pub fn Bosque.novo() -> Bosque {
 
 const SEM_MUDA: Muda = Muda { modelo: NAO, casca: NAO, folha: NAO }
 
-/// Abre mato.bin: a malha dos tipos feitos em código e a lista das plantas postas à mão.
 pub fn Bosque.le(mut b: Bosque, d: [u8]) needs { placa.Gl } {
     let n = u32le(d, 0).to_u64()
     let j = Json.le(d[4..4 + n])
@@ -136,13 +113,11 @@ pub fn Bosque.le(mut b: Bosque, d: [u8]) needs { placa.Gl } {
     b.n_sopro = n_sopro
 }
 
-/// Junta uma medida a outra, com a folga do balanço de VS_MODELO: cresce com o quadrado da altura.
 priv fn com_vento(a: [f32; 3], m: [f32; 3]) -> [f32; 3] {
     if m[2] < m[1] { return a }
     [std.f32.max(a[0], m[0] + 0.0032 * m[2] * m[2] + 0.2), std.f32.min(a[1], m[1] - 0.2), std.f32.max(a[2], m[2] + 0.2)]
 }
 
-/// O que as malhas dos níveis `de` até `ate` ocupam.
 priv fn cabe_muda(m: [Modelo], l: [Muda; 3], de: u64, ate: u64) -> [f32; 3] {
     let c: [f32; 3] = [0.0, 0.0, 0.0]
     for k in de..ate {
@@ -151,7 +126,6 @@ priv fn cabe_muda(m: [Modelo], l: [Muda; 3], de: u64, ate: u64) -> [f32; 3] {
     c
 }
 
-/// Liga os tipos que são modelos do Blender. `alto` é a altura do jerivá no arquivo.
 pub fn Bosque.liga_modelos(mut b: Bosque, m: [Modelo], alto: f32) {
     for (tipo, k, nome, escala, ganho) in MODELADAS {
         let e = SEM_MUDA
@@ -180,7 +154,6 @@ pub fn Bosque.liga_modelos(mut b: Bosque, m: [Modelo], alto: f32) {
     }
 }
 
-/// Três bolas e um tronco: a sombra de uma árvore na última faixa.
 priv fn copa_simples() -> (u32, u32) needs { placa.Gl } {
     let f = Malha.nova()
     let bolas: [(f32, f32, f32, f32, f32); 4] = [(0.0, 0.66, 0.0, 0.36, 0.3), (0.2, 0.58, 0.12, 0.24, 0.2), (-0.18, 0.6, -0.14, 0.25, 0.22), (0.0, 0.24, 0.0, 0.03, 0.27)]
@@ -208,7 +181,6 @@ priv fn copa_simples() -> (u32, u32) needs { placa.Gl } {
 @inline
 priv fn casa(x: f32) -> i32 { std.f32.floor(x / LADO_BOSQUE).to_i32() }
 
-/// Sorteio pelo lugar, igual ao hash2 do jogo em JavaScript.
 @overflow(wrap)
 pub fn sorteio(a: i32, b: i32) -> f32 {
     let h: u32 = a.to_u32() * 374761393 + b.to_u32() * 668265263
@@ -217,7 +189,6 @@ pub fn sorteio(a: i32, b: i32) -> f32 {
     (h >> 8).to_f32() / 16777216.0
 }
 
-/// Mais uma planta, fora de mato.bin.
 pub fn Bosque.poe(mut b: Bosque, x: f32, y: f32, z: f32, tipo: u64, tamanho: f32, giro: f32) {
     for w in [x, y, z, tipo.to_f32(), tamanho, giro] { b.extras.push(w) }
 }
@@ -225,7 +196,6 @@ pub fn Bosque.poe(mut b: Bosque, x: f32, y: f32, z: f32, tipo: u64, tamanho: f32
 @inline
 priv fn dois(d: [u8], o: u64) -> f32 { (d[o].to_u32() | (d[o + 1].to_u32() << 8)).to_f32() }
 
-/// As plantas postas à mão que caem no quadrado, seis números cada.
 priv fn Bosque.plantadas_em(b: Bosque, i: i32, j: i32) -> Vec<f32> {
     let v: Vec<f32> = []
     for (a, c, ini, n) in b.quadros {
@@ -247,7 +217,6 @@ priv fn Bosque.plantadas_em(b: Bosque, i: i32, j: i32) -> Vec<f32> {
     v
 }
 
-/// Troncos que seguram quem bate, das plantas postas à mão.
 pub fn Bosque.troncos(b: Bosque, mut p: Paredes) {
     for (i, j, ini, n) in b.quadros {
         let l = b.plantadas_em(i, j)
@@ -263,7 +232,6 @@ priv fn Bosque.tronco(b: Bosque, x: f32, y: f32, z: f32, t: u64, s: f32) -> Soli
     Solido { x, z, c: 1.0, s: 0.0, hx: 0.0, hz: 0.0, base: y - 1.0, topo: y + (if b.especies[t].arvore { 6.0 } else { b.especies[t].h * s }), r: b.especies[t].raio * s }
 }
 
-/// Lugares sem mata sorteada: a praça e o morro do Cristo, com a vista para a cidade.
 priv fn limpo(x: f32, z: f32) -> bool {
     let dx = x + 1473.4
     let dz = z - 5495.7
@@ -274,7 +242,6 @@ priv fn limpo(x: f32, z: f32) -> bool {
 @inline
 priv fn rocado(m: Mundo, x: f32, z: f32) -> bool { m.cidade(x, z) || (x + 1473.4) * (x + 1473.4) + (z - 5495.7) * (z - 5495.7) < 6400.0 }
 
-/// A mata de um quadradinho de 64 m, com a mesma conta de Veg.cell: `c` já traz as plantas postas à mão.
 priv fn Bosque.brota(b: Bosque, m: Mundo, i: i32, j: i32, mut c: Vec<f32>) {
     let x0 = i.to_f32() * 64.0
     let z0 = j.to_f32() * 64.0
@@ -323,7 +290,6 @@ priv fn Bosque.brota(b: Bosque, m: Mundo, i: i32, j: i32, mut c: Vec<f32>) {
     }
 }
 
-/// O chão da mata de um quadradinho, com a conta de Veg.sub.
 priv fn baixio(m: Mundo, i: i32, j: i32) -> Baixio {
     let p: Vec<f32> = []
     let passo: f32 = 2.7
@@ -344,7 +310,6 @@ priv fn baixio(m: Mundo, i: i32, j: i32) -> Baixio {
     Baixio { i, j, p }
 }
 
-/// Monta o quadrado mais perto que falta; devolve falso quando não havia nada por fazer.
 pub fn Bosque.semeia(mut b: Bosque, m: Mundo, x: f32, z: f32) -> bool needs { placa.Gl } {
     let r = std.f32.ceil(ALCANCE / LADO_BOSQUE).to_i32()
     let melhor: f32 = ALCANCE
@@ -359,7 +324,6 @@ pub fn Bosque.semeia(mut b: Bosque, m: Mundo, x: f32, z: f32) -> bool needs { pl
             if d >= melhor { continue }
             let feito = false
             for q in b.moitas { if q.i == i && q.j == j && q.pronta { feito = true } }
-            // sem o chão, a árvore nasceria no meio da rua
             if feito || !m.tem_em(c.x0 - 6.0, c.x1 + 6.0, c.z0 - 6.0, c.z1 + 6.0) { continue }
             melhor = d
             bi = i
@@ -389,7 +353,6 @@ pub fn Bosque.semeia(mut b: Bosque, m: Mundo, x: f32, z: f32) -> bool needs { pl
         p.append_copy(c)
     }
     ini[16] = p.len() / 6
-    // os retratos ficam na placa: lugar, largura, altura, linha da foto e giro
     let longe: Vec<f32> = []
     let cx = Caixa { x0: bi.to_f32() * LADO_BOSQUE - 6.0, x1: (bi.to_f32() + 1.0) * LADO_BOSQUE + 6.0, y0: 1.0e9, y1: -1.0e9, z0: bj.to_f32() * LADO_BOSQUE - 6.0, z1: (bj.to_f32() + 1.0) * LADO_BOSQUE + 6.0 }
     let conta: [u64; 17] = [0u64; 17]
@@ -405,7 +368,6 @@ pub fn Bosque.semeia(mut b: Bosque, m: Mundo, x: f32, z: f32) -> bool needs { pl
         cx.y0 = std.f32.min(cx.y0, p[q * 6 + 1] - 1.0)
         cx.y1 = std.f32.max(cx.y1, p[q * 6 + 1] + b.especies[t].h * s * 1.3)
         if !b.especies[t].arvore { continue }
-        // o retrato deita um pouco para a câmera e, de muito longe, cresce um quarto
         let folga = std.f32.max(b.especies[t].w, b.especies[t].h) * s * 1.3
         caixas[onde].junta(p[q * 6] - folga, p[q * 6 + 1] - 1.0, p[q * 6 + 2] - folga)
         caixas[onde].junta(p[q * 6] + folga, p[q * 6 + 1] + folga, p[q * 6 + 2] + folga)
@@ -425,7 +387,6 @@ pub fn Bosque.semeia(mut b: Bosque, m: Mundo, x: f32, z: f32) -> bool needs { pl
         placa.Gl.liga_buffer(placa.VBO, b.moitas[k].buf)
         placa.Gl.dados_f(placa.VBO, longe, placa.FIXO)
     }
-    // solta o que ficou longe
     for i in 0..b.moitas.len() {
         if b.moitas[i].pronta && b.moitas[i].caixa.longe(x, z) > ALCANCE + 400.0 {
             if b.moitas[i].buf != 0 { placa.Gl.apaga_buffer(b.moitas[i].buf) }
@@ -437,7 +398,6 @@ pub fn Bosque.semeia(mut b: Bosque, m: Mundo, x: f32, z: f32) -> bool needs { pl
     true
 }
 
-/// Dá corpo aos troncos da mata em volta: só perto, porque são dezenas de milhares.
 pub fn Bosque.enraiza(mut b: Bosque, mut p: Paredes, x: f32, z: f32) {
     for k in 0..b.moitas.len() {
         if !b.moitas[k].pronta || b.moitas[k].enraizada || b.moitas[k].caixa.longe(x, z) > 90.0 { continue }
@@ -450,7 +410,6 @@ pub fn Bosque.enraiza(mut b: Bosque, mut p: Paredes, x: f32, z: f32) {
             let minha = false
             for w in 0..postas.len() / 6 { if postas[w * 6] == l[q * 6] && postas[w * 6 + 2] == l[q * 6 + 2] { minha = true } }
             if minha { continue }
-            // na mata a grossura do tronco vem só do tamanho, seja qual for a árvore
             let s = b.tronco(l[q * 6], l[q * 6 + 1], l[q * 6 + 2], t, l[q * 6 + 4])
             s.r = 0.2f32 * l[q * 6 + 4]
             p.poe(s)
@@ -458,7 +417,6 @@ pub fn Bosque.enraiza(mut b: Bosque, mut p: Paredes, x: f32, z: f32) {
     }
 }
 
-/// Lugar das árvores a menos de `r` metros, três números cada.
 pub fn Bosque.em_volta(b: Bosque, x: f32, z: f32, r: f32, mut v: Vec<f32>) {
     for m in b.moitas {
         if !m.pronta || m.caixa.longe(x, z) > r { continue }
@@ -468,13 +426,11 @@ pub fn Bosque.em_volta(b: Bosque, x: f32, z: f32, r: f32, mut v: Vec<f32>) {
     }
 }
 
-/// As plantas deste lugar já foram sorteadas?
 pub fn Bosque.nasceu(b: Bosque, x: f32, z: f32) -> bool {
     for m in b.moitas { if m.pronta && m.i == casa(x) && m.j == casa(z) { return true } }
     false
 }
 
-/// As copas num quadrado de `r` para cada lado: x, z, tipo, tamanho e raio.
 pub fn Bosque.copas(b: Bosque, x: f32, z: f32, r: f32) -> Vec<f32> {
     let v: Vec<f32> = []
     for m in b.moitas {
@@ -488,7 +444,6 @@ pub fn Bosque.copas(b: Bosque, x: f32, z: f32, r: f32) -> Vec<f32> {
     v
 }
 
-/// O ponto está no meio da folhagem de uma árvore, ou a um palmo dela?
 pub fn Bosque.nas_folhas(b: Bosque, x: f32, y: f32, z: f32) -> bool {
     for m in b.moitas {
         if !m.pronta || m.caixa.longe(x, z) > 8.0 { continue }
@@ -502,9 +457,6 @@ pub fn Bosque.nas_folhas(b: Bosque, x: f32, y: f32, z: f32) -> bool {
     false
 }
 
-/// Separa em baldes as plantas de perto, para a câmera e para a sombra, e junta tudo num buffer. `luzes`: a caixa de luz de cada faixa de sombra;
-/// `faz`: quais delas vão ser desenhadas com planta neste quadro; na primeira, árvore entra sempre e planta baixa só com `baixas`.
-/// `parcela`: a faixa que está sendo refeita aos poucos, qual parte das plantas dela entra agora e em quantas partes foi dividida.
 pub fn Bosque.escolhe(mut b: Bosque, m: Mundo, tapa: Oculto, pl: [f32; 24], x: f32, z: f32, luzes: [[f32; 16]], faz: [bool; 3], baixas: bool, parcela: [u64; 3]) {
     let longe = faz[2]
     for k in 0..b.baldes.len() { b.baldes[k].clear() }
@@ -518,7 +470,6 @@ pub fn Bosque.escolhe(mut b: Bosque, m: Mundo, tapa: Oculto, pl: [f32; 24], x: f
             for w in b.moitas[k].ini[q]..b.moitas[k].ini[q + 1] { escolhe_uma(b.fina, b.especies, tapa, mut b.baldes, b.moitas[k].p, w * 6, pl, x, z, b.perto, luzes, faz, baixas, parcela) }
         }
     }
-    // o chão da mata em volta
     let ci = std.f32.floor(x / 64.0).to_i32()
     let cj = std.f32.floor(z / 64.0).to_i32()
     if b.baixios.len() > 40 { b.baixios.clear() }
@@ -550,7 +501,6 @@ priv fn escolhe_uma(fina: f32, es: [Especie], tapa: Oculto, mut baldes: Vec<Vec<
     let t = l[o + 3].to_u64()
     let arvore = es[t].arvore
     if !arvore && d > ate { return }
-    // planta miúda encolhe antes de sumir
     let s = if arvore { l[o + 4] } else { l[o + 4] * std.f32.min(1.0, (ate - d) / (ate * 0.22)) }
     let c: [f32; 8] = [l[o], l[o + 1], l[o + 2], s * es[t].escala, l[o + 5], 1.0, ate, 0.0]
     let m: [f32; 3] = [es[t].cabe[0] * c[3], es[t].cabe[1] * c[3], es[t].cabe[2] * c[3]]
@@ -558,12 +508,10 @@ priv fn escolhe_uma(fina: f32, es: [Especie], tapa: Oculto, mut baldes: Vec<Vec<
         if d < fina { baldes[FINO * TIPOS_MATO + t].append_copy(c.to_vec()) }
         if d >= fina || (arvore && es[t].modelada && d > fina - 6.0) { baldes[MEDIO * TIPOS_MATO + t].append_copy(c.to_vec()) }
     }
-    // a sombra de quem está fora da caixa de luz da faixa não cai em lugar nenhum dela
     let q: [f32; 3] = [es[t].cabe_sombra[0] * c[3], es[t].cabe_sombra[1] * c[3], es[t].cabe_sombra[2] * c[3]]
     let caixa = Caixa { x0: l[o] - q[0], x1: l[o] + q[0], y0: l[o + 1] + q[1], y1: l[o + 1] + q[2], z0: l[o + 2] - q[0], z1: l[o + 2] + q[0] }
     if faz[0] && (arvore || baixas) && (d < (if arvore { 62.0f32 } else { 34.0f32 }) && ate > 50.0 || d < 27.0) && (tapa.desligado || na_faixa(luzes[0], caixa)) { baldes[SOMBRA_PERTO * TIPOS_MATO + t].append_copy(c.to_vec()) }
     if !arvore { return }
-    // a parte é tirada do lugar da planta: não muda enquanto a câmera anda
     let dela = parcela[2] == 1 || (modulo(l[o] * 16.0 + l[o + 2] * 27.0)).to_u64() % parcela[2] == parcela[1]
     if faz[1] && (parcela[0] != 1 || dela) && d < 110.0 && (tapa.desligado || na_faixa(luzes[1], caixa)) { baldes[SOMBRA_MEIO * TIPOS_MATO + t].append_copy(c.to_vec()) }
     if faz[2] && (parcela[0] != 2 || dela) && d < SOMBRA_LONGE {
@@ -573,10 +521,8 @@ priv fn escolhe_uma(fina: f32, es: [Especie], tapa: Oculto, mut baldes: Vec<Vec<
     }
 }
 
-/// Até quantos retratos que não aparecem valem um desenho a mais.
 const EMENDA_RETRATO: u64 = 400
 
-/// Os retratos: só os quadradinhos à vista, longe o bastante para não serem árvore de malha e que não estão atrás de prédio.
 pub fn Bosque.longe(b: Bosque, p: Pintor, tapa: Oculto, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     placa.Gl.usa(p.retrato.p)
     placa.Gl.liga_vao(p.quadro)
@@ -601,7 +547,6 @@ pub fn Bosque.longe(b: Bosque, p: Pintor, tapa: Oculto, pl: [f32; 24], x: f32, z
                 placa.Gl.atributo(7, 2, placa.FLOAT, 0, 24, (de * 24 + 16).to_i32(), 1)
                 placa.Gl.elementos(6, 0, (ate - de).to_i32())
             }
-            // o programa pula um sim, um não, de muito longe: começa sempre num par
             if q < 16 {
                 de = m.longe[q] / 2 * 2
                 ate = m.longe[q + 1]

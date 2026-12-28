@@ -1,4 +1,3 @@
-# a vaca (SDF) em game/data/vaca.bin; as pessoas vêm de avatares.py
 import numpy as np,struct,json,sys
 from skimage.measure import marching_cubes
 V=lambda *a:np.array(a,float)

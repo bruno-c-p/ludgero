@@ -1,4 +1,3 @@
-# Texturas da igreja: cantaria (ladrilho de 4 m), folha de faixas (repete em u) e vitrais. Uso: python tex_igreja.py PASTA
 import sys, json; from ruidos import *; from cantaria import pedras, L
 import multiprocessing
 out = sys.argv[1]; S = 2048
@@ -6,20 +5,19 @@ mix = lambda a, b, t: a * (1 - t[..., None]) + np.array(b) * t[..., None]
 def salva(nome, C, n, M): n = n / np.linalg.norm(n, axis=-1, keepdims=True); grava(srgb(np.clip(C, 0, 1)), f'{out}/{nome}_cor.png'); grava(n * .5 + .5, f'{out}/{nome}_nor.png'); m = Image.fromarray((np.clip(M, 0, 1) * 255 + .5).astype(np.uint8)); m.resize((m.width // 2, m.height // 2), Image.BOX).save(f'{out}/{nome}_orm.png')
 def cantaria():
     T = Tela(S); R = np.random.default_rng(3); px = S / L; d = np.full((S, S), 0.); tom = np.zeros((S, S, 3)); alt = np.zeros((S, S)); on1, on2 = T.ruido(24, 24, 4, 1) * .0035, T.ruido(24, 24, 4, 2) * .0035; PAL = np.array([[.47, .425, .355], [.50, .455, .385], [.44, .40, .335], [.48, .425, .345], [.46, .43, .375], [.52, .475, .405]])
-    for x, y, w, h in pedras():  # y para cima no modelo: a linha 0 da imagem é o topo
+    for x, y, w, h in pedras():
         a = np.arange(int(round(x * px)), int(round((x + w) * px))); b = np.arange(int(round(y * px)), int(round((y + h) * px))); I = np.ix_((S - 1 - b) % S, a % S); X = ((a + .5) / px - x)[None, :] + on1[I]; Y = ((b + .5) / px - y)[:, None] + on2[I]; u, v = np.minimum(X, w - X), np.minimum(Y, h - Y); r = .035; q = np.where((u < r) & (v < r), r - np.hypot(r - u, r - v), np.minimum(u, v)); d[I] = q
         c = PAL[R.choice(6, p=[.26, .22, .18, .13, .12, .09])] * R.uniform(.93, 1.06); tom[I] = c; alt[I] = R.uniform(-.25, .25) + (X / w - .5) * R.uniform(-.5, .5) + (Y / h - .5) * R.uniform(-.5, .5)
     j = ss(.007, .018, d); ro = T.ruido(20, 20, 5, 4); gr = T.ruido(150, 150, 3, 5); pi = np.abs(T.ruido(46, 46, 3, 6)); H = j * (1 + .25 * alt + .16 * ro + .05 * gr - .10 * ss(.25, .0, pi)) + .10 * (1 - j) * (1 + .3 * gr); C = tom * [1.0, 1.0, 1.0] * np.exp(.13 * ro + .07 * gr + .10 * T.ruido(5, 5, 4, 7))[..., None]; C = mix(C, [.33, .23, .13], ss(1.0, 2.0, T.ruido(9, 7, 5, 8)) * .12); C = mix(C, [.20, .19, .165], ss(1.1, 2.1, T.ruido(6, 4, 5, 9)) * .18)
     ao = T.oclusao(H, ((3, .5), (8, .8), (20, .7))); am = np.array([.40, .365, .305]) * np.exp(.10 * gr + .10 * ro)[..., None]; C = am * (1 - j[..., None]) + C * j[..., None]; C *= (.68 + .32 * ao)[..., None]; salva('pedra', C, T.normal(T.borra(H, .8) * .013 / L), np.stack([ao, .88 + .05 * gr, 0 * ao], -1))
-# faixas: nome, linha, altura em px, metros por volta
 FX = [('parede', 0, 832, 12.), ('viga', 832, 128, 6.), ('liso', 960, 128, 12.), ('terra', 1088, 128, 5.), ('gclaro', 1216, 256, 6.), ('gescuro', 1472, 128, 6.), ('telhado', 1600, 192, 12.), ('madeira', 1792, 128, 3.)]
 MET = [('aluminio', [.60, .61, .62], .38, .9), ('inox', [.62, .63, .63], .22, 1), ('bronze', [.46, .29, .09], .30, 1), ('escuro', [.030, .032, .036], .45, .2), ('esquadria', [.055, .070, .085], .4, .3), ('luz', [.95, .86, .66], .4, 0), ('estatua', [.72, .70, .63], .7, 0), ('folha', [.055, .13, .035], .5, 0), ('vermelho', [.30, .10, .07], .5, 0)]
 def faixas():
     T = Tela(S); C = np.zeros((S, S, 3)); H = np.zeros((S, S)); R_ = np.full((S, S), .8); Me = np.zeros((S, S)); E = np.ones((S, S)); esc = np.ones(S); J = {}; row = lambda y, h: slice(y, y + h)
     for n, y, h, P in FX: J[n] = dict(v0=1 - (y + h) / S, dv=h / S, P=P, H=h / S * P); esc[row(y, h)] = P
-    gota = lambda k, f: np.clip(T.ruido(f, 1, 1, k)[:1].repeat(S, 0) + .6 * T.ruido(f * 3, 1, 1, k + 1)[:1].repeat(S, 0), 0, None)  # colunas de escorrido
+    gota = lambda k, f: np.clip(T.ruido(f, 1, 1, k)[:1].repeat(S, 0) + .6 * T.ruido(f * 3, 1, 1, k + 1)[:1].repeat(S, 0), 0, None)
     g1, g2 = gota(20, 60), gota(30, 110); fin = T.ruido(170, 170, 3, 40); med = T.ruido(24, 24, 5, 41); gra = T.ruido(5, 5, 5, 42)
-    def reb(y, h, base, topo, pe, q):  # tinta clara com barra de sujeira, escorrido e manchas
+    def reb(y, h, base, topo, pe, q):
         r = row(y, h); f = (np.arange(h) / h)[:, None]; c = np.array(base) * np.exp(.035 * med[r] + .045 * gra[r] + .012 * fin[r])[..., None]; e = topo * (np.exp(-f / .06) * (.5 + .3 * med[r]) + np.exp(-f / (.05 + .11 * g1[r])) * np.clip(g1[r] - .25, 0, 1.3) + .8 * np.exp(-f / (.03 + .22 * g2[r])) * np.clip(g2[r] - .9, 0, 1)); c = mix(c, [.235, .215, .165], np.clip(e, 0, .72)); p = pe * (np.exp(-(1 - f) / .035) * (.7 + .35 * med[r]) + .5 * np.exp(-(1 - f) / .10) * np.clip(med[r], 0, 1)); c = mix(c, [.24, .205, .15], np.clip(p, 0, .65))
         tr = ss(.035, .0, np.abs(T.ruido(7, 7, 6, 43)[r])) * ss(.6, 1.4, T.ruido(4, 4, 3, 44)[r]); C[r] = mix(c, [.33, .31, .27], tr * .55 * q); H[r] = .10 * fin[r] + .16 * med[r] - .5 * tr * q; R_[r] = .80
     B = [.77, .725, .64]; reb(0, 832, B, .34, .42, .6); reb(832, 128, [.84, .825, .775], .28, 0, 0); reb(960, 128, [.77, .735, .66], 0, 0, .3)
@@ -31,7 +29,7 @@ def faixas():
     n = np.zeros((S, S, 3)); n[..., 2] = 1
     for nm, y, h, P in FX: Hp = np.pad(nd.gaussian_filter(H[y:y + h], .7, mode=('nearest', 'wrap')), 1, mode='edge') * .0022; px = P / S; n[y:y + h, :, 0] = -(np.roll(Hp, -1, 1) - np.roll(Hp, 1, 1))[1:-1, 1:-1] / (2 * px); n[y:y + h, :, 1] = (Hp[2:] - Hp[:-2])[:, 1:-1] / (2 * px)
     salva('igreja', C, n, np.stack([E, R_, Me], -1)); json.dump(J, open(f'{out}/igreja.json', 'w'))
-def vitrais():  # esquerda: losangos 8 x 16 casas; direita: rosácea da estrela de oito pontas e vidro azul
+def vitrais():
     N = 1024; C = np.zeros((N, N, 3)); H = np.zeros((N, N)); ch = np.zeros((N, N)); R = np.random.default_rng(12); PV = np.array([[.05, .16, .72], [.07, .40, .80], [.34, .07, .52], [.78, .09, .06], [.95, .56, .10], [.10, .50, .20]]); pr = [.50, .22, .12, .04, .08, .04]; y, x = np.mgrid[0:N, 0:512]; gx, gy = x / 64., (N - 1 - y) / 64.; ix, iy = gx.astype(int), gy.astype(int); fx, fy = gx - ix, gy - iy; k = R.random((16, 8)); h = k[iy, ix]; s = np.where(h < .36, fx - fy, fx + fy - 1); t = np.where(h < .72, (s > 0) * 1, 0); e = np.minimum(np.minimum(fx, 1 - fx) * .206, np.minimum(fy, 1 - fy) * .29); e = np.where(h < .72, np.minimum(e, np.abs(s) * .17), e); cor = PV[R.choice(6, (16, 8, 2), p=pr)] * R.uniform(.7, 1.3, (16, 8, 2, 1)); C[:, :512] = cor[iy, ix, t] * .042; ch[:, :512] = ss(.0085, .005, e)
     y, x = np.mgrid[0:512, 0:512]; px, py = (x - 255.5) / 256 * .8, (255.5 - y) / 256 * .8; r = np.hypot(px, py); a = np.arctan2(py, px); d = np.minimum(np.maximum(abs(px), abs(py)), (abs(px) + abs(py)) * .7071) - .36; b = np.abs((a / .7854 + .5) % 1 - .5) * .7854 * r; b2 = np.abs((a / .7854) % 1 - .5) * .7854 * r; e = np.minimum(np.abs(d), np.minimum(np.abs(r - .13), np.abs(r - .66))); e = np.where(r > .13, np.minimum(e, np.where(d < 0, b2, b)), e); se = R.uniform(.75, 1.2, (17,)); q = se[((a / .7854 + 8.5).astype(int)) % 17][..., None]
     c = np.where((r < .13)[..., None], [1., .82, .35], np.where((d < 0)[..., None], np.array([.95, .34, .04]) * q, np.where((r > .66)[..., None], np.array([.05, .20, .55]) * q, np.array([.03, .36, .38]) * q))); C[:512, 512:] = c * .042; ch[:512, 512:] = ss(.013, .008, e); C[512:, 512:] = [.035, .10, .36]; C = mix(C, [.045, .045, .048], ch); T = Tela(N); on = T.ruido(20, 20, 3, 5); n = T.normal(T.borra(ch, .8) * .0022 + on * .0002); salva('vitral', C, n, np.stack([0 * ch + 1, .10 + .45 * ch, .3 * ch], -1))

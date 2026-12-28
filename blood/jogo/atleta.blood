@@ -1,38 +1,25 @@
-/// O corpo de quem está a pé, o jogador e quem passa perto dele: anda, corre, dispara, pula, nada, mira e briga, com peso. Mistura os movimentos capturados com as poses de
-/// passo.blood, põe a ginga por cima e prende os pés no chão. São as contas de game/js/chars.js, passo.js e ginga.js.
 namespace jogo
 
-/// O que a pessoa está fazendo.
 @derive(Copy, Eq)
 pub enum Estado_ { Parado, Conversa, Anda, Ar, Nada, Mira }
 
-/// O que chega de fora a cada quadro. `soco`: segundos desde o último golpe. `ocupada`: tem as mãos no controle do drone.
-/// `vez`: na conversa, em que parte da roda é a vez dela de falar. `solto`: não prende os pés no chão (o corpo está com outra conta).
 @derive(Copy)
 pub struct Ato { pub faz: Estado_, pub v: f32, pub pitch: f32, pub soco: f32, pub canhota: bool, pub ocupada: bool, pub solto: bool, pub vez: f32 = 0.0, pub fone: bool = false, pub acena: bool = false, pub dist: f32 = 99.0
-    /// agachando para pular; metros que faltam até parar; segundos desde a última pancada e de onde ela veio, no corpo (x, z), com a força
     pub arma: f32 = 0.0, pub freia: f32 = 0.0, pub dor: f32 = 9.0, pub dor_x: f32 = 0.0, pub dor_z: f32 = 0.0
-    /// debruçado para a frente (radianos), quadril para a frente e para baixo (metros): quem abre porta ou puxa alguém
     pub inclina: f32 = 0.0, pub recua: f32 = 0.0, pub agacha: f32 = 0.0, pub torce: f32 = 0.0
-    /// segundos desde o último tiro
     pub tiro: f32 = 9.0 }
 
-/// Um pé: preso no mundo ou dando um passo de ajuste.
 @derive(Copy)
 pub struct Pe {
     preso: bool = false, novo: bool = false, x: f32 = 0.0, z: f32 = 0.0, ya: f32 = 0.0
-    // quanto falta para onde a pose o quer, e o chão embaixo dele
     ox: f32 = 0.0, oz: f32 = 0.0, oa: f32 = 0.0, gh: f32 = 0.0
-    // passo de ajuste: quanto andou, quanto dura, altura e de onde saiu
     t: f32 = 0.0, d: f32 = 0.3, h: f32 = 0.0, sx: f32 = 0.0, sz: f32 = 0.0, sa: f32 = 0.0
     lx: f32 = 0.0, lz: f32 = 0.0, falta: f32 = 0.0, livre: f32 = 0.0, sobe: f32 = 0.0, sob: f32 = 0.0, tc: f32 = 0.0
 }
 
-/// Onde a pose põe um pé: giro, tornozelo pedido, tornozelo e ponta da pose, joelho e tamanho da perna.
 @derive(Copy)
 struct Pisada { q: [f32; 4], q0: [f32; 4], t: [f32; 3], a: [f32; 3], d: [f32; 3], b: [f32; 3], k: [f32; 3], la: f32, lb: f32 }
 
-/// Balanço do corpo por cima da captura.
 @derive(Copy)
 pub struct Ginga {
     d: [f32; 5] = [0.0f32; 5], arf: f32 = 0.0, an: f32 = 0.0, pa: f32 = 0.0
@@ -42,7 +29,6 @@ pub struct Ginga {
 
 pub struct Atleta {
     pub av: u64, pub s: f32
-    // pose limpa, a deste quadro antes de misturar, a de onde a mistura partiu e a final; raiz de cada uma
     q: Vec<f32>, b: Vec<f32>, s0: Vec<f32>, pub qf: Vec<f32>, r: [f32; 3], rb: [f32; 3], rs: [f32; 3], pub rf: [f32; 3]
     ti: Vec<f32>
     w: f32, dw: f32, ch: u64, nc: u64
@@ -50,23 +36,15 @@ pub struct Atleta {
     c: u64, t: f32, roda: bool
     vy: f32, co: f32, frente: bool, nado: f32, re: bool, lado: f32, gw: f32, oy: f32
     pub g: Ginga
-    // peso: velocidade, aceleração e giro medidos pela posição, e as molas
     x: f32, y: f32, z: f32, ya: f32, vx: f32, vz: f32, vcai: f32, v: f32, ax: f32, az: f32, giro: f32, pulou: bool, firme: bool
     lx: f32, lz: f32, ux: f32, uz: f32, dy: f32, dv: f32, de: f32, degrau: f32, baixa: f32, alc: f32, resto: f32, antes: bool, leva: f32
     pe: [Pe; 2]
-    // quanto falta do aceno; -1 antes do primeiro
     ac: f32 = -1.0
-    // número da pessoa e quanto é cheia, para o jeito de soltar os braços; quem joga não tem jeito sorteado
     kk: f32 = 0.0, gordo: f32 = 0.0, eu: bool = true
-    // ato em curso: qual, em que quadro está, onde acaba e a que velocidade; NAO é nenhum
     um: u64 = NAO, uf: f32 = 0.0, ufim: f32 = 0.0, uv: f32 = 1.0
-    // quadro do soco em que o braço está esticado, quanto fazia do último soco e quantos já deu
     pico: f32 = 31.0, sant: f32 = 9.0, socos: u64 = 0
-    // tronco sacudido por uma pancada: ângulo e velocidade para a frente, para o lado e de giro
     sac: [f32; 3] = [0.0f32; 3], vsac: [f32; 3] = [0.0f32; 3], dant: f32 = 9.0
-    // quanto as duas mãos já estão na arma
     emp: f32 = 0.0
-    // quanto do impulso dos braços do pulo parado está valendo
     salta: f32 = 0.0
 }
 
@@ -76,7 +54,6 @@ pub fn Atleta.novo(av: u64) -> Atleta {
     Atleta { av, s: 1.0, q: sem_pose(), b: sem_pose(), s0: sem_pose(), qf: sem_pose(), ti: sem_pose(), r: [0.0f32; 3], rb: [0.0f32; 3], rs: [0.0f32; 3], rf: [0.0f32; 3], w: 1.0, dw: 0.25, ch: 0, nc: 0, a: [0.0f32; 39], faz: .Parado, ts: 0.0, tempo: 0.0, ph: 0.0, vv: 0.0, gg: 0.0, n1: 2, n2: 4, ct: [0.0f32; 2], c: PARADO, t: 0.0, roda: false, vy: 0.0, co: 0.0, frente: false, nado: 0.0, re: false, lado: 0.0, gw: 0.0, oy: 0.0, g: Ginga {}, x: -99999.0, y: 0.0, z: 0.0, ya: 0.0, vx: 0.0, vz: 0.0, vcai: 0.0, v: 0.0, ax: 0.0, az: 0.0, giro: 0.0, pulou: false, firme: false, lx: 0.0, lz: 0.0, ux: 0.0, uz: 0.0, dy: 0.0, dv: 0.0, de: 0.0, degrau: 0.0, baixa: 0.0, alc: 0.0, resto: 0.0, antes: false, leva: 0.0, pe: [Pe {}; 2] }
 }
 
-/// Altura do que está debaixo do pé, até `y`.
 priv fn sob_o_pe(m: Mundo, w: Paredes, perto: [u32], x: f32, z: f32, y: f32) -> f32 {
     let h = m.pisa(x, z, y)
     for id in perto {
@@ -88,7 +65,6 @@ priv fn sob_o_pe(m: Mundo, w: Paredes, perto: [u32], x: f32, z: f32, y: f32) -> 
 
 const BRACOS: [u64; 2] = [7, 11]
 
-/// Mistura em `q` uma parte do corpo que está em `de`: os braços a partir da clavícula, e os ossos de `tronco` até a cabeça.
 priv fn cola_parte(mut q: Vec<f32>, de: [f32], tronco: u64, w: f32) {
     for i in tronco..OSSOS {
         if (i > 14 && i < 28) { continue }
@@ -100,9 +76,6 @@ priv fn curva(mut q: Vec<f32>, i: u64, e: u64, a: f32) { poe_giro(mut q, i, junt
 
 priv fn copia(mut d: Vec<f32>, s: [f32]) { for i in 0..OSSOS * 4 { d[i] = s[i] } }
 
-// ---------- ginga ----------
-
-/// Por velocidade: m/s, giro e tombo do quadril, giro e tombo do ombro (graus) e quadril de lado (cm).
 const ALVO_G: [[f32; 6]; 6] = [[0.6, 3.2, 2.6, 2.6, 1.0, 2.9], [1.4, 5.2, 4.0, 5.0, 1.5, 2.3], [2.2, 6.0, 4.4, 7.0, 1.8, 1.7], [3.1, 6.0, 4.4, 9.0, 2.0, 1.2], [5.0, 7.0, 4.6, 11.0, 2.2, 0.9], [8.0, 8.5, 4.8, 13.0, 2.4, 0.7]]
 const FASE_G: [f32; 5] = [0.0, 0.17, 0.03, 0.19, 0.27]
 const SINAL_G: [f32; 5] = [-1.0, 1.0, 1.0, -1.0, 1.0]
@@ -141,7 +114,6 @@ priv fn Ginga.passo(mut s: Ginga, dt: f32, t0: f32, v: f32, ph: f32, c1: Ciclo, 
         s.fa = ph - f
         s.tl = std.f32.max(s.tl, 1.2)
     }
-    // parado: descansa numa perna e troca de tempos em tempos
     s.tl -= dt
     if s.tl < 0.0 {
         let u = so.u()
@@ -159,12 +131,10 @@ priv fn Ginga.passo(mut s: Ginga, dt: f32, t0: f32, v: f32, ph: f32, c1: Ciclo, 
     s.d[3] -= p * 2.8 * GRAU
     s.d[0] += p * 3.0 * GRAU
     s.d[2] += (s.pa * n2 * 0.9 - p * 1.5) * GRAU
-    // respiração: depois de correr vem ofegante e curvado
     s.fol = limita(s.fol + (if v > 5.0 && anda > 0.0 { dt / 9.0 } else { dt / -11.0 }), 0.0, 1.0)
     s.fr = (s.fr + dt * mistura(0.26, 0.72, s.fol) * VOLTA_) % VOLTA_
     let re = std.f32.sin(s.fr) + 0.25 * std.f32.sin(2.0f32 * s.fr)
     s.arf += (s.fol * s.fol * s.pa * 9.0 - re * mistura(0.8, 3.0, s.fol) * (1.0f32 - s.an * 0.5)) * GRAU
-    // uma olhada de vez em quando
     s.tv -= dt
     if s.tv < 0.0 {
         if s.vis != 0.0 || so.u() < 0.25 {
@@ -183,14 +153,12 @@ priv fn Ginga.passo(mut s: Ginga, dt: f32, t0: f32, v: f32, ph: f32, c1: Ciclo, 
     }
 }
 
-/// O giro que a ginga soma: `w` vai do quadril (0) ao ombro (1), `f` é a força e `e`, quanto respira.
 priv fn Ginga.giro(s: Ginga, w: f32, f: f32, e: f32) -> [f32; 4] {
     junta_giro(junta_giro(giro_no(1, mistura(s.d[0], s.d[2], w) * f), giro_no(2, mistura(s.d[1], s.d[3], w) * f)), giro_no(0, s.arf * e))
 }
 
 priv fn Ginga.aplica(s: Ginga, mut q: Vec<f32>, mut r: [f32; 3], pai: [i32]) {
     let x = le_giro(q, 0)
-    // giro de cada osso no corpo, antes
     let v: [[f32; 4]; 7] = [x; 7]
     for i in 1..7u64 { v[i] = junta_giro(v[i - 1], le_giro(q, i)) }
     let pc = pai[7].to_u64()
@@ -211,9 +179,6 @@ priv fn Ginga.aplica(s: Ginga, mut q: Vec<f32>, mut r: [f32; 3], pai: [i32]) {
     for l in 0..2u64 { poe_giro(mut q, BRACOS[l], junta_giro(inverso(n[pc]), junta_giro(s.giro(1.0, 1.0, 1.0), wc[l]))) }
 }
 
-// ---------- a pose ----------
-
-/// Começa a passar para outro jeito, em `t` segundos.
 priv fn Atleta.muda(mut a: Atleta, k: u64, t: f32) {
     if a.ch == k { return }
     a.ch = k
@@ -223,7 +188,6 @@ priv fn Atleta.muda(mut a: Atleta, k: u64, t: f32) {
     a.dw = t
 }
 
-/// Andar, correr e disparar na mesma fase; passo e cadência dividem o ajuste até a velocidade pedida. `re`: -1 anda de costas.
 priv fn Atleta.anda(mut a: Atleta, g: Gente, v: f32, dt: f32, re: f32) {
     let hq = g.av[a.av].hq
     let dis = v > 4.4 || (a.gg > 0.02 && v > 3.6 && a.n2 == DISPARA)
@@ -262,13 +226,11 @@ priv fn Atleta.apoia(mut a: Atleta, g: Gente, c: u64, w: f32) {
     for l in 0..2u64 { a.ct[l] += g.ciclos[c].ap[i * 2 + l] * w }
 }
 
-/// Os números da pose vão para os novos com um pouco de atraso.
 priv fn Atleta.codigo(mut a: Atleta, p: [f32; 39], ja: bool, dt: f32) {
     let k = if ja { 1.0f32 } else { 1.0f32 - std.f32.exp(-9.0f32 * dt) }
     for i in 0..PARAMS { a.a[i] += (p[i] - a.a[i]) * k }
 }
 
-/// Um quadro do corpo. `p` já está no lugar deste quadro; `perto` são as paredes em volta.
 pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], p: Pessoa, o: Ato, dt: f32, mut so: Sorte) {
     if dt < 0.0005 && a.tempo > 0.0 { return }
     a.tempo += dt
@@ -292,12 +254,10 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
         }
         a.vy = chega(a.vy, a.vcai, 14.0, dt)
     } else if novo && ant == .Ar {
-        // aterrissou: os joelhos seguram, e quem segue andando cai em cima da perna da frente
         a.dv -= limita(0.0f32 - a.vy, 0.0, 13.0) * (if anda || a.vy < -7.0 { 0.62f32 } else { 0.55 })
         if em_pe { a.faz_um(PULO_, 26.0, 42.0, 1.1) }
         if anda { a.ph = if a.frente { 0.55 } else { 0.05 } }
     }
-    // parou de querer andar em disparada: planta o pé da frente e segura o corpo
     if anda && o.freia > 0.35 && a.vv > 3.4 && a.um == NAO && a.gw <= 0.0 {
         let k = if a.ph > 0.3 && a.ph < 0.8 { FREIA_2 } else { FREIA }
         a.faz_um(k, g.quadro_a(k, FREOU - o.freia), 66.0, 1.35)
@@ -311,7 +271,6 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
         a.vv = 0.0
     } else if anda {
         if a.vv < 0.05 {
-            // a passo, sai com o pé de apoio já embaixo do corpo: a primeira passada é curta
             let meio: f32 = if p.calma { 0.27 } else { 0.10 }
             a.ph = if a.pe[0].lz > a.pe[1].lz { meio } else { meio + 0.5 }
         }
@@ -319,13 +278,11 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
         a.muda(1, if ant == .Ar { 0.16 } else { 0.2 })
         a.anda(g, std.f32.max(0.25, a.vv), dt, 1.0)
         if o.fone && a.vv < 1.8 {
-            // o braço direito fica com o celular no ouvido
             let _ = g.amostra(g.lista(a.av, FONE), a.tempo, hq, mut a.ti)
             for i in 11..15u64 { poe_giro(mut a.b, i, le_giro(a.ti, i)) }
             for i in 38..OSSOS { poe_giro(mut a.b, i, le_giro(a.ti, i)) }
         }
     } else if mira {
-        // as pernas vão para onde o corpo anda, o tronco fica na mira
         let f = volta(std.f32.atan2(a.vx, a.vz) - p.yaw)
         a.re = modulo(f) > (if a.re { 1.5f32 } else { 1.75f32 })
         if a.re { f = volta(f + PI_) }
@@ -338,7 +295,6 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
         a.rb = roda_v(vira, a.rb)
         a.codigo(pose_mira(o.pitch), novo, dt)
         g.converte(a.av, a.a, mut a.ti)
-        // tronco sem herdar o giro do quadril
         let alto = g.ate_osso(a.av, a.ti, a.rb, 3).0
         let baixo = g.ate_osso(a.av, a.b, a.rb, 2).0
         poe_giro(mut a.b, 3, junta_giro(inverso(baixo), alto))
@@ -347,7 +303,6 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
         a.vv = 0.0
         a.gg = 0.0
         if em_pe {
-            // reveza os jeitos de ficar parado, de falar ou de ouvir quando o atual acaba
             a.t += dt
             if a.ac > 0.0 { a.ac = std.f32.max(0.0, a.ac - dt) } else if o.dist > 14.0 { a.ac = -1.0 }
             if o.acena && !o.fone && faz == .Parado && a.ac < 0.0 && o.dist < 3.4 { a.ac = g.dura(a.av, FONE + 1) - 0.4 }
@@ -358,7 +313,6 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
                 let k = de + so.ate(n)
                 if dentro && k == a.c && so.u() < 0.8 { k = de + (k - de + 1) % n }
                 if k == PARADO + 3 { k = PARADO }
-                // quem acabou de parar fica quieto primeiro; olhar em volta vem depois
                 let chegou = !dentro && ant == .Anda && faz == .Parado && de == PARADO
                 if chegou { k = PARADO }
                 a.c = k
@@ -373,7 +327,6 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
             let pose = if faz == .Nada {
                 let n = suave(0.35, 1.2, o.v)
                 a.nado = if novo { n } else { limita(a.nado + limita(n - a.nado, dt * -1.8, dt * 1.8), 0.0, 1.0) }
-                // a braçada inteira tem duas voltas, por causa da respiração
                 a.ph = (a.ph + dt * (0.20f32 + o.v * 0.18)) % 2.0
                 let l = g.av[a.av].medidas()
                 pose_nada(a.ph, a.nado, a.tempo, l[0] + l[1] + l[2])
@@ -383,12 +336,10 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
             a.rb = g.converte(a.av, a.a, mut a.b)
             if faz == .Nada && a.nado > 0.0 {
                 let r = g.ato(BRACADA, a.ph * g.atos[BRACADA].n.to_f32(), a.av, -0.1, mut a.ti)
-                // o quadril vai na flor da água, com o peito um pouco mais alto que ele
                 r[1] += 1.29
                 poe_giro(mut a.ti, 0, junta_giro(giro_no(0, -0.13), le_giro(a.ti, 0)))
                 a.junta_ti(r, suave(0.0, 1.0, a.nado))
             } else if faz == .Ar {
-                // o salto capturado, no ponto em que a subida ou a descida está; em queda alta, braços e pernas procuram apoio
                 let u = limita((5.2f32 - a.vy) / 10.4, 0.0, 1.0)
                 let k = if a.co < 0.45 { PULO_ } else if a.frente { SALTO } else { SALTO_2 }
                 let r = g.ato(k, if k == PULO_ { mistura(12.0, 26.0, u) } else { mistura(9.0, 27.0, u) }, a.av, 0.1, mut a.ti)
@@ -406,7 +357,6 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
         copia(mut a.q, a.b)
         a.r = a.rb
     }
-    // daqui para baixo mexe só na cópia final, para a próxima mistura partir da pose limpa
     copia(mut a.qf, a.q)
     a.rf = a.r
     let vivo = !o.solto && (anda || mira || em_pe || faz == .Mira)
@@ -418,7 +368,6 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
         a.g.an = 0.0
         a.g.pa = 0.0
     }
-    // olha para dentro da curva, e de vez em quando para o lado
     let alvo: f32 = if anda { limita(a.giro * 0.16, -0.5, 0.5) + (if vivo { a.g.vis * 0.8 } else { 0.0f32 }) } else if vivo && faz == .Parado && a.c != PARADO + 2 { a.g.vis } else { 0.0 }
     a.oy = chega(a.oy, limita(alvo, -0.9, 0.9), if anda { 7.0 } else { 4.0 }, dt)
     if modulo(a.oy) > 0.01 {
@@ -442,7 +391,6 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
     a.pesa(g, m, w, perto, dt, if o.solto { 0 } else if a.freando() { if o.freia > 0.02 { 2 } else { 1 } } else if anda || mira { 2 } else if em_pe || faz == .Mira { 1 } else { 0 })
 }
 
-/// Pulo parado: os braços sobem com o impulso e descem para equilibrar, e as pernas recolhem no alto. Na chegada eles baixam sozinhos.
 priv fn Atleta.impulso(mut a: Atleta, g: Gente, ar: bool, dt: f32) {
     let u = limita((5.2f32 - a.vy) / 10.4, 0.0, 1.0)
     let quer = if ar { mistura(0.95, 0.5, suave(0.45, 1.0, u)) * (1.0f32 - suave(7.0, 10.0, 0.0f32 - a.vy)) } else { 0.0f32 }
@@ -452,7 +400,6 @@ priv fn Atleta.impulso(mut a: Atleta, g: Gente, ar: bool, dt: f32) {
     let junto = if ar { std.f32.sin(3.14159265 * u) } else { 0.0f32 }
     for l in 0..2u64 {
         let s: f32 = if l == 0 { 1.0 } else { -1.0 }
-        // um lado sempre um pouco à frente do outro
         let d = 1.0f32 + s * 0.10
         a.no_eixo(g, 8 + l * 4, [1.0, 0.0, 0.0], -1.15 * k * d)
         a.no_eixo(g, 8 + l * 4, [0.0, 0.0, 1.0], s * 0.30 * k)
@@ -463,7 +410,6 @@ priv fn Atleta.impulso(mut a: Atleta, g: Gente, ar: bool, dt: f32) {
     a.no_eixo(g, 2, [1.0, 0.0, 0.0], 0.14 * k)
 }
 
-/// Arma nas duas mãos, na linha dos olhos: a esquerda fecha por cima da direita, e o tiro joga braços, tronco e cabeça para trás.
 priv fn Atleta.empunha(mut a: Atleta, g: Gente, o: Ato, mira: bool, dt: f32) {
     a.emp = chega(a.emp, if mira && !o.solto { 1.0 } else { 0.0 }, if mira { 11.0 } else { 9.0 }, dt)
     let k = if a.emp > 0.985 { 1.0f32 } else { a.emp }
@@ -480,7 +426,6 @@ priv fn Atleta.empunha(mut a: Atleta, g: Gente, o: Ato, mira: bool, dt: f32) {
     let (s, co) = std.f32.sin_cos(o.pitch + c * 0.16)
     let l = 0.47f32 - c * 0.07
     let x: [f32; 3] = [(e[0] + d[0]) / 2.0 - 0.02, (e[1] + d[1]) / 2.0 + 0.05 * co + l * s, (e[2] + d[2]) / 2.0 + l * co - 0.05 * s]
-    // a direita aponta para onde já apontava, com o cano subindo no coice
     let gd = junta_giro(giro_no(0, c * -0.30), wd)
     g.dobra(a.av, mut a.qf, a.rf, 12, [mistura(md[0], x[0], k), mistura(md[1], x[1], k), mistura(md[2], x[2], k)], [-0.75, -1.0, 0.0])
     poe_giro(mut a.qf, 14, junta_giro(inverso(g.ate_osso(a.av, a.qf, a.rf, 13).0), gd))
@@ -493,15 +438,12 @@ priv fn Atleta.empunha(mut a: Atleta, g: Gente, o: Ato, mira: bool, dt: f32) {
     for i in 2..10u64 { curva(mut a.qf, 28 + i, 2, 0.6f32 * k) }
 }
 
-/// Gira um osso num eixo dado na pose de referência.
 priv fn Atleta.no_eixo(mut a: Atleta, g: Gente, i: u64, e: [f32; 3], ang: f32) {
     let x = roda_v(inverso(g.av[a.av].caido_de_pe(i)), e)
     let (s, c) = std.f32.sin_cos(ang / 2.0)
     poe_giro(mut a.qf, i, junta_giro(le_giro(a.qf, i), [x[0] * s, x[1] * s, x[2] * s, c]))
 }
 
-/// A captura abre os braços como quem veste casaco grosso: aqui eles caem ao lado do corpo, cada um do seu jeito, com um ombro mais
-/// baixo e a cabeça um pouco de lado.
 priv fn Atleta.solta(mut a: Atleta, g: Gente, w: f32) {
     let meu: [f32; 2] = if a.eu { [0.0, 0.01] } else { [((a.kk * 4.3 + 1.591) % 1.0 - 0.5) * 0.05, ((a.kk * 6.1 + 2.257) % 1.0 - 0.5) * 0.09 * w] }
     let ab = ((if g.av[a.av].homem { 0.092f32 } else { 0.04 }) + meu[0] - std.f32.max(0.0, a.gordo) * 0.05) * w
@@ -515,7 +457,6 @@ priv fn Atleta.solta(mut a: Atleta, g: Gente, w: f32) {
     a.no_eixo(g, 6, [0.0, 0.0, 1.0], meu[1] * -1.1)
 }
 
-/// Olhos na frente da cabeça e dedos meio fechados que balançam com o braço.
 priv fn Atleta.soltas(mut a: Atleta, g: Gente, alvo: f32, anda: bool) {
     let e = limita((alvo - a.oy) * 0.7, -0.38, 0.38) + a.g.sac * (if a.eu { 0.4f32 } else { 1.0 })
     if modulo(e) > 0.01 {
@@ -532,16 +473,13 @@ priv fn Atleta.soltas(mut a: Atleta, g: Gente, alvo: f32, anda: bool) {
     }
 }
 
-/// Mistura em `a.b` a pose que está em `a.ti`.
 priv fn Atleta.junta_ti(mut a: Atleta, r: [f32; 3], w: f32) {
     for i in 0..OSSOS { poe_giro(mut a.b, i, mistura_giro(le_giro(a.b, i), le_giro(a.ti, i), w)) }
     for m in 0..3u64 { a.rb[m] = mistura(a.rb[m], r[m], w) }
 }
 
-/// Quanto o caminho da freada capturada ainda anda depois do ponto em que o corpo já parou.
 const FREOU: f32 = -0.62
 
-/// Começa um ato que toca uma vez, do quadro `de` ao `ate`, a `v` vezes a velocidade da captura.
 priv fn Atleta.faz_um(mut a: Atleta, k: u64, de: f32, ate: f32, v: f32) {
     a.um = k
     a.uf = de
@@ -555,7 +493,6 @@ priv fn Atleta.freando(a: Atleta) -> bool { a.um == FREIA || a.um == FREIA_2 }
 
 priv fn Atleta.um_quadro(mut a: Atleta, g: Gente, o: Ato, dt: f32) {
     if a.freando() && o.freia > 0.02 {
-        // o quadro é o que falta andar: assim o pé plantado não escorrega
         a.uf = std.f32.max(a.uf + dt * 6.0, g.quadro_a(a.um, FREOU - o.freia))
     } else { a.uf += dt * QPS * a.uv }
     a.vv = 0.0
@@ -570,7 +507,6 @@ priv fn Atleta.um_quadro(mut a: Atleta, g: Gente, o: Ato, dt: f32) {
     }
 }
 
-/// Uma pancada sacode a coluna e a cabeça: uma mola que vai com o golpe e volta. A cabeça vai mais que o tronco.
 priv fn Atleta.sacode(mut a: Atleta, g: Gente, o: Ato, dt: f32) {
     if o.dor < a.dant && o.dor < 0.3 {
         a.vsac[0] += o.dor_z * 9.0
@@ -595,7 +531,6 @@ priv fn Atleta.sacode(mut a: Atleta, g: Gente, o: Ato, dt: f32) {
         a.no_eixo(g, i, [0.0, 0.0, 1.0], limita(a.sac[1], -1.0, 1.0) * k * -1.0)
         a.no_eixo(g, i, [0.0, 1.0, 0.0], limita(a.sac[2], -1.0, 1.0) * k * 0.8)
     }
-    // os braços sobem para proteger
     let s = limita(hip(a.sac[0], a.sac[1]) * 1.6, 0.0, 1.0)
     for l in 0..2u64 {
         a.no_eixo(g, 8 + l * 4, [1.0, 0.0, 0.0], s * -0.7)
@@ -603,14 +538,12 @@ priv fn Atleta.sacode(mut a: Atleta, g: Gente, o: Ato, dt: f32) {
     }
 }
 
-/// Soco capturado: o braço chega esticado BATE segundos depois do comando, volta para a guarda e ela ainda fica um instante.
 pub const BATE: f32 = 0.16
 priv fn Atleta.briga(mut a: Atleta, g: Gente, o: Ato, dt: f32) {
     let pode = a.faz != .Nada && a.faz != .Mira && !o.solto
     let quer: f32 = if pode && o.soco < 1.6 { 1.0 } else { 0.0 }
     let parado = a.faz == .Parado || a.faz == .Conversa
     if quer > 0.0 && o.soco < a.sant {
-        // direto e cruzado de cada braço, revezando
         a.socos += 1
         let par = a.socos / 2 % 2 == 0
         a.pico = if o.canhota { if par { 12.0 } else { 53.0 } } else if par { 31.0 } else { 75.0 }
@@ -624,15 +557,11 @@ priv fn Atleta.briga(mut a: Atleta, g: Gente, o: Ato, dt: f32) {
     if a.gw <= 0.0 { return }
     let w = suave(0.0, 1.0, a.gw)
     let t = o.soco - BATE
-    // depois do golpe a guarda respira, sem congelar
     let f = if t < 0.0 { a.pico + t * QPS * 1.75 } else { a.pico + 11.0 * (1.0f32 - std.f32.exp(t * -4.6)) + std.f32.sin(a.tempo * 4.2) * 0.6 * suave(0.2, 0.6, t) }
     let r = g.ato(SOCOS, f, a.av, 1.0, mut a.ti)
     if parado { a.junta_ti(r, w) } else { cola_parte(mut a.b, a.ti, 3, w) }
 }
 
-// ---------- peso ----------
-
-/// Foi levado por um veículo: o corpo e os pés plantados mudam de lugar sem que ele tenha andado.
 pub fn Atleta.vai_junto(mut a: Atleta, p: Pessoa, da: f32) {
     let (s, c) = std.f32.sin_cos(da)
     for l in 0..2u64 {
@@ -651,7 +580,6 @@ pub fn Atleta.vai_junto(mut a: Atleta, p: Pessoa, da: f32) {
     a.ya += da
 }
 
-/// Mede velocidade, aceleração e giro pela posição de fato.
 priv fn Atleta.mede(mut a: Atleta, p: Pessoa, dt: f32) {
     let dx = p.x - a.x
     let dy = p.y - a.y
@@ -662,7 +590,6 @@ priv fn Atleta.mede(mut a: Atleta, p: Pessoa, dt: f32) {
     a.y = p.y
     a.z = p.z
     a.ya = p.yaw
-    // em cima de um veículo o chão do pé é o próprio piso dele
     a.firme = p.junto || p.sobre != NAO
     if dt < 0.002 { return }
     if a.pulou {
@@ -695,7 +622,6 @@ priv fn Atleta.para_tudo(mut a: Atleta) {
     a.larga()
 }
 
-/// Solta os pés e o corpo volta ao prumo.
 priv fn Atleta.larga(mut a: Atleta) {
     for l in 0..2u64 {
         a.pe[l].preso = false
@@ -712,7 +638,6 @@ priv fn Atleta.larga(mut a: Atleta) {
     a.baixa = 0.0
 }
 
-/// Inclina o corpo todo a partir do chão; o pescoço desfaz uma parte.
 priv fn Atleta.tomba(mut a: Atleta) {
     if modulo(a.lx) + modulo(a.lz) < 0.002 { return }
     let q = junta_giro(giro_no(0, a.lx), giro_no(2, 0.0f32 - a.lz))
@@ -724,7 +649,6 @@ priv fn Atleta.tomba(mut a: Atleta) {
 
 const COXAS: [u64; 2] = [15, 19]
 
-/// Onde a pose põe o pé da perna `c`.
 priv fn Atleta.le_pe(a: Atleta, g: Gente, c: u64) -> Pisada {
     let (w, p) = g.ate_osso(a.av, a.qf, a.rf, g.pai[c].to_u64())
     let h = mais_v(p, roda_v(w, g.preso(a.av, c)))
@@ -738,7 +662,6 @@ priv fn Atleta.le_pe(a: Atleta, g: Gente, c: u64) -> Pisada {
     Pisada { q, q0: q, t: to, a: to, d, b: mais_v(to, d), k: j, la: tam_v(j), lb: tam_v(t) }
 }
 
-/// Dobra a perna `c` até o tornozelo pedido, com o joelho do lado em que estava, e deixa o pé no giro pedido.
 priv fn Atleta.estende(mut a: Atleta, g: Gente, c: u64, p: Pisada) {
     let (w, o) = g.ate_osso(a.av, a.qf, a.rf, g.pai[c].to_u64())
     let t = menos_v(p.t, mais_v(o, roda_v(w, g.preso(a.av, c))))
@@ -761,11 +684,9 @@ priv fn Atleta.estende(mut a: Atleta, g: Gente, c: u64, p: Pisada) {
     poe_giro(mut a.qf, c + 2, junta_giro(inverso(v2), p.q))
 }
 
-/// `modo`: 2 andando, 1 parado, 0 sem chão.
 priv fn Atleta.pesa(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], dt0: f32, modo: u64) {
     let dt = std.f32.min(dt0, 0.1)
     if modo == 0 {
-        // no ar: o que sobrou de agachar e inclinar some aos poucos, sem tranco na saída do chão
         let ar = a.faz == .Ar
         let k = std.f32.exp(-12.0f32 * dt)
         if ar && a.antes { a.resto = a.dy + (if a.de < 0.0 { std.f32.min(a.de, a.baixa) } else { a.de + a.baixa }) - a.alc }
@@ -790,7 +711,6 @@ priv fn Atleta.pesa(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32],
         return
     }
     a.antes = true
-    // mola da descida e degrau
     let n = std.f32.max(1.0, std.f32.ceil(dt / 0.012))
     let e = dt / n
     for _ in 0..n.to_u64() {
@@ -801,12 +721,10 @@ priv fn Atleta.pesa(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32],
     if modulo(a.degrau) < 0.45 { a.de = limita(a.de - a.degrau, -0.22, 0.22) }
     a.degrau = 0.0
     a.de *= std.f32.exp(-13.0f32 * dt)
-    // aceleração vira inclinação, com uma mola para o tronco chegar um pouco depois
     let (sy, cy) = std.f32.sin_cos(a.ya)
     let af = a.ax * sy + a.az * cy
     let al = a.ax * cy - a.az * sy
     let ca = limita(a.v * a.giro, -16.0, 16.0)
-    // no soco o passo à frente é do golpe, não de quem arranca
     let f1 = limita(af * 0.030, -0.24, 0.22) * (1.0f32 - 0.75 * a.gw) * (if a.dant < 0.8 { 0.45f32 } else { 1.0 })
     let f2 = limita((if modo == 2 { ca } else { al * 0.5 }) * 0.026, -0.30, 0.30)
     a.ux += ((f1 - a.lx) * 121.0 - 19.25 * a.ux) * std.f32.min(dt, 0.04)
@@ -830,7 +748,6 @@ priv fn Atleta.pesa(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32],
         let az = wz + q.oz
         let sobe: f32 = 0.0
         if parado {
-            // o pé fica onde está; se a pose pede outro lugar, dá um passo
             if a.v > 1.0 { a.leva += dt }
             if a.v > 1.0 && a.leva > 0.8 {
                 q.preso = false
@@ -843,7 +760,6 @@ priv fn Atleta.pesa(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32],
             } else if q.t > 0.0 {
                 q.t = std.f32.min(1.0, q.t + dt / q.d)
                 let e = suave(0.0, 1.0, q.t)
-                // empurrado, o pé vai buscar o lugar para onde o corpo está indo
                 let fr = if a.dant < 0.8 { 0.13f32 } else { 0.0 }
                 ax = mistura(q.sx, wx + a.vx * fr, e)
                 az = mistura(q.sz, wz + a.vz * fr, e)
@@ -889,7 +805,6 @@ priv fn Atleta.pesa(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32],
                 az = q.z
             }
         } else {
-            // andando: a ponta do pé trava no apoio e a sobra some no ar
             a.leva = 0.0
             q.t = 0.0
             q.falta = 0.0
@@ -925,7 +840,6 @@ priv fn Atleta.pesa(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32],
         q.lz = (q.ox * sy + q.oz * cy) / a.s
         if parado || q.preso { desce = std.f32.min(desce, q.gh) }
         a.pe[l] = q
-        // tornozelo pedido: ponta travada, giro do pé preso e altura do chão
         let d = p.d
         if modulo(q.oa) > 0.001 {
             let r = giro_no(1, q.oa)
@@ -936,7 +850,6 @@ priv fn Atleta.pesa(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32],
     }
     a.baixa = chega(a.baixa, desce, 12.0, dt)
     a.rf[1] += if a.de < 0.0 { std.f32.min(a.de, a.baixa) } else { a.de + a.baixa }
-    // abaixa o quadril até os dois pés chegarem, ou sobe até a perna de apoio quase esticar (a captura anda agachada)
     let falta: f32 = 0.0
     let sobra: f32 = 9.0
     for l in 0..2u64 {
@@ -951,7 +864,6 @@ priv fn Atleta.pesa(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32],
         if h2 < max * max { falta = std.f32.max(falta, dy - std.f32.sqrt(max * max - h2)) }
         a.pe[l].tc = if modo == 2 && a.ct[l] > 0.3 { a.pe[l].tc + dt } else { 0.0 }
         if a.pe[l].tc > 0.0 {
-            // o joelho cede ao receber o peso
             let r = (p.la + p.lb) * (0.9945f32 - 0.0085 * std.f32.sin(PI_ * limita(a.pe[l].tc / 0.24, 0.0, 1.0)))
             sobra = std.f32.min(sobra, std.f32.sqrt(std.f32.max(0.0, r * r - h2)) - dy)
         }
@@ -962,9 +874,7 @@ priv fn Atleta.pesa(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32],
     for l in 0..2u64 { a.estende(g, COXAS[l], f[l]) }
 }
 
-/// Começa de onde o corpo simples estava, para a troca não aparecer.
 pub fn Atleta.assume(mut a: Atleta, g: Gente, c: Corpo, v: f32) {
-    // a primeira mistura parte desta pose; de uma pose vazia, com o quadril no chão, a pessoa aparecia enterrada e subia
     a.r = g.amostra(g.lista(a.av, c.b), c.tb, g.av[a.av].hq, mut a.q)
     a.r[1] -= g.sola_de(a.av, c.b)
     if c.b <= CORRE_ && v > 0.25 {
@@ -980,7 +890,6 @@ pub fn Atleta.assume(mut a: Atleta, g: Gente, c: Corpo, v: f32) {
     }
 }
 
-/// Devolve o passo ao corpo simples.
 pub fn Atleta.devolve(a: Atleta, g: Gente, mut c: Corpo) {
     if a.faz == .Anda {
         c.b = a.n1

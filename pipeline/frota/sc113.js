@@ -1,4 +1,3 @@
-// Scania 113 H 6x4 bicudo (T 113 H), o cavalo mecânico das estradas dos anos 90.
 import { caminhao } from './caminhao.js'; export { MATERIAIS, ALIVIO } from './caminhao.js';
 export const carro = caminhao({ choque: { y: .80, h: .19, f: .10, x: 1.18, mat: 'pintura', neblina: .66 }, paralama: { x: 1.18, R: .73, r: .08, c: .08, k: .98 }, arco: { r: .61, y: .55 }, zB: .2, paraBarro: -.35, sobe: .36,
   L: 7.60, bico: 2.36, piso: 1.30, alto: 2.94, meia: 1.18, base: .62, eixo: [1.03, .92], cx: .60, leito: 1, pneu: { r: .522, aro: .292, larg: .285, vao: .05 },

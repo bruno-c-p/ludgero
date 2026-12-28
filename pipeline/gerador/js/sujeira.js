@@ -1,22 +1,14 @@
-// O que o tempo faz na parede, medido na malha e não sorteado no programa: altura acima do chão, onde a parede acaba em cima e onde há peitoril. Só contas, sem three.js: roda no quadra_w.js e no core.js.
-// Vai em lugares que já existiam e estavam vazios, sem um byte a mais na placa: o alfa da cor e os dois últimos números de aP no reboco (tipo 4). Quem lê é buildings.js:
-//   alfa = altura acima do chão, de -2,55 a 22,95 m; 1 = ninguém mediu, não suja
-//   reboco: aP = [4, semente da casa, -1, topo do pano em v]. A casa inteira ganha a mesma semente: um acabamento e uma idade só
-//   reboco sob peitoril: aP = [4, semente, -2 - comprimento do escorrido, altura do peitoril em v], e o alfa é de 0 a 1 de um lado ao outro da janela
 const SUJA = new Uint8Array(64); for (const t of [1, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 17, 29, 30, 31]) SUJA[t] = 1;
 export const suja = t => t >= 0 && t < 64 && SUJA[t | 0] === 1, codifica = h => { const v = Math.round((h + 2.55) * 10); return v < 0 ? 0 : v > 254 ? 254 : v; };
 const sorte = (x, y) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
-// semente e topo de cada pano de reboco. dono[v] = obra do vértice; obras = [{ a }]
 export function panos({ p, n, u, a, I }, dono, obras) {
   const N = dono.length, pai = new Int32Array(N).fill(-1), raiz = i => { let r = i; while (pai[r] >= 0) r = pai[r]; while (pai[i] >= 0) { const q = pai[i]; pai[i] = r; i = q; } return r; }, sd = obras.map(o => 1 + Math.floor(sorte(Math.round(o.a[0] * 4), Math.round(o.a[1] * 4)) * 28)), pe = i => a[i * 4] === 4 && Math.abs(n[i * 4 + 1]) < 40;
   for (let f = 0; f < I.length; f += 3) { const i = I[f]; if (!pe(i)) continue; const r = raiz(i); for (const j of [I[f + 1], I[f + 2]]) { const q = raiz(j); if (q !== r && pe(j)) pai[q] = r; } }
   const T = new Map(); for (let i = 0; i < N; i++) if (pe(i)) { const r = raiz(i), v = u[i * 2 + 1], y = p[i * 3 + 1]; let t = T.get(r); if (!t) T.set(r, t = [v, y, v, y]); if (v < t[0]) { t[0] = v; t[1] = y; } if (v > t[2]) { t[2] = v; t[3] = y; } }
   for (let i = 0, j = 0; i < N; i++, j += 4) if (a[j] === 4) { let alto = 99; if (pe(i)) { const t = T.get(raiz(i)), d = t[2] - t[0]; if (d > .35 && Math.abs(t[3] - t[1] - d) < .06 + d * .2) alto = Math.round(t[2] * 10) / 10; } a[j + 1] = sd[dono[i]]; a[j + 2] = -1; a[j + 3] = alto; }
 }
-// altura de cada vértice que suja. H = chão
 export function mede(m, H) { const { p, c, a } = m; for (let i = 0, k = a.length / 4; i < k; i++) if (suja(a[i * 4])) c[i * 4 + 3] = codifica(p[i * 3 + 1] - H(p[i * 3], p[i * 3 + 2])); }
-// Janela escorre: o reboco embaixo de cada peitoril ganha uma pele de dois triângulos, 4 mm à frente, com as mesmas cores e a mesma posição na textura, para o programa saber onde pingar. Nas beiras ela é igual à parede.
-const FIM = .62; // o escorrido para antes do respingo do chão
+const FIM = .62;
 export function peitoris({ p, n, c, u, a, I }, dono, H) {
   const N = dono.length, J = new Map(), ret = f => { const i = I[f], j = I[f + 1], k = I[f + 2], l = I[f + 5]; return I[f + 3] === i && I[f + 4] === k && i < N && l < N && Math.abs(n[i * 4 + 1]) < 20 && Math.abs(p[i * 3 + 1] - p[j * 3 + 1]) < .02 && Math.hypot(p[i * 3] - p[l * 3], p[i * 3 + 2] - p[l * 3 + 2]) < .02 && p[l * 3 + 1] > p[i * 3 + 1] ? [i, j, k, l] : null; };
   const plano = i => { const x = n[i * 4], z = n[i * 4 + 2], l = Math.hypot(x, z) || 1; return [x / l, z / l]; }, ao = (q, i) => q[1] * p[i * 3] - q[0] * p[i * 3 + 2], fora = (q, i) => q[0] * p[i * 3] + q[1] * p[i * 3 + 2];

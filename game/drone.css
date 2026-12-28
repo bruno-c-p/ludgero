@@ -1,4 +1,3 @@
-/* HUD do drone (drone.js): altura e distância no lugar do velocímetro, e o quadro da câmera dele. */
 #dr{display:none;position:absolute;inset:0}#dr.on{display:block}
 #dr .n{position:absolute;right:1.4em;bottom:1.25em;text-align:right}#dr b{display:block;font:300 3.1em/1 Oswald,sans-serif;font-variant-numeric:tabular-nums}#dr span{display:block;margin-top:.3em;font-size:.95em;letter-spacing:.02em}#dr.fraco span{color:#ffb0a8}
 #dr p{display:none;margin:0 0 1em;font-size:.95em;line-height:1.9}#dr.ajuda p{display:block}#dr kbd{display:inline-block;margin-left:.5em;padding:0 .45em;border-radius:.25em;background:rgba(13,15,17,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45);font:500 .9em/1.6 Oswald,sans-serif}

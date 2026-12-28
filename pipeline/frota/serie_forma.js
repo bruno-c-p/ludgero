@@ -1,15 +1,10 @@
-// Pele de um carro de série como campo implícito, a partir de vistas: é a mesma conta do Sandero, sem os números dele, para qualquer carro de um, dois ou três volumes.
-// P: W meia-largura por altura; Pb e Pc quanto a lateral recua por z (casco e cabine); frente e tampa: z por altura; capo: y por z, do bico ao rabo; teto: y por z; brisa e vigia: z por altura;
-//    volumes: 3 = a cabine desce até uma tampa de porta-malas, 2 = o vidro de trás faz a traseira; arcos: [{ z, y, r, k }]; k: curvaturas (x² e x⁴) e raios das quinas
 import { spline, suave, mix, implicita } from './geo.js';
 export const smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * h * k / 6; }, smin = (a, b, k) => -smax(-a, -b, k);
-// curva pelos pontos, reta para fora das pontas
 export const fn = P => { const s = spline(P.map(p => p[0]), P.map(p => [p[1]])), a = P[0], b = P.at(-1), e = 1e-3, da = (s(a[0] + e)[0] - a[1]) / e, db = (b[1] - s(b[0] - e)[0]) / e; return t => t < a[0] ? a[1] + (t - a[0]) * da : t > b[0] ? b[1] + (t - b[0]) * db : s(t)[0]; };
 export const arcoD = (a, z, y) => Math.hypot(z - a.z, (y - a.y) * (a.k || 1)) - a.r;
-const tab = (f, a, b, n = 700) => { const T = new Float64Array(n + 2), h = (b - a) / n; for (let i = 0; i < n + 2; i++) T[i] = f(a + i * h); return t => { const q = (t - a) / h; if (!(q > 0 && q < n)) return f(t); const i = q | 0, w = q - i; return T[i] * (1 - w) + T[i + 1] * w; }; }; // tabela: o campo é chamado milhões de vezes
+const tab = (f, a, b, n = 700) => { const T = new Float64Array(n + 2), h = (b - a) / n; for (let i = 0; i < n + 2; i++) T[i] = f(a + i * h); return t => { const q = (t - a) / h; if (!(q > 0 && q < n)) return f(t); const i = q | 0, w = q - i; return T[i] * (1 - w) + T[i + 1] * w; }; };
 const incl = f => t => { const d = (f(t + .01) - f(t - .01)) / .02; return 1 / Math.sqrt(1 + d * d); };
 export const RAIOS = { c2: .03, c4: .04, f2: .08, f4: .05, b2: .16, t2: .06, t4: .06, r2: .05, r4: .05, v2: .15, v4: .05, cl: .07, fl: .10, rl: .07, bl: .08, tl: .10, vl: .10, cf: .05, tb: .06, tv: .07, ct: .05, cc: .05, cn: 1, pl: .010, pk: .04, as: .02 };
-// mais: (campo, x, y, z) => campo, o que só este carro tem (vincos, ressaltos)
 export function cria(P, mais, rapido) {
   const k = { ...RAIOS, ...P.k }, y_ = f => rapido ? f : tab(f, .1, 1.9), z_ = f => rapido ? f : tab(f, -2.8, 2.8);
   const W = y_(fn(P.W)), frente = y_(fn(P.frente)), tampa = y_(fn(P.tampa)), brisa = y_(fn(P.brisa)), vigia = y_(fn(P.vigia)), Pb = z_(fn(P.Pb)), Pc = z_(fn(P.Pc)), capo = z_(fn(P.capo)), teto = z_(fn(P.teto));

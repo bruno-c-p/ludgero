@@ -1,5 +1,3 @@
-// Fiat Tempra 16V 1993, sedã de quatro portas: montagem. A pele está em tempra_forma.js, o que é comum aos carros de curvas em molde.js.
-// Os contornos foram riscados em cima das fotos de fábrica e levados para a pele pela câmera de cada foto.
 import * as g from './geo.js'; import * as Pc from './pecas.js'; import * as M from './molde.js'; import F, { EIXO, CORTES } from './tempra_forma.js'; import { dentro } from './tempra_dentro.js';
 const { add, norm, mix, suave } = g, { poli, sim, lado, frontal, traseiro, visto } = M;
 const vD = lado(poli([[.748, .975], [.690, .985], [.583, 1.071], [.447, 1.181], [.296, 1.285], [.184, 1.349], [.082, 1.376], [-.080, 1.390], [-.262, 1.397], [-.290, 1.388], [-.298, 1.352], [-.250, 1.203], [-.181, .972], [-.150, .960], [.258, .947], [.569, .938], [.720, .944]], .012));
@@ -25,27 +23,21 @@ export const MATERIAIS = { ...M.MATERIAIS, casca: [0x222427, .58, 0, 0, 0], teci
 export const ALIVIO = M.ALIVIO;
 export function carro(nivel = 0) {
   const O = new Pc.Obra(), X = M.ferramentas(F, C), c = M.carroceria(O, F, C, nivel, X), { med, fino, R, S } = c, { deLado, deFrente, deTras, deCima } = X;
-  // farol retangular largo e, na quina, o pisca âmbar com a ponta branca
   M.farol(O, c, farol, { miolo: p => farol(p) + .008, dir: [.05, .02, 1], fundo: .070, passo: .012, onda: .10, moldura: 'moldura' });
   M.lanterna(O, c, pisca, { partes: [[p => Math.abs(p[0]) - .752 - (.751 - p[1]) * .16, 'ambar', .004]], resto: 're', eixo: [0, 1, 0], passo: .0065, onda: .20, borda: .0030 });
-  // lanterna vermelha com o olho partido: âmbar em cima, ré embaixo
   const olho = p => Math.hypot((Math.abs(p[0]) - .624) / 1.42, p[1] - .853) - .049;
   M.lanterna(O, c, lant, { partes: [[p => -.0070 - lant(p), 'preto', .001], [p => Math.max(olho(p), Math.abs(p[1] - .8545) - .0014), 'preto', .004], [p => Math.max(olho(p), .8545 - p[1]), 'ambar', .005], [olho, 're', .005]], eixo: [0, 1, 0], passo: .0065, onda: .16, borda: .0036 });
-  // grade da cor do carro: duas fendas e cinco barras inclinadas no meio
   M.grade(O, c, grade, { ys: med ? [.642, .656, .690, .705] : [], w: .322, perfil: [[-.0016, -.034], [-.0016, -.022], [.0016, -.022], [.0016, -.034]], fundo: .052, moldura: .0034, matM: 'pintura' });
   M.grade(O, c, boca, { ys: med ? [.332, .364] : [], w: .690, casca: 1, fundo: .046, moldura: 0, mat: 'casca', perfil: [[-.0026, -.046], [-.0026, -.006], [.0026, -.006], [.0026, -.046]], colunas: med ? [-.545, -.400, -.235, -.080, .080, .235, .400, .545].map(x => [x, .302, .394]) : [], pe: .0045 });
   if (med) {
     const naFrente = (x, y) => S.raio([x, y, 2.75], [0, 0, -1]), bar = (l, pf, mat) => O.poe(mat, g.varre(l, pf));
     bar(g.lin(40, -.331, .331).map(x => { const a = naFrente(x, .6725); return { p: a.p, n: norm([a.n[0], a.n[1] * .3, a.n[2]]) }; }), [[-.0070, -.036], [-.0070, -.004], [-.0045, .0005], [.0045, .0005], [.0070, -.004], [.0070, -.036]], 'pintura');
     for (let i = -2; i <= 2; i++) bar(g.lin(8, .624, .725).map(y => { const a = naFrente(i * .0165 + (y - .674) * .28, y); return { p: a.p, n: a.n }; }), g.retR(.0052, .0060, .0014, 2), 'cromo');
-    // friso claro entre a faixa preta e a parte pintada dos para-choques
     for (const [y, z, x1, s] of [[.4690, 1.60, .85, 1], [.5040, -1.60, .82, -1]]) for (const k of [1, -1]) { const l = []; for (let i = 0; i <= R(60); i++) { const a = i / R(60) * 1.25, o = [k * Math.sin(a) * .5, y, s * 1.5], q = c.SC.raio([o[0] * 0 + k * Math.sin(a) * 3, y, s * (1.2 + Math.cos(a) * 3)], norm([-k * Math.sin(a), 0, -s * Math.cos(a)])); if (q && Math.abs(q.p[2]) > Math.abs(z)) l.push({ p: q.p, n: norm([q.n[0], 0, q.n[2]]) }); } if (k * s > 0) l.reverse(); O.poe('moldura', g.varre(l, g.elipse(.0032, .0036, 6))); }
     { const P = [[.705, 1.075, .800], [.655, 1.180, .640], [.600, 1.290, .470], [.555, 1.375, .330], [.535, 1.425, .200], [.530, 1.452, 0], [.530, 1.460, -.40], [.530, 1.448, -.80], [.535, 1.415, -1.05]];
       for (const s of [1, -1]) { const G = g.curva(P), l = g.lin(R(90)).map(t => { const p = G(t), a = S.raio([s * (p[0] + .3), p[1] + .3, p[2]], [-s * .7071, -.7071, 0]); return { p: a.p, n: a.n }; }); if (s < 0) l.reverse(); O.poe('preto', g.varre(l, [[-.0045, -.004], [-.0045, .0018], [-.0024, .0034], [.0024, .0034], [.0045, .0018], [.0045, -.004]])); } }
-    // friso preto largo nas portas, da roda da frente à de trás
     M.frisoLado(O, c, [[.920, .572], [.40, .571], [-.24, .572], [-1.030, .578]], [[-.0230, -.003], [-.0215, .0070], [-.0140, .0105], [.0140, .0105], [.0215, .0070], [.0230, -.003]], 'casca', 70);
     for (const [z, y] of [[-.112, .860], [-1.092, .881]]) { M.macaneta(O, c, z - .022, y, { w: .054, h: .0135, mat: 'plastico', chave: z > -.5 ? [-.046, .001] : 0 }); for (const s of [1, -1]) { const q = deLado(z + .012, y, s); O.poe('dobra', Pc.aponta(g.torno([[.0275, .0006], [.0300, .0014], [.0325, -.001]], R(36)), q.p, q.n)); } }
-    // puxador em cima da placa, com a fechadura
     { const l = g.lin(R(36), -.318, .318).map(x => { const q = deTras(x, .955); return { p: [x, .934, q.p[2]], n: [0, 0, -1] }; }).reverse(); O.poe('pintura', g.varre(l, [[-.0170, -.010], [-.0170, .0060], [-.0110, .0130], [.0110, .0110], [.0170, .0030], [.0170, -.010]])); const q = deTras(0, .955); O.poe('preto', M.cx(med, .026, .013, .006, [0, .934, q.p[2] - .012], [0, 0, 0], .003)).poe('cromo', Pc.aponta(g.torno([[0, .003], [.0080, .003], [.0100, 0], [.0100, -.003]], 20), [0, .934, q.p[2] - .018], [0, 0, -1])); }
     if (fino) M.escreve(O, 'TEMPRA', .0230, .0042, (x, y) => deTras(-.275 - x, .992 + y), 'cromo', .0018, .95, 1.28, .22);
     { const q = deCima(-.30, -.98); O.poe('preto', Pc.tubo([add(q.p, q.n, .004), add(q.p, [0, .13, -.12]), add(q.p, [0, .27, -.26])], .0022, { n: 6, m: 6 }), Pc.aponta(g.torno([[0, .020], [.007, .018], [.012, .004], [.012, -.004]], 14), q.p, q.n)); }
@@ -54,7 +46,6 @@ export function carro(nivel = 0) {
   }
   M.caixasDeRoda(O, c, { x: .47, zl: [-1.72, 1.66] }); M.eixos(O, EIXO); M.escape(O, c, .52, .250, -2.075, .020); M.placas(O, c, .478, .800, { inF: .02, inT: .02 });
   if (med) O.poe('fundo', M.cx(med, .55, .02, 1.50, [0, .275, -.05]), M.cx(med, .45, .08, .36, [0, .30, 1.24]), M.cx(med, .46, .08, .30, [0, .315, -1.62]));
-  // liga leve de cinco furos em gota
   const k = [1, .5, .2][nivel], furo = (r, a) => { const n = 5, t = (((a + .2) / 6.28319 * n % 1) + 1) % 1 - .5, x = t / n * 6.28319 * r, m = .5 + x / .096, h = mix(.0050, .0275, suave(0, .80, m)) * Math.sqrt(Math.max(0, 1 - Math.max(0, (m - .78) / .24) ** 2)), y = r - .1500 + h; return Math.max(Math.abs(y) - h, Math.abs(x) - .050); };
   const roda = M.roda(k, { r: EIXO.r, aro: .178, larg: .180, flanco: .90, prof: .024, perfil: [[.184, -.004], [.180, .002], [.173, -.002], [.167, -.012], [.158, -.017], [.146, -.014], [.128, -.006], [.105, -.004], [.080, -.010], [.060, -.018], [.045, -.021], [.030, -.022]], furo, centro: [['preto', [[.0290, -.024], [.0290, -.015], [.024, -.011], [0, -.010]]]], extra: (Q, h) => { M.parafusos(Q, h, 4, .049, -.012, .0095, 'cromoR', .35); for (let i = 0; i < 4; i++) { const a = i / 4 * 6.28319 + .35; Q.poe('fundo', g.poe(g.torno([[.0090, .0018], [.0140, .0014], [.0145, -.002]], 18), g.M4([h - .0125, Math.cos(a) * .049, Math.sin(a) * .049]))); } } });
   const o = { corpo: O.malhas(), roda, eixo: EIXO }; return nivel ? o : { ...o, ...dentro(F, C, X) };

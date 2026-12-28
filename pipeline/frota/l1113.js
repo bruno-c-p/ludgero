@@ -1,4 +1,3 @@
-// Mercedes-Benz L-1113, o cara redonda dos anos 70 e 80: bicudo de seis cilindros com carroceria de madeira.
 import { caminhao } from './caminhao.js'; export { MATERIAIS, ALIVIO } from './caminhao.js';
 export const carro = caminhao({ barra: [[[-.60, 1.135], [.60, 1.135]], .010, 'cromo'],
   L: 7.70, bico: 1.98, piso: 1.08, alto: 2.52, meia: 1.08, base: .66, sobe: .36, paraBarro: -.35, eixo: [.92, .84], cx: .46, zB: .2, pneu: { r: .505, aro: .272, larg: .235, vao: .06, furos: 6 }, arco: { r: .575, y: .53 },

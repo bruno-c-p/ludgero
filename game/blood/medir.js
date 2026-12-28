@@ -1,4 +1,3 @@
-// Medição no celular: abre com ?medir. Passa sozinho por sete cenas e mostra um quadro que cabe num print. Só é baixado quando pedido.
 // O navegador do celular fecha a página calado quando a memória acaba: cada etapa fica anotada no aparelho, e se a página voltar sem ter terminado o quadro diz onde parou.
 const K = 'gtasl_blood_medir', agora = () => performance.now(), espera = s => new Promise(r => setTimeout(r, s * 1000)), v1 = x => x.toFixed(1).replace('.', ',');
 const guarda = d => { try { localStorage.setItem(K, JSON.stringify(d)); } catch { } }, le = () => { try { return JSON.parse(localStorage.getItem(K)); } catch { return null; } };
@@ -9,11 +8,9 @@ function mostra(titulo, linhas, botao) {
   for (const l of linhas) { const r = t.insertRow(); if (typeof l === 'string') { const c = r.insertCell(); c.colSpan = 9; c.textContent = l; c.style.paddingTop = '4px'; } else l.forEach((s, i) => { const c = r.insertCell(); c.textContent = s; c.style.cssText = 'padding:1px 16px 1px 0;' + (i ? 'text-align:right' : ''); }); }
   if (botao) { const b = document.createElement('button'); b.type = 'button'; b.textContent = botao[0]; b.style.cssText = 'width:auto;height:40px;border-radius:4px;padding:0 18px;margin-top:10px;font-size:15px'; b.onclick = botao[1]; caixa.append(b); } document.body.append(caixa);
 }
-// nome, x, z, para onde olha, hora e o que fazer. A primeira se repete no fim: se piorou, foi o aparelho que esquentou
 const CENAS = [['praça de dia', 41, -28, 1.4, 15], ['praça à noite', 41, -28, 1.4, 22], ['avenida à noite', 60, -85, 2, 22], ['bairro à noite', -123.1, -429.7, .88, 22], ['correndo na praça', 41, 48, 2.3, 15, 'corre'], ['dirigindo o Fusca', 60, -37, 1.4, 15, 'dirige'], ['praça na chuva', 41, -28, 1.4, 15, 'chuva'], ['praça de dia, no fim', 41, -28, 1.4, 15]];
 const CAB = ['cena', 'fps', 'quadro médio', '95% até', 'pior', 'processador', 'resolução'];
 
-// ?dois: vem do ?teste&dois do jogo atual (js/teste_cel.js), que deixou os números dele guardados. Mede os mesmos lugares com os mesmos pontos na tela e mostra os dois juntos
 const DOIS = new URLSearchParams(location.search).has('dois'), IGUAIS = [['praça de dia', 41, 48, -.84, 15], ['praça à noite', 41, 48, -.84, 22], ['avenida à noite', 60, -85, 2, 22], ['bairro à noite', -123.1, -429.7, .88, 22], ['andando à noite', 41, 48, -.84, 22, 'corre']];
 function juntos(d, caiu) {
   let A = null; try { A = JSON.parse(localStorage.getItem('gtasl_teste')); } catch { } A ||= { tab: [], pesa: [], avisos: [] }; const t = A.tab || [], pesa = A.pesa || [], cheia = pesa.find(p => p[0].startsWith('imagem cheia')), n0 = x => String(Math.round(x));
@@ -33,7 +30,7 @@ export async function mede({ e, jogo, tela, gl, versao, celular, compressor, ouv
   if (velho && !velho.fim) { guarda({ ...velho, fim: 1 }); await new Promise(r => mostra('A página fechou sozinha', [`Parou em: ${velho.etapa}, aos ${Math.round(velho.ms / 1000)} s`, CAB, ...velho.cenas, ...velho.avisos, velho.aparelho, 'Manda um print deste quadro.'], ['Medir de novo', () => { fecha(); r(); }])); }
   const d = { fim: 0, etapa: 'abrindo a cidade', ms: 0, cenas: [], tab: [], avisos: [], aparelho }, anota = t => { if (t) d.etapa = t; d.ms = agora(); guarda(d); }; anota(); const bate = setInterval(anota, 2000);
   addEventListener('error', x => { d.avisos.push('erro: ' + String(x.message).slice(0, 90)); anota(); }); tela.addEventListener('webglcontextlost', () => { d.avisos.push('a placa de vídeo reiniciou em: ' + d.etapa); anota(); }); document.addEventListener('visibilitychange', () => document.hidden && d.avisos.push('a página ficou escondida em: ' + d.etapa));
-  try { await navigator.wakeLock?.request('screen'); } catch { /* sem isso a tela pode apagar */ }
+  try { await navigator.wakeLock?.request('screen'); } catch { }
   while (!window.READY) await espera(.1); const abriu = d.abriu = agora(), rede = performance.getEntriesByType('resource');
   const quadros = s => new Promise(r => { const l = [], c = []; let t = 0; ouve((dt, js) => { t += dt; if (dt < 5000) { l.push(dt); c.push(js); } if (t > s * 1000) { ouve(null); r([l, c]); } }); });
   for (const [nome, x, z, yaw, hora, jeito] of DOIS ? IGUAIS : CENAS) {

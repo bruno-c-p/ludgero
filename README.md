@@ -33,7 +33,7 @@ npm test         # testa as regras da sala
 npm run deploy   # publica na sua conta (npx wrangler login antes)
 ```
 
-Dá para publicar pelo GitHub, sem computador: `.github/workflows/publicar.yml` explica como. Cabe no plano gratuito. Quando a cota diária acaba, as salas param até as 21h (meia-noite UTC) e o jogo sozinho continua.
+Dá para publicar pelo GitHub, sem computador: um PR para o `main` troca o commit, de 40 letras, em `servidor/teste-no-ar.txt` (endereço de teste) ou `servidor/ludgero-no-ar.txt` (link do Ludgero). Com `conferir` depois do commit, só compara o que está no ar e não publica. Cabe no plano gratuito. Quando a cota diária acaba, as salas param até as 21h (meia-noite UTC) e o jogo sozinho continua.
 
 ## Controles
 
@@ -112,7 +112,16 @@ Precisam de `npm install -g playwright` e do Chromium dele.
 node tests/roda.mjs               # todos juntos, com um resultado só no fim
 ```
 
-Ele liga o servidor da sala, roda ao mesmo tempo o que couber no processador e na memória e não repete o que já passou com os mesmos arquivos. A abertura completa, que segura um arquivo por vez e leva muito mais que o resto, só entra quando muda o código que baixa ou abre arquivos, ou a lista deles. O começo do arquivo explica as opções. Para rodar um só:
+Ele liga o servidor da sala, roda ao mesmo tempo o que couber no processador e na memória e não repete o que já passou com os mesmos arquivos. A abertura completa, que segura um arquivo por vez e leva muito mais que o resto, só entra quando muda o código que baixa ou abre arquivos, ou a lista deles. As opções:
+
+```text
+Uso: node tests/roda.mjs [parte do nome dos testes; sem nada, todos] [--tudo] [--de-novo] [--lista]
+  --tudo     faz a abertura completa mesmo sem mudança no carregamento
+  --de-novo  repete até o que já passou com estes mesmos arquivos
+  --lista    só mostra o que rodaria
+```
+
+Para rodar um só:
 
 ```sh
 node tests/blood/horas.mjs        # horas de jogo em segundos: acusa conta que estoura com o tempo
@@ -123,8 +132,8 @@ node tests/blood/bebida.mjs       # comprar bebida e ficar bêbado, no teclado e
 node tests/blood/android.mjs      # abre como num Android de placa limitada, e compara com o celular comum
 node tests/blood/arvores.mjs      # a malha leve do celular não pode tirar árvore, arbusto nem peça de perto
 node tests/blood/trajes.mjs       # carro inteiro, batido e completo: os três programas pintam igual ao programa único de antes
-node tests/blood/folego.mjs       # a resolução automática do celular fraco, com aparelhos de mentira; não abre navegador
 node tests/blood/pausa.mjs        # pausado o jogo para de pintar, volta quando precisa, e na sala nunca para
+node tests/blood/folego.mjs       # a resolução automática do celular fraco, com aparelhos de mentira; não abre navegador
 node tests/blood/benchmark.mjs    # o botão Benchmark de Opções, do começo ao fim, num celular simulado
 node tests/blood/academia.mjs     # dois jogadores: um treina e o outro vê o músculo (com `npm run dev` em servidor/)
 node tests/blood/destroi.mjs      # carro amassa, quem dirige voa e a sala vê igual (com `npm run dev` em servidor/)
@@ -139,10 +148,24 @@ cd servidor && npm test           # regras da sala
 - O Morro da Cruz e o pórtico estão em posição aproximada.
 - A fluidez ainda não foi medida numa placa de vídeo real.
 
+## Licença
+
+Copyright (C) 2026 Bruno Cardozo. Vale só para o que foi feito para este projeto:
+
+- **Código:** [GNU AGPL, versão 3](LICENSE). Dá para usar, mudar e vender, mas quem distribui ou põe no ar uma versão mudada tem de oferecer o código dela, com a mesma licença.
+- **Modelos 3D, imagens, falas, sons e músicas:** [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br). Pede crédito e a mesma licença no que for derivado.
+
+O resto continua com a licença de origem:
+
+- **Mapa** (`game/data`, os pedaços dele em `game/blood` e os arquivos do Overture em `pipeline/raw`): o que vem do OpenStreetMap e do Overture segue a [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Exceções: `poi.json.gz` (Overture Places, [licenças por fonte](https://docs.overturemaps.org/attribution/)) e `cover.json.gz` (© ESA WorldCover 2020, com dados modificados do Copernicus Sentinel de 2020, CC BY 4.0).
+- **Pessoas, movimentos, materiais, céus, fontes e bibliotecas:** as licenças listadas abaixo, em `game/mat/LICENCAS.csv` e em `game/fonts`, e os textos ao lado dos arquivos (three.js, meshoptimizer, Blood e Rocketbox).
+
+Nada aqui dá direito sobre marcas, nomes de lojas ou o brasão da cidade.
+
 ## Créditos e licenças dos dados
 
 - Ruas, prédios e rio: © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) e [Overture Maps Foundation](https://overturemaps.org), com contornos de prédios de Google e Microsoft.
-- Imagem do solo: contém dados modificados do Copernicus Sentinel-2.
+- Imagem do solo: contém dados modificados do Copernicus Sentinel-2 (2025 e 2026).
 - Relevo: SRTM (NASA/USGS), via Terrain Tiles.
 - Relevo do centro e dos morros, e cor, forma e altura de casas sem ficha: Governo de Santa Catarina, SDE/SIGSC, levantamento de 2010 a 2012.
 - Altura de outras casas sem ficha: [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), com valores ajustados.

@@ -1,5 +1,3 @@
-// Roda muitos minutos da versão em Blood em segundos, sem desenhar, para achar conta que estoura com o tempo e gente que aparece enterrada.
-// Uso: node tests/blood/horas.mjs [quadros por cena, 12000]. Sai com erro se alguma cena parar.
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url'
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright');
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../game'), N = +(process.argv[2] || 12000);

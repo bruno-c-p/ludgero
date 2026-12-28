@@ -1,5 +1,3 @@
-// Uno Mille (1990 a 1994), três portas, a frente original de grade preta com cinco riscos: a pele do carro. Medidas de fábrica: 3,64 x 1,55 x 1,45 m, entre-eixos 2,36 m.
-// Os números de PAR saem de quatro fotos de fábrica: pontos achados em 3D e a silhueta. molde.js explica cada curva.
 import * as M from './molde.js'; import { suave, mix } from './geo.js';
 export const EIXO = { zd: 1.115, zt: -1.246, r: .278, xd: .668, xt: .671 };
 export const PAR = {
@@ -18,14 +16,12 @@ export const PAR = {
   cinta: [.86, .98], zc: [.70, -1.50], arcos: { d: { z: 1.085, y: .330, r: .345 }, t: { z: -1.275, y: .312, r: .338 } }, labio: { h: .010, l: .032 },
 };
 export const PRESO = ['tb', 'un', 'r0', 'cl', 'fl', 'rl', 'bl', 'tl', 'vl'];
-// onde o para-choque acaba e começa a lata
 export const CORTES = { choque: p => Math.max(p[1] - (p[2] > 0 ? .589 : mix(.600, .620, suave(.5, .7, Math.abs(p[0])))), Math.min(PAR.arcos.d.z - p[2], p[2] - PAR.arcos.t.z)) };
-// vinco grosso que corre a lateral na altura dos para-choques; embaixo dele a chapa recua
 export const YV = .590;
 export const relevo = (x, y, z, choque) => {
   if (choque) return z > 1.5 ? -.007 * suave(.008, 0, Math.abs(y - .452)) : 0; let o = 0;
   if (x > .6) { const fora = suave(.34, .40, Math.min(Math.hypot(z - PAR.arcos.d.z, y - .33), Math.hypot(z - PAR.arcos.t.z, y - .312))); o += (y > YV ? M.crista(y - YV, .0075, .050, .010) : .0065 * suave(-.018, .004, y - YV) - .003) * suave(.62, .70, x) * fora; }
-  if (z > .6 && y > .7) o += .006 * suave(.462, .430, x - (1.70 - z) * .02) * suave(1.72, 1.45, z) * suave(.62, .80, z); // parte alta do capô
-  if (z < -1.5 && y > .6 && y < .9 && x < .47) o -= .006 * suave(.838, .826, y) * suave(.47, .455, x); // rebaixo da placa na tampa
+  if (z > .6 && y > .7) o += .006 * suave(.462, .430, x - (1.70 - z) * .02) * suave(1.72, 1.45, z) * suave(.62, .80, z);
+  if (z < -1.5 && y > .6 && y < .9 && x < .47) o -= .006 * suave(.838, .826, y) * suave(.47, .455, x);
   return o; };
 export const cria = P => M.forma(P, relevo); export default cria(PAR);

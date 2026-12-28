@@ -1,16 +1,10 @@
-// As montanhas em volta do mapa, pela conta de pipeline/gerador/js/world.js, para a versão em Blood:
-//   node pipeline/blood/serra.mjs        grava game/blood/serra.bin
-// Vai só a altura (16 bits, 1/16 m) e o tom do mato (8 bits) de cada ponto: os anéis blood/jogo/serra.blood refaz pela mesma conta.
-// O mapa pode ser mais comprido que largo. Perto dele a montanha segue o relevo de verdade, da grade `longe` do world.json, e mais além é inventada.
 import fs from 'node:fs'; import { gunzipSync } from 'node:zlib';
 const JOGO = new URL('../../game/', import.meta.url), D = JSON.parse(fs.readFileSync(new URL('data/world.json', JOGO))), g = gunzipSync(fs.readFileSync(new URL('data/height.bin', JOGO)));
-// as contas de ruído são as do gerador, tiradas do texto dele: core.js inteiro só abre num navegador
 const nucleo = fs.readFileSync(new URL('../gerador/js/core.js', import.meta.url), 'utf8').split('\n'), acha = r => { const i = nucleo.findIndex(l => r.test(l)); if (i < 0) throw Error('core.js mudou: ' + r); let t = nucleo[i], n = i; while ((t.match(/\{/g) || []).length > (t.match(/\}/g) || []).length) t += '\n' + nucleo[++n]; return t.replace(/^export /, ''); };
 const { clamp, lerp, sstep, hash2, fbm } = new Function([/^export const clamp/, /^export const lerp/, /^export const sstep/, /^export function hash2/, /^export (const|function) rng/, /^const PERM/, /^const g = /, /^export function pnoise/, /^export function fbm/].map(acha).join('\n') + '\nreturn { clamp, lerp, sstep, hash2, fbm };')();
 const N = D.N, NZ = D.NZ || N, H = new Uint16Array(N * NZ); if (g.length !== N * NZ * 2) throw Error('height.bin não bate com world.json');
 for (let z = 0, k = 0; z < NZ; z++) for (let x = 0, q = 0; x < N; x++, k++) { const e = g[k] | g[k + N * NZ] << 8; q += (e >> 1) ^ -(e & 1); H[k] = (z ? H[k - N] : 0) + q; }
 const altura = (x, z) => { const u = clamp((x - D.X0) / 4, 0, N - 1.001), v = clamp((z - D.Z0) / 4, 0, NZ - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * N + i, [p, q, r, s] = [k, k + 1, k + N, k + N + 1].map(n => H[n] / 50); return a + b < 1 ? p + (q - p) * a + (r - p) * b : s + (r - s) * (1 - a) + (q - s) * (1 - b); };
-// grade de 125 m que começa em -6000 e vai até 6000, ou até onde `longe` tiver linhas
 const A = D.longe, linhas = A.length / 97, sul = -6000 + (linhas - 1) * 125;
 const relevo = (x, z) => { const u = clamp((x + 6000) / 125, 0, 95.99), v = clamp((z + 6000) / 125, 0, linhas - 1.01), i = u | 0, j = v | 0, f = u - i, g = v - j, q = j * 97 + i; return lerp(lerp(A[q], A[q + 1], f), lerp(A[q + 97], A[q + 98], f), g); };
 const aneis = [-6, 90, 180, 260, 380, 500, 600, 760, 930, 1100, 1300, 1550, 1800, ...Array.from({ length: 30 }, (_, i) => 2040 + i * 240)], per = 400, mx = (N - 1) * 2, mz = (NZ - 1) * 2, cx = D.X0 + mx, cz = D.Z0 + mz, lado = v => v * (.6 + .4 * Math.abs(v) ** 6);

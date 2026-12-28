@@ -3,7 +3,7 @@
 // Uso: com `npx wrangler dev --port 8799` rodando em servidor/, node tests/blood/academia.mjs
 import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright');
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ args: ['--use-gl=angle', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let ruins = 0; const confere = (ok, nome, mais = '') => { console.log(ok ? 'ok' : 'RUIM', nome, mais); if (!ok) ruins++; }, sala = 'academia-' + (1000 + Math.random() * 9000 | 0);
 async function abre(p, n) {
   await p.goto('http://localhost:8799/blood/?teste&mudo&sala=' + sala); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 120000, polling: 300 });

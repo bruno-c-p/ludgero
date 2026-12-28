@@ -29,8 +29,8 @@
 - O jogo não para mais na primeira vez que o quadro dobrado liga: os programas dele são preparados com a capa na tela, sem alongar a abertura.
 - No celular, os retrovisores pintam os carros com malha simples. Antes o interior inteiro do próprio carro entrava neles.
 - No computador o jogo abre mais depressa: a cidade é montada enquanto as fotos ainda abrem, em vez de esperar por elas.
-- Com o jogo pausado, fora de sala, a imagem é refeita só 15 vezes por segundo, e o aparelho esquenta e gasta menos.
 - Lixeira ou placa derrubada com a câmera dentro do carro aparece no retrovisor já no primeiro quadro.
+- Com o jogo pausado, a cidade não é mais pintada 60 vezes por segundo atrás do menu: a imagem fica igual, o som continua, e o aparelho descansa. Na sala com amigos, onde o mundo não para, segue como antes.
 - Entrar na câmera de dentro do carro não para mais o jogo: os retrovisores são preparados aos poucos e aparecem logo depois.
 - No celular que não segura 60 quadros por segundo, o jogo passa sozinho a pintar a cidade um quadro sim, outro não, e no meio move a imagem pronta. Se isso não ajudar no aparelho, ele volta ao normal sozinho. Não tem mais a opção "Mais fps".
 - As trilhas do interior têm chão de terra. Antes apareciam no mapinha e, no lugar, só tinha capim.

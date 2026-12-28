@@ -1,4 +1,3 @@
-// Parati quadrada GL 1.8 de 1991: frente, portas e painel do Gol (bx.js); teto comprido, vidro lateral grande e tampa inclinada medidos em duas fotos. Pele em parati_forma.js.
 import * as g from './geo.js'; import * as Q from './quadrado.js'; import * as B from './bx.js'; import * as Pc from './pecas.js'; import { dentro, MATERIAIS } from './bx_dentro.js'; import { fn } from './quadrado_forma.js'; import { S, EIXO, ARCO, CAIXA, PAR } from './parati_forma.js';
 const { add } = g;
 const lateral = Q.lado([[-.700, .922], [-1.10, .920], [-1.55, .921], [-1.830, .926], [-1.855, .936], [-1.850, .962], [-1.828, 1.000], [-1.735, 1.075], [-1.575, 1.190], [-1.490, 1.246], [-1.440, 1.262], [-1.30, 1.268], [-1.00, 1.270], [-.590, 1.266], [-.578, 1.255], [-.612, 1.120], [-.660, .955], [-.676, .932]], .018);
@@ -17,7 +16,7 @@ export function carro(nivel = 0) {
   Q.lente(c, { f: luz, partes: [['ambarC', p => .722 - p[1]], ['re', p => Math.max(Math.abs(Q.voltaT(p) + 1.392) - .040, Math.abs(p[1] - .578) - .022)], ['vermelhoG', null]], canelas: 'y', passo: .0075, fundo: .035 });
   Q.placas(c, [0, .455, c.deFrente(0, .488).p[2] + .041], [0, .700, c.deTras(0, .700).p[2] - .008], { nt: [0, .01, -1] });
   Q.porBaixo(c, EIXO, { z0: -2.04, z1: 1.80, x: .69, esc: [.38, .01] });
-  if (med) { // emblema, nome, limpador da tampa, calha do teto
+  if (med) {
     const h = c.deTras(0, .872); Q.emblema(c, add(h.p, h.n, .002), h.n, .72); Q.escreve(c, 'PARATI', .024, (x, y) => c.deTras(-.38 - x, .862 + y), { mat: 'cromo' }); Q.escreve(c, 'GL 1.8', .020, (x, y) => c.deTras(.56 - x, .862 + y), { mat: 'cromo' });
     const V = (x, y, e) => { const a = c.deTras(x, y); return add(a.p, a.n, e); }; O.poe('preto', Pc.tubo([V(.02, .915, .012), V(.02, .960, .022), V(-.05, 1.030, .016)], .005), Pc.tubo([V(.17, 1.010, .009), V(-.05, 1.032, .009), V(-.25, 1.030, .009)], .0035, { a: .003, b: .007 }));
     for (const s of [1, -1]) { const l = g.lin(R(48), .16, -1.585).map(z => c.deLado(z, calha(z), s)).filter(Boolean); if (s > 0) l.reverse(); O.poe('preto', g.varre(l, Q.perfilBarra(.0050, .006, .002))); } }

@@ -1,4 +1,3 @@
-// Volvo FH 540 6x4, cabine Globetrotter: cavalo mecânico, o pesado mais vendido do país.
 import { caminhao } from './caminhao.js'; export { MATERIAIS, ALIVIO } from './caminhao.js';
 export const carro = caminhao({ barra: [[[-.66, 1.60], [.66, 1.88]], .018, 'cromo'], 
   L: 7.20, bico: 1.02, piso: 1.42, alto: 3.76, meia: 1.25, base: .34, eixo: [1.04, .93], cx: .62, leito: 1, pneu: { r: .522, aro: .292, larg: .285, vao: .05 },

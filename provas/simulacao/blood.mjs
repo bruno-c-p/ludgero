@@ -1,5 +1,3 @@
-// Roda blood/jogo/prova_simulacao_tests.blood no VM do Blood (o pacote jogo liga com a placa e não monta nativo) e diz um veredito por teste.
-// Uso: node provas/simulacao/blood.mjs [arquivo de teste relativo a blood/]
 import { spawnSync } from 'child_process'; import path from 'path'; import os from 'os'; import { fileURLToPath } from 'url';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -10,7 +8,6 @@ const saida = (r.stdout || '') + (r.stderr || '');
 const caiu = new Set([...saida.matchAll(/^jogo\.(SIM\d+)[^\n]*\n\s+(?:fail|timeout)/gm)].map(m => m[1]));
 const resumo = /executed=(\d+) passed=(\d+) failed=(\d+)/.exec(saida);
 
-// o que cada teste afirma, quando passa
 const ESPERADO = [
   ['SIM00', 'TESTED', 'conversão de float para inteiro satura no Blood (NaN vira 0, infinito vira o máximo), sem parar o jogo'],
   ['SIM08', 'PROVED', 'toda linha de FROTA tem 1 a 11 cores e 1 a 4 lugares, como leem cor_nova e caronas[n - 1]'],

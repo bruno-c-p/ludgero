@@ -1,7 +1,4 @@
 # Monta o atlas da vegetação com fotos de folha e de capim (CC0, ver game/mat/LICENCAS.csv).
-# Uso: python3 -I pipeline/folhas.py PASTA_MAT game/mat     (PASTA_MAT tem materiais/ e objetos/)
-# Sai folhas.webp (cor + recorte, 2048) e folhasn.webp (normal x em cima, y embaixo, em cinza).
-# Os ladrilhos seguem TL de pipeline/gerador/js/veg_atlas.js; os que não estão aqui (flores, bananeira) o jogo ainda pinta.
 import sys, json
 import numpy as np
 from PIL import Image, ImageDraw
@@ -9,10 +6,10 @@ from scipy import ndimage as nd
 src, out = sys.argv[1:3]; R = np.random.default_rng(41); SS = 2; TAU = 6.28318
 rd = lambda a=0., b=1.: float(R.uniform(a, b))
 def img(p, m='RGB'): return np.asarray(Image.open(f'{src}/{p}').convert(m), np.float32) / 255
-class Sp:  # recorte com cor normalizada pela média, alfa, normal e versões menores
+class Sp:
     def __init__(s, c, a, n, piv=None):
         lum = c @ np.array([.3, .59, .11], np.float32); m = a > .6; med = c[m].mean(0); s.med = med
-        for _ in range(6):  # puxa a cor para fora do recorte
+        for _ in range(6):
             g = nd.uniform_filter(a, 5); 
             for k in range(3): c[..., k] = np.where(a > .5, c[..., k], nd.uniform_filter(c[..., k] * (a > .5), 9) / np.maximum(nd.uniform_filter((a > .5).astype(np.float32), 9), 1e-3) + (nd.uniform_filter((a > .5).astype(np.float32), 9) < .01) * med[k])
             break
@@ -28,7 +25,7 @@ def recortes(cor, op, nor, minimo=4000):
     return o
 F24 = recortes(*[f'materiais/folhas_1__LeafSet024/LeafSet024_1K-JPG_{k}.jpg' for k in ('Color', 'Opacity', 'NormalGL')])
 F04 = recortes(*[f'materiais/folhas_2__LeafSet004/LeafSet004_1K-JPG_{k}.jpg' for k in ('Color', 'Opacity', 'NormalGL')])
-def mascara(nome, n=1024):  # recorte pela uv da malha
+def mascara(nome, n=1024):
     g = json.load(open(f'{src}/objetos/{nome}/{nome}.gltf')); b = open(f'{src}/objetos/{nome}/{nome}.bin', 'rb').read(); im = Image.new('L', (n * 2, n * 2)); d = ImageDraw.Draw(im)
     def ac(i):
         a = g['accessors'][i]; v = g['bufferViews'][a['bufferView']]; t = {5126: np.float32, 5123: np.uint16, 5125: np.uint32}[a['componentType']]; k = {'SCALAR': 1, 'VEC2': 2}[a['type']]; return np.frombuffer(b, t, a['count'] * k, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, k)
@@ -47,7 +44,6 @@ def hsl(h, s, l):
     return np.array([[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][int(h)], np.float32) + m
 class Tela:
     def __init__(s, w, h): s.w, s.h = w, h; s.C = np.zeros((h * SS, w * SS, 3), np.float32); s.A = np.zeros((h * SS, w * SS), np.float32); s.N = np.zeros((h * SS, w * SS, 2), np.float32)
-    # carimba sp com a base em (x,y), ponta na direção a (y desce), comprimento L e largura W; tom = cor média; som = sombra que joga embaixo
     def poe(s, sp, x, y, a, L, W, tom, som=.45, incl=(0, 0), det=1., verso=0, vira=0):
         x, y, L, W = x * SS, y * SS, L * SS, W * SS; ca, sa = np.cos(a), np.sin(a); up = np.array([ca, sa]); rt = np.array([-sa, ca]) * (-1 if vira else 1); px, py = sp.piv
         cs = np.array([np.array([x, y]) + rt * (u - px) * W + up * v * L for u in (0, 1) for v in (0, 1)]); e = 6 * SS
@@ -84,7 +80,7 @@ def ramo(sps, L, prop, h, s, l, lat=8, ll=215, la=.85, ab=.85, n=1, falha=.06, v
         f = .06 + i / lat * .76; p = pr[int(f * 18)]; sg = 1 if i % 2 else -1; lt.append(curva(p[0], p[1], p[2] + sg * la * rd(.8, 1.2), ll * (1 - max(0, f - .35) * .85) * rd(.78, 1.12), 10, -sg * rd(.3, .8)))
         if rd() < .8: q = lt[-1][int(rd(3, 6))]; z = -sg if rd() < .5 else sg; lt.append(curva(q[0], q[1], q[2] + z * rd(.6, .9), ll * rd(.35, .5), 6, -z * .4))
     F = []
-    for i in range(int(46 * dentro)): p = lt[int(rd(0, len(lt)))][int(rd(1, 6))]; F.append((p[0] + rd(-20, 20), p[1] + rd(-20, 20), rd(0, TAU), 1., -5 + rd()))  # miolo escuro
+    for i in range(int(46 * dentro)): p = lt[int(rd(0, len(lt)))][int(rd(1, 6))]; F.append((p[0] + rd(-20, 20), p[1] + rd(-20, 20), rd(0, TAU), 1., -5 + rd()))
     for g, e0 in [(q, .92) for q in lt] + [(pr, 1.)]:
         for i in range(2 if e0 < 1 else 5, len(g), passo):
             for sg in (-1, 1):
@@ -99,7 +95,7 @@ def ramo(sps, L, prop, h, s, l, lat=8, ll=215, la=.85, ab=.85, n=1, falha=.06, v
         if x + np.cos(a) * LL < 8 or x + np.cos(a) * LL > 504 or y + np.sin(a) * LL < 8: LL *= .55
         hv = (48, 34, 34) if rd() < velha else (h + rd(-ht, ht) - nova * 7, s * rd(.8, 1.2), l * rd(.8, 1.24) * (1 + nova * .22)); folha(T, sps, x, y, a, LL, prop, *hv, k=.46 if o < 0 else .66 + .36 * k)
     return T
-def bipinada():  # sibipiruna: folhas de folhinhas miúdas, um galho inteiro por ladrilho
+def bipinada():
     T = Tela(512, 512); pr = curva(256, 506, -1.57, 330, 14, .2); RQ = []
     for i in range(8):
         p = pr[1 + int(i * 1.6)]; sg = 1 if i % 2 else -1; RQ.append(curva(p[0], p[1], p[2] + sg * rd(.75, 1.15), 205 * rd(.6, 1.15) * (1 - i / 24), 8, -sg * .5))
@@ -121,7 +117,7 @@ def bipinada():  # sibipiruna: folhas de folhinhas miúdas, um galho inteiro por
                 for q in range(1, 7):
                     for z in (-1, 1): T.poe(F24[q % 3], cc[q][0], cc[q][1], cc[q][2] + z * 1.25, 7.4, 4.2, hsl(h0 + rd(-3, 3), 31, l0 * rd(.88, 1.12)) * k, .12, (t * .6 * sg, rd(-.15, .25)), .6)
     return T
-def palma(lam):  # fronde: ráquis na horizontal, folíolos finos caindo
+def palma(lam):
     T = Tela(1024, 512); m = 256; F = []
     for i in range(118):
         u = i / 118; x = 22 + u * 965; l = 238 * np.sin(min(1, .3 + u * 2.6) * 1.57) * (1 - u ** 5 * .75)
@@ -149,7 +145,7 @@ def sama():
     R.shuffle(F)
     for j, (x, y, a, L, sg) in enumerate(F): folha(T, F24, x, y, a, L, .27, rd(86, 98), 34, rd(21, 29), .72 + .3 * j / len(F), .3, .04)
     T.galho(rq, 5, 2, (.33, .30, .15)); return T
-def acicula():  # araucária
+def acicula():
     T = Tela(512, 512); p0 = curva(256, 506, -1.57, 430, 26, .1); RR = [p0]
     for i in range(13): p = p0[2 + int(i * 1.7)]; sg = 1 if i % 2 else -1; RR.append(curva(p[0], p[1], p[2] + sg * .95, 220 * (1 - i / 22), 20, -sg * .6))
     for g in RR[::-1]:

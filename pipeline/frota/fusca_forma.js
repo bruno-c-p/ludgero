@@ -1,8 +1,5 @@
-// Fusca: as superfícies. Medidas reais: 4,07 x 1,54 x 1,50 m, entre-eixos 2,40 m, pneu 5.60-15.
 import { add, mix, mix3, spline, len, sub, dot, norm, clamp, normalDe, suave } from './geo.js';
 export const EIXO = { zd: 1.267, zt: -1.133, r: .322, xd: .652, xt: .64 }, VB = .62;
-// Estações do bico à traseira: C = linha de centro (y, z), B = linha de cintura (x, y, z), S = soleira (x, y, z), n = quão quadrada é a seção, L = quanto o vidro inclina, b = barriga da porta.
-//        C.y   C.z     B.x   B.y   B.z     S.x   S.y   S.z    n    L    b
 const E = [
   [.330, 1.660, .300, .325, 1.620, .28, .30, 1.60, 2.2, 0, 0],
   [.450, 1.768, .310, .440, 1.712, .28, .30, 1.60, 2.2, 0, 0],
@@ -37,23 +34,19 @@ export function corpo(u, v) {
   if (a <= VB) { const f = a / VB * Math.PI / 2, c = Math.cos(f), i = Math.sin(f), r = Math.pow(Math.pow(Math.max(c, 0), n) + Math.pow(i, n), -1 / n), h = Math.max(c, 0) * r; return [s * bx * i * r * (1 - L * h), by + (cy - by) * h, bz + (cz - bz) * h]; }
   const t = (a - VB) / (1 - VB); return [s * (bx + (sx - bx) * t * t * t + bar * Math.sin(Math.PI * Math.min(t * 1.15, 1)) ** .8), mix(by, sy, t), mix(bz, sz, t)];
 }
-// comprimento da linha de centro até u, para desenhar capô e tampa do motor "desenrolados"
 const ACC = [0]; { let p = corpo(0, 0); for (let i = 1; i <= 800; i++) { const q = corpo(i / 800, 0); ACC.push(ACC[i - 1] + len(sub(q, p))); p = q; } }
 export const arco = u => { const x = clamp(u) * 800, i = Math.min(799, x | 0); return mix(ACC[i], ACC[i + 1], x - i); };
-// ponto da carroceria mais perto de q (Gauss-Newton com semente de grade)
 export function gruda(q, S = corpo) {
   let b = 1e9, u = 0, v = 0; for (let i = 0; i <= 60; i++) for (let j = -20; j <= 20; j++) { const d = len(sub(S(i / 60, j / 20), q)); if (d < b) { b = d; u = i / 60; v = j / 20; } }
   for (let k = 0; k < 20; k++) { const e = 1e-4, p = S(u, v), r = sub(q, p), a = sub(S(u + e, v), p).map(x => x / e), c = sub(S(u, v + e), p).map(x => x / e), A = dot(a, a), B = dot(a, c), C = dot(c, c), D = A * C - B * B || 1, x = dot(a, r), y = dot(c, r); u = clamp(u + clamp((C * x - B * y) / D, -.03, .03)); v = clamp(v + clamp((A * y - B * x) / D, -.05, .05), -1, 1); }
   return { u, v, p: S(u, v), n: normalDe(S, u, v) };
 }
-// Para-lama = raiz na carroceria, crista e beiço do arco; a seção é uma Bézier cúbica entre eles.
 function paralama(R, K, Lp, farol) {
   const rz = R.map(p => { const g = gruda(p); return add(g.p, g.n, -.006); }), t = [0]; for (let i = 1; i < R.length; i++) t.push(t[i - 1] + (len(sub(rz[i], rz[i - 1])) + 2 * Math.hypot(K[i][0] - K[i - 1][0], K[i][1] - K[i - 1][1]) + len(sub(Lp[i], Lp[i - 1]))) / 4);
   const s = spline(t.map(x => x / t.at(-1)), R.map((_, i) => [...rz[i], ...K[i], ...Lp[i]]));
   const base = (u, v) => { const q = s(u), r = [q[0], q[1], q[2]], l = [q[5], q[6], q[7]], a = [mix(r[0], l[0], .42), q[3], q[4]], xo = l[0] + .014, b = [xo, mix(q[3], l[1], .34), mix(q[4], l[2], .34)], w = 1 - v; return [0, 1, 2].map(i => w * w * w * r[i] + 3 * w * w * v * a[i] + 3 * w * v * v * b[i] + v * v * v * l[i]); };
   return farol ? (u, v) => farol(base(u, v), base, u, v) : base;
 }
-// Farol em pé: o para-lama sobe num copo cilíndrico. União suave ao longo do raio que sai de dentro do para-lama.
 export const FAROL = { x: .555, y: .640, z: 1.782, r: .104, inc: .10 };
 const O = [.555, .42, 1.40], EF = norm([.0, Math.sin(FAROL.inc), Math.cos(FAROL.inc)]);
 export const eixoFarol = EF;

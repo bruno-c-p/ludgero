@@ -1,11 +1,8 @@
-// Sobe a sala de verdade (servidor/src/sala.js) dentro do node, sem wrangler: 'cloudflare:workers' vira um DurableObject vazio,
-// o banco guarda só o que a sala lê de volta, e cada conexão é um objeto que anota o que recebeu.
 import { register } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 
 export const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
-// MUTA="arquivo\x1ftrecho\x1ftroca" (separados pelo caractere 0x1f): lê uma cópia mutada do arquivo, para ver a prova falhar (muta.mjs). O arquivo do produto não muda.
 const [mArq, mDe, mPara] = (process.env.MUTA || '').split('\x1f');
 export const le = rel => {
   const s = readFileSync(RAIZ + rel, 'utf8');
@@ -31,7 +28,6 @@ async function carrega() {
 }
 export const mod = await carrega();
 
-/** Banco de mentira: guarda a tabela mundo e os carros como a sala grava. */
 function banco() {
   const carros = new Map(); let mundo = { hora: 19, chuva: 0, em: Date.now() };
   const vazio = Object.assign([], { one: () => mundo });
@@ -48,7 +44,6 @@ function banco() {
   };
 }
 
-/** Uma conexão: o que a sala manda fica em `msgs`, já lido do JSON; `fechou` guarda o código de fechamento. */
 export function conexao() {
   let anexo = null;
   const w = {
@@ -62,7 +57,6 @@ export function conexao() {
   return w;
 }
 
-/** Uma sala nova e um jeito de pôr gente nela. */
 export function novaSala() {
   const ws = [], sql = banco();
   const ctx = {
@@ -82,7 +76,6 @@ export function novaSala() {
   return { sala, ctx, ws, sql, entra, diz };
 }
 
-/** Imprime as linhas e sai com 0 só quando cada veredito é o esperado. */
 export function fecha(linhas) {
   let ok = true;
   for (const { id, veredito, esperado, frase } of linhas) {

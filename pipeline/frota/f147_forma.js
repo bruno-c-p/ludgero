@@ -1,5 +1,3 @@
-// Fiat 147 L 1979, três portas: a pele do carro. Medidas de fábrica: 3,63 x 1,54 x 1,35 m, entre-eixos 2,225 m.
-// Os números de PAR saem de cinco fotos de fábrica: pontos achados em 3D e a silhueta. molde.js explica cada curva.
 import * as M from './molde.js'; import { suave, mix } from './geo.js';
 export const EIXO = { zd: 1.010, zt: -1.215, r: .275, xd: .640, xt: .640 };
 export const PAR = {
@@ -16,11 +14,10 @@ export const PAR = {
   cinta: [.82, .93], zc: [.55, -1.45], arcos: { d: { z: 1.005, y: .325, r: .330 }, t: { z: -1.220, y: .325, r: .305 } }, labio: { h: .016, l: .042 },
 };
 export const PRESO = ['tb', 'un', 'r0', 'bl', 'tl', 'vl', 'rv'];
-// os para-choques são barras soltas: a lata desce inteira até embaixo
 export const CORTES = { choque: () => 1 };
 export const relevo = (x, y, z) => {
   let o = 0; if (x > .5) { const fora = suave(.35, .42, Math.min(Math.hypot(z - PAR.arcos.d.z, y - .325), Math.hypot(z - PAR.arcos.t.z, y - .325)));
-    o += M.crista(y - .748, .0055, .050, .007) - .010 * suave(.338, .322, y) * fora * suave(.70, .60, z) * suave(-.98, -.90, z); } // ombro e soleira
-  if (z > .8 && y > .70) o += .005 * suave(.505, .475, x) * suave(1.62, 1.40, z) * suave(.80, .95, z); // capô com o meio alto
+    o += M.crista(y - .748, .0055, .050, .007) - .010 * suave(.338, .322, y) * fora * suave(.70, .60, z) * suave(-.98, -.90, z); }
+  if (z > .8 && y > .70) o += .005 * suave(.505, .475, x) * suave(1.62, 1.40, z) * suave(.80, .95, z);
   if (z < -1.6 && y < .735) o -= .005 * suave(.735, .727, y) * suave(.60, .58, x); return o; };
 export const cria = P => M.forma(P, relevo); export default cria(PAR);

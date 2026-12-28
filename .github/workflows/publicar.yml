@@ -1,6 +1,3 @@
-# Publica um commit na Cloudflare, sem o Mac. Chamado por publicar-teste.yml e publicar-ludgero.yml.
-# O pedido é um arquivo com o commit inteiro, de 40 letras. Com "conferir" depois dele, só compara o que está no ar e não publica.
-# Segredos: CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID.
 name: Publicar
 on:
   workflow_call:

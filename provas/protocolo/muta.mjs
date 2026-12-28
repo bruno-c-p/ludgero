@@ -1,11 +1,8 @@
-// Quebra cada prova uma vez, numa cópia mutada do arquivo que ela lê (MUTA, ver _sala.mjs), e confere que ela acusa.
-// Nenhum arquivo do produto muda. Uso: node provas/protocolo/muta.mjs
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const aqui = fileURLToPath(new URL('.', import.meta.url));
 const S = 'servidor/src/sala.js', F = 'blood/jogo/frota.blood', O = 'blood/jogo/oficina.blood';
-// [script, id que tem de mudar, arquivo, trecho, troca]
 const MUTACOES = [
   ['tabelas', 'T1', F, '"focus", "gol"', '"focus", "golx"'],
   ['tabelas', 'T2', F, '"focus", "gol"', '"p", "gol"'],
@@ -43,7 +40,6 @@ const MUTACOES = [
   ['modelo', 'M1b', S, '{ k.mot = 0; k.c[3] = 0; this.grava(id, k); }', '{ k.mot = 0; k.c = [...k.c]; k.c[3] = 0; }'],
 ];
 
-// duas de cada vez: o contrato deixa no máximo dois processos pesados
 const roda = ([script, , arq, de, para]) => new Promise(ok => {
   const r = spawn('node', [aqui + script + '.mjs'], { env: { ...process.env, MUTA: [arq, de, para].join('\x1f') } });
   let out = '', err = ''; r.stdout.on('data', d => out += d); r.stderr.on('data', d => err += d); r.on('close', status => ok({ status, out, err }));

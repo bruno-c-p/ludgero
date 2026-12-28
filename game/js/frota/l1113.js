@@ -1,4 +1,3 @@
-// MB L-1113: seis cilindros aspirado de 130 cv: não corre, mas não para nunca. Direção pesada e freio comprido. O modelo está em pipeline/frota/l1113.js, de onde saem as medidas
 export const CORES = { azul: 0x1f3f73, vermelho: 0x9c1c1c, verde: 0x24563a, bege: 0xc9b88e, azulC: 0x4d86a8, amarelo: 0xd8a21a };
 const senta = x => ({ em: [x, 0, 1.76], quadril: 1.605, costas: .22, curva: .32, pe: [.10, 1.105, 2.3, .35] });
 export default { ficha: { nome: 'MB L-1113', jeito: { peso: .50, mola: 30, amort: 3.0, curso: .15, mergulho: 1.40, rola: 1.45, treme: 1.35, cg: .95, freio: .62, volante: .52, inercia: 1.20, tras: 1, solta: .82, vao: .28, piso: 1.20, resiste: 3.4, morro: .60, marchas: [6.2, 3.4, 2.1, 1.40, 1], torque: [1, 1, .95, .82, .58], folga: 1.05, cambio: .48 },

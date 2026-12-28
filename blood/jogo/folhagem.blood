@@ -1,13 +1,6 @@
-/// Folha, casca e retrato de árvore na placa: a mesma luz de game/js/veg_luz.js e os mesmos materiais de veg.js e veg_glb.js.
 namespace jogo
 
-/// Luz na folha: frente, verso translúcido, sombra própria da copa e brilho de folha lisa.
-/// `CA`: claridade dentro da copa, `TR`: quanto passa pelo verso, `ES`: brilho, `med`: retrato, onde cada ponto é a média de folhas ao acaso.
-/// A luz do retrato foi acertada pela malha da mesma árvore, medida lado a lado na praça de manhã, à tarde, no fim do dia e de noite:
-/// com .45 de luz direta e a cor a .86 o retrato saía com metade da luz da malha, e a árvore escurecia ao virar retrato.
-/// `copa` é a folha de árvore e arbusto, com o volume de copa.blood; `folha` é a avulsa: capim, canteiro e folha caída.
 pub const FOLHA: str = r"
-// postes e faróis que alcançam a folha, já somados por ESPALHA: quanto chega e de onde vem
 #ifdef NOITE
 in vec3 vLA;in vec3 vLD;
 vec3 chega(vec3 N,vec3 Lf,vec3 V,float CA,float TR,bool med){float k=length(vLD),s=.25*(1.-min(k,1.)),d=dot(Lf,vLD),c=dot(N,vLD),fr=max(d,0.),tr=max(-d,0.);
@@ -22,13 +15,9 @@ float ign(vec2 p){p+=uC[33].w*5.588238;return fract(52.9829189*fract(dot(p,vec2(
 vec3 tinta(vec3 c,vec2 ip){float a=h2(ip),b=h2(ip+17.3);return c*mix(vec3(.86,.95,.86),vec3(1.20,1.06,.80),a)*(.78+.40*b);}
 float nitida(float a){return clamp((a-.5)/max(fwidth(a),.002)+.5,0.,1.);}
 vec3 gPl;
-// cartão visto de lado vira um risco: perde as folhas aos poucos até sumir
 float placa_(vec3 P){gPl=normalize(cross(dFdx(P),dFdy(P))+1e-9);float d=dot(gPl,normalize(uCam-P));if(d<0.)gPl=-gPl;return mix(.42,1.,smoothstep(.04,.34,abs(d)));}
-// folha verde e flor clara têm um teto de claridade, senão a pintada estoura no sol
 vec3 teto_(vec3 c){float e=max(c.r,c.b);return c*min(1.,mix(.62,.20,smoothstep(1.,1.25,c.g/max(e,.001)))/max(max(e,c.g),.001));}
-// normal da folha: a foto do ramo inclina cada folhinha, e o conjunto é puxado para a normal da copa
 vec3 vira_folha(vec3 P,vec2 u,vec3 t,vec3 n){vec3 a=dFdx(P),b=dFdy(P);vec2 du=dFdx(u),dv=dFdy(u);vec3 T=a*dv.y-b*du.y,B=b*du.x-a*dv.x;float d=du.x*dv.y-dv.x*du.y;T=normalize(T*sign(d)+1e-9);B=normalize(B*sign(d)+1e-9);return normalize(normalize((T*t.x-B*t.y)*1.6+gPl*t.z)*.9+n*.7);}
-// variação de cor por trecho da copa, sem recorte entre um cartão e outro
 vec3 manchas_(vec3 P,float f){float k=sin(P.x*1.7+sin(P.y*1.3)*1.4)*sin(P.z*1.9+P.y*1.1)*.5+.5;return mix(vec3(.86,.95,1.04),vec3(1.12,1.04,.86),k*.65+f*.35)*(.90+.20*fract(f*7.3));}
 vec3 apaga_(vec3 c){return mix(vec3(dot(c,vec3(.3,.6,.1))),c,.60)*mix(vec3(1.16,1.04,1.),vec3(.94,.98,1.04),uNight);}
 vec3 lustro_(vec3 V,vec3 L,vec3 Lf,float R,float fr){vec3 H=normalize(L+V);float nh=max(dot(Lf,H),0.),nv=max(dot(Lf,V),.05),k=(R+1.)*(R+1.)/8.;return vec3(PI*fr*min(.05*ggx(nh,R)/((fr*(1.-k)+k)*(nv*(1.-k)+k)*4.),.045));}
@@ -44,7 +33,6 @@ vec3 folha(vec3 P,vec3 N,vec3 Lf,vec3 alb,float R,float CA,float TR,float ES,vec
  r+=brilho_(reflect(-V,N),R)*uAmb*.04*CA*.35*ES;
 #endif
  return r+alb/PI*chega(N,Lf,V,CA,TR,false);}
-// o lado da copa que olha para o sol e o quanto a folha está enterrada mandam mais que o plano do cartão; a luz que atravessa é verde, e forte só contra o sol
 vec3 copa(vec3 P,vec3 N,vec3 Lf,vec3 alb,float R,float CA,float TR,float ES,bool med){
  alb=apaga_(alb);vec3 V=normalize(uCam-P),L=uLuzDir;float d=dot(Lf,L),c=dot(N,L),q=dot(V,L),cs=max(-q,0.),fr=(max(d,0.)+.10)/1.10,tr=max(-d,0.),sl=smoothstep(-.80,.60,c+(CA-.55)*.9);
  if(med){sl=smoothstep(-.45,.75,c+(CA-.5)*1.5);fr=mix(.30*(1.+q),max(c,0.),.45)*.88;tr=.195*(1.-q);}
@@ -52,22 +40,17 @@ vec3 copa(vec3 P,vec3 N,vec3 Lf,vec3 alb,float R,float CA,float TR,float ES,bool
 #ifndef FRACO
  if(ES>.01&&d>0.)r+=E*ES*lustro_(V,L,Lf,R,d);
 #endif
- // no miolo da copa a luz chega pouca e filtrada pelas folhas
  r+=alb*ambiente_(N)*mix(mix(vec3(.95,1.20,.62),vec3(3.0,3.1,2.3),CA*(.6+.4*CA)),vec3(.35+.85*CA),uNight);
  return r+alb/PI*chega_copa(N,Lf,V,CA,TR,med);}
-// cal no pé dos troncos em volta da praça; `y`: altura no tronco, `f`: fundo da casca
 float caiado(vec2 pe,float y,float f,vec4 nz){float c=step(distance(pe,vec2(10.,-30.)),95.)*smoothstep(.02,-.02,y-1.12-.05*nz.a);return c*smoothstep(.10,.30,f*.4+nz.a*.35+min(y,.6)*.3);}
 vec3 cal_(vec3 c,float k,float y,float f,vec4 nz){return mix(c,vec3(.64,.63,.58)*(.72+.38*nz.b)*mix(.6,1.,f)*mix(.6,1.,smoothstep(.0,.35,y)),k*.94);}
 ";
 
-/// Luz da noite na folhagem, uma vez por ponto da malha: a copa cobre muita tela em muitas camadas, e somar os postes em cada
-/// ponto da tela custava mais que todo o resto da folha. As contas são as de `acesas`; quem lê é `chega`.
 pub const ESPALHA: str = r"
 #ifndef SOMBRA
 #ifndef NOITE
 vec3 vLA,vLD;void espalha(vec3 P){}
 #else
-// celular fraco: dois postes e três faróis, como em LUZES
 #ifdef FRACO
 #define VP_ 2
 #define VF_ 3
@@ -89,8 +72,6 @@ void espalha(vec3 P){vLA=vLD=vec3(0.);float so=0.,acende=smoothstep(.25,.95,uNig
 #endif
 ";
 
-/// Plantas de mato.bin. `aI`: lugar e tamanho; `aG`: giro, nada, distância em que some, altura sobre largura (só no sopro).
-/// Tipo: 0 folha que encolhe ao longe, 6 folha que fica e cresce no lugar das outras, 7 folha fixa, 1 a 3 casca, 4 liso, 5 barro, 8 sopro.
 pub const VS_MATO: str = r"
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in float aT;layout(location=3) in vec4 aC;layout(location=4) in vec2 aU;layout(location=5) in vec4 aW;layout(location=6) in vec4 aI;layout(location=7) in vec4 aG;
 #ifdef SOMBRA
@@ -103,7 +84,6 @@ void main(){float ds=distance(aI.xz,uCam.xz),tp=aT>19.5?aT-20.:aT>9.5?aT-10.:aT;
  float mo=smoothstep(14.88,23.04,ds);if(tp<.5||tp>5.5&&tp<6.5)p-=vec3(s8(aW.z),s8(aW.w),s8(aC.a))*(tp<.5?mo:-.32*mo);
 #endif
  vF=aW.y;
- // cerca viva: cada ramo muda com o lugar, e a face toda ondula com ele
  if(aT>19.5&&folha){float s=sin(aG.x),c=cos(aG.x);vec3 e=vec3(s8(aW.z),s8(aW.w),s8(aC.a)),m=aP-e,w=vec3(c*m.x+s*m.z,m.y,c*m.z-s*m.x)*aI.w+aI.xyz;vF=fract(aI.x*.737+aI.y*3.77+aI.z*.591+aW.y*17.);p=m+(p-m)*mix(.74,1.32,vF);
   p+=aN*(.08+.08*sin(w.x*2.3+sin(w.z*1.9)+w.y*1.3)*sin(w.z*2.1+sin(w.x*1.7+w.y*2.4))+.04*sin(w.x*5.3+w.y*4.1)*sin(w.z*5.9-w.y*3.7)+smoothstep(.90,1.,vF)*.10)/aI.w;}
  if(aG.w>0.)p.y*=aG.w;float fa=aI.x*.13+aI.z*.17,y=max(p.y,0.),v=(1.+uWet*.5)*(.55+.45*sin(uTime*.37+aI.x*.021+aI.z*.017)),tr=y*y*.0011*v,b=aW.x*v,f=aW.y;
@@ -123,7 +103,6 @@ in vec3 vP;in vec3 vN;in vec2 vU;in vec3 vC;in float vY;in float vF;flat in floa
 void main(){float pf=smoothstep(vI.w-12.,vI.w,vI.z);if(vI.w>50.&&pf>0.&&ign(gl_FragCoord.xy)<pf)discard;vec3 N=normalize(vN),r;float al=1.;
  if(vT<.5){vec4 t=ramo_(vU,-.7);vec3 tn=texture(uNor,vU).xyz*2.-1.;tn.z=sqrt(max(.05,1.-dot(tn.xy,tn.xy)));vec2 q=vU*vec2(textureSize(uFolha,0).xy);float m=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q))))-.7);t.rgb/=max(t.a,.02);float pl=placa_(vP);al=nitida(t.a*(1.+m*.22)*(vT>.15?mix(1.,pl,.35):pl));if(al<.03)discard;
   float CA=max(vC.r,max(vC.g,vC.b));vec3 c=tinta(teto_(t.rgb*vC*2./max(CA,.05))*manchas_(vP,vF),vI.xy);
-  // folha avulsa: a claridade dela é escolhida à mão
   if(vT<.05){CA=min(CA,1.);c*=.85*mix(CA,1.,.55);CA=mix(CA,1.,.5);}
   vec3 Lf=vira_folha(vP,vU,tn,N);N=normalize(N+Lf*.25);r=copa(vP,N,Lf,c,.58*(1.-.35*uWet),CA,.9,.42*(1.-smoothstep(25.,45.,vI.z)),false);}
  else{vec3 c=vC;float R=.92;vec2 bu=vec2(vU.x,-vU.y);if(dot(N,uCam-vP)<0.)N=-N;
@@ -139,7 +118,6 @@ pub const FS_SOMBRA_MATO: str = r"
 in vec2 vU;flat in float vT;void main(){if(vT<.5&&recorte_(vU)<.5)discard;}
 ";
 
-/// Árvore de longe. `aI`: lugar e largura; `aG`: altura e, juntos, a linha da foto e o giro. `uJ`: onde começa e onde acaba.
 pub const VS_RETRATO: str = r"
 layout(location=0) in vec3 aP;layout(location=6) in vec4 aI;layout(location=7) in vec2 aG;uniform vec4 uJ;out vec3 vP;out vec2 vU;flat out vec3 vR;flat out vec4 vJ;flat out float vL;
 void main(){vec3 dc=uCam-aI.xyz;float ds=length(dc.xz);vec2 cx=dc.xz/max(ds,.01);vec3 rt=vec3(cx.y,0.,-cx.x);float par=float(gl_InstanceID&1),lo=step(950.,ds);vec2 wh=vec2(aI.w,aG.x)*(1.+.25*lo);float incl=clamp((dc.y-wh.y*.5)/length(dc)*1.15-.12,0.,.8);vec3 up=normalize(vec3(-cx.x*incl,1.-incl*.5,-cx.y*incl));
@@ -156,7 +134,6 @@ void main(){float dt=ign(gl_FragCoord.xy),pf=smoothstep(uJ.x-12.,uJ.x,vJ.z);if(p
  vec3 r=b3.z>.15?copa(vP,bn,bn,tinta(mix(vec3(dot(cr,vec3(.35,.5,.15))),cr,.72)*1.55,vJ.xy),.8,clamp((b3.z-.3)/.7,0.,1.),.9,0.,true):luz(vP,bn,cr,.9,0.,.8);o=vec4(nevoa(r,vP),al);}
 ";
 
-/// Junta a cor e o recorte, que vêm um embaixo do outro na mesma foto. `uJ.x`: 1 quando a cor está em sRGB.
 pub const FS_RECORTA: str = r"
 in vec2 vU;uniform vec4 uJ;uniform sampler2D uCor;layout(location=0) out vec4 o;
 float tira(float k){return texture(uCor,vec2(vU.x,vU.y*.25+k*.25)).r;}

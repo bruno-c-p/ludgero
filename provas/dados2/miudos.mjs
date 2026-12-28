@@ -1,14 +1,9 @@
-// Prova sobre os modelos pequenos que o jogo lê sem conferir: game/blood/pecinhas.bin e nave.bin (le_pecinhas, modelo.blood), serra.bin
-// (Malha.montanhas, serra.blood) e game/data/vaca.bin (Vacas.le, vacas.blood); e sobre os nomes de peça que quadro.blood pede a pecinhas.bin
-// (Carro.acha devolve n = 0 quando não acha: a peça some sem aviso).
-// Uso: node provas/dados2/miudos.mjs [--muta]  (--muta estraga cópias na memória para ver cada linha falhar)
 import fs from 'fs'; import zlib from 'zlib'; import { fileURLToPath } from 'url'; import { abre } from '../dados/pln.mjs';
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url)), G = RAIZ + 'game/blood/', MUTA = process.argv.includes('--muta');
 const res = [], diz = (esperado, id, v, frase, r = []) => res.push({ esperado, id, v: v === true ? 'PROVED' : v === false ? 'REFUTED' : v, frase: frase + (r.length ? ` (${r.length}: ${r.slice(0, 4).join('; ')})` : '') });
 const peca = f => { const d = fs.readFileSync(G + f), n = d.readUInt32LE(0); return { j: JSON.parse(d.subarray(4, 4 + n)), b: Buffer.from(abre(d.subarray(4 + n)).d) }; };
 const P = peca('pecinhas.bin'), N = peca('nave.bin');
 let serra = fs.readFileSync(G + 'serra.bin'), vaca = zlib.gunzipSync(fs.readFileSync(RAIZ + 'game/data/vaca.bin'));
-// os nomes pedidos em quadro.blood: miudo(mut j, "x", ...), os braços de adereco, acha("x") de miudos e as sirenes
 const Q = fs.readFileSync(RAIZ + 'blood/jogo/quadro.blood', 'utf8'), pedidos = new Set([...Q.matchAll(/miudo\(mut j, "(\w+)"/g), ...Q.matchAll(/miudos\.acha\("(\w+)"\)/g), ...Q.matchAll(/(?:\.\w+|_) => "(\w+)"/g), ...Q.matchAll(/\("(sirene_\w+)", /g)].map(m => m[1]));
 for (const m of Q.matchAll(/if v\.oculos == 2 \{ "(\w+)" \} else \{ "(\w+)" \}/g)) pedidos.add(m[1]).add(m[2]);
 if (MUTA) { P.j.ni += 3; N.b.writeUInt32LE(N.j.nv, N.j.nv * 28); P.j.partes[0].nome = 'chapeu'; serra = serra.subarray(0, serra.length - 1); vaca = Buffer.from(vaca); const k = vaca.readUInt32LE(0), j = JSON.parse(vaca.subarray(4, 4 + k)); vaca.writeUInt16LE(j.n, 4 + k + j.ix); }

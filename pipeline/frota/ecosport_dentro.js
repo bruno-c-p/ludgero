@@ -1,18 +1,14 @@
-// EcoSport por dentro: painel alto e reto, quadro em arco com dois relógios e dois mostradores no meio, difusores redondos de aro prateado e rádio largo.
 import * as g from './geo.js'; import * as Pc from './pecas.js'; import { bl, gira, aro, fundoDe, botao } from './dentro.js'; import { cabine } from './molde_dentro.js';
 const { add, norm, mix, suave } = g, P = Pc.aponta, X0 = .370, W = .755, ZF = .560, YQ = 1.075, PN = norm([0, .30, -.95]), CN = norm([0, .10, -1]), pe = () => 1.176;
 const face = (x, y, e = 0) => add([x, y, ZF + .055 + .316 * (y - YQ)], PN, e), con = (x, y, e = 0) => add([x, y, ZF - .026 + (y - .95) * .10], CN, e);
 const D1 = [[.092, 0, .056, 'giro', 7, 1, [-2.1, 1.1]], [-.092, 0, .056, 'vel', 220, 20, [-2.1, 2.1]], [0, .024, .023, 'gas', 0, 0, [-1.05, 1.05]], [0, -.026, .023, 'temp', 0, 0, [-1.05, 1.05]]];
 function painel(h) {
   const { O, vidro } = h, topo = x => vidro(x, 1.180), frente = x => ZF - .024 * (Math.abs(x) / W) ** 3;
-  // tampo, capela do quadro e as duas faixas do lado do passageiro
   h.corpo('plasticoP', W, x => { const t = topo(x), f = frente(x), a = t.p[2] - .012, b = t.p[1] - .014, q = Math.max(0, 1 - ((x - X0) / .200) ** 6), y = 1.120 + .030 * q, r = .105 * q; return [[b, a], [mix(b, y + .006, .6), mix(a, f + .06, .6)], [y + .004, f + .055], [y - .002, f + .016], [y - .012, f + .004], [y - .022, f + .012 + r * .5], [y - .032, f + .014 + r], [y - .130, f + .010 + r * .7], [.985, f + .006 + r * .3], [.972, f - .002], [.955, f - .003], [.930, f + .001]]; }, 100, 56);
   h.corpo('plasticoC', W - .004, x => { const f = frente(x); return [[.938, f + .008], [.926, f + .001], [.860, f + .004], [.780, f + .012], [.735, f + .034], [.715, f + .080], [.720, ZF + .26]]; }, 60, 30);
   for (const s of [1, -1]) { const x = s * .40, t = topo(x); O.poe('fundo', bl(.20, .0012, .0060, .001, [x, t.p[1] - .022, t.p[2] - .044], [.20, 0, 0], 1)); }
   O.poe('fundo', P(g.bloco(.0010, .0010, .165, .0008, 1), [-.445, 1.048, frente(-.44) + .010], [0, .05, -1]));
-  // quadro
   O.poe('preto', P(g.bloco(.003, .062, .164, .030, 4), face(X0, YQ, -.007), PN)); for (const [dx, dy, r] of D1) { const c = face(X0 + dx, YQ + dy, .004); O.poe('preto', fundoDe(r, c, PN)); if (r > .04) O.poe('plasticoB', aro(r, c, PN, 52)); else O.poe('plasticoB', gira([[r + .003, -.006], [r + .003, .002], [r, .002]], c, PN, 32)); }
-  // coluna do meio: nicho, dois difusores redondos, teclas, rádio e o ar numa placa prateada
   O.poe('plasticoP', P(g.bloco(.040, .175, .150, .026, 6), con(0, .985, -.036), CN)); O.poe('fundo', P(g.bloco(.003, .020, .072, .010, 3), con(0, 1.132, .004), CN));
   const redondo = (c, n, r) => { O.poe('pratinha', P(g.torno([[r + .012, -.012], [r + .012, .006], [r + .008, .011], [r + .001, .009], [r - .002, .001]], 48), c, n)).poe('fundo', P(g.torno([[r, .001], [0, -.008]], 36), c, n)); for (const i of [-1, 0, 1]) O.poe('plasticoB', P(g.bloco(.006, .0030, Math.sqrt(r * r - (i * r * .5) ** 2) * .96, .0015, 1), add(add(c, [0, 1, 0], i * r * .5), n, .001), n)); O.poe('plasticoB', P(g.torno([[0, .006], [r * .28, .005], [r * .30, -.002]], 20), c, n)); };
   for (const s of [1, -1]) { redondo(con(s * .070, 1.072, .006), CN, .044); redondo([s * (W - .068), 1.048, frente(W - .07) + .004], norm([-s * .14, .08, -1]), .038); }

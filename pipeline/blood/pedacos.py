@@ -1,11 +1,3 @@
-"""Corta o chão da cidade em pedaços de 512 m, que o jogo pede e solta conforme quem joga anda (blood/jogo/mundo.blood).
-
-De game/data/height.bin, surf.bin e mask.webp, de game/blood/pele.bin (o chão calçado) e dos mapas pipeline/raw/campo.webp e game/blood/quintal.webp saem:
-  game/blood/chao/longe.bin   o mundo inteiro em grosso, sempre na memória: um ponto de altura a cada 32 m, o mais baixo e o mais alto de cada quadrado de 64 m e a
-                              inclinação do terreno a cada 16 m
-  game/blood/chao/N.bin       um pedaço: altura a cada 4 m, tipo e saliência de cada metro calçado, mata e terra a cada 8 m, distância da rua e capim a cada 2 m
-Rode quando um desses arquivos mudar, e depois o versao.mjs. Uso: python3 pipeline/blood/pedacos.py
-"""
 import gzip, json, os, struct
 import numpy as np
 from PIL import Image
@@ -13,7 +5,6 @@ from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')
 JOGO, SAI = f'{RAIZ}/game', f'{RAIZ}/game/blood/chao'
-# pontos de altura, metros, quadrados de 16 m, pontos de máscara e pontos de campo em cada lado de um pedaço
 A, M, Q, V, C = 128, 512, 32, 64, 256
 
 
@@ -23,14 +14,12 @@ def le(f):
 
 
 def zigue(d):
-    """Diferença com sinal em 16 bits, com o sinal no primeiro bit e os dois bytes em planos separados."""
     d = d.astype(np.int16).astype(np.int32)
     e = np.where(d < 0, -2 * d - 1, 2 * d).astype(np.uint16)
     return (e & 255).astype(np.uint8).tobytes() + (e >> 8).astype(np.uint8).tobytes()
 
 
 def foge(h):
-    """Quanto cada ponto foge do vizinho da esquerda e do de cima."""
     h = np.pad(h.astype(np.int64), ((1, 0), (1, 0)))
     return h[1:, 1:] - h[:-1, 1:] - h[1:, :-1] + h[:-1, :-1]
 
@@ -44,7 +33,6 @@ def relevo(cx, cz):
 
 
 def calcado():
-    """O tipo e a saliência de cada metro nos quadrados de 16 m com rua, calçada ou praça, como pele.mjs os gravou."""
     b = open(f'{JOGO}/blood/pele.bin', 'rb').read()
     n = struct.unpack('<I', b[:4])[0]
     j = b[4:4 + n]
@@ -69,7 +57,6 @@ def grava(nome, partes):
 
 def longe(h, cx, cz):
     f = h.astype(np.float64) / 50
-    # a mesma conta que a placa recebia: a média dos quatro cantos de cada quadrado de 4 m
     a = (f[:-1, :-1] - f[:-1, 1:] + f[1:, :-1] - f[1:, 1:]) / 8
     b = (f[:-1, :-1] - f[1:, :-1] + f[:-1, 1:] - f[1:, 1:]) / 8
     l = 1 / np.sqrt(a * a + 1 + b * b)

@@ -1,7 +1,5 @@
-// Toyota Corolla XEi 1.8 (2006 a 2008), sedã de quatro portas: a pele do carro. Medidas reais: 4,53 x 1,705 x 1,47 m, entre-eixos 2,60 m.
 import { criaForma } from './oficina_forma.js';
 import { implicita, poli, macia, suave } from './geo.js';
-// contorno dos arcos em (z, y), de trás para a frente do vão, medido dos dois lados do carro; a chapa salta uma aba larga em volta deles
 export const ARCO = { d: { z: 1.30, y: .307, l: [[.935, .26], [.955, .44], [1.03, .57], [1.14, .650], [1.29, .678], [1.43, .650], [1.545, .57], [1.625, .44], [1.655, .28]] }, t: { z: -1.30, y: .307, l: [[-1.655, .28], [-1.625, .44], [-1.55, .57], [-1.44, .650], [-1.30, .680], [-1.16, .645], [-1.05, .565], [-.975, .43], [-.945, .26]] } };
 const fecho = a => { const l = a.l; return [...l, [l.at(-1)[0], .05], [l[0][0], .05]]; }; for (const a of [ARCO.d, ARCO.t]) a.f = poli(macia(fecho(a), 3), .001);
 const relevo = (f, p, x) => { if (x > .6 && p[1] < .85) for (const a of [ARCO.d, ARCO.t]) if (Math.abs(p[2] - a.z) < .5) f -= .014 * suave(.080, .035, a.f(p[2], p[1])) * suave(.60, .74, x); return f; };
@@ -10,7 +8,6 @@ export const FORMA = {
   solto: { W: .02, Pb: .03, G: .05, Pc: .04 },
   EIXO: { zd: 1.300, zt: -1.300, r: .307, xd: .722, xt: .722 }, zmin: -2.36, zmax: 2.20, ymax: 1.47, zc: -1.93,
   P: {
-  /*P*/
   W: [[0.2, 0.750], [0.35, 0.843], [0.5, 0.888], [0.65, 0.850], [0.8, 0.840], [0.92, 0.831], [1, 0.809]],
   G: [[0.88, 0.816], [1, 0.772], [1.12, 0.711], [1.25, 0.659], [1.38, 0.608]],
   Pb: [[-2.2, -0.081], [-1.7, -0.038], [-1.1, -0.022], [-0.4, -0.029], [0.3, -0.027], [1, -0.022], [1.6, -0.037], [2.05, -0.122]],
@@ -22,9 +19,8 @@ export const FORMA = {
   tras: [[0.3, -2.247], [0.45, -2.312], [0.6, -2.314], [0.8, -2.264], [1, -2.263]],
   brisa: [[0.98, 1.167], [1.08, 0.971], [1.18, 0.787], [1.28, 0.598], [1.38, 0.400]],
   vigia: [[1, -1.860], [1.08, -1.686], [1.17, -1.529], [1.27, -1.344], [1.37, -1.121]],
-  /*fimP*/
   },
-  k: /*k*/{ c2: 0.011, c4: -0.054, m2: -0.004, m4: 0.012, f2: 0.168, f4: 0.039, r2: 0.136, r4: 0.040, t2: 0.106, t4: 0.005, b2: 0.173, b4: 0.060, v2: 0.054, v4: 0.024, cl: 0.328, ml: 0.415, fl: 0.229, rl: 0.099, bl: 0.030, tl: 0.075, vl: 0.047, cf: 0.252, mr: 0.034, tb: 0.068, tv: 0.100, u: 0.030, sc: 0.038 }/*fimk*/,
+  k: { c2: 0.011, c4: -0.054, m2: -0.004, m4: 0.012, f2: 0.168, f4: 0.039, r2: 0.136, r4: 0.040, t2: 0.106, t4: 0.005, b2: 0.173, b4: 0.060, v2: 0.054, v4: 0.024, cl: 0.328, ml: 0.415, fl: 0.229, rl: 0.099, bl: 0.030, tl: 0.075, vl: 0.047, cf: 0.252, mr: 0.034, tb: 0.068, tv: 0.100, u: 0.030, sc: 0.038 },
 };
 export const criar = D => criaForma({ ...FORMA, ...D }), F = criaForma(FORMA), S = implicita(F.pele);
 export const EIXO = FORMA.EIXO;

@@ -1,8 +1,6 @@
-// Testa a sala de verdade: sobe o wrangler dev e conversa por WebSocket. Uso: npm test
 import { test, before, after } from 'node:test'; import assert from 'node:assert/strict'; import { spawn } from 'node:child_process'; import { request } from 'node:http';
 const PORTA = 8799, BASE = `localhost:${PORTA}`; let srv;
-// tests/roda.mjs já deixa o servidor ligado e avisa por SALA_PRONTA
-before(async () => { if (!process.env.SALA_PRONTA) srv = spawn('npx', ['wrangler', 'dev', '--port', PORTA, '--persist-to', `.wrangler/teste-${process.pid}`], { stdio: 'ignore', detached: true }); for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://${BASE}/sala/`)).ok) return; } catch { /* subindo */ } await dorme(250); } throw new Error('wrangler não subiu'); });
+before(async () => { if (!process.env.SALA_PRONTA) srv = spawn('npx', ['wrangler', 'dev', '--port', PORTA, '--persist-to', `.wrangler/teste-${process.pid}`], { stdio: 'ignore', detached: true }); for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://${BASE}/sala/`)).ok) return; } catch { } await dorme(250); } throw new Error('wrangler não subiu'); });
 after(() => srv && process.kill(-srv.pid));
 const dorme = ms => new Promise(r => setTimeout(r, ms)); let ns = 0; const sala = () => `teste-${process.pid}-${++ns}`;
 async function entra(s, n, extra = {}) {
@@ -66,11 +64,11 @@ test('a cidade é uma só: quem chega recebe tudo, e o repetido perde', async ()
 test('a cidade troca de dono quando ele esconde a aba, se afasta ou sai; a polícia dele some junto', async () => {
   const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); b.diz(e(pessoa(20))); a.diz(cid(0, [vivo('p1', 5, { l: {} }), vivo('pm', 5, { f: 1 }), vivo('p2', 900, { l: {} })])); await b.espera('e'); a.diz({ t: 'fora' });
   assert.deepEqual(await b.espera('dono'), { t: 'dono', i: 2, ids: ['p1'] }); assert.deepEqual((await b.espera('some')).ids, ['pm']); a.diz(cid(10, [vivo('p1', 50)])); assert.equal((await b.espera('e')).v, undefined);
-  b.diz(cid(400, [vivo('p1', 12)])); await dorme(1050); a.diz(e(pessoa(10))); b.diz(e(pessoa(401))); assert.deepEqual((await b.espera('dono')).ids, ['p1']); a.sai(); assert.deepEqual((await b.espera('some')).ids, ['p1']); await b.nada('some'); b.sai(); // p2 estava longe demais para b saber dele
+  b.diz(cid(400, [vivo('p1', 12)])); await dorme(1050); a.diz(e(pessoa(10))); b.diz(e(pessoa(401))); assert.deepEqual((await b.espera('dono')).ids, ['p1']); a.sai(); assert.deepEqual((await b.espera('some')).ids, ['p1']); await b.nada('some'); b.sai();
 });
 test('a cidade só vai para quem está perto: completa ao chegar, e avisa quando fica para trás', async () => {
   const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); b.diz(e(pessoa(2000))); await a.espera('e'); const p1 = vivo('p1', 5, { l: { av: 3 } });
-  a.diz(cid(0, [p1])); let m = await b.espera('e'); assert.equal(m.v, undefined); assert.equal(m.p[0], 0); // o amigo aparece no mapa de qualquer distância
+  a.diz(cid(0, [p1])); let m = await b.espera('e'); assert.equal(m.v, undefined); assert.equal(m.p[0], 0);
   a.diz(cid(0, [vivo('p1', 6)])); await b.espera('e'); b.diz(e(pessoa(300))); assert.deepEqual((await b.espera('vs')).vs, [[1, vivo('p1', 6, { l: { av: 3 } })]]);
   a.diz(cid(0, [vivo('p1', 7)])); assert.deepEqual((await b.espera('e')).v, [vivo('p1', 7)]); b.diz(e(pessoa(1500))); assert.deepEqual((await b.espera('some')).ids, ['p1']);
   a.diz(cid(0, [], { r: ['p1'] })); assert.equal((await b.espera('e')).r, undefined); a.sai(); b.sai();

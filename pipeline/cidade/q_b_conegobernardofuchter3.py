@@ -1,10 +1,10 @@
 from bairro import *
 from dest2_pecas import *
 AM, AZ, RO, RE = 0xe6d68e, 0x2b4a8c, 0xd8aca6, 0x9c5f60
-def coluna(p, x, z=.02, h=3.3): # coluna quadriculada de branco e rosa
+def coluna(p, x, z=.02, h=3.3):
     def f(): p.mat('reboco', 0xe6e2da, 3); p.cx(-.28, .28, 0, h, -.05, .16, 0, 'tb'); p.mat('reboco', RE, 3); [qd(p, -.28 + i * .28, i * .28, j * .275, j * .275 + .275, .172) for j in range(12) for i in range(2) if (i + j) % 2]
     p.peca(('colq',), x, 0, z, f)
-def mercado(p, l, c): # térreo rosa e andar branco; a fachada de vidro olha para a rua transversal, à direita de quem vê da Cônego Fuchter
+def mercado(p, l, c):
     W, D = c['w'], c['d']; n = 3; e = D / n; h1, h2 = 3.7, 7.1; wd = round(e - .9, 1)
     Fd = [dict(k='W', ramo=0, x=i * e + (e - wd) / 2, y=.1, w=wd, h=2.9, c=0xc9cccc, rc=0xe6e2da) for i in range(n)]; Fa = [dict(k='G', x=W * .36, y=.02, w=2.6, h=2.6, c=0xb9bcbc, pt=1, rc=RO), dict(k='A', x=W * .36 + 3.4, y=.02, w=.9, h=2.1, c=0xe4e4e0, rc=RO)] + [dict(k='b', x=x, y=2.2, w=1.6, h=.7, c=0xd4d6d6, rc=RO) for x in (W * .08, W * .2, W * .62, W * .74)]
     B_ = lambda L, m: [dict(k='b', x=(i + .5) * L / m - .8, y=5.6, w=1.6, h=.7, c=0xd4d6d6, rc=0xe6e2da) for i in range(m)]

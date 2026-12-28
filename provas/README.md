@@ -36,11 +36,12 @@ Uma prova falha quando o veredito muda. Consertou um defeito? Troque o veredito 
 | SIM11 | a trapaça SANTO com polícia perto perde linhas da tabela de ossos | `policia.blood:436` | manter `pil` na troca |
 | SIM06 | quem cai de um carro bate nele se outro carro some naquele instante | `queda.blood:327` | comparar `solta.1` com `v.num` |
 | E5 | o céu da primeira noite lê o ruído antes de alguém o ligar | passo do céu | o passo do céu liga o ruído |
-| A8 | `?sem=longe,perto,guarda,oculto` não faz nada: ficou dentro de um comentário | `ponte.js:229` | quebrar a linha antes dos `if` |
 | U2 | 244 pontas de meio-fio cortadas: folha caída até 3 m fora do lugar | `build.py`, `beira.blood` | folga de 4 m |
 | S-NOME | apelido cortado no meio de um emoji | `sala.js`, `texto` | cortar por letra |
 
-Já consertados, e a prova agora cobra que continuem assim: R2 e R3 (canteiro das avenidas), Q8 (casas de longe), S-SONO-SOME e S-SONO-ROUBA (o carro de quem dirige quando a sala dorme).
+Já consertados, e a prova agora cobra que continuem assim: A8 (`?sem=longe,perto,guarda,oculto`), R2 e R3 (canteiro das avenidas), Q8 (casas de longe), S-SONO-SOME e S-SONO-ROUBA (o carro de quem dirige quando a sala dorme).
+
+Os números de linha, aqui e nos relatos, são os do commit 4a46b482, antes de os comentários saírem do código.
 
 Os LATENT e os OPEN estão no relato de cada pasta, com o que os segura.
 

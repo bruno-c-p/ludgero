@@ -1,24 +1,18 @@
-// Onix hatch LT Turbo 2020 (segunda geração), cinco portas: a pele do carro como campo implícito. Medidas reais: 4,16 x 1,74 x 1,47 m, entre-eixos 2,55 m.
-// As medidas saem de oito fotos cruzadas: 40 pontos do carro achados em cada uma dão a posição das câmeras e o ponto no espaço. A lateral é uma superfície esticada entre as linhas de caráter (soleira,
-// concha, barriga, ombro, cintura, teto), cada uma com altura e largura ao longo do carro; frente, capô, para-brisa, teto e traseira cortam essa lateral.
 import { spline, suave, mix, implicita } from './geo.js';
 export const EIXO = { zd: 1.14, zt: -1.411, r: .305, xd: .742, xt: .742 };
 export const ARCO = { d: { z: 1.148, y: .300, r: .374 }, t: { z: -1.411, y: .300, r: .374 } };
-// curva por pontos [t, valor], reta para fora das pontas
 const fn = (...P) => { const s = spline(P.map(p => p[0]), P.map(p => [p[1]])), a = P[0], b = P.at(-1), e = 1e-3, da = (s(a[0] + e)[0] - a[1]) / e, db = (b[1] - s(b[0] - e)[0]) / e; return t => t < a[0] ? a[1] + (t - a[0]) * da : t > b[0] ? b[1] + (t - b[0]) * db : s(t)[0]; };
-// a mesma curva numa tabela com valor e inclinação: a pele é consultada milhões de vezes
 const tab = (f, a, b, h = .02) => { const n = Math.ceil((b - a) / h), V = new Float64Array(n + 2), D = new Float64Array(n + 2); for (let i = 0; i <= n + 1; i++) { const t = a + i * h; V[i] = f(t); D[i] = (f(t + 1e-4) - f(t - 1e-4)) / 2e-4 * h; } return t => { const u = Math.min(n, Math.max(0, (t - a) / h)), i = Math.min(n - 1, Math.floor(u)), x = u - i, y = x * x, z = y * x; return V[i] * (2 * z - 3 * y + 1) + D[i] * (z - 2 * y + x) + V[i + 1] * (3 * y - 2 * z) + D[i + 1] * (z - y); }; };
 const smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * h * k / 6; }, smin = (a, b, k) => -smax(-a, -b, k);
 const Z0 = -2.4, Z1 = 2.2, porZ = (...P) => tab(fn(...P.sort((a, b) => a[0] - b[0])), Z0, Z1);
-// ---- linhas da lateral: [altura(z), meia largura(z), 1 = quina viva] ----
-export const concha = porZ([2.1, .306], [1.5, .308], [1.0, .318], [.70, .328], [.40, .341], [.0, .358], [-.34, .379], [-.56, .392], [-.72, .411], [-.85, .436], [-.98, .462], [-1.15, .470], [-1.5, .420], [-2.1, .400]); // fio de baixo das portas
+export const concha = porZ([2.1, .306], [1.5, .308], [1.0, .318], [.70, .328], [.40, .341], [.0, .358], [-.34, .379], [-.56, .392], [-.72, .411], [-.85, .436], [-.98, .462], [-1.15, .470], [-1.5, .420], [-2.1, .400]);
 export const conchaA = porZ([2.1, .360], [1.5, .345], [1.0, .330], [.70, .345], [.36, .378], [-.06, .434], [-.34, .458], [-.56, .463], [-.75, .458], [-.87, .456], [-.98, .476], [-1.15, .490], [-1.5, .475], [-2.1, .465]);
 const conchaB = porZ([2.1, .43], [1.5, .42], [1.0, .40], [.70, .405], [.47, .425], [.20, .456], [-.06, .488], [-.34, .506], [-.56, .511], [-.77, .505], [-.95, .508], [-1.15, .525], [-1.5, .535], [-2.1, .535]);
 export const ombro = porZ([2.0, .70], [1.7, .755], [1.4, .802], [1.07, .836], [.71, .855], [.36, .875], [-.06, .894], [-.29, .900], [-.40, .898], [-.50, .889], [-.62, .870], [-.77, .840], [-.90, .808], [-1.05, .776], [-1.25, .752], [-1.5, .745], [-1.8, .745], [-2.1, .745]);
 export const cintura = porZ([2.0, .86], [1.5, .885], [1.1, .912], [.77, .934], [.36, .955], [-.02, .975], [-.30, .995], [-.78, 1.028], [-1.08, 1.047], [-1.33, 1.076], [-1.47, 1.090], [-1.7, 1.092], [-2.1, 1.08]);
 const some = (a, b, t) => z => mix(a(z), b(z), t), dz = (z, a, b, c, d) => suave(a, b, z) * suave(d, c, z);
 const barriga = porZ([2.1, .735], [1.95, .772], [1.80, .805], [1.62, .835], [1.40, .858], [1.14, .866], [.80, .860], [.40, .857], [.0, .855], [-.40, .853], [-.80, .853], [-1.1, .858], [-1.41, .866], [-1.62, .864], [-1.78, .850], [-1.92, .824], [-2.05, .785], [-2.2, .725]);
-const dobra = z => dz(z, -.15, .45, 1.55, 1.10); // na porta da frente não há concha: a chapa só vai caindo para dentro até a soleira
+const dobra = z => dz(z, -.15, .45, 1.55, 1.10);
 const LINHAS = [
   [z => .14, z => barriga(z) - .062 - .012 * dobra(z)], [z => .215, z => barriga(z) - .040 - .014 * dobra(z)], [z => .272, z => barriga(z) - .024 - .015 * dobra(z)],
   [concha, z => barriga(z) - .012 - .017 * dobra(z), 1],
@@ -37,8 +31,7 @@ const LINHAS = [
 var porZombro, xCintura, salto;
 porZombro = porZ([2.0, .055], [1.6, .045], [1.3, .038], [1.07, .032], [.7, .021], [.3, .018], [-.3, .017], [-.7, .011], [-1.0, .004], [-1.41, .003], [-1.8, .004], [-2.1, .006]);
 xCintura = porZ([2.0, .56], [1.6, .665], [1.3, .700], [1.05, .722], [.77, .750], [.36, .757], [-.02, .756], [-.39, .752], [-.78, .741], [-1.1, .722], [-1.33, .698], [-1.48, .682], [-1.62, .672], [-1.8, .645], [-2.1, .58]);
-salto = porZ([2.0, .012], [1.3, .012], [.7, .006], [.0, .004], [-.4, .004], [-.8, .010], [-1.1, .016], [-1.5, .024], [-1.8, .024], [-2.1, .02]); // o ombro é cheio, mais ainda em cima da roda de trás
-// Superfície esticada entre linhas: em cada estação t, Hermite na altura entre os pontos das linhas; na quina viva a inclinação de um lado não passa para o outro
+salto = porZ([2.0, .012], [1.3, .012], [.7, .006], [.0, .004], [-.4, .004], [-.8, .010], [-1.1, .016], [-1.5, .024], [-1.8, .024], [-2.1, .02]);
 const leque = LINHAS => {
   const N = LINHAS.length, Y = new Float64Array(N), X = new Float64Array(N), A = new Float64Array(N), B = new Float64Array(N); let tc = NaN;
   return (y, t) => {
@@ -49,10 +42,9 @@ const leque = LINHAS => {
     if (y <= Y[0]) return X[0] + (y - Y[0]) * B[0]; if (y >= Y[N - 1]) return X[N - 1] + (y - Y[N - 1]) * A[N - 1]; let i = 0; while (Y[i + 1] < y) i++; const h = Y[i + 1] - Y[i], u = (y - Y[i]) / h, v = u * u, w = v * u; return X[i] * (2 * w - 3 * v + 1) + B[i] * h * (w - 2 * v + u) + X[i + 1] * (3 * v - 2 * w) + A[i + 1] * h * (w - v);
   };
 };
-const macio = (f, e = .0035) => (y, t) => .5 * f(y, t) + .25 * (f(y - e, t) + f(y + e, t)); // quina com raio de 7 mm
+const macio = (f, e = .0035) => (y, t) => .5 * f(y, t) + .25 * (f(y - e, t) + f(y + e, t));
 const lateral = macio(leque(LINHAS));
-// ---- frente, capô, vidro, teto e traseira no meio do carro ----
-const porX = (...P) => tab(fn([-P[1][0], P[1][1]], ...P), 0, 1.0); // simétrica em x = 0
+const porX = (...P) => tab(fn([-P[1][0], P[1][1]], ...P), 0, 1.0);
 export const cristaF = porX([0, .575], [.49, .577], [.6, .577], [.7, .586], [.77, .604], [.85, .640], [.95, .69]), queixo = porX([0, .270], [.39, .269], [.475, .253], [.533, .255], [.616, .272], [.739, .311], [.85, .325], [.95, .33]), pontaCapo = porX([0, .723], [.28, .731], [.45, .741], [.552, .762], [.635, .792], [.70, .806], [.85, .82], [.95, .83]);
 const frente = macio(leque([
   [x => .150, porX([0, 1.80], [.5, 1.76], [.7, 1.66], [.85, 1.48], [.95, 1.30])],
@@ -88,12 +80,10 @@ const teto = porZ([-1.95, 1.345], [-1.712, 1.386], [-1.5, 1.413], [-1.23, 1.440]
 const brisa = tab(fn([.90, 1.10], [.97, .965], [1.029, .860], [1.088, .756], [1.143, .652], [1.197, .548], [1.244, .447], [1.298, .336], [1.341, .238], [1.385, .125], [1.42, .02], [1.47, -.14]), .1, 1.6);
 const incl = (f, t) => { const d = (f(t + .01) - f(t - .01)) / .02; return 1 / Math.sqrt(1 + d * d); };
 export const recuoBrisa = (x, y = 1.0) => mix(.145, .215, suave(1.0, 1.35, y)) * x * x + .03 * x ** 4;
-export const vincoX = z => mix(.610, .405, suave(.95, 1.86, z)); // dois ressaltos do capô, do pé da coluna até a grade
-// distância até a boca do para-lama, a partir da borda
+export const vincoX = z => mix(.610, .405, suave(.95, 1.86, z));
 const naRoda = (z, y) => { const a = z > 0 ? ARCO.d : ARCO.t; return Math.hypot(z - a.z, y - a.y) - a.r; };
 function pele(p) {
   const x = Math.abs(p[0]), [, y, z] = p, x2 = x * x;
-  // lateral, com o alargamento em volta das rodas: aba quase de pé até 5,5 cm da boca e a chapa caindo para dentro depois dela
   let lx = lateral(y, z); { const d = naRoda(z, y); if (d < .30 && y < .86) lx += .0095 * (d < .055 ? 1 - (.055 - Math.max(d, 0)) * 3 : Math.exp(-((d - .055) / .060))) * suave(.84, .66, y) * mix(.45, 1, suave(.25, .5, y)); }
   const L = x - lx;
   const res = suave(.035, -.012, x - vincoX(z)) * .013 * suave(1.95, 1.80, z) * suave(.93, 1.10, z);
@@ -101,7 +91,6 @@ function pele(p) {
   const T = y - (teto(z) - .055 * x2 - .10 * x2 * x2), B = (z - (brisa(y) - recuoBrisa(x, y))) * incl(brisa, y), cima = smax(smax(T, B, .045), .84 - y, .02);
   const R = (tras(y, x) - z) * mix(1, .78, suave(1.02, 1.08, y));
   let f = smax(smin(nariz, cima, .022), R, .030); f = smax(f, L, y > 1.2 ? .085 : z > 1.2 ? mix(.060, .035, suave(1.3, 1.7, z)) : mix(.060, .085, suave(1.0, 1.2, y)));
-  // aerofólio: a ponta do teto passa por cima do vigia
   if (y > 1.22 && z < -1.3) { const t = teto(z) - .055 * x2 - .10 * x2 * x2, ponta = smax(smax(y - t, 1.342 - .036 * x2 + .5 * Math.max(0, z + 1.60) - y, .010), smax(-1.740 + .17 * x2 - z, x - .575 + .20 * Math.max(0, -1.56 - z), .030), .016); f = smin(f, ponta, .004); }
   return f;
 }

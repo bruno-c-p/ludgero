@@ -1,4 +1,3 @@
-// Cidade viva: quem simula, quem conhece e quem recebe cada coisa da rua. Uso: node rua.mjs [gente|policia|pega|trio]
 import { Mundo, carrega, percorre, confere, pessoa, carro, relata } from './mundo.mjs';
 
 export const CASOS = {
@@ -7,7 +6,6 @@ export const CASOS = {
   pega: { n: 2, lugares: [0, 600], coisa: [0], x: { r: 1 }, pega: true },
   trio: { n: 3, lugares: [0, 600], coisa: [0], x: { r: 1 }, tempos: [1500] },
 };
-// carro da rua, para poder virar carro de jogador
 const vivo = (y, x) => ['r', 'fusca', y, ...Array(15).fill(0), ...(x ? [x] : [])];
 const acoes = C => m => {
   const A = []; for (let n = 0; n < C.n; n++) {

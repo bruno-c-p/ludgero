@@ -5,7 +5,7 @@
 // - pow: nos programas de cor (blood/**/*.blood), nada de pow(1.-max(...),n): o arredondamento deixa a base abaixo de zero
 //   e a potência dá valor inválido, o ponto preto de 64cb350c.
 // - pronto: teste de navegador espera o jogo abrir por T.pronto(), e não por uma conta própria. Cada um tinha a sua, e as que esqueciam
-//   uma parte começavam com a abertura no meio (443c0499).
+//   uma parte começavam com a abertura no meio (832d63d6).
 // Uso: node tests/regras.mjs [commit [commit-base]]
 //   sem commit, olha os arquivos da pasta, inclusive os fora do git; com commit-base, as contas de CHAO vêm dele e só a mais é erro.
 // Saída: 0 passou, 1 achou, 2 o git falhou.

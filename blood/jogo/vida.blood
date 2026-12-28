@@ -279,7 +279,7 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
     if j.tempo > j.vida.troca {
         for k in 0..j.carros.len() {
             let v = j.carros[k]
-            if v.dono != .Transito || !FROTA[v.tipo].caminhao || v.sala || v.longe > 0 || v.morreu() || hip(v.x - x, v.z - z) < 50.0 || j.visto(v.x, v.z) { continue }
+            if v.dono != .Transito || !FROTA[v.tipo].caminhao || v.sala || v.longe > 0 || v.morreu() || hip(v.x - x, v.z - z) < 50.0 || j.visto(v.x, v.z) || j.sala.amigo_perto(v.x, v.z, 235.0) { continue }
             j.some(k)
             j.vida.troca = j.tempo + DESCE_CAMINHAO
             break

@@ -51,7 +51,7 @@ diz('PROVED', 'Q6', !r.M.length, 'toda matriz M tem 3 a 5 números ou 12 ou mais
 // Q9 o lugar separado para a malha das caixas de longe (Cidade.lista) cabe nela sem crescer: crescendo dobrada, a abertura gasta memória à toa
 { const C = fs.readFileSync(RAIZ + 'blood/jogo/cidade.blood', 'utf8'), res = c => +C.match(new RegExp(`c\\.fundo\\.${c}\\.reserve\\(([\\d_]+)\\)`))[1].replaceAll('_', ''), PASSO = +fs.readFileSync(RAIZ + 'blood/jogo/malha.blood', 'utf8').match(/const PASSO: u64 = (\d+)/)[1]; let v = 0, i = 0;
   // quatro paredes; em cima, uma laje ou duas águas e duas pontas de três cantos
-  for (const q of QD) for (const o of q.obras) for (const f of o.fundo || []) { const plana = f[2] - o.solidos[f[0]][5] < .5; v += plana ? 20 : 30; i += plana ? 30 : 42; }
+  for (const q of QD) for (const o of q.obras) for (const f of o.fundo || []) { const plana = Math.fround(Math.fround(f[2]) - Math.fround(o.solidos[f[0]][5])) < .5; v += plana ? 20 : 30; i += plana ? 30 : 42; }
   diz('PROVED', 'Q9', v * PASSO <= res('v') && i <= res('i') && res('v') < v * PASSO * 1.1 && res('i') < i * 1.1, `a malha das caixas de longe (${v * PASSO} números e ${i} índices) cabe no lugar separado (${res('v')} e ${res('i')}), com menos de 10% de sobra`); }
 
 let falhou = 0; for (const x of res) { const bate = x.v === x.esperado; if (!bate) falhou++; console.log(`${x.v} ${x.id} ${x.frase}${bate ? '' : ` [esperado ${x.esperado}]`}`); }

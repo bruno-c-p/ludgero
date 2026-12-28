@@ -56,3 +56,12 @@ test('o comando compara arquivos e sai com 5 quando são incompatíveis', () => 
 test('recusa pedido errado antes de abrir o navegador', () => {
   for (const a of [['mede', '--commits=nao-existe'], ['mede', '--vezes=0'], ['mede', '--vezes=2.5'], ['mede', '--tela=grande'], ['mede', '--cenas=lua'], ['mede', '--ritmo=rapido'], ['mede', '--outra'], ['compara', 'so-um.json'], []]) { const r = roda(...a); assert.equal(r.status, 2, a.join(' ')); assert.ok(r.stderr.trim()); }
 });
+
+test('o ritmo da tela não esconde quadros perdidos', () => {
+  const tela = { cena: { ritmo: 'tela' } }, base = medida(Array(5).fill(16.7), tela), lenta = medida(Array(5).fill(33.4), tela);
+  assert.equal(linha(compara(base, lenta), 'p50').veredito, 'mais lento');
+  for (const r of lenta.repeticoes) r.cenas.praça.intervalos = [...quadros(16.7, 197), ...quadros(200, 3)];
+  const c = compara(base, lenta);
+  assert.equal(linha(c, 'p50').veredito, 'preso à tela');
+  assert.equal(linha(c, 'p99').veredito, 'mais lento');
+});

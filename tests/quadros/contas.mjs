@@ -71,8 +71,11 @@ export function compara(a, b) {
   const avisos = ressalvas(a, b), preso = avisos.length ? 'inconclusivo' : '', linhas = [];
   linhas.push({ parte: 'abertura', cena: '', metrica: 'aberto', ...compara_(...[a, b].map(m => m.repeticoes.filter(r => r.abertura).map(r => r.abertura.quando.aberto)), preso) });
   for (const cena of new Set([a, b].flatMap(m => m.repeticoes.flatMap(r => Object.keys(r.cenas))))) {
-    const lados = [a, b].map(m => m.repeticoes.map(r => [r.cenas[cena], r.telaVazia]).filter(([c]) => c)), naTela = lados.flat().some(([c, vazia]) => limite(c, vazia) === 'tela');
-    for (const [metrica, f] of Object.entries(METRICAS)) linhas.push({ parte: 'execução', cena, metrica, ...compara_(...lados.map(l => l.map(([c]) => f(c))), preso || (naTela && metrica !== 'processador p50' ? 'preso à tela' : '')) });
+    const lados = [a, b].map(m => m.repeticoes.map(r => [r.cenas[cena], r.telaVazia]).filter(([c]) => c));
+    for (const [metrica, f] of Object.entries(METRICAS)) {
+      const naTela = metrica !== 'processador p50' && lados.flat().every(([c, vazia]) => c.ritmo === 'tela' && f(c) <= vazia * 1.1);
+      linhas.push({ parte: 'execução', cena, metrica, ...compara_(...lados.map(l => l.map(([c]) => f(c))), preso || (naTela ? 'preso à tela' : '')) });
+    }
   }
   return { incompativel, avisos, linhas };
 }

@@ -19,7 +19,7 @@ function projeto(t) {
   for (const f of ['tests/quadros/teste.mjs', 'tests/roda.teste.mjs', 'tests/propriedades/rua.test.mjs', 'pipeline/frota/arquivo.mjs']) grava(f, falso(f));
   fs.copyFileSync(path.join(import.meta.dirname, 'roda.mjs'), path.join(raiz, 'tests/roda.mjs')); git('init', '-q'); commit();
   const roda = (args, env = {}, aoLer = () => { }) => new Promise(r => {
-    const p = spawn(process.execPath, ['tests/roda.mjs', ...args], { cwd: raiz, env: { ...process.env, VAGAS: '4', LUDGERO_TESTES: path.join(base, 'anotados'), NODE_TEST_CONTEXT: undefined, ...env } }); let texto = '';
+    const p = spawn(process.execPath, ['tests/roda.mjs', ...args], { cwd: raiz, env: { ...process.env, VAGAS: '4', LUDGERO_TESTES: path.join(base, 'anotados'), NODE_TEST_CONTEXT: undefined, ...env } }); let texto = ''; aoLer(texto, p);
     p.stdout.on('data', d => { texto += d; aoLer(texto, p); }); p.stderr.on('data', d => { texto += d; }); p.on('close', codigo => r({ codigo, texto, rodou: [...texto.matchAll(/^(?:ok|RUIM) +(.+?), \d+ s/gm)].map(m => m[1]).sort() }));
   });
   const playwright = versao => {

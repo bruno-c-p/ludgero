@@ -125,6 +125,23 @@ Nada que dependa da altura do chão pode ser montado antes de `Mundo.tem` dizer 
 
 `node tests/blood/abertura.mjs` abre o jogo segurando um arquivo de cada vez até todos os outros chegarem. `node tests/blood/abertura.mjs longe mato` segura só os que têm esses nomes.
 
+## Telemetria de quedas
+
+Diz o que aconteceu quando o jogo cai. Está desligada: a página só carrega `game/blood/telemetria.js` com `?telemetria` no endereço, e o servidor só responde em `/telemetria/` quando tem `TELEMETRIA_CHAVE`. Para usar aqui, em `servidor/`: `npm run telemetria:dev`, abre `http://localhost:8787/blood/?telemetria` e vê com `npm run telemetria:ver` (ou `npm run telemetria:ver -- 14`, de 1 a 14 dias).
+
+| O que a consulta diz | O que houve |
+| --- | --- |
+| falha confirmada | o quadro do jogo parou por um defeito do WASM ou do JavaScript, ou a placa de vídeo foi desligada com o jogo na frente |
+| possível encerramento | a página estava aberta e na frente, e sumiu sem se despedir. Pode ser falta de memória, defeito do navegador, bateria ou alguém que matou o aplicativo: não há como saber qual |
+| erro solto | um erro que ninguém tratou, fora do quadro. O jogo pode ter continuado ou não |
+| placa em segundo plano | o sistema desligou a placa com a página escondida, o que é normal no Android |
+
+Enquanto está na frente, cada aba guarda uma ficha no `localStorage` a cada 5 segundos e segura uma trava do navegador (Web Locks) com o mesmo nome. Sair, recarregar ou esconder apaga a ficha. Ficha sem trava na abertura seguinte é um possível encerramento; navegador sem Web Locks espera a ficha ficar um minuto calada. O número do evento é o da ficha, então duas abas que acham a mesma queda contam uma vez.
+
+Cada evento leva a versão da página, a etapa, a fase, os segundos aberta, o tipo de aparelho (`android`, `toque` ou `computador`), o gráfico, o tipo do erro, o motivo numa lista fixa, `arquivo.js:linha` ou as quatro primeiras funções da pilha do WASM (`jogo.wasm:122<441<345<948`), a média e os piores quadros por segundo, e a memória do WASM, do JavaScript (só no Chrome) e da placa (só no toque, contada até 20 segundos depois de abrir). Não leva mensagem de erro, endereço, sala, apelido, nome da placa nem número que se repita entre eventos. O servidor recusa qualquer campo fora disso, guarda só a hora cheia, por 14 dias e no máximo 5000 eventos, e aceita 120 por minuto somando todo mundo. A página manda no máximo 10 pedidos por abertura e guarda até 20 eventos sem internet.
+
+`node tests/blood/telemetria.mjs` derruba abas de verdade numa página vazia, e com `--jogo` abre também o jogo. `npm run telemetria:teste`, em `servidor/`, confere o servidor.
+
 ## Falta
 
 Gente sentada na igreja. Sombra de contato bem junto dos pés e das rodas. Nos retrovisores não aparecem pessoas nem bichos.

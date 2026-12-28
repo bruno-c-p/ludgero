@@ -50,7 +50,7 @@ for (const a of busca(['-F', 'pow(1.-max('], commit, 'blood/*.blood'))
   erros.push(`${a.arquivo}:${a.linha}: pow(1.-max(...),n) pode dar valor inválido; use pow(clamp(1.-...,0.,1.),n).`);
 
 const testes = p => busca(p, commit, 'tests/blood/*.mjs').filter(a => !ABERTURA.includes(path.basename(a.arquivo, '.mjs'))), esperam = new Set(testes(['-F', 'T.pronto(']).map(a => a.arquivo));
-for (const a of testes(['-E', 'T\\.n\\(9\\) ?!== ?3|!window\\.READY'])) erros.push(`${a.arquivo}:${a.linha}: espera a abertura por conta própria; use await T.pronto(), que sabe tudo o que falta.`);
+for (const a of testes(['-E', 'while ?\\(.*(T\\.n\\(9\\)|window\\.READY)'])) erros.push(`${a.arquivo}:${a.linha}: espera a abertura por conta própria; use await T.pronto(), que sabe tudo o que falta.`);
 for (const f of new Set(testes(['-F', '?teste']).map(a => a.arquivo))) if (!esperam.has(f)) erros.push(`${f}: abre o jogo com ?teste e não espera ficar pronto; chame await T.pronto() antes de mexer nele.`);
 
 console.log(erros.length ? erros.join('\n') : 'Regras: nada achado.');

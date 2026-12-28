@@ -24,6 +24,6 @@ jobs:
         shell: bash
         run: |
           blood test prova --timeout 300 | tee "$RUNNER_TEMP/saida.txt"
-          grep -qE 'passed=[1-9][0-9]* failed=0 skipped=0 refused=0' "$RUNNER_TEMP/saida.txt" || { echo "::error::Alguma prova de blood/prova falhou ou não rodou"; exit 1; }
+          grep -qE 'picked=([1-9][0-9]*) executed=[0-9]+ passed=\1 failed=0 skipped=0 refused=0' "$RUNNER_TEMP/saida.txt" || { echo "::error::Alguma prova de blood/prova falhou ou não rodou"; exit 1; }
       - if: always()
         run: pipeline/blood/compila.sh --confere

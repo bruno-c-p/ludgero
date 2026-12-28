@@ -30,7 +30,7 @@ await pronta(); await toca('Voltar pro jogo'); confere(!await tabela(), 'volta s
 // inteiro
 await toca('Medir de novo'); await p.waitForURL(/custo/); await pronta(); await p.waitForSelector('table', { timeout: 240000 }); t = await tabela(); await foto('4-tabela');
 confere(t.length === 17 && t.every(l => l.length === 7), 'a tabela sai inteira'); confere((await guardado()).fim === 1, 'fica guardada');
-const cabe = () => p.evaluate("(()=>{const c=document.querySelector('table').parentNode.parentNode;const t=document.querySelector('table').getBoundingClientRect();return[c.scrollHeight,c.clientHeight,[...c.querySelectorAll('button')].filter(b=>{const r=b.getBoundingClientRect();return r.left<t.right&&r.right>t.left&&r.top<t.bottom&&r.bottom>t.top}).length]})()");
+const cabe = () => p.evaluate("(()=>{const c=document.querySelector('table').parentNode.parentNode;const T=[...document.querySelectorAll('table')].map(t=>t.getBoundingClientRect());return[c.scrollHeight,c.clientHeight,[...c.querySelectorAll('button')].filter(b=>{const r=b.getBoundingClientRect();return T.some(t=>r.left<t.right&&r.right>t.left&&r.top<t.bottom&&r.bottom>t.top)}).length]})()");
 let m = await cabe(); confere(m[0] <= m[1] && !m[2], 'cabe num print, sem botão por cima', m.join()); await p.setViewportSize({ width: 390, height: 664 }); await p.waitForTimeout(1500); await foto('5-em-pe');
 m = await cabe(); confere(m[0] <= m[1] && !m[2], 'cabe também com o celular em pé', m.join());
 await p.setViewportSize({ width: 750, height: 342 }); await p.waitForTimeout(1500); await toca('Voltar pro jogo'); await p.waitForURL(u => !/custo/.test(u)); await pronta(); confere(!await tabela() && !await p.evaluate("document.getElementById('menu').inert"), 'volta pro jogo normal');

@@ -2,7 +2,7 @@ import { liga as ligaSom } from './som.js?v=f61fd84bd20b';
 import { ligaMapa } from './mapa.js?v=be72fa0a180a';
 import { ligaPainel } from './painel.js?v=c9564ac2328a';
 import { ligaComando, guarda } from './comando.js?v=9d3ef4aa3fa0';
-import { ligaSala } from './sala.js?v=66eab36f2ced';
+import { ligaSala } from './sala.js?v=e18ec6ffa590';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=8b604f788e55';
 import { nomeDaPlaca, formatoDaCena, placaFraca } from './aparelho.js?v=23f6ec9e591e';
@@ -20,6 +20,9 @@ const diga = (i, s) => {
   const m = /(\d+)%/.exec(s); if (m || s === 'Montando as ruas') { $('barf').style.width = (m ? Math.round(m[1] * .85) : 92) + '%'; $('load').textContent = s; } else if (/^Chegando/.test(s)) $('load').textContent = s; else if (s) falha_(s);
 };
 const SAIU = document.querySelector('script[src^="ponte.js"]')?.src.split('v=')[1] || '', DEDO = matchMedia('(pointer:coarse)').matches || qs.has('toque');
+const TEL = qs.has('telemetria'), cedo = [], tel = Object.fromEntries(['erro', 'parou', 'perdeu'].map(n => [n, (...a) => { if (cedo.length < 20) cedo.push([n, a]); }]));
+if (TEL) { for (const n of ['error', 'unhandledrejection']) addEventListener(n, v => tel.erro(v)); import('./telemetria.js?v=d1dc0ceb0054').then(m => { Object.assign(tel, m.liga({ versao: SAIU, diz: situacao })); for (const [n, a] of cedo) tel[n](...a); }).catch(() => {}); }
+const situacao = () => ({ etapa: window.READY ? { play: 'jogando', pause: 'pausa' }[comando.estado()] || 'menu' : e ? 'montando' : 'baixando', fase, aparelho: ANDROID ? 'android' : DEDO ? 'toque' : 'computador', q: Q, fps: rendeu.quadros / rendeu.seg, baixo: rendeu.baixo, wasm: e?.memory.buffer.byteLength / 1048576, placa: placar?.s.malhas + placar?.s.fotos + placar?.s.alvos, pico: placar?.s.pico });
  if (DEDO) await confereDiario(SAIU);
 const gl = tela.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
 if (!gl) { falha_(DEDO ? 'Este navegador não liberou a placa de vídeo (WebGL 2). Atualiza o Chrome na loja de aplicativos e abre o jogo por ele, fora do WhatsApp ou do Instagram.' : 'Teu navegador não liberou WebGL 2. Tenta no Chrome ou no Edge com aceleração de hardware ligada.'); throw new Error('sem WebGL2'); }
@@ -29,7 +32,7 @@ const PLACA = nomeDaPlaca(gl), ANDROID = /Android/i.test(navigator.userAgent) ||
 // com a tela apagada, só quando voltar; na frente de quem joga, no gráfico leve (diario.js), e na segunda vez seguida mostra onde estava e espera um toque
 let perdida = false;
 const perdeuPlaca = () => {
-  if (perdida) return; perdida = true; morreu = 1; const atras = document.hidden; perdeu(atras); falha_('A placa de vídeo do aparelho parou. Abrindo de novo…');
+  if (perdida) return; perdida = true; morreu = 1; const atras = document.hidden; perdeu(atras); tel.perdeu(atras); falha_('A placa de vídeo do aparelho parou. Abrindo de novo…');
   const volta = () => { if (document.hidden) return; removeEventListener('visibilitychange', volta, true); setTimeout(() => location.reload(), 1500); }; addEventListener('visibilitychange', volta, true); volta();
 };
 tela.addEventListener('webglcontextlost', v => { v.preventDefault(); perdeuPlaca(); });
@@ -260,7 +263,7 @@ function quadro(dt) {
   subindo = 0;
   const [W, H] = lado(); if (!window.READY || ++quadros < 5) marca();
   if (window.READY && ensaio >= 0 && qs.get('dobra') !== '0' && !TESTE) ensaiaDobra();
-  const t = performance.now(); try { gasta('subir', esvazia); gasta('programa', () => e.jogo_passo(jogo, dt, W, H)); posta?.quadro(); if (T && !window.READY) { if (e.jogo_numero(jogo, 9) === 3) nota('fotos'); if (e.jogo_numero(jogo, 0) === 1) nota('cidade'); } if (placar) fase = e.jogo_numero(jogo, 9); if (som) try { som.toca(dt); } catch (x) { console.warn('som desligado', x); som = null; } } catch (x) { if (gl.isContextLost()) return perdeuPlaca(); morreu = 1; falha_('O jogo parou por um defeito. Recarrega a página.'); const p = e.__blood_last_trap_ptr?.() >>> 0; if (p) { const v = new DataView(e.memory.buffer), q = v.getUint32(p + 8, true), n = v.getInt32(p + 12, true); console.error('parou em', n > 0 && n < 500 ? str(q, n) : q, 'tipo', v.getInt32(p, true), 'expr', v.getInt32(p + 4, true)); } throw x; } custo += performance.now() - t; if (!window.READY && e.jogo_numero(jogo, 0) === 1 && (TESTE && !DEDO || gasta('aquecer', () => aquece(W, H)))) { window.READY = true; dispensa(); nota('aberto'); if (T) T.rede = chegaram; if (T) import('./tempos.js?v=2d082dc36665').then(m => m.mostra(T)); abriu(); e.jogo_abriu(jogo); poeQ(); chegou(); if (queda) painel.toast('O jogo fechou da última vez. Abri no gráfico leve.', 6); else if (recusados.length && DEDO) painel.toast('Este aparelho recusou parte dos desenhos. Na capa, toca na versão, no canto de baixo, e manda um print.', 10); setTimeout(() => placar?.para(), 20000); if (TESTE || MEDE) { $('loading').style.display = 'none'; document.documentElement.classList.add('cidade'); painel.mostra(); } else comando.chegou(); }
+  const t = performance.now(); try { gasta('subir', esvazia); gasta('programa', () => e.jogo_passo(jogo, dt, W, H)); posta?.quadro(); if (T && !window.READY) { if (e.jogo_numero(jogo, 9) === 3) nota('fotos'); if (e.jogo_numero(jogo, 0) === 1) nota('cidade'); } if (placar || TEL) fase = e.jogo_numero(jogo, 9); if (som) try { som.toca(dt); } catch (x) { console.warn('som desligado', x); som = null; } } catch (x) { if (gl.isContextLost()) return perdeuPlaca(); morreu = 1; falha_('O jogo parou por um defeito. Recarrega a página.'); let trap; try { const p = e.__blood_last_trap_ptr?.() >>> 0; if (p) { const v = new DataView(e.memory.buffer), q = v.getUint32(p + 8, true), n = v.getInt32(p + 12, true); trap = [v.getInt32(p, true), v.getInt32(p + 4, true)]; console.error('parou em', n > 0 && n < 500 ? str(q, n) : q, 'tipo', v.getInt32(p, true), 'expr', v.getInt32(p + 4, true)); } } finally { tel.parou(x, trap); } throw x; } custo += performance.now() - t; if (!window.READY && e.jogo_numero(jogo, 0) === 1 && (TESTE && !DEDO || gasta('aquecer', () => aquece(W, H)))) { window.READY = true; dispensa(); nota('aberto'); if (T) T.rede = chegaram; if (T) import('./tempos.js?v=2d082dc36665').then(m => m.mostra(T)); abriu(); e.jogo_abriu(jogo); poeQ(); chegou(); if (queda) painel.toast('O jogo fechou da última vez. Abri no gráfico leve.', 6); else if (recusados.length && DEDO) painel.toast('Este aparelho recusou parte dos desenhos. Na capa, toca na versão, no canto de baixo, e manda um print.', 10); setTimeout(() => placar?.para(), 20000); if (TESTE || MEDE) { $('loading').style.display = 'none'; document.documentElement.classList.add('cidade'); painel.mostra(); } else comando.chegou(); }
 }
 let lentos = 0, aliviou = false;
 function alivia(fps) {
@@ -273,6 +276,7 @@ function anotaFps(seg, quadros) {
   if (TESTE || MEDE || qs.has('custo') || qs.has('partes') || !window.READY || document.hidden || comando.estado() !== 'play' || seg > 2) return;
   const r = rendeu, fps = Math.round(quadros / seg); r.seg += seg; r.quadros += quadros; r.faixas[fps] = (r.faixas[fps] || 0) + 1; r.partes = (r.partes || 0) + 1;
   if (r.seg < 10 || r.partes % 10) return; let falta = r.partes / 10, baixo = 0; for (const k of Object.keys(r.faixas).map(Number).sort((a, b) => a - b)) { baixo = k; if ((falta -= r.faixas[k]) <= 0) break; }
+  r.baixo = baixo;
   guarda.set('rendeu', { fps: Math.round(r.quadros / r.seg), baixo, min: Math.max(1, Math.round(r.seg / 60)), dobra: !!document.body.dataset.dobra, q: Q, tela: `${tela.width}×${tela.height}`, versao: VERSAO });
 }
 window.RENDEU = () => { const r = guarda.get('rendeu', null); return r ? `jogando: ${r.fps} fps em média, ${r.baixo} nos piores momentos, em ${r.min} min · quadro dobrado: ${r.dobra ? 'ligado' : 'desligado'} · gráfico ${['Leve', 'Médio', 'Bonito'][r.q]} · ${r.tela}${r.versao === VERSAO ? '' : ' · versão ' + r.versao}` : 'fps: joga um pouco e volta aqui'; };

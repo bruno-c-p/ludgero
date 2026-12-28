@@ -17,13 +17,15 @@ const MUTANTES = [
   ['indices.mjs', 'SIM04', 'rede.blood', 'if i == j.meu || c.sala || c.dono == .Jogador || (so_deles', 'if i == j.meu || c.sala || (so_deles'],
   ['indices.mjs', 'SIM04b', 'cacamba.blood', '    let i = j.eu.sobre\n', '    let i = j.eu.sobre\n    match j.dirige { .Some(c) => j.carros[c].dono = .Ninguem\n .None => {} }\n'],
   ['indices.mjs', 'SIM05', 'jogo.blood', 'if !mole && !j.embarque.tem && !j.treinando() { j.fica_junto() }', 'if !j.embarque.tem { j.fica_junto() }'],
+  ['indices.mjs', 'SIM03 caminhao', 'vida.blood', 'if v.dono != .Transito || !FROTA[v.tipo].caminhao || v.sala', 'if v.dono != .Transito || v.sala'],
+  ['indices.mjs', 'SIM07 caminhao', 'vida.blood', '            j.vida.troca = j.tempo + DESCE_CAMINHAO\n            break\n', '            j.vida.troca = j.tempo + DESCE_CAMINHAO\n'],
   ['indices.mjs', 'SIM06', 'vida.blood', '    if j.eu.salto != NAO { j.eu.salto = NAO }\n', '    if j.eu.salto != NAO { j.eu.salto = NAO }\n    for k in 0..j.quedas.l.len() { if j.quedas.l[k].solta.0 > i { j.quedas.l[k].solta.0 -= 1 } }\n'],
   ['indices.mjs', 'SIM07', 'vida.blood', '        if c.dorme() { continue }\n', '        if c.dorme() { continue }\n        if c.morreu() { j.some(i) }\n'],
   ['indices.mjs', 'SIM14', 'rede.blood', '            if j.carona == .Some(c) { j.desce_carona() }\n', '            if j.carona == .Some(c) { j.desce_carona() }\n            j.embarca(c, 1)\n'],
   ['linhas.mjs', 'SIM11', 'policia.blood', 'vmax: 9.0, gy: v.yaw, dentro: j.mots[i].dentro }', 'vmax: 9.0, gy: v.yaw, dentro: j.mots[i].dentro, pil: j.mots[i].pil }'],
   ['linhas.mjs', 'SIM11 outra troca', 'alvo.blood', "    let id = j.expulsa(i, if vx", "    j.mots[i] = Motorista {}\n    let id = j.expulsa(i, if vx"],
   ['sorteio.mjs', 'SIM10b guarda nova', 'entrega.blood', '    for _ in 0..400u64 {\n        if contas >= 6 { break }', '    if j.ruas.ruas.len() == 0 { return }\n    for _ in 0..400u64 {\n        if contas >= 6 { break }'],
-  ['sorteio.mjs', 'SIM10b guarda tirada', 'vida.blood', 'priv fn solta_um(mut j: Jogo, x: f32, z: f32, cheio: bool, max: f32) {\n    if j.vida.ruas.len() == 0 { return }\n', 'priv fn solta_um(mut j: Jogo, x: f32, z: f32, cheio: bool, max: f32) {\n'],
+  ['sorteio.mjs', 'SIM10b guarda tirada', 'vida.blood', 'priv fn solta_um(mut j: Jogo, x: f32, z: f32, cheio: bool, max: f32, no_transito: f32) {\n    if j.vida.ruas.len() == 0 { return }\n', 'priv fn solta_um(mut j: Jogo, x: f32, z: f32, cheio: bool, max: f32, no_transito: f32) {\n'],
 ];
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'simulacao-mutante-'));
 try {

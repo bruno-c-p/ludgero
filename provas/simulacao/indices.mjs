@@ -71,9 +71,11 @@ const diz = (id, esperado, achado, frase) => { vereditos.push({ id, esperado, ac
 // Cada chamada é conferida pelo texto da guarda que a protege. Uma chamada nova ou uma guarda a menos muda o veredito.
 const chamaSome = linhas(/\bj\.some\(/).map(x => ({ ...x, fn: funcoes.find(fn => fn.f === x.f && fn.ini <= x.i && x.i < fn.fim) }));
 const contexto = (x, antes) => fonte[x.f].slice(Math.max(x.fn.ini, x.i - antes), x.i + 1).join('\n');
+// a troca de caminhão do trânsito (povoa) só passa por carro do trânsito que é caminhão: nem o Fusca nem o carro de quem dirige
+const trocaCaminhao = x => /if v\.dono != \.Transito \|\| !FROTA\[v\.tipo\]\.caminhao \|\| [^\n]*\{ continue \}\n\s*j\.some\(k\)$/.test(contexto(x, 1));
 // meu (índice 0, o Fusca da praça): por que cada chamada não o tira
 const GUARDA_MEU = [
-  ['povoa', x => /i == j\.meu \|\|/.test(contexto(x, 6)), 'fora é falso com i == meu (vida.blood:212)'],
+  ['povoa', x => trocaCaminhao(x) || /i == j\.meu \|\|/.test(contexto(x, 6)), 'fora é falso com i == meu (vida.blood:212)'],
   ['acorda', x => /j\.carros\[i\]\.dono == \.Policia/.test(x.t), 'só viatura (.Policia); o Fusca nasce sem pm e só viatura vira .Policia'],
   ['chama_policia', x => /!v\.pm \|\|/.test(contexto(x, 9)), 'pula quem não é pm; o Fusca nunca é pm'],
   ['ouve', x => /c != j\.meu/.test(x.t), 'guarda c != j.meu'],
@@ -84,7 +86,7 @@ const GUARDA_MEU = [
 ];
 // dirige: o carro de quem dirige tem dono .Jogador (SIM04b) e longe 0 (rede.blood:304); cada chamada exclui um dos dois
 const GUARDA_DIRIGE = [
-  ['povoa', x => /v\.dono == \.Jogador/.test(contexto(x, 6))],
+  ['povoa', x => trocaCaminhao(x) || /v\.dono == \.Jogador/.test(contexto(x, 6))],
   ['acorda', x => /j\.dirige = \.None/.test(x.fn.corpo) && /dono == \.Policia/.test(x.t)],
   ['chama_policia', x => /v\.dono == \.Jogador/.test(contexto(x, 9))],
   ['ouve', x => /j\.dirige != \.Some\(c\)/.test(x.t)],
@@ -169,8 +171,9 @@ const GUARDA_DIRIGE = [
       // corpo do laço por contagem de chaves
       let prof = 0, k = i, corpo = [];
       for (; k < fn.fim; k++) { corpo.push(l[k]); for (const ch of l[k]) { if (ch === '{') prof++; else if (ch === '}') prof--; } if (prof <= 0 && k > i) break; if (prof <= 0 && /\}\s*$/.test(l[k])) break; }
-      // uma remoção seguida na hora de return ou break sai do laço antes de usar o tamanho velho
-      const semSaida = corpo.filter((t, q) => !(q + 1 < corpo.length && /^\s*(?:return|break)\b/.test(corpo[q + 1])));
+      // uma remoção seguida de return ou break, com no máximo uma conta simples no meio, sai do laço antes de usar o tamanho velho
+      const sai = t => /^\s*(?:return|break)\b/.test(t || ''), conta = t => /^\s*[\w.]+ = [^(){}]*$/.test(t || '');
+      const semSaida = corpo.filter((t, q) => !(sai(corpo[q + 1]) || conta(corpo[q + 1]) && sai(corpo[q + 2])));
       const c = [...chamadas(semSaida.join('\n').replace(/^[^{]*\{/, ''))].filter(n => chegaSome.has(n));
       vistos.push(onde(fn.f, i));
       if (c.length) ruins.push(`${onde(fn.f, i)} chama ${c.join(',')}`);

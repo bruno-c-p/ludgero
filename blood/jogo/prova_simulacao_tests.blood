@@ -25,11 +25,14 @@ test "SIM09 o sorteio do elenco sempre tem candidato e divide por numero positiv
         v.escala((m * 60).to_f64())
         assert v.elenco.len() == 8
         assert v.motos.len() == 4
-        assert v.caminhoes.len() == 2
         for k in v.elenco { assert !FROTA[k].moto && !FROTA[k].caminhao }
         for k in v.motos { assert FROTA[k].moto }
-        for k in v.caminhoes { assert FROTA[k].caminhao }
     }
+    // escolhe_caminhoes: `todos` tem alguém, e de 7 em 7 passa por todos
+    let todos: u64 = 0
+    for i in 0..VEICULOS { if FROTA[i].caminhao { todos += 1 } }
+    assert todos > 0 && todos % 7 != 0
+    for c in CARGAS { assert FROTA[qual_veiculo(c.3)].caminhao }
     let carros: f32 = 0.0
     let motos: f32 = 0.14
     for i in 0..VEICULOS { if FROTA[i].moto { motos += FROTA[i].rua } else if !FROTA[i].caminhao { carros += FROTA[i].rua } }

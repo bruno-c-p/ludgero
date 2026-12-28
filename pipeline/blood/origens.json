@@ -7,6 +7,7 @@
     "* vale só no último pedaço do caminho e pega só os arquivos daquela pasta."
   ],
   "fora": {
+    "sala_tabela.mjs": "não grava arquivo do jogo, e sim a tabela de blood/prova, que --confere refaz e compara no CI",
     "contrato.mjs": "não grava: o versao.mjs chama e grava game/js/proto.js, e tests/gerados.mjs refaz e compara",
     "origens.mjs": "esta conferência",
     "versao.mjs": "somas e ?v= da página; fica com o PR #295",

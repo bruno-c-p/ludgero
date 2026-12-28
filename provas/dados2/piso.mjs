@@ -17,7 +17,9 @@ const d = fs.readFileSync(G + 'pele.bin'), n = d.readUInt32LE(0), base = 4 + n; 
 const J = JSON.parse(t), larg = J.larg, partes = [];
 for (let p = 0; p < J.partes; p++) partes.push(fs.existsSync(G + `piso/${p}.bin`) ? fs.readFileSync(G + `piso/${p}.bin`) : null);
 if (MUTA) { J.blocos[0].c[4] += 900; J.blocos[1].at += 1; partes[J.blocos[2].p] = Buffer.from(partes[J.blocos[2].p]); J.blocos[3].nv -= 1; partes[J.partes - 1] = partes[J.partes - 1].subarray(0, partes[J.partes - 1].length - 1); J.postes.push(0); partes.push(null); }
-const res = [], diz = (esperado, id, v, frase, r = []) => res.push({ esperado, id, v: v === true ? 'PROVED' : v === false ? 'REFUTED' : v, frase: frase + (r.length ? ` (${r.length}: ${r.slice(0, 4).join('; ')})` : '') });
+// P3 a P5 dependem do porte de cantos e pontos_do_piso: valem sobre todos os blocos, mas pelo porte, e por isso dizem TESTED (contrato)
+const PORTE = new Set(['P3', 'P4', 'P5']);
+const res = [], diz = (esperado, id, v, frase, r = []) => res.push({ esperado: PORTE.has(id) && esperado === 'PROVED' ? 'TESTED' : esperado, id, v: v === true ? (PORTE.has(id) ? 'TESTED' : 'PROVED') : v === false ? 'REFUTED' : v, frase: frase + (r.length ? ` (${r.length}: ${r.slice(0, 4).join('; ')})` : '') });
 
 // porte de cantos (piso.blood): cada canto diz quanto falta para o próximo ponto novo
 function cantos(b, ni) { const f = new Uint32Array(ni); let topo = 0; for (let k = 0; k < ni; k++) { const falta = (b[k] | b[k + ni] << 8 | b[k + ni * 2] << 16 | b[k + ni * 3] << 24) >>> 0; f[k] = (topo - falta) >>> 0; if (falta === 0) topo = (topo + 1) >>> 0; } return { f, topo }; }
@@ -68,6 +70,12 @@ diz('PROVED', 'P5', !fora.mundo.length && !fora.caixa.length, `todo ponto de tod
   if (J.postes.length % 6) r.push(`${J.postes.length} números de poste`); for (let k = 0; k + 5 < J.postes.length; k += 6) { const [x, , z] = J.postes.slice(k, k + 3); if (!(x >= X0 && x <= X0 + LX && z >= Z0 && z <= Z0 + LZ)) { r.push(`poste ${k / 6}: (${x}, ${z})`); break; } }
   for (const [nome, m] of Object.entries(J.mapas)) if (m.w) { const b = abre(d.subarray(base + m.at, base + m.at + m.t)).d; if (b.length !== m.w * m.h * m.c) r.push(`${nome}: ${b.length} bytes, w*h*c = ${m.w * m.h * m.c}`); }
   diz('PROVED', 'P8', !r.length, 'os mapas cobrem o corpo de pele.bin até o fim, cada um com w*h*c bytes, e os postes são de seis números dentro do mundo', r); }
+
+// P9 os pedaços de piso que a página pede antes de abrir (CEDO em game/blood/somas.js, de cedo.json) são todos da abertura: depois de reparte.py
+// renumerar os pedaços, um número velho ali traria um pedaço longe e deixaria o de perto para depois
+{ const abre_ = new Set(J.blocos.filter(q => grupo(q) === 'abertura').map(q => q.p)), cedo = [...fs.readFileSync(G + 'somas.js', 'utf8').matchAll(/[|;"]piso\/(\d+)\.bin/g)].map(m => +m[1]);
+  if (MUTA) cedo.push(J.partes - 1);
+  const r = cedo.filter(k => !abre_.has(k)).map(k => `piso/${k}.bin`); diz('PROVED', 'P9', !r.length && cedo.length > 0, `os ${cedo.length} pedaços de piso de CEDO estão entre os ${abre_.size} que a abertura espera`, r); }
 
 let falhou = 0; for (const x of res) { const bate = x.v === x.esperado; if (!bate) falhou++; console.log(`${x.v} ${x.id} ${x.frase}${bate ? '' : ` [esperado ${x.esperado}]`}`); }
 process.exit(falhou ? 1 : 0);

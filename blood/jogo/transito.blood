@@ -243,6 +243,12 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
     let vao: f32 = 1.0e9
     let toca = false
     let para = false
+    let junto: f32 = 0.0
+    let ombro = false
+    let atras = false
+    let ax = tx - c.x
+    let az = tz - c.z
+    let mira = std.f32.max(0.1, hip(ax, az))
     for i in 0..vs.len() {
         let o = vs[i]
         let dx = o.x - c.x
@@ -255,11 +261,19 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
         let cr = std.f32.sqrt(std.f32.max(0.0, 1.0f32 - igual * igual))
         let la = modulo(igual) * o.hx + cr * o.hz
         let lo = modulo(igual) * o.hz + cr * o.hx
+        if q.re > 0.0 && o.dono == .Ninguem && o.v < 0.5 && f < v.hz + lo - 1.0 {
+            let folga = 0.0f32 - f - v.hz - lo
+            if folga < -0.5 { if l < v.hx + la + 1.2 { ombro = true } } else if folga < 0.8 + vf * vf / 12.0 && l < v.hx + la + 0.1 { atras = true }
+        }
         if o.dono == .Ninguem && o.v < 0.5 && f > 0.0f32 - v.hz - lo {
             let g = f - v.hz - lo
-            if v.hz > 2.9 && g < -1.5 { continue }
+            if v.hz > 2.9 && g < -1.5 {
+                if l < v.hx + la + 1.2 { junto = if dx * co - dz * s > 0.0 { 1.0 } else { -1.0 } }
+                continue
+            }
+            let lm = if g > 0.0 && hip(dx, dz) < mira + 4.0 { std.f32.min(l, modulo(dx * az - dz * ax) / mira) } else { l }
             let meu = hip(o.x - q.px, o.z - q.pz) < 0.5
-            if l < v.hx + la + (if meu { 1.6f32 } else { 0.3f32 }) && g < (if modulo(igual) > 0.7 { std.f32.max(9.0, ate) } else { 3.5 }) {
+            if lm < v.hx + la + (if meu { 1.6f32 } else { 0.3f32 }) && g < (if modulo(igual) > 0.7 { std.f32.max(9.0, ate) } else { 3.5 }) {
                 let bate = l < v.hx + la + 0.04
                 if bate && g > -0.6 && vf * vf > 9.0 * (g - 0.5) && vf > 0.5 { para = true }
                 let t = bate || meu
@@ -350,6 +364,21 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
         }
     }
     if para { sp = 0.0 }
+    if atras {
+        q.re = 0.0
+        sp = 0.0
+    }
+    if q.re > 0.0 && ombro {
+        tx = c.x + s * 8.0
+        tz = c.z + co * 8.0
+    }
+    if junto != 0.0 && vf > 0.6 {
+        let (_, _, rx, rz) = r.ruas[q.rua].em(q.d)
+        if ((tx - c.x) * rz - (tz - c.z) * rx) * q.dir * junto > 0.0 {
+            tx = c.x + rx * q.dir * 8.0
+            tz = c.z + rz * q.dir * 8.0
+        }
+    }
     q.buzina = std.f32.max(0.0, q.buzina - dt)
     if blk && vf < 1.0 {
         q.preso += dt

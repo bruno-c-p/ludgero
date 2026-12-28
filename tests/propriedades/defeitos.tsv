@@ -1,0 +1,311 @@
+commit	situação	onde ou por quê	como se viu a propriedade falhar	assunto
+45364347	propriedade	quadro.test.mjs	tirando o conserto do código de hoje	Sombra: a faixa de perto não é pintada duas vezes com o carro depressa
+db2b01ee	sem propriedade	custo na placa: programas de sombreado e do quadro movido, só o relógio do aparelho mostra		Carro inteiro sem a conta do amassado, e só o programa completo descarta ponto
+5c5bb713	propriedade	quadro.test.mjs	tirando o conserto do código de hoje	Tira as travadas de quem anda depressa: sombra em pedaços e chunk novo só no pedaço dele
+4c415c2f	propriedade	quadro.test.mjs	tirando o conserto do código de hoje	Quadro movido sem poste em dobro nem risco de sombra a 65 km/h, e preparo dividido
+c48667e0	modelo	varredura.test.mjs: página de protocolo antigo não entra na sala (3a79c189)		Junta refs/tmp/ritmo no lote
+10090540	propriedade	sobras.test.mjs	com o commit anterior ou tirando o conserto	Junta o PR 291 (mapa maior e Morro da Cruz) e separa a sala do mapa antigo no lote
+3a79c189	propriedade	varredura.test.mjs	com o commit anterior ou tirando o conserto	Junta o lote 80e33e2b
+80e33e2b	propriedade	sobras.test.mjs	com o commit anterior ou tirando o conserto	Junta o PR 289 (celular lento mais liso) e separa a sala das páginas sem caminhões no lote
+a12f9b27	sem propriedade	o lugar errado também é alto de morro: só a coordenada certa diria, e ela é o próprio dado		Mapa 2 km maior para o sul e Morro da Cruz no lugar certo
+3db907d9	propriedade	arquivos.test.mjs	com 3db907d9^	Conserta a parada ao passar por vizinhança com um bloco só
+f8078c25	propriedade	sobras.test.mjs	com o commit anterior ou tirando o conserto	Caminhões: baú, betoneira e para-choque branco não pegam mais a cor da cabine
+87d37373	propriedade	entrega.test.mjs, sala.test.mjs	com 87d37373^	Tiro acerta quem dirige, a moto derruba e o carro baleado queima e explode
+b6b79545	propriedade	entrega.test.mjs	tirando o conserto do código de hoje	Tiro fura a lata e quebra os vidros, igual para todos na sala
+9f369e93	propriedade	conserta.test.mjs, rua.test.mjs	tirando o conserto do código de hoje	Caminhões no trânsito: não travam em quem já ficou do lado da carroceria
+602a79ed	propriedade	varredura.test.mjs	com o commit anterior ou tirando o conserto	Caminhões: entrar pela cabine, notas da versão
+1a65d975	propriedade	entrega.test.mjs	tirando o conserto do código de hoje	Retrovisor: a peça derrubada vai para a placa antes de ele a desenhar
+a1cb15f3	sem propriedade	custo na placa: programas de sombreado e do quadro movido, só o relógio do aparelho mostra		Celular fraco: carro atrás da câmera não pesa mais o quadro movido, e a sombra do carro volta por um caminho leve
+953c6728	propriedade	entrega.test.mjs	tirando o conserto do código de hoje	Entrega: cliente que acabou de ser atropelado não paga
+a13a26ef	propriedade	corpo.test.mjs	tirando o conserto do código de hoje	Roubo: o boneco vai atrás do carro empurrado em vez de pular até a porta
+5eed1935	sem propriedade	custo na placa: programas de sombreado e do quadro movido, só o relógio do aparelho mostra		Celular fraco fica sem a conta da sombra do carro, que custava quadros por segundo
+a5573125	propriedade	ritmo.test.mjs	com a5573125^	Quadro dobrado: liga abaixo de 45 fps e só sai por folga acima de 50
+8964c7ae	sem propriedade	contorno e sombra no quadro movido: só em pontos pintados		Celular fraco: a sombra antiga do carro não deixa mais contorno no asfalto do quadro movido
+2237d311	propriedade	ritmo.test.mjs	com 2237d311^	Quadro dobrado: tranco solto não conta como lentidão, e quem faz 60 fica com o quadro inteiro
+cd82e0e1	sem propriedade	cobrança de sombra, só custo		Junta a main (PRs 276 e 278); a sombra do carro passa a ser cobrada também no celular fraco
+c16bb5a9	sem propriedade	contorno e sombra no quadro movido: só em pontos pintados		A sombra do carro no quadro movido sai do mapa de sombras, e a do poste não se parte mais
+990f87d3	propriedade	varredura.test.mjs	com o commit anterior ou tirando o conserto	Paredes: a mesma precisão nos pontos e nos pixels, que há placa que recusa diferente
+fb3c8b26	propriedade	ritmo.test.mjs	com fb3c8b26^	Quadro dobrado não desliga por engano em celular lento, e já começa ligado no fraco
+37fe9c7c	sem propriedade	arte: malha refeita a partir de foto		Porta de verdade na UBS e na CEGERO, sem vitrine de roupa em prédio público; asfalto e lajota que faltaram
+7cbb23b2	propriedade	camera.test.mjs	tirando o conserto do código de hoje	A câmera não pula na quina da casa nem quando há um vão livre pelo ombro
+be018b77	propriedade	quadro.test.mjs	tirando o conserto do código de hoje	Quadro movido: câmera que pula no banco do carro pede o quadro inteiro
+baeed2f1	propriedade	quadro.test.mjs	tirando o conserto do código de hoje	Carro que passa colado: procura melhor o ponto certo no quadro movido e pinta inteiro por mais tempo
+e1ea90d9	propriedade	camera.test.mjs	tirando o conserto do código de hoje	A câmera mostra o boneco em corredor estreito e passa por cima da mureta sem pular
+149e4647	propriedade	vivos.test.mjs	tirando o conserto do código de hoje	Conserta o painel dos carros e as telas sobrepostas no celular
+911028a8	propriedade	vivos.test.mjs	tirando o conserto do código de hoje	Mais fps: a barra da academia anda com a mão; no celular o cartão do pedido não tapa a lista do bar nem as repetições
+02298b17	propriedade	sobras.test.mjs	com o commit anterior ou tirando o conserto	Árvore não some mais de perto com a malha leve
+821a4184	propriedade	dados.test.mjs	com o commit anterior ou tirando o conserto	Tira nove pacotes velhos que sobraram de uma geração anterior
+de8b4bea	sem propriedade	aparência no sombreador ou no desenho (brilho, folha, linha preta, faixa, esconder atrás de parede)		Folha em celular fraco volta a receber a luz rebatida do lado contrário ao sol
+57eb9198	sem propriedade	arte: malha refeita a partir de foto		Rua Coberta com treliça preta e o brasão da cidade, sem a placa que não existe
+5cf4ea24	sem propriedade	piso de 95 trechos e uma UBS, conferidos à mão: não há regra além do próprio dado		Piso certo em 95 trechos de rua, UBS Encosta do Sol pronta e lado leste da avenida conferido
+71c7b7d1	sem propriedade	sensibilidade no dedo é ajuste de número e a chuva de dia é luz; a parte da Oficina na capa não foi conferida		Revisão do jogo: sensibilidade no dedo, chuva de dia, vitrines, aviso no celular e Oficina fora da capa
+1e8decb9	sem propriedade	parede preta e janela num sobrado do gerador, só na imagem		Avenida: sobrado de caixas sem parede preta e com a janela da frente
+e15c0535	sem propriedade	contorno e sombra no quadro movido: só em pontos pintados		Quadro movido curto para placa fraca: 10 ciclos por ponto na tela toda, e a conta inteira só em volta de quem andou
+441a749b	propriedade	quadro.test.mjs	tirando o conserto do código de hoje	Quadro movido: a distância da câmera é por segundo, para não ser recusado quando a placa demora
+9139ce84	propriedade	camera.test.mjs	tirando o conserto do código de hoje	Junta a main (PR 260); a câmera não deixa o telhado tapar o boneco nem pula rente a casa e quiosque
+2794344d	propriedade	quadro.test.mjs	tirando o conserto do código de hoje	O jogo decide sozinho quando mover a imagem em vez de pintar tudo; a opção "Mais fps" sai
+a936a9e6	sem propriedade	só custo na placa ou memória, sem mudança de regra		No corte fundo, o miúdo some de longe
+d1304095	sem propriedade	a mochila no quadro que só move: só em pontos pintados		Junta o Mais fps (PR 260, 9af533ec); a mochila da entrega anda com o corpo no quadro que só move
+697b5c19	sem propriedade	a imagem do retrovisor é desenhada em cabine.blood sem número que o teste possa ler; o resto é vidro e coluna, só na imagem		A imagem do retrovisor vai com a porta; vidro do 307 e pé da coluna
+dea6d6c5	propriedade	entrega.test.mjs	tirando o conserto do código de hoje	Entrega: recado do Ir pra lá sem ponto marcado, e números do drone ao lado do cartão no celular
+14187236	propriedade	camera.test.mjs	tirando o conserto do código de hoje	A câmera não pula mais perto de tronco e quiosque, nem entra no telhado; teste do Android espera o lugar ficar pronto
+259264fc	propriedade	dados.test.mjs	com o commit anterior ou tirando o conserto	O volante do Fusca também fica no carro
+714a5f40	propriedade	portas.test.mjs	com o commit anterior ou tirando o conserto	Onix e 307: tira as últimas pontas pretas da porta aberta
+6e9a0ada	propriedade	camera.test.mjs	tirando o conserto do código de hoje	A câmera não entra mais no quiosque, em tronco, pilar e parede
+734e9d66	propriedade	entrega.test.mjs	tirando o conserto do código de hoje	Botão de usar não some com carro por perto; o cotovelo dobra para o lado certo na barra
+15697977	propriedade	mundo.test.mjs	tirando o conserto do código de hoje	Entrega: sem ir direto pelo mapa com pedido na mão, aviso da moto e seta maior
+ebbbec80	sem propriedade	visão dobrada no quadro que só move: só em pontos pintados		Junta as bebidas e as portas (PR 258); quem vê dobrado também no quadro que só move
+70dfb815	propriedade	sobras.test.mjs	com o commit anterior ou tirando o conserto	Junta as bebidas com os PRs 255, 256 e 257; ombros menores, cotovelo, poste e saída da barra
+2c65f7d7	propriedade	dados.test.mjs, portas.test.mjs	com o commit anterior ou tirando o conserto	O painel fica no carro quando a porta abre
+1bfd1052	propriedade	vivos.test.mjs	tirando o conserto do código de hoje	Tira do dedo.css o bloco do comércio que a junção repetiu
+89f25a7a	propriedade	corpo.test.mjs	tirando o conserto do código de hoje	Junta o conserto do Android (PR 257); pose do jogador não pula ao sair do carro
+3a5b2d05	propriedade	vivos.test.mjs	tirando o conserto do código de hoje	Conserta a junção da folha de estilo dos botões de dedo
+9b633e68	propriedade	vivos.test.mjs	tirando o conserto do código de hoje	Junta a main (PRs 254 e 255); avisos por cima da lista do balcão e nome certo da mercearia
+9d90a83d	modelo	blood/prova/roubo_tests.blood percorre todas as ordens		Roubo em sala: o carro não troca mais de dono sem parar
+c6feb716	propriedade	placa.test.mjs	com o commit anterior ou tirando o conserto	Android lento só passa para o gráfico Leve: a resolução não muda sozinha
+067cc997	propriedade	portas.test.mjs	com o commit anterior ou tirando o conserto	Tira da coluna a espessura do batente que ficava pendurada
+d367f416	propriedade	placa.test.mjs	com o commit anterior ou tirando o conserto	Prova do formato de cor só no Android, e sem travar se a leitura não confirmar
+be7332ee	propriedade	pagina.test.mjs, placa.test.mjs	tirando o conserto do código de hoje	Android: tabelas dos shaders viram uniformes, formato de cor provado antes e aviso quando a placa é desligada
+7ffb8b42	propriedade	vivos.test.mjs	tirando o conserto do código de hoje	Barras das Opções no celular: a área de toque não invade mais a linha de baixo
+145d18c1	propriedade	portas.test.mjs	com o commit anterior ou tirando o conserto	Limpa a coluna do para-brisa com a porta aberta nos outros carros
+7eb1efc0	sem propriedade	aparência no sombreador ou no desenho (brilho, folha, linha preta, faixa, esconder atrás de parede)		Sapata do lampião não brilha mais à noite; no celular o menu de pausa cabe e o dedo pega o Fechar e as barras
+9c194c7c	propriedade	quadro.test.mjs	tirando o conserto do código de hoje	O jogo não para mais na ponte do interior: pedaço de chão com uma placa só era aberto duas vezes
+a851241f	propriedade	placa.test.mjs	com o commit anterior ou tirando o conserto	Benchmark: parar com internet lenta não parece mais que a página fechou
+5c7df8de	sem propriedade	só custo na placa ou memória, sem mudança de regra		Blood: tira a saída antecipada dos faróis, que não rendeu nada no Mac
+b343c140	propriedade	entrega.test.mjs, mundo.test.mjs, rua.test.mjs	tirando o conserto do código de hoje	Campos fora da rua, calçada inteira na curva da ponte, drone na mão, moto sem dobro
+736eca37	sem propriedade	só custo na placa ou memória, sem mudança de regra		Blood: a folha também pula o farol que não chega nela
+e0297db1	sem propriedade	aparência no sombreador ou no desenho (brilho, folha, linha preta, faixa, esconder atrás de parede)		Blood: farol sai antes da conta onde não chega, e vitrine alta sem linha preta
+e9aa4566	propriedade	entrega.test.mjs, mundo.test.mjs	tirando o conserto do código de hoje	Pontes: asfalto de volta, descer do carro sem cair no rio e passarela com o chão no lugar
+8ad3cb65	propriedade	portas.test.mjs	com o commit anterior ou tirando o conserto	Fecha a fresta na coluna do Passat com a porta fechada
+42697e57	sem propriedade	parede sem normal saía preta: conta no sombreador; o resto é custo		Junta a main; bordas com 2 amostras no celular e parede sem normal
+354d8238	propriedade	quadro.test.mjs	tirando o conserto do código de hoje	Blood: cor que dava ponto preto com brilho em volta
+c9b76163	sem propriedade	só custo na placa ou memória, sem mudança de regra		Blood: Benchmark com o mundo parado, e sem os carros leves
+387e03df	propriedade	dados.test.mjs	com o commit anterior ou tirando o conserto	Tira os restos soltos da porta aberta, nas duas malhas dos carros
+7773f716	falta	as medidas de desempenho rodavam na capa, com a câmera do menu		?custo, ?partes e Benchmark medem dentro do jogo, na rua, com o mundo parado
+206033f5	propriedade	portas.test.mjs	com o commit anterior ou tirando o conserto	Porta aberta: cada peça vai inteira com a porta ou fica inteira no carro
+1d0019ad	propriedade	conserta.test.mjs, rua.test.mjs	tirando o conserto do código de hoje	Trânsito: não encosta mais no carro largado na pista
+4669e0bf	sem propriedade	aparência no sombreador ou no desenho (brilho, folha, linha preta, faixa, esconder atrás de parede)		A placa da Apple volta a pular o que está escondido atrás das paredes
+502b3276	propriedade	dados.test.mjs	com o commit anterior ou tirando o conserto	Portas: da janela para baixo a espessura fica como era
+b2393226	sem propriedade	só custo na placa ou memória, sem mudança de regra		Volta atrás nas duas passadas da folhagem: no Mac não deram ganho
+c67e0114	sem propriedade	só a ferramenta de medida ?custo		?custo: no computador a cena não é mais confundida com o brilho
+8cc9ebcc	sem propriedade	só custo na placa ou memória, sem mudança de regra		A passada das folhas vem antes da cidade: a parede atrás da árvore não é pintada
+f3c68cbb	propriedade	portas.test.mjs	com o commit anterior ou tirando o conserto	Portas: a espessura para no forro e a lataria não aparece mais por dentro
+25472cd8	propriedade	sobras.test.mjs	com o commit anterior ou tirando o conserto	Sala: o corpo se levanta de onde caiu na tela do amigo
+481abfa2	sem propriedade	recorte do que vai à placa errado em medida: só em pixel e custo		Árvore, terreno e interior da igreja: só vai para a placa o que cabe na tela
+64bbb8be	sem propriedade	botão cortado em tela baixa: layout de CSS		Oficina: Mola e Cor e ajuste sobem para o cabeçalho do balão
+5ca75971	propriedade	sobras.test.mjs	com o commit anterior ou tirando o conserto	Sala: quem cai, cai do mesmo jeito na tela do amigo, e quem é roubado só sai do banco quando é puxado
+0adafd64	sem propriedade	pico de memória do Safari: depende do aparelho		No celular, sem ajudantes na abertura: subiam o pico de memória do Safari
+bf0da7c2	propriedade	corpo.test.mjs	tirando o conserto do código de hoje	Moto sem salto ao subir e descer, câmera que gira aos poucos e jogador que levanta mais depressa
+2ab7e287	sem propriedade	só custo na placa ou memória, sem mudança de regra		listas de paredes nascem do tamanho certo: uns 4 MB a menos de memória do programa
+d83901fe	propriedade	sobras.test.mjs	com o commit anterior ou tirando o conserto	Motorista puxado no aperto cai para a frente e deixa a porta livre
+ea7e2c88	propriedade	corpo.test.mjs	tirando o conserto do código de hoje	Roubo no aperto: acha caminho rente à lataria e não atravessa o carro
+7a82d4cb	propriedade	rede.test.mjs	com o commit anterior ou tirando o conserto	Blood: conserto da memória na abertura
+2e95d922	propriedade	rede.test.mjs	com o commit anterior ou tirando o conserto	Blood: internet lenta não é mais tomada por arquivo parado
+bcd2fa01	propriedade	mundo.test.mjs	tirando o conserto do código de hoje	Correr em cima de alguém dá encontrão em vez de atravessar
+93a9bdf6	sem propriedade	só memória ou tamanho de arquivo		o lugar de cada ponto do chão vai em 8 bytes em vez de 12
+432049ab	propriedade	rede.test.mjs	com o commit anterior ou tirando o conserto	Blood: arquivo que trava ou vem errado na abertura é pedido de novo, e a tela avisa se não der
+a5fdc89e	propriedade	sobras.test.mjs	com o commit anterior ou tirando o conserto	Quem puxa o motorista acompanha o carro em passo de gente
+6274825b	sem propriedade	nas mortes medidas, joelhos e mãos ficam na mesma altura com e sem o conserto: nenhum limite o acusa		Corpo sem vida solta os braços e os joelhos no chão
+bbfc7971	propriedade	conserta.test.mjs, rua.test.mjs	tirando o conserto do código de hoje	Quem sai do carro fecha a porta com a mão; quem foge se desvia dos outros
+99052be7	propriedade	sobras.test.mjs	com o commit anterior ou tirando o conserto	Blood: a entrada do Edifício Matriz para de piscar
+809905fa	sem propriedade	só memória ou tamanho de arquivo		Abertura: 65 MB em vez de 81
+2f1a8037	propriedade	varredura.test.mjs	com o commit anterior ou tirando o conserto	Opções > Benchmark: a tabela do ?partes por um botão no jogo
+74b56d85	propriedade	sobras.test.mjs	com o commit anterior ou tirando o conserto	Blood: ?partes volta a desligar os prédios e os objetos da rua
+a8816365	propriedade	vivos.test.mjs	tirando o conserto do código de hoje	Mapa da cidade: 6 MB de pisos em vez de 67, e os desenhos soltos ao fechar
+5e11e408	sem propriedade	só memória ou tamanho de arquivo		Lugar dos pontos da cidade em 8 bytes em vez de 12
+e9258deb	sem propriedade	só custo na placa ou memória, sem mudança de regra		Terreno: cada ladrilho sai em quatro quartos, para pular o que não aparece
+b7920733	sem propriedade	só custo na placa ou memória, sem mudança de regra		Ruas e calçadas: cada placa repartida em quadrados de 32 m, para pular o que não aparece
+fc5f0d7d	sem propriedade	só custo na placa ou memória, sem mudança de regra		Centro: cada bloco repartido em quadrados de 32 m, para pular o que não aparece e simplificar o que está longe
+855b1125	propriedade	sala.test.mjs	com 855b1125^1	Junta com a main e15609b; roubo em sala: quem fica com o carro se decide em regras/
+970206d7	propriedade	sobras.test.mjs, vivos.test.mjs	com o commit anterior ou tirando o conserto	Blood: o trânsito freia para o carro largado na pista, e ninguém entra no banco em que já tem gente entrando
+f85b2e6d	propriedade	entrega.test.mjs	tirando o conserto do código de hoje	Oficina: raspada acertada, vaga livre para o carro da garagem, câmera ao lado do painel e testes da sala
+d78ba08a	propriedade	varredura.test.mjs	com o commit anterior ou tirando o conserto	Junta o 296f2af do celular, e o botão Entrar apaga enquanto a pessoa entra ou sai do carro
+296f2af7	propriedade	placa.test.mjs	com o commit anterior ou tirando o conserto	Blood: partes.js com a soma na chamada, para o celular não abrir a tabela velha
+f4a33ff9	propriedade	placa.test.mjs	com o commit anterior ou tirando o conserto	Blood: nenhuma pergunta à placa no meio do quadro, e pedido repetido não sai
+71b83912	propriedade	entrega.test.mjs	tirando o conserto do código de hoje	Blood: testes de roubo que não trocam de carro no meio, e o aviso de quem está nadando
+9a9f4dd9	sem propriedade	confere-no-ar.sh é script de publicação, fora do jogo		Publicação de teste: não repete se o commit já está no ar
+7cb4d866	falta	fresta e faces no mesmo plano em pele.bin e detalhe.bin: conta de geometria sobre a malha pronta		Blood: beira do asfalto sem fresta preta, e o chão com os consertos das ruas de terra
+14cc8295	propriedade	varredura.test.mjs	com o commit anterior ou tirando o conserto	Blood no celular: botões novos em arco, com ícones
+cfed34e2	modelo	blood/prova/roubo_tests.blood percorre todas as ordens		Blood: roubar carro tira quem está dentro, uma vez só, pela porta livre
+ab008af7	sem propriedade	aparência no sombreador ou no desenho (brilho, folha, linha preta, faixa, esconder atrás de parede)		Blood no celular: sem o aviso de entrar no meio da tela, e o nome da rua na largura do mapinha
+642acac5	propriedade	varredura.test.mjs	com o commit anterior ou tirando o conserto	Blood no celular: sai o botão Falar, Entrar só com veículo ao alcance, e os controles de dedo descritos como são
+434e4a34	sem propriedade	só custo na placa ou memória, sem mudança de regra		Blood: prédio que está atrás de outro não vai para a placa
+7c43825c	sem propriedade	só custo na placa ou memória, sem mudança de regra		Blood: sombra do que não se mexe guardada, como no jogo
+8e6be1c3	propriedade	vivos.test.mjs	tirando o conserto do código de hoje	Blood: escala de resolução no gerador da página e de volta ao inicial depois de uma queda
+345d1e17	propriedade	vivos.test.mjs	tirando o conserto do código de hoje	Blood: aquece a placa antes de abrir, volta no leve depois de uma queda, e a raiz abre ela
+6c65ec79	propriedade	varredura.test.mjs	com o commit anterior ou tirando o conserto	Blood no celular: tela inteira pela Tela de Início, com ícone próprio e as medidas à vista
+012b6a2f	sem propriedade	o código saiu com game/js; frestas pretas na beira das ruas de terra, só na imagem da malha antiga		Fecha as frestas que o PR 237 abriu nas ruas de terra
+5f47c259	sem propriedade	aparência no sombreador ou no desenho (brilho, folha, linha preta, faixa, esconder atrás de parede)		Blood: mão fechada na manopla e luz dos postes que não estoura no molhado
+8b512244	propriedade	corpo.test.mjs	tirando o conserto do código de hoje	Blood: mãos no volante, carros estacionados de perto e o carro de quem joga pintado antes
+72670fb1	propriedade	entrega.test.mjs, pagina.test.mjs	com 72670fb1^	Blood: números do painel já ao sentar, e palavras com P no meio não ficam na pausa
+24ae67db	sem propriedade	imagem das texturas e malhas de gente, só na foto		Etapa 16 do visual: mão fechada na manopla, nuvem sem furo claro, poste sem estourar, dracena com folha arqueada
+77ba3920	sem propriedade	o código saiu com game/js; frestas pretas na beira das ruas de terra, só na imagem da malha antiga		Beira da estrada de terra sem degrau preto nos cruzamentos
+2b351d3b	propriedade	dados.test.mjs	com o commit anterior ou tirando o conserto	Código com P no meio (OPALA) não morre mais na pausa
+6ad94810	sem propriedade	o código saiu com game/js; textura e sombreado do gramado, do morro, do capim e da mata, só na foto		Tufos do gramado sem risco reto: leitura girada e torcida
+7c44afab	propriedade	rua.test.mjs	tirando o conserto do código de hoje	Blood: a contagem de viaturas inclui as que estão na rua sem serviço
+c58eb9a9	sem propriedade	o código saiu com game/js; reflexo, brilho ou onda na água do rio, só na foto		Sol no rio volta a ser caco de luz: só o céu refletido fica áspero
+a3aeecfd	propriedade	varredura.test.mjs	com o commit anterior ou tirando o conserto	Blood: salas iguais às do jogo
+1bc0b49b	propriedade	dados.test.mjs	com o commit anterior ou tirando o conserto	Quem entra no rio pela margem nada na superfície, em vez de descer com o fundo
+51dd2574	falta	raspar de leve sacudia a câmera: o tremor não sai do jogo por nenhum número, precisa de um gancho		Blood: reflexo da lataria como no jogo, batida e viatura à noite
+a94e5a5f	sem propriedade	o código saiu com game/js; várias manchas e repetições de textura (rio, brita, letreiro, roupa), só na foto		Rio sem nuvem recortada, brita com beirada irregular, letreiro do seminário inteiro e roupa sem repetir
+d127ba45	sem propriedade	árvore repetida na lista de obstáculos: custo, sem efeito que o jogador veja		Blood: fumaça de pneu, postes e troncos como no jogo
+c9dc7143	sem propriedade	o código saiu com game/js; face lateral de calçada ou piso que faltava na malha antiga, só na imagem		Testa da calçada desce junto com a guia rebaixada, sem faixa escura atrás dela
+54eb3a30	sem propriedade	o código saiu com game/js; modelo e sombreado das pessoas (cabelo, mãos, celular), só na foto		Cabelo das pessoas: franja desfiada, fio visível no cabelo escuro e sem mancha vermelha na orelha
+f7a5a150	propriedade	dados.test.mjs	com o commit anterior ou tirando o conserto	Trânsito da noite volta a se espalhar pela cidade; de dia continua junto na rua de quem joga
+bce9bb4e	propriedade	mundo.test.mjs	tirando o conserto do código de hoje	Blood: quem chega perto não aparece mais enterrado até o joelho
+c534d37e	sem propriedade	o código saiu com game/js; custo de sombreador e de nível de detalhe, só no relógio		Farol: carro a mais de 100 m não pesa mais em cada ponto da tela, e a rua atrás do carro sai cedo da conta
+c5b7a301	propriedade	rua.test.mjs	tirando o conserto do código de hoje	Blood: reflexo dos postes no chão molhado e pedestre que nascia enterrado
+2193e154	sem propriedade	o pedido repetido de foto está em ponte.js, que não carrega fora do navegador; o arquivo vazio tem teste no 5e43674b		Blood: clarão sai da lente, imagem vazia é pedida de novo e nitidez volta mais rápido
+483fa435	propriedade	rua.test.mjs	tirando o conserto do código de hoje	Blood: amigo não foge mais quando alguém é atropelado perto dele
+a8d39206	sem propriedade	o código saiu com game/js; luz de poste, farol e contraste da noite antiga, só na foto		Noite: a luz do poste volta do chão para quem está de costas para ele
+1eab60cb	falta	o mesmo no Blood (quatro vagas por volta)		Blood: movimento na rua em que se está e noite com escuro entre os postes, como no jogo
+a11767ef	propriedade	sobras.test.mjs	com o commit anterior ou tirando o conserto	Blood: abertura confere a textura das folhas e pede de novo se ela vier vazia
+df974fb3	sem propriedade	o código saiu com game/js; custo de sombreador e de nível de detalhe, só no relógio		Folha e parede distantes sem a conta do que não aparece
+030cc934	sem propriedade	o código saiu com game/js; erro do WebGPU, que não existe mais		Folhas voltam a abrir em WebGPU no Chrome, cerca viva e janela de longe mais leves
+1ec5845d	sem propriedade	o código saiu com game/js; reflexo, brilho ou onda na água do rio, só na foto		Reflexo da margem some aos poucos ao longo do rio, sem degrau
+fc2bc969	propriedade	vivos.test.mjs	tirando o conserto do código de hoje	Blood: abre em qualquer ordem de chegada dos arquivos e carro que se estraga
+90cccf60	sem propriedade	vidro opaco e letra de cabeça para baixo: só em pixel		Blood: vidro das lojas deixa ver o interior, e letras do asfalto certas
+431d577b	sem propriedade	forma e lanternas na malha dos carros ou motos, só na imagem		C3: ombro liso na cintura, sem degrau nem lanterna dobrada; forro mais discreto; notas no PADRAO
+694d3e8d	modelo	vivos.test.mjs: os arquivos chegam em qualquer ordem		Blood: pombos na praça; arquivo que chega tarde não trava mais a abertura
+db75d81e	sem propriedade	o código do conserto saiu com game/js; a mão no celular da Blood é outra conta, sem teste		Gente: as mãos acham o celular em qualquer altura de pessoa
+3a45ca13	sem propriedade	o código saiu com game/js; textura e sombreado do gramado, do morro, do capim e da mata, só na foto		Mata mais macia à luz, serra com pasto e mata equilibrados e beira de estrada de chão sem faixa reta
+8b9419b8	sem propriedade	aparência no sombreador ou no desenho (brilho, folha, linha preta, faixa, esconder atrás de parede)		Blood: sombra dos cantos sem faixas no chão
+5d950136	sem propriedade	arte: malha refeita a partir de foto		Frota: rodas para dentro da caixa de roda, lanterna com fundo e forro de furo miúdo
+a8deec46	sem propriedade	relevo, máscara e vegetação do terreno, só na imagem		Morros com mata copa a copa, grotas e serra com espigões; grama de verdade na praça e beira de terra entre grama, rua e calçada
+f8e7e4b7	sem propriedade	o código saiu com game/js; modelo e sombreado das pessoas (cabelo, mãos, celular), só na foto		Gente: quem fotografa e quem lê segura o celular de verdade
+8cbd0529	sem propriedade	o código saiu com game/js; custo de sombreador e de nível de detalhe, só no relógio		Troca de nível cartão a cartão, teto de claridade na folha e miolo da cerca viva que não vaza
+fa34044c	sem propriedade	motorista um passo à frente do banco depois de empurrão: no Blood quem dirige é posto pelo veículo a cada quadro		Gente: mãos presas no volante, roupas e fios mais variados
+bf4726ff	sem propriedade	o código saiu com game/js; textura de folha, arbusto e árvore do three.js, só na foto		Arbusto redondo de folha graúda e cerca viva mais fechada
+41587044	propriedade	mundo.test.mjs	tirando o conserto do código de hoje	Blood: conserta a parada que vinha uns 27 s depois de abrir
+4a574a7d	propriedade	vivos.test.mjs	tirando o conserto do código de hoje	Menu: uma luz verde só, e pausa que não depende do backdrop-filter
+9fb42076	sem propriedade	o código saiu com game/js; modelo e sombreado das pessoas (cabelo, mãos, celular), só na foto		Gente: mechas soltas no contorno do cabelo, pele com poro, sangue e luz na orelha, pano com relevo, braços ao lado do corpo e dedos em volta do aro
+882d8142	sem propriedade	o código saiu com game/js; sujeira assada nas malhas antigas, só na foto		Sujeira medida na malha: pé de parede, peitoril que escorre, idade por casa e reboco do seminário sem repetição
+5e43674b	propriedade	vivos.test.mjs	tirando o conserto do código de hoje	Blood: chão mais leve, arquivo menor e nova tentativa quando algo não baixa
+2c0bd6b6	propriedade	herdadas.test.mjs	tirando o conserto do código de hoje	Conserta a queda de quem passeia ou pedala na praça
+cf0c0c47	sem propriedade	o código saiu com game/js; textura e sombreado do gramado, do morro, do capim e da mata, só na foto		Rio sem manchas recortadas, luz concentrada embaixo dos postes e grama da cidade menos verde-limão
+d45db638	falta	vaga de estacionamento ficava marcada como ocupada e vazia para sempre; no Blood a volta da vaga não se vê de fora		Pátios mais leves e cheios a tempo: só os carros mais próximos usam a malha completa, e longe nascem quatro por vez
+44c227f4	sem propriedade	o código saiu com game/js; a Blood desenha quem dirige a partir do próprio carro: não há figura separada que possa ficar para trás		Motorista anda com o carro até sumir
+320a60f1	sem propriedade	o código saiu com game/js; face lateral de calçada ou piso que faltava na malha antiga, só na imagem		Beira do piso da praça com lateral, sem faixa preta
+c9b2c80b	sem propriedade	o código saiu com game/js; conserta o robô de colisão dos testes antigos		Robô de colisão não conta carro estacionado em lote como parede
+75a20b57	falta	rua de bairro vazia para quem chega dirigindo; quantos carros até quando é ajuste, sem valor exigível		Ruas dos bairros com carro parado e gente para quem chega dirigindo; calçada mais leve no celular
+ae064b1d	sem propriedade	guia faltando na ponta da calçada e vulto sob o carro: só em pixel		Guia até a ponta do canteiro e na faixa da praça; escuro embaixo do carro com chuva fraca
+49b89ec1	sem propriedade	o código saiu com game/js; face lateral de calçada ou piso que faltava na malha antiga, só na imagem		Calçada das quadras desce junto com a guia rebaixada, sem fresta preta
+bd36ba37	sem propriedade	o código saiu com game/js; custo de sombreador e de nível de detalhe, só no relógio		Escuro macio do carro não é desenhado com sol aberto
+dc407e3e	sem propriedade	sol entrando por baixo do carro: só em pixel		Carro preso no chão: assoalho na malha que faz a sombra e escuro macio embaixo com nuvem e à noite
+b7fd1cf8	sem propriedade	o código saiu com game/js; textura e sombreado do gramado, do morro, do capim e da mata, só na foto		Morro sem pintas claras, miolo da cerca viva com folha, beira de grama menos verde e pedrisco miúdo
+490a67e5	sem propriedade	imagem das texturas e malhas de gente, só na foto		Gente: testa sem riscos claros, coque com fios e as duas mãos no aro com o volante virado
+01f7a0ac	sem propriedade	o código saiu com game/js; erro do WebGPU, que não existe mais		Conserta o WebGPU depois do descarte: primeira passada das folhas sem código morto, getVertexAttrib na camada, e teste que valida todos os programas
+dbbf61fd	sem propriedade	o código saiu com game/js; textura e sombreado do gramado, do morro, do capim e da mata, só na foto		Terrenos vazios com terra e mato que nasce por ilhas, em vez de concreto pintado
+586e4341	sem propriedade	imagem das texturas e malhas de gente, só na foto		Gente de perto: mecha vista pelo avesso não sai preta, cabelo comprido e rabo na cor do resto, brilho no cabelo preto, barba grisalha e boné de pano
+21a4f1dc	sem propriedade	o código saiu com game/js; clarão, chuvisco ou risco na pintura e nos reflexos do three.js, só na foto		Pintura do carro distante leva o céu do verniz: some o salto de cor a 38 m
+ed86e21e	sem propriedade	imagem das texturas e malhas de gente, só na foto		Gente de perto: barba da cor do cabelo, franja sem corte reto, óculos à frente da sobrancelha e dedos em volta do aro
+ddc55755	propriedade	varredura.test.mjs	com o commit anterior ou tirando o conserto	Blood: pronta para medir no iPhone, e a garupa ganha da moto do lado
+720f870d	sem propriedade	o código saiu com game/js; custo de sombreador e de nível de detalhe, só no relógio		Carro troca para a malha leve a 38 m, em vez de 70
+1df966bc	sem propriedade	o código saiu com game/js; clarão, chuvisco ou risco na pintura e nos reflexos do three.js, só na foto		Canteiro da avenida com guia única e capim; palmito, miolo da cerca viva e sombra das folhas com cor natural; volta a conta que ralea o capim longe
+d694c268	sem propriedade	o código saiu com game/js; custo de sombreador e de nível de detalhe, só no relógio		Reflexo por raio só no programa de vidro, lataria e água; borrão pulado quando o rastro não chega a um ponto; caixas dos corpos com teste de esfera
+f6033157	propriedade	corpo.test.mjs	tirando o conserto do código de hoje	Blood: interior da Igreja Matriz e lugar certo para acordar
+ee7ab253	sem propriedade	o código saiu com game/js; clarão, chuvisco ou risco na pintura e nos reflexos do three.js, só na foto		Chão molhado volta a espelhar fora das poças, num passe menor; o reflexo por raio sai do programa do chão e das paredes foscas
+3e563762	propriedade	corpo.test.mjs	tirando o conserto do código de hoje	Versão em Blood: entrar no carro pelas medições volta a funcionar mais de uma vez
+e5be718a	propriedade	herdadas.test.mjs	tirando o conserto do código de hoje	Tombo dos amigos da sala, contato certo com a lataria e robô das quedas
+6cc3a167	sem propriedade	o código saiu com game/js; clarão, chuvisco ou risco na pintura e nos reflexos do three.js, só na foto		Sem chuvisco no capô e sem manchas no morro; reflexo só no programa de quem pode ser liso
+3ff94ff0	sem propriedade	o código saiu com game/js; erro do WebGPU, que não existe mais		WebGPU: textura trocada no meio do quadro não apaga mais a cidade
+145df75b	propriedade	varredura.test.mjs	com o commit anterior ou tirando o conserto	Moto e bicicleta deitam com peso, na medida da curva e da velocidade
+e95e83d8	sem propriedade	o código saiu com game/js; carregamento de texturas e programas do three.js, só no relógio ou no navegador antigo		Placa não recebe de novo os valores que já tem; tempo de cada etapa da abertura no ?teste (#206)
+a79e0667	sem propriedade	o código saiu com game/js; clarão, chuvisco ou risco na pintura e nos reflexos do three.js, só na foto		Tira os riscos pretos com halo branco dos carros
+d6e7b2ec	sem propriedade	tirou carros de enfeite de pátios na malha antiga; a regra só se vê na imagem		Tira os carros de mentira parados nos pátios e garagens
+40083fa7	sem propriedade	o código saiu com game/js; custo de sombreador e de nível de detalhe, só no relógio		No celular, serra, cerca viva, capim e chuva com o peso de antes
+21a4b669	sem propriedade	o código saiu com game/js; custo de sombreador e de nível de detalhe, só no relógio		Quintais só no computador, ?toque abre como celular, e capim do barranco com a base enterrada
+5dcbaa3b	sem propriedade	o código saiu com game/js; textura e sombreado do gramado, do morro, do capim e da mata, só na foto		Visual: morro sem riscos claros fortes, canteiro sem mancha oval e barranco do rio mais fechado
+b24407ab	sem propriedade	o código saiu com game/js; carregamento de texturas e programas do three.js, só no relógio ou no navegador antigo		Malhas da cidade vão para a placa uma por vez na abertura; conserta o robô de colisão (#201)
+707ddbf6	sem propriedade	o código saiu com game/js; reflexo, brilho ou onda na água do rio, só na foto		Reflexo da água: os quatro pontos vizinhos dividem o sorteio, sem trama
+4a9539ec	sem propriedade	o código saiu com game/js; carregamento de texturas e programas do three.js, só no relógio ou no navegador antigo		Texturas grandes sem o nível mais fino na tela do celular (#200)
+6baae13a	sem propriedade	o código saiu com game/js; erro do WebGPU, que não existe mais		WebGPU: limpar com recorte só apaga aquele pedaço
+bfe0a948	sem propriedade	o código saiu com game/js; erro do WebGPU, que não existe mais		Sombra guardada não some mais no WebGPU quando nada anda por perto
+35c396b9	sem propriedade	o código saiu com game/js; clarão, chuvisco ou risco na pintura e nos reflexos do three.js, só na foto		Sombra de contato: sem trama no chão quando a resolução cai
+c238af1a	sem propriedade	o código saiu com game/js; clarão, chuvisco ou risco na pintura e nos reflexos do three.js, só na foto		Visual, etapa 4: piso seco não espelha, capim no barranco, canteiros até mais longe e copa mais clara
+af9e96ff	sem propriedade	imagem das texturas e malhas de gente, só na foto		Gente: cabelo e barba em fio, expressões no rosto, olho, pele e dedos fechados no volante
+c5fd7ef8	sem propriedade	o código saiu com game/js; clarão, chuvisco ou risco na pintura e nos reflexos do three.js, só na foto		Reflexo sem chuvisco no vidro e na lataria: média dos pontos vizinhos
+cfd61481	sem propriedade	o código saiu com game/js; posição das mãos no drone do boneco antigo, só na imagem		Drone sai e volta apoiado nos dedos, também no boneco do amigo
+42a9f158	sem propriedade	o código saiu com game/js; clarão, chuvisco ou risco na pintura e nos reflexos do three.js, só na foto		Visual, etapa 3: borrão mais fraco, contorno limpo, reflexo sem pontinhos e serra sem retalhos
+ef9dc755	sem propriedade	o código saiu com game/js; carregamento de texturas e programas do three.js, só no relógio ou no navegador antigo		Monta antes de jogar os programas da câmera de dentro e do reflexo da chuva
+c14bc856	sem propriedade	o código saiu com game/js; clarão, chuvisco ou risco na pintura e nos reflexos do three.js, só na foto		Chuva em gota fina com respingo e anel na poça, lataria sem reflexo de si mesma, rio com onda miúda, pele e cabelo
+77477c55	sem propriedade	relevo, máscara e vegetação do terreno, só na imagem		Etapa 2: noite mais escura com poças de luz, asfalto no tom certo, folha que deixa passar luz e a laranjeira sem a bola por dentro
+969ec09e	propriedade	sala.test.mjs	tirando o conserto do código de hoje	Rede da sala: a curva do caminho vai na mensagem, para o carro do amigo não sair de lado em curva rápida
+d6152a66	sem propriedade	o código saiu com game/js; conserta o robô de colisão dos testes antigos		Teste de física volta a rodar com o chão em ladrilhos
+5fa3b9d9	sem propriedade	o código saiu com game/js; custo de sombreador e de nível de detalhe, só no relógio		Cena sem ossos nem peças escondidas
+58325ea9	sem propriedade	o código saiu com game/js; carregamento de texturas e programas do three.js, só no relógio ou no navegador antigo		Abre uma imagem por vez no carregamento; ?teste avisa quando a tela fica sem desenhar (#186)
+d21f1ec5	sem propriedade	o código saiu com game/js; carregamento de texturas e programas do three.js, só no relógio ou no navegador antigo		Safari não copia mais os índices a cada pedaço desenhado (flat pelo primeiro vértice) (#185)
+1f10de71	sem propriedade	o código saiu com game/js; custo de sombreador e de nível de detalhe, só no relógio		Folha grava a profundidade antes de tudo; beira da vista mais segura no descarte; medidor com "folha depois"
+45a0d644	sem propriedade	o código saiu com game/js; erro do WebGPU, que não existe mais		WebGPU: uniformes na regra rígida do WGSL (Safari), programas montados em paralelo, volta ao WebGL se algo falhar e espelhos no formato da cena
+6c970f7b	sem propriedade	o código saiu com game/js; erro do WebGPU, que não existe mais		WebGPU: sem compressão ASTC por enquanto
+8d352ddc	sem propriedade	o código saiu com game/js; erro do WebGPU, que não existe mais		WebGPU: duas saídas por passe, leitura de volta sem travar, tempos por passe no ?medir e volta ao WebGL se a placa cair
+13493eab	sem propriedade	o código saiu com game/js; erro do WebGPU, que não existe mais		WebGPU: MSAA descartado só quando é seguro, tabelas sem cópia e ?medir&gpu
+f96f6d78	sem propriedade	o código saiu com game/js; custo de sombreador e de nível de detalhe, só no relógio		Descarte por grupos: fundo, árvores de longe e folhas caídas; veículo não tapa o que acabou de descobrir
+2b0b9e9e	sem propriedade	o código saiu com game/js; custo de sombreador e de nível de detalhe, só no relógio		Não desenha o que está tapado e pinta a folha uma vez por ponto
+c4f52e3a	propriedade	sala.test.mjs	com c4f52e3a^	Sala com no máximo 6 pessoas e aviso claro para quem chega com ela cheia
+8a99c51b	propriedade	herdadas.test.mjs	tirando o conserto do código de hoje	Encosta lisa em volta das construções rurais
+1edd1215	sem propriedade	o código saiu com game/js; carregamento de texturas e programas do three.js, só no relógio ou no navegador antigo		Prepara todos os materiais na placa antes de abrir
+530b206f	propriedade	herdadas.test.mjs	tirando o conserto do código de hoje	Construções rurais de encosta desenterradas
+0a29802a	sem propriedade	altura e telhado de casas sem foto, medidos de cima: só o próprio dado diz o certo		Casas sem foto com telhado e altura vistos de cima
+bb10625c	sem propriedade	o código saiu com game/js; carregamento de texturas e programas do three.js, só no relógio ou no navegador antigo		Malha grande das quadras nasce na placa, sem mandar 33 MB de zeros
+2daf269a	propriedade	dados.test.mjs	com o commit anterior ou tirando o conserto	Ruas macias: perfil da rede inteira, pontes sem degrau e relevo pequeno na pista
+b7d0338f	sem propriedade	o código saiu com game/js; custo de sombreador e de nível de detalhe, só no relógio		Desenha primeiro o que não tem recorte, do lote mais perto para o mais longe
+629026dd	propriedade	herdadas.test.mjs	tirando o conserto do código de hoje	Trânsito para de raspar nas esquinas
+d8f98bb9	propriedade	herdadas.test.mjs	tirando o conserto do código de hoje	Trânsito termina a curva antes de acelerar; gerador da área rural
+9f96c8e8	sem propriedade	relevo, máscara e vegetação do terreno, só na imagem		Beira-rio refeita: água na altura real, barranco liso, mata e bambuzal, sem calçada furando a grama
+9666e81f	propriedade	dados.test.mjs	com o commit anterior ou tirando o conserto	Lombadas e travessias elevadas com relevo de verdade
+9f08ab28	sem propriedade	o código saiu com game/js; grama da malha antiga furando a rua em ladeira: a malha e o capim dela saíram, e furo só se vê na imagem		Grama não fura mais as ruas em ladeira
+82267ba0	sem propriedade	o código saiu com game/js; textura de folha, arbusto e árvore do three.js, só na foto		Conserta o erro solto ao preparar as texturas das árvores
+539290f1	sem propriedade	forma e lanternas na malha dos carros ou motos, só na imagem		Cabine dos carros à noite sem mancha branca nem lanterna acesa por dentro
+bb18594b	sem propriedade	forma e lanternas na malha dos carros ou motos, só na imagem		Conserta o gerador da RD 350
+1abe3f85	sem propriedade	o código saiu com game/js; carregamento de texturas e programas do three.js, só no relógio ou no navegador antigo		Grão dos veículos lido de uma textura, em vez de calculado por ponto
+1683397e	sem propriedade	o código do conserto saiu com game/js		Gol quadrado CL 1991 no jogo, e o limpador que sumia nos carros (#92)
+d9c664e1	sem propriedade	o código saiu com game/js; carregamento de texturas e programas do three.js, só no relógio ou no navegador antigo		Novidade da abertura sem trava
+681b5449	sem propriedade	nome de arquivo de base no gerador de um carro: não muda o que o jogo lê		Base de medidas com nome próprio, para não bater com a dos outros carros
+c7788f23	sem propriedade	o código saiu com game/js; carregamento de texturas e programas do three.js, só no relógio ou no navegador antigo		Ruído dos veículos lido de uma textura pronta em vez de calculado por ponto
+bc795ba9	sem propriedade	o código saiu com game/js; carregamento de texturas e programas do three.js, só no relógio ou no navegador antigo		Troca a resolução sem recriar as imagens da placa e registra os quadros travados em ?fps
+b0006544	sem propriedade	o código saiu com game/js; custo de sombreador e de nível de detalhe, só no relógio		Vista de dentro à noite: verniz só onde existe, luz barata no forro e resolução que reage antes
+ad7c0a57	sem propriedade	o código saiu com game/js; custo de sombreador e de nível de detalhe, só no relógio		Quadras dividem malhas grandes: os desenhos não crescem com a cidade
+440e933d	propriedade	herdadas.test.mjs	tirando o conserto do código de hoje	Mais oito quadras do centro e trânsito destravado na Álvaro Becker
+ad7c8a10	sem propriedade	forma e lanternas na malha dos carros ou motos, só na imagem		Onix: painel encosta no para-brisa, sem fresta
+15a3a150	sem propriedade	tamanho dos arquivos de relevo e máscara, sem mudar o conteúdo		Relevo e máscara do mapa menores, sem perda
+84a584cd	sem propriedade	painel atravessando a lataria no modelo antigo		Onix: vaga na guia em frente à igreja e lateral do painel dentro da lataria
+870cc558	sem propriedade	só memória ou tamanho de arquivo		Arquivos de malha apertados sem perda: carros, centro e quadras
+0517a9ba	sem propriedade	o código saiu com game/js; custo de sombreador e de nível de detalhe, só no relógio		Vista de dentro: o carro é pintado antes do mundo; resolução automática não trava abaixo de 52 quadros
+4862ceba	sem propriedade	forma e lanternas na malha dos carros ou motos, só na imagem		Onix: painel e forro param antes da lata nos cantos do para-brisa
+eade795e	propriedade	herdadas.test.mjs	tirando o conserto do código de hoje	Hilux: corpo não quebra quando o veículo ainda não carregou
+a7b3e859	sem propriedade	arte: malha refeita a partir de foto		Sandero: lanterna com peças por dentro, aro maior, farol com refletor e clarão no lugar certo
+f82b9855	propriedade	dados.test.mjs	com o commit anterior ou tirando o conserto	Boca de ponte sem poste no caminho
+65655762	sem propriedade	título repetido nas notas da versão: texto, não é regra do jogo		Notas da versão: tira título repetido
+f131e81a	sem propriedade	dado de duas ruas conferido na rua (pedra, sem faixa central): não há regra além do próprio dado		Bernardo Phillippi calçada de pedra e Padre Auling sem faixa central, como na rua
+0404cc44	modelo	pagina.test.mjs: toda palavra faz o que promete, tenha P onde tiver		Junta o main; código PEUGEOT funciona apesar da tecla da pausa; vaga do 307 com folga
+663c922f	sem propriedade	o código saiu com game/js; marcas de conflito na física das motos: erro de sintaxe, que hoje não compila		Tira o conflito que sobrou na física das motos
+9bf140dc	propriedade	varredura.test.mjs	com o commit anterior ou tirando o conserto	Vagas da praça: motos lado a lado, de frente para a rua, e Gol com folga para sair
+f82e76a5	propriedade	dados.test.mjs	com o commit anterior ou tirando o conserto	Etiqueta do amigo de volta: regras .amigo e o seletor do #social que o HUD Limpo cortou do sala.css
+bf073345	sem propriedade	clarão do farol fora do lugar: só em pixel		Clarão do farol e da lanterna na posição certa do Opala
+2640f97f	sem propriedade	o código saiu com game/js; texto do painel da Motorizada e notas da versão		Motorizada: painel sem marcha, notas da versão e câmera de dentro
+8ad75440	sem propriedade	mãos no guidão: números de pose do jogo antigo		Scooter elétrica: mãos no guidão
+503c3dde	sem propriedade	arte: malha refeita a partir de foto		Focus: frestas, farol, relevo da tampa, som e vaga
+3dce477c	sem propriedade	lugar de espelho e farol no modelo antigo		Scooter elétrica: espelhos e farol no lugar
+669a752e	sem propriedade	o código saiu com game/js; luz de poste, farol e contraste da noite antiga, só na foto		Contraste de dia sem alaranjar pele e telhado
+65f8df0d	propriedade	herdadas.test.mjs	tirando o conserto do código de hoje	Ciclistas sem atraso na tela dos amigos: mesma previsão dos veículos (0.2.1)
+709dc5b0	propriedade	herdadas.test.mjs	tirando o conserto do código de hoje	Versão 0.2.0; jogador não atravessa bicicleta de morador
+b6a46d6f	sem propriedade	o código saiu com game/js; textura e sombreado do gramado, do morro, do capim e da mata, só na foto		Asfalto, lajota e pasto com a cor das fotos da cidade; sem manchas redondas no morro
+e99934e9	sem propriedade	canteiro largo tapando o banco: desenho do jogo antigo		Canteiros da escadaria mais estreitos: o banco e o caminho da praça ficam livres
+d66e3846	falta	os dois de uma conversa podiam ter a mesma voz		Dupla que conversa tem vozes diferentes
+6fed621a	sem propriedade	o código saiu com game/js; textura e sombreado do gramado, do morro, do capim e da mata, só na foto		Texturas com relevo e sem repetição: pasto novo, encosta sem esticar, capim fino, lajota sorteada peça a peça
+f53189ad	falta	renascer não zerava a queda		Renascer zera a queda
+dafea66e	propriedade	vivos.test.mjs	tirando o conserto do código de hoje	Tira as gírias gaúchas das falas e junta as falas em falas.js
+85f67b91	sem propriedade	o código saiu com game/js; luz de poste, farol e contraste da noite antiga, só na foto		Noite no Leve: poste vem do mapa pronto e farol só difuso, custo igual ao de antes
+49607e13	propriedade	dados.test.mjs	com o commit anterior ou tirando o conserto	Troca a qualidade gráfica sem recarregar o jogo
+0918669d	propriedade	herdadas.test.mjs	tirando o conserto do código de hoje	Corpo bate na malha desenhada: muretas, telhados, escadas, muros e objetos; câmera sem parede na frente
+f01d29b4	sem propriedade	o código saiu com game/js; luz de poste, farol e contraste da noite antiga, só na foto		Noite: postes e faróis iluminam de verdade, lua mais forte e vista que se acostuma ao escuro
+8902c7af	sem propriedade	som posicionado no game/js antigo, que saiu; o som de hoje é outro código		Buzina, socos, batidas, motores e sirenes dos outros soam do lugar certo
+9e79a001	propriedade	varredura.test.mjs	com o commit anterior ou tirando o conserto	Física nova dos veículos: pneu, peso, batida, queda da moto e objetos soltos (em andamento)
+50277cae	falta	na escada o quadril descia duas vezes por degrau: precisa de gancho com a altura do quadril		Escada: quadril desce uma vez só por degrau
+da43186c	falta	personagem padrão sorteado aparecia diferente para os amigos		Personagem padrão aparece igual para os amigos
+5a7a029f	sem propriedade	pose no helicóptero, que saiu do jogo		Helicóptero usa a mesma pose: pés no piso da cabine
+feb39b28	sem propriedade	o código saiu com game/js; custo de sombreador e de nível de detalhe, só no relógio		Chão e asfalto não leem textura que não vai aparecer no pixel
+207fc4d2	sem propriedade	cabeça acima do teto do Fusca: pose do jogo antigo		Fusca: pés no assoalho, mãos no volante e cabeça abaixo do teto
+33981c59	propriedade	herdadas.test.mjs	tirando o conserto do código de hoje	Pausa na sala não para o mundo: ele segue atrás do menu, borrado e em meia resolução
+fbc323c8	sem propriedade	muros no mapa e compactação de um arquivo antigo		Muros fora da avenida e Fusca sem compactação no arquivo

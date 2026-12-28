@@ -3,7 +3,7 @@ on:
   workflow_call:
     inputs:
       worker: { type: string, required: true }
-      pedido: { type: string, required: true }
+      pedido: { type: string, default: '' }
 permissions:
   contents: read
 jobs:
@@ -26,14 +26,24 @@ jobs:
       - name: Ler o commit pedido
         id: pedido
         run: |
+          if [[ "$WORKER" == ludgero ]]; then
+            echo "commit=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+            echo "modo=publicar" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           read -r c modo < "pedido/$PEDIDO" || true
           [[ $c =~ ^[0-9a-f]{40}$ && ( -z $modo || $modo == conferir ) ]] || { echo "::error::O pedido precisa ter um commit de 40 letras"; exit 1; }
           echo "commit=$c" >> "$GITHUB_OUTPUT"; echo "modo=${modo:-publicar}" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v6
-        with: { path: jogo, ref: '${{ steps.pedido.outputs.commit }}', persist-credentials: false }
+        with: { path: jogo, ref: '${{ steps.pedido.outputs.commit }}', fetch-depth: 0, persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: 22 }
+      - name: Impedir que uma execução antiga reverta produção
+        if: inputs.worker == 'ludgero'
+        working-directory: jogo
+        run: git diff --exit-code --stat "$GITHUB_SHA" origin/main -- game servidor/src 'servidor/package*.json' servidor/wrangler.jsonc
       - name: Ver se este commit já está no ar
+        if: inputs.worker != 'ludgero'
         id: antes
         run: |
           if TENTATIVAS=1 bash pedido/servidor/confere-no-ar.sh "$ENDERECO" jogo/game; then echo "igual=sim" >> "$GITHUB_OUTPUT"; else echo "::notice::No ar está outra versão"; fi

@@ -133,8 +133,8 @@ function pedido(argv) {
 }
 
 async function mede(argv) {
-  const { commits, vezes, cenas, simulada, rapida, prazo, saida, ajuste } = pedido(argv), chromium = navegador(), limite = Date.now() + prazo;
-  const livre = async () => { let o = await ocupacao(); while (ocupada(o) && Date.now() < limite) { await espera(5000); o = await ocupacao(); } return o; }, antes = await livre();
+  const { commits, vezes, cenas, simulada, rapida, prazo, saida, ajuste } = pedido(argv), chromium = navegador(), ate = Date.now() + prazo;
+  const livre = async () => { let o = await ocupacao(); while (ocupada(o) && Date.now() < ate) { await espera(5000); o = await ocupacao(); } return o; }, antes = await livre();
   if (ocupada(antes) && !rapida) throw new Recusa(3, `Máquina ocupada: processador ${Math.round(antes.processador * 100)}%, placa ${antes.placa === null ? '?' : Math.round(antes.placa * 100) + '%'}. Espera o resto terminar.`);
   fs.mkdirSync(saida, { recursive: true });
   const ambiente = maquina(), rodada = { id: randomUUID(), inicio: new Date().toISOString() }, lados = [];
@@ -145,7 +145,7 @@ async function mede(argv) {
       const l = lados_.shift();
       const o0 = await livre(), { navegador, versao, placa, compressao, celular, ...r } = await repeticao({ chromium, endereco: l.endereco, ajuste, cenas, simulada, fotos: v ? '' : l.arquivo }), ocup = [o0, await ocupacao()];
       const disputada = ocup.some(ocupada) || Object.values(r.cenas).some(c => c.alheio > OCUPADO.processador);
-      if (disputada && Date.now() < limite) { l.m.refeitas = (l.m.refeitas || 0) + 1; console.log(`${v + 1} de ${vezes}  ${l.m.commit.pedido}: máquina ocupada, vai de novo`); lados_.unshift(l); continue; }
+      if (disputada && Date.now() < ate) { l.m.refeitas = (l.m.refeitas || 0) + 1; console.log(`${v + 1} de ${vezes}  ${l.m.commit.pedido}: máquina ocupada, vai de novo`); lados_.unshift(l); continue; }
       if (r.abertura) { Object.assign(l.m.ambiente, { navegador, placa: placa.split(' · ')[0] }); l.m.commit.wasm = versao; } l.m.repeticoes.push({ ...r, placa, compressao, celular, ocupacao: ocup, disputada });
       fs.writeFileSync(l.arquivo + '.json', JSON.stringify(l.m)); console.log(`${v + 1} de ${vezes}  ${l.m.commit.pedido}: ${r.falhas.length ? 'FALHOU' : 'ok'}`);
     }

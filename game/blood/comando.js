@@ -32,8 +32,8 @@ export function ritmo(antes, muda, guarda, fraco = false, mais = () => { }) {
   };
 }
 
-export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, qualidade, nitidez, pronto, oficina }) {
-  const opt = { q: 1, sens: 1, vol: 1, inv: 0, ...guarda.get('opt', {}) }, apertadas = new Map(); let estado = 'load', quer = false, indo = false, arrasta = false, mira = false, preso = false;
+export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, opt, grava, qualidade, nitidez, pronto, oficina }) {
+  const apertadas = new Map(); let estado = 'load', quer = false, indo = false, arrasta = false, mira = false, preso = false;
   const manda = (k, sim) => faz(() => e.jogo_tecla(jogo, k, sim)), tecla = (c, sim) => { if (c === 'KeyQ') tecla('Desce', sim); const k = T[c]; if (k === undefined) return false; let s = apertadas.get(k); if (!s) apertadas.set(k, s = new Set()); const havia = s.size > 0; sim ? s.add(c) : s.delete(c); if (s.size > 0 !== havia) manda(k, sim ? 1 : 0); if (c === 'Mira') mira = !!sim; return true; };
   const solta = () => { for (const [k, s] of apertadas) if (s.size) { s.clear(); manda(k, 0); } mira = false; faz(() => e.jogo_anda(jogo, 0, 0)); };
   const prende = () => { if (document.body.classList.contains('dedo')) return; try { tela.requestPointerLock?.()?.catch?.(() => { }); } catch { } };
@@ -47,7 +47,6 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, qual
   const naOficina = () => oficina().aberta();
   $('play').onclick = joga; for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { for (const t of document.querySelectorAll('.tab')) t.classList.toggle('on', t.id === b.dataset.tab && !t.classList.contains('on')); };
   const qb = [...document.querySelectorAll('[data-q]')].filter(b => b.closest('#ops')), marca = q => qb.forEach(b => b.classList.toggle('on', +b.dataset.q === q)); qb.forEach(b => b.onclick = () => { opt.q = +b.dataset.q; grava(); marca(opt.q); qualidade(opt.q); });
-  const grava = () => guarda.set('opt', { ...guarda.get('opt', {}), q: opt.q, esc: opt.esc, sens: opt.sens, inv: opt.inv }); 
   const esc = $('esc'), dizEsc = () => $('escn').textContent = esc.value + '%'; esc.max = nitidez.maximo; esc.value = opt.esc || nitidez.inicio; dizEsc(); esc.oninput = dizEsc; esc.onchange = () => { opt.esc = +esc.value; grava(); nitidez.muda(opt.esc); };
   $('sens').value = opt.sens; $('sens').oninput = v => { opt.sens = +v.target.value; grava(); }; $('inv').checked = !!opt.inv; $('inv').onchange = v => { opt.inv = v.target.checked ? 1 : 0; grava(); };
 
@@ -55,7 +54,7 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, qual
   const pode = !preso_ && !['teste', 'custo', 'partes', 'medir'].some(k => qs.has(k)); let sozinho = null;
   if (preso_ && qs.get('dobra') !== '0') dobra(true); let ultimo = 0;
   const olhaRitmo = () => { const t = performance.now(), ms = t - ultimo; ultimo = t; if (!pode || estado !== 'play' || !window.READY || document.hidden || !document.body.classList.contains('dedo')) return;
-    (sozinho ||= ritmo(fraco ? { ...guarda.get('ritmo', {}), liga: true } : guarda.get('ritmo', null), dobra, r => guarda.set('ritmo', r), fraco, n => faz(() => e.jogo_dobra_vezes(jogo, n))))(ms);
+    (sozinho ||= ritmo(fraco ? { ...guarda.get('ritmo', {}), liga: true } : guarda.get('ritmo', null), dobra, r => guarda.set('ritmo', r), fraco, n => faz(() => e.jogo_dobra_vezes(jogo, n)))); if (opt.limite !== 30) sozinho(ms);
   };
 
   const nomes = [...Object.keys(FROTA), 'bici'], surge = k => { const i = nomes.indexOf(k); let avisou = false, vezes = 0; const tenta = () => faz(() => { if (e.jogo_surge(jogo, i)) return painel.toast('Apareceu: ' + (FROTA[k]?.ficha.nome || 'Bicicleta')); if (!avisou) { avisou = true; painel.toast('Já vem...'); } if (++vezes < 150) setTimeout(tenta, 100); }); tenta(); };

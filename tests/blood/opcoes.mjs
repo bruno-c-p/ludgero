@@ -1,0 +1,84 @@
+// Confere o menu Opções no jogo de verdade: cada escolha chega à placa de vídeo, ao ritmo dos quadros ou ao som, fica depois de recarregar, e quem nunca abriu Opções vê o padrão de sempre.
+import http from 'http'; import fs from 'fs'; import path from 'path'; import assert from 'assert/strict'; import { createRequire } from 'module';
+const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), RAIZ = path.resolve(process.env.RAIZ || new URL('../../game', import.meta.url).pathname), FOTOS = process.env.FOTOS;
+const TIPO = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', css: 'text/css' };
+const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u === '/sala/') return r.end('{"gtasl":1}'); if (u.endsWith('/')) u += 'index.html'; const f = path.join(RAIZ, u); if (!f.startsWith(RAIZ) || !fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': TIPO[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
+await new Promise(r => srv.listen(0, '127.0.0.1', r));
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const TOQUE = { viewport: { width: 750, height: 342 }, hasTouch: true, isMobile: true };
+
+// Anota o que o jogo pede à placa: lado das sombras, amostras das bordas, alcance da sombra, passadas de tela inteira e quadros. Malha não é pintada, que aqui não faz falta
+const espia = () => {
+  const V = window.V = { lados: [], amostras: [], alcance: 0, telas: 0, quadros: 0, ganhos: [] }, G = WebGL2RenderingContext.prototype, olha = (k, f) => { const o = G[k]; G[k] = function (...a) { f(...a); return o.apply(this, a); }; };
+  olha('texStorage3D', (a, n, f, w) => f === 0x81A5 && V.lados.push(w)); olha('renderbufferStorageMultisample', (a, n, f, w) => w > 8 && V.amostras.push(n)); olha('fenceSync', () => V.quadros++);
+  olha('uniform4fv', (l, d, o, n) => { if (n >= 264) V.alcance = Math.round(1 / Math.hypot(d[o + 72], d[o + 76], d[o + 80])); });
+  const p = G.drawArrays; G.drawArrays = function (m, i, n) { if (n !== 3) return; V.telas++; return p.call(this, m, i, n); }; for (const k of ['drawElements', 'drawElementsInstanced', 'drawArraysInstanced']) G[k] = () => { };
+  const x = G.getExtension; G.getExtension = function (n) { return n === 'WEBGL_multi_draw' ? null : x.call(this, n); };
+  const t = AudioParam.prototype.setTargetAtTime; AudioParam.prototype.setTargetAtTime = function (v, ...a) { V.ganhos.push(v); return t.call(this, v, ...a); };
+};
+async function jogador(mais = {}, antes = {}) {
+  const cx = await b.newContext({ viewport: { width: 1000, height: 600 }, ...mais }), quebras = []; cx.setDefaultTimeout(+process.env.ESPERA || 60e3); await cx.addInitScript(espia);
+  await cx.addInitScript(l => { if (sessionStorage.posto) return; sessionStorage.posto = 1; for (const [k, v] of Object.entries(l)) localStorage[k] = v; }, antes);
+  await cx.routeWebSocket(/\/sala\//, w => w.onMessage(m => { if (m === '.') w.send('.'); else if (JSON.parse(m).t === 'oi') w.send(JSON.stringify({ t: 'ola', i: 1, g: [], h: 15, c: 0 })); }));
+  const p = await cx.newPage(); p.on('pageerror', x => quebras.push(String(x))); return { cx, p, quebras };
+}
+const vai = (p, q) => p.goto(`http://127.0.0.1:${srv.address().port}/blood/${q}`);
+const pronto = p => p.evaluate(async () => { const fim = Date.now() + 90e3; while (!window.T?.jogo || !window.READY || T.n(0) !== 1) { if (Date.now() > fim) throw Error('não abriu'); if (window.T?.jogo) T.quadro(.05); await new Promise(r => setTimeout(r, 5)); } for (let i = 0; i < 40; i++) T.quadro(.02); });
+const abre = async (p, q = '') => { await vai(p, '?teste&mudo' + q); await pronto(p); }, denovo = async p => { await p.reload(); await pronto(p); };
+const opcoes = async p => { if (!await p.locator('#menu.on').count()) await p.keyboard.press('KeyP'); if (!await p.locator('#ops').isVisible()) await p.locator('[data-tab=ops]').click(); };
+const grupo = async (p, g) => { await opcoes(p); await p.locator(`[data-grupo=g-${g}]`).click(); };
+const escolhe = async (p, op, v) => { await grupo(p, 'graficos'); await p.locator(`[data-op=${op}] [data-v="${v}"]`).click(); }, marcado = (p, op) => p.locator(`[data-op=${op}] .on`).getAttribute('data-v').then(Number);
+const chave = async (p, k) => { await grupo(p, 'graficos'); await p.locator(`[data-efeito=${k}]`).click(); };
+/** O que o jogo faz com as escolhas: o menor número de passadas de tela entre 30 quadros, girando a câmera e na chuva, já que céu e sombra entram só em alguns. */
+const ve = p => p.evaluate(async () => { T.e.jogo_estado(T.jogo, 1); T.e.jogo_tempo(T.jogo, 1, 15); let telas = 1e9; for (let i = 0; i < 90; i++) { T.e.jogo_olha(T.jogo, .06, 0); V.telas = 0; T.quadro(.03); if (i >= 60) telas = Math.min(telas, V.telas); if (i % 10 === 0) await new Promise(r => setTimeout(r)); } return { lado: V.lados.at(-1), amostras: V.amostras.at(-1), alcance: V.alcance, telas }; });
+const opt = p => p.evaluate(() => JSON.parse(localStorage.gtasl_opt || '{}')), PADRAO = { limite: 0, sombra: 1, longe: 2 };
+const menuNoPadrao = async p => { await opcoes(p); for (const [k, v] of Object.entries(PADRAO)) assert.equal(await marcado(p, k), v, k); assert.equal(await p.locator('#ops [data-q].on').getAttribute('data-q'), '1'); for (const c of await p.locator('[data-efeito]').all()) assert.equal(await c.isChecked(), true); assert.equal(await p.locator('#verfps').isChecked(), false); assert.equal(await p.locator('#volta').isHidden(), true); };
+
+const CASOS = {
+  async 'computador: padrão de sempre, sombras e efeitos mudam na hora e ficam'() {
+    const j = await jogador(), { p } = j; await abre(p); const era = await ve(p); assert.deepEqual([era.lado, era.alcance, era.amostras], [2048, 380, undefined]); await menuNoPadrao(p); assert.deepEqual(await opt(p), {});
+    assert.equal(await p.locator('[data-op=bordas]').isVisible(), false, 'no computador não há suavização por amostras');
+    for (const [v, lado] of [[2, 3072], [0, 1024]]) { await escolhe(p, 'sombra', v); assert.equal((await ve(p)).lado, lado); }
+    for (const [v, alcance] of [[1, 220], [0, 120]]) { await escolhe(p, 'longe', v); assert.equal((await ve(p)).alcance, alcance); }
+    let antes = (await ve(p)).telas; for (const [k, menos] of [['brilho', 11], ['cantos', 3], ['ar', 2], ['borrao', 3], ['reflexo', 1]]) { await chave(p, k); const n = (await ve(p)).telas; assert.ok(antes - n >= menos && antes - n <= menos + 1, `${k}: ${antes} para ${n} passadas`); antes = n; }
+    await denovo(p); const depois = await ve(p); assert.deepEqual([depois.lado, depois.alcance, depois.telas], [1024, 120, antes]); await opcoes(p); assert.equal(await p.locator('[data-efeito]:checked').count(), 0);
+    await p.locator('#volta button').click(); assert.deepEqual(await ve(p), { ...era, lado: 2048 }); await menuNoPadrao(p); await denovo(p); assert.deepEqual(await ve(p), era); return j;
+  },
+  async 'celular: bordas ao recarregar, sombra e brilho na hora'() {
+    const j = await jogador(TOQUE), { p } = j; await abre(p); const era = await ve(p); assert.deepEqual([era.lado, era.alcance, era.amostras], [1536, 380, 2]); await menuNoPadrao(p); assert.equal(await marcado(p, 'bordas'), 2);
+    assert.deepEqual(await p.locator('[data-efeito]').evaluateAll(l => l.filter(x => x.offsetParent).map(x => x.dataset.efeito)), ['brilho']);
+    await chave(p, 'brilho'); assert.equal((await ve(p)).telas, era.telas - 7); await escolhe(p, 'sombra', 2); assert.equal((await ve(p)).lado, 2048);
+    await escolhe(p, 'bordas', 4); assert.equal(await p.locator('#recarrega').isVisible(), true); assert.equal((await ve(p)).amostras, 2); await denovo(p); assert.equal((await ve(p)).amostras, 4); assert.equal(await marcado(p, 'bordas'), 4);
+    await escolhe(p, 'bordas', 0); await denovo(p); assert.equal((await ve(p)).amostras, 0); await abre(p, '&bordas=4'); assert.equal((await ve(p)).amostras, 4, 'o endereço vale mais que a escolha'); return j;
+  },
+  async 'valor estragado cai no padrão, e queda tira as escolhas pesadas'() {
+    const j = await jogador(TOQUE, { gtasl_opt: JSON.stringify({ q: 'x', esc: 'muito', sens: null, inv: 7, limite: 45, bordas: 16, sombra: 9, longe: '1', sem: -1, fps: {} }) }), { p } = j; await abre(p); const v = await ve(p); assert.deepEqual([v.lado, v.alcance, v.amostras], [1536, 380, 2]); await menuNoPadrao(p);
+    await vai(p, 'nada'); await p.evaluate(() => { localStorage.gtasl_opt = JSON.stringify({ q: 2, bordas: 4, sombra: 2, longe: 0 }); localStorage.ludgero_blood_diario = JSON.stringify({ etapa: 'jogando', seg: 9, vezes: 1, versao: 'x' }); });
+    await abre(p); const d = await ve(p); assert.deepEqual([d.lado, d.alcance, d.amostras], [1536, 120, 2]); return j;
+  },
+  async 'limite de quadros, FPS e volume, com o jogo correndo'() {
+    const j = await jogador(), { p } = j; await p.addInitScript(() => { window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 7); });
+    const joga = async () => { await p.locator('#play').click(); await p.waitForFunction("document.body.classList.contains('jogando')"); await p.waitForTimeout(500); }, ritmo = () => p.evaluate(async () => { const a = V.quadros, t = performance.now(); await new Promise(r => setTimeout(r, 2000)); return (V.quadros - a) / (performance.now() - t) * 1000; });
+    await vai(p, ''); await p.waitForFunction('window.READY', null, { polling: 200 }); await joga(); const solto = await ritmo(); assert.equal(await p.locator('#fps').textContent(), '');
+    await escolhe(p, 'limite', 30); await p.locator('#verfps').click(); await grupo(p, 'som'); await p.locator('[data-som=geral]').fill('0.5'); assert.ok(await p.evaluate(() => V.ganhos.some(v => Math.abs(v - .5 ** 1.6) < 1e-6)), 'o volume chega à saída de som');
+    await joga(); const trinta = await ritmo(); assert.ok(trinta > 20 && trinta < 32, `limite de 30 deu ${trinta}`); assert.ok(solto > trinta * 1.5, `sem limite deu ${solto}`); assert.match(await p.locator('#fps').textContent(), /^[23]\d fps$/);
+    await p.reload(); await p.waitForFunction('window.READY', null, { polling: 200 }); await joga(); const ainda = await ritmo(); assert.ok(ainda > 20 && ainda < 32, `depois de recarregar deu ${ainda}`); await p.waitForFunction("/fps/.test(document.getElementById('fps').textContent)"); await grupo(p, 'som'); assert.equal(await p.locator('[data-som=geral]').inputValue(), '0.5');
+    await escolhe(p, 'limite', 60); await joga(); const sessenta = await ritmo(); assert.ok(sessenta > trinta && sessenta < 62, `limite de 60 deu ${sessenta}`);
+    const contas = await p.evaluate(async () => { const u = performance.getEntriesByType('resource').find(x => /ajustes\.js/.test(x.name)).name, { ritmoDaTela } = await import(u), r = {}; for (const [tela, limite] of [[60, 30], [60, 60], [75, 60], [90, 60], [120, 30], [120, 60], [144, 60], [60, 0]]) { const vez = ritmoDaTela(); let n = 0; for (let i = 0; i < tela * 20; i++) if (vez(1000 + i * 1000 / tela, limite)) n++; r[`${tela}/${limite}`] = Math.round(n / 20); } return r; });
+    assert.deepEqual(contas, { '60/30': 30, '60/60': 60, '75/60': 60, '90/60': 60, '120/30': 30, '120/60': 60, '144/60': 60, '60/0': 60 }); return j;
+  },
+  async 'o menu cabe na tela em cada grupo, com alvo de toque grande'() {
+    let j; for (const [n, tela] of [['computador', { viewport: { width: 1440, height: 810 } }], ['celular', TOQUE], ['celular-em-pe', { viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true }]]) {
+      if (j) await j.cx.close(); j = await jogador(tela); const { p } = j; await vai(p, '?mudo'); await p.locator('#menu.on').waitFor();
+      for (const g of ['graficos', 'controles', 'som', 'privacidade']) {
+        await grupo(p, g); await p.waitForTimeout(300); if (FOTOS) await p.screenshot({ path: path.join(FOTOS, `${n}-${g}.png`) });
+        const r = await p.evaluate(() => { const c = document.querySelector('#ops .corpo'), l = [...document.querySelectorAll('#ops button,#ops input')].filter(x => x.offsetParent && x.id !== 'bmk'), q = c.getBoundingClientRect(); return { fora: q.left < 0 || q.right > innerWidth + 1 || c.scrollWidth > c.clientWidth + 1, cortado: l.filter(x => { const t = x.querySelector('span'); return t && t.scrollWidth > t.clientWidth + 1; }).map(x => x.textContent), baixo: Math.min(...l.filter(x => x.dataset.v || x.dataset.grupo).map(x => x.getBoundingClientRect().height)) }; });
+        assert.equal(r.fora, false, `${n} ${g}`); assert.deepEqual(r.cortado, [], `${n} ${g}`); if (tela.hasTouch) assert.ok(r.baixo >= 32, `${n} ${g}: botão de ${r.baixo} px`);
+      }
+      if (FOTOS) { await grupo(p, 'graficos'); await p.evaluate(() => { document.querySelector('#ops .corpo').scrollTop = 1e4; }); await p.screenshot({ path: path.join(FOTOS, `${n}-graficos-fim.png`) }); }
+    } return j;
+  },
+};
+setTimeout(() => { console.log('RUIM: passou de 5 minutos'); process.exit(1); }, 300e3).unref(); let ruins = 0; const so = process.argv[2], fila = Object.entries(CASOS).filter(([n]) => !so || n.includes(so));
+await Promise.all([0, 1, 2].map(async () => { for (let c; c = fila.shift();) { const [nome, f] = c, t = Date.now(); try { const j = await f(); assert.deepEqual(j.quebras, []); await j.cx.close(); console.log('ok  ', nome, ((Date.now() - t) / 1000).toFixed(1) + ' s'); } catch (x) { ruins++; console.log('RUIM', nome, x.stack.slice(0, 700)); } } }));
+await b.close(); console.log(ruins ? `${ruins} casos ruins` : 'Opções certas.'); process.exit(ruins ? 1 : 0);

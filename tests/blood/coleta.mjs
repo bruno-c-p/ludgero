@@ -18,7 +18,7 @@ async function jogador({ sinais = {}, tela = { width: 900, height: 500 }, ...mai
 }
 const menu = p => p.locator('#menu.on').waitFor(), aviso = p => p.locator('#aviso').isVisible(), guardado = p => p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('ludgero_tel_')));
 const falha = p => p.evaluate(() => { setTimeout(() => { throw new TypeError('de propósito'); }); }), ate = async (f, n, nome) => { for (let i = 0; i < 100 && f() < n; i++) await dorme(50); assert.equal(f(), n, nome); };
-const opcoes = async p => { if (!await p.locator('#ops').isVisible()) await p.locator('[data-tab=ops]').click(); }, foto = async (p, n) => { if (FOTOS) await p.screenshot({ path: path.join(FOTOS, n + '.png') }); };
+const opcoes = async p => { if (!await p.locator('#ops').isVisible()) await p.locator('[data-tab=ops]').click(); await p.locator('[data-grupo=g-privacidade]').click(); }, foto = async (p, n) => { if (FOTOS) await p.screenshot({ path: path.join(FOTOS, n + '.png') }); };
 
 const CASOS = {
   async 'sem nada no endereço, a sessão e a falha chegam'() {

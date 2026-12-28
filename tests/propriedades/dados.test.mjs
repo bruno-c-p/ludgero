@@ -26,8 +26,7 @@ test('387e03df: a porta aberta não leva nada do meio do carro (para-brisa, banc
   for (const [x, y, z] of d.pontos) assert.ok(Math.abs(x) > .3, `${nome}${fim}: vai com a porta um ponto a ${Math.abs(x).toFixed(2)} m do meio (y ${y.toFixed(2)}, z ${z.toFixed(2)})`);
   return d.pontos.length;
 }));
-// o Palio fica de fora: hoje a porta dele leva uma ponta da tábua a 33 cm do meio (interior0, y 0,95, z 0,52), defeito do dado gravado
-test('2c65f7d7: o painel à frente de quem dirige fica no carro quando a porta abre', () => emTodos(TODAS.filter(c => c.nome !== 'palio'), ({ nome, fim }, d) => {
+test('2c65f7d7: o painel à frente de quem dirige fica no carro quando a porta abre', () => emTodos(TODAS, ({ nome, fim }, d) => {
   const [, vy, vz] = d.volante; for (const [x, y, z] of d.pontos) if (y > vy - .1 && y < vy + .25 && z > vz - .1 && z < vz + .35) assert.ok(Math.abs(x) > .45, `${nome}${fim}: a porta leva o painel, a ${Math.abs(x).toFixed(2)} m do meio (y ${y.toFixed(2)}, z ${z.toFixed(2)})`);
   return d.pontos.length;
 }));

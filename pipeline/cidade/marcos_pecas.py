@@ -1,9 +1,7 @@
-# Prédios que todo mundo conhece e que o gerador de sítios fazia como galpão: escritório da CEGERO e entrada do Colégio Evolução.
-# Lugar e tamanho da planta vêm do mapa. Alturas a olho.
 from dest4_pecas import *
 from kit import MT
-MT['verniz'] = 35 # vidro liso e brilhante, sem cortina atrás
-def blocado(p, s, xc, y, h, z, c, w=.66, t=.21, vao=.2): # letra de traço reto com peças grandes: a curva miúda da letra comum some de longe no celular fraco
+MT['verniz'] = 35
+def blocado(p, s, xc, y, h, z, c, w=.66, t=.21, vao=.2):
     T = dict(C='ltb', E='ltmb', G='ltbqg', O='ltbr', R='ltmua'); p.mat('liso', c); x0 = xc - (len(s) * (w + vao) - vao) / 2; m = h / 2
     R = dict(l=(0, t, 0, h), r=(w - t, w, 0, h), t=(0, w, h - t, h), b=(0, w, 0, t), m=(0, w * .9, m - t / 2, m + t / 2), q=(w - t, w, 0, m), g=(w * .45, w, m - t / 2, m + t / 2), u=(w - t, w, m - t / 2, h))
     for i, k in enumerate(s):
@@ -11,7 +9,7 @@ def blocado(p, s, xc, y, h, z, c, w=.66, t=.21, vao=.2): # letra de traço reto 
         for q in T[k]:
             if q == 'a': p.quad((x + w - t, y, z), (x + w, y, z), (x + w * .62, y + m, z), (x + w * .62 - t, y + m, z))
             else: a, b, e, f = R[q]; p.quad((x + a, y + e, z), (x + b, y + e, z), (x + b, y + f, z), (x + a, y + f, z))
-def cegero(p): # três pisos cinza-claros com faixas brancas e, à direita, a torre quadrada de vidro verde-azulado; x = 0 na esquerda de quem olha do pátio
+def cegero(p):
     L, D, P = 11.6, 27, 3.3; H = 3 * P; b, fx_ = 0xc9ccce, 0xe9eaea
     f = lambda w, n, r=0: [v for k in range(3) for v in jan(w, n, 1 + k * P, 1.7, 1.3, 'm', 0x8f969a, r + k)]
     fr = [v for v in f(L, 4) if v['y'] > 2 or abs(v['x'] + .85 - L / 2) > 2.2] + [dict(k='V', x=L / 2 - 1.1, y=.02, w=2.2, h=2.5, c=0x5d6a6c)]
@@ -26,14 +24,14 @@ def cegero(p): # três pisos cinza-claros com faixas brancas e, à direita, a to
             w = x1 - x0 if q in 'af' else z1 - z0; p.mat('verniz', 0x3f7f7c); p.quad((.35, .3, .05), (w - .35, .3, .05), (w - .35, h - .7, .05), (.35, h - .7, .05)); p.mat('alu', 0x9fb3b1)
             [p.cx(.35, w - .35, y - .04, y + .04, .05, .1, 0, 'b') for y in np.arange(3.3, h - 1, 3.3)]; [p.cx(x - .04, x + .04, .3, h - .7, .05, .1, 0, 'tb') for x in (w / 3, 2 * w / 3)]
     solido(p, x0, x1, z0, z1, -1.6, h)
-def evolucao(p): # testeira cinza-clara sobre pilares laranja, com o nome em preto; o lugar na frente do galpão é deduzido
+def evolucao(p):
     L = p.L; la, ci = 0xe07a24, 0xd3d5d4
     p.mat('reboco', la, 5)
     for x in (.3, L / 2 - 2.6, L / 2 + 2.2, L - .7): p.cx(x, x + .4, p.low, 3.1, -.55, -.15, 0, 'b'); solido(p, x, x + .4, -.55, -.15, -1, 3.1)
     p.mat('reboco', ci, 5); p.cx(0, L, 3.1, 4.9, -3.1, 0, 0, ''); nome(p, 'COLÉGIO EVOLUÇÃO', L / 2, 3.65, .72, .02, 0x1c1c1e, L - 1.4)
     p.mat('liso', 0x2a2c2e); [p.cx(x - .12, x + .12, 4.9, 5.12, -.3, -.05, 0, 'b') for x in np.linspace(1.5, L - 1.5, 4)]; solido(p, 0, L, -3.1, 0, 3.1, 4.9)
 
-def comercio(letreiro, parede, faixa, letra, pisos=2, porta=0x2a2c2e, sacada=0, larg=.7, vitrine=1, ramo=0): # loja simples de fachada reta: vitrine, faixa com o nome e janelas em cima.
+def comercio(letreiro, parede, faixa, letra, pisos=2, porta=0x2a2c2e, sacada=0, larg=.7, vitrine=1, ramo=0):
     def f(p):
         L, D = p.L, p.D; H = 3.5 + 3.1 * (pisos - 1); n = max(2, round(L / 3.2)); w = L / n - .5
         fr = [(dict(k='W', ramo=ramo, x=(i + .5) * L / n - w / 2, y=.05, w=round(w, 2), h=2.45, c=porta) if vitrine else dict(k='V', x=(i + .5) * L / n - 1, y=.02, w=2., h=2.45, c=porta) if i == n // 2 else dict(k='m', x=(i + .5) * L / n - w / 2, y=.05, w=round(w, 2), h=2.45, c=porta)) for i in range(n)] + ([] if pisos < 2 else jan(L, n, 4.55, 1.6, 1.3, 'm', porta))
@@ -42,7 +40,7 @@ def comercio(letreiro, parede, faixa, letra, pisos=2, porta=0x2a2c2e, sacada=0, 
         p.mat('liso', faixa); p.cx(0, L, 2.7, 3.5, .02, .14, 0, 'tb'); nome(p, letreiro, L / 2, 2.92, .42, .15, letra, L * larg)
         if sacada: p.mat('concreto', 0xb9b7b0); p.cx(L * .08, L * .92, 3.6, 3.72, 0, 1, 0, 'tb'); p.mat('verniz', 0xa3b3b6); p.cx(L * .08, L * .92, 3.72, 4.6, .94, .98, 0, 'tb')
     return f
-def concreteira(p): # pátio de brita com dois silos amarelos altos, galpão branco no fundo e muro baixo; medidas a olho
+def concreteira(p):
     L, D = p.L, p.D; am = 0xe3b31c; tapete(p, 0, L, -D, 0, 'concreto', 0x9d968a, .05, 5)
     for x in (L * .3, L * .3 + 4.2):
         p.mat('liso', am); p.tubo([(x, 2.2, -12), (x, 4.2, -12), (x, 12, -12), (x, 12.6, -12)], [.35, 1.5, 1.5, .9], 14); p.mat('zinco', 0x8a8d8f); [p.cx(x + a - .09, x + a + .09, -1, 4.4, -12 + b - .09, -12 + b + .09, 0, 'b') for a in (-1.2, 1.2) for b in (-1.2, 1.2)]; solido(p, x - 1.4, x + 1.4, -13.4, -10.6, -1, 12)

@@ -1,4 +1,3 @@
-// Chevrolet Vectra sedã da segunda geração, já com a frente de 2000: a pele. Medidas reais: 4,49 x 1,71 x 1,42 m, entre-eixos 2,64 m. As curvas saíram de quatro fotos de fábrica resolvidas juntas (câmera, pontos e contorno), com erro médio de 8 mm no contorno.
 import { cria } from './serie_forma.js';
 import { suave, mix } from './geo.js';
 export const EIXO = { zd: 1.322, zt: -1.314, r: .316, xd: .700, xt: .702 };
@@ -14,7 +13,6 @@ export const PAR = { volumes: 3, cintura: 0.95, arcos: [ARCO.d, ARCO.t],
   teto: [[-1.2, 1.349], [-0.9, 1.400], [-0.5, 1.433], [-0.1, 1.426], [0.1, 1.405], [0.3, 1.361], [0.5, 1.297]],
   brisa: [[0.92, 1.009], [1.02, 0.858], [1.12, 0.709], [1.24, 0.518], [1.34, 0.347]],
   k: { c2: 0.033, c4: 0.157, f2: 0.221, f4: 0.187, b2: 0.230, t2: -0.004, t4: 0.046, r2: 0.116, r4: 0.148, v2: 0.127, v4: 0.036, cl: 0.132, fl: 0.112, rl: 0.112, bl: 0.071, tl: 0.099, vl: 0.102, cf: 0.053, tb: 0.051, tv: 0.056, ct: 0.051, cc: 0.047, pl: 0.011, pk: 0.034, as: 0.022 } };
-// aba fina em volta das rodas, para-choques que saem da própria pele num degrau e soleira saltada
 const aba = (y, z, a) => { const d = Math.hypot(z - a.z, y - a.y); return .0075 * suave(a.r + .046, a.r + .036, d) * suave(a.r - .06, a.r - .02, d); };
 export const forma = cria(PAR, (f, x, y, z) => {
   if (x > .6) f -= z > 0 ? aba(y, z, ARCO.d) : aba(y, z, ARCO.t);

@@ -1,10 +1,7 @@
-/// Pessoas na rua: quem anda na calçada, quem conversa e passeia na praça, quem desvia de carro e quem não desviou a tempo.
-/// Quantidades, distâncias e tempos são os de game/js/life.js e game/js/vida_praca.js.
 namespace jogo
 
 const NA_CALCADA: [f32; 3] = [16.0, 32.0, 48.0]
 const PERTO_DA_PRACA: [f32; 3] = [5.0, 8.0, 16.0]
-/// Moradores de bicicleta cruzando a praça.
 const DE_BICI: [u64; 3] = [2, 4, 6]
 const NA_PRACA: [f32; 3] = [4.0, 8.0, 12.0]
 const COM_PAPEL: [u64; 3] = [13, 23, 36]
@@ -26,7 +23,6 @@ pub fn Faz.numero(f: Faz) -> f32 {
     }
 }
 
-/// Lugar de quem está sendo tirado de um veículo: qual é, se ia do lado do motorista e por que lado sai.
 @derive(Copy)
 pub struct Banco { pub tem: bool = false, pub i: u64 = 0, pub par: bool = false, pub lado: f32 = 1.0 }
 
@@ -34,62 +30,40 @@ pub struct Banco { pub tem: bool = false, pub i: u64 = 0, pub par: bool = false,
 pub struct Alguem {
     pub id: u32 = 0, pub lin: u64 = 0
     pub x: f32 = 0.0, pub y: f32 = 0.0, pub z: f32 = 0.0, pub yaw: f32 = 0.0, pub s: f32 = 1.0
-    /// rapidez de agora e a de passeio
     pub sv: f32 = 0.0, pub pv: f32 = 1.2
     pub faz: Faz = .Calcada
     pub corpo: Corpo = Corpo {}, pub camisa: u32 = 0, pub pele: u64 = 0
     pub dist: f32 = 999.0, pub visto: bool = false, pub nova: bool = true
-    /// tempo até mudar de ideia; caído, quanto falta para levantar
     pub t: f32 = 0.0, pub espera: f32 = 0.0, pub conversa: bool = false, pub vez: f32 = 0.0
-    // calçada
     pub rua: u64 = 0, pub d: f32 = 0.0, pub dir: f32 = 1.0, pub lado: f32 = 1.0
-    // praça: papel fixo ou destino, com o caminho em TRILHA; quem tem líder anda ao lado dele
     pub papel: u64 = 0, pub alvo: u64 = 0, pub ponto: u64 = 0, pub falta: u64 = 0, pub volta_: bool = false, pub lider: u32 = 0
     pub tt: f32 = 1.6, pub tx: f32 = 0.0, pub tz: f32 = 0.0, pub presa: f32 = 0.0, pub des: f32 = 0.0, pub dea: f32 = 0.0
-    /// indo embora
     pub embora: bool = false, pub some: bool = false
-    /// na porta da igreja: ponto de PORTA_DA_IGREJA mais um (0 é fora dela), se está entrando e o quanto anda para o lado
     pub porta: u64 = 0, pub entra: bool = false, pub ao_lado: f32 = 0.0
-    /// veio do Nordeste (1) ou da Venezuela (2) e fala do seu jeito; até quando não reclama de novo
     pub terra: u32 = 0, pub calado: f32 = 0.0
-    /// ainda no banco do veículo que o jogador está tomando, e quanto falta para sair dele (1 sentado, 0 na rua)
     pub preso: bool = false, pub sai: f32 = 1.0, pub banco: Banco = Banco {}
-    /// de bicicleta ao lado de outro: 1 emparelhado, 0 atrás
     pub emp: f32 = 1.0
     pub vx: f32 = 0.0, pub vy: f32 = 0.0, pub vz: f32 = 0.0, pub giro: f32 = 0.0, pub foge: f32 = 0.0
-    /// saúde; é policial; está com a arma apontada
-    /// aparência; na sala, número da pessoa e quem a simula mais um (0 sou eu)
     pub semente: u32 = 1, pub nid: u64 = 0, pub longe: u32 = 0
-    /// está de prosa; para onde aponta a arma; amigo: segundos desde o último soco, com que mão, e se está no ar (1), nadando (2) ou apontando (3)
     pub prosa: bool = false, pub aponta: f32 = 0.0, pub golpe: f32 = 9.0, pub canhota: bool = false, pub solta: u32 = 0
-    /// segundos desde a última pancada, de que lado ela veio no corpo e quanto ainda fica tonta por causa dela
     pub dor: f32 = 9.0, pub dor_x: f32 = 0.0, pub dor_z: f32 = 0.0, pub zonza: f32 = 0.0
-    /// segundos desde o último tiro que deu
     pub atirou: f32 = 9.0
     pub vida: f32 = 60.0, pub pm: bool = false, pub mira: bool = false
-    /// na sala: caída na tela de quem a simula, e o tombo já começou aqui
     pub caiu: bool = false
 }
 
 pub struct Povo {
     pub l: Vec<Alguem>
-    /// linhas da tabela de ossos em uso; a primeira é do jogador
     linhas: Vec<bool>
     pub id: u32
-    /// quando cada papel da praça pode voltar a ter alguém
     ate: Vec<f32>
-    /// corpo inteiro (atleta.blood) de quem está perto
     pub at: Vec<Inteiro>
-    /// aparelhos da academia em uso: x, z, giro e feitio de cada um, para o desenho; os dois últimos são os de quem joga (treino.blood)
     pub gin: [f32; 20]
-    /// as últimas camisas que saíram à rua: vizinho não aparece com a mesma
     tons: Vec<u32>
 }
 
-/// `soco`: segundos desde o último golpe; `pitch`: para onde aponta a arma. `uso`: último quadro em que apareceu.
 pub struct Inteiro { pub id: u32, pub a: Atleta, pub uso: u64 }
 
-/// Altura do quadril de quem está com o corpo inteiro; -1 para os outros.
 pub fn Povo.quadril(p: Povo, id: u32) -> f32 {
     for a in p.at { if a.id == id { return a.a.rf[1] } }
     -1.0
@@ -101,9 +75,6 @@ pub fn Povo.novo() -> Povo {
     p
 }
 
-// ---------- movimento do corpo ----------
-
-/// Troca para o movimento `k`, a partir de `t`, em `tempo` segundos.
 priv fn Corpo.muda(mut c: Corpo, k: u64, t: f32, tempo: f32) {
     c.a = c.b
     c.ta = c.tb
@@ -121,7 +92,6 @@ priv fn Corpo.corre_tempo(mut c: Corpo, dt: f32) {
     c.tomba = std.f32.max(0.0, c.tomba - dt * 0.9)
 }
 
-/// Andando ou correndo a `v` m/s: o passo que tem essa rapidez, no compasso do anterior.
 pub fn Corpo.passeia(mut c: Corpo, g: Gente, v: f32, dt: f32) {
     let k: u64 = if v < 0.95 { 0 } else if v < 1.18 { 1 } else if v < 1.42 { 2 } else if v < 2.2 { 3 } else { 4 }
     c.fala = std.f32.max(0.0, c.fala - dt * 2.0)
@@ -136,7 +106,6 @@ pub fn Corpo.passeia(mut c: Corpo, g: Gente, v: f32, dt: f32) {
     c.corre_tempo(dt)
 }
 
-/// De pé, sem fazer nada: reveza os jeitos de ficar parado.
 pub fn Corpo.para(mut c: Corpo, g: Gente, dt: f32, mut so: Sorte) { c.reveza(g, PARADO, 4, dt, mut so) }
 
 priv fn Corpo.reveza(mut c: Corpo, g: Gente, de: u64, n: u64, dt: f32, mut so: Sorte) {
@@ -152,13 +121,11 @@ priv fn Corpo.reveza(mut c: Corpo, g: Gente, de: u64, n: u64, dt: f32, mut so: S
     c.corre_tempo(dt)
 }
 
-/// Conversa de pé: a vez de falar passa de um para o outro.
 pub fn Corpo.conversa(mut c: Corpo, g: Gente, vez: f32, tempo: f32, dt: f32, mut so: Sorte) {
     let u = tempo * 0.11 + vez
     if u - std.f32.floor(u) < 0.5 { c.reveza(g, FALA, 3, dt, mut so) } else { c.reveza(g, OUVE, 2, dt, mut so) }
 }
 
-/// De pé e de frente, sem olhar em volta: o corpo de quem treina, que só se mexe com o exercício.
 pub fn Corpo.firme(mut c: Corpo, dt: f32) {
     c.assento = 0.0
     c.fala = std.f32.max(0.0, c.fala - dt * 2.0)
@@ -170,7 +137,6 @@ pub fn Corpo.firme(mut c: Corpo, dt: f32) {
     c.tb = 0.0
 }
 
-/// Fica num movimento só. `conversa`: fala sentado, com as pernas paradas.
 pub fn Corpo.fixo(mut c: Corpo, k: u64, conversa: bool, vez: f32, tempo: f32, dt: f32, mut so: Sorte) {
     if c.b != k {
         c.muda(k, so.u() * 20.0, 0.35)
@@ -184,9 +150,6 @@ pub fn Corpo.fixo(mut c: Corpo, k: u64, conversa: bool, vez: f32, tempo: f32, dt
     c.corre_tempo(dt)
 }
 
-// ---------- quem aparece e quem some ----------
-
-/// Uma aparência e o número que a repete na tela dos outros.
 priv fn Jogo.sorteia_jeito(mut j: Jogo) -> (Jeito, u32) {
     let n: u32 = 1
     let v = Jeito {}
@@ -195,7 +158,6 @@ priv fn Jogo.sorteia_jeito(mut j: Jogo) -> (Jeito, u32) {
         n = (j.vida.so.u() * 8.0e6).to_u32() + 1
         let so = Sorte { s: n }
         v = Jeito.qualquer(mut so)
-        // sem camisa trocada fica a da foto, e duas mulheres vêm de rosa nela
         let rosa = v.av == 0 || v.av == 2
         tom = if v.camisa != DA_FOTO { v.camisa } else if rosa { 0x2000000 } else { 0x1000000 + v.av.to_u32() }
         if (v.camisa == DA_FOTO && !rosa) || !j.povo.tons.contains(tom) { break }
@@ -205,7 +167,6 @@ priv fn Jogo.sorteia_jeito(mut j: Jogo) -> (Jeito, u32) {
     (v, n)
 }
 
-/// Uma pessoa que não se parece com quem já está por perto.
 pub fn Jogo.nova_pessoa(mut j: Jogo, x: f32, z: f32) -> u32 {
     let lin = j.povo.ocupa_linha()
     if lin == NAO { return 0 }
@@ -229,7 +190,6 @@ pub fn Jogo.nova_pessoa(mut j: Jogo, x: f32, z: f32) -> u32 {
     id
 }
 
-/// Uma linha livre da tabela de ossos, já reservada.
 pub fn Povo.ocupa_linha(mut p: Povo) -> u64 {
     for i in 1..LINHAS {
         if !p.linhas[i] {
@@ -255,8 +215,6 @@ priv fn Povo.tira(mut p: Povo, i: u64) {
     p.linhas[lin] = false
 }
 
-/// Um quadro de quem tem papel na praça: senta, conversa, atende no quiosque, fotografa, mexe no celular ou usa a academia. As contas são
-/// as de `anima` em game/js/vida_praca.js. `s`: tamanho da pessoa; `acaso`: número só dela.
 pub fn Jogo.faz_papel(mut j: Jogo, mut c: Corpo, k: u64, s: f32, vez: f32, acaso: f32, dt: f32) {
     let f = PAPEIS[k]
     let e = 1.0f32 / s
@@ -298,7 +256,6 @@ pub fn Jogo.faz_papel(mut j: Jogo, mut c: Corpo, k: u64, s: f32, vez: f32, acaso
 
 priv fn vezes_v(v: [f32; 3], k: f32) -> [f32; 3] { [v[0] * k, v[1] * k, v[2] * k] }
 
-/// Deixa o papel: solta as mãos e os pés e devolve o corpo ao passo normal.
 pub fn Jogo.larga_papel(mut j: Jogo, mut c: Corpo, k: u64, dt: f32) {
     if c.fe < 0.01 && c.fd < 0.01 && c.incl == 0.0 && c.fp == 0.0 && c.cab < 0.01 { return }
     let nada: [f32; 3] = [0.0f32; 3]
@@ -315,7 +272,6 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
     let q = j.vida.q
     let na_calcada: f32 = 0.0
     let na_praca: f32 = 0.0
-    // chovendo, a praça se esvazia
     let molha = j.tempo_.chuva > 0.4
     let i: u64 = 0
     while i < j.povo.l.len() {
@@ -341,7 +297,6 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
     }
     if j.sala.calma() { return }
     let da_praca = hip(x, z + 30.0)
-    // calçada: algumas tentativas por vez, como quem sorteia rua a cada quadro
     let max = (if da_praca < 130.0 { PERTO_DA_PRACA[q] } else { NA_CALCADA[q] }) * mistura(1.0, 0.4, noite) * (1.0f32 - j.tempo_.molhado * 0.6)
     for _ in 0..12u64 {
         if na_calcada >= max || j.vida.urbanas.len() == 0 { break }
@@ -362,7 +317,6 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
         na_calcada += 1.0
     }
     if da_praca > 190.0 { return }
-    // rodas de conversa da praça
     for k in 0..PAPEIS.len() {
         let f = PAPEIS[k]
         let d = hip(f.x - x, f.z - z)
@@ -376,23 +330,19 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
         j.povo.l[i].yaw = f.yaw
         j.povo.l[i].vez = f.vez
         if f.y > 0.0 { j.povo.l[i].y = f.y }
-        // quem está com o rosto no aparelho não usa óculos
         if f.k.gesto == 1 || f.k.gesto == 2 { j.gente.jeitos[j.povo.l[i].lin].oculos = 0 }
         j.gente.jeitos[j.povo.l[i].lin].fone = false
         j.povo.l[i].terra = if f.ne { 1 } else { 0 }
         j.povo.ate[k] = j.tempo + 90.0
     }
-    // quem passeia
     if molha { return }
     if da_praca > 130.0 || na_praca >= NA_PRACA[q] * (if noite > 0.8 { 0.3f32 } else { 1.0f32 }) || !(cheio || j.vida.so.u() < 0.22) { return }
-    // de cada cinco, dois saem da igreja
     if !cheio && j.vida.so.u() < 0.4 {
         let (px, pz) = PORTA_DA_IGREJA[4]
         if hip(px - x, pz - z) < 14.0 || j.nova_pessoa(px, pz) == 0 { return }
         let k = j.povo.l.len() - 1
         j.povo.l[k].faz = .Passeio
         j.povo.l[k].porta = 4
-        // o piso da igreja, que fica acima do terreno
         j.povo.l[k].y = 49.7
         j.povo.l[k].yaw = 2.371
         return
@@ -405,7 +355,6 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
     let (px, pz) = if ponto == 0 { (DESTINOS[a].0, DESTINOS[a].1) } else { passo_de(ini, n, vol, ponto - 1) }
     let (nx, nz) = passo_de(ini, n, vol, ponto)
     if cheio {
-        // aparece no meio do trecho
         let t = 0.1f32 + j.vida.so.u() * 0.7
         px = mistura(px, nx, t)
         pz = mistura(pz, nz, t)
@@ -424,7 +373,6 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
     j.povo.l[k].yaw = yaw
     let terra: u32 = if j.vida.so.u() < 0.22 { 1 } else { 0 }
     j.povo.l[k].terra = terra
-    // às vezes vem acompanhada
     if j.vida.so.u() < 0.38 && j.nova_pessoa(px + std.f32.cos(yaw) * 0.7, pz - std.f32.sin(yaw) * 0.7) != 0 {
         let k = j.povo.l.len() - 1
         j.povo.l[k].faz = .Passeio
@@ -435,7 +383,6 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
     }
 }
 
-/// Morador que cruza a praça de bicicleta: entra por uma saída e vai até outra.
 pub fn solta_ciclista(mut j: Jogo, cheio: bool) {
     let (x, _, z) = j.onde_esta()
     if hip(x, z + 30.0) > 130.0 || j.tempo_.chuva > 0.4 || !(cheio || j.vida.so.u() < 0.1) { return }
@@ -454,7 +401,6 @@ pub fn solta_ciclista(mut j: Jogo, cheio: bool) {
     let yaw = std.f32.atan2(nx - px, nz - pz)
     let p = Alguem { pv: 2.7f32 + j.vida.so.u() * 0.9, faz: .Passeio, alvo: b, ponto: ini, falta: quantos - ponto, volta_: vol, tx: px, tz: pz, embora: true }
     let num = j.poe_ciclista(px, pz, yaw, p)
-    // mais da metade vem em dupla: ao lado quando cabe, atrás quando não
     if num == 0 || n + 1 >= DE_BICI[j.vida.q] || j.vida.so.u() > 0.6 { return }
     let (s, c) = std.f32.sin_cos(yaw)
     let cabe = j.folgado(px + c * 1.15, pz - s * 1.15)
@@ -462,7 +408,6 @@ pub fn solta_ciclista(mut j: Jogo, cheio: bool) {
     let _ = if cabe { j.poe_ciclista(px + c * 1.15, pz - s * 1.15, yaw, q) } else { j.poe_ciclista(px - s * 2.4, pz - c * 2.4, yaw, q) }
 }
 
-/// Uma bicicleta com gente em cima. Devolve o número dela, ou zero.
 priv fn Jogo.poe_ciclista(mut j: Jogo, x: f32, z: f32, yaw: f32, p: Alguem) -> u32 {
     let t = BICIS + 1 + j.vida.so.ate(2)
     if !j.tem[t] { return 0 }
@@ -474,7 +419,6 @@ priv fn Jogo.poe_ciclista(mut j: Jogo, x: f32, z: f32, yaw: f32, p: Alguem) -> u
     num
 }
 
-/// Há um metro livre de parede em volta deste ponto da praça.
 priv fn Jogo.folgado(mut j: Jogo, x: f32, z: f32) -> bool {
     let y = j.m.pisa(x, z, j.m.altura(x, z) + 1.0)
     j.cid.paredes.perto(x, z, 1.0, mut j.perto)
@@ -485,12 +429,10 @@ priv fn Jogo.folgado(mut j: Jogo, x: f32, z: f32) -> bool {
     true
 }
 
-/// Quem pedala ao lado de outro: para onde ir e a que velocidade. Fica para trás onde não cabem dois.
 priv fn Jogo.acompanha(mut j: Jogo, c: Carrinho, mut p: Alguem, dt: f32) -> (f32, f32) {
     let k = NAO
     for i in 0..j.carros.len() { if j.carros[i].num == p.lider && j.carros[i].dono == .Morador { k = i } }
     if k == NAO {
-        // ficou só: segue sozinho para a saída mais perto
         p.lider = 0
         p.passeia_de(mut j.vida.so)
         p.embora = true
@@ -512,7 +454,6 @@ priv fn Jogo.acompanha(mut j: Jogo, c: Carrinho, mut p: Alguem, dt: f32) -> (f32
     (limita(lv + f * 0.7, 0.0, 4.6), std.f32.atan2(x + s * a, z + co * a))
 }
 
-/// Guidão e pedal de quem passeia de bicicleta: segue a trilha, abre de quem está na frente e espera se não couber.
 pub fn Jogo.pedala_na_praca(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: f32) {
     let p = q.passa
     let (jx, _, jz) = j.onde_esta()
@@ -534,7 +475,6 @@ pub fn Jogo.pedala_na_praca(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: 
         for k in 0..np + 1 + j.carros.len() {
             if k == np && j.em() != .None { continue }
             if k > np && j.carros[k - np - 1].num == c.num && j.carros[k - np - 1].dono == .Morador { continue }
-            // o par não conta como obstáculo
             if k > np && (j.carros[k - np - 1].num == p.lider || j.mots[k - np - 1].passa.lider == c.num) && j.carros[k - np - 1].dono == .Morador { continue }
             let (ox, oz) = if k < np { (j.povo.l[k].x, j.povo.l[k].z) } else if k == np { (jx, jz) } else { (j.carros[k - np - 1].x, j.carros[k - np - 1].z) }
             let ex = ox - c.x
@@ -547,7 +487,6 @@ pub fn Jogo.pedala_na_praca(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: 
             if modulo(l) < 0.7 { v = std.f32.min(v, std.f32.max(0.0, (f - 1.35) * 1.1)) }
         }
         a += limita(vira * 0.75, -0.8, 0.8)
-        // ninguém saiu da frente: passa devagar
         if p.presa > 0.0 { v = std.f32.max(v, 0.9) }
     }
     let e = volta(a - c.yaw)
@@ -559,7 +498,6 @@ pub fn Jogo.pedala_na_praca(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: 
     q.passa = p
 }
 
-/// Sorteia para onde ir, na proporção da vontade.
 priv fn destino(mut so: Sorte, menos: u64, sai: bool) -> u64 {
     let soma: f32 = 0.0
     for k in 0..DESTINOS.len() { if k != menos && (DESTINOS[k].3 || !sai) { soma += DESTINOS[k].2 } }
@@ -574,7 +512,6 @@ priv fn destino(mut so: Sorte, menos: u64, sai: bool) -> u64 {
     ult
 }
 
-/// Começo e tamanho do caminho de `a` até `b`; o terceiro diz se é para ler de trás para a frente.
 priv fn trilha(a: u64, b: u64) -> (u64, u64, bool) {
     for (i, k, ini, n) in TRILHAS {
         if i == a && k == b { return (ini, n, false) }
@@ -583,16 +520,13 @@ priv fn trilha(a: u64, b: u64) -> (u64, u64, bool) {
     (0, 0, false)
 }
 
-/// O ponto `k` do caminho. Na volta, o último é o próprio destino.
 priv fn passo_de(ini: u64, n: u64, vol: bool, k: u64) -> (f32, f32) {
     if !vol { return TRILHA[ini + k] }
     if k + 1 < n { return TRILHA[ini + n - 2 - k] }
-    // de onde o caminho sai: o destino que está mais perto do primeiro ponto dele
     for (a, _, i, _) in TRILHAS { if i == ini { return (DESTINOS[a].0, DESTINOS[a].1) } }
     TRILHA[ini]
 }
 
-/// Escolhe um destino e vai. Quem está fora do caminho entra nele pelo ponto mais perto.
 priv fn Alguem.vai_para(mut p: Alguem, de: u64, b: u64) {
     let (ini, n, vol) = trilha(de, b)
     p.alvo = b
@@ -602,14 +536,12 @@ priv fn Alguem.vai_para(mut p: Alguem, de: u64, b: u64) {
     p.tt = 1.6
 }
 
-/// Larga o papel e vira alguém que passeia.
 priv fn Alguem.passeia_de(mut p: Alguem, mut so: Sorte) {
     p.faz = .Passeio
     p.embora = true
     p.lider = 0
     p.porta = 0
     p.espera = 0.0
-    // entra pela trilha que passa mais perto
     let melhor: f32 = 1.0e9
     for (a, b, ini, n) in TRILHAS {
         if !DESTINOS[b].3 { continue }
@@ -626,7 +558,6 @@ priv fn Alguem.passeia_de(mut p: Alguem, mut so: Sorte) {
     }
 }
 
-/// Lugar no chão ao lado do veículo `c`, a `l` metros para a esquerda e `f` para a frente do meio dele, e se cabe alguém ali em pé.
 pub fn Jogo.ao_pe(mut j: Jogo, c: u64, l: f32, f: f32) -> (f32, f32, bool) {
     let v = j.carros[c]
     let (s, co) = std.f32.sin_cos(v.yaw)
@@ -642,7 +573,6 @@ pub fn Jogo.ao_pe(mut j: Jogo, c: u64, l: f32, f: f32) -> (f32, f32, bool) {
     (x, z, true)
 }
 
-/// Por que lado dá para abrir a porta: 1 esquerda, -1 direita, 0 nenhum.
 pub fn Jogo.porta_livre(mut j: Jogo, c: u64) -> f32 {
     let l = FROTA[j.carros[c].tipo].hx + 0.65
     let f = if FROTA[j.carros[c].tipo].caminhao { FROTA[j.carros[c].tipo].banco[2] } else { 0.0f32 }
@@ -650,9 +580,6 @@ pub fn Jogo.porta_livre(mut j: Jogo, c: u64) -> f32 {
     0.0
 }
 
-/// Quem dirigia sai pela porta desse lado e foge, uma vez só: o veículo fica sem ninguém. É a mesma pessoa que se via no volante,
-/// com a linha da tabela que ela já ocupava. Da viatura saem todos os que estão dentro. Devolve o número de quem saiu.
-/// Com `segura`, quem sai continua sentado, preso, até `embarcando` puxar.
 pub fn Jogo.expulsa(mut j: Jogo, c: u64, lado: f32, segura: bool) -> [u32; 2] {
     let v = j.carros[c]
     let m = j.mots[c]
@@ -670,7 +597,6 @@ pub fn Jogo.expulsa(mut j: Jogo, c: u64, lado: f32, segura: bool) -> [u32; 2] {
     let semente = so.s
     let lin = q.lin
     if !q.tem {
-        // de longe ela ainda não tinha corpo
         lin = j.povo.ocupa_linha()
         if lin == NAO { return saiu }
         let r = if v.pm { Jeito.farda(semente) } else { Jeito.qualquer(mut so) }
@@ -678,7 +604,6 @@ pub fn Jogo.expulsa(mut j: Jogo, c: u64, lado: f32, segura: bool) -> [u32; 2] {
         j.gente.arruma(r, lin)
     }
     let (x, z) = if moto { (v.x, v.z) } else { (v.x + co * l, v.z - s * l) }
-    // pancada violenta de frente: sai pelo para-brisa
     let voa = !moto && v.golpe >= VOA
     let (onde, voo) = if voa { j.pelo_vidro(c, v.voa) } else { ([x, v.y, z], Tombo {}) }
     if voa {
@@ -693,14 +618,12 @@ pub fn Jogo.expulsa(mut j: Jogo, c: u64, lado: f32, segura: bool) -> [u32; 2] {
         p.vida = 90.0
         p.espera = 1.0
     }
-    // sai com os tiros que já levou
     p.vida -= m.ferido
     j.mots[c].ferido = 0.0
     saiu[0] = p.id
     let k = j.povo.l.len()
     j.povo.l.push(p)
     if v.pm && m.dentro > 1 {
-        // o parceiro sai pela outra porta, ou atrás do primeiro
         let (x, z, livre) = j.ao_pe(c, 0.0f32 - l, 0.0)
         if !livre {
             let (a, b, _) = j.ao_pe(c, l, -1.0)
@@ -732,7 +655,6 @@ pub fn Jogo.expulsa(mut j: Jogo, c: u64, lado: f32, segura: bool) -> [u32; 2] {
         let vy = limita(1.6f32 + r * 0.16, 1.5, 4.6)
         j.povo.l[k].cai(v.vx * 0.85, v.vz * 0.85, vy, 2.2f32 + r * 0.06)
         if q.tem && !v.pm {
-            // cai com a pose em que ia montada
             let p = j.povo.l[k]
             p.y = v.y
             p.dist = q.dist
@@ -758,14 +680,12 @@ pub fn Jogo.expulsa(mut j: Jogo, c: u64, lado: f32, segura: bool) -> [u32; 2] {
     saiu
 }
 
-/// O jogador a pé não atravessa ninguém: devagar, a pessoa dá passagem; correndo, ela leva o encontrão e cambaleia, e ele perde embalo.
 priv fn esbarra(mut p: Alguem, mut j: Jogo, dt: f32) {
     if j.caido > 0.0 || j.embarque.tem || modulo(p.y - j.eu.y) > 1.2 { return }
     let dx = p.x - j.eu.x
     let dz = p.z - j.eu.z
     let d = std.f32.max(hip(dx, dz), 0.03)
     let (nx, nz) = (dx / d, dz / d)
-    // de frente, ela sai para o lado para onde já está um pouco
     let vem = j.eu.vx * nx + j.eu.vz * nz
     if vem > 2.4 && p.dor > 0.7 && p.zonza <= 0.0 {
         let v = hip(j.eu.vx, j.eu.vz)
@@ -781,7 +701,6 @@ priv fn esbarra(mut p: Alguem, mut j: Jogo, dt: f32) {
     p.z += nz * e
 }
 
-/// Quem foge ou persegue não passa por dentro de outra pessoa de pé: os dois se desviam.
 priv fn fora_da_gente(mut p: Alguem, j: Jogo, dt: f32) {
     if p.dist > 45.0 { return }
     for o in j.povo.l {
@@ -796,7 +715,6 @@ priv fn fora_da_gente(mut p: Alguem, j: Jogo, dt: f32) {
     }
 }
 
-/// Quem corre, cai ou persegue não atravessa carro devagar ou parado. Os rápidos são com `escapa`.
 priv fn fora_dos_carros(mut p: Alguem, j: Jogo) {
     for v in j.carros {
         if modulo(v.x - p.x) > 5.0 || modulo(v.z - p.z) > 5.0 || FROTA[v.tipo].moto || v.rapidez() >= 2.5 { continue }
@@ -818,8 +736,6 @@ pub fn Alguem.cai(mut p: Alguem, vx: f32, vz: f32, vy: f32, t: f32) {
     p.lider = 0
 }
 
-// ---------- um passo ----------
-
 pub fn movimenta(mut j: Jogo, dt: f32) {
     let (jx, _, jz) = j.onde_esta()
     let a_pe = j.em() == .None
@@ -830,7 +746,6 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         p.dist = hip(dx, dz)
         p.visto = p.dist < 170.0 && (ve_bola(j.planos, p.x, p.y + 0.9, p.z, 1.1) || j.no_espelho(p.x, p.y + 0.9, p.z, 1.1))
         if p.preso {
-            // no banco, até o jogador puxar; se ele desistiu, sai sozinha
             if !(j.embarque.tem && (j.embarque.saiu[0] == p.id || j.embarque.saiu[1] == p.id)) {
                 p.preso = false
                 p.banco.tem = false
@@ -860,7 +775,6 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         p.atirou += dt
         if a_pe && p.dist < 0.6 && p.faz != .Caido && p.corpo.assento <= 0.0 { esbarra(mut p, mut j, dt) }
         if p.zonza > 0.0 && p.faz != .Caido {
-            // tonta de uma pancada: vai para trás com o empurrão, sem fazer mais nada
             p.zonza -= dt
             p.sv = 0.0
             p.x += p.vx * dt
@@ -876,7 +790,6 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         }
         if p.faz == .Caido {
             if j.quedas.de(p.id) != NAO {
-                // com o corpo mole quem move é queda.blood
                 p.sv = 0.0
                 p.corpo.para(j.gente, dt, mut j.vida.so)
                 j.povo.l[i] = p
@@ -885,7 +798,6 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
             voa(mut p, mut j, dt)
             if p.dist < 170.0 {
                 p.corpo.fixo(PARADO, false, 0.0, 0.0, dt, mut j.vida.so)
-                // vai ao chão depressa e levanta devagar
                 p.corpo.tomba = if p.t > 1.1 { std.f32.min(1.0, p.corpo.tomba + dt * 3.6) } else { p.corpo.tomba }
             }
             j.povo.l[i] = p
@@ -904,7 +816,6 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
                 ty = b
                 mira = c
             }
-            // espera a entrega no lugar dele, virado para a rua ou para quem chega
             .Cliente => {
                 let ex = p.tx - p.x
                 let ez = p.tz - p.z
@@ -971,25 +882,21 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
             chao = pe_no_chao(mut p, mut j)
         } else if p.sv > 0.05 { chao = j.m.pisa(p.x, p.z, p.y + 0.8) }
         if p.nova && p.dist < 70.0 {
-            // recém-chegada: já nasce em cima do canteiro ou do degrau, sem subir aos poucos
             p.y = chao
             p.nova = hip(p.x - ax, p.z - az) > 0.001
         } else { p.y = chega(p.y, chao, 14.0, dt) }
         if p.dist < 170.0 {
             p.prosa = conversa
             let fone = j.gente.jeitos[p.lin].fone && p.faz != .Papel && !conversa
-            // de longe o braço vai ao ouvido por conta; de perto a pose é a de atleta.blood
             if fone && p.sv > 0.25 && p.sv < 1.8 && p.dist > 22.0 { p.corpo.leva([0.0f32; 3], [-0.13, 1.56, 0.08], false, true, 0.0, 0.5, 8.0, dt) } else if p.faz != .Papel || p.sv > 0.25 { j.larga_papel(mut p.corpo, p.papel, dt) }
             if p.sv > 0.25 { p.corpo.passeia(j.gente, p.sv, dt) } else if p.faz == .Papel { j.faz_papel(mut p.corpo, p.papel, p.s, p.vez, p.id.to_f32() * 1.7 % 9.0, dt) } else if conversa { p.corpo.conversa(j.gente, p.vez, j.tempo, dt, mut j.vida.so) } else if fone { p.corpo.fixo(FONE, false, 0.0, 0.0, dt, mut j.vida.so) } else { p.corpo.para(j.gente, dt, mut j.vida.so) }
             if p.pm {
                 p.mira = mira
-                // braço esticado, na altura do peito de quem está na mira
                 let s = limita((j.cam_alvo() - p.y - 1.4) / std.f32.max(p.dist, 2.0), -0.6, 0.6)
                 p.aponta = s
                 let longe = mira && p.dist >= 22.0
                 p.corpo.leva([-0.02, 1.38f32 + s * 0.46, 0.46], [-0.09, 1.42f32 + s * 0.52, 0.52], longe, longe, 0.0, if mira { 0.8 } else { 0.0 }, 10.0, dt)
             }
-            // quem está parado olha para o jogador que chega perto
             let a = volta(std.f32.atan2(0.0f32 - dx, 0.0f32 - dz) - p.yaw)
             let alvo = if p.sv < 0.25 && a_pe && p.dist < 5.0 && modulo(a) < 1.3 && !(p.faz == .Papel && (PAPEIS[p.papel].k.gesto == 1 || PAPEIS[p.papel].k.gesto == 2)) { a * (if p.dist < 3.0 { 0.8f32 } else { 0.4f32 }) } else { 0.0f32 }
             p.corpo.olha = chega(p.corpo.olha, alvo, 5.0, dt)
@@ -998,7 +905,6 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
     }
 }
 
-/// Empurra para fora das paredes e devolve a altura do chão.
 priv fn pe_no_chao(mut p: Alguem, mut j: Jogo) -> f32 {
     j.cid.paredes.perto(p.x, p.z, 0.8, mut j.perto)
     let h = j.m.pisa(p.x, p.z, p.y + 0.6)
@@ -1014,7 +920,6 @@ priv fn pe_no_chao(mut p: Alguem, mut j: Jogo) -> f32 {
             p.x += nx * q
             p.z += nz * q
             if p.faz == .Foge || p.faz == .Policial {
-                // escorrega de lado até achar a quina
                 p.vez += 0.02
                 if p.faz == .Policial {
                     p.x += nz * 0.02
@@ -1026,7 +931,6 @@ priv fn pe_no_chao(mut p: Alguem, mut j: Jogo) -> f32 {
     h
 }
 
-/// Fim da rua: segue por outra que sai da mesma esquina, ou volta.
 priv fn vira_esquina(mut p: Alguem, r: Ruas, mut so: Sorte) {
     let e: u64 = if p.dir > 0.0 { 1 } else { 0 }
     let qual = NAO
@@ -1047,7 +951,6 @@ priv fn vira_esquina(mut p: Alguem, r: Ruas, mut so: Sorte) {
     p.d = if qual % 2 == 1 { r.ruas[p.rua].len } else { 0.0 }
 }
 
-/// Passou o susto: volta para a calçada mais perto.
 pub fn Alguem.retoma(mut p: Alguem, r: Ruas, mut so: Sorte) {
     let (k, d, _) = r.perto(p.x, p.z, true, NAO)
     p.espera = 0.0
@@ -1064,17 +967,14 @@ pub fn Alguem.retoma(mut p: Alguem, r: Ruas, mut so: Sorte) {
     p.lado = if (x - p.x) * tz - (z - p.z) * tx > 0.0 { 1.0 } else { -1.0 }
 }
 
-/// Da soleira até o meio da nave da Matriz, e a direção de quem olha para a praça.
 const PORTA_DA_IGREJA: [(f32, f32); 5] = [(15.83, -5.4), (14.296, -3.818), (12.207, -1.664), (9.422, 1.207), (4.548, 6.231)]
 
-/// Quem entra na igreja some lá dentro quando ninguém vê; quem sai escolhe outro lugar da praça ao chegar na soleira.
 priv fn na_porta(mut p: Alguem, dt: f32, mut so: Sorte) -> (f32, f32, bool) {
     let k = p.porta - 1
     let x = PORTA_DA_IGREJA[k].0 - 0.7178 * p.ao_lado - p.x
     let z = PORTA_DA_IGREJA[k].1 - 0.6963 * p.ao_lado - p.z
     let a = std.f32.atan2(x, z)
     p.tt -= dt
-    // parado na mesma por mais de um segundo e meio: alguém no caminho, vai para o próximo ponto
     let travou = p.tt < 0.0 && hip(p.x - p.tx, p.z - p.tz) < 0.4
     if p.tt < 0.0 {
         p.tt = 1.6
@@ -1098,7 +998,6 @@ priv fn na_porta(mut p: Alguem, dt: f32, mut so: Sorte) -> (f32, f32, bool) {
     (p.pv, p.yaw, false)
 }
 
-/// Um passo de quem passeia na praça: rapidez, direção e se está conversando.
 priv fn passeio(mut p: Alguem, j: Jogo, dt: f32, mut so: Sorte) -> (f32, f32, bool) {
     if p.lider != 0 {
         let k = j.povo.acha(p.lider)
@@ -1109,7 +1008,6 @@ priv fn passeio(mut p: Alguem, j: Jogo, dt: f32, mut so: Sorte) -> (f32, f32, bo
         }
         let l = j.povo.l[k]
         let (s, c) = std.f32.sin_cos(l.yaw)
-        // na porta da igreja não cabem dois lado a lado: vai atrás
         let (lado, frente): (f32, f32) = if l.porta > 0 { (0.0, -0.95) } else { (0.68, 0.15) }
         let x = l.x + c * lado + s * frente - p.x
         let z = l.z - s * lado + c * frente - p.z
@@ -1149,7 +1047,6 @@ priv fn passeio(mut p: Alguem, j: Jogo, dt: f32, mut so: Sorte) -> (f32, f32, bo
     if hip(ex, ez) < (if p.sv > 1.9 { 1.4f32 } else if p.falta == 1 { 0.45f32 } else { 0.7f32 }) {
         p.falta -= 1
         if p.falta > 0 { return (p.pv, p.yaw, false) }
-        // chegou: entra na igreja, ou some se é saída e ninguém está vendo; senão fica um pouco e escolhe outro lugar
         if p.alvo == 0 {
             p.porta = 1
             p.entra = true
@@ -1162,7 +1059,6 @@ priv fn passeio(mut p: Alguem, j: Jogo, dt: f32, mut so: Sorte) -> (f32, f32, bo
         for q in j.povo.l { if q.lider == p.id { p.conversa = true } }
         return (0.0, p.yaw, false)
     }
-    // parou de avançar: dá uma volta; insistiu, muda de destino
     p.tt -= dt
     if p.tt < 0.0 {
         p.tt = 1.6
@@ -1188,7 +1084,6 @@ priv fn passeio(mut p: Alguem, j: Jogo, dt: f32, mut so: Sorte) -> (f32, f32, bo
     (p.pv, a, false)
 }
 
-/// Abre para o lado de quem vem de frente ou está parado no caminho.
 priv fn desvia(p: Alguem, l: [Alguem], jx: f32, jz: f32, a: f32) -> f32 {
     let g: f32 = 0.0
     for o in l {
@@ -1208,7 +1103,6 @@ priv fn cede(p: Alguem, x: f32, z: f32, a: f32, r: f32) -> f32 {
     if e > 0.04 { 0.0f32 - k } else { k }
 }
 
-/// Carro vindo: pula para o lado. Carro em cima: é jogado, conforme a rapidez e o peso dele.
 priv fn escapa(mut p: Alguem, mut j: Jogo, dt: f32) {
     for i in 0..j.carros.len() {
         let v = j.carros[i]
@@ -1247,7 +1141,6 @@ priv fn escapa(mut p: Alguem, mut j: Jogo, dt: f32) {
             let k: f32 = if l < 0.0 { -1.0 } else { 1.0 }
             p.x += c * k * 3.4 * dt
             p.z -= s * k * 3.4 * dt
-            // o jogador passou tirando fina
             if v.dono == .Jogador && !p.pm && j.tempo > p.calado && j.vida.so.u() < dt * 3.0 {
                 p.calado = j.tempo + 2.6
                 j.eco(RECLAMA, p.x, p.y + 1.6, p.z, p.id.to_f32())
@@ -1256,9 +1149,7 @@ priv fn escapa(mut p: Alguem, mut j: Jogo, dt: f32) {
     }
 }
 
-/// Voo e escorregão de quem foi atropelado, até levantar e correr.
 priv fn voa(mut p: Alguem, mut j: Jogo, dt: f32) {
-    // quem apanhou demais fica no chão
     if p.vida > 0.0 { p.t -= dt } else { p.t = 4.0 }
     p.vy -= 15.0f32 * dt
     p.x += p.vx * dt

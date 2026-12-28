@@ -1,7 +1,5 @@
-// Citroën C3 Exclusive 1.6 16V 2008 (primeira geração, antes da mudança de agosto de 2008), cinco portas: a pele do carro. Medidas reais: 3,85 x 1,67 x 1,52 m, entre-eixos 2,46 m.
 import { criaForma } from './oficina_forma.js';
 import { implicita, poli, macia, suave } from './geo.js';
-// contorno dos arcos em (z, y), de trás para a frente do vão, medido na foto de lado; em volta deles corre o para-lama saltado, marca do carro
 export const ARCO = { d: { z: 1.22, y: .295, l: [[0.855, 0.204], [0.859, 0.285], [0.874, 0.397], [0.915, 0.499], [0.986, 0.589], [1.076, 0.655], [1.198, 0.687], [1.31, 0.674], [1.412, 0.635], [1.493, 0.57], [1.554, 0.477], [1.585, 0.355], [1.59, 0.255]] }, t: { z: -1.24, y: .295, l: [[-1.586, 0.302], [-1.581, 0.372], [-1.557, 0.465], [-1.506, 0.555], [-1.413, 0.638], [-1.301, 0.679], [-1.201, 0.682], [-1.099, 0.653], [-1.009, 0.582], [-0.935, 0.475], [-0.894, 0.333], [-0.875, 0.212]] } };
 const fecho = a => { const l = a.l; return [...l, [l.at(-1)[0], .05], [l[0][0], .05]]; }; for (const a of [ARCO.d, ARCO.t]) a.f = poli(macia(fecho(a), 3), .001);
 const relevo = (f, p, x) => { if (x > .55 && p[1] < .85) for (const a of [ARCO.d, ARCO.t]) if (Math.abs(p[2] - a.z) < .60) f -= .022 * suave(.112, .086, a.f(p[2], p[1])) * suave(.55, .70, x); return f; };
@@ -23,6 +21,5 @@ export const FORMA = {
   },
   k: { c2: 0.050, c4: 0.526, m2: 0.078, m4: -0.042, f2: 0.544, f4: -0.121, r2: 0.127, r4: -0.001, t2: 0.049, t4: 0.118, b2: 0.366, b4: -0.162, v2: 0.221, v4: -0.181, cl: 0.157, ml: 0.344, fl: 0.054, rl: 0.234, bl: 0.069, tl: 0.164, vl: 0.242, cf: 0.264, mr: 0.018, tb: 0.094, tv: 0.100, u: 0.040, sc: 0.046 },
 };
-// topo sobe dentro da cabine: a queda do capô para os lados comia o ombro da porta para trás e deixava um degrau de 5 cm na cintura, com sombra preta e a lanterna dobrada
 export const F = criaForma(FORMA), S = implicita(F.pele);
 export const EIXO = FORMA.EIXO;

@@ -1,15 +1,11 @@
-/// A tabela das peças da cidade: tipo de material, sorteio, largura e altura. Paredes iguais dividem a mesma linha, e
-/// cada ponto da malha leva só o número dela.
 namespace jogo
 
 const CASAS_: u64 = 131072
-/// A textura tem 256 linhas por fileira.
 const FILEIRA: u64 = 256
 pub const MAX_TONS: u64 = 65536
 
 pub struct Tons { pub v: Vec<f32>, casas: Vec<u32>, subiu: u64, pub tex: u32 }
 
-/// A linha 0 fica vazia: quer dizer "sem linha".
 pub fn Tons.novos() -> Tons { Tons { v: [0.0f32, 0.0f32, 0.0f32, 0.0f32], casas: Vec.filled(CASAS_, 0), subiu: 0, tex: 0 } }
 
 pub fn Tons.conta(t: Tons) -> u64 { t.v.len() / 4 }
@@ -20,7 +16,6 @@ priv fn mexe_bits(a: u32, b: u32) -> u32 {
     h ^ h >> 15
 }
 
-/// A linha destes quatro números; cria se for nova. Com a tabela cheia, devolve a primeira linha de verdade.
 pub fn Tons.linha(mut t: Tons, tipo: u32, sorteio: f32, larg: f32, alt: f32) -> u32 {
     let a: [f32; 4] = [tipo.to_f32(), sorteio, larg, alt]
     let h: u32 = 7
@@ -38,7 +33,6 @@ pub fn Tons.linha(mut t: Tons, tipo: u32, sorteio: f32, larg: f32, alt: f32) -> 
     novo
 }
 
-/// Sobe para a placa as fileiras que mudaram.
 pub fn Tons.liga(mut t: Tons, lugar: u32) needs { placa.Gl } {
     if t.tex == 0 {
         t.tex = textura_2d(placa.RGBA32F, 256, 256, 1, placa.BORDA)
@@ -55,10 +49,8 @@ pub fn Tons.liga(mut t: Tons, lugar: u32) needs { placa.Gl } {
     t.subiu = t.conta()
 }
 
-/// Estes tipos usam a tabela e o material das construções; os outros (rua, placa, fio, letreiro) levam o tamanho no ponto.
 pub fn da_parede(tipo: u32) -> bool { tipo < 40 && tipo != 20 }
 
-/// Vidro, vitrine e móvel de loja: precisam do material completo.
 pub fn de_vitrine(tipo: u32) -> bool { tipo == 2 || tipo == 14 || (tipo > 32 && tipo < 40) }
 
 test "peças iguais dividem a linha" {

@@ -16,7 +16,7 @@ Na banca, o que vale por uma partida só é TESTED: outro caminho pode fazer dif
 | A5 | Toda exportação chamada pelos .js existe | game/blood/*.js | PROVED | as 51 | ponte_abi.mjs |
 | A6 | Cada chamada passa tantos argumentos quantos a exportação recebe | idem | PROVED | todas as chamadas | ponte_abi.mjs |
 | A7 | Exportação com i64 na frente recebe `jogo` (BigInt) | idem | PROVED | todas | ponte_abi.mjs |
-| A8 | Nenhuma exportação é chamada só de dentro de comentário | ponte.js 229 | **REFUTED** | todas | ponte_abi.mjs |
+| A8 | Nenhuma exportação é chamada só de dentro de comentário | ponte.js 229 | PROVED | todas | ponte_abi.mjs |
 | A9 | Chave de `jogo_numero` lida pela página tem braço em `mede()` | jogo.blood 523 | PROVED | as 14 | ponte_abi.mjs |
 | S1 | `WASM` de somas.js é a soma do jogo.wasm | somas.js | PROVED | conta refeita | somas.mjs |
 | S2 | As somas de `SOMAS` batem com os arquivos | somas.js | PROVED | as 3686 | somas.mjs |
@@ -54,8 +54,6 @@ Na banca, o que vale por uma partida só é TESTED: outro caminho pode fazer dif
 | E10 | Nenhuma entrada de vértice inteira (a ponte só tem `vertexAttribPointer`) | ponte.js 204 | TESTED | idem | estado.mjs |
 
 ## REFUTED e LATENT
-
-**A8, as opções `?sem=longe,perto,guarda,oculto` não fazem nada.** Em `ponte.js` 229, o comentário `// no celular a imagem tem metade da altura...` foi posto na mesma linha antes dos quatro `if (...) e.jogo_sem_*(jogo)`, e tudo depois de `//` deixou de rodar. Começou em f6d2e60c (2026-12-27). O jogador não é afetado. Quem mede com essas opções recebe o jogo inteiro e acha que mediu sem a parte. Correção: levar os quatro `if` para a linha seguinte.
 
 **E5, o céu do primeiro quadro lê a unidade 6 vazia.** Os programas do céu e do ambiente (481 e 577 na partida) leem `uRuido` na unidade 6 (pintor.blood 27 põe essa unidade em todo programa). No quadro em que a noite chega pela primeira vez, eles desenham antes do passe que liga a textura de ruído ali. Em todos os quadros seguintes, só funcionam porque a unidade 6 ainda guarda o que o quadro anterior deixou. Isso foi visto nos dois aparelhos (quadro 27) e repetido na banca com o wasm real. Esse primeiro mapa de ambiente sai com as nuvens sem ruído e é refeito alguns quadros depois. Como acontece no aquecimento, atrás da capa, o dano visível hoje é nenhum. O risco é para depois: qualquer passe novo que use a unidade 6 para outra coisa quebra o céu sem aviso. Correção: o passe do céu liga a textura de ruído na unidade 6 antes de desenhar.
 

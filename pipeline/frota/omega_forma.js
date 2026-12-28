@@ -1,4 +1,3 @@
-// Chevrolet Omega CD sedã quatro portas (1993 a 1998): a pele. Medidas reais: 4,74 x 1,76 x 1,42 m, entre-eixos 2,730 m. As curvas saíram de quatro fotos resolvidas juntas (câmera, pontos e contorno), com erro médio de 6 mm.
 import { cria } from './serie_forma.js';
 import { suave, mix } from './geo.js';
 export const EIXO = { zd: 1.364, zt: -1.366, r: .312, xd: .725, xt: .715 };
@@ -14,7 +13,6 @@ export const PAR = { volumes: 3, cintura: 0.96, arcos: [ARCO.d, ARCO.t],
   teto: [[-1.3, 1.338], [-1, 1.399], [-0.6, 1.428], [-0.2, 1.424], [0.1, 1.396], [0.3, 1.360], [0.5, 1.296]],
   brisa: [[0.92, 0.969], [1, 0.848], [1.12, 0.660], [1.24, 0.477], [1.34, 0.324]],
   k: { c2: 0.022, c4: 0.141, f2: 0.102, f4: 0.118, b2: 0.242, t2: 0.062, t4: 0.091, r2: 0.062, r4: 0.095, v2: 0.081, v4: -0.006, cl: 0.112, fl: 0.116, rl: 0.081, bl: 0.088, tl: 0.135, vl: 0.096, cf: 0.058, tb: 0.051, tv: 0.062, ct: 0.047, cc: 0.024, pl: 0.012, pk: 0.034, as: 0.020 } };
-// os para-choques saem da própria pele: degrau em cima, faixa preta, parte pintada e o lábio de baixo um pouco recolhido
 export const forma = cria(PAR, (f, x, y, z) => {
   if (z > 1.4) return f - mix(.010, .066, suave(1.62, 2.02, z)) * suave(.556, .530, y) + .012 * suave(.328, .296, y) * suave(1.7, 1.9, z);
   if (z < -1.4) return f - mix(.008, .062, suave(-1.62, -2.25, z)) * suave(.648, .620, y) + .016 * suave(.412, .372, y) * suave(-1.8, -2.0, z);

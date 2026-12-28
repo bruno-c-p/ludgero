@@ -14,7 +14,6 @@ const acoes = m => {
     A.push(['a sala dorme sem aviso', q => { const f = [...q.sala.carros].map(([i, k]) => i + k.mot).sort().join(); q.dorme(); if ([...q.sala.carros].map(([i, k]) => i + k.mot).sort().join() !== f) q.sono = 'a sala perdeu um carro ou um motorista no sono sem aviso'; }]);
   } return A;
 };
-// ao acordar, o dono de carro parado só volta quando ele conta de novo; o resto do que confere() cobra vale já
 const regra = (m, antes) => [...(m.sono ? [m.sono] : []), ...confere(m, antes).filter(f => f !== 'o jogador erra de quem é o carro')];
 export const roda = async (defeito, op) => { const { Sala } = await carrega(defeito); return percorre(new Mundo(Sala, 2, true), acoes, regra, op); };
 if (import.meta.main) { const r = await roda(); for (const [f, c] of r.quebras) console.log(`# ${f}: ${c.join(' > ')}`); relata([['S-SONO', r.quebras.size ? 'REFUTED' : r.completo ? 'PROVED' : 'OPEN', 'PROVED', `a sala acorda com os mesmos carros, no mesmo lugar e com o mesmo motorista (${r.estados} estados, ${r.passos} passos, dois jogadores e um carro)`]]); }

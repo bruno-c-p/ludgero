@@ -1,18 +1,13 @@
-/// O que a pancada faz com um veículo: solta fumaça, o motor morre, pega fogo e explode. As contas são as de game/js/veh.js,
-/// player.js e main.js. O risco na lataria é do programa dos carros, em sombreado.blood.
 namespace jogo
 
-/// Segundos entre o motor morrer e o carro explodir.
 const PAVIO: f32 = 4.0
 const ALCANCE_DA_EXPLOSAO: f32 = 6.5
 
-/// Caiu na água funda.
 pub fn Jogo.mergulha(mut j: Jogo, c: Carrinho) {
     let y = j.m.agua(c.x, c.z)
     for _ in 0..30u64 { j.efeitos.espirra(c.x, y, c.z, c.vx, c.vz) }
 }
 
-/// Fumaça do motor de quem apanhou muito, a `d` metros do jogador.
 pub fn Jogo.esfumaca(mut j: Jogo, i: u64, d: f32, dt: f32) {
     let c = j.carros[i]
     if c.dano <= 0.62 || c.fundo || d > 90.0 || j.efeitos.sorte() >= dt * 14.0 * c.dano { return }
@@ -21,7 +16,6 @@ pub fn Jogo.esfumaca(mut j: Jogo, i: u64, d: f32, dt: f32) {
     j.efeitos.fumaca(c.x + s * f, c.y + 1.0, c.z + co * f, 0.8, if c.dano > 0.85 { 0.04 } else { 0.35 })
 }
 
-/// O veículo do jogador morreu: avisa, espera e explode. Na água, só põe para fora.
 pub fn Jogo.pega_fogo(mut j: Jogo, dt: f32) {
     match j.dirige {
         .Some(i) => {
@@ -41,13 +35,11 @@ pub fn Jogo.pega_fogo(mut j: Jogo, dt: f32) {
     }
 }
 
-/// Explode: quem está dentro e quem está perto voam. Serve também para o veículo de um amigo, quando a sala avisa.
 pub fn Jogo.explode(mut j: Jogo, i: u64) {
     let c = j.carros[i]
     j.conta_explosao(i)
     j.carros[i].fogo = 1.0e9
     if c.longe == 0 && c.dono != .Jogador && c.dono != .Amigo && c.dono != .Ninguem {
-        // quem não saiu a tempo morre ali; da moto, cai
         if FROTA[c.tipo].moto { let _ = j.fere_motorista(i, 90.0, 0.0, 0.0) } else {
             j.carros[i].dono = .Ninguem
             j.mots[i].dentro = 0

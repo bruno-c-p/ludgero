@@ -1,5 +1,3 @@
-// As bicicletas comuns, que o jogo em JavaScript modela em código (pipeline/gerador/js/cars.js), nos mesmos arquivos dos outros veículos:
-//   node pipeline/blood/bici.mjs        grava game/blood/bici.bin, barra.bin, caixote.bin e os .perto.bin; mostra também onde ficam os veículos fixos da praça
 import { acha } from '../gerador/acha.mjs';
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module'; import { aperta } from '../aperta.mjs';
 const RAIZ = path.resolve(new URL('../../game', import.meta.url).pathname), SAI = path.join(RAIZ, 'blood'), MIME = { html: 'text/html', js: 'text/javascript', json: 'application/json', css: 'text/css', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', wasm: 'application/wasm' };
@@ -10,7 +8,6 @@ pg.on('pageerror', e => console.log('ERRO', String(e.stack || e).slice(0, 600)))
 const o = JSON.parse(await pg.evaluate(() => { const { bici, rodaFina, K } = window.BICI, L = g => ({ p: [...g.attributes.position.array], n: [...g.attributes.normal.array], c: [...g.attributes.color.array], a: [...g.attributes.aP.array], i: [...g.index.array] }), R = new K(); rodaFina(R, .335, .045, 0);
   return JSON.stringify({ roda: L(R.fim()), pe: L(bici(0, 2)), tipos: [0, 1, 2].map(tp => ({ corpo0: L(bici(0, 0, tp)), garfo0: L(bici(0, 1, tp)), inteiro1: L(bici(1, undefined, tp)), inteiro2: L(bici(2, undefined, tp)) })), fixos: window.CARROS.filter(v => v.fix).map(v => [v.kind, v.x, v.z, v.yaw, v.m.u.uC.value.getHex()]) }); }));
 await nav.close(); S.close();
-// o pedal de cada lado gira ao contrário do pé de vela: separa o da esquerda, que serve aos dois
 const tira = (g, sim) => { const m = new Map(), r = { p: [], n: [], c: [], a: [], i: [] }; for (let t = 0; t < g.i.length; t += 3) { const q = g.i.slice(t, t + 3); if (!q.every(sim)) continue; for (const i of q) { let j = m.get(i); if (j === undefined) { m.set(i, j = m.size); r.p.push(...g.p.slice(i * 3, i * 3 + 3)); for (const k of ['n', 'c', 'a']) r[k].push(...g[k].slice(i * 4, i * 4 + 4)); } r.i.push(j); } } return r; };
 const claro = i => o.pe.c[i * 4] > 60, estribo = tira(o.pe, i => !claro(i) && o.pe.p[i * 3] > 0); for (let i = 2; i < estribo.p.length; i += 3) estribo.p[i] -= .172; const manivela = tira(o.pe, claro);
 function grava(arq, pecas) {

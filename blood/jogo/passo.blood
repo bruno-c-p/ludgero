@@ -1,17 +1,11 @@
-/// Poses escritas em conta (corrida disparada, pulo, nado, mira e soco) e a leitura dos movimentos capturados, com as contas de
-/// game/js/passo.js, golpe.js e chars.js.
 namespace jogo
 
 pub const PARAMS: u64 = 39
-/// A corrida disparada vem depois dos 34 movimentos capturados: uma de mulher e uma de homem.
 pub const DISPARA: u64 = 17
 const PI_: f32 = 3.14159265
 const VOLTA_: f32 = 6.2831853
 
-/// O que se mede uma vez em cada movimento de andar: quando cada pé está apoiado e quanto quadril e ombros balançam.
 pub struct Ciclo { pub ap: Vec<f32>, pub h: [[f32; 2]; 5], pub f: f32 }
-
-// ---------- giros e pontos ----------
 
 @inline
 pub fn le_giro(q: [f32], i: u64) -> [f32; 4] { [q[i * 4], q[i * 4 + 1], q[i * 4 + 2], q[i * 4 + 3]] }
@@ -25,7 +19,6 @@ pub fn roda_v(q: [f32; 4], v: [f32; 3]) -> [f32; 3] {
     [x, y, z]
 }
 
-/// Giro em volta de um eixo: 0 é x, 1 é y e 2 é z.
 @inline
 pub fn giro_no(e: u64, a: f32) -> [f32; 4] {
     let (s, c) = std.f32.sin_cos(a / 2.0)
@@ -58,15 +51,12 @@ pub fn dot_v(a: [f32; 3], b: [f32; 3]) -> f32 { a[0] * b[0] + a[1] * b[1] + a[2]
 @inline
 pub fn tam_v(a: [f32; 3]) -> f32 { std.f32.sqrt(dot_v(a, a)) }
 
-/// Fração de uma volta, também para trás.
 @inline
 pub fn fase(x: f32) -> f32 { x - std.f32.floor(x) }
 
-/// Um osso preso no de cima, em metros.
 @inline
 pub fn Gente.preso(g: Gente, av: u64, i: u64) -> [f32; 3] { [g.av[av].t[i * 3], g.av[av].t[i * 3 + 1], g.av[av].t[i * 3 + 2]] }
 
-/// Giro e lugar do osso `i` no corpo, para os giros locais `q` e a raiz `r`.
 pub fn Gente.ate_osso(g: Gente, av: u64, q: [f32], r: [f32; 3], i: u64) -> ([f32; 4], [f32; 3]) {
     let fila: [u64; 16] = [0u64; 16]
     let n: u64 = 0
@@ -86,7 +76,6 @@ pub fn Gente.ate_osso(g: Gente, av: u64, q: [f32], r: [f32; 3], i: u64) -> ([f32
     (w, p)
 }
 
-/// Lê o movimento `k` (lugar na lista) no segundo `t`, no tamanho de quem tem o quadril em `hq`. Devolve a raiz.
 pub fn Gente.amostra(g: Gente, k: u64, t: f32, hq: f32, mut q: Vec<f32>) -> [f32; 3] {
     let n = g.passos[k].n
     let u = fase(t * g.passos[k].fps / n.to_f32()) * n.to_f32()
@@ -100,12 +89,10 @@ pub fn Gente.amostra(g: Gente, k: u64, t: f32, hq: f32, mut q: Vec<f32>) -> [f32
     r
 }
 
-/// Lugar na lista de um movimento para este corpo, a corrida disparada incluída.
 pub fn Gente.lista(g: Gente, av: u64, k: u64) -> u64 { if k == DISPARA { if g.av[av].homem { 35 } else { 34 } } else { g.qual(av, k) } }
 
 pub fn Gente.sola_de(g: Gente, av: u64, k: u64) -> f32 { if k == DISPARA { g.av[av].sola[CORRE_] * 0.5 } else { g.av[av].sola[k] } }
 
-/// Dobra braço ou perna (`c` e os dois ossos seguintes) até a ponta chegar em `x`, para o lado de `n`. A ponta segue o membro.
 pub fn Gente.dobra(g: Gente, av: u64, mut q: Vec<f32>, r: [f32; 3], c: u64, x: [f32; 3], n: [f32; 3]) {
     let (w0, p0) = g.ate_osso(av, q, r, g.pai[c].to_u64())
     let h = mais_v(p0, roda_v(w0, g.preso(av, c)))
@@ -128,7 +115,6 @@ pub fn Gente.dobra(g: Gente, av: u64, mut q: Vec<f32>, r: [f32; 3], c: u64, x: [
     poe_giro(mut q, c + 1, junta_giro(inverso(v1), v2))
 }
 
-/// Leva o tornozelo das duas pernas para z vezes `k` (passada maior ou menor que a capturada), dobrando o joelho no mesmo plano.
 pub fn Gente.passada(g: Gente, av: u64, mut q: Vec<f32>, r: [f32; 3], k: f32, dy: f32) {
     let (w, p) = g.ate_osso(av, q, r, g.pai[15].to_u64())
     for c in [15u64, 19] {
@@ -160,9 +146,6 @@ pub fn Gente.passada(g: Gente, av: u64, mut q: Vec<f32>, r: [f32; 3], k: f32, dy
     }
 }
 
-/// Leva os 39 números de uma pose para os giros locais dos ossos e devolve a raiz. Na ordem: altura, inclina, tomba e gira o quadril;
-/// três da coluna; dois da cabeça; frente, abre, giro e cotovelo de cada braço; frente, abre, joelho e pé de cada perna; ombros; dedos
-/// dos pés; mãos fechadas; quadril para o lado e para a frente; punhos; perna solta do quadril; cabeça de lado; antebraços.
 pub fn Gente.converte(g: Gente, av: u64, a: [f32; 39], mut q: Vec<f32>) -> [f32; 3] {
     let w: [[f32; 4]; 48] = [[0.0f32; 4]; 48]
     let d: [[f32; 4]; 23] = [[0.0f32, 0.0, 0.0, 1.0]; 23]
@@ -185,7 +168,6 @@ pub fn Gente.converte(g: Gente, av: u64, a: [f32; 39], mut q: Vec<f32>) -> [f32;
         d[i + 2] = junta_giro(d[i + 1], giro_no(0, 0.0f32 - a[o + 3]))
         d[i + 3] = junta_giro(junta_giro(d[i + 2], giro_no(1, 0.0f32 - s * a[37 + j])), giro_no(2, 0.0f32 - s * a[33 + j]))
     }
-    // com a[35] as pernas não ligam para o giro do quadril: o pé fica onde a pose mandou
     let sol = a[35]
     let qh = if sol > 0.01 { mistura_giro(quadril, [0.0, 0.0, 0.0, 1.0], sol) } else { quadril }
     for j in 0..2u64 {
@@ -213,19 +195,14 @@ pub fn Gente.converte(g: Gente, av: u64, a: [f32; 39], mut q: Vec<f32>) -> [f32;
     [a[31], g.av[av].hq + a[0], a[32]]
 }
 
-// ---------- corrida disparada ----------
-
-// toca o chão, quanto dura o apoio, onde a ponta pisa e onde larga (metros a partir do quadril)
 const TOCA: f32 = 0.09
 const DURA_: f32 = 0.245
 const PISA_EM: f32 = 0.37
 const LARGA_EM: f32 = -0.45
 const DISPARA_V: f32 = 7.2
 const DISPARA_N: u64 = 32
-/// O tornozelo no ar: fase, z, y e ponta do pé para baixo.
 const VOO: [[f32; 4]; 7] = [[0.43, -0.60, 0.37, 1.35], [0.52, -0.43, 0.53, 1.35], [0.62, -0.17, 0.53, 1.0], [0.72, 0.10, 0.43, 0.60], [0.83, 0.37, 0.30, 0.15], [0.93, 0.49, 0.21, -0.12], [1.02, 0.44, 0.145, -0.10]]
 
-/// Medidas da perna: coxa, canela, altura do tornozelo, do tornozelo à ponta e altura da ponta.
 pub fn Avatar.medidas(a: Avatar) -> [f32; 5] {
     let p = a.pernas()
     [p[0], p[1], p[2], a.rp[18 * 3 + 2] - a.rp[17 * 3 + 2], a.rp[18 * 3 + 1]]
@@ -294,7 +271,6 @@ priv fn pose_dispara(ph: f32, l: [f32; 5]) -> [f32; 39] {
         a[i + 1] = 0.025
         let u = fase(ps - TOCA)
         if u < DURA_ * 1.15 { a[27 + j] = std.f32.max(0.0, o[2]) * -0.85 * (1.0f32 - suave(DURA_, DURA_ * 1.15, u)) }
-        // braço contra a perna do mesmo lado, cotovelo dobrado, mão do quadril até o queixo
         let s: f32 = if j == 0 { 1.0 } else { -1.0 }
         let f = 0.0f32 - s * std.f32.cos(VOLTA_ * (ph - 0.03))
         let b = 9 + j * 4
@@ -308,7 +284,6 @@ priv fn pose_dispara(ph: f32, l: [f32; 5]) -> [f32; 39] {
     a
 }
 
-/// Monta a corrida disparada e mede os movimentos de andar. Uma vez só, na abertura.
 pub fn Gente.prepara(mut g: Gente) {
     let q: Vec<f32> = Vec.filled(OSSOS * 4, 0.0)
     for av in [0u64, JOGADOR_] {
@@ -329,7 +304,6 @@ pub fn Gente.prepara(mut g: Gente) {
     }
 }
 
-/// O corpo do jogador, que também serve de medida para os homens.
 pub const JOGADOR_: u64 = 6
 
 priv fn Gente.mede_ciclo(g: Gente, k: u64, av: u64) -> Ciclo {
@@ -370,9 +344,6 @@ priv fn Gente.mede_ciclo(g: Gente, k: u64, av: u64) -> Ciclo {
     Ciclo { ap, h, f: std.f32.atan2(soma[5][1], soma[5][0]) }
 }
 
-// ---------- pulo, nado, mira e soco ----------
-
-/// `vy`: velocidade para cima. `co`: 0 parado, 1 correndo. `m`: perna da frente, 0 esquerda e 1 direita.
 pub fn pose_ar(vy: f32, co: f32, m: bool, t: f32) -> [f32; 39] {
     let a: [f32; 39] = [0.0f32; 39]
     let sobe = suave(-1.5, 4.2, vy)
@@ -405,7 +376,6 @@ pub fn pose_ar(vy: f32, co: f32, m: bool, t: f32) -> [f32; 39] {
         a[25 + i] = 0.05f32 + cai * 0.08
     }
     if vy < -7.0 {
-        // queda alta: braços e pernas procuram apoio
         let k = 1.0f32 - suave(-11.0, -7.0, vy)
         a[bf] -= k * (0.5f32 + std.f32.sin(t * 9.0) * 0.2)
         a[bb] -= k * (0.5f32 + std.f32.sin(t * 8.1) * 0.2)
@@ -415,7 +385,6 @@ pub fn pose_ar(vy: f32, co: f32, m: bool, t: f32) -> [f32; 39] {
     a
 }
 
-/// Uma braçada: puxa por baixo da água em 60% do tempo e volta por cima.
 priv fn braco(mut a: [f32; 39], x: u64, ombro: u64, f: f32) {
     let u = fase(f)
     let vai = u < 0.6
@@ -428,7 +397,6 @@ priv fn braco(mut a: [f32; 39], x: u64, ombro: u64, f: f32) {
     a[ombro] = if vai { 0.0 } else { 0.30f32 * s }
 }
 
-/// `f`: fase, uma volta são duas braçadas. `n`: 0 boiando em pé, 1 nadando. A origem do corpo fica 1,42 m abaixo da água.
 pub fn pose_nada(f: f32, n: f32, t: f32, h0: f32) -> [f32; 39] {
     let b: [f32; 39] = [0.0f32; 39]
     if n < 1.0 {
@@ -463,7 +431,6 @@ pub fn pose_nada(f: f32, n: f32, t: f32, h0: f32) -> [f32; 39] {
     a[4] = -0.05
     braco(mut a, 9, 25, f + 0.05)
     braco(mut a, 13, 26, f + 0.55)
-    // olha para a frente e respira a cada duas voltas
     let v = fase(f * 0.5)
     let resp = suave(0.30, 0.42, v) * (1.0f32 - suave(0.55, 0.68, v))
     a[7] = -0.55f32 + resp * 0.25
@@ -481,7 +448,6 @@ pub fn pose_nada(f: f32, n: f32, t: f32, h0: f32) -> [f32; 39] {
     a
 }
 
-/// Pistola na mão direita, na altura do olho; `p` é para cima.
 pub fn pose_mira(p: f32) -> [f32; 39] {
     let a: [f32; 39] = [0.0f32; 39]
     for (i, v) in [(9u64, 0.12f32), (11u64, 0.1f32), (10u64, 0.16f32), (12u64, 0.55f32), (13u64, -1.5f32 - p), (15u64, -0.05f32), (14u64, -0.05f32), (16u64, 0.06f32), (5u64, 0.12f32), (17u64, -0.22f32), (19u64, 0.24f32), (20u64, -0.02f32), (21u64, 0.18f32), (23u64, 0.15f32), (24u64, -0.33f32), (18u64, 0.1f32), (22u64, 0.1f32), (7u64, p * -0.5f32), (26u64, 0.05f32), (29u64, 0.7f32), (30u64, 1.0f32), (36u64, -0.06f32), (0u64, -0.012f32)] { a[i] = v }

@@ -1,9 +1,7 @@
-// Fachadas em volta da praça modeladas no Blender (pipeline/fachadas -> game/arv/fachadas.bin). Cada prédio tem casca própria e peças repetidas (janela, porta, ar-condicionado),
-// que aqui viram uma malha só por nível. O mapa de cada prédio guarda sombra de canto (R), escorrido (G) e encardido (B). O vidro continua no material antigo, com a luz da noite.
 import { THREE, std, U, solta, sobe, emFila, CRUA } from './core.js'; import { glb } from './veg_glb.js'; import { porte } from './porte.js'; import { maciça } from './corpo.js';
 let ARQ, MAT, LM; const VIVAS = [];
 export const carregaFachadas = async () => { ARQ = await glb(new URL('../arv/fachadas.bin', import.meta.url)); await emFila(mapas); };
-export const fechaFachadas = () => ARQ?.fecha(); // todas montadas: o arquivo sai da memória
+export const fechaFachadas = () => ARQ?.fecha();
 export const fachada = n => ARQ?.extras[n];
 async function mapas() {
   const N = Object.keys(ARQ.extras), b0 = await createImageBitmap(ARQ.img[N[0]], CRUA), T = b0.width, d = new Uint8Array(T * T * 4 * N.length), c = new OffscreenCanvas(T, T).getContext('2d', { willReadFrequently: true });
@@ -30,7 +28,6 @@ else if(K==11){ gE=c*uNight*7.; }
 else if(K==12){ gM=.35; gR=.07; }
 else if(K==16){ esc(14,mU); c*=mix(vec3(dot(rel(14),vec3(.33))),rel(14),.6)*(.9+.2*nz.r); mV=(mB.xy*2.-1.)*1.3; mo=mix(1.,mB.b,.85); gR=.88; }
 else if(K==15){ escR(27,mU); c*=mix(vec3(1.),rel(27),.75)*(.95+.09*nz.r); mV=(mB.xy*2.-1.)*1.1; mo=mix(1.,mB.b,.8); gR=mix(.8,1.,mA.a);
-  /* tinta que solta em placas: a mancha grande, a beira picada e onde ela pode nascer têm passos que não casam, então a parede comprida não se repete. Perto do chão, onde a umidade sobe, solta mais. Primeiro aparece a demão velha, depois o cimento */
   vec4 g1=texture2D(uNoise,vec2(vF.x*.8+vF.y*.6,vF.y*.8-vF.x*.6)*.13+.37),g2=texture2D(uNoise,vec2(vF.x*.28-vF.y*.96,vF.x*.96+vF.y*.28)*.71); float q=g1.r*.55+g2.r*.30+g2.a*.15+lm.b*.20+(nz.r-.5)*.35-.725,e=smoothstep(0.,.012,q),v=smoothstep(-.045,-.033,q);
   c*=mix(vec3(1.),vec3(.90,.86,.77)*(.94+.12*g2.a),v); c=mix(c*(1.+.10*smoothstep(-.012,0.,q)*(1.-e)),vec3(.36,.345,.32)*(.70+.42*nz2.r+.25*g2.r)*mix(vec3(1.),rel(27),.9),e*.94); mV*=1.+e; mV+=vec2(dFdx(e+v*.5),-dFdy(e+v*.5))*-.8; gR=mix(gR,1.,e); }
 else gR=.85;
@@ -40,8 +37,6 @@ diffuseColor.rgb=c*mo*mix(.30,1.,ao); if(!gl_FrontFacing) diffuseColor.rgb*=.35;
     fr: 'roughnessFactor=mix(gR,gR*.55,uWet*.7);', fm: 'metalnessFactor=gM;', fn: 'if(dot(mV,mV)>0.) normal=nmap(normal,mU,mV);', fe: 'totalEmissiveRadiance+=gE;', fl: 'reflectedLight.indirectDiffuse*=mix(.42,1.,ao); reflectedLight.indirectSpecular*=mix(.25,1.,ao);' });
 }
 const V = new THREE.Vector3(), M4 = new THREE.Matrix4(), M5 = new THREE.Matrix4();
-// junta casca e peças de um nível, já no lugar do mundo
-// solo(x, z, casca): quanto o chão ali está acima ou abaixo do pé do prédio, para o que fica solto no terreno
 function monta(e, nv, m, solo) {
   const pedaços = []; for (const [k, cx] of Object.entries(nv.caixas)) { const p = ARQ.nos[nv.nome + '_' + k], a = p.attributes, g = { P: ARQ.ler(a.POSITION).array, N: ARQ.ler(a.NORMAL).array, U: ARQ.ler(a.TEXCOORD_0).array, L: ARQ.ler(a.TEXCOORD_1).array, C: ARQ.ler(a.COLOR_0).array, I: ARQ.ler(p.indices).array, cx }; for (const u of k === 'casca' ? [null] : nv.usos[k]) pedaços.push([g, u]); }
   let nv_ = 0, ni = 0; for (const [g] of pedaços) { nv_ += g.P.length / 4; ni += g.I.length; }
@@ -56,6 +51,6 @@ function monta(e, nv, m, solo) {
 export function poeFachada(scene, nome, m, solo) {
   MAT ||= material(); const e = ARQ.extras[nome], v = { cx: null, ms: [] };
   for (const q of [1, 0]) { const g = monta(e, { ...e.nivel[q], nome: nome + q }, m, solo), o = porte(new THREE.Mesh(g, MAT)); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.visible = !q; scene.add(o); v.ms.push(o); v.cx = g.boundingBox; }
-  maciça(v.ms[1]); /* corpo e câmera batem na versão média */ VIVAS.push(v); return e;
+  maciça(v.ms[1]); VIVAS.push(v); return e;
 }
 export function veFachadas(p, q) { for (const v of VIVAS) { const d = v.cx.distanceToPoint(p), a = d < [16, 34, 55][q] + (v.ms[0].visible ? 3 : 0); v.ms[0].visible = a; v.ms[1].visible = !a; } }

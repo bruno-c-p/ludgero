@@ -11,7 +11,6 @@ import mapbox_earcut as earcut
 from dem import samp,altura,LON,LAT,KX,KY
 t0=time.time()
 def T(*a): print(round(time.time()-t0,1),*a,flush=True)
-# MUNDO_Z0: sul.py emenda um segundo mundo, 2048 m mais ao sul
 X0,Z0,N,C=-4296,int(os.environ.get('MUNDO_Z0',-3196)),2049,4; S=(N-1)*C; W=box(X0,Z0,X0+S,Z0+S); IN=box(X0+20,Z0+20,X0+S-20,Z0+S-20)
 loc=lambda g: shapely.transform(g,lambda p:np.c_[(p[:,0]-LON)*KX,-(p[:,1]-LAT)*KY])
 L=lambda n:json.load(gzip.open(n+'.json.gz'))
@@ -20,7 +19,6 @@ g=X0+np.arange(N)*C; gx,gz=np.meshgrid(X0+np.arange(N)*C,Z0+np.arange(N)*C)
 H=gaussian_filter(samp(gx.astype(float),gz.astype(float)),.7)
 def hs(H,p): return map_coordinates(H,[(p[:,1]-Z0)/C,(p[:,0]-X0)/C],order=1,mode='nearest')
 T('dem')
-# river
 water=[x for x in L('water')]
 river=unary_union([loc(SW.loads(x['wkt'])).buffer(0) for x in water if x['class']=='river' and x['wkt'][:4]=='POLY']).intersection(W.buffer(200))
 lakes=[p.intersection(W) for p in (loc(SW.loads(x['wkt'])).buffer(0) for x in water if x['wkt'][:4]=='POLY' and x['class'] in('pond','lake','basin')) if W.contains(p)]
@@ -30,14 +28,12 @@ if cl.coords[0][1]>cl.coords[-1][1]: cl=cl.reverse()
 cp=np.array([cl.interpolate(d).coords[0] for d in np.arange(0,cl.length,10)])
 wl=np.minimum.accumulate(gaussian_filter1d(samp(cp[:,0],cp[:,1]),25)); wl=gaussian_filter1d(wl,25)-1.6
 ct=cKDTree(cp); T('river',len(cp),wl.max(),wl.min(),river.area)
-# buildings
 B=[]
 for x in L('bld'):
   p=loc(SW.loads(x['wkt'])).buffer(0)
   if p.geom_type=='MultiPolygon': p=max(p.geoms,key=lambda a:a.area)
   if IN.contains(p) and p.area>14: B.append([p,x])
 bc=np.array([b[0].centroid.coords[0] for b in B]); bt=cKDTree(bc)
-# roads
 CW=dict(primary=(9.5,1),secondary=(9,1),tertiary=(8,1),residential=(7.4,2),unclassified=(5.6,3),service=(4.2,3),track=(3.4,3),unknown=(4.5,3),footway=(2.2,4),path=(1.6,3),steps=(2.4,4),pedestrian=(9,4),living_street=(6,2))
 R=[];BR=[]
 for x in L('seg'):
@@ -54,11 +50,10 @@ for x in L('seg'):
       elif x['class'] in('residential','service') and urb: s=2
       elif x['class']=='residential': s=3
     if s==3 and urb and x['class'] in('residential','tertiary','secondary','primary'): s=2
-    if 'Trombock' in str(x.get('names')): s=1 # avenida asfaltada, conferida nas imagens de rua
+    if 'Trombock' in str(x.get('names')): s=1
     fl=[f for r in x['road_flags'] or [] for f in r['values']]
     R.append(dict(l=l,w=w,s=s,c=x['class'],n=nm(x),u=int(urb and x['class'] in('primary','secondary','tertiary','residential')),b=0))
-pk=np.array([-1473.4,5495.7]) # capela do Morro da Cruz: entre o fim da rua e o alto da escadaria do mapa aberto
-# split at the river -> bridges
+pk=np.array([-1473.4,5495.7])
 R2=[]
 rb=river.buffer(1)
 for r in R:
@@ -82,7 +77,6 @@ for r in R:
     R2.append({**r,'l':substring(r['l'],a,b),'b':1}); p=b
   if Ln-p>1: R2.append({**r,'l':substring(r['l'],p,Ln)})
 R=R2; T('roads',len(R),'bridges',[(r['n'],r['c'],round(r['l'].length),[round(v) for v in r['l'].coords[0]]) for r in R if r['b']])
-# carve heights
 sm=[];sh=[];sw=[]
 for r in R:
   if r['b'] or r['c'] in('footway','steps','path','pedestrian'): continue
@@ -108,7 +102,6 @@ pi=((pk-[X0,Z0])/C).round().astype(int); rr=np.hypot(gx-pk[0],gz-pk[1]); f=np.cl
 T('height',H.min(),H.max())
 q=np.clip(np.round(H*50),0,65535).astype(np.uint16); e=np.diff(np.diff(q.astype(np.int32),axis=0,prepend=0),axis=1,prepend=0).astype(np.int16).astype(np.int32); dl=np.where(e<0,-2*e-1,2*e).astype(np.uint16)
 by=dl.astype('<u2').view(np.uint8).reshape(-1,2); open('../../game/data/height.bin','wb').write(gzip.compress(by[:,0].tobytes()+by[:,1].tobytes(),9))
-# polygons for roads
 vc=collections.Counter()
 kk=lambda p:(round(p[0]*5),round(p[1]*5))
 isc=lambda r:r['c'] not in('footway','path','steps','pedestrian')
@@ -125,7 +118,6 @@ for r in R:
     if i<len(c)-1 and vc[kk(p)]>1 and LineString(cur).length>1: R3.append({**r,'l':LineString(cur)}); cur=[p]
   if len(cur)>1: R3.append({**r,'l':LineString(cur)})
 RP=R; T('split',len(R),len(R3))
-# largura, eixo, calçada e piso medidos rua por rua (ruas.json); a praça e as pistas que encostam nela ficam como estão
 MR=collections.defaultdict(list)
 for m in json.load(open('../ruas.json')): MR[m['rua']].append(m)
 PISO=dict(asfalto=1,lajota=2,paralelepipedo=2,paver=2,terra=3); LAJ=dict(paralelepipedo=1,paver=2)
@@ -138,17 +130,17 @@ for r in R3:
     continue
   c=np.array(r['l'].interpolate(.5,True).coords[0]); ds=[math.hypot(*(c-m['meio'])) for m in ms]; k=int(np.argmin(ds)); m=ms[k]; perto=ds[k]<12
   boas=[q for q in ms if q['conf']!='estimada'] or ms; w=m['pista'] if perto or ds[k]<130 else float(np.median([q['pista'] for q in boas]))
-  if m['conf']=='estimada': w=max(w+.5,5.5) # em 2012 era leito de terra: sem guia para medir
+  if m['conf']=='estimada': w=max(w+.5,5.5)
   r['w']=round(min(max(w,3.),11.5 if r['c']!='residential' else 10.7),1); nmed+=perto
   if r['u']:
     for s_ in(0,1):
       v=[q['calcada'][s_] for q in(ms if not(perto and m['calcada'][s_] is not None) else[m]) if q['calcada'][s_] is not None]; r['cal'][s_]=round(min(max(float(np.median(v)),1.2),3.2),1) if v else 1.8
-  r['pin']=m.get('pin') or 0 # [linha do meio: 1 amarela 2 dupla 3 branca, bordas, trilha tátil esq, dir, lado do poste, carros parados]
+  r['pin']=m.get('pin') or 0
   if m['piso']: r['s']=PISO[m['piso']]; r['tl']=LAJ.get(m['piso'],0)
   e=m['eixo'] if perto and m['eixo'] is not None and .5<abs(m['eixo'])<3.6 else 0; r['eixo']=e
   q=np.array(r['l'].coords)[:,:2]; 
   for i0,i1,i in((0,1,0),(-2,-1,-1)): d=q[i1]-q[i0]; d/=math.hypot(*d)+1e-9; mv[kk(q[i])].append((-d[1]*e,d[0]*e))
-for m in json.load(open('../pisos.json')): # piso conferido depois do mapa (pisos.py troca só isso num mapa pronto)
+for m in json.load(open('../pisos.json')):
   if not any(r['n']==m['rua'] and isc(r) for r in R3): continue
   r=min((r for r in R3 if r['n']==m['rua'] and isc(r)),key=lambda r:r['l'].interpolate(.5,True).distance(Point(m['meio']))); r['s']=PISO[m['piso']]; r['tl']=LAJ.get(m['piso'],0)
 def desl(r):
@@ -163,7 +155,7 @@ asf=unary_union([r['l'].buffer(r['w']/2,cap_style='round',quad_segs=4) for r in 
 laj=unary_union([r['l'].buffer(r['w']/2,quad_segs=4) for r in R if r['s']==2 and not r['b']]).difference(asf)
 ter=unary_union([r['l'].buffer(r['w']/2,quad_segs=3) for r in R if r['s']==3 and not r['b']]).difference(asf).difference(laj)
 road=unary_union([asf,laj,ter])
-def faixa(r): # calçada de cada lado com a sua largura
+def faixa(r):
   a,b=r['cal']; m=r['w']/2
   if abs(a-b)<.15: return r['l'].buffer(m+max(a,b),quad_segs=4)
   return unary_union([r['l'].buffer(m+min(a,b),quad_segs=4),r['l'].buffer((m+b)*(1),single_sided=True,cap_style='flat',join_style='round') if b>a else r['l'].buffer(-(m+a),single_sided=True,cap_style='flat',join_style='round')])
@@ -175,12 +167,10 @@ cov=[b[0] for b in B if b[1]['subtype'] is None and 'Teresinha M' in nm(b[1])]
 side=side.difference(road).difference(river)
 foot=foot.difference(road).difference(side)
 T('unions')
-# conform to grid
 def mesh(poly,cell=8):
   poly=shapely.simplify(poly,.06); P=list(poly.geoms) if hasattr(poly,'geoms') else [poly]
   tiles=collections.defaultdict(list)
   tr=STRtree(P)
-  # first cut to 128m tiles then to cells
   bs=[box(X0+i*128,Z0+j*128,X0+i*128+128,Z0+j*128+128) for i in range(64) for j in range(64)]
   a,b=tr.query(bs,predicate='intersects'); cut=shapely.intersection(np.array(bs)[a],np.array(P)[b])
   gx,gz=np.meshgrid(np.arange(128//cell)*cell,np.arange(128//cell)*cell)
@@ -207,7 +197,6 @@ def put(name,m):
   idxs[name]=L_; T(name,sum(a[3] for a in L_),sum(a[5]//3 for a in L_))
 water_poly=river.intersection(W)
 put('asf',mesh(asf.difference(decks)));put('laj',mesh(laj.difference(decks)));put('ter',mesh(ter));put('side',mesh(side.difference(decks)));put('foot',mesh(foot.difference(decks)));put('water',mesh(water_poly,16))
-# curbs: boundary lines of side against road
 cb=collections.defaultdict(list)
 bd=side.boundary.simplify(.08)
 for l in bd.geoms:
@@ -221,7 +210,6 @@ for (i,j),v in cb.items():
   L_.append([i,j,len(blob),len(v)]); blob.extend(q.tobytes())
 idxs['curb']=L_; T('curb',sum(a[3] for a in L_))
 open('../../game/data/roads.bin','wb').write(gzip.compress(bytes(blob),9))
-# buildings filter
 rs=unary_union([road,side,decks]); shapely.prepare(rs); shapely.prepare(water_poly); parts=shapely.get_parts(rs); rt=STRtree(parts)
 OB=[];keep=[];nl=0
 cls={'industrial':1,'warehouse':1,'apartments':2,'commercial':3,'retail':3,'supermarket':3,'school':4,'church':5,'chapel':5,'cathedral':5,'civic':4,'public':4,'roof':6,'carport':6,'stable':7}
@@ -246,20 +234,18 @@ for (p,x),rr_ in zip(B,rot):
   if k==0 and 'Edifício' in n or 'Residencial' in n and k==0: k=2
   fl=x['num_floors'] or 0
   den=len(bt.query_ball_point(m,60))
-  if not fl and k not in(5,6): # altura medida pelo levantamento aéreo: parede = 60% de baixo do telhado
+  if not fl and k not in(5,6):
     q=p.buffer(-.8); q=q if not q.is_empty else p; x0,z0,x1,z1=q.bounds; ax_,az_=np.meshgrid(np.arange(x0+.3,x1,.8),np.arange(z0+.3,z1,.8)); v=altura(ax_,az_)[shapely.contains_xy(q,ax_,az_)] if ax_.size else np.array([]); v=v[np.isfinite(v)&(v>2)]
     if len(v)>12: h=float(np.percentile(v,60)); fl=max(1,round((h-(1.2 if rect and h<9 else .4))/3.)) if h<40 else 0; nl+=1
   OB.append([k,int(fl),den,[round(v,1) for v in m],round(math.atan2(e1[1],e1[0]),3),round(l1/2,1),round(l2/2,1),int(rect),[round(float(v),1) for v in c.ravel()] if not rect else 0,n if k in(4,5,6) or 'Museu' in n or 'Estádio' in n or 'Ginásio' in n or 'Prefeitura' in n or 'Seminário' in n else ''])
   keep.append(p)
 T('buildings',len(OB),'com altura medida',nl,collections.Counter(o[1] for o in OB),collections.Counter(o[0] for o in OB),sum(o[7] for o in OB))
-# surface raster 1m
 tr1=Affine(1,0,X0,0,1,Z0); sf=np.zeros((S,S),np.uint8)
 def ras(g,v):
   gs=[a for a in (g if isinstance(g,list) else [g]) if not a.is_empty]
   rasterize([(a,v) for a in gs],out=sf,transform=tr1)
 ras(water_poly,6);ras([l for l in lakes if l.area>30],6);ras(foot,4);ras(praca,8);ras(foot,4);ras(ter,3);ras(laj,2);ras(asf,1);ras(side,4);ras(keep,5)
 open('../../game/data/surf.bin','wb').write(gzip.compress(sf.tobytes(),9))
-# sat -> macro albedo + masks
 import rasterio; from pyproj import Transformer
 s=np.load('sat.npz'); a=Affine(*s['tr']); M=2048; px=(np.arange(M)+.5)*S/M
 x,z=np.meshgrid(X0+px,Z0+px); lo=LON+x/KX; la=LAT-z/KY; E_,N_=Transformer.from_crs(4326,str(s['crs']),always_xy=True).transform(lo,la); cc,rw=~a*(E_,N_)
@@ -272,7 +258,6 @@ from PIL import Image
 Image.fromarray((np.clip(rgb,0,1)**(1/2.2)*255).astype(np.uint8)).save('../../game/data/ground.jpg',quality=88)
 bare=np.clip((.42-nd)/.2,0,1); field=np.clip((nd-.4)/.2,0,1)*(1-forest)
 Image.fromarray((np.stack([forest,bare,field],-1)*255).astype(np.uint8)).resize((1024,1024),2).save('../../game/data/mask.webp',lossless=True,quality=100,method=6)
-# morros além do mapa: grade de 125 m até 6 km, e 9 km ao sul
 fg=np.arange(-6000,6001,125.); fx,fz=np.meshgrid(fg,np.arange(-6000,9001,125.)); FH=np.round(samp(fx,fz)).astype(int)
 json.dump(dict(X0=X0,Z0=Z0,N=N,C=C,longe=FH.ravel().tolist(),peak=[float(v) for v in pk],mesh=idxs,
  roads=[[r['c'],r['w'],r['s'],r['u'],r['b'],r['n'],[round(float(v),1) for v in np.array(r['l'].simplify(.25).coords)[:,:2].ravel()],*r.get('cal',[0,0]),r.get('tl',0),r.get('pin',0)] for r in R3],

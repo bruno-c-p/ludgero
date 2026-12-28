@@ -1,12 +1,7 @@
-// Prova sobre game/blood/detalhe.bin e game/blood/detalhe/*.bin, como Detalhe.le, trecho, abre, traduz e finca (blood/jogo/detalhe.blood) os leem.
-// Os blocos do sul vieram de outra passada e tiveram a linha das paredes trocada por pipeline/blood/emenda_sul.mjs: aqui se vê se cada
-// ponto de parede aponta uma linha que existe e do mesmo tipo dele, e se cada bloco está dentro da caixa e do arquivo que o jogo usa.
-// Uso: node provas/dados2/detalhe.mjs [--muta]  (--muta estraga uma cópia na memória para ver cada linha falhar)
 import fs from 'fs'; import zlib from 'zlib'; import { fileURLToPath } from 'url'; import { abre } from '../dados/pln.mjs';
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url)), G = RAIZ + 'game/blood/', MUTA = process.argv.includes('--muta');
 const mundo = fs.readFileSync(RAIZ + 'blood/jogo/mundo.blood', 'utf8'), k_ = n => +mundo.match(new RegExp(`const ${n}: \\w+ = (-?[\\d.]+)`))[1];
 const X0 = k_('X0'), Z0 = k_('Z0'), LX = k_('LADO_X'), LZ = k_('LADO_Z'), dentro = (x, z) => x >= X0 && x <= X0 + LX && z >= Z0 && z <= Z0 + LZ;
-// da_parede, tirada do texto de tons.blood
 const da_parede = new Function('tipo', 'return ' + fs.readFileSync(RAIZ + 'blood/jogo/tons.blood', 'utf8').match(/pub fn da_parede\(tipo: u32\) -> bool \{ (.+) \}/)[1].replace(/&&/g, '&&'));
 
 const d = fs.readFileSync(G + 'detalhe.bin'), n = d.readUInt32LE(0), base = 4 + n; let t = d.subarray(4, base); if (t[0] === 31) t = zlib.gunzipSync(t);
@@ -30,12 +25,10 @@ J.blocos.forEach((q, i) => {
     if (l >= J.linhas.length) { r.linha.push(`bloco ${i} ponto ${k}: linha ${l} de ${J.linhas.length}`); break; } if (J.linhas[l][0] !== tp) { r.tipo.push(`bloco ${i} ponto ${k}: tipo ${tp}, linha ${l} de tipo ${J.linhas[l][0]}`); break; } }
   pior = Math.max(pior, m); if (m > 1) r.caixa.push(`bloco ${i}: sai ${m.toFixed(1)} m`);
 });
-// as peças soltas: malhas sem linha (traduz com bloco falso) e a lista de onde ficam, 28 bytes cada
 const rp = { arq: [], tam: [], ind: [], lista: [] };
 J.pecas.forEach(p => { for (const w of ['perto', 'longe']) { const q = p[w], b = bytes(q); if (!b) { rp.arq.push(`${p.nome} ${w}`); continue; } marca(q); if (b.length !== (q.nv * 7 + q.ni) * 4) rp.tam.push(`${p.nome} ${w}: ${b.length}`); for (let k = 0; k < q.ni; k++) if (b.readUInt32LE((q.nv * 7 + k) * 4) >= q.nv) { rp.ind.push(`${p.nome} ${w}`); break; } }
   const b = bytes(p.lista); if (!b) return rp.arq.push(`${p.nome} lista`); marca(p.lista); if (b.length !== p.n * 28) rp.lista.push(`${p.nome}: ${b.length} bytes para n ${p.n}`);
   for (let k = 0; k < b.length / 28; k++) if (!dentro(b.readFloatLE(k * 28), b.readFloatLE(k * 28 + 8))) { rp.lista.push(`${p.nome} ${k}: (${b.readFloatLE(k * 28)}, ${b.readFloatLE(k * 28 + 8)})`); break; } });
-// sólidos (9 i32 em milésimos) e rampas (i32 em décimos de milésimo, 7 por rampa em emenda_sul.mjs)
 const rs = []; { const b = bytes(J.solidos); marca(J.solidos); if (!b || b.length !== J.solidos.n * 36) rs.push(`sólidos: ${b?.length} bytes para n ${J.solidos.n}`); else for (let k = 0; k < J.solidos.n; k++) if (!dentro(b.readInt32LE(k * 36) / 1000, b.readInt32LE(k * 36 + 4) / 1000)) { rs.push(`sólido ${k}`); break; }
   const g = bytes(J.rampas); marca(J.rampas); if (!g || g.length % 28) rs.push(`rampas: ${g?.length} bytes`); else for (let k = 0; k < g.length / 28; k++) if (!dentro(g.readInt32LE(k * 28) / 10000, g.readInt32LE(k * 28 + 4) / 10000)) { rs.push(`rampa ${k}`); break; } }
 

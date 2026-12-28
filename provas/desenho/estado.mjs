@@ -1,8 +1,3 @@
-// O estado da placa que o jogo supõe e o que a página faz com ele, conferido em cada chamada de uma partida de verdade (banca.mjs).
-// A tabela de objetos de ponte.js reusa números: um número usado depois de solto cai em outro objeto. E a página mexe na placa por conta própria
-// (aperta.js comprime fotos e camadas; ponte.js apertaCeu e sobe): programa, VAO, alvo, janela e texturas que ela deixa trocados têm de ser religados pelo jogo antes de desenhar.
-// Uso: node provas/desenho/estado.mjs computador|celular [--muta=NOME]
-// --muta quebra de propósito uma peça da ponte simulada, para ver a verificação dela falhar (MUTA abaixo diz qual falha com cada uma).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { banca, roteiro } from './banca.mjs';
@@ -11,21 +6,19 @@ import { RAIZ } from './raiz.mjs';
 
 const qual = process.argv.slice(2).find(x => !x.startsWith('--')) || 'celular';
 const muta = (process.argv.find(x => x.startsWith('--muta=')) || '').slice(7);
-// cada quebra e a verificação que tem de cair com ela
 const MUTA = {
-  tira_dobrado: 'E1', // ponte.js tira põe o número duas vezes na lista de livres: dois objetos com o mesmo número
-  apaga_dobrado: 'E2', // gl_apaga_buffer chega duas vezes
-  ceu_sem_programa: 'E3', // apertaCeu não devolve o programa (ponte.js 119, useProgram(era.p))
-  unidade_zero: 'E4', // u1i não chega: todo amostrador fica na unidade 0
-  alvo_e_amostra: 'E6', // no desenho, a textura do alvo aberto está na unidade do primeiro amostrador
-  usa_perdido: 'E7', // um gl_usa em cada dois não chega
-  desalinha: 'E8', // os índices começam um byte adiante
-  passo_torto: 'E9', // o passo do atributo cresce um byte
-  atributo_inteiro: 'E10', // como se a ponte ligasse atributo de inteiro com vertexAttribPointer
+  tira_dobrado: 'E1',
+  apaga_dobrado: 'E2',
+  ceu_sem_programa: 'E3',
+  unidade_zero: 'E4',
+  alvo_e_amostra: 'E6',
+  usa_perdido: 'E7',
+  desalinha: 'E8',
+  passo_torto: 'E9',
+  atributo_inteiro: 'E10',
 };
 if (muta && !MUTA[muta]) throw new Error('--muta desconhecida: ' + muta);
 const CFG = { computador: { celular: 0, qualidade: 2, aperta: false, aparelho: 'computador' }, celular: { celular: 1, qualidade: 1, peso: 2, aperta: true, aparelho: 'celular' } }[qual];
-// O que cada aparelho espera de cada verificação: só um defeito conhecido não falha a prova
 const ESPERADO = {
   computador: { E1: 'PROVED', E2: 'PROVED', E3: 'PROVED', E4: 'PROVED', E5: 'REFUTED', E6: 'PROVED', E7: 'PROVED', E8: 'PROVED', E9: 'PROVED', E10: 'PROVED' },
   celular: { E1: 'PROVED', E2: 'PROVED', E3: 'PROVED', E4: 'PROVED', E5: 'REFUTED', E6: 'PROVED', E7: 'PROVED', E8: 'PROVED', E9: 'PROVED', E10: 'PROVED' },
@@ -37,7 +30,6 @@ const FORA = 'página';
 const S = { prog: 0, vao: 0, le: 0, escreve: 0, janela: 'jogo', unidades: new Map(), sujo: new Set(), anexos: new Map(), valores: new Map() };
 const un = u => { let x = S.unidades.get(u); if (!x) S.unidades.set(u, x = new Map()); return x; };
 const falhas = { E1: [], E2: [], E3: [], E4: [], E5: [], E6: [], E7: [], E8: [], E9: [], E10: [] };
-// bytes de cada tipo de atributo (gl.blood: BYTE, UBYTE, SHORT, USHORT, FLOAT; 0x140B meia precisão)
 const BYTES = { 0x1400: 1, 0x1401: 1, 0x1402: 2, 0x1403: 2, 0x1404: 4, 0x1405: 4, 0x1406: 4, 0x140B: 2 };
 const anota = (id, t) => { if (falhas[id].length < 400) falhas[id].push(t); };
 const cache = new Map();
@@ -52,20 +44,16 @@ const TIPOS = {
 };
 const APAGA = new Set(['gl_apaga_buffer', 'gl_apaga_vao', 'gl_apaga_tex', 'gl_apaga_alvo', 'gl_apaga_amostras']);
 
-/** Os amostradores que o programa n lê, com o tipo: dos dois estágios, já com as definições deste aparelho. */
 function amostras(n) {
   let c = cache.get(n); if (c) return c;
   const P = programa(B.programas.get(n), APARELHOS[CFG.aparelho]);
   c = [...P.uv, ...P.uf].filter(u => ehAmostra(u.tipo) && u.usado).filter((u, i, l) => l.findIndex(x => x.nome === u.nome) === i);
-  // entradas do vértice com lugar fixo: tipo inteiro só se lê com vertexAttribIPointer, que a ponte não tem
   c.entradas = [...P.pv.matchAll(/layout\s*\(\s*location\s*=\s*(\d+)\s*\)\s*in\s+(?:(?:highp|mediump|lowp)\s+)?(\w+)\s+(\w+)/g)].map(m => ({ k: +m[1], tipo: m[2], nome: m[3] }));
   cache.set(n, c); return c;
 }
 
-/** A página trocou x por conta própria: anota o que o jogo tinha, para ver se ele religa antes de usar. */
 function troca(x, v) { if (S[x] !== v) S.sujo.add(x); S[x] = v; }
 
-// aperta.js comprime, pela placa (o caminho de todo aparelho que comprime e passou na prova): o que ela deixa ligado no fim
 function comprimiu(dest, camada) {
   troca('prog', FORA); troca('vao', 0); troca('le', 0); troca('escreve', 0); troca('janela', FORA);
   un(0).set(K.T2, camada < 0 ? dest : 0); un(1).set(K.T2, 0); if (camada >= 0) un(1).set(K.T2A, dest);
@@ -77,7 +65,6 @@ function desenha(nome) {
   if (nome === 'gl_limpa') return;
   const p = S.prog; if (p === FORA || !p) { anota('E3', `${ondeh}: sem programa do jogo`); return; }
   const usados = new Map();
-  // --muta=alvo_e_amostra: a textura em que se escreve fica na unidade do primeiro amostrador que o programa lê
   if (muta === 'alvo_e_amostra') { const t = [...(S.anexos.get(S.escreve) || [])][0], x = amostras(p)[0]; if (t && x) un(S.valores.get(p)?.get(x.nome) ?? 0).set(alvoDe(x.tipo), t); }
   for (const a of amostras(p)) {
     const u = S.valores.get(p)?.get(a.nome) ?? 0, alvo = alvoDe(a.tipo);
@@ -98,7 +85,6 @@ function olho(nome, a) {
   if (muta === 'apaga_dobrado' && nome === 'gl_apaga_buffer' && !olho.foi) { olho.foi = true; pendente = a[0]; }
   if (muta === 'usa_perdido' && nome === 'gl_usa' && usas++ % 2) return;
   if (muta === 'unidade_zero' && nome === 'gl_u1i') return;
-  // E1/E2: o número tem de ser de um objeto vivo, do tipo certo
   for (const [tipo, i] of TIPOS[nome] || []) {
     const h = a[i];
     if (tipo === 'uniforme' && h <= 0) continue;
@@ -125,9 +111,7 @@ function olho(nome, a) {
       break;
     }
     case 'gl_aperta_camada': if (CFG.aperta) comprimiu(a[0], a[1]); break;
-    // apertaCeu (ponte.js 110): devolve programa, janela e alvo; deixa a foto nova na unidade 0
     case 'gl_aperta_ceu': un(0).set(K.T2, a[0]); if (S.le !== S.escreve) troca('le', S.escreve); if (muta === 'ceu_sem_programa') troca('prog', FORA); break;
-    // E8: deslocamento de índices em múltiplo do tamanho do índice (a placa recusa o desenho), e pares inteiros em gl_varios
     case 'gl_elementos': case 'gl_elementos_curtos': { const t = nome === 'gl_elementos' ? 4 : 2, off = a[1] + (muta === 'desalinha' ? 1 : 0); if (off % t) anota('E8', `quadro ${quadro} ${nome}: começa no byte ${off}, índice de ${t}`); desenha(nome); break; }
     case 'gl_varios': case 'gl_varios_curtos': {
       const t = nome === 'gl_varios' ? 4 : 2, v = new Int32Array(B.e.memory.buffer, a[0] >>> 0, a[1] >>> 0);
@@ -135,10 +119,8 @@ function olho(nome, a) {
       for (let i = 0; i + 1 < v.length; i += 2) if ((v[i] + (muta === 'desalinha' ? 1 : 0)) % t || v[i + 1] < 0) { anota('E8', `quadro ${quadro} ${nome}: trecho no byte ${v[i]} com ${v[i + 1]} índices, índice de ${t}`); break; }
       desenha(nome); break;
     }
-    // E9: atributo com deslocamento e passo em múltiplo do tamanho do tipo, passo até 255, lugar até 15, de 1 a 4 números
     case 'gl_atributo': { const [i, n, tipo, , passo0, off] = a, passo = passo0 + (muta === 'passo_torto' ? 1 : 0), b = BYTES[tipo];
       if (!b || off % b || passo % b || passo > 255 || passo < 0 || i > 15 || n < 1 || n > 4) anota('E9', `quadro ${quadro} gl_atributo(lugar ${i}, ${n} de 0x${tipo.toString(16)}, passo ${passo}, começa ${off})`); break; }
-    // sobe (ponte.js 128): com compressão, é comprime; sem, só a unidade 0
     case 'foto_subiu': if (CFG.aperta) comprimiu(a[1], -1); else un(0).set(K.T2, a[1]); break;
     case 'gl_pontos': case 'gl_limpa': desenha(nome); break;
   }
@@ -166,12 +148,10 @@ const FRASES = {
 };
 for (const id of Object.keys(FRASES)) {
   const l = falhas[id], achado = l.length ? 'REFUTED' : 'PROVED';
-  // no caminho de uma partida só: TESTED quando passa, porque outro caminho pode fazer diferente
   const v = achado === 'PROVED' ? 'TESTED' : 'REFUTED';
   resultados.push({ id, esperado: ESPERADO[id], achado });
   console.log(`${v} ${id} ${FRASES[id]} (${qual}${muta ? ', --muta=' + muta : ''}, ${q} quadros)`);
   for (const d of [...new Set(l)].slice(0, 8)) console.log('   ', d);
 }
 console.log(`    ${B.programas.size} programas, ${B.O.length} números, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
-// com --muta só conta a verificação quebrada: as vizinhas podem cair junto, e é certo que caiam
 process.exit(resultados.filter(r => !muta || r.id === MUTA[muta]).every(r => r.esperado === r.achado) ? 0 : 1);

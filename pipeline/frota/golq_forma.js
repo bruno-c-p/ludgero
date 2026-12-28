@@ -1,4 +1,3 @@
-// Gol quadrado (1987 a 1994): as curvas da pele, medidas em fotos de fábrica e de exposição. A roda da frente fica em z = 1.10, como nos irmãos.
 import { cria as nova, monta } from './quadrado_forma.js';
 export const EIXO = { zd: 1.10, zt: -1.258, r: .285, xd: .682, xt: .690 }, ARCO = [{ z: 1.10, y: .325, r: .325 }, { z: -1.248, y: .325, r: .325 }], CAIXA = [[-.90, .12, -1.98], [.90, 1.46, 2.02]];
 export const PAR = {

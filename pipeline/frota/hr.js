@@ -1,4 +1,3 @@
-// Hyundai HR, o caminhãozinho de frete feito em Anápolis, com carroceria de madeira.
 import { caminhao } from './caminhao.js'; export { MATERIAIS, ALIVIO } from './caminhao.js';
 export const carro = caminhao({
   L: 5.15, bico: 1.20, piso: .72, alto: 1.96, meia: .87, base: .30, sobe: .26, paraBarro: -.2, eixo: [.74, .72], cx: .37, zB: .3, pneu: { r: .335, aro: .196, larg: .195, vao: 0, furos: 8, simples: 1 },

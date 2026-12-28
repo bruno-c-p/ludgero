@@ -1,4 +1,3 @@
-// Mercedes-Benz 710, o leve mais visto nas entregas dos anos 90 e 2000, com baú de alumínio.
 import { caminhao } from './caminhao.js'; export { MATERIAIS, ALIVIO } from './caminhao.js';
 export const carro = caminhao({
   L: 6.60, bico: 1.18, piso: .88, alto: 2.34, meia: 1.06, base: .44, sobe: .30, paraBarro: -.2, eixo: [.89, .80], cx: .47, zB: .3, pneu: { r: .398, aro: .226, larg: .21, vao: .04, furos: 6 },

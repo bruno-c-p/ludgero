@@ -1,4 +1,3 @@
-// Voyage quadrado CL 1.6 de 1991, duas portas: frente, portas e painel do Gol (bx.js); vidro de trás, porta-malas e lanternas deitadas medidos em três fotos. Pele em voyage_forma.js.
 import * as g from './geo.js'; import * as Q from './quadrado.js'; import * as B from './bx.js'; import * as Pc from './pecas.js'; import { dentro, MATERIAIS } from './bx_dentro.js'; import { fn } from './quadrado_forma.js'; import { S, EIXO, ARCO, CAIXA, PAR } from './voyage_forma.js';
 const { suave, mix } = g;
 const lateral = Q.lado([[-.605, .918], [-.95, .915], [-1.290, .919], [-1.330, .930], [-1.345, .950], [-1.340, .978], [-1.225, 1.115], [-1.108, 1.232], [-1.060, 1.256], [-1.010, 1.264], [-.80, 1.271], [-.555, 1.273], [-.542, 1.262], [-.565, 1.100], [-.588, .945], [-.594, .926]], .018);
@@ -13,7 +12,6 @@ export function carro(nivel = 0) {
     vidros: [{ f: B.brisa, mat: 'vidroF', frita: .018, borr: [.0100, .0050, 0] }, { f: vigia, mat: 'vidroG', frita: .016, borr: [.0110, .0055, 0] }, { f: B.portaVidro, mat: 'vidroG', frita: .010, borr: [.0095, .0050, 0] }, { f: lateral, mat: 'vidroG', frita: .010, borr: [.0130, .0060, 0] }] }, nivel), { O, med, fino, R } = c;
   B.frente(c); B.choque(c, -1, -1.560); B.friso(c, [[.752, .668], [.650, -.525], [-.548, -.885]], { y: .515, h: .028, e: .011 });
   if (med) for (const s of [1, -1]) { const l = g.lin(R(10), .921, 1.243).map(y => c.deLado(.128, y, s)).filter(Boolean); if (s < 0) l.reverse(); O.poe('preto', g.varre(l, Q.perfilBarra(.0065, .002, .002))); }
-  // lanternas deitadas: pisca na quina, vermelho no meio e ré no canto de dentro
   Q.lente(c, { f: luz, partes: [['ambarC', p => -1.449 - Q.voltaT(p)], ['re', p => Math.max(Math.abs(Q.voltaT(p) + 1.636) - .030, Math.abs(p[1] - .700) - .036)], ['vermelhoG', null]], divide: [p => Q.voltaT(p) + 1.449], canelas: 'y', passo: .0075, fundo: .035 });
   Q.placas(c, [0, .455, c.deFrente(0, .488).p[2] + .041], [0, .705, c.deTras(0, .705).p[2] - .008], { nt: [0, .01, -1] });
   Q.porBaixo(c, EIXO, { z0: -2.04, z1: 1.80, x: .69, esc: [.38, .01] });

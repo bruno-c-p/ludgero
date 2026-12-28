@@ -1,14 +1,9 @@
-/// Capim em volta da câmera, com as contas de game/js/veg_chao.js: lâminas até 7 m, aparadas na cidade e crescidas no mato, e touceiras em cartão até 29 m.
-/// A placa decide onde nasce cada tufo; aqui se escolhem os ladrilhos à vista que têm grama.
 namespace jogo
 
-/// Cada cópia é um ladrilho de 4 x 4 tufos.
 const TUFOS: u64 = 4
-/// Grama em volta do jogador, um ponto a cada 2 m, e o quanto o lugar é cidade.
 const JANELA: u64 = 64
 const LAMINAS: u64 = 10
 
-/// Uma grade de tufos: metros entre eles e até onde ela vai.
 struct Grade { passo: f32, alcance: f32, vao: u32, copias: u32, indices: i32, lista: Vec<f32> }
 
 pub struct Capim {
@@ -23,7 +18,6 @@ pub fn Capim.novo() -> Capim {
 pub fn Capim.liga(mut c: Capim) needs { placa.Gl } {
     c.prog = [de_dia(T_LAMINA), de_dia(T_TOUCEIRA)]
     c.tex = textura_2d(placa.RG8, JANELA.to_i32(), JANELA.to_i32(), 1, placa.BORDA)
-    // lâminas soltas em volta de cada ponto da grade: lugar (altura de 0 a 1), sorteio
     let so = Sorte { s: 3 }
     let p: Vec<f32> = []
     let ix: Vec<u32> = []
@@ -57,7 +51,6 @@ pub fn Capim.liga(mut c: Capim) needs { placa.Gl } {
     c.grades.push(grade(p, ix, 0.44, 132))
 }
 
-/// Repete o tufo (cinco números por ponto) pelo ladrilho.
 priv fn grade(p: [f32], ix: [u32], passo: f32, n: u64) -> Grade needs { placa.Gl } {
     let v: Vec<f32> = []
     let i: Vec<u32> = []
@@ -85,7 +78,6 @@ priv fn grade(p: [f32], ix: [u32], passo: f32, n: u64) -> Grade needs { placa.Gl
     Grade { passo, alcance: n.to_f32() * passo / 2.0, vao, copias, indices: i.len().to_i32(), lista: [] }
 }
 
-/// A mesma conta do mapa de grama de world.js: 200 onde não há piso nenhum, 255 no gramado da praça.
 priv fn relva_em(m: Mundo, x: f32, z: f32) -> u8 {
     let i = std.f32.floor(x - X0).to_i32()
     let j = std.f32.floor(z - Z0).to_i32()
@@ -100,7 +92,6 @@ pub fn Capim.poe_programa(mut c: Capim, k: u64, novo: Prog) -> Prog {
     a
 }
 
-/// Cidade ou não, passando aos poucos de um quarteirão de 64 m para o vizinho.
 priv fn urbano(m: Mundo, x: f32, z: f32) -> f32 {
     let u = (x - X0) / 64.0 - 0.5
     let v = (z - Z0) / 64.0 - 0.5
@@ -128,7 +119,6 @@ priv fn Capim.acompanha(mut c: Capim, m: Mundo, x: f32, z: f32) needs { placa.Gl
     placa.Gl.sobe_tex(placa.T2, 0, 0, JANELA.to_i32(), JANELA.to_i32(), placa.RG, c.janela)
 }
 
-/// Há grama no quadrado de `lado` metros que começa em (x, z)?
 priv fn Capim.tem(c: Capim, x: f32, z: f32, lado: f32) -> bool {
     let n = JANELA.to_f32() - 1.0
     let i0 = limita((x - c.x0) / 2.0 - 0.5, 0.0, n).to_u64()
@@ -139,10 +129,8 @@ priv fn Capim.tem(c: Capim, x: f32, z: f32, lado: f32) -> bool {
     false
 }
 
-/// Vem logo depois do terreno e dos pisos, com os mapas deles ligados.
 pub fn capim(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     if j.p.rapido { return }
-    // do alto não se vê lâmina nenhuma
     if !j.m.tem(x, z, JANELA.to_f32() + 24.0) || j.cam[1] > j.m.altura(x, z) + 40.0 { return }
     j.capim.acompanha(j.m, x, z)
     placa.Gl.liga_tex(FOTO_FOLHA, placa.T2A, j.p.t_mato[0])
@@ -179,7 +167,6 @@ pub fn capim(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     placa.Gl.desliga(placa.COBERTURA)
 }
 
-/// Onde nasce o tufo: `w` lugar, `s` tamanho (0 some), `alto` 0 na cidade aparada e 1 no mato.
 pub const SOLO_CAPIM: str = r"
 layout(location=0) in vec3 aP;layout(location=1) in vec4 aL;layout(location=6) in vec2 aI;uniform highp sampler2D uAlt;uniform sampler2D uNor,uMata,uRuido,tA;uniform vec4 uJ;
 out vec3 vP;out vec4 vG;out vec2 vQ;out vec2 vU;
@@ -204,14 +191,12 @@ pub const VS_TOUCEIRA: str = r"
 void main(){LUGAR(.44,20.33,28.46)
  float e=h21v(id+9.1),man=nz.b*.6+textureLod(uRuido,w*.07,0.).r*.5;int k=e<.16&&man>.50?1:e>.955-.03*alto?2:0;s*=smoothstep(.36,.52,nz.r+rr.y*.35+alto*.3);bool gr_=k==0&&alto<.35;float falha=smoothstep(.50,.66,man+rr.y*.16);
  if(mk.r>.5&&k>0||k==2&&alto<.35)s=0.;if(k==1&&alto<.5)s*=.45;if(gr_)s*=falha*smoothstep(75.,110.,distance(w,vec2(10.,-30.)));s*=step(mk.r*.55,fract(rr.x*7.7+rr.y*3.1));s*=gr_?1.:mix(1.-smoothstep(8.,14.,cd),1.,alto);
- // canto de baixo e canto de cima de cada desenho na foto das folhas: trevo, florzinha e capim
  vec4 T=k==1?vec4(.7515,.8735,.8735,.7515):k==2?vec4(.8765,.8735,.9985,.7515):vec4(.5015,.9985,.7485,.7515);float cur=k==0?mix(.4,1.,alto):1.;
  vec2 tam=k==1?vec2(.11,.09):k==2?vec2(.12,.13+.07*alto):mix(vec2(.24,.10+.13*rr.x*rr.x),vec2(.30+.14*rr.y,(.20+.62*rr.x*rr.x)*mix(.55,1.35,smoothstep(.35,.65,man))),alto);
  vU=mix(T.xy,T.zw,vec2(aL.x,aL.y*cur));p.xz=mat2(cos(a_),-sin(a_),sin(a_),cos(a_))*p.xz*tam.x;p.y*=tam.y;p*=s;float raj=.5+.5*sin(uTime*1.5+w.x*.35+w.y*.22);p.xz+=vec2(.8,.45)*(raj+.2*sin(uTime*5.+rr.y*30.))*t*t*tam.y*s*.4;
  vP=vec3(w.x,solo(w)-.012,w.y)+p;vG=vec4(t,float(k)+.45*h21v(id+33.3),alto,mk.r);vQ=w;espalha(vP);gl_Position=VP()*vec4(vP,1.);}
 ";
 
-/// A lâmina nasce da cor do chão: as contas de `relva` e `pasto` são as do terreno.
 pub const FS_CAPIM: str = r"
 in vec3 vP;in vec4 vG;in vec2 vQ;in vec2 vU;uniform sampler2D uFoto;uniform sampler2DArray uOrm;uniform highp sampler2DArray uMatA;layout(location=0) out vec4 o;
 JANELA_

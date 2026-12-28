@@ -1,4 +1,3 @@
-// Lê as seções de tipos, importações e exportações de um .wasm, sem depender de ferramenta de fora.
 import { readFileSync } from 'node:fs';
 
 const TIPO = { 0x7f: 'i32', 0x7e: 'i64', 0x7d: 'f32', 0x7c: 'f64', 0x7b: 'v128', 0x70: 'funcref', 0x6f: 'externref' };

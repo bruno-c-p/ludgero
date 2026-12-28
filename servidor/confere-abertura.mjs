@@ -1,5 +1,3 @@
-// Abre o endereço num navegador, como quem chega: a raiz leva à Blood, a capa aparece, "Jogar" entra na cidade e ela é desenhada sem erro.
-// Uso: node confere-abertura.mjs https://endereco  (precisa do playwright-core)
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(process.env.PLAYWRIGHT || '/usr/lib/node_modules/')(process.env.PLAYWRIGHT ? 'playwright-core' : 'playwright');
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
@@ -12,7 +10,6 @@ setTimeout(() => sai('O jogo não abriu a tempo', true), 10 * 60e3).unref();
 await p.goto(base + '/'); await p.waitForURL(/\/blood\//, { timeout: 30e3 }).catch(() => sai('A raiz não leva à Blood: ' + p.url(), true)); console.log('ok: a raiz leva à Blood');
 const jogar = () => [...document.querySelectorAll('button')].find(x => /^\s*jogar/i.test(x.textContent) && x.offsetParent && !x.disabled);
 await p.waitForFunction(jogar, null, { timeout: 240e3, polling: 500 }).catch(() => sai('A capa não chegou ao botão Jogar', true)); console.log('ok: a capa chegou ao botão Jogar');
-// a capa aparece antes da cidade: o Jogar fica anotado e entra quando ela acaba de montar. Sem placa de vídeo, no GitHub, isso leva de 1 a 2 minutos
 await p.evaluate(`(${jogar})().click()`); const t0 = Date.now(), seg = () => Math.round((Date.now() - t0) / 1000) + ' s', estado = () => p.evaluate(f => `cidade pronta: ${!!window.READY}, capa na tela: ${!!eval(f)()}, aviso: ${document.getElementById('cid')?.textContent}`, `(${jogar})`).catch(String);
 await p.waitForFunction(() => window.READY, null, { timeout: 300e3, polling: 500 }).catch(async () => sai('A cidade não montou. ' + await estado(), true)); console.log('ok: a cidade montou em', seg());
 await p.waitForFunction(f => !eval(f)(), `(${jogar})`, { timeout: 60e3, polling: 500 }).catch(async () => sai('Jogar não entrou na cidade. ' + await estado(), true));

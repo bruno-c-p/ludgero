@@ -1,5 +1,3 @@
-// Roda blood/jogo/fisica_tests.blood no VM do Blood (o pacote jogo liga com a placa e não monta nativo) e diz um veredito por teste.
-// Uso: node provas/fisica/blood.mjs [arquivo de teste relativo a blood/]
 import { spawnSync } from 'child_process'; import path from 'path'; import os from 'os'; import { fileURLToPath } from 'url';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -10,7 +8,6 @@ const saida = (r.stdout || '') + (r.stderr || '');
 const resumo = /executed=(\d+) passed=(\d+) failed=(\d+)[^\n]*refused=(\d+)/.exec(saida);
 const caiu = id => new RegExp(`^(?:refused )?jogo\\.${id}\\b[^\\n]*\\n\\s+(?:fail|timeout)|^refused jogo\\.${id}\\b`, 'm').test(saida);
 
-// o que cada teste afirma, quando passa
 const ESPERADO = [
   ['FIS01', 'PROVED', 'toda linha de FROTA, também com a ficha de viatura, divide por número positivo em rodar, motor, giro, sofre e passo, e as cargas por eixo ficam positivas'],
   ['FIS02', 'PROVED', 'a mola da carroceria (Euler semi-implícito) é estável para toda linha de FROTA no maior passo, 0,02 s'],

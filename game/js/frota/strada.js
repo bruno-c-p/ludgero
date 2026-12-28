@@ -1,8 +1,6 @@
-// Strada Working 2001, cabine simples: motor 1.5 deitado na frente, tração dianteira, caçamba de 1,60 m. Leva muita coisa e é macia no buraco, mas vazia fica leve atrás e escapa na curva.
 export const CORES = { prata: 0x9fa4a7, branco: 0xe9e9e4, vermelho: 0xa81a14, azul: 0x22406f, verde: 0x24453a, amarelo: 0xb8952a, cinza: 0x565b60, preto: 0x15171a };
 const ficha = { nome: 'Strada', L: 4.44, w: .84, wb: 2.718, zf: 1.42, eixo: [.706, .706], r: .288, tw: .165, y0: .28, h: 1.50, v: 45, acc: 3.75, grip: .86, m: 1045, dianteira: 1, terra: .74, jeito: { peso: .60, mola: 54, amort: 4.3, curso: .13, mergulho: 1.3, rola: 1.25, treme: .85, volante: 1.3, inercia: .78, piso: 1.20, vao: .180, resiste: 1.25, marchas: [4.27, 2.24, 1.44, 1.03, .87], torque: [.76, .97, 1, .92, .76], folga: 1.06, cambio: .20 }, gl: [-.42, 1.10], sg: [-.36, .36], hx: .84, cacamba: { x: .675, z0: -2.105, z1: -.505, y: .562, borda: .995, roda: [.530, .765, -1.738, -.858], cabine: .50, capo: .98 }, idade: .36, cols: Object.values(CORES), metal: ['prata', 'azul', 'cinza', 'verde'].map(k => CORES[k]) };
 const senta = x => ({ em: [x, 0, .090], quadril: .490, costas: .28, curva: .32, pe: [.10, .31, .78, .35] });
 export default { ficha, lugares: [{ ...senta(.350), volante: [.350, .905, .555, .188] }, senta(-.350)], rua: .11, codigo: 'STRADA', letra: 'S',
-  // o 1.5 fala mais grosso que o do Uno, com a caçamba vibrando junto
   motor: { cil: 4, amp: [1, .95, .98, .93], desl: [0, .002, -.002, .002], cano: [4.2, 4.6], larg: .15, corte: [480, 1600, .26], tique: [.08, 3900], sopro: .045, ronco: [108, 7], bico: [560, 5], rasga: 1.0 }, giro: [800, 6100, .68],
   mostrador: { fundo: '#101113', tinta: '#e8e9e4', luz: 0x8fd0a0, pont: 0xe8641c, fonte: '700 %px Arial,sans-serif' } };

@@ -1,4 +1,3 @@
-// Chevrolet Celta três portas (2000 a 2005): a pele. Medidas reais: 3,75 x 1,62 x 1,43 m, entre-eixos 2,443 m. As curvas saíram de seis fotos resolvidas juntas (câmera, pontos e contorno), com erro médio de 6 mm no contorno.
 import { cria } from './serie_forma.js';
 import { suave } from './geo.js';
 export const EIXO = { zd: 1.222, zt: -1.220, r: .283, xd: .685, xt: .685 };
@@ -14,7 +13,6 @@ export const PAR = { volumes: 2, cintura: 0.92, arcos: [ARCO.d, ARCO.t],
   teto: [[-1.4, 1.367], [-1.1, 1.406], [-0.7, 1.436], [-0.3, 1.437], [0, 1.414], [0.2, 1.372], [0.4, 1.303]],
   brisa: [[0.9, 0.942], [1, 0.793], [1.12, 0.624], [1.24, 0.453], [1.35, 0.280]],
   k: { c2: 0.037, c4: 0.048, f2: 0.211, f4: 0.221, b2: 0.135, t2: 0.051, t4: 0.027, r2: 0.176, r4: 0.290, v2: 0.225, v4: 0.163, cl: 0.106, fl: 0.141, rl: 0.111, bl: 0.053, tl: 0.095, vl: 0.086, cf: 0.057, tb: 0.054, tv: 0.050, ct: 0.045, cc: 0.053, pl: 0.016, pk: 0.035, as: 0.021 } };
-// para-choques envolventes saem da própria pele, um dedo para fora da lata; embaixo da porta corre um vinco que acende com a luz
 export const forma = cria(PAR, (f, x, y, z) => {
   if (z > 1.25) return f - .013 * suave(.606, .580, y) * suave(1.44, 1.56, z);
   if (z < -1.25) return f - .015 * suave(.634, .606, y) * suave(-1.44, -1.56, z);

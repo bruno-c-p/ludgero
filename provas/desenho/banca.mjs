@@ -1,6 +1,3 @@
-// Banca: roda o game/blood/jogo.wasm de verdade no node, com cada importação trocada por uma que anota o que veio.
-// A tabela de objetos copia a de ponte.js (poe/tira, linha 53), para ver o mesmo número sendo reusado.
-// Os arquivos pedidos saem de game/blood, abertos como a página abre sem ajudantes (ponte.js, infla e desaperta).
 import { readFileSync, existsSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { spawnSync } from 'node:child_process';
@@ -10,7 +7,6 @@ import path from 'node:path';
 export const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const JOGO = path.join(RAIZ, 'game/blood');
 
-// pipeline/aperta.mjs ao contrário, como game/js/aperto.js (desfaz)
 function planos(b) {
   if (b.length < 8 || b[0] !== 80 || b[1] !== 76 || b[2] !== 78 || b[3] !== 49) return b;
   const n = new DataView(b.buffer, b.byteOffset).getUint32(4, true), L = JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + n))), s = b.subarray(8 + n), o = new Uint8Array(s);
@@ -21,14 +17,12 @@ function planos(b) {
   }
   return o;
 }
-// ponte.js infla: abre o gzip só quando o tamanho do fim bate
 function infla(b) {
   if (b[0] !== 31 || b[1] !== 139) return b;
   try { const r = gunzipSync(b); return new DataView(b.buffer, b.byteOffset + b.length - 4).getUint32(0, true) === (r.length >>> 0) ? new Uint8Array(r) : b; } catch { return b; }
 }
 const desaperta = b => planos(infla(b));
 
-/** Lê um arquivo do jogo como a ponte entrega: nulo quando ele não existe aqui. */
 function arquivo(u) {
   const [url, porta] = u.split('+');
   const f = path.join(JOGO, url);
@@ -42,10 +36,6 @@ function arquivo(u) {
   return b;
 }
 
-/**
- * Cria a banca. `olho` recebe cada chamada: olho(nome, args, banca).
- * Devolve { e, jogo, quadro(), O, programas, ... }.
- */
 export async function banca({ olho = () => {}, celular = 0, qualidade = 2, peso = 1, aperta = false } = {}) {
   const wasm = readFileSync(path.join(JOGO, 'jogo.wasm'));
   const mod = await WebAssembly.compile(wasm);
@@ -66,10 +56,8 @@ export async function banca({ olho = () => {}, celular = 0, qualidade = 2, peso 
   com('gl_alvo_amostras', () => poe({ tipo: 'amostras' }));
   const programa = (a, b, c, d) => { const n = poe({ tipo: 'prog' }); B.programas.set(n, { v: str(a, b), f: str(c, d) }); return n; };
   com('gl_programa', programa); com('gl_pede_programa', programa); com('gl_programa_pronto', () => 1);
-  // como ponte.js: cada nome é perguntado uma vez por programa
   const lugares = new Map();
   com('gl_uniforme', (p, a, n) => { const nome = str(a, n), o = B.O[p]; let l = lugares.get(o); if (!l) lugares.set(o, l = {}); if (!(nome in l)) l[nome] = poe({ tipo: 'uniforme', p, nome }); return l[nome]; });
-  // por B.tira, para uma prova poder trocar
   const solta = i => B.tira(i);
   com('gl_apaga_buffer', solta); com('gl_apaga_vao', solta); com('gl_apaga_tex', solta); com('gl_apaga_alvo', solta); com('gl_apaga_amostras', solta);
   com('gl_aperta_camada', (t, c, s) => solta(s));
@@ -79,7 +67,6 @@ export async function banca({ olho = () => {}, celular = 0, qualidade = 2, peso 
   com('pagina_agora', () => B.agora); com('pagina_data', () => 1.7e9); com('pagina_cabe', () => 1); com('pagina_celular', () => celular);
   com('pagina_fotos', () => B.faltam);
   com('pagina_pede', (id, p, n) => { const u = str(p, n); B.pedidos.push([id, u]); const b = arquivo(u); if (b) B.esperam.push([id, b]); else B.erros.push(['sem arquivo', id, u]); });
-  // ponte.js pagina_pede_pontos: os pontos da foto, quatro bytes cada. O node não abre WebP; o Pillow abre
   com('pagina_pede_pontos', (id, p, n) => {
     const u = str(p, n), f = path.join(JOGO, u);
     const r = spawnSync('uv', ['run', '-q', '--with', 'pillow==11.0.0', 'python', '-I', '-c', 'import sys;from PIL import Image;sys.stdout.buffer.write(Image.open(sys.argv[1]).convert("RGBA").tobytes())', f], { maxBuffer: 1 << 26 });
@@ -87,7 +74,6 @@ export async function banca({ olho = () => {}, celular = 0, qualidade = 2, peso 
     B.esperam.push([id, new Uint8Array(r.stdout)]);
   });
   com('pagina_abre', (id, p, n) => { B.esperam.push([id, infla(u8(p, n).slice())]); });
-  // a foto sobe para a textura t fora do quadro (ponte.js sobe), e só depois o jogo é avisado
   const foto = (id, p, n, t) => { B.faltam++; B.fila.push(() => { B.faltam--; olho('foto_subiu', [id, t], B); e.jogo_foto(B.jogo, id, 1); }); };
   com('pagina_pede_foto', foto); com('pagina_abre_foto', foto);
   e = (await WebAssembly.instantiate(mod, { env })).exports;
@@ -96,7 +82,6 @@ export async function banca({ olho = () => {}, celular = 0, qualidade = 2, peso 
   B.jogo = e.jogo_novo();
   e.jogo_peso(B.jogo, peso);
   e.jogo_qualidade(B.jogo, qualidade);
-  // ponte.js acolhe: entrega aos pedaços de 256 KB, só o que o jogo aceita agora
   const PEDACO = 1 << 18;
   B.acolhe = () => {
     e.jogo_baixou(B.jogo, B.pedidos.filter(([id]) => id < 21).length);
@@ -112,10 +97,6 @@ export async function banca({ olho = () => {}, celular = 0, qualidade = 2, peso 
   return B;
 }
 
-/**
- * O caminho da página: abertura, a volta de aquecer com noite e dia (ponte.js aquece), o jogo aberto, o quadro dobrado (dobra.blood) e uma noite jogando.
- * Devolve o número de quadros.
- */
 export function roteiro(B, { dobra = true } = {}) {
   const e = B.e, j = B.jogo;
   let q = abre(B);
@@ -130,7 +111,6 @@ export function roteiro(B, { dobra = true } = {}) {
   return q;
 }
 
-/** Roda a abertura até a cidade ficar pronta (jogo_numero 0 dá 1) ou acabar o tempo. */
 export function abre(B, limite = 4000, ms = 40000) {
   const t = Date.now();
   let q = 0;

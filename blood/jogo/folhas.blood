@@ -1,24 +1,17 @@
-/// Muitas malhas pequenas dividem poucos buffers grandes, as folhas. O que aparece de cada folha sai num desenho só, em vez de um
-/// por malha: é o que game/js/lote.js faz no jogo.
 namespace jogo
 
-/// Pontos e índices de uma folha comum, da cidade e do chão; malha maior que isso ganha uma folha só dela.
 const FOLHA_CIDADE: (u64, u64) = (60000, 100000)
 const FOLHA_CHAO: (u64, u64) = (20000, 72000)
-/// Malha que passa de uma parte em tantas da folha comum fica numa folha só dela.
 const GRANDE: u64 = 4
 /// Folha com até tantos pontos guarda cada índice em 2 bytes em vez de 4. O 65535 é proibido: para a placa, ele corta o triângulo.
 const CURTA: u64 = 65535
-/// Endereço de quem mora na malha da cidade, e não num material do chão.
 pub const DA_CIDADE: u64 = 0xFFFF
 
-/// Onde uma malha mora: a folha, o primeiro ponto e o primeiro índice, e quantos de cada. Sem índices, não mora em lugar nenhum.
 @derive(Copy)
 pub struct Vaga { folha: u64 = 0, v0: u64 = 0, nv: u64 = 0, i0: u64 = 0, pub ni: u64 = 0 }
 
 pub fn Vaga.igual(a: Vaga, b: Vaga) -> bool { a.folha == b.folha && a.i0 == b.i0 }
 
-/// Pedaços livres de um buffer, em ordem, sem dois encostados.
 pub struct Livres { l: Vec<(u64, u64)> }
 
 pub fn Livres.novo(n: u64) -> Livres { Livres { l: [(0u64, n)] } }
@@ -34,20 +27,17 @@ pub fn Livres.cabe(f: Livres, n: u64) -> bool {
     false
 }
 
-/// Até onde o buffer de `n` está em uso.
 pub fn Livres.ate(f: Livres, n: u64) -> u64 {
     for (a, t) in f.l { if a + t == n { return a } }
     n
 }
 
-/// O mesmo, num buffer que acaba em `n`.
 pub fn Livres.corta(f: Livres, n: u64) -> Livres {
     let r: Vec<(u64, u64)> = []
     for (a, t) in f.l { if a < n { r.push((a, t)) } }
     Livres { l: r }
 }
 
-/// Reserva `n` a partir de `a`; falso quando algo ali já tem dono.
 pub fn Livres.toma(mut f: Livres, a: u64, n: u64) -> bool {
     for k in 0..f.l.len() {
         let (b, t) = f.l[k]
@@ -67,7 +57,6 @@ pub fn Livres.toma(mut f: Livres, a: u64, n: u64) -> bool {
     false
 }
 
-/// Reserva `n` no primeiro pedaço em que cabe; NAO quando não cabe.
 pub fn Livres.pega(mut f: Livres, n: u64) -> u64 {
     for k in 0..f.l.len() {
         let (a, t) = f.l[k]
@@ -78,7 +67,6 @@ pub fn Livres.pega(mut f: Livres, n: u64) -> u64 {
     NAO
 }
 
-/// Devolve um pedaço e emenda com os vizinhos.
 pub fn Livres.larga(mut f: Livres, a: u64, n: u64) {
     let r: Vec<(u64, u64)> = Vec.with_capacity(f.l.len() + 1)
     let (ini, fim) = (a, a + n)
@@ -96,19 +84,14 @@ pub fn Livres.larga(mut f: Livres, a: u64, n: u64) {
     f.l = r
 }
 
-/// `largo`: bytes de cada índice. `nv` e `ni`: quantos pontos e índices cabem.
 struct Folha_ { nv: u64, ni: u64, vao: u32, vbo: u32, ibo: u32, largo: u64, v: Livres, i: Livres, malhas: u64, quer: Vec<i32> }
 
-/// Números de 4 bytes por ponto da cidade: como no chão, o lugar vai em quatro de 16 bits, e não em três de 32 (ver `aperta_lugar`).
 const PASSO_CIDADE: u64 = 6
 
-/// `passo`: números de 4 bytes por ponto; o chão só leva os que o material lê.
 pub struct Folhas { campos: u64, passo: u64, l: Vec<Folha_>,
-    /// quantas vezes uma malha entrou ou saiu
     pub mudou: u32
 }
 
-/// `campos`: o material do chão, ou DA_CIDADE.
 pub fn Folhas.nova(campos: u64) -> Folhas { Folhas { campos, passo: if campos == DA_CIDADE { PASSO_CIDADE } else { passo_do_chao(campos) }, l: [], mudou: 0 } }
 
 priv fn Folhas.abre_folha(f: Folhas, nv: u64, ni: u64) -> Folha_ needs { placa.Gl } {
@@ -133,13 +116,9 @@ priv fn Folhas.abre_folha(f: Folhas, nv: u64, ni: u64) -> Folha_ needs { placa.G
     Folha_ { nv, ni, vao, vbo, ibo, largo, v: Livres.novo(nv), i: Livres.novo(ni), malhas: 0, quer: [] }
 }
 
-/// Índices que a malha ocupa: sempre em número par, porque os de 2 bytes sobem de dois em dois.
 @inline
 priv fn vagas(ni: u64) -> u64 { ni + (ni & 1) }
 
-/// O lugar de um ponto da cidade ou do chão em dois números: x em passos de 1/512 m e z, que é o lado comprido do mapa, de 1/400 m, com 22 bits, e y em passos de 1/1024 m, com 20.
-/// Os 16 de cima de cada um vêm primeiro; o que sobra vai junto no quarto. Ele nunca vale 1, que é como o programa reconhece a malha
-/// que não vem apertada (LUGAR, em sombreado.blood).
 @inline
 @overflow(wrap)
 pub fn aperta_lugar(x: f32, y: f32, z: f32) -> (u32, u32) {
@@ -151,7 +130,6 @@ pub fn aperta_lugar(x: f32, y: f32, z: f32) -> (u32, u32) {
     (a >> 6 | b >> 4 << 16, c >> 6 | resto << 16)
 }
 
-/// Sobe uma malha de PASSO números por ponto: o lugar vai em dois em vez de três, e o que passa de `passo` fica de fora.
 pub fn Folhas.poe(mut f: Folhas, v: [u32], i: [u32]) -> Vaga needs { placa.Gl } {
     let g = f.reserva(v.len() / PASSO, i.len())
     let em: u64 = 0
@@ -159,17 +137,14 @@ pub fn Folhas.poe(mut f: Folhas, v: [u32], i: [u32]) -> Vaga needs { placa.Gl } 
     g
 }
 
-/// Quantos pontos e quantos índices `sobe` manda por vez.
 const LOTE_PONTOS: u64 = 8000
 const LOTE_INDICES: u64 = 60000
 
-/// Separa o lugar da malha numa folha, sem mandar nada: quem sobe aos poucos chama `sobe` até acabar.
 pub fn Folhas.reserva(mut f: Folhas, nv: u64, ni: u64) -> Vaga needs { placa.Gl } {
     if ni == 0 { return Vaga {} }
     f.mudou += 1
     let g = Vaga { nv, ni, folha: NAO }
     let (cabe_v, cabe_i) = if f.campos == DA_CIDADE { FOLHA_CIDADE } else { FOLHA_CHAO }
-    // malha grande ganha uma folha do tamanho dela: dividindo, o que sobrava ao lado quase nunca servia a outra
     let so_dela = nv * GRANDE > cabe_v || ni * GRANDE > cabe_i
     let vazia = NAO
     let menor: u64 = NAO
@@ -178,7 +153,6 @@ pub fn Folhas.reserva(mut f: Folhas, nv: u64, ni: u64) -> Vaga needs { placa.Gl 
             vazia = k
             continue
         }
-        // entre as folhas em que cabe, a que fica mais cheia: as quase vazias esvaziam de vez e saem da placa
         let sobra = f.l[k].v.livres()
         if so_dela || sobra >= menor || !f.l[k].v.cabe(nv) || !f.l[k].i.cabe(vagas(ni)) { continue }
         menor = sobra
@@ -214,8 +188,6 @@ priv fn aperta_pontos(v: [u32], passo: u64, mut curto: Vec<u32>) {
     }
 }
 
-/// Manda mais um pedaço da malha para o lugar que `reserva` separou, primeiro os pontos e depois os índices. `em`: 0 no começo, e daí em
-/// diante o que a chamada anterior devolveu; NAO quer dizer que acabou.
 pub fn Folhas.sobe(f: Folhas, g: Vaga, v: [u32], i: [u32], em: u64) -> u64 needs { placa.Gl } {
     if g.ni == 0 { return NAO }
     placa.Gl.liga_vao(f.l[g.folha].vao)
@@ -228,7 +200,6 @@ pub fn Folhas.sobe(f: Folhas, g: Vaga, v: [u32], i: [u32], em: u64) -> u64 needs
         placa.Gl.liga_vao(0)
         return ate
     }
-    // LOTE_INDICES é par: os índices de 2 bytes sobem de dois em dois
     let de = em - g.nv
     let ate = std.num.min(de + LOTE_INDICES, g.ni)
     let base = g.v0.to_u32()
@@ -242,8 +213,6 @@ pub fn Folhas.sobe(f: Folhas, g: Vaga, v: [u32], i: [u32], em: u64) -> u64 needs
     if ate == g.ni { NAO } else { g.nv + ate }
 }
 
-/// Passa a malha para uma folha mais cheia, para a dela esvaziar e sair da placa. Os pontos têm de caber no mesmo lugar em que estavam:
-/// assim os índices valem como são, e a cópia é toda da placa. Devolve a vaga nova, ou a mesma quando não há para onde ir.
 pub fn Folhas.muda(mut f: Folhas, g: Vaga) -> Vaga needs { placa.Gl } {
     if g.ni == 0 { return g }
     let vazio = f.l[g.folha].v.livres()
@@ -263,12 +232,9 @@ pub fn Folhas.muda(mut f: Folhas, g: Vaga) -> Vaga needs { placa.Gl } {
     g
 }
 
-/// Corta o espaço vazio do fim de uma folha, se alguma tem muito: o que ela guarda passa para buffers menores, nos mesmos lugares.
-/// Devolve falso quando não havia o que cortar.
 pub fn Folhas.apara(mut f: Folhas) -> bool needs { placa.Gl } {
     for k in 0..f.l.len() {
         if f.l[k].vao == 0 { continue }
-        // folha só de uma malha enorme fica como está: menor, ela mudaria o tamanho dos índices
         if f.l[k].largo == 4 { continue }
         let nv = f.l[k].v.ate(f.l[k].nv)
         let ni = f.l[k].i.ate(f.l[k].ni)
@@ -289,10 +255,8 @@ pub fn Folhas.apara(mut f: Folhas) -> bool needs { placa.Gl } {
     false
 }
 
-/// Quantos bytes vazios no fim de uma folha já valem a troca.
 const APARA: u64 = 100_000
 
-/// Solta a malha; folha sem ninguém sai da placa.
 pub fn Folhas.tira(mut f: Folhas, g: Vaga) needs { placa.Gl } {
     if g.ni == 0 { return }
     f.mudou += 1
@@ -310,13 +274,11 @@ priv fn Folhas.larga(mut f: Folhas, g: Vaga) needs { placa.Gl } {
     f.l[g.folha] = Folha_ { nv: 0, ni: 0, vao: 0, vbo: 0, ibo: 0, largo: 4, v: Livres { l: [] }, i: Livres { l: [] }, malhas: 0, quer: [] }
 }
 
-/// Marca `n` índices da malha, a partir de `ini`, para o próximo desenho.
 pub fn Folhas.quer(mut f: Folhas, g: Vaga, ini: u32, n: u32) {
     if n == 0 || g.ni == 0 { return }
     let largo = f.l[g.folha].largo
     let a = ((g.i0 + ini.to_u64()) * largo).to_i32()
     let t = f.l[g.folha].quer.len()
-    // encostado no trecho de antes: aumenta aquele
     if t > 0 && f.l[g.folha].quer[t - 2] + f.l[g.folha].quer[t - 1] * largo.to_i32() == a {
         f.l[g.folha].quer[t - 1] += n.to_i32()
         return
@@ -325,7 +287,6 @@ pub fn Folhas.quer(mut f: Folhas, g: Vaga, ini: u32, n: u32) {
     f.l[g.folha].quer.push(n.to_i32())
 }
 
-/// Quantos triângulos já foram marcados.
 pub fn Folhas.marcados(f: Folhas) -> u64 {
     let t: u64 = 0
     for q in f.l {
@@ -338,7 +299,6 @@ pub fn Folhas.marcados(f: Folhas) -> u64 {
     t
 }
 
-/// Desenha o que foi marcado, uma folha de cada vez. Devolve quantos desenhos e quantos triângulos.
 pub fn Folhas.desenha(mut f: Folhas) -> (u32, u64) needs { placa.Gl } {
     let (d, t) = (0u32, 0u64)
     for k in 0..f.l.len() {
@@ -352,7 +312,6 @@ pub fn Folhas.desenha(mut f: Folhas) -> (u32, u64) needs { placa.Gl } {
     (d, t)
 }
 
-/// Desenha as malhas da cidade que foram marcadas.
 pub fn Jogo.despeja(mut j: Jogo) needs { placa.Gl } {
     let (d, t) = j.folhas.desenha()
     j.chamadas += d
@@ -369,7 +328,6 @@ test "a folha devolve o lugar de quem sai" {
     f.larga(b, 30)
     assert(f.pega(31) == NAO)
     f.larga(a, 30)
-    // os dois buracos viraram um
     assert(f.pega(60) == 0)
     f.larga(c, 40)
     f.larga(0, 60)

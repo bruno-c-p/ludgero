@@ -1,4 +1,3 @@
-// Confere no ar que dois jogadores se encontram numa sala e que a versão errada é recusada. Uso: node confere-sala.mjs https://endereco pasta/servidor/src/sala.js
 import fs from 'node:fs';
 const [, , endereco, fonte] = process.argv, V = +/PROTO = (\d+)/.exec(fs.readFileSync(fonte, 'utf8'))[1], SALA = 'conferir-' + (1000 + Math.random() * 9000 | 0);
 setTimeout(() => { console.error('A sala não respondeu a tempo'); process.exit(1); }, 30e3).unref();

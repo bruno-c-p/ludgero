@@ -1,6 +1,3 @@
-// Quebra cada verificação de propósito, numa cópia, e confere que ela falha. O produto não é tocado:
-// os scripts leem cópias em pasta temporária, e os testes Blood rodam de um arquivo de teste novo que é apagado no fim.
-// Uso: node provas/fisica/mutantes.mjs
 import fs from 'fs'; import path from 'path'; import os from 'os'; import zlib from 'zlib'; import { spawnSync } from 'child_process'; import { fileURLToPath } from 'url';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
@@ -10,7 +7,6 @@ let ruins = 0;
 const diz = (ok, nome, extra = '') => { console.log(`${ok ? 'pego' : 'ESCAPOU'} ${nome}${extra ? ' ' + extra : ''}`); if (!ok) ruins++; };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fisica-mutante-'));
 
-// cópia de blood/jogo, sala.js e gente.bin; `muda` altera a cópia
 const copia = (nome, muda) => {
   const pasta = path.join(tmp, nome.replace(/\W+/g, '_')); fs.mkdirSync(pasta);
   for (const f of fs.readdirSync(JOGO)) if (f.endsWith('.blood')) fs.copyFileSync(path.join(JOGO, f), path.join(pasta, f));
@@ -47,7 +43,6 @@ try {
   }
 } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 
-// ---------- mutantes do teste Blood: cada um muda uma conta para o lado errado e precisa cair ----------
 const original = fs.readFileSync(path.join(JOGO, 'fisica_tests.blood'), 'utf8');
 const TROCAS = [
   ['FIS01', '            let f = FROTA[i]\n', '            let f = Ficha { tras: 0.0, ..FROTA[i] }\n'],

@@ -1,4 +1,3 @@
-# Ruído e relevo que emendam nos quatro lados, para as texturas de superfície.
 import numpy as np
 from scipy import ndimage as nd
 from PIL import Image
@@ -10,7 +9,7 @@ class Tela:
             g = r.normal(size=(fv << i, fu << i)); z = nd.zoom(np.pad(g, 3, mode='wrap'), (N / (fv << i), N / (fu << i)), order=3, mode='nearest', grid_mode=True); c = [int(round(3 * N / (f << i))) for f in (fv, fu)]; t += a * z[c[0]:c[0] + N, c[1]:c[1] + N]; q += a * a; a *= .5
         return t / np.sqrt(q)
     def borra(s, a, k): return nd.gaussian_filter(a, k, mode='wrap')
-    def normal(s, Hm):  # Hm em metros, ladrilho de 1 m
+    def normal(s, Hm):
         px = 1. / s.N; nx = -(np.roll(Hm, -1, 1) - np.roll(Hm, 1, 1)) / (2 * px); ny = (np.roll(Hm, -1, 0) - np.roll(Hm, 1, 0)) / (2 * px); l = 1 / np.sqrt(nx * nx + ny * ny + 1); return np.stack([nx * l, ny * l, l], -1)
     def oclusao(s, H, ks=((2, 1.6), (5, 2.2), (12, 2.4), (28, 1.6))):
         ao = np.ones_like(H)

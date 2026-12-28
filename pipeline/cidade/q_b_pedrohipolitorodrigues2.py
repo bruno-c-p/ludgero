@@ -1,7 +1,7 @@
 from bairro import *
 from dest7_pecas import *
 B = Bairro(__name__, ficha='pedro_hipolito_rodrigues', lim=(117, 240.2), semente=280, sem=['casa e5', 'frente e5'])
-TIRA, OBRAS = B.faz(); TIRA += [[round(v, 1) for v in mundo().b[i][3]] for i in (4252, 4253)] # o corpo de trás da escola, refeito aqui
+TIRA, OBRAS = B.faz(); TIRA += [[round(v, 1) for v in mundo().b[i][3]] for i in (4252, 4253)]
 OBRAS.append(no_mapa('bloco da escola', (1637.84, 247.79), (1673.6, 253.84), 9, bloco5, low=-2.6))
 OBRAS.append(no_mapa('fundos da escola', (1672.2, 227.1), (1660.2, 225.0), 15, fundos, low=-2.2))
 OBRAS.append(no_mapa('entrada da escola', (1631.4, 238.3), (1631.9, 246.9), 5.8, entrada, low=-3.6))

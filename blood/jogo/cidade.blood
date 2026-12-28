@@ -1,12 +1,8 @@
-/// As quadras modeladas da cidade: a lista que chega primeiro (paredes, caixas de longe) e a montagem de
-/// cada uma quando o jogador se aproxima.
 namespace jogo
 
-/// Uma construção: a frente vai de (x, z) na direção (e, s); `y` é o piso. `cola` segue o terreno ponto a ponto.
 @derive(Copy)
 pub struct Obra { pub x: f32, pub z: f32, pub e: f32, pub s: f32, pub y: f32, pub cola: bool }
 
-/// Parede ou muro que segura carro e gente: retângulo girado, ou poste quando `r` passa de zero.
 @derive(Copy)
 pub struct Solido {
     pub x: f32, pub z: f32, pub c: f32, pub s: f32, pub hx: f32, pub hz: f32
@@ -30,11 +26,9 @@ pub fn Caixa.junta(mut c: Caixa, x: f32, y: f32, z: f32) {
 @derive(Copy, Eq)
 pub enum Fase { Fora, Pedida, Montando, Pronta }
 
-/// Uma malha na placa.
 @derive(Copy)
 pub struct Peca {
     pub fase: Fase
-    /// malha com buffers próprios, ou a vaga dela nas folhas da cidade
     pub vao: u32, pub vbo: u32, pub ibo: u32, pub vaga: Vaga
     pub fatias: Fatias
     pub caixa: Caixa
@@ -49,24 +43,16 @@ pub struct Quadra {
     pub obras: Vec<Obra>
     pub perto: Peca
     pub longe: Peca
-    /// paredes que podem esconder o que está atrás, com o número da obra e o da parede; e, da malha de perto e da de longe, as obras e as paredes conferidas
     pub volumes: Vec<(u64, u64, Solido)>
     pub partes: Partes, pub partes_longe: Partes
-    /// Triângulos miúdos da malha de perto, que só são desenhados com o jogador próximo: as duas últimas faixas de tamanho, cada uma na sua
-    /// vaga. `tem`: quantas estão na placa (a mais miúda é a última a chegar); `pedindo`: o arquivo foi pedido outra vez para trazer a que falta.
     pub miudos: [Vaga; 2], pub ini_miudos: [[u32; 3]; 2], pub tem: u64, pub pedindo: bool
-    /// pedaço da malha de caixas que vale por ela quando está muito longe
     pub fundo_ini: u32, pub fundo_fim: u32
-    /// a malha de longe foi montada sobre o relevo grosso, antes de o chão dali chegar
     pub grossa: bool
     pub caixa: Caixa
 }
 
-/// Sólidos em quadrados de 16 m, em lista encadeada.
-/// `tetos`: a altura do telhado das construções que já têm a malha na placa; `teto_de`: o de cada sólido, contado a partir de 1, ou zero.
 pub struct Paredes { pub l: Vec<Solido>, pub cab: Vec<u32>, pub prox: Vec<(u32, u32)>, pub tetos: Vec<Teto>, pub teto_de: Vec<u32> }
 
-/// Quadrados de cada lado, com um de sobra em cada ponta para o que está fora do mundo.
 pub const GRADE: u64 = CX.to_u64() * 32 + 2
 const GRADE_Z: u64 = CZ.to_u64() * 32 + 2
 
@@ -92,23 +78,17 @@ pub fn Paredes.poe(mut p: Paredes, s: Solido) {
     }
 }
 
-/// Pontos em que o telhado é medido, de cada lado da construção.
 const NOS_TETO: u64 = 9
-/// Até onde o beiral passa da parede, em metros, e onde ele é procurado: prédio de laje não tem nada ali, e a câmera cabe no vão entre dois.
 const BEIRAL: f32 = 0.7
 const PROCURA_BEIRAL: f32 = 0.3
-/// Altura de um ponto em que não há telhado.
 const SEM_TETO: f32 = -9000.0
 
-/// A altura do telhado em `NOS_TETO` por `NOS_TETO` pontos, de beiral a beiral. Só a câmera usa: os sólidos param no alto da parede.
 @derive(Copy)
 pub struct Teto {
     pub y: [f32; 81]
-    /// quanto o beiral passa da parede de cada lado: para +u, -u, +v e -v
     pub beiral: [f32; 4]
 }
 
-/// Os triângulos da malha, a partir do índice `de`, que podem ser telhado: os que não estão em pé.
 @overflow(wrap)
 pub fn telhas_de(f: Malha, de: u64) -> Vec<u32> {
     let l: Vec<u32> = []
@@ -117,13 +97,11 @@ pub fn telhas_de(f: Malha, de: u64) -> Vec<u32> {
         let (ux, uy, uz) = (f.x(b) - f.x(a), f.y(b) - f.y(a), f.z(b) - f.z(a))
         let (vx, vy, vz) = (f.x(c) - f.x(a), f.y(c) - f.y(a), f.z(c) - f.z(a))
         let plano = modulo(uz * vx - ux * vz)
-        // telha miúda não muda a altura, e são quase todas
         if plano > 0.3 && plano > hip(uy * vz - uz * vy, ux * vy - uy * vx) * 0.4 { l.push(t.to_u32()) }
     }
     l
 }
 
-/// Mede o telhado em cima de `s`.
 @overflow(wrap)
 pub fn teto_de(f: Malha, telhas: [u32], s: Solido) -> Teto {
     let r = Teto { y: [SEM_TETO; 81], beiral: [0.0f32; 4] }
@@ -181,7 +159,6 @@ pub fn Paredes.cobre_com(mut p: Paredes, id: u64, t: Teto) {
     p.teto_de[id] = p.tetos.len().to_u32()
 }
 
-/// O ponto está dentro do telhado da construção `id`, contando o beiral e uma folga por cima.
 pub fn Paredes.no_teto(p: Paredes, id: u64, x: f32, y: f32, z: f32) -> bool {
     let q = p.teto_de[id].to_u64()
     if q == 0 { return false }
@@ -204,17 +181,14 @@ pub fn Paredes.no_teto(p: Paredes, id: u64, x: f32, y: f32, z: f32) -> bool {
     let (a, b) = (u - i.to_f32(), v - k.to_f32())
     let o = k * NOS_TETO + i
     if fora {
-        // do lado de fora vale só a fileira do beiral mais perto
         let perto = (if b < 0.5 { o } else { o + NOS_TETO }) + (if a < 0.5 { 0u64 } else { 1u64 })
         return y < t.y[perto] + 0.25
     }
     let c: [f32; 4] = [t.y[o], t.y[o + 1], t.y[o + NOS_TETO], t.y[o + NOS_TETO + 1]]
-    // sem telhado medido, vale o alto da parede
     for h in 0..4u64 { c[h] = std.f32.max(c[h], s.topo) }
     y < mistura(mistura(c[0], c[1], a), mistura(c[2], c[3], a), b) + 0.25
 }
 
-/// Junta em `v`, sem repetir, os sólidos que passam a menos de `r` metros.
 pub fn Paredes.perto(p: Paredes, x: f32, z: f32, r: f32, mut v: Vec<u32>) {
     v.clear()
     for j in quadrado_z(z - r)..=quadrado_z(z + r) {
@@ -229,7 +203,6 @@ pub fn Paredes.perto(p: Paredes, x: f32, z: f32, r: f32, mut v: Vec<u32>) {
     }
 }
 
-/// Mais fundo que um círculo entra numa parede: (nx, nz, quanto). Zero quando não encosta.
 pub fn Solido.empurra(s: Solido, x: f32, z: f32, r: f32) -> (f32, f32, f32) {
     let dx = x - s.x
     let dz = z - s.z
@@ -266,7 +239,6 @@ pub fn Solido.empurra(s: Solido, x: f32, z: f32, r: f32) -> (f32, f32, f32) {
     (eu * s.c - ev * s.s, eu * s.s + ev * s.c, p)
 }
 
-/// As quatro malhas que a quadra pode ter na placa: de perto, de longe e as duas miúdas.
 pub fn Quadra.vaga(q: Quadra, n: u64) -> Vaga { if n == 0 { q.perto.vaga } else if n == 1 { q.longe.vaga } else { q.miudos[n - 2] } }
 
 pub fn Quadra.troca_vaga(mut q: Quadra, n: u64, g: Vaga) { if n == 0 { q.perto.vaga = g } else if n == 1 { q.longe.vaga = g } else { q.miudos[n - 2] = g } }
@@ -275,10 +247,7 @@ pub struct Cidade { pub quadras: Vec<Quadra>, pub paredes: Paredes, pub fundo: M
 
 pub fn Cidade.nova() -> Cidade { Cidade { quadras: [], paredes: Paredes.novas(), fundo: Malha.nova(), rampas: [] } }
 
-/// Lê a lista das quadras: põe cada obra na altura dela, que mundo.mjs tirou do relevo, levanta as paredes e planta as árvores.
-/// Devolve os pontos do mapa que as quadras cobrem. O arquivo tem 4 MB e aberto inteiro ocuparia o triplo: vai uma quadra por vez.
 pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, move d: Vec<u8>) -> Vec<(f32, f32)> {
-    // do tamanho que elas têm hoje: crescendo dobrado, sobravam uns 14 MB de buracos
     c.fundo.v.reserve(2_200_000)
     c.fundo.i.reserve(450_000)
     c.paredes.l.reserve(72_000)
@@ -335,18 +304,15 @@ priv fn solidos(mut p: Paredes, j: Json, o: u64, ob: Obra) {
         let z = (v[2] + v[3]) / 2.0
         let wx = ob.x + ob.e * x - ob.s * z
         let wz = ob.z + ob.s * x + ob.e * z
-        // o que segue o terreno já vem com a altura do lugar, e a obra dele tem `y` zero
         p.poe(Solido { x: wx, z: wz, c: ob.e, s: ob.s, hx: (v[1] - v[0]) / 2.0, hz: (v[3] - v[2]) / 2.0, base: ob.y + v[4], topo: ob.y + v[5], r: 0.0 })
     }
 }
 
-/// De muito longe cada casa é uma caixa com telhado.
 priv fn caixas(mut f: Malha, mut tons: Tons, j: Json, o: u64, ob: Obra, io: u32) {
     let lista = j.em(o, "solidos")
     for q in j.itens(j.em(o, "fundo")) {
         let v = j.nums(q)
         if v.len() < 5 { continue }
-        // os dois últimos só vêm quando a casa tem oitão: a cor dele e o lado
         let oitao: f32 = if v.len() > 6 { v[6] } else { 0.0 }
         let s = j.nums(j.item(lista, v[0].to_u64()))
         if s.len() < 6 { continue }
@@ -386,7 +352,6 @@ priv fn caixas(mut f: Malha, mut tons: Tons, j: Json, o: u64, ob: Obra, io: u32)
     }
 }
 
-/// Uma obra e o meio da caixa que está sendo desenhada nela.
 @derive(Copy)
 struct Lugar { ob: Obra, mx: f32, my: f32, mz: f32 }
 
@@ -409,14 +374,10 @@ priv fn Lugar.face(l: Lugar, mut f: Malha, p: [f32], t: Tinta) {
     f.face(q[0..n * 3], uv[0..n * 2], t, ob.x + ob.e * l.mx - ob.s * l.mz, ob.y + l.my, ob.z + ob.s * l.mx + ob.e * l.mz)
 }
 
-/// Uma quadra sendo montada, uma parte de uma obra por vez, para nunca segurar o quadro. `passo`: 0 antes de ler o índice, 1 nas obras, e daí em
-/// diante o que falta para ir à placa (ver `monta`), com o que cada passo deixou para o seguinte.
 pub struct Obrando {
     pub quadra: u64, pub longe: bool, pub dados: Vec<u8>, pub ini: u64, pub j: Json, pub obra: u64, pub malha: Malha, pub cortes: Vec<u32>, pub tampas: Vec<Solido>
     pub passo: u32, pub caixa: Caixa, pub fatias: Fatias, pub partes: Vec<Pedaco>, pub repartida: Vec<Malha>, pub ini_miudos: [[u32; 3]; 2]
-    /// a obra em curso: a parte em que está (ver `anda`), onde ela começa na malha, quantos dos volumes já foram vistos e os cantos das paredes dela
     parte: u32, de: u64, v0: u32, vistos: u64, cantos: Vec<(f32, f32, u32)>, telhas: Vec<u32>
-    /// o que `monta` ainda está fazendo: até que ponto ou índice já foi, a ordem, os índices de cada parte da malha o lugar dela na placa e qual faixa miúda sobe
     pub onde: u64, pub ordem: Ordem, pub soltos: [Vec<u32>; 3], pub vaga: Vaga, pub miuda: u64
 }
 
@@ -428,7 +389,6 @@ pub fn Obrando.comeca(quadra: u64, longe: bool, move dados: Vec<u8>) -> Obrando 
     }
 }
 
-/// Lê o índice da quadra e separa de uma vez o lugar da malha: crescendo dobrada, ela ocupava até o triplo.
 priv fn Obrando.indice(mut b: Obrando) {
     let n = u32le(b.dados, 0).to_u64()
     b.ini = 4 + n
@@ -444,14 +404,11 @@ priv fn Obrando.indice(mut b: Obrando) {
             ni += b.j.num(b.j.em(base, "t")).to_u64() * vezes
         }
     }
-    // peitoris e panos entram depois
     b.malha.v.reserve((nv + nv / 8) * PASSO)
     b.malha.i.reserve(ni + ni / 8)
     b.passo = 1
 }
 
-/// Mais uma parte da próxima obra: as malhas, os panos e o piso colado, as paredes e, um por vez, os volumes que tapam a vista. Falso quando
-/// acabou. A obra inteira num quadro só passava de 10 ms nas maiores.
 pub fn Obrando.anda(mut b: Obrando, mut tons: Tons, m: Mundo, obras: [Obra], volumes: [(u64, u64, Solido)], rampas: [f32], mut paredes: Paredes) -> bool {
     if b.passo > 1 { return false }
     if b.passo == 0 {
@@ -568,10 +525,6 @@ priv fn poe(mut f: Malha, mut tons: Tons, d: [u8], j: Json, g: u64, t: [f32], ob
     if n < 65536 { for i in 0..nt { f.i.push(v0 + u16le(d, ix + i * 2)) } } else { for i in 0..nt { f.i.push(v0 + u32le(d, ix + i * 4)) } }
 }
 
-/// Piso colado no terreno só pelos cantos: onde o chão sobe no meio da placa, a aresta ganha um ponto. A conta é da
-/// aresta, então duas placas vizinhas dobram juntas, sem fresta.
-/// Na guia rebaixada a placa desce junto com o meio-fio, o piso e a testa virada para a rua: parada, sobrava uma fresta escura.
-/// `rampas`: sete números de cada uma, x, z, rumo da guia, rumo da calçada e meia largura.
 priv fn dobra(mut f: Malha, de: u64, m: Mundo, rampas: [f32]) {
     let velho = f.i.view_of()[de..].to_vec()
     f.i.truncate(de)
@@ -596,13 +549,11 @@ priv fn dobra(mut f: Malha, de: u64, m: Mundo, rampas: [f32]) {
         let i = f.i[k]
         if ja[i.to_u64()] { continue }
         ja[i.to_u64()] = true
-        // um tico menos que a calçada de baixo, senão ela aparece por cima
         let d = desce(r, f.x(i), f.z(i)) * 0.95
         if d > 0.0 { f.v[i.to_u64() * PASSO + 1] = (f.y(i) - d).to_bits() }
     }
 }
 
-/// As rampas que alcançam estes triângulos.
 priv fn rampas_de(f: Malha, tris: [u32], rampas: [f32]) -> Vec<f32> {
     let r: Vec<f32> = []
     if tris.len() == 0 { return r }
@@ -624,7 +575,6 @@ priv fn rampas_de(f: Malha, tris: [u32], rampas: [f32]) -> Vec<f32> {
     r
 }
 
-/// Quanto a calçada desce na guia rebaixada: a mesma conta de rebaixo() em game/js/piso.js.
 priv fn desce(r: [f32], x: f32, z: f32) -> f32 {
     let m: f32 = 0.0
     for k in 0..r.len() / 7 {

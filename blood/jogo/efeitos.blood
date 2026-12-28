@@ -1,15 +1,10 @@
-/// O tempo que faz (chuva, chão molhado, relâmpago) e o que voa ou fica no chão: fumaça, poeira, faísca, marca de pneu e
-/// respingo. Quantidades, cores e tempos são os de game/js/fx.js e sky.js.
 namespace jogo
 
 pub struct Tempo {
-    /// chuva de agora e a que vem vindo, chão molhado e clarão do raio, de 0 a 1
     pub chuva: f32 = 0.0, pub alvo: f32 = 0.0, pub molhado: f32 = 0.0, pub raio: f32 = 0.0
-    /// segundos até o tempo mudar sozinho
     pub troca: f32 = 240.0
 }
 
-/// Passa `dt`. Devolve verdadeiro quando cai um raio.
 pub fn Tempo.passa(mut t: Tempo, dt: f32, mut so: Sorte) -> bool {
     t.troca -= dt
     if t.troca < 0.0 {
@@ -29,9 +24,7 @@ pub fn Tempo.passa(mut t: Tempo, dt: f32, mut so: Sorte) -> bool {
 @derive(Copy)
 struct Grao {
     x: f32 = 0.0, y: f32 = 0.0, z: f32 = 0.0, vx: f32 = 0.0, vy: f32 = 0.0, vz: f32 = 0.0
-    /// tamanho, quanto cresce, vida que falta e a inteira, peso e arrasto do ar
     s: f32 = 0.0, cresce: f32 = 0.0, l: f32 = 0.0, vida: f32 = 1.0, peso: f32 = 0.0, arrasto: f32 = 1.0
-    /// cor e força; força negativa é luz própria
     c: [f32; 4] = [0.0f32; 4]
 }
 
@@ -41,7 +34,6 @@ const PINGOS: u64 = 420
 
 pub struct Efeitos {
     graos: Vec<Grao>, ig: u64, vivos: u64
-    /// marcas de pneu: de onde até onde, com a força em cada ponta
     riscos: Vec<f32>, ir: u64, nr: u64
     pingos: Vec<f32>
     copias: Vec<f32>
@@ -61,10 +53,8 @@ priv fn Efeitos.solta_grao(mut e: Efeitos, g: Grao) {
 
 pub fn Efeitos.sorte(mut e: Efeitos) -> f32 { e.so.u() }
 
-/// Sorteio em volta de zero, de -a a a.
 priv fn Efeitos.em_volta(mut e: Efeitos, a: f32) -> f32 { (e.so.u() * 2.0 - 1.0) * a }
 
-/// Borracha queimada: nuvem baixa e larga que o carro arrasta um pouco.
 pub fn Efeitos.pneu(mut e: Efeitos, x: f32, y: f32, z: f32, vx: f32, vz: f32, k: f32) {
     let g = Grao { x: x + e.em_volta(0.25), y: y + 0.1 + e.so.u() * 0.25, z: z + e.em_volta(0.25), vx: vx * 0.3 + e.em_volta(0.6), vy: 0.35f32 + e.so.u() * 0.6, vz: vz * 0.3 + e.em_volta(0.6), s: 0.9f32 + e.so.u() * 0.5, cresce: 2.4, l: 0.8f32 + k * 0.7, arrasto: 1.6, c: [0.8, 0.8, 0.8, 0.04f32 + 0.045 * k] }
     e.solta_grao(g)
@@ -77,7 +67,6 @@ pub fn Efeitos.poeira(mut e: Efeitos, x: f32, y: f32, z: f32, n: u64) {
     }
 }
 
-/// Água que salta.
 pub fn Efeitos.respinga(mut e: Efeitos, x: f32, y: f32, z: f32, n: u64) {
     for _ in 0..n {
         let g = Grao { x, y, z, vx: e.em_volta(2.5), vy: 1.5f32 + e.so.u() * 4.0, vz: e.em_volta(2.5), s: 0.25, cresce: 0.9, l: 0.7, peso: 10.0, c: [0.85, 0.9, 0.9, 0.35] }
@@ -85,7 +74,6 @@ pub fn Efeitos.respinga(mut e: Efeitos, x: f32, y: f32, z: f32, n: u64) {
     }
 }
 
-/// Água de quem nada: gotas miúdas onde a mão entra e onde os pés batem.
 pub fn Efeitos.bracada(mut e: Efeitos, x: f32, y: f32, z: f32, yaw: f32, v: f32) {
     let (s, c) = std.f32.sin_cos(yaw)
     let pe = e.so.u() < 0.6
@@ -102,26 +90,22 @@ pub fn Efeitos.faiscas(mut e: Efeitos, x: f32, y: f32, z: f32, v: f32) {
     }
 }
 
-/// Boca da arma: clarão de um instante e um fio de fumaça.
 pub fn Efeitos.clarao(mut e: Efeitos, x: f32, y: f32, z: f32) {
     e.solta_grao(Grao { x, y, z, s: 0.5, l: 0.05, c: [1.0, 0.7, 0.3, -1.0] })
     let g = Grao { x, y, z, vy: 0.6, vx: e.em_volta(0.3), vz: e.em_volta(0.3), s: 0.25, cresce: 1.2, l: 0.7, c: [0.8, 0.8, 0.8, 0.12] }
     e.solta_grao(g)
 }
 
-/// Fumaça de motor: `k` é quanto dura e pesa, `c` a cor, de preto a branco.
 pub fn Efeitos.fumaca(mut e: Efeitos, x: f32, y: f32, z: f32, k: f32, c: f32) {
     let g = Grao { x, y, z, vx: e.em_volta(0.5), vy: 0.7f32 + e.so.u(), vz: e.em_volta(0.5), s: 0.5, cresce: 2.2, l: 0.9f32 + k, c: [c, c, c, 0.24f32 * k + 0.05] }
     e.solta_grao(g)
 }
 
-/// Uma língua de fogo que sobe e some.
 pub fn Efeitos.chama(mut e: Efeitos, x: f32, y: f32, z: f32, vx: f32, vz: f32) {
     let g = Grao { x: x + e.em_volta(0.25), y, z: z + e.em_volta(0.25), vx: vx * 0.6 + e.em_volta(0.3), vy: 1.0f32 + e.so.u() * 1.2, vz: vz * 0.6 + e.em_volta(0.3), s: 0.22f32 + e.so.u() * 0.2, cresce: 0.35, l: 0.25f32 + e.so.u() * 0.3, c: [1.4, 0.5f32 + e.so.u() * 0.25, 0.1, -0.8] }
     e.solta_grao(g)
 }
 
-/// O estouro de um veículo: clarão e fogo que abre para todo lado.
 pub fn Efeitos.bola_de_fogo(mut e: Efeitos, x: f32, y: f32, z: f32) {
     e.solta_grao(Grao { x, y: y + 0.6, z, s: 3.2, cresce: 9.0, l: 0.14, c: [2.0, 1.4, 0.7, -0.9] })
     for _ in 0..34u64 {
@@ -130,7 +114,6 @@ pub fn Efeitos.bola_de_fogo(mut e: Efeitos, x: f32, y: f32, z: f32) {
     }
 }
 
-/// Pedaços que saltam de onde a bala pegou.
 pub fn Efeitos.lasca(mut e: Efeitos, x: f32, y: f32, z: f32) {
     for _ in 0..5u64 {
         let g = Grao { x, y, z, vx: e.em_volta(1.5), vy: e.so.u() * 3.0, vz: e.em_volta(1.5), s: 0.08, cresce: 0.4, l: 0.4, peso: 8.0, c: [0.8, 0.75, 0.7, 0.5] }
@@ -138,7 +121,6 @@ pub fn Efeitos.lasca(mut e: Efeitos, x: f32, y: f32, z: f32) {
     }
 }
 
-/// Vidro estilhaçado: cacos que brilham, vão com o carro e caem.
 pub fn Efeitos.cacos(mut e: Efeitos, x: f32, y: f32, z: f32, vx: f32, vz: f32, n: u64) {
     for _ in 0..n {
         let k = 0.4f32 + e.so.u() * 0.6
@@ -147,7 +129,6 @@ pub fn Efeitos.cacos(mut e: Efeitos, x: f32, y: f32, z: f32, vx: f32, vz: f32, n
     }
 }
 
-/// Metal raspando: três pontos na mesma linha, jogados para trás de quem passa.
 pub fn Efeitos.fagulha(mut e: Efeitos, x: f32, y: f32, z: f32, vx: f32, vz: f32) {
     let a = vx * (0.15f32 + e.so.u() * 0.5) + e.em_volta(1.1)
     let u = e.so.u()
@@ -161,13 +142,11 @@ pub fn Efeitos.fagulha(mut e: Efeitos, x: f32, y: f32, z: f32, vx: f32, vz: f32)
     }
 }
 
-/// Água espirrada por quem passa em cima.
 pub fn Efeitos.espirra(mut e: Efeitos, x: f32, y: f32, z: f32, vx: f32, vz: f32) {
     let g = Grao { x: x + e.em_volta(0.2), y: y + 0.1, z: z + e.em_volta(0.2), vx: vx * 0.35 + e.em_volta(0.8), vy: 0.5f32 + e.so.u() * 0.9, vz: vz * 0.35 + e.em_volta(0.8), s: 0.45, cresce: 1.7, l: 0.5, peso: 2.0, arrasto: 1.6, c: [0.85, 0.9, 0.9, 0.07] }
     e.solta_grao(g)
 }
 
-/// Marca de pneu de um ponto ao outro.
 pub fn Efeitos.risca(mut e: Efeitos, a: [f32; 3], b: [f32; 3], k: f32) {
     let v = [a[0], a[1], a[2], limita(k + 0.2, 0.0, 1.0), b[0], b[1], b[2], limita(k + 0.2, 0.0, 1.0)]
     for i in 0..8u64 { e.riscos[e.ir * 8 + i] = v[i] }
@@ -175,7 +154,6 @@ pub fn Efeitos.risca(mut e: Efeitos, a: [f32; 3], b: [f32; 3], k: f32) {
     e.nr = std.num.min(e.nr + 1, RISCOS)
 }
 
-/// Os pneus de um carro neste passo: marca, fumaça, poeira e água.
 pub fn Jogo.rastro(mut j: Jogo, i: u64, dt: f32) {
     let v = j.carros[i]
     if v.ar > 0.05 || v.tomb != 0.0 { return }
@@ -207,7 +185,6 @@ pub fn Jogo.rastro(mut j: Jogo, i: u64, dt: f32) {
     }
 }
 
-/// Envelhece o que voa e sorteia onde a próxima gota bate, em volta da câmera.
 pub fn Jogo.assopra(mut j: Jogo, dt: f32) {
     if j.efeitos.vivos > 0 {
         let n: u64 = 0
@@ -244,7 +221,6 @@ pub fn Jogo.assopra(mut j: Jogo, dt: f32) {
     }
 }
 
-/// Desenha marcas, gotas e fumaça por cima da cena, com a mistura já ligada.
 pub fn Jogo.pinta_efeitos(mut j: Jogo, tg: f32, h: f32) needs { placa.Gl, placa.Pagina } {
     let rosto = j.p.quadro
     placa.Gl.liga_vao(rosto)
@@ -284,7 +260,6 @@ pub fn Jogo.pinta_efeitos(mut j: Jogo, tg: f32, h: f32) needs { placa.Gl, placa.
         let g = j.efeitos.graos[i]
         if g.l <= 0.0 { continue }
         let k = g.l / g.vida
-        // o tamanho leva junto o número do grão (vezes 32): a mancha de cada um sai dele, e não da ordem em que é desenhado, que muda quando outro some
         for v in [g.x, g.y, g.z, g.s + g.cresce * (1.0f32 - k) + (i * 32).to_f32(), g.c[0], g.c[1], g.c[2], if g.c[3] < 0.0 { g.c[3] } else { g.c[3] * k }] { j.efeitos.copias.push(v) }
     }
     if j.efeitos.copias.len() == 0 { return }
@@ -295,7 +270,6 @@ pub fn Jogo.pinta_efeitos(mut j: Jogo, tg: f32, h: f32) needs { placa.Gl, placa.
     j.tri(6, 0, (j.efeitos.copias.len() / 8).to_i32())
 }
 
-/// Halo das luzes pequenas: giroflex e pontas do drone.
 priv fn Jogo.brilhos(mut j: Jogo) {
     let noite = limita(j.tabela[7] * 1.5, 0.15, 1.0)
     for i in 0..j.carros.len() {

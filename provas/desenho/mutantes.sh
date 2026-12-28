@@ -1,6 +1,4 @@
 #!/bin/sh
-# Roda cada prova com cada --muta e confere que a verificação quebrada caiu como esperado (saída 0 = veredito bateu com o da mutação).
-# Duas de cada vez, no máximo. Uso: sh provas/desenho/mutantes.sh
 cd "$(dirname "$0")" || exit 1
 rm -f /tmp/mutante.$$.falhou
 roda() { if node "$@" > /dev/null 2>&1; then echo "ok    $*"; else echo "FALHA $*"; : > /tmp/mutante.$$.falhou; fi; }

@@ -1,7 +1,5 @@
-/// Lugares escritos à mão, iguais aos do jogo em JavaScript.
 namespace jogo
 
-/// Veículos que ficam sempre à mão em volta da praça, os mesmos de game/js/mundo.js: lugar, direção, modelo em FROTA e cor.
 pub const FIXOS: [(f32, f32, f32, str, u32); 15] = [
     (70.18, 1.38, -0.928, "fusca", 0x7FB6C8), (78.49, -4.21, -0.928, "gol", 0x0A5236), (62.18, 7.37, -0.928, "opala", 0x5C0E12),
     (86.49, -10.20, -0.928, "sandero", 0xA81310), (48.57, 17.56, -0.928, "p307", 0x8D9194), (40.96, 23.25, -0.928, "focus", 0x9A9EA2),
@@ -10,7 +8,6 @@ pub const FIXOS: [(f32, f32, f32, str, u32); 15] = [
     (35.76, -56.45, -0.019, "hilux", 0x969B9E), (52.40, 14.69, -0.928, "bici", 0x2F6F8F), (33.21, 29.05, -0.928, "bici", 0xA02820),
 ]
 
-/// Caminhões parados onde se carrega, se abastece ou se constrói, um de cada modelo: lugar, direção e modelo em FROTA.
 pub const CARGAS: [(f32, f32, f32, str); 20] = [
     (103.0, -143.0, -0.785, "l1113"),
     (-160.5, -76.5, 2.356, "fh540"),
@@ -34,7 +31,6 @@ pub const CARGAS: [(f32, f32, f32, str); 20] = [
     (204.5, 169.5, 2.356, "daily"),
 ]
 
-/// Os lugares com nome no mapa: parques de world.json e os marcos de game/js/ui.js.
 pub const LUGARES: [(str, f32, f32); 17] = [
     ("Associação Sugaosso", -2326.3, 4129.4),
     ("Estádio Municipal Alberto Warmeling", -306.6, 1307.4),

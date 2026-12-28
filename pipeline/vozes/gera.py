@@ -1,8 +1,6 @@
-# gera.py: todas as falas de game/js/falas.js em cada voz do elenco, em game/voz/<voz>/<nn>.mp3 (mono, 24 kHz)
 import os, subprocess, soundfile as sf, sys
 AQUI=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,AQUI); import elenco; R=os.path.dirname(os.path.dirname(AQUI))
 import json
-# as listas saem do próprio jogo, na ordem em que ele procura: 'e*' em espanhol, 'ne-*' nordestinos, o resto a cidade
 L=json.loads(subprocess.run(['node','--input-type=module','-e','import {listas} from "%s/game/js/falas.js"; console.log(JSON.stringify(listas()))'%R],check=True,capture_output=True,text=True).stdout)
 D=R+'/game/voz'; tot=0
 for q in L['vozes']:

@@ -1,9 +1,3 @@
-/// Boneco de física, com as contas de game/js/boneco.js: o corpo de quem cai são 14 partes com peso, presas por juntas que só
-/// dobram até onde gente dobra. Aqui só tem conta; quem liga o boneco nas pessoas do jogo é queda.blood.
-///
-/// XPBD de corpos rígidos (Müller e outros, 2020): o quadro é cortado em passos de uns 2 ms; em cada um o corpo anda solto, as
-/// juntas e os contatos puxam de volta, e a velocidade sai do que ele andou de verdade. Metros, quilos e segundos. Na pose de
-/// referência (em pé, braços caídos) x é a esquerda da pessoa, y para cima e z a frente.
 namespace jogo
 
 pub const QUADRIL: u64 = 0
@@ -24,12 +18,9 @@ pub const PARTES: u64 = 14
 pub const JUNTAS: u64 = 13
 
 const PESO: [f64; 14] = [11.0, 9.0, 17.0, 5.5, 2.2, 1.7, 2.2, 1.7, 8.5, 3.4, 1.2, 8.5, 3.4, 1.2]
-/// Inércia de cada parte como se fosse uma bola, em kg m².
 const INERCIA: [f64; 14] = [0.12, 0.075, 0.22, 0.034, 0.02, 0.018, 0.02, 0.018, 0.135, 0.052, 0.009, 0.135, 0.052, 0.009]
-/// Pai de cada junta; o filho da junta `k` é a parte `k + 1`.
 pub const PAI_DA: [u64; 13] = [0, 1, 2, 2, 4, 2, 6, 0, 8, 9, 0, 11, 12]
 
-/// Junta de bola: eixo do filho, centro do cone por onde ele anda (no pai), meia abertura e torção. Dobradiça: ângulos em volta de x.
 @derive(Copy)
 struct Limite { bola: bool = true, b: [f64; 3] = [0.0f64, 1.0, 0.0], c: [f64; 3] = [0.0f64, 1.0, 0.0], abre: f64 = 0.0, torce: f64 = 0.0, de: f64 = 0.0, ate: f64 = 0.0 }
 
@@ -48,18 +39,12 @@ const LIMITES: [Limite; 13] = [
     Limite { bola: false, de: 0.03, ate: 2.35 },
     Limite { b: [0.0, 0.0, 1.0], c: [0.0, -0.3, 0.95], abre: 0.55, torce: 0.25 },
 ]
-/// Carne e tendão freiam a dobra (N m s/rad); sem isso o corpo balança como corrente.
 const FREIO: [f64; 13] = [9.0, 9.0, 1.6, 2.2, 1.1, 2.2, 1.1, 6.5, 3.2, 0.7, 6.5, 3.2, 0.7]
-/// Força do músculo em cada junta, em relação à dos braços.
 const FORCA: [f64; 13] = [3.2, 3.2, 0.55, 1.0, 0.7, 1.0, 0.7, 2.6, 1.5, 0.25, 2.6, 1.5, 0.25]
-/// Esferas que se encostam dentro do próprio corpo.
 const PARES: [(u64, u64); 19] = [(10, 2), (10, 3), (10, 0), (14, 2), (14, 3), (14, 1), (9, 2), (13, 2), (10, 6), (14, 6), (10, 14), (15, 19), (16, 20), (17, 21), (18, 22), (17, 20), (21, 16), (10, 15), (14, 19)]
-/// Quem já estava dentro de algo sai a esta velocidade, sem estilingue.
 const SAI: f64 = 2.2
 const RAPIDO_DEMAIS: f64 = 42.0
 const GIRA_DEMAIS: f64 = 38.0
-
-// ---------- contas ----------
 
 @inline
 pub fn mais3(a: [f64; 3], b: [f64; 3]) -> [f64; 3] { [a[0] + b[0], a[1] + b[1], a[2] + b[2]] }
@@ -78,7 +63,6 @@ pub fn mod64(a: f64) -> f64 { if a < 0.0 { 0.0f64 - a } else { a } }
 @inline
 pub fn lim64(x: f64, a: f64, b: f64) -> f64 { if x < a { a } else if x > b { b } else { x } }
 
-/// O vetor `v` girado por `q`.
 @inline
 pub fn roda3(q: [f64; 4], v: [f64; 3]) -> [f64; 3] {
     let a = 2.0f64 * (q[1] * v[2] - q[2] * v[1])
@@ -96,18 +80,15 @@ pub fn unit4(q: [f64; 4]) -> [f64; 4] {
     let l = 1.0f64 / std.f64.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3] + 1.0e-300)
     [q[0] * l, q[1] * l, q[2] * l, q[3] * l]
 }
-/// Soma a `q` um giro pequeno, em radianos, no mundo.
 @inline
 fn gira4(q: [f64; 4], g: [f64; 3]) -> [f64; 4] { unit4(mais4(q, vez4([g[0] * 0.5, g[1] * 0.5, g[2] * 0.5, 0.0], q))) }
 @inline
 fn mais4(a: [f64; 4], b: [f64; 4]) -> [f64; 4] { [a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3]] }
-/// De `a` para `b`, pelo caminho curto.
 pub fn entre4(a: [f64; 4], b: [f64; 4], t: f64) -> [f64; 4] {
     let d = if a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0.0 { 0.0f64 - t } else { t }
     let s = 1.0f64 - t
     unit4([a[0] * s + b[0] * d, a[1] * s + b[1] * d, a[2] * s + b[2] * d, a[3] * s + b[3] * d])
 }
-/// Giro que tem `x` e `y` como colunas; a terceira é o produto dos dois.
 pub fn base4(x: [f64; 3], y: [f64; 3]) -> [f64; 4] {
     let z = cruz3(x, y)
     let t = x[0] + y[1] + z[2]
@@ -129,16 +110,12 @@ pub fn base4(x: [f64; 3], y: [f64; 3]) -> [f64; 4] {
 priv fn em_x(a: f64) -> [f64; 4] { [std.f64.sin(a / 2.0), 0.0, 0.0, std.f64.cos(a / 2.0)] }
 priv fn em_z(a: f64) -> [f64; 4] { [0.0, 0.0, std.f64.sin(a / 2.0), std.f64.cos(a / 2.0)] }
 
-// ---------- poses que o músculo procura ----------
-
 @derive(Copy)
 pub struct Alvo { pub q: [[f64; 4]; 13] }
 
-/// Um lado do corpo: ombro para a frente, para o lado e girado para dentro, cotovelo, quadril para a frente e para o lado, joelho e ponta do pé.
 @derive(Copy)
 pub struct Membros { pub o: f64 = 0.12, pub ol: f64 = 0.42, pub og: f64 = 0.0, pub c: f64 = 0.4, pub q: f64 = 0.16, pub ql: f64 = 0.15, pub j: f64 = 0.28, pub p: f64 = 0.45 }
 
-/// Barriga, peito e pescoço dobram para a frente; `e` e `d` são os lados esquerdo e direito.
 pub fn alvo_corpo(t: [f64; 3], e: Membros, d: Membros) -> Alvo {
     let a = Alvo { q: [[0.0f64, 0.0, 0.0, 1.0]; 13] }
     for k in 0..3u64 { a.q[k] = em_x(t[k]) }
@@ -153,7 +130,6 @@ pub fn alvo_corpo(t: [f64; 3], e: Membros, d: Membros) -> Alvo {
     a
 }
 
-/// As pernas perdem a força e o corpo desce em cima delas; `s` de 0 a 1 é o jeito de cada um, `f` e `l` para onde cai.
 pub fn pose_desaba(s: f64, f: f64, l: f64) -> Alvo {
     let b = 0.0f64 - lim64(f, -1.0, 0.0)
     let um = Membros { o: 0.35 - b * 0.5, ol: 0.55 + lim64(l, 0.0, 1.0) * 0.5, c: 0.9, q: 0.55 + s * 0.45 + b * 0.5, ql: 0.16, j: 1.15 + s * 0.6, p: 0.2 }
@@ -161,7 +137,6 @@ pub fn pose_desaba(s: f64, f: f64, l: f64) -> Alvo {
     alvo_corpo([0.12 + b * 0.24, 0.14 + b * 0.16, 0.3 + b * 0.15], if s * 7.0 % 1.0 < 0.5 { um } else { dois }, if s * 7.0 % 1.0 < 0.5 { dois } else { um })
 }
 
-/// Caindo: os braços vão para o lado do chão que vem, na frente, atrás ou de um lado, e o queixo se afasta dele.
 pub fn pose_apara(f: f64, l: f64, t: f64) -> Alvo {
     let fr = lim64(f, 0.0, 1.0)
     let tr = lim64(0.0f64 - f, 0.0, 1.0)
@@ -175,14 +150,12 @@ pub fn pose_apara(f: f64, l: f64, t: f64) -> Alvo {
     alvo_corpo([0.08 + tr * 0.22, 0.08 + tr * 0.2, tr * 0.5 - fr * 0.45], m[0], m[1])
 }
 
-/// Rolando: recolhe os braços e as pernas sem fechar numa bola, cada lado no seu tempo.
 pub fn pose_rola(t: f64, s: f64) -> Alvo {
     let a = std.f64.sin(t * 6.5 + s * 6.0)
     let b = std.f64.sin(t * 5.2 + s * 11.0)
     alvo_corpo([0.16, 0.18, 0.38], Membros { o: 1.05 + a * 0.4, ol: 0.35, c: 1.5 - a * 0.35, q: 0.55 + b * 0.35, ql: 0.16, j: 0.95 + b * 0.4, p: 0.35 }, Membros { o: 1.05 - b * 0.4, ol: 0.35, c: 1.45 + b * 0.35, q: 0.55 - a * 0.35, ql: 0.16, j: 0.95 - a * 0.4, p: 0.35 })
 }
 
-/// No chão, com dor: uma mão procura a barriga ou a cabeça e um joelho sobe e desce devagar. `b`: de bruços, onde só os braços se juntam.
 pub fn pose_doi(t: f64, s: f64, b: bool) -> Alvo {
     let a = std.f64.sin(t * 1.7 + s * 6.0)
     let k: f64 = if b { 0.25 } else { 1.0 }
@@ -191,28 +164,21 @@ pub fn pose_doi(t: f64, s: f64, b: bool) -> Alvo {
     alvo_corpo([0.12 + a * 0.05, 0.12, 0.2 + a * 0.1], if s < 0.5 { um } else { dois }, if s < 0.5 { dois } else { um })
 }
 
-/// Largado; ninguém fica igual ao outro.
 pub fn pose_larga(s: f64) -> Alvo {
     let a = s * 13.0 % 1.0
     let b = s * 29.0 % 1.0
     alvo_corpo([0.03, 0.03, 0.05], Membros { o: a * 0.6 - 0.1, ol: 0.3 + b * 0.6, c: 0.12 + a * 0.4, q: 0.1 + b * 0.25, ql: 0.12 + a * 0.15, j: 0.12 + b * 0.55 }, Membros { o: b * 0.6 - 0.1, ol: 0.3 + a * 0.6, c: 0.12 + b * 0.4, q: 0.1 + (1.0f64 - b) * 0.2, ql: 0.12 + b * 0.15, j: 0.12 + (1.0f64 - b) * 0.4 })
 }
-/// Sem jeito nenhum: o começo de todo boneco.
 pub fn pose_mole() -> Alvo { alvo_corpo([0.03, 0.03, 0.05], Membros {}, Membros {}) }
-
-// ---------- esqueleto ----------
 
 @derive(Copy)
 pub struct Esfera {
-    /// parte em que está, esfera de onde ela sai, lugar na parte e raio
     pub parte: u64, pub o: [f64; 3], pub r: f64
-    /// centro no mundo; chão embaixo dela e onde ele foi medido
     pub c: [f64; 3], pub gh: f64, pub gx: [f64; 2]
 }
 
 pub struct Esqueleto { pub es: Vec<Esfera>, pub an: Vec<([f64; 3], [f64; 3])>, pub raiz: [f64; 3] }
 
-/// `l`: onde fica cada parte na pose de referência (a junta com o pai; no quadril, a raiz). `mao`: do cotovelo ao meio da mão.
 pub fn esqueleto(l: [[f64; 3]; 14], mao: f64, homem: bool) -> Esqueleto {
     let cm = l
     let q = l[COXA_E][1]
@@ -260,22 +226,15 @@ pub fn esqueleto(l: [[f64; 3]; 14], mao: f64, homem: bool) -> Esqueleto {
 
 priv fn nova_esfera(parte: u64, o: [f64; 3], r: f64) -> Esfera { Esfera { parte, o, r, c: [0.0f64; 3], gh: -1.0e9, gx: [0.0f64; 2] } }
 
-// ---------- o boneco ----------
-
 @derive(Copy)
 pub struct ParteDele { pub x: [f64; 3], pub q: [f64; 4], pub v: [f64; 3], pub w: [f64; 3], px: [f64; 3], pq: [f64; 4], pub im: f64, pub ii: f64 }
 
-/// Um encontro deste passo: parte, esfera, braço, normal, velocidade do outro, empurrão, rapidez da chegada, atrito e quique.
 @derive(Copy)
 struct Encontro { i: u64, n: u64, r: [f64; 3], nn: [f64; 3], s: [f64; 3], l: f64, vn: f64, mu: f64, e: f64 }
 
-/// O que está em volta do corpo, juntado uma vez por quadro.
 pub struct Volta {
-    /// x, z, raio, base e topo
     pub postes: Vec<[f64; 5]>
-    /// x, z, cosseno, seno, meia largura, meio comprimento, base e topo
     pub caixas: Vec<[f64; 8]>
-    /// x, y, z, raio, velocidade e quanto pesa
     pub bolas: Vec<[f64; 8]>
     pub latas: Vec<Lata>
 }
@@ -284,9 +243,7 @@ pub struct Boneco {
     pub p: Vec<ParteDele>, pub es: Vec<Esfera>, pub an: Vec<([f64; 3], [f64; 3])>, pub raiz: [f64; 3]
     pub alvo: Alvo, k: [f64; 13], fr: f64, jeito: [f64; 13], tor: [[f64; 3]; 13]
     toques: Vec<Encontro>
-    /// tempo no ar, tempo parado, a batida mais forte do quadro e em que esfera foi, quanto o corpo ainda se mexe
     pub ar: f64, pub quieto: f64, pub baque: f64, pub onde: u64, pub agita: f64, pub toca: bool, pub dorme: bool
-    /// normal do terreno e altura da água
     pub gn: [f64; 3], pub agua: f64
 }
 
@@ -304,7 +261,6 @@ pub fn Boneco.novo(e: Esqueleto, s: f64, mut so: Sorte) -> Boneco {
         jeito[j] = 0.65f64 + so.u().to_f64() * 0.7
         let l = LIMITES[j]
         if !l.bola { continue }
-        // eixo de torção no centro do cone
         let c = vez3(l.c, 1.0f64 / tam3(l.c))
         let g = cruz3(l.b, c)
         tor[j] = roda3(unit4([g[0], g[1], g[2], 1.0f64 + dot3(l.b, c)]), if l.b[2] != 0.0 { [0.0f64, 1.0, 0.0] } else { [1.0f64, 0.0, 0.0] })
@@ -312,7 +268,6 @@ pub fn Boneco.novo(e: Esqueleto, s: f64, mut so: Sorte) -> Boneco {
     Boneco { p, es, an, raiz: vez3(e.raiz, s), alvo: pose_mole(), k: [0.0f64; 13], fr: 1.0, jeito, tor, toques: [], ar: 0.0, quieto: 0.0, baque: 0.0, onde: 0, agita: 9.0, toca: false, dorme: false, gn: [0.0f64, 1.0, 0.0], agua: -1.0e9 }
 }
 
-/// Velocidade do corpo todo.
 pub fn Boneco.vel(b: Boneco) -> [f64; 3] {
     let s: [f64; 3] = [0.0f64; 3]
     let m: f64 = 0.0
@@ -323,7 +278,6 @@ pub fn Boneco.vel(b: Boneco) -> [f64; 3] {
     vez3(s, 1.0f64 / m)
 }
 
-/// Velocidade para o corpo todo, com giro `w` em volta do quadril.
 pub fn Boneco.lanca(mut b: Boneco, v: [f64; 3], w: [f64; 3]) {
     let o = b.p[0].x
     for i in 0..PARTES {
@@ -332,7 +286,6 @@ pub fn Boneco.lanca(mut b: Boneco, v: [f64; 3], w: [f64; 3]) {
     }
 }
 
-/// Pancada (N s) na parte `i`, num ponto do mundo.
 pub fn Boneco.empurra(mut b: Boneco, i: u64, f: [f64; 3], onde: [f64; 3]) {
     b.p[i].v = mais3(b.p[i].v, vez3(f, b.p[i].im))
     b.p[i].w = mais3(b.p[i].w, vez3(cruz3(menos3(onde, b.p[i].x), f), b.p[i].ii))
@@ -344,7 +297,6 @@ pub fn Boneco.acorda(mut b: Boneco) {
     b.quieto = 0.0
 }
 
-/// A parte mais perto de um ponto, e a que distância.
 pub fn Boneco.perto(b: Boneco, x: [f64; 3]) -> (u64, f64) {
     let r: (u64, f64) = (0, 1.0e9)
     for e in b.es {
@@ -354,7 +306,6 @@ pub fn Boneco.perto(b: Boneco, x: [f64; 3]) -> (u64, f64) {
     r
 }
 
-/// Músculo: procura a pose `a` com força `f` (N m/rad nos braços), chegando nela aos poucos.
 pub fn Boneco.quer(mut b: Boneco, a: Alvo, f: f64, k: f64, freio: f64) {
     b.fr = freio
     for j in 0..JUNTAS {
@@ -363,7 +314,6 @@ pub fn Boneco.quer(mut b: Boneco, a: Alvo, f: f64, k: f64, freio: f64) {
     }
 }
 
-/// Giro de cada filho em relação ao pai, para o músculo segurar a pose de onde o corpo saiu.
 pub fn Boneco.relativo(b: Boneco) -> Alvo {
     let a = pose_mole()
     for j in 0..JUNTAS { a.q[j] = vez4(inv4(b.p[PAI_DA[j]].q), b.p[j + 1].q) }
@@ -377,14 +327,12 @@ pub fn Boneco.esferas(mut b: Boneco) {
     }
 }
 
-/// Raio do corpo em volta do quadril, agora.
 pub fn Boneco.raio(b: Boneco) -> f64 {
     let r: f64 = 0.0
     for e in b.es { r = std.f64.max(r, tam3(menos3(e.c, b.p[0].x)) + e.r) }
     r
 }
 
-/// Um quadro, em `n` passos. O chão de cada esfera já tem que estar medido.
 pub fn Boneco.passo(mut b: Boneco, v: Volta, formas: [Perfil], dt: f64, n: u64) {
     if b.dorme { return }
     b.baque = 0.0
@@ -405,7 +353,6 @@ priv fn Boneco.torce(mut b: Boneco, i: u64, j: u64, g: [f64; 3]) {
     b.p[j].q = gira4(b.p[j].q, vez3(g, 0.0f64 - b.p[j].ii))
 }
 
-/// `t`: segundos até o fim do quadro, negativo.
 priv fn Boneco.sub(mut b: Boneco, amb: Volta, formas: [Perfil], h: f64, t: f64) {
     for i in 0..PARTES {
         let q = b.p[i]
@@ -424,14 +371,12 @@ priv fn Boneco.sub(mut b: Boneco, amb: Volta, formas: [Perfil], h: f64, t: f64) 
         q.q = gira4(q.q, vez3(q.w, h))
         b.p[i] = q
     }
-    // juntas: músculo, limite e, por último, o encaixe
     for j in 0..JUNTAS {
         let a = PAI_DA[j]
         let f = j + 1
         let s = b.p[a].ii + b.p[f].ii
         let l = LIMITES[j]
         if b.k[j] > 0.01 {
-            // o giro que falta para a pose pedida, com a moleza de uma mola
             let e = vez4(vez4(b.p[a].q, b.alvo.q[j]), inv4(b.p[f].q))
             let k = (if e[3] < 0.0 { 2.0f64 } else { -2.0f64 }) / (s + 1.0 / (b.k[j] * h * h))
             b.torce(a, f, [e[0] * k, e[1] * k, e[2] * k])
@@ -456,7 +401,6 @@ priv fn Boneco.sub(mut b: Boneco, amb: Volta, formas: [Perfil], h: f64, t: f64) 
                 if p != 0.0 { b.torce(a, f, vez3(m, lim64(p, -0.03, 0.03) / s)) }
             }
         } else {
-            // os eixos da dobradiça ficam juntos
             let x: [f64; 3] = [1.0f64, 0.0, 0.0]
             b.torce(a, f, vez3(cruz3(roda3(b.p[a].q, x), roda3(b.p[f].q, x)), 1.0f64 / s))
             let y = roda3(b.p[f].q, [0.0, 1.0, 0.0])
@@ -484,7 +428,6 @@ priv fn Boneco.sub(mut b: Boneco, amb: Volta, formas: [Perfil], h: f64, t: f64) 
     }
     b.toques.clear()
     b.esferas()
-    // o corpo encosta nele mesmo
     for (s, u) in PARES {
         let e = b.es[s]
         let g = b.es[u]
@@ -506,7 +449,6 @@ priv fn Boneco.sub(mut b: Boneco, amb: Volta, formas: [Perfil], h: f64, t: f64) 
     }
     let nada: [f64; 3] = [0.0f64; 3]
     for n in 0..b.es.len() {
-        // cada batida corrige o centro, e a próxima já conta com isso
         let e = b.es[n]
         let i = e.parte
         let r = e.r
@@ -548,7 +490,6 @@ priv fn Boneco.sub(mut b: Boneco, amb: Volta, formas: [Perfil], h: f64, t: f64) 
     b.acerta_velocidade(h)
 }
 
-/// Por onde uma esfera sai de uma caixa em pé, e quanto.
 priv fn na_caixa(p: [f64; 8], c: [f64; 3], r: f64) -> ([f64; 3], f64) {
     let fora: ([f64; 3], f64) = ([0.0f64; 3], 0.0)
     if c[1] > p[7] + r || c[1] < p[6] - r { return fora }
@@ -591,7 +532,6 @@ priv fn na_caixa(p: [f64; 8], c: [f64; 3], r: f64) -> ([f64; 3], f64) {
     ([nu * p[2] - nv * p[3], ny, nu * p[3] + nv * p[2]], d)
 }
 
-/// A esfera `n` entrou `d` em alguma coisa que empurra para `q` e anda a `s`.
 priv fn Boneco.bate(mut b: Boneco, n: u64, q: [f64; 3], d: f64, s: [f64; 3], mu: f64, h: f64) {
     if b.toques.len() >= 128 { return }
     let i = b.es[n].parte
@@ -607,7 +547,6 @@ priv fn Boneco.bate(mut b: Boneco, n: u64, q: [f64; 3], d: f64, s: [f64; 3], mu:
     b.toques.push(Encontro { i, n, r, nn: q, s, l, vn, mu, e: if s[0] != 0.0 || s[2] != 0.0 { 0.02 } else { 0.16 } })
 }
 
-/// A velocidade é o que cada parte andou de verdade; depois vêm o freio das juntas, o atrito e o quique.
 priv fn Boneco.acerta_velocidade(mut b: Boneco, h: f64) {
     let ih = 1.0f64 / h
     for i in 0..PARTES {
@@ -656,7 +595,6 @@ priv fn Boneco.acerta_velocidade(mut b: Boneco, h: f64) {
     }
 }
 
-/// Um corpo de referência em pé no chão, para os testes.
 priv fn de_prova(x: f64, y: f64) -> Boneco {
     let l: [[f64; 3]; 14] = [[0.0, 0.93, 0.0], [0.0, 1.08, 0.0], [0.0, 1.28, 0.0], [0.0, 1.53, 0.0], [0.18, 1.42, 0.0], [0.18, 1.14, 0.0], [-0.18, 1.42, 0.0], [-0.18, 1.14, 0.0], [0.1, 0.9, 0.0], [0.1, 0.49, 0.0], [0.1, 0.09, 0.0], [-0.1, 0.9, 0.0], [-0.1, 0.49, 0.0], [-0.1, 0.09, 0.0]]
     let e = esqueleto(l, 0.33, true)

@@ -1,5 +1,3 @@
-// Fiat Tempra 16V 1993, quatro portas: a pele do carro. Medidas de fábrica: 4,354 x 1,695 x 1,445 m, entre-eixos 2,543 m.
-// Os números de PAR saem de cinco fotos de fábrica: pontos achados em 3D e a silhueta. molde.js explica cada curva.
 import * as M from './molde.js'; import { suave, mix } from './geo.js';
 export const EIXO = { zd: 1.266, zt: -1.277, r: .289, xd: .713, xt: .702 };
 export const PAR = {
@@ -18,12 +16,11 @@ export const PAR = {
   tres: 1, cinta: [.92, 1.04], zc: [.80, -1.60], arcos: { d: { z: 1.254, y: .352, r: .335 }, t: { z: -1.264, y: .338, r: .306 } }, labio: { h: .013, l: .046 },
 };
 export const PRESO = ['tb', 'un', 'r0', 'cl', 'bl', 'tl', 'vl', 'rv', 'cr'];
-// para-choque: faixa preta em cima e a parte de baixo da cor do carro
 export const CORTES = { choque: p => p[2] > 0 ? Math.max(p[1] - .602, PAR.arcos.d.z - p[2]) : Math.max(p[1] - mix(.607, .641, suave(-1.55, -2.02, p[2])), p[2] - PAR.arcos.t.z) };
 export const relevo = (x, y, z, choque) => {
   if (choque) return z > 0 ? -.009 * suave(.476, .468, y) : -.009 * suave(.511, .503, y) - .006 * suave(.402, .394, y); let o = 0;
-  if (x > .5) o += M.crista(y - .745, .0030, .060, .016) * suave(2.0, 1.6, z) * suave(-2.05, -1.8, z); // ombro
-  if (z > .95 && y > .70) o += .004 * suave(.040, -.045, x - .420 - (2.02 - z) * .10) * suave(.95, 1.25, z); // meio do capô
-  if (z < -2.0 && y > .62) o -= .011 * suave(.342, .322, x) * suave(.950, .930, y) * suave(.696, .716, y); // rebaixo da placa
+  if (x > .5) o += M.crista(y - .745, .0030, .060, .016) * suave(2.0, 1.6, z) * suave(-2.05, -1.8, z);
+  if (z > .95 && y > .70) o += .004 * suave(.040, -.045, x - .420 - (2.02 - z) * .10) * suave(.95, 1.25, z);
+  if (z < -2.0 && y > .62) o -= .011 * suave(.342, .322, x) * suave(.950, .930, y) * suave(.696, .716, y);
   return o; };
 export const cria = P => M.forma(P, relevo); export default cria(PAR);

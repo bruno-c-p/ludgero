@@ -1,5 +1,3 @@
-// Cada pacote (game/blood/pac) e cada gêmeo em Brotli (.b.bin) tem o mesmo conteúdo dos arquivos soltos?
-// Uso: node tests/blood/pacotes.mjs. Sai com erro se um deles diferir, faltar ou sobrar: aí rode pipeline/blood/versao.mjs.
 import fs from 'fs'; import path from 'path'; import { brotliDecompressSync, gunzipSync } from 'zlib';
 const RAIZ = path.resolve(import.meta.dirname, '../../game'), B = RAIZ + '/blood/', { CEDO, CEDO_CELULAR, CEDO_COMPUTADOR } = await import(B + 'somas.js');
 const abre = d => { if (d[0] !== 31 || d[1] !== 139) return d; try { return gunzipSync(d); } catch { return d; } };

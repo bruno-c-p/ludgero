@@ -1,9 +1,6 @@
-// Modelos da vegetação: esqueleto que cresce e se bifurca, ramos em cartões, palmeiras, flores e vasos.
-// Cada modelo sai em três versões: 0 perto, 1 médio (os mesmos ramos, menos e maiores), 2 sombra de perto, 3 sombra de longe.
 import { toque } from './efeitos.js'; import { THREE, Geo, clamp, lerp, rng, hex } from './core.js';
 import { tuv } from './veg_atlas.js'; import { campo } from './veg_copa.js';
-export const FICA = .42, CRESCE = 1.32, FICA2 = .13, CRESCE2 = 2.35, FICA3 = .05, CRESCE3 = 3.5; // fração de ramos por versão e quanto os que ficam crescem
-// aP = [tipo, balanço, fica no médio, fase]; tipo 0 folha avulsa, .1 folha de copa com volume (sombreia), 1 casca fendida, 2 casca lisa, 3 palmeira, 4 liso, 5 barro
+export const FICA = .42, CRESCE = 1.32, FICA2 = .13, CRESCE2 = 2.35, FICA3 = .05, CRESCE3 = 3.5;
 class PGeo extends Geo {
   constructor() { super(); this.k = []; this.ce = [0, 0, 0]; }
   v(...a) { this.k.push(...this.ce); return super.v(...a); }
@@ -13,10 +10,8 @@ const LE = [0, 0, 0, 0], V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = 6.28
 class Planta {
   constructor(seed) { this.r = rng(seed); this.c = []; this.t = []; this.x = []; }
   rv() { const r = this.r; return V(r() - .5, r() - .5, r() - .5).normalize(); }
-  // cartão de ramo: nasce em b, segue d, mede L por W, cai na ponta
   ramo(b, d, L, W, tile, o = {}) { this.c.push({ b, d: d.clone().normalize(), L, W, tile, n: o.n || this.rv(), queda: o.queda ?? .12, gr: o.gr || 0, k: this.r(), col: o.col || [1, 1, 1], ao: o.ao, N: o.N, fl: o.fl ?? 1, seg: o.seg || 2, larg: o.larg, fixo: o.fixo, dobra: o.dobra || 0, dome: o.dome, tipo: o.tipo }); }
   tubo(p, R, o = {}) { this.t.push({ p, R, kind: o.kind ?? 1, col: o.col, n: o.n || 6, raiz: o.raiz || 0, lvl: o.lvl || 0, fl: o.fl || 0 }); }
-  // claridade e normal de cada canto de cartão, tiradas do volume da copa (veg_copa.js)
   sombreia() {
     const P = []; for (const c of this.c) if (c.ao === undefined) { c.vol = 1; c.ao = 1; for (let i = 0; i < 3; i++) { const f = (i + .5) / 3 * c.L; P.push(c.b.x + c.d.x * f, c.b.y + c.d.y * f, c.b.z + c.d.z * f, c.L * c.W * .13); } } this.ve = campo(P, 1, P.length > 1500 ? 1 : 0);
   }
@@ -25,7 +20,7 @@ class Planta {
     for (const c of this.c) {
       if (!c.fixo && c.k >= kp) continue; const E = c.fixo ? 1 : kE, L = c.L * E, W = c.W * E, m = c.b.clone().addScaledVector(c.d, c.L * .5), t = V(0, 0, 0).crossVectors(c.d, c.n).normalize(), n = V(0, 0, 0).crossVectors(t, c.d).normalize(); if (n.y < 0) { n.negate(); t.negate(); }
       G.ce = c.fixo ? [0, 0, 0] : [m.x, m.y, m.z]; G.col = c.col.map(q => q * c.ao); const S = lod === 0 ? c.seg : c.fixo ? Math.max(1, c.seg >> lod) : 1, i0 = G.p.length / 3, N = c.N || n, o = V(0, 0, 0), lados = c.dobra && lod < 2 ? [-1, 0, 1] : [-1, 1];
-      if (c.dome) { // calota de flor
+      if (c.dome) {
         const K = lod ? 6 : 10, an = c.dome > 1 ? [[1, .0]] : lod ? [[1, -.12]] : [[.6, .13], [1, -.14]]; G.par = [0, .3, 2, c.k]; const pt = (C, Z, q, h) => { o.copy(m).addScaledVector(t, C * W * .54 * q).addScaledVector(c.d, Z * L * .54 * q).addScaledVector(n, L * h); const e = N.clone().addScaledVector(t, C * q * .95).addScaledVector(c.d, Z * q * .95).normalize(); G.v(o.x, o.y, o.z, e.x, e.y, e.z, ...tuv(c.tile, .5 + C * .47 * q, .5 + Z * .47 * q)); }; pt(0, 0, 0, c.dome > 1 ? -.1 : .2);
         an.forEach(([q, h], j) => { for (let i = 0; i <= K; i++) { const a = i / K * TAU; pt(Math.cos(a), Math.sin(a), q, h); if (!i) continue; const A = i0 + 1 + j * (K + 1) + i; if (!j) G.i.push(i0, A - 1, A); else G.i.push(A - K - 2, A - 1, A, A - K - 2, A, A - K - 1); } }); continue;
       }
@@ -37,7 +32,7 @@ class Planta {
       const q = lados.length; for (let s = 0; s < S; s++) for (let a = 0; a < q - 1; a++) { const i = i0 + s * q + a; G.i.push(i, i + 1, i + q, i + 1, i + q + 1, i + q); }
     }
     G.ce = [0, 0, 0];
-    for (const t0 of this.t) { const t = lod ? t0 : pe(t0); // tubo contínuo com raiz alargada e uv que fecha
+    for (const t0 of this.t) { const t = lod ? t0 : pe(t0);
       if (lod && t.lvl > (lod === 1 ? 1 : 0)) continue; const n = Math.max(3, lod === 0 ? t.n : t.n >> 1), P = lod > 1 ? [t.p[0], t.p[t.p.length >> 1], t.p[t.p.length - 1]] : t.p, R = lod > 1 ? [t.R[0], t.R[t.p.length >> 1], t.R[t.p.length - 1]] : t.R; if (P.length < 2) continue; const i0 = G.p.length / 3, MW = t.kind === 3 ? 1.3 : 1.2, vt = TAU * Math.max(...R.slice(-Math.ceil(R.length * .7))) / MW, rep = MW * (vt > .7 ? Math.round(vt) : vt); let len = 0, u0 = t.p[0].x * 3.1 + t.p[0].z * 1.7; G.col = t.col; let u = V(1, 0, 0);
       P.forEach((p, i) => { const d = (i < P.length - 1 ? P[i + 1].clone().sub(p) : p.clone().sub(P[i - 1])).normalize(); if (i) len += p.distanceTo(P[i - 1]); u.addScaledVector(d, -u.dot(d)).normalize(); const w = V(0, 0, 0).crossVectors(d, u); const hy = Math.max(0, p.y);
         for (let k = 0; k <= n; k++) { const a = k / n * TAU, C = Math.cos(a), S = Math.sin(a), e = u.clone().multiplyScalar(C).addScaledVector(w, S); const fl = t.raiz && lod < 2 ? Math.exp(-hy / (t.R[0] * 1.35)) * t.raiz * (.45 + 1.1 * Math.pow(.5 + .5 * Math.cos(a * 5 + 1.2 + Math.sin(a) * .8), 2.2)) : 0, r = R[i] * (1 + fl); G.par = [t.kind, t.fl * i / P.length, 1, 0]; const uv = lod > 1 ? tuv('cheio', .5, .5) : [u0 + k / n * rep, len]; G.v(p.x + e.x * r, p.y + e.y * r, p.z + e.z * r, e.x, e.y + fl * .5, e.z, ...uv); } });
@@ -47,13 +42,9 @@ class Planta {
     return G.build();
   }
 }
-// anéis a mais no pé do tronco para a base alargada ter curva
 const pe = t => { if (!t.raiz) return t; const p = [], R = []; t.p.forEach((q, i) => { p.push(q); R.push(t.R[i]); if (i || q.y > 0) return; const e = t.p[1], d = e.y - q.y; for (const y of [0, .12, .28, .5, .8, 1.2]) if (y < e.y - .1) { const f = (y - q.y) / d; p.push(q.clone().lerp(e, f)); R.push(lerp(t.R[0], t.R[1], f)); } }); return { ...t, p, R }; };
-// raízes que saem do pé e somem na terra; balanço negativo avisa o shader que ali não vai cal
 const raizes = (P, n, R, L, col, kind) => { const r = P.r, a0 = r() * 6; for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU + (r() - .5) * .7, l = L * (.6 + r() * .7), k = R * (.34 + r() * .22), cv = (r() - .5) * .9, p = [], q = []; for (let j = 0; j <= 5; j++) { const f = j / 5, A = a + cv * f * f, d = R * .75 + l * f; p.push(V(Math.cos(A) * d, lerp(R * .75, -k * .3, 1 - (1 - f) ** 2.4) - f * .05, Math.sin(A) * d)); q.push(k * (1 - f * .72)); } P.tubo(p, q, { kind, col, n: 7, lvl: 2, fl: -.004 }); } };
-// ---- crescimento ----
 const gira = (d, ang, az) => { const t = Math.abs(d.y) < .95 ? V(0, 0, 0).crossVectors(d, UP).normalize() : V(1, 0, 0), b = V(0, 0, 0).crossVectors(d, t); return d.clone().multiplyScalar(Math.cos(ang)).addScaledVector(t, Math.sin(ang) * Math.cos(az)).addScaledVector(b, Math.sin(ang) * Math.sin(az)).normalize(); };
-// o: h altura final, tronco (fração), R raio, f galhos por nível, a abertura, l comprimento, trop puxada pra cima, tile, card, n ramos por galho fino
 function arvore(seed, o) {
   const P = new Planta(seed), r = P.r, anc = [], col = hex(o.casca), lv = o.f.length; let limb = 0;
   const cresce = (p, d, R, len, l, g, az0) => {
@@ -88,7 +79,6 @@ function bananeira(seed) {
     for (let i = 0; i < n; i++) { const A = i * 2.4 + k, el = lerp(1.35, .35, i / n), d = V(Math.cos(A) * Math.cos(el), Math.sin(el), Math.sin(A) * Math.cos(el)), L = (k ? 1.6 : 2.3) * (.8 + r() * .3), vel = i > n - 2; P.ramo(to.clone(), d, L, L * .33, 'bana', { n: V(0, 0, 0).crossVectors(V(-Math.sin(A), 0, Math.cos(A)), d).add(P.rv().multiplyScalar(.25)), queda: .5 + r() * .3, seg: 7, dobra: .28, fixo: 1, ao: lerp(1, .7, i / n), col: vel ? [.95, .72, .42] : [.42, .47, .36], fl: .7 }); } }
   P.x.push((G, l) => { if (l > 1) return; for (let i = 0; i < 26; i++) { const y = 1.95 - Math.floor(i / 7) * .13, a = i * .9; G.par = [4, .05, 1, 0]; G.col = hex(0x8fa03a); G.sph(.34 + Math.cos(a) * .1, y, .1 + Math.sin(a) * .1, .024, .075, .024, 5, 4); } G.col = hex(0x6a2436); G.sph(.36, 1.32, .1, .055, .12, .055, 6, 5); }); return P;
 }
-// ---- arbustos, flores, vasos ----
 const bola = (P, c, R, Ry, n, s, tile, o = {}) => { for (let i = 0; i < n; i++) { const y = 1 - (i + .5) / n * (o.corte ?? 1.7), a = i * 2.39996, q = Math.sqrt(Math.max(0, 1 - y * y)), e = V(Math.cos(a) * q, y, Math.sin(a) * q), k = (o.k0 ?? .55) + P.r() * (o.k1 ?? .25), b = V(c.x + e.x * R * k, c.y + e.y * Ry * k, c.z + e.z * R * k); const f = o.col ? o.col(P.r) : null; P.ramo(b, e.clone().add(P.rv().multiplyScalar(o.solto ?? .7)).addScaledVector(UP, .3), s * (.75 + P.r() * .5), s * (.75 + P.r() * .5), tile, { n: P.rv().addScaledVector(e, .8), queda: .15, gr: o.gr || 0, col: f || undefined, fl: .5, seg: o.seg }); } };
 const flores = (P, c, R, Ry, n, s, cores, o = {}) => { for (let i = 0; i < n; i++) { const y = 1 - (i + .5) / n * (o.corte ?? 1.15), a = i * 2.39996 + P.r() * .4, q = Math.sqrt(Math.max(0, 1 - y * y)), e = V(Math.cos(a) * q, y, Math.sin(a) * q), k = 1 + (P.r() - .5) * .14, t = Math.abs(e.y) > .9 ? V(1, 0, 0) : V(0, 0, 0).crossVectors(UP, e).normalize(), d = V(0, 0, 0).crossVectors(e, t), S = s * (.8 + P.r() * .4), col = hex(cores[Math.floor(P.r() * cores.length)]).map(v => v * (.85 + P.r() * .3) * 1.35); const n2 = e.clone().add(P.rv().multiplyScalar(.35)).normalize(); P.ramo(V(c.x + e.x * R * k, c.y + e.y * Ry * k, c.z + e.z * R * k).addScaledVector(d, -S / 2), d, S, S, o.tile || 'flor', { n: n2, N: n2.clone().addScaledVector(UP, .2).normalize(), dome: o.tile ? 2 : 1, fixo: 1, ao: clamp(.72 + e.y * .35, .45, 1), col, fl: .3 }); } };
 const torno = (G, perf, col, n, kind = 5) => { const i0 = G.p.length / 3; perf.forEach(([r, y], j) => { const a = perf[Math.max(0, j - 1)], b = perf[Math.min(perf.length - 1, j + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; for (let k = 0; k <= n; k++) { const t = k / n * TAU, c = Math.cos(t), s = Math.sin(t); G.par = [kind, 0, 1, 0]; G.col = col; G.v(c * r, y, s * r, c * dy / l, -dx / l, s * dy / l, k / n * 2, y * 2); } }); for (let j = 0; j < perf.length - 1; j++) for (let k = 0; k < n; k++) { const a = i0 + j * (n + 1) + k, b = a + n + 1; G.i.push(a, b, a + 1, a + 1, b, b + 1); } };
@@ -107,7 +97,6 @@ const T = {
   extremosa: s => arvore(s, { h: 4.4, tronco: 1.35, troncos: 3, R: .1, raiz: .15, kind: 2, f: [3, 3, 2], a: [.5, .55, .5], l: [1.25, .8, .5], trop: .2, casca: 0xb79e80, tile: 'extre', tile2: 'arb', p2: .38, card: .66, n: 3, ao: .4, sobe: .5 }),
   jeriva: s => palmeira(s, { h: 7.4, R: .16, curva: .22, casca: 0x8f887a, n: 22, e0: 1.3, e1: -.6, L: 3.2, W: 1.5, queda: 1.0, solto: .55, seca: 2, cacho: 1 }),
   mata2: s => arvore(s + 5, { h: 10.5, tronco: 3.6, R: .22, f: [6, 4, 3], a: [1.0, .75, .7], l: [3.3, 1.7, .9], trop: .06, casca: 0x8b7f6e, tile: 'mata', tile2: 'matab', p2: .2, solta: .6, card: .8, n: 6, ao: .5, torto: .3 }),
-  // cerca viva: folhas em camadas, umas para fora e claras, outras enterradas e escuras. O shader desloca, vira e aumenta cada ramo conforme o lugar (veg.js), então dois módulos vizinhos nunca saem iguais
   sebe: s => { const P = new Planta(s), r = P.r; for (let i = 0; i < (toque ? 260 : 350); i++) { const q = r(), sd = r() < .5 ? 1 : -1, fu = r(), y = -.04 + r() * 1.04; let b, e; if (q < .16) { b = V(sd * .5, y, (r() - .5) * .3); e = V(sd, .1, 0); } else if (q < .31) { b = V((r() - .5) * 1.06, .97, (r() - .5) * .38); e = V(0, 1, 0); } else { b = V((r() - .5) * 1.06, y, sd * .19); e = V(0, .1, sd); }
     const g = P.rv(); g.addScaledVector(e, .28 - g.dot(e)); g.y += .45; const h = .29 + r() * .15; P.ramo(b.addScaledVector(e, -fu * .13).addScaledVector(g.normalize(), -h * .5), g, h, h * .9, r() < .62 ? 'lig' : 'arb', { n: P.rv().multiplyScalar(.62).addScaledVector(e, 1.3), N: e.clone().add(P.rv().multiplyScalar(.4)).normalize(), ao: (1 - fu * .62) * (.85 + r() * .15), fl: .3, seg: 1, tipo: .25 }); }
     P.x.push((G) => { G.par = [4.25, 0, 1, 0]; G.col = [.016, .028, .009]; G.box(0, .40, 0, 1.0, .96, .30); }); return P; },
@@ -125,16 +114,12 @@ const T = {
   tuia: s => { const P = new Planta(s), r = P.r; P.tubo([V(0, -.3, 0), V(.03, 3, 0), V(0, 6.2, 0)], [.13, .08, .02], { kind: 1, col: hex(0x5a4a3a), n: 7 }); const ponta = [[0, 0, 7, 1.15], [.5, .25, 5.2, .72], [-.42, .4, 5.7, .75], [-.2, -.5, 4.9, .72], [.42, -.42, 5.5, .7]]; ponta.forEach(([X, Z, h, R], g) => { const n = g ? 135 : 250; for (let i = 0; i < n; i++) { const f = Math.pow((i + r()) / n, 1.4), a = i * 2.39996 + r() * .5, q = R * Math.pow(1 - f, .72) * (.42 + .58 * Math.min(1, f * 6 + .45)) * (.68 + r() * .38), e = V(Math.cos(a), 0, Math.sin(a)), b = V(X * (1 - f * .3) + e.x * q, .12 + f * (h - .45), Z * (1 - f * .3) + e.z * q), d = V(e.x * .42, 1, e.z * .42).add(P.rv().multiplyScalar(.28)).normalize(), S = .5 + r() * .34 - f * .16, c = .72 + r() * .3; P.ramo(b, d, S, S * .62, 'comp', { n: e.clone().addScaledVector(P.rv(), .55), N: e.clone().addScaledVector(UP, .35).addScaledVector(P.rv(), .3).normalize(), queda: -.12, gr: g, fixo: 1, col: [c * .78, c, c * .78] }); } }); P.sombreia(); P.x.push((G, l) => { G.par = [4, .1, 1, 0]; G.col = [.010, .018, .008]; for (const [X, Z, h, R] of ponta) { G.cyl([X, .05, Z], [X, h * .35, Z], R * .34, R * .46, l ? 6 : 9, false); G.cyl([X, h * .35, Z], [X * .7, h * .86, Z * .7], R * .46, .03, l ? 6 : 9, false); } }); return P; },
   platano: s => arvore(s + 2, { h: 9, tronco: 3.6, R: .15, raiz: .5, f: [9, 4, 3], de: .42, a: [.72, .6, .6], l: [2.1, 1.15, .7], trop: .2, casca: 0x9a907c, tile: 'matab', card: .68, n: 6, ao: .6, torto: .16 }),
   figueira: s => arvore(s + 9, { h: 10, tronco: 2.3, R: .62, raiz: .75, gomo: 24, nr: 11, lr: 2.6, kind: 2, de: .5, f: [11, 5, 4], a: [1.12, .75, .7], l: [5.6, 3.0, 1.7], trop: .1, casca: 0x6b6256, tile: 'lig', tile2: 'mata', p2: .15, card: .98, n: 7, ao: .85, torto: .22, sobe: .25 }),
-  // capim alto que a roçadeira não pega: pé de tronco e beira de muro
   tufo: s => { const P = new Planta(s), r = P.r; for (let i = 0; i < 9; i++) { const a = i * 2.4, k = .15 + r() * .5, o = .05 + r() * .13; P.ramo(V(Math.cos(a) * o, -.03, Math.sin(a) * o), V(Math.cos(a) * k, 1, Math.sin(a) * k), .2 + r() * .12, .2, 'capim', { n: V(Math.cos(a * 3), .3, Math.sin(a * 3)), N: V(Math.cos(a) * .4, .9, Math.sin(a) * .4).normalize(), ao: .9, queda: .3, seg: 1 }); } return P; },
-  // moita de bambu da beira do rio: varas que saem juntas, abrem e deitam na ponta
   bambu: s => { const P = new Planta(s), r = P.r; for (let i = 0; i < 24; i++) { const a = i * 2.4, k = Math.sqrt(i / 24), b = V(Math.cos(a) * k * .85, -.3, Math.sin(a) * k * .85), h = 8.2 + r() * 3.4 - k * 1.6, o = .5 + k * 2.2 + r() * 1.1, az = a + (r() - .5) * .7, pts = []; for (let j = 0; j <= 7; j++) { const f = j / 7; pts.push(V(b.x + Math.cos(az) * o * f * f * 1.25, b.y + h * (f - .24 * f ** 4), b.z + Math.sin(az) * o * f * f * 1.25)); }
     P.tubo(pts, pts.map((_, j) => .046 * (1 - j / 7 * .8)), { kind: 2, col: hex([0x59652c, 0x4b5a26, 0x6b6a34][i % 3]), n: 5, lvl: i % 3 ? 1 : 0, fl: .25 });
     for (let j = 0; j < 19; j++) { const f = .1 + .9 * Math.pow(r(), .85), q = f * 7, m = Math.min(6, q | 0), c = pts[m].clone().lerp(pts[m + 1], q - m), e = V(Math.cos(az + (r() - .5) * 4.4), .25 - f * .55, Math.sin(az + (r() - .5) * 4.4)), l = 1.05 + r() * .55, g = .85 + r() * .4; P.ramo(c, e, l, l * .72, 'euc', { n: P.rv().addScaledVector(UP, .6), queda: .35, gr: i >> 2, col: [1.05 * g, 1.12 * g, .62 * g] }); } } P.sombreia(); return P; },
 };
-// índices usados por veg.add: 0 a 7 são os antigos; os novos entram sempre no fim
 export const TYPES = Object.keys(T);
-// raio do tronco para colisão (0 = atravessa), árvore = ganha impostor de longe, corpo e altura saem do modelo
 const RAIO = { bambu: .7, mata: .3, rua: .2, ipe: .19, euc: .25, pin: .36, palm: .26, ligustro: .17, extremosa: .2, jeriva: .18, mata2: .25, platano: .2, figueira: .8, vasoflor: .22, vasocapim: .22, vasobuxo: .22, vasorafis: .24 };
 export function modelos(pronta = () => 0) {
   return TYPES.map((t, i) => { if (pronta(t)) return { nome: t }; const P = T[t](11 + i * 7), l = [0, 1, 2, 3].map(k => P.sai(k)); l[0].computeBoundingBox(); const b = l[0].boundingBox, w = 2 * Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z); return { nome: t, l, h: b.max.y, w, raio: RAIO[t] || 0, arv: b.max.y > 2.9, tri: l.map(g => g.index.count / 3) }; });

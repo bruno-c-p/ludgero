@@ -1,6 +1,3 @@
-# Gera muitas quadras de bairro seguidas, sem ninguém olhando:  python3 onda.py REGISTRO.jsonl q_b_A1 q_b_A2 ...
-# Para cada uma tenta algumas sementes e fica com a de menos aviso; o que ainda invade rua, calçada, vizinho ou quadra pronta sai (sem=) ou perde o muro (forca). Depois monta e anota uma linha no registro.
-# Pode rodar em até três processos com ruas distantes: a gravação em game/arv/q é uma por vez.
 import sys, io, re, os, json, time, fcntl, subprocess, importlib, contextlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import bairro
 PESO = (('sólido na pista', 60), ('sobre a quadra', 12), ('boneco no ar', 8), ('passa do lote', 4), ('sólido na calçada', 6), ('vizinhos iguais', 1))
@@ -17,7 +14,7 @@ def faz(n):
     while min(R)[0] > 0 and i < 3 and any('iguais' in a or 'm²' in a or 'pesad' in a for a in min(R)[2]): i += 1; troca(n, semente=s0 + 1000 * i); A, c = olha(n); R.append((c, s0 + 1000 * i, A))
     if not sys.modules[n].OBRAS: os.remove(n + '.py'); return dict(q=n, vazia=1)
     c, s, A = min(R); troca(n, semente=s); sem, forca = set(), {}
-    for _ in range(3): # conserto: tira o puxado ou a obra que não cabe
+    for _ in range(3):
         ruim = [a for a in A if 'iguais' not in a and not ('m²' in a and float(re.search(r'([\d.]+) m²', a)[1]) < 4)]
         if not ruim: break
         for a in ruim:

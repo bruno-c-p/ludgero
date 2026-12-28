@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-# Confere que o endereço entrega os mesmos arquivos desta pasta e que as salas respondem.
-# Uso: confere-no-ar.sh https://endereco pasta/game
 set -euo pipefail
 soma() { sha256sum | cut -d' ' -f1; }
 confere() {
   local f
   for f in index.html blood/index.html js/main.js $(cd "$2" && ls blood/*.js blood/*.css blood/*.wasm blood/*.bin blood/portas/* 2>/dev/null); do
-    [[ -f $2/$f ]] || continue # cada versão confere os que tem
+    [[ -f $2/$f ]] || continue
     # o endereço com /index.html é redirecionado para a pasta
     [[ $(curl -fsSL --retry 2 --max-time 90 "$1/${f%index.html}" | soma) == $(soma < "$2/$f") ]] || { echo "diferente: $f"; return 1; }
   done

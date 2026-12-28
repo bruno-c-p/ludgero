@@ -1,8 +1,5 @@
-/// Peças leves da calçada que o carro leva embora: cone, lixeira, cesto e placa, com as contas de game/js/solto.js. Voam,
-/// rolam no chão e voltam ao lugar quando ninguém está por perto.
 namespace jogo
 
-/// Nome da peça, massa em kg, meia largura, altura, meia fundura e a rapidez que a arranca do chão. Abaixo dela, segura o carro.
 const LEVES: [(str, f32, f32, f32, f32, f32); 6] = [
     ("cone", 3.0, 0.18, 0.7, 0.18, 0.6), ("lixeira", 16.0, 0.2, 1.22, 0.2, 2.6), ("cesto", 22.0, 0.42, 1.25, 0.23, 3.0),
     ("cestoVazio", 16.0, 0.42, 1.25, 0.23, 3.0), ("placa", 17.0, 0.3, 2.75, 0.06, 4.2), ("rua", 17.0, 0.3, 2.75, 0.3, 4.2)
@@ -11,14 +8,12 @@ const SEGUROU: f32 = -100000.0
 const LONGE_SOLTO: f32 = 170.0
 const NO_AR_MAX: u64 = 40
 
-/// De que peça é um sólido: o sólido, o tipo de peça, qual cópia e a linha de LEVES.
 @derive(Copy)
 pub struct Presa { pub id: u32, tipo: u64, copia: u64, leve: u64 }
 
 @derive(Copy)
 struct Avulso {
     de: Presa, topo: f32, esc: f32
-    /// de onde saiu
     x0: f32, y0: f32, z0: f32
     kg: f32, meio: [f32; 3], k2: f32
     p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f32; 3], t: f32 = 0.0, dorme: f32 = 0.0
@@ -28,13 +23,11 @@ pub struct Soltos { pub presas: Vec<Presa>, l: Vec<Avulso>, so: Sorte, buf: u32,
 
 pub fn Soltos.novos() -> Soltos { Soltos { presas: [], l: [], so: Sorte { s: 909 }, buf: 0, copias: [] } }
 
-/// Linha de LEVES de uma peça da rua, ou NAO.
 pub fn leve_de(nome: str) -> u64 {
     for i in 0..LEVES.len() { if LEVES[i].0 == nome { return i } }
     NAO
 }
 
-/// Liga cada peça leve ao sólido que está no mesmo lugar. Fica em ordem de sólido, para achar depressa.
 pub fn Jogo.prende_leves(mut j: Jogo) needs { placa.Gl } {
     j.soltos.buf = placa.Gl.buffer()
     let ids: Vec<u32> = []
@@ -67,7 +60,6 @@ priv fn Soltos.acha(s: Soltos, id: u32) -> u64 {
 
 priv fn vezes3(a: [f32; 3], b: [f32; 3]) -> [f32; 3] { [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]] }
 
-/// Gira `v` pelo quatérnio `q`.
 fn rodado(q: [f32; 4], v: [f32; 3]) -> [f32; 3] {
     let u: [f32; 3] = [q[0], q[1], q[2]]
     let a = vezes3(u, v)
@@ -75,7 +67,6 @@ fn rodado(q: [f32; 4], v: [f32; 3]) -> [f32; 3] {
     [v[0] + 2.0 * b[0], v[1] + 2.0 * b[1], v[2] + 2.0 * b[2]]
 }
 
-/// Um empurrão `f` no ponto `em`: muda a velocidade e o giro.
 priv fn Avulso.forca(mut o: Avulso, em: [f32; 3], f: [f32; 3]) {
     let r = vezes3([em[0] - o.p[0], em[1] - o.p[1], em[2] - o.p[2]], f)
     for k in 0..3u64 {
@@ -84,7 +75,6 @@ priv fn Avulso.forca(mut o: Avulso, em: [f32; 3], f: [f32; 3]) {
     }
 }
 
-/// O carro `i` vai encostar em alguma peça leve neste passo? Se vem depressa, ela sai do caminho antes da batida.
 pub fn Jogo.derruba_peca(mut j: Jogo, i: u64, dt: f32) {
     let v = j.carros[i]
     let rapido = v.rapidez()
@@ -121,7 +111,6 @@ priv fn Jogo.arranca(mut j: Jogo, a: Presa, s: Solido, i: u64, rapido: f32) {
     let dx = s.x - v.x
     let dz = s.z - v.z
     let (n, c) = std.f32.sin_cos(v.yaw)
-    // sai na frente e um pouco para o lado em que foi pega
     let lado = limita((dx * c - dz * n) / fi.hx, -1.0, 1.0) * rapido * q * 0.3136
     o.forca([s.x, y0 + std.f32.min(0.55, o.meio[1] * 1.4), s.z], [v.vx * q * 1.1 + c * lado, 0.9f32 + rapido * 0.13, v.vz * q * 1.1 - n * lado])
     o.w[0] += (j.soltos.so.u() - 0.5) * 3.0
@@ -143,7 +132,6 @@ priv fn Jogo.arranca(mut j: Jogo, a: Presa, s: Solido, i: u64, rapido: f32) {
     if v.dono == .Jogador { j.tranco = std.f32.max(j.tranco, if kg > 5.0 { 0.12 } else { 0.03f32 }) }
 }
 
-/// Põe de volta no lugar a que está em `n`.
 priv fn Jogo.devolve_peca(mut j: Jogo, n: u64) {
     let o = j.soltos.l[n]
     j.cid.paredes.l[o.de.id.to_u64()].topo = o.topo
@@ -179,7 +167,6 @@ pub fn anda_soltos(mut j: Jogo, dt: f32) {
             let l = x * c - z * s
             let a = fi.hz + 0.15 - modulo(f)
             let b = fi.hx + 0.15 - modulo(l)
-            // peça baixa passa por baixo do carro
             if a <= 0.0 || b <= 0.0 || (o.meio[1] < 0.5 && v.y + 0.25 > o.p[1] + 0.2 && o.t > 0.4) { continue }
             let g: f32 = if (if a < b { f } else { l }) < 0.0 { -1.0 } else { 1.0 }
             let nx = (if a < b { s } else { c }) * g
@@ -195,7 +182,6 @@ pub fn anda_soltos(mut j: Jogo, dt: f32) {
     }
 }
 
-/// Cai, gira e bate com as oito quinas no chão.
 fn Avulso.rola(mut o: Avulso, m: Mundo, dt: f32) {
     let n = limita(std.f32.ceil(dt / 0.009), 1.0, 20.0)
     let h = dt / n
@@ -248,7 +234,6 @@ fn Avulso.rola(mut o: Avulso, m: Mundo, dt: f32) {
     } else { o.dorme = 0.0 }
 }
 
-/// Onde fica o pé da peça: ela gira em volta do meio, e a malha começa no chão.
 priv fn Avulso.pe(o: Avulso) -> [f32; 3] {
     let r = rodado(o.q, [0.0, 0.0f32 - o.meio[1], 0.0])
     [o.p[0] + r[0], o.p[1] + r[1], o.p[2] + r[2]]
@@ -267,7 +252,6 @@ pub fn separa_soltos(mut j: Jogo) needs { placa.Gl } {
     placa.Gl.dados_f(placa.VBO, j.soltos.copias, placa.MUDA)
 }
 
-/// Uma por uma: o giro vai em `uJ`. Quem chama já pôs o programa das peças ou o da sombra.
 pub fn soltos(mut j: Jogo, x: f32, z: f32, sombra: bool) needs { placa.Gl } {
     for i in 0..j.soltos.l.len() {
         let o = j.soltos.l[i]
@@ -291,7 +275,6 @@ pub fn soltos(mut j: Jogo, x: f32, z: f32, sombra: bool) needs { placa.Gl } {
     if !sombra && j.soltos.l.len() > 0 { placa.Gl.u4f(j.p.peca.uj, 0.0, 0.0, 0.0, 1.0) }
 }
 
-/// Para os testes: quantas peças podem voar, quantas estão fora do lugar e onde está a primeira que pode.
 pub fn Soltos.conta(s: Soltos, k: u64) -> u64 { if k == 0 { s.presas.len() } else { s.l.len() } }
 
 pub fn Jogo.peca_leve(j: Jogo, n: u64) -> Solido { j.cid.paredes.l[j.soltos.presas[std.num.min(n, j.soltos.presas.len() - 1)].id.to_u64()] }

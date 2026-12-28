@@ -1,9 +1,6 @@
-/// Os mostradores dos painéis, na ordem do arquivo de cada veículo. Este arquivo é gravado por pipeline/blood/relogios.mjs a partir de pipeline/gerador/js/cabine.js: não edite aqui.
 namespace jogo
 
-/// Onde começam os de cada veículo em `MOSTRADORES`.
 pub const MOSTRADOR_DE: [u32; 76] = [0, 10, 19, 25, 33, 42, 42, 42, 42, 42, 51, 59, 66, 66, 66, 66, 66, 66, 66, 66, 66, 66, 74, 81, 89, 98, 106, 114, 123, 130, 138, 146, 153, 162, 170, 178, 187, 196, 205, 214, 222, 231, 240, 249, 256, 265, 274, 282, 291, 300, 306, 315, 323, 332, 341, 350, 359, 368, 377, 386, 395, 404, 413, 422, 431, 440, 449, 458, 467, 476, 485, 494, 503, 503, 503, 503]
-/// Jeito (1 ponteiro, 2 computador de bordo, 3 luz de aviso, 4 visor digital); lugar e tamanho na imagem; cor da luz; cor do ponteiro ou qual aviso é.
 pub const MOSTRADORES: [[f32; 11]; 503] = [
     [1.0, 0.0, 0.0, 0.5, 0.5, 1.0, 0.06848, 0.02315, 1.0, 0.04231, 0.00605],
     [1.0, 0.5, 0.0, 0.5, 0.5, 1.0, 0.06848, 0.02315, 1.0, 0.04231, 0.00605],

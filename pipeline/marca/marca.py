@@ -18,12 +18,11 @@ def fonte(ttf, saida):
     s = subset.Subsetter(o); s.populate(unicodes=[*range(0x20, 0x7f), *range(0xa0, 0x100), 0x2013, 0x2014, 0x2018, 0x2019, 0x201c, 0x201d, 0x2026, 0x2022, 0x2032, 0x2033, 0x2190, 0x2191, 0x2192, 0x2193, 0xd7, 0x2212]); s.subset(f); f.flavor = 'woff2'; f.save(saida)
 
 def icone(n, parte):
-    """As três luzes de pé no asfalto. parte = altura do conjunto na tela (menor no ícone que o celular recorta)."""
-    k = 4; N = n * k; y, x = np.mgrid[0:N, 0:N] / N; g = np.clip(1 - np.hypot(x - .5, y - .42) / .75, 0, 1)[..., None]  # asfalto um pouco mais claro no meio
+    k = 4; N = n * k; y, x = np.mgrid[0:N, 0:N] / N; g = np.clip(1 - np.hypot(x - .5, y - .42) / .75, 0, 1)[..., None]
     im = Image.fromarray((np.array(ASFALTO) + g * 16).astype(np.uint8)).convert('RGB'); r = N * parte / 6 * .78; passo = N * parte / 3
     for i, c in enumerate(LUZES):
         cy = N / 2 + (i - 1) * passo; b = Image.new('L', (N, N), 0); ImageDraw.Draw(b).ellipse((N / 2 - r, cy - r, N / 2 + r, cy + r), fill=255)
-        im.paste(Image.new('RGB', (N, N), c), mask=b.filter(ImageFilter.GaussianBlur(r * .55)).point(lambda v: v * .5)); im.paste(Image.new('RGB', (N, N), c), mask=b)  # clarão e a luz
+        im.paste(Image.new('RGB', (N, N), c), mask=b.filter(ImageFilter.GaussianBlur(r * .55)).point(lambda v: v * .5)); im.paste(Image.new('RGB', (N, N), c), mask=b)
     return im.resize((n, n), Image.LANCZOS)
 
 if __name__ == '__main__':

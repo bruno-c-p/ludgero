@@ -1,5 +1,3 @@
-# Planta da praça Daniel Bruning: junta os caminhos do OSM, a esplanada e o calçadão
-# e escreve pipeline/gerador/js/praca_planta.js com os polígonos (piso, calçada, vaga, canteiros). Uso: python3 pipeline/praca.py [imagem.png]
 import json, base64, gzip, sys, numpy as np, shapely
 from pathlib import Path
 from shapely.geometry import Polygon, LineString, Point, MultiPolygon, box
@@ -15,11 +13,10 @@ def malha(k, junta=1):
     return unary_union(T).buffer(.02) if junta else T
 lado, rua = malha('side'), unary_union([malha(k) for k in ('asf', 'laj', 'ter')])
 praca = Polygon(np.array(W['praca']).reshape(-1, 2)).buffer(0)
-# ---- eixos: igreja (u = esquerda de quem olha a fachada, v = para a avenida) e avenida (s para noroeste, d para dentro da praça)
 C, S = np.cos(np.arctan2(38.8, -40)), np.sin(np.arctan2(38.8, -40)); uv = lambda u, v: (13.6 + C * u + S * v, -3.1 - S * u + C * v)
 A, T, N = np.array((65.8, -38.5)), np.array((-.7531, -.6579)), np.array((-.6579, .7531)); av = lambda s, d: tuple(A + T * s + N * d)
 pol = lambda f, l: Polygon([f(*p) for p in l])
-VAGA = 8.9; TILE = 12.2 # meio-fio das vagas e fim da calçada de ladrilho, medidos do eixo da pista
+VAGA = 8.9; TILE = 12.2
 vaga = pol(av, [(11, 4.4), (14.5, VAGA), (80, VAGA), (83.5, 4.4)])
 beira = pol(av, [(-24, 4), (-24, TILE), (96, TILE), (96, 4)])
 pred = {'igreja': None}; construido = []
@@ -29,12 +26,12 @@ for b in W['bld']:
     p = Polygon(np.array(b[8]).reshape(-1, 2)) if not r else shapely.affinity.translate(shapely.affinity.rotate(box(-hx, -hz, hx, hz), a, (0, 0), use_radians=True), x, z)
     if b[9] == 'Igreja Matriz': igreja = p
     elif 'Coberto' in b[9]: coberta = p
-    elif np.hypot(x + 9.7, z + 78.6) < 3: continue # é o quiosque redondo, feito em praca.js
+    elif np.hypot(x + 9.7, z + 78.6) < 3: continue
     else: construido.append(p.buffer(.3))
 quiosque = Point(-9.7, -78.6).buffer(5)
 base = praca.union(beira).union(praca.buffer(3.2).intersection(lado.buffer(1.5))).difference(coberta.buffer(.6)).difference(rua).buffer(-.8).buffer(.8)
 vaga = vaga.intersection(praca.buffer(16))
-lado = unary_union([t for t in malha('side', 0) if not any(vaga.buffer(.15).contains(Point(*(np.array(t.centroid.coords[0]) * (1 - k) + np.array(v) * k))) for v in t.exterior.coords for k in (0, .5, .85))]).buffer(.02) # triângulo da calçada velha com o centro na vaga sai no jogo (foraVelho)
+lado = unary_union([t for t in malha('side', 0) if not any(vaga.buffer(.15).contains(Point(*(np.array(t.centroid.coords[0]) * (1 - k) + np.array(v) * k))) for v in t.exterior.coords for k in (0, .5, .85))]).buffer(.02)
 cam = lambda w, *p: LineString(p).buffer(w / 2, cap_style=1, join_style=1)
 esp = pol(uv, [(-17, 1), (15.2, 1), (15.2, 54), (-17, 54)])
 piso = [esp, cam(5.6, uv(12, 44), (35, -45), (24, -41.6), (13.5, -41.8), (.8, -41.2)), cam(4.2, (.8, -41.4), (-2, -34), (-4.5, -26), (-2, -20), (8, -9)), cam(3.4, (-4, -26.9), (12, -28), (25.1, -29)),
@@ -46,14 +43,12 @@ gin = pol(lambda s, d: (-39 + np.cos(-2.319) * s + np.sin(-2.319) * d, -47.5 - n
 deck = pol(av, [(71.5, 12.35), (80.8, 12.35), (80.8, 16.2), (71.5, 16.2)])
 volta = LineString([(-76.3, -17.6), (-23.7, -72.3), (-6.7, -89.4)]).union(LineString([(84.1, -11.1), (28.4, 30.8), (-18.4, 41.6), (-33.9, 24.2), (-76.3, -17.6)]))
 tile = beira.union(volta.buffer(1.25)).union(praca.buffer(3.2).difference(praca.buffer(-1.9)).difference(vaga)).intersection(base).difference(vaga).difference(lado.difference(vaga)).difference(igreja.buffer(.1)).difference(rua)
-# a parte da calçada velha que virou vaga some; o que sobra dela entre a vaga e a praça vira ladrilho
 piso = unary_union(piso).intersection(base).difference(tile).difference(vaga).difference(lado.difference(vaga)).difference(igreja.buffer(.05)).difference(parq.buffer(.3))
 letreiro = pol(uv, [(-3.2, 42.2), (8.4, 42.2), (9.2, 43.4), (9.2, 47.2), (7.6, 47.9), (-2.6, 47.9), (-3.6, 46.9), (-3.6, 43)]).buffer(-.5).buffer(.5)
 piso = piso.difference(letreiro)
 verde = base.difference(piso).difference(tile).difference(vaga).difference(lado).difference(igreja.buffer(.4)).difference(parq.buffer(.12)).difference(gin).difference(deck.buffer(.15)).difference(unary_union(construido)).difference(Point(12.4, -57.5).buffer(2.95))
 verde = verde.buffer(-1.1).buffer(1.1).buffer(.5).buffer(-.5)
 verde = [p for p in (verde.geoms if hasattr(verde, 'geoms') else [verde]) if p.area > 7]
-# o que sobrou de nesga entre canteiro e caminho é piso
 resto = base.difference(unary_union(verde)).difference(tile).difference(vaga).difference(lado).difference(igreja.buffer(.05)).difference(parq).difference(gin).difference(unary_union(construido).buffer(-.25)); piso = resto.buffer(-.02).buffer(.02)
 lista = lambda g: [p for p in (g.geoms if hasattr(g, 'geoms') else [g]) if p.geom_type == 'Polygon' and p.area > .3]
 anel = lambda r: [round(float(v), 2) for p in shapely.simplify(shapely.geometry.LineString(r.coords), .035).coords[:-1] for v in p]

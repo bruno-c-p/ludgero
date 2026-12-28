@@ -1,5 +1,3 @@
-/// O navegador só entrega a placa de vídeo, a rede e o teclado por JavaScript. Tudo que passa por essa porta está
-/// aqui; do outro lado, game/blood/ponte.js só repassa a chamada, sem decidir nada.
 namespace placa
 
 pub extern service Gl {
@@ -88,7 +86,6 @@ pub extern service Gl {
     fn pontos(modo: u32, n: i32) = "gl_pontos";
 }
 
-/// O que não é placa de vídeo: rede, foto e texto na tela.
 pub extern service Pagina {
     /// Pede um arquivo; ele volta por `jogo_chegou` com o mesmo número.
     fn pede(id: u32, url: [u8]) = "pagina_pede";
@@ -109,7 +106,6 @@ pub extern service Pagina {
     fn texto(id: u32, s: [u8]) = "pagina_texto";
     /// Números para o som; `tipo` 0 é o quadro e 1 as árvores em volta (ver relato.blood).
     fn relato(tipo: u32, d: [f32]) = "pagina_relato";
-    /// Um recado para a sala.
     fn envia(s: [u8]) = "pagina_envia";
     /// Relógio, em milésimos.
     fn agora() -> f64 = "pagina_agora";

@@ -1,5 +1,3 @@
-// Abre um arquivo como blood/jogo/aperto.blood (abre e planos) e game/js/aperto.js: gzip e, dentro, "PLN1" com cada tabela em colunas de diferenças.
-// Porte linha a linha de `planos`, para qualquer largura de número; também devolve se uma tabela passa do fim (aí o Blood devolve vazio).
 import { gunzipSync } from 'zlib';
 export function abre(d) {
   if (d[0] === 31 && d[1] === 139) d = gunzipSync(d);

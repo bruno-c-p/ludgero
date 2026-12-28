@@ -279,8 +279,8 @@ pub fn Cidade.nova() -> Cidade { Cidade { quadras: [], paredes: Paredes.novas(),
 /// Devolve os pontos do mapa que as quadras cobrem. O arquivo tem 4 MB e aberto inteiro ocuparia o triplo: vai uma quadra por vez.
 pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, move d: Vec<u8>) -> Vec<(f32, f32)> {
     // do tamanho que elas têm hoje: crescendo dobrado, sobravam uns 14 MB de buracos
-    c.fundo.v.reserve(1_450_000)
-    c.fundo.i.reserve(320_000)
+    c.fundo.v.reserve(2_200_000)
+    c.fundo.i.reserve(450_000)
     c.paredes.l.reserve(72_000)
     c.paredes.prox.reserve(152_000)
     let cobertos: Vec<(f32, f32)> = []

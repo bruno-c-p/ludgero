@@ -6,6 +6,8 @@ const JOGO = fileURLToPath(new URL('../../game/', import.meta.url)), B = JOGO + 
 const soma = (f, n = 12) => createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, n), lista = d => fs.readdirSync(JOGO + d, { withFileTypes: true }).filter(x => x.isFile()).map(x => x.name).sort();
 const grava = (f, t) => { if (!fs.existsSync(f) || le(f) !== t) fs.writeFileSync(f, t); };
 grava(JOGO + 'js/proto.js', `// Gravado por pipeline/blood/versao.mjs, a partir de pipeline/blood/contrato.mjs.\nexport const PROTO = ${contrato(path.join(JOGO, '..'))};\n`);
+// uma junção já devolveu o número escrito à mão à página, e a sala recusaria todo mundo
+for (const f of ['blood/sala.js', '../servidor/src/sala.js']) if (!/^import .*\{ PROTO \} from '[./]*(game\/)?js\/proto\.js'/m.test(le(JOGO + f)) || /\bPROTO = /.test(le(JOGO + f))) throw Error(`game/${f}: a versão da sala vem de import { PROTO } from game/js/proto.js, e não escrita à mão`);
 // ---- somas.js: os dados ----
 const DADOS = ['blood', 'blood/pac', 'blood/piso', 'blood/chao', 'blood/detalhe', 'blood/portas', 'blood/relogios', 'arv', 'arv/c', 'arv/m', 'arv/q', 'arv/q/longe', 'data', 'data/frota', 'gente', 'gente/m', 'gente/musculo', 'mat', 'mat/m', 'mat/c', 'ceu'], SOMAS = {};
 const LISTAS = pacotes().map(l => JSON.stringify(l));

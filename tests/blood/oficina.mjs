@@ -35,9 +35,9 @@ const peca = await a.evaluate(`(async()=>{const G=T.gl,P=WebGL2RenderingContext.
   // este navegador pinta com o buffer curto sem reclamar, e o do iPhone e do Mac recusa o desenho: a conta é feita aqui
   G.drawElementsInstanced=(...x)=>{if(!novos.has(em))return;pinta++;if(x[4]===1&&G.getVertexAttrib(6,G.VERTEX_ATTRIB_ARRAY_ENABLED)&&G.getVertexAttrib(6,G.VERTEX_ATTRIB_ARRAY_STRIDE)===32){const c=G.getParameter(G.ARRAY_BUFFER_BINDING),o=G.getVertexAttribOffset(6,G.VERTEX_ATTRIB_ARRAY_POINTER);P.bindBuffer.call(G,G.ARRAY_BUFFER,G.getVertexAttrib(6,G.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING));if(o+32>G.getBufferParameter(G.ARRAY_BUFFER,G.BUFFER_SIZE))erros++;P.bindBuffer.call(G,G.ARRAY_BUFFER,c)}};
   for(let i=0;i<3;i++){T.e.jogo_tecla(T.jogo,16,1);T.e.jogo_tecla(T.jogo,16,0)}
-  let EU=0;for(let k=0,d=1e9;k<T.n(14);k++){const h=Math.hypot(V(k,0)-T.n(3),V(k,1)-T.n(4));if(h<d){d=h;EU=k}}for(let i=0;i<40;i++){T.quadro(1/30);await dorme(5)}
+  const meu=()=>{for(let k=0;k<T.n(14);k++)if(V(k,4)===1)return k;throw 'Ana não dirige nenhum carro'};for(let i=0;i<40;i++){T.quadro(1/30);await dorme(5)}
   let k=0,tem=0;const passa=t=>{T.quadro(t);tem=T.n(44)||tem};for(;k<150&&quedas<3;k++){for(let q=k*5%23+k%2;q>=0;q--)passa(.001);const x=T.n(45),z=T.n(46),h=k%4*Math.PI/2;T.e.jogo_poe(T.jogo,x-Math.sin(h)*3.2,z-Math.cos(h)*3.2,h);
-    for(let i=0;i<8;i++){const antes=tem,pintou=pinta;T.e.jogo_perdoa(T.jogo);T.e.jogo_empurra(T.jogo,EU,11);passa(1/30);if(tem>antes){if(pinta>pintou)quedas++;break}}await dorme(5)}
+    for(let i=0;i<8;i++){const antes=tem,pintou=pinta;T.e.jogo_perdoa(T.jogo);T.e.jogo_estraga(T.jogo,0);T.e.jogo_empurra(T.jogo,meu(),11);passa(1/30);if(tem>antes){if(pinta>pintou)quedas++;break}}await dorme(5)}
   return {pinta,quedas,erros,voltas:k,noAr:T.n(44)}})()`);
 confere(peca.quedas >= 1 && peca.pinta > 0 && peca.erros === 0, 'peça derrubada aparece no retrovisor sem erro da placa', JSON.stringify(peca));
 await b.close(); process.exit(ruins ? 1 : 0);

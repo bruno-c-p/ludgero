@@ -1,4 +1,4 @@
-export const FORMATO = 1, REPETICOES = 5, ALFA = .01;
+export const FORMATO = 2, REPETICOES = 5, ALFA = .01;
 const MINIMO = { p50: 1, p95: 20, p99: 100 };
 
 export function percentil(valores, p) {
@@ -14,8 +14,9 @@ export function faixa(valores) {
 
 export const METRICAS = {
   p50: c => percentil(c.intervalos, 'p50'), p95: c => percentil(c.intervalos, 'p95'), p99: c => percentil(c.intervalos, 'p99'),
-  'processador p50': c => percentil(c.processador, 'p50'),
+  'processador p50': c => percentil(c.processador, 'p50'), 'placa p50': c => percentil(c.placa, 'p50'), 'processo da placa': c => c.processoDaPlaca,
 };
+export const MEMORIA = { js: 'JavaScript', wasm: 'WebAssembly', pagina: 'processo da página', placa: 'processo da placa' };
 
 export function limite(cena, telaVazia) {
   const quadro = percentil(cena.intervalos, 'p50');
@@ -62,7 +63,7 @@ export function ressalvas(a, b) {
 }
 
 function compara_(x, y, preso) {
-  const a = faixa(x), b = faixa(y); if (!a || !b) return { a, b, muda: null, p: null, veredito: 'faltam quadros' };
+  const a = faixa(x), b = faixa(y); if (!a || !b) return { a, b, muda: null, p: null, veredito: 'não medido' };
   const p = valorP(x, y); return { a, b, muda: b.meio / a.meio - 1, p, veredito: preso || (p >= ALFA ? 'sem diferença medida' : b.meio < a.meio ? 'mais rápido' : 'mais lento') };
 }
 
@@ -73,9 +74,10 @@ export function compara(a, b) {
   for (const cena of new Set([a, b].flatMap(m => m.repeticoes.flatMap(r => Object.keys(r.cenas))))) {
     const lados = [a, b].map(m => m.repeticoes.map(r => [r.cenas[cena], r.telaVazia]).filter(([c]) => c));
     for (const [metrica, f] of Object.entries(METRICAS)) {
-      const naTela = metrica !== 'processador p50' && lados.flat().every(([c, vazia]) => c.ritmo === 'tela' && f(c) <= vazia * 1.1);
+      const naTela = /^p\d/.test(metrica) && lados.flat().every(([c, vazia]) => c.ritmo === 'tela' && f(c) <= vazia * 1.1);
       linhas.push({ parte: 'execução', cena, metrica, ...compara_(...lados.map(l => l.map(([c]) => f(c))), preso || (naTela ? 'preso à tela' : '')) });
     }
   }
+  for (const [k, metrica] of Object.entries(MEMORIA)) linhas.push({ parte: 'memória', cena: '', metrica, ...compara_(...[a, b].map(m => m.repeticoes.filter(r => r.memoria?.fim).map(r => r.memoria.fim[k])), preso) });
   return { incompativel, avisos, linhas };
 }

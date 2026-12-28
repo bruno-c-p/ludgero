@@ -139,7 +139,8 @@ node tests/blood/benchmark.mjs    # o botão Benchmark de Opções, do começo a
 node tests/blood/academia.mjs     # dois jogadores: um treina e o outro vê o músculo (com `npm run dev` em servidor/)
 node tests/blood/destroi.mjs      # carro amassa, quem dirige voa e a sala vê igual (com `npm run dev` em servidor/)
 node tests/blood/roubo_sala.mjs   # dois jogadores roubam o mesmo carro (com `npm run dev` em servidor/)
-node tests/blood/telemetria.mjs --jogo   # ?telemetria do começo ao fim: abas que caem, sem internet, e no jogo nada sem o parâmetro (com `npm ci` em servidor/)
+node tests/blood/coleta.mjs       # telemetria ligada para todos: aviso da primeira visita, desligar em Opções e convite que não leva a escolha
+node tests/blood/telemetria.mjs --jogo   # telemetria do começo ao fim: abas que caem, sem internet, e no jogo nada com a coleta desligada (com `npm ci` em servidor/)
 node --test tests/roda.teste.mjs  # o próprio roda.mjs: o que ele repete, o que aproveita e o que esquece (sem navegador)
 node --test tests/quadros/teste.mjs   # as contas e as recusas da comparação de quadros (sem navegador)
 node tests/regras.mjs             # recusa leitura nova de m.altura/m.chao em quem move coisa e pow(1.-max( nos programas de cor; aceita um commit
@@ -153,6 +154,18 @@ Para comparar a fluidez de dois commits na placa de vídeo do computador, com ce
 ```sh
 node tests/quadros/quadros.mjs mede --commits=main,HEAD
 ```
+
+`tests/propriedades/` tem os defeitos consertados que viraram propriedade: a regra é conferida em casos sorteados, com o jogo.wasm rodando no node, sem navegador nem placa. Só precisa de node 22.15 ou mais novo:
+
+```sh
+node --test tests/propriedades/*.test.mjs
+SEMENTE=7920 node --test tests/propriedades/mundo.test.mjs                 # repete o caso que falhou
+LUDGERO_REV=3db907d9^ node --test tests/propriedades/arquivos.test.mjs     # com os arquivos de antes do conserto: tem que falhar
+```
+
+`VEZES=<n>` multiplica os casos. `LUDGERO_WASM=<arquivo>` usa outro `jogo.wasm`, para conferir com um defeito posto de volta à mão. `PONTE=hoje`, junto com `LUDGERO_REV`, entrega os arquivos do jogo pela regra de hoje: sem isso, commit de antes do `9c194c7c` para em todo lugar, e a falha não é a que se procura.
+
+`tests/propriedades/defeitos.tsv` diz, conserto por conserto, qual propriedade o cobre, o que falta ou por que não dá.
 
 ## O que ainda não é fiel
 

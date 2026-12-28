@@ -1,7 +1,7 @@
 import { spawnSync } from 'child_process'; import path from 'path'; import { fileURLToPath } from 'url';
 
 const ENFEITE = ['beira', 'bosque', 'capim', 'cidade', 'noite', 'sujeira'];
-const CHAO = { drone: 2, jogo: 5, pombos: 5, povo: 1, relato: 2, treino: 1, vacas: 3, vida: 1 };
+const CHAO = { drone: 2, jogo: 4, pombos: 5, povo: 1, relato: 2, treino: 1, vacas: 3, vida: 1 };
 
 const ABERTURA = ['abertura', 'rede_ruim'];
 

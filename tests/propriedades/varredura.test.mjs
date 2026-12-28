@@ -123,7 +123,7 @@ test('990f87d3: uniforme lido nos vértices e nos pontos é declarado com a mesm
 }));
 
 test('3a79c189: página de antes de mudarem os números dos veículos e das ruas não entra na sala de hoje', () => paraTodo(20, s => s.inteiro(1, 6), async v => {
-  const { entra } = await abreSala(), hoje = +/const PROTO = (\d+)/.exec(le('game/blood/sala.js'))[1], a = entra('A', { v: hoje }), b = entra('B', { v });
+  const { entra } = await abreSala(), hoje = +/const PROTO = (\d+)/.exec(le('game/js/proto.js') ?? le('game/blood/sala.js'))[1], a = entra('A', { v: hoje }), b = entra('B', { v });
   assert.equal(a.msgs[0].t, 'ola', 'a página de hoje não entra: o caso não prova nada'); assert.deepEqual(b.msgs, [{ t: 'nao', por: 'versao' }], `a página do protocolo ${v} entrou, e ela lê os números de outro jeito`);
 }));
 

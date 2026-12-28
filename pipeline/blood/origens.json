@@ -7,6 +7,7 @@
     "* vale só no último pedaço do caminho e pega só os arquivos daquela pasta."
   ],
   "fora": {
+    "contrato.mjs": "não grava: o versao.mjs chama e grava game/js/proto.js, e tests/gerados.mjs refaz e compara",
     "canteiro.mjs": "conta quais ruas são pista de avenida com canteiro; quem grava é mundo.mjs",
     "origens.mjs": "esta conferência",
     "versao.mjs": "somas e ?v= da página; fica com o PR #295",

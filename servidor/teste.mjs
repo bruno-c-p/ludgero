@@ -1,4 +1,4 @@
-import { test, before, after } from 'node:test'; import assert from 'node:assert/strict'; import { spawn } from 'node:child_process'; import { request } from 'node:http';
+import { test, before, after } from 'node:test'; import assert from 'node:assert/strict'; import { spawn } from 'node:child_process'; import { request } from 'node:http'; import { PROTO } from '../game/js/proto.js';
 const PORTA = 8799, BASE = `localhost:${PORTA}`; let srv;
 before(async () => { if (!process.env.SALA_PRONTA) srv = spawn('npx', ['wrangler', 'dev', '--port', PORTA, '--persist-to', `.wrangler/teste-${process.pid}`], { stdio: 'ignore', detached: true }); for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://${BASE}/sala/`)).ok) return; } catch { } await dorme(250); } throw new Error('wrangler não subiu'); });
 const abertas = []; after(() => { for (const ws of abertas) ws.close(); if (srv) process.kill(-srv.pid); });
@@ -6,7 +6,7 @@ const dorme = ms => new Promise(r => setTimeout(r, ms)); let ns = 0; const sala 
 async function entra(s, n, extra = {}) {
   const ws = new WebSocket(`ws://${BASE}/sala/${s}`), msgs = []; abertas.push(ws); ws.onmessage = e => msgs.push(e.data === '.' ? '.' : JSON.parse(e.data)); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
   const j = { ws, msgs, diz: m => ws.send(typeof m === 'string' ? m : JSON.stringify(m)), espera: async (t, ms = 2000) => { for (const f = Date.now() + ms; Date.now() < f; await dorme(10)) { const i = msgs.findIndex(m => m === t || m.t === t); if (i >= 0) return msgs.splice(i, 1)[0]; } throw new Error(`não chegou "${t}": ${JSON.stringify(msgs)}`); }, nada: async t => { await dorme(150); assert.equal(msgs.some(m => m.t === t), false); }, sai: () => ws.close(1000) };
-  j.diz({ t: 'oi', v: 7, n, a: 3, h: 19, c: 0, ...extra }); return j;
+  j.diz({ t: 'oi', v: PROTO, n, a: 3, h: 19, c: 0, ...extra }); return j;
 }
 const pessoa = (x = 0, carro = 0, lugar = 0) => [x, 1, 2, 0, carro ? 'sit' : 'walk', 3, 0, 0, carro, lugar];
 const carro = (id, dirige, toma, x = 5) => [id, 'fusca', 0x3b7f9e, dirige, toma, x, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];

@@ -23,7 +23,7 @@ async function carrega() {
   if (mArq !== 'servidor/src/sala.js') return import(RAIZ + 'servidor/src/sala.js');
   const { writeFileSync, mkdtempSync } = await import('node:fs'); const { tmpdir } = await import('node:os');
   const f = mkdtempSync(tmpdir() + '/sala-muta-') + '/sala.js';
-  writeFileSync(f, le('servidor/src/sala.js').replace('../../game/js/frota/catalogo.js', RAIZ + 'game/js/frota/catalogo.js'));
+  writeFileSync(f, le('servidor/src/sala.js').replaceAll('../../game/js/', RAIZ + 'game/js/'));
   return import(f);
 }
 export const mod = await carrega();

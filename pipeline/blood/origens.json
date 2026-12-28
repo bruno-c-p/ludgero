@@ -1,8 +1,9 @@
 {
   "sobre": [
-    "Para cada gerador de pipeline/blood: o que ele grava (a saída principal primeiro), como refazer e o que ele lê além dos próprios imports. node pipeline/blood/origens.mjs <base> julga um PR: se algo que o gerador lê mudou e a saída principal dele (a primeira de \"saidas\") não, falha. Só a principal conta: as outras podem sair iguais, e um pedaço refeito à parte (como pele.blood por pele_glsl.mjs) não prova que a principal está em dia; foi assim que pele.bin ficou velho antes de 2794dc72.",
+    "Para cada gerador de pipeline/blood: o que ele grava (a saída principal primeiro), como refazer e o que ele lê além dos próprios imports. node pipeline/blood/origens.mjs <base> julga um PR: se algo que o gerador lê mudou e a saída que vem dali não, falha.",
+    "A saída que vem de uma entrada é a principal, menos para as entradas de \"para\", que dizem a saída de cada uma (reduzidas.py faz cada cópia menor da sua foto). Só a principal conta para o resto: as outras podem sair iguais, e um pedaço refeito à parte (como pele.blood por pele_glsl.mjs) não prova que a principal está em dia; foi assim que pele.bin ficou velho antes de 2794dc72.",
     "origens.mjs segue sozinho os imports com caminho fixo do script (\"./\", \"../\"). Aqui vai só o que o código não diz assim: \"le\" são arquivos que o script abre, que a página do jogo antigo baixa ou que ele importa com caminho montado; \"pagina\" são os módulos do jogo antigo que o script nomeia na página (importa ou remenda ao servir), achados como pipeline/gerador/acha.mjs acha: primeiro pipeline/gerador, depois game.",
-    "Não é visto: o resto do jogo antigo que a página carrega (main.js e o que ele importa) e os imports desses módulos.",
+    "Não é visto: mudança só num módulo do jogo antigo que o gerador não nomeia em \"pagina\" (o resto do que a página carrega), ou num arquivo que esses módulos baixam e que não está em \"le\".",
     "* vale só no último pedaço do caminho e pega só os arquivos daquela pasta."
   ],
   "fora": {
@@ -75,7 +76,10 @@
         "game/data/roads.bin",
         "game/data/surf.bin",
         "game/data/ground.jpg",
-        "game/data/mask.webp"
+        "game/data/mask.webp",
+        "game/arv/fachadas.bin",
+        "game/arv/objetos.bin",
+        "game/arv/canteiro.bin"
       ],
       "pagina": [
         "/js/buildings.js",
@@ -107,6 +111,9 @@
         "blood/jogo/lugares.blood"
       ],
       "refaz": "node pipeline/gerador/serve.mjs, abrir com ?test, guardar o que TIRA devolve num arquivo e node pipeline/blood/lugares.mjs arquivo.json",
+      "le": [
+        "game/data/world.json"
+      ],
       "pagina": [
         "/js/lombadas.js",
         "/js/vida_praca.js",
@@ -139,7 +146,12 @@
         "game/data/roads.bin",
         "game/data/surf.bin",
         "game/data/ground.jpg",
-        "game/data/mask.webp"
+        "game/data/mask.webp",
+        "game/arv/arvores.bin",
+        "game/arv/jeriva.bin",
+        "game/arv/sibipiruna.bin",
+        "game/mat/folhas.webp",
+        "game/mat/folhasn.webp"
       ],
       "pagina": [
         "/js/veg.js",
@@ -188,9 +200,11 @@
       "le": [
         "game/data/world.json",
         "game/data/roads.bin",
-        "game/data/height.bin",
-        "game/arv/q/lista.json"
-      ]
+        "game/data/height.bin"
+      ],
+      "para": {
+        "game/arv/q/lista.json": "game/blood/quadras.json"
+      }
     },
     "nave.mjs": {
       "saidas": [
@@ -198,6 +212,9 @@
         "blood/jogo/nave.blood"
       ],
       "refaz": "node pipeline/blood/nave.mjs",
+      "le": [
+        "game/arv/igreja.bin"
+      ],
       "pagina": [
         "/js/matriz.js"
       ]
@@ -207,11 +224,11 @@
         "blood/jogo/parede.blood"
       ],
       "refaz": "node pipeline/blood/parede.mjs",
+      "aviso": "parede.blood tem trechos escritos à mão depois do script (os #ifdef FRACO do celular fraco, de b8d22c2d e ae18b5d9, e o que mais git log mostrar sem parede.mjs); refazer apaga isso, então guarde parede.blood antes e ponha esses trechos de volta",
       "le": [
         "pipeline/gerador/js/buildings.js",
         "pipeline/gerador/js/vitrine.js"
-      ],
-      "aviso": "parede.blood tem trechos escritos à mão depois do script (os #ifdef FRACO do celular fraco, de b8d22c2d e ae18b5d9, e o que mais git log mostrar sem parede.mjs); refazer apaga isso, então guarde parede.blood antes e ponha esses trechos de volta"
+      ]
     },
     "patios.mjs": {
       "saidas": [
@@ -258,6 +275,7 @@
         "blood/jogo/pele.blood"
       ],
       "refaz": "node pipeline/blood/pele.mjs, depois python3 pipeline/blood/pedacos.py e python3 pipeline/blood/reparte.py",
+      "aviso": "blood/jogo/pele.blood tem seis trechos #ifdef FRACO escritos à mão (b8d22c2d, 0d35eb9b, 120142a4, bdeec806) e um conserto do capim de 46b678ec, que pele.mjs não grava; refazer apaga tudo isso, então guarde pele.blood antes e ponha esses trechos de volta",
       "le": [
         "game/data/world.json",
         "game/data/height.bin",
@@ -271,8 +289,7 @@
         "/js/core.js",
         "/js/mat.js",
         "/js/world.js"
-      ],
-      "aviso": "blood/jogo/pele.blood tem seis trechos #ifdef FRACO escritos à mão (b8d22c2d, 0d35eb9b, 120142a4, bdeec806) e um conserto do capim de 46b678ec, que pele.mjs não grava; refazer apaga tudo isso, então guarde pele.blood antes e ponha esses trechos de volta"
+      ]
     },
     "portas.mjs": {
       "saidas": [
@@ -290,17 +307,21 @@
         "game/mat/c/*.webp",
         "game/gente/m/*.webp",
         "game/blood/quintal.m.webp",
-        "game/blood/mato0.m.webp"
+        "game/blood/mato0.m.webp",
+        "game/blood/mato2.m.webp",
+        "game/blood/mato3.m.webp"
       ],
       "refaz": "python3 pipeline/blood/reduzidas.py",
       "le": [
-        "game/mat/m/*.webp",
-        "game/gente/*.webp",
-        "game/blood/quintal.webp",
-        "game/blood/mato0.webp",
-        "game/blood/mato2.webp",
-        "game/blood/mato3.webp"
-      ]
+        "game/mat/m/*.webp"
+      ],
+      "para": {
+        "game/gente/*.webp": "game/gente/m/*.webp",
+        "game/blood/quintal.webp": "game/blood/quintal.m.webp",
+        "game/blood/mato0.webp": "game/blood/mato0.m.webp",
+        "game/blood/mato2.webp": "game/blood/mato2.m.webp",
+        "game/blood/mato3.webp": "game/blood/mato3.m.webp"
+      }
     },
     "relogios.mjs": {
       "saidas": [
@@ -311,7 +332,8 @@
       "le": [
         "pipeline/gerador/index.html",
         "pipeline/gerador/js/main.js",
-        "blood/jogo/frota.blood"
+        "blood/jogo/frota.blood",
+        "game/data/frota/*.perto.bin"
       ],
       "pagina": [
         "/js/cabine.js",

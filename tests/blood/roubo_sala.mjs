@@ -1,6 +1,6 @@
 import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), ATRASOS = process.argv.slice(2).map(Number), REDE = +(process.env.REDE || 0);
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
 let ruins = 0; const dorme = t => new Promise(r => setTimeout(r, t));
 for (const atraso of ATRASOS.length ? ATRASOS : [0, 40, -40, 200]) {
   const sala = 'roubo-' + (1000 + Math.random() * 9000 | 0), P = [];

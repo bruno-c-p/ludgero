@@ -20,11 +20,12 @@ export async function mede({ e, jogo, tela, gl, versao, celular, compressor, cen
     if (dirige) { await tecla(6, 1); await tecla(6, 0); await ate(() => !n(7), 'não entrou no carro'); await na(() => e.jogo_poe(jogo, x, z, yaw)); }
     await quadros(aquece * 1000);
     const anda = dirige || jeito === 'corre', de = [n(3), n(4)]; if (anda) await tecla(0, 1); if (jeito === 'corre') await tecla(4, 1);
-    const medidos = await quadros(mede * 1000), metros = Math.hypot(n(3) - de[0], n(4) - de[1]);
+    await window.MARCO('começa'); const medidos = await quadros(mede * 1000); await window.MARCO('termina');
+    const metros = Math.hypot(n(3) - de[0], n(4) - de[1]);
     if (anda) await tecla(0, 0); if (jeito === 'corre') await tecla(4, 0); if (dirige) { await tecla(6, 1); await tecla(6, 0); }
     window.RITMO = null;
     if (anda && metros < mede * 3) throw new Error(`${nome}: andou só ${metros.toFixed(1)} m`);
     return { ritmo, tela: `${tela.width}×${tela.height}`, cena: `${Math.round(tela.width * cena())}×${Math.round(tela.height * cena())}`, metros: +metros.toFixed(1), desenhos: n(1), triangulos: n(2), carros: n(14), pessoas: n(18), ...medidos };
   }
-  window.MEDIDA = { passa, versao, celular, compressao: compressor, placa: window.PLACA(), abertura: { quando: window.TEMPOS.quando, soma: window.TEMPOS.soma, mb: window.TEMPOS.mb } };
+  window.MEDIDA = { passa, wasm: () => e.memory.buffer.byteLength, versao, celular, compressao: compressor, placa: window.PLACA(), abertura: { quando: window.TEMPOS.quando, soma: window.TEMPOS.soma, mb: window.TEMPOS.mb } };
 }

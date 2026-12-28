@@ -22,3 +22,5 @@ jobs:
       - run: npm install -g playwright@1.66.1 && npx playwright install --with-deps chromium
       - run: node tests/roda.mjs --parte=${{ matrix.parte }}/8
         env: { LUDGERO_TESTES: '${{ runner.temp }}/notas' }
+      - if: failure()
+        run: for f in /tmp/ludgero-testes-*/*.txt; do echo "::group::${f##*/}"; tail -c 6000 "$f"; echo; echo "::endgroup::"; done

@@ -1,6 +1,6 @@
 import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), VEZES = +(process.argv[2] || 2), URL_ = process.env.URL_ || 'http://localhost:8799/blood/';
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
 let ruins = 0; const dorme = t => new Promise(r => setTimeout(r, t)), diz = (ok, nome, x = '') => { if (!ok) ruins++; console.log(ok ? 'ok' : 'RUIM', nome, x); };
 async function abre() {
   const sala = 'cruza-' + (1000 + Math.random() * 9000 | 0), P = [];

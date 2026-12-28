@@ -1,10 +1,11 @@
 // Amarra a página aos arquivos que saíram junto com ela: node pipeline/blood/versao.mjs, depois de cada compilação e de cada arquivo trocado em game/.
 // Todo arquivo é pedido com a soma dele no endereço. Por isso o aparelho guarda cada um por um ano e nem pergunta de novo (game/_headers), e logo após uma troca de versão,
 // quando a rede ainda pode entregar um arquivo antigo, rede.js percebe pela soma e pede outra vez.
-import fs from 'fs'; import path from 'path'; import { createHash } from 'crypto'; import { fileURLToPath } from 'url'; import { pacotes } from './pacotes.mjs';
+import fs from 'fs'; import path from 'path'; import { createHash } from 'crypto'; import { fileURLToPath } from 'url'; import { pacotes } from './pacotes.mjs'; import { contrato } from './contrato.mjs';
 const JOGO = fileURLToPath(new URL('../../game/', import.meta.url)), B = JOGO + 'blood/', le = f => fs.readFileSync(f, 'utf8');
 const soma = (f, n = 12) => createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, n), lista = d => fs.readdirSync(JOGO + d, { withFileTypes: true }).filter(x => x.isFile()).map(x => x.name).sort();
 const grava = (f, t) => { if (!fs.existsSync(f) || le(f) !== t) fs.writeFileSync(f, t); };
+grava(JOGO + 'js/proto.js', `// Gravado por pipeline/blood/versao.mjs, a partir de pipeline/blood/contrato.mjs.\nexport const PROTO = ${contrato(path.join(JOGO, '..'))};\n`);
 // ---- somas.js: os dados ----
 const DADOS = ['blood', 'blood/pac', 'blood/piso', 'blood/chao', 'blood/detalhe', 'blood/portas', 'blood/relogios', 'arv', 'arv/c', 'arv/m', 'arv/q', 'arv/q/longe', 'data', 'data/frota', 'gente', 'gente/m', 'gente/musculo', 'mat', 'mat/m', 'mat/c', 'ceu'], SOMAS = {};
 const LISTAS = pacotes().map(l => JSON.stringify(l));

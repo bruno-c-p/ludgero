@@ -2,7 +2,7 @@ import { liga as ligaSom } from './som.js?v=f61fd84bd20b';
 import { ligaMapa } from './mapa.js?v=9252ad387c1a';
 import { ligaPainel } from './painel.js?v=84bbaec81de8';
 import { ligaComando, guarda } from './comando.js?v=9d3ef4aa3fa0';
-import { coleta, ligaColeta } from './coleta.js';
+import { coleta, ligaColeta } from './coleta.js?v=14dee16f851f';
 import { ligaSala } from './sala.js?v=e3e94d017cb5';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=8b604f788e55';

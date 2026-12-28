@@ -11,8 +11,14 @@ jobs:
     uses: ./.github/workflows/regras.yml
   testes:
     uses: ./.github/workflows/testes.yml
+  conferir:
+    uses: ./.github/workflows/conferir.yml
+  blood:
+    needs: dados
+    if: needs.dados.outputs.publicar == 'true'
+    uses: ./.github/workflows/conferir-blood.yml
   publicar:
-    needs: [dados, regras, testes]
+    needs: [dados, regras, testes, conferir, blood]
     if: needs.dados.outputs.publicar == 'true'
     uses: ./.github/workflows/publicar.yml
     with: { worker: ludgero }

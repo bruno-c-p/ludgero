@@ -2,7 +2,7 @@ import { liga as ligaSom } from './som.js?v=f61fd84bd20b';
 import { ligaMapa } from './mapa.js?v=1250abef9bb5';
 import { ligaPainel } from './painel.js?v=87b7edd2a45f';
 import { ligaComando, guarda } from './comando.js?v=64b5653cd6ba';
-import { coleta, ligaColeta } from './coleta.js';
+import { coleta, ligaColeta } from './coleta.js?v=af625b01618c';
 import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAjustes } from './ajustes.js?v=c11335ff196c';
 import { ligaSala } from './sala.js?v=0312a9ece716';
 import { abre as abreApertado } from '../js/aperto.js';

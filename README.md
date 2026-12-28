@@ -127,6 +127,7 @@ node tests/blood/benchmark.mjs    # o botão Benchmark de Opções, do começo a
 node tests/blood/academia.mjs     # dois jogadores: um treina e o outro vê o músculo (com `npm run dev` em servidor/)
 node tests/blood/destroi.mjs      # carro amassa, quem dirige voa e a sala vê igual (com `npm run dev` em servidor/)
 node tests/blood/roubo_sala.mjs   # dois jogadores roubam o mesmo carro (com `npm run dev` em servidor/)
+node tests/regras.mjs             # recusa pow(1.-max( nos programas de cor; com um commit, olha aquele commit
 cd servidor && npm test           # regras da sala
 ```
 

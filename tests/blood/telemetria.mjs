@@ -7,18 +7,18 @@ for (let i = 0; ; i++) { if (await fetch(BASE + '/sala/').then(r => r.ok, () => 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
 
 const PAGINA = '<!doctype html><title>x</title><script type="module">import { liga } from "/blood/telemetria.js"; const v = new URLSearchParams(location.search).get("v"); window.tel = liga({ versao: v, diz: () => ({ etapa: "jogando", fase: 4, aparelho: "computador", q: 1, fps: 58.6, baixo: 31, wasm: 210.4 }) }); addEventListener("error", e => tel.erro(e)); addEventListener("unhandledrejection", e => tel.erro(e)); window.PRONTA = 1;</script>';
-const guardados = p => p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('ludgero_tel_')).map(k => k.slice(0, 14)).sort());
+const guardados = p => p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('ludgero_tel_') && !k.startsWith('ludgero_tel_s_')).map(k => k.slice(0, 14)).sort());
 const vistas = async (p, n) => { for (let i = 0; i < 60; i++) { if ((await guardados(p)).filter(k => k === 'ludgero_tel_v_').length === n) return; await dorme(50); } assert.fail(`esperava ${n} vistas, há ${await guardados(p)}`); };
 let nv = 0;
 async function cenario(prepara) {
-  const v = (++nv).toString(16).padStart(12, '0'), cx = await b.newContext({ viewport: { width: 160, height: 90 } }), pedidos = [], quebras = []; cx.setDefaultTimeout(10e3);
+  const v = (++nv).toString(16).padStart(12, '0'), cx = await b.newContext({ viewport: { width: 160, height: 90 } }), pedidos = [], todos = [], quebras = []; cx.setDefaultTimeout(10e3);
   await cx.route(u => u.pathname === '/blood/leve.html', r => r.fulfill({ contentType: 'text/html', body: PAGINA })); await prepara?.(cx);
-  cx.on('request', q => { if (q.url().includes('/telemetria/')) pedidos.push(q); });
+  cx.on('request', q => { if (!q.url().includes('/telemetria/')) return; todos.push(q); if (JSON.parse(q.postData()).eventos.length) pedidos.push(q); });
   const abre = async () => { const p = await cx.newPage(); p.on('pageerror', x => quebras.push(String(x))); await p.goto(`${BASE}/blood/leve.html?v=${v}&sala=sala-secreta`); await p.waitForFunction('window.PRONTA'); return p; };
   const cai = async p => { const caiu = new Promise(ok => p.on('crash', ok)); p.goto('chrome://crash').catch(() => { }); await caiu; await p.close().catch(() => { }); };
   const chegaram = async () => (await (await fetch(BASE + '/telemetria/resumo?dias=14', { headers: { Authorization: 'Bearer local' } })).json()).grupos.filter(g => g.versao === v);
   const espera = async n => { let g; for (let i = 0; i < 100; i++) { g = await chegaram(); if (g.reduce((a, x) => a + x.vezes, 0) >= n) break; await dorme(100); } await dorme(300); g = await chegaram(); assert.equal(g.reduce((a, x) => a + x.vezes, 0), n, JSON.stringify(g)); return g; };
-  return { cx, v, abre, cai, espera, pedidos, quebras };
+  return { cx, v, abre, cai, espera, pedidos, todos, quebras };
 }
 const deNos = (p, linha) => p.evaluate(l => { const x = new TypeError('Falhou para fulano@exemplo.test em https://exemplo.test/?chave=abc'); x.stack = `TypeError: ${x.message}\n    at f (${location.origin}/blood/ponte.js?v=abc:${l}:9)`; dispatchEvent(new ErrorEvent('error', { error: x, message: x.message })); }, linha);
 
@@ -55,7 +55,7 @@ const CASOS = {
     let ruim = true; const c = await cenario(cx => cx.route('**/telemetria/eventos', r => ruim ? r.fulfill({ status: 500 }) : r.continue())), p = await c.abre(); await deNos(p, 21); await dorme(1500); assert.equal(c.pedidos.length, 1); ruim = false; await c.abre(); await c.espera(1); return c;
   },
   async 'servidor sem telemetria apaga a fila e não é mais chamado'() {
-    const c = await cenario(cx => cx.route('**/telemetria/eventos', r => r.fulfill({ status: 404 }))), p = await c.abre(); await deNos(p, 22); await dorme(500); await deNos(p, 23); await dorme(500); assert.equal(c.pedidos.length, 1); return c;
+    const c = await cenario(cx => cx.route('**/telemetria/eventos', r => r.fulfill({ status: 404 }))), p = await c.abre(); await deNos(p, 22); await dorme(500); await deNos(p, 23); await dorme(500); assert.equal(c.todos.length, 1); return c;
   },
   async 'a fila tem teto e a página tem limite de eventos'() {
     const c = await cenario(cx => cx.route('**/telemetria/eventos', r => r.fulfill({ status: 503 }))); let p; for (let k = 0; k < 5; k++) { p = await c.abre(); for (let i = 0; i < 30; i++) await deNos(p, 100 * k + i); await dorme(150); const n = (await guardados(p)).filter(x => x === 'ludgero_tel_e_').length; assert.equal(n, Math.min(20, 6 * (k + 1))); await p.close({ runBeforeUnload: true }); } return c;

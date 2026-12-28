@@ -1,9 +1,9 @@
 import { DurableObject } from 'cloudflare:workers';
+import { ambienteValido } from './ambiente.js';
 
 const HORA = 3600e3, DIAS = 14, GUARDADOS = 5000, POR_MINUTO = 120, POR_LOTE = 10, BYTES = 8192, GRUPOS = 50, SESSOES_POR_DIA = 2000;
 const SITUACAO = { js: d => d.parou ? 'confirmada' : 'erro', wasm: d => d.parou ? 'confirmada' : 'erro', placa: () => 'confirmada', placa_fundo: () => 'fundo', encerrou: () => 'possivel' };
 const FALHA = { confirmada: 2, possivel: 1 }, AMBIENTE = ['navegador', 'sistema', 'gpu'];
-const ambienteValido = d => AMBIENTE.every(c => d[c] === undefined);
 
 const um = (...l) => v => l.includes(v), inteiro = (a, b) => v => Number.isInteger(v) && v >= a && v <= b, forma = r => v => typeof v === 'string' && r.test(v), ou = f => v => v === null || f(v);
 const MEGAS = ou(inteiro(0, 65536)), QUADROS = ou(inteiro(0, 1000)), I32 = ou(inteiro(-(2 ** 31), 2 ** 31 - 1));

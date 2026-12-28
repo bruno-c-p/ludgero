@@ -8,10 +8,11 @@ const apaga = () => { try { for (const k of Object.keys(localStorage)) if (k.sta
 export const coleta = () => { const v = guarda.get(ESCOLHA, null); return v === 1 || v !== 0 && !recusa(); };
 
 export function ligaColeta(liga) {
-  const aviso = $('aviso'), chave = $('coleta'), mostra = () => { chave.checked = coleta(); };
-  const escolhe = v => { if (!v) apaga(); guarda.set(ESCOLHA, v); aviso.hidden = true; if (coleta()) liga(); mostra(); };
-  $('avisook').onclick = () => escolhe(1); $('avisonao').onclick = () => escolhe(0); chave.onchange = () => escolhe(chave.checked ? 1 : 0); addEventListener('storage', mostra);
-  mostra(); if (!coleta()) return apaga(); liga();
-  if (guarda.get(ESCOLHA, null) !== null) return;
+  const aviso = $('aviso'), chave = $('coleta');
+  const reflete = () => { chave.checked = coleta(); if ([0, 1].includes(guarda.get(ESCOLHA, null))) aviso.hidden = true; if (coleta()) liga(); else apaga(); };
+  const escolhe = v => { if (!v) apaga(); guarda.set(ESCOLHA, v); aviso.hidden = true; reflete(); };
+  $('avisook').onclick = () => escolhe(1); $('avisonao').onclick = () => escolhe(0); chave.onchange = () => escolhe(chave.checked ? 1 : 0);
+  addEventListener('storage', v => { if (v.key === 'gtasl_' + ESCOLHA || v.key === null) reflete(); }); // a escolha feita em outra aba
+  reflete(); if (!coleta() || guarda.get(ESCOLHA, null) !== null) return;
   aviso.hidden = false; new IntersectionObserver((l, o) => { if (!l.some(x => x.isIntersecting)) return; o.disconnect(); if (guarda.get(ESCOLHA, null) === null) guarda.set(ESCOLHA, 'visto'); }).observe(aviso);
 }

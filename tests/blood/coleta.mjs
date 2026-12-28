@@ -14,7 +14,8 @@ async function jogador({ sinais = {}, tela = { width: 900, height: 500 }, ...mai
   await cx.routeWebSocket(/\/sala\//, w => w.onMessage(m => { if (m === '.') w.send('.'); else if (JSON.parse(m).t === 'oi') w.send(JSON.stringify({ t: 'ola', i: 1, g: [], h: 15, c: 0 })); }));
   cx.on('request', q => { if (q.url().includes('/telemetria/')) lotes.push(JSON.parse(q.postData())); });
   const abre = async (q = '?mudo') => { const p = await cx.newPage(); p.on('pageerror', x => /de propósito/.test(x) || quebras.push(String(x))); await p.goto(`${BASE}/blood/${q}`); await menu(p); return p; };
-  return { cx, lotes, quebras, abre, sessoes: () => lotes.flatMap(l => l.sessoes).length, eventos: () => lotes.flatMap(l => l.eventos).length };
+  const distintos = k => new Set(lotes.flatMap(l => l[k]).map(x => x.id)).size; // duas abas podem mandar o mesmo, e o servidor conta uma vez
+  return { cx, lotes, quebras, abre, sessoes: () => distintos('sessoes'), eventos: () => distintos('eventos') };
 }
 const menu = p => p.locator('#menu.on').waitFor(), aviso = p => p.locator('#aviso').isVisible(), guardado = p => p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('ludgero_tel_')));
 const falha = p => p.evaluate(() => { setTimeout(() => { throw new TypeError('de propósito'); }); }), ate = async (f, n, nome) => { for (let i = 0; i < 100 && f() < n; i++) await dorme(50); assert.equal(f(), n, nome); };
@@ -44,6 +45,14 @@ const CASOS = {
   async 'dá para ligar de novo em Opções, e a escolha fica'() {
     const j = await jogador(); let p = await j.abre(); await p.locator('#aviso').getByRole('button', { name: 'Desligar' }).click(); await p.reload(); await menu(p); const n = j.lotes.length; await falha(p); await dorme(500); assert.equal(j.lotes.length, n);
     await opcoes(p); await p.locator('#coleta').check(); await falha(p); await ate(j.eventos, 1, 'falhas'); await p.reload(); await menu(p); await opcoes(p); assert.equal(await p.locator('#coleta').isChecked(), true); return j;
+  },
+  async 'ligar numa aba começa a coleta na outra que abriu desligada, sem recarregar'() {
+    const j = await jogador(), p = await j.abre(); await p.locator('#aviso').getByRole('button', { name: 'Desligar' }).click(); await p.reload(); await menu(p); const outra = await j.abre(), n = j.sessoes(); await opcoes(outra); await opcoes(p); await p.locator('#coleta').check();
+    await ate(j.sessoes, n + 2, 'uma sessão por aba'); assert.equal(await outra.locator('#coleta').isChecked(), true); await falha(outra); await ate(j.eventos, 1, 'falhas'); return j;
+  },
+  async 'escolher numa aba tira o aviso da outra'() {
+    for (const liga of [false, true]) { const j = await jogador(), outra = await j.abre(), p = await j.abre(); assert.equal(await aviso(outra), true); await opcoes(p); await p.locator('#coleta').click(); if (liga) { await outra.evaluate(() => { document.getElementById('aviso').hidden = false; }); await p.locator('#coleta').click(); } await dorme(300); assert.equal(await aviso(outra), false, 'ligada: ' + liga); await opcoes(outra); assert.equal(await outra.locator('#coleta').isChecked(), liga); await j.cx.close(); }
+    return jogador();
   },
   async 'pedido de não rastrear e navegador de teste contam como desligado, sem aviso'() {
     for (const sinais of [{ doNotTrack: '1' }, { globalPrivacyControl: true }, { webdriver: true }]) { const j = await jogador({ sinais }), p = await j.abre(); await falha(p); await dorme(700); const n = JSON.stringify(sinais); assert.equal(await aviso(p), false, n); assert.equal(j.lotes.length, 0, n); assert.deepEqual(await guardado(p), [], n); await opcoes(p); assert.equal(await p.locator('#coleta').isChecked(), false, n); await j.cx.close(); }

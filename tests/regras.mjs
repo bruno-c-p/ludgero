@@ -12,7 +12,7 @@ import { spawnSync } from 'child_process'; import path from 'path'; import { fil
 // Desenho e enfeite: assentam malha e planta no relevo de propósito.
 const ENFEITE = ['beira', 'bosque', 'capim', 'cidade', 'noite', 'sujeira'];
 // Leituras de relevo em cada arquivo que põe ou move coisa. Leitura crua de propósito ou arquivo renomeado: mude aqui, com o motivo no commit.
-const CHAO = { drone: 2, jogo: 5, pombos: 5, povo: 1, relato: 2, treino: 1, vacas: 3, vida: 1 };
+const CHAO = { drone: 2, jogo: 4, pombos: 5, povo: 1, relato: 2, treino: 1, vacas: 3, vida: 1 };
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), [commit, base] = process.argv.slice(2);
 const LEITURA = /(^|[^\w.])(j\.)?m\.(altura|chao)\(/;

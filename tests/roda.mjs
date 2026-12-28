@@ -108,7 +108,7 @@ await new Promise(pronto => {
   let livres = VAGAS, sobra = MEMORIA, rodando = 0; const espera = [...fila].sort((a, b) => COMPLETA.includes(a) - COMPLETA.includes(b) || b.gb - a.gb);
   const passa = () => {
     for (let i = 0; i < espera.length;) {
-      const t = espera[i]; if (t.vagas > livres || t.gb > sobra) { i++; continue; }
+      const t = espera[i]; if (rodando && (t.vagas > livres || t.gb > sobra)) { i++; continue; } // sozinho, roda mesmo que peça mais do que a máquina tem
       espera.splice(i, 1); livres -= t.vagas; sobra -= t.gb; rodando++;
       roda(t, 1).then(r => { resultado.set(t, r); livres += t.vagas; sobra += t.gb; rodando--; passa(); });
     }

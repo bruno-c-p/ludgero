@@ -51,7 +51,9 @@ export class Sala extends DurableObject {
     super(ctx, env); this.sql = ctx.storage.sql; this.vista = 0;
     this.sql.exec('CREATE TABLE IF NOT EXISTS carros (id TEXT PRIMARY KEY, estado TEXT); CREATE TABLE IF NOT EXISTS mundo (k INTEGER PRIMARY KEY, hora REAL, chuva REAL, em INTEGER)');
     this.carros = new Map(); // id -> { c: estado, dono, mot }
-    for (const r of this.sql.exec('SELECT id, estado FROM carros')) this.carros.set(r.id, { c: JSON.parse(r.estado), dono: 0, mot: 0 });
+    // quem estava no volante continua nele: o carro diz de quem era, e o anexo da conexão confirma
+    const J = this.todos.map(w => w.deserializeAttachment());
+    for (const r of this.sql.exec('SELECT id, estado FROM carros')) { const c = JSON.parse(r.estado), mot = c[3] && J.some(e => e.i === c[21] && e.p?.[8] === r.id && e.p[9] === 0) ? c[21] : 0; c[3] = mot ? 1 : 0; this.carros.set(r.id, { c, dono: mot, mot }); }
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('.', '.'));
     this.vivos = new Map(); // id -> { v: estado, dono, em, sabe: quem já recebeu }; só na memória, porque quem está jogando tem tudo
     this.visto = new Map(); this.olho = new Map(); this.rev = 0; // jogador -> hora do último estado, e quando e onde olhou em volta pela última vez
@@ -98,7 +100,7 @@ export class Sala extends DurableObject {
       case 'd': { const k = this.carros.get(m.id) || this.vivos.get(m.id), d = num(m.d, .2), w = k && this.todos.find(w => w.deserializeAttachment().i === k.dono); if (w && w !== ws && d > 0) w.send(JSON.stringify({ t: 'd', id: m.id, d, ...(m.l ? { l: (m.l & 0xa3000000) >>> 0 } : {}) })); return; }
       case 'bt': { const k = this.carros.get(m.id) || this.vivos.get(m.id), j = nums(m.j || [], 0, 5), w = k && j && this.todos.find(w => w.deserializeAttachment().i === k.dono); if (w && w !== ws) w.send(JSON.stringify({ t: 'bt', id: m.id, de: idCarro(m.de) || '', j: [...j.slice(0, 4), Math.max(0, Math.min(60, j[4]))] })); return; } // empurrão de batida entre dois donos: só quem simula o outro carro recebe
       case 'pf': { const k = this.vivos.get(m.id), v = nums([m.d, m.x, m.z], 0, 3), w = k && v && this.todos.find(w => w.deserializeAttachment().i === k.dono); if (w && w !== ws) w.send(JSON.stringify({ t: 'pf', id: m.id, d: Math.max(0, Math.min(100, v[0])), x: Math.max(-30, Math.min(30, v[1])), z: Math.max(-30, Math.min(30, v[2])) })); return; }
-      case 'fora': this.visto.set(eu.i, 0); return this.revisa();
+      case 'fora': this.visto.set(eu.i, 0); for (const [id, k] of this.carros) if (k.dono === eu.i) this.grava(id, k); return this.revisa(); // se todos se calarem, a sala dorme: fica onde cada carro parou
       case 's': { const p = nums(m.p || [], 0, 6); if (p) this.manda({ t: 's', i: eu.i, p }, ws); return; }
       case 'k': return this.manda({ t: 'k', i: eu.i, por: m.por | 0 }, ws);
       case 'b': { const k = this.carros.get(m.id) || this.vivos.get(m.id); if (k && k.dono === eu.i) this.manda({ t: 'b', id: m.id }, ws); return; }
@@ -125,18 +127,18 @@ export class Sala extends DurableObject {
   estado(ws, eu, m) {
     const ms = num(m.ms, 1e12); if (ms === null) return; const p = lePessoa(m.p), sai = []; if (!p) return;
     for (const bruto of (Array.isArray(m.c) ? m.c.slice(0, 6) : [])) {
-      const c = leCarro(bruto); if (!c) continue; const [id, , , dirige, toma] = c; let k = this.carros.get(id); const gente = this.presentes;
+      const c = leCarro(bruto); if (!c) continue; const [id, , , dirige, toma] = c; let k = this.carros.get(id); const gente = this.presentes, novo = !k;
       const preso = k && k.mot && k.mot !== eu.i && gente.has(k.mot); // tem outra pessoa no volante
       if (preso || (k && k.dono !== eu.i && gente.has(k.dono) && !toma && !dirige)) { if (dirige || toma) ws.send(JSON.stringify({ t: 'n', id, c: comDono(k) })); continue; }
       if (!k) { if (this.carros.size >= MAX_CARROS) { const velho = [...this.carros].find(([i, q]) => !q.mot && !i.startsWith('f-')); if (!velho) continue; this.tiraCarro(velho[0]); } this.carros.set(id, k = { mot: 0 }); }
       this.vivos.delete(id); // carro da rua que alguém pegou vira carro de jogador
       if (toma) ws.send(JSON.stringify({ t: 'teu', id })); // dois avisos podem se cruzar: quem pegou por último sabe por aqui que ficou com ele
-      const largou = k.mot && !dirige; k.dono = eu.i; k.mot = dirige ? eu.i : 0; c[4] = 0; k.c = c; sai.push(c);
-      // grava só carro parado, para a sala voltar igual depois de dormir
-      if (!dirige && (largou || Math.hypot(c[11], c[13]) < .1)) this.sql.exec('INSERT OR REPLACE INTO carros VALUES (?, ?)', id, JSON.stringify(c));
+      const trocou = k.mot !== (dirige ? eu.i : 0); k.dono = eu.i; k.mot = dirige ? eu.i : 0; c[4] = 0; k.c = c; sai.push(c);
+      // para a sala voltar igual depois de dormir. Andando não grava: basta quando aparece, quando muda de motorista, parado e no 'fora'
+      if (novo || trocou || !dirige && Math.hypot(c[11], c[13]) < .1) this.grava(id, k);
     }
     // quem não está mais no volante solta o carro
-    for (const [id, k] of this.carros) if (k.mot === eu.i && !(p[8] === id && p[9] === 0)) { k.mot = 0; k.c[3] = 0; }
+    for (const [id, k] of this.carros) if (k.mot === eu.i && !(p[8] === id && p[9] === 0)) { k.mot = 0; k.c[3] = 0; this.grava(id, k); }
     eu.p = p; ws.serializeAttachment(eu); const a = Date.now(); this.visto.set(eu.i, a); const s = { t: 'e', i: eu.i, ms, p, c: sai }, u = nums(m.u || [], 0, 3), d = leDrone(m.d); if (u) s.u = u; if (d) s.d = d;
     this.olha(ws, eu, p, a); const V = Array.isArray(m.v) && m.v.length ? this.cidade(ws, eu, m.v.slice(0, 400)) : [], R = [];
     if (Array.isArray(m.r)) for (const id of m.r.slice(0, 400)) { const k = this.vivos.get(id); if (k?.dono === eu.i) { this.vivos.delete(id); R.push([id, k.sabe]); } }
@@ -174,6 +176,7 @@ export class Sala extends DurableObject {
 
   get presentes() { return new Set(this.todos.map(w => w.deserializeAttachment().i)); }
   guardaMundo(h, c) { this.sql.exec('INSERT OR REPLACE INTO mundo VALUES (1, ?, ?, ?)', h, c, Date.now()); }
+  grava(id, k) { this.sql.exec('INSERT OR REPLACE INTO carros VALUES (?, ?)', id, JSON.stringify(comDono(k))); }
   tiraCarro(id) { this.carros.delete(id); this.sql.exec('DELETE FROM carros WHERE id = ?', id); this.manda({ t: 'x', id }); }
   zera() { this.carros.clear(); this.vivos.clear(); this.sql.exec('DELETE FROM carros'); }
 
@@ -185,7 +188,7 @@ export class Sala extends DurableObject {
 
   sai(ws) {
     const eu = ws.deserializeAttachment(); if (!eu?.i) return; ws.serializeAttachment({ i: 0 });
-    for (const k of this.carros.values()) { if (k.mot === eu.i) { k.mot = 0; k.c[3] = 0; k.c[11] = k.c[12] = k.c[13] = k.c[18] = k.c[19] = k.c[20] = 0; } if (k.dono === eu.i) k.dono = 0; }
+    for (const [id, k] of this.carros) { if (k.dono !== eu.i) continue; if (k.mot) { k.mot = 0; k.c[3] = 0; k.c[11] = k.c[12] = k.c[13] = k.c[18] = k.c[19] = k.c[20] = 0; } k.dono = 0; this.grava(id, k); }
     this.visto.delete(eu.i); this.olho.delete(eu.i); for (const k of this.vivos.values()) k.sabe.delete(eu.i); this.manda({ t: 'tchau', i: eu.i }); if (!this.todos.length) this.zera(); else this.revisa(eu.i);
   }
   webSocketClose(ws, codigo) { this.sai(ws); try { ws.close(codigo === 1005 || codigo === 1006 ? 1000 : codigo); } catch { /* já fechada */ } }

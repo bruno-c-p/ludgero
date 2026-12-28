@@ -1,7 +1,3 @@
-# Troca o piso (asfalto, lajota, terra) das ruas de pisos.json em game/data, sem refazer o relevo nem o resto do mapa: python3 pipeline/pisos.py
-# Cada linha de pisos.json tem a rua, o meio do trecho, o piso e de onde veio a informação. build.py lê a mesma lista quando refaz o mapa do zero.
-# Depois, em pipeline/blood: pele.mjs, detalhe.mjs, mapa.mjs, mundo.mjs, reparte.py (sempre depois dos dois primeiros), espreme.py e versao.mjs.
-# pele.mjs também regrava blood/jogo/pele.blood e tira de lá o que foi escrito à mão para o celular fraco: devolva com git checkout blood/jogo/pele.blood.
 import collections, gzip, json, math, pathlib
 import mapbox_earcut as earcut, numpy as np, shapely
 from rasterio.features import rasterize
@@ -16,7 +12,6 @@ W = json.loads((DADOS / 'world.json').read_text()); X0, Z0, R = W['X0'], W['Z0']
 B = gzip.decompress((DADOS / 'roads.bin').read_bytes())
 linha = [LineString(np.reshape(r[6], (-1, 2))) for r in R]
 
-# 1. que trecho é cada linha da lista
 muda = {}
 for p in json.loads((AQUI / 'pisos.json').read_text()):
     d, i = min((l.interpolate(.5, normalized=True).distance(shapely.Point(p['meio'])), i) for i, (l, r) in enumerate(zip(linha, R)) if r[5] == p['rua'] and r[0] not in A_PE)
@@ -26,7 +21,6 @@ for p in json.loads((AQUI / 'pisos.json').read_text()):
     R[i][2], R[i][9] = s, tl
 if not muda: raise SystemExit('nada a trocar')
 
-# 2. as malhas de hoje, por quadro de 256 m
 def malha(k):
     o = {}
     for i, j, a, nv, b, ni, big in W['mesh'][k]:
@@ -40,7 +34,7 @@ def area(k, q):
     v, t = M[k][q]; p = shapely.polygons(v[t]); p = shapely.set_precision(p[shapely.area(p) > 1e-4], .005)
     return unary_union(p).buffer(.012, join_style='mitre').buffer(-.012, join_style='mitre')
 
-def corta(poly, i, j, cell=8): # igual a mesh() de build.py
+def corta(poly, i, j, cell=8):
     V, T, n = [], [], 0; g = np.arange(256 // cell) * cell; gx, gz = (a.ravel() for a in np.meshgrid(g + X0 + i * 256, g + Z0 + j * 256)); poly = shapely.simplify(poly, .02); shapely.prepare(poly)
     cs = shapely.box(gx, gz, gx + cell, gz + cell); cs = cs[shapely.intersects(poly, cs)]
     for q in shapely.get_parts(shapely.intersection(poly, cs)):
@@ -51,8 +45,7 @@ def corta(poly, i, j, cell=8): # igual a mesh() de build.py
         V.append(v); T.append(np.where(vira[:, None], t[:, [0, 2, 1]], t) + n); n += len(v)
     return (np.vstack(V), np.vstack(T)) if n else None
 
-# 3. refaz só os quadros tocados: o asfalto ganha da lajota, que ganha da terra, como no mapa inteiro
-toca = set() # todo quadro que a rua atravessa, também os que ela cruza em linha reta sem ter vértice dentro
+toca = set()
 for i in muda:
     b = buf(i); x0, z0, x1, z1 = b.bounds
     toca |= {(a, c) for a in range(int((x0 - X0) // 256), int((x1 - X0) // 256) + 1) for c in range(int((z0 - Z0) // 256), int((z1 - Z0) // 256) + 1) if b.intersects(box(X0 + a * 256, Z0 + c * 256, X0 + a * 256 + 256, Z0 + c * 256 + 256))}
@@ -72,7 +65,6 @@ for i, j in sorted(toca):
     f = [(g, s) for s in (3, 2, 1) for g in shapely.get_parts(novo[s]) if g.geom_type == 'Polygon' and not g.is_empty]
     r = rasterize(f, (256, 256), transform=Affine(1, 0, X0 + a, 0, 1, Z0 + b)) if f else np.zeros_like(p); p[rua & (r > 0)] = r[rua & (r > 0)]
 
-# 4. grava
 blob, idx = bytearray(), {}
 def poe(b):
     while len(blob) % 4: blob.append(0)

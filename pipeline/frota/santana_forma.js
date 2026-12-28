@@ -1,4 +1,3 @@
-// Santana (1987 a 1990), quatro portas: as curvas da pele, medidas em quatro fotos, uma de lado, duas de frente e uma de trás.
 import { cria as nova, monta } from './quadrado_forma.js';
 export const EIXO = { zd: 1.275, zt: -1.275, r: .295, xd: .712, xt: .716 }, ARCO = [{ z: 1.275, y: .340, r: .338 }, { z: -1.255, y: .340, r: .335 }], CAIXA = [[-.95, .12, -2.42], [.95, 1.50, 2.36]];
 export const PAR = {

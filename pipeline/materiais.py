@@ -1,12 +1,8 @@
-# Empacota os materiais escaneados para o jogo. Uso: python3 -I pipeline/materiais.py PASTA_DOS_MATERIAIS game/mat [pm.bin pn.bin | so=30]  (so= refaz só essa camada)
-# Cada camada vira um .webp em pé: cor (1024), normal x (1024), normal y (1024), altura (1024) e, lado a lado, rugosidade e oclusão (512).
 # Os planos vão em tons de cinza porque o webp guarda a cor com metade da resolução.
-# pm.bin/pn.bin são os pisos gerados por código (piso.js), usados só onde não há material escaneado.
 import sys, glob, json, os
 import numpy as np
 from PIL import Image
 N = 1024
-# nome da pasta (ou número da camada gerada), largura e altura reais em metros
 CAMADAS = [
     ('cimento', 'concreto_gasto', 2.4, 2.4), ('paver osso', 'paver_intertravado', 1.92, 1.92), ('paver', 'paver_retangular', 3.1, 3.1),
     ('petit-pave', 3, 2, 2), ('ladrilho', 'calcada_placa', 1.8, 1.8), ('basalto', 5, 2, 2), ('tatil', 'piso_tatil', 1.2, 1.2), ('brita', 7, 2, 2),
@@ -16,7 +12,7 @@ CAMADAS = [
     ('pastilha', 'pastilha_branca', 1.2, 1.2), ('madeira', 'madeira_porta', 1, 1), ('madeira pintada', 'madeira_pintada', 1.4, 1.4), ('metal', 'metal_pintado_gasto', 2, 2),
     ('grama', 'grama_aparada', 1.4, 1.4), ('terra', 'terra_com_folhas', 2, 2), ('casca', 'casca_arvore_2', 1.2, 1.2), ('palmeira', 'tronco_palmeira', 1.3, 2.6),
     ('reboco liso', 'reboco_claro', 2.4, 2.4), ('folhas', 'folhas_secas', 1.6, 1.6), ('escorrido', 'vazamento_1', 2.4, 2.4),
-    ('pasto', 'pasto_aereo', 6, 6),  # desenhado por pasto.py
+    ('pasto', 'pasto_aereo', 6, 6),
 ]
 src, out = sys.argv[1:3]; os.makedirs(f'{out}/m', exist_ok=True); proc = sys.argv[3:5]; so = int(proc.pop()[3:]) if proc and proc[0].startswith('so=') else None
 def le(p, modo, n=N):
@@ -32,7 +28,7 @@ for i, (nome, pasta, w, h) in enumerate(CAMADAS):
         cor = up(A[..., :3]); nx, ny, alt = up(B[..., 0]), up(B[..., 1]), up(B[..., 3]); ru, ao = dn(A[..., 3]), np.full((512, 512), 255, np.uint8)
     else:
         d = glob.glob(f'{src}/{pasta}__*')[0]; f = lambda k: next(iter(glob.glob(f'{d}/*_{k}.jpg')), None)
-        cor = le(f('Color'), 'RGB'); no = le(f('NormalGL'), 'RGB'); nx, ny = no[..., 0], 255 - no[..., 1]  # y do atlas desce
+        cor = le(f('Color'), 'RGB'); no = le(f('NormalGL'), 'RGB'); nx, ny = no[..., 0], 255 - no[..., 1]
         alt = le(f('Displacement'), 'L'); ru = le(f('Roughness'), 'L', 512); ao = le(f('AmbientOcclusion'), 'L', 512) if f('AmbientOcclusion') else np.full((512, 512), 255, np.uint8)
         lo, hi = np.percentile(alt, (1, 99)); alt = np.clip((alt.astype(np.float32) - lo) / max(hi - lo, 8) * 255, 0, 255).astype(np.uint8)
         if nome == 'folhas': ao = le(f('Opacity'), 'L', 512)
@@ -40,7 +36,6 @@ for i, (nome, pasta, w, h) in enumerate(CAMADAS):
     for k, p in enumerate((nx, ny, alt)): im[N * (k + 1):N * (k + 2)] = p[..., None]
     im[N * 4:, :512] = ru[..., None]; im[N * 4:, 512:] = ao[..., None]
     Image.fromarray(im).save(f'{out}/{i:02d}.webp', quality=82, method=4)
-    # m/: a mesma folha em metade do tamanho, que é o que os níveis 0 e 1 usam
     a = np.asarray(Image.open(f'{out}/{i:02d}.webp').convert('RGB')).astype(np.float32); a = np.round((a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2]) / 4).astype(np.uint8)
     Image.fromarray(a).save(f'{out}/m/{i:02d}.webp', quality=95, method=6, use_sharp_yuv=True)
     lin = np.where(cor / 255. <= .04045, cor / 255. / 12.92, ((cor / 255. + .055) / 1.055) ** 2.4).reshape(-1, 3).mean(0)

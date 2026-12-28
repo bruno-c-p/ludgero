@@ -1,0 +1,119 @@
+namespace jogo
+
+priv fn prova_sorteia(mut x: u64) -> u64 {
+    x = (x * 1103515245 + 12345) % 2147483648
+    x
+}
+
+priv fn prova_perto(a: f64, b: f64, e: f64) -> bool { a - b < e && b - a < e }
+
+priv fn prova_nid_volta(nid: u64) -> bool {
+    let v: Vec<u8> = []
+    poe_nid(mut v, nid)
+    if le_nid(Json.le(v), 0) != nid { return false }
+    let n = v.len() - 2
+    if n < 1 || n > 24 { return false }
+    for k in 1..v.len() - 1 {
+        let c = v[k]
+        if !((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_') { return false }
+    }
+    true
+}
+
+test "nid: todo nome que o jogo escreve volta igual e cabe na sala" {
+    let qs: [u64; 8] = [1, 2, 3, 4, 9, 10, 0xFFFFF8, 0x800000]
+    let ns: [u64; 6] = [0, 1, 9, 10, 0x7FFFFFFF, 0xFFFFFFFF]
+    for q in qs { for n in ns { assert prova_nid_volta((q << 32) | n) } }
+    let x: u64 = 7
+    for _ in 0..2000u64 {
+        prova_sorteia(mut x)
+        let q = if x % 5 == 0 { 1 + x % 4 } else { 9 + x % (0xFFFFF0) }
+        prova_sorteia(mut x)
+        let n = (x << 1) | (x >> 30) & 1
+        assert prova_nid_volta((q << 32) | (n & 0xFFFFFFFF))
+    }
+}
+
+test "nid: o contador da sessão passando de 32 bits colide com um nome antigo (LATENT)" {
+    let sess: u64 = 9
+    let n: u64 = (1u64 << 32) + 5
+    let v: Vec<u8> = []
+    poe_nid(mut v, (sess << 32) | n)
+    assert le_nid(Json.le(v), 0) == (sess << 32) | 5
+}
+
+test "u32: ka, kb, lata e cor atravessam o texto sem mudar" {
+    let vs: [u32; 6] = [0, 1, 0x7FFFFFFF, 0x80000000, 0xA3000000, 0xFFFFFFFF]
+    for x in vs {
+        let v: Vec<u8> = []
+        escreve(mut v, "${x}")
+        assert Json.le(v).inteiro(0) == x
+    }
+    for b in 0..32u32 {
+        let x = 1u32 << b
+        let v: Vec<u8> = []
+        escreve(mut v, "${x}")
+        assert Json.le(v).inteiro(0) == x
+    }
+    let s: u64 = 3
+    for _ in 0..2000u64 {
+        prova_sorteia(mut s)
+        let a = s
+        prova_sorteia(mut s)
+        let x = (((a << 1) ^ (s << 17) ^ s) & 0xFFFFFFFF).to_u32()
+        let v: Vec<u8> = []
+        escreve(mut v, "${x}")
+        assert Json.le(v).inteiro(0) == x
+    }
+}
+
+test "modelo e estrago: o número 11 volta com o mesmo modelo, com 2 e 3 casas" {
+    for t in 0..VEICULOS {
+        for k in 0..122u64 {
+            let dano = if k <= 100 { k.to_f32() / 100.0 } else { (k + 879).to_f32() / 1000.0 }
+            let x = t.to_f32() + std.f32.min(dano, 0.99)
+            for casas in [2u32, 3u32] {
+                let v: Vec<u8> = []
+                poe_n(mut v, x, casas)
+                let a = Json.le(v).f(0)
+                assert std.num.min(std.f32.max(0.0, a).to_u64(), VEICULOS - 1) == t
+                let d = a - std.f32.floor(a)
+                assert modulo(d - std.f32.min(dano, 0.99)) < 0.006
+            }
+        }
+    }
+}
+
+test "leitor de JSON: o que a sala escreve com nome estranho e número com expoente" {
+    let j = Json.le("{\"t\":\"chega\",\"i\":2,\"n\":\"a\\\"b\\\\\",\"a\":3}")
+    assert j.eh(j.em(0, "t"), "chega") && j.num(j.em(0, "i")) == 2.0 && j.num(j.em(0, "a")) == 3.0
+    let j = Json.le("{\"t\":\"chega\",\"i\":3,\"n\":\"abc\\ud83d\",\"a\":14}")
+    assert j.num(j.em(0, "i")) == 3.0 && j.num(j.em(0, "a")) == 14.0
+    let j = Json.le("[1e-7,1.5e+21,-0,123456789012,0.001,1234.5678901234,4294967295]")
+    assert prova_perto(j.num(j.item(0, 0)), 0.0000001, 1.0e-15) && prova_perto(j.num(j.item(0, 1)), 1.5e21, 1.0e6)
+    assert j.num(j.item(0, 2)) == 0.0 && j.num(j.item(0, 3)) == 123456789012.0 && prova_perto(j.num(j.item(0, 4)), 0.001, 1.0e-12)
+    assert prova_perto(j.num(j.item(0, 5)), 1234.5678901234, 1.0e-9) && j.inteiro(j.item(0, 6)) == 0xFFFFFFFF
+    let j = Json.le("{\"t\":\"ola\",\"i\":1,\"g\":[{\"i\":2,\"n\":\"x\",\"a\":3,\"p\":null}],\"c\":[],\"vs\":[[2,[\"c-5\",\"v\",1,2,3,0.5,2,9,{\"k\":1}]]],\"h\":19.5,\"ch\":0,\"ha\":0.25}")
+    let v = j.item(j.item(j.em(0, "vs"), 0), 1)
+    assert le_nid(j, j.item(v, 0)) == (4u64 << 32) | 5 && j.eh(j.item(v, 1), "v") && j.num(j.item(v, 7)) == 9.0
+    assert j.num(j.em(0, "h")) == 19.5 && j.num(j.em(0, "ha")) == 0.25 && j.tipo(j.em(j.item(j.em(0, "g"), 0), "p")) == .Nada
+}
+
+test "oficina: neon pulsando sozinho já solta as rodas (REFUTED B3c)" {
+    let so_neon = Carrinho { tipo: 0, kb: 0xFFF }
+    let pulsa = Carrinho { tipo: 0, kb: 0xFFF | 1u32 << 25 }
+    assert !so_neon.solta_rodas()
+    assert pulsa.solta_rodas()
+}
+
+test "batida de frente passa de 60, o teto que a sala põe na força (REFUTED S7)" {
+    let a = Carrinho { tipo: 0, z: 0.0, vz: 35.0 }
+    let b = Carrinho { tipo: 0, z: 4.0, yaw: 3.14159265, vz: -35.0 }
+    let vn = trombada(mut a, mut b)
+    assert vn > 60.0
+    let inteiro = Carrinho { tipo: 0 }
+    let cortado = Carrinho { tipo: 0 }
+    inteiro.pancada(vn)
+    cortado.pancada(60.0)
+    assert inteiro.dano > cortado.dano + 0.05
+}

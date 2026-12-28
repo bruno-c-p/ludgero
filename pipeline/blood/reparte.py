@@ -1,20 +1,12 @@
-"""Separa o que a abertura usa do que só aparece longe da praça. Rode depois de detalhe.mjs e de pele.mjs; pode rodar de novo sem estragar nada.
-
-detalhe.bin fica com os blocos que se veem de onde o jogo começa e detalhe/N.bin com os outros, um arquivo para cada vizinhança de 512 m, que o jogo pede e solta em volta de quem joga.
-Os quadrados do chão (piso/N.bin) são agrupados de novo: primeiro os que a abertura espera, depois os outros por vizinhança. Nenhum quadrado muda.
-Os índices dos dois arquivos passam a vir comprimidos.
-Cada pedaço é comprimido de novo com mais capricho, sem mudar o conteúdo.
-Uso: pip install deflate; python3 pipeline/blood/reparte.py   (depois: node pipeline/blood/versao.mjs)
-"""
 import glob, gzip, json, math, os, re, struct
 from concurrent.futures import ThreadPoolExecutor
 import deflate
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 B = os.path.join(AQUI, '../../game/blood/')
-X, Z = 41.2, -27.8  # onde o jogo começa
-FOLGA = 1.1         # sobra na distância, para uma mudança pequena no jogo não deixar nada de fora
-PARTE = 200_000     # bytes de cada pedaço do chão
+X, Z = 41.2, -27.8
+FOLGA = 1.1
+PARTE = 200_000
 
 
 def blood(nome):
@@ -29,7 +21,6 @@ def le(f):
 
 
 def aperta(d):
-    """O mesmo gzip, menor quando dá."""
     if d[:2] != b'\x1f\x8b':
         return d
     z = deflate.gzip_compress(gzip.decompress(d), 12)
@@ -46,7 +37,6 @@ def longe(c):
 
 
 def muda(q, corpo, para):
-    """Passa para `para` tudo o que tem lugar em `corpo`."""
     if isinstance(q, dict):
         if 'at' in q and 't' in q:
             d = aperta(corpo[q['at']:q['at'] + q['t']])

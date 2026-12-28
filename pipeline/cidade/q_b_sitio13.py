@@ -3,5 +3,5 @@ S = Sitio(__name__, [[496.4, -336.8], [485.8, -348.2], [462.7, -343.8], [454.4, 
 TIRA, OBRAS = S.faz()
 
 from marcos_pecas import evolucao
-OBRAS = [o for o in OBRAS if abs(o['a'][0] - 285.6) + abs(o['a'][1] + 506.8) > 1] # telheiro deduzido que tapava a entrada do colégio
+OBRAS = [o for o in OBRAS if abs(o['a'][0] - 285.6) + abs(o['a'][1] + 506.8) > 1]
 OBRAS.append(dict(nome='entrada do colegio evolucao', a=[291.93, -513.01], b=[300.678, -504.79], L=12.004, D=3.1, low=-1.4, fn=evolucao))

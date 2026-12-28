@@ -1,5 +1,3 @@
-# Igreja Matriz por fora, nas medidas e na origem local de pipeline/gerador/js/matriz.js: x = direita de quem olha da praça, y = 0 no piso, z = para a avenida.
-# Uso: python igreja.py PASTA_TEXTURAS SAIDA. Sai igreja.glb com nós igreja_{perto,medio}_{pedra,massa,vitral}. O vão da porta fica livre.
 import bpy, bmesh, sys, json, math, numpy as np
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
@@ -7,14 +5,14 @@ sys.path.insert(0, __file__.rsplit('/', 1)[0]); from saida import material
 tex, out = sys.argv[1:3]; J = json.load(open(f'{tex}/igreja.json')); EI = np.eye(4); TAU = 2 * math.pi; LP = 2.6; BAIXO = -4.5
 norm = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9); lerp = lambda a, b, t: a + (b - a) * t
 def mv(x=0, y=0, z=0, rx=0, ry=0, rz=0): return np.array(Matrix.Translation((x, y, z)) @ Matrix.Rotation(ry, 4, 'Y') @ Matrix.Rotation(rx, 4, 'X') @ Matrix.Rotation(rz, 4, 'Z'))
-def corta(P, n, c):  # corta polígono convexo pelo semiplano n.p <= c
+def corta(P, n, c):
     o = []
     for i in range(len(P)):
         a, b = P[i], P[(i + 1) % len(P)]; da, db = n @ a - c, n @ b - c
         if da <= 1e-9: o.append(a)
         if (da < -1e-9 and db > 1e-9) or (da > 1e-9 and db < -1e-9): o.append(a + (b - a) * da / (da - db))
     return o
-def semi(P):  # lados de polígono convexo anti-horário
+def semi(P):
     r = []
     for a, b in zip(P, np.roll(P, -1, 0)):
         d = b - a; l = np.hypot(*d)
@@ -23,11 +21,11 @@ def semi(P):  # lados de polígono convexo anti-horário
 class Igreja:
     def __init__(s, q): s.q = q; s.rb = .010; s.m = [EI]; s.R = np.random.default_rng(6); s.P = {k: [[], [], [], 0] for k in ('pedra', 'massa', 'vitral')}
     def com(s, m, f): s.m.append(s.m[-1] @ m); f(); s.m.pop()
-    def poe(s, mat, v, f, uv):  # uv por canto de face
+    def poe(s, mat, v, f, uv):
         g = s.P[mat]; M = s.m[-1]; v = np.asarray(v, float); g[0].append(v @ M[:3, :3].T + M[:3, 3]); g[1] += [tuple(i + g[3] for i in q) for q in f]; g[2] += [c for q in uv for c in q]; g[3] += len(v)
-    def uvf(s, fx, u, t):  # u em metros, t de 0 (embaixo) a 1 (em cima) na faixa
+    def uvf(s, fx, u, t):
         F = J[fx]; return (u / F['P'], F['v0'] + F['dv'] * (.012 + .976 * min(1, max(0, t))))
-    def face(s, pts, fora, fx, u=None, t=None, tam=None):  # face virada para 'fora'; sem u/t, projeta no lado comprido
+    def face(s, pts, fora, fx, u=None, t=None, tam=None):
         p = np.asarray(pts, float); n = np.zeros(3)
         for i in range(1, len(p) - 1): n += np.cross(p[i] - p[0], p[i + 1] - p[0])
         if u is None:
@@ -38,9 +36,9 @@ class Igreja:
         if n @ np.asarray(fora, float) < 0: i = i[::-1]
         s.poe('massa', p, [i], [[uv[k] for k in i]])
     def malha(s, V, F, fx, UV): s.poe('massa', V, F, [[s.uvf(fx, *UV[i]) for i in q] for q in F])
-    def cx(s, x0, x1, y0, y1, z0, z1, fx, r=.012, gota=0):  # caixa de quina arredondada
+    def cx(s, x0, x1, y0, y1, z0, z1, fx, r=.012, gota=0):
         x0, x1 = sorted((x0, x1)); z0, z1 = sorted((z0, z1)); w, h, d = x1 - x0, y1 - y0, z1 - z0
-        if not s.q and sorted((w, h, d))[1] < .10: return  # de longe não aparece
+        if not s.q and sorted((w, h, d))[1] < .10: return
         b = bmesh.new(); bmesh.ops.create_cube(b, size=1); bmesh.ops.scale(b, vec=(w, h, d), verts=b.verts); r = min(r, min(w, h, d) * .4)
         if s.q and r >= s.rb: bmesh.ops.bevel(b, geom=b.edges[:], offset=r, segments=1 if r < .025 else 2, profile=.5, affect='EDGES', clamp_overlap=True)
         c = np.array([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]); b.verts.index_update(); V = np.array([v.co[:] for v in b.verts]) + c; lo = V.min(0); L = np.ptp(V, 0); F, U = [], []; o = s.R.random(3) * J[fx]['P']; f0 = s.R.random(3)
@@ -56,29 +54,27 @@ class Igreja:
         F = [(i * (n + 1) + j, i * (n + 1) + j + 1, (i + 1) * (n + 1) + j + 1, (i + 1) * (n + 1) + j) for i in range(len(p) - 1) for j in range(n)]
         if tampa: F += [tuple(range(n))[::-1], tuple(range((len(p) - 1) * (n + 1), len(p) * (n + 1) - 1))]
         s.malha(np.concatenate(V), F, fx, U)
-    def torno(s, an, n, fx, x=0, z=0, prega=None):  # anéis [y, rx, rz, dx, dz]
+    def torno(s, an, n, fx, x=0, z=0, prega=None):
         n = n if s.q else max(6, n // 3); a = np.arange(n + 1) / n * TAU; V, U = [], []; m = len(an)
         for j, q in enumerate(an): y, rx, rz, dx, dz = [*q, 0, 0][:5]; k = 1 + (prega(a, j / (m - 1)) if prega else 0 * a); V.append(np.stack([x + dx + np.sin(a) * rx * k, np.full(n + 1, y), z + dz + np.cos(a) * rz * k], 1)); U += [(b / TAU * 2 * max(rx, .05) * 3, .2 + .6 * j / (m - 1)) for b in a]
         s.malha(np.concatenate(V), [(i * (n + 1) + j, i * (n + 1) + j + 1, (i + 1) * (n + 1) + j + 1, (i + 1) * (n + 1) + j) for i in range(m - 1) for j in range(n)], fx, U)
     def bola(s, x, y, z, a, b, c, n, fx): m = max(3, (n if s.q else n // 2) // 2); s.torno([[y - b * math.cos(math.pi * i / m), a * math.sin(math.pi * i / m), c * math.sin(math.pi * i / m)] for i in range(m + 1)], n, fx, x, z)
-    # ---- pedra ----
-    def cantaria(s, P2, O, A, B, N, rel=1, du=0.):  # polígono convexo no plano (A, B) a partir de O; rel só decide a finura da grade da oclusão
+    def cantaria(s, P2, O, A, B, N, rel=1, du=0.):
         P = np.array(P2, float); ar = sum(a[0] * b[1] - a[1] * b[0] for a, b in zip(P, np.roll(P, -1, 0))); P = P[::-1] if ar < 0 else P; A, B, N, O = [np.array(k, float) for k in (A, B, N, O)]; vira = np.cross(A, B) @ N < 0; lv = lambda p, h: O + np.outer(p[:, 0], A) + np.outer(p[:, 1], B) + N * h; ch = lambda i: i[::-1] if vira else i; mi, ma = P.min(0), P.max(0); hs = semi(P); passo = 2. if rel else 4.
         for i in range(math.floor(mi[0] / passo), math.ceil(ma[0] / passo)):
             for j in range(math.floor(mi[1] / passo), math.ceil(ma[1] / passo)):
                 Q = list(P)
                 for n, c in ((np.array([-1., 0]), -i * passo), (np.array([1., 0]), (i + 1) * passo), (np.array([0, -1.]), -j * passo), (np.array([0, 1.]), (j + 1) * passo)): Q = corta(Q, n, c) if len(Q) > 2 else Q
                 if len(Q) > 2: Q = np.array(Q); k = ch(list(range(len(Q)))); s.poe('pedra', lv(Q, 0), [k], [[((Q[h][0] + du) / LP, Q[h][1] / LP) for h in k]])
-    def muroP(s, pts, z0, z1, frente=1, tras=1, lados=1):  # prisma de pedra com perfil no plano xy
+    def muroP(s, pts, z0, z1, frente=1, tras=1, lados=1):
         P = np.array(pts, float); c = P.mean(0); X, Y, Z = np.eye(3)
         s.cantaria(P, Z * z1, X, Y, Z, frente); s.cantaria(P, Z * z0, X, Y, -Z, tras, 1.3)
         for a, b in zip(P, np.roll(P, -1, 0)):
             d = b - a; n = np.array([d[1], -d[0]]); n = n if n @ ((a + b) / 2 - c) > 0 else -n
             if abs(d[1]) > abs(d[0]) * 1.2: n = norm(n); lo, hi = (a, b) if a[1] < b[1] else (b, a); T = hi - lo; l = np.hypot(*T); s.cantaria([(z0, 0), (z1, 0), (z1, l), (z0, l)], [lo[0], lo[1], 0], Z, [T[0] / l, T[1] / l, 0], [n[0], n[1], 0], lados, .7)
-    def capa(s, a, b, z0, z1, h=.10, bei=.06):  # capa de concreto com pingadeira
+    def capa(s, a, b, z0, z1, h=.10, bei=.06):
         a, b = np.array(a, float), np.array(b, float); d = b - a; l = np.hypot(*d); an = math.atan2(d[1], d[0]); s.com(mv(a[0], a[1], 0) @ np.array(Matrix.Rotation(an, 4, 'Z')), lambda: [s.cx(l * i / k + .003, l * (i + 1) / k - .003, 0, h, z0 - bei, z1 + bei, 'liso', .016) for k in [max(1, round(l / 3)) if s.q else 1] for i in range(k)])
-    # ---- reboco ----
-    def muro(s, x0, x1, y0, y1, z, furos=(), fx='parede', alt=None, u0=0., passo=2.2):  # parede com furos (x, y, w, h); a grade fina segura a oclusão
+    def muro(s, x0, x1, y0, y1, z, furos=(), fx='parede', alt=None, u0=0., passo=2.2):
         X = {x0, x1} | {v for f in furos for v in (f[0], f[0] + f[2])}; Y = {y0, y1} | {v for f in furos for v in (f[1], f[1] + f[3])}
         def enche(K):
             K = sorted(K); o = [K[0]]
@@ -93,16 +89,16 @@ class Igreja:
                 a, b = (X[i] + X[i + 1]) / 2, (Y[j] + Y[j + 1]) / 2
                 if not any(f[0] < a < f[0] + f[2] and f[1] < b < f[1] + f[3] for f in furos): F.append((v(i, j), v(i + 1, j), v(i + 1, j + 1), v(i, j + 1)))
         s.malha(V, F, fx, U)
-    def vidro(s, x, y, w, h, z, reg):  # reg: 0 losangos, 1 rosácea, 2 azul
+    def vidro(s, x, y, w, h, z, reg):
         if reg == 0: a = int(s.R.integers(0, 5)) / 8; b = int(s.R.integers(0, 5)) / 16; uv = [((a + .5 * 0) / 2 + .0, b), (a / 2 + w / 3.296, b), (a / 2 + w / 3.296, b + h / 4.64), (a / 2, b + h / 4.64)]
         elif reg == 1: uv = [(.5, .5), (1, .5), (1, 1), (.5, 1)]
         else: uv = [(.55, .05), (.95, .05), (.95, .45), (.55, .45)]
         s.poe('vitral', [(x, y, z), (x + w, y, z), (x + w, y + h, z), (x, y + h, z)], [(0, 1, 2, 3)], [uv])
-    def vitral(s, x, y, w, h, z, d=.26, req=1):  # vão fundo de quina quebrada, requadro, peitoril com pingadeira, caixilho
+    def vitral(s, x, y, w, h, z, d=.26, req=1):
         X, Y, Z = x + w, y + h, z - d; L = 'liso'
         for a, b, c, e, o in (((x, y), (x, Y), 0, 0, (1, 0, 0)), ((X, y), (X, Y), 0, 0, (-1, 0, 0)), ((x, Y), (X, Y), 0, 0, (0, -1, 0)), ((x, y), (X, y), 0, 0, (0, 1, 0))): s.face([(*a, z), (*b, z), (*b, Z), (*a, Z)], o, L)
         s.vidro(x, y, w, h, Z + .012, 0); e = .042
-        if s.q and s.rb > .02:  # janela alta ou dos fundos: caixilho só de frente
+        if s.q and s.rb > .02:
           for a, b, c, f in ((x, x + e, y, Y), (X - e, X, y, Y), (x + e, X - e, y, y + e), (x + e, X - e, Y - e, Y)): s.face([(a, c, Z + .03), (b, c, Z + .03), (b, f, Z + .03), (a, f, Z + .03)], (0, 0, 1), 'esquadria')
         elif s.q:
           for q in (x, X - e): s.cx(q, q + e, y, Y, Z, Z + .06, 'esquadria', .005)
@@ -111,14 +107,13 @@ class Igreja:
           n = round(h / .82)
           for k in range(1, n): q = y + h * k / n; s.face([(x + e, q - .014, Z + .03), (X - e, q - .014, Z + .03), (X - e, q + .014, Z + .03), (x + e, q + .014, Z + .03)], (0, 0, 1), 'esquadria')
         if req: s.cx(x - .08, X + .08, y - .085, y, z - .03, z + .10, 'liso', .012)
-    def oculo(s, x, y, R, z, reg):  # moldura redonda, vão cilíndrico e vidro no fundo
+    def oculo(s, x, y, R, z, reg):
         n = 32 if s.q else 16; d = .24; A = np.arange(n + 1) / n * TAU; m = (R + .1) / np.maximum(np.abs(np.cos(A)), np.abs(np.sin(A))); c = np.stack([np.cos(A), np.sin(A)], 1); a3 = lambda r, k: np.concatenate([[x, y] + c * np.reshape(r, (-1, 1)), np.full((n + 1, 1), k)], 1); F = [(i, i + 1, n + 2 + i, n + 1 + i) for i in range(n)]
         s.malha(np.concatenate([a3(np.full(n + 1, R), z), a3(m, z)]), [f[::-1] for f in F], 'liso', [(k * R, t) for t in (.3, .5) for k in A]); s.malha(np.concatenate([a3(np.full(n + 1, R), z), a3(np.full(n + 1, R), z - d)]), F, 'liso', [(k * R, t) for t in (.3, .5) for k in A])
         for r0, k, t, fx in ((R + .05, .05, z + .008, 'liso'), (R - .02, .026, z - d + .02, 'esquadria')):
             B = np.arange(7 if s.q else 4) / (6 if s.q else 3) * TAU; h = len(B); V = [(x + math.cos(a) * (r0 + k * math.cos(b)), y + math.sin(a) * (r0 + k * math.cos(b)), t + k * math.sin(b)) for a in A for b in B]; s.malha(V, [(i * h + j, (i + 1) * h + j, (i + 1) * h + j + 1, i * h + j + 1) for i in range(n) for j in range(h - 1)], fx, [(a * r0, b / TAU) for a in A for b in B])
         q = .8 / .8; cu, cv, ru = (.75, .75, .235) if reg == 1 else (.75, .25, .2); s.poe('vitral', np.concatenate([[[x, y, z - d + .012]], a3(np.full(n + 1, R), z - d + .012)]), [(0, i + 1, i + 2) for i in range(n)], [[(cu, cv), *[(cu + ru * math.cos(A[k]), cv + ru * math.sin(A[k])) for k in (i, i + 1)]] for i in range(n)])
-    # ---- granito ----
-    def lajotas(s, x0, x1, z0, z1, y, lx, lz, fx, r=.006, amarra=.5, junta=.003):  # placas soltas com junta escura
+    def lajotas(s, x0, x1, z0, z1, y, lx, lz, fx, r=.006, amarra=.5, junta=.003):
         s.face([(x0, y - .012, z0), (x1, y - .012, z0), (x1, y - .012, z1), (x0, y - .012, z1)], (0, 1, 0), 'gescuro')
         nz = max(1, round((z1 - z0) / lz)); dz = (z1 - z0) / nz; P, H = J[fx]['P'], J[fx]['H']
         for j in range(nz):
@@ -129,7 +124,6 @@ class Igreja:
                 if s.q: V = [(a, h - r * 2, c), (b, h - r * 2, c), (b, h - r * 2, d), (a, h - r * 2, d), (a + r, h, c + r), (b - r, h, c + r), (b - r, h, d - r), (a + r, h, d - r)]; F = [(4, 7, 6, 5)] + [((i + 1) % 4, i, 4 + i, 4 + (i + 1) % 4) for i in range(4)]
                 else: V = [(a, h, c), (b, h, c), (b, h, d), (a, h, d)]; F = [(0, 3, 2, 1)]
                 s.malha(V, F, fx, [g(v[0], v[2]) for v in V])
-    # ---- fecha ----
     def grava(s, nome, mats, alcance=1.6):
         tris = []; Vs = []; Fs = []; k = 0
         for g in s.P.values(): V = np.concatenate(g[0]); Vs.append(V); Fs += [tuple(i + k for i in q) for q in g[1]]; k += len(V)
@@ -142,11 +136,11 @@ class Igreja:
                 for j in range(len(V)): h = 0; o = Vector(O[j]); ao[j] = sum((lambda r: 1 if r is None else min(1, r / alcance))(bv.ray_cast(o, Vector(w), alcance)[3]) for w in W[j]) / nr
             c = .18 + .82 * np.clip(ao * 1.08, 0, 1); at = me.color_attributes.new('COLOR_0', 'FLOAT_COLOR', 'POINT'); at.data.foreach_set('color', np.stack([c, 0 * c, 0 * c + .5, 0 * c + 1], 1).astype(np.float32).ravel()); me.color_attributes.active_color = at; me.calc_loop_triangles(); tris.append(len(me.loop_triangles))
         print(nome, tris, sum(tris), flush=True)
-NB = 13; ZA, ZB, XW = -6., -47., 10.9; PB = (ZA - ZB) / NB; K, AP, ZW, EB = .785, 13.48, -2.4, 12.6; topo = lambda u: AP - abs(u) * K; tt = lambda u: topo(u) - .46  # inclinação, cumeeira, parede da porta e meia largura do telhado, medidas por foto
-TX, TZ, PT, EC, YL, ZL, XE, PE_, EE = 7.0, 2.4, .40, .13, -.65, 8.68, 8.0, .68, .142  # escadaria medida em fotos: patamar da porta, piso e espelho claros, patamar de baixo, degraus escuros
+NB = 13; ZA, ZB, XW = -6., -47., 10.9; PB = (ZA - ZB) / NB; K, AP, ZW, EB = .785, 13.48, -2.4, 12.6; topo = lambda u: AP - abs(u) * K; tt = lambda u: topo(u) - .46
+TX, TZ, PT, EC, YL, ZL, XE, PE_, EE = 7.0, 2.4, .40, .13, -.65, 8.68, 8.0, .68, .142
 def escadaria(g):
     XP = 13.7; G1, G2 = 'gclaro', 'gescuro'; g.lajotas(-TX + .03, TX - .03, ZW, TZ - .36, 0, 1.4, .8, G1); n = 5 if g.q else 1
-    for i in range(5):  # degraus claros que contornam o patamar pelos três lados
+    for i in range(5):
         x, z, y = TX + PT * i, TZ + PT * i, -EC * i; m = 7 if g.q else 1
         for k in range(m): a, b = lerp(-x, x, k / m), lerp(-x, x, (k + 1) / m); g.cx(a + .002, b - .002, y - .035, y, z - PT - .03, z + .025, G1, .011)
         for s in (-1, 1):
@@ -155,12 +149,12 @@ def escadaria(g):
         g.face([(-x, y - EC, z), (x, y - EC, z), (x, y - .03, z), (-x, y - .03, z)], (0, 0, 1), G1)
     x4, z4 = TX + 4 * PT, TZ + 4 * PT; g.lajotas(-XE, XE, z4, ZL - .3, YL, 1.0, .72, G2); g.lajotas(-9.98, -x4, ZW, z4, YL, .8, .9, G2, amarra=0); g.lajotas(x4, 9.98, ZW, z4, YL, .8, .9, G2, amarra=0)
     y, z = YL, ZL
-    for i in range(5):  # degraus escuros
+    for i in range(5):
         w = .33 if i == 0 else PE_; m = 6 if g.q else 1
         for k in range(m): a, b = lerp(-XE, XE, k / m), lerp(-XE, XE, (k + 1) / m); g.cx(a + .002, b - .002, y - .045, y, z - w, z + .03, G2, .013)
         g.face([(-XE, y - EE, z), (XE, y - EE, z), (XE, y - .04, z), (-XE, y - .04, z)], (0, 0, 1), G2); y -= EE; z += PE_
     zE = z - PE_; g.lajotas(-XE, XE, zE, 12.7, y, 1.0, .65, G2)
-    for s in (-1, 1):  # canteiro de cada lado, com guia clara que desce junto com os degraus
+    for s in (-1, 1):
         P = [(.40, YL - .02), (ZL - .2, YL - .02), (zE + .1, y - .02), (12.7, y - .06)]; X = [XE + .14, 11.2, 13.5, 14.6]; dy = [0, .06, .0, -1.1]
         for (c, h0), (d, h1) in zip(P, P[1:]):
             for i, j in ((i, j) for i in range(3) for j in range(3 if g.q else 1)): J_ = 3 if g.q else 1; A, B = (lerp(X[i], X[i + 1], (j + k) / J_) for k in (0, 1)); e0, e1 = (lerp(dy[i], dy[i + 1], (j + k) / J_) for k in (0, 1)); q = [(s * A, h0 + e0, c), (s * A, h1 + e0, d), (s * B, h1 + e1, d), (s * B, h0 + e1, c)]; o = (i * 3 + j) * 1.7; g.face(q, (0, 1, 0), 'terra', [c + o, d + o, d + o, c + o], [0, 0, 1, 1] if j % 2 else [1, 1, 0, 0])
@@ -168,10 +162,10 @@ def escadaria(g):
             l = math.hypot(d - c, h1 - h0); g.com(mv(s * (XE + .07), h0, c, rx=-math.atan2(h1 - h0, d - c)), lambda: g.cx(-.07, .07, -.25, .10, 0, l, 'liso', .012))
         a, b = sorted((s * 10.9, s * XP)); g.lajotas(a, b, -56, -.1, 0, 2.8, 2.6, G1, amarra=0); g.cantaria([(-56, BAIXO), (-5.5, BAIXO), (-5.5, -.045), (-56, -.045)], (s * XP, 0, 0), (0, 0, 1), (0, 1, 0), (s, 0, 0), 0); g.cx(s * XP - .02, s * XP + .05, -.055, -.006, -56, -5.5, G2, .008)
     g.lajotas(-10.9, 10.9, -56, -50.4, 0, 2.8, 1.9, G1, amarra=0); g.cantaria([(-XP, BAIXO), (XP, BAIXO), (XP, -.045), (-XP, -.045)], (0, 0, -56), (1, 0, 0), (0, 1, 0), (0, 0, -1), 0)
-    I = 'inox'; x = 8.0; p = [(TX + .1, 0, -1.9), (TX + 4 * PT + .5, YL, -1.9)]  # corrimão do vão da direita
+    I = 'inox'; x = 8.0; p = [(TX + .1, 0, -1.9), (TX + 4 * PT + .5, YL, -1.9)]
     for a in p: g.tubo([(a[0], a[1] - .05, a[2]), (a[0], a[1] + .9, a[2])], .02, 8, I, 0)
     g.tubo([(p[0][0] - .2, .9, -1.9), (p[0][0], .9, -1.9), (p[1][0], YL + .9, -1.9), (p[1][0] + .15, YL + .9, -1.9)], .021, 8, I)
-def beiral(g, z1, z0):  # telhado dobrado: laje de 42 cm com testeira em dois ressaltos, pingadeira e rufo
+def beiral(g, z1, z0):
     e, h = EB, .42; sl = math.hypot(e, e * K); an = math.atan(K)
     for s in (-1, 1):
         A = lambda u, d, z: (s * u, topo(u) - d, z); n = 12 if g.q else 2; o = (s * K, 1, 0); m = 4 if g.q else 1
@@ -179,7 +173,7 @@ def beiral(g, z1, z0):  # telhado dobrado: laje de 42 cm com testeira em dois re
             a, b = lerp(z0, z1, i / m), lerp(z0, z1, (i + 1) / m)
             for k in range(n // 2 if g.q else 1): N = n // 2 if g.q else 1; u, v = e * k / N, e * (k + 1) / N; q = [A(v, 0, a), A(v, 0, b), A(u, 0, b), A(u, 0, a)]; g.face(q, o, 'telhado', [sl * v / e, sl * v / e, sl * u / e, sl * u / e], [0, 1, 1, 0]); q = [A(v, h, a), A(v, h, b), A(u, h, b), A(u, h, a)]; g.face(q, (-s * K, -1, 0), 'liso', [sl * v / e + i, sl * v / e + i, sl * u / e + i, sl * u / e + i], [.1, .9, .9, .1])
             if g.q and i: g.com(mv(0, AP, a) @ np.array(Matrix.Rotation(-s * an, 4, 'Z')), lambda: g.cx(0, s * sl, -.005, .04, -.025, .025, 'telhado', .010))
-        for z, d in ((z1, 1), (z0, -1)):  # testeira
+        for z, d in ((z1, 1), (z0, -1)):
             f = lambda d0, d1, off, fx, t0, t1: [g.face([A(lerp(0, e, k / n), d1, z + d * off), A(lerp(0, e, (k + 1) / n), d1, z + d * off), A(lerp(0, e, (k + 1) / n), d0, z + d * off), A(lerp(0, e, k / n), d0, z + d * off)], (0, 0, d), fx, [sl * k / n, sl * (k + 1) / n, sl * (k + 1) / n, sl * k / n], [t0, t0, t1, t1]) for k in range(n)]
             v = lambda d0, o0, o1, sn, fx='liso': g.face([A(0, d0, z + d * o0), A(e, d0, z + d * o0), A(e, d0, z + d * o1), A(0, d0, z + d * o1)], (0, sn, 0), fx)
             f(-.03, h + .03, .06, 'viga', 0, 1); v(h + .03, -.09, .06, -1); f(h, h + .03, -.09, 'liso', .3, .35) if 0 else None; g.face([A(0, h, z - d * .09), A(e, h, z - d * .09), A(e, h + .03, z - d * .09), A(0, h + .03, z - d * .09)], (0, 0, -d), 'liso')
@@ -191,11 +185,11 @@ def vaso(g, x, z, h):
     if not g.q and h < .85: return
     gr = h > .85
     g.torno([[0, .15, .15], [.02, .172, .172], [h * .48, .235, .235], [h * .53, .262, .262], [h * .595, .265, .265], [h * .60, .255, .255], [h * .595, .225, .225], [h * .53, .215, .215]], 20 if gr else 10, 'escuro', x, z); g.torno([[h * .53, .216, .216], [h * .545, .0, .0]], 10, 'madeira', x, z); R = np.random.default_rng(int(abs(x) * 31))
-    for i in range((11 if gr else 5) if g.q else 4):  # espada-de-são-jorge
+    for i in range((11 if gr else 5) if g.q else 4):
         a = i * 2.4; b = .03 + .11 * R.random(); H = h * R.uniform(.7, 1.35); ab = R.uniform(.03, .22); V, U = [], []; m = 4 if g.q and gr else 2
         for k in range(m + 1): f = k / m; w = (.034 if g.q else .05) * (1 - f ** 2.6) + .001; r = b + ab * f * f; t = a + math.pi / 2 + f * .7; c = np.array([x + math.cos(a) * r, h * .52 + H * f, z + math.sin(a) * r]); d = np.array([math.cos(t) * w, 0, math.sin(t) * w]); n = np.array([math.cos(a), 0, math.sin(a)]) * w * .35; V += [c - d + n, c, c + d + n]; U += [(f, .2), (f, .9), (f, .2)]
         F = [(k * 3 + j, k * 3 + 1 + j, k * 3 + 4 + j, k * 3 + 3 + j) for k in range(m) for j in range(2)]; g.malha(V, F, 'folha', U); g.malha(V, [f[::-1] for f in F], 'folha', U)
-def porta(g, D):  # duas folhas almofadadas abertas para dentro
+def porta(g, D):
     X0, Y0, W, H = D; X1 = X0 + W; esp = .42; Zf = ZW - esp; M = 'madeira'
     for q, s in ((X0, 1), (X1, -1)): g.face([(q, 0, ZW), (q, 0, Zf), (q, H, Zf), (q, H, ZW)], (s, 0, 0), 'liso')
     g.face([(X0, H, ZW), (X1, H, ZW), (X1, H, Zf), (X0, H, Zf)], (0, -1, 0), 'liso'); g.cx(X0 - .12, X1 + .12, -.03, .018, Zf - .05, ZW + .12, 'gescuro', .008)
@@ -217,7 +211,7 @@ def porta(g, D):  # duas folhas almofadadas abertas para dentro
             g.cx(.10, w - .10, .03, .125, z, z + k * .004, 'bronze', .001)
         if g.q: [g.tubo([(-.004, Y - .07, -e), (-.004, Y + .07, -e)], .014, 8, 'bronze') for Y in (.3, 1.35, 2.4)]
     for s in (-1, 1): g.com(mv(X0 + .075 if s < 0 else X1 - .075, 0, Zb - .05, ry=1.36 if s < 0 else math.pi - 1.36), folha)
-def santo(g):  # São Ludgero: bispo com mitra, casula, báculo e livro
+def santo(g):
     E = 'estatua'; A = np.arange
     g.torno([[.32, .335, .275], [.34, .35, .29], [.5, .325, .265], [.7, .31, .25], [.95, .295, .235], [1.2, .28, .22]], 44, E, prega=lambda a, v: .085 * np.sin(a * 11 + .6 * np.sin(a * 3)) * (1 - v * .6)) if g.q else g.torno([[.32, .335, .275], [1.2, .28, .22]], 18, E)
     g.torno([[.785, .375, .225, 0, .02], [.775, .415, .26, 0, .02], [.80, .43, .275, 0, .02], [.92, .44, .285, 0, .02], [1.05, .435, .285, 0, .02], [1.2, .415, .28, 0, .02], [1.35, .39, .275, 0, .02], [1.5, .36, .262, 0, .015], [1.62, .33, .25, 0, .01], [1.72, .312, .234], [1.80, .285, .213], [1.88, .25, .19], [1.94, .20, .155], [1.985, .13, .115], [2.02, .088, .088]], 48, E, prega=lambda a, v: (1 - v) ** .8 * (.075 * np.sin(a * 7 + 1 + .8 * v) + .04 * np.sin(a * 13 + 2 * v)) - .05 * (1 - v) * np.maximum(0, np.cos(a)))
@@ -241,7 +235,7 @@ def empena(g, fr):
             u0 = 10.9; g.muroP([p(u0, BAIXO), p(E, BAIXO), p(E, y1(E)), p(u0, y1(u0))], z0, z1, 0, 0, 0); g.capa(p(E + .06, y1(E + .06)), p(11.2 if z0 > -2 else u0, y1(11.2 if z0 > -2 else u0)), z0, z1, .035, .0)
         f = sorted((s * (XP - .02), s * F)); g.lajotas(*f, -5, -.10, 0, .9, .9, 'gclaro', amarra=0); g.cantaria([(f[0], BAIXO), (f[1], BAIXO), (f[1], -.03), (f[0], -.03)], (0, 0, -.10), (1, 0, 0), (0, 1, 0), (0, 0, 1), 0); g.cantaria([(-5, BAIXO), (-.10, BAIXO), (-.10, -.02), (-5, -.02)], (s * F, 0, 0), (0, 0, 1), (0, 1, 0), (s, 0, 0), 0)
         a, b = (6.8, 9.95) if s > 0 else (-9.95, -6.6); g.cx(a - .03, b + .03, 4.08, 4.75, -.3, .3, 'viga', .02, 1); g.cx(a - .02, b + .02, 4.75, 4.768, -.33, .33, 'aluminio', .005)
-        q = [(a, tt(a) - .42), (b, tt(b) - .42), (b, tt(b) + .04), (a, tt(a) + .04)]; g.face([(*k, .25) for k in q], (0, 0, 1), 'viga', [0, 4, 4, 0], [.2, .2, 1, 1]); g.face([(*q[0], .25), (*q[1], .25), (*q[1], -.25), (*q[0], -.25)], (0, -1, 0), 'liso'); g.face([(*k, -.25) for k in q], (0, 0, -1), 'liso')  # viga inclinada
+        q = [(a, tt(a) - .42), (b, tt(b) - .42), (b, tt(b) + .04), (a, tt(a) + .04)]; g.face([(*k, .25) for k in q], (0, 0, 1), 'viga', [0, 4, 4, 0], [.2, .2, 1, 1]); g.face([(*q[0], .25), (*q[1], .25), (*q[1], -.25), (*q[0], -.25)], (0, -1, 0), 'liso'); g.face([(*k, -.25) for k in q], (0, 0, -1), 'liso')
     xs = [k * x - .23 for k in (-1, 1) for x in (3.35, 4.47, 5.60, 6.75, 7.90)]; D = (-1.1, 0, 2.4, 2.86) if fr else (-.95, 0, 2.1, 2.5); R, YR, OX = (.82, 4.68, -.10) if fr else (.5, 4.1, .1); fr and [g.muro(*sorted((s * TX, s * 10.1)), YL - .05, 0, ZW, fx='liso') for s in (-1, 1)]; g.muro(-10.1, 10.1, 0, 5.5, ZW, [D, (OX - R - .1, YR - R - .1, 2 * R + .2, 2 * R + .2)] + [(x, 1.35, .46, 4.1) for x in xs] if fr else [D, (OX - R - .1, YR - R - .1, 2 * R + .2, 2 * R + .2)] + [(x, 1.35, .46, 4.1) for x in xs])
     for a, b in ((-10.1, -6), (-6, -2.6), (-2.6, 0), (0, 2.6), (2.6, 6), (6, 10.1)): g.face([(a, 5.5, ZW), (b, 5.5, ZW), (b, max(5.5, tt(b) + .1), ZW), (a, max(5.5, tt(a) + .1), ZW)], (0, 0, 1), 'liso', [a, b, b, a], [0, 0, (tt(b) - 5.3) / 8, (tt(a) - 5.3) / 8])
     for x in xs: g.vitral(x, 1.35, .46, 4.1, ZW, .24, 0)
@@ -262,24 +256,23 @@ YB, YC, BE = 7.35, 11.4, 11.4
 def nave(g, s):
     g.rb = .03
     def f():
-        W = ZA - ZB; js = []; B = 7 if s > 0 else 5  # vão da porta lateral
+        W = ZA - ZB; js = []; B = 7 if s > 0 else 5
         for i in range(NB): x = (i + .5) * PB - .31; js += [(x, 1.1, .62, 4.1)] * (i != B) + [(x, 5.85, .62, .8)]
         m = (B + .5) * PB; D = (m - .8, 0, 1.6, 2.5); g.muro(0, W, 0, YB, 0, js + [D, (m - .5, 3., 1., 1.)], passo=4.); [g.vitral(*j, 0, .26) for j in js]; g.oculo(m, 3.5, .4, 0, 2)
         for a, b in ((-.02, D[0] - .13), (D[0] + D[2] + .13, W + .02)): g.cx(a, b, 0, .3, -.02, .04, 'gescuro', .010)
-        for i in range(NB + 1):  # pilar com capitel que abre para segurar a viga
+        for i in range(NB + 1):
             x = i * PB; e, z = .19, .34; g.cx(x - e, x + e, 0, YB - .5, -.02, z, 'parede', .02, 1); g.cx(x - e - .035, x + e + .035, 0, .34, -.01, z + .04, 'gescuro', .012); a, b = YB - .5, YB
             for q in (-1, 1): g.face([(x + q * e, a, 0), (x + q * e, a, z), (x + q * (e + .16), b, z + .3), (x + q * (e + .16), b, 0)], (q, 0, 0), 'liso')
             g.face([(x - e, a, z), (x + e, a, z), (x + e + .16, b, z + .3), (x - e - .16, b, z + .3)], (0, -.3, 1), 'liso')
         c = BE - XW; n = NB if g.q else 1; [g.cx(lerp(-1.3, W + 1.3, i / n), lerp(-1.3, W + 1.3, (i + 1) / n), YB, YB + .44, .48, c, 'viga', .022 if i in (0, n - 1) else .0, 1) for i in range(n)]; g.face([(-1.3, YB, 0), (W + 1.3, YB, 0), (W + 1.3, YB, .5), (-1.3, YB, .5)], (0, -1, 0), 'liso'); g.cx(-1.32, W + 1.32, YB + .44, YB + .465, .42, c + .04, 'aluminio', .006); g.cx(-1.32, W + 1.32, YB + .40, YB + .46, c - .004, c + .018, 'aluminio', .003)
         for i in (1, 4, 9, 12): x = i * PB + .34; g.tubo([(x, .22, .13), (x, .12, .08), (x, .5, .075), (x, YB, .075)][1:], .05, 12, 'liso', 0); [g.cx(x - .068, x + .068, y, y + .035, 0, .135, 'aluminio', .004) for y in (.8, 2.9, 5.)]
-        for i in (0, 2, 3, 9, 10, 12) if g.q else ():  # condensadoras
+        for i in (0, 2, 3, 9, 10, 12) if g.q else ():
             if s < 0 and not i % 2: continue
             x, y = (i + .5) * PB + .52, 3.1
             for q in (.06, .62): g.cx(x + q, x + q + .04, y - .04, y, 0, .42, 'aluminio', .003); g.tubo([(x + q + .02, y - .3, .01), (x + q + .02, y - .02, .38)], .012, 6, 'aluminio', 0)
             g.cx(x, x + .74, y, y + .52, .1, .39, 'liso', .02); C = (x + .28, y + .26); g.com(mv(C[0], C[1], .391, rx=math.pi / 2), lambda: (g.torno([[0, .21, .21], [.004, .205, .205], [.004, .0, .0]], 14, 'escuro')))
             if g.q: [g.tubo([(C[0] + math.cos(a) * r, C[1] + math.sin(a) * r, .40) for a in np.linspace(0, TAU, 13)], .006, 4, 'aluminio', 0) for r in (.12,)]; [g.tubo([(C[0], C[1], .402), (C[0] + math.cos(k * 1.047) * .2, C[1] + math.sin(k * 1.047) * .2, .402)], .004, 4, 'aluminio', 0) for k in range(4)]; g.tubo([(x + .7, y + .1, .2), (x + .72, y - .2, .12), (x + .7, y - .6, .03)], .014, 6, 'liso')
-        # varanda lateral: laje inclinada entre dois muros de pedra
-        a, b = (B - 1) * PB - .28, (B + 2) * PB + .28; q0, zf, ks = 7.2, 6.2, .5; yl = lambda z: q0 - z * ks; an = math.atan(ks); l = math.hypot(zf, zf * ks)  # medido em foto: a laje nasce logo abaixo da calha e o muro só começa a 5,5 m da parede
+        a, b = (B - 1) * PB - .28, (B + 2) * PB + .28; q0, zf, ks = 7.2, 6.2, .5; yl = lambda z: q0 - z * ks; an = math.atan(ks); l = math.hypot(zf, zf * ks)
         def laje():
             n = 5 if g.q else 1
             for i in range(n): u, v = lerp(a - .5, b + .5, i / n), lerp(a - .5, b + .5, (i + 1) / n); g.cx(u - .003, v + .003, -.28, 0, 0, l, 'liso', .016 if n == 1 else .0); g.q and i and g.cx(u - .025, u + .025, -.005, .035, 0, l, 'telhado', .008)
@@ -300,7 +293,7 @@ def nave(g, s):
     g.com(mv(XW, 0, ZA, ry=math.pi / 2) if s > 0 else mv(-XW, 0, ZB, ry=-math.pi / 2), f)
     for p, q in ((ZA, ZW), (-53 - ZW, ZB)): c = (p + q) / 2; w = abs(q - p) / 2; g.com(mv(s * XW, 0, c, ry=s * math.pi / 2), lambda: g.muro(-w, w, 0, 4.75, 0)); k = ZA + .5 if p == ZA else ZB - .5; g.com(mv(s * XW, 0, k, ry=s * math.pi / 2), lambda: g.muro(-.5, .5, 4.75, YB, 0, fx='liso'))
     g.rb = .010
-def agua(g, ye, yc, e, z1, z0):  # duas águas com emendas em pé, beiral com espessura
+def agua(g, ye, yc, e, z1, z0):
     sl = math.hypot(e, yc - ye); an = math.atan2(yc - ye, e); n = round((z1 - z0) / 1.45)
     for s in (-1, 1):
         A = lambda f, d, z: (s * e * (1 - f), lerp(ye, yc, f) - d, z); m = 3 if g.q else 1
@@ -313,7 +306,7 @@ def agua(g, ye, yc, e, z1, z0):  # duas águas com emendas em pé, beiral com es
     g.tubo([(0, yc, z0), (0, yc, z1)], .10, 10, 'aluminio')
 def telhados(g):
     agua(g, YB + .43, YC, BE, -4.6, -48.4); ye = lerp(YB + .43, YC, 1 - 7.1 / BE); yt = 15.5; agua(g, ye + .5, yt, 7.35, -25.0, -38.3)
-    for z, o in ((-25.5, 1), (-37.8, -1)):  # empena de vidro do bloco alto
+    for z, o in ((-25.5, 1), (-37.8, -1)):
         pe = lambda x: lerp(YC + .04, ye + .42, abs(x) / 6.6)
         for q in (-1, 1): P = [(q * 6.6, pe(6.6), z), (0, pe(0), z), (0, yt - .3, z)]; P = P if q * o < 0 else P[::-1]; P = P if np.cross(np.subtract(P[1], P[0]), np.subtract(P[2], P[0]))[2] * o > 0 else P[::-1]; g.poe('vitral', P, [(0, 1, 2)], [[(.75 + p[0] / 40, .25 + (p[1] - 11) / 20) for p in P]])
         def bar(a, b, w, d=.05): a, b = np.array(a), np.array(b); l = np.hypot(*(b - a)); g.com(mv(a[0], a[1], z) @ np.array(Matrix.Rotation(math.atan2(*(b - a)[::-1]), 4, 'Z')), lambda: g.cx(0, l, -w, w, -d, d + .02, 'liso', .008))
@@ -323,14 +316,14 @@ def telhados(g):
         bar((0, YC), (0, yt - .3), .06); g.cx(-.26, .26, YC + .2, yt - .75, z - .09, z + .09, 'vermelho', .01); g.cx(-.85, .85, YC + 2.0, YC + 2.5, z - .09, z + .09, 'vermelho', .01)
     for s in (-1, 1): g.com(mv(s * 7, 0, -31.65, ry=s * math.pi / 2), lambda: g.muro(-6.1, 6.1, ye - .3, ye + .6, 0, fx='viga'))
     ny = lambda x: lerp(YB + .43, YC, 1 - x / BE); x0 = (AP - YC) / (K - (YC - YB - .43) / BE)
-    for z, o in ((-4.95, 1), (-48.05, -1)):  # oitão branco entre o telhado da frente e o da nave
+    for z, o in ((-4.95, 1), (-48.05, -1)):
         for q in (-1, 1): P = [(q * x0, ny(x0) - .02, z), (q * XW, topo(XW) - .3, z), (q * XW, ny(XW) - .02, z)]; g.face(P, (0, 0, o), 'liso', [0, 7, 7], [.9, .1, .8])
 
 def sino(g, x, z, y, k):
     pf = [(1.02, .60), (.98, .615), (.90, .56), (.78, .49), (.62, .42), (.45, .37), (.3, .34), (.16, .32), (.08, .285), (.03, .20), (0, .06), (-.02, .0)]; B = 'bronze'; g.torno([[y - a * k, r * k, r * k] for a, r in pf], 16, B, x, z); g.torno([[y - a * k, r * k, r * k] for a, r in ((.12, .01), (.14, .24), (.3, .30), (.6, .37), (.85, .47), (1.02, .595))], 12, B, x, z)
     if g.q: [g.torno([[y - a * k - .014, r * k, r * k], [y - a * k, (r + .022) * k, (r + .022) * k], [y - a * k + .014, r * k, r * k]], 16, B, x, z) for a, r in ((.74, .474), (.70, .455), (.24, .330))]
     g.tubo([(x, y - .92 * k, z), (x, y - .1, z)], .028 * k, 8, 'escuro'); g.bola(x, y - .98 * k, z, .09 * k, .10 * k, .09 * k, 12, 'escuro'); g.cx(x - .44 * k, x + .44 * k, y + .03, y + .25, z - .1, z + .1, 'madeira', .02); [g.cx(x + s * .2 * k - .022, x + s * .2 * k + .022, y - .05, y + .28, z - .12, z + .12, 'escuro', .006) for s in (-1, 1)]
-def torre(g):  # quatro triângulos que se encostam no topo; entre eles a quina é funda, e a planta vira uma cruz fina lá em cima
+def torre(g):
     B, YP, YA, YS, HS, es = 3.5, 22.5, 16.15, 3.45, 1.96, .28; fz = lambda y: lerp(B, 3.05, y / YP); hw = lambda y: B * (1 - y / YP); va = lambda y: lerp(B, .09, y / YP); bor = lambda y: HS * (YA - y) / (YA - YS) if YS <= y <= YA else 0
     ys = [BAIXO, 0, 1.7, YS, *(np.linspace(YS, YA, 9)[1:-1] if g.q else [9.8]), YA, 18.2, 20.4, YP]
     def lado():
@@ -339,8 +332,8 @@ def torre(g):  # quatro triângulos que se encostam no topo; entre eles a quina 
                 a0, a1 = min(hw(y0), B), max(hw(y1), .012); b0, b1 = bor(y0 + 1e-6), bor(y1 - 1e-6) if y1 <= YA else 0; z0, z1 = min(fz(y0), B), fz(y1); v0, v1 = min(va(y0), B), va(y1); t = lambda y: 1 - (YP - y) / 5.25
                 if y0 < YS: b0 = b1 = HS + .02 if y0 >= 1.7 or 1 else 0
                 fx = 'parede' if y0 > YA + 1 else 'liso'; T = (max(0, t(y0)), max(0, t(y1))) if fx == 'parede' else (.05, .9)
-                g.face([(s * b0, y0, z0), (s * a0, y0, z0), (s * a1, y1, z1), (s * b1, y1, z1)], (0, 0, 1), 'liso', [y0 + b0, y0 + a0, y0 + a1, y0 + b1], [.1, .1, .8, .8])  # moldura
-                g.face([(s * a0, y0, z0), (s * v0, y0, v0), (s * v1, y1, v1), (s * a1, y1, z1)], (s, 0, 0), fx, [y1 * 3 + z0, y1 * 3 + v0, y1 * 3 + v1, y1 * 3 + z1], [T[0], T[0], T[1], T[1]])  # aba da quina funda
+                g.face([(s * b0, y0, z0), (s * a0, y0, z0), (s * a1, y1, z1), (s * b1, y1, z1)], (0, 0, 1), 'liso', [y0 + b0, y0 + a0, y0 + a1, y0 + b1], [.1, .1, .8, .8])
+                g.face([(s * a0, y0, z0), (s * v0, y0, v0), (s * v1, y1, v1), (s * a1, y1, z1)], (s, 0, 0), fx, [y1 * 3 + z0, y1 * 3 + v0, y1 * 3 + v1, y1 * 3 + z1], [T[0], T[0], T[1], T[1]])
                 if y0 >= YS:
                     i0, i1 = max(b0, a0 - es), max(b1, a1 - es, .004); g.face([(s * b0, y0, z0 - es), (s * max(b0, a0 - .02), y0, z0 - es), (s * max(b1, a1 - .02), y1, z1 - es), (s * b1, y1, z1 - es)], (0, 0, -1), 'liso'); g.face([(s * (a0 - .02), y0, z0), (s * (v0 - .02), y0, v0 - .02), (s * (v1 - .02), y1, v1 - .02), (s * (a1 - .02), y1, z1)], (-s, 0, 0), 'liso')
                     if b0 > .001: g.face([(s * b0, y0, z0), (s * b1, y1, z1), (s * b1, y1, z1 - es), (s * b0, y0, z0 - es)], (-s, 0, 0), 'liso')
@@ -348,7 +341,7 @@ def torre(g):  # quatro triângulos que se encostam no topo; entre eles a quina 
         z = fz(YS); g.cx(-HS - .03, HS + .03, YS - .62, YS, z - .5, z + .012, 'viga', .02, 1)
         g.com(mv(0, 0, 0) @ np.array(Matrix.Translation((0, 0, B - .03)) @ Matrix.Rotation(-math.atan2(B - 3.05, YP), 4, 'X')), lambda: g.cantaria([(-HS - .06, BAIXO), (HS + .06, BAIXO), (HS + .06, YS - .55), (-HS - .06, YS - .55)], (0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1), 0, .4))
         N, pa, w = (13, .285, .075) if g.q else (7, .52, .13)
-        for i in range(-(N // 2), N // 2 + 1):  # brises em pé
+        for i in range(-(N // 2), N // 2 + 1):
             u = i * pa; yt = YA - abs(u) * (YA - YS) / HS - (.12 if i else .5)
             if yt < YS + .5: continue
             zz = lambda y: fz(y) - .10; V = [(u + a, q, zz(q) + b) for q in (YS, yt) for a, b in ((-w, 0), (w, 0), (w, -.05), (-w, -.05))]; g.malha(V, [(k, (k + 1) % 4, 4 + (k + 1) % 4, 4 + k) for k in range(4)], 'liso', [(q, .2 + .1 * k) for q in (YS, yt) for k in range(4)])

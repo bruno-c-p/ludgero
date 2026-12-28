@@ -1,16 +1,12 @@
-/// Levantar do chão, de costas ou de bruços, com o movimento capturado (atos.blood), e as contas de perna que o resto das poses usa.
 namespace jogo
 
-/// Quadros da captura que valem: antes deles a pessoa ainda está deitada sem se mexer.
 const DO_CHAO: [f32; 2] = [10.0, 3.0]
 
-/// A que distância do lugar onde ela fica de pé está o quadril de quem ainda está deitada, para a frente.
 pub fn Gente.sai_do_chao(g: Gente, av: u64, brucos: bool) -> f32 {
     let k = if brucos { DE_BRUCOS } else { DE_COSTAS }
     g.atos[k].r[DO_CHAO[if brucos { 1u64 } else { 0u64 }].to_u64() * 3 + 2] * g.av[av].hq / g.atos[k].hq
 }
 
-/// Perna com o tornozelo em (z, y) a partir do quadril: coxa, joelho e pé.
 pub fn perna_ate(z: f32, y: f32, ponta: f32, a: f32, b: f32) -> [f32; 3] {
     let d = std.f32.min(hip(z, y), (a + b) * 0.9985)
     let k = 3.14159265f32 - arco((a * a + b * b - d * d) / (2.0 * a * b))
@@ -22,7 +18,6 @@ pub fn arco(c: f32) -> f32 {
     std.f32.atan2(std.f32.sqrt(1.0f32 - x * x), x)
 }
 
-/// Comprimento da coxa, da canela e altura do tornozelo.
 pub fn Avatar.pernas(a: Avatar) -> [f32; 3] {
     let d: [f32; 3] = [0.0f32; 3]
     for (k, i) in [(0u64, 15u64), (1u64, 16u64)] {
@@ -39,18 +34,15 @@ pub fn Avatar.pernas(a: Avatar) -> [f32; 3] {
 
 pub fn Avatar.repouso(a: Avatar, i: u64) -> [f32; 4] { [a.rq[i * 4], a.rq[i * 4 + 1], a.rq[i * 4 + 2], a.rq[i * 4 + 3]] }
 
-/// Giro de referência do osso `i`: em pé, com braços e pernas caídos.
 pub fn Avatar.caido_de_pe(a: Avatar, i: u64) -> [f32; 4] {
     let r = a.repouso(i)
     let o = i
-    // os dedos vão com a mão
     if i > 27 { o = if i < 38 { 10 } else { 14 } }
     if o < 8 || o == 11 || o == 18 || o > 21 { return r }
     let fim = if o == 10 { 32u64 } else if o == 14 { 42u64 } else { o + 1 }
     junta_giro(giro_entre([a.rp[fim * 3] - a.rp[o * 3], a.rp[fim * 3 + 1] - a.rp[o * 3 + 1], a.rp[fim * 3 + 2] - a.rp[o * 3 + 2]], [0.0, -1.0, 0.0]), r)
 }
 
-/// Deixa em `g.q` e `g.p` o corpo que se levanta; `u` vai de 0, no chão, a 1, de pé.
 pub fn Gente.levantando(mut g: Gente, av: u64, u: f32, brucos: bool) {
     let k = if brucos { DE_BRUCOS } else { DE_COSTAS }
     let de = DO_CHAO[if brucos { 1u64 } else { 0u64 }]

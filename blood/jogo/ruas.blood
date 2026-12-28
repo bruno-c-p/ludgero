@@ -1,5 +1,3 @@
-/// O que cobre o terreno: asfalto, lajota, terra, calçada, guia, pintura da rua, praça, rio, postes. Tudo numa malha
-/// só, em blocos de 256 m.
 namespace jogo
 
 pub const ASFALTO: u32 = 40
@@ -17,32 +15,25 @@ pub struct Bloco { pub ini: u32, pub fim: u32, pub agua_ini: u32, pub agua_fim: 
 
 pub struct Rua {
     pub p: Vec<f32>, pub larg: f32, pub piso: u8, pub nome: str, pub carro: bool, pub ponte: bool, pub principal: bool
-    /// metros andados até cada ponto e no total
     pub l: Vec<f32>, pub len: f32
     pub classe: Classe, pub cidade: bool, pub canteiro: bool
-    /// carros param nela: 0 não, 1 de um lado, 2 dos dois
     pub vaga: u32
-    /// numa ponte, a altura do terreno nas duas cabeceiras
     pub cabeceiras: [f32; 2]
 }
 
 @derive(Copy, Eq)
 pub enum Classe { Tronco, Media, Comum, Servico, Pe }
 
-/// Quanto movimento a rua tem: avenida e rua de ligação puxam carro e gente, rua de bairro fica calma.
 pub fn Rua.movimento(r: Rua) -> f32 { if r.classe == .Tronco { 1.0 } else if r.classe == .Media { 0.7 } else { 0.2 } }
 
 pub struct Ruas {
     pub ruas: Vec<Rua>, pub postes: Vec<f32>
-    /// cruzamento em cada ponta (duas por rua) e, por cruzamento, as pontas que se encontram: rua * 2 + ponta
     pub no: Vec<u32>, pub pontas: Vec<Vec<u32>>
-    /// de dia o trânsito se junta na rua de quem joga
     pub juntas: bool
 }
 
 pub fn Ruas.vazia() -> Ruas { Ruas { ruas: [], postes: [], no: [], pontas: [], juntas: true } }
 
-/// Lê o índice da cidade: rio, prédios por quadrado e eixos das ruas.
 pub fn Ruas.le(mut m: Mundo, j: Json) -> Ruas {
     for p in j.itens(j.em(0, "river")) { for k in 0..3u64 { m.rio.push(j.f(j.item(p, k))) } }
     for b in j.itens(j.em(0, "bld")) {
@@ -71,12 +62,11 @@ pub fn Ruas.le(mut m: Mundo, j: Json) -> Ruas {
             carro: classe != "footway" && classe != "steps" && classe != "path", ponte: j.num(j.item(q, 4)) != 0.0, principal,
         })
     }
+    for i in j.nums(j.em(0, "cant")) { r.ruas[i.to_u64()].canteiro = true }
     r
 }
 
-/// Junta as pontas de rua que se encontram num cruzamento.
 pub fn Ruas.emenda(mut r: Ruas) {
-    for i in CANTEIRO { r.ruas[i.to_u64()].canteiro = true }
     let lugar: Vec<f32> = []
     for i in 0..r.ruas.len() {
         for e in 0..2u64 {
@@ -110,10 +100,8 @@ pub fn Ruas.emenda(mut r: Ruas) {
     }
 }
 
-/// Quantas ruas se encontram na ponta `e` da rua `i`.
 pub fn Ruas.grau(r: Ruas, i: u64, e: u64) -> u64 { r.pontas[r.no[i * 2 + e].to_u64()].len() }
 
-/// Lugar e direção a `d` metros do começo: x, z, dx, dz.
 pub fn Rua.em(r: Rua, d0: f32) -> (f32, f32, f32, f32) {
     let d = limita(d0, 0.0, r.len)
     let i: u64 = 1
@@ -127,12 +115,10 @@ pub fn Rua.em(r: Rua, d0: f32) -> (f32, f32, f32, f32) {
     (mistura(ax, bx, t), mistura(az, bz, t), (bx - ax) / c, (bz - az) / c)
 }
 
-/// Do eixo ao meio da faixa; onde há vaga o carro anda mais perto do eixo para não raspar nos parados.
 pub fn Rua.faixa_de(r: Rua) -> f32 {
     if r.canteiro { 0.3 } else if r.vaga > 0 { std.f32.max(0.9, (r.larg / 2.0 - 1.55) / 2.0) } else if r.larg > 4.6 { r.larg * 0.25 } else { 0.4 }
 }
 
-/// Rua de carro mais perto de um lugar: qual, a quantos metros do começo e a que distância.
 pub fn Ruas.perto(r: Ruas, x: f32, z: f32, so_cidade: bool, menos: u64) -> (u64, f32, f32) {
     let qual = NAO
     let onde: f32 = 0.0
@@ -159,7 +145,6 @@ pub fn Ruas.perto(r: Ruas, x: f32, z: f32, so_cidade: bool, menos: u64) -> (u64,
     (qual, onde, std.f32.sqrt(bd))
 }
 
-/// Os vãos das pontes, para as rodas e os pés.
 pub fn Ruas.vaos(r: Ruas, mut m: Mundo) {
     for q in r.ruas {
         if !q.ponte || q.p.len() < 4 { continue }
@@ -187,7 +172,6 @@ pub fn Ruas.vaos(r: Ruas, mut m: Mundo) {
     }
 }
 
-/// Monta a malha do bloco (bi, bj).
 pub fn bloco(mut f: Malha, m: Mundo, r: Ruas, bi: u64, bj: u64) -> Bloco {
     let ini = f.i.len().to_u32()
     let v0 = f.conta()
@@ -204,15 +188,12 @@ pub fn bloco(mut f: Malha, m: Mundo, r: Ruas, bi: u64, bj: u64) -> Bloco {
     Bloco { ini, fim: agua, agua_ini: agua, agua_fim: f.i.len().to_u32(), caixa }
 }
 
-/// Altura do tabuleiro: reta entre as cabeceiras, com um arco leve. A passarela sobe nas pontas e pende no meio, como é desenhada.
 pub fn tabuleiro(r: Rua, t: f32) -> f32 {
     let arco = std.f32.sin(t * 3.14159)
     mistura(r.cabeceiras[0], r.cabeceiras[1], t) + 0.06 + (if r.classe == .Pe { 1.2f32 * std.f32.min(1.0, std.f32.min(t, 1.0f32 - t) * 8.0) - arco * 1.5 } else { arco * 0.5 })
 }
 
-/// Cano de `n` lados, com as medidas da textura de Geo.cyl em game/js/core.js.
 priv fn cano(mut f: Malha, xa: f32, ya: f32, za: f32, xb: f32, yb: f32, zb: f32, ra: f32, rb: f32, n: u32, t: Tinta) {
-    // dois eixos que cruzam o cano
     let dx = xb - xa
     let dy = yb - ya
     let dz = zb - za
@@ -241,7 +222,6 @@ priv fn cano(mut f: Malha, xa: f32, ya: f32, za: f32, xb: f32, yb: f32, zb: f32,
     }
 }
 
-/// Viga reta: comprimento, altura e largura, com o comprimento no rumo (bx, bz).
 priv fn viga(mut f: Malha, x: f32, y: f32, z: f32, c: f32, h: f32, l: f32, bx: f32, bz: f32, t: Tinta) {
     let a = c / 2.0
     let b = h / 2.0
@@ -261,10 +241,8 @@ priv fn viga(mut f: Malha, x: f32, y: f32, z: f32, c: f32, h: f32, l: f32, bx: f
     }
 }
 
-/// Poste com as medidas de buildings.js: as travessas atravessam a rua, no rumo do braço.
 priv fn poste(mut f: Malha, x: f32, y: f32, z: f32, bx: f32, bz: f32, sorte: f32) {
     cano(mut f, x, y - 0.3, z, x, y + 9.0, z, 0.17, 0.11, 10, Tinta { tipo: POSTE, cor: 0x909DA3 })
-    // um em cada seis leva transformador, do lado de trás
     if sorte < 0.16 {
         let ferro = Tinta { tipo: 22, cor: 0xA2A09A }
         let cx = x - bx * 0.45

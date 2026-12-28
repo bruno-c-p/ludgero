@@ -1,5 +1,3 @@
-# Texturas dos objetos escaneados: uma de cor (já com a oclusão) e uma com normal x, normal y e rugosidade, cada ladrilho no lugar que objetos.mjs marcou.
-# Uso: python3 -I pipeline/objetos_atlas.py PASTA_OBJETOS game/mat
 import sys, json, glob, os
 from pathlib import Path
 import numpy as np

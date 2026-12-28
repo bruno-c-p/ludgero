@@ -1,7 +1,7 @@
 name: Publicar em gta-sao-ludgero-teste
 on:
   push:
-    branches: [claude/project-thread-5d4lab]
+    branches: [main]
     paths: [servidor/teste-no-ar.txt]
 permissions:
   contents: read

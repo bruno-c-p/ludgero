@@ -1,10 +1,10 @@
 from bairro import *
 from dest2_pecas import *
 AM, BC_ = 0xe0b93a, 0xe8e6de
-def posto(p): # e7: pátio e fila de ciprestes do posto da esquina; a cobertura e as bombas são as de q_b_henriquebruning2 (é o mesmo posto, e a aérea só mostra uma). x = s - 202
+def posto(p):
     L = p.L; tapete(p, 0, L, -18.8, .02, 'concreto', 0xa3a097, .16, 5)
     tapete(p, .3, 8.6, -1.7, -.2, 'grama', 0x8b9a5e, .2, 4); [cipreste(p, x, -.95, 3.6, .55) for x in (1.2, 2.9, 4.6, 6.3, 8.)]
-def oficina(p, l, c): # e11: painel azul na largura toda, porta e janela de vidro; à esquerda o portão cinza recuado
+def oficina(p, l, c):
     W, D = c['w'], c['d']; CI_ = 0xa9b6bf
     if c is not l.casas[0]: 
         h = 3.2; caixa(p, (0, W, -D, -1.2, h), CI_, dict(a=[dict(k='G', x=.3, y=.02, w=round(W - .6, 1), h=2.7, c=0x8d9296, pt=2, rc=CI_)])); cobre(p, 'plat', 0, W, -D, -1.2, h, 'fibro', CI_, pl=.6, forro=0); solido(p, 0, W, -D, -1.2, -1.5, h + chao_plat(.6)); return

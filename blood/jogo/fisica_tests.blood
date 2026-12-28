@@ -1,0 +1,88 @@
+namespace jogo
+
+test "FIS01 toda linha de FROTA divide por numero positivo nas contas do carro" {
+    for i in 0..VEICULOS {
+        for pm in [false, true] {
+            let f = FROTA[i]
+            if pm {
+                f.v = 42.0
+                f.massa = 900.0
+                f.grip = 1.05
+            }
+            assert f.v > 0.0 && f.terra > 0.0
+            assert f.wb > 0.0 && f.a > 0.0 && f.a < f.wb
+            assert G * (f.wb - f.a) / f.wb - 2.2 > 0.0
+            assert G * f.a / f.wb - 2.6 > 0.0
+            assert f.k2 > 0.0 && f.massa > 0.0 && f.resiste > 0.0
+            assert f.piso > 0.0 && f.r > 0.0 && f.grip > 0.0
+            assert f.frente > 0.0 && f.tras > 0.0 && f.alta < 1.0
+            assert f.ganho <= 0.0 || f.atraso > 0.0
+            assert f.nm <= 6
+            if f.nm > 0 {
+                assert f.folga > 0.0
+                for m in 0..f.nm { assert f.marchas[m] > 0.0 }
+            }
+            assert f.hx > 0.0 && f.hz > 0.0 && f.volante >= 0.0
+        }
+    }
+    for k in 0..9u64 { assert ATRITO[k] > 0.0 }
+}
+
+test "FIS02 a mola da carroceria e estavel no maior passo que o quadro permite" {
+    let h: f32 = 0.1 / std.f32.ceil(0.1 / 0.02)
+    assert h <= 0.02 + 0.000001
+    for i in 0..VEICULOS {
+        let f = FROTA[i]
+        let k = f.mola * 1.25
+        assert f.mola >= 0.0 && f.amort >= 0.0
+        assert h * f.amort < 2.0
+        assert h * h * k < 4.0 - 2.0 * h * f.amort
+        assert f.curso > 0.0
+    }
+}
+
+test "FIS03 um passo com dt zero deixa o carro NaN para sempre" {
+    let zero: f32 = 0.0
+    let f: f32 = 0.0
+    let f0 = f
+    let af = (f - f0) / zero
+    assert af != af
+    let eixo = chega(0.0, limita(af, -11.0, 9.0), 14.0, zero)
+    assert eixo != eixo
+    for dt in [0.0005f32, 0.016, 0.1, 5.0] {
+        let e2 = chega(eixo, limita(1.0, -11.0, 9.0), 14.0, dt)
+        assert e2 != e2
+    }
+    let fi = FROTA[FUSCA]
+    let tr = limita(eixo * fi.cg / fi.wb, -2.6, 2.2)
+    assert tr != tr
+    let nf = G * (fi.wb - fi.a) / fi.wb - tr
+    let mf = 1.0f32 * fi.frente * nf
+    let q = limita(0.0f32 - 0.3 * mf * 1.0, -5.0, 5.0)
+    assert q != q
+    assert !(hip(q, q) < 0.35)
+    assert limita(100.0 + q * 0.016, X0 + 40.0, X0 + LADO_X - 42.0) != limita(100.0 + q * 0.016, X0 + 40.0, X0 + LADO_X - 42.0)
+    let af2 = (f - f0) / 0.0005f32
+    assert af2 == 0.0
+}
+
+test "FIS04 o passo de fisica do jogo fica entre 0.0005 e 0.02" {
+    for k in 0..20000u64 {
+        let dt = limita(0.0004 + k.to_f32() * 0.000005, 0.0005, 0.1)
+        for longe in [false, true] {
+            let n = limita(std.f32.ceil(dt / (if longe { 0.02f32 } else { 0.0095f32 })), 1.0, 8.0)
+            let h = dt / n
+            assert h >= 0.0005 * 0.9999 && h <= 0.02 * 1.0001
+            assert n.to_u64() >= 1 && n.to_u64() <= 8
+        }
+    }
+}
+
+test "FIS05 perna com tornozelo no quadril e ossos iguais sai NaN" {
+    let p = perna_ate(0.0, 0.0, 0.0, 0.45, 0.45)
+    assert p[0] != p[0]
+    let q = perna_ate(0.0, 0.0, 0.0, 0.45, 0.42)
+    assert q[0] == q[0] && q[1] == q[1] && q[2] == q[2]
+    let r = perna_ate(0.1, -0.8, 0.0, 0.45, 0.42)
+    assert r[0] == r[0] && r[1] == r[1]
+}

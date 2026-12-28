@@ -1,4 +1,3 @@
-// Mipmaps do recorte das folhas (ver veg_glb.js). Mesma conta em precisão simples passo a passo.
 const f = Math.fround;
 function mips(im) {
   let w = im.width, h = im.height; const g = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); im.close(); let D = Float32Array.from(g.getImageData(0, 0, w, h).data); const N = [{ D, w, h }]; let alvo = 0; for (let i = 3; i < D.length; i += 4) if (D[i] > 127) alvo++; alvo /= D.length / 4;

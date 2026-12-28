@@ -1,29 +1,20 @@
-/// O que está atrás de prédio não vai para a placa. As paredes de verdade das construções de perto são pintadas numa grade pequena,
-/// que guarda até onde a vista chega em cada casa; quem cabe inteiro atrás disso fica de fora do quadro. Na dúvida, desenha.
 namespace jogo
 
-/// As obras de uma malha de quadra e as paredes dela que escondem o que está atrás.
 pub struct Partes { pub l: Vec<Pedaco>, pub tampas: Vec<Solido> }
 
 pub fn Partes.vazias() -> Partes { Partes { l: [], tampas: [] } }
 
-/// Corpo de prédio ou muro grande e alto o bastante para valer a conta.
 pub fn Solido.tapa_vista(s: Solido) -> bool { s.r == 0.0 && std.f32.max(s.hx, s.hz) > 1.3 && s.topo - s.base > 3.2 }
 
-/// Lado da casinha em que a parede é conferida, em metros.
 const PASSO_TAMPA: f32 = 0.25
-/// Janela e porta ficam até isto para dentro da parede e ainda contam como fechadas; a tampa encolhe um pouco mais.
 const RECUO: f32 = 0.45
 const FOLGA_TAMPA: f32 = 0.5
 
-/// O ponto a `p` do meio não está rente a nenhum dos dois lados que ficam a `meio` dele.
 priv fn longe_do_lado(p: f32, meio: f32) -> bool {
     let (a, b) = (p - meio, 0.0f32 - p - meio)
     (a < 0.0f32 - RECUO || a > 0.3) && (b < 0.0f32 - RECUO || b > 0.3)
 }
 
-/// O primeiro canto (x e z) de cada triângulo de parede da malha, a partir do índice `de`, e qual triângulo é. Quem procura as tampas de vários
-/// volumes na mesma malha passa por esta lista em vez de reler a malha inteira para cada um.
 @overflow(wrap)
 pub fn cantos_de(f: Malha, de: u64) -> Vec<(f32, f32, u32)> {
     let l: Vec<(f32, f32, u32)> = Vec.with_capacity((f.i.len() - de) / 3)
@@ -34,8 +25,6 @@ pub fn cantos_de(f: Malha, de: u64) -> Vec<(f32, f32, u32)> {
     l
 }
 
-/// Confere na malha, nos triângulos de `cantos` (ver `cantos_de`), que paredes do volume existem mesmo. Fechado dos quatro lados, vira um corpo só; senão,
-/// de cada lado entra o maior pedaço fechado, como uma placa. Garagem aberta, varanda e telheiro não escondem nada.
 @overflow(wrap)
 pub fn tampas_de(f: Malha, cantos: [(f32, f32, u32)], s: Solido, mut fica: Vec<Solido>) {
     let ny = std.num.min(((s.topo - s.base) / PASSO_TAMPA).to_u64(), 160u64)
@@ -44,10 +33,8 @@ pub fn tampas_de(f: Malha, cantos: [(f32, f32, u32)], s: Solido, mut fica: Vec<S
     if ny < 8 || (nu < 8 && nv < 8) { return }
     let lados: [Vec<bool>; 4] = [Vec.filled(nv * ny, false), Vec.filled(nv * ny, false), Vec.filled(nu * ny, false), Vec.filled(nu * ny, false)]
     for (x, z, qual) in cantos {
-        // quase todo triângulo é de outra parede: o primeiro canto já diz que ele não encosta em lado nenhum
         if longe_do_lado((x - s.x) * s.c + (z - s.z) * s.s, s.hx) && longe_do_lado((z - s.z) * s.c - (x - s.x) * s.s, s.hz) { continue }
         let t = qual.to_u64()
-        // cada canto: ao longo de um lado, ao longo do outro, altura
         let p: [f32; 9] = [0.0f32; 9]
         for k in 0..3u64 {
             let i = f.i[t * 3 + k]
@@ -77,7 +64,6 @@ pub fn tampas_de(f: Malha, cantos: [(f32, f32, u32)], s: Solido, mut fica: Vec<S
             cobre(mut lados[lado], n, ny, a)
         }
     }
-    // as fileiras fechadas nos quatro lados, para cima e para baixo da altura do peito
     let cheia: Vec<bool> = Vec.filled(ny, true)
     for lado in 0..4u64 {
         let n = if lado < 2 { nv } else { nu }
@@ -117,18 +103,15 @@ pub fn tampas_de(f: Malha, cantos: [(f32, f32, u32)], s: Solido, mut fica: Vec<S
     }
 }
 
-/// O maior retângulo todo marcado: colunas e fileiras, de onde até onde.
 @overflow(wrap)
 priv fn maior_cheio(g: [bool], n: u64, ny: u64) -> (u64, u64, u64, u64) {
     let r = (0u64, 0u64, 0u64, 0u64)
     let maior: u64 = 0
-    // quantas marcadas seguidas há de cada casa para baixo
     let h: Vec<u64> = Vec.filled(n, 0)
     for y in 0..ny {
         for x in 0..n { h[x] = if g[y * n + x] { h[x] + 1 } else { 0 } }
         for x in 0..n {
             if h[x] == 0 || h[x] * n <= maior { continue }
-            // com a vizinha da esquerda tão alta quanto esta, o retângulo maior começa antes
             if x > 0 && h[x - 1] >= h[x] { continue }
             let baixa = h[x]
             for k in x..n {
@@ -144,12 +127,9 @@ priv fn maior_cheio(g: [bool], n: u64, ny: u64) -> (u64, u64, u64, u64) {
     r
 }
 
-/// A casinha `x` está do lado de fora da aresta?
 @inline
 priv fn fora_da_aresta(x: u64, r: f32, a: f32, sy: f32, v: f32) -> bool { (r - (x.to_f32() - a) * sy) * v < -0.001 }
 
-/// Deixa em `lo..hi` só as casinhas da fileira que ficam dentro da aresta. A conta diz onde ela corta a fileira, e o teste de cada casinha
-/// acerta a ponta: dá o mesmo que testar uma por uma, que levava 150 ms na abertura.
 @overflow(wrap)
 priv fn apara_fila(r: f32, a: f32, sy: f32, v: f32, mut lo: u64, mut hi: u64) {
     if lo >= hi { return }
@@ -170,7 +150,6 @@ priv fn apara_fila(r: f32, a: f32, sy: f32, v: f32, mut lo: u64, mut hi: u64) {
     }
 }
 
-/// Marca as casinhas cujo centro cai no triângulo.
 @overflow(wrap)
 priv fn cobre(mut g: Vec<bool>, n: u64, ny: u64, a: [f32; 6]) {
     let area = (a[2] - a[0]) * (a[5] - a[1]) - (a[4] - a[0]) * (a[3] - a[1])
@@ -181,7 +160,6 @@ priv fn cobre(mut g: Vec<bool>, n: u64, ny: u64, a: [f32; 6]) {
     let y0 = limita(std.f32.min(a[1], std.f32.min(a[3], a[5])), 0.0, ny.to_f32()).to_u64()
     let y1 = limita(std.f32.max(a[1], std.f32.max(a[3], a[5])) + 1.0, 0.0, ny.to_f32()).to_u64()
     if x0 >= x1 { return }
-    // o triângulo corta cada fileira num trecho só
     let (sx0, sy0) = (a[2] - a[0], a[3] - a[1])
     let (sx1, sy1) = (a[4] - a[2], a[5] - a[3])
     let (sx2, sy2) = (a[0] - a[4], a[1] - a[5])
@@ -195,22 +173,16 @@ priv fn cobre(mut g: Vec<bool>, n: u64, ny: u64, a: [f32; 6]) {
     }
 }
 
-/// Casas da grade: deitada ou em pé, cobre a tela inteira.
 const GW: u64 = 128
 const GH: u64 = 96
-/// Lado, em casas, de um bloco: quem pergunta passa primeiro pelo mais distante de cada bloco.
 const BLOCO: u64 = 8
-/// Mais perto que isto da câmera, nada é julgado.
 const RENTE_OLHO: f32 = 0.12
-/// Até onde uma parede entra na conta.
 const ALCANCE_TAMPA: f32 = 260.0
 
-/// A grade: em cada casa, um sobre a distância até onde a vista chega; zero onde está livre.
 pub struct Oculto { pub vale: bool, pub desligado: bool, cam: [f32; 3], r: [f32; 3], u: [f32; 3], f: [f32; 3], fecho: [f32; 2], g: Vec<f32>, blocos: Vec<f32>, pub vista: Vec<u64>, guardadas: Vec<u64>, onde: Vec<u64>, quadro: u64, antes: Vec<Vec<bool>> }
 
 pub fn Oculto.novo() -> Oculto { Oculto { vale: false, desligado: false, cam: [0.0f32; 3], r: [0.0f32; 3], u: [0.0f32; 3], f: [0.0f32; 3], fecho: [0.0f32; 2], g: Vec.filled(GW * GH, 0.0), blocos: Vec.filled(GW / BLOCO * (GH / BLOCO), 0.0), vista: [], guardadas: [], onde: [], quadro: 0, antes: [] } }
 
-/// Quadro novo. `r` e `u` já divididos pela abertura da lente.
 pub fn Oculto.comeca(mut o: Oculto, cam: [f32; 3], r: [f32; 3], u: [f32; 3], f: [f32; 3]) {
     o.vale = !o.desligado
     o.cam = cam
@@ -224,7 +196,6 @@ pub fn Oculto.comeca(mut o: Oculto, cam: [f32; 3], r: [f32; 3], u: [f32; 3], f: 
     for i in 0..o.onde.len() { o.onde[i] = 0 }
 }
 
-/// Põe em `vista` o que já se sabe da malha `i` neste quadro; falso quando ainda é preciso olhar. São `n` pedaços.
 pub fn Oculto.lembra(mut o: Oculto, i: u64, n: u64) -> bool {
     while o.onde.len() <= i { o.onde.push(0) }
     o.vista.clear()
@@ -234,13 +205,11 @@ pub fn Oculto.lembra(mut o: Oculto, i: u64, n: u64) -> bool {
     true
 }
 
-/// Guarda `vista` para o próximo programa que desenhar a malha `i` neste quadro.
 pub fn Oculto.guarda(mut o: Oculto, i: u64) {
     o.onde[i] = o.guardadas.len() + 1
     for v in o.vista { o.guardadas.push(v) }
 }
 
-/// Um ponto visto da câmera: casa na horizontal e na vertical, multiplicadas pela distância, e a distância.
 @inline
 priv fn Oculto.projeta(o: Oculto, x: f32, y: f32, z: f32) -> [f32; 3] {
     let dx = x - o.cam[0]
@@ -252,14 +221,11 @@ priv fn Oculto.projeta(o: Oculto, x: f32, y: f32, z: f32) -> [f32; 3] {
     ]
 }
 
-/// Quanto `projeta` muda ao andar `d` metros no eixo `k` do mundo.
 @inline
 priv fn Oculto.anda(o: Oculto, k: u64, d: f32) -> [f32; 3] { [(o.r[k] + o.f[k]) * d * 0.5 * GW.to_f32(), (o.u[k] + o.f[k]) * d * 0.5 * GH.to_f32(), o.f[k] * d] }
 
-/// As doze quinas de uma caixa; o número de cada canto tem um bit por eixo.
 const QUINAS: [[u64; 2]; 12] = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]
 
-/// Pinta uma parede conferida na grade. Só entram as casas que ela cobre por inteiro, com a distância do ponto mais longe dentro da casa.
 pub fn Oculto.poe(mut o: Oculto, s: Solido) {
     let dx = o.cam[0] - s.x
     let dz = o.cam[2] - s.z
@@ -275,7 +241,6 @@ pub fn Oculto.poe(mut o: Oculto, s: Solido) {
         if q[k][2] < RENTE_OLHO { atras += 1 }
     }
     if atras == 8 { return }
-    // de onde até onde a silhueta vai em cada linha entre duas fileiras
     let l: [f32; 97] = [1.0e9f32; 97]
     let h: [f32; 97] = [-1.0e9f32; 97]
     let baixo = GH
@@ -318,14 +283,12 @@ pub fn Oculto.poe(mut o: Oculto, s: Solido) {
         }
     }
     if alto <= baixo { return }
-    // as faces viradas para a câmera: um sobre a distância é uma conta reta na grade
     let pl: [[f32; 3]; 3] = [[0.0f32; 3]; 3]
     let np: u64 = 0
     for k in 0..3u64 {
         let n: [f32; 3] = if k == 0 { [s.c, 0.0, s.s] } else if k == 1 { [0.0f32 - s.s, 0.0, s.c] } else { [0.0, 1.0, 0.0] }
         let c = if k == 0 { cu } else if k == 1 { cv } else { o.cam[1] - (s.base + s.topo) * 0.5 }
         let m = if k == 0 { s.hx } else if k == 1 { s.hz } else { (s.topo - s.base) * 0.5 }
-        // d: da câmera até o plano da face, andando na direção de `n`
         let d = if c > m { m - c } else if c < 0.0f32 - m { 0.0f32 - m - c } else { continue }
         let nr = (n[0] * o.r_inv(0) + n[1] * o.r_inv(1) + n[2] * o.r_inv(2)) / d
         let nu = (n[0] * o.u_inv(0) + n[1] * o.u_inv(1) + n[2] * o.u_inv(2)) / d
@@ -340,7 +303,6 @@ pub fn Oculto.poe(mut o: Oculto, s: Solido) {
         let x0 = std.f32.max(std.f32.max(l[y], l[y + 1]), 0.0)
         let x1 = std.f32.min(std.f32.min(h[y], h[y + 1]), GW.to_f32())
         if x1 - x0 < 1.0 { continue }
-        // o que não muda na linha sai da conta de cada casa; faces que faltam repetem a primeira
         let c0 = pl[0][1] * y.to_f32() + pl[0][2]
         let k1 = if np > 1 { 1u64 } else { 0u64 }
         let k2 = if np > 2 { 2u64 } else { 0u64 }
@@ -355,14 +317,12 @@ pub fn Oculto.poe(mut o: Oculto, s: Solido) {
     }
 }
 
-/// `r` e `u` chegam divididos pela abertura; aqui voltam multiplicados por ela.
 @inline
 priv fn Oculto.r_inv(o: Oculto, k: u64) -> f32 { o.r[k] / (o.r[0] * o.r[0] + o.r[1] * o.r[1] + o.r[2] * o.r[2]) }
 
 @inline
 priv fn Oculto.u_inv(o: Oculto, k: u64) -> f32 { o.u[k] / (o.u[0] * o.u[0] + o.u[1] * o.u[1] + o.u[2] * o.u[2]) }
 
-/// Depois da última parede: o que cada bloco tem de mais distante.
 priv fn Oculto.fecha(mut o: Oculto) {
     let n = GW / BLOCO
     for i in 0..o.blocos.len() { o.blocos[i] = 1.0e9 }
@@ -377,10 +337,8 @@ priv fn Oculto.fecha(mut o: Oculto) {
     }
 }
 
-/// Alguma casa do retângulo está livre até a distância de um sobre `v`?
 priv fn Oculto.livre(o: Oculto, a0: u64, a1: u64, b0: u64, b1: u64, v: f32) -> bool {
     if a0 >= a1 || b0 >= b1 { return false }
-    // quem aparece quase sempre aparece no meio
     if o.g[(b0 + b1) / 2 * GW + (a0 + a1) / 2] <= v { return true }
     for by in b0 / BLOCO..(b1 - 1) / BLOCO + 1 {
         for bx in a0 / BLOCO..(a1 - 1) / BLOCO + 1 {
@@ -393,7 +351,6 @@ priv fn Oculto.livre(o: Oculto, a0: u64, a1: u64, b0: u64, b1: u64, v: f32) -> b
     false
 }
 
-/// Os quatro cantos de baixo de uma caixa: `a`, mais uma aresta, mais a outra, mais as duas.
 @inline
 priv fn quatro(a: f32, x: f32, z: f32) -> simd<f32, 4> { std.simd.f32x4.from_array([a, a + x, a + z, a + x + z]) }
 
@@ -409,8 +366,6 @@ priv fn maior_canto(v: simd<f32, 4>) -> f32 {
     std.f32.max(std.f32.max(a[0], a[1]), std.f32.max(a[2], a[3]))
 }
 
-/// `ve` para o pedaço `k` da malha `i`. Quem apareceu continua aparecendo por até três quadros sem nova conta: o erro só pode ser desenhar
-/// à toa. Quem está escondido é conferido em todo quadro.
 pub fn Oculto.ainda_ve(mut o: Oculto, i: u64, k: u64, c: Caixa) -> bool {
     while o.antes.len() <= i { o.antes.push([]) }
     while o.antes[i].len() <= k { o.antes[i].push(false) }
@@ -420,10 +375,8 @@ pub fn Oculto.ainda_ve(mut o: Oculto, i: u64, k: u64, c: Caixa) -> bool {
     r
 }
 
-/// Falso só quando a caixa inteira está atrás de paredes.
 pub fn Oculto.ve(o: Oculto, c: Caixa) -> bool {
     if !o.vale { return true }
-    // um canto e as três arestas: os outros sete saem de somas, quatro cantos de cada vez
     let q = o.projeta(c.x0, c.y0, c.z0)
     let ax = o.anda(0, c.x1 - c.x0)
     let ay = o.anda(1, c.y1 - c.y0)
@@ -436,7 +389,6 @@ pub fn Oculto.ve(o: Oculto, c: Caixa) -> bool {
     let (ta, tb) = (ya / wa, (ya + std.simd.f32x4.splat(ay[1])) / wb)
     let (x0, x1) = (menor_canto(std.simd.f32x4.min(sa, sb)), maior_canto(std.simd.f32x4.max(sa, sb)))
     let (y0, y1) = (menor_canto(std.simd.f32x4.min(ta, tb)), maior_canto(std.simd.f32x4.max(ta, tb)))
-    // a tela treme até meio ponto para alisar as bordas
     let a0 = limita(x0 - 0.3, 0.0, GW.to_f32()).to_u64()
     let a1 = std.f32.ceil(limita(x1 + 0.3, 0.0, GW.to_f32())).to_u64()
     let b0 = limita(y0 - 0.3, 0.0, GH.to_f32()).to_u64()
@@ -445,14 +397,12 @@ pub fn Oculto.ve(o: Oculto, c: Caixa) -> bool {
     o.livre(a0, a1, b0, b1, v)
 }
 
-/// O mesmo para uma bola, com uma conta só: serve para árvore, carro e objeto da rua.
 pub fn Oculto.ve_bola(o: Oculto, x: f32, y: f32, z: f32, r: f32) -> bool {
     if !o.vale { return true }
     let p = o.projeta(x, y, z)
     let a = p[2] - r
     if a < RENTE_OLHO { return true }
     let v = 1.0f32 / a
-    // onde o centro cai, e até quanto um ponto da bola se afasta dele
     let cx = p[0] / p[2]
     let cy = p[1] / p[2]
     let nx = cx * 2.0 / GW.to_f32() - 1.0
@@ -466,7 +416,6 @@ pub fn Oculto.ve_bola(o: Oculto, x: f32, y: f32, z: f32, r: f32) -> bool {
     o.livre(a0, a1, b0, b1, v)
 }
 
-/// Uma parede da lista: fora da vista, ou tão longe que não fecha nem duas casas, não entra.
 priv fn Oculto.tenta(mut o: Oculto, pl: [f32; 24], s: Solido) {
     let meia = (s.topo - s.base) * 0.5
     let d = hip(s.x - o.cam[0], s.z - o.cam[2])
@@ -475,7 +424,6 @@ priv fn Oculto.tenta(mut o: Oculto, pl: [f32; 24], s: Solido) {
     if ve_bola(pl, s.x, s.base + meia, s.z, lado + meia) { o.poe(s) }
 }
 
-/// Junta as paredes de perto num quadro novo da grade.
 pub fn Jogo.esconde(mut j: Jogo, pl: [f32; 24], cam: [f32; 3], r: [f32; 3], u: [f32; 3], f: [f32; 3]) {
     j.oculto.comeca(cam, r, u, f)
     if !j.oculto.vale { return }
@@ -503,7 +451,6 @@ test "atrás da parede some, do lado e na frente fica" {
     assert o.ve(Caixa { y1: 40.0, ..casa })
     assert o.ve(Caixa { z0: 5.0, z1: 8.0, ..casa })
     assert !o.ve_bola(0.0, 2.0, 43.0, 3.0) && o.ve_bola(34.0, 2.0, 43.0, 3.0) && o.ve_bola(0.0, 2.0, 6.0, 1.0)
-    // a própria caixa da parede nunca se esconde
     assert o.ve(Caixa { x0: -8.0, x1: 8.0, y0: 0.0, y1: 9.0, z0: 11.0, z1: 19.0 })
 }
 
@@ -517,7 +464,6 @@ test "só vira tampa o volume com as quatro paredes" {
     f.face([-1.0, -1.0, 1.0, -1.0, -1.0, 7.0, -1.0, 3.0, 7.0, -1.0, 3.0, 1.0], uv, t, 3.0, 1.0, 4.0)
     let l: Vec<Solido> = []
     tampas_de(f, cantos_de(f, 0), s, mut l)
-    // sem a quarta parede, três placas
     assert l.len() == 3 && (l[0].hx < 0.1 || l[0].hz < 0.1)
     f.face([7.0, -1.0, 1.0, 7.0, -1.0, 7.0, 7.0, 3.0, 7.0, 7.0, 3.0, 1.0], uv, t, 3.0, 1.0, 4.0)
     l.clear()
@@ -539,7 +485,6 @@ test "a fileira cortada pelas arestas dá o mesmo que casinha por casinha" {
         let a: [f32; 6] = [0.0f32; 6]
         for k in 0..6u64 {
             semente = semente.wrapping_mul(1664525).wrapping_add(1013904223)
-            // metade das vezes em cheio numa casinha, onde o arredondamento aparece
             a[k] = if semente >> 31 == 0 { ((semente >> 8) % 60).to_f32() - 10.0 } else { ((semente >> 8) % 60000).to_f32() / 1000.0 - 10.0 }
         }
         let g: Vec<bool> = Vec.filled(40 * 30, false)
@@ -555,7 +500,6 @@ test "a fileira cortada pelas arestas dá o mesmo que casinha por casinha" {
                     let e = (a[q * 2] - a[k * 2]) * (y.to_f32() - a[k * 2 + 1]) - (x.to_f32() - a[k * 2]) * (a[q * 2 + 1] - a[k * 2 + 1])
                     if e * v < -0.001 { dentro = false }
                 }
-                // fora da caixa do triângulo não se testa nada
                 let caixa = x.to_f32() <= std.f32.max(a[0], std.f32.max(a[2], a[4])) && x.to_f32() + 1.0 > std.f32.min(a[0], std.f32.min(a[2], a[4])) && y.to_f32() <= std.f32.max(a[1], std.f32.max(a[3], a[5])) && y.to_f32() + 1.0 > std.f32.min(a[1], std.f32.min(a[3], a[5]))
                 if caixa { assert g[y * 40 + x] == dentro } else { assert !g[y * 40 + x] }
             }

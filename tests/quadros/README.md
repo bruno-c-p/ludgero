@@ -7,7 +7,7 @@ node tests/quadros/quadros.mjs mede --rapida                # só confere que o 
 node --test tests/quadros/teste.mjs                         # contas e recusas, sem navegador
 ```
 
-Sem argumentos, o comando mostra todas as opções. Ele precisa do Playwright e do Chromium dele, como os outros testes. A rodada padrão tem 5 repetições de 7 cenas em cada commit e deve levar uns 13 minutos num MacBook M1, pela conta dos ensaios curtos. Deixe a máquina na tomada e sem outro teste, navegador ou jogo aberto.
+Sem argumentos, o comando mostra todas as opções. Ele precisa do Playwright e do Chromium dele, como os outros testes. A rodada padrão tem 5 repetições de 7 cenas em cada commit e deve levar uns 13 minutos num MacBook M1, pela conta dos ensaios curtos. Deixe a máquina na tomada e sem outro teste, navegador ou jogo aberto. Se ela for dividida com outros testes, `--espera=40` espera até 40 minutos pela máquina livre antes de cada repetição e refaz as que foram disputadas.
 
 ## O que ele faz
 
@@ -30,7 +30,9 @@ O relógio da página é fixo. O jogo sorteia pelo minuto os modelos que estão 
 | `livre` | do começo do quadro até a placa terminar, um por vez | comparar o custo entre commits |
 | `tela` | intervalo entre dois quadros pintados no ritmo da tela | ver quadro perdido; abaixo do ritmo da tela, não mostra ganho |
 
-`processador p50` é o tempo do quadro gasto no JavaScript e no WebAssembly. `limite` diz se a maior parte do quadro foi do processador ou da placa, ou se a tela segurou o ritmo.
+`processador p50` é o tempo do quadro gasto no JavaScript e no WebAssembly. `placa p50` é o tempo que a placa diz ter trabalhado no quadro (`EXT_disjoint_timer_query_webgl2`), só com `--ritmo=livre`. Pode passar do tempo do quadro, porque a placa soma trabalhos que fez ao mesmo tempo. `processo da placa` é o processador que o Chromium gasta, em outro processo, para repassar as chamadas à placa, em média por quadro. `limite` diz se a maior parte do quadro foi do processador ou da placa, ou se a tela segurou o ritmo.
+
+**Memória.** Em MB, com a cidade aberta e depois das cenas. `JavaScript` é o que sobra depois de uma coleta de lixo. `processo da página` e `processo da placa` são o que o sistema cobra de cada um (`footprint`), só no Mac. O da placa inclui malhas, fotos e alvos. O veredito usa a medida depois das cenas.
 
 ## Quando não há veredito
 
@@ -38,7 +40,7 @@ O relógio da página é fixo. O jogo sorteia pelo minuto os modelos que estão 
 
 Os números aparecem, mas como `inconclusivo`, com menos de 5 repetições, falha na página, máquina ocupada, placa simulada ou commits medidos em rodadas separadas.
 
-`mais rápido` e `mais lento` pedem p abaixo de 0,01 na soma dos postos. Com 5 repetições de cada lado, isso só acontece quando todas as de um commit ficam de um lado das do outro. São 29 comparações na rodada padrão, então espere um alarme falso a cada quatro rodadas. Confirme repetindo a rodada. `--commits=HEAD,HEAD` mostra o ruído da máquina.
+`mais rápido` e `mais lento` pedem p abaixo de 0,01 na soma dos postos. Com 5 repetições de cada lado, isso só acontece quando todas as de um commit ficam de um lado das do outro. São 47 comparações na rodada padrão, então espere um alarme falso a cada três rodadas. Confirme repetindo a rodada. `--commits=HEAD,HEAD` mostra o ruído da máquina.
 
 ## Limites
 
@@ -46,7 +48,7 @@ Os números aparecem, mas como `inconclusivo`, com menos de 5 repetições, falh
 - `livre` não deixa o processador e a placa trabalharem ao mesmo tempo, como no jogo normal. Serve para comparar, e 1000 dividido por ele não é o fps de quem joga.
 - Sem janela, não entra o custo de mostrar a imagem no monitor.
 - Trânsito e pessoas começam do mesmo sorteio, mas seguem o tempo real e variam entre repetições. O JSON guarda desenhos, triângulos, carros e pessoas de cada cena para conferir.
-- Máquina ocupada é processador acima de 35% ou placa acima de 30% com o Chromium da medida fechado. A leitura é antes e depois de cada repetição, e não durante. O uso da placa só é lido no Mac.
+- Máquina ocupada é processador acima de 35% ou placa acima de 30% com o Chromium da medida fechado, antes ou depois de cada repetição, ou outros programas acima de 35% do processador durante uma cena. O uso da placa por outros programas durante a cena não é visto, e fora dela só é lido no Mac.
 - Vale para a máquina e o Chromium da rodada. Não mede celular, Safari nem Firefox.
 - O commit precisa ter `game/blood/medir.js` e o `?tempos`.
 

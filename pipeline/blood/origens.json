@@ -7,6 +7,7 @@
     "* vale só no último pedaço do caminho e pega só os arquivos daquela pasta."
   ],
   "fora": {
+    "canteiro.mjs": "conta quais ruas são pista de avenida com canteiro; quem grava é mundo.mjs",
     "origens.mjs": "esta conferência",
     "versao.mjs": "somas e ?v= da página; fica com o PR #295",
     "pacotes.mjs": "pacotes da abertura, chamado por versao.mjs; fica com o PR #295",

@@ -1,6 +1,6 @@
 // O corpo de quem joga, o roubo de carro e as motos.
 // A(osso, k) com k de 120 a 122 é onde o osso foi desenhado no mundo, e com 123 a distância dele até o aro do volante.
-import { test } from 'node:test'; import assert from 'node:assert/strict'; import { paraTodo } from './base.mjs'; import { A, anda, lugar, noJogo, toca, V } from './cidade.mjs';
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { paraTodo } from './base.mjs'; import { A, abre, anda, lugar, noJogo, toca, V } from './cidade.mjs';
 
 let g; const com = f => noJogo((jogo, c) => { g = jogo; return f(c); });
 const ENTRA = 6, FRENTE = 0, ESQUERDA = 2, DIREITA = 3, CORRE = 4;
@@ -124,8 +124,9 @@ test('89f25a7a: descendo da moto, o primeiro quadro a pé não adianta a pose de
 })).then(() => assert.ok(desceu, 'não desceu de nenhuma: o caso não prova nada')));
 
 let acordou = 0;
-test('f6033157: quem é preso acorda em chão firme, sem nada em volta segurando os passos', () => paraTodo(2, s => s.um([[41, -28], [200, -60], [60, -85]]), com(l => {
-  g.vai(...l, 15); g.e.jogo_encrenca(g.j); for (let q = 0; q < 2400 && g.n(24) <= 0; q++) g.passo(1 / 30); if (g.n(24) <= 0 || g.n(21) <= 0) return;
+test('f6033157: quem é preso acorda em chão firme, sem nada em volta segurando os passos', () => paraTodo(2, s => s.um([[41, -28], [60, -85]]), com(l => {
+  g = abre(); g.vai(...l, 15); // jogo novo: se a polícia chega ou não depende do que os outros testes deixaram na rua
+  g.e.jogo_encrenca(g.j); for (let q = 0; q < 2400 && g.n(24) <= 0; q++) g.passo(1 / 30); if (g.n(24) <= 0 || g.n(21) <= 0) return;
   for (let q = 0; g.n(24) > 0 && q < 600; q++) g.passo(1 / 30); g.pronto(); anda(30); acordou++;
   const [x, z] = eu(); assert.ok(Math.abs(g.n(47) - g.e.jogo_altura(g.j, x, z)) < .5, 'acordou fora do chão');
   const andou = [0, 1, 2, 3].map(() => { const de = eu(); g.e.jogo_tecla(g.j, FRENTE, 1); anda(40); g.e.jogo_tecla(g.j, FRENTE, 0); anda(20); const d = dist(eu(), de); g.e.jogo_olha(g.j, Math.PI / 2, 0); return d; });

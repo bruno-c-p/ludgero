@@ -12,47 +12,48 @@ fn tipo(n: u8) -> Tipo {
     }
 }
 
-fn recado(l: [u8; 31], k: u64) -> Msg {
+fn recado(l: [u8; 35], k: u64) -> Msg {
     Msg { t: tipo(l[k]), tem: l[k + 1] == 1, dirige: l[k + 2] == 1, entrando: l[k + 3] == 1, pessoa: l[k + 4] == 1, dono: l[k + 5].to_u32() }
 }
 
 /// O que a sala guarda, no mesmo formato para o modelo e para a de verdade. Sem carro o resto não conta.
 @derive(Copy, Eq, Show)
-struct Guarda { existe: bool, dono: u32 = 0, mot: u32 = 0, entrando: bool = false, la: (bool, bool) }
+struct Guarda { existe: bool, dono: u32 = 0, mot: u32 = 0, entrando: bool = false, la: (bool, bool), senta: (bool, bool) }
 
 /// Sem carro no recado, o que ele diz do carro ninguém lê.
 fn Msg.lido(m: Msg) -> Msg { if m.tem { m } else { Msg { t: m.t, pessoa: m.pessoa, dono: m.dono } } }
 
 fn Mundo_.guarda(n: Mundo_) -> Guarda {
     let la = (n.la[0], n.la[1])
-    if !n.existe { return Guarda { existe: false, la: la } }
-    Guarda { existe: true, dono: n.dono, mot: n.mot, entrando: n.ent, la: la }
+    let senta = (n.senta[0], n.senta[1])
+    if !n.existe { return Guarda { existe: false, la: la, senta: senta } }
+    Guarda { existe: true, dono: n.dono, mot: n.mot, entrando: n.ent, la: la, senta: senta }
 }
 
 test "a sala do modelo decide como a de verdade" {
     for i in 0..SALA.len() {
         let l = SALA[i]
-        let p = l[7].to_u32()
+        let p = l[9].to_u32()
         let q = 1 - p
         let la = [l[4] == 1, l[5] == 1]
         let m = Mundo_ {
             l: [Lado { on: la[0] }, Lado { on: la[1] }], vai: [Fila {}, Fila {}], vem: [Fila {}, Fila {}]
-            existe: l[0] == 1, dono: l[1].to_u32(), mot: l[2].to_u32(), dir: l[2] != 0, ent: l[3] == 1, la: la
+            existe: l[0] == 1, dono: l[1].to_u32(), mot: l[2].to_u32(), dir: l[2] != 0, ent: l[3] == 1, la: la, senta: [l[6] == 1, l[7] == 1]
         }
-        if l[6] == 0 {
-            m.vai[p.to_u64()].poe(Msg { t: .Estado, tem: l[8] == 1, toma: l[9] == 1, dirige: l[10] == 1, entrando: l[11] == 1, pessoa: l[12] == 1 })
+        if l[8] == 0 {
+            m.vai[p.to_u64()].poe(Msg { t: .Estado, tem: l[10] == 1, toma: l[11] == 1, dirige: l[12] == 1, entrando: l[13] == 1, pessoa: l[14] == 1 })
             m.na_sala(p, false)
         } else {
             m.l[p.to_u64()].on = false
-            let a: Passo_ = if l[6] == 1 { Passo_.Nota(p) } else { Passo_.Volta(p) }
+            let a: Passo_ = if l[8] == 1 { Passo_.Nota(p) } else { Passo_.Volta(p) }
             m = Roubo {}.step(m, a) ?? m
         }
-        let quer = Guarda { existe: l[13] == 1, dono: l[14].to_u32(), mot: l[15].to_u32(), entrando: l[16] == 1, la: (l[17] == 1, l[18] == 1) }
+        let quer = Guarda { existe: l[15] == 1, dono: l[16].to_u32(), mot: l[17].to_u32(), entrando: l[18] == 1, la: (l[19] == 1, l[20] == 1), senta: (l[21] == 1, l[22] == 1) }
         let ficou = m.guarda()
         if ficou != quer { std.test.fail_msg("linha $i: a sala ficou $ficou, e a de verdade $quer") }
         let para = m.vem[p.to_u64()].a.lido()
-        if para != recado(l, 19) { std.test.fail_msg("linha $i, recado para quem agiu: $para, e o de verdade ${recado(l, 19)}") }
+        if para != recado(l, 23) { std.test.fail_msg("linha $i, recado para quem agiu: $para, e o de verdade ${recado(l, 23)}") }
         let dele = m.vem[q.to_u64()].a.lido()
-        if dele != recado(l, 25) { std.test.fail_msg("linha $i, recado para o outro: $dele, e o de verdade ${recado(l, 25)}") }
+        if dele != recado(l, 29) { std.test.fail_msg("linha $i, recado para o outro: $dele, e o de verdade ${recado(l, 29)}") }
     }
 }

@@ -27,7 +27,7 @@ function faz(q, a) {
 const noVolante = p => +!!(p && p[8] === CARRO && p[9] === 0);
 function estado(q) {
   const k = q.s.carros.get(CARRO); if (k && !!k.c[3] !== !!k.mot) throw Error('a sala diz que tem motorista e não diz quem');
-  return [+!!k, k?.dono ?? 0, k?.mot ?? 0, k?.c[ENTRANDO] ?? 0, +!!q.j[0], +!!q.j[1]];
+  return [+!!k, k?.dono ?? 0, k?.mot ?? 0, k?.c[ENTRANDO] ?? 0, ...q.j.map(w => +!!w), ...q.j.map(w => w ? noVolante(w.deserializeAttachment().p) : 0)];
 }
 /** O recado que interessa ao modelo, nos campos de Msg: tipo, tem, dirige, entrando, pessoa, dono. */
 function recado(w) {
@@ -46,11 +46,11 @@ while (fila.length) {
   }
 }
 const texto = `/// Gravado por pipeline/blood/sala_tabela.mjs a partir de servidor/src/sala.js. Em cada linha, com p quem age e q o outro:
-/// antes (existe, dono, mot, entrando, p1 na sala, p2 na sala), ação (0 estado, 1 sai, 2 volta; p, tem, toma, dirige, entrando, pessoa), depois (como antes),
+/// antes (existe, dono, mot, entrando, p1 na sala, p2 na sala, p1 disse que está no volante, p2 disse), ação (0 estado, 1 sai, 2 volta; p, tem, toma, dirige, entrando, pessoa), depois (como antes),
 /// recado para p e recado para q (tipo na ordem de Tipo, tem, dirige, entrando, pessoa, dono).
 namespace prova
 
-pub const SALA: [[u8; 31]; ${linhas.length}] = [
+pub const SALA: [[u8; 35]; ${linhas.length}] = [
 ${linhas.map(l => `    [${l.join(', ')}],`).join('\n')}
 ]
 `;

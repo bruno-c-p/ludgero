@@ -27,7 +27,8 @@ pub struct Fila { pub a: Msg = Msg {}, pub b: Msg = Msg {}, pub n: u32 = 0 }
 pub struct Mundo_ {
     pub l: [Lado; 2], pub vai: [Fila; 2], pub vem: [Fila; 2]
     pub existe: bool = false, pub dono: u32 = 0, pub mot: u32 = 0, pub dir: bool = false, pub ent: bool = false
-    pub la: [bool; 2] = [true, true], pub azar: u32 = 0
+    /// quem está na sala, e quem disse por último que está no volante: é isto que a sala conta a quem volta
+    pub la: [bool; 2] = [true, true], pub senta: [bool; 2] = [false, false], pub azar: u32 = 0
 }
 
 @derive(Copy, Eq, Hash, Show)
@@ -160,6 +161,7 @@ fn Mundo_.na_sala(mut n: Mundo_, p: u32, calada: bool) {
             if e.toma && !calada { n.vem[p.to_u64()].poe(Msg { t: .Teu }) }
         }
     }
+    n.senta[p.to_u64()] = e.pessoa
     if n.mot == eu && !e.pessoa {
         n.mot = 0
         n.dir = false
@@ -277,6 +279,7 @@ impl verify.Model<Mundo_, Passo_> for Roubo {
                 let q = 1 - p
                 if s.l[p.to_u64()].on || !s.la[p.to_u64()] || s.vem[p.to_u64()].n > 0 || s.vem[q.to_u64()].n >= 2 { return .None }
                 n.la[p.to_u64()] = false
+                n.senta[p.to_u64()] = false
                 if s.mot == p + 1 {
                     n.mot = 0
                     n.dir = false
@@ -292,7 +295,7 @@ impl verify.Model<Mundo_, Passo_> for Roubo {
                 let q = 1 - p
                 if s.l[p.to_u64()].on || s.la[p.to_u64()] || s.vem[p.to_u64()].n > 0 { return .None }
                 n.la[p.to_u64()] = true
-                n.vem[p.to_u64()].poe(Msg { t: .Ola, tem: s.existe, dirige: s.dir, entrando: s.ent, pessoa: s.mot == q + 1, dono: s.dono })
+                n.vem[p.to_u64()].poe(Msg { t: .Ola, tem: s.existe, dirige: s.dir, entrando: s.ent, pessoa: s.senta[q.to_u64()], dono: s.dono })
             }
         }
         .Some(n)

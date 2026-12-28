@@ -3,7 +3,9 @@
 /// memória, o pedaço que tem quadrado para montar por perto.
 namespace jogo
 
-struct Placa_ { k: u64, caixa: Caixa, parte: u64, at: u64, t: u64, nv: u64, ni: u64, vaga: Vaga }
+struct Placa_ { k: u64, caixa: Caixa, parte: u64, at: u64, t: u64, nv: u64, ni: u64, vaga: Vaga,
+    /// veio com bytes a menos: só se tenta de novo quando o arquivo chegar outra vez
+    curta: bool }
 
 /// Lado do quadrado em que uma placa do chão é repartida, e quantos índices escondidos valem um desenho a mais.
 const LADO_PLACA: f32 = 32.0
@@ -102,7 +104,7 @@ pub fn Piso.le(mut p: Piso, move d: Vec<u8>) -> u32 needs { placa.Gl } {
         p.quadrados.push([])
         p.placas.push(Placa_ {
             k: j.num(j.em(q, "k")).to_u64(), caixa: Caixa { x0: v[0], x1: v[1], y0: v[2], y1: v[3], z0: v[4], z1: v[5] }
-            parte: j.num(j.em(q, "p")).to_u64(), at: j.num(j.em(q, "at")).to_u64(), t: j.num(j.em(q, "t")).to_u64(), nv: j.num(j.em(q, "nv")).to_u64(), ni: j.num(j.em(q, "ni")).to_u64(), vaga: Vaga {}
+            parte: j.num(j.em(q, "p")).to_u64(), at: j.num(j.em(q, "at")).to_u64(), t: j.num(j.em(q, "t")).to_u64(), nv: j.num(j.em(q, "nv")).to_u64(), ni: j.num(j.em(q, "ni")).to_u64(), vaga: Vaga {}, curta: false
         })
     }
     p.postes = j.nums(j.em(0, "postes"))
@@ -211,7 +213,10 @@ priv fn Piso.comeca(mut p: Piso, i: u64) {
     // faltando bytes a placa fica de fora, em vez de parar o jogo
     let colunas: u64 = 0
     for w in p.larg[q.k * 7..q.k * 7 + 7] { if w > 0 { colunas += 1 } }
-    if b.len() < (q.ni + colunas * q.nv) * 4 { return }
+    if b.len() < (q.ni + colunas * q.nv) * 4 {
+        p.placas[i].curta = true
+        return
+    }
     p.cru = b
     p.fazendo = i
 }
@@ -277,7 +282,7 @@ pub fn Piso.traz(mut p: Piso, x: f32, z: f32, n: u64) -> bool needs { placa.Gl, 
                     perto = d
                     falta = q
                 }
-            } else if d < melhor {
+            } else if d < melhor && !p.placas[i].curta {
                 melhor = d
                 qual = i
             }
@@ -297,6 +302,7 @@ pub fn Piso.traz(mut p: Piso, x: f32, z: f32, n: u64) -> bool needs { placa.Gl, 
 pub fn Piso.chega(mut p: Piso, k: u64, move d: Vec<u8>) {
     if p.partes[k].d.len() == 0 && p.vindo > 0 { p.vindo -= 1 }
     p.partes[k].d = d
+    for i in 0..p.placas.len() { if p.placas[i].parte == k { p.placas[i].curta = false } }
     p.dorme = 0
 }
 

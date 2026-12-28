@@ -46,6 +46,11 @@ test('o comando de consulta mostra o que caiu, e diz quando a chave está errada
   const roda = chave => new Promise(ok => execFile(process.execPath, ['telemetria.mjs', '14', BASE], { env: { ...process.env, TELEMETRIA_CHAVE: chave } }, (x, saida, erro) => ok([x?.code || 0, saida, erro])));
   const [c, saida] = await roda('segredo-de-teste'); assert.equal(c, 0); assert.match(saida, /1x FALHA CONFIRMADA · wasm · jogando/); assert.match(saida, /RuntimeError · limites · jogo\.wasm:812<40<7 · trap 3, expr 77/); assert.match(saida, /POSSÍVEL ENCERRAMENTO/); const [d, , erro] = await roda('x'); assert.equal(d, 1); assert.match(erro, /chave está errada/);
 });
+test('no servidor de verdade, a taxa conta sessões, e o comando a mostra', async () => {
+  const s = Array.from({ length: 4 }, () => ({ id: id(), versao: '777777777777', atraso: 0 })), cai = (d, mais) => evento({ versao: d.versao, sessao: { id: d.id, atraso: 0 }, ...mais }), corpo = { v: 2, sessoes: s, eventos: [cai(s[0], { parou: 1 }), cai(s[1], { tipo: 'encerrou' }), cai(s[0], { tipo: 'encerrou' })] };
+  for (let i = 0; i < 2; i++) assert.equal((await manda(corpo)).status, 200); const [l, ...resto] = (await (await ve()).json()).serie; assert.equal(resto.length, 0); assert.deepEqual([l.versao, l.sessoes, l.confirmadas, l.possiveis], ['777777777777', 4, 1, 1]);
+  const saida = await new Promise(ok => execFile(process.execPath, ['telemetria.mjs', '14', BASE], { env: { ...process.env, TELEMETRIA_CHAVE: 'segredo-de-teste' } }, (x, t) => ok(t))); assert.match(saida, /4 sessões, 1 \(25,0%\) com falha confirmada, 1 \(25,0%\) só com possível encerramento/);
+});
 test('sem chave no servidor, a telemetria não existe', async () => {
   const p = await sobe(PORTA - 1); try { const b = `http://localhost:${PORTA - 1}`; assert.equal((await fetch(b + '/telemetria/resumo', { headers: { Authorization: 'Bearer undefined' } })).status, 404); assert.equal((await fetch(b + '/telemetria/eventos', { method: 'POST', headers: { Origin: b, 'Content-Type': 'application/json' }, body: JSON.stringify({ v: 1, eventos: [evento()] }) })).status, 404); } finally { process.kill(-p.pid); }
 });

@@ -89,13 +89,15 @@ test('4a574a7d: a pausa escurece o painel por si, sem depender do desfoque, que 
   assert.match(regra, /(^|;)backdrop-filter:none/); const fundo = /background:rgba\([^)]*,\s*([\d.]+)\)/.exec(regra); assert.ok(fundo && +fundo[1] >= .75, `fundo da pausa: ${fundo?.[0] || 'nenhum'}`);
 });
 
-for (const [commit, regra] of [['3a5b2d05', 'as folhas de estilo vão sem marca de junção e com as chaves fechadas'], ['1bfd1052', 'nenhuma junção deixa um bloco repetido na folha de estilo']]) test(`${commit}: ${regra}`, () => {
+const nasFolhas = juncao => () => {
   for (const f of ['game/blood/dedo.css', 'game/menu.css', 'game/sala.css', 'game/drone.css', 'game/blood/oficina.css']) {
     const css = le(f).toString(); assert.ok(css.length > 100, `${f} vazio: o caso não prova nada`);
-    if (commit === '3a5b2d05') { assert.doesNotMatch(css, /^(<{7}|={7}|>{7})/m, `${f} com marca de junção`); let n = 0; for (const c of css.replace(/\/\*[\s\S]*?\*\//g, '')) { n += c === '{' ? 1 : c === '}' ? -1 : 0; assert.ok(n >= 0, `${f}: chave fechada sem abrir`); } assert.equal(n, 0, `${f}: ${n} chaves sem fechar`); continue; }
+    if (juncao) { assert.doesNotMatch(css, /^(<{7}|={7}|>{7})/m, `${f} com marca de junção`); let n = 0; for (const c of css.replace(/\/\*[\s\S]*?\*\//g, '')) { n += c === '{' ? 1 : c === '}' ? -1 : 0; assert.ok(n >= 0, `${f}: chave fechada sem abrir`); } assert.equal(n, 0, `${f}: ${n} chaves sem fechar`); continue; }
     const linhas = css.split('\n').filter(l => l.length > 60 && l.includes('{')), rep = linhas.filter((l, i) => linhas.indexOf(l) !== i); assert.deepEqual(rep.map(l => l.slice(0, 60)), [], `${f}: regra escrita duas vezes`);
   }
-});
+};
+test('3a5b2d05: as folhas de estilo vão sem marca de junção e com as chaves fechadas', nasFolhas(true));
+test('1bfd1052: nenhuma junção deixa um bloco repetido na folha de estilo', nasFolhas(false));
 
 // ---- falas
 const GIRIA = /(?<![\p{L}])(tchê|bah|capaz|barbaridade|guri|guria|piá|tri|bagual|tás|tolo|istepô|és)(?![\p{L}])/iu;

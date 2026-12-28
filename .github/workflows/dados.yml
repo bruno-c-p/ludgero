@@ -1,0 +1,18 @@
+# Acusa arquivo gerado por pipeline/blood que o PR deixou velho (pipeline/blood/origens.mjs). No main só confere a tabela.
+name: Dados gerados
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  origens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with: { fetch-depth: 0, persist-credentials: false }
+      - run: node pipeline/blood/origens.mjs $BASE
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}

@@ -2,7 +2,7 @@
 // Uso: com `npx wrangler dev --port 8799` rodando em servidor/, node tests/blood/roubo_sala.mjs [atrasos do segundo em ms; negativo: ele aperta antes]
 import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), ATRASOS = process.argv.slice(2).map(Number), REDE = +(process.env.REDE || 0); // REDE: atraso sorteado de até tantos ms em cada mensagem, sem trocar a ordem
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ args: ['--use-gl=angle', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let ruins = 0; const dorme = t => new Promise(r => setTimeout(r, t));
 for (const atraso of ATRASOS.length ? ATRASOS : [0, 40, -40, 200]) {
   const sala = 'roubo-' + (1000 + Math.random() * 9000 | 0), P = [];

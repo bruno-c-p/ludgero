@@ -14,5 +14,5 @@ const passa = async caso => {
 };
 const comVeio = async (vezes, gera) => { let n = 0; await paraTodo(vezes, gera, async c => { if (await passa(c)) n++; }); if (!n) throw new Error('nenhuma vizinhança foi pedida: o teste não provou nada'); };
 
-test('142553a3: vizinhança com um bloco só não para o jogo', () => comVeio(6, s => ({ b: s.um(BLOCOS.filter(q => conta[q.l] === 1)), corte: 1 })));
-test('142553a3: vizinhança cortada em qualquer ponto não para o jogo', () => comVeio(10, s => ({ b: s.um(BLOCOS), corte: s.u() })));
+test('3db907d9: vizinhança com um bloco só não para o jogo', () => comVeio(6, s => ({ b: s.um(BLOCOS.filter(q => conta[q.l] === 1)), corte: 1 })));
+test('3db907d9: vizinhança cortada em qualquer ponto não para o jogo', () => comVeio(10, s => ({ b: s.um(BLOCOS), corte: s.u() })));

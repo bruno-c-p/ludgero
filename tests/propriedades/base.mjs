@@ -1,7 +1,7 @@
 // O que os testes de propriedade usam: sorteio que se repete, o jogo.wasm rodando no node, sem navegador nem placa, e a sala sem o wrangler.
 // LUDGERO_REV=<commit> troca os arquivos do jogo pelos daquele commit: com o pai do conserto, a propriedade tem que falhar.
 // LUDGERO_WASM=<arquivo> usa outro jogo.wasm, para conferir com o defeito posto de volta à mão.
-// PONTE=hoje, junto com ele, entrega os arquivos pela regra de hoje: sem isso, commit de antes do 7771bdb7 para em todo lugar, e a falha não é a que se procura.
+// PONTE=hoje, junto com ele, entrega os arquivos pela regra de hoje: sem isso, commit de antes do 9c194c7c para em todo lugar, e a falha não é a que se procura.
 // SEMENTE=<n> repete um sorteio; VEZES=<n> multiplica quantos são.
 import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
 import { registerHooks } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { DatabaseSync } from 'node:sqlite';

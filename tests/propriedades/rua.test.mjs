@@ -40,7 +40,7 @@ const sorte = s => ({ s: s.inteiro(1, 1e9) });
 
 let batidas = 0;
 // um encostão de raspão ainda acontece hoje (tests/blood/parado.mjs também o tolera): a regra é não bater com força
-test('c6b4335c: um carro no meio-fio não esconde de quem dirige o que está largado na faixa, e ninguém bate nele com força', async () => {
+test('1d0019ad: um carro no meio-fio não esconde de quem dirige o que está largado na faixa, e ninguém bate nele com força', async () => {
   let provados = 0;
   await paraTodo(30, sorte, noJogo(async (_, { s }) => {
     const S = new Sorte(s), q = vindo(S, i => Math.abs(V(i, 3) - 60) > 20); if (q === null) return;
@@ -56,7 +56,7 @@ test('c6b4335c: um carro no meio-fio não esconde de quem dirige o que está lar
   assert.ok(provados && batidas, 'ninguém chegou ao carro largado: o caso não prova nada');
 });
 
-test('f7102f6d: caminhão com um carro largado já do lado da carroceria segue viagem', async () => {
+test('9f369e93: caminhão com um carro largado já do lado da carroceria segue viagem', async () => {
   let provados = 0;
   await paraTodo(3, sorte, noJogo(async (_, { s }) => {
     const S = new Sorte(s), q = vindo(S, i => V(i, 3) >= 52 && V(i, 3) < 72); if (q === null) return;
@@ -70,7 +70,7 @@ test('f7102f6d: caminhão com um carro largado já do lado da carroceria segue v
   assert.ok(provados, 'nenhum caminhão no trânsito: o caso não prova nada');
 });
 
-test('2b8b506f: o trânsito não freia por quem está muitos metros abaixo, como quem nada sob a ponte', async () => {
+test('b343c140: o trânsito não freia por quem está muitos metros abaixo, como quem nada sob a ponte', async () => {
   let provados = 0;
   await paraTodo(4, s => ({ ...sorte(s), fundo: s.entre(5, 12), d: s.entre(14, 20) }), noJogo(async (_, { s, fundo, d }) => {
     /** A menor rapidez de quem passa por um amigo posto `abaixo` metros sob a pista, no caminho. */
@@ -88,7 +88,7 @@ test('2b8b506f: o trânsito não freia por quem está muitos metros abaixo, como
 
 // ---------- viaturas ----------
 
-test('c086cd4c: a contagem de viaturas inclui as que andam na rua sem serviço, e não as vazias', () => paraTodo(3, s => ({ l: s.um(PRACAS), n: s.inteiro(1, 3) }), noJogo((_, { l, n }) => {
+test('7c44afab: a contagem de viaturas inclui as que andam na rua sem serviço, e não as vazias', () => paraTodo(3, s => ({ l: s.um(PRACAS), n: s.inteiro(1, 3) }), noJogo((_, { l, n }) => {
   vai(...l); const antes = g.n(22), nums = [];
   for (let k = 0; k < n; k++) { g.e.jogo_vai(g.j, l[0] + k * 9, l[1], 0, 15); for (let i = 0; !g.e.jogo_surge(g.j, FUSCA | 512); i++) { assert.ok(i < 40, 'o modelo não chegou: o caso não prova nada'); g.passo(.05); } nums.push(V(g.n(14) - 1, 14)); }
   anda(45); const com = nums.filter(q => acha(q) >= 0 && V(acha(q), 4) >= 2), livres = com.filter(q => V(acha(q), 4) === 2);
@@ -97,7 +97,7 @@ test('c086cd4c: a contagem de viaturas inclui as que andam na rua sem serviço, 
 
 // ---------- gente ----------
 
-test('31374294: quem chega em cima de canteiro ou degrau já aparece na altura certa, sem subir aos poucos', async () => {
+test('c5b7a301: quem chega em cima de canteiro ou degrau já aparece na altura certa, sem subir aos poucos', async () => {
   let altos = 0; abre();
   await paraTodo(80, s => ({ l: s.sim() ? [s.entre(-90, 90), s.entre(-120, 40)] : lugar(s).slice(0, 2), yaw: s.entre(-3, 3) }), noJogo((_, { l, yaw }) => {
     g.e.jogo_vai(g.j, l[0], l[1], yaw, 15); for (let i = 0; g.n(50) !== 1; i++) { assert.ok(i < 900, 'não montou'); g.passo(.05); }
@@ -113,7 +113,7 @@ test('31374294: quem chega em cima de canteiro ou degrau já aparece na altura c
 });
 
 // quem fica preso numa quina acaba no mesmo ponto de outro preso ali: por isso só conta quem está mesmo correndo
-test('6b600ec2: quem foge não corre por dentro de outra pessoa', async () => {
+test('bbfc7971: quem foge não corre por dentro de outra pessoa', async () => {
   let cruzaram = 0; abre();
   await paraTodo(24, s => ({ x: s.entre(-40, 40), z: s.entre(-60, 0), yaw: s.entre(-3, 3) }), noJogo((_, { x: px, z: pz, yaw }) => {
     sai(); vai(px, pz, yaw); anda(60); entra(); const x = g.n(3), y = g.n(6), z = g.n(4); diz({ t: 's', i: 2, p: [x, y + 1, z, x, y, z] });
@@ -134,7 +134,7 @@ test('6b600ec2: quem foge não corre por dentro de outra pessoa', async () => {
 /** Entra no veículo em (x, z). */
 const monta = (x, z) => { vai(x, z); g.e.jogo_tecla(g.j, ENTRA, 1); g.e.jogo_tecla(g.j, ENTRA, 0); roda(5); assert.equal(g.n(7), 0, 'não entrou no carro: o caso não prova nada'); return carros().find(i => V(i, 4) === 1); };
 
-test('31fe3da8: amigo da sala não sai correndo quando o jogador atropela alguém perto dele', async () => {
+test('483fa435: amigo da sala não sai correndo quando o jogador atropela alguém perto dele', async () => {
   let fugiram = 0, atropelos = 0;
   await paraTodo(3, s => ({ q: s.u(), longe: s.entre(3, 9), lado: s.um([-1, 1]), v: s.entre(8, 12) }), noJogo((_, { q, longe, lado, v }) => {
     abre(); // o susto do caso anterior esvaziaria a praça
@@ -162,7 +162,7 @@ const mesma = antes => { vai(CG_EM[0] + 14, CG_EM[1] + 14); anda(20); assert.equ
 // muito depois: a sala guarda a vaga por dez minutos
 const tempoPassa = () => g.e.jogo_idade(g.j, 1e5, 5000);
 
-test('2b8b506f: a moto da praça que um amigo leva embora continua sendo a mesma, e outra não nasce no lugar', () => paraTodo(1, s => ({ dx: s.entre(20, 45), dz: s.entre(20, 45) }), async ({ dx, dz }) => {
+test('b343c140: a moto da praça que um amigo leva embora continua sendo a mesma, e outra não nasce no lugar', () => paraTodo(1, s => ({ dx: s.entre(20, 45), dz: s.entre(20, 45) }), async ({ dx, dz }) => {
   abre(); await noJogo(() => {
     const antes = praca(), i = carros().find(i => V(i, 3) === CG && Math.hypot(V(i, 0) - CG_EM[0], V(i, 1) - CG_EM[1]) < 1.5), y = V(i, 11);
     entra(); diz({ t: 'chega', i: 2, a: 3, n: 'B' });
@@ -171,7 +171,7 @@ test('2b8b506f: a moto da praça que um amigo leva embora continua sendo a mesma
   })();
 }));
 
-test('2b8b506f: a moto da praça que cai andando continua sendo a mesma, e outra não nasce no lugar', () => paraTodo(1, s => ({ dx: s.entre(-1, 1) }), async ({ dx }) => {
+test('b343c140: a moto da praça que cai andando continua sendo a mesma, e outra não nasce no lugar', () => paraTodo(1, s => ({ dx: s.entre(-1, 1) }), async ({ dx }) => {
   abre(); await noJogo(() => {
     const antes = praca(); const c = monta(CG_EM[0] + dx * .2, CG_EM[1] + 1); assert.equal(V(c, 3), CG, 'não subiu na CG: o caso não prova nada'); const num = V(c, 14);
     for (const k of [0, 4]) g.e.jogo_tecla(g.j, k, 1); let caiu = false; try { roda(20, () => g.e.jogo_perdoa(g.j), () => { caiu = g.n(7) === 1; return !caiu; }); } finally { for (const k of [0, 4]) g.e.jogo_tecla(g.j, k, 0); }

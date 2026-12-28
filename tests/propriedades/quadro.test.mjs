@@ -48,7 +48,7 @@ function noCarro() {
 const roda = (g, v, quadros, dt, cada) => { let m = 40; for (let i = -20; i < quadros; i++) { const t = dt(movido(g)); m += v * t; naEstrada(g, m); passa(g, 1, t); if (i >= 0) cada?.(i); } };
 
 // ---- quadro movido
-test('183cb5a3: a placa monta os programas do quadro movido um de cada vez, com folga', () => {
+test('4c415c2f: a placa monta os programas do quadro movido um de cada vez, com folga', () => {
   const g = abre({ peso: 3 }), antes = g.placa.programas.length, primeiro = new Map(); let quadro = 0;
   g.e.jogo_dobra(g.j, 1); const dele = new Set(g.placa.programas.slice(antes).map(p => p.id));
   g.placa.ouve = (nome, a, { usado }) => { if (nome === 'gl_pontos' && dele.has(usado) && !primeiro.has(usado)) primeiro.set(usado, quadro); };
@@ -57,7 +57,7 @@ test('183cb5a3: a placa monta os programas do quadro movido um de cada vez, com 
   const q = [...primeiro.values()].sort((a, b) => a - b); assert.ok(q[1] - q[0] >= 6 && q[2] - q[1] >= 6, `os programas desenharam pela primeira vez nos quadros ${q}: juntos, param o jogo`);
 });
 
-test('f3f3e72e: com um quadro longo e um curto, dirigindo, a imagem continua sendo movida', () => {
+test('441a749b: com um quadro longo e um curto, dirigindo, a imagem continua sendo movida', () => {
   const g = noCarro();
   return paraTodo(4, s => ({ v: s.entre(8, 11), longo: s.entre(.035, .05), curto: s.entre(.006, .01) }), ({ v, longo, curto }) => {
     let movidos = 0; roda(g, v, 60, era => era ? curto : longo, () => { if (movido(g)) movidos++; });
@@ -65,7 +65,7 @@ test('f3f3e72e: com um quadro longo e um curto, dirigindo, a imagem continua sen
   });
 });
 
-test('183cb5a3: o segundo quadro movido nunca fica a mais de 0,9 m do pintado', async () => {
+test('4c415c2f: o segundo quadro movido nunca fica a mais de 0,9 m do pintado', async () => {
   const g = noCarro(); g.e.jogo_dobra_vezes(g.j, 2); let segundos = 0;
   try {
     await paraTodo(5, s => s.um([s.entre(10, 22), s.entre(28, 45)]), v => {
@@ -79,7 +79,7 @@ test('183cb5a3: o segundo quadro movido nunca fica a mais de 0,9 m do pintado', 
   } finally { g.e.jogo_dobra_vezes(g.j, 1); }
 });
 
-test('cbe4809f: dirigindo depressa, a sombra de perto é pintada uma vez por quadro inteiro e nenhuma no movido', () => {
+test('45364347: dirigindo depressa, a sombra de perto é pintada uma vez por quadro inteiro e nenhuma no movido', () => {
   const g = noCarro(), guarda = new Set(); let copias = 0;
   g.placa.ouve = (nome, a, { alvo, presa }) => {
     // a cópia do mapa guardado para a faixa de perto: um desenho na camada 0 de um mapa, lendo o outro
@@ -94,7 +94,7 @@ test('cbe4809f: dirigindo depressa, a sombra de perto é pintada uma vez por qua
   }).then(() => assert.equal(guarda.size, 1, 'não achou o mapa guardado: o caso não prova nada')).finally(() => g.placa.ouve = null);
 });
 
-test('91c34c93: carro que passa colado mantém o quadro inteiro por um quarto de segundo ou mais, e depois volta a mover', () => {
+test('baeed2f1: carro que passa colado mantém o quadro inteiro por um quarto de segundo ou mais, e depois volta a mover', () => {
   const g = noCarro(), i = meu(g), outros = [...Array(g.n(14)).keys()].filter(k => k !== i);
   return paraTodo(5, s => ({ k: s.um(outros), lado: s.sim() ? 1 : -1 }), ({ k, lado }) => {
     const fica = l => { naEstrada(g, 40); g.e.jogo_encosta(g.j, i, k, l); passa(g, 1, 1 / 60); };
@@ -108,7 +108,7 @@ test('91c34c93: carro que passa colado mantém o quadro inteiro por um quarto de
   });
 });
 
-test('4e4073df: olho que pula no banco do carro pede o quadro inteiro', async () => {
+test('be018b77: olho que pula no banco do carro pede o quadro inteiro', async () => {
   const g = noCarro(), i = meu(g), dentro = () => Math.hypot(g.n(70) - V(g, i, 0), g.n(72) - V(g, i, 1)) < .4 && g.n(71) - V(g, i, 11) < 1.35;
   const parado = () => { naEstrada(g, 40); passa(g, 1, 1 / 60); }, troca = () => { toca(g, 16); for (let q = 0; q < 60; q++) parado(); };
   for (let t = 0; t < 6 && !dentro(); t++) troca();
@@ -131,7 +131,7 @@ test('4e4073df: olho que pula no banco do carro pede o quadro inteiro', async ()
   } finally { for (let t = 0; t < 6 && dentro(); t++) troca(); }
 });
 
-test('8c90bcec: onde mover a imagem não rende, o jogo não fica com ela ligada; em quem segura 60, nunca liga', async () => {
+test('2794344d: onde mover a imagem não rende, o jogo não fica com ela ligada; em quem segura 60, nunca liga', async () => {
   globalThis.window ??= globalThis; globalThis.location ??= new URL('http://localhost/blood/'); globalThis.document ??= { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], body: { dataset: {}, classList: { contains: () => false } }, addEventListener() { } }; globalThis.localStorage ??= {};
   const { ritmo } = await importa('game/blood/comando.js');
   await paraTodo(200, s => ({ ms: s.sim() ? s.entre(8, 17) : s.entre(26, 70), tranco: s.entre(.95, 1.05) }), ({ ms, tranco }) => {
@@ -142,7 +142,7 @@ test('8c90bcec: onde mover a imagem não rende, o jogo não fica com ela ligada;
 });
 
 // ---- sombra e chunks
-test('5f0ee80b: andando, a sombra das faixas largas vem aos pedaços, sem travar um quadro', async () => {
+test('5c5bb713: andando, a sombra das faixas largas vem aos pedaços, sem travar um quadro', async () => {
   const g = noCarro(), tri = { q: 0 };
   g.placa.ouve = (nome, a, { alvo, mem }) => {
     if (!alvo || !alvo.n) return; // camadas 1 e 2: as faixas do meio e de longe
@@ -158,7 +158,7 @@ test('5f0ee80b: andando, a sombra das faixas largas vem aos pedaços, sem travar
   } finally { g.placa.ouve = null; g.e.jogo_peso(g.j, 2); g.e.jogo_dobra(g.j, 1); }
 });
 
-test('5f0ee80b: chunk que chega manda as versões menores só do pedaço dele', () => {
+test('5c5bb713: chunk que chega manda as versões menores só do pedaço dele', () => {
   const g = abre(), janelas = new Set(); let menores = 0, inteiras = 0;
   g.placa.ouve = (nome, a, { presa }) => {
     if (nome === 'gl_sobe_camada') janelas.add(presa[0x8C1A]); else if (nome === 'gl_sobe_nivel') menores++;
@@ -175,7 +175,7 @@ const PELE = le('game/blood/pele.bin'), CHAO = (() => { const d = PELE[0] === 31
 const PLACAS = {}; for (const b of CHAO) (PLACAS[b.p] ??= []).push(b);
 const meio = b => [(b.c[0] + b.c[1]) / 2, (b.c[4] + b.c[5]) / 2], SOZINHAS = CHAO.filter(b => PLACAS[b.p].length === 1);
 
-test('7771bdb7: pedaço de chão que chega aberto ou cortado, em qualquer ponto, não para o jogo', async () => {
+test('9c194c7c: pedaço de chão que chega aberto ou cortado, em qualquer ponto, não para o jogo', async () => {
   let g, caso, veio, vistos = 0;
   await paraTodo(14, s => ({ b: s.sim(.7) ? s.um(SOZINHAS) : s.um(CHAO), aberto: s.sim(.7), corte: s.sim(.3) ? 1 : s.entre(.05, 1) }), c => {
     caso = c; veio = false;
@@ -189,7 +189,7 @@ test('7771bdb7: pedaço de chão que chega aberto ou cortado, em qualquer ponto,
   assert.ok(vistos >= 5, `só ${vistos} pedaços pedidos: o caso não prova nada`);
 });
 
-test('7771bdb7: pedaço de chão com uma placa só chega ao jogo fechado, como os outros', () => {
+test('9c194c7c: pedaço de chão com uma placa só chega ao jogo fechado, como os outros', () => {
   const g = abre(), chegou = new Map(), pedidos = []; let abertos = 0;
   g.placa.chegou = (id, total, d) => { if (!chegou.has(id)) chegou.set(id, { total, d }); };
   return paraTodo(8, s => s.um(SOZINHAS), b => {
@@ -241,7 +241,7 @@ function nuncaNegativa(e, s, ate, vistos = 0) {
   return false;
 }
 
-test('64cb350c: nenhum programa eleva a uma potência o que o arredondamento ou a borda deixam abaixo de zero', () => {
+test('354d8238: nenhum programa eleva a uma potência o que o arredondamento ou a borda deixam abaixo de zero', () => {
   const jogos = [abre({ celular: 0, peso: 1 }), abre({ peso: 3 }), noCarro()];
   for (const g of jogos.slice(0, 2)) { g.e.jogo_dobra(g.j, 1); g.e.jogo_tempo(g.j, 1, 22); passa(g, 120); }
   const textos = new Set(jogos.flatMap(g => g.placa.programas.flatMap(p => [p.vs, p.fs]))), ruins = new Map(); let contas = 0;

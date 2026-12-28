@@ -13,14 +13,14 @@ const novo = () => {
   const antes = globalThis.setTimeout; globalThis.setTimeout = f => { relogios.push(f); return { unref() { } }; };
   try { c.poe('play'); chamadas.length = 0; return { c, chamadas, tecla: l => { const code = (/\d/.test(l) ? 'Digit' : 'Key') + l; for (const f of ouve.keydown) f({ code, key: l.toLowerCase(), repeat: false, target: { tagName: 'BODY' }, preventDefault() { } }); for (const f of ouve.keyup) f({ code }); }, espera: () => { for (const f of relogios.splice(0)) f(); } }; } finally { globalThis.setTimeout = antes; }
 };
-test('29a8b884: toda palavra faz o que promete e o jogo não fica na pausa, tenha P onde tiver', () => paraTodo(400, s => ({ antes: Array.from({ length: s.inteiro(0, 3) }, () => s.um('WXYK')).join(''), palavra: s.um(PALAVRAS) }), ({ antes, palavra }) => {
+test('72670fb1: toda palavra faz o que promete e o jogo não fica na pausa, tenha P onde tiver', () => paraTodo(400, s => ({ antes: Array.from({ length: s.inteiro(0, 3) }, () => s.um('WXYK')).join(''), palavra: s.um(PALAVRAS) }), ({ antes, palavra }) => {
   const g = novo(), era = globalThis.setTimeout; globalThis.setTimeout = f => { relogios.push(f); return 1; };
   try { for (const l of antes + palavra) g.tecla(l); g.espera(); } finally { globalThis.setTimeout = era; }
   assert.equal(g.c.estado(), 'play', `${palavra} deixou o jogo em ${g.c.estado()}`); assert.ok(g.chamadas.some(([k]) => FAZEM.includes(k)), `${palavra} não fez nada`);
 }));
 
 // ---- tabelas dos programas (tabelas.js): a placa Mali recusa `const vec3 T[3]=vec3[3](...)`
-test('4592265b: nenhuma tabela de números fica no texto, e cada leitura dá o mesmo valor', async () => {
+test('be7332ee: nenhuma tabela de números fica no texto, e cada leitura dá o mesmo valor', async () => {
   const { tiraTabelas } = await importa('game/blood/tabelas.js'), N = { float: 1, vec2: 2, vec3: 3, vec4: 4 };
   await paraTodo(400, s => ({ tabelas: Array.from({ length: s.inteiro(1, 4) }, (_, k) => { const tipo = s.um(Object.keys(N)); return { nome: 'T' + k, tipo, l: Array.from({ length: s.inteiro(1, 34) }, () => N[tipo] > 1 && s.sim(.2) ? [s.inteiro(-9, 9) / 4] : Array.from({ length: N[tipo] }, () => s.inteiro(-99, 99) / 8)) }; }) }), ({ tabelas }) => {
     const num = v => Number.isInteger(v) ? v + '.' : String(v), f = '#version 300 es\n' + tabelas.map(({ nome, tipo, l }) => `const ${tipo} ${nome}[${l.length}]=${tipo}[${l.length}](${l.map(v => tipo === 'float' ? num(v[0]) : `${tipo}(${v.map(num).join()})`).join()});\n`).join('') + 'void main(){' + tabelas.map(t => `usa(${t.nome}[i]);`).join('') + '}';

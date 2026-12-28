@@ -135,7 +135,7 @@ cd servidor && npm test           # regras da sala
 ```sh
 node --test tests/propriedades/*.test.mjs
 SEMENTE=7920 node --test tests/propriedades/mundo.test.mjs                 # repete o caso que falhou
-LUDGERO_REV=142553a3^ node --test tests/propriedades/arquivos.test.mjs     # com os arquivos de antes do conserto: tem que falhar
+LUDGERO_REV=3db907d9^ node --test tests/propriedades/arquivos.test.mjs     # com os arquivos de antes do conserto: tem que falhar
 ```
 
 `tests/propriedades/defeitos.tsv` diz, conserto por conserto, qual propriedade o cobre, o que falta ou por que não dá.

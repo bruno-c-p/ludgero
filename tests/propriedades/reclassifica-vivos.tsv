@@ -1,114 +1,114 @@
 commit	veredito	por quê	assunto
-7389c156	não é conserto	só muda teste, nada do jogo	Teste do quadro dobrado: volta a valer a primeira boa de três, perdida na junção
-8b4b6465	sem propriedade	custo na placa: programas de sombreado e do quadro movido, só o relógio do aparelho mostra	Carro inteiro sem a conta do amassado, e só o programa completo descarta ponto
-dcc671e4	falta	Morro da Cruz no alto do morro: daria com jogo_altura no lugar da capela	Mapa 2 km maior para o sul e Morro da Cruz no lugar certo
-497840a7	falta	peças soltas, frestas ou cores nas malhas de porta e frota (portas/*.bin): pede leitor do formato e conta de geometria	Caminhões: baú, betoneira e para-choque branco não pegam mais a cor da cabine
-5557e5ab	não é conserto	só muda teste, nada do jogo	Teste da oficina: conta o tamanho de cada atributo, e o terreno não vira mais erro
-3754af75	não é conserto	só muda teste, nada do jogo	Teste: o motorista do trânsito é o do carro certo
-e991f52c	não é conserto	recurso de carga por pedaços e de guardar no aparelho	Relevo, piso, mata e grama carregam em pedaços de 512 m em volta do jogador
-2b4740b4	sem propriedade	custo na placa: programas de sombreado e do quadro movido, só o relógio do aparelho mostra	Celular fraco: carro atrás da câmera não pesa mais o quadro movido, e a sombra do carro volta por um caminho leve
-4f324a06	sem propriedade	custo na placa: programas de sombreado e do quadro movido, só o relógio do aparelho mostra	Celular fraco fica sem a conta da sombra do carro, que custava quadros por segundo
-f1f28c48	sem propriedade	contorno e sombra no quadro movido: só em pontos pintados	Celular fraco: a sombra antiga do carro não deixa mais contorno no asfalto do quadro movido
-dc8fcf74	sem propriedade	contorno e sombra no quadro movido: só em pontos pintados	A sombra do carro no quadro movido sai do mapa de sombras, e a do poste não se parte mais
-7bcc6d81	não é conserto	só muda teste, nada do jogo	Teste do quadro movido: entra no carro parado ao lado dele antes de dirigir
-f5435b73	sem propriedade	arte: malha refeita a partir de foto	Porta de verdade na UBS e na CEGERO, sem vitrine de roupa em prédio público; asfalto e lajota que faltaram
-b310adbd	propriedade	vivos.test.mjs: câmera de fora enquanto o interior não chega, e #tr marcado com estrelas	Conserta o painel dos carros e as telas sobrepostas no celular
-dbfda0ba	propriedade	vivos.test.mjs: lista aberta esconde o cartão do pedido; a barra que anda com a mão no quadro dobrado só se vê em pontos	Mais fps: a barra da academia anda com a mão; no celular o cartão do pedido não tapa a lista do bar nem as repetições
-77892a79	não é conserto	só muda teste, nada do jogo	Teste do Android refaz as sombras antes da foto
-9f95252d	falta	a troca da árvore hoje vai ao programa num uniforme (quadro.blood); daria para conferir que a distância mandada cobre a troca, capturando gl_uniforme no node	Árvore não some mais de perto com a malha leve
-9111cbe6	sem propriedade	aparência no sombreador ou no desenho (brilho, folha, linha preta, faixa, esconder atrás de parede)	Folha em celular fraco volta a receber a luz rebatida do lado contrário ao sol
-b99e89f3	sem propriedade	arte: malha refeita a partir de foto	Rua Coberta com treliça preta e o brasão da cidade, sem a placa que não existe
-f8914cde	sem propriedade	contorno e sombra no quadro movido: só em pontos pintados	Quadro movido curto para placa fraca: 10 ciclos por ponto na tela toda, e a conta inteira só em volta de quem andou
-16ad94ae	sem propriedade	só custo na placa ou memória, sem mudança de regra	No corte fundo, o miúdo some de longe
-34888b2c	não é conserto	só muda teste, nada do jogo	Deixa a lista de testes como estava, para juntar sem conflito com o motoboy
-fe63b762	não é conserto	só muda teste, nada do jogo	Teste das academias: o carro nasce ao lado da barra, sem depender de achar um livre e entrar
-991f3136	não é conserto	só muda teste, nada do jogo	Teste da bebida não conta a saída em que o bêbado tropeça
-ecc8c862	falta	peças soltas, frestas ou cores nas malhas de porta e frota (portas/*.bin): pede leitor do formato e conta de geometria	Onix e 307: tira as últimas pontas pretas da porta aberta
-3474f80f	não é conserto	só muda teste, nada do jogo	Teste do roubo: carro sem caminho até a porta não serve à cena
-4ee2315f	propriedade	vivos.test.mjs: nenhuma regra longa repetida	Tira do dedo.css o bloco do comércio que a junção repetiu
-d5c350cc	propriedade	vivos.test.mjs: folhas de estilo sem marca de junção	Conserta a junção da folha de estilo dos botões de dedo
-109df63a	falta	peças soltas, frestas ou cores nas malhas de porta e frota (portas/*.bin): pede leitor do formato e conta de geometria	Tira da coluna a espessura do batente que ficava pendurada
-426f9111	não é conserto	recurso novo	Bares, lojas e restaurantes vendem bebida, e o boneco fica bêbado
-baa9fd90	não é conserto	recurso novo	Entrega de motoboy nos restaurantes
-45454be6	propriedade	vivos.test.mjs: a barra não passa da altura da linha, em qualquer tamanho de letra	Barras das Opções no celular: a área de toque não invade mais a linha de baixo
-80d721d1	falta	peças soltas, frestas ou cores nas malhas de porta e frota (portas/*.bin): pede leitor do formato e conta de geometria	Limpa a coluna do para-brisa com a porta aberta nos outros carros
-b0bac2c4	sem propriedade	aparência no sombreador ou no desenho (brilho, folha, linha preta, faixa, esconder atrás de parede)	Sapata do lampião não brilha mais à noite; no celular o menu de pausa cabe e o dedo pega o Fechar e as barras
-05cba4ed	sem propriedade	só custo na placa ou memória, sem mudança de regra	Blood: tira a saída antecipada dos faróis, que não rendeu nada no Mac
-f0d476a9	sem propriedade	só custo na placa ou memória, sem mudança de regra	Blood: a folha também pula o farol que não chega nela
-bb704b77	sem propriedade	aparência no sombreador ou no desenho (brilho, folha, linha preta, faixa, esconder atrás de parede)	Blood: farol sai antes da conta onde não chega, e vitrine alta sem linha preta
-6d7fa49d	falta	peças soltas, frestas ou cores nas malhas de porta e frota (portas/*.bin): pede leitor do formato e conta de geometria	Fecha a fresta na coluna do Passat com a porta fechada
-951d4df9	sem propriedade	só custo na placa ou memória, sem mudança de regra	Blood: Benchmark com o mundo parado, e sem os carros leves
-5245621b	falta	peças soltas, frestas ou cores nas malhas de porta e frota (portas/*.bin): pede leitor do formato e conta de geometria	Tira os restos soltos da porta aberta, nas duas malhas dos carros
-db740ea7	sem propriedade	aparência no sombreador ou no desenho (brilho, folha, linha preta, faixa, esconder atrás de parede)	A placa da Apple volta a pular o que está escondido atrás das paredes
-461a9ce8	não é conserto	só muda teste, nada do jogo	Testes: um comando só, tudo ao mesmo tempo, sem repetir o que já passou
-38e3674e	sem propriedade	só custo na placa ou memória, sem mudança de regra	Volta atrás nas duas passadas da folhagem: no Mac não deram ganho
-2c21ae31	sem propriedade	só a ferramenta de medida ?custo	?custo: no computador a cena não é mais confundida com o brilho
-635544c7	sem propriedade	só custo na placa ou memória, sem mudança de regra	A passada das folhas vem antes da cidade: a parede atrás da árvore não é pintada
-0ee59c6f	falta	peças soltas, frestas ou cores nas malhas de porta e frota (portas/*.bin): pede leitor do formato e conta de geometria	Portas: a espessura para no forro e a lataria não aparece mais por dentro
-9e3fee93	sem propriedade	pico de memória do Safari: depende do aparelho	No celular, sem ajudantes na abertura: subiam o pico de memória do Safari
-39b6b087	não é conserto	recurso novo	Oficina: toque no carro em vez do painel de abas
-ce437022	sem propriedade	só custo na placa ou memória, sem mudança de regra	listas de paredes nascem do tamanho certo: uns 4 MB a menos de memória do programa
-eb69771d	sem propriedade	só memória ou tamanho de arquivo	o lugar de cada ponto do chão vai em 8 bytes em vez de 12
-009e1009	não é conserto	ajuste de sensação: dois números da meia-volta	Meia-volta correndo menos brusca
-d64cc0a2	falta	fresta e faces no mesmo plano em pele.bin e detalhe.bin: conta de geometria sobre a malha pronta	Blood: a entrada do Edifício Matriz para de piscar
-c09f2f3c	sem propriedade	só memória ou tamanho de arquivo	Abertura: 65 MB em vez de 81
-38c6574f	não é conserto	recurso de carga por pedaços e de guardar no aparelho	Guarda o jogo no aparelho: a segunda abertura faz 3 pedidos em vez de 541
-b9c446e8	falta	?partes classifica o programa pelos nomes de entrada; daria capturando gl_programa e passando pela função de partes.js, que não é exportada	Blood: ?partes volta a desligar os prédios e os objetos da rua
-9f742fc2	propriedade	vivos.test.mjs: fechar o mapa zera todos os desenhos	Mapa da cidade: 6 MB de pisos em vez de 67, e os desenhos soltos ao fechar
-a45d2fee	sem propriedade	só memória ou tamanho de arquivo	Lugar dos pontos da cidade em 8 bytes em vez de 12
-2d196c5e	sem propriedade	só custo na placa ou memória, sem mudança de regra	Terreno: cada ladrilho sai em quatro quartos, para pular o que não aparece
-60b0e890	sem propriedade	só custo na placa ou memória, sem mudança de regra	Ruas e calçadas: cada placa repartida em quadrados de 32 m, para pular o que não aparece
-2049b0d3	sem propriedade	só custo na placa ou memória, sem mudança de regra	Centro: cada bloco repartido em quadrados de 32 m, para pular o que não aparece e simplificar o que está longe
-c451e81a	não é conserto	só muda teste, nada do jogo	Teste do roubo: a polícia de um roubo não chega no meio do seguinte
-e4d2e1ef	não é conserto	só o ponteiro servidor/teste-no-ar.txt	Endereço de teste: e2f0ab3, sem a antiga (volta: aec15a5)
-4fb9ae95	não é conserto	só o ponteiro servidor/teste-no-ar.txt	Endereço de teste: aec15a5 (volta: a36d2d3)
-04241d83	não é conserto	só o ponteiro servidor/teste-no-ar.txt	Endereço de teste: a36d2d3 (volta: fc144b4)
-62ed3d02	não é conserto	só o ponteiro servidor/teste-no-ar.txt	Endereço de teste: fc144b4 (volta: b506547)
-3abf3c05	não é conserto	só o ponteiro servidor/teste-no-ar.txt	Endereço de teste: b506547 (volta: bf42940)
-9f9ff2ff	não é conserto	recurso novo	Blood: entrar e sair do carro pela porta, que agora abre de verdade
-2794dc72	falta	fresta e faces no mesmo plano em pele.bin e detalhe.bin: conta de geometria sobre a malha pronta	Blood: beira do asfalto sem fresta preta, e o chão com os consertos das ruas de terra
-2e5b3edb	sem propriedade	aparência no sombreador ou no desenho (brilho, folha, linha preta, faixa, esconder atrás de parede)	Blood no celular: sem o aviso de entrar no meio da tela, e o nome da rua na largura do mapinha
-fe01b68f	sem propriedade	só custo na placa ou memória, sem mudança de regra	Blood: prédio que está atrás de outro não vai para a placa
-b25effc6	sem propriedade	só custo na placa ou memória, sem mudança de regra	Blood: sombra do que não se mexe guardada, como no jogo
-7a8d6eb5	propriedade	vivos.test.mjs: depois de uma queda, gráfico leve e escala no inicial	Blood: escala de resolução no gerador da página e de volta ao inicial depois de uma queda
-d9f10de0	não é conserto	troca o ajuste automático de resolução por escolha no menu	Blood: escala de resolução escolhida no menu, sem ajuste automático
-96fde931	propriedade	vivos.test.mjs: depois de uma queda, gráfico leve e escala no inicial	Blood: aquece a placa antes de abrir, volta no leve depois de uma queda, e a raiz abre ela
-56c57efe	não é conserto	recurso novo	Blood no celular: pausa e mapa com o dedo, textos sem teclado e aviso para virar a tela
-ad5aad41	sem propriedade	aparência no sombreador ou no desenho (brilho, folha, linha preta, faixa, esconder atrás de parede)	Blood: mão fechada na manopla e luz dos postes que não estoura no molhado
-6b30a243	falta	o pedido repetido de foto estragada está em ponte.js, que não carrega no node; o arquivo vazio já cai no teste 02332e02	Blood: clarão sai da lente, imagem vazia é pedida de novo e nitidez volta mais rápido
-f4d4c893	não é conserto	recurso novo	Blood: plantas, carros, fachadas e chão com o visual novo do jogo; canteiro da praça sem faixa preta
-c87ed87a	não é conserto	recurso novo	Blood: luz do céu somada como no jogo, calçada sem camada dobrada, 314 postes e material dos móveis de rua
-becdc613	sem propriedade	aparência no sombreador ou no desenho (brilho, folha, linha preta, faixa, esconder atrás de parede)	Blood: sombra dos cantos sem faixas no chão
-240a446c	sem propriedade	arte: malha refeita a partir de foto	Frota: rodas para dentro da caixa de roda, lanterna com fundo e forro de furo miúdo
-271955af	não é conserto	recurso novo	Blood: montanhas em volta do mapa e névoa iguais às do jogo
-33c597c6	propriedade	vivos.test.mjs: painel da pausa sem desfoque e com fundo escuro; a cor das luzes é pintura	Menu: uma luz verde só, e pausa que não depende do backdrop-filter
-0835e377	não é conserto	recurso novo	Blood: carros de verdade nos pátios e piso das quadras
-02332e02	propriedade	vivos.test.mjs: busca de rede.js insiste até o arquivo vir	Blood: chão mais leve, arquivo menor e nova tentativa quando algo não baixa
-3deb4e0a	não é conserto	recurso novo	Blood: polícia, soco, pistola, saúde e drone; fala com caminho certo fora da página principal
-6c63ac5a	não é conserto	recurso (drone); o game/js de então já saiu	Drone pra pilotar: o boneco ergue, solta e comanda; volta pra mão e aparece pros amigos
-41544575	não é conserto	recurso novo	Saveiro quadrada: a frente do Gol com caçamba de verdade (#117)
-aaa3fc09	falta	peças soltas, frestas ou cores nas malhas de porta e frota (portas/*.bin): pede leitor do formato e conta de geometria	Gol quadrado CL 1991 no jogo, e o limpador que sumia nos carros (#92)
-141c9baa	sem propriedade	só memória ou tamanho de arquivo	Arquivos de malha apertados sem perda: carros, centro e quadras
-25621ead	sem propriedade	arte: malha refeita a partir de foto	Sandero: lanterna com peças por dentro, aro maior, farol com refletor e clarão no lugar certo
-393e2b3e	não é conserto	ficha e cenário de comparação	Qualidade e defeito de cada veículo, com o percurso de comparação
-8e03bf72	sem propriedade	arte: malha refeita a partir de foto	Focus: frestas, farol, relevo da tampa, som e vaga
-c428f3ed	não é conserto	recurso: som, luz e parada da scooter	Scooter elétrica: motor sem marcha, som, luz de LED, trânsito e uma parada perto da praça
-dbe2ab9f	não é conserto	tira um recurso (chat); o código de então já saiu	Tira o chat de texto entre jogadores
-6763c4ed	propriedade	vivos.test.mjs: nenhuma fala com gíria gaúcha ou manezinho	Tira as gírias gaúchas das falas e junta as falas em falas.js
-1f85e604	sem propriedade	som posicionado no game/js antigo, que saiu; o som de hoje é outro código	Buzina, socos, batidas, motores e sirenes dos outros soam do lugar certo
-4e49fddb	propriedade	vivos.test.mjs: o trânsito espera atrás de quem está entrando; o aviso pela sala fica sem teste	Blood: o trânsito freia para o carro largado na pista, e ninguém entra no banco em que já tem gente entrando
-d974e71d	propriedade	vivos.test.mjs: ordem de chegada embaralhada e um arquivo atrasado	Blood: abre em qualquer ordem de chegada dos arquivos e carro que se estraga
-eddcea7b	falta	sala com dois jogos: quem é roubado só sai do banco quando é puxado	Sala: quem cai, cai do mesmo jeito na tela do amigo, e quem é roubado só sai do banco quando é puxado
-61857bb6	falta	sala com dois jogos: o corpo levanta de onde caiu na tela do amigo	Sala: o corpo se levanta de onde caiu na tela do amigo
-e8d2ef05	falta	encenar com jogo_encosta: motorista puxado no aperto cai para a frente	Motorista puxado no aperto cai para a frente e deixa a porta livre
-825e7ade	falta	quem puxa o motorista não pula de lugar com o carro andando um palmo	Quem puxa o motorista acompanha o carro em passo de gente
-7b663b5b	falta	textura vazia das folhas é pedida de novo: ponte.js e placa	Blood: abertura confere a textura das folhas e pede de novo se ela vier vazia
-1beff7b4	falta	as mãos no celular em qualquer altura de pessoa: pede pontos da pose	Gente: as mãos acham o celular em qualquer altura de pessoa
-2bbfa8a5	propriedade	vivos.test.mjs: avisos numa camada acima da lista do balcão; o nome da mercearia é dado solto	Junta a main (PRs 254 e 255); avisos por cima da lista do balcão e nome certo da mercearia
-45f72ab4	sem propriedade	parede sem normal saía preta: conta no sombreador; o resto é custo	Junta a main; bordas com 2 amostras no celular e parede sem normal
-a7a976db	sem propriedade	a mochila no quadro que só move: só em pontos pintados	Junta o Mais fps (PR 260, 7e550ccf); a mochila da entrega anda com o corpo no quadro que só move
-730c3f1c	sem propriedade	visão dobrada no quadro que só move: só em pontos pintados	Junta as bebidas e as portas (PR 258); quem vê dobrado também no quadro que só move
-694bbeb8	falta	pose de quem treina (ombros, cotovelo, saída da barra): pede pontos do esqueleto	Junta as bebidas com os PRs 255, 256 e 257; ombros menores, cotovelo, poste e saída da barra
-1fed486b	falta	a sala separa páginas antigas pelo PROTO: conferir PROTO da página contra o da sala	Junta o PR 289 (celular lento mais liso) e separa a sala das páginas sem caminhões no lote
-4f17f736	falta	a sala separa o mapa antigo pelo PROTO: mesma conta do 1fed486b	Junta o PR 291 (mapa maior e Morro da Cruz) e separa a sala do mapa antigo no lote
-5fa1f660	sem propriedade	cobrança de sombra, só custo	Junta a main (PRs 276 e 278); a sombra do carro passa a ser cobrada também no celular fraco
+c02f93ce	não é conserto	só muda teste, nada do jogo	Teste do quadro dobrado: volta a valer a primeira boa de três, perdida na junção
+db2b01ee	sem propriedade	custo na placa: programas de sombreado e do quadro movido, só o relógio do aparelho mostra	Carro inteiro sem a conta do amassado, e só o programa completo descarta ponto
+a12f9b27	falta	Morro da Cruz no alto do morro: daria com jogo_altura no lugar da capela	Mapa 2 km maior para o sul e Morro da Cruz no lugar certo
+f8078c25	falta	peças soltas, frestas ou cores nas malhas de porta e frota (portas/*.bin): pede leitor do formato e conta de geometria	Caminhões: baú, betoneira e para-choque branco não pegam mais a cor da cabine
+058ea971	não é conserto	só muda teste, nada do jogo	Teste da oficina: conta o tamanho de cada atributo, e o terreno não vira mais erro
+5aa901bd	não é conserto	só muda teste, nada do jogo	Teste: o motorista do trânsito é o do carro certo
+e03a987b	não é conserto	recurso de carga por pedaços e de guardar no aparelho	Relevo, piso, mata e grama carregam em pedaços de 512 m em volta do jogador
+a1cb15f3	sem propriedade	custo na placa: programas de sombreado e do quadro movido, só o relógio do aparelho mostra	Celular fraco: carro atrás da câmera não pesa mais o quadro movido, e a sombra do carro volta por um caminho leve
+5eed1935	sem propriedade	custo na placa: programas de sombreado e do quadro movido, só o relógio do aparelho mostra	Celular fraco fica sem a conta da sombra do carro, que custava quadros por segundo
+8964c7ae	sem propriedade	contorno e sombra no quadro movido: só em pontos pintados	Celular fraco: a sombra antiga do carro não deixa mais contorno no asfalto do quadro movido
+c16bb5a9	sem propriedade	contorno e sombra no quadro movido: só em pontos pintados	A sombra do carro no quadro movido sai do mapa de sombras, e a do poste não se parte mais
+a2aac219	não é conserto	só muda teste, nada do jogo	Teste do quadro movido: entra no carro parado ao lado dele antes de dirigir
+37fe9c7c	sem propriedade	arte: malha refeita a partir de foto	Porta de verdade na UBS e na CEGERO, sem vitrine de roupa em prédio público; asfalto e lajota que faltaram
+149e4647	propriedade	vivos.test.mjs: câmera de fora enquanto o interior não chega, e #tr marcado com estrelas	Conserta o painel dos carros e as telas sobrepostas no celular
+911028a8	propriedade	vivos.test.mjs: lista aberta esconde o cartão do pedido; a barra que anda com a mão no quadro dobrado só se vê em pontos	Mais fps: a barra da academia anda com a mão; no celular o cartão do pedido não tapa a lista do bar nem as repetições
+b6cc7a14	não é conserto	só muda teste, nada do jogo	Teste do Android refaz as sombras antes da foto
+02298b17	falta	a troca da árvore hoje vai ao programa num uniforme (quadro.blood); daria para conferir que a distância mandada cobre a troca, capturando gl_uniforme no node	Árvore não some mais de perto com a malha leve
+de8b4bea	sem propriedade	aparência no sombreador ou no desenho (brilho, folha, linha preta, faixa, esconder atrás de parede)	Folha em celular fraco volta a receber a luz rebatida do lado contrário ao sol
+57eb9198	sem propriedade	arte: malha refeita a partir de foto	Rua Coberta com treliça preta e o brasão da cidade, sem a placa que não existe
+e15c0535	sem propriedade	contorno e sombra no quadro movido: só em pontos pintados	Quadro movido curto para placa fraca: 10 ciclos por ponto na tela toda, e a conta inteira só em volta de quem andou
+a936a9e6	sem propriedade	só custo na placa ou memória, sem mudança de regra	No corte fundo, o miúdo some de longe
+c2eb674d	não é conserto	só muda teste, nada do jogo	Deixa a lista de testes como estava, para juntar sem conflito com o motoboy
+f186a5b6	não é conserto	só muda teste, nada do jogo	Teste das academias: o carro nasce ao lado da barra, sem depender de achar um livre e entrar
+899014ff	não é conserto	só muda teste, nada do jogo	Teste da bebida não conta a saída em que o bêbado tropeça
+714a5f40	falta	peças soltas, frestas ou cores nas malhas de porta e frota (portas/*.bin): pede leitor do formato e conta de geometria	Onix e 307: tira as últimas pontas pretas da porta aberta
+13ace1c9	não é conserto	só muda teste, nada do jogo	Teste do roubo: carro sem caminho até a porta não serve à cena
+1bfd1052	propriedade	vivos.test.mjs: nenhuma regra longa repetida	Tira do dedo.css o bloco do comércio que a junção repetiu
+3a5b2d05	propriedade	vivos.test.mjs: folhas de estilo sem marca de junção	Conserta a junção da folha de estilo dos botões de dedo
+067cc997	falta	peças soltas, frestas ou cores nas malhas de porta e frota (portas/*.bin): pede leitor do formato e conta de geometria	Tira da coluna a espessura do batente que ficava pendurada
+41dabbee	não é conserto	recurso novo	Bares, lojas e restaurantes vendem bebida, e o boneco fica bêbado
+1eeb0f4c	não é conserto	recurso novo	Entrega de motoboy nos restaurantes
+7ffb8b42	propriedade	vivos.test.mjs: a barra não passa da altura da linha, em qualquer tamanho de letra	Barras das Opções no celular: a área de toque não invade mais a linha de baixo
+145d18c1	falta	peças soltas, frestas ou cores nas malhas de porta e frota (portas/*.bin): pede leitor do formato e conta de geometria	Limpa a coluna do para-brisa com a porta aberta nos outros carros
+7eb1efc0	sem propriedade	aparência no sombreador ou no desenho (brilho, folha, linha preta, faixa, esconder atrás de parede)	Sapata do lampião não brilha mais à noite; no celular o menu de pausa cabe e o dedo pega o Fechar e as barras
+5c7df8de	sem propriedade	só custo na placa ou memória, sem mudança de regra	Blood: tira a saída antecipada dos faróis, que não rendeu nada no Mac
+736eca37	sem propriedade	só custo na placa ou memória, sem mudança de regra	Blood: a folha também pula o farol que não chega nela
+e0297db1	sem propriedade	aparência no sombreador ou no desenho (brilho, folha, linha preta, faixa, esconder atrás de parede)	Blood: farol sai antes da conta onde não chega, e vitrine alta sem linha preta
+8ad3cb65	falta	peças soltas, frestas ou cores nas malhas de porta e frota (portas/*.bin): pede leitor do formato e conta de geometria	Fecha a fresta na coluna do Passat com a porta fechada
+c9b76163	sem propriedade	só custo na placa ou memória, sem mudança de regra	Blood: Benchmark com o mundo parado, e sem os carros leves
+387e03df	falta	peças soltas, frestas ou cores nas malhas de porta e frota (portas/*.bin): pede leitor do formato e conta de geometria	Tira os restos soltos da porta aberta, nas duas malhas dos carros
+4669e0bf	sem propriedade	aparência no sombreador ou no desenho (brilho, folha, linha preta, faixa, esconder atrás de parede)	A placa da Apple volta a pular o que está escondido atrás das paredes
+7e6151b9	não é conserto	só muda teste, nada do jogo	Testes: um comando só, tudo ao mesmo tempo, sem repetir o que já passou
+b2393226	sem propriedade	só custo na placa ou memória, sem mudança de regra	Volta atrás nas duas passadas da folhagem: no Mac não deram ganho
+c67e0114	sem propriedade	só a ferramenta de medida ?custo	?custo: no computador a cena não é mais confundida com o brilho
+8cc9ebcc	sem propriedade	só custo na placa ou memória, sem mudança de regra	A passada das folhas vem antes da cidade: a parede atrás da árvore não é pintada
+f3c68cbb	falta	peças soltas, frestas ou cores nas malhas de porta e frota (portas/*.bin): pede leitor do formato e conta de geometria	Portas: a espessura para no forro e a lataria não aparece mais por dentro
+0adafd64	sem propriedade	pico de memória do Safari: depende do aparelho	No celular, sem ajudantes na abertura: subiam o pico de memória do Safari
+5a041089	não é conserto	recurso novo	Oficina: toque no carro em vez do painel de abas
+2ab7e287	sem propriedade	só custo na placa ou memória, sem mudança de regra	listas de paredes nascem do tamanho certo: uns 4 MB a menos de memória do programa
+93a9bdf6	sem propriedade	só memória ou tamanho de arquivo	o lugar de cada ponto do chão vai em 8 bytes em vez de 12
+ba3aa844	não é conserto	ajuste de sensação: dois números da meia-volta	Meia-volta correndo menos brusca
+99052be7	falta	fresta e faces no mesmo plano em pele.bin e detalhe.bin: conta de geometria sobre a malha pronta	Blood: a entrada do Edifício Matriz para de piscar
+809905fa	sem propriedade	só memória ou tamanho de arquivo	Abertura: 65 MB em vez de 81
+caaea137	não é conserto	recurso de carga por pedaços e de guardar no aparelho	Guarda o jogo no aparelho: a segunda abertura faz 3 pedidos em vez de 541
+74b56d85	falta	?partes classifica o programa pelos nomes de entrada; daria capturando gl_programa e passando pela função de partes.js, que não é exportada	Blood: ?partes volta a desligar os prédios e os objetos da rua
+a8816365	propriedade	vivos.test.mjs: fechar o mapa zera todos os desenhos	Mapa da cidade: 6 MB de pisos em vez de 67, e os desenhos soltos ao fechar
+5e11e408	sem propriedade	só memória ou tamanho de arquivo	Lugar dos pontos da cidade em 8 bytes em vez de 12
+e9258deb	sem propriedade	só custo na placa ou memória, sem mudança de regra	Terreno: cada ladrilho sai em quatro quartos, para pular o que não aparece
+b7920733	sem propriedade	só custo na placa ou memória, sem mudança de regra	Ruas e calçadas: cada placa repartida em quadrados de 32 m, para pular o que não aparece
+fc5f0d7d	sem propriedade	só custo na placa ou memória, sem mudança de regra	Centro: cada bloco repartido em quadrados de 32 m, para pular o que não aparece e simplificar o que está longe
+4b4998b1	não é conserto	só muda teste, nada do jogo	Teste do roubo: a polícia de um roubo não chega no meio do seguinte
+4bcb9c19	não é conserto	só o ponteiro servidor/teste-no-ar.txt	Endereço de teste: e2f0ab3, sem a antiga (volta: aec15a5)
+58e393ad	não é conserto	só o ponteiro servidor/teste-no-ar.txt	Endereço de teste: aec15a5 (volta: a36d2d3)
+479a1a1d	não é conserto	só o ponteiro servidor/teste-no-ar.txt	Endereço de teste: a36d2d3 (volta: fc144b4)
+765dbfa3	não é conserto	só o ponteiro servidor/teste-no-ar.txt	Endereço de teste: fc144b4 (volta: b506547)
+3d63f0ed	não é conserto	só o ponteiro servidor/teste-no-ar.txt	Endereço de teste: b506547 (volta: bf42940)
+b73cfef4	não é conserto	recurso novo	Blood: entrar e sair do carro pela porta, que agora abre de verdade
+7cb4d866	falta	fresta e faces no mesmo plano em pele.bin e detalhe.bin: conta de geometria sobre a malha pronta	Blood: beira do asfalto sem fresta preta, e o chão com os consertos das ruas de terra
+ab008af7	sem propriedade	aparência no sombreador ou no desenho (brilho, folha, linha preta, faixa, esconder atrás de parede)	Blood no celular: sem o aviso de entrar no meio da tela, e o nome da rua na largura do mapinha
+434e4a34	sem propriedade	só custo na placa ou memória, sem mudança de regra	Blood: prédio que está atrás de outro não vai para a placa
+7c43825c	sem propriedade	só custo na placa ou memória, sem mudança de regra	Blood: sombra do que não se mexe guardada, como no jogo
+8e6be1c3	propriedade	vivos.test.mjs: depois de uma queda, gráfico leve e escala no inicial	Blood: escala de resolução no gerador da página e de volta ao inicial depois de uma queda
+81816397	não é conserto	troca o ajuste automático de resolução por escolha no menu	Blood: escala de resolução escolhida no menu, sem ajuste automático
+345d1e17	propriedade	vivos.test.mjs: depois de uma queda, gráfico leve e escala no inicial	Blood: aquece a placa antes de abrir, volta no leve depois de uma queda, e a raiz abre ela
+ed192fe1	não é conserto	recurso novo	Blood no celular: pausa e mapa com o dedo, textos sem teclado e aviso para virar a tela
+5f47c259	sem propriedade	aparência no sombreador ou no desenho (brilho, folha, linha preta, faixa, esconder atrás de parede)	Blood: mão fechada na manopla e luz dos postes que não estoura no molhado
+2193e154	falta	o pedido repetido de foto estragada está em ponte.js, que não carrega no node; o arquivo vazio já cai no teste 5e43674b	Blood: clarão sai da lente, imagem vazia é pedida de novo e nitidez volta mais rápido
+cf19dd31	não é conserto	recurso novo	Blood: plantas, carros, fachadas e chão com o visual novo do jogo; canteiro da praça sem faixa preta
+1c042509	não é conserto	recurso novo	Blood: luz do céu somada como no jogo, calçada sem camada dobrada, 314 postes e material dos móveis de rua
+8b9419b8	sem propriedade	aparência no sombreador ou no desenho (brilho, folha, linha preta, faixa, esconder atrás de parede)	Blood: sombra dos cantos sem faixas no chão
+5d950136	sem propriedade	arte: malha refeita a partir de foto	Frota: rodas para dentro da caixa de roda, lanterna com fundo e forro de furo miúdo
+7f8cc3b8	não é conserto	recurso novo	Blood: montanhas em volta do mapa e névoa iguais às do jogo
+4a574a7d	propriedade	vivos.test.mjs: painel da pausa sem desfoque e com fundo escuro; a cor das luzes é pintura	Menu: uma luz verde só, e pausa que não depende do backdrop-filter
+a05bb3ed	não é conserto	recurso novo	Blood: carros de verdade nos pátios e piso das quadras
+5e43674b	propriedade	vivos.test.mjs: busca de rede.js insiste até o arquivo vir	Blood: chão mais leve, arquivo menor e nova tentativa quando algo não baixa
+f21492d7	não é conserto	recurso novo	Blood: polícia, soco, pistola, saúde e drone; fala com caminho certo fora da página principal
+66854bef	não é conserto	recurso (drone); o game/js de então já saiu	Drone pra pilotar: o boneco ergue, solta e comanda; volta pra mão e aparece pros amigos
+d9a7a82d	não é conserto	recurso novo	Saveiro quadrada: a frente do Gol com caçamba de verdade (#117)
+1683397e	falta	peças soltas, frestas ou cores nas malhas de porta e frota (portas/*.bin): pede leitor do formato e conta de geometria	Gol quadrado CL 1991 no jogo, e o limpador que sumia nos carros (#92)
+870cc558	sem propriedade	só memória ou tamanho de arquivo	Arquivos de malha apertados sem perda: carros, centro e quadras
+a7b3e859	sem propriedade	arte: malha refeita a partir de foto	Sandero: lanterna com peças por dentro, aro maior, farol com refletor e clarão no lugar certo
+e60f43b7	não é conserto	ficha e cenário de comparação	Qualidade e defeito de cada veículo, com o percurso de comparação
+503c3dde	sem propriedade	arte: malha refeita a partir de foto	Focus: frestas, farol, relevo da tampa, som e vaga
+dd260fd1	não é conserto	recurso: som, luz e parada da scooter	Scooter elétrica: motor sem marcha, som, luz de LED, trânsito e uma parada perto da praça
+d878d188	não é conserto	tira um recurso (chat); o código de então já saiu	Tira o chat de texto entre jogadores
+dafea66e	propriedade	vivos.test.mjs: nenhuma fala com gíria gaúcha ou manezinho	Tira as gírias gaúchas das falas e junta as falas em falas.js
+8902c7af	sem propriedade	som posicionado no game/js antigo, que saiu; o som de hoje é outro código	Buzina, socos, batidas, motores e sirenes dos outros soam do lugar certo
+970206d7	propriedade	vivos.test.mjs: o trânsito espera atrás de quem está entrando; o aviso pela sala fica sem teste	Blood: o trânsito freia para o carro largado na pista, e ninguém entra no banco em que já tem gente entrando
+fc2bc969	propriedade	vivos.test.mjs: ordem de chegada embaralhada e um arquivo atrasado	Blood: abre em qualquer ordem de chegada dos arquivos e carro que se estraga
+5ca75971	falta	sala com dois jogos: quem é roubado só sai do banco quando é puxado	Sala: quem cai, cai do mesmo jeito na tela do amigo, e quem é roubado só sai do banco quando é puxado
+25472cd8	falta	sala com dois jogos: o corpo levanta de onde caiu na tela do amigo	Sala: o corpo se levanta de onde caiu na tela do amigo
+d83901fe	falta	encenar com jogo_encosta: motorista puxado no aperto cai para a frente	Motorista puxado no aperto cai para a frente e deixa a porta livre
+a5fdc89e	falta	quem puxa o motorista não pula de lugar com o carro andando um palmo	Quem puxa o motorista acompanha o carro em passo de gente
+a11767ef	falta	textura vazia das folhas é pedida de novo: ponte.js e placa	Blood: abertura confere a textura das folhas e pede de novo se ela vier vazia
+db75d81e	falta	as mãos no celular em qualquer altura de pessoa: pede pontos da pose	Gente: as mãos acham o celular em qualquer altura de pessoa
+9b633e68	propriedade	vivos.test.mjs: avisos numa camada acima da lista do balcão; o nome da mercearia é dado solto	Junta a main (PRs 254 e 255); avisos por cima da lista do balcão e nome certo da mercearia
+42697e57	sem propriedade	parede sem normal saía preta: conta no sombreador; o resto é custo	Junta a main; bordas com 2 amostras no celular e parede sem normal
+d1304095	sem propriedade	a mochila no quadro que só move: só em pontos pintados	Junta o Mais fps (PR 260, 9af533ec); a mochila da entrega anda com o corpo no quadro que só move
+ebbbec80	sem propriedade	visão dobrada no quadro que só move: só em pontos pintados	Junta as bebidas e as portas (PR 258); quem vê dobrado também no quadro que só move
+70dfb815	falta	pose de quem treina (ombros, cotovelo, saída da barra): pede pontos do esqueleto	Junta as bebidas com os PRs 255, 256 e 257; ombros menores, cotovelo, poste e saída da barra
+80e33e2b	falta	a sala separa páginas antigas pelo PROTO: conferir PROTO da página contra o da sala	Junta o PR 289 (celular lento mais liso) e separa a sala das páginas sem caminhões no lote
+10090540	falta	a sala separa o mapa antigo pelo PROTO: mesma conta do 80e33e2b	Junta o PR 291 (mapa maior e Morro da Cruz) e separa a sala do mapa antigo no lote
+cd82e0e1	sem propriedade	cobrança de sombra, só custo	Junta a main (PRs 276 e 278); a sombra do carro passa a ser cobrada também no celular fraco

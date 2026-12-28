@@ -10,7 +10,7 @@ const CASOS = [
   ['módulo de outra versão', '/blood/sala.js', 1, 'js'], ['módulo sempre de outra versão', '/blood/sala.js', 1e9, 'js', /Não consegui abrir/], ['módulo que não vem', '/blood/som.js', 2, '404'],
   ['ajudante que não vem', '/blood/ajudantes.js', 9, 'cala'], ['ajudante de outra versão', '/blood/ajudantes.js', 9, 'js'], ['pacote parado no meio', '/blood/pac/D0.0.bin', 1, 'para'], ['pacote que nunca vem certo', '/blood/pac/D0.0.bin', 1e9, 'troca'], ['pacote que não existe', '/blood/pac/D1.0.bin', 1e9, '404'],
 ].filter(c => { const so = process.argv.slice(2).find(a => !a.startsWith('--')); return !so || c[0].includes(so); });
-const b = await chromium.launch({ args: ['--use-gl=angle', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
 async function roda([caso, alvo, falhas, modo, aviso]) {
   let n = 0; const srv = http.createServer((q, r) => {
     let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(RAIZ, u);

@@ -679,12 +679,18 @@ pub fn Pessoa.anda(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: 
     }
     for c in carros {
         if hip(c.x - p.x, c.z - p.z) > 3.6 { continue }
+        // quem já estava bem dentro sai em passo de gente, sem salto
+        let cabe = (c.rapidez() + hip(p.vx, p.vz) + 2.0) * dt
         if c.tem_vao() {
-            for _ in 0..3u64 { p.empurra_de(c.barra(p.x, p.y, p.z)) }
+            for _ in 0..3u64 {
+                let (nx, nz, q) = c.barra(p.x, p.y, p.z)
+                let q = std.f32.min(q, cabe)
+                p.empurra_de((nx, nz, q))
+                cabe -= std.f32.max(q, 0.0)
+            }
         } else if p.y + 0.42 < c.y + FROTA[c.tipo].h && p.y + 1.75 > c.y + 0.15 {
-            // quem já estava bem dentro sai em passo de gente, sem salto
             let (nx, nz, q) = c.solido().empurra(p.x, p.z, 0.3)
-            p.empurra_de((nx, nz, std.f32.min(q, (c.rapidez() + hip(p.vx, p.vz) + 2.0) * dt)))
+            p.empurra_de((nx, nz, std.f32.min(q, cabe)))
         }
     }
     let h = m.pisa(p.x, p.z, p.y + 0.6)

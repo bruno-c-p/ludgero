@@ -496,6 +496,7 @@ pub fn vaca_n(h: u64, i: u32, k: u32) -> f64 {
 @export("jogo_alguem")
 pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
     std.hot.with_box_mut<Jogo, f64>(h) { j =>
+        if k >= 120 && k <= 123 { return j.meu_osso(i.to_u64(), k).to_f64() }
         let p = j.povo.l[i.to_u64()]
         (match k {
             0 => p.x
@@ -518,6 +519,28 @@ pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
             _ => j.m.piso(p.x, p.z).to_f32()
         }).to_f64()
     }
+}
+
+/// O osso `i` de quem joga como foi desenhado, para os testes: 120 a 122 o lugar no mundo, 123 a distância até o aro do volante do carro que dirige.
+priv fn Jogo.meu_osso(j: Jogo, i: u64, k: u32) -> f32 {
+    let o = j.gente.osso(j.av, 0, i)
+    if k == 123 {
+        let v = j.carros[j.volante_de()]
+        let a = FROTA[v.tipo].volta
+        let m = lugar(0.0, v.bh + v.regulado().0, 0.0, 0.0, v.pitch + v.bp + v.regulado().1, v.roll + v.br)
+        let d: f32 = 1.0e9
+        for n in 0..72u64 {
+            let (s, c) = std.f32.sin_cos(n.to_f32() * 0.0872665)
+            let p: [f32; 3] = [a[0] + c * a[3], a[1] - s * a[3] * a[6], a[2] + s * a[3] * a[5]]
+            d = std.f32.min(d, hip(hip(m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12] - o[0], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13] - o[1]), m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14] - o[2]))
+        }
+        return d
+    }
+    let (s, c) = std.f32.sin_cos(match j.em() {
+        .Some(v) => j.carros[v].yaw
+        .None => j.eu.yaw
+    })
+    if k == 120 { j.eu.x + o[0] * c + o[2] * s } else if k == 121 { j.eu.y + o[1] } else { j.eu.z + o[2] * c - o[0] * s }
 }
 
 priv fn mede(j: Jogo, k: u32) -> f64 {

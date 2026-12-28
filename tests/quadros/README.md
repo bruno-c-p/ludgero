@@ -34,6 +34,18 @@ O relógio da página é fixo. O jogo sorteia pelo minuto os modelos que estão 
 
 **Memória.** Em MB, com a cidade aberta e depois das cenas. `JavaScript` é o que sobra depois de uma coleta de lixo. `processo da página` e `processo da placa` são o que o sistema cobra de cada um (`footprint`), só no Mac. O da placa inclui malhas, fotos e alvos. O veredito usa a medida depois das cenas.
 
+## A medida de referência
+
+`base/m4.json` é uma rodada padrão num Mac mini M4, com o jogo da `main` em `e05210a7`. O commit anotado nela é o do ramo que mediu; o que vale é `commit.jogo`, que é o `git rev-parse e05210a7:game`. Para medir de novo quando o jogo mudar:
+
+```sh
+node tests/quadros/quadros.mjs mede --commits=main --espera=10 --saida=/tmp/base
+node tests/quadros/quadros.mjs compara tests/quadros/base/m4.json /tmp/base/1-*.json   # sem veredito, só para olhar
+cp /tmp/base/1-*.json tests/quadros/base/m4.json
+```
+
+Só troque o arquivo por uma rodada na mesma máquina, com as 5 repetições, sem falha e sem máquina ocupada. Para saber se uma mudança ajudou, meça os dois commits juntos (`--commits=main,HEAD`): comparar com o arquivo mostra os números, mas nunca dá veredito.
+
 ## Quando não há veredito
 
 `compara` sai com 5 e não mostra diferença se mudar a máquina, o sistema, a energia, o navegador, a placa, a resolução pintada, a qualidade, a escala, as cenas, a duração ou o código que mede.

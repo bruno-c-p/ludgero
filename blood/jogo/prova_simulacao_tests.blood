@@ -1,0 +1,127 @@
+/// Invariantes da simulação que nenhum tipo garante, conferidas no código de verdade (provas/simulacao/RELATO.md).
+/// Rodar com `blood test --engine vm jogo/prova_simulacao_tests.blood`: o pacote liga com a placa e não monta nativo.
+/// Um achado conhecido passa: o teste afirma o que o código faz hoje, e muda de cor se isso mudar.
+namespace jogo
+
+/// SIM08. Toda linha de FROTA tem de 1 a 11 cores (cor_nova sorteia `cores[so.ate(nc)]`, e `ate(0)` estoura) e de 1 a 4 lugares
+/// (`caronas[n - 1]` com n até `cabem - 1`, alvo.blood:68). As bicicletas de morador, BICIS + 1 e + 2, existem (povo.blood:467).
+test "SIM08 cada veiculo de FROTA cabe nas listas que o sorteio e os lugares leem" {
+    for i in 0..VEICULOS {
+        let f = FROTA[i]
+        assert f.nc >= 1
+        assert f.nc.to_u64() <= f.cores.len()
+        assert f.cabem >= 1
+        assert (f.cabem - 1).to_u64() <= f.caronas.len()
+    }
+    assert BICIS + 2 < VEICULOS
+}
+
+/// SIM09. O sorteio do elenco (vida.blood:60) lê `notas[0]` sem olhar se a lista tem alguém: cada grupo precisa de um candidato
+/// fora o Fusca e a CG. Os candidatos não dependem do minuto, então uma volta já decide; 240 minutos passam por seis turnos.
+/// E as divisões de Vida.modelo e reparte (vida.blood:77-104) têm divisor positivo.
+test "SIM09 o sorteio do elenco sempre tem candidato e divide por numero positivo" {
+    let v = Vida.nova()
+    for m in 0..240u64 {
+        v.escala((m * 60).to_f64())
+        assert v.elenco.len() == 8
+        assert v.motos.len() == 4
+        for k in v.elenco { assert !FROTA[k].moto && !FROTA[k].caminhao }
+        for k in v.motos { assert FROTA[k].moto }
+    }
+    // escolhe_caminhoes: `todos` tem alguém, e de 7 em 7 passa por todos
+    let todos: u64 = 0
+    for i in 0..VEICULOS { if FROTA[i].caminhao { todos += 1 } }
+    assert todos > 0 && todos % 7 != 0
+    for c in CARGAS { assert FROTA[qual_veiculo(c.3)].caminhao }
+    let carros: f32 = 0.0
+    let motos: f32 = 0.14
+    for i in 0..VEICULOS { if FROTA[i].moto { motos += FROTA[i].rua } else if !FROTA[i].caminhao { carros += FROTA[i].rua } }
+    assert carros > 0.0
+    assert FROTA[FUSCA].rua / carros < 1.0
+    assert (FROTA[CG].rua + 0.14) / motos < 1.0
+}
+
+/// SIM10. `Sorte.u` fica em [0, 1): a máscara deixa até 2^24 - 1, exato em f32, dividido por 2^24. Por isso `ate(n)` fica em [0, n - 1]
+/// para n >= 1. Amostra de sementes; a prova é a conta acima.
+test "SIM10 sorteio fica dentro da lista quando ela tem alguem" {
+    for s0 in 0..3000u64 {
+        let s = Sorte { s: ((s0 * 2654435761) & 0xFFFFFFFF).to_u32() }
+        let u = s.u()
+        assert u >= 0.0 && u < 1.0
+        for n in [1u64, 2, 3, 7, 16, 75, 9000] { assert s.ate(n) < n }
+    }
+}
+
+/// SIM11. Linhas da tabela de ossos: quem ocupa precisa soltar uma vez. A viatura que sai de serviço perto do jogador troca o
+/// Motorista inteiro (policia.blood:436, copiado aqui campo por campo) e perde `pil` sem `larga_linha`. Com a Povo de verdade,
+/// LINHAS - 1 trocas assim esgotam a tabela; pelo caminho de `some` (vida.blood:150) ela não esgota.
+test "SIM11 viatura que sai de servico perde a linha do piloto" {
+    let p = Povo.novo()
+    let perdidas: u64 = 0
+    for _ in 0..(LINHAS * 3) {
+        // motos.blood:500: o piloto ganha corpo
+        let lin = p.ocupa_linha()
+        if lin == NAO { break }
+        let m = Motorista { dentro: 2, pil: Piloto { tem: true, lin } }
+        // policia.blood:436
+        let m2 = Motorista { rua: 0, d: 0.0, dir: 1.0, vmax: 9.0, gy: 0.0, dentro: m.dentro }
+        assert !m2.pil.tem
+        perdidas += 1
+    }
+    assert perdidas == LINHAS - 1
+    let q = Povo.novo()
+    for _ in 0..(LINHAS * 3) {
+        let lin = q.ocupa_linha()
+        assert lin != NAO
+        let m = Motorista { dentro: 2, pil: Piloto { tem: true, lin } }
+        // vida.blood:150
+        if m.pil.tem { q.larga_linha(m.pil.lin) }
+    }
+}
+
+/// SIM12. O quadro limita dt com `limita(dt0, 0.0005, 0.1)` (jogo.blood:1765). NaN passa pela trava, e `vida.relogio -= dt` fica NaN
+/// para sempre: `relogio < 0.0` nunca mais é verdade e povoa (jogo.blood:1794) para de rodar. Hoje ponte.js só manda número finito.
+test "SIM12 NaN passa pela trava do dt e congela o relogio do povoamento" {
+    let zero: f32 = 0.0
+    let dt = limita(zero / zero, 0.0005, 0.1)
+    assert dt != dt
+    let v = Vida.nova()
+    v.relogio -= dt
+    assert !(v.relogio < 0.0)
+    v.relogio -= 0.1
+    assert !(v.relogio < 0.0)
+    // número de verdade, até infinito, cai dentro
+    let inf = 1.0f32 / zero
+    assert limita(inf, 0.0005, 0.1) == 0.1
+    assert limita(0.0 - inf, 0.0005, 0.1) == 0.0005
+}
+
+/// SIM13. Dinheiro fica em [0, 9999999]: começa 200, `ganha` corta em cima, `paga` só tira o que há, e o que se ganha nunca é negativo.
+/// A gorjeta tem `resta <= prazo` e `cuidado` em [0, 1], então fica em no máximo 17; a conta abaixo varre a grade dos três.
+test "SIM13 gorjeta e preco da entrega ficam pequenos e sem sinal" {
+    for a4 in 0..=10u32 {
+        let a = a4 * 4
+        let prazo = FOLGA_ENTREGA + a.to_f32() * 25.0 / RITMO
+        for b in 0..=10u32 {
+            let resta = prazo * (b.to_f32() / 5.0 - 1.0)
+            for c in 0..=5u32 {
+                let cuidado = c.to_f32() / 5.0
+                for s in [0u32, 1, 4, 5, 9, 4000000000] {
+                    let g = gorjeta(std.f32.min(resta, prazo), prazo, cuidado, s)
+                    assert g <= 17
+                    let paga = 6 + (a.to_f32() * 25.0 / 100.0).to_u32()
+                    assert preco(paga, cuidado) + g <= 6 + 10 + 17
+                }
+            }
+        }
+    }
+}
+
+/// O que os vereditos acima supõem do Blood: conversão de float para inteiro satura (NaN vira 0), sem parar o jogo.
+test "SIM00 conversao de float para inteiro satura" {
+    let zero: f32 = 0.0
+    assert (zero / zero).to_u32() == 0
+    assert (1.0f32 / zero).to_u32() == std.u32.MAX
+    let neg: f32 = -3.5
+    assert neg.to_u64() == 0
+}

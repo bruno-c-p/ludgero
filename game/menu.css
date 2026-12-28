@@ -41,8 +41,10 @@
 .pe kbd,.tab kbd{display:inline-block;min-width:1.9em;padding:.08em .5em .1em;margin:0 .14em;text-align:center;font:600 .9em/1.45 Archivo,Arial,sans-serif;letter-spacing:.02em;color:var(--cal);background:rgba(244,238,225,.1);border:1px solid rgba(244,238,225,.3);border-bottom-width:2px;border-radius:.42em}
 .pe kbd:first-child{margin-left:0}
 
-.vaga{position:absolute;right:var(--px);top:var(--py);bottom:clamp(38px,8cqh,96px);width:min(46cqw,820px);display:flex;align-items:flex-start;pointer-events:none}
-.tab{display:none;flex-direction:column;width:100%;max-height:100%;pointer-events:auto;overflow:hidden;background:rgba(15,17,19,.72);-webkit-backdrop-filter:blur(26px) saturate(1.25);backdrop-filter:blur(26px) saturate(1.25);border:1px solid var(--fio);border-radius:.9em;box-shadow:0 1.6em 4.5em rgba(0,0,0,.42);animation:entra .24s cubic-bezier(.2,.8,.2,1)}
+.vaga{position:absolute;right:var(--px);top:var(--py);bottom:clamp(38px,8cqh,96px);width:min(46cqw,820px);display:flex;flex-direction:column;gap:.8em;align-items:flex-start;pointer-events:none}
+#aviso{flex:none;display:flex;align-items:center;gap:1.2em;width:100%;margin-top:auto;padding:.8em 1em;pointer-events:auto;font-size:.86em;background:rgba(15,17,19,.8);border:1px solid var(--fio);border-radius:.9em}#aviso[hidden]{display:none}#aviso p{flex:1}#aviso div{flex:none;display:flex;gap:.5em}
+#aviso button{padding:.7em 1em;background:rgba(244,238,225,.06);border:1px solid var(--fio);border-radius:.6em;cursor:pointer;font-weight:700}#aviso button:is(:hover,:focus-visible){outline:none;border-color:var(--cal)}
+.tab{display:none;flex-direction:column;width:100%;min-height:0;max-height:100%;pointer-events:auto;overflow:hidden;background:rgba(15,17,19,.72);-webkit-backdrop-filter:blur(26px) saturate(1.25);backdrop-filter:blur(26px) saturate(1.25);border:1px solid var(--fio);border-radius:.9em;box-shadow:0 1.6em 4.5em rgba(0,0,0,.42);animation:entra .24s cubic-bezier(.2,.8,.2,1)}
 .tab.on{display:flex}@keyframes entra{from{opacity:0;transform:translateX(1.6em)}}
 #menu.pause .tab{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(15,17,19,.8)}
 .tab header{display:flex;align-items:center;justify-content:space-between;gap:1em;padding:1.2em 1.25em 1.1em 1.7em;border-bottom:1px solid var(--fio)}

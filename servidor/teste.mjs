@@ -81,6 +81,10 @@ test('o novo dono recebe o que ainda não conhecia antes de saber que é dele', 
   const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); a.diz(cid(0, [vivo('p1', 5, { l: {} })])); b.diz(e(pessoa(440))); await a.espera('e'); await b.espera('e'); await dorme(450); await b.nada('vs');
   a.diz(e(pessoa(-2000))); b.diz(e(pessoa(400))); await a.espera('e'); await b.espera('e'); await dorme(1050); b.diz(e(pessoa(340))); const vs = (await b.espera('vs')).vs; assert.equal(vs[0][1][0], 'p1'); assert.deepEqual((await b.espera('dono')).ids, ['p1']); a.sai(); b.sai();
 });
+test('quem pede para simular o que a sala não lhe mostrou recebe a coisa antes de saber que é dele', async () => {
+  const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'), p1 = vivo('p1', 5, { l: {} }); await b.espera('ola'); b.diz(e(pessoa(2000))); await a.espera('e'); a.diz(cid(-2000, [p1])); assert.equal((await b.espera('e')).v, undefined); assert.deepEqual(b.msgs, []);
+  b.diz({ ...e(pessoa(2000)), q: ['p1'] }); await a.espera('dono'); a.diz(e(pessoa(-2000))); await b.espera('e'); assert.deepEqual(b.msgs, [{ t: 'vs', vs: [[0, p1]] }, { t: 'dono', i: 2, ids: ['p1'] }]); a.sai(); b.sai();
+});
 test('pedir para simular, machucar o que é de outro e pegar carro da rua', async () => {
   const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); const k = ['k-7', 'fusca', 5, 1, 2, ...Array(13).fill(0), { u: 'pk', c: 255 }]; a.diz(cid(0, [k, vivo('p1', 5, { l: {} })])); await b.espera('e');
   b.diz({ t: 'pf', id: 'p1', d: 34, x: 2, z: 0 }); assert.equal((await a.espera('pf')).d, 34); b.diz(cid(0, [], { q: ['k-7', 'nada'] })); assert.deepEqual(await a.espera('dono'), { t: 'dono', i: 2, ids: ['k-7'] });

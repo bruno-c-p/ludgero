@@ -1,6 +1,6 @@
 {
   "sobre": [
-    "Para cada gerador de pipeline/blood: o que ele grava, como refazer e o que ele lê além dos próprios imports. node pipeline/blood/origens.mjs <base> julga um PR: se algo que o gerador lê mudou e nenhuma das saídas dele mudou, falha. Basta uma saída mudar: quem roda o gerador regrava todas, e as outras podem sair iguais.",
+    "Para cada gerador de pipeline/blood: o que ele grava (a saída principal primeiro), como refazer e o que ele lê além dos próprios imports. node pipeline/blood/origens.mjs <base> julga um PR: se algo que o gerador lê mudou e a saída principal dele (a primeira de \"saidas\") não, falha. Só a principal conta: as outras podem sair iguais, e um pedaço refeito à parte (como pele.blood por pele_glsl.mjs) não prova que a principal está em dia; foi assim que pele.bin ficou velho antes de 2794dc72.",
     "origens.mjs segue sozinho os imports com caminho fixo do script (\"./\", \"../\"). Aqui vai só o que o código não diz assim: \"le\" são arquivos que o script abre, que a página do jogo antigo baixa ou que ele importa com caminho montado; \"pagina\" são os módulos do jogo antigo que o script nomeia na página (importa ou remenda ao servir), achados como pipeline/gerador/acha.mjs acha: primeiro pipeline/gerador, depois game.",
     "Não é visto: o resto do jogo antigo que a página carrega (main.js e o que ele importa) e os imports desses módulos.",
     "* vale só no último pedaço do caminho e pega só os arquivos daquela pasta."

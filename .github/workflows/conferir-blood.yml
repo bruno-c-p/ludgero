@@ -1,0 +1,29 @@
+# Só quando muda o que entra na conta: instalar a Blood e compilar gasta uns minutos do GitHub.
+name: Conferir a Blood
+on:
+  pull_request:
+    paths: &entra ['blood/**', 'game/blood/jogo.wasm', 'pipeline/blood/compila.sh', '.github/actions/blood/**', '.github/workflows/conferir-blood.yml']
+  push:
+    branches: [main]
+    paths: *entra
+permissions:
+  contents: read
+concurrency: { group: 'conferir-blood-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  blood:
+    name: Modelo do roubo e jogo.wasm deste código
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/blood
+      - working-directory: blood
+        run: blood check .
+      - working-directory: blood
+        shell: bash
+        run: |
+          blood test prova --timeout 300 | tee "$RUNNER_TEMP/saida.txt"
+          grep -qE 'passed=[1-9][0-9]* failed=0 skipped=0 refused=0' "$RUNNER_TEMP/saida.txt" || { echo "::error::Alguma prova de blood/prova falhou ou não rodou"; exit 1; }
+      - if: always()
+        run: pipeline/blood/compila.sh --confere

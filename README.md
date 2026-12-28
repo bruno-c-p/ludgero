@@ -124,6 +124,7 @@ node tests/blood/android.mjs      # abre como num Android de placa limitada, e c
 node tests/blood/arvores.mjs      # a malha leve do celular não pode tirar árvore, arbusto nem peça de perto
 node tests/blood/trajes.mjs       # carro inteiro, batido e completo: os três programas pintam igual ao programa único de antes
 node tests/blood/folego.mjs       # a resolução automática do celular fraco, com aparelhos de mentira; não abre navegador
+node tests/blood/pausa.mjs        # pausado o jogo para de pintar, volta quando precisa, e na sala nunca para
 node tests/blood/benchmark.mjs    # o botão Benchmark de Opções, do começo ao fim, num celular simulado
 node tests/blood/academia.mjs     # dois jogadores: um treina e o outro vê o músculo (com `npm run dev` em servidor/)
 node tests/blood/destroi.mjs      # carro amassa, quem dirige voa e a sala vê igual (com `npm run dev` em servidor/)

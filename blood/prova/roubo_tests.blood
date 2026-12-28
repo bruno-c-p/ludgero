@@ -1,6 +1,6 @@
 /// Dois jogadores, uma sala e um carro com motorista. O modelo percorre toda ordem possível de apertar, sentar, levar batida, mandar, chegar e
 /// cair da conexão. Cada fila entrega em ordem, como o WebSocket, e o que estava no caminho se perde quando a conexão cai.
-/// A sala é a de servidor/src/sala.js (`estado`, `sai` e `entra`), copiada à mão; as decisões do jogo vêm de regras/.
+/// A sala é a de servidor/src/sala.js (`estado`, `sai` e `entra`), e sala_tests.blood confere as duas passo a passo; as decisões do jogo vêm de regras/.
 namespace prova
 
 @derive(Copy, Eq, Hash, Show)

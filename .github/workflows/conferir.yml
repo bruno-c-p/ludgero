@@ -17,6 +17,7 @@ jobs:
         with: { node-version: 22 }
       - run: node tests/gerados.mjs
       - run: node tests/blood/pacotes.mjs
+      - run: node pipeline/blood/sala_tabela.mjs --confere
   sala:
     name: Regras da sala
     runs-on: ubuntu-24.04

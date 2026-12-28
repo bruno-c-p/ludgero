@@ -31,6 +31,10 @@ const diz = (esperado, achado, id, frase) => { console.log(`${achado} ${id} ${fr
   const DO_CHAO = JSON.parse(/const DO_CHAO: \[f32; 2\] = (\[[^\]]*\])/.exec(ler('levanta.blood'))[1]);
   const bons = atos.every(a => Number.isInteger(a.n) && a.n >= 1 && a.fps > 0 && a.hq > 0) && porNome.costas?.n > DO_CHAO[0] && porNome.brucos?.n > DO_CHAO[1];
   diz('PROVED', bons ? 'PROVED' : 'REFUTED', 'FIS08', `os ${atos.length} atos capturados têm n >= 1, fps > 0 e hq > 0, e levantar de costas e de bruços tem o quadro ${DO_CHAO.join(' e ')} que levanta.blood lê`);
+  // FIS09: os ciclos de corpo, também em gente.bin (gente.blood:241-255), que o resto divide por hq e por fps.
+  // Os que andam (até CORRE_) também dividem pela rapidez, em povo.blood:135.
+  const ciclos = Object.entries(J.cl), ANDA = ['devagar', 'anda', 'anda2', 'rapido', 'corre'], certo = L => L.length > 0 && L.every(([k, c]) => Number.isInteger(c.n) && c.n >= 1 && c.fps > 0 && c.hq > 0 && (!ANDA.includes(k.slice(2)) || c.v > 0));
+  diz('PROVED', certo(ciclos) && !certo([['f_parado', { n: 0, fps: 30, hq: 1 }]]) && !certo([['f_anda', { n: 9, fps: 30, hq: 1, v: 0 }]]) ? 'PROVED' : 'REFUTED', 'FIS09', `os ${ciclos.length} ciclos de corpo têm n >= 1, fps > 0 e hq > 0, e os que andam têm rapidez maior que zero`);
 }
 
 // ---------- FIS06: as curvas interpoladas crescem estrito na primeira coluna ----------

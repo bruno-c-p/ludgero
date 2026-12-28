@@ -16,6 +16,7 @@ Fatia `fisica`: as contas de carro, gente, moto, drone e peça solta, e o item S
 | FIS06 | As curvas interpoladas crescem estrito na primeira coluna | equilibrio.blood:8-9 e 16; atleta.blood:106 e 114 | PROVED | domínio finito: as três tabelas | `dados.mjs` |
 | FIS07 | O laço de `Gente.ate_osso` termina e cabe na fila de 16 | passo.blood:71-78; `pai` de game/gente/gente.bin | PROVED | domínio finito: 48 ossos, cada pai antes do filho, cadeia mais funda 11 | `dados.mjs` |
 | FIS08 | Os atos capturados têm quadro, fps e quadril positivos, e o quadro que levanta.blood lê existe | levanta.blood:5 e 10; passo.blood:91-93 | PROVED | domínio finito: 9 atos | `dados.mjs` |
+| FIS09 | Os ciclos de corpo têm quadros, fps e altura do quadril acima de zero, e os de andar têm rapidez | gente.blood:241-255, povo.blood:135 | PROVED | os 34 ciclos de `gente.bin` | `dados.mjs` |
 
 Cada verificação foi quebrada de propósito numa cópia e caiu: `mutantes.mjs` faz 10 mudanças em cópias de `blood/jogo`, `sala.js` e `gente.bin`, e 5 contas numa cópia do teste Blood. Os 15 mutantes são pegos.
 
@@ -37,16 +38,16 @@ Sair e voltar da sala não abre caminho. `esvazia_sala(false)` deixa o Fusca com
 
 ## LATENT
 
-**FIS03, dt zero envenena o carro.** `jogo_simula` (jogo.blood:661) chama `mexe` com o dt que recebe, sem trava. Nada em `game/`, `servidor/` ou `pipeline/` a chama. Com dt = 0, `anda` dá n = 1 e h = 0. Em `rodar` nada soma em f, então `af = (f - f0) / 0` é 0 / 0. `eixo = chega(eixo, limita(af, -11, 9), 14, 0)` guarda NaN, porque `limita` devolve NaN e `chega` não sai dele. É a única escrita de `eixo`, então ele fica NaN. No quadro seguinte, já com dt normal, `tr`, `nf`, `mf` e a força do pneu viram NaN. f, l e w também, e a linha 225 não zera (NaN < 0,35 é falso). `vx`, `vz` e o lugar (`limita` em fisica.blood:335) ficam NaN para sempre. O dano seria o carro sumir da tela e mandar NaN para a sala. O `Carrinho.anda` inteiro não rodou: `Mundo.novo()` passa do limite do VM, e `rodar` é privado do arquivo. Cada elo rodou com as funções de verdade. O menor conserto é travar em `simula` como no quadro: `let dt = limita(dt, 0.0005, 0.1)`.
+**FIS03, dt zero envenena o carro.** `jogo_simula` (jogo.blood:661) chama `mexe` com o dt que recebe, sem trava. Só `tests/blood/entrega.mjs` a chama, sempre com 0,05. Com dt = 0, `anda` dá n = 1 e h = 0. Em `rodar` nada soma em f, então `af = (f - f0) / 0` é 0 / 0. `eixo = chega(eixo, limita(af, -11, 9), 14, 0)` guarda NaN, porque `limita` devolve NaN e `chega` não sai dele. É a única escrita de `eixo`, então ele fica NaN. No quadro seguinte, já com dt normal, `tr`, `nf`, `mf` e a força do pneu viram NaN. f, l e w também, e a linha 225 não zera (NaN < 0,35 é falso). `vx`, `vz` e o lugar (`limita` em fisica.blood:335) ficam NaN para sempre. O dano seria o carro sumir da tela e mandar NaN para a sala. O `Carrinho.anda` inteiro não rodou: `Mundo.novo()` passa do limite do VM, e `rodar` é privado do arquivo. Cada elo rodou com as funções de verdade. O menor conserto é travar em `simula` como no quadro: `let dt = limita(dt, 0.0005, 0.1)`.
 
 **FIS05, perna com o tornozelo no quadril.** `perna_ate` divide por `2 a d`. Com d = 0 e coxa igual à canela, sai 0 / 0, `arco(NaN)` é NaN e a perna toda fica NaN. Com ossos diferentes dá infinito, e `arco` trava em ±1. O que mantém fora de alcance: a única chamada (passo.blood:290) pede o tornozelo de uma pose capturada, nunca exatamente no quadril. Não conferi se algum corpo tem coxa e canela iguais. O menor conserto é `let d = limita(hip(z, y), 0.001, (a + b) * 0.9985)`.
 
 ## O que fica OPEN
 
 - `jogo_simula` com dt negativo ou NaN, além de zero. Também `atleta.blood:676-681` (`dx / dt`) e os outros `/ dt` de atleta, drone e solto com dt = 0. Seguem o mesmo caminho de FIS03, mas não foram repetidos.
-- A moto: `pilotar`, `empina`, `encosta` e `arrasta` não foram lidos linha a linha, nem os campos de FROTA que só elas usam (`rk`, `caida`, `geq` e o resto).
+- A moto foi lida depois, à mão: `pilotar`, `empina`, `arrasta` e `equilibra` só dividem por `dt` (FIS03), por `v`, `terra` e `wb` da ficha (FIS01) ou depois de olhar se é zero. Resta `t / eq` em `empina` (motos.blood:113), que só dá 0 / 0 se a moto começar a empinar numa subida exatamente igual ao ponto de equilíbrio dela. Não foi repetido.
 - `treino.blood:186` (`1 / s`), `atleta.blood:242` (`x / e / t`) e o quatérnio de `Avulso.rola` (solto.blood:215, que divide pelo comprimento de um produto de quatérnios unitários e supõe `o.q` unitário desde o começo). Vistos na varredura, sem prova.
-- Os passos de andar (`g.passos`, `n` e `fps`) vêm de outro arquivo, não de `gente.bin`. `Gente.amostra` usa `n - 1` e `% n` sem olhar se n ≥ 1.
+- Drone, objetos soltos e exercícios, também lidos depois: a direção do drone usa `max(0.01, ...)`, o giro só é normalizado acima de 0,0001 e a palma soma 0,0001.
 
 ## O que li e o que não li
 

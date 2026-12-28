@@ -14,7 +14,7 @@ export function faixa(valores) {
 
 export const METRICAS = {
   p50: c => percentil(c.intervalos, 'p50'), p95: c => percentil(c.intervalos, 'p95'), p99: c => percentil(c.intervalos, 'p99'),
-  'processador p50': c => percentil(c.processador, 'p50'), 'placa p50': c => percentil(c.placa, 'p50'), 'processo da placa': c => c.processoDaPlaca,
+  'processador p50': c => percentil(c.processador, 'p50'), 'espera da placa p50': c => c.ritmo === 'livre' ? percentil(c.intervalos.map((q, i) => q - c.processador[i]), 'p50') : null, 'processo da placa': c => c.processoDaPlaca,
 };
 export const MEMORIA = { js: 'JavaScript', wasm: 'WebAssembly', pagina: 'processo da página', placa: 'processo da placa' };
 

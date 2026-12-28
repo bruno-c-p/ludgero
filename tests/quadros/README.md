@@ -30,7 +30,7 @@ O relógio da página é fixo. O jogo sorteia pelo minuto os modelos que estão 
 | `livre` | do começo do quadro até a placa terminar, um por vez | comparar o custo entre commits |
 | `tela` | intervalo entre dois quadros pintados no ritmo da tela | ver quadro perdido; abaixo do ritmo da tela, não mostra ganho |
 
-`processador p50` é o tempo do quadro gasto no JavaScript e no WebAssembly. `placa p50` é o tempo que a placa diz ter trabalhado no quadro (`EXT_disjoint_timer_query_webgl2`), só com `--ritmo=livre`. Pode passar do tempo do quadro, porque a placa soma trabalhos que fez ao mesmo tempo. `processo da placa` é o processador que o Chromium gasta, em outro processo, para repassar as chamadas à placa, em média por quadro. `limite` diz se a maior parte do quadro foi do processador ou da placa, ou se a tela segurou o ritmo.
+`processador p50` é o tempo do quadro gasto no JavaScript e no WebAssembly. `espera da placa p50` é o resto do quadro, só com `--ritmo=livre`: a placa trabalhando e as chamadas sendo repassadas a ela. O cronômetro da placa (`EXT_disjoint_timer_query_webgl2`) não é usado porque no Mac ele passa do tempo do próprio quadro. `processo da placa` é o processador que o Chromium gasta, em outro processo, para repassar as chamadas à placa, em média por quadro. `limite` diz se a maior parte do quadro foi do processador ou da placa, ou se a tela segurou o ritmo.
 
 **Memória.** Em MB, com a cidade aberta e depois das cenas. `JavaScript` é o que sobra depois de uma coleta de lixo. `processo da página` e `processo da placa` são o que o sistema cobra de cada um (`footprint`), só no Mac. O da placa inclui malhas, fotos e alvos. O veredito usa a medida depois das cenas.
 

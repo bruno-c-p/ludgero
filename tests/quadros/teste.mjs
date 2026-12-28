@@ -3,7 +3,7 @@ import { compara, faixa, limite, percentil, valorP } from './contas.mjs';
 
 const COMANDO = path.join(import.meta.dirname, 'quadros.mjs'), roda = (...a) => spawnSync(process.execPath, [COMANDO, ...a], { encoding: 'utf8' });
 const quadros = (ms, n = 200) => Array.from({ length: n }, () => ms);
-const cena = (ms, mais = {}) => ({ ritmo: 'livre', tela: '1280×720', cena: '1280×720', intervalos: quadros(ms), processador: quadros(2), placa: quadros(ms - 3), processoDaPlaca: 3, ...mais });
+const cena = (ms, mais = {}) => ({ ritmo: 'livre', tela: '1280×720', cena: '1280×720', intervalos: quadros(ms), processador: quadros(2), processoDaPlaca: 3, ...mais });
 function medida(tempos, mais = {}) {
   return { formato: 2, commit: { pedido: 'x', sha: 'a'.repeat(40), jogo: 'j' }, rodada: { id: 'mesma' }, ambiente: { processador: 'M1', placa: 'Metal M1', simulada: false, ...mais.ambiente }, ajuste: { regua: 'r', qualidade: 1, largura: 1280, ...mais.ajuste },
     repeticoes: tempos.map(ms => ({ falhas: [], disputada: false, telaVazia: 16.7, abertura: { quando: { aberto: ms * 1000 } }, memoria: { fim: { js: ms * 10, wasm: 200, pagina: 900, placa: 1000 } }, cenas: { praça: cena(ms, mais.cena) }, ...mais.repeticao })), ...mais.raiz };
@@ -28,10 +28,10 @@ test('acusa o commit mais lento e o mais rápido, e não o ruído', () => {
   assert.equal(linha(compara(medida(A), medida([10.05, 10.15, 10.25, 10.35, 10.45])), 'p50').veredito, 'sem diferença medida');
 });
 test('compara o tempo da placa e a memória, e não inventa o que não foi medido', () => {
-  const c = compara(medida(A), medida(LENTO)); assert.equal(linha(c, 'placa p50').veredito, 'mais lento'); assert.equal(linha(c, 'processo da placa').parte, 'execução');
+  const c = compara(medida(A), medida(LENTO)); assert.equal(linha(c, 'espera da placa p50').veredito, 'mais lento'); assert.equal(linha(c, 'espera da placa p50').a.meio.toFixed(1), '8.2'); assert.equal(linha(c, 'processo da placa').parte, 'execução');
   const memoria = Object.fromEntries(c.linhas.filter(l => l.parte === 'memória').map(l => [l.metrica, l.veredito])); assert.deepEqual(memoria, { JavaScript: 'mais lento', WebAssembly: 'sem diferença medida', 'processo da página': 'sem diferença medida', 'processo da placa': 'sem diferença medida' });
   const semPegada = medida(A); for (const r of semPegada.repeticoes) r.memoria.fim.placa = null; assert.equal(compara(semPegada, medida(A)).linhas.at(-1).veredito, 'não medido');
-  assert.equal(linha(compara(medida(A, { cena: { placa: [] } }), medida(A)), 'placa p50').veredito, 'não medido');
+  assert.equal(linha(compara(medida(A, { cena: { ritmo: 'tela' } }), medida(A, { cena: { ritmo: 'tela' } })), 'espera da placa p50').veredito, 'não medido');
 });
 test('recusa medidas de máquina, placa, régua, qualidade ou resolução diferente', () => {
   const casos = [[{ ambiente: { processador: 'M4' } }, 'ambiente.processador'], [{ ambiente: { placa: 'SwiftShader' } }, 'ambiente.placa'], [{ ambiente: { simulada: true } }, 'ambiente.simulada'], [{ ajuste: { qualidade: 2 } }, 'ajuste.qualidade'], [{ ajuste: { regua: 'outra' } }, 'ajuste.regua'], [{ cena: { cena: '640×360' } }, 'resolução pintada'], [{ raiz: { formato: 1 } }, 'formato']];

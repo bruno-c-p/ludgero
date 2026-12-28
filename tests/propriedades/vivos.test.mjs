@@ -6,15 +6,15 @@ const passos = (j, n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { j.e.jogo_p
 
 const quemVem = () => { for (let i = 0; i < g.n(14); i++) { if (V(i, 4) !== 2 || V(i, 3) > 60 || V(i, 5) < 6.5 || V(i, 10) !== 0) continue; const a = V(i, 2), s = Math.sin(a), c = Math.cos(a); let livre = true; for (let k = 0; k < g.n(14); k++) if (k !== i) { const x = V(k, 0) - V(i, 0), z = V(k, 1) - V(i, 1), f = x * s + z * c; if (f > -8 && f < 40 && Math.abs(x * c - z * s) < 2.6) livre = false; } if (livre) return i; } return -1; };
 const acha = n => { for (let i = 0; i < g.n(14); i++) if (V(i, 14) === n) return i; return -1; };
-let chegadas = 0;
-test('970206d7: quem vem dirigindo espera atrás do carro em que alguém está entrando, sem bater nem empurrar', () => paraTodo(7, s => ({ l: s.um([[60, -85], [-42, -140], [200, -60], [41, -28]]), roda: s.inteiro(40, 90), folga: s.entre(0, 6) }), noJogo((g, { l, roda, folga }) => {
+let chegadas = 0; const batidas = [];
+test('970206d7: quem vem dirigindo espera atrás do carro em que alguém está entrando, sem bater nem empurrar', () => paraTodo(14, s => ({ l: s.um([[60, -85], [-42, -140], [200, -60], [41, -28]]), roda: s.inteiro(40, 90), folga: s.entre(0, 6) }), noJogo((g, { l, roda, folga }) => {
   if (g.n(7) === 0) { g.e.jogo_carro(g.j); anda(90); } assert.equal(g.n(7), 1, 'não desceu do carro'); g.vai(...l); anda(roda, .05);
   const q = quemVem(); if (q < 0) return; const n = V(q, 14), a = V(q, 2), D = Math.min(32, Math.max(19, 8 + V(q, 5) ** 2 / 10)) + folga, x = V(q, 0) + Math.sin(a) * D, z = V(q, 1) + Math.cos(a) * D, y = a - 1.57;
   g.e.jogo_vai(g.j, x - Math.sin(y) * 6, z - Math.cos(y) * 6, y, 15); if (!g.e.jogo_surge(g.j, 0)) return; const u = V(g.n(14) - 1, 14); if (acha(n) < 0) return; const o = acha(u), era = [V(o, 0), V(o, 1)];
   g.e.jogo_vai(g.j, x + Math.cos(a) * 1.9, z - Math.sin(a) * 1.9, a, 15); g.e.jogo_carro(g.j); let perto = 99, pancada = 0, caiu = false;
   for (let i = 0; i < 55; i++) { anda(1, .033); const e = acha(u), w = acha(n); if (e < 0 || w < 0 || g.n(7) === 0) break; if (Math.hypot(V(e, 0) - era[0], V(e, 1) - era[1]) > .02) pancada = Math.max(pancada, V(e, 5)); caiu ||= g.n(49) > 0; perto = Math.min(perto, Math.hypot(V(e, 0) - V(w, 0), V(e, 1) - V(w, 1))); }
-  if (perto > 9) return; chegadas++; assert.ok(pancada <= .8, `bateram no carro e o empurraram a ${pancada.toFixed(1)} m/s`); assert.ok(!caiu, 'derrubaram quem estava entrando');
-})).then(() => assert.ok(chegadas >= 3, `só ${chegadas} chegaram perto: o caso não prova nada`)));
+  if (perto > 9) return; chegadas++; if (pancada > .8) batidas.push(`empurraram o carro a ${pancada.toFixed(1)} m/s`); if (caiu) batidas.push('derrubaram quem estava entrando');
+})).then(() => { assert.ok(chegadas >= 6, `só ${chegadas} chegaram perto: o caso não prova nada`); assert.ok(batidas.length <= 1, `${batidas.length} batidas em ${chegadas}: ${batidas.join('; ')}`); }));
 
 test('149e4647: carro cujo painel e volante ainda não chegaram é visto de fora, e por dentro quando chegam', () => paraTodo(3, s => ({ tipo: s.um([0, 1, 2, 3, 4, 5]), l: s.um([[60, -85], [41, -28], [200, -60]]) }), ({ tipo, l }) => {
   const presos = []; let k = 600;

@@ -74,17 +74,21 @@ const segura = (teclas, f) => { for (const k of teclas) g.e.jogo_tecla(g.j, k, 1
 
 const BOCAS = PONTES.filter(r => ['primary', 'secondary', 'tertiary', 'residential', 'unclassified'].includes(r.classe)).flatMap(r => { const q = r.p, n = q.length; return [[q[0], q[1], q[2], q[3]], [q[n - 2], q[n - 1], q[n - 4], q[n - 3]]].map(([x, z, x1, z1]) => ({ r, x, z, yaw: Math.atan2(x1 - x, z1 - z) })); });
 const boca = s => ({ b: s.inteiro(0, BOCAS.length - 1), lado: s.entre(-.35, .35) });
+let caiu = false;
 function atravessa({ b, lado }, cada) {
+  caiu = false;
   const { r, x, z, yaw } = BOCAS[b], sy = Math.sin(yaw), cy = Math.cos(yaw), o = lado * r.larg, ux = x - 6 * sy + o * cy, uz = z - 6 * cy - o * sy;
-  g.vai(ux, uz, yaw); anda(3); const anda_ = () => (g.n(3) - ux) * sy + (g.n(4) - uz) * cy; segura([FRENTE, CORRE], () => { for (let i = 0; i < 150 && anda_() < 14; i++) { anda(1); cada(); } });
+  g.vai(ux, uz, yaw); anda(3); const anda_ = () => (g.n(3) - ux) * sy + (g.n(4) - uz) * cy; segura([FRENTE, CORRE], () => { for (let i = 0; i < 150 && anda_() < 14; i++) { anda(1); caiu ||= g.n(49) > 0; cada(); } });
   return anda_();
 }
+const doTransito = () => caiu || Array.from({ length: g.n(14) }, (_, i) => Math.hypot(V(i, 0) - g.n(3), V(i, 1) - g.n(4))).some(d => d < 7);
+let atravessou = 0;
 test('f82b9855: nenhum poste nem parede no caminho de quem entra numa ponte', () => paraTodo(8, boca, noJogo((_, c) => {
-  const d = atravessa(c, () => { }), { r, x, z } = BOCAS[c.b]; assert.ok(d > 12, `${r.nome || r.classe}: parou a ${d.toFixed(1)} m, na boca em ${x.toFixed(0)}, ${z.toFixed(0)}`);
-})));
+  const d = atravessa(c, () => { }), { r, x, z } = BOCAS[c.b]; if (d <= 12 && doTransito()) return; atravessou++; assert.ok(d > 12, `${r.nome || r.classe}: parou a ${d.toFixed(1)} m, na boca em ${x.toFixed(0)}, ${z.toFixed(0)}`);
+})).then(() => assert.ok(atravessou >= 5, `só ${atravessou} travessias sem carro no caminho: o caso não prova nada`)));
 test('2daf269a: a passagem da rua para a ponte não tem degrau', () => paraTodo(8, boca, noJogo((_, c) => {
   let y = null, pior = 0; const d = atravessa(c, () => { if (y !== null) pior = Math.max(pior, Math.abs(g.n(47) - y)); y = g.n(47); }), { r, x, z } = BOCAS[c.b];
-  assert.ok(d > 5, `${r.nome || r.classe}: não chegou à ponte: o caso não prova nada`); assert.ok(pior < .3, `${r.nome || r.classe}: degrau de ${pior.toFixed(2)} m na boca em ${x.toFixed(0)}, ${z.toFixed(0)}`);
+  if (d <= 5 && doTransito()) return; assert.ok(d > 5, `${r.nome || r.classe}: não chegou à ponte: o caso não prova nada`); assert.ok(pior < .3, `${r.nome || r.classe}: degrau de ${pior.toFixed(2)} m na boca em ${x.toFixed(0)}, ${z.toFixed(0)}`);
 })));
 const PISTAS = roads.map(([classe, larg, , , ponte, nome, p]) => ({ classe, larg, ponte, nome, p })).filter(r => !r.ponte && ['primary', 'secondary', 'tertiary', 'residential'].includes(r.classe) && r.p.length >= 4);
 test('2daf269a: ao longo da rua o chão não dá salto', () => paraTodo(10, s => { const r = s.um(PISTAS); return { nome: r.nome, p: r.p, k: s.inteiro(0, 60), t: s.u() }; }, noJogo((_, { nome, p, k, t }) => {

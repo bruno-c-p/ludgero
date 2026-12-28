@@ -30,12 +30,12 @@ const toca = (g, k) => { g.e.jogo_tecla(g.j, k, 1); g.e.jogo_tecla(g.j, k, 0); }
 const V = (g, i, k) => g.e.jogo_veiculo(g.j, i, k), meu = g => { for (let i = 0; i < g.n(14); i++) if (V(g, i, 4) === 1) return i; };
 const liga = g => { g.e.jogo_dobra_vezes(g.j, 1); g.e.jogo_dobra(g.j, 1); for (let i = 0; !g.e.jogo_dobra_pronta(g.j); i++) { assert.ok(i < 200, 'o quadro movido nunca ficou pronto: o caso não prova nada'); passa(g); } };
 const naEstrada = (g, m) => g.e.jogo_poe(g.j, 560.6 + .9973 * m, -314.6 - .0733 * m, 1.6442);
-function noCarro() {
-  if (dirigindo) return dirigindo;
+function noCarro(novo = false) {
+  if (dirigindo && !novo) return dirigindo;
   const g = abre(); g.vai(g.n(11) + 1.5, g.n(12)); passa(g, 40); g.e.jogo_carro(g.j); for (let i = 0; i < 400 && g.n(7); i++) passa(g);
   assert.equal(g.n(7), 0, 'não entrou no carro: o caso não prova nada');
   g.e.jogo_tempo(g.j, 0, 15); for (let i = 0; i < 90 || g.n(0) !== 1; i++) { assert.ok(i < 900, 'a rodovia não ficou pronta'); naEstrada(g, 40); passa(g, 1, 1 / 45); }
-  liga(g); return dirigindo = g;
+  liga(g); if (!novo) dirigindo = g; return g;
 }
 const roda = (g, v, quadros, dt, cada) => { let m = 40; for (let i = -20; i < quadros; i++) { const t = dt(movido(g)); m += v * t; naEstrada(g, m); passa(g, 1, t); if (i >= 0) cada?.(i); } };
 
@@ -85,7 +85,7 @@ test('45364347: dirigindo depressa, a sombra de perto é pintada uma vez por qua
 });
 
 test('baeed2f1: carro que passa colado mantém o quadro inteiro por um quarto de segundo ou mais, e depois volta a mover', () => {
-  const g = noCarro(), i = meu(g), outros = [...Array(g.n(14)).keys()].filter(k => k !== i);
+  const g = noCarro(true), i = meu(g), outros = [...Array(g.n(14)).keys()].filter(k => k !== i && V(g, k, 3) < 5 && V(g, k, 4) === 0);
   return paraTodo(5, s => ({ k: s.um(outros), lado: s.sim() ? 1 : -1 }), ({ k, lado }) => {
     const fica = l => { naEstrada(g, 40); g.e.jogo_encosta(g.j, i, k, l); passa(g, 1, 1 / 60); };
     for (let q = 0; q < 90; q++) fica(lado);

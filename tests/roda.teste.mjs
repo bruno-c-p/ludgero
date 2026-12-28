@@ -16,7 +16,7 @@ function projeto(t) {
   const commit = (f, texto) => { if (f) grava(f, texto); git('add', '-A'); git('commit', '-qm', 'x'); };
   for (const f of VAZIOS) grava(f, 'x\n'); for (const f of ['cedo', 'pacotes']) grava(`pipeline/blood/${f}.json`, '{}');
   for (const f of fs.readdirSync(path.join(import.meta.dirname, 'blood'))) grava('tests/blood/' + f, falso(f));
-  for (const f of ['tests/quadros/teste.mjs', 'tests/roda.teste.mjs']) grava(f, falso(f));
+  for (const f of ['tests/quadros/teste.mjs', 'tests/roda.teste.mjs', 'tests/propriedades/rua.test.mjs', 'pipeline/frota/arquivo.mjs']) grava(f, falso(f));
   fs.copyFileSync(path.join(import.meta.dirname, 'roda.mjs'), path.join(raiz, 'tests/roda.mjs')); git('init', '-q'); commit();
   const roda = (args, env = {}, aoLer = () => { }) => new Promise(r => {
     const p = spawn(process.execPath, ['tests/roda.mjs', ...args], { cwd: raiz, env: { ...process.env, VAGAS: '4', LUDGERO_TESTES: path.join(base, 'anotados'), NODE_TEST_CONTEXT: undefined, ...env } }); let texto = '';
@@ -100,6 +100,12 @@ describe('roda.mjs', { concurrency: 4 }, () => {
     assert.deepEqual((await roda(dois)).rodou, dois); assert.deepEqual((await roda(dois)).rodou, []);
     commit('tests/quadros/contas.mjs', 'outro\n'); assert.deepEqual((await roda(dois)).rodou, ['comparação de quadros']);
     commit('tests/roda.mjs', le('tests/roda.mjs') + '\n'); assert.deepEqual((await roda(dois)).rodou, ['executor']);
+  });
+
+  test('propriedade repete quando muda a base dela, o código em Blood ou a esteira', async t => {
+    const { roda, commit } = projeto(t), dela = ['propriedades'], rua = ['propriedades: rua'];
+    assert.deepEqual((await roda(dela)).rodou, rua); assert.deepEqual((await roda(dela)).rodou, []);
+    for (const f of ['tests/propriedades/base.mjs', 'blood/jogo/rua.blood', 'pipeline/blood/pacotes.json', 'pipeline/frota/arquivo.mjs']) { commit(f, '{ }\n'); assert.deepEqual((await roda(dela)).rodou, rua, f); }
   });
 
   test('sem Metal não roda o teste que pede Metal', SEM_FALSO, async t => {

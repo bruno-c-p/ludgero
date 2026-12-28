@@ -1,7 +1,5 @@
 {
-  // Publica o jogo (pasta game/) e o servidor de salas no mesmo endereço.
   "$schema": "node_modules/wrangler/config-schema.json",
-  // o Worker antigo, gta-sao-ludgero, só serve servidor/antigo/index.html e as salas de quem ficou nele: não publique o jogo lá
   "name": "ludgero",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",

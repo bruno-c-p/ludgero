@@ -1,4 +1,3 @@
-// Ford F-4000, o leve da roça: frente de picape, rodado duplo atrás e carroceria de madeira.
 import { caminhao } from './caminhao.js'; export { MATERIAIS, ALIVIO } from './caminhao.js';
 export const carro = caminhao({ emb: [1.03, .055],
   L: 6.40, bico: 2.02, piso: .94, alto: 2.14, meia: 1.02, base: .56, sobe: .30, paraBarro: -.35, eixo: [.86, .78], cx: .42, zB: .2, pneu: { r: .392, aro: .212, larg: .21, vao: .045, furos: 6 }, arco: { r: .47, y: .44 },

@@ -1,4 +1,3 @@
-// Estraga uma cópia da sala, um pedaço por vez, e exige que a busca perceba. Prova que nunca falha não prova nada.
 import { roda as carros } from './carros.mjs'; import { roda as rua } from './rua.mjs'; import { roda as sono } from './sono.mjs';
 const op = { para: true, segundos: 25 }, D = [
   ['quem sai do volante continua dono dele', carros, ["{ k.mot = 0; k.c[3] = 0; this.grava(id, k); }\n    eu.p", "{ }\n    eu.p"]],
@@ -7,7 +6,7 @@ const op = { para: true, segundos: 25 }, D = [
   ['quem cai continua dono', carros, ['k.dono = 0; this.grava(id, k); }', 'this.grava(id, k); }']],
   ['a sala vazia não é limpa', carros, ['if (!this.todos.length) this.zera(); else this.revisa(eu.i);', 'this.revisa(eu.i);']],
   ['número repetido', carros, ['while (gente.some(g => g.i === i)) i++;', '']],
-  ['carro da rua continua na rua depois de pego', d => rua('pega', d, op), ['this.vivos.delete(id); // carro da rua', '// carro da rua']],
+  ['carro da rua continua na rua depois de pego', d => rua('pega', d, op), ['this.vivos.delete(id);\n', '\n']],
   ['quem se afasta não é esquecido', d => rua('gente', d, op), ['{ k.sabe.delete(eu.i); vai.push(id); }', 'vai.push(id);']],
   ['o novo dono não recebe antes o que não conhecia', d => rua('gente', d, op), ['this.mostra(w, i, K.filter(k => !k.sabe.has(i)), 0);', ';']],
   ['quem sai continua dono da rua', d => rua('gente', d, op), ['else if (!nomes.has(k.dono) || k.dono === saiu || !o && k.x?.f)', 'else if (!o && k.x?.f)']],

@@ -1,5 +1,3 @@
-# Z3: com todos parados, uma coisa da rua não fica trocando de dono. As distâncias saem de servidor/src/sala.js.
-# Uso: uv run --with z3-solver==4.13.4.0 python provas/sala/troca.py
 import re, sys, pathlib
 from z3 import Real, Solver, If, unsat, sat
 F = (pathlib.Path(__file__).parents[2] / 'servidor/src/sala.js').read_text()
@@ -8,7 +6,7 @@ VISTA, LONGE, ENTRA, SAI = map(n, ('VISTA', 'LONGE', 'ENTRA', 'SAI'))
 f = float(re.search(r'Math\.min\(VISTA, D \* (\.\d+)\)', F)[1]); assert 'if (D < LONGE) continue;' in F and 'd(e) < bd' in F
 menor = lambda a, b: If(a < b, a, b)
 def volta(fator):
-    a, b, s = Real('a'), Real('b'), Solver()  # distância da coisa até o dono de agora e até o outro
+    a, b, s = Real('a'), Real('b'), Solver()
     s.add(a >= 0, b >= 0, a >= LONGE, b < menor(VISTA, a * fator), b >= LONGE, a < menor(VISTA, b * fator)); return s.check()
 certo = volta(f) == unsat; quebra = volta(1.5) == sat
 folga = LONGE < VISTA < ENTRA < SAI

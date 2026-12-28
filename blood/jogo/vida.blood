@@ -1,41 +1,27 @@
-/// Quem aparece e quem some em volta do jogador: trânsito, carros parados e quais modelos estão na rua agora.
-/// As quantidades e as distâncias são as de game/js/life.js, para as duas versões terem o mesmo movimento.
 namespace jogo
 
 const TRANSITO: [f32; 3] = [10.0, 18.0, 26.0]
 const PARADOS: [u64; 3] = [12, 26, 40]
 const VAGA_CHEIA: [f32; 3] = [0.35, 0.58, 0.72]
-/// Quanto de cada pátio enche. O primeiro carro de cada lugar vem sempre.
 const PATIO_CHEIO: [f32; 3] = [0.4, 0.7, 1.0]
-/// As vagas de VAGAS daqui em diante são das ruas em volta da praça, onde para carro variado; as outras são só de Fusca.
 const VAGA_VARIADA: u64 = 15
-/// Vagas da praça levam este número somado, para não se confundirem com as da rua.
 const DA_PRACA: u32 = 0x40000000
 
 pub struct Vida {
     pub so: Sorte, pub q: u64, pub relogio: f32
-    /// ruas perto do jogador, as que são da cidade e de onde a lista foi tirada
     pub ruas: Vec<u64>, pub urbanas: Vec<u64>, pub x: f32, pub z: f32
-    /// carros na rua nesta meia hora: linhas de FROTA, o Fusca primeiro
     pub elenco: Vec<u64>, pub minuto: u64
-    /// vaga de onde alguém levou o carro e até quando fica vazia
-    /// motos na rua agora: a CG primeiro
     pub motos: Vec<u64>
-    /// modelos de caminhão desta hora (`escolhe_caminhoes`)
     pub caminhoes: Vec<u64>
-    /// conta de quem sai na vez, para o trânsito não repetir modelo
     pub fila: u64
-    /// quando o trânsito troca de caminhão outra vez
     pub troca: f32
     pub vazias: Vec<(u32, f32)>
     pub vez: u64
-    /// rua em que o jogador está, ou NAO
     pub aqui: u64
 }
 
 pub fn Vida.nova() -> Vida { Vida { so: Sorte { s: 12345 }, q: 1, relogio: 0.0, ruas: [], urbanas: [], x: 1.0e9, z: 0.0, elenco: [], motos: [], caminhoes: [], fila: 0, troca: 0.0, minuto: 0, vazias: [], vez: 0, aqui: NAO } }
 
-/// Oito modelos por vez; cada um entra e sai com o passar dos minutos, e o peso na rua diz com que frequência.
 pub fn Vida.escala(mut v: Vida, segundos: f64) {
     let m = (segundos / 60.0).to_u64()
     if m == v.minuto && v.elenco.len() > 0 { return }
@@ -67,30 +53,21 @@ priv fn sorteados(m: u64, qual: Grupo, n: u64) -> Vec<u64> {
     l
 }
 
-/// Um dos modelos da rua, na proporção do catálogo inteiro.
 pub fn Vida.modelo(v: Vida, u: f32, tem: [bool]) -> u64 {
     let carros: f32 = 0.0
-    // a CG vale por ela e pela moto antiga do jogo
     let motos: f32 = 0.14
     for i in 0..VEICULOS { if FROTA[i].moto { motos += FROTA[i].rua } else if !FROTA[i].caminhao { carros += FROTA[i].rua } }
     let parte = motos / (motos + carros)
     if u < parte { reparte(v.motos, u / parte, (FROTA[CG].rua + 0.14) / motos, tem) } else { reparte(v.elenco, (u - parte) / (1.0f32 - parte), FROTA[FUSCA].rua / carros, tem) }
 }
 
-/// Do trânsito em volta, quanto é caminhão.
 const CAMINHOES: f32 = 0.17
-/// Das vagas na beira da rua, quantas são de caminhão, quando ele cabe.
 const CAMINHAO_PARADO: f32 = 0.05
-/// No aparelho fraco, quantos modelos de caminhão ficam na placa, e de quanto em quanto tempo um deles dá lugar ao próximo, em segundos.
 const RONDA_FRACA: u64 = 12
 const RONDA: f64 = 60.0
-/// De quanto em quanto tempo o caminhão que roda há mais tempo dá lugar a outro modelo, em segundos.
 const DESCE_CAMINHAO: f32 = 12.0
-/// A que distância o modelo do caminhão parado começa a vir: ele tem de chegar antes de o lugar dele entrar no alcance.
 const CARGA_VEM: f32 = 280.0
 
-/// Os modelos de caminhão desta hora: todos ou, no aparelho fraco, os da ronda, que passa por todos sem repetir, e o parado aqui perto (CARGAS).
-/// A malha do trânsito de um caminhão pesa 1,1 MB na placa, como a de um carro; a completa, com a cabine, só vem de perto (`detalha_veiculos`).
 pub fn Jogo.escolhe_caminhoes(mut j: Jogo, segundos: f64) {
     let (x, _, z) = j.onde_esta()
     j.vida.caminhoes.clear()
@@ -106,13 +83,11 @@ pub fn Jogo.escolhe_caminhoes(mut j: Jogo, segundos: f64) {
     for i in 0..VEICULOS { if FROTA[i].caminhao { todos.push(i) } }
     let vez = (segundos / RONDA).to_u64()
     for k in 0..(if j.peso > 2.5 { RONDA_FRACA } else { todos.len() }) {
-        // de 7 em 7, para os vizinhos do catálogo não virem juntos
         let t = todos[(vez + k) * 7 % todos.len()]
         if !j.vida.caminhoes.contains(t) { j.vida.caminhoes.push(t) }
     }
 }
 
-/// O próximo caminhão do trânsito, ou NAO quando já há bastantes: cada um é de um modelo que não está por perto, até acabarem os modelos.
 priv fn Jogo.outro_caminhao(mut j: Jogo, no_transito: f32) -> u64 {
     let rodando: f32 = 0.0
     for c in j.carros { if c.dono == .Transito && FROTA[c.tipo].caminhao { rodando += 1.0 } }
@@ -131,14 +106,12 @@ priv fn Jogo.outro_caminhao(mut j: Jogo, no_transito: f32) -> u64 {
     ultimo
 }
 
-/// O caminhão desta vaga na beira da rua, ou NAO quando a vaga é de carro.
 priv fn Vida.caminhao_parado(v: Vida, u: f32, tem: [bool]) -> u64 {
     if u >= CAMINHAO_PARADO || v.caminhoes.len() == 0 { return NAO }
     let k = v.caminhoes[std.num.min((u / CAMINHAO_PARADO * v.caminhoes.len().to_f32()).to_u64(), v.caminhoes.len() - 1)]
     if tem[k] { k } else { NAO }
 }
 
-/// O primeiro da lista sai na proporção dele no catálogo; os outros dividem o resto.
 priv fn reparte(l: [u64], u: f32, f: f32, tem: [bool]) -> u64 {
     if u < f && tem[l[0]] { return l[0] }
     let soma: f32 = 0.0
@@ -152,7 +125,6 @@ priv fn reparte(l: [u64], u: f32, f: f32, tem: [bool]) -> u64 {
     if tem[l[0]] { l[0] } else { FUSCA }
 }
 
-/// A cor que acompanha a pintura `cor`.
 pub fn Ficha.segunda_cor(f: Ficha, cor: u32) -> u32 {
     for k in 0..f.nc.to_u64() { if f.cores[k] == cor { return f.dentro[k] } }
     0x1B1C1E
@@ -175,13 +147,11 @@ pub fn Jogo.tem_perto(j: Jogo, x: f32, z: f32, r: f32) -> bool {
     false
 }
 
-/// Um carro parado aqui encostaria num caminhão?
 priv fn Jogo.caminhao_perto(j: Jogo, x: f32, z: f32) -> bool {
     for v in j.carros { if FROTA[v.tipo].caminhao && hip(v.x - x, v.z - z) < FROTA[v.tipo].hz + 3.2 { return true } }
     false
 }
 
-/// Lugar guardado para um dos caminhões parados: carro nenhum estaciona em cima.
 priv fn da_carga(x: f32, z: f32) -> bool {
     for (cx, cz, _, _) in CARGAS { if hip(cx - x, cz - z) < 8.5 { return true } }
     false
@@ -189,12 +159,10 @@ priv fn da_carga(x: f32, z: f32) -> bool {
 
 pub fn Jogo.visto(j: Jogo, x: f32, z: f32) -> bool { ve_bola(j.planos, x, j.m.pisa(x, z, ALTO) + 1.0, z, 1.0) }
 
-/// Tira um carro da cena e acerta quem guardava o número dele.
 pub fn Jogo.some(mut j: Jogo, i: u64) {
     if !j.carros[i].sala { j.saiu_da_rua(j.carros[i].nid, j.carros[i].longe) }
     let fixo = j.mots[i].fixo.to_u64()
     if fixo > 0 {
-        // fica onde foi deixado; o que explodiu volta novo ao lugar dele
         let c = j.carros[i]
         let (x, z, yaw, _, _) = FIXOS[fixo - 1]
         j.fixos_lata[fixo - 1] = if c.morreu() || c.fundo { 0u32 } else { c.lata }
@@ -212,7 +180,6 @@ pub fn Jogo.some(mut j: Jogo, i: u64) {
         if j.em_cima.i == i { j.larga_de_cima() } else if j.em_cima.i > i { j.em_cima.i -= 1 }
     }
     if j.eu.salto != NAO { j.eu.salto = NAO }
-    // quem está sendo tirado de um veículo também guarda o número dele
     for k in 0..j.povo.l.len() {
         let b = j.povo.l[k].banco
         if b.tem { if b.i == i { j.povo.l[k].banco.tem = false } else if b.i > i { j.povo.l[k].banco.i = b.i - 1 } }
@@ -231,7 +198,6 @@ pub fn Jogo.entra_carro(mut j: Jogo, c: Carrinho, m: Motorista) {
     j.mots.push(m)
 }
 
-/// Quem aparece e quem some, cinco vezes por segundo. `cheio`: o lugar está sendo povoado antes de o jogador ver.
 pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
     let (x, _, z) = j.onde_esta()
     if hip(j.vida.x - x, j.vida.z - z) > 40.0 {
@@ -251,7 +217,6 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
             if r.cidade { j.vida.urbanas.push(i) }
         }
     }
-    // de dia o trânsito se junta na rua de quem joga; à noite ele se espalha pela cidade
     j.ruas.juntas = noite < 0.5
     let urbano = j.m.cidade(x, z)
     let i: u64 = 0
@@ -275,7 +240,6 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
         return
     }
     let qual = j.vida.q
-    // o trânsito fica dando volta perto de quem joga: sem a troca, os caminhões eram os mesmos o jogo inteiro
     if j.tempo > j.vida.troca {
         for k in 0..j.carros.len() {
             let v = j.carros[k]
@@ -287,7 +251,6 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
     }
     let no_transito = TRANSITO[qual] * (if urbano { 1.0f32 } else { 0.55f32 }) * mistura(1.0, 0.55, noite)
     if na_rua < no_transito { solta_um(mut j, x, z, cheio, if urbano && j.ruas.juntas { 215.0 } else { 300.0 }, no_transito) }
-    // quatro ruas por vez: com uma só, quem vinha dirigindo achava a rua do bairro vazia
     for k in 0..4u64 { if parados + k < PARADOS[qual] { estaciona_um(mut j, x, z, cheio) } }
     povoa_gente(mut j, cheio, noite)
     if noite < 0.8 { solta_ciclista(mut j, cheio) }
@@ -306,7 +269,6 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
         c.assenta(j.m, j.cid.paredes)
         j.entra_carro(c, Motorista { vaga: nome })
     }
-    // o Fusca não sai da lista, então volta ao lugar aqui mesmo
     let f = j.carros[j.meu]
     if f.morreu() && f.dono == .Ninguem && f.longe == 0 && hip(f.x - x, f.z - z) > 200.0 {
         let (vx, vz, yaw, _, cor) = FIXOS[0]
@@ -342,7 +304,6 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
     enche_patios(mut j, x, z, cheio)
 }
 
-/// Carros dos pátios, garagens e revendas: poucos por vez, porque o lugar cheio tem dezenas.
 priv fn enche_patios(mut j: Jogo, x: f32, z: f32, cheio: bool) {
     let novos: u64 = 0
     for k in 0..PATIOS.len() {
@@ -351,7 +312,6 @@ priv fn enche_patios(mut j: Jogo, x: f32, z: f32, cheio: bool) {
         let nome = DA_PRACA + 2000 + k.to_u32()
         if d > 200.0 || (i.to_f32() * 0.618) % 1.0 > PATIO_CHEIO[j.vida.q] || (!cheio && novos >= (if d > 120.0 { 4 } else { 1 })) { continue }
         if j.vaga_tomada(nome) || !(cheio || d > 120.0 || (d > 25.0 && !j.visto(vx, vz))) || j.tem_perto(vx, vz, 1.9) { continue }
-        // vizinhos saem diferentes; se o sorteado não cabe na vaga, tenta o próximo
         for t in 0..4u64 {
             let tipo = if marca > 0 { FUSCA } else { j.vida.elenco[(i * 3 + patio + t) % j.vida.elenco.len()] }
             if !j.tem[tipo] || !cabe_na_vaga(j, tipo, vx, vz, yaw) { continue }
@@ -364,7 +324,6 @@ priv fn enche_patios(mut j: Jogo, x: f32, z: f32, cheio: bool) {
     }
 }
 
-/// Três círculos ao longo do carro, sem encostar em parede.
 priv fn cabe_na_vaga(j: Jogo, tipo: u64, x: f32, z: f32, yaw: f32) -> bool {
     let w = FROTA[tipo].hx * 0.8
     let l = FROTA[tipo].hz - w
@@ -394,15 +353,12 @@ priv fn Jogo.fixo_na_rua(j: Jogo, k: u64) -> bool {
     false
 }
 
-/// É a rua em que o jogador está?
 pub fn Vida.e_aqui(v: Vida, r: Ruas, i: u64) -> bool { v.aqui != NAO && r.ruas[i].nome.len() > 0 && r.ruas[i].nome == r.ruas[v.aqui].nome }
 
-/// Mais um carro no trânsito, longe e fora da vista.
 priv fn solta_um(mut j: Jogo, x: f32, z: f32, cheio: bool, max: f32, no_transito: f32) {
     if j.vida.ruas.len() == 0 { return }
     for _ in 0..(if j.ruas.juntas { 30u64 } else { 14u64 }) {
         let i = j.vida.ruas[j.vida.so.ate(j.vida.ruas.len())]
-        // o trânsito que importa é o da rua em que se está
         if j.ruas.juntas && j.vida.so.u() > (if j.vida.e_aqui(j.ruas, i) { 1.0f32 } else { j.ruas.ruas[i].movimento() * 0.3 }) { continue }
         let len = j.ruas.ruas[i].len
         let d = j.vida.so.u() * len
@@ -420,7 +376,6 @@ priv fn solta_um(mut j: Jogo, x: f32, z: f32, cheio: bool, max: f32, no_transito
     }
 }
 
-/// Mais um carro parado na beira da rua.
 priv fn estaciona_um(mut j: Jogo, x: f32, z: f32, cheio: bool) {
     let n = j.vida.urbanas.len()
     if n == 0 { return }
@@ -439,7 +394,6 @@ priv fn estaciona_um(mut j: Jogo, x: f32, z: f32, cheio: bool) {
         let (mx, mz, _, _) = r.em(r.len / 2.0)
         if (r.canteiro && hip(mx - 20.0, mz + 45.0) < 190.0) || h > (if vaga > 0 { 0.72f32 } else if hip(x, z) < 700.0 { 0.5f32 } else { 0.3f32 }) || j.vaga_tomada(nome) { continue }
         let d = (if vaga > 1 { k / 2 } else { k }).to_f32() * passo
-        // ninguém para na boca da esquina
         if (d < 14.0 && j.ruas.grau(i, 0) > 1) || (r.len - d < 14.0 && j.ruas.grau(i, 1) > 1) { continue }
         let (px, pz, tx, tz) = r.em(d)
         let e = hip(px - x, pz - z)
@@ -452,7 +406,6 @@ priv fn estaciona_um(mut j: Jogo, x: f32, z: f32, cheio: bool) {
         let (outra, _, longe) = j.ruas.perto(cx, cz, false, i)
         if outra != NAO && !j.ruas.ruas[outra].ponte && j.ruas.ruas[outra].classe != .Servico && longe < j.ruas.ruas[outra].larg / 2.0 + 1.0 { continue }
         let grande = j.vida.caminhao_parado(acaso(k.to_i32() + 91, i.to_i32()), j.tem)
-        // caminhão só para onde sobra lugar na frente e atrás, e em pista larga
         let cabe = grande != NAO && r.larg > 7.0 && !j.tem_perto(cx, cz, FROTA[grande].hz + 5.0) && cabe_na_vaga(j, grande, cx, cz, std.f32.atan2(tx * lado, tz * lado))
         let tipo = if cabe { grande } else { j.vida.modelo(acaso(k.to_i32(), i.to_i32()), j.tem) }
         let c = Carrinho { x: cx, z: cz, yaw: std.f32.atan2(tx * lado, tz * lado), tipo, cor: cor_nova(tipo, j.carros, mut j.vida.so), sorte: nome }
@@ -462,8 +415,6 @@ priv fn estaciona_um(mut j: Jogo, x: f32, z: f32, cheio: bool) {
     }
 }
 
-/// O trânsito anda: cada um decide, anda e depois todos conferem se encostaram. Devolve a batida do jogador, em m/s.
-/// Pancada de um carro: som, e faísca se foi forte. O mesmo carro só bate de novo dali a pouco.
 pub fn Jogo.bateu(mut j: Jogo, i: u64, v: f32) {
     let c = j.carros[i]
     if j.tempo - j.carros[i].bateu < 0.25 { return }
@@ -478,11 +429,9 @@ pub fn Jogo.bateu(mut j: Jogo, i: u64, v: f32) {
 pub fn transita(mut j: Jogo, dt: f32) -> f32 {
     let (x, y, z) = j.onde_esta()
     let n = j.carros.len()
-    // o carro em que alguém está entrando ou de que está saindo não é um carro largado: quem vem atrás espera
     for i in 0..n { if j.carros[i].longe <= 1 { j.carros[i].entrando = j.embarque.tem && j.embarque.i == i } }
     let vs: Vec<Vulto> = Vec.with_capacity(n)
     for i in 0..n { vs.push(vulto_de(j.carros[i], j.mots[i].re > 0.0)) }
-    // sem ninguém vivo no volante é um carro largado: quem vem atrás contorna
     for i in 0..n { if j.mots[i].morto(j.carros[i]) && !j.carros[i].entrando { vs[i].dono = .Ninguem } }
     let gente: Vec<f32> = []
     if j.em() == .None {
@@ -544,16 +493,13 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
     }
     j.sofre_os_tiros(dt)
     for i in 0..n {
-        // quem estava em cima da moto que caiu
         if j.carros[i].tomb == 0.0 || j.carros[i].dono == .Ninguem || j.carros[i].longe > 0 { continue }
         if j.carros[i].dono == .Jogador { j.derruba() } else { let _ = j.expulsa(i, 1.0, false) }
         j.carros[i].dono = .Ninguem
-        // continua sendo a mesma moto fixa: sem o número dela, outra igual nascia no lugar de onde esta saiu
         j.mots[i] = Motorista { fixo: j.mots[i].fixo }
     }
     for i in 0..n {
         for k in i + 1..n {
-            // longe um do outro: nem precisa copiar
             let junto = if FROTA[j.carros[i].tipo].caminhao || FROTA[j.carros[k].tipo].caminhao { 12.0f32 } else { 6.0f32 }
             if modulo(j.carros[i].x - j.carros[k].x) > junto || modulo(j.carros[i].z - j.carros[k].z) > junto { continue }
             let a = j.carros[i]

@@ -1,4 +1,3 @@
-# Acusa arquivo gerado por pipeline/blood que o PR deixou velho (pipeline/blood/origens.mjs). No main só confere a tabela.
 name: Dados gerados
 on:
   pull_request:

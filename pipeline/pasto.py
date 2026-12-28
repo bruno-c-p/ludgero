@@ -1,11 +1,9 @@
-# Pasto visto de cima, desenhado lâmina a lâmina: touceiras, grama rapada pelo gado e palha. O ladrilho emenda nos quatro lados.
-# Uso: python3 -I pipeline/pasto.py PASTA_DOS_MATERIAIS SAÍDA   -> SAÍDA/pasto_aereo__proprio/pasto_{Color,NormalGL,Displacement,Roughness,AmbientOcclusion}.jpg
 import sys, glob, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 src, out = sys.argv[1:3]; d = f'{out}/pasto_aereo__proprio'; os.makedirs(d, exist_ok=True)
 S, LADO = 2048, 6.0; K = S / LADO; r = np.random.default_rng(11)
-def ruido(p, oit=4):  # soma de senos aleatórios em grade periódica
+def ruido(p, oit=4):
     o = np.zeros((S, S), np.float32); a = 1.
     for _ in range(oit):
         g = Image.fromarray(np.pad(r.random((p, p)).astype(np.float32), 3, mode='wrap')).resize(((p + 6) * S // p,) * 2, Image.BICUBIC); m = 3 * S // p
@@ -13,10 +11,10 @@ def ruido(p, oit=4):  # soma de senos aleatórios em grade periódica
     o -= o.min(); return o / o.max()
 cob = ruido(5); tom = ruido(4); sec = ruido(7)
 foto = lambda nome, v, c: np.tile(np.asarray(Image.open(glob.glob(f'{src}/{nome}__*/*_Color.jpg')[0]).convert('RGB').resize((S // v + 1,) * 2, Image.LANCZOS)), (v, v, 1))[:S, :S] * np.array(c)
-m = np.clip((cob - .02) * 7, 0, 1)[..., None]; fundo = foto('terra_com_folhas', 3, [.86, .80, .66]) * (1 - m) + foto('grama_aparada', 4, [.78, .74, .70]) * m  # terra onde o gado pisa, grama rapada no resto
+m = np.clip((cob - .02) * 7, 0, 1)[..., None]; fundo = foto('terra_com_folhas', 3, [.86, .80, .66]) * (1 - m) + foto('grama_aparada', 4, [.78, .74, .70]) * m
 cor = Image.fromarray(fundo.clip(0, 255).astype(np.uint8)); alt = Image.new('L', (S, S), 26); dc, da = ImageDraw.Draw(cor), ImageDraw.Draw(alt)
 VERDE, CLARO, PALHA = np.array([58, 72, 26.]), np.array([124, 134, 58.]), np.array([176, 156, 98.])
-def lamina(x, y, a, L, h, w, c0, c1):  # três trechos que clareiam e sobem da base para a ponta
+def lamina(x, y, a, L, h, w, c0, c1):
     c = r.normal(0, .35); pts = [(x, y)]
     for k in range(3): a += c * .5; pts.append((pts[-1][0] + np.cos(a) * L / 3, pts[-1][1] + np.sin(a) * L / 3))
     xs, ys = [p[0] for p in pts], [p[1] for p in pts]; ox = [0] + [S] * int(min(xs) < 2) + [-S] * int(max(xs) > S - 2); oy = [0] + [S] * int(min(ys) < 2) + [-S] * int(max(ys) > S - 2)
@@ -26,12 +24,12 @@ def lamina(x, y, a, L, h, w, c0, c1):  # três trechos que clareiam e sobem da b
             for Y in oy: s = [(pts[k][0] + X, pts[k][1] + Y), (pts[k + 1][0] + X, pts[k + 1][1] + Y)]; dc.line(s, q, e); da.line(s, z, e)
 at = lambda m, x, y: m[int(y) % S, int(x) % S]
 def tinta(x, y, seca): t = np.clip(at(tom, x, y) + r.normal(0, .13), 0, 1); b = VERDE * (.75 + .5 * t); p = CLARO * (.72 + .5 * t); q = np.clip(seca, 0, 1); return b * (1 - q * .5) + PALHA * .45 * q * .5, p * (1 - q) + PALHA * q
-for _ in range(70000):  # grama rapada
+for _ in range(70000):
     x, y = r.random(2) * S
     if at(cob, x, y) < .04 + r.random() * .12: continue
     c0, c1 = tinta(x, y, at(sec, x, y) * 1.1 - .45 + (r.random() < .12) * .8); lamina(x, y, r.random() * 6.283, K * r.uniform(.025, .06), r.uniform(45, 95), 2, c0, c1)
 T = [(x, y, R) for x, y, R in zip(*(r.random((2, 620)) * S), r.gamma(3., .042, 620).clip(.06, .34)) if at(cob, x, y) > .10]
-for x, y, R in sorted(T, key=lambda t: t[2]):  # touceiras, das baixas para as altas: a saia escura por baixo, o miolo claro e alto por cima
+for x, y, R in sorted(T, key=lambda t: t[2]):
     seca = at(sec, x, y) * 1.2 - .55 + r.normal(0, .22); h = 80 + R * 430; pende = r.random() * 6.283; torto = r.uniform(.2, .75); ex = r.uniform(.6, 1.); ei = r.random() * 6.283; n = int(80 + R * 900)
     for i in range(n):
         f = i / n; a = r.random() * 6.283; q = (1 - f) * .75 * np.sqrt(r.uniform(.5, 1)); u, v = np.cos(a) * q * R * K, np.sin(a) * q * R * K * ex; c0, c1 = tinta(x, y, seca + (r.random() < .12) * .5); luz = .50 + .62 * f

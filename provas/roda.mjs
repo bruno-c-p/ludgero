@@ -1,10 +1,5 @@
-// Roda as provas dos invariantes e dá um resultado só. Uso: node provas/roda.mjs [parte do caminho] [--defeitos]
-//   --defeitos  em vez das provas, estraga cópias do código e confere que cada prova percebe. Leva bem mais.
-// Cada linha é VEREDITO, código e frase. Falha quando um veredito muda, não quando um defeito já conhecido continua lá.
-// Vão poucas de cada vez, para caber numa máquina ocupada. O que falta instalar aparece como PULEI, e aí a saída é 2.
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const AQUI = path.dirname(fileURLToPath(import.meta.url)), RAIZ = path.dirname(AQUI), VAGAS = 3, filtro = process.argv.slice(2).find(a => !a.startsWith('--')) || '', DEFEITOS = process.argv.includes('--defeitos');
-// apoio não é prova; os casos de rua.mjs vão separados
 const APOIO = new Set(['sala/mundo.mjs', 'dados/pln.mjs', ...['banca', 'glsl', 'raiz', 'wasm', 'muta'].map(f => `desenho/${f}.mjs`)]), CASOS = { 'sala/rua.mjs': ['gente', 'policia', 'pega', 'trio'], 'desenho/programas.mjs': ['computador', 'celular'], 'desenho/estado.mjs': ['computador', 'celular'] };
 const estraga = f => /\/(muta|defeitos)/.test(f);
 const fila = fs.readdirSync(AQUI, { withFileTypes: true }).filter(d => d.isDirectory()).flatMap(d => fs.readdirSync(path.join(AQUI, d.name)).filter(f => /\.(mjs|py)$/.test(f)).map(f => `${d.name}/${f}`)).filter(f => !APOIO.has(f) && !f.includes('/_') && estraga(f) === DEFEITOS && f.includes(filtro)).flatMap(f => (CASOS[f] || [null]).map(c => [f, c]));

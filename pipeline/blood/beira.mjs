@@ -1,8 +1,3 @@
-// Onde nascem os tufos de grama da beira (canteiro central, calçada de grama, terra encostada na guia), com as contas de `celula`,
-// em pipeline/gerador/js/veg_chao.js, para a versão em Blood:
-//   node pipeline/blood/beira.mjs        grava game/blood/beira.bin
-// Um byte a cada 25 cm: 0 é sem grama; até 199, menos um, é quanto o tufo fica acima do relevo, em centímetros;
-// de 200 em diante é rua de terra: a metade diz até que sorteio nasce tufo ali (de 0 a 26), e ímpar é a beira de fora, medida do relevo.
 import { acha } from '../gerador/acha.mjs';
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module'; import { gzipSync } from 'node:zlib';
 const RAIZ = path.resolve(new URL('../../game', import.meta.url).pathname);
@@ -39,7 +34,6 @@ const txt = await pg.evaluate(async () => {
 });
 await nav.close(); S.close();
 const [qs, b64] = JSON.parse(txt), d = Buffer.from(b64, 'base64');
-// blocos de 64 m, cada um apertado sozinho: o jogo só abre os que estão perto. No começo vai a lista: coluna e linha do bloco, onde está e quantos bytes tem
 const B = new Map(); let n = 0; qs.forEach((q, k) => {
   const i = q % 512, j = q / 512 | 0, c = (j >> 2) * 128 + (i >> 2); let o = B.get(c); if (!o) B.set(c, o = Buffer.alloc(65536));
   for (let b = 0; b < 64; b++) for (let a = 0; a < 64; a++) { const v = d[k * 4096 + b * 64 + a]; if (v) { n++; o[((j & 3) * 64 + b) * 256 + (i & 3) * 64 + a] = v; } }

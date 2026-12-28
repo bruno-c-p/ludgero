@@ -1,4 +1,3 @@
-// node pipeline/frota/confere.mjs [nome ...]     peso, arquivos e ficha de cada veículo; sem nome, confere todos
 import { peso, le } from './arquivo.mjs'; import { FROTA } from '../../game/js/frota/catalogo.js'; import { TIPOS } from '../../game/js/som/motor.js';
 let ruim = 0; const COD = {}; for (const k in FROTA) for (const c of [FROTA[k].codigo || []].flat()) (COD[c] ||= []).push(k);
 for (const k of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(FROTA)) {

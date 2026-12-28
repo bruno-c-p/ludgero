@@ -1,10 +1,7 @@
-// Um pré-processador de GLSL ES 3.00 que basta para os programas do jogo, e o que se lê das declarações de uniforme.
-
-/** As linhas ativas do texto `src`, com as macros já trocadas. `defs`: { NOME: valor } postas logo depois da primeira linha, como ponte.js faz. */
 export function prepara(src, defs = {}) {
   const linhas = src.replace(/\\\r?\n/g, ' ').split('\n');
   const macros = new Map(Object.entries(defs).map(([k, v]) => [k, { corpo: String(v) }]));
-  const pilha = []; // { ativo, ja, pai }
+  const pilha = [];
   const ativo = () => pilha.every(x => x.ativo);
   const out = [];
   for (const cru of linhas) {
@@ -43,7 +40,7 @@ function expande(l, macros, fundo = 0) {
   const id = /[A-Za-z_]\w*/g;
   for (let x; (x = id.exec(l));) {
     const i = x.index;
-    if (i > 0 && /\d/.test(l[i - 1])) continue; // 1e5, 2u: letra de número
+    if (i > 0 && /\d/.test(l[i - 1])) continue;
     const n = x[0], mac = macros.get(n);
     if (!mac) continue;
     if (!mac.params) { r += l.slice(copiado, i) + mac.corpo; copiado = id.lastIndex; mudou = true; continue; }
@@ -63,14 +60,11 @@ const PADRAO = {
   v: { float: 'highp', int: 'highp', sampler2D: 'lowp', samplerCube: 'lowp' },
   f: { int: 'mediump', sampler2D: 'lowp', samplerCube: 'lowp' },
 };
-/** O tipo de base que dá a precisão de um tipo. */
 const base = t => /^(vec[234]|mat[234](x[234])?|float)$/.test(t) ? 'float' : /^(ivec[234]|uvec[234]|int|uint)$/.test(t) ? 'int' : t;
 export const ehAmostra = t => /sampler/.test(t);
 export const alvoDe = t => /Array/.test(t) ? 0x8C1A : /3D/.test(t) ? 0x806F : /Cube/.test(t) ? 0x8513 : 0x0DE1;
-/** Quantos vetores de 4 um uniforme ocupa, sem arrumação (o pior caso). */
 export const vetores = (t, n) => (/^mat4/.test(t) ? 4 : /^mat3/.test(t) ? 3 : /^mat2/.test(t) ? 2 : ehAmostra(t) ? 0 : 1) * n;
 
-/** Os uniformes do texto já preparado `s`, do estágio `e` ('v' ou 'f'): [{ nome, tipo, prec, n, usado }]. */
 export function uniformes(s, e) {
   const prec = [], l = [];
   for (const m of s.matchAll(/\bprecision\s+(highp|mediump|lowp)\s+(\w+)\s*;/g)) prec.push({ at: m.index, p: m[1], t: m[2] });
@@ -88,13 +82,11 @@ export function uniformes(s, e) {
   return l;
 }
 
-/** Os dois estágios de um programa, preparados com `defs`. */
 export function programa({ v, f }, defs) {
   const pv = prepara(v, defs), pf = prepara(f, defs);
   return { pv, pf, uv: uniformes(pv, 'v'), uf: uniformes(pf, 'f') };
 }
 
-/** O que ponte.js põe depois da primeira linha (pedePrograma), para cada aparelho. */
 export const APARELHOS = {
   computador: { CONTRARIO: 1 },
   computador_sem_recorte: { CONTRARIO: 0 },

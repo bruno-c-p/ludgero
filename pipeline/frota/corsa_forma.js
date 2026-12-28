@@ -1,4 +1,3 @@
-// Chevrolet Corsa Wind três portas (1994 a 1999): a pele. Medidas reais: 3,73 x 1,61 x 1,42 m, entre-eixos 2,443 m. As curvas saíram de três fotos resolvidas juntas (câmera, pontos e contorno), com erro médio de 6 mm.
 import { cria } from './serie_forma.js'; import { suave } from './geo.js';
 export const EIXO = { zd: 1.197, zt: -1.246, r: .280, xd: .672, xt: .672 };
 export const ARCO = { d: { z: 1.190, y: .290, r: .325 }, t: { z: -1.246, y: .290, r: .325 } };
@@ -13,5 +12,4 @@ export const PAR = { volumes: 2, cintura: 0.95, arcos: [ARCO.d, ARCO.t],
   teto: [[-1.4, 1.313], [-1.1, 1.380], [-0.7, 1.422], [-0.3, 1.434], [0, 1.418], [0.2, 1.382], [0.4, 1.317]],
   brisa: [[0.9, 1.018], [1, 0.845], [1.12, 0.662], [1.24, 0.477], [1.34, 0.317]],
   k: { c2: 0.059, c4: 0.148, f2: 0.183, f4: 0.213, b2: 0.154, t2: 0.036, t4: 0.078, r2: 0.060, r4: 0.100, v2: 0.156, v4: 0.111, cl: 0.119, fl: 0.124, rl: 0.104, bl: 0.077, tl: 0.099, vl: 0.121, cf: 0.066, tb: 0.055, tv: 0.058, ct: 0.061, cc: 0.053, pl: 0.012, pk: 0.036, as: 0.021 } };
-// o para-choque preto tem um degrau: a parte de baixo sai 2 cm para fora na frente e 1 cm atrás
 export const forma = cria(PAR, (f, x, y, z) => { const q = Math.max(suave(1.42, 1.56, z), suave(-1.50, -1.62, z)); return q > 0 ? f - (z > 0 ? .022 : .010) * q * suave(.532, .492, y) : f; });

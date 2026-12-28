@@ -1,7 +1,5 @@
-// Chevrolet Astra cinco portas, 2003 a 2011, motor 2.0 atravessado e tração dianteira: o que só ele tem. A pele está em astra_forma.js e a montagem em serie.js.
 import * as g from './geo.js'; import * as Pc from './pecas.js'; import * as s from './serie.js'; import { dentro } from './serie_dentro.js'; import { forma, EIXO, ARCO } from './astra_forma.js';
 const { add, norm, mix, suave } = g, AB = p => Math.abs(p[0]);
-// recortes, lidos nas fotos
 const vPorta = s.deLado([[.748, .915], [.545, 1.122], [.264, 1.284], [.036, 1.336], [-.250, 1.344], [-.178, .964]], .022), vTras = s.deLado([[-.338, .977], [-.382, 1.342], [-.880, 1.332], [-.985, 1.316], [-1.070, 1.274], [-1.120, 1.205], [-1.134, 1.100], [-1.130, 1.018]], .022);
 const brisa = (() => { const f = s.poli(s.sim([[0, 1.016], [.35, 1.012], [.668, .996], [.612, 1.180], [.520, 1.340], [.470, 1.362], [.25, 1.374], [0, 1.378]]), .032); return p => p[2] < 0 || p[2] > 1.12 ? 1 : f(p[0], p[1]); })();
 const vigia = (() => { const f = s.poli(s.sim([[0, 1.104], [.40, 1.098], [.592, 1.090], [.580, 1.213], [.520, 1.336], [.466, 1.358], [0, 1.370]]), .026); return p => p[2] > -.8 ? 1 : f(p[0], p[1]); })();
@@ -14,13 +12,10 @@ const lanterna = s.cruza(s.atras2([[.524, .710], [.588, .992], [.90, .992], [.90
 const coluna = s.cruza(s.deLado([[-.176, .955], [-.248, 1.350], [-.384, 1.350], [-.340, .969]], .002, 0), p => .5 - AB(p)), yF = z => .5665 - .0257 * (z + .24);
 function pecas(T) {
   const { O, fino, med, fr, tr, lat, ci } = T, cx = (a, b, c, p, q = [0, 0, 0], r = .006) => g.poe(g.bloco(a, b, c, r, fino ? 3 : 1), g.M4(p, q));
-  // frente: grade com a travessa cromada, farol de fundo escuro com dois canhões, tomadas de ar e neblina
   s.nicho(T, grade, .045, 'fundo', 'preto'); if (med) { s.moldura(T, grade, .0045, .0040, 'cromo'); s.barras(T, grade, [.686, .738], { mat: 'plastico', larg: .0045, fundo: .014, d: -.012 }); s.barras(T, grade, [.7115], { mat: 'cromo', larg: .0100, fundo: .012, d: -.003 }); } { const h = fr(0, .711); T.emb(O, { p: add(h.p, h.n, .004), n: h.n }, .044); }
   s.farolDe(T, farol, { prof: .075, conchas: [[.572, .706, .044], [.672, .708, .042]], liso: 1 }); if (med) s.moldura(T, farol, .0018, .0024, 'preto', { vezes: 0, passo: .006 });
   for (const f of [entradaM, entradaE]) s.nicho(T, f, .050, 'fundo', 'plastico'); if (med) for (const f of [entradaM, entradaE]) s.barras(T, f, [.385, .405, .425], { mat: 'preto', larg: .0040, fundo: .016, d: -.012 }); s.farolDe(T, neblina, { prof: .040, lampada: [[.644, .402]], friso: 300 }); if (med) s.moldura(T, neblina, .0022, .0024, 'preto', { vezes: 0 });
-  // friso largo da cor do carro
   for (const [a, b] of [[.822, -.216], [-.256, -.922]]) s.friso(T, a, b, yF, s.perfilFriso(.0225, .0115), 'pintura');
-  // traseira: lanterna fumê em faixas, placa no para-choque, aerofólio sobre três pés
   if (med) { const miolo = p => Math.max(p[1] - .945, AB(p) - .772 + .31 * (p[1] - .708)); s.lanternaDe(T, lanterna, [[.769, 'vermelho'], [.815, 'cristalE'], [.847, 'vermelho'], [.896, 'cristalE'], [.945, 'vermelho']].map(([y, m]) => [p => Math.max(miolo(p), p[1] - y), m]), 'fumeE'); } else s.lente(T, lanterna, 'vermelho');
   s.nicho(T, nichoP, .018, 'pintura'); s.placas(T, { yf: .520, zf: fr(0, .520).p[2] + .010, yt: .512, zt: tr(0, .512).p[2] + .008, incT: -.02 });
   if (med) { T.emb(O, tr(0, .888), .040); const h = tr(0, .800); O.poe('pintura', Pc.aponta(g.bloco(.004, .022, .045, .003, 2), h.p, h.n)).poe('preto', Pc.aponta(g.bloco(.0015, .008, .034, .001, 1), add(add(h.p, h.n, .004), [0, -.006, 0]), h.n)); const nome = (t, x) => s.letreiro(O, t, (u, v) => { const q = tr(x - u, .872 + v); return { p: add(q.p, q.n, .0006), n: q.n }; }, .024, { traco: .13, larg: 1.0 }); nome('ASTRA', .500); nome('2.0', -.400);
@@ -29,7 +24,6 @@ function pecas(T) {
   if (med) { for (const [zz, yy] of [[-.086, .812], [-.965, .855]]) s.macaneta(T, zz, yy, { w: .066, h: .022, tipo: 'puxa', mat: 'pintura', fundo: 'pintura' }); const h = lat(-1.563, .860, -1); O.poe('dobra', Pc.aponta(g.varre(Object.assign(g.lin(33).slice(0, -1).map(t => { const a = t * Math.PI * 2; return { p: [.0004, Math.sin(a) * .073, Math.cos(a) * .073], n: [1, 0, 0] }; }), { fechado: 1 }), g.retR(.0014, .0006, .0004, 1)), h.p, h.n));
     for (const q of [1, -1]) { const e = lat(1.090, .768, q); O.poe('re', Pc.aponta(g.bloco(.005, .011, .026, .005, 3), e.p, e.n)); O.poe('preto', g.varre(g.lin(T.R(26), .235, -1.140).map(zz => ci(q * .492, zz)), g.retR(.0060, .0022, .001, 1))); } O.poe('preto', Pc.tubo([[0, 1.405, -1.10], [0, 1.44, -1.13], [0, 1.72, -1.34]], .0026, { n: 6 })); }
 }
-// liga leve de oito raios que abrem na ponta
 const roda = k => s.rodaDe({ r: EIXO.r, aro: .206, larg: .200, k, flanco: .98, passos: 96, pf: [[.216, -.014], [.2185, -.006], [.214, -.002], [.206, -.008], [.199, -.022], [.170, -.016], [.120, -.012], [.080, -.014], [.055, -.022], [.030, -.024]], mat: 'rodaP',
   furo: (r, a) => { const n = 8, m = ((a / (Math.PI * 2) * n) % 1 - .5), d = (.5 - Math.abs(m)) / n * Math.PI * 2 * r; return Math.max(.072 - r, r - .192, .0135 + .016 * suave(.135, .192, r) - d); },
   centro: (h, N) => ({ preto: g.junta(...g.lin(6).slice(0, 5).map(t => { const a = t * Math.PI * 2; return g.poe(g.torno([[0, .0010], [.009, .0010], [.010, -.004]], 12), g.M4([h - .016, Math.cos(a) * .052, Math.sin(a) * .052])); })), cromoE: g.torno([[0, h - .010], [.026, h - .011], [.030, h - .016], [.030, h - .024]], 28) }) });
@@ -40,7 +34,6 @@ export const carro = s.serie({ forma, EIXO, ARCO, comp: 4.20, alt: 1.45, larg: .
   janelas: [vPorta, vTras], brisa, vigia, frisoJ: { borracha: .012 }, frisoB: { borracha: .010 }, divisas: [{ a: [-.962, .98], b: [-1.012, 1.34], f: vTras, larg: .012, mat: 'preto' }],
   paineis: [porta1, porta2, capo, mala, paraF, paraT], furos: [farol, grade, entradaM, entradaE, neblina, lanterna, nichoP], zonas: [[coluna, 'plastico']], beico: 'pintura',
   limpa: [{ x0: .430, y0: 1.014, x1: -.080, y1: 1.032 }, { x0: -.090, y0: 1.014, x1: -.590, y1: 1.012 }], roda, pecas,
-  // painel escuro com o miolo cinza, relógios de fundo claro, volante de três raios, bancos com encosto de cabeça
   dentro: T => dentro(T, { cx: .360, vy: .895, vz: .385, vr: .188, raios: 3, almofada: 'grande', topo: .985, pe: .675, face: .520, gordo: .032, puxa: .12, capela: { w: .200, h: .088, y: .940 }, mostra: [['giro', .070, -.002, .052], ['vel', -.050, -.002, .052], ['temp', .150, -.020, .024], ['gas', -.132, -.020, .024]], max: 220, giro: 7, estilo: 'astra', luzY: -.060,
     difY: .905, radio: .830, ar: .762, consola: .120, matConsola: 'consolaC', piso: .275, tunel: .12, cambio: [0, .420, .30, .600, .245], freio: [0, .420, -.13, .490, .07], pedais: .72, banco: { x: .360, y: .390, z: -.05, w: .255, f: .250, alt: .335, deita: .31, p: .062 }, tras: { y: .400, z: -.94, w: .60, alt: .305, deita: .38, cabeca: 1 },
     porta: [.70, -.22], traseira: [-.30, -1.00], portas4: 1, manivela: 0, cinto: -.275, chapeleira: { y: 1.020, z: [-1.22, -1.62], w: .56 }, espelho: [0, 1.272, .400], sol: .16, olho: [.360, 1.150, -.065], esp: [.915, 1.002, .459, .16, .080, .047] }) });

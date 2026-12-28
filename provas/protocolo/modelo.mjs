@@ -1,10 +1,6 @@
-// A sala copiada à mão em blood/prova/roubo_tests.blood (na_sala, Nota, Volta) contra servidor/src/sala.js rodando (estado, sai, entra).
-// Percorre todo estado abstrato que o modelo alcança (existe, dono, mot, dir, ent, la) e toda mensagem abstrata, e compara a saída e
-// o estado seguinte. O lado do modelo é um porte linha a linha das funções do .blood, citadas abaixo. Uso: node provas/protocolo/modelo.mjs
 import { le, novaSala, conexao, fecha } from './_sala.mjs';
 
 const fonte = le('blood/prova/roubo_tests.blood');
-// o porte vale enquanto as linhas portadas estão lá do mesmo jeito
 const PORTADO = [
   'let preso = s.existe && s.mot != 0 && s.mot != eu && s.la[q.to_u64()]',
   'if preso || (s.existe && s.dono != eu && s.dono != 0 && s.la[q.to_u64()] && !e.toma && !e.dirige) {',
@@ -18,7 +14,6 @@ const PORTADO = [
 ];
 const faltam = PORTADO.filter(l => !fonte.includes(l));
 
-// ---- o modelo (roubo_tests.blood 143-168, 276-290, 291-296) ----
 function naSala(s, p, e) {
   const n = { ...s, la: [...s.la] }, q = 1 - p, eu = p + 1, prap = [], praq = [];
   let vai = false;
@@ -49,13 +44,11 @@ function volta(s, p) {
   return { n, prap: [{ t: 'Ola', tem: s.existe, ...(s.existe ? { dirige: s.dir, entrando: s.ent, dono: s.dono } : {}), pessoa: s.mot === q + 1 }], praq: [] };
 }
 
-// ---- a sala de verdade, montada no estado abstrato ----
 const ID = 's9-1';
 const carro = (dir, ent, toma = false) => [ID, 'gol', 0, dir ? 1 : 0, toma ? 1 : 0, ...Array(12).fill(0), ent ? 6 : 0, 0, 0, 0];
 const pessoa = noCarro => [0, 0, 0, 0, noCarro ? 'sit' : 'idle', 0, 0, 0, noCarro ? ID : 0, 0];
 function monta(s) {
   const S = novaSala(), w = [S.entra(), S.entra()];
-  // a última pessoa de cada um diz que está no volante quando a sala acha que ele está (ver RELATO, M4)
   for (const k of [0, 1]) { const a = w[k].deserializeAttachment(); a.p = pessoa(s.mot === k + 1); w[k].serializeAttachment(a); }
   if (s.existe) S.sala.carros.set(ID, { c: carro(s.dir, s.ent), dono: s.dono, mot: s.mot });
   for (const k of [0, 1]) if (!s.la[k]) w[k].readyState = 3;
@@ -95,7 +88,6 @@ function real(s, passo, p, e) {
   return { n: abstrai(S, la), prap: leSaida(nova.tira()), praq: [] };
 }
 
-// ---- todo estado que o modelo alcança: mot != 0 só com dir e com dono = mot; ninguém ausente é dono; sala vazia não tem carro ----
 const estados = [];
 for (const existe of [false, true]) for (const dono of [0, 1, 2]) for (const mot of [0, 1, 2]) for (const ent of [false, true]) for (const la0 of [false, true]) for (const la1 of [false, true]) {
   const la = [la0, la1], dir = mot !== 0;
@@ -106,7 +98,6 @@ for (const existe of [false, true]) for (const dono of [0, 1, 2]) for (const mot
 }
 const todas = [];
 for (let b = 0; b < 32; b++) todas.push({ tem: !!(b & 1), toma: !!(b & 2), dirige: !!(b & 4), entrando: !!(b & 8), pessoa: !!(b & 16) });
-// Mundo_.manda (roubo_tests.blood 136): tem só com mesmo, dirige = d, pessoa = d && mesmo. Com carro, pessoa == dirige; sem, pessoa só com dirige.
 const PORTA_MANDA = 'tem: l.sala && l.mesmo && l.longe == 0 && (l.toma || d || l.sujo), toma: l.toma, dirige: d, entrando: l.entrando, pessoa: d && l.mesmo';
 if (!fonte.includes(PORTA_MANDA)) faltam.push(PORTA_MANDA);
 const manda = e => (e.tem ? e.pessoa === e.dirige : !e.pessoa || e.dirige);

@@ -1,4 +1,3 @@
-// Carros e jogadores: três jogadores, dois carros, toda ordem de entrar, sair, dirigir, tomar, largar, ir de carona e apagar.
 import { Mundo, carrega, percorre, confere, pessoa, carro, relata } from './mundo.mjs';
 
 const e = (p, ...c) => ({ t: 'e', ms: 1, p, c });

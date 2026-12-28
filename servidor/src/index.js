@@ -1,10 +1,9 @@
-// Entrada do servidor: /sala/<codigo> vira a conexão da sala, o resto são os arquivos do jogo.
 export { Sala } from './sala.js';
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    if (url.pathname === '/sala/') return Response.json({ gtasl: 1 }); // o menu pergunta se aqui tem multiplayer
+    if (url.pathname === '/sala/') return Response.json({ gtasl: 1 });
     const m = url.pathname.match(/^\/sala\/([a-z0-9-]{3,24})$/);
     if (!m) return new Response('Sala inválida', { status: 404 });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Aqui só entra o jogo', { status: 426 });

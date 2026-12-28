@@ -2,7 +2,7 @@ from bairro import *
 from bairro_destaque import *
 B = Bairro(__name__, ficha='luciano_bianco', lim=(342, 476), sem=['casa e11', 'casa e12', 'casa e13', 'casa e131', 'casa e132', 'frente e12', 'frente e13', 'casa e14', 'frente e14', 'casa d20', 'frente d20'], semente=718)
 TIRA, OBRAS = B.faz()
-def murocampo(p): # placas verde-água gastas, com dois trechos de reboco cinza; x = s - 422
+def murocampo(p):
     L = p.L; v = 0x9db9ae; premold(p, .1, 21, 1.8, v); muro(p, 21.1, 25, 1.8, 0x9b9a94, 'casca'); premold(p, 25.1, 40.4, 1.8, v); muro(p, 40.5, L, 1.8, 0x9b9a94, 'casca')
     tapete(p, 0, L, -11, -.2, 'grama', 0x7f8a4c, .1, 4); [planta(p, t, x, z, s, 1) for t, x, z, s in (('mata2', 23, -4.5, 1.15), ('ligustro', 27.5, -3.6, 1.3), ('mata2', 32, -5, 1.25), ('mata2', 37.5, -4.2, 1.2), ('ligustro', 42, -3.6, 1.3), ('mata2', 41.6, -9, 1.1))]
     grade2(p, .2, 21, 1.9, 5.6, 0x858a86, 't', -1.1, 4., 1); [(p.mat('concreto', 0xb3aea3), p.cx(x - .08, x + .08, -.4, 5.7, -1.2, -1.04, 0, 'b')) for x in (.3, 7.2, 14.1, 21)]; refletor(p, 11, -2.2, 12, -1); refletor(p, 35, -8, 12, -1)

@@ -1,4 +1,3 @@
-// Passat (1985 a 1988), duas portas: as curvas da pele, medidas em cinco fotos, uma de lado, três de frente e uma de trás. O vidro de trás desce até a metade da tampa, e a tampa continua mais deitada até a quina.
 import { cria as nova, monta } from './quadrado_forma.js';
 export const EIXO = { zd: 1.235, zt: -1.235, r: .286, xd: .690, xt: .682 }, ARCO = [{ z: 1.228, y: .300, r: .318 }, { z: -1.232, y: .300, r: .318 }], CAIXA = [[-.90, .12, -2.32], [.90, 1.46, 2.14]];
 export const PAR = {

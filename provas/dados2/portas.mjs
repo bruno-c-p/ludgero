@@ -1,7 +1,3 @@
-// Prova sobre game/blood/portas/<nome>.bin e <nome>.perto.bin, o recorte das portas que parte_pacote e Recorte.peca (blood/jogo/porta.blood)
-// leem e que o leitor das peças (modelo.blood:305) aplica sobre a malha de game/data/frota/<nome>.bin. O recorte guarda números de ponto
-// e de triângulo da malha do carro: se o carro for regravado depois das portas, eles passam a apontar outros pontos (o mesmo mal de CANTEIRO).
-// Uso: node provas/dados2/portas.mjs [--muta]  (--muta estraga cópias na memória para ver cada linha falhar)
 import fs from 'fs'; import zlib from 'zlib'; import { fileURLToPath } from 'url'; import { le } from '../../pipeline/frota/arquivo.mjs';
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url)), PT = RAIZ + 'game/blood/portas/', MUTA = process.argv.includes('--muta');
 const res = [], diz = (esperado, id, v, frase, r = []) => res.push({ esperado, id, v: v === true ? 'PROVED' : v === false ? 'REFUTED' : v, frase: frase + (r.length ? ` (${r.length}: ${r.slice(0, 4).join('; ')})` : '') });
@@ -9,7 +5,7 @@ const r = { peca: [], palavra: [], porta: [], sai: [], entra: [], lugar: [], lad
 
 for (const f of fs.readdirSync(PT).filter(f => f.endsWith('.bin') && (!MUTA || f === 'fusca.bin' || f === 'gol.bin')).sort()) {
   arqs++; let d = fs.readFileSync(PT + f); if (d[0] === 31) d = zlib.gunzipSync(d); const m = d.readUInt32LE(0), J = JSON.parse(d.subarray(4, 4 + m)), W = (d.length - 4 - m) / 4, num = i => d.readUInt32LE(4 + m + i * 4);
-  const { J: C, corpo } = le(f); // o carro de mesmo nome em game/data/frota
+  const { J: C, corpo } = le(f);
   if (MUTA && f === 'fusca.bin') { J.pecas.capo1 = [0, 0, 0, 0, 0]; const q = C.pecas.find(q => q.nome === 'corpo1'); q.n = 10; q.ni = 3; J.vao[1] -= 1; J.pecas.vidro1[4] += 10 ** 6; }
   if (MUTA && f === 'gol.bin') { const q = Object.values(J.pecas)[0]; q[4] += 3; }
   const k = C.L / 32767, [z0, z1, y0, y1] = J.vao, usado = new Uint8Array(W);

@@ -1,5 +1,3 @@
-// Ford EcoSport XLT 1.6 Flex 2009: a pele do carro. Medidas de fábrica: 4,24 m com o estepe, 1,98 m com os espelhos, 1,68 m com o rack, entre-eixos 2,49 m.
-// Os números de PAR saem de cinco fotos do carro: pontos achados em 3D e a silhueta. molde.js explica cada curva.
 import * as M from './molde.js'; import { suave, mix } from './geo.js';
 export const EIXO = { zd: 1.250, zt: -1.246, r: .322, xd: .735, xt: .722 };
 export const PAR = {
@@ -16,16 +14,15 @@ export const PAR = {
   cinta: [1.00, 1.10], zc: [.85, -1.65], arcos: { d: { z: 1.268, y: .380, r: .383 }, t: { z: -1.245, y: .380, r: .366 } }, labio: { h: .006, l: .036 },
 };
 export const PRESO = ['tb', 'un', 'r0', 'cl', 'bl', 'tl', 'vl', 'rv'];
-// para-choques da cor do carro: não há peça preta à parte, só o degrau no relevo e a fresta (veja portas em ecosport.js)
 export const CORTES = { choque: () => 1 };
-export const MAC = [[-.110, .930], [-1.062, .950]]; // meio de cada maçaneta em z, y
+export const MAC = [[-.110, .930], [-1.062, .950]];
 const cova = (z, y, c) => suave(1.2, .4, Math.hypot((z - c[0]) / .075, (y - c[1] - .012) / .038));
-export const topoT = x => mix(.640, .782, suave(.515, .555, x)); // altura do para-choque de trás: baixo no meio, onde a tampa desce
+export const topoT = x => mix(.640, .782, suave(.515, .555, x));
 export const relevo = (x, y, z) => { let o = 0; const a = PAR.arcos, rd = Math.hypot(z - a.d.z, y - a.d.y), rt = Math.hypot(z - a.t.z, y - a.t.y);
   if (x > .55) { const faixa = suave(.738, .722, y) * suave(1.0, .85, z) * suave(-1.0, -.85, z), arco = Math.max(suave(.535, .505, rd), suave(.505, .475, rt)) * suave(.36, .50, y);
-    o += .013 * Math.max(faixa * .55 * suave(.40, .46, y), arco) + M.crista(y - 1.010, .0030, .055, .012) * suave(1.5, 1.1, z) - .012 * (cova(z, y, MAC[0]) + cova(z, y, MAC[1])) + .005 * suave(.405, .390, y) * suave(.40, .46, Math.min(rd, rt)); } // faixa das portas, bojo dos arcos, ombro, covas, soleira
-  if (z > 1.45) { const q = suave(1.50, 1.66, z); o += q * (.016 * suave(.796, .766, y) + .010 * suave(.356, .392, x) * suave(.796, .766, y) + .008 * suave(.490, .530, x) * suave(.782, .756, y)); } // degraus do para-choque da frente
-  if (z > .9 && y > .9) o += .008 * suave(.92, 1.04, y) * suave(-.03, .03, x - .400 - (1.95 - z) * .10) * suave(1.0, 1.25, z) * suave(1.92, 1.80, z); // ombros do capô
-  if (z < -1.42) o += .034 * suave(-1.42, -1.60, z) * suave(topoT(x) + .010, topoT(x) - .018, y) - .006 * suave(.585, .570, y) * suave(-1.6, -1.7, z); // para-choque de trás
+    o += .013 * Math.max(faixa * .55 * suave(.40, .46, y), arco) + M.crista(y - 1.010, .0030, .055, .012) * suave(1.5, 1.1, z) - .012 * (cova(z, y, MAC[0]) + cova(z, y, MAC[1])) + .005 * suave(.405, .390, y) * suave(.40, .46, Math.min(rd, rt)); }
+  if (z > 1.45) { const q = suave(1.50, 1.66, z); o += q * (.016 * suave(.796, .766, y) + .010 * suave(.356, .392, x) * suave(.796, .766, y) + .008 * suave(.490, .530, x) * suave(.782, .756, y)); }
+  if (z > .9 && y > .9) o += .008 * suave(.92, 1.04, y) * suave(-.03, .03, x - .400 - (1.95 - z) * .10) * suave(1.0, 1.25, z) * suave(1.92, 1.80, z);
+  if (z < -1.42) o += .034 * suave(-1.42, -1.60, z) * suave(topoT(x) + .010, topoT(x) - .018, y) - .006 * suave(.585, .570, y) * suave(-1.6, -1.7, z);
   return o; };
 export const cria = P => M.forma(P, relevo); export default cria(PAR);

@@ -1,4 +1,3 @@
-// DAF XF 530: 530 cv: cabine alta e macia, inclina um pouco mais. O modelo está em pipeline/frota/xf530.js, de onde saem as medidas
 export const CORES = { branco: 0xe8e8e4, azul: 0x1f3f73, vermelho: 0x9c1c1c, prata: 0xa7abad, cinza: 0x5c6166 };
 const senta = x => ({ em: [x, 0, 2.47], quadril: 1.945, costas: .22, curva: .32, pe: [.10, 1.445, 3.01, .35] });
 export default { ficha: { nome: 'DAF XF 530', jeito: { peso: .56, mola: 30, amort: 3.2, curso: .14, mergulho: 1.35, rola: 1.40, treme: 1.05, cg: 1.0, freio: .74, volante: .56, inercia: 1.15, tras: 1.02, solta: .82, vao: .26, piso: 1.05, resiste: 4.6, morro: .70, marchas: [6.4, 3.8, 2.4, 1.60, 1.15, .82], torque: [1, 1, .96, .84, .55], turbo: { ganho: .18, atraso: .9 }, folga: 1.04, cambio: .38 },

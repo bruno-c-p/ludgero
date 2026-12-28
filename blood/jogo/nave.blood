@@ -1,7 +1,5 @@
-/// Gravado por pipeline/blood/nave.mjs a partir de game/js/matriz.js: não edite aqui.
 namespace jogo
 
-/// Pisos, degraus, paredes, bancos e altar da Igreja Matriz: x0, x1, z0, z1, base e topo no lugar dela.
 pub const IGREJA: [(f32, f32, f32, f32, f32, f32); 104] = [
     (-13.7, 13.7, -56.0, -5.5, -5.0, 0.0), (-10.9, 10.9, -5.5, -2.4, -5.0, 0.0), (-7.0, 7.0, -2.4, 2.4, -5.0, 0.0),
     (-7.4, 7.4, -2.4, 2.8, -5.0, -0.13), (-7.8, 7.8, -2.4, 3.2, -5.0, -0.26), (-8.2, 8.2, -2.4, 3.6, -5.0, -0.39),

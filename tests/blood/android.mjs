@@ -1,16 +1,8 @@
-// Imita um Android de placa limitada e confere que o jogo abre e pinta. Uso: node tests/blood/android.mjs [pasta para as fotos]
-// 1. A placa Mali recusa tabela escrita dentro do programa (game/blood/tabelas.js): nenhum programa pode chegar nela com uma. Aqui a placa aceita, por isso o texto é que é conferido.
-// 2. Sem EXT_color_buffer_float a cena tem que ser pintada em outro formato (game/blood/aparelho.js), e a praça tem que sair igual à do celular comum.
-// 3. Foto sem compressão ocupa mais que o dobro da memória e fechava a página num Galaxy: com o shader da compressão recusado, o processador monta os blocos (game/blood/aperta.js), e a praça sai igual.
-// 4. Placa que o sistema desliga: a página avisa e abre de novo sozinha.
-// 5. Placa fraca (aqui, a que diz ser uma Mali-G57) usa programas próprios, mais curtos (#define FRACO), e a praça tem que continuar parecida.
-// 6. O que o ponto e o pixel leem com o mesmo nome tem que ter a mesma precisão nos dois: esta placa aceita diferente, outras recusam o programa inteiro.
 import http from 'http'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), R = path.resolve(import.meta.dirname, '../../game'), FOTOS = process.argv[2], M = { html: 'text/html', js: 'text/javascript', css: 'text/css', wasm: 'application/wasm', json: 'application/json', webp: 'image/webp' };
 const s = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u === '/blood/vazia') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end(''); } if (u.endsWith('/')) u += 'index.html'; const f = path.join(R, u); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': M[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
 let ruins = 0; const confere = (ok, nome, mais = '') => { console.log(ok ? 'ok' : 'RUIM', nome, mais); if (!ok) ruins++; };
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
-// as fotos que um programa lê, com a precisão de cada uma, depois de resolver os #ifdef
 function fotosDe(t) {
   const nomes = new Set(), pilha = [], fotos = new Map(); let padrao = 'lowp';
   for (const l of t.split('\n')) {
@@ -33,12 +25,6 @@ async function abre(nome, android, placa = '') {
     let semente = 7; Math.random = () => (semente = semente * 16807 % 2147483647) / 2147483647;
   }, [android && !placa, placa]);
   await p.goto(`http://127.0.0.1:${s.address().port}/blood/?teste&mudo&escala=.5`); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 90000, polling: 200 });
-  // abre sem pintar, que aqui é lento, e pinta só os últimos quadros. Quantos quadros a abertura leva depende da máquina, e com eles andam a hora e a câmera:
-  // antes da foto as duas páginas vão para o mesmo lugar, na mesma hora, e esperam o lugar ficar pronto: antes disso o jogo não pinta e a foto sai preta
-  // com tela de dedo a abertura ainda vira a vista para os quatro lados, para a placa montar os programas (aquece, em ponte.js): quem começa antes do READY fotografa outro lado
-  // o tempo do jogo muda sozinho a cada poucos minutos: sem tempo seco a cada quadro, a página que demorou mais pegava chuva e saía cinza
-  // o mapinha fica fora da foto: o zoom dele anda aos poucos, e nas duas páginas parava em pontos diferentes
-  // o mapa de sombra guardado pode ter sido feito com a pintura calada, sem nada dentro: sem ele, sete quadros refazem as três faixas
   const foto = await p.evaluate(`(async()=>{const G=T.gl,md=G.getExtension('WEBGL_multi_draw'),fim=Date.now()+100000;let pinta=0;
     for(const k of ['drawElementsInstanced','drawElements']){const v=G[k].bind(G);G[k]=(...a)=>{if(pinta)v(...a)}}if(md){const v=md.multiDrawElementsWEBGL.bind(md);md.multiDrawElementsWEBGL=(...a)=>{if(pinta)v(...a)}}
     const espera=async()=>{while(!window.READY||T.n(0)!==1||T.n(9)!==3||T.n(10)!==0&&Date.now()<fim-40000){if(Date.now()>fim)return false;T.e.jogo_tempo(T.jogo,0,-1);T.quadro(.05);await new Promise(r=>setTimeout(r,10))}return true},vai=()=>T.e.jogo_vai(T.jogo,20,-20,0,12);
@@ -53,7 +39,6 @@ if (comum.foto && fraco.foto) {
   confere(/RGBA16F/.test(fraco.foto.placa) && /R11F/.test(comum.foto.placa), 'troca o formato da cor só onde falta'); confere(/nenhum desenho recusado/.test(fraco.foto.placa), 'nenhum programa recusado'); confere(/ASTC pelo processador/.test(fraco.foto.placa), 'compressão recusada vai para o processador');
   const media = fraco.foto.q.reduce((a, x) => a + x, 0) / fraco.foto.q.length, dif = fraco.foto.q.reduce((a, x, i) => a + Math.abs(x - comum.foto.q[i]), 0) / fraco.foto.q.length;
   const igual = media > 40 && dif < 4; let onde = '';
-  // na falha, as duas fotos ficam guardadas para ver o que mudou
   if (!igual) { const d = FOTOS || fs.mkdtempSync(path.join(os.tmpdir(), 'praca-android-')); for (const [n, f] of [['comum', comum.foto], ['limitado', fraco.foto]]) fs.writeFileSync(path.join(d, `praca-${n}.jpg`), Buffer.from(f.url.split(',')[1], 'base64')); onde = `, fotos em ${d}`; }
   confere(igual, 'a praça sai igual', `claro ${media.toFixed(1)}, diferença média ${dif.toFixed(2)} de 255${onde}`);
 }
@@ -65,13 +50,11 @@ if (comum.foto && curta.foto) {
 const trocadas = []; for (const p of [comum.p, fraco.p, curta.p]) for (const [v, f] of await p.evaluate('PARES')) { const a = fotosDe(v), b = fotosDe(f); for (const [n, x] of a) if (b.has(n) && b.get(n) !== x) trocadas.push(`${n}: ${x} e ${b.get(n)}`); }
 confere(!trocadas.length, 'a mesma precisão nos pontos e nos pixels', [...new Set(trocadas)].join(', '));
 await curta.p.close();
-// os textos da compressão (aperta.js) para placa de computador também estão aqui, porque esta placa aceita BC7; no Android eles não são usados
 const presos = (await fraco.p.evaluate('TEXTOS')).filter(t => TABELA.test(t) && !/uvec4 sete\(/.test(t)).map(t => TABELA.exec(t)[0] + ' em ' + t.slice(TABELA.exec(t).index - 40, TABELA.exec(t).index + 40).replace(/\n/g, ' '));
 confere(!presos.length, 'nenhuma tabela dentro dos programas', presos.slice(0, 3).join(' | '));
 await fraco.p.evaluate(() => { window.VELHA = 1; T.gl.getExtension('WEBGL_lose_context').loseContext(); });
 const voltou = await fraco.p.waitForFunction('!window.VELHA', null, { timeout: 15000, polling: 200 }).then(() => true, () => false); confere(voltou, 'abre de novo quando a placa é desligada');
-if (voltou) confere(await fraco.p.waitForFunction(`JSON.parse(localStorage.gtasl_opt||'{}').q===0`, null, { timeout: 15000, polling: 200 }).then(() => true, () => false), 'volta no gráfico leve'); // a página nova escolhe o gráfico só depois de baixar os programas
-// cada caminho da compressão, numa imagem com cor, degrau e transparência: o que volta da placa tem que parecer com o que foi
+if (voltou) confere(await fraco.p.waitForFunction(`JSON.parse(localStorage.gtasl_opt||'{}').q===0`, null, { timeout: 15000, polling: 200 }).then(() => true, () => false), 'volta no gráfico leve');
 const v = await b.newPage(); await v.goto(`http://127.0.0.1:${s.address().port}/blood/vazia`);
 for (const [nome, sem, recusa, tipo] of [['inteira', [], '', 'ASTC'], ['sem EAC', ['WEBGL_compressed_texture_etc'], '', 'ASTC também no relevo'], ['EAC recusado', [], 'uvec2 um(int', 'ASTC também no relevo'], ['shaders recusados', [], 'void pontas(', 'ASTC pelo processador']]) {
   const r = await v.evaluate(async ([sem, recusa]) => {

@@ -1,4 +1,3 @@
-// Scania R 450 6x2, cavalo mecânico de estrada da geração nova.
 import { caminhao } from './caminhao.js'; export { MATERIAIS, ALIVIO } from './caminhao.js';
 export const carro = caminhao({
   L: 6.90, bico: 1.02, piso: 1.42, alto: 3.72, meia: 1.25, base: .32, eixo: [1.04, .93], cx: .62, leito: 1, pneu: { r: .522, aro: .292, larg: .285, vao: .05 },

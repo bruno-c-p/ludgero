@@ -1,6 +1,3 @@
-// Quebra cada verificação de propósito, numa cópia, e confere que ela falha. O produto não é tocado:
-// os scripts leem uma cópia de blood/jogo em pasta temporária, e os testes Blood rodam de um arquivo de teste novo que é apagado no fim.
-// Uso: node provas/simulacao/mutantes.mjs
 import fs from 'fs'; import path from 'path'; import os from 'os'; import { spawnSync } from 'child_process'; import { fileURLToPath } from 'url';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
@@ -9,7 +6,6 @@ const JOGO = path.join(RAIZ, 'blood/jogo');
 let ruins = 0;
 const diz = (ok, nome, extra = '') => { console.log(`${ok ? 'pego' : 'ESCAPOU'} ${nome}${extra ? ' ' + extra : ''}`); if (!ok) ruins++; };
 
-// ---------- mutantes do código, para os scripts ----------
 const MUTANTES = [
   ['indices.mjs', 'SIM01', 'vida.blood', '    j.carros.push(c)\n    j.mots.push(m)\n', '    j.carros.push(c)\n'],
   ['indices.mjs', 'SIM02', 'vida.blood', '    j.carros.push(c)\n    j.mots.push(m)\n', '    j.carros.push(c)\n    j.mots.push(m)\n    j.meu = j.carros.len() - 1\n'],
@@ -42,8 +38,6 @@ try {
   }
 } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 
-// ---------- mutantes dos testes Blood ----------
-// Cada um muda uma conta do teste para o lado errado e precisa cair. O último mostra o que SIM10b supõe: ate(0) para o jogo.
 const original = fs.readFileSync(path.join(JOGO, 'prova_simulacao_tests.blood'), 'utf8');
 const TROCAS = [
   ['SIM00', '(zero / zero).to_u32() == 0', '(zero / zero).to_u32() == 1'],

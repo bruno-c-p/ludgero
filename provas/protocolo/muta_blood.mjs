@@ -1,5 +1,3 @@
-// Quebra cada teste de blood/jogo/prova_protocolo_tests.blood uma vez: escreve uma cópia mutada de cada um num arquivo de teste
-// temporário, roda tudo de uma vez na VM e confere que cada cópia falha. O arquivo some no fim. Uso: node provas/protocolo/muta_blood.mjs
 import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { RAIZ } from './_sala.mjs';
@@ -9,7 +7,6 @@ const ini = orig.indexOf('\ntest "');
 const ajuda = orig.slice(0, ini).replace(/prova_sorteia/g, 'm_sorteia').replace(/prova_nid_volta/g, 'm_nid_volta').replace(/fn prova_perto\(/g, 'fn m_perto(');
 const blocos = orig.slice(ini).split(/\n(?=test ")/).filter(b => b.startsWith('test "'));
 const bloco = nome => { const b = blocos.find(b => b.startsWith(`test "${nome}`)); if (!b) throw new Error('teste sumiu: ' + nome); return b; };
-// [começo do nome do teste, trecho, troca]
 const MUTACOES = [
   ['nid: todo nome', 'prova_nid_volta(', 'm_nid_volta_19('],
   ['nid: o contador', '== (sess << 32) | 5', '== (sess << 32) | 6'],
@@ -19,8 +16,7 @@ const MUTACOES = [
   ['oficina:', '0xFFF | 1u32 << 25', '0xFFF | 1u32 << 30'],
   ['batida de frente', 'vz: 35.0 }', 'vz: 25.0 }'],
 ];
-// a gramática da sala é checada no ajudante: a cópia dele aceita só 19 letras, e o teste mutado usa essa cópia
-const ajudante = orig.slice(orig.indexOf('/// poe_nid e le_nid'), orig.indexOf('\ntest "'));
+const ajudante = orig.slice(orig.indexOf('priv fn prova_nid_volta('), orig.indexOf('\ntest "'));
 if (!ajudante.includes('n > 24')) throw new Error('limite de 24 sumiu do ajudante');
 let texto = '\n' + ajudante.slice(ajudante.indexOf('priv fn')).replace('fn prova_nid_volta(', 'fn m_nid_volta_19(').replace('n > 24', 'n > 19') + '\n';
 for (const [nome, de, para] of MUTACOES) {

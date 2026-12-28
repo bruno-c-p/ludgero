@@ -1,10 +1,7 @@
-/// Caminho mais curto pelas ruas, para a viatura chegar ao jogador e o mapa mostrar por onde ir. As contas são as de `route`,
-/// em game/js/nav.js.
 namespace jogo
 
 priv fn serve(r: Rua) -> bool { r.carro && r.classe != .Servico && r.classe != .Pe }
 
-/// Trecho da rua de `a` até `b`, um ponto a cada seis metros.
 priv fn trecho_de(r: Rua, a: f32, b: f32) -> Vec<f32> {
     let v: Vec<f32> = []
     let s: f32 = if b < a { -1.0 } else { 1.0 }
@@ -52,7 +49,6 @@ priv fn menor(mut h: Vec<(f32, u32)>) -> (f32, u32) {
     r
 }
 
-/// Pontos x, z do caminho entre dois lugares. Sem rua que ligue os dois, só o destino.
 pub fn Ruas.rota(r: Ruas, ax: f32, az: f32, bx: f32, bz: f32) -> Vec<f32> {
     let (a, ta, _) = r.perto_de_carro(ax, az)
     let (b, tb, _) = r.perto_de_carro(bx, bz)
@@ -60,7 +56,6 @@ pub fn Ruas.rota(r: Ruas, ax: f32, az: f32, bx: f32, bz: f32) -> Vec<f32> {
     if a == b { return trecho_de(r.ruas[a], ta, tb) }
     let muito: f32 = 1.0e9
     let dist: Vec<f32> = Vec.filled(r.pontas.len(), muito)
-    // de onde se chegou em cada cruzamento: cruzamento anterior, rua e em que ponta ela começa (2: no meio, a do começo)
     let veio: Vec<(u32, u32, u32)> = Vec.filled(r.pontas.len(), (0u32, 0u32, 0u32))
     let h: Vec<(f32, u32)> = []
     let fim_a = r.ruas[a].len
@@ -120,7 +115,6 @@ pub fn Ruas.rota(r: Ruas, ax: f32, az: f32, bx: f32, bz: f32) -> Vec<f32> {
     v
 }
 
-/// Rua de verdade mais perto, sem contar estrada de serviço.
 pub fn Ruas.perto_de_carro(r: Ruas, x: f32, z: f32) -> (u64, f32, f32) {
     let qual = NAO
     let onde: f32 = 0.0

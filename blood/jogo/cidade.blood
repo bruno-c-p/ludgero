@@ -345,7 +345,9 @@ priv fn caixas(mut f: Malha, mut tons: Tons, j: Json, o: u64, ob: Obra, io: u32)
     let lista = j.em(o, "solidos")
     for q in j.itens(j.em(o, "fundo")) {
         let v = j.nums(q)
-        if v.len() < 7 { continue }
+        if v.len() < 5 { continue }
+        // os dois últimos só vêm quando a casa tem oitão: a cor dele e o lado
+        let oitao: f32 = if v.len() > 6 { v[6] } else { 0.0 }
         let s = j.nums(j.item(lista, v[0].to_u64()))
         if s.len() < 6 { continue }
         let x0 = s[0]
@@ -366,18 +368,18 @@ priv fn caixas(mut f: Malha, mut tons: Tons, j: Json, o: u64, ob: Obra, io: u32)
             k.face(mut f, [x0, topo, z0, x1, topo, z0, x1, topo, z1, x0, topo, z1], te)
             continue
         }
-        let ao_x = if v[6] != 0.0 { v[6] == 1.0 } else { x1 - x0 >= z1 - z0 }
+        let ao_x = if oitao != 0.0 { oitao == 1.0 } else { x1 - x0 >= z1 - z0 }
         let b: f32 = 0.5
         let l0 = (if ao_x { x0 } else { z0 }) - b
         let l1 = (if ao_x { x1 } else { z1 }) + b
         let t0 = (if ao_x { z0 } else { x0 }) - b
         let t1 = (if ao_x { z1 } else { x1 }) + b
         let tm = (t0 + t1) / 2.0
-        let w = if v[6] != 0.0 { 0.0f32 } else { std.f32.min((t1 - t0) / 2.0, (l1 - l0) / 2.0) }
+        let w = if oitao != 0.0 { 0.0f32 } else { std.f32.min((t1 - t0) / 2.0, (l1 - l0) / 2.0) }
         for t in [t0, t1] {
             if ao_x { k.face(mut f, [l0, h, t, l1, h, t, l1 - w, topo, tm, l0 + w, topo, tm], te) } else { k.face(mut f, [t, h, l0, t, h, l1, tm, topo, l1 - w, tm, topo, l0 + w], te) }
         }
-        let ponta = if v[6] != 0.0 { Tinta { cor: hexa(v[5].to_u32()), ..t } } else { te }
+        let ponta = if oitao != 0.0 { Tinta { cor: hexa(v[5].to_u32()), ..t } } else { te }
         for (l, c) in [(l0, l0 + w), (l1, l1 - w)] {
             if ao_x { k.face(mut f, [l, h, t0, l, h, t1, c, topo, tm], ponta) } else { k.face(mut f, [t0, h, l, t1, h, l, tm, topo, c], ponta) }
         }

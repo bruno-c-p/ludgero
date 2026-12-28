@@ -3,7 +3,7 @@
 import fs from 'fs';
 export const TIRA = async () => {
   const T = window.T, W = T.WW.W, L = await import('/js/lombadas.js'), life = T.life, o = {};
-  o.cant = W.roads.filter(r => r.cant).map(r => [r.i, r.cant]); o.lomb = L.lombadas.map(l => [l.x, l.z, l.tx, l.tz, l.hw, l.M, l.t]);
+  o.lomb = L.lombadas.map(l => [l.x, l.z, l.tx, l.tz, l.hw, l.M, l.t]);
   o.faixas = W.faixas.map(f => { const q = T.WW.along(f.r, f.d); return [q[0], q[1], q[2], q[3], f.r.w]; }); o.fixed = life.fixed.map(f => [f[0], f[1], f[2], f[3], f[6]]); o.vagas = life.vagas;
   const VP = await import('/js/vida_praca.js'), { praçaMundo: q } = await import('/js/praca.js'); // destinos de quem passeia na praça (os mesmos de `prepara`) e o caminho entre cada par
   const D = o.destinos = [[...q(0, 3.2), 3.2, 0], [57.6, -39.2, 1.6, 1], [-4, -88, 1.2, 1], [81, -13, 1.4, 1], [20, 31, .9, 1], [-76, -18, .8, 1], [-52, -43, .7, 1], [-4.8, -76.4, 1, 0], [...q(-3.5, 49), .9, 0], [13.5, -53.4, .5, 0], [...q(5, 30), .9, 0], [...q(7.5, 16), .6, 0]]; o.trilhas = [];
@@ -18,8 +18,6 @@ const P = d.fixed.map(([x, z, pose, a, o]) => `Papel { x: ${n(x)}, z: ${n(z)}, y
 fs.writeFileSync(new URL('../../blood/jogo/lugares.blood', import.meta.url), `/// Lugares que o jogo em JavaScript calcula ao abrir. Este arquivo é gravado por pipeline/blood/lugares.mjs: não edite aqui.
 namespace jogo
 
-/// Pistas de avenida com canteiro no meio: só um sentido.
-${tab('CANTEIRO', 'u16', d.cant.map(c => c[0]), 16)}
 /// Lombadas e travessias elevadas: lugar, direção da rua, meia largura, meia extensão, altura.
 ${tab('LOMBADAS', '(f32, f32, f32, f32, f32, f32, f32)', d.lomb.map(l => `(${n(l[0])}, ${n(l[1])}, ${n(l[2], 3)}, ${n(l[3], 3)}, ${n(l[4])}, ${n(l[5])}, ${l[6] === 'l' ? .09 : .13})`))}
 /// Semáforo do cruzamento em (${SM}): rumo de quem chega, qual fase, distância da faixa de parar.

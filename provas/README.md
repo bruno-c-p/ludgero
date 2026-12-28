@@ -26,9 +26,6 @@ Uma prova falha quando o veredito muda. Consertou um defeito? Troque o veredito 
 
 | Código | O que acontece | Onde | Menor conserto |
 |---|---|---|---|
-| R2, R3 | 54 dos 101 números de avenida com canteiro apontam outra rua desde que o mapa cresceu (dcc671e4): mão única em rua comum e mão dupla na avenida | `lugares.blood`, `ruas.blood:79` | gravar o canteiro em cada rua de `mundo.json` |
-| S-SONO-SOME, S-SONO-ROUBA | com todas as abas escondidas a sala dorme e esquece o carro que alguém dirige, ou o devolve vazio à vaga antiga | `sala.js`, `estado` e construtor | gravar o carro também quando ganha motorista, e refazer o motorista ao acordar |
-| Q8 | 3187 de 10889 casas de bairro não aparecem de muito longe | `cidade.blood:348` | aceitar 5 números e ler os dois que faltam como zero |
 | S-SONO-FANTASMA | pedestre de quem saiu logo depois de a sala acordar fica parado para sempre | `rede.blood`, `tchau` | tirar no `tchau` o que era de quem saiu |
 | S-POLICIA | quem esconde a aba na perseguição volta com polícia que os amigos não veem | `rede.blood`, `tira_vivo` | no `some` de algo meu, `avisei = false` |
 | S7 | a batida de frente muito forte chega ao outro cortada em 60 | `sala.js:99` | teto de uns 130 |
@@ -42,6 +39,8 @@ Uma prova falha quando o veredito muda. Consertou um defeito? Troque o veredito 
 | A8 | `?sem=longe,perto,guarda,oculto` não faz nada: ficou dentro de um comentário | `ponte.js:229` | quebrar a linha antes dos `if` |
 | U2 | 244 pontas de meio-fio cortadas: folha caída até 3 m fora do lugar | `build.py`, `beira.blood` | folga de 4 m |
 | S-NOME | apelido cortado no meio de um emoji | `sala.js`, `texto` | cortar por letra |
+
+Já consertados, e a prova agora cobra que continuem assim: R2 e R3 (canteiro das avenidas), Q8 (casas de longe), S-SONO-SOME e S-SONO-ROUBA (o carro de quem dirige quando a sala dorme).
 
 Os LATENT e os OPEN estão no relato de cada pasta, com o que os segura.
 

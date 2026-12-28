@@ -33,7 +33,9 @@ npm test         # testa as regras da sala
 npm run deploy   # publica na sua conta (npx wrangler login antes)
 ```
 
-Dá para publicar pelo GitHub, sem computador: um PR para o `main` troca o commit, de 40 letras, em `servidor/teste-no-ar.txt` (endereço de teste) ou `servidor/ludgero-no-ar.txt` (link do Ludgero). Com `conferir` depois do commit, só compara o que está no ar e não publica. Cabe no plano gratuito. Quando a cota diária acaba, as salas param até as 21h (meia-noite UTC) e o jogo sozinho continua.
+O GitHub publica o Ludgero automaticamente quando uma mudança em `game/`, `servidor/src/`, `servidor/package*.json` ou `servidor/wrangler.jsonc` entra na `main` e passam as verificações de dados, regras e testes sem navegador. O fluxo publica o commit verificado e confere os arquivos, a sala e a abertura do jogo. Mudanças só nos testes ou na documentação não publicam. Para voltar à versão anterior, reverta a mudança na `main`.
+
+O endereço de teste continua independente. Um PR na `main` troca o hash de 40 caracteres em `servidor/teste-no-ar.txt`. Com `conferir` depois do hash, o fluxo só compara a versão no ar. Cabe no plano gratuito. Quando a cota diária acaba, as salas param até as 21h (meia-noite UTC) e o jogo sozinho continua.
 
 ## Controles
 

@@ -2,11 +2,18 @@ name: Publicar em ludgero
 on:
   push:
     branches: [main]
-    paths: [servidor/ludgero-no-ar.txt]
 permissions:
   contents: read
 jobs:
+  dados:
+    uses: ./.github/workflows/dados.yml
+  regras:
+    uses: ./.github/workflows/regras.yml
+  testes:
+    uses: ./.github/workflows/testes.yml
   publicar:
+    needs: [dados, regras, testes]
+    if: needs.dados.outputs.publicar == 'true'
     uses: ./.github/workflows/publicar.yml
-    with: { worker: ludgero, pedido: servidor/ludgero-no-ar.txt }
+    with: { worker: ludgero }
     secrets: inherit

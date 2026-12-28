@@ -1,0 +1,59 @@
+name: Conferir
+on:
+  pull_request:
+  push: { branches: [main] }
+permissions:
+  contents: read
+concurrency: { group: 'conferir-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  gerados:
+    name: Somas e pacotes em dia
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - run: node tests/gerados.mjs
+      - run: node tests/blood/pacotes.mjs
+  sala:
+    name: Regras da sala
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults: { run: { working-directory: servidor } }
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+  modelo:
+    name: Modelo do roubo em sala
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/blood
+      - working-directory: blood
+        shell: bash
+        run: |
+          blood test prova --timeout 300 | tee "$RUNNER_TEMP/saida.txt"
+          grep -qE 'passed=[1-9][0-9]* failed=0 skipped=0 refused=0' "$RUNNER_TEMP/saida.txt" || { echo "::error::Alguma prova de blood/prova falhou ou não rodou"; exit 1; }
+  jogo:
+    name: jogo.wasm feito deste código
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/blood
+      - working-directory: blood
+        run: blood check .
+      - working-directory: blood
+        run: |
+          blood build jogo --cdylib --target wasm32-unknown-unknown --opt 3 -o "$RUNNER_TEMP/jogo.wasm"
+          sha256sum "$RUNNER_TEMP/jogo.wasm" ../game/blood/jogo.wasm
+          cmp "$RUNNER_TEMP/jogo.wasm" ../game/blood/jogo.wasm || { echo "::error::game/blood/jogo.wasm não saiu deste código. Compila como em blood/README.md, roda node pipeline/blood/versao.mjs e grava os dois no commit"; exit 1; }

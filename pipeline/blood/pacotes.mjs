@@ -24,6 +24,7 @@ export function pacotes() {
     const dados = g.map(u => fs.readFileSync(B + u)), h = createHash('sha256'); g.forEach((u, k) => h.update(u + ' ' + dados[k].length + '\n').update(dados[k])); const s = h.digest('hex').slice(0, 16), b = `${B}${nome}.b.bin`, a = `${B}${nome}.bin`;
     if (antes[nome]?.s === s && fs.existsSync(b) === antes[nome].b && (so || fs.existsSync(a))) agora[nome] = antes[nome];
     else {
+      if (process.argv.includes('--confere')) { console.log('Pacote fora de dia:', nome); process.exit(1); }
       const inteiro = so ? dados[0] : junta(dados), cru = g.map((u, k) => miolo(u, dados[k])), foto = FOTO.test(g[0]);
       if (!so) fs.writeFileSync(a, inteiro); const z = foto ? null : brotli(so ? cru[0] : junta(cru)); // .json a Cloudflare já manda apertado
       const vale = !!z && (g[0].endsWith('.json') && so ? gzipSync(inteiro).length : inteiro.length) - z.length >= VALE; if (vale) fs.writeFileSync(b, z); else fs.rmSync(b, { force: true });

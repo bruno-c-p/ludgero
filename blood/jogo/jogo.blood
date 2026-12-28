@@ -627,6 +627,18 @@ priv fn mede(j: Jogo, k: u32) -> f64 {
         70 => j.cam[0].to_f64()
         71 => j.cam[1].to_f64()
         72 => j.cam[2].to_f64()
+        // quantos metros a câmera está abaixo da face do telhado em que caiu: zero fora dele, e também na folga de 25 cm por cima
+        100 => {
+            let v: Vec<u32> = []
+            j.cid.paredes.perto(j.cam[0], j.cam[2], 1.0, mut v)
+            let fundo: f32 = 0.0
+            for id in v {
+                // debaixo do beiral não é dentro
+                if !j.cid.paredes.no_teto(id.to_u64(), j.cam[0], j.cam[1], j.cam[2]) { continue }
+                while fundo < 4.0 && j.cid.paredes.no_teto(id.to_u64(), j.cam[0], j.cam[1] + 0.25 + fundo, j.cam[2]) { fundo += 0.05 }
+            }
+            fundo.to_f64()
+        }
         // chão em que quem joga pisa
         47 => j.eu.y.to_f64()
         34 => if j.carona == .None { 0.0 } else { j.lugar.to_f64() }
@@ -2517,6 +2529,8 @@ pub fn Jogo.orbita_em(mut j: Jogo, alvo: [f32; 3], d: f32, min: f32, dt: f32) {
     vem = std.f32.min(w, std.f32.max(0.9, vem))
     if sobe {} else if vem < o.d { o.d = chega(o.d, vem, 7.0, dt) } else if !espera { o.d = chega(o.d, vem, 4.0, dt) }
     o.d = std.f32.max(0.05, j.fora_do_tronco(o.p, yaw, p, o.d))
+    // o passo de 20 cm do `recua` pula a ponta do beiral: onde a câmera vai parar também é conferido
+    while o.d > 0.05 && j.camera_bate_em(o.p, yaw, p, o.d) { o.d -= 0.05 }
     // colada no boneco: ele some
     if j.em() == .None && j.drone.est != .Voando && j.foco <= 0.0 && o.d < 0.75 { j.some_eu = true }
     let (sy, cy) = std.f32.sin_cos(yaw)
@@ -2624,8 +2638,9 @@ priv fn camera(mut j: Jogo, dt: f32) {
                 let atras = d * k.to_f32() / 12.0
                 let (x, y, z) = (j.eu.x - sy * atras, j.eu.y + j.eu.folga + 1.5, j.eu.z - cy * atras)
                 if j.camera_bate(x, y, z) {
-                    // costas na parede, e do ombro também não dá para recuar: no meio do corredor sobra mais lugar para subir
-                    if atras < 1.0 && j.recua([j.eu.x - cy * lado, y, j.eu.z + sy * lado], j.e.yaw, j.e.pitch, d) < 0.9 { lado = 0.0 }
+                    // costas na parede, e do ombro não dá para recuar nem para subir: no meio do corredor sobra mais lugar
+                    if atras < 1.0 && j.recua([j.eu.x - cy * lado, y, j.eu.z + sy * lado], j.e.yaw, j.e.pitch, d) < 0.9
+                        && j.recua([j.eu.x - cy * lado, y, j.eu.z + sy * lado], j.e.yaw, std.f32.max(j.e.pitch - ALCAS[6], -1.45), d) < 0.9 { lado = 0.0 }
                     break
                 }
                 lado = std.f32.max(0.0, j.recua([x, y, z], j.e.yaw + 1.5707963, 0.0, lado))

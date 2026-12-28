@@ -52,8 +52,4 @@ jobs:
       - uses: ./.github/actions/blood
       - working-directory: blood
         run: blood check .
-      - working-directory: blood
-        run: |
-          blood build jogo --cdylib --target wasm32-unknown-unknown --opt 3 -o "$RUNNER_TEMP/jogo.wasm"
-          sha256sum "$RUNNER_TEMP/jogo.wasm" ../game/blood/jogo.wasm
-          cmp "$RUNNER_TEMP/jogo.wasm" ../game/blood/jogo.wasm || { echo "::error::game/blood/jogo.wasm não saiu deste código. Compila como em blood/README.md, roda node pipeline/blood/versao.mjs e grava os dois no commit"; exit 1; }
+      - run: pipeline/blood/compila.sh --confere

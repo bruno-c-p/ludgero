@@ -1,5 +1,3 @@
-// Palio EDX 1.0 (1996 a 2000), cinco portas: a pele do carro. Medidas de fábrica: 3,735 x 1,614 x 1,445 m, entre-eixos 2,361 m.
-// Os números de PAR saem de quatro fotos de fábrica: pontos achados em 3D e a silhueta. molde.js explica cada curva.
 import * as M from './molde.js'; import { suave, mix } from './geo.js';
 export const EIXO = { zd: 1.107, zt: -1.254, r: .280, xd: .694, xt: .694 };
 export const PAR = {
@@ -18,12 +16,11 @@ export const PAR = {
   cinta: [.88, 1.00], zc: [.65, -1.55], arcos: { d: { z: 1.107, y: .350, r: .338 }, t: { z: -1.254, y: .335, r: .310 } }, labio: { h: .008, l: .032 },
 };
 export const PRESO = ['tb', 'un', 'r0', 'cl', 'bl', 'tl', 'vl', 'rv'];
-// o para-choque preto sobe até embaixo do farol e, no meio, até o capô, com a grade dentro
 export const CORTES = { choque: p => { const x = Math.abs(p[0]); return p[2] > 0 ? Math.max(p[1] - .652 - .060 * suave(.400, .312, x), PAR.arcos.d.z - p[2]) : Math.max(p[1] - mix(.600, .664, suave(-1.42, -1.72, p[2])), p[2] - PAR.arcos.t.z); } };
 export const relevo = (x, y, z, choque) => {
   if (choque) return z > 1.4 && y < .56 ? .010 * suave(.548, .530, y) : z < -1.5 ? .004 * suave(.560, .545, y) : 0; let o = 0;
-  if (x > .55) { const fora = suave(.34, .42, Math.min(Math.hypot(z - PAR.arcos.d.z, y - .35), Math.hypot(z - PAR.arcos.t.z, y - .335))); o += M.crista(y - .800, .0045, .060, .012) * suave(1.6, 1.2, z) - .012 * suave(.372, .350, y) * fora; } // ombro; a soleira entra embaixo das portas
-  if (z > .75 && y > .65) o += .007 * suave(.012, -.022, x - .300 - (1.80 - z) * .26) * suave(.78, 1.05, z); // meio do capô
-  if (z < -1.6 && y > .66) o += M.crista(y - .905, .003, .030, .008) * suave(.60, .55, x); // vinco da tampa
+  if (x > .55) { const fora = suave(.34, .42, Math.min(Math.hypot(z - PAR.arcos.d.z, y - .35), Math.hypot(z - PAR.arcos.t.z, y - .335))); o += M.crista(y - .800, .0045, .060, .012) * suave(1.6, 1.2, z) - .012 * suave(.372, .350, y) * fora; }
+  if (z > .75 && y > .65) o += .007 * suave(.012, -.022, x - .300 - (1.80 - z) * .26) * suave(.78, 1.05, z);
+  if (z < -1.6 && y > .66) o += M.crista(y - .905, .003, .030, .008) * suave(.60, .55, x);
   return o; };
 export const cria = P => M.forma(P, relevo); export default cria(PAR);

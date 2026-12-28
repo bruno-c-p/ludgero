@@ -1,20 +1,15 @@
-// O que a lataria reflete: uma rua de mentira em volta do carro (céu da hora, casas e árvores no horizonte, asfalto com guia, postes acesos de noite).
-// É um mapa só, pequeno, igual para todos os veículos, refeito junto com o céu: por quadro não custa nada.
-//   const m = comRua(material)      liga o reflexo num material padrão ou físico; daí em diante ele acompanha a hora sozinho
 import { THREE, solta } from '../core.js';
 const usam = new Set(); let env = null, forca = 1, cena = null, cubo, alvo, pm, chao, anel, luzes;
 const poe = m => { m.envMapIntensity = forca * (m.userData.reflexo ?? 1); if (m.envMap !== env) { m.envMap = env; m.needsUpdate = true; } };
-// GLSL do gancho `fl`: de dia o ambiente do jogo é mais fraco que o céu de verdade; no brilho a força volta, senão a pintura parece plástico
 export const BRILHO = `{ float br_=mix(1.6,1.,uNight); reflectedLight.indirectSpecular*=br_;
 #ifdef USE_CLEARCOAT
 clearcoatSpecularIndirect*=br_;
 #endif
 }`;
 export function comRua(m, k = 1) { m.userData.reflexo = k; usam.add(new WeakRef(m)); if (env) poe(m); return m; }
-// casas, muros, árvores e postes recortados contra o céu; vermelho = tijolo ou telha, verde = copa, azul = janela
 function silhueta() {
   const c = document.createElement('canvas'); c.width = 2048; c.height = 256; const g = c.getContext('2d'); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, paredes = ['#d8d2c4', '#c9b79c', '#b9b4aa', '#cfa27e', '#a9b3a4', '#e2dfd6', '#9c8f80'];
-  for (let x = 0; x < 2048;) { const w = 60 + r() * 130, t = r(); // a rua corre no eixo z: nas pontas o horizonte abre
+  for (let x = 0; x < 2048;) { const w = 60 + r() * 130, t = r();
     const a = x / 2048 * 6.2832, aberto = Math.pow(Math.abs(Math.cos(a)), 6), h = (45 + r() * 75) * (1 - .72 * aberto), y = 256 - h;
     if (t < .68) { g.fillStyle = paredes[r() * 7 | 0]; g.fillRect(x, y, w, h); g.fillStyle = r() < .6 ? '#8e4a30' : '#77736c'; g.beginPath(); g.moveTo(x - 5, y + 2); g.lineTo(x + w * .5, y - 8 - r() * 16 * (1 - aberto)); g.lineTo(x + w + 5, y + 2); g.fill(); g.fillStyle = '#20262b'; for (let i = 12; i < w - 18; i += 30) if (h > 40) g.fillRect(x + i, y + h * .32, 15, h * .26); }
     else { g.fillStyle = '#6d6a62'; g.fillRect(x, 256 - h * .35, w, h * .35); g.fillStyle = '#2f4a22'; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(x + r() * w, y + h * (.05 + r() * .4), h * (.16 + r() * .14), 0, 7); g.fill(); } }
@@ -31,9 +26,8 @@ function monta(R, ceu, tam) {
   luzes = new THREE.Group(); for (const [x, y, z, k] of [[-5, 5.2, 4, 1], [5, 5.4, -5, 1], [-5, 5.4, -13, .8], [5, 5.2, 14, .8], [-9, 1.6, 1, .5], [9, 1.7, 5, .5]]) { const m = new THREE.Mesh(new THREE.SphereGeometry(k > .6 ? .2 : .8, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .80, .52).multiplyScalar(k > .6 ? 5 * k : .10) })); m.position.set(x, y, z); m.renderOrder = 3; luzes.add(m); } cena.add(anel, chao, luzes);
   alvo = new THREE.WebGLCubeRenderTarget(tam, { type: THREE.HalfFloatType }); cubo = new THREE.CubeCamera(.1, 200, alvo); pm = new THREE.PMREMGenerator(R);
 }
-// ceu: a abóbada que o mapa de ambiente já usa; sol (direção), luz (cor vezes força), alto (cor do céu), noite de 0 a 1, brilho = environmentIntensity da cena
 export function refazRua(R, ceu, sol, luz, alto, noite, brilho, tam = 256) {
-  if (!cena) { const v = R.getRenderTarget(); monta(R, ceu, tam); cubo.update(R, cena); R.setRenderTarget(v); } /* a primeira volta sai com as luzes da noite: elas estreavam com o jogo andando, ao anoitecer */ const u = anel.material.uniforms; u.uS.value.copy(sol); u.uL.value.copy(luz); u.uA.value.copy(alto).multiplyScalar(.55); u.uN.value = noite; luzes.visible = noite > .3;
+  if (!cena) { const v = R.getRenderTarget(); monta(R, ceu, tam); cubo.update(R, cena); R.setRenderTarget(v); } const u = anel.material.uniforms; u.uS.value.copy(sol); u.uL.value.copy(luz); u.uA.value.copy(alto).multiplyScalar(.55); u.uN.value = noite; luzes.visible = noite > .3;
   const v = R.getRenderTarget(), x = R.xr.enabled; cubo.update(R, cena); const rt = pm.fromCubemap(alvo.texture, env ? pm.meu : null); pm.meu = rt; env = rt.texture; R.setRenderTarget(v); R.xr.enabled = x; brilhoRua(brilho);
 }
 export function brilhoRua(b) { forca = b; for (const w of usam) { const m = w.deref(); m ? poe(m) : usam.delete(w); } }

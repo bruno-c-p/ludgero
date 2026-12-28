@@ -1,11 +1,3 @@
-"""Fotos já no tamanho em que o jogo usa: mat/c (celular), gente/m (celular e gráficos leve e médio) o mapa dos quintais e as fotos do
-mato pela metade (celular).
-
-Antes a foto inteira era baixada e reduzida na hora de subir para a placa. A conta aqui é a mesma que a placa fazia: média de cada quatro pontos,
-em luz linear quando é cor de roupa. A tira do material no celular traz a cor com 512 de lado e, embaixo, de dois em dois com 256 de lado,
-normal x | normal y, altura | rugosidade, oclusão | nada (FS_CORTA em blood/jogo/sombreado.blood).
-Uso: python3 pipeline/blood/reduzidas.py   (depois: node pipeline/blood/versao.mjs)
-"""
 import os, glob
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
@@ -50,7 +42,7 @@ def material(f):
 def roupa(f):
     nome = os.path.basename(f)
     if nome in ('06.webp', 'n06.webp'):
-        return  # a de quem joga é usada inteira
+        return
     a = np.asarray(Image.open(f))
     if a.shape[2] == 4 or nome[0] != 'n':
         m = volta(metade(linear(a[..., :3])))
@@ -62,7 +54,6 @@ def roupa(f):
 
 
 def chao(f):
-    # não é figura: cada canal é uma medida, e por isso vai sem perda. No computador vai inteiro, em quatro quadrados: aberto de uma vez, ocupava 64 MB
     a = np.asarray(Image.open(f).convert('RGB'))
     n = a.shape[0] // 2
     for k in range(4):

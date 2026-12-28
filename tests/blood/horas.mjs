@@ -1,5 +1,3 @@
-// Roda muitos minutos da versão em Blood em segundos, sem desenhar, para achar conta que estoura com o tempo e gente que aparece enterrada.
-// Uso: node tests/blood/horas.mjs [quadros por cena, 12000]. Sai com erro se alguma cena parar.
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url'
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright');
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../game'), N = +(process.argv[2] || 12000);
@@ -17,7 +15,7 @@ const srv = http.createServer((q, r) => {
   r.writeHead(200, { 'content-type': TIPO[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
 }).listen(0, '127.0.0.1');
 await new Promise(r => srv.on('listening', r));
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
 const p = await b.newPage({ viewport: { width: 160, height: 90 } });
 await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?teste&mudo`);
 let ruins = 0;

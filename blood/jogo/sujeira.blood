@@ -1,6 +1,3 @@
-/// O que o tempo faz na parede, com as contas de game/js/sujeira.js: altura acima do chão, onde o pano de reboco acaba em cima e onde há peitoril.
-/// Vai em dois lugares que as construções não usavam: o byte da semente guarda a altura (de -2,55 a 22,95 m; 255 = ninguém mediu, não suja)
-/// e a linha do reboco em Tons vira [4, semente da casa, -1, topo do pano] ou, embaixo de peitoril, [4, semente, -2 - comprimento do escorrido, altura do peitoril].
 namespace jogo
 
 const SUJAM: u64 = 1 << 1 | 1 << 3 | 1 << 4 | 1 << 5 | 1 << 6 | 1 << 7 | 1 << 8 | 1 << 10 | 1 << 11 | 1 << 12 | 1 << 13 | 1 << 17 | 1 << 29 | 1 << 30 | 1 << 31
@@ -37,11 +34,9 @@ priv fn raiz_do_pano(mut pai: Vec<u32>, i: u32) -> u32 {
     r
 }
 
-/// Semente e topo de cada pano de reboco da obra que começa no ponto `v0` e no índice `i0`.
 pub fn panos(mut f: Malha, mut tons: Tons, v0: u32, i0: u64, ob: Obra) {
     let n = f.conta() - v0
     let pai: Vec<u32> = []
-    // só reboco em pé
     let pe: Vec<bool> = []
     for i in 0..n {
         pai.push(i)
@@ -59,7 +54,6 @@ pub fn panos(mut f: Malha, mut tons: Tons, v0: u32, i0: u64, ob: Obra) {
             if q != r { pai[q.to_u64()] = r }
         }
     }
-    // de cada pano: textura e altura embaixo, textura e altura em cima
     let t: Vec<[f32; 4]> = Vec.filled(n.to_u64(), [1.0e9f32, 0.0f32, -1.0e9f32, 0.0f32])
     for i in 0..n {
         if !pe[i.to_u64()] { continue }
@@ -90,12 +84,10 @@ pub fn panos(mut f: Malha, mut tons: Tons, v0: u32, i0: u64, ob: Obra) {
     }
 }
 
-/// Altura acima do chão de cada ponto que suja, do ponto `v0` em diante.
 pub fn mede_paredes(mut f: Malha, v0: u32, v1: u32, m: Mundo) {
     for i in v0..v1 { if da_parede(tipo_de(f, i)) { mede_ponto(mut f, i, m.altura(f.x(i), f.z(i))) } }
 }
 
-/// O mesmo de um ponto só, com o chão dali na altura `h`.
 pub fn mede_ponto(mut f: Malha, i: u32, h: f32) {
     let tipo = tipo_de(f, i)
     if !da_parede(tipo) { return }
@@ -105,14 +97,11 @@ pub fn mede_ponto(mut f: Malha, i: u32, h: f32) {
     f.v[k] = f.v[k] & 0xFFFFFF | q << 24
 }
 
-/// Uma janela na parede: para onde olha, a que distância está o plano, de onde até onde vai e as duas alturas.
 @derive(Copy)
 struct Vidraca { qx: f32, qz: f32, d: f32, s: f32, t: f32, y0: f32, y1: f32 }
 
-/// O escorrido para antes do respingo do chão.
 const FIM_DO_ESCORRIDO: f32 = 0.62
 
-/// Os quatro cantos de um retângulo em pé que começa no índice `k`, e se é mesmo um.
 priv fn retangulo_em_pe(f: Malha, k: u64) -> (bool, [u32; 4]) {
     let i = f.i[k]
     let j = f.i[k + 1]
@@ -131,7 +120,6 @@ priv fn olha_para(f: Malha, i: u32) -> (f32, f32) {
     (x / l, z / l)
 }
 
-/// Janela escorre: o reboco embaixo de cada peitoril ganha uma pele de dois triângulos, 4 mm à frente.
 pub fn peitoris(mut f: Malha, mut tons: Tons, i0: u64, m: Mundo) {
     let l: Vec<Vidraca> = []
     let fim = f.i.len()
@@ -170,7 +158,6 @@ pub fn peitoris(mut f: Malha, mut tons: Tons, i0: u64, m: Mundo) {
         if !achou { l.push(v) }
     }
     if l.len() == 0 { return }
-    // fica de fora a bandeira logo acima de outra janela
     let boas: Vec<Vidraca> = []
     for i in 0..l.len() {
         let v = l[i]
@@ -219,7 +206,6 @@ pub fn peitoris(mut f: Malha, mut tons: Tons, i0: u64, m: Mundo) {
     }
 }
 
-/// `w`: de onde até onde, em partes do retângulo `r`, na largura e na altura.
 priv fn escorrido(mut f: Malha, mut tons: Tons, r: [u32; 4], w: [f32; 4], cai: f32, qx: f32, qz: f32) {
     let a = r[0].to_u64() * PASSO
     let velha = f.v[a + 6].to_u64() * 4

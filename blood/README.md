@@ -59,8 +59,6 @@ Placa fraca (Mali-G57 e parecidas; `placaFraca`, em `game/blood/aparelho.js`) re
 
 `jogo/praca_planta.blood` copia as medidas de `pipeline/gerador/js/praca_planta.js`: se a praça mudar lá, muda aqui também.
 
-Os comentários dos arquivos `.blood` que citam `game/js/` falam do jogo antigo: hoje esses módulos estão em `pipeline/gerador/js/`.
-
 ## Compilar
 
 Precisa da Blood e do LLVM 20 (`clang-20` e `wasm-ld-20`; o 18 não lê o que ela gera).
@@ -79,7 +77,10 @@ Até 6 amigos na mesma cidade, no mesmo servidor do jogo em JavaScript (`servido
 
 ## Oficina
 
-Tab, o botão de chave na tela de toque ou "Oficina" na pausa, com o carro parado. As peças são dois números de 32 bits por carro (`ka` e `kb`, com o mapa dos bits no começo de `jogo/oficina.blood`), que vão no estado da sala junto com a cor. O carro original tem os dois em zero e não passa por nenhuma conta a mais no desenho.
+Tab, o botão de chave na tela de toque ou "Oficina" na pausa, com o carro parado. As peças são dois números de 32 bits por carro (`ka` e `kb`), que vão no estado da sala junto com a cor. O carro original tem os dois em zero e não passa por nenhuma conta a mais no desenho. Os bits:
+
+- `ka`: 0-4 altura da frente, 5-9 de trás (1 a 20 baixam até quase encostar, 21 a 31 levantam), 10-12 cambagem, 13-15 quanto a roda sai para fora, 16-18 aro, 19-20 mola (original, macia, firme, de pista), 21-23 acabamento (original, liso, metálico, fosco, perolado, cromado), 24-26 película, 27-28 motor, 29-31 aerofólio (0 é sem).
+- `kb`: 0-11 cor do neon em 4 bits por canal (0 é sem), 12-23 cor da roda, 24 se ela tem cor, 25 neon que pulsa, 26-28 desenho da roda (0 é o original), 29-31 estilo do som (0 é sem; a página é que toca).
 
 O aerofólio e as rodas novas só viram malha quando aparece o primeiro carro que usa. A música do som é feita em `game/blood/batida.js`, num Worker, com até 1 MB por estilo; sai da memória 15 s depois que ninguém ouve.
 
@@ -89,7 +90,7 @@ O aerofólio e as rodas novas só viram malha quando aparece o primeiro carro qu
 
 ## Estrago
 
-A lataria amassa onde a pancada pegou, e com ela mais forte caem para-choque, capô e porta, os vidros trincam ou estouram e o farol apaga. Tudo cabe num número de 32 bits por carro, `lata`, com o mapa dos bits no começo de `jogo/destroco.blood`: oito partes de 0 a 7, as peças que caíram e os vidros. Ele vai na sala junto com as peças da oficina, e por isso o servidor precisa ser publicado junto com a página: o antigo recusa o carro amassado.
+A lataria amassa onde a pancada pegou, e com ela mais forte caem para-choque, capô e porta, os vidros trincam ou estouram e o farol apaga. Tudo cabe num número de 32 bits por carro, `lata`: oito partes de 3 bits, de 0 a 7 (frente esquerda, meio e direita; trás esquerda, meio e direita; lado esquerdo e direito), e do bit 24 em diante as peças que caíram e os vidros, nas constantes do começo de `jogo/destroco.blood`. Ele vai na sala junto com as peças da oficina, e por isso o servidor precisa ser publicado junto com a página: o antigo recusa o carro amassado.
 
 Quem entorta os pontos é o programa dos carros (`AMASSA`, em `jogo/sombreado.blood`), com as medidas da `FROTA` e o pé do para-brisa tirado da malha. Modelo novo não precisa de nada a mais; só a porta que cai depende do recorte de `game/blood/portas`. A peça solta é a própria malha do carro com só aquele pedaço à vista. Moto não amassa: quem está nela já cai.
 
@@ -121,6 +122,23 @@ Nada que dependa da altura do chão pode ser montado antes de `Mundo.tem` dizer 
 `node tests/blood/horas.mjs` roda muitos minutos de jogo em segundos, sem desenhar, e acusa conta que estoura com o tempo. Rode antes de publicar.
 
 `node tests/blood/abertura.mjs` abre o jogo segurando um arquivo de cada vez até todos os outros chegarem. `node tests/blood/abertura.mjs longe mato` segura só os que têm esses nomes.
+
+## Telemetria de quedas
+
+Diz o que aconteceu quando o jogo cai. Está desligada: a página só carrega `game/blood/telemetria.js` com `?telemetria` no endereço, e o servidor só responde em `/telemetria/` quando tem `TELEMETRIA_CHAVE`. Para usar aqui, em `servidor/`: `npm run telemetria:dev`, abre `http://localhost:8787/blood/?telemetria` e vê com `npm run telemetria:ver` (ou `npm run telemetria:ver -- 14`, de 1 a 14 dias).
+
+| O que a consulta diz | O que houve |
+| --- | --- |
+| falha confirmada | o quadro do jogo parou por um defeito do WASM ou do JavaScript, ou a placa de vídeo foi desligada com o jogo na frente |
+| possível encerramento | a página estava aberta e na frente, e sumiu sem se despedir. Pode ser falta de memória, defeito do navegador, bateria ou alguém que matou o aplicativo: não há como saber qual |
+| erro solto | um erro que ninguém tratou, fora do quadro. O jogo pode ter continuado ou não |
+| placa em segundo plano | o sistema desligou a placa com a página escondida, o que é normal no Android |
+
+Enquanto está na frente, cada aba guarda uma ficha no `localStorage` a cada 5 segundos e segura uma trava do navegador (Web Locks) com o mesmo nome. Sair, recarregar ou esconder apaga a ficha. Ficha sem trava na abertura seguinte é um possível encerramento; navegador sem Web Locks espera a ficha ficar um minuto calada. O número do evento é o da ficha, então duas abas que acham a mesma queda contam uma vez.
+
+Cada evento leva a versão da página, a etapa, a fase, os segundos aberta, o tipo de aparelho (`android`, `toque` ou `computador`), o gráfico, o tipo do erro, o motivo numa lista fixa, `arquivo.js:linha` ou as quatro primeiras funções da pilha do WASM (`jogo.wasm:122<441<345<948`), a média e os piores quadros por segundo, e a memória do WASM, do JavaScript (só no Chrome) e da placa (só no toque, contada até 20 segundos depois de abrir). Não leva mensagem de erro, endereço, sala, apelido, nome da placa nem número que se repita entre eventos. O servidor recusa qualquer campo fora disso, guarda só a hora cheia, por 14 dias e no máximo 5000 eventos, e aceita 120 por minuto somando todo mundo. A página manda no máximo 10 pedidos por abertura e guarda até 20 eventos sem internet.
+
+`node tests/blood/telemetria.mjs` derruba abas de verdade numa página vazia, e com `--jogo` abre também o jogo. `npm run telemetria:teste`, em `servidor/`, confere o servidor.
 
 ## Falta
 

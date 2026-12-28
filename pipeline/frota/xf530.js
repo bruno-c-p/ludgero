@@ -1,4 +1,3 @@
-// DAF XF 530 6x4, cavalo mecânico feito em Ponta Grossa, entre os mais vendidos de 2026.
 import { caminhao } from './caminhao.js'; export { MATERIAIS, ALIVIO } from './caminhao.js';
 export const carro = caminhao({
   L: 7.20, bico: 1.02, piso: 1.42, alto: 3.80, meia: 1.25, base: .32, eixo: [1.04, .93], cx: .62, leito: 1, pneu: { r: .522, aro: .292, larg: .285, vao: .05 },

@@ -5,7 +5,10 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "node --test teste.mjs"
+    "test": "node --test teste.mjs",
+    "telemetria:dev": "wrangler dev --var TELEMETRIA_CHAVE:local",
+    "telemetria:ver": "node telemetria.mjs",
+    "telemetria:teste": "node --test teste-telemetria.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"

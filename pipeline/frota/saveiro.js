@@ -1,4 +1,3 @@
-// Saveiro quadrada CL 1.6 de 1991: frente, portas e painel do Gol (bx.js), e a caçamba da foto de fábrica da Summer 1995, sem os enfeites dela. Pele em saveiro_forma.js.
 import * as g from './geo.js'; import * as Q from './quadrado.js'; import * as B from './bx.js'; import * as Pc from './pecas.js'; import { dentro, MATERIAIS } from './bx_dentro.js'; import { fn } from './quadrado_forma.js'; import { S, EIXO, ARCO, CAIXA, PAR } from './saveiro_forma.js';
 const { add, norm, mix } = g;
 const vigia = Q.deFace(Q.sim([[0, .990], [.44, .990], [.468, 1.005], [.420, 1.150], [.372, 1.262], [.350, 1.278], [0, 1.284]]), .022, .05), vidroT = p => p[2] > -.45 ? 1 : vigia([p[0], p[1], 1]);
@@ -14,14 +13,12 @@ export function carro(nivel = 0) {
     vidros: [{ f: B.brisa, mat: 'vidroF', frita: .018, borr: [.0100, .0050, 0] }, { f: vidroT, mat: 'vidroG', frita: .012, borr: [.0130, .0060, 0] }, { f: B.portaVidro, mat: 'vidroG', frita: .010, borr: [.0095, .0050, 0] }] }, nivel), { O, med, fino, R } = c;
   B.frente(c); B.choque(c, -1, -1.560); B.friso(c, [[.752, .668], [.650, -.525], [-.548, -.885]], { y: .515, h: .028, e: .011 });
   if (med) for (const s of [1, -1]) { const l = g.lin(R(10), .921, 1.243).map(y => c.deLado(.128, y, s)).filter(Boolean); if (s < 0) l.reverse(); O.poe('preto', g.varre(l, Q.perfilBarra(.0065, .002, .002))); }
-  // ---------- caçamba: chão com nervuras, laterais dobradas para dentro, caixas de roda e o lado de dentro da tampa ----------
   const { x: X, z0, z1, y: Y } = CACAMBA, topo = .915, b = Q.caixa(c), par = m => O.poe('pintura', g.par(m)), nz = R(16);
   O.poe('pintura', g.grade((u, v) => { const x = mix(-X, X, u), z = mix(z0 - .012, z1, v); return [x, Y + (med && Math.abs(x) < POCO[0] - .02 ? .006 * g.suave(.25, .75, .5 + .5 * Math.cos(x * 6.283 / .12)) : 0), z]; }, med ? R(80) : 2, 1));
   { const P = [[.645, topo + .012], [.612, topo + .004], [X + .004, topo - .02], [X, topo - .06], [X, Y]]; for (let i = 0; i < 4; i++) par(g.grade((u, v) => [mix(P[i][0], P[i + 1][0], v), mix(P[i][1], P[i + 1][1], v), mix(z0 - .02, z1 + .002, u)], nz, 1)); }
   O.poe('pintura', g.grade((u, v) => [mix(-.645, .645, u), mix(Y, topo + .012, v), z1 - .004], 2, 1), g.grade((u, v) => [mix(-.640, .640, u), mix(Y, topo + .016, v), z0 - .004 - .012 * v], 2, 1));
   { const [xp, yp, a, d] = POCO; for (const s of [1, -1]) O.poe('pintura', g.poe(g.bloco((X - xp) / 2 + .02, (yp - Y) / 2 + .03, (d - a) / 2, .045, fino ? 5 : med ? 3 : 1), g.M4([s * ((X + xp) / 2 + .02), (yp + Y) / 2 - .03, (a + d) / 2]))); }
-  if (med) { for (const s of [1, -1]) { for (const z of [-1.90, -.86]) O.poe('preto', Pc.tubo([[s * (X - .002), topo - .10, z - .035], [s * (X - .030), topo - .12, z], [s * (X - .002), topo - .10, z + .035]], .006, { n: 6, m: 8, up: [0, 1, 0] })); O.poe('preto', Pc.tubo([[s * (X - .010), topo - .05, z0 + .055], [s * (X - .015), topo - .19, z0 + .03], [s * (X - .035), topo - .20, z0 + .004]], .004, { n: 6, m: 6 })); } O.poe('plastico', b(.052, .016, .010, [0, topo - .055, z0 + .004], [0, 0, 0], .006)); } // ganchos, cabos da tampa e o trinco
-  // ---------- traseira ----------
+  if (med) { for (const s of [1, -1]) { for (const z of [-1.90, -.86]) O.poe('preto', Pc.tubo([[s * (X - .002), topo - .10, z - .035], [s * (X - .030), topo - .12, z], [s * (X - .002), topo - .10, z + .035]], .006, { n: 6, m: 8, up: [0, 1, 0] })); O.poe('preto', Pc.tubo([[s * (X - .010), topo - .05, z0 + .055], [s * (X - .015), topo - .19, z0 + .03], [s * (X - .035), topo - .20, z0 + .004]], .004, { n: 6, m: 6 })); } O.poe('plastico', b(.052, .016, .010, [0, topo - .055, z0 + .004], [0, 0, 0], .006)); }
   Q.lente(c, { f: luz, partes: [['ambarC', p => .742 - p[1]], ['re', p => Math.max(Math.abs(Q.voltaT(p) + 1.392) - .040, Math.abs(p[1] - .580) - .024)], ['vermelhoG', null]], canelas: 'y', passo: .0075, fundo: .035 });
   if (med) for (const l0 of g.bordas(g.corta(c.inteiro, S, rebaixo)[0], v => v.c)) O.poe('dobra', g.varre(g.passo(l0, fino ? .014 : .03, 1), g.elipse(.0035, .0022, 5, .0004)));
   Q.placas(c, [0, .455, c.deFrente(0, .488).p[2] + .041], [0, .730, c.deTras(0, .730).p[2] - .008], { nt: [0, .01, -1] });

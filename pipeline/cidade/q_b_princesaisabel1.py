@@ -1,6 +1,6 @@
 from bairro import *
 from dest2_pecas import *
-def patio(p): # d7: brita, alambrado sobre base de pedra na frente e na esquina, árvore alta; o galpão branco do fundo é o d6. x = 109 - s
+def patio(p):
     L, D = p.L, p.D; tapete(p, .3, L, -D, .02, 'concreto', 0x99958c, .13, 5); g = .5; a, b = 4.6, 9.
     def cerca(x0, x1): muro(p, x0, x1, g, 0x8f8679, 'pedra', e=.2, sol=0); grade2(p, x0, x1, g, 2.2, 0x8d9294, 't', -.09, 2.5, dd=1); solido(p, x0, x1, -.2, 0, -.5, 2.2)
     cerca(.3, a); cerca(b, L); portao2(p, a, b, 2.1, 0x8d9294, 'x', -.1, 2, 0, 1)

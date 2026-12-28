@@ -1,9 +1,6 @@
-// Dois jogadores na mesma sala: Ana treina, o corpo dela muda, e Beto vê.
-// Confere ainda se nada do músculo baixa antes do treino, se cada aparelho puxa o corpo para o lado certo, se parar devolve o lugar e se a forma fica guardada.
-// Uso: com `npx wrangler dev --port 8799` rodando em servidor/, node tests/blood/academia.mjs
 import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright');
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
 let ruins = 0; const confere = (ok, nome, mais = '') => { console.log(ok ? 'ok' : 'RUIM', nome, mais); if (!ok) ruins++; }, sala = 'academia-' + (1000 + Math.random() * 9000 | 0);
 async function abre(p, n) {
   await p.goto('http://localhost:8799/blood/?teste&mudo&sala=' + sala); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 120000, polling: 300 });
@@ -19,7 +16,6 @@ async function entra(n) {
 }
 const [a, c] = await Promise.all([entra('Ana'), entra('Beto')]), junto = f => Promise.all([a, c].map(p => p.evaluate(f)));
 const E = 17, ESPACO = 5, FRENTE = 0;
-// a dois passos do supino da praça
 await a.evaluate('(async()=>{T.e.jogo_vai(T.jogo,-41.5,-47.2,.8,15);for(let i=0;i<900&&(i<20||T.n(0)!==1);i++){T.quadro(1/30);await dorme(3)}await corre(1)})()'); const antes = await a.evaluate('[T.n(3),T.n(4)]');
 confere(/^Fazer supino/.test(await a.textContent('#chegan')) && await a.isVisible('#chega') && await a.evaluate("document.getElementById('usa').classList.contains('tem')"), 'perto do aparelho aparecem a frase e o botão do dedo', await a.textContent('#chegan'));
 confere(a.musculos.length + c.musculos.length === 0, 'nada do músculo baixa antes de treinar');
@@ -32,21 +28,17 @@ confere(Math.abs(await amigo(17) - await a.evaluate('F(4)')) < .05, 'Beto vê o 
 await a.evaluate(`(async()=>{T.e.jogo_tecla(T.jogo,${FRENTE},1);T.quadro(.03);T.e.jogo_tecla(T.jogo,${FRENTE},0);T.quadro(.03)})()`); const depois = await a.evaluate('[T.n(3),T.n(4)]');
 confere(await a.evaluate('F(2)') === -1 && Math.hypot(depois[0] - antes[0], depois[1] - antes[1]) < .6, 'andar larga o aparelho e volta para onde estava');
 const sobe = [1, -1, 1, 1, 1, -1, 1, 1]; for (const k of [1, 2, 3, 4, 5, 6, 7]) { const d = await a.evaluate(`(async()=>{T.e.jogo_forma(T.jogo,.2);T.e.jogo_treina(T.jogo,${k});await corre(4);const r=[F(0)-.2,F(1),F(2)];toca(${E});return[...r,F(2)]})()`); confere(d[0] * sobe[k] > .01 && d[1] > 0 && d[2] === k && d[3] === -1, `lugar ${k} puxa para ${sobe[k] > 0 ? 'forte' : 'seco'}`, d[0].toFixed(3)); }
-// com um carro parado ao lado, o botão de usar não some: na barra e no bar. Aqui a tela é de dedo, e o toque começa o treino
 const d = await (await b.newContext({ viewport: { width: 750, height: 342 }, hasTouch: true, isMobile: true })).newPage(); d.on('request', () => { }); d.musculos = []; await abre(d, 'Duda');
 await d.evaluate(`(()=>{window.chega=async(x,z,yaw=.8)=>{T.e.jogo_vai(T.jogo,x,z,yaw,15);for(let i=0;i<900&&(i<20||T.n(0)!==1);i++){T.quadro(1/30);await dorme(3)}await corre(1)};
   window.larga=async(x,z,yaw)=>{await chega(x-6*Math.sin(yaw),z-6*Math.cos(yaw),yaw);for(let i=0;i<200;i++){if(T.e.jogo_surge(T.jogo,2))return true;T.quadro(.05);await dorme(50)}return false}})()`);
 await d.locator('#tela').tap({ position: { x: 380, y: 150 }, force: true });
-// o Fusca nasce parado 6 m à frente de quem olha, atravessado: não depende de achar carro livre nem de conseguir entrar nele
 for (const [onde, carro, pe] of [['no bar', [-171.8, -78.4, -1.57], [-171.8, -75.6]], ['na barra', [221.1, -202.4, .86], [223.1, -200.7]]]) {
   const nasceu = await d.evaluate(`larga(${carro})`); await d.evaluate(`chega(${pe})`); const [usa, entra] = [await d.isVisible('#usa'), await d.isVisible('#entra')];
   const longe = await d.evaluate(`Math.min(...Array.from({length:T.n(14)},(_,i)=>T.e.jogo_veiculo(T.jogo,i,3)===2?Math.hypot(T.e.jogo_veiculo(T.jogo,i,0)-T.n(3),T.e.jogo_veiculo(T.jogo,i,1)-T.n(4)):1e9))`);
   confere(nasceu && usa && entra, `com um carro ao lado, ${onde}, os dois botões aparecem`, `Fusca a ${longe.toFixed(1)} m${nasceu ? '' : ', não nasceu'}. ${await d.textContent('#usa')} e ${await d.textContent('#entra')}: ${usa} ${entra}`);
 }
 await d.locator('#usa').tap({ timeout: 5000 }); await d.evaluate('corre(.3)'); confere(await d.evaluate('F(2)') === 4, 'o toque começa o treino com o carro ao lado'); await d.close();
-// quem veio da pista da SC-108 sai da barra na calçada, a um passo dela
 const passo = await a.evaluate(`(async()=>{T.e.jogo_vai(T.jogo,-231,43.8,.8,15);for(let i=0;i<900&&(i<20||T.n(0)!==1);i++){T.quadro(1/30);await dorme(3)}await corre(.5);toca(${E});const k=F(2);await corre(1);const p=[T.n(3),T.n(4)];toca(${E});return[k,F(2),Math.hypot(T.n(3)-p[0],T.n(4)-p[1])]})()`); confere(passo[0] === 7 && passo[1] === -1 && passo[2] > .3 && passo[2] < 1, 'sai da barra com um passo só', passo.join());
-// treinar não protege: o Beto chega a 1 m, dá um soco, e a Ana perde vida sem largar a barra
 await a.evaluate('(async()=>{T.e.jogo_treina(T.jogo,4);await anda(1)})()');
 const [soco] = await Promise.all([a.evaluate(`(async()=>{const v=T.n(21);for(let i=0;i<20&&T.n(21)===v;i++)await anda(.5);const r=[v,T.n(21),F(2)];toca(${E});return r})()`),
   c.evaluate(`(async()=>{T.e.jogo_vai(T.jogo,222.754,-201.034,.856,15);for(let i=0;i<900&&(i<20||T.n(0)!==1);i++){T.quadro(1/30);await dorme(3)}await anda(1);T.e.jogo_tecla(T.jogo,11,1);await anda(.2);T.e.jogo_tecla(T.jogo,11,0);await anda(.6)})()`)]);

@@ -1,6 +1,3 @@
-// Prende o modelo de blood/prova à sala de verdade. Anda por todo estado a que dois jogadores e um carro chegam na classe Sala de servidor/src/sala.js, com
-// toda mensagem possível em cada um, e grava em blood/prova/sala_tabela.blood o que ela fez. A prova de lá exige que o modelo faça igual, linha por linha.
-// Uso: node pipeline/blood/sala_tabela.mjs, ou com --confere, que não grava e sai com erro se a tabela não for desta sala.
 import fs from 'fs'; import { registerHooks } from 'module';
 registerHooks({
   resolve: (u, c, n) => u === 'cloudflare:workers' ? { url: 'faz:cloudflare', shortCircuit: true } : n(u, c),
@@ -10,7 +7,6 @@ globalThis.WebSocketRequestResponsePair = class { };
 const { Sala } = await import('../../servidor/src/sala.js'), { PROTO } = await import('../../game/js/proto.js');
 const SAIDA = new URL('../../blood/prova/sala_tabela.blood', import.meta.url), CARRO = 'a-1', ENTRANDO = 17, B = [0, 1], T = { nada: 0, estado: 1, tchau: 2, nega: 3, ola: 4, teu: 5 };
 
-/** A sala, com o que a Cloudflare dá por baixo: as conexões e o banco. */
 function abre() {
   const ws = [], sql = { exec: q => Object.assign([], { one: () => ({ hora: 0, chuva: 0, em: Date.now() }) }) };
   const s = new Sala({ storage: { sql }, setWebSocketAutoResponse() { }, getWebSockets: () => ws.filter(w => w.readyState === 1), getWebSocketAutoResponseTimestamp: () => new Date() }, {});
@@ -29,7 +25,6 @@ function estado(q) {
   const k = q.s.carros.get(CARRO); if (k && !!k.c[3] !== !!k.mot) throw Error('a sala diz que tem motorista e não diz quem');
   return [+!!k, k?.dono ?? 0, k?.mot ?? 0, k?.c[ENTRANDO] ?? 0, ...q.j.map(w => +!!w), ...q.j.map(w => w ? noVolante(w.deserializeAttachment().p) : 0)];
 }
-/** O recado que interessa ao modelo, nos campos de Msg: tipo, tem, dirige, entrando, pessoa, dono. */
 function recado(w) {
   const l = (w?.veio ?? []).filter(m => ['e', 'n', 'teu', 'tchau', 'ola'].includes(m.t)); if (l.length > 1) throw Error('dois recados de uma vez: ' + JSON.stringify(l)); const m = l[0]; if (!m) return [0, 0, 0, 0, 0, 0];
   const c = m.t === 'n' ? m.c : m.c?.[0], de = m.t === 'e' ? m.i : c?.[21] ?? 0;
@@ -41,14 +36,11 @@ const linhas = [], vistos = new Set(), fila = [[]];
 while (fila.length) {
   const caminho = fila.shift(), refaz = () => { const q = abre(); for (const a of caminho) faz(q, a); return q; }, antes = estado(refaz()); if (vistos.has(antes.join())) continue; vistos.add(antes.join());
   for (const a of MENSAGENS) {
-    const aqui = antes[4 + a.p], outro = antes[5 - a.p]; if (a.faz === 2 ? aqui || a.p === 1 && !outro : !aqui) continue; // o segundo que entra numa sala vazia vira o primeiro
+    const aqui = antes[4 + a.p], outro = antes[5 - a.p]; if (a.faz === 2 ? aqui || a.p === 1 && !outro : !aqui) continue;
     const q = refaz(); faz(q, a); linhas.push([...antes, a.faz, a.p, a.tem ?? 0, a.toma ?? 0, a.dirige ?? 0, a.ent ?? 0, a.pessoa ?? 0, ...estado(q), ...recado(q.j[a.p]), ...recado(q.j[1 - a.p])]); fila.push([...caminho, a]);
   }
 }
-const texto = `/// Gravado por pipeline/blood/sala_tabela.mjs a partir de servidor/src/sala.js. Em cada linha, com p quem age e q o outro:
-/// antes (existe, dono, mot, entrando, p1 na sala, p2 na sala, p1 disse que está no volante, p2 disse), ação (0 estado, 1 sai, 2 volta; p, tem, toma, dirige, entrando, pessoa), depois (como antes),
-/// recado para p e recado para q (tipo na ordem de Tipo, tem, dirige, entrando, pessoa, dono).
-namespace prova
+const texto = `namespace prova
 
 pub const SALA: [[u8; 35]; ${linhas.length}] = [
 ${linhas.map(l => `    [${l.join(', ')}],`).join('\n')}

@@ -1,6 +1,3 @@
-// Quadro dobrado, no celular (?dobra trava ligado): um quadro sim e outro não só move a imagem, e ela bate com a pintura do mesmo instante.
-// Sem ?dobra é o jogo que decide (ritmo, em comando.js): só fica no aparelho que não segura 60 quadros por segundo e em que o intervalo cai de verdade.
-// Uso: node tests/blood/dobra.mjs
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url'
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright');
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../game');
@@ -11,7 +8,7 @@ const srv = http.createServer((q, r) => {
   r.writeHead(200, { 'content-type': TIPO[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
 }).listen(0, '127.0.0.1');
 await new Promise(r => srv.on('listening', r));
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
 let ruins = 0; const diz = (certo, nome, nota = '') => { console.log(certo ? 'ok' : 'RUIM', nome, nota); if (!certo) ruins++; };
 for (const liga of ['', '&dobra', '&dobra&fraco']) {
   const p = await (await b.newContext({ viewport: { width: 640, height: 300 }, hasTouch: true, isMobile: true })).newPage(), erros = [];
@@ -20,13 +17,12 @@ for (const liga of ['', '&dobra', '&dobra&fraco']) {
   const r = await p.evaluate(async () => {
     const dorme = t => new Promise(r => setTimeout(r, t)); while (!window.T?.jogo) await dorme(50);
     const T = window.T, gl = T.gl, j = T.jogo; let pinta = false; window.PARADO = 1;
-    for (const k of ['drawElementsInstanced', 'drawElements', 'drawArrays', 'drawArraysInstanced']) { const v = gl[k].bind(gl); gl[k] = (...a) => { if (pinta || k === 'drawArrays' && a[2] <= 6) v(...a); }; } // as contas de luz do céu saem em triângulo solto e ficam
+    for (const k of ['drawElementsInstanced', 'drawElements', 'drawArrays', 'drawArraysInstanced']) { const v = gl[k].bind(gl); gl[k] = (...a) => { if (pinta || k === 'drawArrays' && a[2] <= 6) v(...a); }; }
     const m = gl.getExtension('WEBGL_multi_draw'); if (m) { const v = m.multiDrawElementsWEBGL.bind(m); m.multiDrawElementsWEBGL = (...a) => { if (pinta) v(...a); }; }
     while (T.n(0) !== 1) { T.quadro(.03); await dorme(2); }
     const passo = () => { T.e.jogo_anda(j, 0, 1); T.e.jogo_olha(j, .004, 0); T.quadro(1 / 60); };
     const foto = () => { const a = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
     const fora = (a, c) => { let n = 0; for (let i = 0; i < a.length; i++) if (i % 4 < 3 && Math.abs(a[i] - c[i]) > 24) n++; return 100 * n / (a.length * .75); };
-    // carro que passa rente pede quadro inteiro e enche a tela, e o trânsito é sorteado: vale a primeira boa de três
     let movidos = 0, moveu = false, movido = 100, parado = 0;
     for (let k = 0; k < 3; k++) {
       T.e.jogo_vai(j, 29.5, -70.3, -2.29, 15); do { T.quadro(.03); await dorme(2); } while (T.n(0) !== 1); for (let i = 0; i < 60; i++) { passo(); if (i % 10 === 0) await dorme(1); }
@@ -36,18 +32,12 @@ for (const liga of ['', '&dobra', '&dobra&fraco']) {
       movido = fora(m, certo); parado = fora(antes, certo);
       if (movidos >= 15 && moveu && movido < 10 && movido < parado * .8) break;
     }
-    // com dois movidos para cada inteiro, o segundo também bate com a pintura certa
     T.e.jogo_dobra_vezes(j, 2); pinta = false; let dois = 0; for (let i = 0; i < 45; i++) { passo(); if (T.n(55) > 0) dois++; }
     pinta = true; let quais = 0, segundo = 100; for (let k = 0; k < 14 && quais < 2; k++) { do passo(); while (T.n(55) > 0); quais = 0; while (quais < 2) { passo(); if (!T.n(55)) break; quais++; } } if (quais === 2) { const a = foto(); T.quadro(-1); segundo = fora(a, foto()); } T.e.jogo_dobra_vezes(j, 1); passo();
-    // o quadro que só move adianta as sombras do próximo, e o inteiro sai igual ao que faz tudo sozinho
     let adiantou = 0; for (let i = 0; i < 12; i++) { passo(); if (T.n(55) > 0 && T.n(2) > 0) adiantou++; } for (let i = 0; i < 40 && !T.n(55); i++) passo(); while (T.n(55) > 0) passo(); const com = foto(); T.quadro(-1); const adiantado = fora(com, foto());
-    // giro depressa demais pinta inteiro
     T.e.jogo_olha(j, .3, 0); T.quadro(1 / 60); const giro = T.n(55) ? 0 : T.n(2);
     pinta = false; T.e.jogo_vai(j, 29.5, -70.3, -2.29, 15); do { T.quadro(.03); await dorme(2); } while (T.n(0) !== 1); for (let i = 0; i < 60; i++) passo();
-    // com a placa ocupada o quadro depois do inteiro demora e o outro sai logo, e a metade movida não pode cair
-    // carro que passa rente pede quadro inteiro, e o trânsito é sorteado: vale a melhor de três
     let tortos = 0; for (let k = 0; k < 3; k++) { let n = 0; for (let i = 0; i < 40; i++) { T.e.jogo_anda(j, 0, 1); T.quadro(T.n(55) ? .008 : .045); if (T.n(55) > 0) n++; } tortos = Math.max(tortos, n); }
-    // dirigindo a 94 km/h na rodovia: a sombra do carro anda com ele, e o asfalto não fica mais mole num quadro que no outro
     T.e.jogo_anda(j, 0, 0); for (let k = 0; k < 3 && T.n(7); k++) {
       T.e.jogo_vai(j, T.n(11) + 1.5, T.n(12), 0, 15); for (let i = 0; i < 40 || T.n(0) !== 1; i++) { T.quadro(.03); await dorme(2); }
       T.e.jogo_carro(j); for (let i = 0; i < 400 && T.n(7); i++) { T.quadro(1 / 60); if (i % 10 === 0) await dorme(1); }
@@ -60,7 +50,6 @@ for (const liga of ['', '&dobra', '&dobra&fraco']) {
       for (let y = h * .2 | 0; y < h * .33; y++) for (let x = w * .42 | 0; x < w * .62; x++) { const i = (y * w + x) * 4; conta++; if (Math.max(Math.abs(a[i] - c[i]), Math.abs(a[i + 1] - c[i + 1]), Math.abs(a[i + 2] - c[i + 2])) > 24) n++; }
       sombra = Math.min(sombra, 100 * n / conta); for (let y = 2; y < h * .33; y++) for (let x = 2; x < w - 2; x++) { const i = (y * w + x) * 4 + 1; na += l(a, i); nc += l(c, i); }
     }
-    // a 65 km/h são dois movidos, e o segundo não deixa poste em dobro nem risco atrás do carro. A 130 ele ficaria longe demais do pintado: ali é um só
     pinta = false; T.e.jogo_dobra_vezes(j, 2); const seguidos = v => { let mais = 0; for (let i = 0; i < 40; i++) { m_ += v / 57; T.e.jogo_poe(j, 560.6 + .9973 * m_, -314.6 - .0733 * m_, 1.6442); T.quadro(1 / 57); if (i > 5) mais = Math.max(mais, T.n(55)); } return mais; };
     const depressa = seguidos(36), devagar = seguidos(18); let correndo = 100, risco = 100; pinta = true;
     for (let k = 0, vistos = 0; k < 30 && vistos < 2; k++) {
@@ -88,10 +77,8 @@ for (const liga of ['', '&dobra', '&dobra&fraco']) {
   }
   await p.close();
 }
-// quem decide, com aparelhos de mentira: `inteiro` e `movido` são o tempo de cada quadro na placa e `tela` o passo da tela, em ms
 {
   const p = await (await b.newContext({ viewport: { width: 640, height: 300 }, hasTouch: true, isMobile: true })).newPage();
-  // esta placa simulada não pinta, e a tela anda a 30 por segundo com ou sem a ajuda: tem que experimentar e desistir
   await p.addInitScript(() => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) WebGL2RenderingContext.prototype[k] = () => {}; const g = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { return n === 'WEBGL_multi_draw' ? null : g.call(this, n); }; const r = requestAnimationFrame.bind(window); window.requestAnimationFrame = f => r(() => r(f)); });
   await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?mudo&escala=.2`); await p.waitForFunction('window.READY', null, { timeout: 90000, polling: 300 });
   const casos = await p.evaluate(async () => {
@@ -106,7 +93,6 @@ for (const liga of ['', '&dobra', '&dobra&fraco']) {
   await p.evaluate("document.getElementById('play').click()"); const provou = await p.waitForFunction("document.body.dataset.dobra==='1'", null, { timeout: 40000, polling: 50 }).then(() => true, () => false);
   const largou = provou && await p.waitForFunction("document.body.dataset.dobra===''&&localStorage.gtasl_ritmo", null, { timeout: 30000, polling: 100 }).then(() => true, () => false);
   diz(provou && largou, 'no jogo aberto, experimenta e larga sozinho', await p.evaluate('localStorage.gtasl_ritmo'));
-  // quem ficou ligado da última vez já começa ligado
   await p.evaluate("localStorage.gtasl_ritmo=JSON.stringify({liga:true,sem:40,com:25})"); await p.reload(); await p.waitForFunction('window.READY', null, { timeout: 90000, polling: 300 }); await p.evaluate("document.getElementById('play').click()");
   diz(await p.waitForFunction("document.body.dataset.dobra==='1'", null, { timeout: 5000, polling: 50 }).then(() => true, () => false), 'fecha e abre com a escolha guardada'); await p.close();
 }

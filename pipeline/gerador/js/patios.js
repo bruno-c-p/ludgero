@@ -1,5 +1,3 @@
-// Carros de verdade nos pátios, garagens e revendas: os mesmos do trânsito, dá para entrar e sair dirigindo. Quem põe e tira é estacionados(), em life.js: só existem perto de alguém.
-// Cada lugar é [nome, [[x, z, rumo], ...], modelo]. Sem modelo, sai um dos que estão na rua naquele momento, então pátio cheio não faz baixar nenhum modelo a mais.
 import { elenco } from './frota/catalogo.js'; import { toque } from './efeitos.js';
 const PATIOS = [
   ['munsterc1: garagem da PM', [[551.31, -105.31, -1.758], [550.66, -101.88, -1.758]], 'pm'],
@@ -44,11 +42,7 @@ const PATIOS = [
   ['donagertrudes1: patio prefeitura', [[218.72, 176.59, -0.788], [216.54, 174.39, 2.354], [212.73, 170.56, -0.788]]],
   ['donagertrudes13: frente estacionamento', [[1634.5, 485.25, 2.459], [1651.11, 498.74, 2.459], [1636.67, 487.01, 2.459], [1640.87, 490.42, -0.682], [1670.83, 514.75, 2.459], [1646.92, 495.33, 2.459], [1668.5, 512.86, -0.682]]],
 ];
-// quanto de cada pátio enche, no Leve, Médio e Alto; no celular a memória é curta: menos carros e menos modelos juntos. O primeiro carro de cada lugar vem sempre
 export const nPatio = toque ? [.25, .3, .3] : [.4, .7, 1], MODELOS = toque ? 4 : 8;
-// n espalha quem falta pelo pátio inteiro, em vez de esvaziar uma ponta
 export const patios = () => PATIOS.flatMap(([, L, tipo], p) => L.map(([x, z, yaw], i) => ({ x, z, yaw, tipo, p, i, k: `pt${p}_${i}`, n: i * .618 % 1 })));
-// vizinhos saem diferentes; t = tentativa, para quando o sorteado não cabe na vaga
 export function modelo(v, t = 0) { if (v.tipo) return v.tipo; const L = elenco().carros, m = Math.min(MODELOS, L.length); return L[(v.i * 3 + v.p + t) % m].k; }
-// quantos carros nascem por vez, umas quatro vezes por segundo. Longe são mais: a 90 km/h só há três segundos entre entrar no alcance (200 m) e chegar a 120 m, de onde nada mais pode nascer à vista
 export const RITMO = { longe: 4, perto: 1 };

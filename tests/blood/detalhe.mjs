@@ -1,6 +1,3 @@
-// Os muros, os fios e as lojas de longe vêm em detalhe/N.bin, e o jogo abre cada bloco pelo lugar dele no arquivo. O arquivo de um bloco só já chegou aberto
-// pelo navegador, e o jogo parava ao cortar no lugar errado. Aqui o jogador passa por todos os que têm um bloco só, sem os ajudantes, que era quando parava.
-// Uso: node tests/blood/detalhe.mjs. Sai com erro se o jogo parar.
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { gunzipSync } from 'zlib'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), RAIZ = process.env.RAIZ || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../game');
 const TIPO = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', css: 'text/css', jpg: 'image/jpeg' };
@@ -10,7 +7,7 @@ const LUGARES = [...porArquivo].filter(([, l]) => l.length === 1).map(([k, [c]])
 if (!LUGARES.length) { console.log('PULA nenhum arquivo com um bloco só'); process.exit(0); }
 const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; pedidos.add(u); const f = path.join(RAIZ, u); if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TIPO[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0, '127.0.0.1');
 await new Promise(r => srv.on('listening', r));
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 160, height: 90 } }), erros = [];
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 160, height: 90 } }), erros = [];
 p.on('pageerror', x => erros.push(String(x))); await p.addInitScript(() => { window.Worker = class { constructor() { throw Error('sem ajudante'); } }; });
 await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?teste&mudo`); await p.waitForFunction('window.T?.jogo', null, { timeout: 90000 });
 await p.evaluate(async () => { window.dorme = t => new Promise(r => setTimeout(r, t)); window.PARADO = 1; for (const k of ['drawElementsInstanced', 'drawElements', 'drawArrays', 'drawArraysInstanced']) T.gl[k] = () => {}; const m = T.gl.getExtension('WEBGL_multi_draw'); if (m) for (const k of ['multiDrawElementsWEBGL', 'multiDrawElementsInstancedWEBGL']) m[k] = () => {}; while (T.n(0) !== 1) { T.quadro(.05); await dorme(15); } });

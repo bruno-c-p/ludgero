@@ -1,10 +1,3 @@
-"""Emenda a faixa sul no mapa: tudo ao sul de z = 4228 vem de um segundo mundo, do mesmo tamanho e 2048 m mais ao sul, feito pelos mesmos programas.
-
-O segundo mundo sai de build.py com MUNDO_Z0=-1148, e de margem.py, perfil_ruas.py e barranco.py. A divisa cai na borda de um bloco de 256 m, então as malhas não são cortadas,
-e as ruas e o rio, que vêm dos mesmos dados, coincidem. O relevo passa de um ao outro em 128 m.
-Uso: python3 pipeline/sul.py PASTA_NORTE PASTA_SUL PASTA_SAIDA [PASTA_JANELA]
-A janela é o mundo pronto visto do sul, quadrado, para os programas que só conhecem o quadrado de 8192 m.
-"""
 import gzip, json, sys
 import numpy as np
 from PIL import Image
@@ -28,7 +21,6 @@ def grava_altura(p, H):
 
 
 def terreiro(H, px, pz):
-    """Aplaina o alto do Morro da Cruz embaixo do pátio de pedra da capela, que é reto e tem 10 por 9 m."""
     gz, gx = np.mgrid[0:H.shape[0], 0:N].astype(np.float32) * C
     dx, dz = gx + X0, gz + Z0 + (NZ - H.shape[0]) * C
     f = np.hypot(np.maximum(np.maximum(px - 10.5 - dx, dx - px - .8), 0), np.maximum(np.maximum(pz - 4.5 - dz, dz - pz - 7.5), 0))
@@ -63,7 +55,6 @@ def grava_foto(p, f, a):
 
 
 def malhas(v, w, a, b):
-    """Os blocos de 256 m do norte e os do sul num roads.bin só."""
     blob, idx = bytearray(), {}
     for nome in v:
         l = []
@@ -106,13 +97,11 @@ v, w = (json.load(open(p + '/world.json')) for p in (NORTE, SUL))
 z = lambda l: l[1::2]
 meio = lambda l: sum(z(l)) / len(z(l))
 mundo = dict(v, NZ=NZ, peak=w['peak'], longe=w['longe'])
-# rua que passa da divisa vem do sul, onde os dados não acabam em z 4257
 mundo['roads'] = [r for r in v['roads'] if max(z(r[6])) <= DIVISA] + [r for r in w['roads'] if max(z(r[6])) > DIVISA]
 mundo['bld'] = [q for q in v['bld'] if q[3][1] < DIVISA] + [q for q in w['bld'] if q[3][1] >= DIVISA]
 mundo['river'] = [p for p in v['river'] if p[1] < DIVISA] + [p for p in w['river'] if p[1] >= DIVISA]
 mundo['lakes'] = [l for l in v['lakes'] if meio(l) < DIVISA] + [l for l in w['lakes'] if meio(l) >= DIVISA]
 mundo['parks'] = [l for l in v['parks'] if meio(l[2]) < DIVISA] + [l for l in w['parks'] if meio(l[2]) >= DIVISA]
-# a linha d'água é uma lista de margens, e cada uma pode passar pela divisa mais de uma vez
 def corta(margens, sul):
     r = []
     for m in margens:

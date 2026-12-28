@@ -1,20 +1,12 @@
-/// De quem é o carro quando dois querem o mesmo. O jogo decide por aqui, em rede.blood e porta.blood, e o modelo de prova/ percorre estas
-/// mesmas funções, para a regra provada ser a regra que roda.
 namespace regras
 
-/// O que fazer com o aviso de que outro jogador mexe num carro.
 @derive(Copy, Eq, Hash, Show)
 pub enum Resposta { Ignora, Reafirma, Desiste, Larga, Aceita }
 
-/// `eu` e `dono`: a ordem de entrada na sala. `dirige` e `entra`: o que ele diz estar fazendo. `forca`: é a sala mandando, não um aviso repassado.
 pub fn ao_ouvir(eu: u32, dono: u32, dirige: bool, entra: bool, eu_dirijo: bool, eu_entro: bool, forca: bool) -> Resposta {
-    // no volante eu só saio se a sala diz que tem outro dirigindo
     if eu_dirijo { return if forca && dirige { .Larga } else { .Ignora } }
-    // dois tiraram o motorista antes de um saber do outro: vale quem entrou primeiro na sala, dos dois lados. Se ele já parou no meio, o carro
-    // segue comigo. Nos dois casos a sala pode ter ficado com o nome dele, e por isso eu digo de novo que é meu
     if eu_entro && !dirige { return if entra && dono < eu { .Desiste } else { .Reafirma } }
     .Aceita
 }
 
-/// Posso ir até este carro? `longe`: 0 eu simulo, 1 ninguém, os outros são o número do jogador mais um.
 pub fn posso_ir(entrando: bool, longe: u32) -> bool { !(entrando && longe > 1) }

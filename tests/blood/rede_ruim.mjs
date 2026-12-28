@@ -1,16 +1,13 @@
-// O que a página faz quando a rede falha: um arquivo que para no meio, que vem de outra versão ou que nunca vem certo, e um programa de outra versão.
-// Tem que tentar de novo e abrir ou, quando não dá, dizer isso na tela. Uso: node tests/blood/rede_ruim.mjs [parte do nome do caso]
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../game');
 const TIPO = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', css: 'text/css', jpg: 'image/jpeg' };
-// caso: arquivo, quantas vezes falha, como falha e o que a tela tem que dizer (nada: tem que abrir)
 const CASOS = [
   ['parado no meio', '/blood/mundo.json', 1, 'para'], ['programa parado no meio', '/blood/jogo.wasm', 1, 'para'], ['sem resposta', '/blood/guias.bin', 1, 'cala'],
   ['de outra versão', '/blood/guias.bin', 5, 'troca'], ['nunca vem certo', '/blood/guias.bin', 1e9, 'troca', /Não consegui baixar/], ['foto que nunca vem certa', '/blood/mato1.webp', 1e9, 'cauda'],
   ['módulo de outra versão', '/blood/sala.js', 1, 'js'], ['módulo sempre de outra versão', '/blood/sala.js', 1e9, 'js', /Não consegui abrir/], ['módulo que não vem', '/blood/som.js', 2, '404'],
   ['ajudante que não vem', '/blood/ajudantes.js', 9, 'cala'], ['ajudante de outra versão', '/blood/ajudantes.js', 9, 'js'], ['pacote parado no meio', '/blood/pac/D0.0.bin', 1, 'para'], ['pacote que nunca vem certo', '/blood/pac/D0.0.bin', 1e9, 'troca'], ['pacote que não existe', '/blood/pac/D1.0.bin', 1e9, '404'],
 ].filter(c => { const so = process.argv.slice(2).find(a => !a.startsWith('--')); return !so || c[0].includes(so); });
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
 async function roda([caso, alvo, falhas, modo, aviso]) {
   let n = 0; const srv = http.createServer((q, r) => {
     let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(RAIZ, u);

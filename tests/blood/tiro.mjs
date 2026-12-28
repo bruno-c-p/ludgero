@@ -1,5 +1,3 @@
-// Tiro em veículo: acerta quem dirige cada um dos modelos, o motorista morre no volante e o carro para, o da moto cai, o porta-malas segura a bala,
-// quem está preso larga o carro, e o carro muito baleado pega fogo e explode. Uso: node tests/blood/tiro.mjs
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright');
 const RAIZ = process.env.RAIZ || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../game');
@@ -10,7 +8,7 @@ const srv = http.createServer((q, r) => {
   r.writeHead(200, { 'content-type': TIPO[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
 }).listen(0, '127.0.0.1');
 await new Promise(r => srv.on('listening', r));
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
 const p = await b.newPage({ viewport: { width: 160, height: 90 } });
 let ruins = 0; const diz = (nome, r) => { console.log(r ? 'RUIM' : 'ok', nome, r); if (r) ruins++; };
 p.on('pageerror', e => diz('página', String(e).slice(0, 300)));
@@ -20,17 +18,13 @@ await p.evaluate(`(async()=>{const d=t=>new Promise(r=>setTimeout(r,t));while(!w
   while(T.n(9)!==3){T.quadro(.05);await d(20)}T.e.jogo_estado(j,1);
   window.V=(n,k)=>{for(let i=0;i<T.n(14);i++)if(T.e.jogo_veiculo(j,i,14)===n)return k===-1?i:T.e.jogo_veiculo(j,i,k);return k===-1?-1:NaN};window.G=(i,k)=>T.e.jogo_alguem(j,i,k);
   window.passa=async(n,f)=>{for(let i=0;i<n;i++){f&&f();T.e.jogo_perdoa(j);T.quadro(1/60);if(i%15===0)await d(1)}};
-  // enquanto o lugar não chega ninguém some: com a máquina cheia o veículo anterior ficava na praça e levava o tiro do seguinte
   window.chega=async()=>{const fim=Date.now()+60000;while(T.n(0)!==1){if(Date.now()>fim)throw 'o lugar não chegou';T.quadro(1/60);await d(5)}};
-  // nasce no gramado da praça; antes disso quem joga vai longe, até o veículo anterior sumir dali
   const feitos=new Set();window.surge=async t=>{T.e.jogo_vai(j,900,900,0,15);await chega();for(let q=0;q<400&&Array.from({length:T.n(14)},(_,i)=>i).some(i=>feitos.has(T.e.jogo_veiculo(j,i,14)));q++){T.quadro(.05);await d(1)}T.e.jogo_vai(j,-2,-60,3.14,15);await chega();await passa(12);const a=new Set(Array.from({length:T.n(14)},(_,i)=>T.e.jogo_veiculo(j,i,14)));let k=0;while(!T.e.jogo_surge(j,t)){if(k++>600)throw 'o modelo não chegou';T.quadro(.03);await d(20)}
     for(let i=0;i<T.n(14);i++){const n=T.e.jogo_veiculo(j,i,14);if(!a.has(n)&&T.e.jogo_veiculo(j,i,3)===(t&255)){feitos.add(n);return n}}throw 'não nasceu'};
   window.leva=n=>{const i=V(n,-1);if(i>=0){T.e.jogo_empurra(j,i,0)}};
-  // a mira acompanha o veículo; com 'solto' ele anda sozinho
   window.tiro=async(n,x,y,z,solto)=>{T.e.jogo_tecla(j,20,1);T.e.jogo_tecla(j,20,0);for(let k=0;k<20;k++){const i=V(n,-1);if(i<0)return;T.e.jogo_mira(j,i,x,y,z);await passa(1,()=>!solto&&V(n,4)>1&&leva(n))}T.e.jogo_tecla(j,11,1);await passa(1);T.e.jogo_tecla(j,11,0);await passa(1)};
   window.id=()=>Array.from({length:T.n(18)},(_,i)=>G(i,11));T.e.jogo_tecla(j,20,1);T.quadro(.01);T.e.jogo_tecla(j,20,0)})()`);
 const E = f => p.evaluate(`(async()=>{const j=T.jogo;${f}})()`).catch(String);
-// um tiro no peito de quem dirige cada modelo.
 const erros = await E(`const o=[];for(let t=0;t<75;t++){try{const n=await surge(t+256),antes=new Set(id());await tiro(n,0,-1,0);
   const dono=V(n,4),f=V(n,35),novos=id().filter(i=>!antes.has(i)).length;if(!(dono===2&&f===55)&&!(dono===0&&novos>=1))o.push(t+': dono '+dono+', ferido '+f+', estrago '+V(n,34).toFixed(2))}catch(e){o.push(t+': '+e)}}return o.join('; ')`);
 diz('acerta quem dirige cada modelo', erros);

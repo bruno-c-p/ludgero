@@ -1,4 +1,3 @@
-// Volkswagen Worker 26.220 6x4, cabine quadrada dos anos 90 e 2000, caçamba basculante.
 import { caminhao } from './caminhao.js'; export { MATERIAIS, ALIVIO } from './caminhao.js';
 export const carro = caminhao({
   L: 7.70, bico: .98, piso: 1.18, alto: 2.62, meia: 1.14, base: .40, eixo: [1.0, .92], cx: .54, pneu: { r: .522, aro: .292, larg: .275, vao: .05 },

@@ -28,6 +28,7 @@
 - No celular fraco, os quadros saem num ritmo mais igual: o quadro que só move a imagem já faz as sombras e o retrovisor do próximo, e é nele que os pedaços novos do mapa são montados. Perto de muro e em curva a ajuda não desliga mais.
 - O jogo não para mais na primeira vez que o quadro dobrado liga: os programas dele são preparados com a capa na tela, sem alongar a abertura.
 - No celular, os retrovisores pintam os carros com malha simples. Antes o interior inteiro do próprio carro entrava neles.
+- No celular fraco que não segura 40 quadros por segundo, a resolução desce sozinha até 72% da escolhida, só fica assim se render de verdade, e volta quando sobra folga. Dá para desligar em Opções > Resolução automática.
 - No computador o jogo abre mais depressa: a cidade é montada enquanto as fotos ainda abrem, em vez de esperar por elas.
 - Com o jogo pausado, fora de sala, a imagem é refeita só 15 vezes por segundo, e o aparelho esquenta e gasta menos.
 - Lixeira ou placa derrubada com a câmera dentro do carro aparece no retrovisor já no primeiro quadro.

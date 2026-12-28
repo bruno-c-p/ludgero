@@ -3,12 +3,13 @@
 import { liga as ligaSom } from './som.js?v=83f489e19a09';
 import { ligaMapa } from './mapa.js?v=4226f87054b6';
 import { ligaPainel } from './painel.js?v=0b65f875e7d0';
-import { ligaComando, guarda } from './comando.js?v=cdf7207e38fa';
+import { ligaComando, guarda } from './comando.js?v=c640b6f2b150';
 import { ligaSala } from './sala.js?v=df1b49d31f64';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=a9bff03d7a61';
 import { nomeDaPlaca, formatoDaCena, placaFraca } from './aparelho.js?v=48c0300aa8af';
 import { tiraTabelas, poeTabelas } from './tabelas.js?v=216124057f39';
+import { folego } from './folego.js?v=4ab900a313ad';
 import { poupa } from './poupa.js?v=69313c70fa8f';
 import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=52fd9eee0642';
 import { compressorDe, semCompressao } from './aperta.js?v=e98c34c1d1a2';
@@ -231,13 +232,15 @@ e = (await WebAssembly.instantiate(await programa(s => diga(0, s)), { env })).ex
 const TESTE = qs.has('teste'), MEDE = qs.has('medir'), dedo = DEDO;
 // No celular as roupas chegam sempre no tamanho leve: as do Bonito são 95 MB a mais. O que foi escolhido vale depois de abrir.
 const poeQ = () => e.jogo_qualidade(jogo, dedo && !window.READY ? Math.min(Q, 1) : Q); poeQ();
-// Escala de resolução: quantos por cento dos pontos do aparelho, em cada lado, a cena tem. Só muda quando quem joga mexe na opção.
+// Escala de resolução: quantos por cento dos pontos do aparelho, em cada lado, a cena tem. Muda quando quem joga mexe na opção e, no celular fraco, sozinha até MENOR (folego.js).
 // ESCALA_CEL e MAXIMO_CEL são sobre 2 pontos por ponto da página; no computador começa onde a imagem já ficava no gráfico médio.
 const ESCALA_CEL = .675, MAXIMO_CEL = 1.5, BASE = () => Math.min(devicePixelRatio, 2), porCento = x => Math.min(100, Math.round(x * BASE() / devicePixelRatio * 100));
 const INICIO = porCento(dedo ? ESCALA_CEL : Math.min(.75, 1.0125 / BASE())), MAXIMO = dedo ? porCento(MAXIMO_CEL) : 100, MINIMO = 30; let nitidez = Math.min(MAXIMO, Math.max(MINIMO, +guarda.get('opt', {}).esc || INICIO));
 painel = ligaPainel({ nomes: i => sala?.nome(i) || 'amigo', avisa: t => sala?.aviso(t), balcao: { escolhe: c => fila.push(() => e.jogo_escolhe(jogo, c)), fecha: () => fila.push(() => e.jogo_fecha_balcao(jogo)), guarda: v => guarda.set('grana', v) }, guardaForma: v => guarda.set('forma', v) });
+// ?auto=0 desliga, para medir; nas páginas de medida a resolução fica parada
+let reduz = 1, automatica = guarda.get('opt', {}).auto !== 0, dobrava = ''; const respira = dedo && FRACO && qs.get('auto') !== '0' && !['teste', 'custo', 'partes', 'medir', 'escala'].some(k => qs.has(k)) ? folego(k => reduz = k) : null;
 { const v = guarda.get('grana', null); if (Number.isFinite(v)) e.jogo_grana(jogo, v); }
-comando = ligaComando({ e, jogo, fraco: FRACO, tela, painel, faz: f => fila.push(f), mapa: () => mapa, som: () => audio, pronto: () => window.READY, oficina: () => oficina, qualidade: q => { Q = q; fila.push(poeQ); }, nitidez: { inicio: INICIO, maximo: MAXIMO, muda: v => nitidez = v } });
+comando = ligaComando({ e, jogo, fraco: FRACO, tela, painel, faz: f => fila.push(f), mapa: () => mapa, som: () => audio, pronto: () => window.READY, oficina: () => oficina, qualidade: q => { Q = q; fila.push(poeQ); }, nitidez: { inicio: INICIO, maximo: MAXIMO, muda: v => { nitidez = v; respira?.(null); }, automatica: respira && (sim => { automatica = sim; reduz = 1; respira(null); }) } });
 if (TESTE || MEDE) comando.poe('play'); else { comando.abre(); e.jogo_estado(jogo, 0); }
 // a oficina só baixa quando alguém abre
 let posta = null, trazendo = false;
@@ -277,7 +280,7 @@ let chegou; const cidade = new Promise(r => chegou = r), abreSala = () => ligaSa
 // ---- quadros ----
 const comSom = !qs.has('mudo') && (!qs.has('teste') || qs.has('som')), mede = qs.has('fps') || qs.has('teste'); let medida = null, travada = +qs.get('escala') || 0, antes = performance.now(), soma = 0, conta = 0, custo = 0;
 // ?escala=0.5 trava a cena em metade de BASE, para medir. No celular é a própria tela que encolhe; no computador ela fica com pelo menos FINO pontos por ponto da página.
-const FINO = 1.35, escala = () => travada || nitidez / 100 * devicePixelRatio / BASE(); let cena = 0, placa_ = '';
+const FINO = 1.35, escala = () => travada || nitidez / 100 * reduz * devicePixelRatio / BASE(); let cena = 0, placa_ = '';
 function lado() {
   const quer = BASE() * escala(), r = dedo ? quer : qs.has('escala') ? BASE() : Math.min(devicePixelRatio, Math.max(FINO, quer)), W = Math.max(1, Math.round(TELA.w * r)), H = Math.max(1, Math.round(TELA.h * r));
   if (tela.width !== W || tela.height !== H) { tela.width = W; tela.height = H; placa_ = ''; }
@@ -314,13 +317,15 @@ function quadro(dt) {
   if (window.READY && ensaio >= 0 && qs.get('dobra') !== '0' && !TESTE) ensaiaDobra();
   const t = performance.now(); try { gasta('subir', esvazia); gasta('programa', () => e.jogo_passo(jogo, dt, W, H)); posta?.quadro(); if (T && !window.READY) { if (e.jogo_numero(jogo, 9) === 3) nota('fotos'); if (e.jogo_numero(jogo, 0) === 1) nota('cidade'); } if (placar) fase = e.jogo_numero(jogo, 9); if (som) try { som.toca(dt); } catch (x) { console.warn('som desligado', x); som = null; } } catch (x) { if (gl.isContextLost()) return perdeuPlaca(); morreu = 1; falha_('O jogo parou por um defeito. Recarrega a página.'); const p = e.__blood_last_trap_ptr?.() >>> 0; if (p) { const v = new DataView(e.memory.buffer), q = v.getUint32(p + 8, true), n = v.getInt32(p + 12, true); console.error('parou em', n > 0 && n < 500 ? str(q, n) : q, 'tipo', v.getInt32(p, true), 'expr', v.getInt32(p + 4, true)); } throw x; } custo += performance.now() - t; if (!window.READY && e.jogo_numero(jogo, 0) === 1 && (TESTE && !DEDO || gasta('aquecer', () => aquece(W, H)))) { window.READY = true; dispensa(); nota('aberto'); if (T) T.rede = chegaram; if (T) import('./tempos.js?v=c22fcd9eb3b8').then(m => m.mostra(T)); abriu(); e.jogo_abriu(jogo); poeQ(); chegou(); if (queda) painel.toast('O jogo fechou da última vez. Abri no gráfico leve.', 6); else if (recusados.length && DEDO) painel.toast('Este aparelho recusou parte dos desenhos. Na capa, toca na versão, no canto de baixo, e manda um print.', 10); setTimeout(() => placar?.para(), 20000); if (TESTE || MEDE) { $('loading').style.display = 'none'; document.documentElement.classList.add('cidade'); painel.mostra(); } else comando.chegou(); }
 }
-// Android fraco: se ficar uns 4 segundos abaixo de 22 quadros, passa uma vez para o gráfico Leve, até fechar a página. A resolução nunca muda sozinha
+// Android fraco: se ficar uns 4 segundos abaixo de 22 quadros, passa uma vez para o gráfico Leve, até fechar a página. A resolução tem conta própria (folego.js)
 let lentos = 0, aliviou = false;
 function alivia(fps) {
   if (!ANDROID || !DEDO || aliviou || !Q || qs.has('custo') || qs.has('partes') || MEDE || TESTE || !window.READY || comando.estado() !== 'play') return;
   lentos = fps < 22 ? lentos + soma : 0; if (lentos < 4) return; aliviou = true; Q = 0; fila.push(poeQ);
   document.querySelectorAll('#ops [data-q]').forEach(b => b.classList.toggle('on', b.dataset.q === '0')); painel.toast('Passei para o gráfico Leve, pra rodar melhor neste aparelho. Dá pra mudar em Opções.', 5);
 }
+// O quadro dobrado que liga ou desliga muda o ritmo: a olhada recomeça, senão a resolução levaria a culpa ou o mérito dele
+function ajusta(fps) { if (!respira || !automatica) return; const d = document.body.dataset.dobra; if (d !== dobrava || document.hidden || comando.estado() !== 'play' || soma > 2) { dobrava = d; respira(null); } else respira(fps, soma); }
 // Quanto o jogo rendeu da última vez que alguém jogou, para quem toca na versão no canto da capa: um print de lá já traz o número
 const rendeu = { seg: 0, quadros: 0, faixas: {} };
 function anotaFps(seg, quadros) {
@@ -334,7 +339,7 @@ window.RENDEU = () => { const r = guarda.get('rendeu', null); return r ? `jogand
 const DESCANSO = 1000 / 15, descansa = t => window.READY && comando.estado() === 'pause' && !sala?.dentro() && t - antes < DESCANSO - 2;
 function gira(t) {
   requestAnimationFrame(gira); if (window.PARADO || morreu || descansa(t) || cheia()) return; const dt = (t - antes) / 1000; antes = t; const c0 = custo; comando.passo(Math.min(.05, dt)); quadro(Math.max(0, dt)); const js = custo - c0; medida?.(dt * 1000, js); cerca(); soma += dt; conta++;
-  if (soma > .5) { alivia(conta / soma); anotaFps(soma, conta); if (mede) diga(4, `${Math.round(conta / soma)} fps · ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, 1)} desenhos · ${(e.jogo_numero(jogo, 2) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = 0; }
+  if (soma > .5) { alivia(conta / soma); ajusta(conta / soma); anotaFps(soma, conta); if (mede) diga(4, `${Math.round(conta / soma)} fps · ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, 1)} desenhos · ${(e.jogo_numero(jogo, 2) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = 0; }
 }
 // Benchmark (Opções): abre com ?custo=benchmark, e a tela dele é a de partes.js. Se a página fechou no meio, a próxima abertura mostra a tabela até ali em vez de medir
 const comPartes = f => import('./partes.js?v=b5f86e9e831b').then(f).catch(x => { console.warn('sem benchmark', x); painel.toast('O benchmark não carregou. Tenta de novo.'); });

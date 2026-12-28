@@ -46,9 +46,9 @@ export function ritmo(antes, muda, guarda, fraco = false, mais = () => { }) {
   };
 }
 
-// e: o WebAssembly; fraco: a placa pinta com a luz curta; faz(f): roda f entre dois quadros; painel: painel.js; mapa(): mapa.js; som(): audio.js, quando houver; qualidade(q): troca na hora; nitidez: a escala de resolução, em por cento: { inicio, maximo, muda(v) }
+// e: o WebAssembly; fraco: a placa pinta com a luz curta; faz(f): roda f entre dois quadros; painel: painel.js; mapa(): mapa.js; som(): audio.js, quando houver; qualidade(q): troca na hora; nitidez: a escala de resolução, em por cento: { inicio, maximo, muda(v), automatica(sim) }, a última só no celular fraco
 export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, qualidade, nitidez, pronto, oficina }) {
-  const opt = { q: 1, sens: 1, vol: 1, inv: 0, ...guarda.get('opt', {}) }, apertadas = new Map(); let estado = 'load', quer = false, indo = false, arrasta = false, mira = false, preso = false;
+  const opt = { q: 1, auto: 1, sens: 1, vol: 1, inv: 0, ...guarda.get('opt', {}) }, apertadas = new Map(); let estado = 'load', quer = false, indo = false, arrasta = false, mira = false, preso = false;
   // duas teclas podem fazer a mesma coisa: só solta quando a última sobe
   const manda = (k, sim) => faz(() => e.jogo_tecla(jogo, k, sim)), tecla = (c, sim) => { if (c === 'KeyQ') tecla('Desce', sim); const k = T[c]; if (k === undefined) return false; let s = apertadas.get(k); if (!s) apertadas.set(k, s = new Set()); const havia = s.size > 0; sim ? s.add(c) : s.delete(c); if (s.size > 0 !== havia) manda(k, sim ? 1 : 0); if (c === 'Mira') mira = !!sim; return true; };
   const solta = () => { for (const [k, s] of apertadas) if (s.size) { s.clear(); manda(k, 0); } mira = false; faz(() => e.jogo_anda(jogo, 0, 0)); };
@@ -64,9 +64,10 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, qual
   const naOficina = () => oficina().aberta();
   $('play').onclick = joga; for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { for (const t of document.querySelectorAll('.tab')) t.classList.toggle('on', t.id === b.dataset.tab && !t.classList.contains('on')); };
   const qb = [...document.querySelectorAll('[data-q]')].filter(b => b.closest('#ops')), marca = q => qb.forEach(b => b.classList.toggle('on', +b.dataset.q === q)); qb.forEach(b => b.onclick = () => { opt.q = +b.dataset.q; grava(); marca(opt.q); qualidade(opt.q); });
-  const grava = () => guarda.set('opt', { ...guarda.get('opt', {}), q: opt.q, esc: opt.esc, sens: opt.sens, inv: opt.inv }); 
+  const grava = () => guarda.set('opt', { ...guarda.get('opt', {}), q: opt.q, esc: opt.esc, auto: opt.auto, sens: opt.sens, inv: opt.inv }); 
   // escala de resolução: o número acompanha o dedo, a imagem só muda quando ele solta
   const esc = $('esc'), dizEsc = () => $('escn').textContent = esc.value + '%'; esc.max = nitidez.maximo; esc.value = opt.esc || nitidez.inicio; dizEsc(); esc.oninput = dizEsc; esc.onchange = () => { opt.esc = +esc.value; grava(); nitidez.muda(opt.esc); };
+  if (nitidez.automatica) { $('autol').style.display = ''; $('auto').checked = !!opt.auto; $('auto').onchange = v => { opt.auto = v.target.checked ? 1 : 0; grava(); nitidez.automatica(!!opt.auto); }; }
   $('sens').value = opt.sens; $('sens').oninput = v => { opt.sens = +v.target.value; grava(); }; $('inv').checked = !!opt.inv; $('inv').onchange = v => { opt.inv = v.target.checked ? 1 : 0; grava(); };
 
   // quadro dobrado, só no celular: a cidade é pintada um quadro sim, outro não, e no meio a imagem se move (dobra.blood). O jogo decide sozinho.

@@ -59,7 +59,7 @@ No celular e no tablet os botões aparecem sozinhos, com a tela deitada. `?toque
 | Grau | empina moto e bicicleta: escorrega o dedo pra baixo pra equilibrar |
 | Mapinha, Câmera, Pausa | no mapa, um dedo arrasta, dois dão zoom, um toque marca e **Ir pra lá** viaja |
 
-No Android o jogo abre em tela cheia ao tocar em Jogar, e passa sozinho para o gráfico Leve se ficar lento, sem mudar a resolução. Se algo sair errado, toca na versão, no canto da capa: aparecem o modelo da placa e o que ela recusou. No iPhone, usa Compartilhar > Adicionar à Tela de Início e abre pelo ícone.
+No Android o jogo abre em tela cheia ao tocar em Jogar, e passa sozinho para o gráfico Leve se ficar lento. Em placa fraca a resolução também desce sozinha, até 72% da escolhida em cada lado, e volta quando sobra folga; Opções > Resolução automática desliga. Se algo sair errado, toca na versão, no canto da capa: aparecem o modelo da placa e o que ela recusou. No iPhone, usa Compartilhar > Adicionar à Tela de Início e abre pelo ícone.
 
 ## Código
 
@@ -123,6 +123,7 @@ node tests/blood/bebida.mjs       # comprar bebida e ficar bêbado, no teclado e
 node tests/blood/android.mjs      # abre como num Android de placa limitada, e compara com o celular comum
 node tests/blood/arvores.mjs      # a malha leve do celular não pode tirar árvore, arbusto nem peça de perto
 node tests/blood/trajes.mjs       # carro inteiro, batido e completo: os três programas pintam igual ao programa único de antes
+node tests/blood/folego.mjs       # a resolução automática do celular fraco, com aparelhos de mentira; não abre navegador
 node tests/blood/benchmark.mjs    # o botão Benchmark de Opções, do começo ao fim, num celular simulado
 node tests/blood/academia.mjs     # dois jogadores: um treina e o outro vê o músculo (com `npm run dev` em servidor/)
 node tests/blood/destroi.mjs      # carro amassa, quem dirige voa e a sala vê igual (com `npm run dev` em servidor/)

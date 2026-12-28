@@ -1,12 +1,13 @@
-import { describe, test } from 'node:test'; import assert from 'node:assert/strict'; import { spawn, execFileSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import { describe, test } from 'node:test'; import assert from 'node:assert/strict'; import { spawn, execFileSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 
-const FALSO = `import fs from 'fs'; import path from 'path';
+const FALSO = `import { spawn } from 'child_process'; import fs from 'fs'; import path from 'path';
 const nome = path.basename(import.meta.filename, '.mjs'), tem = v => (process.env[v] || '').split(',').includes(nome);
 console.log('1 arquivos na abertura, 1 para segurar'); if (tem('DEMORA')) await new Promise(r => setTimeout(r, 60000));
+if (tem('SERVE')) { const p = spawn('sleep', ['60'], { detached: true, stdio: 'ignore' }); fs.writeFileSync(process.env.PID, String(p.pid)); await new Promise(() => setInterval(() => { }, 1000)); }
 if (process.env.ESPERA && tem('ESPERAM')) for (let i = 0; i < 500 && !fs.existsSync(process.env.ESPERA); i++) await new Promise(r => setTimeout(r, 20));
 process.exit(tem('FALHA') ? 1 : 0);`;
 const falso = f => `// ${f}\n${FALSO}`;
-const VAZIOS = ['game/blood/index.html', 'game/blood/ponte.js', 'game/blood/rede.js', 'game/blood/ajudantes.js', 'game/blood/aperta.js', 'game/js/aperto.js', 'game/blood/jogo.wasm', 'blood/jogo/aperto.blood', 'servidor/src/index.js', 'servidor/wrangler.jsonc', 'servidor/package-lock.json', 'servidor/teste.mjs', 'README.md'];
+const VAZIOS = ['game/blood/index.html', 'game/blood/ponte.js', 'game/blood/rede.js', 'game/blood/ajudantes.js', 'game/blood/aperta.js', 'game/js/aperto.js', 'game/blood/jogo.wasm', 'blood/jogo/aperto.blood', 'servidor/src/index.js', 'servidor/wrangler.jsonc', 'servidor/package-lock.json', 'servidor/teste.mjs', 'servidor/telemetria.mjs', 'servidor/teste-telemetria.mjs', 'tests/quadros/contas.mjs', 'README.md'];
 
 function projeto(t) {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'roda-teste-')), raiz = path.join(base, 'jogo'); t.after(() => fs.rmSync(base, { recursive: true, force: true }));
@@ -15,13 +16,20 @@ function projeto(t) {
   const commit = (f, texto) => { if (f) grava(f, texto); git('add', '-A'); git('commit', '-qm', 'x'); };
   for (const f of VAZIOS) grava(f, 'x\n'); for (const f of ['cedo', 'pacotes']) grava(`pipeline/blood/${f}.json`, '{}');
   for (const f of fs.readdirSync(path.join(import.meta.dirname, 'blood'))) grava('tests/blood/' + f, falso(f));
+  for (const f of ['tests/quadros/teste.mjs', 'tests/roda.teste.mjs']) grava(f, falso(f));
   fs.copyFileSync(path.join(import.meta.dirname, 'roda.mjs'), path.join(raiz, 'tests/roda.mjs')); git('init', '-q'); commit();
   const roda = (args, env = {}, aoLer = () => { }) => new Promise(r => {
-    const p = spawn(process.execPath, ['tests/roda.mjs', ...args], { cwd: raiz, env: { ...process.env, VAGAS: '4', LUDGERO_TESTES: path.join(base, 'anotados'), ...env } }); let texto = '';
+    const p = spawn(process.execPath, ['tests/roda.mjs', ...args], { cwd: raiz, env: { ...process.env, VAGAS: '4', LUDGERO_TESTES: path.join(base, 'anotados'), NODE_TEST_CONTEXT: undefined, ...env } }); let texto = '';
     p.stdout.on('data', d => { texto += d; aoLer(texto, p); }); p.stderr.on('data', d => { texto += d; }); p.on('close', codigo => r({ codigo, texto, rodou: [...texto.matchAll(/^(?:ok|RUIM) +(.+?), \d+ s/gm)].map(m => m[1]).sort() }));
   });
-  return { base, grava, commit, roda };
+  const playwright = versao => {
+    const grava = (f, texto) => { const a = path.join(base, 'mod/playwright', f); fs.mkdirSync(path.dirname(a), { recursive: true }); fs.writeFileSync(a, texto); };
+    grava('package.json', JSON.stringify({ name: 'playwright', version: versao })); grava('index.js', 'exports.chromium = { launch: async () => ({ newPage: async () => ({ evaluate: async () => process.env.PLACA }), close: async () => { } }) };');
+    return { NODE_PATH: path.join(base, 'mod') };
+  };
+  return { base, raiz, grava, commit, roda, playwright };
 }
+const SEM_FALSO = { skip: fs.existsSync('/usr/lib/node_modules/playwright') };
 const DOIS = ['horas', 'pausa'], paraDepoisDe = nome => (texto, p) => { if (texto.includes(`ok         ${nome},`)) p.kill('SIGTERM'); };
 
 describe('roda.mjs', { concurrency: 4 }, () => {
@@ -70,9 +78,40 @@ describe('roda.mjs', { concurrency: 4 }, () => {
     assert.equal(fs.readdirSync(path.join(base, '.cache/ludgero-testes')).length, 1);
   });
 
-  test('outra versão do Playwright repete', { skip: fs.existsSync('/usr/lib/node_modules/playwright') }, async t => {
-    const { base, roda } = projeto(t), versao = v => { fs.mkdirSync(path.join(base, 'mod/playwright'), { recursive: true }); fs.writeFileSync(path.join(base, 'mod/playwright/package.json'), JSON.stringify({ name: 'playwright', version: v })); }, env = { NODE_PATH: path.join(base, 'mod') };
-    versao('1.0.0'); assert.deepEqual((await roda(['horas'], env)).rodou, ['horas']); assert.deepEqual((await roda(['horas'], env)).rodou, []);
-    versao('2.0.0'); assert.deepEqual((await roda(['horas'], env)).rodou, ['horas']);
+  test('outra versão do Playwright repete', SEM_FALSO, async t => {
+    const { roda, playwright } = projeto(t), env = playwright('1.0.0');
+    assert.deepEqual((await roda(['horas'], env)).rodou, ['horas']); assert.deepEqual((await roda(['horas'], env)).rodou, []);
+    playwright('2.0.0'); assert.deepEqual((await roda(['horas'], env)).rodou, ['horas']);
+  });
+
+  test('outra versão do sistema repete os testes e a abertura completa', async t => {
+    const { base, roda } = projeto(t), f = path.join(base, 'sistema.mjs'); fs.writeFileSync(f, "import os from 'node:os'; os.release = () => '99.0.0';"); const env = { NODE_OPTIONS: `--import=${pathToFileURL(f)}` };
+    await roda(['abertura', 'horas']); assert.match((await roda(['--lista'])).texto, /Abertura curta[\s\S]*já passou  horas/);
+    assert.match((await roda(['--lista'], env)).texto, /Abertura completa[\s\S]*rodaria    horas/);
+  });
+
+  test('outra versão do Playwright repete a abertura completa', SEM_FALSO, async t => {
+    const { roda, playwright } = projeto(t), env = playwright('1.0.0'); await roda(['abertura'], env); assert.match((await roda(['--lista'], env)).texto, /Abertura curta/);
+    playwright('2.0.0'); assert.match((await roda(['--lista'], env)).texto, /Abertura completa/);
+  });
+
+  test('o que um teste usa fora dele também o repete', async t => {
+    const { raiz, roda, commit } = projeto(t), dois = ['comparação de quadros', 'executor'], le = f => fs.readFileSync(path.join(raiz, f), 'utf8');
+    assert.deepEqual((await roda(dois)).rodou, dois); assert.deepEqual((await roda(dois)).rodou, []);
+    commit('tests/quadros/contas.mjs', 'outro\n'); assert.deepEqual((await roda(dois)).rodou, ['comparação de quadros']);
+    commit('tests/roda.mjs', le('tests/roda.mjs') + '\n'); assert.deepEqual((await roda(dois)).rodou, ['executor']);
+  });
+
+  test('sem Metal não roda o teste que pede Metal', SEM_FALSO, async t => {
+    const { roda, commit, playwright } = projeto(t), env = playwright('1.0.0'), simulada = { ...env, PLACA: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)' }; commit('tests/blood/horas.mjs', falso('horas.mjs') + '// --use-angle=metal');
+    const ruim = await roda(DOIS, simulada); assert.equal(ruim.codigo, 2); assert.deepEqual(ruim.rodou, []); assert.match(ruim.texto, /SwiftShader/); assert.deepEqual((await roda(['pausa'], simulada)).rodou, ['pausa']);
+    assert.deepEqual((await roda(['horas'], { ...env, PLACA: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)' })).rodou, ['horas']);
+  });
+
+  test('rodada interrompida não deixa aberto o servidor que um teste abriu', async t => {
+    const { base, roda } = projeto(t), arquivo = path.join(base, 'pid'), vivo = pid => { try { process.kill(pid, 0); return true; } catch { return false; } }; let pid, parar;
+    const vigia = setInterval(() => { if (!fs.existsSync(arquivo) || !(pid = +fs.readFileSync(arquivo, 'utf8'))) return; clearInterval(vigia); assert.ok(vivo(pid)); parar.kill('SIGTERM'); }, 20);
+    t.after(() => { clearInterval(vigia); try { process.kill(pid, 'SIGKILL'); } catch { } }); const r = await roda(['horas'], { SERVE: 'horas', PID: arquivo }, (texto, p) => { parar = p; });
+    assert.equal(r.codigo, 143); for (let i = 0; i < 50 && vivo(pid); i++) await new Promise(r => setTimeout(r, 20)); assert.equal(vivo(pid), false);
   });
 });

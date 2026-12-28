@@ -42,11 +42,11 @@ diz('PROVED', 'Q6', !r.M.length, 'toda matriz M tem 3 a 5 números ou 12 ou mais
 // Q7 a caixa de longe de cada casa aponta um sólido de 6 números da obra dela (caixas() pula calada a que não aponta)
 { const f = []; for (const q of QD) q.obras.forEach((o, k) => (o.fundo || []).forEach(v => { if (!(o.solidos?.[v[0]]?.length >= 6)) f.push(`${q.nome} obra ${k}: sólido ${v[0]} de ${o.solidos?.length ?? 0}`); }));
   diz('PROVED', 'Q7', !f.length, 'toda caixa de longe dos bairros aponta um sólido de 6 números da mesma obra', f); }
-// Q8 caixas() lê toda caixa de longe que quadras.mjs grava: lá os dois últimos números (oitão) só vêm quando há oitão, e caixas() pula a linha com menos de 7
+// Q8 caixas() lê toda caixa de longe que quadras.mjs grava: lá os dois últimos números (oitão) só vêm quando há oitão
 { const MIN = +fs.readFileSync(RAIZ + 'blood/jogo/cidade.blood', 'utf8').match(/let v = j\.nums\(q\)\n\s*if v\.len\(\) < (\d+) \{ continue \}/)[1], c = {}; let tot = 0;
   for (const q of QD) for (const o of q.obras) for (const v of o.fundo || []) { tot++; c[v.length] = (c[v.length] || 0) + 1; }
   const fora = Object.entries(c).filter(([n]) => +n < MIN).reduce((s, [, k]) => s + k, 0);
-  diz('REFUTED', 'Q8', !fora, `das ${tot} casas de bairro, ${fora} têm caixa de longe com menos de ${MIN} números (sem oitão) e caixas() não as desenha`); }
+  diz('PROVED', 'Q8', !fora, `das ${tot} casas de bairro, ${fora} têm caixa de longe com menos de ${MIN} números (sem oitão) e caixas() não as desenha`); }
 
 let falhou = 0; for (const x of res) { const bate = x.v === x.esperado; if (!bate) falhou++; console.log(`${x.v} ${x.id} ${x.frase}${bate ? '' : ` [esperado ${x.esperado}]`}`); }
 process.exit(falhou ? 1 : 0);

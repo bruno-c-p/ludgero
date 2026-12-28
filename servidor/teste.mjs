@@ -42,6 +42,11 @@ test('peças da oficina vão para os outros e para quem chega depois, sem tirar 
 test('quem cai dirigindo solta o carro parado', async () => {
   const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); const c = carro('a-1', 1, 1); c[11] = 20; a.diz(e(pessoa(1, 'a-1'), c)); await b.espera('e'); a.sai(); await b.espera('tchau'); const d = await entra(s, 'D'), o = await d.espera('ola'); assert.deepEqual([o.c[0][3], o.c[0][11], o.c[0][21]], [0, 0, 0]); b.sai(); d.sai();
 });
+test('a sala dorme com todos de aba escondida e acorda com o motorista no volante, onde ele parou', async () => {
+  const s = sala(), a = await entra(s, 'A'); await a.espera('ola'); a.diz(e(pessoa(1), carro('a-1', 0, 1))); await a.espera('teu'); a.diz(e(pessoa(1, 'a-1'), carro('a-1', 1, 1), carro('b-1', 0, 1))); await a.espera('teu'); await a.espera('teu'); a.diz(e(pessoa(1, 'a-1'), carro('a-1', 1, 0, 900))); a.diz({ t: 'fora' });
+  await dorme(14e3); const c = await entra(s, 'C'), o = await c.espera('ola'); await a.espera('acordou'); assert.deepEqual(o.c.map(k => [k[0], k[3], k[5], k[21]]), [['a-1', 1, 900, 1], ['b-1', 0, 5, 0]]);
+  c.diz(e(pessoa(1, 'a-1'), carro('a-1', 1, 1))); assert.equal((await c.espera('n')).c[21], 1); a.sai(); c.sai();
+});
 test('sala vazia volta do zero', async () => {
   const s = sala(), a = await entra(s, 'A'); await a.espera('ola'); a.diz(e(pessoa(1), carro('a-1', 0, 1))); await dorme(80); a.sai(); await dorme(150); const b = await entra(s, 'B', { h: 8 }), o = await b.espera('ola'); assert.deepEqual([o.c, o.g, o.h], [[], [], 8]); b.sai();
 });

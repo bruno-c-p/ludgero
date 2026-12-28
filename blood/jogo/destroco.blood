@@ -156,6 +156,8 @@ struct Furo { chapa: u32, p: [f32; 3], d: [f32; 3], frente: bool }
 
 pub struct Destrocos { l: Vec<Destroco>, furos: Vec<Furo>, so: Sorte, ligado: [bool; 3] }
 
+pub fn Destrocos.no_ar(d: Destrocos) -> u64 { d.l.len() }
+
 pub fn Destrocos.novos() -> Destrocos { Destrocos { l: [], furos: [], so: Sorte { s: 4711 }, ligado: [false, false, false] } }
 
 /// Compara com o que já tinha visto deste veículo: o que caiu agora voa, o vidro estilhaça, e quem vai de carona num para-brisa que se foi sai por ele.

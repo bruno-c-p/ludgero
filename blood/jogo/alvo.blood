@@ -97,7 +97,13 @@ pub fn Jogo.mira_nos_veiculos(j: Jogo, o: [f32; 3], d: [f32; 3], de: f32, ate: f
             lata = k
             passa = lado == 0 || (alto && lado == 2 && q[2] < 0.0)
             if !alto {
-                let (k, _) = entra_na_caixa(p, q, [f.hx * -0.86, cintura, std.f32.max(f.hz * -0.92, tras - 0.75)], [f.hx * 0.86, f.h, std.f32.min(f.hz, f.banco[2] + 0.95)])
+                // a cabine vai de `de_tras` a `de_frente`
+                let de_tras = std.f32.max(f.hz * -0.92, tras - 0.75)
+                let de_frente = std.f32.min(f.hz, f.banco[2] + 0.95)
+                // os vidros são mais estreitos que a caixa de baixo: o tiro de cima pode entrar pelo alto da porta, que não é capô nem porta-malas
+                let z = p[2] + q[2] * lata
+                if lado == 1 && z > de_tras && z < de_frente { passa = true }
+                let (k, _) = entra_na_caixa(p, q, [f.hx * -0.86, cintura, de_tras], [f.hx * 0.86, f.h, de_frente])
                 if k < lata {
                     lata = k
                     passa = true
@@ -131,6 +137,24 @@ pub fn Jogo.mira_nos_veiculos(j: Jogo, o: [f32; 3], d: [f32; 3], de: f32, ate: f
         r = Pontaria { carro: i, k: bate, lata: !f.moto || k >= 1.0e9, quem }
     }
     r
+}
+
+/// Para os testes: uma bala que sai do ponto `a` e passa por `b`, os dois no veículo `i`. 0 não pega nele, 1 pega só no veículo, 2 em quem dirige.
+@export("jogo_bala")
+pub fn bala_de_fora(h: u64, i: u32, ax: f32, ay: f32, az: f32, bx: f32, by: f32, bz: f32) -> u32 {
+    std.hot.with_box_mut<Jogo, u32>(h) { j =>
+        if i.to_u64() >= j.carros.len() { return 0 }
+        let m = casco_de(j.carros[i.to_u64()])
+        let o: [f32; 3] = [m[0] * ax + m[4] * ay + m[8] * az + m[12], m[1] * ax + m[5] * ay + m[9] * az + m[13], m[2] * ax + m[6] * ay + m[10] * az + m[14]]
+        let d: [f32; 3] = [m[0] * (bx - ax) + m[4] * (by - ay) + m[8] * (bz - az), m[1] * (bx - ax) + m[5] * (by - ay) + m[9] * (bz - az), m[2] * (bx - ax) + m[6] * (by - ay) + m[10] * (bz - az)]
+        let l = hip(hip(d[0], d[1]), d[2])
+        let r = j.mira_nos_veiculos(o, [d[0] / l, d[1] / l, d[2] / l], 0.1, 200.0)
+        if r.carro != i.to_u64() { return 0 }
+        match r.quem {
+            .Motorista => 2
+            _ => 1
+        }
+    }
 }
 
 /// Bala em quem dirige. Da moto a pessoa cai; no carro segue ferida e foge, até morrer no volante. Devolve o número de quem caiu.

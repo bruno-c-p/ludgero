@@ -1,5 +1,3 @@
-# Movimentos de ação (soco, pulo, freada, levantar, nado) tirados da captura da CMU e postos no esqueleto do jogo, dentro de game/gente/gente.bin.
-# uso: atos.py [pasta data/ do cmu-mocap em BVH, conversão de Bruce Hahne]        precisa de numpy e scipy. Roda depois de avatares.py e rosto.py; pode rodar de novo, troca os atos que já estavam.
 # "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 import gzip,json,struct,sys,numpy as np
 from pathlib import Path
@@ -23,7 +21,6 @@ def fk(R,Q,T=T):
 P0,W0=[x[0] for x in fk(T[:1],Q0[None])]; HQ=P0[1,1]
 def clipe(nome):
   c=J['cl'][nome]; n=c['n']; q=solta(c['q'],n,NB*3,1/16000).reshape(n,NB,3); w=np.sqrt(np.clip(1-(q**2).sum(-1),0,1)); return np.concatenate([q,w[...,None]],-1),solta(c['r'],n,3,1/8000),c
-# ---- BVH ----
 def bvh(f):
   L=open(f).read().split('\n'); nomes=[];pai=[];off=[];can=[];pil=[];ig=False
   for k,l in enumerate(L):
@@ -46,8 +43,7 @@ def passa(f,ini=1,fim=None,fps=30,suave=0):
     q=qm(qm(ax(2,a[:,i,0]),ax(1,a[:,i,1])),ax(0,a[:,i,2]))
     if p<0: W[:,i]=q; P[:,i]=D[:,:3]
     else: W[:,i]=qm(W[:,p],q); P[:,i]=P[:,p]+qr(W[:,p],off[i])
-  X={x:i for i,x in enumerate(nomes)}; G=qm(W,qi(W[:1])) # giro desde o T
-  # escala pela perna
+  X={x:i for i,x in enumerate(nomes)}; G=qm(W,qi(W[:1]))
   alt=P[0,X['LeftUpLeg'],1]-P[0,X['LeftFoot'],1]; sc=(P0[15,1]-P0[17,1])/alt
   chao=P[1:,[X['LeftToeBase'],X['RightToeBase']],1]; 
   WT=np.tile(W0,(n,1,1))
@@ -60,28 +56,24 @@ def passa(f,ini=1,fim=None,fps=30,suave=0):
   WT[:,0]=qm(G[:,0],W0[0])
   Q=np.tile(Q0,(n,1,1))
   for i in range(23): Q[:,i]=WT[:,i] if PA[i]<0 else qm(qi(WT[:,PA[i]]),WT[:,i])
-  # quadril: meio das coxas
   m=(P[:,X['LeftUpLeg']]+P[:,X['RightUpLeg']])/2*sc; R=np.zeros((n,3)); p_,_=fk(R,Q); R=m-(p_[:,15]+p_[:,19])/2
   return R[1:],Q[1:]
 def assenta(R,Q,pct=2,faixa=None):
   P,_=fk(R,Q); y=np.minimum(P[:,18,1]-P0[18,1],P[:,22,1]-P0[22,1]); y=np.minimum(y,np.minimum(P[:,17,1]-P0[17,1],P[:,21,1]-P0[21,1])); R=R.copy(); R[:,1]-=np.percentile(y if faixa is None else y[faixa[0]:faixa[1]],pct); return R
 def frente(R,Q,k=0,rumo=0.):
-  # vira para +z no quadro k e põe a raiz em cima da origem
   P,_=fk(R[k][None],Q[k][None]); d=P[0,15]-P[0,19]; yaw=np.arctan2(-d[2],d[0])-rumo; q=ax(1,-yaw); R=R-[R[k,0],0,R[k,2]]; R=qr(q,R); Q=Q.copy(); Q[:,0]=qm(q,Q[:,0]); return R,Q
 from scipy.ndimage import gaussian_filter1d as macio
 SOLAS=((17,P0[17,1]),(18,P0[18,1]),(21,P0[21,1]),(22,P0[22,1]))
 def sola(R,Q): P=fk(R,Q)[0]; return np.min([P[:,i,1]-y for i,y in SOLAS],0)
-def liso(Q,s):  # tira o tremor da captura
+def liso(Q,s):
   Q=Q.copy()
   for k in range(1,len(Q)): Q[k]=np.where((Q[k]*Q[k-1]).sum(-1,keepdims=True)<0,-Q[k],Q[k])
   Q=macio(Q,s,axis=0,mode='nearest'); return Q/np.linalg.norm(Q,axis=-1,keepdims=True)
-# espelho: troca esquerda e direita, para o movimento começar com a outra perna
 def espelha(R,Q):
   W=fk(R,Q)[1]; D=qm(W,qi(W0[None])); par=[B.index(('R' if n[0]=='L' else 'L')+n[1:]) if n[:2] in('L ','R ') else i for i,n in enumerate(B)]; D=D[:,par]*[1,-1,-1,1]; W=qm(D,W0[None])
   N=Q.copy()
   for i in range(23): N[:,i]=W[:,i] if PA[i]<0 else qm(qi(W[:,PA[i]]),W[:,i])
   return R*[-1,1,1],N
-# nome, arquivo, primeiro e último quadro (a 30 por segundo) e o jeito: 'pe' os pés no chão, 'ar' tira a altura do salto (quem dá é o jogo), 'deita' termina de pé na origem, 'volta' fecha o ciclo
 ATOS=[('socos','143_23',4,96,'pe'),('pulo','16_01',18,62,'ar'),('salto','127_25',6,42,'ar'),('freia','127_05',6,74,'pe'),('costas','140_08',30,168,'deita'),('brucos','139_16',36,132,'deita'),('nada','126_10',201,260,'volta')]
 def faz(pasta,nome,arq,i,f,jeito):
   R,Q=passa(pasta/f'{int(arq[:-3]):03d}/{arq}.bvh'); Q=liso(Q,.6); R=macio(R,.6,axis=0,mode='nearest')
@@ -94,7 +86,7 @@ def faz(pasta,nome,arq,i,f,jeito):
   elif jeito=='deita': R[:,1]-=np.median(y[-20:]); P=fk(R,Q)[0]; R[:,1]+=np.maximum(0,macio(np.maximum(0,.055-P[:,1:23,1].min(1)),2)); m=.5*(P[-1,18]+P[-1,22]); R-=[m[0],0,m[2]]
   else: R[:,1]-=macio(y,3,mode='nearest')
   d=None
-  if nome in('salto','freia','pulo'):  # o caminho vai à parte: no jogo quem anda é a física
+  if nome in('salto','freia','pulo'):
     c=macio(R[:,[0,2]],2.5,axis=0,mode='nearest'); R[:,[0,2]]-=c; d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]; d=(d-d[-1]).round(3).tolist()
   elif nome=='socos': R[:,[0,2]]-=macio(R[:,[0,2]],12,axis=0,mode='nearest')
   return R,Q,d

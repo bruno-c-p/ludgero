@@ -1,4 +1,3 @@
-# Só quando muda o que entra na conta: instalar a Blood e compilar gasta uns minutos do GitHub.
 name: Conferir a Blood
 on:
   pull_request:

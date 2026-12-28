@@ -3,7 +3,7 @@ import sys, json, struct, numpy as np
 TI = {5126: np.float32, 5123: np.uint16, 5125: np.uint32, 5121: np.uint8, 5120: np.int8}; NC = dict(SCALAR=1, VEC2=2, VEC3=3, VEC4=4)
 for arq in sys.argv[1:]:
     d = open(arq, 'rb').read(); n = struct.unpack('<I', d[12:16])[0]; J = json.loads(d[20:20 + n]); B = d[28 + n:]
-    if 'KHR_mesh_quantization' in J.get('extensionsUsed', []): continue  # já está leve
+    if 'KHR_mesh_quantization' in J.get('extensionsUsed', []): continue
     A = J['accessors']; V = J['bufferViews']; assert not any('byteStride' in v for v in V)
     def le(i): a = A[i]; v = V[a['bufferView']]; return np.frombuffer(B, TI[a['componentType']], a['count'] * NC[a['type']], v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(a['count'], -1)
     novo = {}

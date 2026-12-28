@@ -1,6 +1,3 @@
-// Os muros, os fios e as lojas de longe vêm em detalhe/N.bin, e o jogo abre cada bloco pelo lugar dele no arquivo. O arquivo de um bloco só já chegou aberto
-// pelo navegador, e o jogo parava ao cortar no lugar errado. Aqui o jogador passa por todos os que têm um bloco só, sem os ajudantes, que era quando parava.
-// Uso: node tests/blood/detalhe.mjs. Sai com erro se o jogo parar.
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { gunzipSync } from 'zlib'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), RAIZ = process.env.RAIZ || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../game');
 const TIPO = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', css: 'text/css', jpg: 'image/jpeg' };

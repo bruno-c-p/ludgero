@@ -1,8 +1,5 @@
-/// O que o jogo em JavaScript modela em código: prédios do centro, praça, móveis da rua, pintura e fios. Vem tudo de
-/// detalhe.bin, gravado por pipeline/blood/detalhe.mjs. O arquivo fica compactado na memória e só abre o que está perto.
 namespace jogo
 
-/// Tipos de bloco: sempre, só de perto, no lugar do anterior quando está longe, vidro, pintura, fio o que fica por cima do chão (remendo, tampa, óleo), muro de quintal e alambrado de ponte.
 const SEMPRE: u64 = 0
 const RENTE: u64 = 1
 const VULTO: u64 = 2
@@ -11,14 +8,11 @@ pub const PINTADO: u64 = 4
 const FIO_RUA: u64 = 5
 const MURO: u64 = 7
 const TELA: u64 = 8
-/// Móveis das lojas: somem de longe, como em game/js/centro.js, e não fazem sombra.
 const LOJA: u64 = 9
 const ATE: [f32; 10] = [1500.0, 75.0, 1500.0, 160.0, 420.0, 230.0, 90.0, 500.0, 420.0, 80.0]
 const TROCA: f32 = 60.0
-/// Lado do quadrado em que um bloco é repartido, para pular o que não aparece e simplificar o que está longe.
 const LADO_PEDACO: f32 = 32.0
 
-/// `parte`: o arquivo da vizinhança, em detalhe/N.bin; NAO é o próprio detalhe.bin.
 @derive(Copy)
 struct Trecho { at: u64, t: u64, nv: u64, ni: u64, parte: u64 }
 
@@ -29,10 +23,8 @@ pub fn Bloco3d.aparece(b: Bloco3d, d: f32) -> bool {
     if b.tipo == RENTE { d < TROCA } else if b.tipo == VULTO { d >= TROCA } else { d < ATE[b.tipo] }
 }
 
-/// Vidro, alambrado e fio deixam ver o que está atrás e vão depois de tudo.
 pub fn Bloco3d.vaza(b: Bloco3d) -> bool { b.tipo == VIDRO || b.tipo == TELA || b.tipo == FIO_RUA }
 
-/// Na sombra de perto entra a malha fina; nas outras, a simples. Pintura, fio e vidro não fazem sombra.
 pub fn Bloco3d.em_sombra(b: Bloco3d, faixa: u64) -> bool { b.tipo == SEMPRE || b.tipo == MURO || b.tipo == (if faixa == 0 { RENTE } else { VULTO }) }
 
 @derive(Copy)
@@ -41,8 +33,6 @@ struct Monte { x: f32, y: f32, z: f32, ini: u64, n: u64 }
 @derive(Copy)
 struct Forma { vao: u32, n: u32, ini: u32 }
 
-/// Um tipo de peça solta e onde está cada uma, em quadrados de 64 m.
-/// `rente`: até onde vai a malha fina, que também é a da sombra nas peças da rua, como em game/js/mobiliario.js.
 struct Solta { leve: u64, alcance: f32, rente: f32, sombra: bool, luz: bool, obj: u64, perto: Forma, longe: Forma, copias: Vec<f32>, montes: Vec<Monte> }
 
 @derive(Copy)
@@ -50,19 +40,14 @@ pub struct LoteSolto { pub vao: u32, pub ini: u32, pub tris: u32, pub off: i32, 
 
 pub struct Detalhe {
     d: Vec<u8>, base: u64, pub j: Json
-    /// os blocos que não se veem de onde o jogo começa, um arquivo por vizinhança (pipeline/blood/reparte.py). Vazio enquanto não chega ou quando ficou longe
     partes_longe: Vec<Vec<u8>>, pedidas: Vec<bool>
-    /// a linha da tabela da cidade de cada linha do arquivo
     linhas: Vec<u32>
     pub blocos: Vec<Bloco3d>
-    /// os pedaços de cada bloco que está na placa; vazio quando ele sai sempre inteiro
     pub partes: Vec<Vec<Pedaco>>
     tipos: Vec<Solta>
     pub fora: Vec<(f32, f32)>
     copias: Vec<f32>, pub lotes: Vec<LoteSolto>, pub buf: u32
-    /// maior que 1, a peça solta troca de malha e some mais perto
     pub peso: f32 = 1.0
-    /// paredes que podem esconder o que está atrás; e as conferidas, com o número do bloco
     volumes: Vec<Solido>, pub tampas: Vec<(u64, Solido)>, fazendo: Vec<BlocoFazendo>
 }
 
@@ -98,25 +83,21 @@ priv fn Detalhe.pede_parte(mut t: Detalhe, k: u64) needs { placa.Pagina } {
     placa.Pagina.pede(PARTE_DO_DETALHE + k.to_u32(), "detalhe/$k.bin")
 }
 
-/// A vizinhança `k` chega como arquivo de número `PARTE_DO_DETALHE + k`.
 pub const PARTE_DO_DETALHE: u32 = 400000
 pub fn Detalhe.chegou_parte(mut t: Detalhe, k: u64, move d: Vec<u8>) { if k < t.partes_longe.len() { t.partes_longe[k] = d } }
 
-/// Solta as vizinhanças de que nenhum bloco por perto precisa mais.
 pub fn Detalhe.solta(mut t: Detalhe, x: f32, z: f32) {
     let usa: Vec<bool> = []
     for _ in 0..t.partes_longe.len() { usa.push(false) }
     for b in t.blocos { if b.trecho.parte != NAO && b.peca.caixa.longe(x, z) < (ATE[b.tipo] + 40.0) * 1.4 { usa[b.trecho.parte] = true } }
     for q in t.fazendo { if t.blocos[q.qual].trecho.parte != NAO { usa[t.blocos[q.qual].trecho.parte] = true } }
     for k in 0..usa.len() {
-        // a que ainda está vindo fica para depois
         if usa[k] || t.partes_longe[k].len() == 0 { continue }
         t.partes_longe[k] = []
         t.pedidas[k] = false
     }
 }
 
-/// Nos blocos, os pontos de parede trazem a linha no lugar do tamanho.
 priv fn Detalhe.malha(t: Detalhe, q: Trecho, bloco: bool) -> Malha { t.traduz(q, t.abre(q), bloco) }
 
 priv fn Detalhe.traduz(t: Detalhe, q: Trecho, b: [u8], bloco: bool) -> Malha {
@@ -139,7 +120,6 @@ priv fn Detalhe.forma(t: Detalhe, q: u64) -> Forma needs { placa.Gl } {
     Forma { vao, n: f.i.len().to_u32(), ini: 0 }
 }
 
-/// Põe paredes e plantas no mundo e separa as peças soltas em quadrados.
 pub fn Detalhe.finca(mut t: Detalhe, mut c: Cidade, mut b: Bosque, objetos: Modelo) needs { placa.Gl } {
     let guias = t.abre(t.trecho(t.j.em(0, "rampas")))
     for k in 0..guias.len() / 4 { c.rampas.push(u32le(guias, k * 4).to_i32().to_f32() / 10000.0) }
@@ -205,10 +185,8 @@ pub fn Detalhe.finca(mut t: Detalhe, mut c: Cidade, mut b: Bosque, objetos: Mode
     t.j = Json { texto: [], nos: [] }
 }
 
-/// Junta as cópias por quadrado, para descartar muitas de uma vez.
 priv fn Solta.amontoa(mut s: Solta, l: [f32]) {
     let casas: Vec<(i32, i32)> = []
-    // de que casa é cada cópia
     let de: Vec<u32> = Vec.with_capacity(l.len() / 8)
     for k in 0..l.len() / 8 {
         let q = (std.f32.floor(l[k * 8] / 64.0).to_i32(), std.f32.floor(l[k * 8 + 2] / 64.0).to_i32())
@@ -230,7 +208,6 @@ priv fn Solta.amontoa(mut s: Solta, l: [f32]) {
     }
 }
 
-/// Monta até `n` blocos que faltam por perto e solta os que ficaram longe. Verdadeiro enquanto houver o que montar.
 pub fn Detalhe.traz(mut t: Detalhe, mut folhas: Folhas, m: Mundo, x: f32, z: f32, n: u64) -> bool needs { placa.Gl, placa.Pagina } {
     let aos_poucos = n == 1
     for _ in 0..n {
@@ -255,7 +232,6 @@ pub fn Detalhe.traz(mut t: Detalhe, mut folhas: Folhas, m: Mundo, x: f32, z: f32
                 }
                 continue
             }
-            // a parede mede a altura dela no chão, que tem de estar aqui
             if d < 1.0 && !m.tem_em(b.peca.caixa.x0, b.peca.caixa.x1, b.peca.caixa.z0, b.peca.caixa.z1) { continue }
             if d < 1.0 && b.trecho.parte != NAO && t.partes_longe[b.trecho.parte].len() == 0 {
                 t.pede_parte(b.trecho.parte)
@@ -277,26 +253,21 @@ pub fn Detalhe.traz(mut t: Detalhe, mut folhas: Folhas, m: Mundo, x: f32, z: f32
     true
 }
 
-/// O bloco `k` que o navegador abriu chega como arquivo de número `BLOCO_ABERTO + k`.
 pub const BLOCO_ABERTO: u32 = 200000
-/// Quantos pontos de parede são medidos por quadro com o jogo andando.
 const MEDE_POR_QUADRO: u32 = 8000
 
 pub struct BlocoFazendo {
     qual: u64
-    /// 0 enquanto o navegador abre os bytes
     passo: u32, cru: Vec<u8>, medidos: u32, volume: u64, cantos: Vec<(f32, f32, u32)>
     f: Malha, partes: Vec<Pedaco>, fatias: Fatias, tampas: Vec<Solido>
 }
 
-/// Os bytes do bloco `k`, abertos pelo navegador. Se a cidade precisou dele antes, já está montado.
 pub fn Detalhe.chega(mut t: Detalhe, k: u64, d: [u8]) {
     if t.fazendo.len() == 0 || t.fazendo[0].qual != k || t.fazendo[0].passo > 0 { return }
     t.fazendo[0].cru = try { abre(d)? } catch { _ => [] }
     t.fazendo[0].passo = 1
 }
 
-/// Leva o bloco começado até a placa num quadro só, para a abertura e para quem é levado de um lugar a outro.
 priv fn Detalhe.termina(mut t: Detalhe, mut folhas: Folhas, m: Mundo) needs { placa.Gl } {
     if t.fazendo[0].passo == 0 {
         t.fazendo[0].cru = t.abre(t.blocos[t.fazendo[0].qual].trecho)
@@ -305,7 +276,6 @@ priv fn Detalhe.termina(mut t: Detalhe, mut folhas: Folhas, m: Mundo) needs { pl
     while t.fazendo.len() > 0 { t.anda_bloco(mut folhas, m, 0xFFFFFFFF) }
 }
 
-/// Um passo do bloco: inteiro num quadro só, um grande travava 29 ms.
 priv fn Detalhe.anda_bloco(mut t: Detalhe, mut folhas: Folhas, m: Mundo, mede: u32) needs { placa.Gl } {
     if t.fazendo[0].passo == 0 { return }
     let q = try { t.fazendo.remove(0)? } catch { _ => return }
@@ -320,7 +290,6 @@ priv fn Detalhe.anda_bloco(mut t: Detalhe, mut folhas: Folhas, m: Mundo, mede: u
         q.medidos = ate
         if ate < q.f.conta() { q.passo = 2 }
     } else if q.passo == 4 && b.tipo < PINTADO {
-        // cada parede que esconde passa por todos os cantos
         if q.volume == 0 { q.cantos = cantos_de(q.f, 0) }
         let lidos: u64 = 0
         while q.volume < t.volumes.len() && lidos < mede.to_u64() * 3 {
@@ -333,7 +302,6 @@ priv fn Detalhe.anda_bloco(mut t: Detalhe, mut folhas: Folhas, m: Mundo, mede: u
         }
         if q.volume < t.volumes.len() { q.passo = 3 } else { q.cantos = [] }
     } else if q.passo == 5 {
-        // vidro e pintura saem inteiros: a ordem dos triângulos deles aparece
         if b.tipo < VIDRO || b.tipo == MURO || b.tipo == LOJA {
             let cortes = q.f.quadricula(LADO_PEDACO)
             let (fa, pd) = q.f.ordena_em(cortes)
@@ -342,7 +310,6 @@ priv fn Detalhe.anda_bloco(mut t: Detalhe, mut folhas: Folhas, m: Mundo, mede: u
         } else { q.fatias = q.f.ordena() }
     } else if q.passo > 5 {
         t.partes[q.qual] = q.partes.clone()
-        // parede só esconde quando já aparece
         for s in q.tampas { t.tampas.push((q.qual, s)) }
         t.blocos[q.qual].peca = Peca { fase: .Pronta, vaga: folhas.poe(q.f.v, q.f.i), fatias: q.fatias, caixa: b.peca.caixa, ..Peca.vazia() }
         return
@@ -350,7 +317,6 @@ priv fn Detalhe.anda_bloco(mut t: Detalhe, mut folhas: Folhas, m: Mundo, mede: u
     t.fazendo.push(q)
 }
 
-/// Separa as peças soltas que aparecem neste quadro e as que só fazem sombra.
 pub fn Detalhe.escolhe(mut t: Detalhe, tapa: Oculto, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     t.copias.clear()
     t.lotes.clear()
@@ -359,7 +325,6 @@ pub fn Detalhe.escolhe(mut t: Detalhe, tapa: Oculto, pl: [f32; 24], x: f32, z: f
             let ini = t.copias.len()
             let rente = t.tipos[i].rente / std.f32.sqrt(t.peso)
             let r = std.f32.max(rente, t.tipos[i].alcance / std.f32.max(1.0, t.peso * 0.5))
-            // 0 de perto, 1 de longe, 2 sombra
             if nivel == 2 && !t.tipos[i].sombra { continue }
             let da_rua = t.tipos[i].obj == NAO
             let de: f32 = if nivel == 1 { rente } else { 0.0 }

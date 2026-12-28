@@ -33,7 +33,7 @@ npm test         # testa as regras da sala
 npm run deploy   # publica na sua conta (npx wrangler login antes)
 ```
 
-Dá para publicar pelo GitHub, sem computador: `.github/workflows/publicar.yml` explica como. Cabe no plano gratuito. Quando a cota diária acaba, as salas param até as 21h (meia-noite UTC) e o jogo sozinho continua.
+Dá para publicar pelo GitHub, sem computador: um PR para o `main` troca o commit, de 40 letras, em `servidor/teste-no-ar.txt` (endereço de teste) ou `servidor/ludgero-no-ar.txt` (link do Ludgero). Com `conferir` depois do commit, só compara o que está no ar e não publica. Cabe no plano gratuito. Quando a cota diária acaba, as salas param até as 21h (meia-noite UTC) e o jogo sozinho continua.
 
 ## Controles
 
@@ -106,13 +106,22 @@ O relevo e o satélite são baixados na primeira vez. As releases antigas do Ove
 
 ## Testes
 
-Precisam de `npm install -g playwright` e do Chromium dele.
+Os testes de navegador só rodam num Mac: pintam na placa de vídeo, pelo Metal. Precisam de `npm install -g playwright` e do Chromium dele.
 
 ```sh
 node tests/roda.mjs               # todos juntos, com um resultado só no fim
 ```
 
-Ele liga o servidor da sala, roda ao mesmo tempo o que couber no processador e na memória e não repete o que já passou com os mesmos arquivos. A abertura completa, que segura um arquivo por vez e leva muito mais que o resto, só entra quando muda o código que baixa ou abre arquivos, ou a lista deles. O começo do arquivo explica as opções. Para rodar um só:
+Ele liga o servidor da sala, roda ao mesmo tempo o que couber no processador e na memória e não repete o que já passou com os mesmos arquivos, o mesmo Node, o mesmo Playwright e a mesma versão do sistema. Antes do primeiro teste de navegador, confere numa página vazia se o Chromium pinta pelo Metal. Se ele caiu para o SwiftShader, que pinta no processador, a rodada para ali. Cada teste que passa é anotado na hora, em `~/.cache/ludgero-testes` ou na pasta de `LUDGERO_TESTES`, então uma rodada interrompida continua de onde parou. Com mudança fora do commit, nada é aproveitado nem anotado. A abertura completa, que segura um arquivo por vez e leva muito mais que o resto, só entra quando muda o código que baixa ou abre arquivos, a lista deles, o Node, o Playwright ou o sistema. As opções:
+
+```text
+Uso: node tests/roda.mjs [parte do nome dos testes; sem nada, todos] [--tudo] [--de-novo] [--lista]
+  --tudo     faz a abertura completa mesmo sem mudança no carregamento
+  --de-novo  repete até o que já passou com estes mesmos arquivos
+  --lista    só mostra o que rodaria
+```
+
+Para rodar um só:
 
 ```sh
 node tests/blood/horas.mjs        # horas de jogo em segundos: acusa conta que estoura com o tempo
@@ -128,8 +137,19 @@ node tests/blood/benchmark.mjs    # o botão Benchmark de Opções, do começo a
 node tests/blood/academia.mjs     # dois jogadores: um treina e o outro vê o músculo (com `npm run dev` em servidor/)
 node tests/blood/destroi.mjs      # carro amassa, quem dirige voa e a sala vê igual (com `npm run dev` em servidor/)
 node tests/blood/roubo_sala.mjs   # dois jogadores roubam o mesmo carro (com `npm run dev` em servidor/)
+node tests/blood/telemetria.mjs --jogo   # ?telemetria do começo ao fim: abas que caem, sem internet, e no jogo nada sem o parâmetro (com `npm ci` em servidor/)
+node --test tests/roda.teste.mjs  # o próprio roda.mjs: o que ele repete, o que aproveita e o que esquece (sem navegador)
+node --test tests/quadros/teste.mjs   # as contas e as recusas da comparação de quadros (sem navegador)
 node tests/regras.mjs             # recusa leitura nova de m.altura/m.chao em quem move coisa e pow(1.-max( nos programas de cor; aceita um commit
-cd servidor && npm test           # regras da sala
+cd servidor && npm test           # regras da sala; npm run telemetria:teste testa o servidor da telemetria
+```
+
+O GitHub roda em cada PR os três que não pedem navegador nem sala: executor, comparação de quadros e telemetria no servidor (`.github/workflows/testes.yml`). Os de navegador ficam para o Mac.
+
+Para comparar a fluidez de dois commits na placa de vídeo do computador, com cenas fixas e repetições alternadas (o que mede e os limites estão em [tests/quadros](tests/quadros/README.md)):
+
+```sh
+node tests/quadros/quadros.mjs mede --commits=main,HEAD
 ```
 
 ## O que ainda não é fiel

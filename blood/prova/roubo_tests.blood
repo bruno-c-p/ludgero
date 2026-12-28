@@ -1,19 +1,16 @@
 /// Dois jogadores, uma sala e um carro com motorista. O modelo percorre toda ordem possível de apertar, sentar, levar batida, mandar, chegar e
 /// cair da conexão. Cada fila entrega em ordem, como o WebSocket, e o que estava no caminho se perde quando a conexão cai.
-/// A sala é a de servidor/src/sala.js (`estado`, `sai` e `entra`), e sala_tests.blood confere as duas passo a passo; as decisões do jogo vêm de regras/.
 namespace prova
 
 @derive(Copy, Eq, Hash, Show)
 pub enum Fase { Pe, Entra, Dirige }
 
-/// O carro e quem joga, vistos de um dos lados.
 @derive(Copy, Eq, Hash, Show)
 pub struct Lado {
     pub on: bool = true, pub fase: Fase = .Pe, pub longe: u32 = 0, pub amigo: bool = false, pub viu: bool = false, pub entrando: bool = false
     pub toma: bool = false, pub sujo: bool = false, pub sala: bool = false, pub mesmo: bool = true, pub toques: u32 = 0
 }
 
-/// O que viaja. Da sala para cá, `dono` diz de quem é.
 @derive(Copy, Eq, Hash, Show)
 pub enum Tipo { Nada, Estado, Tchau, Nega, Ola, Teu }
 
@@ -27,15 +24,12 @@ pub struct Fila { pub a: Msg = Msg {}, pub b: Msg = Msg {}, pub n: u32 = 0 }
 pub struct Mundo_ {
     pub l: [Lado; 2], pub vai: [Fila; 2], pub vem: [Fila; 2]
     pub existe: bool = false, pub dono: u32 = 0, pub mot: u32 = 0, pub dir: bool = false, pub ent: bool = false
-    /// quem está na sala, e quem disse por último que está no volante: é isto que a sala conta a quem volta
     pub la: [bool; 2] = [true, true], pub senta: [bool; 2] = [false, false], pub azar: u32 = 0
 }
 
 @derive(Copy, Eq, Hash, Show)
 pub enum Passo_ { Aperta(u32), Senta(u32), Batida(u32), Sai(u32), Manda(u32), Sala(u32), Chega(u32), Cai(u32), Nota(u32), Volta(u32) }
 
-/// `esquece` e `calada` ligam de volta os dois defeitos que o modelo achou: o carro perder o nome quando a conexão cai, e a sala não responder
-/// a quem pegou o carro.
 pub struct Roubo { pub quedas: u32 = 0, pub batidas: u32 = 0, pub esquece: bool = false, pub calada: bool = false }
 
 fn Fila.poe(mut f: Fila, m: Msg) {
@@ -50,7 +44,6 @@ fn Fila.tira(mut f: Fila) -> Msg {
     m
 }
 
-/// O que o jogo refaz a cada quadro: só quem simula o carro, ou o carro de ninguém, diz se tem gente entrando.
 fn Lado.quadro(mut l: Lado) {
     if l.fase == .Entra && l.longe > 0 {
         l.fase = .Pe
@@ -63,7 +56,6 @@ fn Lado.quadro(mut l: Lado) {
     }
 }
 
-/// chega_carro, em rede.blood
 fn Lado.ouve_carro(mut l: Lado, eu: u32, m: Msg, forca: bool) {
     match regras.ao_ouvir(eu, m.dono, m.dirige, m.entrando, l.fase == .Dirige && l.mesmo, l.fase == .Entra, forca) {
         .Ignora => return
@@ -87,7 +79,6 @@ fn Lado.ouve(mut l: Lado, eu: u32, m: Msg) {
     let outro = 3 - eu
     if m.t == .Nega { l.ouve_carro(eu, m, true) }
     if m.t == .Teu && l.mesmo && l.longe != 0 {
-        // o meu aviso chegou à sala depois do dele: ficou comigo
         l.sala = true
         l.longe = 0
         l.amigo = false
@@ -99,7 +90,6 @@ fn Lado.ouve(mut l: Lado, eu: u32, m: Msg) {
         if l.longe == outro + 1 { l.longe = 1 }
     }
     if m.t == .Ola {
-        // o carro em que eu estava entrando some com a rua antiga; o que dirijo vem comigo
         if l.fase == .Entra { l.fase = .Pe }
         l.on = true
         l.amigo = false
@@ -130,7 +120,6 @@ fn Lado.ouve(mut l: Lado, eu: u32, m: Msg) {
     l.quadro()
 }
 
-/// envia, em rede.blood
 fn Mundo_.manda(mut n: Mundo_, p: u32) {
     let l = n.l[p.to_u64()]
     let d = l.fase == .Dirige
@@ -140,7 +129,6 @@ fn Mundo_.manda(mut n: Mundo_, p: u32) {
     n.l[p.to_u64()] = l
 }
 
-/// estado, em servidor/src/sala.js
 fn Mundo_.na_sala(mut n: Mundo_, p: u32, calada: bool) {
     let s = n
     let q = 1 - p
@@ -169,7 +157,6 @@ fn Mundo_.na_sala(mut n: Mundo_, p: u32, calada: bool) {
     if s.la[q.to_u64()] && (s.l[q.to_u64()].on || s.vem[q.to_u64()].n > 0) { n.vem[q.to_u64()].poe(Msg { t: .Estado, tem: vai, dirige: e.dirige, entrando: e.entrando, pessoa: e.pessoa, dono: eu }) }
 }
 
-/// O que sempre acaba acontecendo: tudo chega, e cada um torna a dizer onde está, como o jogo faz algumas vezes por segundo.
 fn Mundo_.assenta(mut n: Mundo_, calada: bool) {
     for _ in 0..3u32 {
         for p in 0..2u32 { n.manda(p) }
@@ -301,7 +288,6 @@ impl verify.Model<Mundo_, Passo_> for Roubo {
         .Some(n)
     }
     fn check(m: Roubo, s: Mundo_, mut broken: Vec<verify.FailureId>) {
-        // com tudo entregue e ninguém no meio do caminho, os dois lados têm que contar a mesma história
         for p in 0..2u64 { if !s.l[p].on || s.l[p].sujo || s.vai[p].n > 0 || s.vem[p].n > 0 || s.l[p].fase == .Entra { return } }
         let f = s
         f.assenta(m.calada)
@@ -313,13 +299,11 @@ impl verify.Model<Mundo_, Passo_> for Roubo {
         if n == 0 {
             if a.amigo || b.amigo { broken.push(verify.FailureId.invariant("sala", .Custom("motorista fantasma"))) }
             if !regras.posso_ir(a.entrando, a.longe) || !regras.posso_ir(b.entrando, b.longe) { broken.push(verify.FailureId.invariant("sala", .Custom("carro preso sem ninguém"))) }
-            // sem batida nem queda, quem apertou tem que ter conseguido
             if s.azar == 0 && a.toques + b.toques > 0 { broken.push(verify.FailureId.invariant("sala", .Custom("o roubo parou no meio"))) }
         }
     }
 }
 
-/// O passo em duas letras e o número do jogador, para a sequência caber na mensagem da falha.
 fn curto(a: Passo_) -> str {
     match a {
         .Aperta(p) => "ap${p + 1}"
@@ -346,7 +330,6 @@ fn passos(w: verify.Witness<Passo_>) -> str {
     }
 }
 
-/// Percorre tudo; se a regra quebra, a falha conta a sequência mais curta até lá.
 fn prova(r: Roubo) needs { std.test.Asserts } {
     let m = verify.spec<Roubo, Mundo_, Passo_>(r.clone())
     let r = m.try_explore(.{ name: "roubo" })

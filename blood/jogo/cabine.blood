@@ -1,30 +1,20 @@
-/// O que se mexe na câmera de dentro do carro: retrovisores que mostram a rua de trás, água e limpador no vidro e o terço balançando.
-/// As contas são as de game/js/cabine.js.
 namespace jogo
 
-/// Um retrovisor: lugar no carro já com o tamanho, para onde a câmera dele olha (lado, altura e abertura, em graus) e se é redondo.
 @derive(Copy)
 pub struct Espelho { c: [f32; 3], n: [f32; 3], w: f32, h: f32, olha: [f32; 3], redondo: bool }
 
-/// Uma palheta: eixo, para onde aponta parada, de onde até onde limpa e quanto gira.
 @derive(Copy)
 pub struct Palheta { p: [f32; 3], n: [f32; 3], e: [f32; 3], r: [f32; 2], ang: f32 }
 
-/// As imagens dos retrovisores do carro em que se está.
 pub struct Espelhos { tipo: u64, t: Vec<u32>, z: Vec<u32>, a: Vec<u32>, lados: Vec<(i32, i32)>, novo: bool, vez: u64, conta: u64, pub desenhando: bool
-    /// grupos da cena que a placa já preparou para estas imagens
     treino: u64
-    /// fase da varrida do limpador; balanço do terço e a rapidez dele
     pub limpa: f32, terco: [f32; 4]
-    /// o que cada um enquadra, para quem só aparece nele também ganhar pose; e qual está sendo desenhado
     planos: Vec<[f32; 24]>, agora: u64
 }
 
-/// Os grupos de `cena_de_tras`: dez, e depois um por material de piso.
 pub const PISO_DE_TRAS: u64 = 10
 const GRUPOS_DE_TRAS: u64 = PISO_DE_TRAS + COURO_RIO
 
-/// Fora do carro as imagens envelhecem: na volta são refeitas antes de aparecer.
 pub fn Espelhos.recomeca(mut e: Espelhos) {
     e.novo = true
     e.vez = 0
@@ -55,7 +45,6 @@ pub fn Carro.le_vidros(mut c: Carro, j: Json, vivo: u64) {
     }
 }
 
-/// O plano do retrovisor no sistema do carro: +x é a direita de quem olha para ele.
 priv fn Espelho.plano(e: Espelho) -> [f32; 16] {
     let n = e.n
     let l = std.f32.sqrt(n[0] * n[0] + n[2] * n[2]) + 1.0e-6
@@ -65,7 +54,6 @@ priv fn Espelho.plano(e: Espelho) -> [f32; 16] {
     [x[0] * w, x[1] * w, x[2] * w, 0.0, y[0] * h, y[1] * h, y[2] * h, 0.0, n[0], n[1], n[2], 0.0, e.c[0] + n[0] * d, e.c[1] + n[1] * d, e.c[2] + n[2] * d, 1.0]
 }
 
-/// Limpador e terço, um quadro.
 pub fn Jogo.vive_cabine(mut j: Jogo, dt: f32) {
     let i = j.volante_de()
     let v = j.carros[i]
@@ -92,10 +80,8 @@ pub fn Jogo.vive_cabine(mut j: Jogo, dt: f32) {
     j.esp.terco = b
 }
 
-/// O giro da palheta `q` na fase em que o limpador está.
 pub fn Palheta.agora(q: Palheta, fase: f32) -> [f32; 16] { em_volta([q.p[0], q.p[1], q.p[2], q.n[0], q.n[1], q.n[2]], (0.5f32 - 0.5 * std.f32.cos(fase)) * (0.0f32 - q.ang)) }
 
-/// Os números da água no vidro: quanto chove, fase da varrida (-1 parada), e as duas palhetas.
 pub fn Jogo.agua_no_vidro(j: Jogo, c: Carro) -> [f32; 24] {
     let r: [f32; 24] = [0.0f32; 24]
     r[0] = std.f32.max(0.001, limita(j.tempo_.molhado * 1.15, 0.0, 1.0))
@@ -114,7 +100,6 @@ pub fn Jogo.agua_no_vidro(j: Jogo, c: Carro) -> [f32; 24] {
     r
 }
 
-/// Do carro para o mundo, para um retrovisor: os de fora são presos na porta e giram com ela, como VS_CARRO gira a capa.
 priv fn Jogo.preso_na_porta(j: Jogo, v: Carrinho, e: Espelho, m: [f32; 16]) -> [f32; 16] {
     let g = j.giro_das_portas(v)
     let lado: f32 = if e.c[0] > 0.0 { 1.0 } else { -1.0 }
@@ -125,17 +110,14 @@ priv fn Jogo.preso_na_porta(j: Jogo, v: Carrinho, e: Espelho, m: [f32; 16]) -> [
     vezes(m, [c, 0.0, s, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0f32 - s, 0.0, c, 0.0, x - x * c + z * s, 0.0, z - x * s - z * c, 1.0])
 }
 
-/// Aparece em algum retrovisor? Eles são refeitos quadro sim, quadro não, e por isso a folga.
 pub fn Jogo.no_espelho(j: Jogo, x: f32, y: f32, z: f32, r: f32) -> bool {
     if j.esp.novo { return false }
     for pl in j.esp.planos { if pl[0] != 0.0 && ve_bola(pl, x, y, z, r + 0.6) { return true } }
     false
 }
 
-/// O mesmo, só no que está sendo desenhado agora.
 pub fn Jogo.neste_espelho(j: Jogo, x: f32, y: f32, z: f32, r: f32) -> bool { ve_bola(j.esp.planos[j.esp.agora], x, y, z, r) }
 
-/// Desenha as imagens dos retrovisores: uma por vez, quadro sim, quadro não, e só a que está à vista. Usa a sombra e as luzes do quadro anterior.
 pub fn Jogo.olha_para_tras(mut j: Jogo, c: Ceu, frente: [f32; 24], aceso: bool) needs { placa.Gl, placa.Pagina } {
     let i = j.volante_de()
     let v = j.carros[i]
@@ -145,7 +127,6 @@ pub fn Jogo.olha_para_tras(mut j: Jogo, c: Ceu, frente: [f32; 24], aceso: bool) 
     j.esp.conta += 1
     let casco = casco_de(v)
     if j.esp.novo {
-        // ainda não aparecem: primeiro a placa prepara os programas, um grupo a cada dois quadros, e depois vem uma imagem por quadro
         let ensaia = j.esp.treino < GRUPOS_DE_TRAS
         if ensaia && j.esp.conta % 2 == 1 { return }
         let n = if ensaia { 0u64 } else { j.esp.vez }
@@ -228,7 +209,6 @@ priv fn Jogo.um_espelho(mut j: Jogo, c: Ceu, e: Espelho, n: u64, m: [f32; 16], a
     j.grava(26, r[0] * ta, r[1] * ta, r[2] * ta, 0.0)
     j.grava(27, u[0] * tg, u[1] * tg, u[2] * tg, 0.0)
     j.grava(28, f[0], f[1], f[2], perto)
-    // sem o reflexo da tela, que é da outra câmera
     for k in 0..4u64 { j.tabela[64 * 4 + k] = 0.0 }
     let pl = planos_de(vp)
     j.esp.planos[n] = pl
@@ -248,10 +228,8 @@ priv fn Jogo.um_espelho(mut j: Jogo, c: Ceu, e: Espelho, n: u64, m: [f32; 16], a
     j.cam = cam
 }
 
-/// Uma direção do carro no mundo.
 priv fn virado(m: [f32; 16], a: [f32; 3]) -> [f32; 3] { [m[0] * a[0] + m[4] * a[1] + m[8] * a[2], m[1] * a[0] + m[5] * a[1] + m[9] * a[2], m[2] * a[0] + m[6] * a[1] + m[10] * a[2]] }
 
-/// Vidros do painel, já com a malha do quadrado ligada: os retrovisores.
 pub fn Jogo.pinta_espelhos(mut j: Jogo, v: Carrinho, m: [f32; 16]) needs { placa.Gl } {
     let tipo = v.tipo
     if j.esp.desenhando || j.esp.tipo != tipo || j.esp.novo { return }

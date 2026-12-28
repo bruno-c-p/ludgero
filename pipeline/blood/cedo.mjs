@@ -1,6 +1,3 @@
-// Grava quais arquivos o jogo pede antes de abrir, no celular e no computador, em pipeline/blood/cedo.json: a página pede todos no começo, sem esperar o jogo descobrir um a um.
-// Rode quando a abertura passar a pedir outros arquivos, e depois o versao.mjs. Lista velha não estraga nada: o que sobrar é pedido à toa e o que faltar é pedido depois.
-// Precisa do playwright. Uso: node pipeline/blood/cedo.mjs
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../game');
 const TIPO = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', css: 'text/css', jpg: 'image/jpeg' };
@@ -14,7 +11,6 @@ async function lista(modo) {
 }
 const dado = u => /\.(bin|json|webp|jpg)$/.test(u) && !/^\/img\//.test(u), nome = u => u.startsWith('/blood/') ? u.slice(7) : '..' + u;
 const cel = (await lista('&toque')).filter(dado).map(nome), pc = (await lista('')).filter(dado).map(nome); await b.close(); srv.close();
-// primeiro o mundo, depois ruas e quadras, que são montadas sobre ele, e por último fotos e veículos, que podem chegar enquanto o jogo monta o resto
 const fim = u => /arv\/q\/|^piso\//.test(u) ? 1 : /mask\.webp|fusca/.test(u) || !/\.(webp|jpg)$|frota\/|^portas\//.test(u) ? 0 : 2, ordem = l => [0, 1, 2].map(k => l.filter(u => fim(u) === k));
 const dos = ordem(cel.filter(u => pc.includes(u))), so = (l, o) => ordem(l.filter(u => !o.includes(u)));
 fs.writeFileSync(new URL('cedo.json', import.meta.url), JSON.stringify({ dos, celular: so(cel, pc), computador: so(pc, cel) }, null, 0).replaceAll('","', '",\n"') + '\n'); console.log(dos.length, 'dos dois,', cel.length - dos.length, 'só do celular,', pc.length - dos.length, 'só do computador'); process.exit(0);

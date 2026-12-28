@@ -1,4 +1,3 @@
-// Strada Working 2001 por dentro: o painel da família Palio, dois bancos e o vidro da caçamba logo atrás da cabeça.
 import { norm } from './geo.js'; import { cabine } from './molde_dentro.js'; import { cria } from './palio_painel.js';
 const X0 = .350, pe = x => 1.032 + .012 * (x / .6) ** 2, PA = cria({ zf: .735, y: 1.010, x: X0, w: .690, pe });
 export const dentro = (F, C, X) => cabine(F, C, X, { painel: PA.painel, pe, vc: [X0, .905, .555], vn: norm([0, .42, -.90]), vr: .188, raios: [[1.70, .034], [-1.70, .034], [3.14, .040]], cubo: [.066, .078, -.008], piso: .285, lp: .750, alto: .885, pinta: .945, portas: [.930, -.170], cinto: [-.175, 1.260], braco: .665, tecidoPorta: 'tecido', manivela: [.36, .690],

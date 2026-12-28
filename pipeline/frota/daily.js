@@ -1,4 +1,3 @@
-// Iveco Daily 35-150, o leve que anda na cidade com carteira de carro, com baú.
 import { caminhao } from './caminhao.js'; export { MATERIAIS, ALIVIO } from './caminhao.js';
 export const carro = caminhao({
   L: 6.10, bico: 1.58, piso: .80, alto: 2.24, meia: 1.00, base: .32, sobe: .30, paraBarro: -.2, eixo: [.86, .77], cx: .44, zB: .3, pneu: { r: .345, aro: .206, larg: .20, vao: .035, furos: 6 },

@@ -1,15 +1,10 @@
-// Lojas por dentro (piso, forro, prateleira, produto, balcão, manequim), vidro que reflete a praça e letras em relevo.
-// Tudo em metros, no quadro da fachada: x para a direita de quem olha, y para cima, z para a rua. O interior cresce para z negativo.
 import { THREE, hex, rng, lerp, clamp, std } from './core.js';
 import { maciça } from './corpo.js';
 
-let G, r, P, T; // G = malha do quarteirão, P = sala atual, T = pilha de giros dos móveis
+let G, r, P, T;
 const pega = a => a[Math.floor(r() * a.length)];
-// luz do cômodo: claridade da rua perto do vidro, lâmpada no fundo, sombra rente ao chão
 const luz = (x, y, z) => { let X = x, Z = z; for (let i = T.length - 1; i >= 0; i--) { const [a, b, c, s] = T[i]; [X, Z] = [a + X * c + Z * s, b - X * s + Z * c]; } const f = P.z1 - Z, l = P.lado ? Math.min(f, Math.abs(X - P.lado)) : f; return (.15 + .40 * Math.exp(-Math.max(l, 0) * .7)) * (.52 + .48 * clamp((y - P.y0) / 1.4)) * (P.brilho || 1); };
-// tom: 0 liso, 1 madeira, 2 embalagem, 3 piso frio, 4 lombada de livro, 5 lâmpada, 6 tecido
 const M = (c, tom = 0, s = 0) => { G.col = Array.isArray(c) ? c : hex(c); G.par = [33, tom * 100 + s, 1, 1]; };
-// bloco; faces: 1 frente, 2 direita, 4 esquerda, 8 topo, 16 baixo, 32 trás
 function b(x0, x1, y0, y1, z0, z1, f = 15, uv = 0) {
   G.par = [33, G.par[1], luz((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), 1]; const q = uv ? [0, 0, 1, 0, 1, 1, 0, 1] : null;
   if (f & 1) G.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], q); if (f & 2) G.quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]); if (f & 4) G.quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]);
@@ -17,12 +12,9 @@ function b(x0, x1, y0, y1, z0, z1, f = 15, uv = 0) {
 }
 const c = (p, q, R, S = R, n = 8, cap = true) => { G.par = [33, G.par[1], luz((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2), 1]; G.cyl(p, q, R, S, n, cap); };
 const bola = (x, y, z, a, e = a, o = a, n = 9, m = 6) => { G.par = [33, G.par[1], luz(x, y, z), 1]; G.sph(x, y, z, a, e, o, n, m); };
-// móvel girado em volta de (x,z)
 function em(x, z, a, f) { const m = G.m, C = Math.cos(a), S = Math.sin(a); G.m = m.clone().multiply(new THREE.Matrix4().makeTranslation(x, 0, z)).multiply(new THREE.Matrix4().makeRotationY(a)); T.push([x, z, C, S]); f(); T.pop(); G.m = m; }
 
-// ---------- produtos ----------
 const CX = [0xf1efe8, 0xf4f3ef, 0xe9e4d6, 0xb5231d, 0x1f5c96, 0x2e7a45, 0xe2b32a, 0xd9712a, 0x6b3f7c, 0x1b7f86, 0xc96a86, 0x2b3038, 0xa9c4d6, 0x8c5a36];
-// uma prateleira de w metros cheia de grupos de produto igual, com falhas; h = vão livre, d = profundidade
 function produtos(w, y, h, d, o = {}) {
   let x = .015; while (x < w - .05) {
     const k = r(), garrafa = k < (o.garrafa ?? .24), lata = !garrafa && k < (o.lata ?? .3), pw = (o.pw || .075) * (.7 + r() * 1.1), ph = h * (.42 + r() * .5), n = 2 + Math.floor(r() * 5), cor = pega(o.cores || CX), c2 = pega(CX), s = Math.floor(r() * 99), pr = Math.min(d - .03, .05 + r() * .12), falta = r() < .07;
@@ -32,7 +24,6 @@ function produtos(w, y, h, d, o = {}) {
       else { M(cor, 2, s); b(x, x + pw, y, y + ph, z - pr, z, 15, 1); } }
     x += .012 + r() * .03; }
 }
-// estante de aço encostada (frente em z = d); x de 0 a w
 function estante(w, h, d, niv, o = {}) {
   const e = o.cor ?? 0xe9e8e4; M(o.fundo ?? 0xcfcdc6); b(0, w, .1, h, 0, .012, 1); M(e); b(0, w, 0, .1, 0, d - .03); for (const x of [0, w - .025]) b(x, x + .025, .1, h, 0, d); if (!o.semTopo) b(0, w, h - .03, h, 0, d, 31);
   for (let i = 0; i < niv; i++) { const y = .1 + i * (h - .16) / niv, v = (h - .16) / niv; M(e); b(.025, w - .025, y, y + .022, .012, d, 25); if (!o.semTrilho) { M(0xf4f3ee); b(.025, w - .025, y - .018, y + .024, d, d + .008, 1); M(0xd3a51f); for (let x = .12 + r() * .2; x < w - .2; x += .22 + r() * .3) b(x, x + .055, y - .014, y + .018, d + .008, d + .011, 1); } G.m0 = 0; em(.03, 0, 0, () => produtos(w - .06, y + .023, v - .05, d, o)); }
@@ -51,7 +42,6 @@ function arara(w, z0, cor0) { M(0x8d9092); for (const x of [0, w]) { c([x, 0, z0
 function lataTinta(x, y, z, R = .13, h = .27) { M(pega([0xe9e7e0, 0xf1f0ec, 0xd9dcdc]), 0); c([x, y, z], [x, y + h, z], R, R, 12); M(pega([0xb8261f, 0x1f5c96, 0x2e7a45, 0xe0a52a]), 2, r() * 99 | 0); c([x, y + h * .2, z], [x, y + h * .78, z], R * 1.01, R * 1.01, 12, false); }
 function pendente(x, y1, z, h = .8, R = .16, cor = 0x23252a) { M(0x222222); c([x, y1 - h, z], [x, y1, z], .005, .005, 4, false); M(cor); c([x, y1 - h - .16, z], [x, y1 - h, z], R, .04, 12, false); M(0xffd9a0, 5); c([x, y1 - h - .155, z], [x, y1 - h - .15, z], R * .9, R * .9, 12); }
 
-// ---------- arranjo por ramo de comércio ----------
 const RAMO = {
   farmacia(w, d, h) {
     const vm = 0xb3241d; for (const [x, z, a, l] of [[.02, 0, 0, w - .04]]) em(x, z + .02, a, () => { const n = Math.round(l / 1.1); for (let i = 0; i < n; i++) em(i * l / n, 0, 0, () => estante(l / n, 2.15, .34, 6)); M(vm); b(0, l, 2.16, 2.42, 0, .3); M(0xf4f2ec); for (let i = 0; i < n; i++) b(i * l / n + .25, i * l / n + .7, 2.26, 2.31, .3, .304, 1); });
@@ -69,9 +59,7 @@ const RAMO = {
   },
   construcao(w, d, h) {
     em(.02, .02, 0, () => { const n = Math.round(w / 1.3), l = (w - .04) / n; for (let i = 0; i < n; i++) em(i * l, 0, 0, () => estante(l, 2.4, .45, 5, { pw: .15, garrafa: .12, lata: .55, cor: 0xc4502f, fundo: 0xb9b5ab, cores: [0xf1efe8, 0xb5231d, 0x1f5c96, 0xe2b32a, 0x8c8f92, 0xd9712a] })); });
-    // painéis de revestimento em cavalete
     for (let i = 0; i < Math.floor(w / 1.5); i++) em(.75 + i * 1.5, d - 1.5 - (i % 2) * .5, (i % 2 ? .35 : -.3), () => { M(0x3a3c3f); b(-.5, .5, .0, .1, -.3, .3); for (let q = 0; q < 3; q++) { const k = pega([0xd9d2c4, 0x8f8a82, 0xb98d68, 0xe9e7e1, 0x55585b, 0xa9b0ad]); M(k, 3, 2); G.par[2] = luz(0, 1, 0); const z = .2 - q * .16; G.quad([-.48, .1, z], [.48, .1, z], [.48, 1.75, z - .22], [-.48, 1.75, z - .22]); G.quad([.48, .1, z - .03], [-.48, .1, z - .03], [-.48, 1.75, z - .25], [.48, 1.75, z - .25]); G.quad([-.48, 1.75, z - .22], [.48, 1.75, z - .22], [.48, 1.75, z - .25], [-.48, 1.75, z - .25]); G.quad([.48, .1, z], [.48, .1, z - .03], [.48, 1.75, z - .25], [.48, 1.75, z - .22]); } });
-    // latas de tinta empilhadas perto do vidro e vaso sanitário de mostruário
     for (let k = 0; k < Math.max(1, Math.floor(w / 2.6)); k++) { const X = .9 + k * 2.5; for (let j = 0; j < 4; j++) for (let i = 0; i < 4 - j; i++) lataTinta(X + (i + j / 2) * .275, j * .275, d - .5); }
     if (w > 3.6) { const X = w - .8, Z = d - .6; M(0xf6f5f1); b(X - .19, X + .19, .38, .82, Z - .32, Z - .14); c([X, 0, Z], [X, .3, Z], .12, .17, 12, false); c([X, .3, Z + .05], [X, .4, Z + .05], .17, .2, 14); em(X - .75, Z, 0, () => { M(0x6b4a30, 1); b(-.28, .28, .1, .8, -.26, .2); M(0xf6f5f1); b(-.31, .31, .8, .92, -.28, .24); M(0xb9bcbd); c([0, .92, -.18], [0, 1.08, -.18], .012, .012, 6); c([0, 1.08, -.18], [0, 1.07, -.02], .01, .01, 6); }); }
   },
@@ -86,10 +74,8 @@ const RAMO = {
   },
   hall(w, d, h) { M(0x8a6a48, 1); b(w * .1, w * .55, 0, h - .1, .02, .06, 9); em(w * .16, .8, 0, () => { balcao(Math.min(1.7, w * .4), 1.08, .5, 0x9a8f80, 0x2f2c29, { painel: 0x7a5a3a }); monitor(.5, 1.11, .12, Math.PI); }); M(0xc9cccd); b(w * .66, w * .92, 0, 2.15, .02, .06, 9); M(0x8f9395); b(w * .79 - .006, w * .79 + .006, 0, 2.1, .06, .066, 1); b(w * .63, w * .65, .95, 1.2, .02, .05); vaso(w - .35, d - .5, 1.5, 0x4a4642); poltrona(.5, d - .9, Math.PI / 2, .7, 0x6a5a4a); pendente(w * .35, h, 1.1, .5, .2, 0xd9c9a4); },
 };
-// cômodo atrás do vidro. o = {x0,x1,z0,z1,y0,y1,ramo,sd,furos:{f,e,d}} com furos em [a,b,y0,y1]; 'e' e 'd' medem do fundo para a frente
-export function sala(g, moveis, o) { // g recebe a casca (faz sombra), 'moveis' o resto
+export function sala(g, moveis, o) {
   G = g; r = rng(o.sd | 0); T = []; P = { ...o, y0: o.y0, lado: o.furos.e ? o.x0 : o.furos.d ? o.x1 : 0, aberto: o.furos.e ? 'e' : o.furos.d ? 'd' : '' }; const { x0, x1, z0, z1, y0, y1 } = o, w = x1 - x0, d = z1 - z0, h = y1 - y0, par = o.parede ?? 0xe6e2d8, piso = o.piso ?? 0xb9b2a4;
-  // parede vista de dentro, em células, com os furos das janelas
   const face = (L, furos, pt, c_) => { const X = [...new Set([0, L, ...furos.flatMap(f => [f[0], f[1]])])].filter(v => v >= 0 && v <= L).sort((a, e) => a - e); M(c_); for (let i = 0; i + 1 < X.length; i++) { const a = X[i], e = X[i + 1], m = (a + e) / 2; let y = y0; const cel = (p, q) => { if (q - p < .01) return; const A = pt(a, p), B = pt(e, p), C = pt(e, q), D = pt(a, q); G.par[2] = luz((A[0] + B[0]) / 2, (p + q) / 2, (A[2] + B[2]) / 2) * .95; G.quad(B, A, D, C); }; for (const f of furos.filter(f => f[0] < m && f[1] > m).sort((p, q) => p[2] - q[2])) { cel(y, f[2]); y = f[3]; } cel(y, y1); } };
   const F = o.furos, zi = z1 - .02; face(w, F.f || [], (u, y) => [x0 + u, y, zi], par); face(d, F.e || [], (u, y) => [x0, y, z0 + u], par); face(d, F.d || [], (u, y) => [x1, y, z1 - u], par);
   for (let i = 0; i < 4; i++) { const a = lerp(z0, z1, i / 4), e = lerp(z0, z1, (i + 1) / 4), m = (a + e) / 2; M(piso, 3, 1); G.par[2] = luz((x0 + x1) / 2, y0 + 1, m); G.quad([x0, y0 + .02, e], [x1, y0 + .02, e], [x1, y0 + .02, a], [x0, y0 + .02, a], [x0, e, x1, e, x1, a, x0, a]); M(o.forro ?? 0xe9e7e0); G.par[2] = luz((x0 + x1) / 2, y1, m) * .9; G.quad([x0, y1, a], [x1, y1, a], [x1, y1, e], [x0, y1, e]); }
@@ -99,8 +85,6 @@ export function sala(g, moveis, o) { // g recebe a casca (faz sombra), 'moveis' 
   const m = G.m; G.m = m.clone().multiply(new THREE.Matrix4().makeTranslation(x0, y0 + .02, z0)); P = { ...P, y0: 0, z1: d, lado: P.aberto === 'e' ? 1e-4 : P.aberto === 'd' ? w : 0 }; RAMO[o.ramo](w, d, h - .02); G.m = m;
 }
 
-// ---------- vidro ----------
-// reflexo do que está do outro lado da rua: céu do jogo em cima, copa, casario e chão desenhados pela direção do raio
 export const REFLEXO = `
 float gLm=1.; vec3 gTl=vec3(0.);
 vec3 rua(vec3 p,vec3 R,out float ceu){ float hl=max(length(R.xz),.06),t=24./hl; vec3 q=p+R*t; float ch=texture2D(uLamp,(p.xz-uLampB.xy)/uLampB.z).g*500.,y=q.y-ch; float az=atan(R.z,R.x)*24.+dot(p.xz,vec2(.7,-.7)); vec4 n=texture2D(uNoise,vec2(az*.013,.37)),m=texture2D(uNoise,vec2(az,y)*.045),f=texture2D(uNoise,vec2(az,y)*.21);
@@ -115,9 +99,7 @@ export function vidro(scene, g) {
   const q = new THREE.Mesh(g.build(), m); q.renderOrder = 3; q.receiveShadow = true; q.matrixAutoUpdate = false; scene.add(q); maciça(q);
 }
 
-// ---------- letras em relevo ----------
 const LT = new Map(); let ct;
-// contorno da letra lido do desenho dela, simplificado e triangulado; unidades = altura da fonte
 function letra(ch, fonte) {
   const k = fonte + ch; if (LT.has(k)) return LT.get(k); const N = 128, S = 84; ct ||= Object.assign(document.createElement('canvas'), { width: N * 1.5, height: N }).getContext('2d', { willReadFrequently: true }); const W = N * 1.5; ct.fillStyle = '#000'; ct.fillRect(0, 0, W, N); ct.fillStyle = '#fff'; ct.font = fonte.replace('$', S + 'px'); ct.textBaseline = 'alphabetic'; ct.fillText(ch, 24, 96); const av = ct.measureText(ch).width / S, D = ct.getImageData(0, 0, W, N).data, v = (x, y) => x < 0 || y < 0 || x >= W || y >= N ? 0 : D[(y * W + x) * 4] / 255, prox = new Map();
   const E = (x, y, h) => { const a = v(x, y), e = h ? v(x + 1, y) : v(x, y + 1), t = clamp((.5 - a) / (e - a || 1)); return [h ? x + t : x, h ? y : y + t]; }, chv = (x, y, h) => (y * 512 + x) * 2 + h, pts = new Map();
@@ -128,7 +110,6 @@ function letra(ch, fonte) {
   const partes = fora.map(f => { if (ar(f) < 0) f.reverse(); const hs = dentro.filter(d => pip(d[0], f)); hs.forEach(h => { if (ar(h) > 0) h.reverse(); }); return { l: [f, ...hs], t: THREE.ShapeUtils.triangulateShape(f, hs) }; }); const o = { av, partes }; LT.set(k, o); return o;
 }
 export const larguraLetras = (txt, fonte, esp = 0) => [...txt].reduce((s, c) => s + letra(c, fonte).av + esp, -esp);
-// txt centrado em xc, linha de base em y, h = tamanho da fonte; frente com material [tipo,cor], lateral mais escura
 export function letras(g, txt, xc, y, h, z, o = {}) {
   const f = o.fonte || '700 $ Oswald,"Arial Narrow",sans-serif', sp = o.vao || 0; { const H = letra('H', f).partes[0].l[0]; h /= Math.max(...H.map(p => p.y)); } let w = larguraLetras(txt, f, sp) * h; if (o.max && w > o.max) { h *= o.max / w; w = o.max; } if (o.centro !== undefined) y = o.centro - h * Math.max(...letra('H', f).partes[0].l[0].map(p => p.y)) / 2; const e = o.esp ?? .045, z1 = z + e + (o.solta || 0), z0 = z + (o.solta || 0), cf = hex(o.cor ?? 0xf4f2ec), cl = o.lado !== undefined ? hex(o.lado) : cf.map(v => v * .62); let x = xc - w / 2;
   for (const ch of txt) { const L = letra(ch, f); for (const p of L.partes) { const A = p.l.flat(), P_ = q => [x + q.x * h, y + q.y * h]; g.par = [o.luz ? 36 : o.tipo ?? 24, 1, 1, 1]; g.col = cf; const i0 = g.p.length / 3; for (const q of A) { const [X, Y] = P_(q); g.v(X, Y, z1, 0, 0, 1, X, Y); } for (const t of p.t) g.i.push(i0 + t[0], i0 + t[1], i0 + t[2]); g.par = [o.tipo ?? 24, 1, 1, 1]; g.col = cl; for (const l of p.l) for (let i = 0; i < l.length; i++) { const [a, c_] = P_(l[i]), [d, k] = P_(l[(i + 1) % l.length]); g.quad([a, c_, z0], [d, k, z0], [d, k, z1], [a, c_, z1]); } } x += (L.av + sp) * h; }

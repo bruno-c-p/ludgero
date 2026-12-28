@@ -1,4 +1,3 @@
-// Chevette SL sedã duas portas (1983 a 1987): a pele. Medidas reais: 4,19 x 1,57 x 1,37 m, entre-eixos 2,395 m. As curvas saíram de três fotos resolvidas juntas (câmera, pontos e contorno), com erro médio de 5 mm.
 import { cria } from './serie_forma.js';
 export const EIXO = { zd: 1.296, zt: -1.099, r: .288, xd: .650, xt: .650 };
 export const ARCO = { d: { z: 1.285, y: .305, r: .322 }, t: { z: -1.105, y: .300, r: .312 } };

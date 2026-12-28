@@ -1,18 +1,12 @@
-// Peças e montagem comuns aos Volkswagen de linha reta. Cada carro (golq.js, saveiro.js, parati.js, voyage.js, santana.js, passat.js) traz os recortes riscados nas fotos e chama o que tem.
-// obra(D, nivel) corta a pele e devolve o contexto c que as outras funções recebem: { O, S, R, k, fino, med, deLado, deFrente, deTras, deCima, inteiro }
 import * as g from './geo.js'; import * as Pc from './pecas.js'; import { suave, mix } from './geo.js';
 const { add, sub, mul, norm, cross, dot, mix3, clamp } = g;
 export const poli = (p, r = .004, v = 2) => g.poli(g.macia(p, v), r), sim = P => [...P, ...P.slice().reverse().map(p => [-p[0], ...p.slice(1)]).filter(p => p[0] !== 0)];
-// ---------- recortes ----------
-export const lado = (P, r = .010, v = 2, dentro = .45) => { const f = poli(P, r, v); return p => Math.max(f(p[2], p[1]), dentro - Math.abs(p[0])); }; // riscado em (z, y)
-export const deFace = (P, r = .006, z0 = 1, v = 2) => { const f = poli(P, r, v), s = Math.sign(z0); return p => p[2] * s < z0 * s ? 1 : f(p[0], p[1]); }; // riscado em (x, y); z0 com sinal: frente ou traseira
-export const volta = p => Math.abs(p[0]) - p[2], voltaT = p => Math.abs(p[0]) + p[2]; // anda em volta da quina: x cresce para fora, z para trás (frente) ou para a frente (traseira)
+export const lado = (P, r = .010, v = 2, dentro = .45) => { const f = poli(P, r, v); return p => Math.max(f(p[2], p[1]), dentro - Math.abs(p[0])); };
+export const deFace = (P, r = .006, z0 = 1, v = 2) => { const f = poli(P, r, v), s = Math.sign(z0); return p => p[2] * s < z0 * s ? 1 : f(p[0], p[1]); };
+export const volta = p => Math.abs(p[0]) - p[2], voltaT = p => Math.abs(p[0]) + p[2];
 export const naQuina = (P, r = .006, z0 = 1, v = 1) => { const f = poli(P, r, v); return z0 > 0 ? p => p[2] < z0 ? 1 : f(volta(p), p[1]) : p => p[2] > z0 ? 1 : f(voltaT(p), p[1]); };
-// recorte visto da direção d: contorno em 3D projetado num plano; meio = vale espelhado
 export const visto = (d, P, r = .008, meio = 1, v = 2) => { const n = norm(d), a = norm(cross([0, 1, 0], n)), b = cross(n, a), f = poli(P.map(p => [dot(p, a), dot(p, b)]), r, v); return p => { const q = meio ? [Math.abs(p[0]), p[1], p[2]] : p; return f(dot(q, a), dot(q, b)); }; };
 export const arcoDe = a => a.P ? (f => p => Math.max(f(p[2], p[1]), .5 - Math.abs(p[0])))(g.poli(a.P, .03)) : p => Math.max(p[1] > a.y ? Math.hypot(p[2] - a.z, (p[1] - a.y) * (a.k || 1)) - a.r : Math.abs(p[2] - a.z) - a.r, .5 - Math.abs(p[0]));
-// ---------- casco ----------
-// D: S, caixa [a, b], arcos [d, t], vidros [{ f, mat, frita, borr: [largura, altura, fundo], cor, vela }], furos [f], portas [f], linhas [f] (vincos), cowl, barriga, corta (z do corta-fogo por p), cintura (altura em que o forro muda), forroZ [z de trás, z da frente]
 export function obra(D, nivel) {
   const k = [1, .5, .2][nivel], O = new Pc.Obra(), R = n => Math.max(4, Math.round(n * k)), fino = nivel === 0, med = nivel < 2, { S } = D, [A, B] = D.caixa, vf = D.vidros.map(v => v.f), arcos = D.arcos.map(arcoDe);
   const ray = (o, d) => S.raio(o, d, 7), c = { D, O, R, k, fino, med, nivel, S, deLado: (z, y, s = 1) => ray([s * 1.3, y, z], [-s, 0, 0]), deFrente: (x, y) => ray([x, y, 3.2], [0, 0, -1]), deTras: (x, y) => ray([x, y, -3.2], [0, 0, 1]), deCima: (x, z) => ray([x, 2.6, z], [0, -1, 0]) };
@@ -24,25 +18,19 @@ export function obra(D, nivel) {
   if (D.cowl) { let a; [a, m] = g.corta(m, S, D.cowl); O.poe('preto', g.afunda(a, -.006)); }
   if (med) for (const f of D.portas) { let a; [a, m] = vao(m, f, f.vao || .0021); pecas.push(a); } pecas.push(m);
   for (let p of pecas) { if (med || D.tintaLonge) for (const t of D.tinta || []) { let a; [a, p] = g.corta(p, S, t.f); if (a.T.length) O.poe(t.mat, a); } O.poe('pintura', p); if (med) for (const l of g.bordas(p, v => v.c)) O.poe('dobra', g.dobra(l, .0032, .0018)).poe('fundo', g.dobra(desce(l, -.003), .014, .0019)); }
-  // casca de dentro
   const SF = D.SF || S; let h = g.refina(g.pele(SF, A, B, [.06, .08, .12][nivel]), SF, (p, _, l) => l > .03 && vf.some(f => Math.abs(f(p)) < l * .6), med ? 1 : 0); h = g.corta(h, SF, p => Math.max((D.piso ?? .30) - p[1], D.barriga(p) * -1 + .012, D.frio(p), D.fundoZ - p[2]))[0]; for (const f of [...vf, ...arcos]) h = g.corta(h, SF, p => f(p) - .003)[1];
   const [cima, baixo] = g.corta(h, SF, p => D.cintura - p[1]).map(x => g.afunda(x, med ? -.027 : -.05)); O.poe('forro', cima).poe('painel', baixo);
   if (med) for (const [q, mat] of [[cima, 'forro'], [baixo, 'painel']]) for (const l of g.bordas(q, v => v.c && vf.some(f => Math.abs(f(add(v.p, v.n, .027)) - .003) < .004))) O.poe(mat, beira(l, .024));
-  // vidros: faixa preta na beira, borracha e, se tiver, o triângulo ou a divisão de plástico
   for (const v of D.vidros) { const [q] = g.corta(inteiro, S, p => v.f(p) - .005), [vi, be] = med && v.frita ? g.corta(q, S, p => v.f(p) + v.frita) : [q]; let vv = vi; if (v.vela && med) { let t; [t, vv] = g.corta(vi, S, v.vela); O.poe('plastico', g.afunda(t, -.001)); } O.poe(v.mat, g.afunda(vv, -.004)); if (be) O.poe('verniz', g.afunda(be, -.004));
     const [b] = g.corta(inteiro, S, v.f), [w, a, e] = v.borr || [.0095, .0050, 0]; for (const l0 of g.bordas(b, v => v.c)) { const l = g.passo(l0, fino ? .018 : med ? .038 : .09, med ? 2 : 0); O.poe('borracha', g.varre(l, g.elipse(w, a, fino ? 8 : med ? 5 : 3, e))); if (v.friso && med) O.poe(v.friso, g.varre(desce(l, .0030), g.elipse(.0022, .0022, 5))); } }
-  // caixas de roda e beiço do arco
   const y0 = D.piso ?? .262; for (const a of D.arcos) { const ch = z => Math.max(y0 - .02, D.barriga([.7, 0, z]) * -1), L = (u, v) => { const t = mix(-.42, Math.PI + .42, u), z = a.z + Math.cos(t) * (a.r + .002), y = Math.max(ch(z), a.y + Math.sin(t) * (a.r + .002)), s = c.deLado(z, Math.max(y, .24)); return [mix((s ? s.p[0] : .76) - .004, .46, v), y, z]; }; O.poe('fundo', g.par(g.grade(L, R(48), med ? 5 : 2))); const Q = (u, v) => { const t = u * Math.PI * 2; return [.462, Math.max(ch(a.z), a.y + Math.sin(t) * (a.r + .004) * v), a.z + Math.cos(t) * (a.r + .004) * v]; }; O.poe('fundo', g.par(g.grade(Q, R(32), 1))); }
   return c;
 }
-export const quinas = P => P.flatMap(p => p[2] ? [p, p] : [p]); // terceiro valor 1: canto vivo no perfil
+export const quinas = P => P.flatMap(p => p[2] ? [p, p] : [p]);
 export const beira = (l, d) => { const V = l.flatMap((v, i) => { const a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], n = norm(cross(sub(b.p, a.p), v.n)); return [{ ...v, n }, { ...v, p: add(v.p, v.n, d), n }]; }), T = [], n = l.length; for (let i = 0; i < (l.fechado ? n : n - 1); i++) { const a = i * 2, b = (i + 1) % n * 2; T.push(a, a + 1, b, a + 1, b + 1, b); } return { V, T }; };
 export const desce = (l, d) => Object.assign(l.map(v => ({ ...v, p: add(v.p, v.n, d) })), { fechado: l.fechado });
 export const caixa = c => (a, b, h, p, r = [0, 0, 0], q = .015) => g.poe(g.bloco(a, b, h, q, c.med ? 2 : 1), g.M4(p, r));
-// normal riscada: vidro canelado na direção d, passo em metros. Só de perto
 const canela = (c, m, coord, passo, forca, d) => c.fino ? { T: m.T, V: m.V.map(v => ({ ...v, n: norm(add(v.n, d(v.p), forca * Math.sin(coord(v.p) * 6.283 / passo))) })) } : m;
-// ---------- luzes ----------
-// farol retangular: lente canelada, caixa funda, refletor curvo e lâmpada. f: recorte; miolo: a parte com refletor; cx, cy: centro em (x, y); larg, alt: meia medida do refletor
 export function farol(c, { f, miolo, cx, cy, larg, alt, fundo = .045, moldura = 'preto', aro = 'preto', passo = .011, lamp = 1, lente = 'lenteG' }) {
   const { O, S, R, fino, med, inteiro } = c; let [h] = g.corta(inteiro, S, p => f(p) + .0016); if (!med) { O.poe('refletor', g.afunda(h, -.008)); return; } if (fino) h = g.refina(h, S, (p, _, l) => l > .009, 3);
   O.poe(lente, canela(c, g.afunda(h, -.0014), p => p[0], passo, .13, () => [.7, 0, 0])); for (const l of g.bordas(h, v => v.c)) O.poe(moldura, g.dobra(l, fundo + .02, .002));
@@ -51,51 +39,38 @@ export function farol(c, { f, miolo, cx, cy, larg, alt, fundo = .045, moldura = 
   if (lamp) for (const s of [1, -1]) { const b = c.deFrente(s * cx, cy); O.poe('cromo', Pc.aponta(g.torno([[0, .016], [.010, .014], [.0145, .006], [.0155, -.004], [.0155, -.022]].map(a => [a[0] * lamp, a[1] * lamp]), R(20) + 4), add(b.p, [0, 0, -.034]), [0, 0, 1])); }
   for (const l0 of g.bordas(g.corta(inteiro, S, f)[0], v => v.c)) O.poe(aro, g.varre(g.passo(l0, fino ? .012 : .03, 1), g.elipse(.0034, .0032, 6, -.0030)));
 }
-// lente de cor inteira: pisca, luz de posição, lanterna. partes: [[material, recorte ou null], ...] tirados em ordem; o último leva o resto. canelas em pé ('x') ou deitadas ('y')
 export function lente(c, { f, partes, divide = [], fundo = .03, passo = .008, canelas = 'y', forca = .11, alto = .0015, aro = 'preto', risco = 'preto' }) {
   const { O, S, fino, med, inteiro } = c; let [h] = g.corta(inteiro, S, p => f(p) + .0014); O.poe('fundo', g.afunda(h, -fundo)); if (fino) h = g.refina(h, S, (p, _, l) => l > .010, 2); const co = canelas === 'y' ? p => p[1] : volta, dd = canelas === 'y' ? () => [0, 1, 0] : p => [Math.sign(p[0]) * .7, 0, .7 * Math.sign(p[2]) * (p[2] > 0 ? -1 : 1)];
   for (const [mat, r] of partes) { let a = h; if (r) { [a, h] = g.corta(h, S, r); if (med && risco) for (const l of g.bordas(a, v => v.c && Math.abs(r(v.p)) < .0006)) O.poe(risco, g.varre(l, g.elipse(.0013, .0012, 5, alto))); } O.poe(mat, canela(c, g.afunda(a, alto), co, passo, forca, dd)); }
   if (med) for (const r of divide) { const [a] = g.corta(g.corta(inteiro, S, p => f(p) + .0014)[0], S, r); for (const l of g.bordas(a, v => v.c && Math.abs(r(v.p)) < .0006)) O.poe(risco, g.varre(l, g.elipse(.0016, .0014, 5, alto))); }
   if (med && aro) for (const l0 of g.bordas(g.corta(inteiro, S, f)[0], v => v.c)) O.poe(aro, g.varre(g.passo(l0, fino ? .012 : .03, 1), g.elipse(.0032, .0032, 6, -.0030)));
 }
-// ---------- grade ----------
-// lâminas deitadas atrás do recorte f; ys: alturas; x: meia largura; aro: material da moldura
 export function grade(c, { f, ys, x, h = .0055, fundo = .05, mat = 'plastico', aro = 'plastico', aroR = .0045, em = [], recuo = .010, incl = .5 }) {
   const { O, S, R, fino, med, inteiro } = c, [gr] = g.corta(inteiro, S, p => f(p) - .002); O.poe('fundo', g.afunda(gr, med ? -fundo : -.012)); if (med) for (const l of g.bordas(gr, v => v.c)) O.poe('plastico', g.dobra(l, fundo, .001));
   for (const y of ys) { const xm = typeof x === 'function' ? x(y) : x, l = g.lin(R(24), -xm, xm).map(X => { const a = c.deFrente(X, y); return a && { p: a.p, n: norm([a.n[0], 0, a.n[2]]) }; }).filter(Boolean); O.poe(mat, g.varre(l, [[-h * incl - .001, -recuo - .028], [-h, -recuo - .003], [-h * .7, -recuo], [h * .7, -recuo], [h, -recuo - .003], [h * incl + .001, -recuo - .028]])); }
   if (med) { for (const X of em) O.poe(mat, caixa(c)(.0022, .5 * (Math.max(...ys) - Math.min(...ys)) + .012, .010, add(c.deFrente(X, (ys[0] + ys.at(-1)) / 2).p, [0, 0, -recuo - .014]), [0, 0, 0], .001)); if (aro) for (const l0 of g.bordas(g.corta(inteiro, S, f)[0], v => v.c)) O.poe(aro, g.varre(g.passo(l0, fino ? .014 : .03, 1), g.elipse(aroR, aroR, 6, -.001))); }
 }
-// emblema do jogo no lugar do da fábrica: aro com um G vazado
 export function emblema(c, p, n, e = 1, mat = 'cromo', fundo = 'preto') {
   const { O, R } = c; if (fundo) O.poe(fundo, Pc.aponta(g.torno([[0, -.004], [.040 * e, -.004], [.040 * e, -.02]], R(40)), p, n)); O.poe(mat, Pc.aponta(g.torno([[.0445, -.012], [.0445, .001], [.042, .0045], [.0385, .003], [.0375, -.004]].map(a => [a[0] * e, a[1]]), R(48)), p, n));
   const l = g.lin(R(26)).map(t => { const a = mix(.75, 6.02, t); return { p: [.002, Math.sin(a) * .0245 * e, -Math.cos(a) * .0245 * e], n: [1, 0, 0] }; }); O.poe(mat, Pc.aponta(g.varre(l, g.retR(.0048 * e, .0028, .001, 1)), p, n), Pc.aponta(g.poe(g.bloco(.0028, .0048 * e, .0125 * e, .001, 1), g.M4([.002, -.0065 * e, -.0140 * e])), p, n));
 }
-// ---------- para-choque: um perfil que corre em volta ----------
-// planta: meia volta em (x, z), do meio para a caixa de roda; y: meio da peça; perfil: [altura a partir do meio, saliência]; s: 1 frente, -1 traseira
 export function parachoque(c, { planta, y, perfil, s = 1, mat = 'plasticoC', n = 60, cai = null }) {
   const P = planta.map(([x, z]) => [x, z]), cv = g.curva([...P.slice().reverse().map(([x, z]) => [-x, z]), ...(P[0][0] === 0 ? P.slice(1) : P)]), l = g.lin(c.R(n) * 2).map(t => { const a = cv(t), b = cv(Math.min(1, t + .001)), e = cv(Math.max(0, t - .001)), d = norm([b[0] - e[0], 0, b[1] - e[1]]); let N = [d[2], 0, -d[0]]; if (N[2] * s < 0 || Math.abs(N[2]) < .02 && N[0] * a[0] < 0) N = mul(N, -1); return { p: [a[0], y + (cai ? cai(Math.abs(a[0]), a[1]) : 0), a[1]], n: N }; }); if (s < 0) l.reverse();
-  c.O.poe(mat, g.varre(l, perfil.map(([h, d]) => [-h, d]).reverse())); return l; // neste sentido de varredura a altura sai para baixo: vira, para o perfil valer como está escrito (+ é para cima)
+  c.O.poe(mat, g.varre(l, perfil.map(([h, d]) => [-h, d]).reverse())); return l;
 }
-// faixa que corre pela lataria do lado: z de a até b na altura y
 export function faixa(c, { z0, z1, y, perfil, mat = 'plastico', n = 40 }) { for (const s of [1, -1]) { const l = g.lin(c.R(n), z0, z1).map(z => { const h = c.deLado(z, typeof y === 'function' ? y(z) : y, s); return h && { p: h.p, n: norm([h.n[0], h.n[1] * .3, h.n[2] * .5]) }; }).filter(Boolean); if (s > 0) l.reverse(); c.O.poe(mat, g.varre(l, perfil, { escala: undefined })); } }
-export const perfilBarra = (h, e, r = .004) => [[-h, -.003], [-h, e - r], [-h + r * .5, e - r * .3], [-h + r * 1.4, e], [h - r * 1.4, e], [h - r * .5, e - r * .3], [h, e - r], [h, -.003]]; // para faixa e para-choque: meia altura e saliência
+export const perfilBarra = (h, e, r = .004) => [[-h, -.003], [-h, e - r], [-h + r * .5, e - r * .3], [-h + r * 1.4, e], [h - r * 1.4, e], [h - r * .5, e - r * .3], [h, e - r], [h, -.003]];
 export function placas(c, f, t, { nf = [0, .02, 1], nt = [0, .06, -1] } = {}) { const { O } = c; for (const [p, n] of [[f, nf], [t, nt]]) { const N = norm(n); O.poe('preto', Pc.aponta(g.bloco(.004, .069, .206, .003, 1), p, N)).poe('placa', Pc.chapa(.40, .13, add(p, N, .0025), N)); } }
-// maçaneta de puxar: rebaixo e alça chata, e o miolo da chave ao lado
 export function macaneta(c, z, y, { mat = 'plastico', l = .085, chave = -.115, alto = .013, lados = [1, -1] } = {}) { const { O, fino, R } = c; for (const s of lados) { const h = c.deLado(z, y, s); O.poe('fundo', Pc.aponta(g.bloco(.0012, .019, l * 1.06, .001, 1), h.p, h.n)).poe(mat, Pc.aponta(g.bloco(.0095, alto, l, .006, fino ? 4 : 2), add(h.p, h.n, .011), h.n)); if (chave) { const f = c.deLado(z + chave, y, s); O.poe('cromo', Pc.aponta(g.torno([[0, .003], [.0085, .003], [.0110, .0], [.0110, -.002]], R(16)), f.p, f.n)); } } }
-// retrovisor de caixa retangular com braço curto. c0: centro; w, h, f: meias medidas
 export function retrovisor(c, { em, base, w = .092, h = .058, f = .046, mat = 'plastico', lados = [1, -1], r = .022 }) {
   const { O, fino, med } = c; for (const s of lados) { const M = g.M4([s * em[0], em[1], em[2]], [.03, s * .14, 0]), b0 = g.bloco(w, h, f, r, fino ? 6 : med ? 3 : 1), forma = { T: b0.T, V: b0.V.map(v => { const t = clamp((v.p[2] + f) / (2 * f)), e = 1 - .26 * t * t; return { ...v, p: [v.p[0] * e, v.p[1] * e, v.p[2]] }; }) }; O.poe(mat, g.poe(forma, M)); if (!med) continue;
     O.poe('fundo', g.poe(g.bloco(w * .92, h * .89, .001, .001, 1), M.clone().multiply(g.M4([0, 0, -f - .0004])))).poe('espelho', g.poe(g.bloco(w * .87, h * .82, .001, .001, 1), M.clone().multiply(g.M4([0, 0, -f - .0014])))); const b = c.deLado(base[1], base[0], s); O.poe('plastico', Pc.tubo([add(b.p, b.n, -.012), add(b.p, [s * .02, 0, 0]), [s * (em[0] - w * .8), em[1] - h * .35, em[2]]], .02, { a: .030, b: .016, n: 6, up: [0, 1, 0] }), Pc.aponta(g.bloco(.007, .036, .044, .006, 2), add(b.p, b.n, .001), b.n)); }
 }
-// por baixo: assoalho, eixos, escapamento
 export function porBaixo(c, E, { z0, z1, y = .28, x = .70, esc = [.36, -1.0], tanque } = {}) {
   const { O, med, R } = c, cx = caixa(c); O.poe('fundo', cx(x, .02, (E.zd - E.zt) / 2 - .36, [0, y, (E.zd + E.zt) / 2]), cx(.45, .02, .42, [0, y + .05, E.zd + .05]), cx(.45, .04, .34, [0, y + .10, E.zt - .02]), Pc.tubo([[-.62, E.r, E.zt], [0, E.r, E.zt], [.62, E.r, E.zt]], .034, { n: 4, up: [0, 0, 1] }), Pc.tubo([[-.62, E.r - .01, E.zd], [0, E.r, E.zd], [.62, E.r - .01, E.zd]], .028, { n: 4, up: [0, 0, 1] }), cx(x - .08, .05, .02, [0, y + .06, z1 - .16]), cx(x - .08, .05, .02, [0, y + .08, z0 + .14]));
   if (med) O.poe('fundo', Pc.tubo([[esc[0], y - .01, z0 + .48], [esc[0], y - .01, z0 + .16]], .060, { n: 3, up: [0, 1, 0] })).poe('escape', Pc.aponta(g.torno([[.019, -.20], [.019, 0], [.0165, .001], [.016, -.12]], R(22), { quebra: 60 }), [esc[0], y, z0 + esc[1]], norm([0, -.10, -1])));
 }
-// palhetas do nível 1; de perto vêm soltas, do interior
 export function palhetas(c, L) { const { O, S, D } = c; if (c.fino || !c.med) return; const V = (x, y, e) => { const a = c.deFrente(x, y); return add(a.p, a.n, e); }; for (const [x0, x1, y0, y1] of L) { O.poe('preto', Pc.tubo([V(x0, y0, .012), V(mix(x0, x1, .3), y0 + .016, .018), V(mix(x0, x1, .55), y1, .016)], .005), Pc.tubo([V(mix(x0, x1, .12), y0 + .018, .007), V(mix(x0, x1, .55), y1, .007), V(x1, y1 + .004, .007)], .0035, { a: .003, b: .007 })); } }
-// ---------- roda de aço com a calotinha do meio ----------
-// furos: quantos; fw, fh: meio comprimento e meia altura de cada um; rm: raio em que ficam; tampa: 1 miolo de plástico preto
 export function rodaAco(k, { r, aro = .176, larg = .155, furos = 8, fw = .026, fh = .0105, rm = aro - .050, tampa = 1, mat = 'roda' }) {
   const b = Pc.roda({ r, aro, larg, k: Math.min(k, .4), calota: 0, flanco: (r - aro) / .132 }), pn = k > .4 ? Pc.roda({ r, aro, larg, k, calota: 0, flanco: (r - aro) / .132 }).pneu : b.pneu, h = larg / 2; if (k < .3) return { pneu: b.pneu, [mat]: g.torno([[aro, h - .01], [aro - .02, h - .04], [.05, h - .02], [0, h - .015]], 16) };
   const N = Math.max(24, Math.round(96 * k)), pf = g.curva([[aro + .010, h - .012], [aro + .0125, h - .006], [aro + .009, h - .002], [aro + .002, h - .006], [aro - .004, h - .016], [aro - .009, h - .034], [aro - .020, h - .043], [aro - .032, h - .038], [aro - .048, h - .029], [aro - .066, h - .023], [aro - .084, h - .024], [aro - .100, h - .032], [.045, h - .034], [.028, h - .034]]), D = (u, v) => { const [R, x] = pf(v), t = u * Math.PI * 2; return [x, Math.cos(t) * R, Math.sin(t) * R]; };
@@ -104,7 +79,6 @@ export function rodaAco(k, { r, aro = .176, larg = .155, furos = 8, fw = .026, f
   const t = g.torno([[0, h - .004], [.018, h - .0045], [.029, h - .008], [.032, h - .014], [.032, h - .036]], N, { quebra: 60 }), tras = g.torno([[aro - .006, -h + .02], [aro - .012, h - .058], [.03, h - .059]], N, { quebra: 60 }), par = g.lin(4).slice(0, 4).map(a => g.poe(g.torno([[0, .010], [.006, .010], [.0085, .007], [.0085, -.010]], 8), g.M4([h - .032, Math.cos(a * 6.283) * .050, Math.sin(a * 6.283) * .050])));
   return { pneu: pn, [mat]: g.junta(d, ...ab), fundo: tras, preto: tampa ? t : null, cromoR: k > .6 ? g.junta(...par) : null };
 }
-// roda de liga: aro polido e cubo ligados por raios; furo(p) < 0 onde é vazado (p na roda deitada: [x, y, z], eixo em x). pf: perfil do aro ao centro, miolo: torno escuro do meio, passo: malha perto dos raios, aba: 0 deixa os raios sem espessura, para a peça vista de longe
 export function rodaLiga(k, { r, aro, larg, furo, pf: perfil, miolo: cubo, passo = .0045, aba = 1 }) {
   const h = larg / 2, base = Pc.roda({ r, aro, larg, k: Math.max(k, .3), calota: 0, flanco: (r - aro) / .132 }); if (k < .3) return { pneu: Pc.roda({ r, aro, larg, k, calota: 0, flanco: (r - aro) / .132 }).pneu, roda: g.torno([[aro, h - .006], [aro - .020, h - .010], [aro - .024, h - .050], [.095, h - .050], [.093, h - .008], [.070, h - .008], [.066, h - .034], [0, h - .034]], 18) };
   const N = Math.max(24, Math.round(108 * k)), pf = perfil ? perfil(h) : [[aro + .010, h - .012], [aro + .0125, h - .006], [aro + .009, h - .002], [aro, h - .003], [aro - .014, h - .005], [aro - .021, h - .009], [.112, h - .010], [.097, h - .009], [.092, h - .005], [.074, h - .005], [.070, h - .009], [.067, h - .036]], D = (u, v) => { const j = Math.max(0, Math.min(pf.length - 2, Math.floor(v * (pf.length - 1)))), w = v * (pf.length - 1) - j, R = mix(pf[j][0], pf[j + 1][0], w), x = mix(pf[j][1], pf[j + 1][1], w), t = u * Math.PI * 2; return [x, Math.cos(t) * R, Math.sin(t) * R]; };
@@ -112,8 +86,6 @@ export function rodaLiga(k, { r, aro, larg, furo, pf: perfil, miolo: cubo, passo
   const ab = aba ? g.bordas(d, v => v.c).map(l => g.dobra(l, .018, .0012)) : [], tras = g.torno([[aro - .014, h - .012], [aro - .018, h - .058], [.03, h - .060]], N, { quebra: 30 }), miolo = g.torno(cubo ? cubo(h) : [[.069, h - .030], [.044, h - .032], [.040, h - .020], [.018, h - .018], [0, h - .018]], N, { quebra: 40 });
   return { pneu: base.pneu, roda: g.junta(d, ...ab), fundo: tras, preto: miolo };
 }
-// letras de traço: caminhos num quadro de 1 por 1, escritas com a peça p(x, y) -> { p, n }
 const AB = { G: [[[.95, .8], [.75, 1], [.25, 1], [.05, .8], [.05, .2], [.25, 0], [.75, 0], [.95, .2], [.95, .48], [.55, .48]]], O: [[[.25, 0], [.05, .2], [.05, .8], [.25, 1], [.75, 1], [.95, .8], [.95, .2], [.75, 0], [.25, 0]]], L: [[[.05, 1], [.05, 0], [.9, 0]]], C: [[[.95, .8], [.75, 1], [.25, 1], [.05, .8], [.05, .2], [.25, 0], [.75, 0], [.95, .2]]], S: [[[.95, .85], [.8, 1], [.2, 1], [.05, .8], [.2, .55], [.8, .45], [.95, .2], [.8, 0], [.2, 0], [.05, .15]]], A: [[[0, 0], [.5, 1], [1, 0]], [[.2, .35], [.8, .35]]], V: [[[0, 1], [.5, 0], [1, 1]]], E: [[[1, 1], [.05, 1], [.05, 0], [1, 0]], [[.05, .5], [.85, .5]]], I: [[[.5, 0], [.5, 1]]], R: [[[.05, 0], [.05, 1], [.8, 1], [.95, .85], [.95, .6], [.8, .45], [.05, .45]], [[.55, .45], [.95, 0]]], P: [[[.05, 0], [.05, 1], [.8, 1], [.95, .85], [.95, .6], [.8, .45], [.05, .45]]], T: [[[0, 1], [1, 1]], [[.5, 1], [.5, 0]]], Y: [[[0, 1], [.5, .5], [1, 1]], [[.5, .5], [.5, 0]]], N: [[[.05, 0], [.05, 1], [.95, 0], [.95, 1]]], K: [[[.05, 0], [.05, 1]], [[.95, 1], [.05, .4]], [[.35, .6], [.95, 0]]], M: [[[.0, 0], [.05, 1], [.5, .3], [.95, 1], [1, 0]]], B: [[[.05, 0], [.05, 1], [.75, 1], [.9, .85], [.9, .65], [.75, .52], [.05, .52]], [[.75, .52], [.95, .38], [.95, .15], [.8, 0], [.05, 0]]], '1': [[[.2, .8], [.55, 1], [.55, 0]]], '6': [[[.9, .9], [.7, 1], [.25, 1], [.05, .75], [.05, .2], [.25, 0], [.75, 0], [.95, .2], [.95, .4], [.75, .58], [.05, .5]]], '8': [[[.25, .53], [.08, .7], [.1, .9], [.28, 1], [.72, 1], [.9, .9], [.92, .7], [.75, .53], [.25, .53], [.05, .35], [.05, .15], [.25, 0], [.75, 0], [.95, .15], [.95, .35], [.75, .53]]], '.': [[[.45, .0], [.55, .0]]], ' ': [] };
 export function escreve(c, txt, alt, onde, { larg = .85, folga = 1.2, gros = .14, mat = 'cromo', e = .0016, incl = 0 } = {}) { const w = alt * larg, gr = alt * gros; [...txt].forEach((ch, i) => { for (const r of AB[ch]) { const l = r.map(([x, y]) => onde(i * w * folga + x * w + y * alt * incl, y * alt)); for (let j = 0; j < l.length - 1; j++) { const d = norm(sub(l[j + 1].p, l[j].p)); c.O.poe(mat, g.varre([{ p: add(l[j].p, d, -gr * .45), n: l[j].n }, { p: add(l[j + 1].p, d, gr * .45), n: l[j + 1].n }], [[-gr / 2, -.001], [-gr / 2, e], [gr / 2, e], [gr / 2, -.001]])); } } }); }
-// anda com o carro inteiro ao longo do comprimento: para a origem ficar no meio dele
 export const anda = (o, dz) => Object.fromEntries(Object.entries(o).map(([k, m]) => [k, { ...m, V: m.V.map(q => ({ ...q, p: [q.p[0], q.p[1], q.p[2] + dz] })) }]));

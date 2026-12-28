@@ -1,8 +1,3 @@
-// Acusa arquivo gerado por pipeline/blood que ficou velho: o que o gerador lê mudou e a saída que vem dali não. Essa saída é a principal (a primeira
-// da lista), menos para as entradas de "para", que dizem a saída de cada uma. A tabela é origens.json.
-//   node pipeline/blood/origens.mjs              confere a tabela no último commit: caminhos que existem, todo script listado
-//   node pipeline/blood/origens.mjs <base>       e julga os commits de <base>...HEAD, como o CI faz num PR
-// Mudança que não muda a saída, ou refeita que deu o mesmo arquivo: uma linha num commit do PR, "Gerado-ok: pele.mjs: <por quê>".
 import { execFileSync } from 'node:child_process'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const RAIZ = fileURLToPath(new URL('../..', import.meta.url)), git = (...a) => execFileSync('git', a, { cwd: RAIZ, encoding: 'utf8', maxBuffer: 1 << 28 }).trim();
 const linhas = s => s ? s.split('\n') : [], memo = new Map(), uma = (k, f) => memo.has(k) ? memo.get(k) : (memo.set(k, f()), memo.get(k));

@@ -1,4 +1,3 @@
-// Scania 111 S, o jacaré: bicudo laranja dos anos 70 e 80, trucado com graneleiro.
 import { caminhao } from './caminhao.js'; export { MATERIAIS, ALIVIO } from './caminhao.js';
 export const carro = caminhao({
   L: 9.80, bico: 2.28, piso: 1.28, alto: 2.76, meia: 1.13, base: .66, sobe: .38, paraBarro: -.35, eixo: [.99, .91], cx: .50, zB: .2, colunaB: 1, pneu: { r: .530, aro: .278, larg: .28, vao: .06 }, arco: { r: .62, y: .56 },

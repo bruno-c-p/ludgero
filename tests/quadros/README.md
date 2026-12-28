@@ -1,0 +1,53 @@
+# Comparar a fluidez de dois commits
+
+```sh
+node tests/quadros/quadros.mjs mede --commits=main,HEAD     # mede os dois, alternados, e compara
+node tests/quadros/quadros.mjs compara A.json B.json        # compara de novo dois arquivos gravados
+node tests/quadros/quadros.mjs mede --rapida                # só confere que o comando funciona
+node --test tests/quadros/teste.mjs                         # contas e recusas, sem navegador
+```
+
+Sem argumentos, o comando mostra todas as opções. Ele precisa do Playwright e do Chromium dele, como os outros testes. A rodada padrão tem 5 repetições de 7 cenas em cada commit e deve levar uns 13 minutos num MacBook M1, pela conta dos ensaios curtos. Deixe a máquina na tomada e sem outro teste, navegador ou jogo aberto.
+
+## O que ele faz
+
+1. Tira a pasta `game` de cada commit do git e a serve localmente. O que não está em commit não entra. As cópias ficam na pasta temporária do sistema, uns 320 MB para cada versão do jogo.
+2. Abre o jogo com `?medir&tempos` num Chromium sem janela, com perfil novo a cada repetição. No lugar de `game/blood/medir.js` entrega `pagina.js`, então os dois commits são medidos pelo mesmo código. O resto do jogo não muda.
+3. Com mais de uma repetição, abre cada commit uma vez e joga fora. Depois alterna: A, B, B, A, A, B...
+4. Em cada cena, põe o jogador no lugar e na hora marcados, espera a cidade, pinta 3 segundos sem contar e mede 5.
+5. Grava um JSON por commit, com todos os quadros, uma foto de cada cena da primeira repetição e `comparacao.json`.
+
+O relógio da página é fixo. O jogo sorteia pelo minuto os modelos que estão no trânsito, e sem isso duas rodadas teriam carros diferentes.
+
+## Os números
+
+**Abertura.** Milissegundos desde o começo da página até cada etapa do `?tempos`. O veredito usa só `aberto`. Os arquivos vêm do próprio computador, então o tempo de rede de quem joga não aparece.
+
+**Execução.** p50, p95 e p99 do tempo de quadro em cada repetição. A tabela mostra a mediana das repetições, com a menor e a maior. O p95 pede 20 quadros e o p99 pede 100.
+
+| `--ritmo` | O que é um quadro | Para que serve |
+|---|---|---|
+| `livre` | do começo do quadro até a placa terminar, um por vez | comparar o custo entre commits |
+| `tela` | intervalo entre dois quadros pintados no ritmo da tela | ver quadro perdido; abaixo do ritmo da tela, não mostra ganho |
+
+`processador p50` é o tempo do quadro gasto no JavaScript e no WebAssembly. `limite` diz se a maior parte do quadro foi do processador ou da placa, ou se a tela segurou o ritmo.
+
+## Quando não há veredito
+
+`compara` sai com 5 e não mostra diferença se mudar a máquina, o sistema, a energia, o navegador, a placa, a resolução pintada, a qualidade, a escala, as cenas, a duração ou o código que mede.
+
+Os números aparecem, mas como `inconclusivo`, com menos de 5 repetições, falha na página, máquina ocupada, placa simulada ou commits medidos em rodadas separadas.
+
+`mais rápido` e `mais lento` pedem p abaixo de 0,01 na soma dos postos. Com 5 repetições de cada lado, isso só acontece quando todas as de um commit ficam de um lado das do outro. São 29 comparações na rodada padrão, então espere um alarme falso a cada quatro rodadas. Confirme repetindo a rodada. `--commits=HEAD,HEAD` mostra o ruído da máquina.
+
+## Limites
+
+- `aberto` não é a primeira visita de alguém. Num M1, a primeira abertura de todas levou 33 s e as seguintes, 5 s, mesmo com perfil novo. A causa provável é o sistema guardar os programas da placa e os arquivos já lidos. O ensaio serve para jogar fora essa primeira.
+- `livre` não deixa o processador e a placa trabalharem ao mesmo tempo, como no jogo normal. Serve para comparar, e 1000 dividido por ele não é o fps de quem joga.
+- Sem janela, não entra o custo de mostrar a imagem no monitor.
+- Trânsito e pessoas começam do mesmo sorteio, mas seguem o tempo real e variam entre repetições. O JSON guarda desenhos, triângulos, carros e pessoas de cada cena para conferir.
+- Máquina ocupada é processador acima de 35% ou placa acima de 30% com o Chromium da medida fechado. A leitura é antes e depois de cada repetição, e não durante. O uso da placa só é lido no Mac.
+- Vale para a máquina e o Chromium da rodada. Não mede celular, Safari nem Firefox.
+- O commit precisa ter `game/blood/medir.js` e o `?tempos`.
+
+Saídas: 0 certo, 1 falha numa repetição, 2 pedido errado, 3 máquina ocupada, 4 sem placa real, 5 medidas incompatíveis.

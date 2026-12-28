@@ -1,9 +1,6 @@
-// O que a página faz quando a rede falha: um arquivo que para no meio, que vem de outra versão ou que nunca vem certo, e um programa de outra versão.
-// Tem que tentar de novo e abrir ou, quando não dá, dizer isso na tela. Uso: node tests/blood/rede_ruim.mjs [parte do nome do caso]
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../game');
 const TIPO = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', css: 'text/css', jpg: 'image/jpeg' };
-// caso: arquivo, quantas vezes falha, como falha e o que a tela tem que dizer (nada: tem que abrir)
 const CASOS = [
   ['parado no meio', '/blood/mundo.json', 1, 'para'], ['programa parado no meio', '/blood/jogo.wasm', 1, 'para'], ['sem resposta', '/blood/guias.bin', 1, 'cala'],
   ['de outra versão', '/blood/guias.bin', 5, 'troca'], ['nunca vem certo', '/blood/guias.bin', 1e9, 'troca', /Não consegui baixar/], ['foto que nunca vem certa', '/blood/mato1.webp', 1e9, 'cauda'],

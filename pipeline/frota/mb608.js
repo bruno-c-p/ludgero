@@ -1,4 +1,3 @@
-// Mercedes-Benz L 608 D, a primeira 608 dos anos 70 e 80: leve, focinho curto e farol redondo.
 import { caminhao } from './caminhao.js'; export { MATERIAIS, ALIVIO } from './caminhao.js';
 export const carro = caminhao({ teto: { sol: [2.06, .13, .08] }, zonas: [[(x, y, z) => z < .75 ? 1 : Math.abs(y - .96) - .15, 'preto']],
   L: 5.90, bico: 1.24, piso: .82, alto: 2.26, meia: 1.02, base: .48, sobe: .30, paraBarro: -.2, eixo: [.86, .76], cx: .44, zB: .3, pneu: { r: .392, aro: .212, larg: .19, vao: .04, furos: 6 },

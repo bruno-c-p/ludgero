@@ -1,4 +1,3 @@
-// Mercedes-Benz Accelo 1117, o leve de entrega de hoje, com baú.
 import { caminhao } from './caminhao.js'; export { MATERIAIS, ALIVIO } from './caminhao.js';
 export const carro = caminhao({
   L: 6.95, bico: 1.08, piso: .94, alto: 2.46, meia: 1.08, base: .36, sobe: .20, eixo: [.90, .81], cx: .49, pneu: { r: .398, aro: .226, larg: .23, vao: .04 },

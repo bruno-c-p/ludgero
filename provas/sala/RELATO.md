@@ -4,13 +4,13 @@ As provas rodam a classe `Sala` de verdade. `mundo.mjs` só finge a plataforma d
 
 | Código | O que o código supõe | Onde | Veredito | Como |
 |---|---|---|---|---|
-| S-CARROS | Cada carro tem no máximo um motorista, que é o dono e está na sala, e ninguém tira do volante quem dirige | `estado`, `sai`, `fato` | PROVED | todos os 3.718 estados, 3 jogadores e 2 carros |
+| S-CARROS | Cada carro tem no máximo um motorista, que é o dono e está na sala, e ninguém tira do volante quem dirige | `estado`, `sai`, `fato` | PROVED | todos os 1.114 estados, 3 jogadores e 2 carros |
 | S-RUA-GENTE | Cada coisa da rua tem um dono só, presente, e a sala sabe quem a conhece | `cidade`, `olha`, `revisa` | PROVED | todos os 5.770 estados, 2 jogadores, 1 coisa |
 | S-RUA-PEGA | O mesmo, quando o carro da rua vira carro de jogador | `estado` | PROVED | todos os 2.690 estados, 2 jogadores, 1 coisa |
 | S-RUA-TRIO | O mesmo, com três jogadores | `revisa`, `avisaDono` | PROVED | todos os 64.586 estados, 3 jogadores, 1 coisa |
 | S-RUA-POLICIA, S-POLICIA | O mesmo, para a polícia | `revisa` | REFUTED | busca e repetição no workerd |
-| S-SONO-SOME | Depois de dormir, a sala ainda tem o carro em que alguém está | `estado`, construtor | REFUTED | repetição no workerd |
-| S-SONO-ROUBA | Depois de dormir, ninguém toma o volante de quem dirige | construtor | REFUTED | repetição no workerd |
+| S-SONO | A sala acorda com os mesmos carros, no mesmo lugar e com o mesmo motorista | `estado`, `fora`, `sai`, construtor | PROVED | todos os 807 estados, 2 jogadores e 1 carro |
+| S-SONO-SOME, S-SONO-ROUBA | O mesmo, com quem chega depois do sono | construtor | TESTED, consertado | repetição no workerd e `servidor/teste.mjs` |
 | S-SONO-FANTASMA | Quem sai leva embora o que simulava na tela dos outros | `sai`, `revisa` | REFUTED | repetição no workerd |
 | S-NOME | O apelido repassado é um texto inteiro | `texto` | REFUTED | entrada escolhida |
 | S-FECHANDO | O número de um jogador só volta a ser usado depois que tudo dele saiu | `webSocketMessage`, `todos` | LATENT | busca |
@@ -23,11 +23,11 @@ As provas rodam a classe `Sala` de verdade. `mundo.mjs` só finge a plataforma d
 | S-CORRIDA | Quem entra quando outro sai não herda o número antes do `tchau` | `entra`, `sai` | TESTED | centenas de trocas no workerd por rodada |
 | S-CHAVE | A chave de volta de um jogador não vai para outro | `entra` | TESTED | recados de uma sessão |
 
-`defeitos.mjs` estraga uma cópia da sala de dez jeitos, e as buscas percebem os dez.
+`defeitos.mjs` estraga uma cópia da sala de treze jeitos, e as buscas percebem os treze.
 
 ## O que quebra
 
-**S-SONO-SOME e S-SONO-ROUBA.** Com todas as abas escondidas, ninguém manda recado e a sala dorme depois de uns 10 s. Ao acordar ela lê os carros do banco, mas `estado` só grava carro parado. Um carro que nunca parou some para quem chega, que vê o motorista sem carro. Um que já parou volta para a vaga antiga, livre. Quem chega entra nele, e o motorista de antes é recusado quando volta. Menor conserto: gravar o carro também quando ele ganha motorista e, ao acordar, devolver o motorista pelo `p` guardado no anexo de cada conexão.
+**S-SONO-SOME e S-SONO-ROUBA (consertados).** Com todas as abas escondidas a sala dorme depois de uns 10 s. Ela só gravava carro parado: ao acordar, o carro de quem dirigia sumia ou voltava vazio à vaga antiga, e quem chegava podia levá-lo. Agora grava também quando o carro aparece, quando muda de motorista, quando o dono esconde a aba e quando ele sai. Ao acordar, o motorista volta se o anexo da conexão dele confirma o volante. Se a sala dorme sem ninguém avisar que escondeu a aba, o motorista volta, mas o lugar pode ser o da última gravação.
 
 **S-SONO-FANTASMA.** A cidade viva fica só na memória. Se a sala acorda por um jogador e o dono de um pedestre sai antes de contar tudo de novo, a sala não sabe que ele existia e não manda `some`. No jogo, `tchau` não mexe em `povo`, e `povo.blood:324` guarda para sempre quem tem `longe > 0`. A parte da sala foi repetida; a do jogo foi lida. Menor conserto: no `tchau`, o jogo tira o que era de quem saiu e não trocou de dono.
 

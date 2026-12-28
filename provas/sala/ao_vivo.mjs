@@ -17,12 +17,11 @@ const passou = async (de, para) => { de.diz(TIRO); exige(await para.ve('s', 9000
 const ve = async (j, t, o = t) => exige(await j.ve(t, 9000), 'não chegou ' + o);
 
 const casos = {
-  // quem dirige um carro que nunca parou, com todas as abas escondidas: quem chega não recebe o carro
-  async 'S-SONO-SOME'() { const a = await J('some'); a.diz(e(pessoa(1, 'a'), [carro('a', 1, 1)])); await ve(a, 'teu'); a.diz({ t: 'fora' }); await espera(SONO); const c = await J('some'); await ve(a, 'acordou'); exige(c.ola.g[0].p[8] === 'a', 'o motorista não está no carro'); return !c.ola.c.some(k => k[0] === 'a'); },
-  // o mesmo com um carro que já esteve parado: volta para a vaga antiga, livre, e quem chega leva
+  // quem dirige um carro que nunca parou, com todas as abas escondidas: quem chega tem de receber o carro, com o motorista
+  async 'S-SONO-SOME'() { const a = await J('some'); a.diz(e(pessoa(1, 'a'), [carro('a', 1, 1)])); await ve(a, 'teu'); a.diz({ t: 'fora' }); await espera(SONO); const c = await J('some'); await ve(a, 'acordou'); exige(c.ola.g[0].p[8] === 'a', 'o motorista não está no carro'); return !c.ola.c.some(k => k[0] === 'a' && k[3] === 1 && k[21] === a.ola.i); },
+  // o mesmo com um carro que já esteve parado: quem chega não pode levar
   async 'S-SONO-ROUBA'() {
-    const a = await J('rouba'); a.diz(e(pessoa(1), [carro('a', 0, 1, 5)])); await ve(a, 'teu'); a.diz(e(pessoa(1, 'a'), [carro('a', 1, 1, 900)])); await ve(a, 'teu'); a.diz({ t: 'fora' }); await espera(SONO); const c = await J('rouba'); await ve(a, 'acordou'); const k = c.ola.c.find(k => k[0] === 'a'); if (!k || k[5] !== 5 || k[3] !== 0) return false;
-    c.diz(e(pessoa(1, 'a'), [carro('a', 1, 1, 5)])); await ve(c, 'teu'); a.diz(e(pessoa(1, 'a'), [carro('a', 1, 0, 900)])); const n = await a.ve('n', 9000); return n?.c[21] === c.ola.i && n.c[3] === 1;
+    const a = await J('rouba'); a.diz(e(pessoa(1), [carro('a', 0, 1, 5)])); await ve(a, 'teu'); a.diz(e(pessoa(1, 'a'), [carro('a', 1, 1, 900)])); await ve(a, 'teu'); a.diz({ t: 'fora' }); await espera(SONO); const c = await J('rouba'); await ve(a, 'acordou'); c.diz(e(pessoa(1, 'a'), [carro('a', 1, 1, 5)])); const n = await c.ve('n', 9000); return !(n?.c[21] === a.ola.i && n.c[3] === 1 && n.c[5] === 900);
   },
   // o dono sai enquanto a sala acorda sem a rua: ninguém avisa quem ainda vê as coisas dele. b se cala antes, para a coisa não passar para ele
   async 'S-SONO-FANTASMA'() {
@@ -42,8 +41,8 @@ const r = Object.fromEntries(await Promise.all(Object.entries(casos).map(async (
 console.log('# corrida:', JSON.stringify(corrida));
 const v = k => r[k] === null ? 'OPEN' : r[k] ? 'REFUTED' : 'TESTED';
 relata([
-  ['S-SONO-SOME', v('S-SONO-SOME'), 'REFUTED', 'depois de dormir, a sala ainda tem todo carro em que alguém está'],
-  ['S-SONO-ROUBA', v('S-SONO-ROUBA'), 'REFUTED', 'depois de dormir, ninguém toma o volante de quem está dirigindo'],
+  ['S-SONO-SOME', v('S-SONO-SOME'), 'TESTED', 'depois de dormir, a sala ainda tem todo carro em que alguém está'],
+  ['S-SONO-ROUBA', v('S-SONO-ROUBA'), 'TESTED', 'depois de dormir, ninguém toma o volante de quem está dirigindo'],
   ['S-SONO-FANTASMA', v('S-SONO-FANTASMA'), 'REFUTED', 'quem sai leva embora o que simulava na tela dos outros'],
   ['S-POLICIA', v('S-POLICIA'), 'REFUTED', 'a polícia que um jogador simula é a mesma que os outros veem'],
   ['S-CORRIDA', v('S-CORRIDA'), 'TESTED', `quem entra no instante em que outro sai não herda o número antes do tchau (${corrida.voltas} trocas, ${corrida.outro} com a saída ainda a caminho)`],

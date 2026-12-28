@@ -8,7 +8,7 @@ const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), R = 
 const s = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(R, u); if (!f.startsWith(R) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': M[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0, '127.0.0.1');
 await new Promise(r => s.on('listening', r));
 let ruins = 0; const confere = (ok, nome, mais = '') => { console.log(ok ? 'ok' : 'RUIM', nome, mais); if (!ok) ruins++; };
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ args: ['--use-gl=angle', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 // praça com árvores entre 12 e 24 m, canteiro do posto e avenida: x, z, para onde olha
 const LUGARES = [['praça', -30, -20, 2.6], ['posto', 150, -260, 0], ['avenida', 29.5, -70.3, -2.29]];
 for (const fraco of [0, 1]) {

@@ -50,7 +50,7 @@ test('ea7e2c88: quem é pego pela lataria de um carro ou de uma picape sai em pa
 let colados = 0;
 test('ea7e2c88: colado do lado da porta, entra sem dar a volta no carro', () => paraTodo(8, s => ({ ...onde(s), folga: s.entre(0, .1), f: s.entre(-.2, .8) }), com(({ l, tipo, folga, f }) => {
   const num = poe(l, tipo); g.e.jogo_vai(g.j, ...ao(num, HX[tipo] + folga, f), 0, 15);
-  if (g.n(48) !== acha(num)) return; toca(ENTRA);
+  if (g.n(48) !== acha(num) || V(acha(num), 19) !== 1) return; toca(ENTRA); // 1: a porta do motorista está livre; com um carro do trânsito nela, dar a volta é o certo
   let antes = eu(), andou = 0; for (let q = 0; q < 600 && aPe(); q++) { anda(1, 1 / 60); if (!aPe()) break; const p = eu(); andou += dist(p, antes); antes = p; }
   if (!noVeiculo(num)) { assert.ok(andou < 4.5, `não entrou, e andou ${andou.toFixed(1)} m`); return; }
   colados++; assert.ok(andou < 4.5, `andou ${andou.toFixed(1)} m para entrar pela porta que estava do lado`); desce();

@@ -53,6 +53,8 @@ pub struct Jogo {
     junta: Vec<Junta>
     pub dobra: Dobra
     pub peso: f32 = 1.0
+    /// a partir de quando dá para desbugar de novo, no relógio do jogo
+    desbuga_de: f32 = 0.0
     pub botao: [f32; 16] = [0.0f32; 16]
     modelos: Vec<Modelo>, frota: Vec<Carro>, de_perto: Vec<Carro>, lendo: Vec<Lendo>, capacete: Peca, miudos: Carro, relogio: u32
     modo: u32, modo_carro: u32, largura: f32, pub estado: u32, gira_menu: f32, pub some_eu: bool
@@ -271,22 +273,98 @@ pub fn tira_oculto(h: u64, sim: u32) { std.hot.with_box_mut<Jogo, ()>(h) { j => 
 @export("jogo_aproxima")
 pub fn aproxima(h: u64, d: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.dist = limita(j.dist * std.f32.exp(d), 2.6, 9.0) } }
 
+/// Larga veículo, carona, embarque, queda e treino, e deixa quem joga em pé ali.
+priv fn Jogo.poe_de_pe(mut j: Jogo, x: f32, z: f32, yaw: f32) {
+    match j.dirige {
+        .Some(c) => j.carros[c].dono = .Ninguem
+        .None => {}
+    }
+    j.dirige = .None
+    j.carona = .None
+    j.embarque.tem = false
+    let q = j.quedas.de(0)
+    if q != NAO { j.quedas.tira(q) }
+    j.caido = 0.0
+    j.larga_treino(true)
+    j.eu = Pessoa { x, z, yaw, y: j.pisa_em(x, z, ALTO) }
+}
+
+priv fn Jogo.cabe_em_pe(mut j: Jogo, x: f32, y: f32, z: f32) -> bool {
+    j.cid.paredes.perto(x, z, 1.0, mut j.perto)
+    if j.cid.paredes.ocupa(j.perto, x, z, 0.6, y + 0.1, y + 1.8) { return false }
+    for c in j.carros { if modulo(c.y - y) < 4.0 && c.solido().empurra(x, z, 0.9).2 > 0.0 { return false } }
+    for p in j.povo.l { if modulo(p.y - y) < 2.0 && hip(p.x - x, p.z - z) < 0.9 { return false } }
+    for v in j.vacas.l { if hip(v.x - x, v.z - z) < 1.8 { return false } }
+    true
+}
+
+/// O chão livre mais perto, a pelo menos 2 m, para sair também do que prende sem estar nas paredes. Calçada e praça valem mais que rua, e rua mais que o resto.
+priv fn Jogo.lugar_seguro(mut j: Jogo) -> (f32, f32) {
+    let (x, _, z) = j.onde_esta()
+    let melhor = (x, z)
+    let menor: f32 = 1.0e9
+    for n in 2..=40u64 {
+        let d = n.to_f32()
+        if d >= menor { break }
+        for g in 0..24u64 {
+            let (s, c) = std.f32.sin_cos(g.to_f32() * 0.2618)
+            let px = x + s * d
+            let pz = z + c * d
+            if !j.m.tem(px, pz, 1.0) { continue }
+            let y = j.m.pisa(px, pz, ALTO)
+            let k = j.m.piso_de(px, pz, y)
+            if k == 5 || k == 6 { continue }
+            let custo = d + (if k == 4 || k == 8 { 0.0f32 } else if k >= 1 && k <= 3 { 4.0 } else { 12.0 })
+            if custo >= menor || !j.cabe_em_pe(px, y, pz) { continue }
+            menor = custo
+            melhor = (px, pz)
+        }
+    }
+    melhor
+}
+
+const ENTRE_DESBUGADAS: f32 = 30.0
+
+/// Saída de emergência, no menu de pausa: solta quem joga de tudo e põe em pé ali perto. Não mexe em saúde, dinheiro nem polícia.
+@export("jogo_desbuga")
+pub fn desbuga(h: u64) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        if j.pol.fim > 0.0 {
+            j.avisa("Calma, já já tu volta sozinho.")
+            return
+        }
+        if j.tempo < j.desbuga_de {
+            j.avisa("Dá pra desbugar de novo em ${std.f32.ceil(j.desbuga_de - j.tempo).to_u32()} s.")
+            return
+        }
+        let (x, z) = j.lugar_seguro()
+        match j.dirige {
+            .Some(c) => {
+                j.carros[c].pe = 0.0
+                j.carros[c].mao = true
+            }
+            .None => {}
+        }
+        j.poe_de_pe(x, z, j.e.yaw)
+        j.descendo = false
+        j.sobe = 1.0
+        j.larga_de_cima()
+        j.drone.est = .Guardado
+        j.corpo = Corpo { av: j.av }
+        j.desbuga_de = j.tempo + ENTRE_DESBUGADAS
+        j.avisa("Pronto, desbugado.")
+    }
+}
+
+/// Só para os testes: põe quem joga neste ponto, na altura que for.
+@export("jogo_enfia")
+pub fn enfia(h: u64, x: f32, y: f32, z: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.eu = Pessoa { x, y, z, yaw: j.eu.yaw } } }
+
 /// Leva o jogador para um lugar, olhando para `yaw`, numa hora do dia (para as medições).
 @export("jogo_vai")
 pub fn vai(h: u64, x: f32, z: f32, yaw: f32, hora: f32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
-        match j.dirige {
-            .Some(c) => j.carros[c].dono = .Ninguem
-            .None => {}
-        }
-        j.dirige = .None
-        j.carona = .None
-        j.embarque.tem = false
-        let q = j.quedas.de(0)
-        if q != NAO { j.quedas.tira(q) }
-        j.caido = 0.0
-        j.larga_treino(true)
-        j.eu = Pessoa { x, z, yaw, y: j.pisa_em(x, z, ALTO) }
+        j.poe_de_pe(x, z, yaw)
         j.e.yaw = yaw
         j.e.pitch = -0.12
         j.hora = hora

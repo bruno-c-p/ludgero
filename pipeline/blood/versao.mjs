@@ -1,32 +1,41 @@
-import fs from 'fs'; import path from 'path'; import { createHash } from 'crypto'; import { fileURLToPath } from 'url'; import { pacotes } from './pacotes.mjs'; import { contrato } from './contrato.mjs';
-const JOGO = fileURLToPath(new URL('../../game/', import.meta.url)), B = JOGO + 'blood/', le = f => fs.readFileSync(f, 'utf8');
-const soma = (f, n = 12) => createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, n), lista = d => fs.readdirSync(JOGO + d, { withFileTypes: true }).filter(x => x.isFile()).map(x => x.name).sort();
-const grava = (f, t) => { if (!fs.existsSync(f) || le(f) !== t) fs.writeFileSync(f, t); };
-grava(JOGO + 'js/proto.js', `export const PROTO = ${contrato(path.join(JOGO, '..'))};\n`);
-for (const f of ['blood/sala.js', '../servidor/src/sala.js']) if (!/^import .*\{ PROTO \} from '[./]*(game\/)?js\/proto\.js'/m.test(le(JOGO + f)) || /\bPROTO = /.test(le(JOGO + f))) throw Error(`game/${f}: a versão da sala vem de import { PROTO } from game/js/proto.js, e não escrita à mão`);
-const DADOS = ['blood', 'blood/pac', 'blood/piso', 'blood/chao', 'blood/detalhe', 'blood/portas', 'blood/relogios', 'arv', 'arv/c', 'arv/m', 'arv/q', 'arv/q/longe', 'data', 'data/frota', 'gente', 'gente/m', 'gente/musculo', 'mat', 'mat/m', 'mat/c', 'ceu'], SOMAS = {};
-const LISTAS = pacotes().map(l => JSON.stringify(l));
-for (const d of DADOS) SOMAS[d === 'blood' ? '' : d.startsWith('blood/') ? d.slice(6) + '/' : `../${d}/`] = lista(d).filter(f => /\.(bin|json|webp|jpg)$/.test(f)).map(f => `${f} ${soma(`${JOGO}${d}/${f}`, 8)}`).join('|');
-grava(B + 'somas.js', `export const WASM = '${soma(B + 'jogo.wasm')}';
-export const CEDO = ${LISTAS[0]}, CEDO_CELULAR = ${LISTAS[1]}, CEDO_COMPUTADOR = ${LISTAS[2]};
-export const SOMAS = ${JSON.stringify(SOMAS, null, 0).replaceAll('","', '",\n"')};
+import fs from 'fs'; import path from 'path'; import { createHash } from 'crypto'; import { fileURLToPath } from 'url'; import { packs } from './pacotes.mjs'; import { contract } from './contrato.mjs'; import { GENERATED, blank, isStamped } from './adopt.mjs'; import { staleWasm } from './built.mjs';
+// Writes proto.js, the packs and somas.js, and keeps hashes out of the files git keeps.
+//   --confere   writes nothing and fails when something is out of date. Checks jogo.wasm too
+//   --publish   also fills in the hash of every ?v=, the import map and the preload list. Only for a folder that will be published and never committed
+//   --no-wasm   for checks that never open the game: somas.js gets no hash for jogo.wasm. With --confere, checks only what git keeps
+const has = o => process.argv.includes(o), CHECK = has('--confere'), PUBLISH = has('--publish'), NO_WASM = has('--no-wasm'), stale = [];
+const fail = l => { console.error(l.join('\n')); process.exit(1); };
+if (!NO_WASM) { const why = staleWasm(); if (why) fail([why]); }
+const GAME = fileURLToPath(new URL('../../game/', import.meta.url)), B = GAME + 'blood/', read = f => fs.readFileSync(f, 'utf8');
+const hash = (f, n = 12) => createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, n), listFiles = d => fs.readdirSync(GAME + d, { withFileTypes: true }).filter(x => x.isFile()).map(x => x.name).sort();
+const write = (f, t) => { if (fs.existsSync(f) && read(f) === t) return; const name = path.relative(path.join(GAME, '..'), f); if (!CHECK) fs.writeFileSync(f, t); else if (!NO_WASM || !GENERATED.includes(name)) stale.push(name); };
+write(GAME + 'js/proto.js', `export const PROTO = ${contract(path.join(GAME, '..'))};\n`);
+for (const f of ['blood/sala.js', '../servidor/src/sala.js']) if (!/^import .*\{ PROTO \} from '[./]*(game\/)?js\/proto\.js'/m.test(read(GAME + f)) || /\bPROTO = /.test(read(GAME + f))) throw Error(`game/${f}: the room version comes from import { PROTO } from game/js/proto.js, not written by hand`);
+const DATA_DIRS = ['blood', 'blood/pac', 'blood/piso', 'blood/chao', 'blood/detalhe', 'blood/portas', 'blood/relogios', 'arv', 'arv/c', 'arv/m', 'arv/q', 'arv/q/longe', 'data', 'data/frota', 'gente', 'gente/m', 'gente/musculo', 'mat', 'mat/m', 'mat/c', 'ceu'], SUMS = {};
+const LISTS = packs().map(l => JSON.stringify(l));
+for (const d of DATA_DIRS) SUMS[d === 'blood' ? '' : d.startsWith('blood/') ? d.slice(6) + '/' : `../${d}/`] = listFiles(d).filter(f => /\.(bin|json|webp|jpg)$/.test(f)).map(f => `${f} ${hash(`${GAME}${d}/${f}`, 8)}`).join('|');
+write(B + 'somas.js', `export const WASM = '${NO_WASM ? '' : hash(B + 'jogo.wasm')}';
+export const CEDO = ${LISTS[0]}, CEDO_CELULAR = ${LISTS[1]}, CEDO_COMPUTADOR = ${LISTS[2]};
+export const SOMAS = ${JSON.stringify(SUMS, null, 0).replaceAll('","', '",\n"')};
 `);
-const QUEM = [...lista('blood').filter(f => /\.(js|css)$/.test(f)), 'index.html'], REF = /([\w./]+\.(?:js|css|bin))\?v=\w*/g;
-const js = d => lista(d).filter(f => f.endsWith('.js')).map(f => `../${d}/${f}`), MODULOS = ['js', 'js/frota', 'js/som'].flatMap(js), mapa = Object.fromEntries(MODULOS.map(u => [u, `${u}?v=${soma(path.join(B, u))}`]));
-mapa['../js/pedalada.js'] = `./pedalada.js?v=${soma(B + 'pedalada.js')}`;
-const PRE = /<!--pre-->.*?<!--\/pre-->/s, MAPA = /<script type="importmap">.*?<\/script>/s;
-// tudo o que é importado na abertura, de uma vez: sem isto o navegador só descobre cada módulo depois de ler o que o chama
-function carregados() {
-  const vistos = new Set(), anda = f => { if (vistos.has(f)) return; vistos.add(f); for (const m of le(f).matchAll(/(?:^|[;\s])(?:import|export)\s[^;'"()]*?from\s*'([^'?]+)[^']*'/g)) { const u = path.resolve(path.dirname(f), m[1]), rel = path.relative(B, u); anda(mapa[rel] ? path.resolve(B, mapa[rel].split('?')[0]) : u); } };
-  anda(B + 'ponte.js'); for (const f of ['mudanca.js', 'menu.js']) anda(JOGO + 'js/' + f);
-  return [...vistos].map(f => { const rel = path.relative(B, f); return Object.values(mapa).find(x => x.replace(/^\.\//, '').split('?')[0] === rel)?.replace(/^\.\//, '') || `${rel}?v=${soma(f)}`; });
+const STAMPED = [...listFiles('blood').filter(f => /\.(js|css)$/.test(f)), 'index.html'], REF = /([\w./]+\.(?:js|css|bin))\?v=\w*/g;
+const js = d => listFiles(d).filter(f => f.endsWith('.js')).map(f => `../${d}/${f}`), MODULES = ['js', 'js/frota', 'js/som'].flatMap(js), importMap = Object.fromEntries(MODULES.map(u => [u, `${u}?v=${hash(path.join(B, u))}`]));
+importMap['../js/pedalada.js'] = `./pedalada.js?v=${hash(B + 'pedalada.js')}`;
+const PRE = /<!--pre-->.*?<!--\/pre-->/s, IMPORT_MAP = /<script type="importmap">.*?<\/script>/s;
+// everything imported at startup, all at once: without this the browser finds each module only after reading the one that imports it
+function preloaded() {
+  const seen = new Set(), visit = f => { if (seen.has(f)) return; seen.add(f); for (const m of read(f).matchAll(/(?:^|[;\s])(?:import|export)\s[^;'"()]*?from\s*'([^'?]+)[^']*'/g)) { const u = path.resolve(path.dirname(f), m[1]), rel = path.relative(B, u); visit(importMap[rel] ? path.resolve(B, importMap[rel].split('?')[0]) : u); } };
+  visit(B + 'ponte.js'); for (const f of ['mudanca.js', 'menu.js']) visit(GAME + 'js/' + f);
+  return [...seen].map(f => { const rel = path.relative(B, f); return Object.values(importMap).find(x => x.replace(/^\.\//, '').split('?')[0] === rel)?.replace(/^\.\//, '') || `${rel}?v=${hash(f)}`; });
 }
-for (let volta = 0, mudou = true; mudou; volta++) {
-  if (volta > 20) throw Error('os arquivos se chamam em círculo'); mudou = false;
-  for (const f of QUEM) {
-    const a = le(B + f); let n = a.replace(REF, (t, u) => { const g = path.resolve(B, u); return fs.existsSync(g) ? `${u}?v=${soma(g)}` : t; });
-    if (f === 'index.html') { if (!PRE.test(n) || !MAPA.test(n)) throw Error('index.html mudou: não achei onde pôr os módulos'); n = n.replace(MAPA, () => `<script type="importmap">${JSON.stringify({ imports: mapa })}</script>`).replace(PRE, () => `<!--pre-->${carregados().map(u => `<link rel="modulepreload" href="${u}">`).join('')}<!--/pre-->`); }
-    if (n !== a) { fs.writeFileSync(B + f, n); mudou = true; }
+if (!PUBLISH) for (const f of STAMPED) if (isStamped('game/blood/' + f)) write(B + f, blank(read(B + f)));
+if (stale.length) fail(['Out of date: ' + stale.join(', ') + '. Run pipeline/blood/compila.sh']);
+for (let round = 0, changed = PUBLISH; changed; round++) {
+  if (round > 20) throw Error('the files reference each other in a circle'); changed = false;
+  for (const f of STAMPED) {
+    const a = read(B + f); let n = a.replace(REF, (t, u) => { const g = path.resolve(B, u); return fs.existsSync(g) ? `${u}?v=${hash(g)}` : t; });
+    if (f === 'index.html') { if (!PRE.test(n) || !IMPORT_MAP.test(n)) throw Error('index.html changed: could not find where to put the modules'); n = n.replace(IMPORT_MAP, () => `<script type="importmap">${JSON.stringify({ imports: importMap })}</script>`).replace(PRE, () => `<!--pre-->${preloaded().map(u => `<link rel="modulepreload" href="${u}">`).join('')}<!--/pre-->`); }
+    if (n !== a) { fs.writeFileSync(B + f, n); changed = true; }
   }
 }
-console.log('versão', soma(B + 'jogo.wasm'));
+if (!NO_WASM) console.log('version', hash(B + 'jogo.wasm'));

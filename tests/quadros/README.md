@@ -1,67 +1,69 @@
-# Comparar a fluidez de dois commits
+# Comparing the smoothness of two commits
 
 ```sh
-node tests/quadros/quadros.mjs mede --commits=main,HEAD     # mede os dois, alternados, e compara
-node tests/quadros/quadros.mjs compara A.json B.json        # compara de novo dois arquivos gravados
-node tests/quadros/quadros.mjs mede --rapida                # só confere que o comando funciona
-node --test tests/quadros/teste.mjs                         # contas e recusas, sem navegador
+node tests/quadros/quadros.mjs mede --commits=main,HEAD     # measures both, alternating, and compares
+node tests/quadros/quadros.mjs compara A.json B.json        # compares two saved files again
+node tests/quadros/quadros.mjs mede --rapida                # only checks that the command works
+node --test tests/quadros/teste.mjs                         # calculations and refusals, no browser
 ```
 
-Sem argumentos, o comando mostra todas as opções. Ele precisa do Playwright e do Chromium dele, como os outros testes. A rodada padrão tem 5 repetições de 7 cenas em cada commit e deve levar uns 13 minutos num MacBook M1, pela conta dos ensaios curtos. Deixe a máquina na tomada e sem outro teste, navegador ou jogo aberto. Se ela for dividida com outros testes, `--espera=40` espera até 40 minutos pela máquina livre antes de cada repetição e refaz as que foram disputadas.
+Without arguments, the command shows every option. It needs Playwright and its Chromium, like the other tests. The default session has 5 runs of 7 scenes on each commit and should take about 13 minutes on a MacBook M1, judging by the short rehearsals. Keep the machine plugged in, with no other test, browser or game open. If it is shared with other tests, `--espera=40` waits up to 40 minutes in total for the machine to be free before each run, and redoes the contended ones.
 
-## O que ele faz
+The command, its options, the scene names and the fields in the JSON files are in Portuguese because the saved baseline depends on them. `ajuste.regua` is a hash of `pagina.js`, of the function injected into the page (`inPage`), of the scenes and of the clock. Changing the text of any of them, even a variable name, makes `base/m4.json` incompatible.
 
-1. Tira a pasta `game` de cada commit do git e a serve localmente. O que não está em commit não entra. As cópias ficam na pasta temporária do sistema, uns 320 MB para cada versão do jogo.
-2. Abre o jogo com `?medir&tempos` num Chromium sem janela, com perfil novo a cada repetição. No lugar de `game/blood/medir.js` entrega `pagina.js`, então os dois commits são medidos pelo mesmo código. O resto do jogo não muda.
-3. Com mais de uma repetição, abre cada commit uma vez e joga fora. Depois alterna: A, B, B, A, A, B...
-4. Em cada cena, põe o jogador no lugar e na hora marcados, espera a cidade, pinta 3 segundos sem contar e mede 5.
-5. Grava um JSON por commit, com todos os quadros, uma foto de cada cena da primeira repetição e `comparacao.json`.
+## What it does
 
-O relógio da página é fixo. O jogo sorteia pelo minuto os modelos que estão no trânsito, e sem isso duas rodadas teriam carros diferentes.
+1. Takes the game of each commit as the site publishes it and serves it locally. A commit that does not carry `jogo.wasm` is built first (`pipeline/blood/game_at.mjs`), which needs Blood unless this folder has a build of the same Blood code. What is not in a commit is left out. The copies stay in the system's temporary folder, about 320 MB for each version of the game.
+2. Opens the game with `?medir&tempos` in a Chromium without a window, with a new profile for each run. In place of `game/blood/medir.js` it delivers `pagina.js`, so both commits are measured by the same code. The rest of the game does not change.
+3. With more than one run, opens each commit once and discards it. Then it alternates: A, B, B, A, A, B...
+4. In each scene, puts the player at the set place and hour, waits for the city, paints 3 seconds without counting and measures 5.
+5. Saves one JSON file per commit, with every frame, a photo of each scene from the first run, and `comparacao.json`.
 
-## Os números
+The page clock is fixed. The game uses the minute to draw which models are in traffic, and without that two sessions would have different cars.
 
-**Abertura.** Milissegundos desde o começo da página até cada etapa do `?tempos`. O veredito usa só `aberto`. Os arquivos vêm do próprio computador, então o tempo de rede de quem joga não aparece.
+## The numbers
 
-**Execução.** p50, p95 e p99 do tempo de quadro em cada repetição. A tabela mostra a mediana das repetições, com a menor e a maior. O p95 pede 20 quadros e o p99 pede 100.
+**Startup.** Milliseconds from the start of the page to each step of `?tempos`. The verdict uses only `aberto`, shown as startup. The files come from the computer itself, so a player's network time does not appear.
 
-| `--ritmo` | O que é um quadro | Para que serve |
+**Execution.** p50, p95 and p99 of the frame time in each run. The table shows the median of the runs, with the lowest and the highest. p95 needs 20 frames and p99 needs 100.
+
+| `--ritmo` | What a frame is | What it is for |
 |---|---|---|
-| `livre` | do começo do quadro até a placa terminar, um por vez | comparar o custo entre commits |
-| `tela` | intervalo entre dois quadros pintados no ritmo da tela | ver quadro perdido; abaixo do ritmo da tela, não mostra ganho |
+| `livre` | from the start of the frame until the GPU finishes, one at a time | comparing the cost between commits |
+| `tela` | interval between two frames painted at the display pace | seeing lost frames; below the display pace, it shows no gain |
 
-`processador p50` é o tempo do quadro gasto no JavaScript e no WebAssembly. `espera da placa p50` é o resto do quadro, só com `--ritmo=livre`: a placa trabalhando e as chamadas sendo repassadas a ela. O cronômetro da placa (`EXT_disjoint_timer_query_webgl2`) não é usado porque no Mac ele passa do tempo do próprio quadro. `processo da placa` é o processador que o Chromium gasta, em outro processo, para repassar as chamadas à placa, em média por quadro. `limite` diz se a maior parte do quadro foi do processador ou da placa, ou se a tela segurou o ritmo.
+`CPU p50` is the part of the frame spent in JavaScript and WebAssembly. `GPU wait p50` is the rest of the frame, only with `--ritmo=livre`: the GPU working and the calls being passed on to it. The GPU timer (`EXT_disjoint_timer_query_webgl2`) is not used because on a Mac it exceeds the time of the frame itself. `GPU process` is the CPU time Chromium spends, in another process, to pass the calls to the GPU, on average per frame. `limit` says whether most of the frame went to the CPU or the GPU, or whether the display held the pace.
 
-**Memória.** Em MB, com a cidade aberta e depois das cenas. `JavaScript` é o que sobra depois de uma coleta de lixo. `processo da página` e `processo da placa` são o que o sistema cobra de cada um (`footprint`), só no Mac. O da placa inclui malhas, fotos e alvos. O veredito usa a medida depois das cenas.
+**Memory.** In MB, with the city open and after the scenes. `JavaScript` is what is left after a garbage collection. `page process` and `GPU process` are what the system charges to each one (`footprint`), only on a Mac. The GPU one includes meshes, photos and targets. The verdict uses the measurement after the scenes.
 
-## A medida de referência
+## The reference measurement
 
-`base/m4.json` é uma rodada padrão num Mac mini M4, em 29/12/2026, com o jogo da `main` em `c1b24568`. Para medir de novo quando o jogo mudar:
+`base/m4.json` is a default session on a Mac mini M4, on 2026-12-29, with the game from `main` at `c1b24568`. To measure again when the game changes:
 
 ```sh
 node tests/quadros/quadros.mjs mede --commits=main --espera=10 --saida=/tmp/base
-node tests/quadros/quadros.mjs compara tests/quadros/base/m4.json /tmp/base/1-*.json   # sem veredito, só para olhar
+node tests/quadros/quadros.mjs compara tests/quadros/base/m4.json /tmp/base/1-*.json   # no verdict, only to look at
 cp /tmp/base/1-*.json tests/quadros/base/m4.json
 ```
 
-Só troque o arquivo por uma rodada na mesma máquina, com as 5 repetições, sem falha e sem máquina ocupada. Para saber se uma mudança ajudou, meça os dois commits juntos (`--commits=main,HEAD`): comparar com o arquivo mostra os números, mas nunca dá veredito.
+Only replace the file with a session from the same machine, with the 5 runs, no failure and no busy machine. To know whether a change helped, measure both commits together (`--commits=main,HEAD`): comparing with the file shows the numbers, but never gives a verdict.
 
-## Quando não há veredito
+## When there is no verdict
 
-`compara` sai com 5 e não mostra diferença se mudar a máquina, o sistema, a energia, o navegador, a placa, a resolução pintada, a qualidade, a escala, as cenas, a duração ou o código que mede.
+`compara` exits with 5 and shows no difference if the machine, the system, the power source, the browser, the GPU, the painted resolution, the quality, the scale, the scenes, the duration or the measuring code changes.
 
-Os números aparecem, mas como `inconclusivo`, com menos de 5 repetições, falha na página, máquina ocupada, placa simulada ou commits medidos em rodadas separadas.
+The numbers appear, but as `inconclusive`, with fewer than 5 runs, a failure in the page, a busy machine, a simulated GPU or commits measured in separate sessions.
 
-`mais rápido` e `mais lento` pedem p abaixo de 0,01 na soma dos postos. Com 5 repetições de cada lado, isso só acontece quando todas as de um commit ficam de um lado das do outro. São 47 comparações na rodada padrão, então espere um alarme falso a cada três rodadas. Confirme repetindo a rodada. `--commits=HEAD,HEAD` mostra o ruído da máquina.
+`faster` and `slower` need p below 0.01 in the rank sum. With 5 runs on each side, that only happens when all the runs of one commit fall on one side of the other's. There are 47 comparisons in the default session, so expect one false alarm every three sessions. Confirm by repeating the session. `--commits=HEAD,HEAD` shows the noise of the machine.
 
-## Limites
+## Limits
 
-- `aberto` não é a primeira visita de alguém. Num M1, a primeira abertura de todas levou 33 s e as seguintes, 5 s, mesmo com perfil novo. A causa provável é o sistema guardar os programas da placa e os arquivos já lidos. O ensaio serve para jogar fora essa primeira.
-- `livre` não deixa o processador e a placa trabalharem ao mesmo tempo, como no jogo normal. Serve para comparar, e 1000 dividido por ele não é o fps de quem joga.
-- Sem janela, não entra o custo de mostrar a imagem no monitor.
-- Trânsito e pessoas começam do mesmo sorteio, mas seguem o tempo real e variam entre repetições. O JSON guarda desenhos, triângulos, carros e pessoas de cada cena para conferir.
-- Máquina ocupada é processador acima de 35% ou placa acima de 30% com o Chromium da medida fechado, antes ou depois de cada repetição, ou outros programas acima de 35% do processador durante uma cena. O uso da placa por outros programas durante a cena não é visto, e fora dela só é lido no Mac.
-- Vale para a máquina e o Chromium da rodada. Não mede celular, Safari nem Firefox.
-- O commit precisa ter `game/blood/medir.js` e o `?tempos`.
+- `aberto` is not anyone's first visit. On an M1, the very first startup took 33 s and the following ones 5 s, even with a new profile. The likely cause is the system keeping the GPU programs and the files already read. The rehearsal is there to discard that first one.
+- `livre` does not let the CPU and the GPU work at the same time, as in the normal game. It is for comparing, and 1000 divided by it is not the player's fps.
+- Without a window, the cost of showing the image on the monitor is left out.
+- Traffic and people start from the same draw, but follow real time and vary between runs. The JSON file keeps the draws, triangles, cars and people of each scene for checking.
+- A busy machine means CPU above 35% or GPU above 30% with the measuring Chromium closed, before or after each run, or other programs above 35% of the CPU during a scene. GPU use by other programs during the scene is not seen, and outside it is only read on a Mac.
+- It holds for the machine and the Chromium of the session. It does not measure phones, Safari or Firefox.
+- The commit must have `game/blood/medir.js` and `?tempos`.
 
-Saídas: 0 certo, 1 falha numa repetição, 2 pedido errado, 3 máquina ocupada, 4 sem placa real, 5 medidas incompatíveis.
+Exit codes: 0 correct, 1 failure in a run, 2 wrong request, 3 busy machine, 4 no real GPU, 5 incompatible measurements.

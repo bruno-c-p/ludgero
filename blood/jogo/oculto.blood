@@ -16,33 +16,39 @@ priv fn longe_do_lado(p: f32, meio: f32) -> bool {
 }
 
 @overflow(wrap)
-pub fn cantos_de(f: Malha, de: u64) -> Vec<(f32, f32, u32)> {
-    let l: Vec<(f32, f32, u32)> = Vec.with_capacity((f.i.len() - de) / 3)
+/// The wall triangles of the mesh from index `de` on: x, y and z of the three corners, nine numbers each.
+pub fn cantos_de(f: Malha, de: u64) -> Vec<f32> {
+    let l: Vec<f32> = Vec.with_capacity((f.i.len() - de) * 3)
     for t in de / 3..f.i.len() / 3 {
-        let i = f.i[t * 3]
-        if da_parede(f.v[i.to_u64() * PASSO + 3] >> 24) { l.push((f.x(i), f.z(i), t.to_u32())) }
+        if !da_parede(f.v[f.i[t * 3].to_u64() * PASSO + 3] >> 24) { continue }
+        for k in 0..3u64 {
+            let i = f.i[t * 3 + k]
+            l.push(f.x(i))
+            l.push(f.y(i))
+            l.push(f.z(i))
+        }
     }
     l
 }
 
 @overflow(wrap)
-pub fn tampas_de(f: Malha, cantos: [(f32, f32, u32)], s: Solido, mut fica: Vec<Solido>) {
+pub fn tampas_de(cantos: [f32], s: Solido, mut fica: Vec<Solido>) {
     let ny = std.num.min(((s.topo - s.base) / PASSO_TAMPA).to_u64(), 160u64)
     let nu = std.num.min((s.hx * 2.0 / PASSO_TAMPA).to_u64(), 400u64)
     let nv = std.num.min((s.hz * 2.0 / PASSO_TAMPA).to_u64(), 400u64)
     if ny < 8 || (nu < 8 && nv < 8) { return }
     let lados: [Vec<bool>; 4] = [Vec.filled(nv * ny, false), Vec.filled(nv * ny, false), Vec.filled(nu * ny, false), Vec.filled(nu * ny, false)]
-    for (x, z, qual) in cantos {
+    for t in 0..cantos.len() / 9 {
+        let x = cantos[t * 9]
+        let z = cantos[t * 9 + 2]
         if longe_do_lado((x - s.x) * s.c + (z - s.z) * s.s, s.hx) && longe_do_lado((z - s.z) * s.c - (x - s.x) * s.s, s.hz) { continue }
-        let t = qual.to_u64()
         let p: [f32; 9] = [0.0f32; 9]
         for k in 0..3u64 {
-            let i = f.i[t * 3 + k]
-            let dx = f.x(i) - s.x
-            let dz = f.z(i) - s.z
+            let dx = cantos[t * 9 + k * 3] - s.x
+            let dz = cantos[t * 9 + k * 3 + 2] - s.z
             p[k * 3] = dx * s.c + dz * s.s
             p[k * 3 + 1] = dz * s.c - dx * s.s
-            p[k * 3 + 2] = f.y(i) - s.base
+            p[k * 3 + 2] = cantos[t * 9 + k * 3 + 1] - s.base
         }
         for lado in 0..4u64 {
             let eixo = lado / 2
@@ -224,6 +230,27 @@ priv fn Oculto.projeta(o: Oculto, x: f32, y: f32, z: f32) -> [f32; 3] {
 @inline
 priv fn Oculto.anda(o: Oculto, k: u64, d: f32) -> [f32; 3] { [(o.r[k] + o.f[k]) * d * 0.5 * GW.to_f32(), (o.u[k] + o.f[k]) * d * 0.5 * GH.to_f32(), o.f[k] * d] }
 
+// Every lane does the scalar tail's operations in the same order, without fused multiply-add, so both give the same bits.
+@overflow(wrap)
+priv fn fill_span(mut g: [f32], row: u64, from: u64, to: u64, a: [f32; 3], c: [f32; 3]) {
+    let x = from
+    let (a0, a1, a2) = (std.simd.f32x4.splat(a[0]), std.simd.f32x4.splat(a[1]), std.simd.f32x4.splat(a[2]))
+    let (c0, c1, c2) = (std.simd.f32x4.splat(c[0]), std.simd.f32x4.splat(c[1]), std.simd.f32x4.splat(c[2]))
+    while x + 4 <= to {
+        let xs = std.simd.f32x4.splat(x.to_f32()) + std.simd.f32x4.from_array([0.0, 1.0, 2.0, 3.0])
+        let v = std.simd.f32x4.min(a0 * xs + c0, std.simd.f32x4.min(a1 * xs + c1, a2 * xs + c2))
+        let old = std.simd.f32x4.load_slice(g, row + x)
+        std.simd.f32x4.store_slice(std.simd.f32x4.select(v > old, v, old), mut g, row + x)
+        x += 4
+    }
+    while x < to {
+        let h = x.to_f32()
+        let v = fast_min(a[0] * h + c[0], fast_min(a[1] * h + c[1], a[2] * h + c[2]))
+        if v > g[row + x] { g[row + x] = v }
+        x += 1
+    }
+}
+
 const QUINAS: [[u64; 2]; 12] = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]
 
 pub fn Oculto.poe(mut o: Oculto, s: Solido) {
@@ -269,13 +296,13 @@ pub fn Oculto.poe(mut o: Oculto, s: Solido) {
             y1 = t
         }
         if y1 < 0.0 || y0 > GH.to_f32() || y1 - y0 < 0.0001 { continue }
-        let k0 = std.f32.ceil(std.f32.max(y0, 0.0)).to_u64()
-        let k1 = std.f32.floor(std.f32.min(y1, GH.to_f32())).to_u64()
+        let k0 = std.f32.ceil(fast_max(y0, 0.0)).to_u64()
+        let k1 = std.f32.floor(fast_min(y1, GH.to_f32())).to_u64()
         let m = (x1 - x0) / (y1 - y0)
         for k in k0..k1 + 1 {
             let x = x0 + (k.to_f32() - y0) * m
-            l[k] = std.f32.min(l[k], x)
-            h[k] = std.f32.max(h[k], x)
+            l[k] = fast_min(l[k], x)
+            h[k] = fast_max(h[k], x)
         }
         if k0 <= k1 {
             baixo = std.num.min(baixo, k0)
@@ -295,25 +322,20 @@ pub fn Oculto.poe(mut o: Oculto, s: Solido) {
         let nf = (n[0] * o.f[0] + n[1] * o.f[1] + n[2] * o.f[2]) / d
         let a = nr * 2.0 / GW.to_f32()
         let b = nu * 2.0 / GH.to_f32()
-        pl[np] = [a, b, nf - nr - nu + std.f32.min(a, 0.0) + std.f32.min(b, 0.0)]
+        pl[np] = [a, b, nf - nr - nu + fast_min(a, 0.0) + fast_min(b, 0.0)]
         np += 1
     }
     if np == 0 { return }
     for y in baixo..alto {
-        let x0 = std.f32.max(std.f32.max(l[y], l[y + 1]), 0.0)
-        let x1 = std.f32.min(std.f32.min(h[y], h[y + 1]), GW.to_f32())
+        let x0 = fast_max(fast_max(l[y], l[y + 1]), 0.0)
+        let x1 = fast_min(fast_min(h[y], h[y + 1]), GW.to_f32())
         if x1 - x0 < 1.0 { continue }
         let c0 = pl[0][1] * y.to_f32() + pl[0][2]
         let k1 = if np > 1 { 1u64 } else { 0u64 }
         let k2 = if np > 2 { 2u64 } else { 0u64 }
         let c1 = pl[k1][1] * y.to_f32() + pl[k1][2]
         let c2 = pl[k2][1] * y.to_f32() + pl[k2][2]
-        let (a0, a1, a2) = (pl[0][0], pl[k1][0], pl[k2][0])
-        for i in y * GW + std.f32.ceil(x0).to_u64()..y * GW + std.f32.floor(x1).to_u64() {
-            let x = (i - y * GW).to_f32()
-            let v = std.f32.min(a0 * x + c0, std.f32.min(a1 * x + c1, a2 * x + c2))
-            if v > o.g[i] { o.g[i] = v }
-        }
+        fill_span(mut o.g, y * GW, std.f32.ceil(x0).to_u64(), std.f32.floor(x1).to_u64(), [pl[0][0], pl[k1][0], pl[k2][0]], [c0, c1, c2])
     }
 }
 
@@ -325,15 +347,11 @@ priv fn Oculto.u_inv(o: Oculto, k: u64) -> f32 { o.u[k] / (o.u[0] * o.u[0] + o.u
 
 priv fn Oculto.fecha(mut o: Oculto) {
     let n = GW / BLOCO
-    for i in 0..o.blocos.len() { o.blocos[i] = 1.0e9 }
-    for y in 0..GH {
-        for b in 0..n {
-            let k = y / BLOCO * n + b
-            let m = o.blocos[k]
-            let i = y * GW + b * BLOCO
-            for x in i..i + BLOCO { m = std.f32.min(m, o.g[x]) }
-            o.blocos[k] = m
-        }
+    for k in 0..o.blocos.len() {
+        let i = k / n * BLOCO * GW + k % n * BLOCO
+        let m = std.simd.f32x4.splat(1.0e9)
+        for y in 0..BLOCO { m = std.simd.f32x4.min(m, std.simd.f32x4.min(std.simd.f32x4.load_slice(o.g, i + y * GW), std.simd.f32x4.load_slice(o.g, i + y * GW + 4))) }
+        o.blocos[k] = std.simd.f32x4.reduce_min(m)
     }
 }
 
@@ -357,13 +375,13 @@ priv fn quatro(a: f32, x: f32, z: f32) -> simd<f32, 4> { std.simd.f32x4.from_arr
 @inline
 priv fn menor_canto(v: simd<f32, 4>) -> f32 {
     let a = std.simd.f32x4.to_array(v)
-    std.f32.min(std.f32.min(a[0], a[1]), std.f32.min(a[2], a[3]))
+    fast_min(fast_min(a[0], a[1]), fast_min(a[2], a[3]))
 }
 
 @inline
 priv fn maior_canto(v: simd<f32, 4>) -> f32 {
     let a = std.simd.f32x4.to_array(v)
-    std.f32.max(std.f32.max(a[0], a[1]), std.f32.max(a[2], a[3]))
+    fast_max(fast_max(a[0], a[1]), fast_max(a[2], a[3]))
 }
 
 pub fn Oculto.ainda_ve(mut o: Oculto, i: u64, k: u64, c: Caixa) -> bool {
@@ -428,11 +446,11 @@ pub fn Jogo.esconde(mut j: Jogo, pl: [f32; 24], cam: [f32; 3], r: [f32; 3], u: [
     j.oculto.comeca(cam, r, u, f)
     if !j.oculto.vale { return }
     for i in 0..j.cid.quadras.len() {
-        let q = j.cid.quadras[i]
-        let de_perto = q.perto.fase == .Pronta
-        let pc = if de_perto { q.perto } else { q.longe }
-        if pc.fase != .Pronta || pc.vaga.ni == 0 || pc.caixa.longe(cam[0], cam[2]) > ALCANCE_TAMPA || !ve_caixa(pl, pc.caixa) { continue }
-        for s in if de_perto { q.partes.tampas } else { q.partes_longe.tampas } { j.oculto.tenta(pl, s) }
+        let shown = j.cid.views.shown[i]
+        if shown != .Near && shown != .Far { continue }
+        let c = j.cid.views.bounds[i]
+        if c.longe(cam[0], cam[2]) > ALCANCE_TAMPA || !ve_caixa(pl, c) { continue }
+        if shown == .Near { for s in j.cid.quadras[i].partes.tampas { j.oculto.tenta(pl, s) } } else { for s in j.cid.quadras[i].partes_longe.tampas { j.oculto.tenta(pl, s) } }
     }
     for (_, s) in j.det.tampas { j.oculto.tenta(pl, s) }
     j.oculto.fecha()
@@ -463,11 +481,11 @@ test "só vira tampa o volume com as quatro paredes" {
     f.face([-1.0, -1.0, 7.0, 7.0, -1.0, 7.0, 7.0, 3.0, 7.0, -1.0, 3.0, 7.0], uv, t, 3.0, 1.0, 4.0)
     f.face([-1.0, -1.0, 1.0, -1.0, -1.0, 7.0, -1.0, 3.0, 7.0, -1.0, 3.0, 1.0], uv, t, 3.0, 1.0, 4.0)
     let l: Vec<Solido> = []
-    tampas_de(f, cantos_de(f, 0), s, mut l)
+    tampas_de(cantos_de(f, 0), s, mut l)
     assert l.len() == 3 && (l[0].hx < 0.1 || l[0].hz < 0.1)
     f.face([7.0, -1.0, 1.0, 7.0, -1.0, 7.0, 7.0, 3.0, 7.0, 7.0, 3.0, 1.0], uv, t, 3.0, 1.0, 4.0)
     l.clear()
-    tampas_de(f, cantos_de(f, 0), s, mut l)
+    tampas_de(cantos_de(f, 0), s, mut l)
     assert l.len() == 1 && l[0].topo > 2.7 && l[0].topo < 3.0 && l[0].hx < 4.0 && l[0].hx > 3.0
 }
 
@@ -504,5 +522,41 @@ test "a fileira cortada pelas arestas dá o mesmo que casinha por casinha" {
                 if caixa { assert g[y * 40 + x] == dentro } else { assert !g[y * 40 + x] }
             }
         }
+    }
+}
+
+test "the vector fill and block minimum give the same bits as one cell at a time" {
+    let seed: u32 = 2463534242
+    let o = Oculto.novo()
+    let expected: Vec<f32> = Vec.filled(GW * GH, 0.0)
+    for n in 0..300u64 {
+        let k: [f32; 6] = [0.0f32; 6]
+        for i in 0..6u64 {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223)
+            k[i] = ((seed >> 8) % 20001).to_f32() / 10000.0 - 1.0
+        }
+        let (a, c): ([f32; 3], [f32; 3]) = ([k[0] * 0.01, k[1] * 0.01, k[2] * 0.01], [k[3], k[4], k[5]])
+        let row = n % GH * GW
+        let from = n * 7 % 23
+        let to = from + n % 98
+        fill_span(mut o.g, row, from, to, a, c)
+        for x in from..to {
+            let h = x.to_f32()
+            let v = std.f32.min(a[0] * h + c[0], std.f32.min(a[1] * h + c[1], a[2] * h + c[2]))
+            if v > expected[row + x] { expected[row + x] = v }
+        }
+    }
+    let filled: u64 = 0
+    for i in 0..GW * GH {
+        assert o.g[i].to_bits() == expected[i].to_bits()
+        if expected[i] > 0.0 { filled += 1 }
+    }
+    assert filled > 500
+    for i in 0..GW * GH { o.g[i] += 1.0 }
+    o.fecha()
+    for b in 0..o.blocos.len() {
+        let m: f32 = 1.0e9
+        for y in 0..BLOCO { for x in 0..BLOCO { m = std.f32.min(m, o.g[(b / (GW / BLOCO) * BLOCO + y) * GW + b % (GW / BLOCO) * BLOCO + x]) } }
+        assert o.blocos[b].to_bits() == m.to_bits()
     }
 }

@@ -28,12 +28,22 @@ const pronto = async p => { await p.waitForFunction('window.T?.jogo', null, { po
 const abre = async (p, q = '') => { await vai(p, '?teste&mudo' + q); await pronto(p); }, denovo = async p => { await p.reload(); await pronto(p); };
 const opcoes = async p => { if (!await p.locator('#menu.on').count()) await p.keyboard.press('KeyP'); if (!await p.locator('#ops').isVisible()) await p.locator('[data-tab=ops]:visible').click(); };
 const grupo = async (p, g) => { await opcoes(p); await p.locator(`[data-grupo=g-${g}]`).click(); };
-const escolhe = async (p, op, v) => { await grupo(p, 'graficos'); await p.locator(`[data-op=${op}] [data-v="${v}"]`).click(); }, marcado = (p, op) => p.locator(`[data-op=${op}] .on`).getAttribute('data-v').then(Number);
+const escolhe = async (p, op, v) => { await grupo(p, 'graficos'); const r = p.locator(`.stepper:has([data-op=${op}])`), l = await r.locator('.seg button:not([hidden])').evaluateAll(l => l.map(b => +b.dataset.v)), falta = l.indexOf(v) - l.indexOf(await marcado(p, op)); if (!falta) await r.locator('.on').click(); for (let i = 0; i < Math.abs(falta); i++) await r.locator(falta > 0 ? '.next' : '.prev').click(); assert.equal(await marcado(p, op), v, op); }, marcado = (p, op) => p.locator(`[data-op=${op}] .on`).getAttribute('data-v').then(Number);
 const chave = async (p, k) => { await grupo(p, 'graficos'); await p.locator(`[data-efeito=${k}]`).click(); };
 /** O que o jogo faz com as escolhas: o menor número de passadas de tela entre 40 quadros, girando a câmera e na chuva, já que céu e sombra entram só em alguns. Antes espera a chuva encher: enquanto ela sobe, o céu é refeito e soma uma passada em todo quadro. */
 const ve = p => p.evaluate(async () => { T.e.jogo_estado(T.jogo, 1); T.e.jogo_tempo(T.jogo, 1, 15); let telas = 1e9; for (let i = 0; i < 440; i++) { T.e.jogo_olha(T.jogo, .06, 0); V.telas = 0; T.quadro(.03); if (i >= 400) telas = Math.min(telas, V.telas); if (i % 10 === 0) await new Promise(r => setTimeout(r)); } return { lado: V.lados.at(-1), amostras: V.amostras.at(-1), alcance: V.alcance, telas }; });
 const opt = p => p.evaluate(() => JSON.parse(localStorage.gtasl_opt || '{}')), PADRAO = { limite: 0, sombra: 1, longe: 2 };
 const menuNoPadrao = async p => { await opcoes(p); for (const [k, v] of Object.entries(PADRAO)) assert.equal(await marcado(p, k), v, k); assert.equal(await p.locator('#ops [data-q].on').getAttribute('data-q'), '1'); for (const c of await p.locator('[data-efeito]').all()) assert.equal(await c.isChecked(), true); assert.equal(await p.locator('#verfps').isChecked(), false); assert.equal(await p.locator('#volta').isHidden(), true); };
+
+/** Fakes a slow phone: the frame clock waits longer the larger the canvas is, `pixelMs` at full resolution. The GPU is still the computer's, so this checks the wiring in the real page, not how much a phone gains. */
+async function slowPhone(p, pixelMs = 32) {
+  await p.addInitScript(ms => { window.PIXEL_MS = ms; window.requestAnimationFrame = f => setTimeout(() => V.tique(f), Math.max(8, 3 + PIXEL_MS * ((document.getElementById('tela')?.width || 0) / (window.FULL || 1e9)) ** 2)); }, pixelMs);
+  const step = () => p.evaluate(() => document.getElementById('tela').width / FULL), play = async () => { await p.locator('#play:visible,#menu.pause #sai').click(); await p.waitForFunction("document.body.classList.contains('jogando')"); };
+  return { play,
+    async start(q) { await vai(p, '?mudo&dobra=0' + q); await p.waitForFunction('window.READY', null, { polling: 200 }); await p.evaluate(() => { window.FULL = document.getElementById('tela').width; }); await play(); },
+    reaches: (want, what) => p.waitForFunction(w => Math.abs(document.getElementById('tela').width / FULL - w) < .01, want, { polling: 50, timeout: 40e3 }).catch(async () => assert.fail(`${what}: expected ${want}, stayed at ${await step()}`)),
+    async stays(want, seconds, what) { for (let i = 0; i < seconds * 4; i++) { await p.waitForTimeout(250); const s = await step(); assert.ok(Math.abs(s - want) < .01, `${what}: ${s}`); } } };
+}
 
 const CASOS = {
   async 'computador: padrão de sempre, sombras e efeitos mudam na hora e ficam'() {
@@ -61,15 +71,15 @@ const CASOS = {
     await abre(p); const d = await ve(p); assert.deepEqual([d.lado, d.alcance, d.amostras], [1536, 120, 2]); return j;
   },
   async 'limite de quadros, FPS e volume, com o jogo correndo'() {
-    const j = await jogador(), { p } = j; await p.addInitScript(() => { window.requestAnimationFrame = f => setTimeout(() => V.tique(f), 7); });
-    const joga = async () => { await p.locator('#play:visible,#menu.pause #sai').click(); await p.waitForFunction("document.body.classList.contains('jogando')"); await p.waitForTimeout(500); }, ritmo = () => p.evaluate(async () => { const a = V.quadros, t = performance.now(); await new Promise(r => setTimeout(r, 2000)); return (V.quadros - a) / (performance.now() - t) * 1000; });
-    // Máquina cheia engasga um trecho; o limite é um teto, então só o piso ganha outra chance
-    const firme = async piso => { let r; for (let k = 0; k < 4 && !(r > piso); k++) r = await ritmo(); return r; };
-    await vai(p, ''); await p.waitForFunction('window.READY', null, { polling: 200 }); await joga(); const solto = await firme(45); assert.equal(await p.locator('#fps').textContent(), '');
+    const j = await jogador(), { p } = j;
+    // Every turn is one refresh of a 143 Hz screen, 7 ms after the last, however long the machine took, and the GPU is never behind. Only the limit decides which refreshes draw.
+    await p.addInitScript(() => { V.clock = 0; window.requestAnimationFrame = f => { V.clock ||= performance.now(); return setTimeout(() => V.tique(() => f(V.clock += 7)), 7); }; const G = WebGL2RenderingContext.prototype; G.getSyncParameter = () => G.SIGNALED; });
+    const joga = async () => { await p.locator('#play:visible,#menu.pause #sai').click(); await p.waitForFunction("document.body.classList.contains('jogando')"); }, ritmo = () => p.evaluate(async () => { const a = V.quadros, t = V.clock; while (V.clock < t + 1000) await new Promise(r => setTimeout(r, 7)); return (V.quadros - a) / (V.clock - t) * 1000; });
+    await vai(p, ''); await p.waitForFunction('window.READY', null, { polling: 200 }); await joga(); const solto = await ritmo(); assert.equal(await p.locator('#fps').textContent(), '');
     await escolhe(p, 'limite', 30); await p.locator('#verfps').click(); await grupo(p, 'som'); await p.locator('[data-som=geral]').fill('0.5'); assert.ok(await p.evaluate(() => V.ganhos.some(v => Math.abs(v - .5 ** 1.6) < 1e-6)), 'o volume chega à saída de som');
-    await joga(); const trinta = await firme(20); assert.ok(trinta > 20 && trinta < 32, `limite de 30 deu ${trinta}`); assert.ok(solto > trinta * 1.5, `sem limite deu ${solto}`); assert.match(await p.locator('#fps').textContent(), /^[23]\d fps$/);
-    await p.reload(); await p.waitForFunction('window.READY', null, { polling: 200 }); await joga(); const ainda = await firme(20); assert.ok(ainda > 20 && ainda < 32, `depois de recarregar deu ${ainda}`); await p.waitForFunction("/fps/.test(document.getElementById('fps').textContent)"); await grupo(p, 'som'); assert.equal(await p.locator('[data-som=geral]').inputValue(), '0.5');
-    await escolhe(p, 'limite', 60); await joga(); const sessenta = await firme(trinta * 1.2); assert.ok(sessenta > trinta && sessenta < 62, `limite de 60 deu ${sessenta}`);
+    await joga(); const trinta = await ritmo(); assert.ok(trinta > 20 && trinta < 32, `limite de 30 deu ${trinta}`); assert.ok(solto > trinta * 1.5, `sem limite deu ${solto}`); assert.match(await p.locator('#fps').textContent(), /^[23]\d fps$/);
+    await p.reload(); await p.waitForFunction('window.READY', null, { polling: 200 }); await joga(); const ainda = await ritmo(); assert.ok(ainda > 20 && ainda < 32, `depois de recarregar deu ${ainda}`); await p.waitForFunction("/fps/.test(document.getElementById('fps').textContent)"); await grupo(p, 'som'); assert.equal(await p.locator('[data-som=geral]').inputValue(), '0.5');
+    await escolhe(p, 'limite', 60); await joga(); const sessenta = await ritmo(); assert.ok(sessenta > trinta && sessenta < 62, `limite de 60 deu ${sessenta}`);
     const contas = await p.evaluate(async () => { const u = performance.getEntriesByType('resource').find(x => /ajustes\.js/.test(x.name)).name, { ritmoDaTela } = await import(u), r = {}; for (const [tela, limite] of [[60, 30], [60, 60], [75, 60], [90, 60], [120, 30], [120, 60], [144, 60], [60, 0]]) { const vez = ritmoDaTela(); let n = 0; for (let i = 0; i < tela * 20; i++) if (vez(1000 + i * 1000 / tela, limite)) n++; r[`${tela}/${limite}`] = Math.round(n / 20); } return r; });
     assert.deepEqual(contas, { '60/30': 30, '60/60': 60, '75/60': 60, '90/60': 60, '120/30': 30, '120/60': 60, '144/60': 60, '60/0': 60 }); return j;
   },
@@ -80,6 +90,20 @@ const CASOS = {
     await vai(p, '?mudo&fraco'); await p.waitForFunction('window.READY', null, { polling: 200 }); await joga(); await metade('sem limite, a placa fraca dobra');
     await escolhe(p, 'limite', 30); await joga(); await todos('30 no meio do jogo'); await p.reload(); await p.waitForFunction('window.READY', null, { polling: 200 }); await joga(); await todos('30 desde a abertura');
     await escolhe(p, 'limite', 0); await joga(); await metade('sem limite de novo'); return j;
+  },
+  async 'weak phone: resolution goes down by itself, and turning it off and on starts over'() {
+    const j = await jogador(TOQUE), { p } = j, r = await slowPhone(p), toggle = async () => { await grupo(p, 'graficos'); await p.locator('#auto').click(); await r.play(); };
+    await r.start('&fraco'); await r.reaches(.72, 'slow goes down'); await r.stays(.72, 5, 'the gain confirms the step'); await toggle(); assert.equal((await opt(p)).auto, 0); await r.reaches(1, 'off goes back to the chosen one'); await r.stays(1, 6, 'off does not go down');
+    await toggle(); await r.reaches(.72, 'on again goes down again'); return j;
+  },
+  async 'weak phone: with room to spare, turning automatic resolution off and on keeps it sharp'() {
+    const j = await jogador(TOQUE), { p } = j, r = await slowPhone(p), toggle = async () => { await grupo(p, 'graficos'); await p.locator('#auto').click(); await r.play(); };
+    await r.start('&fraco'); await r.reaches(.85, 'slow goes down'); await r.reaches(.72, 'and down again'); await p.evaluate(() => { PIXEL_MS = 5; }); await toggle(); await toggle(); await r.reaches(1, 'back to full'); await r.stays(1, 7, 'holding 60 stays sharp'); return j;
+  },
+  async 'automatic resolution: a limit of 30 is not slowness, and ?auto=0 and a good GPU stay out'() {
+    const j = await jogador(TOQUE, { gtasl_opt: JSON.stringify({ limite: 30 }) }), { p } = j, r = await slowPhone(p, 5); await r.start('&fraco'); await r.stays(1, 7, 'limit of 30');
+    await escolhe(p, 'limite', 0); await p.addInitScript(() => { PIXEL_MS = 32; }); await r.start('&fraco&auto=0'); await r.stays(1, 7, '?auto=0');
+    await r.start('&fraco=0'); await r.stays(1, 7, 'good GPU'); await grupo(p, 'graficos'); assert.equal(await p.locator('#auto').isVisible(), false); return j;
   },
   async 'o menu cabe na tela em cada grupo, com alvo de toque grande'() {
     let j; for (const [n, tela] of [['computador', { viewport: { width: 1440, height: 810 } }], ['celular', TOQUE], ['celular-em-pe', { viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true }]]) {

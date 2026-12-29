@@ -243,15 +243,37 @@ pub fn Quadra.vaga(q: Quadra, n: u64) -> Vaga { if n == 0 { q.perto.vaga } else 
 
 pub fn Quadra.troca_vaga(mut q: Quadra, n: u64, g: Vaga) { if n == 0 { q.perto.vaga = g } else if n == 1 { q.longe.vaga = g } else { q.miudos[n - 2] = g } }
 
-pub struct Cidade { pub quadras: Vec<Quadra>, pub paredes: Paredes, pub fundo: Malha, pub rampas: Vec<f32> }
+/// What a block draws now: its near mesh, its far mesh, the plain boxes baked with the city, or nothing.
+@derive(Copy, Eq)
+pub enum Shown { Near, Far, Boxes, Nothing }
 
-pub fn Cidade.nova() -> Cidade { Cidade { quadras: [], paredes: Paredes.novas(), fundo: Malha.nova(), rampas: [] } }
+/// The two fields of every block that each view reads, packed in the order of `quadras`. Only `Cidade.put_piece` writes them after startup.
+pub struct BlockViews { pub shown: Vec<Shown>, pub bounds: Vec<Caixa> }
+
+pub struct Cidade { pub quadras: Vec<Quadra>, pub views: BlockViews, pub paredes: Paredes, pub fundo: Malha, pub rampas: Vec<f32> }
+
+pub fn Cidade.nova() -> Cidade { Cidade { quadras: [], views: BlockViews { shown: [], bounds: [] }, paredes: Paredes.novas(), fundo: Malha.nova(), rampas: [] } }
+
+priv fn Quadra.view(q: Quadra) -> (Shown, Caixa) {
+    if q.perto.fase == .Pronta { return (if q.perto.vaga.ni == 0 { .Nothing } else { .Near }, q.perto.caixa) }
+    if q.longe.fase == .Pronta { return (if q.longe.vaga.ni == 0 { .Nothing } else { .Far }, q.longe.caixa) }
+    (if q.fundo_fim == q.fundo_ini { .Nothing } else { .Boxes }, q.caixa)
+}
+
+pub fn Cidade.put_piece(mut c: Cidade, i: u64, far: bool, piece: Peca) {
+    if far { c.quadras[i].longe = piece } else { c.quadras[i].perto = piece }
+    let (shown, bounds) = c.quadras[i].view()
+    c.views.shown[i] = shown
+    c.views.bounds[i] = bounds
+}
 
 pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, move d: Vec<u8>) -> Vec<(f32, f32)> {
     c.fundo.v.reserve(2_200_000)
     c.fundo.i.reserve(450_000)
     c.paredes.l.reserve(72_000)
     c.paredes.prox.reserve(152_000)
+    c.views.shown.reserve(1100)
+    c.views.bounds.reserve(1100)
     let cobertos: Vec<(f32, f32)> = []
     let p = Passada.nova(move d)
     while p.proximo() {
@@ -280,6 +302,9 @@ pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, move d: Vec<u8>) -> Vec<(f32,
         let y = j.f(j.em(q, "y"))
         let r = quadra.r
         quadra.caixa = Caixa { x0: quadra.x - r, x1: quadra.x + r, y0: y - 30.0, y1: y + 45.0, z0: quadra.z - r, z1: quadra.z + r }
+        let (shown, bounds) = quadra.view()
+        c.views.shown.push(shown)
+        c.views.bounds.push(bounds)
         c.quadras.push(quadra)
     }
     cobertos
@@ -377,14 +402,14 @@ priv fn Lugar.face(l: Lugar, mut f: Malha, p: [f32], t: Tinta) {
 pub struct Obrando {
     pub quadra: u64, pub longe: bool, pub dados: Vec<u8>, pub ini: u64, pub j: Json, pub obra: u64, pub malha: Malha, pub cortes: Vec<u32>, pub tampas: Vec<Solido>
     pub passo: u32, pub caixa: Caixa, pub fatias: Fatias, pub partes: Vec<Pedaco>, pub repartida: Vec<Malha>, pub ini_miudos: [[u32; 3]; 2]
-    parte: u32, de: u64, v0: u32, vistos: u64, cantos: Vec<(f32, f32, u32)>, telhas: Vec<u32>
+    parte: u32, de: u64, v0: u32, vistos: u64, cantos: Vec<f32>, solids: Vec<f32>, telhas: Vec<u32>, pub caps: Vec<f32>
     pub onde: u64, pub ordem: Ordem, pub soltos: [Vec<u32>; 3], pub vaga: Vaga, pub miuda: u64
 }
 
 pub fn Obrando.comeca(quadra: u64, longe: bool, move dados: Vec<u8>) -> Obrando {
     Obrando {
         quadra, longe, dados, ini: 0, j: Json { texto: [], nos: [] }, obra: 0, malha: Malha.nova(), cortes: [], tampas: [], passo: 0, caixa: Caixa.vazia(), fatias: Fatias.vazias(), partes: [], repartida: [],
-        ini_miudos: [[0u32; 3]; 2], parte: 0, de: 0, v0: 0, vistos: 0, cantos: [], telhas: [],
+        ini_miudos: [[0u32; 3]; 2], parte: 0, de: 0, v0: 0, vistos: 0, cantos: [], solids: [], telhas: [], caps: [],
         onde: 0, ordem: Ordem.nova(), soltos: [[], [], []], vaga: Vaga {}, miuda: 0,
     }
 }
@@ -445,14 +470,14 @@ pub fn Obrando.anda(mut b: Obrando, mut tons: Tons, m: Mundo, obras: [Obra], vol
         return true
     }
     if b.parte == 1 {
-        panos(mut b.malha, mut tons, b.v0, b.de, ob)
+        tag_wall_panels(mut b.malha, mut tons, b.v0, b.de, ob)
         if ob.cola { dobra(mut b.malha, b.de, m, rampas) }
         b.parte = 2
         return true
     }
     if b.parte == 2 {
-        mede_paredes(mut b.malha, b.v0, b.malha.conta(), m)
-        if !b.longe { peitoris(mut b.malha, mut tons, b.de, m) }
+        measure_walls(mut b.malha, b.v0, b.malha.conta(), m)
+        if !b.longe { add_sill_stains(mut b.malha, mut tons, b.de, m) }
         b.parte = 3
         b.vistos = 0
         return true
@@ -466,9 +491,13 @@ pub fn Obrando.anda(mut b: Obrando, mut tons: Tons, m: Mundo, obras: [Obra], vol
                 if !b.longe { b.telhas = telhas_de(b.malha, b.de) }
             }
             if !b.longe { paredes.cobre_com(id, teto_de(b.malha, b.telhas, s)) }
-            tampas_de(b.malha, b.cantos, s, mut b.tampas)
+            put_solid(mut b.solids, s)
             return true
         }
+    }
+    if b.solids.len() > 0 {
+        put_building(mut b.caps, b.cantos, b.solids)
+        b.solids = []
     }
     b.parte = 0
     b.cantos = []
@@ -706,4 +735,31 @@ priv fn parte(mut f: Malha, a: u32, b: u32, c: u32, d: u32, m: Mundo, rs: [f32])
         parte(mut f, a, b, p, d - 1, m, rs)
         parte(mut f, p, b, c, d - 1, m, rs)
     }
+}
+
+test "the packed arrays follow each block through install, empty reply and eviction" {
+    let c = Cidade.nova()
+    let ground = Caixa { x0: 0.0, x1: 9.0, y0: 0.0, y1: 9.0, z0: 0.0, z1: 9.0 }
+    for baked in [0u32, 6u32] {
+        let q = Quadra {
+            nome: "q", x: 0.0, z: 0.0, r: 1.0, bairro: false, obras: [], perto: Peca.vazia(), longe: Peca.vazia(), volumes: [], partes: Partes.vazias(), partes_longe: Partes.vazias(), miudos: [Vaga {}; 2], ini_miudos: [[0u32; 3]; 2], tem: 0, pedindo: false,
+            fundo_ini: 0, fundo_fim: baked, grossa: false, caixa: ground,
+        }
+        let (shown, bounds) = q.view()
+        c.views.shown.push(shown)
+        c.views.bounds.push(bounds)
+        c.quadras.push(q)
+    }
+    assert c.views.shown[0] == .Nothing && c.views.shown[1] == .Boxes && c.views.bounds[1].x1 == 9.0
+    let mesh = Peca { fase: .Pronta, vaga: Vaga { ni: 3 }, caixa: Caixa { x1: 4.0, ..ground }, ..Peca.vazia() }
+    c.put_piece(1, true, mesh)
+    assert c.views.shown[1] == .Far && c.views.bounds[1].x1 == 4.0
+    c.put_piece(1, false, Peca { caixa: Caixa { x1: 5.0, ..ground }, ..mesh })
+    assert c.views.shown[1] == .Near && c.views.bounds[1].x1 == 5.0
+    c.put_piece(1, true, Peca.vazia())
+    assert c.views.shown[1] == .Near
+    c.put_piece(1, false, Peca { fase: .Pronta, ..Peca.vazia() })
+    assert c.views.shown[1] == .Nothing
+    c.put_piece(1, false, Peca.vazia())
+    assert c.views.shown[1] == .Boxes && c.views.bounds[1].x1 == 9.0 && c.views.shown[0] == .Nothing
 }

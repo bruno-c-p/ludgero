@@ -1,19 +1,21 @@
 name: Check Blood
 on:
   pull_request:
-    paths: ['blood/**', 'game/blood/jogo.wasm', 'pipeline/blood/compila.sh', '.github/actions/blood/**', '.github/workflows/conferir-blood.yml']
+    paths: ['blood/**', 'pipeline/blood/compila.sh', 'pipeline/blood/built.mjs', '.github/actions/blood/**', '.github/workflows/conferir-blood.yml']
   workflow_call:
 permissions:
   contents: read
 concurrency: { group: 'conferir-blood-${{ github.workflow }}-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   blood:
-    name: Theft model and jogo.wasm built from this code
+    name: Theft model and jogo.wasm built from this code # publicar.yml publishes the jogo.wasm of this job
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
         with: { persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
       - uses: ./.github/actions/blood
       - working-directory: blood
         run: blood check .
@@ -24,5 +26,10 @@ jobs:
           grep -qE 'picked=([1-9][0-9]*) executed=[0-9]+ passed=\1 failed=0 skipped=0 refused=0' "$RUNNER_TEMP/output.txt" || { echo "::error::A proof in blood/prova failed or did not run"; exit 1; }
       - working-directory: blood
         run: blood test jogo/turnos.blood --engine vm
-      - if: always()
-        run: pipeline/blood/compila.sh --confere
+      - working-directory: blood
+        run: blood test jogo/oculto.blood --engine vm -k 'the vector fill'
+      - working-directory: blood
+        run: blood test jogo/quadro.blood --engine vm -k 'Relevo.altura'
+      - run: pipeline/blood/compila.sh
+      - uses: actions/upload-artifact@v7
+        with: { name: jogo-wasm, path: "game/blood/jogo.wasm\npipeline/blood/built.json", if-no-files-found: error, retention-days: 7 }

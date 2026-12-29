@@ -9,16 +9,20 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', 
 // Nada é pintado, que aqui não faz falta. O controle é de mentira, e conta quantas vezes o jogo pediu o mouse
 const espia = () => {
   const G = WebGL2RenderingContext.prototype; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) G[k] = () => { }; const x = G.getExtension; G.getExtension = function (n) { return n === 'WEBGL_multi_draw' ? null : x.call(this, n); };
+  window.DRAWN = 0; const fence = G.fenceSync; G.fenceSync = function (...a) { DRAWN++; return fence.apply(this, a); }; // one per frame the game draws
   window.PEDIU = 0; Element.prototype.requestPointerLock = async () => { PEDIU++; if (window.NEGA) throw new Error('recusado'); };
-  window.CONTROLE = null; navigator.getGamepads = () => [window.CONTROLE];
-  window.aperta = async (...l) => { const poe = l => { CONTROLE = { axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: l.includes(i), value: +l.includes(i) })) }; }, quadros = async n => { while (n--) await new Promise(r => requestAnimationFrame(r)); }; poe(l); await quadros(6); poe([]); await quadros(6); };
+  window.CONTROLE = null; window.READS = 0; navigator.getGamepads = () => { READS++; return [window.CONTROLE]; };
+  window.hold = l => { CONTROLE = { axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: l.includes(i), value: +l.includes(i) })) }; };
+  // Counts frames in which someone read the gamepad, because a busy machine can skip many. A direction is released after one: on a slow frame a second read would come after 380 ms, and count as holding it to repeat.
+  const read = async n => { for (const end = performance.now() + 10e3; n;) { READS = 0; await new Promise(r => requestAnimationFrame(() => setTimeout(r))); if (READS) n--; else if (performance.now() > end) throw new Error('nobody read the gamepad for 10 s'); } };
+  window.aperta = async (...l) => { const n = l.some(b => b >= 12 && b <= 15) ? 1 : 6; hold(l); await read(n); hold([]); await read(n); };
 };
 async function jogador(mais = {}, teste = '', aviso = false) {
   const cx = await b.newContext({ viewport: { width: 1280, height: 720 }, ...mais }), quebras = []; cx.setDefaultTimeout(60e3); await cx.addInitScript(espia); if (aviso) await cx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false, configurable: true })); // em navegador de teste o aviso da coleta não aparece
   await cx.routeWebSocket(/\/sala\//, w => w.onMessage(m => { if (m === '.') w.send('.'); else if (JSON.parse(m).t === 'oi') w.send(JSON.stringify({ t: 'ola', i: 1, g: [], h: 15, c: 0 })); }));
   const p = await cx.newPage(); p.on('pageerror', x => quebras.push(String(x))); await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?mudo&escala=.3${teste}`); if (teste) { await p.waitForFunction('window.T?.jogo', null, { polling: 50 }); await p.evaluate(() => T.pronto()); } else { await p.waitForFunction('window.READY', null, { polling: 200 }); await p.locator('#menu.on:not(.carrega)').waitFor(); } return { cx, p, quebras };
 }
-const jogando = p => p.evaluate(() => document.body.classList.contains('jogando') && !document.getElementById('menu').classList.contains('on')), foco = p => p.evaluate(() => { const a = document.activeElement; return a === document.body ? '' : a.id || a.dataset.grupo || a.dataset.sub || a.dataset.op || a.dataset.som || a.dataset.efeito || a.textContent; }), aba = p => p.evaluate(() => document.getElementById('menu').dataset.aba), dicas = p => p.locator('.dicas').innerText().then(t => t.replace(/\s+/g, ' '));
+const jogando = p => p.evaluate(() => document.body.classList.contains('jogando') && !document.getElementById('menu').classList.contains('on')), foco = p => p.evaluate(() => { const a = document.activeElement; return a === document.body ? '' : a.id || a.dataset.grupo || a.dataset.sub || a.querySelector('[data-op]')?.dataset.op || a.dataset.som || a.dataset.efeito || a.textContent; }), aba = p => p.evaluate(() => document.getElementById('menu').dataset.aba), dicas = p => p.locator('.dicas').innerText().then(t => t.replace(/\s+/g, ' '));
 const aperta = async (p, ...l) => { for (const k of l) await p.keyboard.press(k); }, entraNoJogo = async p => { await p.locator('#play').click(); await p.waitForFunction("document.body.classList.contains('jogando')"); }, assenta = p => p.waitForTimeout(320), pausa = async p => { await p.keyboard.press('KeyP'); await p.locator('#jog').waitFor(); await assenta(p); };
 
 async function noFusca(p) {
@@ -30,7 +34,9 @@ async function noFusca(p) {
       } window.PARADO = 0; return T.n(7) === 0;
     }); assert.ok(entrou, 'não entrou no carro: o caso não prova nada'); await p.waitForTimeout(1500);
 }
-const abreOficina = async (p, f) => { await f(); await p.locator('#ofi [data-fecha]').waitFor({ timeout: 10e3 }); await p.waitForTimeout(150); }, naOficina = p => p.locator('#ofi').isVisible(), peca = (p, de, casas, n = 1) => p.waitForTimeout(150).then(() => p.evaluate(([de, casas, n]) => T.e.jogo_kit_de(T.jogo, n) >>> de & (1 << casas) - 1, [de, casas, n]));
+const abreOficina = async (p, f) => { await f(); await p.locator('#ofi [data-fecha]').waitFor({ timeout: 10e3 }); await p.waitForTimeout(150); }, naOficina = p => p.locator('#ofi').isVisible(), peca = (p, de, casas, n = 1) => drawn(p).then(() => p.evaluate(([de, casas, n]) => T.e.jogo_kit_de(T.jogo, n) >>> de & (1 << casas) - 1, [de, casas, n]));
+/** What the page asks of the game waits in a queue until the next drawn frame, which a busy GPU can delay. */
+const drawn = p => p.evaluate(() => DRAWN).then(n => p.waitForFunction(n => DRAWN > n, n, { timeout: 10e3 }));
 const focoOfi = p => p.evaluate(() => { const a = document.activeElement; return !document.getElementById('ofi').contains(a) || !a.offsetParent ? '' : a.dataset.parte || a.getAttribute('aria-label') || a.textContent; });
 
 const CASOS = {
@@ -48,8 +54,8 @@ const CASOS = {
     const j = await jogador(), { p } = j; await entraNoJogo(p); await pausa(p); await aperta(p, 'KeyE');
     const alcanca = async painel => { // parte de cada alvo já visto e aperta as quatro setas
       const marca = () => p.evaluate(() => { const a = document.activeElement; if (a.dataset.n) return null; a.dataset.n = document.querySelectorAll('[data-n]').length + 1; return a.dataset.n; }), fila = [await marca()];
-      for (let n; n = fila.shift();) for (const k of ['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft']) { const pula = await p.evaluate(([n, k]) => { const e = document.querySelector(`[data-n="${n}"]`); e.focus(); return !e.offsetParent || e.type === 'range' && /Left|Right/.test(k); }, [n, k]); if (pula) continue; await aperta(p, k); const novo = await marca(); if (novo) fila.push(novo); }
-      return p.evaluate(s => [...document.querySelectorAll(`${s} .corpo :is(button,input)`)].filter(e => e.offsetParent && !e.dataset.n).map(e => e.id || e.dataset.efeito || e.textContent), painel);
+      for (let n; n = fila.shift();) for (const k of ['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft']) { const pula = await p.evaluate(([n, k]) => { const e = document.querySelector(`[data-n="${n}"]`); e.focus(); return !e.offsetParent || e.matches('[type=range],.stepper') && /Left|Right/.test(k); }, [n, k]); if (pula) continue; await aperta(p, k); const novo = await marca(); if (novo) fila.push(novo); }
+      return p.evaluate(s => [...document.querySelectorAll(`${s} .corpo :is(button,input,.stepper)`)].filter(e => e.offsetParent && !e.matches('.stepper button') && !e.dataset.n).map(e => e.id || e.dataset.efeito || e.textContent), painel);
     };
     assert.deepEqual(await alcanca('#sla'), []); await p.locator('.abas [data-tab=ops]').click(); assert.deepEqual(await alcanca('#ops'), []); return j;
   },
@@ -100,10 +106,17 @@ const CASOS = {
     await p.evaluate(async () => { T.e.jogo_estado(T.jogo, 1); T.e.jogo_vai(T.jogo, -9.7, -74.2, 0, 15); window.PARADO = 0; }); await p.locator('#chega').waitFor({ timeout: 30e3 });
     await abre(() => aperta(p, 'KeyE')); assert.deepEqual(await tecla(), ['E']); await aperta(p, 'KeyE'); await fecha(); await abre(() => p.evaluate(() => aperta(2))); assert.deepEqual(await tecla(), ['B']); await p.evaluate(() => aperta(1)); await fecha(); assert.equal(await aberto(), false); return j;
   },
+  async 'gamepad: a short Start pauses even while the GPU is behind'() {
+    const j = await jogador(), { p } = j; await entraNoJogo(p); await assenta(p); assert.equal(await jogando(p), true);
+    const during = await p.evaluate(async () => {
+      const G = WebGL2RenderingContext.prototype, real = G.getSyncParameter, frames = async n => { while (n--) await new Promise(r => requestAnimationFrame(r)); };
+      G.getSyncParameter = () => G.UNSIGNALED; await frames(8); const before = DRAWN; hold([9]); await frames(6); hold([]); await frames(2); G.getSyncParameter = real; return DRAWN - before;
+    }); assert.equal(during, 0, 'the game drew during the press, so this proves nothing'); await p.locator('#jog').waitFor({ timeout: 10e3 }); assert.equal(await foco(p), 'segue'); return j;
+  },
   async 'oficina só com controle: da pausa até confirmar, voltar e sair'() {
     const j = await jogador({}, '&teste'), { p } = j, botao = async (...l) => { for (const b of l) await p.evaluate(b => aperta(b), b); }; await noFusca(p); await botao(9); await assenta(p); await botao(13); await abreOficina(p, () => botao(0)); assert.equal(await focoOfi(p), 'altura'); assert.match(await p.locator('#ofi .dicas').innerText(), /LB/);
     await botao(13, 0, 15, 15); assert.equal(await focoOfi(p), 'Palito'); await botao(0); assert.equal(await peca(p, 26, 3, 2), 2); await botao(13, 13, 15); assert.equal(await peca(p, 16, 3), 1); await botao(1); assert.deepEqual([await focoOfi(p), await naOficina(p)], ['rodas', true]);
-    await botao(5); assert.equal(await focoOfi(p), 'Fusquinha'); await botao(4); assert.equal(await focoOfi(p), 'rodas'); await botao(13, 15); for (let i = 0; i < 20; i++) await botao(15); assert.equal(await focoOfi(p), 'Marrom', 'no controle a faixa acaba na última cor pronta'); await botao(0); assert.equal(await p.evaluate('T.e.jogo_kit_de(T.jogo,3)'), 0x5a2d12);
+    await botao(5); assert.equal(await focoOfi(p), 'Fusquinha'); await botao(4); assert.equal(await focoOfi(p), 'rodas'); await botao(13, 15); for (let i = 0; i < 20; i++) await botao(15); assert.equal(await focoOfi(p), 'Marrom', 'no controle a faixa acaba na última cor pronta'); await botao(0); await drawn(p); assert.equal(await p.evaluate('T.e.jogo_kit_de(T.jogo,3)'), 0x5a2d12);
     await botao(1, 1); assert.deepEqual([await naOficina(p), await jogando(p)], [false, true]); await botao(9); await assenta(p); assert.equal(await jogando(p), false, 'o Start volta a pausar'); await botao(13); await abreOficina(p, () => botao(0)); await botao(9); assert.deepEqual([await naOficina(p), await jogando(p)], [false, true], 'o Start sai'); return j;
   },
   async 'oficina no toque: nada ganha foco sozinho e todo alvo tem 44 px'() {
@@ -144,7 +157,22 @@ const CASOS = {
     const j = await jogador(), { p } = j; await entraNoJogo(p); await pausa(p); await aperta(p, 'KeyE');
     const cara = (l, foca) => p.evaluate(([l, foca]) => { const e = document.querySelector(l); if (foca) e.focus(); else document.getElementById('sai').focus(); for (const a of e.getAnimations()) a.finish(); const c = getComputedStyle(e); return [c.backgroundColor, c.color, c.boxShadow].join(); }, [l, foca]);
     const difere = async (sim, nao) => { const [a, b, c] = [await cara(sim, true), await cara(sim, false), await cara(nao, true)]; assert.notEqual(a, b, `${sim}: o foco não aparece`); assert.notEqual(a, c, `${sim}: em foco não dá para ver que é o escolhido`); };
-    await difere('#slp .on', '#slp button:not(.on)'); await p.locator('.abas [data-tab=ops]').click(); await difere('[data-op=sombra] .on', '[data-op=sombra] button:not(.on)'); await difere('#ops [data-q].on', '#ops [data-q]:not(.on)'); return j;
+    await difere('#slp .on', '#slp button:not(.on)'); await p.locator('.abas [data-tab=ops]').click(); for (const l of ['.stepper:has([data-op=sombra])', '.stepper:has([data-q])']) assert.notEqual(await cara(l, true), await cara(l, false), `${l}: focus is not visible`); return j;
+  },
+  async 'explained options: each row says what it does and changes with arrows, Enter, gamepad, mouse and touch'() {
+    const j = await jogador(), { p } = j, aside = () => p.locator('#ops .lado').innerText().then(t => t.replace(/\s+/g, ' ')), value = op => p.locator(`[data-op=${op}] .on`).getAttribute('data-v').then(Number), press = (...l) => p.evaluate(l => aperta(...l), l); await entraNoJogo(p); await pausa(p); await p.locator('.abas [data-tab=ops]').click();
+    assert.match(await aside(), /^Nível .*Vale na hora/); await p.locator('.stepper:has([data-op=sombra]) .next').click(); assert.deepEqual([await value('sombra'), await foco(p)], [2, 'sombra'], 'the mouse changes the value and focus stays on the row'); assert.match(await aside(), /^Qualidade das sombras/); await p.locator('.stepper:has([data-op=sombra]) .next').click(); assert.equal(await value('sombra'), 2, 'stops at the end');
+    await aperta(p, 'ArrowLeft', 'KeyA', 'ArrowLeft'); assert.deepEqual([await value('sombra'), await foco(p)], [0, 'sombra']); assert.match(await dicas(p), /Mudar/); await aperta(p, 'Enter', 'Space'); assert.equal(await value('sombra'), 2); await aperta(p, 'Enter'); assert.equal(await value('sombra'), 0, 'confirming wraps around'); await aperta(p, 'KeyD');
+    await aperta(p, 'ArrowDown'); assert.equal(await foco(p), 'longe'); assert.match(await aside(), /^Distância das sombras .*380 metros/); await press(14); assert.equal(await value('longe'), 1); await press(0); assert.equal(await value('longe'), 2); await press(1); assert.equal(await foco(p), 'g-graficos');
+    await p.locator('label:has([data-efeito=brilho]) .titulo').hover(); assert.match(await aside(), /^Brilho/, 'hovering explains without changing anything'); assert.equal(await p.locator('[data-efeito=brilho]').isChecked(), true);
+    await p.locator('[data-grupo=g-som]').click(); await p.locator('[data-som=amb]').fill('0.35'); assert.equal(await p.locator('label:has([data-som=amb]) b').textContent(), '35%');
+    const bad = []; for (const g of ['graficos', 'controles', 'som', 'privacidade']) { await p.locator(`[data-grupo=g-${g}]`).click(); bad.push(...await p.evaluate(() => [...document.querySelectorAll('#ops .grupo:not([hidden]) :is(.row,.botoes)')].filter(e => !e.closest('[data-help]')?.dataset.help).map(e => e.textContent))); } assert.deepEqual(bad, [], 'row without an explanation');
+    const d = await jogador(TOQUE), q = d.p; await q.locator('nav [data-tab=ops]').tap(); const strip = () => q.locator('#ops .lado').innerText(); await q.locator('.stepper:has([data-op=bordas]) .next').tap(); assert.match(await strip(), /telhado[^]*recarregar/); assert.equal(await q.locator('#recarrega').isVisible(), true); await q.locator('.stepper:has([data-op=bordas]) .prev').tap(); assert.equal(await q.locator('#recarrega').isVisible(), false); assert.equal(await foco(q) === 'bordas', false, 'on touch the row does not take focus');
+    const fits = async (q, sizes) => { for (const [width, height] of sizes) { await q.setViewportSize({ width, height }); for (const g of ['graficos', 'controles', 'som', 'privacidade']) { await q.locator(`[data-grupo=g-${g}]`).click(); await q.waitForTimeout(40); bad.push(...await q.evaluate(t => {
+      const box = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); }, l = [], lado = document.querySelector('#ops .lado'), c = document.querySelector('#ops .corpo').getBoundingClientRect(), x = lado.getBoundingClientRect(); if (x.bottom > innerHeight + 1 || x.right > innerWidth + 1 || lado.scrollHeight > lado.clientHeight + 1) l.push('explanation is cut off'); if (c.height < 130) l.push(`list is ${Math.round(c.height)} px tall`);
+      for (const r of document.querySelectorAll('#ops .row')) if (r.offsetParent) { const n = box(r.querySelector('.titulo')), v = r.querySelector('.prev,input'), b = v.getBoundingClientRect(), word = v.type === 'checkbox' ? parseFloat(getComputedStyle(v, '::before').width) + parseFloat(getComputedStyle(v, '::before').right) - b.width + 2 : 0; if (n.right > b.left - word) l.push(`${r.querySelector('.titulo').textContent} overlaps its value`); }
+      return l.map(x => `${t}: ${x}`); }, `${width}×${height} ${g}`)); } } };
+    await fits(q, [[844, 390], [667, 375], [568, 320]]); await fits(p, [[390, 760], [600, 1000], [700, 900], [960, 1080], [1001, 700], [1280, 720]]); /* upright on touch the game rotates the screen, so it would measure the same as landscape */ assert.deepEqual(bad, []); await j.cx.close(); return d;
   },
   async 'Tab: preso no diálogo, e nunca deixa a tela sem foco'() {
     const j = await jogador(), { p } = j; await entraNoJogo(p); await pausa(p); const fora = () => p.evaluate(() => { const a = document.activeElement; return a === document.body || !a.offsetParent || !document.getElementById('menu').contains(a); });

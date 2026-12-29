@@ -22,7 +22,7 @@ Os arquivos pequenos da abertura vêm juntos em pacotes (`game/blood/pac`), e no
 
 `game/blood/aparelho.js` prova, no Android, em que formato de cor a placa pinta, e `game/blood/tabelas.js` tira dos shaders, no Android, as tabelas `const vec3 T[31]=vec3[31](...)`, que a placa Mali recusa: elas viram uniformes. Escreve a tabela sempre só com números, para ele saber ler; `?tabelas` liga isso em qualquer aparelho.
 
-Placa fraca (Mali-G57 e parecidas; `placaFraca`, em `game/blood/aparelho.js`) recebe `#define FRACO` em todo shader e malha de peso 4. Shader novo que cobre muita tela ganha ali um caminho curto. `?fraco` liga em qualquer aparelho, `?fraco=0` desliga, `?peso=1` volta a malha inteira.
+Placa fraca (Mali-G57 e parecidas; `placaFraca`, em `game/blood/aparelho.js`) recebe `#define FRACO` em todo shader e malha de peso 4. Shader novo que cobre muita tela ganha ali um caminho curto. No celular comum, a parede a mais de 45 m também usa o dela (`T_LONGE`, em `turnos.blood`). `?fraco` liga em qualquer aparelho, `?fraco=0` desliga, `?peso=1` volta a malha inteira.
 
 | Arquivo | O que faz |
 | --- | --- |

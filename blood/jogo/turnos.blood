@@ -21,7 +21,8 @@ pub const T_VACA: u64 = 17
 pub const T_LATA: u64 = 18
 pub const T_TUDO: u64 = 19
 pub const T_PISO: u64 = 20
-const TURNOS: u64 = T_PISO + COUROS
+/// O último: só o celular que não é placa fraca tem.
+pub const T_LONGE: u64 = 34
 const PAUSA: u64 = 2
 
 @derive(Copy)
@@ -36,6 +37,7 @@ priv fn fontes(k: u64) -> (Vec<str>, Vec<str>) {
         T_CIDADE => ([LUGAR, VS_CIDADE], [LUZES, MATERIAIS, FS_CIDADE])
         T_PECA => (["#define PECA\n", LUGAR, VS_CIDADE], [LUZES, MATERIAIS, FS_CIDADE])
         T_PAREDE => ([LUGAR, VS_PAREDE], ["#define CHEIO\n#define PAREDE_\n#define LISO\n", LUZES, PELE_BASE, FS_PAREDE])
+        T_LONGE => ([LUGAR, VS_PAREDE], ["#define FRACO\n#define CHEIO\n#define PAREDE_\n#define LISO\n", LUZES, PELE_BASE, FS_PAREDE])
         T_VITRINE => ([LUGAR, VS_PAREDE], ["#define CHEIO\n#define PAREDE_\n#define ESPELHA_\n", LUZES, PELE_BASE, FS_PAREDE])
         T_CHAO => ([VS_CHAO], ["#define CHEIO\n", LUZES, PELE_BASE, PELE_TERRENO])
         T_MODELO => ([ESPALHA, VS_MODELO], [LUZES, MATERIAIS, FOLHA, RAMO, FS_MODELO])
@@ -70,6 +72,7 @@ priv fn Jogo.poe_programa(mut j: Jogo, k: u64, p: Prog) -> Prog {
         T_CIDADE => { let a = j.p.cidade; j.p.cidade = p; a }
         T_PECA => { let a = j.p.peca; j.p.peca = p; a }
         T_PAREDE => { let a = j.p.parede; j.p.parede = p; a }
+        T_LONGE => { let a = j.p.longe[0]; j.p.longe[0] = p; a }
         T_VITRINE => { let a = j.p.vitrine; j.p.vitrine = p; a }
         T_CHAO => { let a = j.p.chao; j.p.chao = p; a }
         T_MODELO => { let a = j.p.modelo; j.p.modelo = p; a }
@@ -99,20 +102,21 @@ priv fn Jogo.poe_traje(mut j: Jogo, q: u64, p: Prog) -> Prog {
 }
 
 pub fn Jogo.vira_turno(mut j: Jogo, noite: bool, ja: bool) -> bool needs { placa.Gl } {
-    let vez: u64 = if ja { TURNOS } else { 1 }
+    let todos = T_LONGE + j.p.longe.len()
+    let vez: u64 = if ja { todos } else { 1 }
     for _ in 0..vez {
         let k = j.turnos.pedidos.len()
-        if k == TURNOS { break }
+        if k == todos { break }
         let (v, f) = fontes(k)
         j.turnos.pedidos.push(placa.Gl.pede_programa(cabeca(DE_NOITE, v), cabeca(DE_NOITE, nitido(f))))
     }
-    if j.turnos.pedidos.len() < TURNOS { return !noite }
+    if j.turnos.pedidos.len() < todos { return !noite }
     for _ in 0..vez {
         let k = j.turnos.l.len()
-        if k == TURNOS || placa.Gl.programa_pronto(j.turnos.pedidos[k]) == 0 { break }
+        if k == todos || placa.Gl.programa_pronto(j.turnos.pedidos[k]) == 0 { break }
         j.turnos.l.push(Turno { outro: Prog.de(j.turnos.pedidos[k]), noite: false })
     }
-    let falta = j.turnos.l.len() < TURNOS && noite
+    let falta = j.turnos.l.len() < todos && noite
     if !ja && j.quadro % PAUSA != 0 { return false }
     for k in 0..j.turnos.l.len() {
         if j.turnos.l[k].noite == noite { continue }
@@ -123,3 +127,5 @@ pub fn Jogo.vira_turno(mut j: Jogo, noite: bool, ja: bool) -> bool needs { placa
     }
     !falta
 }
+
+test "a parede de longe vem depois do último piso" { assert T_LONGE == T_PISO + COUROS }

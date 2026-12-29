@@ -16,33 +16,39 @@ priv fn longe_do_lado(p: f32, meio: f32) -> bool {
 }
 
 @overflow(wrap)
-pub fn cantos_de(f: Malha, de: u64) -> Vec<(f32, f32, u32)> {
-    let l: Vec<(f32, f32, u32)> = Vec.with_capacity((f.i.len() - de) / 3)
+/// The wall triangles of the mesh from index `de` on: x, y and z of the three corners, nine numbers each.
+pub fn cantos_de(f: Malha, de: u64) -> Vec<f32> {
+    let l: Vec<f32> = Vec.with_capacity((f.i.len() - de) * 3)
     for t in de / 3..f.i.len() / 3 {
-        let i = f.i[t * 3]
-        if da_parede(f.v[i.to_u64() * PASSO + 3] >> 24) { l.push((f.x(i), f.z(i), t.to_u32())) }
+        if !da_parede(f.v[f.i[t * 3].to_u64() * PASSO + 3] >> 24) { continue }
+        for k in 0..3u64 {
+            let i = f.i[t * 3 + k]
+            l.push(f.x(i))
+            l.push(f.y(i))
+            l.push(f.z(i))
+        }
     }
     l
 }
 
 @overflow(wrap)
-pub fn tampas_de(f: Malha, cantos: [(f32, f32, u32)], s: Solido, mut fica: Vec<Solido>) {
+pub fn tampas_de(cantos: [f32], s: Solido, mut fica: Vec<Solido>) {
     let ny = std.num.min(((s.topo - s.base) / PASSO_TAMPA).to_u64(), 160u64)
     let nu = std.num.min((s.hx * 2.0 / PASSO_TAMPA).to_u64(), 400u64)
     let nv = std.num.min((s.hz * 2.0 / PASSO_TAMPA).to_u64(), 400u64)
     if ny < 8 || (nu < 8 && nv < 8) { return }
     let lados: [Vec<bool>; 4] = [Vec.filled(nv * ny, false), Vec.filled(nv * ny, false), Vec.filled(nu * ny, false), Vec.filled(nu * ny, false)]
-    for (x, z, qual) in cantos {
+    for t in 0..cantos.len() / 9 {
+        let x = cantos[t * 9]
+        let z = cantos[t * 9 + 2]
         if longe_do_lado((x - s.x) * s.c + (z - s.z) * s.s, s.hx) && longe_do_lado((z - s.z) * s.c - (x - s.x) * s.s, s.hz) { continue }
-        let t = qual.to_u64()
         let p: [f32; 9] = [0.0f32; 9]
         for k in 0..3u64 {
-            let i = f.i[t * 3 + k]
-            let dx = f.x(i) - s.x
-            let dz = f.z(i) - s.z
+            let dx = cantos[t * 9 + k * 3] - s.x
+            let dz = cantos[t * 9 + k * 3 + 2] - s.z
             p[k * 3] = dx * s.c + dz * s.s
             p[k * 3 + 1] = dz * s.c - dx * s.s
-            p[k * 3 + 2] = f.y(i) - s.base
+            p[k * 3 + 2] = cantos[t * 9 + k * 3 + 1] - s.base
         }
         for lado in 0..4u64 {
             let eixo = lado / 2
@@ -463,11 +469,11 @@ test "só vira tampa o volume com as quatro paredes" {
     f.face([-1.0, -1.0, 7.0, 7.0, -1.0, 7.0, 7.0, 3.0, 7.0, -1.0, 3.0, 7.0], uv, t, 3.0, 1.0, 4.0)
     f.face([-1.0, -1.0, 1.0, -1.0, -1.0, 7.0, -1.0, 3.0, 7.0, -1.0, 3.0, 1.0], uv, t, 3.0, 1.0, 4.0)
     let l: Vec<Solido> = []
-    tampas_de(f, cantos_de(f, 0), s, mut l)
+    tampas_de(cantos_de(f, 0), s, mut l)
     assert l.len() == 3 && (l[0].hx < 0.1 || l[0].hz < 0.1)
     f.face([7.0, -1.0, 1.0, 7.0, -1.0, 7.0, 7.0, 3.0, 7.0, 7.0, 3.0, 1.0], uv, t, 3.0, 1.0, 4.0)
     l.clear()
-    tampas_de(f, cantos_de(f, 0), s, mut l)
+    tampas_de(cantos_de(f, 0), s, mut l)
     assert l.len() == 1 && l[0].topo > 2.7 && l[0].topo < 3.0 && l[0].hx < 4.0 && l[0].hx > 3.0
 }
 

@@ -20,8 +20,20 @@ async function dado(b) {
   let c; try { c = new Uint8Array(await (z ? new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))) : b).arrayBuffer()); if (z && new DataView(await b.slice(-4).arrayBuffer()).getUint32(0, true) !== c.length) return b; } catch { return b; }
   const v = planos(c); return v === c && !z ? b : v.buffer;
 }
+// A second copy of the game's program, with no game open and nothing shared, for work that needs only the numbers it is given.
+let program = null, copy = null, found = null;
+function open() {
+  const env = Object.fromEntries(WebAssembly.Module.imports(program).map(({ name }) => [name, () => 0]));
+  env.pagina_caps_found = (p, n) => { found = new Float32Array(copy.memory.buffer, p >>> 0, n >>> 0).slice(); };
+  copy = new WebAssembly.Instance(program, { env }).exports; copy.__wasm_call_ctors?.();
+}
+function caps(d) {
+  if (!copy) open(); const p = copy.blood_alloc(d.byteLength, 16) >>> 0; new Float32Array(copy.memory.buffer, p, d.length).set(d);
+  try { copy.jogo_find_caps(p, d.length); return found.buffer; } finally { copy.blood_free(p, d.byteLength); }
+}
 postMessage([0]);
 onmessage = async ({ data: [k, o, b] }) => {
-  let r = null; try { r = o === 'foto' ? await createImageBitmap(b, OPCAO) : await dado(b); } catch { }
+  if (o === 'program') { program = b; return; }
+  let r = null; try { r = o === 'foto' ? await createImageBitmap(b, OPCAO) : o === 'caps' ? caps(b) : await dado(b); } catch { }
   postMessage([k, r], r && !(r instanceof Blob) ? [r] : []);
 };

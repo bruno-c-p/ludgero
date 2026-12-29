@@ -17,7 +17,7 @@ function surge(g, tipo, passo) {
 let dois;
 async function junta(l, muda) {
   const abre = () => { const g = abreJogo(); g.e.jogo_estado(g.j, 1); g.passo(); return g; }; dois ??= [abre(), abre()];
-  const [a, b] = dois, sala = await abreSala(), dentro = [];
+  const [a, b] = dois, sala = await abreSala(a.agora), dentro = [];
   for (const g of dois) g.e.jogo_sala(g.j, 0, 0, 0);
   const entrega = () => { for (const g of dentro) for (const m of g.c.msgs.splice(0)) g.recado(JSON.stringify(m)); };
   const quadro = () => { for (const g of dentro) { g.e.jogo_perdoa(g.j); g.passo(1 / 30); for (const m of g.sai.splice(0)) g.c.diz(g === a && muda ? muda(m) : m); } entrega(); };

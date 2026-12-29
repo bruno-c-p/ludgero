@@ -164,6 +164,22 @@ The world is cut into 512 m chunks, and the game only keeps in memory the ones a
 
 Nothing that depends on ground height can be assembled before `Mundo.tem` says the chunk is there. These stay whole in memory: the lists of buildings and streets, the walls that stop whoever hits them, the list of hand-placed plants, the aerial photo and the woods mask.
 
+## Occlusion buffer and SIMD
+
+Blood turns WebAssembly SIMD on by default, and `jogo.wasm` has always needed it to load. Vector code goes in Blood itself, with `std.simd`: a separate module would add a crossing between memories and gain nothing. `BLOOD_CPU=-mno-simd128` builds the whole game without SIMD, but the page does not ship that build.
+
+`Oculto.poe` draws the walls into a 128 by 96 depth buffer, four cells at a time (`fill_span`), and `Oculto.fecha` takes the minimum of each 8 by 8 block the same way. Both give the same bits as one cell at a time. `node provas/desenho/_occlusion_simd.mjs [commit]` checks that in real scenes against another commit, on the computer and phone settings, and times both.
+
+On a busy M1, in node, drawing the buffer takes 25 to 67 microseconds instead of 43 to 96, about 1% of the processor time of a frame. Built without SIMD, the new code takes 30 to 87.
+
+Tried and left out: vectors in `Oculto.livre`. Its rows have at most eight cells, and there was no clear gain.
+
+What is left, to be measured before it is changed:
+
+- `quadras`, 6 to 16% of the frame: `ve_caixa` tests one box against one plane at a time and usually stops early. Four boxes at once needs the boxes stored by column.
+- `Relevo.altura`, 5 to 14%: one point at a time, called from physics. Any change there has to keep the same bits.
+- The time on phones and in Safari, which has only been measured in node so far.
+
 ## Options
 
 The menu has four groups: Gráficos (Graphics), Controles (Controls), Som (Sound) and Privacidade (Privacy). `game/blood/ajustes.js` reads, checks and writes the choices in `gtasl_opt`. Anything missing, corrupted or not supported by the device becomes the default, which is the game as seen by someone who never opened the options.

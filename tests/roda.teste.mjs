@@ -14,10 +14,10 @@ function projeto(t) {
   const grava = (f, texto) => { const a = path.join(raiz, f); fs.mkdirSync(path.dirname(a), { recursive: true }); fs.writeFileSync(a, texto); };
   const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...a], { cwd: raiz });
   const commit = (f, texto) => { if (f) grava(f, texto); git('add', '-A'); git('commit', '-qm', 'x'); };
-  for (const f of VAZIOS) grava(f, 'x\n'); for (const f of ['cedo', 'pacotes']) grava(`pipeline/blood/${f}.json`, '{}');
+  for (const f of VAZIOS) grava(f, 'x\n'); for (const f of ['cedo', 'pacotes']) grava(`pipeline/blood/${f}.json`, '{}'); grava('pipeline/blood/versao.mjs', "if (process.env.VELHO) { console.error('Run pipeline/blood/compila.sh'); process.exit(1); }"); grava('servidor/published.txt', 'game\nblood\nservidor/src\nservidor/wrangler.jsonc\nservidor/package-lock.json\n');
   for (const f of fs.readdirSync(path.join(import.meta.dirname, 'blood'))) grava('tests/blood/' + f, falso(f));
   for (const f of ['tests/quadros/teste.mjs', 'tests/roda.teste.mjs', 'tests/propriedades/rua.test.mjs', 'pipeline/frota/arquivo.mjs']) grava(f, falso(f));
-  fs.copyFileSync(path.join(import.meta.dirname, 'roda.mjs'), path.join(raiz, 'tests/roda.mjs')); git('init', '-q'); commit();
+  fs.copyFileSync(path.join(import.meta.dirname, 'roda.mjs'), path.join(raiz, 'tests/roda.mjs')); grava('tests/affected.test.mjs', falso('affected')); grava('pipeline/aperta.mjs', 'x\n'); git('init', '-q'); commit();
   const roda = (args, env = {}, aoLer = () => { }) => new Promise(r => {
     const p = spawn(process.execPath, ['tests/roda.mjs', ...args], { cwd: raiz, env: { ...process.env, VAGAS: '4', LUDGERO_TESTES: path.join(base, 'anotados'), NODE_TEST_CONTEXT: undefined, ...env } }); let texto = ''; aoLer(texto, p);
     p.stdout.on('data', d => { texto += d; aoLer(texto, p); }); p.stderr.on('data', d => { texto += d; }); p.on('close', codigo => r({ codigo, texto, rodou: [...texto.matchAll(/^(?:ok|RUIM) +(.+?), \d+ s/gm)].map(m => m[1]).sort() }));
@@ -44,8 +44,14 @@ describe('roda.mjs', { concurrency: 4 }, () => {
     commit('README.md', 'outro\n'); assert.deepEqual((await roda(DOIS)).rodou, []);
     commit('tests/blood/pausa.mjs', falso('pausa.mjs') + '\n'); assert.deepEqual((await roda(DOIS)).rodou, ['pausa']);
     commit('game/blood/jogo.wasm', 'outro\n'); assert.deepEqual((await roda(DOIS)).rodou, DOIS);
+    commit('blood/jogo/aperto.blood', 'outro\n'); assert.deepEqual((await roda(DOIS)).rodou, DOIS); assert.deepEqual((await roda(DOIS)).rodou, []);
     grava('game/blood/jogo.wasm', 'fora do commit\n'); assert.deepEqual((await roda(DOIS)).rodou, DOIS); assert.deepEqual((await roda(DOIS)).rodou, DOIS);
     commit(); assert.deepEqual((await roda(DOIS)).rodou, DOIS);
+  });
+
+  test('does not run the game with an old jogo.wasm, and says what to run', async t => {
+    const { roda } = projeto(t), r = await roda(DOIS, { VELHO: '1' });
+    assert.equal(r.codigo, 2); assert.deepEqual(r.rodou, []); assert.match(r.texto, /Run pipeline\/blood\/compila\.sh/); assert.deepEqual((await roda(['executor', '--exato'], { VELHO: '1' })).rodou, ['executor']);
   });
 
   test('falha não é guardada e apaga o que tinha passado', async t => {
@@ -96,16 +102,27 @@ describe('roda.mjs', { concurrency: 4 }, () => {
   });
 
   test('o que um teste usa fora dele também o repete', async t => {
-    const { raiz, roda, commit } = projeto(t), dois = ['comparação de quadros', 'executor'], le = f => fs.readFileSync(path.join(raiz, f), 'utf8');
-    assert.deepEqual((await roda(dois)).rodou, dois); assert.deepEqual((await roda(dois)).rodou, []);
-    commit('tests/quadros/contas.mjs', 'outro\n'); assert.deepEqual((await roda(dois)).rodou, ['comparação de quadros']);
-    commit('tests/roda.mjs', le('tests/roda.mjs') + '\n'); assert.deepEqual((await roda(dois)).rodou, ['executor']);
+    const { raiz, roda, commit } = projeto(t), dois = ['comparação de quadros', 'executor'], so = l => roda([...l, '--exato']), le = f => fs.readFileSync(path.join(raiz, f), 'utf8');
+    assert.deepEqual((await so(dois)).rodou, dois); assert.deepEqual((await so(dois)).rodou, []);
+    commit('tests/quadros/contas.mjs', 'outro\n'); assert.deepEqual((await so(dois)).rodou, ['comparação de quadros']);
+    commit('tests/roda.mjs', le('tests/roda.mjs') + '\n'); assert.deepEqual((await so(dois)).rodou, ['executor']);
   });
 
   test('propriedade repete quando muda a base dela, o código em Blood ou a esteira', async t => {
     const { roda, commit } = projeto(t), dela = ['propriedades'], rua = ['propriedades: rua'];
     assert.deepEqual((await roda(dela)).rodou, rua); assert.deepEqual((await roda(dela)).rodou, []);
-    for (const f of ['tests/propriedades/base.mjs', 'blood/jogo/rua.blood', 'pipeline/blood/pacotes.json', 'pipeline/frota/arquivo.mjs']) { commit(f, '{ }\n'); assert.deepEqual((await roda(dela)).rodou, rua, f); }
+    for (const f of ['tests/propriedades/base.mjs', 'blood/jogo/rua.blood', 'pipeline/blood/pacotes.json', 'pipeline/frota/arquivo.mjs', 'pipeline/aperta.mjs']) { commit(f, '{ }\n'); assert.deepEqual((await roda(dela)).rodou, rua, f); }
+  });
+
+  test('--exato takes whole names only, and "abertura" for the startup', async t => {
+    const { roda } = projeto(t);
+    assert.deepEqual((await roda(['roubo', 'abertura', '--exato'])).rodou, ['abertura completa', 'abertura completa em pacotes', 'abertura completa em pacotes no celular', 'abertura completa no celular', 'roubo']);
+  });
+
+  test('a run with a fixed seed neither records nor reuses a result', async t => {
+    const { roda } = projeto(t), rua = ['propriedades: rua'];
+    assert.deepEqual((await roda(rua, { SEMENTE: '1' })).rodou, rua); assert.deepEqual((await roda(rua)).rodou, rua);
+    assert.deepEqual((await roda(rua, { SEMENTE: '1' })).rodou, rua); assert.deepEqual((await roda(rua)).rodou, []);
   });
 
   test('sem Metal não roda o teste que pede Metal', SEM_FALSO, async t => {

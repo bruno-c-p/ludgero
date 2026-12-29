@@ -1,24 +1,24 @@
 import os, casas, pecas; os.environ.setdefault("AM", "400")
 from casas import *
-poe_ = Malha.poe; Malha.poe = lambda s, P, N, U, F, cor, tipo, lm=None: poe_(s, P, N, U if tipo[0] != 24 else np.zeros((np.size(U) // 2, 2)), F, cor, tipo, lm)
-cx_ = Predio.cx; Predio.cx = lambda p, x0, x1, y0, y1, z0, z1, ch=0, tira='', lm=0, tinta=None: cx_(p, x0, x1, y0, y1, z0, z1, 0, tira, lm, tinta)
-def peitoril_(p, x, X, y, z, d, c): p.peca(('pei', round(X - x, 2), c), x, y, z, lambda: (p.mat('granito', c), p.cx(-.05, X - x + .05, -.05, -.006, -d + .05, .07, 0, 't')))
-def porta_(p, v, x, y, Z, w, h):
+put_ = Mesh.put; Mesh.put = lambda s, P, N, U, F, cor, tipo, lm=None: put_(s, P, N, U if tipo[0] != 24 else np.zeros((np.size(U) // 2, 2)), F, cor, tipo, lm)
+cx_ = Building.cx; Building.cx = lambda p, x0, x1, y0, y1, z0, z1, ch=0, tira='', lm=0, tinta=None: cx_(p, x0, x1, y0, y1, z0, z1, 0, tira, lm, tinta)
+def sill_(p, x, X, y, z, d, c): p.piece(('pei', round(X - x, 2), c), x, y, z, lambda: (p.mat('granito', c), p.cx(-.05, X - x + .05, -.05, -.006, -d + .05, .07, 0, 't')))
+def door_(p, v, x, y, Z, w, h):
     c, n = v.get('pc', 0x5a4436), v.get('n') or (2 if w > 1.25 else 1)
     def f():
         p.mat('madeira', c); p.quad((0, 0, .02), (w, 0, .02), (w, h, .02), (0, h, .02)); [p.cx(*q, .02, .08, 0, 'tb') for q in ((0, .06, 0, h), (w - .06, w, 0, h), (.06, w - .06, h - .06, h))]; e = (w - .12) / n
         for i in range(n): [p.cx(.06 + i * e + .1, .06 + (i + 1) * e - .1, h * a, h * b, .02, .035, 0, 't') for a, b in ((.08, .44), (.52, .92))]
         p.mat('zinco', 0xb9bbbd); q = w - .16 if n == 1 else w / 2 + .06; p.cx(q - .015, q + .015, .95, 1.2, .035, .075, 0, 't')
-    p.peca(('porl', round(w, 3), round(h, 3), n, c), x, y, Z, f)
-def vitrine_(p, v, x, y, Z, w, h):
-    n, cq, pf = v.get('n') or max(1, round(w / 1.75)), v.get('cq', PRETO), v.get('pf', 0); e = w / n
+    p.piece(('porl', round(w, 3), round(h, 3), n, c), x, y, Z, f)
+def shopwindow_(p, v, x, y, Z, w, h):
+    n, cq, pf = v.get('n') or max(1, round(w / 1.75)), v.get('cq', BLACK), v.get('pf', 0); e = w / n
     def f():
         p.mat('alu', cq); [p.cx(*q, 0, .08, 0, 't') for q in ((0, .05, 0, h), (w - .05, w, 0, h), (.05, w - .05, h - .05, h), (.05, w - .05, 0, .06))]; [p.cx(e * i - .025, e * i + .025, .06, h - .05, 0, .07, 0, 'tcb') for i in range(1, n)]
         if pf: p.cx(e * (pf - 1) if pf > 1 else .05, min(w - .05, e * (pf + 1)), 2.08, 2.14, 0, .07, 0, 't'); p.mat('zinco', 0xc4c6c8); [p.cx(e * pf + k - .012, e * pf + k + .012, .8, 1.4, .07, .11, 0, 't') for k in (-.09, .09)]
-    p.peca(('vitl', round(w, 3), round(h, 3), n, cq, pf), x, y, Z, f); s = int(p.R.integers(0, 200)); p.mat('vitrine', 0xffffff, s * 4 + v.get('ramo', s % 4), w, h); p.quad((x, y, Z + .012), (x + w, y, Z + .012), (x + w, y + h, Z + .012), (x, y + h, Z + .012), [(0, 0), (w, 0), (w, h), (0, h)])
-def split(p, x, y, z, sup=1, longe=0):
-    def f(): p.mat('liso', 0xdfe0dc); p.cx(-.4, .4, 0, .55, .12, .42, 0, ''); p.mat('borracha', 0x2a2d2e); p.disco(-.1, .28, .422, .225, 14); p.mat('alu', 0xb9bbb9); p.cx(-.33, .13, .27, .29, .422, .43, 0, 't'); p.cx(-.11, -.09, .06, .5, .422, .43, 0, 't'); [p.cx(s - .018, s + .018, -.05, 0, 0, .42, 0, 't') for s in (-.28, .28)]
-    p.peca(('spl',), x, y, z, f)
+    p.piece(('vitl', round(w, 3), round(h, 3), n, cq, pf), x, y, Z, f); s = int(p.R.integers(0, 200)); p.mat('vitrine', 0xffffff, s * 4 + v.get('ramo', s % 4), w, h); p.quad((x, y, Z + .012), (x + w, y, Z + .012), (x + w, y + h, Z + .012), (x, y + h, Z + .012), [(0, 0), (w, 0), (w, h), (0, h)])
+def split(p, x, y, z, sup=1, far=0):
+    def f(): p.mat('liso', 0xdfe0dc); p.cx(-.4, .4, 0, .55, .12, .42, 0, ''); p.mat('borracha', 0x2a2d2e); p.disc(-.1, .28, .422, .225, 14); p.mat('alu', 0xb9bbb9); p.cx(-.33, .13, .27, .29, .422, .43, 0, 't'); p.cx(-.11, -.09, .06, .5, .422, .43, 0, 't'); [p.cx(s - .018, s + .018, -.05, 0, 0, .42, 0, 't') for s in (-.28, .28)]
+    p.piece(('spl',), x, y, z, f)
 def texto(p, s, x, y, h, z, c, mt='liso', e=.03, meio=1, larg=None, grosso=0, deita=0):
     cu = casas.bpy.data.curves.new('t', 'FONT'); cu.body = s; cu.resolution_u = 2 if h > .5 else 1; cu.offset = grosso; cu.shear = deita; g = e if h > .4 else 0; cu.extrude = g / 2; cu.fill_mode = 'BACK' if not g else 'BOTH'; ob = casas.bpy.data.objects.new('t', cu); casas.bpy.context.scene.collection.objects.link(ob); me = ob.evaluated_get(casas.bpy.context.evaluated_depsgraph_get()).to_mesh(); me.calc_loop_triangles(); V = np.array([v.co[:] for v in me.vertices]); F = np.array([t.vertices[:] for t in me.loop_triangles]); casas.bpy.data.objects.remove(ob)
     k = h / V[:, 1].max(); V = V * [k if not larg else larg / np.ptp(V[:, 0]), k, 1]; V[:, 0] += x - (V[:, 0].min() + V[:, 0].max()) / 2 if meio else x - V[:, 0].min(); V[:, 1] += y; V[:, 2] += z + g / 2 + (0 if g else .012); a = V[F]; n = nz(np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0])); 
@@ -30,238 +30,238 @@ def texto(p, s, x, y, h, z, c, mt='liso', e=.03, meio=1, larg=None, grosso=0, de
         for v in t: q = (tuple(np.round(V[v], 4)), tuple(np.round(m, 1))); l.append(ix.setdefault(q, len(ix))); (P.append(V[v]), N.append(m)) if l[-1] == len(P) else 0
         G.append(l)
     p.mat(mt, c); p._p(P, N, np.array(P)[:, :2], G)
-def portao_l(p, v, x, y, Z, w, h):
+def gate_l(p, v, x, y, Z, w, h):
     c = v.get('pc', 0xe4e5e4)
     def f(): p.mat('enrolar', c, 1, w, h); p.quad((0, 0, .03), (w, 0, .03), (w, h, .03), (0, h, .03)); p.mat('alu', c); [p.cx(*q, 0, .08, 0, 't') for q in ((0, .06, 0, h), (w - .06, w, 0, h), (.06, w - .06, 0, .1))]
-    p.peca(('ptl', round(w, 3), round(h, 3), c), x, y, Z, f)
-def cumeeira_(p, a, b, cor=0xffffff):
-    a, b = np.array(a, float), np.array(b, float); d = nz(b - a); l = nz(np.cross(d, [0, 1, 0])); u = np.cross(l, d); p.mat('telha', cor, 7); p.fita(np.array([[q + l * x + u * y for x, y in ((.15, -.05), (.07, .07), (-.07, .07), (-.15, -.05))] for q in (a, b)]), [0, np.linalg.norm(b - a)], [0, .14, .28, .42])
-def calha_(p, x0, x1, y, z, c=0x8f9496, r=.065): p.mat('zinco', c); p.cx(x0, x1, y - .1, y, z, z + .12, 0, 't')
-pecas.portao = portao_l; pecas.peitoril, pecas.porta, pecas.vitrine, casas.cumeeira, casas.calha = peitoril_, porta_, vitrine_, cumeeira_, calha_; pecas.cumeeira = cumeeira_
-vao_ = pecas.vao
-def vao(p, v, cor, z, mat, suj):
-    if p.dentro: return vao_(p, v, cor, z, mat, suj)
-    y0 = 1. if v['y'] > .02 else v['y']; dx, dy = v['x'], v['y'] - y0; m = lambda u: {k: ([m(i) for i in a] if k == 'vs' else round(a - dx, 3) if k == 'x' else round(a - dy, 3) if k == 'y' else a) for k, a in u.items()}; u = m(v); p.nv = getattr(p, 'nv', 0) + 1; p.peca(('vao', repr(u), cor, mat, p.nv % 3 if v['t'] == 'j' else 0), dx, dy, z, lambda: vao_(p, u, cor, 0, mat, suj))
-pecas.vao = vao
-corpo_ = casas.corpo
-def corpo(p, x0, x1, z0, z1, y1, cor, f=(), d=(), e=(), t=(), y0=None, mat='reboco', suj=1.):
-    corpo_(p, x0, x1, z0, z1, y1, cor, *[[v for v in l if v['t'] != 's'] for l in (f, d, e, t)], y0=y0, mat=mat, suj=suj)
+    p.piece(('ptl', round(w, 3), round(h, 3), c), x, y, Z, f)
+def ridge_(p, a, b, cor=0xffffff):
+    a, b = np.array(a, float), np.array(b, float); d = nz(b - a); l = nz(np.cross(d, [0, 1, 0])); u = np.cross(l, d); p.mat('telha', cor, 7); p.strip_of(np.array([[q + l * x + u * y for x, y in ((.15, -.05), (.07, .07), (-.07, .07), (-.15, -.05))] for q in (a, b)]), [0, np.linalg.norm(b - a)], [0, .14, .28, .42])
+def gutter_(p, x0, x1, y, z, c=0x8f9496, r=.065): p.mat('zinco', c); p.cx(x0, x1, y - .1, y, z, z + .12, 0, 't')
+pecas.portao = gate_l; pecas.sill, pecas.porta, pecas.vitrine, casas.ridge, casas.gutter = sill_, door_, shopwindow_, ridge_, gutter_; pecas.ridge = ridge_
+opening_ = pecas.opening
+def opening(p, v, cor, z, mat, suj):
+    if p.inside: return opening_(p, v, cor, z, mat, suj)
+    y0 = 1. if v['y'] > .02 else v['y']; dx, dy = v['x'], v['y'] - y0; m = lambda u: {k: ([m(i) for i in a] if k == 'vs' else round(a - dx, 3) if k == 'x' else round(a - dy, 3) if k == 'y' else a) for k, a in u.items()}; u = m(v); p.nv = getattr(p, 'nv', 0) + 1; p.piece(('vao', repr(u), cor, mat, p.nv % 3 if v['t'] == 'j' else 0), dx, dy, z, lambda: opening_(p, u, cor, 0, mat, suj))
+pecas.opening = opening
+main_body_ = casas.main_body
+def main_body(p, x0, x1, z0, z1, y1, cor, f=(), d=(), e=(), t=(), y0=None, mat='reboco', suj=1.):
+    main_body_(p, x0, x1, z0, z1, y1, cor, *[[v for v in l if v['t'] != 's'] for l in (f, d, e, t)], y0=y0, mat=mat, suj=suj)
     for q, l in zip('adef', (f, d, e, t)):
         with p.lado(q, x0, x1, z0, z1):
             for i, v in enumerate(v for v in l if v['t'] == 's'):
                 w, h, n, c, k = v['w'], v['h'], v['n'], v['cq'], (i * 5 + int(x1 * 3)) % 3
                 def g():
-                    p.mat('alu', c); [p.cx(*u, 0, .04, 0, 't') for u in ((0, .045, 0, h), (w - .045, w, 0, h), (.045, w - .045, h - .045, h), (.045, w - .045, 0, .045))]; [p.cx(w * j / n - .022, w * j / n + .022, .045, h - .045, 0, .035, 0, 'tcb') for j in range(1, n)]; p.mat('concreto', PEDRA); p.cx(-.05, w + .05, -.05, 0, 0, .07, 0, 't'); p.mat('vidro', 0xffffff, 41 + k * 97 + .5, w, h); p.quad((.02, .02, .012), (w - .02, .02, .012), (w - .02, h - .02, .012), (.02, h - .02, .012), [(0, 0), (w, 0), (w, h), (0, h)])
-                p.peca(('jr', round(w, 2), h, n, c, k), v['x'], v['y'], 0, g)
-def lados(l): return [v | dict(t='s') if v['t'] == 'j' else v for v in l]
-A = Rua((-224.6, 31), (-272.6, 83.1)); B = Rua((-272.6, 83.1), (-325.8, 135.1)); C = Rua((-325.8, 135.1), (-369.6, 178.7)); E_ = Rua((-385.1, 191.9), (-414.6, 210.1)); OBRAS = A.obras
-for r_ in (B, C, E_): r_.obras = OBRAS
-TIRA = [[-217.4, 66.7], [-245.6, 80.8], [-271.4, 44.5], [-295.3, 88.1], [-305.8, 78.6], [-317.5, 88.4], [-325.6, 116.2], [-330.8, 110.6], [-268.2, 103.5], [-269.8, 117.3], [-279.7, 110.9], [-290.5, 127], [-301.8, 141.6]]
+                    p.mat('alu', c); [p.cx(*u, 0, .04, 0, 't') for u in ((0, .045, 0, h), (w - .045, w, 0, h), (.045, w - .045, h - .045, h), (.045, w - .045, 0, .045))]; [p.cx(w * j / n - .022, w * j / n + .022, .045, h - .045, 0, .035, 0, 'tcb') for j in range(1, n)]; p.mat('concreto', STONE); p.cx(-.05, w + .05, -.05, 0, 0, .07, 0, 't'); p.mat('vidro', 0xffffff, 41 + k * 97 + .5, w, h); p.quad((.02, .02, .012), (w - .02, .02, .012), (w - .02, h - .02, .012), (.02, h - .02, .012), [(0, 0), (w, 0), (w, h), (0, h)])
+                p.piece(('jr', round(w, 2), h, n, c, k), v['x'], v['y'], 0, g)
+def sides(l): return [v | dict(t='s') if v['t'] == 'j' else v for v in l]
+A = Street((-224.6, 31), (-272.6, 83.1)); B = Street((-272.6, 83.1), (-325.8, 135.1)); C = Street((-325.8, 135.1), (-369.6, 178.7)); E_ = Street((-385.1, 191.9), (-414.6, 210.1)); WORKS = A.obras
+for r_ in (B, C, E_): r_.obras = WORKS
+REMOVED = [[-217.4, 66.7], [-245.6, 80.8], [-271.4, 44.5], [-295.3, 88.1], [-305.8, 78.6], [-317.5, 88.4], [-325.6, 116.2], [-330.8, 110.6], [-268.2, 103.5], [-269.8, 117.3], [-279.7, 110.9], [-290.5, 127], [-301.8, 141.6]]
 PR, BR, CI = 0x23262a, 0xe8e6e0, 0xb9bbbb
-def lote(nome, a, b, D, fn, rec=0, u0=0, u1=None, **k):
-    a, b = np.array(a, float), np.array(b, float); d = nz(b - a); n = np.array([-d[1], d[0]]); u1 = np.linalg.norm(b - a) if u1 is None else u1; q = lambda t: [round(float(v), 3) for v in a + d * t - n * rec]; OBRAS.append(dict(nome=nome, a=q(u0), b=q(u1), L=float(u1 - u0), D=D, fn=fn, **k))
+def lot(nome, a, b, D, fn, rec=0, u0=0, u1=None, **k):
+    a, b = np.array(a, float), np.array(b, float); d = nz(b - a); n = np.array([-d[1], d[0]]); u1 = np.linalg.norm(b - a) if u1 is None else u1; q = lambda t: [round(float(v), 3) for v in a + d * t - n * rec]; WORKS.append(dict(nome=nome, a=q(u0), b=q(u1), L=float(u1 - u0), D=D, fn=fn, **k))
 def fx(p, c, *q, mt='liso', t=''): p.mat(mt, c); p.cx(*q, 0, t)
-def giro(a): c, s = math.cos(a), math.sin(a); m = np.eye(4); m[:2, :2] = [[c, -s], [s, c]]; return m
-def recado(p, x0, x1, y0, y1, z, c=0xdcdad2, n=2):
+def turn(a): c, s = math.cos(a), math.sin(a); m = np.eye(4); m[:2, :2] = [[c, -s], [s, c]]; return m
+def note(p, x0, x1, y0, y1, z, c=0xdcdad2, n=2):
     p.mat('liso', c); w = x1 - x0; [p.cx(x0 + w * (.06 * i), x1 - w * (.16 * i), y1 - (y1 - y0) * (i + .72) / n, y1 - (y1 - y0) * (i + .3) / n, z, z + .012, 0, 't') for i in range(n)]
 def jan(xs, y, w, h, n=2, c=0xd4d6d6, **k): return [J(x, y, w, h, n=n, cq=c, fino=1, **k) for x in xs]
-def telhadinho(p, x0, x1, y, z0, z1, c, dy=.45): telha(p, (x0, y, z1), (x1, y, z1), (x1, y + dy, z0), (x0, y + dy, z0), c, 'fibro'); p.mat('liso', 0x3a3d40); p.quad((x0, y - .02, z0), (x1, y - .02, z0), (x1, y - .02, z1), (x0, y - .02, z1))
-def torreta(p, x, z, y0, y1, y2, r, c, ct, n=8):
-    a = np.linspace(0, 2 * math.pi, n + 1) + math.pi / n; f = lambda pf: np.array([[(x + k * math.cos(t), y, z - k * math.sin(t)) for k, y in pf] for t in a]); p.mat('reboco', c); p.fita(f([(r, y0), (r, y1)]), a * r, [y0, y1], lisoi=0); p.fita(f([(.02, y0), (r, y0)]), a * r, [0, r], lisoi=0); p.fita(f([(r + .16, y1 - .3), (r + .16, y1)]), a * r, [0, .3], lisoi=0); p.fita(f([(r, y1 - .3), (r + .16, y1 - .3)]), a * r, [0, .2], lisoi=0); p.mat('fibro', ct); p.fita(f([(r + .28, y1 - .02), (r * .5, y1 + (y2 - y1) * .5), (.02, y2)]), a * r, [0, 2, 4.4], lisoi=0)
+def small_roof(p, x0, x1, y, z0, z1, c, dy=.45): telha(p, (x0, y, z1), (x1, y, z1), (x1, y + dy, z0), (x0, y + dy, z0), c, 'fibro'); p.mat('liso', 0x3a3d40); p.quad((x0, y - .02, z0), (x1, y - .02, z0), (x1, y - .02, z1), (x0, y - .02, z1))
+def turret(p, x, z, y0, y1, y2, r, c, ct, n=8):
+    a = np.linspace(0, 2 * math.pi, n + 1) + math.pi / n; f = lambda pf: np.array([[(x + k * math.cos(t), y, z - k * math.sin(t)) for k, y in pf] for t in a]); p.mat('reboco', c); p.strip_of(f([(r, y0), (r, y1)]), a * r, [y0, y1], smooth_i=0); p.strip_of(f([(.02, y0), (r, y0)]), a * r, [0, r], smooth_i=0); p.strip_of(f([(r + .16, y1 - .3), (r + .16, y1)]), a * r, [0, .3], smooth_i=0); p.strip_of(f([(r, y1 - .3), (r + .16, y1 - .3)]), a * r, [0, .2], smooth_i=0); p.mat('fibro', ct); p.strip_of(f([(r + .28, y1 - .02), (r * .5, y1 + (y2 - y1) * .5), (.02, y2)]), a * r, [0, 2, 4.4], smooth_i=0)
     for i in (5, 6):
         t = (a[i] + a[i + 1]) / 2; k = r * math.cos(math.pi / n)
-        with p.em(mv(x + k * math.cos(t), 0, z - k * math.sin(t), t + math.pi / 2)): fx(p, 0x33383c, -.24, .24, y1 - 2.4, y1 - 1.0, 0, .02, t='t')
-def academia(p):
+        with p.at(mv(x + k * math.cos(t), 0, z - k * math.sin(t), t + math.pi / 2)): fx(p, 0x33383c, -.24, .24, y1 - 2.4, y1 - 1.0, 0, .02, t='t')
+def gym_(p):
     L, D = p.L, p.D; b = 0xe4e3df; k = 0x2b2d2f; f = [V_(1.2, .05, 5.6, 2.7, n=4, pf=2, ramo=1), V_(8.2, .05, 6.4, 2.7, n=5, pf=3, ramo=3), V_(16, .05, 4.2, 2.7, n=3, pf=1, ramo=2), P_(21.2, 1.1, 2.4, pc=0x3a3d40), R_(23.4, 4.2, 2.8, pc=0x9a9da0)]
     for y in (4.05, 7.15): f += [P_(x, .9, 2.15, pc=0x3a3d40) | dict(y=y - .4) for x in (4.3, 13.2, 22)] + jan((1.2, 6.2, 9.3, 15.4, 18.4, 24.4), y + .3, 1.9, 1.3, c=0x3a3d40, ps=0)
     e = []
     for i in range(9):
         q = D - 4.9 - i * 5.1; s = .3 * (i % 2); e += jan((q + s, q + 2.15), 4.95, 1.95, 1.3, c=0x55595c, ps=0) + jan((q + .3, q + 1.75 + s), 7.95, 1.15, 1.0, c=0x55595c, ps=0) + jan((q + (.6 if i == 2 else 0), q + 2.15), 2.35, (1.1 if i == 2 else 1.95), .72, c=0x55595c, ps=0) + jan((q, q + 2.15), -.35, 1.95, .95, c=0x55595c, ps=0)
-    corpo(p, 0, L, -D, 0, 9.6, b, f, lados(jan(np.arange(2, D - 3, 6.2), 7.9, 1.3, 1.0) + jan(np.arange(2, D - 3, 6.2), 4.9, 1.3, 1.1)), lados(e), lados(jan(np.arange(2, L - 2, 5), 7.9, 1.3, 1.0)), suj=.8); p.mat('liso', k)
+    main_body(p, 0, L, -D, 0, 9.6, b, f, sides(jan(np.arange(2, D - 3, 6.2), 7.9, 1.3, 1.0) + jan(np.arange(2, D - 3, 6.2), 4.9, 1.3, 1.1)), sides(e), sides(jan(np.arange(2, L - 2, 5), 7.9, 1.3, 1.0)), suj=.8); p.mat('liso', k)
     for y in (1.5, 4.05, 6.85): p.cx(-.07, 0, y - .09, y + .09, -D, 0, 0, 'd')
     for y in (3.55, 6.65):
-        fx(p, 0xd9d7d1, -.1, L, y - .2, y, 0, 1.45, mt='reboco', t='t'); fx(p, k, -.12, L, y - .2, y - .02, 1.45, 1.5); grade_(p, 0, L, y + .06, y + 1.0, k, 1.4, .13, 'v', 2.37, .014)
-        with p.em(mv(0, 0, 0, -math.pi / 2)): grade_(p, .02, 1.4, y + .06, y + 1.0, k, .02, .13, 'v', 1.4, .014)
+        fx(p, 0xd9d7d1, -.1, L, y - .2, y, 0, 1.45, mt='reboco', t='t'); fx(p, k, -.12, L, y - .2, y - .02, 1.45, 1.5); railing_(p, 0, L, y + .06, y + 1.0, k, 1.4, .13, 'v', 2.37, .014)
+        with p.at(mv(0, 0, 0, -math.pi / 2)): railing_(p, .02, 1.4, y + .06, y + 1.0, k, .02, .13, 'v', 1.4, .014)
     p.mat('fibro', 0x3a3a3a); X0, X1, Z0, Z1 = -.7, L + .3, -D - .3, 1.75
     for a_, b_, c_, d_ in (((X0, 9.55, Z1), (X1, 9.55, Z1), (X1 - .3, 10.8, Z1 - 1.5), (X0 + .7, 10.8, Z1 - 1.5)), ((X0, 9.55, Z0), (X0, 9.55, Z1), (X0 + .7, 10.8, Z1 - 1.5), (X0 + .7, 10.8, Z0))): p.quad(a_, b_, c_, d_)
-    fx(p, 0xc9c8c4, X0, X1, 9.45, 9.55, Z0, Z1, mt='reboco', t='c'); laje(p, X0 + .7, X1 - .3, Z0, Z1 - 1.5, 10.7, 0x8d8e8c); p.mat('reboco', b); p.quad((L, 9.5, 0), (L, 9.5, -D), (L, 10.7, -D), (L, 10.7, 0)); p.quad((L, 9.5, -D), (0, 9.5, -D), (0, 10.7, -D), (L, 10.7, -D))
+    fx(p, 0xc9c8c4, X0, X1, 9.45, 9.55, Z0, Z1, mt='reboco', t='c'); slab(p, X0 + .7, X1 - .3, Z0, Z1 - 1.5, 10.7, 0x8d8e8c); p.mat('reboco', b); p.quad((L, 9.5, 0), (L, 9.5, -D), (L, 10.7, -D), (L, 10.7, 0)); p.quad((L, 9.5, -D), (0, 9.5, -D), (0, 10.7, -D), (L, 10.7, -D))
     fx(p, 0x8f9ba0, 3, 7, 10.7, 13.0, -34, -29.5, mt='reboco', t='b'); fx(p, 0xb5b2a8, 3, 8, 10.7, 12.6, -13, -8, mt='casca', t='b')
-    fx(p, 0x5b3a86, 1.0, 7.0, 2.85, 3.3, .0, .12, t='t'); recado(p, 1.6, 5.2, 2.92, 3.24, .12, n=1); fx(p, 0xd9dbd8, 8.0, 14.8, 2.8, 3.32, 0, .12, t='t'); recado(p, 9, 13.4, 2.9, 3.22, .12, 0x3c4a7a, 1); fx(p, 0x3b8a55, 15.8, 20.4, 2.85, 3.3, 0, .12, t='t'); recado(p, 16.4, 19.6, 2.93, 3.22, .12, n=1)
-    with p.lado('e'): [split(p, D - q, 3.35, 0, longe=1) for q in (4, 14.3, 24.4, 34.6)]
-    solido(p, 0, L, -D, 0, -9, 10.7)
-def balcoes(p):
+    fx(p, 0x5b3a86, 1.0, 7.0, 2.85, 3.3, .0, .12, t='t'); note(p, 1.6, 5.2, 2.92, 3.24, .12, n=1); fx(p, 0xd9dbd8, 8.0, 14.8, 2.8, 3.32, 0, .12, t='t'); note(p, 9, 13.4, 2.9, 3.22, .12, 0x3c4a7a, 1); fx(p, 0x3b8a55, 15.8, 20.4, 2.85, 3.3, 0, .12, t='t'); note(p, 16.4, 19.6, 2.93, 3.22, .12, n=1)
+    with p.lado('e'): [split(p, D - q, 3.35, 0, far=1) for q in (4, 14.3, 24.4, 34.6)]
+    solid(p, 0, L, -D, 0, -9, 10.7)
+def counters(p):
     L, D = p.L, p.D; b = 0xe8e6e1; ap = [3.75 + 2.9 * i for i in range(4)]; H = 15.35
     f = [V_(1.2, .1, 8.0, 2.75, n=5, ramo=1), V_(10.6, .06, 3.6, 2.8, n=3, pf=2, ramo=1), V_(17.9, .06, 4.0, 2.5, n=3, pf=1, ramo=0)]
     for y in ap: f += [J(1.0, y + .95, 1.5, 1.15, n=2, cq=PR, fino=1), J(5.4, y + .05, 3.4, 2.15, n=3, cq=PR, ps=0, fino=1), J(10.8, y + .05, 3.4, 2.15, n=3, cq=PR, ps=0, fino=1), J(15.0, y + .95 if y > 4 else y + 1.5, 1.25, 1.15 if y > 4 else .6, n=2, cq=PR, fino=1), J(17.9, y + .95, 1.35, 1.15, n=2, cq=PR, fino=1), J(20.4, y + .95, 1.35, 1.15, n=2, cq=PR, fino=1)]
-    lat = [J(x, y + .95, 1.4, 1.15, n=2, cq=PR, fino=1) for x in (2, 6.5, 11, 15) for y in ap]; lat = lados(lat); ld = [J(10.4, .1, 1.3, 3.1, n=1, cq=PR, ps=0, fino=1), J(12.1, .5, 5.2, 2.5, n=5, cq=PR, ps=0, fino=1)]
-    for y in ap: ld += [J(2.2, y + .05, 2.6, 2.15, n=3, cq=PR, ps=0, fino=1), J(5.6, y + .95, 1.3, 1.15, n=2, cq=PR, fino=1)] + lados([J(x, y + .95, 1.35, 1.15, n=2, cq=PR, fino=1) for x in (9.4, 11.2, 14.0, 15.8)])
-    corpo(p, 0, L, -D, 0, H, b, f, ld, lat, lat[:12], suj=.7)
+    lat = [J(x, y + .95, 1.4, 1.15, n=2, cq=PR, fino=1) for x in (2, 6.5, 11, 15) for y in ap]; lat = sides(lat); ld = [J(10.4, .1, 1.3, 3.1, n=1, cq=PR, ps=0, fino=1), J(12.1, .5, 5.2, 2.5, n=5, cq=PR, ps=0, fino=1)]
+    for y in ap: ld += [J(2.2, y + .05, 2.6, 2.15, n=3, cq=PR, ps=0, fino=1), J(5.6, y + .95, 1.3, 1.15, n=2, cq=PR, fino=1)] + sides([J(x, y + .95, 1.35, 1.15, n=2, cq=PR, fino=1) for x in (9.4, 11.2, 14.0, 15.8)])
+    main_body(p, 0, L, -D, 0, H, b, f, ld, lat, lat[:12], suj=.7)
     for y in ap:
         T = [(4.6, 0), (4.6, 1.35), (12.0, 1.35), (14.7, .1)]; P_t = lambda h: [(x, h, z) for x, z in T]; p.mat('reboco', b)
-        p.corre([(0, y - .22), (0, y + .06)], T, 0, 0); p._p(P_t(y), [(0, 1, 0)] * 4, T, [(0, 1, 2), (0, 2, 3)]); p._p(P_t(y - .22), [(0, -1, 0)] * 4, T, [(0, 2, 1), (0, 3, 2)])
+        p.handrail_run([(0, y - .22), (0, y + .06)], T, 0, 0); p._p(P_t(y), [(0, 1, 0)] * 4, T, [(0, 1, 2), (0, 2, 3)]); p._p(P_t(y - .22), [(0, -1, 0)] * 4, T, [(0, 2, 1), (0, 3, 2)])
         for (xa, za), (xb, zb) in zip(T, T[1:]):
             W = math.dist((xa, za), (xb, zb))
-            with p.em(mv(xa, 0, za, math.atan2(-(zb - za), xb - xa))): grade_(p, .03, W - .03, y + .12, y + 1.02, 0x2a2c2f, -.05, .14, 'v', 2.5, .009)
-        split(p, 9.75, y + 1.5, 0, longe=1)
-    fx(p, 0x1f2124, 9.0, 14.6, 2.86, 3.5, 0, .14, t='t'); recado(p, 10, 13.4, 3.0, 3.36, .14, 0xb59a5e, 1); telhadinho(p, 1.0, 9.0, 2.95, 0, 1.5, 0x5a5c5e, .3)
-    p.mat('grama', 0x86a070); p.cx(14.9, 17.3, -.6, 2.3, .05, .7, .1); planta(p, 'azaleia', 15.4, 1.1, .8); planta(p, 'azaleia', 16.9, 1.1, .7); split(p, 15.4, 2.6, 0); split(p, 16.7, 2.6, 0)
-    fx(p, b, 17.4, 17.7, -1, 3.0, 0, 1.0, mt='reboco'); telhadinho(p, 17.5, L + .1, 2.75, 0, 1.5, 0x2b2c30, .4); fx(p, 0x23232b, 18.0, 21.8, 2.25, 2.72, .9, 1.0); recado(p, 18.8, 21, 2.36, 2.62, 1.0, n=1); p.mat('grama', 0x7d9a68); p.cx(L - .9, L + .3, -.6, 1.7, .4, 1.4, .1)
+            with p.at(mv(xa, 0, za, math.atan2(-(zb - za), xb - xa))): railing_(p, .03, W - .03, y + .12, y + 1.02, 0x2a2c2f, -.05, .14, 'v', 2.5, .009)
+        split(p, 9.75, y + 1.5, 0, far=1)
+    fx(p, 0x1f2124, 9.0, 14.6, 2.86, 3.5, 0, .14, t='t'); note(p, 10, 13.4, 3.0, 3.36, .14, 0xb59a5e, 1); small_roof(p, 1.0, 9.0, 2.95, 0, 1.5, 0x5a5c5e, .3)
+    p.mat('grama', 0x86a070); p.cx(14.9, 17.3, -.6, 2.3, .05, .7, .1); plan(p, 'azaleia', 15.4, 1.1, .8); plan(p, 'azaleia', 16.9, 1.1, .7); split(p, 15.4, 2.6, 0); split(p, 16.7, 2.6, 0)
+    fx(p, b, 17.4, 17.7, -1, 3.0, 0, 1.0, mt='reboco'); small_roof(p, 17.5, L + .1, 2.75, 0, 1.5, 0x2b2c30, .4); fx(p, 0x23232b, 18.0, 21.8, 2.25, 2.72, .9, 1.0); note(p, 18.8, 21, 2.36, 2.62, 1.0, n=1); p.mat('grama', 0x7d9a68); p.cx(L - .9, L + .3, -.6, 1.7, .4, 1.4, .1)
     with p.lado('d'):
         md, vi = 0x3e2f28, 0x5a1f33
         for y in ap:
-            T = [(.9, 0), (1.9, 1.15), (6.2, 1.15), (7.2, 0)]; p.mat('reboco', b); p.corre([(0, y - .22), (0, y + .06)], T, 0, 0); p._p([(x, y, z) for x, z in T], [(0, 1, 0)] * 4, T, [(0, 1, 2), (0, 2, 3)]); p._p([(x, y - .22, z) for x, z in T], [(0, -1, 0)] * 4, T, [(0, 2, 1), (0, 3, 2)])
+            T = [(.9, 0), (1.9, 1.15), (6.2, 1.15), (7.2, 0)]; p.mat('reboco', b); p.handrail_run([(0, y - .22), (0, y + .06)], T, 0, 0); p._p([(x, y, z) for x, z in T], [(0, 1, 0)] * 4, T, [(0, 1, 2), (0, 2, 3)]); p._p([(x, y - .22, z) for x, z in T], [(0, -1, 0)] * 4, T, [(0, 2, 1), (0, 3, 2)])
             for (xa, za), (xb, zb) in zip(T, T[1:]):
-                with p.em(mv(xa, 0, za, math.atan2(-(zb - za), xb - xa))): grade_(p, .03, math.dist((xa, za), (xb, zb)) - .03, y + .12, y + 1.02, 0x2a2c2f, -.05, .14, 'v', 2.5, .009)
-            split(p, 8.6, y + .3, 0, longe=1)
+                with p.at(mv(xa, 0, za, math.atan2(-(zb - za), xb - xa))): railing_(p, .03, math.dist((xa, za), (xb, zb)) - .03, y + .12, y + 1.02, 0x2a2c2f, -.05, .14, 'v', 2.5, .009)
+            split(p, 8.6, y + .3, 0, far=1)
         for i in range(3): p.mat('madeira', (0x7a6250, 0x857060, 0x7a6250)[i]); p.cx(1.0, 9.4 - i * .3, -.6, .15 * (i + 1), 0, 2.35 - i * .3, 0, 'tb')
         p.mat('madeira', md); p.cx(1.2, 7.0, 3.1, 3.5, 0, 1.6, 0, 't'); p.cx(1.2, 1.5, .45, 3.1, 0, 1.6, 0, 'tcb'); p.cx(6.7, 7.0, .45, 3.1, 0, 1.6, 0, 'tcb'); p.cx(1.5, 6.7, .45, .75, 0, 1.5, 0, 'tb'); p.mat('vitrine', 0xffffff, 7, 5.2, 2.35); 
-        with p.em(mv(0, 0, 1.45)): vitrine_(p, dict(n=4, cq=vi, pf=2, ramo=0), 1.5, .75, 0, 5.2, 2.35)
+        with p.at(mv(0, 0, 1.45)): shopwindow_(p, dict(n=4, cq=vi, pf=2, ramo=0), 1.5, .75, 0, 5.2, 2.35)
         fx(p, 0x17181b, 1.6, 6.6, 3.0, 3.75, 1.6, 1.72); texto(p, 'CENTURIA', 3.35, 3.24, .32, 1.72, 0xe0772a, larg=2.3, e=.015); texto(p, 'MOTOS', 5.5, 3.24, .32, 1.72, 0xe8e6df, larg=1.35, e=.015)
         fx(p, vi, 7.05, 9.6, .45, 3.3, .02, .1, mt='reboco', t='t'); r = np.random.default_rng(5); p.mat('grama', 0x6f8f4e)
         for i in range(46): x, y_, k, a = float(r.uniform(7.2, 9.5)), .5 + 2.6 * float(r.uniform(0, 1)) ** 1.6, float(r.uniform(.12, .22)), float(r.uniform(0, 6.3)); c_, s_ = k * math.cos(a), k * math.sin(a); z_ = .12 + float(r.uniform(0, .08)); p.quad((x - c_, y_ - s_, z_), (x + s_, y_ - c_, z_ + .03), (x + c_, y_ + s_, z_), (x - s_, y_ + c_, z_ + .03))
         p.mat('grama', 0x7d9a68); p.cx(.1, .95, -.6, 1.3, .1, 1.0, .1); fx(p, 0xd9d7d1, 9.9, D - .1, 3.3, 3.5, 0, 1.3, mt='reboco', t='t'); fx(p, 0x2a2c2f, 9.8, 12.0, .02, .1, 0, 1.0, mt='concreto', t='b')
-        with p.em(mv(9.9, 0, 2.0)): p.mat('liso', 0x2a2c2f); p.quad((-.32, .0, .22), (.32, .0, .22), (.32, 1.05, .0), (-.32, 1.05, .0)); p.quad((.32, .0, -.22), (-.32, .0, -.22), (-.32, 1.05, -.02), (.32, 1.05, -.02)); p.mat('liso', 0xe6ae2a); p.quad((-.28, .1, .215), (.28, .1, .215), (.28, .98, .03), (-.28, .98, .03))
-        solido(p, 1.2, 7.0, 0, 1.6, -1, 3.5)
-    quatro_aguas(p, 0, L, -D, 0, H + .18, 2.5, .75, 0x8a7065, calhas=0); fx(p, 0xdedbd4, 9, 12.4, H + 1, H + 4.0, -11, -7.6, mt='reboco'); solido(p, 0, L, -D, 0, -4, H)
+        with p.at(mv(9.9, 0, 2.0)): p.mat('liso', 0x2a2c2f); p.quad((-.32, .0, .22), (.32, .0, .22), (.32, 1.05, .0), (-.32, 1.05, .0)); p.quad((.32, .0, -.22), (-.32, .0, -.22), (-.32, 1.05, -.02), (.32, 1.05, -.02)); p.mat('liso', 0xe6ae2a); p.quad((-.28, .1, .215), (.28, .1, .215), (.28, .98, .03), (-.28, .98, .03))
+        solid(p, 1.2, 7.0, 0, 1.6, -1, 3.5)
+    four_slopes(p, 0, L, -D, 0, H + .18, 2.5, .75, 0x8a7065, calhas=0); fx(p, 0xdedbd4, 9, 12.4, H + 1, H + 4.0, -11, -7.6, mt='reboco'); solid(p, 0, L, -D, 0, -4, H)
 VM = 0xb8242c
 def benoit(p):
-    L, D = p.L, p.D; b = 0xe6e5e0; corpo(p, 0, L, -D, 0, 5.5, b, [V_(1.9, .05, 4.8, 2.7, n=3, pf=1, cq=0xb9bcbd, ramo=1), V_(7.5, .05, 5.4, 2.7, n=3, pf=2, cq=0xb9bcbd, ramo=1)], [], [V_(D - 7, .05, 5.6, 2.6, n=3, ramo=1), R_(3, 3.4, 3.0, pc=0xb5b7b6)], [], suj=.7)
+    L, D = p.L, p.D; b = 0xe6e5e0; main_body(p, 0, L, -D, 0, 5.5, b, [V_(1.9, .05, 4.8, 2.7, n=3, pf=1, cq=0xb9bcbd, ramo=1), V_(7.5, .05, 5.4, 2.7, n=3, pf=2, cq=0xb9bcbd, ramo=1)], [], [V_(D - 7, .05, 5.6, 2.6, n=3, ramo=1), R_(3, 3.4, 3.0, pc=0xb5b7b6)], [], suj=.7)
     fx(p, VM, -.3, L, 3.7, 5.9, -.1, 1.5, t='t'); fx(p, 0xe4e2dc, -.3, L, 3.5, 3.7, 0, 1.5, mt='reboco'); fx(p, 0x8f1d24, 8.9, 9.1, 3.9, 5.8, 1.5, 1.53, t='t'); fx(p, 0x4a4648, -.35, L, 5.9, 5.98, -.15, 1.55)
-    for x in (2.0, 7.6): fx(p, 0x5a1c22, x, x + 4.6, 2.85, 3.3, 0, .1, t='t'); recado(p, x + .4, x + 3.6, 2.95, 3.2, .1, n=1)
-    fx(p, VM, 6.75, 7.4, 0, 2.8, 0, .06, t='t'); telha(p, (0, 5.5, 0), (L, 5.5, 0), (L, 6.5, -D), (0, 6.5, -D), 0xc9c7c0, 'fibro'); p.mat('reboco', b); p.quad((L, 5.4, -D), (0, 5.4, -D), (0, 6.5, -D), (L, 6.5, -D)); [p._p([(x, 5.4, 0), (x, 5.4, -D), (x, 6.5, -D)], [(s, 0, 0)] * 3, [(0, 0), (D, 0), (D, 1)], [(0, 1, 2) if s > 0 else (0, 2, 1)]) for x, s in ((0, -1), (L, 1))]; solido(p, 0, L, -D, 0, -4, 6)
-def castelo(p):
+    for x in (2.0, 7.6): fx(p, 0x5a1c22, x, x + 4.6, 2.85, 3.3, 0, .1, t='t'); note(p, x + .4, x + 3.6, 2.95, 3.2, .1, n=1)
+    fx(p, VM, 6.75, 7.4, 0, 2.8, 0, .06, t='t'); telha(p, (0, 5.5, 0), (L, 5.5, 0), (L, 6.5, -D), (0, 6.5, -D), 0xc9c7c0, 'fibro'); p.mat('reboco', b); p.quad((L, 5.4, -D), (0, 5.4, -D), (0, 6.5, -D), (L, 6.5, -D)); [p._p([(x, 5.4, 0), (x, 5.4, -D), (x, 6.5, -D)], [(s, 0, 0)] * 3, [(0, 0), (D, 0), (D, 1)], [(0, 1, 2) if s > 0 else (0, 2, 1)]) for x, s in ((0, -1), (L, 1))]; solid(p, 0, L, -D, 0, -4, 6)
+def castle(p):
     L, D = p.L, p.D; b = 0xe7e6e2; g = 0x6d6c69; w = 0xeeedea; tl = 0x5e5450
     f = [V_(1.7, .12, 6.2, 2.85, n=2, cq=0xc2c5c6, ramo=1), V_(11.6, .05, 3.4, 2.8, n=3, pf=1, ramo=3), V_(16.6, .05, 4.6, 2.8, n=3, pf=2, ramo=1), V_(22.6, .05, 5.2, 2.8, n=4, pf=2, ramo=2)]
     for y in (5.95, 9.55): f += [J(1.2, y + .85, 6.6, 1.95, n=3, cq=0xd8dadb, ps=0, fino=1), J(9.9, y + .1, 1.8, 2.5, n=2, cq=0xc9cccd, ps=0, fino=1), J(16.2, y + .1, 2.4, 2.4, n=2, cq=0xc9cccd, ps=0, fino=1), J(20, y + .8, 1.7, 1.4, n=2, cq=0xc9cccd, fino=1), J(23.6, y + .8, 1.7, 1.4, n=2, cq=0xc9cccd, fino=1)]
-    corpo(p, 0, L, -D, 0, 13.0, b, f, lados(jan((4, 13, 21), 6.6, 1.4, 1.2) + jan((6, 15), 9.9, 1.4, 1.2)), lados(jan((3, 9, 15, 21), 9.9, 1.4, 1.2) + jan((9, 15, 21), 6.7, 1.4, 1.2)), lados(jan((3, 9, 15, 21, 26), 6.6, 1.4, 1.2) + jan((3, 9, 15, 21, 26), 9.9, 1.4, 1.2)), suj=.6)
-    fx(p, g, 0, .9, -1, 3.5, 0, .12, mt='granito', t='t'); fx(p, g, 8.2, 11.4, -1, 3.5, 0, .1, mt='granito', t='t'); fx(p, 0xc65a2c, 11.6, 15, 2.95, 3.45, .0, .12, t='t'); recado(p, 12, 14, 3.05, 3.35, .12, n=1)
-    fx(p, VM, 0, L, 3.7, 5.9, -.1, 1.5, t='te'); fx(p, 0xe4e2dc, 0, L, 3.5, 3.7, 0, 1.5, mt='reboco'); laje(p, 0, L, 0, 1.5, 5.92, 0xb9b6ae); p.mat('liso', 0xf2f1ee)
-    t = np.linspace(-2.5, 2.5, 25); h = [(2.6 + .055 * 16 * math.sin(q) ** 3 * .9, 4.75 + .05 * (13 * math.cos(q) - 5 * math.cos(2 * q) - 2 * math.cos(3 * q) - math.cos(4 * q)), 1.53) for q in t]; p.tubo(h, .06, 5); texto(p, 'ais fácil', 6.0, 4.35, 1.1, 1.5, 0xf2f1ee, larg=4.9, grosso=.025, deita=.25)
-    grade_(p, .0, 12.2, 5.95, 6.9, w, 1.42, .17, 'v', 2.44, .014); grade_(p, 15, L, 5.95, 6.9, w, 1.42, .17, 'v', 2.5, .014)
+    main_body(p, 0, L, -D, 0, 13.0, b, f, sides(jan((4, 13, 21), 6.6, 1.4, 1.2) + jan((6, 15), 9.9, 1.4, 1.2)), sides(jan((3, 9, 15, 21), 9.9, 1.4, 1.2) + jan((9, 15, 21), 6.7, 1.4, 1.2)), sides(jan((3, 9, 15, 21, 26), 6.6, 1.4, 1.2) + jan((3, 9, 15, 21, 26), 9.9, 1.4, 1.2)), suj=.6)
+    fx(p, g, 0, .9, -1, 3.5, 0, .12, mt='granito', t='t'); fx(p, g, 8.2, 11.4, -1, 3.5, 0, .1, mt='granito', t='t'); fx(p, 0xc65a2c, 11.6, 15, 2.95, 3.45, .0, .12, t='t'); note(p, 12, 14, 3.05, 3.35, .12, n=1)
+    fx(p, VM, 0, L, 3.7, 5.9, -.1, 1.5, t='te'); fx(p, 0xe4e2dc, 0, L, 3.5, 3.7, 0, 1.5, mt='reboco'); slab(p, 0, L, 0, 1.5, 5.92, 0xb9b6ae); p.mat('liso', 0xf2f1ee)
+    t = np.linspace(-2.5, 2.5, 25); h = [(2.6 + .055 * 16 * math.sin(q) ** 3 * .9, 4.75 + .05 * (13 * math.cos(q) - 5 * math.cos(2 * q) - 2 * math.cos(3 * q) - math.cos(4 * q)), 1.53) for q in t]; p.tube(h, .06, 5); texto(p, 'ais fácil', 6.0, 4.35, 1.1, 1.5, 0xf2f1ee, larg=4.9, grosso=.025, deita=.25)
+    railing_(p, .0, 12.2, 5.95, 6.9, w, 1.42, .17, 'v', 2.44, .014); railing_(p, 15, L, 5.95, 6.9, w, 1.42, .17, 'v', 2.5, .014)
     for a, c, z in ((-.1, 8.8, 1.5), (8.8, L + .1, 2.0)):
-        p.mat('reboco', w); p.perfil([(0, 9.1), (z - .5, 9.1), (z, 9.55), (z, 9.8), (z - .12, 9.8), (z - .12, 9.56), (0, 9.56)], a, c)
-        p.perfil([(0, 12.75), (z + .3, 13.0), (z + .75, 13.25), (z + .75, 13.75), (0, 13.95)], a - .3 * (a < 0), c + .3 * (c > 9))
-    grade_(p, 0, 12.2, 9.75, 10.6, w, 1.36, .17, 'v', 2.44, .014); grade_(p, 15, L, 9.75, 10.6, w, 1.36, .17, 'v', 2.5, .014)
-    laje(p, 0, L, -D, 0, 13.4, 0x7f7a76); fx(p, w, 0, L, 12.9, 13.4, -D - .35, 0, mt='reboco', t='c'); quatro_aguas(p, 11.5, L - .2, -D + .2, -7.5, 13.9, 6.2, .55, tl, 'fibro', forro=0xe4e2dc, calhas=0); p.mat('reboco', b); p.cx(11.7, L - .4, 13.3, 13.8, -D + .4, -7.7, 0, 'bc'); duas_aguas(p, .6, 10.8, -D + 1, -1.5, 13.6, 3.2, .4, tl, 'fibro', parede_=b, beira=0xdedcd6)
-    torreta(p, 13.6, .75, 6.0, 16.0, 19.6, 1.25, w, tl); torreta(p, 27.4, .75, 6.0, 16.0, 19.6, 1.25, w, tl); solido(p, 0, L, -D, 0, -6, 13)
-def pracinha(p):
-    L = p.L; tapete(p, 0, L, -8.4, -2.35, 'ladrilho', 0x9c9890, .185, 3)
-def guia(p): L = p.L; tapete(p, 0, L, -p.D, -.2, 'ladrilho', 0x979389, .19, 3); tapete(p, 0, L, -1.7, -1.3, 'ladrilho', 0x9c4f44, .2, 3); mureta(p, 0, L, .15, 0xa19d94, 'concreto', e=.2, z=0, capa=0xa8a49b)
-def bancos(p):
+        p.mat('reboco', w); p.profile([(0, 9.1), (z - .5, 9.1), (z, 9.55), (z, 9.8), (z - .12, 9.8), (z - .12, 9.56), (0, 9.56)], a, c)
+        p.profile([(0, 12.75), (z + .3, 13.0), (z + .75, 13.25), (z + .75, 13.75), (0, 13.95)], a - .3 * (a < 0), c + .3 * (c > 9))
+    railing_(p, 0, 12.2, 9.75, 10.6, w, 1.36, .17, 'v', 2.44, .014); railing_(p, 15, L, 9.75, 10.6, w, 1.36, .17, 'v', 2.5, .014)
+    slab(p, 0, L, -D, 0, 13.4, 0x7f7a76); fx(p, w, 0, L, 12.9, 13.4, -D - .35, 0, mt='reboco', t='c'); four_slopes(p, 11.5, L - .2, -D + .2, -7.5, 13.9, 6.2, .55, tl, 'fibro', forro=0xe4e2dc, calhas=0); p.mat('reboco', b); p.cx(11.7, L - .4, 13.3, 13.8, -D + .4, -7.7, 0, 'bc'); two_slopes(p, .6, 10.8, -D + 1, -1.5, 13.6, 3.2, .4, tl, 'fibro', wall_of=b, edging=0xdedcd6)
+    turret(p, 13.6, .75, 6.0, 16.0, 19.6, 1.25, w, tl); turret(p, 27.4, .75, 6.0, 16.0, 19.6, 1.25, w, tl); solid(p, 0, L, -D, 0, -6, 13)
+def small_square(p):
+    L = p.L; ground_mat(p, 0, L, -8.4, -2.35, 'ladrilho', 0x9c9890, .185, 3)
+def curb(p): L = p.L; ground_mat(p, 0, L, -p.D, -.2, 'ladrilho', 0x979389, .19, 3); ground_mat(p, 0, L, -1.7, -1.3, 'ladrilho', 0x9c4f44, .2, 3); low_wall(p, 0, L, .15, 0xa19d94, 'concreto', e=.2, z=0, capa=0xa8a49b)
+def benches(p):
     def bc():
         p.mat('liso', 0x1d1d1f)
-        for x in (-.8, .8): p.tubo([(x, 0, .3), (x, .22, .12), (x, .42, .28)], .025, 5); p.tubo([(x, 0, -.3), (x, .25, -.1), (x, .42, -.2), (x, .85, -.32)], .025, 5); p.tubo([(x, .42, .28), (x, .42, -.2)], .025, 5)
+        for x in (-.8, .8): p.tube([(x, 0, .3), (x, .22, .12), (x, .42, .28)], .025, 5); p.tube([(x, 0, -.3), (x, .25, -.1), (x, .42, -.2), (x, .85, -.32)], .025, 5); p.tube([(x, .42, .28), (x, .42, -.2)], .025, 5)
         p.mat('madeira', 0x2f2724); [p.cx(-1, 1, .43, .46, z, z + .09) for z in (.18, .06, -.06, -.18)]; [p.cx(-1, 1, y, y + .09, -.24 - (y - .5) * .2 - .03, -.24 - (y - .5) * .2) for y in (.54, .67, .8)]
-    for x, z, r in ((8.2, -3.4, .35), (9.6, -5.2, -.4), (12.0, -4.2, .15)): p.peca(('banco',), x, .19, z, bc, mv(0, 0, 0, r)); solido(p, x - .9, x + .9, z - .3, z + .3, 0, .6)
-    p.mat('madeira', 0x4a3a30); p.tubo([(6.4, .75, -4.6), (6.4, 1.45, -4.6)], [.26, .36], 12, 0, 1); p.mat('liso', 0x1d1d1f); p.tubo([(6.4, .1, -4.6), (6.4, .75, -4.6)], .05, 6)
-    ciprestinho(p, 5.0, -4.2, 3.1, .5); x = .8; z = -3.5; p.mat('liso', 0x26282a); p.tubo([(x, .1, z), (x, .35, z), (x, .8, z), (x, 3.0, z), (x, 3.3, z)], [.17, .13, .07, .055, .08], 10); [p.tubo([(x, 2.7, z), (x + a, 2.9, z + b), (x + a, 3.25, z + b)], .02, 4) for a, b in ((.2, 0), (-.2, 0), (0, .2), (0, -.2))]; p.mat('luz', 0xf3ecd8); p.cx(x - .22, x + .22, 3.3, 3.65, z - .22, z + .22, .05); solido(p, x - .15, x + .15, z - .15, z + .15, 0, 3)
-    with p.em(mv(4.6, 0, -1.7, math.pi / 2)): fx(p, 0x8f9496, -.03, .03, 0, 3.0, -.03, .03, t='b'); fx(p, 0xd9a21c, -.42, .42, 1.95, 3.0, .03, .06); fx(p, 0x1d1d1f, -.12, .12, 2.5, 2.8, .06, .066, t='t'); fx(p, 0x1d1d1f, -.3, .3, 2.12, 2.18, .06, .066, t='t')
-def ciprestinho(p, x, z, h, r): n, m = 13, 11; g = np.random.default_rng(7); f = np.linspace(0, 2 * math.pi, n); t = np.linspace(0, 1, m); a = g.random((n, m)) * .35 + .8; a[-1] = a[0]; k = lambda q: math.sin(min(1, q * 3.2 + .3) * 1.57) * (1 - q ** 2.4) + .03; p.mat('grama', 0x55683f); p.fita(np.array([[(x + math.cos(b) * r * a[i, j] * k(q), .4 + q * h, z - math.sin(b) * r * a[i, j] * k(q)) for j, q in enumerate(t)] for i, b in enumerate(f)]), f, t * h); p.mat('madeira', 0x5a4636); p.tubo([(x, -.2, z), (x, .6, z)], .06, 6)
-def totem(p): fx(p, 0xb8242c, 0, 1.15, -.3, 4.4, -.3, 0); texto(p, 'B', .57, 3.35, .75, 0, 0xf2f1ee); fx(p, 0xe4e2dc, .05, 1.1, 3.05, 3.1, 0, .012, t='t'); recado(p, .2, .95, 1.9, 2.5, 0, n=2); solido(p, 0, 1.15, -.3, 0, 0, 4)
-def placa_braco(linhas, larg, y0):
+    for x, z, r in ((8.2, -3.4, .35), (9.6, -5.2, -.4), (12.0, -4.2, .15)): p.piece(('banco',), x, .19, z, bc, mv(0, 0, 0, r)); solid(p, x - .9, x + .9, z - .3, z + .3, 0, .6)
+    p.mat('madeira', 0x4a3a30); p.tube([(6.4, .75, -4.6), (6.4, 1.45, -4.6)], [.26, .36], 12, 0, 1); p.mat('liso', 0x1d1d1f); p.tube([(6.4, .1, -4.6), (6.4, .75, -4.6)], .05, 6)
+    small_cypress(p, 5.0, -4.2, 3.1, .5); x = .8; z = -3.5; p.mat('liso', 0x26282a); p.tube([(x, .1, z), (x, .35, z), (x, .8, z), (x, 3.0, z), (x, 3.3, z)], [.17, .13, .07, .055, .08], 10); [p.tube([(x, 2.7, z), (x + a, 2.9, z + b), (x + a, 3.25, z + b)], .02, 4) for a, b in ((.2, 0), (-.2, 0), (0, .2), (0, -.2))]; p.mat('luz', 0xf3ecd8); p.cx(x - .22, x + .22, 3.3, 3.65, z - .22, z + .22, .05); solid(p, x - .15, x + .15, z - .15, z + .15, 0, 3)
+    with p.at(mv(4.6, 0, -1.7, math.pi / 2)): fx(p, 0x8f9496, -.03, .03, 0, 3.0, -.03, .03, t='b'); fx(p, 0xd9a21c, -.42, .42, 1.95, 3.0, .03, .06); fx(p, 0x1d1d1f, -.12, .12, 2.5, 2.8, .06, .066, t='t'); fx(p, 0x1d1d1f, -.3, .3, 2.12, 2.18, .06, .066, t='t')
+def small_cypress(p, x, z, h, r): n, m = 13, 11; g = np.random.default_rng(7); f = np.linspace(0, 2 * math.pi, n); t = np.linspace(0, 1, m); a = g.random((n, m)) * .35 + .8; a[-1] = a[0]; k = lambda q: math.sin(min(1, q * 3.2 + .3) * 1.57) * (1 - q ** 2.4) + .03; p.mat('grama', 0x55683f); p.strip_of(np.array([[(x + math.cos(b) * r * a[i, j] * k(q), .4 + q * h, z - math.sin(b) * r * a[i, j] * k(q)) for j, q in enumerate(t)] for i, b in enumerate(f)]), f, t * h); p.mat('madeira', 0x5a4636); p.tube([(x, -.2, z), (x, .6, z)], .06, 6)
+def totem(p): fx(p, 0xb8242c, 0, 1.15, -.3, 4.4, -.3, 0); texto(p, 'B', .57, 3.35, .75, 0, 0xf2f1ee); fx(p, 0xe4e2dc, .05, 1.1, 3.05, 3.1, 0, .012, t='t'); note(p, .2, .95, 1.9, 2.5, 0, n=2); solid(p, 0, 1.15, -.3, 0, 0, 4)
+def sign_arm(lines, larg, y0):
     def f(p):
-        p.mat('concreto', 0x8f9496); p.tubo([(0, -.5, 0), (0, 5.0, 0)], .11, 10, 0, 1); p.mat('liso', 0x6f757a); p.tubo([(0, 4.6, 0), (0, 5.6, 1.6), (0, 5.75, 2.2), (0, 5.75, 2.2 + larg)], .07, 7, .5); h = .42
-        with p.em(mv(.1, 0, 2.0 + larg, math.pi / 2)):
-            H = h * len(linhas); fx(p, 0x9a9da0, -.04, larg + .04, y0 - .04, y0 + H + .04, -.06, 0)
-            for i, (s, c, d) in enumerate(linhas):
-                y = y0 + H - (i + 1) * h; fx(p, c, 0, larg, y + .015, y + h - .01, 0, .012, t='t'); recado(p, .5, larg - .5, y + .08, y + h - .08, .012, n=1) if not s else texto(p, s, larg / 2 - .12 * d, y + .11, .2, .012, 0xe8e8e2, e=.006, larg=min(larg - .75, .115 * len(s))); x = larg - .2 if d > 0 else .2; p.mat('liso', 0xe8e8e2); p.cx(x - .12, x + .1, y + .19, y + .22, .012, .018, 0, 't'); [p.tubo([(x + .12 * d, y + .205, .016), (x + .02 * d, y + .205 + k, .016)], .014, 4) for k in (-.08, .08)]
-        solido(p, -.12, .12, -.12, .12, 0, 5)
+        p.mat('concreto', 0x8f9496); p.tube([(0, -.5, 0), (0, 5.0, 0)], .11, 10, 0, 1); p.mat('liso', 0x6f757a); p.tube([(0, 4.6, 0), (0, 5.6, 1.6), (0, 5.75, 2.2), (0, 5.75, 2.2 + larg)], .07, 7, .5); h = .42
+        with p.at(mv(.1, 0, 2.0 + larg, math.pi / 2)):
+            H = h * len(lines); fx(p, 0x9a9da0, -.04, larg + .04, y0 - .04, y0 + H + .04, -.06, 0)
+            for i, (s, c, d) in enumerate(lines):
+                y = y0 + H - (i + 1) * h; fx(p, c, 0, larg, y + .015, y + h - .01, 0, .012, t='t'); note(p, .5, larg - .5, y + .08, y + h - .08, .012, n=1) if not s else texto(p, s, larg / 2 - .12 * d, y + .11, .2, .012, 0xe8e8e2, e=.006, larg=min(larg - .75, .115 * len(s))); x = larg - .2 if d > 0 else .2; p.mat('liso', 0xe8e8e2); p.cx(x - .12, x + .1, y + .19, y + .22, .012, .018, 0, 't'); [p.tube([(x + .12 * d, y + .205, .016), (x + .02 * d, y + .205 + k, .016)], .014, 4) for k in (-.08, .08)]
+        solid(p, -.12, .12, -.12, .12, 0, 5)
     return f
-def matinha(ks): return lambda p: (tapete(p, 1, 2, -3, -2, 'grama', 0xffffff, .01), [planta(p, t, x, z, s, 1) for t, x, z, s in ks])
-def sorveteria(p):
+def small_woods(ks): return lambda p: (ground_mat(p, 1, 2, -3, -2, 'grama', 0xffffff, .01), [plan(p, t, x, z, s, 1) for t, x, z, s in ks])
+def ice_cream_shop(p):
     L, D = p.L, p.D; b = 0xd6d8d8; z0 = -1.35; H = 13.0; a = 0x2a78c4
-    with p.em(mv(0, 0, z0)):
+    with p.at(mv(0, 0, z0)):
         f = [V_(.35, .1, 4.9, 2.3, n=4, pf=2, cq=0xaeb2b4, ramo=0), V_(5.6, .1, 3.3, 2.3, n=3, cq=0xaeb2b4, ramo=0), V_(9.9, .06, 5.0, 2.4, n=3, pf=1, ramo=2), V_(15.6, .06, 4.9, 2.4, n=3, pf=2, ramo=2)]
         for y in (5.0, 7.95, 10.9): f += jan((1.5,), y, 4.6, 1.45, 4) + jan((8.0,), y, 4.6, 1.45, 4) + jan((14.6,), y, 4.6, 1.45, 4)
-        corpo(p, 0, L, -D, 0, H, b, f, lados(jan((4.5, 11), 5.2, 1.3, 1.1) + [J(D - 9, y, 1.1, 1.9, n=1, cq=0x7c8184, fino=1) for y in (5, 7.9)] + jan((15.5, 12), 8.6, 1.3, 1.1)) + [R_(3, 3.6, 2.7, pc=0x8b8f92)], [], lados(jan((3, 8, 13, 18), 5.2, 1.3, 1.1) + jan((3, 8, 13, 18), 8.2, 1.3, 1.1) + jan((3, 8, 13, 18), 11.1, 1.3, 1.1)), suj=.6)
+        main_body(p, 0, L, -D, 0, H, b, f, sides(jan((4.5, 11), 5.2, 1.3, 1.1) + [J(D - 9, y, 1.1, 1.9, n=1, cq=0x7c8184, fino=1) for y in (5, 7.9)] + jan((15.5, 12), 8.6, 1.3, 1.1)) + [R_(3, 3.6, 2.7, pc=0x8b8f92)], [], sides(jan((3, 8, 13, 18), 5.2, 1.3, 1.1) + jan((3, 8, 13, 18), 8.2, 1.3, 1.1) + jan((3, 8, 13, 18), 11.1, 1.3, 1.1)), suj=.6)
         for x in (0, 7.0, 13.6, L - .45): fx(p, 0xc4c6c6, x, x + .45, 4.2, H, 0, .22, mt='reboco', t='t')
-        platibanda(p, 0, L, -D, 0, H - .1, .7, b); fx(p, 0xb9bcbd, L - 5.5, L - .6, H, H + 2.6, -8, -2, mt='reboco', t='b'); p.mat('pastilha', 0x7a5c46); p.cx(0, 9.5, 2.42, 2.95, 0, .1, 0, 't'); texto(p, 'SORVETERIA', 3.3, 2.55, .28, .1, 0xe9e7e0, larg=2.6)
+        parapet(p, 0, L, -D, 0, H - .1, .7, b); fx(p, 0xb9bcbd, L - 5.5, L - .6, H, H + 2.6, -8, -2, mt='reboco', t='b'); p.mat('pastilha', 0x7a5c46); p.cx(0, 9.5, 2.42, 2.95, 0, .1, 0, 't'); texto(p, 'SORVETERIA', 3.3, 2.55, .28, .1, 0xe9e7e0, larg=2.6)
     fx(p, 0x3a3d42, -.02, 0, -1.5, 2.75, z0 - D, z0, mt='reboco', t='d'); fx(p, 0xc9cac8, -.03, -.02, .75, .8, z0 - D, z0, t='d'); fx(p, 0xcdd0d0, -.015, 0, 5.0, 9.2, z0 - 7, z0 - 2.6, mt='reboco', t='d'); fx(p, 0x3c9a4e, -.05, -.03, 2.0, 2.5, z0 - 8.2, z0 - 7.7, t='d')
-    fx(p, a, -.1, 9.5, 2.95, 4.3, z0, 0, t='t'); fx(p, 0x26282b, 9.5, L, 2.95, 4.15, z0, 0, t='t'); laje(p, 0, L, z0, 0, 4.31, 0x8d8b86); fx(p, 0xb5b3ac, -.1, L, 2.88, 2.95, z0, 0, mt='reboco', t='tc'); recado(p, 12, 15.5, 3.4, 3.75, 0, 0xc4a25a, 1)
+    fx(p, a, -.1, 9.5, 2.95, 4.3, z0, 0, t='t'); fx(p, 0x26282b, 9.5, L, 2.95, 4.15, z0, 0, t='t'); slab(p, 0, L, z0, 0, 4.31, 0x8d8b86); fx(p, 0xb5b3ac, -.1, L, 2.88, 2.95, z0, 0, mt='reboco', t='tc'); note(p, 12, 15.5, 3.4, 3.75, 0, 0xc4a25a, 1)
     texto(p, 'SORVETERIA', 4.5, 3.3, .68, 0, 0xf0f0ec, larg=5.0, grosso=.02)
-    def logo(): p.mat('liso', 0xd97ba6); p.disco(0, 0, .03, .56, 20); p.mat('liso', 0xb85a8c); p.disco(0, 0, .035, .56, 20, .5); texto(p, 'DON', 0, .08, .26, .035, 0x6cc6e8, larg=.74, grosso=.04); texto(p, 'GENO', 0, -.24, .27, .035, 0xf6e25a, larg=1.0, grosso=.04)
-    with p.em(mv(8.7, 3.62, 0)): logo()
-    with p.em(mv(-.1, 3.62, -.68, -math.pi / 2)): logo()
-    for x in (1.7, 6.6): mesa(p, x, -.6)
-    with p.lado('d', z1=z0): fx(p, 0x7f9aa0, D - 7.5, D - 3.5, 9.9, 11.5, 0, .1, t='t'); fx(p, 0x3f8f96, D - 7.4, D - 3.6, 10.0, 11.4, .1, .12, t='t'); recado(p, D - 6.9, D - 4.4, 10.3, 11.1, .12); fx(p, 0xa7abad, D - 9, D, 2.95, 3.9, 0, .15, t='t'); recado(p, D - 6, D - 1, 3.15, 3.7, .15, 0x4a5a8a, 1)
-    solido(p, 0, L, z0 - D, z0, -2, H)
-def mesa(p, x, z):
+    def logo(): p.mat('liso', 0xd97ba6); p.disc(0, 0, .03, .56, 20); p.mat('liso', 0xb85a8c); p.disc(0, 0, .035, .56, 20, .5); texto(p, 'DON', 0, .08, .26, .035, 0x6cc6e8, larg=.74, grosso=.04); texto(p, 'GENO', 0, -.24, .27, .035, 0xf6e25a, larg=1.0, grosso=.04)
+    with p.at(mv(8.7, 3.62, 0)): logo()
+    with p.at(mv(-.1, 3.62, -.68, -math.pi / 2)): logo()
+    for x in (1.7, 6.6): table(p, x, -.6)
+    with p.lado('d', z1=z0): fx(p, 0x7f9aa0, D - 7.5, D - 3.5, 9.9, 11.5, 0, .1, t='t'); fx(p, 0x3f8f96, D - 7.4, D - 3.6, 10.0, 11.4, .1, .12, t='t'); note(p, D - 6.9, D - 4.4, 10.3, 11.1, .12); fx(p, 0xa7abad, D - 9, D, 2.95, 3.9, 0, .15, t='t'); note(p, D - 6, D - 1, 3.15, 3.7, .15, 0x4a5a8a, 1)
+    solid(p, 0, L, z0 - D, z0, -2, H)
+def table(p, x, z):
     def f():
         p.mat('madeira', 0x5e2620); p.cx(-.38, .38, .70, .74, -.38, .38, 0, 'b'); [p.cx(a - .025, a + .025, 0, .7, b - .025, b + .025, 0, 'bc') for a in (-.32, .32) for b in (-.32, .32)]
         for s in (-1, 1):
             p.cx(min(s * .55, s * .95), max(s * .55, s * .95), .42, .46, -.2, .2, 0, ''); [p.cx(s * a - .02, s * a + .02, 0, .9 if a > .8 else .42, b - .02, b + .02, 0, 'b') for a in (.57, .93) for b in (-.18, .18)]; [p.cx(s * .93 - .015, s * .93 + .015, y, y + .1, -.18, .18) for y in (.62, .78)]
-    p.peca(('mesa',), x, .12, z, f); solido(p, x - .9, x + .9, z - .4, z + .4, 0, .9)
-def bandeira(p, x, z, c1, c2, s=None):
+    p.piece(('mesa',), x, .12, z, f); solid(p, x - .9, x + .9, z - .4, z + .4, 0, .9)
+def flag(p, x, z, c1, c2, s=None):
     t = np.linspace(0, 1, 9); e = lambda q: -.75 * max(0, q - .45) ** 1.6 * 2.2; Y = .35 + t * 2.7; W = [.62 * (1 if q < .75 else 1 - ((q - .75) / .25) ** 2 * .7) for q in t]
-    for inv in (0, 1): A_ = np.array([[(x + e(q) + k * w, y, z) for k in (0, .26, 1)] for q, y, w in zip(t, Y, W)]); [(p.mat('liso', c), p.fita(A_[:, k:k + 2] + [0, 0, .004 * (inv * 2 - 1)], Y, [0, .4], inv=inv)) for k, c in ((0, c1), (1, c2))]
-    p.mat('liso', 0xc4c6c8); p.tubo([(x + e(q), y, z) for q, y in zip(t, Y)], .015, 5); p.tubo([(x, 0, z), (x, .4, z)], .015, 5); p.mat('concreto', 0x8a8780); p.tubo([(x, .02, z), (x, .1, z)], .24, 12, 0, 1)
+    for inverse in (0, 1): A_ = np.array([[(x + e(q) + k * w, y, z) for k in (0, .26, 1)] for q, y, w in zip(t, Y, W)]); [(p.mat('liso', c), p.strip_of(A_[:, k:k + 2] + [0, 0, .004 * (inverse * 2 - 1)], Y, [0, .4], inverse=inverse)) for k, c in ((0, c1), (1, c2))]
+    p.mat('liso', 0xc4c6c8); p.tube([(x + e(q), y, z) for q, y in zip(t, Y)], .015, 5); p.tube([(x, 0, z), (x, .4, z)], .015, 5); p.mat('concreto', 0x8a8780); p.tube([(x, .02, z), (x, .1, z)], .24, 12, 0, 1)
     if s:
-        with p.em(mv(x + .47, .55, z + .005) @ giro(math.pi / 2)): texto(p, s, 0, -.08, .2, 0, 0x3a4644, e=.004, meio=0, larg=1.75)
-def patio(p):
-    L = p.L; x1 = L - .4; tapete(p, 0, L, -12, 0, 'concreto', 0xa99c84, .05, 3); tapete(p, 10.6, x1, -1.5, -.25, 'grama', 0xffffff, .16, 2); mureta(p, 10.6, x1, .16, 0x34363a, 'concreto', e=.14, z=-.06, capa=0x3b3d41); tapete(p, 10.4, x1, -4.0, -1.5, 'ladrilho', 0xa88a74, .07, 3)
-    mureta(p, 0, 3.4, .75, 0x9a8f80, 'reboco', z=-1.0)
-    with p.em(mv(3.4, 0, -5.4, math.pi / 2)): mureta(p, -4.4, 0, .75, 0x9a8f80, 'reboco', z=0)
-    solido(p, 0, 3.4, -1.2, -1.0, 0, .8); p.mat('liso', 0xc9c7c0); [tapete(p, x, x + .1, -11.6, -6.6, 'liso', 0xc4c2bb, .062, 3) for x in (9.6, 12.2, 14.8, 17.4)]
-    with p.em(mv(L - 1.9, .12, -.9)): bandeira(p, 0, 0, 0x4c6a5e, 0xdfe0dd, 'FARMÁCIA')
-    with p.em(mv(L - .5, .12, .35, -.5)): bandeira(p, 0, 0, 0xb04c8c, 0xe2b23c)
-def galpao(cor, tel, h, inc, portas, jans=(), mt='reboco', viga=0):
+        with p.at(mv(x + .47, .55, z + .005) @ turn(math.pi / 2)): texto(p, s, 0, -.08, .2, 0, 0x3a4644, e=.004, meio=0, larg=1.75)
+def yard(p):
+    L = p.L; x1 = L - .4; ground_mat(p, 0, L, -12, 0, 'concreto', 0xa99c84, .05, 3); ground_mat(p, 10.6, x1, -1.5, -.25, 'grama', 0xffffff, .16, 2); low_wall(p, 10.6, x1, .16, 0x34363a, 'concreto', e=.14, z=-.06, capa=0x3b3d41); ground_mat(p, 10.4, x1, -4.0, -1.5, 'ladrilho', 0xa88a74, .07, 3)
+    low_wall(p, 0, 3.4, .75, 0x9a8f80, 'reboco', z=-1.0)
+    with p.at(mv(3.4, 0, -5.4, math.pi / 2)): low_wall(p, -4.4, 0, .75, 0x9a8f80, 'reboco', z=0)
+    solid(p, 0, 3.4, -1.2, -1.0, 0, .8); p.mat('liso', 0xc9c7c0); [ground_mat(p, x, x + .1, -11.6, -6.6, 'liso', 0xc4c2bb, .062, 3) for x in (9.6, 12.2, 14.8, 17.4)]
+    with p.at(mv(L - 1.9, .12, -.9)): flag(p, 0, 0, 0x4c6a5e, 0xdfe0dd, 'FARMÁCIA')
+    with p.at(mv(L - .5, .12, .35, -.5)): flag(p, 0, 0, 0xb04c8c, 0xe2b23c)
+def galpao(cor, tel, h, incline, doors, windows_l=(), mt='reboco', beam=0):
     def f(p):
-        L, D = p.L, p.D; lat = lados(jan(np.arange(2.5, D - 2, 5), h - 1.3, 1.8, .7)); corpo(p, 0, L, -D, 0, h, cor, [*portas, *jans], lat, lat, [], mat=mt); duas_aguas(p, 0, L, -D, 0, h, inc, .4, tel, 'fibro', cor, beira=0x77797a)
-        if viga: fx(p, viga, 0, L, h - .55, h - .1, 0, .06, t='t')
-        solido(p, 0, L, -D, 0, -2, h)
+        L, D = p.L, p.D; lat = sides(jan(np.arange(2.5, D - 2, 5), h - 1.3, 1.8, .7)); main_body(p, 0, L, -D, 0, h, cor, [*doors, *windows_l], lat, lat, [], mat=mt); two_slopes(p, 0, L, -D, 0, h, incline, .4, tel, 'fibro', cor, edging=0x77797a)
+        if beam: fx(p, beam, 0, L, h - .55, h - .1, 0, .06, t='t')
+        solid(p, 0, L, -D, 0, -2, h)
     return f
-def lanchonete(p):
-    L, D = p.L, p.D; b = 0xa9a49b; corpo(p, 0, L, -D, 0, 3.2, b, [V_(.8, .06, 3.2, 2.4, n=2, pf=1, ramo=0), J(5.0, 1.0, 2.6, 1.2, n=3, cq=0xd4d6d6, fino=1), P_(8.0, .9, pc=0x4a4038)], lados(jan((2, 6), 1, 1.4, 1.1)), lados(jan((2, 6), 1, 1.4, 1.1))); platibanda(p, 0, L, -D, 0, 3.1, .55, b); telhadinho(p, .5, 4.4, 2.6, 0, 1.0, 0x7d3a34, .4); caixadagua(p, 7.4, 3.2, -7.6); fx(p, 0x3b3532, .8, 4.0, 3.0, 3.5, 0, .08, t='t'); recado(p, 1.2, 3.5, 3.1, 3.4, .08, n=1); solido(p, 0, L, -D, 0, -1, 3.7)
-def trailer(p): L, D = p.L, p.D; [cobertura(p, 0, L, -(i + 1) * 2.0 + .15, -i * 2.0, 2.7, c, 0x6a6e72, 2, .2) for i, c in ((0, 0xd2d3d0), (1, 0xcbccc9))]; tapete(p, 0, L, -D, 0, 'concreto', 0x9b958a, .05); [mesa(p, x, z) for x, z in ((1.4, -1), (3.6, -3))]
-def terra(c, y=.05, mt='concreto'): return lambda p: tapete(p, 0, p.L, -p.D, 0, mt, c, y, 3)
-def dizco(p):
+def snack_bar(p):
+    L, D = p.L, p.D; b = 0xa9a49b; main_body(p, 0, L, -D, 0, 3.2, b, [V_(.8, .06, 3.2, 2.4, n=2, pf=1, ramo=0), J(5.0, 1.0, 2.6, 1.2, n=3, cq=0xd4d6d6, fino=1), P_(8.0, .9, pc=0x4a4038)], sides(jan((2, 6), 1, 1.4, 1.1)), sides(jan((2, 6), 1, 1.4, 1.1))); parapet(p, 0, L, -D, 0, 3.1, .55, b); small_roof(p, .5, 4.4, 2.6, 0, 1.0, 0x7d3a34, .4); water_tank(p, 7.4, 3.2, -7.6); fx(p, 0x3b3532, .8, 4.0, 3.0, 3.5, 0, .08, t='t'); note(p, 1.2, 3.5, 3.1, 3.4, .08, n=1); solid(p, 0, L, -D, 0, -1, 3.7)
+def trailer(p): L, D = p.L, p.D; [cover(p, 0, L, -(i + 1) * 2.0 + .15, -i * 2.0, 2.7, c, 0x6a6e72, 2, .2) for i, c in ((0, 0xd2d3d0), (1, 0xcbccc9))]; ground_mat(p, 0, L, -D, 0, 'concreto', 0x9b958a, .05); [table(p, x, z) for x, z in ((1.4, -1), (3.6, -3))]
+def terra(c, y=.05, mt='concreto'): return lambda p: ground_mat(p, 0, p.L, -p.D, 0, mt, c, y, 3)
+def says_co(p):
     L, D = p.L, p.D; b = 0xe3e2dd; k = 0x24262a; f = [V_(.9, .05, 3.9, 2.5, n=3, pf=2, ramo=1), P_(6.0, 1.0, 2.4, pc=0x35383c), P_(8.4, .9, 2.4, pc=0x35383c), dict(t='o', x=.3, y=3.95, w=3.6, h=2.2, d=1.3, fc=b, piso=0xa8a49b, vs=[J(.8, 4.0, 1.8, 2.05, n=2, cq=0xb9bcbd, ps=0, fino=1)]), J(6.0, 4.6, 2.0, 1.35, n=3, cq=0xb9bcbd, fino=1)]
     e = [V_(D - 5.2, .05, 4.2, 2.5, n=3, ramo=1), R_(1.0, 3.2, 2.6, pc=0xb4b6b5)] + jan((D - 3.0, D - 8.4, D - 13.2, D - 17.6), 4.7, 1.9, 1.2, c=0xb9bcbd)
-    corpo(p, 0, L, -D, 0, 6.6, b, f, [], lados(e), lados(jan((2, 6), 4.6, 1.4, 1.1)), suj=.7); fx(p, k, -.35, 7.2, 2.75, 3.65, -.02, .35); fx(p, k, -.35, 0, 2.75, 3.65, -13, 0); recado(p, .6, 2.2, 2.95, 3.4, .35, n=2)
+    main_body(p, 0, L, -D, 0, 6.6, b, f, [], sides(e), sides(jan((2, 6), 4.6, 1.4, 1.1)), suj=.7); fx(p, k, -.35, 7.2, 2.75, 3.65, -.02, .35); fx(p, k, -.35, 0, 2.75, 3.65, -13, 0); note(p, .6, 2.2, 2.95, 3.4, .35, n=2)
     with p.lado('e'): texto(p, 'URBAN SKATE SHOP', D - 4.4, 3.02, .34, .36, 0xecebe6, larg=5.4)
-    grade_(p, .3, 3.9, 4.0, 4.85, 0xcfd1d0, -.03, .14, 'v', 1.8)
-    fx(p, 0xe9e7e1, -.9, L + .1, 6.55, 6.85, -D - .3, 1.0, mt='reboco'); p.mat('fibro', 0x6e6b67); X0, X1, Z0, Z1, y = -.85, L + .05, -D - .25, .95, 6.86; m = (X0 + X1) / 2; quatro_aguas(p, 0, L - .8, -D, 0, 6.9, 1.3, .7, 0x77736e, 'fibro', calhas=0); split(p, 5.2, 4.3, 0); solido(p, 0, L, -D, 0, -1, 6.6)
+    railing_(p, .3, 3.9, 4.0, 4.85, 0xcfd1d0, -.03, .14, 'v', 1.8)
+    fx(p, 0xe9e7e1, -.9, L + .1, 6.55, 6.85, -D - .3, 1.0, mt='reboco'); p.mat('fibro', 0x6e6b67); X0, X1, Z0, Z1, y = -.85, L + .05, -D - .25, .95, 6.86; m = (X0 + X1) / 2; four_slopes(p, 0, L - .8, -D, 0, 6.9, 1.3, .7, 0x77736e, 'fibro', calhas=0); split(p, 5.2, 4.3, 0); solid(p, 0, L, -D, 0, -1, 6.6)
 def fritzen(p):
     L, D = p.L, p.D; b = 0xdcdad3; cr = 0xd9cbb0; k = 0x1d1e24; dk = 0x3b3a3a; z0 = -1.8; n4 = 0x46484c
-    with p.em(mv(0, 0, z0)):
+    with p.at(mv(0, 0, z0)):
         f = [P_(.7, 1.0, 2.5, pc=0x26282a), V_(2.2, .06, 3.2, 2.55, n=2, pf=1, ramo=1)] + [J(x, 5.05, 2.9, 1.75, n=3, cq=0xdfe0de, fino=1) for x in (.7, 4.5, 8.3)] + [J(x, 8.35, 3.4, 2.2, n=3, cq=0xc9cccd, fino=1, ps=0) for x in (.5, 4.3, 8.1)]
-        corpo(p, 0, L, -D, 0, 12.0, b, f, lados(jan((3, 8, 13), 5.2, 1.4, 1.1) + jan((3, 8, 13), 8.6, 1.4, 1.1)), lados(jan((3, 8), 8.6, 1.4, 1.1)) + [dict(t='o', x=D - 7, y=6.9, w=2.0, h=4.2, d=1.2, fc=0xb9bbba, vs=[])], lados(jan((2, 6, 9), 5.2, 1.4, 1.1) + jan((2, 6, 9), 8.6, 1.4, 1.1)), suj=.5)
+        main_body(p, 0, L, -D, 0, 12.0, b, f, sides(jan((3, 8, 13), 5.2, 1.4, 1.1) + jan((3, 8, 13), 8.6, 1.4, 1.1)), sides(jan((3, 8), 8.6, 1.4, 1.1)) + [dict(t='o', x=D - 7, y=6.9, w=2.0, h=4.2, d=1.2, fc=0xb9bbba, vs=[])], sides(jan((2, 6, 9), 5.2, 1.4, 1.1) + jan((2, 6, 9), 8.6, 1.4, 1.1)), suj=.5)
         fx(p, dk, -.0, L, 2.7, 3.2, 0, .05, t='t'); fx(p, dk, 5.6, L, -1, 2.7, 0, .06, t='t'); fx(p, 0xe2e1dd, 6.4, 11.3, .75, 2.5, .06, .1, t='t'); texto(p, 'Fritzen', 10.4, 2.12, .2, .1, 0x77736b, e=.01, larg=.95)
-        t = np.linspace(.15, math.pi - .15, 14); p.mat('liso', 0x1d1d1f); p.tubo([(8.7 + 1.9 * math.cos(a), .75 + 1.35 * math.sin(a), .1) for a in t], .055, 4)
+        t = np.linspace(.15, math.pi - .15, 14); p.mat('liso', 0x1d1d1f); p.tube([(8.7 + 1.9 * math.cos(a), .75 + 1.35 * math.sin(a), .1) for a in t], .055, 4)
         [fx(p, cr, x, x + .45, 4.9, 7.0, 0, .12, mt='reboco', t='t') for x in (0, 3.8, 7.6, L - .5)]
-    fx(p, k, -.2, L, 3.4, 4.9, z0, 0, t='tb'); fx(p, 0xb5b2aa, -.2, L, 3.2, 3.4, z0, 0, mt='reboco', t='t'); laje(p, 0, L, z0, 0, 4.92, 0x77756f)
-    def marca(x, y, h, z, junto=0):
-        p.mat('liso', 0xeae4cc); s = h; [p.tubo([(x - .22 * s, y, z), (x - .2 * s, y + s, z)], .05 * s, 5), p.tubo([(x + .2 * s, y, z), (x + .22 * s, y + s, z)], .05 * s, 5), p.tubo([(x - .2 * s, y + .4 * s, z), (x + .2 * s, y + .62 * s, z)], .05 * s, 5)]
-    marca(1.0, 3.95, .55, .02); texto(p, 'Fritzen', 2.35, 3.98, .5, 0, 0xeae4cc, larg=2.0); texto(p, 'JOALHERIA', 2.2, 3.7, .12, 0, 0xcfcab8, larg=.9, e=.01); texto(p, 'Simplesmente você', 8.4, 4.0, .36, 0, 0xeae4cc, larg=3.6, e=.015)
-    with p.lado('d', z0=z0, z1=0): marca(.9, 4.2, .5, .02); texto(p, 'Fritzen', .9, 3.78, .27, 0, 0xeae4cc, larg=1.15, e=.015)
+    fx(p, k, -.2, L, 3.4, 4.9, z0, 0, t='tb'); fx(p, 0xb5b2aa, -.2, L, 3.2, 3.4, z0, 0, mt='reboco', t='t'); slab(p, 0, L, z0, 0, 4.92, 0x77756f)
+    def brand(x, y, h, z, adjoining=0):
+        p.mat('liso', 0xeae4cc); s = h; [p.tube([(x - .22 * s, y, z), (x - .2 * s, y + s, z)], .05 * s, 5), p.tube([(x + .2 * s, y, z), (x + .22 * s, y + s, z)], .05 * s, 5), p.tube([(x - .2 * s, y + .4 * s, z), (x + .2 * s, y + .62 * s, z)], .05 * s, 5)]
+    brand(1.0, 3.95, .55, .02); texto(p, 'Fritzen', 2.35, 3.98, .5, 0, 0xeae4cc, larg=2.0); texto(p, 'JOALHERIA', 2.2, 3.7, .12, 0, 0xcfcab8, larg=.9, e=.01); texto(p, 'Simplesmente você', 8.4, 4.0, .36, 0, 0xeae4cc, larg=3.6, e=.015)
+    with p.lado('d', z0=z0, z1=0): brand(.9, 4.2, .5, .02); texto(p, 'Fritzen', .9, 3.78, .27, 0, 0xeae4cc, larg=1.15, e=.015)
     p.mat('reboco', b)
     for y, h, v in ((7.1, 1.15, 1), (11.45, .95, 0)):
         fx(p, b, -.1, L + .1, y, y + h, -.14, 0, mt='reboco'); fx(p, b, L - .04, L + .1, y, y + h, z0, -.14, mt='reboco'); fx(p, b, -.1, .04, y, y + h, z0, -.14, mt='reboco'); fx(p, 0xc9c7c0, -.1, L + .1, y - .02, y + .1, z0, -.14, mt='reboco'); fx(p, n4, -.12, L + .12, y + h, y + h + .05, -.18, .03)
         if v:
-            [janela(p, dict(n=1, cq=0xb9bcbd, fino=1), x * (L / 8), y + h + .05, -.12, L / 8, 1.5) for x in range(8)]
-            with p.lado('d', z0=z0, z1=0): janela(p, dict(n=1, cq=0xb9bcbd, fino=1), .05, y + h + .05, -.1, 1.65, 1.5)
-    laje(p, -.1, L + .1, -D + z0, 0, 12.05, 0x8f8d88); fx(p, 0xc9c8c3, 2, 5.5, 12.05, 14.2, -10, -6.5, mt='reboco', t='b')
+            [window(p, dict(n=1, cq=0xb9bcbd, fino=1), x * (L / 8), y + h + .05, -.12, L / 8, 1.5) for x in range(8)]
+            with p.lado('d', z0=z0, z1=0): window(p, dict(n=1, cq=0xb9bcbd, fino=1), .05, y + h + .05, -.1, 1.65, 1.5)
+    slab(p, -.1, L + .1, -D + z0, 0, 12.05, 0x8f8d88); fx(p, 0xc9c8c3, 2, 5.5, 12.05, 14.2, -10, -6.5, mt='reboco', t='b')
     fx(p, 0xb9b7b0, -.0, 11.6, .02, .18, z0, -.02, mt='concreto')
-    for i in range(3): x = 5.9 + i * 1.95; fx(p, 0xc4bfae, x, x + 1.85, .1, .72, -.95, -.35, mt='concreto', t='b'); fx(p, 0x3a2c22, x + .06, x + 1.79, .66, .725, -.89, -.41, mt='concreto', t='b'); [planta(p, 'azaleia' if (i + j) % 3 else 'vasocapim', x + .5 + j * .85, -.65, .95) for j in (0, 1)]
-    planta(p, 'vasorafis', 5.2, -.6, .8); 
-    with p.em(mv(-.1 + .2, 0, .02)): fx(p, 0xd9d3c8, 1.6, 3.4, 5.6, 6.35, -.2, .0); fx(p, 0x24262a, 1.6, 3.4, 4.95, 5.6, -.2, .0); texto(p, 'ADVOCACIA', 2.5, 5.38, .14, 0, 0xe4e2dc, larg=1.1, e=.01); recado(p, 2.1, 3.2, 5.05, 5.3, 0, n=3)
-    solido(p, 0, L, -D + z0, z0, -1, 12); solido(p, 5.9, 11.7, -.95, -.35, 0, .8)
-def casarao(p):
+    for i in range(3): x = 5.9 + i * 1.95; fx(p, 0xc4bfae, x, x + 1.85, .1, .72, -.95, -.35, mt='concreto', t='b'); fx(p, 0x3a2c22, x + .06, x + 1.79, .66, .725, -.89, -.41, mt='concreto', t='b'); [plan(p, 'azaleia' if (i + j) % 3 else 'vasocapim', x + .5 + j * .85, -.65, .95) for j in (0, 1)]
+    plan(p, 'vasorafis', 5.2, -.6, .8); 
+    with p.at(mv(-.1 + .2, 0, .02)): fx(p, 0xd9d3c8, 1.6, 3.4, 5.6, 6.35, -.2, .0); fx(p, 0x24262a, 1.6, 3.4, 4.95, 5.6, -.2, .0); texto(p, 'ADVOCACIA', 2.5, 5.38, .14, 0, 0xe4e2dc, larg=1.1, e=.01); note(p, 2.1, 3.2, 5.05, 5.3, 0, n=3)
+    solid(p, 0, L, -D + z0, z0, -1, 12); solid(p, 5.9, 11.7, -.95, -.35, 0, .8)
+def mansion(p):
     L, D = p.L, p.D; b = 0xd9d3c4; m = 0x8f8a7e; f = [V_(1, .05, 4.2, 2.55, n=3, pf=1, ramo=1), V_(6.2, .05, 4.2, 2.55, n=3, pf=2, ramo=1), P_(11.2, 1.0, 2.4, pc=0x5a4436), V_(13, .05, 3.4, 2.55, n=2, pf=1, ramo=0), V_(17, .05, 3.6, 2.55, n=3, pf=2, ramo=0)] + jan((1.4, 5.4, 14.6, 18.2), 4.5, 1.8, 1.3) + [dict(t='o', x=8.6, y=3.5, w=4.6, h=2.6, d=1.4, fc=b, piso=0xa8a49b, vs=[J(9.4, 3.55, 2.2, 2.1, n=2, cq=0xd4d6d6, ps=0, fino=1)])]
-    lat = lados(jan((3, 8, 13), 4.5, 1.4, 1.2) + jan((3, 8, 13), 1.1, 1.4, 1.2)); corpo(p, 0, L, -D, 0, 6.5, b, f, lat, lat, lat); grade_(p, 8.6, 13.2, 3.55, 4.45, 0x4a4d50, -.04, .14, 'v', 2.3); fx(p, m, -.05, L + .05, 3.0, 3.4, 0, .95, mt='reboco', t='t'); [(fx(p, c, x, x + w, 3.06, 3.36, .95, .99, t='t'), recado(p, x + .3, x + w - .7, 3.12, 3.3, .99, n=1)) for x, w, c in ((1.2, 3.6, 0x7a4a5e), (6.4, 3.8, 0x3d4d5c), (13.2, 6.6, 0x4c5c3e))]
-    quatro_aguas(p, 0, L, -D, 0, 6.6, 3.2, .75, 0x6f6d6c, 'fibro'); caixadagua(p, L / 2, 8.4, -D * .72, .6, 1.0); arandela(p, 12.6, 2.5); solido(p, 0, L, -D, 0, -1, 6.5)
-def feira(p):
-    L, D = p.L, p.D; b = 0xdfd0b2; md = 0x6b4630; corpo(p, 0, L, -D, -1.6, 3.3, b, [P_(1.0, 1.7, 2.35, pc=md), J(3.6, .95, 1.7, 1.2, n=2, cq=md), P_(6.2, 1.7, 2.35, pc=md), J(8.9, .95, 2.0, 1.2, n=2, cq=md)], lados(jan((3, 9, 15, 21), 1, 1.4, 1.1)), lados(jan((3, 9, 15, 21), 1, 1.4, 1.1)))
-    quatro_aguas(p, 0, L, -D + 6, 0, 3.4, 2.2, .5, 0x8c7266); telha(p, (0, 3.3, -D), (0, 3.3, -D + 5.6), (L, 3.6, -D + 5.6), (L, 3.6, -D), 0x4d7da6, 'fibro'); fx(p, 0xb5aa98, 0, L, -1, .14, -1.6, 0, mt='concreto', t='b')
+    lat = sides(jan((3, 8, 13), 4.5, 1.4, 1.2) + jan((3, 8, 13), 1.1, 1.4, 1.2)); main_body(p, 0, L, -D, 0, 6.5, b, f, lat, lat, lat); railing_(p, 8.6, 13.2, 3.55, 4.45, 0x4a4d50, -.04, .14, 'v', 2.3); fx(p, m, -.05, L + .05, 3.0, 3.4, 0, .95, mt='reboco', t='t'); [(fx(p, c, x, x + w, 3.06, 3.36, .95, .99, t='t'), note(p, x + .3, x + w - .7, 3.12, 3.3, .99, n=1)) for x, w, c in ((1.2, 3.6, 0x7a4a5e), (6.4, 3.8, 0x3d4d5c), (13.2, 6.6, 0x4c5c3e))]
+    four_slopes(p, 0, L, -D, 0, 6.6, 3.2, .75, 0x6f6d6c, 'fibro'); water_tank(p, L / 2, 8.4, -D * .72, .6, 1.0); sconce(p, 12.6, 2.5); solid(p, 0, L, -D, 0, -1, 6.5)
+def fair(p):
+    L, D = p.L, p.D; b = 0xdfd0b2; md = 0x6b4630; main_body(p, 0, L, -D, -1.6, 3.3, b, [P_(1.0, 1.7, 2.35, pc=md), J(3.6, .95, 1.7, 1.2, n=2, cq=md), P_(6.2, 1.7, 2.35, pc=md), J(8.9, .95, 2.0, 1.2, n=2, cq=md)], sides(jan((3, 9, 15, 21), 1, 1.4, 1.1)), sides(jan((3, 9, 15, 21), 1, 1.4, 1.1)))
+    four_slopes(p, 0, L, -D + 6, 0, 3.4, 2.2, .5, 0x8c7266); telha(p, (0, 3.3, -D), (0, 3.3, -D + 5.6), (L, 3.6, -D + 5.6), (L, 3.6, -D), 0x4d7da6, 'fibro'); fx(p, 0xb5aa98, 0, L, -1, .14, -1.6, 0, mt='concreto', t='b')
     for x in np.linspace(.1, L - .1, 5): fx(p, md, x - .08, x + .08, .1, 3.25, -.18, -.02, mt='madeira', t='bc')
-    fx(p, 0x4e3a2b, 3.4, 8.6, 2.7, 3.2, -.02, .04, mt='madeira'); recado(p, 4.4, 7.6, 2.8, 3.1, .04, 0xd8cfae, 1); [fx(p, c, x, x + .6, .14, .5, -1.4, -.9, mt='madeira', t='b') for x, c in ((3.4, 0x8a6a44), (4.1, 0x7a5c3a), (9.2, 0x8a6a44))]; solido(p, 0, L, -D, -1.6, -1, 3.4)
-P = lote
-P('academia', (-225.7, 40.5), (-244.4, 61.9), 47, academia, .6, low=-9); P('balcoes', (-246.7, 64.5), (-261.9, 80.9), 18, balcoes, 6.6, low=-5)
-P('benoit', (-275.3, 71.0), (-245.1, 39.5), 28, benoit, 3.6, 0, 13.6, low=-3); P('castelo', (-275.3, 71.0), (-245.1, 39.5), 26, castelo, 3.6, 13.62, 43.6, low=-8)
-A.poe('bancos', 'd', 36, 52, 4.75, 1, bancos, cola=1); A.poe('totem', 'd', 63.4, 64.55, 9.2, .3, totem, cola=1)
+    fx(p, 0x4e3a2b, 3.4, 8.6, 2.7, 3.2, -.02, .04, mt='madeira'); note(p, 4.4, 7.6, 2.8, 3.1, .04, 0xd8cfae, 1); [fx(p, c, x, x + .6, .14, .5, -1.4, -.9, mt='madeira', t='b') for x, c in ((3.4, 0x8a6a44), (4.1, 0x7a5c3a), (9.2, 0x8a6a44))]; solid(p, 0, L, -D, -1.6, -1, 3.4)
+P = lot
+P('academia', (-225.7, 40.5), (-244.4, 61.9), 47, gym_, .6, low=-9); P('balcoes', (-246.7, 64.5), (-261.9, 80.9), 18, counters, 6.6, low=-5)
+P('benoit', (-275.3, 71.0), (-245.1, 39.5), 28, benoit, 3.6, 0, 13.6, low=-3); P('castelo', (-275.3, 71.0), (-245.1, 39.5), 26, castle, 3.6, 13.62, 43.6, low=-8)
+A.put('bancos', 'd', 36, 52, 4.75, 1, benches, cola=1); A.put('totem', 'd', 63.4, 64.55, 9.2, .3, totem, cola=1)
 MA, VE, VR = 0x4a2f28, 0x1f6a4a, 0x7a2326; vol = [('', MA, -1), ('B. Beira Rio', VE, -1)]
-A.poe('placa ponte', 'd', 36.0, 37.0, 6.4, .2, placa_braco(vol, 2.9, 5.2), cola=0); B.poe('placa bairro', 'e', 29.0, 30.0, 6.0, .2, placa_braco([('Corpo de Bombeiros Militar', VR, -1), ('CTG/Pesque-Pague', MA, 1), ('Morro do Cruzeiro', MA, 1), ('B. Beira Rio', VE, 1)], 3.0, 4.6), cola=0)
-P('mata direita', (-247, 30), (-232, 14), 30, matinha([('mata2', 2, -3, .9), ('mata2', 7, -7, 1.05), ('figueira', 13, -10, .7), ('mata2', 18, -5, .95), ('mata2', 4, -14, 1.1), ('mata2', 11, -19, 1.05), ('ligustro', 1, -9, 1.1), ('mata2', 17, -17, 1.0), ('mata2', 21, -11, .9), ('ligustro', 14, -2, 1.0)]), cola=1); P('mata esquerda', (-205, 44), (-215, 56), 20, matinha([('ligustro', 0, -4, 1.0), ('mata2', 4, -9, .7), ('ligustro', 8, -3, .9), ('mata2', 11, -12, .75)]), cola=1)
-B.poe('sorveteria', 'd', 8.5, 29.5, 7.15, 20, sorveteria, low=-2); B.poe('patio', 'd', 29.7, 48.4, 7.1, 12, patio, cola=1); B.poe('galpao branco', 'd', 30.4, 39.4, 19.4, 18, galpao(0xd9d7d0, 0xd2cfc8, 4.2, 1.2, [R_(2.4, 4.2, 3.2, pc=0xa9acac)])); B.poe('lanchonete', 'd', 48.8, 58.4, 7.3, 11, lanchonete); B.poe('trailer', 'd', 42.4, 47.4, 17.4, 4.3, trailer, cola=1); B.poe('terra', 'd', 58.6, 69.4, 7.1, 20, terra(0xa5977c), cola=1)
-P('esquina', (-272.6, 92.4), (-279.6, 99.8), 21, dizco, .4); P('fritzen', (-281.9, 100.9), (-289.9, 109.9), 15, fritzen, 1.9); P('casarao', (-290.3, 112.3), (-305.2, 128), 20, casarao, .8, .6); B.poe('vagas', 'e', 32, 55, 7.1, 2.6, terra(0xa39d92, .18, 'ladrilho'), cola=1)
-B.poe('lado sorveteria', 'd', 5.2, 8.5, 7.0, 20, terra(0x9c978d, .17), cola=1); A.poe('pracinha', 'd', 20, 65, 4.75, 8.7, pracinha, cola=1); A.poe('calcada se', 'e', 34.6, 62, 4.8, 8.4, guia, cola=1); A.poe('calcada academia', 'e', 5.5, 34.6, 4.8, 2.2, guia, cola=1); A.poe('faixa', 'e', 44, 48, 0, 1, None, cola=1); OBRAS.pop(); q_ = lambda s, o: [round(float(v), 3) for v in A.A + A.d * s + A.n * o]; pass
+A.put('placa ponte', 'd', 36.0, 37.0, 6.4, .2, sign_arm(vol, 2.9, 5.2), cola=0); B.put('placa bairro', 'e', 29.0, 30.0, 6.0, .2, sign_arm([('Corpo de Bombeiros Militar', VR, -1), ('CTG/Pesque-Pague', MA, 1), ('Morro do Cruzeiro', MA, 1), ('B. Beira Rio', VE, 1)], 3.0, 4.6), cola=0)
+P('mata direita', (-247, 30), (-232, 14), 30, small_woods([('mata2', 2, -3, .9), ('mata2', 7, -7, 1.05), ('figueira', 13, -10, .7), ('mata2', 18, -5, .95), ('mata2', 4, -14, 1.1), ('mata2', 11, -19, 1.05), ('ligustro', 1, -9, 1.1), ('mata2', 17, -17, 1.0), ('mata2', 21, -11, .9), ('ligustro', 14, -2, 1.0)]), cola=1); P('mata esquerda', (-205, 44), (-215, 56), 20, small_woods([('ligustro', 0, -4, 1.0), ('mata2', 4, -9, .7), ('ligustro', 8, -3, .9), ('mata2', 11, -12, .75)]), cola=1)
+B.put('sorveteria', 'd', 8.5, 29.5, 7.15, 20, ice_cream_shop, low=-2); B.put('patio', 'd', 29.7, 48.4, 7.1, 12, yard, cola=1); B.put('galpao branco', 'd', 30.4, 39.4, 19.4, 18, galpao(0xd9d7d0, 0xd2cfc8, 4.2, 1.2, [R_(2.4, 4.2, 3.2, pc=0xa9acac)])); B.put('lanchonete', 'd', 48.8, 58.4, 7.3, 11, snack_bar); B.put('trailer', 'd', 42.4, 47.4, 17.4, 4.3, trailer, cola=1); B.put('terra', 'd', 58.6, 69.4, 7.1, 20, terra(0xa5977c), cola=1)
+P('esquina', (-272.6, 92.4), (-279.6, 99.8), 21, says_co, .4); P('fritzen', (-281.9, 100.9), (-289.9, 109.9), 15, fritzen, 1.9); P('casarao', (-290.3, 112.3), (-305.2, 128), 20, mansion, .8, .6); B.put('vagas', 'e', 32, 55, 7.1, 2.6, terra(0xa39d92, .18, 'ladrilho'), cola=1)
+B.put('lado sorveteria', 'd', 5.2, 8.5, 7.0, 20, terra(0x9c978d, .17), cola=1); A.put('pracinha', 'd', 20, 65, 4.75, 8.7, small_square, cola=1); A.put('calcada se', 'e', 34.6, 62, 4.8, 8.4, curb, cola=1); A.put('calcada academia', 'e', 5.5, 34.6, 4.8, 2.2, curb, cola=1); A.put('faixa', 'e', 44, 48, 0, 1, None, cola=1); WORKS.pop(); q_ = lambda s, o: [round(float(v), 3) for v in A.A + A.d * s + A.n * o]; pass

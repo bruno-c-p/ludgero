@@ -1,20 +1,20 @@
 namespace jogo
 
-const SUJAM: u64 = 1 << 1 | 1 << 3 | 1 << 4 | 1 << 5 | 1 << 6 | 1 << 7 | 1 << 8 | 1 << 10 | 1 << 11 | 1 << 12 | 1 << 13 | 1 << 17 | 1 << 29 | 1 << 30 | 1 << 31
+const DIRTY_KINDS: u64 = 1 << 1 | 1 << 3 | 1 << 4 | 1 << 5 | 1 << 6 | 1 << 7 | 1 << 8 | 1 << 10 | 1 << 11 | 1 << 12 | 1 << 13 | 1 << 17 | 1 << 29 | 1 << 30 | 1 << 31
 
-priv fn que_suja(tipo: u32) -> bool { tipo < 64 && SUJAM >> tipo.to_u64() & 1 == 1 }
-
-@inline
-priv fn tipo_de(f: Malha, i: u32) -> u32 { f.v[i.to_u64() * PASSO + 3] >> 24 }
+priv fn gets_dirty(kind: u32) -> bool { kind < 64 && DIRTY_KINDS >> kind.to_u64() & 1 == 1 }
 
 @inline
-priv fn ny_de(f: Malha, i: u32) -> i32 { (f.v[i.to_u64() * PASSO + 3] >> 8).to_u8().to_i8().to_i32() }
+priv fn kind_of(f: Malha, i: u32) -> u32 { f.v[i.to_u64() * PASSO + 3] >> 24 }
 
 @inline
-priv fn textura_v(f: Malha, i: u32) -> f32 { (f.v[i.to_u64() * PASSO + 5] >> 16).to_u16().to_i16().to_f32() / 256.0 }
+priv fn normal_y_of(f: Malha, i: u32) -> i32 { (f.v[i.to_u64() * PASSO + 3] >> 8).to_u8().to_i8().to_i32() }
+
+@inline
+priv fn texture_v(f: Malha, i: u32) -> f32 { (f.v[i.to_u64() * PASSO + 5] >> 16).to_u16().to_i16().to_f32() / 256.0 }
 
 @overflow(wrap)
-priv fn sorte_da_casa(x: f32, z: f32) -> f32 {
+priv fn building_seed(x: f32, z: f32) -> f32 {
     let a = std.f32.floor(x * 4.0 + 0.5).to_i32().to_u32()
     let b = std.f32.floor(z * 4.0 + 0.5).to_i32().to_u32()
     let h: u32 = a * 374761393 + b * 668265263
@@ -22,43 +22,43 @@ priv fn sorte_da_casa(x: f32, z: f32) -> f32 {
     1.0f32 + ((h ^ h >> 16).to_f64() / 4294967296.0 * 28.0).to_u32().to_f32()
 }
 
-priv fn raiz_do_pano(mut pai: Vec<u32>, i: u32) -> u32 {
+priv fn panel_root(mut parent: Vec<u32>, i: u32) -> u32 {
     let r = i
-    while pai[r.to_u64()] != r { r = pai[r.to_u64()] }
+    while parent[r.to_u64()] != r { r = parent[r.to_u64()] }
     let k = i
-    while pai[k.to_u64()] != r {
-        let q = pai[k.to_u64()]
-        pai[k.to_u64()] = r
+    while parent[k.to_u64()] != r {
+        let q = parent[k.to_u64()]
+        parent[k.to_u64()] = r
         k = q
     }
     r
 }
 
-pub fn panos(mut f: Malha, mut tons: Tons, v0: u32, i0: u64, ob: Obra) {
+pub fn tag_wall_panels(mut f: Malha, mut tones: Tons, v0: u32, i0: u64, site: Obra) {
     let n = f.conta() - v0
-    let pai: Vec<u32> = []
-    let pe: Vec<bool> = []
+    let parent: Vec<u32> = []
+    let upright: Vec<bool> = []
     for i in 0..n {
-        pai.push(i)
-        let y = ny_de(f, v0 + i)
-        pe.push(tipo_de(f, v0 + i) == 4 && y < 40 && y > -40)
+        parent.push(i)
+        let y = normal_y_of(f, v0 + i)
+        upright.push(kind_of(f, v0 + i) == 4 && y < 40 && y > -40)
     }
     for t in 0..(f.i.len() - i0) / 3 {
         let a = f.i[i0 + t * 3] - v0
-        if !pe[a.to_u64()] { continue }
-        let r = raiz_do_pano(mut pai, a)
+        if !upright[a.to_u64()] { continue }
+        let r = panel_root(mut parent, a)
         for k in 1..3u64 {
             let b = f.i[i0 + t * 3 + k] - v0
-            if !pe[b.to_u64()] { continue }
-            let q = raiz_do_pano(mut pai, b)
-            if q != r { pai[q.to_u64()] = r }
+            if !upright[b.to_u64()] { continue }
+            let q = panel_root(mut parent, b)
+            if q != r { parent[q.to_u64()] = r }
         }
     }
     let t: Vec<[f32; 4]> = Vec.filled(n.to_u64(), [1.0e9f32, 0.0f32, -1.0e9f32, 0.0f32])
     for i in 0..n {
-        if !pe[i.to_u64()] { continue }
-        let r = raiz_do_pano(mut pai, i).to_u64()
-        let v = textura_v(f, v0 + i)
+        if !upright[i.to_u64()] { continue }
+        let r = panel_root(mut parent, i).to_u64()
+        let v = texture_v(f, v0 + i)
         let y = f.y(v0 + i)
         let q = t[r]
         if v < q[0] {
@@ -71,48 +71,48 @@ pub fn panos(mut f: Malha, mut tons: Tons, v0: u32, i0: u64, ob: Obra) {
         }
         t[r] = q
     }
-    let sd = sorte_da_casa(ob.x, ob.z)
+    let seed = building_seed(site.x, site.z)
     for i in 0..n {
-        if tipo_de(f, v0 + i) != 4 { continue }
-        let alto: f32 = 99.0
-        if pe[i.to_u64()] {
-            let q = t[raiz_do_pano(mut pai, i).to_u64()]
+        if kind_of(f, v0 + i) != 4 { continue }
+        let top: f32 = 99.0
+        if upright[i.to_u64()] {
+            let q = t[panel_root(mut parent, i).to_u64()]
             let d = q[2] - q[0]
-            if d > 0.35 && modulo(q[3] - q[1] - d) < 0.06 + d * 0.2 { alto = std.f32.floor(q[2] * 10.0 + 0.5) / 10.0 }
+            if d > 0.35 && modulo(q[3] - q[1] - d) < 0.06 + d * 0.2 { top = std.f32.floor(q[2] * 10.0 + 0.5) / 10.0 }
         }
-        f.v[(v0 + i).to_u64() * PASSO + 6] = tons.linha(4, sd, -1.0, alto)
+        f.v[(v0 + i).to_u64() * PASSO + 6] = tones.linha(4, seed, -1.0, top)
     }
 }
 
-pub fn mede_paredes(mut f: Malha, v0: u32, v1: u32, m: Mundo) {
-    for i in v0..v1 { if da_parede(tipo_de(f, i)) { mede_ponto(mut f, i, m.altura(f.x(i), f.z(i))) } }
+pub fn measure_walls(mut f: Malha, v0: u32, v1: u32, m: Mundo) {
+    for i in v0..v1 { if da_parede(kind_of(f, i)) { measure_vertex(mut f, i, m.altura(f.x(i), f.z(i))) } }
 }
 
-pub fn mede_ponto(mut f: Malha, i: u32, h: f32) {
-    let tipo = tipo_de(f, i)
-    if !da_parede(tipo) { return }
+pub fn measure_vertex(mut f: Malha, i: u32, h: f32) {
+    let kind = kind_of(f, i)
+    if !da_parede(kind) { return }
     let q: u32 = 255
-    if que_suja(tipo) { q = limita(std.f32.floor((f.y(i) - h + 2.55) * 10.0 + 0.5), 0.0, 254.0).to_u32() }
+    if gets_dirty(kind) { q = limita(std.f32.floor((f.y(i) - h + 2.55) * 10.0 + 0.5), 0.0, 254.0).to_u32() }
     let k = i.to_u64() * PASSO + 4
     f.v[k] = f.v[k] & 0xFFFFFF | q << 24
 }
 
 @derive(Copy)
-struct Vidraca { qx: f32, qz: f32, d: f32, s: f32, t: f32, y0: f32, y1: f32 }
+struct GlassPane { qx: f32, qz: f32, d: f32, s: f32, t: f32, y0: f32, y1: f32 }
 
-const FIM_DO_ESCORRIDO: f32 = 0.62
+const STAIN_END: f32 = 0.62
 
-priv fn retangulo_em_pe(f: Malha, k: u64) -> (bool, [u32; 4]) {
+priv fn upright_rect(f: Malha, k: u64) -> (bool, [u32; 4]) {
     let i = f.i[k]
     let j = f.i[k + 1]
     let c = f.i[k + 2]
     let l = f.i[k + 5]
-    let y = ny_de(f, i)
+    let y = normal_y_of(f, i)
     let ok = f.i[k + 3] == i && f.i[k + 4] == c && y < 20 && y > -20 && modulo(f.y(i) - f.y(j)) < 0.02 && hip(f.x(i) - f.x(l), f.z(i) - f.z(l)) < 0.02 && f.y(l) > f.y(i)
     (ok, [i, j, c, l])
 }
 
-priv fn olha_para(f: Malha, i: u32) -> (f32, f32) {
+priv fn facing(f: Malha, i: u32) -> (f32, f32) {
     let n = f.v[i.to_u64() * PASSO + 3]
     let x = n.to_u8().to_i8().to_f32()
     let z = (n >> 16).to_u8().to_i8().to_f32()
@@ -120,30 +120,30 @@ priv fn olha_para(f: Malha, i: u32) -> (f32, f32) {
     (x / l, z / l)
 }
 
-pub fn peitoris(mut f: Malha, mut tons: Tons, i0: u64, m: Mundo) {
-    let l: Vec<Vidraca> = []
-    let fim = f.i.len()
+pub fn add_sill_stains(mut f: Malha, mut tones: Tons, i0: u64, m: Mundo) {
+    let l: Vec<GlassPane> = []
+    let end = f.i.len()
     let k = i0
-    while k + 5 < fim {
+    while k + 5 < end {
         let i = f.i[k]
-        if tipo_de(f, i) != 34 {
+        if kind_of(f, i) != 34 {
             k += 3
             continue
         }
-        let (ok, r) = retangulo_em_pe(f, k)
+        let (ok, r) = upright_rect(f, k)
         if !ok {
             k += 3
             continue
         }
         k += 6
-        let (qx, qz) = olha_para(f, i)
+        let (qx, qz) = facing(f, i)
         let y0 = f.y(i)
         let y1 = f.y(r[3])
-        if y0 - m.altura(f.x(i), f.z(i)) < FIM_DO_ESCORRIDO + 0.3 { continue }
+        if y0 - m.altura(f.x(i), f.z(i)) < STAIN_END + 0.3 { continue }
         let a = qz * f.x(r[0]) - qx * f.z(r[0])
         let b = qz * f.x(r[1]) - qx * f.z(r[1])
-        let v = Vidraca { qx, qz, d: qx * f.x(i) + qz * f.z(i), s: std.f32.min(a, b), t: std.f32.max(a, b), y0, y1 }
-        let achou = false
+        let v = GlassPane { qx, qz, d: qx * f.x(i) + qz * f.z(i), s: std.f32.min(a, b), t: std.f32.max(a, b), y0, y1 }
+        let found = false
         for e in 0..l.len() {
             let w = l[e]
             if w.qx * qx + w.qz * qz > 0.99 && modulo(w.d - v.d) < 0.08 && modulo(w.y0 - y0) < 0.08 && w.s < v.t + 0.22 && w.t > v.s - 0.22 {
@@ -151,14 +151,14 @@ pub fn peitoris(mut f: Malha, mut tons: Tons, i0: u64, m: Mundo) {
                 w.t = std.f32.max(w.t, v.t)
                 w.y1 = std.f32.max(w.y1, y1)
                 l[e] = w
-                achou = true
+                found = true
                 break
             }
         }
-        if !achou { l.push(v) }
+        if !found { l.push(v) }
     }
     if l.len() == 0 { return }
-    let boas: Vec<Vidraca> = []
+    let kept: Vec<GlassPane> = []
     for i in 0..l.len() {
         let v = l[i]
         let ok = v.t - v.s > 0.3 && v.t - v.s < 4.0 && v.y1 - v.y0 > 0.35
@@ -166,22 +166,22 @@ pub fn peitoris(mut f: Malha, mut tons: Tons, i0: u64, m: Mundo) {
             let w = l[e]
             if e != i && w.qx * v.qx + w.qz * v.qz > 0.99 && w.s < v.t - 0.1 && w.t > v.s + 0.1 && v.y0 > w.y0 && v.y0 - w.y1 < 0.3 { ok = false }
         }
-        if ok { boas.push(v) }
+        if ok { kept.push(v) }
     }
-    if boas.len() == 0 { return }
+    if kept.len() == 0 { return }
     k = i0
-    while k + 5 < fim {
+    while k + 5 < end {
         let a = f.i[k]
-        if tipo_de(f, a) != 4 {
+        if kind_of(f, a) != 4 {
             k += 3
             continue
         }
-        let (ok, r) = retangulo_em_pe(f, k)
+        let (ok, r) = upright_rect(f, k)
         if !ok {
             k += 3
             continue
         }
-        let (qx, qz) = olha_para(f, a)
+        let (qx, qz) = facing(f, a)
         let b = r[1]
         let s0 = qz * f.x(a) - qx * f.z(a)
         let s1 = qz * f.x(b) - qx * f.z(b)
@@ -191,27 +191,27 @@ pub fn peitoris(mut f: Malha, mut tons: Tons, i0: u64, m: Mundo) {
         k += 6
         if modulo(s1 - s0) < 0.3 || y1 - y0 < 0.3 { continue }
         let g = std.f32.max(m.altura(f.x(a), f.z(a)), m.altura(f.x(b), f.z(b)))
-        for w in boas {
+        for w in kept {
             if w.qx * qx + w.qz * qz < 0.99 || d - w.d < -0.06 || d - w.d > 0.36 { continue }
             let e0 = std.f32.max(std.f32.min(s0, s1), w.s - 0.09)
             let e1 = std.f32.min(std.f32.max(s0, s1), w.t + 0.09)
             let ys = if modulo(y1 - w.y0 + 0.05) < 0.12 { y1 } else { w.y0 - 0.05 }
             if e1 - e0 < 0.25 || ys > y1 + 0.001 || ys < y0 + 0.25 { continue }
-            let cai = std.f32.min(1.25, std.f32.floor((ys - std.f32.max(y0, g + FIM_DO_ESCORRIDO)) * 4.0) / 4.0)
-            if cai < 0.25 { continue }
+            let drop = std.f32.min(1.25, std.f32.floor((ys - std.f32.max(y0, g + STAIN_END)) * 4.0) / 4.0)
+            if drop < 0.25 { continue }
             let xa = (e0 - s0) / (s1 - s0)
             let xb = (e1 - s0) / (s1 - s0)
-            escorrido(mut f, mut tons, r, [std.f32.min(xa, xb), std.f32.max(xa, xb), (ys - cai - y0) / (y1 - y0), (ys - y0) / (y1 - y0)], cai, qx, qz)
+            add_stain(mut f, mut tones, r, [std.f32.min(xa, xb), std.f32.max(xa, xb), (ys - drop - y0) / (y1 - y0), (ys - y0) / (y1 - y0)], drop, qx, qz)
         }
     }
 }
 
-priv fn escorrido(mut f: Malha, mut tons: Tons, r: [u32; 4], w: [f32; 4], cai: f32, qx: f32, qz: f32) {
+priv fn add_stain(mut f: Malha, mut tones: Tons, r: [u32; 4], w: [f32; 4], drop: f32, qx: f32, qz: f32) {
     let a = r[0].to_u64() * PASSO
-    let velha = f.v[a + 6].to_u64() * 4
-    let sd = tons.v[velha + 1]
-    let v = textura_v(f, r[0])
-    let linha = tons.linha(4, sd, -2.0f32 - cai, std.f32.floor((v + (textura_v(f, r[3]) - v) * w[3]) * 20.0 + 0.5) / 20.0)
+    let old_row = f.v[a + 6].to_u64() * 4
+    let seed = tones.v[old_row + 1]
+    let v = texture_v(f, r[0])
+    let row = tones.linha(4, seed, -2.0f32 - drop, std.f32.floor((v + (texture_v(f, r[3]) - v) * w[3]) * 20.0 + 0.5) / 20.0)
     let v0 = f.conta()
     for q in 0..4u64 {
         let s = if q == 1 || q == 2 { w[1] } else { w[0] }
@@ -232,28 +232,28 @@ priv fn escorrido(mut f: Malha, mut tons: Tons, r: [u32; 4], w: [f32; 4], cai: f
         f.v.push(f.v[a + 3])
         f.v.push(f.v[a + 4] & 0xFFFFFF | (if q == 1 || q == 2 { 0xFF000000u32 } else { 0u32 }))
         f.v.push(cabe16(o[3]) | cabe16(o[4]) << 16)
-        f.v.push(linha)
+        f.v.push(row)
     }
     f.tri(v0, v0 + 1, v0 + 2)
     f.tri(v0, v0 + 2, v0 + 3)
 }
 
-test "a janela alta escorre no reboco de baixo e a parede ganha o topo do pano" {
+test "a high window stains the plaster below it and the wall gets the top of its panel" {
     let f = Malha.nova()
-    let tons = Tons.novos()
-    let ob = Obra { x: X0 + 4.0, z: Z0 + 4.0, e: 1.0, s: 0.0, y: 0.0, cola: false }
+    let tones = Tons.novos()
+    let site = Obra { x: X0 + 4.0, z: Z0 + 4.0, e: 1.0, s: 0.0, y: 0.0, cola: false }
     let m = Mundo.novo()
-    let t = Tinta { tipo: 4, cor: 0x808080, linha: tons.linha(4, 0.0, 6.0, 3.0) }
+    let t = Tinta { tipo: 4, cor: 0x808080, linha: tones.linha(4, 0.0, 6.0, 3.0) }
     let x = X0 + 4.0
     let z = Z0 + 4.0
     f.face([x, 0.0, z, x + 6.0, 0.0, z, x + 6.0, 3.0, z, x, 3.0, z], [0.0, 0.0, 6.0, 0.0, 6.0, 3.0, 0.0, 3.0], t, x + 3.0, 1.0, z - 5.0)
-    f.face([x + 2.0, 1.5, z + 0.02, x + 3.5, 1.5, z + 0.02, x + 3.5, 2.6, z + 0.02, x + 2.0, 2.6, z + 0.02], [0.0, 0.0, 1.5, 0.0, 1.5, 1.1, 0.0, 1.1], Tinta { tipo: 34, cor: 0, linha: tons.linha(34, 1.0, 1.5, 1.1) }, x + 3.0, 1.0, z - 5.0)
-    panos(mut f, mut tons, 0, 0, ob)
-    assert tons.v[f.v[6].to_u64() * 4 + 2] == -1.0
-    assert tons.v[f.v[6].to_u64() * 4 + 3] == 3.0
-    mede_paredes(mut f, 0, f.conta(), m)
+    f.face([x + 2.0, 1.5, z + 0.02, x + 3.5, 1.5, z + 0.02, x + 3.5, 2.6, z + 0.02, x + 2.0, 2.6, z + 0.02], [0.0, 0.0, 1.5, 0.0, 1.5, 1.1, 0.0, 1.1], Tinta { tipo: 34, cor: 0, linha: tones.linha(34, 1.0, 1.5, 1.1) }, x + 3.0, 1.0, z - 5.0)
+    tag_wall_panels(mut f, mut tones, 0, 0, site)
+    assert tones.v[f.v[6].to_u64() * 4 + 2] == -1.0
+    assert tones.v[f.v[6].to_u64() * 4 + 3] == 3.0
+    measure_walls(mut f, 0, f.conta(), m)
     assert f.v[4] >> 24 == 26
-    peitoris(mut f, mut tons, 0, m)
+    add_sill_stains(mut f, mut tones, 0, m)
     assert f.conta() == 12
-    assert tons.v[f.v[8 * PASSO + 6].to_u64() * 4 + 2] == -2.75
+    assert tones.v[f.v[8 * PASSO + 6].to_u64() * 4 + 2] == -2.75
 }

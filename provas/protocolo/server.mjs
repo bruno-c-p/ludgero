@@ -1,10 +1,12 @@
-import { read, mod, newRoom, finish } from './_room.mjs';
+import { read, mod, newRoom, finish } from './_room.mjs'; import { LIMITS } from '../../game/js/proto.js';
 
 const net = read('blood/jogo/rede.blood'), world = read('blood/jogo/mundo.blood'), fleet = read('blood/jogo/frota.blood'), server = read('servidor/src/sala.js');
 const L = [];
 const put = (id, verdict, expected, claim) => L.push({ id, verdict, expected, claim });
 const pr = ok => ok ? 'PROVED' : 'REFUTED';
 const cst = (s, re) => { const m = s.match(re); if (!m) throw new Error('is gone: ' + re); return m; };
+
+const limit = x => LIMITS[x.replace('LIMITS.', '')] ?? +x;
 
 const X0 = +cst(world, /pub const X0: f32 = (-?[\d.]+)/)[1], Z0 = +cst(world, /pub const Z0: f32 = (-?[\d.]+)/)[1];
 const LX = +cst(world, /pub const LADO_X: f32 = ([\d.]+)/)[1], LZ = +cst(world, /pub const LADO_Z: f32 = ([\d.]+)/)[1];
@@ -60,7 +62,7 @@ put('S7', bt && bt.j[4] < 100 ? 'REFUTED' : 'PROVED', 'REFUTED', `the room cuts 
 const pf = (() => { s.say(a, { t: 'e', ms: 1, p: [0, 0, 0, 0, 'idle', 0, 0, 0, 0, 0], v: [['s9-7', 'p', 0, 0, 0, 0, 0, 0, { r: 1, k: 0 }]] }); return relay(b, a, { t: 'pf', id: 's9-7', d: 90, x: 9, z: -9 }, 'pf'); })();
 put('S8', pr(pf && pf.d === 90 && pf.x === 9), 'PROVED', "'pf' with the largest fixed damage (90) and the explosion push (9) passes uncut");
 
-const m24 = relay(b, a, { t: 'm', h: 24, c: 1 }, 'm');
+const m24 = relay(a, b, { t: 'm', h: 24, c: 1 }, 'm');
 put('S9', pr(m24 && m24.h === 24), 'PROVED', 'an hour rounded to 24 still passes through the room');
 
 const smallest = '{"t":"k","por":0}'.length;
@@ -71,7 +73,7 @@ const arrived = a.take().filter(x => x.t === 's').length;
 put('S10', arrived < 41 ? 'LATENT' : 'PROVED', 'LATENT', `the room relays ${arrived} of 41 events; the game gathers up to ${fits} in one message, but it would take more than 40 in ~66 ms`);
 
 const limits = [/n > (\d+) \{ continue \}/g].flatMap(re => [...net.matchAll(re)].map(m => +m[1]));
-const nLive = Math.max(...limits) + 1, readCount = +cst(server, /this\.cidade\(ws, eu, m\.v\.slice\(0, (\d+)\)\)/)[1];
+const nLive = Math.max(...limits) + 1, readCount = limit(cst(server, /this\.cidade\(ws, eu, m\.v\.slice\(0, ([\w.]+)\)\)/)[1]);
 put('S11', pr(nLive <= readCount), 'PROVED', `the game sends at most ${nLive} live entities per message and the room reads ${readCount}`);
 
 const s2 = newRoom(), c1 = s2.enter();
@@ -79,7 +81,7 @@ const ids = Array.from({ length: 401 }, (_, k) => `c-${k + 1}`);
 for (const chunk of [ids.slice(0, 400), ids.slice(400)]) s2.say(c1, { t: 'e', ms: 1, p: [0, 0, 0, 0, 'idle', 0, 0, 0, 0, 0], v: chunk.map(id => [id, 'v', 0, 0, 0, 0, 0, 0, { k: 1 }]) });
 s2.say(c1, { t: 'e', ms: 2, p: [0, 0, 0, 0, 'idle', 0, 0, 0, 0, 0], r: ids });
 const left = [...s2.room.vivos.keys()];
-const rRead = +cst(server, /m\.r\.slice\(0, (\d+)\)/)[1];
+const rRead = limit(cst(server, /m\.r\.slice\(0, ([\w.]+)\)/)[1]);
 put('S12', left.length > 0 ? 'LATENT' : 'PROVED', 'LATENT', `of 401 live entities the owner says are gone, the room reads ${rRead}, forgets ${401 - left.length} and ${left.length} (${left[0]}) stays as a ghost; tirei has no ceiling while playing alone in the room`);
 
 const N = 11, nid = longestNid.length + 2;

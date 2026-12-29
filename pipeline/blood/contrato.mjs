@@ -1,10 +1,39 @@
-import fs from 'fs'; import path from 'path'; import { createHash } from 'crypto';
-const stripNotes = t => t.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('//')).join('\n');
+import fs from 'fs'; import path from 'path'; import { createHash } from 'crypto'; import * as declared from './protocol.mjs';
+// The version of the room (PROTO). A page with another version cannot join, so everyone who is playing has to reload when it changes.
+// It depends on what the two sides must agree on, never on the text of the code:
+//   protocol.mjs                     messages, fields, positions, limits, meaning of the values, and who keeps a car when two want it
+//   sala_tabela.blood, room_relay.json  what the real room answers: who gets each car, who hears each message, who may change the time. sala_tabela.mjs records them
+//   NOMES                            a model travels as its position in this list
+//   VAGAS, FIXOS, PATIOS, CARGAS, PAPEIS and the roads  ids like v-1001 and p-3 are positions in them, so another order or place would point to another car or person
+// Left out, because each side can have its own: distances and times of the server, how much it cuts a hit, how the engine predicts and draws, and the rest of lugares.blood and marcos.blood, which never travels.
 
-export function contract(root) {
-  const read = f => fs.readFileSync(path.join(root, f), 'utf8'), names = /const NOMES: .*$/m.exec(read('blood/jogo/frota.blood'))?.[0], roads = JSON.parse(read('game/blood/mundo.json')).roads;
-  if (!names || !roads?.length) throw Error('contrato.mjs: could not find NOMES in blood/jogo/frota.blood or roads in game/blood/mundo.json. If they moved, point to the new place');
-  const bits = [['blood/jogo/destroco.blood', /^pub const \w+: u32 = 1 << \d+.*$/gm, 8], ['blood/README.md', /^- `k[ab]`: .*$|^.*`lata`: oito partes de 3 bits.*$/gm, 3]].flatMap(([f, r, n]) => { const l = read(f).match(r) ?? []; if (l.length < n) throw Error(`contrato.mjs: the bit map in ${f} moved. Point to the new place`); return l; });
-  const parts = [...['servidor/src/sala.js', 'blood/jogo/rede.blood', 'blood/jogo/lugares.blood', 'blood/jogo/marcos.blood', 'blood/regras/posse.blood'].map(f => stripNotes(read(f))), names, ...bits, JSON.stringify(roads)];
-  return parseInt(createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 8), 16);
+/** Rows of a Blood table, as plain values: comments, spaces and 4.0 or 4.00 make no difference. */
+function table(text, name, columns) {
+  const from = new RegExp(`^pub const ${name}: [^=]*= \\[`, 'm').exec(text), end = text.indexOf('\n]', from?.index); if (!from || end < 0) throw Error(`contrato.mjs: could not find the table ${name}. If it moved, point to the new place`);
+  const body = text.slice(from.index + from[0].length, end).replace(/\/\/.*$/gm, ''), rows = [...body.matchAll(/\(([^()]*)\)|^\s*Papel \{ ([^{}\n]*)/gm)].map(m => {
+    const cells = (m[1] ?? m[2]).split(',').map(c => c.trim()), cell = m[1] !== undefined ? c => cells[c] : c => cells.find(x => x.startsWith(c + ':'))?.slice(c.length + 1).trim();
+    return columns.map(c => { const v = cell(c); if (!v) throw Error(`contrato.mjs: a row of ${name} has no ${c}`); return v[0] === '"' ? JSON.parse(v) : Number(v); });
+  });
+  const size = +/; (\d+)\]/.exec(from[0])[1]; if (rows.length !== size || rows.flat().some(v => v !== v)) throw Error(`contrato.mjs: read ${rows.length} of the ${size} rows of ${name}. Teach it the new format`); return rows;
+}
+
+/** Everything the version depends on. @param {(file: string) => string} read @param {typeof declared} protocol */
+export function agreement(read, protocol = declared) {
+  const { ROWS, OBJECTS, TO_SERVER, TO_PLAYERS, LIMITS, VALUES, IDS, ANSWERS } = protocol, places = read('blood/jogo/lugares.blood'), marks = read('blood/jogo/marcos.blood');
+  const names = /^pub const NOMES: [^=]*= (\[[^\]]*\])/m.exec(read('blood/jogo/frota.blood'))?.[1], room = /SALA: [^=]*= (\[[^]*?\])(?:\n\n|$)/.exec(read('blood/prova/sala_tabela.blood'))?.[1], { roads } = JSON.parse(read('game/blood/mundo.json'));
+  if (!names || !room || !roads?.length) throw Error('contrato.mjs: could not find NOMES in frota.blood, SALA in sala_tabela.blood or roads in mundo.json. If they moved, point to the new place');
+  return {
+    ROWS, OBJECTS, TO_SERVER, TO_PLAYERS, LIMITS, VALUES, IDS, ANSWERS, room: JSON.parse(room.replace(/,\s*\]/g, ']')), relay: JSON.parse(read('pipeline/blood/room_relay.json')), names: JSON.parse(names),
+    ids: { VAGAS: table(places, 'VAGAS', [0, 1]), PAPEIS: table(places, 'PAPEIS', ['x', 'z']), PATIOS: table(read('blood/jogo/patios.blood'), 'PATIOS', [0, 1]), FIXOS: table(marks, 'FIXOS', [0, 1, 3]), CARGAS: table(marks, 'CARGAS', [0, 1, 3]) },
+    roads: roads.map(r => [r[0], r[1], r[6], r[10]?.[5] ?? 0]), // class, width, points, how it parks
+  };
+}
+/** Fields with a key have no order, so the keys are sorted. Positions in a list do. */
+const canonical = v => Array.isArray(v) ? v.map(canonical) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, canonical(v[k])])) : v;
+export const contract = (read, protocol) => parseInt(createHash('sha256').update(JSON.stringify(canonical(agreement(read, protocol)))).digest('hex').slice(0, 8), 16);
+
+/** The text of game/js/proto.js. */
+export function protoModule(root, read = f => fs.readFileSync(path.join(root, f), 'utf8')) {
+  const { ROWS, LIMITS, VALUES } = declared, positions = ['PLAYER', 'CAR', 'LIVE_CAR', 'LIVE_PERSON', 'JOLT'].map(n => `export const ${n} = { ${ROWS[n].fields.map(([f], i) => `${f}: ${i}`).join(', ')} };`);
+  return `// Generated by pipeline/blood/versao.mjs from pipeline/blood/protocol.mjs. Do not edit.\nexport const PROTO = ${contract(read)};\n${positions.join('\n')}\nexport const LIMITS = ${JSON.stringify(LIMITS)}, POSES = ${JSON.stringify(VALUES.poses)};\n`;
 }

@@ -1,11 +1,16 @@
+import { GAME } from '../../game/js/readouts.js';
 import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
 import { registerHooks } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { DatabaseSync } from 'node:sqlite';
+import { GENERATED } from '../../pipeline/blood/adopt.mjs'; import { staleWasm } from '../../pipeline/blood/built.mjs'; import { gameAt } from '../../pipeline/blood/game_at.mjs';
 
 export const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), REV = process.env.LUDGERO_REV || '';
 const mudou = new Set(REV ? execFileSync('git', ['diff', '--name-only', '--no-renames', REV, '--', 'game', 'servidor'], { cwd: RAIZ, encoding: 'utf8', maxBuffer: 1 << 28 }).split('\n') : []);
+// A commit from before the generated files left git carries its own.
+const antiga = REV && execFileSync('git', ['ls-tree', '--name-only', REV, '--', 'game/blood/jogo.wasm'], { cwd: RAIZ, encoding: 'utf8' }).trim() !== '';
+if (!REV && !process.env.LUDGERO_WASM) { const porque = staleWasm(); if (porque) throw new Error(porque); }
 export function le(f) {
-  f = path.posix.normalize(f); if (!mudou.has(f)) { const c = path.join(RAIZ, f); return fs.existsSync(c) ? fs.readFileSync(c) : null; }
-  try { return execFileSync('git', ['show', `${REV}:${f}`], { cwd: RAIZ, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return null; }
+  f = path.posix.normalize(f); if (!mudou.has(f) && !(REV && GENERATED.includes(f))) { const c = path.join(RAIZ, f); return fs.existsSync(c) ? fs.readFileSync(c) : null; }
+  try { return execFileSync('git', ['show', `${REV}:${f}`], { cwd: RAIZ, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return REV && GENERATED.includes(f) && !antiga ? fs.readFileSync(path.join(gameAt(REV, false), '..', f)) : null; }
 }
 
 const encolhe = new WeakSet();
@@ -53,8 +58,8 @@ export function abreJogo({ data = 1.79e9, celular = 1, peso = 2, troca = (_, b) 
     const [id, u, b] = pedidos[i]; if (e.jogo_aceita && !e.jogo_aceita(j, id)) continue; pedidos.splice(i--, 1);
     let d = b || le(path.posix.join('game/blood', u)); if (!d) { perdidos.push(u); continue; } if (u && (d = troca(u, d)) && !FECHADOS.test(u)) d = infla(d); if (d) { entrega(id, d); baixados++; }
   } e.jogo_baixou?.(j, baixados); };
-  const passo = (dt = 1 / 60) => { if (demora > 0 && n(9) === 3) demora--; else { relogio += dt * 1000; recebe(); } e.jogo_passo(j, dt, 832, 384); }, n = k => e.jogo_numero(j, k);
-  const pronto = () => { for (let i = 0; n(0) !== 1; i++) { if (i > 900) throw new Error(`o jogo não ficou pronto: fase ${n(9)}, à espera de ${pedidos.slice(0, 5).map(p => p[1])}`); passo(.05); } };
+  const passo = (dt = 1 / 60) => { if (demora > 0 && n(GAME.phase) === 3) demora--; else { relogio += dt * 1000; recebe(); } e.jogo_passo(j, dt, 832, 384); }, n = k => e.jogo_numero(j, k);
+  const pronto = () => { for (let i = 0; n(GAME.placeReady) !== 1; i++) { if (i > 900) throw new Error(`o jogo não ficou pronto: fase ${n(GAME.phase)}, à espera de ${pedidos.slice(0, 5).map(p => p[1])}`); passo(.05); } };
   pronto(); const vai = (x, z, yaw = 0, hora = 15) => { e.jogo_vai(j, x, z, yaw, hora); passo(.05); pronto(); };
   return { e, j, n, passo, pronto, vai, agora: () => Math.floor(data * 1000 + relogio), comBytes, entrega, sai, relatos, textos, perdidos, recado: s => comBytes(Buffer.from(s), (p, t) => e.jogo_recado(j, p, t)), simula: (seg, dt = .05) => { for (let t = 0; t < seg; t += dt) e.jogo_simula(j, dt); } };
 }

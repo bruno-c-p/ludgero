@@ -1,10 +1,10 @@
-import { liga as ligaSom } from './som.js?v=6ff2326a8386';
-import { ligaMapa } from './mapa.js?v=04378426cc79';
-import { ligaPainel } from './painel.js?v=9e175b4ae6fd';
+import { liga as ligaSom } from './som.js?v=28e077fc0f17';
+import { ligaMapa } from './mapa.js?v=63e927b9d463';
+import { ligaPainel } from './painel.js?v=047c304ddaea';
 import { ligaComando, guarda } from './comando.js?v=30646addc8f6';
 import { coleta, ligaColeta } from './coleta.js?v=dfd6fd104167';
 import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAjustes } from './ajustes.js?v=19231b5fd475';
-import { ligaSala } from './sala.js?v=7011d8896356';
+import { ligaSala } from './sala.js?v=7c4ee0002b97';
 import { abre as abreApertado } from '../js/aperto.js';
 import { pergunta } from '../js/dialogo.js';
 import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=575e1934fdf2';
@@ -12,7 +12,7 @@ import { adaptResolution } from './resolution.js?v=7f96f3fe9432';
 import { nomeDaPlaca, formatoDaCena, placaFraca, pinta } from './aparelho.js?v=c17ac914c87c';
 import { tiraTabelas, poeTabelas } from './tabelas.js?v=59898d711a3e';
 import { poupa } from './poupa.js?v=f5c19b343ac5';
-import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=e66deb1fbb95';
+import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=0151cb6dd7e7';
 import { compressorDe, semCompressao } from './aperta.js?v=665d388f4c80';
 window.VIVA = 1; const nasceu = performance.now(); try { delete sessionStorage.ludgero_volta; } catch { }
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
@@ -143,7 +143,9 @@ const prova = qs.has('prova') ? (await import('./provas.js')).provas(qs.get('pro
 const medido = guarda.get('blood_partes', null), interrompido = !!medido?.T && !medido.fim;
 const custo_ = qs.has('custo') && !interrompido ? await import('./custo.js?v=609ef6830a1a') : null;
 const comTabelas = new WeakMap();
-const pedePrograma = (v, f, n = poe(gl.createProgram())) => { if (prova) f = prova.troca(f); if (custo_) f = custo_.marca(f); if (corta) f = f.replace('\n', '\n' + corta); [v, f] = [v, f].map(s => s.replace('\n', `\n#define CONTRARIO ${recorta ? 1 : 0}\n${celular ? '#define CELULAR\n' : ''}${FRACO ? '#define FRACO\n' : ''}${celular && !BORDAS && CENA.amostras ? '#define SEM_AMOSTRAS\n' : ''}`)); let tabelas = []; if (ANDROID || qs.has('tabelas')) [f, tabelas] = tiraTabelas(f); const p = O[n]; for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); if (tabelas.length) comTabelas.set(p, tabelas); custo_?.anota(p, v, f); if (qs.has('fps')) console.log('programa', n, f.length); return n; };
+const pedePrograma = (v, f, n = poe(gl.createProgram())) => { if (prova) f = prova.troca(f); if (custo_) f = custo_.marca(f); if (corta) f = f.replace('\n', '\n' + corta); [v, f] = [v, f].map(s => s.replace('\n', `\n#define CONTRARIO ${recorta ? 1 : 0}\n${celular ? '#define CELULAR\n' : ''}${FRACO ? '#define FRACO\n' : ''}${celular && !BORDAS && CENA.amostras ? '#define SEM_AMOSTRAS\n' : ''}`)); let tabelas = []; if (ANDROID || qs.has('tabelas')) [f, tabelas] = tiraTabelas(f); const p = O[n]; for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); if (tabelas.length) comTabelas.set(p, tabelas); custo_?.anota(p, v, f); if (!paralelo) { fences.set(p, gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); } if (qs.has('fps')) console.log('programa', n, f.length); return n; };
+// Firefox has no KHR_parallel_shader_compile, and asking about a program stops the page until the GPU has built every one in the queue: on Windows that was 30 seconds still at 92%. There, a fence placed after each program answers without stopping anything.
+const fences = new WeakMap(), built = n => { const p = O[n]; if (paralelo) return gl.getProgramParameter(p, paralelo.COMPLETION_STATUS_KHR); const s = fences.get(p); if (s && gl.getSyncParameter(s, gl.SYNC_STATUS) !== gl.SIGNALED) return false; if (s) { fences.delete(p); gl.deleteSync(s); } return true; };
 // Depois de montado, o programa não precisa mais do texto nem das duas partes compiladas, que o navegador guardaria até o fim.
 const soltaTexto = p => { if (!qs.has('partes')) for (const h of gl.getAttachedShaders(p)) { gl.detachShader(p, h); gl.deleteShader(h); } };
 const confere = n => {
@@ -172,8 +174,8 @@ const varios = (p, n, tipo) => {
   if (juntos) juntos.multiDrawElementsWEBGL(gl.TRIANGLES, quantos, 0, tipo, onde, 0, m); else for (let i = 0; i < m; i++) gl.drawElements(gl.TRIANGLES, quantos[i], tipo, onde[i]);
 };
 const lugares = new WeakMap(), env = {
-  gl_programa: (a, b, c, d) => { const n = pedePrograma(str(a, b), str(c, d)); confere(n); return n; },
-  gl_pede_programa: (a, b, c, d) => { if (ANDROID && paralelo) { const n = poe(gl.createProgram()); adiados.set(n, [str(a, b), str(c, d)]); return n; } const n = pedePrograma(str(a, b), str(c, d)); porMontar.add(n); return n; }, gl_programa_pronto: n => { const a = adiados.get(n); if (a) { adiados.delete(n); pedePrograma(...a, n); porMontar.add(n); return 0; } return !paralelo || gl.getProgramParameter(O[n], paralelo.COMPLETION_STATUS_KHR) ? (porMontar.delete(n), confere(n), 1) : 0; },
+  gl_programa: (a, b, c, d) => { const v = str(a, b), f = str(c, d), n = early.get(v + f)?.pop() ?? pedePrograma(v, f); confere(n); return n; },
+  gl_pede_programa: (a, b, c, d) => { if (ANDROID || !paralelo) { const n = poe(gl.createProgram()); adiados.set(n, [str(a, b), str(c, d)]); return n; } const n = pedePrograma(str(a, b), str(c, d)); porMontar.add(n); return n; }, gl_programa_pronto: n => { const a = adiados.get(n); if (a) { adiados.delete(n); pedePrograma(...a, n); porMontar.add(n); return 0; } return built(n) ? (porMontar.delete(n), confere(n), 1) : 0; },
   gl_usa: p => { gl.useProgram(O[p]); pulando = pula.has(p); },
   // perguntar à placa faz o jogo esperar por ela: cada nome só é perguntado uma vez
   gl_uniforme: (p, a, n) => { const nome = str(a, n); let l = lugares.get(O[p]); if (!l) lugares.set(O[p], l = {}); if (!(nome in l)) { const u = gl.getUniformLocation(O[p], nome); l[nome] = u ? poe(u) : -1; } return l[nome]; },
@@ -205,7 +207,21 @@ const lugares = new WeakMap(), env = {
   pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_celular: () => +celular, pagina_agora: () => performance.now(), pagina_cabe: () => +(window.READY || subindo < LEVA), pagina_data: () => Date.now() / 1000,
   pagina_relato: (k, p, n) => k === 5 ? painel?.marcas(marcas_ = Array.from(f32(p, n))) : k === 4 ? painel?.recebe(f32(p, n)) : k === 3 ? mapa?.rota(f32(p, n)) : k === 2 ? sala?.placas(f32(p, n)) : som?.recebe(k, f32(p, n)), pagina_envia: (p, n) => sala?.envia(str(p, n)),
 };
-program = await programa(s => diga(0, s)); ajudantes.forEach(lend); e = (await WebAssembly.instantiate(program, { env })).exports; e.__wasm_call_ctors?.(); nota('compilado'); jogo = e.jogo_novo(); nota('nascido'); e.jogo_forma(jogo, +guarda.get('forma', 0) || 0); e.jogo_peso(jogo, +qs.get('peso') || (FRACO ? 4 : DEDO || qs.has('leve') ? 2 : 1));
+// jogo_novo() builds about 75 programs one by one, and on Windows the page stood still on the logo until the last. A rehearsal without the GPU tells which ones first: the page builds them while it stays alive, and jogo_novo() only picks them up.
+// Not on phones: building dozens at the same time takes a lot of memory.
+const early = new Map();
+async function buildEarly(wasm) {
+  const sources = [], silent = Object.fromEntries(Object.keys(env).map(k => [k, () => 1])); let m = null; const read = (p, n) => texto.decode(new Uint8Array(m.memory.buffer, p >>> 0, n >>> 0));
+  silent.gl_programa = (a, b, c, d) => { sources.push([read(a, b), read(c, d)]); return 1; }; silent.pagina_celular = () => 0;
+  m = (await WebAssembly.instantiate(wasm, { env: silent })).exports; m.__wasm_call_ctors?.(); m.jogo_novo(); m = null;
+  const request = ([v, f]) => { const n = pedePrograma(v, f), k = v + f; early.set(k, [...early.get(k) || [], n]); return n; };
+  // Without the extension, each request waits for the previous one: Firefox stops the page on a flush() while another is still in the queue
+  const requested = paralelo && sources.map(request);
+  for (let i = 0; i < sources.length; i++) { $('load').textContent = `Preparando os desenhos… ${i} de ${sources.length}`; const n = requested ? requested[i] : request(sources[i]); while (!built(n) && !gl.isContextLost()) await new Promise(ok => setTimeout(ok, 4)); }
+  $('load').textContent = 'Carregando São Ludgero…';
+}
+program = await programa(s => diga(0, s)); ajudantes.forEach(lend); if (!celular && !ANDROID) await buildEarly(program);
+e = (await WebAssembly.instantiate(program, { env })).exports; e.__wasm_call_ctors?.(); nota('compilado'); jogo = e.jogo_novo(); early.clear(); nota('nascido'); e.jogo_forma(jogo, +guarda.get('forma', 0) || 0); e.jogo_peso(jogo, +qs.get('peso') || (FRACO ? 4 : DEDO || qs.has('leve') ? 2 : 1));
   if ((qs.get('sem') || '').split(',').includes('longe')) e.jogo_sem_longe(jogo); if ((qs.get('sem') || '').split(',').includes('perto')) e.jogo_sem_perto(jogo); if ((qs.get('sem') || '').split(',').includes('guarda')) e.jogo_sem_guarda(jogo); if ((qs.get('sem') || '').split(',').includes('oculto')) e.jogo_sem_oculto(jogo, 1);
 const TESTE = qs.has('teste'), MEDE = qs.has('medir'), dedo = DEDO;
 const poeQ = () => e.jogo_qualidade(jogo, dedo && !window.READY ? Math.min(Q, 1) : Q); poeQ();

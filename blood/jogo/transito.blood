@@ -203,7 +203,7 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
     let sp = q.vmax * calma * (if q.susto > 0.0 { 1.45f32 } else { 1.0f32 })
     if reta < 0.8 { sp = std.f32.min(sp, mistura(4.2, 9.0, limita(reta, 0.0, 1.0))) }
     if torto { sp = std.f32.min(sp, 3.5) }
-    if perto_ { w.perto(c.x, c.z, v.hz + 4.0, mut perto) }
+    if perto_ || q.re > 0.0 { w.perto(c.x, c.z, v.hz + 4.0, mut perto) }
     if q.saiu == -1.0 && q.feito(r) < 14.0 {
         sp = std.f32.min(sp, 2.6)
         if perto_ && c.vf > 0.2 && q.re <= 0.0 {
@@ -274,13 +274,13 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
         let cr = std.f32.sqrt(std.f32.max(0.0, 1.0f32 - igual * igual))
         let la = modulo(igual) * o.hx + cr * o.hz
         let lo = modulo(igual) * o.hz + cr * o.hx
-        if q.re > 0.0 && o.dono == .Ninguem && o.v < 0.5 && f < v.hz + lo - 1.0 {
+        if o.dono == .Ninguem && o.v < 0.5 && f < v.hz + lo - 1.0 {
             let folga = 0.0f32 - f - v.hz - lo
             if folga < -0.5 { if l < v.hx + la + 1.2 { ombro = true } } else if folga < 0.8 + vf * vf / 12.0 && l < v.hx + la + 0.1 { atras = true }
         }
         if o.dono == .Ninguem && o.v < 0.5 && f > 0.0f32 - v.hz - lo {
             let g = f - v.hz - lo
-            if v.hz > 2.9 && g < -1.5 {
+            if g < -1.5 && (v.hz > 2.9 || vf < 1.0) {
                 if l < v.hx + la + 1.2 {
                     junto = if dx * co - dz * s > 0.0 { 1.0 } else { -1.0 }
                     aperto = std.f32.max(aperto, v.hx + la + 0.5 - l)
@@ -360,6 +360,7 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
             if pista_livre(m, c, s1, c1, l - k * larg) == 2 && !tapado(vs, eu, passa, c, v, s1, c1, l - k * larg, vao) { k = 0.0f32 - k } else { vem = true }
         }
         q.pk = if vem { 0.0 } else { k }
+        let andando = false
         let e = l + k * larg
         for i in 0..vs.len() {
             let p = vs[i]
@@ -367,9 +368,12 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
             let x = p.x - c.x
             let z = p.z - c.z
             let f = x * s1 + z * c1
-            if f > 0.0 && f < 26.0 && modulo(x * c1 - z * s1 - e) < 1.7 && p.s * s + p.c * co < 0.0 { vem = true }
+            if f > 0.0 && f < 26.0 && modulo(x * c1 - z * s1 - e) < 1.7 && p.s * s + p.c * co < 0.0 {
+                vem = true
+                if p.v > 0.5 { andando = true }
+            }
         }
-        if vem && vao > 0.0 && !(firme && segue) {
+        if vem && vao > 0.0 && !(firme && segue) && (q.livre <= 0.0 || andando) {
             sp = std.f32.min(sp, std.f32.max(0.0, (vao - 1.6) * 0.9))
             if vao < 3.0 { blk = true }
         } else {
@@ -382,15 +386,18 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
             let lo = igual * o.hz + cr * o.hx
             let f = dx * s + dz * co - v.hz - lo
             let a = modulo(dx * co - dz * s)
-            sp = if f < 0.7 && f > 0.0f32 - v.hz - 2.0 * lo && a < v.hx + igual * o.hx + cr * o.hz + 0.04 { 0.0f32 } else { std.f32.min(sp, std.f32.max(3.6, (vao - 5.0) * 0.9)) }
+            sp = if f < 0.7 && a < v.hx + igual * o.hx + cr * o.hz + 0.04 { 0.0f32 } else { std.f32.min(sp, std.f32.max(3.6, (vao - 5.0) * 0.9)) }
             blk = false
-            if sp == 0.0 && vf < 0.5 && f > -0.6 { q.re = 1.0 }
+            if sp == 0.0 && vf < 0.5 { q.re = 1.0 }
         }
     }
     sp = if para || vf > cabe + 1.0 { 0.0f32 } else { std.f32.min(sp, cabe) }
-    if atras {
+    if atras && q.re > 0.0 {
         q.re = 0.0
         sp = 0.0
+    }
+    if q.re > 0.0 && !ombro {
+        for f in [0.3f32, 0.6, 0.9] { for l in [-1.0f32, 1.0] { if w.ocupa(perto, c.x + s * v.hz * f + co * v.hx * l, c.z + co * v.hz * f - s * v.hx * l, 0.3, c.y + 0.3, c.y + 1.2) { ombro = true } } }
     }
     if q.re > 0.0 && ombro {
         tx = c.x + s * 8.0

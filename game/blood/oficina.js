@@ -58,13 +58,15 @@ export function ligaOficina({ e, jogo, guarda, tela, faz, comando, toast }) {
 
   /* desenha o que muda e devolve a rolagem e o foco a quem estava com eles */
   const FOCAVEIS = '.item,.carta:not(label),.livre input,.escolha,.row input,.botao', modo = () => document.documentElement.dataset.modo;
-  const foca = b => { if (!b || modo() === 'toque') return; b.focus({ preventScroll: true }); (b.closest('.livre') || b).scrollIntoView({ block: 'nearest', inline: 'nearest' }); dicas(); };
+  const foca = b => { if (!b || modo() === 'toque') return; b.focus({ preventScroll: true }); (b.closest('.livre') || b).scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
   const visto = b => !!b.offsetParent && !b.disabled, itens = () => todos('.item'), linhas = () => todos('.cartas,.escolha,.row,.lado .botao'), linhaDe = b => b.closest('.cartas,.escolha,.row,.lado .botao');
   const alvoDe = l => l && (l.matches('.cartas') ? l.querySelector('[aria-pressed=true]') || l.querySelector('.carta') : l.matches('.row') ? l.querySelector('input') : l);
   const daLista = () => $('.item[aria-current=true]'), inicial = () => daLista() || alvoDe(linhas()[0]) || $('[data-fecha]'), garante = () => { const a = document.activeElement; if (!caixa.contains(a) || !visto(a)) foca(inicial()); };
+  // para onde o Esc volta antes de sair: a lista, se o foco está fora dela. A dica do rodapé lê daqui também
+  const recuo = () => { const b = daLista(); return b !== document.activeElement && b; };
   function dicas() {
-    const a = document.activeElement, muda = a.matches?.('.escolha,[type=range]'), dentro = daLista() && !a.matches?.('.item'); for (const o of todos('.ombro')) o.textContent = modo() === 'pad' ? o.dataset.pad : o.dataset.tecla;
-    escreveDicas($('.dicas'), [['↑ ↓', '✚', 'Escolher'], muda ? ['← →', '◀ ▶', 'Mudar'] : ['Enter', 'A', 'Confirmar'], ['Esc', 'B', dentro ? 'Voltar' : 'Voltar pro jogo'], ...dela ? [[', .', 'R', 'Girar'], ['Q E', 'LB RB', 'Trocar de aba']] : []]);
+    const a = document.activeElement, muda = a.matches?.('.escolha,[type=range]'); for (const o of todos('.ombro')) o.textContent = modo() === 'pad' ? o.dataset.pad : o.dataset.tecla;
+    escreveDicas($('.dicas'), [['↑ ↓', '✚', 'Escolher'], muda ? ['← →', '◀ ▶', 'Mudar'] : ['Enter', 'A', 'Confirmar'], ['Esc', 'B', recuo() ? 'Voltar' : 'Voltar pro jogo'], ...dela ? [[', .', 'R', 'Girar'], ['Q E', 'LB RB', 'Trocar de aba']] : []]);
   }
   function corpo(outra = false) {
     const i = todos(FOCAVEIS).indexOf(document.activeElement), rolou = todos('.cartas').map(f => f.scrollLeft), desceu = $('.lado').scrollTop;
@@ -112,10 +114,13 @@ export function ligaOficina({ e, jogo, guarda, tela, faz, comando, toast }) {
       foca(b.querySelector('input') || b); if (b.dataset.carro) b.click();
     },
     confirma() { const a = document.activeElement; if (!caixa.contains(a) || !visto(a)) return foca(inicial()); if (a.matches('.item')) foca(alvoDe(linhas()[0])); else if (a.dataset.carro) $('[data-traz]')?.click(); else if (!a.matches('.escolha,[type=range]')) a.click(); },
-    recua() { const b = daLista(); if (b && document.activeElement !== b) foca(b); else fecha(); },
+    recua() { const b = recuo(); if (b) foca(b); else fecha(); },
     aba() { if (dela) monta(!naGaragem); }, direto: () => fecha(), gira: d => faz(() => e.jogo_olha(jogo, d * .16, 0)), troca() { garante(); dicas(); },
   };
 
+  caixa.addEventListener('focusin', dicas);
+  // clicar no carro ou no vazio de um painel não tira o foco de onde estava
+  caixa.addEventListener('mousedown', v => { if (!v.target.closest('button,input,label')) v.preventDefault(); });
   caixa.addEventListener('input', v => { const t = v.target, p = t.dataset.peca; if (t.type === 'range') { muda(p, daBarra(+t.value)); t.style.setProperty('--v', (altura(p) + 20) / .31 + '%'); t.previousElementSibling.lastElementChild.textContent = nivel(altura(p)); } else if (t.type === 'color') pinta(t, parseInt(t.value.slice(1), 16)); });
   caixa.addEventListener('change', () => corpo());
   function pinta(t, c) {

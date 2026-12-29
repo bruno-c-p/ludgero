@@ -241,7 +241,7 @@ pub struct Membro { pub a: [f32; 3], pub b: [f32; 3], pub r: f32, pub regiao: Re
 
 /// De que osso a que osso vai cada volume, e o raio, medido na malha dos corpos de `gente.bin`. A cabeça é um osso só.
 const MEMBROS: [(u64, u64, f32, Regiao); 14] = [
-    (6, 6, 0.105, .Cabeca), (1, 4, 0.165, .Tronco),
+    (6, 6, 0.105, .Cabeca), (2, 4, 0.165, .Tronco),
     (8, 9, 0.08, .Braco), (9, 10, 0.055, .Braco), (10, 33, 0.05, .Braco), (12, 13, 0.08, .Braco), (13, 14, 0.055, .Braco), (14, 43, 0.05, .Braco),
     (15, 16, 0.105, .Perna), (16, 17, 0.075, .Perna), (17, 18, 0.065, .Perna), (19, 20, 0.105, .Perna), (20, 21, 0.075, .Perna), (21, 22, 0.065, .Perna),
 ]
@@ -318,7 +318,7 @@ pub fn regiao_de_fora(h: u64, i: u32, n: u32, k: u32) -> f64 {
     }
 }
 
-/// Para os testes: põe uma pessoa parada a `d` metros de quem joga, na direção da vista. Devolve o número dela, 0 se não deu.
+/// Para os testes: põe uma pessoa parada a `d` metros de quem joga, na direção da vista e de costas, para nenhum braço ficar na frente do tronco. Devolve o número dela, 0 se não deu.
 @export("jogo_alvo")
 pub fn alvo_de_fora(h: u64, d: f32, pm: u32) -> u32 {
     std.hot.with_box_mut<Jogo, u32>(h) { j =>
@@ -327,7 +327,7 @@ pub fn alvo_de_fora(h: u64, d: f32, pm: u32) -> u32 {
         let antes = j.povo.l.len()
         if pm != 0 { j.novo_policial(x, z, j.eu.y) } else { let _ = j.nova_pessoa(x, z) }
         if j.povo.l.len() == antes { return 0 }
-        j.povo.l[antes].yaw = volta(j.e.yaw + 3.1415927)
+        j.povo.l[antes].yaw = j.e.yaw
         j.povo.l[antes].espera = 1.0e6
         j.povo.l[antes].t = 1.0e6
         j.povo.l[antes].id

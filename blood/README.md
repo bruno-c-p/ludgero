@@ -104,7 +104,7 @@ Tiro entra por `Jogo.fura_em`, com o ponto e a direção no mundo: acha por onde
 
 ## Tiro em gente
 
-Quem atira decide o acerto. O raio sai da câmera e `Jogo.mira_na_gente`, em `jogo/alvo.blood`, procura o primeiro dos 14 volumes presos aos ossos de cada pessoa (`MEMBROS`), na pose que está na tela. Só faz conta quando alguém atira. A cabeça tira 100, o tronco 55, a perna 40 e o braço 30. Pedestre tem 60 de vida e policial, 90. Com menos de 50 a pessoa cambaleia em vez de cair, a não ser que sobre menos de 20 de vida. Quem está em veículo continua com um volume só, de 55.
+Quem atira decide o acerto. O raio sai da câmera e `Jogo.mira_na_gente`, em `jogo/alvo.blood`, procura o primeiro dos 14 volumes presos aos ossos de cada pessoa (`MEMBROS`), na pose que está na tela. Só faz conta quando alguém atira. A cabeça tira 100, o tronco 55, a perna 40 e o braço 30. Pedestre tem 60 de vida e policial, 90. Com menos de 50 a pessoa cambaleia em vez de cair, a não ser que sobre menos de 20 de vida. Quem está em veículo continua com um volume só, de 55. A bala vai de 3 a 140 m da câmera, ou até a primeira parede ou o chão.
 
 Na sala o servidor corta em 60 o dano contra outro jogador, então a cabeça tira 60 dele. Mudar isso muda o servidor e o `PROTO`.
 

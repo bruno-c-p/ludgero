@@ -20,7 +20,7 @@ const surge = tipo => {
 
 const praca = () => { g.vai(36, -20, 0, 14); anda(60); }, passeando = () => gente().filter(i => A(i, 5) === PASSEIO && A(i, 8) === 0).map(i => A(i, 11));
 const naPraca = s => ({ q: s.u(), rumo: s.entre(-3.14, 3.14) });
-function alguemPasseando(q) { praca(); const l = passeando(); assert.ok(l.length, 'ninguém passeando na praça: o caso não prova nada'); return l[Math.floor(q * l.length)]; }
+function alguemPasseando(q) { let l = []; for (let v = 0; v < 4 && !l.length; v++) { if (v) { g.vai(900, 900); anda(30); } praca(); l = passeando(); } assert.ok(l.length, 'ninguém passeando na praça: o caso não prova nada'); return l[Math.floor(q * l.length)]; }
 const onde = id => { const i = acha(id); return [A(i, 0), A(i, 1)]; };
 const inteiro = id => { const i = acha(id); assert.ok(i < 0 || [0, 1, 2].every(k => Number.isFinite(A(i, k))), 'a pessoa ficou sem lugar no mundo'); };
 const caiu = id => { const i = acha(id); return i >= 0 && A(i, 5) === CAIDO; };
@@ -31,16 +31,22 @@ test('2c0bd6b6: quem passeia na praça e leva soco cai', () => paraTodo(4, naPra
   assert.ok(caiu(id), `levou ${socos} socos e continua de pé`);
 })));
 let atirados = 0, noPrimeiro = 0;
+const vistaLivre = p => { // jogo_parede só olha a cada 2 m, e aqui a escada da igreja conta: cada ponto do caminho da bala, que começa a 3 m da câmera, vai no meio de um trecho de 3 m, que é o que ela olha
+  const c = [g.n(70), g.n(71), g.n(72)], d = p.map((v, k) => v - c[k]), l = Math.hypot(d[0], d[2]), em = q => c.map((v, k) => v + d[k] * q / l);
+  for (let q = 3; q < l; q += .1) if (g.e.jogo_parede(g.j, ...em(q - 1.5), ...em(q + 1.5)) < 1) return false; return true;
+};
 test('2c0bd6b6: quem passeia na praça e leva tiro cai', () => paraTodo(8, naPraca, com(({ q, rumo }) => {
-  const id = alguemPasseando(q); toca(PISTOLA); let yaw, sobe, tiros = 0;
+  const id = alguemPasseando(q); toca(PISTOLA); let sobe, tiros = 0, vira = 0;
   try {
-    for (; tiros < 8 && !caiu(id) && acha(id) >= 0; tiros++) {
-      diante(onde(id), rumo, 3); yaw = rumo; anda(8);
-      for (let v = 0; v < 6 && acha(id) >= 0; v++) {
-        const i = acha(id), dx = A(i, 0) - g.n(70), dz = A(i, 1) - g.n(72), d = Math.hypot(dx, dz), quer = Math.atan2(dx, dz), alto = Math.atan2(A(i, 2) + 1 - g.n(71), d);
-        g.e.jogo_olha(g.j, Math.atan2(Math.sin(yaw - quer), Math.cos(yaw - quer)), v ? 0 : -.12 - alto); yaw = quer; sobe = alto; anda(1);
+    while (tiros < 8 && !caiu(id) && acha(id) >= 0) {
+      diante(onde(id), rumo + vira * .8, 3); anda(8); let alvo;
+      for (let v = 0; v < 6 && acha(id) >= 0; v++) { // mira onde a pessoa vai estar quando a bala sair, dois quadros depois
+        const i = acha(id), a = A(i, 4) / 30, [, , , fx, fy, fz] = g.relatos[0]; alvo = [A(i, 0) + Math.sin(A(i, 3)) * a, A(i, 2) + 1.15, A(i, 1) + Math.cos(A(i, 3)) * a];
+        const dx = alvo[0] - g.n(70), dz = alvo[2] - g.n(72), gira = Math.atan2(fx, fz) - Math.atan2(dx, dz); sobe = Math.atan2(alvo[1] - g.n(71), Math.hypot(dx, dz));
+        g.e.jogo_olha(g.j, Math.atan2(Math.sin(gira), Math.cos(gira)), Math.asin(fy) - sobe); anda(1, 1 / 60);
       }
-      ataca(); anda(8); inteiro(id); if (!tiros) { atirados++; noPrimeiro += caiu(id) || acha(id) < 0; }
+      if (acha(id) >= 0 && !vistaLivre(alvo)) { assert.ok(++vira < 48, 'há sempre uma parede no caminho: o caso não prova nada'); if (vira % 8 === 0) anda(90); continue; } // barrada por todos os lados, está debaixo do adro da igreja: espera sair
+      tecla(FOGO, 1); anda(1, 1 / 60); tecla(FOGO, 0); anda(8); inteiro(id); if (!tiros++) { atirados++; noPrimeiro += caiu(id) || acha(id) < 0; }
     }
     assert.ok(caiu(id), `levou ${tiros} tiros mirados e continua de pé (mira a ${sobe.toFixed(2)} rad)`);
   } finally { toca(MAO_LIVRE); }

@@ -1,4 +1,4 @@
-import { liga as ligaSom } from './som.js?v=a1e14b63c206';
+import { liga as ligaSom } from './som.js?v=6ff2326a8386';
 import { ligaMapa } from './mapa.js?v=93d8a9f89aae';
 import { ligaPainel } from './painel.js?v=34cb016fc989';
 import { ligaComando, guarda } from './comando.js?v=d069c2f05551';

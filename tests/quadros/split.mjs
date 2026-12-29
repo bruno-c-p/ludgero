@@ -10,12 +10,13 @@ const playwright = createRequire('/usr/lib/node_modules/')('playwright'), ROOT =
 const TYPE = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', css: 'text/css' };
 const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(ROOT, u); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': TYPE[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
-const SCENES = [['busy street', 60, -85, 2, 15], ['square', 41, -28, 1.4, 15], ['driving fast', 60, -37, 1.4, 15, true]].filter(s => s[0].includes(o.only));
+const SCENES = [['busy street', 29.5, -70.3, -2.29, 15], ['square', 41, -28, 1.4, 15], ['driving fast', 5.86, -102.46, -2.28, 15, true]].filter(s => s[0].includes(o.only));
 // The player's own settings: Leve, 50%, short and low shadows, every effect off.
 const PROFILES = { friend: { opt: { q: 0, esc: 50, sombra: 0, longe: 0, sem: 31, limite: 30 }, weight: 1, scale: .5 }, computer: { opt: {}, weight: 1, scale: .75 }, phone: { opt: {}, weight: 2, scale: 1, query: '&toque', page: { viewport: { width: 915, height: 412 }, deviceScaleFactor: 2.6, hasTouch: true, isMobile: true } } }, profile = PROFILES[o.profile];
 const KNOBS = {
   'as chosen': {}, 'resolution 85%': { by: .85 }, 'resolution 72%': { by: .72 }, 'shadow map 1024': { shadow: [1024, 2] }, 'shadows to 120 m': { shadow: [0, 0] },
   'plants near 56 m': { knobs: { 0: 9, 1: 56 } }, 'no fine grass': { knobs: { 14: 1 } }, 'building detail': { knobs: { 8: 4 } }, 'vehicle detail': { knobs: { 9: 4 } }, 'people detail': { knobs: { 10: 4 } }, 'street objects': { knobs: { 11: 4 } }, 'terrain mesh': { knobs: { 12: 4 } }, 'shadow mesh': { knobs: { 13: 4 } }, 'draw distance 600 m': { knobs: { 15: 600 } }, 'street surface': { knobs: { 3: .44, 4: .4, 5: .45, 6: .6 } },
+  'step 1': { weight: 4, knobs: { 14: 1 } }, 'step 2': { weight: 4, knobs: { 14: 1 }, off: 3 }, 'step 3': { weight: 4, knobs: { 14: 1 }, off: 3, by: .85 }, 'step 4': { weight: 4, knobs: { 14: 1 }, off: 3, by: .72 },
   'no bloom': { off: 1 }, 'no corner shadows': { off: 2 }, 'no light in the air': { off: 4 }, 'no motion blur': { off: 8 }, 'fewer cars and people': { quality: 0 }, 'all weights 4': { weight: 4 },
 }, sets = o.sets === 'knobs' ? KNOBS : JSON.parse(o.sets);
 
@@ -36,15 +37,16 @@ const inPage = async ([SCENES, sets, rounds, frames, photos, base]) => {
     again = drives ? () => { } : async () => { for (const at of [[900, 900], [x, z]]) { e.jogo_vai(jogo, ...at, yaw, hour); await settle(); } }; const place = () => { if (drives) { e.jogo_poe(jogo, x, z, yaw); e.jogo_empurra(jogo, 0, 20); e.jogo_tecla(jogo, 0, 1); } }; place();
     await use(Object.values(sets)[0]); await settle();
     const r = out[name] = Object.fromEntries(Object.keys(sets).map(k => [k, { sent: [], total: [], pairs: [] }]));
-    // Each set runs next to the first one, and they take turns going first, so a cold GPU or a busy machine weighs on both alike. `saves` is the % of the frame, by pair.
-    const first = Object.keys(sets)[0], run = async k => { await use(sets[k]); place(); for (let i = 0; i < 14; i++) T.quadro(DT); const m = time(frames); r[k].sent.push(m.sent); r[k].total.push(m.total); await rest(); return m.total; };
-    for (const k of Object.keys(sets).slice(1)) for (let round = 0; round < rounds; round++) { let a, b; if (round % 2) { b = await run(k); a = await run(first); } else { a = await run(first); b = await run(k); } r[k].pairs.push((1 - b / a) * 100); }
+    // Each set runs next to the first one, and they take turns going first, so a cold GPU or a busy machine weighs on both alike. `saves` is the % of the frame.
+    const first = Object.keys(sets)[0], run = async k => { await use(sets[k]); place(); for (let i = 0; i < 12; i++) T.quadro(DT); if (drives && T.n(5) < 8) throw new Error(`the car stopped: ${T.n(5)}`); const m = time(frames); r[k].sent.push(m.sent); r[k].total.push(m.total); await rest(); return m.total; };
+    for (const k of Object.keys(sets).slice(1)) for (let round = 0; round < rounds; round++) { let a, b; if (round % 2) { b = await run(k); a = await run(first); } else { a = await run(first); b = await run(k); } r[k].pairs.push([a, b]); }
     if (Object.keys(sets).length === 1) for (let round = 0; round < rounds; round++) await run(first);
     for (const [k, s] of Object.entries(sets)) {
       const c = r[k]; await use(s); place(); for (let i = 0; i < 20; i++) T.quadro(DT);
       let draws = 0, calls = 0, tris = 0; const back = swap((n, f) => (...a) => { calls++; if (n === 'multi') { draws++; for (const q of a[1].subarray(0, a[6])) tris += q / 3; } else if (DRAWS.includes(n)) { draws++; tris += (n === 'drawArrays' || n === 'drawArraysInstanced' ? a[2] : a[1]) / 3 * (n === 'drawElementsInstanced' ? a[4] : n === 'drawArraysInstanced' ? a[3] : 1); } return f.apply(gl, a); });
       for (let i = 0; i < 12; i++) T.quadro(DT); back(); Object.assign(c, { draws: Math.round(draws / 12), calls: Math.round(calls / 12), ktris: Math.round(tris / 12000), counted: T.n(1), cars: T.n(14), people: T.n(18), speed: Math.round(T.n(5)) }); if (c.draws < 50) throw new Error(`${name}, ${k}: only ${c.draws} draws, the city was not there`);
-      c.saves = c.pairs.length ? +median(c.pairs).toFixed(1) : 0; c.better = `${c.pairs.filter(v => v > 0).length} of ${c.pairs.length}`; delete c.pairs;
+      // Another program on the machine only ever adds time, so the quick quarter of the runs says what the frame costs.
+      const quick = l => l.sort((a, b) => a - b)[l.length >> 2], [a, b] = [0, 1].map(i => quick(c.pairs.map(p => p[i]))); if (c.pairs.length) Object.assign(c, { from: +a.toFixed(2), to: +b.toFixed(2), saves: +((1 - b / a) * 100).toFixed(1), better: `${c.pairs.filter(p => p[1] < p[0]).length} of ${c.pairs.length}` });
       if (photos) { for (let i = 0; i < 30; i++) T.quadro(DT); c.photo = gl.canvas.toDataURL('image/png'); }
       c.spread = [Math.min(...c.total), Math.max(...c.total)].map(v => +v.toFixed(1)); c.sent = +median(c.sent).toFixed(1); c.total = +median(c.total).toFixed(1);
     }

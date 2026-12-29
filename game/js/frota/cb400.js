@@ -7,5 +7,5 @@ const ficha = {
   pose: { punho: [.297, 1.075, .228], pe: [.268, .376, -.247], pe2: [.215, .520, -.560], senta: [.852, -.37], senta2: [.900, -.700], tronco: .06, mao2: [.170, .740, -.76], tanque: [.06, .985, .02], chao: [.34, -.22], passa: [.76, 1.06], olho: [1.37, -.20], parado: .12 },
 };
 const [y, z] = ficha.pose.senta, [y2, z2] = ficha.pose.senta2;
-export default { ficha, moto: 1, lugares: [{ em: [0, y - 1.045, z - .1] }, { em: [0, y2 - 1.045, z2 - .1] }], rua: .03, codigo: ['CB400'], letra: 'C',
+export default { ficha, moto: 1, lugares: [{ em: [0, y - 1.045, z - .1] }, { em: [0, y2 - 1.045, z2 - .1] }], rua: .03, letra: 'C',
   motor: { cil: 2, amp: [1, .94], desl: [0, .003], cano: [4.2, 4.5], larg: .082, corte: [640, 2500, .16], tique: [.045, 3300], sopro: .026, ronco: [112, 6], bico: [520, 5], rasga: 1.15 }, giro: [1200, 10000, .48] };

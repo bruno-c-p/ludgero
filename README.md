@@ -33,7 +33,9 @@ npm test         # testa as regras da sala
 npm run deploy   # publica na sua conta (npx wrangler login antes)
 ```
 
-Dá para publicar pelo GitHub, sem computador: um PR para o `main` troca o commit, de 40 letras, em `servidor/teste-no-ar.txt` (endereço de teste) ou `servidor/ludgero-no-ar.txt` (link do Ludgero). Com `conferir` depois do commit, só compara o que está no ar e não publica. Cabe no plano gratuito. Quando a cota diária acaba, as salas param até as 21h (meia-noite UTC) e o jogo sozinho continua.
+O GitHub publica o Ludgero automaticamente quando uma mudança em `game/`, `servidor/src/`, `servidor/package*.json` ou `servidor/wrangler.jsonc` entra na `main` e passam as verificações de dados, regras e testes sem navegador. O fluxo publica o commit verificado e confere os arquivos, a sala e a abertura do jogo. Mudanças só nos testes ou na documentação não publicam. Para voltar à versão anterior, reverta a mudança na `main`.
+
+O endereço de teste continua independente. Um PR na `main` troca o hash de 40 caracteres em `servidor/teste-no-ar.txt`. Com `conferir` depois do hash, o fluxo só compara a versão no ar. Cabe no plano gratuito. Quando a cota diária acaba, as salas param até as 21h (meia-noite UTC) e o jogo sozinho continua.
 
 ## Controles
 
@@ -106,13 +108,13 @@ O relevo e o satélite são baixados na primeira vez. As releases antigas do Ove
 
 ## Testes
 
-Precisam de `npm install -g playwright` e do Chromium dele.
+Os testes de navegador só rodam num Mac: pintam na placa de vídeo, pelo Metal. Precisam de `npm install -g playwright` e do Chromium dele.
 
 ```sh
 node tests/roda.mjs               # todos juntos, com um resultado só no fim
 ```
 
-Ele liga o servidor da sala, roda ao mesmo tempo o que couber no processador e na memória e não repete o que já passou com os mesmos arquivos. A abertura completa, que segura um arquivo por vez e leva muito mais que o resto, só entra quando muda o código que baixa ou abre arquivos, ou a lista deles. As opções:
+Ele liga o servidor da sala, roda ao mesmo tempo o que couber no processador e na memória e não repete o que já passou com os mesmos arquivos, o mesmo Node, o mesmo Playwright e a mesma versão do sistema. Antes do primeiro teste de navegador, confere numa página vazia se o Chromium pinta pelo Metal. Se ele caiu para o SwiftShader, que pinta no processador, a rodada para ali. Cada teste que passa é anotado na hora, em `~/.cache/ludgero-testes` ou na pasta de `LUDGERO_TESTES`, então uma rodada interrompida continua de onde parou. Com mudança fora do commit, nada é aproveitado nem anotado. A abertura completa, que segura um arquivo por vez e leva muito mais que o resto, só entra quando muda o código que baixa ou abre arquivos, a lista deles, o Node, o Playwright ou o sistema. As opções:
 
 ```text
 Uso: node tests/roda.mjs [parte do nome dos testes; sem nada, todos] [--tudo] [--de-novo] [--lista]
@@ -129,6 +131,7 @@ node tests/blood/abertura.mjs     # segura um arquivo de cada vez na abertura
 node tests/blood/roubo.mjs        # roubar carro
 node tests/blood/tiro.mjs         # tiro em quem dirige cada modelo, carro que para, queima e explode; tiro_sala.mjs é o mesmo com dois jogadores
 node tests/blood/bebida.mjs       # comprar bebida e ficar bêbado, no teclado e no dedo, e chegar a pé em todo comércio
+node tests/blood/buzina.mjs       # buzina de cada tipo de veículo: notas, começo e fim com a tecla, volume e ?mudo
 node tests/blood/android.mjs      # abre como num Android de placa limitada, e compara com o celular comum
 node tests/blood/arvores.mjs      # a malha leve do celular não pode tirar árvore, arbusto nem peça de perto
 node tests/blood/trajes.mjs       # carro inteiro, batido e completo: os três programas pintam igual ao programa único de antes
@@ -137,9 +140,36 @@ node tests/blood/benchmark.mjs    # o botão Benchmark de Opções, do começo a
 node tests/blood/academia.mjs     # dois jogadores: um treina e o outro vê o músculo (com `npm run dev` em servidor/)
 node tests/blood/destroi.mjs      # carro amassa, quem dirige voa e a sala vê igual (com `npm run dev` em servidor/)
 node tests/blood/roubo_sala.mjs   # dois jogadores roubam o mesmo carro (com `npm run dev` em servidor/)
+node tests/blood/codigo_sala.mjs  # um cria a sala, o outro entra digitando o código; código errado, sala cheia, versão antiga e teclado do celular (com `npm run dev` em servidor/)
+node tests/blood/coleta.mjs       # telemetria ligada para todos: aviso da primeira visita, desligar em Opções e convite que não leva a escolha
+node tests/blood/telemetria.mjs --jogo   # telemetria do começo ao fim: abas que caem, sem internet, e no jogo nada com a coleta desligada (com `npm ci` em servidor/)
+node --test tests/roda.teste.mjs  # o próprio roda.mjs: o que ele repete, o que aproveita e o que esquece (sem navegador)
+node --test tests/quadros/teste.mjs   # as contas e as recusas da comparação de quadros (sem navegador)
 node tests/regras.mjs             # recusa leitura nova de m.altura/m.chao em quem move coisa e pow(1.-max( nos programas de cor; aceita um commit
-cd servidor && npm test           # regras da sala
+cd servidor && npm test           # regras da sala; npm run telemetria:teste testa o servidor da telemetria
 ```
+
+O GitHub roda em cada PR os três que não pedem navegador nem sala: executor, comparação de quadros e telemetria no servidor (`.github/workflows/testes.yml`). Os de navegador ficam para o Mac.
+
+Para comparar a fluidez de dois commits na placa de vídeo do computador, com cenas fixas e repetições alternadas (o que mede e os limites estão em [tests/quadros](tests/quadros/README.md)):
+
+```sh
+node tests/quadros/quadros.mjs mede --commits=main,HEAD
+```
+
+`tests/propriedades/` tem os defeitos consertados que viraram propriedade: a regra é conferida em casos sorteados, com o jogo.wasm rodando no node, sem navegador nem placa. Só precisa de node 22.15 ou mais novo:
+
+```sh
+node --test tests/propriedades/*.test.mjs
+SEMENTE=7920 node --test tests/propriedades/mundo.test.mjs                 # repete o caso que falhou
+LUDGERO_REV=3db907d9^ node --test tests/propriedades/arquivos.test.mjs     # com os arquivos de antes do conserto: tem que falhar
+```
+
+`VEZES=<n>` multiplica os casos. `LUDGERO_WASM=<arquivo>` usa outro `jogo.wasm`, para conferir com um defeito posto de volta à mão. `PONTE=hoje`, junto com `LUDGERO_REV`, entrega os arquivos do jogo pela regra de hoje: sem isso, commit de antes do `9c194c7c` para em todo lugar, e a falha não é a que se procura.
+
+O GitHub roda todos em cada PR, em três partes ao mesmo tempo (`.github/workflows/propriedades.yml`). Teste que falha não é repetido: um caso que oscila deixa o PR vermelho.
+
+`tests/propriedades/defeitos.tsv` diz, conserto por conserto, qual propriedade o cobre, o que falta ou por que não dá.
 
 ## O que ainda não é fiel
 

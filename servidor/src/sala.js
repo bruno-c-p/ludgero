@@ -2,8 +2,9 @@
 // sobreviver fica no anexo de cada conexão (jogador) ou no banco (carros, hora e clima).
 import { DurableObject } from 'cloudflare:workers';
 
-import { FROTA } from '../../game/js/frota/catalogo.js';
-export const PROTO = 7, MAX_JOGADORES = 6, MAX_CARROS = 40, MAX_VIVOS = 1200;
+import { FROTA } from '../../game/js/frota/catalogo.js'; import { PROTO } from '../../game/js/proto.js';
+export { PROTO };
+export const MAX_JOGADORES = 6, MAX_CARROS = 40, MAX_VIVOS = 1200;
 const VISTA = 350, LONGE = 180, ATIVO = 3000;
 const ENTRA = 430, SAI = 520;
 const MUDO = 150e3;

@@ -1,13 +1,13 @@
 namespace jogo
 
 @derive(Copy, Eq)
-pub enum Estado_ { Parado, Conversa, Anda, Ar, Nada, Mira }
+pub enum Estado_ { Parado, Conversa, Anda, Ar, Nada, Mira, Passa }
 
 @derive(Copy)
 pub struct Ato { pub faz: Estado_, pub v: f32, pub pitch: f32, pub soco: f32, pub canhota: bool, pub ocupada: bool, pub solto: bool, pub vez: f32 = 0.0, pub fone: bool = false, pub acena: bool = false, pub dist: f32 = 99.0
     pub arma: f32 = 0.0, pub freia: f32 = 0.0, pub dor: f32 = 9.0, pub dor_x: f32 = 0.0, pub dor_z: f32 = 0.0
     pub inclina: f32 = 0.0, pub recua: f32 = 0.0, pub agacha: f32 = 0.0, pub torce: f32 = 0.0
-    pub tiro: f32 = 9.0 }
+    pub tiro: f32 = 9.0, pub jeito: Passagem = .Nenhum, pub borda: [f32; 3] = [0.0f32; 3] }
 
 @derive(Copy)
 pub struct Pe {
@@ -45,7 +45,7 @@ pub struct Atleta {
     pico: f32 = 31.0, sant: f32 = 9.0, socos: u64 = 0
     sac: [f32; 3] = [0.0f32; 3], vsac: [f32; 3] = [0.0f32; 3], dant: f32 = 9.0
     emp: f32 = 0.0
-    salta: f32 = 0.0
+    salta: f32 = 0.0, passa: f32 = 0.0
 }
 
 priv fn sem_pose() -> Vec<f32> { Vec.filled(OSSOS * 4, 0.0) }
@@ -53,6 +53,8 @@ priv fn sem_pose() -> Vec<f32> { Vec.filled(OSSOS * 4, 0.0) }
 pub fn Atleta.novo(av: u64) -> Atleta {
     Atleta { av, s: 1.0, q: sem_pose(), b: sem_pose(), s0: sem_pose(), qf: sem_pose(), ti: sem_pose(), r: [0.0f32; 3], rb: [0.0f32; 3], rs: [0.0f32; 3], rf: [0.0f32; 3], w: 1.0, dw: 0.25, ch: 0, nc: 0, a: [0.0f32; 39], faz: .Parado, ts: 0.0, tempo: 0.0, ph: 0.0, vv: 0.0, gg: 0.0, n1: 2, n2: 4, ct: [0.0f32; 2], c: PARADO, t: 0.0, roda: false, vy: 0.0, co: 0.0, frente: false, nado: 0.0, re: false, lado: 0.0, gw: 0.0, oy: 0.0, g: Ginga {}, x: -99999.0, y: 0.0, z: 0.0, ya: 0.0, vx: 0.0, vz: 0.0, vcai: 0.0, v: 0.0, ax: 0.0, az: 0.0, giro: 0.0, pulou: false, firme: false, lx: 0.0, lz: 0.0, ux: 0.0, uz: 0.0, dy: 0.0, dv: 0.0, de: 0.0, degrau: 0.0, baixa: 0.0, alc: 0.0, resto: 0.0, antes: false, leva: 0.0, pe: [Pe {}; 2] }
 }
+
+pub fn Atleta.passando(a: Atleta) -> bool { a.faz == .Passa }
 
 priv fn sob_o_pe(m: Mundo, w: Paredes, perto: [u32], x: f32, z: f32, y: f32) -> f32 {
     let h = m.pisa(x, z, y)
@@ -330,9 +332,9 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
                 a.ph = (a.ph + dt * (0.20f32 + o.v * 0.18)) % 2.0
                 let l = g.av[a.av].medidas()
                 pose_nada(a.ph, a.nado, a.tempo, l[0] + l[1] + l[2])
-            } else if faz == .Mira { pose_mira(o.pitch) } else { pose_ar(a.vy, a.co, a.frente, a.tempo) }
-            a.muda(if faz == .Nada { 10 } else if faz == .Mira { 11 } else { 12 }, if faz == .Nada { 0.4 } else if faz == .Mira { 0.25 } else { 0.12 })
-            a.codigo(pose, novo || faz == .Nada, dt)
+            } else if faz == .Mira { pose_mira(o.pitch) } else if faz == .Passa { pose_passando(o.jeito, o.borda) } else { pose_ar(a.vy, a.co, a.frente, a.tempo) }
+            a.muda(if faz == .Nada { 10 } else if faz == .Mira { 11 } else if faz == .Passa { 14 } else { 12 }, if faz == .Nada { 0.4 } else if faz == .Mira { 0.25 } else { 0.12 })
+            a.codigo(pose, novo || faz == .Nada || faz == .Passa, dt)
             a.rb = g.converte(a.av, a.a, mut a.b)
             if faz == .Nada && a.nado > 0.0 {
                 let r = g.ato(BRACADA, a.ph * g.atos[BRACADA].n.to_f32(), a.av, -0.1, mut a.ti)
@@ -387,6 +389,8 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
         a.rf[1] -= o.agacha
     }
     a.impulso(g, faz == .Ar && a.co < 0.45 && !o.solto, dt)
+    a.passa = limita(a.passa + (if faz == .Passa { dt / 0.12 } else { dt / -0.12 }), 0.0, 1.0)
+    if faz == .Passa { g.apoia_na_borda(a.av, mut a.qf, a.rf, o.jeito, o.borda, suave(0.0, 1.0, a.passa)) }
     a.empunha(g, o, faz == .Mira || mira, dt)
     a.pesa(g, m, w, perto, dt, if o.solto { 0 } else if a.freando() { if o.freia > 0.02 { 2 } else { 1 } } else if anda || mira { 2 } else if em_pe || faz == .Mira { 1 } else { 0 })
 }

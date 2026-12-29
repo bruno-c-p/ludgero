@@ -3,7 +3,7 @@ const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), RAIZ
 const M = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', css: 'text/css' };
 const s = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u === '/sala/') return r.end('{"gtasl":1}'); if (u.endsWith('/')) u += 'index.html'; const f = path.join(RAIZ, u); if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': M[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
 await new Promise(r => s.listen(0, '127.0.0.1', r));
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }), p = await b.newPage({ viewport: { width: 800, height: 500 } });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }), p = await b.newPage({ viewport: { width: 800, height: 500 } });
 let ruins = 0; const confere = (ok, nome, mais = '') => { console.log(ok ? 'ok' : 'RUIM', nome, mais); if (!ok) ruins++; }; p.on('pageerror', x => { ruins++; console.log('ERRO', String(x).slice(0, 300)); });
 await p.addInitScript(() => { window.D = window.S = 0; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) WebGL2RenderingContext.prototype[k] = () => { D++; }; const g = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { return n === 'WEBGL_multi_draw' ? null : g.call(this, n); }; const t = AudioParam.prototype.setTargetAtTime; AudioParam.prototype.setTargetAtTime = function (...a) { S++; return t.apply(this, a); }; });
 await p.routeWebSocket(/\/sala\//, w => w.onMessage(m => { if (m === '.') w.send('.'); else if (JSON.parse(m).t === 'oi') w.send(JSON.stringify({ t: 'ola', i: 1, g: [], h: 15, c: 0 })); }));
@@ -19,9 +19,9 @@ confere(await conta('S') > 0, 'o som segue na pausa');
 await acorda('tela de outro tamanho', () => p.setViewportSize({ width: 900, height: 520 }));
 await acorda('resolução nas Opções', () => p.evaluate("{const x=document.getElementById('esc');x.value=+x.value-10;x.dispatchEvent(new Event('change'))}"));
 await acorda('gráfico nas Opções', () => p.evaluate("document.querySelector('#ops [data-q=\"0\"]').click()"));
-await acorda('voltar pro jogo', () => p.locator('#play').click()); confere(await estado() && await conta('D') > 0, 'e segue pintando');
+await acorda('voltar pro jogo', () => p.locator('#sai').click()); confere(await estado() && await conta('D') > 0, 'e segue pintando');
 
 await p.keyboard.press('KeyP'); await parou(); await p.evaluate("{document.getElementById('sln').value='Teste';document.getElementById('slv').click()}");
-await p.waitForFunction("document.getElementById('social').classList.contains('on')", null, { timeout: 20000 }); if (!await estado()) await p.locator('#play').click(); await p.waitForFunction("document.body.classList.contains('jogando')");
+await p.waitForFunction("document.getElementById('social').classList.contains('on')", null, { timeout: 20000 }); if (!await estado()) await p.locator('#sai').click(); await p.waitForFunction("document.body.classList.contains('jogando')");
 await p.keyboard.press('KeyP'); await p.waitForTimeout(6000); confere(!await estado() && await conta('D') > 0, 'na sala, pausado, segue pintando');
 await b.close(); s.close(); process.exit(ruins ? 1 : 0);

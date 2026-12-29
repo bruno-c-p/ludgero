@@ -778,10 +778,12 @@ priv fn no_celular(garra: Garra, tel: [f32; 3], i: u64) -> ([f32; 3], [f32; 3], 
     (x, u, [v[0] / l, v[1] / l, v[2] / l])
 }
 
-pub fn Gente.osso(g: Gente, av: u64, lin: u64, i: u64) -> [f32; 3] {
+pub fn Gente.osso(g: Gente, av: u64, lin: u64, i: u64) -> [f32; 3] { g.junto_do_osso(av, lin, i, [0.0f32; 3]) }
+
+pub fn Gente.junto_do_osso(g: Gente, av: u64, lin: u64, i: u64, d: [f32; 3]) -> [f32; 3] {
     let e = lin * PONTOS * 4 + i * 8
     let r = g.av[av].rp
-    let (x, y, z) = gira(g.tela, e, r[i * 3], r[i * 3 + 1], r[i * 3 + 2])
+    let (x, y, z) = gira(g.tela, e, r[i * 3] + d[0], r[i * 3 + 1] + d[1], r[i * 3 + 2] + d[2])
     [x + g.tela[e + 4], y + g.tela[e + 5], z + g.tela[e + 6]]
 }
 

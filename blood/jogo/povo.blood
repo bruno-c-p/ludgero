@@ -49,6 +49,7 @@ pub struct Alguem {
     pub dor: f32 = 9.0, pub dor_x: f32 = 0.0, pub dor_z: f32 = 0.0, pub zonza: f32 = 0.0
     pub atirou: f32 = 9.0
     pub vida: f32 = 60.0, pub pm: bool = false, pub mira: bool = false
+    pub travou: f32 = 0.0, pub rodeio: f32 = 0.0
     pub caiu: bool = false
 }
 
@@ -63,6 +64,11 @@ pub struct Povo {
 }
 
 pub struct Inteiro { pub id: u32, pub a: Atleta, pub uso: u64 }
+
+pub fn Povo.passando(p: Povo, id: u32) -> bool {
+    for a in p.at { if a.id == id { return a.a.passando() } }
+    false
+}
 
 pub fn Povo.quadril(p: Povo, id: u32) -> f32 {
     for a in p.at { if a.id == id { return a.a.rf[1] } }
@@ -267,6 +273,13 @@ pub fn Jogo.larga_papel(mut j: Jogo, mut c: Corpo, k: u64, dt: f32) {
     c.fp = 0.0
 }
 
+pub fn Jogo.tira_todos(mut j: Jogo) {
+    while j.povo.l.len() > 0 {
+        j.saiu_da_rua(j.povo.l[0].nid, j.povo.l[0].longe)
+        j.povo.tira(0)
+    }
+}
+
 pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
     let (x, _, z) = j.onde_esta()
     let q = j.vida.q
@@ -308,6 +321,7 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
         if e < (if cheio { 7.0f32 } else { 28.0f32 }) || e > 170.0 || (!cheio && e < 90.0 && j.visto(px, pz)) { continue }
         let lado: f32 = if j.vida.so.u() < 0.5 { 1.0 } else { -1.0 }
         let o = (j.ruas.ruas[r].larg / 2.0 + 1.15) * lado
+        if j.pisa_em(px - tz * o, pz + tx * o, ALTO) > j.m.pisa(px - tz * o, pz + tx * o, ALTO) + 0.4 { continue }
         if j.nova_pessoa(px - tz * o, pz + tx * o) == 0 { break }
         let k = j.povo.l.len() - 1
         j.povo.l[k].rua = r
@@ -365,6 +379,7 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
     if id == 0 { return }
     let k = j.povo.l.len() - 1
     j.povo.l[k].faz = .Passeio
+    j.povo.l[k].y = j.pisa_em(px, pz, ALTO)
     j.povo.l[k].alvo = b
     j.povo.l[k].ponto = ini
     j.povo.l[k].falta = n - ponto
@@ -376,6 +391,7 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
     if j.vida.so.u() < 0.38 && j.nova_pessoa(px + std.f32.cos(yaw) * 0.7, pz - std.f32.sin(yaw) * 0.7) != 0 {
         let k = j.povo.l.len() - 1
         j.povo.l[k].faz = .Passeio
+        j.povo.l[k].y = j.pisa_em(j.povo.l[k].x, j.povo.l[k].z, ALTO)
         j.povo.l[k].lider = id
         j.povo.l[k].terra = terra
         j.povo.l[k].yaw = yaw
@@ -480,6 +496,7 @@ pub fn Jogo.pedala_na_praca(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: 
             let ex = ox - c.x
             let ez = oz - c.z
             if modulo(ex) > 6.0 || modulo(ez) > 6.0 { continue }
+            if k > np && j.carros[k - np - 1].num != c.num && j.carros[k - np - 1].solido().empurra(c.x + std.f32.sin(c.yaw) * (FROTA[c.tipo].hz + 0.2), c.z + std.f32.cos(c.yaw) * (FROTA[c.tipo].hz + 0.2), 0.3).2 > 0.0 { v = 0.0 }
             let f = ex * s + ez * co
             let l = ex * co - ez * s
             if f < 0.1 || f > 5.5 || modulo(l) > 1.6 { continue }
@@ -487,7 +504,6 @@ pub fn Jogo.pedala_na_praca(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: 
             if modulo(l) < 0.7 { v = std.f32.min(v, std.f32.max(0.0, (f - 1.35) * 1.1)) }
         }
         a += limita(vira * 0.75, -0.8, 0.8)
-        if p.presa > 0.0 { v = std.f32.max(v, 0.9) }
     }
     let e = volta(a - c.yaw)
     v *= 1.0f32 - 0.72 * limita(modulo(e) / 1.3, 0.0, 1.0)
@@ -495,6 +511,11 @@ pub fn Jogo.pedala_na_praca(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: 
     c.pe = if v < 0.3 { -0.4f32 } else { limita((v - c.vf) * 0.9, -1.0, 1.0) }
     c.mao = v < 0.3 && c.vf < 0.5
     if c.mao { c.pe = 0.0 }
+    if p.presa > 0.0 && p.des > 0.0 {
+        c.volante = limita(0.0f32 - e, -0.6, 0.6)
+        c.pe = -0.6
+        c.mao = false
+    }
     q.passa = p
 }
 
@@ -807,7 +828,8 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
             .Foge => {
                 p.foge -= dt
                 v = 5.2
-                ty = std.f32.atan2(dx, dz) + std.f32.sin(j.tempo * 0.7 + p.vez * 9.0) * 0.6
+                ty = std.f32.atan2(dx, dz) + std.f32.sin(j.tempo * 0.7 + p.vez * 9.0) * 0.6 + p.rodeio
+                p.rodeio = chega(p.rodeio, 0.0, 0.25, dt)
                 if p.foge <= 0.0 { p.retoma(j.ruas, mut j.vida.so) }
             }
             .Policial => {
@@ -863,6 +885,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         p.sv += limita(v - p.sv, -9.0f32 * dt, 7.0f32 * dt)
         p.yaw = volta(p.yaw + volta(ty - p.yaw) * (1.0f32 - std.f32.exp(-7.0f32 * dt)))
         let (s, c) = std.f32.sin_cos(p.yaw)
+        let (x0, z0) = (p.x, p.z)
         p.x += s * p.sv * dt
         p.z += c * p.sv * dt
         if p.dist < 90.0 {
@@ -874,14 +897,30 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         }
         let (ax, az) = (p.x, p.z)
         let chao = p.y
-        if p.faz == .Papel && PAPEIS[p.papel].y > 0.0 { chao = PAPEIS[p.papel].y } else if p.dist < 70.0 && (p.sv > 0.05 || p.nova) {
+        if p.faz == .Papel && PAPEIS[p.papel].y > 0.0 { chao = PAPEIS[p.papel].y } else if p.sv > 0.05 || p.nova {
             if p.faz == .Foge || p.faz == .Policial {
                 fora_dos_carros(mut p, j)
                 fora_da_gente(mut p, j, dt)
             }
             chao = pe_no_chao(mut p, mut j)
-        } else if p.sv > 0.05 { chao = j.m.pisa(p.x, p.z, p.y + 0.8) }
-        if p.nova && p.dist < 70.0 {
+            if p.faz == .Calcada {
+                p.travou = if p.sv > 0.5 && hip(p.x - x0, p.z - z0) < p.sv * dt * 0.35 { p.travou + dt } else { 0.0f32 }
+                if p.travou > 1.5 {
+                    p.travou = 0.0
+                    p.dir = 0.0f32 - p.dir
+                    let (x, z, tx, tz) = j.ruas.ruas[p.rua].em(p.d)
+                    p.d = limita(p.d + (p.x - x) * tx + (p.z - z) * tz + p.dir * 1.5, 0.0, j.ruas.ruas[p.rua].len)
+                }
+            }
+            if p.faz == .Foge {
+                p.travou = if p.sv > 2.0 && hip(p.x - x0, p.z - z0) < p.sv * dt * 0.35 { p.travou + dt } else { 0.0f32 }
+                if p.travou > 0.4 {
+                    p.travou = 0.0
+                    p.rodeio = (if j.vida.so.u() < 0.5 { -1.0f32 } else { 1.0f32 }) * (1.6f32 + j.vida.so.u() * 1.2)
+                }
+            }
+        }
+        if p.nova {
             p.y = chao
             p.nova = hip(p.x - ax, p.z - az) > 0.001
         } else { p.y = chega(p.y, chao, 14.0, dt) }

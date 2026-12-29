@@ -8,14 +8,14 @@ const srv = http.createServer((q, r) => {
   r.writeHead(200, { 'content-type': TIPO[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
 }).listen(0, '127.0.0.1');
 await new Promise(r => srv.on('listening', r));
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
 const p = await b.newPage({ viewport: { width: 160, height: 90 } });
 let ruins = 0; const diz = (nome, r) => { console.log(r ? 'RUIM' : 'ok', nome, r); if (r) ruins++; };
 p.on('pageerror', e => diz('página', String(e).slice(0, 300)));
 await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?teste&mudo`);
 await p.evaluate(`(async()=>{const d=t=>new Promise(r=>setTimeout(r,t));while(!window.T?.jogo)await d(100);const j=T.jogo;
   for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}
-  while(T.n(9)!==3){T.quadro(.05);await d(20)}T.e.jogo_estado(j,1);
+  await T.pronto();T.e.jogo_estado(j,1);
   window.V=(n,k)=>{for(let i=0;i<T.n(14);i++)if(T.e.jogo_veiculo(j,i,14)===n)return k===-1?i:T.e.jogo_veiculo(j,i,k);return k===-1?-1:NaN};window.G=(i,k)=>T.e.jogo_alguem(j,i,k);
   window.passa=async(n,f)=>{for(let i=0;i<n;i++){f&&f();T.e.jogo_perdoa(j);T.quadro(1/60);if(i%15===0)await d(1)}};
   window.chega=async()=>{const fim=Date.now()+60000;while(T.n(0)!==1){if(Date.now()>fim)throw 'o lugar não chegou';T.quadro(1/60);await d(5)}};

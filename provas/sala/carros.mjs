@@ -1,10 +1,10 @@
-import { Mundo, carrega, percorre, confere, pessoa, carro, relata } from './mundo.mjs';
+import { Mundo, carrega, percorre, confere, pessoa, carro, relata, PROTO } from './mundo.mjs';
 
 const e = (p, ...c) => ({ t: 'e', ms: 1, p, c });
 export const acoes = (m, grande) => {
   const A = []; for (let n = 0; n < m.soq.length; n++) {
     if (m.soq[n].rs === 2) { A.push([`a conexão de J${n} termina de fechar`, q => q.fecha(n)]); continue; }
-    if (!m.i(n)) { A.push([`J${n} entra`, q => q.manda(n, { t: 'oi', v: 7, n: 'J', a: 0, h: 9, c: 0 })]); continue; }
+    if (!m.i(n)) { A.push([`J${n} entra`, q => q.manda(n, { t: 'oi', v: PROTO, n: 'J', a: 0, h: 9, c: 0 })]); continue; }
     if (grande) A.push([`J${n} manda mais de 200 mil letras`, q => q.manda(n, 'x'.repeat(200001))]);
     A.push([`J${n} sai`, q => q.fecha(n)], [`J${n} anda a pé`, q => q.manda(n, e(pessoa(0)))]);
     for (const id of ['a', 'b']) {

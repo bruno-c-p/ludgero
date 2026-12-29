@@ -2,11 +2,24 @@ name: Publicar em ludgero
 on:
   push:
     branches: [main]
-    paths: [servidor/ludgero-no-ar.txt]
 permissions:
   contents: read
 jobs:
+  dados:
+    uses: ./.github/workflows/dados.yml
+  regras:
+    uses: ./.github/workflows/regras.yml
+  testes:
+    uses: ./.github/workflows/testes.yml
+  conferir:
+    uses: ./.github/workflows/conferir.yml
+  blood:
+    needs: dados
+    if: needs.dados.outputs.publicar == 'true'
+    uses: ./.github/workflows/conferir-blood.yml
   publicar:
+    needs: [dados, regras, testes, conferir, blood]
+    if: needs.dados.outputs.publicar == 'true'
     uses: ./.github/workflows/publicar.yml
-    with: { worker: ludgero, pedido: servidor/ludgero-no-ar.txt }
+    with: { worker: ludgero }
     secrets: inherit

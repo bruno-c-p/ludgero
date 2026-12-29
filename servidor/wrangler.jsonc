@@ -4,9 +4,9 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
-  // só /sala/* passa pelo código; o resto é arquivo estático, que é grátis e sem limite
-  "assets": { "directory": "../game", "run_worker_first": ["/sala/*"] },
-  "durable_objects": { "bindings": [{ "name": "SALAS", "class_name": "Sala" }] },
+  // só /sala/* e /telemetria/* passam pelo código; o resto é arquivo estático, que é grátis e sem limite
+  "assets": { "directory": "../game", "run_worker_first": ["/sala/*", "/telemetria/*"] },
+  "durable_objects": { "bindings": [{ "name": "SALAS", "class_name": "Sala" }, { "name": "TELEMETRIA", "class_name": "Telemetria" }] },
   // no plano gratuito só existe Durable Object com SQLite
-  "exports": { "Sala": { "type": "durable-object", "storage": "sqlite" } }
+  "exports": { "Sala": { "type": "durable-object", "storage": "sqlite" }, "Telemetria": { "type": "durable-object", "storage": "sqlite" } }
 }

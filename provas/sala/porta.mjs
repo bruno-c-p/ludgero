@@ -1,5 +1,5 @@
-import { Mundo, carrega, fonte, constante, relata } from './mundo.mjs';
-const { Sala, leVivo, leCarro, lePessoa } = await carrega(), novo = () => new Mundo(Sala, 3, true), oi = (m, n, mais) => { m.manda(n, { t: 'oi', v: 7, n: 'J', a: 0, h: 9, c: 0, ...mais }); return m; };
+import { Mundo, carrega, fonte, constante, relata, PROTO } from './mundo.mjs';
+const { Sala, leVivo, leCarro, lePessoa } = await carrega(), novo = () => new Mundo(Sala, 3, true), oi = (m, n, mais) => { m.manda(n, { t: 'oi', v: PROTO, n: 'J', a: 0, h: 9, c: 0, ...mais }); return m; };
 const recado = (m, n, t) => m.saida.filter(q => q[0] === n).map(q => JSON.parse(q[1])).findLast(q => q.t === t);
 
 const hora = recado(oi(novo(), 0, { h: -5 }), 0, 'ola').h;

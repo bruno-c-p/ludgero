@@ -22,6 +22,7 @@ pub const RECLAMA: f32 = 18.0
 pub const GOLE: f32 = 19.0
 pub const SOLUCO: f32 = 20.0
 pub const ESTILHACO: f32 = 21.0
+pub const ACERTO: f32 = 22.0
 const PEDALA: u32 = 1000000
 
 pub fn Jogo.eco(mut j: Jogo, tipo: f32, x: f32, y: f32, z: f32, v: f32) {

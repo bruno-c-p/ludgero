@@ -3,4 +3,4 @@ const ficha = { nome: 'Peugeot 307', L: 4.21, w: .87, wb: 2.608, zf: 1.21, eixo:
   jeito: { peso: .61, mola: 58, amort: 7.6, curso: .1, mergulho: 1, rola: .95, treme: .4, freio: 1.15, volante: .68, inercia: 1.28, tras: .98, vao: .14, piso: 1.04, marchas: [3.64, 1.95, 1.28, .97, .77], torque: [.6, .86, 1, .98, .86], folga: 1.08, cambio: .17 },
   cols: Object.values(CORES), metal: ['prata', 'cinza', 'vermelho', 'azul', 'bege', 'azulClaro'].map(k => CORES[k]) };
 const frente = x => ({ em: [x, 0, -.02], quadril: .520, costas: .34, curva: .32, pe: [.10, .30, .67, .35] }), tras = x => ({ em: [x, 0, -.845], quadril: .505, costas: .40, curva: .55, pe: [.10, .30, -.38, 0] });
-export default { ficha, lugares: [{ ...frente(.36), volante: [.36, .985, .440, .188] }, frente(-.36), tras(.33), tras(-.33)], rua: .12, codigo: ['307', 'PEUGEOT'], letra: 'P', som: 'p307' };
+export default { ficha, lugares: [{ ...frente(.36), volante: [.36, .985, .440, .188] }, frente(-.36), tras(.33), tras(-.33)], rua: .12, letra: 'P', som: 'p307' };

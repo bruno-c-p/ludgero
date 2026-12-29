@@ -1,4 +1,4 @@
-import { registerHooks } from 'node:module'; import fs from 'node:fs';
+export { PROTO } from '../../game/js/proto.js'; import { registerHooks } from 'node:module'; import fs from 'node:fs';
 
 const FONTE = new URL('../../servidor/src/sala.js', import.meta.url);
 export const fonte = fs.readFileSync(FONTE, 'utf8');

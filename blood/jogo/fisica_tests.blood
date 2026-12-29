@@ -13,6 +13,7 @@ test "FIS01 toda linha de FROTA divide por numero positivo nas contas do carro" 
             assert f.wb > 0.0 && f.a > 0.0 && f.a < f.wb
             assert G * (f.wb - f.a) / f.wb - 2.2 > 0.0
             assert G * f.a / f.wb - 2.6 > 0.0
+            assert rende((G * (f.wb - f.a) / f.wb + 2.6) / G * 2.0, 1.0) > 0.3 && rende((G * f.a / f.wb + 2.2) / G * 2.0, 1.0) > 0.3
             assert f.k2 > 0.0 && f.massa > 0.0 && f.resiste > 0.0
             assert f.piso > 0.0 && f.r > 0.0 && f.grip > 0.0
             assert f.frente > 0.0 && f.tras > 0.0 && f.alta < 1.0

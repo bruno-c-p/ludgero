@@ -1,6 +1,6 @@
 // ?render=worker. Stands in for the WebGL 2 context: the page records its calls, and a worker that owns the canvas plays them (glworker.js).
 // Nothing here waits for the GPU. State the game reads back is kept on this side, and fences and finished programs arrive as messages.
-import { CALLS, Tape } from './glcalls.js?v=29cae6bfd51c';
+import { CALLS, Tape } from './glcalls.js?v=';
 const START_LIMIT = 15000, CRASHED = 'ludgero_render_worker_crashed', SPARE = 3, SPARE_BYTES = 1 << 22;
 
 /** `tela` is a new element when the worker failed, because a canvas handed to a worker cannot come back. */
@@ -12,7 +12,7 @@ export async function openRemote(tela, attributes, qs = new URLSearchParams(loca
   if (sessionStorage[CRASHED]) return refuse(sessionStorage[CRASHED]);
   let worker, handed = false;
   try {
-    worker = new Worker(new URL('./glworker.js?v=3dd0006354a0', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./glworker.js?v=', import.meta.url), { type: 'module' });
     const ready = new Promise((ok, no) => {
       worker.onmessage = ({ data }) => data.failed ? no(new Error(data.failed)) : ok(data); worker.onerror = v => no(new Error(v.message || 'the worker did not load')); setTimeout(() => no(new Error('the worker did not answer')), START_LIMIT);
     });

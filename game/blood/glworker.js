@@ -1,7 +1,7 @@
 // The other side of glremote.js: owns the canvas and plays the calls that the page recorded. One tape is one task, so the browser never shows half a frame.
-import { CALLS, EXTENSIONS, play } from './glcalls.js?v=29cae6bfd51c';
-import { pinta } from './aparelho.js?v=c17ac914c87c';
-import { compressorDe, semCompressao } from './aperta.js?v=611bde23d75c';
+import { CALLS, EXTENSIONS, play } from './glcalls.js?v=';
+import { pinta } from './aparelho.js?v=';
+import { compressorDe, semCompressao } from './aperta.js?v=';
 let gl = null, canvas = null, parallel = null, polling = false; const objects = new Map([[0, null]]), functions = {}, linking = new Map(), fences = new Map(), checked = new WeakSet();
 
 /** What the page would ask before the first frame, tried on a context of its own so that it leaves no state behind. */

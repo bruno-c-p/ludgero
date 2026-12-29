@@ -30,6 +30,7 @@ const SYNCHRONOUS = {
   gl_sobe_tex: /gl\.texSubImage2D\([^)]*u8\(p, n\)\)/, gl_sobe_tex_pares: /u8\(p, n \* 2\)\)/, gl_sobe_tex_u: /new Uint16Array\(e\.memory\.buffer, p >>> 0, n >>> 0\)\)/, gl_sobe_tex_f: /f32\(p, n\)\)/,
   gl_sobe_nivel: /u8\(p, n\)\)/, gl_sobe_camada: /u8\(p, n\)\)/,
   pagina_pede: /str\(p, n\)\.split/, pagina_pede_foto: /const u = str\(p, n\)/, pagina_pede_pontos: /busca\(str\(p, n\)\)/, pagina_texto: /diga\(id, str\(p, n\)\)/, pagina_envia: /sala\?\.envia\(str\(p, n\)\)/,
+  pagina_find_caps: /findCaps\(id, f32\(p, n\)\.slice\(\)\)/, pagina_caps_found: /capsFound = f32\(p, n\)\.slice\(\)/,
   pagina_abre: /new Blob\(\[u8\(p, n\)\]\)/,
   pagina_abre_foto: /new Blob\(\[u8\(p, n\)\.slice\(\)\]\)/,
   pagina_relato: /painel\?\.marcas\(marcas_ = Array\.from\(f32\(p, n\)\)\)[^\n]*painel\?\.recebe\(f32\(p, n\)\)[^\n]*mapa\?\.rota\(f32\(p, n\)\)[^\n]*sala\?\.placas\(f32\(p, n\)\)[^\n]*som\?\.recebe\(k, f32\(p, n\)\)/,

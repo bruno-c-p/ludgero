@@ -14,7 +14,7 @@ On a PR, CI runs `node pipeline/blood/origens.mjs <base>`: if the PR changes som
 
 A file that stops halfway, arrives wrong or never arrives is requested again, and if that fails the screen says so; `node tests/blood/rede_ruim.mjs` checks each case.
 
-The small startup files come together in packs (`game/blood/pac`), and in Safari, which has opened Brotli by itself since 18.4, the data comes in a smaller twin, `x.b.bin`. `versao.mjs` rebuilds both when a file changes (`pipeline/blood/pacotes.mjs`; if a lot changes, it takes about 3 minutes). If one of them fails, the usual file is used. On computers, three helpers outside the page (`game/blood/ajudantes.js`) open the photos and unpack the data, and one remains after startup. Phones have no helpers, because they raised Safari's memory peak; `?ajudantes=1` or `?ajudantes=1d` (data only) turns them on, for measuring. To compare: `?sem=pacotes`, `?sem=brotli`, `?sem=ajudantes`.
+The small startup files come together in packs (`game/blood/pac`), and in Safari, which has opened Brotli by itself since 18.4, the data comes in a smaller twin, `x.b.bin`. `versao.mjs` rebuilds both when a file changes (`pipeline/blood/pacotes.mjs`; if a lot changes, it takes about 3 minutes). If one of them fails, the usual file is used. On computers, three helpers outside the page (`game/blood/ajudantes.js`) open the photos and unpack the data, and one remains after startup. Phones have one, for data only: three that also opened photos raised Safari's memory peak. A file is unpacked only when the game is ready to take it, so at most four unpacked files wait at a time, and it comes back as a moved buffer. The helpers also find what hides behind the walls of each city block (`jogo/caps.blood`), in a second copy of `jogo.wasm` that shares nothing with the game: the block goes on screen first, and the result, which only saves drawing, arrives later. If a helper crashes or stays silent for 20 s, or 8 MB of these jobs already wait, the page does the work itself. `?ajudantes=0` turns them off and `?ajudantes=3d` asks for three, data only, for measuring. To compare: `?sem=pacotes`, `?sem=brotli`, `?sem=ajudantes`.
 
 `game/blood/aperta.js` is the exception: it compresses each photo on the GPU itself when it arrives (BC7 and BC5 on computers, ASTC and EAC on phones), so it takes a quarter of the memory. It runs a trial first; if the GPU gets it wrong, the photos stay uncompressed.
 
@@ -43,6 +43,7 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `placa/gl.blood` | the functions the bridge offers |
 | `jogo/jogo.blood` | state, block loading, input and camera |
 | `jogo/quadro.blood`, `pintor.blood`, `sombreado.blood` | drawing each frame, and the shaders |
+| `jogo/caps.blood` | the job a helper of the page runs to find what hides behind the walls of a block |
 | `jogo/mundo.blood`, `cidade.blood`, `ruas.blood`, `avulsas.blood`, `bosque.blood` | terrain, buildings, streets, trees |
 | `jogo/fisica.blood`, `frota.blood` | vehicles and the person on foot |
 | `jogo/efeitos.blood` | rain, wet ground, lightning, smoke, dust, sparks and tire marks |
@@ -79,18 +80,20 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 You need Blood and LLVM 20 (`clang-20` and `wasm-ld-20`; version 18 cannot read what Blood generates).
 
 ```sh
-export BLOOD_CC=/usr/bin/clang-20 BLOOD_WASM_LD=/usr/bin/wasm-ld-20
+export BLOOD_CC=/usr/bin/clang-20 BLOOD_WASM_LD=/usr/bin/wasm-ld-20   # not needed on a Mac with Homebrew's llvm@20 and lld@20
 (cd blood && blood check .)
-pipeline/blood/compila.sh   # compiles and ties the page to this jogo.wasm
+pipeline/blood/compila.sh   # compiles if the code changed, and writes the hashes
 ```
 
-`jogo.wasm` stays in the repository so the game can be published without a build step. `compila.sh` always starts from an empty database, because with another build's database the same code gives a different binary; this lets GitHub rebuild it and compare byte by byte on every PR. With `--symbols`, a fault shows the function name in the console.
+`jogo.wasm` is not in git ([CONTRIBUTING.md](../CONTRIBUTING.md#generated-files-stay-out-of-git) says why). `compila.sh` always compiles from an empty database, because with another build's database the same code gives a different binary; this way a Mac and GitHub build the same bytes. In git every `?v=` is empty: `versao.mjs --publish` fills them in when the site is published. `pipeline/blood/built.json` records which code `jogo.wasm` came from, and the tests refuse an old one. With `--symbols`, a fault shows the function name in the console.
 
 ## Rooms
 
-Up to 6 friends in the same city, on the same server as the JavaScript game (`servidor/src/sala.js`, unchanged). `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.
+Up to 6 friends in the same city, on the same server as the JavaScript game (`servidor/src/sala.js`). `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.
 
 Players join through the invite link (`?sala=fusca-4821`) or by typing the code in "Com amigos" (With friends), without reloading; both go through the same `vai()`. The server creates a room for any name, so someone who types a code and finds nobody is taken out right away and told. The link still opens the room even when it is empty. `node tests/roda.mjs "código da sala"` checks this.
+
+Only the host changes the time and the rain. The host is whoever created the room and, once they leave, whoever has been in it the longest. The server decides (`host`, in `sala.js`), ignores the message from anyone else, and tells the page in `ola`, `chega` and `tchau`.
 
 ## Workshop
 

@@ -19,7 +19,8 @@ for (const liga of ['', '&dobra', '&dobra&fraco']) {
     const T = window.T, gl = T.gl, j = T.jogo; let pinta = false; window.PARADO = 1;
     for (const k of ['drawElementsInstanced', 'drawElements', 'drawArrays', 'drawArraysInstanced']) { const v = gl[k].bind(gl); gl[k] = (...a) => { if (pinta || k === 'drawArrays' && a[2] <= 6) v(...a); }; }
     const m = gl.getExtension('WEBGL_multi_draw'); if (m) { const v = m.multiDrawElementsWEBGL.bind(m); m.multiDrawElementsWEBGL = (...a) => { if (pinta) v(...a); }; }
-    await T.pronto();
+    // carro ou gente que passa colado faz o jogo pintar inteiro, de propósito, e quem passa muda com a hora e com a demora da abertura
+    await T.pronto(); T.e.jogo_rua_vazia(j);
     const passo = () => { T.e.jogo_anda(j, 0, 1); T.e.jogo_olha(j, .004, 0); T.quadro(1 / 60); };
     const foto = () => { const a = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
     const fora = (a, c) => { let n = 0; for (let i = 0; i < a.length; i++) if (i % 4 < 3 && Math.abs(a[i] - c[i]) > 24) n++; return 100 * n / (a.length * .75); };
@@ -79,7 +80,9 @@ for (const liga of ['', '&dobra', '&dobra&fraco']) {
 }
 {
   const p = await (await b.newContext({ viewport: { width: 640, height: 300 }, hasTouch: true, isMobile: true })).newPage();
-  await p.addInitScript(() => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) WebGL2RenderingContext.prototype[k] = () => {}; const g = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { return n === 'WEBGL_multi_draw' ? null : g.call(this, n); }; const r = requestAnimationFrame.bind(window); window.requestAnimationFrame = f => r(() => r(f)); });
+  await p.addInitScript(() => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) WebGL2RenderingContext.prototype[k] = () => {}; const g = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { return n === 'WEBGL_multi_draw' ? null : g.call(this, n); }; const r = requestAnimationFrame.bind(window), real = performance.now.bind(performance); let t = 0, quando = 0, ultimo = 0;
+    // depois de FIXO, o relógio da página anda 33,3 ms por quadro: a máquina cheia faria o quadro dobrado ajudar de verdade, e o jogo não largaria
+    window.requestAnimationFrame = f => r(() => r(q => { if (window.FIXO && q !== ultimo) { t = t ? t + 100 / 3 : real(); quando = real(); ultimo = q; } f(q); })); performance.now = () => t ? t + Math.min(real() - quando, 30) : real(); });
   await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?mudo&escala=.2`); await p.waitForFunction('window.READY', null, { timeout: 90000, polling: 300 });
   const casos = await p.evaluate(async () => {
     const { ritmo } = await import(performance.getEntriesByType('resource').find(x => /blood\/comando\.js/.test(x.name)).name);
@@ -90,7 +93,7 @@ for (const liga of ['', '&dobra', '&dobra&fraco']) {
   });
   diz(!casos.rapido[0] && !casos.rapido[1], 'quem segura 60 fica sempre com o quadro inteiro'); diz(casos.lento[0] && casos.quente[0], 'quem não segura, ou esquenta, passa a mover');
   diz(!casos.igual[0] && !casos.economia[0] && casos.igual[1] <= 10, 'onde não ajuda, desiste, e tenta cada vez menos', casos.igual[1] + ' trocas em 5 min'); diz(!casos.melhorou[0], 'volta ao inteiro quando sobra folga'); diz(casos.azar > .8, 'em celular lento, com a cena mudando, esquentando e dando trancos, quase não desliga', `ligado ${Math.round(casos.azar * 100)}% do tempo no pior de 20`); diz(casos.dobro[0] > .5 && casos.dobro[1] > .7 && casos.dobro[2] < .05, 'só move dois seguidos no aparelho que com um ainda fica lento', casos.dobro.map(x => Math.round(x * 100) + '%').join(', ')); diz(casos.folgado < .02, 'a quase 60, com trancos soltos, fica no quadro inteiro', `ligado ${Math.round(casos.folgado * 100)}% do tempo no pior de 20`); diz(casos.vaivem < .2, 'a uns 57, com uma esquina pesada de vez em quando, quase não liga', `ligado ${Math.round(casos.vaivem * 100)}% do tempo`); diz(!casos.opcao, 'não tem opção para isso');
-  await p.evaluate("document.getElementById('play').click()"); const provou = await p.waitForFunction("document.body.dataset.dobra==='1'", null, { timeout: 40000, polling: 50 }).then(() => true, () => false);
+  await p.evaluate("window.FIXO=1;document.getElementById('play').click()"); const provou = await p.waitForFunction("document.body.dataset.dobra==='1'", null, { timeout: 40000, polling: 50 }).then(() => true, () => false);
   const largou = provou && await p.waitForFunction("document.body.dataset.dobra===''&&localStorage.gtasl_ritmo", null, { timeout: 30000, polling: 100 }).then(() => true, () => false);
   diz(provou && largou, 'no jogo aberto, experimenta e larga sozinho', await p.evaluate('localStorage.gtasl_ritmo'));
   await p.evaluate("localStorage.gtasl_ritmo=JSON.stringify({liga:true,sem:40,com:25})"); await p.reload(); await p.waitForFunction('window.READY', null, { timeout: 90000, polling: 300 }); await p.evaluate("document.getElementById('play').click()");

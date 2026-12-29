@@ -13,15 +13,15 @@ import { nomeDaPlaca, formatoDaCena, placaFraca, pinta } from './aparelho.js?v=c
 import { tiraTabelas, poeTabelas } from './tabelas.js?v=59898d711a3e';
 import { poupa } from './poupa.js?v=f5c19b343ac5';
 import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=5ef113c42c96';
-import { compressorDe, semCompressao } from './aperta.js?v=665d388f4c80';
+import { compressorDe, semCompressao, warmCompressor, linkWatch } from './aperta.js?v=601f69d337b2';
 window.VIVA = 1; const nasceu = performance.now(); try { delete sessionStorage.ludgero_volta; } catch { }
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
 let morreu = 0, parou = false;
 const $ = i => document.getElementById(i), falha_ = t => { $('menu').className = ''; $('loading').style.display = ''; $('load').textContent = t; $('bar').style.display = 'none'; };
-let lojas = [];
+let lojas = [], barFloor = 0;
 const diga = (i, s) => {
   if (ditos[i] === s || parou && i === 0) return; ditos[i] = s; if (i === 0) marca(); if (i === 4) return void ($('fps').textContent = s); if (i === 13) return void (lojas = s.split('\n').filter(Boolean).map(l => { const [x, z, ramo, nome] = l.split('\t'); return { x: +x, z: +z, ramo: +ramo, nome }; })); if (i !== 0) return painel?.diz(i, s);
-  const m = /(\d+)%/.exec(s); if (m || s === 'Montando as ruas') { $('barf').style.width = (m ? Math.round(m[1] * .85) : 92) + '%'; $('load').textContent = s; } else if (/^Chegando/.test(s)) $('load').textContent = s; else if (s) falha_(s);
+  const m = /(\d+)%/.exec(s); if (m || s === 'Montando as ruas') { $('barf').style.width = (m ? Math.max(barFloor, Math.round(m[1] * .85)) : 92) + '%'; $('load').textContent = s; } else if (/^(Chegando|Preparando)/.test(s)) $('load').textContent = s; else if (s) falha_(s);
 };
 const SAIU = document.querySelector('script[src^="ponte.js"]')?.src.split('v=')[1] || '', DEDO = matchMedia('(pointer:coarse)').matches || qs.has('toque');
 const cedo = [], tel = Object.fromEntries(['erro', 'parou', 'perdeu'].map(n => [n, (...a) => { if (cedo.length < 20 && coleta()) cedo.push([n, a]); }]));
@@ -53,6 +53,7 @@ const atributo = poupa(gl, !(qs.get('sem') || '').split(',').includes('poupa'));
 const placar = DEDO ? contaPlaca(gl) : null; let quadros = 0, fase = -1;
 const marca = DEDO ? anota(SAIU, () => ({ etapa: window.READY ? comando?.estado() === 'play' ? 'jogando' : 'no menu, cidade pronta' : ditos[0] || (e ? 'cidade montada, preparando os desenhos' : 'baixando o programa'), fase, faltam, quadros, malhas: Math.round(placar.s.malhas), fotos: Math.round(placar.s.fotos), alvos: Math.round(placar.s.alvos), pico: Math.round(placar.s.pico), wasm: e ? Math.round(e.memory.buffer.byteLength / 1048576) : 0, tela: `${TELA.w}×${TELA.h}, desenha ${tela.width}×${tela.height}`, comprime: comprime(), placa: PLACA })) : () => {};
 gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+const links = linkWatch(gl); if (!qs.has('solta')) await warmCompressor(gl, links);
 const compressor = qs.has('solta') ? null : compressorDe(gl), comprime = () => compressor ? compressor.tipo + (compressor.motivo && ` (${compressor.motivo})`) : 'não' + (semCompressao && ` (${semCompressao})`);
 let e, jogo = null, som = null, sala = null, mapa = null, painel = null, comando = null, audio = null, marcas_ = []; const O = [null], livre = [], texto = new TextDecoder();
 const poe = o => { const i = livre.pop() ?? O.length; O[i] = o; return i; }, tira = i => { const o = O[i]; if (i) { O[i] = null; livre.push(i); } return o; };
@@ -137,7 +138,7 @@ const prova = qs.has('prova') ? (await import('./provas.js')).provas(qs.get('pro
 const medido = guarda.get('blood_partes', null), interrompido = !!medido?.T && !medido.fim;
 const custo_ = qs.has('custo') && !interrompido ? await import('./custo.js?v=609ef6830a1a') : null;
 const comTabelas = new WeakMap();
-const pedePrograma = (v, f, n = poe(gl.createProgram())) => { if (prova) f = prova.troca(f); if (custo_) f = custo_.marca(f); if (corta) f = f.replace('\n', '\n' + corta); [v, f] = [v, f].map(s => s.replace('\n', `\n#define CONTRARIO ${recorta ? 1 : 0}\n${celular ? '#define CELULAR\n' : ''}${FRACO ? '#define FRACO\n' : ''}${celular && !BORDAS && CENA.amostras ? '#define SEM_AMOSTRAS\n' : ''}`)); let tabelas = []; if (ANDROID || qs.has('tabelas')) [f, tabelas] = tiraTabelas(f); const p = O[n]; for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); if (tabelas.length) comTabelas.set(p, tabelas); custo_?.anota(p, v, f); if (qs.has('fps')) console.log('programa', n, f.length); return n; };
+const pedePrograma = (v, f, n = poe(gl.createProgram())) => { if (prova) f = prova.troca(f); if (custo_) f = custo_.marca(f); if (corta) f = f.replace('\n', '\n' + corta); [v, f] = [v, f].map(s => s.replace('\n', `\n#define CONTRARIO ${recorta ? 1 : 0}\n${celular ? '#define CELULAR\n' : ''}${FRACO ? '#define FRACO\n' : ''}${celular && !BORDAS && CENA.amostras ? '#define SEM_AMOSTRAS\n' : ''}`)); let tabelas = []; if (ANDROID || qs.has('tabelas')) [f, tabelas] = tiraTabelas(f); const p = O[n]; for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); links.after(p); if (tabelas.length) comTabelas.set(p, tabelas); custo_?.anota(p, v, f); if (qs.has('fps')) console.log('programa', n, f.length); return n; };
 // Depois de montado, o programa não precisa mais do texto nem das duas partes compiladas, que o navegador guardaria até o fim.
 const soltaTexto = p => { if (!qs.has('partes')) for (const h of gl.getAttachedShaders(p)) { gl.detachShader(p, h); gl.deleteShader(h); } };
 const confere = n => {
@@ -145,6 +146,29 @@ const confere = n => {
   console.error('programa', qs.has('teste') && log.match(/0:(\d+)/g)?.slice(0, 3).map(x => linhas[x.slice(2) - 1].slice(0, 700)).join('\n'), gl.getShaderInfoLog(v), log, gl.getProgramInfoLog(p));
   recusados.push((gl.getShaderInfoLog(v) || log || gl.getProgramInfoLog(p) || 'sem motivo').trim().slice(0, 160));
 };
+// jogo_novo asks for every program of the opening in one call. Any question about a program (link status, uniform, useProgram) holds the page until the driver
+// has compiled it, and with an empty shader cache that adds up to a frozen page at 0%. So during that call the programs are only written down, with the uniforms
+// set on them, and prepareBoot() links them afterwards, giving the page back while the driver works. Android links one at a time, to save memory.
+let booting = new Map(), using = 0;
+const breathe = new MessageChannel(), yieldPage = () => new Promise(ok => { breathe.port1.onmessage = ok; breathe.port2.postMessage(0); });
+const noteBoot = {
+  gl_programa: (a, b, c, d) => { const n = poe(gl.createProgram()); booting.set(n, { v: str(a, b), f: str(c, d), uniforms: new Map(), ints: [] }); return n; },
+  gl_usa: p => { using = p; },
+  gl_uniforme: (p, a, n) => { const { uniforms } = booting.get(p), name = str(a, n); if (!uniforms.has(name)) uniforms.set(name, poe(null)); return uniforms.get(name); },
+  gl_u1i: (l, x) => { booting.get(using).ints.push([l, x]); },
+};
+async function prepareBoot() {
+  const todo = [...booting], total = todo.length, linking = []; booting = null;
+  diga(0, 'Preparando a placa de vídeo');
+  for (let done = 0, turn = performance.now(); done < total;) {
+    while (todo.length && linking.length < (ANDROID ? 1 : 32)) { const x = todo.shift(); pedePrograma(x[1].v, x[1].f, x[0]); linking.push(x); }
+    const k = linking.findIndex(([n]) => links.done(O[n])); if (k < 0) { await new Promise(ok => setTimeout(ok, 4)); turn = performance.now(); continue; }
+    const [[n, { uniforms, ints }]] = linking.splice(k, 1), p = O[n], known = {}; confere(n); gl.useProgram(p);
+    for (const [name, slot] of uniforms) { O[slot] = gl.getUniformLocation(p, name); known[name] = O[slot] ? slot : -1; }
+    lugares.set(p, known); for (const [slot, x] of ints) gl.uniform1i(O[slot], x);
+    barFloor = Math.round(10 * ++done / total); $('barf').style.width = barFloor + '%'; if (performance.now() - turn > 8) { await yieldPage(); turn = performance.now(); }
+  }
+}
 // Escreve num pedaço de um buffer grande que a placa pode estar desenhando. Escrever direto nele pode obrigar o navegador a duplicar o
 // buffer inteiro; por isso o dado sobe num buffer de passagem e a própria placa o copia para o lugar. ?sem=passagem escreve direto, para medir.
 const passagem = {}, semPassagem = (qs.get('sem') || '').split(',').includes('passagem');
@@ -167,12 +191,12 @@ const varios = (p, n, tipo) => {
 };
 const lugares = new WeakMap(), env = {
   gl_programa: (a, b, c, d) => { const n = pedePrograma(str(a, b), str(c, d)); confere(n); return n; },
-  gl_pede_programa: (a, b, c, d) => { if (ANDROID && paralelo) { const n = poe(gl.createProgram()); adiados.set(n, [str(a, b), str(c, d)]); return n; } const n = pedePrograma(str(a, b), str(c, d)); porMontar.add(n); return n; }, gl_programa_pronto: n => { const a = adiados.get(n); if (a) { adiados.delete(n); pedePrograma(...a, n); porMontar.add(n); return 0; } return !paralelo || gl.getProgramParameter(O[n], paralelo.COMPLETION_STATUS_KHR) ? (porMontar.delete(n), confere(n), 1) : 0; },
+  gl_pede_programa: (a, b, c, d) => { if (ANDROID && paralelo) { const n = poe(gl.createProgram()); adiados.set(n, [str(a, b), str(c, d)]); return n; } const n = pedePrograma(str(a, b), str(c, d)); porMontar.add(n); return n; }, gl_programa_pronto: n => { const a = adiados.get(n); if (a) { adiados.delete(n); pedePrograma(...a, n); porMontar.add(n); return 0; } return links.done(O[n]) ? (porMontar.delete(n), confere(n), 1) : 0; },
   gl_usa: p => { gl.useProgram(O[p]); pulando = pula.has(p); },
   // perguntar à placa faz o jogo esperar por ela: cada nome só é perguntado uma vez
   gl_uniforme: (p, a, n) => { const nome = str(a, n); let l = lugares.get(O[p]); if (!l) lugares.set(O[p], l = {}); if (!(nome in l)) { const u = gl.getUniformLocation(O[p], nome); l[nome] = u ? poe(u) : -1; } return l[nome]; },
-  gl_u1i: (l, x) => l > 0 && gl.uniform1i(O[l], x), gl_u1f: (l, x) => l > 0 && gl.uniform1f(O[l], x), gl_u4f: (l, x, y, z, w) => l > 0 && gl.uniform4f(O[l], x, y, z, w),
-  gl_um4: (l, p, n) => { if (l > 0) { vista(); gl.uniformMatrix4fv(O[l], false, vistaF, p >>> 2, n); } }, gl_uv4: (l, p, n) => { if (l > 0) { vista(); gl.uniform4fv(O[l], vistaF, p >>> 2, n); } },
+  gl_u1i: (l, x) => O[l] && gl.uniform1i(O[l], x), gl_u1f: (l, x) => O[l] && gl.uniform1f(O[l], x), gl_u4f: (l, x, y, z, w) => O[l] && gl.uniform4f(O[l], x, y, z, w),
+  gl_um4: (l, p, n) => { if (O[l]) { vista(); gl.uniformMatrix4fv(O[l], false, vistaF, p >>> 2, n); } }, gl_uv4: (l, p, n) => { if (O[l]) { vista(); gl.uniform4fv(O[l], vistaF, p >>> 2, n); } },
   gl_copia_dados: (de, para, a, b, n) => { gl.bindBuffer(gl.COPY_READ_BUFFER, O[de]); gl.bindBuffer(gl.COPY_WRITE_BUFFER, O[para]); gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, a, b, n); gl.bindBuffer(gl.COPY_READ_BUFFER, null); gl.bindBuffer(gl.COPY_WRITE_BUFFER, null); },
   gl_buffer: () => poe(gl.createBuffer()), gl_liga_buffer: (a, b) => gl.bindBuffer(a, O[b]), gl_dados: (a, p, n, u) => gl.bufferData(a, conta_(u32(p, n)), u), gl_dados_f: (a, p, n, u) => gl.bufferData(a, conta_(f32(p, n)), u), gl_reserva: (a, n, u) => gl.bufferData(a, n, u), gl_dados_em: (a, off, p, n) => poeEm(a, off, conta_(u32(p, n))), gl_apaga_buffer: b => gl.deleteBuffer(tira(b)),
   gl_vao: () => poe(gl.createVertexArray()), gl_liga_vao: v => gl.bindVertexArray(O[v]), gl_apaga_vao: v => gl.deleteVertexArray(tira(v)),
@@ -198,7 +222,8 @@ const lugares = new WeakMap(), env = {
   pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_celular: () => +celular, pagina_agora: () => performance.now(), pagina_cabe: () => +(window.READY || subindo < LEVA), pagina_data: () => Date.now() / 1000,
   pagina_relato: (k, p, n) => k === 5 ? painel?.marcas(marcas_ = Array.from(f32(p, n))) : k === 4 ? painel?.recebe(f32(p, n)) : k === 3 ? mapa?.rota(f32(p, n)) : k === 2 ? sala?.placas(f32(p, n)) : som?.recebe(k, f32(p, n)), pagina_envia: (p, n) => sala?.envia(str(p, n)),
 };
-e = (await WebAssembly.instantiate(await programa(s => diga(0, s)), { env })).exports; e.__wasm_call_ctors?.(); nota('compilado'); jogo = e.jogo_novo(); nota('nascido'); e.jogo_forma(jogo, +guarda.get('forma', 0) || 0); e.jogo_peso(jogo, +qs.get('peso') || (FRACO ? 4 : DEDO || qs.has('leve') ? 2 : 1));
+for (const [k, note] of Object.entries(noteBoot)) { const run = env[k]; env[k] = (a, b, c, d) => (booting ? note : run)(a, b, c, d); }
+e = (await WebAssembly.instantiate(await programa(s => diga(0, s)), { env })).exports; e.__wasm_call_ctors?.(); nota('compilado'); jogo = e.jogo_novo(); await prepareBoot(); nota('nascido'); e.jogo_forma(jogo, +guarda.get('forma', 0) || 0); e.jogo_peso(jogo, +qs.get('peso') || (FRACO ? 4 : DEDO || qs.has('leve') ? 2 : 1));
   if ((qs.get('sem') || '').split(',').includes('longe')) e.jogo_sem_longe(jogo); if ((qs.get('sem') || '').split(',').includes('perto')) e.jogo_sem_perto(jogo); if ((qs.get('sem') || '').split(',').includes('guarda')) e.jogo_sem_guarda(jogo); if ((qs.get('sem') || '').split(',').includes('oculto')) e.jogo_sem_oculto(jogo, 1);
 const TESTE = qs.has('teste'), MEDE = qs.has('medir'), dedo = DEDO;
 const poeQ = () => e.jogo_qualidade(jogo, dedo && !window.READY ? Math.min(Q, 1) : Q); poeQ();

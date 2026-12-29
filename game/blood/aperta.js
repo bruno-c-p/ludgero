@@ -57,11 +57,31 @@ export function blocosASTC(d, w, h) {
   return new Uint8Array(o.buffer);
 }
 
+const PROVA = '#version 300 es\nprecision highp float;uniform sampler2D uF;uniform int uC;out vec4 o;void main(){o=texelFetch(uF,ivec2(gl_FragCoord.xy),0);if(uC>0)o.rgb=mix(o.rgb*12.92,1.055*pow(max(o.rgb,vec3(1e-6)),vec3(1./2.4))-.055,step(.0031308,o.rgb));}';
+const VS_TELA = '#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID<<1&2,gl_VertexID&2)*2.-1.,0.,1.);}';
+const linked = new Map();
+const linkOnce = (gl, fs) => { let p = linked.get(fs); if (p) return p; linked.set(fs, p = gl.createProgram()); for (const [t, s] of [[gl.VERTEX_SHADER, VS_TELA], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); return p; };
+const formats = gl => { const X = n => gl.getExtension(n), astc = X('WEBGL_compressed_texture_astc'), etc = X('WEBGL_compressed_texture_etc'), mesa = X('EXT_texture_compression_bptc') && X('EXT_texture_compression_rgtc'); return { astc, etc, mesa }; };
+/** Tells whether a program is linked without holding the page. Firefox lacks the extension, and there a fence placed after the link answers instead. */
+export function linkWatch(gl) {
+  const parallel = gl.getExtension('KHR_parallel_shader_compile'), fences = new WeakMap();
+  return {
+    after(p) { if (!parallel) { const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (s) fences.set(p, s); gl.flush(); } },
+    done(p) { if (gl.isContextLost()) return true; if (parallel) return gl.getProgramParameter(p, parallel.COMPLETION_STATUS_KHR); const s = fences.get(p); if (!s) return true; if (gl.getSyncParameter(s, gl.SYNC_STATUS) !== gl.SIGNALED) return false; gl.deleteSync(s); fences.delete(p); return true; },
+  };
+}
+/** Links the programs compressorDe tries out, one at a time, without holding the page while the driver compiles them. */
+export async function warmCompressor(gl, links) {
+  const { astc, etc, mesa } = formats(gl); if (!mesa && !astc) return;
+  for (const fs of [COMUM + (mesa ? BC7 : ASTC), PROVA, ...mesa || etc ? [COMUM + (mesa ? BC5 : EAC)] : []]) {
+    const p = linkOnce(gl, fs); links.after(p); while (!links.done(p)) await new Promise(ok => setTimeout(ok, 4));
+  }
+}
 export let semCompressao = '';
 export function compressorDe(gl) {
-  const X = n => gl.getExtension(n), astc = X('WEBGL_compressed_texture_astc'), etc = X('WEBGL_compressed_texture_etc'), mesa = X('EXT_texture_compression_bptc') && X('EXT_texture_compression_rgtc'); if (!mesa && !astc) { semCompressao = 'a placa não tem ASTC'; return null; }
+  const { astc, etc, mesa } = formats(gl); if (!mesa && !astc) { semCompressao = 'a placa não tem ASTC'; return null; }
   const F = mesa ? { cor: 0x8E8D, reta: 0x8E8C, dois: 0x8DBD } : { cor: 0x93D0, reta: 0x93B0, dois: 0x9272 }, prog = {}; let relevoEmASTC = !mesa && !etc, naMao = false;
-  const faz = corpo => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, '#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID<<1&2,gl_VertexID&2)*2.-1.,0.,1.);}'], [gl.FRAGMENT_SHADER, COMUM + corpo]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'shader'); return { p, t: gl.getUniformLocation(p, 'uT') }; };
+  const faz = corpo => { const p = linkOnce(gl, COMUM + corpo); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'shader'); return { p, t: gl.getUniformLocation(p, 'uT') }; };
   const nada = gl.createVertexArray(), alvo = gl.createFramebuffer();
   const comprime = (dest, img, cor, dois, camada = -1) => {
     if (relevoEmASTC) dois = false;
@@ -89,7 +109,7 @@ export function compressorDe(gl) {
   const prova = (cor, dois) => {
     const N = 16, d = new Uint8ClampedArray(N * N * 4); for (let i = 0; i < N * N; i++) { const x = i % N, y = i / N | 0; d.set([40 + x * 11, 220 - y * 9, 60 + (x + y) * 4, dois || y < 8 ? 255 : 255 - x * 12], i * 4); }
     const t = gl.createTexture(); comprime(t, new ImageData(d, N, N), cor, dois); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    const p = prova.p ||= (() => { const p = gl.createProgram(); for (const [k, s] of [[gl.VERTEX_SHADER, 'void main(){gl_Position=vec4(vec2(gl_VertexID<<1&2,gl_VertexID&2)*2.-1.,0.,1.);}'], [gl.FRAGMENT_SHADER, 'precision highp float;uniform sampler2D uF;uniform int uC;out vec4 o;void main(){o=texelFetch(uF,ivec2(gl_FragCoord.xy),0);if(uC>0)o.rgb=mix(o.rgb*12.92,1.055*pow(max(o.rgb,vec3(1e-6)),vec3(1./2.4))-.055,step(.0031308,o.rgb));}']]) { const h = gl.createShader(k); gl.shaderSource(h, '#version 300 es\n' + s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); return p; })();
+    const p = linkOnce(gl, PROVA);
     const v = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, v); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, N, N); gl.bindFramebuffer(gl.FRAMEBUFFER, alvo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, v, 0); gl.useProgram(p); gl.uniform1i(gl.getUniformLocation(p, 'uC'), +cor); gl.bindVertexArray(nada); gl.viewport(0, 0, N, N); gl.drawArrays(gl.TRIANGLES, 0, 3);
     const r = new Uint8Array(N * N * 4); gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, r); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindVertexArray(null); gl.deleteTexture(t); gl.deleteTexture(v); let e = 0; for (let i = 0; i < r.length; i++) if (!dois || i % 4 < 2) e += Math.abs(r[i] - d[i]); return e / (N * N * (dois ? 2 : 4));
   };

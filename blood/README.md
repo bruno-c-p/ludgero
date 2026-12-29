@@ -14,6 +14,8 @@ On a PR, CI runs `node pipeline/blood/origens.mjs <base>`: if the PR changes som
 
 A file that stops halfway, arrives wrong or never arrives is requested again, and if that fails the screen says so; `node tests/blood/rede_ruim.mjs` checks each case.
 
+The video programs that `jogo_novo` asks for are only written down during that call. `prepareBoot()`, in `ponte.js`, links them afterwards and gives the page back while the driver works, because any question about a program still compiling holds the page until it is ready. `warmCompressor()`, in `aperta.js`, does the same for the texture compressor. `node tests/blood/trava.mjs` checks it with a simulated slow driver.
+
 The small startup files come together in packs (`game/blood/pac`), and in Safari, which has opened Brotli by itself since 18.4, the data comes in a smaller twin, `x.b.bin`. `versao.mjs` rebuilds both when a file changes (`pipeline/blood/pacotes.mjs`; if a lot changes, it takes about 3 minutes). If one of them fails, the usual file is used. On computers, three helpers outside the page (`game/blood/ajudantes.js`) open the photos and unpack the data, and one remains after startup. Phones have no helpers, because they raised Safari's memory peak; `?ajudantes=1` or `?ajudantes=1d` (data only) turns them on, for measuring. To compare: `?sem=pacotes`, `?sem=brotli`, `?sem=ajudantes`.
 
 `game/blood/aperta.js` is the exception: it compresses each photo on the GPU itself when it arrives (BC7 and BC5 on computers, ASTC and EAC on phones), so it takes a quarter of the memory. It runs a trial first; if the GPU gets it wrong, the photos stay uncompressed.

@@ -109,10 +109,15 @@ priv fn solids_near(c: Carrinho, me: u64, vs: [Vulto], w: Paredes, r: f32, mut n
     l
 }
 
-/// Looks for arcs that take the vehicle from where it is to its lane further on, without touching anything. False when there is no way out now.
-pub fn Motorista.plan(mut q: Motorista, c: Carrinho, me: u64, vs: [Vulto], r: Ruas, m: Mundo, w: Paredes, mut so: Sorte, mut near: Vec<u32>) -> bool {
+/// Looks for arcs that take the vehicle from where it is to its lane further on, without touching anything. With `back`, to the opposite lane, to leave the way it came. False when there is no way out now.
+pub fn Motorista.plan(mut q: Motorista, back: bool, c: Carrinho, me: u64, vs: [Vulto], r: Ruas, m: Mundo, w: Paredes, mut so: Sorte, mut near: Vec<u32>) -> bool {
     let fi = FROTA[c.tipo]
     let ahead = q
+    if back {
+        ahead.dir = 0.0f32 - q.dir
+        ahead.prox = NAO
+        ahead.saiu = 1.0
+    }
     let (gx, gz) = ahead.alvo(r, mut so, c.x, c.z, 9.0f32 + fi.hz * 2.0)
     let (_, _, tx, tz) = r.ruas[ahead.rua].em(ahead.d)
     let gyaw = std.f32.atan2(tx * ahead.dir, tz * ahead.dir)
@@ -130,6 +135,7 @@ pub fn Motorista.plan(mut q: Motorista, c: Carrinho, me: u64, vs: [Vulto], r: Ru
             q.left = a.n
             q.gone = 0.0
             q.halted = 0.0
+            q.waited = 0.0
             return true
         }
         if a.n >= MAX_STEPS { continue }

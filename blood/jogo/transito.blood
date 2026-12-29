@@ -33,7 +33,7 @@ pub struct Motorista {
     pub ferido: f32 = 0.0, pub susto: f32 = 0.0, pub baleado: f32 = 0.0, pub parou: f32 = 0.0
     pub pil: Piloto = Piloto {}
     pub passa: Alguem = Alguem {}
-    pub stall: f32 = 0.0, pub advanced: f32 = 0.0, pub steps: u64 = 0, pub left: u32 = 0, pub gone: f32 = 0.0, pub halted: f32 = 0.0, pub long: bool = false
+    pub stall: f32 = 0.0, pub waited: f32 = 0.0, pub advanced: f32 = 0.0, pub steps: u64 = 0, pub left: u32 = 0, pub gone: f32 = 0.0, pub halted: f32 = 0.0, pub long: bool = false
 }
 
 priv fn Motorista.escolhe(mut q: Motorista, r: Ruas, mut s: Sorte) {
@@ -341,7 +341,11 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
     if q.advanced > 6.0 || sem >= 0.0 {
         q.advanced = 0.0
         q.stall = 0.0
-    } else if !queued { q.stall += dt }
+        q.waited = 0.0
+    } else {
+        q.waited += dt
+        if !queued { q.stall += dt }
+    }
     let coming = false
     q.fora = std.f32.max(0.0, q.fora - dt)
     if passa == NAO {
@@ -421,7 +425,11 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
     }
     if q.stall > 8.0 + q.sorte * 4.0 && !coming {
         q.stall = 5.0
-        if q.plan(c, eu, vs, r, m, w, mut so, mut perto) { return }
+        if q.plan(false, c, eu, vs, r, m, w, mut so, mut perto) { return }
+    }
+    if q.waited > 30.0 + q.sorte * 20.0 {
+        q.waited -= 5.0
+        if !r.ruas[q.rua].canteiro && !r.ruas[q.rua].ring && q.plan(true, c, eu, vs, r, m, w, mut so, mut perto) { return }
     }
     sp = if para || vf > cabe + 1.0 { 0.0f32 } else { std.f32.min(sp, cabe) }
     if atras && q.re > 0.0 {

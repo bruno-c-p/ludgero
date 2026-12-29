@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds everything the game needs that git does not keep: jogo.wasm, somas.js and proto.js. Run it after any change in game/ or blood/.
+# Builds everything the game needs that git does not keep: jogo.wasm, somas.js, proto.js and readouts.js. Run it after any change in game/ or blood/.
 # Compiles only when the Blood code changed since the last build.
 set -euo pipefail
 cd "$(dirname "$0")/../.."

@@ -1,15 +1,16 @@
+import { GAME, VEHICLE } from '../../game/js/readouts.js';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { abre, anda, g, V } from './cidade.mjs';
 
 const FRENTE = 0, TRAS = 1, MAO = 5, DT = 1 / 60, VEICULOS = { fusca: 2, gol: 1, xre: 5, eletrica: 7, cg160: 13, bicicleta: 72 };
 const PLANA = [-274.155, -565.515, -2.299], LADEIRA = [-117.9, 1006.9, .0348];
-const tecla = (k, sim) => g.e.jogo_tecla(g.j, k, sim), num = i => V(i, 14), lista = () => Array.from({ length: g.n(14) }, (_, i) => i), meu = () => lista().find(i => V(i, 4) === 1) ?? -1;
+const tecla = (k, sim) => g.e.jogo_tecla(g.j, k, sim), num = i => V(i, VEHICLE.id), lista = () => Array.from({ length: g.n(GAME.vehicleCount) }, (_, i) => i), meu = () => lista().find(i => V(i, VEHICLE.driver) === 1) ?? -1;
 function monta(t, [x, z, yaw]) {
   abre(); g.vai(x, z, yaw); anda(3); const antes = new Set(lista().map(num));
   for (let k = 0; !g.e.jogo_surge(g.j, t); k++) { assert.ok(k < 600, `o modelo ${t} não chegou`); anda(1); }
-  const i = lista().find(i => !antes.has(num(i)) && V(i, 3) === t), y = V(i, 2); g.vai(V(i, 0) + 1.9 * Math.cos(y), V(i, 1) - 1.9 * Math.sin(y), y); g.e.jogo_carro(g.j);
-  for (let k = 0; g.n(7) !== 0 && k < 900; k++) anda(1); anda(60); assert.ok(meu() >= 0, 'não sentou: o caso não prova nada');
+  const i = lista().find(i => !antes.has(num(i)) && V(i, VEHICLE.model) === t), y = V(i, VEHICLE.heading); g.vai(V(i, VEHICLE.x) + 1.9 * Math.cos(y), V(i, VEHICLE.z) - 1.9 * Math.sin(y), y); g.e.jogo_carro(g.j);
+  for (let k = 0; g.n(GAME.onFoot) !== 0 && k < 900; k++) anda(1); anda(60); assert.ok(meu() >= 0, 'não sentou: o caso não prova nada');
 }
-function passo() { const i = meu(), x = V(i, 0), z = V(i, 1), a = V(i, 2); g.e.jogo_perdoa(g.j); g.e.jogo_simula(g.j, DT); return ((V(i, 0) - x) * Math.sin(a) + (V(i, 1) - z) * Math.cos(a)) / DT; }
+function passo() { const i = meu(), x = V(i, VEHICLE.x), z = V(i, VEHICLE.z), a = V(i, VEHICLE.heading); g.e.jogo_perdoa(g.j); g.e.jogo_simula(g.j, DT); return ((V(i, VEHICLE.x) - x) * Math.sin(a) + (V(i, VEHICLE.z) - z) * Math.cos(a)) / DT; }
 function inverte(onde, de, para, s) {
   for (const k of [FRENTE, TRAS]) tecla(k, 0); g.e.jogo_poe(g.j, ...onde); tecla(MAO, 1); anda(10, .05); tecla(MAO, 0); g.e.jogo_poe(g.j, ...onde);
   tecla(de, 1); let v = 0; for (let i = 0; i < 300 && s * v > -2.1; i++) v = passo(); assert.ok(s * v <= -2.1, `só chegou a ${(v * 3.6).toFixed(1)} km/h: o caso não prova nada`);

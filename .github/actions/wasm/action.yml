@@ -1,5 +1,5 @@
 name: jogo.wasm for tests
-description: Leaves jogo.wasm, somas.js and proto.js ready for this code. Reuses an earlier build of the same Blood code, so never publish from it
+description: Leaves jogo.wasm, somas.js, proto.js and readouts.js ready for this code. Reuses an earlier build of the same Blood code, so never publish from it
 runs:
   using: composite
   steps:

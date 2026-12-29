@@ -1,9 +1,10 @@
+import { VEHICLE } from '../../game/js/readouts.js';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { g, V } from './cidade.mjs'; import { FRENTE, MAO, meu, monta, solta, tecla } from './pista.mjs';
 
 const CARROS = { fusca: [2, 2.4, .77], opala: [3, 2.667, .88], onix: [11, 2.551, .87], hilux: [4, 3.085, .915], actros: [58, 0, 0] }, GRAU = 180 / Math.PI;
 // Uma lombada de 10 cm numa reta, e a guia da calçada 3,6 m ao lado do meio da rua.
 const X = -187.03, Z = -272.03, TX = -.758, TZ = -.652, RUMO = Math.atan2(TX, TZ), LONGE = 60, em = (d, lado = 0) => [X - TX * d + Math.cos(RUMO) * lado, Z - TZ * d - Math.sin(RUMO) * lado, RUMO];
-const simula = () => { g.e.jogo_perdoa(g.j); g.e.jogo_simula(g.j, 1 / 60); const i = meu(), v = k => V(i, k); return { y: v(11), sobe: v(28), rola: v(26) * GRAU, mergulha: v(27) * GRAU, f: v(29), yaw: v(2), ar: v(33), pitch: v(38), roll: v(39), chao: [40, 41, 42, 43].map(v), carga: [44, 45, 46, 47].map(v), solta: [48, 49, 50, 51].map(v) }; };
+const simula = () => { g.e.jogo_perdoa(g.j); g.e.jogo_simula(g.j, 1 / 60); const i = meu(), v = k => V(i, k); return { y: v(VEHICLE.y), sobe: v(VEHICLE.bodyHeave), rola: v(VEHICLE.bodyRoll) * GRAU, mergulha: v(VEHICLE.bodyPitch) * GRAU, f: v(VEHICLE.forwardSpeed), yaw: v(VEHICLE.heading), ar: v(VEHICLE.airTime), pitch: v(VEHICLE.pitch), roll: v(VEHICLE.roll), chao: [VEHICLE.groundFrontLeft, VEHICLE.groundFrontRight, VEHICLE.groundRearLeft, VEHICLE.groundRearRight].map(v), carga: [VEHICLE.loadFrontLeft, VEHICLE.loadFrontRight, VEHICLE.loadRearLeft, VEHICLE.loadRearRight].map(v), solta: [VEHICLE.offsetFrontLeft, VEHICLE.offsetFrontRight, VEHICLE.offsetRearLeft, VEHICLE.offsetRearRight].map(v) }; };
 function poe(onde, kmh) { solta(); g.e.jogo_poe(g.j, ...onde); g.e.jogo_empurra(g.j, meu(), 0); tecla(MAO, 1); for (let k = 0; k < 150; k++) simula(); tecla(MAO, 0); g.e.jogo_poe(g.j, ...onde); g.e.jogo_empurra(g.j, meu(), kmh / 3.6); }
 function passa(kmh, seg, onde = em(14)) { poe(onde, kmh); let f = kmh / 3.6; return Array.from({ length: Math.round(seg * 60) }, () => { tecla(FRENTE, f < kmh / 3.6); const m = simula(); f = m.f; return m; }); }
 const maior = (l, f) => l.reduce((s, m) => Math.max(s, f(m)), -Infinity), junta = (l, k) => l.reduce((s, m) => s + m[k], 0) / l.length;

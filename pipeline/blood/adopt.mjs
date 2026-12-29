@@ -6,7 +6,7 @@
 import { spawnSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 
 /** What pipeline/blood/compila.sh writes and git ignores. */
-export const GENERATED = ['game/blood/jogo.wasm', 'game/blood/somas.js', 'game/js/proto.js'];
+export const GENERATED = ['game/blood/jogo.wasm', 'game/blood/somas.js', 'game/js/proto.js', 'game/js/readouts.js'];
 /** The files whose addresses the publish step fills in with hashes. */
 export const isStamped = f => /^game\/blood\/[^/]+\.(js|css)$/.test(f) && !GENERATED.includes(f) || f === 'game/blood/index.html';
 /** A stamped file as git keeps it: no hash, and only the import map entry that is not a hash. */

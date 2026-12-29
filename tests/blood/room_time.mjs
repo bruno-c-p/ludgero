@@ -10,7 +10,7 @@ async function player(name) {
   await p.locator('#slv').evaluate(x => x.click()); await p.evaluate('T.e.jogo_estado(T.jogo,1);let u=performance.now();setInterval(()=>{const a=performance.now();T.quadro(Math.min(.05,(a-u)/1000));u=a},30)');
   await p.waitForFunction(() => document.getElementById('social').classList.contains('on'), null, { timeout: 30000 }); return p;
 }
-const set = (p, rain, hour) => p.evaluate(`T.e.jogo_tempo(T.jogo,${rain},${hour})`), world = p => p.evaluate('[T.n(29),T.n(30)]');
+const set = (p, rain, hour) => p.evaluate(`T.e.jogo_tempo(T.jogo,${rain},${hour})`), world = p => p.evaluate('[T.n(T.GAME.hour),T.n(T.GAME.rainTarget)]');
 const is = async (p, rain, hour) => { let w; for (let i = 0; i < 40; i++) { w = await world(p); if (Math.abs(w[0] - hour) < .5 && w[1] === rain) return [true, w.join()]; await sleep(100); } return [false, w.join()]; };
 const ana = await player('Ana'), beto = await player('Beto');
 await set(ana, 1, 3); check(...await is(beto, 1, 3).then(([ok, w]) => [ok, 'Ana created the room and changes it for Beto', w]));

@@ -151,6 +151,8 @@ node tests/blood/academia.mjs     # two players: one trains and the other sees t
 node tests/blood/destroi.mjs      # a car dents, the driver is thrown out and the room sees the same (with `npm run dev` in servidor/)
 node tests/blood/roubo_sala.mjs   # two players steal the same car (with `npm run dev` in servidor/)
 node tests/blood/codigo_sala.mjs  # one creates the room, the other joins by typing the code; wrong code, full room, old version and phone keyboard (with `npm run dev` in servidor/)
+node tests/blood/test_hooks.mjs   # ?teste opens the test hooks on localhost and on no other address (with `npm run dev` in servidor/)
+node tests/blood/room_time.mjs    # only the host of the room changes the time and the rain (with `npm run dev` in servidor/)
 node tests/blood/coleta.mjs       # telemetry on for everyone: first-visit notice, turning it off in Opções, and an invite that does not carry the choice
 node tests/blood/telemetria.mjs --jogo   # telemetry from start to finish: crashing tabs, no internet, and nothing sent in the game with collection off (with `npm ci` in servidor/)
 node --test tests/roda.teste.mjs  # roda.mjs itself: what it repeats, reuses and forgets (no browser)

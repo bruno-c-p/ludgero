@@ -2,13 +2,10 @@ import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; imp
 // Replaces the numbers of the readouts with their names: g.n(48) becomes g.n(GAME.nearVehicle). Safe to run again:
 //   node tests/name_readouts.mjs            every file of the page and of the tests
 //   node tests/name_readouts.mjs --confere  writes nothing and counts the numbers that are left
-// A branch from before the names merges main in two steps, because what the commit of the names did to these files is only the output of this script:
-//   git fetch origin; X=$(git log --diff-filter=A --format=%H origin/main -- tests/name_readouts.mjs)
-//   git merge $X^      as always
-//   git merge $X       and, if it conflicts: git diff --name-only --diff-filter=U -- tests 'game/blood/*.js' | xargs git checkout --ours --
-//   resolve blood/jogo, if it conflicts: the arms of this branch need names too
-//   node tests/name_readouts.mjs; pipeline/blood/compila.sh; git add -A; git commit
-// Code that runs in the browser (tests/blood) takes the names from window.T. The rest imports them.
+// A branch from before the names merges main as CONTRIBUTING.md says (adopt.mjs, or git merge). If these files conflict, what main did to the lines in question is
+// mostly this script, so take one side, bring back by hand what the other side really changed, and let the script name the numbers:
+//   git checkout --ours -- <file>; node tests/name_readouts.mjs; pipeline/blood/compila.sh
+// A branch with arms of its own in mede, veiculo or alguem resolves blood/jogo first: its arms need names too.
 const ROOT = path.resolve(import.meta.dirname, '..'), CHECK = process.argv.includes('--confere'), MODULE = 'game/js/readouts.js';
 // quadros/pagina.js also measures commits from before readouts.js existed
 const SKIP = ['game/blood/oficina.js', 'tests/quadros/pagina.js', 'tests/name_readouts.mjs', 'tests/readouts.test.mjs'];

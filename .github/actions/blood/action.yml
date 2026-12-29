@@ -1,5 +1,7 @@
 name: Blood and LLVM 20
-description: Installs Blood and LLVM at the versions that build the jogo.wasm in the repository
+description: Installs Blood and LLVM at the versions that build jogo.wasm
+inputs:
+  folder: { description: Folder of the checkout, default: . }
 runs:
   using: composite
   steps:
@@ -23,5 +25,5 @@ runs:
         echo "BLOOD_CC=/usr/bin/clang-20" >> "$GITHUB_ENV"
         echo "BLOOD_WASM_LD=/usr/bin/wasm-ld-20" >> "$GITHUB_ENV"
     - shell: bash
-      working-directory: blood
+      working-directory: ${{ inputs.folder }}/blood
       run: blood pkg fetch

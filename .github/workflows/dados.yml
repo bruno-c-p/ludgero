@@ -19,13 +19,14 @@ jobs:
       - run: node pipeline/blood/origens.mjs ${BASE:+"$BASE"}
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
-      - name: Detect changes in the game or the Worker
+      - name: Detect changes in what the site is built from
         id: changes
         if: github.event_name == 'push'
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          changes=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- game servidor/src 'servidor/package*.json' servidor/wrangler.jsonc)
+          mapfile -t published < servidor/published.txt
+          changes=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- "${published[@]}")
           if [[ -n "$changes" ]]; then
             echo "publicar=true" >> "$GITHUB_OUTPUT"
           fi

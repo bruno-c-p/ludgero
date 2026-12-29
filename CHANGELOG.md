@@ -26,6 +26,10 @@
 - Na sala, o código aparece grande, com Copiar link, Copiar código e Sair da sala juntos. Do lado estão as seis vagas, com o rosto, o nome e a cor de quem já entrou.
 - Enter no apelido não cria mais uma sala sem querer.
 
+**Tela de início**
+- A primeira tela agora tem a cara da pausa: Jogar é o botão verde, e o resto da lista fica sobre um fundo escuro, fácil de ler em cima dos telhados e da praça. No celular, todo botão tem pelo menos 44 px.
+- O aviso sobre os dados que o jogo envia ficou com letra maior e botões do mesmo tipo dos outros. Com teclado ou controle, a seta para a direita vai até ele e a da esquerda volta para a lista.
+
 **Salas abertas**
 - Na aba Sala há uma lista das salas públicas, com o código, quantas pessoas têm e há quanto tempo existem. Um toque entra.
 - Quem cria a sala escolhe se ela é pública, e pode mudar depois. Ela nasce privada, e sala privada não aparece na lista.
@@ -124,6 +128,7 @@
 - Encostado de costas no quiosque da praça, a tela não fica mais cinza: a câmera entrava nele. Também não entra mais em tronco grosso, pilar e parede.
 - Perto de tronco grosso, do brinquedo do parquinho e do quiosque, a câmera não pula mais 2 m de uma vez, a pé e de carro, e recua da parede sem degraus. Olhando de cima perto de casa, ela também não entra mais no telhado. Em corredor estreito entre dois prédios, ela sobe e mostra o boneco.
 - No roubo, se outro carro empurra o que está sendo roubado, o boneco vai atrás dele andando, em vez de pular até a porta.
+- Quem rouba um carro e esbarra num muro ou no próprio carro no caminho até a porta não fica mais empurrando parado. Antes puxava o motorista para fora, travava ali por 12 segundos e desistia, e o carro ficava vazio.
 - Na entrega, o cliente que acabou de ser atropelado não paga mais.
 - "Ir pra lá" para cima de uma ponte deixa na ponte. Antes, a pessoa chegava nela e caía no rio assim que a rua acabava de montar.
 - Tiro de lado acerta quem dirige em todos os carros. Em 34 modelos, a bala que entrava pelo alto da porta parava na lata.

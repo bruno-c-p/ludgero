@@ -149,7 +149,7 @@ pub enum Passo_ { Anda, Maca, Abre, Puxa, Chega, Senta, Empurra, Desce, Larga, F
 pub struct Embarque {
     pub tem: bool = false, pub i: u64 = 0, pub passo: Passo_ = .Anda, p: [[f32; 2]; 6] = [[0.0f32; 2]; 6], n: u64 = 0, k: u64 = 0
     t: f32 = 0.0, total: f32 = 0.0, pub s: f32 = 0.0, lado: f32 = 1.0, corre: bool = false, pub tomei: bool = false, solto: [bool; 2] = [false; 2], preso: bool = false
-    saiu: [u32; 2] = [0u32; 2]
+    saiu: [u32; 2] = [0u32; 2], anchor: [f32; 2] = [0.0f32; 2]
 }
 
 const T_MACA: f32 = 0.20
@@ -555,7 +555,11 @@ pub fn Jogo.embarcando(mut j: Jogo, dt: f32) {
     let no_carro = v.yaw - 1.5708 * e.lado
     match e.passo {
         .Anda => {
-            if hip(j.eu.vx, j.eu.vz) > 0.3 { e.t = 0.0 }
+            // Pushing against a wall keeps the speed up without moving, so being stuck is staying on the same spot
+            if hip(j.eu.x - e.anchor[0], j.eu.z - e.anchor[1]) > 0.15 {
+                e.anchor = [j.eu.x, j.eu.z]
+                e.t = 0.0
+            }
             if e.t > 0.5 { e.preso = true }
             let q = ao_lado(v, e.p[e.k][0], e.p[e.k][1])
             if e.k + 1 < e.n && hip(q[0] - j.eu.x, q[1] - j.eu.z) < 0.22 {

@@ -178,3 +178,11 @@ test('14cc8295: na moto, o direcional todo para a frente acelera sem puxar o gra
       assert.ok(Math.hypot(mx, mz) <= .901, `o dedo manda ${Math.hypot(mx, mz).toFixed(2)} para o jogo, que na borda conta como correr e empina`); assert.ok(!correr.has('ShiftLeft') && !correr.has('ShiftRight'), 'o direcional apertou o Shift'); if (z / l > .9) assert.ok(correr.has('Dedo'), 'todo para a frente, a moto não acelera'); }
   });
 });
+
+test('de carona, o para-brisa que cai numa batida menor não joga ninguém, e a batida que joga quem dirige joga também a carona', () => {
+  const j = amigo(), [x, z] = LUGARES[0], PARABRISA = 1 << 29 | 7 << 3; j.e.jogo_vai(j.j, x + 2, z, 0, 15); j.passo(.05); j.pronto();
+  const roda = (lata, dirige, n) => { for (let k = 0; k < n; k++) { const v = veiculo(j, 'fusca', x, z, 0, 2).slice(0, 21); v[3] = dirige; v.push(0, 0, 0, lata); bia(j, pessoa(j, x, z, dirige ? 'sit' : 'idle', dirige ? 'a-1' : 0), v); j.anda(1); } };
+  const senta = () => { chega(j, pessoa(j, x, z, 'sit', 'a-1'), veiculo(j, 'fusca', x, z, 0, 2)); roda(0, 1, 60); assert.match(j.frase(), /pegar carona/, 'não ofereceu carona: o caso não prova nada'); j.entra(); roda(0, 1, 150); assert.equal(j.n(7), 0, 'não sentou de carona: o caso não prova nada'); };
+  senta(); roda(PARABRISA, 1, 30); assert.equal(j.n(7), 0, 'a carona voou com quem dirige ainda sentado');
+  roda(0, 1, 10); roda(PARABRISA, 0, 3); assert.equal(j.n(7), 1, 'quem dirigia voou e a carona ficou'); assert.ok(j.n(49) > .5, 'a carona desceu em pé, em vez de voar');
+});

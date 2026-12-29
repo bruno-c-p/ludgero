@@ -51,6 +51,8 @@ pub fn Carrinho.pilotar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, fora: bool
             c.marcha = m
             f += fi.acc * (0.8f32 + MARCHA[m.to_u64()] * 0.25) * th * peso * (if fora { 0.8f32 } else { 1.0f32 }) * (if c.corte > 0.0 { 0.15f32 } else { 1.0f32 }) * puxa * dt
         }
+    } else if th > 0.0 {
+        f += std.f32.min(0.0f32 - f, (if fi.pedala { 6.0f32 } else { 9.6f32 }) * fi.freio * mu * th * dt)
     } else if th < 0.0 && f < 0.5 {
         f = std.f32.max(-2.2, f - 2.5 * dt)
     } else if th < 0.0 {

@@ -1,113 +1,113 @@
-# Padrão do jogo (leia antes de mexer)
+# Game conventions (read before changing anything)
 
-> O jogo agora é a versão em Blood (`blood/README.md`). As partes daqui que falam de three.js, `core.js`, materiais e programas valem para `pipeline/gerador/`, o jogo antigo guardado como ferramenta que grava o mapa. As de acabamento, limites, veículos, cor e cidade valem para os dois. Os testes `tests/foto.sh` e `tests/webgpu.mjs` saíram: estão no commit `0eb5570`.
+> The game is now the Blood version (`blood/README.md`). The parts here about three.js, `core.js`, materials and shader programs apply to `pipeline/gerador/`, the old game kept as the tool that records the map. The parts about finish, limits, vehicles, color and the city apply to both. The tests `tests/foto.sh` and `tests/webgpu.mjs` are gone: they are in commit `0eb5570`.
 
-Mundo aberto de São Ludgero/SC no navegador, em português. Sandbox livre: **sem história e sem placar**. As entregas de motoboy são opcionais. O dinheiro serve para usar os comércios, e quem fica sem ganha o bastante para continuar. A meta de acabamento é foto de rua: tudo que o jogador vê a 2 metros precisa ter relevo, espessura e desgaste. Caixa lisa, textura esticada, objeto flutuando ou repetição óbvia não passam.
+An open world of São Ludgero, Santa Catarina, in the browser. Text the player sees or hears is in Brazilian Portuguese; code and documentation are in English, following [CONTRIBUTING.md](CONTRIBUTING.md). Free sandbox: **no story and no score**. The motorcycle deliveries are optional. Money is for using the shops, and anyone who runs out earns enough to continue. The target finish is a street photo: everything the player sees from 2 meters away needs relief, thickness and wear. A smooth box, a stretched texture, a floating object or obvious repetition does not pass.
 
-## Técnica
-- Three.js 0.187 em `pipeline/gerador/vendor`, módulos ES sem build e sem dependência nova. Só entra asset com licença livre anotada em `game/mat/LICENCAS.csv` (CC0, MIT, CC BY, Apache-2.0). Imagem do Google é só para olhar, nunca para usar.
-- Metros. Origem na Igreja Matriz, x = leste, z = sul, y = cima. `H(x,z)` altura do chão, `surf(x,z)` tipo do chão (1 asfalto, 2 lajota, 3 terra, 4 calçada, 5 prédio, 6 água, 8 praça, 0 resto), `along(rua,d)` ponto e direção numa rua, `addSolid` colisão de carro e volume fechado. Quem anda a pé bate na malha desenhada: toda malha sólida nova passa por `maciça(malha)` de `corpo.js` (peça repetida: `maciça(geometria, matriz)`), e `tests/robo.sh` tem que dar 0 em `dentro`. A calçada fica 0,17 m acima de `H`, a rua 0,05 m.
-- Geometria estática: `Geo` de `core.js` (`G.col` cor linear via `hex()`, `G.par=[tipo,semente,largura,altura]`, `G.box/cyl/sph/quad/tri/torus`, `G.m` matriz). Os prédios entram na malha do bloco de 256 m (`W.geo(x,z)`), então geometria nova ali não custa draw call. Os tipos de material ficam no shader `FC` de `buildings.js`: 1 parede com janelas, 2 vitrine, 3 metal, 4 liso, 5/6 tijolo, 10 telha, 11 telha metálica, 12 laje, 13 madeira, 14 vidro, 20 placa, 22 metal polido, 23 lâmpada, 24 plástico.
-- Objeto repetido: `InstancedMesh`, com versão simples ou sumiço por distância.
-- Materiais: `std()`/`hook()` de `core.js`, com `key` única. Uniformes comuns em `U` (`uTime`, `uNight`, `uWet`, `uSun`, `uNoise`). Tudo precisa funcionar de noite e na chuva.
+## Technique
+- Three.js 0.187 in `pipeline/gerador/vendor`, ES modules with no build step and no new dependencies. Only assets with a free license recorded in `game/mat/LICENCAS.csv` get in (CC0, MIT, CC BY, Apache-2.0). Google imagery is only for looking at, never for using.
+- Meters. Origin at the Igreja Matriz, x = east, z = south, y = up. `H(x,z)` ground height, `surf(x,z)` ground type (1 asphalt, 2 paving block, 3 dirt, 4 sidewalk, 5 building, 6 water, 8 square, 0 everything else), `along(rua,d)` point and direction on a street, `addSolid` car collision and closed volume. Whoever is on foot collides with the drawn mesh: every new solid mesh goes through `maciça(malha)` in `corpo.js` (repeated part: `maciça(geometria, matriz)`), and `tests/robo.sh` must report 0 for `dentro`. The sidewalk is 0.17 m above `H`, the street 0.05 m.
+- Static geometry: `Geo` in `core.js` (`G.col` linear color through `hex()`, `G.par=[type,seed,width,height]`, `G.box/cyl/sph/quad/tri/torus`, `G.m` matrix). Buildings go into the mesh of their 256 m block (`W.geo(x,z)`), so new geometry there costs no draw call. The material types are in the `FC` shader in `buildings.js`: 1 wall with windows, 2 shop window, 3 metal, 4 smooth, 5/6 brick, 10 roof tile, 11 metal roofing, 12 concrete slab, 13 wood, 14 glass, 20 sign, 22 polished metal, 23 lamp, 24 plastic.
+- Repeated object: `InstancedMesh`, with a simple version or distance culling.
+- Materials: `std()`/`hook()` in `core.js`, with a unique `key`. Shared uniforms in `U` (`uTime`, `uNight`, `uWet`, `uSun`, `uNoise`). Everything has to work at night and in the rain.
 
-## Limites
-- Vista de rua no centro: até 900 draw calls e 3 milhões de triângulos somando sombra. Carregamento até 15 s num notebook comum. `game/` inteiro abaixo de 20 MB.
-- Tudo respeita a qualidade `q` (0 leve, 1 médio, 2 alto).
-- Veículo novo (o formato está em "Ficha de veículo", no fim): cada um é `nome.bin`, o que se vê da rua, e `nome.perto.bin`, o detalhe e o interior, que só desce quando alguém chega a 32 m. Limites, cobrados por `npm run assa` e por `node pipeline/frota/confere.mjs nome`: carro com 306 mil triângulos somando tudo, 33 mil na malha do meio, 4,5 mil na de longe, 0,75 MB o arquivo da rua e 2,4 MB os dois; moto com 112, 21 e 3 mil, 0,35 e 0,8 MB. Na rua andam 8 carros e 4 motos diferentes por vez. Não estacione veículo novo perto da praça: ele desceria na abertura.
-- Malha nova em `game/arv`, `game/arv/q` ou `game/data/frota` passa por `node pipeline/aperta.mjs arquivo.bin`: fica com um terço do tamanho sem perder nada, e quem lê com `gunzip()`, `glb()` ou `Frota` já desfaz sozinho. `npm run assa` e `monta.py` fazem isso no fim.
-- Quadra da cidade: `monta.py` já refaz a versão de longe e `game/arv/q/lista.json` (`node pipeline/quadras.mjs NOME`). O jogo descobre as quadras por essa lista; não há nome para acrescentar no código. Conflito na lista ou em `q/longe/`? Rode `node pipeline/quadras.mjs` sem nomes. A malha só está na cena a menos de 460 m do jogador; parede, planta e luz valem sempre. Teste que depende de todas: `?test=1` já abre com tudo, e `T.Quadras.prontas()` espera o que falta (`&aos_poucos=1` liga a chegada por distância).
+## Limits
+- Street view downtown: up to 900 draw calls and 3 million triangles, shadows included. Loading up to 15 s on an ordinary laptop. All of `game/` below 20 MB.
+- Everything respects the quality `q` (0 light, 1 medium, 2 high).
+- New vehicle (the format is in "Vehicle spec", at the end): each one is `nome.bin`, what is seen from the street, and `nome.perto.bin`, the detail and interior, which only downloads when someone comes within 32 m. Limits, enforced by `npm run assa` and by `node pipeline/frota/confere.mjs nome`: a car with 306 thousand triangles in total, 33 thousand in the middle mesh, 4.5 thousand in the far one, 0.75 MB for the street file and 2.4 MB for both; a motorcycle with 112, 21 and 3 thousand, 0.35 and 0.8 MB. At any time, 8 different cars and 4 different motorcycles drive the streets. Do not park a new vehicle near the square: it would download during startup.
+- A new mesh in `game/arv`, `game/arv/q` or `game/data/frota` goes through `node pipeline/aperta.mjs arquivo.bin`: it ends up at a third of the size without losing anything, and whatever reads it with `gunzip()`, `glb()` or `Frota` already unpacks it. `npm run assa` and `monta.py` do this at the end.
+- City block: `monta.py` already rebuilds the far version and `game/arv/q/lista.json` (`node pipeline/quadras.mjs NOME`). The game discovers the blocks through that list; there is no name to add in the code. Conflict in the list or in `q/longe/`? Run `node pipeline/quadras.mjs` with no names. The mesh is only in the scene less than 460 m from the player; wall, footprint and light always apply. For a test that depends on all of them, `?test=1` already opens with everything, and `T.Quadras.prontas()` waits for what is missing (`&aos_poucos=1` turns on arrival by distance).
 
-## Só o que aparece
-- `tapado.js` lê, quadro sim, quadro não, a profundidade reduzida do que foi desenhado, e o que está todo atrás dela não é desenhado. Só funciona com `?tapa=1`. Vale sozinho para lotes, terreno e árvores. Coisa nova e parada que não entra em lote pergunta `tapada(cam, x0, y0, z0, x1, y1, z1)` com uma caixa que a contenha inteira, antes de se pôr na cena daquele quadro.
-- Folha com recorte: material com `folha2()` e, junto da malha, `previa(malha)`. O `fc` tem de terminar com o recorte pronto em `diffuseColor.a`. Essa `previa` é a primeira coisa do quadro, antes das paredes, para nada ser pintado atrás da copa.
-- Mexeu em material ou programa? Rode `node tests/webgpu.mjs` antes de juntar: o WebGPU, padrão no Chrome do Mac, recusa coisas que o WebGL aceita (código depois de um `return` solto no `main`, por exemplo). Ao medir com `&gpu`, confira que `gpu` continua no endereço: se um programa falha, a página recarrega sozinha no WebGL.
-- Para comparar: `?medir&par=com descarte,sem previa,folha depois` alterna cada versão com o jogo normal na mesma rodada e dá a mediana da diferença (`dif`, em ms; se `meio` não cruza o zero, é de verdade). `&cena=bairro noite&em=x,z,ângulo` escolhe o lugar, e `?tapa=1` liga o descarte, que vem desligado porque o processador que ele gasta quase empata com o que poupa. `?previa=0` desliga a folha em duas passadas; em tela de toque ela começa desligada até ser medida no celular, e `?previa=1` liga.
+## Only what is visible
+- Every other frame, `tapado.js` reads the reduced depth of what was drawn, and whatever is entirely behind it is not drawn. It only works with `?tapa=1`. It applies automatically to batches, terrain and trees. Something new and static that does not go into a batch asks `tapada(cam, x0, y0, z0, x1, y1, z1)`, with a box that contains all of it, before adding itself to that frame's scene.
+- Cutout foliage: a material with `folha2()` and, next to the mesh, `previa(malha)`. The `fc` must end with the cutout ready in `diffuseColor.a`. That `previa` is the first thing in the frame, before the walls, so nothing gets painted behind the canopy.
+- Changed a material or shader program? Run `node tests/webgpu.mjs` before merging: WebGPU, the default in Chrome on the Mac, rejects things WebGL accepts (code after a stray `return` in `main`, for example). When measuring with `&gpu`, check that `gpu` is still in the address: if a program fails, the page reloads itself in WebGL.
+- To compare: `?medir&par=com descarte,sem previa,folha depois` alternates each version with the normal game in the same run and gives the median difference (`dif`, in ms; if `meio` does not cross zero, it is real). `&cena=bairro noite&em=x,z,ângulo` chooses the place, and `?tapa=1` turns on culling, which is off by default because the processor time it spends nearly equals what it saves. `?previa=0` turns off two-pass foliage; on touch screens it starts off until it is measured on a phone, and `?previa=1` turns it on.
 
-## Materiais escaneados
-`pipeline/gerador/js/mat.js` carrega 31 camadas (lista e tamanho real em `pipeline/materiais.py`) em duas pilhas, `uPm` (cor + rugosidade) e `uPn` (normal x, y, oclusão, altura), disponíveis em TODO material feito com `std()`/`hook()`:
-- `esc(camada, metros)` enche `mA` e `mB`; `escR` faz o mesmo sem repetição visível (gira e desloca o material a cada mancha; `escD` só desloca, para telha e tábua; `escL` sorteia cada lajota sextavada); `rel(camada)` devolve a cor dividida pela média, para multiplicar pela cor do lugar.
-- normal: `normal=nmap(normal, uv, (mB.xy*2.-1.)*força)` no `fn`, com a mesma uv passada a `esc` (use `-v` quando v sobe).
-- oclusão: multiplique a cor por `mix(1., mB.b, .8)`.
-Nada de cor lisa nem de ruído de código onde existe camada escaneada. Precisa de outra? Os 48 materiais originais estão em `/tmp/work/mat/materiais`; acrescente no fim da lista e rode só a sua camada. Limite de 16 texturas por material (Mac): conte antes de somar.
+## Scanned materials
+`pipeline/gerador/js/mat.js` loads 31 layers (list and real size in `pipeline/materiais.py`) in two stacks, `uPm` (color + roughness) and `uPn` (normal x, y, occlusion, height), available in EVERY material made with `std()`/`hook()`:
+- `esc(camada, metros)` fills `mA` and `mB`; `escR` does the same without visible repetition (it rotates and shifts the material in each patch; `escD` only shifts, for tiles and boards; `escL` randomizes each hexagonal paving block); `rel(camada)` returns the color divided by the mean, to multiply by the local color.
+- normal: `normal=nmap(normal, uv, (mB.xy*2.-1.)*força)` in `fn`, with the same uv passed to `esc` (use `-v` when v goes up).
+- occlusion: multiply the color by `mix(1., mB.b, .8)`.
+No flat color or code-generated noise where a scanned layer exists. Need another? The 48 original materials are in `/tmp/work/mat/materiais`; append to the end of the list and run only your layer. Limit of 16 textures per material (Mac): count before adding.
 
-## Foco atual
-Só o entorno da Igreja Matriz: igreja, torre, praça, avenida Tombrock e as fachadas que dão de frente para a praça (raio de uns 130 m). O resto da cidade é fundo. Relevo real do levantamento aéreo do Estado.
-Régua: a imagem `/mnt/user-data/uploads/60e9fac5-image.png` (Manhattan feita por agentes) e os quadros em `/tmp/work/v/`. Compare lado a lado, na altura do olho (1,7 m), antes de dizer que terminou.
+## Current focus
+Only the surroundings of the Igreja Matriz: church, tower, square, Avenida Tombrock and the facades facing the square (a radius of about 130 m). The rest of the city is background. Real terrain from the State's aerial survey.
+Yardstick: the image `/mnt/user-data/uploads/60e9fac5-image.png` (Manhattan made by agents) and the frames in `/tmp/work/v/`. Compare side by side, at eye height (1.7 m), before saying you are done.
 
-## Cor e luz
-O jogo começa no fim de tarde (19h, sol a 14° no nor-noroeste, licença de cena para a frente da Matriz pegar luz de lado). Céu de foto HDRI (`game/ceu`, `pipeline/ceus.py`), que também dá a luz de ambiente e o reflexo. Sol quente, sombra com a cor do céu, névoa leve no fundo. Paredes brancas, gelo, cinza e areia são maioria; cor forte só em detalhe (porta, placa, toldo). Telha cerâmica alaranjada, asfalto cinza escuro neutro, lajota sextavada cinza gasta.
+## Color and light
+The game starts in late afternoon (19:00, sun at 14° in the north-northwest, artistic license so the front of the Matriz gets side light). Photographic HDRI sky (`game/ceu`, `pipeline/ceus.py`), which also provides the ambient light and reflections. Warm sun, shadows with the sky's color, light haze in the background. White, off-white, gray and sand walls are the majority; strong color only in details (door, sign, awning). Orange ceramic roof tiles, neutral dark gray asphalt, worn gray hexagonal paving blocks.
 
-## A cidade de verdade
-Sul de Santa Catarina, colonização alemã, cidade pequena e bem cuidada. Casas de alvenaria com telhado de quatro águas, varanda, grade ou muro baixo com portão, garagem com portão de alumínio, ar-condicionado split, antena, caixa-d'água azul. Comércio de um a três andares com platibanda, marquise, letreiro em caixa, vidro e porta de enrolar. Prédios de uns dez andares com sacada no centro. Poste de concreto com base pintada de branco e muita fiação. Avenida Mons. Frederico Tombrock asfaltada, com canteiro central. Calçada de paver ou cimento, com rampa na garagem. Morros verdes no fundo, rio Braço do Norte a oeste.
+## The real city
+Southern Santa Catarina, German settlement, a small and well-kept town. Masonry houses with hipped roofs, a porch, railings or a low wall with a gate, a garage with an aluminum door, split air conditioning, an antenna, a blue water tank. One- to three-story shops with a parapet, canopy, box sign, glass and a roll-up door. Buildings of about ten stories with balconies downtown. Concrete utility poles with a white-painted base and lots of wiring. Avenida Mons. Frederico Tombrock is asphalted, with a median. Sidewalks of pavers or cement, with a ramp at the garage. Green hills in the background, the Braço do Norte river to the west.
 
-## Como testar
-`tests/foto.sh cenario.js saida.jpg [largura altura]` roda o jogo sem GPU (uns 30 s) e monta as fotos. Cada bloco do cenário é separado por `---` e só fotografa se tiver `shot()` no texto. `vw(x,z,h, alvoX,alvoZ,alvoH, abertura)` põe a câmera onde quiser. Veja `tests/cenarios/vista-centro.js`. `T.sky.hour=21` muda a hora, `T.G`, `T.P`, `T.R.info.render` ajudam a medir. Linha com `ERR`, `EXC` ou `>` é erro: tem que sair limpo.
+## How to test
+`tests/foto.sh cenario.js saida.jpg [largura altura]` (scenario, output, width, height) runs the game without a GPU (about 30 s) and assembles the photos. Each block of the scenario is separated by `---` and only takes a photo if its text contains `shot()`. `vw(x,z,h, alvoX,alvoZ,alvoH, abertura)` puts the camera anywhere (`alvo` is the target, `abertura` the field of view). See `tests/cenarios/vista-centro.js`. `T.sky.hour=21` changes the time, and `T.G`, `T.P`, `T.R.info.render` help with measuring. A line with `ERR`, `EXC` or `>` is an error: the output must be clean.
 
-## Som
-Nenhum som é arquivo gravado: tudo é calculado. `game/js/som/sons.js` tem uma receita por som (passos, batidas, sinos, bichos, chuva), feita com as peças de `som/dsp.js` e gerada num worker enquanto o jogo carrega. O motor é sintetizado ao vivo em `som/motor.js` (AudioWorklet). `game/js/audio.js` põe cada som no mundo: `sfx.nome(x, y, z)` toca num ponto (sem posição = no jogador), com distância, abafamento atrás de parede, dentro do carro e dentro da igreja. Som novo: escreva a receita, confira nível e espectro antes de ligar, e use um dos grupos de volume (`veic`, `amb`, `gente`, `menu`) para o controle das Opções valer.
+## Sound
+No sound is a recorded file: everything is computed. `game/js/som/sons.js` has one recipe per sound (footsteps, impacts, bells, animals, rain), made with the building blocks in `som/dsp.js` and generated in a worker while the game loads. The engine is synthesized live in `som/motor.js` (AudioWorklet). `game/js/audio.js` places each sound in the world: `sfx.nome(x, y, z)` plays at a point (no position = at the player), with distance, and muffling behind walls, inside the car and inside the church. For a new sound, write the recipe, check level and spectrum before wiring it up, and use one of the volume groups (`veic`, `amb`, `gente`, `menu`) so the control in Opções applies.
 
-Prédios usam dois programas de vídeo a partir do mesmo `FC` de `buildings.js`. O curto (`#define LISO`) desenha parede, telha, metal e madeira; o completo também tem loja, letreiro, janela com reflexo e pedra. Tipo novo e pesado leva número acima de 32 e fica dentro de `#ifndef LISO`; tipo leve e comum fica fora dele.
+Buildings use two shader programs built from the same `FC` in `buildings.js`. The short one (`#define LISO`) draws walls, roof tiles, metal and wood; the full one also has shops, signs, reflective windows and stone. A new, heavy type gets a number above 32 and stays inside `#ifndef LISO`; a light, common type stays outside it.
 
-## Materiais de veículo
+## Vehicle materials
 
-Todo veículo usa o mesmo material (`mat(u, tipo)` em `pipeline/gerador/js/frota/index.js`) e o mesmo reflexo (`pipeline/gerador/js/frota/rua.js`): uma rua de mentira com céu da hora, casas, asfalto e postes, refeita junto com o céu. Por quadro não custa nada. Veículo que monta material próprio passa por `comRua(material)` e põe `fl: BRILHO` no gancho.
+Every vehicle uses the same material (`mat(u, tipo)` in `pipeline/gerador/js/frota/index.js`) and the same reflection (`pipeline/gerador/js/frota/rua.js`): a fake street with the current sky, houses, asphalt and poles, rebuilt along with the sky. It costs nothing per frame. A vehicle that builds its own material goes through `comRua(material)` and puts `fl: BRILHO` in the hook.
 
-No gerador (`pipeline/frota/assa.js`, tabela `T`) escolha pelo nome, sem inventar cor de metal:
+In the generator (`pipeline/frota/assa.js`, table `T`) choose by name, without inventing metal colors:
 
-- `pintura`: verniz por cima da cor da ficha. Cor metálica entra na lista `metal` da ficha.
-- `cromo`: para-choque, friso, calota, aro de farol. `cromoR`: cromado gasto. `espelho`: só o vidro do retrovisor.
-- `rodaLiga`: roda de liga clara. `rodaEscura` ou `liga`: roda escura. `aluminio`, `motor`, `raio` e `bengala`: peças de moto. `roda`: aro de aço pintado. Nunca `cromo` nem branco em roda de liga.
-- `vidro`, `vidroF`, `vidroG`: janelas, do mais claro ao mais escuro. `lente` e `lenteG`: farol. `refletor` atrás da lente. `vermelho`, `ambar`, `re`: lanternas.
-- `borracha`, `plastico`, `preto`, `grade`, `pneu`: foscos, sem verniz.
-- Tipo 22: madeira envernizada, para aplique de painel (exemplo em `fusca_dentro.js`).
+- `pintura`: varnish over the color in the spec. A metallic color goes in the spec's `metal` list.
+- `cromo`: bumper, trim, hubcap, headlight ring. `cromoR`: worn chrome. `espelho`: only the mirror glass.
+- `rodaLiga`: light alloy wheel. `rodaEscura` or `liga`: dark wheel. `aluminio`, `motor`, `raio` and `bengala`: motorcycle parts. `roda`: painted steel rim. Never `cromo` or white on an alloy wheel.
+- `vidro`, `vidroF`, `vidroG`: windows, from lightest to darkest. `lente` and `lenteG`: headlight. `refletor` behind the lens. `vermelho`, `ambar`, `re`: tail, turn and reverse lights.
+- `borracha`, `plastico`, `preto`, `grade`, `pneu`: matte, without varnish.
+- Type 22: varnished wood, for dashboard trim (example in `fusca_dentro.js`).
 
-O quarto byte da cor de cada vértice guarda a oclusão: quanto do céu aquele canto enxerga (no vidro ele é a opacidade). `npm run assa` calcula sozinho; para refazer só isso em carro pronto, `node pipeline/frota/oclusao.mjs nome`. O pneu fica pelo menos 1 cm para dentro do arco: ajuste `EIXO.xd` e `EIXO.xt` em `nome_forma.js` e repita o valor em `ficha.eixo`, que só serve ao desenho.
+The fourth byte of each vertex color stores occlusion: how much sky that corner sees (on glass it is the opacity). `npm run assa` computes it by itself; to redo only that on a finished car, `node pipeline/frota/oclusao.mjs nome`. The tire sits at least 1 cm inside the arch: adjust `EIXO.xd` and `EIXO.xt` in `nome_forma.js` and repeat the value in `ficha.eixo`, which is only used for drawing.
 
-Para conferir, fotografe dentro do jogo, numa rua: num fundo vazio o cromado não tem o que refletir e sai branco.
+To check, take a photo inside the game, on a street: against an empty background, chrome has nothing to reflect and comes out white.
 
-## Carro visto de dentro
+## Car seen from inside
 
-O jogo tem câmera de dentro, então o interior é visto a uns 30 cm. O formato está em "Interior de veículo", no fim, e os exemplos são `fusca_dentro.js` e `gol_dentro.js`: `carro(0)` devolve também `interior`, `volante`, `limpadores` e `vivo`, e `npm run assa` grava tudo no `.bin`. O jogo desenha a face dos relógios, os ponteiros, os espelhos e as gotas (`pipeline/gerador/js/cabine.js`). Carro sem `vivo` abre a câmera do mesmo jeito, sem ponteiro nem espelho. Confere com `tests/foto.sh tests/cenarios/dentro.js saida.jpg`.
+The game has an interior camera, so the interior is seen from about 30 cm. The format is in "Vehicle interior", at the end, and the examples are `fusca_dentro.js` and `gol_dentro.js`: `carro(0)` also returns `interior`, `volante`, `limpadores` and `vivo`, and `npm run assa` writes everything to the `.bin`. The game draws the gauge faces, needles, mirrors and raindrops (`pipeline/gerador/js/cabine.js`). A car without `vivo` opens the camera the same way, without needles or mirrors. Check with `tests/foto.sh tests/cenarios/dentro.js saida.jpg`.
 
-## Ficha de veículo
+## Vehicle spec
 
-Vale para `game/js/frota/catalogo.js` e os arquivos ao lado dele.
+Applies to `game/js/frota/catalogo.js` and the files next to it. Field names are the ones the code reads today.
 
 ```text
-Catálogo da frota própria. Cada veículo mora num arquivo ao lado e em dois .bin em data/frota: nome.bin (o que se vê da rua) e nome.perto.bin (detalhe e interior), que pipeline/frota grava juntos.
-Veículo novo: só troque o arquivo dele, que já está na lista (null = ainda não existe). Tudo o que é dele vai ali dentro, som e mostrador também, para duas pessoas nunca mexerem no mesmo arquivo.
-Confira com node pipeline/frota/confere.mjs nome. Nome que não está na lista: um arquivo e uma linha aqui.
-A sala (servidor/src/sala.js) também lê daqui: nada de three nem de DOM neste arquivo e nos dos veículos.
-O nome é minúsculo, começa com letra e tem de 2 a 12 letras ou números; não pode ser moto, bici nem pm, que são de casa.
-Trânsito, vaga, letra no mapa, som e sala leem daqui; o modelo só é baixado quando o primeiro aparece.
-  ficha    medidas e física. eixo = [meia bitola da frente, de trás]; zf = z da roda da frente; wb = entre-eixos; r e tw = raio e largura do pneu. As rodas saem daqui, não do .bin
-           jeito = { … } é o caráter: o que muda em relação a PADRAO, em fisica.js (mola, marchas, torque, freio, volante, turbo, 4x4). Todo veículo tem um ponto forte e um fraco; tests/cenarios/carros.js compara todos
-  lugares  onde cada um senta, em metros do carro: em = raiz do corpo (x, chão, z do quadril); quadril = altura; costas = quanto deita; curva = quanto a coluna fecha;
-           pe = [afastamento, assoalho, z do tornozelo, ponta para cima]; volante = [x, y, z, raio]. 0 dirige, os outros são carona
-  rua      peso no trânsito e nas vagas (0 = não aparece sozinho), até .3; o Fusca, que está sempre na rua, vai até .6     letra  marca no mapa
-  picape: gl e sg cobrem só a cabine; cacamba na ficha diz onde dá para ficar em pé (formato em game/js/cacamba.js)
-  painel   na ficha: [x, y, meia distância] dos dois mostradores, para quem usa o tipo 5
-  motor    como é o som (os campos de TIPOS, em som/motor.js) e giro = [lenta, corte de giro, volume]; ou som = nome de um tipo que já existe
-  mostrador  desenho do painel visto de dentro (os campos de ESTILO, em cabine.js)       moto    1 = duas rodas, com motociclista
+Catalog of the in-house fleet. Each vehicle lives in a file next to the catalog and in two .bin files in data/frota: nome.bin (what is seen from the street) and nome.perto.bin (detail and interior), which pipeline/frota writes together.
+New vehicle: just replace its file, which is already in the list (null = does not exist yet). Everything that belongs to it goes in there, sound and gauges included, so two people never touch the same file.
+Check with node pipeline/frota/confere.mjs nome. A name not in the list: one file and one line here.
+The room (servidor/src/sala.js) also reads from here: no three and no DOM in this file or in the vehicle files.
+The name is lowercase, starts with a letter and has 2 to 12 letters or digits; it cannot be moto, bici or pm, which are built in.
+Traffic, parking spots, map letter, sound and room read from here; the model is only downloaded when the first one appears.
+  ficha    dimensions and physics. eixo = [half track at the front, at the rear]; zf = z of the front wheel; wb = wheelbase; r and tw = tire radius and width. The wheels come from here, not from the .bin
+           jeito = { … } is the character: what differs from PADRAO, in fisica.js (suspension, gears, torque, brakes, steering, turbo, 4x4). Every vehicle has a strength and a weakness; tests/cenarios/carros.js compares them all
+  lugares  where each person sits, in meters from the car: em = body root (x, floor, hip z); quadril = hip height; costas = how far they recline; curva = how much the spine curls;
+           pe = [spread, floor, ankle z, toe up]; volante = [x, y, z, radius]. 0 drives, the others are passengers
+  rua      weight in traffic and parking spots (0 = does not appear by itself), up to .3; the Fusca, always on the street, goes up to .6     letra  mark on the map
+  pickup: gl and sg cover only the cab; cacamba in ficha says where people can stand (format in game/js/cacamba.js)
+  painel   in ficha: [x, y, half distance] of the two gauges, for vehicles that use type 5
+  motor    what it sounds like (the fields of TIPOS, in som/motor.js) and giro = [idle, rev limit, volume]; or som = name of an existing type
+  mostrador  design of the dashboard seen from inside (the fields of ESTILO, in cabine.js)       moto    1 = two wheels, with a rider
 ```
 
-## Interior de veículo
+## Vehicle interior
 
-O que `pipeline/frota/dentro.js` espera de cada carro.
+What `pipeline/frota/dentro.js` expects from each car.
 
 ```text
-carro(0) devolve, além de corpo e roda:
-  interior    { material: malha }  tudo o que fica parado na cabine: painel, bancos, portas, forro, pedais, alavancas. Aguenta ser visto a 30 cm
-  volante     { material: malha }  no lugar, em metros do carro; gira em volta de vivo.volante
-  limpadores  [{ material: malha }, ...]  um por palheta, deitados no descanso, no lugar
-  vivo        o que o jogo precisa saber, gravado no cabeçalho do .bin e lido por pipeline/gerador/js/cabine.js:
-    olho         [x, y, z] do olho de quem dirige; os caronas saem daqui e de `lugares`
-    volante      { c: centro, n: eixo apontando para quem dirige }
-    limpadores   [{ p: eixo no vidro, n: normal do vidro para fora, e: direção da palheta no descanso, r: [começo, fim da borracha], ang: quanto varre }]; ang negativo varre para o outro lado
-    mostradores  [{ t, c, n, r, ... }] face virada para n. t: vel (max, passo), giro (max em mil), gas, temp; a = [ângulo do zero, do fim] em radianos a partir de cima, sentido do relógio; estilo: ver ESTILO em cabine.js
-                 t: 'bordo', w, h (meia largura e meia altura): computador de bordo; cor: 'ambar' (padrão) ou 'vermelho'
-                 t: 'luz', q: pisca | farol | oleo | bateria | freio;  t: 'lcd', w, h: visor laranja com a velocidade em números, a gasolina e a temperatura
-    espelhos     [{ c, n, w, h, o (1 = oval), olha: [para o lado, para cima, abertura em graus] }] o de dentro primeiro; olha é medido a partir de trás do carro
-    pendura      [x, y, z] de onde balança o terço, se tiver
+carro(0) returns, besides corpo and roda:
+  interior    { material: mesh }  everything that stays still in the cabin: dashboard, seats, doors, lining, pedals, levers. Holds up when seen from 30 cm
+  volante     { material: mesh }  in place, in meters from the car; rotates around vivo.volante
+  limpadores  [{ material: mesh }, ...]  one per wiper blade, lying at rest, in place
+  vivo        what the game needs to know, written to the .bin header and read by pipeline/gerador/js/cabine.js:
+    olho         [x, y, z] of the driver's eye; the passengers' come from here and from `lugares`
+    volante      { c: center, n: axis pointing at the driver }
+    limpadores   [{ p: pivot on the glass, n: outward normal of the glass, e: direction of the blade at rest, r: [start, end of the rubber], ang: how far it sweeps }]; a negative ang sweeps the other way
+    mostradores  [{ t, c, n, r, ... }] face turned toward n. t: vel (max, passo), giro (max in thousands), gas, temp; a = [angle at zero, at the end] in radians from the top, clockwise; estilo: see ESTILO in cabine.js
+                 t: 'bordo', w, h (half width and half height): trip computer; cor: 'ambar' (default) or 'vermelho'
+                 t: 'luz', q: pisca | farol | oleo | bateria | freio;  t: 'lcd', w, h: orange display with the speed in digits, the fuel and the temperature
+    espelhos     [{ c, n, w, h, o (1 = oval), olha: [sideways, up, field of view in degrees] }] the inside one first; olha is measured from behind the car
+    pendura      [x, y, z] where the rosary swings from, if there is one
 ```

@@ -133,7 +133,6 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
         j.junta.push(Junta.nova())
         j.capim.liga()
         j.beira.liga()
-        placa.Pagina.pede(21, "beira.bin")
     }
     j.pombos.liga()
     j.vacas.liga()
@@ -1898,6 +1897,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
             if !j.ja_abriu {
                 j.ja_abriu = true
                 j.piso.startup = false
+                if !j.p.rapido { placa.Pagina.pede(21, "beira.bin") } // tufts and fallen leaves: nothing waits for them, so they must not take the network from what startup needs
                 j.p.pede_inteira(0)
                 j.quadro = 0
                 // A primeira pose usa até 0,1 s para se assentar; com menos, o corpo aparece enterrado

@@ -28,6 +28,9 @@ float sorteio(float k){return fract(52.9829189*fract(dot(gl_FragCoord.xy+uSor*5.
 /// que está atrás dela, e pintar as duas. Um ponto inválido (NaN ou infinito, visto pelos bits) ficaria para sempre na imagem juntada.
 const FIM: str = r"
 void main(){main_();
+#if defined(SEM_AMOSTRAS)&&!defined(CHEIO)
+if(uC[38].w<.5&&SAI_.a<.5)discard;
+#endif
 #ifndef CELULAR
 if(uSor<.5||uC[38].w>.5)return;
 #ifndef CHEIO
@@ -371,7 +374,27 @@ priv fn Junta.liga(q: Junta, k: u64, p: Prog, tab: [f32]) needs { placa.Gl } {
 
 priv fn pinta_tela() needs { placa.Gl } { placa.Gl.pontos(placa.TRI, 3) }
 
-pub fn Junta.fecha(mut q: Junta, tab: [f32], nada: u32, sombra: u32, dirige: bool, ferida: [f32; 2], tonteira: f32) needs { placa.Gl } {
+priv fn Junta.brilha(q: Junta, tab: [f32], imagem: u32) needs { placa.Gl } {
+    for k in 0..NIVEIS {
+        let (a, b) = if k == 0 { (q.tw, q.th) } else { q.lados(A_BRILHO + k - 1) }
+        placa.Gl.liga_tex(0, placa.T2, if k == 0 { imagem } else { q.t[A_BRILHO + k - 1] })
+        q.liga(A_BRILHO + k, q.desce, tab)
+        placa.Gl.u4f(q.desce.uj, 1.0f32 / a.to_f32(), 1.0f32 / b.to_f32(), if k == 0 { 1.7f32 / tab[19] } else { 0.0f32 }, 0.0)
+        pinta_tela()
+    }
+    placa.Gl.liga(placa.MISTURA)
+    placa.Gl.mistura(1, 1)
+    for n in 1..NIVEIS {
+        let k = NIVEIS - n
+        let (a, b) = q.lados(A_BRILHO + k)
+        placa.Gl.liga_tex(0, placa.T2, q.t[A_BRILHO + k])
+        q.liga(A_BRILHO + k - 1, q.sobe, tab)
+        placa.Gl.u4f(q.sobe.uj, 1.0f32 / a.to_f32(), 1.0f32 / b.to_f32(), 0.0, 0.0)
+        pinta_tela()
+    }
+}
+
+pub fn Junta.fecha(mut q: Junta, tab: [f32], nada: u32, sombra: u32, dirige: bool, ferida: [f32; 2], tonteira: f32, sem: Sem, inteiro: u32) needs { placa.Gl } {
     placa.Gl.desliga(placa.PROFUNDIDADE)
     placa.Gl.desliga(placa.FACES)
     placa.Gl.desliga(placa.MISTURA)
@@ -381,24 +404,26 @@ pub fn Junta.fecha(mut q: Junta, tab: [f32], nada: u32, sombra: u32, dirige: boo
     let molhado = tab[21]
     let i = q.quadro_()
     placa.Gl.liga_tex(9, placa.T2, q.t_z)
+    if !sem.cantos {
+        placa.Gl.liga_tex(0, placa.T2, q.t_cena)
+        q.liga(A_REDUZ, q.reduz, tab)
+        pinta_tela()
+        placa.Gl.liga_tex(0, placa.T2, q.t[A_REDUZ])
+        q.liga(A_CANTO, q.cantos, tab)
+        pinta_tela()
+        placa.Gl.liga_tex(2, placa.T2, q.t[A_CANTO])
+        q.liga(A_LISO, q.alisa, tab)
+        pinta_tela()
+    }
     placa.Gl.liga_tex(0, placa.T2, q.t_cena)
-    q.liga(A_REDUZ, q.reduz, tab)
-    pinta_tela()
-    placa.Gl.liga_tex(0, placa.T2, q.t[A_REDUZ])
-    q.liga(A_CANTO, q.cantos, tab)
-    pinta_tela()
-    placa.Gl.liga_tex(2, placa.T2, q.t[A_CANTO])
-    q.liga(A_LISO, q.alisa, tab)
-    pinta_tela()
-    placa.Gl.liga_tex(0, placa.T2, q.t_cena)
-    let espelha = molhado > 0.01
+    let espelha = molhado > 0.01 && !sem.reflexo
     if espelha {
         q.liga(A_ESPELHO, q.espelho, tab)
         pinta_tela()
     }
     let dia = std.f32.max(0.0, 1.0f32 - noite * 2.0)
     let baixo = std.f32.max(0.0, 1.0f32 - std.f32.max(0.0, sol - 0.12) * 1.5)
-    let no_ar = (0.012f32 + 0.05 * baixo) * dia * (1.0f32 - molhado * 0.8)
+    let no_ar = if sem.ar { 0.0f32 } else { (0.012f32 + 0.05 * baixo) * dia * (1.0f32 - molhado * 0.8) }
     if no_ar > 0.0 {
         placa.Gl.liga_tex(3, placa.T2A, sombra)
         q.liga(A_AR, q.ar, tab)
@@ -409,7 +434,7 @@ pub fn Junta.fecha(mut q: Junta, tab: [f32], nada: u32, sombra: u32, dirige: boo
         pinta_tela()
     }
     let frente = tab[112] * tab[4] + tab[113] * tab[5] + tab[114] * tab[6]
-    let raios = std.f32.max(0.0, frente) * dia * std.f32.max(0.0, 1.0f32 - std.f32.max(0.0, sol - 0.35) * 2.5)
+    let raios = if sem.ar { 0.0f32 } else { std.f32.max(0.0, frente) * dia * std.f32.max(0.0, 1.0f32 - std.f32.max(0.0, sol - 0.35) * 2.5) }
     if raios > 0.01 {
         let a = (tab[104] * tab[4] + tab[105] * tab[5] + tab[106] * tab[6]) / (tab[104] * tab[104] + tab[105] * tab[105] + tab[106] * tab[106])
         let b = (tab[108] * tab[4] + tab[109] * tab[5] + tab[110] * tab[6]) / (tab[108] * tab[108] + tab[109] * tab[109] + tab[110] * tab[110])
@@ -418,12 +443,12 @@ pub fn Junta.fecha(mut q: Junta, tab: [f32], nada: u32, sombra: u32, dirige: boo
         pinta_tela()
     }
     placa.Gl.liga_tex(1, placa.T2, q.t[A_AR_LISO])
-    placa.Gl.liga_tex(2, placa.T2, q.t[A_LISO])
+    placa.Gl.liga_tex(2, placa.T2, if sem.cantos { inteiro } else { q.t[A_LISO] })
     placa.Gl.liga_tex(10, placa.T2, q.t[A_ESPELHO])
     placa.Gl.liga_tex(11, placa.T2, q.t[A_RAIOS])
     let p = q.compoe
     q.liga(A_COR, p, tab)
-    placa.Gl.u4f(p.ul, 1.0, if espelha { molhado } else { 0.0 }, if raios > 0.01 { raios * 0.03 } else { 0.0 }, no_ar)
+    placa.Gl.u4f(p.ul, if sem.cantos { 0.0 } else { 1.0 }, if espelha { molhado } else { 0.0 }, if raios > 0.01 { raios * 0.03 } else { 0.0 }, no_ar)
     placa.Gl.u4f(p.ut, i, q.n.to_f32(), q.jx, q.jy)
     placa.Gl.um4(p.um, q.volta_)
     if q.n > 0 { placa.Gl.uv4(q.u_b, q.caixas) }
@@ -452,7 +477,7 @@ pub fn Junta.fecha(mut q: Junta, tab: [f32], nada: u32, sombra: u32, dirige: boo
     q.vez = 1 - q.vez
     let imagem = q.t[para]
     let aberto_ = std.f32.min(0.45, (if dirige { 1.0f32 / 220.0 } else { 1.0f32 / 550.0 }) / limita(dt, 0.004, 0.1))
-    if !q.novo && std.f32.max(q.vista_, q.corpo_) * q.th.to_f32() * aberto_ > (if dirige { 0.7f32 } else { 4.0f32 }) {
+    if !sem.borrao && !q.novo && std.f32.max(q.vista_, q.corpo_) * q.th.to_f32() * aberto_ > (if dirige { 0.7f32 } else { 4.0f32 }) {
         placa.Gl.liga_tex(1, placa.T2, q.t[T_VAI])
         q.liga(A_LADRILHO, q.ladrilho, tab)
         placa.Gl.u4f(q.ladrilho.ut, q.tw.to_f32(), q.th.to_f32(), aberto_, i)
@@ -467,23 +492,7 @@ pub fn Junta.fecha(mut q: Junta, tab: [f32], nada: u32, sombra: u32, dirige: boo
         pinta_tela()
         imagem = q.t[A_BORRA]
     }
-    for k in 0..NIVEIS {
-        let (a, b) = if k == 0 { (q.tw, q.th) } else { q.lados(A_BRILHO + k - 1) }
-        placa.Gl.liga_tex(0, placa.T2, if k == 0 { imagem } else { q.t[A_BRILHO + k - 1] })
-        q.liga(A_BRILHO + k, q.desce, tab)
-        placa.Gl.u4f(q.desce.uj, 1.0f32 / a.to_f32(), 1.0f32 / b.to_f32(), if k == 0 { 1.7f32 / tab[19] } else { 0.0f32 }, 0.0)
-        pinta_tela()
-    }
-    placa.Gl.liga(placa.MISTURA)
-    placa.Gl.mistura(1, 1)
-    for n in 1..NIVEIS {
-        let k = NIVEIS - n
-        let (a, b) = q.lados(A_BRILHO + k)
-        placa.Gl.liga_tex(0, placa.T2, q.t[A_BRILHO + k])
-        q.liga(A_BRILHO + k - 1, q.sobe, tab)
-        placa.Gl.u4f(q.sobe.uj, 1.0f32 / a.to_f32(), 1.0f32 / b.to_f32(), 0.0, 0.0)
-        pinta_tela()
-    }
+    if sem.brilho { apaga_brilho(q.a[A_BRILHO]) } else { q.brilha(tab, imagem) }
     placa.Gl.desliga(placa.MISTURA)
     placa.Gl.liga_alvo(placa.ALVO, 0)
     placa.Gl.janela(0, 0, q.tw, q.th)

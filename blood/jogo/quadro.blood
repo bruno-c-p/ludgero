@@ -23,7 +23,9 @@ pub fn Jogo.tri(mut j: Jogo, n: u32, off: u32, copias: i32) needs { placa.Gl } {
     j.tris += (n / 3).to_u64() * copias.to_u64()
 }
 
-const RAIO: [f32; 3] = [28.0, 105.0, 380.0]
+pub const RAIO: [f32; 3] = [28.0, 105.0, 380.0]
+const RAIO_MEDIO: [f32; 3] = [28.0, 90.0, 220.0]
+const RAIO_CURTO: [f32; 3] = [28.0, 60.0, 120.0]
 
 priv fn luz_de(c: Ceu, x: f32, y: f32, z: f32, r: f32, lado: i32) -> [f32; 16] {
     let l = c.luz
@@ -150,7 +152,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     j.noite.acostuma(x, y, z, c.noite, limita(j.tempo - j.posou, 0.0, 0.1))
     j.noite.acompanha(x, z)
     j.anoitece(pl, x, y, z, c.noite, aceso)
-    j.tinta(39, c.rebate, 0.0)
+    j.tinta(39, c.rebate, RAIO[2] / j.raio[2] - 1.0)
     j.tinta(22, c.rebate_parede, 0.0)
     let andou = modulo(c.elev - j.ceu_visto)
     if j.ceu_passo == 0 && (andou > 1.0 || modulo(j.tempo_.chuva - j.chuva_vista) > 0.08) || andou > 4.0 {
@@ -247,8 +249,8 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     if junta {
         let v = j.pol.vida
         let dor = std.f32.max(j.pol.dor * 0.7, if v < 25.0 { 0.35f32 + 0.15 * std.f32.sin(j.tempo * 5.0) } else { 0.0f32 })
-        j.junta[0].fecha(j.tabela, j.p.nada, j.p.t_sombra, j.em() != .None, [dor, if j.pol.fim > 0.0 { 1.0 } else { 0.0 }], j.ve_dobrado())
-    } else { j.p.fecha(j.tabela, tw, th, j.ve_dobrado()) }
+        j.junta[0].fecha(j.tabela, j.p.nada, j.p.t_sombra, j.em() != .None, [dor, if j.pol.fim > 0.0 { 1.0 } else { 0.0 }], j.ve_dobrado(), j.sem, j.p.fosca)
+    } else { j.p.fecha(j.tabela, tw, th, j.ve_dobrado(), j.sem) }
     j.anota_dobra(f, vc)
     j.anota_passada()
     j.carta_na_tela(tw, th)
@@ -615,6 +617,19 @@ pub struct Guardada { c: [f32; 3] = [0.0f32; 3], luz: [f32; 3] = [0.0f32; 3], id
 @derive(Copy)
 pub struct Sombreando { k: u64 = 3, m: [f32; 16] = [0.0f32; 16], g: Guardada = Guardada {}, onde: u64 = 0 }
 
+/// Lado do mapa de sombra em pontos (0 é o do aparelho) e até onde ela vai: 0 curta, 1 média, 2 inteira. As três faixas são refeitas no quadro seguinte, que sai inteiro.
+@export("jogo_sombra")
+pub fn muda_sombra(h: u64, lado: u32, longe: u32) needs { placa.Gl } {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        j.p.muda_sombra(lado.to_i32())
+        j.raio = if longe == 0 { RAIO_CURTO } else if longe == 1 { RAIO_MEDIO } else { RAIO }
+        for k in 0..3u64 { j.sombras[k] = [0.0f32; 16] }
+        j.sombreando.k = 3
+        j.dobra.adiantou = false
+        j.dobra.pode = false
+    }
+}
+
 priv fn cabe_na_sombra(peso: f32) -> u64 { if peso > 2.5 { 40000 } else if peso > 1.5 { 60000 } else { 160000 } }
 
 priv fn parcelas(peso: f32, k: u64) -> u64 {
@@ -628,7 +643,7 @@ priv fn estacionado(v: Carrinho) -> bool { v.dono == .Ninguem && modulo(v.vx) + 
 priv fn Jogo.confere_parados(j: Jogo, k: u64, c: [f32; 3]) -> u32 {
     let t = j.soltos.l.len().to_u32() * 7919 + (if k == 0 && j.malhando() { 1u32 } else { 0u32 }) + (if k == 0 && j.arvore_parada() { 2u32 } else { 0u32 })
     for i in 0..j.carros.len() {
-        if hip(j.carros[i].x - c[0], j.carros[i].z - c[2]) > RAIO[k] * 1.5 || !estacionado(j.carros[i]) { continue }
+        if hip(j.carros[i].x - c[0], j.carros[i].z - c[2]) > j.raio[k] * 1.5 || !estacionado(j.carros[i]) { continue }
         t += ((i.to_u32() + 1) * 7919) ^ (((j.carros[i].x + 20000.0) * 8.0).to_u32() * 31 + ((j.carros[i].z + 20000.0) * 8.0).to_u32() * 1009)
     }
     t
@@ -658,7 +673,7 @@ priv fn Jogo.vencidas(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) 
         let vez = k == 0 || (k == 1 && j.dobra.inteiros % 2 == 0) || (k == 2 && j.dobra.inteiros % 6 == 1)
         j.guardadas[k].idade += 1
         if !vez && j.sombras[k][15] != 0.0 && j.pronto { continue }
-        let p: [f32; 3] = [x + f[0] * RAIO[k] * 0.65, y, z + f[2] * RAIO[k] * 0.65]
+        let p: [f32; 3] = [x + f[0] * j.raio[k] * 0.65, y, z + f[2] * j.raio[k] * 0.65]
         let g = j.guardadas[k]
         let d = hip(hip(p[0] - g.c[0], p[2] - g.c[2]), p[1] - g.c[1])
         let l = c.luz[0] * g.luz[0] + c.luz[1] * g.luz[1] + c.luz[2] * g.luz[2]
@@ -668,8 +683,8 @@ priv fn Jogo.vencidas(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) 
             if !(passou && g.malhas != malhas) && (if k == 2 { !passou || g.conta == j.confere_longe(x, z) } else { g.conta == j.confere_parados(k, g.c) }) { continue }
         }
         let nova = Guardada { c: p, luz: c.luz, idade: 0, conta: if k == 2 { j.confere_longe(x, z) } else { j.confere_parados(k, p) }, malhas: malhas }
-        let m = luz_de(c, p[0], p[1], p[2], RAIO[k], j.p.lado_sombra())
-        if k > 0 && !nunca && d < RAIO[k] * 0.8 && l > 0.9998 {
+        let m = luz_de(c, p[0], p[1], p[2], j.raio[k], j.p.lado_sombra)
+        if k > 0 && !nunca && d < j.raio[k] * 0.8 && l > 0.9998 {
             if j.sombreando.k == 3 { j.sombreando = Sombreando { k, m, g: nova, onde: 0 } }
             continue
         }
@@ -834,7 +849,7 @@ priv fn carro_na_faixa(m: [f32; 16], v: Carrinho) -> bool {
 }
 
 priv fn sombras(mut j: Jogo, x: f32, z: f32, refaz: [bool; 3], vivas: [bool; 3], reparte: bool) needs { placa.Gl } {
-    let lado = j.p.lado_sombra()
+    let lado = j.p.lado_sombra
     placa.Gl.liga(placa.PROFUNDIDADE)
     placa.Gl.sentido(0)
     placa.Gl.escreve_z(1)

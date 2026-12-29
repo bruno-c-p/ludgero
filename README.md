@@ -166,6 +166,8 @@ LUDGERO_REV=3db907d9^ node --test tests/propriedades/arquivos.test.mjs     # com
 
 `VEZES=<n>` multiplica os casos. `LUDGERO_WASM=<arquivo>` usa outro `jogo.wasm`, para conferir com um defeito posto de volta à mão. `PONTE=hoje`, junto com `LUDGERO_REV`, entrega os arquivos do jogo pela regra de hoje: sem isso, commit de antes do `9c194c7c` para em todo lugar, e a falha não é a que se procura.
 
+O GitHub roda todos em cada PR, em três partes ao mesmo tempo (`.github/workflows/propriedades.yml`). Teste que falha não é repetido: um caso que oscila deixa o PR vermelho.
+
 `tests/propriedades/defeitos.tsv` diz, conserto por conserto, qual propriedade o cobre, o que falta ou por que não dá.
 
 ## O que ainda não é fiel

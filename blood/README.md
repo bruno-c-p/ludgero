@@ -119,6 +119,24 @@ O mundo é cortado em pedaços de 512 m, e o jogo só tem na memória os que est
 
 Nada que dependa da altura do chão pode ser montado antes de `Mundo.tem` dizer que o pedaço está ali. Continuam inteiros na memória: as listas de prédios e ruas, as paredes que seguram quem bate, a lista das plantas postas à mão, a foto aérea e a máscara de mata.
 
+## Opções
+
+O menu tem quatro grupos: Gráficos, Controles, Som e Privacidade. `game/blood/ajustes.js` lê, confere e grava as escolhas em `gtasl_opt`. O que falta, vem estragado ou o aparelho não aceita vira o padrão, que é o jogo de quem nunca abriu Opções.
+
+| Opção | O que muda | Quando vale |
+| --- | --- | --- |
+| Leve, Médio, Bonito (`q`) | quanta gente e quantos carros, e a nitidez das roupas. Não mexe nas outras opções | na hora; roupas, ao recarregar |
+| Limite de quadros (`limite`) | pula quadros da tela para dar 30 ou 60 por segundo em média | na hora |
+| Suavização de bordas (`bordas`), só no celular | 0, 2 ou 4 amostras. O computador junta quadros no tempo e não usa amostras | ao recarregar |
+| Qualidade das sombras (`sombra`) | lado do mapa: 1024, 2048 e 3072 no computador, 1024, 1536 e 2048 no celular | na hora |
+| Distância das sombras (`longe`) | raio da última faixa: 120, 220 ou 380 m | na hora |
+| Efeitos (`sem`) | um bit para cada efeito desligado, na ordem de `Sem.de`, em `jogo/pintor.blood`. O celular só tem o brilho | na hora |
+| Mostrar FPS (`fps`) | quadros por segundo no canto | na hora |
+
+`?q=`, `?bordas=`, `?escala=` e `?fps` valem mais que a escolha gravada. `?medir`, `?custo` e `?partes` ignoram o limite de quadros. Com limite de 30 o quadro dobrado fica desligado: ele deixaria só 15 quadros inteiros por segundo. Com limite, os quadros por segundo não entram na telemetria, porque diriam a escolha e não o aparelho. Se a página cai no celular, `game/blood/diario.js` apaga a escala, as bordas e a qualidade das sombras.
+
+`node tests/blood/opcoes.mjs` confere cada opção no jogo.
+
 ## Teste longo
 
 `node tests/blood/horas.mjs` roda muitos minutos de jogo em segundos, sem desenhar, e acusa conta que estoura com o tempo. Rode antes de publicar.

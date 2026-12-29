@@ -112,6 +112,8 @@ One English term per concept. Use these names when writing new code or renaming 
 | `abertura` | startup | from opening the page to playable |
 | `soma` | hash | of a file. In calculations, a sum |
 | `pacote` | pack | small startup files sent together |
+| `folha` | page | in `folhas.blood`, a pair of GPU buffers shared by many meshes. Elsewhere, a leaf of a plant |
+| `tampa` | occluder | a solid that hides what is behind it |
 | `ajudante` | helper | a worker that unpacks files |
 
 ### Tools and tests

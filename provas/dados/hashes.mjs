@@ -4,8 +4,8 @@ const i = process.argv.indexOf('--muta'), MUTATED = i > 0 ? B + process.argv[i +
 const read = f => { const d = fs.readFileSync(f); if (f === MUTATED) { const c = Buffer.from(d); c[c.length - 1] ^= 1; return c; } return d; };
 const { SOMAS, CEDO, CEDO_CELULAR, CEDO_COMPUTADOR } = await import(B + 'somas.js');
 const version = fs.readFileSync(ROOT + 'pipeline/blood/versao.mjs', 'utf8'), packScript = fs.readFileSync(ROOT + 'pipeline/blood/pacotes.mjs', 'utf8');
-const DATA = eval(version.match(/const DADOS = (\[[^\]]*\])/)[1]);
-const core = new Function('gunzipSync', 'return ' + packScript.match(/function miolo[^\n]*/)[0])((await import('zlib')).gunzipSync);
+const DATA = eval(version.match(/const DATA_DIRS = (\[[^\]]*\])/)[1]);
+const core = new Function('gunzipSync', 'return ' + packScript.match(/function payload[^\n]*/)[0])((await import('zlib')).gunzipSync);
 const join = l => { const h = Buffer.alloc(4 + 4 * l.length); h.writeUInt32LE(l.length, 0); l.forEach((d, i) => h.writeUInt32LE(d.length, 4 + 4 * i)); return Buffer.concat([h, ...l]); };
 const hashOf = (d, n) => createHash('sha256').update(d).digest('hex').slice(0, n);
 

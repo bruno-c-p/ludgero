@@ -14,9 +14,7 @@ On a PR, CI runs `node pipeline/blood/origens.mjs <base>`: if the PR changes som
 
 A file that stops halfway, arrives wrong or never arrives is requested again, and if that fails the screen says so; `node tests/blood/rede_ruim.mjs` checks each case.
 
-The video programs that `jogo_novo` asks for are only written down during that call. `prepareBoot()`, in `ponte.js`, links them afterwards and gives the page back while the driver works, because any question about a program still compiling holds the page until it is ready. `warmCompressor()`, in `aperta.js`, does the same for the texture compressor. `node tests/blood/trava.mjs` checks it with a simulated slow driver.
-
-The small startup files come together in packs (`game/blood/pac`), and in Safari, which has opened Brotli by itself since 18.4, the data comes in a smaller twin, `x.b.bin`. `versao.mjs` rebuilds both when a file changes (`pipeline/blood/pacotes.mjs`; if a lot changes, it takes about 3 minutes). If one of them fails, the usual file is used. On computers, three helpers outside the page (`game/blood/ajudantes.js`) open the photos and unpack the data, and one remains after startup. Phones have no helpers, because they raised Safari's memory peak; `?ajudantes=1` or `?ajudantes=1d` (data only) turns them on, for measuring. To compare: `?sem=pacotes`, `?sem=brotli`, `?sem=ajudantes`.
+The small startup files come together in packs (`game/blood/pac`), and in Safari, which has opened Brotli by itself since 18.4, the data comes in a smaller twin, `x.b.bin`. `versao.mjs` rebuilds both when a file changes (`pipeline/blood/pacotes.mjs`; if a lot changes, it takes about 3 minutes). If one of them fails, the usual file is used. On computers, three helpers outside the page (`game/blood/ajudantes.js`) open the photos and unpack the data, and one remains after startup. Phones have one, for data only: three that also opened photos raised Safari's memory peak. A file is unpacked only when the game is ready to take it, so at most four unpacked files wait at a time, and it comes back as a moved buffer. The helpers also find what hides behind the walls of each city block (`jogo/caps.blood`), in a second copy of `jogo.wasm` that shares nothing with the game: the block goes on screen first, and the result, which only saves drawing, arrives later. If a helper crashes or stays silent for 20 s, or 8 MB of these jobs already wait, the page does the work itself. `?ajudantes=0` turns them off and `?ajudantes=3d` asks for three, data only, for measuring. To compare: `?sem=pacotes`, `?sem=brotli`, `?sem=ajudantes`.
 
 `game/blood/aperta.js` is the exception: it compresses each photo on the GPU itself when it arrives (BC7 and BC5 on computers, ASTC and EAC on phones), so it takes a quarter of the memory. It runs a trial first; if the GPU gets it wrong, the photos stay uncompressed.
 
@@ -31,6 +29,7 @@ A weak GPU (Mali-G57 and similar; `placaFraca`, in `game/blood/aparelho.js`) get
 | `placa/gl.blood` | the functions the bridge offers |
 | `jogo/jogo.blood` | state, block loading, input and camera |
 | `jogo/quadro.blood`, `pintor.blood`, `sombreado.blood` | drawing each frame, and the shaders |
+| `jogo/caps.blood` | the job a helper of the page runs to find what hides behind the walls of a block |
 | `jogo/mundo.blood`, `cidade.blood`, `ruas.blood`, `avulsas.blood`, `bosque.blood` | terrain, buildings, streets, trees |
 | `jogo/fisica.blood`, `frota.blood` | vehicles and the person on foot |
 | `jogo/efeitos.blood` | rain, wet ground, lightning, smoke, dust, sparks and tire marks |
@@ -125,7 +124,7 @@ The spoiler and the new wheels only become meshes when the first car that uses t
 
 ## Car weight
 
-The player's tires grip less per kilo the more load they carry (`rende`, in `jogo/fisica.blood`). Under braking the weight moves to the front, in a corner it moves to the outside wheels, and the spec in `game/js/frota` decides how much: `peso` (the share that sits on the front), `cg` (the height) and `eixo` (the track). `mola` says how long it takes to get there. That is why the Onix understeers and the Opala lets its rear go without rules of their own. Traffic does not go through this calculation. The rear only slides further for someone accelerating while steering into the turn; with the steering released the car straightens itself. `node --test tests/propriedades/peso.test.mjs` checks this, and `VER=1` shows the numbers.
+The player's tires grip less per kilo the more load they carry (`rende`, in `jogo/fisica.blood`). Under braking the weight moves to the front, in a corner it moves to the outside wheels, and the spec in `game/js/frota` decides how much: `peso` (the share that sits on the front), `cg` (the height) and `eixo` (the track). `mola` says how long it takes to get there. That is why the Onix understeers and the Opala lets its rear go without rules of their own. Traffic does not go through this calculation. The rear only slides further for someone accelerating while steering into the turn; with the steering released the car straightens itself gradually (`HANDS_OFF`). While the player steers, only the tires can straighten it, also when the handbrake is released (`drift_release.test.mjs`). `node --test tests/propriedades/peso.test.mjs` checks this, and `VER=1` shows the numbers.
 
 ## Damage
 
@@ -165,6 +164,22 @@ The world is cut into 512 m chunks, and the game only keeps in memory the ones a
 | `game/blood/piso/N.bin` | asphalt and sidewalk | `pele.mjs` and `reparte.py` |
 
 Nothing that depends on ground height can be assembled before `Mundo.tem` says the chunk is there. These stay whole in memory: the lists of buildings and streets, the walls that stop whoever hits them, the list of hand-placed plants, the aerial photo and the woods mask.
+
+## Occlusion buffer and SIMD
+
+Blood turns WebAssembly SIMD on by default, and `jogo.wasm` has always needed it to load. Vector code goes in Blood itself, with `std.simd`: a separate module would add a crossing between memories and gain nothing. `BLOOD_CPU=-mno-simd128` builds the whole game without SIMD, but the page does not ship that build.
+
+`Oculto.poe` draws the walls into a 128 by 96 depth buffer, four cells at a time (`fill_span`), and `Oculto.fecha` takes the minimum of each 8 by 8 block the same way. Both give the same bits as one cell at a time. `node provas/desenho/_occlusion_simd.mjs [commit]` checks that in real scenes against another commit, on the computer and phone settings, and times both.
+
+On a busy M1, in node, drawing the buffer takes 25 to 67 microseconds instead of 43 to 96, about 1% of the processor time of a frame. Built without SIMD, the new code takes 30 to 87.
+
+Tried and left out: vectors in `Oculto.livre`. Its rows have at most eight cells, and there was no clear gain.
+
+What is left, to be measured before it is changed:
+
+- `quadras`, 6 to 16% of the frame: `ve_caixa` tests one box against one plane at a time and usually stops early. Four boxes at once needs the boxes stored by column.
+- `Relevo.altura`, 5 to 14%: one point at a time, called from physics. Any change there has to keep the same bits.
+- The time on phones and in Safari, which has only been measured in node so far.
 
 ## Options
 

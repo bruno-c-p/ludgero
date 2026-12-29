@@ -2,8 +2,8 @@
 
 ## Próxima versão
 
-**Abertura**
-- A página não trava mais em 0% enquanto a placa de vídeo prepara os desenhos. Isso acontecia mais na primeira abertura e depois de uma versão nova, e o navegador podia mostrar "Página sem resposta". Agora a barra anda nessa etapa.
+**Abertura no Windows**
+- O jogo abre mais rápido no computador, principalmente no Firefox, e a página não fica mais parada na logo nem em 92% enquanto a placa de vídeo prepara os desenhos. A tela mostra quantos já ficaram prontos.
 
 **Pausa com abas**
 - A pausa agora é uma tela só, com abas no topo: Jogo, Sala, Opções e Ajuda. Os controles e os créditos ficam em Ajuda, separados em a pé, no veículo e drone. A hora e o dinheiro aparecem no topo.
@@ -283,6 +283,7 @@
 - O trânsito do centro voltou a andar: uma grade atravessava a Rua Álvaro Becker e segurava os carros. Carro estacionado também não fica mais dentro do cruzamento.
 
 **Fluidez**
+- Uma parte da montagem das quadras da cidade saiu do caminho do jogo: um ajudante faz essa conta por fora, ao abrir e ao chegar em ruas novas. No celular, ele também abre os arquivos da cidade. A imagem fica igual.
 - No Chrome do Mac o jogo agora desenha pelo WebGPU, o jeito mais novo de usar a placa de vídeo no navegador, e o quadro sai uns 40% mais rápido nas ruas à noite, com a mesma imagem. Se falhar, volta sozinho ao de sempre. `?gl` no fim do endereço força o de sempre, e `?gpu` liga o novo nos outros computadores.
 - No Chrome do Mac, a cidade não pisca mais em preto quando uma textura muda no meio do desenho do quadro.
 - A imagem não para mais na primeira vez que se passa para a câmera de dentro do carro, nem quando a primeira chuva molha o chão: essa preparação agora acontece atrás da tela de carregar.

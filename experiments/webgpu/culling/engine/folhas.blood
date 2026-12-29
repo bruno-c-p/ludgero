@@ -1,0 +1,6 @@
+
+/// Where a piece of the mesh lives, for the culling experiment: page and first index.
+pub fn Vaga.place(g: Vaga) -> (u32, u32) { (g.folha.to_u32(), g.i0.to_u32()) }
+
+/// One line per page: vertices, indices, vertex array, vertex buffer, index buffer and bytes per index. An empty page has zeros.
+pub fn Folhas.export_into(f: Folhas, mut out: Vec<f32>) { for p in f.l { for v in [p.nv.to_u32(), p.ni.to_u32(), p.vao, p.vbo, p.ibo, p.largo.to_u32()] { out.push(std.f32.from_bits(v)) } } }

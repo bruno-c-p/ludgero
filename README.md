@@ -77,7 +77,7 @@ The game is written in Blood and compiled to WebAssembly. The code is in `blood/
 | `game/data`, `arv`, `gente`, `mat`, `ceu`, `voz` | map, meshes, people, materials, skies and voice lines |
 | `servidor/` | rooms and publishing |
 | `pipeline/` | everything that generates the data |
-| `pipeline/gerador/` | the old three.js game, kept only as a tool: it does not go to the site. The programs in `pipeline/blood/` open it in a browser to record streets, ground, trees, street furniture and dashboards for the Blood version |
+| `pipeline/gerador/` | the old three.js game, kept only as a tool: it does not go to the site. The programs in `pipeline/blood/` open it in a browser to record streets, ground, trees, street furniture and dashboards for the Blood version. It loads one 8192 m square at a time, so set `MAP_WINDOW=north` or `MAP_WINDOW=south` |
 
 The last version where the old game is playable is commit `0eb5570`.
 
@@ -139,6 +139,8 @@ node tests/blood/android.mjs      # opens as on an Android with a limited GPU, a
 node tests/blood/arvores.mjs      # the light phone mesh must not remove a tree, shrub or nearby part
 node tests/blood/trajes.mjs       # intact, damaged and complete car: the three programs render the same as the earlier single program
 node tests/blood/pausa.mjs        # when paused the game stops rendering, resumes when needed, and never stops in a room
+node tests/blood/slow_shaders.mjs # the page stays alive while a slow GPU builds the programs one at a time, like Firefox on Windows
+node tests/startup/measure.mjs --browser=<executable> --kind=firefox   # times the startup in a real browser: screens, WebGL calls and stalls
 node tests/blood/benchmark.mjs    # the Benchmark button in Opções, from start to finish, on a simulated phone
 node tests/blood/academia.mjs     # two players: one trains and the other sees the muscle (with `npm run dev` in servidor/)
 node tests/blood/destroi.mjs      # a car dents, the driver is thrown out and the room sees the same (with `npm run dev` in servidor/)

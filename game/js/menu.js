@@ -52,7 +52,7 @@ for (const b of menu.querySelectorAll('.stepper>button')) b.addEventListener('cl
 const recuo = a => dialogo.hidden && !a?.closest?.('.col') && painel()?.contains(a) && (atual() || painel().querySelector('.col .item'));
 const entra = certo => foca(certo && alvos().find(e => 'entra' in e.dataset) || alvos().find(e => !e.closest('.col') && !$('aviso').contains(e)));
 function anda(dx, dy) {
-  const a = document.activeElement, l = alvos(); if (!l.includes(a)) return foca(inicial());
+  const a = /** @type {any} */ (document.activeElement), l = alvos(); if (!l.includes(a)) return foca(inicial());
   if (dx && a.type === 'range') { const n = Math.max(1, Math.floor((a.max - a.min) / a.step / 14)); dx > 0 ? a.stepUp(n) : a.stepDown(n); for (const t of ['input', 'change']) a.dispatchEvent(new Event(t, { bubbles: true })); return; }
   if (a.id === 'map') return void a.dispatchEvent(new CustomEvent('anda', { detail: [dx, dy] }));
   if (dx && a.matches('.stepper')) return step(a, dx);

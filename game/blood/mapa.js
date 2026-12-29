@@ -45,7 +45,7 @@ const pino = (letra, cor) => { const e = cria('i', 'pino', letra); e.dataset.cor
 export function ligaMapa({ onde, marca, vai, nomes }) {
   const c = $('map'), g = c.getContext('2d'), dedos = new Map(), placas = new Map(), filtros = [...document.querySelectorAll('#mpa [data-filtro]')], botoes = new Map();
   let M = null, C = null, geral = null, aberto = false, cx = 0, cz = 0, k = .9, rota = [], andou = 0, abertura = 0, sujo = false, lido = 0, antes = 0;
-  let P = { x: 0, z: 0, yaw: 0, marcas: [] }, todos = [], filtro = 'tudo', atual = null, livre = null, alvo = null, target = null; // atual e alvo guardam o id: o lugar escolhido e o que tem a rota
+  let P = /** @type {any} */ ({ x: 0, z: 0, yaw: 0, marcas: [] }), todos = [], filtro = 'tudo', atual = null, livre = null, alvo = null, target = null; // atual e alvo guardam o id: o lugar escolhido e o que tem a rota
   const longe = l => Math.hypot(l.x - P.x, l.z - P.z), acha = id => todos.find(l => l.id === id), passa = l => filtro === 'tudo' || TIPO[l.tipo][2] === filtro;
 
   function le() {
@@ -97,7 +97,7 @@ export function ligaMapa({ onde, marca, vai, nomes }) {
     if (rota.length > 3) { const t = traco(rota); g.strokeStyle = COR_.asfalto; g.lineWidth = 9 / k; g.stroke(t); g.strokeStyle = COR_.siga; g.lineWidth = 5 / k; g.stroke(t); }
     g.setTransform(r, 0, 0, r, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle'; const usado = [], s = letra * .82;
     const nome = (t, x, z, a, f, cor, sempre) => { if (x < -40 || z < 0 || x > w + 40 || z > h) return; g.font = f; const l = g.measureText(t).width / 2, mx = Math.abs(Math.cos(a)) * l + 8, mz = Math.abs(Math.sin(a)) * l + 9; if (!sempre && usado.some(u => Math.abs(u[0] - x) < u[2] + mx && Math.abs(u[1] - z) < u[3] + mz)) return; usado.push([x, z, mx, mz]); g.save(); g.translate(x, z); g.rotate(a); g.lineWidth = 4; g.strokeStyle = '#0d0f11e0'; g.strokeText(t, 0, 0); g.fillStyle = cor; g.fillText(t, 0, 0); g.restore(); };
-    const vistos = todos.filter(l => (passa(l) || l.id === alvo) && X(l.x) > -s && X(l.x) < w + s && Z(l.z) > -s && Z(l.z) < h + s).map(l => ({ l, x: X(l.x), z: Z(l.z), vez: l.id === atual ? -1 : VEZ.indexOf(l.tipo) })).sort((a, b) => a.vez - b.vez);
+    const vistos = todos.filter(l => (passa(l) || l.id === alvo) && X(l.x) > -s && X(l.x) < w + s && Z(l.z) > -s && Z(l.z) < h + s).map(l => ({ l, x: X(l.x), z: Z(l.z), s: 0, vez: l.id === atual ? -1 : VEZ.indexOf(l.tipo) })).sort((a, b) => a.vez - b.vez);
     const cheios = []; for (const v of vistos) { v.s = v.vez < 0 ? s * 1.45 : cheios.some(o => Math.hypot(o.x - v.x, o.z - v.z) < o.s + s * .7) ? 0 : s; if (v.s) { cheios.push(v); usado.push([v.x, v.z, v.s, v.s]); } }
     const rotulo = v => nome(v.l.nome, v.x, v.z + v.s + miudo * .75, 0, `700 ${miudo}px Archivo`, COR_.cal, v.vez < 0);
     for (const v of cheios) if (v.vez >= 0 && (k > .6 || v.l.tipo === 'ponto' && k > .16 || v.vez < VEZ.indexOf('ponto'))) rotulo(v);

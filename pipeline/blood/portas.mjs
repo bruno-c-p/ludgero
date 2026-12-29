@@ -97,6 +97,8 @@ export function parte(d, g, comPele, inteiro) {
       const u = [0, 1, 2].map(e => q[1].p[e] - q[0].p[e]), w = [0, 1, 2].map(e => q[2].p[e] - q[0].p[e]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
       const tampo = (g.nome === 'interior0' && q.every(v => v.f < 0) || Math.abs(n[1]) > .7 * Math.hypot(...n)) && m[1] > d.peitoril + .02 && m[1] < d.peitoril + .24 && m[2] < d.z1 - (g.nome === 'interior0' ? .15 : .3) && m[2] > d.z0&& pele(m[1], m[2]) - m[0] * sg < (g.nome === 'corpo1' ? .16 : .32);
       if (!tampo && !dentroDe(m[0] * sg, m[1], m[2])) { fica(); continue; }
+      const alemDaPorta = (z, y, x) => pele(y, z) - x * sg - FUNDO;
+      if (tampo && forro && g.nome === 'interior0' && PAINEL[d.nome] && q.some(v => alemDaPorta(v.p[2], v.p[1], v.p[0]) > 0)) { q.forEach(v => v.f = Math.max(v.f, alemDaPorta(v.p[2], v.p[1], v.p[0]))); fica(); cruza.push([t, q, (z, y, x) => Math.max(fp(z, y), alemDaPorta(z, y, x))]); continue; }
       const lata = forro && g.A[I[0] * 4 + 3] === 1 && m[2] > d.z1 - .15;
       if (g.nome === 'corpo1' && (forro || [184, 133].includes(g.A[I[0] * 4])) && m[1] > d.peitoril + (lata ? -.03 : .05) && ![242, 217].includes(g.A[I[0] * 4]) && pele(m[1], m[2]) - m[0] * sg > (lata ? .09 : .14)) { fica(); continue; }
       if (g.nome.startsWith('vidro') && a[0] < -.2 && b[0] > .2) { if (Math.abs(n[0]) > .8 * Math.hypot(...n) && f(m[2], m[1]) < .03 || Math.abs(n[0]) > .5 * Math.hypot(...n) && f(m[2], m[1]) < .012) den.push([t, I, q]); else fica(); continue; }

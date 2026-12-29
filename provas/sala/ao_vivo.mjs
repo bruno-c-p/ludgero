@@ -1,10 +1,10 @@
-import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { pessoa, carro, relata } from './mundo.mjs';
+import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { pessoa, carro, relata, PROTO } from './mundo.mjs';
 const PORTA = 8811, SONO = 14e3, espera = ms => new Promise(r => setTimeout(r, ms)), pasta = fileURLToPath(new URL('../../servidor/', import.meta.url));
 const srv = spawn('npx', ['wrangler', 'dev', '--port', PORTA, '--persist-to', `.wrangler/provas-${process.pid}`], { cwd: pasta, stdio: 'ignore', detached: true }); process.on('exit', () => { try { process.kill(-srv.pid); } catch { } });
 let pe = false; for (let i = 0; i < 160 && !pe; i++) { try { pe = (await fetch(`http://localhost:${PORTA}/sala/`)).ok; } catch { await espera(250); } } if (!pe) { console.log('OPEN S-AOVIVO o wrangler não subiu'); process.exit(1); }
 const J = async (s, mais = {}) => {
   const ws = new WebSocket(`ws://localhost:${PORTA}/sala/${s}-${process.pid}`), m = []; ws.onmessage = e => m.push(JSON.parse(e.data)); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; }); const j = { m, diz: q => ws.send(JSON.stringify(q)), sai: () => ws.close(1000), ve: async (t, ms = 4000) => { for (const f = performance.now() + ms; performance.now() < f; await espera(15)) { const k = m.findIndex(q => q.t === t); if (k >= 0) return m.splice(k, 1)[0]; } return null; } };
-  j.diz({ t: 'oi', v: 7, n: 'J', a: 0, h: 9, c: 0, ...mais }); j.ola = await j.ve('ola'); return j;
+  j.diz({ t: 'oi', v: PROTO, n: 'J', a: 0, h: 9, c: 0, ...mais }); j.ola = await j.ve('ola'); return j;
 };
 const e = (p, c = [], mais = {}) => ({ t: 'e', ms: 1, p, c, ...mais }), rua = (id, x) => [id, 'p', 5, 0, 0, 0, 1, 1, ...(x ? [x] : [])];
 

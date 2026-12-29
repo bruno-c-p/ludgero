@@ -14,7 +14,7 @@ p.on('pageerror', x => erros.push(String(x)));
 await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?teste&mudo`);
 const PREPARA = `(async()=>{const dorme=t=>new Promise(r=>setTimeout(r,t));while(!window.T?.jogo)await dorme(100);const T=window.T,j=T.jogo;window.PARADO=1;
   for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}
-  while(T.n(0)!==1){T.quadro(.05);await dorme(20)}T.e.jogo_estado(j,1);T.quadro(.02);T.quadro(.02);
+  await T.pronto();T.e.jogo_estado(j,1);T.quadro(.02);T.quadro(.02);
   window.passa=async(n,dt=1/60)=>{for(let i=0;i<n;i++){T.e.jogo_perdoa(j);T.quadro(dt);if(i%20===0)await dorme(1)}};
   window.E=async(c=200)=>{T.e.jogo_tecla(j,17,1);T.e.jogo_tecla(j,17,0);await passa(3);T.e.jogo_escolhe(j,c)};
   window.vai=async(x,z)=>{T.e.jogo_vai(j,x,z,0,15);for(let i=0;i<3000;i++){T.quadro(.001);if(T.n(0)===1)break;await dorme(4)}};
@@ -53,7 +53,7 @@ diz('com o drone no ar', await p.evaluate(`(async()=>{const [x,z]=LOJAS[0],j=T.j
   for(let k=0;k<4&&document.body.dataset.m45!=='voo';k++){await vai(cx+Math.sin(a)*6,cz+Math.cos(a)*6);toca();await passa(240)}if(document.body.dataset.m45!=='voo')return 'o drone não subiu: '+document.body.dataset.m45;
   T.e.jogo_vai(j,cx+Math.sin(a)*2,cz+Math.cos(a)*2,a,15);await passa(120);if(!T.n(60))return 'entregou com o drone no ar';if(document.body.dataset.m45!=='voo')return 'o drone voltou sozinho';
   toca();for(let i=0;i<40&&T.n(60);i++)await passa(30);return T.n(60)?'não entregou com o drone guardado':T.n(66)<=g?'não pagou':''})()`).catch(String));
-let atropelado; for (let n = 0; n < 4 && (!n || atropelado === 'o carro derrubou quem joga'); n++) atropelado = await p.evaluate(`(async()=>{const V=(i,k)=>T.e.jogo_veiculo(T.jogo,i,k),[x,z]=LOJAS[0],j=T.jogo;for(let i=0;i<400&&T.n(49)>0;i++)await passa(1);await vai(x,z);await passa(20);if(T.n(60)){await E(201);await passa(4)}await E();await passa(4);if(!T.n(60))return 'não pegou';
+let atropelado; for (let n = 0; n < 4 && (!n || ['o carro derrubou quem joga', 'o carro não alcançou o cliente'].includes(atropelado)); n++) atropelado = await p.evaluate(`(async()=>{const V=(i,k)=>T.e.jogo_veiculo(T.jogo,i,k),[x,z]=LOJAS[0],j=T.jogo;for(let i=0;i<400&&T.n(49)>0;i++)await passa(1);await vai(x,z);await passa(20);if(T.n(60)){await E(201);await passa(4)}await E();await passa(4);if(!T.n(60))return 'não pegou';
   const cx=T.n(61),cz=T.n(62),g=T.n(66);await vai(cx+20,cz);await passa(60);let c=-1;for(let i=0;i<T.n(18);i++)if(T.e.jogo_alguem(j,i,5)===8)c=i;if(c<0)return 'ninguém espera';const yaw=T.e.jogo_alguem(j,c,3);
   const quem=T.e.jogo_alguem(j,c,11),caido=()=>{for(let i=0;i<T.n(18);i++)if(T.e.jogo_alguem(j,i,11)===quem)return T.e.jogo_alguem(j,i,5)===4;return true};let bateu=false,lx=0,lz=0,para=()=>{};
   for(const d of [6,4.5,3.5])for(const s of [.5,-.5,1]){if(bateu)break;const a=yaw+s*Math.PI,ux=Math.sin(a),uz=Math.cos(a),y=a-1.57;T.e.jogo_vai(j,cx-ux*d-Math.sin(y)*6,cz-uz*d-Math.cos(y)*6,y,15);T.quadro(.001);if(!T.e.jogo_surge(j,0))continue;

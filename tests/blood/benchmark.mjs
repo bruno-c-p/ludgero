@@ -25,9 +25,9 @@ await pronta(); await toca('Voltar pro jogo'); confere(!await tabela(), 'volta s
 
 await toca('Medir de novo'); await p.waitForURL(/custo/); await pronta(); await p.waitForSelector('table', { timeout: 240000 }); t = await tabela(); await foto('4-tabela');
 confere(t.length === 17 && t.every(l => l.length === 7), 'a tabela sai inteira'); confere((await guardado()).fim === 1, 'fica guardada');
-const cabe = () => p.evaluate("(()=>{const c=document.querySelector('table').parentNode.parentNode;return[c.scrollHeight,c.clientHeight,Math.max(...[...document.querySelectorAll('table')].map(t=>t.getBoundingClientRect().right)),Math.min(...[...c.querySelectorAll('button')].map(b=>b.getBoundingClientRect().left))]})()");
-let m = await cabe(); confere(m[0] <= m[1] && m[2] < m[3], 'cabe num print, sem botão por cima', m.join()); await p.setViewportSize({ width: 390, height: 664 }); await p.waitForTimeout(1500); await foto('5-em-pe');
-m = await p.evaluate("(()=>{const c=document.querySelector('table').parentNode.parentNode,t=document.querySelector('table').getBoundingClientRect();return[c.scrollHeight,c.clientHeight,[...c.querySelectorAll('button')].some(b=>{const r=b.getBoundingClientRect();return r.left<t.right&&r.right>t.left&&r.top<t.bottom&&r.bottom>t.top})]})()"); confere(m[0] <= m[1] && !m[2], 'cabe também com o celular em pé', m.join());
+const cabe = () => p.evaluate("(()=>{const c=document.querySelector('table').parentNode.parentNode;const T=[...document.querySelectorAll('table')].map(t=>t.getBoundingClientRect());return[c.scrollHeight,c.clientHeight,[...c.querySelectorAll('button')].filter(b=>{const r=b.getBoundingClientRect();return T.some(t=>r.left<t.right&&r.right>t.left&&r.top<t.bottom&&r.bottom>t.top)}).length]})()");
+let m = await cabe(); confere(m[0] <= m[1] && !m[2], 'cabe num print, sem botão por cima', m.join()); await p.setViewportSize({ width: 390, height: 664 }); await p.waitForTimeout(1500); await foto('5-em-pe');
+m = await cabe(); confere(m[0] <= m[1] && !m[2], 'cabe também com o celular em pé', m.join());
 await p.setViewportSize({ width: 750, height: 342 }); await p.waitForTimeout(1500); await toca('Voltar pro jogo'); await p.waitForURL(u => !/custo/.test(u)); await pronta(); confere(!await tabela() && !await p.evaluate("document.getElementById('menu').inert"), 'volta pro jogo normal');
 
 await opcoes(); await toca('Rodar benchmark'); await p.waitForURL(/custo/); await p.getByText(/^Medindo .*\(\d+ de/).waitFor({ timeout: 180000 }); let solta, linhas = 0; segura = new Promise(ok => solta = ok);

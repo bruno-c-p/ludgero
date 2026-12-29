@@ -1,7 +1,9 @@
 import { spawnSync } from 'child_process'; import path from 'path'; import { fileURLToPath } from 'url';
 
 const ENFEITE = ['beira', 'bosque', 'capim', 'cidade', 'noite', 'sujeira'];
-const CHAO = { drone: 2, jogo: 5, pombos: 5, povo: 1, relato: 2, treino: 1, vacas: 3, vida: 1 };
+const CHAO = { drone: 2, jogo: 4, pombos: 5, povo: 1, relato: 2, treino: 1, vacas: 3, vida: 1 };
+
+const ABERTURA = ['abertura', 'rede_ruim'];
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), [commit, base] = process.argv.slice(2);
 const LEITURA = /(^|[^\w.])(j\.)?m\.(altura|chao)\(/;
@@ -32,6 +34,10 @@ for (const nome of new Set([...Object.keys(agora), ...Object.keys(limite)])) {
 }
 for (const a of busca(['-F', 'pow(1.-max('], commit, 'blood/*.blood'))
   erros.push(`${a.arquivo}:${a.linha}: pow(1.-max(...),n) pode dar valor inválido; use pow(clamp(1.-...,0.,1.),n).`);
+
+const testes = p => busca(p, commit, 'tests/blood/*.mjs').filter(a => !ABERTURA.includes(path.basename(a.arquivo, '.mjs'))), esperam = new Set(testes(['-F', 'T.pronto(']).map(a => a.arquivo));
+for (const a of testes(['-E', 'while ?\\(.*(T\\.n\\(9\\)|window\\.READY)'])) erros.push(`${a.arquivo}:${a.linha}: espera a abertura por conta própria; use await T.pronto(), que sabe tudo o que falta.`);
+for (const f of new Set(testes(['-F', '?teste']).map(a => a.arquivo))) if (!esperam.has(f)) erros.push(`${f}: abre o jogo com ?teste e não espera ficar pronto; chame await T.pronto() antes de mexer nele.`);
 
 console.log(erros.length ? erros.join('\n') : 'Regras: nada achado.');
 process.exit(erros.length ? 1 : 0);

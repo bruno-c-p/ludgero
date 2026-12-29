@@ -1,5 +1,5 @@
-import fs from 'node:fs';
-const [, , endereco, fonte] = process.argv, V = +/PROTO = (\d+)/.exec(fs.readFileSync(fonte, 'utf8'))[1], SALA = 'conferir-' + (1000 + Math.random() * 9000 | 0);
+import fs from 'node:fs'; import path from 'node:path';
+const [, , endereco, fonte] = process.argv, novo = path.resolve(path.dirname(fonte), '../../game/js/proto.js'), V = +/PROTO = (\d+)/.exec(fs.readFileSync(fs.existsSync(novo) ? novo : fonte, 'utf8'))[1], SALA = 'conferir-' + (1000 + Math.random() * 9000 | 0);
 setTimeout(() => { console.error('A sala não respondeu a tempo'); process.exit(1); }, 30e3).unref();
 const entra = (n, v = V) => new Promise((ok, no) => {
   const ws = new WebSocket(endereco.replace(/^http/, 'ws') + '/sala/' + SALA), veio = [], quer = [];

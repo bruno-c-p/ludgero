@@ -63,6 +63,14 @@
 - Perto de tronco grosso, do brinquedo do parquinho e do quiosque, a câmera não pula mais 2 m de uma vez, a pé e de carro, e recua da parede sem degraus. Olhando de cima perto de casa, ela também não entra mais no telhado. Em corredor estreito entre dois prédios, ela sobe e mostra o boneco.
 - No roubo, se outro carro empurra o que está sendo roubado, o boneco vai atrás dele andando, em vez de pular até a porta.
 - Na entrega, o cliente que acabou de ser atropelado não paga mais.
+- "Ir pra lá" para cima de uma ponte deixa na ponte. Antes, a pessoa chegava nela e caía no rio assim que a rua acabava de montar.
+- Tiro de lado acerta quem dirige em todos os carros. Em 34 modelos, a bala que entrava pelo alto da porta parava na lata.
+- Ser atropelado por picape não joga mais ninguém a um metro de distância de uma vez.
+- Olhando de cima perto de casa, a câmera não entra mais na ponta do beiral, e em canto de corredor o boneco não some mais.
+- Quem dirige no trânsito não volta para cima do carro largado ao passar por ele, nem dá ré no que está atrás.
+- Duas pessoas fugindo para a mesma quina não ficam mais uma no lugar da outra.
+- Se um pedaço do chão chega cortado, o jogo não fica mais parado em "Montando as ruas".
+- A porta aberta do Palio não leva mais um pedaço do painel.
 - O trânsito não encosta mais no carro largado na pista: enxerga o que está no caminho mesmo com outro estacionado ao lado, e só volta para a faixa depois de passar.
 - Correndo, o boneco não atravessa mais ninguém: a pessoa leva o encontrão e cambaleia, e ele perde embalo. Quem foge desvia dos outros.
 - As pontes de carro têm o asfalto inteiro de volta. Uma cunha de pedra atravessava a rua na entrada delas.

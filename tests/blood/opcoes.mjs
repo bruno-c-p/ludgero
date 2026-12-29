@@ -23,7 +23,7 @@ async function jogador(mais = {}, antes = {}) {
   const p = await cx.newPage(); p.on('pageerror', x => quebras.push(String(x))); return { cx, p, quebras };
 }
 const vai = (p, q) => p.goto(`http://127.0.0.1:${srv.address().port}/blood/${q}`);
-const pronto = p => p.evaluate(async () => { const fim = Date.now() + 90e3; while (!window.T?.jogo || !window.READY || T.n(0) !== 1) { if (Date.now() > fim) throw Error('não abriu'); if (window.T?.jogo) T.quadro(.05); await new Promise(r => setTimeout(r, 5)); } for (let i = 0; i < 40; i++) T.quadro(.02); });
+const pronto = async p => { await p.waitForFunction('window.T?.jogo', null, { polling: 50 }); await p.evaluate(async () => { await T.pronto(); for (let i = 0; i < 40; i++) T.quadro(.02); }); };
 const abre = async (p, q = '') => { await vai(p, '?teste&mudo' + q); await pronto(p); }, denovo = async p => { await p.reload(); await pronto(p); };
 const opcoes = async p => { if (!await p.locator('#menu.on').count()) await p.keyboard.press('KeyP'); if (!await p.locator('#ops').isVisible()) await p.locator('[data-tab=ops]').click(); };
 const grupo = async (p, g) => { await opcoes(p); await p.locator(`[data-grupo=g-${g}]`).click(); };

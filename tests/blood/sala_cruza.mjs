@@ -9,7 +9,7 @@ async function abre() {
     await p.addInitScript(`{const s=WebSocket.prototype.send;window.PRESAS=[];WebSocket.prototype.send=function(d){window.WS=this;if(window.SEGURA&&d!=='.')PRESAS.push([this,d]);else s.call(this,d)};window.solta=()=>{window.SEGURA=0;for(const[w,d]of PRESAS.splice(0))if(w.readyState===1)s.call(w,d)};window.CAI=()=>WS.close()}`);
     await p.goto(`${URL_}?teste&mudo&sala=${sala}`); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 120000, polling: 300 });
     await p.evaluate(`(async()=>{for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}
-      while(T.n(9)!==3){T.quadro(.05);await new Promise(r=>setTimeout(r,20))}window.V=(i,k)=>T.e.jogo_veiculo(T.jogo,i,k);window.I=n=>{for(let i=0;i<T.n(14);i++)if(V(i,18)===n)return i;return -1};window.conta=(x,z,t)=>{let c=0;for(let i=0;i<T.n(14);i++)if(V(i,3)===t&&Math.hypot(V(i,0)-x,V(i,1)-z)<5)c++;return c}})()`);
+      await T.pronto();window.V=(i,k)=>T.e.jogo_veiculo(T.jogo,i,k);window.I=n=>{for(let i=0;i<T.n(14);i++)if(V(i,18)===n)return i;return -1};window.conta=(x,z,t)=>{let c=0;for(let i=0;i<T.n(14);i++)if(V(i,3)===t&&Math.hypot(V(i,0)-x,V(i,1)-z)<5)c++;return c}})()`);
     await p.evaluate(`document.querySelector('#sln').value='${n}';document.querySelector('#slc').value='${sala}';document.querySelector('#sle').onclick()`); await dorme(800);
     await p.evaluate(`T.e.jogo_estado(T.jogo,1);T.e.jogo_vai(T.jogo,${n === 'Ana' ? 20 : 23},-45,0,15);let u=performance.now();setInterval(()=>{const a=performance.now();T.e.jogo_perdoa(T.jogo);T.quadro(Math.min(.05,(a-u)/1000));u=a},30)`);
   }

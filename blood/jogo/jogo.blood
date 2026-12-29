@@ -345,7 +345,8 @@ pub fn no_carro(h: u64) {
 /// Números para conferir de fora: 0 pronto, 1 desenhos, 2 triângulos, 3 e 4 lugar, 5 velocidade, 6 altura, 7 a pé, 11 a 13 o Fusca do jogador,
 /// 14 carros, 16 os que estão no trânsito, 17 a soma da rapidez deles, 18 pessoas, 19 as que estão no chão, 20 estrelas,
 /// 21 saúde, 22 viaturas na rua, em serviço ou não, 23 policiais, 24 segundos até acordar, 25 a 28 o drone: o que faz e onde está,
-/// 60 a 69 a entrega de motoboy, em entrega.blood.
+/// 60 a 69 a entrega de motoboy, em entrega.blood, 70 a 72 a câmera, 100 quanto ela está dentro de um telhado, 150 as peças de carro caídas,
+/// 151 a 153 a mão direita.
 @export("jogo_numero")
 pub fn numero(h: u64, k: u32) -> f64 {
     std.hot.with_box_mut<Jogo, f64>(h) { j => mede(j, k) }
@@ -458,9 +459,11 @@ pub fn vaca_n(h: u64, i: u32, k: u32) -> f64 {
 
 /// Um dado da pessoa `i`: 0 x, 1 z, 2 altura, 3 direção, 4 rapidez, 5 o que faz, 6 corpo, 7 piso, 8 quem simula (0 sou eu), 9 número do amigo na sala, 10 anda no celular,
 /// 11 número dela, 12 quem acompanha (roda de conversa: negativo), 13 de onde veio, 15 a camisa, 16 o sorteio que a fez, 17 o músculo (treino.blood).
+/// Com `k` de 120 a 122, onde o osso `i` de quem joga foi desenhado; 123, a distância dele até o aro do volante.
 @export("jogo_alguem")
 pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
     std.hot.with_box_mut<Jogo, f64>(h) { j =>
+        if k >= 120 && k <= 123 { return j.meu_osso(i.to_u64(), k).to_f64() }
         let p = j.povo.l[i.to_u64()]
         (match k {
             0 => p.x
@@ -483,6 +486,27 @@ pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
             _ => j.m.piso(p.x, p.z).to_f32()
         }).to_f64()
     }
+}
+
+priv fn Jogo.meu_osso(j: Jogo, i: u64, k: u32) -> f32 {
+    let o = j.gente.osso(j.av, 0, i)
+    if k == 123 {
+        let v = j.carros[j.volante_de()]
+        let a = FROTA[v.tipo].volta
+        let m = lugar(0.0, v.bh + v.regulado().0, 0.0, 0.0, v.pitch + v.bp + v.regulado().1, v.roll + v.br)
+        let d: f32 = 1.0e9
+        for n in 0..72u64 {
+            let (s, c) = std.f32.sin_cos(n.to_f32() * 0.0872665)
+            let p: [f32; 3] = [a[0] + c * a[3], a[1] - s * a[3] * a[6], a[2] + s * a[3] * a[5]]
+            d = std.f32.min(d, hip(hip(m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12] - o[0], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13] - o[1]), m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14] - o[2]))
+        }
+        return d
+    }
+    let (s, c) = std.f32.sin_cos(match j.em() {
+        .Some(v) => j.carros[v].yaw
+        .None => j.eu.yaw
+    })
+    if k == 120 { j.eu.x + o[0] * c + o[2] * s } else if k == 121 { j.eu.y + o[1] } else { j.eu.z + o[2] * c - o[0] * s }
 }
 
 priv fn mede(j: Jogo, k: u32) -> f64 {
@@ -558,10 +582,33 @@ priv fn mede(j: Jogo, k: u32) -> f64 {
         53 => if j.balcao.perto == NAO { -1.0 } else { j.balcao.perto.to_f64() }
         54 => if j.balcao.aberto { 1.0 } else { 0.0 }
         55 => j.dobra.movidos.to_f64()
+        70 => j.cam[0].to_f64()
+        71 => j.cam[1].to_f64()
+        72 => j.cam[2].to_f64()
+        100 => {
+            let v: Vec<u32> = []
+            j.cid.paredes.perto(j.cam[0], j.cam[2], 1.0, mut v)
+            let fundo: f32 = 0.0
+            for id in v {
+                if !j.cid.paredes.no_teto(id.to_u64(), j.cam[0], j.cam[1], j.cam[2]) { continue }
+                while fundo < 4.0 && j.cid.paredes.no_teto(id.to_u64(), j.cam[0], j.cam[1] + 0.25 + fundo, j.cam[2]) { fundo += 0.05 }
+            }
+            fundo.to_f64()
+        }
         47 => j.eu.y.to_f64()
         34 => if j.carona == .None { 0.0 } else { j.lugar.to_f64() }
         33 => (j.caminho.len() / 2).to_f64()
         q if q >= 60 && q <= 69 => j.mede_entrega(k)
+        150 => j.pedacos.no_ar().to_f64()
+        q if q >= 151 && q <= 153 => {
+            let o = j.gente.osso(j.av, 0, 42)
+            let (s, c) = std.f32.sin_cos(j.eu.yaw)
+            (match q {
+                151 => j.eu.x + c * o[0] + s * o[2]
+                152 => j.eu.y + o[1]
+                _ => j.eu.z - s * o[0] + c * o[2]
+            }).to_f64()
+        }
         19 => {
             let n: f64 = 0.0
             for p in j.povo.l { if p.faz == .Caido { n += 1.0 } }
@@ -1709,7 +1756,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         let falta_piso = true
         while falta_piso && placa.Pagina.agora() - t0 < 400.0 && placa.Pagina.cabe() != 0 { falta_piso = j.piso.traz(x, z, 12) }
         if chao && !falta && !detalhe && !falta_piso && j.piso.vindo == 0 && j.obra.len() == 0 && j.pedidos == 0 && j.chegadas.len() == 0 {
-            j.eu.y = j.m.chao(j.eu.x, j.eu.z)
+            j.eu.y = j.pisa_em(j.eu.x, j.eu.z, ALTO)
             let fusca = j.carros[0]
             fusca.assenta(j.m, j.cid.paredes)
             j.carros[0] = fusca
@@ -2310,6 +2357,7 @@ pub fn Jogo.orbita_em(mut j: Jogo, alvo: [f32; 3], d: f32, min: f32, dt: f32) {
     vem = std.f32.min(w, std.f32.max(0.9, vem))
     if sobe {} else if vem < o.d { o.d = chega(o.d, vem, 7.0, dt) } else if !espera { o.d = chega(o.d, vem, 4.0, dt) }
     o.d = std.f32.max(0.05, j.fora_do_tronco(o.p, yaw, p, o.d))
+    while o.d > 0.05 && j.camera_bate_em(o.p, yaw, p, o.d) { o.d -= 0.05 }
     if j.em() == .None && j.drone.est != .Voando && j.foco <= 0.0 && o.d < 0.75 { j.some_eu = true }
     let (sy, cy) = std.f32.sin_cos(yaw)
     let (sp, cp) = std.f32.sin_cos(p)
@@ -2408,7 +2456,8 @@ priv fn camera(mut j: Jogo, dt: f32) {
                 let atras = d * k.to_f32() / 12.0
                 let (x, y, z) = (j.eu.x - sy * atras, j.eu.y + j.eu.folga + 1.5, j.eu.z - cy * atras)
                 if j.camera_bate(x, y, z) {
-                    if atras < 1.0 && j.recua([j.eu.x - cy * lado, y, j.eu.z + sy * lado], j.e.yaw, j.e.pitch, d) < 0.9 { lado = 0.0 }
+                    if atras < 1.0 && j.recua([j.eu.x - cy * lado, y, j.eu.z + sy * lado], j.e.yaw, j.e.pitch, d) < 0.9
+                        && j.recua([j.eu.x - cy * lado, y, j.eu.z + sy * lado], j.e.yaw, std.f32.max(j.e.pitch - ALCAS[6], -1.45), d) < 0.9 { lado = 0.0 }
                     break
                 }
                 lado = std.f32.max(0.0, j.recua([x, y, z], j.e.yaw + 1.5707963, 0.0, lado))

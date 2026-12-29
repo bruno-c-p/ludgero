@@ -13,8 +13,8 @@ const barras = [...menu.querySelectorAll('input[type=range]')], enche = i => i.s
 
 // A casca: #menu[data-aba] diz qual painel está aberto. Sem data-aba é a capa. Na pausa sempre há um aberto.
 const abas = [...menu.querySelectorAll('[role=tab]')], paineis = [...menu.querySelectorAll('.tab')], dialogo = $('dialogo'), LISTA = '.item[data-sub],.item[data-grupo]';
-let ligado = false, abriu_ = 0, noMenu = false, ultimo = null, veio = null;
-const texto = e => !!e?.matches?.('input:not([type=range],[type=checkbox],[readonly])'), naPausa = () => menu.classList.contains('pause'), painel = () => menu.dataset.aba && $(menu.dataset.aba);
+let outra = null, ligado = false, abriu_ = 0, noMenu = false, ultimo = null, veio = null;
+const texto = e => !!e?.matches?.('input:not([type=range],[type=checkbox],[type=color],[readonly])'), naPausa = () => menu.classList.contains('pause'), painel = () => menu.dataset.aba && $(menu.dataset.aba);
 const alvos = (r = dialogo.hidden ? painel() : dialogo) => [...(r || menu).querySelectorAll(r ? 'button,input,.rola' : 'nav button'), ...(r === dialogo ? [] : $('aviso').querySelectorAll('button'))].filter(e => !e.disabled && e.offsetParent && (!e.matches('.rola') || e.scrollHeight > e.clientHeight + 1));
 const atual = () => painel()?.querySelector('.col .item:is(.on,[aria-current=true])');
 const inicial = () => { const l = alvos(); return l.find(e => 'inicio' in e.dataset) || dialogo.hidden && atual() || l.find(e => !texto(e)) || l[0]; };
@@ -22,12 +22,14 @@ const inicial = () => { const l = alvos(); return l.find(e => 'inicio' in e.data
 /* foco único: com teclado e controle sempre há um item em foco; no toque, nenhum ganha foco sozinho */
 const modo = () => raiz.dataset.modo, foca = (e, rola = true) => { if (!e || !ligado || modo() === 'toque') return; e.focus({ preventScroll: true }); if (rola) e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
 const garante = (rola = true) => { const a = document.activeElement; if (!ligado || a !== document.body && a?.offsetParent && menu.contains(a) && (dialogo.hidden || dialogo.contains(a))) return; foca(alvos().includes(ultimo) ? ultimo : inicial(), rola); };
-const poeModo = m => { if (m === modo()) return; raiz.dataset.modo = m; garante(); dicas(); };
+const poeModo = m => { if (m === modo()) return; raiz.dataset.modo = m; if (outra) return outra.troca(); garante(); dicas(); };
+/** As dicas do rodapé: cada uma é [teclas, botões do controle, o que faz]. */
+export const escreveDicas = (onde, l) => { const pad = modo() === 'pad'; onde.innerHTML = l.map(([teclas, botoes, diz]) => `<span>${(pad ? botoes : teclas).split(' ').map(t => `<kbd>${t}</kbd>`).join('')}${diz}</span>`).join(''); };
 function dicas() {
-  const pad = modo() === 'pad', k = (teclas, diz) => `<span>${teclas.split(' ').map(t => `<kbd>${t}</kbd>`).join('')}${diz}</span>`, a = document.activeElement, aba = !!painel();
+  const pad = modo() === 'pad', a = document.activeElement, aba = !!painel();
   for (const o of menu.querySelectorAll('.ombro')) o.textContent = pad ? o.dataset.pad : o.dataset.tecla;
-  menu.querySelector(aba ? '.dicas' : '.pe .so-tecla').innerHTML = k(pad ? '✚' : '↑ ↓', 'Escolher') + (a?.type === 'range' ? k(pad ? '◀ ▶' : '← →', 'Mudar') : k(pad ? 'A' : 'Enter', 'Confirmar'))
-    + (aba ? k(pad ? 'B' : 'Esc', !dialogo.hidden ? 'Cancelar' : naPausa() && !recuo(a) && !texto(a) ? 'Voltar pro jogo' : 'Voltar') + (dialogo.hidden ? k(pad ? 'LB RB' : 'Q E', 'Trocar de aba') : '') : '');
+  escreveDicas(menu.querySelector(aba ? '.dicas' : '.pe .so-tecla'), [['↑ ↓', '✚', 'Escolher'], a?.type === 'range' ? ['← →', '◀ ▶', 'Mudar'] : ['Enter', 'A', 'Confirmar'],
+    ...aba ? [['Esc', 'B', !dialogo.hidden ? 'Cancelar' : naPausa() && !recuo(a) && !texto(a) ? 'Voltar pro jogo' : 'Voltar']] : [], ...aba && dialogo.hidden ? [['Q E', 'LB RB', 'Trocar de aba']] : []]);
 }
 
 function mostra(aba, sub) {
@@ -64,17 +66,25 @@ const recua = () => { if (!dialogo.hidden) return $('dinao').click(); const a = 
 // o Tab dá a volta só no que se pode usar: no diálogo, os dois botões dele
 const passa = d => { const l = alvos(); if (dialogo.hidden && painel()) l.push($('sai')); const i = l.indexOf(document.activeElement); foca(i < 0 ? inicial() : l[(i + d + l.length) % l.length]); };
 
+// quem recebe as teclas e os botões: a casca, ou a tela que pediu por navega()
+const CASCA = { anda, confirma, recua, aba: d => { if (dialogo.hidden && painel()) passaAba(d); }, direto: () => { if (painel()) $('sai').click(); } };
+const quem = () => outra || (ligado && !menu.inert ? CASCA : null);
+/** Entrega teclado e controle a outra tela, com { anda, confirma, recua, aba, direto, gira, troca }, até navega(null). */
+export function navega(t) { outra = t; if (t) ligaPad(); }
+
 const SETAS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
 // Antes de comando.js, e a tecla atendida para aqui: o Esc que volta pro jogo não pode chegar lá e pausar de novo
 addEventListener('keydown', e => {
-  const k = e.code, campo = texto(e.target); if (!(campo && modo() === 'toque')) poeModo('teclas'); if (!ligado || menu.inert || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
-  const d = SETAS[k]; let faz = null; if (d) { if (!campo || k === 'ArrowUp' || k === 'ArrowDown' || k === 'ArrowLeft' && !e.target.selectionEnd || k === 'ArrowRight' && e.target.selectionStart === e.target.value.length) faz = () => anda(...d); }
-  else if (k === 'Tab') { if (modo() !== 'toque') faz = () => passa(e.shiftKey ? -1 : 1); }
+  const k = e.code, campo = texto(e.target); if (!(campo && modo() === 'toque')) poeModo('teclas'); const n = quem(); if (!n || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+  const d = SETAS[k]; let faz = null; if (d) { if (!campo || k === 'ArrowUp' || k === 'ArrowDown' || k === 'ArrowLeft' && !e.target.selectionEnd || k === 'ArrowRight' && e.target.selectionStart === e.target.value.length) faz = () => n.anda(...d); }
+  else if (k === 'Tab') { if (modo() !== 'toque' && !outra) faz = () => passa(e.shiftKey ? -1 : 1); }
   // o Esc que pausou solta o mouse, e em alguns navegadores a tecla ainda chega aqui
-  else if (k === 'Escape') faz = () => { if (!e.repeat && performance.now() - abriu_ > 250) recua(); };
+  else if (k === 'Escape') faz = () => { if (!e.repeat && performance.now() - abriu_ > 250) n.recua(); };
   else if (campo) return;
-  else if (k === 'Enter' || k === 'NumpadEnter') { if (e.target.matches?.(`${LISTA},[type=checkbox]`)) faz = () => { if (!e.repeat) confirma(); }; }
-  else if ((k === 'KeyQ' || k === 'KeyE') && painel() && dialogo.hidden) faz = () => { if (!e.repeat) passaAba(k === 'KeyE' ? 1 : -1); };
+  else if (k === 'Enter' || k === 'NumpadEnter') { if (outra || e.target.matches?.(`${LISTA},[type=checkbox]`)) faz = () => { if (!e.repeat) n.confirma(); }; }
+  else if (k === 'Space' && outra) faz = () => { if (!e.repeat) n.confirma(); };
+  else if ((k === 'Comma' || k === 'Period') && n.gira) faz = () => n.gira(k === 'Period' ? 1 : -1);
+  else if ((k === 'KeyQ' || k === 'KeyE') && (outra || painel() && dialogo.hidden)) faz = () => { if (!e.repeat) n.aba(k === 'KeyE' ? 1 : -1); };
   if (faz) { e.preventDefault(); e.stopPropagation(); faz(); }
 }, true);
 addEventListener('pointerdown', e => { noMenu = ligado; poeModo(e.pointerType === 'mouse' ? 'teclas' : 'toque'); }, true);
@@ -85,16 +95,17 @@ addEventListener('click', e => { if (!e.detail || !menu.contains(e.target)) retu
 menu.addEventListener('click', () => garante(false)); menu.addEventListener('focusin', e => { if (dialogo.hidden && !abas.includes(e.target) && e.target !== $('sai')) ultimo = e.target; dicas(); });
 menu.querySelector('nav').addEventListener('pointermove', e => { const b = e.target.closest('button'); if (b && e.pointerType === 'mouse' && document.activeElement !== b) b.focus({ preventScroll: true }); });
 
-let ant = null, repete = 0;
+let ant = null, repete = 0, volteia = 0;
+function ligaPad() { ant = null; repete = Infinity; cancelAnimationFrame(volteia); volteia = requestAnimationFrame(pad); }
 function pad(t) {
-  if (!ligado) return; requestAnimationFrame(pad); const g = navigator.getGamepads?.()?.[0]; if (!g) { ant = {}; return; } if (menu.inert) return; const b = i => !!g.buttons[i]?.pressed, x = g.axes[0] || 0, y = g.axes[1] || 0;
+  if (!ligado && !outra) return; volteia = requestAnimationFrame(pad); const g = navigator.getGamepads?.()?.[0]; if (!g) { ant = {}; return; } const n = quem(); if (!n) return; const b = i => !!g.buttons[i]?.pressed, x = g.axes[0] || 0, y = g.axes[1] || 0;
   const a = { cima: b(12) || y < -.6, baixo: b(13) || y > .6, esq: b(14) || x < -.6, dir: b(15) || x > .6, A: b(0), B: b(1), LB: b(4), RB: b(5), Start: b(9) }; if (Object.values(a).some(Boolean)) poeModo('pad');
   const novo = k => a[k] && !ant[k]; ant ||= a; // o botão que abriu o menu ainda está apertado
-  for (const [k, d] of [['cima', [0, -1]], ['baixo', [0, 1]], ['esq', [-1, 0]], ['dir', [1, 0]]]) if (novo(k)) { anda(...d); repete = t + 380; } else if (a[k] && t > repete) { anda(...d); repete = t + 90; }
-  if (novo('A')) confirma(); if (novo('B')) recua(); if (novo('Start') && painel()) $('sai').click(); if (dialogo.hidden && painel()) { if (novo('LB')) passaAba(-1); if (novo('RB')) passaAba(1); } ant = a;
+  for (const [k, d] of [['cima', [0, -1]], ['baixo', [0, 1]], ['esq', [-1, 0]], ['dir', [1, 0]]]) if (novo(k)) { n.anda(...d); repete = t + 380; } else if (a[k] && t > repete) { n.anda(...d); repete = t + 90; }
+  for (const [k, f] of [['A', () => n.confirma()], ['B', () => n.recua()], ['LB', () => n.aba(-1)], ['RB', () => n.aba(1)], ['Start', () => n.direto()]]) if (novo(k)) f(); ant = a;
 }
 new MutationObserver(() => {
   const on = menu.classList.contains('on'); if (on === ligado) return garante(); ligado = on;
-  if (on) { abriu_ = performance.now(); ant = null; repete = Infinity; requestAnimationFrame(pad); mostra(naPausa() ? 'jog' : null); } else { if (!dialogo.hidden) $('dinao').click(); mostra(null); }
+  if (on) { abriu_ = performance.now(); ligaPad(); mostra(naPausa() ? 'jog' : null); } else { if (!dialogo.hidden) $('dinao').click(); mostra(null); }
 }).observe(menu, { attributes: true, subtree: true, attributeFilter: ['class', 'hidden'] });
 poeModo(raiz.classList.contains('toque') || matchMedia('(pointer:coarse)').matches ? 'toque' : 'teclas');

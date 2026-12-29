@@ -90,22 +90,31 @@ html.toque #fps{right:calc(var(--sr) + 6px);top:calc(var(--st) + 2px)}
 /* item de lista: parado e atual */
 .item{position:relative;flex:none;display:flex;align-items:center;gap:.8em;width:100%;min-height:2.75em;padding:.35em 1.5em .35em 1em;border:0;background:none;cursor:pointer;font:inherit;text-align:left;color:var(--cal)}.item:focus{outline:none}.item small{display:block;font-size:.84em;color:var(--giz)}.item:is(:hover,:active){background:var(--placa)}
 .item:is(.on,[aria-current=true]){background:linear-gradient(90deg,rgba(244,238,225,.17),rgba(244,238,225,.05));box-shadow:inset 3px 0 var(--siga)}.item.ab{color:var(--atencao)}
+/* carta do carrossel: desenho, cor ou foto em cima (i) e o nome embaixo (b). A faixa rola para o lado */
+.cartas{display:flex;gap:.5em;overflow-x:auto;padding:.3em;scroll-padding:0 1em;scrollbar-width:none}.cartas::-webkit-scrollbar{display:none}
+.carta{position:relative;flex:none;display:flex;flex-direction:column;width:6.8em;height:7.4em;padding:0;border:0;background:rgba(13,15,17,.82);box-shadow:inset 0 0 0 1px rgba(244,238,225,.22);cursor:pointer;font:700 1em/1.05 Archivo,Arial,sans-serif;color:var(--cal);-webkit-tap-highlight-color:transparent}.carta:hover{box-shadow:inset 0 0 0 2px var(--giz)}
+.carta i{flex:1;min-height:0;margin:3px 3px 0;display:grid;place-items:center;overflow:hidden;background:var(--c,none) center/cover;font:800 1.25em/1 Archivo,Arial,sans-serif;font-stretch:112%}.carta svg{width:3.6em;height:3.6em;fill:none;stroke:currentColor;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.carta b{flex:none;display:grid;place-items:center;min-height:2.3em;padding:.15em .3em .3em;font-size:.84em;text-align:center}.carta[aria-pressed=true]{background:#34373a;box-shadow:inset 0 -4px var(--siga)}
+.carta.larga{width:10.5em}.cartas.miuda{padding:.3em 0}.miuda .carta{width:max(44px,2.75em);height:max(44px,2.75em)}.miuda .carta i{margin:4px}.miuda .carta svg{width:1.7em;height:1.7em;stroke-width:9}.miuda .carta b{position:absolute;opacity:0}
+/* escolha: um valor por vez, com ‹ e › */
+.escolha{display:grid;grid-template-columns:2.75em minmax(0,1fr) 2.75em;align-items:center;padding-bottom:.2em}.escolha>span{grid-column:1/4;padding:.35em .7em 0;font-size:.88em;color:var(--giz)}.escolha b{font-weight:800;text-align:center}.escolha button{min-height:2.75em;padding:0;border:0;background:none;cursor:pointer;font:800 1.5em/1 Archivo,Arial,sans-serif;color:inherit}.escolha button:disabled{opacity:.3;cursor:default}.escolha:focus{outline:none}
 /* botão comum, principal (sim) e de perigo */
 .botao{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:3em;padding:0 1.6em;border:0;background:var(--placa);box-shadow:inset 0 0 0 1px rgba(244,238,225,.3);cursor:pointer;font:800 1em/1 Archivo,Arial,sans-serif;font-stretch:108%;color:var(--cal);white-space:nowrap}.botao[hidden]{display:none}.botao.sim{background:var(--siga);color:#04140b;box-shadow:none}.botao.perigo{color:var(--pare)}.botao:hover{box-shadow:inset 0 0 0 2px var(--cal)}.botoes{display:flex;flex-wrap:wrap;gap:.6em;margin:1.2em 0}
 /* foco: a placa creme, com a ponta da lajota nas linhas. No toque ele não aparece */
 html:not([data-modo=toque]) :is(.item,.botao,.seg button):focus{outline:none;background:var(--cal);color:var(--asfalto);box-shadow:none}html:not([data-modo=toque]) :is(.botao.sim,.seg button.on):focus{box-shadow:inset 0 -.28em var(--siga)}html:not([data-modo=toque]) .botao.perigo:focus{background:var(--pare)}
 html:not([data-modo=toque]) label.row:focus-within{background:var(--cal);color:var(--asfalto)}html:not([data-modo=toque]) :is(.item:focus,label.row:focus-within){clip-path:polygon(0 0,calc(100% - var(--ponta)) 0,100% 50%,calc(100% - var(--ponta)) 100%,0 100%)}html:not([data-modo=toque]) .item:focus small{color:rgba(13,15,17,.72)}
+html:not([data-modo=toque]) :is(.carta,.escolha):is(:focus,:focus-within){outline:none;background:var(--cal);color:var(--asfalto);box-shadow:none}html:not([data-modo=toque]) .carta[aria-pressed=true]:focus{box-shadow:inset 0 -4px var(--siga)}html:not([data-modo=toque]) .escolha:focus>span{color:inherit}
 html:not([data-modo=toque]) .row input[type=checkbox]:focus:not(:checked){background:rgba(13,15,17,.55)}
 
 /* diálogo */
 .fora{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:rgba(13,15,17,.72);font:500 var(--letra)/1.35 Archivo,Arial,sans-serif}.fora[hidden]{display:none}.caixa{width:min(34em,86cqw);padding:2em 2.2em;background:#15181b;border-left:.4em solid var(--atencao)}.grave .caixa{border-color:var(--pare)}.caixa p{color:var(--giz)}.caixa .botoes{margin-bottom:0}
 
 /* celular deitado: a mesma ordem, menos moldura, alvo de 44 px ou mais */
-html.toque .casca :is(.item,.botao,.seg button,.cx),html.toque .botao{min-height:max(44px,3.2em)}html.toque .casca .abas button{min-height:max(44px,3.4em)}html.toque #aviso button{min-width:44px;min-height:44px}#menu[data-aba] #aviso{margin:0;padding:.5em 1em;border-radius:0;font:500 13px/1.35 Archivo,Arial,sans-serif}
+html.toque .casca :is(.item,.botao,.seg button,.cx),html.toque .botao{min-height:max(44px,3.2em)}html.toque .casca .abas button{min-height:max(44px,3.4em)}html.toque .escolha{grid-template-columns:max(44px,2.75em) minmax(0,1fr) max(44px,2.75em)}html.toque .escolha button{min-height:44px}html.toque #aviso button{min-width:44px;min-height:44px}#menu[data-aba] #aviso{margin:0;padding:.5em 1em;border-radius:0;font:500 13px/1.35 Archivo,Arial,sans-serif}
 @container (max-height:500px){
 .casca-topo{height:3.72em;padding:0 max(1em,var(--sr)) 0 max(1em,var(--sl));gap:.4em}.casca-topo .logo{height:1em;margin-right:.6em}.dicas,#menu.pause .agora,#menu.pause #sai span{display:none}#sai,#menu.pause #sai{margin-left:auto}
 .tab,.tab:has(>.lado){gap:1.1em;padding:.8em max(1em,var(--sr)) max(.8em,var(--sb)) max(1em,var(--sl));grid-template-columns:11.5em minmax(0,1fr)}.tab:has(>.lado){grid-template-columns:11.5em minmax(0,1fr) 14.5em}
-.item{padding:.25em 1.3em .25em .8em}.casca h2{font-size:1.35em}.lado{padding-left:1.1em}.botao{padding:0 1.1em}.botoes{margin:.7em 0;gap:.45em}
+.item{padding:.25em 1.3em .25em .8em}.casca h2{font-size:1.35em}.lado{padding-left:1.1em}.botao{padding:0 1.1em}.botoes{margin:.7em 0;gap:.45em}.carta{width:5.2em;height:5.9em}.carta.larga{width:7.6em}.carta svg{width:2.6em;height:2.6em}.carta b{min-height:2em}
 }
 @container (max-width:720px) and (max-height:500px){.tab:has(>.lado){grid-template-columns:9em minmax(0,1fr) 11em}}
 /* janela estreita: primeiro a terceira coluna desce para baixo do conteúdo, depois tudo se empilha */

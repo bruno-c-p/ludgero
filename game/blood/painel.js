@@ -1,4 +1,4 @@
-import { selo, marca_ } from './mapa.js?v=f8856cb0f205';
+import { selo, marca_ } from './mapa.js?v=658811bec2df';
 
 const $ = i => document.getElementById(i), corta = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const guarda = new Map(), muda = (e, k, v, f) => { let m = guarda.get(e); if (!m) guarda.set(e, m = {}); if (m[k] !== v) { m[k] = v; f(v); } };
@@ -19,7 +19,7 @@ export function ligaPainel({ nomes, avisa, balcao, guardaForma }) {
     const so = !aberto && lista.length === 1 ? lista[0].nome : '';
     $('chega').hidden = !nome || aberto; if (nome) { $('chegan').textContent = so ? `${so} (${nome})` : nome; usa.children[1].textContent = aberto ? 'Fechar' : so || 'Ver'; usa.children[2].textContent = aberto || so ? '' : nome; } usa.classList.toggle('tem', !!nome); classe(document.body, 'nobalcao', aberto); classe($('grana'), 'perto', !!nome);
     quadro.hidden = !aberto; if (!aberto) return; if (!antes) foco = 0; $('balcaon').textContent = nome;
-    linhas.replaceChildren(...lista.map((o, i) => { const b = document.createElement('button'), k = document.createElement('kbd'), n = document.createElement('span'), p = document.createElement('b'); b.type = 'button'; k.className = 'so-tecla'; k.textContent = i + 1; n.textContent = o.nome; p.textContent = o.preco ? reais(o.preco) : ''; b.append(k, n, p); return b; })); destaca();
+    linhas.replaceChildren(...lista.map((o, i) => { const b = document.createElement('button'), k = document.createElement('kbd'), n = document.createElement('span'), p = document.createElement('b'); b.type = 'button'; b.className = 'item'; k.className = 'so-tecla'; k.textContent = i + 1; n.textContent = o.nome; p.textContent = o.preco ? reais(o.preco) : ''; b.append(k, n, p); return b; })); destaca();
   }
   function recebe(d) {
     const T = performance.now() / 1000, [vida, estrelas, foge, arma, balas, em, kmh, marcha, giro, dano, tipo, moto, dentro, relogio, mira, voa, lente, alto, longe, rapido, fraco, t, fim, preso, , , nada, grana, treina, vezes, , forma, marca, passou] = d, dirige = em === 1;

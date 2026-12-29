@@ -22,6 +22,7 @@ pub const FAROL: u64 = 8
 pub const BUZINA: u64 = 9
 pub const FOGO: u64 = 11
 pub const MIRA: u64 = 12
+const DURA_MARCA: f32 = 0.35
 pub const ARMA: u64 = 13
 pub const DRONE: u64 = 14
 pub const DESCE: u64 = 15
@@ -467,7 +468,7 @@ pub fn vaca_n(h: u64, i: u32, k: u32) -> f64 {
 }
 
 /// Um dado da pessoa `i`: 0 x, 1 z, 2 altura, 3 direção, 4 rapidez, 5 o que faz, 6 corpo, 7 piso, 8 quem simula (0 sou eu), 9 número do amigo na sala, 10 anda no celular,
-/// 11 número dela, 12 quem acompanha (roda de conversa: negativo), 13 de onde veio, 15 a camisa, 16 o sorteio que a fez, 17 o músculo (treino.blood), 18 se passa por cima de um obstáculo (parkour.blood).
+/// 11 número dela, 12 quem acompanha (roda de conversa: negativo), 13 de onde veio, 15 a camisa, 16 o sorteio que a fez, 17 o músculo (treino.blood), 19 se passa por cima de um obstáculo (parkour.blood).
 /// Com `k` de 120 a 122, onde o osso `i` de quem joga foi desenhado; 123, a distância dele até o aro do volante.
 @export("jogo_alguem")
 pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
@@ -492,7 +493,8 @@ pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
             15 => p.camisa.to_f32()
             16 => p.semente.to_f32()
             17 => j.gente.jeitos[p.lin].forma
-            18 => if j.povo.passando(p.id) { 1.0f32 } else { 0.0f32 }
+            18 => p.vida
+            19 => if j.povo.passando(p.id) { 1.0f32 } else { 0.0f32 }
             _ => j.m.piso(p.x, p.z).to_f32()
         }).to_f64()
     }
@@ -1844,6 +1846,7 @@ priv fn painel(mut j: Jogo) needs { placa.Pagina } {
         if j.em() == .None && j.eu.nada { 1.0 } else { 0.0 },
         j.grana.to_f32(),
         if j.treinando() { 1.0 } else { 0.0 }, j.treino.feitas.to_f32(), j.treino.ritmo, j.forma,
+        if l.marca_t < DURA_MARCA { l.marca.to_f32() } else { 0.0 }, l.marca_t / DURA_MARCA,
     ] { q.push(x) }
     placa.Pagina.relato(4, q)
     placa.Pagina.texto(14, j.ent.ficha)

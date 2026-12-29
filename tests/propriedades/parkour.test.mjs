@@ -54,8 +54,8 @@ test('na sala, o amigo é visto subindo o muro, e o pulo no meio da rua continua
   const poe = (j, m, longe, lado) => j.vai(m.x - Math.sin(m.yaw) * longe + Math.cos(m.yaw) * lado, m.z - Math.cos(m.yaw) * longe - Math.sin(m.yaw) * lado, m.yaw);
   poe(A, MURO, 1, 0); poe(B, MURO, 4, 1); passa(90);
   const ve = k => { for (let i = 0; i < B.n(18); i++) if (B.e.jogo_alguem(B.j, i, 9) > 0) return B.e.jogo_alguem(B.j, i, k); return NaN; };
-  let subindo = 0; A.e.jogo_tecla(A.j, PULA, 1); passa(20); A.e.jogo_tecla(A.j, PULA, 0); passa(130, () => { subindo += ve(18) === 1; });
-  assert.ok(Math.abs(A.n(47) - MURO.topo) < .05, 'quem sobe não chegou em cima'); assert.ok(Math.abs(ve(2) - MURO.topo) < .1, 'o amigo não foi visto em cima do muro'); assert.ok(subindo > 40, `só ${subindo} quadros com a pose de subir`); assert.equal(ve(18), 0, 'continuou na pose depois de subir');
-  A.vai(20, -45, 0); B.vai(20, -50, 0); passa(90); let pulo = 0, noAr = 0; const y = ve(2); A.e.jogo_tecla(A.j, PULA, 1); passa(15); A.e.jogo_tecla(A.j, PULA, 0); passa(60, () => { pulo += ve(18) === 1; noAr = Math.max(noAr, ve(2) - y); });
+  let subindo = 0; A.e.jogo_tecla(A.j, PULA, 1); passa(20); A.e.jogo_tecla(A.j, PULA, 0); passa(130, () => { subindo += ve(19) === 1; });
+  assert.ok(Math.abs(A.n(47) - MURO.topo) < .05, 'quem sobe não chegou em cima'); assert.ok(Math.abs(ve(2) - MURO.topo) < .1, 'o amigo não foi visto em cima do muro'); assert.ok(subindo > 40, `só ${subindo} quadros com a pose de subir`); assert.equal(ve(19), 0, 'continuou na pose depois de subir');
+  A.vai(20, -45, 0); B.vai(20, -50, 0); passa(90); let pulo = 0, noAr = 0; const y = ve(2); A.e.jogo_tecla(A.j, PULA, 1); passa(15); A.e.jogo_tecla(A.j, PULA, 0); passa(60, () => { pulo += ve(19) === 1; noAr = Math.max(noAr, ve(2) - y); });
   assert.ok(noAr > .5, 'o amigo não pulou: o caso não prova nada'); assert.equal(pulo, 0, 'pulou na rua com a pose de quem sobe um muro');
 });

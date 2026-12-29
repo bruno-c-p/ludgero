@@ -80,12 +80,12 @@ Veículo novo: só troque o arquivo dele, que já está na lista (null = ainda n
 Confira com node pipeline/frota/confere.mjs nome. Nome que não está na lista: um arquivo e uma linha aqui.
 A sala (servidor/src/sala.js) também lê daqui: nada de three nem de DOM neste arquivo e nos dos veículos.
 O nome é minúsculo, começa com letra e tem de 2 a 12 letras ou números; não pode ser moto, bici nem pm, que são de casa.
-Trânsito, vaga, código, letra no mapa, som e sala leem daqui; o modelo só é baixado quando o primeiro aparece.
+Trânsito, vaga, letra no mapa, som e sala leem daqui; o modelo só é baixado quando o primeiro aparece.
   ficha    medidas e física. eixo = [meia bitola da frente, de trás]; zf = z da roda da frente; wb = entre-eixos; r e tw = raio e largura do pneu. As rodas saem daqui, não do .bin
            jeito = { … } é o caráter: o que muda em relação a PADRAO, em fisica.js (mola, marchas, torque, freio, volante, turbo, 4x4). Todo veículo tem um ponto forte e um fraco; tests/cenarios/carros.js compara todos
   lugares  onde cada um senta, em metros do carro: em = raiz do corpo (x, chão, z do quadril); quadril = altura; costas = quanto deita; curva = quanto a coluna fecha;
            pe = [afastamento, assoalho, z do tornozelo, ponta para cima]; volante = [x, y, z, raio]. 0 dirige, os outros são carona
-  rua      peso no trânsito e nas vagas (0 = só por código)     codigo  palavra que faz aparecer, ou lista delas     letra  marca no mapa
+  rua      peso no trânsito e nas vagas (0 = não aparece sozinho)     letra  marca no mapa
   picape: gl e sg cobrem só a cabine; cacamba na ficha diz onde dá para ficar em pé (formato em game/js/cacamba.js)
   painel   na ficha: [x, y, meia distância] dos dois mostradores, para quem usa o tipo 5
   motor    como é o som (os campos de TIPOS, em som/motor.js) e giro = [lenta, corte de giro, volume]; ou som = nome de um tipo que já existe

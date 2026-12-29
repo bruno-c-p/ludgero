@@ -7,5 +7,5 @@ const ficha = {
   pose: { punho: [.334, 1.164, .216], pe: [.250, .372, -.170], pe2: [.205, .532, -.428], senta: [.910, -.29], senta2: [1.028, -.640], tronco: .08, mao2: [.165, .985, -.72], tanque: [.06, 1.12, .02], chao: [.34, -.16], passa: [.84, 1.16], olho: [1.42, -.17], parado: .12 },
 };
 const [y, z] = ficha.pose.senta, [y2, z2] = ficha.pose.senta2;
-export default { ficha, moto: 1, lugares: [{ em: [0, y - 1.045, z - .1] }, { em: [0, y2 - 1.045, z2 - .1] }], rua: .04, codigo: ['LANDER', 'XTZ250'], letra: 'L',
+export default { ficha, moto: 1, lugares: [{ em: [0, y - 1.045, z - .1] }, { em: [0, y2 - 1.045, z2 - .1] }], rua: .04, letra: 'L',
   motor: { cil: 1, amp: [1], desl: [0], cano: [3.0, 4.6], larg: .096, corte: [560, 1900, .14], tique: [.024, 3700], sopro: .044, ronco: [96, 7], bico: [420, 5], rasga: 1.30 }, giro: [1400, 8800, .47] };

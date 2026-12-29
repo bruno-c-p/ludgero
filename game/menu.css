@@ -57,7 +57,7 @@
 .titulo small{font-size:1.12em;font-weight:400;font-stretch:100%;letter-spacing:.01em;text-transform:none;opacity:.8;margin-left:.7em}
 .linha{height:1px;margin:1.3em 0;background:var(--fio)}
 .nota b{font-weight:700;color:var(--cal)}
-#ctl .corpo{font-size:.8em;padding-top:1.3em;padding-bottom:1.3em}#ctl .corpo p{margin-top:.65em}#ctl .linha{margin:1em 0 .9em}#ctl .cods{margin-top:.55em}
+#ctl .corpo{font-size:.8em;padding-top:1.3em;padding-bottom:1.3em}#ctl .corpo p{margin-top:.65em}#ctl .linha{margin:1em 0 .9em}
 .teclas{display:grid;grid-template-columns:auto 1fr;gap:.34em 1.5em;align-items:baseline}.teclas dt{white-space:nowrap;text-align:right}.teclas b{font-weight:700;color:var(--cal)}
 .cods{display:flex;flex-wrap:wrap;gap:.45em;margin-top:.7em}.cods span{font:700 .82em/1 Archivo,Arial,sans-serif;font-stretch:112%;letter-spacing:.12em;padding:.52em .75em;background:rgba(244,238,225,.06);border:1px solid var(--fio);border-radius:.45em;color:var(--cal)}
 .seg{display:flex;gap:.55em;margin:.75em 0 1.7em}

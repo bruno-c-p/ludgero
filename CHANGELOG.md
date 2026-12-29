@@ -52,6 +52,7 @@
 - Todos têm cabine por dentro, porta que abre, painel, som e peso próprios, com rodas duplas atrás e, nos trucados, o terceiro eixo. Cada um vem com uma carroceria: madeira, graneleiro, baú, caçamba basculante, tanque, gaiola boiadeira, prancha, coletor de lixo, betoneira ou só o cavalo.
 - Eles rodam no trânsito, uns dois ou três em volta de quem joga, e a cada poucos segundos um que ninguém está vendo dá lugar a outro modelo: em poucos minutos passam quase todos. No celular fraco ficam doze modelos na memória, e um deles muda a cada minuto.
 - Tem um de cada parado em lugar fixo, para achar e dirigir: nos postos, nos mercados, na fábrica, na casa de ferragens, no prédio em obra, na prefeitura e nos pátios e galpões da cidade.
+- No celular fraco, o caminhão-baú não muda mais de marrom para branco a 10 metros: a cor é a mesma de perto e de longe. O VW Worker e o Ford F-4000 tinham o mesmo defeito.
 - A câmera recua para caber o caminhão, e a oficina mexe na pintura, no vidro, no neon, no motor e no som deles.
 
 **Entrega de motoboy**

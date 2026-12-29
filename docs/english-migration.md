@@ -152,7 +152,6 @@ One pull request per row, or several where the row says so. Every batch keeps be
 
 Rules for ordering:
 
-- Batches 9 and 10 rebuild `jogo.wasm` and the hashes, so two of them open at once always conflict. Merge them one at a time.
 - A change to code hashed by `contrato.mjs` changes `PROTO`. Group those files in one pull request: `sala.js` from batch 7 with `rede.blood`, `posse.blood`, `lugares.blood` and `marcos.blood` from batch 9. Point `contrato.mjs` at code instead of `blood/README.md` in that same change, and remove the three hidden lines.
 - `pipeline/cidade` has 1,092 files, most of them small and alike. Rename the shared kits with a script that also updates every caller, and commit the script's command in the pull request.
 - Batch 13 comes last because moving files makes every other open branch conflict.

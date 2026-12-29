@@ -12,17 +12,18 @@ import { adaptResolution } from './resolution.js?v=';
 import { nomeDaPlaca, formatoDaCena, placaFraca, pinta } from './aparelho.js?v=';
 import { tiraTabelas, poeTabelas } from './tabelas.js?v=';
 import { poupa } from './poupa.js?v=';
-import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=';
+import { finish, stage } from './loading.js?v=';
+import { abriu, busca, chegaram, existe, programa, received, VERSAO } from './rede.js?v=';
 import { openRecovery } from './recovery.js?v=';
 import { compressorDe, semCompressao } from './aperta.js?v=';
 window.VIVA = 1; const nasceu = performance.now(); try { delete sessionStorage.ludgero_volta; } catch { }
 let tela = document.getElementById('tela'); const /** @type {{ has(name: string): boolean, get(name: string): any }} */ qs = new URLSearchParams(location.search), ditos = [];
 let morreu = 0, parou = false;
-const $ = i => document.getElementById(i), falha_ = t => { $('menu').className = ''; $('loading').style.display = ''; $('load').textContent = t; $('bar').style.display = 'none'; };
-let lojas = [];
+const $ = i => document.getElementById(i), falha_ = t => { finish(); $('menu').className = ''; $('loading').style.display = ''; $('load').textContent = t; $('bar').style.display = 'none'; };
+let lojas = []; const megabytes = () => `${(received() / 1e6).toFixed(1).replace('.', ',')} MB`;
 const diga = (i, s) => {
   if (ditos[i] === s || (parou || morreu) && i === 0) return; ditos[i] = s; if (i === 0) marca(); if (i === 4) return void ($('fps').textContent = s); if (i === 13) return void (lojas = s.split('\n').filter(Boolean).map(l => { const [x, z, ramo, nome] = l.split('\t'); return { x: +x, z: +z, ramo: +ramo, nome }; })); if (i !== 0) return painel?.diz(i, s);
-  const m = /(\d+)%/.exec(s); if (m || s === 'Montando as ruas') { $('barf').style.width = (m ? Math.round(+m[1] * .85) : 92) + '%'; $('load').textContent = s; } else if (/^Chegando/.test(s)) $('load').textContent = s; else if (s) falha_(s);
+  const m = /(\d+)%/.exec(s); if (m) stage('city', +m[1] / 100, megabytes()); else if (s === 'Montando as ruas') stage('streets'); else if (/^Chegando/.test(s)) stage('game', null, 'chegando a versão nova'); else if (s) falha_(s);
 };
 const SAIU = document.querySelector('script[src^="ponte.js"]')?.src.split('v=')[1] || '', DEDO = matchMedia('(pointer:coarse)').matches || qs.has('toque');
 const cedo = [], tel = Object.fromEntries(['erro', 'parou', 'perdeu'].map(n => [n, (...a) => { if (cedo.length < 20 && coleta()) cedo.push([n, a]); }]));
@@ -234,10 +235,10 @@ async function buildEarly(wasm) {
   const request = ([v, f]) => { const n = pedePrograma(v, f), k = v + f; early.set(k, [...early.get(k) || [], n]); return n; };
   // Without the extension, each request waits for the previous one: Firefox stops the page on a flush() while another is still in the queue
   const requested = paralelo && sources.map(request);
-  for (let i = 0; i < sources.length; i++) { $('load').textContent = `Preparando os desenhos… ${i} de ${sources.length}`; const n = requested ? requested[i] : request(sources[i]); while (!built(n) && !gl.isContextLost()) await new Promise(ok => setTimeout(ok, 4)); if (gl.isContextLost()) await new Promise(() => { }); /* perdeuPlaca() takes over the screen */ }
-  $('load').textContent = 'Carregando São Ludgero…';
+  for (let i = 0; i < sources.length; i++) { stage('programs', i / sources.length, `programa ${i + 1} de ${sources.length}`); const n = requested ? requested[i] : request(sources[i]); while (!built(n) && !gl.isContextLost()) await new Promise(ok => setTimeout(ok, 4)); if (gl.isContextLost()) await new Promise(() => { }); /* perdeuPlaca() takes over the screen */ }
 }
-program = await programa(s => diga(0, s)); ajudantes.forEach(lend); if (!celular && !ANDROID) await buildEarly(program);
+const downloading = setInterval(() => stage('game', null, megabytes()), 250); program = await programa(s => diga(0, s)).finally(() => clearInterval(downloading)); ajudantes.forEach(lend); if (!celular && !ANDROID) await buildEarly(program);
+stage('start'); await new Promise(ok => setTimeout(ok, 34)); // time to paint the text: jogo_novo() stops the page
 e = /** @type {any} */ (await WebAssembly.instantiate(program, { env: /** @type {any} */ (env) })).exports; e.__wasm_call_ctors?.(); nota('compilado'); jogo = e.jogo_novo(); early.clear(); nota('nascido'); e.jogo_forma(jogo, +guarda.get('forma', 0) || 0); e.jogo_peso(jogo, +qs.get('peso') || (FRACO ? 4 : DEDO || qs.has('leve') ? 2 : 1));
   if ((qs.get('sem') || '').split(',').includes('longe')) e.jogo_sem_longe(jogo); if ((qs.get('sem') || '').split(',').includes('perto')) e.jogo_sem_perto(jogo); if ((qs.get('sem') || '').split(',').includes('guarda')) e.jogo_sem_guarda(jogo); if ((qs.get('sem') || '').split(',').includes('oculto')) e.jogo_sem_oculto(jogo, 1);
 // The test hooks (window.T) reach the whole engine, so ?teste only works on the machine that serves the page, never on the published site.
@@ -315,9 +316,11 @@ function cheia() { while (cercas.length && gl.getSyncParameter(cercas[0], gl.SYN
 const esvazia = () => { for (const f of fila.splice(0)) f(); acolhe(); };
 // A placa só termina de montar um programa quando ele é usado pela primeira vez, e os da noite nem pedidos foram ainda: no iPhone isso parava o jogo uns 3 segundos logo depois de abrir, e no Windows travava de meio a um segundo e meio quando anoitecia.
 // No Android a volta da noite fica para quando anoitecer: preparar os dois turnos de uma vez, com tudo recém-chegado na memória, era onde a página fechava num Galaxy com placa Mali.
+const waiting = () => porMontar.size + adiados.size; let mostWaiting = 0;
 const quente = { passo: 0, hora: 0, desde: 0, fim: false }, LADO = 5, VOLTA = LADO * 4;
 function aquece(W, H) {
   const q = quente; if (!q.desde) { q.desde = performance.now(); q.hora = e.jogo_numero(jogo, 29); if (ANDROID) q.passo = VOLTA; else e.jogo_tempo(jogo, -1, 22); }
+  const left = waiting(); mostWaiting = Math.max(mostWaiting, left); const built = mostWaiting - left; stage('lights', (built + q.passo) / (mostWaiting + VOLTA * 2), left ? `programa ${built + 1} de ${mostWaiting}` : '');
   if (performance.now() - q.desde > 15000) { if (q.passo < VOLTA) e.jogo_tempo(jogo, -1, q.hora); return true; }
   for (const t = performance.now(); q.passo < VOLTA * 2 && performance.now() - t < 12;) {
     if (q.passo === 1 && porMontar.size) break;

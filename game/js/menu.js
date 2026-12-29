@@ -3,8 +3,8 @@ const $ = i => document.getElementById(i), menu = $('menu');
 for (const e of document.querySelectorAll('[data-ver]')) e.textContent = 'versão ' + VERSAO;
 
 const barf = $('barf'), pct = $('pct'), raiz = document.documentElement; let abriu = 0;
-const luz = () => { const v = Math.round(parseFloat(barf.style.width) || 0); pct.textContent = v + '%'; $('cid').textContent = `Preparando a cidade · ${v}%`; $('cidb').style.width = v + '%'; if (!abriu) raiz.dataset.luz = v < 60 ? 'pare' : 'atencao'; };
-new MutationObserver(luz).observe(barf, { attributes: true, attributeFilter: ['style'] }); luz();
+const luz = () => { const v = Math.round(parseFloat(barf.style.width) || 0); pct.textContent = $('cidp').textContent = v + '%'; $('cid').textContent = $('load').textContent; $('cidb').style.width = v + '%'; if (!abriu) raiz.dataset.luz = v < 60 ? 'pare' : 'atencao'; };
+{ const o = new MutationObserver(luz); o.observe(barf, { attributes: true, attributeFilter: ['style'] }); o.observe($('load'), { childList: true }); } luz();
 const abre = setInterval(() => { if (!window.READY) return; clearInterval(abre); abriu = 1; raiz.dataset.luz = 'siga'; setTimeout(() => raiz.dataset.luz = 'todas', 2600); }, 200);
 const DICAS = ['F entra e sai do carro, da moto e da bicicleta.', 'M abre o mapa. Clica num lugar e aperta Enter pra ir direto pra lá.', 'Z solta o drone. Espaço sobe, Q desce e Z chama ele de volta.', 'C troca a câmera. A roda do mouse aproxima e afasta.', 'Dentro do carro, L liga o farol e H buzina.', 'Se o jogo travar, vai em Opções e escolhe Leve.'];
 let nd = 0; const tip = $('tip'), td = setInterval(() => { if (window.READY) return clearInterval(td); tip.style.opacity = 0; setTimeout(() => { tip.textContent = DICAS[++nd % DICAS.length]; tip.style.opacity = 1; }, 300); }, 4500);
@@ -62,7 +62,8 @@ function anda(dx, dy) {
   if (lista && dx > 0 && a.matches(LISTA)) return entra();
   const caixa = e => { const { left, top, bottom, width } = TELA.caixa(e); return { left, top, bottom, right: left + width, meio: left + width / 2 }; }, p = caixa(a), caixas = l.filter(e => e !== a && !(recuo(a) && e.closest('.col'))).map(e => [e, caixa(e)]);
   const longe = r => dy ? dy > 0 ? r.top - p.bottom : p.top - r.bottom : dx > 0 ? r.left - p.right : p.left - r.right;
-  const la = caixas.filter(([, r]) => longe(r) > -3 && (dy || r.top < p.bottom - 2 && r.bottom > p.top + 2)).sort((x, y) => longe(x[1]) - longe(y[1])), perto = la[0]?.[1];
+  const column = dy && /** @type {Element} */ (a).closest('.corpo,.lado'), inColumn = l => { const m = l.filter(([e]) => column && column.contains(e)); return m.length ? m : l; }; // up and down leave the column only when it ends
+  const la = inColumn(caixas.filter(([, r]) => longe(r) > -3 && (dy || r.top < p.bottom - 2 && r.bottom > p.top + 2))).sort((x, y) => longe(x[1]) - longe(y[1])), perto = la[0]?.[1];
   if (!perto) return dx < 0 && recuo(a) ? foca(recuo(a)) : undefined;
   foca(dx ? la[0][0] : la.filter(([, r]) => r.top < perto.bottom - 2 && r.bottom > perto.top + 2).sort((m, n) => Math.abs(m[1].meio - p.meio) - Math.abs(n[1].meio - p.meio))[0][0]);
 }

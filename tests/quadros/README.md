@@ -36,7 +36,7 @@ O relógio da página é fixo. O jogo sorteia pelo minuto os modelos que estão 
 
 ## A medida de referência
 
-`base/m4.json` é uma rodada padrão num Mac mini M4, com o jogo da `main` em `e05210a7`. O commit anotado nela é o do ramo que mediu; o que vale é `commit.jogo`, que é o `git rev-parse e05210a7:game`. Para medir de novo quando o jogo mudar:
+`base/m4.json` é uma rodada padrão num Mac mini M4, em 29/12/2026, com o jogo da `main` em `c1b24568`. Para medir de novo quando o jogo mudar:
 
 ```sh
 node tests/quadros/quadros.mjs mede --commits=main --espera=10 --saida=/tmp/base

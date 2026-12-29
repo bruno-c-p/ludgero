@@ -224,6 +224,27 @@ priv fn Oculto.projeta(o: Oculto, x: f32, y: f32, z: f32) -> [f32; 3] {
 @inline
 priv fn Oculto.anda(o: Oculto, k: u64, d: f32) -> [f32; 3] { [(o.r[k] + o.f[k]) * d * 0.5 * GW.to_f32(), (o.u[k] + o.f[k]) * d * 0.5 * GH.to_f32(), o.f[k] * d] }
 
+// Every lane does the scalar tail's operations in the same order, without fused multiply-add, so both give the same bits.
+@overflow(wrap)
+priv fn fill_span(mut g: [f32], row: u64, from: u64, to: u64, a: [f32; 3], c: [f32; 3]) {
+    let x = from
+    let (a0, a1, a2) = (std.simd.f32x4.splat(a[0]), std.simd.f32x4.splat(a[1]), std.simd.f32x4.splat(a[2]))
+    let (c0, c1, c2) = (std.simd.f32x4.splat(c[0]), std.simd.f32x4.splat(c[1]), std.simd.f32x4.splat(c[2]))
+    while x + 4 <= to {
+        let xs = std.simd.f32x4.splat(x.to_f32()) + std.simd.f32x4.from_array([0.0, 1.0, 2.0, 3.0])
+        let v = std.simd.f32x4.min(a0 * xs + c0, std.simd.f32x4.min(a1 * xs + c1, a2 * xs + c2))
+        let old = std.simd.f32x4.load_slice(g, row + x)
+        std.simd.f32x4.store_slice(std.simd.f32x4.select(v > old, v, old), mut g, row + x)
+        x += 4
+    }
+    while x < to {
+        let h = x.to_f32()
+        let v = std.f32.min(a[0] * h + c[0], std.f32.min(a[1] * h + c[1], a[2] * h + c[2]))
+        if v > g[row + x] { g[row + x] = v }
+        x += 1
+    }
+}
+
 const QUINAS: [[u64; 2]; 12] = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]
 
 pub fn Oculto.poe(mut o: Oculto, s: Solido) {
@@ -308,12 +329,7 @@ pub fn Oculto.poe(mut o: Oculto, s: Solido) {
         let k2 = if np > 2 { 2u64 } else { 0u64 }
         let c1 = pl[k1][1] * y.to_f32() + pl[k1][2]
         let c2 = pl[k2][1] * y.to_f32() + pl[k2][2]
-        let (a0, a1, a2) = (pl[0][0], pl[k1][0], pl[k2][0])
-        for i in y * GW + std.f32.ceil(x0).to_u64()..y * GW + std.f32.floor(x1).to_u64() {
-            let x = (i - y * GW).to_f32()
-            let v = std.f32.min(a0 * x + c0, std.f32.min(a1 * x + c1, a2 * x + c2))
-            if v > o.g[i] { o.g[i] = v }
-        }
+        fill_span(mut o.g, y * GW, std.f32.ceil(x0).to_u64(), std.f32.floor(x1).to_u64(), [pl[0][0], pl[k1][0], pl[k2][0]], [c0, c1, c2])
     }
 }
 
@@ -325,15 +341,11 @@ priv fn Oculto.u_inv(o: Oculto, k: u64) -> f32 { o.u[k] / (o.u[0] * o.u[0] + o.u
 
 priv fn Oculto.fecha(mut o: Oculto) {
     let n = GW / BLOCO
-    for i in 0..o.blocos.len() { o.blocos[i] = 1.0e9 }
-    for y in 0..GH {
-        for b in 0..n {
-            let k = y / BLOCO * n + b
-            let m = o.blocos[k]
-            let i = y * GW + b * BLOCO
-            for x in i..i + BLOCO { m = std.f32.min(m, o.g[x]) }
-            o.blocos[k] = m
-        }
+    for k in 0..o.blocos.len() {
+        let i = k / n * BLOCO * GW + k % n * BLOCO
+        let m = std.simd.f32x4.splat(1.0e9)
+        for y in 0..BLOCO { m = std.simd.f32x4.min(m, std.simd.f32x4.min(std.simd.f32x4.load_slice(o.g, i + y * GW), std.simd.f32x4.load_slice(o.g, i + y * GW + 4))) }
+        o.blocos[k] = std.simd.f32x4.reduce_min(m)
     }
 }
 
@@ -504,5 +516,41 @@ test "a fileira cortada pelas arestas dá o mesmo que casinha por casinha" {
                 if caixa { assert g[y * 40 + x] == dentro } else { assert !g[y * 40 + x] }
             }
         }
+    }
+}
+
+test "the vector fill and block minimum give the same bits as one cell at a time" {
+    let seed: u32 = 2463534242
+    let o = Oculto.novo()
+    let expected: Vec<f32> = Vec.filled(GW * GH, 0.0)
+    for n in 0..300u64 {
+        let k: [f32; 6] = [0.0f32; 6]
+        for i in 0..6u64 {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223)
+            k[i] = ((seed >> 8) % 20001).to_f32() / 10000.0 - 1.0
+        }
+        let (a, c): ([f32; 3], [f32; 3]) = ([k[0] * 0.01, k[1] * 0.01, k[2] * 0.01], [k[3], k[4], k[5]])
+        let row = n % GH * GW
+        let from = n * 7 % 23
+        let to = from + n % 98
+        fill_span(mut o.g, row, from, to, a, c)
+        for x in from..to {
+            let h = x.to_f32()
+            let v = std.f32.min(a[0] * h + c[0], std.f32.min(a[1] * h + c[1], a[2] * h + c[2]))
+            if v > expected[row + x] { expected[row + x] = v }
+        }
+    }
+    let filled: u64 = 0
+    for i in 0..GW * GH {
+        assert o.g[i].to_bits() == expected[i].to_bits()
+        if expected[i] > 0.0 { filled += 1 }
+    }
+    assert filled > 500
+    for i in 0..GW * GH { o.g[i] += 1.0 }
+    o.fecha()
+    for b in 0..o.blocos.len() {
+        let m: f32 = 1.0e9
+        for y in 0..BLOCO { for x in 0..BLOCO { m = std.f32.min(m, o.g[(b / (GW / BLOCO) * BLOCO + y) * GW + b % (GW / BLOCO) * BLOCO + x]) } }
+        assert o.blocos[b].to_bits() == m.to_bits()
     }
 }

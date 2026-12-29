@@ -28,10 +28,10 @@ const aperta = async (p, ...l) => { for (const k of l) await p.keyboard.press(k)
 async function noFusca(p) {
     const entrou = await p.evaluate(async () => { // um Fusca que surge longe da cidade, por um lado ou pelo outro
       const V = (i, k) => T.e.jogo_veiculo(T.jogo, i, k), passa = async (s, para = () => false) => { for (let i = 0; i < s * 30 && !para(); i++) { T.quadro(1 / 30); await new Promise(r => setTimeout(r, 2)); } }; T.e.jogo_estado(T.jogo, 1); window.PARADO = 1;
-      for (let vez = 0; vez < 6 && T.n(7) !== 0; vez++) {
-        T.e.jogo_vai(T.jogo, 900 + vez * 9, 900, 0, 15); await T.pronto(); await passa(.5); for (let i = 0; i < 80 && !T.e.jogo_surge(T.jogo, 2); i++) await passa(.1); let i = T.n(14) - 1; while (i > 0 && V(i, 3) !== 2) i--;
-        for (const a of [2, -2]) { if (T.n(7) === 0) break; const y = V(i, 2); T.e.jogo_vai(T.jogo, V(i, 0) + a * Math.cos(y), V(i, 1) - a * Math.sin(y), 0, 15); await passa(.2); T.e.jogo_carro(T.jogo); await passa(4, () => T.n(7) === 0); }
-      } window.PARADO = 0; return T.n(7) === 0;
+      for (let vez = 0; vez < 6 && T.n(T.GAME.onFoot) !== 0; vez++) {
+        T.e.jogo_vai(T.jogo, 900 + vez * 9, 900, 0, 15); await T.pronto(); await passa(.5); for (let i = 0; i < 80 && !T.e.jogo_surge(T.jogo, 2); i++) await passa(.1); let i = T.n(T.GAME.vehicleCount) - 1; while (i > 0 && V(i, T.VEHICLE.model) !== 2) i--;
+        for (const a of [2, -2]) { if (T.n(T.GAME.onFoot) === 0) break; const y = V(i, T.VEHICLE.heading); T.e.jogo_vai(T.jogo, V(i, T.VEHICLE.x) + a * Math.cos(y), V(i, T.VEHICLE.z) - a * Math.sin(y), 0, 15); await passa(.2); T.e.jogo_carro(T.jogo); await passa(4, () => T.n(T.GAME.onFoot) === 0); }
+      } window.PARADO = 0; return T.n(T.GAME.onFoot) === 0;
     }); assert.ok(entrou, 'não entrou no carro: o caso não prova nada'); await p.waitForTimeout(1500);
 }
 const abreOficina = async (p, f) => { await f(); await p.locator('#ofi [data-fecha]').waitFor({ timeout: 10e3 }); await p.waitForTimeout(150); }, naOficina = p => p.locator('#ofi').isVisible(), peca = (p, de, casas, n = 1) => drawn(p).then(() => p.evaluate(([de, casas, n]) => (T.quadro(.0005), T.e.jogo_kit_de(T.jogo, n)) >>> de & (1 << casas) - 1, [de, casas, n]));
@@ -88,7 +88,7 @@ const CASOS = {
   },
   async 'oficina: num carro, abre pela pausa com teclado, controle e mouse, e fechar volta a dirigir'() {
     const j = await jogador({}, '&teste'), { p } = j; await noFusca(p); const abre = { teclado: () => aperta(p, 'ArrowDown', 'Enter'), controle: () => p.evaluate(async () => { await aperta(13); await aperta(0); }), mouse: () => p.locator('#ofab').click() };
-    for (const [nome, f] of Object.entries(abre)) { await pausa(p); await f(); await p.locator('#ofi .casca').waitFor({ timeout: 10e3 }).catch(async () => assert.fail(`${nome}: a oficina não abriu: ` + await p.evaluate("JSON.stringify([document.getElementById('toast').textContent,document.getElementById('menu').className,document.activeElement.id,document.body.className,T.n(7)])"))); assert.equal(await p.locator('#ofi [data-oficina]').getAttribute('aria-selected'), 'true', nome); assert.equal(await p.locator('#menu').isVisible(), false, nome); await p.locator('[data-parte=pintura]').waitFor(); await aperta(p, 'Escape'); assert.equal(await p.locator('#ofi').isVisible(), false); assert.deepEqual([await jogando(p), await p.evaluate('T.n(7)')], [true, 0], nome); } return j;
+    for (const [nome, f] of Object.entries(abre)) { await pausa(p); await f(); await p.locator('#ofi .casca').waitFor({ timeout: 10e3 }).catch(async () => assert.fail(`${nome}: a oficina não abriu: ` + await p.evaluate("JSON.stringify([document.getElementById('toast').textContent,document.getElementById('menu').className,document.activeElement.id,document.body.className,T.n(T.GAME.onFoot)])"))); assert.equal(await p.locator('#ofi [data-oficina]').getAttribute('aria-selected'), 'true', nome); assert.equal(await p.locator('#menu').isVisible(), false, nome); await p.locator('[data-parte=pintura]').waitFor(); await aperta(p, 'Escape'); assert.equal(await p.locator('#ofi').isVisible(), false); assert.deepEqual([await jogando(p), await p.evaluate('T.n(T.GAME.onFoot)')], [true, 0], nome); } return j;
   },
   async 'oficina só com teclado: escolhe a parte, passa pelas faixas, ajusta, vê a garagem e sai'() {
     const j = await jogador({}, '&teste'), { p } = j; await noFusca(p); await abreOficina(p, () => aperta(p, 'Tab')); assert.equal(await focoOfi(p), 'altura');
@@ -100,7 +100,7 @@ const CASOS = {
     await aperta(p, 'Escape'); assert.deepEqual([await focoOfi(p), await naOficina(p)], ['rodas', true], 'o primeiro Esc volta para a lista'); await aperta(p, 'KeyW', 'ArrowRight', 'ArrowDown'); assert.match(await p.evaluate('document.activeElement.type'), /range/); await aperta(p, 'ArrowLeft'); assert.equal(await peca(p, 0, 5), 1, 'a barra da frente');
     await aperta(p, 'Escape', 'KeyS', 'KeyS', 'ArrowRight', 'ArrowDown', 'ArrowRight'); assert.equal(await peca(p, 21, 3), 1, 'o acabamento'); await p.waitForTimeout(900); assert.deepEqual(await p.evaluate("Object.keys(JSON.parse(localStorage.gtasl_garagem_fotos))"), ['2'], 'a foto do carro mexido');
     await aperta(p, 'KeyE'); assert.equal(await p.locator('#ofi [data-garagem]').getAttribute('aria-selected'), 'true'); assert.equal(await focoOfi(p), 'Fusquinha'); assert.equal(await esc(), 'Voltar pro jogo', 'na garagem não há lista: o Esc sai'); await aperta(p, 'Escape'); assert.deepEqual([await naOficina(p), await jogando(p)], [false, true]); await abreOficina(p, () => aperta(p, 'Tab')); await aperta(p, 'KeyE', 'KeyQ'); assert.equal(await focoOfi(p), 'pintura');
-    assert.ok(await p.evaluate('T.n(5)') < .5, 'as teclas não mexem no carro'); await aperta(p, 'Escape'); assert.deepEqual([await naOficina(p), await jogando(p)], [false, true]); await abreOficina(p, () => aperta(p, 'Tab')); await aperta(p, 'KeyP'); assert.deepEqual([await naOficina(p), await jogando(p)], [false, true]); await pausa(p); return j;
+    assert.ok(await p.evaluate('T.n(T.GAME.speed)') < .5, 'as teclas não mexem no carro'); await aperta(p, 'Escape'); assert.deepEqual([await naOficina(p), await jogando(p)], [false, true]); await abreOficina(p, () => aperta(p, 'Tab')); await aperta(p, 'KeyP'); assert.deepEqual([await naOficina(p), await jogando(p)], [false, true]); await pausa(p); return j;
   },
   async 'balcão: Fechar mostra a tecla ou o botão do aparelho em uso, e ele fecha'() {
     const j = await jogador({}, '&teste'), { p } = j, aberto = () => p.locator('#balcao').isVisible(), tecla = () => p.locator('#balcaox kbd:visible').allInnerTexts(), abre = async f => { await f(); await p.locator('#balcao').waitFor({ timeout: 10e3 }); }, fecha = () => p.locator('#balcao').waitFor({ state: 'hidden', timeout: 10e3 });
@@ -213,13 +213,44 @@ const CASOS = {
     await pausa(p); await aperta(p, 'KeyE'); assert.deepEqual(await panels(), [false, false, true]); assert.deepEqual(await p.locator('#sla .item:visible').allTextContents(), ['Minha sala']); return j;
   },
   async 'controle: o A que volta pro jogo não pula, e o Start com o mapa aberto só fecha o mapa'() {
-    const j = await jogador({}, '&teste'), { p } = j, botao = (...l) => p.evaluate(l => aperta(...l), l), pulo = f => p.evaluate(async f => { const y = T.n(47); let m = 0; const fim = performance.now() + 1500, olha = setInterval(() => m = Math.max(m, T.n(47) - y), 8); if (f) await aperta(0); while (performance.now() < fim) await new Promise(r => setTimeout(r, 30)); clearInterval(olha); return m; }, f);
+    const j = await jogador({}, '&teste'), { p } = j, botao = (...l) => p.evaluate(l => aperta(...l), l), pulo = f => p.evaluate(async f => { const y = T.n(T.GAME.bodyY); let m = 0; const fim = performance.now() + 1500, olha = setInterval(() => m = Math.max(m, T.n(T.GAME.bodyY) - y), 8); if (f) await aperta(0); while (performance.now() < fim) await new Promise(r => setTimeout(r, 30)); clearInterval(olha); return m; }, f);
     await p.evaluate(async () => { T.e.jogo_estado(T.jogo, 1); window.PARADO = 0; await new Promise(r => setTimeout(r, 1500)); }); const solto = await pulo(true); assert.ok(solto > .3, `A no jogo só subiu ${solto}: o caso não prova nada`); await pausa(p); const voltou = await pulo(true); assert.equal(await jogando(p), true); assert.ok(voltou < .1, `pulou ${voltou.toFixed(2)} m ao voltar`);
     await aperta(p, 'KeyM'); const mapa = () => p.evaluate("document.body.classList.contains('mapa')"); assert.equal(await mapa(), true); await botao(9); assert.deepEqual([await mapa(), await jogando(p)], [false, true]); await botao(9); assert.equal(await jogando(p), false); return j;
   },
   async 'capa: a casca abre por cima e o Esc volta para o mesmo botão'() {
     const j = await jogador(), { p } = j; await assenta(p); assert.equal(await foco(p), 'play'); await p.locator('nav [data-tab=ops]').click(); assert.equal(await aba(p), 'ops'); assert.equal(await p.locator('.abas [data-tab=jog]').isVisible(), false); await aperta(p, 'ArrowRight', 'Escape', 'Escape');
     assert.equal(await aba(p), undefined); assert.equal(await p.evaluate('document.activeElement.dataset.tab'), 'ops'); await p.locator('nav [data-ir=a-creditos]').click(); assert.equal(await p.locator('#a-creditos').isVisible(), true); await aperta(p, 'Escape'); assert.equal(await p.evaluate('document.activeElement.dataset.ir'), 'a-creditos', 'dos Créditos volta para Créditos'); assert.equal(await p.locator('#play').isVisible(), true); return j;
+  },
+  async 'cover, keyboard: one focus from the notice to every screen and into the game'() {
+    const j = await jogador({}, '', true), { p } = j, hints = () => p.locator('.pe .so-tecla').innerText().then(t => t.replace(/\s+/g, ' ')); await assenta(p); assert.equal(await foco(p), 'play'); assert.match(await hints(), /Aviso/);
+    await aperta(p, 'ArrowDown'); assert.equal(await foco(p), 'amg'); await aperta(p, 'ArrowRight'); assert.equal(await foco(p), 'avisook'); await aperta(p, 'ArrowRight'); assert.equal(await foco(p), 'avisonao'); await aperta(p, 'ArrowLeft', 'ArrowLeft'); assert.equal(await foco(p), 'amg', 'back to the item it left');
+    await aperta(p, 'ArrowUp', 'KeyD', 'Enter'); assert.deepEqual([await p.locator('#aviso').isVisible(), await foco(p)], [false, 'play'], 'answering the notice returns to Jogar'); assert.doesNotMatch(await hints(), /Aviso/);
+    for (const [n, screen, sub] of [[1, 'sla'], [2, 'aju', 'a-pe'], [3, 'ops'], [4, 'aju', 'a-creditos']]) { for (let i = 0; i < n; i++) await aperta(p, 'KeyS'); await aperta(p, 'Enter'); assert.equal(await aba(p), screen); if (sub) assert.equal(await p.locator('#' + sub).isVisible(), true); for (let i = 0; i < 3 && await aba(p); i++) await aperta(p, 'Escape'); assert.equal(await aba(p), undefined); for (let i = 0; i < n; i++) await aperta(p, 'KeyW'); assert.equal(await foco(p), 'play'); }
+    await aperta(p, 'Enter'); await p.waitForFunction("document.body.classList.contains('jogando')"); return j;
+  },
+  async 'cover, controller: notice, a screen and back, then into the game'() {
+    const j = await jogador({}, '', true), { p } = j, press = async (...l) => { for (const i of l) await p.evaluate(i => aperta(i), i); }; await assenta(p); await press(15); assert.equal(await foco(p), 'avisook'); await press(14); assert.equal(await foco(p), 'play'); await press(15, 15, 0); assert.deepEqual([await p.locator('#aviso').isVisible(), await foco(p)], [false, 'play']);
+    await press(13, 13, 13, 0); assert.equal(await aba(p), 'ops'); await press(1); assert.equal(await aba(p), undefined); assert.equal(await p.evaluate('document.activeElement.dataset.tab'), 'ops'); await press(12, 12, 12); assert.equal(await foco(p), 'play'); await press(0); await p.waitForFunction("document.body.classList.contains('jogando')"); return j;
+  },
+  async 'cover, touch: nothing is focused, and the tap opens the screen without choosing anything in it'() {
+    const j = await jogador(TOQUE, '', true), { p } = j; await assenta(p); assert.equal(await foco(p), ''); await p.evaluate(() => { window.CLICKS = []; document.addEventListener('click', e => CLICKS.push(e.target.closest('button')?.textContent), true); });
+    for (const [l, screen, chosen] of [['#amg', 'sla'], ['nav [data-ir=a-pe]', 'aju', 'a-pe'], ['nav [data-tab=ops]', 'ops', 'g-graficos'], ['nav [data-ir=a-creditos]', 'aju', 'a-creditos']]) {
+      await p.evaluate('CLICKS.length=0'); await p.locator(l).tap(); await assenta(p); assert.equal(await p.evaluate('CLICKS.length'), 1, l); assert.equal(await aba(p), screen); if (chosen) assert.equal(await p.locator('#' + chosen).isVisible(), true); assert.equal(await foco(p), ''); await p.locator('#sai').tap(); await assenta(p); assert.equal(await aba(p), undefined, 'the cover stays open');
+    }
+    await p.locator('#avisook').tap(); assert.equal(await p.locator('#aviso').isVisible(), false); await p.locator('#play').tap(); await p.waitForFunction("document.body.classList.contains('jogando')"); return j;
+  },
+  async 'cover fits any window: whole, 44 px targets, legible text and nothing on top of anything'() {
+    const bad = []; let last;
+    for (const touch of [false, true]) { if (last) await last.cx.close(); const j = last = await jogador(touch ? TOQUE : {}, '', true), { p } = j;
+      for (const [width, height] of touch ? [[844, 390], [667, 375], [568, 320]] : [[1280, 720], [960, 1080], [1024, 768], [1280, 1024], [2560, 1080], [844, 390], [667, 375], [700, 900], [600, 1000], [900, 600]]) for (const notice of [true, false]) {
+        await p.setViewportSize({ width, height }); await p.evaluate(on => { document.getElementById('aviso').hidden = !on; }, notice); await p.waitForTimeout(80);
+        const r = await p.evaluate(() => { const q = e => e.getBoundingClientRect(), l = [], name = e => e.id || e.textContent.trim().slice(0, 20) || e.getAttribute('class'), nav = document.querySelector('.mn nav');
+          const parts = [...document.querySelectorAll('.mn .logo,.mn .estado,.mn nav button,#aviso,.pe>span:not(:empty)')].filter(e => q(e).width && getComputedStyle(e).visibility === 'visible'), hit = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+          for (const e of [...parts, ...document.querySelectorAll('#aviso :is(p,button)')]) { const x = q(e); if (!x.width) continue; if (x.left < 0 || x.top < 0 || x.right > innerWidth + .5 || x.bottom > innerHeight + .5) l.push(`${name(e)} cut off`); for (const o of parts) if (o !== e && !o.contains(e) && hit(x, q(o))) l.push(`${name(e)} over ${name(o)}`); if (e.matches('button') && (x.height < 43.9 || x.width < 43.9)) l.push(`${name(e)}: ${x.width.toFixed(1)}×${x.height.toFixed(1)}`); if (e.matches('button,#aviso p') && parseFloat(getComputedStyle(e).fontSize) < 14) l.push(`${name(e)}: small text`); }
+          if (nav.scrollHeight > nav.clientHeight + 1) l.push('the list scrolls'); return [...new Set(l)]; });
+        if (r.length) bad.push(`${width}×${height}${touch ? ' touch' : ''}${notice ? ' with notice' : ''}: ${r.join(', ')}`);
+      }
+    } assert.deepEqual(bad, []); return last;
   },
 };
 setTimeout(() => { console.log('RUIM: passou de 5 minutos'); process.exit(1); }, 300e3).unref(); let ruins = 0; const so = process.argv[2], fila = Object.entries(CASOS).filter(([n]) => !so || n.includes(so));

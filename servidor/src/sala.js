@@ -1,5 +1,5 @@
-// Usa a API de hibernação: sala parada não gasta nada e ninguém cai. Por isso o que precisa
-// sobreviver fica no anexo de cada conexão (jogador) ou no banco (carros, hora e clima).
+// Uses the hibernation API: an idle room costs nothing and nobody is disconnected. So whatever must
+// survive lives in each connection's attachment (player) or in the database (cars, time and weather).
 import { DurableObject } from 'cloudflare:workers';
 
 import { FROTA } from '../../game/js/frota/catalogo.js'; import { PROTO } from '../../game/js/proto.js';
@@ -175,10 +175,10 @@ export class Sala extends DurableObject {
   recusa(ws, por, codigo) { ws.send(JSON.stringify({ t: 'nao', por })); this.sai(ws); ws.close(codigo, por); }
   guardaLista() { this.sql.exec('INSERT OR REPLACE INTO lista VALUES (1, ?)', JSON.stringify(this.lista)); }
   contaLista(menos) { this.manda({ t: 'lista', pub: this.lista.pub, chefe: this.lista.chefe }, menos); }
-  // Um aviso por vez, na ordem. O alarme renova a sala que está na lista, e repete a saída se ela falhou: quem sai da lista não desarma o que já estava marcado.
+  // One report at a time, in order. The alarm renews a listed room, and repeats the removal if it failed: leaving the list does not cancel an alarm already set.
   avisa() {
     const { sala, pub, nasceu } = this.lista, n = pub ? this.todos.length : 0; if (n) this.ctx.storage.setAlarm(Date.now() + RENOVA);
-    return this.avisos = this.avisos.then(() => indice(this.env).avisa(sala, n, nasceu)).catch(x => console.warn('a lista de salas não respondeu:', x.message));
+    return this.avisos = this.avisos.then(() => indice(this.env).avisa(sala, n, nasceu)).catch(x => console.warn('the room list did not respond:', x.message));
   }
   async alarm() { this.limpaMudos(null, true); await this.avisa(); }
 

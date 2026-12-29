@@ -38,7 +38,7 @@ pub fn Avatar.caido_de_pe(a: Avatar, i: u64) -> [f32; 4] {
     let r = a.repouso(i)
     let o = i
     if i > 27 { o = if i < 38 { 10 } else { 14 } }
-    if o < 8 || o == 11 || o == 18 || o > 21 { return r }
+    if o < 8 || o == 11 || o == 17 || o == 18 || o > 20 { return r }
     let fim = if o == 10 { 32u64 } else if o == 14 { 42u64 } else { o + 1 }
     junta_giro(giro_entre([a.rp[fim * 3] - a.rp[o * 3], a.rp[fim * 3 + 1] - a.rp[o * 3 + 1], a.rp[fim * 3 + 2] - a.rp[o * 3 + 2]], [0.0, -1.0, 0.0]), r)
 }

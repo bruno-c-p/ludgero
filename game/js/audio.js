@@ -72,6 +72,13 @@ class Laco {
   constructor(nome, dst, v = 0) { this.nome = nome; this.g = gn(v); this.g.connect(dst); this.v = v; }
   vol(v, tc = .12, tom) { if (!this.src) { const b = BUF[this.nome]; if (!b || (v <= 0 && this.v <= 0)) { this.v = v; return; } const s = this.src = A.createBufferSource(); s.buffer = b; s.loop = true; s.connect(this.g); s.start(0, Math.random() * b.duration); } if (v !== this.v) { this.v = v; set(this.g.gain, v, tc); } if (tom) set(this.src.playbackRate, tom, .08); }
 }
+// O som tem o ataque e, no último segundo, a volta que se repete até soltar. Ao soltar, a corneta perde força e cai um pouco de tom.
+class Corneta {
+  constructor(dst) { this.dst = dst; }
+  aperta(nome, v) { const b = BUF[nome], s = this.src = A.createBufferSource(), g = this.g = gn(v); s.buffer = b; s.loop = true; s.loopStart = b.duration - 1; s.loopEnd = b.duration; s.connect(g); g.connect(this.dst); s.onended = () => g.disconnect(); s.start(); }
+  solta() { const t = A.currentTime; this.g.gain.setTargetAtTime(0, t, .035); this.src.playbackRate.setTargetAtTime(.95, t, .06); this.src.stop(t + .35); }
+}
+const BUZINA = { passeio: .5, fusca: .34, moto: .36, caminhao: .6 }, buzinaDe = c => c.moto ? 'moto' : c.kind === 'fusca' ? 'fusca' : FROTA[c.kind]?.caminhao ? 'caminhao' : 'passeio';
 class Leito {
   constructor(nome, grupo = 'amb') { this.lp = A.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 20000; this.lp.Q.value = .5; this.lp.connect(G[grupo]); this.l = []; for (const p of [-.65, .65]) { const sp = A.createStereoPanner ? A.createStereoPanner() : gn(); if (sp.pan) sp.pan.value = p; sp.connect(this.lp); this.l.push(new Laco(nome, sp)); } }
   vol(v, tc = .3, tom) { for (const l of this.l) l.vol(v, tc, tom); } corte(f) { set(this.lp.frequency, f, .15); }
@@ -89,7 +96,7 @@ function motores() {
   const v = new Voz('veic', 6, .05); PN = { v, asfalto: new Laco('rola_asfalto', v.g), lajota: new Laco('rola_lajota', v.g), terra: new Laco('rola_terra', v.g), der: new Laco('derrapa', v.g), dert: new Laco('derrapa_terra', v.g) };
   const w = new Voz('veic', 6, .1); RP = { v: w, l: new Laco('raspa', w.g) };
   const c = new AudioWorkletNode(A, 'catraca', { numberOfInputs: 0, outputChannelCount: [1] }), cv = new Voz('veic', 4, .05), cg = gn(0); c.connect(cg); cg.connect(cv.g); CAT = { v: cv, g: cg, vel: c.parameters.get('vel'), pedal: c.parameters.get('pedal') };
-  for (let i = 0; i < 3; i++) { const v = new Voz('veic', 9, .22); BZ.push({ v, l: new Laco('buzina', v.g), car: null }); }
+  for (let i = 0; i < 3; i++) { const v = new Voz('veic', 9, .22); BZ.push({ v, l: new Corneta(v.g), car: null }); }
   for (let i = 0; i < 2; i++) { const v = new Voz('veic', 14, .3); SI.push({ v, l: new Laco('sirene', v.g), car: null }); }
 }
 const poeCarro = (vz, c, interno) => { const s = Math.sin(c.yaw), k = Math.cos(c.yaw), tr = c.big || c.moto ? 0 : -1.5; vz.poe(c.x + s * tr, c.y + .6, c.z + k * tr, { interno }); };
@@ -129,9 +136,9 @@ function veiculos(o, dt) {
     for (const c of quer) { if (SL.some(s => s.car === c)) continue; const s = SL.slice(1).find(q => !q.car); if (!s) break; s.car = c; trocaTipo(s, tipoDe(c)); s.fogo.setValueAtTime(1, t); s.arr.setValueAtTime(0, t); s.rpm.setValueAtTime(GIRO[s.tipo][0], t); s.v.poe(c.x, c.y + .6, c.z, { ja: 1 }); }
   }
   for (let i = 1; i < 5; i++) { const s = SL[i], c = s.car; if (!c) continue; if (c.gone || !tipoDe(c)) { s.g.gain.setTargetAtTime(0, t, .1); s.rol.vol(0, .2); s.car = null; continue; } poeCarro(s.v, c); set(s.g.gain, GIRO[s.tipo][2] * .8, .15); set(s.rpm, giroDe(s, c), .05); set(s.carga, clamp(c.th || 0), .05); s.rol.vol(clamp(c.speed / 30) ** 1.2 * .7, .15, .6 + c.speed / 40); }
-  const bz = []; if (v && o.buzina) bz.push(v); if (o.honk && o.estado === 'play') { let b = o.honkV, bd = 60; if (!b) for (const c of o.carros || []) { if (!c.ai || c === v) continue; const d = Math.hypot(c.x - L.x, c.z - L.z); if (d < bd) { bd = d; b = c; } } if (b) bz.push(b); } for (const c of o.carros || []) if (c.buz && c !== v) bz.push(c);
-  for (const h of BZ) if (h.car && !bz.includes(h.car)) { h.l.vol(0, .02); h.car = null; }
-  for (const c of bz) { if (c.bici) { if (!c._tr) toca('campainha', c.x, c.y + 1, c.z, { vol: .5, grupo: 'veic', ref: 5, jit: .01 }); continue; } if (BZ.some(h => h.car === c)) continue; const h = BZ.find(q => !q.car); if (!h) break; h.car = c; h.v.poe(c.x, c.y + .7, c.z, { ja: 1 }); h.l.vol(.5, .008, c.moto ? 1.26 : c.big ? .72 : c.cop ? 1.06 : 1); }
+  const bz = []; if (o.estado === 'play') { for (const c of o.carros || []) if (c.buz && c !== v) { const d = Math.hypot(c.x - L.x, c.z - L.z); if (d < 260) bz.push([d, c]); } bz.sort((a, b) => a[0] - b[0]); bz.forEach((q, i) => { bz[i] = q[1]; }); } if (v && o.buzina) bz.unshift(v);
+  for (const h of BZ) if (h.car && !bz.includes(h.car)) { h.l.solta(); h.car = null; }
+  for (const c of bz) { if (c.bici) { if (!c._tr) toca('campainha', c.x, c.y + 1, c.z, { vol: .5, grupo: 'veic', ref: 5, jit: .01 }); continue; } if (BZ.some(h => h.car === c)) continue; const h = BZ.find(q => !q.car), n = buzinaDe(c); if (!h) break; if (!BUF['buzina_' + n]) continue; h.car = c; h.v.poe(c.x, c.y + .7, c.z, { ja: 1 }); h.l.aperta('buzina_' + n, BUZINA[n]); }
   for (const c of o.carros || []) if (c.bici) c._tr = bz.includes(c);
   for (const h of BZ) if (h.car) h.v.poe(h.car.x + Math.sin(h.car.yaw) * 1.6, h.car.y + .7, h.car.z + Math.cos(h.car.yaw) * 1.6, { interno: dentro && h.car === v });
   const si = []; if (o.estado === 'play') for (const c of o.carros || []) if ((c.cop || c.remoto) && c.siren && c.dmg < 1) si.push([Math.hypot(c.x - L.x, c.z - L.z), c]); si.sort((a, b) => a[0] - b[0]);
@@ -212,6 +219,7 @@ export const sfx = {
   baque(x, y, z, forca = 1) { toca('baque', ...eu(x, y, z), { vol: .8 * forca, ref: 7, jit: .08 }); },
   shot(x, y, z) { const p = eu(x, y, z, 1.4), meu = x === undefined; toca('tiro', ...p, { vol: 1, ref: 14, rev: .35, max: 1200, jit: .04 }); if (meu && M.surf && ![0, 3, 6].includes(M.surf(p[0], p[2]))) toca('capsula', p[0], p[1] - 1.35, p[2], { vol: .2, ref: 4, em: .42 + Math.random() * .15, jit: .06 }); },
   hit(x, y, z, lata) { toca(lata ? 'impacto_lata' : 'impacto', x, y, z, { vol: .5, ref: 6, max: 160, jit: .12 }); if (!lata && Math.random() < .15) toca('ricochete', x, y, z, { vol: .3, ref: 8, em: .02, jit: .2 }); },
+  acerto(m) { toca2(m & 4 ? 'acerto_fim' : m & 2 ? 'acerto_cabeca' : 'acerto', .7, 'gente', m === 7 ? 1.25 : 1); },
   blip() { toca('tiro_seco', ...eu(), { vol: .5, ref: 5 }); },
   crash(vel = 8, x, y, z) { const p = eu(x, y, z, .6), n = vel < 6 ? 'leve' : vel < 12 ? 'media' : 'forte'; toca('batida_' + n, ...p, { vol: clamp(.45 + vel / 22, .45, 1), grupo: 'veic', ref: 9, rev: .25, max: 500, jit: .08, interno: x === undefined || (M.P?.car && Math.hypot(p[0] - M.P.x, p[2] - M.P.z) < 3) }); },
   gole(x, y, z) { toca('gole', x, y, z, { vol: .55, grupo: 'gente', ref: 5, jit: .06 }); },

@@ -1,34 +1,30 @@
-#ofi{position:fixed;inset:0;z-index:16;font:400 clamp(13px,2.1cqh,19px)/1.25 Archivo,"Helvetica Neue",Arial,sans-serif;color:var(--cal);--e:max(14px,var(--sl));--d:max(14px,var(--sr));--c:max(10px,var(--st));--b:max(10px,var(--sb));-webkit-font-smoothing:antialiased}#ofi[hidden],#ofi [hidden]{display:none!important}
+#ofi{position:fixed;inset:0;z-index:16;color:var(--cal);-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none}#ofi[hidden],#ofi [hidden]{display:none!important}
 .oficina #hud,.oficina .b,.oficina #st,.oficina #social{display:none!important}
-.ofv{position:absolute;inset:0;touch-action:none;cursor:grab;background:linear-gradient(rgba(13,15,17,.62),rgba(13,15,17,0) 6.5em)}.ofv:active{cursor:grabbing}
-#ofi button{font:600 1em/1.15 Archivo,Arial,sans-serif;color:var(--cal);background:rgba(13,15,17,.74);border:1px solid var(--fio);border-radius:.6em;min-height:44px;padding:0 .9em;margin:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-#ofi button:focus-visible,#ofi input:focus-visible{outline:2px solid var(--atencao);outline-offset:2px}#ofi button:disabled{opacity:.35;cursor:default}
-#ofi svg{display:block;flex:none;width:1.4em;height:1.4em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ofv{position:absolute;inset:0;touch-action:none;cursor:grab}.ofv:active{cursor:grabbing}
 
-.oft{position:absolute;left:var(--e);right:var(--d);top:var(--c);display:flex;align-items:flex-start;gap:.6em;pointer-events:none}.oft>*{pointer-events:auto}.oft div{flex:1;min-width:0;pointer-events:none}
-.oft small{display:block;font:700 .8em/1 Archivo,Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--atencao)}.oft h2{margin:.12em 0 0;font:italic 900 1.8em/1.1 Archivo,Arial,sans-serif;font-stretch:118%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 .06em .3em rgba(0,0,0,.6)}
-.oft button{display:flex;align-items:center;gap:.5em}.oft button[aria-pressed=true]{border-color:var(--atencao);color:var(--atencao)}#ofi .ofx{background:var(--siga);border-color:var(--siga);color:#04140b;font-weight:800;padding:0 1.4em}
-.ofh{position:absolute;left:var(--e);bottom:var(--b);margin:0;font-size:.92em;color:var(--giz);text-shadow:0 1px 3px #000;pointer-events:none}.balao .ofh{display:none}
+/* a mesma casca da pausa, por cima do carro: só os painéis pegam o toque, e o vão do meio é do carro */
+#ofi .casca{display:flex;height:100%;pointer-events:none;--e:max(1.2em,var(--sl));--d:max(1.2em,var(--sr));--fundo:rgba(13,15,17,.84)}#ofi :is(.casca-topo,.col,.lado,.cartas){pointer-events:auto}
+#ofi :is(.casca-topo,.dicas){padding:0 var(--d) 0 var(--e);background:var(--fundo)}.ofa{flex:1}#ofi .casca-topo{min-height:max(3.72em,52px)}#ofi .casca-topo .botao{min-height:2.75em;padding:0 1.2em}html.toque #ofi .casca-topo .botao{min-height:44px}
+#ofi .tab{grid-template:minmax(0,1fr)/calc(14em + var(--e)) minmax(0,1fr) calc(17em + var(--d));gap:0;padding:0}#ofi .tab.solta{grid-template-columns:minmax(0,1fr) calc(17em + var(--d))}
+#ofi .col{padding:1em 0 1em var(--e);background:var(--fundo)}#ofi .lado{padding:1em var(--d) 1em 1em;border:0;background:var(--fundo)}#ofi .lado h3{margin-bottom:.5em}.lado .botoes .botao{flex:1}
+.meio{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-width:0;min-height:0}.meio .cartas{padding:.5em .8em .8em}.ofh{align-self:center;padding:.35em .9em;margin-bottom:.4em;background:rgba(13,15,17,.72);font-weight:600;transition:opacity .3s}.girou .ofh{opacity:0}
+#ofi .lado .row{flex-wrap:wrap;gap:0;padding:.35em .7em .45em}.lado .row .titulo{flex:1 0 100%;display:flex;justify-content:space-between;gap:.6em;font-size:.88em}.lado .row small{margin:0;font-weight:700;text-align:right}.lado .row input[type=range]{flex:1 0 100%;max-width:none}
+.livre{overflow:hidden}.livre i{background:conic-gradient(#f33,#fc3,#3c5,#3cf,#53f,#f3a,#f33)}.livre input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}[data-modo=pad] .livre{display:none}
 
-#ofi .ofo{position:absolute;left:-22px;top:-22px;width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;background:none;will-change:transform}
-.ofo i{position:absolute;inset:9px;border-radius:50%;border:2px solid var(--cal);background:rgba(13,15,17,.55);box-shadow:0 0 0 1px rgba(13,15,17,.5)}.ofo i::after{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--cal)}
-.ofo span{position:absolute;left:40px;top:11px;height:22px;padding:0 .6em;border-radius:6px;background:rgba(13,15,17,.84);font:800 11px/22px Archivo,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}.ofo.e span{left:auto;right:40px}.ofo.m span{display:none}
-.ofo[aria-pressed=true] i{border-color:var(--atencao);background:rgba(246,185,59,.35)}.ofo[aria-pressed=true] i::after{background:var(--atencao)}.ofo[aria-pressed=true] span{background:var(--atencao);color:var(--asfalto)}
-.balao .ofo[aria-pressed=false]{opacity:.62}.balao .ofo[aria-pressed=false] span{display:none}
+/* os pontos em cima do carro */
+.ofo{position:absolute;left:-22px;top:-22px;width:44px;height:44px;padding:0;border:0;background:none;color:var(--cal);cursor:pointer;will-change:transform;-webkit-tap-highlight-color:transparent}
+.ofo i,.ofo i::after{position:absolute;inset:11px;background:var(--asfalto);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}.ofo i::after{content:"";inset:2.5px;background:var(--cal)}.ofo[aria-pressed=true]{z-index:1}.ofo[aria-pressed=true] i{inset:8px}.ofo[aria-pressed=true] i::after{background:var(--siga)}
+.ofo span{display:none;position:absolute;left:38px;top:10px;height:24px;padding:0 .7em;background:var(--cal);color:var(--asfalto);font:700 13px/24px Archivo,Arial,sans-serif;white-space:nowrap;pointer-events:none}.ofo.e span{left:auto;right:38px}.ofo:is([aria-pressed=true],:hover) span{display:block}
 
-.ofq{position:absolute;right:var(--d);bottom:var(--b);width:min(46cqw,23em);max-height:calc(100% - var(--b) - var(--c) - 54px);display:flex;flex-direction:column;background:rgba(13,15,17,.93);border:1px solid var(--fio);border-radius:.9em;overflow:hidden}
-.alto .ofq{left:var(--e);width:auto;max-height:52%}
-.ofq header{display:flex;align-items:center;gap:.5em;padding:.35em .35em 0 .9em;min-height:44px}.ofq h3{margin:0;font:italic 900 1.25em/1.1 Archivo,Arial,sans-serif;font-stretch:115%}.ofq header span{flex:1;min-width:0;color:var(--giz);font-size:.92em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#ofi .ofq header button{flex:none;width:44px;padding:0;display:grid;place-items:center;background:none;border:0}#ofi .ofq header .ofm{width:auto;display:flex;align-items:center;gap:.1em;padding:0 .2em 0 .7em;border:1px solid var(--fio);white-space:nowrap}.ofq header [data-pag="0"]{margin-left:-.7em;order:-1}
-.ofb{min-height:0;overflow-y:auto;padding:.3em .9em .8em;scrollbar-width:none}.ofb::-webkit-scrollbar,.ofs::-webkit-scrollbar{display:none}
-#ofi .ofq button{background:rgba(244,238,225,.07)}#ofi .ofq button[aria-pressed=true]{background:var(--cal);border-color:var(--cal);color:var(--asfalto)}
-.ofl{display:block;margin-bottom:.7em}.ofl>span{display:flex;justify-content:space-between;gap:1em;margin-bottom:.35em;color:var(--giz);font-size:.92em}.ofl b{color:var(--cal);font-weight:600}
-.ofl input[type=range]{display:block;width:100%;height:32px;margin:0;accent-color:var(--cal);touch-action:pan-y}
-.ofs{display:flex;gap:.4em;overflow-x:auto;scrollbar-width:none;margin:0 -.9em .7em;padding:0 .9em;scroll-padding:0 .9em}.ofl .ofs{margin-bottom:0}.ofs button{flex:none}
-.ofc{align-items:center;padding-top:5px;padding-bottom:5px}#ofi .ofc button:not(.sem),.ofc .livre{position:relative;flex:none;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;background:var(--c);border:1px solid rgba(244,238,225,.35)}
-#ofi .ofc button:not(.sem)[aria-pressed=true]{background:var(--c);border-color:transparent;box-shadow:0 0 0 2px var(--asfalto),0 0 0 4px var(--cal)}
-.ofc .livre{background:conic-gradient(#f33,#fc3,#3c5,#3cf,#53f,#f3a,#f33);cursor:pointer;overflow:hidden}.ofc .livre input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-#ofi .ofr button{display:grid;justify-items:center;gap:.25em;width:5.6em;padding:.5em .2em;font-size:.85em;font-weight:500}#ofi .ofr svg{width:3em;height:3em;stroke-width:initial}
-.ofn{display:flex;align-items:center;gap:.5em;margin-bottom:.5em}.ofn span{flex:1;color:var(--giz);font-size:.92em}.ofn b{min-width:5.2em;text-align:center;font-weight:800}#ofi .ofn button{width:44px;padding:0;display:grid;place-items:center}
-.ofp{margin:0 0 .4em;color:var(--giz)}
-.ofg{list-style:none;padding:0;margin:0}.ofg li{display:flex;align-items:center;gap:.8em;min-height:52px;border-bottom:1px solid var(--fio)}.ofg li:last-child{border:0}.ofg i{flex:none;width:1.6em;height:1.6em;border-radius:50%;background:var(--c);border:1px solid rgba(244,238,225,.35)}.ofg b{flex:1;min-width:0;font-weight:600}.ofg span{color:var(--giz)}
+@container (max-height:500px){
+#ofi .tab{grid-template-columns:calc(9.5em + var(--e)) minmax(0,1fr) calc(13.5em + var(--d))}#ofi .tab.solta{grid-template-columns:minmax(0,1fr) calc(13.5em + var(--d))}#ofi .casca{--e:max(.8em,var(--sl));--d:max(.8em,var(--sr))}
+#ofi .col{gap:0;padding-top:.3em;padding-bottom:max(.3em,var(--sb))}#ofi .col :is(h2,small){display:none}#ofi .lado{padding:.6em var(--d) max(.6em,var(--sb)) .8em}.meio .cartas{padding:.3em .6em max(.5em,var(--sb))}
+}
+@container (max-width:720px) and (max-height:500px){#ofi .tab{grid-template-columns:calc(8em + var(--e)) minmax(0,1fr) calc(12em + var(--d))}}
+/* janela estreita: os ajustes descem para baixo do carro, e depois a lista sobe para cima dele */
+@container (max-width:1000px) and (min-height:501px){
+#ofi .tab{grid-template:minmax(0,1fr) auto/calc(13em + var(--e)) minmax(0,1fr)}#ofi .col{grid-row:1/3}#ofi .lado{grid-column:2;max-height:24em}#ofi .tab.solta{grid-template:minmax(0,1fr) auto/minmax(0,1fr)}#ofi .solta .lado{grid-column:1}
+}
+@container (max-width:700px) and (min-height:501px){
+#ofi .tab{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}#ofi .col{grid-row:auto;max-height:12em;padding-right:var(--d)}#ofi .lado{grid-column:1;max-height:18em}#ofi .casca-topo{height:auto;padding-top:.5em;padding-bottom:.5em}
+}

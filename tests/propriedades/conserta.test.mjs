@@ -64,6 +64,43 @@ test('1d0019ad: quem está preso atrás de um carro largado não dá ré em cima
   assert.ok(provados, 'ninguém ficou entre os dois largados: o caso não prova nada');
 });
 
+const defronte = () => {
+  const l = carros().filter(i => V(i, 4) === 2 && V(i, 10) === 0 && V(i, 5) > 6.5 && V(i, 3) < 72);
+  for (const i of l) for (const k of l) {
+    const a = V(i, 2), x = V(k, 0) - V(i, 0), z = V(k, 1) - V(i, 1), f = x * Math.sin(a) + z * Math.cos(a), d = x * Math.cos(a) - z * Math.sin(a);
+    if (f > 48 && f < 75 && d > 2 && d < 6 && Math.cos(V(k, 2) - a) < -.95 && V(i, 3) < 54) return [V(i, 14), V(k, 14)];
+  }
+  return null;
+};
+
+test('quem vem de frente freia para quem está contornando um carro largado, em vez de bater nele embalado', async () => {
+  let provados = 0; const ruins = []; abre();
+  await paraTodo(30, s => ({ folga: s.entre(3, 8), s: s.inteiro(4000, 1e9) }), ({ s, folga }) => {
+    const S = new Sorte(s); let par = null;
+    for (let k = 0; k < 6 && !par; k++) { vai(...S.um(PRACAS)); simula(8, t => !(t > 1 && (par = defronte()))); }
+    if (!par) return; const [q, w] = par, i = acha(q), e = larga(...frente(i, 8 + V(i, 5) ** 2 / 10 + folga), V(i, 2)); if ([q, w, e].some(n => acha(n) < 0)) return;
+    const b0 = acha(w), h = V(b0, 2); if (carros().some(k => { const x = V(k, 0) - V(b0, 0), z = V(k, 1) - V(b0, 1), f = x * Math.sin(h) + z * Math.cos(h); return V(k, 4) === 0 && V(k, 14) !== e && f > 0 && f < 70 && Math.abs(x * Math.cos(h) - z * Math.sin(h)) < 3; })) return;
+    const dano = () => [q, w, e].map(n => V(acha(n), 34)); let antes = dano(); let cruzou = false, bateu = 0, vinha = 0;
+    simula(8, () => {
+      const a = acha(q), b = acha(w), c = acha(e); if (a < 0 || b < 0 || c < 0) return false;
+      const d = Math.hypot(V(a, 0) - V(b, 0), V(a, 1) - V(b, 1)), contorna = Math.hypot(V(a, 0) - V(c, 0), V(a, 1) - V(c, 1)) < 10 && Math.cos(V(a, 2) - V(c, 2)) > .9; cruzou ||= d < 14 && contorna;
+      const agora = dano(), novo = agora.map((v, k) => v - antes[k]); antes = agora; if (d < 12 && contorna && !novo[2]) bateu = Math.max(0, novo[0], novo[1]); if (bateu) return false; vinha = V(b, 5);
+    });
+    provados += cruzou; if (cruzou && bateu && vinha > 7) ruins.push(`a ${vinha.toFixed(1)} m/s`);
+  });
+  assert.ok(provados >= 8, `${provados} se cruzaram ao lado do largado: o caso não prova nada`); assert.deepEqual(ruins, [], `de ${provados} que se cruzaram, ${ruins.length} bateram embalados`);
+});
+
+test('caminhão que contorna um carro largado e acha outro no meio-fio não atravessa por cima do primeiro', async () => {
+  let provados = 0; const ruins = [];
+  await paraTodo(16, s => ({ s: s.inteiro(1, 1e9), f: s.entre(18, 24), adiante: s.entre(2, 6), lado: s.entre(2.6, 3.4) }), ({ s, f, adiante, lado }) => {
+    const q = vindo(new Sorte(s), m => m >= 52 && m < 72); if (q === null) return;
+    const i = acha(q), a = V(i, 2), na = frente(i, f), fio = frente(i, f + adiante, -lado), e = larga(...na, a), o = larga(...fio, a); if ([q, e, o].some(n => acha(n) < 0)) return;
+    const r = passagem(e, q, 12); if (!r.aoLado) return; provados++; if (r.mexeu >= .05) ruins.push(`empurrou ${r.mexeu.toFixed(2)} m, a ${r.forca.toFixed(2)} m/s`);
+  });
+  assert.ok(provados >= 8, `${provados} caminhões chegaram ao carro largado: o caso não prova nada`); assert.deepEqual(ruins, [], `de ${provados} caminhões, ${ruins.length} empurraram o largado`);
+});
+
 test('bbfc7971: dois que fogem para a mesma quina não ficam um no lugar do outro', async () => {
   let perto = 0;
   await paraTodo(8, s => ({ x: s.entre(-10, 10), z: s.entre(-57, -37), yaw: s.entre(-3, 3) }), ({ x: px, z: pz, yaw }) => {
@@ -82,4 +119,23 @@ test('bbfc7971: dois que fogem para a mesma quina não ficam um no lugar do outr
     g.e.jogo_sala(g.j, 0, 0, 0); assert.ok(pior < 1.5, `${quem} ficaram ${pior.toFixed(1)} s no mesmo lugar`);
   });
   assert.ok(perto, 'ninguém se aproximou de ninguém na fuga: o caso não prova nada');
+});
+
+test('quem vai contornar um carro largado só entra na outra faixa se der para sair antes de chegar quem vem de frente', t => {
+  const FAIXAS = [6008, 6256, 6264, 6288, 6312, 6400], batidas = []; let cruzaram = 0;
+  for (const faixa of FAIXAS) {
+    abre();
+    for (let n = faixa; n < faixa + 8; n++) {
+      const S = new Sorte(n * 7919 + 13), folga = S.entre(3, 8); let par = null; for (let k = 0; k < 6 && !par; k++) { vai(...S.um(PRACAS)); simula(8, t => !(t > 1 && (par = defronte()))); }
+      if (!par) continue; const [q, w] = par, i = acha(q), e = larga(...frente(i, 8 + V(i, 5) ** 2 / 10 + folga), V(i, 2)); if ([q, w, e].some(n => acha(n) < 0)) continue;
+      const dano = () => [q, w, e].map(n => V(acha(n), 34)), longe = (a, b) => Math.hypot(V(a, 0) - V(b, 0), V(a, 1) - V(b, 1)); let antes = dano(), perto = 99;
+      simula(10, () => {
+        const a = acha(q), b = acha(w), c = acha(e); if (a < 0 || b < 0 || c < 0) return false; perto = Math.min(perto, longe(a, b));
+        const agora = dano(), [dq, dw, de] = agora.map((v, k) => v - antes[k]); antes = agora;
+        if (dw > 0 && ((dq > 0 && longe(a, b) < 12) || (de > 0 && longe(b, c) < 12))) { batidas.push(n); return false; } return !(perto < 14 && longe(a, b) > 40);
+      });
+      cruzaram += perto < 14;
+    }
+  }
+  t.diagnostic(`${batidas.length} batidas em ${cruzaram} cruzamentos`); assert.ok(cruzaram >= 24, `${cruzaram} se cruzaram: o caso não prova nada`); assert.ok(batidas.length <= 2, `${batidas.length} batidas em ${cruzaram} cruzamentos: ${batidas}`);
 });

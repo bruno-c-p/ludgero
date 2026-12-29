@@ -2,10 +2,33 @@
 
 ## Próxima versão
 
+**Pausa com abas**
+- A pausa agora é uma tela só, com abas no topo: Jogo, Sala, Opções e Ajuda. Os controles e os créditos ficam em Ajuda, separados em a pé, no veículo e drone. A hora e o dinheiro aparecem no topo.
+- Dá para usar o menu inteiro sem mouse. Setas ou WASD andam também dentro dos painéis, Q e E trocam de aba, Esc volta uma coluna e depois pro jogo, e P volta direto. No controle: direcional, LB e RB, B e Start. As dicas do rodapé mudam para o aparelho usado por último.
+- Sair da sala e rodar o benchmark pedem confirmação. No celular, os botões da pausa têm pelo menos 44 px.
+
+**Sala**
+- A aba Sala tem a cara da pausa: entrar com código ou criar sala na lista, e quem tu vai ser do lado. Quem abre o link de um convite já cai no botão de entrar naquela sala.
+- Na sala, o código aparece grande, com Copiar link, Copiar código e Sair da sala juntos. Do lado estão as seis vagas, com o rosto, o nome e a cor de quem já entrou.
+- Enter no apelido não cria mais uma sala sem querer.
+
 **Salas abertas**
-- Em Com amigos há uma lista das salas públicas, com o código, quantas pessoas têm e há quanto tempo existem. Um toque entra.
+- Na aba Sala há uma lista das salas públicas, com o código, quantas pessoas têm e há quanto tempo existem. Um toque entra.
 - Quem cria a sala escolhe se ela é pública, e pode mudar depois. Ela nasce privada, e sala privada não aparece na lista.
 - Quem criou a sala pode tirar alguém dela. Apelido com palavrão aparece como Visitante.
+
+**Oficina, garagem e balcão**
+- A oficina tem a cara da pausa: a lista de partes de um lado, os ajustes do outro, as opções em cartas embaixo e o carro inteiro no meio, em qualquer tamanho de janela. Antes a câmera podia abrir perto demais, com Rodas e Neon na borda.
+- Dá para usar tudo com teclado ou controle, do começo ao fim, e sair com Esc ou B. Antes o controle abria a oficina e não conseguia mais nada.
+- A Garagem mostra cada carro numa carta, com a foto dele e o que mudou. O balcão ganhou setas e Enter, e no celular foi para o lado: não cobre mais o personagem nem encosta no dinheiro.
+
+**Corpo**
+- O boneco não corre mais na ponta dos pés: na corrida a toda o pé pousa inteiro e só levanta o calcanhar na impulsão. Antes ficava em pé, com a ponta 7 cm dentro do asfalto. O mesmo erro deixava o pé esticado no pulo, no salto da mureta e caído no chão.
+
+**Tiro**
+- Quando o tiro pega em alguém, aparece um anel em volta da mira e toca um som curto: branco no corpo, duplo e amarelo na cabeça, vermelho quando derruba de vez.
+- O lugar do acerto conta. A cabeça derruba na hora pedestre e policial, o tronco tira o mesmo de antes, e perna e braço tiram menos. Tiro que passa rente não pega mais.
+- A bala vai até onde a mira aponta. Antes parava até 3 metros antes da parede ou do chão.
 
 **Sem trapaças**
 - As palavras digitadas no meio do jogo (nome de veículo, CHUVA, SOL, NOITE, SANTO e ENCRENCA) não fazem mais nada, e a lista delas saiu dos Controles.
@@ -29,6 +52,11 @@
 - Quem chega antes do prazo ganha gorjeta, maior quanto mais rápido e com mais entregas em seguida. Batida e tombo estragam a comida; um minuto depois do prazo o cliente cancela. Com pedido na mão, o Ir pra lá do mapa não vale.
 
 **Versão em Blood**
+- O menu de pausa tem Desbugar, para quando o boneco fica preso: tocando de novo para confirmar, ele larga o que estiver fazendo e aparece em pé num lugar livre ali perto. Não cura nem tira a polícia, e só dá para usar de novo depois de 30 segundos de jogo.
+- O boneco passa por cima das coisas. Correndo contra uma mureta ou grade de até 1,1 m, ele salta apoiando a mão, sem parar. Com o pulo, agarra a borda de um muro de até uns 2,2 m, sobe e fica em pé em cima, e dali desce para o outro lado. Vale também para o capô e o teto de carro parado. Na sala, a turma vê o movimento.
+- Buzina nova: o carro toca duas cornetas juntas, o Fusca é mais agudo e fraco, a moto tem uma nota só e o caminhão tem corneta a ar grave. Toca enquanto a tecla está apertada, e a dos outros carros é a do veículo deles, no lugar em que eles estão.
+- Opções agora vem em quatro grupos e tem mais ajustes: limite de quadros, FPS na tela, qualidade e distância das sombras, efeitos de imagem um por um e, no celular, suavização de bordas. Quem não mexer vê o jogo como antes.
+- No computador o jogo abre baixando quase 7 MB a menos: o relevo mais fino das paredes e do chão chega logo depois de abrir.
 - O mapa carrega em pedaços em volta de quem joga: relevo, piso, mata, grama, muros e fios de longe entram e saem da memória conforme a pessoa anda. O jogo ocupa menos memória, e o mapa pode crescer sem pesar.
 - O mapa cresceu 2 km para o sul, com as ruas, as casas e o relevo de verdade. O Morro da Cruz saiu do morro errado e está no lugar dele, com a escadaria, a capela e a vista.
 - Em `/blood/` tem uma versão experimental do jogo reescrita na linguagem Blood e compilada para WebAssembly. Usa o mesmo mapa e dá para andar, nadar, dirigir os carros e as motos do jogo no meio do trânsito e de pessoas, de dia, de noite e na chuva, com som, mapinha, polícia, soco, pistola e drone. Dá para dirigir com a câmera de dentro (C), com painel e volante que funcionam, abrir o mapa (M) e traçar o caminho até um lugar, entrar na Igreja Matriz e jogar em sala com até 5 amigos, ir de carona no carro ou na garupa da moto de um deles, com o mesmo trânsito e as mesmas pessoas para todos; as salas dela são separadas das do jogo normal. O jogo normal não muda. No celular abre sozinha na versão leve, com botões de toque, e a resolução sobe e desce para segurar os 60 quadros. `/blood/?medir` mede sozinho e mostra o resultado num quadro. Quem cai agora cai de corpo mole, com as mesmas contas do jogo: rola, bate em muro, poste e lataria, e levanta de onde parou. Pátios, garagens e revendas têm os mesmos carros do jogo, que dá para dirigir, e pé e roda apoiam no piso do pátio. As pessoas têm os mesmos fios de cabelo e barba, olhos, pele, expressões, bonés, chapéus e óculos do jogo. Paredes, telhados e vitrines têm o material do jogo, e de noite cada poste e cada farol ilumina de verdade. Os cantos têm sombra e o chão molhado reflete poste, gente e carro. Tem montanha em volta, capim e tufos que balançam, e folhas caídas no meio-fio e debaixo das árvores. Na praça tem pombos, que voam quando alguém corre perto. Pelo vidro das lojas dá para ver os móveis e as prateleiras, e as palavras pintadas no asfalto são as do jogo. Batida, tiro e água estragam o carro: a pintura risca, o motor solta fumaça, apaga e o carro explode. A abertura não trava mais quando um arquivo demora mais que os outros. Em tela grande, como a de 5K, a cena sai com menos pontos e a resolução se ajusta sozinha para segurar 60 quadros, como no jogo normal. O jogador anda, dispara, pula, nada, mira e briga com os movimentos do jogo normal. O rio, a vitrine e a lataria refletem a rua, e os buracos e as tampas de poço do asfalto aparecem. Os carros têm pintura metálica, sujeira conforme a idade, 32 placas diferentes, luz de ré e lanterna que só brilha quando acende.
@@ -36,12 +64,14 @@
 - Os carros se destroem: a lataria amassa onde a batida pegou, para-choque, capô e porta caem e ficam no chão, vidro trinca e estoura, farol quebrado não acende, e o carro que explode vira carcaça. Na sala todos veem o mesmo estrago. Na oficina, o botão Consertar deixa inteiro.
 - As avenidas com canteiro voltam a ter um sentido em cada pista, e as ruas comuns, os dois. Desde que o mapa cresceu, 54 pistas estavam trocadas.
 - Do alto do morro ou do drone, as casas de bairro sem oitão, quase um terço delas, aparecem também a mais de 800 m.
+- O trânsito não trava mais com o tempo: a bicicleta que passa na praça não empurra mais as motos estacionadas para o meio da avenida, e os carros contornam quem ficou caído na pista e a bicicleta parada, saem do lado de um veículo estacionado em vez de esperar por ele, e o caminhão encostado num poste ou muro dá ré reta e segue.
 - Na sala, quem está no volante continua nele quando todos escondem a aba. Antes o carro sumia ou voltava vazio para a vaga, e quem chegava podia levar.
 - Tiro também estraga o carro: fica o furo na lata, o vidro da porta e o de trás estouram, e o para-brisa trinca e cai no terceiro. Os da polícia também.
 - Batida violenta de frente joga quem dirige pelo para-brisa: contra muro ou poste, a uns 60 km/h para cima; contra outro carro parado, que cede, a uns 90. Vale também para o trânsito e para quem vai de carona.
 - As paredes não somem mais em aparelho com placa de vídeo mais exigente, que recusava o programa delas.
 - O celular fraco já começa pintando a cidade um quadro sim, outro não, e uma medida azarada não desliga mais isso por minutos. O aparelho que já faz perto de 60 quadros por segundo fica com todos os quadros inteiros: um tranco solto não conta mais como lentidão.
 - No celular fraco, o carro dos outros usa uma malha mais simples a partir de 10 metros. Tocando na versão, no canto da capa, aparece também quantos quadros por segundo o jogo fez da última vez.
+- No celular fraco que não segura 40 quadros por segundo, a resolução desce sozinha até 72% da escolhida, só fica assim se render de verdade, e volta quando sobra folga. Dá para desligar em Opções > Resolução automática.
 - No celular que ainda fica lento com a ajuda do quadro dobrado, o jogo move a imagem em dois quadros para cada um pintado, em vez de um. Decide sozinho, e a resolução não muda.
 - De carro no celular fraco, com o quadro dobrado, poste e cerca não saem mais em dobro na beira da rua nem fica risco da sombra atrás do carro, e os dois quadros movidos valem até uns 90 km/h.
 - No celular fraco, os quadros saem num ritmo mais igual: o quadro que só move a imagem já faz as sombras e o retrovisor do próximo, e é nele que os pedaços novos do mapa são montados. Perto de muro e em curva a ajuda não desliga mais.

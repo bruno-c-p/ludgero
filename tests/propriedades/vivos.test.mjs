@@ -1,4 +1,4 @@
-import { test } from 'node:test'; import assert from 'node:assert/strict'; import zlib from 'node:zlib'; import { abreJogo, importa, le, paraTodo, Sorte } from './base.mjs';
+import { mock, test } from 'node:test'; import assert from 'node:assert/strict'; import zlib from 'node:zlib'; import { abreJogo, importa, le, paraTodo, Sorte } from './base.mjs';
 import { anda, g, noJogo, V } from './cidade.mjs';
 
 const CAMERA = 16;
@@ -73,7 +73,7 @@ test('7ffb8b42: no celular, o dedo numa barra das Opções não pega a barra da 
 });
 
 test('4a574a7d: a pausa escurece o painel por si, sem depender do desfoque, que celular deixa preto ou transparente', () => {
-  const regra = /#menu\.pause \.tab\{([^}]*)\}/.exec(le('game/menu.css'))?.[1]; assert.ok(regra, 'o painel da pausa não tem regra própria');
+  const regra = /#menu\.pause\{([^}]*)\}/.exec(le('game/menu.css'))?.[1]; assert.ok(regra, 'o painel da pausa não tem regra própria');
   assert.match(regra, /(^|;)backdrop-filter:none/); const fundo = /background:rgba\([^)]*,\s*([\d.]+)\)/.exec(regra); assert.ok(fundo && +fundo[1] >= .75, `fundo da pausa: ${fundo?.[0] || 'nenhum'}`);
 });
 
@@ -125,11 +125,11 @@ test('a8816365: fechar o mapa da cidade devolve a memória dos desenhos feitos',
   await semRede('game/blood/mapa.js'); const $ = paginaDeMentira(), telas = []; const nada = new Proxy(function () { }, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : k === 'width' ? 9 : nada, set: () => true, apply: () => nada });
   const tela = () => { const c = Object.assign(elemento(), { width: 0, height: 0 }); c.getContext = () => new Proxy({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }, { get: (o, k) => o[k] ?? nada, set: () => true }); telas.push(c); return c; };
   document.createElement = tela; const mapa = tela(); document.getElementById = i => i === 'map' ? mapa : $(i);
-  Object.assign(globalThis, { Path2D: class { moveTo() { } lineTo() { } closePath() { } addPath() { } }, TELA: { w: 800, h: 400, x: () => 0, y: () => 0 }, devicePixelRatio: 1, requestAnimationFrame: f => setImmediate(f), addEventListener() { } });
+  Object.assign(globalThis, { Path2D: class { moveTo() { } lineTo() { } closePath() { } addPath() { } }, TELA: { w: 800, h: 400, x: () => 0, y: () => 0 }, devicePixelRatio: 1, requestAnimationFrame: f => setTimeout(f, 16), addEventListener() { } });
   const { ligaMapa } = await importa('game/blood/mapa.js'), onde = { x: 0, z: 0, yaw: 0, marcas: [] }, m = ligaMapa({ onde: () => onde, marca() { }, solta() { }, nomes: () => 'a' });
   await comRede(async () => new Response(le('game/blood/mapa.bin')), async () => {
     await paraTodo(3, s => [s.entre(-900, 900), s.entre(-900, 900)], async ([x, z]) => {
-      Object.assign(onde, { x, z }); telas.length = 1; let cresce; try { await m.abre(true); for (const fim = Date.now() + 5000; telas.length < 2 && Date.now() < fim;) await new Promise(ok => setImmediate(ok)); cresce = telas.length; } finally { await m.abre(false); }
+      Object.assign(onde, { x, z }); telas.length = 1; let cresce; mock.timers.enable({ apis: ['setTimeout'] }); try { await m.abre(true); mock.timers.tick(120); mock.timers.tick(16); cresce = telas.length; } finally { await m.abre(false); mock.timers.reset(); }
       assert.ok(cresce > 1, 'o mapa não fez desenho nenhum: o caso não prova nada');
       const sobra = telas.filter(c => c.width || c.height); assert.deepEqual(sobra.map(c => `${c.width}×${c.height}`), [], `${sobra.length} de ${cresce} desenhos ficaram`);
     });

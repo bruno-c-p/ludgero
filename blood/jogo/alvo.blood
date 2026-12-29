@@ -224,3 +224,112 @@ pub fn Jogo.sofre_os_tiros(mut j: Jogo, dt: f32) {
         if j.carros[i].fogo <= 0.0 { j.explode(i) }
     }
 }
+
+@derive(Copy, Eq)
+pub enum Regiao { Cabeca, Tronco, Braco, Perna }
+
+pub fn Regiao.dano(r: Regiao) -> f32 {
+    match r {
+        .Cabeca => 100.0
+        .Tronco => 55.0
+        .Perna => 40.0
+        .Braco => 30.0
+    }
+}
+
+pub struct Membro { pub a: [f32; 3], pub b: [f32; 3], pub r: f32, pub regiao: Regiao }
+
+/// De que osso a que osso vai cada volume, e o raio, medido na malha dos corpos de `gente.bin`. A cabeça é um osso só.
+const MEMBROS: [(u64, u64, f32, Regiao); 14] = [
+    (6, 6, 0.105, .Cabeca), (2, 4, 0.165, .Tronco),
+    (8, 9, 0.08, .Braco), (9, 10, 0.055, .Braco), (10, 33, 0.05, .Braco), (12, 13, 0.08, .Braco), (13, 14, 0.055, .Braco), (14, 43, 0.05, .Braco),
+    (15, 16, 0.105, .Perna), (16, 17, 0.075, .Perna), (17, 18, 0.065, .Perna), (19, 20, 0.105, .Perna), (20, 21, 0.075, .Perna), (21, 22, 0.065, .Perna),
+]
+
+priv fn Jogo.membro(j: Jogo, p: Alguem, n: u64) -> Membro {
+    let (de, para, r, regiao) = MEMBROS[n]
+    let cabeca = de == para
+    let a = j.gente.junto_do_osso(p.corpo.av, p.lin, de, if cabeca { [0.0f32, 0.03, 0.02] } else { [0.0f32; 3] })
+    let b = j.gente.junto_do_osso(p.corpo.av, p.lin, para, if cabeca { [0.0f32, 0.115, 0.015] } else { [0.0f32; 3] })
+    let (s, c) = std.f32.sin_cos(p.yaw)
+    Membro {
+        a: [p.x + (a[0] * c + a[2] * s) * p.s, p.y + a[1] * p.s, p.z + (a[2] * c - a[0] * s) * p.s]
+        b: [p.x + (b[0] * c + b[2] * s) * p.s, p.y + b[1] * p.s, p.z + (b[2] * c - b[0] * s) * p.s]
+        r: r * p.s, regiao
+    }
+}
+
+/// A que distância o raio entra no volume; 1.0e9 quando não entra.
+priv fn Membro.entra(v: Membro, o: [f32; 3], d: [f32; 3]) -> f32 {
+    let w: [f32; 3] = [v.a[0] - o[0], v.a[1] - o[1], v.a[2] - o[2]]
+    let u: [f32; 3] = [v.b[0] - v.a[0], v.b[1] - v.a[1], v.b[2] - v.a[2]]
+    let wd = w[0] * d[0] + w[1] * d[1] + w[2] * d[2]
+    let ud = u[0] * d[0] + u[1] * d[1] + u[2] * d[2]
+    let wu: f32 = 0.0
+    let uu: f32 = 1.0e-9
+    for n in 0..3u64 {
+        wu += (w[n] - d[n] * wd) * (u[n] - d[n] * ud)
+        uu += (u[n] - d[n] * ud) * (u[n] - d[n] * ud)
+    }
+    let t = limita(0.0f32 - wu / uu, 0.0, 1.0)
+    let k = wd + ud * t
+    let e: f32 = 0.0
+    for n in 0..3u64 {
+        let q = w[n] + u[n] * t - d[n] * k
+        e += q * q
+    }
+    if e > v.r * v.r { return 1.0e9 }
+    k - std.f32.sqrt(v.r * v.r - e)
+}
+
+/// A primeira pessoa que o tiro encontra, a que distância e em que região. Só roda quando alguém atira.
+pub fn Jogo.mira_na_gente(j: Jogo, o: [f32; 3], d: [f32; 3], de: f32, ate: f32) -> (u64, f32, Regiao) {
+    let r: (u64, f32, Regiao) = (NAO, ate, .Tronco)
+    for i in 0..j.povo.l.len() {
+        let p = j.povo.l[i]
+        if p.nova || p.faz == .Caido || (p.faz == .Amigo && j.sala.num_veiculo(p.id)) { continue }
+        let v: [f32; 3] = [p.x - o[0], p.y + 1.0 - o[1], p.z - o[2]]
+        let k = v[0] * d[0] + v[1] * d[1] + v[2] * d[2]
+        if k < de || k > r.1 + 1.5 || hip(hip(v[0] - d[0] * k, v[1] - d[1] * k), v[2] - d[2] * k) > 1.5 { continue }
+        for n in 0..MEMBROS.len() {
+            let q = j.membro(p, n)
+            let k = q.entra(o, d)
+            if k < r.1 { r = (i, k, q.regiao) }
+        }
+    }
+    r
+}
+
+/// Para os testes: o volume `n` da pessoa `i`. De 0 a 2 uma ponta, de 3 a 5 a outra, 6 o raio, 7 a região (0 cabeça, 1 tronco, 2 braço, 3 perna). -1 quando não há esse volume.
+@export("jogo_regiao")
+pub fn regiao_de_fora(h: u64, i: u32, n: u32, k: u32) -> f64 {
+    std.hot.with_box_mut<Jogo, f64>(h) { j =>
+        if i.to_u64() >= j.povo.l.len() || n.to_u64() >= MEMBROS.len() { return -1.0 }
+        let v = j.membro(j.povo.l[i.to_u64()], n.to_u64())
+        if k < 3 { return v.a[k.to_u64()].to_f64() }
+        if k < 6 { return v.b[(k - 3).to_u64()].to_f64() }
+        if k == 6 { return v.r.to_f64() }
+        match v.regiao {
+            .Cabeca => 0.0
+            .Tronco => 1.0
+            .Braco => 2.0
+            .Perna => 3.0
+        }
+    }
+}
+
+/// Para os testes: põe uma pessoa parada a `d` metros de quem joga, na direção da vista e de costas, para nenhum braço ficar na frente do tronco. Devolve o número dela, 0 se não deu.
+@export("jogo_alvo")
+pub fn alvo_de_fora(h: u64, d: f32, pm: u32) -> u32 {
+    std.hot.with_box_mut<Jogo, u32>(h) { j =>
+        let (s, c) = std.f32.sin_cos(j.e.yaw)
+        let (x, z) = (j.eu.x + s * d, j.eu.z + c * d)
+        let antes = j.povo.l.len()
+        if pm != 0 { j.novo_policial(x, z, j.eu.y) } else { let _ = j.nova_pessoa(x, z) }
+        if j.povo.l.len() == antes { return 0 }
+        j.povo.l[antes].yaw = j.e.yaw
+        j.povo.l[antes].espera = 1.0e6
+        j.povo.l[antes].t = 1.0e6
+        j.povo.l[antes].id
+    }
+}

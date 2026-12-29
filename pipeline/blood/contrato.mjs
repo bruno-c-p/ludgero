@@ -1,10 +1,10 @@
 import fs from 'fs'; import path from 'path'; import { createHash } from 'crypto';
-const semNotas = t => t.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('//')).join('\n');
+const stripNotes = t => t.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('//')).join('\n');
 
-export function contrato(raiz) {
-  const le = f => fs.readFileSync(path.join(raiz, f), 'utf8'), nomes = /const NOMES: .*$/m.exec(le('blood/jogo/frota.blood'))?.[0], ruas = JSON.parse(le('game/blood/mundo.json')).roads;
-  if (!nomes || !ruas?.length) throw Error('contrato.mjs: não achei NOMES em blood/jogo/frota.blood ou roads em game/blood/mundo.json. Se mudaram de lugar, aponta para o novo');
-  const bits = [['blood/jogo/destroco.blood', /^pub const \w+: u32 = 1 << \d+.*$/gm, 8], ['blood/README.md', /^- `k[ab]`: .*$|^.*`lata`: oito partes de 3 bits.*$/gm, 3]].flatMap(([f, r, n]) => { const l = le(f).match(r) ?? []; if (l.length < n) throw Error(`contrato.mjs: o mapa dos bits em ${f} mudou de lugar. Aponta para o novo`); return l; });
-  const partes = [...['servidor/src/sala.js', 'blood/jogo/rede.blood', 'blood/jogo/lugares.blood', 'blood/jogo/marcos.blood', 'blood/regras/posse.blood'].map(f => semNotas(le(f))), nomes, ...bits, JSON.stringify(ruas)];
-  return parseInt(createHash('sha256').update(JSON.stringify(partes)).digest('hex').slice(0, 8), 16);
+export function contract(root) {
+  const read = f => fs.readFileSync(path.join(root, f), 'utf8'), names = /const NOMES: .*$/m.exec(read('blood/jogo/frota.blood'))?.[0], roads = JSON.parse(read('game/blood/mundo.json')).roads;
+  if (!names || !roads?.length) throw Error('contrato.mjs: could not find NOMES in blood/jogo/frota.blood or roads in game/blood/mundo.json. If they moved, point to the new place');
+  const bits = [['blood/jogo/destroco.blood', /^pub const \w+: u32 = 1 << \d+.*$/gm, 8], ['blood/README.md', /^- `k[ab]`: .*$|^.*`lata`: oito partes de 3 bits.*$/gm, 3]].flatMap(([f, r, n]) => { const l = read(f).match(r) ?? []; if (l.length < n) throw Error(`contrato.mjs: the bit map in ${f} moved. Point to the new place`); return l; });
+  const parts = [...['servidor/src/sala.js', 'blood/jogo/rede.blood', 'blood/jogo/lugares.blood', 'blood/jogo/marcos.blood', 'blood/regras/posse.blood'].map(f => stripNotes(read(f))), names, ...bits, JSON.stringify(roads)];
+  return parseInt(createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 8), 16);
 }

@@ -1,26 +1,26 @@
 import gzip, json, sys
 import numpy as np
 from PIL import Image
-NORTE, SUL, SAIDA, JANELA = (sys.argv[1:] + [None])[:4]
-X0, Z0, N, NZ, C, DIVISA, DESCE = -4296, -3196, 2049, 2561, 4, 4228, 2048
-CORTE, PASSA = (DIVISA - Z0) // C, 32
+NORTH, SOUTH, OUTPUT, WINDOW = (sys.argv[1:] + [None])[:4]
+X0, Z0, N, NZ, C, BORDER, SHIFT = -4296, -3196, 2049, 2561, 4, 4228, 2048
+CUT, BLEND = (BORDER - Z0) // C, 32
 
 
-def le_altura(p):
+def read_height(p):
     b = np.frombuffer(gzip.decompress(open(p + '/height.bin', 'rb').read()), np.uint8).astype(np.int64)
     n = b.size // 2
     e = b[:n] | b[n:] << 8
     return (((e >> 1) ^ -(e & 1)).reshape(-1, N).cumsum(0).cumsum(1) & 65535)
 
 
-def grava_altura(p, H):
+def save_height(p, H):
     e = np.diff(np.diff(H.astype(np.int32), axis=0, prepend=0), axis=1, prepend=0).astype(np.int16).astype(np.int32)
     b = np.where(e < 0, -2 * e - 1, 2 * e).astype('<u2').tobytes()
     b = np.frombuffer(b, np.uint8).reshape(-1, 2)
     open(p + '/height.bin', 'wb').write(gzip.compress(b[:, 0].tobytes() + b[:, 1].tobytes(), 9))
 
 
-def terreiro(H, px, pz):
+def flatten_peak(H, px, pz):
     gz, gx = np.mgrid[0:H.shape[0], 0:N].astype(np.float32) * C
     dx, dz = gx + X0, gz + Z0 + (NZ - H.shape[0]) * C
     f = np.hypot(np.maximum(np.maximum(px - 10.5 - dx, dx - px - .8), 0), np.maximum(np.maximum(pz - 4.5 - dz, dz - pz - 7.5), 0))
@@ -30,18 +30,18 @@ def terreiro(H, px, pz):
     return np.round(H * (1 - f) + H[j, i] * f).astype(np.int64)
 
 
-def piso(p):
+def read_surface(p):
     return np.frombuffer(gzip.decompress(open(p + '/surf.bin', 'rb').read()), np.uint8).reshape(-1, 8192)
 
 
-def foto(p, f):
+def read_photo(p, f):
     return np.asarray(Image.open(f'{p}/{f}').convert('RGB'))
 
 
-def junta_foto(f):
-    a, b = foto(NORTE, f), foto(SUL, f)
+def join_photo(f):
+    a, b = read_photo(NORTH, f), read_photo(SOUTH, f)
     m = 8192 // a.shape[1]
-    c, d = (DIVISA - Z0) // m, DESCE // m
+    c, d = (BORDER - Z0) // m, SHIFT // m
     s = b[c - d:].astype(np.float32)
     k = 128 // m
     t = ((np.arange(k) + .5) / k)[:, None, None]
@@ -49,94 +49,94 @@ def junta_foto(f):
     return np.vstack([a[:c], np.round(s).astype(np.uint8)])
 
 
-def grava_foto(p, f, a):
+def save_photo(p, f, a):
     i = Image.fromarray(a)
     i.save(f'{p}/{f}', quality=88) if f.endswith('.jpg') else i.save(f'{p}/{f}', lossless=True, quality=100, method=6)
 
 
-def malhas(v, w, a, b):
+def join_meshes(v, w, a, b):
     blob, idx = bytearray(), {}
-    for nome in v:
+    for name in v:
         l = []
-        for lista, arq, sul in ((v[nome], a, 0), (w[nome], b, 1)):
-            for q in lista:
-                j = q[1] + sul * (DESCE // 256)
-                if (j >= (DIVISA - Z0) // 256) != bool(sul):
+        for entries, data, south in ((v[name], a, 0), (w[name], b, 1)):
+            for q in entries:
+                j = q[1] + south * (SHIFT // 256)
+                if (j >= (BORDER - Z0) // 256) != bool(south):
                     continue
                 while len(blob) % 4:
                     blob.append(0)
                 r = [q[0], j, len(blob), *q[3:]]
-                if nome == 'curb':
-                    blob.extend(arq[q[2]:q[2] + q[3] * 8])
+                if name == 'curb':
+                    blob.extend(data[q[2]:q[2] + q[3] * 8])
                 else:
-                    blob.extend(arq[q[2]:q[2] + q[3] * 4])
+                    blob.extend(data[q[2]:q[2] + q[3] * 4])
                     while len(blob) % 4:
                         blob.append(0)
                     r[4] = len(blob)
-                    blob.extend(arq[q[4]:q[4] + q[5] * (4 if q[6] else 2)])
+                    blob.extend(data[q[4]:q[4] + q[5] * (4 if q[6] else 2)])
                 l.append(r)
-        idx[nome] = l
+        idx[name] = l
     return idx, bytes(blob)
 
 
-def grava(p, w, blob):
+def save_world(p, w, blob):
     json.dump(w, open(p + '/world.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     open(p + '/roads.bin', 'wb').write(gzip.compress(blob, 9))
 
 
-a, b = le_altura(NORTE), le_altura(SUL)
-d = DESCE // C
-s = b[CORTE - d:].astype(np.float64)
-t = np.arange(PASSA + 1) / PASSA
+a, b = read_height(NORTH), read_height(SOUTH)
+d = SHIFT // C
+s = b[CUT - d:].astype(np.float64)
+t = np.arange(BLEND + 1) / BLEND
 t = (t * t * (3 - 2 * t))[:, None]
-s[:PASSA + 1] = a[CORTE:CORTE + PASSA + 1] * (1 - t) + s[:PASSA + 1] * t
-H = terreiro(np.vstack([a[:CORTE], np.round(s).astype(np.int64)]), *json.load(open(SUL + '/world.json'))['peak'])
+s[:BLEND + 1] = a[CUT:CUT + BLEND + 1] * (1 - t) + s[:BLEND + 1] * t
+H = flatten_peak(np.vstack([a[:CUT], np.round(s).astype(np.int64)]), *json.load(open(SOUTH + '/world.json'))['peak'])
 assert H.shape == (NZ, N)
-S = np.vstack([piso(NORTE)[:DIVISA - Z0], piso(SUL)[DIVISA - Z0 - DESCE:]])
-v, w = (json.load(open(p + '/world.json')) for p in (NORTE, SUL))
+S = np.vstack([read_surface(NORTH)[:BORDER - Z0], read_surface(SOUTH)[BORDER - Z0 - SHIFT:]])
+v, w = (json.load(open(p + '/world.json')) for p in (NORTH, SOUTH))
 z = lambda l: l[1::2]
-meio = lambda l: sum(z(l)) / len(z(l))
-mundo = dict(v, NZ=NZ, peak=w['peak'], longe=w['longe'])
-mundo['roads'] = [r for r in v['roads'] if max(z(r[6])) <= DIVISA] + [r for r in w['roads'] if max(z(r[6])) > DIVISA]
-mundo['bld'] = [q for q in v['bld'] if q[3][1] < DIVISA] + [q for q in w['bld'] if q[3][1] >= DIVISA]
-mundo['river'] = [p for p in v['river'] if p[1] < DIVISA] + [p for p in w['river'] if p[1] >= DIVISA]
-mundo['lakes'] = [l for l in v['lakes'] if meio(l) < DIVISA] + [l for l in w['lakes'] if meio(l) >= DIVISA]
-mundo['parks'] = [l for l in v['parks'] if meio(l[2]) < DIVISA] + [l for l in w['parks'] if meio(l[2]) >= DIVISA]
-def corta(margens, sul):
+mean_z = lambda l: sum(z(l)) / len(z(l))
+world = dict(v, NZ=NZ, peak=w['peak'], longe=w['longe'])
+world['roads'] = [r for r in v['roads'] if max(z(r[6])) <= BORDER] + [r for r in w['roads'] if max(z(r[6])) > BORDER]
+world['bld'] = [q for q in v['bld'] if q[3][1] < BORDER] + [q for q in w['bld'] if q[3][1] >= BORDER]
+world['river'] = [p for p in v['river'] if p[1] < BORDER] + [p for p in w['river'] if p[1] >= BORDER]
+world['lakes'] = [l for l in v['lakes'] if mean_z(l) < BORDER] + [l for l in w['lakes'] if mean_z(l) >= BORDER]
+world['parks'] = [l for l in v['parks'] if mean_z(l[2]) < BORDER] + [l for l in w['parks'] if mean_z(l[2]) >= BORDER]
+def split_banks(banks, south):
     r = []
-    for m in margens:
-        atual = []
+    for m in banks:
+        current = []
         for k in range(0, len(m), 2):
-            if (m[k + 1] >= DIVISA) == sul:
-                atual += m[k:k + 2]
+            if (m[k + 1] >= BORDER) == south:
+                current += m[k:k + 2]
             else:
-                if len(atual) > 2:
-                    r.append(atual)
-                atual = []
-        if len(atual) > 2:
-            r.append(atual)
+                if len(current) > 2:
+                    r.append(current)
+                current = []
+        if len(current) > 2:
+            r.append(current)
     return r
-mundo['margem'] = corta(v['margem'], False) + corta(w['margem'], True)
-arq = [gzip.decompress(open(p + '/roads.bin', 'rb').read()) for p in (NORTE, SUL)]
-mundo['mesh'], blob = malhas(v['mesh'], w['mesh'], *arq)
-grava(SAIDA, mundo, blob)
-grava_altura(SAIDA, H)
-open(SAIDA + '/surf.bin', 'wb').write(gzip.compress(S.tobytes(), 9))
-fotos = {f: junta_foto(f) for f in ('mask.webp', 'ground.jpg')}
-for f, i in fotos.items():
-    grava_foto(SAIDA, f, i)
-print('ruas', len(v['roads']), '->', len(mundo['roads']), 'construções', len(v['bld']), '->', len(mundo['bld']), 'altura na divisa', np.abs(H[CORTE] - H[CORTE - 1]).max() / 50)
-if JANELA:
-    j = dict(mundo, Z0=Z0 + DESCE)
+world['margem'] = split_banks(v['margem'], False) + split_banks(w['margem'], True)
+data = [gzip.decompress(open(p + '/roads.bin', 'rb').read()) for p in (NORTH, SOUTH)]
+world['mesh'], blob = join_meshes(v['mesh'], w['mesh'], *data)
+save_world(OUTPUT, world, blob)
+save_height(OUTPUT, H)
+open(OUTPUT + '/surf.bin', 'wb').write(gzip.compress(S.tobytes(), 9))
+photos = {f: join_photo(f) for f in ('mask.webp', 'ground.jpg')}
+for f, i in photos.items():
+    save_photo(OUTPUT, f, i)
+print('roads', len(v['roads']), '->', len(world['roads']), 'buildings', len(v['bld']), '->', len(world['bld']), 'height at the border', np.abs(H[CUT] - H[CUT - 1]).max() / 50)
+if WINDOW:
+    j = dict(world, Z0=Z0 + SHIFT)
     j.pop('NZ')
-    j['mesh'] = {n: [[q[0], q[1] - DESCE // 256, *q[2:]] for q in l if q[1] >= DESCE // 256] for n, l in mundo['mesh'].items()}
-    n = Z0 + DESCE
+    j['mesh'] = {n: [[q[0], q[1] - SHIFT // 256, *q[2:]] for q in l if q[1] >= SHIFT // 256] for n, l in world['mesh'].items()}
+    n = Z0 + SHIFT
     j['roads'] = [r for r in j['roads'] if min(z(r[6])) > n + 8]
     j['bld'] = [q for q in j['bld'] if q[3][1] > n + 40]
     j['lakes'] = [l for l in j['lakes'] if min(z(l)) > n + 8]
     j['parks'] = [l for l in j['parks'] if min(z(l[2])) > n + 8]
-    grava(JANELA, j, blob)
-    grava_altura(JANELA, H[d:])
-    open(JANELA + '/surf.bin', 'wb').write(gzip.compress(S[DESCE:].tobytes(), 9))
-    for f, i in fotos.items():
-        grava_foto(JANELA, f, i[DESCE // (8192 // i.shape[1]):])
+    save_world(WINDOW, j, blob)
+    save_height(WINDOW, H[d:])
+    open(WINDOW + '/surf.bin', 'wb').write(gzip.compress(S[SHIFT:].tobytes(), 9))
+    for f, i in photos.items():
+        save_photo(WINDOW, f, i[SHIFT // (8192 // i.shape[1]):])

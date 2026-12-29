@@ -1,4 +1,4 @@
-// Palavra que só conta inteira ("cu" não pega "Cuca", "viado" não pega "Aviador", "puta" não pega "deputado") e pedaço que conta em qualquer lugar.
+// Words that only count whole ("cu" does not match "Cuca", "viado" does not match "Aviador", "puta" does not match "deputado"), then pieces that count anywhere.
 const INTEIRAS = 'cu puta puto putas putos putinha putinho putaria viado viados corno corna bosta fdp vsf vtnc nazi nazista cunt porra porras vadia'.split(' ');
 const PEDACOS = 'caralh karalh buceta boceta arrombad cuzao cuzinho merda foder fodas fodid punhet piroca xoxota estupr hitler fuck nigger nigga faggot bitch daputa tomarnocu'.split(' ');
 const LETRA = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's', '!': 'i' };

@@ -3,7 +3,7 @@ export { Sala } from './sala.js';
 export { Indice } from './indice.js';
 export { Telemetria } from './telemetria.js';
 
-// quem usa IPv6 troca o fim do endereço à vontade: conta a rede
+// IPv6 users can change the end of their address at will, so count the network
 const rede = ip => ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip;
 async function salas(req, env) {
   if (req.method !== 'GET') return new Response(null, { status: 405 });
@@ -20,8 +20,8 @@ export default {
     const m = url.pathname.match(/^\/sala\/([a-z0-9-]{3,24})$/);
     if (!m) return new Response('Sala inválida', { status: 404 });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Aqui só entra o jogo', { status: 426 });
-    const origem = req.headers.get('Origin');
-    if (origem && URL.parse(origem)?.host !== url.host) return new Response('Origem não permitida', { status: 403 });
+    const origin = req.headers.get('Origin');
+    if (origin && URL.parse(origin)?.host !== url.host) return new Response('Origem não permitida', { status: 403 });
     return env.SALAS.get(env.SALAS.idFromName(m[1])).fetch(req);
   },
 };

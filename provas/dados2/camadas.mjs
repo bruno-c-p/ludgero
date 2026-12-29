@@ -2,7 +2,7 @@ import fs from 'fs'; import { fileURLToPath } from 'url';
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url)), MUTA = process.argv.includes('--muta');
 const PY = fs.readFileSync(RAIZ + 'pipeline/materiais.py', 'utf8'), MAT = JSON.parse(fs.readFileSync(RAIZ + 'game/mat/mat.json', 'utf8'));
 const SOMB = fs.readFileSync(RAIZ + 'blood/jogo/sombreado.blood', 'utf8'), PELE = fs.readFileSync(RAIZ + 'blood/jogo/pele.blood', 'utf8'), JOGO = fs.readFileSync(RAIZ + 'blood/jogo/jogo.blood', 'utf8');
-const CAM = [...PY.match(/CAMADAS = \[([\s\S]*?)\n\]/)[1].matchAll(/\('([^']+)', (?:'[^']*'|\d+), ([\d.]+), ([\d.]+)\)/g)].map(m => [m[1], +m[2], +m[3]]);
+const CAM = [...PY.match(/LAYERS = \[([\s\S]*?)\n\]/)[1].matchAll(/\('([^']+)', (?:'[^']*'|\d+), ([\d.]+), ([\d.]+)\)/g)].map(m => [m[1], +m[2], +m[3]]);
 if (MUTA) { [MAT[15], MAT[22]] = [MAT[22], MAT[15]]; }
 const res = [], diz = (esperado, id, v, frase, r = []) => res.push({ esperado, id, v: v === true ? 'PROVED' : v === false ? 'REFUTED' : v, frase: frase + (r.length ? ` (${r.length}: ${r.slice(0, 4).join('; ')})` : '') });
 const nums = s => s.match(/-?[\d.]+(?:e-?\d+)?/g).map(Number);
@@ -23,7 +23,7 @@ for (const [id, t, nome] of [['L3', PELE, 'MC'], ['L4', SOMB, 'MC_']]) { const [
   TIRA.forEach((c, k) => { const m = MAT[c]; if (!m) { errada.add(k); return r.push(`TIRA ${k} = ${c}`); } if (Math.abs(ESC[k] - m[1]) > 1e-6 || m[1] !== m[2]) { errada.add(k); r.push(`${k} → ${c} ${m[0]}: ESC ${ESC[k]}, ${m[1]} x ${m[2]} m`); } if (!perto(MED[k], m.slice(3, 6), .0011)) { errada.add(k); r.push(`${k} → ${c} ${m[0]}: MED ${MED[k]}, média ${m.slice(3, 6)}`); } });
   const lida = [...errada].filter(k => lidas.has(k));
   diz('LATENT', 'L5', !errada.size ? true : lida.length ? false : 'LATENT', `as ${TIRA.length} tiras de MATERIAIS têm em ESC e MED a largura e a cor média de uma camada quadrada; os programas leem as tiras ${[...lidas].sort((a, b) => a - b).join(', ')}`, r); }
-{ const ESPERA = [[SOMB, /k<2\)\{w=vU\*1\.6\+vS\*7\.;esc_\((\d+),/, 'metal'], [SOMB, /else if\(k==2\)\{[^}]*?esc_\((\d+),/, 'concreto'], [SOMB, /else if\(k==4\)\{[^}]*?esc_\((\d+),w\)/, 'madeira'], [SOMB, /esc_\((\d+),w\*1\.3\)/, 'madeira pintada'], [SOMB, /else if\(k==10\)\{[^}]*?esc_\((\d+),/, 'concreto'], [PELE, /uPm,vec3\(p\*MS\[(\d+)\],\d+\.\)\)\.rgb\*vec3\(\.66,\.66,\.46\)/, 'grama'], [PELE, /uPm,vec3\(fp\*MS\[(\d+)\]/, 'folhas']];
+{ const ESPERA = [[SOMB, /k<2\)\{w=vU\*1\.6\+vS\*7\.;esc_\((\d+),/, 'metal'], [SOMB, /else if\(k==2\)\{[^}]*?esc_\((\d+),/, 'concreto'], [SOMB, /else if\(k==4\)\{[^}]*?esc_\((\d+),w\)/, 'madeira'], [SOMB, /esc_\((\d+),w\*1\.3\)/, 'madeira pintada'], [SOMB, /else if\(k==10\)\{[^}]*?esc_\((\d+),/, 'concreto'], [PELE, /vec3 verde\(vec3 g\)\{ g\*=vec3\(\.66,\.66,\.46\);[^}]*\} vec3 capim\(vec2 p\)\{ return verde\(texture\(uPm,vec3\(p\*MS\[(\d+)\],\1\.\)\)\.rgb\)/, 'grama'], [PELE, /verde\(textureGrad\(uPm,vec3\(p\*MS\[(\d+)\],\1\.\),a\*MS\[\1\],b\*MS\[\1\]\)\.rgb\)/, 'grama'], [PELE, /uPm,vec3\(fp\*MS\[(\d+)\]/, 'folhas']];
   const r = []; for (const [t, re, nome] of ESPERA) { const m = t.match(re); if (!m) { r.push(`não achei ${re}`); continue; } if (MAT[+m[1]]?.[0] !== nome) r.push(`${m[1]} é ${MAT[+m[1]]?.[0]}, esperava ${nome}`); }
   diz('PROVED', 'L6', !r.length, `os ${ESPERA.length} números de camada lidos à mão (metal, concreto, madeira, madeira pintada, poste caiado, grama, folhas) apontam a camada certa`, r); }
 

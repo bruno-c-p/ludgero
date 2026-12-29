@@ -1,5 +1,5 @@
 from bairro import *
-from marcos_pecas import comercio
-B = Bairro(__name__, ficha='princesa_isabel', lim=(118, 232), sem=['casa e7', 'casa d12'], semente=519)
-TIRA, OBRAS = B.faz()
-OBRAS.append(B.poe('lavacao', 'd', 195.4, 202.8, 3, 10, comercio('LAVAÇÃO', 0xe4e5e4, 0x1c1c1e, 0xf2f2f0, pisos=1, larg=.55, vitrine=0), cola=0))
+from marcos_pecas import shop_
+B = District(__name__, ficha='princesa_isabel', limits=(118, 232), skip_list=['casa e7', 'casa d12'], seed=519)
+REMOVED, WORKS = B.build()
+WORKS.append(B.put('lavacao', 'd', 195.4, 202.8, 3, 10, shop_('LAVAÇÃO', 0xe4e5e4, 0x1c1c1e, 0xf2f2f0, floors=1, larg=.55, vitrine=0), cola=0))

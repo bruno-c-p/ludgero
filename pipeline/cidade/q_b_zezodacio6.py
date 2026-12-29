@@ -1,5 +1,5 @@
 from bairro import *
 from dest8_pecas import *
-B = Bairro(__name__, ficha='zezo_dacio', lim=(583, 712), semente=630, especiais={'d18': oficina8, 'd20': salao8})
-TIRA, OBRAS = B.faz()
-OBRAS.append(B.poe('bandeira', 'd', 592.6, 593.6, .9, 1, bandeira_star))
+B = District(__name__, ficha='zezo_dacio', limits=(583, 712), seed=630, specials={'d18': workshop8, 'd20': hall8})
+REMOVED, WORKS = B.build()
+WORKS.append(B.put('bandeira', 'd', 592.6, 593.6, .9, 1, flag_star))

@@ -1,3 +1,3 @@
 from bairro import *
-B = Bairro(__name__, ficha='turibio_schmidt', lim=(151, 276), semente=835)
-TIRA, OBRAS = B.faz()
+B = District(__name__, ficha='turibio_schmidt', limits=(151, 276), seed=835)
+REMOVED, WORKS = B.build()

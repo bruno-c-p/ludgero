@@ -286,7 +286,7 @@ priv fn Detalhe.anda_bloco(mut t: Detalhe, mut folhas: Folhas, m: Mundo, mede: u
         q.cru = []
     } else if q.passo == 3 {
         let ate = q.medidos + std.num.min(mede, q.f.conta() - q.medidos)
-        mede_paredes(mut q.f, q.medidos, ate, m)
+        measure_walls(mut q.f, q.medidos, ate, m)
         q.medidos = ate
         if ate < q.f.conta() { q.passo = 2 }
     } else if q.passo == 4 && b.tipo < PINTADO {

@@ -446,11 +446,11 @@ pub fn Jogo.esconde(mut j: Jogo, pl: [f32; 24], cam: [f32; 3], r: [f32; 3], u: [
     j.oculto.comeca(cam, r, u, f)
     if !j.oculto.vale { return }
     for i in 0..j.cid.quadras.len() {
-        let q = j.cid.quadras[i]
-        let de_perto = q.perto.fase == .Pronta
-        let pc = if de_perto { q.perto } else { q.longe }
-        if pc.fase != .Pronta || pc.vaga.ni == 0 || pc.caixa.longe(cam[0], cam[2]) > ALCANCE_TAMPA || !ve_caixa(pl, pc.caixa) { continue }
-        for s in if de_perto { q.partes.tampas } else { q.partes_longe.tampas } { j.oculto.tenta(pl, s) }
+        let shown = j.cid.views.shown[i]
+        if shown != .Near && shown != .Far { continue }
+        let c = j.cid.views.bounds[i]
+        if c.longe(cam[0], cam[2]) > ALCANCE_TAMPA || !ve_caixa(pl, c) { continue }
+        if shown == .Near { for s in j.cid.quadras[i].partes.tampas { j.oculto.tenta(pl, s) } } else { for s in j.cid.quadras[i].partes_longe.tampas { j.oculto.tenta(pl, s) } }
     }
     for (_, s) in j.det.tampas { j.oculto.tenta(pl, s) }
     j.oculto.fecha()

@@ -761,7 +761,8 @@ priv fn sombra_parada(mut j: Jogo, k: u64, x: f32, z: f32, onde: u64, cabe: u64)
     let nb = j.det.blocos.len()
     let v = std.num.max(onde, PARTE_CASAS) - PARTE_CASAS
     while v < nq + nb && j.tris - antes + j.folhas.marcados() < cabe {
-        if v < nq { quadra_na_sombra(mut j, k, v) } else { bloco_na_sombra(mut j, k, v - nq) }
+        while v < nq && !block_in_shadow(j.cid.views, m, v) { v += 1 }
+        if v < nq { quadra_na_sombra(mut j, k, v) } else if v < nq + nb { bloco_na_sombra(mut j, k, v - nq) } else { break }
         v += 1
     }
     let acabou = v >= nq + nb
@@ -779,19 +780,22 @@ priv fn sombra_parada(mut j: Jogo, k: u64, x: f32, z: f32, onde: u64, cabe: u64)
     if acabou { NAO } else { PARTE_CASAS + v }
 }
 
+priv fn block_in_shadow(b: BlockViews, m: [f32; 16], i: u64) -> bool { (b.shown[i] == .Near || b.shown[i] == .Far) && na_faixa(m, b.bounds[i]) }
+
+priv fn pieces_in_shadow(mut seen: Vec<u64>, l: [Pedaco], m: [f32; 16], n: u64) {
+    seen.clear()
+    for o in l { seen.push(if na_faixa(m, o.caixa) { n + 1 } else { 0u64 }) }
+}
+
 priv fn quadra_na_sombra(mut j: Jogo, k: u64, i: u64) {
     let m = j.sombras[k]
-    let q = j.cid.quadras[i]
-    let pc = if q.perto.fase == .Pronta { q.perto } else { q.longe }
-    if pc.vaga.ni == 0 || !na_faixa(m, pc.caixa) { return }
-    let l = if q.perto.fase == .Pronta { q.partes.l } else { q.partes_longe.l }
-    if l.len() == 0 {
-        j.sombreia(pc, k)
+    let near = j.cid.views.shown[i] == .Near
+    if (if near { j.cid.quadras[i].partes.l.len() } else { j.cid.quadras[i].partes_longe.l.len() }) == 0 {
+        j.sombreia(if near { j.cid.quadras[i].perto } else { j.cid.quadras[i].longe }, k)
         return
     }
     let n = faixa_da_sombra(k, j.peso)
-    j.oculto.vista.clear()
-    for o in l { j.oculto.vista.push(if na_faixa(m, o.caixa) { n + 1 } else { 0u64 }) }
+    if near { pieces_in_shadow(mut j.oculto.vista, j.cid.quadras[i].partes.l, m, n) } else { pieces_in_shadow(mut j.oculto.vista, j.cid.quadras[i].partes_longe.l, m, n) }
     for g in 0..3u64 { j.por_obra(i, g, n, 0.0, 0.0, .Tudo) }
 }
 
@@ -1006,38 +1010,44 @@ priv fn Jogo.por_obra(mut j: Jogo, i: u64, g: u64, n: u64, x: f32, z: f32, t: Di
     } else { marca(mut j.folhas, j.oculto.vista, j.cid.quadras[i].partes_longe.l, j.cid.quadras[i].longe.vaga, g, 0, n + 1, x, z, t) }
 }
 
+priv fn see_pieces(mut o: Oculto, i: u64, l: [Pedaco], pl: [f32; 24], n: u64, x: f32, z: f32, peso: f32) {
+    if o.lembra(i, l.len()) { return }
+    for w in 0..l.len() {
+        let c = l[w].caixa
+        o.vista.push(if ve_caixa(pl, c) && o.ainda_ve(i, w, c) { std.num.min(n, faixa_de(c.longe(x, z) * peso)) + 1 } else { 0u64 })
+    }
+    o.guarda(i)
+}
+
 priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64, t: Distancia) {
     if g == COMUM && t.tem(0.0) { j.folhas.quer(j.longe.vaga, j.longe.fatias.ini[COMUM], j.longe.fatias.quantos(COMUM, 0)) }
-    for i in 0..j.cid.quadras.len() {
-        let q = j.cid.quadras[i]
-        let pc = if q.perto.fase == .Pronta { q.perto } else { q.longe }
-        if pc.fase == .Pronta {
-            if pc.vaga.ni == 0 || !ve_caixa(pl, pc.caixa) { continue }
-            if !j.oculto.ve(pc.caixa) { continue }
-            let n = faixa_de(pc.caixa.longe(x, z) * j.peso)
-            let grossa = if q.perto.fase == .Pronta { GROSSAS - 1 } else { 4u64 }
-            n = std.num.min(n, grossa + q.tem)
-            if !j.oculto.vale {
-                if !t.tem(pc.caixa.longe(x, z)) { continue }
-                j.folhas.quer(pc.vaga, pc.fatias.ini[g], pc.fatias.quantos(g, std.num.min(n, grossa)))
-                for f in grossa + 1..n + 1 { j.folhas.quer(q.miudos[f - grossa - 1], q.ini_miudos[f - grossa - 1][g], pc.fatias.fim[g][f] - q.ini_miudos[f - grossa - 1][g]) }
-                continue
-            }
-            let l = if q.perto.fase == .Pronta { q.partes.l } else { q.partes_longe.l }
-            if !j.oculto.lembra(i, l.len()) {
-                for w in 0..l.len() {
-                    let o = l[w].caixa
-                    j.oculto.vista.push(if ve_caixa(pl, o) && j.oculto.ainda_ve(i, w, o) { std.num.min(n, faixa_de(o.longe(x, z) * j.peso)) + 1 } else { 0u64 })
-                }
-                j.oculto.guarda(i)
-            }
-            j.por_obra(i, g, n, x, z, t)
+    for i in 0..j.cid.views.shown.len() {
+        let shown = j.cid.views.shown[i]
+        if shown != .Near && shown != .Far { continue }
+        let c = j.cid.views.bounds[i]
+        if !ve_caixa(pl, c) || !j.oculto.ve(c) { continue }
+        let near = shown == .Near
+        let d = c.longe(x, z)
+        let grossa = if near { GROSSAS - 1 } else { 4u64 }
+        let n = std.num.min(faixa_de(d * j.peso), grossa + j.cid.quadras[i].tem)
+        if !j.oculto.vale {
+            if !t.tem(d) { continue }
+            let q = j.cid.quadras[i]
+            let pc = if near { q.perto } else { q.longe }
+            j.folhas.quer(pc.vaga, pc.fatias.ini[g], pc.fatias.quantos(g, std.num.min(n, grossa)))
+            for f in grossa + 1..n + 1 { j.folhas.quer(q.miudos[f - grossa - 1], q.ini_miudos[f - grossa - 1][g], pc.fatias.fim[g][f] - q.ini_miudos[f - grossa - 1][g]) }
+            continue
         }
+        if near { see_pieces(mut j.oculto, i, j.cid.quadras[i].partes.l, pl, n, x, z, j.peso) } else { see_pieces(mut j.oculto, i, j.cid.quadras[i].partes_longe.l, pl, n, x, z, j.peso) }
+        j.por_obra(i, g, n, x, z, t)
     }
     if g != COMUM { return }
-    for i in 0..j.cid.quadras.len() {
+    for i in 0..j.cid.views.shown.len() {
+        if j.cid.views.shown[i] != .Boxes { continue }
+        let c = j.cid.views.bounds[i]
+        let d = c.longe(x, z)
+        if d > 3000.0 || !t.tem(d) || !ve_caixa(pl, c) { continue }
         let q = j.cid.quadras[i]
-        if q.perto.fase == .Pronta || q.longe.fase == .Pronta || q.fundo_fim == q.fundo_ini || q.caixa.longe(x, z) > 3000.0 || !t.tem(q.caixa.longe(x, z)) || !ve_caixa(pl, q.caixa) { continue }
         j.folhas.quer(j.fundo.vaga, q.fundo_ini, q.fundo_fim - q.fundo_ini)
     }
 }

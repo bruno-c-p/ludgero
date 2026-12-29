@@ -1178,10 +1178,10 @@ priv fn Jogo.poe_quadra(mut j: Jogo, b: Obrando, pc: Peca) {
     j.novidades += 1
     let partes = Partes { l: b.partes.clone(), tampas: b.tampas.clone() }
     if b.longe {
-        j.cid.quadras[b.quadra].longe = pc
+        j.cid.put_piece(b.quadra, true, pc)
         j.cid.quadras[b.quadra].partes_longe = move partes
     } else {
-        j.cid.quadras[b.quadra].perto = pc
+        j.cid.put_piece(b.quadra, false, pc)
         j.cid.quadras[b.quadra].partes = move partes
         if pc.vaga.ni == 0 { j.cid.quadras[b.quadra].pedindo = false }
     }
@@ -1288,7 +1288,7 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
         if v.len() < 8 {
             let pc = Peca.vazia()
             pc.fase = .Pronta
-            if longe { j.cid.quadras[q].longe = pc } else if j.cid.quadras[q].perto.fase != .Pronta { j.cid.quadras[q].perto = pc }
+            if longe || j.cid.quadras[q].perto.fase != .Pronta { j.cid.put_piece(q, longe, pc) }
             return
         }
         if longe { j.cid.quadras[q].grossa = !j.m.tem(j.cid.quadras[q].x, j.cid.quadras[q].z, j.cid.quadras[q].r) }
@@ -1656,7 +1656,7 @@ priv fn traz(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
         if d > (if j.cid.quadras[i].bairro { 290.0f32 } else { 520.0f32 }) && j.cid.quadras[i].perto.fase == .Pronta && j.cid.quadras[i].longe.fase == .Pronta {
             j.larga_miudos(i, 0)
             j.folhas.tira(j.cid.quadras[i].perto.vaga)
-            j.cid.quadras[i].perto = Peca.vazia()
+            j.cid.put_piece(i, false, Peca.vazia())
             j.cid.quadras[i].partes = Partes.vazias()
         }
         let tem = j.cid.quadras[i].tem
@@ -1665,7 +1665,7 @@ priv fn traz(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
         let refaz = j.cid.quadras[i].grossa && j.m.tem(j.cid.quadras[i].x, j.cid.quadras[i].z, j.cid.quadras[i].r)
         if (sobra || refaz || d > 950.0 && j.cid.quadras[i].bairro) && j.cid.quadras[i].longe.fase == .Pronta {
             j.folhas.tira(j.cid.quadras[i].longe.vaga)
-            j.cid.quadras[i].longe = Peca.vazia()
+            j.cid.put_piece(i, true, Peca.vazia())
             j.cid.quadras[i].partes_longe = Partes.vazias()
         }
     }

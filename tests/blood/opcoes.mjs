@@ -20,7 +20,7 @@ const espia = () => {
 async function jogador(mais = {}, antes = {}) {
   const cx = await b.newContext({ viewport: { width: 1000, height: 600 }, ...mais }), quebras = []; cx.setDefaultTimeout(+process.env.ESPERA || 60e3); await cx.addInitScript(espia);
   await cx.addInitScript(l => { if (sessionStorage.posto) return; sessionStorage.posto = 1; for (const [k, v] of Object.entries(l)) localStorage[k] = v; }, antes);
-  await cx.routeWebSocket(/\/sala\//, w => w.onMessage(m => { if (m === '.') w.send('.'); else if (JSON.parse(m).t === 'oi') w.send(JSON.stringify({ t: 'ola', i: 1, g: [], h: 15, c: 0 })); }));
+  await cx.routeWebSocket(/\/sala\//, w => w.onMessage(m => { if (m === '.') w.send('.'); else if (JSON.parse(m).t === 'oi') w.send(JSON.stringify({ t: 'ola', i: 1, n: JSON.parse(m).n, pub: 0, chefe: 1, g: [], h: 15, c: 0 })); }));
   const p = await cx.newPage(); p.on('pageerror', x => quebras.push(String(x))); return { cx, p, quebras };
 }
 const vai = (p, q) => p.goto(`http://127.0.0.1:${srv.address().port}/blood/${q}`);

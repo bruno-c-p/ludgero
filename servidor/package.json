@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
+    "predeploy": "node ../pipeline/blood/versao.mjs --confere",
     "deploy": "wrangler deploy",
     "test": "node --test teste.mjs",
     "telemetria:dev": "wrangler dev --var TELEMETRIA_CHAVE:local",

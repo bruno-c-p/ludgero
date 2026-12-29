@@ -16,6 +16,8 @@ jobs:
       - uses: actions/setup-node@v6
         with: { node-version: 22 }
       - run: node tests/gerados.mjs
+      - run: node --test tests/generated.test.mjs
+      - run: node pipeline/blood/versao.mjs --no-wasm
       - run: node tests/blood/pacotes.mjs
       - run: node pipeline/blood/sala_tabela.mjs --confere
       - run: node --test tests/protocol.test.mjs

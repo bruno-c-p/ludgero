@@ -153,7 +153,6 @@ One pull request per row, or several where the row says so. Every batch keeps be
 
 Rules for ordering:
 
-- Batches 9 and 10 rebuild `jogo.wasm` and the hashes, so two of them open at once always conflict. Merge them one at a time.
 - Renames in `sala.js` and `rede.blood` do not change `PROTO`. Message kinds and keys do: they are in `pipeline/blood/protocol.mjs`, and belong to batch 13.
 - `pipeline/cidade` has 1,092 files, most of them small and alike. Rename the shared kits with a script that also updates every caller, and commit the script's command in the pull request.
 - Batch 13 comes last because moving files makes every other open branch conflict.

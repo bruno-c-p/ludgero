@@ -1,8 +1,8 @@
-import { cria } from './serie_forma.js';
-import { suave, mix } from './geo.js';
-export const EIXO = { zd: 1.364, zt: -1.366, r: .312, xd: .725, xt: .715 };
-export const ARCO = { d: { z: 1.360, y: .315, r: .350 }, t: { z: -1.362, y: .315, r: .345 } };
-export const PAR = { volumes: 3, cintura: 0.96, arcos: [ARCO.d, ARCO.t],
+import { create } from './serie_forma.js';
+import { smoothstep, mix } from './geo.js';
+export const AXLE = { zd: 1.364, zt: -1.366, r: .312, xd: .725, xt: .715 };
+export const ARCH = { d: { z: 1.360, y: .315, r: .350 }, t: { z: -1.362, y: .315, r: .345 } };
+export const PAR = { volumes: 3, waist: 0.96, arches: [ARCH.d, ARCH.t],
   W: [[0.2, 0.801], [0.35, 0.838], [0.5, 0.861], [0.65, 0.862], [0.78, 0.850], [0.9, 0.822], [1, 0.777], [1.12, 0.715], [1.24, 0.651], [1.36, 0.576]],
   Pb: [[-2.4, -0.171], [-1.9, -0.099], [-1.2, -0.043], [-0.4, -0.028], [0.4, -0.019], [1.2, -0.022], [1.7, -0.054], [2.15, -0.126]],
   Pc: [[-1.8, -0.071], [-1.1, -0.002], [-0.4, 0.029], [0.2, 0.031], [0.9, 0.032]],
@@ -13,8 +13,8 @@ export const PAR = { volumes: 3, cintura: 0.96, arcos: [ARCO.d, ARCO.t],
   teto: [[-1.3, 1.338], [-1, 1.399], [-0.6, 1.428], [-0.2, 1.424], [0.1, 1.396], [0.3, 1.360], [0.5, 1.296]],
   brisa: [[0.92, 0.969], [1, 0.848], [1.12, 0.660], [1.24, 0.477], [1.34, 0.324]],
   k: { c2: 0.022, c4: 0.141, f2: 0.102, f4: 0.118, b2: 0.242, t2: 0.062, t4: 0.091, r2: 0.062, r4: 0.095, v2: 0.081, v4: -0.006, cl: 0.112, fl: 0.116, rl: 0.081, bl: 0.088, tl: 0.135, vl: 0.096, cf: 0.058, tb: 0.051, tv: 0.062, ct: 0.047, cc: 0.024, pl: 0.012, pk: 0.034, as: 0.020 } };
-export const forma = cria(PAR, (f, x, y, z) => {
-  if (z > 1.4) return f - mix(.010, .066, suave(1.62, 2.02, z)) * suave(.556, .530, y) + .012 * suave(.328, .296, y) * suave(1.7, 1.9, z);
-  if (z < -1.4) return f - mix(.008, .062, suave(-1.62, -2.25, z)) * suave(.648, .620, y) + .016 * suave(.412, .372, y) * suave(-1.8, -2.0, z);
+export const shape = create(PAR, (f, x, y, z) => {
+  if (z > 1.4) return f - mix(.010, .066, smoothstep(1.62, 2.02, z)) * smoothstep(.556, .530, y) + .012 * smoothstep(.328, .296, y) * smoothstep(1.7, 1.9, z);
+  if (z < -1.4) return f - mix(.008, .062, smoothstep(-1.62, -2.25, z)) * smoothstep(.648, .620, y) + .016 * smoothstep(.412, .372, y) * smoothstep(-1.8, -2.0, z);
   return f;
 });

@@ -1,5 +1,5 @@
-// Usa a API de hibernação: sala parada não gasta nada e ninguém cai. Por isso o que precisa
-// sobreviver fica no anexo de cada conexão (jogador) ou no banco (carros, hora e clima).
+// Uses the hibernation API: an idle room costs nothing and nobody is disconnected. So whatever must
+// survive lives in each connection's attachment (player) or in the database (cars, time and weather).
 import { DurableObject } from 'cloudflare:workers';
 
 import { FROTA } from '../../game/js/frota/catalogo.js'; import { PROTO } from '../../game/js/proto.js';

@@ -1,4 +1,4 @@
-name: Conferir
+name: Check
 on:
   pull_request:
   workflow_call:
@@ -7,7 +7,7 @@ permissions:
 concurrency: { group: 'conferir-${{ github.workflow }}-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   node:
-    name: Gerados em dia e regras da sala
+    name: Generated files up to date and room rules
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

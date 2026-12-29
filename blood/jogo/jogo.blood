@@ -155,7 +155,7 @@ pub fn chegou(h: u64, id: u32, total: u32, d: [u8]) {
 @export("jogo_aceita")
 pub fn aceita(h: u64, id: u32) -> u32 {
     std.hot.with_box<Jogo, u32>(h) { j =>
-        if j.ergue_ja() { return 1 }
+        if j.can_assemble() { return 1 }
         if j.chegadas.len() > 2 { return 0 }
         if j.abertos >= ABERTURA.len() { return if id >= 500 && id < 600 { 1 } else { 0 } }
         for k in j.abertos..std.num.min(j.abertos + 2, ABERTURA.len()) { if ABERTURA[k].0 == id { return 1 } }
@@ -1044,10 +1044,10 @@ priv fn recebe(mut j: Jogo, ms: f64) needs { placa.Gl, placa.Pagina } {
     }
 }
 
-priv fn Jogo.ergue_ja(j: Jogo) -> bool { j.fase == 3 || j.assentou && !j.p.rapido }
+priv fn Jogo.can_assemble(j: Jogo) -> bool { j.fase == 3 || j.assentou && !j.p.rapido }
 
 priv fn Jogo.da_vez(j: Jogo) -> u64 {
-    if j.ergue_ja() { return if j.chegadas.len() > 0 { 0 } else { NAO } }
+    if j.can_assemble() { return if j.chegadas.len() > 0 { 0 } else { NAO } }
     for k in 0..j.chegadas.len() {
         let id = j.chegadas[k].id
         if if j.abertos < ABERTURA.len() { id == ABERTURA[j.abertos].0 } else { id >= 500 && id < 600 } { return k }
@@ -1797,7 +1797,7 @@ priv fn veste(mut j: Jogo) -> bool needs { placa.Gl, placa.Pagina } {
     true
 }
 
-priv fn ergue(mut j: Jogo) -> bool needs { placa.Gl, placa.Pagina } {
+priv fn assemble(mut j: Jogo) -> bool needs { placa.Gl, placa.Pagina } {
     traz_chao(mut j)
     let chao = j.m.completo()
     let (x, z) = j.foco()
@@ -1819,7 +1819,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     let dt = limita(dt0, 0.0005, 0.1)
     j.quadro += 1
     if j.fase != 3 {
-        if !j.ergue_ja() { recebe(mut j, 200.0) }
+        if !j.can_assemble() { recebe(mut j, 200.0) }
         diz_quanto(mut j)
         if j.abertos < ABERTURA.len() { return }
         if !j.assentou {
@@ -1827,9 +1827,9 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
             assenta_mundo(mut j)
             return
         }
-        // No celular, ruas e quadras só depois: na versão em que subiam junto com as fotos, o pico no Safari era uns 125 MB maior, e ele não abria antes
+        // On phones, streets and blocks only after this: when they went up together with the photos, Safari's peak was about 125 MB higher and it did not open sooner
         if !veste(mut j) {
-            if j.ergue_ja() { ergue(mut j) }
+            if j.can_assemble() { assemble(mut j) }
             return
         }
         j.fase = 3
@@ -1879,7 +1879,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         if j.quadro % 90 == 0 { j.piso.solta(x, z) }
         if j.quadro % 90 == 45 { j.det.solta(x, z) }
     } else {
-        if ergue(mut j) {
+        if assemble(mut j) {
             j.eu.y = j.pisa_em(j.eu.x, j.eu.z, ALTO)
             let fusca = j.carros[0]
             fusca.assenta(j.m, j.cid.paredes)

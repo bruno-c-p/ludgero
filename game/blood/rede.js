@@ -1,4 +1,4 @@
-import { SOMAS, CEDO, CEDO_CELULAR, CEDO_COMPUTADOR, WASM } from './somas.js?v=800581cf6add';
+import { SOMAS, CEDO, CEDO_CELULAR, CEDO_COMPUTADOR, WASM } from './somas.js?v=620b92f7fe4d';
 const base = new URL('.', import.meta.url), qs = new URLSearchParams(location.search), sem = (qs.get('sem') || '').split(',');
 const somas = new Map(); for (const [pasta, l] of Object.entries(SOMAS)) for (const x of l.split('|')) { const [n, s] = x.split(' '); somas.set(pasta + n, s); }
 export const VERSAO = WASM, existe = u => somas.has(u);

@@ -55,7 +55,7 @@ pub struct Jogo {
     modelos: Vec<Modelo>, frota: Vec<Carro>, de_perto: Vec<Carro>, lendo: Vec<Lendo>, capacete: Peca, miudos: Carro, relogio: u32
     modo: u32, modo_carro: u32, largura: f32, pub estado: u32, gira_menu: f32, pub some_eu: bool
     olhava: f32, cabeca: [f32; 3], cabeca_v: [f32; 3], vf_antes: f32, pub ponteiros: [f32; 4], nave: (u32, u32), cabe_nave: Caixa, montes: u32, gomos: Vec<Gomo>, malha_rodas: u32, onde_rodas: [[u32; 2]; 6], malha_asas: u32, pub malha_barra: (u32, u32), pub treino: Treino, pub forma: f32, onde_asas: [[u32; 2]; 5], pub oficina: bool, pub ofi_lado: f32, pub ofi_quer: f32, capim: Capim, pub beira: Beira, pub pombos: Pombos, pub vacas: Vacas, pub soltos: Soltos, pub turnos: Turnos, tem: Vec<bool>, gente: Gente, povo: Povo, corpo: Corpo, copias_gente: Vec<f32>, buf_gente: u32, lotes_gente: Vec<LoteGente>
-    fase: u32, abertos: u64, escala: f32, pronto: bool
+    fase: u32, abertos: u64, escala: f32, pronto: bool, ja_abriu: bool = false
     pub sem_longe: bool, pub sem_perto: bool, pub sem_guarda: bool
     /// quadros desenhados por trás do aviso de abertura: a placa termina de montar cada shader na primeira vez que ele desenha
     aquece: u32
@@ -167,7 +167,11 @@ pub fn baixou(h: u64, n: u32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.baixa
 @export("jogo_foto")
 pub fn foto(h: u64, id: u32, ok: u32) needs { placa.Gl, placa.Pagina } {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
-        if id >= 500 && id < 531 { j.p.guarda_material((id - 500).to_u64()) }
+        if id >= 500 && id < 531 { j.p.guarda_material((id - 500).to_u64(), false) }
+        if id >= MATERIAL_INTEIRO && id < MATERIAL_INTEIRO + 31 {
+            j.p.guarda_material((id - MATERIAL_INTEIRO).to_u64(), true)
+            j.p.pede_inteira((id - MATERIAL_INTEIRO).to_u64() + 1)
+        }
         if id >= 160 && id < 190 { j.p.guarda_corpo((id - 160).to_u64(), j.vida.q == 2 && !j.p.rapido) }
         if id == FOTO_RUA { j.ceu_visto = -999.0 }
     }
@@ -1760,6 +1764,10 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
             let noite = Ceu.as(j.hora, 0.0).noite
             for _ in 0..90u64 { povoa(mut j, true, noite) }
             j.pronto = true
+            if !j.ja_abriu {
+                j.ja_abriu = true
+                j.p.pede_inteira(0)
+            }
             if j.aquece == 0 { placa.Pagina.texto(0, "") }
         } else { placa.Pagina.texto(0, "Montando as ruas") }
     }
@@ -1941,6 +1949,7 @@ priv fn mexe(mut j: Jogo, dt: f32) {
             let caindo = if j.eu.no_ar { j.eu.vy } else { 0.0f32 }
             if j.pol.fim > 0.0 && j.pol.motivo != PRESO && j.quedas.de(0) == NAO { j.tomba_eu(Tombo { v: [j.eu.vx, 0.0, j.eu.vz] }) }
             let mole = j.quedas.de(0) != NAO
+            j.repensa(mx, mz)
             if j.embarque.tem { j.embarcando(dt) } else if j.treinando() { j.treina(hip(mx, mz) > 0.5, dt) } else if !mole { j.eu.anda(j.m, j.cid.paredes, j.carros, px / l, pz / l, if j.apontando() { 1.9 } else if j.e.teclas[DEVAGAR_] { 1.5 } else if corre { 7.4 } else { 3.1 }, j.apontando(), pula, dt, mut j.perto) }
             if !mole && j.apontando() { j.eu.yaw = volta(j.eu.yaw + volta(j.e.yaw - j.eu.yaw) * (1.0f32 - std.f32.exp(-22.0f32 * dt))) }
             if j.dirige != .None { j.eu.no_ar = false }

@@ -62,9 +62,44 @@ Times are inconclusive on this machine, which was running other work. This is We
 
 Rounds inside one launch agree with each other and launches do not, so count launches, not rounds. No launch reached the 10% gain that gate A asks for. JavaScript took about 1.5 ms a frame against 0.3 ms in every launch.
 
+These times came before the caches below.
+
+### JavaScript of the WebGPU backend
+
+`replay.mjs --cpu` showed that any change to one vertex array or texture threw away the cached state of all of them. Each now has its own version. `check-caches.mjs` plays the scripted session with and without the caches and fails if any draw differs. It needs no GPU.
+
+```sh
+node experiments/webgpu/check-caches.mjs
+node experiments/webgpu/bench.mjs --launches=8                    # both backends, independent browser launches
+node experiments/webgpu/bench.mjs --against=/tmp/old-backend.mjs  # also another version of replay/backend.mjs
+```
+
+Two sessions on a Mac mini M4, 12 pairs of launches in all, "bairro à noite", 29 December 2026:
+
+| | Before | After |
+|---|---|---|
+| JavaScript a frame (WebGL uses about 0.15 ms) | 0.88 ms | 0.35 ms |
+| WebGPU time over WebGL, `batch` | 0.93 (0.72 to 1.08) | 0.78 (0.68 to 1.07) |
+| WebGPU time over WebGL, `one` | 1.05 (0.92 to 1.16) | 0.89 (0.78 to 1.06) |
+
+- **The JavaScript result holds.** It fell in 12 of 12 pairs, to between 0.24 and 0.74 of what it was.
+- **There is no verdict on frame time.** The machine was never quiet: other programs used 27% to 83% of the processor in the session that measured it, and not one pair counts by the limits set beforehand.
+- The low ratios are not a gain to report. WebGL alone went from 4.6 to 8.2 ms between launches of the same code. In the least disturbed rounds the two were even: 4.58 ms for WebGL and 4.65 ms for WebGPU. A busy machine may simply slow WebGL more.
+- The new backend against the old one gave 0.98 of the frame time (0.61 to 1.19), so the JavaScript saved does not show in the whole frame.
+
+A verdict needs a machine reserved for about 15 minutes. This is the run that is still missing, with nothing else on the Mac:
+
+```sh
+git show 20272b75b:experiments/webgpu/replay/backend.mjs > /tmp/old-backend.mjs   # the backend before the caches
+node experiments/webgpu/build-wgsl.mjs --profile=desktop
+node experiments/webgpu/bench.mjs --against=/tmp/old-backend.mjs --launches=8 --rounds=3
+```
+
+It stops after the first pair if the machine is busy, and gives a verdict only with 6 quiet pairs or more. Until a clean run shows a gain, WebGPU stays off and the game draws with WebGL 2.
+
 ### What the replay does not cover
 
-- The phone path: multisampling, block compression and the doubled frame. The backend throws on their calls. WebGPU only has 1 or 4 samples, and phones use 2 today.
+- The phone path: multisampling, block compression and the doubled frame. The backend throws on their calls. WebGPU only has 1 or 4 samples, and phones use 2 today. [PHONES.md](PHONES.md) is the plan, and no phone has been tested.
 - Texture compression on desktop, which the replay turns off on both sides, so memory was not compared.
 - Choosing a backend, falling back, losing the device, Safari and Firefox.
 - One frame played over and over. It says nothing about stutter when a new pipeline appears.

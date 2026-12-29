@@ -148,7 +148,7 @@ pub enum Passo_ { Anda, Maca, Abre, Puxa, Chega, Senta, Empurra, Desce, Larga, F
 @derive(Copy)
 pub struct Embarque {
     pub tem: bool = false, pub i: u64 = 0, pub passo: Passo_ = .Anda, p: [[f32; 2]; 6] = [[0.0f32; 2]; 6], n: u64 = 0, k: u64 = 0
-    t: f32 = 0.0, total: f32 = 0.0, pub s: f32 = 0.0, lado: f32 = 1.0, corre: bool = false, pub tomei: bool = false
+    t: f32 = 0.0, total: f32 = 0.0, pub s: f32 = 0.0, lado: f32 = 1.0, corre: bool = false, pub tomei: bool = false, solto: [bool; 2] = [false; 2]
     saiu: [u32; 2] = [0u32; 2]
 }
 
@@ -169,6 +169,15 @@ priv fn Jogo.junto_da_porta(j: Jogo, tipo: u64, lado: f32) -> [f32; 2] { [lado *
 
 priv fn Jogo.passa_la(mut j: Jogo, c: u64, l: f32, f: f32) -> bool { j.ao_pe(c, l, f).2 }
 
+priv fn Jogo.trecho_livre(mut j: Jogo, c: u64, a: [f32; 2], b: [f32; 2]) -> bool {
+    let n = std.f32.max(1.0, std.f32.ceil(hip(b[0] - a[0], b[1] - a[1]) / 0.4)).to_u64()
+    for k in 1..n + 1 {
+        let u = k.to_f32() / n.to_f32()
+        if !j.passa_la(c, mistura(a[0], b[0], u), mistura(a[1], b[1], u)) { return false }
+    }
+    true
+}
+
 priv fn Jogo.traca(mut j: Jogo, mut e: Embarque, c: u64) -> bool {
     j.traca_a(mut e, c, 0.46) || j.traca_a(mut e, c, 0.31)
 }
@@ -186,9 +195,12 @@ priv fn Jogo.traca_a(mut j: Jogo, mut e: Embarque, c: u64, folga: f32) -> bool {
     let encostado = !fi.moto && l * e.lado > 0.0 && l * e.lado < hx + 0.12 && modulo(f) < fi.hz + folga
     if l * e.lado < hx + 0.12 && !encostado {
         let (melhor, qual) = (1.0e9f32, 0.0f32)
+        let do_lado = if l * e.lado < 0.0 { std.f32.min(l * e.lado, 0.0f32 - hx - folga) * e.lado } else { l }
         for q in [1.0f32, -1.0] {
             let y = q * (fi.hz + folga)
-            if !fi.moto && (!j.passa_la(c, e.lado * (hx + folga), y) || (f * q < fi.hz && !j.passa_la(c, 0.0f32 - e.lado * (hx + folga), y))) { continue }
+            let canto: [f32; 2] = [e.lado * (hx + folga), y]
+            let sai: [f32; 2] = if f * q < fi.hz { [do_lado, y] } else { [l, f] }
+            if !fi.moto && !(j.trecho_livre(c, [l, f], sai) && j.trecho_livre(c, sai, canto) && j.trecho_livre(c, canto, fim)) { continue }
             let d = modulo(f - y) + modulo(fim[1] - y)
             if d < melhor {
                 melhor = d
@@ -198,8 +210,7 @@ priv fn Jogo.traca_a(mut j: Jogo, mut e: Embarque, c: u64, folga: f32) -> bool {
         if qual == 0.0 { return false }
         let y = qual * (fi.hz + folga)
         if f * qual < fi.hz {
-            let x = if l * e.lado < 0.0 { std.f32.min(l * e.lado, 0.0f32 - hx - folga) * e.lado } else { l }
-            e.p[e.n] = [x, y]
+            e.p[e.n] = [do_lado, y]
             e.n += 1
         }
         e.p[e.n] = [e.lado * (hx + folga), y]
@@ -467,10 +478,28 @@ pub fn Jogo.emenda(mut j: Jogo, modo: u32, dt: f32) {
     j.emen = move m
 }
 
-priv fn Jogo.caminha(mut j: Jogo, a: [f32; 2], vel: f32, para_: bool, dt: f32) -> bool {
+/// Quem mexe o direcional desiste de ir até a porta. A tecla que já vinha apertada no pedido só conta depois de solta.
+pub fn Jogo.repensa(mut j: Jogo, mx: f32, mz: f32) {
+    if !j.embarque.tem || j.embarque.passo != .Anda { return }
+    for a in 0..2u64 {
+        let m = modulo(if a == 0 { mx } else { mz })
+        if m < 0.1 { j.embarque.solto[a] = true } else if m > 0.3 && j.embarque.solto[a] { j.embarque.tem = false }
+    }
+}
+
+priv fn Jogo.vai_a_pe(mut j: Jogo, a: [f32; 2], vel: f32, ultimo: bool, dt: f32) -> bool {
     let (dx, dz) = (a[0] - j.eu.x, a[1] - j.eu.z)
     let d = hip(dx, dz)
-    let v = if para_ { std.f32.min(vel, 1.7f32 + d * 5.0) } else { vel }
+    if ultimo && d < 0.10 { return true }
+    let v = if ultimo { std.f32.min(vel, j.carros[j.embarque.i].rapidez() + std.f32.max(0.7, std.f32.sqrt(9.0f32 * d))) } else { vel }
+    j.eu.anda(j.m, j.cid.paredes, j.carros, dx / d, dz / d, v, false, false, dt, mut j.perto)
+    false
+}
+
+priv fn Jogo.caminha(mut j: Jogo, a: [f32; 2], vel: f32, dt: f32) -> bool {
+    let (dx, dz) = (a[0] - j.eu.x, a[1] - j.eu.z)
+    let d = hip(dx, dz)
+    let v = std.f32.min(vel, hip(j.eu.vx, j.eu.vz) + 17.0 * dt)
     if d <= std.f32.max(0.03, v * dt) {
         j.eu.x = a[0]
         j.eu.z = a[1]
@@ -507,25 +536,31 @@ pub fn Jogo.embarcando(mut j: Jogo, dt: f32) {
         return
     }
     e.t += dt
-    j.eu.no_ar = false
+    if e.passo != .Anda { j.eu.no_ar = false }
     let sentado: f32 = 1.0
     let no_carro = v.yaw - 1.5708 * e.lado
     match e.passo {
         .Anda => {
-            let q = e.p[e.k]
-            let ultimo = e.k + 1 >= e.n
-            if j.caminha(ao_lado(v, q[0], q[1]), if e.corre { 4.6 } else { 3.0 }, ultimo, dt) {
+            if hip(j.eu.vx, j.eu.vz) > 0.3 { e.t = 0.0 }
+            if e.t > 0.8 {
+                j.embarque.tem = false
+                j.avisa("Não dá para chegar na porta.")
+                return
+            }
+            let q = ao_lado(v, e.p[e.k][0], e.p[e.k][1])
+            if e.k + 1 < e.n && hip(q[0] - j.eu.x, q[1] - j.eu.z) < 0.22 {
                 e.k += 1
-                if ultimo {
-                    e.t = 0.0
-                    e.passo = if !moto { .Maca } else { .Empurra }
-                    if moto && j.refem(0) == NAO {
-                        j.eu.yaw = v.yaw
-                        j.embarque.tem = false
-                        j.toma(e.i)
-                        j.sobe = 0.0
-                        return
-                    }
+                q = ao_lado(v, e.p[e.k][0], e.p[e.k][1])
+            }
+            if j.vai_a_pe(q, if e.corre { 4.6 } else { 3.0 }, e.k + 1 >= e.n, dt) {
+                e.t = 0.0
+                e.passo = if !moto { .Maca } else { .Empurra }
+                if moto && j.refem(0) == NAO {
+                    j.eu.yaw = v.yaw
+                    j.embarque.tem = false
+                    j.toma(e.i)
+                    j.sobe = 0.0
+                    return
                 }
             }
         }
@@ -583,7 +618,7 @@ pub fn Jogo.embarcando(mut j: Jogo, dt: f32) {
         .Chega => {
             j.carros[e.i].abre_porta(e.lado, 1.0, 0.5)
             let q = j.no_vao(v, 0.0, e.lado, FROTA[v.tipo].banco, true, 1.0)
-            if j.caminha(ao_lado(v, q.x, q.z), std.f32.min(2.2f32 + v.rapidez(), 5.2), false, dt) {
+            if j.caminha(ao_lado(v, q.x, q.z), std.f32.min(2.2f32 + v.rapidez(), 5.2), dt) {
                 e.t = 0.0
                 e.s = 0.0
                 e.passo = .Senta
@@ -605,7 +640,7 @@ pub fn Jogo.embarcando(mut j: Jogo, dt: f32) {
             let q = j.junto_da_porta(v.tipo, e.lado)
             let yaw = j.eu.yaw
             j.carros[e.i].abre_porta(e.lado, 1.0, 0.1)
-            let foi = j.caminha(ao_lado(v, q[0] + e.lado * 0.12, q[1] - 0.12), 2.4, false, dt)
+            let foi = j.caminha(ao_lado(v, q[0] + e.lado * 0.12, q[1] - 0.12), 2.4, dt)
             j.eu.yaw = volta(yaw + volta(v.yaw - 0.9 * e.lado - yaw) * (1.0f32 - std.f32.exp(-9.0f32 * dt)))
             if foi || e.t > 0.8 {
                 e.t = 0.0
@@ -637,7 +672,7 @@ pub fn Jogo.embarcando(mut j: Jogo, dt: f32) {
             j.embarque.tem = false
             j.toma(e.i)
         }
-    } else { j.eu.y = chega(j.eu.y, j.pisa_em(j.eu.x, j.eu.z, v.y), 14.0, dt) }
+    } else if e.passo != .Anda { j.eu.y = chega(j.eu.y, j.pisa_em(j.eu.x, j.eu.z, v.y), 14.0, dt) }
     j.leva_refem(0, sentado)
     let i = j.refem(1)
     if i != NAO && e.passo != .Anda && e.passo != .Maca {

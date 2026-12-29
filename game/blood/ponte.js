@@ -8,7 +8,7 @@ import { ligaSala } from './sala.js?v=3742a20e615c';
 import { abre as abreApertado } from '../js/aperto.js';
 import { pergunta } from '../js/dialogo.js';
 import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=575e1934fdf2';
-import { adaptResolution, COMPUTER_STEPS, rateOf60 } from './resolution.js?v=981f96a266d6';
+import { adaptResolution, COMPUTER_STEPS, PHONE_STEPS, WEAK_STEPS, rateOf60 } from './resolution.js?v=981f96a266d6';
 import { nomeDaPlaca, formatoDaCena, placaFraca, pinta } from './aparelho.js?v=c17ac914c87c';
 import { tiraTabelas, poeTabelas } from './tabelas.js?v=59898d711a3e';
 import { poupa } from './poupa.js?v=f5c19b343ac5';
@@ -227,16 +227,17 @@ e = (await WebAssembly.instantiate(program, { env })).exports; e.__wasm_call_cto
   if ((qs.get('sem') || '').split(',').includes('longe')) e.jogo_sem_longe(jogo); if ((qs.get('sem') || '').split(',').includes('perto')) e.jogo_sem_perto(jogo); if ((qs.get('sem') || '').split(',').includes('guarda')) e.jogo_sem_guarda(jogo); if ((qs.get('sem') || '').split(',').includes('oculto')) e.jogo_sem_oculto(jogo, 1);
 // The test hooks (window.T) reach the whole engine, so ?teste only works on the machine that serves the page, never on the published site.
 const TESTE = qs.has('teste') && ['localhost', '127.0.0.1'].includes(location.hostname), MEDE = qs.has('medir'), dedo = DEDO;
-const poeQ = () => e.jogo_qualidade(jogo, dedo && !window.READY ? Math.min(Q, 1) : Q); poeQ();
+const poeQ = () => e.jogo_qualidade(jogo, Math.min(Q, step.quality, dedo && !window.READY ? 1 : 2));
 const ESCALA_CEL = .675, MAXIMO_CEL = 1.5, BASE = () => Math.min(devicePixelRatio, 2), porCento = x => Math.min(100, Math.round(x * BASE() / devicePixelRatio * 100));
 const INICIO = porCento(dedo ? ESCALA_CEL : Math.min(.75, 1.0125 / BASE())), MAXIMO = dedo ? porCento(MAXIMO_CEL) : 100, MINIMO = 30; let nitidez = Math.min(MAXIMO, Math.max(MINIMO, opt.esc || INICIO));
-// On computers and on phones with a weak GPU, and never while measuring. Starts over when the player changes the resolution options.
-const CAN_ADAPT = (!dedo || FRACO) && qs.get('auto') !== '0' && !['teste', 'custo', 'partes', 'medir', 'escala'].some(k => qs.has(k)); let resolutionStep = 1, adapt = null, lastSetup = '';
-const restartResolution = () => { resolutionStep = 1; if (!dedo) fila.push(() => e.jogo_peso(jogo, WEIGHT)); adapt = !CAN_ADAPT || !opt.auto ? null : dedo ? adaptResolution(k => resolutionStep = k) : adaptResolution(k => { resolutionStep = k.scale; fila.push(() => e.jogo_peso(jogo, Math.max(WEIGHT, k.weight))); }, COMPUTER_STEPS); }; restartResolution();
+// Never while measuring. Starts over when the player changes the resolution options, and only ever takes away from what the player chose.
+const CAN_ADAPT = qs.get('auto') !== '0' && !['teste', 'custo', 'partes', 'medir', 'escala'].some(k => qs.has(k)), LADDER = FRACO ? WEAK_STEPS : dedo ? PHONE_STEPS : COMPUTER_STEPS; let step = LADDER[0], adapt = null, lastSetup = '';
+const takeStep = s => { step = s; fila.push(() => { e.jogo_peso(jogo, Math.max(WEIGHT, s.weight)); e.jogo_sem_efeitos(jogo, opt.sem | s.off); poeQ(); }); };
+const restartResolution = () => { if (step !== LADDER[0]) takeStep(LADDER[0]); adapt = CAN_ADAPT && opt.auto ? adaptResolution(takeStep, LADDER) : null; }; restartResolution();
 painel = ligaPainel({ nomes: i => sala?.nome(i) || 'amigo', avisa: t => sala?.aviso(t), balcao: { escolhe: c => fila.push(() => e.jogo_escolhe(jogo, c)), fecha: () => fila.push(() => e.jogo_fecha_balcao(jogo)), guarda: v => guarda.set('grana', v) }, guardaForma: v => guarda.set('forma', v) });
 { const v = guarda.get('grana', null); if (Number.isFinite(v)) e.jogo_grana(jogo, v); }
 comando = ligaComando({ e, jogo, fraco: FRACO, tela, painel, faz: f => fila.push(f), mapa: () => mapa, som: () => audio, opt, grava: () => gravaOpcoes(opt), pronto: () => window.READY, oficina: () => oficina, qualidade: q => { Q = q; fila.push(poeQ); refreshOptions(); }, nitidez: { inicio: INICIO, maximo: MAXIMO, muda: v => { nitidez = v; restartResolution(); }, automatic: CAN_ADAPT && restartResolution } });
-const ajusta = () => { e.jogo_sombra(jogo, ladoDaSombra(opt, celular), opt.longe); e.jogo_sem_efeitos(jogo, opt.sem); };
+const ajusta = () => { e.jogo_sombra(jogo, ladoDaSombra(opt, celular), opt.longe); e.jogo_sem_efeitos(jogo, opt.sem | step.off); };
 if (opt.sombra !== 1 || opt.longe !== 2 || opt.sem) ajusta();
 let feito = `${opt.sombra} ${opt.longe} ${opt.sem}`;
 const refreshOptions = ligaAjustes({ opt, reopens: () => !DEDO && !qs.has('light') && !qs.has('q') && LIGHT !== (opt.q === 0), bordas: ACEITA, amostras: CENA.amostras, presa: PRESA, celular, muda: () => { mostraFps(); const agora = `${opt.sombra} ${opt.longe} ${opt.sem}`; if (agora !== feito) { feito = agora; fila.push(ajusta); } } });
@@ -272,7 +273,8 @@ $('mapat').firstChild.onclick = () => comando.vai(); $('mapat').lastChild.onclic
 const letras = new TextEncoder(), recado = s => fila.push(() => { const b = letras.encode(s), p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_recado(jogo, p, b.length); e.blood_free(p, b.length); });
 let naSala = false, chegou; const cidade = new Promise(r => chegou = r), abreSala = () => ligaSala({ guarda, recebe: recado, entra: av => { naSala = true; fila.push(() => e.jogo_sala(jogo, 1, av, crypto.getRandomValues(new Uint32Array(1))[0])); }, sai: () => { naSala = false; fila.push(() => e.jogo_sala(jogo, 0, 0, 0)); }, linha: ms => fila.push(() => e.jogo_linha(jogo, ms)), lugar: () => ({ x: e.jogo_numero(jogo, 3), z: e.jogo_numero(jogo, 4), hora: e.jogo_numero(jogo, 29), chuva: e.jogo_numero(jogo, 30) }), joga: comando.joga, estado: comando.estado, pronta: cidade, toast: painel.toast }).then(s => sala = s, x => console.warn('sem sala', x));
 const comSom = !qs.has('mudo') && (!TESTE || qs.has('som')), mede = qs.has('fps') || TESTE, livre_ = MEDE || qs.has('custo') || qs.has('partes'), vez_ = ritmoDaTela(); let medida = null, travada = +qs.get('escala') || 0, antes = performance.now(), soma = 0, conta = 0, custo = 0;
-const FINO = 1.35, escala = () => travada || nitidez / 100 * resolutionStep * devicePixelRatio / BASE(); let cena = 0, placa_ = '';
+// On a computer the automatic quality stops at half the resolution: below that the picture gets ugly and the time saved is small.
+const LEAST = dedo ? 0 : 50, sharpness = () => Math.max(Math.min(nitidez, LEAST), nitidez * step.scale), FINO = 1.35, escala = () => travada || sharpness() / 100 * devicePixelRatio / BASE(); let cena = 0, placa_ = '';
 function lado() {
   const quer = BASE() * escala(), r = dedo ? quer : qs.has('escala') ? BASE() : Math.min(devicePixelRatio, Math.max(FINO, quer)), W = Math.max(1, Math.round(TELA.w * r)), H = Math.max(1, Math.round(TELA.h * r));
   if (tela.width !== W || tela.height !== H) { tela.width = W; tela.height = H; placa_ = ''; }

@@ -5,7 +5,7 @@ pub const PERTO: f32 = 92.0
 pub const FINA: f32 = 24.0
 pub const FINA_FRACO: f32 = 9.0
 pub const PERTO_FRACO_: f32 = 56.0
-pub const ALCANCE: f32 = 1300.0
+const ALCANCE: f32 = 1300.0
 const CHAO_DA_MATA: f32 = 58.0
 const SOMBRA_LONGE: f32 = 210.0
 const TIPOS_MATO: u64 = 33
@@ -523,20 +523,20 @@ priv fn escolhe_uma(fina: f32, es: [Especie], tapa: Oculto, mut baldes: Vec<Vec<
 
 const EMENDA_RETRATO: u64 = 400
 
-pub fn Bosque.longe(b: Bosque, p: Pintor, tapa: Oculto, pl: [f32; 24], x: f32, z: f32, reach: f32) needs { placa.Gl } {
+pub fn Bosque.longe(b: Bosque, p: Pintor, tapa: Oculto, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     placa.Gl.usa(p.retrato.p)
     placa.Gl.liga_vao(p.quadro)
     placa.Gl.liga_tex(0, placa.T2, p.t_retrato[0])
     placa.Gl.liga_tex(1, placa.T2, p.t_retrato[1])
-    placa.Gl.u4f(p.retrato.uj, b.perto, reach, 0.0, 0.0)
+    placa.Gl.u4f(p.retrato.uj, b.perto, ALCANCE, 0.0, 0.0)
     for m in b.moitas {
-        if m.buf == 0 || m.caixa.longe(x, z) > reach || !ve_caixa(pl, m.caixa) { continue }
+        if m.buf == 0 || m.caixa.longe(x, z) > ALCANCE || !ve_caixa(pl, m.caixa) { continue }
         placa.Gl.liga_buffer(placa.VBO, m.buf)
         let (de, ate) = (0u64, 0u64)
         for q in 0..17u64 {
             if q < 16 {
                 let c = m.caixas[q]
-                if m.longe[q + 1] == m.longe[q] || (!tapa.desligado && (c.longe(x, z) > reach || c.canto(x, z) < b.perto - 12.0 || !ve_caixa(pl, c) || !tapa.ve(c))) { continue }
+                if m.longe[q + 1] == m.longe[q] || (!tapa.desligado && (c.longe(x, z) > ALCANCE || c.canto(x, z) < b.perto - 12.0 || !ve_caixa(pl, c) || !tapa.ve(c))) { continue }
                 if ate > de && m.longe[q] <= ate + EMENDA_RETRATO {
                     ate = m.longe[q + 1]
                     continue

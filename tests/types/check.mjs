@@ -14,7 +14,9 @@ const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxB
 const copy = (file, text, dir) => { const f = path.join(dir, file); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); };
 
 /** The compiler does not follow `?v=` nor the import map, so it reads a copy with plain addresses. Lines and columns before the address stay the same. */
-export const plain = js => js.replace(/(['"][^'"?\s]+\.js)\?v=[0-9a-f]+(?=['"])/g, '$1');
+export const plain = js => js.replace(/(['"][^'"?\s]+\.js)\?v=[0-9a-f]*(?=['"])/g, '$1');
+/** What pipeline/blood/compila.sh builds and git does not keep. The check needs only the types, so it does not need a build. */
+const BUILT = { 'game/js/proto.js': 'export const PROTO = 0;', 'game/blood/somas.js': "export const WASM = '', CEDO = [''], CEDO_CELULAR = [''], CEDO_COMPUTADOR = [''];\n/** @type {Record<string, string>} */\nexport const SOMAS = {};" };
 function moved(html, dir) {
   const map = JSON.parse(/<script type="importmap">(.*?)<\/script>/s.exec(html)?.[1] || '{"imports":{}}').imports;
   for (const [from, to] of Object.entries(map)) { const a = path.join('game/blood', from), b = path.join('game/blood', to.split('?')[0]); if (a !== b) copy(a, `export * from '${path.relative(path.dirname(a), b)}';`, dir); }
@@ -25,6 +27,7 @@ function prepare(rev, dir) {
     .filter(f => /^(game\/.*\.js|servidor\/src\/[^/]+\.js|blood\/(jogo|placa)\/[^/]+\.blood|game\/blood\/index\.html)$/.test(f) && (rev || fs.existsSync(path.join(ROOT, f))));
   const read = rev ? fromCommit(rev, files) : f => fs.readFileSync(path.join(ROOT, f), 'utf8'), blood = [], errors = [];
   for (const f of files) { const s = read(f); if (f.endsWith('.blood')) blood.push(s); else if (f.endsWith('.html')) moved(s, dir); else { copy(f, plain(s), dir); errors.push(...ignored(f, s)); } }
+  for (const [f, text] of Object.entries(BUILT)) if (!files.includes(f)) copy(f, text, dir);
   copy('declarations/engine.d.ts', engineTypes(blood), dir);
   for (const f of fs.readdirSync(path.join(HERE, 'declarations'))) fs.copyFileSync(path.join(HERE, 'declarations', f), path.join(dir, 'declarations', f));
   for (const f of ['tsconfig.json', ...PROJECTS.map(p => `tsconfig.${p}.json`)]) fs.copyFileSync(path.join(HERE, f), path.join(dir, f));

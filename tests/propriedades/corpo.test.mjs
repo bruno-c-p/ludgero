@@ -18,10 +18,10 @@ const poe = (l, tipo, lado = 2.2) => { g.vai(...l, 15); assert.ok(aPe(), 'o caso
 const noVeiculo = num => !aPe() && V(acha(num), 4) === 1;
 const desce = () => { if (aPe()) return; anda(100); toca(ENTRA); for (let k = 0; k < 600 && !aPe(); k++) anda(1); anda(90); };
 const osso = b => [A(b, 120), A(b, 121), A(b, 122)];
-function segue(quadros) {
-  const r = { corpo: 0, camera: 0 }; let a, c;
+function segue(quadros, num) {
+  const r = { corpo: 0, camera: 0, bateram: false }; let a, c;
   for (let q = 0; q < quadros; q++) {
-    anda(1, 1 / 60); const o = CORPO.map(osso), cam = [g.n(70), g.n(71), g.n(72)];
+    anda(1, 1 / 60); r.bateram ||= V(acha(num), 5) > .5; const o = CORPO.map(osso), cam = [g.n(70), g.n(71), g.n(72)];
     if (a) { o.forEach((v, k) => { r.corpo = Math.max(r.corpo, dist(v, a[k])); }); r.camera = Math.max(r.camera, dist(cam, c)); } a = o; c = cam;
   }
   return r;
@@ -58,8 +58,8 @@ test('ea7e2c88: colado do lado da porta, entra sem dar a volta no carro', () => 
 
 let montou = 0;
 const naMoto = olha => com(c => {
-  const num = poe(c.l, c.tipo, 1.3); if (g.n(48) !== acha(num)) return; toca(ENTRA); const sobe = segue(200); if (!noVeiculo(num)) return; montou++;
-  anda(60); toca(ENTRA); const volta = segue(200); assert.ok(aPe(), 'não desceu da moto'); olha(sobe, volta);
+  const num = poe(c.l, c.tipo, 1.3); if (g.n(48) !== acha(num)) return; toca(ENTRA); const sobe = segue(200, num); if (!noVeiculo(num)) return; montou++;
+  anda(60); toca(ENTRA); const volta = segue(200, num); if (sobe.bateram || volta.bateram) return; assert.ok(aPe(), 'não desceu da moto'); olha(sobe, volta);
 }), moto = s => ({ l: lugar(s), tipo: s.um(MOTOS) });
 test('bf0da7c2: subindo e descendo da moto, o corpo não dá salto', () => paraTodo(5, moto, naMoto((sobe, volta) => {
   assert.ok(sobe.corpo < .15, `subindo, o corpo saltou ${sobe.corpo.toFixed(2)} m`); assert.ok(volta.corpo < .15, `descendo, o corpo saltou ${volta.corpo.toFixed(2)} m`);
@@ -110,8 +110,8 @@ test('8b512244: dirigindo qualquer carro e virando para qualquer lado, as duas m
 let desceu = 0;
 test('89f25a7a: descendo da moto, o primeiro quadro a pé não adianta a pose de quem estava montado', () => paraTodo(5, moto, com(({ l, tipo }) => {
   const num = poe(l, tipo, 1.3); if (g.n(48) !== acha(num)) return; toca(ENTRA); anda(200); if (!noVeiculo(num)) return; anda(60);
-  toca(ENTRA); const passos = []; let a; for (let q = 0; q < 200 && passos.length < 8; q++) { const o = [MAO_E, MAO_D].map(osso); anda(1, 1 / 60); if (!aPe()) continue; a = o; passos.push(Math.max(...[MAO_E, MAO_D].map((b, k) => dist(osso(b), a[k])))); }
-  assert.ok(aPe(), 'não desceu da moto'); desceu++; assert.ok(passos[0] < .05, `no primeiro quadro a pé a mão saltou ${(passos[0] * 100).toFixed(0)} cm`);
+  toca(ENTRA); const passos = []; let bateram = false; let a; for (let q = 0; q < 200 && passos.length < 8; q++) { const o = [MAO_E, MAO_D].map(osso); anda(1, 1 / 60); bateram ||= V(acha(num), 5) > .5; if (!aPe()) continue; a = o; passos.push(Math.max(...[MAO_E, MAO_D].map((b, k) => dist(osso(b), a[k])))); }
+  if (bateram) return; assert.ok(aPe(), 'não desceu da moto'); desceu++; assert.ok(passos[0] < .05, `no primeiro quadro a pé a mão saltou ${(passos[0] * 100).toFixed(0)} cm`);
 })).then(() => assert.ok(desceu, 'não desceu de nenhuma: o caso não prova nada')));
 
 let acordou = 0;

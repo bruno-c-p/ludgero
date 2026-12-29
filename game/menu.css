@@ -22,8 +22,10 @@
 .mn{position:absolute;left:var(--px);top:var(--py);bottom:var(--py);width:min(39cqw,84cqh);display:flex;flex-direction:column;align-items:flex-start}
 .mn .logo{width:100%}
 .estado{margin-top:1.6em;font-weight:600;font-size:.78em;font-stretch:112%;line-height:1.3;letter-spacing:.26em;text-transform:uppercase;color:var(--giz);white-space:nowrap}
-.so-pronta{display:none}#menu:not(.carrega) #cid{display:none}#menu:not(.carrega) .so-pronta{display:inline}
-.trilho{width:100%;height:2px;margin-top:.9em;background:var(--fio);opacity:0;transition:opacity .8s}#menu.carrega .trilho{opacity:1}
+.so-pronta,.ainda{display:none}#menu:not(.carrega) :is(#cid,#cidp){display:none}#menu:not(.carrega) .so-pronta{display:inline}
+#menu.carrega .estado{display:flex;justify-content:space-between;gap:1em;width:100%;margin-top:1.2em;font-size:max(13px,1.1em);font-stretch:100%;letter-spacing:0;text-transform:none;color:var(--cal);font-variant-numeric:tabular-nums}
+#menu.carrega nav #play{opacity:.4}#menu.carrega nav #play::before{display:none}#menu.carrega .ainda{display:block;margin-bottom:1em;font-size:max(13px,1em);color:var(--giz)}
+.trilho{position:relative;overflow:hidden;width:100%;height:6px;margin-top:.7em;background:var(--fio);opacity:0;transition:opacity .8s}#menu.carrega .trilho{opacity:1}
 #cidb{display:block;height:100%;width:0;background:var(--cal);transition:width .3s}
 #menu nav{margin-top:auto;margin-bottom:clamp(8px,5.5cqh,64px);display:flex;flex-direction:column;align-items:flex-start;gap:.1em}
 #menu nav button{position:relative;display:block;background:none;border:0;margin:0;padding:.3em .8em .3em 0;cursor:pointer;font:700 1.5em/1.1 Archivo,"Helvetica Neue",Arial,sans-serif;font-stretch:112%;letter-spacing:.03em;text-transform:uppercase;color:var(--cal);opacity:.62;transition:opacity .15s,transform .2s cubic-bezier(.2,.8,.2,1)}
@@ -137,9 +139,11 @@ html.toque .casca :is(.item,.botao,.stepper button,.cx),html.toque .botao{min-he
 .ld .logo{width:100%}
 #load{display:flex;align-items:flex-end;justify-content:center;margin-top:2.2em;min-height:2.9em;max-width:36em;font-weight:500;font-size:1.2em;line-height:1.4;text-wrap:balance}
 .andamento{display:flex;align-items:center;gap:1.2em;width:100%;margin-top:.9em}
-#bar{flex:1;height:3px;border-radius:2px;background:var(--fio);overflow:hidden}#barf{height:100%;width:0;background:var(--cal);transition:width .3s}
+#bar{position:relative;flex:1;height:6px;background:var(--fio);overflow:hidden}
+/* só transform: anda mesmo com a página ocupada */
+#bar::after,#menu.carrega .trilho::after{content:"";position:absolute;inset:0;width:30%;background:linear-gradient(90deg,transparent,rgba(246,185,59,.75),transparent);animation:anda 1.8s linear infinite}@keyframes anda{from{transform:translateX(-100%)}to{transform:translateX(334%)}}#barf{height:100%;width:0;background:var(--cal);transition:width .3s}
 #pct{min-width:3.1em;text-align:right;font-weight:700;font-stretch:112%;line-height:1;font-variant-numeric:tabular-nums}
-#bar[style*=none]{visibility:hidden}#bar[style*=none]+#pct{display:none}
+#load.falhou+.andamento{visibility:hidden}#bar[style*=none]{visibility:hidden}#bar[style*=none]+#pct{display:none}
 .dica{position:absolute;left:var(--px);right:var(--px);bottom:clamp(38px,11cqh,124px);display:flex;justify-content:center;align-items:baseline;gap:1em;font-size:.95em;line-height:1.4;color:var(--giz)}
 .dica b{flex:none;font-weight:600;font-size:.78em;font-stretch:112%;letter-spacing:.22em;text-transform:uppercase;color:var(--atencao)}#tip{transition:opacity .3s}
 
@@ -150,4 +154,4 @@ html.toque .casca :is(.item,.botao,.stepper button,.cx),html.toque .botao{min-he
 :where(html:not(.deitado)) .vaga{left:4cqw;right:4cqw;width:auto;top:3cqh;bottom:3cqh;align-items:center}
 :where(html:not(.deitado)) .ld{width:84cqw}:where(html:not(.deitado)) .dica{flex-direction:column;align-items:center;gap:.3em;text-align:center}:where(html:not(.deitado)) .pe>.so-tecla{display:none}
 }
-@media (prefers-reduced-motion:reduce){#menu nav button,#menu nav button::before,.fundo img{transition:none}}
+@media (prefers-reduced-motion:reduce){#bar::after,#menu.carrega .trilho::after{width:100%;background:rgba(246,185,59,.5);animation:pulsa 2.4s ease-in-out infinite alternate}@keyframes pulsa{from{opacity:.1}to{opacity:.6}}#menu nav button,#menu nav button::before,.fundo img{transition:none}}

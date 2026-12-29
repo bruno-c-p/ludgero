@@ -90,7 +90,7 @@ Two sessions on a Mac mini M4, 12 pairs of launches in all, "bairro à noite", 2
 A verdict needs a machine reserved for about 15 minutes. This is the run that is still missing, with nothing else on the Mac:
 
 ```sh
-git show 20272b75b:experiments/webgpu/replay/backend.mjs > /tmp/old-backend.mjs   # the backend before the caches
+git show d90db2032:experiments/webgpu/replay/backend.mjs > /tmp/old-backend.mjs   # the backend before the caches
 node experiments/webgpu/build-wgsl.mjs --profile=desktop
 node experiments/webgpu/bench.mjs --against=/tmp/old-backend.mjs --launches=8 --rounds=3
 ```

@@ -19,8 +19,9 @@ await p.addInitScript(build => {
 }, BUILD);
 await p.goto(`http://127.0.0.1:${server.address().port}/blood/?mudo`);
 let problem = ''; try { await p.waitForFunction('window.READY', null, { timeout: 120000 }); } catch { problem = 'the game did not open in 120 s'; }
-const r = await p.evaluate('({ programs: PROGRAMS, stopped: Math.round(STOPPED), longest: Math.round(LONGEST), at: LONGEST_AT, ready: Math.round(performance.now()) })');
+const r = await p.evaluate('({ programs: PROGRAMS, stopped: Math.round(STOPPED), longest: Math.round(LONGEST), at: LONGEST_AT, ready: Math.round(performance.now()), gpu: window.PLACA?.() })');
 if (!problem && r.programs < 100) problem = 'too few programs were built, so the simulation proves nothing';
+if (!problem && !/compressão (BC|ASTC)/.test(r.gpu)) problem = 'the texture compressor did not pass its test on this path';
 if (!problem && r.longest > LONGEST) problem = `the page stopped for ${r.longest} ms in a row at "${r.at}"`;
 if (!problem && errors.length) problem = errors[0];
 console.log(problem ? 'FAILED' : 'ok', problem, JSON.stringify(r)); await b.close(); server.closeAllConnections(); server.close(); process.exit(problem ? 1 : 0);

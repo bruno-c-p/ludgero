@@ -15,6 +15,7 @@
       return r;
     };
   }
+  const hidden = /hide=([^&]*)/.exec(location.hash)?.[1]; if (hidden) { const get = G.getExtension; G.getExtension = function (n) { return n === hidden ? null : get.call(this, n); }; }
   let before = performance.now(); setInterval(() => { const t = performance.now(); if (t - before > 150) stalls.push([before, t - before]); before = t; }, 20);
   const send = () => {
     const load = document.getElementById('load'), menu = document.getElementById('menu')?.classList.contains('on'), step = document.getElementById(menu ? 'cidb' : 'barf')?.style.width || '', text = done ? 'ready' : menu ? 'menu: ' + document.getElementById('cid')?.textContent : load?.textContent || ''; if (phases.at(-1)?.[1] !== text + step) phases.push([performance.now(), text + step]);

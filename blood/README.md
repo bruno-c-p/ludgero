@@ -24,6 +24,20 @@ On Android, `game/blood/aparelho.js` tests which color format the GPU can render
 
 A weak GPU (Mali-G57 and similar; `placaFraca`, in `game/blood/aparelho.js`) gets `#define FRACO` in every shader and a weight 4 mesh. A new shader that covers a lot of the screen gets a short path there. On an ordinary phone, a wall more than 45 m away uses its short material with full lighting (`T_LONGE`, in `turnos.blood`). `?fraco` turns this on for any device, `?fraco=0` turns it off, `?peso=1` brings back the full mesh.
 
+## Drawing from a worker (`?render=worker`)
+
+Opt-in and experimental. Without the parameter, the page loads none of this code and nothing changes.
+
+`game/blood/glremote.js` takes the place of the WebGL context in `ponte.js`. It records each call on a tape (`game/blood/glcalls.js`), and `game/blood/glworker.js` plays the tape on an `OffscreenCanvas`. Menus, input, sound, rooms and `jogo.wasm` stay on the page. One frame is one tape and one task of the worker, so half a frame never shows.
+
+- The page never waits for the GPU. Fences and finished programs come back as messages, and the game already waits for those between frames. With three frames pending, the page skips a turn, as it does without the worker.
+- The page knows the state that the game reads back (bound program, viewport, texture parameters). Asking for any other state throws, so a new `gl.getParameter` in `ponte.js` has to be added to `glremote.js`. A new WebGL function goes in the table in `glcalls.js`.
+- A program that the GPU refuses, and a photo that came out blank, are known only after the game moved on. They appear in the console. The usual path asks for the blank photo again, and this one does not.
+- If the worker does not start within 15 s, the page puts a new canvas in place and draws as usual. If the worker breaks while playing, the page reloads on the usual path and stays there until the tab closes. Tap the version number on the cover to see which path is in use and why.
+- Android, `?custo` and `?partes` always use the usual path. The benchmarks time the GPU from the page, and nobody has tried the worker on an Android phone.
+
+`jogo.wasm` still runs on the page, so a slow simulation step still delays the menus. `node tests/roda.mjs "render worker"` compares the picture with the usual path and tries resizing, input, a stuck worker and each failure.
+
 | File | What it does |
 | --- | --- |
 | `placa/gl.blood` | the functions the bridge offers |

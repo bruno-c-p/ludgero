@@ -27,7 +27,7 @@ const glb = f => { const { d } = open(fs.readFileSync(ROOT + f)), n = d.readUInt
   const table = (i, w) => { const a = J.accessors[i], v = J.bufferViews[a.bufferView], o = (v.byteOffset || 0) + (a.byteOffset || 0), t = SIZE[a.componentType], c = COLUMNS[a.type], stride = v.byteStride || t * c, l = [];
     for (let k = 0; k < a.count; k++) for (let e = 0; e < c; e++) { const at = o + k * stride + e * t; l.push(a.componentType === 5126 ? b.readFloatLE(at) : t === 4 ? b.readUInt32LE(at) : t === 2 ? (a.componentType === 5122 ? b.readInt16LE(at) : b.readUInt16LE(at)) / (a.normalized || a.componentType === 5123 && w ? 65535 : 1) : a.componentType === 5120 ? b.readInt8(at) : b[at]); } return l; };
   return J.nodes.filter(q => q.mesh !== undefined).flatMap(q => J.meshes[q.mesh].primitives.map(p => ({ nome: q.name, ix: table(p.indices), pos: table(p.attributes.POSITION), nor: table(p.attributes.NORMAL), color: table(p.attributes.COLOR_0), uv: table(p.attributes.TEXCOORD_0, true) }))); };
-const ORIGINAL = Object.fromEntries(eval(fs.readFileSync(ROOT + 'pipeline/blood/modelos.py', 'utf8').match(/^MODELOS = (\[.*\])/m)[1]).map(m => [m.split('/').pop() + '.bin', `game/${m}.bin`]));
+const ORIGINAL = Object.fromEntries(eval(fs.readFileSync(ROOT + 'pipeline/blood/modelos.py', 'utf8').match(/^MODELS = (\[.*\])/m)[1]).map(m => [m.split('/').pop() + '.bin', `game/${m}.bin`]));
 const near = (a, b, e) => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) <= e);
 for (const p of folders) for (const f of fs.readdirSync(ROOT + p).filter(f => f.endsWith('.bin') && !f.endsWith('.b.bin'))) {
   const c = glb(`${p}/${f}`), o = glb(ORIGINAL[f]); if (MUTATED && p.endsWith('c') && f === 'mesas.bin') c[0].ix[0] ^= 1;

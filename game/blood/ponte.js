@@ -208,7 +208,7 @@ const oficina = { aberta: () => !!posta?.aberta(), fecha: () => posta?.fecha(), 
   if (posta) return posta.abre(); if (trazendo) return; trazendo = true;
   try {
     const estilo = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'oficina.css?v=479712895ef8' }), chegou = new Promise((s, n) => { estilo.onload = s; estilo.onerror = n; }); document.head.append(estilo);
-    const [m] = await Promise.all([import('./oficina.js?v=6da8e9233300'), chegou.catch(x => { estilo.remove(); throw x; })]); posta = m.ligaOficina({ e, jogo, guarda, tela, faz: f => fila.push(f), comando: () => comando, toast: painel.toast }); posta.abre();
+    const [m] = await Promise.all([import('./oficina.js?v=dc82078aac02'), chegou.catch(x => { estilo.remove(); throw x; })]); posta = m.ligaOficina({ e, jogo, guarda, tela, faz: f => fila.push(f), comando: () => comando, toast: painel.toast }); posta.abre();
   } catch { painel.toast('A oficina não carregou. Tenta de novo.'); } finally { trazendo = false; }
 } };
 $('ofab').onclick = () => oficina.abre();

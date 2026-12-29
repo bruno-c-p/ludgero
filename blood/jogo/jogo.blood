@@ -1902,7 +1902,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
                 j.quadro = 0
                 // A primeira pose usa até 0,1 s para se assentar; com menos, o corpo aparece enterrado
                 for _ in 0..3u64 { mexe(mut j, 0.04) }
-            }
+            } else if j.estado == NA_CAPA { gira_na_capa(mut j, 0.0) } else { camera(mut j, 1.0) } // the first frame must not show the place it left
             if j.aquece == 0 { placa.Pagina.texto(0, "") }
         } else { placa.Pagina.texto(0, "Montando as ruas") }
     }

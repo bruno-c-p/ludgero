@@ -125,7 +125,7 @@ Add `tests/language.mjs`, run by `.github/workflows/regras.yml`. It needs no new
 
 - The Portuguese word list starts with the first column of the glossary and grows with each batch. Split names on case and `_` and match whole words, so that `para` does not flag `parameter`. Words that are also English, such as `came`, stay off the list.
 - The player text list and the contract list are files with a reason on each line, so an exception shows up in review.
-- The counts are a ratchet, like `CHAO` in `tests/regras.mjs`: a pull request may lower them and never raise them, and a lower count must be recorded.
+- The counts are a ratchet, like `GROUND_READS` in `tests/regras.mjs`: a pull request may lower them and never raise them, and a lower count must be recorded.
 - The check needs a test of its own with one planted example for each measure, to prove that it fails when it should.
 
 Zero flagged words does not prove good English. Each batch still needs a reader.

@@ -118,11 +118,26 @@ R.ui_volta = () => toco(73, [[430, .075, 1], [1010, .05, .55], [1900, .03, .25]]
 R.ui_troca = () => toco(74, [[880, .05, 1], [2050, .03, .5], [3600, .016, .22]], .45, .12);
 R.ui_jogar = () => { const r = rng(75), d = vazio(.55), b = bate(branco(.003, r), .0003, .001); for (const [t, g] of [[0, .5], [.05, .35], [.085, .6]]) soma(d, modal(.1, desafina(r, [[3100, .02, 1], [5200, .014, .7], [7900, .009, .4]], .06), b), t, g * .12); soma(d, modal(.3, [[310, .09, 1], [720, .07, .6], [1650, .04, .35], [2900, .03, .2]], bate(branco(.01, r), .001, .003)), .23, .16); soma(d, bate(filtra(branco(.2, r), 'lp', 300), .003, .03), .23, .6); return pontas(normaliza(d, .6), .0003, .06); };
 
-R.buzina = () => {
-  const r = rng(201), n = SR * 2, d = new Float32Array(n), f0 = 415, K = Math.floor(9500 / f0), A = [], P = [];
-  for (let k = 1; k <= K; k++) { const f = k * f0, g = 1 / k ** .7 * (1 + 2.2 * Math.exp(-(((f - 1250) / 420) ** 2)) + 5.5 * Math.exp(-(((f - 3100) / 620) ** 2)) + 1.6 * Math.exp(-(((f - 5200) / 900) ** 2))); A.push(g); P.push(r() * TAU); }
-  for (let i = 0; i < n; i++) { const t = i / SR, ph = TAU * f0 * t + 1.1 * Math.sin(TAU * 5 * t) + .5 * Math.sin(TAU * 11 * t + 1), am = 1 + .07 * Math.sin(TAU * 207.5 * t) + .03 * Math.sin(TAU * 83 * t); let y = 0; for (let k = 0; k < K; k++) y += A[k] * Math.sin(ph * (k + 1) + P[k]); d[i] = y * am; }
-  return { d: nivel(satura(normaliza(d, 1), 1.6), .2), laco: 1 };
+// Cada nota é uma corneta: [Hz, força]. queda = quanto cada harmônico perde; boca = [Hz, largura, realce] da ressonância; ataque em segundos; ar = chiado da corneta a ar.
+// O último segundo é a volta que se repete enquanto a tecla está apertada: com Hz inteiro ela emenda sem estalo.
+const BUZINAS = {
+  passeio: { notas: [[420, 1], [507, .9]], queda: .75, boca: [2100, 800, 1.6], teto: 5200, ataque: .014, ar: 0 },
+  fusca: { notas: [[498, 1], [595, .7]], queda: .95, boca: [1700, 450, 1.8], teto: 3800, ataque: .018, ar: 0 },
+  moto: { notas: [[640, 1]], queda: .6, boca: [2700, 700, 1.7], teto: 6000, ataque: .010, ar: 0 },
+  caminhao: { notas: [[185, 1], [233, .9]], queda: .5, boca: [900, 600, 1.4], teto: 3400, ataque: .045, ar: .05 },
+};
+for (const nome in BUZINAS) R['buzina_' + nome] = () => {
+  const { notas, queda, boca: [fb, lb, rb], teto, ataque, ar } = BUZINAS[nome], r = rng(201), antes = Math.ceil(ataque * 14 * SR), d = new Float32Array(antes + SR);
+  notas.forEach(([f0, forca], c) => {
+    const K = Math.floor(9000 / f0), atraso = c * .006, A = [];
+    for (let k = 1; k <= K; k++) { const f = k * f0; A.push(forca * k ** -queda * (1 + rb * Math.exp(-(((f - fb) / lb) ** 2))) / (1 + (f / teto) ** 4)); }
+    for (let i = Math.round(atraso * SR); i < d.length; i++) {
+      const t = i / SR, u = t - atraso, sobe = Math.exp(-u / ataque), abre = 1 - sobe, ph = TAU * f0 * (t + .035 * ataque * sobe) + .05 * Math.sin(TAU * (6 + c) * t) + .02 * Math.sin(TAU * (17 + 4 * c) * t);
+      let y = 0, g = abre; for (let k = 0; k < K; k++) { y += A[k] * g * Math.sin(ph * (k + 1) + .35 * k * k / K); g *= 1 - .25 * sobe; } d[i] += y;
+    }
+  });
+  if (ar) { const s = laco(filtra(branco(1.25, r), 'bp', 2600, .6), .25), g = ar * rms(d) / rms(s); for (let i = 0; i < d.length; i++) d[i] += s[i % SR] * g * (1 - Math.exp(-i / SR / ataque)); }
+  return nivel(satura(normaliza(d, 1), .8), .2);
 };
 R.campainha = () => { const r = rng(205), d = vazio(1.5), cup = [[2180, 1.1, 1], [2196, .9, .6], [5650, .6, .5], [5694, .5, .3], [10300, .3, .22], [14100, .15, .1]]; for (const t of [0, .043, .088, .135, .36, .402, .447, .49]) soma(d, modal(1, desafina(r, cup, .001, .2), bate(branco(.002, r), .0002, .0005)), t, r.f(.6, 1)); return pontas(normaliza(d, .6), .0003, .1); };
 

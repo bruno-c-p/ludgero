@@ -41,11 +41,11 @@ export function liga(a, e, jogo, estado) {
     const d = q, m = cam.matrixWorld.elements, meu = d[14]; conta++;
     m[4] = d[6]; m[5] = d[7]; m[6] = d[8]; m[8] = -d[3]; m[9] = -d[4]; m[10] = -d[5]; m[12] = d[0]; m[13] = d[1]; m[14] = d[2];
     P.x = d[9]; P.y = d[10]; P.z = d[11]; P.vx = d[12]; P.vz = d[13]; o.hora = d[15]; o.noite = d[16]; o.chuva = d[17]; o.vento = d[18]; o.rio = d[19]; o.interior = d[29] > 0;
-    let at = 32; o.carros.length = 0; o.v = null; o.honk = 0; o.honkV = null;
+    let at = 32; o.carros.length = 0; o.v = null;
     for (let i = 0; i < d[20]; i++, at += 20) {
       let c = carros.get(d[at]); if (!c) { const kind = NOMES[d[at + 1]], f = FROTA[kind] || BICI; carros.set(d[at], c = { kind: f === BICI ? 'bici' : kind, bici: f === BICI ? 1 : 0, S: f.ficha || f, moto: MOTOS.has(kind), dmg: 0 }); }
       c.x = d[at + 2]; c.y = d[at + 3]; c.z = d[at + 4]; c.yaw = d[at + 5]; c.speed = d[at + 6]; c.th = d[at + 7]; c.rpm = d[at + 8]; c.skid = d[at + 9]; c.ai = d[at + 10] === 2 ? 1 : 0; c.drv = d[at + 10] === 1 ? 1 : 0;
-      c.air = d[at + 11]; c.pegou = d[at + 12] > 0; c.raspa = d[at + 13]; c.sleep = d[at + 15] > 0; c.som = d[at + 10] > 0 ? d[at + 17] : 0; c.cop = c.siren = d[at + 16] > 0; c.em = conta; o.carros.push(c); if (i === meu) o.v = c; if (d[at + 14] > 0 && !o.honk) { o.honk = 1; o.honkV = c; }
+      c.air = d[at + 11]; c.pegou = d[at + 12] > 0; c.raspa = d[at + 13]; c.sleep = d[at + 15] > 0; c.som = d[at + 10] > 0 ? d[at + 17] : 0; c.cop = c.siren = d[at + 16] > 0; c.em = conta; o.carros.push(c); if (i === meu) o.v = c; c.buz = d[at + 14] > 0;
     }
     if (d[24] > 0 || drone.voz) { a.zumbido(drone, d[25], d[26], d[27], d[24], d[28]); } P.car = o.v; o.buzina = !!(o.v && d[23]); o.peds.length = 0;
     for (let i = 0; i < d[21]; i++, at += 10) {

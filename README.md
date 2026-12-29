@@ -131,6 +131,7 @@ node tests/blood/abertura.mjs     # segura um arquivo de cada vez na abertura
 node tests/blood/roubo.mjs        # roubar carro
 node tests/blood/tiro.mjs         # tiro em quem dirige cada modelo, carro que para, queima e explode; tiro_sala.mjs é o mesmo com dois jogadores
 node tests/blood/bebida.mjs       # comprar bebida e ficar bêbado, no teclado e no dedo, e chegar a pé em todo comércio
+node tests/blood/buzina.mjs       # buzina de cada tipo de veículo: notas, começo e fim com a tecla, volume e ?mudo
 node tests/blood/android.mjs      # abre como num Android de placa limitada, e compara com o celular comum
 node tests/blood/arvores.mjs      # a malha leve do celular não pode tirar árvore, arbusto nem peça de perto
 node tests/blood/trajes.mjs       # carro inteiro, batido e completo: os três programas pintam igual ao programa único de antes

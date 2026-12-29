@@ -6,7 +6,7 @@ const MAX_STEPS: u32 = 21
 const LOCK: f32 = 0.52
 const STEP: f32 = 1.5
 const MAX_NODES: u64 = 2500
-const NODES_PER_FRAME: u64 = 40
+const NODES_PER_FRAME: u64 = 100
 const CELLS: i32 = 80
 const CELL: f32 = 0.7
 const HEADINGS: i32 = 24
@@ -45,13 +45,9 @@ priv fn Solido.hits(o: Solido, x: f32, z: f32, s: f32, c: f32, hx: f32, hz: f32)
     modulo(dx * o.c + dz * o.s) < o.hx + hz * a + hx * b && modulo(dz * o.c - dx * o.s) < o.hz + hz * b + hx * a
 }
 
-priv fn free(solids: [Solido], x: f32, z: f32, yaw: f32, hx: f32, hz: f32) -> bool {
+priv fn free(solids: [Solido], close: [u32], x: f32, z: f32, yaw: f32, hx: f32, hz: f32) -> bool {
     let (s, c) = std.f32.sin_cos(yaw)
-    let reach = hx + hz
-    for o in solids {
-        let far = reach + o.r + o.hx + o.hz
-        if modulo(o.x - x) < far && modulo(o.z - z) < far && o.hits(x, z, s, c, hx, hz) { return false }
-    }
+    for i in close { if solids[i.to_u64()].hits(x, z, s, c, hx, hz) { return false } }
     true
 }
 
@@ -114,13 +110,13 @@ priv fn solids_near(c: Carrinho, me: u64, vs: [Vulto], w: Paredes, r: f32, mut n
 pub struct Search {
     pub who: u32, pub kept: bool
     ready: bool, back: bool, x: f32, z: f32, yaw: f32, gx: f32, gz: f32, gyaw: f32, ahead: Motorista
-    solids: Vec<Solido>, nodes: Vec<Node>, open: Vec<u32>, seen: Vec<bool>
+    solids: Vec<Solido>, close: Vec<u32>, nodes: Vec<Node>, open: Vec<u32>, seen: Vec<bool>
 }
 
 @derive(Copy, Eq)
 pub enum Outcome { Searching, Found, Failed }
 
-pub fn Search.idle() -> Search { Search { who: 0, kept: false, ready: false, back: false, x: 0.0, z: 0.0, yaw: 0.0, gx: 0.0, gz: 0.0, gyaw: 0.0, ahead: Motorista {}, solids: [], nodes: [], open: [], seen: [] } }
+pub fn Search.idle() -> Search { Search { who: 0, kept: false, ready: false, back: false, x: 0.0, z: 0.0, yaw: 0.0, gx: 0.0, gz: 0.0, gyaw: 0.0, ahead: Motorista {}, solids: [], close: [], nodes: [], open: [], seen: [] } }
 
 /// Frees the search when its driver stopped asking, because it left or lost the wheel. Runs once per frame, before the drivers.
 pub fn Search.next_frame(mut h: Search) {
@@ -189,6 +185,13 @@ pub fn Search.run(mut h: Search, mut q: Motorista, mut c: Carrinho, me: u64, vs:
 }
 
 priv fn Search.expand(mut h: Search, a: Node, fi: Ficha, step: f32, m: Mundo) {
+    let reach = hip(fi.hx, fi.hz) + step * 1.5 + MARGIN * 2.0
+    h.close.clear()
+    for i in 0..h.solids.len() {
+        let o = h.solids[i]
+        let far = reach + (if o.r > 0.0 { o.r } else { o.hx + o.hz })
+        if modulo(o.x - a.x) < far && modulo(o.z - a.z) < far { h.close.push(i.to_u32()) }
+    }
     for k in 0..MOVES.to_u32() {
         let g = move_dir(k)
         let b = a
@@ -200,7 +203,7 @@ priv fn Search.expand(mut h: Search, a: Node, fi: Ficha, step: f32, m: Mundo) {
             b.yaw = yaw
             b.went += step * 0.5
             let gap: f32 = if b.went < LEAVING { -0.06 } else { MARGIN }
-            if !free(h.solids, b.x, b.z, b.yaw, fi.hx + gap, fi.hz + gap) {
+            if !free(h.solids, h.close, b.x, b.z, b.yaw, fi.hx + gap, fi.hz + gap) {
                 ok = false
                 break
             }

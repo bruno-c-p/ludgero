@@ -3,7 +3,7 @@ import { ligaMapa } from './mapa.js?v=0e06abe97707';
 import { ligaPainel } from './painel.js?v=0a9212172b90';
 import { ligaComando, guarda } from './comando.js?v=30646addc8f6';
 import { coleta, ligaColeta } from './coleta.js?v=dfd6fd104167';
-import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAjustes } from './ajustes.js?v=19231b5fd475';
+import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAjustes } from './ajustes.js?v=6a8ae5bb5364';
 import { ligaSala } from './sala.js?v=efad35cecce9';
 import { abre as abreApertado } from '../js/aperto.js';
 import { pergunta } from '../js/dialogo.js';

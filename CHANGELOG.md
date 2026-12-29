@@ -3,6 +3,7 @@
 ## Próxima versão
 
 **Computador fraco**
+- Gráfico novo, Ultra Leve, para aparelho que não dá conta do Leve: sem reflexos, e carros e pessoas têm só uma mancha no chão como sombra.
 - O gráfico Leve ficou leve de verdade no computador: usa o desenho feito para celular fraco, com menos detalhe nas paredes, nas árvores e no mato. Quem já joga no Leve recebe isso ao abrir o jogo. Quem trocar em Opções precisa recarregar.
 - A resolução automática virou Qualidade automática e agora vale em qualquer aparelho: se o jogo não segura o limite de quadros, ele simplifica a imagem sozinho, e volta quando sobra folga. Nunca passa do que foi escolhido em Opções, onde dá para desligar.
 

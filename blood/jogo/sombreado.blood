@@ -60,7 +60,11 @@ vec3 brilho_(vec3 d,float R){return env(d,R);}
 #ifdef FRACO
 #define SEM_BRILHO
 #define POSTES_ 2
+#ifdef ULTRA
+#define FAROIS_ 1
+#else
 #define FAROIS_ 3
+#endif
 #else
 #define POSTES_ 4
 #define FAROIS_ 6
@@ -132,7 +136,17 @@ vec4 gEsp_=vec4(0.);
 #else
 #define RUA_K 1.
 #endif
-#ifdef FRACO
+#ifdef ULTRA
+// Ultra Leve: sun, sky and lamps on a matte surface. No reflections and no highlights.
+vec3 luz(vec3 P,vec3 N,vec3 alb,float R,float M,float ao){
+ float nl=max(dot(N,uLuzDir),0.);vec3 dif=alb*(1.-.5*M);ao*=gVao_;
+ vec3 c=(irr(N)*uAmb*RUA_K*dif*.95+alb/PI*(uC[39].rgb*(.5-.5*N.y)*(1.-uNight*.85)+uC[22].rgb*.22))*ao;c=mix(c,vec3(dot(c,vec3(.3,.6,.1))),gPalha_);
+ if(nl>0.){vec3 d=uSunCol*nl*sombra(P+gSo_,N)*dif/PI;c+=d;sol_=lumen_(d);}
+#ifdef NOITE
+ {vec3 E,Ef,B0,B1;c+=alb*vitrine_(P,N)*gDen_;acesas(P,N,normalize(uCam-P),99.,E,Ef,B0,B1);c+=E*gDen_*(dif*.303+.007);}
+#endif
+ return c;}
+#elif defined(FRACO)
 vec3 luz(vec3 P,vec3 N,vec3 alb,float R,float M,float ao){
  vec3 V=normalize(uCam-P);float nv=max(dot(N,V),1e-3),nl=max(dot(N,uLuzDir),0.),Rc=gRc_<0.?R:gRc_;vec3 F0=mix(vec3(.04),alb,M),dif=alb*(1.-M);bool liso=Rc<.55;
  vec4 r=Rc*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a4=min(r.x*r.x,exp2(-9.28*nv))*r.x+r.y;vec2 fab=vec2(-1.04,1.04)*a4+r.zw;vec3 um_=F0*fab.x+max(fab.y,0.);

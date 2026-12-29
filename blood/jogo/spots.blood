@@ -1,0 +1,78 @@
+namespace jogo
+
+// Simple shadows, for Ultra Leve. The stored shadow maps keep houses, trees and parked cars, and are only redrawn when the camera leaves them.
+// Whatever moves gets one soft dark spot on the ground instead of being drawn into the maps in every frame.
+
+const VS_SPOT: str = r"
+layout(location=0) in vec3 aP;layout(location=6) in vec4 aI;layout(location=7) in vec4 aG;out vec2 vG;out float vA;
+void main(){vec3 p=mix(aI.xyz,aG.xyz,aP.y);vec2 d=aG.xz-aI.xz;d/=max(length(d),1e-3);p.xz+=vec2(-d.y,d.x)*aP.x*aI.w;vG=vec2(aP.x,aP.y*2.-1.);vA=aG.w;gl_Position=VP()*vec4(p,1.);}
+"
+
+const FS_SPOT: str = r"
+in vec2 vG;in float vA;layout(location=0) out vec4 o;void main(){vec2 q=max(abs(vG)-.35,0.)/.65;o=vec4(vec3(.012),vA*(1.-smoothstep(0.,1.,length(q))));}
+"
+
+const SPOT_REACH: f32 = 90.0
+/// Higher than this above the ground, nothing darkens it.
+const SPOT_HEIGHT: f32 = 2.0
+
+@export("jogo_simple_shadows")
+pub fn simple_shadows(h: u64, on: u32) needs { placa.Gl } {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        j.simple_shadows = on == 1
+        match j.spot {
+            .Some(_) => {}
+            .None => { if on == 1 { j.spot = .Some(Prog.novo([VS_SPOT], [FS_SPOT])) } }
+        }
+        for k in 0..3u64 { j.sombras[k] = [0.0f32; 16] }
+        j.sombreando.k = 3
+    }
+}
+
+/// How dark the spot is: `day` goes from 0 at night to 1, and it fades with the distance and with the height above the ground.
+fn spot_strength(day: f32, distance: f32, height: f32) -> f32 {
+    0.55 * day * limita((SPOT_REACH - distance) / (SPOT_REACH * 0.3), 0.0, 1.0) * limita(1.0f32 - height / SPOT_HEIGHT, 0.0, 1.0)
+}
+
+priv fn Jogo.add_spot(j: Jogo, mut l: Vec<f32>, p: [f32; 3], yaw: f32, half_width: f32, half_length: f32) {
+    let ground = j.m.pisa(p[0], p[2], p[1] + 1.0)
+    let a = spot_strength(j.dobra.luz, hip(p[0] - j.cam[0], p[2] - j.cam[2]), p[1] - ground)
+    if a < 0.01 { return }
+    let (s, c) = std.f32.sin_cos(yaw)
+    for k in 0..2u64 {
+        let d = if k == 0 { 0.0f32 - half_length } else { half_length }
+        let (x, z) = (p[0] + s * d, p[2] + c * d)
+        for v in [x, j.m.pisa(x, z, p[1] + 1.0) + 0.03, z, if k == 0 { half_width } else { a }] { l.push(v) }
+    }
+}
+
+pub fn Jogo.paint_spots(mut j: Jogo) needs { placa.Gl } {
+    if !j.simple_shadows || j.dobra.luz < 0.02 { return }
+    let l: Vec<f32> = []
+    for i in 0..j.carros.len() {
+        let v = j.carros[i]
+        if estacionado(v) || !ve_bola(j.planos, v.x, v.y, v.z, bola_de(v.tipo)) { continue }
+        j.add_spot(mut l, [v.x, v.y, v.z], v.yaw, FROTA[v.tipo].hx * 1.25, FROTA[v.tipo].hz * 1.12)
+    }
+    for p in j.povo.l { if ve_bola(j.planos, p.x, p.y, p.z, 1.0) { j.add_spot(mut l, [p.x, p.y, p.z], p.yaw, 0.42, 0.42) } }
+    if j.em() == .None { j.add_spot(mut l, [j.eu.x, j.eu.y, j.eu.z], j.eu.yaw, 0.42, 0.42) }
+    if l.len() == 0 { return }
+    match j.spot {
+        .Some(p) => j.manda(p)
+        .None => { return }
+    }
+    placa.Gl.liga_vao(j.p.quadro)
+    placa.Gl.liga(placa.EMPURRA)
+    placa.Gl.empurra_z(-4.0, -8.0)
+    placa.Gl.liga_buffer(placa.VBO, j.efeitos.buf)
+    placa.Gl.dados_f(placa.VBO, l, placa.MUDA)
+    copias_em(j.efeitos.buf, 0)
+    j.tri(6, 0, (l.len() / 8).to_i32())
+    placa.Gl.desliga(placa.EMPURRA)
+}
+
+test "a spot fades with distance and height, and there is none at night" {
+    assert spot_strength(1.0, 5.0, 0.0) > 0.5
+    assert spot_strength(1.0, SPOT_REACH, 0.0) == 0.0 && spot_strength(1.0, 5.0, SPOT_HEIGHT) == 0.0 && spot_strength(0.0, 5.0, 0.0) == 0.0
+    assert spot_strength(1.0, 80.0, 0.0) < spot_strength(1.0, 5.0, 0.0) && spot_strength(1.0, 5.0, 1.0) < spot_strength(1.0, 5.0, 0.0)
+}

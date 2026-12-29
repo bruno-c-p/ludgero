@@ -222,6 +222,7 @@ pub fn Jogo.assopra(mut j: Jogo, dt: f32) {
 }
 
 pub fn Jogo.pinta_efeitos(mut j: Jogo, tg: f32, h: f32) needs { placa.Gl, placa.Pagina } {
+    j.paint_spots()
     let rosto = j.p.quadro
     placa.Gl.liga_vao(rosto)
     if j.efeitos.nr > 0 {

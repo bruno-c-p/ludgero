@@ -588,7 +588,7 @@ pub struct Pessoa {
     pub sobre: u64 = NAO, pub salto: u64 = NAO, pub junto: bool = false
 }
 
-priv fn Pessoa.guia(mut p: Pessoa, dx: f32, dz: f32, sp: f32, dt: f32) {
+pub fn Pessoa.guia(mut p: Pessoa, dx: f32, dz: f32, sp: f32, dt: f32) {
     let v = hip(p.vx, p.vz)
     if p.no_ar {
         p.vs = v

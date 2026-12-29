@@ -13,6 +13,9 @@
 **Entrar na sala pelo código**
 - Em Com amigos dá para digitar o código da sala e entrar dali mesmo, sem abrir o link. Quem cria a sala vê o código grande, com botão de copiar. Código errado, sala cheia e versão antiga têm aviso.
 
+**Oficina**
+- As faixas de rodas, cores e peças arrastam para o lado com o mouse, como já faziam com o dedo, e a roda do mouse também rola. Arrastar não escolhe nada; só o clique parado.
+
 **Caminhões**
 - Vinte caminhões brasileiros: MB L-1113, MB L 608 D, MB 710, MB L-1620, MB Accelo 1117, MB Atego 2429, MB Actros 2651, VW Delivery 11.180, VW Worker 26.220, VW Constellation 24.280, Ford F-4000, Ford Cargo 2629, Volvo FH 540, Volvo VM 290, Scania 113 H, Scania 111 S, Scania R 450, Iveco Daily, DAF XF 530, Hyundai HR.
 - Todos têm cabine por dentro, porta que abre, painel, som e peso próprios, com rodas duplas atrás e, nos trucados, o terceiro eixo. Cada um vem com uma carroceria: madeira, graneleiro, baú, caçamba basculante, tanque, gaiola boiadeira, prancha, coletor de lixo, betoneira ou só o cavalo.

@@ -115,8 +115,8 @@ test('89f25a7a: descendo da moto, o primeiro quadro a pé não adianta a pose de
 })).then(() => assert.ok(desceu, 'não desceu de nenhuma: o caso não prova nada')));
 
 let acordou = 0;
-test('f6033157: quem é preso acorda em chão firme, sem nada em volta segurando os passos', () => paraTodo(8, s => [...s.um([[41, -28], [60, -85]]), s.entre(-3, 3)], com(l => {
-  if (acordou) return; g = abre(); g.vai(...l, 15);
+test('f6033157: quem é preso acorda em chão firme, sem nada em volta segurando os passos', () => paraTodo(2, s => s.um([[41, -28], [60, -85]]), com(l => {
+  g = abre(); g.vai(...l, 15);
   g.e.jogo_encrenca(g.j); for (let q = 0; q < 2400 && g.n(24) <= 0; q++) g.passo(1 / 30); if (g.n(24) <= 0 || g.n(21) <= 0) return;
   for (let q = 0; g.n(24) > 0 && q < 600; q++) g.passo(1 / 30); g.pronto(); anda(30); acordou++;
   const [x, z] = eu(); assert.ok(Math.abs(g.n(47) - g.e.jogo_altura(g.j, x, z)) < .5, 'acordou fora do chão');

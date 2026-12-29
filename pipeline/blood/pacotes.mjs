@@ -26,7 +26,8 @@ export function packs() {
     }
     return g.join('|');
   }).join(';')));
+  const t = JSON.stringify(now).replaceAll('},', '},\n') + '\n'; if (process.argv.includes('--confere') && fs.readFileSync(BUILT, 'utf8') !== t) { console.log('Stale pack list: pacotes.json'); process.exit(1); }
   for (const n in before) if (!now[n]) { fs.rmSync(`${B}${n}.b.bin`, { force: true }); if (n.startsWith('pac/')) fs.rmSync(`${B}${n}.bin`, { force: true }); }
-  const t = JSON.stringify(now).replaceAll('},', '},\n') + '\n'; if (!fs.existsSync(BUILT) || fs.readFileSync(BUILT, 'utf8') !== t) fs.writeFileSync(BUILT, t);
+  if (!fs.existsSync(BUILT) || fs.readFileSync(BUILT, 'utf8') !== t) fs.writeFileSync(BUILT, t);
   if (rebuilt) console.log(rebuilt, 'packs rebuilt'); return lists;
 }

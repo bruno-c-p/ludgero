@@ -1,10 +1,10 @@
 import { liga as ligaSom } from './som.js?v=6ff2326a8386';
-import { ligaMapa } from './mapa.js?v=c61ade8fc005';
-import { ligaPainel } from './painel.js?v=3b6e781da4bd';
+import { ligaMapa } from './mapa.js?v=fd051046fdf2';
+import { ligaPainel } from './painel.js?v=f28793b1eda7';
 import { ligaComando, guarda } from './comando.js?v=f7041f7c52bd';
 import { coleta, ligaColeta } from './coleta.js?v=11b46579ff1c';
 import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAjustes } from './ajustes.js?v=be1ac6090f48';
-import { ligaSala } from './sala.js?v=02764909ccfc';
+import { ligaSala } from './sala.js?v=f02822029c88';
 import { abre as abreApertado } from '../js/aperto.js';
 import { pergunta } from '../js/dialogo.js';
 import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=575e1934fdf2';

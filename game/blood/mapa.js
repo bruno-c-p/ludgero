@@ -45,7 +45,7 @@ const pino = (letra, cor) => { const e = cria('i', 'pino', letra); e.dataset.cor
 export function ligaMapa({ onde, marca, vai, nomes }) {
   const c = $('map'), g = c.getContext('2d'), dedos = new Map(), placas = new Map(), filtros = [...document.querySelectorAll('#mpa [data-filtro]')], botoes = new Map();
   let M = null, C = null, geral = null, aberto = false, cx = 0, cz = 0, k = .9, rota = [], andou = 0, abertura = 0, sujo = false, lido = 0, antes = 0;
-  let P = { x: 0, z: 0, yaw: 0, marcas: [] }, todos = [], filtro = 'tudo', atual = null, livre = null, alvo = null; // atual e alvo guardam o id: o lugar escolhido e o que tem a rota
+  let P = { x: 0, z: 0, yaw: 0, marcas: [] }, todos = [], filtro = 'tudo', atual = null, livre = null, alvo = null, target = null; // atual e alvo guardam o id: o lugar escolhido e o que tem a rota
   const longe = l => Math.hypot(l.x - P.x, l.z - P.z), acha = id => todos.find(l => l.id === id), passa = l => filtro === 'tudo' || TIPO[l.tipo][2] === filtro;
 
   function le() {
@@ -53,6 +53,8 @@ export function ligaMapa({ onde, marca, vai, nomes }) {
     (P.lojas || []).forEach((l, i) => { if (l.ramo === 3 && l.nome === ja) return; ja = l.nome; poe('l' + i, RAMO[l.ramo], l.nome, l.x, l.z); });
     for (const [n, x, z] of M?.lugares || []) poe('c' + n, 'ponto', n, x, z);
     for (const [x, z, i] of P.marcas) if (i === CLIENTE) poe('m' + i, 'cliente', 'Cliente', x, z); else if (i === DRONE) poe('m' + i, 'drone', 'Teu drone', x, z); else if (i > AMIGO) { const n = nomes(i - AMIGO); poe('m' + i, 'amigo', n, x, z, [...n][0].toUpperCase()); } else if (FIXO[i]) poe('m' + i, 'veiculo', FIXO[i], x, z);
+    // A friend who left or a recalled drone leaves the route behind: keep it as a plain map point, so it can still be cleared
+    if (alvo?.startsWith('m') && !acha(alvo)) { if (atual === alvo) atual = 'livre'; alvo = 'livre'; livre = target; }
     if (livre) poe('livre', 'livre', 'Ponto no mapa', ...livre);
   }
   function lista() {
@@ -133,7 +135,7 @@ export function ligaMapa({ onde, marca, vai, nomes }) {
   for (const [i, f] of [['mmais', 1.6], ['mmenos', 1 / 1.6]]) $(i).addEventListener('click', () => { zoom(f); if (document.documentElement.dataset.modo !== 'toque') c.focus({ preventScroll: true }); });
   for (const b of filtros) b.addEventListener('click', () => { filtro = b.dataset.filtro; atual = null; lista(); const l = acha(atual); if (l && (Math.abs(l.x - cx) * k > c.clientWidth / 2 || Math.abs(l.z - cz) * k > c.clientHeight / 2)) centra(l); });
   $('mlista').addEventListener('click', v => { const b = v.target.closest('button'); if (b) escolhe(b.dataset.lugar, true); });
-  $('mrota').addEventListener('click', () => { const l = acha(atual); if (!l || $('mrota').getAttribute('aria-disabled') === 'true') return; rota = []; if (alvo === l.id) { alvo = null; marca(); } else { alvo = l.id; marca(l.x, l.z); } conta(); });
+  $('mrota').addEventListener('click', () => { const l = acha(atual); if (!l || $('mrota').getAttribute('aria-disabled') === 'true') return; rota = []; if (alvo === l.id) { alvo = null; marca(); } else { alvo = l.id; target = [l.x, l.z]; marca(l.x, l.z); } conta(); });
   $('mvai').addEventListener('click', () => { const l = acha(atual); if (l) vai(l.x, l.z); });
   $('mleg').replaceChildren(...[['', 'Tu', 'eu'], ...Object.entries(TIPO).filter(([t]) => t !== 'livre').map(([, [l, n, , cor]]) => [l, n, cor]), ['', 'Rota', 'rota']].map(([l, n, cor]) => { const p = cria('span', '', n); p.prepend(pino(l, cor)); return p; }));
   return { rota(d) { rota = Array.from(d); if (!d.length) alvo = null; if (aberto) conta(); }, abre, aberto: () => aberto };

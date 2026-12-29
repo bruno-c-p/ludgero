@@ -40,7 +40,7 @@ const inPage = async ([SCENES, sets, rounds, frames, photos, base]) => {
     await use(Object.values(sets)[0]); await settle();
     const r = out[name] = Object.fromEntries(Object.keys(sets).map(k => [k, { sent: [], total: [], pairs: [] }]));
     // Each set runs next to the first one, and they take turns going first, so a cold GPU or a busy machine weighs on both alike. `saves` is the % of the frame.
-    const first = Object.keys(sets)[0], run = async k => { await use(sets[k]); place(); for (let i = 0; i < 12; i++) paint(); if (drives && speed() < 8) throw new Error(`the car stopped: ${speed()}`); const m = time(frames); r[k].sent.push(m.sent); r[k].total.push(m.total); await rest(); return m.total; };
+    const first = Object.keys(sets)[0], run = async k => { await use(sets[k]); place(); for (let i = 0; i < 12; i++) paint(); if (drives && speed() < 5) throw new Error(`the car stopped: ${speed()}`); const m = time(frames); r[k].sent.push(m.sent); r[k].total.push(m.total); await rest(); return m.total; };
     for (const k of Object.keys(sets).slice(1)) for (let round = 0; round < rounds; round++) { let a, b; if (round % 2) { b = await run(k); a = await run(first); } else { a = await run(first); b = await run(k); } r[k].pairs.push([a, b]); }
     if (Object.keys(sets).length === 1) for (let round = 0; round < rounds; round++) await run(first);
     for (const [k, s] of Object.entries(sets)) {

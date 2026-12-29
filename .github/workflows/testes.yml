@@ -13,4 +13,5 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: 22 }
+      - run: node pipeline/blood/versao.mjs --no-wasm
       - run: node tests/roda.mjs executor quadros 'telemetria no servidor' 'sessões no servidor' 'ambiente do navegador' 'visit report'

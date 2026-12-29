@@ -66,12 +66,12 @@ A weak GPU (Mali-G57 and similar; `placaFraca`, in `game/blood/aparelho.js`) get
 You need Blood and LLVM 20 (`clang-20` and `wasm-ld-20`; version 18 cannot read what Blood generates).
 
 ```sh
-export BLOOD_CC=/usr/bin/clang-20 BLOOD_WASM_LD=/usr/bin/wasm-ld-20
+export BLOOD_CC=/usr/bin/clang-20 BLOOD_WASM_LD=/usr/bin/wasm-ld-20   # not needed on a Mac with Homebrew's llvm@20 and lld@20
 (cd blood && blood check .)
-pipeline/blood/compila.sh   # compiles and ties the page to this jogo.wasm
+pipeline/blood/compila.sh   # compiles if the code changed, and writes the hashes
 ```
 
-`jogo.wasm` stays in the repository so the game can be published without a build step. `compila.sh` always starts from an empty database, because with another build's database the same code gives a different binary; this lets GitHub rebuild it and compare byte by byte on every PR. With `--symbols`, a fault shows the function name in the console.
+`jogo.wasm` is not in git ([CONTRIBUTING.md](../CONTRIBUTING.md#generated-files-stay-out-of-git) says why). `compila.sh` always compiles from an empty database, because with another build's database the same code gives a different binary; this way a Mac and GitHub build the same bytes. In git every `?v=` is empty: `versao.mjs --publish` fills them in when the site is published. `pipeline/blood/built.json` records which code `jogo.wasm` came from, and the tests refuse an old one. With `--symbols`, a fault shows the function name in the console.
 
 ## Rooms
 

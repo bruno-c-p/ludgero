@@ -1,4 +1,4 @@
-import { guarda } from './comando.js?v=88c5adf16be9';
+import { guarda } from './comando.js?v=';
 const $ = i => document.getElementById(i), ESCOLHA = 'telemetria', FILA = 'ludgero_tel_';
 const apaga = () => { try { for (const k of Object.keys(localStorage)) if (k.startsWith(FILA)) localStorage.removeItem(k); } catch { } window.VISIT?.stop(); };
 

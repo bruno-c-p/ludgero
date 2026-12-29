@@ -1,7 +1,7 @@
 from bairro import *
 from dest3_pecas import *
-B = Bairro(__name__, ficha='dona_gertrudes', lim=(1560, 1730), semente=512, sem=['casa e35', 'frente e36'])
-TIRA, OBRAS = B.faz(); TIRA.append([round(v, 1) for v in mundo().b[4279][3]])
-OBRAS.append(no_chao(no_lote(B, 'e36', 'frente estacionamento', None, frente_coberto, cola=1)))
-OBRAS.append(no_lote(B, 'e36', 'estacionamento coberto', 5.6, coberto, 4.2, cola=0, low=-2.2))
-OBRAS.append(no_mapa('predio de vidro', (1642.8, 471.5), (1670.1, 489.0), 12, vidroazul, cola=0, low=-2.6))
+B = District(__name__, ficha='dona_gertrudes', limits=(1560, 1730), seed=512, skip_list=['casa e35', 'frente e36'])
+REMOVED, WORKS = B.build(); REMOVED.append([round(v, 1) for v in world_().b[4279][3]])
+WORKS.append(on_ground(on_lot(B, 'e36', 'frente estacionamento', None, front_covered, cola=1)))
+WORKS.append(on_lot(B, 'e36', 'estacionamento coberto', 5.6, covered, 4.2, cola=0, low=-2.2))
+WORKS.append(on_map('predio de vidro', (1642.8, 471.5), (1670.1, 489.0), 12, glass_blue, cola=0, low=-2.6))

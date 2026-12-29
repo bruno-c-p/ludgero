@@ -10,9 +10,9 @@ const STAGES = [
   ['lights', TOUCH ? 3 : 12, 'Preparando as luzes da cidade'],
 ];
 const TOTAL = STAGES.reduce((a, s) => a + s[1], 0), $ = i => document.getElementById(i);
-let at = 0, since = 0, /** @type {number | null} */ fraction = null, detail = '', shown = 0;
+let at = 0, since = 0, /** @type {number | null} */ fraction = null, detail = '', shown = 0, over = false;
 function show() {
-  if ($('load').className) return finish(); // the page gave up and says why
+  if (over) return; if ($('load').className) return finish(); // the page gave up and says why
   const [, seconds, text] = STAGES[at], t = (performance.now() - since) / 1000, before = STAGES.slice(0, at).reduce((a, s) => a + s[1], 0);
   // A step that cannot count its work fills its share by the clock, ever slower, and never reaches the end by itself
   const f = fraction ?? 1 - Math.exp(-t / (seconds || 1)); shown = Math.max(shown, (before + seconds * Math.min(1, f)) / TOTAL * 99);
@@ -24,6 +24,6 @@ export function stage(name, /** @type {number | null} */ done = null, more = '')
   const i = STAGES.findIndex(s => s[0] === name); if (i < at) return;
   if (i > at) { at = i; since = performance.now(); } fraction = done; detail = more; show();
 }
-/** Stops counting: the game is ready, or an error took the place of the text. */
-export function finish() { clearInterval(ticking); if (window.READY) $('barf').style.width = '100%'; }
+/** Stops for good: the game is ready, or an error took the place of the text, and no later stage may write over it. */
+export function finish() { over = true; clearInterval(ticking); if (window.READY) $('barf').style.width = '100%'; }
 show();

@@ -2,6 +2,36 @@
 
 Read [README.md](README.md) to run and test the game, [blood/README.md](blood/README.md) for how it works, and [PADRAO.md](PADRAO.md) for the finish and asset conventions.
 
+## Which tests to run
+
+Before you open a pull request, and after every change to it, run the tests that the change can affect:
+
+```sh
+node tests/affected.mjs --changed          # prints them, why each one was picked and the expected time
+node tests/affected.mjs --changed --run    # runs them
+```
+
+It compares your folder, uncommitted and new files included, with the point where your branch left `origin/main`. To compare with another commit, put it after `--changed`.
+
+- **Run what it lists, and nothing else.** Do not add the full suite to be safe: the test machines are shared, and the list already leans toward too many tests.
+- **Do not remove tests from the list.** If one looks unrelated, the reason printed beside it says which file picked it.
+- `--run` goes through `ludgero-mini` when it is installed, one run at a time: tests without a browser, browser tests, tests that need the room port, and the complete startup. It stops at the first run that fails. Fix that and run it again: in committed code, `tests/roda.mjs` does not repeat what already passed.
+- Compile first. The tests run the `jogo.wasm` in the folder, not the Blood code.
+- GitHub also runs the property tests on every pull request.
+
+How it chooses:
+
+| You changed | It runs |
+|---|---|
+| anything in `blood/`, or data in `game/` | every test that runs the engine, which is nearly all of them |
+| JavaScript, CSS or HTML in `game/` | every browser test, and the property tests that name the file or something that imports it |
+| `servidor/` | the room, server and telemetry tests |
+| one test | that test |
+| only documentation, `provas/`, `experiments/`, or `pipeline/` files that no test uses | nothing |
+| `tests/roda.mjs`, `tests/affected.*`, `.github/`, the helpers in `tests/propriedades/`, or a file it does not know | everything |
+
+It reads the imports and file names in each test's source, so a new test needs only its line in `tests/roda.mjs`. If a test opens a folder without naming it in full, add the folder to `LISTS` in `tests/affected.mjs`. The times come from `tests/affected.json`. To refresh them, run `node tests/affected.mjs --times ~/.cache/ludgero-testes`.
+
 ## Language policy
 
 Everything contributors read is in English. Everything players read or hear in the game is in Brazilian Portuguese.
@@ -33,6 +63,27 @@ Much of the code still has Portuguese names. [docs/english-migration.md](docs/en
 - Do not rename neighboring code in an unrelated change. Renames belong to their batch, so they can be checked on their own.
 - A rename batch changes no behavior.
 - In documentation, quote a Portuguese menu label as it appears on screen and add the English in parentheses: Opções (Options).
+
+## Types
+
+The page and the server are plain JavaScript that runs as written, and the TypeScript compiler checks it. New and changed code must pass:
+
+```sh
+node tests/types/check.mjs
+```
+
+It takes a few seconds and installs the compiler the first time. It compares your working tree with the commit your branch left `origin/main` from, so run `git fetch` first if it reports errors in code you did not touch. It fails on:
+
+- any error the base commit does not have. Old errors do not fail, and there is no list of them to update. `--all` shows them.
+- any error in a finished file. `CLEAN`, in [tests/types/check.mjs](tests/types/check.mjs), lists those files. When a file reaches zero errors, add it there.
+
+How to write types:
+
+- Use JSDoc comments, and only where the compiler cannot work the type out. A parameter without a type is accepted.
+- The compiler silently ignores a type comment that follows another statement on the same line. Start a new line, or put it right before the name: `const a = 1, /** @type {string[]} */ b = [];`. The check reports the ignored ones.
+- Do not write types for calls between the page and the engine. They come from `@export` and `extern service` in the Blood source on every run.
+- Room messages are in [room.d.ts](tests/types/declarations/room.d.ts); options, `window` and `TELA` are in [page.d.ts](tests/types/declarations/page.d.ts). Change them together with the code.
+- Do not silence an error with `@ts-ignore`. If the compiler cannot know something, say it with a cast: `/** @type {X} */ (value)`.
 
 ## Glossary
 

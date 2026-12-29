@@ -9,6 +9,8 @@ export const CALLS = {
   generateMipmap: 'i', getUniformLocation: 'nos', invalidateFramebuffer: 'il', linkProgram: 'o', pixelStorei: 'ii', polygonOffset: 'ff', readBuffer: 'i', readPixels: 'iiiiiii', renderbufferStorageMultisample: 'iiiii', shaderSource: 'os',
   texParameteri: 'iii', texStorage2D: 'iiiii', texStorage3D: 'iiiiii', texSubImage2D: 'iiiiiiiix', texSubImage3D: 'iiiiiiiiiix',
   uniform1f: 'of', uniform1i: 'oi', uniform2fv: 'ox', uniform3fv: 'ox', uniform4f: 'offff', uniform4fv: 'ox', uniform4i: 'oiiii', uniform4uiv: 'ox', uniformMatrix4fv: 'oix', useProgram: 'o', vertexAttribDivisor: 'ii', vertexAttribPointer: 'iiiiii', viewport: 'iiii',
+  // the game does not call these, but poupa.js and diario.js wrap them
+  compressedTexImage2D: 'iiiiiix', compressedTexImage3D: 'iiiiiiix', copyTexImage2D: 'iiiiiiii', copyTexSubImage2D: 'iiiiiiii', copyTexSubImage3D: 'iiiiiiiii', renderbufferStorage: 'iiii', texImage2D: 'iiiiiiiix', texImage3D: 'iiiiiiiiix', texParameterf: 'iif',
   clipControlEXT: 'ii', multiDrawElementsWEBGL: 'ixiixii', provokingVertexWEBGL: 'i', checkPixel: '',
 };
 export const EXTENSIONS = ['EXT_clip_control', 'EXT_color_buffer_float', 'EXT_color_buffer_half_float', 'EXT_texture_compression_bptc', 'EXT_texture_compression_rgtc', 'EXT_texture_filter_anisotropic', 'KHR_parallel_shader_compile', 'OES_texture_float_linear', 'WEBGL_compressed_texture_astc', 'WEBGL_compressed_texture_etc', 'WEBGL_debug_renderer_info', 'WEBGL_multi_draw', 'WEBGL_provoking_vertex'];

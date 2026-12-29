@@ -50,6 +50,11 @@ test('state the game reads back is known on this side', async () => {
 test('many draws in one call send only their own part of the lists', async () => {
   const { gl } = await start(); gl.getExtension('WEBGL_multi_draw').multiDrawElementsWEBGL(4, new Int32Array([1, 2, 3, 99]), 0, 5, new Int32Array([10, 20, 30, 99]), 0, 3); assert.deepEqual(await played(), [['multiDrawElementsWEBGL', 4, new Int32Array([1, 2, 3]), 0, 5, new Int32Array([10, 20, 30]), 0, 3]]);
 });
+test('the modules that wrap the context work on the recorded one', async () => {
+  const { gl } = await start(), { poupa } = await import('../../game/blood/poupa.js'), { conta } = await import('../../game/blood/diario.js'), set = poupa(gl, true), count = conta(gl), t = gl.createTexture(), b = gl.createBuffer();
+  gl.activeTexture(gl.TEXTURE0 + 2); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, 0x8058, 1024, 1024); gl.bindBuffer(gl.ARRAY_BUFFER, b); set(0, 3, 0x1406, false, 12, 0, 0); set(0, 3, 0x1406, false, 12, 0, 0);
+  assert.equal(count.s.fotos, 4); assert.deepEqual((await played()).map(c => c[0]), ['createTexture', 'createBuffer', 'activeTexture', 'bindTexture', 'texStorage2D', 'bindBuffer', 'enableVertexAttribArray', 'vertexAttribPointer', 'vertexAttribDivisor']);
+});
 test('a worker that does not load gives back a fresh canvas', async () => { const { gl, tela, element, worker, reason } = await start({ fail: 'load' }); assert.equal(gl, null); assert.equal(tela, element.replaced); assert.equal(worker.dead, true); assert.match(reason, /did not load/); });
 test('a lost GPU and a crash both reopen the page, and only the crash is remembered', async () => {
   const a = await start(); a.canvas.lost({ preventDefault() {} }); await tick(); assert.deepEqual(a.lost, ['webglcontextlost']); assert.equal(a.gl.isContextLost(), true); assert.deepEqual(a.store, {});

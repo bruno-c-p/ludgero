@@ -29,7 +29,7 @@ for (const n of ['error', 'unhandledrejection']) addEventListener(n, v => tel.er
 const situacao = () => ({ etapa: window.READY ? { play: 'jogando', pause: 'pausa' }[comando.estado()] || 'menu' : e ? 'montando' : 'baixando', fase, aparelho: ANDROID ? 'android' : DEDO ? 'toque' : 'computador', q: Q, fps: rendeu.quadros / rendeu.seg, baixo: rendeu.baixo, wasm: e?.memory.buffer.byteLength / 1048576, placa: placar?.s.malhas + placar?.s.fotos + placar?.s.alvos, pico: placar?.s.pico });
  if (DEDO) await confereDiario(SAIU);
 const GL_ATTRIBUTES = { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' };
-const remote = qs.get('render') === 'worker' ? await (await import('./glremote.js?v=9d9fce8df52e')).openRemote(tela, GL_ATTRIBUTES) : null; if (remote) tela = remote.tela;
+const remote = qs.get('render') === 'worker' ? await (await import('./glremote.js?v=a4a1cebab396')).openRemote(tela, GL_ATTRIBUTES) : null; if (remote) tela = remote.tela;
 const gl = remote?.gl || tela.getContext('webgl2', GL_ATTRIBUTES);
 let coletor = null; ligaColeta(() => coletor ||= Promise.all([import('./telemetria.js?v=6f2ede5d6012'), import('./ambiente.js?v=0522503543e4')]).then(([m, a]) => { Object.assign(tel, m.liga({ versao: SAIU, diz: situacao, pode: coleta, ambiente: a.ambiente(gl ? nomeDaPlaca(gl) : '') })); for (const [n, a] of cedo) tel[n](...a); }).catch(() => {}));
 if (!gl) { falha_(DEDO ? 'Este navegador não liberou a placa de vídeo (WebGL 2). Atualiza o Chrome na loja de aplicativos e abre o jogo por ele, fora do WhatsApp ou do Instagram.' : 'Teu navegador não liberou WebGL 2. Tenta no Chrome ou no Edge com aceleração de hardware ligada.'); throw new Error('sem WebGL2'); }

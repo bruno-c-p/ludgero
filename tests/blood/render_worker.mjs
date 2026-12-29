@@ -6,11 +6,12 @@ const server = http.createServer((q, r) => { let u = decodeURIComponent(q.url.sp
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 if (PHOTOS) fs.mkdirSync(PHOTOS, { recursive: true });
+const OPEN = new Map();
 const TOUCH = { viewport: { width: 750, height: 342 }, hasTouch: true, isMobile: true };
 
 async function open(query, { before, ...options } = {}) {
   const context = await browser.newContext({ viewport: { width: 960, height: 540 }, ...options }), page = await context.newPage(), errors = []; context.setDefaultTimeout(60e3);
-  page.on('pageerror', x => errors.push(String(x))); page.on('console', m => { if (m.type() === 'error' && !/sala|404/i.test(m.text())) errors.push(m.text()); }); await before?.(page);
+  page.on('pageerror', x => errors.push(String(x))); page.on('console', m => { if (m.type() === 'error' && !/sala|404/i.test(m.text())) errors.push(m.text()); }); await before?.(page); OPEN.set(page, errors);
   await page.goto(`http://127.0.0.1:${server.address().port}/blood/?mudo${query}`); return { page, errors, close: () => context.close() };
 }
 const drawer = page => page.workers().find(w => w.url().includes('glworker.js')), path_ = page => page.evaluate(() => PLACA());
@@ -83,5 +84,5 @@ const CASES = {
   },
 };
 let bad = 0; const only = process.argv.slice(2), queue = Object.entries(CASES).filter(([name]) => !only.length || only.some(o => name.includes(o)));
-const work = async () => { for (let c; c = queue.shift();) { const [name, f] = c, start = Date.now(), took = () => `${Math.round((Date.now() - start) / 1000)} s`; try { await f(); console.log('ok', name, took()); } catch (x) { bad++; console.log('BAD', name, took(), '\n', x.message.slice(0, 1500)); } } };
+const work = async () => { for (let c; c = queue.shift();) { const [name, f] = c, start = Date.now(), took = () => `${Math.round((Date.now() - start) / 1000)} s`; try { await f(); console.log('ok', name, took()); } catch (x) { bad++; console.log('BAD', name, took(), '\n', x.message.slice(0, 1500)); for (const [p, l] of OPEN) if (l.length && !p.isClosed()) console.log('   page errors:', l.join('\n').slice(0, 1500)); } } };
 await Promise.all([work(), work()]); await browser.close(); server.close(); process.exit(bad ? 1 : 0);

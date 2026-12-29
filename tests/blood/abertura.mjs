@@ -20,10 +20,11 @@ async function abre(alvo) {
   const p = await b.newPage({ viewport: { width: 160, height: 90 } }), erros = []; p.on('pageerror', x => erros.push(String(x))); p.on('console', m => m.type() === 'error' && !/favicon|\/sala\//.test(m.location().url) && erros.push(m.text().slice(0, 300)));
   let defeito = '', fechou = false;
   await p.addInitScript(d => { const agora = Date.now; Date.now = () => agora() - d; }, Date.now() - MINUTO);
+  // The loading text counts the seconds of a slow stage, and a clock is not a sign that the game is still busy
   const vigia = (async () => {
     let antes = '';
     while (!solto && !fechou) {
-      await new Promise(r => setTimeout(r, 50)); const [q, aberta, passo] = await p.evaluate(`[window.QUADROS|0,!!window.ABERTA,window.T?.jogo?[8,9,10].map(T.n)+document.getElementById('load').textContent:'']`).catch(() => [0, false, '']);
+      await new Promise(r => setTimeout(r, 50)); const [q, aberta, passo] = await p.evaluate(`[window.QUADROS|0,!!window.ABERTA,window.T?.jogo?[8,9,10].map(T.n)+document.getElementById('load').textContent.replace(/ · \\d+ s$/,''):'']`).catch(() => [0, false, '']);
       if (antes !== (aberta ? 'aberta' : passo)) { antes = aberta ? 'aberta' : passo; mexeu(); }
       if (indo || desde < 0) { desde = q; continue; } if (q - desde < QUIETOS || Date.now() - ultimo < CALADO || !presos.length && !aberta) continue;
       solto = true; segurou = presos.length > 0; for (const f of presos.splice(0)) f();

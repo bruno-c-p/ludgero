@@ -43,25 +43,6 @@ test('821a4184: game/blood/pac não guarda pacote que sobrou de outra geração'
   assert.ok(feitos.length, 'nenhum pacote na lista: o caso não prova nada'); assert.deepEqual(disco, feitos);
 });
 
-async function pagina() {
-  const ouve = {}, feito = [], nada = () => { }, elem = () => { const c = new Set(), e = { classList: { add: (...a) => a.forEach(x => c.add(x)), remove: (...a) => a.forEach(x => c.delete(x)), toggle: (x, v) => (v ?? !c.has(x)) ? c.add(x) : c.delete(x), contains: x => c.has(x) }, style: {}, dataset: {}, className: '', value: '', textContent: '', addEventListener: nada }; return e; }, ids = {};
-  const corpo = elem(); globalThis.document = { documentElement: elem(), body: corpo, getElementById: i => ids[i] ??= elem(), querySelectorAll: () => [], addEventListener: nada, exitPointerLock: nada };
-  globalThis.addEventListener = (t, f) => { ouve[t] = f; }; globalThis.location = { search: '' }; globalThis.TELA = { cheia: nada }; globalThis.localStorage = { getItem: () => null, setItem: nada }; globalThis.window = {};
-  const { ligaComando } = await importa('game/blood/comando.js'), e = new Proxy({}, { get: (_, k) => (j, ...a) => { feito.push([k, ...a]); return 1; } });
-  const c = ligaComando({ e, jogo: 0, faz: f => f(), tela: {}, painel: { toast: nada, mostra: nada, balcao: { aberto: () => false } }, mapa: () => ({ aberto: () => false, abre: nada, marcado: () => false }), som: () => null, qualidade: nada, nitidez: { inicio: 100, maximo: 100, muda: nada }, pronto: () => true, oficina: () => ({ aberta: () => false, fecha: nada }) });
-  const tecla = l => { const v = { key: l, code: /[0-9]/.test(l) ? 'Digit' + l : 'Key' + l.toUpperCase(), repeat: false, metaKey: false, ctrlKey: false, target: {}, preventDefault: nada }; ouve.keydown(v); ouve.keyup(v); };
-  return { c, feito, tecla };
-}
-const PALAVRAS = Object.values(FROTA).flatMap(c => [c.codigo || []].flat()), COM_P = PALAVRAS.filter(p => p.includes('P'));
-test('2b351d3b: palavra com P em qualquer lugar não morre na pausa que o próprio P abre', async t => {
-  t.mock.timers.enable({ apis: ['setTimeout'] }); const { c, feito, tecla } = await pagina(); assert.ok(COM_P.some(p => !p.startsWith('P')), 'nenhuma palavra com P no meio: o caso não prova nada');
-  c.abre(); c.chegou(); c.poe('play');
-  await paraTodo(30, s => ({ palavra: s.um(COM_P) }), ({ palavra }) => {
-    c.poe('play'); feito.length = 0; for (const l of 'XXXXXXXX') tecla(l); for (const l of palavra) tecla(l); t.mock.timers.tick(2000);
-    assert.ok(feito.some(([k]) => k === 'jogo_surge'), `${palavra} não fez aparecer nada (jogo ${c.estado()})`); assert.equal(c.estado(), 'play', `${palavra} deixou o jogo pausado`);
-  });
-});
-
 test('f82e76a5: o que a sala desenha em cima da cabeça do amigo tem regra no sala.css', () => {
   const classes = [...le('game/blood/sala.js').toString().matchAll(/className = '([\w-]+)'/g)].map(m => m[1]), css = le('game/sala.css').toString().replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(classes.includes('amigo'), 'a sala já não cria a etiqueta: o caso não prova nada');

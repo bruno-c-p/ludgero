@@ -24,6 +24,7 @@
 - Quem chega antes do prazo ganha gorjeta, maior quanto mais rápido e com mais entregas em seguida. Batida e tombo estragam a comida; um minuto depois do prazo o cliente cancela. Com pedido na mão, o Ir pra lá do mapa não vale.
 
 **Versão em Blood**
+- Opções agora vem em quatro grupos e tem mais ajustes: limite de quadros, FPS na tela, qualidade e distância das sombras, efeitos de imagem um por um e, no celular, suavização de bordas. Quem não mexer vê o jogo como antes.
 - No computador o jogo abre baixando quase 7 MB a menos: o relevo mais fino das paredes e do chão chega logo depois de abrir.
 - O mapa carrega em pedaços em volta de quem joga: relevo, piso, mata, grama, muros e fios de longe entram e saem da memória conforme a pessoa anda. O jogo ocupa menos memória, e o mapa pode crescer sem pesar.
 - O mapa cresceu 2 km para o sul, com as ruas, as casas e o relevo de verdade. O Morro da Cruz saiu do morro errado e está no lugar dele, com a escadaria, a capela e a vista.

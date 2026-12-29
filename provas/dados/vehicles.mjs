@@ -1,9 +1,9 @@
-import fs from 'fs'; import { fileURLToPath } from 'url'; import { abre } from './pln.mjs';
+import fs from 'fs'; import { fileURLToPath } from 'url'; import { open } from './pln.mjs';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)), MUTATED = process.argv.includes('--muta');
 const files = [...fs.readdirSync(ROOT + 'game/data/frota').map(f => 'game/data/frota/' + f), ...fs.readdirSync(ROOT + 'game/blood').filter(f => /\.bin$/.test(f) && !f.endsWith('.b.bin')).map(f => 'game/blood/' + f)];
 const r = { K0: [], K1: [], K2: [], K3: [] }; let readCount = 0, partCount = 0, m = MUTATED ? 0 : -1;
 for (const f of files) {
-  const { d, cortado } = abre(fs.readFileSync(ROOT + f)); if (cortado) { r.K0.push(f); continue; }
+  const { d, truncated } = open(fs.readFileSync(ROOT + f)); if (truncated) { r.K0.push(f); continue; }
   if (d.length < 8) continue; const n = d.readUInt32LE(0); if (n > d.length - 4 || d[4] !== 123) continue;
   let j; try { j = JSON.parse(d.subarray(4, 4 + n)); } catch { continue; } if (!Array.isArray(j.pecas)) continue;
   readCount++; const b = Buffer.from(d.subarray(4 + n)), light = 'leve' in j;
@@ -22,7 +22,7 @@ for (const f of files) {
     if (m === 1 || m === 2) m++;
   }
 }
-if (MUTATED) { const j = Buffer.from('[[0,4,1,2]]'), h = Buffer.alloc(8); h.write('PLN1'); h.writeUInt32LE(j.length, 4); if (abre(Buffer.concat([h, j, Buffer.alloc(5)])).cortado) r.K0.push('made by hand'); }
+if (MUTATED) { const j = Buffer.from('[[0,4,1,2]]'), h = Buffer.alloc(8); h.write('PLN1'); h.writeUInt32LE(j.length, 4); if (open(Buffer.concat([h, j, Buffer.alloc(5)])).truncated) r.K0.push('made by hand'); }
 const line = (id, ok, claim, l) => ({ id, v: ok ? 'PROVED' : 'REFUTED', claim: claim + (l.length ? ` (${l.length}: ${l.slice(0, 3).join(', ')})` : '') });
 const res = [
   line('K0', !r.K0.length, 'no PLN1 mesh file has a table past its end', r.K0),

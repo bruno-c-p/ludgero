@@ -1,73 +1,73 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { spawnSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import { compara, faixa, limite, percentil, valorP } from './contas.mjs';
+import { compare, range, limitOf, percentile, pValue } from './contas.mjs';
 
-const COMANDO = path.join(import.meta.dirname, 'quadros.mjs'), roda = (...a) => spawnSync(process.execPath, [COMANDO, ...a], { encoding: 'utf8' });
-const quadros = (ms, n = 200) => Array.from({ length: n }, () => ms);
-const cena = (ms, mais = {}) => ({ ritmo: 'livre', tela: '1280×720', cena: '1280×720', intervalos: quadros(ms), processador: quadros(2), processoDaPlaca: 3, ...mais });
-function medida(tempos, mais = {}) {
-  return { formato: 2, commit: { pedido: 'x', sha: 'a'.repeat(40), jogo: 'j' }, rodada: { id: 'mesma' }, ambiente: { processador: 'M1', placa: 'Metal M1', simulada: false, ...mais.ambiente }, ajuste: { regua: 'r', qualidade: 1, largura: 1280, ...mais.ajuste },
-    repeticoes: tempos.map(ms => ({ falhas: [], disputada: false, telaVazia: 16.7, abertura: { quando: { aberto: ms * 1000 } }, memoria: { fim: { js: ms * 10, wasm: 200, pagina: 900, placa: 1000 } }, cenas: { praça: cena(ms, mais.cena) }, ...mais.repeticao })), ...mais.raiz };
+const COMMAND = path.join(import.meta.dirname, 'quadros.mjs'), run = (...a) => spawnSync(process.execPath, [COMMAND, ...a], { encoding: 'utf8' });
+const frames = (ms, n = 200) => Array.from({ length: n }, () => ms);
+const scene = (ms, extra = {}) => ({ ritmo: 'livre', tela: '1280×720', cena: '1280×720', intervalos: frames(ms), processador: frames(2), processoDaPlaca: 3, ...extra });
+function measurement(times, extra = {}) {
+  return { formato: 2, commit: { pedido: 'x', sha: 'a'.repeat(40), jogo: 'j' }, rodada: { id: 'mesma' }, ambiente: { processador: 'M1', placa: 'Metal M1', simulada: false, ...extra.ambiente }, ajuste: { regua: 'r', qualidade: 1, largura: 1280, ...extra.ajuste },
+    repeticoes: times.map(ms => ({ falhas: [], disputada: false, telaVazia: 16.7, abertura: { quando: { aberto: ms * 1000 } }, memoria: { fim: { js: ms * 10, wasm: 200, pagina: 900, placa: 1000 } }, cenas: { praça: scene(ms, extra.cena) }, ...extra.repeticao })), ...extra.raiz };
 }
-const A = [10, 10.1, 10.2, 10.3, 10.4], LENTO = [12, 12.1, 12.2, 12.3, 12.4], linha = (c, metrica) => c.linhas.find(l => l.metrica === metrica);
+const A = [10, 10.1, 10.2, 10.3, 10.4], SLOW = [12, 12.1, 12.2, 12.3, 12.4], row = (c, metric) => c.linhas.find(l => l.metrica === metric);
 
-test('percentil é um quadro que aconteceu, sem depender da ordem', () => {
+test('a percentile is a frame that happened, whatever the order', () => {
   const l = Array.from({ length: 100 }, (_, i) => 100 - i);
-  assert.deepEqual(['p50', 'p95', 'p99'].map(p => percentil(l, p)), [50, 95, 99]);
+  assert.deepEqual(['p50', 'p95', 'p99'].map(p => percentile(l, p)), [50, 95, 99]);
 });
-test('sem quadros bastantes não há p95 nem p99', () => {
-  assert.equal(percentil(quadros(5, 19), 'p95'), null); assert.equal(percentil(quadros(5, 99), 'p99'), null); assert.equal(percentil(quadros(5, 100), 'p99'), 5);
-  assert.equal(linha(compara(medida(A, { cena: { intervalos: quadros(10, 50) } }), medida(A)), 'p99').veredito, 'não medido');
+test('without enough frames there is no p95 or p99', () => {
+  assert.equal(percentile(frames(5, 19), 'p95'), null); assert.equal(percentile(frames(5, 99), 'p99'), null); assert.equal(percentile(frames(5, 100), 'p99'), 5);
+  assert.equal(row(compare(measurement(A, { cena: { intervalos: frames(10, 50) } }), measurement(A)), 'p99').veredito, 'not measured');
 });
-test('faixa dá a mediana e os extremos', () => { assert.deepEqual(faixa([9, 1, 5]), { meio: 5, de: 1, ate: 9 }); assert.deepEqual(faixa([4, 2]), { meio: 3, de: 2, ate: 4 }); });
-test('valor p exato da soma dos postos', () => {
-  assert.ok(Math.abs(valorP([1, 2, 3, 4, 5], [6, 7, 8, 9, 10]) - 2 / 252) < 1e-12); assert.ok(Math.abs(valorP([1, 2, 3], [4, 5, 6]) - 2 / 20) < 1e-12); assert.equal(valorP([3, 3, 3], [3, 3, 3]), 1);
+test('range gives the median and the extremes', () => { assert.deepEqual(range([9, 1, 5]), { meio: 5, de: 1, ate: 9 }); assert.deepEqual(range([4, 2]), { meio: 3, de: 2, ate: 4 }); });
+test('exact p-value of the rank sum', () => {
+  assert.ok(Math.abs(pValue([1, 2, 3, 4, 5], [6, 7, 8, 9, 10]) - 2 / 252) < 1e-12); assert.ok(Math.abs(pValue([1, 2, 3], [4, 5, 6]) - 2 / 20) < 1e-12); assert.equal(pValue([3, 3, 3], [3, 3, 3]), 1);
 });
-test('acusa o commit mais lento e o mais rápido, e não o ruído', () => {
-  const lento = linha(compara(medida(A), medida(LENTO)), 'p50'); assert.equal(lento.veredito, 'mais lento'); assert.ok(Math.abs(lento.muda - 2 / 10.2) < 1e-9);
-  assert.equal(linha(compara(medida(LENTO), medida(A)), 'p95').veredito, 'mais rápido'); assert.equal(linha(compara(medida(LENTO), medida(A)), 'aberto').veredito, 'mais rápido');
-  assert.equal(linha(compara(medida(A), medida([10.05, 10.15, 10.25, 10.35, 10.45])), 'p50').veredito, 'sem diferença medida');
+test('reports the slower and the faster commit, and not the noise', () => {
+  const slow = row(compare(measurement(A), measurement(SLOW)), 'p50'); assert.equal(slow.veredito, 'slower'); assert.ok(Math.abs(slow.muda - 2 / 10.2) < 1e-9);
+  assert.equal(row(compare(measurement(SLOW), measurement(A)), 'p95').veredito, 'faster'); assert.equal(row(compare(measurement(SLOW), measurement(A)), 'open').veredito, 'faster');
+  assert.equal(row(compare(measurement(A), measurement([10.05, 10.15, 10.25, 10.35, 10.45])), 'p50').veredito, 'no measured difference');
 });
-test('compara o tempo da placa e a memória, e não inventa o que não foi medido', () => {
-  const c = compara(medida(A), medida(LENTO)); assert.equal(linha(c, 'espera da placa p50').veredito, 'mais lento'); assert.equal(linha(c, 'espera da placa p50').a.meio.toFixed(1), '8.2'); assert.equal(linha(c, 'processo da placa').parte, 'execução');
-  const memoria = Object.fromEntries(c.linhas.filter(l => l.parte === 'memória').map(l => [l.metrica, l.veredito])); assert.deepEqual(memoria, { JavaScript: 'mais lento', WebAssembly: 'sem diferença medida', 'processo da página': 'sem diferença medida', 'processo da placa': 'sem diferença medida' });
-  const semPegada = medida(A); for (const r of semPegada.repeticoes) r.memoria.fim.placa = null; assert.equal(compara(semPegada, medida(A)).linhas.at(-1).veredito, 'não medido');
-  assert.equal(linha(compara(medida(A, { cena: { ritmo: 'tela' } }), medida(A, { cena: { ritmo: 'tela' } })), 'espera da placa p50').veredito, 'não medido');
+test('compares GPU time and memory, and does not invent what was not measured', () => {
+  const c = compare(measurement(A), measurement(SLOW)); assert.equal(row(c, 'GPU wait p50').veredito, 'slower'); assert.equal(row(c, 'GPU wait p50').a.meio.toFixed(1), '8.2'); assert.equal(row(c, 'GPU process').parte, 'execution');
+  const memory = Object.fromEntries(c.linhas.filter(l => l.parte === 'memory').map(l => [l.metrica, l.veredito])); assert.deepEqual(memory, { JavaScript: 'slower', WebAssembly: 'no measured difference', 'page process': 'no measured difference', 'GPU process': 'no measured difference' });
+  const withoutFootprint = measurement(A); for (const r of withoutFootprint.repeticoes) r.memoria.fim.placa = null; assert.equal(compare(withoutFootprint, measurement(A)).linhas.at(-1).veredito, 'not measured');
+  assert.equal(row(compare(measurement(A, { cena: { ritmo: 'tela' } }), measurement(A, { cena: { ritmo: 'tela' } })), 'GPU wait p50').veredito, 'not measured');
 });
-test('recusa medidas de máquina, placa, régua, qualidade ou resolução diferente', () => {
-  const casos = [[{ ambiente: { processador: 'M4' } }, 'ambiente.processador'], [{ ambiente: { placa: 'SwiftShader' } }, 'ambiente.placa'], [{ ambiente: { simulada: true } }, 'ambiente.simulada'], [{ ajuste: { qualidade: 2 } }, 'ajuste.qualidade'], [{ ajuste: { regua: 'outra' } }, 'ajuste.regua'], [{ cena: { cena: '640×360' } }, 'resolução pintada'], [{ raiz: { formato: 1 } }, 'formato']];
-  for (const [mais, campo] of casos) { const c = compara(medida(A), medida(A, mais)); assert.deepEqual(c.incompativel.map(l => l[0]), [campo]); assert.equal(c.linhas, undefined); }
-  const semCampo = medida(A); delete semCampo.ambiente.placa; assert.deepEqual(compara(medida(A), semCampo).incompativel, [['ambiente.placa', 'Metal M1', undefined]]);
+test('refuses measurements from a different machine, GPU, ruler, quality or resolution', () => {
+  const cases = [[{ ambiente: { processador: 'M4' } }, 'ambiente.processador'], [{ ambiente: { placa: 'SwiftShader' } }, 'ambiente.placa'], [{ ambiente: { simulada: true } }, 'ambiente.simulada'], [{ ajuste: { qualidade: 2 } }, 'ajuste.qualidade'], [{ ajuste: { regua: 'outra' } }, 'ajuste.regua'], [{ cena: { cena: '640×360' } }, 'painted resolution'], [{ raiz: { formato: 1 } }, 'formato']];
+  for (const [extra, field] of cases) { const c = compare(measurement(A), measurement(A, extra)); assert.deepEqual(c.incompativel.map(l => l[0]), [field]); assert.equal(c.linhas, undefined); }
+  const withoutField = measurement(A); delete withoutField.ambiente.placa; assert.deepEqual(compare(measurement(A), withoutField).incompativel, [['ambiente.placa', 'Metal M1', undefined]]);
 });
-test('não dá veredito quando a medida não o sustenta', () => {
-  const simulada = { ambiente: { simulada: true } }, casos = [[medida(A, simulada), medida(LENTO, simulada)], [medida(A), medida(LENTO, { raiz: { rodada: { id: 'outra' } } })], [medida(A.slice(1)), medida(LENTO)], [medida(A), medida(LENTO, { repeticao: { falhas: ['erro'] } })], [medida(A), medida(LENTO, { repeticao: { disputada: true } })]];
-  for (const [a, b] of casos) { const c = compara(a, b); assert.ok(c.avisos.length); assert.ok(c.linhas.every(l => l.veredito === 'inconclusivo')); }
+test('gives no verdict when the measurement does not support one', () => {
+  const simulated = { ambiente: { simulada: true } }, cases = [[measurement(A, simulated), measurement(SLOW, simulated)], [measurement(A), measurement(SLOW, { raiz: { rodada: { id: 'outra' } } })], [measurement(A.slice(1)), measurement(SLOW)], [measurement(A), measurement(SLOW, { repeticao: { falhas: ['erro'] } })], [measurement(A), measurement(SLOW, { repeticao: { disputada: true } })]];
+  for (const [a, b] of cases) { const c = compare(a, b); assert.ok(c.avisos.length); assert.ok(c.linhas.every(l => l.veredito === 'inconclusive')); }
 });
-test('uma repetição que não abriu aparece como falha e não derruba a comparação', () => {
-  const b = medida(LENTO); Object.assign(b.repeticoes[0], { falhas: ['a página fechou sozinha'], abertura: null, cenas: {} });
-  for (const c of [compara(medida(A), b), compara(b, medida(A))]) { assert.match(c.avisos.join(), /1 repetições com falha/); assert.equal(linha(c, 'p50').veredito, 'inconclusivo'); assert.ok(linha(c, 'p50').a && linha(c, 'aberto').b); }
+test('a run that did not open shows up as a failure and does not break the comparison', () => {
+  const b = measurement(SLOW); Object.assign(b.repeticoes[0], { falhas: ['a página fechou sozinha'], abertura: null, cenas: {} });
+  for (const c of [compare(measurement(A), b), compare(b, measurement(A))]) { assert.match(c.avisos.join(), /1 failed runs/); assert.equal(row(c, 'p50').veredito, 'inconclusive'); assert.ok(row(c, 'p50').a && row(c, 'open').b); }
 });
-test('ritmo da tela não vira custo do jogo', () => {
-  const presa = { cena: { ritmo: 'tela' } }, c = compara(medida([16.6, 16.6, 16.7, 16.7, 16.7], presa), medida([17, 17, 17, 17.1, 17.1], presa));
-  assert.equal(linha(c, 'p50').veredito, 'preso à tela'); assert.equal(linha(c, 'processador p50').veredito, 'sem diferença medida');
-  assert.equal(limite(cena(16.7, { ritmo: 'tela' }), 16.7), 'tela'); assert.equal(limite(cena(16.7), 16.7), 'placa'); assert.equal(limite(cena(3), 16.7), 'processador');
+test('the display pace does not become a cost of the game', () => {
+  const held = { cena: { ritmo: 'tela' } }, c = compare(measurement([16.6, 16.6, 16.7, 16.7, 16.7], held), measurement([17, 17, 17, 17.1, 17.1], held));
+  assert.equal(row(c, 'p50').veredito, 'held to the display'); assert.equal(row(c, 'CPU p50').veredito, 'no measured difference');
+  assert.equal(limitOf(scene(16.7, { ritmo: 'tela' }), 16.7), 'display'); assert.equal(limitOf(scene(16.7), 16.7), 'GPU'); assert.equal(limitOf(scene(3), 16.7), 'CPU');
 });
-test('o comando compara arquivos e sai com 5 quando são incompatíveis', () => {
-  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'quadros-teste-')), grava = (n, m) => { const f = path.join(pasta, n); fs.writeFileSync(f, JSON.stringify(m)); return f; };
+test('the command compares files and exits with 5 when they are incompatible', () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'frames-test-')), save = (n, m) => { const f = path.join(folder, n); fs.writeFileSync(f, JSON.stringify(m)); return f; };
   try {
-    const a = grava('a.json', medida(A)), b = grava('b.json', medida(LENTO)), c = grava('c.json', medida(A, { ambiente: { placa: 'outra' } })), saida = path.join(pasta, 'c-saida.json');
-    const boa = roda('compara', a, b, `--json=${saida}`); assert.equal(boa.status, 0); assert.match(boa.stdout, /praça, p50.*mais lento/); assert.equal(linha(JSON.parse(fs.readFileSync(saida)), 'p50').veredito, 'mais lento');
-    const ruim = roda('compara', a, c); assert.equal(ruim.status, 5); assert.match(ruim.stdout, /INCOMPATÍVEIS[\s\S]*ambiente\.placa/); assert.doesNotMatch(ruim.stdout, /mais (lento|rápido)/);
-  } finally { fs.rmSync(pasta, { recursive: true }); }
+    const a = save('a.json', measurement(A)), b = save('b.json', measurement(SLOW)), c = save('c.json', measurement(A, { ambiente: { placa: 'outra' } })), output = path.join(folder, 'c-saida.json');
+    const good = run('compara', a, b, `--json=${output}`); assert.equal(good.status, 0); assert.match(good.stdout, /praça, p50.*slower/); assert.equal(row(JSON.parse(fs.readFileSync(output)), 'p50').veredito, 'slower');
+    const bad = run('compara', a, c); assert.equal(bad.status, 5); assert.match(bad.stdout, /INCOMPATIBLE[\s\S]*ambiente\.placa/); assert.doesNotMatch(bad.stdout, /slower|faster/);
+  } finally { fs.rmSync(folder, { recursive: true }); }
 });
-test('recusa pedido errado antes de abrir o navegador', () => {
-  for (const a of [['mede', '--commits=nao-existe'], ['mede', '--vezes=0'], ['mede', '--vezes=2.5'], ['mede', '--tela=grande'], ['mede', '--cenas=lua'], ['mede', '--ritmo=rapido'], ['mede', '--espera=muito'], ['mede', '--outra'], ['compara', 'so-um.json'], []]) { const r = roda(...a); assert.equal(r.status, 2, a.join(' ')); assert.ok(r.stderr.trim()); }
+test('refuses a wrong request before opening the browser', () => {
+  for (const a of [['mede', '--commits=nao-existe'], ['mede', '--vezes=0'], ['mede', '--vezes=2.5'], ['mede', '--tela=grande'], ['mede', '--cenas=lua'], ['mede', '--ritmo=rapido'], ['mede', '--espera=muito'], ['mede', '--outra'], ['compara', 'so-um.json'], []]) { const r = run(...a); assert.equal(r.status, 2, a.join(' ')); assert.ok(r.stderr.trim()); }
 });
 
-test('o ritmo da tela não esconde quadros perdidos', () => {
-  const tela = { cena: { ritmo: 'tela' } }, base = medida(Array(5).fill(16.7), tela), lenta = medida(Array(5).fill(33.4), tela);
-  assert.equal(linha(compara(base, lenta), 'p50').veredito, 'mais lento');
-  for (const r of lenta.repeticoes) r.cenas.praça.intervalos = [...quadros(16.7, 197), ...quadros(200, 3)];
-  const c = compara(base, lenta);
-  assert.equal(linha(c, 'p50').veredito, 'preso à tela');
-  assert.equal(linha(c, 'p99').veredito, 'mais lento');
+test('the display pace does not hide lost frames', () => {
+  const display = { cena: { ritmo: 'tela' } }, base = measurement(Array(5).fill(16.7), display), slowRun = measurement(Array(5).fill(33.4), display);
+  assert.equal(row(compare(base, slowRun), 'p50').veredito, 'slower');
+  for (const r of slowRun.repeticoes) r.cenas.praça.intervalos = [...frames(16.7, 197), ...frames(200, 3)];
+  const c = compare(base, slowRun);
+  assert.equal(row(c, 'p50').veredito, 'held to the display');
+  assert.equal(row(c, 'p99').veredito, 'slower');
 });

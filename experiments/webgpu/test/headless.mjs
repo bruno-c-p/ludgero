@@ -15,7 +15,7 @@ export async function playHeadless(kinds, manifest, each) {
   const game = await banca(PROFILES.desktop.bench), frame = game.quadro; WebAssembly.instantiate = real; each?.start?.(sides);
   game.quadro = (...args) => { frame(...args); for (const b of sides) b.present(); each?.frame?.(sides); };
   roteiro(game, { dobra: false }); const { e, jogo: j } = game, run = (n, f) => { for (let k = 0; k < n; k++) { f?.(k); game.quadro(); } };
-  e.jogo_anda(j, 0, 0); e.jogo_tempo(j, 1, 15); run(20); e.jogo_vai(j, game.numero(11) + 1.5, game.numero(12), 0, 15); run(40); e.jogo_tecla(j, 6, 1); run(2); e.jogo_tecla(j, 6, 0); run(90); const inCar = !game.numero(7);
+  e.jogo_anda(j, 0, 0); e.jogo_tempo(j, 1, 15); run(20); e.jogo_vai(j, game.numero(11) + 1.5, game.numero(12), 0, 15); run(40); e.jogo_tecla(j, 6, 1); run(3); e.jogo_tecla(j, 6, 0); for (let k = 0; k < 400 && game.numero(7); k++) run(1); const inCar = !game.numero(7);
   e.jogo_tecla(j, 0, 1); run(40); e.jogo_tecla(j, 0, 0); e.jogo_tempo(j, 1, 22); run(40);
   return { sides, failures, inCar };
 }

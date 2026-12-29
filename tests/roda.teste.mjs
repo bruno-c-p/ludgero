@@ -7,7 +7,7 @@ if (tem('SERVE')) { const p = spawn('sleep', ['60'], { detached: true, stdio: 'i
 if (process.env.ESPERA && tem('ESPERAM')) for (let i = 0; i < 500 && !fs.existsSync(process.env.ESPERA); i++) await new Promise(r => setTimeout(r, 20));
 process.exit(tem('FALHA') ? 1 : 0);`;
 const falso = f => `// ${f}\n${FALSO}`;
-const VAZIOS = ['game/blood/index.html', 'game/blood/ponte.js', 'game/blood/rede.js', 'game/blood/ajudantes.js', 'game/blood/aperta.js', 'game/js/aperto.js', 'game/blood/jogo.wasm', 'blood/jogo/aperto.blood', 'servidor/src/index.js', 'servidor/wrangler.jsonc', 'servidor/package-lock.json', 'servidor/teste.mjs', 'servidor/telemetria.mjs', 'servidor/teste-telemetria.mjs', 'servidor/teste-telemetria-sessoes.mjs', 'tests/quadros/contas.mjs', 'README.md'];
+const VAZIOS = ['game/blood/index.html', 'game/blood/ponte.js', 'game/blood/rede.js', 'game/blood/ajudantes.js', 'game/blood/aperta.js', 'game/js/aperto.js', 'game/blood/jogo.wasm', 'blood/jogo/aperto.blood', 'servidor/src/index.js', 'servidor/wrangler.jsonc', 'servidor/package-lock.json', 'servidor/teste.mjs', 'servidor/telemetria.mjs', 'servidor/visit-lines.mjs', 'servidor/teste-telemetria.mjs', 'servidor/teste-telemetria-sessoes.mjs', 'tests/quadros/contas.mjs', 'README.md'];
 
 function projeto(t) {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'roda-teste-')), raiz = path.join(base, 'jogo'); t.after(() => fs.rmSync(base, { recursive: true, force: true }));

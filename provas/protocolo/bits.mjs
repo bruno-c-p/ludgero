@@ -39,7 +39,7 @@ put('B3d', m4 === union(['neon']), 'PROVED', 'kb & 0xFFF (neon light) is exactly
 const cut = Number(server.match(/c\[2\] >>> 0\) & (0x[0-9a-f]+)/)[1]);
 const fleet = read('blood/jogo/frota.blood');
 const colors = [...fleet.matchAll(/cores: \[(\d[^\]]*)\]/g)].flatMap(m => m[1].split(',').map(Number));
-const palette = Function(`return ${workshopJs.match(/const CORES = (\[[^\]]*\])/)[1]}`)();
+const palette = Function(`return ${workshopJs.match(/const CORES = (\[\[.*?\]\])/)[1]}`)().map(([c]) => c);
 const tooBig = [...colors, ...palette].filter(c => (c & cut) !== c || c < 0);
 const s2 = newRoom(), x = s2.enter(), y = s2.enter(), largest = Math.max(...colors, ...palette);
 s2.say(x, { t: 'e', ms: 1, p: [0, 0, 0, 0, 'idle', 0, 0, 0, 0, 0], c: [['s9-2', 'gol', largest, 0, 0, ...Array(16).fill(0)]] });

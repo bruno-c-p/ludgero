@@ -53,6 +53,18 @@ test('a punch reaches only its target, with capped damage; shots and time reach 
   const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'), c = await entra(s, 'C'); await c.espera('ola'); a.diz({ t: 'h', a: 2, d: 9999, x: 99, z: 0 }); const h = await b.espera('h'); assert.deepEqual([h.i, h.d, h.x], [1, 60, 6]); await c.nada('h');
   a.diz({ t: 's', p: [1, 2, 3, 4, 5, 6] }); await b.espera('s'); a.diz({ t: 'm', h: 21, c: 1 }); assert.equal((await b.espera('m')).h, 21); for (const j of [a, b, c]) j.sai();
 });
+test('only whoever created the room changes the time and rain; when they leave, whoever has been there longest', async () => {
+  const s = sala(), night = { t: 'm', h: 2, c: 1 }, refused = async (from, to) => { from.diz(night); from.diz({ t: 'e', ms: 1, p: pessoa(1), ev: [night] }); await to.nada('m'); };
+  const a = await entra(s, 'A'), oa = await a.espera('ola'), b = await entra(s, 'B'), ob = await b.espera('ola'), c = await entra(s, 'C'); await c.espera('ola'); assert.deepEqual([oa.host, ob.host], [1, 1]);
+  await refused(b, a); a.diz({ t: 'm', h: 21, c: 1 }); assert.equal((await b.espera('m')).h, 21); await refused(c, a);
+  a.sai(); assert.equal((await b.espera('tchau')).host, 2); await c.espera('tchau');
+  const d = await entra(s, 'D'), o = await d.espera('ola'); assert.deepEqual([o.i, o.host, o.h, o.ch], [1, 2, 21, 1]); // D takes the free number 1, and that does not make D the host
+  await refused(d, b); b.diz({ t: 'm', h: 8, c: 0 }); assert.equal((await d.espera('m')).h, 8); for (const j of [b, c, d]) j.sai();
+});
+test('a creator who reconnects before the room notices the drop is still the host', async () => {
+  const s = sala(), a = await entra(s, 'A', { k: 'chave-a' }), b = await entra(s, 'B'); await b.espera('ola'); const again = await entra(s, 'A', { k: 'chave-a' }); assert.equal((await again.espera('ola')).host, 1); assert.equal((await b.espera('chega')).host, 1);
+  again.diz({ t: 'm', h: 5, c: 0 }); assert.equal((await b.espera('m')).h, 5); for (const j of [a, b, again]) j.sai();
+});
 test('garbage does not bring the room down', async () => {
   const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); for (const m of ['', '{', 'null', '[]', '{"t":"e"}', '{"t":"e","ms":1,"p":[null]}', '{"t":"e","ms":1e999,"p":[]}', '{"t":"m","h":"x"}', '{"t":"x"}', '{"t":"d"}', '{"t":"s"}', JSON.stringify(e(pessoa(1), ['../x', 'fusca'], carro('ok-1', 0, 1).with(1, 'tanque')))]) a.diz(m); assert.deepEqual((await b.espera('e')).c, []); a.diz('.'); await a.espera('.'); a.sai(); b.sai();
 });
@@ -125,10 +137,10 @@ test('the list shows a public room with its head count, never a private one, and
   L.pop().sai(); assert.ok(await ate(async () => { const x = await naLista(p); return x.n === 5 && !x.cheia; }), 'one left and the head count stayed'); for (const j of [a, ...L]) j.sai(); assert.ok(await ate(async () => !await naLista(p)), 'the empty room stayed in the list'); c.sai();
 });
 test('only the creator switches between public and private; when they leave someone else takes over, and they take it back on returning', async () => {
-  const s = sala(), a = await entra(s, 'A', { k: 'chave-a' }), b = await entra(s, 'B', { k: 'chave-b', pub: 1 }); assert.equal((await a.espera('ola')).chefe, 1); const o = await b.espera('ola'); assert.deepEqual([o.pub, o.chefe], [0, 1]);
-  b.diz({ t: 'pub', v: 1 }); await b.nada('lista'); assert.equal(await naLista(s), undefined); a.diz({ t: 'pub', v: 1 }); assert.deepEqual(await b.espera('lista'), { t: 'lista', pub: 1, chefe: 1 }); assert.ok(await ate(() => naLista(s)));
-  a.sai(); assert.equal((await b.espera('lista')).chefe, 2); const c = await entra(s, 'C'); assert.equal((await c.espera('ola')).chefe, 2, 'a newcomer took over from whoever was in charge'); c.sai(); await b.espera('tchau'); await b.espera('tchau');
-  const d = await entra(s, 'A', { k: 'chave-a' }); assert.equal((await d.espera('ola')).chefe, 1); assert.equal((await b.espera('lista')).chefe, 1); d.diz({ t: 'pub', v: 0 }); assert.equal((await b.espera('lista')).pub, 0); assert.ok(await ate(async () => !await naLista(s)), 'it went private and stayed in the list'); d.sai(); b.sai();
+  const s = sala(), a = await entra(s, 'A', { k: 'chave-a' }), b = await entra(s, 'B', { k: 'chave-b', pub: 1 }); assert.equal((await a.espera('ola')).host, 1); const o = await b.espera('ola'); assert.deepEqual([o.pub, o.host], [0, 1]);
+  b.diz({ t: 'pub', v: 1 }); await b.nada('lista'); assert.equal(await naLista(s), undefined); a.diz({ t: 'pub', v: 1 }); assert.deepEqual(await b.espera('lista'), { t: 'lista', pub: 1 }); assert.ok(await ate(() => naLista(s)));
+  a.sai(); assert.equal((await b.espera('tchau')).host, 2); const c = await entra(s, 'C'); assert.equal((await c.espera('ola')).host, 2, 'a newcomer took over from whoever was in charge'); c.sai(); await b.espera('tchau'); await b.espera('chega');
+  const d = await entra(s, 'A', { k: 'chave-a' }); assert.equal((await d.espera('ola')).host, 1); assert.equal((await b.espera('chega')).host, 1); d.diz({ t: 'm', h: 8, c: 0 }); assert.equal((await b.espera('m')).h, 8, 'the returning creator does not control the time'); b.diz({ t: 'pub', v: 0 }); await d.nada('lista'); d.diz({ t: 'pub', v: 0 }); assert.equal((await b.espera('lista')).pub, 0); assert.ok(await ate(async () => !await naLista(s)), 'it went private and stayed in the list'); d.sai(); b.sai();
 });
 test('only whoever is in charge removes someone, and the removed person cannot return from the same page', async () => {
   const s = sala(), a = await entra(s, 'A', { k: 'ka' }), b = await entra(s, 'B', { k: 'kb' }), c = await entra(s, 'C', { k: 'kc' }); await c.espera('ola'); b.diz({ t: 'tira', i: 3 }); await c.nada('nao'); a.diz({ t: 'tira', i: 1 }); await a.nada('nao');

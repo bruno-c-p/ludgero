@@ -63,7 +63,7 @@ pub fn avulsas(mut f: Malha, mut tons: Tons, mut p: Paredes, w: Json, ja: [(f32,
             let d = y0 - alto - 0.3
             f.face([xa, y0 - 0.3, za, xb, y0 - 0.3, zb, xb, topo, zb, xa, topo, za], [0.0, d, l, d, l, topo - alto, 0.0, topo - alto], tt, x, y0, z)
             let v = f.conta()
-            for (n, h) in [(4u32, cantos[k]), (3, cantos[q]), (2, cantos[q]), (1, cantos[k])] { mede_ponto(mut f, v - n, h) }
+            for (n, h) in [(4u32, cantos[k]), (3, cantos[q]), (2, cantos[q]), (1, cantos[k])] { measure_vertex(mut f, v - n, h) }
             if !reto { p.poe(Solido { x: (xa + xb) / 2.0, z: (za + zb) / 2.0, c: (xb - xa) / l, s: (zb - za) / l, hx: l / 2.0, hz: 0.3, base: y0 - 1.0, topo, r: 0.0 }) }
         }
         if reto { p.poe(Solido { x, z, c, s, hx, hz, base: y0 - 1.0, topo, r: 0.0 }) }

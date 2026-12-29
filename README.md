@@ -12,9 +12,10 @@ Fan project, not affiliated with Rockstar Games, the city government or any comp
 
 ## Running
 
-There is no build step and nothing to install. All you need is a file server:
+Build the game with Blood 0.0.20, LLVM 20 and Node 22 ([what to install](blood/README.md#building)), then serve the folder:
 
 ```sh
+pipeline/blood/compila.sh
 cd game
 python3 -m http.server 8000
 ```
@@ -30,12 +31,13 @@ The server lives in `servidor/`: a Cloudflare Worker that serves the `game/` fol
 ```sh
 cd servidor
 npm install
+../pipeline/blood/compila.sh   # builds the game, needed again after a change
 npm run dev      # game and rooms at http://localhost:8787
 npm test         # tests the room rules
 npm run deploy   # publishes to your account (run npx wrangler login first)
 ```
 
-GitHub publishes Ludgero automatically when a change to `game/`, `servidor/src/`, `servidor/package*.json` or `servidor/wrangler.jsonc` lands on `main` and the data, rules and browserless test checks pass. The workflow publishes the verified commit, then checks the files, a room and the game's startup. Changes to tests or documentation alone do not publish. To go back to the previous version, revert the change on `main`.
+GitHub publishes Ludgero automatically when a change to anything in `servidor/published.txt` lands on `main` and the data, rules, Blood and browserless test checks pass. The workflow builds `jogo.wasm` from that commit, publishes it, then checks the files, a room and the game's startup. Changes to tests or documentation alone do not publish. To go back to the previous version, revert the change on `main`.
 
 The test address is still independent. A PR to `main` changes the 40-character hash in `servidor/teste-no-ar.txt`. With `conferir` after the hash, the workflow only compares the live version. This fits the free plan. When the daily quota runs out, rooms stop until 21:00 in Brazil (midnight UTC) and single-player keeps working.
 
@@ -72,7 +74,7 @@ The game is written in Blood and compiled to WebAssembly. The code is in `blood/
 | Folder | Contents |
 |---|---|
 | `blood/` | the game |
-| `game/blood/` | the page, the prebuilt `jogo.wasm` and what connects it to the browser |
+| `game/blood/` | the page and what connects `jogo.wasm` to the browser. `pipeline/blood/compila.sh` builds `jogo.wasm` here |
 | `game/js/` | modules the page uses: sounds, menus, dialogue, vehicle specs (`frota/catalogo.js`) and the saved options of players coming from the old address (`mudanca.js`, `servidor/antigo/`) |
 | `game/data`, `arv`, `gente`, `mat`, `ceu`, `voz` | map, meshes, people, materials, skies and voice lines |
 | `servidor/` | rooms and publishing |
@@ -116,7 +118,9 @@ The browser tests only run on a Mac: they render on the GPU, through Metal. They
 node tests/roda.mjs               # all of them together, with a single result at the end
 ```
 
-It starts the room server, runs as many tests at once as the processor and memory allow, and does not repeat what already passed with the same files, the same Node, the same Playwright and the same system version. Before the first browser test, it checks on an empty page that Chromium renders through Metal. If it fell back to SwiftShader, which renders on the processor, the run stops there. Each passing test is recorded immediately, in `~/.cache/ludgero-testes` or in the folder set by `LUDGERO_TESTES`, so an interrupted run continues where it stopped. With uncommitted changes, nothing is reused or recorded. The full startup test, which holds back one file at a time and takes far longer than the rest, only runs when there is a change to the code that downloads or opens files, their list, Node, Playwright or the system.
+It starts the room server, runs as many tests at once as the processor and memory allow, and does not repeat what already passed with the same files, Blood code included, the same Node, the same Playwright and the same system version. Before the first browser test, it checks on an empty page that Chromium renders through Metal. If it fell back to SwiftShader, which renders on the processor, the run stops there. Each passing test is recorded immediately, in `~/.cache/ludgero-testes` or in the folder set by `LUDGERO_TESTES`, so an interrupted run continues where it stopped. With uncommitted changes, or with a variable that changes what a test checks, such as `SEMENTE`, nothing is reused or recorded. The full startup test, which holds back one file at a time and takes far longer than the rest, only runs when there is a change to the code that downloads or opens files, their list, Node, Playwright or the system.
+
+To run only what a change can affect, use `node tests/affected.mjs --changed`. [CONTRIBUTING.md](CONTRIBUTING.md#which-tests-to-run) explains it.
 
 Pass part of a test's name to run only the matching tests. Options:
 
@@ -125,6 +129,8 @@ Pass part of a test's name to run only the matching tests. Options:
 | `--tudo` | runs the full startup test even without a change to loading |
 | `--de-novo` | repeats even what already passed with these same files |
 | `--lista` | only shows what would run |
+| `--exato` | takes the names as whole names, so `roubo` does not also run `roubo em sala`. `abertura` still means every startup test |
+| `--json` | prints the table of tests and runs nothing |
 
 To run a single one:
 
@@ -135,20 +141,28 @@ node tests/blood/roubo.mjs        # stealing a car
 node tests/blood/tiro.mjs         # shooting the driver of each model, a car that stops, burns and explodes; tiro_sala.mjs is the same with two players
 node tests/blood/bebida.mjs       # buying drinks and getting drunk, by keyboard and touch, and reaching every shop on foot
 node tests/blood/buzina.mjs       # the horn of each vehicle type: notes, start and end with the key, volume and ?mudo
+node tests/blood/animal_sounds.mjs  # no bird, cricket, frog or idle cow in the background, day or night, and the other sounds still play
 node tests/blood/android.mjs      # opens as on an Android with a limited GPU, and compares with an ordinary phone
 node tests/blood/arvores.mjs      # the light phone mesh must not remove a tree, shrub or nearby part
 node tests/blood/trajes.mjs       # intact, damaged and complete car: the three programs render the same as the earlier single program
 node tests/blood/pausa.mjs        # when paused the game stops rendering, resumes when needed, and never stops in a room
+node tests/blood/lost_gpu.mjs     # an Android that loses the GPU while opening says so and reopens by itself
+node tests/blood/slow_shaders.mjs # the page stays alive while a slow GPU builds the programs one at a time, like Firefox on Windows
+node tests/startup/measure.mjs --browser=<executable> --kind=firefox   # times the startup in a real browser: screens, WebGL calls and stalls
 node tests/blood/benchmark.mjs    # the Benchmark button in Opções, from start to finish, on a simulated phone
 node tests/blood/academia.mjs     # two players: one trains and the other sees the muscle (with `npm run dev` in servidor/)
 node tests/blood/destroi.mjs      # a car dents, the driver is thrown out and the room sees the same (with `npm run dev` in servidor/)
 node tests/blood/roubo_sala.mjs   # two players steal the same car (with `npm run dev` in servidor/)
 node tests/blood/codigo_sala.mjs  # one creates the room, the other joins by typing the code; wrong code, full room, old version and phone keyboard (with `npm run dev` in servidor/)
+node tests/blood/test_hooks.mjs   # ?teste opens the test hooks on localhost and on no other address (with `npm run dev` in servidor/)
+node tests/blood/room_time.mjs    # only the host of the room changes the time and the rain (with `npm run dev` in servidor/)
 node tests/blood/salas_abertas.mjs # one creates a public room, the other finds it in the list and joins; a private one does not show up; the creator removes someone (with `npm run dev` in servidor/)
 node tests/blood/coleta.mjs       # telemetry on for everyone: first-visit notice, turning it off in Opções, and an invite that does not carry the choice
 node tests/blood/telemetria.mjs --jogo   # telemetry from start to finish: crashing tabs, no internet, and nothing sent in the game with collection off (with `npm ci` in servidor/)
 node --test tests/roda.teste.mjs  # roda.mjs itself: what it repeats, reuses and forgets (no browser)
 node --test tests/quadros/teste.mjs   # the calculations and refusals of the frame comparison (no browser)
+node tests/types/check.mjs        # types of the page and the server: rejects errors that main does not have (CONTRIBUTING.md, Types)
+node --test tests/types/check.test.mjs   # the type checker itself (no browser)
 node tests/regras.mjs             # rejects new reads of m.altura/m.chao in code that moves things and pow(1.-max( in shader programs; accepts a commit
 cd servidor && npm test           # room rules; npm run telemetria:teste tests the telemetry server
 ```
@@ -168,6 +182,8 @@ node --test tests/propriedades/*.test.mjs
 SEMENTE=7920 node --test tests/propriedades/mundo.test.mjs                 # repeats the case that failed
 LUDGERO_REV=3db907d9^ node --test tests/propriedades/arquivos.test.mjs     # with the files from before the fix: it must fail
 ```
+
+For a commit that does not carry `jogo.wasm`, first run `node pipeline/blood/game_at.mjs <commit>`, which builds its game in a temporary folder.
 
 `VEZES=<n>` multiplies the cases. `LUDGERO_WASM=<file>` uses another `jogo.wasm`, to check against a defect put back by hand. `PONTE=hoje`, together with `LUDGERO_REV`, serves the game files by today's rule: without it, a commit from before `9c194c7c` stops everywhere, and the failure is not the one you are looking for.
 

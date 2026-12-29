@@ -1,0 +1,19 @@
+name: Types
+on:
+  pull_request:
+permissions:
+  contents: read
+concurrency: { group: 'types-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  types:
+    name: No new type errors
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The merge commit and its parents: the first one is main, which the check compares with
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false, fetch-depth: 2 }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - run: node --test tests/types/check.test.mjs
+      - run: node tests/types/check.mjs --base HEAD^1

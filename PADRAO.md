@@ -62,7 +62,7 @@ In the generator (`pipeline/frota/assa.js`, table `T`) choose by name, without i
 - `borracha`, `plastico`, `preto`, `grade`, `pneu`: matte, without varnish.
 - Type 22: varnished wood, for dashboard trim (example in `fusca_dentro.js`).
 
-The fourth byte of each vertex color stores occlusion: how much sky that corner sees (on glass it is the opacity). `npm run assa` computes it by itself; to redo only that on a finished car, `node pipeline/frota/oclusao.mjs nome`. With `--panels` it only redoes the corners of panels wider than the rays reach (a truck box, for example) and gives the far mesh the mean shade of the near one, so the colour does not change with the distance. Then run `espreme.py` on the file and `versao.mjs`. The tire sits at least 1 cm inside the arch: adjust `EIXO.xd` and `EIXO.xt` in `nome_forma.js` and repeat the value in `ficha.eixo`, which is only used for drawing.
+The fourth byte of each vertex color stores occlusion: how much sky that corner sees (on glass it is the opacity). `npm run assa` computes it by itself; to redo only that on a finished car, `node pipeline/frota/oclusao.mjs nome`. With `--panels` it only redoes the corners of panels wider than the rays reach (a truck box, for example) and gives the far mesh the mean shade of the near one, so the colour does not change with the distance. Then run `espreme.py` on the file and `versao.mjs`. The tire sits at least 1 cm inside the arch: adjust `AXLE.xd` and `AXLE.xt` in `nome_forma.js` and repeat the value in `ficha.eixo`, which is only used for drawing.
 
 To check, take a photo inside the game, on a street: against an empty background, chrome has nothing to reflect and comes out white.
 

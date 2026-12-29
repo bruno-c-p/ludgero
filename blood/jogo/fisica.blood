@@ -566,6 +566,7 @@ pub struct Pessoa {
     pub folga: f32 = 0.0
     pub ta: f32 = 0.0, pub tb: f32 = 0.0
     pub sobre: u64 = NAO, pub salto: u64 = NAO, pub junto: bool = false
+    pub vence: Travessia = Travessia {}, pub chao: f32 = 0.0, pub segura: bool = false
 }
 
 priv fn Pessoa.guia(mut p: Pessoa, dx: f32, dz: f32, sp: f32, dt: f32) {
@@ -596,6 +597,13 @@ priv fn Pessoa.guia(mut p: Pessoa, dx: f32, dz: f32, sp: f32, dt: f32) {
 }
 
 pub fn Pessoa.anda(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: f32, mz: f32, ritmo: f32, mira: bool, pula: bool, dt: f32, mut perto: Vec<u32>) {
+    if p.vence.jeito != .Nenhum {
+        p.segura = pula
+        p.segue_passando(dt)
+        return
+    }
+    if !pula { p.segura = false }
+    let pula = pula && !p.segura
     let tona: f32 = if m.piso(p.x, p.z) == 6 { m.agua(p.x, p.z) } else { -9999.0 }
     let nada = m.pisa(p.x, p.z, p.y + 0.6) + 1.15 < tona && p.y < tona - 0.9
     p.nada = nada
@@ -609,6 +617,16 @@ pub fn Pessoa.anda(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: 
         p.vs = hip(p.vx, p.vz)
         if nada && anda { p.yaw = volta(p.yaw + volta(std.f32.atan2(mx, mz) - p.yaw) * (1.0f32 - std.f32.exp(-5.0f32 * dt))) }
     } else { p.guia(if anda { mx / l } else { 0.0 }, if anda { mz / l } else { 0.0 }, if anda { v } else { 0.0 }, dt) }
+    if !p.no_ar { p.chao = p.y }
+    if !nada && !mira && p.salto == NAO && (pula || p.no_ar || anda) && !(pula && !p.no_ar && !p.junto && mira_vao(p, carros, std.f32.sin(p.yaw), std.f32.cos(p.yaw)) != NAO) {
+        p.tenta_passar(m, w, carros, mx, mz, pula, mut perto)
+        if p.vence.jeito != .Nenhum {
+            p.arma = 0.0
+            p.freia = 0.0
+            p.segue_passando(dt)
+            return
+        }
+    }
     if p.no_ar && p.salto < carros.len() { p.entra_no_vao(carros[p.salto]) }
     p.x += p.vx * dt
     p.z += p.vz * dt
@@ -631,7 +649,7 @@ pub fn Pessoa.anda(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: 
                 cabe -= std.f32.max(q, 0.0)
             }
         } else if p.y + 0.42 < c.y + FROTA[c.tipo].h && p.y + 1.75 > c.y + 0.15 {
-            let (nx, nz, q) = c.solido().empurra(p.x, p.z, 0.3)
+            let (nx, nz, q) = c.solido_em(p.y + 0.42).empurra(p.x, p.z, 0.3)
             p.empurra_de((nx, nz, std.f32.min(q, cabe)))
         }
     }

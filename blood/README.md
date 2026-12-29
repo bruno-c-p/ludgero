@@ -32,6 +32,7 @@ Placa fraca (Mali-G57 e parecidas; `placaFraca`, em `game/blood/aparelho.js`) re
 | `jogo/mundo.blood`, `cidade.blood`, `ruas.blood`, `avulsas.blood`, `bosque.blood` | relevo, prédios, ruas, árvores |
 | `jogo/fisica.blood`, `frota.blood` | veículos e pessoa a pé |
 | `jogo/efeitos.blood` | chuva, chão molhado, raio, fumaça, poeira, faísca e marca de pneu |
+| `jogo/parkour.blood` | passar por cima das coisas: saltar mureta, escalar muro e carro parado, e as poses com a mão na borda |
 | `jogo/carta.blood` | o mapinha do canto e o nome da rua |
 | `jogo/policia.blood` | crime, estrelas, viaturas, policiais, soco, pistola, saúde e acordar depois |
 | `jogo/rota.blood` | caminho mais curto pelas ruas, usado pelas viaturas |

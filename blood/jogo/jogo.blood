@@ -456,7 +456,7 @@ pub fn vaca_n(h: u64, i: u32, k: u32) -> f64 {
 }
 
 /// Um dado da pessoa `i`: 0 x, 1 z, 2 altura, 3 direção, 4 rapidez, 5 o que faz, 6 corpo, 7 piso, 8 quem simula (0 sou eu), 9 número do amigo na sala, 10 anda no celular,
-/// 11 número dela, 12 quem acompanha (roda de conversa: negativo), 13 de onde veio, 15 a camisa, 16 o sorteio que a fez, 17 o músculo (treino.blood).
+/// 11 número dela, 12 quem acompanha (roda de conversa: negativo), 13 de onde veio, 15 a camisa, 16 o sorteio que a fez, 17 o músculo (treino.blood), 18 se passa por cima de um obstáculo (parkour.blood).
 /// Com `k` de 120 a 122, onde o osso `i` de quem joga foi desenhado; 123, a distância dele até o aro do volante.
 @export("jogo_alguem")
 pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
@@ -481,6 +481,7 @@ pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
             15 => p.camisa.to_f32()
             16 => p.semente.to_f32()
             17 => j.gente.jeitos[p.lin].forma
+            18 => if j.povo.passando(p.id) { 1.0f32 } else { 0.0f32 }
             _ => j.m.piso(p.x, p.z).to_f32()
         }).to_f64()
     }
@@ -1937,6 +1938,8 @@ priv fn mexe(mut j: Jogo, dt: f32) {
             let caindo = if j.eu.no_ar { j.eu.vy } else { 0.0f32 }
             if j.pol.fim > 0.0 && j.pol.motivo != PRESO && j.quedas.de(0) == NAO { j.tomba_eu(Tombo { v: [j.eu.vx, 0.0, j.eu.vz] }) }
             let mole = j.quedas.de(0) != NAO
+            if mole || j.embarque.tem || j.treinando() { j.eu.vence = Travessia {} }
+            let passava = j.eu.vence.jeito
             if j.embarque.tem { j.embarcando(dt) } else if j.treinando() { j.treina(hip(mx, mz) > 0.5, dt) } else if !mole { j.eu.anda(j.m, j.cid.paredes, j.carros, px / l, pz / l, if j.apontando() { 1.9 } else if j.e.teclas[DEVAGAR_] { 1.5 } else if corre { 7.4 } else { 3.1 }, j.apontando(), pula, dt, mut j.perto) }
             if !mole && j.apontando() { j.eu.yaw = volta(j.eu.yaw + volta(j.e.yaw - j.eu.yaw) * (1.0f32 - std.f32.exp(-22.0f32 * dt))) }
             if j.dirige != .None { j.eu.no_ar = false }
@@ -1955,6 +1958,7 @@ priv fn mexe(mut j: Jogo, dt: f32) {
                 j.eco(PASSO_, j.eu.x, j.eu.y, j.eu.z, v)
                 if caindo < -8.0 { j.eco(TOMBO, j.eu.x, j.eu.y, j.eu.z, 0.7) }
             }
+            if j.eu.vence.jeito != passava { j.eco(PASSO_, j.eu.x, j.eu.y, j.eu.z, 3.0) }
             let c = j.corpo
             if !j.treinando() { c.para(j.gente, dt, mut j.vida.so) }
             if j.quedas.de(0) == NAO && (j.caido > 0.8 || j.pol.fim > 0.0 && j.pol.motivo != PRESO) { c.tomba = std.f32.min(1.0, c.tomba + dt * 4.5) }

@@ -49,11 +49,38 @@ pub fn Carrinho.barra(c: Carrinho, x: f32, y: f32, z: f32) -> (f32, f32, f32) {
     r
 }
 
+const CAPO_ALTO: f32 = 0.66
+
+/// Onde começa o capô e a que altura ele fica. Sem capô que dê para pisar, começa na ponta da frente.
+priv fn capo_de(fi: Ficha) -> (f32, f32) { if fi.moto || fi.caminhao || fi.hz - fi.capo < 0.8 { (fi.hz, fi.h) } else { (fi.capo, fi.h * CAPO_ALTO) } }
+
+/// O corpo que barra quem está à altura `y`: acima do capô, só a cabine.
+pub fn Carrinho.solido_em(c: Carrinho, y: f32) -> Solido {
+    let s = c.solido()
+    let (z, h) = capo_de(FROTA[c.tipo])
+    if y < c.y + h { return s }
+    let k = (z - s.hx) / 2.0
+    Solido { x: s.x + s.c * k, z: s.z + s.s * k, hx: (z + s.hx) / 2.0, ..s }
+}
+
+/// A altura da lataria nesse ponto, para subir nela: muito baixa fora do veículo, muito alta quando não dá (moto, ou andando).
+pub fn Carrinho.tampo(c: Carrinho, x: f32, z: f32) -> f32 {
+    let fi = FROTA[c.tipo]
+    let q = para_dentro(eixos(c), x, c.y, z)
+    if modulo(q[0]) > fi.hx + 0.03 || modulo(q[2]) > fi.hz + 0.03 { return -9999.0 }
+    if fi.moto || c.rapidez() > 0.3 { return 9999.0 }
+    if c.tem_vao() { return c.topo_em(x, z, 9999.0) }
+    let (frente, h) = capo_de(fi)
+    c.y + (if q[2] > frente { h } else { fi.h })
+}
+
 pub fn Carrinho.topo_em(c: Carrinho, x: f32, z: f32, lim: f32) -> f32 {
     let g: f32 = -9999.0
     if !c.tem_vao() {
         let fi = FROTA[c.tipo]
         let q = para_dentro(eixos(c), x, c.y, z)
+        let (frente, h) = capo_de(fi)
+        if q[2] > frente + 0.1 && q[2] < fi.hz && modulo(q[0]) < fi.hx && c.y + h <= lim { return c.y + h }
         let t = c.y + fi.h
         return if t <= lim && modulo(q[0]) < fi.hx + 0.1 && modulo(q[2]) < fi.hz * 0.6 { t } else { g }
     }

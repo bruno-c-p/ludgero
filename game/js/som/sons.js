@@ -112,6 +112,9 @@ varia('impacto_lata', 2, v => { const r = rng(960 + v), d = vazio(.45); soma(d, 
 R.ricochete = () => { const r = rng(970), d = tom(.55, t => 1500 + 3300 * Math.exp(-t / .16) + 60 * Math.sin(TAU * 38 * t), t => Math.min(1, t / .004) * Math.exp(-t / .16), [.3, .12]); soma(d, bate(filtra(branco(.5, r), 'bp', 3500, 2), .002, .1), 0, .15); return pontas(normaliza(d, .5), .001, .1); };
 
 const toco = (sem, modos, g = 1, dur = .16) => { const r = rng(sem), d = modal(dur, modos, bate(filtra(branco(.004, r), 'lp', 6000), .0004, .0012)); filtra(d, 'hp', 150); return pontas(normaliza(d, g), .0003, .03); };
+R.acerto = () => toco(76, [[1250, .03, 1], [2700, .02, .5], [4600, .01, .25]], .5, .1);
+R.acerto_cabeca = () => toco(77, [[2350, .06, 1], [4900, .035, .5], [7600, .015, .2]], .5, .16);
+R.acerto_fim = () => toco(78, [[520, .08, 1], [1250, .05, .8], [2700, .03, .35]], .7, .2);
 R.ui_foco = () => toco(71, [[1350, .028, 1], [2900, .018, .45], [4700, .01, .2]], .32, .08);
 R.ui_ok = () => toco(72, [[640, .07, 1], [1490, .045, .6], [2750, .03, .32], [4300, .016, .15]], .62);
 R.ui_volta = () => toco(73, [[430, .075, 1], [1010, .05, .55], [1900, .03, .25]], .55);

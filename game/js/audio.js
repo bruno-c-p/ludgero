@@ -219,6 +219,7 @@ export const sfx = {
   baque(x, y, z, forca = 1) { toca('baque', ...eu(x, y, z), { vol: .8 * forca, ref: 7, jit: .08 }); },
   shot(x, y, z) { const p = eu(x, y, z, 1.4), meu = x === undefined; toca('tiro', ...p, { vol: 1, ref: 14, rev: .35, max: 1200, jit: .04 }); if (meu && M.surf && ![0, 3, 6].includes(M.surf(p[0], p[2]))) toca('capsula', p[0], p[1] - 1.35, p[2], { vol: .2, ref: 4, em: .42 + Math.random() * .15, jit: .06 }); },
   hit(x, y, z, lata) { toca(lata ? 'impacto_lata' : 'impacto', x, y, z, { vol: .5, ref: 6, max: 160, jit: .12 }); if (!lata && Math.random() < .15) toca('ricochete', x, y, z, { vol: .3, ref: 8, em: .02, jit: .2 }); },
+  acerto(m) { toca2(m & 4 ? 'acerto_fim' : m & 2 ? 'acerto_cabeca' : 'acerto', .7, 'gente', m === 7 ? 1.25 : 1); },
   blip() { toca('tiro_seco', ...eu(), { vol: .5, ref: 5 }); },
   crash(vel = 8, x, y, z) { const p = eu(x, y, z, .6), n = vel < 6 ? 'leve' : vel < 12 ? 'media' : 'forte'; toca('batida_' + n, ...p, { vol: clamp(.45 + vel / 22, .45, 1), grupo: 'veic', ref: 9, rev: .25, max: 500, jit: .08, interno: x === undefined || (M.P?.car && Math.hypot(p[0] - M.P.x, p[2] - M.P.z) < 3) }); },
   gole(x, y, z) { toca('gole', x, y, z, { vol: .55, grupo: 'gente', ref: 5, jit: .06 }); },

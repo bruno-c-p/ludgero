@@ -100,6 +100,16 @@ Tiro entra por `Jogo.fura_em`, com o ponto e a direção no mundo: acha por onde
 
 `node tests/blood/destroi.mjs` confere tudo em sala, com `npx wrangler dev --port 8799` rodando em `servidor/`.
 
+## Tiro em gente
+
+Quem atira decide o acerto. O raio sai da câmera e `Jogo.mira_na_gente`, em `jogo/alvo.blood`, procura o primeiro dos 14 volumes presos aos ossos de cada pessoa (`MEMBROS`), na pose que está na tela. Só faz conta quando alguém atira. A cabeça tira 100, o tronco 55, a perna 40 e o braço 30. Pedestre tem 60 de vida e policial, 90. Com menos de 50 a pessoa cambaleia em vez de cair, a não ser que sobre menos de 20 de vida. Quem está em veículo continua com um volume só, de 55.
+
+Na sala o servidor corta em 60 o dano contra outro jogador, então a cabeça tira 60 dele. Mudar isso muda o servidor e o `PROTO`.
+
+O acerto aparece como um anel em volta da mira (`#marca`) e toca um som curto. O anel é branco no corpo, duplo e amarelo na cabeça, e vermelho no tiro que derruba de vez. Quando o alvo é outro jogador ele nunca fica vermelho, porque a vida dele só existe na tela dele.
+
+`node --test tests/propriedades/acerto.test.mjs` confere as regiões, o dano e a marca.
+
 ## Academias
 
 O corpo vai de -1 (seco) a 1 (musculoso), em `Jogo.forma`, e cada aparelho é uma linha de `ESTACOES` em `jogo/treino.blood`. Quanto cada ponto da malha cresce ou encolhe vem de `game/gente/musculo/<corpo>.bin`, feito por `python3 pipeline/musculo.py` e depois `python3 pipeline/blood/espreme.py game/gente/musculo`. O arquivo, de 4 a 7 KB, só é pedido quando alguém com aquele corpo tem músculo. O `.1` do sombreado de gente tem de ser igual ao `ALCANCE` do script. Teste: `npx wrangler dev --port 8799` em `servidor/` e `node tests/blood/academia.mjs`.

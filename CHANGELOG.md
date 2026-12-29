@@ -2,6 +2,10 @@
 
 ## Próxima versão
 
+**Tiro**
+- Quando o tiro pega em alguém, aparece um anel em volta da mira e toca um som curto: branco no corpo, duplo e amarelo na cabeça, vermelho quando derruba de vez.
+- O lugar do acerto conta. A cabeça derruba na hora pedestre e policial, o tronco tira o mesmo de antes, e perna e braço tiram menos. Tiro que passa rente não pega mais.
+
 **Caminhões**
 - Vinte caminhões brasileiros: MB L-1113 (MB1113), MB L 608 D (MB608), MB 710 (MB710), MB L-1620 (MB1620), MB Accelo 1117 (ACCELO), MB Atego 2429 (ATEGO), MB Actros 2651 (ACTROS), VW Delivery 11.180 (DELIVERY), VW Worker 26.220 (WORKER), VW Constellation 24.280 (CONSTEL), Ford F-4000 (F4000), Ford Cargo 2629 (CARGO), Volvo FH 540 (FH540), Volvo VM 290 (VM290), Scania 113 H (SC113), Scania 111 S (JACARE), Scania R 450 (R450), Iveco Daily (DAILY), DAF XF 530 (XF530), Hyundai HR (HYUNDAIHR). A palavra entre parênteses faz o caminhão aparecer.
 - Todos têm cabine por dentro, porta que abre, painel, som e peso próprios, com rodas duplas atrás e, nos trucados, o terceiro eixo. Cada um vem com uma carroceria: madeira, graneleiro, baú, caçamba basculante, tanque, gaiola boiadeira, prancha, coletor de lixo, betoneira ou só o cavalo.

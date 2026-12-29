@@ -19,11 +19,12 @@ pub struct Policia {
     pub vida: f32, pub paz: f32, pub dor: f32
     pub arma: bool, pub balas: u32, pub cd: f32
     pub soco: f32, pub tiro: f32, pub canhota: bool, acertou: bool, mirado: u32
+    pub marca: u32, pub marca_t: f32
     rotas: Vec<Rota>
 }
 
 pub fn Policia.nova() -> Policia {
-    Policia { calor: 0.0, estrelas: 0, sumiu: 0.0, foge: false, preso: 0.0, fim: 0.0, motivo: 0, aviso: "", aviso_t: 0.0, vida: 100.0, paz: 9.0, dor: 0.0, arma: false, balas: 48, cd: 0.0, soco: 9.0, tiro: 9.0, canhota: false, acertou: true, mirado: 0, rotas: [] }
+    Policia { calor: 0.0, estrelas: 0, sumiu: 0.0, foge: false, preso: 0.0, fim: 0.0, motivo: 0, aviso: "", aviso_t: 0.0, vida: 100.0, paz: 9.0, dor: 0.0, arma: false, balas: 48, cd: 0.0, soco: 9.0, tiro: 9.0, canhota: false, acertou: true, mirado: 0, marca: 0, marca_t: 9.0, rotas: [] }
 }
 
 pub fn Jogo.avisa(mut j: Jogo, t: str) {
@@ -114,6 +115,7 @@ pub fn Jogo.briga(mut j: Jogo, dt: f32) {
     j.pol.cd -= dt
     j.pol.soco += dt
     j.pol.tiro += dt
+    j.pol.marca_t += dt
     j.pol.aviso_t -= dt
     j.pol.dor = std.f32.max(0.0, j.pol.dor - dt * 2.0)
     if j.pol.vida < 60.0 && j.pol.paz > 6.0 { j.pol.vida = std.f32.min(60.0, j.pol.vida + dt * 4.0) }
@@ -220,6 +222,13 @@ priv fn Jogo.atropelado(mut j: Jogo) {
     }
 }
 
+/// O aviso de que o tiro pegou em alguém. `fim` é o tiro que derruba de vez; de quem é de outro jogador só se sabe quando é certo.
+priv fn Jogo.marca_acerto(mut j: Jogo, cabeca: bool, fim: bool) {
+    j.pol.marca = 1u32 | (if cabeca { 2u32 } else { 0u32 }) | (if fim { 4u32 } else { 0u32 })
+    j.pol.marca_t = 0.0
+    j.eco(ACERTO, 0.0, 0.0, 0.0, j.pol.marca.to_f32())
+}
+
 priv fn Jogo.atira(mut j: Jogo) {
     if j.pol.balas == 0 {
         j.pol.cd = 0.3
@@ -241,17 +250,9 @@ priv fn Jogo.atira(mut j: Jogo) {
     let h = j.gente.osso(j.av, 0, 14)
     let boca: [f32; 3] = [j.eu.x + h[0] * cy + h[2] * sy + d[0] * 0.3, j.eu.y + h[1] + d[1] * 0.3 + 0.03, j.eu.z + h[2] * cy - h[0] * sy + d[2] * 0.3]
     j.efeitos.clarao(boca[0], boca[1], boca[2])
-    let gente = NAO
     let sai = std.f32.max(1.0, (j.eu.x - o[0]) * d[0] + (j.eu.y + 1.2 - o[1]) * d[1] + (j.eu.z - o[2]) * d[2])
-    for i in 0..j.povo.l.len() {
-        let p = j.povo.l[i]
-        if p.faz == .Caido || (p.faz == .Amigo && j.sala.num_veiculo(p.id)) { continue }
-        let v: [f32; 3] = [p.x - o[0], p.y + 1.0 - o[1], p.z - o[2]]
-        let k = v[0] * d[0] + v[1] * d[1] + v[2] * d[2]
-        if k < sai || k > ate || hip(v[0] - d[0] * k, v[2] - d[2] * k) > 0.38 || modulo(v[1] - d[1] * k) > 0.95 { continue }
-        ate = k
-        gente = i
-    }
+    let (gente, perto, regiao) = j.mira_na_gente(o, d, sai, ate)
+    ate = perto
     let alvo = j.mira_nos_veiculos(o, d, sai, ate)
     let carro = alvo.carro
     if carro != NAO {
@@ -277,7 +278,9 @@ priv fn Jogo.atira(mut j: Jogo) {
     j.assusta(j.eu.x, j.eu.z, 45.0)
     if vaca != NAO { j.assusta_vaca(vaca) } else if gente != NAO {
         let p = j.povo.l[gente]
-        j.fere(gente, 55.0, d[0] * 3.0, d[2] * 3.0, false)
+        let dano = regiao.dano()
+        j.marca_acerto(regiao == .Cabeca, p.faz != .Amigo && p.vida <= dano)
+        j.fere(gente, dano, d[0] * 3.0, d[2] * 3.0, dano < 50.0)
         if p.faz != .Amigo { j.crime(if p.pm { 24.0 } else { 18.0 }, p.id, p.pm) }
     } else if carro != NAO {
         let pm = j.carros[carro].pm
@@ -291,10 +294,16 @@ priv fn Jogo.atira(mut j: Jogo) {
         match alvo.quem {
             .Ninguem => j.crime(if pm { 25.0 } else { 8.0 }, 0, false)
             .Motorista => {
+                let q = j.mots[carro]
+                q.ferido += 55.0
+                j.marca_acerto(false, q.morto(j.carros[carro]))
                 let id = j.fere_motorista(carro, 55.0, d[0] * 3.0, d[2] * 3.0)
                 j.crime(if pm { 24.0 } else { 18.0 }, id, pm)
             }
-            .Amigo(id) => j.acerta_amigo(id, 55.0, d[0] * 3.0, d[2] * 3.0)
+            .Amigo(id) => {
+                j.marca_acerto(false, false)
+                j.acerta_amigo(id, 55.0, d[0] * 3.0, d[2] * 3.0)
+            }
         }
     } else {
         if ate < alcance - 1.0 {

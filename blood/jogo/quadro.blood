@@ -228,7 +228,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     nave(mut j, pl, x, z)
     placa.Gl.liga(placa.COBERTURA)
     j.manda(j.p.retrato)
-    j.bosque.longe(j.p, j.oculto, pl, x, z)
+    j.bosque.longe(j.p, j.oculto, pl, x, z, if j.botao[DISTANCE] > 0.0 { j.botao[DISTANCE] } else { ALCANCE })
     placa.Gl.desliga(placa.COBERTURA)
     j.manda(j.p.ceu)
     placa.Gl.liga_vao(j.p.nada)
@@ -956,7 +956,7 @@ priv fn faixa_de(d: f32) -> u64 { if d < 95.0 { 4 } else if d < 210.0 { 3 } else
 
 const EMENDA: u32 = 1800
 
-// Places in Jogo.botao where one part of the picture gets its own weight. Zero follows Jogo.peso. GRASS turns the fine grass off.
+// Places in Jogo.botao where one part of the picture gets its own weight. Zero follows Jogo.peso. GRASS turns the fine grass off, and DISTANCE is how far blocks and flat trees are drawn, in metres.
 const BUILDINGS: u64 = 8
 const VEHICLES: u64 = 9
 const PEOPLE: u64 = 10
@@ -964,6 +964,7 @@ const OBJECTS: u64 = 11
 const TERRAIN: u64 = 12
 const SHADOW_MESH: u64 = 13
 const GRASS: u64 = 14
+const DISTANCE: u64 = 15
 
 pub fn Jogo.weight_of(j: Jogo, part: u64) -> f32 { if j.botao[part] > 0.0 { j.botao[part] } else { j.peso } }
 
@@ -1025,7 +1026,7 @@ priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64, t: Distancia
         let q = j.cid.quadras[i]
         let pc = if q.perto.fase == .Pronta { q.perto } else { q.longe }
         if pc.fase == .Pronta {
-            if pc.vaga.ni == 0 || !ve_caixa(pl, pc.caixa) { continue }
+            if pc.vaga.ni == 0 || !ve_caixa(pl, pc.caixa) || (j.botao[DISTANCE] > 0.0 && pc.caixa.longe(x, z) > j.botao[DISTANCE]) { continue }
             if !j.oculto.ve(pc.caixa) { continue }
             let n = faixa_de(pc.caixa.longe(x, z) * j.weight_of(BUILDINGS))
             let grossa = if q.perto.fase == .Pronta { GROSSAS - 1 } else { 4u64 }
@@ -1050,7 +1051,7 @@ priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64, t: Distancia
     if g != COMUM { return }
     for i in 0..j.cid.quadras.len() {
         let q = j.cid.quadras[i]
-        if q.perto.fase == .Pronta || q.longe.fase == .Pronta || q.fundo_fim == q.fundo_ini || q.caixa.longe(x, z) > 3000.0 || !t.tem(q.caixa.longe(x, z)) || !ve_caixa(pl, q.caixa) { continue }
+        if q.perto.fase == .Pronta || q.longe.fase == .Pronta || q.fundo_fim == q.fundo_ini || q.caixa.longe(x, z) > (if j.botao[DISTANCE] > 0.0 { j.botao[DISTANCE] } else { 3000.0f32 }) || !t.tem(q.caixa.longe(x, z)) || !ve_caixa(pl, q.caixa) { continue }
         j.folhas.quer(j.fundo.vaga, q.fundo_ini, q.fundo_fim - q.fundo_ini)
     }
 }

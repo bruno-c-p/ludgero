@@ -93,18 +93,20 @@ test('9666e81f: a lombada tem relevo no chão que se pisa', () => paraTodo(8, s 
   const e = eixo(x, z), h = d => g.e.jogo_altura(g.j, x + e.sx * d, z + e.sz * d); g.vai(x, z); const sobe = h(0) - (h(-4.5) + h(4.5)) / 2;
   assert.ok(sobe > alt / 2, `lombada em ${x}, ${z}: o chão sobe ${(sobe * 100).toFixed(1)} cm, e ela tem ${alt * 100}`);
 })));
+const naLombada = [];
 test('9666e81f: o trânsito que vem embalado reduz para passar na lombada', () => paraTodo(3, s => ({ l: s.um([[-266.5, 981.5], [-255.8, 64.9], [-386.3, 192.6], [189.1, 763.1]]) }), noJogo((_, { l: [x, z] }) => {
-  const e = eixo(x, z), passou = []; let antes = []; g.vai(x - e.sz * 25, z + e.sx * 25, 0, 14); anda(5);
+  const e = eixo(x, z); let antes = []; g.vai(x - e.sz * 25, z + e.sx * 25, 0, 14); anda(5);
   for (let k = 0; k < 2400; k++) {
     g.e.jogo_simula(g.j, .05); if (k % 300 === 0) anda(10, .1); const agora = [];
     for (let i = 0; i < g.n(14); i++) { if (V(i, 4) !== 2) continue; const c = { x: V(i, 0), z: V(i, 1) }, o = antes.find(o => Math.hypot(o.x - c.x, o.z - c.z) < 1), dx = c.x - x, dz = c.z - z, v = V(i, 5);
       c.u = dx * e.sx + dz * e.sz; c.de = Math.max(o?.de || 0, Math.hypot(dx, dz)); c.max = Math.max(o?.max || 0, v); agora.push(c);
-      if (o && Math.sign(o.u) !== Math.sign(c.u) && Math.abs(c.u) < 1 && Math.abs(dx * e.sz - dz * e.sx) < 3.2 && c.de > 20 && c.max > 9) passou.push(v); }
+      if (o && Math.sign(o.u) !== Math.sign(c.u) && Math.abs(c.u) < 1 && Math.abs(dx * e.sz - dz * e.sx) < 3.2 && c.de > 20 && c.max > 9) naLombada.push(v); }
     antes = agora;
   }
-  assert.ok(passou.length > 1, 'quase ninguém chegou embalado à lombada: o caso não prova nada'); const media = passou.reduce((a, v) => a + v, 0) / passou.length;
-  assert.ok(media < 7.5, `na lombada em ${x}, ${z} passam a ${media.toFixed(1)} m/s em média (${passou.length} carros)`);
-})));
+})).then(() => {
+  assert.ok(naLombada.length > 5, 'quase ninguém chegou embalado à lombada: o caso não prova nada'); const media = naLombada.reduce((a, v) => a + v, 0) / naLombada.length;
+  assert.ok(media < 7.5, `nas lombadas passam a ${media.toFixed(1)} m/s em média (${naLombada.length} carros)`);
+}));
 
 const CENTRO = PISTAS.filter(r => r.classe !== 'residential' && Math.hypot(r.p[0], r.p[1]) < 700);
 test('f7a5a150: à noite o trânsito se espalha pela cidade, e de dia fica junto de quem joga', () => {

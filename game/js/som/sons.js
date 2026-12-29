@@ -169,40 +169,6 @@ R.sino1 = () => sino(415.3, 302, 10);
 R.sino2 = () => sino(493.88, 303, 9);
 R.lascou = () => { const r = rng(310), d = vazio(1.4); soma(d, tom(1.2, t => 36 + 40 * Math.exp(-t / .05), t => Math.min(1, t / .004) * Math.exp(-t / .3)), 0, 1); soma(d, bate(filtra(marrom(1, r), 'lp', 160), .004, .15), 0, .5); return pontas(normaliza(d, .9), .001, .2); };
 
-function pio(dur, pts, { h = [.05], am = 0, amd = 0, sopro = 0, r, vib = 0 } = {}) {
-  const c = curva(pts.map(([t, f]) => [t * dur, f])), d = tom(dur, t => c(t) * (1 + vib * Math.sin(TAU * 27 * t)), t => { const x = t / dur; return Math.min(1, x / .12, (1 - x) / .2) ** .8 * (1 - amd + amd * (.5 + .5 * Math.sin(TAU * am * t))); }, h);
-  if (sopro && r) soma(d, bate(filtra(branco(dur, r), 'bp', c(dur / 2), 3), dur * .2, dur * .4), 0, sopro); return d;
-}
-function canto(notas, o = {}, alvo = .7) { let fim = 0; for (const n of notas) fim = Math.max(fim, n[0] + n[1]); const d = vazio(fim + .05); for (const [t, du, pts, v = 1] of notas) soma(d, pio(du, pts, o), t, v); return pontas(normaliza(d, alvo), .002, .02); }
-varia('sabia', 3, v => {
-  const r = rng(400 + v), M = [[[0, 2150], [.6, 2700], [1, 2550]], [[0, 2950], [.5, 2500], [1, 2250]], [[0, 2350], [.4, 3150], [1, 2650]], [[0, 1950], [1, 2300]], [[0, 2750], [.5, 2850], [1, 2400]], [[0, 3050], [.3, 2600], [1, 2800]]];
-  const mot = [0, 1, 2, 3].map(() => r.de(M)), notas = []; let t = 0;
-  for (let rep = 0; rep < 3 + (v & 1); rep++) { for (let i = 0; i < mot.length; i++) { const du = r.f(.17, .27); notas.push([t, du, mot[i].map(([a, f]) => [a, f * (1 + r.s() * .015)]), r.f(.7, 1)]); t += du + r.f(.07, .13); } t += r.f(.18, .35); if (r() < .4) mot[r() * 4 | 0] = r.de(M); }
-  return canto(notas, { h: [.05, .015], vib: .006 });
-});
-R.bemtevi0 = () => canto([[0, .07, [[0, 2250], [1, 2500]], .7], [.13, .075, [[0, 2750], [1, 2550]], .8], [.25, .34, [[0, 2600], [.12, 3350], [1, 2450]], 1]], { h: [.6, .35, .2, .1], am: 143, amd: .4 });
-R.bemtevi1 = () => canto([[0, .42, [[0, 2700], [.1, 3450], [1, 2350]], 1]], { h: [.6, .35, .2, .1], am: 151, amd: .45 });
-varia('pardal', 3, v => { const r = rng(420 + v), notas = []; let t = 0; for (let i = 0, n = 3 + (r() * 5 | 0); i < n; i++) { const a = r.f(2700, 3300), b = r.f(4300, 5200), c = r.f(3200, 3900); notas.push([t, r.f(.07, .11), r() < .5 ? [[0, a], [.4, b], [1, c]] : [[0, b], [.5, c], [1, a]], r.f(.5, 1)]); t += r.f(.14, .42); } return canto(notas, { h: [.35, .15, .05], am: 90, amd: .15 }); });
-R.rolinha = () => { const notas = []; for (let i = 0; i < 6; i++) { const t = i * .98; notas.push([t, .12, [[0, 555], [1, 600]], .7], [t + .2, .26, [[0, 610], [.3, 600], [1, 540]], 1]); } return canto(notas, { h: [.1, .03] }, .5); };
-R.joaodebarro = () => { const r = rng(440), notas = []; let t = 0; for (let i = 0; i < 30; i++) { const x = i / 29, vao = .085 + .15 * Math.abs(x - .45) ** 1.3 * 2.2; notas.push([t, .065, [[0, 3500 * (1 + r.s() * .03)], [1, 2450]], .45 + .55 * Math.sin(Math.PI * x)]); t += vao; } return canto(notas, { h: [.35, .12, .04] }); };
-R.queroquero = () => { const r = rng(450), notas = []; let t = 0; for (let i = 0; i < 7; i++) { notas.push([t, .15, [[0, 2550], [.3, 3150], [1, 2250]], r.f(.7, 1)]); t += .27 - i * .012; } return canto(notas, { h: [.7, .5, .3, .2, .1], am: 190, amd: .5 }); };
-R.ticotico = () => { const notas = [[0, .28, [[0, 4500], [1, 4550]], .9], [.4, .26, [[0, 5250], [1, 4200]], 1]]; for (let i = 0; i < 9; i++) notas.push([.78 + i * .07, .05, [[0, i & 1 ? 4000 : 5100], [1, i & 1 ? 4700 : 4300]], .7]); return canto(notas, { h: [.03] }, .6); };
-R.corruira = () => { const r = rng(470), notas = []; let t = 0, f = 3500; for (let i = 0; i < 26; i++) { const g = clamp(f * r.f(.72, 1.42), 2400, 6600); notas.push([t, .055, [[0, f], [1, g]], r.f(.5, 1)]); f = g; t += r.f(.07, .095); } return canto(notas, { h: [.1, .03] }, .6); };
-
-function grilo(sem, fc, taxa, dur = 5) {
-  const r = rng(sem), d = vazio(dur); let t = r.f(.05, .3);
-  while (t < dur - .2) { if (r() < .06) { t += r.f(.6, 1.5); continue; } const n = r() < .25 ? 4 : 3; for (let k = 0; k < n; k++) soma(d, tom(.017, x => fc * (1 - .035 * x / .017), x => Math.sin(Math.PI * x / .017) ** .8 * (.7 + .3 * k / n), [.04]), t + k * .027, 1); t += 1 / taxa * r.f(.93, 1.08); }
-  return { d: normaliza(d, .5), laco: 1 };
-}
-R.grilo0 = () => grilo(501, 4350, 2.1); R.grilo1 = () => grilo(502, 4720, 2.6); R.grilo2 = () => grilo(503, 5080, 1.8);
-R.grilos = () => {
-  const r = rng(510), s = 6.5, d = vazio(s);
-  for (let g = 0; g < 16; g++) { const fc = r.f(3800, 5600), taxa = r.f(1.6, 3), a = r.f(.15, .5); let t = r() / taxa; while (t < s - .1) { for (let k = 0; k < 3; k++) soma(d, tom(.017, x => fc * (1 - .03 * x / .017), x => Math.sin(Math.PI * x / .017)), t + k * .027, a); t += 1 / taxa * r.f(.95, 1.06); } }
-  const tri = tom(s, () => 3120, t => Math.sin(Math.PI * ((t * 43) % 1)) ** 2, [.03]), m = lento(s, .4, r); for (let i = 0; i < tri.length; i++) tri[i] *= .12 + .2 * m[i]; soma(d, tri); filtra(d, 'lp', 7500); return LACO(d, .5);
-};
-R.ra = () => { const r = rng(520), d = vazio(1.2); for (const t of [0, .3, .42, .82]) soma(d, tom(.03, x => 2300 - 9000 * x, x => Math.sin(Math.PI * x / .03) ** .5, [.4, .2]), t, r.f(.6, 1)); return pontas(normaliza(d, .5), .001, .01); };
-R.sapo = () => { const d = tom(1.7, t => 690 + 30 * Math.sin(TAU * 1.5 * t), t => Math.sin(Math.PI * t / 1.7) ** .6 * Math.sin(Math.PI * ((t * 22) % 1)) ** 1.5, [.45, .25, .1]); return pontas(normaliza(d, .5), .002, .02); };
-
 R.drone = () => { const r = rng(733), s = 3.4, n = vazio(s), ar = filtra(rosa(s, r), 'bp', 2300, .7); for (const f of [184, 189.3, 193.1, 199.6]) { const w = lento(s, 5, r); let p = r(); const F = Array.from({ length: 16 }, (_, h) => [h + 1, r() * TAU, (h % 2 ? 1 : .62) / (h + 1) ** .85]); for (let i = 0; i < n.length; i++) { p += f * (1 + (w[i] - .5) * .012) / SR; let v = 0; for (const [h, a, g] of F) v += Math.sin(TAU * p * h + a) * g; n[i] += v; } } filtra(n, 'hp', 160); filtra(n, 'pk', 1500, 1.1, 5); return LACO(mistura([n, 1], [ar, .42]), .5); };
 
 R.folhas = () => { const r = rng(601), s = 8.6, d = filtra(rosa(s, r), 'hp', 1700, .7, 0, SR, 2); filtra(d, 'pk', 5200, .6, 5); filtra(d, 'lp', 10500); soma(d, filtra(rosa(s, r), 'bp', 750, .5), 0, .22); const a = lento(s, 15, r), b = lento(s, 1.4, r); for (let i = 0; i < d.length; i++) d[i] *= (.75 + .5 * a[i]) * (.65 + .7 * b[i]); return LACO(d, .6); };

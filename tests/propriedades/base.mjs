@@ -1,11 +1,15 @@
 import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
 import { registerHooks } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { DatabaseSync } from 'node:sqlite';
+import { GENERATED } from '../../pipeline/blood/adopt.mjs'; import { staleWasm } from '../../pipeline/blood/built.mjs'; import { gameAt } from '../../pipeline/blood/game_at.mjs';
 
 export const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), REV = process.env.LUDGERO_REV || '';
 const mudou = new Set(REV ? execFileSync('git', ['diff', '--name-only', '--no-renames', REV, '--', 'game', 'servidor'], { cwd: RAIZ, encoding: 'utf8', maxBuffer: 1 << 28 }).split('\n') : []);
+// A commit from before the generated files left git carries its own.
+const antiga = REV && execFileSync('git', ['ls-tree', '--name-only', REV, '--', 'game/blood/jogo.wasm'], { cwd: RAIZ, encoding: 'utf8' }).trim() !== '';
+if (!REV && !process.env.LUDGERO_WASM) { const porque = staleWasm(); if (porque) throw new Error(porque); }
 export function le(f) {
-  f = path.posix.normalize(f); if (!mudou.has(f)) { const c = path.join(RAIZ, f); return fs.existsSync(c) ? fs.readFileSync(c) : null; }
-  try { return execFileSync('git', ['show', `${REV}:${f}`], { cwd: RAIZ, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return null; }
+  f = path.posix.normalize(f); if (!mudou.has(f) && !(REV && GENERATED.includes(f))) { const c = path.join(RAIZ, f); return fs.existsSync(c) ? fs.readFileSync(c) : null; }
+  try { return execFileSync('git', ['show', `${REV}:${f}`], { cwd: RAIZ, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return REV && GENERATED.includes(f) && !antiga ? fs.readFileSync(path.join(gameAt(REV, false), '..', f)) : null; }
 }
 
 const encolhe = new WeakSet();
@@ -32,11 +36,12 @@ const modulo = () => modulo.m ??= new WebAssembly.Module(process.env.LUDGERO_WAS
 const FECHADOS = new RegExp(/pagina_pede: .*?busca\(u\)\.then\(b => \/(.+?)\/\.test\(u\)/.exec(process.env.PONTE === 'hoje' ? fs.readFileSync(path.join(RAIZ, 'game/blood/ponte.js')) : le('game/blood/ponte.js'))?.[1].replaceAll('\\/', '/') || '^$');
 const infla = b => { if (b[0] !== 31 || b[1] !== 139) return b; try { const r = zlib.gunzipSync(b); return b.readUInt32LE(b.length - 4) === r.length ? r : b; } catch { return b; } };
 // `demora` alonga a abertura em tantos quadros em que nada chega. O relógio da página para neles, porque a hora de verdade decide o semáforo.
-export function abreJogo({ data = 1.79e9, celular = 1, peso = 2, troca = (_, b) => b, demora = 0 } = {}) {
-  let e, nid = 1, relogio = 1000; const fotos = [], pedidos = [], sai = [], relatos = [], textos = [], perdidos = [], U8 = () => new Uint8Array(e.memory.buffer), texto = (p, n) => Buffer.from(U8().subarray(p >>> 0, (p >>> 0) + n)).toString();
+export function abreJogo({ data = 1.79e9, celular = 1, peso = 2, troca = (_, b) => b, demora = 0, caps = (d, find) => find(d) } = {}) {
+  let e, found, nid = 1, relogio = 1000; const fotos = [], pedidos = [], capJobs = [], sai = [], relatos = [], textos = [], perdidos = [], U8 = () => new Uint8Array(e.memory.buffer), texto = (p, n) => Buffer.from(U8().subarray(p >>> 0, (p >>> 0) + n)).toString();
   const faz = {
     pagina_pede: (id, p, n) => { pedidos.push([id, texto(p, n).split('+')[0]]); },
     pagina_pede_pontos: id => { pedidos.push([id, '', new Uint8Array(4 * 2048 * 2048)]); },
+    pagina_find_caps: (id, p, n) => { capJobs.push([id, new Float32Array(e.memory.buffer, p >>> 0, n >>> 0).slice()]); }, pagina_caps_found: (p, n) => { found = new Float32Array(e.memory.buffer, p >>> 0, n >>> 0).slice(); },
     pagina_abre: (id, p, n) => { const b = Buffer.from(U8().subarray(p >>> 0, (p >>> 0) + n)); pedidos.push([id, '', b[0] === 31 && b[1] === 139 ? zlib.gunzipSync(b) : b]); },
     pagina_celular: () => celular, pagina_cabe: () => 1, gl_programa_pronto: () => 1, pagina_agora: () => relogio, pagina_data: () => data + relogio / 1000, pagina_fotos: () => fotos.length, pagina_pede_foto: id => { fotos.push(id); }, pagina_abre_foto: id => { fotos.push(id); }, pagina_envia: (p, n) => { sai.push(texto(p, n)); },
     pagina_texto: (k, p, n) => { textos[k] = texto(p, n); },
@@ -47,7 +52,8 @@ export function abreJogo({ data = 1.79e9, celular = 1, peso = 2, troca = (_, b) 
   const j = e.jogo_novo(), PEDACO = 1 << 18; let baixados = 0; e.jogo_peso?.(j, peso);
   const comBytes = (d, f) => { const p = e.blood_alloc(Math.max(d.length, 1), 16) >>> 0; U8().set(d, p); try { return f(p, d.length); } finally { e.blood_free(p, Math.max(d.length, 1)); } };
   const entrega = (id, d) => { for (let k = 0; !k || k < d.length; k += PEDACO) comBytes(d.subarray(k, k + PEDACO), (p, n) => e.jogo_chegou(j, id, d.length, p, n)); };
-  const recebe = () => { for (const id of fotos.splice(0)) e.jogo_foto?.(j, id, 1); for (let i = 0; i < pedidos.length; i++) {
+  const floats = (d, f) => comBytes(new Uint8Array(d.buffer), p => f(p, d.length)), findCaps = d => { floats(d, (p, n) => e.jogo_find_caps(p, n)); return found; };
+  const recebe = () => { for (const [id, d] of capJobs.splice(0)) floats(caps(d, findCaps), (p, n) => e.jogo_capped(j, id, p, n)); for (const id of fotos.splice(0)) e.jogo_foto?.(j, id, 1); for (let i = 0; i < pedidos.length; i++) {
     const [id, u, b] = pedidos[i]; if (e.jogo_aceita && !e.jogo_aceita(j, id)) continue; pedidos.splice(i--, 1);
     let d = b || le(path.posix.join('game/blood', u)); if (!d) { perdidos.push(u); continue; } if (u && (d = troca(u, d)) && !FECHADOS.test(u)) d = infla(d); if (d) { entrega(id, d); baixados++; }
   } e.jogo_baixou?.(j, baixados); };

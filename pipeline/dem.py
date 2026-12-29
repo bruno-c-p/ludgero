@@ -17,13 +17,13 @@ from pyproj import Transformer
 R=np.load('relevo.npz'); PE,LG=(np.cumsum(R[k].astype(np.int32),axis=1)/20. for k in('perto','longe')); AL=R['altura']/5.; AL[AL>50.9]=np.nan
 TR=Transformer.from_crs(4326,31982,always_xy=True)
 def px(x,z,o): e,n=TR.transform(*ll(np.asarray(x,float),np.asarray(z,float))); return (e-o[0])/o[2]-.5,(o[1]-n)/o[2]-.5
-def borda(c,r,s,w): return np.clip(np.minimum(np.minimum(c,s[1]-1-c),np.minimum(r,s[0]-1-r))/w,0,1)
+def edge_weight(c,r,s,w): return np.clip(np.minimum(np.minimum(c,s[1]-1-c),np.minimum(r,s[0]-1-r))/w,0,1)
 def samp(x,z):
   h=samp_srtm(x,z); 
   for A,o,w in((LG,R['lo'],40),(PE,R['po'],60)):
-    c,r=px(x,z,o); k=borda(c,r,A.shape,w); h=h*(1-k)+map_coordinates(A,[r,c],order=1,mode='nearest')*k
+    c,r=px(x,z,o); k=edge_weight(c,r,A.shape,w); h=h*(1-k)+map_coordinates(A,[r,c],order=1,mode='nearest')*k
   return h
-def altura(x,z):
+def height_above_ground(x,z):
   c,r=px(x,z,(R['po'][0],R['po'][1],1.)); v=map_coordinates(AL,[r,c],order=0,mode='constant',cval=np.nan); return v
 if __name__=='__main__':
   g=np.arange(-4500,4501,30.); gx,gz=np.meshgrid(g,g); h=samp(gx,gz)

@@ -18,7 +18,7 @@ const PLACES = [['avenida', 29.5, -70.3, -2.29], ['betoneira', -499, 9, -1.571]]
 
 export async function mede({ e, jogo, tela, gl, versao, cena, ouve, faz, quadro, ajusta }) {
   const n = k => e.jogo_numero(jogo, k), inFrame = f => new Promise(/** @param {(v?: any) => void} r */ r => faz(() => { f(); r(); })), key = (k, on) => inFrame(() => e.jogo_tecla(jogo, k, on)), px = new Uint8Array(4);
-  const box = document.createElement('div'); box.style.cssText = 'position:fixed;inset:auto 0 0 0;z-index:99;background:#0b0f14;color:#fff;font:14px/1.45 system-ui,sans-serif;padding:10px 18px;overflow:auto;max-height:100%'; const say = t => { box.textContent = t; };
+  const box = document.createElement('div'); box.style.cssText = 'position:fixed;inset:auto 0 0 0;z-index:99;background:#0b0f14;color:#fff;font:17px/1.5 system-ui,sans-serif;padding:12px 22px;overflow:auto;max-height:100%'; const say = t => { box.textContent = t; };
   document.body.append(box); say('Medindo: espera a cidade abrir');
   const ready = async () => { for (let i = 0; i < 300 && (await wait(50), n(GAME.placeReady) !== 1); i++); await wait(2500); };
 
@@ -58,7 +58,7 @@ export async function mede({ e, jogo, tela, gl, versao, cena, ouve, faz, quadro,
   row([' ']); row(['Em movimento, em ms', 'metade até', '95% até', '99% até', 'pior', 'tempo abaixo de 30 fps'], true); const stats = {}; for (const [k, l] of Object.entries(moments)) { const h = stats[k] = histogram(l); row([`${k} (${h.frames} quadros)`, v1(h.p50), v1(h.p95), v1(h.p99), v1(h.worst), Math.round(h.late * 100) + '%']); }
   row([' ']); row(['Os piores quadros', 'ms', 'processador', 'MB enviados', 'carros', 'gente'], true); const worst = Object.entries(moments).flatMap(([k, l]) => l.map(f => ({ ...f, where: k }))).sort((a, b) => b.ms - a.ms).slice(0, 6); for (const f of worst) row([`${f.where}, aos ${v1(f.t)} s`, v1(f.ms), v1(f.js), v1(f.mb), f.cars, f.people]);
   const heaviest = Object.keys(NAMES).reduce((a, b) => names.reduce((s, p) => s + parts[p][b], 0) > names.reduce((s, p) => s + parts[p][a], 0) ? b : a);
-  const title = document.createElement('div'), foot = document.createElement('div'); title.style.cssText = 'font-size:18px;font-weight:700;margin-bottom:6px'; title.textContent = `O que mais pesa: ${NAMES[heaviest]}`; foot.style.marginTop = '8px';
+  const title = document.createElement('div'), foot = document.createElement('div'); title.style.cssText = 'font-size:22px;font-weight:700;margin-bottom:6px'; title.textContent = `O que mais pesa: ${NAMES[heaviest]}`; foot.style.marginTop = '8px';
   foot.textContent = `${window.PLACA()} · tela ${tela.width}×${tela.height}, cena ${Math.round(tela.width * cena())}×${Math.round(tela.height * cena())} · ${many ? 'com' : 'sem'} desenho em grupo · ${navigator.userAgent.match(/(Firefox|Edg|OPR|Chrome|Version)\/[\d.]+/)?.[0] || ''} · ${navigator.hardwareConcurrency} núcleos · Blood ${versao}. Manda um print deste quadro.`;
   box.textContent = ''; box.style.inset = '0'; box.append(title, table, foot); window.BOTTLENECK = { parts, stats, worst, heaviest, drove };
 }

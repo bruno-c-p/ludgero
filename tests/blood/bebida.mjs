@@ -26,13 +26,15 @@ async function mesa() {
   await passa(p, 6); const depois = await n(p, 52); confere(depois > .1 && depois < .4, 'acorda de ressaca', depois.toFixed(2));
   await p.evaluate(([x, z]) => vai(x, z), QUIOSQUE); await p.evaluate(() => T.e.jogo_grana(T.jogo, 3)); await aperta(p, 'KeyE'); await aperta(p, 'Digit1'); confere(await n(p, 51) === 3, 'liso não compra', await p.locator('#toast').textContent());
   await p.evaluate(() => T.e.jogo_tempo(T.jogo, 0, 15.999)); await passa(p, 2); confere(await n(p, 51) === 23, 'na hora cheia vem o Pix', String(await n(p, 51)));
+  if (await n(p, 54) !== 1) await aperta(p, 'KeyE'); await aperta(p, 'ArrowDown'); await aperta(p, 'Enter'); confere(await n(p, 51) === 17, 'seta e Enter compram a cachaça', String(await n(p, 51)));
   await p.close();
 }
 async function dedo() {
   const p = await abre({ viewport: { width: 750, height: 342 }, hasTouch: true, isMobile: true });
   await p.evaluate(([x, z]) => vai(x, z), QUIOSQUE); await p.locator('#tela').tap({ position: { x: 380, y: 150 } }); await passa(p, .2); confere(await p.locator('#usa').isVisible(), 'aparece o botão'); await foto(p, 'dedo-perto');
   await p.locator('#usa').tap({ timeout: 4000 }); await passa(p, .2); confere(await p.locator('#balcao').isVisible(), 'o toque abre a lista'); await foto(p, 'dedo-lista');
-  const altos = await p.locator('#opcoes button').evaluateAll(l => l.map(e => e.getBoundingClientRect()).map(r => [r.height, r.bottom <= innerHeight, r.left >= 0])); confere(altos.length === 4 && altos.every(([h, a, e]) => h >= 40 && a && e), 'os botões cabem na tela', JSON.stringify(altos));
+  const altos = await p.locator('#opcoes button').evaluateAll(l => [...l, document.getElementById('balcaox')].map(e => e.getBoundingClientRect()).map(r => [r.height, r.bottom <= innerHeight, r.left >= 0])); confere(altos.length === 5 && altos.every(([h, a, e]) => h >= 43.9 && a && e), 'os botões cabem na tela', JSON.stringify(altos));
+  const livre = await p.evaluate(() => { const b = document.getElementById('balcao').getBoundingClientRect(), g = document.getElementById('grana').getBoundingClientRect(); return { meio: b.left > innerWidth * .56, dinheiro: b.left > g.right + 8 || b.top > g.bottom + 8 }; }); confere(livre.meio && livre.dinheiro, 'o balcão não cobre o personagem nem o dinheiro', JSON.stringify(livre));
   await p.locator('#opcoes button').nth(1).tap({ timeout: 4000 }); await passa(p, .3); confere(await n(p, 51) === 194, 'o toque compra a cachaça', String(await n(p, 51)));
   await p.evaluate(() => T.e.jogo_grana(T.jogo, 1)); await passa(p, 3);
   await p.evaluate(() => { window.AVISO = new Promise(r => { const fim = Date.now() + 60000, mede = () => { const t = document.getElementById('toast'), some = !/^Tá liso/.test(t.textContent) || +getComputedStyle(t).opacity < .9; if (some && Date.now() < fim) return requestAnimationFrame(mede); const a = t.getBoundingClientRect(), b = document.getElementById('balcao').getBoundingClientRect(), z = i => +getComputedStyle(document.getElementById(i)).zIndex; r({ texto: t.textContent, some, cobre: a.bottom > b.top && a.top < b.bottom, fora: a.bottom > innerHeight || a.left < 0 || a.right > innerWidth, porCima: z('hud') > z('balcao') }); }; mede(); }); });

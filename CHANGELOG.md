@@ -30,6 +30,7 @@
 
 **Versão em Blood**
 - O boneco passa por cima das coisas. Correndo contra uma mureta ou grade de até 1,1 m, ele salta apoiando a mão, sem parar. Com o pulo, agarra a borda de um muro de até uns 2,2 m, sobe e fica em pé em cima, e dali desce para o outro lado. Vale também para o capô e o teto de carro parado. Na sala, a turma vê o movimento.
+- Buzina nova: o carro toca duas cornetas juntas, o Fusca é mais agudo e fraco, a moto tem uma nota só e o caminhão tem corneta a ar grave. Toca enquanto a tecla está apertada, e a dos outros carros é a do veículo deles, no lugar em que eles estão.
 - Opções agora vem em quatro grupos e tem mais ajustes: limite de quadros, FPS na tela, qualidade e distância das sombras, efeitos de imagem um por um e, no celular, suavização de bordas. Quem não mexer vê o jogo como antes.
 - No computador o jogo abre baixando quase 7 MB a menos: o relevo mais fino das paredes e do chão chega logo depois de abrir.
 - O mapa carrega em pedaços em volta de quem joga: relevo, piso, mata, grama, muros e fios de longe entram e saem da memória conforme a pessoa anda. O jogo ocupa menos memória, e o mapa pode crescer sem pesar.

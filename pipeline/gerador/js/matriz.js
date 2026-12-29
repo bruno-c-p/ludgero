@@ -38,7 +38,7 @@ diffuseColor.rgb=vec3(0.); iC=c; }`;
 const IFE = `{ vec3 n=lc(wN_); vec3 k=iC*luz(iq,n); if(iT>0.){ vec3 r=reflect(iv,normalize(mix(vec3(0.,1.,0.),n,step(.5,vP.x)*step(vP.x,7.)+.0))); float f=.05+.6*pow(1.-max(-dot(iv,n),0.),4.); k+=cena(iq,vec3(r.x,abs(r.y),r.z))*f*iT*smoothstep(-.2,.6,n.y); } totalEmissiveRadiance=k+iE; }`;
 
 export function addChurch(scene, veg, y0, ry) {
-  const { quadro: frame, sol } = kit; kit.comeca(veg);
+  const { quadro: frame, sol } = kit; kit.begin(veg);
   frame(...praçaMundo(-10.9, 0), ...praçaMundo(10.9, 0), 53, (L) => {
     const F = kit.F; let G = kit.G; const M0 = G.m.clone().multiply(new THREE.Matrix4().makeTranslation(L / 2, 0, 0)); G.m = M0; const o0 = [M0.elements[12], M0.elements[13], M0.elements[14]]; uMz.value.set(...o0, 0); uMr.value.set(Math.cos(ry), Math.sin(ry));
     const S = (a, b, c, d, e, f, o) => sol(a + L / 2, b + L / 2, c, d, e, f, o);

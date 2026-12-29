@@ -37,7 +37,7 @@ export class DroneBody {
   poe(x, y, z, yaw, pit, rol, spin, k, dt) {
     const g = this.g; g.visible = k > .01; g.position.set(x, y, z); g.rotation.set(pit, yaw, rol); g.scale.setScalar(1.18 * max(.01, k)); this.f += dt * (6 + spin * 62); this.pas.forEach((p, i) => { p.rotation.y = (i % 3 ? -1 : 1) * this.f + i; }); this.disco.visible = spin > .35; this.t += dt; this.luz.material.color.setScalar(this.t % 1.1 < .14 || this.t % 1.1 > .26 && this.t % 1.1 < .36 ? 9 : 1.6);
   }
-  controle(h, on) { const c = this.ctl; if (!on) { c.visible = false; return; } const g = h.g; c.visible = g.visible; V.set(0, 1.115, .375).applyEuler(g.rotation).add(g.position); c.position.copy(V); c.rotation.order = 'YXZ'; c.rotation.set(-.62, g.rotation.y, 0); }
+  holdRemote(h, on) { const c = this.ctl; if (!on) { c.visible = false; return; } const g = h.g; c.visible = g.visible; V.set(0, 1.115, .375).applyEuler(g.rotation).add(g.position); c.position.copy(V); c.rotation.order = 'YXZ'; c.rotation.set(-.62, g.rotation.y, 0); }
   some() { this.g.visible = this.ctl.visible = false; }
   tira() { this.some(); this.sc.remove(this.g, this.ctl); this.luz.material.dispose(); }
 }
@@ -52,7 +52,7 @@ class Arms {
   }
 }
 const hand = (h, n, v) => h.bone(n).getWorldPosition(v), W = new THREE.Vector3(), FINGERS = ['R Finger01', 'R Finger11', 'R Finger21', 'R Finger31'];
-const BELLY = .034, inHand = h => { let y = -1e9; V.set(0, 0, 0); for (const n of FINGERS) { h.osso(n, W); y = max(y, W.y); V.addScaledVector(W, 1 / FINGERS.length); } V.y = y + BELLY; return V; };
+const BELLY = .034, inHand = h => { let y = -1e9; V.set(0, 0, 0); for (const n of FINGERS) { h.boneId(n, W); y = max(y, W.y); V.addScaledVector(W, 1 / FINGERS.length); } V.y = y + BELLY; return V; };
 
 function free(p, dx, dy, dz) { const L = hypot(dx, dy, dz); if (L < 1e-5) return 1; const k = (L + MIDDLE) / L, a = p.x + dx * k, b = p.y + dy * k, c = p.z + dz * k, f = G.pronto(p.x, p.z) && G.pronto(a, c) ? lineOfSight(p.x, p.y, p.z, a, b, c) : rayBlocked(p.x, p.y, p.z, a, b, c); return f >= 1 ? 1 : clamp((f * (L + MIDDLE) - MIDDLE) / L); }
 const floor = (x, z) => surf(x, z) === 6 ? max(H(x, z), riverY(x, z)) + .7 : H(x, z) + MIDDLE;
@@ -66,7 +66,7 @@ function move(p, dt) {
 
 const STILL = { mx: 0, mz: 0, run: 0, walk: 0, jump: 0, down: 0, aim: 0, fire: 0, fp: 0 };
 export const drone = {
-  est: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pit: 0, rol: 0, giro: 0, k: 0, t: 0, lente: 0, voos: 0, br: new Arms(),
+  est: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pit: 0, rol: 0, giro: 0, k: 0, t: 0, lente: 0, flightCount: 0, br: new Arms(),
   get voa() { return this.est === 1 || this.est === 2; },
   init(sc) {
     this.a = new DroneBody(sc); G.drone = this; document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: './drone.css' })); const e = this.el = document.createElement('div'); e.id = 'dr';
@@ -74,60 +74,60 @@ export const drone = {
   },
   aperta() {
     const P = G.P; if (this.est === 2) return this.volta(); if (this.est === 3 && !P.car && !P.carona && !P.enter && !P.dead) { if (this.longe() > 6) { this.est = 2; this.t = 9; this.wpn = P.wpn; } return; } if (this.est) return;
-    if (P.car || P.carona) return ui.toast('Desce primeiro pra soltar o drone.'); if (P.dead || P.enter || P.caido > 0 || P.lev > 0 || P.st === 'air' || P.st === 'fall') return; if (P.st === 'swim') return ui.toast('Dentro da água não dá pra soltar o drone.'); if (P.em) return ui.toast('Desce do veículo pra soltar o drone.');
-    prepareBodies(P.x, P.z); if (lineOfSight(P.x, P.y + 1.5, P.z, P.x, P.y + 7, P.z) < 1) return ui.toast('Tem teto em cima. Solta o drone num lugar aberto.'); this.est = 1; this.t = 0; this.giro = this.k = 0; this.wpn = P.wpn; this.hp = P.hp; this.voos++; this.vx = this.vy = this.vz = this.pit = this.rol = 0;
+    if (P.car || P.carona) return ui.toast('Desce primeiro pra soltar o drone.'); if (P.dead || P.enter || P.fallenTime > 0 || P.lev > 0 || P.st === 'air' || P.st === 'fall') return; if (P.st === 'swim') return ui.toast('Dentro da água não dá pra soltar o drone.'); if (P.em) return ui.toast('Desce do veículo pra soltar o drone.');
+    prepareBodies(P.x, P.z); if (lineOfSight(P.x, P.y + 1.5, P.z, P.x, P.y + 7, P.z) < 1) return ui.toast('Tem teto em cima. Solta o drone num lugar aberto.'); this.est = 1; this.t = 0; this.giro = this.k = 0; this.wpn = P.wpn; this.hp = P.hp; this.flightCount++; this.vx = this.vy = this.vz = this.pit = this.rol = 0;
   },
   longe() { const P = G.P; return hypot(this.x - P.pos[0], this.z - P.pos[2]); },
   volta(put) { if (this.est === 1) { this.est = 4; this.t = 0; } else if (this.est === 2) { this.est = 3; this.t = 0; const P = G.P, I = G.I; if (!P.car) { I.yaw = Math.atan2(this.x - P.x, this.z - P.z); I.pitch = clamp(Math.atan2(this.y - P.y - 1.5, this.longe() || 1), -.12, .16); } } G.P.wpn = this.wpn || 0; if (put) ui.toast(put); },
   fim() { if (this.voa) G.P.wpn = this.wpn || 0; this.est = 0; this.k = 0; this.a.some(); },
-  entrada(I) { return this.voa ? { ...STILL, yaw: G.P.yaw, pitch: 0, cam: I.cam } : I; },
+  enterAt(I) { return this.voa ? { ...STILL, yaw: G.P.yaw, pitch: 0, cam: I.cam } : I; },
   passo(dt, I) {
     const P = G.P, h = P.h; let pose = null; if (this.est) {
-      this.t += dt; const freeHand = !P.car && !P.carona && !P.enter && !P.dead && !(P.caido > 0) && !(P.lev > 0) && P.st !== 'swim';
+      this.t += dt; const freeHand = !P.car && !P.carona && !P.enter && !P.dead && !(P.fallenTime > 0) && !(P.lev > 0) && P.st !== 'swim';
       if (this.voa) { if (!freeHand) this.volta(); else if (P.hp < this.hp - .5) this.volta('Tão mexendo contigo! O drone tá voltando.'); else P.wpn = 0; this.hp = P.hp; } if (this.est > 1 && this.longe() > RANGE + 150) this.fim();
-      if (this.est === 1) { pose = this.t < .45 ? 'tira' : 'ergue'; P.yaw += wrapA(I.yaw - P.yaw) * (1 - Math.exp(-dt * 7)); this.k = sstep(.08, .45, this.t); this.giro = clamp((this.t - .7) / .7); this.presa(h); if (this.t >= RISE) { this.est = 2; this.t = 0; this.vy = 1.5; this.vx = this.vz = 0; } }
-      else if (this.est === 2) { pose = 'controla'; this.pilota(dt, I); }
-      else if (this.est === 3) { pose = this.retorna(dt, freeHand); }
-      else if (this.est === 4) { if (!freeHand) this.fim(); else { pose = this.t < .45 ? 'pega' : 'guarda'; this.giro = max(0, this.giro - dt * 2.4); this.k = min(this.k, 1 - sstep(.75, 1.05, this.t)); this.presa(h); if (this.t > 1.1) this.fim(); } }
+      if (this.est === 1) { pose = this.t < .45 ? 'tira' : 'ergue'; P.yaw += wrapA(I.yaw - P.yaw) * (1 - Math.exp(-dt * 7)); this.k = sstep(.08, .45, this.t); this.giro = clamp((this.t - .7) / .7); this.isHeld(h); if (this.t >= RISE) { this.est = 2; this.t = 0; this.vy = 1.5; this.vx = this.vz = 0; } }
+      else if (this.est === 2) { pose = 'controla'; this.flyBy(dt, I); }
+      else if (this.est === 3) { pose = this.flyHome(dt, freeHand); }
+      else if (this.est === 4) { if (!freeHand) this.fim(); else { pose = this.t < .45 ? 'pega' : 'guarda'; this.giro = max(0, this.giro - dt * 2.4); this.k = min(this.k, 1 - sstep(.75, 1.05, this.t)); this.isHeld(h); if (this.t > 1.1) this.fim(); } }
     }
-    P.ik = this.br.passo(dt, h, pose); if (this.est) this.a.poe(this.x, this.y, this.z, this.yaw, this.pit, this.rol, this.giro, this.est === 2 && this.lente && this.t > .9 ? 0 : this.k, dt); this.a.controle(h, this.est === 2 || this.est === 1 && this.t > .5);
+    P.ik = this.br.passo(dt, h, pose); if (this.est) this.a.poe(this.x, this.y, this.z, this.yaw, this.pit, this.rol, this.giro, this.est === 2 && this.lente && this.t > .9 ? 0 : this.k, dt); this.a.holdRemote(h, this.est === 2 || this.est === 1 && this.t > .5);
     zumbido(this, this.x, this.y, this.z, this.est ? this.giro * .5 : 0, .8 + this.giro * .16 + this.forca() * .3); this.tela();
   },
   forca() { return clamp(hypot(this.vx, this.vz) / 20 * .6 + max(0, this.vy) / 6 * .5); },
-  presa(h) { const p = inHand(h); const k = this.est === 4 ? 1 - Math.exp(-this.t * 14) : 1; this.x = lerp(this.x, p.x, k); this.y = lerp(this.y, p.y, k); this.z = lerp(this.z, p.z, k); this.yaw = h.g.rotation.y; this.pit *= .8; this.rol *= .8; },
-  pilota(dt, I) {
+  isHeld(h) { const p = inHand(h); const k = this.est === 4 ? 1 - Math.exp(-this.t * 14) : 1; this.x = lerp(this.x, p.x, k); this.y = lerp(this.y, p.y, k); this.z = lerp(this.z, p.z, k); this.yaw = h.g.rotation.y; this.pit *= .8; this.rol *= .8; },
+  flyBy(dt, I) {
     const P = G.P, s = sin(I.yaw), c = cos(I.yaw), L = max(1, hypot(I.mx, I.mz)), v = I.run ? 20 : 11, f = I.mz / L * v, r = I.mx / L * v, k = L > 1 || I.mx || I.mz ? 1.9 : 1.6, out = this.t < .9; this.vx = damp(this.vx, s * f - c * r, k, dt); this.vz = damp(this.vz, c * f + s * r, k, dt); this.vy = damp(this.vy, out ? 1.7 : I.jump ? 6 : I.desce ? -5 : 0, 3.2, dt);
     const X = this.x - P.x, Z = this.z - P.z, D = hypot(X, Z) || 1, outside = (this.vx * X + this.vz * Z) / D, lim = max(0, (RANGE - D) * .8); if (outside > lim) { this.vx -= X / D * (outside - lim); this.vz -= Z / D * (outside - lim); } const high = this.y - H(this.x, this.z), yieldSpeed = max(0, (CEILING - high) * .9); if (this.vy > yieldSpeed) this.vy = yieldSpeed; this.fraco = D > RANGE - 40;
-    const b = move(this, dt); if (b > 5 && this.t - (this.tb || -9) > .4) { this.tb = this.t; fx.sparks(this.x, this.y, this.z, 3); sfx.hit(this.x, this.y, this.z, 1); G.shake = .35; } if (this.tb > this.t) this.tb = -9; this.k = 1; this.giro = 1; this.inclina(dt, I.yaw, 5);
+    const b = move(this, dt); if (b > 5 && this.t - (this.tb || -9) > .4) { this.tb = this.t; fx.sparks(this.x, this.y, this.z, 3); sfx.hit(this.x, this.y, this.z, 1); G.shake = .35; } if (this.tb > this.t) this.tb = -9; this.k = 1; this.giro = 1; this.tiltTo(dt, I.yaw, 5);
   },
-  inclina(dt, yaw, k) { this.yaw = wrapA(this.yaw + wrapA(yaw - this.yaw) * (1 - Math.exp(-dt * k))); const s = sin(this.yaw), c = cos(this.yaw), T = this.t + this.voos; this.pit = damp(this.pit, (this.vx * s + this.vz * c) * .021 + sin(T * 1.9) * .012, 5, dt); this.rol = damp(this.rol, (this.vz * s - this.vx * c) * .021 + sin(T * 2.3) * .012, 5, dt); },
-  retorna(dt, freeHand) {
+  tiltTo(dt, yaw, k) { this.yaw = wrapA(this.yaw + wrapA(yaw - this.yaw) * (1 - Math.exp(-dt * k))); const s = sin(this.yaw), c = cos(this.yaw), T = this.t + this.flightCount; this.pit = damp(this.pit, (this.vx * s + this.vz * c) * .021 + sin(T * 1.9) * .012, 5, dt); this.rol = damp(this.rol, (this.vz * s - this.vx * c) * .021 + sin(T * 2.3) * .012, 5, dt); },
+  flyHome(dt, freeHand) {
     const P = G.P, [px, py, pz] = P.pos, a = P.yaw, tx = px + (freeHand ? sin(a) * .33 - cos(a) * .25 * -1 : 0), tz = pz + (freeHand ? cos(a) * .33 + sin(a) * .25 * -1 : 0), ty = py + 2.08, X = tx - this.x, Z = tz - this.z, D = hypot(X, Z) || .01, v = min(24, D * 1.5 + .5), rise = this.t < 1.2 && D > 25;
     this.vx = damp(this.vx, X / D * v + (P.vx || 0) * .9, 3.2, dt); this.vz = damp(this.vz, Z / D * v + (P.vz || 0) * .9, 3.2, dt); const target = D > 14 ? max(ty + 12, min(this.y, ty + 45)) : ty + max(0, D - .7) * .9; this.vy = damp(this.vy, clamp((target - this.y) * 2.2, -9, 9), 5, dt);
-    const b = move(this, dt); if (b > .8 && D > 3) this.trava = .7; if ((this.trava = (this.trava || 0) - dt) > 0) this.vy = 7; if (!rise && this.t > 30) { this.x = tx; this.z = tz; this.y = ty + .4; } this.inclina(dt, D > 2 ? Math.atan2(X, Z) : a, 3); const d = hypot(X, this.y - ty, Z); if (!freeHand) { if (d < 2.6) this.k -= dt * 3; if (this.k <= 0) this.fim(); return null; } this.k = 1;
+    const b = move(this, dt); if (b > .8 && D > 3) this.stuckTime = .7; if ((this.stuckTime = (this.stuckTime || 0) - dt) > 0) this.vy = 7; if (!rise && this.t > 30) { this.x = tx; this.z = tz; this.y = ty + .4; } this.tiltTo(dt, D > 2 ? Math.atan2(X, Z) : a, 3); const d = hypot(X, this.y - ty, Z); if (!freeHand) { if (d < 2.6) this.k -= dt * 3; if (this.k <= 0) this.fim(); return null; } this.k = 1;
     if (d < .42) { this.est = 4; this.t = 0; this.vx = this.vy = this.vz = 0; } return d < 4.5 ? 'pega' : null;
   },
   segue(t, dist) { const P = G.P, w = this.t < 1.1 ? sstep(0, 1.1, this.t) : 1; t.set(lerp(P.x, this.x, w), lerp(P.y + 1.5, this.y + .12, w), lerp(P.z, this.z, w)); return lerp(dist * .78, dist * .33, w); },
   fio() { return this.est ? [this.est, r2(this.x), r2(this.y), r2(this.z), r2(this.yaw), r2(this.vx), r2(this.vy), r2(this.vz)] : 0; },
   tela() {
-    const on = this.est === 2; if (on !== this.on) { this.on = on; this.el.classList.toggle('on', on); } if (!on) return; const l = !!this.lente, aj = this.voos < 3 && this.t < 14; if (l !== this.ol) { this.ol = l; this.el.classList.toggle('lente', l); } if (aj !== this.oa) { this.oa = aj; this.el.classList.toggle('ajuda', aj); } if (this.fraco !== this.of) { this.of = this.fraco; this.el.classList.toggle('fraco', this.fraco); }
+    const on = this.est === 2; if (on !== this.on) { this.on = on; this.el.classList.toggle('on', on); } if (!on) return; const l = !!this.lente, aj = this.flightCount < 3 && this.t < 14; if (l !== this.ol) { this.ol = l; this.el.classList.toggle('lente', l); } if (aj !== this.oa) { this.oa = aj; this.el.classList.toggle('ajuda', aj); } if (this.fraco !== this.of) { this.of = this.fraco; this.el.classList.toggle('fraco', this.fraco); }
     const a = Math.round(max(0, this.y - H(this.x, this.z))) + ' m', b = this.fraco ? 'Sinal fraco: não vai mais longe' : `${Math.round(this.longe())} m de ti · ${Math.round(hypot(this.vx, this.vy, this.vz) * 3.6)} km/h`; if (a !== this.ta) this.alt.textContent = this.ta = a; if (b !== this.tl) this.lin.textContent = this.tl = b;
   },
 };
 
 export class FriendDrone {
-  constructor() { this.a = new DroneBody(G.sc); this.br = new Arms(); Object.assign(this, { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, pit: 0, rol: 0, t: 0, est: 0, k: 0, giro: 0, voos: 0, d: null }); }
+  constructor() { this.a = new DroneBody(G.sc); this.br = new Arms(); Object.assign(this, { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, pit: 0, rol: 0, t: 0, est: 0, k: 0, giro: 0, flightCount: 0, d: null }); }
   chega(d) { const e = d ? d[0] : 0; if (e && !this.est && e !== 1) { [, this.x, this.y, this.z, this.yaw] = d; this.k = 1; } if (!e && this.est && this.est !== 5) { this.est = 5; this.t = this.est4 ? this.t : 0; } else if (e && e !== this.est) { this.est = e; this.t = 0; } this.est4 = e === 4; this.d = d || this.d; this.em = performance.now(); }
   passo(dt, h, aPe) {
     if (!this.est) return this.br.passo(dt, h, null); this.t += dt; const e = this.est, d = this.d; let pose = null;
-    if (e === 1 && aPe) { pose = this.t < .45 ? 'tira' : 'ergue'; this.k = sstep(.08, .45, this.t); this.giro = clamp((this.t - .7) / .7); drone.presa.call(this, h); }
-    else if (e === 4 && aPe) { pose = this.t < .45 ? 'pega' : 'guarda'; this.giro = max(0, this.giro - dt * 2.4); this.k = min(this.k, 1 - sstep(.75, 1.05, this.t)); drone.presa.call(this, h); }
+    if (e === 1 && aPe) { pose = this.t < .45 ? 'tira' : 'ergue'; this.k = sstep(.08, .45, this.t); this.giro = clamp((this.t - .7) / .7); drone.isHeld.call(this, h); }
+    else if (e === 4 && aPe) { pose = this.t < .45 ? 'pega' : 'guarda'; this.giro = max(0, this.giro - dt * 2.4); this.k = min(this.k, 1 - sstep(.75, 1.05, this.t)); drone.isHeld.call(this, h); }
     else if (e === 5) { this.k -= dt * 4; if (this.k <= 0) { this.est = 0; this.k = 0; } }
     else {
-      const T = min((performance.now() - this.em) / 1000, 1.2), X = d[1] + d[5] * T, Y = d[2] + d[6] * T, Z = d[3] + d[7] * T, distant = hypot(X - this.x, Y - this.y, Z - this.z) > 40, k = distant ? 1 : 1 - Math.exp(-dt * 6); this.x += (X - this.x) * k; this.y += (Y - this.y) * k; this.z += (Z - this.z) * k; this.vx = d[5]; this.vy = d[6]; this.vz = d[7]; drone.inclina.call(this, dt, d[4], 6); this.k = this.giro = 1; if (aPe) pose = e === 2 ? 'controla' : hypot(this.x - h.g.position.x, this.y - h.g.position.y - 2, this.z - h.g.position.z) < 4.5 ? 'pega' : null;
+      const T = min((performance.now() - this.em) / 1000, 1.2), X = d[1] + d[5] * T, Y = d[2] + d[6] * T, Z = d[3] + d[7] * T, distant = hypot(X - this.x, Y - this.y, Z - this.z) > 40, k = distant ? 1 : 1 - Math.exp(-dt * 6); this.x += (X - this.x) * k; this.y += (Y - this.y) * k; this.z += (Z - this.z) * k; this.vx = d[5]; this.vy = d[6]; this.vz = d[7]; drone.tiltTo.call(this, dt, d[4], 6); this.k = this.giro = 1; if (aPe) pose = e === 2 ? 'controla' : hypot(this.x - h.g.position.x, this.y - h.g.position.y - 2, this.z - h.g.position.z) < 4.5 ? 'pega' : null;
     }
-    this.a.poe(this.x, this.y, this.z, this.yaw, this.pit, this.rol, this.giro, this.k, dt); this.a.controle(h, aPe && (e === 2 || e === 1 && this.t > .5)); zumbido(this, this.x, this.y, this.z, this.est ? this.giro * this.k * .5 : 0, .8 + this.giro * .16 + drone.forca.call(this) * .3); if (!this.est) this.a.some(); return this.br.passo(dt, h, pose);
+    this.a.poe(this.x, this.y, this.z, this.yaw, this.pit, this.rol, this.giro, this.k, dt); this.a.holdRemote(h, aPe && (e === 2 || e === 1 && this.t > .5)); zumbido(this, this.x, this.y, this.z, this.est ? this.giro * this.k * .5 : 0, .8 + this.giro * .16 + drone.forca.call(this) * .3); if (!this.est) this.a.some(); return this.br.passo(dt, h, pose);
   }
-  agarra(h) { if (this.est !== 1 && this.est !== 4) return; drone.presa.call(this, h); this.a.g.position.set(this.x, this.y, this.z); }
+  grabBy(h) { if (this.est !== 1 && this.est !== 4) return; drone.isHeld.call(this, h); this.a.g.position.set(this.x, this.y, this.z); }
   tira() { zumbido(this, this.x, this.y, this.z, 0, 1); this.a.tira(); }
 }

@@ -4,7 +4,7 @@ export function addBackdrops(L) {
   const p = [], n = [], c = [], u = [], a = [], I = [], q = [];
   for (const Q of L) {
     const i0 = I.length, b = { im: 0, ra: 0, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 };
-    Q.obras.forEach((o, io) => { if (!o.fundo) return; const [xl, zl] = o.a, W = Math.hypot(o.b[0] - xl, o.b[1] - zl), e = (o.b[0] - xl) / W, s = (o.b[1] - zl) / W, y0 = Q.alturas[io];
+    Q.obras.forEach((o, io) => { if (!o.fundo) return; const [xl, zl] = o.a, W = Math.hypot(o.b[0] - xl, o.b[1] - zl), e = (o.b[0] - xl) / W, s = (o.b[1] - zl) / W, y0 = Q.heightList[io];
       const face = (V, m, color, T, uv) => { const P = V.map(([x, y, z]) => [xl + e * x - s * z, y0 + y, zl + s * x + e * z]), v0 = p.length / 3, A = P[0], B = P[1], C = P[2], X = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], Y = [C[0] - A[0], C[1] - A[1], C[2] - A[2]]; let N = [X[1] * Y[2] - X[2] * Y[1], X[2] * Y[0] - X[0] * Y[2], X[0] * Y[1] - X[1] * Y[0]]; const k = Math.hypot(...N) || 1, mx = xl + e * m[0] - s * m[2], mz = zl + s * m[0] + e * m[2], outside = N[0] * (A[0] - mx) + N[1] * (A[1] - y0 - m[1]) + N[2] * (A[2] - mz) > 0 ? 1 : -1; N = N.map(v => v / k * outside);
         P.forEach((v, j) => { p.push(...v); n.push(...N.map(v => Math.round(v * 127)), 0); for (const d of [16, 8, 0]) { const h = (color >> d & 255) / 255; c.push(Math.round(h * h * 255)); } c.push(255); u.push(...uv[j]); a.push(...T); b.x0 = Math.min(b.x0, v[0]); b.x1 = Math.max(b.x1, v[0]); b.y0 = Math.min(b.y0, v[1]); b.y1 = Math.max(b.y1, v[1]); b.z0 = Math.min(b.z0, v[2]); b.z1 = Math.max(b.z1, v[2]); });
         for (let j = 2; j < P.length; j++) outside > 0 ? I.push(v0, v0 + j - 1, v0 + j) : I.push(v0, v0 + j, v0 + j - 1); };

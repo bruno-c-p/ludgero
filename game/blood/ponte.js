@@ -1,10 +1,10 @@
 import { liga as ligaSom } from './som.js?v=28e077fc0f17';
-import { ligaMapa } from './mapa.js?v=63e927b9d463';
-import { ligaPainel } from './painel.js?v=047c304ddaea';
+import { ligaMapa } from './mapa.js?v=9257d50ebb55';
+import { ligaPainel } from './painel.js?v=d3be0f069a24';
 import { ligaComando, guarda } from './comando.js?v=88c5adf16be9';
 import { coleta, ligaColeta } from './coleta.js?v=fe427107437a';
 import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAjustes } from './ajustes.js?v=b13c296ad4d3';
-import { ligaSala } from './sala.js?v=7c4ee0002b97';
+import { ligaSala } from './sala.js?v=2b770d8c0130';
 import { abre as abreApertado } from '../js/aperto.js';
 import { pergunta } from '../js/dialogo.js';
 import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=575e1934fdf2';
@@ -13,7 +13,7 @@ import { adaptResolution } from './resolution.js?v=7f96f3fe9432';
 import { nomeDaPlaca, formatoDaCena, placaFraca, pinta } from './aparelho.js?v=c17ac914c87c';
 import { tiraTabelas, poeTabelas } from './tabelas.js?v=59898d711a3e';
 import { poupa } from './poupa.js?v=f5c19b343ac5';
-import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=0151cb6dd7e7';
+import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=7a6c1b91b740';
 import { compressorDe, semCompressao } from './aperta.js?v=665d388f4c80';
 window.VIVA = 1; const nasceu = performance.now(), visit = window.VISIT; visit?.mark('pagina'); try { delete sessionStorage.ludgero_volta; } catch { }
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
@@ -224,7 +224,8 @@ async function buildEarly(wasm) {
 program = await programa(s => diga(0, s)); ajudantes.forEach(lend); if (!celular && !ANDROID) await buildEarly(program);
 e = (await WebAssembly.instantiate(program, { env })).exports; e.__wasm_call_ctors?.(); nota('compilado'); jogo = e.jogo_novo(); early.clear(); nota('nascido'); e.jogo_forma(jogo, +guarda.get('forma', 0) || 0); e.jogo_peso(jogo, +qs.get('peso') || (FRACO ? 4 : DEDO || qs.has('leve') ? 2 : 1));
   if ((qs.get('sem') || '').split(',').includes('longe')) e.jogo_sem_longe(jogo); if ((qs.get('sem') || '').split(',').includes('perto')) e.jogo_sem_perto(jogo); if ((qs.get('sem') || '').split(',').includes('guarda')) e.jogo_sem_guarda(jogo); if ((qs.get('sem') || '').split(',').includes('oculto')) e.jogo_sem_oculto(jogo, 1);
-const TESTE = qs.has('teste'), MEDE = qs.has('medir'), dedo = DEDO;
+// The test hooks (window.T) reach the whole engine, so ?teste only works on the machine that serves the page, never on the published site.
+const TESTE = qs.has('teste') && ['localhost', '127.0.0.1'].includes(location.hostname), MEDE = qs.has('medir'), dedo = DEDO;
 const poeQ = () => e.jogo_qualidade(jogo, dedo && !window.READY ? Math.min(Q, 1) : Q); poeQ();
 const ESCALA_CEL = .675, MAXIMO_CEL = 1.5, BASE = () => Math.min(devicePixelRatio, 2), porCento = x => Math.min(100, Math.round(x * BASE() / devicePixelRatio * 100));
 const INICIO = porCento(dedo ? ESCALA_CEL : Math.min(.75, 1.0125 / BASE())), MAXIMO = dedo ? porCento(MAXIMO_CEL) : 100, MINIMO = 30; let nitidez = Math.min(MAXIMO, Math.max(MINIMO, opt.esc || INICIO));
@@ -269,7 +270,7 @@ mapa = ligaMapa({ nomes: i => sala?.nome(i) || 'amigo', solta: comando.solta, ma
 $('mapat').firstChild.onclick = () => comando.vai(); $('mapat').lastChild.onclick = () => mapa.abre(false);
 const letras = new TextEncoder(), recado = s => fila.push(() => { const b = letras.encode(s), p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_recado(jogo, p, b.length); e.blood_free(p, b.length); });
 let naSala = false, chegou; const cidade = new Promise(r => chegou = r), abreSala = () => ligaSala({ guarda, recebe: recado, entra: av => { naSala = true; fila.push(() => e.jogo_sala(jogo, 1, av, crypto.getRandomValues(new Uint32Array(1))[0])); }, sai: () => { naSala = false; fila.push(() => e.jogo_sala(jogo, 0, 0, 0)); }, linha: ms => fila.push(() => e.jogo_linha(jogo, ms)), lugar: () => ({ x: e.jogo_numero(jogo, 3), z: e.jogo_numero(jogo, 4), hora: e.jogo_numero(jogo, 29), chuva: e.jogo_numero(jogo, 30) }), joga: comando.joga, estado: comando.estado, pronta: cidade, toast: painel.toast }).then(s => sala = s, x => console.warn('sem sala', x));
-const comSom = !qs.has('mudo') && (!qs.has('teste') || qs.has('som')), mede = qs.has('fps') || qs.has('teste'), livre_ = MEDE || qs.has('custo') || qs.has('partes'), vez_ = ritmoDaTela(); let medida = null, travada = +qs.get('escala') || 0, antes = performance.now(), soma = 0, conta = 0, custo = 0;
+const comSom = !qs.has('mudo') && (!TESTE || qs.has('som')), mede = qs.has('fps') || TESTE, livre_ = MEDE || qs.has('custo') || qs.has('partes'), vez_ = ritmoDaTela(); let medida = null, travada = +qs.get('escala') || 0, antes = performance.now(), soma = 0, conta = 0, custo = 0;
 const FINO = 1.35, escala = () => travada || nitidez / 100 * resolutionStep * devicePixelRatio / BASE(); let cena = 0, placa_ = '';
 function lado() {
   const quer = BASE() * escala(), r = dedo ? quer : qs.has('escala') ? BASE() : Math.min(devicePixelRatio, Math.max(FINO, quer)), W = Math.max(1, Math.round(TELA.w * r)), H = Math.max(1, Math.round(TELA.h * r));
@@ -349,7 +350,7 @@ const entraParaMedir = () => { comando.poe('play'); e.jogo_estado(jogo, 1); };
 const medeCusto = fora => custo_.mede({ tela, gl, versao: VERSAO, quadro, vai: (...l) => e.jogo_vai(jogo, ...l), entra: entraParaMedir, escala: v => travada = v, base: escala(), livre: () => { if (placar) { placar.para(); placar.para = () => {}; } }, fora });
 if (qs.has('partes')) comPartes(m => m.mede({ entra: entraParaMedir, e, jogo, tela, gl, versao: VERSAO, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v, base: escala(), espera: () => esperas, fila: v => semFila = v })); else if (interrompido) comPartes(m => m.ultima(VERSAO)); else if (['benchmark', 'triangulos'].includes(qs.get('custo'))) comPartes(m => medeCusto(m.telaDoCusto(VERSAO, () => cena < 1 ? `cena ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · ` : ''))); else if (custo_) medeCusto();
 if (qs.has('medir')) import('./medir.js?v=ae9bea84a67a').then(m => m.mede({ e, jogo, tela, gl, versao: VERSAO, celular, compressor: !!compressor, cena: () => cena, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v }));
-if (qs.has('teste')) window.PARADO = 1, window.T = { e, gl, quadro, get jogo() { return jogo; }, get marcas() { return marcas_; }, get lojas() { return lojas; }, n: k => e.jogo_numero(jogo, k),
+if (TESTE) window.PARADO = 1, window.T = { e, gl, quadro, get jogo() { return jogo; }, get marcas() { return marcas_; }, get lojas() { return lojas; }, n: k => e.jogo_numero(jogo, k),
   async pronto(prazo = 120000, antes = () => { }) { for (const fim = Date.now() + prazo; !window.READY || e.jogo_numero(jogo, 0) !== 1 || e.jogo_numero(jogo, 9) !== 3;) { if (Date.now() > fim) throw Error(`o jogo não abriu em ${prazo / 1000} s: READY ${!!window.READY}, lugar ${e.jogo_numero(jogo, 0)}, fase ${e.jogo_numero(jogo, 9)}`); antes(); quadro(.05); await new Promise(r => setTimeout(r, 10)); } } };
 if (comSom) import('../js/audio.js').then(a => { audio = a; return ligaSom(a, e, jogo, comando.estado); }).then(s => som = s, x => console.warn('sem som', x));
 abreSala(); requestAnimationFrame(gira);

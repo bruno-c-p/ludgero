@@ -214,7 +214,7 @@ const lugares = new WeakMap(), env = {
 const early = new Map();
 async function buildEarly(wasm) {
   const sources = [], silent = Object.fromEntries(Object.keys(env).map(k => [k, () => 1])); let m = null; const read = (p, n) => texto.decode(new Uint8Array(m.memory.buffer, p >>> 0, n >>> 0));
-  silent.gl_programa = (a, b, c, d) => { sources.push([read(a, b), read(c, d)]); return 1; }; silent.pagina_celular = () => 0;
+  silent.gl_programa = (a, b, c, d) => { sources.push([read(a, b), read(c, d)]); return 1; }; silent.pagina_celular = env.pagina_celular;
   m = (await WebAssembly.instantiate(wasm, { env: silent })).exports; m.__wasm_call_ctors?.(); m.jogo_novo(); m = null;
   const request = ([v, f]) => { const n = pedePrograma(v, f), k = v + f; early.set(k, [...early.get(k) || [], n]); return n; };
   // Without the extension, each request waits for the previous one: Firefox stops the page on a flush() while another is still in the queue
@@ -222,7 +222,7 @@ async function buildEarly(wasm) {
   for (let i = 0; i < sources.length; i++) { $('load').textContent = `Preparando os desenhos… ${i} de ${sources.length}`; const n = requested ? requested[i] : request(sources[i]); while (!built(n) && !gl.isContextLost()) await new Promise(ok => setTimeout(ok, 4)); }
   $('load').textContent = 'Carregando São Ludgero…';
 }
-program = await programa(s => diga(0, s)); ajudantes.forEach(lend); if (!celular && !ANDROID) await buildEarly(program);
+program = await programa(s => diga(0, s)); ajudantes.forEach(lend); if ((LIGHT || !celular) && !ANDROID) await buildEarly(program);
 e = (await WebAssembly.instantiate(program, { env })).exports; e.__wasm_call_ctors?.(); nota('compilado'); jogo = e.jogo_novo(); early.clear(); nota('nascido'); e.jogo_forma(jogo, +guarda.get('forma', 0) || 0); const WEIGHT = +qs.get('peso') || (FRACO ? 4 : DEDO || qs.has('leve') ? 2 : 1); e.jogo_peso(jogo, WEIGHT);
   if ((qs.get('sem') || '').split(',').includes('longe')) e.jogo_sem_longe(jogo); if ((qs.get('sem') || '').split(',').includes('perto')) e.jogo_sem_perto(jogo); if ((qs.get('sem') || '').split(',').includes('guarda')) e.jogo_sem_guarda(jogo); if ((qs.get('sem') || '').split(',').includes('oculto')) e.jogo_sem_oculto(jogo, 1);
 // The test hooks (window.T) reach the whole engine, so ?teste only works on the machine that serves the page, never on the published site.

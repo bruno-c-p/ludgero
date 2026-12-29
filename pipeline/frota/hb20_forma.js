@@ -1,5 +1,5 @@
-import * as M from './molde.js'; import { suave } from './geo.js';
-export const EIXO = { zd: 1.235, zt: -1.265, r: .298, xd: .728, xt: .708 };
+import * as M from './molde.js'; import { smoothstep } from './geo.js';
+export const AXLE = { zd: 1.235, zt: -1.265, r: .298, xd: .728, xt: .708 };
 export const MAC = [[-.131, .912], [-.955, .910]];
 export const PAR = {
   W: [[0.2, 0.775], [0.34, 0.806], [0.5, 0.818], [0.64, 0.813], [0.78, 0.804], [0.9, 0.798], [1, 0.776], [1.15, 0.718], [1.3, 0.658], [1.42, 0.632]],
@@ -12,18 +12,18 @@ export const PAR = {
   teto: [[-1.5, 1.306], [-1.1, 1.409], [-0.7, 1.458], [-0.3, 1.471], [0.1, 1.447], [0.35, 1.391]],
   brisa: [[0.95, 1.228], [1.05, 1.058], [1.18, 0.825], [1.3, 0.576], [1.42, 0.316]],
   k: { c2: -0.059, c4: 0.088, f2: 0.378, f4: -0.008, b2: 0.048, t2: 0.046, t4: -0.161, r2: 0.131, r4: 0.167, v2: 0.37, v4: 0.532, cf: 0.09, tb: 0.04, tv: 0.052, un: 0.06, r0: 0.05, rv: 0.05, cl: 0.06, fl: 0.403, rl: 0.079, bl: 0.05, tl: 0.08, vl: 0.07 },
-  cinta: [.92, 1.03], zc: [.85, -1.55], arcos: { d: { z: 1.235, y: .310, r: .343 }, t: { z: -1.265, y: .310, r: .343 } }, labio: { h: .008, l: .036 },
+  beltline: [.92, 1.03], zc: [.85, -1.55], arches: { d: { z: 1.235, y: .310, r: .343 }, t: { z: -1.265, y: .310, r: .343 } }, lipEdge: { h: .008, l: .036 },
 };
-export const PRESO = ['tb', 'un', 'r0', 'cl', 'bl', 'tl', 'vl', 'rv'];
-export const CORTES = { choque: () => 1 };
-export const FUNDA = M.poli([[-1.06, 1.20], [-1.00, .86], [-.91, .709], [-.857, .569], [-.768, .477], [-.62, .450], [-.316, .445], [.10, .448], [.60, .455], [1.40, .46], [1.40, 1.20]], .020);
-const cova = (z, y, c) => suave(1.15, .45, Math.hypot((z - c[0]) / .088, (y - c[1]) / .044));
-export const relevo = (x, y, z) => { let o = 0;
-  if (x > .55) { const fora = suave(.35, .43, Math.min(Math.hypot(z - PAR.arcos.d.z, y - .31), Math.hypot(z - PAR.arcos.t.z, y - .31)));
-    o += M.crista(y - .957 - .030 * suave(.2, 1.1, z), .0065, .055, .010) * suave(1.35, .9, z) * suave(-1.45, -1.15, z);
-    if (z > -1.1 && z < .78 && y < .85) { const d = -FUNDA(z, y); o -= .010 * suave(-.016, .018, d) * suave(.24, .05, d) * suave(.82, .68, y) * suave(.76, .30, z); }
-    o += .006 * suave(.330, .300, y) * fora - .013 * (cova(z, y, MAC[0]) + cova(z, y, MAC[1])); }
-  if (z > .95 && y > .60) o += .010 * suave(.62, .76, y) * suave(-.030, .030, x - .330 - (1.95 - z) * .22) * suave(.98, 1.25, z) * suave(2.0, 1.85, z);
-  if (z < -1.5) o += .007 * suave(.655, .640, y - .03 * (x / .45) ** 2) * suave(.60, .48, y) + M.crista(y - .790, .004, .040, .010) * suave(.55, .40, x);
+export const FIXED = ['tb', 'un', 'r0', 'cl', 'bl', 'tl', 'vl', 'rv'];
+export const CUTS = { bumper: () => 1 };
+export const DEEP = M.roundedPolygon([[-1.06, 1.20], [-1.00, .86], [-.91, .709], [-.857, .569], [-.768, .477], [-.62, .450], [-.316, .445], [.10, .448], [.60, .455], [1.40, .46], [1.40, 1.20]], .020);
+const pit = (z, y, c) => smoothstep(1.15, .45, Math.hypot((z - c[0]) / .088, (y - c[1]) / .044));
+export const relief = (x, y, z) => { let o = 0;
+  if (x > .55) { const outside = smoothstep(.35, .43, Math.min(Math.hypot(z - PAR.arches.d.z, y - .31), Math.hypot(z - PAR.arches.t.z, y - .31)));
+    o += M.crease(y - .957 - .030 * smoothstep(.2, 1.1, z), .0065, .055, .010) * smoothstep(1.35, .9, z) * smoothstep(-1.45, -1.15, z);
+    if (z > -1.1 && z < .78 && y < .85) { const d = -DEEP(z, y); o -= .010 * smoothstep(-.016, .018, d) * smoothstep(.24, .05, d) * smoothstep(.82, .68, y) * smoothstep(.76, .30, z); }
+    o += .006 * smoothstep(.330, .300, y) * outside - .013 * (pit(z, y, MAC[0]) + pit(z, y, MAC[1])); }
+  if (z > .95 && y > .60) o += .010 * smoothstep(.62, .76, y) * smoothstep(-.030, .030, x - .330 - (1.95 - z) * .22) * smoothstep(.98, 1.25, z) * smoothstep(2.0, 1.85, z);
+  if (z < -1.5) o += .007 * smoothstep(.655, .640, y - .03 * (x / .45) ** 2) * smoothstep(.60, .48, y) + M.crease(y - .790, .004, .040, .010) * smoothstep(.55, .40, x);
   return o; };
-export const cria = P => M.forma(P, relevo); export default cria(PAR);
+export const create = P => M.shape(P, relief); export default create(PAR);

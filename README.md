@@ -135,6 +135,7 @@ node tests/blood/roubo.mjs        # stealing a car
 node tests/blood/tiro.mjs         # shooting the driver of each model, a car that stops, burns and explodes; tiro_sala.mjs is the same with two players
 node tests/blood/bebida.mjs       # buying drinks and getting drunk, by keyboard and touch, and reaching every shop on foot
 node tests/blood/buzina.mjs       # the horn of each vehicle type: notes, start and end with the key, volume and ?mudo
+node tests/blood/animal_sounds.mjs  # no bird, cricket, frog or idle cow in the background, day or night, and the other sounds still play
 node tests/blood/android.mjs      # opens as on an Android with a limited GPU, and compares with an ordinary phone
 node tests/blood/arvores.mjs      # the light phone mesh must not remove a tree, shrub or nearby part
 node tests/blood/trajes.mjs       # intact, damaged and complete car: the three programs render the same as the earlier single program

@@ -13,31 +13,31 @@ const barras = [...menu.querySelectorAll('input[type=range]')], enche = i => i.s
 
 // A casca: #menu[data-aba] diz qual painel está aberto. Sem data-aba é a capa. Na pausa sempre há um aberto.
 const abas = [...menu.querySelectorAll('[role=tab]')], paineis = [...menu.querySelectorAll('.tab')], dialogo = $('dialogo'), LISTA = '.item[data-sub],.item[data-grupo]';
-let ligado = false, abriu_ = 0, desceu = 0, ultimo = null;
-const texto = e => !!e?.matches?.('input:not([type=range],[type=checkbox])'), naPausa = () => menu.classList.contains('pause'), painel = () => menu.dataset.aba && $(menu.dataset.aba);
+let ligado = false, abriu_ = 0, desceu = 0, ultimo = null, veio = null;
+const texto = e => !!e?.matches?.('input:not([type=range],[type=checkbox],[readonly])'), naPausa = () => menu.classList.contains('pause'), painel = () => menu.dataset.aba && $(menu.dataset.aba);
 const alvos = (r = dialogo.hidden ? painel() : dialogo) => [...(r || menu).querySelectorAll(r ? 'button,input,.rola' : 'nav button'), ...(r === dialogo ? [] : $('aviso').querySelectorAll('button'))].filter(e => !e.disabled && e.offsetParent && (!e.matches('.rola') || e.scrollHeight > e.clientHeight + 1));
 const atual = () => painel()?.querySelector('.col .item:is(.on,[aria-current=true])');
 const inicial = () => { const l = alvos(); return l.find(e => 'inicio' in e.dataset) || dialogo.hidden && atual() || l.find(e => !texto(e)) || l[0]; };
 
 /* foco único: com teclado e controle sempre há um item em foco; no toque, nenhum ganha foco sozinho */
-const modo = () => raiz.dataset.modo, foca = e => { if (!e || !ligado || modo() === 'toque') return; e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
-const garante = () => { const a = document.activeElement; if (!ligado || a !== document.body && a?.offsetParent && menu.contains(a) && (dialogo.hidden || dialogo.contains(a))) return; foca(alvos().includes(ultimo) ? ultimo : inicial()); };
+const modo = () => raiz.dataset.modo, foca = (e, rola = true) => { if (!e || !ligado || modo() === 'toque') return; e.focus({ preventScroll: true }); if (rola) e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
+const garante = (rola = true) => { const a = document.activeElement; if (!ligado || a !== document.body && a?.offsetParent && menu.contains(a) && (dialogo.hidden || dialogo.contains(a))) return; foca(alvos().includes(ultimo) ? ultimo : inicial(), rola); };
 const poeModo = m => { if (m === modo()) return; raiz.dataset.modo = m; garante(); dicas(); };
 function dicas() {
   const pad = modo() === 'pad', k = (teclas, diz) => `<span>${teclas.split(' ').map(t => `<kbd>${t}</kbd>`).join('')}${diz}</span>`, a = document.activeElement, aba = !!painel();
   for (const o of menu.querySelectorAll('.ombro')) o.textContent = pad ? o.dataset.pad : o.dataset.tecla;
   menu.querySelector(aba ? '.dicas' : '.pe .so-tecla').innerHTML = k(pad ? '✚' : '↑ ↓', 'Escolher') + (a?.type === 'range' ? k(pad ? '◀ ▶' : '← →', 'Mudar') : k(pad ? 'A' : 'Enter', 'Confirmar'))
-    + (aba ? k(pad ? 'B' : 'Esc', !dialogo.hidden ? 'Cancelar' : naPausa() && !recuo(a) ? 'Voltar pro jogo' : 'Voltar') + (dialogo.hidden ? k(pad ? 'LB RB' : 'Q E', 'Trocar de aba') : '') : '');
+    + (aba ? k(pad ? 'B' : 'Esc', !dialogo.hidden ? 'Cancelar' : naPausa() && !recuo(a) && !texto(a) ? 'Voltar pro jogo' : 'Voltar') + (dialogo.hidden ? k(pad ? 'LB RB' : 'Q E', 'Trocar de aba') : '') : '');
 }
 
 function mostra(aba, sub) {
-  const era = menu.dataset.aba; if (aba) menu.dataset.aba = aba; else delete menu.dataset.aba; ultimo = null;
+  if (aba) menu.dataset.aba = aba; else delete menu.dataset.aba; ultimo = null;
   for (const t of paineis) t.classList.toggle('on', t.id === aba); for (const b of abas) b.setAttribute('aria-selected', b.dataset.tab === aba);
-  if (sub) escolhe($(aba).querySelector(`[data-sub=${sub}]`)); barras.forEach(enche); foca(aba ? inicial() : menu.querySelector(`nav [data-tab=${era}]`) || $('play')); dicas();
+  if (sub) escolhe($(aba).querySelector(`[data-sub=${sub}]`)); barras.forEach(enche); foca(aba ? inicial() : veio || $('play')); if (!aba) veio = null; dicas();
 }
 const passaAba = d => { const l = abas.filter(b => b.offsetParent); l[(l.findIndex(b => b.dataset.tab === menu.dataset.aba) + d + l.length) % l.length]?.click(); };
 const escolhe = b => { for (const i of b.closest('.tab').querySelectorAll('[data-sub]')) { i.setAttribute('aria-current', i === b); $(i.dataset.sub).hidden = i !== b; } };
-for (const b of menu.querySelectorAll('[data-tab]')) b.addEventListener('click', () => mostra(b.dataset.tab, b.dataset.ir));
+for (const b of menu.querySelectorAll('[data-tab]')) b.addEventListener('click', () => { if (!abas.includes(b)) veio = b; mostra(b.dataset.tab, b.dataset.ir); });
 for (const b of menu.querySelectorAll('[data-sub]')) b.addEventListener('click', () => escolhe(b));
 // na pausa quem volta pro jogo é comando.js; na capa, só fecha a casca
 $('sai').addEventListener('click', () => { if (!naPausa()) mostra(null); });
@@ -59,13 +59,17 @@ function anda(dx, dy) {
   foca(dx ? la[0][0] : la.filter(([, r]) => r.top < perto.bottom - 2 && r.bottom > perto.top + 2).sort((m, n) => Math.abs(m[1].meio - p.meio) - Math.abs(n[1].meio - p.meio))[0][0]);
 }
 const confirma = () => { const a = document.activeElement; if (!alvos().includes(a)) return foca(inicial()); if (a.matches(LISTA)) { a.click(); entra(); } else if (!texto(a) && !a.matches('.rola,[type=range]')) a.click(); };
-const recua = () => { if (!dialogo.hidden) return $('dinao').click(); const c = recuo(document.activeElement); if (c) foca(c); else if (painel()) $('sai').click(); };
+const recua = () => { if (!dialogo.hidden) return $('dinao').click(); const a = document.activeElement, c = recuo(a) || texto(a) && inicial(); if (texto(a)) a.blur(); if (c) foca(c); else if (painel()) $('sai').click(); };
+
+// o Tab dá a volta só no que se pode usar: no diálogo, os dois botões dele
+const passa = d => { const l = alvos(); if (dialogo.hidden && painel()) l.push($('sai')); const i = l.indexOf(document.activeElement); foca(i < 0 ? inicial() : l[(i + d + l.length) % l.length]); };
 
 const SETAS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
 // Antes de comando.js, e a tecla atendida para aqui: o Esc que volta pro jogo não pode chegar lá e pausar de novo
 addEventListener('keydown', e => {
   const k = e.code, campo = texto(e.target); if (!(campo && modo() === 'toque')) poeModo('teclas'); if (!ligado || menu.inert || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
   const d = SETAS[k]; let faz = null; if (d) { if (!campo || k === 'ArrowUp' || k === 'ArrowDown' || k === 'ArrowLeft' && !e.target.selectionEnd || k === 'ArrowRight' && e.target.selectionStart === e.target.value.length) faz = () => anda(...d); }
+  else if (k === 'Tab') { if (modo() !== 'toque') faz = () => passa(e.shiftKey ? -1 : 1); }
   // o Esc que pausou solta o mouse, e em alguns navegadores a tecla ainda chega aqui
   else if (k === 'Escape') faz = () => { if (!e.repeat && performance.now() - abriu_ > 250) recua(); };
   else if (campo) return;
@@ -75,8 +79,10 @@ addEventListener('keydown', e => {
 }, true);
 addEventListener('pointerdown', e => { desceu = performance.now(); poeModo(e.pointerType === 'mouse' ? 'teclas' : 'toque'); }, true);
 // o dedo que tocou em Pausa sobe já em cima do menu, e esse clique cairia no botão Voltar
-addEventListener('click', e => { if (e.detail && desceu < abriu_ && menu.contains(e.target)) { e.preventDefault(); e.stopPropagation(); } }, true);
-menu.addEventListener('click', garante); menu.addEventListener('focusin', e => { if (dialogo.hidden && !abas.includes(e.target) && e.target !== $('sai')) ultimo = e.target; dicas(); });
+addEventListener('click', e => { if (!e.detail || !menu.contains(e.target)) return; if (desceu < abriu_) { e.preventDefault(); e.stopPropagation(); return; }
+  const b = e.target.closest('button,input'); if (b && alvos().includes(b)) foca(b, false); // o Safari não dá foco a botão clicado
+}, true);
+menu.addEventListener('click', () => garante(false)); menu.addEventListener('focusin', e => { if (dialogo.hidden && !abas.includes(e.target) && e.target !== $('sai')) ultimo = e.target; dicas(); });
 menu.querySelector('nav').addEventListener('pointermove', e => { const b = e.target.closest('button'); if (b && e.pointerType === 'mouse' && document.activeElement !== b) b.focus({ preventScroll: true }); });
 
 let ant = null, repete = 0;

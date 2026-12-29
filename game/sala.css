@@ -4,7 +4,7 @@
 .cx::placeholder{color:rgba(244,238,225,.38)}.cx:focus{outline:none;border-color:var(--cal);box-shadow:inset 0 0 0 2px var(--cal);background:rgba(13,15,17,.85)}
 #slp{display:grid;grid-template-columns:repeat(8,1fr);gap:.5em;margin:.75em 0 1.5em}
 #slp button{aspect-ratio:1;padding:0;background:#2a2d31 url(./img/pessoas.webp) 0 0/1500% 100%;border:0;border-radius:.6em;box-shadow:inset 0 0 0 1px var(--fio);cursor:pointer;opacity:.72;transition:opacity .12s,box-shadow .12s}
-#slp button:is(:hover,:focus-visible){outline:none;opacity:1;box-shadow:inset 0 0 0 3px var(--cal)}#slp button.on{opacity:1;box-shadow:0 0 0 2px var(--asfalto),0 0 0 4px var(--siga)}
+#slp button:focus{outline:none}#slp button:hover{opacity:1;box-shadow:inset 0 0 0 1px var(--cal)}#slp button.on{opacity:1;box-shadow:0 0 0 2px var(--asfalto),0 0 0 4px var(--siga)}html:not([data-modo=toque]) #slp button:focus{opacity:1;box-shadow:inset 0 0 0 4px var(--cal)}html:not([data-modo=toque]) #slp button.on:focus{box-shadow:0 0 0 2px var(--asfalto),0 0 0 4px var(--siga),inset 0 0 0 4px var(--cal)}
 .par{display:flex;gap:.7em;align-items:center}.par .cx{flex:1.6;min-width:0;margin:.6em 0 0}.par .botao{flex:1;margin-top:.6em}
 #slo{margin-bottom:1.1em}
 #sld p{margin:.7em 0 0}#slt{flex:1.6;margin-top:.3em;min-width:0;font:900 2.1em/1.1 Archivo,Arial,sans-serif;font-stretch:112%;letter-spacing:.01em;white-space:nowrap;color:var(--cal);user-select:text;-webkit-user-select:text}#sld>.titulo:not(:first-child){margin-top:1.5em}

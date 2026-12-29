@@ -43,7 +43,7 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, opt,
   function joga() {
     TELA.cheia();    som()?.initAudio(); if (!pronto()) { quer = true; $('menu').className = ''; $('loading').style.display = ''; return; } const capa = estado !== 'pause' && estado !== 'play';
     if (capa && !indo && $('menu').classList.contains('on')) { indo = true; prende(); $('menu').classList.add('sai'); $('fade').className = 'on'; setTimeout(() => { joga(); setTimeout(() => $('fade').className = '', 140); }, 470); return; }
-    navigator.getGamepads?.()?.[0]?.buttons.forEach((b, i) => antes[i] = b.value > .5); // o botão que fechou o menu ainda está apertado
+    if (!capa) voltou = performance.now(); navigator.getGamepads?.()?.[0]?.buttons.forEach((b, i) => { if (b.value > .1) presos.add(i); });
     poe('play'); raiz.classList.remove('pausa'); $('menu').className = ''; painel.mostra(); prende(); if (capa) som()?.sfx.bell();
   }
   const naOficina = () => oficina().aberta();
@@ -64,12 +64,12 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, opt,
   };
 
   addEventListener('keydown', v => {
-    if (v.repeat || estado === 'load') return; const k = v.code, campo = v.target.tagName === 'INPUT' && !/^(range|checkbox)$/.test(v.target.type); if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'AltLeft'].includes(k) && estado === 'play') v.preventDefault();
+    if (v.repeat || estado === 'load') return; const k = v.code, campo = v.target.tagName === 'INPUT' && !v.target.readOnly && !/^(range|checkbox)$/.test(v.target.type); if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'AltLeft'].includes(k) && estado === 'play') v.preventDefault();
     if (naOficina()) { if (['Escape', 'Tab', 'KeyP', 'KeyF'].includes(k)) { v.preventDefault(); oficina().fecha(); } return; }
     if (k === 'Tab' && estado === 'play' && !mapa().aberto()) { oficina().abre(); return; }
     if (k === 'KeyM' && estado === 'play') { mapa().abre(); if (mapa().aberto()) document.exitPointerLock?.(); else prende(); return; }
     if (k === 'Escape' && estado === 'play' && painel.balcao.aberto()) { faz(() => e.jogo_fecha_balcao(jogo)); return; }
-    if (k === 'Escape' || k === 'KeyP') { if (mapa().aberto()) { mapa().abre(false); prende(); } else if (estado === 'play') pausa(); else if (estado === 'pause' && k === 'KeyP' && !campo) joga(); return; }
+    if (k === 'Escape' || k === 'KeyP') { if (mapa().aberto()) fechaMapa(); else if (estado === 'play') pausa(); else if (estado === 'pause' && k === 'KeyP' && !campo) joga(); return; }
     if (estado === 'play' && painel.balcao.aberto() && !mapa().aberto()) { const n = +/^(?:Digit|Numpad)([1-9])$/.exec(k)?.[1]; if (n) { painel.balcao.escolhe(n - 1); return; } }
     if (estado !== 'play' || v.metaKey) return; if (mapa().aberto()) { if (k === 'Enter') vai(); return; } if (falta) prende(); tecla(k, 1);
   });
@@ -83,18 +83,19 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, opt,
   document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { preso = true; falta = false; } else if (preso && estado === 'play' && !naOficina() && !mapa().aberto()) pausa(); });
   function vai() { const pedido = e.jogo_numero(jogo, 60); if (!pedido && !mapa().marcado()) return; mapa().abre(false); if (pedido) { prende(); faz(() => e.jogo_ir(jogo)); return; } $('fade').className = 'on'; prende(); setTimeout(() => faz(() => { e.jogo_ir(jogo); const t = performance.now(), abre = setInterval(() => { if (e.jogo_numero(jogo, 0) !== 1 && performance.now() - t < 15e3) return; clearInterval(abre); setTimeout(() => $('fade').className = '', 250); }, 60); }), 500); }
 
-  const antes = {}; let andava = false; const segura = {};
+  // o botão que fechou o menu só vale no jogo depois de solto: sem isso o A que confirma pula, e o Start pausa de novo
+  const antes = {}, presos = new Set(), fechaMapa = () => { mapa().abre(false); prende(); }; let andava = false, voltou = -1e3; const segura = {};
   function passo(dt) {
     olhaRitmo(); if (estado === 'pause') agora();
-    const g = estado === 'play' && !naOficina() && navigator.getGamepads?.()?.[0]; if (!g) return; const d = v => Math.abs(v) < .16 ? 0 : v, b = i => g.buttons[i]?.value || 0, novo = i => { const v = b(i) > .5, o = antes[i]; antes[i] = v; return v && !o; }, m = document.body.dataset.m45, carro = m === 'carro' || m === 'moto', voa = m === 'voo';
+    const g = estado === 'play' && !naOficina() && navigator.getGamepads?.()?.[0]; if (!g) return; const d = v => Math.abs(v) < .16 ? 0 : v, b = i => { const v = g.buttons[i]?.value || 0; if (presos.has(i)) { if (v > .1) return 0; presos.delete(i); } return v; }, novo = i => { const v = b(i) > .5, o = antes[i]; antes[i] = v; return v && !o; }, m = document.body.dataset.m45, carro = m === 'carro' || m === 'moto', voa = m === 'voo';
     const x = d(g.axes[0]), z = carro ? b(7) - b(6) : -d(g.axes[1]); if (x || z || andava) faz(() => e.jogo_anda(jogo, x, z)); andava = !!(x || z); const lx = d(g.axes[2]), ly = d(g.axes[3]); if (lx || ly) faz(() => e.jogo_olha(jogo, lx * 2.7 * dt, ly * 1.8 * dt));
     const toca = c => { tecla(c, 1); setTimeout(() => tecla(c, 0), 60); }, fica = (c, on) => { if (!!segura[c] !== !!on) { segura[c] = on; tecla(c, on ? 1 : 0); } };
     if (painel.balcao.aberto()) { if (novo(12)) painel.balcao.anda(-1); if (novo(13)) painel.balcao.anda(1); if (novo(0)) painel.balcao.usa(); if (novo(1) || novo(2)) faz(() => e.jogo_fecha_balcao(jogo)); return; }
     fica('Space', b(0) > .5 || voa && b(7) > .4); fica('ShiftRight', b(1) > .5 && !voa || b(10) > .5); fica('Desce', voa && (b(1) > .5 || b(6) > .4)); if (!carro && !voa) { fica('Mira', b(6) > .4); fica('Fogo', b(7) > .4); }
-    if (novo(12)) toca('KeyZ'); if (novo(3)) toca('KeyF'); if (novo(2)) toca('KeyE'); if (novo(4)) toca('KeyQ'); if (novo(8)) toca('KeyC'); if (novo(9)) pausa();
+    if (novo(12)) toca('KeyZ'); if (novo(3)) toca('KeyF'); if (novo(2)) toca('KeyE'); if (novo(4)) toca('KeyQ'); if (novo(8)) toca('KeyC'); if (novo(9)) if (mapa().aberto()) fechaMapa(); else pausa();
   }
   marca(opt.q);
-  return { tecla, solta, olha, dedo: arrastaDedo, prende, passo, pausa, joga, vai, opt, estado: () => estado, poe,
+  return { tecla, solta, olha, dedo: arrastaDedo, prende, passo, pausa, joga, vai, opt, estado: () => estado, voltou: () => voltou, poe,
     abre() { $('loading').style.display = 'none'; $('menu').className = 'on carrega'; },
     chegou() { estado = 'menu'; $('ver').textContent = 'versão ' + VERSAO; raiz.classList.add('cidade'); $('loading').style.display = 'none'; if (quer) joga(); else $('menu').className = 'on'; } };
 }

@@ -1576,6 +1576,9 @@ priv fn guarda_fusca(mut j: Jogo) {
 priv fn dispensa_longe(bairro: bool) -> f32 { if bairro { 195.0 } else { 400.0 } }
 
 const PERTO_ABRINDO: [f32; 2] = [140.0, 240.0]
+// Startup only waits for what stands out from the square, in meters. The rest arrives while playing. Until then a near block shows its far version, and a far one its background mesh, which only `bairro` blocks have
+const STARTUP_NEAR: f32 = 140.0
+const STARTUP_FAR: f32 = 400.0
 
 const PEDACO: u32 = 300000
 
@@ -1605,7 +1608,7 @@ priv fn traz(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
             for i in 0..j.cid.quadras.len() {
                 let q = j.cid.quadras[i]
                 let d = std.f32.max(0.0, hip(q.x - x, q.z - z) - q.r)
-                let ate: f32 = if passo == 1 { if q.bairro { 800.0 } else { 9000.0 } } else if !j.pronto { if q.bairro { PERTO_ABRINDO[0] } else { PERTO_ABRINDO[1] } } else if q.bairro { 230.0 } else { 460.0 }
+                let ate: f32 = if passo == 1 { if !q.bairro { 9000.0 } else if j.ja_abriu { 800.0 } else { STARTUP_FAR } } else if !j.ja_abriu { STARTUP_NEAR } else if !j.pronto { if q.bairro { PERTO_ABRINDO[0] } else { PERTO_ABRINDO[1] } } else if q.bairro { 230.0 } else { 460.0 }
                 let pc = if passo == 1 { q.longe } else { q.perto }
                 if passo == 1 && (q.perto.fase == .Pronta || !j.pronto && q.perto.fase != .Fora) && d < dispensa_longe(q.bairro) { continue }
                 if passo == 0 && pc.fase == .Fora && d < ate && !j.m.tem(q.x, q.z, q.r) { continue }
@@ -1877,6 +1880,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
             j.pronto = true
             if !j.ja_abriu {
                 j.ja_abriu = true
+                j.piso.startup = false
                 j.p.pede_inteira(0)
                 j.quadro = 0
             }

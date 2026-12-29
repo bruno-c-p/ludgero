@@ -50,15 +50,15 @@ export function abreJogo({ data = 1.79e9, celular = 1, peso = 2, troca = (_, b) 
   const entrega = (id, d) => { for (let k = 0; !k || k < d.length; k += PEDACO) comBytes(d.subarray(k, k + PEDACO), (p, n) => e.jogo_chegou(j, id, d.length, p, n)); };
   const floats = (d, f) => comBytes(new Uint8Array(d.buffer), p => f(p, d.length)), findCaps = d => { floats(d, (p, n) => e.jogo_find_caps(p, n)); return found; };
   const recebe = () => { for (const [id, d] of capJobs.splice(0)) floats(caps(d, findCaps), (p, n) => e.jogo_capped(j, id, p, n)); for (const id of fotos.splice(0)) e.jogo_foto?.(j, id, 1); for (let i = 0; i < pedidos.length; i++) {
-    const [id, u, b] = pedidos[i]; if (late?.() || e.jogo_aceita && !e.jogo_aceita(j, id)) continue; pedidos.splice(i--, 1);
+    const [id, u, b] = pedidos[i]; if (late?.(u) || e.jogo_aceita && !e.jogo_aceita(j, id)) continue; pedidos.splice(i--, 1);
     let d = b || le(path.posix.join('game/blood', u)); if (!d) { perdidos.push(u); continue; } if (u && (d = troca(u, d)) && !FECHADOS.test(u)) d = infla(d); if (d) { entrega(id, d); baixados++; }
   } e.jogo_baixou?.(j, baixados); };
-  const passo = (dt = 1 / 60) => { if (demora > 0 && n(9) === 3) demora--; else { if (!late) relogio += dt * 1000; recebe(); } e.jogo_passo(j, dt, 832, 384); }, n = k => e.jogo_numero(j, k);
+  const passo = (dt = 1 / 60) => { if (demora > 0 && n(9) === 3) demora--; else { if (!late || n(50) === 1) relogio += dt * 1000; recebe(); } e.jogo_passo(j, dt, 832, 384); }, n = k => e.jogo_numero(j, k);
   const pronto = () => { for (let i = 0; n(0) !== 1; i++) { if (i > 3000) throw new Error(`o jogo não ficou pronto: fase ${n(9)}, à espera de ${pedidos.slice(0, 5).map(p => p[1])}`); passo(.05); } };
   pronto(); const vai = (x, z, yaw = 0, hora = 15) => { e.jogo_vai(j, x, z, yaw, hora); passo(.05); pronto(); };
   // A jump in which `held()` says, for each file and frame, whether the file is still on its way. The page clock stops, because the real time decides the traffic light.
   const jumpLate = (x, z, yaw, hour, held) => { late = held; try { vai(x, z, yaw, hour); } finally { late = null; } };
-  return { e, j, n, passo, pronto, vai, jumpLate, agora: () => Math.floor(data * 1000 + relogio), comBytes, entrega, sai, relatos, textos, perdidos, recado: s => comBytes(Buffer.from(s), (p, t) => e.jogo_recado(j, p, t)), simula: (seg, dt = .05) => { for (let t = 0; t < seg; t += dt) e.jogo_simula(j, dt); } };
+  return { e, j, n, passo, pronto, vai, jumpLate, holdFiles: held => { late = held; }, agora: () => Math.floor(data * 1000 + relogio), comBytes, entrega, sai, relatos, textos, perdidos, recado: s => comBytes(Buffer.from(s), (p, t) => e.jogo_recado(j, p, t)), simula: (seg, dt = .05) => { for (let t = 0; t < seg; t += dt) e.jogo_simula(j, dt); } };
 }
 
 registerHooks({

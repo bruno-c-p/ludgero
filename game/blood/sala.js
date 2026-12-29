@@ -1,5 +1,5 @@
 import { PROTO } from '../js/proto.js';
-import { cor } from './mapa.js?v=59d833d71e0c';
+import { cor } from './mapa.js?v=c535cbf14880';
 import { pergunta } from '../js/dialogo.js';
 const $ = i => document.getElementById(i), PESSOAS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 0, 1, 2, 3, 4, 5];
 const NOMES = ['fusca', 'cuca', 'praca', 'matriz', 'ponte', 'sino', 'morro', 'polka', 'jeriva', 'ganso'];

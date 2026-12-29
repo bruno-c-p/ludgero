@@ -1,6 +1,6 @@
 import { THREE } from './core.js';
 
-export class Esqueleto extends THREE.Skeleton {
+export class SkeletonOf extends THREE.Skeleton {
   constructor(parent, T, inv) { super([], []); this.pai = parent; this.T = T; this.n = parent.length; this.inv = inv.plano ||= Float64Array.from(inv.flatMap(m => m.elements)); this.boneMatrices = new Float32Array(this.n * 16); this.M = new Float64Array(this.n * 12); this.anc = []; this.q = this.r = null; this.sujo = 0; }
   pose(q, r) { if (!q) return; this.q = q; this.r = r; this.sujo = 1; if (this.anc.length) this.update(); }
   prende(o, i, fixed) { o.matrixAutoUpdate = false; this.anc.push([o, i, fixed]); if (this.q) { this.sujo = 1; this.update(); } }
@@ -31,7 +31,7 @@ function spare(force) {
   const F = this.children; for (let i = 0; i < F.length; i++) { const c = F[i]; if (!c.visible) c.velha = 1; else if (c.velha) { c.velha = 0; c.updateMatrixWorld(true); } else c.updateMatrixWorld(force); }
 }
 function level(cam) { this.troca(cam); const L = this.levels; for (let i = 0; i < L.length; i++) { const o = L[i].object; if (o.visible && o.velha) { o.velha = 0; o.updateMatrixWorld(true); } } }
-export function enxuga(g, still) {
+export function trimNodes(g, still) {
   g.traverse(o => { o.updateMatrixWorld = spare; if (o.isLOD) { o.troca = o.update; o.update = level; } });
   g.mexeu = 1; if (still) g.updateMatrixWorld = function (force) { if (!force && !this.mexeu && still()) return; this.mexeu = 0; spare.call(this, force); };
 }

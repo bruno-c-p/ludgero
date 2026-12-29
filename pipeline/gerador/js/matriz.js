@@ -1,4 +1,4 @@
-import { THREE, U, lerp, hex, rng, Geo, std } from './core.js'; import { kit } from './centro.js'; import { praçaMundo } from './praca.js'; import { maciça } from './corpo.js'; import { poeIgreja } from './matriz_glb.js';
+import { THREE, U, lerp, hex, rng, Geo, std } from './core.js'; import { kit } from './centro.js'; import { praçaMundo } from './praca.js'; import { makeSolid } from './corpo.js'; import { placeChurch } from './matriz_glb.js';
 const NB = 13, ZA = -6, ZB = -47, PB = (ZA - ZB) / NB, XW = 10.9;
 const uMz = { value: new THREE.Vector4() }, uMr = { value: new THREE.Vector2(1, 0) };
 
@@ -37,7 +37,7 @@ else if(T==8){ esc(18,vF*.6); c*=mix(vec3(1.),rel(18),.5); iR=.15; iT=.8; }
 diffuseColor.rgb=vec3(0.); iC=c; }`;
 const IFE = `{ vec3 n=lc(wN_); vec3 k=iC*luz(iq,n); if(iT>0.){ vec3 r=reflect(iv,normalize(mix(vec3(0.,1.,0.),n,step(.5,vP.x)*step(vP.x,7.)+.0))); float f=.05+.6*pow(1.-max(-dot(iv,n),0.),4.); k+=cena(iq,vec3(r.x,abs(r.y),r.z))*f*iT*smoothstep(-.2,.6,n.y); } totalEmissiveRadiance=k+iE; }`;
 
-export function igreja(scene, veg, y0, ry) {
+export function addChurch(scene, veg, y0, ry) {
   const { quadro: frame, sol } = kit; kit.comeca(veg);
   frame(...praçaMundo(-10.9, 0), ...praçaMundo(10.9, 0), 53, (L) => {
     const F = kit.F; let G = kit.G; const M0 = G.m.clone().multiply(new THREE.Matrix4().makeTranslation(L / 2, 0, 0)); G.m = M0; const o0 = [M0.elements[12], M0.elements[13], M0.elements[14]]; uMz.value.set(...o0, 0); uMr.value.set(Math.cos(ry), Math.sin(ry));
@@ -50,7 +50,7 @@ export function igreja(scene, veg, y0, ry) {
     const cil = (a, b, e = .03, n = 8, cap = true) => G.cyl(a, b, e, e, n, cap);
     const lathe = (an, n, pleat = () => 0) => { const c0 = G.col, pos = an.map(([y, rx, rz, dx = 0, dz = 0], j) => Array.from({ length: n + 1 }, (_, i) => { const a = i / n * 6.28319, k = 1 + pleat(a, j / (an.length - 1), y); return [dx + Math.sin(a) * rx * k, y, dz + Math.cos(a) * rz * k]; })), id = pos.map(() => []); for (let j = 0; j < an.length; j++) for (let i = 0; i <= n; i++) { const a = pos[j][i ? i - 1 : n - 1], b = pos[j][i < n ? i + 1 : 1], c = pos[Math.max(0, j - 1)][i], d = pos[Math.min(an.length - 1, j + 1)][i], q = cr(sub(b, a), sub(d, c)), l = Math.hypot(...q) || 1, som = Math.max(.45, Math.min(1.05, 1 + pleat(i / n * 6.28319, j / (an.length - 1), an[j][0]) * 3.4)); G.col = c0.map(v => v * som); id[j].push(G.v(...pos[j][i], q[0] / l, q[1] / l, q[2] / l, i / n, pos[j][i][1])); } for (let j = 0; j < an.length - 1; j++) for (let i = 0; i < n; i++) G.i.push(id[j][i], id[j][i + 1], id[j + 1][i + 1], id[j][i], id[j + 1][i + 1], id[j + 1][i]); G.col = c0; };
 
-    poeIgreja(scene, M0, veg.q ?? 1); const K = .785, AP = 13.48, topSide = u => AP - Math.abs(u) * K, bothSides = (a, b, ...z) => { S(a, b, ...z); S(-b, -a, ...z); };
+    placeChurch(scene, M0, veg.q ?? 1); const K = .785, AP = 13.48, topSide = u => AP - Math.abs(u) * K, bothSides = (a, b, ...z) => { S(a, b, ...z); S(-b, -a, ...z); };
     S(-13.7, 13.7, -56, -5.5, -5, 0); S(-10.9, 10.9, -5.5, -2.4, -5, 0); for (let i = 0; i < 5; i++) S(-7 - .4 * i, 7 + .4 * i, -2.4, 2.4 + .4 * i, -5, -.13 * i); S(-9.98, 9.98, -2.4, 4, -5, -.65); S(-8, 8, 4, 8.68, -5, -.65); for (let i = 0; i < 5; i++) S(-8, 8, 8.68 + (i ? .68 * (i - 1) : -.3), i < 4 ? 8.68 + .68 * i : 12.7, -5, -.65 - .142 * i);
     bothSides(8.14, 13.7, .44, 8.6, -5, -.67); bothSides(10.9, 16.3, -5.5, -.1, -5, 0); for (const [z0, z1] of [[-.1, .44], [-5.5, -5]]) for (let i = 0; i < 5; i++) bothSides(10.9 + 1.4 * i, 12.3 + 1.4 * i, z0, z1, 0, topSide(11.6 + 1.4 * i) - .4);
     S(-6.6, -1.9, -.45, .45, 0, 8); S(2.1, 6.8, -.45, .45, 0, 8); bothSides(9.95, 11.1, -.45, .45, -1, 4.6); S(-10.1, -1.1, -2.8, -2.4, 0, 6); S(1.3, 10.1, -2.8, -2.4, 0, 6); S(-1.1, 1.3, -2.8, -2.4, 2.86, 6); for (const [a, b] of [[-1.13, -.98], [1.18, 1.33]]) S(a, b, -3.7, -2.5, 0, 2.8);
@@ -83,6 +83,6 @@ export function igreja(scene, veg, y0, ry) {
       P(8, 0xcfcac0); lathe([[0, .22, .22], [.06, .2, .2], [.12, .09, .09], [.75, .08, .08], [.85, .2, .2], [.95, .26, .26], [.98, .26, .26], [.95, .2, .2], [.9, .02, .02]].map(q => [q[0], q[1], q[2], 2.2, -4.2]), 20); S(1.98, 2.42, -4.42, -3.98, 0, .95); P(2, 0x7d4828, 1); bx(-9.9, -8.3, 0, 2.5, -5.4, -4.2); P(2, 0x5a3a26, 1); for (const x of [-9.75, -9.05]) bx(x, x + .55, .15, 2.3, -5.44, -5.4); S(-9.9, -8.3, -5.4, -4.2, 0, 2.5);
     } G = kit.G; G.m = M0;
     const mi = std({ vertexColors: true, roughness: 1, envMapIntensity: 0 }, { key: 'matriz', u: { uMz, uMr }, vp: 'attribute vec4 aP; flat varying vec4 vP; varying vec2 vF;', vb: 'vP=aP; vF=uv;', fp: IFS, fc: IFC, fn: 'if(dot(mV,mV)>0.) normal=nmap(normal,mU,mV);', fl: 'reflectedLight.directDiffuse=reflectedLight.indirectDiffuse=reflectedLight.directSpecular=reflectedLight.indirectSpecular=vec3(0.);', fe: IFE });
-    const me = new THREE.Mesh(Gi.build(), mi); me.name = 'matriz'; const cx = praçaMundo(0, -25), lod = new THREE.LOD(); lod.position.set(cx[0], y0, cx[1]); me.position.copy(lod.position).negate(); lod.addLevel(me, 0); lod.addLevel(new THREE.Object3D(), 170); scene.add(lod); maciça(me);
+    const me = new THREE.Mesh(Gi.build(), mi); me.name = 'matriz'; const cx = praçaMundo(0, -25), lod = new THREE.LOD(); lod.position.set(cx[0], y0, cx[1]); me.position.copy(lod.position).negate(); lod.addLevel(me, 0); lod.addLevel(new THREE.Object3D(), 170); scene.add(lod); makeSolid(me);
   }, y0);
 }

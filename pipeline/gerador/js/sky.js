@@ -1,9 +1,9 @@
 // Photographed sky (CC0 HDRI, see pipeline/ceus.py), sun, weather and ambient light.
-import { refazRua, brilhoRua } from './frota/rua.js';
-import { THREE, U, clamp, lerp, sstep, dataTex, fbm, vor } from './core.js';
+import { rebuildStreet, setStreetShine } from './frota/rua.js';
+import { THREE, U, clamp, lerp, sstep, dataTex, fbm, voronoi } from './core.js';
 import { SunLight } from '../vendor/SunLight.js';
-import { Sombra, cascatas } from './sombra.js';
-import { abreLinhas } from './paleta.js';
+import { CityShadow, patchCascades } from './sombra.js';
+import { fromRows } from './paleta.js';
 const C = h => new THREE.Color(h), RAD = Math.PI / 180, NAMES = ['dia', 'tarde', 'poente'];
 const K = [
   [-18, 0x93abea, .62, 0x12161f],
@@ -51,7 +51,7 @@ export class Sky {
   qualidade(q) { const s = this.sun.shadow, c = CUTS[s.cortes.length > 2 ? 1 : 0][q]; s.cortes = c; s.camera.far = c[c.length - 1]; s.mapSize.setScalar([1024, 2048, 3072][q]); if (s.map) { s.map.dispose(); s.map = null; } s.needsUpdate = true; }
   constructor(scene, R, q) {
     this.scene = scene; this.R = R; this.hour = 19.05; this.rain = 0; this.rainT = 0; this.flash = 0; this.olho = 1;
-    const n = 256, d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n, v = y / n, i = (y * n + x) * 4, w = 1 - vor(u, v, 8)[0], w2 = 1 - vor(u, v, 20)[0]; d[i] = clamp(.5 + fbm(u, v, 4, 6)) * 255; d[i + 1] = clamp(w) * 255; d[i + 2] = clamp(w2) * 255; d[i + 3] = clamp(.5 + fbm(u + .3, v, 16, 4)) * 255; }
+    const n = 256, d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n, v = y / n, i = (y * n + x) * 4, w = 1 - voronoi(u, v, 8)[0], w2 = 1 - voronoi(u, v, 20)[0]; d[i] = clamp(.5 + fbm(u, v, 4, 6)) * 255; d[i + 1] = clamp(w) * 255; d[i + 2] = clamp(w2) * 255; d[i + 3] = clamp(.5 + fbm(u + .3, v, 16, 4)) * 255; }
     U.uNoise.value = dataTex(d, n, n); U.uNoise.value.anisotropy = 1; U.uNoise.value.userData.cru = 1;
     const V = () => ({ value: new THREE.Vector3() });
     this.u = { tA: { value: null }, tB: { value: null }, uGA: { value: new THREE.Vector2(0, 1) }, uGB: { value: new THREE.Vector2(0, 1) }, uA0: V(), uA1: V(), uB0: V(), uB1: V(), uMix: { value: 0 }, uChuva: { value: 0 }, uCid: V(), uMoon: { value: new THREE.Vector3(.3, .6, -.5).normalize() }, uDisc: { value: 1 }, uFlash: { value: 0 } };
@@ -64,7 +64,7 @@ void main(){vec3 r=normalize(vD);float limpo;vec3 c=ceu(r,limpo);
  c+=uFlash*vec3(.6,.7,1.)*(.4+.6*(1.-max(r.y,0.)));gl_FragColor=vec4(max(c,0.),1.);}`)); this.dome.frustumCulled = false; this.dome.renderOrder = 5; scene.add(this.dome);
     this.es = new THREE.Scene(); this.ed = new THREE.Mesh(sg, mat('void main(){float l;vec3 c=min(ceu(normalize(vD),l),vec3(9.));c=mix(vec3(dot(c,vec3(.25,.6,.15))),c,.72);gl_FragColor=vec4(max(c,0.),1.);}', { AMB: 1 })); this.ed.frustumCulled = false; this.es.add(this.ed);
     const gm = new THREE.Mesh(new THREE.CircleGeometry(9, 24).rotateX(-Math.PI / 2), this.gm = new THREE.MeshBasicMaterial({ color: 0x445533, side: THREE.DoubleSide })); gm.position.y = -.6; this.es.add(gm);
-    this.pm = new THREE.PMREMGenerator(R); cascatas(q ? 3 : 2); this.sun = new SunLight(0xffffff, 3); this.sun.shadow = new Sombra(CUTS[q ? 1 : 0][q]); this.sun.castShadow = true; const s = this.sun.shadow; s.mapSize.setScalar([1024, 2048, 3072][q]); s.bias = 0; s.normalBias = 1; s.radius = 1.6; scene.add(this.sun);
+    this.pm = new THREE.PMREMGenerator(R); patchCascades(q ? 3 : 2); this.sun = new SunLight(0xffffff, 3); this.sun.shadow = new CityShadow(CUTS[q ? 1 : 0][q]); this.sun.castShadow = true; const s = this.sun.shadow; s.mapSize.setScalar([1024, 2048, 3072][q]); s.bias = 0; s.normalBias = 1; s.radius = 1.6; scene.add(this.sun);
     this.lastE = 1e9; this.lastC = 1e9; this.elev = 0;
   }
   async carrega() {
@@ -87,7 +87,7 @@ void main(){vec3 r=normalize(vD);float limpo;vec3 c=ceu(r,limpo);
     const le = (A, p, N) => {
       for (let i = 0; i * 4 + 15 < A.length; i++) { if (Math.abs(A[i * 4] - 2) > .01 || Math.abs(N[i * 4 + 1]) > 40) continue; const x0 = p[i * 3], z0 = p[i * 3 + 2], ex = p[i * 3 + 3] - x0, ez = p[i * 3 + 5] - z0, L = Math.hypot(ex, ez); i += 3; if (L < 1) continue; const l = Math.hypot(N[i * 4], N[i * 4 + 2]) || 1, nx = N[i * 4] / l, nz = N[i * 4 + 2] / l, tx = ex / L, tz = ez / L, xs = [x0, x0 + ex, x0 + nx * 8, x0 + ex + nx * 8], zs = [z0, z0 + ez, z0 + nz * 8, z0 + ez + nz * 8];
         for (let j = Math.floor((Math.min(...zs) - b.y - 3) * k); j <= (Math.max(...zs) - b.y + 3) * k; j++) for (let q = Math.floor((Math.min(...xs) - b.x - 3) * k); q <= (Math.max(...xs) - b.x + 3) * k; q++) { if (q < 0 || j < 0 || q >= n || j >= n) continue; const X = (q + .5) / k + b.x - x0, Z = (j + .5) / k + b.y - z0, d = X * nx + Z * nz, u = X * tx + Z * tz; if (d < -3 || d > 9) continue; const D = Math.max(d, 0), v = (1 - D / Math.sqrt(D * D + 7)) * sstep(9, 5, D) * sstep(-2.5, 1, Math.min(u, L - u)) * 255, w = j * n + q; if (v > m[w]) m[w] = v; } } };
-    this.scene.traverse(o => { const g = o.geometry, a = g && g.attributes.aP; if (!a || a.itemSize !== 4 && !a.array && !g.userData.partes || o.isInstancedMesh) return; if (a.array) return le(a.itemSize === 1 ? abreLinhas(a.array) : a.array, g.attributes.position.array, g.attributes.normal.array); for (const d of g.userData.partes || []) le(d.a(), d.p, d.n); g.userData.partes = null; });
+    this.scene.traverse(o => { const g = o.geometry, a = g && g.attributes.aP; if (!a || a.itemSize !== 4 && !a.array && !g.userData.partes || o.isInstancedMesh) return; if (a.array) return le(a.itemSize === 1 ? fromRows(a.array) : a.array, g.attributes.position.array, g.attributes.normal.array); for (const d of g.userData.partes || []) le(d.a(), d.p, d.n); g.userData.partes = null; });
     U.uVit.value = dataTex(m, n, n, { format: THREE.RedFormat, nomip: 1, clamp: 1 });
   }
   pre() { if (!U.uVit.value) this.vitrines(); }
@@ -108,6 +108,6 @@ void main(){vec3 r=normalize(vD);float limpo;vec3 c=ceu(r,limpo);
     U.uExp.value = lerp(lerp(lerp(1.12, 1.04, sstep(30, 60, e)), 1.16, sstep(24, 6, e)), 1.45, nt) * (1 + rn * .85 * (1 - nt)) * lerp(1, this.olho, nt) * (1 + .38 * sstep(9, 1, e) * (1 - nt)); U.uTime.value += dt; U.uWet.value = lerp(U.uWet.value, rn > .3 ? 1 : 0, 1 - Math.exp(-dt * (rn > .3 ? .25 : .05)));
     if (Math.abs(e - this.lastE) > 2 || Math.abs(rn - this.lastC) > .08) { this.lastE = e; this.lastC = rn; const k = Math.max(I * Math.max(s.y, 0), .02); this.gm.color.setRGB(.056, .056, .052).multiplyScalar(k * 1.1).add(C(0).setRGB(Z.x, Z.y, Z.z).multiplyScalar(.09)); const D = u.uDisc.value; u.uDisc.value = D * .25; const rt = this.pm.fromScene(this.es, 0, .1, 20, { size: 128 }); u.uDisc.value = D; if (this.rt) this.rt.dispose(); this.rt = rt; this.scene.environment = rt.texture; this.rua = 1; }
     const ei = this.scene.environmentIntensity = lerp(lerp(lerp(.68, .62, sstep(10, 26, e)), 1.25, sstep(9, 1, e)), 1.05, nt) * (1 + .3 * rn * (1 - nt));
-    if (this.rua) { this.rua = 0; const D = u.uDisc.value; u.uDisc.value = D * .25; refazRua(this.R, this.ed, s, new THREE.Color().copy(S).multiplyScalar(e > -4 ? this.sun.intensity : 0), new THREE.Color(Z.x, Z.y, Z.z), nt, ei); u.uDisc.value = D; } else brilhoRua(ei);
+    if (this.rua) { this.rua = 0; const D = u.uDisc.value; u.uDisc.value = D * .25; rebuildStreet(this.R, this.ed, s, new THREE.Color().copy(S).multiplyScalar(e > -4 ? this.sun.intensity : 0), new THREE.Color(Z.x, Z.y, Z.z), nt, ei); u.uDisc.value = D; } else setStreetShine(ei);
   }
 }

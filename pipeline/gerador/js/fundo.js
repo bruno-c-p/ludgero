@@ -1,6 +1,6 @@
 import { NF } from './fatia.js';
 const EAVES = .5;
-export function fundo(L) {
+export function addBackdrops(L) {
   const p = [], n = [], c = [], u = [], a = [], I = [], q = [];
   for (const Q of L) {
     const i0 = I.length, b = { im: 0, ra: 0, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 };

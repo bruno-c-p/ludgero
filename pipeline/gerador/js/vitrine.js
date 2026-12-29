@@ -1,5 +1,5 @@
 import { THREE, hex, rng, lerp, clamp, std } from './core.js';
-import { maciça } from './corpo.js';
+import { makeSolid } from './corpo.js';
 
 let G, r, P, T;
 const pick = a => a[Math.floor(r() * a.length)];
@@ -74,7 +74,7 @@ const BRANCH = {
   },
   hall(w, d, h) { M(0x8a6a48, 1); b(w * .1, w * .55, 0, h - .1, .02, .06, 9); em(w * .16, .8, 0, () => { counter(Math.min(1.7, w * .4), 1.08, .5, 0x9a8f80, 0x2f2c29, { painel: 0x7a5a3a }); monitor(.5, 1.11, .12, Math.PI); }); M(0xc9cccd); b(w * .66, w * .92, 0, 2.15, .02, .06, 9); M(0x8f9395); b(w * .79 - .006, w * .79 + .006, 0, 2.1, .06, .066, 1); b(w * .63, w * .65, .95, 1.2, .02, .05); vase(w - .35, d - .5, 1.5, 0x4a4642); armchair(.5, d - .9, Math.PI / 2, .7, 0x6a5a4a); pending(w * .35, h, 1.1, .5, .2, 0xd9c9a4); },
 };
-export function sala(g, furniture, o) {
+export function shopInterior(g, furniture, o) {
   G = g; r = rng(o.sd | 0); T = []; P = { ...o, y0: o.y0, lado: o.furos.e ? o.x0 : o.furos.d ? o.x1 : 0, aberto: o.furos.e ? 'e' : o.furos.d ? 'd' : '' }; const { x0, x1, z0, z1, y0, y1 } = o, w = x1 - x0, d = z1 - z0, h = y1 - y0, pair = o.parede ?? 0xe6e2d8, floor = o.piso ?? 0xb9b2a4;
   const face = (L, holes, pt, c_) => { const X = [...new Set([0, L, ...holes.flatMap(f => [f[0], f[1]])])].filter(v => v >= 0 && v <= L).sort((a, e) => a - e); M(c_); for (let i = 0; i + 1 < X.length; i++) { const a = X[i], e = X[i + 1], m = (a + e) / 2; let y = y0; const cell = (p, q) => { if (q - p < .01) return; const A = pt(a, p), B = pt(e, p), C = pt(e, q), D = pt(a, q); G.par[2] = luz((A[0] + B[0]) / 2, (p + q) / 2, (A[2] + B[2]) / 2) * .95; G.quad(B, A, D, C); }; for (const f of holes.filter(f => f[0] < m && f[1] > m).sort((p, q) => p[2] - q[2])) { cell(y, f[2]); y = f[3]; } cell(y, y1); } };
   const F = o.furos, zi = z1 - .02; face(w, F.f || [], (u, y) => [x0 + u, y, zi], pair); face(d, F.e || [], (u, y) => [x0, y, z0 + u], pair); face(d, F.d || [], (u, y) => [x1, y, z1 - u], pair);
@@ -96,7 +96,7 @@ export function vidro(scene, g) {
     fc: `vec3 vd_=normalize(vWP-cameraPosition),gn_=normalize(inverseTransformDirection(normalize(vNormal),viewMatrix)); if(!gl_FrontFacing) gn_=-gn_; vec2 id_=floor(vF/vec2(max(vP.y,.3),9.)); vec3 ti_=vec3(fract(sin(id_.x*91.7+vP.x*7.)*437.)-.5,fract(sin(id_.x*17.3+vP.x*3.)*917.)-.5,fract(sin(id_.x*53.1+vP.x)*611.)-.5)*.018; ti_+=(texture2D(uNoise,vF*.13+vP.x).rgb-.5)*.006; gTl=ti_; vec3 nn_=normalize(gn_+ti_),R_=reflect(vd_,nn_); float F_=.085+.915*pow(1.-max(dot(-vd_,nn_),0.),5.),ceu_; vec3 ru_=rua(vWP,R_,ceu_);
       float po_=texture2D(uNoise,vF*.9+vP.x).r*.5+texture2D(uNoise,vF*.17).g*.5,su_=.012+.05*smoothstep(.55,.8,po_)+.10*smoothstep(.28,.0,vF.y)*po_+.05*uWet; diffuseColor.rgb=vec3(.085)*ceu_; gA=clamp(max(F_+su_,vP.z),0.,1.);`,
     fr: 'roughnessFactor=mix(.03,.12,smoothstep(.5,.9,po_));', fn: 'normal=normalize(normal+(viewMatrix*vec4(gTl,0.)).xyz);', fe: 'totalEmissiveRadiance+=ru_*F_*(1.-ceu_)+su_*.6*(uFog*.5+uSunCol*.02)*(1.-uNight);', fo: 'diffuseColor.a=gA; outgoingLight/=max(gA,.02);\n' });
-  const q = new THREE.Mesh(g.build(), m); q.renderOrder = 3; q.receiveShadow = true; q.matrixAutoUpdate = false; scene.add(q); maciça(q);
+  const q = new THREE.Mesh(g.build(), m); q.renderOrder = 3; q.receiveShadow = true; q.matrixAutoUpdate = false; scene.add(q); makeSolid(q);
 }
 
 const LT = new Map(); let ct;
@@ -109,9 +109,9 @@ function lettering(ch, source) {
   const ar = THREE.ShapeUtils.area, outside = [], inside = []; const sg = Math.sign(loops.reduce((m, l) => Math.abs(ar(l)) > Math.abs(m) ? ar(l) : m, 0)); for (const l of loops) (Math.sign(ar(l)) === sg ? outside : inside).push(l); const pip = (p, l) => { let c = false; for (let i = 0, j = l.length - 1; i < l.length; j = i++) if ((l[i].y > p.y) !== (l[j].y > p.y) && p.x < (l[j].x - l[i].x) * (p.y - l[i].y) / (l[j].y - l[i].y) + l[i].x) c = !c; return c; };
   const parts = outside.map(f => { if (ar(f) < 0) f.reverse(); const hs = inside.filter(d => pip(d[0], f)); hs.forEach(h => { if (ar(h) > 0) h.reverse(); }); return { l: [f, ...hs], t: THREE.ShapeUtils.triangulateShape(f, hs) }; }); const o = { av, partes: parts }; LT.set(k, o); return o;
 }
-export const larguraLetras = (txt, source, esp = 0) => [...txt].reduce((s, c) => s + lettering(c, source).av + esp, -esp);
+export const textWidth = (txt, source, esp = 0) => [...txt].reduce((s, c) => s + lettering(c, source).av + esp, -esp);
 export function letras(g, txt, xc, y, h, z, o = {}) {
-  const f = o.fonte || '700 $ Oswald,"Arial Narrow",sans-serif', sp = o.vao || 0; { const H = lettering('H', f).partes[0].l[0]; h /= Math.max(...H.map(p => p.y)); } let w = larguraLetras(txt, f, sp) * h; if (o.max && w > o.max) { h *= o.max / w; w = o.max; } if (o.centro !== undefined) y = o.centro - h * Math.max(...lettering('H', f).partes[0].l[0].map(p => p.y)) / 2; const e = o.esp ?? .045, z1 = z + e + (o.solta || 0), z0 = z + (o.solta || 0), cf = hex(o.cor ?? 0xf4f2ec), cl = o.lado !== undefined ? hex(o.lado) : cf.map(v => v * .62); let x = xc - w / 2;
+  const f = o.fonte || '700 $ Oswald,"Arial Narrow",sans-serif', sp = o.vao || 0; { const H = lettering('H', f).partes[0].l[0]; h /= Math.max(...H.map(p => p.y)); } let w = textWidth(txt, f, sp) * h; if (o.max && w > o.max) { h *= o.max / w; w = o.max; } if (o.centro !== undefined) y = o.centro - h * Math.max(...lettering('H', f).partes[0].l[0].map(p => p.y)) / 2; const e = o.esp ?? .045, z1 = z + e + (o.solta || 0), z0 = z + (o.solta || 0), cf = hex(o.cor ?? 0xf4f2ec), cl = o.lado !== undefined ? hex(o.lado) : cf.map(v => v * .62); let x = xc - w / 2;
   for (const ch of txt) { const L = lettering(ch, f); for (const p of L.partes) { const A = p.l.flat(), P_ = q => [x + q.x * h, y + q.y * h]; g.par = [o.luz ? 36 : o.tipo ?? 24, 1, 1, 1]; g.col = cf; const i0 = g.p.length / 3; for (const q of A) { const [X, Y] = P_(q); g.v(X, Y, z1, 0, 0, 1, X, Y); } for (const t of p.t) g.i.push(i0 + t[0], i0 + t[1], i0 + t[2]); g.par = [o.tipo ?? 24, 1, 1, 1]; g.col = cl; for (const l of p.l) for (let i = 0; i < l.length; i++) { const [a, c_] = P_(l[i]), [d, k] = P_(l[(i + 1) % l.length]); g.quad([a, c_, z0], [d, k, z0], [d, k, z1], [a, c_, z1]); } } x += (L.av + sp) * h; }
   return w;
 }

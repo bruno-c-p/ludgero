@@ -1,4 +1,4 @@
-import { lente } from './frota/luzes.js'; import { THREE, U, luz, hash2, clamp, solta } from './core.js';
+import { lensOf } from './frota/luzes.js'; import { THREE, U, luz, hash2, clamp, solta } from './core.js';
 import { W, H } from './world.js';
 import { G } from './veh.js';
 const N = 2048, PG = 16, LP = N / PG, TABLE = 16, MAX = 4096, NF = 10;
@@ -50,7 +50,7 @@ function headlights(cam, camera) {
     const perto = 1 - clamp((Math.hypot(v.x - cam.x, v.z - cam.z) - 55) / 25);
     if (k < n && perto > .01) { A[liveOnes].set(v.x + s * (v.hz - .1), y + t * v.hz, v.z + c * (v.hz - .1), on * perto * (v.moto ? .6 : 1)); D[liveOnes].set(s * h, t, c * h, 2 * v.hz); if (inside || reach(A[liveOnes], D[liveOnes])) liveOnes++; }
     v.m.body.updateWorldMatrix(true, false);
-    for (const e of [1, -1]) { const [[x, Y, z], em] = lente(v.m, e); if (em !== v.m.body) em.updateWorldMatrix(true, false); for (const side of v.moto ? [0] : [-1, 1]) { V.set(x * side, Y, z).applyMatrix4(em.matrixWorld); P.setXYZ(i, V.x, V.y, V.z); e > 0 ? C.setXYZW(i, on * 1.5, on * 1.35, on * 1.05, 1.5) : C.setXYZW(i, on * .55, on * .03, on * .015, .8); S.setXYZ(i, s * e, 0, c * e); i++; } }
+    for (const e of [1, -1]) { const [[x, Y, z], em] = lensOf(v.m, e); if (em !== v.m.body) em.updateWorldMatrix(true, false); for (const side of v.moto ? [0] : [-1, 1]) { V.set(x * side, Y, z).applyMatrix4(em.matrixWorld); P.setXYZ(i, V.x, V.y, V.z); e > 0 ? C.setXYZW(i, on * 1.5, on * 1.35, on * 1.05, 1.5) : C.setXYZW(i, on * .55, on * .03, on * .015, .8); S.setXYZ(i, s * e, 0, c * e); i++; } }
   }
   for (const a of [P, C, S]) { a.clearUpdateRanges(); a.addUpdateRange(dyn * a.itemSize, (NF * 6) * a.itemSize); a.needsUpdate = true; } g.setDrawRange(0, i); U.uFaN.value = noite.semFarol ? 0 : liveOnes;
 }

@@ -1,5 +1,5 @@
-import fs from 'fs'; import path from 'path'; import { createHash } from 'crypto'; import { fileURLToPath } from 'url'; import { packs } from './pacotes.mjs'; import { contract } from './contrato.mjs'; import { GENERATED, blank, isStamped } from './adopt.mjs'; import { staleWasm } from './built.mjs';
-// Writes proto.js, the packs and somas.js, and keeps hashes out of the files git keeps.
+import fs from 'fs'; import path from 'path'; import { createHash } from 'crypto'; import { fileURLToPath } from 'url'; import { packs } from './pacotes.mjs'; import { contract } from './contrato.mjs'; import { readoutsModule } from './readouts.mjs'; import { GENERATED, blank, isStamped } from './adopt.mjs'; import { staleWasm } from './built.mjs';
+// Writes proto.js, readouts.js, the packs and somas.js, and keeps hashes out of the files git keeps.
 //   --confere   writes nothing and fails when something is out of date. Checks jogo.wasm too
 //   --publish   also fills in the hash of every ?v=, the import map and the preload list. Only for a folder that will be published and never committed
 //   --no-wasm   for checks that never open the game: somas.js gets no hash for jogo.wasm. With --confere, checks only what git keeps
@@ -10,6 +10,7 @@ const GAME = fileURLToPath(new URL('../../game/', import.meta.url)), B = GAME + 
 const hash = (f, n = 12) => createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, n), listFiles = d => fs.readdirSync(GAME + d, { withFileTypes: true }).filter(x => x.isFile()).map(x => x.name).sort();
 const write = (f, t) => { if (fs.existsSync(f) && read(f) === t) return; const name = path.relative(path.join(GAME, '..'), f); if (!CHECK) fs.writeFileSync(f, t); else if (!NO_WASM || !GENERATED.includes(name)) stale.push(name); };
 write(GAME + 'js/proto.js', `export const PROTO = ${contract(path.join(GAME, '..'))};\n`);
+write(GAME + 'js/readouts.js', readoutsModule(path.join(GAME, '..')));
 for (const f of ['blood/sala.js', '../servidor/src/sala.js']) if (!/^import .*\{ PROTO \} from '[./]*(game\/)?js\/proto\.js'/m.test(read(GAME + f)) || /\bPROTO = /.test(read(GAME + f))) throw Error(`game/${f}: the room version comes from import { PROTO } from game/js/proto.js, not written by hand`);
 const DATA_DIRS = ['blood', 'blood/pac', 'blood/piso', 'blood/chao', 'blood/detalhe', 'blood/portas', 'blood/relogios', 'arv', 'arv/c', 'arv/m', 'arv/q', 'arv/q/longe', 'data', 'data/frota', 'gente', 'gente/m', 'gente/musculo', 'mat', 'mat/m', 'mat/c', 'ceu'], SUMS = {};
 const LISTS = packs().map(l => JSON.stringify(l));

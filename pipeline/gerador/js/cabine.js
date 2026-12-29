@@ -34,8 +34,8 @@ function lcd() {
     g.globalAlpha = 1; g.fillStyle = '#2a0f05'; g.textAlign = 'right'; g.font = '700 88px "Courier New",monospace'; g.fillText(String(v), 236, 92); g.font = '700 17px Arial,sans-serif'; g.fillText('km/h', 284, 90); g.font = '700 22px "Courier New",monospace'; g.fillText('73412', 236, 126); t.needsUpdate = true; } };
 }
 const vira = (o, c, n, d = 0) => { const z = v3(n).normalize(), x = new V3(0, 1, 0).cross(z).normalize(), y = new V3().crossVectors(z, x); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); o.position.fromArray(c).addScaledVector(z, d); return o; };
-const SIZE = [320, 480, 720], FAR = [60, 90, 140], RITMO = [3, 2, 1]; let equal = false; export const espelhoIgual = v => { equal = v; }; /* in WebGPU each program is built for the target's format: with the same one as the scene, getting in the car does not rebuild everything */ const rts = []; const ec = new THREE.PerspectiveCamera(40, 1, .06, 90), PMx = new THREE.Matrix4(), FRx = new THREE.Frustum();
-export class Cabine {
+const SIZE = [320, 480, 720], FAR = [60, 90, 140], RITMO = [3, 2, 1]; let equal = false; export const mirrorEqual = v => { equal = v; }; /* in WebGPU each program is built for the target's format: with the same one as the scene, getting in the car does not rebuild everything */ const rts = []; const ec = new THREE.PerspectiveCamera(40, 1, .06, 90), PMx = new THREE.Matrix4(), FRx = new THREE.Frustum();
+export class Cabin {
   constructor(q) { this.q = q; this.g = null; this.v = null; this.y = this.p = 0; this.uy = this.up = 0; this.bal = [0, 0, 0, 0]; this.m = [0, 0, 0, 0, 0, 0]; this.vez = 0; this.fr = 0; this.liga = 0; }
   entra(v, n, h) {
     this.sai(); this.v = v; this.n = n; this.h = h; const V = this.V = v.m.dentro ? Frota.vivo(v.m.dentro.nome) : null; this.y = this.p = this.lean = 0; this.uy = null; this.bal.fill(0); this.m.fill(0); this.vf = v.vf; h.semCabeca(1); h.mesh.frustumCulled = false; const D = this.duas = v.moto || v.bici ? 1 : 0; G.dentro = D ? 2 : 1; document.body.classList.toggle('dentro', !D); document.body.classList.toggle('capacete', !!D && !v.bici && !v.S.pedala); G.painel = V?.mostradores?.some(m => m.t === 'vel' || m.t === 'lcd') ? 1 : 0; document.body.classList.toggle('semrelogio', !G.painel);
@@ -91,12 +91,12 @@ export class Cabine {
   }
 }
 let front = null, painted = [];
-export function primeiro(v) {
+export function makeFirst(v) {
   if (front === v) return; for (const o of painted) o.renderOrder = 0; painted = []; front = v;
   v?.m.g.traverse(o => { if (o.isMesh && !o.renderOrder && ![].concat(o.material).some(m => m.transparent)) { o.renderOrder = -.5; painted.push(o); } });
 }
-export function painelDeEnsaio(q) {
-  const c = new Cabine(q), n = [0, 0, 1], m = [0, 0, 0]; c.g = new THREE.Group(); c.pont = []; c.luz = {}; c.esp = [];
+export function testPanel(q) {
+  const c = new Cabin(q), n = [0, 0, 1], m = [0, 0, 0]; c.g = new THREE.Group(); c.pont = []; c.luz = {}; c.esp = [];
   c.painel({ mostradores: [{ t: 'vel', max: 180, passo: 20, estilo: 'gol', a: [-2, 2], r: .02, c: m, n }, { t: 'luz', q: 'oleo', c: m, n }], espelhos: [{ c: m, n, w: .1, h: .04, olha: [0, 0, 20] }], pendura: m }); return c.g;
 }
 const corners = m => { const r = Math.min(m.w, m.h) * .35, o = []; for (const [sx, sy, a0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let i = 0; i <= 5; i++) { const a = (a0 + i / 5) * PI / 2; o.push([(sx * (m.w - r) + cos(a) * r) / m.w, (sy * (m.h - r) + sin(a) * r) / m.h]); } return o; };

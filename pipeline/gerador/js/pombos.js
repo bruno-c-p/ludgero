@@ -1,4 +1,4 @@
-import { THREE, U, clamp, lerp, wrapA, rng, std } from './core.js'; import { glb, tex, umaGeo } from './veg_glb.js'; import { W, H, ground } from './world.js'; import { classe, borda } from './praca_chao.js'; import { G } from './veh.js';
+import { THREE, U, clamp, lerp, wrapA, rng, std } from './core.js'; import { glb, tex, mergeGeo } from './veg_glb.js'; import { W, H, ground } from './world.js'; import { plazaClass, plazaEdgeAt } from './praca_chao.js'; import { G } from './veh.js';
 const FILE = glb(new URL('../arv/pombo.bin', import.meta.url));
 const VP = `attribute vec4 aV,aI,aC; varying vec3 vPc; varying vec4 vC; varying float vVo;
 mat2 gira(float a){ float c=cos(a),s=sin(a); return mat2(c,s,-s,c); }
@@ -15,13 +15,13 @@ void mexe(inout vec3 p,inout vec3 n){ float pc=floor(aV.b*255./32.+.5),sd=p.x<0.
     if(pc==1.||pc==6.){ float w=pc==6.?1.:smoothstep(0.,1.,g); p.y-=w*.012; p.z+=w*.012; return; }
     if(pc==3.){ float A=aI.z,a1=A*sin(f)+.16,a2=A*.85*sin(f-1.05)-.10*A,r=abs(p.x)-.026,k=max(0.,r-.125),q=min(r,.125); vec2 d1=vec2(cos(a1),sin(a1)),d2=vec2(cos(a1+a2),sin(a1+a2)); float alt=p.y-.150; vec2 e=mix(d1,d2,smoothstep(.09,.17,r)); p.x=sd*(.026+d1.x*q+d2.x*k-e.y*alt); p.y=.142+d1.y*q+d2.y*k+e.x*alt; p.z-=k*.35*max(0.,-cos(f))*A; n=vec3(sd*(e.x*abs(n.x)*sign(n.x*sd)-e.y*n.y),e.y*n.x*sd+e.x*n.y,n.z); }
   } }`;
-export class Pombos {
+export class Pigeons {
   constructor(scene, q, fear) {
     this.q = q; this.L = []; this.pronto = 0; const n = [14, 26, 40][q], R = this.R = rng(77); this.medo = fear; this.per = [4, 7, 11][q];
     const B = this.B = [[33.5, -26.5, .42, 3.4], [-4.5, -72.5, .26, 2.6], [16, -39.6, .18, 2.2], [57, -34, .14, 2.4]]; for (const b of B) for (let i = 0, m = Math.round(n * b[2]); i < m; i++) { const p = this.lugar(b); if (p) this.L.push(this.novo(...p, b)); }
     FILE.then(A => this.monta(scene, A)).catch(e => console.error('pigeons', e));
   }
-  lugar(b) { for (let k = 0; k < 30; k++) { const a = this.R() * 6.283, r = Math.sqrt(this.R()) * b[3] * (1 + k * .05), x = b[0] + Math.cos(a) * r, z = b[1] + Math.sin(a) * r, c = classe(x, z); if ((c === 1 || c === 2) && borda(x, z) > .3 && !this.L.some(p => Math.hypot(p.x - x, p.z - z) < .3)) return [x, z]; } }
+  lugar(b) { for (let k = 0; k < 30; k++) { const a = this.R() * 6.283, r = Math.sqrt(this.R()) * b[3] * (1 + k * .05), x = b[0] + Math.cos(a) * r, z = b[1] + Math.sin(a) * r, c = plazaClass(x, z); if ((c === 1 || c === 2) && plazaEdgeAt(x, z) > .3 && !this.L.some(p => Math.hypot(p.x - x, p.z - z) < .3)) return [x, z]; } }
   novo(x, z, b) { const R = this.R, u = R(), color = u < .5 ? [1, 1, 1, 0] : u < .68 ? [.55, .55, .6, 0] : u < .82 ? [.40, .40, .44, 0] : u < .92 ? [1.05, .74, .60, .05] : [1, 1, 1, .72]; return { x, z, y: ground(x, z, H(x, z) + .6), yaw: R() * 6.283, b, cor: color, e: .94 + R() * .12, st: 'chao', ac: 'bica', t: R() * 3, f: R() * 9, bi: 0, an: 0, pa: 0, ro: 0, vx: 0, vy: 0, vz: 0, sg: R() < .5 ? -1 : 1, rr: R() }; }
   monta(scene, A) {
     const u = { tN: { value: tex(A.img.pombo_nor) }, tO: { value: tex(A.img.pombo_orm) } }, map = tex(A.img.pombo_cor, 1), mat = std({ map, roughness: .7, side: THREE.DoubleSide }, { key: 'pombo', u, vp: VP + ' vec3 pp_;', vn: 'pp_=position; mexe(pp_,objectNormal); vPc=vec3(floor(aV.b*255./32.+.5),aV.g,aV.r); vC=aC; vVo=aI.y;', vb: 'transformed=pp_;',
@@ -29,7 +29,7 @@ export class Pombos {
         float ir=pc==1?smoothstep(.30,.62,vPc.y)*(1.-smoothstep(.86,.97,vPc.y))*(1.-vC.a*.7):0.; if(ir>0.){ float vz=dot(normalize(vNormal),normalize(vViewPosition)); vec3 fu=mix(vec3(.035,.105,.07),vec3(.12,.05,.115),smoothstep(.35,.85,vz+.25*sin(vPc.y*16.))); diffuseColor.rgb=mix(diffuseColor.rgb,fu*(.7+.6*orm.r),ir*.72); }
         diffuseColor.rgb*=mix(.55,1.,vPc.z)*mix(.8,1.,orm.r);`, fr: 'roughnessFactor=mix(orm.g,.42,pc==1?.6:0.)*(1.-.3*uWet);', fn: 'normal=nmap(normalize(vNormal)*(gl_FrontFacing?1.:-1.),vec2(vMapUv.x,-vMapUv.y),(texture2D(tN,vMapUv).xy*2.-1.)*vec2(1.,-1.)*.9);' });
     const som = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); som.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VP).replace('#include <begin_vertex>', '#include <begin_vertex>\n vec3 nn_=vec3(0.,1.,0.); mexe(transformed,nn_);'); }; som.customProgramCacheKey = () => 'pombosom';
-    this.m = ['perto', 'medio'].map((k, i) => { const g = umaGeo(A, ['pombo_' + k]), n = this.L.length, o = new THREE.InstancedMesh(g, mat, n); g.setAttribute('aI', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4)); g.setAttribute('aC', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4)); o.frustumCulled = false; o.receiveShadow = true; o.castShadow = this.q > 0 || !i; o.customDepthMaterial = som; o.movel = true; o.count = 0; o.onBeforeShadow = (r, ob, cam, s) => { o.n = o.count; if (s.right - s.left > 130) o.count = 0; }; o.onAfterShadow = () => { o.count = o.n; }; scene.add(o); return o; }); this.pronto = 1;
+    this.m = ['perto', 'medio'].map((k, i) => { const g = mergeGeo(A, ['pombo_' + k]), n = this.L.length, o = new THREE.InstancedMesh(g, mat, n); g.setAttribute('aI', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4)); g.setAttribute('aC', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4)); o.frustumCulled = false; o.receiveShadow = true; o.castShadow = this.q > 0 || !i; o.customDepthMaterial = som; o.movel = true; o.count = 0; o.onBeforeShadow = (r, ob, cam, s) => { o.n = o.count; if (s.right - s.left > 130) o.count = 0; }; o.onAfterShadow = () => { o.count = o.n; }; scene.add(o); return o; }); this.pronto = 1;
   }
   assusta(p, ax, az) { if (p.st === 'voa') return; const d = Math.hypot(p.x - ax, p.z - az) || 1, a = Math.atan2(p.x - ax, p.z - az) + (this.R() - .5) * 1.1, v = 3 + this.R() * 1.6; p.st = 'espera'; p.t = Math.min(.35, d * .03) * this.R(); p.vx = Math.sin(a) * v; p.vz = Math.cos(a) * v; p.vy = 3.4 + this.R() * 1.2; p.ny = a; }
   olha() {
@@ -43,7 +43,7 @@ export class Pombos {
       if (p.st === 'espera') { if (p.t < 0) { p.st = 'voa'; p.tv = 7 + R() * 7; p.am = 1; p.pos = null; } }
       else if (p.st === 'chao') { let bi = 0, an = 0;
         if (p.ac === 'bica') { const k = (p.t * 1.7 + p.rr) % 1; bi = k < .45 ? 1 : k < .6 ? .75 : .05; if (p.t < 0) { p.ac = R() < .72 ? 'anda' : 'olha'; p.t = .8 + R() * 2.2; p.ty = Math.hypot(p.x - p.b[0], p.z - p.b[1]) > p.b[3] ? Math.atan2(p.b[0] - p.x, p.b[1] - p.z) + (R() - .5) : p.yaw + (R() - .5) * 2.4; p.pressa = 0; } }
-        else if (p.ac === 'anda') { an = 1; p.yaw += wrapA(p.ty - p.yaw) * (1 - Math.exp(-dt * 5)); const v = p.pressa ? .75 : .24, x = p.x + Math.sin(p.yaw) * v * dt, z = p.z + Math.cos(p.yaw) * v * dt, c = classe(x, z); if ((c === 1 || c === 2) && borda(x, z) > .12) { p.x = x; p.z = z; p.y = ground(x, z, p.y + .4); } else p.ty = Math.atan2(p.b[0] - p.x, p.b[1] - p.z) + (R() - .5); p.f += dt * v * 34; if (p.t < 0) { p.ac = R() < .8 ? 'bica' : 'olha'; p.t = 1.2 + R() * 3; } }
+        else if (p.ac === 'anda') { an = 1; p.yaw += wrapA(p.ty - p.yaw) * (1 - Math.exp(-dt * 5)); const v = p.pressa ? .75 : .24, x = p.x + Math.sin(p.yaw) * v * dt, z = p.z + Math.cos(p.yaw) * v * dt, c = plazaClass(x, z); if ((c === 1 || c === 2) && plazaEdgeAt(x, z) > .12) { p.x = x; p.z = z; p.y = ground(x, z, p.y + .4); } else p.ty = Math.atan2(p.b[0] - p.x, p.b[1] - p.z) + (R() - .5); p.f += dt * v * 34; if (p.t < 0) { p.ac = R() < .8 ? 'bica' : 'olha'; p.t = 1.2 + R() * 3; } }
         else if (p.t < 0) { p.ac = 'bica'; p.t = 1 + R() * 3; }
         p.bi += (bi - p.bi) * (1 - Math.exp(-dt * 13)); p.an += (an - p.an) * (1 - Math.exp(-dt * 9)); p.pa = p.ro = 0; }
       else {

@@ -1,35 +1,35 @@
 import { comprimeAlvo } from './astc.js'; import { THREE, U, Geo, hash2 } from './core.js';
 import { W, H, surf, mask, addSolid, along, ground, near } from './world.js';
-import { tapada } from './tapado.js'; import { porGrupos } from './lote.js';
+import { isOccluded } from './tapado.js'; import { byGroups } from './lote.js';
 import { atlas } from './veg_atlas.js';
-import { modelos, TYPES, CRESCE } from './veg_modelos.js';
-import { folha2, previa } from './veg_luz.js'; import { toque } from './efeitos.js';
-import { capim, Folhas } from './veg_chao.js';
-import { arvoreGLB, materiaisGLB } from './veg_glb.js';
+import { plantModels, TYPES, GROW_1 } from './veg_modelos.js';
+import { leafMatTwoPass, addPrepass } from './veg_luz.js'; import { isTouch } from './efeitos.js';
+import { tallGrass, FallenLeaves } from './veg_chao.js';
+import { treeGLB, treeMaterials } from './veg_glb.js';
 export { TYPES };
 const I = Object.fromEntries(TYPES.map((t, i) => [t, i])), SIDES = 8;
 export class Veg {
   alcance(q) { this.q = q; this.near = [48, 92, 150][q]; this.r0 = [9, 24, 38][q]; this.far = [620, 1300, 1800][q]; this.rs = [0, 210, 300][q]; }
   qualidade(q) {
     if (q === this.q) return; this.alcance(q); this.bmax = Math.min(this.bi.array.length / 4, [9000, 40000, 90000][q]); this.uR.value.set(this.r0, this.near); this.uRI.value.set(this.near, this.far); this.ord = null; this.cells.clear(); this.last.x = 1e9;
-    if (q && !this.gr.length) this.gr = capim(this.scene, q, this.at); for (const o of this.gr) o.visible = q > 0;
+    if (q && !this.gr.length) this.gr = tallGrass(this.scene, q, this.at); for (const o of this.gr) o.visible = q > 0;
   }
   constructor(scene, R, q) {
     const pk = W.d.peak; W.clear = (x, z) => { const dx = x - pk[0], dz = z - pk[1], d = Math.hypot(dx, dz); return d < 34 || Math.hypot(x - 10, z + 30) < 62 || d < 130 && (dx * -pk[0] + dz * -pk[1]) / (d * Math.hypot(...pk)) > .72; };
     this.scene = scene; this.q0 = q; this.alcance(q);
-    const at = this.at = atlas(q); this.tr = modelos(arvoreGLB); this.mats(at);
-    this.tr.forEach((t, i) => { const A = arvoreGLB(t.nome); if (A) this.tr[i] = { ...t, ...A, glb: materiaisGLB(A, this.uR) }; });
-    const cap = [500, 1100, 2200][q], fresh = (g, m, n, shadow) => { const o = new THREE.InstancedMesh(g, m, n); o.count = 0; o.visible = false; o.frustumCulled = false; o.castShadow = shadow; o.receiveShadow = !shadow; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(o); const p = !shadow && previa(o); if (p) scene.add(p); return o; };
+    const at = this.at = atlas(q); this.tr = plantModels(treeGLB); this.mats(at);
+    this.tr.forEach((t, i) => { const A = treeGLB(t.nome); if (A) this.tr[i] = { ...t, ...A, glb: treeMaterials(A, this.uR) }; });
+    const cap = [500, 1100, 2200][q], fresh = (g, m, n, shadow) => { const o = new THREE.InstancedMesh(g, m, n); o.count = 0; o.visible = false; o.frustumCulled = false; o.castShadow = shadow; o.receiveShadow = !shadow; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(o); const p = !shadow && addPrepass(o); if (p) scene.add(p); return o; };
     this.im = this.tr.map(t => [fresh(t.l[0], t.glb?.perto || this.lm, 320), fresh(t.l[1], t.glb?.perto || this.lm, cap), fresh(t.l[2], t.glb?.sombra || this.sm, cap, true), t.arv ? fresh(t.l[3], t.glb?.sombra || this.sm, cap, true) : null]);
     { const G = new Geo(); G.par = [4, 0, 1, 0]; for (const [x, y, z, r, h] of [[0, .66, 0, .36, .3], [.2, .58, .12, .24, .2], [-.18, .6, -.14, .25, .22]]) G.sph(x, y, z, r, h, r, 7, 5); G.cyl([0, -.02, 0], [0, .5, 0], .035, .025, 4, false); this.im.push([null, null, null, null, q ? fresh(G.build(), new THREE.MeshBasicMaterial(), cap * 2, true) : null]); }
     this.im.forEach(im => im.slice(2).forEach((o, k) => { if (!o) return; o.n = 0; o.onBeforeRender = () => { o.count = 0; }; o.onBeforeShadow = (_, __, ___, sc) => { const s = this.sol ||= scene.children.find(c => c.isSunLight); o.count = !s || s.shadow._cameras[k] === sc ? o.n : 0; }; }));
     this.bake(R, at.cor); this.impostors(); this.cells = new Map(); this.last = new THREE.Vector3(1e9, 0, 0); this.cand = []; this.M = new THREE.Matrix4(); this.fr = new THREE.Frustum(); this.PM = new THREE.Matrix4();
-    this.gr = capim(scene, q, at); this.folhas = new Folhas(scene, q, at, (x, z, r) => this.copas(x, z, r));
+    this.gr = tallGrass(scene, q, at); this.folhas = new FallenLeaves(scene, q, at, (x, z, r) => this.copas(x, z, r));
     const ant = scene.onBeforeRender; scene.onBeforeRender = (...a) => { ant && ant.apply(scene, a); if (a[2].isPerspectiveCamera) this.monta(a[2]); };
   }
   mats(at) {
     const vb = `vec3 ip=instanceMatrix[3].xyz; float ds=distance(ip.xz,cameraPosition.xz); vIp=vec3(ip.xz,ds); vP=aP; if(aP.x>.5) vP.w=position.y*length(instanceMatrix[1].xyz); float mo=smoothstep(uR.x*.62,uR.x*.96,ds);
-      if(aP.x<.5&&aP.z<1.5) transformed=aC+(transformed-aC)*(aP.z>.5?mix(1.,${CRESCE.toFixed(2)},mo):1.-mo);
+      if(aP.x<.5&&aP.z<1.5) transformed=aC+(transformed-aC)*(aP.z>.5?mix(1.,${GROW_1.toFixed(2)},mo):1.-mo);
       if(abs(fract(aP.x)-.25)<.05){
         vec3 w=(instanceMatrix*vec4(aC,1.)).xyz; float hs=fract(ip.x*.737+ip.y*3.77+ip.z*.591+aP.w*17.);
         if(aP.x<.5){ transformed=aC+(transformed-aC)*mix(.74,1.32,hs); vP.w=hs;
@@ -38,7 +38,7 @@ export class Veg {
         float tr=y*y*.0011*v; transformed.x+=tr*(.6+sin(uTime*1.1+fa)); transformed.z+=tr*.6*sin(uTime*.83+fa*1.7);
         float b=aP.y*v; transformed+=vec3(sin(uTime*1.9+fa+aP.w*23.),sin(uTime*2.3+aP.w*31.)*.6,cos(uTime*1.7+aP.w*17.))*b*.035+vec3(sin(uTime*6.3+aP.w*61.+uv.x*7.),cos(uTime*7.1+aP.w*47.),sin(uTime*5.7+uv.y*9.))*b*.008; }`;
     this.uR = { value: new THREE.Vector2(this.r0, this.near) };
-    this.lm = folha2({ map: at.cor, alphaToCoverage: true, side: THREE.DoubleSide, vertexColors: true, roughness: .58, envMapIntensity: .9 }, {
+    this.lm = leafMatTwoPass({ map: at.cor, alphaToCoverage: true, side: THREE.DoubleSide, vertexColors: true, roughness: .58, envMapIntensity: .9 }, {
       key: 'folha', u: { uR: this.uR, tNF: { value: at.nor } }, vp: 'attribute vec4 aP; attribute vec3 aC; uniform vec2 uR; varying vec4 vP; varying vec3 vIp;', vb,
       fp: 'varying vec4 vP; varying vec3 vIp; uniform vec2 uR; uniform sampler2D tNF; vec2 bu; float cal=0.;',
       fc: `float pf=smoothstep(uR.y-12.,uR.y,vIp.z); if(pf>0.&&ign(gl_FragCoord.xy)<pf) discard;
@@ -71,7 +71,7 @@ export class Veg {
   impostors() {
     const N = this.bmax = [9000, 40000, 90000][this.q], g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     this.bi = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage); this.bt = new THREE.InstancedBufferAttribute(new Float32Array(N), 1).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iP', this.bi); g.setAttribute('iT', this.bt); g.instanceCount = 0; const L = this.arvs.length;
-    const m = folha2({ roughness: .8, side: THREE.DoubleSide, envMapIntensity: .9, alphaToCoverage: true }, { key: 'imp', u: { tA: { value: this.ia.texture }, tB: { value: this.in.texture }, uR: this.uRI = { value: new THREE.Vector2(this.near, this.far) }, uWH: { value: this.arvs.map(i => new THREE.Vector2(this.tr[i].w, this.tr[i].h * 1.02)) } }, vp: `attribute vec4 iP; attribute float iT; uniform vec2 uWH[${L}]; uniform vec2 uR; varying vec2 vI; varying vec3 vRt; varying vec4 vJ; varying float vL;`,
+    const m = leafMatTwoPass({ roughness: .8, side: THREE.DoubleSide, envMapIntensity: .9, alphaToCoverage: true }, { key: 'imp', u: { tA: { value: this.ia.texture }, tB: { value: this.in.texture }, uR: this.uRI = { value: new THREE.Vector2(this.near, this.far) }, uWH: { value: this.arvs.map(i => new THREE.Vector2(this.tr[i].w, this.tr[i].h * 1.02)) } }, vp: `attribute vec4 iP; attribute float iT; uniform vec2 uWH[${L}]; uniform vec2 uR; varying vec2 vI; varying vec3 vRt; varying vec4 vJ; varying float vL;`,
       vw: `int ti=int(floor(iT)); float ry=fract(iT)*6.28318531; vec3 dc=cameraPosition-iP.xyz; float ds=length(dc.xz); vec2 wh=uWH[ti]*iP.w; vec2 cx=dc.xz/max(ds,.01); vec3 rt=vec3(cx.y,0.,-cx.x); float incl=clamp((dc.y-wh.y*.5)/length(dc)*1.15-.12,0.,.8); vec3 up=normalize(vec3(-cx.x*incl,1.-incl*.5,-cx.y*incl)); float vis=step(uR.x-12.,ds)*(1.-smoothstep(uR.y*.88,uR.y,ds));
         vWP=iP.xyz+(rt*position.x*wh.x+up*position.y*wh.y)*vis; vWP+=vec3(cx.x,0.,cx.y)*incl*wh.y*.45; vI=vec2(position.x+.5,position.y); vRt=rt; vJ=vec4(iP.xz,ds,ry); vL=float(ti)+.01;`,
       fp: `uniform sampler2D tA,tB; uniform vec2 uR; varying vec2 vI; varying vec3 vRt; varying vec4 vJ; varying float vL; vec2 uvI; `,
@@ -79,7 +79,7 @@ export class Veg {
         vec2 cx=vec2(-vRt.z,vRt.x); float az=(atan(cx.x,cx.y)-vJ.w)/6.28318531*8.; float vz=mod(floor(az+.5+(dt-.5)*.5),8.); vec2 bd=vec2(.5)/vec2(textureSize(tA,0))*vec2(8.,${L}.); uvI=(vec2(vz,floor(vL))+clamp(vI,bd,1.-bd))/vec2(8.,${L}.); vec2 cont=vI/vec2(8.,${L}.); vec2 g1=dFdx(cont),g2=dFdy(cont);
         vec4 ta=textureGrad(tA,uvI,g1,g2); vec2 px=vec2(textureSize(tA,0)); float lod=max(0.,.5*log2(max(dot(g1*px,g1*px),dot(g2*px,g2*px)))); vec3 cr=ta.rgb/max(ta.a,.05); diffuseColor.a=smoothstep(.34,.66,ta.a*(1.+lod*.25)); if(diffuseColor.a<.03) discard; vec4 tb=textureGrad(tB,uvI,g1,g2); float cl=tb.z/max(tb.a,.05); gFol=step(.15,cl); gCopa=gFol; gCA=clamp((cl-.3)/.7,0.,1.); cr*=cr; diffuseColor.rgb=gFol>.5?tinta(mix(vec3(dot(cr,vec3(.35,.5,.15))),cr,.72)*.86,vJ.xy):cr; gMed=1.; gEsp=0.; gTr=.9;`,
       fn: `vec3 b3=tb.xyz/max(tb.a,.05); vec2 fe=b3.xy*4.-2.; float ff=dot(fe,fe),fg=sqrt(max(0.,1.-ff*.25)); vec3 bn=vec3(fe.x*fg,1.-ff*.5,fe.y*fg); float cr2=cos(vJ.w),sr2=sin(vJ.w); bn=normalize(vec3(bn.x*cr2+bn.z*sr2,bn.y,-bn.x*sr2+bn.z*cr2)); normal=normalize((viewMatrix*vec4(bn,0.)).xyz); gLf=normal;` });
-    this.bm = new THREE.Mesh(g, m); this.bm.frustumCulled = false; porGrupos(this.bm, ['iP', 'iT']); this.scene.add(this.bm); { const p = previa(this.bm); if (p) this.scene.add(p); }
+    this.bm = new THREE.Mesh(g, m); this.bm.frustumCulled = false; byGroups(this.bm, ['iP', 'iT']); this.scene.add(this.bm); { const p = addPrepass(this.bm); if (p) this.scene.add(p); }
   }
   indice(nome) { return I[nome]; }
   pe(x, z, nome, ...a) { this.add(x, z, I[nome], ...a); }
@@ -92,7 +92,7 @@ export class Veg {
     if (x0 > W.X0 && z0 > W.Z0 && x0 < W.X0 + 8128 && z0 < W.Z0 + 8128) { const st = this.q ? 6.4 : 8, nf = c.length; for (let a = 0; a < 64 / st; a++) for (let b = 0; b < 64 / st; b++) {
       const gx = i * 64 + a, gz = j * 64 + b, h1 = hash2(gx * 13 + 5, gz * 17 + 3), h2 = hash2(gx * 7 + 1, gz * 11 + 8), h3 = hash2(gx * 3 + 77, gz * 5 + 4); let x = x0 + (a + h1) * st, z = z0 + (b + h2) * st; const zone = hash2(Math.floor(x / 190), Math.floor(z / 190)), reflo = zone < .2; if (reflo && mask(x, z) > .3) { x = x0 + (a + .5 + (h1 - .5) * .12) * st; z = z0 + (b + .5 + (h2 - .5) * .12) * st; }
       if (surf(x, z) || W.clear && W.clear(x, z)) continue; const f = mask(x, z), ba = mask(x, z, 1); let t = -1, s = .75 + h3 * .55;
-      if (f > .3 && h3 < f * .95) t = reflo ? 3 : h1 < .07 ? I.jeriva : h1 < .085 ? 4 : h2 < .015 ? 2 : h2 < .4 ? I.mata2 : h2 > .93 ? I.bana : 0; else if (f <= .3) { const u = W.urb(x, z); if (u) { if (h3 < (toque ? .11 : .19)) { t = [I.ligustro, 7, I.jeriva, 6, I.hortensia, I.rua, I.extremosa, 2, I.azaleia, 7, I.palm, I.hortrosa][Math.floor(h1 * 12)] ?? 7; s = this.tr[t].arv ? .55 + h2 * .4 : .7 + h2 * .5; } } else if (h3 < .012 + ba * .01) { t = h1 < .42 ? I.jeriva : h1 < .52 ? 6 : h1 < .57 ? 4 : h1 < .7 ? I.mata2 : h1 < .74 ? 2 : 1; } else if (h3 < .03) { t = h1 < .5 ? 7 : I.touceira; s = .6 + h2 * .7; } }
+      if (f > .3 && h3 < f * .95) t = reflo ? 3 : h1 < .07 ? I.jeriva : h1 < .085 ? 4 : h2 < .015 ? 2 : h2 < .4 ? I.mata2 : h2 > .93 ? I.bana : 0; else if (f <= .3) { const u = W.urb(x, z); if (u) { if (h3 < (isTouch ? .11 : .19)) { t = [I.ligustro, 7, I.jeriva, 6, I.hortensia, I.rua, I.extremosa, 2, I.azaleia, 7, I.palm, I.hortrosa][Math.floor(h1 * 12)] ?? 7; s = this.tr[t].arv ? .55 + h2 * .4 : .7 + h2 * .5; } } else if (h3 < .012 + ba * .01) { t = h1 < .42 ? I.jeriva : h1 < .52 ? 6 : h1 < .57 ? 4 : h1 < .7 ? I.mata2 : h1 < .74 ? 2 : 1; } else if (h3 < .03) { t = h1 < .5 ? 7 : I.touceira; s = .6 + h2 * .7; } }
       if (t < 0) continue; let ok = 1; const m = this.tr[t].arv ? 2 : 1; for (const [dx, dz] of [[m, 0], [-m, 0], [0, m], [0, -m]]) if (surf(x + dx, z + dz)) ok = 0; for (let q = 0; q < nf && ok; q++) if (Math.abs(c[q][0] - x) < 2.2 && Math.abs(c[q][2] - z) < 2.2) ok = 0; if (!ok) continue; c.push([x, H(x, z) - .08, z, t, s, h1 * 6.28]); } }
     this.cells.set(k, c); return c;
   }
@@ -124,7 +124,7 @@ export class Veg {
     const put = (t, k, s, D) => { const o = IM[t[3]][k], c = n[t[3]]; if (c[k] >= o.instanceMatrix.count) return; const co = Math.cos(t[5]) * s, si = Math.sin(t[5]) * s; e[0] = co; e[2] = -si; e[5] = s; e[8] = si; e[10] = co; e[12] = t[0]; e[13] = t[1]; e[14] = t[2]; o.setMatrixAt(c[k]++, M); };
     const puff = (t, T, s) => { const o = IM[IM.length - 1][4], c = n[IM.length - 1]; if (!o || c[4] >= o.instanceMatrix.count) return; const co = Math.cos(t[5]) * T.w * s, si = Math.sin(t[5]) * T.w * s; e[0] = co; e[2] = -si; e[5] = T.h * s; e[8] = si; e[10] = co; e[12] = t[0]; e[13] = t[1]; e[14] = t[2]; o.setMatrixAt(c[4]++, M); };
     for (const t of this.cand) { const T = this.tr[t[3]], D = Math.hypot(t[0] - cp.x, t[2] - cp.z), lim = t[6] || this.near; if (!T.arv && D > lim) continue; const s = T.arv ? t[4] : t[4] * Math.min(1, (lim - D) / (lim * .22)); const hy = t[1] + T.h * s * .5, r = Math.max(T.h, T.w) * s * .62; let m = 1e9; for (let i = 0; i < 4; i++) { const p = P[i]; m = Math.min(m, p.normal.x * t[0] + p.normal.y * hy + p.normal.z * t[2] + p.constant); }
-      if (D < lim && m > -r && !tapada(cam, t[0] - r, t[1] - .3, t[2] - r, t[0] + r, t[1] + T.h * s * 1.12, t[2] + r)) { if (T.glb && D > this.r0 - 6) put(t, 1, s); if (D < this.r0) put(t, 0, s); else if (!T.glb) put(t, 1, s); } if (night && D > 60) continue; const L = r + T.h * s * reach, f = g ? 14 : 0; if (m > -L && D - L < ct[0] && !(t[6] && D > 25) && (T.arv || D < ct[0] + 6)) put(t, 2, s);
+      if (D < lim && m > -r && !isOccluded(cam, t[0] - r, t[1] - .3, t[2] - r, t[0] + r, t[1] + T.h * s * 1.12, t[2] + r)) { if (T.glb && D > this.r0 - 6) put(t, 1, s); if (D < this.r0) put(t, 0, s); else if (!T.glb) put(t, 1, s); } if (night && D > 60) continue; const L = r + T.h * s * reach, f = g ? 14 : 0; if (m > -L && D - L < ct[0] && !(t[6] && D > 25) && (T.arv || D < ct[0] + 6)) put(t, 2, s);
       if (T.arv && (g ? S.faz[1] && S.cabe(1, t[0], hy, t[2], r) : m > -L) && D + r > ct[0] * .7 - f && D - L < Math.min(ct[1], 110) + f) put(t, 3, s); if (T.arv && ct[2] && (g ? S.faz[2] && S.cabe(2, t[0], hy, t[2], Math.max(r, 1.31)) : m > -L) && D + r > ct[1] * .8 - f * 3 && D < this.rs) puff(t, T, s); }
     IM.forEach((im, i) => im.forEach((o, k) => { if (!o) return; const c = n[i][k]; o.visible = c > 0; if (k > 1) o.n = c; o.count = c; if (c) { o.instanceMatrix.clearUpdateRanges(); o.instanceMatrix.addUpdateRange(0, c * 16); o.instanceMatrix.needsUpdate = true; } }));
   }

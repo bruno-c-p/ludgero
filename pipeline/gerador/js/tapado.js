@@ -22,15 +22,15 @@ class Reading {
     if (!good) return null; const { info, n, buf } = good; info.d = this.d?.length === n ? this.d : (this.d = new Uint8Array(n)); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, info.d); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); this.livre.push(good); return info; }
 }
 let L = null, q = 0, asked = -9, I = null, valid = false, made = null, until = 0, before = new THREE.Vector3(1e9), eye = null, NX = 0, NY = 0, distant, near, E, F, radius, list, levels = [], cx0, cx1, cy0, cy1; const PV = new Float64Array(16);
-export const TAPA = { liga: (new URLSearchParams(location.search).get('tapa') ?? '0') !== '0', testes: 0, tapados: 0, idade: 0, carros: () => [] };
-export function guarda(R, prof, w, h, cam) { if (!TAPA.liga || q - asked < 2) return; asked = q; L ||= new Reading(R); L.pede(prof, w, h, Math.max(2, Math.ceil(w / COL)), cam, { q, w, h, S: Math.max(2, Math.ceil(w / COL)), e: cam.position.clone(), vp: M4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).clone(), f: cam.projectionMatrix.elements[5] * h / 2, carros: TAPA.carros().map(v => [v, v.x, v.z]) }); }
-export function prepara(cam) {
-  q++; valid = false; eye = null; TAPA.testes = TAPA.tapados = 0; if (!TAPA.liga || !L) return; const n = L.chegou(); if (n) { I = n; made = null; open(); } if (!I || q - I.q > OLD) return; TAPA.idade = q - I.q;
+export const OCCLUSION = { liga: (new URLSearchParams(location.search).get('tapa') ?? '0') !== '0', testes: 0, tapados: 0, idade: 0, carros: () => [] };
+export function storeDepth(R, prof, w, h, cam) { if (!OCCLUSION.liga || q - asked < 2) return; asked = q; L ||= new Reading(R); L.pede(prof, w, h, Math.max(2, Math.ceil(w / COL)), cam, { q, w, h, S: Math.max(2, Math.ceil(w / COL)), e: cam.position.clone(), vp: M4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).clone(), f: cam.projectionMatrix.elements[5] * h / 2, carros: OCCLUSION.carros().map(v => [v, v.x, v.z]) }); }
+export function prepareOcclusion(cam) {
+  q++; valid = false; eye = null; OCCLUSION.testes = OCCLUSION.tapados = 0; if (!OCCLUSION.liga || !L) return; const n = L.chegou(); if (n) { I = n; made = null; open(); } if (!I || q - I.q > OLD) return; OCCLUSION.idade = q - I.q;
   const e = cam.position, dx = e.x - I.e.x, dz = e.z - I.e.z, dl = Math.hypot(dx, e.y - I.e.y, dz); if (dl > 2.5) return; PV.set(I.vp.elements);
   M4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert(); cx0 = cy0 = 1e9; cx1 = cy1 = -1e9; for (let i = 0; i < 4; i++) { V3.set(i & 1 ? 1 : -1, i & 2 ? 1 : -1, .5).applyMatrix4(M4).sub(e); const { x, y, z } = V3, w = PV[3] * x + PV[7] * y + PV[11] * z; if (w <= 1e-6) return; const X = (PV[0] * x + PV[4] * y + PV[8] * z) / w, Y = (PV[1] * x + PV[5] * y + PV[9] * z) / w; cx0 = Math.min(cx0, X); cx1 = Math.max(cx1, X); cy0 = Math.min(cy0, Y); cy1 = Math.max(cy1, Y); }
   const step = Math.min(.6, e.distanceTo(before) * 1.3); before.copy(e); if (made !== I || dl > until || I.carros.some(c => Math.hypot(c[0].x - c[1], c[0].z - c[2]) > c[3])) { until = dl + step; stepBack(dl, dx, dz, step); rise(); made = I; } valid = true; eye = cam;
 }
-export const acaba = () => { eye = null; };
+export const endOcclusion = () => { eye = null; };
 function open() {
   const n = I.nx * I.ny; if (NX !== I.nx || NY !== I.ny) { NX = I.nx; NY = I.ny; distant = new Float32Array(n); near = new Float32Array(n); E = new Float32Array(n); F = new Float32Array(n); radius = new Uint8Array(n); list = new Int32Array(n); levels = []; for (let a = NX, b = NY; a > 1 || b > 1;) { a = a + 1 >> 1; b = b + 1 >> 1; levels.push([a, b, new Float32Array(a * b)]); } levels.unshift([NX, NY, E]); }
   const d = I.d; for (let i = 0, k = 0; i < n; i++, k += 4) { distant[i] = Z[d[k] * 256 + d[k + 1]]; near[i] = Z[d[k + 2] * 256 + d[k + 3]]; }
@@ -45,7 +45,7 @@ function setback(n) {
   let q = 0; for (let i = 0; i < n; i++) if (radius[i]) list[q++] = i; for (let p = 1; q; p++) { for (let t = 0; t < q; t++) { const i = list[t], x = i % NX, a = x ? -1 : 0, b = x < NX - 1 ? 1 : 0, c = i >= NX ? -NX : 0, d = i < n - NX ? NX : 0; let v = E[i], w; if ((w = E[i + a]) > v) v = w; if ((w = E[i + b]) > v) v = w; if ((w = E[i + c]) > v) v = w; if ((w = E[i + d]) > v) v = w; if ((w = E[i + c + a]) > v) v = w; if ((w = E[i + c + b]) > v) v = w; if ((w = E[i + d + a]) > v) v = w; if ((w = E[i + d + b]) > v) v = w; F[t] = v; } let o = 0; for (let t = 0; t < q; t++) { const i = list[t]; E[i] = F[t]; if (radius[i] > p) list[o++] = i; } q = o; }
 }
 function looseOnes(dl, dx, dz, k, MAX, step) {
-  for (const c of I.carros) { const [v, x, z] = c, mx = v.x - x, mz = v.z - z, m = Math.hypot(mx, mz), more = m / TAPA.idade * 1.3; c[3] = .02; if (m < .02) continue; c[3] = m + more; const R = v.hz + .6, t = rectangle(x - R, v.y - .3, z - R, x + R, v.y + (v.m?.h || 2) + .4, z + R); if (!t) continue; const [a, b, y2, d, zm] = t, r = Math.min(MAX, (Math.hypot(mx - dx, mz - dz) + dl * .5 + step * 1.5 + more) * k / Math.max(.5, zm + R - v.hz) + 1.7 | 0); if (zm > 90) continue;
+  for (const c of I.carros) { const [v, x, z] = c, mx = v.x - x, mz = v.z - z, m = Math.hypot(mx, mz), more = m / OCCLUSION.idade * 1.3; c[3] = .02; if (m < .02) continue; c[3] = m + more; const R = v.hz + .6, t = rectangle(x - R, v.y - .3, z - R, x + R, v.y + (v.m?.h || 2) + .4, z + R); if (!t) continue; const [a, b, y2, d, zm] = t, r = Math.min(MAX, (Math.hypot(mx - dx, mz - dz) + dl * .5 + step * 1.5 + more) * k / Math.max(.5, zm + R - v.hz) + 1.7 | 0); if (zm > 90) continue;
     const x0 = Math.max(0, a), x1 = Math.min(NX - 1, b), y0 = Math.max(0, y2), y1 = Math.min(NY - 1, d), z1 = zm + 2 * R + 1; for (let y = y0; y <= y1; y++) { let u = -1e9; for (let x = x0; x <= x1 + 1; x++) { const i = y * NX + x, theirs = x <= x1 && near[i] < z1 && distant[i] < z1; if (theirs) { if (x - u <= r) E[i] = 1e9; } else { for (let q = Math.max(x0, x - r); q < x; q++) if (near[y * NX + q] < z1) E[y * NX + q] = 1e9; u = x; } } }
   }
 }
@@ -59,12 +59,12 @@ function project(x0, y0, z0, x1, y1, z1) {
 }
 const lx = X => Math.floor((X * .5 + .5) * I.w / I.S), ly = Y => Math.floor((Y * .5 + .5) * I.h / I.S);
 function rectangle(...c) { if (!project(...c)) return null; RET[0] = lx(rx0); RET[1] = lx(rx1); RET[2] = ly(ry0); RET[3] = ly(ry1); RET[4] = rz; return RET; }
-export const tapando = cam => cam === eye;
-export function tapada(cam, x0, y0, z0, x1, y1, z1) {
-  if (cam !== eye) return false; TAPA.testes++; if (!project(x0, y0, z0, x1, y1, z1)) return false; const f = .02;
+export const isOccluding = cam => cam === eye;
+export function isOccluded(cam, x0, y0, z0, x1, y1, z1) {
+  if (cam !== eye) return false; OCCLUSION.testes++; if (!project(x0, y0, z0, x1, y1, z1)) return false; const f = .02;
   const X0 = Math.max(rx0, cx0 - f), X1 = Math.min(rx1, cx1 + f), Y0 = Math.max(ry0, cy0 - f), Y1 = Math.min(ry1, cy1 + f); if (X0 > X1 || Y0 > Y1) return false;
   if (X0 < -1 && cx0 < -1.0005 || X1 > 1 && cx1 > 1.0005 || Y0 < -1 && cy0 < -1.0005 || Y1 > 1 && cy1 > 1.0005) return false;
   const z = rz * .997 - .06; let a = Math.max(0, lx(X0)), b = Math.min(NX - 1, lx(X1)), c = Math.max(0, ly(Y0)), d = Math.min(NY - 1, ly(Y1)), l = 0; while (b - a > 7 || d - c > 7) { a >>= 1; b >>= 1; c >>= 1; d >>= 1; l++; }
-  const N = levels[l], A = N[0], D = N[2]; if (D[(c + d >> 1) * A + (a + b >> 1)] >= z) return false; for (let y = c; y <= d; y++) for (let i = y * A + a, e = y * A + b; i <= e; i++) if (D[i] >= z) return false; TAPA.tapados++; return true;
+  const N = levels[l], A = N[0], D = N[2]; if (D[(c + d >> 1) * A + (a + b >> 1)] >= z) return false; for (let y = c; y <= d; y++) for (let i = y * A + a, e = y * A + b; i <= e; i++) if (D[i] >= z) return false; OCCLUSION.tapados++; return true;
 }
-export function atras(cam, A, i, S) { if (S[i] > q) return false; const o = i * 6; if (tapada(cam, A[o], A[o + 1], A[o + 2], A[o + 3], A[o + 4], A[o + 5])) return true; S[i] = q + 4 + (i & 3); return false; }
+export function isBehind(cam, A, i, S) { if (S[i] > q) return false; const o = i * 6; if (isOccluded(cam, A[o], A[o + 1], A[o + 2], A[o + 3], A[o + 4], A[o + 5])) return true; S[i] = q + 4 + (i & 3); return false; }

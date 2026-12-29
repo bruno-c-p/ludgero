@@ -1,5 +1,5 @@
 import { execFileSync } from 'child_process'; import { createHash, randomUUID } from 'crypto'; import fs from 'fs'; import http from 'http'; import { createRequire } from 'module'; import os from 'os'; import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url'; import { parseArgs } from 'util';
-import { FORMAT, MEMORY, METRICS, compare, range, limitOf } from './contas.mjs';
+import { gameAt, gameId } from '../../pipeline/blood/game_at.mjs'; import { FORMAT, MEMORY, METRICS, compare, range, limitOf } from './contas.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..'), CACHE = path.join(os.tmpdir(), 'ludgero-quadros');
 const SCENES = [
@@ -36,13 +36,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), hashOf = s => createHash
 const v1 = x => x.toFixed(1).replace('.', ','), run = (c, ...a) => { try { return execFileSync(c, a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return ''; } }, MAC = process.platform === 'darwin';
 
 function commit(pedido) {
-  let sha, jogo; try { sha = git('rev-parse', '--verify', `${pedido}^{commit}`); jogo = git('rev-parse', `${sha}:game`); git('cat-file', '-e', `${sha}:game/blood/medir.js`); } catch { throw new Refusal(2, `${pedido}: is not a commit with game/blood/medir.js`); }
+  let sha, jogo; try { sha = git('rev-parse', '--verify', `${pedido}^{commit}`); jogo = gameId(sha); git('cat-file', '-e', `${sha}:game/blood/medir.js`); } catch { throw new Refusal(2, `${pedido}: is not a commit with game/blood/medir.js`); }
   return { pedido, sha, jogo };
-}
-function gameFolder({ jogo }) {
-  const folder = path.join(CACHE, jogo); if (fs.existsSync(folder)) return folder;
-  const partial = `${folder}.${process.pid}`, tar = `${partial}.tar`; fs.mkdirSync(partial, { recursive: true });
-  git('archive', '-o', tar, jogo); execFileSync('tar', ['-xf', tar, '-C', partial]); fs.rmSync(tar); fs.renameSync(partial, folder); return folder;
 }
 const TYPE = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', jpg: 'image/jpeg', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
 async function serve(folder) {
@@ -138,7 +133,7 @@ async function measure(argv) {
   if (isBusy(before) && !rapida) throw new Refusal(3, `Machine busy: CPU ${Math.round(before.processador * 100)}%, GPU ${before.placa === null ? '?' : Math.round(before.placa * 100) + '%'}. Wait for the rest to finish.`);
   fs.mkdirSync(saida, { recursive: true });
   const ambiente = machine(), rodada = { id: randomUUID(), inicio: new Date().toISOString() }, sides = [];
-  for (const [i, c] of commits.entries()) { const srv = await serve(gameFolder(c)); sides.push({ srv, arquivo: path.join(saida, `${i + 1}-${c.sha.slice(0, 8)}`), endereco: `http://127.0.0.1:${srv.address().port}`, m: { formato: FORMAT, commit: c, rodada, ambiente: { ...ambiente, janela: 'sem janela', simulada }, ajuste, repeticoes: [] } }); }
+  for (const [i, c] of commits.entries()) { const srv = await serve(gameAt(c.sha)); sides.push({ srv, arquivo: path.join(saida, `${i + 1}-${c.sha.slice(0, 8)}`), endereco: `http://127.0.0.1:${srv.address().port}`, m: { formato: FORMAT, commit: c, rodada, ambiente: { ...ambiente, janela: 'sem janela', simulada }, ajuste, repeticoes: [] } }); }
   try {
     if (vezes > 1) for (const l of sides) { console.log(`rehearsal ${l.m.commit.pedido}: opens once and discards it`); await runOnce({ chromium, endereco: l.endereco, ajuste, cenas: [], simulada }); }
     for (let v = 0; v < vezes; v++) for (const queue = v % 2 ? [...sides].reverse() : [...sides]; queue.length;) {

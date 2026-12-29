@@ -51,6 +51,7 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, opt,
   $('play').onclick = $('segue').onclick = joga; $('sai').onclick = v => { if (estado === 'pause') { voltou = v.timeStamp; joga(); } };
   const qb = [...document.querySelectorAll('[data-q]')].filter(b => b.closest('#ops')), marca = q => qb.forEach(b => b.classList.toggle('on', +b.dataset.q === q)); qb.forEach(b => b.onclick = () => { opt.q = +b.dataset.q; grava(); marca(opt.q); qualidade(opt.q); });
   const esc = $('esc'), dizEsc = () => $('escn').textContent = esc.value + '%'; esc.max = nitidez.maximo; esc.value = opt.esc || nitidez.inicio; dizEsc(); esc.oninput = dizEsc; esc.onchange = () => { opt.esc = +esc.value; grava(); nitidez.muda(opt.esc); };
+  if (nitidez.automatic) { $('auto-row').hidden = false; $('auto').checked = !!opt.auto; $('auto').onchange = v => { opt.auto = v.target.checked ? 1 : 0; grava(); nitidez.automatic(); }; }
   $('sens').value = opt.sens; $('sens').oninput = v => { opt.sens = +v.target.value; grava(); }; $('inv').checked = !!opt.inv; $('inv').onchange = v => { opt.inv = v.target.checked ? 1 : 0; grava(); };
 
   const qs = new URLSearchParams(location.search), preso_ = qs.has('dobra'), dobra = sim => { document.body.dataset.dobra = sim ? 1 : ''; faz(() => e.jogo_dobra(jogo, sim ? 1 : 0)); };

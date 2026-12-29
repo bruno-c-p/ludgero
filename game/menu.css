@@ -89,7 +89,7 @@ html.toque #fps{right:calc(var(--sr) + 6px);top:calc(var(--st) + 2px)}
 
 /* item de lista: parado, atual, desativado, perigo */
 .item{position:relative;flex:none;display:flex;align-items:center;gap:.8em;width:100%;min-height:2.75em;padding:.35em 1.5em .35em 1em;border:0;background:none;cursor:pointer;font:inherit;text-align:left;color:var(--cal)}.item:focus{outline:none}.item small{display:block;font-size:.84em;color:var(--giz)}.item:is(:hover,:active){background:var(--placa)}
-.item:is(.on,[aria-current=true]){background:linear-gradient(90deg,rgba(244,238,225,.17),rgba(244,238,225,.05));box-shadow:inset 3px 0 var(--siga)}.item[aria-disabled=true]{color:var(--apagado);cursor:default}.item.perigo{color:var(--pare)}
+.item:is(.on,[aria-current=true]){background:linear-gradient(90deg,rgba(244,238,225,.17),rgba(244,238,225,.05));box-shadow:inset 3px 0 var(--siga)}.item[aria-disabled=true]{color:var(--apagado);cursor:default}.item.perigo{color:var(--pare)}.item.ab{color:var(--atencao)}
 /* botão comum, principal (sim) e de perigo */
 .botao{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:3em;padding:0 1.6em;border:0;background:var(--placa);box-shadow:inset 0 0 0 1px rgba(244,238,225,.3);cursor:pointer;font:800 1em/1 Archivo,Arial,sans-serif;font-stretch:108%;color:var(--cal);white-space:nowrap}.botao[hidden]{display:none}.botao.sim{background:var(--siga);color:#04140b;box-shadow:none}.botao.perigo{color:var(--pare)}.botao:hover{box-shadow:inset 0 0 0 2px var(--cal)}.botoes{display:flex;flex-wrap:wrap;gap:.6em;margin:1.2em 0}
 /* foco: a placa creme, com a ponta da lajota nas linhas. No toque ele não aparece */

@@ -38,7 +38,7 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, opt,
   // Depois do Esc o navegador só entrega o mouse num gesto novo: se este pedido falhar, a próxima tecla do jogo pede de novo
   const prende = () => { if (document.body.classList.contains('dedo')) return; falta = true; try { tela.requestPointerLock?.()?.catch?.(() => { }); } catch { } };
   const poe = s => { estado = s; solta(); document.body.classList.toggle('jogando', s === 'play'); faz(() => e.jogo_estado(jogo, s === 'play' ? 1 : s === 'pause' ? 2 : 0)); };
-  function pausa() { if (estado !== 'play') return; oficina().fecha(); poe('pause'); document.exitPointerLock?.(); raiz.classList.add('pausa'); $('menu').className = 'on pause'; }
+  function pausa() { if (estado !== 'play') return; oficina().fecha(); poe('pause'); document.exitPointerLock?.(); raiz.classList.add('pausa'); $('menu').className = 'on pause'; desiste(); }
   const diz = (i, t) => { if ($(i).textContent !== t) $(i).textContent = t; }, agora = () => { const m = Math.floor(e.jogo_numero(jogo, 29) * 60) % 1440; diz('hora', `${m / 60 | 0}:${String(m % 60).padStart(2, '0')}`); diz('bolso', $('grana').textContent); };
   function joga() {
     TELA.cheia();    som()?.initAudio(); if (!pronto()) { quer = true; $('menu').className = ''; $('loading').style.display = ''; return; } const capa = estado !== 'pause' && estado !== 'play';
@@ -47,6 +47,8 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, opt,
     poe('play'); raiz.classList.remove('pausa'); $('menu').className = ''; painel.mostra(); prende(); if (capa) som()?.sfx.bell();
   }
   const naOficina = () => oficina().aberta();
+  const dbg = $('dbg'), desiste = () => { dbg.firstChild.textContent = 'Desbugar'; dbg.classList.remove('ab'); };
+  dbg.onclick = () => { if (!dbg.classList.contains('ab')) { dbg.firstChild.textContent = 'Soltar o boneco?'; dbg.classList.add('ab'); return; } desiste(); faz(() => e.jogo_desbuga(jogo)); joga(); }; dbg.onblur = desiste;
   $('play').onclick = $('segue').onclick = joga; $('sai').onclick = () => { if (estado === 'pause') joga(); };
   const qb = [...document.querySelectorAll('[data-q]')].filter(b => b.closest('#ops')), marca = q => qb.forEach(b => b.classList.toggle('on', +b.dataset.q === q)); qb.forEach(b => b.onclick = () => { opt.q = +b.dataset.q; grava(); marca(opt.q); qualidade(opt.q); });
   const esc = $('esc'), dizEsc = () => $('escn').textContent = esc.value + '%'; esc.max = nitidez.maximo; esc.value = opt.esc || nitidez.inicio; dizEsc(); esc.oninput = dizEsc; esc.onchange = () => { opt.esc = +esc.value; grava(); nitidez.muda(opt.esc); };

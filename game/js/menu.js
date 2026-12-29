@@ -6,7 +6,7 @@ const barf = $('barf'), pct = $('pct'), raiz = document.documentElement; let abr
 const luz = () => { const v = Math.round(parseFloat(barf.style.width) || 0); pct.textContent = v + '%'; $('cid').textContent = `Preparando a cidade · ${v}%`; $('cidb').style.width = v + '%'; if (!abriu) raiz.dataset.luz = v < 60 ? 'pare' : 'atencao'; };
 new MutationObserver(luz).observe(barf, { attributes: true, attributeFilter: ['style'] }); luz();
 const abre = setInterval(() => { if (!window.READY) return; clearInterval(abre); abriu = 1; raiz.dataset.luz = 'siga'; setTimeout(() => raiz.dataset.luz = 'todas', 2600); }, 200);
-const DICAS = ['F entra e sai do carro, da moto e da bicicleta.', 'M abre o mapa. Clica num lugar e aperta Enter pra ir direto pra lá.', 'Z solta o drone. Espaço sobe, Q desce e Z chama ele de volta.', 'C troca a câmera. A roda do mouse aproxima e afasta.', 'Dentro do carro, L liga o farol e H buzina.', 'Se o jogo travar, vai em Opções e escolhe Leve.', 'Digita FUSCA no meio do jogo pra ver o que acontece.'];
+const DICAS = ['F entra e sai do carro, da moto e da bicicleta.', 'M abre o mapa. Clica num lugar e aperta Enter pra ir direto pra lá.', 'Z solta o drone. Espaço sobe, Q desce e Z chama ele de volta.', 'C troca a câmera. A roda do mouse aproxima e afasta.', 'Dentro do carro, L liga o farol e H buzina.', 'Se o jogo travar, vai em Opções e escolhe Leve.'];
 let nd = 0; const tip = $('tip'), td = setInterval(() => { if (window.READY) return clearInterval(td); tip.style.opacity = 0; setTimeout(() => { tip.textContent = DICAS[++nd % DICAS.length]; tip.style.opacity = 1; }, 300); }, 4500);
 
 const barras = [...menu.querySelectorAll('input[type=range]')], enche = i => i.style.setProperty('--v', (i.value - i.min) / (i.max - i.min) * 100 + '%'); for (const i of barras) i.addEventListener('input', () => enche(i));
@@ -81,7 +81,7 @@ menu.querySelector('nav').addEventListener('pointermove', e => { const b = e.tar
 
 let ant = null, repete = 0;
 function pad(t) {
-  if (!ligado) return; requestAnimationFrame(pad); const g = navigator.getGamepads?.()?.[0]; if (!g || menu.inert) return; const b = i => !!g.buttons[i]?.pressed, x = g.axes[0] || 0, y = g.axes[1] || 0;
+  if (!ligado) return; requestAnimationFrame(pad); const g = navigator.getGamepads?.()?.[0]; if (!g) { ant = {}; return; } if (menu.inert) return; const b = i => !!g.buttons[i]?.pressed, x = g.axes[0] || 0, y = g.axes[1] || 0;
   const a = { cima: b(12) || y < -.6, baixo: b(13) || y > .6, esq: b(14) || x < -.6, dir: b(15) || x > .6, A: b(0), B: b(1), LB: b(4), RB: b(5), Start: b(9) }; if (Object.values(a).some(Boolean)) poeModo('pad');
   const novo = k => a[k] && !ant[k]; ant ||= a; // o botão que abriu o menu ainda está apertado
   for (const [k, d] of [['cima', [0, -1]], ['baixo', [0, 1]], ['esq', [-1, 0]], ['dir', [1, 0]]]) if (novo(k)) { anda(...d); repete = t + 380; } else if (a[k] && t > repete) { anda(...d); repete = t + 90; }

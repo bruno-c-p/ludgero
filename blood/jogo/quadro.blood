@@ -946,9 +946,9 @@ priv fn Distancia.tem(t: Distancia, d: f32) -> bool {
     }
 }
 
-/// No celular a parede de longe usa o programa curto da placa fraca: a janela inteira pesa no programa mesmo onde não aparece.
+/// No celular a parede de longe usa o material curto da placa fraca, num programa à parte: a janela inteira pesa no programa mesmo onde não aparece.
 priv fn paredes(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
-    let curta = j.p.longe.len() > 0
+    let curta = j.tem_longe()
     j.manda(j.p.parede)
     quadras(mut j, pl, x, z, COMUM, if curta { .Perto } else { .Tudo })
     detalhe(mut j, pl, x, z, COMUM, if curta { .Perto } else { .Tudo })

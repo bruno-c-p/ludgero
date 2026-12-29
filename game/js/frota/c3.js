@@ -3,6 +3,6 @@ const ficha = { nome: 'C3 1.6 16V', L: 3.85, w: .835, wb: 2.46, zf: 1.22, eixo: 
   jeito: { peso: .625, mola: 60, amort: 5.8, curso: .095, mergulho: 1.12, rola: 1.18, treme: .85, cg: .57, freio: 1.02, volante: 1.24, inercia: .88, vao: .140, piso: 1.02, resiste: .97, marchas: [3.42, 1.95, 1.36, 1.05, .85], torque: [.78, .92, 1.04, 1.06, .92], folga: .80, cambio: .17 },
   gl: [-1.62, 1.00], sg: [-1.05, .34], hx: .83, idade: .22, cols: Object.values(CORES), metal: ['prata', 'preto', 'azul', 'azulclaro', 'cinza', 'bege'].map(k => CORES[k]) };
 const frente = x => ({ em: [x, 0, -.09], quadril: .455, costas: .30, curva: .28, pe: [.10, .300, .60, .35] }), tras = x => ({ em: [x, 0, -.86], quadril: .455, costas: .34, curva: .64, pe: [.10, .300, -.42, 0] });
-export default { ficha, lugares: [{ ...frente(.350), volante: [.350, .945, .395, .187] }, frente(-.350), tras(.31), tras(-.31)], rua: .10, codigo: 'C3', letra: 'C',
+export default { ficha, lugares: [{ ...frente(.350), volante: [.350, .945, .395, .187] }, frente(-.350), tras(.31), tras(-.31)], rua: .10, letra: 'C',
   motor: { cil: 4, amp: [1, .99, .97, .98], desl: [0, .001, -.001, .001], cano: [6.2, 6.8], larg: .09, corte: [460, 1500, .15], tique: [.018, 4600], sopro: .060, ronco: [104, 7], bico: [520, 3], rasga: .62 }, giro: [800, 6500, .96],
   mostrador: { fundo: '#8d8f92', tinta: '#1c1d20', luz: 0xff7a3c, pont: 0xff3a14, fonte: '700 %px Arial,sans-serif' } };

@@ -21,7 +21,7 @@ pub const T_VACA: u64 = 17
 pub const T_LATA: u64 = 18
 pub const T_TUDO: u64 = 19
 pub const T_PISO: u64 = 20
-/// O último: só o celular que não é placa fraca tem.
+/// O último: só o celular que não é placa fraca tem. A luz é a inteira, para a parede não mudar de brilho quando troca de programa.
 pub const T_LONGE: u64 = 34
 const PAUSA: u64 = 2
 
@@ -37,7 +37,7 @@ priv fn fontes(k: u64) -> (Vec<str>, Vec<str>) {
         T_CIDADE => ([LUGAR, VS_CIDADE], [LUZES, MATERIAIS, FS_CIDADE])
         T_PECA => (["#define PECA\n", LUGAR, VS_CIDADE], [LUZES, MATERIAIS, FS_CIDADE])
         T_PAREDE => ([LUGAR, VS_PAREDE], ["#define CHEIO\n#define PAREDE_\n#define LISO\n", LUZES, PELE_BASE, FS_PAREDE])
-        T_LONGE => ([LUGAR, VS_PAREDE], ["#define FRACO\n#define CHEIO\n#define PAREDE_\n#define LISO\n", LUZES, PELE_BASE, FS_PAREDE])
+        T_LONGE => ([LUGAR, VS_PAREDE], ["#define CHEIO\n#define PAREDE_\n#define LISO\n", LUZES, "#define FRACO\n", PELE_BASE, FS_PAREDE])
         T_VITRINE => ([LUGAR, VS_PAREDE], ["#define CHEIO\n#define PAREDE_\n#define ESPELHA_\n", LUZES, PELE_BASE, FS_PAREDE])
         T_CHAO => ([VS_CHAO], ["#define CHEIO\n", LUZES, PELE_BASE, PELE_TERRENO])
         T_MODELO => ([ESPALHA, VS_MODELO], [LUZES, MATERIAIS, FOLHA, RAMO, FS_MODELO])
@@ -127,5 +127,8 @@ pub fn Jogo.vira_turno(mut j: Jogo, noite: bool, ja: bool) -> bool needs { placa
     }
     !falta
 }
+
+/// Se a parede de longe já está na mesma hora (dia ou noite) que a de perto.
+pub fn Jogo.tem_longe(j: Jogo) -> bool { j.turnos.l.len() > T_LONGE && j.turnos.l[T_LONGE].noite == j.turnos.l[T_PAREDE].noite }
 
 test "a parede de longe vem depois do último piso" { assert T_LONGE == T_PISO + COUROS }

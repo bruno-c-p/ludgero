@@ -121,7 +121,6 @@ priv fn Jogo.arranca(mut j: Jogo, a: Presa, s: Solido, i: u64, rapido: f32) {
         j.carros[i].vx *= q
         j.carros[i].vz *= q
         if kg > 5.0 { j.carros[i].sofre(0.004) }
-        if fi.moto && kg > 10.0 && rapido > 7.0 { j.carros[i].cai() }
     }
     let (px, _, pz) = j.onde_esta()
     if hip(s.x - px, s.z - pz) > 90.0 { return }

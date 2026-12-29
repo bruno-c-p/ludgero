@@ -51,6 +51,20 @@ test('on the real server, the rate counts sessions, and the command shows it', a
   for (let i = 0; i < 2; i++) assert.equal((await send(body)).status, 200); const [l, ...rest] = (await (await query()).json()).serie; assert.equal(rest.length, 0); assert.deepEqual([l.versao, l.sessoes, l.confirmadas, l.possiveis], ['777777777777', 4, 1, 1]);
   const output = await new Promise(ok => execFile(process.execPath, ['telemetria.mjs', '14', BASE], { env: { ...process.env, TELEMETRIA_CHAVE: 'segredo-de-teste' } }, (x, t) => ok(t))); assert.match(output, /4 sessions, 1 \(25\.0%\) with a confirmed failure, 1 \(25\.0%\) with only a possible crash/);
 });
+const WIN_FIREFOX = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:143.0) Gecko/20100101 Firefox/143.0';
+const visit = (extra = {}) => ({ v: 1, id: id(), ms: 300000, versao: 'aaaaaaaaaaaa', touch: 0, installed: 0, gpu: 'intel', model: 'intel hd 4xx', memory: null, stages: [90, 2100, 9400, 9600, 61000, 182000, 240000, 291000], away: 0, frozen: 0, freezes: [3, 14200, 0, 0], lost: 0, play: null, ...extra });
+const sendVisit = (d, headers = {}) => fetch(BASE + '/telemetria/visita', { method: 'POST', headers: { Origin: BASE, 'Content-Type': 'application/json', 'User-Agent': WIN_FIREFOX, ...headers }, body: JSON.stringify(d) });
+test('visits: the newest report wins, and the command shows stages, frame rate and freezes by browser, system and GPU', async () => {
+  const played = visit(), play = { q: 0, scale: 50, auto: 100, limit: 0, eased: 0, fold: 0, seconds: 400, fps: 6, low: 3 }, stuck = { gpu: null, model: null, stages: [120, 2500, null, null, null, null, null, null], frozen: 1 };
+  for (const d of [{ ...played, ms: 900000, play, freezes: [3, 14200, 2, 1800] }, played, visit(), visit({ ...stuck, ms: 74000 })]) assert.equal((await sendVisit(d)).status, 204);
+  const { visits } = await (await query()).json(), g = visits.find(x => x.gpu === 'intel'); assert.deepEqual([g.navegador, g.sistema, g.visits, g.playable, g.load.median], ['firefox', 'windows', 2, 2, 291]); assert.deepEqual(g.play, [{ q: 0, scale: 50, auto: 100, limit: 0, eased: 0, fold: 0, visits: 1, fps: 6, low: 3 }]);
+  assert.deepEqual(visits.find(x => x.gpu === 'unknown').stopped, { page: { visits: 1, after: 74 } }); assert.ok(!JSON.stringify(visits).includes(played.id));
+  const output = await new Promise(ok => execFile(process.execPath, ['telemetria.mjs', '14', BASE], { env: { ...process.env, TELEMETRIA_CHAVE: 'segredo-de-teste' } }, (x, t) => ok(t)));
+  for (const r of [/firefox, windows, GPU intel: 2 visits, 2 playable, median 291 s/, /playing on Leve at 50%: 6 fps, slowest tenth 3 fps/, /STOPPED after "page": 1 visits, last heard 74 s/, /1 STILL FROZEN/]) assert.match(output, r); if (process.env.SHOW) console.log(output.slice(output.indexOf('\nVisits')));
+});
+test('visits: another site, free text and a malformed report are refused', async () => {
+  assert.equal((await sendVisit(visit(), { Origin: 'https://outro.test' })).status, 403); assert.equal((await sendVisit(visit(), { 'Content-Type': 'text/plain' })).status, 415); for (const d of [null, [], {}, visit({ note: 'x' }), visit({ model: 'Fulano (R)' }), visit({ stages: [1] })]) assert.equal((await sendVisit(d)).status, 400);
+});
 test('without a key on the server, telemetry does not exist', async () => {
   const p = await start(PORT - 1); try { const b = `http://localhost:${PORT - 1}`; assert.equal((await fetch(b + '/telemetria/resumo', { headers: { Authorization: 'Bearer undefined' } })).status, 404); assert.equal((await fetch(b + '/telemetria/eventos', { method: 'POST', headers: { Origin: b, 'Content-Type': 'application/json' }, body: JSON.stringify({ v: 1, eventos: [event()] }) })).status, 404); } finally { process.kill(-p.pid); }
 });
@@ -60,7 +74,9 @@ test('what is older than 14 days vanishes even without a new event, and never mo
   const sql = { exec: (q, ...v) => { if (q.startsWith('CREATE')) return db.exec(q); const l = db.prepare(q).all(...v); return { toArray: () => l }; } }, store = new TelemetryStore({ storage: { sql, getAlarm: async () => alarm, setAlarm: async t => { alarm = t; } } }, {}), count = () => db.prepare('SELECT COUNT(*) n FROM eventos').get().n;
   const realNow = Date.now, day = 864e5; try {
     let now = realNow(); Date.now = () => now; for (let i = 0; i < 520; i++) { await store.guarda(Array.from({ length: 10 }, () => event())); if (i % 10 === 9) now += 60e3; } assert.equal(count(), 5000); assert.ok(alarm > now);
-    now += 13 * day; alarm = null; await store.alarm(); assert.equal(count(), 5000); assert.ok(alarm > now); now += 2 * day; alarm = null; await store.alarm(); assert.equal(count(), 0); assert.equal(alarm, null);
+    await store.keepVisit({ id: id(), ms: 1, data: {} }); const kept = () => db.prepare('SELECT COUNT(*) n FROM visits').get().n;
+    now += 13 * day; alarm = null; await store.alarm(); assert.equal(count(), 5000); assert.equal(kept(), 1); assert.ok(alarm > now); now += 2 * day; alarm = null; await store.alarm(); assert.equal(count(), 0); assert.equal(kept(), 0); assert.equal(alarm, null);
+    for (let i = 0; i < 2010; i++) { if (i % 300 === 0) now += 60e3; await store.keepVisit({ id: id(), ms: 1, data: {} }); } assert.equal(kept(), 2000); now += 60e3; const answers = []; for (let i = 0; i < 301; i++) answers.push(await store.keepVisit({ id: id(), ms: 1, data: {} })); assert.deepEqual([answers[299], answers[300]], [true, false]);
   } finally { Date.now = realNow; }
 });
 test('a flood is cut off within the minute and the room keeps answering', async () => {

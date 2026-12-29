@@ -1,16 +1,17 @@
 import { liga as ligaSom } from './som.js?v=6ff2326a8386';
-import { ligaMapa } from './mapa.js?v=d663e55b135a';
-import { ligaPainel } from './painel.js?v=e6c54a7eb51e';
-import { ligaComando, guarda } from './comando.js?v=56cbab797283';
-import { coleta, ligaColeta } from './coleta.js?v=951a23d1248f';
-import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAjustes } from './ajustes.js?v=2660ce33f319';
-import { ligaSala } from './sala.js?v=76935f656e36';
+import { ligaMapa } from './mapa.js?v=9d69a3ad2381';
+import { ligaPainel } from './painel.js?v=bd85d9003d3a';
+import { ligaComando, guarda } from './comando.js?v=88311f93bcdc';
+import { coleta, ligaColeta } from './coleta.js?v=966aca5e7350';
+import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAjustes } from './ajustes.js?v=2378b060b92c';
+import { ligaSala } from './sala.js?v=456228e917cd';
 import { abre as abreApertado } from '../js/aperto.js';
+import { pergunta } from '../js/dialogo.js';
 import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=575e1934fdf2';
 import { nomeDaPlaca, formatoDaCena, placaFraca, pinta } from './aparelho.js?v=c17ac914c87c';
 import { tiraTabelas, poeTabelas } from './tabelas.js?v=59898d711a3e';
 import { poupa } from './poupa.js?v=f5c19b343ac5';
-import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=8142bb62ed3c';
+import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=bf748cbba365';
 import { compressorDe, semCompressao } from './aperta.js?v=665d388f4c80';
 window.VIVA = 1; const nasceu = performance.now(); try { delete sessionStorage.ludgero_volta; } catch { }
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
@@ -214,8 +215,8 @@ let posta = null, trazendo = false;
 const oficina = { aberta: () => !!posta?.aberta(), fecha: () => posta?.fecha(), async abre() {
   if (posta) return posta.abre(); if (trazendo) return; trazendo = true;
   try {
-    const estilo = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'oficina.css?v=479712895ef8' }), chegou = new Promise((s, n) => { estilo.onload = s; estilo.onerror = n; }); document.head.append(estilo);
-    const [m] = await Promise.all([import('./oficina.js?v=dc82078aac02'), chegou.catch(x => { estilo.remove(); throw x; })]); posta = m.ligaOficina({ e, jogo, guarda, tela, faz: f => fila.push(f), comando: () => comando, toast: painel.toast }); posta.abre();
+    const estilo = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'oficina.css?v=df816dc984e3' }), chegou = new Promise((s, n) => { estilo.onload = s; estilo.onerror = n; }); document.head.append(estilo);
+    const [m] = await Promise.all([import('./oficina.js?v=758f89a2fa97'), chegou.catch(x => { estilo.remove(); throw x; })]); posta = m.ligaOficina({ e, jogo, guarda, tela, faz: f => fila.push(f), comando: () => comando, toast: painel.toast }); posta.abre();
   } catch { painel.toast('A oficina não carregou. Tenta de novo.'); } finally { trazendo = false; }
 } };
 $('ofab').onclick = () => oficina.abre();
@@ -231,7 +232,7 @@ let mirando = null; const semMira = () => { if (!mirando) return; mirando.classL
 for (const b of document.querySelectorAll('button[data-k]')) {
   const k = b.dataset.k; let dedo = null;
   b.addEventListener('pointerdown', v => { v.preventDefault(); usaDedo(); try { b.setPointerCapture(v.pointerId); } catch { } b.classList.add('on'); dedo = { id: v.pointerId, x: TELA.x(v), y: TELA.y(v) };
-    if (k === 'KeyP') comando.pausa(); else if (k === 'Oficina') oficina.abre(); else if (k === 'Mira') { if (mirando) semMira(); else { mirando = b; b.classList.add('ligado'); tecla('Mira', 1); } } else tecla(k, 1); });
+    if (k === 'KeyP') { if (v.timeStamp - comando.voltou() > 400) comando.pausa(); /* o segundo toque em Voltar cai aqui; vale a hora do toque, que a página travada atende tarde */ } else if (k === 'Oficina') oficina.abre(); else if (k === 'Mira') { if (mirando) semMira(); else { mirando = b; b.classList.add('ligado'); tecla('Mira', 1); } } else tecla(k, 1); });
   b.addEventListener('pointermove', v => { if (k !== 'Fogo' || dedo?.id !== v.pointerId) return; const x = TELA.x(v) - dedo.x, y = TELA.y(v) - dedo.y; dedo.x += x; dedo.y += y; if (x || y) comando.olha(x * 2.4, y * 2.4); });
   for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, v => { if (dedo?.id !== v.pointerId) return; dedo = null; b.classList.remove('on'); if (k !== 'Mira' && k !== 'KeyP' && k !== 'Oficina') tecla(k, 0); });
 }
@@ -300,7 +301,7 @@ function gira(t) {
   if (soma > .5) { alivia(conta / soma); anotaFps(soma, conta); if (!mede) mostraFps(conta / soma); else diga(4, `${Math.round(conta / soma)} fps · ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, 1)} desenhos · ${(e.jogo_numero(jogo, 2) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = 0; }
 }
 const comPartes = f => import('./partes.js?v=da6064844d3e').then(f).catch(x => { console.warn('sem benchmark', x); painel.toast('O benchmark não carregou. Tenta de novo.'); });
-$('bmk').onclick = () => comPartes(m => m.vai(true)); $('bmu').onclick = () => comPartes(m => m.ultima(VERSAO)); $('bmu').hidden = !medido?.T?.length;
+$('bmk').onclick = async () => { if (await pergunta({ titulo: 'Rodar o benchmark?', texto: 'O jogo recarrega, e a imagem fica errada enquanto mede. Leva uns 2 minutos.', sim: 'Rodar agora' })) comPartes(m => m.vai(true)); }; $('bmu').onclick = () => comPartes(m => m.ultima(VERSAO)); $('bmu').hidden = !medido?.T?.length;
 const entraParaMedir = () => { comando.poe('play'); e.jogo_estado(jogo, 1); };
 const medeCusto = fora => custo_.mede({ tela, gl, versao: VERSAO, quadro, vai: (...l) => e.jogo_vai(jogo, ...l), entra: entraParaMedir, escala: v => travada = v, base: escala(), livre: () => { if (placar) { placar.para(); placar.para = () => {}; } }, fora });
 if (qs.has('partes')) comPartes(m => m.mede({ entra: entraParaMedir, e, jogo, tela, gl, versao: VERSAO, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v, base: escala(), espera: () => esperas, fila: v => semFila = v })); else if (interrompido) comPartes(m => m.ultima(VERSAO)); else if (['benchmark', 'triangulos'].includes(qs.get('custo'))) comPartes(m => medeCusto(m.telaDoCusto(VERSAO, () => cena < 1 ? `cena ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · ` : ''))); else if (custo_) medeCusto();

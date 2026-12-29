@@ -372,15 +372,33 @@ pub fn Jogo.neons(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl }
     j.traja(INTEIRO)
 }
 
+const LENTE: f32 = 46.0
+
+/// Põe o carro inteiro no vão que os painéis da página deixam livre. Se uma parede não deixa recuar, a lente abre o que faltou.
 pub fn Jogo.olha_a_oficina(mut j: Jogo, v: Carrinho, dt: f32) {
     let fi = FROTA[v.tipo]
-    if j.e.parado > 4.0 { j.e.yaw = volta(j.e.yaw + 0.16 * dt) }
+    if j.e.parado > 4.0 {
+        let passo = volta(j.e.yaw + 0.16 * j.ofi_gira * dt)
+        if j.folga_da_oficina(v, passo + 0.1 * j.ofi_gira, 7.0) < 5.0 && j.orbita.d >= 5.0 { j.ofi_gira = 0.0f32 - j.ofi_gira } else { j.e.yaw = passo }
+    }
     j.e.pitch = limita(j.e.pitch, -0.9, 0.05)
-    let d = (fi.hz * 2.0 + 1.5) * limita(j.dist / 5.0, 0.6, 1.5)
-    j.ofi_lado = chega(j.ofi_lado, j.ofi_quer, 5.0, dt)
-    let lado = if j.largura > 1.2 { d * 0.187 * std.f32.min(j.largura, 2.4) * j.ofi_lado } else { 0.0f32 }
-    j.fov = chega(j.fov, 46.0, 6.0, dt)
-    j.orbita_em([v.x - std.f32.cos(j.e.yaw) * lado, v.y + fi.h * 0.42, v.z + std.f32.sin(j.e.yaw) * lado], d, 2.0, dt)
+    for n in 0..4u64 { j.ofi_vao[n] = chega(j.ofi_vao[n], j.ofi_quer[n], 5.0, dt) }
+    let q = j.ofi_vao
+    let meia = std.f32.tan(LENTE * 0.00873)
+    let largo = fi.hz * 2.0 + 0.4
+    let alto = fi.h + fi.hz * 0.9
+    let d = (std.f32.max(largo / (j.largura * q[2]), alto / q[3]) / (2.0 * meia) + fi.hx) * limita(j.dist / 5.0, 0.6, 1.5)
+    let lado = 2.0 * d * meia * j.largura * (0.5f32 - q[0])
+    let baixa = 2.0 * d * meia * (0.5f32 - q[1])
+    let falta = d / limita(j.orbita.d, 1.0, d)
+    j.fov = chega(j.fov, std.f32.min(80.0, std.f32.atan(meia * falta) / 0.00873), 6.0, dt)
+    j.orbita_em([v.x - std.f32.cos(j.e.yaw) * lado, v.y + std.f32.max(0.2, fi.h * 0.42 - baixa), v.z + std.f32.sin(j.e.yaw) * lado], d, 2.0, dt)
+}
+
+/// Até onde a câmera recua, partindo do meio do carro, sem bater em nada.
+priv fn Jogo.folga_da_oficina(mut j: Jogo, v: Carrinho, yaw: f32, d: f32) -> f32 {
+    j.cid.paredes.perto(v.x, v.z, d + 0.5, mut j.perto)
+    j.recua([v.x, v.y + 0.7, v.z], yaw, -0.20, d)
 }
 
 /// Abre (1) ou fecha (0) a oficina no veículo que o jogador dirige. Devolve o número do modelo mais um, 0 se não deu e 99 se ainda está andando.
@@ -388,6 +406,8 @@ pub fn Jogo.olha_a_oficina(mut j: Jogo, v: Carrinho, dt: f32) {
 pub fn abre_oficina(h: u64, sim: u32) -> u32 {
     std.hot.with_box_mut<Jogo, u32>(h) { j =>
         j.oficina = false
+        if j.ofi_dist > 0.0 { j.dist = j.ofi_dist }
+        j.ofi_dist = 0.0
         if sim == 0 { return 0 }
         match j.dirige {
             .Some(i) => {
@@ -395,9 +415,19 @@ pub fn abre_oficina(h: u64, sim: u32) -> u32 {
                 if v.tipo >= BICIS || v.pm || v.morreu() || v.fundo || j.descendo || j.sobe < 1.0 { return 0 }
                 if v.rapidez() > 1.2 { return 99 }
                 j.oficina = true
-                j.ofi_lado = 0.0
-                j.ofi_quer = 0.0
-                j.e.yaw = volta(v.yaw + 2.5)
+                j.ofi_quer = [0.5, 0.45, 0.6, 0.7]
+                j.ofi_vao = j.ofi_quer
+                j.ofi_gira = 1.0
+                j.ofi_dist = j.dist
+                j.dist = 5.0
+                let melhor: f32 = -1.0
+                for g in [2.5f32, -2.5, 2.0, -2.0, 0.64, -0.64] {
+                    let livre = j.folga_da_oficina(v, v.yaw + g, 8.0)
+                    if livre > melhor + 0.5 {
+                        melhor = livre
+                        j.e.yaw = volta(v.yaw + g)
+                    }
+                }
                 j.e.pitch = -0.20
                 j.e.parado = 0.0
                 v.tipo.to_u32() + 1
@@ -407,9 +437,11 @@ pub fn abre_oficina(h: u64, sim: u32) -> u32 {
     }
 }
 
-/// Quanto o carro sai do meio da tela na oficina: 0 no meio, 1 todo à esquerda.
-@export("jogo_oficina_lado")
-pub fn poe_de_lado(h: u64, k: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.ofi_quer = limita(k, 0.0, 1.0) } }
+/// O vão livre para o carro na oficina, em frações da tela: meio (`x`, `y`), largura e altura.
+@export("jogo_oficina_vao")
+pub fn poe_no_vao(h: u64, x: f32, y: f32, l: f32, a: f32) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j => j.ofi_quer = [limita(x, 0.1, 0.9), limita(y, 0.1, 0.9), limita(l, 0.2, 1.0), limita(a, 0.2, 1.0)] }
+}
 
 priv fn parte_de(fi: Ficha, k: u32) -> ([f32; 3], bool) {
     if fi.moto {

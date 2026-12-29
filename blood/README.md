@@ -87,7 +87,7 @@ Tab, o botão de chave na tela de toque ou "Oficina" na pausa, com o carro parad
 
 O aerofólio e as rodas novas só viram malha quando aparece o primeiro carro que usa. A música do som é feita em `game/blood/batida.js`, num Worker, com até 1 MB por estilo; sai da memória 15 s depois que ninguém ouve.
 
-`game/blood/oficina.js` põe um ponto em cima de cada parte do carro (altura, rodas, pintura, vidro, neon, motor, aerofólio e som), abre o balão da parte tocada e guarda a garagem no navegador (`gtasl_garagem`). Quem diz onde cada parte está na tela é `jogo_parte`, lido depois de cada quadro; com um balão aberto, `jogo_oficina_lado` leva o carro para a esquerda. O servidor da sala precisa ser publicado junto com a página: o antigo recusa o carro mexido.
+`game/blood/oficina.js` põe um ponto em cima de cada parte do carro (altura, rodas, pintura, vidro, neon, motor, aerofólio e som), mostra as cartas e os ajustes da parte escolhida e guarda a garagem no navegador (`gtasl_garagem`, e em `gtasl_garagem_fotos` a foto de cada carro). Teclado e controle chegam por `navega()`, de `game/js/menu.js`. Quem diz onde cada parte está na tela é `jogo_parte`, lido depois de cada quadro; `jogo_oficina_vao` recebe o espaço livre entre os painéis, e a câmera enquadra o carro inteiro nele. O servidor da sala precisa ser publicado junto com a página: o antigo recusa o carro mexido.
 
 `node tests/blood/oficina.mjs` confere tudo com três jogadores, com `npx wrangler dev --port 8799` rodando em `servidor/`.
 

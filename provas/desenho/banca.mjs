@@ -36,8 +36,8 @@ function file(u) {
   return b;
 }
 
-export async function banca({ olho = () => {}, celular = 0, qualidade = 2, peso = 1, aperta = false } = {}) {
-  const wasm = readFileSync(path.join(JOGO, 'jogo.wasm'));
+export async function banca({ olho = () => {}, celular = 0, qualidade = 2, peso = 1, aperta = false, engine = path.join(JOGO, 'jogo.wasm') } = {}) {
+  const wasm = readFileSync(engine);
   const mod = await WebAssembly.compile(wasm);
   const B = { O: [null], livre: [], programas: new Map(), pedidos: [], erros: [], fila: [], esperam: [], faltam: 0, agora: 0 };
   let e = null;

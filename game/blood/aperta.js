@@ -59,8 +59,8 @@ export function blocosASTC(d, w, h) {
 
 const PROVA = '#version 300 es\nprecision highp float;uniform sampler2D uF;uniform int uC;out vec4 o;void main(){o=texelFetch(uF,ivec2(gl_FragCoord.xy),0);if(uC>0)o.rgb=mix(o.rgb*12.92,1.055*pow(max(o.rgb,vec3(1e-6)),vec3(1./2.4))-.055,step(.0031308,o.rgb));}';
 const VS_TELA = '#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID<<1&2,gl_VertexID&2)*2.-1.,0.,1.);}';
-const linked = new Map();
-const linkOnce = (gl, fs) => { let p = linked.get(fs); if (p) return p; linked.set(fs, p = gl.createProgram()); for (const [t, s] of [[gl.VERTEX_SHADER, VS_TELA], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); return p; };
+const linked = new WeakMap();
+const linkOnce = (gl, fs) => { let own = linked.get(gl); if (!own) linked.set(gl, own = new Map()); let p = own.get(fs); if (p) return p; own.set(fs, p = gl.createProgram()); for (const [t, s] of [[gl.VERTEX_SHADER, VS_TELA], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); return p; };
 const formats = gl => { const X = n => gl.getExtension(n), astc = X('WEBGL_compressed_texture_astc'), etc = X('WEBGL_compressed_texture_etc'), mesa = X('EXT_texture_compression_bptc') && X('EXT_texture_compression_rgtc'); return { astc, etc, mesa }; };
 /** Tells whether a program is linked without holding the page. Firefox lacks the extension, and there a fence placed after the link answers instead. */
 export function linkWatch(gl) {

@@ -13,7 +13,7 @@ import { nomeDaPlaca, formatoDaCena, placaFraca, pinta } from './aparelho.js?v=c
 import { tiraTabelas, poeTabelas } from './tabelas.js?v=59898d711a3e';
 import { poupa } from './poupa.js?v=f5c19b343ac5';
 import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=5ef113c42c96';
-import { compressorDe, semCompressao, warmCompressor, linkWatch } from './aperta.js?v=601f69d337b2';
+import { compressorDe, semCompressao, warmCompressor, linkWatch } from './aperta.js?v=fdbc2eb9317c';
 window.VIVA = 1; const nasceu = performance.now(); try { delete sessionStorage.ludgero_volta; } catch { }
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
 let morreu = 0, parou = false;

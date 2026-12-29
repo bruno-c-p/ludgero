@@ -13,7 +13,7 @@ The command, its options, the scene names and the fields in the JSON files are i
 
 ## What it does
 
-1. Takes the `game` folder of each commit from git and serves it locally. What is not in a commit is left out. The copies stay in the system's temporary folder, about 320 MB for each version of the game.
+1. Takes the game of each commit as the site publishes it and serves it locally. A commit that does not carry `jogo.wasm` is built first (`pipeline/blood/game_at.mjs`), which needs Blood unless this folder has a build of the same Blood code. What is not in a commit is left out. The copies stay in the system's temporary folder, about 320 MB for each version of the game.
 2. Opens the game with `?medir&tempos` in a Chromium without a window, with a new profile for each run. In place of `game/blood/medir.js` it delivers `pagina.js`, so both commits are measured by the same code. The rest of the game does not change.
 3. With more than one run, opens each commit once and discards it. Then it alternates: A, B, B, A, A, B...
 4. In each scene, puts the player at the set place and hour, waits for the city, paints 3 seconds without counting and measures 5.

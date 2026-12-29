@@ -8,7 +8,7 @@ from scipy.ndimage import gaussian_filter,gaussian_filter1d,distance_transform_e
 from rasterio.features import rasterize
 from rasterio.transform import Affine
 import mapbox_earcut as earcut
-from dem import samp,altura,LON,LAT,KX,KY
+from dem import samp,height_above_ground,LON,LAT,KX,KY
 t0=time.time()
 def T(*a): print(round(time.time()-t0,1),*a,flush=True)
 X0,Z0,N,C=-4296,int(os.environ.get('MUNDO_Z0',-3196)),2049,4; S=(N-1)*C; W=box(X0,Z0,X0+S,Z0+S); IN=box(X0+20,Z0+20,X0+S-20,Z0+S-20)
@@ -120,7 +120,7 @@ for r in R:
 RP=R; T('split',len(R),len(R3))
 MR=collections.defaultdict(list)
 for m in json.load(open('../ruas.json')): MR[m['rua']].append(m)
-PISO=dict(asfalto=1,lajota=2,paralelepipedo=2,paver=2,terra=3); LAJ=dict(paralelepipedo=1,paver=2)
+SURFACE=dict(asfalto=1,lajota=2,paralelepipedo=2,paver=2,terra=3); SLAB=dict(paralelepipedo=1,paver=2)
 prc=[loc(SW.loads(x['wkt'])) for x in L('landuse') if 'Daniel Bruning' in nm(x)][0].buffer(14)
 mv=collections.defaultdict(list); nmed=0
 for r in R3:
@@ -128,41 +128,41 @@ for r in R3:
   if not ms or not isc(r) or r['b'] or r['l'].intersection(prc).length>12: 
     if isc(r): [mv[kk(p)].append((0,0)) for p in(r['l'].coords[0],r['l'].coords[-1])]
     continue
-  c=np.array(r['l'].interpolate(.5,True).coords[0]); ds=[math.hypot(*(c-m['meio'])) for m in ms]; k=int(np.argmin(ds)); m=ms[k]; perto=ds[k]<12
-  boas=[q for q in ms if q['conf']!='estimada'] or ms; w=m['pista'] if perto or ds[k]<130 else float(np.median([q['pista'] for q in boas]))
+  c=np.array(r['l'].interpolate(.5,True).coords[0]); ds=[math.hypot(*(c-m['meio'])) for m in ms]; k=int(np.argmin(ds)); m=ms[k]; near=ds[k]<12
+  good=[q for q in ms if q['conf']!='estimada'] or ms; w=m['pista'] if near or ds[k]<130 else float(np.median([q['pista'] for q in good]))
   if m['conf']=='estimada': w=max(w+.5,5.5)
-  r['w']=round(min(max(w,3.),11.5 if r['c']!='residential' else 10.7),1); nmed+=perto
+  r['w']=round(min(max(w,3.),11.5 if r['c']!='residential' else 10.7),1); nmed+=near
   if r['u']:
     for s_ in(0,1):
-      v=[q['calcada'][s_] for q in(ms if not(perto and m['calcada'][s_] is not None) else[m]) if q['calcada'][s_] is not None]; r['cal'][s_]=round(min(max(float(np.median(v)),1.2),3.2),1) if v else 1.8
+      v=[q['calcada'][s_] for q in(ms if not(near and m['calcada'][s_] is not None) else[m]) if q['calcada'][s_] is not None]; r['cal'][s_]=round(min(max(float(np.median(v)),1.2),3.2),1) if v else 1.8
   r['pin']=m.get('pin') or 0
-  if m['piso']: r['s']=PISO[m['piso']]; r['tl']=LAJ.get(m['piso'],0)
-  e=m['eixo'] if perto and m['eixo'] is not None and .5<abs(m['eixo'])<3.6 else 0; r['eixo']=e
+  if m['piso']: r['s']=SURFACE[m['piso']]; r['tl']=SLAB.get(m['piso'],0)
+  e=m['eixo'] if near and m['eixo'] is not None and .5<abs(m['eixo'])<3.6 else 0; r['eixo']=e
   q=np.array(r['l'].coords)[:,:2]; 
   for i0,i1,i in((0,1,0),(-2,-1,-1)): d=q[i1]-q[i0]; d/=math.hypot(*d)+1e-9; mv[kk(q[i])].append((-d[1]*e,d[0]*e))
 for m in json.load(open('../pisos.json')):
   if not any(r['n']==m['rua'] and isc(r) for r in R3): continue
-  r=min((r for r in R3 if r['n']==m['rua'] and isc(r)),key=lambda r:r['l'].interpolate(.5,True).distance(Point(m['meio']))); r['s']=PISO[m['piso']]; r['tl']=LAJ.get(m['piso'],0)
-def desl(r):
+  r=min((r for r in R3 if r['n']==m['rua'] and isc(r)),key=lambda r:r['l'].interpolate(.5,True).distance(Point(m['meio']))); r['s']=SURFACE[m['piso']]; r['tl']=SLAB.get(m['piso'],0)
+def shift_road(r):
   q=np.array(r['l'].coords)[:,:2]; e=r.get('eixo',0); A,B_=[np.array(mv.get(kk(q[i]),[(0,0)])).mean(0) for i in(0,-1)]
   if not e and not A.any() and not B_.any(): return
   l=LineString(q); Ln=l.length; d=np.unique(np.r_[np.linspace(0,Ln,max(2,int(Ln/12)+1)),[l.project(Point(p)) for p in q]]); P=np.array([l.interpolate(v).coords[0] for v in d]); g=np.gradient(P,axis=0) if len(P)>2 else np.repeat(P[1:]-P[:1],2,0); g/=np.hypot(*g.T)[:,None]+1e-9
   t=min(14.,Ln/2); f0=np.clip(1-d/t,0,1)[:,None]; f1=np.clip(1-(Ln-d)/t,0,1)[:,None]; f0=f0*f0*(3-2*f0); f1=f1*f1*(3-2*f1); P=P+np.c_[-g[:,1]*e,g[:,0]*e]*np.clip(1-f0-f1,0,1)+A*f0+B_*f1; r['l']=LineString(P)
 for r in R3:
-  if isc(r) and not r['b'] and not r['l'].intersection(prc).length>12: desl(r)
-R=R3; T('medidas',nmed)
-asf=unary_union([r['l'].buffer(r['w']/2,cap_style='round',quad_segs=4) for r in R if r['s']==1 and not r['b']])
-laj=unary_union([r['l'].buffer(r['w']/2,quad_segs=4) for r in R if r['s']==2 and not r['b']]).difference(asf)
-ter=unary_union([r['l'].buffer(r['w']/2,quad_segs=3) for r in R if r['s']==3 and not r['b']]).difference(asf).difference(laj)
-road=unary_union([asf,laj,ter])
-def faixa(r):
+  if isc(r) and not r['b'] and not r['l'].intersection(prc).length>12: shift_road(r)
+R=R3; T('measurements',nmed)
+asphalt=unary_union([r['l'].buffer(r['w']/2,cap_style='round',quad_segs=4) for r in R if r['s']==1 and not r['b']])
+pavers=unary_union([r['l'].buffer(r['w']/2,quad_segs=4) for r in R if r['s']==2 and not r['b']]).difference(asphalt)
+dirt=unary_union([r['l'].buffer(r['w']/2,quad_segs=3) for r in R if r['s']==3 and not r['b']]).difference(asphalt).difference(pavers)
+road=unary_union([asphalt,pavers,dirt])
+def sidewalk_band(r):
   a,b=r['cal']; m=r['w']/2
   if abs(a-b)<.15: return r['l'].buffer(m+max(a,b),quad_segs=4)
   return unary_union([r['l'].buffer(m+min(a,b),quad_segs=4),r['l'].buffer((m+b)*(1),single_sided=True,cap_style='flat',join_style='round') if b>a else r['l'].buffer(-(m+a),single_sided=True,cap_style='flat',join_style='round')])
-side=unary_union([faixa(r) for r in R if r['u'] and not r['b']])
+side=unary_union([sidewalk_band(r) for r in R if r['u'] and not r['b']])
 decks=unary_union([r['l'].buffer(r['w']/2+2.4,cap_style='flat') for r in R if r['b']])
 foot=unary_union([r['l'].buffer(r['w']/2,quad_segs=3) for r in R if r['s']==4 and not r['b']])
-praca=[loc(SW.loads(x['wkt'])) for x in L('landuse') if 'Daniel Bruning' in nm(x)][0]
+plaza=[loc(SW.loads(x['wkt'])) for x in L('landuse') if 'Daniel Bruning' in nm(x)][0]
 cov=[b[0] for b in B if b[1]['subtype'] is None and 'Teresinha M' in nm(b[1])]
 side=side.difference(road).difference(river)
 foot=foot.difference(road).difference(side)
@@ -196,7 +196,7 @@ def put(name,m):
     o=len(blob); blob.extend(q.tobytes()); o2=len(blob); blob.extend((id.astype('<u2') if len(v)<65536 else id.astype('<u4')).tobytes()); L_.append([i,j,o,len(v),o2,id.size,int(len(v)>=65536)])
   idxs[name]=L_; T(name,sum(a[3] for a in L_),sum(a[5]//3 for a in L_))
 water_poly=river.intersection(W)
-put('asf',mesh(asf.difference(decks)));put('laj',mesh(laj.difference(decks)));put('ter',mesh(ter));put('side',mesh(side.difference(decks)));put('foot',mesh(foot.difference(decks)));put('water',mesh(water_poly,16))
+put('asf',mesh(asphalt.difference(decks)));put('laj',mesh(pavers.difference(decks)));put('ter',mesh(dirt));put('side',mesh(side.difference(decks)));put('foot',mesh(foot.difference(decks)));put('water',mesh(water_poly,16))
 cb=collections.defaultdict(list)
 bd=side.boundary.simplify(.08)
 for l in bd.geoms:
@@ -235,16 +235,16 @@ for (p,x),rr_ in zip(B,rot):
   fl=x['num_floors'] or 0
   den=len(bt.query_ball_point(m,60))
   if not fl and k not in(5,6):
-    q=p.buffer(-.8); q=q if not q.is_empty else p; x0,z0,x1,z1=q.bounds; ax_,az_=np.meshgrid(np.arange(x0+.3,x1,.8),np.arange(z0+.3,z1,.8)); v=altura(ax_,az_)[shapely.contains_xy(q,ax_,az_)] if ax_.size else np.array([]); v=v[np.isfinite(v)&(v>2)]
+    q=p.buffer(-.8); q=q if not q.is_empty else p; x0,z0,x1,z1=q.bounds; ax_,az_=np.meshgrid(np.arange(x0+.3,x1,.8),np.arange(z0+.3,z1,.8)); v=height_above_ground(ax_,az_)[shapely.contains_xy(q,ax_,az_)] if ax_.size else np.array([]); v=v[np.isfinite(v)&(v>2)]
     if len(v)>12: h=float(np.percentile(v,60)); fl=max(1,round((h-(1.2 if rect and h<9 else .4))/3.)) if h<40 else 0; nl+=1
   OB.append([k,int(fl),den,[round(v,1) for v in m],round(math.atan2(e1[1],e1[0]),3),round(l1/2,1),round(l2/2,1),int(rect),[round(float(v),1) for v in c.ravel()] if not rect else 0,n if k in(4,5,6) or 'Museu' in n or 'Estádio' in n or 'Ginásio' in n or 'Prefeitura' in n or 'Seminário' in n else ''])
   keep.append(p)
-T('buildings',len(OB),'com altura medida',nl,collections.Counter(o[1] for o in OB),collections.Counter(o[0] for o in OB),sum(o[7] for o in OB))
+T('buildings',len(OB),'with measured height',nl,collections.Counter(o[1] for o in OB),collections.Counter(o[0] for o in OB),sum(o[7] for o in OB))
 tr1=Affine(1,0,X0,0,1,Z0); sf=np.zeros((S,S),np.uint8)
 def ras(g,v):
   gs=[a for a in (g if isinstance(g,list) else [g]) if not a.is_empty]
   rasterize([(a,v) for a in gs],out=sf,transform=tr1)
-ras(water_poly,6);ras([l for l in lakes if l.area>30],6);ras(foot,4);ras(praca,8);ras(foot,4);ras(ter,3);ras(laj,2);ras(asf,1);ras(side,4);ras(keep,5)
+ras(water_poly,6);ras([l for l in lakes if l.area>30],6);ras(foot,4);ras(plaza,8);ras(foot,4);ras(dirt,3);ras(pavers,2);ras(asphalt,1);ras(side,4);ras(keep,5)
 open('../../game/data/surf.bin','wb').write(gzip.compress(sf.tobytes(),9))
 import rasterio; from pyproj import Transformer
 s=np.load('sat.npz'); a=Affine(*s['tr']); M=2048; px=(np.arange(M)+.5)*S/M
@@ -263,7 +263,7 @@ json.dump(dict(X0=X0,Z0=Z0,N=N,C=C,longe=FH.ravel().tolist(),peak=[float(v) for 
  roads=[[r['c'],r['w'],r['s'],r['u'],r['b'],r['n'],[round(float(v),1) for v in np.array(r['l'].simplify(.25).coords)[:,:2].ravel()],*r.get('cal',[0,0]),r.get('tl',0),r.get('pin',0)] for r in R3],
  river=[[round(float(v),2) for v in p] for p in np.c_[cp,wl][::3] if W.buffer(300).contains(Point(p[:2]))],
  lakes=[[round(float(v),1) for v in np.array(l.simplify(1).exterior.coords)[:-1].ravel()] for l in lakes if l.geom_type=='Polygon' and l.area>30],
- praca=[round(float(v),1) for v in np.array(praca.exterior.coords)[:-1].ravel()],
+ praca=[round(float(v),1) for v in np.array(plaza.exterior.coords)[:-1].ravel()],
  parks=[[nm(x),x['class'],[round(float(v),1) for v in np.array(loc(SW.loads(x['wkt'])).exterior.coords)[:-1].ravel()]] for x in L('landuse') if x['wkt'][:4]=='POLY' and x['class'] in('park','pitch','stadium','cemetery') and W.contains(loc(SW.loads(x['wkt'])))],
  bld=OB),open('../../game/data/world.json','w'),default=float,ensure_ascii=False,separators=(',',':'))
 T('done')

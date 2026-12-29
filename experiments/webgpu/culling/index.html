@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Ludgero: recorte na placa de vídeo</title>
+<style>
+body{margin:0;background:#15181c;color:#e9edf1;font:15px/1.5 system-ui,sans-serif}header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:10px 16px}label{display:flex;gap:6px;align-items:center}select{font:inherit}canvas{display:block;width:100%;height:auto}p{margin:0;padding:8px 16px;font-variant-numeric:tabular-nums}
+</style>
+<header>
+  <label>Lugar <select id="place"></select></label>
+  <label>Direção <select id="view"></select></label>
+  <label>Câmera <select id="camera"><option value="eye">Do jogador</option><option value="above">De cima</option></select></label>
+  <label>Recorte <select id="mode"><option value="gpu">Placa de vídeo</option><option value="cpu">Processador</option><option value="none">Nenhum</option></select></label>
+</header>
+<canvas id="screen" width="1280" height="720"></canvas>
+<p id="status" role="status">Carregando…</p>
+<script type="module" src="viewer.mjs"></script>
+</html>

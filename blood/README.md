@@ -14,7 +14,7 @@ On a PR, CI runs `node pipeline/blood/origens.mjs <base>`: if the PR changes som
 
 A file that stops halfway, arrives wrong or never arrives is requested again, and if that fails the screen says so; `node tests/blood/rede_ruim.mjs` checks each case.
 
-The small startup files come together in packs (`game/blood/pac`), and in Safari, which has opened Brotli by itself since 18.4, the data comes in a smaller twin, `x.b.bin`. `versao.mjs` rebuilds both when a file changes (`pipeline/blood/pacotes.mjs`; if a lot changes, it takes about 3 minutes). If one of them fails, the usual file is used. On computers, three helpers outside the page (`game/blood/ajudantes.js`) open the photos and unpack the data, and one remains after startup. Phones have no helpers, because they raised Safari's memory peak; `?ajudantes=1` or `?ajudantes=1d` (data only) turns them on, for measuring. To compare: `?sem=pacotes`, `?sem=brotli`, `?sem=ajudantes`.
+The small startup files come together in packs (`game/blood/pac`), and in Safari, which has opened Brotli by itself since 18.4, the data comes in a smaller twin, `x.b.bin`. `versao.mjs` rebuilds both when a file changes (`pipeline/blood/pacotes.mjs`; if a lot changes, it takes about 3 minutes). If one of them fails, the usual file is used. On computers, three helpers outside the page (`game/blood/ajudantes.js`) open the photos and unpack the data, and one remains after startup. Phones have one, for data only: three that also opened photos raised Safari's memory peak. A file is unpacked only when the game is ready to take it, so at most four unpacked files wait at a time, and it comes back as a moved buffer. The helpers also find what hides behind the walls of each city block (`jogo/caps.blood`), in a second copy of `jogo.wasm` that shares nothing with the game: the block goes on screen first, and the result, which only saves drawing, arrives later. If a helper crashes or stays silent for 20 s, or 8 MB of these jobs already wait, the page does the work itself. `?ajudantes=0` turns them off and `?ajudantes=3d` asks for three, data only, for measuring. To compare: `?sem=pacotes`, `?sem=brotli`, `?sem=ajudantes`.
 
 `game/blood/aperta.js` is the exception: it compresses each photo on the GPU itself when it arrives (BC7 and BC5 on computers, ASTC and EAC on phones), so it takes a quarter of the memory. It runs a trial first; if the GPU gets it wrong, the photos stay uncompressed.
 
@@ -29,6 +29,7 @@ A weak GPU (Mali-G57 and similar; `placaFraca`, in `game/blood/aparelho.js`) get
 | `placa/gl.blood` | the functions the bridge offers |
 | `jogo/jogo.blood` | state, block loading, input and camera |
 | `jogo/quadro.blood`, `pintor.blood`, `sombreado.blood` | drawing each frame, and the shaders |
+| `jogo/caps.blood` | the job a helper of the page runs to find what hides behind the walls of a block |
 | `jogo/mundo.blood`, `cidade.blood`, `ruas.blood`, `avulsas.blood`, `bosque.blood` | terrain, buildings, streets, trees |
 | `jogo/fisica.blood`, `frota.blood` | vehicles and the person on foot |
 | `jogo/efeitos.blood` | rain, wet ground, lightning, smoke, dust, sparks and tire marks |
@@ -65,18 +66,20 @@ A weak GPU (Mali-G57 and similar; `placaFraca`, in `game/blood/aparelho.js`) get
 You need Blood and LLVM 20 (`clang-20` and `wasm-ld-20`; version 18 cannot read what Blood generates).
 
 ```sh
-export BLOOD_CC=/usr/bin/clang-20 BLOOD_WASM_LD=/usr/bin/wasm-ld-20
+export BLOOD_CC=/usr/bin/clang-20 BLOOD_WASM_LD=/usr/bin/wasm-ld-20   # not needed on a Mac with Homebrew's llvm@20 and lld@20
 (cd blood && blood check .)
-pipeline/blood/compila.sh   # compiles and ties the page to this jogo.wasm
+pipeline/blood/compila.sh   # compiles if the code changed, and writes the hashes
 ```
 
-`jogo.wasm` stays in the repository so the game can be published without a build step. `compila.sh` always starts from an empty database, because with another build's database the same code gives a different binary; this lets GitHub rebuild it and compare byte by byte on every PR. With `--symbols`, a fault shows the function name in the console.
+`jogo.wasm` is not in git ([CONTRIBUTING.md](../CONTRIBUTING.md#generated-files-stay-out-of-git) says why). `compila.sh` always compiles from an empty database, because with another build's database the same code gives a different binary; this way a Mac and GitHub build the same bytes. In git every `?v=` is empty: `versao.mjs --publish` fills them in when the site is published. `pipeline/blood/built.json` records which code `jogo.wasm` came from, and the tests refuse an old one. With `--symbols`, a fault shows the function name in the console.
 
 ## Rooms
 
-Up to 6 friends in the same city, on the same server as the JavaScript game (`servidor/src/sala.js`, unchanged). `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.
+Up to 6 friends in the same city, on the same server as the JavaScript game (`servidor/src/sala.js`). `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.
 
 Players join through the invite link (`?sala=fusca-4821`) or by typing the code in "Com amigos" (With friends), without reloading; both go through the same `vai()`. The server creates a room for any name, so someone who types a code and finds nobody is taken out right away and told. The link still opens the room even when it is empty. `node tests/roda.mjs "código da sala"` checks this.
+
+Only the host changes the time and the rain. The host is whoever created the room and, once they leave, whoever has been in it the longest. The server decides (`host`, in `sala.js`), ignores the message from anyone else, and tells the page in `ola`, `chega` and `tchau`.
 
 ## Workshop
 
@@ -123,7 +126,7 @@ The spoiler and the new wheels only become meshes when the first car that uses t
 
 ## Car weight
 
-The player's tires grip less per kilo the more load they carry (`rende`, in `jogo/fisica.blood`). Under braking the weight moves to the front, in a corner it moves to the outside wheels, and the spec in `game/js/frota` decides how much: `peso` (the share that sits on the front), `cg` (the height) and `eixo` (the track). `mola` says how long it takes to get there. That is why the Onix understeers and the Opala lets its rear go without rules of their own. Traffic does not go through this calculation. The rear only slides further for someone accelerating while steering into the turn; with the steering released the car straightens itself. `node --test tests/propriedades/peso.test.mjs` checks this, and `VER=1` shows the numbers.
+The player's tires grip less per kilo the more load they carry (`rende`, in `jogo/fisica.blood`). Under braking the weight moves to the front, in a corner it moves to the outside wheels, and the spec in `game/js/frota` decides how much: `peso` (the share that sits on the front), `cg` (the height) and `eixo` (the track). `mola` says how long it takes to get there. That is why the Onix understeers and the Opala lets its rear go without rules of their own. Traffic does not go through this calculation. The rear only slides further for someone accelerating while steering into the turn; with the steering released the car straightens itself gradually (`HANDS_OFF`). While the player steers, only the tires can straighten it, also when the handbrake is released (`drift_release.test.mjs`). `node --test tests/propriedades/peso.test.mjs` checks this, and `VER=1` shows the numbers.
 
 ## Suspension
 
@@ -167,6 +170,22 @@ The world is cut into 512 m chunks, and the game only keeps in memory the ones a
 | `game/blood/piso/N.bin` | asphalt and sidewalk | `pele.mjs` and `reparte.py` |
 
 Nothing that depends on ground height can be assembled before `Mundo.tem` says the chunk is there. These stay whole in memory: the lists of buildings and streets, the walls that stop whoever hits them, the list of hand-placed plants, the aerial photo and the woods mask.
+
+## Occlusion buffer and SIMD
+
+Blood turns WebAssembly SIMD on by default, and `jogo.wasm` has always needed it to load. Vector code goes in Blood itself, with `std.simd`: a separate module would add a crossing between memories and gain nothing. `BLOOD_CPU=-mno-simd128` builds the whole game without SIMD, but the page does not ship that build.
+
+`Oculto.poe` draws the walls into a 128 by 96 depth buffer, four cells at a time (`fill_span`), and `Oculto.fecha` takes the minimum of each 8 by 8 block the same way. Both give the same bits as one cell at a time. `node provas/desenho/_occlusion_simd.mjs [commit]` checks that in real scenes against another commit, on the computer and phone settings, and times both.
+
+On a busy M1, in node, drawing the buffer takes 25 to 67 microseconds instead of 43 to 96, about 1% of the processor time of a frame. Built without SIMD, the new code takes 30 to 87.
+
+Tried and left out: vectors in `Oculto.livre`. Its rows have at most eight cells, and there was no clear gain.
+
+What is left, to be measured before it is changed:
+
+- `quadras`, 6 to 16% of the frame: `ve_caixa` tests one box against one plane at a time and usually stops early. Four boxes at once needs the boxes stored by column.
+- `Relevo.altura`, 5 to 14%: one point at a time, called from physics. Any change there has to keep the same bits.
+- The time on phones and in Safari, which has only been measured in node so far.
 
 ## Options
 

@@ -1,33 +1,36 @@
 {
-  "sobre": [
-    "Para cada gerador de pipeline/blood: o que ele grava (a saída principal primeiro), como refazer e o que ele lê além dos próprios imports. node pipeline/blood/origens.mjs <base> julga um PR: se algo que o gerador lê mudou e a saída que vem dali não, falha.",
-    "A saída que vem de uma entrada é a principal, menos para as entradas de \"para\", que dizem a saída de cada uma (reduzidas.py faz cada cópia menor da sua foto). Só a principal conta para o resto: as outras podem sair iguais, e um pedaço refeito à parte (como pele.blood por pele_glsl.mjs) não prova que a principal está em dia; foi assim que pele.bin ficou velho antes de 2794dc72.",
-    "origens.mjs segue sozinho os imports com caminho fixo do script (\"./\", \"../\"). Aqui vai só o que o código não diz assim: \"le\" são arquivos que o script abre, que a página do jogo antigo baixa ou que ele importa com caminho montado; \"pagina\" são os módulos do jogo antigo que o script nomeia na página (importa ou remenda ao servir), achados como pipeline/gerador/acha.mjs acha: primeiro pipeline/gerador, depois game.",
-    "Não é visto: mudança só num módulo do jogo antigo que o gerador não nomeia em \"pagina\" (o resto do que a página carrega), ou num arquivo que esses módulos baixam e que não está em \"le\".",
-    "* vale só no último pedaço do caminho e pega só os arquivos daquela pasta."
+  "about": [
+    "For each generator in pipeline/blood: what it writes (the main output first), how to rebuild it and what it reads besides its own imports. node pipeline/blood/origens.mjs <base> judges a PR: it fails if something a generator reads changed and the output that comes from it did not.",
+    "The output that comes from an input is the main one, except for the inputs in \"targets\", which name the output of each (reduzidas.py makes each smaller copy from its own photo). Only the main one counts for the rest: the others may come out the same, and a part rebuilt separately (like pele.blood through pele_glsl.mjs) does not prove that the main one is up to date; that is how pele.bin went stale before 2794dc72.",
+    "origens.mjs follows by itself the imports with a fixed path in the script (\"./\", \"../\"). This file lists only what the code does not say that way: \"reads\" are files the script opens, that the old game page downloads or that it imports with a built path; \"page\" are the old game modules the script names in the page (imports or patches while serving), found the way pipeline/gerador/acha.mjs finds them: first pipeline/gerador, then game.",
+    "Not detected: a change only in an old game module that the generator does not name in \"page\" (the rest of what the page loads), or in a file those modules download that is not in \"reads\".",
+    "* works only in the last part of the path and matches only the files in that folder."
   ],
-  "fora": {
-    "sala_tabela.mjs": "não grava arquivo do jogo, e sim a tabela de blood/prova, que --confere refaz e compara no CI",
-    "contrato.mjs": "não grava: o versao.mjs chama e grava game/js/proto.js, e tests/gerados.mjs refaz e compara",
-    "canteiro.mjs": "conta quais ruas são pista de avenida com canteiro; quem grava é mundo.mjs",
-    "origens.mjs": "esta conferência",
-    "versao.mjs": "somas e ?v= da página; fica com o PR #295",
-    "pacotes.mjs": "pacotes da abertura, chamado por versao.mjs; fica com o PR #295",
-    "cedo.mjs": "grava o que o jogo.wasm pede ao abrir: depende do jogo compilado, que fica com o PR #295",
-    "espreme.py": "só recomprime .bin que já existem, sem mudar o conteúdo",
-    "emenda_sul.mjs": "ferramenta de uma vez para juntar dois mapas (recebe três pastas na linha de comando)",
-    "pagina.mjs": "não roda desde b21cf3c9: game/index.html não tem mais a página do jogo antigo, e game/blood/index.html é editado à mão",
-    "pele_glsl.mjs": "parte de pele.mjs, que o importa",
-    "pele_parte.mjs": "parte de pele.mjs, que o importa",
-    "piso_aperta.mjs": "parte de pele.mjs, que o importa"
+  "excluded": {
+    "sala_tabela.mjs": "does not write a game file but the table in blood/prova, which --confere rebuilds and compares in CI",
+    "contrato.mjs": "does not write: versao.mjs calls it and writes game/js/proto.js, which git does not keep",
+    "canteiro.mjs": "counts which roads are carriageways of an avenue with a median; mundo.mjs is the one that writes",
+    "origens.mjs": "this check",
+    "versao.mjs": "writes proto.js, somas.js and the page's ?v=, which git does not keep: tests/gerados.mjs refuses them",
+    "built.mjs": "says whether jogo.wasm was built from this code",
+    "adopt.mjs": "merges main into a branch from before generated files left git",
+    "game_at.mjs": "the published game of any commit, in a temporary folder",
+    "pacotes.mjs": "startup packs, called by versao.mjs; tests/gerados.mjs checks them",
+    "cedo.mjs": "writes what jogo.wasm requests at startup: depends on the compiled game, which git does not keep",
+    "espreme.py": "only recompresses .bin files that already exist, without changing the content",
+    "emenda_sul.mjs": "one-off tool to join two maps (takes three folders on the command line)",
+    "pagina.mjs": "has not run since b21cf3c9: game/index.html no longer has the old game page, and game/blood/index.html is edited by hand",
+    "pele_glsl.mjs": "part of pele.mjs, which imports it",
+    "pele_parte.mjs": "part of pele.mjs, which imports it",
+    "piso_aperta.mjs": "part of pele.mjs, which imports it"
   },
-  "geradores": {
+  "generators": {
     "beira.mjs": {
-      "saidas": [
+      "outputs": [
         "game/blood/beira.bin"
       ],
-      "refaz": "node pipeline/blood/beira.mjs",
-      "le": [
+      "rebuild": "node pipeline/blood/beira.mjs",
+      "reads": [
         "game/data/world.json",
         "game/data/height.bin",
         "game/data/roads.bin",
@@ -35,7 +38,7 @@
         "game/data/ground.jpg",
         "game/data/mask.webp"
       ],
-      "pagina": [
+      "page": [
         "/js/world.js",
         "/js/piso.js",
         "/js/praca_chao.js",
@@ -43,7 +46,7 @@
       ]
     },
     "bici.mjs": {
-      "saidas": [
+      "outputs": [
         "game/blood/bici.bin",
         "game/blood/bici.perto.bin",
         "game/blood/barra.bin",
@@ -51,29 +54,29 @@
         "game/blood/caixote.bin",
         "game/blood/caixote.perto.bin"
       ],
-      "refaz": "node pipeline/blood/bici.mjs",
-      "pagina": [
+      "rebuild": "node pipeline/blood/bici.mjs",
+      "page": [
         "/js/cars.js",
         "/js/mundo.js"
       ]
     },
     "chapas.mjs": {
-      "saidas": [
+      "outputs": [
         "game/blood/chapas.webp"
       ],
-      "refaz": "node pipeline/blood/chapas.mjs",
-      "le": [
+      "rebuild": "node pipeline/blood/chapas.mjs",
+      "reads": [
         "pipeline/gerador/js/frota/index.js"
       ]
     },
     "detalhe.mjs": {
-      "saidas": [
+      "outputs": [
         "game/blood/detalhe.bin",
         "game/blood/placas0.webp",
         "game/blood/placas1.webp"
       ],
-      "refaz": "node pipeline/blood/detalhe.mjs e depois python3 pipeline/blood/reparte.py",
-      "le": [
+      "rebuild": "node pipeline/blood/detalhe.mjs and then python3 pipeline/blood/reparte.py",
+      "reads": [
         "game/data/world.json",
         "game/data/height.bin",
         "game/data/roads.bin",
@@ -84,7 +87,7 @@
         "game/arv/objetos.bin",
         "game/arv/canteiro.bin"
       ],
-      "pagina": [
+      "page": [
         "/js/buildings.js",
         "/js/centro.js",
         "/js/core.js",
@@ -101,49 +104,49 @@
       ]
     },
     "frota.mjs": {
-      "saidas": [
+      "outputs": [
         "blood/jogo/frota.blood"
       ],
-      "refaz": "node pipeline/blood/frota.mjs",
-      "le": [
+      "rebuild": "node pipeline/blood/frota.mjs",
+      "reads": [
         "game/data/frota/*.bin"
       ]
     },
     "lugares.mjs": {
-      "saidas": [
+      "outputs": [
         "blood/jogo/lugares.blood"
       ],
-      "refaz": "node pipeline/gerador/serve.mjs, abrir com ?test, guardar o que TIRA devolve num arquivo e node pipeline/blood/lugares.mjs arquivo.json",
-      "le": [
+      "rebuild": "node pipeline/gerador/serve.mjs, open with ?test, save what CAPTURE returns to a file and node pipeline/blood/lugares.mjs file.json",
+      "reads": [
         "game/data/world.json"
       ],
-      "pagina": [
+      "page": [
         "/js/lombadas.js",
         "/js/vida_praca.js",
         "/js/praca.js"
       ]
     },
     "mapa.mjs": {
-      "saidas": [
+      "outputs": [
         "game/blood/mapa.bin"
       ],
-      "refaz": "node pipeline/blood/mapa.mjs",
-      "le": [
+      "rebuild": "node pipeline/blood/mapa.mjs",
+      "reads": [
         "game/data/world.json",
         "game/data/surf.bin",
         "game/data/ground.jpg"
       ]
     },
     "mato.mjs": {
-      "saidas": [
+      "outputs": [
         "game/blood/mato.bin",
         "game/blood/mato0.webp",
         "game/blood/mato1.webp",
         "game/blood/mato2.webp",
         "game/blood/mato3.webp"
       ],
-      "refaz": "node pipeline/blood/mato.mjs",
-      "le": [
+      "rebuild": "node pipeline/blood/mato.mjs",
+      "reads": [
         "game/data/world.json",
         "game/data/height.bin",
         "game/data/roads.bin",
@@ -156,33 +159,33 @@
         "game/mat/folhas.webp",
         "game/mat/folhasn.webp"
       ],
-      "pagina": [
+      "page": [
         "/js/veg.js",
         "/js/veg_modelos.js",
         "/js/world.js"
       ]
     },
     "mesas.mjs": {
-      "saidas": [
+      "outputs": [
         "game/blood/mesas.bin"
       ],
-      "refaz": "node pipeline/blood/mesas.mjs",
-      "le": [
+      "rebuild": "node pipeline/blood/mesas.mjs",
+      "reads": [
         "game/mat/objetos.json",
         "game/mat/objetos.bin",
         "game/mat/objetos_*.webp"
       ],
-      "pagina": [
+      "page": [
         "/js/praca_obj.js"
       ]
     },
     "modelos.py": {
-      "saidas": [
+      "outputs": [
         "game/arv/c/*.bin",
         "game/arv/m/*.bin"
       ],
-      "refaz": "python3 pipeline/blood/modelos.py",
-      "le": [
+      "rebuild": "python3 pipeline/blood/modelos.py",
+      "reads": [
         "pipeline/aperta.mjs",
         "game/arv/arvores.bin",
         "game/arv/sibipiruna.bin",
@@ -194,60 +197,60 @@
       ]
     },
     "mundo.mjs": {
-      "saidas": [
+      "outputs": [
         "game/blood/mundo.json",
         "game/blood/guias.bin",
         "game/blood/quadras.json"
       ],
-      "refaz": "node pipeline/blood/mundo.mjs",
-      "le": [
+      "rebuild": "node pipeline/blood/mundo.mjs",
+      "reads": [
         "game/data/world.json",
         "game/data/roads.bin",
         "game/data/height.bin"
       ],
-      "para": {
+      "targets": {
         "game/arv/q/lista.json": "game/blood/quadras.json"
       }
     },
     "nave.mjs": {
-      "saidas": [
+      "outputs": [
         "game/blood/nave.bin",
         "blood/jogo/nave.blood"
       ],
-      "refaz": "node pipeline/blood/nave.mjs",
-      "le": [
+      "rebuild": "node pipeline/blood/nave.mjs",
+      "reads": [
         "game/arv/igreja.bin"
       ],
-      "pagina": [
+      "page": [
         "/js/matriz.js"
       ]
     },
     "parede.mjs": {
-      "saidas": [
+      "outputs": [
         "blood/jogo/parede.blood"
       ],
-      "refaz": "node pipeline/blood/parede.mjs",
-      "aviso": "parede.blood tem trechos escritos à mão depois do script (os #ifdef FRACO do celular fraco, de b8d22c2d e ae18b5d9, e o que mais git log mostrar sem parede.mjs); refazer apaga isso, então guarde parede.blood antes e ponha esses trechos de volta",
-      "le": [
+      "rebuild": "node pipeline/blood/parede.mjs",
+      "warning": "parede.blood has parts written by hand after the script (the #ifdef FRACO blocks for weak phones, from b8d22c2d and ae18b5d9, and whatever else git log shows without parede.mjs); rebuilding erases them, so save parede.blood first and put those parts back",
+      "reads": [
         "pipeline/gerador/js/buildings.js",
         "pipeline/gerador/js/vitrine.js"
       ]
     },
     "patios.mjs": {
-      "saidas": [
+      "outputs": [
         "blood/jogo/patios.blood"
       ],
-      "refaz": "node pipeline/blood/patios.mjs",
-      "le": [
+      "rebuild": "node pipeline/blood/patios.mjs",
+      "reads": [
         "pipeline/gerador/js/patios.js"
       ]
     },
     "pecinhas.mjs": {
-      "saidas": [
+      "outputs": [
         "game/blood/pecinhas.bin"
       ],
-      "refaz": "node pipeline/blood/pecinhas.mjs",
-      "pagina": [
+      "rebuild": "node pipeline/blood/pecinhas.mjs",
+      "page": [
         "/js/chars.js",
         "/js/vida_praca.js",
         "/js/drone.js",
@@ -256,11 +259,11 @@
       ]
     },
     "pedacos.py": {
-      "saidas": [
+      "outputs": [
         "game/blood/chao/*.bin"
       ],
-      "refaz": "python3 pipeline/blood/pedacos.py",
-      "le": [
+      "rebuild": "python3 pipeline/blood/pedacos.py",
+      "reads": [
         "game/data/height.bin",
         "game/data/surf.bin",
         "game/data/mask.webp",
@@ -270,16 +273,16 @@
       ]
     },
     "pele.mjs": {
-      "saidas": [
+      "outputs": [
         "game/blood/pele.bin",
         "game/blood/piso/*.bin",
         "game/blood/quintal.webp",
         "pipeline/raw/campo.webp",
         "blood/jogo/pele.blood"
       ],
-      "refaz": "node pipeline/blood/pele.mjs, depois python3 pipeline/blood/pedacos.py e python3 pipeline/blood/reparte.py",
-      "aviso": "blood/jogo/pele.blood tem seis trechos #ifdef FRACO escritos à mão (b8d22c2d, 0d35eb9b, 120142a4, bdeec806) e um conserto do capim de 46b678ec, que pele.mjs não grava; refazer apaga tudo isso, então guarde pele.blood antes e ponha esses trechos de volta",
-      "le": [
+      "rebuild": "node pipeline/blood/pele.mjs, then python3 pipeline/blood/pedacos.py and python3 pipeline/blood/reparte.py",
+      "warning": "blood/jogo/pele.blood has six #ifdef FRACO parts written by hand (b8d22c2d, 0d35eb9b, 120142a4, bdeec806) and a grass fix from 46b678ec, which pele.mjs does not write; rebuilding erases all of that, so save pele.blood first and put those parts back",
+      "reads": [
         "game/data/world.json",
         "game/data/height.bin",
         "game/data/roads.bin",
@@ -287,7 +290,7 @@
         "game/data/ground.jpg",
         "game/data/mask.webp"
       ],
-      "pagina": [
+      "page": [
         "/js/pista.js",
         "/js/core.js",
         "/js/mat.js",
@@ -295,18 +298,18 @@
       ]
     },
     "portas.mjs": {
-      "saidas": [
+      "outputs": [
         "game/blood/portas/*.bin"
       ],
-      "refaz": "node pipeline/blood/portas.mjs",
-      "le": [
+      "rebuild": "node pipeline/blood/portas.mjs",
+      "reads": [
         "pipeline/frota/*.js",
         "pipeline/gerador/vendor/three.module.js",
         "game/data/frota/*.bin"
       ]
     },
     "reduzidas.py": {
-      "saidas": [
+      "outputs": [
         "game/mat/c/*.webp",
         "game/gente/m/*.webp",
         "game/blood/quintal.m.webp",
@@ -314,11 +317,11 @@
         "game/blood/mato2.m.webp",
         "game/blood/mato3.m.webp"
       ],
-      "refaz": "python3 pipeline/blood/reduzidas.py",
-      "le": [
+      "rebuild": "python3 pipeline/blood/reduzidas.py",
+      "reads": [
         "game/mat/m/*.webp"
       ],
-      "para": {
+      "targets": {
         "game/gente/*.webp": "game/gente/m/*.webp",
         "game/blood/quintal.webp": "game/blood/quintal.m.webp",
         "game/blood/mato0.webp": "game/blood/mato0.m.webp",
@@ -327,45 +330,45 @@
       }
     },
     "relogios.mjs": {
-      "saidas": [
+      "outputs": [
         "game/blood/relogios/*.webp",
         "blood/jogo/relogios.blood"
       ],
-      "refaz": "node pipeline/blood/relogios.mjs",
-      "le": [
+      "rebuild": "node pipeline/blood/relogios.mjs",
+      "reads": [
         "pipeline/gerador/index.html",
         "pipeline/gerador/js/main.js",
         "blood/jogo/frota.blood",
         "game/data/frota/*.perto.bin"
       ],
-      "pagina": [
+      "page": [
         "/js/cabine.js",
         "/js/core.js",
         "/js/frota/index.js"
       ]
     },
     "reparte.py": {
-      "saidas": [
+      "outputs": [
         "game/blood/piso/*.bin",
         "game/blood/detalhe/*.bin"
       ],
-      "refaz": "python3 pipeline/blood/reparte.py"
+      "rebuild": "python3 pipeline/blood/reparte.py"
     },
     "rua.mjs": {
-      "saidas": [
+      "outputs": [
         "game/blood/rua.webp"
       ],
-      "refaz": "node pipeline/blood/rua.mjs",
-      "le": [
+      "rebuild": "node pipeline/blood/rua.mjs",
+      "reads": [
         "pipeline/gerador/js/frota/rua.js"
       ]
     },
     "serra.mjs": {
-      "saidas": [
+      "outputs": [
         "game/blood/serra.bin"
       ],
-      "refaz": "node pipeline/blood/serra.mjs",
-      "le": [
+      "rebuild": "node pipeline/blood/serra.mjs",
+      "reads": [
         "game/data/height.bin",
         "pipeline/gerador/js/core.js"
       ]

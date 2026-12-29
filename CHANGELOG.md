@@ -26,6 +26,10 @@
 - Na sala, o código aparece grande, com Copiar link, Copiar código e Sair da sala juntos. Do lado estão as seis vagas, com o rosto, o nome e a cor de quem já entrou.
 - Enter no apelido não cria mais uma sala sem querer.
 
+**Tela de início**
+- A primeira tela agora tem a cara da pausa: Jogar é o botão verde, e o resto da lista fica sobre um fundo escuro, fácil de ler em cima dos telhados e da praça. No celular, todo botão tem pelo menos 44 px.
+- O aviso sobre os dados que o jogo envia ficou com letra maior e botões do mesmo tipo dos outros. Com teclado ou controle, a seta para a direita vai até ele e a da esquerda volta para a lista.
+
 **Personagem**
 - A pausa ganhou a aba Personagem: tu vê o corpo inteiro no jogo e gira arrastando com o mouse ou o dedo, com , e . no teclado ou com a alavanca direita. Ver o rosto, a roda do mouse e dois dedos aproximam.
 - As 15 pessoas agora valem também para quem joga sozinho. Antes só dava para escolher ao entrar numa sala.

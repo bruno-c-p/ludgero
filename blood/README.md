@@ -92,7 +92,7 @@ O aerofólio e as rodas novas só viram malha quando aparece o primeiro carro qu
 
 ## Peso dos carros
 
-O pneu de quem joga segura menos por quilo quanto mais carregado (`rende`, em `jogo/fisica.blood`). Na freada o peso vai para a frente, na curva vai para as rodas de fora, e quem decide quanto é a ficha: `peso`, `cg` e `eixo`. `mola` diz em quanto tempo ele chega lá. Daí o Onix sair de frente e o Opala soltar a traseira sem regra própria. O trânsito não passa por essa conta. A traseira só solta mais para quem acelera virando para dentro; com o volante solto o carro se endireita. `node --test tests/propriedades/peso.test.mjs` confere, e `VER=1` mostra os números.
+O pneu de quem joga segura menos por quilo quanto mais carregado (`rende`, em `jogo/fisica.blood`). Na freada o peso vai para a frente, na curva vai para as rodas de fora, e quem decide quanto é a ficha de `game/js/frota`: `peso` (a parte que fica na frente), `cg` (a altura) e `eixo` (a bitola). `mola` diz em quanto tempo ele chega lá. Daí o Onix sair de frente e o Opala soltar a traseira sem regra própria. O trânsito não passa por essa conta. A traseira só solta mais para quem acelera virando para dentro; com o volante solto o carro se endireita. `node --test tests/propriedades/peso.test.mjs` confere, e `VER=1` mostra os números.
 
 ## Estrago
 

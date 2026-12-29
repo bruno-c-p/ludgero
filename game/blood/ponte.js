@@ -1,17 +1,18 @@
 import { liga as ligaSom } from './som.js?v=6ff2326a8386';
-import { ligaMapa } from './mapa.js?v=8a70fb9d0441';
-import { ligaPainel } from './painel.js?v=f5ed690eacac';
-import { ligaComando, guarda } from './comando.js?v=88311f93bcdc';
-import { coleta, ligaColeta } from './coleta.js?v=966aca5e7350';
-import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAjustes } from './ajustes.js?v=2378b060b92c';
-import { ligaSala } from './sala.js?v=8a8839d2997e';
+import { ligaMapa } from './mapa.js?v=8c35fc81d252';
+import { ligaPainel } from './painel.js?v=a225935eda40';
+import { ligaComando, guarda } from './comando.js?v=30646addc8f6';
+import { coleta, ligaColeta } from './coleta.js?v=dfd6fd104167';
+import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAjustes } from './ajustes.js?v=19231b5fd475';
+import { ligaSala } from './sala.js?v=2edbf4f05c37';
 import { abre as abreApertado } from '../js/aperto.js';
 import { pergunta } from '../js/dialogo.js';
 import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=575e1934fdf2';
+import { adaptResolution } from './resolution.js?v=7f96f3fe9432';
 import { nomeDaPlaca, formatoDaCena, placaFraca, pinta } from './aparelho.js?v=c17ac914c87c';
 import { tiraTabelas, poeTabelas } from './tabelas.js?v=59898d711a3e';
 import { poupa } from './poupa.js?v=f5c19b343ac5';
-import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=d2e56a2f1dd5';
+import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=c2e077bcf31e';
 import { compressorDe, semCompressao } from './aperta.js?v=665d388f4c80';
 window.VIVA = 1; const nasceu = performance.now(); try { delete sessionStorage.ludgero_volta; } catch { }
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
@@ -67,20 +68,26 @@ const LEVA = (+qs.get('leva') || 8) * 1e6; let subindo = 0; const conta_ = d => 
 const cerca = () => { const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (s) s.pesa = subindo; subindo = 0; cercas.push(s); gl.flush(); };
 const poeNaFila = f => { fila.push(f); acorda(); };
 const entrega = (id, b) => { if (naAbertura(id) && ++baixados === 20) nota('mundo'); esperam.push([id, b]); acorda(); };
-const acolhe = () => { e.jogo_baixou(jogo, baixados); for (let i = 0; i < esperam.length && vindo < 4;) { const [id, b] = esperam[i]; if (!e.jogo_aceita(jogo, id)) { i++; continue; } esperam.splice(i, 1); vindo++; (b instanceof Blob ? b.arrayBuffer() : Promise.resolve(b)).then(a => poeNaFila(() => { vindo--; const d = new Uint8Array(a), n = d.length, p = e.blood_alloc(PEDACO, 16) >>> 0; for (let k = 0; !k || k < n; k += PEDACO) { const m = Math.min(PEDACO, n - k); u8(p, m).set(d.subarray(k, k + m)); e.jogo_chegou(jogo, id, n, p, m); } e.blood_free(p, PEDACO); })).catch(falha(id)); } };
+const acolhe = () => { e.jogo_baixou(jogo, baixados); for (let i = 0; i < esperam.length && vindo < 4;) { const [id, b] = esperam[i]; if (!e.jogo_aceita(jogo, id)) { i++; continue; } esperam.splice(i, 1); vindo++; Promise.resolve(typeof b === 'function' ? b() : b).then(b => b instanceof Blob ? b.arrayBuffer() : b).then(a => poeNaFila(() => { vindo--; const d = new Uint8Array(a), n = d.length, p = e.blood_alloc(PEDACO, 16) >>> 0; for (let k = 0; !k || k < n; k += PEDACO) { const m = Math.min(PEDACO, n - k); u8(p, m).set(d.subarray(k, k + m)); e.jogo_chegou(jogo, id, n, p, m); } e.blood_free(p, PEDACO); })).catch(x => { vindo--; falha(id)(x); }); } };
 const desaperta = async b => { const u = URL.createObjectURL(b); try { return await abreApertado(u); } finally { URL.revokeObjectURL(u); } };
 // Vários gzip seguidos também vão como estão: o tamanho no fim do arquivo não bate com o que abriu
 const infla = async b => { try { const c = new Uint8Array(await b.slice(0, 2).arrayBuffer()); if (c[0] !== 31 || c[1] !== 139) return b; const r = await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).blob(); return new DataView(await b.slice(-4).arrayBuffer()).getUint32(0, true) === r.size ? r : b; } catch { return b; } };
 const solta = async (b, aqui) => await fora('dado', b) || aqui(b);
-const recorte = u => existe(u) ? busca(u).then(b => solta(b, desaperta)).catch(() => null) : null;
-const comRecorte = async (b, r) => { const c = await r; return c ? new Blob([Uint32Array.of(0x53415544, b.size ?? b.byteLength), b, c]) : b; };
-// No celular não há nenhum: no Safari eles poupavam 0,6 s das visitas seguintes, mas subiam o pico em 75 MB, e é a memória que fecha a página ali.
-const OPCAO = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }, pedidas = new Map(); const ajuda = qs.get('ajudantes') || (DEDO || qs.has('leve') ? '0' : '3'), soDados = ajuda.endsWith('d'); let ajudantes = [], pedida = 0, vagas = Math.min(8, parseInt(ajuda) || 0);
-function dispensa(ficam = Math.min(1, vagas)) { vagas = ficam; for (const w of ajudantes.splice(ficam)) { w.terminate(); for (const [k, x] of pedidas) if (x.w === w) { pedidas.delete(k); x.ok(null); } } }
+const recorte = u => existe(u) ? busca(u).catch(() => null) : null;
+const comRecorte = (b, c) => new Blob([Uint32Array.of(0x53415544, b.size ?? b.byteLength), b, c]);
+// Phones get a single helper, for data only: three that also decoded photos raised Safari's memory peak by 75 MB, and memory is what closes the page there.
+const OPCAO = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }, pedidas = new Map(); const ajuda = qs.get('ajudantes') || (DEDO || qs.has('leve') ? '1d' : '3'), soDados = ajuda.endsWith('d'); let ajudantes = [], pedida = 0, vagas = Math.min(8, parseInt(ajuda) || 0);
+function dispensa(ficam = Math.min(1, vagas)) { vagas = ficam; for (const w of ajudantes.splice(ficam)) { w.terminate(); for (const [k, x] of pedidas) if (x.w === w) { clearTimeout(x.silence); pedidas.delete(k); x.ok(null); } } }
 if (window.Worker && !(qs.get('sem') || '').split(',').includes('ajudantes')) try {
-  for (let k = vagas; k--;) { const w = new Worker(new URL('./ajudantes.js?v=6c9e88c7eb0a', import.meta.url)); w.n = 0; w.onmessage = ({ data: [k, r] }) => { if (!k) { if (ajudantes.length < vagas) ajudantes.push(w); else w.terminate(); return; } w.n--; pedidas.get(k)?.ok(r); pedidas.delete(k); }; w.onerror = () => dispensa(0); }
+  for (let k = vagas; k--;) { const w = new Worker(new URL('./ajudantes.js?v=19b797d5d7fc', import.meta.url)); w.n = 0; w.onmessage = ({ data: [k, r] }) => { if (!k) { if (ajudantes.length < vagas) { ajudantes.push(w); lend(w); } else w.terminate(); return; } w.n--; const x = pedidas.get(k); if (!x) return; clearTimeout(x.silence); pedidas.delete(k); x.ok(r); }; w.onerror = () => dispensa(0); }
 } catch { ajudantes = []; }
-const fora = (o, b) => { if (soDados && o === 'foto') return null; const w = ajudantes.reduce((a, x) => !a || x.n < a.n ? x : a, null); return w ? new Promise(ok => { w.n++; pedidas.set(++pedida, { w, ok }); w.postMessage([pedida, o, b]); }) : null; };
+const SILENCE = 20000; // a helper that stops answering is let go, and what it held is unpacked here
+const fora = (o, b) => { if (soDados && o === 'foto') return null; const w = ajudantes.reduce((a, x) => !a || x.n < a.n ? x : a, null); return w ? new Promise(ok => { const k = ++pedida; w.n++; pedidas.set(k, { w, ok, silence: o !== 'foto' ? setTimeout(dispensa, SILENCE, 0) : 0 }); w.postMessage([k, o, b], o === 'caps' ? [b.buffer] : []); }) : null; };
+// Each helper gets the compiled program, to open its own copy. The page finds the caps itself when no helper can, or when 8 MB of jobs already wait.
+let program = null, capBytes = 0, capsFound = null; const lend = w => { if (program) try { w.postMessage([0, 'program', program]); w.capable = true; } catch { } };
+const findCapsHere = d => { const p = e.blood_alloc(d.byteLength, 16) >>> 0; f32(p, d.length).set(d); e.jogo_find_caps(p, d.length); e.blood_free(p, d.byteLength); return capsFound; };
+const giveCaps = (id, d) => { const n = d.length, p = e.blood_alloc(Math.max(4, n * 4), 16) >>> 0; f32(p, n).set(d); e.jogo_capped(jogo, id, p, n); e.blood_free(p, Math.max(4, n * 4)); };
+async function findCaps(id, d) { let r = null; if (capBytes < 8e6 && ajudantes.some(w => w.capable)) { capBytes += d.byteLength; r = await fora('caps', d.slice()); capBytes -= d.byteLength; } poeNaFila(() => giveCaps(id, r ? new Float32Array(r) : findCapsHere(d))); }
 const abre = async b => { const t = performance.now(), i = await fora('foto', b) || await createImageBitmap(b, OPCAO); if (T && !window.READY) { T.soma.abrir = (T.soma.abrir || 0) + performance.now() - t; T.fotos = (T.fotos || 0) + 1; T.pontos = (T.pontos || 0) + i.width * i.height; } return i; };
 const CABEM = 2048 * 4096 * (+qs.get('cabe') || 1), espera = []; let abertos_ = 0, abertas = 0;
 const vez = () => { while (espera.length && abertas < 8 && (!abertas || abertos_ + espera[0].n <= CABEM)) { const c = espera.shift(); abertas++; abertos_ += c.n; c.f(); } };
@@ -188,24 +195,28 @@ const lugares = new WeakMap(), env = {
   gl_liga: x => gl.enable(x), gl_desliga: x => { tinta = false; gl.disable(x); }, gl_face: x => gl.cullFace(x), gl_sentido: x => { contrario = x && recorta ? 1 : 0; recorta?.clipControlEXT(recorta.LOWER_LEFT_EXT, contrario ? recorta.ZERO_TO_ONE_EXT : recorta.NEGATIVE_ONE_TO_ONE_EXT); gl.clearDepth(contrario ? 0 : 1); gl.depthFunc(contrario ? gl.GEQUAL : gl.LEQUAL); return contrario; }, gl_escreve_z: x => { gl.depthMask(!!x || tinta); tinta = false; }, gl_mistura: (a, b) => gl.blendFuncSeparate(a, b, gl.ONE, b === 1 ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA), gl_empurra_z: (a, b) => (tinta = semTinta && (a === -2 || a === -3), contrario) ? gl.polygonOffset(-a, -b) : gl.polygonOffset(a, b), gl_janela: (x, y, w, h) => gl.viewport(x, y, w, h), gl_limpa: b => gl.clear(b),
   gl_varios: (p, n) => varios(p, n, gl.UNSIGNED_INT), gl_varios_curtos: (p, n) => varios(p, n, gl.UNSIGNED_SHORT),
   gl_elementos: (n, off, c) => pulando || gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_INT, off, c), gl_elementos_curtos: (n, off, c) => pulando || gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, off, c), gl_ponto_do_alvo: () => { const u = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, u); return u[3]; }, gl_pontos: (m, n) => pulando || gl.drawArrays(m, 0, n),
-  pagina_pede: (id, p, n) => { const [u, porta] = str(p, n).split('+'), r = porta && recorte(porta); busca(u).then(b => /^(piso|detalhe)\//.test(u) ? b : solta(b, u.endsWith('.perto.bin') ? desaperta : infla)).then(b => r ? comRecorte(b, r) : b).then(b => entrega(id, b)).catch(falha(id)); },
+  pagina_pede: (id, p, n) => { const [u, porta] = str(p, n).split('+'), r = porta && recorte(porta); busca(u).then(b => /^(piso|detalhe)\//.test(u) ? b : () => solta(b, u.endsWith('.perto.bin') ? desaperta : infla)).then(async b => { const c = await r; entrega(id, c ? async () => { const d = await b(), porta = await solta(c, desaperta).catch(() => null); return porta ? comRecorte(d, porta) : d; } : b); }).catch(falha(id)); },
   pagina_fotos: () => faltam,
   pagina_pede_foto: (id, p, n, t, f) => { faltam++; const u = str(p, n), q = [0, 1, 2, 3].map(k => u.replace('.webp', `.${k}.webp`)); if (q[0] !== u && q.every(existe)) return void quartos(q, id, t, f).catch(falha(id)); foto(qualFoto(u)).then(sobe(id, t, f)).catch(falha(id)); },
   pagina_abre_foto: (id, p, n, t, f, k, r) => { faltam++; if (r) relevo.add(id); const b = new Blob([u8(p, n).slice()]); naVez(b, b => abre(b).then(encolhe(k))).then(sobe(id, t, f)).catch(falha(id)); },
-  pagina_abre: (id, p, n) => { const b = new Blob([u8(p, n)]); infla(b).then(b => entrega(id, b)).catch(falha(id)); },
+  pagina_find_caps: (id, p, n) => { findCaps(id, f32(p, n).slice()); }, pagina_caps_found: (p, n) => { capsFound = f32(p, n).slice(); },
+  pagina_abre: (id, p, n) => { const b = new Blob([u8(p, n)]); entrega(id, () => solta(b, infla)); },
   pagina_pede_pontos: (id, p, n) => { busca(str(p, n)).then(abre).then(b => { const c = new OffscreenCanvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); entrega(id, new Uint8Array(g.getImageData(0, 0, b.width, b.height).data.buffer)); }).catch(falha(id)); },
   pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_celular: () => +celular, pagina_agora: () => performance.now(), pagina_cabe: () => +(window.READY || subindo < LEVA), pagina_data: () => Date.now() / 1000,
   pagina_relato: (k, p, n) => k === 5 ? painel?.marcas(marcas_ = Array.from(f32(p, n))) : k === 4 ? painel?.recebe(f32(p, n)) : k === 3 ? mapa?.rota(f32(p, n)) : k === 2 ? sala?.placas(f32(p, n)) : som?.recebe(k, f32(p, n)), pagina_envia: (p, n) => sala?.envia(str(p, n)),
 };
-e = (await WebAssembly.instantiate(await programa(s => diga(0, s)), { env })).exports; e.__wasm_call_ctors?.(); nota('compilado'); jogo = e.jogo_novo(); nota('nascido'); e.jogo_forma(jogo, +guarda.get('forma', 0) || 0); e.jogo_peso(jogo, +qs.get('peso') || (FRACO ? 4 : DEDO || qs.has('leve') ? 2 : 1));
+program = await programa(s => diga(0, s)); ajudantes.forEach(lend); e = (await WebAssembly.instantiate(program, { env })).exports; e.__wasm_call_ctors?.(); nota('compilado'); jogo = e.jogo_novo(); nota('nascido'); e.jogo_forma(jogo, +guarda.get('forma', 0) || 0); e.jogo_peso(jogo, +qs.get('peso') || (FRACO ? 4 : DEDO || qs.has('leve') ? 2 : 1));
   if ((qs.get('sem') || '').split(',').includes('longe')) e.jogo_sem_longe(jogo); if ((qs.get('sem') || '').split(',').includes('perto')) e.jogo_sem_perto(jogo); if ((qs.get('sem') || '').split(',').includes('guarda')) e.jogo_sem_guarda(jogo); if ((qs.get('sem') || '').split(',').includes('oculto')) e.jogo_sem_oculto(jogo, 1);
 const TESTE = qs.has('teste'), MEDE = qs.has('medir'), dedo = DEDO;
 const poeQ = () => e.jogo_qualidade(jogo, dedo && !window.READY ? Math.min(Q, 1) : Q); poeQ();
 const ESCALA_CEL = .675, MAXIMO_CEL = 1.5, BASE = () => Math.min(devicePixelRatio, 2), porCento = x => Math.min(100, Math.round(x * BASE() / devicePixelRatio * 100));
 const INICIO = porCento(dedo ? ESCALA_CEL : Math.min(.75, 1.0125 / BASE())), MAXIMO = dedo ? porCento(MAXIMO_CEL) : 100, MINIMO = 30; let nitidez = Math.min(MAXIMO, Math.max(MINIMO, opt.esc || INICIO));
+// Only on phones with a weak GPU, and never while measuring. Starts over when the player changes the resolution options.
+const CAN_ADAPT = dedo && FRACO && qs.get('auto') !== '0' && !['teste', 'custo', 'partes', 'medir', 'escala'].some(k => qs.has(k)); let resolutionStep = 1, adapt = null, lastSetup = '';
+const restartResolution = () => { resolutionStep = 1; adapt = CAN_ADAPT && opt.auto ? adaptResolution(k => resolutionStep = k) : null; }; restartResolution();
 painel = ligaPainel({ nomes: i => sala?.nome(i) || 'amigo', avisa: t => sala?.aviso(t), balcao: { escolhe: c => fila.push(() => e.jogo_escolhe(jogo, c)), fecha: () => fila.push(() => e.jogo_fecha_balcao(jogo)), guarda: v => guarda.set('grana', v) }, guardaForma: v => guarda.set('forma', v) });
 { const v = guarda.get('grana', null); if (Number.isFinite(v)) e.jogo_grana(jogo, v); }
-comando = ligaComando({ e, jogo, fraco: FRACO, tela, painel, faz: f => fila.push(f), mapa: () => mapa, som: () => audio, opt, grava: () => gravaOpcoes(opt), pronto: () => window.READY, oficina: () => oficina, qualidade: q => { Q = q; fila.push(poeQ); }, nitidez: { inicio: INICIO, maximo: MAXIMO, muda: v => nitidez = v } });
+comando = ligaComando({ e, jogo, fraco: FRACO, tela, painel, faz: f => fila.push(f), mapa: () => mapa, som: () => audio, opt, grava: () => gravaOpcoes(opt), pronto: () => window.READY, oficina: () => oficina, qualidade: q => { Q = q; fila.push(poeQ); }, nitidez: { inicio: INICIO, maximo: MAXIMO, muda: v => { nitidez = v; restartResolution(); }, automatic: CAN_ADAPT && restartResolution } });
 const ajusta = () => { e.jogo_sombra(jogo, ladoDaSombra(opt, celular), opt.longe); e.jogo_sem_efeitos(jogo, opt.sem); };
 if (opt.sombra !== 1 || opt.longe !== 2 || opt.sem) ajusta();
 let feito = `${opt.sombra} ${opt.longe} ${opt.sem}`;
@@ -242,7 +253,7 @@ $('mapat').firstChild.onclick = () => comando.vai(); $('mapat').lastChild.onclic
 const letras = new TextEncoder(), recado = s => fila.push(() => { const b = letras.encode(s), p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_recado(jogo, p, b.length); e.blood_free(p, b.length); });
 let naSala = false, chegou; const cidade = new Promise(r => chegou = r), abreSala = () => ligaSala({ guarda, recebe: recado, entra: av => { naSala = true; fila.push(() => e.jogo_sala(jogo, 1, av, crypto.getRandomValues(new Uint32Array(1))[0])); }, sai: () => { naSala = false; fila.push(() => e.jogo_sala(jogo, 0, 0, 0)); }, linha: ms => fila.push(() => e.jogo_linha(jogo, ms)), lugar: () => ({ x: e.jogo_numero(jogo, 3), z: e.jogo_numero(jogo, 4), hora: e.jogo_numero(jogo, 29), chuva: e.jogo_numero(jogo, 30) }), joga: comando.joga, estado: comando.estado, pronta: cidade, toast: painel.toast }).then(s => sala = s, x => console.warn('sem sala', x));
 const comSom = !qs.has('mudo') && (!qs.has('teste') || qs.has('som')), mede = qs.has('fps') || qs.has('teste'), livre_ = MEDE || qs.has('custo') || qs.has('partes'), vez_ = ritmoDaTela(); let medida = null, travada = +qs.get('escala') || 0, antes = performance.now(), soma = 0, conta = 0, custo = 0;
-const FINO = 1.35, escala = () => travada || nitidez / 100 * devicePixelRatio / BASE(); let cena = 0, placa_ = '';
+const FINO = 1.35, escala = () => travada || nitidez / 100 * resolutionStep * devicePixelRatio / BASE(); let cena = 0, placa_ = '';
 function lado() {
   const quer = BASE() * escala(), r = dedo ? quer : qs.has('escala') ? BASE() : Math.min(devicePixelRatio, Math.max(FINO, quer)), W = Math.max(1, Math.round(TELA.w * r)), H = Math.max(1, Math.round(TELA.h * r));
   if (tela.width !== W || tela.height !== H) { tela.width = W; tela.height = H; placa_ = ''; }
@@ -281,6 +292,11 @@ function alivia(fps) {
   lentos = fps < 22 ? lentos + soma : 0; if (lentos < 4) return; aliviou = true; Q = 0; fila.push(poeQ);
   document.querySelectorAll('#ops [data-q]').forEach(b => b.classList.toggle('on', b.dataset.q === '0')); painel.toast('Passei para o gráfico Leve, pra rodar melhor neste aparelho. Dá pra mudar em Opções.', 5);
 }
+/** A frame limit scales the rate, so holding 30 of 30 counts like holding 60 of 60. */
+function followFrameRate(fps) {
+  if (!adapt) return; const setup = `${document.body.dataset.dobra} ${Q} ${opt.limite}`, unusable = setup !== lastSetup || document.hidden || comando.estado() !== 'play' || soma > 2; lastSetup = setup;
+  adapt(unusable ? null : fps * 60 / (opt.limite || 60), soma);
+}
 const mostraFps = n => { if (!mede) diga(4, !opt.fps ? '' : n ? `${Math.round(n)} fps` : ditos[4] || ''); };
 const rendeu = { seg: 0, quadros: 0, faixas: {} };
 function anotaFps(seg, quadros) {
@@ -293,12 +309,12 @@ function anotaFps(seg, quadros) {
 window.RENDEU = () => { const r = guarda.get('rendeu', null); return r ? `jogando: ${r.fps} fps em média, ${r.baixo} nos piores momentos, em ${r.min} min · quadro dobrado: ${r.dobra ? 'ligado' : 'desligado'} · gráfico ${['Leve', 'Médio', 'Bonito'][r.q]} · ${r.tela}${r.versao === VERSAO ? '' : ' · versão ' + r.versao}` : 'fps: joga um pouco e volta aqui'; };
 const ASSENTA = 120; let iguais = 0, vista_ = '';
 function descansa(dt) {
-  const v = `${TELA.w} ${TELA.h} ${devicePixelRatio} ${nitidez}`; if (comando.estado() !== 'pause' || naSala || dt > .5 || v !== vista_ || fila.length || esperam.length || faltam) { iguais = 0; vista_ = v; return false; }
+  const v = `${TELA.w} ${TELA.h} ${devicePixelRatio} ${escala()}`; if (comando.estado() !== 'pause' || naSala || dt > .5 || v !== vista_ || fila.length || esperam.length || faltam) { iguais = 0; vista_ = v; return false; }
   return ++iguais > ASSENTA;
 }
 function gira(t) {
   requestAnimationFrame(gira); if (window.PARADO || morreu || cheia() || window.READY && !livre_ && !vez_(t, opt.limite)) return; const dt = (t - antes) / 1000; antes = t; const c0 = custo; comando.passo(Math.min(.05, dt)); if (descansa(dt)) return void som?.segue(dt); quadro(Math.max(0, dt)); const js = custo - c0; medida?.(dt * 1000, js); cerca(); soma += dt; conta++;
-  if (soma > .5) { alivia(conta / soma); anotaFps(soma, conta); if (!mede) mostraFps(conta / soma); else diga(4, `${Math.round(conta / soma)} fps · ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, 1)} desenhos · ${(e.jogo_numero(jogo, 2) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = 0; }
+  if (soma > .5) { alivia(conta / soma); followFrameRate(conta / soma); anotaFps(soma, conta); if (!mede) mostraFps(conta / soma); else diga(4, `${Math.round(conta / soma)} fps · ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, 1)} desenhos · ${(e.jogo_numero(jogo, 2) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = 0; }
 }
 const comPartes = f => import('./partes.js?v=da6064844d3e').then(f).catch(x => { console.warn('sem benchmark', x); painel.toast('O benchmark não carregou. Tenta de novo.'); });
 $('bmk').onclick = async () => { if (await pergunta({ titulo: 'Rodar o benchmark?', texto: 'O jogo recarrega, e a imagem fica errada enquanto mede. Leva uns 2 minutos.', sim: 'Rodar agora' })) comPartes(m => m.vai(true)); }; $('bmu').onclick = () => comPartes(m => m.ultima(VERSAO)); $('bmu').hidden = !medido?.T?.length;

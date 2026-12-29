@@ -63,7 +63,7 @@ On phones and tablets the buttons appear by themselves, with the screen in lands
 | Grau (Wheelie) | wheelies motorcycles and bicycles: slide your finger down to balance |
 | Minimap, Câmera (Camera), Pausa (Pause) | on the map, one finger drags, two zoom, a tap sets a marker and **Ir pra lá** (Go there) travels to it |
 
-On Android the game goes full screen when you tap Jogar (Play), and switches to the Leve (Light) graphics by itself if it gets slow, without changing the resolution. If something goes wrong, tap the version number in the corner of the cover: it shows the GPU model and what it rejected. On iPhone, use Compartilhar > Adicionar à Tela de Início (Share > Add to Home Screen) and open the game from its icon.
+On Android the game goes full screen when you tap Jogar (Play), and switches to the Leve (Light) graphics by itself if it gets slow. On a weak GPU the resolution also goes down by itself, to at most 72% of the chosen one on each side, and comes back when there is room; Opções > Resolução automática (Options > Automatic resolution) turns that off. If something goes wrong, tap the version number in the corner of the cover: it shows the GPU model and what it rejected. On iPhone, use Compartilhar > Adicionar à Tela de Início (Share > Add to Home Screen) and open the game from its icon.
 
 ## Code
 
@@ -77,7 +77,7 @@ The game is written in Blood and compiled to WebAssembly. The code is in `blood/
 | `game/data`, `arv`, `gente`, `mat`, `ceu`, `voz` | map, meshes, people, materials, skies and voice lines |
 | `servidor/` | rooms and publishing |
 | `pipeline/` | everything that generates the data |
-| `pipeline/gerador/` | the old three.js game, kept only as a tool: it does not go to the site. The programs in `pipeline/blood/` open it in a browser to record streets, ground, trees, street furniture and dashboards for the Blood version |
+| `pipeline/gerador/` | the old three.js game, kept only as a tool: it does not go to the site. The programs in `pipeline/blood/` open it in a browser to record streets, ground, trees, street furniture and dashboards for the Blood version. It loads one 8192 m square at a time, so set `MAP_WINDOW=north` or `MAP_WINDOW=south` |
 
 The last version where the old game is playable is commit `0eb5570`.
 

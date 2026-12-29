@@ -32,11 +32,12 @@ const modulo = () => modulo.m ??= new WebAssembly.Module(process.env.LUDGERO_WAS
 const FECHADOS = new RegExp(/pagina_pede: .*?busca\(u\)\.then\(b => \/(.+?)\/\.test\(u\)/.exec(process.env.PONTE === 'hoje' ? fs.readFileSync(path.join(RAIZ, 'game/blood/ponte.js')) : le('game/blood/ponte.js'))?.[1].replaceAll('\\/', '/') || '^$');
 const infla = b => { if (b[0] !== 31 || b[1] !== 139) return b; try { const r = zlib.gunzipSync(b); return b.readUInt32LE(b.length - 4) === r.length ? r : b; } catch { return b; } };
 // `demora` alonga a abertura em tantos quadros em que nada chega. O relógio da página para neles, porque a hora de verdade decide o semáforo.
-export function abreJogo({ data = 1.79e9, celular = 1, peso = 2, troca = (_, b) => b, demora = 0 } = {}) {
-  let e, nid = 1, relogio = 1000; const fotos = [], pedidos = [], sai = [], relatos = [], textos = [], perdidos = [], U8 = () => new Uint8Array(e.memory.buffer), texto = (p, n) => Buffer.from(U8().subarray(p >>> 0, (p >>> 0) + n)).toString();
+export function abreJogo({ data = 1.79e9, celular = 1, peso = 2, troca = (_, b) => b, demora = 0, caps = (d, find) => find(d) } = {}) {
+  let e, found, nid = 1, relogio = 1000; const fotos = [], pedidos = [], capJobs = [], sai = [], relatos = [], textos = [], perdidos = [], U8 = () => new Uint8Array(e.memory.buffer), texto = (p, n) => Buffer.from(U8().subarray(p >>> 0, (p >>> 0) + n)).toString();
   const faz = {
     pagina_pede: (id, p, n) => { pedidos.push([id, texto(p, n).split('+')[0]]); },
     pagina_pede_pontos: id => { pedidos.push([id, '', new Uint8Array(4 * 2048 * 2048)]); },
+    pagina_find_caps: (id, p, n) => { capJobs.push([id, new Float32Array(e.memory.buffer, p >>> 0, n >>> 0).slice()]); }, pagina_caps_found: (p, n) => { found = new Float32Array(e.memory.buffer, p >>> 0, n >>> 0).slice(); },
     pagina_abre: (id, p, n) => { const b = Buffer.from(U8().subarray(p >>> 0, (p >>> 0) + n)); pedidos.push([id, '', b[0] === 31 && b[1] === 139 ? zlib.gunzipSync(b) : b]); },
     pagina_celular: () => celular, pagina_cabe: () => 1, gl_programa_pronto: () => 1, pagina_agora: () => relogio, pagina_data: () => data + relogio / 1000, pagina_fotos: () => fotos.length, pagina_pede_foto: id => { fotos.push(id); }, pagina_abre_foto: id => { fotos.push(id); }, pagina_envia: (p, n) => { sai.push(texto(p, n)); },
     pagina_texto: (k, p, n) => { textos[k] = texto(p, n); },
@@ -47,7 +48,8 @@ export function abreJogo({ data = 1.79e9, celular = 1, peso = 2, troca = (_, b) 
   const j = e.jogo_novo(), PEDACO = 1 << 18; let baixados = 0; e.jogo_peso?.(j, peso);
   const comBytes = (d, f) => { const p = e.blood_alloc(Math.max(d.length, 1), 16) >>> 0; U8().set(d, p); try { return f(p, d.length); } finally { e.blood_free(p, Math.max(d.length, 1)); } };
   const entrega = (id, d) => { for (let k = 0; !k || k < d.length; k += PEDACO) comBytes(d.subarray(k, k + PEDACO), (p, n) => e.jogo_chegou(j, id, d.length, p, n)); };
-  const recebe = () => { for (const id of fotos.splice(0)) e.jogo_foto?.(j, id, 1); for (let i = 0; i < pedidos.length; i++) {
+  const floats = (d, f) => comBytes(new Uint8Array(d.buffer), p => f(p, d.length)), findCaps = d => { floats(d, (p, n) => e.jogo_find_caps(p, n)); return found; };
+  const recebe = () => { for (const [id, d] of capJobs.splice(0)) floats(caps(d, findCaps), (p, n) => e.jogo_capped(j, id, p, n)); for (const id of fotos.splice(0)) e.jogo_foto?.(j, id, 1); for (let i = 0; i < pedidos.length; i++) {
     const [id, u, b] = pedidos[i]; if (e.jogo_aceita && !e.jogo_aceita(j, id)) continue; pedidos.splice(i--, 1);
     let d = b || le(path.posix.join('game/blood', u)); if (!d) { perdidos.push(u); continue; } if (u && (d = troca(u, d)) && !FECHADOS.test(u)) d = infla(d); if (d) { entrega(id, d); baixados++; }
   } e.jogo_baixou?.(j, baixados); };

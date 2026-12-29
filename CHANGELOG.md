@@ -61,12 +61,13 @@
 - As paredes não somem mais em aparelho com placa de vídeo mais exigente, que recusava o programa delas.
 - O celular fraco já começa pintando a cidade um quadro sim, outro não, e uma medida azarada não desliga mais isso por minutos. O aparelho que já faz perto de 60 quadros por segundo fica com todos os quadros inteiros: um tranco solto não conta mais como lentidão.
 - No celular fraco, o carro dos outros usa uma malha mais simples a partir de 10 metros. Tocando na versão, no canto da capa, aparece também quantos quadros por segundo o jogo fez da última vez.
+- No celular fraco que não segura 40 quadros por segundo, a resolução desce sozinha até 72% da escolhida, só fica assim se render de verdade, e volta quando sobra folga. Dá para desligar em Opções > Resolução automática.
 - No celular que ainda fica lento com a ajuda do quadro dobrado, o jogo move a imagem em dois quadros para cada um pintado, em vez de um. Decide sozinho, e a resolução não muda.
 - De carro no celular fraco, com o quadro dobrado, poste e cerca não saem mais em dobro na beira da rua nem fica risco da sombra atrás do carro, e os dois quadros movidos valem até uns 90 km/h.
 - No celular fraco, os quadros saem num ritmo mais igual: o quadro que só move a imagem já faz as sombras e o retrovisor do próximo, e é nele que os pedaços novos do mapa são montados. Perto de muro e em curva a ajuda não desliga mais.
 - O jogo não para mais na primeira vez que o quadro dobrado liga: os programas dele são preparados com a capa na tela, sem alongar a abertura.
 - No celular, os retrovisores pintam os carros com malha simples. Antes o interior inteiro do próprio carro entrava neles.
-- No computador o jogo abre mais depressa: a cidade é montada enquanto as fotos ainda abrem, em vez de esperar por elas.
+- No computador, a primeira visita abre mais depressa: a cidade é montada enquanto o resto ainda baixa, em vez de esperar o fim.
 - Lixeira ou placa derrubada com a câmera dentro do carro aparece no retrovisor já no primeiro quadro.
 - Com o jogo pausado, a cidade não é mais pintada 60 vezes por segundo atrás do menu: a imagem fica igual, o som continua, e o aparelho descansa. Na sala com amigos, onde o mundo não para, segue como antes.
 - Entrar na câmera de dentro do carro não para mais o jogo: os retrovisores são preparados aos poucos e aparecem logo depois.
@@ -280,6 +281,7 @@
 - O trânsito do centro voltou a andar: uma grade atravessava a Rua Álvaro Becker e segurava os carros. Carro estacionado também não fica mais dentro do cruzamento.
 
 **Fluidez**
+- Uma parte da montagem das quadras da cidade saiu do caminho do jogo: um ajudante faz essa conta por fora, ao abrir e ao chegar em ruas novas. No celular, ele também abre os arquivos da cidade. A imagem fica igual.
 - No Chrome do Mac o jogo agora desenha pelo WebGPU, o jeito mais novo de usar a placa de vídeo no navegador, e o quadro sai uns 40% mais rápido nas ruas à noite, com a mesma imagem. Se falhar, volta sozinho ao de sempre. `?gl` no fim do endereço força o de sempre, e `?gpu` liga o novo nos outros computadores.
 - No Chrome do Mac, a cidade não pisca mais em preto quando uma textura muda no meio do desenho do quadro.
 - A imagem não para mais na primeira vez que se passa para a câmera de dentro do carro, nem quando a primeira chuva molha o chão: essa preparação agora acontece atrás da tela de carregar.

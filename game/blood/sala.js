@@ -1,22 +1,29 @@
 import { PROTO } from '../js/proto.js';
 import { cor } from './mapa.js?v=';
 import { pergunta } from '../js/dialogo.js';
-const $ = i => document.getElementById(i), PESSOAS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 0, 1, 2, 3, 4, 5];
+const $ = i => document.getElementById(i), MAX_PEOPLE = 6, PESSOAS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 0, 1, 2, 3, 4, 5];
 const NOMES = ['fusca', 'cuca', 'praca', 'matriz', 'ponte', 'sino', 'morro', 'polka', 'jeriva', 'ganso'];
 const DITADO = new RegExp(`^(${NOMES.join('|')})(\\d{4})$`);
 // aceita o link inteiro no meio de um recado, e o código sorteado com qualquer espaço, traço ou maiúscula
 export const codigo = s => { const m = s.match(/[?&]sala=([^&#\s]+)/i); if (m) s = new URLSearchParams('s=' + m[1]).get('s'); s = s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); const d = s.replace(/[^a-z0-9]/g, '').match(DITADO); if (d) return `${d[1]}-${d[2]}`; s = s.replace(/\s+/g, '-'); return /^[a-z0-9-]{3,18}$/.test(s) ? s : ''; };
 const sorteia = () => { const n = crypto.getRandomValues(new Uint32Array(2)); return `${NOMES[n[0] % NOMES.length]}-${1000 + n[1] % 9000}`; };
+const setFace = (e, a) => { e.style.backgroundPosition = `${a / 14 * 100}% 0`; };
 const link = s => { const u = new URL(location.href); u.hash = ''; u.searchParams.delete('telemetria'); if (s) u.searchParams.set('sala', s); else u.searchParams.delete('sala'); return u.href; };
 
 export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga, estado, pronta, toast, rejoin, holdPlace, tellOnCover }) {
   /** @type {WebSocket | null} */ let ws = null; let on = false, sala = '', nome = '', av = 0, eu = 0, tenta = 0, foi = 0, lat = 0, mediu = false, novo = true, cria = true, quer = false, volta = 0, rejoining = false;
   const gente = new Map(), aviso = t => { const d = document.createElement('div'); d.textContent = t; $('avisos').append(d); while ($('avisos').children.length > 6) $('avisos').firstChild.remove(); setTimeout(() => d.classList.add('vai'), 9000); setTimeout(() => d.remove(), 10000); };
-  const poeNome = (i, n) => { tiraNome(i); const e = document.createElement('div'); e.className = 'amigo'; e.style.setProperty('--c', cor(i)); const b = document.createElement('b'); b.textContent = n; e.append(b); $('amigos').append(e); gente.set(i, { n, e, b }); }, tiraNome = i => { gente.get(i)?.e.remove(); gente.delete(i); };
+  const poeNome = (i, n, a) => { tiraNome(i); const e = document.createElement('div'); e.className = 'amigo'; e.style.setProperty('--c', cor(i)); const b = document.createElement('b'); b.textContent = n; e.append(b); $('amigos').append(e); gente.set(i, { n, a, e, b }); }, tiraNome = i => { gente.get(i)?.e.remove(); gente.delete(i); };
+  const slot = q => { // without q, the slot is empty
+    const l = document.createElement('li'), i = document.createElement('i'), b = document.createElement('b'); b.textContent = q ? q.n : 'Vaga'; l.append(i, b); if (!q) { l.className = 'empty'; return l; }
+    const f = document.createElement('span'); setFace(f, q.a); i.append(f); i.style.setProperty('--c', q.c); if (q.me) { const s = document.createElement('small'); s.textContent = 'tu'; l.append(s); } return l;
+  };
+  const listItem = s => document.querySelector(`#sla [data-sub=${s}]`); let openPanel = 'slo';
   const mostra = () => {
-    $('slf').hidden = on; $('sld').hidden = !on; $('slh').textContent = convite ? 'se for outra sala' : 'digita ou cola aqui'; $('slv').firstChild.textContent = convite ? `Entrar na sala ${convite}` : 'Criar sala';
-    const todos = [[nome, '#fff'], ...[...gente].map(([i, g]) => [g.n, cor(i)])]; $('gente').replaceChildren(...(on ? todos.map(([n, c]) => { const s = document.createElement('span'); s.style.setProperty('--c', c); s.textContent = [...n][0].toUpperCase(); s.title = n; return s; }) : []));
-    if (on) { $('slt').textContent = sala; $('sll').value = link(sala); $('slq').textContent = `${todos.length} de 6`; $('slg').replaceChildren(...todos.map(([n]) => Object.assign(document.createElement('span'), { textContent: n }))); }
+    const panel = on ? 'sld' : convite ? 'slcr' : 'slo'; $('slf').hidden = $('slx').hidden = listItem('slo').hidden = listItem('slcr').hidden = on; $('slw').hidden = listItem('sld').hidden = !on; $('sli').textContent = convite ? `Sala ${convite}` : 'Criar sala'; if (panel !== openPanel) { openPanel = panel; listItem(panel).click(); }
+    $('slv').firstChild.textContent = convite ? `Entrar na sala ${convite}` : 'Criar sala';
+    const todos = [{ n: nome, a: av, c: '#fff', me: true }, ...[...gente].map(([i, g]) => ({ n: g.n, a: g.a, c: cor(i) }))]; $('gente').replaceChildren(...(on ? todos.map(({ n, c }) => { const s = document.createElement('span'); s.style.setProperty('--c', c); s.textContent = [...n][0].toUpperCase(); s.title = n; return s; }) : []));
+    if (on) { $('slt').textContent = sala; $('sll').value = link(sala); $('slq').textContent = `${todos.length} de ${MAX_PEOPLE} na sala`; $('slg').replaceChildren(...Array.from({ length: MAX_PEOPLE }, (_, k) => slot(todos[k]))); }
     $('social').classList.toggle('on', on); $('pausat').textContent = on ? 'A sala segue rolando' : 'Jogo pausado';
   };
   const diz = t => { $('slm').textContent = t; };
@@ -33,9 +40,9 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
         if (w !== ws) return; if (e.data === '.') { const d = Math.min(260, performance.now() - foi); lat = mediu ? Math.min(d, lat * 1.15 + 3) : d; mediu = true; linha(lat); return; }
         /** @type {RoomMessage} */ const m = JSON.parse(e.data); if (m.t === 'nao') { motivo = m.por; return; }
         if (m.t === 'ola' && novo && !cria && !m.g.length) { motivo = 'vazia'; w.close(); return fechou(); } // a sala nasce para qualquer nome: ninguém nela quer dizer código errado
-        if (m.t === 'ola') { clearTimeout(lim); on = true; novo = false; tenta = 0; mediu = false; eu = m.i; for (const i of [...gente.keys()]) tiraNome(i); for (const g of m.g) poeNome(g.i, g.n); for (const t of [0, 1500, 4000]) setTimeout(pinga, t); if (rejoining) holdPlace(() => recebe(e.data)); else recebe(e.data); mostra(); return ok(); }
+        if (m.t === 'ola') { clearTimeout(lim); on = true; novo = false; tenta = 0; mediu = false; eu = m.i; for (const i of [...gente.keys()]) tiraNome(i); for (const g of m.g) poeNome(g.i, g.n, g.a); for (const t of [0, 1500, 4000]) setTimeout(pinga, t); if (rejoining) holdPlace(() => recebe(e.data)); else recebe(e.data); mostra(); return ok(); }
         if (!on) return;
-        if (m.t === 'chega') { poeNome(m.i, m.n); aviso(`${m.n} entrou`); mostra(); } else if (m.t === 'k') { const g = gente.get(m.i); if (g) aviso(m.por && m.por !== m.i ? `${m.por === eu ? nome : gente.get(m.por)?.n || 'Alguém'} derrubou ${g.n}` : `${g.n} se lascou`); }
+        if (m.t === 'chega') { poeNome(m.i, m.n, m.a); aviso(`${m.n} entrou`); mostra(); } else if (m.t === 'k') { const g = gente.get(m.i); if (g) aviso(m.por && m.por !== m.i ? `${m.por === eu ? nome : gente.get(m.por)?.n || 'Alguém'} derrubou ${g.n}` : `${g.n} se lascou`); }
         recebe(e.data); if (m.t === 'tchau') { aviso(`${gente.get(m.i)?.n || 'Alguém'} saiu`); tiraNome(m.i); mostra(); }
       };
       const fechou = w.onclose = () => {
@@ -48,7 +55,7 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
   let ocupado = false; async function vai(s, nasce) {
     if (ocupado) return; nome = $('sln').value.replace(/\s+/g, ' ').trim(); if (!nome) { diz('Escolhe um apelido primeiro.'); return $('sln').focus(); } if (!s) { diz($('slc').value.trim() ? 'Esse código não parece certo. É uma palavra e quatro números, tipo fusca-4821.' : 'Digita o código que teu amigo te passou.'); return $('slc').focus(); }
     ocupado = true; guarda.set('nome', nome); if (estado() === 'load') { diz('Preparando a cidade. Tu entra na sala assim que ela ficar pronta.'); await pronta; } larga(); sala = s; novo = true; cria = nasce; quer = true; diz('Entrando na sala…'); entra(av);
-    try { await liga(); history.replaceState(null, '', link(s)); convite = s; diz(''); mostra(); if (!gente.size && estado() === 'menu') { diz('Sala criada. Passa o código pra turma e fecha aqui pra jogar.'); $('slj').focus(); } else { if (estado() !== 'play') joga(); if (gente.size) toast(`Tu entrou na sala ${s}.`); } }
+    try { await liga(); history.replaceState(null, '', link(s)); convite = s; diz(''); mostra(); if (!gente.size && estado() === 'menu') { diz('Sala criada. Manda o link pra turma e fecha aqui pra jogar.'); $('slk').focus(); } else { if (estado() !== 'play') joga(); if (gente.size) toast(`Tu entrou na sala ${s}.`); } }
     catch (/** @type {any} */ e) { quer = false; diz({ vazia: `Não tem ninguém na sala ${s}. Confere o código, ou pede pro teu amigo voltar pro jogo e tenta de novo.`, cheia: 'Sala cheia: já tem 6 pessoas, que é o máximo. Espera alguém sair e tenta de novo.', versao: 'Saiu versão nova do jogo. Recarrega a página e entra de novo.' }[e.message] || 'Não consegui entrar na sala. Tenta de novo daqui a pouco.'); }
     ocupado = false;
   }
@@ -63,11 +70,12 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
   try { const r = await fetch('../sala/', { cache: 'no-store' }); if (!r.ok || (await r.json()).gtasl !== 1) return R; } catch { return R; }
   av = guarda.get('av', 6); if (!PESSOAS.includes(av)) av = 6; for (const b of document.querySelectorAll('[data-tab=sla]')) b.hidden = false; $('sln').value = guarda.get('nome', '');
   const marca = () => { for (const b of $('slp').children) { b.classList.toggle('on', b.a === av); b.setAttribute('aria-checked', b.a === av); } };
-  PESSOAS.forEach((a, k) => { const b = Object.assign(document.createElement('button'), { a }); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', `Pessoa ${k + 1}`); b.style.backgroundPosition = `${a / 14 * 100}% 0`; b.onclick = () => { av = a; guarda.set('av', a); marca(); }; $('slp').append(b); }); marca();
+  PESSOAS.forEach((a, k) => { const b = Object.assign(document.createElement('button'), { a }); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', `Pessoa ${k + 1}`); setFace(b, a); b.onclick = () => { av = a; guarda.set('av', a); marca(); }; $('slp').append(b); }); marca();
   $('slf').onsubmit = v => { v.preventDefault(); vai(convite || sorteia(), true); }; $('sle').onclick = () => { const s = codigo($('slc').value); vai(s, s === convite); };
-  for (const i of ['sln', 'slc']) $(i).addEventListener('keydown', v => { if (v.key === 'Enter' && (i === 'slc' || $('slc').value.trim())) { v.preventDefault(); $('sle').click(); } });
-  for (const [b, o, rotulo] of [['slj', 'slt', 'Copiar código'], ['slk', 'sll', 'Copiar link']]) $(b).onclick = async () => { const s = $(b).firstChild, c = $(o); try { await navigator.clipboard.writeText(c.value || c.textContent); s.textContent = 'Copiado!'; } catch { c.select ? c.select() : getSelection()?.selectAllChildren(c); s.textContent = 'Aperta Ctrl+C'; } setTimeout(() => s.textContent = rotulo, 1800); };
-  $('sls').onclick = async () => { if (!await pergunta({ titulo: 'Sair da sala?', texto: 'Tu segue jogando sozinho, no mesmo lugar.', sim: 'Sair da sala', perigo: true })) return; larga(); convite = ''; history.replaceState(null, '', link('')); diz('Tu saiu da sala.'); mostra(); };
+  for (const s of ['slo', 'slcr']) listItem(s).addEventListener('click', () => diz(''));
+  for (const i of ['sln', 'slc']) $(i).addEventListener('keydown', v => { if (v.key === 'Enter' && !$('slo').hidden) { v.preventDefault(); $('sle').click(); } });
+  for (const [b, o, rotulo] of [['slj', 'slt', 'Copiar código'], ['slk', 'sll', 'Copiar link']]) $(b).onclick = async () => { const s = $(b).firstChild, c = $(o); c.hidden = o === 'sll'; try { await navigator.clipboard.writeText(c.value || c.textContent); s.textContent = 'Copiado!'; } catch { c.hidden = false; c.select ? c.select() : getSelection()?.selectAllChildren(c); s.textContent = 'Aperta Ctrl+C'; } setTimeout(() => s.textContent = rotulo, 1800); };
+  $('sls').onclick = async () => { if (!await pergunta({ titulo: 'Sair da sala?', texto: 'Tu segue jogando sozinho, no mesmo lugar.', sim: 'Sair da sala', perigo: true })) return; larga(); convite = ''; history.replaceState(null, '', link('')); mostra(); diz('Tu saiu da sala.'); };
   for (const i of ['sln', 'slc']) for (const n of ['keydown', 'keyup']) $(i).addEventListener(n, v => { if (v.code !== 'Escape') v.stopPropagation(); });
   // o teclado do celular cobre a página sem avisar o CSS: o painel vai para o pedaço que sobrou, que com a tela girada é um lado, e não o pé
   const raiz = document.documentElement, vista = /** @type {VisualViewport} */ (window.visualViewport), teclado = () => {

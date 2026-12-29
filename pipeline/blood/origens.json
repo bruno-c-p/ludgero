@@ -7,11 +7,13 @@
     "* works only in the last part of the path and matches only the files in that folder."
   ],
   "excluded": {
-    "sala_tabela.mjs": "does not write a game file but the table in blood/prova, which --confere rebuilds and compares in CI",
-    "contrato.mjs": "does not write: versao.mjs calls it and writes game/js/proto.js, which git does not keep",
+    "sala_tabela.mjs": "does not write a game file but the table in blood/prova and room_relay.json, which --confere rebuilds and compares in CI",
+    "protocol.mjs": "declares the messages of the room; contrato.mjs, sala_tabela.mjs and the tests import it",
+    "contrato.mjs": "makes the version of the room; does not write: versao.mjs calls it and writes game/js/proto.js, which git does not keep",
+    "readouts.mjs": "does not write: versao.mjs calls it and writes game/js/readouts.js, which git does not keep",
     "canteiro.mjs": "counts which roads are carriageways of an avenue with a median; mundo.mjs is the one that writes",
     "origens.mjs": "this check",
-    "versao.mjs": "writes proto.js, somas.js and the page's ?v=, which git does not keep: tests/gerados.mjs refuses them",
+    "versao.mjs": "writes proto.js, readouts.js, somas.js and the page's ?v=, which git does not keep: tests/gerados.mjs refuses them",
     "built.mjs": "says whether jogo.wasm was built from this code",
     "adopt.mjs": "merges main into a branch from before generated files left git",
     "game_at.mjs": "the published game of any commit, in a temporary folder",

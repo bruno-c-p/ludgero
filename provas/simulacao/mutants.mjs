@@ -11,6 +11,8 @@ const MUTANTS = [
   ['indices.mjs', 'SIM02', 'vida.blood', '    j.carros.push(c)\n    j.mots.push(m)\n', '    j.carros.push(c)\n    j.mots.push(m)\n    j.meu = j.carros.len() - 1\n'],
   ['indices.mjs', 'SIM03', 'vida.blood', 'let fora = if i == j.meu || v.sala', 'let fora = if v.sala'],
   ['indices.mjs', 'SIM04', 'rede.blood', 'if i == j.meu || c.sala || c.dono == .Jogador || (so_deles', 'if i == j.meu || c.sala || (so_deles'],
+  ['indices.mjs', 'SIM03 empty street', 'vida.blood', 'if i == j.meu || j.carros[i].dono == .Jogador { i += 1 }', 'if j.carros[i].dono == .Jogador { i += 1 }'],
+  ['indices.mjs', 'SIM04 empty street', 'vida.blood', 'if i == j.meu || j.carros[i].dono == .Jogador { i += 1 }', 'if i == j.meu { i += 1 }'],
   ['indices.mjs', 'SIM04b', 'cacamba.blood', '    let i = j.eu.sobre\n', '    let i = j.eu.sobre\n    match j.dirige { .Some(c) => j.carros[c].dono = .Ninguem\n .None => {} }\n'],
   ['indices.mjs', 'SIM05', 'jogo.blood', 'if !mole && !j.embarque.tem && !j.treinando() { j.fica_junto() }', 'if !j.embarque.tem { j.fica_junto() }'],
   ['indices.mjs', 'SIM03 truck', 'vida.blood', 'if v.dono != .Transito || !FROTA[v.tipo].caminhao || v.sala', 'if v.dono != .Transito || v.sala'],
@@ -33,8 +35,8 @@ try {
     if (!t.includes(from)) { report(false, `${script} ${name}`, '(the snippet to change is gone from the code)'); continue; }
     fs.writeFileSync(target, t.replace(from, to));
     const r = spawnSync('node', [path.join(HERE, script), folder], { encoding: 'utf8' });
-    const line = (r.stdout.split('\n').find(l => l.includes(name.split(' ')[0] + ' ')) || '').split(' ')[0];
-    report(r.status !== 0, `${script} ${name}`, `(exit ${r.status}, now ${line || '?'})`);
+    const id = name.split(' ')[0], line = (r.stdout.split('\n').find(l => l.includes(id + ' ')) || '').split(' ')[0];
+    report(r.status !== 0 && r.stderr.includes(script === 'indices.mjs' ? `${id} expected` : 'changed: '), `${script} ${name}`, `(exit ${r.status}, now ${line || '?'})`);
   }
 } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 

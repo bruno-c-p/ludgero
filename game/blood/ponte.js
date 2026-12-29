@@ -1,16 +1,16 @@
 import { liga as ligaSom } from './som.js?v=6ff2326a8386';
-import { ligaMapa } from './mapa.js?v=1d4586862895';
-import { ligaPainel } from './painel.js?v=ae16b097ade3';
-import { ligaComando, guarda } from './comando.js?v=d069c2f05551';
-import { coleta, ligaColeta } from './coleta.js?v=668f7c4aaaa2';
-import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAjustes } from './ajustes.js?v=f6d9bf693c29';
-import { ligaSala } from './sala.js?v=774c24a55f1f';
+import { ligaMapa } from './mapa.js?v=49685005eb13';
+import { ligaPainel } from './painel.js?v=d828ddbecc55';
+import { ligaComando, guarda } from './comando.js?v=56cbab797283';
+import { coleta, ligaColeta } from './coleta.js?v=951a23d1248f';
+import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAjustes } from './ajustes.js?v=2660ce33f319';
+import { ligaSala } from './sala.js?v=ab9f7ac5b689';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=575e1934fdf2';
 import { nomeDaPlaca, formatoDaCena, placaFraca, pinta } from './aparelho.js?v=c17ac914c87c';
 import { tiraTabelas, poeTabelas } from './tabelas.js?v=59898d711a3e';
 import { poupa } from './poupa.js?v=f5c19b343ac5';
-import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=1aa7e89b75ab';
+import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=929d74bcc755';
 import { compressorDe, semCompressao } from './aperta.js?v=665d388f4c80';
 window.VIVA = 1; const nasceu = performance.now(); try { delete sessionStorage.ludgero_volta; } catch { }
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];

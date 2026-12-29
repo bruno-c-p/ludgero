@@ -2,8 +2,11 @@
 
 ## Próxima versão
 
+**Sem trapaças**
+- As palavras digitadas no meio do jogo (nome de veículo, CHUVA, SOL, NOITE, SANTO e ENCRENCA) não fazem mais nada, e a lista delas saiu dos Controles.
+
 **Caminhões**
-- Vinte caminhões brasileiros: MB L-1113 (MB1113), MB L 608 D (MB608), MB 710 (MB710), MB L-1620 (MB1620), MB Accelo 1117 (ACCELO), MB Atego 2429 (ATEGO), MB Actros 2651 (ACTROS), VW Delivery 11.180 (DELIVERY), VW Worker 26.220 (WORKER), VW Constellation 24.280 (CONSTEL), Ford F-4000 (F4000), Ford Cargo 2629 (CARGO), Volvo FH 540 (FH540), Volvo VM 290 (VM290), Scania 113 H (SC113), Scania 111 S (JACARE), Scania R 450 (R450), Iveco Daily (DAILY), DAF XF 530 (XF530), Hyundai HR (HYUNDAIHR). A palavra entre parênteses faz o caminhão aparecer.
+- Vinte caminhões brasileiros: MB L-1113, MB L 608 D, MB 710, MB L-1620, MB Accelo 1117, MB Atego 2429, MB Actros 2651, VW Delivery 11.180, VW Worker 26.220, VW Constellation 24.280, Ford F-4000, Ford Cargo 2629, Volvo FH 540, Volvo VM 290, Scania 113 H, Scania 111 S, Scania R 450, Iveco Daily, DAF XF 530, Hyundai HR.
 - Todos têm cabine por dentro, porta que abre, painel, som e peso próprios, com rodas duplas atrás e, nos trucados, o terceiro eixo. Cada um vem com uma carroceria: madeira, graneleiro, baú, caçamba basculante, tanque, gaiola boiadeira, prancha, coletor de lixo, betoneira ou só o cavalo.
 - Eles rodam no trânsito, uns dois ou três em volta de quem joga, e a cada poucos segundos um que ninguém está vendo dá lugar a outro modelo: em poucos minutos passam quase todos. No celular fraco ficam doze modelos na memória, e um deles muda a cada minuto.
 - Tem um de cada parado em lugar fixo, para achar e dirigir: nos postos, nos mercados, na fábrica, na casa de ferragens, no prédio em obra, na prefeitura e nos pátios e galpões da cidade.

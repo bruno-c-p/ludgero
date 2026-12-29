@@ -18,10 +18,8 @@ pub const DIREITA: u64 = 3
 pub const CORRE: u64 = 4
 pub const PULA: u64 = 5
 pub const ENTRA: u64 = 6
-pub const HORA: u64 = 7
 pub const FAROL: u64 = 8
 pub const BUZINA: u64 = 9
-pub const CHOVE: u64 = 10
 pub const FOGO: u64 = 11
 pub const MIRA: u64 = 12
 pub const ARMA: u64 = 13
@@ -704,12 +702,7 @@ priv fn aperta(mut j: Jogo, k: u64, sim: bool) {
     let novo = sim && !j.e.teclas[k]
     j.e.teclas[k] = sim
     if !novo { return }
-    if k == HORA { j.hora = if j.hora > 23.0 { j.hora - 23.0 } else { j.hora + 1.0 } }
     if k == FAROL { j.farol = !j.farol }
-    if k == CHOVE {
-        j.tempo_.alvo = if j.tempo_.alvo > 0.1 { 0.0 } else { 1.0 }
-        j.tempo_.troca = 300.0
-    }
     if j.em() == .None && !j.drone.voando() {
         if k == ARMA && !j.treinando() { j.pol.arma = !j.pol.arma }
         if k == MAO_LIVRE { j.pol.arma = false }
@@ -1470,9 +1463,7 @@ priv fn guarda_fusca(mut j: Jogo) {
 priv fn dispensa_longe(bairro: bool) -> f32 { if bairro { 195.0 } else { 400.0 } }
 
 const PERTO_ABRINDO: [f32; 2] = [140.0, 240.0]
-// Na primeira abertura a versão de longe só é esperada até 400 m; o resto do horizonte é o fundo, até chegar.
-// PERTO_ABRINDO não encolhe junto: um salto logo depois de abrir esperaria mais quadros, e o mundo anda e gasta sorteio enquanto carrega
-const LONGE_NA_PRIMEIRA: f32 = 400.0
+// Quadra que a abertura deixa para depois é esperada pelo primeiro salto, e o mundo anda e gasta sorteio enquanto carrega: mudar estes raios muda o trânsito
 
 const PEDACO: u32 = 300000
 
@@ -1502,7 +1493,7 @@ priv fn traz(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
             for i in 0..j.cid.quadras.len() {
                 let q = j.cid.quadras[i]
                 let d = std.f32.max(0.0, hip(q.x - x, q.z - z) - q.r)
-                let ate: f32 = if passo == 1 { if !j.ja_abriu { LONGE_NA_PRIMEIRA } else if q.bairro { 800.0 } else { 9000.0 } } else if !j.pronto { if q.bairro { PERTO_ABRINDO[0] } else { PERTO_ABRINDO[1] } } else if q.bairro { 230.0 } else { 460.0 }
+                let ate: f32 = if passo == 1 { if q.bairro { 800.0 } else { 9000.0 } } else if !j.pronto { if q.bairro { PERTO_ABRINDO[0] } else { PERTO_ABRINDO[1] } } else if q.bairro { 230.0 } else { 460.0 }
                 let pc = if passo == 1 { q.longe } else { q.perto }
                 if passo == 1 && (q.perto.fase == .Pronta || !j.pronto && q.perto.fase != .Fora) && d < dispensa_longe(q.bairro) { continue }
                 if passo == 0 && pc.fase == .Fora && d < ate && !j.m.tem(q.x, q.z, q.r) { continue }

@@ -14,7 +14,7 @@ const opcoes = async () => { await toca('Opções'); await p.locator('#bmk').scr
 
 await nova(URL_ + '&sala='); await p.evaluate("localStorage.gtasl_opt=JSON.stringify({q:2,esc:50})"); await p.reload(); await pronta(); await opcoes(); await p.waitForTimeout(400); await foto('1-opcoes');
 confere(await p.locator('#bmk').isVisible() && !await p.locator('#bmu').isVisible(), 'o botão está em Opções, sem último ainda');
-await toca('Rodar benchmark'); await p.waitForURL(/custo/); confere(!/sala/.test(p.url()) && /escala/.test(p.url()), 'recarrega fora da sala'); await p.getByText('esperando a cidade abrir').waitFor({ timeout: 60000 });
+await toca('Rodar benchmark'); await toca('Rodar agora'); await p.waitForURL(/custo/); confere(!/sala/.test(p.url()) && /escala/.test(p.url()), 'recarrega fora da sala'); await p.getByText('esperando a cidade abrir').waitFor({ timeout: 60000 });
 await pronta(); await p.getByText(/^Medindo .*\(([3-9]|1\d) de/).waitFor({ timeout: 60000 }); await foto('2-medindo'); confere(await p.evaluate("document.body.classList.contains('jogando')"), 'mede dentro do jogo, e não na capa'); confere(await p.evaluate("document.getElementById('menu').inert"), 'o menu não atende enquanto mede');
 
 const meio = await p.evaluate('[localStorage.gtasl_blood_partes,localStorage.ludgero_blood_diario]'); await p.close(); await nova('about:blank').catch(() => { }); await p.goto(URL_.replace('/blood/?mudo&escala=.2', '/manifest'));
@@ -30,7 +30,7 @@ let m = await cabe(); confere(m[0] <= m[1] && !m[2], 'cabe num print, sem botão
 m = await cabe(); confere(m[0] <= m[1] && !m[2], 'cabe também com o celular em pé', m.join());
 await p.setViewportSize({ width: 750, height: 342 }); await p.waitForTimeout(1500); await toca('Voltar pro jogo'); await p.waitForURL(u => !/custo/.test(u)); await pronta(); confere(!await tabela() && !await p.evaluate("document.getElementById('menu').inert"), 'volta pro jogo normal');
 
-await opcoes(); await toca('Rodar benchmark'); await p.waitForURL(/custo/); await p.getByText(/^Medindo .*\(\d+ de/).waitFor({ timeout: 180000 }); let solta, linhas = 0; segura = new Promise(ok => solta = ok);
+await opcoes(); await toca('Rodar benchmark'); await toca('Rodar agora'); await p.waitForURL(/custo/); await p.getByText(/^Medindo .*\(\d+ de/).waitFor({ timeout: 180000 }); let solta, linhas = 0; segura = new Promise(ok => solta = ok);
 p.on('console', m => { if (m.text() === 'linha medida' && ++linhas === 2) solta(); }); await p.evaluate("{const b=[...document.querySelectorAll('button')].find(b=>b.textContent==='Parar'&&b.getClientRects().length);b.addEventListener('click',()=>{const d=b.previousSibling;let t=d.textContent;setInterval(()=>{if(d.textContent!==t){t=d.textContent;console.log('linha medida')}},20)})}");
 await toca('Parar'); await Promise.race([segura, new Promise(ok => setTimeout(ok, 60000))]); confere(linhas >= 2, 'a medida seguiu enquanto a página não chegava'); solta(); segura = null;
 await p.waitForURL(u => !/custo/.test(u)); await pronta(); confere(!await tabela() && (await guardado()).fim === 1, 'parar volta pro jogo, sem parecer que fechou');

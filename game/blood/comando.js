@@ -32,19 +32,22 @@ export function ritmo(antes, muda, guarda, fraco = false, mais = () => { }) {
 }
 
 export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, opt, grava, qualidade, nitidez, pronto, oficina }) {
-  const apertadas = new Map(); let estado = 'load', quer = false, indo = false, arrasta = false, mira = false, preso = false;
+  const apertadas = new Map(); let estado = 'load', quer = false, indo = false, arrasta = false, mira = false, preso = false, falta = false;
   const manda = (k, sim) => faz(() => e.jogo_tecla(jogo, k, sim)), tecla = (c, sim) => { if (c === 'KeyQ') tecla('Desce', sim); const k = T[c]; if (k === undefined) return false; let s = apertadas.get(k); if (!s) apertadas.set(k, s = new Set()); const havia = s.size > 0; sim ? s.add(c) : s.delete(c); if (s.size > 0 !== havia) manda(k, sim ? 1 : 0); if (c === 'Mira') mira = !!sim; return true; };
   const solta = () => { for (const [k, s] of apertadas) if (s.size) { s.clear(); manda(k, 0); } mira = false; faz(() => e.jogo_anda(jogo, 0, 0)); };
-  const prende = () => { if (document.body.classList.contains('dedo')) return; try { tela.requestPointerLock?.()?.catch?.(() => { }); } catch { } };
+  // Depois do Esc o navegador só entrega o mouse num gesto novo: se este pedido falhar, a próxima tecla do jogo pede de novo
+  const prende = () => { if (document.body.classList.contains('dedo')) return; falta = true; try { tela.requestPointerLock?.()?.catch?.(() => { }); } catch { } };
   const poe = s => { estado = s; solta(); document.body.classList.toggle('jogando', s === 'play'); faz(() => e.jogo_estado(jogo, s === 'play' ? 1 : s === 'pause' ? 2 : 0)); };
-  function pausa() { if (estado !== 'play') return; oficina().fecha(); poe('pause'); document.exitPointerLock?.(); raiz.classList.add('pausa'); $('menu').className = 'on pause'; $('play').textContent = 'Voltar pro jogo'; }
+  function pausa() { if (estado !== 'play') return; oficina().fecha(); poe('pause'); document.exitPointerLock?.(); raiz.classList.add('pausa'); $('menu').className = 'on pause'; }
+  const diz = (i, t) => { if ($(i).textContent !== t) $(i).textContent = t; }, agora = () => { const m = Math.floor(e.jogo_numero(jogo, 29) * 60) % 1440; diz('hora', `${m / 60 | 0}:${String(m % 60).padStart(2, '0')}`); diz('bolso', $('grana').textContent); };
   function joga() {
     TELA.cheia();    som()?.initAudio(); if (!pronto()) { quer = true; $('menu').className = ''; $('loading').style.display = ''; return; } const capa = estado !== 'pause' && estado !== 'play';
     if (capa && !indo && $('menu').classList.contains('on')) { indo = true; prende(); $('menu').classList.add('sai'); $('fade').className = 'on'; setTimeout(() => { joga(); setTimeout(() => $('fade').className = '', 140); }, 470); return; }
+    navigator.getGamepads?.()?.[0]?.buttons.forEach((b, i) => antes[i] = b.value > .5); // o botão que fechou o menu ainda está apertado
     poe('play'); raiz.classList.remove('pausa'); $('menu').className = ''; painel.mostra(); prende(); if (capa) som()?.sfx.bell();
   }
   const naOficina = () => oficina().aberta();
-  $('play').onclick = joga; for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { for (const t of document.querySelectorAll('.tab')) t.classList.toggle('on', t.id === b.dataset.tab && !t.classList.contains('on')); };
+  $('play').onclick = $('segue').onclick = joga; $('sai').onclick = () => { if (estado === 'pause') joga(); };
   const qb = [...document.querySelectorAll('[data-q]')].filter(b => b.closest('#ops')), marca = q => qb.forEach(b => b.classList.toggle('on', +b.dataset.q === q)); qb.forEach(b => b.onclick = () => { opt.q = +b.dataset.q; grava(); marca(opt.q); qualidade(opt.q); });
   const esc = $('esc'), dizEsc = () => $('escn').textContent = esc.value + '%'; esc.max = nitidez.maximo; esc.value = opt.esc || nitidez.inicio; dizEsc(); esc.oninput = dizEsc; esc.onchange = () => { opt.esc = +esc.value; grava(); nitidez.muda(opt.esc); };
   $('sens').value = opt.sens; $('sens').oninput = v => { opt.sens = +v.target.value; grava(); }; $('inv').checked = !!opt.inv; $('inv').onchange = v => { opt.inv = v.target.checked ? 1 : 0; grava(); };
@@ -59,14 +62,14 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, opt,
   };
 
   addEventListener('keydown', v => {
-    if (v.repeat || estado === 'load') return; const k = v.code, campo = v.target.tagName === 'INPUT'; if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'AltLeft'].includes(k) && estado === 'play') v.preventDefault();
+    if (v.repeat || estado === 'load') return; const k = v.code, campo = v.target.tagName === 'INPUT' && !/^(range|checkbox)$/.test(v.target.type); if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'AltLeft'].includes(k) && estado === 'play') v.preventDefault();
     if (naOficina()) { if (['Escape', 'Tab', 'KeyP', 'KeyF'].includes(k)) { v.preventDefault(); oficina().fecha(); } return; }
     if (k === 'Tab' && estado === 'play' && !mapa().aberto()) { oficina().abre(); return; }
     if (k === 'KeyM' && estado === 'play') { mapa().abre(); if (mapa().aberto()) document.exitPointerLock?.(); else prende(); return; }
     if (k === 'Escape' && estado === 'play' && painel.balcao.aberto()) { faz(() => e.jogo_fecha_balcao(jogo)); return; }
     if (k === 'Escape' || k === 'KeyP') { if (mapa().aberto()) { mapa().abre(false); prende(); } else if (estado === 'play') pausa(); else if (estado === 'pause' && k === 'KeyP' && !campo) joga(); return; }
     if (estado === 'play' && painel.balcao.aberto() && !mapa().aberto()) { const n = +/^(?:Digit|Numpad)([1-9])$/.exec(k)?.[1]; if (n) { painel.balcao.escolhe(n - 1); return; } }
-    if (estado !== 'play' || v.metaKey) return; if (mapa().aberto()) { if (k === 'Enter') vai(); return; } tecla(k, 1);
+    if (estado !== 'play' || v.metaKey) return; if (mapa().aberto()) { if (k === 'Enter') vai(); return; } if (falta) prende(); tecla(k, 1);
   });
   addEventListener('keyup', v => tecla(v.code, 0)); addEventListener('blur', solta); addEventListener('contextmenu', v => v.preventDefault());
   addEventListener('mousedown', v => { if (estado !== 'play' || naOficina() || mapa().aberto() || document.body.classList.contains('dedo')) return; if (document.pointerLockElement !== tela) { arrasta = true; prende(); } if (v.button === 0) tecla('Fogo', 1); if (v.button === 2) tecla('Mira', 1); });
@@ -75,12 +78,12 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, opt,
   const arrastaDedo = (x, y) => { const s = .006 * opt.sens; faz(() => e.jogo_olha(jogo, x * s, y * s * (opt.inv ? -1 : 1))); };
   addEventListener('mousemove', v => { if (estado === 'play' && !naOficina() && !mapa().aberto() && (document.pointerLockElement === tela || arrasta)) olha(v.movementX, v.movementY); });
   addEventListener('wheel', v => { if (estado === 'play' && !mapa().aberto()) faz(() => e.jogo_aproxima(jogo, v.deltaY * .001)); }, { passive: true });
-  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) preso = true; else if (preso && estado === 'play' && !naOficina() && !mapa().aberto()) pausa(); });
+  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { preso = true; falta = false; } else if (preso && estado === 'play' && !naOficina() && !mapa().aberto()) pausa(); });
   function vai() { const pedido = e.jogo_numero(jogo, 60); if (!pedido && !mapa().marcado()) return; mapa().abre(false); if (pedido) { prende(); faz(() => e.jogo_ir(jogo)); return; } $('fade').className = 'on'; prende(); setTimeout(() => faz(() => { e.jogo_ir(jogo); const t = performance.now(), abre = setInterval(() => { if (e.jogo_numero(jogo, 0) !== 1 && performance.now() - t < 15e3) return; clearInterval(abre); setTimeout(() => $('fade').className = '', 250); }, 60); }), 500); }
 
   const antes = {}; let andava = false; const segura = {};
   function passo(dt) {
-    olhaRitmo();
+    olhaRitmo(); if (estado === 'pause') agora();
     const g = estado === 'play' && !naOficina() && navigator.getGamepads?.()?.[0]; if (!g) return; const d = v => Math.abs(v) < .16 ? 0 : v, b = i => g.buttons[i]?.value || 0, novo = i => { const v = b(i) > .5, o = antes[i]; antes[i] = v; return v && !o; }, m = document.body.dataset.m45, carro = m === 'carro' || m === 'moto', voa = m === 'voo';
     const x = d(g.axes[0]), z = carro ? b(7) - b(6) : -d(g.axes[1]); if (x || z || andava) faz(() => e.jogo_anda(jogo, x, z)); andava = !!(x || z); const lx = d(g.axes[2]), ly = d(g.axes[3]); if (lx || ly) faz(() => e.jogo_olha(jogo, lx * 2.7 * dt, ly * 1.8 * dt));
     const toca = c => { tecla(c, 1); setTimeout(() => tecla(c, 0), 60); }, fica = (c, on) => { if (!!segura[c] !== !!on) { segura[c] = on; tecla(c, on ? 1 : 0); } };

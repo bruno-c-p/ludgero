@@ -26,7 +26,7 @@ async function jogador(mais = {}, antes = {}) {
 const vai = (p, q) => p.goto(`http://127.0.0.1:${srv.address().port}/blood/${q}`);
 const pronto = async p => { await p.waitForFunction('window.T?.jogo', null, { polling: 50 }); await p.evaluate(async () => { await T.pronto(); for (let i = 0; i < 40; i++) T.quadro(.02); }); };
 const abre = async (p, q = '') => { await vai(p, '?teste&mudo' + q); await pronto(p); }, denovo = async p => { await p.reload(); await pronto(p); };
-const opcoes = async p => { if (!await p.locator('#menu.on').count()) await p.keyboard.press('KeyP'); if (!await p.locator('#ops').isVisible()) await p.locator('[data-tab=ops]').click(); };
+const opcoes = async p => { if (!await p.locator('#menu.on').count()) await p.keyboard.press('KeyP'); if (!await p.locator('#ops').isVisible()) await p.locator('[data-tab=ops]:visible').click(); };
 const grupo = async (p, g) => { await opcoes(p); await p.locator(`[data-grupo=g-${g}]`).click(); };
 const escolhe = async (p, op, v) => { await grupo(p, 'graficos'); await p.locator(`[data-op=${op}] [data-v="${v}"]`).click(); }, marcado = (p, op) => p.locator(`[data-op=${op}] .on`).getAttribute('data-v').then(Number);
 const chave = async (p, k) => { await grupo(p, 'graficos'); await p.locator(`[data-efeito=${k}]`).click(); };
@@ -62,7 +62,7 @@ const CASOS = {
   },
   async 'limite de quadros, FPS e volume, com o jogo correndo'() {
     const j = await jogador(), { p } = j; await p.addInitScript(() => { window.requestAnimationFrame = f => setTimeout(() => V.tique(f), 7); });
-    const joga = async () => { await p.locator('#play').click(); await p.waitForFunction("document.body.classList.contains('jogando')"); await p.waitForTimeout(500); }, ritmo = () => p.evaluate(async () => { const a = V.quadros, t = performance.now(); await new Promise(r => setTimeout(r, 2000)); return (V.quadros - a) / (performance.now() - t) * 1000; });
+    const joga = async () => { await p.locator('#play:visible,#menu.pause #sai').click(); await p.waitForFunction("document.body.classList.contains('jogando')"); await p.waitForTimeout(500); }, ritmo = () => p.evaluate(async () => { const a = V.quadros, t = performance.now(); await new Promise(r => setTimeout(r, 2000)); return (V.quadros - a) / (performance.now() - t) * 1000; });
     // Máquina cheia engasga um trecho; o limite é um teto, então só o piso ganha outra chance
     const firme = async piso => { let r; for (let k = 0; k < 4 && !(r > piso); k++) r = await ritmo(); return r; };
     await vai(p, ''); await p.waitForFunction('window.READY', null, { polling: 200 }); await joga(); const solto = await firme(45); assert.equal(await p.locator('#fps').textContent(), '');
@@ -74,7 +74,7 @@ const CASOS = {
     assert.deepEqual(contas, { '60/30': 30, '60/60': 60, '75/60': 60, '90/60': 60, '120/30': 30, '120/60': 60, '144/60': 60, '60/0': 60 }); return j;
   },
   async 'no celular fraco, limite de 30 pinta 30 quadros inteiros, e tirar o limite traz o quadro dobrado de volta'() {
-    const j = await jogador(TOQUE), { p } = j, dobrado = () => p.evaluate(() => !!document.body.dataset.dobra), joga = async () => { await p.locator('#play').click(); await p.waitForFunction("document.body.classList.contains('jogando')"); };
+    const j = await jogador(TOQUE), { p } = j, dobrado = () => p.evaluate(() => !!document.body.dataset.dobra), joga = async () => { await p.locator('#play:visible,#menu.pause #sai').click(); await p.waitForFunction("document.body.classList.contains('jogando')"); };
     const conta = () => p.evaluate(async () => { const q = V.quadros, i = V.inteiros, t = performance.now(); await new Promise(r => setTimeout(r, 3000)); const s = (performance.now() - t) / 1000; return { quadros: (V.quadros - q) / s, inteiros: (V.inteiros - i) / s }; });
     const metade = async nome => { let c; for (let k = 0; k < 8; k++) { c = await conta(); if (c.inteiros < c.quadros * .7) return; } assert.fail(`${nome}: ${JSON.stringify(c)}`); }, todos = async nome => { await p.waitForTimeout(1000); let c; for (let k = 0; k < 4 && !(c?.quadros > 20); k++) c = await conta(); assert.ok(c.quadros > 20 && c.quadros < 32 && c.inteiros > c.quadros * .95, `${nome}: ${JSON.stringify(c)}`); assert.equal(await dobrado(), false, nome); };
     await vai(p, '?mudo&fraco'); await p.waitForFunction('window.READY', null, { polling: 200 }); await joga(); await metade('sem limite, a placa fraca dobra');
@@ -87,7 +87,7 @@ const CASOS = {
       for (const g of ['graficos', 'controles', 'som', 'privacidade']) {
         await grupo(p, g); await p.waitForTimeout(300); if (FOTOS) await p.screenshot({ path: path.join(FOTOS, `${n}-${g}.png`) });
         const r = await p.evaluate(() => { const c = document.querySelector('#ops .corpo'), l = [...document.querySelectorAll('#ops button,#ops input')].filter(x => x.offsetParent && x.id !== 'bmk'), q = c.getBoundingClientRect(); return { fora: q.left < 0 || q.right > innerWidth + 1 || c.scrollWidth > c.clientWidth + 1, cortado: l.filter(x => { const t = x.querySelector('span'); return t && t.scrollWidth > t.clientWidth + 1; }).map(x => x.textContent), baixo: Math.min(...l.filter(x => x.dataset.v || x.dataset.grupo).map(x => x.getBoundingClientRect().height)) }; });
-        assert.equal(r.fora, false, `${n} ${g}`); assert.deepEqual(r.cortado, [], `${n} ${g}`); if (tela.hasTouch) assert.ok(r.baixo >= 32, `${n} ${g}: botão de ${r.baixo} px`);
+        assert.equal(r.fora, false, `${n} ${g}`); assert.deepEqual(r.cortado, [], `${n} ${g}`); if (tela.hasTouch) assert.ok(r.baixo >= 43.9, `${n} ${g}: botão de ${r.baixo} px`);
       }
       if (FOTOS) { await grupo(p, 'graficos'); await p.evaluate(() => { document.querySelector('#ops .corpo').scrollTop = 1e4; }); await p.screenshot({ path: path.join(FOTOS, `${n}-graficos-fim.png`) }); }
     } return j;

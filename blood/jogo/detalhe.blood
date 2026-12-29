@@ -258,7 +258,7 @@ const MEDE_POR_QUADRO: u32 = 8000
 
 pub struct BlocoFazendo {
     qual: u64
-    passo: u32, cru: Vec<u8>, medidos: u32, volume: u64, cantos: Vec<(f32, f32, u32)>
+    passo: u32, cru: Vec<u8>, medidos: u32, volume: u64, cantos: Vec<f32>
     f: Malha, partes: Vec<Pedaco>, fatias: Fatias, tampas: Vec<Solido>
 }
 
@@ -296,8 +296,8 @@ priv fn Detalhe.anda_bloco(mut t: Detalhe, mut folhas: Folhas, m: Mundo, mede: u
             let s = t.volumes[q.volume]
             q.volume += 1
             if b.peca.caixa.longe(s.x, s.z) < s.hx + s.hz && s.topo > b.peca.caixa.y0 && s.base < b.peca.caixa.y1 {
-                tampas_de(q.f, q.cantos, s, mut q.tampas)
-                lidos += q.cantos.len() * 3
+                tampas_de(q.cantos, s, mut q.tampas)
+                lidos += q.cantos.len() / 3
             }
         }
         if q.volume < t.volumes.len() { q.passo = 3 } else { q.cantos = [] }

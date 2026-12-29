@@ -1,4 +1,4 @@
-import { SOMAS, CEDO, CEDO_CELULAR, CEDO_COMPUTADOR, WASM } from './somas.js?v=0a60a81219c0';
+import { SOMAS, CEDO, CEDO_CELULAR, CEDO_COMPUTADOR, WASM } from './somas.js?v=';
 const base = new URL('.', import.meta.url), qs = new URLSearchParams(location.search), sem = (qs.get('sem') || '').split(',');
 const somas = new Map(); for (const [pasta, l] of Object.entries(SOMAS)) for (const x of l.split('|')) { const [n, s] = x.split(' '); somas.set(pasta + n, s); }
 export const VERSAO = WASM, existe = u => somas.has(u);
@@ -11,7 +11,7 @@ if (crypto.subtle && window.Worker) try {
   ajudante.onmessage = ({ data: [k, r] }) => { perguntas.get(k)?.(r); perguntas.delete(k); }; ajudante.onerror = () => { ajudante = null; for (const f of perguntas.values()) f(''); perguntas.clear(); };
 } catch { }
 const bate = async (b, s) => { const r = ajudante && await new Promise(ok => { perguntas.set(++pergunta, ok); ajudante.postMessage([pergunta, b]); }); return r ? r.startsWith(s) : confere(await b.arrayBuffer(), s); };
-const vezes = [0, 1, 2, 3].map(() => Promise.resolve()); let vez = 0; const naFila = f => { const k = vez++ & 3, p = vezes[k].then(f); vezes[k] = p.catch(() => {}); return p; };
+const /** @type {Promise<unknown>[]} */ vezes = [0, 1, 2, 3].map(() => Promise.resolve()); let vez = 0; const /** @type {<R>(f: () => Promise<R>) => Promise<R>} */ naFila = f => { const k = vez++ & 3, p = vezes[k].then(f); vezes[k] = p.catch(() => {}); return p; };
 const MARCA = 'ludgero_conferido', ESTA = import.meta.url.split('v=')[1] || ''; let visto = false, falhou = false; try { const [v, t] = (localStorage[MARCA] || '').split(' '); visto = !!ESTA && v === ESTA && Date.now() - t > 36e5; } catch { }
 export const abriu = () => { try { if (ESTA && !falhou && !(localStorage[MARCA] || '').startsWith(ESTA)) localStorage[MARCA] = ESTA + ' ' + Date.now(); } catch { } };
 const URGE = 6;
@@ -19,7 +19,9 @@ const URGE = 6;
 // começado e parou por 60 s enquanto os outros andam. O que ainda não começou espera: em rede lenta, o servidor pode estar mandando um arquivo de cada vez.
 const abertos = new Set(); let chegou = Date.now(), volta_ = chegou;
 setInterval(() => { const t = Date.now(); if (t - volta_ > 9000) { chegou = t; for (const a of abertos) a.t = t; } volta_ = t; for (const a of abertos) if (a.veio && t - a.t > 60000 || t - a.t > 20000 && t - chegou > 20000) a.c.abort(Object.assign(new Error('parou no meio'), { fila: t - chegou <= 20000 })); }, 3000);
+/** @returns {Promise<[Response, Uint8Array<ArrayBuffer>[]]>} */
 async function vigia(u, o, usa) {
+  /** @type {{ c: AbortController, t: number, veio?: boolean }} */
   const a = { c: new AbortController(), t: Date.now() }, anda = () => { a.t = chegou = Date.now(); }; abertos.add(a);
   try {
     const r = await fetch(u, { ...o, signal: a.c.signal }); anda(); const c = r.ok && usa ? r.clone() : r; if (c !== r) usa(r); const l = [], q = r.ok && c.body?.getReader();
@@ -40,7 +42,7 @@ async function baixa(u, k = 0, urge = URGE) {
     if (s && !(visto && !k && (PRIMEIROS.has(u) || u.startsWith('pac/'))) && !await naFila(() => bate(b, s))) { falhou = true; if (k <= urge || !/\.(webp|jpg)$/.test(u)) throw new Error(u + ' é de outra versão'); console.warn(u, 'não bate com a soma'); }
     else if (s && k > 3) fetch(endereco(u), { cache: 'reload' }).catch(() => { });
     return g === u ? b : await new Response(b.stream().pipeThrough(new DecompressionStream('brotli'))).blob();
-  } catch (x) { if (x?.fila && ++cortes < 6) { k--; continue; } if (k > urge) throw x; console.warn('de novo', u, String(x)); await new Promise(ok => setTimeout(ok, Math.min(5000, 700 * 1.6 ** k))); }
+  } catch (/** @type {any} */ x) { if (x?.fila && ++cortes < 6) { k--; continue; } if (k > urge) throw x; console.warn('de novo', u, String(x)); await new Promise(ok => setTimeout(ok, Math.min(5000, 700 * 1.6 ** k))); }
 }
 const JUNTOS = 16, adiantados = new Map(), espera = [], faltam = [0, 0, 0]; let indo = 0, ultimo = 0;
 export const chegaram = () => ultimo;
@@ -51,14 +53,15 @@ const anda = () => { while (indo < JUNTOS && espera.length) { const c = espera[0
 export function busca(u, k = 0) { const c = adiantados.get(u); if (!c || k) return baixa(u, k); adiantados.delete(u); return c.p; }
 if (!sem.includes('cedo')) {
   const celular = matchMedia('(pointer:coarse)').matches || qs.has('toque') || qs.has('leve'), so = celular ? CEDO_CELULAR : CEDO_COMPUTADOR;
-  for (const [letra, turnos] of [['D', CEDO], [celular ? 'L' : 'P', so]]) turnos.forEach((x, g) => { if (x) x.split(';').forEach((t, i) => {
-    const l = t.split('|').map(u => { const a = { u }; a.p = new Promise((ok, nao) => { a.ok = ok; a.nao = nao; }); a.p.catch(() => { }); adiantados.set(u, a); return a; });
+  for (const [letra, turnos] of /** @type {[string, string[]][]} */ ([['D', CEDO], [celular ? 'L' : 'P', so]])) turnos.forEach((x, g) => { if (x) x.split(';').forEach((t, i) => {
+    const l = t.split('|').map(u => { const a = /** @type {{ u: string, p: Promise<Blob>, ok: (b: Blob) => void, nao: (x: unknown) => void }} */ ({ u }); a.p = new Promise((ok, nao) => { a.ok = ok; a.nao = nao; }); a.p.catch(() => { }); adiantados.set(u, a); return a; });
     for (const c of l.length > 1 && sem.includes('pacotes') ? l.map(a => [a]) : [l]) { espera.push({ l: c, g, nome: `pac/${letra}${g}.${i}.bin` }); faltam[g]++; }
   }); });
   espera.sort((a, b) => a.g - b.g);
 }
 // compila enquanto baixa. Logo após uma troca de versão a rede pode entregar o antigo: confere a soma e pede de novo até bater
 let foi; const veio = new Promise(ok => foi = ok);
+/** @returns {Promise<WebAssembly.Module>} */
 async function programa_(k = 0, avisa) {
   let m = null, b = null;
   try {

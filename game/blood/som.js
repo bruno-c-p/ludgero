@@ -40,7 +40,7 @@ export function liga(a, e, jogo, estado) {
   function le() {
     const d = q, m = cam.matrixWorld.elements, meu = d[14]; conta++;
     m[4] = d[6]; m[5] = d[7]; m[6] = d[8]; m[8] = -d[3]; m[9] = -d[4]; m[10] = -d[5]; m[12] = d[0]; m[13] = d[1]; m[14] = d[2];
-    P.x = d[9]; P.y = d[10]; P.z = d[11]; P.vx = d[12]; P.vz = d[13]; o.hora = d[15]; o.noite = d[16]; o.chuva = d[17]; o.vento = d[18]; o.rio = d[19]; o.interior = d[29] > 0;
+    P.x = d[9]; P.y = d[10]; P.z = d[11]; P.vx = d[12]; P.vz = d[13]; o.hora = d[15]; o.chuva = d[17]; o.vento = d[18]; o.rio = d[19]; o.interior = d[29] > 0;
     let at = 32; o.carros.length = 0; o.v = null;
     for (let i = 0; i < d[20]; i++, at += 20) {
       let c = carros.get(d[at]); if (!c) { const kind = NOMES[d[at + 1]], f = FROTA[kind] || BICI; carros.set(d[at], c = { kind: f === BICI ? 'bici' : kind, bici: f === BICI ? 1 : 0, S: f.ficha || f, moto: MOTOS.has(kind), dmg: 0 }); }
@@ -57,7 +57,7 @@ export function liga(a, e, jogo, estado) {
   }
   const musicas = new Map(), caixas = [{}, {}];
   function musica(n) {
-    let m = musicas.get(n); if (!m) { musicas.set(n, m = { b: null }); const w = new Worker(new URL('batida.js?v=8fc9f01d050c', import.meta.url)); w.onmessage = r => { m.b = r.data; w.terminate(); }; w.onerror = () => w.terminate(); w.postMessage(n); }
+    let m = musicas.get(n); if (!m) { musicas.set(n, m = { b: null }); const w = new Worker(new URL('batida.js?v=', import.meta.url)); w.onmessage = r => { m.b = r.data; w.terminate(); }; w.onerror = () => w.terminate(); w.postMessage(n); }
     m.visto = agora; return m.b;
   }
   function pancadao() {

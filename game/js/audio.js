@@ -153,34 +153,19 @@ export function caixa(q, b, x, y, z, v, dentro) {
 export function zumbido(q, x, y, z, v, tom) { if (!audio.on || !q.voz && v <= 0) return; if (!q.voz) { q.voz = new Voz('veic', 3, .08); q.laco = new Laco('drone', q.voz.g); } if (v > 0) q.voz.poe(x, y, z); q.laco.vol(v, .1, tom); }
 
 let AMB = null;
-const AVES = [
-  ['sabia', .34, [4, 9], .35, 1, 0], ['bemtevi', .4, [5, 14], .8, .9, 0], ['pardal', .26, [1.5, 5], 1, .8, 0], ['rolinha', .4, [9, 20], .8, .4, 0],
-  ['joaodebarro', .45, [14, 30], .6, .5, 0], ['queroquero', .4, [25, 60], .25, .5, .12], ['ticotico', .3, [5, 12], .5, .8, 0], ['corruira', .3, [6, 14], .6, .7, 0]];
 function ambiente() {
-  AMB = { chuva: new Leito('chuva'), pingos: new Leito('pingos'), teto: new Leito('teto'), grilos: new Leito('grilos'), vento: new Leito('vento'), rio: new Leito('rio'), arv: [], gri: [], aves: [], papo: [], tArv: 0, tAve: 0, tSapo: 0, raj: Math.random() * 100 };
+  AMB = { chuva: new Leito('chuva'), pingos: new Leito('pingos'), teto: new Leito('teto'), vento: new Leito('vento'), rio: new Leito('rio'), arv: [], papo: [], tArv: 0, raj: Math.random() * 100 };
   for (let i = 0; i < 3; i++) { const v = new Voz('amb', 9, .1); AMB.arv.push({ v, l: new Laco('folhas', v.g), p: null, f: Math.random() * 9 }); }
-  for (let i = 0; i < 3; i++) { const v = new Voz('amb', 4, .08); AMB.gri.push({ v, l: new Laco('grilo' + i, v.g), p: null, cala: 0 }); }
   for (let i = 0; i < 2; i++) { const v = new Voz('gente', 2.5, .4); AMB.papo.push({ v, l: new Laco('conversa' + i, v.g), ped: null }); }
 }
 const ondinha = t => .5 + .25 * Math.sin(t * .37) + .15 * Math.sin(t * .83 + 1.3) + .1 * Math.sin(t * 1.71 + 4);
-function lugarVerde(r0, r1) { for (let k = 0; k < 12; k++) { const a = Math.random() * 6.283, r = rnd(r0, r1), x = L.x + Math.sin(a) * r, z = L.z + Math.cos(a) * r, s = M.surf ? M.surf(x, z) : 0; if (s === 0 || s === 8 || s === 3) return [x, M.H ? M.H(x, z) : L.y - 1.5, z]; } return null; }
-function poleiro() { const a = M.arvores ? M.arvores(L.x, L.z, 70) : []; if (a.length) { const t = a[Math.random() * a.length | 0]; return [t[0] + rnd(-2, 2), (M.H ? M.H(t[0], t[2]) : t[1] || 0) + rnd(4, 9), t[2] + rnd(-2, 2)]; } const g = Math.random() * 6.283, r = rnd(15, 60); return [L.x + Math.sin(g) * r, L.y + rnd(3, 8), L.z + Math.cos(g) * r]; }
 function natureza(o, dt) {
-  const t = A.currentTime, ch = o.chuva || 0, noite = o.noite || 0, h = o.hora ?? 12, fora = 1 - L.int, tampa = L.cab || L.int ? 1 : 0, corte = L.int ? 900 : L.cab ? 1800 : 20000;
+  const t = A.currentTime, ch = o.chuva || 0, fora = 1 - L.int, tampa = L.cab || L.int ? 1 : 0, corte = L.int ? 900 : L.cab ? 1800 : 20000;
   AMB.chuva.vol(ch ** 1.5 * .5 * (tampa ? .55 : 1), .5); AMB.chuva.corte(corte); AMB.pingos.vol(clamp(ch * 1.6) * .32 * (tampa ? 0 : 1), .5); AMB.teto.vol(L.cab ? ch * .55 : o.v && !o.v.bici && !o.v.moto ? ch * .18 : 0, .3);
   const raj = ondinha(t * .6 + AMB.raj), base = (.22 + ch * .5) * (.35 + .65 * raj); AMB.vento.vol((base * .22 + clamp(o.vento || 0) * .5) * (L.int ? .2 : 1), .4, 1 + clamp(o.vento || 0) * .5); AMB.vento.corte(L.int ? 500 : L.cab ? 1200 : 20000);
   if (t > AMB.tArv) { AMB.tArv = t + 1.5; const a = (M.arvores ? M.arvores(L.x, L.z, 45) : []).map(q => [Math.hypot(q[0] - L.x, q[2] - L.z), q]).sort((p, q) => p[0] - q[0]), usa = []; for (const [, q] of a) { if (usa.every(u => Math.hypot(u[0] - q[0], u[2] - q[2]) > 7)) usa.push(q); if (usa.length === 3) break; } AMB.arv.forEach((e, i) => { const q = usa.find(u => e.p && u[0] === e.p[0] && u[2] === e.p[2]) || usa.find(u => !AMB.arv.some(w => w.p && w.p[0] === u[0] && w.p[2] === u[2])); e.p = q || null; }); }
   for (const e of AMB.arv) { if (!e.p) { e.l.vol(0, .8); continue; } e.v.poe(e.p[0], (M.H ? M.H(e.p[0], e.p[2]) : e.p[1] || 0) + 6, e.p[2]); e.l.vol((.2 + ch * .4) * (.25 + .75 * ondinha(t * .5 + e.f)) * .9, .5); }
   AMB.rio.vol((o.rio || 0) * .3 * fora, .5);
-  const dia = 1 - noite, alva = Math.max(0, 1 - Math.abs(h - 6.3) / 1.6, 1 - Math.abs(h - 18.6) / 1.5), ativo = (o.estado === 'pause' ? 0 : 1) * (1 - clamp(ch * 1.8)) * clamp(dia + .15);
-  if (t > AMB.tAve) {
-    AMB.tAve = t + .5; AMB.aves = AMB.aves.filter(a => t < a.fim && Math.hypot(a.p[0] - L.x, a.p[2] - L.z) < 110);
-    if (AMB.aves.length < 5 && ativo > .05) { const pesos = AVES.map(a => lerp(a[3], a[4], alva) * dia + a[5] * noite), tot = pesos.reduce((p, q) => p + q, 0); let r = Math.random() * tot, k = 0; while (k < AVES.length - 1 && (r -= pesos[k]) > 0) k++; if (pesos[k] > 0 && Math.random() < .25 * (.3 + .7 * Math.max(alva, dia * .5) + noite * .1) && !AMB.aves.some(a => a.k === k && AVES[k][2][0] > 8)) AMB.aves.push({ k, p: poleiro(), prox: t + rnd(.3, 4), fim: t + rnd(40, 130), tom: rnd(.95, 1.06) }); }
-    for (const a of AMB.aves) if (t > a.prox) { const [nome, vol, [p0, p1]] = AVES[a.k]; a.prox = t + rnd(p0, p1) / (.5 + alva); if (Math.random() < ativo) toca(nome, a.p[0], a.p[1], a.p[2], { vol: vol * rnd(.7, 1), tom: a.tom, jit: .015, grupo: 'amb', ref: 14, rev: .3, max: 160 }); }
-  }
-  const ng = noite * (1 - ch * .7) * fora; AMB.grilos.vol(ng * .34, 1.5); AMB.grilos.corte(corte);
-  for (const g of AMB.gri) { if (ng > .05 && (!g.p || Math.hypot(g.p[0] - L.x, g.p[2] - L.z) > 45)) g.p = lugarVerde(7, 30); if (!g.p || ng <= .05) { g.l.vol(0, 1); continue; } const d = Math.hypot(g.p[0] - (o.P?.x ?? L.x), g.p[2] - (o.P?.z ?? L.z)); if (d < 3.5) g.cala = t + rnd(4, 9); g.v.poe(g.p[0], g.p[1] + .1, g.p[2]); g.l.vol(t < g.cala ? 0 : ng * .5, t < g.cala ? .05 : .8); }
-  if (noite > .5 && ch > .15 && t > AMB.tSapo) { AMB.tSapo = t + rnd(1.5, 6); const p = lugarVerde(12, 50); if (p) toca(Math.random() < .6 ? 'ra' : 'sapo', p[0], p[1] + .1, p[2], { vol: .3, grupo: 'amb', ref: 8, rev: .2, jit: .08 }); }
   if (DIZ) { if (A.currentTime > DIZ.ate || DIZ.v.ate !== DIZ.ate || DIZ.p.gone) DIZ = null; else DIZ.v.poe(DIZ.p.x, DIZ.p.y + 1.6, DIZ.p.z); }
   const papo = []; if (o.estado !== 'menu') for (const p of o.peds || []) { if (p.st !== 'chat' || p.down > 0) continue; const d = Math.hypot(p.x - L.x, p.z - L.z); if (d < 40) papo.push([d, p]); } papo.sort((a, b) => a[0] - b[0]);
   AMB.papo.forEach((e, i) => { const q = papo.find(([, p]) => p === e.ped) || papo.find(([, p]) => !AMB.papo.some(w => w.ped === p)); e.ped = q ? q[1] : null; if (e.ped) { e.v.poe(e.ped.x, e.ped.y + 1.5, e.ped.z); e.l.vol(.24, .4); } else e.l.vol(0, .4); });

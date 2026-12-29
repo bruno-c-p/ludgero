@@ -34,13 +34,19 @@ pub struct Carrinho {
     pub lata: u32 = 0, pub vista: u32 = NAO_VI, pub golpe: f32 = 0.0, pub voa: [f32; 2] = [0.0f32, 0.0]
     pub furos: u32 = 0
     pub guia: f32 = 0.0, pub pede: f32 = 0.0, pub encosto: f32 = -9.0, pub bambo: f32 = 0.0
-    pub firma: f32 = 0.0
+    pub firma: f32 = 0.0, pub lado: f32 = 0.0
 }
 
 @inline
 pub fn sinal(x: f32) -> f32 { if x > 0.0 { 1.0 } else if x < 0.0 { -1.0 } else { 0.0 } }
 
 priv fn pneu(a: f32) -> f32 { std.f32.sin(1.5 * std.f32.atan2(11.0 * a, 1.0)) }
+
+const CARGA: f32 = 0.2
+
+/// O pneu segura menos por quilo quanto mais carregado. `n` é a carga do eixo (1 é metade do carro) e `d` quanto dela passou para a roda de fora.
+/// Só para quem joga: o trânsito anda abaixo do limite, e a direção dele foi acertada sem isto.
+priv fn rende(n: f32, d: f32) -> f32 { 1.0f32 - CARGA * (n * (1.0f32 + d * d) - 1.0) }
 
 pub fn Carrinho.sofre(mut c: Carrinho, d: f32) { c.dano = limita(c.dano + d / FROTA[c.tipo].resiste, 0.0, 1.0) }
 
@@ -130,6 +136,9 @@ priv fn Carrinho.rodar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, mut_: f32, 
     let tr = limita(c.eixo * fi.cg / fi.wb, -2.6, 2.2)
     let nf = G * b / fi.wb - tr
     let nt = G * a / fi.wb + tr
+    let joga = modulo(c.lado) * fi.cg / G
+    let af = mu * (if eu { rende(nf / G * 2.0, std.f32.min(1.0, joga / fi.ef)) } else { 1.0f32 })
+    let at = mut_ * (if eu { rende(nt / G * 2.0, std.f32.min(1.0, joga / fi.et)) } else { 1.0f32 })
     let ff: f32 = 0.0
     let ft: f32 = 0.0
     let frente = th > 0.0 && f > -0.5
@@ -142,8 +151,8 @@ priv fn Carrinho.rodar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, mut_: f32, 
     } else if th != 0.0 {
         let q = modulo(th)
         let d = 0.0f32 - sinal(f)
-        ff = d * q * mu * nf * 0.98 * std.f32.min(1.0, fi.freio)
-        ft = d * q * mut_ * nt * std.f32.min(0.97, 0.8 * fi.freio)
+        ff = d * q * af * nf * 0.98 * std.f32.min(1.0, fi.freio)
+        ft = d * q * at * nt * std.f32.min(0.97, 0.8 * fi.freio)
         let t = ff + ft
         let u = limita(t, 0.0f32 - modulo(f) / dt, modulo(f) / dt)
         if t != 0.0 {
@@ -161,8 +170,8 @@ priv fn Carrinho.rodar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, mut_: f32, 
     c.firma = if c.mao { 1.0 } else { std.f32.max(0.0, c.firma - dt) }
     let retoma = eu && !mao && c.firma > 0.0
     if mao && eu && frente { ff *= 0.3 }
-    let mf = mu * fi.frente * nf
-    let mt = mut_ * fi.tras * (1.0f32 - fi.alta * limita((f - 22.0) / 16.0, 0.0, 1.0)) * nt
+    let mf = af * fi.frente * nf
+    let mt = at * fi.tras * (1.0f32 - fi.alta * limita((f - 22.0) / 16.0, 0.0, 1.0)) * nt
     ff = limita(ff, 0.0f32 - mf, mf)
     if !mao { ft = limita(ft, 0.0f32 - mt, mt) }
     let ul = f * cs + (l + a * w) * sn
@@ -188,8 +197,9 @@ priv fn Carrinho.rodar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, mut_: f32, 
         if th > 0.0 && eu { x += ft * 0.5 }
     } else {
         let g = x / mt
-        y = 0.0f32 - pneu(std.f32.atan2(ut, modulo(f) + 0.4)) * mt * std.f32.sqrt(std.f32.max(0.2, 1.0f32 - g * g * 0.7))
-        if eu && th > 0.0 && modulo(desvio) > 0.16 { y *= fi.solta }
+        let abusa = if eu && th > 0.0 { limita(c.volante * sinal(ut) * -10.0, 0.0, 1.0) } else { 0.0f32 }
+        y = 0.0f32 - pneu(std.f32.atan2(ut, modulo(f) + 0.4)) * mt * std.f32.sqrt(std.f32.max(0.2, 1.0f32 - g * g * mistura(0.7, 0.9, abusa)))
+        if modulo(desvio) > 0.16 { y *= mistura(1.0, fi.solta, abusa) }
         y = limita(y, 0.0f32 - kt, kt)
     }
     f += x * dt
@@ -199,7 +209,7 @@ priv fn Carrinho.rodar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, mut_: f32, 
     l -= dl * G * dt
     if fora { f -= f * 0.13 / fi.piso * dt }
     if eu && f > 0.0 && modulo(desvio) > 0.75 && !c.mao { w += (desvio - sinal(desvio) * 0.75) * 7.0 * dt }
-    if retoma && f > 0.0 && modulo(desvio) > 0.1 { w += desvio * 14.0 * dt }
+    if eu && !mao && f > 0.0 && modulo(desvio) > 0.1 { w += desvio * (if retoma { 14.0f32 } else { 9.0f32 * limita(1.0f32 - modulo(c.volante) * 12.0, 0.0, 1.0) }) * dt }
     w -= w * 0.9 * dt
     if (mao || (th == 0.0 && modulo(dh) < 0.035)) && hip(f, l) < 0.35 && modulo(w) < 0.3 {
         f = 0.0
@@ -208,7 +218,9 @@ priv fn Carrinho.rodar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, mut_: f32, 
     }
     c.af = (f - f0) / dt + dh * G
     c.al = (l - l0) / dt + dl * G
-    c.eixo = chega(c.eixo, limita(c.af, -11.0, 9.0), 14.0, dt)
+    let solta = if eu { 1.6f32 * std.f32.sqrt(fi.mola) } else { 14.0f32 }
+    c.eixo = chega(c.eixo, limita(c.af, -11.0, 9.0), solta, dt)
+    c.lado = chega(c.lado, limita(c.al, -14.0, 14.0), solta, dt)
     c.vf = f
     c.vl = l
     c.yr = w
@@ -550,8 +562,8 @@ pub fn Carrinho.mola(mut c: Carrinho, fi: Ficha, dt: f32, piso: u64, no: bool) {
     let a = fi.amort
     let l = fi.curso
     let q = l / 0.085
-    let tp = if no { limita(c.af * 0.0062 * fi.mergulho, -0.075f32 * q, 0.06 * q) } else { 0.0f32 }
-    let tr = if no && !fi.moto { limita(c.al * 0.0098 * fi.rola, -0.105f32 * q, 0.105 * q) } else { 0.0f32 }
+    let tp = if no { limita(c.af * 0.0076 * fi.mergulho, -0.09f32 * q, 0.072 * q) } else { 0.0f32 }
+    let tr = if no && !fi.moto { limita(c.al * 0.0132 * fi.rola, -0.135f32 * q, 0.135 * q) } else { 0.0f32 }
     let ru = if no { fi.treme * TREME[piso] * std.f32.min(1.0, modulo(c.vf) / 11.0) } else { 0.0f32 }
     if ru > 0.0 {
         let j = std.f32.sqrt(dt) * ru
@@ -560,9 +572,9 @@ pub fn Carrinho.mola(mut c: Carrinho, fi: Ficha, dt: f32, piso: u64, no: bool) {
         c.bpv += c.sorteia() * j * 0.7
     }
     c.bpv += ((tp - c.bp) * k - c.bpv * a) * dt
-    c.bp = limita(c.bp + c.bpv * dt, -0.1f32 * q, 0.09 * q)
+    c.bp = limita(c.bp + c.bpv * dt, -0.12f32 * q, 0.108 * q)
     c.brv += ((tr - c.br) * k * 0.9 - c.brv * a) * dt
-    c.br = limita(c.br + c.brv * dt, -0.13f32 * q, 0.13 * q)
+    c.br = limita(c.br + c.brv * dt, -0.165f32 * q, 0.165 * q)
     c.bhv -= (c.bh * k * 1.25 + c.bhv * a) * dt
     c.bh += c.bhv * dt
     if modulo(c.bh) > l {

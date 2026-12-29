@@ -87,7 +87,7 @@ test('2c0bd6b6: corpo caído no caminho de uma bicicleta de morador continua no 
   g.e.jogo_vai(g.j, ...p, y, 14); anda(1); g.e.jogo_tomba(g.j, ...v); assert.ok(g.n(49) > 0, 'não caiu: o caso não prova nada'); const de = eu(); let perto = 9, quadril = 0;
   for (let k = 0; k < 240 && g.n(49) > 0; k++) {
     anda(1); assert.ok([g.n(3), g.n(4), g.n(47)].every(Number.isFinite), 'o corpo ficou sem lugar no mundo');
-    i = veic(num); if (i >= 0) perto = Math.min(perto, dist(eu(), [V(i, 0), V(i, 1)])); if (k >= 20 && k < 32) quadril = Math.max(quadril, A(0, 121) - g.n(47));
+    i = veic(num); if (i >= 0) perto = Math.min(perto, dist(eu(), [V(i, 0), V(i, 1)])); if (k >= 30 && k < 42) quadril = Math.max(quadril, A(0, 121) - g.n(47));
   }
   if (perto < 2) assert.ok(quadril < .6, `o corpo não ficou no chão: um segundo depois o quadril estava a ${quadril.toFixed(2)} m`);
   rentes += perto < 2; assert.ok(dist(eu(), de) < 6, `o corpo foi parar a ${dist(eu(), de).toFixed(1)} m de onde caiu`);

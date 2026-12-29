@@ -34,6 +34,47 @@ Much of the code still has Portuguese names. [docs/english-migration.md](docs/en
 - A rename batch changes no behavior.
 - In documentation, quote a Portuguese menu label as it appears on screen and add the English in parentheses: Opções (Options).
 
+## Generated files stay out of git
+
+Git does not keep `game/blood/jogo.wasm`, `game/blood/somas.js`, `game/js/proto.js`, or the hashes after `?v=` in `game/blood/`. When it did, every pull request changed them, so each merge made every other open one conflict.
+
+**Build before you test.** One command makes all of them. Run it after pulling and after any change in `game/` or `blood/`:
+
+```sh
+pipeline/blood/compila.sh
+```
+
+It takes about 15 seconds when the Blood code changed and about 1 second when it did not. [blood/README.md](blood/README.md#building) says what to install. The tests refuse an old build and name this command.
+
+- Write a new address as `./file.js?v=`, with nothing after the `=`.
+- `game/blood/pac`, the `.b.bin` files and `pipeline/blood/pacotes.json` do stay in git. Commit them when `compila.sh` changes them.
+- The required check "Generated files up to date and room rules" fails when a generated file or a filled-in hash is committed, and prints the fix.
+- The deploy publishes the `jogo.wasm` that its own Blood job built and tested from the commit on `main`, then fills in and checks every hash. `servidor/published.txt` lists what the site is built from: a change to any of it publishes.
+
+### Branches from before this change
+
+A branch whose last merge of `main` is older than this change needs one step, one time. An agent can run it as it is:
+
+```sh
+git fetch origin
+git show origin/main:pipeline/blood/adopt.mjs > /tmp/adopt.mjs
+node /tmp/adopt.mjs
+```
+
+| Exit code | What happened | What to do |
+|---|---|---|
+| 0 | `main` was merged and committed, or there was nothing to do | push |
+| 1 | only real conflicts are left, listed and marked in the files | resolve them, `git add`, `git commit`, push |
+| 2 | nothing was done, and the message says why | follow the message and run again |
+
+Do not run `git merge` first: it conflicts on the generated files. After this step, ordinary merges work, and only when two branches edit the same lines.
+
+### Undoing it
+
+To undo a bad change to the game, revert it on `main` as usual. The deploy builds the reverted code.
+
+To go back to keeping generated files in git, revert the commit that introduced this section, then run the restored `pipeline/blood/compila.sh` and commit what it writes in the same pull request. The revert alone brings back the `jogo.wasm` of that day, not of today's code. Branches that already took the step above will conflict once.
+
 ## Glossary
 
 One English term per concept. Use these names when writing new code or renaming old code. If a concept is missing, add it here in the same pull request.

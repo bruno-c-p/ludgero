@@ -75,6 +75,8 @@ O `jogo.wasm` fica no repositório para o jogo publicar sem etapa de build. O `c
 
 Até 6 amigos na mesma cidade, no mesmo servidor do jogo em JavaScript (`servidor/src/sala.js`, sem mudança). `game/blood/sala.js` cuida da conexão, do painel e dos nomes; `blood/jogo/rede.blood` escreve e lê os recados. Cada carro e cada pessoa da rua é simulado por um jogador só, os outros adivinham o caminho entre dois avisos, e a sala entrega para outro quando o dono se afasta ou sai. Falta nelas: o drone dos amigos.
 
+Entra-se pelo link do convite (`?sala=fusca-4821`) ou digitando o código em "Com amigos", sem recarregar; os dois passam pela mesma `vai()`. A sala nasce no servidor para qualquer nome, então quem digita um código e não acha ninguém é tirado na hora e avisado. O link continua abrindo a sala mesmo vazia. `node tests/roda.mjs "código da sala"` confere.
+
 ## Oficina
 
 Tab, o botão de chave na tela de toque ou "Oficina" na pausa, com o carro parado. As peças são dois números de 32 bits por carro (`ka` e `kb`), que vão no estado da sala junto com a cor. O carro original tem os dois em zero e não passa por nenhuma conta a mais no desenho. Os bits:

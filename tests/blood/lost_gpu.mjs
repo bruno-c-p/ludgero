@@ -17,6 +17,7 @@ await p.goto(`http://127.0.0.1:${server.address().port}/blood/?mudo`);
 let problem = '';
 try { await p.waitForFunction(() => /parou\. Abrindo de novo/.test(document.getElementById('load').textContent), null, { timeout: 30000 }); } catch { problem = 'the page did not say that the GPU stopped'; }
 if (!problem) try { await p.waitForFunction('window.REOPENED', null, { timeout: 30000 }); } catch { problem = 'the page did not reopen'; }
+// The second opening adds one to the count only if the first was recorded as a crash
+if (!problem) try { await p.waitForFunction(() => JSON.parse(localStorage.ludgero_blood_diario || 'null')?.vezes > 1, null, { timeout: 30000 }); } catch { problem = 'the lost GPU was not counted in the diary'; }
 if (!problem && errors.length) problem = errors[0];
-const crashes = await p.evaluate(() => JSON.parse(localStorage.ludgero_blood_diario || 'null')?.vezes); if (!problem && !(crashes > 1)) problem = `the lost GPU was not counted in the diary: ${crashes}`;
 console.log(problem ? 'FAILED' : 'ok', problem); await b.close(); server.closeAllConnections(); server.close(); process.exit(problem ? 1 : 0);

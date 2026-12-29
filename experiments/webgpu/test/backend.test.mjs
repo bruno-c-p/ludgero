@@ -41,3 +41,8 @@ test('a pipeline from the recipe list is the one the draw uses, and nothing is b
   const t = scene(); assert.equal(await t.b.prepare(JSON.parse(JSON.stringify(s.b.recipes))), 1); t.call('gl_mistura', 0, 1, 1); t.call('gl_liga', 0, 0x0BE2);
   assert.equal(t.draw(), drawn); assert.equal(t.b.count.pipelines, 0);
 });
+test('behind the cover a mesh waits for its pipeline, and in the game it never does', () => {
+  const s = scene(); s.b.recipes = []; s.draw(); const [recipe] = s.b.recipes, t = scene(); t.b.device.createRenderPipelineAsync = () => new Promise(() => {}); t.b.prepare([recipe]); t.b.hidden = true;
+  t.draw(); assert.deepEqual([t.b.count.waited, t.b.count.draws, t.b.count.pipelines], [1, 0, 0]);
+  t.b.hidden = false; t.draw(); assert.deepEqual([t.b.count.draws, t.b.count.pipelines], [1, 1]);
+});

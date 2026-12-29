@@ -41,12 +41,12 @@ export class Backend {
     this.program = null; this.units = Array.from({ length: 32 }, () => ({})); this.unit = 0; this.textureState = 1;
     this.noVao = this.vao = newVao(); this.arrayBuffer = null; this.vertexLayouts = new Map();
     this.screen = { screen: true, colors: [], depth: null, clear: 0 }; this.draw = this.read = this.screen;
-    this.state = { depth: false, write: true, cull: false, face: 'back', blend: null, src: 1, dst: 0, offset: false, factor: 0, bias: 0, reversed: 0, viewport: [0, 0, 1, 1], number: 0 }; this.states = new Map();
+    this.state = { depth: false, write: true, cull: false, face: 'back', blend: null, src: 1, dst: 0, offset: false, factor: 0, bias: 0, reversed: 0, viewport: [0, 0, 1, 1], number: 0 }; this.states = new Map(); this.coming = new Set(); this.hidden = false;
     this.encoder = null; this.pass = null; this.epoch = 1; this.ring = []; this.ringAt = 0; this.ringUsed = 0; this.count = this.newCount();
     const zero = device.createBuffer({ size: 16, usage: BU.VERTEX, mappedAtCreation: true }); new Float32Array(zero.getMappedRange()).set([0, 0, 0, 1]); zero.unmap(); this.defaultAttribute = zero;
     this.empty = new Map();
   }
-  newCount() { return { draws: 0, passes: 0, submits: 0, midFrameSubmits: 0, pipelines: 0, bindGroups: 0, uniformBytes: 0, unboundTextures: 0 }; }
+  newCount() { return { draws: 0, passes: 0, submits: 0, midFrameSubmits: 0, pipelines: 0, waited: 0, bindGroups: 0, uniformBytes: 0, unboundTextures: 0 }; }
 
   // ---- command stream ----
   commands() { return this.encoder ??= this.device.createCommandEncoder(); }
@@ -179,14 +179,20 @@ export class Backend {
     return layout;
   }
   vertexLayout(buffers, constants) { const key = JSON.stringify([buffers, constants]); let l = this.vertexLayouts.get(key); if (!l) this.vertexLayouts.set(key, l = { number: ++this.serial, buffers, constants }); return l; }
-  /** Asks for every pipeline of a recipe list at once. Those that arrive are found by the draws as if they had made them. */
+  /**
+   * Asks for every pipeline of a recipe list at once. Those that arrive are found by the draws as if they had made them. While `hidden`,
+   * a cover is over the picture, so a color draw with a mesh whose pipeline is still coming is left out instead of building it twice.
+   * Everything else may be drawn only once and kept (sky, photos, still shadows), so it never waits.
+   */
   async prepare(recipes) {
-    let made = 0;
-    await Promise.all(recipes.map(async r => {
-      const entry = this.manifest.programs[r.program]; if (!entry) return; const p = { key: r.program, interface: entry.interface, vertex: this.module(entry.vertex), fragment: this.module(entry.fragment) }, layout = this.bindings(p.key, entry.interface.textures, new Set(r.plain)), vertex = this.vertexLayout(r.buffers, r.constants), t = { ...r.targets, key: `${r.targets.colors}|${r.targets.depth}` }, key = this.pipelineKey(r.state, t, vertex, layout);
-      try { const q = await this.device.createRenderPipelineAsync(this.describe(p, r.state, t, vertex, layout)); if (!this.pipelines.has(key)) { this.pipelines.set(key, q); made++; } } catch (x) { if (!this.lost) this.errors.push(`recipe ${r.program}: ${x.message}`); }
-    }));
-    return made;
+    let made = 0; const jobs = recipes.map(r => {
+      const entry = this.manifest.programs[r.program]; if (!entry) return null; const p = { key: r.program, interface: entry.interface, vertex: this.module(entry.vertex), fragment: this.module(entry.fragment) }, layout = this.bindings(p.key, entry.interface.textures, new Set(r.plain)), vertex = this.vertexLayout(r.buffers, r.constants), t = { ...r.targets, key: `${r.targets.colors}|${r.targets.depth}` }, key = this.pipelineKey(r.state, t, vertex, layout);
+      this.coming.add(key); return async () => {
+        try { const q = await this.device.createRenderPipelineAsync(this.describe(p, r.state, t, vertex, layout)); if (!this.pipelines.has(key)) { this.pipelines.set(key, q); made++; } } catch (x) { if (!this.lost) this.errors.push(`recipe ${r.program}: ${x.message}`); }
+        this.coming.delete(key);
+      };
+    });
+    await Promise.all(jobs.map(job => job?.())); return made;
   }
   /** What a texture adds to the name of a bind group. Kept until its storage or its parameters change. */
   textureKey(t, mode) { t.keys ??= {}; return t.keys[mode] ??= `${t.id}.${Math.min(t.levels, (t.params[PARAM.MAX_LEVEL] ?? 1000) + 1)}.${mode === 'fetch' ? '' : this.samplerOf(t, mode).number}`; }
@@ -247,6 +253,7 @@ export class Backend {
     const s = this.state, t = this.targets, state = this.stateNumber(), last = p.lastPipeline;
     if (last && last.layout === layout && last.vertex === vertex && last.state === state && last.targets === t.key) return last.pipeline;
     const key = this.pipelineKey(s, t, vertex, layout); let q = this.pipelines.get(key); const keep = () => { p.lastPipeline = { layout, vertex, state, targets: t.key, pipeline: q }; return q; }; if (q) return keep();
+    if (this.hidden && this.coming.has(key) && t.colors.length && p.interface.attributes.length) { this.count.waited++; return null; }
     if (this.recipes) { const { viewport, number, ...fixed } = s; this.recipes.push({ program: p.key, plain: layout.plain, buffers: vertex.buffers, constants: vertex.constants, state: fixed, targets: { colors: t.colors, depth: t.depth } }); }
     q = this.device.createRenderPipeline(this.describe(p, s, t, vertex, layout)); this.pipelines.set(key, q); this.count.pipelines++; return keep();
   }
@@ -265,6 +272,7 @@ export class Backend {
   ready(index) {
     const p = this.program; if (!p?.interface) return false; if (!this.pass || this.draw.clear) this.openPass();
     const use = this.textures(p), { slots, layout } = this.vertexUse(p), q = this.pipeline(p, layout, use.layout), { pass, bound } = this;
+    if (!q) return false;
     if (bound.pipeline !== q) pass.setPipeline(bound.pipeline = q);
     this.bindUniforms(p);
     if (bound.textures !== use.group) { pass.setBindGroup(1, bound.textures = use.group); for (const t of use.list) t.used = this.epoch; }

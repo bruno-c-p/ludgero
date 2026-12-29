@@ -42,11 +42,11 @@ export async function start(tela, { defines, manifest }) {
   const stop = reason => { if (b.stopped) return; b.stopped = reason; console.error('WebGPU stopped:', reason); remember(reason); tela.dispatchEvent(new Event('webglcontextlost', { cancelable: true })); };
   device.lost.then(l => { if (!b.closing) stop(`device lost: ${l.message || l.reason}`); }); addEventListener('pagehide', () => { b.closing = true; });
   device.onuncapturederror = e => { b.errors.push(e.error.message); stop(`refused: ${e.error.message.slice(0, 300)}`); };
-  // ponte.js waits for this where it would build its WebGL programs, while the city downloads
-  const ready = b.prepare(recipes).then(made => { mark('pipelines'); if (b.errors.length) stop(b.errors[0]); return made; });
+  // The game opens while these are built. ponte.js lifts the cover only when busy() says that none is missing
+  b.hidden = true; b.prepare(recipes).then(() => { mark('pipelines'); b.hidden = false; if (b.errors.length) stop(b.errors[0]);  });
   badge('WebGPU experimental'); window.RENDER = { name: 'webgpu', backend: b, stop, marks };
   const squeezer = new Squeezer(b), compressor = squeezer.blocks ? Object.assign((t, image, color, two) => { try { return squeezer.photo(t.texture, image, color, two); } catch (x) { stop(`compression: ${x.message}`); return true; } }, { tipo: 'BC', motivo: '' }) : null;
-  return { ready, gl: pageGl(b, `WebGPU ${info.vendor} ${info.architecture}`), compressor, wrap: (env, page) => wrap(b, query.has('solta') ? null : squeezer, stop, env, page) };
+  return { busy: () => b.hidden && !b.stopped, gl: pageGl(b, `WebGPU ${info.vendor} ${info.architecture}`), compressor, wrap: (env, page) => wrap(b, query.has('solta') ? null : squeezer, stop, env, page) };
 }
 
 /** ponte.js still answers these: they give out or take back object numbers, or count the bytes sent while the game opens. */

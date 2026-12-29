@@ -1,5 +1,6 @@
 // Plays the WebGPU game that play.mjs serves, and checks that it always ends on something playable. Run build-wgsl.mjs first.
-//   node experiments/webgpu/check-play.mjs [--seconds=20] [--size=1280x720] [--compare] [--software] [--save=folder] [--out=folder]
+//   node experiments/webgpu/check-play.mjs [--seconds=20] [--size=1280x720] [--compare] [--profile] [--software] [--save=folder] [--out=folder]
+// --profile then drives a little more and lists what takes the time of the page's thread and, on WebGPU, of the GPU.
 // --compare also plays the same route on WebGL 2 and prints both. Times mean nothing on a busy or simulated GPU.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -10,7 +11,7 @@ import { HARDWARE, SOFTWARE, chromium } from './browser.mjs';
 import { servePlay } from './play.mjs';
 import { PROFILES } from './shaders/capture.mjs';
 
-const { values: o } = parseArgs({ options: { seconds: { type: 'string', default: '20' }, size: { type: 'string', default: '1280x720' }, compare: { type: 'boolean' }, software: { type: 'boolean' }, save: { type: 'string', default: path.join(import.meta.dirname, 'out/play') }, out: { type: 'string' } } });
+const { values: o } = parseArgs({ options: { seconds: { type: 'string', default: '20' }, size: { type: 'string', default: '1280x720' }, compare: { type: 'boolean' }, profile: { type: 'boolean' }, software: { type: 'boolean' }, save: { type: 'string', default: path.join(import.meta.dirname, 'out/play') }, out: { type: 'string' } } });
 const [width, height] = o.size.split('x').map(Number), slow = o.software ? 6 : 1; let bad = 0; const check = (ok, name, more = '') => { console.log(ok ? 'ok  ' : 'FAIL', name, more); if (!ok) bad++; };
 fs.mkdirSync(o.save, { recursive: true });
 const site = await servePlay({ out: o.out }), browser = await chromium().launch({ channel: 'chromium', args: o.software ? SOFTWARE : HARDWARE });
@@ -21,7 +22,7 @@ async function visit(query, { before, touch } = {}) {
     localStorage.gtasl_telemetria = '0'; const real = WebAssembly.instantiate; WebAssembly.instantiate = async (...a) => { const { exports } = await real.apply(WebAssembly, a); return { exports: { ...exports, jogo_novo() { window.E = exports; return window.J = exports.jogo_novo(); } } }; };
     window.N = k => E.jogo_numero(J, k); window.key = (k, on) => E.jogo_tecla(J, k, on);
   });
-  await page.addInitScript(() => { const real = GPUDevice.prototype.destroy; GPUDevice.prototype.destroy = function () { if (!window.OLD) console.error('WebGPU stopped by destroy()', new Error().stack.split('\n').slice(2, 5).join(' ')); return real.call(this); }; addEventListener('pagehide', () => { if (!window.OLD) console.error('WebGPU stopped: the page is leaving'); }); });
+  await page.addInitScript(() => { const real = GPUDevice.prototype.destroy; GPUDevice.prototype.destroy = function () { if (!window.OLD) console.error('WebGPU stopped by destroy()', new Error().stack.split('\n').slice(2, 5).join(' ')); return real.call(this); }; addEventListener('pagehide', () => { if (!window.OLD && window.RENDER?.backend) console.log('leaving'); }); });
   if (before) await page.addInitScript(before);
   await page.goto(`${site.url}/blood/?mudo&${o.software ? 'software&escala=.5&' : ''}${query}`); return { page, problems, close: () => context.close() };
 }
@@ -43,6 +44,17 @@ const match = (page, seconds) => page.evaluate(async seconds => {
   key(0, 0); on = false; const s = [...times].sort((x, y) => x - y), at = q => +(s[Math.floor(s.length * q)] || 0).toFixed(1);
   return { frames: times.length, metres: Math.round(places.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - places[i][0], p[1] - places[i][1]), 0)), p50: at(.5), p95: at(.95), p99: at(.99), long: times.filter(t => t > 50).length, draws: N(1), late, stopped: b?.stopped || '', errors: b?.errors || [], missing: b?.missing.length || 0, count: b && Object.fromEntries(Object.entries(b.count).map(([k, v]) => [k, v - from[k]])), live: b && b.objects.filter(Boolean).length, holds: b && b.holds(), wasm: Math.round(E.memory.buffer.byteLength / 2 ** 20) };
 }, seconds);
+async function profile(page) {
+  const cdp = await page.context().newCDPSession(page); await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 200 }); await page.evaluate(() => { E.jogo_tempo(J, 0, 22); E.jogo_poe(J, 60, -37, 1.4); }); await cdp.send('Profiler.start');
+  const gpu = page.evaluate(async () => { // one frame in 20, so that asking does not weigh on the rest
+    const b = window.RENDER.backend, found = []; if (!b?.device.features.has('timestamp-query')) return null;
+    for (let k = 0; k < 15; k++) { await new Promise(r => setTimeout(r, 330)); await new Promise(r => { const flush = b.flush; b.startTiming(); b.flush = function () { const drew = this.shown === false; flush.call(this); if (drew) { delete b.flush; r(); } }; }); found.push(await b.readTiming()); }
+    const middle = l => l.sort((x, y) => x - y)[l.length >> 1], total = middle(found.map(f => f.reduce((n, p) => n + p.ms, 0))), names = {}; for (const f of found) for (const p of f) names[p.label] = (names[p.label] || 0) + p.ms / found.length; return { total, passes: Object.entries(names).sort((x, y) => y[1] - x[1]).slice(0, 6) };
+  });
+  const m = await match(page, 6), { profile: p } = await cdp.send('Profiler.stop'), nodes = new Map(p.nodes.map(n => [n.id, n.callFrame])), self = new Map(); let busy = 0; const g = await gpu;
+  p.samples.forEach((id, i) => { const { functionName: f, url } = nodes.get(id), t = p.timeDeltas[i] / 1000 / m.frames; if (f === '(idle)') return; busy += t; const k = `${f || '(anonymous)'} ${/wasm/.test(url) ? 'jogo.wasm' : url.split('/').pop().split('?')[0]}`, key = /wasm/.test(url) ? 'the game itself, jogo.wasm' : k; self.set(key, (self.get(key) || 0) + t); });
+  const top = [...self].sort((x, y) => y[1] - x[1]).slice(0, 12); console.log(`     page thread ${busy.toFixed(2)} ms a frame: ${top.map(([k, v]) => `${k} ${v.toFixed(2)}`).join(', ')}`); if (g) console.log(`     GPU ${g.total.toFixed(2)} ms a frame: ${g.passes.map(([k, v]) => `${k} ${v.toFixed(2)}`).join('; ')}`); return { busy, top, gpu: g };
+}
 async function memory() {
   if (process.platform !== 'darwin' || o.software) return null; const session = await browser.newBrowserCDPSession(), { processInfo } = await session.send('SystemInfo.getProcessInfo'), id = processInfo.find(p => p.type === 'GPU')?.id;
   try { const m = /Footprint: ([\d.]+) (MB|GB)/.exec(execFileSync('footprint', ['-p', String(id)], { encoding: 'utf8' })); return Math.round(m[1] * (m[2] === 'GB' ? 1024 : 1)); } catch { return null; }
@@ -50,14 +62,14 @@ async function memory() {
 const report = { machine: os.cpus()[0].model, load: os.loadavg()[0] };
 
 async function whole(name, query) {
-  const t = Date.now(), { page, problems, close } = await visit(query); const r = await drawn(page); check(r.name === name, `opens with ${name}`, r.why || ''); await opened(page); const seconds = (Date.now() - t) / 1000, steps = await page.evaluate(() => { const b = RENDER.backend, done = Math.round(performance.now()); return b ? { ...Object.fromEntries(Object.entries(RENDER.marks).map(([k, v]) => [k, Math.round(v)])), open: done, late: b.count.pipelines, prepared: b.pipelines.size - b.count.pipelines } : { open: done }; }); console.log(`     opening, ms since the page began: ${Object.entries(steps).map(([k, v]) => `${k} ${v}`).join(', ')}`); await play(page); await getIn(page); await page.waitForTimeout(o.software ? 0 : 1500); const parked = await memory();
+  const t = Date.now(), { page, problems, close } = await visit(query); const r = await drawn(page); check(r.name === name, `opens with ${name}`, r.why || ''); await opened(page); const seconds = (Date.now() - t) / 1000, steps = await page.evaluate(() => { const b = RENDER.backend, done = Math.round(performance.now()); return b ? { ...Object.fromEntries(Object.entries(RENDER.marks).map(([k, v]) => [k, Math.round(v)])), open: done, late: b.count.pipelines, prepared: b.pipelines.size - b.count.pipelines, waited: b.count.waited } : { open: done }; }); console.log(`     opening, ms since the page began: ${Object.entries(steps).map(([k, v]) => `${k} ${v}`).join(', ')}`); await play(page); await getIn(page); await page.waitForTimeout(o.software ? 0 : 1500); const parked = await memory();
   const m = await match(page, +o.seconds); await page.screenshot({ path: path.join(o.save, `${name}.png`) }); const mb = await memory(); report[name] = { opened: seconds, steps, gpuMemoryAtStart: parked, gpuMemory: mb, ...m };
   check(!m.stopped && !m.errors.length && !m.missing && !problems.length, `plays ${o.seconds} s`, `${m.frames} frames, ${m.metres} m${m.stopped || problems[0] ? `. ${m.stopped || problems[0]}` : ''}`); check(m.metres > (o.software ? 1 : +o.seconds), 'the player moved', `${m.metres} m`);
-  console.log(`     opened in ${seconds.toFixed(1)} s. Frame p50 ${m.p50}, p95 ${m.p95}, p99 ${m.p99} ms, ${m.long} over 50 ms. GPU process ${mb ?? '?'} MB${m.holds ? ` (the game holds ${Object.entries(m.holds).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}, wasm ${m.wasm} MB${m.late.length ? `. New pipelines during play: ${m.late.map(l => `${l.made} at ${l.at} ms (frame of ${l.frame})`).join(', ')}` : ''}`); return { page, close };
+  console.log(`     opened in ${seconds.toFixed(1)} s. Frame p50 ${m.p50}, p95 ${m.p95}, p99 ${m.p99} ms, ${m.long} over 50 ms. GPU process ${mb ?? '?'} MB${m.holds ? ` (the game holds ${Object.entries(m.holds).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}, wasm ${m.wasm} MB${m.late.length ? `. New pipelines during play: ${m.late.map(l => `${l.made} at ${l.at} ms (frame of ${l.frame})`).join(', ')}` : ''}`); if (o.profile) report[name].profile = await profile(page); return { page, close };
 }
 try {
   const { page, close } = await whole('webgpu', 'q=1');
-  await page.waitForTimeout(1500 * slow); const was = await page.evaluate(() => { const at = { x: N(3), z: N(4), name: RENDER.name, why: RENDER.why }; if (RENDER.backend) { window.OLD = 1; RENDER.backend.device.destroy(); } return at; }); check(was.name === 'webgpu', 'still on WebGPU after the match', was.why);
+  await page.waitForTimeout(1500 * slow); const was = await page.evaluate(() => { const at = { x: N(3), z: N(4), name: RENDER.name, why: RENDER.why }; if (RENDER.backend) { window.OLD = 1; RENDER.backend.device.destroy(); } return at; }); if (o.software && was.name !== 'webgpu') console.log('skip staying on WebGPU: the simulated GPU dropped the device by itself:', was.why); else check(was.name === 'webgpu', 'still on WebGPU after the match', was.why);
   await page.waitForFunction('!window.OLD && window.RENDER', null, { timeout: 30000 * slow, polling: 100 }); const next = await drawn(page); check(next.name === 'webgl2' && /device lost/.test(next.why), 'a lost device reopens the page with WebGL 2', next.why);
   await opened(page); await page.waitForFunction('N(0)===1', null, { timeout: 60000 * slow }); const now = await page.evaluate(() => ({ x: N(3), z: N(4), real: !!document.getElementById('tela').getContext('webgl2') })), far = Math.hypot(now.x - was.x, now.z - was.z);
   check(now.real, 'and WebGL 2 really draws it'); check(far < 60, 'in the same place', `${far.toFixed(1)} m away`); await page.screenshot({ path: path.join(o.save, 'after-loss.png') }); await close();

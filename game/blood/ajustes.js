@@ -1,4 +1,4 @@
-import { guarda } from './comando.js?v=1b2e422f4820';
+import { guarda } from './comando.js?v=6d169eba9d0b';
 // Um bit por efeito, na ordem de Sem.de em blood/jogo/pintor.blood. O celular só tem o brilho.
 export const EFEITOS = { brilho: 1, cantos: 2, ar: 4, borrao: 8, reflexo: 16 };
 const entre = (a, b) => v => typeof v === 'number' && v >= a && v <= b, um = (...l) => v => l.includes(v), LADOS = { true: [1024, 0, 2048], false: [1024, 0, 3072] };

@@ -1,9 +1,9 @@
 import { liga as ligaSom } from './som.js?v=6ff2326a8386';
 import { ligaMapa } from './mapa.js?v=f8856cb0f205';
 import { ligaPainel } from './painel.js?v=f345f50a79d5';
-import { ligaComando, guarda } from './comando.js?v=1b2e422f4820';
-import { coleta, ligaColeta } from './coleta.js?v=4550b8b53665';
-import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAjustes } from './ajustes.js?v=763be41cde07';
+import { ligaComando, guarda } from './comando.js?v=6d169eba9d0b';
+import { coleta, ligaColeta } from './coleta.js?v=a85a34ba778b';
+import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAjustes } from './ajustes.js?v=0152a29e3522';
 import { ligaSala } from './sala.js?v=d7608ea6742a';
 import { abre as abreApertado } from '../js/aperto.js';
 import { pergunta } from '../js/dialogo.js';
@@ -232,7 +232,7 @@ let mirando = null; const semMira = () => { if (!mirando) return; mirando.classL
 for (const b of document.querySelectorAll('button[data-k]')) {
   const k = b.dataset.k; let dedo = null;
   b.addEventListener('pointerdown', v => { v.preventDefault(); usaDedo(); try { b.setPointerCapture(v.pointerId); } catch { } b.classList.add('on'); dedo = { id: v.pointerId, x: TELA.x(v), y: TELA.y(v) };
-    if (k === 'KeyP') { if (performance.now() - comando.voltou() > 400) comando.pausa(); /* o segundo toque em Voltar cai aqui */ } else if (k === 'Oficina') oficina.abre(); else if (k === 'Mira') { if (mirando) semMira(); else { mirando = b; b.classList.add('ligado'); tecla('Mira', 1); } } else tecla(k, 1); });
+    if (k === 'KeyP') { if (v.timeStamp - comando.voltou() > 400) comando.pausa(); /* o segundo toque em Voltar cai aqui; vale a hora do toque, que a página travada atende tarde */ } else if (k === 'Oficina') oficina.abre(); else if (k === 'Mira') { if (mirando) semMira(); else { mirando = b; b.classList.add('ligado'); tecla('Mira', 1); } } else tecla(k, 1); });
   b.addEventListener('pointermove', v => { if (k !== 'Fogo' || dedo?.id !== v.pointerId) return; const x = TELA.x(v) - dedo.x, y = TELA.y(v) - dedo.y; dedo.x += x; dedo.y += y; if (x || y) comando.olha(x * 2.4, y * 2.4); });
   for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, v => { if (dedo?.id !== v.pointerId) return; dedo = null; b.classList.remove('on'); if (k !== 'Mira' && k !== 'KeyP' && k !== 'Oficina') tecla(k, 0); });
 }

@@ -49,7 +49,7 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, opt,
   const naOficina = () => oficina().aberta();
   const dbg = $('dbg'), desiste = () => { dbg.firstChild.textContent = 'Desbugar'; dbg.classList.remove('ab'); };
   dbg.onclick = () => { if (!dbg.classList.contains('ab')) { dbg.firstChild.textContent = 'Soltar o boneco?'; dbg.classList.add('ab'); return; } desiste(); faz(() => e.jogo_desbuga(jogo)); joga(); }; dbg.onblur = desiste;
-  $('play').onclick = $('segue').onclick = joga; $('sai').onclick = () => { if (estado === 'pause') { voltou = performance.now(); joga(); } };
+  $('play').onclick = $('segue').onclick = joga; $('sai').onclick = v => { if (estado === 'pause') { voltou = v.timeStamp; joga(); } };
   const qb = [...document.querySelectorAll('[data-q]')].filter(b => b.closest('#ops')), marca = q => qb.forEach(b => b.classList.toggle('on', +b.dataset.q === q)); qb.forEach(b => b.onclick = () => { opt.q = +b.dataset.q; grava(); marca(opt.q); qualidade(opt.q); });
   const esc = $('esc'), dizEsc = () => $('escn').textContent = esc.value + '%'; esc.max = nitidez.maximo; esc.value = opt.esc || nitidez.inicio; dizEsc(); esc.oninput = dizEsc; esc.onchange = () => { opt.esc = +esc.value; grava(); nitidez.muda(opt.esc); };
   $('sens').value = opt.sens; $('sens').oninput = v => { opt.sens = +v.target.value; grava(); }; $('inv').checked = !!opt.inv; $('inv').onchange = v => { opt.inv = v.target.checked ? 1 : 0; grava(); };

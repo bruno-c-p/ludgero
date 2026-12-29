@@ -13,7 +13,7 @@ const barras = [...menu.querySelectorAll('input[type=range]')], enche = i => i.s
 
 // A casca: #menu[data-aba] diz qual painel está aberto. Sem data-aba é a capa. Na pausa sempre há um aberto.
 const abas = [...menu.querySelectorAll('[role=tab]')], paineis = [...menu.querySelectorAll('.tab')], dialogo = $('dialogo'), LISTA = '.item[data-sub],.item[data-grupo]';
-let ligado = false, abriu_ = 0, desceu = 0, ultimo = null, veio = null;
+let ligado = false, abriu_ = 0, noMenu = false, ultimo = null, veio = null;
 const texto = e => !!e?.matches?.('input:not([type=range],[type=checkbox],[readonly])'), naPausa = () => menu.classList.contains('pause'), painel = () => menu.dataset.aba && $(menu.dataset.aba);
 const alvos = (r = dialogo.hidden ? painel() : dialogo) => [...(r || menu).querySelectorAll(r ? 'button,input,.rola' : 'nav button'), ...(r === dialogo ? [] : $('aviso').querySelectorAll('button'))].filter(e => !e.disabled && e.offsetParent && (!e.matches('.rola') || e.scrollHeight > e.clientHeight + 1));
 const atual = () => painel()?.querySelector('.col .item:is(.on,[aria-current=true])');
@@ -77,9 +77,9 @@ addEventListener('keydown', e => {
   else if ((k === 'KeyQ' || k === 'KeyE') && painel() && dialogo.hidden) faz = () => { if (!e.repeat) passaAba(k === 'KeyE' ? 1 : -1); };
   if (faz) { e.preventDefault(); e.stopPropagation(); faz(); }
 }, true);
-addEventListener('pointerdown', e => { desceu = performance.now(); poeModo(e.pointerType === 'mouse' ? 'teclas' : 'toque'); }, true);
+addEventListener('pointerdown', e => { noMenu = ligado; poeModo(e.pointerType === 'mouse' ? 'teclas' : 'toque'); }, true);
 // o dedo que tocou em Pausa sobe já em cima do menu, e esse clique cairia no botão Voltar
-addEventListener('click', e => { if (!e.detail || !menu.contains(e.target)) return; if (desceu < abriu_) { e.preventDefault(); e.stopPropagation(); return; }
+addEventListener('click', e => { if (!e.detail || !menu.contains(e.target)) return; if (!noMenu) { e.preventDefault(); e.stopPropagation(); return; }
   const b = e.target.closest('button,input'); if (b && alvos().includes(b)) foca(b, false); // o Safari não dá foco a botão clicado
 }, true);
 menu.addEventListener('click', () => garante(false)); menu.addEventListener('focusin', e => { if (dialogo.hidden && !abas.includes(e.target) && e.target !== $('sai')) ultimo = e.target; dicas(); });

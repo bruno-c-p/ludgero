@@ -13,7 +13,7 @@ const barras = [...menu.querySelectorAll('input[type=range]')], enche = i => { i
 
 // A casca: #menu[data-aba] diz qual painel está aberto. Sem data-aba é a capa. Na pausa sempre há um aberto.
 const abas = [...menu.querySelectorAll('[role=tab]')], paineis = [...menu.querySelectorAll('.tab')], dialogo = $('dialogo'), LISTA = '.item[data-sub],.item[data-grupo],.item[data-parte]';
-/** Tabs that do something when they open and close, by name: { open, close, spin }. */
+/** Tabs that do something when they open and close, by name: { open, close, spin }. @type {Record<string, any>} */
 export const SCREENS = {};
 let outra = null, ligado = false, abriu_ = 0, noMenu = false, ultimo = null, veio = null;
 const texto = e => !!e?.matches?.('input:not([type=range],[type=checkbox],[type=color],[readonly])'), naPausa = () => menu.classList.contains('pause'), painel = () => menu.dataset.aba && $(menu.dataset.aba);

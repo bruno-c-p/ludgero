@@ -29,15 +29,15 @@ const FIXOS = [
 if (tem('--json')) { console.log(JSON.stringify([...COMPLETA, ...RAPIDA, ...FIXOS])); process.exit(0); }
 
 function carregamento() {
-  const js = ['game/blood/index.html', 'game/blood/ponte.js', 'game/blood/rede.js', 'game/blood/ajudantes.js', 'game/blood/aperta.js', 'game/js/aperto.js', 'blood/jogo/aperto.blood'].map(f => le(f).replace(/\?v=[0-9a-f]+/g, ''));
+  const js = ['game/blood/index.html', 'game/blood/ponte.js', 'game/blood/rede.js', 'game/blood/ajudantes.js', 'game/blood/aperta.js', 'game/js/aperto.js', 'blood/jogo/aperto.blood'].map(f => le(f).replace(/\?v=[0-9a-f]*/g, ''));
   const pedidos = fs.readdirSync(path.join(RAIZ, 'blood/jogo')).filter(f => f.endsWith('.blood')).sort().flatMap(f => le('blood/jogo/' + f).split('\n').filter(l => !/^\s*\/\//.test(l) && /Pagina\.(pede|abre|fotos|cabe)|chegada|jogo_chegou|jogo_foto/.test(l)).map(l => f + l.trim()));
   return soma(JSON.stringify([js, pedidos, le('pipeline/blood/cedo.json'), Object.keys(JSON.parse(le('pipeline/blood/pacotes.json'))), le('tests/blood/abertura.mjs')]));
 }
 
 const PASTA = process.env.LUDGERO_TESTES || (fs.existsSync('/mnt/project-files') ? '/mnt/project-files/testes' : path.join(os.homedir(), '.cache/ludgero-testes'));
-const DEPENDE = ['game', 'servidor/src', 'servidor/wrangler.jsonc', 'servidor/package-lock.json'];
+const DEPENDE = le('servidor/published.txt').trim().split('\n');
 const usados = t => [t.arquivo, ...(t.usa || [])], TESTES = [...new Set(['tests', ...FIXOS.flatMap(usados)])];
-const semMudanca = () => !git('status', '--porcelain', '--', ...DEPENDE, ...TESTES, 'blood', 'pipeline/blood'), limpo = semMudanca();
+const semMudanca = () => !git('status', '--porcelain', '--', ...DEPENDE, ...TESTES, 'pipeline/blood'), limpo = semMudanca();
 const arvore = (...l) => git('rev-parse', ...l.map(f => 'HEAD:' + f));
 const CONTEUDO = arvore(...DEPENDE), COMMIT = git('rev-parse', '--short', 'HEAD');
 const retrato = () => arvore(...DEPENDE, ...TESTES), RETRATO = retrato();
@@ -118,6 +118,7 @@ function guarda(t, r) {
 }
 
 const t0 = Date.now(), VAGAS = Math.max(2, +process.env.VAGAS || os.cpus().length), MEMORIA = Math.max(7, os.freemem() / 2 ** 30 * .85), resultado = new Map();
+if (fila.some(t => t.sala || !t.no || t.nome.startsWith('propriedades'))) try { execFileSync(process.execPath, ['pipeline/blood/versao.mjs', '--confere'], { cwd: RAIZ, encoding: 'utf8', stdio: 'pipe' }); } catch (x) { sai(2, (x.stderr + x.stdout).trim()); }
 const portas = new Set(fila.flatMap(t => [...(t.sala ? [PORTA] : []), ...(t.portas || [])]));
 for (const p of portas) if (await ocupada(p)) sai(2, `A porta ${p} já está em uso. Fecha o wrangler que ficou aberto e roda de novo.`);
 if (fila.some(t => !t.no && le(t.arquivo).includes('--use-angle=metal'))) await conferePlaca();

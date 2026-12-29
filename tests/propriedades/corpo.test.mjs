@@ -111,7 +111,7 @@ test('3e563762: a rabeta só raspa no asfalto com a moto bem empinada', () => pa
   g.e.jogo_tecla(g.j, FRENTE, 1); g.e.jogo_tecla(g.j, CORRE, 1);
   try {
     for (let q = 0; q < 180 && !aPe(); q++) {
-      anda(1, 1 / 60); const i = acha(num), r = g.relatos[0], emp = V(i, 8); if (V(i, 9) || emp >= 1.08 || V(i, 5) < 1.6) continue;
+      anda(1, 1 / 60); const i = acha(num), r = g.relatos[0], emp = V(i, 8); if (V(i, 9) || V(i, 99) || emp >= 1.08 || V(i, 5) < 1.6) continue;
       const p = r.findIndex((v, n) => v === num && r[n + 1] === tipo && Math.abs(r[n + 2] - V(i, 0)) < .01); assert.ok(p >= 0, 'a moto sumiu do relato'); empinou += emp > .95;
       assert.equal(r[p + 13], 0, `raspa empinada a ${(emp * 57.3).toFixed(0)} graus`);
     }

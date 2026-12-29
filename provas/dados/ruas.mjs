@@ -1,4 +1,4 @@
-import fs from 'fs'; import { execFileSync } from 'child_process'; import { fileURLToPath } from 'url'; import { canteiros } from '../../pipeline/blood/canteiro.mjs';
+import fs from 'fs'; import { execFileSync } from 'child_process'; import { fileURLToPath } from 'url'; import { medianRoads as canteiros } from '../../pipeline/blood/canteiro.mjs';
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url)), MUTA = process.argv.includes('--muta');
 const mundo = fs.readFileSync(RAIZ + 'blood/jogo/mundo.blood', 'utf8');
 const k = n => +mundo.match(new RegExp(`const ${n}: \\w+ = (-?[\\d.]+)`))[1];

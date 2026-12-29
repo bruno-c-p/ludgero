@@ -1,7 +1,7 @@
-import { cria } from './serie_forma.js'; import { suave } from './geo.js';
-export const EIXO = { zd: 1.197, zt: -1.246, r: .280, xd: .672, xt: .672 };
-export const ARCO = { d: { z: 1.190, y: .290, r: .325 }, t: { z: -1.246, y: .290, r: .325 } };
-export const PAR = { volumes: 2, cintura: 0.95, arcos: [ARCO.d, ARCO.t],
+import { create } from './serie_forma.js'; import { smoothstep } from './geo.js';
+export const AXLE = { zd: 1.197, zt: -1.246, r: .280, xd: .672, xt: .672 };
+export const ARCH = { d: { z: 1.190, y: .290, r: .325 }, t: { z: -1.246, y: .290, r: .325 } };
+export const PAR = { volumes: 2, waist: 0.95, arches: [ARCH.d, ARCH.t],
   W: [[0.2, 0.785], [0.35, 0.804], [0.5, 0.812], [0.65, 0.798], [0.78, 0.781], [0.9, 0.747], [1, 0.706], [1.12, 0.658], [1.24, 0.607], [1.36, 0.547]],
   Pb: [[-1.8, -0.180], [-1.5, -0.090], [-1, -0.030], [-0.4, -0.009], [0.4, -0.001], [1.1, -0.009], [1.5, -0.050], [1.9, -0.151]],
   Pc: [[-1.6, -0.111], [-1.1, -0.034], [-0.5, 0.022], [0.1, 0.043], [0.8, 0.054]],
@@ -12,4 +12,4 @@ export const PAR = { volumes: 2, cintura: 0.95, arcos: [ARCO.d, ARCO.t],
   teto: [[-1.4, 1.313], [-1.1, 1.380], [-0.7, 1.422], [-0.3, 1.434], [0, 1.418], [0.2, 1.382], [0.4, 1.317]],
   brisa: [[0.9, 1.018], [1, 0.845], [1.12, 0.662], [1.24, 0.477], [1.34, 0.317]],
   k: { c2: 0.059, c4: 0.148, f2: 0.183, f4: 0.213, b2: 0.154, t2: 0.036, t4: 0.078, r2: 0.060, r4: 0.100, v2: 0.156, v4: 0.111, cl: 0.119, fl: 0.124, rl: 0.104, bl: 0.077, tl: 0.099, vl: 0.121, cf: 0.066, tb: 0.055, tv: 0.058, ct: 0.061, cc: 0.053, pl: 0.012, pk: 0.036, as: 0.021 } };
-export const forma = cria(PAR, (f, x, y, z) => { const q = Math.max(suave(1.42, 1.56, z), suave(-1.50, -1.62, z)); return q > 0 ? f - (z > 0 ? .022 : .010) * q * suave(.532, .492, y) : f; });
+export const shape = create(PAR, (f, x, y, z) => { const q = Math.max(smoothstep(1.42, 1.56, z), smoothstep(-1.50, -1.62, z)); return q > 0 ? f - (z > 0 ? .022 : .010) * q * smoothstep(.532, .492, y) : f; });

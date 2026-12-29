@@ -1,5 +1,5 @@
-import { add, mix, mix3, spline, len, sub, dot, norm, clamp, normalDe, suave } from './geo.js';
-export const EIXO = { zd: 1.267, zt: -1.133, r: .322, xd: .652, xt: .64 }, VB = .62;
+import { add, mix, mix3, spline, len, sub, dot, norm, clamp, normalOf, smoothstep } from './geo.js';
+export const AXLE = { zd: 1.267, zt: -1.133, r: .322, xd: .652, xt: .64 }, VB = .62;
 const E = [
   [.330, 1.660, .300, .325, 1.620, .28, .30, 1.60, 2.2, 0, 0],
   [.450, 1.768, .310, .440, 1.712, .28, .30, 1.60, 2.2, 0, 0],
@@ -29,31 +29,31 @@ const E = [
   [.335, -1.775, .360, .330, -1.700, .35, .30, -1.66, 2.3, 0, 0]];
 const T = [0]; for (let i = 1; i < E.length; i++) T.push(T[i - 1] + (Math.hypot(E[i][0] - E[i - 1][0], E[i][1] - E[i - 1][1]) + Math.hypot(E[i][2] - E[i - 1][2], E[i][3] - E[i - 1][3], E[i][4] - E[i - 1][4])) / 2);
 const TT = T.at(-1), est = spline(T.map(t => t / TT), E); export const NOS = T.map(t => t / TT);
-export function corpo(u, v) {
+export function body(u, v) {
   u = clamp(u, -.02, 1.02); const [cy, cz, bx, by, bz, sx, sy, sz, n, L, bar] = est(u), a = Math.abs(v), s = Math.sign(v) || 1;
   if (a <= VB) { const f = a / VB * Math.PI / 2, c = Math.cos(f), i = Math.sin(f), r = Math.pow(Math.pow(Math.max(c, 0), n) + Math.pow(i, n), -1 / n), h = Math.max(c, 0) * r; return [s * bx * i * r * (1 - L * h), by + (cy - by) * h, bz + (cz - bz) * h]; }
   const t = (a - VB) / (1 - VB); return [s * (bx + (sx - bx) * t * t * t + bar * Math.sin(Math.PI * Math.min(t * 1.15, 1)) ** .8), mix(by, sy, t), mix(bz, sz, t)];
 }
-const ACC = [0]; { let p = corpo(0, 0); for (let i = 1; i <= 800; i++) { const q = corpo(i / 800, 0); ACC.push(ACC[i - 1] + len(sub(q, p))); p = q; } }
-export const arco = u => { const x = clamp(u) * 800, i = Math.min(799, x | 0); return mix(ACC[i], ACC[i + 1], x - i); };
-export function gruda(q, S = corpo) {
+const ACC = [0]; { let p = body(0, 0); for (let i = 1; i <= 800; i++) { const q = body(i / 800, 0); ACC.push(ACC[i - 1] + len(sub(q, p))); p = q; } }
+export const wheelArch = u => { const x = clamp(u) * 800, i = Math.min(799, x | 0); return mix(ACC[i], ACC[i + 1], x - i); };
+export function stick(q, S = body) {
   let b = 1e9, u = 0, v = 0; for (let i = 0; i <= 60; i++) for (let j = -20; j <= 20; j++) { const d = len(sub(S(i / 60, j / 20), q)); if (d < b) { b = d; u = i / 60; v = j / 20; } }
   for (let k = 0; k < 20; k++) { const e = 1e-4, p = S(u, v), r = sub(q, p), a = sub(S(u + e, v), p).map(x => x / e), c = sub(S(u, v + e), p).map(x => x / e), A = dot(a, a), B = dot(a, c), C = dot(c, c), D = A * C - B * B || 1, x = dot(a, r), y = dot(c, r); u = clamp(u + clamp((C * x - B * y) / D, -.03, .03)); v = clamp(v + clamp((A * y - B * x) / D, -.05, .05), -1, 1); }
-  return { u, v, p: S(u, v), n: normalDe(S, u, v) };
+  return { u, v, p: S(u, v), n: normalOf(S, u, v) };
 }
-function paralama(R, K, Lp, farol) {
-  const rz = R.map(p => { const g = gruda(p); return add(g.p, g.n, -.006); }), t = [0]; for (let i = 1; i < R.length; i++) t.push(t[i - 1] + (len(sub(rz[i], rz[i - 1])) + 2 * Math.hypot(K[i][0] - K[i - 1][0], K[i][1] - K[i - 1][1]) + len(sub(Lp[i], Lp[i - 1]))) / 4);
+function fender(R, K, Lp, headlight) {
+  const rz = R.map(p => { const g = stick(p); return add(g.p, g.n, -.006); }), t = [0]; for (let i = 1; i < R.length; i++) t.push(t[i - 1] + (len(sub(rz[i], rz[i - 1])) + 2 * Math.hypot(K[i][0] - K[i - 1][0], K[i][1] - K[i - 1][1]) + len(sub(Lp[i], Lp[i - 1]))) / 4);
   const s = spline(t.map(x => x / t.at(-1)), R.map((_, i) => [...rz[i], ...K[i], ...Lp[i]]));
   const base = (u, v) => { const q = s(u), r = [q[0], q[1], q[2]], l = [q[5], q[6], q[7]], a = [mix(r[0], l[0], .42), q[3], q[4]], xo = l[0] + .014, b = [xo, mix(q[3], l[1], .34), mix(q[4], l[2], .34)], w = 1 - v; return [0, 1, 2].map(i => w * w * w * r[i] + 3 * w * w * v * a[i] + 3 * w * v * v * b[i] + v * v * v * l[i]); };
-  return farol ? (u, v) => farol(base(u, v), base, u, v) : base;
+  return headlight ? (u, v) => headlight(base(u, v), base, u, v) : base;
 }
-export const FAROL = { x: .555, y: .640, z: 1.782, r: .104, inc: .10 };
-const O = [.555, .42, 1.40], EF = norm([.0, Math.sin(FAROL.inc), Math.cos(FAROL.inc)]);
-export const eixoFarol = EF;
-const copo = p => { const d = sub(p, [FAROL.x, FAROL.y, FAROL.z]), h = dot(d, EF), r = len(sub(d, EF.map(x => x * h))), a = r - FAROL.r, b = h, k = .012; const x = Math.max(a + k, 0), y = Math.max(b + k, 0); return Math.min(Math.max(a, b) + k, 0) + Math.hypot(x, y) - k; };
+export const HEADLIGHT = { x: .555, y: .640, z: 1.782, r: .104, inc: .10 };
+const O = [.555, .42, 1.40], EF = norm([.0, Math.sin(HEADLIGHT.inc), Math.cos(HEADLIGHT.inc)]);
+export const headlightAxle = EF;
+const cup = p => { const d = sub(p, [HEADLIGHT.x, HEADLIGHT.y, HEADLIGHT.z]), h = dot(d, EF), r = len(sub(d, EF.map(x => x * h))), a = r - HEADLIGHT.r, b = h, k = .012; const x = Math.max(a + k, 0), y = Math.max(b + k, 0); return Math.min(Math.max(a, b) + k, 0) + Math.hypot(x, y) - k; };
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * h * k / 6; };
-const comFarol = p => {
-  const d = norm(sub(p, O)), L = len(sub(p, O)); if (dot(d, norm(sub([FAROL.x, FAROL.y, FAROL.z], O))) < .35) return p; const f = s => smin(s, copo(add(p, d, s)), .075); if (f(0) >= 0) return p;
+const withHeadlight = p => {
+  const d = norm(sub(p, O)), L = len(sub(p, O)); if (dot(d, norm(sub([HEADLIGHT.x, HEADLIGHT.y, HEADLIGHT.z], O))) < .35) return p; const f = s => smin(s, cup(add(p, d, s)), .075); if (f(0) >= 0) return p;
   let a = 0, b = .3; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(m) < 0) a = m; else b = m; } return add(p, d, (a + b) / 2);
 };
 const RD = [[.66, .30, .665], [.67, .42, .685], [.685, .54, .735], [.68, .71, .85], [.62, .79, .95], [.50, .828, 1.155], [.45, .815, 1.28], [.40, .76, 1.44], [.355, .70, 1.60], [.325, .62, 1.70], [.312, .52, 1.735], [.305, .42, 1.72], [.30, .34, 1.66]];
@@ -62,5 +62,5 @@ const LD = [[.755, .275, .90], [.76, .38, .915], [.765, .475, .945], [.768, .575
 const RT = [[.675, .33, -.637], [.685, .46, -.652], [.70, .625, -.72], [.70, .773, -.84], [.69, .83, -.97], [.65, .86, -1.12], [.585, .848, -1.275], [.50, .765, -1.48], [.45, .66, -1.60], [.405, .54, -1.69], [.385, .43, -1.715], [.37, .34, -1.70]];
 const KT = [[.32, -.655], [.47, -.67], [.66, -.735], [.82, -.85], [.885, -.97], [.92, -1.13], [.905, -1.29], [.82, -1.50], [.70, -1.655], [.56, -1.755], [.44, -1.79], [.345, -1.775]];
 const LT = [[.765, .285, -.775], [.765, .39, -.78], [.768, .50, -.82], [.77, .60, -.885], [.772, .665, -.975], [.772, .703, -1.115], [.772, .68, -1.24], [.772, .615, -1.355], [.768, .54, -1.43], [.76, .46, -1.475], [.745, .385, -1.50], [.72, .325, -1.51]];
-export const arcoD = LD.map(p => [p[2], p[1]]), arcoT = LT.map(p => [p[2], p[1]]);
-export const dianteiro = paralama(RD, KD, LD, comFarol), traseiro = paralama(RT, KT, LT);
+export const archD = LD.map(p => [p[2], p[1]]), archT = LT.map(p => [p[2], p[1]]);
+export const frontPart = fender(RD, KD, LD, withHeadlight), rearView = fender(RT, KT, LT);

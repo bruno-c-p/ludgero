@@ -139,7 +139,7 @@ node tests/blood/android.mjs      # opens as on an Android with a limited GPU, a
 node tests/blood/arvores.mjs      # the light phone mesh must not remove a tree, shrub or nearby part
 node tests/blood/trajes.mjs       # intact, damaged and complete car: the three programs render the same as the earlier single program
 node tests/blood/pausa.mjs        # when paused the game stops rendering, resumes when needed, and never stops in a room
-node tests/blood/slow_shaders.mjs # the page stays alive while a slow GPU builds the programs one at a time, like Firefox on Windows
+node tests/blood/slow_shaders.mjs # the page stays alive while a slow GPU builds the programs one at a time, like Firefox on Windows; --touch as on a phone, --stuck when the GPU never answers
 node tests/startup/measure.mjs --browser=<executable> --kind=firefox   # times the startup in a real browser: screens, WebGL calls and stalls
 node tests/blood/benchmark.mjs    # the Benchmark button in Opções, from start to finish, on a simulated phone
 node tests/blood/academia.mjs     # two players: one trains and the other sees the muscle (with `npm run dev` in servidor/)

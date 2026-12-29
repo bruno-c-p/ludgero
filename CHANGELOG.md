@@ -2,8 +2,9 @@
 
 ## Próxima versão
 
-**Abertura no Windows**
+**Abertura**
 - O jogo abre mais rápido no computador, principalmente no Firefox, e a página não fica mais parada na logo nem em 92% enquanto a placa de vídeo prepara os desenhos. A tela mostra quantos já ficaram prontos.
+- No celular a página também não fica mais parada na logo enquanto a placa prepara os desenhos. E se a placa nunca responder, o jogo para de esperar e abre assim mesmo.
 
 **Pausa com abas**
 - A pausa agora é uma tela só, com abas no topo: Jogo, Sala, Opções e Ajuda. Os controles e os créditos ficam em Ajuda, separados em a pé, no veículo e drone. A hora e o dinheiro aparecem no topo.

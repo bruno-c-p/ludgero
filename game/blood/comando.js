@@ -1,4 +1,3 @@
-import { FROTA } from '../js/frota/catalogo.js';
 import { VERSAO } from '../js/versao.js';
 const $ = i => document.getElementById(i), raiz = document.documentElement, corta = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const guarda = { get(k, d) { try { return JSON.parse(localStorage.getItem('gtasl_' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('gtasl_' + k, JSON.stringify(v)); } catch { } } };
@@ -58,28 +57,15 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, qual
     (sozinho ||= ritmo(fraco ? { ...guarda.get('ritmo', {}), liga: true } : guarda.get('ritmo', null), dobra, r => guarda.set('ritmo', r), fraco, n => faz(() => e.jogo_dobra_vezes(jogo, n))))(ms);
   };
 
-  const nomes = [...Object.keys(FROTA), 'bici'], surge = k => { const i = nomes.indexOf(k); let avisou = false, vezes = 0; const tenta = () => faz(() => { if (e.jogo_surge(jogo, i)) return painel.toast('Apareceu: ' + (FROTA[k]?.ficha.nome || 'Bicicleta')); if (!avisou) { avisou = true; painel.toast('Já vem...'); } if (++vezes < 150) setTimeout(tenta, 100); }); tenta(); };
-  const tempo = (c, h, t) => { faz(() => e.jogo_tempo(jogo, c, h)); painel.toast(t); };
-  const CH = { ...Object.fromEntries(Object.entries(FROTA).flatMap(([k, c]) => [c.codigo || []].flat().map(q => [q, () => surge(k)]))), MOTO: () => surge('cg160'), BICI: () => surge('bici'), CHUVA: () => tempo(1, -1, 'São Pedro ouviu.'), SOL: () => tempo(0, 14, 'Solzão!'), NOITE: () => tempo(-1, 21, 'Boa noite!'), SANTO: () => { faz(() => e.jogo_perdoa(jogo)); painel.toast('Ficha limpa.'); }, ENCRENCA: () => faz(() => e.jogo_encrenca(jogo)) };
-  const NOMES = Object.keys(CH), MAIOR = Math.max(...NOMES.map(c => c.length)); let seq = '', espera = null;
-  const usa = c => { clearTimeout(espera?.t); espera = null; seq = ''; if (mapa().aberto()) { mapa().abre(false); prende(); } if (estado === 'pause') joga(); CH[c](); };
-  const noP = l => { if (estado !== 'pause') return false; const i = seq.lastIndexOf('P'), t = seq + l; return NOMES.some(c => { for (let j = 0; j <= i; j++) if (c.startsWith(t.slice(j))) return true; return false; }); };
-  function codigo(l) {
-    seq = (seq + l).slice(-MAIOR); if (espera) { espera.r += l; if (!NOMES.some(c => c.startsWith(espera.r))) { usa(espera.c); seq = l; return true; } }
-    const c = NOMES.find(c => seq.endsWith(c)); if (!c) return false;
-    if (NOMES.some(d => d !== c && d.startsWith(c))) espera = { c, r: c, t: setTimeout(() => estado === 'play' ? usa(c) : espera = null, 1200) }; else usa(c); return true;
-  }
-
   addEventListener('keydown', v => {
     if (v.repeat || estado === 'load') return; const k = v.code, campo = v.target.tagName === 'INPUT'; if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'AltLeft'].includes(k) && estado === 'play') v.preventDefault();
-    let cod = false; if (v.key.length === 1 && !v.metaKey && !v.ctrlKey && !naOficina() && (estado === 'play' || !campo && noP(v.key.toUpperCase()))) cod = codigo(v.key.toUpperCase());
     if (naOficina()) { if (['Escape', 'Tab', 'KeyP', 'KeyF'].includes(k)) { v.preventDefault(); oficina().fecha(); } return; }
     if (k === 'Tab' && estado === 'play' && !mapa().aberto()) { oficina().abre(); return; }
     if (k === 'KeyM' && estado === 'play') { mapa().abre(); if (mapa().aberto()) document.exitPointerLock?.(); else prende(); return; }
     if (k === 'Escape' && estado === 'play' && painel.balcao.aberto()) { faz(() => e.jogo_fecha_balcao(jogo)); return; }
-    if (k === 'Escape' || k === 'KeyP') { if (mapa().aberto()) { mapa().abre(false); prende(); } else if (estado === 'play') pausa(); else if (estado === 'pause' && k === 'KeyP' && !campo && !cod) joga(); return; }
+    if (k === 'Escape' || k === 'KeyP') { if (mapa().aberto()) { mapa().abre(false); prende(); } else if (estado === 'play') pausa(); else if (estado === 'pause' && k === 'KeyP' && !campo) joga(); return; }
     if (estado === 'play' && painel.balcao.aberto() && !mapa().aberto()) { const n = +/^(?:Digit|Numpad)([1-9])$/.exec(k)?.[1]; if (n) { painel.balcao.escolhe(n - 1); return; } }
-    if (estado !== 'play' || v.metaKey) return; if (mapa().aberto()) { if (k === 'Enter') vai(); return; } if (!(cod && k === 'KeyZ')) tecla(k, 1);
+    if (estado !== 'play' || v.metaKey) return; if (mapa().aberto()) { if (k === 'Enter') vai(); return; } tecla(k, 1);
   });
   addEventListener('keyup', v => tecla(v.code, 0)); addEventListener('blur', solta); addEventListener('contextmenu', v => v.preventDefault());
   addEventListener('mousedown', v => { if (estado !== 'play' || naOficina() || mapa().aberto() || document.body.classList.contains('dedo')) return; if (document.pointerLockElement !== tela) { arrasta = true; prende(); } if (v.button === 0) tecla('Fogo', 1); if (v.button === 2) tecla('Mira', 1); });

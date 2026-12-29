@@ -37,13 +37,15 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, opt,
   const solta = () => { for (const [k, s] of apertadas) if (s.size) { s.clear(); manda(k, 0); } mira = false; faz(() => e.jogo_anda(jogo, 0, 0)); };
   const prende = () => { if (document.body.classList.contains('dedo')) return; try { tela.requestPointerLock?.()?.catch?.(() => { }); } catch { } };
   const poe = s => { estado = s; solta(); document.body.classList.toggle('jogando', s === 'play'); faz(() => e.jogo_estado(jogo, s === 'play' ? 1 : s === 'pause' ? 2 : 0)); };
-  function pausa() { if (estado !== 'play') return; oficina().fecha(); poe('pause'); document.exitPointerLock?.(); raiz.classList.add('pausa'); $('menu').className = 'on pause'; $('play').textContent = 'Voltar pro jogo'; }
+  function pausa() { if (estado !== 'play') return; oficina().fecha(); poe('pause'); document.exitPointerLock?.(); raiz.classList.add('pausa'); $('menu').className = 'on pause'; $('play').textContent = 'Voltar pro jogo'; desiste(); }
   function joga() {
     TELA.cheia();    som()?.initAudio(); if (!pronto()) { quer = true; $('menu').className = ''; $('loading').style.display = ''; return; } const capa = estado !== 'pause' && estado !== 'play';
     if (capa && !indo && $('menu').classList.contains('on')) { indo = true; prende(); $('menu').classList.add('sai'); $('fade').className = 'on'; setTimeout(() => { joga(); setTimeout(() => $('fade').className = '', 140); }, 470); return; }
     poe('play'); raiz.classList.remove('pausa'); $('menu').className = ''; painel.mostra(); prende(); if (capa) som()?.sfx.bell();
   }
   const naOficina = () => oficina().aberta();
+  const dbg = $('dbg'), desiste = () => { dbg.textContent = 'Desbugar'; dbg.classList.remove('ab'); };
+  dbg.onclick = () => { if (!dbg.classList.contains('ab')) { dbg.textContent = 'Soltar o boneco?'; dbg.classList.add('ab'); return; } desiste(); faz(() => e.jogo_desbuga(jogo)); joga(); }; dbg.onblur = desiste;
   $('play').onclick = joga; for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { for (const t of document.querySelectorAll('.tab')) t.classList.toggle('on', t.id === b.dataset.tab && !t.classList.contains('on')); };
   const qb = [...document.querySelectorAll('[data-q]')].filter(b => b.closest('#ops')), marca = q => qb.forEach(b => b.classList.toggle('on', +b.dataset.q === q)); qb.forEach(b => b.onclick = () => { opt.q = +b.dataset.q; grava(); marca(opt.q); qualidade(opt.q); });
   const esc = $('esc'), dizEsc = () => $('escn').textContent = esc.value + '%'; esc.max = nitidez.maximo; esc.value = opt.esc || nitidez.inicio; dizEsc(); esc.oninput = dizEsc; esc.onchange = () => { opt.esc = +esc.value; grava(); nitidez.muda(opt.esc); };

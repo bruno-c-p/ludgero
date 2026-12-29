@@ -14,7 +14,7 @@ function projeto(t) {
   const grava = (f, texto) => { const a = path.join(raiz, f); fs.mkdirSync(path.dirname(a), { recursive: true }); fs.writeFileSync(a, texto); };
   const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...a], { cwd: raiz });
   const commit = (f, texto) => { if (f) grava(f, texto); git('add', '-A'); git('commit', '-qm', 'x'); };
-  for (const f of VAZIOS) grava(f, 'x\n'); for (const f of ['cedo', 'pacotes']) grava(`pipeline/blood/${f}.json`, '{}');
+  for (const f of VAZIOS) grava(f, 'x\n'); for (const f of ['cedo', 'pacotes']) grava(`pipeline/blood/${f}.json`, '{}'); grava('pipeline/blood/versao.mjs', "if (process.env.VELHO) { console.error('Run pipeline/blood/compila.sh'); process.exit(1); }"); grava('servidor/published.txt', 'game\nblood\nservidor/src\nservidor/wrangler.jsonc\nservidor/package-lock.json\n');
   for (const f of fs.readdirSync(path.join(import.meta.dirname, 'blood'))) grava('tests/blood/' + f, falso(f));
   for (const f of ['tests/quadros/teste.mjs', 'tests/roda.teste.mjs', 'tests/propriedades/rua.test.mjs', 'pipeline/frota/arquivo.mjs']) grava(f, falso(f));
   fs.copyFileSync(path.join(import.meta.dirname, 'roda.mjs'), path.join(raiz, 'tests/roda.mjs')); git('init', '-q'); commit();
@@ -44,8 +44,14 @@ describe('roda.mjs', { concurrency: 4 }, () => {
     commit('README.md', 'outro\n'); assert.deepEqual((await roda(DOIS)).rodou, []);
     commit('tests/blood/pausa.mjs', falso('pausa.mjs') + '\n'); assert.deepEqual((await roda(DOIS)).rodou, ['pausa']);
     commit('game/blood/jogo.wasm', 'outro\n'); assert.deepEqual((await roda(DOIS)).rodou, DOIS);
+    commit('blood/jogo/aperto.blood', 'outro\n'); assert.deepEqual((await roda(DOIS)).rodou, DOIS); assert.deepEqual((await roda(DOIS)).rodou, []);
     grava('game/blood/jogo.wasm', 'fora do commit\n'); assert.deepEqual((await roda(DOIS)).rodou, DOIS); assert.deepEqual((await roda(DOIS)).rodou, DOIS);
     commit(); assert.deepEqual((await roda(DOIS)).rodou, DOIS);
+  });
+
+  test('does not run the game with an old jogo.wasm, and says what to run', async t => {
+    const { roda } = projeto(t), r = await roda(DOIS, { VELHO: '1' });
+    assert.equal(r.codigo, 2); assert.deepEqual(r.rodou, []); assert.match(r.texto, /Run pipeline\/blood\/compila\.sh/); assert.deepEqual((await roda(['executor'], { VELHO: '1' })).rodou, ['executor']);
   });
 
   test('falha não é guardada e apaga o que tinha passado', async t => {

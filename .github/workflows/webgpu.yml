@@ -2,7 +2,7 @@ name: WebGPU shaders
 # Experimental and not a required check: production draws with WebGL 2 only.
 on:
   pull_request:
-    paths: ['experiments/webgpu/**', 'game/blood/jogo.wasm', 'provas/desenho/banca.mjs', '.github/actions/blood/**', '.github/workflows/webgpu.yml']
+    paths: ['experiments/webgpu/**', 'blood/**', 'provas/desenho/banca.mjs', '.github/actions/blood/**', '.github/workflows/webgpu.yml']
 permissions:
   contents: read
 concurrency: { group: 'webgpu-${{ github.ref }}', cancel-in-progress: true }
@@ -18,6 +18,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: 22 }
+      - uses: ./.github/actions/wasm
       - uses: actions/cache@v4
         id: naga
         with: { path: ~/.cargo/bin/naga, key: 'naga-${{ env.NAGA_VERSION }}-ubuntu-24.04' }
@@ -40,6 +41,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: 22 }
+      - uses: ./.github/actions/wasm
       - uses: ./.github/actions/blood
       - run: pipx install uv==0.14.0 # the headless session opens one photo with Pillow through uv
       - name: Check one place on a software GPU, without times

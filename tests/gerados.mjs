@@ -1,7 +1,10 @@
-import { execFileSync } from 'child_process'; import path from 'path';
-const ROOT = path.resolve(import.meta.dirname, '..'), git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 }), status = () => git('status', '--porcelain', '--', 'game', 'pipeline/blood');
-if (status()) { console.log('There are uncommitted changes in game/ or pipeline/blood/. Commit them and run again.'); process.exit(2); }
-const FIX = 'Generated files out of date. Run node pipeline/blood/versao.mjs and commit what it changes.';
-try { execFileSync(process.execPath, ['pipeline/blood/versao.mjs', '--confere'], { cwd: ROOT, stdio: 'inherit' }); } catch { console.log(FIX); process.exit(1); }
-const stale = status(); if (stale) { console.log(`${FIX}\n${stale}`); process.exit(1); }
-console.log('Hashes and packs up to date');
+import { execFileSync } from 'child_process'; import fs from 'fs'; import path from 'path'; import { GENERATED, blank, isStamped } from '../pipeline/blood/adopt.mjs';
+// Generated files in git make every open pull request conflict with every merge, so this refuses them. The publish step builds them.
+const ROOT = path.resolve(import.meta.dirname, '..'), files = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 }).split('\0'), errors = [];
+const kept = files.filter(f => GENERATED.includes(f) || f === 'pipeline/blood/built.json');
+if (kept.length) errors.push(`Generated files committed: ${kept.join(', ')}.\n  Fix: git rm --cached ${kept.join(' ')}`);
+const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), filled = files.filter(f => isStamped(f) && fs.existsSync(path.join(ROOT, f)) && blank(read(f)) !== read(f));
+if (filled.length) errors.push(`Hashes, import map or preload list filled in: ${filled.join(', ')}.\n  Fix: pipeline/blood/compila.sh, then commit those files. git keeps ?v= empty.`);
+try { execFileSync(process.execPath, ['pipeline/blood/versao.mjs', '--confere', '--no-wasm'], { cwd: ROOT, stdio: 'inherit' }); } catch { errors.push('Startup packs out of date.\n  Fix: pipeline/blood/compila.sh, then commit what changes in game/blood/pac, *.b.bin and pipeline/blood/pacotes.json.'); }
+if (errors.length) { console.log(errors.join('\n')); process.exit(1); }
+console.log('No generated file or filled-in hash in git, and the packs are up to date');

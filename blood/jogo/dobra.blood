@@ -138,11 +138,11 @@ priv fn Dobra.textos(d: Dobra) -> Vec<(str, str)> {
     let l: Vec<(str, str)> = []
     if d.curta {
         let i = "vec3 nitida_(vec2 u){"
-        l.push((cabeca("", [VS_QUEM]), cabeca("", ["#define FOLGA_ .03\n#define NIB_ 2.4\n", DA_TELA, t.clone(), FS_DOBRA.replace(i, "vec3 nitida_(vec2 u){vec2 p_=u/uJ.xy-.5,f_=p_-floor(p_);f_*=(1.-f_)*4.;meio_=max(f_.x,f_.y);return texture(uCor,u).rgb;}\n#define NIT_ .85\nvec3 cubica_(vec2 u){"), SOMBRA_DO_CARRO, FIM_DOBRA])))
-        l.push((cabeca("", [VS_CURTA]), cabeca("", ["#define FOLGA_ .03\n#define NIB_ 2.4\n", DA_TELA, t.clone(), FS_CURTA])))
-        l.push((cabeca("", [VS_VOLTA]), cabeca("", ["#define FOLGA_ .03\n#define NIB_ 2.4\n", DA_TELA, t.clone(), NO_CHAO, SOMBRA_DO_CARRO, FS_CURTA.replace("fim_();}", "sombra_carro_();fim_();}")])))
+        l.push((cabeca("", [VS_QUEM]), cabeca("", ["#define FOLGA_ .03\n#define NIB_ 2.4\n", SCREEN_GLSL, t.clone(), FS_DOBRA.replace(i, "vec3 nitida_(vec2 u){vec2 p_=u/uJ.xy-.5,f_=p_-floor(p_);f_*=(1.-f_)*4.;meio_=max(f_.x,f_.y);return texture(uCor,u).rgb;}\n#define NIT_ .85\nvec3 cubica_(vec2 u){"), SOMBRA_DO_CARRO, FIM_DOBRA])))
+        l.push((cabeca("", [VS_CURTA]), cabeca("", ["#define FOLGA_ .03\n#define NIB_ 2.4\n", SCREEN_GLSL, t.clone(), FS_CURTA])))
+        l.push((cabeca("", [VS_VOLTA]), cabeca("", ["#define FOLGA_ .03\n#define NIB_ 2.4\n", SCREEN_GLSL, t.clone(), NO_CHAO, SOMBRA_DO_CARRO, FS_CURTA.replace("fim_();}", "sombra_carro_();fim_();}")])))
     } else {
-        l.push((cabeca("", [VS_TELA.replace("ZTELA", "0.")]), cabeca("", ["#define NIT_ .85\n#define FOLGA_ 0.\n#define NIB_ .9\n", DA_TELA, t.clone(), FS_DOBRA, SOMBRA_DO_CARRO, FIM_DOBRA])))
+        l.push((cabeca("", [VS_TELA.replace("ZTELA", "0.")]), cabeca("", ["#define NIT_ .85\n#define FOLGA_ 0.\n#define NIB_ .9\n", SCREEN_GLSL, t.clone(), FS_DOBRA, SOMBRA_DO_CARRO, FIM_DOBRA])))
     }
     l
 }

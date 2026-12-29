@@ -1,3 +1,4 @@
+import { SMALL } from './drawing.js?v=';
 import { SOMAS, CEDO, CEDO_CELULAR, CEDO_COMPUTADOR, WASM } from './somas.js?v=';
 const base = new URL('.', import.meta.url), qs = new URLSearchParams(location.search), sem = (qs.get('sem') || '').split(',');
 const somas = new Map(); for (const [pasta, l] of Object.entries(SOMAS)) for (const x of l.split('|')) { const [n, s] = x.split(' '); somas.set(pasta + n, s); }
@@ -17,7 +18,9 @@ export const abriu = () => { try { if (ESTA && !falhou && !(localStorage[MARCA] 
 const URGE = 6;
 // Pedido que não anda: o fetch não desiste sozinho, e um só parado segurava a abertura para sempre. Desiste com 20 s sem chegar nada em pedido nenhum, ou quando este já tinha
 // começado e parou por 60 s enquanto os outros andam. O que ainda não começou espera: em rede lenta, o servidor pode estar mandando um arquivo de cada vez.
-const abertos = new Set(); let chegou = Date.now(), volta_ = chegou;
+const abertos = new Set(); let chegou = Date.now(), volta_ = chegou, bytes = 0;
+/** Bytes received so far, for the loading screen. */
+export const received = () => bytes;
 setInterval(() => { const t = Date.now(); if (t - volta_ > 9000) { chegou = t; for (const a of abertos) a.t = t; } volta_ = t; for (const a of abertos) if (a.veio && t - a.t > 60000 || t - a.t > 20000 && t - chegou > 20000) a.c.abort(Object.assign(new Error('parou no meio'), { fila: t - chegou <= 20000 })); }, 3000);
 /** @returns {Promise<[Response, Uint8Array<ArrayBuffer>[]]>} */
 async function vigia(u, o, usa) {
@@ -25,7 +28,7 @@ async function vigia(u, o, usa) {
   const a = { c: new AbortController(), t: Date.now() }, anda = () => { a.t = chegou = Date.now(); }; abertos.add(a);
   try {
     const r = await fetch(u, { ...o, signal: a.c.signal }); anda(); const c = r.ok && usa ? r.clone() : r; if (c !== r) usa(r); const l = [], q = r.ok && c.body?.getReader();
-    if (q) for (; ;) { const { done, value } = await q.read(); if (done) break; anda(); a.veio = true; l.push(value); }
+    if (q) for (; ;) { const { done, value } = await q.read(); if (done) break; anda(); bytes += value.length; a.veio = true; l.push(value); }
     return [r, l];
   } finally { abertos.delete(a); }
 }
@@ -52,7 +55,7 @@ const comeca = c => { indo++; traz(c).then(() => { indo--; faltam[c.g]--; ultimo
 const anda = () => { while (indo < JUNTOS && espera.length) { const c = espera[0]; if (faltam.slice(0, c.g).some(n => n > 2)) return; espera.shift(); comeca(c); } };
 export function busca(u, k = 0) { const c = adiantados.get(u); if (!c || k) return baixa(u, k); adiantados.delete(u); return c.p; }
 if (!sem.includes('cedo')) {
-  const celular = matchMedia('(pointer:coarse)').matches || qs.has('toque') || qs.has('leve'), so = celular ? CEDO_CELULAR : CEDO_COMPUTADOR;
+  const celular = SMALL, so = celular ? CEDO_CELULAR : CEDO_COMPUTADOR;
   for (const [letra, turnos] of /** @type {[string, string[]][]} */ ([['D', CEDO], [celular ? 'L' : 'P', so]])) turnos.forEach((x, g) => { if (x) x.split(';').forEach((t, i) => {
     const l = t.split('|').map(u => { const a = /** @type {{ u: string, p: Promise<Blob>, ok: (b: Blob) => void, nao: (x: unknown) => void }} */ ({ u }); a.p = new Promise((ok, nao) => { a.ok = ok; a.nao = nao; }); a.p.catch(() => { }); adiantados.set(u, a); return a; });
     for (const c of l.length > 1 && sem.includes('pacotes') ? l.map(a => [a]) : [l]) { espera.push({ l: c, g, nome: `pac/${letra}${g}.${i}.bin` }); faltam[g]++; }

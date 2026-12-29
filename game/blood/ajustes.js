@@ -44,8 +44,13 @@ export function ligaAjustes({ opt, bordas, amostras, presa, celular, muda, reope
   recarrega.querySelector('button').onclick = () => location.reload();
   for (const b of ops.querySelectorAll('[data-op=bordas] button')) b.hidden = !bordas.includes(+b.dataset.v);
   for (const x of ops.querySelectorAll(celular ? '.so-computador' : '.so-celular')) x.hidden = true;
+  // what the option in focus does: in the third column, or in a strip at the bottom on phones
+  const [title, help, applies] = ops.querySelector('.lado').children;
+  const explain = row => { if (!row) return; title.innerHTML = row.querySelector('.titulo,.botao').innerHTML; help.textContent = row.dataset.help; applies.textContent = row.dataset.applies ?? 'Vale na hora'; applies.toggleAttribute('data-pending', !!row.dataset.applies); /* changing class or hidden here would wake the observer in menu.js, which scrolls to the focus */ };
+  const explainTarget = ev => explain(ev.target.closest('[data-help]')); for (const t of ['focusin', 'click']) ops.addEventListener(t, explainTarget); ops.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse') explainTarget(ev); });
+  for (const row of ops.querySelectorAll('[data-help]')) (row.matches('.stepper') ? row : row.querySelector('input,button')).setAttribute('aria-description', row.dataset.help);
   const abas = [...ops.querySelectorAll('[data-grupo]')], grupos = [...ops.querySelectorAll('.grupo')];
-  const abre = k => { for (const b of abas) { b.classList.toggle('on', b.dataset.grupo === k); b.setAttribute('aria-pressed', b.dataset.grupo === k); } for (const g of grupos) g.hidden = g.id !== k; ops.querySelector('.corpo').scrollTop = 0; };
+  const abre = k => { for (const b of abas) { b.classList.toggle('on', b.dataset.grupo === k); b.setAttribute('aria-pressed', b.dataset.grupo === k); } for (const g of grupos) g.hidden = g.id !== k; ops.querySelector('.corpo').scrollTop = 0; explain(document.getElementById(k).querySelector('[data-help]')); };
   for (const b of abas) b.onclick = () => abre(b.dataset.grupo);
   abre('g-graficos'); mostra(); return mostra;
 }

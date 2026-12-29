@@ -17,6 +17,11 @@
 - Cada opção diz o que faz e se vale na hora ou só quando o jogo recarregar: do lado no computador, numa faixa embaixo no celular. Basta passar o mouse ou chegar nela com as setas.
 - Uma linha por opção, com o valor escrito: ‹ Média ›, Ligado ou Desligado, e a porcentagem em cada barra. Setas, Enter e o controle mudam sem sair da linha.
 
+**Sala**
+- A aba Sala tem a cara da pausa: entrar com código ou criar sala na lista, e quem tu vai ser do lado. Quem abre o link de um convite já cai no botão de entrar naquela sala.
+- Na sala, o código aparece grande, com Copiar link, Copiar código e Sair da sala juntos. Do lado estão as seis vagas, com o rosto, o nome e a cor de quem já entrou.
+- Enter no apelido não cria mais uma sala sem querer.
+
 **Oficina, garagem e balcão**
 - A oficina tem a cara da pausa: a lista de partes de um lado, os ajustes do outro, as opções em cartas embaixo e o carro inteiro no meio, em qualquer tamanho de janela. Antes a câmera podia abrir perto demais, com Rodas e Neon na borda.
 - Dá para usar tudo com teclado ou controle, do começo ao fim, e sair com Esc ou B. Antes o controle abria a oficina e não conseguia mais nada.

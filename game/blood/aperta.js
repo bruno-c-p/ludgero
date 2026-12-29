@@ -98,5 +98,5 @@ export function compressorDe(gl) {
   let r = cores(); if (r && !mesa) { motivos.push('ASTC: ' + r); naMao = relevoEmASTC = true; r = cores(); }
   if (r) { motivos.push(r); semCompressao = motivos.join(' · '); console.warn('sem compressão de textura', semCompressao); return null; }
   if (!relevoEmASTC && (r = mede(false, true))) { motivos.push('relevo: ' + r); if (mesa) { semCompressao = motivos.join(' · '); console.warn('sem compressão de textura', semCompressao); return null; } relevoEmASTC = true; }
-  comprime.tipo = mesa ? 'BC' : 'ASTC' + (naMao ? ' pelo processador' : relevoEmASTC ? ' também no relevo' : ''); comprime.motivo = motivos.join(' · '); return comprime;
+  comprime.tipo = mesa ? 'BC' : 'ASTC' + (naMao ? ' pelo processador' : relevoEmASTC ? ' também no relevo' : ''); comprime.motivo = motivos.join(' · '); comprime.pairs = !relevoEmASTC; return comprime;
 }

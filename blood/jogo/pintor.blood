@@ -685,6 +685,7 @@ pub fn Pintor.folhagem(mut p: Pintor) -> bool needs { placa.Gl, placa.Pagina } {
         let velha = if k == 0 { p.t_mato[0] } else { p.t_retrato[k - 1] }
         let n = if k == 0 { p.recortada(velha, placa.SRGBA8, 2048 / menor, 2048 / menor, true, false, aceita) } else { p.recortada(velha, placa.RGBA8, 1152 / menor, 2160 / menor, false, k == 2 && menor == 2, aceita) }
         p.mato_feito[k] = n != 0
+        if k > 0 && n != 0 { placa.Gl.aperta_foto(n, 1152 / menor, 2160 / menor, 0, 0) }
         let t = if k == 0 && n != 0 { p.separa(n, 2048 / menor, placa.BORDA) } else { n }
         if n == 0 {
             certo = false

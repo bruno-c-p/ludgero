@@ -16,11 +16,11 @@ const SCENES = [
 ];
 const photo = `(()=>{const c=document.getElementById('tela'),o=document.createElement('canvas');T.quadro(.0005);o.width=c.width;o.height=c.height;const g=o.getContext('2d',{willReadFrequently:true});g.drawImage(c,0,0);const d=g.getImageData(0,0,o.width,o.height).data,W=32,H=18,q=new Array(W*H*3).fill(0),n=new Array(W*H).fill(0);for(let y=0;y<o.height;y+=2)for(let x=0;x<o.width;x+=2){const k=(y*H/o.height|0)*W+(x*W/o.width|0),i=(y*o.width+x)*4;n[k]++;for(let e=0;e<3;e++)q[k*3+e]+=d[i+e]}return{q:q.map((v,i)=>v/n[i/3|0]),url:o.toDataURL('image/jpeg',.9)}})()`;
 
-/** Both pages draw the same number of frames after the place is ready, or the player would be caught in another gesture. One page goes through every scene in the same order, so that the weather and the traffic of one do not leak into the comparison. */
+/** The clock stands still, because the game draws lots by the second it opened in, and pigeons, clothes and gestures would differ. Both pages draw the same number of frames after the place is ready, or the player would be caught in another gesture. One page goes through every scene in the same order, so that the weather and the traffic of one do not leak into the comparison. */
 async function album(hold, broken = false) {
   const p = await b.newPage({ viewport: { width: 960, height: 540 } }); p.on('pageerror', x => errors.push(String(x))); p.on('console', m => m.type() === 'error' && !/favicon|\/sala\//.test(m.location().url) && errors.push(m.text().slice(0, 300)));
   await p.addInitScript(([hold, now, broken]) => {
-    const G = WebGL2RenderingContext.prototype, held = new WeakSet(), link = G.linkProgram, ask = G.getProgramParameter, late = Date.now() - now, clock = Date.now; Date.now = () => clock() - late; window.HELD = 0; window.LINKED = 0;
+    const G = WebGL2RenderingContext.prototype, held = new WeakSet(), link = G.linkProgram, ask = G.getProgramParameter; Date.now = () => now; window.HELD = 0; window.LINKED = 0;
     G.linkProgram = function (q) { LINKED++; if (window.READY && hold) { held.add(q); HELD++; } return link.call(this, q); };
     G.getProgramParameter = function (q, k) { return k === 0x91B1 && held.has(q) ? false : ask.call(this, q, k); };
     if (!broken) return;

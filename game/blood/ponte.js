@@ -1,15 +1,15 @@
 import { liga as ligaSom } from './som.js?v=f61fd84bd20b';
-import { ligaMapa } from './mapa.js?v=ba73ab054dcf';
-import { ligaPainel } from './painel.js?v=d439ccd72ad7';
+import { ligaMapa } from './mapa.js?v=2e78446f4274';
+import { ligaPainel } from './painel.js?v=c8d8af3526ac';
 import { ligaComando, guarda } from './comando.js?v=d0a041f95275';
 import { coleta, ligaColeta } from './coleta.js?v=fced92a194d0';
-import { ligaSala } from './sala.js?v=e09cf0545d69';
+import { ligaSala } from './sala.js?v=0110655eb65f';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=8b604f788e55';
 import { nomeDaPlaca, formatoDaCena, placaFraca } from './aparelho.js?v=23f6ec9e591e';
 import { tiraTabelas, poeTabelas } from './tabelas.js?v=59898d711a3e';
 import { poupa } from './poupa.js?v=f5c19b343ac5';
-import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=f6062ae3cdf1';
+import { abriu, busca, chegaram, existe, programa, VERSAO } from './rede.js?v=365c578676b5';
 import { compressorDe, semCompressao } from './aperta.js?v=665d388f4c80';
 window.VIVA = 1; const nasceu = performance.now(); try { delete sessionStorage.ludgero_volta; } catch { }
 const tela = document.getElementById('tela'), qs = new URLSearchParams(location.search), ditos = [];
@@ -208,7 +208,7 @@ const oficina = { aberta: () => !!posta?.aberta(), fecha: () => posta?.fecha(), 
   if (posta) return posta.abre(); if (trazendo) return; trazendo = true;
   try {
     const estilo = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'oficina.css?v=479712895ef8' }), chegou = new Promise((s, n) => { estilo.onload = s; estilo.onerror = n; }); document.head.append(estilo);
-    const [m] = await Promise.all([import('./oficina.js?v=6da8e9233300'), chegou.catch(x => { estilo.remove(); throw x; })]); posta = m.ligaOficina({ e, jogo, guarda, tela, faz: f => fila.push(f), comando: () => comando, toast: painel.toast }); posta.abre();
+    const [m] = await Promise.all([import('./oficina.js?v=dc82078aac02'), chegou.catch(x => { estilo.remove(); throw x; })]); posta = m.ligaOficina({ e, jogo, guarda, tela, faz: f => fila.push(f), comando: () => comando, toast: painel.toast }); posta.abre();
   } catch { painel.toast('A oficina não carregou. Tenta de novo.'); } finally { trazendo = false; }
 } };
 $('ofab').onclick = () => oficina.abre();

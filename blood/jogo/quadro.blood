@@ -23,7 +23,9 @@ pub fn Jogo.tri(mut j: Jogo, n: u32, off: u32, copias: i32) needs { placa.Gl } {
     j.tris += (n / 3).to_u64() * copias.to_u64()
 }
 
-const RAIO: [f32; 3] = [28.0, 105.0, 380.0]
+pub const RAIO: [f32; 3] = [28.0, 105.0, 380.0]
+const RAIO_MEDIO: [f32; 3] = [28.0, 90.0, 220.0]
+const RAIO_CURTO: [f32; 3] = [28.0, 60.0, 120.0]
 
 priv fn luz_de(c: Ceu, x: f32, y: f32, z: f32, r: f32, lado: i32) -> [f32; 16] {
     let l = c.luz
@@ -150,7 +152,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     j.noite.acostuma(x, y, z, c.noite, limita(j.tempo - j.posou, 0.0, 0.1))
     j.noite.acompanha(x, z)
     j.anoitece(pl, x, y, z, c.noite, aceso)
-    j.tinta(39, c.rebate, 0.0)
+    j.tinta(39, c.rebate, RAIO[2] / j.raio[2] - 1.0)
     j.tinta(22, c.rebate_parede, 0.0)
     let andou = modulo(c.elev - j.ceu_visto)
     if j.ceu_passo == 0 && (andou > 1.0 || modulo(j.tempo_.chuva - j.chuva_vista) > 0.08) || andou > 4.0 {
@@ -195,15 +197,13 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     placa.Gl.liga_tex(0, placa.T2, j.p.t_praca)
     for k in 0..2u64 { placa.Gl.liga_tex(12 + k.to_u32(), placa.T2, j.p.placas[k]) }
     j.tons.liga(2)
-    j.manda(j.p.parede)
-    quadras(mut j, pl, x, z, COMUM)
-    detalhe(mut j, pl, x, z, COMUM)
+    paredes(mut j, pl, x, z)
     j.manda(j.p.vitrine)
-    quadras(mut j, pl, x, z, VITRINE)
-    detalhe(mut j, pl, x, z, VITRINE)
+    quadras(mut j, pl, x, z, VITRINE, .Tudo)
+    detalhe(mut j, pl, x, z, VITRINE, .Tudo)
     j.manda(j.p.cidade)
     ruas_de_pe(mut j, pl, x, z)
-    detalhe(mut j, pl, x, z, RESTO)
+    detalhe(mut j, pl, x, z, RESTO, .Tudo)
     soltas(mut j, pl, false, true, true, 3)
     carros(mut j, pl, x, z, aceso, false, .Outros)
     arvores(mut j, pl, false, 0, false)
@@ -239,7 +239,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     placa.Gl.liga_tex(12, placa.T2, j.p.placas[0])
     j.tabela[38 * 4 + 3] = 1.0
     j.manda(j.p.cidade)
-    detalhe(mut j, pl, x, z, NAO)
+    detalhe(mut j, pl, x, z, NAO, .Tudo)
     carros(mut j, pl, x, z, aceso, true, .Todos)
     j.oculto.vale = false
     j.pinta_claroes(2.0 * tg / h.to_f32())
@@ -249,8 +249,8 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     if junta {
         let v = j.pol.vida
         let dor = std.f32.max(j.pol.dor * 0.7, if v < 25.0 { 0.35f32 + 0.15 * std.f32.sin(j.tempo * 5.0) } else { 0.0f32 })
-        j.junta[0].fecha(j.tabela, j.p.nada, j.p.t_sombra, j.em() != .None, [dor, if j.pol.fim > 0.0 { 1.0 } else { 0.0 }], j.ve_dobrado())
-    } else { j.p.fecha(j.tabela, tw, th, j.ve_dobrado()) }
+        j.junta[0].fecha(j.tabela, j.p.nada, j.p.t_sombra, j.em() != .None, [dor, if j.pol.fim > 0.0 { 1.0 } else { 0.0 }], j.ve_dobrado(), j.sem, j.p.fosca)
+    } else { j.p.fecha(j.tabela, tw, th, j.ve_dobrado(), j.sem) }
     j.anota_dobra(f, vc)
     j.anota_passada()
     j.carta_na_tela(tw, th)
@@ -370,19 +370,17 @@ pub fn cena_de_tras(mut j: Jogo, c: Ceu, pl: [f32; 24], x: f32, z: f32, aceso: b
     for k in 0..2u64 { placa.Gl.liga_tex(12 + k.to_u32(), placa.T2, j.p.placas[k]) }
     j.tons.liga(2)
     if so == NAO || so == 0 {
-        j.manda(j.p.parede)
-        quadras(mut j, pl, x, z, COMUM)
-        detalhe(mut j, pl, x, z, COMUM)
+        paredes(mut j, pl, x, z)
     }
     if so == NAO || so == 1 {
         j.manda(j.p.vitrine)
-        quadras(mut j, pl, x, z, VITRINE)
-        detalhe(mut j, pl, x, z, VITRINE)
+        quadras(mut j, pl, x, z, VITRINE, .Tudo)
+        detalhe(mut j, pl, x, z, VITRINE, .Tudo)
     }
     if so == NAO || so == 2 {
         j.manda(j.p.cidade)
         ruas_de_pe(mut j, pl, x, z)
-        detalhe(mut j, pl, x, z, RESTO)
+        detalhe(mut j, pl, x, z, RESTO, .Tudo)
     }
     if so == NAO || so == 3 { soltas(mut j, pl, false, true, true, 3) }
     if so == NAO || so == 4 { carros(mut j, pl, x, z, aceso, false, .Todos) }
@@ -619,6 +617,19 @@ pub struct Guardada { c: [f32; 3] = [0.0f32; 3], luz: [f32; 3] = [0.0f32; 3], id
 @derive(Copy)
 pub struct Sombreando { k: u64 = 3, m: [f32; 16] = [0.0f32; 16], g: Guardada = Guardada {}, onde: u64 = 0 }
 
+/// Lado do mapa de sombra em pontos (0 é o do aparelho) e até onde ela vai: 0 curta, 1 média, 2 inteira. As três faixas são refeitas no quadro seguinte, que sai inteiro.
+@export("jogo_sombra")
+pub fn muda_sombra(h: u64, lado: u32, longe: u32) needs { placa.Gl } {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        j.p.muda_sombra(lado.to_i32())
+        j.raio = if longe == 0 { RAIO_CURTO } else if longe == 1 { RAIO_MEDIO } else { RAIO }
+        for k in 0..3u64 { j.sombras[k] = [0.0f32; 16] }
+        j.sombreando.k = 3
+        j.dobra.adiantou = false
+        j.dobra.pode = false
+    }
+}
+
 priv fn cabe_na_sombra(peso: f32) -> u64 { if peso > 2.5 { 40000 } else if peso > 1.5 { 60000 } else { 160000 } }
 
 priv fn parcelas(peso: f32, k: u64) -> u64 {
@@ -632,7 +643,7 @@ priv fn estacionado(v: Carrinho) -> bool { v.dono == .Ninguem && modulo(v.vx) + 
 priv fn Jogo.confere_parados(j: Jogo, k: u64, c: [f32; 3]) -> u32 {
     let t = j.soltos.l.len().to_u32() * 7919 + (if k == 0 && j.malhando() { 1u32 } else { 0u32 }) + (if k == 0 && j.arvore_parada() { 2u32 } else { 0u32 })
     for i in 0..j.carros.len() {
-        if hip(j.carros[i].x - c[0], j.carros[i].z - c[2]) > RAIO[k] * 1.5 || !estacionado(j.carros[i]) { continue }
+        if hip(j.carros[i].x - c[0], j.carros[i].z - c[2]) > j.raio[k] * 1.5 || !estacionado(j.carros[i]) { continue }
         t += ((i.to_u32() + 1) * 7919) ^ (((j.carros[i].x + 20000.0) * 8.0).to_u32() * 31 + ((j.carros[i].z + 20000.0) * 8.0).to_u32() * 1009)
     }
     t
@@ -662,7 +673,7 @@ priv fn Jogo.vencidas(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) 
         let vez = k == 0 || (k == 1 && j.dobra.inteiros % 2 == 0) || (k == 2 && j.dobra.inteiros % 6 == 1)
         j.guardadas[k].idade += 1
         if !vez && j.sombras[k][15] != 0.0 && j.pronto { continue }
-        let p: [f32; 3] = [x + f[0] * RAIO[k] * 0.65, y, z + f[2] * RAIO[k] * 0.65]
+        let p: [f32; 3] = [x + f[0] * j.raio[k] * 0.65, y, z + f[2] * j.raio[k] * 0.65]
         let g = j.guardadas[k]
         let d = hip(hip(p[0] - g.c[0], p[2] - g.c[2]), p[1] - g.c[1])
         let l = c.luz[0] * g.luz[0] + c.luz[1] * g.luz[1] + c.luz[2] * g.luz[2]
@@ -672,8 +683,8 @@ priv fn Jogo.vencidas(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) 
             if !(passou && g.malhas != malhas) && (if k == 2 { !passou || g.conta == j.confere_longe(x, z) } else { g.conta == j.confere_parados(k, g.c) }) { continue }
         }
         let nova = Guardada { c: p, luz: c.luz, idade: 0, conta: if k == 2 { j.confere_longe(x, z) } else { j.confere_parados(k, p) }, malhas: malhas }
-        let m = luz_de(c, p[0], p[1], p[2], RAIO[k], j.p.lado_sombra())
-        if k > 0 && !nunca && d < RAIO[k] * 0.8 && l > 0.9998 {
+        let m = luz_de(c, p[0], p[1], p[2], j.raio[k], j.p.lado_sombra)
+        if k > 0 && !nunca && d < j.raio[k] * 0.8 && l > 0.9998 {
             if j.sombreando.k == 3 { j.sombreando = Sombreando { k, m, g: nova, onde: 0 } }
             continue
         }
@@ -775,7 +786,7 @@ priv fn quadra_na_sombra(mut j: Jogo, k: u64, i: u64) {
     let n = faixa_da_sombra(k, j.peso)
     j.oculto.vista.clear()
     for o in l { j.oculto.vista.push(if na_faixa(m, o.caixa) { n + 1 } else { 0u64 }) }
-    for g in 0..3u64 { j.por_obra(i, g, n) }
+    for g in 0..3u64 { j.por_obra(i, g, n, 0.0, 0.0, .Tudo) }
 }
 
 priv fn bloco_na_sombra(mut j: Jogo, k: u64, i: u64) {
@@ -790,7 +801,7 @@ priv fn bloco_na_sombra(mut j: Jogo, k: u64, i: u64) {
     let n = faixa_da_sombra(k, j.peso)
     j.oculto.vista.clear()
     for o in l { j.oculto.vista.push(if na_faixa(m, o.caixa) { n + 1 } else { 0u64 }) }
-    for g in 0..3u64 { marca(mut j.folhas, j.oculto.vista, l, b.peca.vaga, g, 0, n + 1) }
+    for g in 0..3u64 { marca(mut j.folhas, j.oculto.vista, l, b.peca.vaga, g, 0, n + 1, 0.0, 0.0, .Tudo) }
 }
 
 priv fn sombreia_mais(mut j: Jogo, x: f32, z: f32) -> bool needs { placa.Gl } {
@@ -838,7 +849,7 @@ priv fn carro_na_faixa(m: [f32; 16], v: Carrinho) -> bool {
 }
 
 priv fn sombras(mut j: Jogo, x: f32, z: f32, refaz: [bool; 3], vivas: [bool; 3], reparte: bool) needs { placa.Gl } {
-    let lado = j.p.lado_sombra()
+    let lado = j.p.lado_sombra
     placa.Gl.liga(placa.PROFUNDIDADE)
     placa.Gl.sentido(0)
     placa.Gl.escreve_z(1)
@@ -937,11 +948,41 @@ priv fn faixa_de(d: f32) -> u64 { if d < 95.0 { 4 } else if d < 210.0 { 3 } else
 
 const EMENDA: u32 = 1800
 
-priv fn marca(mut folhas: Folhas, vista: [u64], l: [Pedaco], vaga: Vaga, g: u64, de: u64, ate: u64) {
+const PAREDE_CURTA: f32 = 45.0
+
+@derive(Copy)
+enum Distancia { Tudo, Perto, Longe }
+
+priv fn Distancia.tem(t: Distancia, d: f32) -> bool {
+    match t {
+        .Tudo => true
+        .Perto => d <= PAREDE_CURTA
+        .Longe => d > PAREDE_CURTA
+    }
+}
+
+/// No celular a parede de longe usa o material curto da placa fraca, num programa à parte: a janela inteira pesa no programa mesmo onde não aparece.
+priv fn paredes(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
+    let curta = j.tem_longe()
+    j.manda(j.p.parede)
+    quadras(mut j, pl, x, z, COMUM, if curta { .Perto } else { .Tudo })
+    detalhe(mut j, pl, x, z, COMUM, if curta { .Perto } else { .Tudo })
+    if !curta { return }
+    j.manda(j.p.longe[0])
+    quadras(mut j, pl, x, z, COMUM, .Longe)
+    detalhe(mut j, pl, x, z, COMUM, .Longe)
+}
+
+priv fn marca(mut folhas: Folhas, vista: [u64], l: [Pedaco], vaga: Vaga, g: u64, de: u64, ate: u64, x: f32, z: f32, t: Distancia) {
     let (a, b) = (0u32, 0u32)
     for f in de..ate {
         for k in 0..l.len() {
             if f >= vista[k] || l[k].fim[g][f] == l[k].ini[g][f] { continue }
+            if !t.tem(l[k].caixa.longe(x, z)) {
+                folhas.quer(vaga, a, b - a)
+                a = b
+                continue
+            }
             if b > a && l[k].ini[g][f] - b > EMENDA {
                 folhas.quer(vaga, a, b - a)
                 a = l[k].ini[g][f]
@@ -952,15 +993,15 @@ priv fn marca(mut folhas: Folhas, vista: [u64], l: [Pedaco], vaga: Vaga, g: u64,
     folhas.quer(vaga, a, b - a)
 }
 
-priv fn Jogo.por_obra(mut j: Jogo, i: u64, g: u64, n: u64) {
+priv fn Jogo.por_obra(mut j: Jogo, i: u64, g: u64, n: u64, x: f32, z: f32, t: Distancia) {
     if j.cid.quadras[i].perto.fase == .Pronta {
-        marca(mut j.folhas, j.oculto.vista, j.cid.quadras[i].partes.l, j.cid.quadras[i].perto.vaga, g, 0, std.num.min(n + 1, GROSSAS))
-        for f in GROSSAS..n + 1 { marca(mut j.folhas, j.oculto.vista, j.cid.quadras[i].partes.l, j.cid.quadras[i].miudos[f - GROSSAS], g, f, f + 1) }
-    } else { marca(mut j.folhas, j.oculto.vista, j.cid.quadras[i].partes_longe.l, j.cid.quadras[i].longe.vaga, g, 0, n + 1) }
+        marca(mut j.folhas, j.oculto.vista, j.cid.quadras[i].partes.l, j.cid.quadras[i].perto.vaga, g, 0, std.num.min(n + 1, GROSSAS), x, z, t)
+        for f in GROSSAS..n + 1 { marca(mut j.folhas, j.oculto.vista, j.cid.quadras[i].partes.l, j.cid.quadras[i].miudos[f - GROSSAS], g, f, f + 1, x, z, t) }
+    } else { marca(mut j.folhas, j.oculto.vista, j.cid.quadras[i].partes_longe.l, j.cid.quadras[i].longe.vaga, g, 0, n + 1, x, z, t) }
 }
 
-priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) {
-    if g == COMUM { j.folhas.quer(j.longe.vaga, j.longe.fatias.ini[COMUM], j.longe.fatias.quantos(COMUM, 0)) }
+priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64, t: Distancia) {
+    if g == COMUM && t.tem(0.0) { j.folhas.quer(j.longe.vaga, j.longe.fatias.ini[COMUM], j.longe.fatias.quantos(COMUM, 0)) }
     for i in 0..j.cid.quadras.len() {
         let q = j.cid.quadras[i]
         let pc = if q.perto.fase == .Pronta { q.perto } else { q.longe }
@@ -971,6 +1012,7 @@ priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) {
             let grossa = if q.perto.fase == .Pronta { GROSSAS - 1 } else { 4u64 }
             n = std.num.min(n, grossa + q.tem)
             if !j.oculto.vale {
+                if !t.tem(pc.caixa.longe(x, z)) { continue }
                 j.folhas.quer(pc.vaga, pc.fatias.ini[g], pc.fatias.quantos(g, std.num.min(n, grossa)))
                 for f in grossa + 1..n + 1 { j.folhas.quer(q.miudos[f - grossa - 1], q.ini_miudos[f - grossa - 1][g], pc.fatias.fim[g][f] - q.ini_miudos[f - grossa - 1][g]) }
                 continue
@@ -983,13 +1025,13 @@ priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) {
                 }
                 j.oculto.guarda(i)
             }
-            j.por_obra(i, g, n)
+            j.por_obra(i, g, n, x, z, t)
         }
     }
     if g != COMUM { return }
     for i in 0..j.cid.quadras.len() {
         let q = j.cid.quadras[i]
-        if q.perto.fase == .Pronta || q.longe.fase == .Pronta || q.fundo_fim == q.fundo_ini || q.caixa.longe(x, z) > 3000.0 || !ve_caixa(pl, q.caixa) { continue }
+        if q.perto.fase == .Pronta || q.longe.fase == .Pronta || q.fundo_fim == q.fundo_ini || q.caixa.longe(x, z) > 3000.0 || !t.tem(q.caixa.longe(x, z)) || !ve_caixa(pl, q.caixa) { continue }
         j.folhas.quer(j.fundo.vaga, q.fundo_ini, q.fundo_fim - q.fundo_ini)
     }
 }
@@ -1184,7 +1226,7 @@ priv fn nave(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     placa.Gl.desliga(placa.FACES)
 }
 
-priv fn detalhe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) needs { placa.Gl } {
+priv fn detalhe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64, t: Distancia) needs { placa.Gl } {
     for i in 0..j.det.blocos.len() {
         let b = j.det.blocos[i]
         let q = if g == NAO { RESTO } else { g }
@@ -1201,9 +1243,10 @@ priv fn detalhe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64) needs { plac
                 }
                 j.oculto.guarda(lugar)
             }
-            marca(mut j.folhas, j.oculto.vista, l, b.peca.vaga, q, 0, 5)
+            marca(mut j.folhas, j.oculto.vista, l, b.peca.vaga, q, 0, 5, x, z, t)
             continue
         }
+        if !t.tem(d) { continue }
         let n = b.peca.fatias.quantos(q, if b.tipo >= PINTADO && b.tipo < MURO { 4u64 } else { faixa_de(d * j.peso) })
         j.folhas.quer(b.peca.vaga, b.peca.fatias.ini[q], n)
     }

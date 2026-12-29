@@ -22,7 +22,7 @@ Os arquivos pequenos da abertura vêm juntos em pacotes (`game/blood/pac`), e no
 
 `game/blood/aparelho.js` prova, no Android, em que formato de cor a placa pinta, e `game/blood/tabelas.js` tira dos shaders, no Android, as tabelas `const vec3 T[31]=vec3[31](...)`, que a placa Mali recusa: elas viram uniformes. Escreve a tabela sempre só com números, para ele saber ler; `?tabelas` liga isso em qualquer aparelho.
 
-Placa fraca (Mali-G57 e parecidas; `placaFraca`, em `game/blood/aparelho.js`) recebe `#define FRACO` em todo shader e malha de peso 4. Shader novo que cobre muita tela ganha ali um caminho curto. `?fraco` liga em qualquer aparelho, `?fraco=0` desliga, `?peso=1` volta a malha inteira.
+Placa fraca (Mali-G57 e parecidas; `placaFraca`, em `game/blood/aparelho.js`) recebe `#define FRACO` em todo shader e malha de peso 4. Shader novo que cobre muita tela ganha ali um caminho curto. No celular comum, a parede a mais de 45 m usa o material curto dela com a luz inteira (`T_LONGE`, em `turnos.blood`). `?fraco` liga em qualquer aparelho, `?fraco=0` desliga, `?peso=1` volta a malha inteira.
 
 | Arquivo | O que faz |
 | --- | --- |
@@ -128,6 +128,24 @@ O mundo é cortado em pedaços de 512 m, e o jogo só tem na memória os que est
 | `game/blood/piso/N.bin` | asfalto e calçada | `pele.mjs` e `reparte.py` |
 
 Nada que dependa da altura do chão pode ser montado antes de `Mundo.tem` dizer que o pedaço está ali. Continuam inteiros na memória: as listas de prédios e ruas, as paredes que seguram quem bate, a lista das plantas postas à mão, a foto aérea e a máscara de mata.
+
+## Opções
+
+O menu tem quatro grupos: Gráficos, Controles, Som e Privacidade. `game/blood/ajustes.js` lê, confere e grava as escolhas em `gtasl_opt`. O que falta, vem estragado ou o aparelho não aceita vira o padrão, que é o jogo de quem nunca abriu Opções.
+
+| Opção | O que muda | Quando vale |
+| --- | --- | --- |
+| Leve, Médio, Bonito (`q`) | quanta gente e quantos carros, e a nitidez das roupas. Não mexe nas outras opções | na hora; roupas, ao recarregar |
+| Limite de quadros (`limite`) | pula quadros da tela para dar 30 ou 60 por segundo em média | na hora |
+| Suavização de bordas (`bordas`), só no celular | 0, 2 ou 4 amostras. O computador junta quadros no tempo e não usa amostras | ao recarregar |
+| Qualidade das sombras (`sombra`) | lado do mapa: 1024, 2048 e 3072 no computador, 1024, 1536 e 2048 no celular | na hora |
+| Distância das sombras (`longe`) | raio da última faixa: 120, 220 ou 380 m | na hora |
+| Efeitos (`sem`) | um bit para cada efeito desligado, na ordem de `Sem.de`, em `jogo/pintor.blood`. O celular só tem o brilho | na hora |
+| Mostrar FPS (`fps`) | quadros por segundo no canto | na hora |
+
+`?q=`, `?bordas=`, `?escala=` e `?fps` valem mais que a escolha gravada. `?medir`, `?custo` e `?partes` ignoram o limite de quadros. Com limite de 30 o quadro dobrado fica desligado: ele deixaria só 15 quadros inteiros por segundo. Com limite, os quadros por segundo não entram na telemetria, porque diriam a escolha e não o aparelho. Se a página cai no celular, `game/blood/diario.js` apaga a escala, as bordas e a qualidade das sombras.
+
+`node tests/blood/opcoes.mjs` confere cada opção no jogo.
 
 ## Teste longo
 

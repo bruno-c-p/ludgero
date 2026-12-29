@@ -56,7 +56,7 @@ test('953c6728: cliente que acabou de ser atropelado não paga, nem com quem jog
 
 test('dea6d6c5: Ir pra lá com pedido na mão fecha o mapa e avisa que é pela rua, com ou sem ponto marcado', () => paraTodo(4, s => ({ marcado: s.sim(), p: lugar(s) }), noJogo((_, { marcado, p: [x, z] }) => {
   pega(); g.e.jogo_destino(g.j, x, z, marcado ? 1 : 0); let aberto = true; const de = [g.n(3), g.n(4)];
-  const c = ligaComando({ e: g.e, jogo: g.j, fraco: false, faz: f => f(), tela: coisa, painel, mapa: () => ({ aberto: () => aberto, abre: (s = !aberto) => { aberto = s; }, marcado: () => marcado ? [x, z] : null }), som: () => null, qualidade() { }, nitidez: { inicio: 100, maximo: 100, muda() { } }, pronto: () => true, oficina: () => ({ aberta: () => false, fecha() { }, abre() { } }) });
+  const c = ligaComando({ e: g.e, jogo: g.j, fraco: false, faz: f => f(), tela: coisa, painel, mapa: () => ({ aberto: () => aberto, abre: (s = !aberto) => { aberto = s; }, marcado: () => marcado ? [x, z] : null }), som: () => null, opt: { q: 1, sens: 1, inv: 0, limite: 0 }, grava() { }, qualidade() { }, nitidez: { inicio: 100, maximo: 100, muda() { } }, pronto: () => true, oficina: () => ({ aberta: () => false, fecha() { }, abre() { } }) });
   c.poe('play'); anda(2); g.textos[10] = ''; c.vai(); anda(4);
   assert.equal(aberto, false, 'o botão não fez nada: o mapa ficou aberto'); assert.match(g.textos[10], /pela rua/, 'sem recado'); assert.ok(Math.hypot(g.n(3) - de[0], g.n(4) - de[1]) < 3, 'foi direto com o pedido');
 })));

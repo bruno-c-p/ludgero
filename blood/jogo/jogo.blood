@@ -86,7 +86,7 @@ pub struct Jogo {
     lamp_x: f32, lamp_z: f32
     pub ent: Entrega
     tabela: Vec<f32>
-    sombras: Vec<[f32; 16]>, guardadas: Vec<Guardada>, sombreando: Sombreando
+    sombras: Vec<[f32; 16]>, guardadas: Vec<Guardada>, sombreando: Sombreando, pub raio: [f32; 3] = RAIO, pub sem: Sem = Sem {}
     chao_n: Vec<f32>, chao_buf: u32
     chamadas: u32, tris: u64
     pub pontos: Vec<Ponto>, pub balcao: Balcao, pub grana: i32, pub porre: Porre
@@ -257,6 +257,9 @@ pub fn qualidade(h: u64, q: u32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.vi
 /// Lado da cena sobre o lado da tela. A imagem final e o mapinha saem sempre do tamanho da tela.
 @export("jogo_escala")
 pub fn encolhe(h: u64, e: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.escala = limita(e, 0.1, 1.0) } }
+
+@export("jogo_sem_efeitos")
+pub fn tira_efeitos(h: u64, b: u32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.sem = Sem.de(b) } }
 
 @export("jogo_sem_longe")
 pub fn tira_longe(h: u64) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.sem_longe = true } }
@@ -1782,6 +1785,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     let lw = std.num.max(2, (w.to_f32() * j.escala + 0.5).to_i32())
     let lh = std.num.max(2, (h.to_f32() * j.escala + 0.5).to_i32())
     if j.p.rapido { j.p.tamanho(lw, lh) }
+    if j.p.rapido && j.peso <= 2.5 && j.p.longe.len() == 0 { j.p.longe.push(de_dia(T_LONGE)) }
     let na_hora = j.vira_turno(Ceu.as(j.hora, j.tempo_.chuva).noite > 0.02, j.aquece > 0 || j.turnos.ja)
     desenha(mut j, lw, lh, w, h)
     if j.aquece > 1 || (j.aquece == 1 && na_hora) {

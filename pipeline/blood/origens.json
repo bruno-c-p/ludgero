@@ -264,7 +264,7 @@
         "game/data/height.bin",
         "game/data/surf.bin",
         "game/data/mask.webp",
-        "game/blood/pele.bin",
+        "pipeline/raw/ground.bin.gz",
         "pipeline/raw/campo.webp",
         "game/blood/quintal.webp"
       ]
@@ -275,6 +275,7 @@
         "game/blood/piso/*.bin",
         "game/blood/quintal.webp",
         "pipeline/raw/campo.webp",
+        "pipeline/raw/ground.bin.gz",
         "blood/jogo/pele.blood"
       ],
       "rebuild": "node pipeline/blood/pele.mjs, then python3 pipeline/blood/pedacos.py and python3 pipeline/blood/reparte.py",

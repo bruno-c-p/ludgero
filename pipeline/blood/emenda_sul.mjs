@@ -1,6 +1,6 @@
-import fs from 'node:fs'; import path from 'node:path'; import { gunzipSync } from 'node:zlib'; import { execFileSync } from 'node:child_process';
+import fs from 'node:fs'; import path from 'node:path'; import { gunzipSync, gzipSync } from 'node:zlib'; import { execFileSync } from 'node:child_process';
 import { aperta, desaperta } from '../aperta.mjs'; import { splitSkin } from './pele_parte.mjs';
-const [NORTH, WINDOW, OUTPUT] = process.argv.slice(2), Z0 = -3196, SHIFT = 2048, MESH_SPLIT = 4224, BORDER = 4228, B = p => path.join(p, 'game/blood');
+const [NORTH, WINDOW, OUTPUT] = process.argv.slice(2), Z0 = -3196, SHIFT = 2048, MESH_SPLIT = 4224, BORDER = 4228, B = p => path.join(p, 'game/blood'), GROUND = p => path.join(p, 'pipeline/raw/ground.bin.gz');
 const isOld = (x, z) => x > -1110 && x < -1066 && z > 3940 && z < 4002;
 const isSouth = (z, cut) => z >= cut, read = f => { const d = fs.readFileSync(f), n = d.readUInt32LE(0), t = d.subarray(4, 4 + n); return [JSON.parse(t[0] === 31 ? gunzipSync(t) : t), d.subarray(4 + n)]; };
 const assertSame = (a, b, o) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw Error(o + ' differs between the north and the window'); };
@@ -15,10 +15,10 @@ function skin() {
   const partReader = p => { const l = []; return k => l[k] ||= fs.readFileSync(path.join(B(p), 'piso', k + '.bin')); }, blocks = [], counts = [0, 0];
   for (const [w, j, P] of [[0, a, partReader(NORTH)], [1, b, partReader(WINDOW)]]) for (const q of j.blocos) { if (blockIsSouth(q) !== !!w) continue; if (w && q.k === 5) throw Error('new sidewalk in the south: the owner map still has to be merged'); const { p, ...r } = q; blocks.push({ ...r, ...A.append(P(p).subarray(q.at, q.at + q.t)) }); counts[w]++; }
   blocks.sort((p, q) => p.k - q.k);
-  const maps = {}; for (const [k, m] of Object.entries(a.mapas)) if (k !== 'chao') maps[k] = { ...m, ...A.append(ca.subarray(m.at, m.at + m.t)) };
-  const where = [], types = []; for (const [w, j, c] of [[0, a, ca], [1, b, cb]]) for (const q of j.mapas.chao.l) { const d = gunzipSync(c.subarray(q.at, q.at + q.t)), n = d.length / 516;
+  const maps = {}; for (const [k, m] of Object.entries(a.mapas)) maps[k] = { ...m, ...A.append(ca.subarray(m.at, m.at + m.t)) };
+  const where = [], types = []; for (const [w, p] of [[0, NORTH], [1, WINDOW]]) { const d = gunzipSync(fs.readFileSync(GROUND(p))), n = d.length / 516;
     for (let i = 0; i < n; i++) { const o = d.readUInt32LE(i * 4) + w * SHIFT / 16 * 512; if (isSouth((o >> 9) * 16 + Z0, BORDER) !== !!w) continue; where.push(o); types.push(d.subarray(n * 4 + i * 512, n * 4 + i * 512 + 512)); } }
-  maps.chao = { n: where.length, ...A.append(aperta(Buffer.concat([Buffer.from(Uint32Array.from(where).buffer), ...types]), [[0, where.length, 1, 4]])) };
+  fs.writeFileSync(GROUND(OUTPUT), gzipSync(Buffer.concat([Buffer.from(Uint32Array.from(where).buffer), ...types]), { level: 9 }));
   const poles = [...filterRows(a.postes, 6, (l, i) => !isSouth(l[i + 2], BORDER)), ...filterRows(b.postes, 6, (l, i) => isSouth(l[i + 2], BORDER))];
   console.log('ground:', counts.join(' + '), 'blocks,', where.length, 'floor squares,', poles.length / 6, 'postes', splitSkin({ larg: a.larg, blocos: blocks, mapas: maps, postes: poles }, A.all(), B(OUTPUT)));
 }

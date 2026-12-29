@@ -16,18 +16,39 @@ async function open(query, { before, ...options } = {}) {
 }
 const drawer = page => page.workers().find(w => w.url().includes('glworker.js')), path_ = page => page.evaluate(() => PLACA());
 const play = async page => { await page.waitForFunction('window.READY', null, { polling: 100 }); await page.locator('#play:visible').click(); await page.waitForFunction("document.body.classList.contains('jogando')"); };
-/** Waits until the GPU finished everything the page asked for, on either path. */
-const settled = page => page.evaluate(async () => { const { gl } = T, s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); for (const end = performance.now() + 60e3; gl.getSyncParameter(s, gl.SYNC_STATUS) !== gl.SIGNALED;) { if (performance.now() > end) throw Error('the GPU never finished'); await new Promise(r => setTimeout(r, 5)); } });
 const SCENES = { 'square by day': [41, -28, 1.4, 15, 0], 'avenue at night': [60, -85, 2, 22, 0], 'square in the rain': [41, -28, 1.4, 15, 1] };
-async function photos(query) {
-  const { page, errors, close } = await open('&teste' + query), out = {}; await page.waitForFunction('window.T?.jogo'); await page.evaluate(() => T.pronto());
-  for (const [name, [x, z, yaw, hour, rain]] of Object.entries(SCENES)) {
-    await page.evaluate(async ([x, z, yaw, hour, rain]) => { T.e.jogo_tempo(T.jogo, rain, -1); T.e.jogo_vai(T.jogo, x, z, yaw, hour); for (let i = 0; i < 400; i++) { T.quadro(1 / 60); await new Promise(r => setTimeout(r, i % 4 ? 0 : 12)); } }, [x, z, yaw, hour, rain]);
-    await settled(page); await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); out[name] = await page.screenshot(); if (PHOTOS) fs.writeFileSync(path.join(PHOTOS, `${name.replaceAll(' ', '-')}${query.replace(/\W+/g, '-') || '-main'}.png`), out[name]);
-  }
-  const where = await path_(page); await close(); return { out, errors, where };
+/** Runs in the page. A context that sends every call to the usual WebGL and to the worker, so both draw the very same frames. Questions are answered by the usual one. */
+function pairContexts() {
+  window.SECOND = Object.assign(document.createElement('canvas'), { id: 'second' }); window.MISSING = [];
+  window.PAIR = (real, remote) => {
+    window.REMOTE = remote; const known = new WeakMap(), side = (a, k) => a.map(x => x?.pair ? x.pair[k] : x), join = (a, b) => { const o = { pair: [a, b] }; known.set(a, o); return o; }, extensions = {}, gl = {};
+    const both = (a, b, k) => (...args) => { const r = a[k](...side(args, 0)); if (k === 'getUniformLocation' && !r) return null; const s = b[k](...side(args, 1)); if (k === 'getUniformLocation' && !s) MISSING.push(args[1]); return r && typeof r === 'object' ? join(r, s) : r; };
+    const known_ = x => Array.isArray(x) ? x.map(known_) : x && typeof x === 'object' && known.get(x) || x, ask = k => (...args) => known_(real[k](...side(args, 0)));
+    for (const k in real) if (typeof real[k] !== 'function') gl[k] = real[k]; else gl[k] = /^(get(?!UniformLocation)|is|check)/.test(k) || !remote[k] ? ask(k) : both(real, remote, k);
+    const read = gl.readPixels; gl.readPixels = (...a) => typeof a[6] === 'number' ? read(...a) : real.readPixels(...a);
+    gl.getExtension = name => { if (name in extensions) return extensions[name]; const a = real.getExtension(name), b = remote.getExtension(name); if (!a) return extensions[name] = null; const o = {}; for (const k in a) o[k] = typeof a[k] === 'function' && b?.[k] ? both(a, b, k) : a[k]; return extensions[name] = o; };
+    const tela = document.getElementById('tela'); for (const k of ['width', 'height']) { const own = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, k); Object.defineProperty(tela, k, { get: () => own.get.call(tela), set: v => { own.set.call(tela, v); SECOND[k] = v; } }); }
+    return gl;
+  };
 }
-/** Mean difference in percent, and percentage of pixels off by more than 24 of 255. Compares 4x4 averages, because rain and film grain are random. */
+const paired = async page => {
+  await page.addInitScript(pairContexts);
+  await page.route(/\/ponte\.js/, async r => {
+    let body = fs.readFileSync(path.join(ROOT, 'blood/ponte.js'), 'utf8'); const swap = (from, to) => { assert.equal(body.split(from).length, 2, `ponte.js changed, look for: ${from}`); body = body.replace(from, () => to); };
+    swap('openRemote(tela, GL_ATTRIBUTES)', 'openRemote(window.SECOND, GL_ATTRIBUTES)'); swap('if (remote) tela = remote.tela;', ''); swap("const gl = remote?.gl || tela.getContext('webgl2', GL_ATTRIBUTES);", "const gl = window.PAIR(tela.getContext('webgl2', GL_ATTRIBUTES), remote.gl);"); await r.fulfill({ contentType: 'text/javascript', body });
+  });
+};
+/** Draws one more frame of a scene and compares the two canvases, in 0 to 255. */
+const sameFrame = (page, scene) => page.evaluate(async ([x, z, yaw, hour, rain]) => {
+  const rest = ms => new Promise(r => setTimeout(r, ms)), done = async () => { const s = REMOTE.fenceSync(REMOTE.SYNC_GPU_COMMANDS_COMPLETE, 0); REMOTE.flush(); for (const end = performance.now() + 60e3; REMOTE.getSyncParameter(s) !== REMOTE.SIGNALED;) { if (performance.now() > end) throw Error('the worker never finished'); await rest(2); } };
+  T.e.jogo_tempo(T.jogo, rain, -1); T.e.jogo_vai(T.jogo, x, z, yaw, hour); for (let i = 0; i < 300; i++) { T.quadro(1 / 60); if (i % 4 === 3) await done(); }
+  const copy = c => { const o = new OffscreenCanvas(tela.width, tela.height), g = o.getContext('2d', { willReadFrequently: true }); g.drawImage(c, 0, 0, tela.width, tela.height); return [o, g.getImageData(0, 0, tela.width, tela.height).data]; };
+  T.quadro(1 / 60); const [ca, a] = copy(tela); await done(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const [cb, b] = copy(SECOND);
+  let sum = 0, worst = 0, off = 0, light = 0; for (let i = 0; i < a.length; i += 4) { let m = 0; for (let k = 0; k < 3; k++) { const d = Math.abs(a[i + k] - b[i + k]); sum += d; m = Math.max(m, d); light += a[i + k]; } worst = Math.max(worst, m); off += m > 2; }
+  const url = async c => { const u = new Uint8Array(await (await c.convertToBlob()).arrayBuffer()); let t = ''; for (let i = 0; i < u.length; i += 32768) t += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(t); };
+  return { mean: sum / (a.length * .75), worst, off: off / (a.length / 4) * 100, light: light / (a.length * .75), missing: MISSING, refused: REMOTE.refused, draws: T.n(1), pictures: [await url(ca), await url(cb)] };
+}, scene);
+/** Mean difference in percent, and percentage of pixels off by more than 24 of 255. Compares 4x4 averages, so that noise does not count as movement. */
 async function difference(a, b) {
   const page = await browser.newPage();
   const r = await page.evaluate(async l => {
@@ -42,8 +63,13 @@ const CASES = {
     assert.equal(asked.filter(u => /gl(remote|worker|calls)\.js/.test(u)).length, 0); assert.equal(drawer(page), undefined); assert.doesNotMatch(await path_(page), /worker/); assert.deepEqual(errors, []); await close();
   },
   async 'same picture'() {
-    const [main, worker] = await Promise.all([photos(''), photos('&render=worker')]), again = await photos(''); assert.match(worker.where, /desenho em um worker/); assert.match(worker.where, /nenhum desenho recusado/); assert.deepEqual(worker.errors, []);
-    for (const name of Object.keys(SCENES)) { const noise = await difference(main.out[name], again.out[name]), d = await difference(main.out[name], worker.out[name]); console.log(`   ${name}: worker ${d.mean.toFixed(2)}% mean, ${d.off.toFixed(2)}% off; two usual runs ${noise.mean.toFixed(2)}% mean, ${noise.off.toFixed(2)}% off`); assert.ok(d.mean < Math.max(1, noise.mean * 2) && d.off < Math.max(2, noise.off * 2), name); }
+    const { page, errors, close } = await open('&teste&render=worker', { before: paired }); await page.waitForFunction('window.T?.jogo'); await page.evaluate(() => T.pronto());
+    for (const [name, scene] of Object.entries(SCENES)) {
+      const d = await sameFrame(page, scene); console.log(`   ${name}: ${d.draws} draws, mean difference ${d.mean.toFixed(4)} of 255, worst ${d.worst}, ${d.off.toFixed(3)}% of pixels off by more than 2`);
+      if (PHOTOS) d.pictures.forEach((p, i) => fs.writeFileSync(path.join(PHOTOS, `${name.replaceAll(' ', '-')}-${['page', 'worker'][i]}.png`), Buffer.from(p, 'base64')));
+      assert.ok(d.light > 5, `${name} is not blank`); assert.ok(d.off < .1, name); assert.deepEqual([d.missing, d.refused], [[], []]);
+    }
+    assert.deepEqual(errors, []); await close();
   },
   async 'plays, resizes and takes input'() {
     const { page, errors, close } = await open('&render=worker&escala=1'); await play(page); const w = drawer(page); assert.ok(w); await w.evaluate(() => 0);
@@ -53,6 +79,7 @@ const CASES = {
       const shot = await page.screenshot(), corners = await page.evaluate(async u => { const i = await createImageBitmap(await (await fetch(u)).blob()), g = new OffscreenCanvas(i.width, i.height).getContext('2d'); g.drawImage(i, 0, 0); return [[.3, .02], [.98, .5], [.5, .6]].map(([x, y]) => [...g.getImageData(x * i.width | 0, y * i.height | 0, 1, 1).data].slice(0, 3)); }, 'data:image/png;base64,' + shot.toString('base64'));
       assert.ok(corners.every(c => c[0] + c[1] + c[2] > 0), `${width}x${height} painted to the edges: ${JSON.stringify([corners, await at()])}`);
     }
+    const copied = await page.evaluate(() => { const g = new OffscreenCanvas(32, 20).getContext('2d'); g.drawImage(tela, 0, 0, tela.width, tela.height, 0, 0, 32, 20); const d = g.getImageData(0, 0, 32, 20).data; return new Set(new Uint32Array(d.buffer)).size; }); assert.ok(copied > 100, `the garage copies its car photo from the canvas: ${copied} colors`);
     const before = await page.screenshot(); await page.keyboard.down('KeyW'); await page.waitForTimeout(2500); await page.keyboard.up('KeyW'); const moved = await difference(before, await page.screenshot()); assert.ok(moved.off > 5, `walking changes the picture: ${moved.off}`);
     await page.keyboard.press('KeyP'); await page.waitForFunction("!document.body.classList.contains('jogando')"); assert.deepEqual(errors, []); await close();
   },

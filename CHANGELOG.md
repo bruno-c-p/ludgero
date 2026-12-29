@@ -31,6 +31,8 @@
 
 **Sem trapaças**
 - As palavras digitadas no meio do jogo (nome de veículo, CHUVA, SOL, NOITE, SANTO e ENCRENCA) não fazem mais nada, e a lista delas saiu dos Controles.
+- Na sala, só quem criou muda a hora e a chuva. Se essa pessoa sai, passa para quem está na sala há mais tempo.
+- O endereço do jogo com `?teste` não abre mais os comandos de teste.
 
 **Entrar na sala pelo código**
 - Em Com amigos dá para digitar o código da sala e entrar dali mesmo, sem abrir o link. Quem cria a sala vê o código grande, com botão de copiar. Código errado, sala cheia e versão antiga têm aviso.

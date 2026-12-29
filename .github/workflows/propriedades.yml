@@ -1,11 +1,24 @@
 name: Property tests
 on:
   pull_request:
+  push: # two pull requests that merge cleanly can still break each other
+    branches: [main]
 permissions:
   contents: read
-concurrency: { group: 'propriedades-${{ github.ref }}', cancel-in-progress: true }
+concurrency: { group: "propriedades-${{ github.event_name == 'push' && github.sha || github.ref }}", cancel-in-progress: true }
 jobs:
+  wasm:
+    name: Build jogo.wasm
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - uses: ./.github/actions/wasm
   partes:
+    needs: wasm # so the three parts find it in the cache
     name: Part ${{ matrix.part }} of 3
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -17,6 +30,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: 22 }
+      - uses: ./.github/actions/wasm
       - run: node --test --test-shard=${{ matrix.part }}/3 tests/propriedades/*.test.mjs
   propriedades: # fixed name for branch protection; always() because a skipped job counts as passed
     needs: partes

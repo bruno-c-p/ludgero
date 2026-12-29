@@ -58,6 +58,18 @@ test('the room refuses what the game cannot do: hits and a parked car from 5.6 k
   a.diz(e(pessoa(-5600))); assert.equal((await b.espera('e')).p[0], 5600); a.diz(jump(-5600)); assert.equal((await b.espera('e')).p[0], -5600); await a.espera('acordou');
   const closed = new Promise(ok => { a.ws.onclose = q => ok(q.code); }); for (let i = 0; i < 1000; i++) a.diz('{}'); assert.equal(await closed, 4006); await b.espera('tchau'); b.sai();
 });
+test('only whoever created the room changes the time and rain; when they leave, whoever has been there longest', async () => {
+  const s = sala(), night = { t: 'm', h: 2, c: 1 }, refused = async (from, to) => { from.diz(night); from.diz({ t: 'e', ms: 1, p: pessoa(1), ev: [night] }); await to.nada('m'); };
+  const a = await entra(s, 'A'), oa = await a.espera('ola'), b = await entra(s, 'B'), ob = await b.espera('ola'), c = await entra(s, 'C'); await c.espera('ola'); assert.deepEqual([oa.host, ob.host], [1, 1]);
+  await refused(b, a); a.diz({ t: 'm', h: 21, c: 1 }); assert.equal((await b.espera('m')).h, 21); await refused(c, a);
+  a.sai(); assert.equal((await b.espera('tchau')).host, 2); await c.espera('tchau');
+  const d = await entra(s, 'D'), o = await d.espera('ola'); assert.deepEqual([o.i, o.host, o.h, o.ch], [1, 2, 21, 1]); // D takes the free number 1, and that does not make D the host
+  await refused(d, b); b.diz({ t: 'm', h: 8, c: 0 }); assert.equal((await d.espera('m')).h, 8); for (const j of [b, c, d]) j.sai();
+});
+test('a creator who reconnects before the room notices the drop is still the host', async () => {
+  const s = sala(), a = await entra(s, 'A', { k: 'chave-a' }), b = await entra(s, 'B'); await b.espera('ola'); const again = await entra(s, 'A', { k: 'chave-a' }); assert.equal((await again.espera('ola')).host, 1); assert.equal((await b.espera('chega')).host, 1);
+  again.diz({ t: 'm', h: 5, c: 0 }); assert.equal((await b.espera('m')).h, 5); for (const j of [a, b, again]) j.sai();
+});
 test('garbage does not bring the room down', async () => {
   const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); for (const m of ['', '{', 'null', '[]', '{"t":"e"}', '{"t":"e","ms":1,"p":[null]}', '{"t":"e","ms":1e999,"p":[]}', '{"t":"m","h":"x"}', '{"t":"x"}', '{"t":"d"}', '{"t":"s"}', JSON.stringify(e(pessoa(1), ['../x', 'fusca'], carro('ok-1', 0, 1).with(1, 'tanque')))]) a.diz(m); assert.deepEqual((await b.espera('e')).c, []); a.diz('.'); await a.espera('.'); a.sai(); b.sai();
 });

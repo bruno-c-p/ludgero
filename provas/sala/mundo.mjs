@@ -50,7 +50,7 @@ export class Mundo {
   chave() {
     const s = this.sala, id = t => Math.min(3000, this.t - t), o = m => [...m].sort((a, b) => a[0] < b[0] ? -1 : 1), cars = o(s.carros).map(([i, { travel, ...k }]) => [i, k]);
     if (this.semRua) { if (s.vivos.size) throw new Error('esta prova não podia ter rua'); return JSON.stringify([this.soq.map(q => [q.rs, JSON.parse(q.a).i]), o(this.sql), cars, this.cli.map(c => c && [c.i, o(c.car)])]); }
-    return JSON.stringify([this.soq.map(q => { const a = JSON.parse(q.a); delete a.em; return [q.rs, a]; }), o(this.sql), cars, o(s.vivos).map(([i, k]) => [i, k.dono, k.v, id(k.em), [...k.sabe].sort()]), o(s.visto).map(([i, t]) => [i, id(t)]), o(s.olho).map(([i, q]) => [i, id(q.a), q.x, q.z]), id(s.rev), this.cli.map(c => c && [c.i, o(c.viv), o(c.car)])]);
+    return JSON.stringify([this.soq.map(q => { const a = JSON.parse(q.a); delete a.em; delete a.order; return [q.rs, a]; }), o(this.sql), cars, o(s.vivos).map(([i, k]) => [i, k.dono, k.v, id(k.em), [...k.sabe].sort()]), o(s.visto).map(([i, t]) => [i, id(t)]), o(s.olho).map(([i, q]) => [i, id(q.a), q.x, q.z]), id(s.rev), this.cli.map(c => c && [c.i, o(c.viv), o(c.car)])]);
   }
   recebe(n, s) {
     const m = JSON.parse(s); this.saida.push([n, s]);

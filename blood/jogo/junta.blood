@@ -65,7 +65,7 @@ float ig_(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))
 void main(){vec2 u=vU;vec4 c4=texelFetch(uCor,ivec2(gl_FragCoord.xy),0);vec3 col=c4.rgb,p=vp(u);float z=min(-p.z,5e4),fz_=min(fwidth(z),z*.03),uDia=clamp((uSun.y-.1)/.25,0.,1.)*(1.-uWet)*(1.-uNight);
  vec3 X=normalize(uC[26].xyz),U=normalize(uC[27].xyz),F=uC[28].xyz,sv=vec3(dot(X,uLuzDir),dot(U,uLuzDir),-dot(F,uLuzDir));
  if(uL.x>.5&&z<70.){float fs=1.-clamp(c4.a,0.,1.);if(fs>.03){float j=ig_(gl_FragCoord.xy+uT.x*5.588238),R=.28+min(z*.035,1.3),sh=0.;
-  for(int i=0;i<10;i++){float k=(float(i)+j)/10.,s=.012+z*.0016+R*k*k;vec3 q=p+sv*s;vec2 w=na_tela(q);if(w.x<0.||w.y<0.||w.x>1.||w.y>1.)break;float e=-q.z-longe_(textureLod(uAlt,w,0.).r);if(e>.006+s*.05+z*.0008+fz_&&e<.10+s*.55+fz_){sh=1.-smoothstep(.55,1.,k);break;}}
+  for(int i=0;i<10;i++){float k=(float(i)+j)/10.,s=.012+z*.0016+R*k*k;vec3 q=p+sv*s;vec2 w=to_screen(q);if(w.x<0.||w.y<0.||w.x>1.||w.y>1.)break;float e=-q.z-linear_depth_(textureLod(uAlt,w,0.).r);if(e>.006+s*.05+z*.0008+fz_&&e<.10+s*.55+fz_){sh=1.-smoothstep(.55,1.,k);break;}}
   sh*=(1.-smoothstep(45.,70.,z))*smoothstep(.7,1.6,z);vec3 sc=uSunCol/max(dot(uSunCol,vec3(.3,.6,.1)),1e-4);col=max(col*(1.-fs*sh*mix(vec3(1.),sc,.35)),col*.04);}}
  {vec2 t=vec2(textureSize(uOrm,0)),g=u*t-.5,b=floor(g),f=g-b;vec4 a=vec4(0.);float w=0.;for(int j=0;j<2;j++)for(int i=0;i<2;i++){vec2 s=vec2(i,j);vec4 q=texelFetch(uOrm,clamp(ivec2(b+s),ivec2(0),ivec2(t)-1),0);vec2 h=mix(1.-f,f,s);float k=(h.x*h.y+.002)/(.02+abs(q.g-z)/(.02+z*.012));a+=q*k;w+=k;}a/=w;
   float Y=dot(col,vec3(.3,.6,.1)),ao=mix(1.,pow(a.r,mix(1.8,2.1,uDia)),(1.-.55*smoothstep(.35,1.5,Y))*exp(-z*.0035));vec3 al=clamp(col/(max(Y,.02)+.15),0.,.85);
@@ -98,7 +98,7 @@ void main(){vec2 L=uL.xy,q=vU*L+uT.xy*L,b=floor(q)+.5;vec3 s=vec3(0.),m=vec3(0.)
 const FS_AR: str = r"
 in vec2 vU;uniform sampler2DArrayShadow uSombra;uniform vec4 uT;layout(location=0) out vec4 o;
 float luz_(vec3 w){for(int k=0;k<3;k++){vec4 p=mat4(uC[10+k*4],uC[11+k*4],uC[12+k*4],uC[13+k*4])*vec4(w,1.);if(any(greaterThan(abs(p.xyz),vec3(.985))))continue;vec3 q=p.xyz*.5+.5;return texture(uSombra,vec4(q.xy,float(k),q.z));}return 1.;}
-void main(){vec2 c=(floor(vU/uJ.xy+.02)+.5)*uJ.xy;bool ce=ceu(c);vec3 p=vp(c);float z=ce?6e4:-p.z,L=ce?90.:min(length(p),90.),j=fract(52.9829189*fract(dot(gl_FragCoord.xy+uT.x*5.588238,vec2(.06711056,.00583715)))),s=0.;
+void main(){vec2 c=(floor(vU/uJ.xy+.02)+.5)*uJ.xy;bool ce=is_sky(c);vec3 p=vp(c);float z=ce?6e4:-p.z,L=ce?90.:min(length(p),90.),j=fract(52.9829189*fract(dot(gl_FragCoord.xy+uT.x*5.588238,vec2(.06711056,.00583715)))),s=0.;
  vec3 d=normalize(normalize(uC[26].xyz)*p.x+normalize(uC[27].xyz)*p.y-uC[28].xyz*p.z);for(int i=0;i<10;i++){float a=(float(i)+j)/10.,t=L*a*sqrt(a);vec3 w=uCam+d*t;s+=luz_(w)*sqrt(a)*exp(-max(w.y-uCam.y+4.,0.)/26.);}
  o=vec4(s*.15*L/90.,min(z,6e4),0.,0.);}
 ";
@@ -110,7 +110,7 @@ void main(){vec2 t=vec2(textureSize(uNor,0));o=vec4(min(texture(uCor,vU).rgb,vec
 
 const FS_RAIOS: str = r"
 in vec2 vU;uniform sampler2D uCor;uniform vec4 uT;layout(location=0) out vec4 o;
-void main(){vec2 d=(uT.xy-vU)/22.,p=vU+d*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));vec3 s=vec3(0.);float w=1.;for(int i=0;i<22;i++){if(ceu(p))s+=min(textureLod(uCor,p,0.).rgb,vec3(6.))*w;w*=.955;p+=d;}o=vec4(s/22.,1.);}
+void main(){vec2 d=(uT.xy-vU)/22.,p=vU+d*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));vec3 s=vec3(0.);float w=1.;for(int i=0;i<22;i++){if(is_sky(p))s+=min(textureLod(uCor,p,0.).rgb,vec3(6.))*w;w*=.955;p+=d;}o=vec4(s/22.,1.);}
 ";
 
 const FS_LADRILHO: str = r"
@@ -178,13 +178,13 @@ const T_VAI: u64 = A_BRILHO + NIVEIS
 
 pub fn Junta.nova() -> Junta needs { placa.Gl } {
     let tela = VS_TELA.replace("ZTELA", "0.")
-    let p = Prog.novo([tela.clone()], [DA_TELA, FS_COMPOE])
+    let p = Prog.novo([tela.clone()], [SCREEN_GLSL, FS_COMPOE])
     Junta {
-        compoe: p, soma: Prog.novo([tela.clone()], [FS_SOMA]), ar: Prog.novo([tela.clone()], [DA_TELA, FS_AR]), raios: Prog.novo([tela.clone()], [DA_TELA, FS_RAIOS])
+        compoe: p, soma: Prog.novo([tela.clone()], [FS_SOMA]), ar: Prog.novo([tela.clone()], [SCREEN_GLSL, FS_AR]), raios: Prog.novo([tela.clone()], [SCREEN_GLSL, FS_RAIOS])
         ladrilho: Prog.novo([tela.clone()], [FS_LADRILHO]), vizinho: Prog.novo([tela.clone()], [FS_VIZINHO]), borra: Prog.novo([tela.clone()], [FS_BORRA])
         desce: Prog.novo([tela.clone()], [FS_DESCE]), sobe: Prog.novo([tela.clone()], [FS_SOBE]), vista: Prog.novo([tela.clone()], [FS_VISTA]), guarda: Prog.novo([tela.clone()], [FS_GUARDA])
         fecho: Prog.novo([tela.clone()], ["#define JUNTA\n", FS_FINAL])
-        cantos: Prog.novo([tela.clone()], [DA_TELA, FS_CANTOS]), reduz: Prog.novo([tela.clone()], [DA_TELA, FS_REDUZ]), alisa: Prog.novo([tela.clone()], [FS_ALISA]), espelho: Prog.novo([tela], [DA_TELA, FS_ESPELHO])
+        cantos: Prog.novo([tela.clone()], [SCREEN_GLSL, FS_OCCLUSION]), reduz: Prog.novo([tela.clone()], [SCREEN_GLSL, FS_DOWNSAMPLE]), alisa: Prog.novo([tela.clone()], [FS_SMOOTH]), espelho: Prog.novo([tela], [SCREEN_GLSL, FS_REFLECTION])
         w: 0, h: 0, tw: 0, th: 0, a_cena: 0, t_cena: 0, t_z: 0, a: [], t: [], vez: 0, viu: -1.0, i: 0, jx: 0.0, jy: 0.0, novo: true
         eu: [1.0e9f32, 0.0, 0.0], antes: IGUAL, corpos: [], agora: [], volta_: IGUAL, caixas: [], n: 0, u_b: placa.Gl.uniforme(p.p, "uB"), cinza: 0.0, vista_: 0.0, corpo_: 0.0
     }

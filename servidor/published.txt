@@ -8,6 +8,7 @@ pipeline/blood/pacotes.mjs
 pipeline/blood/pacotes.json
 pipeline/blood/cedo.json
 pipeline/blood/contrato.mjs
+pipeline/blood/readouts.mjs
 .github/actions/blood
 servidor/src
 servidor/package.json

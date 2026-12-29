@@ -8,7 +8,7 @@ node provas/run.mjs sala/        # only those in one folder
 node provas/run.mjs --mutants    # breaks copies of the code and checks that the proofs notice
 ```
 
-Needs `npm ci` in `servidor/`, `uv`, Blood 0.0.20 and LLVM 20 from Homebrew. None of them opens a browser. Run separately: `sh provas/desenho/mutantes.sh` and, in `blood/`, `blood test jogo/prova_protocolo_tests.blood --engine vm`.
+Needs `npm ci` in `servidor/`, `uv`, Blood 0.0.20 and LLVM 20 from Homebrew. None of them opens a browser. Run separately: `sh provas/desenho/mutants.sh` and, in `blood/`, `blood test jogo/prova_protocolo_tests.blood --engine vm`.
 
 ## Verdicts
 
@@ -47,7 +47,7 @@ The LATENT and OPEN items are in each folder's report, with what holds them back
 
 ## Reports
 
-[sala](sala/REPORT.md), [protocolo](protocolo/RELATO.md), [simulacao](simulacao/RELATO.md), [fisica](fisica/RELATO.md), [dados](dados/RELATO.md), [dados2](dados2/RELATO.md), [desenho](desenho/RELATO.md).
+[sala](sala/REPORT.md), [protocolo](protocolo/RELATO.md), [simulacao](simulacao/RELATO.md), [fisica](fisica/REPORT.md), [dados](dados/REPORT.md), [dados2](dados2/RELATO.md), [desenho](desenho/RELATO.md).
 
 The model of the two-player theft, in `blood/prova`, already existed. Its four tests pass, but two need more than the default 30 s: use `--timeout`.
 

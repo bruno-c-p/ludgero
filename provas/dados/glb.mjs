@@ -1,10 +1,10 @@
-import fs from 'fs'; import { fileURLToPath } from 'url'; import { abre } from './pln.mjs';
+import fs from 'fs'; import { fileURLToPath } from 'url'; import { open } from './pln.mjs';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)), MUTATED = process.argv.includes('--muta');
 const folders = ['game/arv/c', 'game/arv/m'], files = ['game/arv/pombo.bin', ...folders.flatMap(p => fs.readdirSync(ROOT + p).filter(f => f.endsWith('.bin') && !f.endsWith('.b.bin')).map(f => `${p}/${f}`))];
 const SIZE = { 5126: 4, 5125: 4, 5123: 2, 5122: 2, 5121: 1, 5120: 1 }, COLUMNS = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 const r = { G1: [], G2: [], G3: [], G4: [], G5: [] }; let primitives = 0, readCount = 0, m = MUTATED ? 1 : 0;
 for (const f of files) {
-  const { d } = abre(fs.readFileSync(ROOT + f)); if (d.toString('latin1', 0, 4) !== 'glTF') continue; readCount++;
+  const { d } = open(fs.readFileSync(ROOT + f)); if (d.toString('latin1', 0, 4) !== 'glTF') continue; readCount++;
   const n = d.readUInt32LE(12), J = JSON.parse(d.subarray(20, 20 + n)), b = d.subarray(28 + n), A = J.accessors.map(a => ({ ...a }));
   const locate = i => { const a = A[i], v = J.bufferViews[a.bufferView]; return { o: (v.byteOffset || 0) + (a.byteOffset || 0), n: a.count, a, v }; };
   for (const node of J.nodes) { if (node.mesh === undefined) continue; for (const p of J.meshes[node.mesh].primitives) {
@@ -23,7 +23,7 @@ for (const f of files) {
     m = m && m < 2 ? m + 1 : 0;
   } }
 }
-const glb = f => { const { d } = abre(fs.readFileSync(ROOT + f)), n = d.readUInt32LE(12), J = JSON.parse(d.subarray(20, 20 + n)), b = d.subarray(28 + n);
+const glb = f => { const { d } = open(fs.readFileSync(ROOT + f)), n = d.readUInt32LE(12), J = JSON.parse(d.subarray(20, 20 + n)), b = d.subarray(28 + n);
   const table = (i, w) => { const a = J.accessors[i], v = J.bufferViews[a.bufferView], o = (v.byteOffset || 0) + (a.byteOffset || 0), t = SIZE[a.componentType], c = COLUMNS[a.type], stride = v.byteStride || t * c, l = [];
     for (let k = 0; k < a.count; k++) for (let e = 0; e < c; e++) { const at = o + k * stride + e * t; l.push(a.componentType === 5126 ? b.readFloatLE(at) : t === 4 ? b.readUInt32LE(at) : t === 2 ? (a.componentType === 5122 ? b.readInt16LE(at) : b.readUInt16LE(at)) / (a.normalized || a.componentType === 5123 && w ? 65535 : 1) : a.componentType === 5120 ? b.readInt8(at) : b[at]); } return l; };
   return J.nodes.filter(q => q.mesh !== undefined).flatMap(q => J.meshes[q.mesh].primitives.map(p => ({ nome: q.name, ix: table(p.indices), pos: table(p.attributes.POSITION), nor: table(p.attributes.NORMAL), color: table(p.attributes.COLOR_0), uv: table(p.attributes.TEXCOORD_0, true) }))); };

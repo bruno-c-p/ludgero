@@ -20,11 +20,11 @@ export function montaQuintais(veg, q) {
     if (lances_.length < 2) continue;
     const cornerEdge = (u, v) => { const p = L(u, v); return free(p, .5) && p; };
     if (s1 < .45) {
-      const v = b + 2.4, A = cornerEdge(-1.9, v), B = cornerEdge(1.9, v); if (A && B && !(W.varais ||= []).some(q => Math.hypot(q[0] - A[0], q[1] - A[1]) < 9)) { W.varais.push([(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, ...L(0, 1).map((w, i) => w - L(0, 0)[i])]); const ya = H(...A), yb = H(...B), dx = (B[0] - A[0]) / 3.8, dz = (B[1] - A[1]) / 3.8, r = -Math.atan2(dz, dx); G.par = [13, 1, 1, 1]; G.col = hex(0x6b5a48); G.box(A[0], ya + .85, A[1], .08, 2, .08, r); G.box(B[0], yb + .85, B[1], .08, 2, .08, r);
+      const v = b + 2.4, A = cornerEdge(-1.9, v), B = cornerEdge(1.9, v); if (A && B && !(W.clothesLines ||= []).some(q => Math.hypot(q[0] - A[0], q[1] - A[1]) < 9)) { W.clothesLines.push([(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, ...L(0, 1).map((w, i) => w - L(0, 0)[i])]); const ya = H(...A), yb = H(...B), dx = (B[0] - A[0]) / 3.8, dz = (B[1] - A[1]) / 3.8, r = -Math.atan2(dz, dx); G.par = [13, 1, 1, 1]; G.col = hex(0x6b5a48); G.box(A[0], ya + .85, A[1], .08, 2, .08, r); G.box(B[0], yb + .85, B[1], .08, 2, .08, r);
         G.par = [22, 0, 1, 1]; G.col = hex(0xc8ccd0); G.box((A[0] + B[0]) / 2, (ya + yb) / 2 + 1.76, (A[1] + B[1]) / 2, 3.8, .012, .012, r); G.par = [19, sd, 1, 1];
         for (let i = 0; i < 4; i++) { const h = hash2(x + i * 7, z), u = .5 + i * .85, y = ya + (yb - ya) * u / 3.8 + 1.76, w = .4 + h * .3, g = .5 + h * .5; G.col = CLOTH[(h * 60 | 0) % 6]; G.box(A[0] + dx * u, y - g / 2, A[1] + dz * u, w, g, .015, r, true); } } }
-    else if (s1 < .7) for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { const p = cornerEdge(-side + 1.2 + i * .8, backdrop - 1.2 - j * .7); if (p) veg.add(p[0], p[1], veg.indice(i === 1 ? 'samambaia' : 'azaleia'), .28 + hash2(p[0], p[1]) * .12, false); }
-    { const p = cornerEdge(side - 1.9, backdrop - 1.9); if (p && s0 > .3) veg.add(p[0], p[1], veg.indice(s0 > .75 ? 'bana' : 'ligustro'), .5 + s1 * .3); }
+    else if (s1 < .7) for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { const p = cornerEdge(-side + 1.2 + i * .8, backdrop - 1.2 - j * .7); if (p) veg.add(p[0], p[1], veg.indexOfType(i === 1 ? 'samambaia' : 'azaleia'), .28 + hash2(p[0], p[1]) * .12, false); }
+    { const p = cornerEdge(side - 1.9, backdrop - 1.9); if (p && s0 > .3) veg.add(p[0], p[1], veg.indexOfType(s0 > .75 ? 'bana' : 'ligustro'), .5 + s1 * .3); }
     { const p = cornerEdge(-side + 1, b * .5); if (p) veg.add(p[0], p[1], 7, .5 + s0 * .4, false); }
   }
   return lances;

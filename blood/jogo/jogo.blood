@@ -1716,7 +1716,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     }
     j.sala.agora = placa.Pagina.agora()
     let (ex, ez) = j.foco()
-    if dt0 >= 0.0 && (j.estado != PARADO_ || j.sala.on) && (j.m.tem(ex, ez, 40.0) || !j.pronto) { mexe(mut j, dt) }
+    if dt0 >= 0.0 && (j.estado != PARADO_ || j.sala.on) && (j.m.tem(ex, ez, 40.0) || !j.pronto) && (j.pronto || j.aquece == 0) { mexe(mut j, dt) }
     traz_chao(mut j)
     let chao = j.m.completo()
     let (x, z) = j.foco()
@@ -1760,6 +1760,11 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
             let noite = Ceu.as(j.hora, 0.0).noite
             for _ in 0..90u64 { povoa(mut j, true, noite) }
             j.pronto = true
+            // Na abertura o mundo só anda daqui em diante: o que acontece nele não pode depender de quantos quadros o carregamento levou
+            if j.aquece > 0 {
+                j.quadro = 0
+                mexe(mut j, dt)
+            }
             if j.aquece == 0 { placa.Pagina.texto(0, "") }
         } else { placa.Pagina.texto(0, "Montando as ruas") }
     }

@@ -18,10 +18,10 @@ async function dado(b) {
   const k = new Uint8Array(await b.slice(0, 2).arrayBuffer()), z = k[0] === 31 && k[1] === 139;
   // vários gzip seguidos vão como estão, porque o programa os abre pelo lugar de cada um. Uns navegadores recusam, outros abrem o primeiro ou todos: o tamanho no fim do arquivo não bate
   let c; try { c = new Uint8Array(await (z ? new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))) : b).arrayBuffer()); if (z && new DataView(await b.slice(-4).arrayBuffer()).getUint32(0, true) !== c.length) return b; } catch { return b; }
-  const v = planos(c); return v === c && !z ? b : new Blob([v]);
+  const v = planos(c); return v === c && !z ? b : v.buffer;
 }
 postMessage([0]);
 onmessage = async ({ data: [k, o, b] }) => {
   let r = null; try { r = o === 'foto' ? await createImageBitmap(b, OPCAO) : await dado(b); } catch { }
-  postMessage([k, r], o === 'foto' && r ? [r] : []);
+  postMessage([k, r], r && !(r instanceof Blob) ? [r] : []);
 };

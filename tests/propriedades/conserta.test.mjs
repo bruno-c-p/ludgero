@@ -120,3 +120,22 @@ test('bbfc7971: dois que fogem para a mesma quina não ficam um no lugar do outr
   });
   assert.ok(perto, 'ninguém se aproximou de ninguém na fuga: o caso não prova nada');
 });
+
+test('quem vai contornar um carro largado só entra na outra faixa se der para sair antes de chegar quem vem de frente', t => {
+  const FAIXAS = [6008, 6256, 6264, 6288, 6312, 6400], batidas = []; let cruzaram = 0;
+  for (const faixa of FAIXAS) {
+    abre();
+    for (let n = faixa; n < faixa + 8; n++) {
+      const S = new Sorte(n * 7919 + 13), folga = S.entre(3, 8); let par = null; for (let k = 0; k < 6 && !par; k++) { vai(...S.um(PRACAS)); simula(8, t => !(t > 1 && (par = defronte()))); }
+      if (!par) continue; const [q, w] = par, i = acha(q), e = larga(...frente(i, 8 + V(i, 5) ** 2 / 10 + folga), V(i, 2)); if ([q, w, e].some(n => acha(n) < 0)) continue;
+      const dano = () => [q, w, e].map(n => V(acha(n), 34)), longe = (a, b) => Math.hypot(V(a, 0) - V(b, 0), V(a, 1) - V(b, 1)); let antes = dano(), perto = 99;
+      simula(10, () => {
+        const a = acha(q), b = acha(w), c = acha(e); if (a < 0 || b < 0 || c < 0) return false; perto = Math.min(perto, longe(a, b));
+        const agora = dano(), [dq, dw, de] = agora.map((v, k) => v - antes[k]); antes = agora;
+        if (dw > 0 && ((dq > 0 && longe(a, b) < 12) || (de > 0 && longe(b, c) < 12))) { batidas.push(n); return false; } return !(perto < 14 && longe(a, b) > 40);
+      });
+      cruzaram += perto < 14;
+    }
+  }
+  t.diagnostic(`${batidas.length} batidas em ${cruzaram} cruzamentos`); assert.ok(cruzaram >= 24, `${cruzaram} se cruzaram: o caso não prova nada`); assert.ok(batidas.length <= 2, `${batidas.length} batidas em ${cruzaram} cruzamentos: ${batidas}`);
+});

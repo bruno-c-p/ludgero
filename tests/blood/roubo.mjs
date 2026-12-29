@@ -8,6 +8,7 @@ const CENAS = [
 ];
 const SEM_CAMINHO = 'nenhum dos carros tinha caminho até a porta';
 const VEZES = +(process.argv[2] || 2);
+// Each press goes only to the target: the player slides off its bumper, and a car waiting ahead can become the nearest one, whose driver would come out instead.
 const srv = http.createServer((q, r) => {
   let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html';
   const f = path.join(RAIZ, u); if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
@@ -33,7 +34,7 @@ for (const [nome, prepara, saem] of Array.from({ length: VEZES }, () => CENAS).f
     if(!v)return 'não achou carro com motorista';
     const quem=()=>{for(let i=0;i<T.n(18);i++)if(novos.length&&G(i,11)===novos[0][2])return i;return -1};let voo=0,junto=9,ax=T.n(3),az=T.n(4);let prim=1;const mede=async n=>{for(let i=0;i<n&&T.n(7)!==0;i++){await passa(1);const x=T.n(3),z=T.n(4);if(T.n(7)===0)break;if(prim){prim=0;ax=x;az=z}voo=Math.max(voo,Math.hypot(x-ax,z-az)*60);ax=x;az=z;const k=quem();if(k>=0)junto=Math.min(junto,Math.hypot(G(k,0)-x,G(k,1)-z))}};
     if(aviso)aviso.textContent='';const av=V(I(v),15),camisa=Math.fround(V(I(v),16)),novos=[];
-    for(let q=0;q<12;q++){${prepara};if(!q&&T.n(48)!==I(v))return 'o teste pôs outro carro mais perto';const antes=new Set(ids());if(T.n(7)!==0)T.e.jogo_carro(j);for(const i of ids().filter(i=>!antes.has(i))){const k=ids().indexOf(i);novos.push([G(k,6),Math.fround(G(k,15)),i])}await mede(3);
+    for(let q=0;q<12;q++){${prepara};if(!q&&T.n(48)!==I(v))return 'o teste pôs outro carro mais perto';const antes=new Set(ids());if(T.n(7)!==0&&T.n(48)===I(v))T.e.jogo_carro(j);for(const i of ids().filter(i=>!antes.has(i))){const k=ids().indexOf(i);novos.push([G(k,6),Math.fround(G(k,15)),i])}await mede(3);
       if(${saem}&&!novos.length&&/chegar na porta/.test(aviso?.textContent||'')){SEM.add(v);return '${SEM_CAMINHO}'}}
     await mede(${saem ? 480 : 60});const dentro=V(I(v),4)===1?1:0;
     if(novos.length!==${saem})return 'saíram '+novos.length+' em vez de ${saem}, a pé '+T.n(7)+', dirige '+dentro+', porta '+V(I(v),19);

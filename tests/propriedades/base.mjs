@@ -31,7 +31,8 @@ export async function paraTodo(vezes, gera, prova) {
 const modulo = () => modulo.m ??= new WebAssembly.Module(process.env.LUDGERO_WASM ? fs.readFileSync(process.env.LUDGERO_WASM) : le('game/blood/jogo.wasm'));
 const FECHADOS = new RegExp(/pagina_pede: .*?busca\(u\)\.then\(b => \/(.+?)\/\.test\(u\)/.exec(process.env.PONTE === 'hoje' ? fs.readFileSync(path.join(RAIZ, 'game/blood/ponte.js')) : le('game/blood/ponte.js'))?.[1].replaceAll('\\/', '/') || '^$');
 const infla = b => { if (b[0] !== 31 || b[1] !== 139) return b; try { const r = zlib.gunzipSync(b); return b.readUInt32LE(b.length - 4) === r.length ? r : b; } catch { return b; } };
-export function abreJogo({ data = 1.79e9, celular = 1, peso = 2, troca = (_, b) => b } = {}) {
+// `demora` alonga a abertura em tantos quadros em que nada chega. O relógio da página para neles, porque a hora de verdade decide o semáforo.
+export function abreJogo({ data = 1.79e9, celular = 1, peso = 2, troca = (_, b) => b, demora = 0 } = {}) {
   let e, nid = 1, relogio = 1000; const fotos = [], pedidos = [], sai = [], relatos = [], textos = [], perdidos = [], U8 = () => new Uint8Array(e.memory.buffer), texto = (p, n) => Buffer.from(U8().subarray(p >>> 0, (p >>> 0) + n)).toString();
   const faz = {
     pagina_pede: (id, p, n) => { pedidos.push([id, texto(p, n).split('+')[0]]); },
@@ -50,7 +51,7 @@ export function abreJogo({ data = 1.79e9, celular = 1, peso = 2, troca = (_, b) 
     const [id, u, b] = pedidos[i]; if (e.jogo_aceita && !e.jogo_aceita(j, id)) continue; pedidos.splice(i--, 1);
     let d = b || le(path.posix.join('game/blood', u)); if (!d) { perdidos.push(u); continue; } if (u && (d = troca(u, d)) && !FECHADOS.test(u)) d = infla(d); if (d) { entrega(id, d); baixados++; }
   } e.jogo_baixou?.(j, baixados); };
-  const passo = (dt = 1 / 60) => { relogio += dt * 1000; recebe(); e.jogo_passo(j, dt, 832, 384); }, n = k => e.jogo_numero(j, k);
+  const passo = (dt = 1 / 60) => { if (demora > 0 && n(9) === 3) demora--; else { relogio += dt * 1000; recebe(); } e.jogo_passo(j, dt, 832, 384); }, n = k => e.jogo_numero(j, k);
   const pronto = () => { for (let i = 0; n(0) !== 1; i++) { if (i > 900) throw new Error(`o jogo não ficou pronto: fase ${n(9)}, à espera de ${pedidos.slice(0, 5).map(p => p[1])}`); passo(.05); } };
   pronto(); const vai = (x, z, yaw = 0, hora = 15) => { e.jogo_vai(j, x, z, yaw, hora); passo(.05); pronto(); };
   return { e, j, n, passo, pronto, vai, comBytes, entrega, sai, relatos, textos, perdidos, recado: s => comBytes(Buffer.from(s), (p, t) => e.jogo_recado(j, p, t)), simula: (seg, dt = .05) => { for (let t = 0; t < seg; t += dt) e.jogo_simula(j, dt); } };

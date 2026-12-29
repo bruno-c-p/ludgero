@@ -7,8 +7,8 @@ import { abre, banca } from '../../../provas/desenho/banca.mjs';
 import { VERTEX_BYTES } from './lists.mjs';
 
 export const SIZE = [1280, 720];
-// the places of ../replay.mjs, and one far from downtown
-export const PLACES = [{ name: 'bairro à noite', x: -123.1, z: -429.7, yaw: .88, hour: 22 }, { name: 'praça de dia', x: 41, z: -28, yaw: 1.4, hour: 15 }, { name: 'avenida à noite', x: 60, z: -85, yaw: 2, hour: 22 }, { name: 'longe do centro', x: 420, z: 380, yaw: -2.4, hour: 15 }];
+// the places of ../replay.mjs, and one far from downtown with the mesh weight of a phone
+export const PLACES = [{ name: 'bairro à noite', x: -123.1, z: -429.7, yaw: .88, hour: 22 }, { name: 'praça de dia', x: 41, z: -28, yaw: 1.4, hour: 15 }, { name: 'avenida à noite', x: 60, z: -85, yaw: 2, hour: 22 }, { name: 'longe do centro', x: 420, z: 380, yaw: -2.4, hour: 15, weight: 2 }];
 const TURNS = 8, VBO = 0x8892, IBO = 0x8893;
 
 /** Follows the uploads, so the same bytes that WebGL would hold are at hand. An index buffer belongs to its vertex array. */
@@ -51,7 +51,7 @@ const middle = l => l.sort((a, b) => a - b)[l.length >> 1];
 const clock = (f, rounds = 24) => { const l = []; for (let i = 0; i < rounds; i++) { const t = performance.now(); for (let k = 0; k < 20; k++) f(); l.push((performance.now() - t) * 50); } return middle(l); };
 
 export async function capture(engine, folder, place) {
-  const uploads = new Uploads(), bench = await banca({ olho: (...a) => uploads.see(...a), qualidade: 1, engine }), { e, jogo } = bench, where = PLACES[place];
+  const where = PLACES[place], uploads = new Uploads(), bench = await banca({ olho: (...a) => uploads.see(...a), qualidade: 1, peso: where.weight ?? 1, engine }), { e, jogo } = bench;
   abre(bench); if (bench.erros.length || bench.numero(0) !== 1) throw new Error(`the city did not open: ${bench.erros[0] ?? 'not ready'}`);
   const frame = () => bench.quadro(1 / 60, ...SIZE), report = k => uploads.reports[k];
   e.jogo_abriu(jogo); e.jogo_estado(jogo, 1); e.jogo_vai(jogo, where.x, where.z, where.yaw, where.hour);

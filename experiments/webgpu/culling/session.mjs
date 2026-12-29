@@ -12,7 +12,8 @@ export async function open(url) {
   const errors = []; device.onuncapturederror = e => errors.push(e.error.message); device.lost.then(l => { if (l.reason !== 'destroyed') errors.push(`lost: ${l.message}`); });
   const code = await (await fetch(new URL('cull.wgsl', import.meta.url))).text(), start = performance.now(), culler = await createCuller(device, code, scene), painter = await createPainter(device, scene, culler.buffers.source), [w, h] = scene.size, T = GPUTextureUsage;
   await device.queue.onSubmittedWorkDone(); const target = (format, usage = 0) => device.createTexture({ size: [w, h], format, usage: T.RENDER_ATTACHMENT | T.COPY_SRC | usage });
-  S = { scene, device, culler, painter, errors, color: target('rgba8unorm').createView(), depth: target('depth32float') }; S.depthView = S.depth.createView();
+  const everything = []; for (let i = 0; i < scene.ranges.length; i += 4) everything.push(scene.ranges[i + 2], scene.ranges[i + 3]);
+  S = { scene, everything, device, culler, painter, errors, color: target('rgba8unorm').createView(), depth: target('depth32float') }; S.depthView = S.depth.createView();
   return { place: scene.place.name, leaves: scene.leaves.length / 8, ranges: scene.ranges.length / 4, triangles: scene.index.length / 3, bytes: scene.vertex.byteLength + scene.index.byteLength, setup: performance.now() - start, adapter: `${adapter.info.vendor} ${adapter.info.architecture}`, views: scene.views.length };
 }
 
@@ -41,7 +42,7 @@ export async function check(i) {
   const got = await read(culler.buffers.list, list.byteLength); out.wrongIndices = 0; for (let k = 0; k < list.length; k++) out.wrongIndices += got[k] !== list[k];
   // against what the game itself drew in this frame, and what its functions answer when called again
   const cpu = visible(scene, view.occlusion), size = scene.index.length, total = l => { let n = 0; for (let k = 1; k < l.length; k += 2) n += l[k]; return n / 3; };
-  out.engine = { missing: missing(size, cpu.ranges, view.drawn) / 3, replayMissing: missing(size, cpu.ranges, view.replayed) / 3, triangles: total(view.drawn), calls: view.calls, ranges: view.drawn.length / 2 }; out.triangles = { cpu: total(cpu.ranges), gpu: list.length / 3, distance: total(visible(scene, view.distance).ranges) };
+  out.engine = { missing: missing(size, cpu.ranges, view.drawn) / 3, replayMissing: missing(size, cpu.ranges, view.replayed) / 3, unknown: missing(size, view.drawn, S.everything) / 3, triangles: total(view.drawn), calls: view.calls, ranges: view.drawn.length / 2 }; out.triangles = { cpu: total(cpu.ranges), gpu: list.length / 3, distance: total(visible(scene, view.distance).ranges) };
   // the picture: everything that distance allows, against what is left after culling
   painter.setCamera(cameraOf(view.view)); const all = visible(scene, view.distance); out.holes = {}; out.covered = 0;
   for (const glassToo of [false, 'solid']) {
@@ -74,7 +75,7 @@ export async function gpuTime(side) {
 
 /** The path without WebGPU, on the same ranges: how far its picture is from the WebGPU one. */
 export async function fallback(i) {
-  const { scene, device, painter, color, depthView } = S, refused = [await openDevice(undefined), await openDevice(null), await openDevice({ requestAdapter: async () => null }), await openDevice({ requestAdapter: async () => { throw new Error('broken driver'); } }), await openDevice(navigator.gpu, { maxBufferSize: 2 ** 50 })];
+  const { scene, device, painter, color, depthView } = S, refused = [await openDevice(null), await openDevice({ requestAdapter: async () => null }), await openDevice({ requestAdapter: async () => { throw new Error('broken driver'); } }), await openDevice(navigator.gpu, { maxBufferSize: 2 ** 50 })];
   const [w, h] = scene.size, canvas = Object.assign(document.createElement('canvas'), { width: w, height: h }), web = createWebglPainter(canvas, scene), ranges = visible(scene, scene.views[i].occlusion), camera = cameraOf(scene.views[i].view); web.paint(camera, ranges);
   const a = new Uint8Array(w * h * 4); web.gl.readPixels(0, 0, w, h, web.gl.RGBA, web.gl.UNSIGNED_BYTE, a); const error = web.gl.getError();
   const texture = device.createTexture({ size: [w, h], format: 'rgba8unorm', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC }), out = device.createBuffer({ size: w * h * 4, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ }), e = device.createCommandEncoder(); painter.setCamera(camera);

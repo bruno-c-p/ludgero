@@ -1,7 +1,13 @@
 import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import { readouts } from '../pipeline/blood/readouts.mjs';
-// Replaces the numbers of the readouts with their names: g.n(48) becomes g.n(GAME.nearVehicle). Safe to run again, on any branch, after merging main:
+// Replaces the numbers of the readouts with their names: g.n(48) becomes g.n(GAME.nearVehicle). Safe to run again:
 //   node tests/name_readouts.mjs            every file of the page and of the tests
-//   node tests/name_readouts.mjs --confere  writes nothing and lists the numbers that are left
+//   node tests/name_readouts.mjs --confere  writes nothing and counts the numbers that are left
+// A branch from before the names merges main in two steps, because what the commit of the names did to these files is only the output of this script:
+//   git fetch origin; X=$(git log --diff-filter=A --format=%H origin/main -- tests/name_readouts.mjs)
+//   git merge $X^      as always
+//   git merge $X       and, if it conflicts: git diff --name-only --diff-filter=U -- tests 'game/blood/*.js' | xargs git checkout --ours --
+//   resolve blood/jogo, if it conflicts: the arms of this branch need names too
+//   node tests/name_readouts.mjs; pipeline/blood/compila.sh; git add -A; git commit
 // Code that runs in the browser (tests/blood) takes the names from window.T. The rest imports them.
 const ROOT = path.resolve(import.meta.dirname, '..'), CHECK = process.argv.includes('--confere'), MODULE = 'game/js/readouts.js';
 // quadros/pagina.js also measures commits from before readouts.js existed
@@ -10,6 +16,7 @@ const FUNCTIONS = { n: 'GAME', jogo_numero: 'GAME', V: 'VEHICLE', jogo_veiculo: 
 // helpers that pass their argument on, and lists of numbers
 const HELPERS = { 'tests/propriedades/herdadas.test.mjs': { todos: 'GAME' }, 'tests/propriedades/parkour.test.mjs': { ve: 'PERSON' }, 'tests/blood/academia.mjs': { amigo: 'PERSON' } };
 const LISTS = { 'tests/propriedades/abertura.test.mjs': { NUMEROS: 'GAME', DO_CARRO: 'VEHICLE', DA_PESSOA: 'PERSON' } };
+const HOOK = 'get lojas() { return lojas; }, ', HOOK_NAMES = 'GAME, VEHICLE, PERSON, ';
 const TABLES = readouts(f => fs.readFileSync(path.join(ROOT, f), 'utf8')), byNumber = Object.fromEntries(Object.entries(TABLES).map(([t, { names }]) => [t, new Map([...names].map(([name, { k }]) => [k, name]))]));
 
 function lastArgument(s, from) {
@@ -32,6 +39,7 @@ function rename(file, s) {
   out += s.slice(at);
   const back = out.replace(/(?:\bT\.)?\b(GAME|VEHICLE|PERSON)\.(\w+)/g, (_, t, name) => TABLES[t].names.get(name).k), before = s.replace(/(?:\bT\.)?\b(GAME|VEHICLE|PERSON)\.(\w+)/g, (_, t, name) => TABLES[t].names.get(name).k);
   if (back !== before) throw Error(`${file}: the names do not turn back into the same numbers`);
+  if (file === 'game/blood/ponte.js') { if (!out.includes(HOOK)) throw Error(`${file}: window.T moved. Point to the new place`); if (!out.includes(HOOK + HOOK_NAMES)) out = out.replace(HOOK, HOOK + HOOK_NAMES); for (const t in TABLES) used.add(t); }
   return { text: imports(file, out, used), count: spots.length - unknown.length, unknown };
 }
 function imports(file, s, used) {
@@ -43,6 +51,6 @@ function imports(file, s, used) {
 
 const files = execFileSync('git', ['ls-files', 'game/blood/*.js', 'tests'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(f => /\.m?js$/.test(f) && !SKIP.includes(f)), missing = []; let total = 0;
 for (const f of files) {
-  const s = fs.readFileSync(path.join(ROOT, f), 'utf8'), r = rename(f, s); missing.push(...r.unknown); if (!r.count) continue; total += r.count; console.log(`${f}: ${r.count}`); if (!CHECK) fs.writeFileSync(path.join(ROOT, f), r.text);
+  const s = fs.readFileSync(path.join(ROOT, f), 'utf8'), r = rename(f, s); missing.push(...r.unknown); if (r.text === s) continue; total += r.count; console.log(`${f}: ${r.count}`); if (!CHECK) fs.writeFileSync(path.join(ROOT, f), r.text);
 }
 console.log(`${total} numbers ${CHECK ? 'left' : 'replaced'}`); if (missing.length) { console.log(missing.join('\n')); process.exitCode = 1; }

@@ -11,7 +11,7 @@ const ROOT = path.resolve(import.meta.dirname, '..'), CHECK = process.argv.inclu
 const SKIP = ['game/blood/oficina.js', 'tests/quadros/pagina.js', 'tests/name_readouts.mjs', 'tests/readouts.test.mjs'];
 const FUNCTIONS = { n: 'GAME', jogo_numero: 'GAME', V: 'VEHICLE', jogo_veiculo: 'VEHICLE', A: 'PERSON', G: 'PERSON', jogo_alguem: 'PERSON' };
 // helpers that pass their argument on, and lists of numbers
-const HELPERS = { 'tests/propriedades/herdadas.test.mjs': { todos: 'GAME' }, 'tests/propriedades/parkour.test.mjs': { ve: 'PERSON' }, 'tests/blood/academia.mjs': { amigo: 'PERSON' } };
+const HELPERS = { 'tests/propriedades/herdadas.test.mjs': { todos: 'GAME' }, 'tests/propriedades/parkour.test.mjs': { ve: 'PERSON' }, 'tests/propriedades/suspensao.test.mjs': { v: 'VEHICLE' }, 'tests/blood/academia.mjs': { amigo: 'PERSON' } };
 const LISTS = { 'tests/propriedades/abertura.test.mjs': { NUMEROS: 'GAME', DO_CARRO: 'VEHICLE', DA_PESSOA: 'PERSON' } };
 const HOOK = 'get lojas() { return lojas; }, ', HOOK_NAMES = 'GAME, VEHICLE, PERSON, ';
 const TABLES = readouts(f => fs.readFileSync(path.join(ROOT, f), 'utf8')), byNumber = Object.fromEntries(Object.entries(TABLES).map(([t, { names }]) => [t, new Map([...names].map(([name, { k }]) => [k, name]))]));
@@ -27,7 +27,7 @@ function rename(file, s) {
   const inPage = (prefix, f) => file.startsWith('tests/blood/') && (prefix.includes('T.') || /^[VAG]$/.test(f));
   for (const m of s.matchAll(RegExp(`(?<![\\w$.])((?:\\w+\\.)*)(${any})\\(`, 'g'))) { const [a, b] = lastArgument(s, m.index + m[0].length); if (/^\s*\d+\s*$/.test(s.slice(a, b))) take(a, b, functions[m[2]], inPage(m[1], m[2])); }
   // [0, 1, 2].map(k => V(i, k)) and [20, 21].map(n)
-  for (const m of s.matchAll(RegExp(`(\\[\\d+(?:, ?\\d+)*\\])\\.\\w+\\((?:n\\)|k => [^;{}[\\]]*?\\b(${any})\\((?:[^()]*, ?)?k\\))`, 'g'))) take(m.index, m.index + m[1].length, functions[m[2] ?? 'n'], inPage('', m[2] ?? ''));
+  for (const m of s.matchAll(RegExp(`(\\[\\d+(?:, ?\\d+)*\\])\\.\\w+\\((?:(${any})\\)|k => [^;{}[\\]]*?\\b(${any})\\((?:[^()]*, ?)?k\\))`, 'g'))) take(m.index, m.index + m[1].length, functions[m[2] ?? m[3]], inPage('', m[2] ?? m[3]));
   for (const [list, table] of Object.entries(LISTS[file] ?? {})) { const m = RegExp(`\\b${list} = (\\[[\\d, ]+\\])`).exec(s); if (m) take(m.index + m[0].length - m[1].length, m.index + m[0].length, table, false); }
   let out = '', at = 0; for (const [i, digits, table, page] of spots.sort((a, b) => a[0] - b[0])) {
     const name = byNumber[table].get(+digits); if (!name) { unknown.push(`${file}:${s.slice(0, i).split('\n').length}: ${TABLES[table].export} ${digits} is not declared in Blood`); continue; }

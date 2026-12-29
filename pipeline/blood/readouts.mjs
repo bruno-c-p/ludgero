@@ -2,13 +2,14 @@ import fs from 'fs'; import path from 'path';
 // Names the numbers of jogo_numero, jogo_veiculo and jogo_alguem. The only place that declares them is the arm in Blood:
 //     48 => j.carro_perto()...   // nearVehicle: the vehicle the player can enter, -1 for none
 // Where the arm has no number of its own (`_ =>`, or a line with only the comment), the comment starts with it: // 153 rightHandZ
+// An arm with several numbers, 40 | 41 =>, has as many names: // groundFront, groundRear: what they are
 // versao.mjs calls this and writes game/js/readouts.js.
 const TABLES = {
   GAME: ['jogo_numero', [['blood/jogo/jogo.blood', 'priv fn mede('], ['blood/jogo/entrega.blood', 'pub fn Jogo.mede_entrega(']]],
   VEHICLE: ['jogo_veiculo', [['blood/jogo/jogo.blood', 'pub fn veiculo(']]],
   PERSON: ['jogo_alguem', [['blood/jogo/jogo.blood', 'pub fn alguem(']]],
 };
-const ARM = /^\s*(?:(\d+)|(_)|\w+ if \w+ >= (\d+) && \w+ <= (\d+)) =>/, NAME = /\/\/ (?:(\d+) )?([a-z]\w*)(?:: (.+))?$/;
+const ARM = /^\s*(?:(\d+(?: \| \d+)*)|(_)|\w+ if \w+ >= (\d+) && \w+ <= (\d+)) =>/, NAME = /\/\/ (?:(\d+) )?([a-z]\w*(?:, [a-z]\w*)*)(?:: (.+))?$/;
 
 /** @param {(file: string) => string} read gives the text of a file, by its path from the root @returns {Record<string, { export: string, names: Map<string, { k: number, about?: string }> }>} */
 export function readouts(read) {
@@ -19,15 +20,19 @@ export function readouts(read) {
       const text = read(file), from = text.indexOf(head), to = text.indexOf('\n}\n', from), first = text.slice(0, from).split('\n').length;
       if (from < 0 || to < 0) throw Error(`readouts.mjs: could not find "${head}" in ${file}. If it moved, point to the new place`);
       for (const [i, line] of text.slice(from, to).split('\n').entries()) {
-        const at = `${file}:${first + i}`, arm = ARM.exec(line), name = NAME.exec(line); if (!arm && !(line.trim().startsWith('//') && name?.[1])) continue;
+        const at = `${file}:${first + i}`, arm = ARM.exec(line), name = NAME.exec(line); if (!arm && /^\s*\d.*=>/.test(line)) { errors.push(`${at}: cannot read this arm. Teach readouts.mjs its form`); continue; }
+        if (!arm && !(line.trim().startsWith('//') && name?.[1])) continue;
         if (arm?.[3]) { ranges.push([+arm[3], +arm[4], at]); continue; }
         if (arm?.[2] && !name?.[1]) { if (name) errors.push(`${at}: "${name[2]}" needs its number, as in // 153 ${name[2]}`); continue; }
-        const k = +(arm?.[1] ?? name[1]);
-        if (!name) { errors.push(`${at}: ${exported} ${k} has no name. End the line with // itsName: what it is`); }
-        else if (arm?.[1] && name[1] && +name[1] !== k) errors.push(`${at}: the arm is ${k} and the comment says ${name[1]}`);
-        if (taken.has(k)) errors.push(`${at}: ${exported} ${k} is already taken at ${taken.get(k)}. Give this one another number`); else taken.set(k, at);
-        if (!name) continue;
-        if (names.has(name[2])) errors.push(`${at}: ${table}.${name[2]} is already the name of ${exported} ${names.get(name[2]).k}`); else names.set(name[2], { k, about: name[3] });
+        const numbers = (arm?.[1] ?? name[1]).split(' | ').map(Number), called = name?.[2].split(', ') ?? [];
+        if (!name) errors.push(`${at}: ${exported} ${numbers.join(', ')} has no name. End the line with // itsName: what it is`);
+        else if (called.length !== numbers.length) errors.push(`${at}: ${numbers.length} numbers and ${called.length} names`);
+        else if (arm?.[1] && name[1] && arm[1] !== name[1]) errors.push(`${at}: the arm is ${arm[1]} and the comment says ${name[1]}`);
+        for (const [n, k] of numbers.entries()) {
+          if (taken.has(k)) errors.push(`${at}: ${exported} ${k} is already taken at ${taken.get(k)}. Give this one another number`); else taken.set(k, at);
+          if (!called[n]) continue;
+          if (names.has(called[n])) errors.push(`${at}: ${table}.${called[n]} is already the name of ${exported} ${names.get(called[n]).k}`); else names.set(called[n], { k, about: name[3] });
+        }
       }
     }
     for (const [a, b, at] of ranges) for (let k = a; k <= b; k++) if (!taken.has(k)) errors.push(`${at}: ${exported} ${k} is in this range and nothing declares it`);

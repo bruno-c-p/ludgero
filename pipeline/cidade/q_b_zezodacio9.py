@@ -1,4 +1,4 @@
 from bairro import *
 from dest8_pecas import *
-B = Bairro(__name__, ficha='zezo_dacio', lim=(925, 1063.1), semente=109, especiais={'d31': refrigera8}, sem=['fundos d322'])
-TIRA, OBRAS = B.faz()
+B = District(__name__, ficha='zezo_dacio', limits=(925, 1063.1), seed=109, specials={'d31': refrigerates8}, skip_list=['fundos d322'])
+REMOVED, WORKS = B.build()

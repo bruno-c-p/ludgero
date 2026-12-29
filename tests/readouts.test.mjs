@@ -13,6 +13,10 @@ test('one name for two numbers, an arm without a name, and a hole in a range', (
   assert.throws(planted(GAME_FILE, FRIEND_ARM, `${FRIEND_ARM}            20 => p.pv\n`), /jogo_alguem 20 has no name/);
   assert.throws(planted(DELIVERY_FILE, '// 69 deliveryDistance', '// deliveryDistance'), /needs its number[^]*jogo_numero 69 is in this range and nothing declares it/);
 });
+test('an arm with several numbers has as many names, and one that cannot be read stops', () => {
+  const several = to => planted(GAME_FILE, FRIEND_ARM, `${FRIEND_ARM}            ${to}\n`); assert.deepEqual(['front', 'rear'].map(n => several('20 | 21 => p.pv // front, rear: pace')()['PERSON'].names.get(n).k), [20, 21]);
+  assert.throws(several('20 | 21 => p.pv // front'), /2 numbers and 1 names/); assert.throws(several('20 | 18 => p.pv // front, rear'), /jogo_alguem 18 is already taken/); assert.throws(several('20..22 => p.pv // front'), /cannot read this arm/);
+});
 test('every name the page, the tests and the proofs use is declared in Blood', () => { // a name that does not exist reads number 0 without an error
   const tables = readouts(read), files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'game/blood/*.js', 'tests', 'provas'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(f => /\.m?js$/.test(f) && fs.existsSync(path.join(ROOT, f)));
   const uses = files.flatMap(f => read(f).split('\n').flatMap((l, i) => [...l.matchAll(/\b(GAME|VEHICLE|PERSON)\.(\w+)/g)].map(([, t, name]) => ({ at: `${f}:${i + 1}`, t, name }))));

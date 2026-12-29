@@ -1,3 +1,3 @@
 from rural import *
-S = Sitio(__name__, [[262.7, 1850.4]], semente=551, aperta=True)
-TIRA, OBRAS = S.faz()
+S = Farm(__name__, [[262.7, 1850.4]], seed=551, squeeze=True)
+REMOVED, WORKS = S.build()

@@ -76,6 +76,14 @@ pub fn hip(a: f32, b: f32) -> f32 { std.f32.sqrt(a * a + b * b) }
 @inline
 pub fn modulo(a: f32) -> f32 { std.f32.abs(a) }
 
+/// The smaller of two numbers. `std.f32.min` also orders NaN and negative zero, which costs more: use this in hot code where neither can matter.
+@inline
+pub fn fast_min(a: f32, b: f32) -> f32 { if a < b { a } else { b } }
+
+/// The larger of two numbers, with the same limits as `fast_min`.
+@inline
+pub fn fast_max(a: f32, b: f32) -> f32 { if a > b { a } else { b } }
+
 pub fn volta(a: f32) -> f32 {
     let x = a
     while x > 3.14159265 { x -= 6.2831853 }

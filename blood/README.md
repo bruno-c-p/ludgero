@@ -8,7 +8,7 @@ It opens at `/blood/`. `?medir` runs through seven scenes by itself and shows th
 
 The browser only lets WebAssembly reach the GPU, the network and the keyboard through JavaScript. That is why `game/blood/ponte.js` exists, and it only relays: it calls WebGL2, fetches files, opens images and delivers key presses. Map, meshes, physics, camera, sky, shadows, what to draw and the shaders are in Blood.
 
-`game/blood/rede.js` does the downloading. Every address carries the file's hash (`game/blood/somas.js`), which is why `game/_headers` tells the device to keep the data for a year: the second visit only asks for the page and the `.js` and `.css` files. `pipeline/blood/versao.mjs` recomputes the hashes and must run whenever a file in `game/` changes; for a conflict in `somas.js` or in `?v=`, just run it again. What startup needs is requested as soon as jogo.wasm arrives, following the list in `pipeline/blood/cedo.json`, which `pipeline/blood/cedo.mjs` rebuilds, in three waves: the world, then streets and blocks, then photos and vehicles. The world is assembled while the last wave arrives; streets and blocks only after it, so they do not add to the photos at the memory peak. The world moves and consumes random numbers while it loads: a block or pavement that startup leaves for later changes how many frames the first jump waits, and with it the traffic. Every device opens with the materials in `mat/c`, and on computers the ones in `mat/m` replace them, one at a time, after opening. Photos the game uses at a smaller size are already downloaded smaller: `pipeline/blood/reduzidas.py` (materials, clothes, undergrowth and ground maps) and `pipeline/blood/modelos.py` (trees, church and objects) make the copies, and must run when the original changes. After `detalhe.mjs` or `pele.mjs`, run `pipeline/blood/reparte.py`, which separates what startup uses from what only appears far from the square. `world.json`, `roads.bin` and `arv/q/lista.json` belong to the JavaScript version: `pipeline/blood/mundo.mjs` extracts from them only what this one uses (`mundo.json`, `guias.bin` and `quadras.json`). Finally, `pipeline/blood/espreme.py` compresses every changed `.bin` better, without touching its contents.
+`game/blood/rede.js` does the downloading. Every address carries the file's hash (`game/blood/somas.js`), which is why `game/_headers` tells the device to keep the data for a year: the second visit only asks for the page and the `.js` and `.css` files. `pipeline/blood/versao.mjs` recomputes the hashes and must run whenever a file in `game/` changes; for a conflict in `somas.js` or in `?v=`, just run it again. What startup needs is requested as soon as jogo.wasm arrives, following the list in `pipeline/blood/cedo.json`, which `pipeline/blood/cedo.mjs` rebuilds, in three waves: the world, then streets and blocks, then photos and vehicles. The world is assembled while the last wave arrives, and so are streets and blocks on computers (`assemble`, in `jogo.blood`). On phones they wait for the end of it, so they do not add to the photos at the memory peak. The world moves and consumes random numbers while it loads: a block or pavement that startup leaves for later changes how many frames the first jump waits, and with it the traffic. Every device opens with the materials in `mat/c`, and on computers the ones in `mat/m` replace them, one at a time, after opening. Photos the game uses at a smaller size are already downloaded smaller: `pipeline/blood/reduzidas.py` (materials, clothes, undergrowth and ground maps) and `pipeline/blood/modelos.py` (trees, church and objects) make the copies, and must run when the original changes. After `detalhe.mjs` or `pele.mjs`, run `pipeline/blood/reparte.py`, which separates what startup uses from what only appears far from the square. `world.json`, `roads.bin` and `arv/q/lista.json` belong to the JavaScript version: `pipeline/blood/mundo.mjs` extracts from them only what this one uses (`mundo.json`, `guias.bin` and `quadras.json`). Finally, `pipeline/blood/espreme.py` compresses every changed `.bin` better, without touching its contents.
 
 On a PR, CI runs `node pipeline/blood/origens.mjs <base>`: if the PR changes something a generator in `pipeline/blood` reads and does not change the output that comes from it, the check fails and names the command that rebuilds it (the table is `pipeline/blood/origens.json`). If the change does not affect the output, put the line `Gerado-ok: <generator>: <why>` in one of the PR's commits. Two things go unseen: a change only in a module of the old game that the generator does not name in the table, and a file those modules download that the table does not list.
 
@@ -23,6 +23,20 @@ The small startup files come together in packs (`game/blood/pac`), and in Safari
 On Android, `game/blood/aparelho.js` tests which color format the GPU can render to, and `game/blood/tabelas.js` removes from the shaders the tables like `const vec3 T[31]=vec3[31](...)`, which Mali GPUs reject: they become uniforms. Always write such a table with numbers only, so it can be parsed; `?tabelas` turns this on for any device.
 
 A weak GPU (Mali-G57 and similar; `placaFraca`, in `game/blood/aparelho.js`) gets `#define FRACO` in every shader and a weight 4 mesh. A new shader that covers a lot of the screen gets a short path there. On an ordinary phone, a wall more than 45 m away uses its short material with full lighting (`T_LONGE`, in `turnos.blood`). `?fraco` turns this on for any device, `?fraco=0` turns it off, `?peso=1` brings back the full mesh.
+
+## Drawing from a worker (`?render=worker`)
+
+Opt-in and experimental. Without the parameter, the page loads none of this code and nothing changes.
+
+`game/blood/glremote.js` takes the place of the WebGL context in `ponte.js`. It records each call on a tape (`game/blood/glcalls.js`), and `game/blood/glworker.js` plays the tape on an `OffscreenCanvas`. Menus, input, sound, rooms and `jogo.wasm` stay on the page. One frame is one tape and one task of the worker, so half a frame never shows.
+
+- The page never waits for the GPU. Fences and finished programs come back as messages, and the game already waits for those between frames. With three frames pending, the page skips a turn, as it does without the worker.
+- The page knows the state that the game reads back (bound program, viewport, texture parameters). Asking for any other state throws, so a new `gl.getParameter` in `ponte.js` has to be added to `glremote.js`. A new WebGL function goes in the table in `glcalls.js`.
+- A program that the GPU refuses, and a photo that came out blank, are known only after the game moved on. They appear in the console. The usual path asks for the blank photo again, and this one does not.
+- If the worker does not start within 15 s, the page puts a new canvas in place and draws as usual. If the worker breaks while playing, the page reloads on the usual path and stays there until the tab closes. Tap the version number on the cover to see which path is in use and why.
+- Android, `?custo` and `?partes` always use the usual path. The benchmarks time the GPU from the page, and nobody has tried the worker on an Android phone.
+
+`jogo.wasm` still runs on the page, so a slow simulation step still delays the menus. `node tests/roda.mjs "render worker"` compares the picture with the usual path and tries resizing, input, a stuck worker and each failure.
 
 | File | What it does |
 | --- | --- |
@@ -83,7 +97,7 @@ The page and the tests read the state of the engine by number: `jogo_numero(j, k
 
 `pipeline/blood/versao.mjs` turns them into `game/js/readouts.js`, with `GAME`, `VEHICLE` and `PERSON`, so JavaScript writes `g.n(GAME.nearVehicle)`. In a browser test the names are in `window.T`: `T.n(T.GAME.nearVehicle)`.
 
-To add a readout, write the arm with a free number and its comment, and run `pipeline/blood/compila.sh`. An arm without a name, a number or a name used twice, and a name in JavaScript that Blood does not declare all fail in CI. `node tests/name_readouts.mjs` replaces the numbers that a branch still has with the names; the top of that file says how to merge main into a branch from before them.
+To add a readout, write the arm with a free number and its comment (an arm with several numbers has as many names, in order), and run `pipeline/blood/compila.sh`. An arm without a name, a number or a name used twice, and a name in JavaScript that Blood does not declare all fail in CI. `node tests/name_readouts.mjs` replaces the numbers that a branch still has with the names; the top of that file says how to merge main into a branch from before them.
 
 ## Rooms
 
@@ -92,6 +106,20 @@ Up to 6 friends in the same city, on the same server as the JavaScript game (`se
 Players join through the invite link (`?sala=fusca-4821`) or by typing the code in "Com amigos" (With friends), without reloading; both go through the same `vai()`. The server creates a room for any name, so someone who types a code and finds nobody is taken out right away and told. The link still opens the room even when it is empty. `node tests/roda.mjs "código da sala"` checks this.
 
 Only the host changes the time and the rain. The host is whoever created the room and, once they leave, whoever has been in it the longest. The server decides (`host`, in `sala.js`), ignores the message from anyone else, and tells the page in `ola`, `chega` and `tchau`.
+
+## Graphics failure recovery
+
+When the browser takes the WebGL 2 context away, everything on the GPU is lost and the page has to reload. `game/blood/recovery.js` carries the player's place and room across that reload. It has no WebGL code. Any graphics backend can call `fail({ place, room })`, so a future WebGPU backend can use it when it falls back to WebGL 2. Today the only caller is `perdeuPlaca()` in `ponte.js`.
+
+- **Place.** `ponte.js` samples the place once a second, after a good frame, because an exception in the middle of a frame leaves the engine unreadable. So the player can return to where they were up to one second before the failure. The next page returns the player to the same spot, on foot, with the same time of day and rain. A player who was in a vehicle, falling, or under a roof goes to the nearest free ground through `jogo_desbuga`.
+- **Room.** The dead page leaves the room at once. The next page tries to join it one time, only if the address still has the same room code. The player keeps their place instead of landing beside a friend. The game stays on the cover until the player presses **Jogar**, because sound, mouse capture, and full screen need a gesture.
+- **Reload limit.** The page reloads by itself at most twice in ten minutes. After that it shows **Tentar de novo**. If the browser refuses storage, nothing can count the attempts, so the button appears the first time.
+- **Expiry.** The place lasts one hour and the room ten minutes. The record is spent when the game opens. Only a reload reads it: a link, a new tab, or the back button erases it.
+- **Privacy.** The record is in `sessionStorage`, under `ludgero_recovery`. It holds the room code, which is already in the address, and never the nickname or the connection key. It is not sent anywhere, and the normal saves in `localStorage` are not touched.
+
+The vehicle, wanted level, health, and current delivery are not restored.
+
+`node --test tests/propriedades/recovery.test.mjs` checks the record. `node tests/roda.mjs "graphics recovery"` takes the context away from the real game, alone and in a room.
 
 ## Workshop
 
@@ -139,6 +167,10 @@ The spoiler and the new wheels only become meshes when the first car that uses t
 ## Car weight
 
 The player's tires grip less per kilo the more load they carry (`rende`, in `jogo/fisica.blood`). Under braking the weight moves to the front, in a corner it moves to the outside wheels, and the spec in `game/js/frota` decides how much: `peso` (the share that sits on the front), `cg` (the height) and `eixo` (the track). `mola` says how long it takes to get there. That is why the Onix understeers and the Opala lets its rear go without rules of their own. Traffic does not go through this calculation. The rear only slides further for someone accelerating while steering into the turn; with the steering released the car straightens itself gradually (`HANDS_OFF`). While the player steers, only the tires can straighten it, also when the handbrake is released (`drift_release.test.mjs`). `node --test tests/propriedades/peso.test.mjs` checks this, and `VER=1` shows the numbers.
+
+## Suspension
+
+Each wheel of a car or truck has its own spring (`Carrinho.suspende`, in `jogo/fisica.blood`): the ground under that wheel pushes the corner of the body above it. The result adds to the roll and dive caused by weight, which stay in `Carrinho.mola`; on flat ground it is zero. `mola`, `amort` and `curso` come from the spec. `carga` says how hard each wheel presses on the ground, and for the player it changes the grip of the axle: coming off a speed bump the tires grip less. Motorcycles keep their own calculation. Nothing new travels through the room: each screen works out the ground under each wheel from the height and tilt that already arrive. `node --test tests/propriedades/suspensao.test.mjs` checks this.
 
 ## Damage
 

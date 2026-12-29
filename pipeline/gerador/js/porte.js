@@ -1,1 +1,1 @@
-export const porte = mesh => { mesh.porte = 1; return mesh; };
+export const markSized = mesh => { mesh.porte = 1; return mesh; };

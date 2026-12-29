@@ -1,4 +1,4 @@
-import { abre } from './aperto.js'; import { fatia, raro, blocos } from './fatia.js'; import { comum } from './comum.js'; import { panos, mede, peitoris } from './sujeira.js';
+import { abre } from './aperto.js'; import { slice, isRare, toBlocks } from './fatia.js'; import { comum } from './comum.js'; import { wallPanels, measureWalls, windowSills } from './sujeira.js';
 const LOADING = new Map(), lower = (name, url) => LOADING.get(name) || LOADING.set(name, abre(url)).get(name);
 onmessage = async ({ data: d }) => {
   if (d.t === 'baixa') { lower(d.nome, d.url).catch(() => LOADING.delete(d.nome)); return; }
@@ -27,8 +27,8 @@ function build(b, heights, ground, distant) {
     }
     if (o.cola) floor.push([f0, f]);
   });
-  let m = { p: P, n: Nn, c: Cc, u: Uu, a: Aa, I: ix }; panos(m, owner, J.obras); if (H && floor.length) m = fold(m, floor, H, goDown(ground.rampas || []), ground.rampas || []); if (H) { mede(m, H); if (!distant) m = peitoris(m, owner, H); } ({ p: P, n: Nn, c: Cc, u: Uu, a: Aa, I: ix } = m);
-  const { I, q } = fatia(P, ix, null, i => raro(Math.floor(Aa[i * 4] + .5)), 1), [I2, B] = blocos(I, q, 1); return { p: P, n: Nn, c: Cc, ...squeeze(Uu, Aa), I: I2, q, b: B, nt: I.length };
+  let m = { p: P, n: Nn, c: Cc, u: Uu, a: Aa, I: ix }; wallPanels(m, owner, J.obras); if (H && floor.length) m = fold(m, floor, H, goDown(ground.rampas || []), ground.rampas || []); if (H) { measureWalls(m, H); if (!distant) m = windowSills(m, owner, H); } ({ p: P, n: Nn, c: Cc, u: Uu, a: Aa, I: ix } = m);
+  const { I, q } = slice(P, ix, null, i => isRare(Math.floor(Aa[i * 4] + .5)), 1), [I2, B] = toBlocks(I, q, 1); return { p: P, n: Nn, c: Cc, ...squeeze(Uu, Aa), I: I2, q, b: B, nt: I.length };
 }
 function squeeze(u, a) {
   const n = a.length / 4, K = new Map(), t = [], I = new Uint16Array(n), S = new Int16Array(n * 2); let x = NaN, y, z, w, k = 0;

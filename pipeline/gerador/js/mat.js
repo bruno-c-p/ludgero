@@ -1,18 +1,18 @@
 // Scanned materials (CC0, see LICENCAS.csv): two texture stacks used by all the ground, walls and trunks.
-import { THREE, U, CRUA } from './core.js'; import { comprimeAlvo } from './astc.js';
+import { THREE, U, RAW_BITMAP } from './core.js'; import { comprimeAlvo } from './astc.js';
 export let MAT = null; let STACK = [];
 const V = 'varying vec2 u; void main(){ u=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }';
 const F = `varying vec2 u; uniform sampler2D t; uniform float k; const float H=4.5; vec3 li(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
 vec4 pl(float i){ return texture2D(t,vec2(u.x,(i+clamp(u.y,.0005,.9995))/H)); } float me(float x){ return texture2D(t,vec2(x+clamp(u.x,.001,.999)*.5,(4.+clamp(u.y,.002,.998)*.5)/H)).g; }
 void main(){ gl_FragColor=k<.5?vec4(li(pl(0.).rgb),me(0.)):vec4(pl(1.).g,pl(2.).g,me(.5),pl(3.).g); }`;
-export function carregaMateriais(R, Q, aniso, step) { let ok; const lista = new Promise(r => ok = r), p = load(R, Q, aniso, step, ok); p.lista = Promise.race([lista, p]); return p; }
+export function loadMaterials(R, Q, aniso, step) { let ok; const lista = new Promise(r => ok = r), p = load(R, Q, aniso, step, ok); p.lista = Promise.race([lista, p]); return p; }
 async function load(R, Q, aniso, step, ok) {
   const M = await (await fetch('./mat/mat.json')).json(), n = Q > 1 ? 1024 : 512, L = M.length, mk = s => { const t = new THREE.WebGLArrayRenderTarget(n, n, L, { depthBuffer: false, format: THREE.RGBAFormat, type: THREE.UnsignedByteType, colorSpace: s ? THREE.SRGBColorSpace : THREE.NoColorSpace, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: s || aniso > 6 ? aniso : Math.min(aniso, 3) }); t.texture.generateMipmaps = false; return t; };
   const A = mk(1), B = mk(0), u = { t: { value: null }, k: { value: 0 } }, mt = new THREE.ShaderMaterial({ vertexShader: V, fragmentShader: F, uniforms: u, depthTest: false, depthWrite: false }), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mt), sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1); q.frustumCulled = false; sc.add(q);
   if (!U.uPm.value) { U.uPm.value = A.texture; U.uPn.value = B.texture; } MAT = M; ok();
   const im = M.map((_, i) => fetch(`./mat/${Q > 1 ? '' : 'm/'}${String(i).padStart(2, '0')}.webp`).then(r => r.blob()));
   for (let i = 0; i < L; i++) {
-    const b = await createImageBitmap(await im[i], CRUA), t = new THREE.Texture(b); t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; u.t.value = t;
+    const b = await createImageBitmap(await im[i], RAW_BITMAP), t = new THREE.Texture(b); t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; u.t.value = t;
     [A, B].forEach((T, k) => { u.k.value = k; T.texture.generateMipmaps = i === L - 1; R.setRenderTarget(T, i); R.render(sc, cam); }); R.setRenderTarget(null); t.dispose(); b.close(); step && step();
   }
   mt.dispose(); q.geometry.dispose(); STACK.forEach(t => t.dispose()); STACK = [A, B]; STACK.forEach(comprimeAlvo); U.uPm.value = A.texture; U.uPn.value = B.texture; return M;

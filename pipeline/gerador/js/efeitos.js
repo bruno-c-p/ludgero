@@ -1,16 +1,16 @@
 import * as THREE from 'three'; import { U } from './core.js';
 const qs = new URLSearchParams(location.search), without = (qs.get('sem') || '').split(',');
-export const toque = qs.has('toque') || matchMedia('(pointer:coarse)').matches;
-export const FX = Object.fromEntries(['contato', 'reflexo', 'ar', 'borrao', 'olho'].map(k => [k, !toque && !without.includes(k)]));
-export const JUNTA = qs.has('junta') ? qs.get('junta') !== '0' : !toque;
+export const isTouch = qs.has('toque') || matchMedia('(pointer:coarse)').matches;
+export const FX = Object.fromEntries(['contato', 'reflexo', 'ar', 'borrao', 'olho'].map(k => [k, !isTouch && !without.includes(k)]));
+export const MERGE_PASSES = qs.has('junta') ? qs.get('junta') !== '0' : !isTouch;
 const NOISE = 'float ig_(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}';
 
-export const CONTATO_PARS = NOISE + `uniform vec3 uSv,uSc;uniform mat4 uP;uniform float uCt,uFr;float vz(vec2 w){float d=texture2D(tD,w).r;d=uRev>.5?max(d,1e-7):d*2.-1.;return -(uIP[2][2]*d+uIP[3][2])/(uIP[2][3]*d+uIP[3][3]);}`;
-export const CONTATO = `if(uCt>.5&&z<70.){float fs=1.-clamp(c4.a,0.,1.);if(fs>.03){float j=ig_(gl_FragCoord.xy+uFr*5.588238),R=.28+min(z*.035,1.3),sh=0.;
+export const CONTACT_PARS = NOISE + `uniform vec3 uSv,uSc;uniform mat4 uP;uniform float uCt,uFr;float vz(vec2 w){float d=texture2D(tD,w).r;d=uRev>.5?max(d,1e-7):d*2.-1.;return -(uIP[2][2]*d+uIP[3][2])/(uIP[2][3]*d+uIP[3][3]);}`;
+export const CONTACT = `if(uCt>.5&&z<70.){float fs=1.-clamp(c4.a,0.,1.);if(fs>.03){float j=ig_(gl_FragCoord.xy+uFr*5.588238),R=.28+min(z*.035,1.3),sh=0.;
   for(int i=0;i<NS;i++){float k=(float(i)+j)/float(NS),s=.012+z*.0016+R*k*k;vec3 q=p+uSv*s;vec4 h=uP*vec4(q,1.);vec2 w=h.xy/h.w*.5+.5;if(w.x<0.||w.y<0.||w.x>1.||w.y>1.)break;float e=-q.z-vz(w);if(e>.006+s*.05+z*.0008+fz_&&e<.10+s*.55+fz_){sh=1.-smoothstep(.55,1.,k);break;}}
   sh*=(1.-smoothstep(45.,70.,z))*smoothstep(.7,1.6,z);vec3 sc=uSc/max(dot(uSc,vec3(.3,.6,.1)),1e-4);col=max(col*(1.-fs*sh*mix(vec3(1.),sc,.35)),col*.04);}}`;
 
-export const ESP_PARS = `uniform highp sampler2D uEc; uniform mat4 uEm; uniform vec4 uEs; // color and distance of the previous frame, at half resolution, in a single image: the material already uses almost all 16 allowed
+export const SSR_PARS = `uniform highp sampler2D uEc; uniform mat4 uEm; uniform vec4 uEs; // color and distance of the previous frame, at half resolution, in a single image: the material already uses almost all 16 allowed
  uniform float uEl; float eD_=1e3;
 vec4 espelha(vec3 p,vec3 r,float ru,float d,float nv){
   vec3 h=fract(vec3(52.9829189,31.17,71.31)*fract(dot(floor(gl_FragCoord.xy*.5)+uSor*5.588238,vec2(.06711056,.00583715)))+vec3(.25,.5,.75)*dot(mod(floor(gl_FragCoord.xy)+vec2(uSor,floor(uSor*.5)),2.),vec2(1.,2.))); r=normalize(r+(h-.5)*ru*ru*1.1);
@@ -22,7 +22,7 @@ vec4 espelha(vec3 p,vec3 r,float ru,float d,float nv){
     a=s; s*=ESP_K; }
   return vec4(0.); }
 vec4 vizinhos(vec4 v){ v.rgb*=v.a; vec2 l=1.-2.*mod(floor(gl_FragCoord.xy),2.); v+=.5*l.x*dFdx(v); v+=.5*l.y*dFdy(v); return max(v,0.); }`;
-export const ESP = `#if defined(STANDARD)&&defined(RE_IndirectSpecular)&&!defined(FOLHA_)&&!defined(LEVE)
+export const SSR = `#if defined(STANDARD)&&defined(RE_IndirectSpecular)&&!defined(FOLHA_)&&!defined(LEVE)
 vec4 esp_=vec4(0.); if(uEl>.5){ float cd_=distance(vWP,cameraPosition);
 #ifdef USE_CLEARCOAT
  vec3 rl_=inverseTransformDirection(reflect(-geometryViewDir,geometryClearcoatNormal),viewMatrix); float bx_=1.-smoothstep(.12,.34,rl_.y); if(cd_<60.&&bx_>0.&&CC>0.){ esp_=espelha(vWP,rl_,material.clearcoatRoughness,cd_,1.); esp_.a*=smoothstep(.35,.9,eD_)*bx_*.65; } 
@@ -34,7 +34,7 @@ vec4 esp_=vec4(0.); if(uEl>.5){ float cd_=distance(vWP,cameraPosition);
  gEs_=esp_.a; totalEmissiveRadiance-=gPo_*gEs_; }
 #endif
 `;
-export const ESPU = { uEc: { value: null }, uEm: { value: new THREE.Matrix4() }, uEs: { value: new THREE.Vector4(1, 1, 1, 1) }, uEl: { value: 0 } };
+export const SSR_UNIFORMS = { uEc: { value: null }, uEm: { value: new THREE.Matrix4() }, uEs: { value: new THREE.Vector4(1, 1, 1, 1) }, uEl: { value: 0 } };
 
 export function passes(M, lin, q) {
   const T = () => ({ value: null }), V2 = () => ({ value: new THREE.Vector2() }), M4 = () => ({ value: new THREE.Matrix4() }), F = v => ({ value: v });

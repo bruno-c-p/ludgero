@@ -1,4 +1,4 @@
-import * as Frota from './frota/index.js'; import './frota/duas.js'; import { comRua, BRILHO } from './frota/rua.js'; import { THREE, U, clamp, lerp, pick, std, hook, Geo, hex, canvasTex, sstep, cross } from './core.js';
+import * as Frota from './frota/index.js'; import './frota/duas.js'; import { withStreet, SHINE } from './frota/rua.js'; import { THREE, U, clamp, lerp, pick, std, hook, Geo, hex, canvasTex, sstep, cross } from './core.js';
 const { sin, cos, abs, max, min, hypot, sign, PI } = Math;
 
 const nrm = v => { const l = 1 / (hypot(v[0], v[1], v[2]) || 1); return [v[0] * l, v[1] * l, v[2] * l]; }, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mad = (a, n, k) => [a[0] + n[0] * k, a[1] + n[1] * k, a[2] + n[2] * k], mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
@@ -75,11 +75,11 @@ if(uWet>.01&&kd<2) R=mix(R,min(R,.25),uWet*.7);
 diffuseColor.rgb=c;`;
 const FN = `if(Fl>.01&&gl_FrontFacing){ vec3 fk=texture2D(uNoise,vL.zy*23.+vL.x*17.).rgb-.5; normal=normalize(normal+fk*.10*Fl); } if(uDmg>.05&&vP.z>.5&&vP.z<1.5){ vec3 q=vL*1.9; float f=texture2D(uNoise,q.zy*.5+uSi).r; vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition); vec3 r1=cross(dy,normal),r2=cross(normal,dx); float d=dot(dx,r1); normal=normalize(abs(d)*normal-sign(d)*.09*uDmg*(dFdx(f)*r1+dFdy(f)*r2)); }`;
 function carMat(u, perto) {
-  const o = { key: perto ? 'carroP' : 'carroL', u, vp: VPAR, vb: VB, fp: FP, fc: FC, fr: 'roughnessFactor=R;', fm: 'metalnessFactor=Me;', fn: perto ? FN : '', fl: BRILHO, fe: 'totalEmissiveRadiance+=Em;' }, p = { vertexColors: true, side: THREE.DoubleSide, shadowSide: THREE.BackSide, envMapIntensity: 1.15 }; if (!perto) return comRua(std(p, o), 1.15);
-  const m = hook(new THREE.MeshPhysicalMaterial({ ...p, clearcoat: 1, clearcoatRoughness: .045 }), o), h = m.onBeforeCompile; m.onBeforeCompile = s => { h(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=CC;'); }; return comRua(m, 1.15);
+  const o = { key: perto ? 'carroP' : 'carroL', u, vp: VPAR, vb: VB, fp: FP, fc: FC, fr: 'roughnessFactor=R;', fm: 'metalnessFactor=Me;', fn: perto ? FN : '', fl: SHINE, fe: 'totalEmissiveRadiance+=Em;' }, p = { vertexColors: true, side: THREE.DoubleSide, shadowSide: THREE.BackSide, envMapIntensity: 1.15 }; if (!perto) return withStreet(std(p, o), 1.15);
+  const m = hook(new THREE.MeshPhysicalMaterial({ ...p, clearcoat: 1, clearcoatRoughness: .045 }), o), h = m.onBeforeCompile; m.onBeforeCompile = s => { h(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=CC;'); }; return withStreet(m, 1.15);
 }
-const glassMat = u => comRua(std({ color: 0x0b100e, roughness: .04, transparent: true, depthWrite: false, envMapIntensity: 1.3 }, { key: 'vidroCarro', semEsp: 1, u, fp: 'uniform float uFi;', fo: 'vec3 S_=reflectedLight.directSpecular+reflectedLight.indirectSpecular; diffuseColor.a=uFi; outgoingLight=(outgoingLight-S_)+S_/uFi;\n' }), 1.3);
-let detM; export const dmat = () => detM ||= comRua(std({ vertexColors: true, roughness: .5, side: THREE.DoubleSide }, { key: 'cdet', vp: 'attribute vec4 aP; flat varying vec4 vP; varying vec3 vL;', vb: 'vP=aP; vL=position;', fp: 'flat varying vec4 vP; varying vec3 vL;', fc: 'if(vP.w>.5){ float r=length(vL.yz),a=atan(vL.z,vL.y); float s=smoothstep(.0,.35,abs(fract(a*vP.w+abs(vL.x)*22.)-.5)); diffuseColor.rgb*=mix(1.,.45+.55*s,step(vP.y,.5)*step(vP.z,r)); diffuseColor.rgb+=.012*texture2D(uNoise,vL.yz*3.).r; }', fr: 'roughnessFactor=vP.x;', fm: 'metalnessFactor=vP.y;', fl: BRILHO, fe: 'if(vP.w<.5) totalEmissiveRadiance+=diffuseColor.rgb*vP.z;' }));
+const glassMat = u => withStreet(std({ color: 0x0b100e, roughness: .04, transparent: true, depthWrite: false, envMapIntensity: 1.3 }, { key: 'vidroCarro', semEsp: 1, u, fp: 'uniform float uFi;', fo: 'vec3 S_=reflectedLight.directSpecular+reflectedLight.indirectSpecular; diffuseColor.a=uFi; outgoingLight=(outgoingLight-S_)+S_/uFi;\n' }), 1.3);
+let detM; export const dmat = () => detM ||= withStreet(std({ vertexColors: true, roughness: .5, side: THREE.DoubleSide }, { key: 'cdet', vp: 'attribute vec4 aP; flat varying vec4 vP; varying vec3 vL;', vb: 'vP=aP; vL=position;', fp: 'flat varying vec4 vP; varying vec3 vL;', fc: 'if(vP.w>.5){ float r=length(vL.yz),a=atan(vL.z,vL.y); float s=smoothstep(.0,.35,abs(fract(a*vP.w+abs(vL.x)*22.)-.5)); diffuseColor.rgb*=mix(1.,.45+.55*s,step(vP.y,.5)*step(vP.z,r)); diffuseColor.rgb+=.012*texture2D(uNoise,vL.yz*3.).r; }', fr: 'roughnessFactor=vP.x;', fm: 'metalnessFactor=vP.y;', fl: SHINE, fe: 'if(vP.w<.5) totalEmissiveRadiance+=diffuseColor.rgb*vP.z;' }));
 
 const wheelC = {}; const EST = { liga: 1, calota: 1, ferro: 1, fusca: 1, pesada: 1, trator: 1 };
 function wheelGeo(G, r, w, est, x0 = 0, y0 = 0, z0 = 0, s = 1) {
@@ -100,7 +100,7 @@ function wheelGeo(G, r, w, est, x0 = 0, y0 = 0, z0 = 0, s = 1) {
     const nf = est === 'trator' ? 8 : est === 'pesada' ? 10 : 8, fu = est === 'pesada' ? .1 : est === 'trator' ? -.2 : .45; T([[h * .7, rr * .91], [h * fu, rr * .82], [h * (fu + .1), rr * .6], [h * (fu + (est === 'pesada' ? .5 : .28)), rr * .4], [h * (fu + (est === 'pesada' ? .5 : .28)), rr * .2]], 32); G.mt(0x070708, .8); for (let i = 0; i < nf; i++) { const a = i / nf * 2 * PI; G.cyl([x0 + X(h * fu), y0 + cos(a) * rr * .71, z0 + sin(a) * rr * .71], [x0 + X(h * (fu + .11)), y0 + cos(a) * rr * .71, z0 + sin(a) * rr * .71], rr * .085, rr * .085, 10); } M(); const e = h * (fu + (est === 'pesada' ? .5 : .28)); T([[e, rr * .22], [e + h * .3, rr * .2], [e + h * .34, rr * .12], [e + h * .34, 0]], 18); G.mt(0x9a9c9f, .35, .8); for (let i = 0; i < (est === 'ferro' ? 4 : 10); i++) { const a = i / (est === 'ferro' ? 4 : 10) * 2 * PI; G.cyl([x0 + X(e - .01), y0 + cos(a) * rr * .3, z0 + sin(a) * rr * .3], [x0 + X(e + .022), y0 + cos(a) * rr * .3, z0 + sin(a) * rr * .3], .012, .012, 6); }
   }
 }
-export function roda(r, w, est) { const id = r + '_' + w + est; if (wheelC[id]) return wheelC[id]; const G = new K(); wheelGeo(G, r, w, est); return wheelC[id] = G.fim(); }
+export function wheel(r, w, est) { const id = r + '_' + w + est; if (wheelC[id]) return wheelC[id]; const G = new K(); wheelGeo(G, r, w, est); return wheelC[id] = G.fim(); }
 
 const PRF = [[.18, .90], [.28, .955], [.42, .99], [.58, 1], [.75, .99], [.95, .965], [1.2, .95]];
 export const SPEC = {
@@ -303,14 +303,14 @@ const signOf = s => { let h = Math.floor(s * 7919) + 13; const n = k => { h = (h
 function unis(S, c, sd, o = {}) { const col = new THREE.Color(...hex(c)); return { uC: { value: col }, uC2: { value: new THREE.Color(...hex(0xe9e7df)) }, uT: { value: new THREE.Vector4(S.yt ? curve(S.yt)(0) + (S.kombi ? -.09 : .03) : 1.2, S.kombi ? 1.62 : 0, S.kombi ? 1 : 0, S.w || 1) }, uK: { value: new THREE.Vector4(metal.has(c) ? 1 : 0, S.idade ?? .3, S.luz ? S.luz.tl : S.tl ?? 0, S.y0 ?? .4) }, uPl: { value: signOf(sd) }, uAt: { value: atlas() }, uBr: { value: 0 }, uHL: { value: 0 }, uRe: { value: 0 }, uDmg: { value: 0 }, uSi: { value: sd }, uFi: { value: o.film ?? .34 + (sd * 7.3 % 1) * .34 } }; }
 const NEAR = 27, MIDDLE = 95;
 function levels(g, perto, geos, u) { const L = new THREE.LOD(); L.addLevel(perto, 0); const m = carMat(u, 0); geos.forEach((q, i) => { const x = new THREE.Mesh(q, m); x.castShadow = true; x.receiveShadow = true; L.addLevel(x, i ? MIDDLE : NEAR, .06); }); g.add(L); return m; }
-const mkWheel = (x, z, r, w, est) => { const g = new THREE.Group(), m = new THREE.Mesh(roda(r, w, est), dmat()); if (x < 0) m.rotation.y = PI; m.castShadow = true; g.add(m); g.position.set(x, r, z); g.r = r; return g; };
+const mkWheel = (x, z, r, w, est) => { const g = new THREE.Group(), m = new THREE.Mesh(wheel(r, w, est), dmat()); if (x < 0) m.rotation.y = PI; m.castShadow = true; g.add(m); g.position.set(x, r, z); g.r = r; return g; };
 const shape = k => cache[k] ||= { p: build(SPEC[k], 0), m: build(SPEC[k], 1).o, l: build(SPEC[k], 2).o };
-let hot = 0; export function aquecer() { if (hot) return; hot = 1; mkMoto(); mkBici(); }
+let hot = 0; export function warmUp() { if (hot) return; hot = 1; mkMoto(); mkBike(); }
 for (const k in Frota.FROTA) SPEC[k] = Object.assign(SPEC[k] || {}, Frota.FROTA[k].ficha); SPEC.pm = { ...SPEC.fusca, nome: 'Fusca da Polícia', pm: 1, v: 42, acc: 4.4, grip: 1.05, m: 900 };
 let SG = null;
 export function mkCar(type, col, sd = Math.random() * 9) {
-  if (Frota.eMoto(type)) { const m = Frota.MONTA.duas?.(type, col, sd) || mkMoto(col); m.S = SPEC[type]; m.type = type; return m; }
-  const S = SPEC[type], m = Frota.mkCarro(Object.hasOwn(Frota.FROTA, type) ? type : 'fusca', S.pm ? 0xf2f2f0 : col, sd); m.S = S; m.type = type;
+  if (Frota.eMoto(type)) { const m = Frota.BUILDERS.duas?.(type, col, sd) || mkMoto(col); m.S = SPEC[type]; m.type = type; return m; }
+  const S = SPEC[type], m = Frota.mkFleetCar(Object.hasOwn(Frota.FROTA, type) ? type : 'fusca', S.pm ? 0xf2f2f0 : col, sd); m.S = S; m.type = type;
   if (S.pm) m.siren = [0xff1010, 0x1030ff].map((k, i) => { const q = new THREE.Mesh(SG ||= new THREE.CapsuleGeometry(.05, .3, 4, 10).rotateZ(Math.PI / 2), new THREE.MeshBasicMaterial({ color: k })); q.position.set(i ? -.21 : .21, S.h + .05, -.1); m.body.add(q); return q; });
   return m;
 }
@@ -365,7 +365,7 @@ function motorbike(d, dir) {
   return G.fim();
 }
 const BIKE_TYPE = { 0x24406e: 1, 0x7a1a20: 1, 0x202226: 1, 0x5f6b3a: 1, 0xb86a1c: 2, 0x1f5a5c: 2, 0x8b8f94: 2 };
-export const CORES_BARRA = Object.keys(BIKE_TYPE).map(Number);
+export const BAR_COLORS = Object.keys(BIKE_TYPE).map(Number);
 function bici(d, dir, tp = 0) {
   const G = new K(d), P = !d, r = .335, zf = .55, zr = -.52, al = () => G.mt(0xb4b8bc, .28, .8), pr = () => G.mt(0x141416, .7); const H0 = [0, .92, .335], H1 = [0, .77, .385];
   const BB = [0, .29, -.06], pedals = c => { const [, y, z] = c; al(); for (const s of [1, -1]) { const e = s * .172; G.tubo([[s * .082, y, z], [s * .088, y, z + e]], .010, 6, 1); pr(); G.cx(s * .15, y, z + e, .09, .022, .075, .005); al(); } };
@@ -389,4 +389,4 @@ function twoWheels(k, f, S, col, sd, o) {
   return { g, body, wheels: ws, dir, pedal, u, S, type: k, mats: [mp, ml], perto, seat: o.seat, hx: .3, hz: o.hz, h: o.h, moto: 1, bici: k === 'bici' ? 1 : 0 };
 }
 export const mkMoto = (col = 0xb01515, sd = Math.random() * 9) => twoWheels('moto', motorbike, { nome: 'CG do Motoboy', v: 34, acc: 5.2, grip: 1.05, jeito: { volante: 1.3, freio: .86, piso: .92 }, wb: 1.32, r: .3, m: 200, y0: .1, tl: 3, idade: .3, L: 2, w: .3 }, col, sd, { w: [[.30, .085, .70], [.30, .095, -.62]], pv: [.9, .47], rk: .40, seat: [0, -.06, -.3], hz: .95, h: 1.1 });
-export const mkBici = (col = 0x2f6f8f, sd = Math.random() * 9) => twoWheels('bici', bici, { nome: 'Bicicleta', v: 9.5, acc: 2.3, grip: .95, wb: 1.07, r: .335, m: 95, y0: .1, tl: 3, idade: .3, L: 1.7, w: .3 }, col, sd, { tp: BIKE_TYPE[col] || 0, w: [[.335, .045, .55], [.335, .045, -.52]], pv: [.84, .36], rk: .31, seat: [0, .03, -.26], hz: .82, h: 1.0 });
+export const mkBike = (col = 0x2f6f8f, sd = Math.random() * 9) => twoWheels('bici', bici, { nome: 'Bicicleta', v: 9.5, acc: 2.3, grip: .95, wb: 1.07, r: .335, m: 95, y0: .1, tl: 3, idade: .3, L: 1.7, w: .3 }, col, sd, { tp: BIKE_TYPE[col] || 0, w: [[.335, .045, .55], [.335, .045, -.52]], pv: [.84, .36], rk: .31, seat: [0, .03, -.26], hz: .82, h: 1.0 });

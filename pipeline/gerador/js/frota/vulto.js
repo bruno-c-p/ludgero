@@ -8,9 +8,9 @@ const trunk = (q, [w0, a0, b0], y0, [w1, a1, b1], y1, side, topSide, typeL, type
   q(p(w0, y0, b0), p(w0, y0, a0), p(w1, y1, a1), p(w1, y1, b1), side, typeL, r); q(p(-w0, y0, a0), p(-w0, y0, b0), p(-w1, y1, b1), p(-w1, y1, a1), side, typeL, r); q(p(-w0, y0, b0), p(w0, y0, b0), p(w1, y1, b1), p(-w1, y1, b1), side, typeL, r); q(p(w0, y0, a0), p(-w0, y0, a0), p(-w1, y1, a1), p(w1, y1, a1), side, typeL, r); q(p(-w1, y1, b1), p(w1, y1, b1), p(w1, y1, a1), p(-w1, y1, a1), topSide, typeT, .42); };
 const tire = (q, r, w, X = 0, Y = 0, Z = 0, n = 14) => { for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI, b = (i + 1) / n * 2 * Math.PI, p = (x, t, R = r) => [X + x, Y + Math.sin(t) * R, Z + Math.cos(t) * R], h = w / 2; q(p(-h, a), p(h, a), p(h, b), p(-h, b), BLACK, 6, .9); for (const s of [1, -1]) q(p(s * h, s > 0 ? b : a, 0), p(s * h, s > 0 ? b : a), p(s * h, s > 0 ? a : b), p(s * h, s > 0 ? a : b, 0), BLACK, 6, .9); } };
 const nothing = () => meshData(() => { });
-export function vulto(S, motorbike) {
+export function silhouetteOf(S, motorbike) {
   const h = S.L / 2, waist = S.y0 + (S.h - S.y0) * .56, body = q => { if (motorbike) { trunk(q, [.13, -h * .75, h * .45], S.y0 + .2, [.10, -h * .8, h * .35], S.h * .75, INK, BLACK, 1, 0); return; } const m = S.y0 + (waist - S.y0) * .72; trunk(q, [S.w * .94, -h * .96, h * .96], S.y0, [S.w, -h, h], m, INK, INK, 1, 1); trunk(q, [S.w, -h, h], m, [S.w * .93, Math.max(-h * .93, S.gl[0] - .25), S.gl[1] + .1], waist, INK, INK, 1, 1); trunk(q, [S.w * .92, S.gl[0], S.gl[1]], waist, [S.w * .74, S.sg[0], S.sg[1]], S.h, GLASS, INK, 0, 1); };
   const zt = S.zf - S.wb, [xd, xt] = motorbike ? [0, 0] : S.eixo, where = motorbike ? [[0, S.zf], [0, zt]] : [[xd, S.zf], [-xd, S.zf], [xt, zt], [-xt, zt]], c = meshData(body), i = meshData(q => { body(q); for (const [x, z] of where) tire(q, S.r, S.tw, x, S.r, z, 10); }), r = meshData(q => tire(q, S.r, S.tw));
   return { corpo0: c, corpo1: c.clone(), roda0: r, roda0t: r.clone(), roda1: r.clone(), vidro0: nothing(), vidro1: nothing(), vidro2: nothing(), inteiro1: i, inteiro2: i.clone() };
 }
-export const vazia = nothing;
+export const emptyGeo = nothing;

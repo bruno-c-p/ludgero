@@ -1,5 +1,5 @@
-import { glsl } from './mat.js'; import { ESP, ESP_PARS, ESPU, FX } from './efeitos.js';
-import * as THREE from 'three'; import { abre } from './aperto.js'; import { suja, codifica } from './sujeira.js';
+import { glsl } from './mat.js'; import { SSR, SSR_PARS, SSR_UNIFORMS, FX } from './efeitos.js';
+import * as THREE from 'three'; import { abre } from './aperto.js'; import { isDirty, encodeHeight } from './sujeira.js';
 export { THREE };
 export const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -110,14 +110,14 @@ function sharp(f) {
     if (m[1] === 'textureGrad') { if (a.length !== 4) continue; o += f.slice(i, a[2]) + '(' + f.slice(a[2], a[3] - 1) + ')*uLs,(' + f.slice(a[3], fim) + ')*uLs'; } else if (a.length === 2) o += f.slice(i, fim) + ',uLb'; else o += f.slice(i, a[2]) + 'uLb+(' + f.slice(a[2], fim) + ')'; i = fim; }
   return o + f.slice(i);
 }
-export const SORTEIO = 'fract(52.9829189*fract(dot(gl_FragCoord.xy+uSor*5.588238,vec2(.06711056,.00583715))))';
+export const PIXEL_NOISE = 'fract(52.9829189*fract(dot(gl_FragCoord.xy+uSor*5.588238,vec2(.06711056,.00583715))))';
 const POLISHED = /^(bld|rio|agua|igrvitral|vidroLoja|fusca[PVL]i?|carro[PL])$/;
 let kid = 0; export const luz = { leve: false, junta: false };
 export function hook(m, o = {}) {
   const key = 'k' + (o.key || ++kid);
   m.customProgramCacheKey = () => key + (luz.leve ? 'L' : '');
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U, o.u || {}, luz.junta ? ESPU : {});
+    Object.assign(s.uniforms, U, o.u || {}, luz.junta ? SSR_UNIFORMS : {});
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uTime,uWind;\n' + (o.vp || ''))
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (o.vn || ''))
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vb || ''))
@@ -129,7 +129,7 @@ vWP=(modelMatrix*wp_).xyz;
 ` + (o.vw ? o.vw + '\nvec4 mvPosition=viewMatrix*vec4(vWP,1.);gl_Position=projectionMatrix*mvPosition;' : '#include <project_vertex>'));
     if (o.vw) s.vertexShader = s.vertexShader.replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(vWP,1.);');
     const esp = luz.junta && FX.reflexo && !o.semEsp && (POLISHED.test(o.key) || m.clearcoat > 0);
-    s.fragmentShader = (luz.leve ? '#define LEVE\n' : '') + s.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS + glsl() + (luz.junta ? 'float sol_=0.;\n' + (!esp ? '' : '#define ESP_N 16\n#define ESP_K 1.42\n' + ESP_PARS + '\nfloat gEs_=0.; vec3 gPo_=vec3(0.);\n') : '') + (o.fp || ''))
+    s.fragmentShader = (luz.leve ? '#define LEVE\n' : '') + s.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS + glsl() + (luz.junta ? 'float sol_=0.;\n' + (!esp ? '' : '#define ESP_N 16\n#define ESP_K 1.42\n' + SSR_PARS + '\nfloat gEs_=0.; vec3 gPo_=vec3(0.);\n') : '') + (o.fp || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fc || ''))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.fr || ''))
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (o.fm || ''))
@@ -148,7 +148,7 @@ gPo_=q_;
 #ifdef STANDARD
 sol_=dot(reflectedLight.directDiffuse+reflectedLight.directSpecular,vec3(.3,.6,.1));
 #endif` : '#include <lights_fragment_begin>')
-      .replace('#include <lights_fragment_maps>', (o.fceu ? `float aspero_=material.roughness; ${o.fceu}` : '') + '\n#include <lights_fragment_maps>\n' + (esp ? ESP : ''))
+      .replace('#include <lights_fragment_maps>', (o.fceu ? `float aspero_=material.roughness; ${o.fceu}` : '') + '\n#include <lights_fragment_maps>\n' + (esp ? SSR : ''))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 ${o.fceu ? "material.roughness=aspero_; // fceu only applies to the reflected sky" : ""}
 #ifdef STANDARD
@@ -159,7 +159,7 @@ float bk_=max(-dot(wN_.xz,uSun.xz),0.); reflectedLight.indirectDiffuse+=BRDF_Lam
 ` + (o.fl || ''))
       .replace('#include <opaque_fragment>', (o.fo || '') + `#include <opaque_fragment>
 #ifdef ALPHA_TO_COVERAGE
-if(uSor>.5){ if(gl_FragColor.a<${SORTEIO}) discard; gl_FragColor.a=1.; }
+if(uSor>.5){ if(gl_FragColor.a<${PIXEL_NOISE}) discard; gl_FragColor.a=1.; }
 #endif
 `+(luz.junta?`
 #if defined(OPAQUE)&&!defined(FOLHA2)
@@ -182,22 +182,22 @@ export function pnoise(x, y, P) {
 }
 export function fbm(u, v, P, o = 4) { let s = 0, a = .5; for (let i = 0; i < o; i++) { s += a * pnoise(u * P, v * P, P); P *= 2; a *= .5; } return s; }
 const VOR = new Map();
-export function vor(u, v, P) { let T = VOR.get(P); if (!T) { T = new Float64Array(P * P * 3); for (let b = 0; b < P; b++) for (let a = 0; a < P; a++) { const k = (b * P + a) * 3; T[k] = hash2(a, b * 3 + 1); T[k + 1] = hash2(a * 5 + 2, b); T[k + 2] = hash2(a + 9, b + 4); } VOR.set(P, T); }
+export function voronoi(u, v, P) { let T = VOR.get(P); if (!T) { T = new Float64Array(P * P * 3); for (let b = 0; b < P; b++) for (let a = 0; a < P; a++) { const k = (b * P + a) * 3; T[k] = hash2(a, b * 3 + 1); T[k + 1] = hash2(a * 5 + 2, b); T[k + 2] = hash2(a + 9, b + 4); } VOR.set(P, T); }
   const x = u * P, y = v * P, X = Math.floor(x), Y = Math.floor(y); let d1 = 9, d2 = 9, id = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const k = ((((Y + j) % P + P) % P) * P + ((X + i) % P + P) % P) * 3, px = X + i + T[k] - x, py = Y + j + T[k + 1] - y, d = Math.sqrt(px * px + py * py); if (d < d1) { d2 = d1; d1 = d; id = T[k + 2]; } else if (d < d2) d2 = d; } return [d1, d2 - d1, id]; }
 
 let ANISO = 8; export const setAniso = a => ANISO = a;
-const USAGES = new WeakMap(); export const subiu = { f: null };
-export function ladrilha(a, n) {
+const USAGES = new WeakMap(); export const onUploaded = { f: null };
+export function toTiles(a, n) {
   const m = n >> 4, q = new Uint32Array(m * m), has = new Map(), l = []; let b = new Uint8Array(256), w = new Uint32Array(b.buffer);
   for (let v = 0; v < m; v++) for (let u = 0; u < m; u++) { for (let j = 0, o = v * 16 * n + u * 16; j < 16; j++, o += n) for (let i = 0; i < 16; i++) b[j * 16 + i] = a[o + i]; let h = 0; for (let i = 0; i < 64; i++) { h = Math.imul(h ^ w[i], 0x9E3779B1); h ^= h >>> 15; }
     let c = has.get(h); if (!c) has.set(h, c = []); let k = c.find(k => l[k].every((x, i) => x === w[i])); if (k === undefined) { k = l.length; l.push(w); c.push(k); b = new Uint8Array(256); w = new Uint32Array(b.buffer); } q[v * m + u] = k; }
   const L = new Uint32Array(l.length * 64); l.forEach((x, k) => L.set(x, k * 64)); return [new Uint8Array(L.buffer), q];
 }
-const PENDING = new Set(); let SIGN = null; export const ligaPlaca = r => SIGN = r;
-export function sobe(everything) { if (SIGN) for (const t of [...PENDING]) if (t.version > 0 && t.image && (t.userData.espera | 0) <= (everything ? 1 : 0)) { SIGN.initTexture(t); PENDING.delete(t); } }
-let queue = Promise.resolve(); export const emFila = f => queue = queue.then(f), texturas = () => queue, CRUA = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
-export function doArquivo(t, blob, o = CRUA) { emFila(async () => { t.image = await createImageBitmap(await blob, o); t.needsUpdate = true; solta(t); sobe(); }); return t; }
-export const solta = t => { PENDING.add(t); const m = t.image; if (m) USAGES.set(m, (USAGES.get(m) || 0) + 1); t.onUpdate = () => { t.onUpdate = null; PENDING.delete(t); subiu.f?.(t); const i = t.image, n = (USAGES.get(i) || 1) - 1; USAGES.set(i, n); t.source.data = { width: i.width, height: i.height, depth: i.depth }; t.mipmaps = []; if (n) return; if (i.close) i.close(); else if (i.getContext) i.width = i.height = 0; }; return t; };
+const PENDING = new Set(); let SIGN = null; export const setRenderer = r => SIGN = r;
+export function upload(everything) { if (SIGN) for (const t of [...PENDING]) if (t.version > 0 && t.image && (t.userData.espera | 0) <= (everything ? 1 : 0)) { SIGN.initTexture(t); PENDING.delete(t); } }
+let queue = Promise.resolve(); export const enqueue = f => queue = queue.then(f), texturesDone = () => queue, RAW_BITMAP = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
+export function fromFile(t, blob, o = RAW_BITMAP) { enqueue(async () => { t.image = await createImageBitmap(await blob, o); t.needsUpdate = true; solta(t); upload(); }); return t; }
+export const solta = t => { PENDING.add(t); const m = t.image; if (m) USAGES.set(m, (USAGES.get(m) || 0) + 1); t.onUpdate = () => { t.onUpdate = null; PENDING.delete(t); onUploaded.f?.(t); const i = t.image, n = (USAGES.get(i) || 1) - 1; USAGES.set(i, n); t.source.data = { width: i.width, height: i.height, depth: i.depth }; t.mipmaps = []; if (n) return; if (i.close) i.close(); else if (i.getContext) i.width = i.height = 0; }; return t; };
 export function dataTex(d, w, h, o = {}) {
   const t = new THREE.DataTexture(d, w, h, o.format || THREE.RGBAFormat, o.type || THREE.UnsignedByteType);
   t.wrapS = t.wrapT = o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.magFilter = o.nearest ? THREE.NearestFilter : THREE.LinearFilter; t.minFilter = o.nearest ? THREE.NearestFilter : o.nomip ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
@@ -257,7 +257,7 @@ export class GeoG extends Geo {
     d = q.d; d[k] = u; d[k + 1] = v; d = a.d; d[l] = pair[0]; d[l + 1] = pair[1]; d[l + 2] = pair[2]; d[l + 3] = pair[3]; p.length = n.length = c.length = j + 3; q.length = k + 2; a.length = l + 4; return j / 3;
   }
   build() {
-    const g = new THREE.BufferGeometry(), N = this.p.length / 3, n = new Int8Array(N * 4), c = new Uint8Array(N * 4), a = this.n.d, b = this.c.d, F = (l, k) => new THREE.BufferAttribute(l.d.slice(0, l.length), k); for (let i = 0, j = 0, k = 0; i < N; i++, j += 3, k += 4) { n[k] = a[j]; n[k + 1] = a[j + 1]; n[k + 2] = a[j + 2]; c[k] = b[j]; c[k + 1] = b[j + 1]; c[k + 2] = b[j + 2]; c[k + 3] = 255; } if (this.chao) { const p = this.p.d, t = this.a.d; for (let i = 0; i < N; i++) if (suja(t[i * 4])) c[i * 4 + 3] = codifica(p[i * 3 + 1] - this.chao(p[i * 3], p[i * 3 + 2])); }
+    const g = new THREE.BufferGeometry(), N = this.p.length / 3, n = new Int8Array(N * 4), c = new Uint8Array(N * 4), a = this.n.d, b = this.c.d, F = (l, k) => new THREE.BufferAttribute(l.d.slice(0, l.length), k); for (let i = 0, j = 0, k = 0; i < N; i++, j += 3, k += 4) { n[k] = a[j]; n[k + 1] = a[j + 1]; n[k + 2] = a[j + 2]; c[k] = b[j]; c[k + 1] = b[j + 1]; c[k + 2] = b[j + 2]; c[k + 3] = 255; } if (this.chao) { const p = this.p.d, t = this.a.d; for (let i = 0; i < N; i++) if (isDirty(t[i * 4])) c[i * 4 + 3] = encodeHeight(p[i * 3 + 1] - this.chao(p[i * 3], p[i * 3 + 2])); }
     g.setAttribute('position', F(this.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(c, 4, true)); g.setAttribute('uv', F(this.u, 2)); g.setAttribute('aP', F(this.a, 4)); g.setIndex(N > 65535 ? F(this.i, 1) : new THREE.BufferAttribute(new Uint16Array(this.i.d.subarray(0, this.i.length)), 1)); return g;
   }
 }
@@ -265,5 +265,5 @@ export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * 
 const SL = x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4;
 export const hex = h => [SL((h >> 16 & 255) / 255), SL((h >> 8 & 255) / 255), SL((h & 255) / 255)];
 
-export const MARCAS = []; export const marca = n => { MARCAS.push([performance.now(), n]); if (MARCAS.length > 40) MARCAS.shift(); };
+export const MARKS = []; export const mark = n => { MARKS.push([performance.now(), n]); if (MARKS.length > 40) MARKS.shift(); };
 export async function gunzip(url, onp) { const b = await abre(url); onp && onp(); return b; }

@@ -1,12 +1,12 @@
-import { THREE, std, U, solta, sobe, emFila, CRUA } from './core.js'; import { glb } from './veg_glb.js'; import { porte } from './porte.js'; import { maciça } from './corpo.js';
+import { THREE, std, U, solta, upload, enqueue, RAW_BITMAP } from './core.js'; import { glb } from './veg_glb.js'; import { markSized } from './porte.js'; import { makeSolid } from './corpo.js';
 let FILE, MAT, LM; const LIVE_ONES = [];
-export const carregaFachadas = async () => { FILE = await glb(new URL('../arv/fachadas.bin', import.meta.url)); await emFila(maps); };
-export const fechaFachadas = () => FILE?.fecha();
+export const loadFacades = async () => { FILE = await glb(new URL('../arv/fachadas.bin', import.meta.url)); await enqueue(maps); };
+export const closeFacades = () => FILE?.fecha();
 export const fachada = n => FILE?.extras[n];
 async function maps() {
-  const N = Object.keys(FILE.extras), b0 = await createImageBitmap(FILE.img[N[0]], CRUA), T = b0.width, d = new Uint8Array(T * T * 4 * N.length), c = new OffscreenCanvas(T, T).getContext('2d', { willReadFrequently: true });
-  for (let i = 0; i < N.length; i++) { const b = i ? await createImageBitmap(FILE.img[N[i]], CRUA) : b0; c.drawImage(b, 0, 0); b.close(); d.set(c.getImageData(0, 0, T, T).data, i * T * T * 4); FILE.extras[N[i]].camada = i; }
-  LM = new THREE.DataArrayTexture(d, T, T, N.length); LM.generateMipmaps = true; LM.minFilter = THREE.LinearMipmapLinearFilter; LM.magFilter = THREE.LinearFilter; LM.anisotropy = 4; LM.needsUpdate = true; solta(LM); sobe();
+  const N = Object.keys(FILE.extras), b0 = await createImageBitmap(FILE.img[N[0]], RAW_BITMAP), T = b0.width, d = new Uint8Array(T * T * 4 * N.length), c = new OffscreenCanvas(T, T).getContext('2d', { willReadFrequently: true });
+  for (let i = 0; i < N.length; i++) { const b = i ? await createImageBitmap(FILE.img[N[i]], RAW_BITMAP) : b0; c.drawImage(b, 0, 0); b.close(); d.set(c.getImageData(0, 0, T, T).data, i * T * T * 4); FILE.extras[N[i]].camada = i; }
+  LM = new THREE.DataArrayTexture(d, T, T, N.length); LM.generateMipmaps = true; LM.minFilter = THREE.LinearMipmapLinearFilter; LM.magFilter = THREE.LinearFilter; LM.anisotropy = 4; LM.needsUpdate = true; solta(LM); upload();
 }
 function material() {
   return std({ roughness: .9, side: THREE.DoubleSide, shadowSide: THREE.BackSide }, { key: 'fachada', u: { tLm: { value: LM } }, vp: 'attribute vec4 aC,aL; varying vec4 vC; varying vec2 vF,vU; flat varying vec2 vK;', vb: 'vC=aC; vF=uv; vU=aL.xy; vK=aL.zw;',
@@ -48,9 +48,9 @@ function monta(e, nv, m, solo) {
   }
   const g = new THREE.BufferGeometry(); for (const [k, a, n, z] of [['position', P, 3], ['normal', N, 4, 1], ['uv', T, 2], ['aC', C, 4, 1], ['aL', L, 4]]) g.setAttribute(k, new THREE.BufferAttribute(a, n, !!z)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingBox(); g.computeBoundingSphere(); return g;
 }
-export function poeFachada(scene, nome, m, solo) {
+export function placeFacade(scene, nome, m, solo) {
   MAT ||= material(); const e = FILE.extras[nome], v = { cx: null, ms: [] };
-  for (const q of [1, 0]) { const g = monta(e, { ...e.nivel[q], nome: nome + q }, m, solo), o = porte(new THREE.Mesh(g, MAT)); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.visible = !q; scene.add(o); v.ms.push(o); v.cx = g.boundingBox; }
-  maciça(v.ms[1]); LIVE_ONES.push(v); return e;
+  for (const q of [1, 0]) { const g = monta(e, { ...e.nivel[q], nome: nome + q }, m, solo), o = markSized(new THREE.Mesh(g, MAT)); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.visible = !q; scene.add(o); v.ms.push(o); v.cx = g.boundingBox; }
+  makeSolid(v.ms[1]); LIVE_ONES.push(v); return e;
 }
-export function veFachadas(p, q) { for (const v of LIVE_ONES) { const d = v.cx.distanceToPoint(p), a = d < [16, 34, 55][q] + (v.ms[0].visible ? 3 : 0); v.ms[0].visible = a; v.ms[1].visible = !a; } }
+export function updateFacades(p, q) { for (const v of LIVE_ONES) { const d = v.cx.distanceToPoint(p), a = d < [16, 34, 55][q] + (v.ms[0].visible ? 3 : 0); v.ms[0].visible = a; v.ms[1].visible = !a; } }

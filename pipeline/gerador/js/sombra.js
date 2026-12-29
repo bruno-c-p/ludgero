@@ -14,7 +14,7 @@ function copy(i, sz) {
   const m = new THREE.ShaderMaterial({ uniforms: { t: { value: z }, x: { value: i * sz } }, vertexShader: 'void main(){ gl_Position=vec4(position.xy,.5,1.); }', fragmentShader: 'uniform highp sampler2D t; uniform float x; void main(){ gl_FragColor=vec4(0.); gl_FragDepth=texelFetch(t,ivec2(gl_FragCoord.xy-vec2(x,0.)),0).r; }', depthFunc: THREE.AlwaysDepth });
   const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); o.customDepthMaterial = m; o.castShadow = true; o.frustumCulled = false; return { mapa: map, o };
 }
-export class Sombra extends SunLightShadow {
+export class CityShadow extends SunLightShadow {
   // only the depth is read: the color image three.js creates with it takes one byte per pixel instead of four
   get map() { return this.mapa_; } set map(v) { if (v && v !== this.mapa_) v.texture.format = THREE.RedFormat; this.mapa_ = v; }
   constructor(cuts) {
@@ -81,7 +81,7 @@ export class Sombra extends SunLightShadow {
     };
   }
 }
-export function cascatas(n) {
+export function patchCascades(n) {
   const S = THREE.ShaderChunk; let s = S.shadowmap_pars_fragment; const t = (a, b) => { if (!s.includes(a)) console.error('shadow: code not found: ' + a); s = s.replace(a, b); };
   t('#define SUN_LIGHT_CASCADES 2', '#define SUN_LIGHT_CASCADES ' + n);
   t('vec4 shadowWorldPosition = vec4( vSunShadowWorldPosition.xyz + vSunShadowWorldNormal * sunLightShadow.shadowNormalBias, 1.0 );', '');

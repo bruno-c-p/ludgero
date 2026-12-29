@@ -1,5 +1,5 @@
 import { THREE } from './core.js';
-export function aquecedor(R, sc, cam, rt) {
+export function warmer(R, sc, cam, rt) {
   const seenOnes = new Set();
   return {
     passa() { const target = R.getRenderTarget(); R.setRenderTarget(rt); for (const o of [...sc.children]) if (!seenOnes.has(o)) { seenOnes.add(o); R.compile(o, cam, sc); const l = o.material?.userData?.liso; if (l && !seenOnes.has(l)) { seenOnes.add(l); R.compile(new THREE.Mesh(o.geometry, l.mat), cam, sc); } } R.setRenderTarget(target); },

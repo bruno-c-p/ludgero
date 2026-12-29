@@ -2,6 +2,11 @@
 
 ## Próxima versão
 
+**Tiro**
+- Quando o tiro pega em alguém, aparece um anel em volta da mira e toca um som curto: branco no corpo, duplo e amarelo na cabeça, vermelho quando derruba de vez.
+- O lugar do acerto conta. A cabeça derruba na hora pedestre e policial, o tronco tira o mesmo de antes, e perna e braço tiram menos. Tiro que passa rente não pega mais.
+- A bala vai até onde a mira aponta. Antes parava até 3 metros antes da parede ou do chão.
+
 **Sem trapaças**
 - As palavras digitadas no meio do jogo (nome de veículo, CHUVA, SOL, NOITE, SANTO e ENCRENCA) não fazem mais nada, e a lista delas saiu dos Controles.
 
@@ -33,6 +38,7 @@
 - Os carros se destroem: a lataria amassa onde a batida pegou, para-choque, capô e porta caem e ficam no chão, vidro trinca e estoura, farol quebrado não acende, e o carro que explode vira carcaça. Na sala todos veem o mesmo estrago. Na oficina, o botão Consertar deixa inteiro.
 - As avenidas com canteiro voltam a ter um sentido em cada pista, e as ruas comuns, os dois. Desde que o mapa cresceu, 54 pistas estavam trocadas.
 - Do alto do morro ou do drone, as casas de bairro sem oitão, quase um terço delas, aparecem também a mais de 800 m.
+- O trânsito não trava mais com o tempo: a bicicleta que passa na praça não empurra mais as motos estacionadas para o meio da avenida, e os carros contornam quem ficou caído na pista e a bicicleta parada, saem do lado de um veículo estacionado em vez de esperar por ele, e o caminhão encostado num poste ou muro dá ré reta e segue.
 - Na sala, quem está no volante continua nele quando todos escondem a aba. Antes o carro sumia ou voltava vazio para a vaga, e quem chegava podia levar.
 - Tiro também estraga o carro: fica o furo na lata, o vidro da porta e o de trás estouram, e o para-brisa trinca e cai no terceiro. Os da polícia também.
 - Batida violenta de frente joga quem dirige pelo para-brisa: contra muro ou poste, a uns 60 km/h para cima; contra outro carro parado, que cede, a uns 90. Vale também para o trânsito e para quem vai de carona.

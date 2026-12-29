@@ -441,13 +441,18 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
     for i in 0..n { if j.carros[i].longe <= 1 { j.carros[i].entrando = j.embarque.tem && j.embarque.i == i } }
     let vs: Vec<Vulto> = Vec.with_capacity(n)
     for i in 0..n { vs.push(vulto_de(j.carros[i], j.mots[i])) }
-    for i in 0..n { if j.mots[i].morto(j.carros[i]) && !j.carros[i].entrando { vs[i].dono = .Ninguem } }
+    for i in 0..n { if (j.mots[i].morto(j.carros[i]) && !j.carros[i].entrando) || (vs[i].dono == .Morador && vs[i].v < 0.5) { vs[i].dono = .Ninguem } }
     let gente: Vec<f32> = []
     if j.em() == .None {
         for v in [x, z, y] { gente.push(v) }
     }
     for p in j.povo.l {
         if p.faz == .Caido && p.t < 0.0 { continue }
+        if p.faz == .Caido && p.vida <= 0.0 {
+            let (s, c) = std.f32.sin_cos(p.yaw)
+            vs.push(Vulto { x: p.x, z: p.z, s, c, hx: 0.35, hz: 0.9, v: 0.0, re: false, fora: false, freia: 4.4, dono: .Ninguem })
+            continue
+        }
         for v in [p.x, p.z, p.y] { gente.push(v) }
     }
     let forte: f32 = 0.0

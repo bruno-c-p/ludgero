@@ -54,7 +54,7 @@ export function abreJogo({ data = 1.79e9, celular = 1, peso = 2, troca = (_, b) 
   const passo = (dt = 1 / 60) => { if (demora > 0 && n(9) === 3) demora--; else { relogio += dt * 1000; recebe(); } e.jogo_passo(j, dt, 832, 384); }, n = k => e.jogo_numero(j, k);
   const pronto = () => { for (let i = 0; n(0) !== 1; i++) { if (i > 900) throw new Error(`o jogo não ficou pronto: fase ${n(9)}, à espera de ${pedidos.slice(0, 5).map(p => p[1])}`); passo(.05); } };
   pronto(); const vai = (x, z, yaw = 0, hora = 15) => { e.jogo_vai(j, x, z, yaw, hora); passo(.05); pronto(); };
-  return { e, j, n, passo, pronto, vai, comBytes, entrega, sai, relatos, textos, perdidos, recado: s => comBytes(Buffer.from(s), (p, t) => e.jogo_recado(j, p, t)), simula: (seg, dt = .05) => { for (let t = 0; t < seg; t += dt) e.jogo_simula(j, dt); } };
+  return { e, j, n, passo, pronto, vai, agora: () => Math.floor(data * 1000 + relogio), comBytes, entrega, sai, relatos, textos, perdidos, recado: s => comBytes(Buffer.from(s), (p, t) => e.jogo_recado(j, p, t)), simula: (seg, dt = .05) => { for (let t = 0; t < seg; t += dt) e.jogo_simula(j, dt); } };
 }
 
 registerHooks({
@@ -62,10 +62,13 @@ registerHooks({
   load: (u, c, segue) => { const f = u.startsWith('file:') && path.relative(RAIZ, fileURLToPath(u)); if (!REV || !f || !/^(game|servidor)\//.test(f)) return segue(u, c); const b = le(f); if (!b) throw new Error(`${f} não existe em ${REV}`); return { format: 'module', source: b, shortCircuit: true }; },
 });
 export const importa = f => import(pathToFileURL(path.join(RAIZ, f)));
-export async function abreSala() {
+// `agora` é a hora que a sala lê, em ms. Quem joga com ela passa a do jogo: com a de verdade, uma máquina lenta mudava o que a sala decide.
+export async function abreSala(agora = () => 1.79e12) {
   globalThis.WebSocketRequestResponsePair ??= class { }; const { Sala, PROTO } = await importa('servidor/src/sala.js'), db = new DatabaseSync(':memory:'), conexoes = new Set();
   const exec = (q, ...a) => { if (q.includes(';')) { db.exec(q); return []; } const c = db.prepare(q), r = /^\s*select/i.test(q) ? c.all(...a) : (c.run(...a), []); r.one = () => r[0]; return r; };
-  const sala = new Sala({ storage: { sql: { exec } }, getWebSockets: () => [...conexoes], acceptWebSocket() { }, setWebSocketAutoResponse() { }, getWebSocketAutoResponseTimestamp: () => new Date() }, {});
+  const naHora = f => (...a) => { const era = Date.now; Date.now = agora; try { return f(...a); } finally { Date.now = era; } };
+  const sala = naHora(() => new Sala({ storage: { sql: { exec } }, getWebSockets: () => [...conexoes], acceptWebSocket() { }, setWebSocketAutoResponse() { }, getWebSocketAutoResponseTimestamp: () => new Date(agora()) }, {}))();
+  for (const m of ['webSocketMessage', 'webSocketClose']) sala[m] = naHora(sala[m].bind(sala));
   const entra = (n = 'J', extra = {}) => {
     let anexo = { i: 0 }; const msgs = [], ws = { readyState: 1, send: s => { msgs.push(JSON.parse(s)); }, close() { ws.readyState = 3; }, serializeAttachment: a => { anexo = structuredClone(a); }, deserializeAttachment: () => structuredClone(anexo) }; conexoes.add(ws);
     const diz = m => { if (ws.readyState === 1) sala.webSocketMessage(ws, typeof m === 'string' ? m : JSON.stringify(m)); }; diz({ t: 'oi', v: PROTO, n, a: 3, h: 19, c: 0, ...extra });

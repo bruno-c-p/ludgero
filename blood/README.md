@@ -22,7 +22,7 @@ Os arquivos pequenos da abertura vêm juntos em pacotes (`game/blood/pac`), e no
 
 `game/blood/aparelho.js` prova, no Android, em que formato de cor a placa pinta, e `game/blood/tabelas.js` tira dos shaders, no Android, as tabelas `const vec3 T[31]=vec3[31](...)`, que a placa Mali recusa: elas viram uniformes. Escreve a tabela sempre só com números, para ele saber ler; `?tabelas` liga isso em qualquer aparelho.
 
-Placa fraca (Mali-G57 e parecidas; `placaFraca`, em `game/blood/aparelho.js`) recebe `#define FRACO` em todo shader e malha de peso 4. Shader novo que cobre muita tela ganha ali um caminho curto. `?fraco` liga em qualquer aparelho, `?fraco=0` desliga, `?peso=1` volta a malha inteira.
+Placa fraca (Mali-G57 e parecidas; `placaFraca`, em `game/blood/aparelho.js`) recebe `#define FRACO` em todo shader e malha de peso 4. Shader novo que cobre muita tela ganha ali um caminho curto. No celular comum, a parede a mais de 45 m usa o material curto dela com a luz inteira (`T_LONGE`, em `turnos.blood`). `?fraco` liga em qualquer aparelho, `?fraco=0` desliga, `?peso=1` volta a malha inteira.
 
 | Arquivo | O que faz |
 | --- | --- |
@@ -105,6 +105,16 @@ Batida que tira mais de 100 km/h do carro, na direção em que ele anda, joga qu
 Tiro entra por `Jogo.fura_em`, com o ponto e a direção no mundo: acha por onde a bala entra e se ali é vidro. O da porta e o de trás estouram no primeiro, o para-brisa trinca e cai no terceiro. O furo é desenhado pelo programa dos carros (`uF`, até dez por veículo) e cada tela guarda os seus: na sala, a mensagem de tiro (`s`) já traz o ponto, e a de estrago (`d`) leva o vidro que quebrou para quem simula o carro. Quem chega depois vê os vidros, não os furos.
 
 `node tests/blood/destroi.mjs` confere tudo em sala, com `npx wrangler dev --port 8799` rodando em `servidor/`.
+
+## Tiro em gente
+
+Quem atira decide o acerto. O raio sai da câmera e `Jogo.mira_na_gente`, em `jogo/alvo.blood`, procura o primeiro dos 14 volumes presos aos ossos de cada pessoa (`MEMBROS`), na pose que está na tela. Só faz conta quando alguém atira. A cabeça tira 100, o tronco 55, a perna 40 e o braço 30. Pedestre tem 60 de vida e policial, 90. Com menos de 50 a pessoa cambaleia em vez de cair, a não ser que sobre menos de 20 de vida. Quem está em veículo continua com um volume só, de 55. A bala vai de 3 a 140 m da câmera, ou até a primeira parede ou o chão.
+
+Na sala o servidor corta em 60 o dano contra outro jogador, então a cabeça tira 60 dele. Mudar isso muda o servidor e o `PROTO`.
+
+O acerto aparece como um anel em volta da mira (`#marca`) e toca um som curto. O anel é branco no corpo, duplo e amarelo na cabeça, e vermelho no tiro que derruba de vez. Quando o alvo é outro jogador ele nunca fica vermelho, porque a vida dele só existe na tela dele.
+
+`node --test tests/propriedades/acerto.test.mjs` confere as regiões, o dano e a marca.
 
 ## Academias
 

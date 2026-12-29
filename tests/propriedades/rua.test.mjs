@@ -56,6 +56,17 @@ test('9f369e93: caminhão com um carro largado já do lado da carroceria segue v
   assert.ok(provados, 'nenhum caminhão no trânsito: o caso não prova nada');
 });
 
+test('carro parado com uma moto estacionada já do lado dele sai do lugar', async () => {
+  let provados = 0;
+  await paraTodo(8, sorte, noJogo(async (_, { s }) => {
+    const S = new Sorte(s), q = vindo(S, i => V(i, 3) < 52); if (q === null) return;
+    let i = acha(q); const a = V(i, 2), lado = S.um([-1, 1]); larga(...frente(i, 0, 1.7 * lado), a + S.entre(.6, .9), CG); i = acha(q); if (i < 0) return; g.e.jogo_empurra(g.j, i, 0);
+    const de = [V(i, 0), V(i, 1)]; roda(15); i = acha(q); if (i < 0) return; const d = Math.hypot(V(i, 0) - de[0], V(i, 1) - de[1]);
+    provados++; assert.ok(d > 4, `andou só ${d.toFixed(1)} m em 15 s, modelo ${V(i, 3)}`);
+  }));
+  assert.ok(provados, 'nenhum carro no trânsito: o caso não prova nada');
+});
+
 test('b343c140: o trânsito não freia por quem está muitos metros abaixo, como quem nada sob a ponte', async () => {
   let provados = 0;
   await paraTodo(4, s => ({ ...sorte(s), fundo: s.entre(5, 12), d: s.entre(14, 20) }), noJogo(async (_, { s, fundo, d }) => {

@@ -16,7 +16,7 @@ const SCENES = [{ nome: 'bairro à noite', x: -123.1, z: -429.7, yaw: .88, hora:
 const SCENE = SCENES.find(s => s.nome === o.scene); if (!SCENE) throw new Error(`unknown scene. There are: ${SCENES.map(s => s.nome).join(', ')}`);
 const [width, height] = o.size.split('x').map(Number), CLOCK = 1767182400000;
 
-const middle = l => { const s = [...l].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; }, at = (l, q) => { const s = [...l].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(s.length * q))]; }, ms = x => x.toFixed(2);
+const middle = l => { const s = [...l].sort((a, b) => a - b); return (s[s.length - 1 >> 1] + s[s.length >> 1]) / 2; }, at = (l, q) => { const s = [...l].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(s.length * q))]; }, ms = x => x.toFixed(2);
 
 const files = await serve({ '/webgpu/shaders/': path.join(HERE, 'shaders'), '/webgpu/replay/': path.join(HERE, 'replay'), '/webgpu/out/': o.out, '/shaders/': path.join(HERE, 'shaders'), '/': GAME });
 const bridge = patchBridge(fs.readFileSync(path.join(GAME, 'blood/ponte.js'), 'utf8'), { defines: PROFILES.desktop.defines, manifest: '/webgpu/out/shaders.json' });
@@ -42,7 +42,8 @@ try {
     const system = await browser.newBrowserCDPSession(), gpuTime = async () => (await system.send('SystemInfo.getProcessInfo')).processInfo.find(p => p.type === 'GPU').cpuTime * 1000, sides = { webgl: [], webgpu: [] };
     for (let i = 0; i < +o.rounds; i++) for (const side of i % 2 ? ['webgpu', 'webgl'] : ['webgl', 'webgpu']) { const from = await gpuTime(), r = await call('time', side, +o.frames), used = await gpuTime() - from; sides[side].push({ one: middle(r.one), p95: at(r.one, .95), cpu: middle(r.cpu), cpuP95: at(r.cpu, .95), batch: middle(r.batch), empty: middle(r.empty), process: used / r.frames, count: r.count }); }
     report.times = sides; const show = (k, f = x => x[k]) => `${k.padEnd(8)}${['webgl', 'webgpu'].map(q => { const l = sides[q].map(f); return `${ms(middle(l))} (${ms(Math.min(...l))}-${ms(Math.max(...l))})`.padEnd(22); }).join('')}`;
-    if (+o.rounds) { console.log(`ms per frame, middle of ${o.rounds} rounds (lowest-highest)\n        WebGL                 WebGPU`); for (const k of ['one', 'p95', 'batch', 'cpu', 'process', 'empty']) console.log(show(k)); console.log('WebGPU per frame:', Object.entries(sides.webgpu.at(-1).count).map(([k, v]) => `${k} ${Math.round(v / (+o.frames * 2) * 10) / 10}`).join(', ')); }
+    const ratios = sides.webgl.map((g, i) => sides.webgpu[i].batch / g.batch);
+    if (+o.rounds) { console.log(`ms per frame, middle of ${o.rounds} rounds (lowest-highest)\n        WebGL                 WebGPU`); for (const k of ['one', 'p95', 'batch', 'cpu', 'process', 'empty']) console.log(show(k)); console.log(`WebGPU time over WebGL, round by round: ${ms(middle(ratios))}, slower in ${ratios.filter(r => r > 1).length} of ${ratios.length}`); console.log('WebGPU per frame:', Object.entries(sides.webgpu.at(-1).count).map(([k, v]) => `${k} ${Math.round(v / (+o.frames * 2) * 10) / 10}`).join(', ')); }
     if (o.profile && (report.profile = await call('profile', +o.frames))) { console.log(`GPU time of the WebGPU frame, ${ms(report.profile.sum)} ms, by how much each pass delays the end`); for (const [k, v] of report.profile.passes) if (v >= .03) console.log(`  ${ms(v)}  ${k}`); }
     fs.writeFileSync(path.join(o.save, 'report.json'), JSON.stringify(report, null, 1)); console.log(`saved in ${o.save}, load average ${os.loadavg()[0].toFixed(1)}`);
   }

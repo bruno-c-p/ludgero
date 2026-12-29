@@ -123,6 +123,7 @@
 - Encostado de costas no quiosque da praça, a tela não fica mais cinza: a câmera entrava nele. Também não entra mais em tronco grosso, pilar e parede.
 - Perto de tronco grosso, do brinquedo do parquinho e do quiosque, a câmera não pula mais 2 m de uma vez, a pé e de carro, e recua da parede sem degraus. Olhando de cima perto de casa, ela também não entra mais no telhado. Em corredor estreito entre dois prédios, ela sobe e mostra o boneco.
 - No roubo, se outro carro empurra o que está sendo roubado, o boneco vai atrás dele andando, em vez de pular até a porta.
+- Quem rouba um carro e esbarra num muro ou no próprio carro no caminho até a porta não fica mais empurrando parado. Antes puxava o motorista para fora, travava ali por 12 segundos e desistia, e o carro ficava vazio.
 - Na entrega, o cliente que acabou de ser atropelado não paga mais.
 - "Ir pra lá" para cima de uma ponte deixa na ponte. Antes, a pessoa chegava nela e caía no rio assim que a rua acabava de montar.
 - Tiro de lado acerta quem dirige em todos os carros. Em 34 modelos, a bala que entrava pelo alto da porta parava na lata.

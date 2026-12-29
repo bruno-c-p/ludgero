@@ -30,7 +30,7 @@ priv const SOMBRA_CELULAR: i32 = 1536
 priv fn sombra_do_aparelho(rapido: bool) -> i32 { if rapido { SOMBRA_CELULAR } else { SOMBRA_LADO } }
 
 pub struct Pintor {
-    pub cidade: Prog, pub clarao: Prog, pub parede: Prog, pub vitrine: Prog, pub peca: Prog, pub chao: Prog, pub modelo: Prog, pub mato: Prog, pub sombra_mato: Prog, pub retrato: Prog, pub recorta: Prog, pub carro: Prog, pub trajes: [Prog; 3], pub vestido: u64 = 0, pub provado: [u32; 3] = [0, 0, 0], pub ceu: Prog
+    pub cidade: Prog, pub clarao: Prog, pub parede: Prog, pub longe: Vec<Prog>, pub vitrine: Prog, pub peca: Prog, pub chao: Prog, pub modelo: Prog, pub mato: Prog, pub sombra_mato: Prog, pub retrato: Prog, pub recorta: Prog, pub carro: Prog, pub trajes: [Prog; 3], pub vestido: u64 = 0, pub provado: [u32; 3] = [0, 0, 0], pub ceu: Prog
     pub ambiente: Prog, pub irradia: Prog, pub borra: Prog, pub ambiente_rua: Prog, pub junta: Prog, pub corta: Prog, pub desce: Prog, pub final_: Prog
     pub sombra: Prog, pub sombra_lata: Prog, pub sombra_modelo: Prog, pub gente: Prog, pub sombra_gente: Prog, pub copia: Prog
     pub risco: Prog, pub grao: Prog, pub chuva: Prog, pub nave: Prog, pub pingo: Prog, pub carta: Prog
@@ -189,6 +189,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         peca: de_dia(T_PECA),
         clarao: Prog.novo([VS_CLARAO], [FS_CLARAO]),
         parede: de_dia(T_PAREDE),
+        longe: [],
         vitrine: de_dia(T_VITRINE),
         chao: de_dia(T_CHAO),
         modelo: de_dia(T_MODELO),

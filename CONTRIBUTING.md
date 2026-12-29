@@ -105,6 +105,27 @@ Much of the code still has Portuguese names. [docs/english-migration.md](docs/en
 - A rename batch changes no behavior.
 - In documentation, quote a Portuguese menu label as it appears on screen and add the English in parentheses: Opções (Options).
 
+## Types
+
+The page and the server are plain JavaScript that runs as written, and the TypeScript compiler checks it. New and changed code must pass:
+
+```sh
+node tests/types/check.mjs
+```
+
+It takes a few seconds and installs the compiler the first time. It compares your working tree with the commit your branch left `origin/main` from, so run `git fetch` first if it reports errors in code you did not touch. It fails on:
+
+- any error the base commit does not have. Old errors do not fail, and there is no list of them to update. `--all` shows them.
+- any error in a finished file. `CLEAN`, in [tests/types/check.mjs](tests/types/check.mjs), lists those files. When a file reaches zero errors, add it there.
+
+How to write types:
+
+- Use JSDoc comments, and only where the compiler cannot work the type out. A parameter without a type is accepted.
+- The compiler silently ignores a type comment that follows another statement on the same line. Start a new line, or put it right before the name: `const a = 1, /** @type {string[]} */ b = [];`. The check reports the ignored ones.
+- Do not write types for calls between the page and the engine. They come from `@export` and `extern service` in the Blood source on every run.
+- Room messages are in [room.d.ts](tests/types/declarations/room.d.ts); options, `window` and `TELA` are in [page.d.ts](tests/types/declarations/page.d.ts). Change them together with the code.
+- Do not silence an error with `@ts-ignore`. If the compiler cannot know something, say it with a cast: `/** @type {X} */ (value)`.
+
 ## Glossary
 
 One English term per concept. Use these names when writing new code or renaming old code. If a concept is missing, add it here in the same pull request.

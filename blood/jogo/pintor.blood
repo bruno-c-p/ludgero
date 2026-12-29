@@ -287,7 +287,8 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
 /// city around the player keeps most of the network: people, materials, plants, signs, ground.
 pub fn Pintor.refine(mut p: Pintor) needs { placa.Gl, placa.Pagina } {
     let k = p.refined
-    if k >= PHOTOS { return }
+    // It starts when no other photo is on the way: a light copy that comes late has the same number as the real one
+    if k >= PHOTOS || p.sharp != 0 || placa.Pagina.fotos() > 0 { return }
     p.sharp = placa.Gl.textura()
     if k < BODIES { placa.Pagina.pede_foto(160 + k.to_u32(), body_photo(k), p.sharp, if k < 15 { placa.SRGBA8 } else { placa.RGBA8 }) }
     else if k < PLANTS {
@@ -303,7 +304,11 @@ pub fn Pintor.refine(mut p: Pintor) needs { placa.Gl, placa.Pagina } {
 }
 
 /// Whether `id` is the real photo Pintor.refine asked for.
-pub fn Pintor.awaits(p: Pintor, id: u32) -> bool { p.sharp != 0 && id >= 140 && id != FOTO_RUA && id != 541 }
+pub fn Pintor.awaits(p: Pintor, id: u32) -> bool {
+    let k = p.refined
+    let asked = if k < BODIES { 160 + k.to_u32() } else if k < PLANTS { MATERIAL_INTEIRO + (k - BODIES).to_u32() } else if k < SIGNS { (144 + k - PLANTS).to_u32() } else if k < SIGNS + 2 { (141 + k - SIGNS).to_u32() } else if k == SIGNS + 2 { FOTO_CHAPAS } else { 140u32 }
+    p.sharp != 0 && id == asked
+}
 
 /// The real photo arrived: it takes the place of the small copy.
 pub fn Pintor.sharpen(mut p: Pintor, whole_bodies: bool) needs { placa.Gl, placa.Pagina } {
@@ -337,7 +342,6 @@ pub fn Pintor.sharpen(mut p: Pintor, whole_bodies: bool) needs { placa.Gl, placa
         p.t_foto = t
         for q in p.pilhas { q.fecha() }
     }
-    p.refine()
 }
 
 pub fn Pintor.guarda_material(mut p: Pintor, k: u64, inteira: bool) needs { placa.Gl } {

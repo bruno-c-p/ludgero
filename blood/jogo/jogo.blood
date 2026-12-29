@@ -172,11 +172,13 @@ pub fn foto(h: u64, id: u32, ok: u32) needs { placa.Gl, placa.Pagina } {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
         if j.p.awaits(id) {
             j.p.sharpen(j.vida.q == 2 && !j.p.rapido)
+            j.p.refine()
             return
         }
         if id >= 500 && id < 531 { j.p.guarda_material((id - 500).to_u64(), false) }
         if id >= 160 && id < 190 { j.p.guarda_corpo((id - 160).to_u64(), j.vida.q == 2 && !j.p.rapido) }
         if id == FOTO_RUA { j.ceu_visto = -999.0 }
+        if j.ja_abriu { j.p.refine() }
     }
 }
 

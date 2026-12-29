@@ -9,4 +9,4 @@ export const FICHA = {
 };
 const [y, z] = FICHA.pose.senta, [y2, z2] = FICHA.pose.senta2;
 export const LUGARES = [{ em: [0, y - 1.045, z - .1] }, { em: [0, y2 - 1.045, z2 - .1] }];
-export default { ficha: FICHA, moto: 1, lugares: LUGARES, rua: .24, codigo: 'BIZ', letra: 'Z', som: 'biz' };
+export default { ficha: FICHA, moto: 1, lugares: LUGARES, rua: .24, letra: 'Z', som: 'biz' };

@@ -13,12 +13,12 @@ Fatia `fisica`: as contas de carro, gente, moto, drone e peça solta, e o item S
 | FIS03 | `dt` que chega à física nunca é zero | fisica.blood:230-232 (`af = (f - f0) / dt`, `eixo = chega(...)`); jogo.blood:661 (`jogo_simula` sem trava) | LATENT | prova escrita, cada elo rodado com `limita` e `chega` de verdade | `fisica_tests.blood` |
 | FIS04 | No jogo, o passo de física fica em [0,0005, 0,02] s | jogo.blood:1765; fisica.blood:289-290 | PROVED | conta abaixo, mais amostra de 20 000 valores de dt | `fisica_tests.blood` |
 | FIS05 | `perna_ate` nunca recebe o tornozelo no quadril | levanta.blood:15-17 (`/ (2 a d)`); chamada em passo.blood:290 | LATENT | função de verdade com d = 0 | `fisica_tests.blood` |
-| FIS06 | As curvas interpoladas crescem estrito na primeira coluna | equilibrio.blood:8-9 e 16; atleta.blood:106 e 114 | PROVED | domínio finito: as três tabelas | `dados.mjs` |
-| FIS07 | O laço de `Gente.ate_osso` termina e cabe na fila de 16 | passo.blood:71-78; `pai` de game/gente/gente.bin | PROVED | domínio finito: 48 ossos, cada pai antes do filho, cadeia mais funda 11 | `dados.mjs` |
-| FIS08 | Os atos capturados têm quadro, fps e quadril positivos, e o quadro que levanta.blood lê existe | levanta.blood:5 e 10; passo.blood:91-93 | PROVED | domínio finito: 9 atos | `dados.mjs` |
-| FIS09 | Os ciclos de corpo têm quadros, fps e altura do quadril acima de zero, e os de andar têm rapidez | gente.blood:241-255, povo.blood:135 | PROVED | os 34 ciclos de `gente.bin` | `dados.mjs` |
+| FIS06 | As curvas interpoladas crescem estrito na primeira coluna | equilibrio.blood:8-9 e 16; atleta.blood:106 e 114 | PROVED | domínio finito: as três tabelas | `data.mjs` |
+| FIS07 | O laço de `Gente.ate_osso` termina e cabe na fila de 16 | passo.blood:71-78; `pai` de game/gente/gente.bin | PROVED | domínio finito: 48 ossos, cada pai antes do filho, cadeia mais funda 11 | `data.mjs` |
+| FIS08 | Os atos capturados têm quadro, fps e quadril positivos, e o quadro que levanta.blood lê existe | levanta.blood:5 e 10; passo.blood:91-93 | PROVED | domínio finito: 9 atos | `data.mjs` |
+| FIS09 | Os ciclos de corpo têm quadros, fps e altura do quadril acima de zero, e os de andar têm rapidez | gente.blood:241-255, povo.blood:135 | PROVED | os 34 ciclos de `gente.bin` | `data.mjs` |
 
-Cada verificação foi quebrada de propósito numa cópia e caiu: `mutantes.mjs` faz 10 mudanças em cópias de `blood/jogo`, `sala.js` e `gente.bin`, e 5 contas numa cópia do teste Blood. Os 15 mutantes são pegos.
+Cada verificação foi quebrada de propósito numa cópia e caiu: `mutants.mjs` faz 10 mudanças em cópias de `blood/jogo`, `sala.js` e `gente.bin`, e 5 contas numa cópia do teste Blood. Os 15 mutantes são pegos.
 
 ## SIM03, a prova
 
@@ -63,9 +63,9 @@ Não li: relogios.blood (a varredura não achou divisão, raiz nem laço), trein
 
 ```
 node provas/fisica/sim03.mjs
-node provas/fisica/dados.mjs
+node provas/fisica/data.mjs
 node provas/fisica/blood.mjs
-node provas/fisica/mutantes.mjs
+node provas/fisica/mutants.mjs
 ```
 
-`blood.mjs` e `mutantes.mjs` chamam `blood test --engine vm` com `BLOOD_CC=/opt/homebrew/opt/llvm@20/bin/clang` e o toolchain v0.0.20. Os testes ficam em `blood/jogo/fisica_tests.blood`.
+`blood.mjs` e `mutants.mjs` chamam `blood test --engine vm` com `BLOOD_CC=/opt/homebrew/opt/llvm@20/bin/clang` e o toolchain v0.0.20. Os testes ficam em `blood/jogo/fisica_tests.blood`.

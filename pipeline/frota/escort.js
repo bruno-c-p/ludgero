@@ -14,7 +14,7 @@ const re = p => Math.abs(Math.abs(p[0]) - .455) - .026, arrowT = p => .640 - Mat
 const belly = p => p[1] - mix(mix(.232, .30, smoothstep(1.35, 1.6, p[2])), .30, smoothstep(-1.25, -1.5, p[2]));
 const arches = [ARCH.d, ARCH.t].map(a => p => Math.max(a.f(p[2], p[1]), .5 - Math.abs(p[0])));
 export const MATERIALS = { fundoF: [0xb9bdc2, .2, .9, 0, 2], lenteD: [0xe8ecee, .05, 0, 1, 8, .20], ambarD: [0xcc5f08, .14, 0, 1, 4], fume: [0x3a090c, .12, 0, 1, 3], plastico: [0x232427, .62, 0, 0, 0], liga: [0xb4b7ba, .30, .75, .3, 6], ligaE: [0x34363a, .5, .4, 0, 6],
-  grafiteP: [0x2c2e33, .6, 0, 0, 19], grafiteE: [0x222428, .62, 0, 0, 19], tetoC: [0x9a9a98, .85, 0, 0, 19], velvetC: [0x9d9a9e, .95, 0, 0, 17], veludoM: [0x87858b, .95, 0, 0, 17], carpeteE: [0x26272b, 1, 0, 0, 18], couro: [0x1d1e20, .55, 0, 0, 19], vivoV: [0x9c1420, .6, 0, 0, 0] };
+  grafiteP: [0x2c2e33, .6, 0, 0, 19], grafiteE: [0x222428, .62, 0, 0, 19], tetoC: [0x9a9a98, .85, 0, 0, 19], veludoC: [0x9d9a9e, .95, 0, 0, 17], veludoM: [0x87858b, .95, 0, 0, 17], carpeteE: [0x26272b, 1, 0, 0, 18], couro: [0x1d1e20, .55, 0, 0, 19], vivoV: [0x9c1420, .6, 0, 0, 0] };
 export const SIMPLIFY = { solta: 1, roda: [.00025, .0015], maxError: [.0006, .0021, .010], peso: [.012, .012, .012], tiny: { maxError: [.0005, .0012], peso: [.20, .14], de: ['pintura'] }, thick: { maxError: [.0015, .004], peso: .001, de: ['fundo'] } };
 export function carro(level = 0) {
   const E = M.oficina(F, level, { A0: [-.93, .14, -2.08], B0: [.93, 1.46, 2.08] }), { O, R, fine, med, P, fromSide, fromFront, fromRear, fromAbove, cx } = E, panes = [windshieldF, rearWindowF, dlo], lights = [headlight, tailL];

@@ -23,8 +23,8 @@ function pieces(T) {
 }
 const wheel = k => s.wheelOf({ r: AXLE.r, aro: .186, larg: .165, k, flank: .98, pitches: 96, pf: [[.197, -.012], [.1985, -.004], [.194, .001], [.180, .003], [.150, .000], [.110, .004], [.070, .007], [.058, .004], [.030, .004], [.004, .004]], mat: 'calota', prof: .016,
   holeAt: (r, a) => { const n = 8, m = ((a / (Math.PI * 2) * n) % 1 - .5) / n * Math.PI * 2 * r; return Math.max(.132 - r, r - .184, Math.abs(m) - .017 - (r - .132) * .30); },
-  center: (h, N) => ({ calotaE: g.merge(...[0, 1, 2, 3].map(i => { const a = i * Math.PI / 2; return g.place(g.lathe([[0, .0008], [.0125, .0008], [.0140, -.003]], 20), g.M4([h + .0048, Math.cos(a) * .047, Math.sin(a) * .047])); })), hubcapC: g.lathe([[0, h + .0075], [.019, h + .0070], [.022, h + .003]], 28) }) });
-export const MATERIALS = { calota: [0xb9bcbe, .42, .35, .25, 6], hubcapC: [0xc3c6c8, .38, .35, .25, 6], calotaE: [0x6c6f72, .60, .20, 0, 6], tecido: [0x4e535a, .95, 0, 0, 17], tecidoE: [0x2c2d30, .95, 0, 0, 17], forroV: [0xb1aea7, .85, 0, 0, 19] };
+  center: (h, N) => ({ calotaE: g.merge(...[0, 1, 2, 3].map(i => { const a = i * Math.PI / 2; return g.place(g.lathe([[0, .0008], [.0125, .0008], [.0140, -.003]], 20), g.M4([h + .0048, Math.cos(a) * .047, Math.sin(a) * .047])); })), calotaC: g.lathe([[0, h + .0075], [.019, h + .0070], [.022, h + .003]], 28) }) });
+export const MATERIALS = { calota: [0xb9bcbe, .42, .35, .25, 6], calotaC: [0xc3c6c8, .38, .35, .25, 6], calotaE: [0x6c6f72, .60, .20, 0, 6], tecido: [0x4e535a, .95, 0, 0, 17], tecidoE: [0x2c2d30, .95, 0, 0, 17], forroV: [0xb1aea7, .85, 0, 0, 19] };
 export const SIMPLIFY = { solta: 1, maxError: [.0005, .0016, .010], peso: [.02, .02, .012], smoothOne: { pintura: .20 } };
 export const carro = s.serie({ shape, AXLE, ARCH, comp: 3.80, alt: 1.445, larg: .81, waist: .93, fire: 1.02, escape: [-.42, .270, -1.76, .017], muffler: .05,
   belly: z => mix(mix(.312, .250, smoothstep(1.45, 1.58, z)), .342, smoothstep(-1.40, -1.62, z)), costas: y => y > .96 ? -1.40 : -1.36,

@@ -1,25 +1,25 @@
 import { spawnSync } from 'child_process'; import path from 'path'; import os from 'os'; import { fileURLToPath } from 'url';
 
-const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const ALVO = process.argv[2] || 'jogo/fisica_tests.blood';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const TARGET = process.argv[2] || 'jogo/fisica_tests.blood';
 const env = { ...process.env, BLOOD_CC: '/opt/homebrew/opt/llvm@20/bin/clang', PATH: `${os.homedir()}/.blood/toolchains/v0.0.20:${process.env.PATH}` };
-const r = spawnSync('blood', ['test', '--engine', 'vm', ALVO], { cwd: path.join(RAIZ, 'blood'), env, encoding: 'utf8', timeout: 58000 });
-const saida = (r.stdout || '') + (r.stderr || '');
-const resumo = /executed=(\d+) passed=(\d+) failed=(\d+)[^\n]*refused=(\d+)/.exec(saida);
-const caiu = id => new RegExp(`^(?:refused )?jogo\\.${id}\\b[^\\n]*\\n\\s+(?:fail|timeout)|^refused jogo\\.${id}\\b`, 'm').test(saida);
+const r = spawnSync('blood', ['test', '--engine', 'vm', TARGET], { cwd: path.join(ROOT, 'blood'), env, encoding: 'utf8', timeout: 58000 });
+const output = (r.stdout || '') + (r.stderr || '');
+const summary = /executed=(\d+) passed=(\d+) failed=(\d+)[^\n]*refused=(\d+)/.exec(output);
+const fell = id => new RegExp(`^(?:refused )?jogo\\.${id}\\b[^\\n]*\\n\\s+(?:fail|timeout)|^refused jogo\\.${id}\\b`, 'm').test(output);
 
-const ESPERADO = [
-  ['FIS01', 'PROVED', 'toda linha de FROTA, também com a ficha de viatura, divide por número positivo em rodar, motor, giro, sofre e passo, e as cargas por eixo ficam positivas'],
-  ['FIS02', 'PROVED', 'a mola da carroceria (Euler semi-implícito) é estável para toda linha de FROTA no maior passo, 0,02 s'],
-  ['FIS03', 'LATENT', 'um passo com dt = 0 (só pelo gancho jogo_simula, que nada chama) deixa eixo NaN, e o carro fica NaN para sempre'],
-  ['FIS04', 'PROVED', 'no jogo o passo de física fica em [0,0005, 0,02], então as divisões por dt não veem zero'],
-  ['FIS05', 'LATENT', 'perna_ate com o tornozelo no quadril e coxa igual à canela sai NaN; com ossos diferentes fica finita'],
+const EXPECTED = [
+  ['FIS01', 'PROVED', 'every FROTA row, also with the patrol car spec, divides by a positive number in rodar, motor, giro, sofre and passo, and the axle loads stay positive'],
+  ['FIS02', 'PROVED', 'the body spring (semi-implicit Euler) is stable for every FROTA row at the largest step, 0.02 s'],
+  ['FIS03', 'LATENT', 'a step with dt = 0 (only through the jogo_simula hook, which nothing calls) leaves eixo NaN, and the car stays NaN forever'],
+  ['FIS04', 'PROVED', 'in the game the physics step stays in [0.0005, 0.02], so the divisions by dt never see zero'],
+  ['FIS05', 'LATENT', 'perna_ate with the ankle at the hip and thigh equal to shin comes out NaN; with different bones it stays finite'],
 ];
-let ruim = !resumo || r.status === null;
-for (const [id, v, frase] of ESPERADO) {
-  const passou = resumo && !caiu(id) && saida.length > 0;
-  console.log(`${passou ? v : 'OPEN'} ${id} ${passou ? frase : 'o teste não passou: ver a saída do blood'}`);
-  if (!passou) ruim = true;
+let bad = !summary || r.status === null;
+for (const [id, v, claim] of EXPECTED) {
+  const passed = summary && !fell(id) && output.length > 0;
+  console.log(`${passed ? v : 'OPEN'} ${id} ${passed ? claim : 'the test did not pass: see the blood output'}`);
+  if (!passed) bad = true;
 }
-if (!resumo || +resumo[1] !== ESPERADO.length || +resumo[3] !== 0 || +resumo[4] !== 0) { ruim = true; console.error(saida.slice(-3000)); }
-process.exit(ruim ? 1 : 0);
+if (!summary || +summary[1] !== EXPECTED.length || +summary[3] !== 0 || +summary[4] !== 0) { bad = true; console.error(output.slice(-3000)); }
+process.exit(bad ? 1 : 0);

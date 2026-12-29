@@ -125,7 +125,7 @@ Add `tests/language.mjs`, run by `.github/workflows/regras.yml`. It needs no new
 
 - The Portuguese word list starts with the first column of the glossary and grows with each batch. Split names on case and `_` and match whole words, so that `para` does not flag `parameter`. Words that are also English, such as `came`, stay off the list.
 - The player text list and the contract list are files with a reason on each line, so an exception shows up in review.
-- The counts are a ratchet, like `CHAO` in `tests/regras.mjs`: a pull request may lower them and never raise them, and a lower count must be recorded.
+- The counts are a ratchet, like `GROUND_READS` in `tests/regras.mjs`: a pull request may lower them and never raise them, and a lower count must be recorded.
 - The check needs a test of its own with one planted example for each measure, to prove that it fails when it should.
 
 Zero flagged words does not prove good English. Each batch still needs a reader.
@@ -141,7 +141,7 @@ One pull request per row, or several where the row says so. Every batch keeps be
 | 3 | Remaining docs: `blood/INVENTARIO.md`, `provas/**/*.md`, `tests/quadros/README.md`, `defeitos.tsv` | 1 | `defeitos.test.mjs` |
 | 4 | CI names, messages and files | 2 | required checks updated on GitHub in the same step as `regras` and `origens` |
 | 5 | Comments and developer messages everywhere, no renames | 2 | `jogo.wasm` rebuilt and compared; `PROTO` unchanged |
-| 6 | `tests`, then `provas`: names and titles | 5 | `node provas/roda.mjs --defeitos` still catches every mutant |
+| 6 | `tests`, then `provas`: names and titles | 5 | `node provas/run.mjs --mutants` still catches every mutant |
 | 7 | `servidor`: internal names | 5 | `npm test`, `telemetria:teste`, rooms with two players |
 | 8 | `game/blood` and `game/js`: names, ids and classes | 5 | browser tests; before and after screenshots of each menu |
 | 9 | Blood, one group of modules per pull request | 5 | property tests; `jogo.wasm` rebuilt; frame time compared |

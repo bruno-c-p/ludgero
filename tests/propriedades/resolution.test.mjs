@@ -12,7 +12,7 @@ test('a phone above 43 frames per second never loses sharpness', () => forAll(s 
 test('a phone slowed by pixels goes down and stays there, never past the lowest step', () => forAll(s => ({ pixels: s.entre(32, 90), fixed: s.entre(1, 5) }), ({ s, ...phone }) => {
   const r = run(phone, 300, s); assert.ok(r.below > .85, JSON.stringify(r)); assert.ok(r.lowest >= LOWEST && STEPS.includes(r.k));
 }));
-test('where pixels do not matter, it goes back and retries less and less', () => forAll(s => ({ pixels: s.entre(0, .5), fixed: s.entre(30, 60), jitter: 0 }), ({ s, ...phone }) => { const r = run(phone, 600, s); assert.ok(r.below < .1 && r.changes <= 12, JSON.stringify(r)); }));
+test('where pixels do not matter, it goes back and retries less and less', () => forAll(s => ({ pixels: s.entre(0, .5), fixed: s.entre(30, 60), jitter: 0 }), ({ s, ...phone }) => { const r = run(phone, 600, s); assert.ok(r.below < .1 && r.changes <= 6 * STEPS.length, JSON.stringify(r)); }));
 test('sharpness comes back when the scene gets lighter', () => forAll(s => ({ at: s.entre(20, 80), heavy: s.entre(32, 60), light: s.entre(3, 10) }), ({ s, at, heavy, light }) => assert.equal(run({ pixels: t => t < at ? heavy : light, fixed: 2 }, 300, s).k, 1)));
 test('an alternating scene does not keep switching', () => forAll(s => ({ half: s.entre(8, 40), heavy: s.entre(32, 50) }), ({ s, half, heavy }) => { const r = run({ pixels: t => t % (2 * half) < half ? heavy : 9, fixed: 2 }, 1200, s); assert.ok(r.changes <= 60, JSON.stringify(r)); }));
 test('an interrupted trial is undone, so what follows a pause does not count as a gain', () => forAll(s => ({ slow: s.entre(10, 38), after: s.inteiro(1, 7) }), ({ slow, after }) => {
@@ -20,17 +20,20 @@ test('an interrupted trial is undone, so what follows a pause does not count as 
   for (let i = 0; i < after; i++) adapt(slow, .5); adapt(null); assert.equal(k, 1); adapt(null); assert.equal(k, 1);
 }));
 
-const { COMPUTER_STEPS, rateOf60 } = await importa('game/blood/resolution.js');
+const { COMPUTER_STEPS, PHONE_STEPS, WEAK_STEPS, rateOf60 } = await importa('game/blood/resolution.js');
 /** Simulated computer with a frame limit, in ms per frame: `gpu` shrinks with the painted area and `mesh` with the weight. */
 const computer = ({ gpu, mesh, fixed, limit }, seconds) => {
   let at = COMPUTER_STEPS[0], changes = 0; const adapt = adaptResolution(x => { at = x; changes++; }, COMPUTER_STEPS), fps = () => Math.min(limit || 60, 1000 / (gpu * at.scale ** 2 + mesh / at.weight + fixed));
   for (let t = 0; t < seconds; t += .5) adapt(rateOf60(fps(), limit, true), .5);
   return { at, changes, fps: fps() };
 };
-test('each computer step paints no more points and uses no finer mesh than the one before, and starts at the choice of the player', () => {
-  assert.deepEqual(COMPUTER_STEPS[0], { scale: 1, weight: 1 });
-  COMPUTER_STEPS.slice(1).forEach((s, i) => assert.ok(s.scale <= COMPUTER_STEPS[i].scale && s.weight >= COMPUTER_STEPS[i].weight));
+test('every ladder starts at the choice of the player, and no step gives back what an earlier one took', () => {
+  for (const l of [COMPUTER_STEPS, PHONE_STEPS, WEAK_STEPS]) {
+    assert.deepEqual(l[0], { scale: 1, weight: 1, off: 0, quality: 2 });
+    l.slice(1).forEach((s, i) => { const b = l[i]; assert.ok(s.scale <= b.scale && s.weight >= b.weight && (s.off & b.off) === b.off && s.quality <= b.quality && JSON.stringify(s) !== JSON.stringify(b), JSON.stringify(s)); });
+  }
 });
+test('a step that does not help does not block the ones after it: a computer slowed only by its pixels still gets there', () => forAll(s => ({ gpu: s.entre(37, 55), mesh: 0, fixed: s.entre(0, 3), limit: 30 }), ({ s, ...pc }) => assert.equal(computer(pc, 60).at, COMPUTER_STEPS.at(-1))));
 test('a computer that holds its limit never loses anything', () => forAll(s => ({ gpu: s.entre(2, 14), mesh: s.entre(0, 5), fixed: s.entre(0, 5), limit: s.um([30, 0]) }), ({ s, ...pc }) => assert.equal(computer(pc, 300).changes, 0)));
 test('a computer that misses a limit of 30 goes down, and gets there when the steps are enough', () => forAll(s => ({ gpu: s.entre(26, 40), mesh: s.entre(12, 20), fixed: s.entre(0, 3), limit: 30 }), ({ s, ...pc }) => {
   const lowest = COMPUTER_STEPS.at(-1), best = 1000 / (pc.gpu * lowest.scale ** 2 + pc.mesh / lowest.weight + pc.fixed), before = 1000 / (pc.gpu + pc.mesh + pc.fixed);

@@ -7,8 +7,11 @@ export const PHONE_STEPS = [{ scale: 1, weight: 1, off: 0, quality: 2 }, { scale
 export const WEAK_STEPS = STEPS.map(scale => ({ ...PHONE_STEPS[0], scale }));
 /** The rate adaptResolution takes, out of 60. On a computer, a limit that is held counts as room to spare and one missed by 6% as slowness. */
 export const rateOf60 = (fps, limit, computer) => !limit ? fps : computer ? fps > limit * .97 ? 60 : fps / limit * 42.5 : fps * 60 / limit;
-/** Goes down one step below 40 frames per second. When a step gains less than 6% it tries the next one, and undoes them all if none helps. Goes back up when there is room. Takes the frame rate of each stretch and how many seconds it lasted, or null when the stretch says nothing about the phone, which also undoes a step still on trial. */
-export function adaptResolution(change, steps = STEPS) {
+/** Goes down one step below 40 frames per second. When a step gains less than 6% it tries the next one, and undoes them all if none helps. Goes back up when there is room. Takes the frame rate of each stretch and how many seconds it lasted, or null when the stretch says nothing about the phone, which also undoes a step still on trial.
+ * @template S
+ * @param {(step: S) => void} change
+ * @param {S[]} steps */
+export function adaptResolution(change, steps = /** @type {any[]} */ (STEPS)) {
   const SLOW = 40, ROOMY = 56, GAIN = 1.06, WINDOW = 3, SETTLE = 1, MAX_WAIT = 480;
   let step = 0, time = 0, sum = 0, trialFrom = 0, trialAt = 0, retryIn = 0, retryWait = 20, roomy = 0, raiseWait = 15, skip = SETTLE;
   const reset = () => { time = sum = roomy = 0; skip = SETTLE; }, goTo = s => { step = s; reset(); change(steps[step]); };

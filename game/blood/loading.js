@@ -1,5 +1,6 @@
 // What the loading screen says and how full its bar is. Each stage carries the seconds it takes on a slow computer (tests/blood/loading_screen.mjs), and those seconds are its share of the bar.
 const TOUCH = matchMedia('(pointer:coarse)').matches || new URLSearchParams(location.search).has('toque');
+/** @type {[name: string, seconds: number, text: string][]} */
 const STAGES = [
   ['game', 3, 'Baixando o jogo'],
   ['programs', TOUCH ? 0 : 40, 'Preparando os desenhos'],
@@ -9,7 +10,7 @@ const STAGES = [
   ['lights', TOUCH ? 3 : 12, 'Preparando as luzes da cidade'],
 ];
 const TOTAL = STAGES.reduce((a, s) => a + s[1], 0), $ = i => document.getElementById(i);
-let at = 0, since = 0, fraction = null, detail = '', shown = 0;
+let at = 0, since = 0, /** @type {number | null} */ fraction = null, detail = '', shown = 0;
 function show() {
   if ($('load').className) return finish(); // the page gave up and says why
   const [, seconds, text] = STAGES[at], t = (performance.now() - since) / 1000, before = STAGES.slice(0, at).reduce((a, s) => a + s[1], 0);
@@ -19,7 +20,7 @@ function show() {
 }
 const ticking = setInterval(() => window.READY ? finish() : show(), 250);
 /** Says where the loading is. `done`, from 0 to 1, is left out when the stage cannot tell. An earlier stage never comes back. */
-export function stage(name, done = null, more = '') {
+export function stage(name, /** @type {number | null} */ done = null, more = '') {
   const i = STAGES.findIndex(s => s[0] === name); if (i < at) return;
   if (i > at) { at = i; since = performance.now(); } fraction = done; detail = more; show();
 }

@@ -2,7 +2,7 @@ import { spawn, execFileSync } from 'child_process'; import { createHash } from 
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), PORTA = 8799, MINUTO = 60000;
 const args = process.argv.slice(2), tem = o => args.includes(o), filtros = args.filter(a => !a.startsWith('--'));
-const estranha = args.find(a => a.startsWith('--') && !['--tudo', '--de-novo', '--lista'].includes(a));
+const estranha = args.find(a => a.startsWith('--') && !['--tudo', '--de-novo', '--lista', '--exato', '--json'].includes(a));
 if (estranha) sai(2, 'Opção desconhecida: ' + estranha);
 
 function sai(codigo, recado) { if (recado) console.log(recado); process.exit(codigo); }
@@ -17,25 +17,27 @@ const abertura = (nome, argumentos, minutos) => ['', ' no celular'].map(c => T(n
 const COMPLETA = [...abertura('abertura completa', [], 60), ...abertura('abertura completa em pacotes', ['pac/'], 30)];
 const RAPIDA = [...abertura('abertura curta', CURTA, 10), ...abertura('abertura curta em pacotes', PACOTES, 10)];
 const FIXOS = [
-  T('rede ruim', 'rede_ruim.mjs', [], { vagas: 3, gb: 5.5 }), T('horas', 'horas.mjs', [], { gb: 3 }), T('roubo em sala', 'roubo_sala.mjs', [], { sala: true, gb: 4.5 }), T('sala cruzada', 'sala_cruza.mjs', [], { sala: true, gb: 4.5 }), T('código da sala', 'codigo_sala.mjs', [], { sala: true, gb: 6 }), T('tiro em veículo', 'tiro.mjs'), T('tiro em sala', 'tiro_sala.mjs', [], { sala: true, gb: 4.5 }), T('academia', 'academia.mjs', [], { sala: true, gb: 5 }),
-  T('trânsito com carro parado', 'parado.mjs', ['24', '--ate=2']), T('benchmark', 'benchmark.mjs', [], { gb: 2 }), T('pausa', 'pausa.mjs'), T('slow shaders', 'slow_shaders.mjs', [], { gb: 3, usa: ['tests/blood/slow_gpu.mjs'] }), ...['', ' on a phone'].map(c => T('loading screen' + c, 'loading_screen.mjs', c ? ['--touch', '--gpu=0'] : [], { gb: 3, usa: ['tests/blood/slow_gpu.mjs'] })), T('desbugar', 'desbuga.mjs', [], { vagas: 2, gb: 4 }), T('quadro dobrado', 'dobra.mjs', [], { vagas: 2 }), T('oficina', 'oficina.mjs', [], { sala: true, gb: 6.5 }), T('destruição', 'destroi.mjs', [], { sala: true, gb: 6.5 }), T('bebida', 'bebida.mjs', [], { gb: 5 }), T('buzina', 'buzina.mjs'), T('animal sounds', 'animal_sounds.mjs'), T('roubo', 'roubo.mjs'), T('parkour', 'parkour.mjs', [], { gb: 3 }), T('entrega', 'entrega.mjs'),
+  T('rede ruim', 'rede_ruim.mjs', [], { vagas: 3, gb: 5.5 }), T('horas', 'horas.mjs', [], { gb: 3 }), T('roubo em sala', 'roubo_sala.mjs', [], { sala: true, gb: 4.5 }), T('sala cruzada', 'sala_cruza.mjs', [], { sala: true, gb: 4.5 }), T('test hooks', 'test_hooks.mjs', [], { sala: true, gb: 3 }), T('room time', 'room_time.mjs', [], { sala: true, gb: 6 }), T('código da sala', 'codigo_sala.mjs', [], { sala: true, gb: 6 }), T('tiro em veículo', 'tiro.mjs'), T('tiro em sala', 'tiro_sala.mjs', [], { sala: true, gb: 4.5 }), T('academia', 'academia.mjs', [], { sala: true, gb: 5 }),
+  T('trânsito com carro parado', 'parado.mjs', ['24', '--ate=2']), T('benchmark', 'benchmark.mjs', [], { gb: 2 }), T('pausa', 'pausa.mjs'), T('slow shaders', 'slow_shaders.mjs', [], { gb: 3, usa: ['tests/blood/slow_gpu.mjs'] }), ...['', ' on a phone'].map(c => T('loading screen' + c, 'loading_screen.mjs', c ? ['--touch', '--gpu=0'] : [], { gb: 3, usa: ['tests/blood/slow_gpu.mjs'] })), T('lost GPU', 'lost_gpu.mjs'), T('desbugar', 'desbuga.mjs', [], { vagas: 2, gb: 4 }), T('quadro dobrado', 'dobra.mjs', [], { vagas: 2 }), T('oficina', 'oficina.mjs', [], { sala: true, gb: 6.5 }), T('destruição', 'destroi.mjs', [], { sala: true, gb: 6.5 }), T('bebida', 'bebida.mjs', [], { gb: 5 }), T('buzina', 'buzina.mjs'), T('animal sounds', 'animal_sounds.mjs'), T('roubo', 'roubo.mjs'), T('parkour', 'parkour.mjs', [], { gb: 3 }), T('entrega', 'entrega.mjs'),
   T('android', 'android.mjs', [], { vagas: 2, gb: 4 }), T('árvores de perto', 'arvores.mjs', [], { vagas: 2, gb: 4 }), T('programas dos carros', 'trajes.mjs', [], { vagas: 2, gb: 4, minutos: 25 }), T('detalhe de longe', 'detalhe.mjs', [], { gb: 3 }), T('oficina no toque', 'oficina_toque.mjs', [], { gb: 3 }), T('pacotes', 'pacotes.mjs', [], { gb: 0.5 }),
   T('opções', 'opcoes.mjs', [], { vagas: 2, gb: 4 }), T('menu', 'menu.mjs', [], { vagas: 2, gb: 4 }), T('coleta', 'coleta.mjs', [], { vagas: 2, gb: 4 }), T('sessões no navegador', 'telemetria_sessoes.mjs', [], { portas: [8794] }), N('sessões no servidor', 'servidor/teste-telemetria-sessoes.mjs'), N('ambiente do navegador', 'tests/blood/ambiente.mjs'),
   T('telemetria', 'telemetria.mjs', ['--jogo'], { portas: [8795], gb: 4 }), N('servidor', 'servidor/teste.mjs', { sala: true }), N('telemetria no servidor', 'servidor/teste-telemetria.mjs', { pasta: 'servidor', portas: [8796, 8797], usa: ['servidor/telemetria.mjs'] }),
+  N('executor: affected tests', 'tests/affected.test.mjs', { usa: ['tests', 'game/blood', 'game/js', 'servidor/src'] }),
   N('comparação de quadros', 'tests/quadros/teste.mjs', { usa: ['tests/quadros'] }), N('executor', 'tests/roda.teste.mjs', { vagas: 2, usa: ['tests/roda.mjs', 'tests/blood'] }),
-  ...fs.readdirSync(path.join(RAIZ, 'tests/propriedades')).filter(f => f.endsWith('.test.mjs')).map(f => N('propriedades: ' + f.slice(0, -9), 'tests/propriedades/' + f, { gb: 1, minutos: 10, usa: ['tests/propriedades', 'blood/jogo', 'pipeline/blood', 'pipeline/frota'] })),
+  ...fs.readdirSync(path.join(RAIZ, 'tests/propriedades')).filter(f => f.endsWith('.test.mjs')).map(f => N('propriedades: ' + f.slice(0, -9), 'tests/propriedades/' + f, { gb: 1, minutos: 10, usa: ['tests/propriedades', 'blood/jogo', 'pipeline/blood', 'pipeline/frota', 'pipeline/aperta.mjs'] })),
 ];
+if (tem('--json')) { console.log(JSON.stringify([...COMPLETA, ...RAPIDA, ...FIXOS])); process.exit(0); }
 
 function carregamento() {
-  const js = ['game/blood/index.html', 'game/blood/ponte.js', 'game/blood/rede.js', 'game/blood/ajudantes.js', 'game/blood/aperta.js', 'game/js/aperto.js', 'blood/jogo/aperto.blood'].map(f => le(f).replace(/\?v=[0-9a-f]+/g, ''));
+  const js = ['game/blood/index.html', 'game/blood/ponte.js', 'game/blood/rede.js', 'game/blood/ajudantes.js', 'game/blood/aperta.js', 'game/js/aperto.js', 'blood/jogo/aperto.blood'].map(f => le(f).replace(/\?v=[0-9a-f]*/g, ''));
   const pedidos = fs.readdirSync(path.join(RAIZ, 'blood/jogo')).filter(f => f.endsWith('.blood')).sort().flatMap(f => le('blood/jogo/' + f).split('\n').filter(l => !/^\s*\/\//.test(l) && /Pagina\.(pede|abre|fotos|cabe)|chegada|jogo_chegou|jogo_foto/.test(l)).map(l => f + l.trim()));
   return soma(JSON.stringify([js, pedidos, le('pipeline/blood/cedo.json'), Object.keys(JSON.parse(le('pipeline/blood/pacotes.json'))), le('tests/blood/abertura.mjs')]));
 }
 
 const PASTA = process.env.LUDGERO_TESTES || (fs.existsSync('/mnt/project-files') ? '/mnt/project-files/testes' : path.join(os.homedir(), '.cache/ludgero-testes'));
-const DEPENDE = ['game', 'servidor/src', 'servidor/wrangler.jsonc', 'servidor/package-lock.json'];
+const DEPENDE = le('servidor/published.txt').trim().split('\n');
 const usados = t => [t.arquivo, ...(t.usa || [])], TESTES = [...new Set(['tests', ...FIXOS.flatMap(usados)])];
-const semMudanca = () => !git('status', '--porcelain', '--', ...DEPENDE, ...TESTES, 'blood', 'pipeline/blood'), limpo = semMudanca();
+const semMudanca = () => !git('status', '--porcelain', '--', ...DEPENDE, ...TESTES, 'pipeline/blood'), limpo = semMudanca();
 const arvore = (...l) => git('rev-parse', ...l.map(f => 'HEAD:' + f));
 const CONTEUDO = arvore(...DEPENDE), COMMIT = git('rev-parse', '--short', 'HEAD');
 const retrato = () => arvore(...DEPENDE, ...TESTES), RETRATO = retrato();
@@ -43,7 +45,9 @@ const GLOBAIS = execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim()
 const modulo = f => { const r = createRequire('/usr/lib/node_modules/'); return r(r.resolve(f, { paths: ['/usr/lib/node_modules', ...(process.env.NODE_PATH || '').split(path.delimiter).filter(Boolean), GLOBAIS] })); };
 const playwright = () => { try { return modulo('playwright/package.json').version; } catch { return ''; } };
 const MAQUINA = [process.platform, os.release(), process.arch, process.version, playwright()].join();
-const chave = t => soma([CONTEUDO, MAQUINA, t.soma, ...t.argumentos].join('|'));
+// Any of these changes what a test checks, so its result says nothing about an ordinary run.
+const EXPERIMENT = ['LUDGERO_REV', 'LUDGERO_WASM', 'PONTE', 'SEMENTE', 'VEZES', 'RAIZ', 'PORTA', 'REDE', 'URL_', 'CHROME', 'PLAYWRIGHT'].filter(v => process.env[v]);
+const BLOOD = arvore('blood'), chave = t => soma([CONTEUDO, BLOOD, MAQUINA, t.soma, ...t.argumentos].join('|'));
 const ficha = k => path.join(PASTA, k + '.json');
 const lido = k => { try { return JSON.parse(fs.readFileSync(ficha(k), 'utf8')); } catch { return null; } };
 function anota(k, dados) {
@@ -51,12 +55,12 @@ function anota(k, dados) {
 }
 
 const CARGA = 'carregamento-' + soma(MAQUINA + carregamento()), carga = lido(CARGA), completa = tem('--tudo') || !carga;
-const todos = [...(completa ? COMPLETA : RAPIDA), ...FIXOS], escolhidos = todos.filter(t => !filtros.length || filtros.some(f => t.nome.includes(f)));
+const todos = [...(completa ? COMPLETA : RAPIDA), ...FIXOS], escolhidos = todos.filter(t => !filtros.length || filtros.some(f => tem('--exato') ? t.nome === f || f === 'abertura' && t.nome.startsWith(f) : t.nome.includes(f)));
 if (!escolhidos.length) sai(2, 'Nenhum teste com esse nome. Há: ' + todos.map(t => t.nome).join(', '));
 const feitos = [], fila = []; for (const t of todos) t.soma = limpo ? arvore(...usados(t)) : '';
-for (const t of escolhidos) { const r = limpo && !tem('--de-novo') && lido(chave(t)); if (r) feitos.push([t, r]); else fila.push(t); }
+for (const t of escolhidos) { const r = limpo && !EXPERIMENT.length && !tem('--de-novo') && lido(chave(t)); if (r) feitos.push([t, r]); else fila.push(t); }
 
-console.log(`Commit ${COMMIT}${limpo ? '' : ', com mudanças fora do commit: nada é aproveitado nem anotado'}`);
+console.log(`Commit ${COMMIT}${limpo ? '' : ', com mudanças fora do commit: nada é aproveitado nem anotado'}${EXPERIMENT.length ? `. ${EXPERIMENT.join(', ')} set: nothing is reused or recorded` : ''}`);
 console.log(completa ? `Abertura completa: ${tem('--tudo') ? 'foi pedida' : 'o carregamento mudou, ou ainda não passou inteiro'}.` : `Abertura curta: o carregamento é igual ao do ${carga.commit}, que passou na completa.`);
 for (const [t, r] of feitos) console.log(`já passou  ${t.nome} (no ${r.commit}, em ${r.quando.slice(0, 16).replace('T', ' ')} UTC)`);
 if (tem('--lista')) { for (const t of fila) console.log('rodaria    ' + t.nome); sai(0); }
@@ -105,6 +109,7 @@ async function ligaSala() {
 
 let mudou = false;
 function guarda(t, r) {
+  if (EXPERIMENT.length) return;
   if (!r.ok) { fs.rmSync(ficha(chave(t)), { force: true }); if (COMPLETA.includes(t)) fs.rmSync(ficha(CARGA), { force: true }); return; }
   if (!limpo || mudou) return;
   if (!semMudanca() || retrato() !== RETRATO) { mudou = true; return console.log('Os arquivos mudaram durante a rodada: daqui em diante nada é anotado.'); }
@@ -113,6 +118,7 @@ function guarda(t, r) {
 }
 
 const t0 = Date.now(), VAGAS = Math.max(2, +process.env.VAGAS || os.cpus().length), MEMORIA = Math.max(7, os.freemem() / 2 ** 30 * .85), resultado = new Map();
+if (fila.some(t => t.sala || !t.no || t.nome.startsWith('propriedades'))) try { execFileSync(process.execPath, ['pipeline/blood/versao.mjs', '--confere'], { cwd: RAIZ, encoding: 'utf8', stdio: 'pipe' }); } catch (x) { sai(2, (x.stderr + x.stdout).trim()); }
 const portas = new Set(fila.flatMap(t => [...(t.sala ? [PORTA] : []), ...(t.portas || [])]));
 for (const p of portas) if (await ocupada(p)) sai(2, `A porta ${p} já está em uso. Fecha o wrangler que ficou aberto e roda de novo.`);
 if (fila.some(t => !t.no && le(t.arquivo).includes('--use-angle=metal'))) await conferePlaca();

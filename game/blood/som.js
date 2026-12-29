@@ -57,7 +57,7 @@ export function liga(a, e, jogo, estado) {
   }
   const musicas = new Map(), caixas = [{}, {}];
   function musica(n) {
-    let m = musicas.get(n); if (!m) { musicas.set(n, m = { b: null }); const w = new Worker(new URL('batida.js?v=8fc9f01d050c', import.meta.url)); w.onmessage = r => { m.b = r.data; w.terminate(); }; w.onerror = () => w.terminate(); w.postMessage(n); }
+    let m = musicas.get(n); if (!m) { musicas.set(n, m = { b: null }); const w = new Worker(new URL('batida.js?v=', import.meta.url)); w.onmessage = r => { m.b = r.data; w.terminate(); }; w.onerror = () => w.terminate(); w.postMessage(n); }
     m.visto = agora; return m.b;
   }
   function pancadao() {

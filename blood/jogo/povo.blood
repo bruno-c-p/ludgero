@@ -273,6 +273,13 @@ pub fn Jogo.larga_papel(mut j: Jogo, mut c: Corpo, k: u64, dt: f32) {
     c.fp = 0.0
 }
 
+pub fn Jogo.tira_todos(mut j: Jogo) {
+    while j.povo.l.len() > 0 {
+        j.saiu_da_rua(j.povo.l[0].nid, j.povo.l[0].longe)
+        j.povo.tira(0)
+    }
+}
+
 pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
     let (x, _, z) = j.onde_esta()
     let q = j.vida.q

@@ -378,6 +378,10 @@ pub fn empurra_de_fora(h: u64, i: u32, v: f32) {
     }
 }
 
+/// Só para os testes: ver Jogo.esvazia_rua, em vida.blood.
+@export("jogo_rua_vazia")
+pub fn rua_vazia(h: u64) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.esvazia_rua() } }
+
 /// Só para os testes: encosta o carro `k`, vazio, na porta do carro `i`: `lado` 1 é a esquerda e -1 a direita.
 @export("jogo_encosta")
 pub fn encosta(h: u64, i: u32, k: u32, lado: f32) {

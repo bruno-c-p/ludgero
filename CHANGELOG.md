@@ -2,6 +2,12 @@
 
 ## Próxima versão
 
+**Abertura no Windows**
+- O jogo abre mais rápido no computador, principalmente no Firefox, e a página não fica mais parada na logo nem em 92% enquanto a placa de vídeo prepara os desenhos. A tela mostra quantos já ficaram prontos.
+
+**Som**
+- Acabou o barulho de grilo e de passarinho ao fundo, e o de sapo e rã nas noites de chuva. A vaca só muge quando leva uma batida ou um tiro.
+
 **Pausa com abas**
 - A pausa agora é uma tela só, com abas no topo: Jogo, Sala, Opções e Ajuda. Os controles e os créditos ficam em Ajuda, separados em a pé, no veículo e drone. A hora e o dinheiro aparecem no topo.
 - Dá para usar o menu inteiro sem mouse. Setas ou WASD andam também dentro dos painéis, Q e E trocam de aba, Esc volta uma coluna e depois pro jogo, e P volta direto. No controle: direcional, LB e RB, B e Start. As dicas do rodapé mudam para o aparelho usado por último.
@@ -22,6 +28,8 @@
 
 **Sem trapaças**
 - As palavras digitadas no meio do jogo (nome de veículo, CHUVA, SOL, NOITE, SANTO e ENCRENCA) não fazem mais nada, e a lista delas saiu dos Controles.
+- Na sala, só quem criou muda a hora e a chuva. Se essa pessoa sai, passa para quem está na sala há mais tempo.
+- O endereço do jogo com `?teste` não abre mais os comandos de teste.
 
 **Entrar na sala pelo código**
 - Em Com amigos dá para digitar o código da sala e entrar dali mesmo, sem abrir o link. Quem cria a sala vê o código grande, com botão de copiar. Código errado, sala cheia e versão antiga têm aviso.
@@ -281,6 +289,7 @@
 - O trânsito do centro voltou a andar: uma grade atravessava a Rua Álvaro Becker e segurava os carros. Carro estacionado também não fica mais dentro do cruzamento.
 
 **Fluidez**
+- No controle, um toque rápido num botão não se perde mais quando a placa de vídeo se atrasa. Antes o Start podia não pausar.
 - Uma parte da montagem das quadras da cidade saiu do caminho do jogo: um ajudante faz essa conta por fora, ao abrir e ao chegar em ruas novas. No celular, ele também abre os arquivos da cidade. A imagem fica igual.
 - No Chrome do Mac o jogo agora desenha pelo WebGPU, o jeito mais novo de usar a placa de vídeo no navegador, e o quadro sai uns 40% mais rápido nas ruas à noite, com a mesma imagem. Se falhar, volta sozinho ao de sempre. `?gl` no fim do endereço força o de sempre, e `?gpu` liga o novo nos outros computadores.
 - No Chrome do Mac, a cidade não pisca mais em preto quando uma textura muda no meio do desenho do quadro.

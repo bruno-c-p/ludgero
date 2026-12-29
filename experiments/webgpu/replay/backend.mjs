@@ -23,7 +23,7 @@ export async function openDevice({ software = true } = {}) {
   const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }); if (!adapter) throw new Error('no WebGPU adapter');
   if (!software && adapter.info?.isFallbackAdapter) throw new Error('only a simulated GPU');
   if (!adapter.features.has('rg11b10ufloat-renderable')) throw new Error('rg11b10ufloat-renderable is missing');
-  const requiredFeatures = ['rg11b10ufloat-renderable', 'float32-filterable', 'timestamp-query'].filter(f => adapter.features.has(f));
+  const requiredFeatures = ['rg11b10ufloat-renderable', 'float32-filterable', 'timestamp-query', 'texture-compression-bc'].filter(f => adapter.features.has(f));
   const device = await adapter.requestDevice({ requiredFeatures, requiredLimits: { maxBufferSize: adapter.limits.maxBufferSize } });
   return { device, adapter };
 }
@@ -108,7 +108,7 @@ export class Backend {
 
   // ---- textures ----
   allocate(t) {
-    const usage = TB.TEXTURE_BINDING | TB.COPY_DST | TB.COPY_SRC | TB.RENDER_ATTACHMENT;
+    const usage = TB.TEXTURE_BINDING | TB.COPY_DST | TB.COPY_SRC | (/^(bc|rgb9)/.test(t.format) ? 0 : TB.RENDER_ATTACHMENT);
     t.gpu = this.device.createTexture({ size: [t.w, t.h, t.layers], format: t.format, mipLevelCount: t.levels, usage }); t.views.clear(); t.id = ++this.serial; t.version = ++this.serial; t.keys = null; t.written = false;
   }
   targetView({ texture, level, layer }) { const key = `${level}.${layer}`; let v = texture.views.get(key); if (!v) texture.views.set(key, v = texture.gpu.createView({ dimension: '2d', baseMipLevel: level, mipLevelCount: 1, baseArrayLayer: layer, arrayLayerCount: 1 })); return v; }

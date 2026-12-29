@@ -8,6 +8,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { HARDWARE, SOFTWARE, chromium } from './browser.mjs';
 import { servePlay } from './play.mjs';
+import { PROFILES } from './shaders/capture.mjs';
 
 const { values: o } = parseArgs({ options: { seconds: { type: 'string', default: '20' }, size: { type: 'string', default: '1280x720' }, compare: { type: 'boolean' }, software: { type: 'boolean' }, save: { type: 'string', default: path.join(import.meta.dirname, 'out/play') }, out: { type: 'string' } } });
 const [width, height] = o.size.split('x').map(Number), slow = o.software ? 6 : 1; let bad = 0; const check = (ok, name, more = '') => { console.log(ok ? 'ok  ' : 'FAIL', name, more); if (!ok) bad++; };
@@ -15,7 +16,7 @@ fs.mkdirSync(o.save, { recursive: true });
 const site = await servePlay({ out: o.out }), browser = await chromium().launch({ channel: 'chromium', args: o.software ? SOFTWARE : HARDWARE });
 
 async function visit(query, { before, touch } = {}) {
-  const context = await browser.newContext({ viewport: { width, height }, hasTouch: !!touch, isMobile: !!touch }), page = await context.newPage(), problems = []; page.on('pageerror', x => problems.push(String(x).slice(0, 300)));
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: !!touch, isMobile: !!touch }), page = await context.newPage(), problems = []; page.on('pageerror', x => problems.push(String(x).slice(0, 300))); page.on('console', m => { if (m.type() === 'error' && /WebGPU stopped/.test(m.text())) console.log('    ', m.text().slice(0, 500)); });
   await page.addInitScript(() => {
     localStorage.gtasl_telemetria = '0'; const real = WebAssembly.instantiate; WebAssembly.instantiate = async (...a) => { const { exports } = await real.apply(WebAssembly, a); return { exports: { ...exports, jogo_novo() { window.E = exports; return window.J = exports.jogo_novo(); } } }; };
     window.N = k => E.jogo_numero(J, k); window.key = (k, on) => E.jogo_tecla(J, k, on);
@@ -27,13 +28,18 @@ const drawn = page => page.waitForFunction('window.RENDER', null, { timeout: 600
 const opened = page => page.waitForFunction('window.READY', null, { timeout: 90000 * slow, polling: 200 });
 const play = async page => { if (!await page.evaluate("document.body.classList.contains('jogando')")) await page.locator('#play').click(); await page.waitForFunction("document.body.classList.contains('jogando')"); };
 
-/** Runs, night falls half way, then it rains, while the page's own loop draws. */
+const getIn = async page => {
+  await page.evaluate(() => { E.jogo_vai(J, N(11) + 1.5, N(12), 0, 15); }); await page.waitForTimeout(500 * slow); await page.waitForFunction('N(0)===1', null, { timeout: 30000 * slow });
+  for (let k = 0; k < 5 && await page.evaluate('N(7)'); k++) { await page.evaluate(() => key(6, 1)); await page.waitForTimeout(120 * slow); await page.evaluate(() => key(6, 0)); await page.waitForTimeout(700 * slow); }
+  check(!await page.evaluate('N(7)'), 'got into the car'); await page.evaluate(() => E.jogo_poe(J, 60, -37, 1.4));
+};
+/** Drives down the avenue, night falls half way, then it rains, while the page's own loop draws. */
 const match = (page, seconds) => page.evaluate(async seconds => {
   const rest = ms => new Promise(r => setTimeout(r, ms)), b = window.RENDER.backend, times = [], late = []; let last = 0, on = true, pipelines = b?.count.pipelines; const start = performance.now(), from = b && { ...b.count }, places = [[N(3), N(4)]];
   const tick = t => { if (last) times.push(t - last); last = t; if (b && b.count.pipelines > pipelines) { late.push({ at: Math.round(t - start), made: b.count.pipelines - pipelines, frame: +(times.at(-1) || 0).toFixed(1) }); pipelines = b.count.pipelines; } if (on) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
-  key(0, 1); key(4, 1); let night = false, rain = false;
-  for (let k = 0; performance.now() - start < seconds * 1000 && window.RENDER.name && !b?.stopped; k++) { E.jogo_olha(J, k % 40 < 20 ? .02 : -.02, 0); const part = (performance.now() - start) / seconds / 1000; if (!night && part > .4) { night = true; E.jogo_tempo(J, -1, 22); } if (!rain && part > .7) { rain = true; E.jogo_tempo(J, 1, -1); } await rest(50); places.push([N(3), N(4)]); }
-  key(0, 0); key(4, 0); on = false; const s = [...times].sort((x, y) => x - y), at = q => +(s[Math.floor(s.length * q)] || 0).toFixed(1);
+  let night = false, rain = false; key(0, 1);
+  for (let k = 0; performance.now() - start < seconds * 1000 && window.RENDER.name && !b?.stopped; k++) { E.jogo_olha(J, k % 40 < 20 ? .02 : -.02, 0); if (k % 80 === 79) E.jogo_poe(J, 60, -37, 1.4); const part = (performance.now() - start) / seconds / 1000; if (!night && part > .4) { night = true; E.jogo_tempo(J, -1, 22); } if (!rain && part > .7) { rain = true; E.jogo_tempo(J, 1, -1); } await rest(50); places.push([N(3), N(4)]); }
+  key(0, 0); on = false; const s = [...times].sort((x, y) => x - y), at = q => +(s[Math.floor(s.length * q)] || 0).toFixed(1);
   return { frames: times.length, metres: Math.round(places.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - places[i][0], p[1] - places[i][1]), 0)), p50: at(.5), p95: at(.95), p99: at(.99), long: times.filter(t => t > 50).length, draws: N(1), late, stopped: b?.stopped || '', errors: b?.errors || [], missing: b?.missing.length || 0, count: b && Object.fromEntries(Object.entries(b.count).map(([k, v]) => [k, v - from[k]])), live: b && b.objects.filter(Boolean).length, wasm: Math.round(E.memory.buffer.byteLength / 2 ** 20) };
 }, seconds);
 async function memory() {
@@ -43,18 +49,23 @@ async function memory() {
 const report = { machine: os.cpus()[0].model, load: os.loadavg()[0] };
 
 async function whole(name, query) {
-  const t = Date.now(), { page, problems, close } = await visit(query); const r = await drawn(page); check(r.name === name, `opens with ${name}`, r.why || ''); await opened(page); const seconds = (Date.now() - t) / 1000; await play(page);
-  const m = await match(page, +o.seconds); await page.screenshot({ path: path.join(o.save, `${name}.png`) }); const mb = await memory(); report[name] = { opened: seconds, gpuMemory: mb, ...m };
+  const t = Date.now(), { page, problems, close } = await visit(query); const r = await drawn(page); check(r.name === name, `opens with ${name}`, r.why || ''); await opened(page); const seconds = (Date.now() - t) / 1000; await play(page); await getIn(page); await page.waitForTimeout(o.software ? 0 : 1500); const parked = await memory();
+  const m = await match(page, +o.seconds); await page.screenshot({ path: path.join(o.save, `${name}.png`) }); const mb = await memory(); report[name] = { opened: seconds, gpuMemoryAtStart: parked, gpuMemory: mb, ...m };
   check(!m.stopped && !m.errors.length && !m.missing && !problems.length, `plays ${o.seconds} s`, `${m.frames} frames, ${m.metres} m${m.stopped || problems[0] ? `. ${m.stopped || problems[0]}` : ''}`); check(m.metres > (o.software ? 1 : +o.seconds), 'the player moved', `${m.metres} m`);
   console.log(`     opened in ${seconds.toFixed(1)} s. Frame p50 ${m.p50}, p95 ${m.p95}, p99 ${m.p99} ms, ${m.long} over 50 ms. GPU process ${mb ?? '?'} MB, wasm ${m.wasm} MB${m.late.length ? `. New pipelines during play: ${m.late.map(l => `${l.made} at ${l.at} ms (frame of ${l.frame})`).join(', ')}` : ''}`); return { page, close };
 }
 try {
   const { page, close } = await whole('webgpu', 'q=1');
-  await page.waitForTimeout(1500); const was = await page.evaluate(() => ({ x: N(3), z: N(4) })); await page.evaluate(() => { window.OLD = 1; RENDER.backend.device.destroy(); });
+  await page.waitForTimeout(1500 * slow); const was = await page.evaluate(() => { const at = { x: N(3), z: N(4), name: RENDER.name, why: RENDER.why }; if (RENDER.backend) { window.OLD = 1; RENDER.backend.device.destroy(); } return at; }); check(was.name === 'webgpu', 'still on WebGPU after the match', was.why);
   await page.waitForFunction('!window.OLD && window.RENDER', null, { timeout: 30000 * slow, polling: 100 }); const next = await drawn(page); check(next.name === 'webgl2' && /device lost/.test(next.why), 'a lost device reopens the page with WebGL 2', next.why);
   await opened(page); await page.waitForFunction('N(0)===1', null, { timeout: 60000 * slow }); const now = await page.evaluate(() => ({ x: N(3), z: N(4), real: !!document.getElementById('tela').getContext('webgl2') })), far = Math.hypot(now.x - was.x, now.z - was.z);
-  check(now.real, 'and WebGL 2 really draws it'); check(far < 15, 'in the same place', `${far.toFixed(1)} m away`); await page.screenshot({ path: path.join(o.save, 'after-loss.png') }); await close();
+  check(now.real, 'and WebGL 2 really draws it'); check(far < 60, 'in the same place', `${far.toFixed(1)} m away`); await page.screenshot({ path: path.join(o.save, 'after-loss.png') }); await close();
   if (o.compare) await (await whole('webgl2', 'q=1&render=webgl')).close();
+  {
+    const page = await browser.newPage(); await page.goto(`${site.url}/webgpu/blank.html`); const photos = [['/mat/c/00.webp', true, false], ['/blood/rua.webp', false, false], ['/gente/m/n00.webp', false, true]].filter(([f]) => fs.existsSync(path.join(import.meta.dirname, '../../game', f)));
+    const r = await page.evaluate(async ([photos, defines]) => (await import('/webgpu/play/compare-squeeze.mjs')).compare(photos, defines), [photos, PROFILES.desktop.defines]); report.squeeze = r;
+    if (r.skipped) console.log('skip compression:', r.skipped); else { check(r.found.length >= 6 && r.found.every(f => !f.refused && f.lit && f.off < .005) && !r.errors.length, 'photos squeeze as they do in WebGL', r.errors[0] || r.found.map(f => `${f.url.split('/').pop()} ${f.size} ${f.refused ? 'refused' : `${(f.off * 100).toFixed(2)}% off, worst ${f.worst}`}`).join('; ')); } await page.close();
+  }
   for (const [name, query, options, why] of [
     ['no WebGPU in the browser', '', { before: () => { delete Navigator.prototype.gpu; } }, /no WebGPU adapter/], ['no adapter', '', { before: () => { GPU.prototype.requestAdapter = async () => null; } }, /no WebGPU adapter/],
     ['a device that is refused', '', { before: () => { GPUAdapter.prototype.requestDevice = async () => { throw new Error('limit'); }; } }, /limit/], ['a format the GPU cannot paint', '', { before: () => { const f = GPUSupportedFeatures.prototype.has; GPUSupportedFeatures.prototype.has = function (x) { return x !== 'rg11b10ufloat-renderable' && f.call(this, x); }; } }, /rg11b10ufloat/],

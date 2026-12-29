@@ -63,7 +63,7 @@ export async function route(every = 15) {
   for (const [name, frames] of ROUTE) {
     if (name === 'on foot') key(0, 1);
     if (name === 'running and turning') key(4, 1);
-    if (name === 'driving') { key(0, 0); key(4, 0); e.jogo_vai(jogo, n(GAME.nearestCarX ?? 11) + 1.5, n(GAME.nearestCarZ ?? 12), 0, 15); for (let i = 0; i < 400 && n(GAME.placeReady) !== 1; i++) await step(); key(6, 1); await step(); key(6, 0); for (let i = 0; i < 120 && n(GAME.onFoot); i++) await step(); if (n(GAME.onFoot)) throw new Error('did not get into the car'); key(0, 1); }
+    if (name === 'driving') { key(0, 0); key(4, 0); e.jogo_vai(jogo, n(GAME.ownCarX) + 1.5, n(GAME.ownCarZ), 0, 15); for (let i = 0; i < 400 && (i < 40 || n(GAME.placeReady) !== 1); i++) await step(); key(6, 1); await step(); await step(); key(6, 0); for (let i = 0; i < 240 && n(GAME.onFoot); i++) await step(); if (n(GAME.onFoot)) throw new Error('did not get into the car'); e.jogo_poe(jogo, 60, -37, 1.4); await step(); key(0, 1); }
     if (name === 'night falls') e.jogo_tempo(jogo, -1, 22);
     if (name === 'rain') e.jogo_tempo(jogo, 1, -1);
     const from = [n(GAME.x), n(GAME.z)], off = []; let worst = null;

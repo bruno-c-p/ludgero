@@ -13,7 +13,7 @@
 import { closing, parse, preprocess, print, reachable, splitCommas } from './glsl.mjs';
 
 const SAMPLER = /^(u?)sampler(2D|2DArray)(Shadow)?$/;
-const SIZES = { int: 4, float: 4, vec2: 8, vec3: 12, vec4: 16, mat4: 64 }, ALIGN = { int: 4, float: 4, vec2: 8, vec3: 16, vec4: 16, mat4: 16 };
+const SIZES = { int: 4, float: 4, vec2: 8, vec3: 12, vec4: 16, ivec4: 16, mat4: 64 }, ALIGN = { int: 4, float: 4, vec2: 8, vec3: 16, vec4: 16, ivec4: 16, mat4: 16 };
 const READS = new Set(['texture', 'textureLod', 'textureGrad']), FETCHES = new Set(['texelFetch', 'textureSize']);
 const FRAME_TABLE = 'uC';
 const up = (v, a) => Math.ceil(v / a) * a, isSampler = type => SAMPLER.test(type);

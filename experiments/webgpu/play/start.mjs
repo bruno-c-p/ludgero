@@ -3,6 +3,7 @@
 import { Backend, CALLS, openDevice } from '../replay/backend.mjs';
 import { LISTS, readLists } from '../replay/lists.mjs';
 import { pageGl } from './gl.mjs';
+import { Squeezer } from './squeeze.mjs';
 
 const REFUSED = 'ludgero_webgpu_refused';
 const remembered = () => { try { return sessionStorage[REFUSED] || ''; } catch { return ''; } }, remember = why => { try { sessionStorage[REFUSED] = why; } catch { /* the next load tries WebGPU again */ } };
@@ -40,13 +41,14 @@ export async function start(tela, { defines, manifest }) {
   device.lost.then(l => { if (!b.closing) stop(`device lost: ${l.message || l.reason}`); }); addEventListener('pagehide', () => { b.closing = true; });
   device.onuncapturederror = e => { b.errors.push(e.error.message); stop(`refused: ${e.error.message.slice(0, 300)}`); };
   badge('WebGPU experimental'); window.RENDER = { name: 'webgpu', backend: b, stop };
-  return { gl: pageGl(b, `WebGPU ${info.vendor} ${info.architecture}`), wrap: (env, page) => wrap(b, stop, env, page) };
+  const squeezer = new Squeezer(b), compressor = squeezer.blocks ? Object.assign((t, image, color, two) => { try { return squeezer.photo(t.texture, image, color, two); } catch (x) { stop(`compression: ${x.message}`); return true; } }, { tipo: 'BC', motivo: '' }) : null;
+  return { gl: pageGl(b, `WebGPU ${info.vendor} ${info.architecture}`), compressor, wrap: (env, page) => wrap(b, query.has('solta') ? null : squeezer, stop, env, page) };
 }
 
 /** ponte.js still answers these: they give out or take back object numbers, or count the bytes sent while the game opens. */
-const SHARED = /^gl_(programa|pede_programa|programa_pronto|uniforme|buffer|vao|textura|alvo|alvo_amostras|apaga_\w+|sentido|reserva_apertada|ponto_do_alvo|dados|dados_f|dados_em)$/;
+const SHARED = /^gl_(programa|pede_programa|programa_pronto|uniforme|buffer|vao|textura|alvo|alvo_amostras|apaga_\w+|sentido|ponto_do_alvo|dados|dados_f|dados_em)$/;
 
-function wrap(b, stop, env, { O, memory }) {
+function wrap(b, squeezer, stop, env, { O, memory }) {
   const out = { ...env }; let heap = null, floats = null, ints = null; const look = () => { const m = memory(); if (m !== heap) { heap = m; floats = new Float32Array(m); ints = new Int32Array(m); } };
   const safe = (name, f) => (a, c, d, e, g, h, i, j, k, l) => { if (b.stopped) return 0; try { return f(a, c, d, e, g, h, i, j, k, l); } catch (x) { stop(`${name}: ${x.message}`); return 0; } };
   for (const name of Object.keys(env)) if (name.startsWith('gl_')) {
@@ -62,5 +64,10 @@ function wrap(b, stop, env, { O, memory }) {
   const uniform = safe('uniform', (l, p, n) => { const u = l > 0 && b.objects[l]; if (!u?.place) return; look(); const { block, offset } = u.place, at = offset >> 2, from = p >>> 2; block.floats.set(floats.subarray(from, from + Math.min(n, block.floats.length - at)), at); block.at = null; });
   out.gl_um4 = out.gl_uv4 = uniform;
   const ranges = format => safe('ranges', (p, n) => { look(); b.ranges(ints.subarray(p >>> 2, (p >>> 2) + n), format); }); out.gl_varios = ranges('uint32'); out.gl_varios_curtos = ranges('uint16');
+  const texture = t => { const o = b.objects[t]; if (!o?.gpu) throw new Error(`texture ${t} is empty`); return o; };
+  out.gl_reserva_apertada = safe('reserve', (w, h, layers, color, two) => squeezer ? squeezer.reserve(w, h, layers, color, two) : 0);
+  out.gl_aperta_camada = (t, layer, source, w, h, color, two) => { safe('layer', () => squeezer.layer(texture(t), layer, texture(source), color, two))(); out.gl_apaga_tex(source); };
+  out.gl_aperta_foto = safe('swap', (t, w, h, color, two) => { squeezer?.swap(texture(t), color, two); });
+  out.gl_aperta_ceu = safe('sky', (t, w, h) => { squeezer?.half(texture(t), w, h); });
   return out;
 }

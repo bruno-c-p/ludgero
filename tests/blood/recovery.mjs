@@ -57,7 +57,7 @@ const CASES = {
     await lose(p); await p.waitForFunction('!window.OLD', null, { timeout: 15000, polling: 20 }); await p.waitForFunction('window.GL&&window.J', null, { timeout: 60000, polling: 20 }); check(!await p.evaluate('!!window.READY'), 'repeated: the second failure comes while opening'); await loseAndReopen(p);
     check(apart(before, await p.evaluate('me()')) < 1.5, 'repeated: a failure while opening keeps the place'); await lose(p); await p.locator('#retry').waitFor({ timeout: 5000 }); await wait(4000); await photo(p, 'repeated-button');
     check(await p.evaluate('window.OLD') === 1, 'repeated: the third failure does not reload by itself'); await p.locator('#retry').click(); await p.waitForFunction('!window.OLD', null, { timeout: 15000 });
-    await p.waitForFunction("/Preparando os desenhos/.test(document.getElementById('load').textContent)", null, { timeout: 60000, polling: 5 }); await lose(p); await p.locator('#retry').waitFor({ timeout: 5000 }); await wait(2500);
+    await p.waitForFunction("/Preparando os desenhos/.test(document.getElementById('load')?.textContent)", null, { timeout: 60000, polling: 5 }); await lose(p); await p.locator('#retry').waitFor({ timeout: 5000 }); await wait(2500);
     check(/^A placa de vídeo parou de novo/.test(await p.evaluate("document.getElementById('load').textContent")) && await p.evaluate('window.OLD') === 1, 'repeated: a failure while building the programs keeps the message and the button'); await p.locator('#retry').click(); await p.waitForFunction('!window.OLD', null, { timeout: 15000 }); await opened(p); check(apart(before, await p.evaluate('me()')) < 2.5, 'repeated: by hand it returns to the place');
   },
   async room() {

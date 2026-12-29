@@ -3,9 +3,9 @@ import { importa } from './base.mjs';
 
 const { programQueue, LATER } = await importa('game/blood/programs.js');
 /** A GPU with its own clock. Each program takes `cost`, one at a time, and `stuck` ones never report. */
-function gpu({ wide = 1, cost = () => 10, stuck = () => false } = {}) {
+function gpu({ wide = 1, cost = () => 10, stuck = () => false, calm = () => true, rested = 0 } = {}) {
   let t = 0, free = 0; const due = new Map(), linked = [], settled = [];
-  const q = programQueue({ wide, now: () => t, rest: async ms => { t += Math.max(ms, .1); await null; }, link: n => { linked.push(n); free = Math.max(free, t) + cost(n); due.set(n, free); }, built: n => !stuck(n) && t >= due.get(n), settle: n => settled.push(n) });
+  const q = programQueue({ wide, calm, rested, now: () => t, rest: async ms => { t += Math.max(ms, .1); if (t > 1e7) await new Promise(() => { }); await null; }, link: n => { linked.push(n); free = Math.max(free, t) + cost(n); due.set(n, free); }, built: n => !stuck(n) && t >= due.get(n), settle: n => settled.push(n) });
   const spin = async n => { for (let i = 0; i < n; i++) await null; }; return { q, linked, settled, spin };
 }
 
@@ -22,4 +22,9 @@ test('after opening, only one program is built at a time, and the one the game a
 });
 test('a GPU that never reports does not hold the queue', async () => {
   const g = gpu({ stuck: () => true }); for (let n = 1; n <= 5; n++) g.q.add(n, 'v', 'f', 1); const { warn } = console; console.warn = () => { }; try { await g.q.until(1); } finally { console.warn = warn; } assert.equal(g.settled.length, 5);
+});
+test('while playing, only what is on screen is built, and the rest waits for a calm moment, with rest in between', async () => {
+  let playing = true; const g = gpu({ calm: () => !playing, rested: 2, cost: () => 100 }); for (let n = 1; n <= 4; n++) g.q.add(n, 'v', 'f', LATER);
+  g.q.opened(); await g.spin(4000); assert.deepEqual(g.linked, [], 'a program nobody asked for was built while playing');
+  g.q.want(3); await g.spin(4000); assert.deepEqual(g.settled, [3]); playing = false; await g.spin(20000); assert.deepEqual(g.settled, [3, 1, 2, 4]);
 });

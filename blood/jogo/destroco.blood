@@ -313,7 +313,7 @@ pub fn Jogo.sem_amassado(mut j: Jogo) needs { placa.Gl } {
 }
 
 pub fn Jogo.sombra_da_lata(mut j: Jogo, v: Carrinho, m: [f32; 16]) -> bool needs { placa.Gl } {
-    if v.lata == 0 || FROTA[v.tipo].moto || !j.p.sombra_lata.pronto() { return false }
+    if v.lata == 0 || FROTA[v.tipo].moto || !j.p.sombra_lata.usable() { return false }
     placa.Gl.usa(j.p.sombra_lata.p)
     placa.Gl.um4(j.p.sombra_lata.ul, m)
     placa.Gl.um4(j.p.sombra_lata.um, casco_de(v))

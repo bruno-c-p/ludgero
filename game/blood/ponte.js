@@ -177,7 +177,9 @@ const confere = n => {
 let using = 0;
 // The first image's programs are built before the city is loaded, with the menu already there. Doing both at once made some Windows computers lose the GPU in Firefox, and stopped the page for 20 s in Chrome
 let mostLeft = 0; const buildingFirst = () => { const left = programs.left(1); if (window.READY || !left) return false; mostLeft = Math.max(mostLeft, left); stage('programs', 1 - left / mostLeft, `programa ${mostLeft - left + 1} de ${mostLeft}`); return true; };
-const programs = programQueue({ link: (n, v, f) => pedePrograma(v, f, n), built: n => gl.isContextLost() || built(O[n]), wide: paralelo && !celular && !ANDROID ? 3 : 1, patience: GIVE_UP, settle(n, { uniforms, ints }) {
+const programs = programQueue({ link: (n, v, f) => pedePrograma(v, f, n), built: n => gl.isContextLost() || built(O[n]), wide: paralelo && !celular && !ANDROID ? 3 : 1, patience: GIVE_UP,
+  // Without the extension, as in Firefox, the image stops while a program is built. There, what nobody asked to draw waits for the menu or the pause, with some rest in between
+  rested: paralelo ? 0 : 2, calm: () => !!paralelo || TESTE || comando.estado() !== 'play', settle(n, { uniforms, ints }) {
   const p = O[n], known = {}; confere(n); gl.useProgram(p); for (const [name, slot] of uniforms) { O[slot] = gl.getUniformLocation(p, name); known[name] = O[slot] ? slot : -1; }
   lugares.set(p, known); for (const [slot, x] of ints) gl.uniform1i(O[slot], x);
 } });
@@ -203,7 +205,7 @@ const varios = (p, n, tipo) => {
 };
 const lugares = new WeakMap(), /** @type {EngineImports} */ env = {
   gl_programa: (a, b, c, d, turn) => { const n = poe(gl.createProgram()); programs.add(n, str(a, b), str(c, d), turn); return n; },
-  gl_pede_programa: (a, b, c, d) => { const n = poe(gl.createProgram()); programs.add(n, str(a, b), str(c, d), LATER, true); return n; }, gl_programa_pronto: n => +programs.ready(n),
+  gl_pede_programa: (a, b, c, d) => { const n = poe(gl.createProgram()); programs.add(n, str(a, b), str(c, d), LATER, true); return n; }, gl_programa_pronto: n => +programs.ready(n), gl_programa_usable: n => { if (programs.ready(n)) return 1; programs.want(n); return 0; },
   // A program that is not ready draws nothing. The game only lets that happen to effects that can wait a few frames
   gl_usa: p => { using = p; const x = programs.pending(p); if (x) { if (x.known) programs.want(p); x.known = pulando = true; return; } gl.useProgram(O[p]); pulando = pula.has(p); },
   // perguntar à placa faz o jogo esperar por ela: cada nome só é perguntado uma vez

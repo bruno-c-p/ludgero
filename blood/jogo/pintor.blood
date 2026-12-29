@@ -14,6 +14,9 @@ pub fn Prog.depois(vs: [str], fs: [str]) -> Prog needs { placa.Gl } { Prog.na_ve
 
 pub fn Prog.na_vez(turn: u32, marca: str, vs: [str], fs: [str]) -> Prog needs { placa.Gl } { Prog.de(placa.Gl.programa(cabeca(marca, vs), cabeca(marca, fs), turn)) }
 
+/// Whether something on screen can use it now. If not, it is built next.
+pub fn Prog.usable(p: Prog) -> bool needs { placa.Gl } { placa.Gl.programa_usable(p.p) == 1 }
+
 pub fn Prog.pronto(p: Prog) -> bool needs { placa.Gl } { placa.Gl.programa_pronto(p.p) == 1 }
 
 /// A program this device never uses.

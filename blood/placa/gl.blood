@@ -6,6 +6,8 @@ pub extern service Gl {
     /// The same, ahead of the other later ones. `programa_pronto` gives 1 once a program can draw; until then it draws nothing.
     fn pede_programa(vs: [u8], fs: [u8]) -> u32 = "gl_pede_programa";
     fn programa_pronto(p: u32) -> u32 = "gl_programa_pronto";
+    /// The same, and a program that is missing goes to the front, because something on screen needs it.
+    fn programa_usable(p: u32) -> u32 = "gl_programa_usable";
     fn usa(p: u32) = "gl_usa";
     fn uniforme(p: u32, nome: [u8]) -> i32 = "gl_uniforme";
     fn u1i(l: i32, x: i32) = "gl_u1i";

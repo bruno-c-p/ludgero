@@ -43,7 +43,7 @@ export function abreJogo({ data = 1.79e9, celular = 1, peso = 2, troca = (_, b) 
     pagina_pede_pontos: id => { pedidos.push([id, '', new Uint8Array(4 * 2048 * 2048)]); },
     pagina_find_caps: (id, p, n) => { capJobs.push([id, new Float32Array(e.memory.buffer, p >>> 0, n >>> 0).slice()]); }, pagina_caps_found: (p, n) => { found = new Float32Array(e.memory.buffer, p >>> 0, n >>> 0).slice(); },
     pagina_abre: (id, p, n) => { const b = Buffer.from(U8().subarray(p >>> 0, (p >>> 0) + n)); pedidos.push([id, '', b[0] === 31 && b[1] === 139 ? zlib.gunzipSync(b) : b]); },
-    pagina_celular: () => celular, pagina_cabe: () => 1, gl_programa_pronto: () => 1, pagina_agora: () => relogio, pagina_data: () => data + relogio / 1000, pagina_fotos: () => fotos.length, pagina_pede_foto: id => { fotos.push(id); }, pagina_abre_foto: id => { fotos.push(id); }, pagina_envia: (p, n) => { sai.push(texto(p, n)); },
+    pagina_celular: () => celular, pagina_cabe: () => 1, gl_programa_pronto: () => 1, gl_programa_usable: () => 1, pagina_agora: () => relogio, pagina_data: () => data + relogio / 1000, pagina_fotos: () => fotos.length, pagina_pede_foto: id => { fotos.push(id); }, pagina_abre_foto: id => { fotos.push(id); }, pagina_envia: (p, n) => { sai.push(texto(p, n)); },
     pagina_texto: (k, p, n) => { textos[k] = texto(p, n); },
     pagina_relato: (k, p, n) => { relatos[k] = Array.from(new Float32Array(e.memory.buffer, p >>> 0, n)); },
   };

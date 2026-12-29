@@ -60,7 +60,7 @@ class Mirror {
     const total = this.recorded.reduce((n, c) => n + (c.data || []).reduce((m, d) => m + d.length + 16, 0), 0); let at = alloc(total + 16) >>> 0;
     const own = new ArrayBuffer(total + 16); let mine = 0; const gl = [], gpu = [];
     for (const { name, args, data, result } of this.recorded) {
-      if (name === 'gl_ponto_do_alvo' || name === 'gl_programa_pronto') continue;
+      if (/^gl_(ponto_do_alvo|programa_pronto|programa_usable)$/.test(name)) continue;
       const lists = LISTS[name], a = [...args], views = []; let k = 0;
       lists?.forEach(([i, Type, unit], j) => {
         const d = data[j]; new U8(this.memory(), at, d.length).set(d); a[i] = at; at += Math.ceil(d.length / 16) * 16;

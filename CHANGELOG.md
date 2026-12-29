@@ -76,6 +76,7 @@
 - No celular fraco, os quadros saem num ritmo mais igual: o quadro que só move a imagem já faz as sombras e o retrovisor do próximo, e é nele que os pedaços novos do mapa são montados. Perto de muro e em curva a ajuda não desliga mais.
 - O jogo não para mais na primeira vez que o quadro dobrado liga: os programas dele são preparados com a capa na tela, sem alongar a abertura.
 - No celular, os retrovisores pintam os carros com malha simples. Antes o interior inteiro do próprio carro entrava neles.
+- No computador, a primeira visita abre mais depressa: a cidade é montada enquanto o resto ainda baixa, em vez de esperar o fim.
 - Lixeira ou placa derrubada com a câmera dentro do carro aparece no retrovisor já no primeiro quadro.
 - Com o jogo pausado, a cidade não é mais pintada 60 vezes por segundo atrás do menu: a imagem fica igual, o som continua, e o aparelho descansa. Na sala com amigos, onde o mundo não para, segue como antes.
 - Entrar na câmera de dentro do carro não para mais o jogo: os retrovisores são preparados aos poucos e aparecem logo depois.

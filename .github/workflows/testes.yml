@@ -1,4 +1,4 @@
-name: Testes sem navegador
+name: Browserless tests
 on:
   pull_request:
   workflow_call:

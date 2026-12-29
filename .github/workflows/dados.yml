@@ -1,4 +1,4 @@
-name: Dados gerados
+name: Generated data
 on:
   pull_request:
   workflow_call:
@@ -10,7 +10,7 @@ permissions:
 jobs:
   origens:
     outputs:
-      publicar: ${{ steps.mudancas.outputs.publicar }}
+      publicar: ${{ steps.changes.outputs.publicar }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -19,13 +19,13 @@ jobs:
       - run: node pipeline/blood/origens.mjs ${BASE:+"$BASE"}
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
-      - name: Detectar mudanças no jogo ou no Worker
-        id: mudancas
+      - name: Detect changes in the game or the Worker
+        id: changes
         if: github.event_name == 'push'
         env:
-          ANTES: ${{ github.event.before }}
+          BEFORE: ${{ github.event.before }}
         run: |
-          mudancas=$(git diff --name-only "$ANTES" "$GITHUB_SHA" -- game servidor/src 'servidor/package*.json' servidor/wrangler.jsonc)
-          if [[ -n "$mudancas" ]]; then
+          changes=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- game servidor/src 'servidor/package*.json' servidor/wrangler.jsonc)
+          if [[ -n "$changes" ]]; then
             echo "publicar=true" >> "$GITHUB_OUTPUT"
           fi

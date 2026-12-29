@@ -46,10 +46,12 @@ pub struct Sala {
     tirei: Vec<u64>, rua: f64, espera: f64
     bateu: u32, bateu_em: f64
     caiu_por: u32
+    /// went somewhere without crossing the way: the room refuses a jump it is not told about
+    pub jumped: bool
 }
 
 pub fn Sala.nova() -> Sala {
-    Sala { on: false, eu: 0, am: [], fios: [], agora: 0.0, sess: 0, n: 0, lat: 40.0, novo: true, ev: [], sai: [], foi: 0.0, viu: 0.0, eu_foi: [0.0f32; 4], eu_v: [0.0f32; 3], pose: 0, mao: 0, nid: 0, mira: 0.0, sobre: 0, a_sobre: 0, h0: -1.0, c0: 0.0, th: 0.0, morto: false, buz: false, placas: [], ax: [0.0f32; 3], av: [0.0f32; 3], at: 0.0, tirei: [], rua: 0.0, espera: 0.0, bateu: 0, bateu_em: -1.0e9, caiu_por: 0 }
+    Sala { on: false, eu: 0, am: [], fios: [], agora: 0.0, sess: 0, n: 0, lat: 40.0, novo: true, ev: [], sai: [], foi: 0.0, viu: 0.0, eu_foi: [0.0f32; 4], eu_v: [0.0f32; 3], pose: 0, mao: 0, nid: 0, mira: 0.0, sobre: 0, a_sobre: 0, h0: -1.0, c0: 0.0, th: 0.0, morto: false, buz: false, placas: [], ax: [0.0f32; 3], av: [0.0f32; 3], at: 0.0, tirei: [], rua: 0.0, espera: 0.0, bateu: 0, bateu_em: -1.0e9, caiu_por: 0, jumped: false }
 }
 
 priv fn escreve(mut v: Vec<u8>, s: [u8]) { for c in s { v.push(c) } }
@@ -1523,6 +1525,8 @@ priv fn Jogo.envia(mut j: Jogo, t: f64, rua: bool, perto: f32) {
         poe_lista(mut o, e, 3)
     }
     o.push(']')
+    if j.sala.jumped { escreve(mut o, ",\"j\":1") }
+    j.sala.jumped = false
     if hip(w[0], w[2]) + modulo(w[1]) > 0.02 {
         escreve(mut o, ",\"u\":[")
         poe_lista(mut o, w, 2)

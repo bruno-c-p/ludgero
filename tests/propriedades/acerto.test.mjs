@@ -93,6 +93,6 @@ for (const [nome, n, dano, chega, sinal] of [['cabeça', 0, 100, 60, 3], ['tronc
       const amigo = () => { for (let i = 0; i < g.n(18); i++) if (A(i, 9) === 1) return i; assert.fail('o amigo não apareceu'); }; mira(amigo, n, () => fica(1));
       g.sai.length = 0; assert.equal(atira().marca, sinal); fica(10);
       const fatos = g.sai.flatMap(s => JSON.parse(s).ev || []), h = fatos.filter(f => f.t === 'h'); assert.deepEqual(h.map(f => [f.a, f.d]), [[1, dano]]);
-      const { entra } = await abreSala(), levou = entra('A'), atirou = entra('B'); atirou.diz({ ...h[0], a: levou.i }); assert.equal(levou.msgs.find(m => m.t === 'h')?.d, chega);
+      const { entra } = await abreSala(), levou = entra('A'), atirou = entra('B'); for (const j of [levou, atirou]) j.diz({ t: 'e', ms: 1, p, c: [] }); atirou.diz({ ...h[0], a: levou.i }); assert.equal(levou.msgs.find(m => m.t === 'h')?.d, chega);
     } finally { g.e.jogo_sala(g.j, 0, 6, 0); g.e.jogo_tecla(g.j, MIRA, 0); }
   }));

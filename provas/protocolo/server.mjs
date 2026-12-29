@@ -45,6 +45,7 @@ const s = newRoom(), a = s.enter(), b = s.enter();
 const relay = (from, to, m, t) => { to.take(); s.say(from, { t: 'e', ms: 1, p: [0, 0, 0, 0, 'idle', 0, 0, 0, 0, 0], ev: [m] }); return to.take().find(x => x.t === t); };
 s.say(a, { t: 'e', ms: 1, p: [0, 0, 0, 0, 'idle', 0, 0, 0, 0, 0], c: [['s9-1', 'gol', 0, 0, 0, ...Array(16).fill(0)]] });
 
+s.say(b, { t: 'e', ms: 1, p: [0, 0, 0, 0, 'idle', 0, 0, 0, 0, 0] });
 const punchMax = 34 + 1 * 26;
 const h = relay(b, a, { t: 'h', a: 1, d: punchMax, x: 3, z: -3 }, 'h');
 put('S5', pr(h && h.d === punchMax && h.x === 3 && h.z === -3), 'PROVED', `a punch (up to ${punchMax}) and a shot (55) on a friend pass the 60 and 6 cuts unchanged`);

@@ -5,6 +5,9 @@
 **Abertura no Windows**
 - O jogo abre mais rápido no computador, principalmente no Firefox, e a página não fica mais parada na logo nem em 92% enquanto a placa de vídeo prepara os desenhos. A tela mostra quantos já ficaram prontos.
 
+**Salas mais justas**
+- A sala não aceita mais o que o jogo não faz: tiro de longe demais ou rápido demais, carro puxado do outro lado da cidade e gente que atravessa o mapa de repente. Quem joga com internet ruim não perde nada com isso, e o "Ir pra lá" do mapa segue valendo.
+
 **Som**
 - Acabou o barulho de grilo e de passarinho ao fundo, e o de sapo e rã nas noites de chuva. A vaca só muge quando leva uma batida ou um tiro.
 

@@ -79,6 +79,8 @@ Up to 6 friends in the same city, on the same server as the JavaScript game (`se
 
 Players join through the invite link (`?sala=fusca-4821`) or by typing the code in "Com amigos" (With friends), without reloading; both go through the same `vai()`. The server creates a room for any name, so someone who types a code and finds nobody is taken out right away and told. The link still opens the room even when it is empty. `node tests/roda.mjs "código da sala"` checks this.
 
+The room refuses what the game cannot do: hits from too far or too fast, a player or a car that crosses the map at once, a car taken from a distance, a flood of messages. [docs/room-limits.md](../docs/room-limits.md) has each limit and the legitimate maximum it came from. Code that moves the player without crossing the way sets `j.sala.jumped`, or the others keep seeing them where they were.
+
 ## Workshop
 
 Tab, the wrench button on touch screens, or "Oficina" (Workshop) in the pause menu, with the car stopped. The parts are two 32-bit numbers per car (`ka` and `kb`), which travel in the room state along with the color. An original car has both at zero and goes through no extra calculation when drawn. The bits:

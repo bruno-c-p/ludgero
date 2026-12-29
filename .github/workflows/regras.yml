@@ -1,4 +1,4 @@
-name: Regras do código
+name: Code rules
 on:
   pull_request:
   workflow_call:

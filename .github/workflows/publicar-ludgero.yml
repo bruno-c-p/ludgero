@@ -1,4 +1,4 @@
-name: Publicar em ludgero
+name: Publish to ludgero
 on:
   push:
     branches: [main]

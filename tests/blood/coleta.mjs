@@ -27,7 +27,7 @@ const CASOS = {
   },
   async 'o aviso aparece na primeira visita, não cobre o Jogar, e não volta mesmo sem resposta'() {
     const j = await jogador(); let p = await j.abre(); assert.equal(await aviso(p), true); const t = await p.locator('#aviso').innerText(); for (const r of [/falhas/, /desempenho/, /navegador/, /sistema/, /placa de vídeo/, /identifica/]) assert.match(t, r); await p.locator('#play').click({ trial: true });
-    await p.reload(); await menu(p); await ate(j.sessoes, 2, 'sessões'); assert.equal(await aviso(p), false); return j;
+    await ate(j.sessoes, 1, 'sessões'); await p.reload(); await menu(p); await ate(j.sessoes, 2, 'sessões'); assert.equal(await aviso(p), false); return j;
   },
   async 'Entendi fecha o aviso e a coleta segue'() {
     const j = await jogador(), p = await j.abre(); await p.locator('#aviso').getByRole('button', { name: 'Entendi' }).click(); assert.equal(await aviso(p), false); await falha(p); await ate(j.eventos, 1, 'falhas'); return j;

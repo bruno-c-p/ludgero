@@ -9,8 +9,8 @@ for (const atraso of ATRASOS.length ? ATRASOS : [0, 40, -40, 200]) {
     await p.goto('http://localhost:8799/blood/?teste&mudo&sala=' + sala); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 120000, polling: 300 });
     await p.evaluate(`(async()=>{for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}
       await T.pronto();window.V=(i,k)=>T.e.jogo_veiculo(T.jogo,i,k);window.G=(i,k)=>T.e.jogo_alguem(T.jogo,i,k);
-      window.I=n=>{for(let i=0;i<T.n(14);i++)if(V(i,18)===n)return i;return -1};
-      window.gente=(x,z)=>{const o=[];for(let q=0;q<T.n(18);q++)if(G(q,5)!==6&&Math.hypot(G(q,0)-x,G(q,1)-z)<40)o.push([G(q,6),G(q,16),G(q,8)]);return o}})()`);
+      window.I=n=>{for(let i=0;i<T.n(T.GAME.vehicleCount);i++)if(V(i,T.VEHICLE.roomId)===n)return i;return -1};
+      window.gente=(x,z)=>{const o=[];for(let q=0;q<T.n(T.GAME.personCount);q++)if(G(q,T.PERSON.activity)!==6&&Math.hypot(G(q,T.PERSON.x)-x,G(q,T.PERSON.z)-z)<40)o.push([G(q,T.PERSON.body),G(q,T.PERSON.seed),G(q,T.PERSON.simulatedBy)]);return o}})()`);
     await p.evaluate(`document.querySelector('#sln').value='${n}';document.querySelector('#slc').value='${sala}';document.querySelector('#sle').onclick()`); await p.waitForTimeout(800);
     await p.evaluate(`T.e.jogo_estado(T.jogo,1);T.e.jogo_vai(T.jogo,${n === 'Ana' ? 60 : 64},-85,0,15);let u=performance.now();setInterval(()=>{const a=performance.now();T.e.jogo_perdoa(T.jogo);T.quadro(Math.min(.05,(a-u)/1000));u=a},30)`);
   }
@@ -18,28 +18,28 @@ for (const atraso of ATRASOS.length ? ATRASOS : [0, 40, -40, 200]) {
   let alvo, porque = 'não achou carro com motorista';
   for (let t = 0; t < 60 && !alvo; t++) {
     if (t % 15 === 14) for (const p of P) await p.evaluate(`T.e.jogo_vai(T.jogo,${[-42, 200, 60, 41][t / 15 | 0]},${[-140, -60, -85, -28][t / 15 | 0]},0,15)`);
-    const l = await A.evaluate(`(()=>{const l=[];for(let i=0;i<T.n(14);i++)if(V(i,4)===2&&V(i,3)<12&&V(i,18)>0&&V(i,15)>=0)l.push(V(i,18));return l})()`);
+    const l = await A.evaluate(`(()=>{const l=[];for(let i=0;i<T.n(T.GAME.vehicleCount);i++)if(V(i,T.VEHICLE.driver)===2&&V(i,T.VEHICLE.model)<12&&V(i,T.VEHICLE.roomId)>0&&V(i,T.VEHICLE.driverBody)>=0)l.push(V(i,T.VEHICLE.roomId));return l})()`);
     for (const n of l) {
-      const onde = await A.evaluate(`(()=>{const i=I(${n});return i<0?null:[V(i,0),V(i,1),V(i,2)]})()`); if (!onde) continue; const [x, z, yaw] = onde;
-      for (const p of P) await p.evaluate(`clearInterval(window.S);window.S=setInterval(()=>{const m=I(${n});if(m>=0)for(let i=0;i<T.n(14);i++)if(V(i,10)===0&&V(i,4)===2&&Math.hypot(V(i,0)-V(m,0),V(i,1)-V(m,1))<70)T.e.jogo_empurra(T.jogo,i,0)},15)`);
+      const onde = await A.evaluate(`(()=>{const i=I(${n});return i<0?null:[V(i,T.VEHICLE.x),V(i,T.VEHICLE.z),V(i,T.VEHICLE.heading)]})()`); if (!onde) continue; const [x, z, yaw] = onde;
+      for (const p of P) await p.evaluate(`clearInterval(window.S);window.S=setInterval(()=>{const m=I(${n});if(m>=0)for(let i=0;i<T.n(T.GAME.vehicleCount);i++)if(V(i,T.VEHICLE.simulatedBy)===0&&V(i,T.VEHICLE.driver)===2&&Math.hypot(V(i,T.VEHICLE.x)-V(m,T.VEHICLE.x),V(i,T.VEHICLE.z)-V(m,T.VEHICLE.z))<70)T.e.jogo_empurra(T.jogo,i,0)},15)`);
       const vai = () => Promise.all(P.map((p, k) => p.evaluate(`T.e.jogo_vai(T.jogo,${x + (k ? -1 : 1) * 1.7 * Math.cos(yaw)},${z - (k ? -1 : 1) * 1.7 * Math.sin(yaw)},0,15)`))); await vai(); await dorme(1500); await vai(); await dorme(400);
-      const v = await Promise.all(P.map(p => p.evaluate(`(()=>{const i=I(${n});return i<0?[]:[T.n(48)===i,V(i,4)===2,V(i,15)>=0,V(i,19)!==0,V(i,17),T.n(49)<=0]})()`)));
+      const v = await Promise.all(P.map(p => p.evaluate(`(()=>{const i=I(${n});return i<0?[]:[T.n(T.GAME.nearVehicle)===i,V(i,T.VEHICLE.driver)===2,V(i,T.VEHICLE.driverBody)>=0,V(i,T.VEHICLE.openDoorSide)!==0,V(i,T.VEHICLE.driverSeed),T.n(T.GAME.fallen)<=0]})()`)));
       if (v.every(q => q.length && q[0] && q[1] && q[2] && q[3] && q[5]) && v[0][4] === v[1][4]) { alvo = [n, x, z, v[0][4]]; break; } porque = 'nenhum carro serviu: ' + JSON.stringify(v);
     }
     if (!alvo) await dorme(500);
   }
   if (!alvo) { console.log('PULA', atraso, porque); for (const p of P) await p.context().close(); continue; }
   const [n, x, z, sorteio] = alvo, conta = p => p.evaluate(`gente(${x},${z}).filter(g=>g[1]===Math.fround(${sorteio})).length`), antes = await Promise.all(P.map(conta));
-  const aperta = p => p.evaluate(`(async()=>{const l=[];for(let q=0;q<5;q++){const i=I(${n});l.push([T.n(48)===i,V(i,4),V(i,10),T.n(7)].join('/'));if(T.n(7)!==0)T.e.jogo_carro(T.jogo);await new Promise(r=>setTimeout(r,110))}return l.join(' ')})()`);
+  const aperta = p => p.evaluate(`(async()=>{const l=[];for(let q=0;q<5;q++){const i=I(${n});l.push([T.n(T.GAME.nearVehicle)===i,V(i,T.VEHICLE.driver),V(i,T.VEHICLE.simulatedBy),T.n(T.GAME.onFoot)].join('/'));if(T.n(T.GAME.onFoot)!==0)T.e.jogo_carro(T.jogo);await new Promise(r=>setTimeout(r,110))}return l.join(' ')})()`);
   const toques = await Promise.all([dorme(-atraso).then(() => aperta(A)), dorme(atraso).then(() => aperta(B))]);
-  for (let t = 0; t < 60 && !(await Promise.all(P.map(p => p.evaluate('T.n(7)')))).includes(0); t++) await dorme(500); await dorme(2500);
-  const depois = await Promise.all(P.map(conta)), dirige = await Promise.all(P.map(p => p.evaluate(`(()=>{const i=I(${n});return i<0?-1:V(i,4)})()`)));
+  for (let t = 0; t < 60 && !(await Promise.all(P.map(p => p.evaluate('T.n(T.GAME.onFoot)')))).includes(0); t++) await dorme(500); await dorme(2500);
+  const depois = await Promise.all(P.map(conta)), dirige = await Promise.all(P.map(p => p.evaluate(`(()=>{const i=I(${n});return i<0?-1:V(i,T.VEHICLE.driver)})()`)));
   const certo = depois.every((d, k) => d - antes[k] === 1) && dirige.filter(d => d === 1).length === 1; if (!certo) ruins++;
   console.log(certo ? 'ok' : 'RUIM', `segundo ${atraso} ms depois: pessoas iguais à do volante`, antes, 'para', depois, 'quem dirige (1 eu, 5 o amigo)', dirige, certo ? '' : 'mais perto/dono/quem simula/a pé a cada toque: ' + toques.join(' | '));
   if (!certo && !dirige.includes(1)) {
-    for (let t = 0; t < 60 && await A.evaluate('T.n(49)') > 0; t++) await dorme(300);
-    const o = await A.evaluate(`(()=>{const i=I(${n});return i<0?null:[V(i,0),V(i,1),V(i,2)]})()`); let deu = false;
-    if (o) { await A.evaluate(`T.e.jogo_vai(T.jogo,${o[0] + 1.7 * Math.cos(o[2])},${o[1] - 1.7 * Math.sin(o[2])},0,15)`); await dorme(400); await A.evaluate('T.e.jogo_carro(T.jogo)'); for (let t = 0; t < 40 && !(deu = await A.evaluate('T.n(7)') === 0); t++) await dorme(300); }
+    for (let t = 0; t < 60 && await A.evaluate('T.n(T.GAME.fallen)') > 0; t++) await dorme(300);
+    const o = await A.evaluate(`(()=>{const i=I(${n});return i<0?null:[V(i,T.VEHICLE.x),V(i,T.VEHICLE.z),V(i,T.VEHICLE.heading)]})()`); let deu = false;
+    if (o) { await A.evaluate(`T.e.jogo_vai(T.jogo,${o[0] + 1.7 * Math.cos(o[2])},${o[1] - 1.7 * Math.sin(o[2])},0,15)`); await dorme(400); await A.evaluate('T.e.jogo_carro(T.jogo)'); for (let t = 0; t < 40 && !(deu = await A.evaluate('T.n(T.GAME.onFoot)') === 0); t++) await dorme(300); }
     console.log(deu ? '   tentando de novo, entrou' : '   CARRO PRESO: tentando de novo, não entrou');
   }
   for (const p of P) await p.context().close();

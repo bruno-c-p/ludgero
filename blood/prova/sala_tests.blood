@@ -54,3 +54,17 @@ test "a sala do modelo decide como a de verdade" {
         if dele != recado(l, 29) { std.test.fail_msg("linha $i, recado para o outro: $dele, e o de verdade ${recado(l, 29)}") }
     }
 }
+
+test "quem fica com o carro responde como o protocolo diz" {
+    for k in 0..64u64 {
+        let r = regras.ao_ouvir(2, if k & 1 != 0 { 1 } else { 3 }, k & 2 != 0, k & 4 != 0, k & 8 != 0, k & 16 != 0, k & 32 != 0)
+        let letra: u8 = match r {
+            .Ignora => 'I'
+            .Reafirma => 'R'
+            .Desiste => 'D'
+            .Larga => 'L'
+            .Aceita => 'A'
+        }
+        if RESPOSTAS[k] != letra { std.test.fail_msg("caso $k: a regra respondeu $r, e pipeline/blood/protocol.mjs diz outra coisa") }
+    }
+}

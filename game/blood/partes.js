@@ -1,3 +1,4 @@
+import { GAME } from '../js/readouts.js';
 const espera = s => new Promise(r => setTimeout(r, s * 1000)), v1 = x => x.toFixed(1).replace('.', ',');
 const LUGARES = [['avenida à noite', 29.5, -70.3, -2.29, 22], ['praça de dia', 41, -28, 0, 15]];
 const sem = (...l) => ({ some: d => !d.s && l.includes(d.q) });
@@ -71,7 +72,7 @@ export async function mede({ entra, e, jogo, tela, gl, versao, faz, ouve, escala
   const quadros = s => new Promise(r => { let n = 0, t = 0, c = 0; const e0 = esperas(); ouve((dt, js) => { t += dt; c += js; n++; if (t > s * 1000) { ouve(null); r([n * 1000 / t, c / n, (esperas() - e0) * 1000 / t]); } }); }), T = PARTES.map(p => [p[0]]), pontos = `${tela.width}×${tela.height}`;
   await na(entra);
   for (const [nome, x, z, yaw, hora] of LUGARES) {
-    await na(() => e.jogo_vai(jogo, x, z, yaw, hora)); for (let i = 0; i < 100 && (await espera(.1), n(0) !== 1); i++); await espera(5); // o primeiro desenho de cada programa trava: fora da conta
+    await na(() => e.jogo_vai(jogo, x, z, yaw, hora)); for (let i = 0; i < 100 && (await espera(.1), n(GAME.placeReady) !== 1); i++); await espera(5); // o primeiro desenho de cada programa trava: fora da conta
     for (const [i, [parte, r]] of PARTES.entries()) { diz.textContent = `Medindo ${nome}: ${parte} (${i + 1} de ${PARTES.length})`; muda(r); await espera(.8); const [f, c, q] = await quadros(2.5); T[i].push(v1(f), v1(c), v1(q)); muda(null); if (r?.escala) escala(base); guarda({ T, parou: `${nome}, ${parte}`, versao, fim: 0 }); }
   }
   const nota = `${pontos} · sombra ${mapa}`; guarda({ T, nota, versao, fim: 1 }); caixa.style.display = 'block'; mostra(caixa, T, nota, versao); window.PARTES_ = T;

@@ -316,6 +316,7 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
         if e < (if cheio { 7.0f32 } else { 28.0f32 }) || e > 170.0 || (!cheio && e < 90.0 && j.visto(px, pz)) { continue }
         let lado: f32 = if j.vida.so.u() < 0.5 { 1.0 } else { -1.0 }
         let o = (j.ruas.ruas[r].larg / 2.0 + 1.15) * lado
+        if j.pisa_em(px - tz * o, pz + tx * o, ALTO) > j.m.pisa(px - tz * o, pz + tx * o, ALTO) + 0.4 { continue }
         if j.nova_pessoa(px - tz * o, pz + tx * o) == 0 { break }
         let k = j.povo.l.len() - 1
         j.povo.l[k].rua = r
@@ -373,6 +374,7 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
     if id == 0 { return }
     let k = j.povo.l.len() - 1
     j.povo.l[k].faz = .Passeio
+    j.povo.l[k].y = j.pisa_em(px, pz, ALTO)
     j.povo.l[k].alvo = b
     j.povo.l[k].ponto = ini
     j.povo.l[k].falta = n - ponto
@@ -384,6 +386,7 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
     if j.vida.so.u() < 0.38 && j.nova_pessoa(px + std.f32.cos(yaw) * 0.7, pz - std.f32.sin(yaw) * 0.7) != 0 {
         let k = j.povo.l.len() - 1
         j.povo.l[k].faz = .Passeio
+        j.povo.l[k].y = j.pisa_em(j.povo.l[k].x, j.povo.l[k].z, ALTO)
         j.povo.l[k].lider = id
         j.povo.l[k].terra = terra
         j.povo.l[k].yaw = yaw
@@ -884,12 +887,21 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         }
         let (ax, az) = (p.x, p.z)
         let chao = p.y
-        if p.faz == .Papel && PAPEIS[p.papel].y > 0.0 { chao = PAPEIS[p.papel].y } else if p.dist < 70.0 && (p.sv > 0.05 || p.nova) {
+        if p.faz == .Papel && PAPEIS[p.papel].y > 0.0 { chao = PAPEIS[p.papel].y } else if p.sv > 0.05 || p.nova {
             if p.faz == .Foge || p.faz == .Policial {
                 fora_dos_carros(mut p, j)
                 fora_da_gente(mut p, j, dt)
             }
             chao = pe_no_chao(mut p, mut j)
+            if p.faz == .Calcada {
+                p.travou = if p.sv > 0.5 && hip(p.x - x0, p.z - z0) < p.sv * dt * 0.35 { p.travou + dt } else { 0.0f32 }
+                if p.travou > 1.5 {
+                    p.travou = 0.0
+                    p.dir = 0.0f32 - p.dir
+                    let (x, z, tx, tz) = j.ruas.ruas[p.rua].em(p.d)
+                    p.d = limita(p.d + (p.x - x) * tx + (p.z - z) * tz + p.dir * 1.5, 0.0, j.ruas.ruas[p.rua].len)
+                }
+            }
             if p.faz == .Foge {
                 p.travou = if p.sv > 2.0 && hip(p.x - x0, p.z - z0) < p.sv * dt * 0.35 { p.travou + dt } else { 0.0f32 }
                 if p.travou > 0.4 {
@@ -897,8 +909,8 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
                     p.rodeio = (if j.vida.so.u() < 0.5 { -1.0f32 } else { 1.0f32 }) * (1.6f32 + j.vida.so.u() * 1.2)
                 }
             }
-        } else if p.sv > 0.05 { chao = j.m.pisa(p.x, p.z, p.y + 0.8) }
-        if p.nova && p.dist < 70.0 {
+        }
+        if p.nova {
             p.y = chao
             p.nova = hip(p.x - ax, p.z - az) > 0.001
         } else { p.y = chega(p.y, chao, 14.0, dt) }

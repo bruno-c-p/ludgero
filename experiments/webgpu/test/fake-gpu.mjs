@@ -23,6 +23,7 @@ export class FakeDevice {
   createBindGroupLayout(d) { return { text: JSON.stringify(d) }; } createPipelineLayout(d) { return { text: d.bindGroupLayouts.map(l => l.text).join() }; }
   createBindGroup(d) { return { layout: d.layout, entries: d.entries }; }
   createRenderPipeline(d) { const text = JSON.stringify(d, (k, v) => k === 'layout' ? v.text ?? v : k === 'constants' ? Object.entries(v).sort() : v); return { text: hash(text), layout: d.layout, slots: d.vertex.buffers?.length || 0, getBindGroupLayout: () => ({ text: 'auto' }) }; }
+  async createRenderPipelineAsync(d) { return this.createRenderPipeline(d); }
   createCommandEncoder() {
     const later = []; const { log } = this;
     return {

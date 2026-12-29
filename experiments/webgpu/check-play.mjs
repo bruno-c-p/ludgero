@@ -21,6 +21,7 @@ async function visit(query, { before, touch } = {}) {
     localStorage.gtasl_telemetria = '0'; const real = WebAssembly.instantiate; WebAssembly.instantiate = async (...a) => { const { exports } = await real.apply(WebAssembly, a); return { exports: { ...exports, jogo_novo() { window.E = exports; return window.J = exports.jogo_novo(); } } }; };
     window.N = k => E.jogo_numero(J, k); window.key = (k, on) => E.jogo_tecla(J, k, on);
   });
+  await page.addInitScript(() => { const real = GPUDevice.prototype.destroy; GPUDevice.prototype.destroy = function () { if (!window.OLD) console.error('WebGPU stopped by destroy()', new Error().stack.split('\n').slice(2, 5).join(' ')); return real.call(this); }; addEventListener('pagehide', () => { if (!window.OLD) console.error('WebGPU stopped: the page is leaving'); }); });
   if (before) await page.addInitScript(before);
   await page.goto(`${site.url}/blood/?mudo&${o.software ? 'software&escala=.5&' : ''}${query}`); return { page, problems, close: () => context.close() };
 }
@@ -40,7 +41,7 @@ const match = (page, seconds) => page.evaluate(async seconds => {
   let night = false, rain = false; key(0, 1);
   for (let k = 0; performance.now() - start < seconds * 1000 && window.RENDER.name && !b?.stopped; k++) { E.jogo_olha(J, k % 40 < 20 ? .02 : -.02, 0); if (k % 80 === 79) E.jogo_poe(J, 60, -37, 1.4); const part = (performance.now() - start) / seconds / 1000; if (!night && part > .4) { night = true; E.jogo_tempo(J, -1, 22); } if (!rain && part > .7) { rain = true; E.jogo_tempo(J, 1, -1); } await rest(50); places.push([N(3), N(4)]); }
   key(0, 0); on = false; const s = [...times].sort((x, y) => x - y), at = q => +(s[Math.floor(s.length * q)] || 0).toFixed(1);
-  return { frames: times.length, metres: Math.round(places.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - places[i][0], p[1] - places[i][1]), 0)), p50: at(.5), p95: at(.95), p99: at(.99), long: times.filter(t => t > 50).length, draws: N(1), late, stopped: b?.stopped || '', errors: b?.errors || [], missing: b?.missing.length || 0, count: b && Object.fromEntries(Object.entries(b.count).map(([k, v]) => [k, v - from[k]])), live: b && b.objects.filter(Boolean).length, wasm: Math.round(E.memory.buffer.byteLength / 2 ** 20) };
+  return { frames: times.length, metres: Math.round(places.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - places[i][0], p[1] - places[i][1]), 0)), p50: at(.5), p95: at(.95), p99: at(.99), long: times.filter(t => t > 50).length, draws: N(1), late, stopped: b?.stopped || '', errors: b?.errors || [], missing: b?.missing.length || 0, count: b && Object.fromEntries(Object.entries(b.count).map(([k, v]) => [k, v - from[k]])), live: b && b.objects.filter(Boolean).length, holds: b && b.holds(), wasm: Math.round(E.memory.buffer.byteLength / 2 ** 20) };
 }, seconds);
 async function memory() {
   if (process.platform !== 'darwin' || o.software) return null; const session = await browser.newBrowserCDPSession(), { processInfo } = await session.send('SystemInfo.getProcessInfo'), id = processInfo.find(p => p.type === 'GPU')?.id;
@@ -49,10 +50,10 @@ async function memory() {
 const report = { machine: os.cpus()[0].model, load: os.loadavg()[0] };
 
 async function whole(name, query) {
-  const t = Date.now(), { page, problems, close } = await visit(query); const r = await drawn(page); check(r.name === name, `opens with ${name}`, r.why || ''); await opened(page); const seconds = (Date.now() - t) / 1000; await play(page); await getIn(page); await page.waitForTimeout(o.software ? 0 : 1500); const parked = await memory();
-  const m = await match(page, +o.seconds); await page.screenshot({ path: path.join(o.save, `${name}.png`) }); const mb = await memory(); report[name] = { opened: seconds, gpuMemoryAtStart: parked, gpuMemory: mb, ...m };
+  const t = Date.now(), { page, problems, close } = await visit(query); const r = await drawn(page); check(r.name === name, `opens with ${name}`, r.why || ''); await opened(page); const seconds = (Date.now() - t) / 1000, steps = await page.evaluate(() => { const b = RENDER.backend, done = Math.round(performance.now()); return b ? { ...Object.fromEntries(Object.entries(RENDER.marks).map(([k, v]) => [k, Math.round(v)])), open: done, late: b.count.pipelines, prepared: b.pipelines.size - b.count.pipelines } : { open: done }; }); console.log(`     opening, ms since the page began: ${Object.entries(steps).map(([k, v]) => `${k} ${v}`).join(', ')}`); await play(page); await getIn(page); await page.waitForTimeout(o.software ? 0 : 1500); const parked = await memory();
+  const m = await match(page, +o.seconds); await page.screenshot({ path: path.join(o.save, `${name}.png`) }); const mb = await memory(); report[name] = { opened: seconds, steps, gpuMemoryAtStart: parked, gpuMemory: mb, ...m };
   check(!m.stopped && !m.errors.length && !m.missing && !problems.length, `plays ${o.seconds} s`, `${m.frames} frames, ${m.metres} m${m.stopped || problems[0] ? `. ${m.stopped || problems[0]}` : ''}`); check(m.metres > (o.software ? 1 : +o.seconds), 'the player moved', `${m.metres} m`);
-  console.log(`     opened in ${seconds.toFixed(1)} s. Frame p50 ${m.p50}, p95 ${m.p95}, p99 ${m.p99} ms, ${m.long} over 50 ms. GPU process ${mb ?? '?'} MB, wasm ${m.wasm} MB${m.late.length ? `. New pipelines during play: ${m.late.map(l => `${l.made} at ${l.at} ms (frame of ${l.frame})`).join(', ')}` : ''}`); return { page, close };
+  console.log(`     opened in ${seconds.toFixed(1)} s. Frame p50 ${m.p50}, p95 ${m.p95}, p99 ${m.p99} ms, ${m.long} over 50 ms. GPU process ${mb ?? '?'} MB${m.holds ? ` (the game holds ${Object.entries(m.holds).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}, wasm ${m.wasm} MB${m.late.length ? `. New pipelines during play: ${m.late.map(l => `${l.made} at ${l.at} ms (frame of ${l.frame})`).join(', ')}` : ''}`); return { page, close };
 }
 try {
   const { page, close } = await whole('webgpu', 'q=1');
@@ -64,7 +65,7 @@ try {
   {
     const page = await browser.newPage(); await page.goto(`${site.url}/webgpu/blank.html`); const photos = [['/mat/c/00.webp', true, false], ['/blood/rua.webp', false, false], ['/gente/m/n00.webp', false, true]].filter(([f]) => fs.existsSync(path.join(import.meta.dirname, '../../game', f)));
     const r = await page.evaluate(async ([photos, defines]) => (await import('/webgpu/play/compare-squeeze.mjs')).compare(photos, defines), [photos, PROFILES.desktop.defines]); report.squeeze = r;
-    if (r.skipped) console.log('skip compression:', r.skipped); else { check(r.found.length >= 6 && r.found.every(f => !f.refused && f.lit && f.off < .005) && !r.errors.length, 'photos squeeze as they do in WebGL', r.errors[0] || r.found.map(f => `${f.url.split('/').pop()} ${f.size} ${f.refused ? 'refused' : `${(f.off * 100).toFixed(2)}% off, worst ${f.worst}`}`).join('; ')); } await page.close();
+    if (r.skipped) console.log('skip compression:', r.skipped); else { check(r.found.length >= 6 && r.found.every(f => !f.refused && f.lit && f.off < (f.level ? .05 : .001) && f.worst < (f.level ? 40 : 16)) && !r.errors.length, 'photos squeeze as they do in WebGL (smaller levels start from each driver\'s own mipmaps)', r.errors[0] || r.found.map(f => `${f.url.split('/').pop()} ${f.size} ${f.refused ? 'refused' : `${(f.off * 100).toFixed(2)}% off, worst ${f.worst}`}`).join('; ')); } await page.close();
   }
   for (const [name, query, options, why] of [
     ['no WebGPU in the browser', '', { before: () => { delete Navigator.prototype.gpu; } }, /no WebGPU adapter/], ['no adapter', '', { before: () => { GPU.prototype.requestAdapter = async () => null; } }, /no WebGPU adapter/],

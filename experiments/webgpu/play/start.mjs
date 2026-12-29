@@ -30,19 +30,23 @@ const badge = text => { const d = document.createElement('div'); d.id = 'render'
 export async function start(tela, { defines, manifest }) {
   const query = new URLSearchParams(location.search), refuse = why => { console.warn('WebGPU not used:', why); badge('WebGL 2'); window.RENDER = { name: 'webgl2', why }; return null; };
   const why = whyNot(query, { touch: matchMedia('(pointer:coarse)').matches, userAgent: navigator.userAgent, refused: remembered() }); if (why) return refuse(why);
-  let device, adapter, programs;
+  const marks = { asked: performance.now() }, mark = name => { marks[name] = performance.now(); }; let device, adapter, programs, recipes;
+  // both files are asked for before the GPU answers, and thrown away if it says no
+  const files = [manifest, manifest.replace('shaders.json', 'recipes.json')].map(f => fetch(f).then(a => { if (!a.ok) throw new Error(`no shaders: ${a.status}`); return a.json(); })); files.forEach(f => f.catch(() => {}));
   try {
     ({ device, adapter } = await openDevice({ software: query.has('software') })); if (!await paints(device)) throw new Error('the GPU paints wrong colors');
-    const answer = await fetch(manifest); if (!answer.ok) throw new Error(`no shaders: ${answer.status}`); programs = await answer.json();
+    mark('device'); [programs, recipes] = await Promise.all(files); mark('shaders');
   } catch (x) { device?.destroy(); return refuse(x.message); }
   const b = new Backend(tela, device, adapter, programs, defines), info = adapter.info;
   /** From here on the canvas belongs to WebGPU. The page reloads through ponte.js's own recovery, which keeps the place and the room, and opens WebGL 2. */
   const stop = reason => { if (b.stopped) return; b.stopped = reason; console.error('WebGPU stopped:', reason); remember(reason); tela.dispatchEvent(new Event('webglcontextlost', { cancelable: true })); };
   device.lost.then(l => { if (!b.closing) stop(`device lost: ${l.message || l.reason}`); }); addEventListener('pagehide', () => { b.closing = true; });
   device.onuncapturederror = e => { b.errors.push(e.error.message); stop(`refused: ${e.error.message.slice(0, 300)}`); };
-  badge('WebGPU experimental'); window.RENDER = { name: 'webgpu', backend: b, stop };
+  // ponte.js waits for this where it would build its WebGL programs, while the city downloads
+  const ready = b.prepare(recipes).then(made => { mark('pipelines'); if (b.errors.length) stop(b.errors[0]); return made; });
+  badge('WebGPU experimental'); window.RENDER = { name: 'webgpu', backend: b, stop, marks };
   const squeezer = new Squeezer(b), compressor = squeezer.blocks ? Object.assign((t, image, color, two) => { try { return squeezer.photo(t.texture, image, color, two); } catch (x) { stop(`compression: ${x.message}`); return true; } }, { tipo: 'BC', motivo: '' }) : null;
-  return { gl: pageGl(b, `WebGPU ${info.vendor} ${info.architecture}`), compressor, wrap: (env, page) => wrap(b, query.has('solta') ? null : squeezer, stop, env, page) };
+  return { ready, gl: pageGl(b, `WebGPU ${info.vendor} ${info.architecture}`), compressor, wrap: (env, page) => wrap(b, query.has('solta') ? null : squeezer, stop, env, page) };
 }
 
 /** ponte.js still answers these: they give out or take back object numbers, or count the bytes sent while the game opens. */

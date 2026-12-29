@@ -36,3 +36,8 @@ test('floats become halves in a half-float texture', () => {
 test('writing a buffer that this batch already used does not touch the earlier draw', () => {
   const s = scene(); s.call('gl_pontos', 0, 4, 3); const first = s.b.objects[5].gpu; s.call('gl_dados_f', 0, ARRAY, new Float32Array(16).fill(1)); assert.notEqual(s.b.objects[5].gpu, first); assert.equal(first.dead, undefined);
 });
+test('a pipeline from the recipe list is the one the draw uses, and nothing is built late', async () => {
+  const s = scene(); s.b.recipes = []; s.call('gl_mistura', 0, 1, 1); s.call('gl_liga', 0, 0x0BE2); const drawn = s.draw(); assert.equal(s.b.recipes.length, 1);
+  const t = scene(); assert.equal(await t.b.prepare(JSON.parse(JSON.stringify(s.b.recipes))), 1); t.call('gl_mistura', 0, 1, 1); t.call('gl_liga', 0, 0x0BE2);
+  assert.equal(t.draw(), drawn); assert.equal(t.b.count.pipelines, 0);
+});

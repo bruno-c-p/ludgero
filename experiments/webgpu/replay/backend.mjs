@@ -172,6 +172,22 @@ export class Backend {
     const x = a ? a.at[1] : 0, y = b ? b.at[1] : 0, { bound } = this;
     if (bound.ring !== r || bound.table !== x || bound.rest !== y) { this.pass.setBindGroup(0, r.group, [x, y]); bound.ring = r; bound.table = x; bound.rest = y; }
   }
+  module(id) { let m = this.modules.get(id); if (!m) this.modules.set(id, m = this.device.createShaderModule({ code: this.manifest.modules[id], label: id })); return m; }
+  bindings(program, textures, plain) {
+    const key = `${program}|${[...plain]}`; let layout = this.layouts.get(key);
+    if (!layout) { const group = textureLayout(this.device, textures, plain); this.layouts.set(key, layout = { group, plain: [...plain], pipeline: this.device.createPipelineLayout({ bindGroupLayouts: [this.uniforms, group] }), number: ++this.serial }); }
+    return layout;
+  }
+  vertexLayout(buffers, constants) { const key = JSON.stringify([buffers, constants]); let l = this.vertexLayouts.get(key); if (!l) this.vertexLayouts.set(key, l = { number: ++this.serial, buffers, constants }); return l; }
+  /** Asks for every pipeline of a recipe list at once. Those that arrive are found by the draws as if they had made them. */
+  async prepare(recipes) {
+    let made = 0;
+    await Promise.all(recipes.map(async r => {
+      const entry = this.manifest.programs[r.program]; if (!entry) return; const p = { key: r.program, interface: entry.interface, vertex: this.module(entry.vertex), fragment: this.module(entry.fragment) }, layout = this.bindings(p.key, entry.interface.textures, new Set(r.plain)), vertex = this.vertexLayout(r.buffers, r.constants), t = { ...r.targets, key: `${r.targets.colors}|${r.targets.depth}` }, key = this.pipelineKey(r.state, t, vertex, layout);
+      try { const q = await this.device.createRenderPipelineAsync(this.describe(p, r.state, t, vertex, layout)); if (!this.pipelines.has(key)) { this.pipelines.set(key, q); made++; } } catch (x) { if (!this.lost) this.errors.push(`recipe ${r.program}: ${x.message}`); }
+    }));
+    return made;
+  }
   /** What a texture adds to the name of a bind group. Kept until its storage or its parameters change. */
   textureKey(t, mode) { t.keys ??= {}; return t.keys[mode] ??= `${t.id}.${Math.min(t.levels, (t.params[PARAM.MAX_LEVEL] ?? 1000) + 1)}.${mode === 'fetch' ? '' : this.samplerOf(t, mode).number}`; }
   textures(p) {
@@ -186,8 +202,7 @@ export class Backend {
       if (t.sample === 'float' && (isDepth(list[i].format) || /32float/.test(list[i].format) && !this.device.features.has('float32-filterable'))) plain.add(t.name);
       return !t.sampled ? 'fetch' : t.sample === 'depth' ? 'compare' : plain.has(t.name) ? 'nearest' : 'normal';
     });
-    const layoutKey = `${p.key}|${[...plain]}`; let layout = this.layouts.get(layoutKey);
-    if (!layout) { const group = textureLayout(this.device, textures, plain); this.layouts.set(layoutKey, layout = { group, pipeline: this.device.createPipelineLayout({ bindGroupLayouts: [this.uniforms, group] }), number: ++this.serial }); }
+    const layout = this.bindings(p.key, textures, plain);
     let key = `${layout.number}`; for (let i = 0; i < list.length; i++) key += `:${this.textureKey(list[i], modes[i])}`; let group = this.groups.get(key);
     if (!group) {
       const entries = textures.flatMap((t, i) => [{ binding: t.binding, resource: this.readView(list[i], t.dimension) }, ...t.sampled ? [{ binding: t.binding + 1, resource: this.samplerOf(list[i], modes[i]) }] : []]);
@@ -209,8 +224,7 @@ export class Backend {
       let slot = slots.find(s => s.source === v.buffer && s.base === base && s.stride === stride && s.step === step); if (!slot) slots.push(slot = { source: v.buffer, base, stride, step, from: [], attributes: [] });
       slot.from.push(v); slot.attributes.push({ shaderLocation: a.location, offset: v.offset - base, format: n === 1 ? kind : `${kind}x${n}` });
     }
-    const buffers = slots.map(s => ({ arrayStride: s.stride, stepMode: s.step, attributes: s.attributes })), key = JSON.stringify([buffers, constants]); let layout = this.vertexLayouts.get(key);
-    if (!layout) this.vertexLayouts.set(key, layout = { number: ++this.serial, buffers, constants });
+    const buffers = slots.map(s => ({ arrayStride: s.stride, stepMode: s.step, attributes: s.attributes })), layout = this.vertexLayout(buffers, constants);
     const use = { shape: vao.shape, place: vao.place, slots, absent, layout }; vao.uses.set(p, use); return use;
   }
   /** The formats are the same, so only where each slot starts can change. False when attributes that shared a slot no longer can. */
@@ -224,25 +238,29 @@ export class Backend {
   }
   set(name, value) { const s = this.state; if (s[name] !== value) { s[name] = value; s.number = 0; } }
   /** A number for the fixed-function state, so a draw compares numbers instead of building text. */
-  stateNumber() {
-    const s = this.state; if (s.number) return s.number;
+  stateNumber(s = this.state) {
+    if (s.number) return s.number;
     const key = `${s.depth && s.write} ${s.depth} ${s.reversed} ${s.cull ? s.face : ''} ${s.blend ? `${s.src},${s.dst}` : ''} ${s.offset ? `${s.factor},${s.bias}` : ''}`; let n = this.states.get(key); if (!n) this.states.set(key, n = this.states.size + 1);
     return s.number = n;
   }
   pipeline(p, vertex, layout) {
     const s = this.state, t = this.targets, state = this.stateNumber(), last = p.lastPipeline;
     if (last && last.layout === layout && last.vertex === vertex && last.state === state && last.targets === t.key) return last.pipeline;
-    const key = `${layout.number} ${vertex.number} ${state} ${t.key}`; let q = this.pipelines.get(key); const keep = () => { p.lastPipeline = { layout, vertex, state, targets: t.key, pipeline: q }; return q; }; if (q) return keep();
+    const key = this.pipelineKey(s, t, vertex, layout); let q = this.pipelines.get(key); const keep = () => { p.lastPipeline = { layout, vertex, state, targets: t.key, pipeline: q }; return q; }; if (q) return keep();
+    if (this.recipes) { const { viewport, number, ...fixed } = s; this.recipes.push({ program: p.key, plain: layout.plain, buffers: vertex.buffers, constants: vertex.constants, state: fixed, targets: { colors: t.colors, depth: t.depth } }); }
+    q = this.device.createRenderPipeline(this.describe(p, s, t, vertex, layout)); this.pipelines.set(key, q); this.count.pipelines++; return keep();
+  }
+  pipelineKey(s, t, vertex, layout) { return `${layout.number} ${vertex.number} ${this.stateNumber(s)} ${t.key}`; }
+  describe(p, s, t, vertex, layout) {
     const bias = s.offset ? [Math.round(s.reversed ? -s.bias : s.bias), s.reversed ? -s.factor : s.factor] : [0, 0];
     const constants = { ...vertex.constants, 0: s.reversed ? 0 : 1 }, written = new Set(p.interface.outputs.map(o => o.location));
     const blend = s.blend ? { color: { srcFactor: FACTOR[s.src], dstFactor: FACTOR[s.dst] }, alpha: { srcFactor: 'one', dstFactor: s.dst === 1 ? 'one' : 'one-minus-src-alpha' } } : undefined;
-    q = this.device.createRenderPipeline({
+    return {
       label: p.key, layout: layout.pipeline, vertex: { module: p.vertex, buffers: vertex.buffers, constants },
       fragment: { module: p.fragment, targets: t.colors.map((format, i) => written.has(i) ? { format, ...blend && !isInteger(format) ? { blend } : {} } : { format, writeMask: 0 }) },
       primitive: { topology: 'triangle-list', frontFace: 'cw', cullMode: s.cull ? s.face : 'none' }, // Y is flipped in the shader, so the winding is too
       ...t.depth ? { depthStencil: { format: t.depth, depthWriteEnabled: s.depth && s.write, depthCompare: s.depth ? s.reversed ? 'greater-equal' : 'less-equal' : 'always', depthBias: bias[0], depthBiasSlopeScale: bias[1] } } : {},
-    });
-    this.pipelines.set(key, q); this.count.pipelines++; return keep();
+    };
   }
   ready(index) {
     const p = this.program; if (!p?.interface) return false; if (!this.pass || this.draw.clear) this.openPass();
@@ -261,13 +279,22 @@ export class Backend {
   ranges(list, format) { if (!this.ready(format)) return; const size = format === 'uint32' ? 4 : 2; for (let i = 0; i < list.length; i += 2) if (list[i + 1]) { this.pass.drawIndexed(list[i + 1], 1, list[i] / size); this.count.draws++; } }
   indexed(n, offset, copies, format) { if (n > 0 && copies > 0 && this.ready(format)) { this.pass.drawIndexed(n, copies, offset / (format === 'uint32' ? 4 : 2)); this.count.draws++; } }
 
+  /** Megabytes the game holds now, by kind. The process holds more: staging copies, compiled pipelines and what waits to be freed. */
+  holds() {
+    const mb = { buffers: 0, squeezed: 0, textures: 0, ring: this.ring.length * RING };
+    for (const o of this.objects) if (o?.gpu) {
+      if (!o.format) { mb.buffers += o.size; continue; }
+      const squeezed = o.format.startsWith('bc'), texel = squeezed ? 1 : o.bytes; let n = 0; for (let k = 0; k < o.levels; k++) { const w = Math.max(1, o.w >> k), h = Math.max(1, o.h >> k); n += (squeezed ? up(w, 4) * up(h, 4) : w * h) * o.layers * texel; } mb[squeezed ? 'squeezed' : 'textures'] += n;
+    }
+    return Object.fromEntries(Object.entries(mb).map(([k, v]) => [k, Math.round(v / 2 ** 20)]));
+  }
+
   // ---- objects shared with ponte.js by number ----
   put(number, object) { object.number = ++this.serial; object.slot = number; this.objects[number] = object; return object; }
   addProgram(number, vertex, fragment) {
     const key = programKey(withDefines(vertex, this.defines), withDefines(fragment, this.defines)), entry = this.manifest.programs[key], p = this.put(number, { key, units: {}, blocks: [null, null], places: new Map() });
     if (!entry) { this.missing.push(key); return; }
-    const module = id => { let m = this.modules.get(id); if (!m) this.modules.set(id, m = this.device.createShaderModule({ code: this.manifest.modules[id], label: id })); return m; };
-    p.interface = entry.interface; p.vertex = module(entry.vertex); p.fragment = module(entry.fragment);
+    p.interface = entry.interface; p.vertex = this.module(entry.vertex); p.fragment = this.module(entry.fragment);
     for (const b of entry.interface.blocks) { const bytes = new Uint8Array(b.size); p.blocks[b.binding] = { bytes, floats: new Float32Array(bytes.buffer), ints: new Int32Array(bytes.buffer), at: null }; for (const m of b.members) p.places.set(m.name, { block: p.blocks[b.binding], ...m }); }
   }
   attach(point, a) { if (this.draw === this.screen) throw new Error('attachment on the canvas'); this.applyClear(); this.endPass(); if (point === GL.DEPTH) this.draw.depth = a; else this.draw.colors[point - GL.COLOR0] = a; }

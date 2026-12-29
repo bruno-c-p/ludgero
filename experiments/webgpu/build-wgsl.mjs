@@ -51,6 +51,7 @@ try {
     const sorted = m => Object.fromEntries([...m].sort(([a], [b]) => a < b ? -1 : 1));
     const manifest = { naga: NAGA_VERSION, programs: sorted(new Map([...programs].map(([key, p]) => [key, { profiles: [...p.profiles].sort(), ...p.stages, interface: p.interface }]))), tools: Object.fromEntries([...tools].map(([name, p]) => [name, { ...p.stages, interface: p.interface }])), modules: sorted(modules) };
     fs.mkdirSync(options.out, { recursive: true }); fs.writeFileSync(path.join(options.out, 'shaders.json'), JSON.stringify(manifest));
+    if (profiles.includes('desktop')) console.log((await promisify(execFile)(process.execPath, [path.join(HERE, 'play/recipes.mjs'), path.resolve(options.out)], { maxBuffer: 1 << 26 })).stdout.trim());
     const size = keys => { const text = [...keys].map(k => modules.get(k)).join('\n'); return `${Math.round(text.length / 1000)} kB, ${Math.round(gzipSync(text, { level: 9 }).length / 1000)} kB gzip`; };
     for (const { profile, frames } of captured) {
       const own = [...programs.values()].filter(p => p.profiles.has(profile)), ids = new Set(own.flatMap(p => Object.values(p.stages))), most = f => Math.max(...own.map(p => f(p.interface)));

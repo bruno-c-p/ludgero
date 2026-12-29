@@ -1010,17 +1010,18 @@ priv fn Jogo.por_obra(mut j: Jogo, i: u64, g: u64, n: u64, x: f32, z: f32, t: Di
     } else { marca(mut j.folhas, j.oculto.vista, j.cid.quadras[i].partes_longe.l, j.cid.quadras[i].longe.vaga, g, 0, n + 1, x, z, t) }
 }
 
-priv fn see_pieces(mut o: Oculto, i: u64, l: [Pedaco], pl: [f32; 24], n: u64, x: f32, z: f32, peso: f32) {
+priv fn see_pieces(mut o: Oculto, i: u64, l: [Pedaco], planes: PlaneLanes, n: u64, x: f32, z: f32, peso: f32) {
     if o.lembra(i, l.len()) { return }
     for w in 0..l.len() {
         let c = l[w].caixa
-        o.vista.push(if ve_caixa(pl, c) && o.ainda_ve(i, w, c) { std.num.min(n, faixa_de(c.longe(x, z) * peso)) + 1 } else { 0u64 })
+        o.vista.push(if planes.sees(c) && o.ainda_ve(i, w, c) { std.num.min(n, faixa_de(c.longe(x, z) * peso)) + 1 } else { 0u64 })
     }
     o.guarda(i)
 }
 
 priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64, t: Distancia) {
     if g == COMUM && t.tem(0.0) { j.folhas.quer(j.longe.vaga, j.longe.fatias.ini[COMUM], j.longe.fatias.quantos(COMUM, 0)) }
+    let planes = PlaneLanes.of(pl)
     for i in 0..j.cid.views.shown.len() {
         let shown = j.cid.views.shown[i]
         if shown != .Near && shown != .Far { continue }
@@ -1038,7 +1039,7 @@ priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64, t: Distancia
             for f in grossa + 1..n + 1 { j.folhas.quer(q.miudos[f - grossa - 1], q.ini_miudos[f - grossa - 1][g], pc.fatias.fim[g][f] - q.ini_miudos[f - grossa - 1][g]) }
             continue
         }
-        if near { see_pieces(mut j.oculto, i, j.cid.quadras[i].partes.l, pl, n, x, z, j.peso) } else { see_pieces(mut j.oculto, i, j.cid.quadras[i].partes_longe.l, pl, n, x, z, j.peso) }
+        if near { see_pieces(mut j.oculto, i, j.cid.quadras[i].partes.l, planes, n, x, z, j.peso) } else { see_pieces(mut j.oculto, i, j.cid.quadras[i].partes_longe.l, planes, n, x, z, j.peso) }
         j.por_obra(i, g, n, x, z, t)
     }
     if g != COMUM { return }

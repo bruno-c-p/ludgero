@@ -58,6 +58,36 @@ pub fn ve_caixa(p: [f32; 24], c: Caixa) -> bool {
     true
 }
 
+/// The six planes in columns, to test one box against four planes at a time. The second group repeats planes 2 and 3.
+pub struct PlaneLanes { a: [simd<f32, 4>; 2], b: [simd<f32, 4>; 2], c: [simd<f32, 4>; 2], d: [simd<f32, 4>; 2] }
+
+pub fn PlaneLanes.of(p: [f32; 24]) -> PlaneLanes {
+    let zero = std.simd.f32x4.splat(0.0)
+    let r = PlaneLanes { a: [zero; 2], b: [zero; 2], c: [zero; 2], d: [zero; 2] }
+    for h in 0..2u64 {
+        let k = h * 8
+        r.a[h] = std.simd.f32x4.from_array([p[k], p[k + 4], p[k + 8], p[k + 12]])
+        r.b[h] = std.simd.f32x4.from_array([p[k + 1], p[k + 5], p[k + 9], p[k + 13]])
+        r.c[h] = std.simd.f32x4.from_array([p[k + 2], p[k + 6], p[k + 10], p[k + 14]])
+        r.d[h] = std.simd.f32x4.from_array([p[k + 3], p[k + 7], p[k + 11], p[k + 15]])
+    }
+    r
+}
+
+/// Same answer as `ve_caixa`: each lane does its operations in the same order. It is faster when most boxes are in view, because
+/// `ve_caixa` stops at the first plane that rejects the box.
+@inline
+pub fn PlaneLanes.sees(p: PlaneLanes, c: Caixa) -> bool {
+    let zero = std.simd.f32x4.splat(0.0)
+    for h in 0..2u64 {
+        let x = std.simd.f32x4.select(p.a[h] > zero, std.simd.f32x4.splat(c.x1), std.simd.f32x4.splat(c.x0))
+        let y = std.simd.f32x4.select(p.b[h] > zero, std.simd.f32x4.splat(c.y1), std.simd.f32x4.splat(c.y0))
+        let z = std.simd.f32x4.select(p.c[h] > zero, std.simd.f32x4.splat(c.z1), std.simd.f32x4.splat(c.z0))
+        if std.simd.boolx4.any(p.a[h] * x + p.b[h] * y + p.c[h] * z + p.d[h] < zero) { return false }
+    }
+    true
+}
+
 pub fn ve_bola(p: [f32; 24], x: f32, y: f32, z: f32, r: f32) -> bool {
     for i in 0..6u64 { if p[i * 4] * x + p[i * 4 + 1] * y + p[i * 4 + 2] * z + p[i * 4 + 3] < 0.0f32 - r { return false } }
     true
@@ -75,4 +105,35 @@ pub fn Caixa.canto(c: Caixa, x: f32, z: f32) -> f32 { hip(std.f32.max(x - c.x0, 
 
 pub fn Caixa.longe(c: Caixa, x: f32, z: f32) -> f32 {
     hip(std.f32.max(0.0, std.f32.max(c.x0 - x, x - c.x1)), std.f32.max(0.0, std.f32.max(c.z0 - z, z - c.z1)))
+}
+
+test "PlaneLanes.sees answers the same as ve_caixa" {
+    let seed: u32 = 88675123
+    let seen: u64 = 0
+    let rejected_by: [u64; 6] = [0u64; 6]
+    for n in 0..600u64 {
+        let v: [f32; 30] = [0.0f32; 30]
+        for i in 0..30u64 {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223)
+            v[i] = ((seed >> 8) % 20001).to_f32() / 1000.0 - 10.0
+        }
+        let p: [f32; 24] = [0.0f32; 24]
+        for i in 0..6u64 {
+            for k in 0..3u64 { p[i * 4 + k] = if (n + i + k) % 7 == 0 { 0.0f32 } else { v[i * 4 + k] * 0.1 } }
+            p[i * 4 + 3] = v[i * 4 + 3] + 9.0
+        }
+        let c = if n % 50 == 0 { Caixa.vazia() } else { Caixa { x0: v[24], x1: v[24] + 2.0, y0: v[25], y1: v[25] + 3.0, z0: v[26], z1: v[26] + modulo(v[27]) } }
+        let expected = ve_caixa(p, c)
+        assert PlaneLanes.of(p).sees(c) == expected
+        if expected { seen += 1 }
+        for i in 0..6u64 {
+            let alone: [f32; 24] = [0.0f32; 24]
+            for k in 0..4u64 { alone[i * 4 + k] = p[i * 4 + k] }
+            let inside = ve_caixa(alone, c)
+            assert PlaneLanes.of(alone).sees(c) == inside
+            if !inside { rejected_by[i] += 1 }
+        }
+    }
+    assert seen > 30
+    for r in rejected_by { assert r > 30 }
 }

@@ -18,6 +18,8 @@ jobs:
       - working-directory: blood
         run: blood check .
       - working-directory: blood
+        run: blood test jogo/matriz.blood --engine vm
+      - working-directory: blood
         shell: bash
         run: |
           blood test prova --timeout 300 | tee "$RUNNER_TEMP/output.txt"

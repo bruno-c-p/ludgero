@@ -1,3 +1,4 @@
+import { GAME } from '../../game/js/readouts.js';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import zlib from 'node:zlib'; import { le, paraTodo, Sorte } from './base.mjs'; import { anda, g, noJogo } from './cidade.mjs';
 
 function solidos() {
@@ -10,7 +11,7 @@ const MURETAS = TODOS.filter(o => !o.r && o.topo - o.base > 1 && o.topo - o.base
 const CASAS = JSON.parse(le('game/blood/mundo.json')).bld.filter(b => PRACA(...b[3]));
 const noSolido = (x, y, z) => TODOS.some(o => { if (y < o.base + .1 || y > o.topo - .05) return false; const dx = x - o.x, dz = z - o.z; return o.r ? o.r >= .3 && Math.hypot(dx, dz) < o.r - .03 : Math.max(o.hx, o.hz) >= .2 && Math.abs(dx * o.c + dz * o.s) < o.hx - .03 && Math.abs(dz * o.c - dx * o.s) < o.hz - .03; });
 const naParede = (x, y, z) => g.e.jogo_parede(g.j, x - 1.5, y, z, x + 1.5, y, z) < 1;
-const cam = () => [g.n(70), g.n(71), g.n(72)], eu = () => [g.n(3), g.n(47), g.n(4)], doPeito = () => { const [a, b, c] = cam(), [x, y, z] = eu(); return Math.hypot(a - x, b - y - 1.5, c - z); };
+const cam = () => [g.n(GAME.cameraX), g.n(GAME.cameraY), g.n(GAME.cameraZ)], eu = () => [g.n(GAME.x), g.n(GAME.bodyY), g.n(GAME.z)], doPeito = () => { const [a, b, c] = cam(), [x, y, z] = eu(); return Math.hypot(a - x, b - y - 1.5, c - z); };
 function poe(x, z, yaw, cima = 0) { g.vai(x, z, yaw); g.e.jogo_olha(g.j, 0, cima); anda(20); const [a, y, b] = eu(); return !naParede(a, y + .6, b) && !naParede(a, y + 1.5, b) && !noSolido(a, y + 1, b); }
 function filma(n, ve, antes) { let c = cam(), p = eu(); for (let i = 0; i < n; i++) { antes?.(); anda(1); const d = cam(), q = eu(); ve(Math.hypot(...d.map((v, k) => v - c[k] - q[k] + p[k])), i); c = d; p = q; } }
 const semPulo = (n, max, antes) => filma(n, (salto, i) => assert.ok(salto < max, `a câmera pulou ${salto.toFixed(2)} m no quadro ${i}`), antes);
@@ -36,12 +37,12 @@ test('14187236: girando a vista perto do quiosque e de tronco, a câmera não pu
 });
 
 function medeTelhado() {
-  for (const { 3: [x, z] } of CASAS.slice(0, 6)) { g.vai(x, z); const chao = g.e.jogo_altura(g.j, x, z); let viu = false; for (let h = 2; h < 9 && !viu; h += .2) { g.e.jogo_olho(g.j, x, chao + h, z, 0, .01); anda(1); viu = g.n(100) > 0; } g.e.jogo_olho(g.j, 0, 0, 0, 0, 0); if (viu) return true; }
+  for (const { 3: [x, z] } of CASAS.slice(0, 6)) { g.vai(x, z); const chao = g.e.jogo_altura(g.j, x, z); let viu = false; for (let h = 2; h < 9 && !viu; h += .2) { g.e.jogo_olho(g.j, x, chao + h, z, 0, .01); anda(1); viu = g.n(GAME.cameraUnderRoof) > 0; } g.e.jogo_olho(g.j, 0, 0, 0, 0, 0); if (viu) return true; }
 }
 test('14187236: olhando de cima perto de casa, a câmera não entra no telhado', async () => {
   let porCima = 0; await noJogo(() => assert.ok(medeTelhado(), 'o jogo não diz quando a câmera está no telhado: o caso não prova nada'))();
   await paraTodo(60, s => ({ ...pertoDeCasa(s), cima: s.entre(.45, 1) }), noJogo((_, caso) => {
-    if (!poeLa(caso, 0, caso.cima)) return; filma(40, (_, i) => assert.equal(g.n(100), 0, `câmera dentro do telhado, em ${cam().map(v => v.toFixed(1))}, no quadro ${i}`), () => g.e.jogo_olha(g.j, .03, 0)); porCima += g.n(71) - g.n(47) > 3;
+    if (!poeLa(caso, 0, caso.cima)) return; filma(40, (_, i) => assert.equal(g.n(GAME.cameraUnderRoof), 0, `câmera dentro do telhado, em ${cam().map(v => v.toFixed(1))}, no quadro ${i}`), () => g.e.jogo_olha(g.j, .03, 0)); porCima += g.n(GAME.cameraY) - g.n(GAME.bodyY) > 3;
   }));
   assert.ok(porCima > 10, 'a câmera não chegou à altura dos telhados: o caso não prova nada');
 });
@@ -64,7 +65,7 @@ function corredor({ casa, semente }) {
     const tras = ate(x, y, z, -dx, -dz, 1.3); if (tras > 1.3 || tras < .5) continue; const frente = ate(x, y, z, dx, dz, 2.6 - tras); if (tras + frente < 2.6 && frente > .35 && (ate(x, y, z, dz, -dx, 4) > 4 || ate(x, y, z, -dz, dx, 4) > 4)) return { x, z, a };
   }
 }
-function ceuAberto(x, z) { const chao = g.e.jogo_altura(g.j, x, z); let livre = true; for (let h = 1.8; h < 4.5 && livre; h += .25) { g.e.jogo_olho(g.j, x, chao + h, z, 0, .01); anda(1); livre = g.n(100) === 0; } g.e.jogo_olho(g.j, 0, 0, 0, 0, 0); return livre; }
+function ceuAberto(x, z) { const chao = g.e.jogo_altura(g.j, x, z); let livre = true; for (let h = 1.8; h < 4.5 && livre; h += .25) { g.e.jogo_olho(g.j, x, chao + h, z, 0, .01); anda(1); livre = g.n(GAME.cameraUnderRoof) === 0; } g.e.jogo_olho(g.j, 0, 0, 0, 0, 0); return livre; }
 function noCorredor(caso) {
   const c = corredor(caso); if (!c || !ceuAberto(c.x, c.z) || !poe(c.x, c.z, c.a)) return false; anda(20); assert.ok(doPeito() > .75, `a câmera ficou a ${doPeito().toFixed(2)} m do peito, e o boneco some`); assert.ok(!naParede(...cam()), 'câmera dentro da parede'); return true;
 }

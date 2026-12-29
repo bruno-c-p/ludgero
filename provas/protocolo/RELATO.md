@@ -65,7 +65,6 @@ M1, M2 e M3 saem de uma tabela: `sala_tabela.mjs` roda a sala de verdade em cada
 
 ## O que fica OPEN
 
-- **PROTO amarrado à ordem da frota.** O modelo viaja como índice (rede.blood 1442, 331). T3 confere que JS e Blood têm a mesma ordem no mesmo build, mas nada obriga a subir PROTO quando NOMES muda de ordem. Duas páginas de builds diferentes com o mesmo PROTO veriam modelos trocados (já aconteceu do 5 para o 6, game/blood/sala.js 4). Falta um registro de NOMES ao lado de PROTO que um teste compare.
 - **Leitor de JSON com texto sem fim.** `texto()` (json.blood 65) anda até achar `"` sem olhar o tamanho. Com JSON malformado lê fora do vetor. A sala só manda `JSON.stringify`, então não foi rodado: um teste não consegue esperar uma armadilha.
 - **S13 supõe |x| < 1e6 em cada número.** Com velocidade infinita, `poe_n` escreveria 20 dígitos. A física é de outra fatia.
 - **S10:** falta saber se uma multidão de mais de 40 pessoas de outros cabe em 6.5 m no jogo de verdade.

@@ -1,3 +1,4 @@
+import { VEHICLE } from '../../game/js/readouts.js';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { V } from './cidade.mjs'; import { comeca, DIREITA, DT, ESQUERDA, FRENTE, meu, monta, passo, solta, tecla, TRAS } from './pista.mjs';
 
 const CARROS = { fusca: 2, opala: 3, onix: 11, hilux: 4, actros: 58 }, G = 9.8, media = (l, k) => l.reduce((s, m) => s + m[k], 0) / l.length;
@@ -20,7 +21,7 @@ for (const nome of Object.keys(CARROS)) {
 test('onix: acima de certa velocidade a frente sai, o raio cresce e o bico aponta para dentro', () => {
   monta(CARROS.onix); const raios = [20, 40, 60, 80].map(kmh => curva(kmh).raio); assert.ok(raios.every((r, i) => !i || r > raios[i - 1] * 1.4), `raios de 20 a 80 km/h: ${raios.map(r => r.toFixed(0))}`);
   comeca(60 / 3.6); const l = roda(3, FRENTE, DIREITA).slice(-60), i = meu(), sai = m => { const wb = 2.551, a = .99489, w = m.giro; return [Math.atan2(m.l + a * w, m.f) - m.volante, Math.atan2(m.l - (wb - a) * w, m.f)].map(Math.abs); };
-  const [frente, tras] = [0, 1].map(k => l.reduce((s, m) => s + sai(m)[k], 0) / l.length * 180 / Math.PI); assert.ok(V(i, 3) === CARROS.onix && frente > tras + 2, `frente escorrega ${frente.toFixed(1)} graus e traseira ${tras.toFixed(1)}`);
+  const [frente, tras] = [0, 1].map(k => l.reduce((s, m) => s + sai(m)[k], 0) / l.length * 180 / Math.PI); assert.ok(V(i, VEHICLE.model) === CARROS.onix && frente > tras + 2, `frente escorrega ${frente.toFixed(1)} graus e traseira ${tras.toFixed(1)}`);
 });
 test('Fusca, Opala e Onix são carros diferentes no mesmo roteiro', () => {
   const [f, o, x] = ['fusca', 'opala', 'onix'].map(mede); assert.ok(x.f80.d < f.f80.d - 2 && f.f80.d < o.f80.d - 4, `param de 80 em ${[f, o, x].map(m => m.f80.d.toFixed(1))} m`); assert.ok(-o.c80.rola > -f.c80.rola + 1 && -f.c80.rola > -x.c80.rola + .3, `rolam ${[f, o, x].map(m => m.c80.rola.toFixed(1))} graus`);

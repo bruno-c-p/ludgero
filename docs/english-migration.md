@@ -104,7 +104,8 @@ Element ids and classes, environment variables and command options are internal,
 
 Some scripts read other source files with regular expressions. A rename or a translated comment can break them, or worse, make them match nothing.
 
-- `pipeline/blood/contrato.mjs` hashes `servidor/src/sala.js`, `rede.blood`, `lugares.blood`, `marcos.blood`, `posse.blood`, part of `frota.blood` and `destroco.blood`, and three lines of `blood/README.md` into `PROTO`. It ignores whole-line `//` comments in the first five, and nothing else. That is why `blood/README.md` keeps three Portuguese lines in an HTML comment.
+- `pipeline/blood/contrato.mjs` reads tables by name (`NOMES`, `VAGAS`, `PAPEIS`, `PATIOS`, `FIXOS`, `CARGAS`, `SALA`), and stops when it does not find one. A comment or a rename of anything else does not change `PROTO`.
+- `tests/protocol.test.mjs` compares exact lines of `rede.blood`, `vida.blood`, `vacas.blood` and `treino.blood` with `pipeline/blood/protocol.mjs`.
 - `tests/regras.mjs` searches for `m.altura`, `m.chao`, `T.pronto(` and file names, with an exact count per file.
 - `tests/propriedades/defeitos.test.mjs` reads `defeitos.tsv`.
 - Several generators in `pipeline/blood` extract code and shaders from `pipeline/gerador`.
@@ -152,7 +153,7 @@ One pull request per row, or several where the row says so. Every batch keeps be
 
 Rules for ordering:
 
-- A change to code hashed by `contrato.mjs` changes `PROTO`. Group those files in one pull request: `sala.js` from batch 7 with `rede.blood`, `posse.blood`, `lugares.blood` and `marcos.blood` from batch 9. Point `contrato.mjs` at code instead of `blood/README.md` in that same change, and remove the three hidden lines.
+- Renames in `sala.js` and `rede.blood` do not change `PROTO`. Message kinds and keys do: they are in `pipeline/blood/protocol.mjs`, and belong to batch 13.
 - `pipeline/cidade` has 1,092 files, most of them small and alike. Rename the shared kits with a script that also updates every caller, and commit the script's command in the pull request.
 - Batch 13 comes last because moving files makes every other open branch conflict.
 

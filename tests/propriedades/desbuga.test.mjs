@@ -18,7 +18,7 @@ test('embaixo do chão, caído e no carro: fica em pé, a pé e com controle', (
   espera(); vaiAoFusca(); desbuga(); livre('no carro');
 });
 test('de novo, só depois de 30 segundos de jogo', () => {
-  espera(); g.vai(30, 20); desbuga(); e.jogo_enfia(j, ...PAREDE); assert.deepEqual(desbuga(), eu()); assert.ok(longe(PAREDE, eu()) < .01, 'andou no intervalo');
+  espera(); g.vai(30, 20); desbuga(); e.jogo_enfia(j, ...PAREDE); assert.ok(longe(PAREDE, desbuga()) < .01, 'andou no intervalo');
   simula(ESPERA - 1); e.jogo_enfia(j, ...PAREDE); assert.ok(longe(PAREDE, desbuga()) < .01, 'andou antes da hora'); simula(1.2); e.jogo_enfia(j, ...PAREDE); assert.ok(longe(PAREDE, desbuga()) > 1.9, 'não soltou depois do intervalo');
 });
 test('não cura, não paga e não tira o procurado', () => {

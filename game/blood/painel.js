@@ -1,4 +1,4 @@
-import { selo, marca_ } from './mapa.js?v=06fa0c8da715';
+import { selo, marca_ } from './mapa.js?v=51ecfe7dada1';
 
 const $ = i => document.getElementById(i), corta = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const guarda = new Map(), muda = (e, k, v, f) => { let m = guarda.get(e); if (!m) guarda.set(e, m = {}); if (m[k] !== v) { m[k] = v; f(v); } };
@@ -22,7 +22,7 @@ export function ligaPainel({ nomes, avisa, balcao, guardaForma }) {
     linhas.replaceChildren(...lista.map((o, i) => { const b = document.createElement('button'), k = document.createElement('kbd'), n = document.createElement('span'), p = document.createElement('b'); b.type = 'button'; k.className = 'so-tecla'; k.textContent = i + 1; n.textContent = o.nome; p.textContent = o.preco ? reais(o.preco) : ''; b.append(k, n, p); return b; })); destaca();
   }
   function recebe(d) {
-    const T = performance.now() / 1000, [vida, estrelas, foge, arma, balas, em, kmh, marcha, giro, dano, tipo, moto, dentro, relogio, mira, voa, lente, alto, longe, rapido, fraco, t, fim, preso, , , nada, grana, treina, vezes, , forma] = d, dirige = em === 1;
+    const T = performance.now() / 1000, [vida, estrelas, foge, arma, balas, em, kmh, marcha, giro, dano, tipo, moto, dentro, relogio, mira, voa, lente, alto, longe, rapido, fraco, t, fim, preso, , , nada, grana, treina, vezes, , forma, marca, passou] = d, dirige = em === 1;
     estilo($('hp'), 'width', Math.round(corta(vida / 100) * 100) + '%'); muda($('hpb'), 'c', vida < 25 ? 'bars low' : vida < 100 ? 'bars' : 'bars off', v => $('hpb').className = v);
     estilo($('arma'), 'display', arma && !voa ? 'flex' : 'none'); if (arma) letra($('wpn'), String(balas));
     classe($('tr'), 'on', estrelas > 0); estilo($('tr'), 'opacity', String(estrelas ? (foge && Math.sin(T * 8) > 0 ? .25 : 1) : 0)); muda($('stars'), 'n', estrelas, n => [...$('stars').children].forEach((e, i) => e.classList.toggle('on', i < n)));
@@ -31,6 +31,7 @@ export function ligaPainel({ nomes, avisa, balcao, guardaForma }) {
     if (dirige) { letra($('kmh'), String(Math.round(Math.abs(kmh)))); letra($('gear'), tipo & 3 ? '' : kmh < -1.8 ? 'R' : tipo === 4 ? 'D' : String(marcha + 1)); estilo($('rpm'), 'visibility', tipo === 1 || tipo === 2 && giro <= 0 ? 'hidden' : 'visible'); estilo($('rpm'), 'strokeDasharray', `${Math.round(corta(giro) * 270)} 360`); estilo($('dmg'), 'width', Math.round((1 - dano) * 100) + '%'); }
     classe(document.body, 'dentro', dentro === 1); classe(document.body, 'capacete', dentro === 2 && tipo !== 1 && tipo !== 2); classe(document.body, 'semrelogio', dentro > 0 && !relogio);
     estilo($('cross'), 'display', mira && !voa ? 'block' : 'none');
+    muda($('marca'), 'c', (marca ? 'on' : '') + (marca & 2 ? ' cabeca' : '') + (marca & 4 ? ' fim' : ''), v => $('marca').className = v); if (marca) estilo($('marca'), 'opacity', String(Math.round((1 - passou ** 3) * 100) / 100));
     if (!!voa !== voava) { voava = !!voa; if (voa) voos++; } classe(dr, 'on', voa); classe(dr, 'lente', lente); classe(dr, 'fraco', fraco); classe(dr, 'ajuda', voos < 3 && t < 14);
     if (voa) { letra(alt, Math.round(alto) + ' m'); letra(lin, fraco ? 'Sinal fraco: não vai mais longe' : `${Math.round(longe)} m de ti · ${Math.round(rapido)} km/h`); }
     if (fim !== etapa) { if (fim && !etapa) big(['SE LASCOU', 'PRESO', 'APAGOU'][preso], 'bad', 4); if (fim === 2) $('fade').className = 'on'; else if (!fim) $('fade').className = ''; etapa = fim; }

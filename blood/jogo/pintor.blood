@@ -51,6 +51,7 @@ pub struct Pintor {
 const PILHA: u64 = 31
 const CEUS: [str; 3] = ["dia", "tarde", "poente"]
 
+pub const MATERIAL_INTEIRO: u32 = 560
 pub const FOTO_RUA: u32 = 148
 const FOTO_CHAPAS: u32 = 149
 
@@ -254,7 +255,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     for k in 0..PILHA {
         p.tiras[k] = placa.Gl.textura()
         let zero = if k < 10 { "0" } else { "" }
-        placa.Pagina.pede_foto((500 + k).to_u32(), "../mat/${if p.rapido { "c" } else { "m" }}/$zero$k.webp", p.tiras[k], placa.RGBA8)
+        placa.Pagina.pede_foto((500 + k).to_u32(), "../mat/c/$zero$k.webp", p.tiras[k], placa.RGBA8)
     }
     for k in 0..2u64 {
         p.placas[k] = placa.Gl.textura()
@@ -276,7 +277,15 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     p
 }
 
-pub fn Pintor.guarda_material(mut p: Pintor, k: u64) needs { placa.Gl } {
+/// A abertura usa as fotos de material com o relevo pela metade. No computador, depois de abrir, vem uma de cada vez a inteira, no mesmo lugar.
+pub fn Pintor.pede_inteira(mut p: Pintor, k: u64) needs { placa.Gl, placa.Pagina } {
+    if p.rapido || k >= PILHA { return }
+    p.tiras[k] = placa.Gl.textura()
+    let zero = if k < 10 { "0" } else { "" }
+    placa.Pagina.pede_foto(MATERIAL_INTEIRO + k.to_u32(), "../mat/m/$zero$k.webp", p.tiras[k], placa.RGBA8)
+}
+
+pub fn Pintor.guarda_material(mut p: Pintor, k: u64, inteira: bool) needs { placa.Gl } {
     if p.mat_a == 0 {
         p.pilhas[2] = Pilha_.nova(512, 512, PILHA.to_i32(), placa.SRGBA8, true, 6)
         // no celular o relevo e a aspereza vão com metade do lado. São quatro medidas que não andam juntas: comprimidas, o relevo mudaria
@@ -287,7 +296,7 @@ pub fn Pintor.guarda_material(mut p: Pintor, k: u64) needs { placa.Gl } {
     }
     for q in 0..2u64 {
         placa.Gl.usa(p.corta.p)
-        placa.Gl.u4f(p.corta.uj, q.to_f32(), if p.rapido { 1.0 } else { 0.0 }, 0.0, 0.0)
+        placa.Gl.u4f(p.corta.uj, q.to_f32(), if inteira { 0.0 } else { 1.0 }, 0.0, 0.0)
         p.pilhas[2 + q].pinta(p, k, p.tiras[k])
     }
     placa.Gl.apaga_tex(p.tiras[k])

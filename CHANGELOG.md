@@ -5,6 +5,9 @@
 **Abertura no Windows**
 - O jogo abre mais rápido no computador, principalmente no Firefox, e a página não fica mais parada na logo nem em 92% enquanto a placa de vídeo prepara os desenhos. A tela mostra quantos já ficaram prontos.
 
+**Carro dos amigos**
+- O carro de um amigo não dá mais tranco quando a internet de um dos dois é lenta ou perde dados. Antes ele parava e pulava umas duas vezes por segundo com 300 ms de ping.
+
 **Som**
 - Acabou o barulho de grilo e de passarinho ao fundo, e o de sapo e rã nas noites de chuva. A vaca só muge quando leva uma batida ou um tiro.
 

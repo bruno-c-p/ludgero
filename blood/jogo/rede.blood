@@ -2,7 +2,7 @@ namespace jogo
 
 const GAP: f64 = 66.0
 const ATRASO: f64 = 140.0
-const PREV: f32 = 0.45
+const PREV: f32 = 0.85
 const PREV_RUA: f32 = 0.85
 
 @derive(Copy)
@@ -371,7 +371,7 @@ pub fn sala(h: u64, sim: u32, av: u32, sorte: u32) {
 
 /// A demora da linha, em milésimos.
 @export("jogo_linha")
-pub fn linha(h: u64, ms: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.sala.lat = limita(ms, 0.0, 260.0).to_f64() } }
+pub fn linha(h: u64, ms: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.sala.lat = limita(ms, 0.0, 400.0).to_f64() } }
 
 priv fn Jogo.veste(mut j: Jogo, av: u64) {
     j.av = av

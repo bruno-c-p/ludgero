@@ -184,5 +184,5 @@ test('de carona, o para-brisa que cai numa batida menor não joga ninguém, e a 
   const roda = (lata, dirige, n) => { for (let k = 0; k < n; k++) { const v = veiculo(j, 'fusca', x, z, 0, 2).slice(0, 21); v[3] = dirige; v.push(0, 0, 0, lata); bia(j, pessoa(j, x, z, dirige ? 'sit' : 'idle', dirige ? 'a-1' : 0), v); j.anda(1); } };
   const senta = () => { chega(j, pessoa(j, x, z, 'sit', 'a-1'), veiculo(j, 'fusca', x, z, 0, 2)); roda(0, 1, 60); assert.match(j.frase(), /pegar carona/, 'não ofereceu carona: o caso não prova nada'); j.entra(); roda(0, 1, 150); assert.equal(j.n(7), 0, 'não sentou de carona: o caso não prova nada'); };
   senta(); roda(PARABRISA, 1, 30); assert.equal(j.n(7), 0, 'a carona voou com quem dirige ainda sentado');
-  roda(0, 1, 10); roda(PARABRISA, 0, 3); assert.equal(j.n(7), 1, 'quem dirigia voou e a carona ficou'); assert.ok(j.n(49) > .5, 'a carona desceu em pé, em vez de voar');
+  roda(0, 1, 10); roda(PARABRISA, 0, 3); assert.equal(j.n(7), 1, 'quem dirigia voou e a carona ficou'); assert.ok(j.n(49) > 0 && j.n(21) < 100, 'a carona desceu em pé e ilesa, em vez de voar');
 });

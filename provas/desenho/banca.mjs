@@ -74,6 +74,9 @@ export async function banca({ olho = () => {}, celular = 0, qualidade = 2, peso 
     B.esperam.push([id, new Uint8Array(r.stdout)]);
   });
   withObserver('pagina_abre', (id, p, n) => { B.esperam.push([id, inflate(u8(p, n).slice())]); });
+  const floats = (d, f) => { const p = e.blood_alloc(Math.max(4, d.byteLength), 16) >>> 0; new Float32Array(mem(), p, d.length).set(d); f(p, d.length); e.blood_free(p, Math.max(4, d.byteLength)); };
+  let caps = null; withObserver('pagina_caps_found', (p, n) => { caps = new Float32Array(mem(), p >>> 0, n >>> 0).slice(); });
+  withObserver('pagina_find_caps', (id, p, n) => { const job = new Float32Array(mem(), p >>> 0, n >>> 0).slice(); B.fila.push(() => { floats(job, (p, n) => e.jogo_find_caps(p, n)); floats(caps, (p, n) => e.jogo_capped(B.jogo, id, p, n)); }); });
   const photo = (id, p, n, t) => { B.faltam++; B.fila.push(() => { B.faltam--; olho('foto_subiu', [id, t], B); e.jogo_foto(B.jogo, id, 1); }); };
   withObserver('pagina_pede_foto', photo); withObserver('pagina_abre_foto', photo);
   e = (await WebAssembly.instantiate(mod, { env })).exports;

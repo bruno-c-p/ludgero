@@ -1,7 +1,7 @@
 import { spawnSync } from 'child_process'; import path from 'path'; import { fileURLToPath } from 'url';
 
 const DECORATION = ['beira', 'bosque', 'capim', 'cidade', 'noite', 'sujeira'];
-const GROUND_READS = { drone: 2, jogo: 4, pombos: 5, povo: 1, relato: 2, treino: 1, vacas: 3, vida: 1 };
+const GROUND_READS = { atleta: 1, drone: 2, jogo: 4, pombos: 5, povo: 1, relato: 2, treino: 1, vacas: 3, vida: 1 };
 
 const STARTUP = ['abertura', 'rede_ruim'];
 
@@ -36,7 +36,7 @@ for (const a of search(['-F', 'pow(1.-max('], commit, 'blood/*.blood'))
   errors.push(`${a.file}:${a.line}: pow(1.-max(...),n) can give an invalid value; use pow(clamp(1.-...,0.,1.),n).`);
 
 const testsMatching = p => search(p, commit, 'tests/blood/*.mjs').filter(a => !STARTUP.includes(path.basename(a.file, '.mjs'))), waiting = new Set(testsMatching(['-F', 'T.pronto(']).map(a => a.file));
-for (const a of testsMatching(['-E', 'while ?\\(.*(T\\.n\\(9\\)|window\\.READY)'])) errors.push(`${a.file}:${a.line}: waits for startup on its own; use await T.pronto(), which knows everything still missing.`);
+for (const a of testsMatching(['-E', 'while ?\\(.*(T\\.n\\((9|T\\.GAME\\.phase)\\)|window\\.READY)'])) errors.push(`${a.file}:${a.line}: waits for startup on its own; use await T.pronto(), which knows everything still missing.`);
 for (const f of new Set(testsMatching(['-F', '?teste']).map(a => a.file))) if (!waiting.has(f)) errors.push(`${f}: opens the game with ?teste and does not wait until it is ready; call await T.pronto() before touching it.`);
 
 console.log(errors.length ? errors.join('\n') : 'Rules: nothing found.');

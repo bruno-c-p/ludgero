@@ -9,6 +9,10 @@
 **Abertura no Windows**
 - O jogo abre mais rápido no computador, principalmente no Firefox, e a página não fica mais parada na logo nem em 92% enquanto a placa de vídeo prepara os desenhos. A tela mostra quantos já ficaram prontos.
 
+**Tela de carregar**
+- Do primeiro segundo até dar para jogar, a tela diz o que está fazendo: baixando o jogo, preparando os desenhos, carregando a cidade, montando as ruas. A barra não volta para trás, e a porcentagem acompanha melhor o tempo que falta.
+- Enquanto carrega, o botão Jogar fica apagado. Se tu apertar antes da hora, o jogo começa sozinho quando ficar pronto.
+
 **Som**
 - Acabou o barulho de grilo e de passarinho ao fundo, e o de sapo e rã nas noites de chuva. A vaca só muge quando leva uma batida ou um tiro.
 
@@ -17,6 +21,15 @@
 - Dá para usar o menu inteiro sem mouse. Setas ou WASD andam também dentro dos painéis, Q e E trocam de aba, Esc volta uma coluna e depois pro jogo, e P volta direto. No controle: direcional, LB e RB, B e Start. As dicas do rodapé mudam para o aparelho usado por último.
 - Sair da sala e rodar o benchmark pedem confirmação. No celular, os botões da pausa têm pelo menos 44 px.
 
+**Opções explicadas**
+- Cada opção diz o que faz e se vale na hora ou só quando o jogo recarregar: do lado no computador, numa faixa embaixo no celular. Basta passar o mouse ou chegar nela com as setas.
+- Uma linha por opção, com o valor escrito: ‹ Média ›, Ligado ou Desligado, e a porcentagem em cada barra. Setas, Enter e o controle mudam sem sair da linha.
+
+**Sala**
+- A aba Sala tem a cara da pausa: entrar com código ou criar sala na lista, e quem tu vai ser do lado. Quem abre o link de um convite já cai no botão de entrar naquela sala.
+- Na sala, o código aparece grande, com Copiar link, Copiar código e Sair da sala juntos. Do lado estão as seis vagas, com o rosto, o nome e a cor de quem já entrou.
+- Enter no apelido não cria mais uma sala sem querer.
+
 **Oficina, garagem e balcão**
 - A oficina tem a cara da pausa: a lista de partes de um lado, os ajustes do outro, as opções em cartas embaixo e o carro inteiro no meio, em qualquer tamanho de janela. Antes a câmera podia abrir perto demais, com Rodas e Neon na borda.
 - Dá para usar tudo com teclado ou controle, do começo ao fim, e sair com Esc ou B. Antes o controle abria a oficina e não conseguia mais nada.
@@ -24,6 +37,7 @@
 
 **Corpo**
 - O boneco não corre mais na ponta dos pés: na corrida a toda o pé pousa inteiro e só levanta o calcanhar na impulsão. Antes ficava em pé, com a ponta 7 cm dentro do asfalto. O mesmo erro deixava o pé esticado no pulo, no salto da mureta e caído no chão.
+- Na ladeira, o pé acompanha a inclinação do chão. Antes a ponta afundava até 4 cm descendo e o pé flutuava até 6 cm subindo, e quem corria ladeira acima ia agachado.
 
 **Tiro**
 - Quando o tiro pega em alguém, aparece um anel em volta da mira e toca um som curto: branco no corpo, duplo e amarelo na cabeça, vermelho quando derruba de vez.
@@ -46,6 +60,7 @@
 - Todos têm cabine por dentro, porta que abre, painel, som e peso próprios, com rodas duplas atrás e, nos trucados, o terceiro eixo. Cada um vem com uma carroceria: madeira, graneleiro, baú, caçamba basculante, tanque, gaiola boiadeira, prancha, coletor de lixo, betoneira ou só o cavalo.
 - Eles rodam no trânsito, uns dois ou três em volta de quem joga, e a cada poucos segundos um que ninguém está vendo dá lugar a outro modelo: em poucos minutos passam quase todos. No celular fraco ficam doze modelos na memória, e um deles muda a cada minuto.
 - Tem um de cada parado em lugar fixo, para achar e dirigir: nos postos, nos mercados, na fábrica, na casa de ferragens, no prédio em obra, na prefeitura e nos pátios e galpões da cidade.
+- No celular fraco, o caminhão-baú não muda mais de marrom para branco a 10 metros: a cor é a mesma de perto e de longe. O VW Worker e o Ford F-4000 tinham o mesmo defeito.
 - A câmera recua para caber o caminhão, e a oficina mexe na pintura, no vidro, no neon, no motor e no som deles.
 
 **Entrega de motoboy**
@@ -79,6 +94,7 @@
 - No celular fraco, os quadros saem num ritmo mais igual: o quadro que só move a imagem já faz as sombras e o retrovisor do próximo, e é nele que os pedaços novos do mapa são montados. Perto de muro e em curva a ajuda não desliga mais.
 - O jogo não para mais na primeira vez que o quadro dobrado liga: os programas dele são preparados com a capa na tela, sem alongar a abertura.
 - No celular, os retrovisores pintam os carros com malha simples. Antes o interior inteiro do próprio carro entrava neles.
+- No computador, a primeira visita abre mais depressa: a cidade é montada enquanto o resto ainda baixa, em vez de esperar o fim.
 - Lixeira ou placa derrubada com a câmera dentro do carro aparece no retrovisor já no primeiro quadro.
 - Com o jogo pausado, a cidade não é mais pintada 60 vezes por segundo atrás do menu: a imagem fica igual, o som continua, e o aparelho descansa. Na sala com amigos, onde o mundo não para, segue como antes.
 - Entrar na câmera de dentro do carro não para mais o jogo: os retrovisores são preparados aos poucos e aparecem logo depois.

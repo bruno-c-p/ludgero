@@ -124,9 +124,9 @@ test('5e43674b: arquivo que não vem é pedido de novo até vir, seja erro do se
 test('a8816365: fechar o mapa da cidade devolve a memória dos desenhos feitos', async () => {
   await semRede('game/blood/mapa.js'); const $ = paginaDeMentira(), telas = []; const nada = new Proxy(function () { }, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : k === 'width' ? 9 : nada, set: () => true, apply: () => nada });
   const tela = () => { const c = Object.assign(elemento(), { width: 0, height: 0 }); c.getContext = () => new Proxy({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }, { get: (o, k) => o[k] ?? nada, set: () => true }); telas.push(c); return c; };
-  document.createElement = tela; const mapa = tela(); document.getElementById = i => i === 'map' ? mapa : $(i);
+  const mapa = Object.assign(tela(), { clientWidth: 800, clientHeight: 400 }); document.querySelectorAll = () => []; const era = elemento; const caixa = () => Object.assign(era(), { replaceChildren() { }, contains: () => false, remove() { }, prepend() { } }); document.createElement = t => t === 'canvas' ? tela() : caixa(); for (const i of ['mlista', 'mleg']) Object.assign($(i), caixa()); globalThis.getComputedStyle = () => ({ fontSize: '16px' }); document.getElementById = i => i === 'map' ? mapa : $(i);
   Object.assign(globalThis, { Path2D: class { moveTo() { } lineTo() { } closePath() { } addPath() { } }, TELA: { w: 800, h: 400, x: () => 0, y: () => 0 }, devicePixelRatio: 1, requestAnimationFrame: f => setTimeout(f, 16), addEventListener() { } });
-  const { ligaMapa } = await importa('game/blood/mapa.js'), onde = { x: 0, z: 0, yaw: 0, marcas: [] }, m = ligaMapa({ onde: () => onde, marca() { }, solta() { }, nomes: () => 'a' });
+  const { ligaMapa } = await importa('game/blood/mapa.js'), onde = { x: 0, z: 0, yaw: 0, marcas: [] }, m = ligaMapa({ onde: () => onde, marca() { }, vai() { }, nomes: () => 'a' });
   await comRede(async () => new Response(le('game/blood/mapa.bin')), async () => {
     await paraTodo(3, s => [s.entre(-900, 900), s.entre(-900, 900)], async ([x, z]) => {
       Object.assign(onde, { x, z }); telas.length = 1; let cresce; mock.timers.enable({ apis: ['setTimeout'] }); try { await m.abre(true); mock.timers.tick(120); mock.timers.tick(16); cresce = telas.length; } finally { await m.abre(false); mock.timers.reset(); }

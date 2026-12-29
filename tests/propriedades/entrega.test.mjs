@@ -25,7 +25,7 @@ function elemento() {
 }
 const porId = new Map(), documento = { getElementById: i => porId.get(i) || porId.set(i, elemento()).get(i), createElement: elemento, querySelectorAll: () => [], querySelector: () => null, addEventListener() { }, body: elemento(), documentElement: elemento(), hidden: false };
 Object.defineProperty(globalThis, 'navigator', { value: {}, configurable: true }); Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => null, setItem() { } }, configurable: true });
-Object.assign(globalThis, { window: globalThis, location: new URL('http://localhost/blood/'), document: documento, matchMedia: () => coisa, addEventListener() { } });
+Object.assign(globalThis, { window: globalThis, TELA: coisa, location: new URL('http://localhost/blood/'), document: documento, matchMedia: () => coisa, addEventListener() { } });
 globalThis.fetch = () => new Promise(() => { }); const repete = setInterval; globalThis.setInterval = (...a) => { const t = repete(...a); t.unref(); return t; };
 const { ligaPainel } = await importa('game/blood/painel.js'), { ligaComando } = await importa('game/blood/comando.js'), { FROTA } = await importa('game/js/frota/catalogo.js');
 const painel = ligaPainel({ nomes: () => 'amigo', avisa() { }, balcao: { escolhe() { }, fecha() { }, guarda() { } }, guardaForma() { } });
@@ -54,11 +54,11 @@ test('953c6728: cliente que acabou de ser atropelado não paga, nem com quem jog
   for (let k = 0; k < 60 && faz() === CAIDO; k++) { anda(1, 1 / 60); assert.equal(g.n(66), grana, `o cliente caído pagou R$ ${g.n(66) - grana}`); } atropelados++;
 })).then(() => assert.ok(atropelados > 2, `só ${atropelados} atropelamentos: o caso não prova nada`)));
 
-test('dea6d6c5: Ir pra lá com pedido na mão fecha o mapa e avisa que é pela rua, com ou sem ponto marcado', () => paraTodo(4, s => ({ marcado: s.sim(), p: lugar(s) }), noJogo((_, { marcado, p: [x, z] }) => {
-  pega(); g.e.jogo_destino(g.j, x, z, marcado ? 1 : 0); let aberto = true; const de = [g.n(3), g.n(4)];
-  const c = ligaComando({ e: g.e, jogo: g.j, fraco: false, faz: f => f(), tela: coisa, painel, mapa: () => ({ aberto: () => aberto, abre: (s = !aberto) => { aberto = s; }, marcado: () => marcado ? [x, z] : null }), som: () => null, opt: { q: 1, sens: 1, inv: 0, limite: 0 }, grava() { }, qualidade() { }, nitidez: { inicio: 100, maximo: 100, muda() { } }, pronto: () => true, oficina: () => ({ aberta: () => false, fecha() { }, abre() { } }) });
-  c.poe('play'); anda(2); g.textos[10] = ''; c.vai(); anda(4);
-  assert.equal(aberto, false, 'o botão não fez nada: o mapa ficou aberto'); assert.match(g.textos[10], /pela rua/, 'sem recado'); assert.ok(Math.hypot(g.n(3) - de[0], g.n(4) - de[1]) < 3, 'foi direto com o pedido');
+test('dea6d6c5: Ir pra lá com pedido na mão volta pro jogo e avisa que é pela rua, com ou sem ponto marcado', () => paraTodo(4, s => ({ marcado: s.sim(), p: lugar(s) }), noJogo((_, { marcado, p: [x, z] }) => {
+  pega(); g.e.jogo_destino(g.j, x, z, marcado ? 1 : 0); const de = [g.n(3), g.n(4)];
+  const c = ligaComando({ e: g.e, jogo: g.j, fraco: false, faz: f => f(), tela: coisa, painel, mapa: () => ({ aberto: () => true }), som: () => null, opt: { q: 1, sens: 1, inv: 0, limite: 0 }, grava() { }, qualidade() { }, nitidez: { inicio: 100, maximo: 100, muda() { } }, pronto: () => true, oficina: () => ({ aberta: () => false, fecha() { }, abre() { } }) });
+  c.poe('pause'); anda(2); g.textos[10] = ''; c.vai(x, z); anda(4);
+  assert.equal(c.estado(), 'play', 'o botão não fez nada: o mapa ficou aberto'); assert.match(g.textos[10], /pela rua/, 'sem recado'); assert.ok(Math.hypot(g.n(3) - de[0], g.n(4) - de[1]) < 3, 'foi direto com o pedido');
 })));
 
 let juntos = 0;

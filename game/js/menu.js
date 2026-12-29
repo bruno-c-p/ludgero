@@ -65,7 +65,7 @@ function anda(dx, dy) {
   if (!perto) return dx < 0 && recuo(a) ? foca(recuo(a)) : undefined;
   foca(dx ? la[0][0] : la.filter(([, r]) => r.top < perto.bottom - 2 && r.bottom > perto.top + 2).sort((m, n) => Math.abs(m[1].meio - p.meio) - Math.abs(n[1].meio - p.meio))[0][0]);
 }
-const confirma = () => { const a = document.activeElement; if (!alvos().includes(a)) return foca(inicial()); if (a.matches(LISTA)) { a.click(); entra(); } else if (a.matches('.stepper')) step(a, 1, true); else if (!texto(a) && !a.matches('.rola,[type=range]')) a.click(); };
+const confirma = () => { const a = /** @type {any} */ (document.activeElement); if (!alvos().includes(a)) return foca(inicial()); if (a.matches(LISTA)) { a.click(); entra(); } else if (a.matches('.stepper')) step(a, 1, true); else if (!texto(a) && !a.matches('.rola,[type=range]')) a.click(); };
 const recua = () => { if (!dialogo.hidden) return $('dinao').click(); const a = document.activeElement, c = recuo(a) || texto(a) && inicial(); if (texto(a)) a.blur(); if (c) foca(c); else if (painel()) $('sai').click(); };
 
 // o Tab dá a volta só no que se pode usar: no diálogo, os dois botões dele
@@ -87,7 +87,7 @@ addEventListener('keydown', e => {
   else if (k === 'Escape') faz = () => { if (!e.repeat && performance.now() - abriu_ > 250) n.recua(); };
   else if (campo) return;
   else if (k === 'Enter' || k === 'NumpadEnter') { if (outra || e.target.matches?.(`${LISTA},[type=checkbox],.stepper`)) faz = () => { if (!e.repeat) n.confirma(); }; }
-  else if (k === 'Space' && (outra || e.target.matches?.('.stepper'))) faz = () => { if (!e.repeat) n.confirma(); };
+  else if (k === 'Space' && (outra || /** @type {any} */ (e.target).matches?.('.stepper'))) faz = () => { if (!e.repeat) n.confirma(); };
   else if ((k === 'Comma' || k === 'Period') && n.gira) faz = () => n.gira(k === 'Period' ? 1 : -1);
   else if ((k === 'KeyQ' || k === 'KeyE') && (outra || painel() && dialogo.hidden)) faz = () => { if (!e.repeat) n.aba(k === 'KeyE' ? 1 : -1); };
   if (faz) { e.preventDefault(); e.stopPropagation(); faz(); }
@@ -95,7 +95,7 @@ addEventListener('keydown', e => {
 addEventListener('pointerdown', e => { noMenu = ligado; poeModo(e.pointerType === 'mouse' ? 'teclas' : 'toque'); }, true);
 // o dedo que tocou em Pausa sobe já em cima do menu, e esse clique cairia no botão Voltar
 addEventListener('click', e => { if (!e.detail || !menu.contains(e.target)) return; if (!noMenu) { e.preventDefault(); e.stopPropagation(); return; }
-  const b = e.target.closest('.stepper') || e.target.closest('button,input'); if (b && alvos().includes(b)) foca(b, false); // o Safari não dá foco a botão clicado
+  const t = /** @type {any} */ (e.target), b = t.closest('.stepper') || t.closest('button,input'); if (b && alvos().includes(b)) foca(b, false); // o Safari não dá foco a botão clicado
 }, true);
 menu.addEventListener('click', () => garante(false)); menu.addEventListener('focusin', e => { if (dialogo.hidden && !abas.includes(e.target) && e.target !== $('sai')) ultimo = e.target; dicas(); });
 menu.querySelector('nav').addEventListener('pointermove', e => { const b = e.target.closest('button'); if (b && e.pointerType === 'mouse' && document.activeElement !== b) b.focus({ preventScroll: true }); });

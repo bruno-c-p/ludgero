@@ -145,7 +145,7 @@ const desce = () => { if (aPe(g)) return; anda(100); toca(ENTRA); for (let k = 0
 
 test('d83901fe: puxado num lugar apertado, o motorista cai para a frente e deixa a porta livre', () => {
   let puxados = 0;
-  return paraTodo(13, s => ({ ...assalto(s), vao: s.entre(1.1, 1.5) }), com(({ l, tipo, vao }) => {
+  return paraTodo(26, s => ({ ...assalto(s), vao: s.entre(1.1, 1.5) }), com(({ l, tipo, vao }) => {
     const r = naPorta(l, tipo, vao); if (!r) return;
     const [ol, of] = doCarro(g, r.num, ao(g, r.outro, 0, 0)), folga = ol - 2 * HX[tipo]; if (folga < 1.05 || folga > 1.5 || of < -1.3 || of > 2) return;
     let ultimo; const id = puxa(p => { if (p) ultimo = doCarro(g, r.num, onde(p)); });

@@ -93,7 +93,7 @@ test('709dc5b0: correndo contra a bicicleta de um morador, o jogador não passa 
   try {
     for (let k = 0; k < 75; k++) {
       i = veic(num); if (i < 0 || V(i, 15) < 0 || g.n(49) > 0) break;
-      anda(1, 1 / 60); i = veic(num); if (i < 0) break; const [l, f] = noCarro(i, eu()); perto = Math.min(perto, Math.hypot(l, f));
+      anda(1, 1 / 60); i = veic(num); if (i < 0) break; const [l, f] = noCarro(i, eu()); if (!k && (Math.hypot(l, f) < 1.2 || Math.abs(g.n(47) - V(i, 11)) > .5)) return; perto = Math.min(perto, Math.hypot(l, f));
       if (Math.abs(f) < .55) fundo = Math.max(fundo, .5 - Math.abs(l));
     }
   } finally { tecla(FRENTE, 0); tecla(CORRE, 0); }

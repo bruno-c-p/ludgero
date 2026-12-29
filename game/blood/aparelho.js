@@ -5,7 +5,7 @@ export function nomeDaPlaca(gl) { const d = gl.getExtension('WEBGL_debug_rendere
 export const placaFraca = nome => /Mali-(T|G3|G5|G68\b)|Adreno \(TM\) ([1-5]|6[01])|PowerVR/i.test(nome);
 
 /** Pinta uma cor mais forte que o branco em `fmt`, com `n` amostras, copia para uma textura e lê de volta. Extensão anunciada não garante que a placa pinte. 2: a cor voltou certa; 1: a placa diz que aceita, mas a leitura não confirma; 0: não aceita. */
-function pinta(gl, fmt, n) {
+export function pinta(gl, fmt, n) {
   const L = 8, a = gl.createFramebuffer(), b = gl.createFramebuffer(), c = gl.createRenderbuffer(), z = gl.createRenderbuffer(), t = gl.createTexture(); let ok = 0;
   gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, fmt, L, L); gl.bindFramebuffer(gl.FRAMEBUFFER, b); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
   const inteiro = () => gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;

@@ -23,7 +23,7 @@ export const perdeu = atras => aoPerder?.(atras);
 export async function confere(versao) {
   const d = le(); if (!d || d.saiu || new URLSearchParams(location.search).has('medir')) return;
   let teste = null; try { teste = JSON.parse(localStorage.gtasl_blood_partes || 'null'); } catch { } if (teste?.T && !teste.fim) return void (localStorage[NOME] = JSON.stringify({ ...d, saiu: 1 }));
-  const o = JSON.parse(localStorage.gtasl_opt || '{}'); delete o.esc; localStorage.gtasl_opt = JSON.stringify({ ...o, q: 0 });
+  const o = JSON.parse(localStorage.gtasl_opt || '{}'); for (const k of ['esc', 'bordas', 'sombra']) delete o[k]; localStorage.gtasl_opt = JSON.stringify({ ...o, q: 0 });
   if (d.vezes < 2) return void (queda = linhasDe(d, versao));
   const q = document.createElement('div'); q.style.cssText = 'position:fixed;inset:0;z-index:60;background:#0d0f11;color:#fff;padding:24px max(24px,env(safe-area-inset-left));font:15px/1.45 Arial,sans-serif;overflow:auto';
   const linhas = linhasDe(d, versao);

@@ -27,10 +27,10 @@ priv const SOMBRA_LADO: i32 = 2048
 priv const AMOSTRAS: i32 = 2
 priv const SOMBRA_CELULAR: i32 = 1536
 
-pub fn Pintor.lado_sombra(p: Pintor) -> i32 { if p.rapido { SOMBRA_CELULAR } else { SOMBRA_LADO } }
+priv fn sombra_do_aparelho(rapido: bool) -> i32 { if rapido { SOMBRA_CELULAR } else { SOMBRA_LADO } }
 
 pub struct Pintor {
-    pub cidade: Prog, pub clarao: Prog, pub parede: Prog, pub vitrine: Prog, pub peca: Prog, pub chao: Prog, pub modelo: Prog, pub mato: Prog, pub sombra_mato: Prog, pub retrato: Prog, pub recorta: Prog, pub carro: Prog, pub trajes: [Prog; 3], pub vestido: u64 = 0, pub provado: [u32; 3] = [0, 0, 0], pub ceu: Prog
+    pub cidade: Prog, pub clarao: Prog, pub parede: Prog, pub longe: Vec<Prog>, pub vitrine: Prog, pub peca: Prog, pub chao: Prog, pub modelo: Prog, pub mato: Prog, pub sombra_mato: Prog, pub retrato: Prog, pub recorta: Prog, pub carro: Prog, pub trajes: [Prog; 3], pub vestido: u64 = 0, pub provado: [u32; 3] = [0, 0, 0], pub ceu: Prog
     pub ambiente: Prog, pub irradia: Prog, pub borra: Prog, pub ambiente_rua: Prog, pub junta: Prog, pub corta: Prog, pub desce: Prog, pub final_: Prog
     pub sombra: Prog, pub sombra_lata: Prog, pub sombra_modelo: Prog, pub gente: Prog, pub sombra_gente: Prog, pub copia: Prog
     pub risco: Prog, pub grao: Prog, pub chuva: Prog, pub nave: Prog, pub pingo: Prog, pub carta: Prog
@@ -38,7 +38,7 @@ pub struct Pintor {
     pub t_alt: u32, pub t_pende: u32, pub t_rua_perto: u32, paginas: Vec<Pagina_>, pub t_mata: u32, pub t_foto: u32, pub t_ruido: u32, pub t_lamp: u32, pub t_poste: u32, pub t_ceu: [u32; 6]
     pub ceus: [u32; 3], pub env: [u32; 2], pub a_env: u32, pub ceu_cru: u32, pub a_ceu_cru: u32, pub irr: [u32; 2], pub a_irr: [u32; 2], pub t_rua: u32, pub mat_a: u32, pub mat_b: u32, pub tiras: [u32; 31]
     pub t_mato: [u32; 2], pub mato_feito: [bool; 3] = [false, false, false], pub mato_pedidos: u32 = 0, pub t_chapas: u32 = 0, pub t_retrato: [u32; 2], pub t_pele: u32, pub t_poro: u32, pub fotos_gente: [u32; 30], pub corpos: [u32; 2], pilhas: [Pilha_; 4], pub t_ossos: u32, pub t_praca: u32, pub placas: [u32; 2], pub reta: u32, pub fosca: u32
-    pub t_sombra: u32, pub a_sombra: [u32; 3]
+    pub lado_sombra: i32, pub t_sombra: u32, pub a_sombra: [u32; 3]
     pub t_guarda: u32, pub a_guarda: [u32; 3], pub guarda: Prog
     pub guarda_em: u64
     pub w: i32, pub h: i32, pub a_ms: u32, pub r_cor: u32, pub r_z: u32, pub a_cor: u32, pub t_cor: u32
@@ -51,6 +51,7 @@ pub struct Pintor {
 const PILHA: u64 = 31
 const CEUS: [str; 3] = ["dia", "tarde", "poente"]
 
+pub const MATERIAL_INTEIRO: u32 = 560
 pub const FOTO_RUA: u32 = 148
 const FOTO_CHAPAS: u32 = 149
 
@@ -137,6 +138,47 @@ pub fn copias_em(buffer: u32, off: i32) needs { placa.Gl } {
     placa.Gl.atributo(7, 4, placa.FLOAT, 0, 32, off + 16, 1)
 }
 
+priv fn Pintor.monta_sombra(mut p: Pintor) needs { placa.Gl } {
+    p.t_sombra = placa.Gl.textura()
+    placa.Gl.liga_tex(0, placa.T2A, p.t_sombra)
+    placa.Gl.guarda_3d(placa.T2A, 1, placa.Z16, p.lado_sombra, p.lado_sombra, 3)
+    placa.Gl.tex_param(placa.T2A, placa.MIN, placa.LINEAR)
+    placa.Gl.tex_param(placa.T2A, placa.MAG, placa.LINEAR)
+    placa.Gl.tex_param(placa.T2A, placa.WRAP_S, placa.BORDA)
+    placa.Gl.tex_param(placa.T2A, placa.WRAP_T, placa.BORDA)
+    placa.Gl.tex_param(placa.T2A, 0x884C, 0x884E)
+    for k in 0..3u64 {
+        p.a_sombra[k] = placa.Gl.alvo()
+        placa.Gl.liga_alvo(placa.ALVO, p.a_sombra[k])
+        placa.Gl.alvo_camada(placa.FUNDO, p.t_sombra, k.to_i32())
+        placa.Gl.sem_cor()
+    }
+    p.t_guarda = placa.Gl.textura()
+    placa.Gl.liga_tex(0, placa.T2A, p.t_guarda)
+    placa.Gl.guarda_3d(placa.T2A, 1, placa.Z16, p.lado_sombra, p.lado_sombra, 3)
+    placa.Gl.tex_param(placa.T2A, placa.MIN, placa.NEAREST)
+    placa.Gl.tex_param(placa.T2A, placa.MAG, placa.NEAREST)
+    for k in 0..3u64 {
+        p.a_guarda[k] = placa.Gl.alvo()
+        placa.Gl.liga_alvo(placa.ALVO, p.a_guarda[k])
+        placa.Gl.alvo_camada(placa.FUNDO, p.t_guarda, k.to_i32())
+        placa.Gl.sem_cor()
+    }
+}
+
+pub fn Pintor.muda_sombra(mut p: Pintor, lado: i32) needs { placa.Gl } {
+    let novo = if lado == 0 { sombra_do_aparelho(p.rapido) } else { lado }
+    if novo == p.lado_sombra { return }
+    p.lado_sombra = novo
+    for k in 0..3u64 {
+        placa.Gl.apaga_alvo(p.a_sombra[k])
+        placa.Gl.apaga_alvo(p.a_guarda[k])
+    }
+    placa.Gl.apaga_tex(p.t_sombra)
+    placa.Gl.apaga_tex(p.t_guarda)
+    p.monta_sombra()
+}
+
 pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     let tela = VS_TELA.replace("ZTELA", "0.")
     let tela_fundo = VS_TELA.replace("ZTELA", "float(1-CONTRARIO)*.9999999")
@@ -147,6 +189,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         peca: de_dia(T_PECA),
         clarao: Prog.novo([VS_CLARAO], [FS_CLARAO]),
         parede: de_dia(T_PAREDE),
+        longe: [],
         vitrine: de_dia(T_VITRINE),
         chao: de_dia(T_CHAO),
         modelo: de_dia(T_MODELO),
@@ -180,7 +223,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         carta: Prog.novo([VS_CARTA], [FS_CARTA]),
         nada: placa.Gl.vao(), grade: 0, quadro: 0, copias: placa.Gl.buffer(),
         t_alt: 0, t_pende: 0, t_rua_perto: 0, paginas: [], t_mata: 0, t_foto: 0, t_ruido: 0, t_lamp: 0, t_poste: 0, t_ceu: [0u32; 6], ceus: [0u32; 3], env: [0u32; 2], a_env: 0, ceu_cru: 0, a_ceu_cru: 0, irr: [0u32; 2], a_irr: [0u32; 2], t_rua: 0, mat_a: 0, mat_b: 0, tiras: [0u32; 31],
-        t_mato: [0u32; 2], t_retrato: [0u32; 2], t_pele: 0, t_poro: 0, fotos_gente: [0u32; 30], corpos: [0u32; 2], pilhas: [Pilha_ {}; 4], t_ossos: 0, t_praca: 0, placas: [0u32; 2], reta: 0, fosca: 0, t_sombra: 0, a_sombra: [0u32; 3], t_guarda: 0, a_guarda: [0u32; 3], guarda_em: 1,
+        t_mato: [0u32; 2], t_retrato: [0u32; 2], t_pele: 0, t_poro: 0, fotos_gente: [0u32; 30], corpos: [0u32; 2], pilhas: [Pilha_ {}; 4], t_ossos: 0, t_praca: 0, placas: [0u32; 2], reta: 0, fosca: 0, lado_sombra: sombra_do_aparelho(placa.Pagina.celular() == 1), t_sombra: 0, a_sombra: [0u32; 3], t_guarda: 0, a_guarda: [0u32; 3], guarda_em: 1,
         w: 0, h: 0, a_ms: 0, r_cor: 0, r_z: 0, a_cor: 0, t_cor: 0, rapido: placa.Pagina.celular() == 1, a_brilho: [0u32; 4], t_brilho: [0u32; 4], n: 0,
     }
     p.malhas_fixas()
@@ -203,31 +246,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         placa.Gl.tex_param(placa.T2, placa.WRAP_T, placa.BORDA)
         p.a_irr[k] = alvo_de(p.irr[k])
     }
-    p.t_sombra = placa.Gl.textura()
-    placa.Gl.liga_tex(0, placa.T2A, p.t_sombra)
-    placa.Gl.guarda_3d(placa.T2A, 1, placa.Z16, p.lado_sombra(), p.lado_sombra(), 3)
-    placa.Gl.tex_param(placa.T2A, placa.MIN, placa.LINEAR)
-    placa.Gl.tex_param(placa.T2A, placa.MAG, placa.LINEAR)
-    placa.Gl.tex_param(placa.T2A, placa.WRAP_S, placa.BORDA)
-    placa.Gl.tex_param(placa.T2A, placa.WRAP_T, placa.BORDA)
-    placa.Gl.tex_param(placa.T2A, 0x884C, 0x884E)
-    for k in 0..3u64 {
-        p.a_sombra[k] = placa.Gl.alvo()
-        placa.Gl.liga_alvo(placa.ALVO, p.a_sombra[k])
-        placa.Gl.alvo_camada(placa.FUNDO, p.t_sombra, k.to_i32())
-        placa.Gl.sem_cor()
-    }
-    p.t_guarda = placa.Gl.textura()
-    placa.Gl.liga_tex(0, placa.T2A, p.t_guarda)
-    placa.Gl.guarda_3d(placa.T2A, 1, placa.Z16, p.lado_sombra(), p.lado_sombra(), 3)
-    placa.Gl.tex_param(placa.T2A, placa.MIN, placa.NEAREST)
-    placa.Gl.tex_param(placa.T2A, placa.MAG, placa.NEAREST)
-    for k in 0..3u64 {
-        p.a_guarda[k] = placa.Gl.alvo()
-        placa.Gl.liga_alvo(placa.ALVO, p.a_guarda[k])
-        placa.Gl.alvo_camada(placa.FUNDO, p.t_guarda, k.to_i32())
-        placa.Gl.sem_cor()
-    }
+    p.monta_sombra()
     for k in 0..3u64 {
         p.t_ceu[k * 2] = placa.Gl.textura()
         p.t_ceu[k * 2 + 1] = placa.Gl.textura()
@@ -237,7 +256,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     for k in 0..PILHA {
         p.tiras[k] = placa.Gl.textura()
         let zero = if k < 10 { "0" } else { "" }
-        placa.Pagina.pede_foto((500 + k).to_u32(), "../mat/${if p.rapido { "c" } else { "m" }}/$zero$k.webp", p.tiras[k], placa.RGBA8)
+        placa.Pagina.pede_foto((500 + k).to_u32(), "../mat/c/$zero$k.webp", p.tiras[k], placa.RGBA8)
     }
     for k in 0..2u64 {
         p.placas[k] = placa.Gl.textura()
@@ -259,7 +278,15 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     p
 }
 
-pub fn Pintor.guarda_material(mut p: Pintor, k: u64) needs { placa.Gl } {
+/// A abertura usa as fotos de material com o relevo pela metade. No computador, depois de abrir, vem uma de cada vez a inteira, no mesmo lugar.
+pub fn Pintor.pede_inteira(mut p: Pintor, k: u64) needs { placa.Gl, placa.Pagina } {
+    if p.rapido || k >= PILHA { return }
+    p.tiras[k] = placa.Gl.textura()
+    let zero = if k < 10 { "0" } else { "" }
+    placa.Pagina.pede_foto(MATERIAL_INTEIRO + k.to_u32(), "../mat/m/$zero$k.webp", p.tiras[k], placa.RGBA8)
+}
+
+pub fn Pintor.guarda_material(mut p: Pintor, k: u64, inteira: bool) needs { placa.Gl } {
     if p.mat_a == 0 {
         p.pilhas[2] = Pilha_.nova(512, 512, PILHA.to_i32(), placa.SRGBA8, true, 6)
         // no celular o relevo e a aspereza vão com metade do lado. São quatro medidas que não andam juntas: comprimidas, o relevo mudaria
@@ -270,7 +297,7 @@ pub fn Pintor.guarda_material(mut p: Pintor, k: u64) needs { placa.Gl } {
     }
     for q in 0..2u64 {
         placa.Gl.usa(p.corta.p)
-        placa.Gl.u4f(p.corta.uj, q.to_f32(), if p.rapido { 1.0 } else { 0.0 }, 0.0, 0.0)
+        placa.Gl.u4f(p.corta.uj, q.to_f32(), if inteira { 0.0 } else { 1.0 }, 0.0, 0.0)
         p.pilhas[2 + q].pinta(p, k, p.tiras[k])
     }
     placa.Gl.apaga_tex(p.tiras[k])
@@ -729,14 +756,18 @@ pub fn Pintor.espalha_ceu(p: Pintor, k: u64, passo: i32) needs { placa.Gl } {
     placa.Gl.pontos(placa.TRI, 3)
 }
 
-pub fn Pintor.fecha(mut p: Pintor, tab: [f32], w: i32, h: i32, tonteira: f32) needs { placa.Gl } {
-    placa.Gl.liga_alvo(placa.ALVO_LE, p.a_ms)
-    placa.Gl.liga_alvo(placa.ALVO_ESCREVE, p.a_cor)
-    placa.Gl.copia_alvo(p.w, p.h, if p.funda { 1 } else { 0 })
-    placa.Gl.esquece_alvo()
-    placa.Gl.desliga(placa.PROFUNDIDADE)
-    placa.Gl.desliga(placa.FACES)
-    placa.Gl.liga_vao(p.nada)
+/// O que quem joga desligou em Opções. Cada um vale um bit, na ordem de EFEITOS em game/blood/ajustes.js.
+@derive(Copy)
+pub struct Sem { pub brilho: bool = false, pub cantos: bool = false, pub ar: bool = false, pub borrao: bool = false, pub reflexo: bool = false }
+
+pub fn Sem.de(b: u32) -> Sem { Sem { brilho: b & 1 != 0, cantos: b & 2 != 0, ar: b & 4 != 0, borrao: b & 8 != 0, reflexo: b & 16 != 0 } }
+
+pub fn apaga_brilho(a: u32) needs { placa.Gl } {
+    placa.Gl.liga_alvo(placa.ALVO, a)
+    placa.Gl.limpa(0x4000)
+}
+
+priv fn Pintor.brilha(p: Pintor) needs { placa.Gl } {
     placa.Gl.usa(p.desce.p)
     for k in 0..4u64 {
         let q = 4i32 << k.to_i32()
@@ -757,6 +788,17 @@ pub fn Pintor.fecha(mut p: Pintor, tab: [f32], w: i32, h: i32, tonteira: f32) ne
         placa.Gl.u4f(p.desce.uj, (q * 2).to_f32() / p.w.to_f32(), (q * 2).to_f32() / p.h.to_f32(), 0.0, 0.0)
         placa.Gl.pontos(placa.TRI, 3)
     }
+}
+
+pub fn Pintor.fecha(mut p: Pintor, tab: [f32], w: i32, h: i32, tonteira: f32, sem: Sem) needs { placa.Gl } {
+    placa.Gl.liga_alvo(placa.ALVO_LE, p.a_ms)
+    placa.Gl.liga_alvo(placa.ALVO_ESCREVE, p.a_cor)
+    placa.Gl.copia_alvo(p.w, p.h, if p.funda { 1 } else { 0 })
+    placa.Gl.esquece_alvo()
+    placa.Gl.desliga(placa.PROFUNDIDADE)
+    placa.Gl.desliga(placa.FACES)
+    placa.Gl.liga_vao(p.nada)
+    if sem.brilho { apaga_brilho(p.a_brilho[0]) } else { p.brilha() }
     placa.Gl.desliga(placa.MISTURA)
     placa.Gl.liga_alvo(placa.ALVO, 0)
     placa.Gl.janela(0, 0, w, h)

@@ -75,6 +75,12 @@
 .row input[type=checkbox]::after{content:"";position:absolute;top:50%;left:.18em;width:1.14em;height:1.14em;margin-top:-.57em;border-radius:50%;background:var(--cal);transition:transform .15s}
 .row input[type=checkbox]:checked{background:var(--siga);border-color:var(--siga)}.row input[type=checkbox]:checked::after{transform:translateX(1.3em);background:#fff}
 
+#ops [hidden]{display:none}#ops .nivel{margin:0 0 .75em}#ops .nota{font-size:.86em;color:var(--giz)}#ops .grupo>.nota{margin:.2em 0 .7em}
+#ops .grupos{flex:none;margin:0;padding:1em 1.7em .7em}#ops .corpo{padding-top:.7em}#ops :is(.grupos,.curto) button{flex:1 1 auto;white-space:nowrap}#ops .grupos button{font-size:.8em;letter-spacing:.05em}
+#ops .curto{flex:0 1 22em;margin:.3em 0}#ops .curto button{padding:.68em .3em;font-size:.76em;letter-spacing:.04em}#ops div.row{cursor:default}
+#recarrega button{padding:.5em .9em;margin-left:.4em;background:rgba(244,238,225,.06);border:1px solid var(--fio);border-radius:.6em;cursor:pointer;font-weight:700;color:var(--cal)}
+html.toque #ops .row{min-height:3.2em}html.toque #ops .curto{flex-basis:27em}html.toque #ops :is(.curto,.grupos) button{min-height:40px;padding:0 .5em;font-size:.72em;letter-spacing:0}html.toque #ops .grupos{padding:.8em 1em .6em;gap:.35em}html.toque #ops .curto{gap:.35em}html.toque #fps{right:calc(var(--sr) + 6px);top:calc(var(--st) + 2px)}html.toque #recarrega button{padding:.8em 1em}
+
 .ld{position:relative;width:min(56cqw,112cqh);display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:-5cqh}
 .ld .logo{width:100%}
 #load{display:flex;align-items:flex-end;justify-content:center;margin-top:2.2em;min-height:2.9em;max-width:36em;font-weight:500;font-size:1.2em;line-height:1.4;text-wrap:balance}
@@ -92,4 +98,5 @@
 :where(html:not(.deitado)) .vaga{left:4cqw;right:4cqw;width:auto;top:3cqh;bottom:3cqh;align-items:center}:where(html:not(.deitado)) #menu:has(.tab.on) .mn{visibility:hidden}
 :where(html:not(.deitado)) .ld{width:84cqw}:where(html:not(.deitado)) .dica{flex-direction:column;align-items:center;gap:.3em;text-align:center}:where(html:not(.deitado)) .pe>.so-tecla{display:none}
 }
+@media (max-width:600px){:where(html:not(.deitado)) #ops div.row{flex-wrap:wrap;gap:0;padding:.35em 0}:where(html:not(.deitado)) #ops .curto{flex:1 0 100%}}
 @media (prefers-reduced-motion:reduce){.tab{animation:none}#menu nav button,#menu nav button::before,.fundo img{transition:none}}

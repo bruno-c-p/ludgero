@@ -44,3 +44,10 @@ test('what the game does not use is refused, not mistranslated', () => {
   assert.throws(() => toVulkan(VERTEX, fragment('o=vec4(gl_PointCoord,0.,1.);')), /unsupported gl_PointCoord/);
   assert.throws(() => toVulkan(VERTEX, fragment('o=s.v;', 'struct S{vec4 v;};')), /unsupported struct/);
 });
+test('attributes of one or two numbers can carry 32-bit integers in halves', () => {
+  const { vertex } = toVulkan('#version 300 es\nlayout(location=0) in vec4 aP;layout(location=3) in vec2 aA;out vec2 vU;void main(){vU=aA;gl_Position=aP;}', fragment('o=vec4(vU,0.,1.);'));
+  assert.match(vertex, /location=3\) in vec4 in_aA;/); assert.match(vertex, /if\(RANGE_3<0\.0\)aA=vec2\(from_halves\(in_aA\.xy\),from_halves\(in_aA\.zw\)\)/);
+  assert.match(vertex, /location=0\) in vec4 in_aP;/); assert.doesNotMatch(vertex, /RANGE_0<0/); assert.equal(vertex.split('float from_halves').length, 2);
+  const back = v => { const [lo, hi] = [v & 65535, v >>> 16].map(h => Math.floor(Math.fround(h / 65535) * 65535 + .5)); return Math.fround((hi >= 32768 ? hi - 65536 : hi) * 65536 + lo); };
+  for (const v of [0, 1, -1, 65535, 65536, -65536, 1234567, -7654321, 2 ** 31 - 1, -(2 ** 31)]) assert.equal(back(v), Math.fround(v));
+});

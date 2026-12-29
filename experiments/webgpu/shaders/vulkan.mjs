@@ -8,6 +8,8 @@
 // - constant 0 (HALF_Z) is 1 when the draw uses GL's -1..1 depth.
 // - constant 1 + location is the integer range (255, 32767...) of an attribute that WebGL read as a plain integer. WebGPU cannot
 //   turn integers into floats when it fetches them, so they come in normalized and are scaled back here. 0 leaves it alone.
+//   -1 is for 32-bit integers, which have no normalized format: each comes in as two unorm16 halves, low half first. That is why
+//   attributes of one or two numbers are declared as vec4.
 import { closing, parse, preprocess, print, reachable, splitCommas } from './glsl.mjs';
 
 const SAMPLER = /^(u?)sampler(2D|2DArray)(Shadow)?$/;
@@ -70,6 +72,10 @@ function calleesFirst(functions) {
   functions.forEach(visit);
   return order;
 }
+
+// a 32-bit integer from its two halves, rounded once, as the GL conversion to float is
+const INTEGER = 'float from_halves(vec2 h){h=floor(h*65535.0+0.5);return (h.y>=32768.0?h.y-65536.0:h.y)*65536.0+h.x;}';
+const HALVES = { float: ['.x', v => `from_halves(${v}.xy)`], vec2: ['.xy', v => `vec2(from_halves(${v}.xy),from_halves(${v}.zw))`] };
 
 const BUILTIN = { gl_VertexID: ['int', '(', 'gl_VertexIndex', ')'], gl_InstanceID: ['int', '(', 'gl_InstanceIndex', ')'] };
 const BIAS = 'sample_bias_'; // naga's GLSL reader has no bias on array textures; wgsl() turns these stubs into textureSampleBias
@@ -140,8 +146,11 @@ export function toVulkan(vertexSource, fragmentSource) {
     const before = [], after = [];
     for (const d of list) {
       if (d.kind === 'in' && isVertex) {
-        out.push(`layout(constant_id=${d.location + 1}) const float RANGE_${d.location}=0.0;`, `layout(location=${d.location}) in ${d.type} in_${d.name};`, `${text(d)};`);
-        before.push(`${d.name}=RANGE_${d.location}>0.0?floor(in_${d.name}*RANGE_${d.location}+0.5):in_${d.name};`);
+        const wide = HALVES[d.type];
+        out.push(`layout(constant_id=${d.location + 1}) const float RANGE_${d.location}=0.0;`, `layout(location=${d.location}) in ${wide ? 'vec4' : d.type} in_${d.name};`, `${text(d)};`);
+        const range = `RANGE_${d.location}`, value = `in_${d.name}${wide ? wide[0] : ''}`;
+        before.push(`${wide ? `if(${range}<0.0)${d.name}=${wide[1](`in_${d.name}`)};else ` : ''}${d.name}=${range}>0.0?floor(${value}*${range}+0.5):${value};`);
+        if (wide) out.push(INTEGER);
       } else if (d.kind === 'in' || d.kind === 'out' && isVertex) {
         const at = varyings.get(d.name), flat = fragment.find(v => v.kind === 'in' && v.name === d.name)?.flat || d.type === 'int';
         out.push(at === undefined ? `${text(d)};` : `layout(location=${at}) ${flat ? 'flat ' : ''}${d.kind} ${text(d)};`);
@@ -152,6 +161,7 @@ export function toVulkan(vertexSource, fragmentSource) {
     for (const d of calleesFirst(list.filter(d => d.kind === 'function'))) functions.push(`${d.type} ${d.name === 'main' ? 'game_main' : d.name}(${d.params.map(p => `${p.mode} ${text(p)}`).join(',')})${print(body(d.body))}`);
     for (const [name, t] of stubs) out.push(`vec4 ${name}(${/Array/.test(t.type) ? 'vec3' : 'vec2'} u,float b){return vec4(u.x,b,u.y,0.0);}`);
     if (isVertex) after.push('gl_Position.y=-gl_Position.y;', 'if(HALF_Z>0.5)gl_Position.z=(gl_Position.z+gl_Position.w)*0.5;');
+    if (out.includes(INTEGER)) out.splice(1, out.length, INTEGER, ...out.slice(1).filter(l => l !== INTEGER));
     out.push(...functions, `void main(){${before.join('')}game_main();${after.join('')}}`);
     return out.join('\n');
   };

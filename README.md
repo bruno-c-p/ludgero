@@ -145,6 +145,7 @@ node tests/blood/animal_sounds.mjs  # no bird, cricket, frog or idle cow in the 
 node tests/blood/android.mjs      # opens as on an Android with a limited GPU, and compares with an ordinary phone
 node tests/blood/arvores.mjs      # the light phone mesh must not remove a tree, shrub or nearby part
 node tests/blood/trajes.mjs       # intact, damaged and complete car: the three programs render the same as the earlier single program
+node tests/blood/far_colour.mjs   # on the light path a vehicle keeps its colour when it changes to the far mesh
 node tests/blood/pausa.mjs        # when paused the game stops rendering, resumes when needed, and never stops in a room
 node tests/blood/lost_gpu.mjs     # an Android that loses the GPU while opening says so and reopens by itself
 node tests/blood/slow_shaders.mjs # the page stays alive while a slow GPU builds the programs one at a time, like Firefox on Windows

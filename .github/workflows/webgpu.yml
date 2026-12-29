@@ -2,7 +2,7 @@ name: WebGPU shaders
 # Experimental and not a required check: production draws with WebGL 2 only.
 on:
   pull_request:
-    paths: ['experiments/webgpu/**', 'game/blood/jogo.wasm', 'provas/desenho/banca.mjs', '.github/workflows/webgpu.yml']
+    paths: ['experiments/webgpu/**', 'blood/**', 'provas/desenho/banca.mjs', '.github/actions/blood/**', '.github/workflows/webgpu.yml']
 permissions:
   contents: read
 concurrency: { group: 'webgpu-${{ github.ref }}', cancel-in-progress: true }
@@ -23,6 +23,7 @@ jobs:
         with: { path: ~/.cargo/bin/naga, key: 'naga-${{ env.NAGA_VERSION }}-ubuntu-24.04' }
       - if: steps.naga.outputs.cache-hit != 'true'
         run: cargo install naga-cli --version "$NAGA_VERSION" --locked
+      - uses: ./.github/actions/wasm
       - run: pipx install uv==0.14.0 # the headless session opens one photo with Pillow through uv
       - run: node --test experiments/webgpu/test/*.test.mjs
       - run: node experiments/webgpu/build-wgsl.mjs
@@ -31,3 +32,20 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.66.1
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
           NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/check-browser.mjs --software --modules
+  culling:
+    name: GPU culling loses nothing that the engine draws
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - uses: ./.github/actions/wasm
+      - uses: ./.github/actions/blood
+      - run: pipx install uv==0.14.0 # the headless session opens one photo with Pillow through uv
+      - name: Check one place on a software GPU, without times
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.66.1
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/culling.mjs --software --rounds=0 --place=1

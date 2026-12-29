@@ -1,8 +1,8 @@
 import fs from 'fs';
-const R = new URL('../../game/', import.meta.url), le = f => fs.readFileSync(new URL(f, R), 'utf8'); let t = le('index.html');
-const troca = (de, por) => { const n = t.split(de).length - 1; if (n !== 1) throw Error(`${n} vezes na página: ${de}`); t = t.replace(de, () => por); };
-const a = t.indexOf('<script type="importmap">'), b = t.lastIndexOf('</body>'); if (a < 0 || b < a) throw Error('a página do jogo mudou: não achei os scripts');
-const DESENHOS = {
+const R = new URL('../../game/', import.meta.url), read = f => fs.readFileSync(new URL(f, R), 'utf8'); let t = read('index.html');
+const swap = (from, to) => { const n = t.split(from).length - 1; if (n !== 1) throw Error(`${n} times in the page: ${from}`); t = t.replace(from, () => to); };
+const a = t.indexOf('<script type="importmap">'), b = t.lastIndexOf('</body>'); if (a < 0 || b < a) throw Error('the game page changed: could not find the scripts');
+const ICONS = {
   soco: 'M7 11V8.5a1.5 1.5 0 0 1 3 0V11m0-3.5V7a1.5 1.5 0 0 1 3 0v4m0-3a1.5 1.5 0 0 1 3 0v5.5c0 3.6-2.4 6.5-6 6.5s-6-2.5-6-6v-2a1.5 1.5 0 0 1 3 0',
   tiro: 'M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5M12 12h.01M17.5 12a5.5 5.5 0 1 1-11 0a5.5 5.5 0 0 1 11 0',
   mira: 'M8 4H4v4M16 4h4v4M8 20H4v-4M16 20h4v-4M12 12h.01',
@@ -22,7 +22,7 @@ const DESENHOS = {
   volta: 'M12 4v10M7 10l5 5 5-5M5 20h14',
   nada: 'M3 16c1.500-1.500 3-1.500 4.500 0s3 1.500 4.500 0 3-1.500 4.500 0 3 1.500 4.500 0M3 20c1.500-1.500 3-1.500 4.500 0s3 1.500 4.500 0 3-1.500 4.500 0 3 1.500 4.500 0M6 12l5-4 3 3 3.500-1M18 6a1.500 1.500 0 1 1-3 0a1.500 1.500 0 0 1 3 0',
 };
-const BOTOES = [
+const BUTTONS = [
   ['g', 'Fogo', 'pe', 'soco', 'Soco'], ['a1', 'Space', 'pe arma', 'pula', 'Pular'], ['a2', 'KeyQ', 'pe', 'arma', 'Arma'], ['a3', 'KeyZ', 'pe', 'drone', 'Drone'],
   ['g fogo', 'Fogo', 'arma', 'tiro', 'Atirar'], ['a2', 'Mira', 'arma', 'mira', 'Mira'], ['a3', 'KeyQ', 'arma', 'guarda', 'Guardar'],
   ['g', 'Space', 'carro moto', 'freio', 'Freio'], ['a1', 'KeyH', 'carro', 'buzina', 'Buzina'], ['a2', 'KeyL', 'carro', 'farol', 'Farol'], ['a3', 'KeyC', 'carro moto carona', 'camera', 'Câmera'],
@@ -31,19 +31,19 @@ const BOTOES = [
   ['g', 'ShiftLeft', 'agua', 'nada', 'Rápido'],
   ['topo', 'KeyF', 'carro moto carona', 'sai', 'Sair'], ['pausa', 'KeyP', 'pe arma agua carro moto carona voo', 'pausa', 'Pausa'],
 ];
-const botoes = `<svg class="molde" aria-hidden="true">${Object.entries(DESENHOS).map(([n, d]) => `<symbol id="d-${n}" viewBox="0 0 24 24"><path d="${d}"/></symbol>`).join('')}</svg><div class="b">`
-  + BOTOES.map(([lugar, k, q, d, nome]) => `<button class="${lugar}" data-k="${k}" data-q="${q}" aria-label="${nome}"><svg aria-hidden="true"><use href="#d-${d}"/></svg><span>${nome}</span></button>`).join('')
+const buttons = `<svg class="molde" aria-hidden="true">${Object.entries(ICONS).map(([n, d]) => `<symbol id="d-${n}" viewBox="0 0 24 24"><path d="${d}"/></symbol>`).join('')}</svg><div class="b">`
+  + BUTTONS.map(([slot, k, q, d, name]) => `<button class="${slot}" data-k="${k}" data-q="${q}" aria-label="${name}"><svg aria-hidden="true"><use href="#d-${d}"/></svg><span>${name}</span></button>`).join('')
   + '<button id="entra" data-k="KeyF" data-q="pe arma agua"><i></i><b>Entrar</b><small></small></button></div>';
-t = t.slice(0, a) + botoes + `<div id="st"><i></i></div><div id="mapat"><button type="button">Ir pra lá</button><button type="button">Fechar</button></div>
+t = t.slice(0, a) + buttons + `<div id="st"><i></i></div><div id="mapat"><button type="button">Ir pra lá</button><button type="button">Fechar</button></div>
 <script type="importmap">{"imports":{"../js/pedalada.js":"./pedalada.js"}}</script><script>
 {let n=0,t=0;try{n=+sessionStorage.ludgero_volta||0}catch{}const f=x=>{if(window.VIVA||t||x.target.tagName&&x.target.tagName!=='SCRIPT')return;t=setTimeout(()=>{if(window.VIVA)return;if(n<3&&navigator.onLine!==false)try{sessionStorage.ludgero_volta=n+1;return location.reload()}catch{}const l=document.getElementById('load');if(l)l.textContent='Não consegui abrir o jogo. Vê a internet e recarrega a página.'},1500*(n+1))};addEventListener('error',f,true)}</script><script type="module" src="~/js/mudanca.js"></script><script type="module" src="ponte.js"></script><script type="module" src="~/js/menu.js"></script>
 ` + t.slice(b);
 t = t.replace(/<script>\/\* o jogo agora[\s\S]*?<\/script>/, '');
 t = t.replaceAll('"./', '"../').replaceAll('"~/', '"../').replace('"../pedalada.js"', '"./pedalada.js"');
 t = t.replace(/<style>[\s\S]*?<\/style>/, s => s.replace(/(\d)v([hw])\b/g, '$1cq$2'));
-troca('<link rel="manifest" href="../manifest.webmanifest">', '<link rel="manifest" href="manifest.webmanifest"><script src="tela.js"></script>');
-troca('<div id="game"></div>', '<div id="game"><canvas id="tela"></canvas></div>'); troca('</head>', '<link rel="stylesheet" href="../drone.css"><link rel="stylesheet" href="dedo.css"></head>');
-troca('<div class="pe"><span class="so-tecla"><kbd>↑', '<div class="pe"><span class="so-barra">Tela cheia: Compartilhar, Adicionar à Tela de Início</span><span class="so-tecla"><kbd>↑');
-troca('<label class="row"><span class="titulo">Sensibilidade', '<label class="row"><span class="titulo">Escala de resolução <b id="escn"></b></span><input id="esc" type="range" min="30" max="100" step="1"></label><label class="row"><span class="titulo">Sensibilidade');
+swap('<link rel="manifest" href="../manifest.webmanifest">', '<link rel="manifest" href="manifest.webmanifest"><script src="tela.js"></script>');
+swap('<div id="game"></div>', '<div id="game"><canvas id="tela"></canvas></div>'); swap('</head>', '<link rel="stylesheet" href="../drone.css"><link rel="stylesheet" href="dedo.css"></head>');
+swap('<div class="pe"><span class="so-tecla"><kbd>↑', '<div class="pe"><span class="so-barra">Tela cheia: Compartilhar, Adicionar à Tela de Início</span><span class="so-tecla"><kbd>↑');
+swap('<label class="row"><span class="titulo">Sensibilidade', '<label class="row"><span class="titulo">Escala de resolução <b id="escn"></b></span><input id="esc" type="range" min="30" max="100" step="1"></label><label class="row"><span class="titulo">Sensibilidade');
 t = t.replace(/<dl class="teclas so-dedo">[\s\S]*?<\/dl>/, '<dl class="teclas so-dedo"><dt><b>Lado esquerdo</b></dt><dd>andar, e até a borda corre; no veículo, vira, acelera pra cima e freia pra baixo</dd><dt><b>Lado direito</b></dt><dd>arrasta pra olhar</dd><dt><b>Soco e Atirar</b></dt><dd>o botão grande; segura e arrasta o dedo pra mirar sem soltar</dd><dt><b>Mira</b></dt><dd>um toque liga, outro desliga</dd><dt><b>Entrar</b></dt><dd>aparece perto de carro, moto e bicicleta; fica vermelho e vira Roubar quando tem gente dentro</dd><dt><b>Na água</b></dt><dd>o direcional nada, e até a borda ou segurando Rápido vai mais depressa</dd><dt><b>Freio</b></dt><dd>freio de mão</dd><dt><b>Grau</b></dt><dd>segura e acelera pra empinar a moto</dd><dt><b>Drone</b></dt><dd>solta o drone; no ar, Sobe e Desce mudam a altura e Recolher chama de volta</dd><dt><b>Mapinha</b></dt><dd>toca pra abrir o mapa e viajar rápido</dd></dl>');
 fs.writeFileSync(new URL('blood/index.html', R), t);

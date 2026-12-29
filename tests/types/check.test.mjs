@@ -12,6 +12,7 @@ test('reads the output of the compiler, and refuses an error in the settings', (
   assert.deepEqual(parse("game/a.js(3,7): error TS2339: Property 'x' does not exist.\n  more detail\n"), [{ file: 'game/a.js', line: 3, column: 7, code: 'TS2339', message: "Property 'x' does not exist." }]);
   assert.throws(() => parse("error TS5023: Unknown compiler option 'x'."));
 });
+test('imports lose an empty checksum, as git keeps it', () => assert.equal(plain("import('./a.js?v=')"), "import('./a.js')"));
 test('imports lose the checksum and nothing else', () => assert.equal(plain("import { a } from './a.js?v=0123abcdef45'; fetch('b.json?v=1');"), "import { a } from './a.js'; fetch('b.json?v=1');"));
 test('finds a type comment that the compiler would ignore', () => {
   assert.equal(ignored('a.js', 'let a = 1; /** @type {string} */ let b;').length, 1);

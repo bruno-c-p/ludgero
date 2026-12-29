@@ -2,126 +2,126 @@ import glob, gzip, json, math, os, re, struct
 from concurrent.futures import ThreadPoolExecutor
 import deflate
 
-AQUI = os.path.dirname(os.path.abspath(__file__))
-B = os.path.join(AQUI, '../../game/blood/')
+HERE = os.path.dirname(os.path.abspath(__file__))
+B = os.path.join(HERE, '../../game/blood/')
 X, Z = 41.2, -27.8
-FOLGA = 1.1
-PARTE = 200_000
+MARGIN = 1.1
+PART_SIZE = 200_000
 
 
-def blood(nome):
-    return open(os.path.join(AQUI, '../../blood/jogo', nome)).read()
+def blood(name):
+    return open(os.path.join(HERE, '../../blood/jogo', name)).read()
 
 
-def le(f):
+def read_file(f):
     d = open(B + f, 'rb').read()
     n = struct.unpack('<I', d[:4])[0]
     t = d[4:4 + n]
     return json.loads(gzip.decompress(t) if t[:2] == b'\x1f\x8b' else t), d[4 + n:]
 
 
-def aperta(d):
+def recompress(d):
     if d[:2] != b'\x1f\x8b':
         return d
     z = deflate.gzip_compress(gzip.decompress(d), 12)
     return z if len(z) < len(d) else d
 
 
-def grava(f, j, corpo):
+def save_file(f, j, body):
     t = deflate.gzip_compress(json.dumps(j, separators=(',', ':'), ensure_ascii=False).encode(), 12)
-    open(B + f, 'wb').write(struct.pack('<I', len(t)) + t + corpo)
+    open(B + f, 'wb').write(struct.pack('<I', len(t)) + t + body)
 
 
-def longe(c):
+def distance(c):
     return math.hypot(max(c[0] - X, X - c[1], 0), max(c[4] - Z, Z - c[5], 0))
 
 
-def muda(q, corpo, para):
+def move(q, body, target):
     if isinstance(q, dict):
         if 'at' in q and 't' in q:
-            d = aperta(corpo[q['at']:q['at'] + q['t']])
-            q['at'], q['t'] = len(para), len(d)
-            para.extend(d)
+            d = recompress(body[q['at']:q['at'] + q['t']])
+            q['at'], q['t'] = len(target), len(d)
+            target.extend(d)
         else:
             for v in q.values():
-                muda(v, corpo, para)
+                move(v, body, target)
     elif isinstance(q, list):
         for v in q:
-            muda(v, corpo, para)
+            move(v, body, target)
 
 
-def detalhe():
-    j, corpo = le('detalhe.bin')
-    outros = {int(os.path.basename(f)[:-4]): open(f, 'rb').read() for f in glob.glob(B + 'detalhe/*.bin')}
-    ate = [float(x) for x in re.search(r'const ATE: \[f32; \d+\] = \[(.*?)\]', blood('detalhe.blood'))[1].split(',')]
-    perto, partes, lugar = bytearray(), [], {}
+def split_detail():
+    j, body = read_file('detalhe.bin')
+    others = {int(os.path.basename(f)[:-4]): open(f, 'rb').read() for f in glob.glob(B + 'detalhe/*.bin')}
+    reach = [float(x) for x in re.search(r'const ATE: \[f32; \d+\] = \[(.*?)\]', blood('detalhe.blood'))[1].split(',')]
+    near, parts, slot = bytearray(), [], {}
 
     for k, v in j.items():
         if k != 'blocos':
-            muda(v, corpo, perto)
+            move(v, body, near)
     for q in j['blocos']:
         l = q.pop('l', None)
-        d = aperta((corpo if l is None else outros[l])[q['at']:q['at'] + q['t']])
-        c, para = q['c'], perto
-        if longe(c) > (ate[q['k']] + 40) * FOLGA:
+        d = recompress((body if l is None else others[l])[q['at']:q['at'] + q['t']])
+        c, target = q['c'], near
+        if distance(c) > (reach[q['k']] + 40) * MARGIN:
             v = (c[0] + c[1]) // 1024, (c[4] + c[5]) // 1024
-            if v not in lugar:
-                lugar[v] = len(partes)
-                partes.append(bytearray())
-            q['l'] = lugar[v]
-            para = partes[lugar[v]]
-        q['at'], q['t'] = len(para), len(d)
-        para.extend(d)
-    grava('detalhe.bin', j, bytes(perto))
+            if v not in slot:
+                slot[v] = len(parts)
+                parts.append(bytearray())
+            q['l'] = slot[v]
+            target = parts[slot[v]]
+        q['at'], q['t'] = len(target), len(d)
+        target.extend(d)
+    save_file('detalhe.bin', j, bytes(near))
     os.makedirs(B + 'detalhe', exist_ok=True)
     for f in glob.glob(B + 'detalhe/*.bin'):
         os.remove(f)
-    for k, d in enumerate(partes):
+    for k, d in enumerate(parts):
         open(f'{B}detalhe/{k}.bin', 'wb').write(d)
-    print('detalhe', os.path.getsize(B + 'detalhe.bin'), 'e', len(partes), 'vizinhanças com', sum(map(len, partes)))
+    print('detalhe', os.path.getsize(B + 'detalhe.bin'), 'and', len(parts), 'neighborhoods with', sum(map(len, parts)))
 
 
-def piso():
-    j, corpo = le('pele.bin')
-    partes = [open(f'{B}piso/{k}.bin', 'rb').read() for k in range(j['partes'])]
-    ate = [float(x) for x in re.findall(r'=> Couro \{ ate: ([\d.]+)', blood('pele.blood'))]
-    abre = float(re.search(r'const PISO_ABRINDO: f32 = ([\d.]+)', blood('piso.blood'))[1])
-    dados = [partes[q['p']][q['at']:q['at'] + q['t']] for q in j['blocos']]
-    assert all(len(d) == q['t'] for d, q in zip(dados, j['blocos']))
+def split_floor():
+    j, body = read_file('pele.bin')
+    parts = [open(f'{B}piso/{k}.bin', 'rb').read() for k in range(j['partes'])]
+    reach = [float(x) for x in re.findall(r'=> Couro \{ ate: ([\d.]+)', blood('pele.blood'))]
+    opening = float(re.search(r'const PISO_ABRINDO: f32 = ([\d.]+)', blood('piso.blood'))[1])
+    data = [parts[q['p']][q['at']:q['at'] + q['t']] for q in j['blocos']]
+    assert all(len(d) == q['t'] for d, q in zip(data, j['blocos']))
     with ThreadPoolExecutor() as p:
-        dados = list(p.map(aperta, dados))
-    for d, q in zip(dados, j['blocos']):
+        data = list(p.map(recompress, data))
+    for d, q in zip(data, j['blocos']):
         q['t'] = len(d)
-    novo = bytearray()
-    muda(j['mapas'], corpo, novo)
+    packed = bytearray()
+    move(j['mapas'], body, packed)
 
-    def ordem(i):
+    def order(i):
         q = j['blocos'][i]
         c = q['c']
-        d = longe(c)
-        if d <= (min(ate[q['k']], abre) + 40) * FOLGA:
+        d = distance(c)
+        if d <= (min(reach[q['k']], opening) + 40) * MARGIN:
             return 0, 0, 0, d
         return 1, (c[0] + c[1]) // 768, (c[4] + c[5]) // 768, d
 
-    novas, antes = [], None
-    for i in sorted(range(len(dados)), key=ordem):
-        o = ordem(i)[:3]
-        if o != antes or len(novas[-1]) + len(dados[i]) > PARTE:
-            novas.append(bytearray())
-            antes = o
+    groups, previous = [], None
+    for i in sorted(range(len(data)), key=order):
+        o = order(i)[:3]
+        if o != previous or len(groups[-1]) + len(data[i]) > PART_SIZE:
+            groups.append(bytearray())
+            previous = o
         q = j['blocos'][i]
-        q['p'], q['at'] = len(novas) - 1, len(novas[-1])
-        novas[-1].extend(dados[i])
+        q['p'], q['at'] = len(groups) - 1, len(groups[-1])
+        groups[-1].extend(data[i])
     for f in glob.glob(B + 'piso/*.bin'):
         os.remove(f)
-    for k, d in enumerate(novas):
+    for k, d in enumerate(groups):
         open(f'{B}piso/{k}.bin', 'wb').write(d)
-    j['partes'] = len(novas)
-    grava('pele.bin', j, bytes(novo))
-    n = 1 + max(q['p'] for i, q in enumerate(j['blocos']) if ordem(i)[0] == 0)
-    print('piso', len(novas), 'pedaços; a abertura pede', n, 'com', sum(map(len, novas[:n])), 'bytes; pele.bin', os.path.getsize(B + 'pele.bin'))
+    j['partes'] = len(groups)
+    save_file('pele.bin', j, bytes(packed))
+    n = 1 + max(q['p'] for i, q in enumerate(j['blocos']) if order(i)[0] == 0)
+    print('piso', len(groups), 'chunks; startup asks for', n, 'with', sum(map(len, groups[:n])), 'bytes; pele.bin', os.path.getsize(B + 'pele.bin'))
 
 
 if __name__ == '__main__':
-    detalhe()
-    piso()
+    split_detail()
+    split_floor()

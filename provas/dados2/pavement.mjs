@@ -2,7 +2,7 @@ import fs from 'fs'; import zlib from 'zlib'; import { fileURLToPath } from 'url
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)), G = ROOT + 'game/blood/', MUTATED = process.argv.includes('--muta');
 const world = fs.readFileSync(ROOT + 'blood/jogo/mundo.blood', 'utf8'), constant = n => +world.match(new RegExp(`const ${n}: \\w+ = (-?[\\d.]+)`))[1];
 const X0 = constant('X0'), Z0 = constant('Z0'), LX = constant('LADO_X'), LZ = constant('LADO_Z');
-const splitter = fs.readFileSync(ROOT + 'pipeline/blood/reparte.py', 'utf8'), XI = +splitter.match(/X, Z = ([-\d.]+), ([-\d.]+)/)[1], ZI = +splitter.match(/X, Z = ([-\d.]+), ([-\d.]+)/)[2], SLACK = +splitter.match(/FOLGA = ([\d.]+)/)[1];
+const splitter = fs.readFileSync(ROOT + 'pipeline/blood/reparte.py', 'utf8'), XI = +splitter.match(/X, Z = ([-\d.]+), ([-\d.]+)/)[1], ZI = +splitter.match(/X, Z = ([-\d.]+), ([-\d.]+)/)[2], SLACK = +splitter.match(/MARGIN = ([\d.]+)/)[1];
 const NEIGHBOURHOOD = +splitter.match(/\(c\[0\] \+ c\[1\]\) \/\/ (\d+), \(c\[4\] \+ c\[5\]\) \/\/ \d+, d$/m)[1];
 const REACH = [...fs.readFileSync(ROOT + 'blood/jogo/pele.blood', 'utf8').matchAll(/=> Couro \{ ate: ([\d.]+)/g)].map(m => +m[1]), OPENING = +fs.readFileSync(ROOT + 'blood/jogo/piso.blood', 'utf8').match(/const PISO_ABRINDO: f32 = ([\d.]+)/)[1];
 const distance = c => Math.hypot(Math.max(c[0] - XI, XI - c[1], 0), Math.max(c[4] - ZI, ZI - c[5], 0));

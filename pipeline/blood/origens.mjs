@@ -1,48 +1,48 @@
 import { execFileSync } from 'node:child_process'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-const RAIZ = fileURLToPath(new URL('../..', import.meta.url)), git = (...a) => execFileSync('git', a, { cwd: RAIZ, encoding: 'utf8', maxBuffer: 1 << 28 }).trim();
-const linhas = s => s ? s.split('\n') : [], memo = new Map(), uma = (k, f) => memo.has(k) ? memo.get(k) : (memo.set(k, f()), memo.get(k));
-const arquivos = rev => uma('ls ' + rev, () => new Set(linhas(git('ls-tree', '-r', '--name-only', rev))));
-const texto = (rev, f) => uma(rev + ':' + f, () => git('show', `${rev}:${f}`));
-const casa = (rev, p) => { if (!p.includes('*')) return arquivos(rev).has(p) ? [p] : []; const d = path.posix.dirname(p), r = new RegExp('^' + path.posix.basename(p).split('*').map(s => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*') + '$');
-  return [...arquivos(rev)].filter(f => path.posix.dirname(f) === d && r.test(path.posix.basename(f))); };
+const ROOT = fileURLToPath(new URL('../..', import.meta.url)), git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 }).trim();
+const lines = s => s ? s.split('\n') : [], memo = new Map(), once = (k, f) => memo.has(k) ? memo.get(k) : (memo.set(k, f()), memo.get(k));
+const files = rev => once('ls ' + rev, () => new Set(lines(git('ls-tree', '-r', '--name-only', rev))));
+const text = (rev, f) => once(rev + ':' + f, () => git('show', `${rev}:${f}`));
+const matches = (rev, p) => { if (!p.includes('*')) return files(rev).has(p) ? [p] : []; const d = path.posix.dirname(p), r = new RegExp('^' + path.posix.basename(p).split('*').map(s => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*') + '$');
+  return [...files(rev)].filter(f => path.posix.dirname(f) === d && r.test(path.posix.basename(f))); };
 const IMPORT = /(?:^|[;\s])(?:import|export)\s[^;'"`]*?from\s*['"](\.[^'"]+)['"]|(?:^|[;\s])import\s*\(?\s*['"](\.[^'"]+)['"]/g;
-const imports = (rev, f, vistos = new Set()) => { if (vistos.has(f) || !arquivos(rev).has(f)) return vistos; vistos.add(f);
-  if (/\.m?js$/.test(f)) for (const m of texto(rev, f).matchAll(IMPORT)) imports(rev, path.posix.join(path.posix.dirname(f), m[1] || m[2]), vistos); return vistos; };
-const acha = (rev, u) => ['pipeline/gerador', 'game'].map(r => r + u).find(f => arquivos(rev).has(f));
-export const entradas = (T, rev, nome) => { const g = T.geradores[nome];
-  return new Set([...imports(rev, 'pipeline/blood/' + nome), ...[...(g.le || []), ...Object.keys(g.para || {})].flatMap(p => casa(rev, p)), ...(g.pagina || []).map(u => acha(rev, u)).filter(Boolean)]); };
+const imports = (rev, f, seen = new Set()) => { if (seen.has(f) || !files(rev).has(f)) return seen; seen.add(f);
+  if (/\.m?js$/.test(f)) for (const m of text(rev, f).matchAll(IMPORT)) imports(rev, path.posix.join(path.posix.dirname(f), m[1] || m[2]), seen); return seen; };
+const findModule = (rev, u) => ['pipeline/gerador', 'game'].map(r => r + u).find(f => files(rev).has(f));
+export const inputs = (T, rev, name) => { const g = T.generators[name];
+  return new Set([...imports(rev, 'pipeline/blood/' + name), ...[...(g.reads || []), ...Object.keys(g.targets || {})].flatMap(p => matches(rev, p)), ...(g.page || []).map(u => findModule(rev, u)).filter(Boolean)]); };
 
-export function tabela(T, rev) {
-  const e = [], scripts = [...arquivos(rev)].filter(f => /^pipeline\/blood\/[^/]+\.(mjs|py)$/.test(f)).map(f => path.posix.basename(f));
-  for (const f of scripts) if (!T.geradores[f] && !T.fora[f]) e.push(`pipeline/blood/${f} não está em pipeline/blood/origens.json. Se ele grava arquivo para o jogo, ponha-o em "geradores" com o que grava ("saidas", a principal primeiro), o comando que refaz ("refaz") e o que ele lê além dos imports com caminho fixo ("le" para arquivos, "pagina" para módulos do jogo antigo que ele usa no navegador). Se não grava, ponha em "fora" com o porquê.`);
-  for (const [nome, g] of Object.entries(T.geradores)) {
-    if (!scripts.includes(nome)) e.push(`origens.json cita ${nome}, que não existe em pipeline/blood.`);
-    for (const p of [...g.saidas, ...(g.le || []), ...Object.entries(g.para || {}).flat()]) if (!casa(rev, p).length) e.push(`${nome}: não achei ${p}. Se ele mudou de nome ou saiu, atualize pipeline/blood/origens.json.`);
-    for (const u of g.pagina || []) if (!acha(rev, u)) e.push(`${nome}: não achei ${u} em pipeline/gerador nem em game. Se ele mudou de nome ou saiu, atualize "pagina" em pipeline/blood/origens.json.`);
+export function checkTable(T, rev) {
+  const e = [], scripts = [...files(rev)].filter(f => /^pipeline\/blood\/[^/]+\.(mjs|py)$/.test(f)).map(f => path.posix.basename(f));
+  for (const f of scripts) if (!T.generators[f] && !T.excluded[f]) e.push(`pipeline/blood/${f} is not in pipeline/blood/origens.json. If it writes a file for the game, add it to "generators" with what it writes ("outputs", the main one first), the command that rebuilds it ("rebuild") and what it reads besides imports with a fixed path ("reads" for files, "page" for old game modules it uses in the browser). If it writes nothing, add it to "excluded" with the reason.`);
+  for (const [name, g] of Object.entries(T.generators)) {
+    if (!scripts.includes(name)) e.push(`origens.json names ${name}, which does not exist in pipeline/blood.`);
+    for (const p of [...g.outputs, ...(g.reads || []), ...Object.entries(g.targets || {}).flat()]) if (!matches(rev, p).length) e.push(`${name}: could not find ${p}. If it was renamed or removed, update pipeline/blood/origens.json.`);
+    for (const u of g.page || []) if (!findModule(rev, u)) e.push(`${name}: could not find ${u} in pipeline/gerador or game. If it was renamed or removed, update "page" in pipeline/blood/origens.json.`);
   }
   return e;
 }
 
-export function julga(T, base, head) {
-  const mudou = new Set(linhas(git('diff', '--name-only', '--no-renames', `${base}...${head}`))), e = [], ok = new Map();
+export function judge(T, base, head) {
+  const changed = new Set(lines(git('diff', '--name-only', '--no-renames', `${base}...${head}`))), e = [], ok = new Map();
   for (const m of git('log', '--format=%B', `${base}..${head}`).matchAll(/^Gerado-ok:[ \t]*([^:\s]*)[ \t]*:?[ \t]*(.*)$/gm)) {
-    if (!T.geradores[m[1]]) e.push(`"Gerado-ok: ${m[1]}" cita um gerador que não está em origens.json. Os que há: ${Object.keys(T.geradores).join(', ')}.`);
-    else if (!m[2].trim()) e.push(`"Gerado-ok: ${m[1]}" precisa do motivo: Gerado-ok: ${m[1]}: <por que a saída não precisa mudar>.`);
+    if (!T.generators[m[1]]) e.push(`"Gerado-ok: ${m[1]}" names a generator that is not in origens.json. The known ones: ${Object.keys(T.generators).join(', ')}.`);
+    else if (!m[2].trim()) e.push(`"Gerado-ok: ${m[1]}" needs a reason: Gerado-ok: ${m[1]}: <why the output does not need to change>.`);
     else ok.set(m[1], m[2].trim());
   }
-  for (const [nome, g] of Object.entries(T.geradores)) {
-    if (ok.has(nome)) continue;
-    const para = Object.entries(g.para || {}), falta = new Map();
-    for (const f of entradas(T, head, nome)) if (mudou.has(f)) { const s = (para.find(([p]) => casa(head, p).includes(f)) || [, g.saidas[0]])[1], l = casa(head, s);
-      if (l.length && !l.some(x => mudou.has(x))) falta.set(s, [...(falta.get(s) || []), f]); }
-    for (const [s, lidos] of falta) e.push(`${s} não foi refeito, mas o que ${nome} lê para ele mudou:\n${lidos.slice(0, 8).map(f => '  ' + f).join('\n')}${lidos.length > 8 ? `\n  e mais ${lidos.length - 8}` : ''}\n  refaça: ${g.refaz}${g.aviso ? `\n  atenção: ${g.aviso}` : ''}\n  se a mudança não muda a saída, ou refazer deu o mesmo arquivo, ponha num commit deste PR a linha\n    Gerado-ok: ${nome}: <por quê>`);
+  for (const [name, g] of Object.entries(T.generators)) {
+    if (ok.has(name)) continue;
+    const targets = Object.entries(g.targets || {}), missing = new Map();
+    for (const f of inputs(T, head, name)) if (changed.has(f)) { const s = (targets.find(([p]) => matches(head, p).includes(f)) || [, g.outputs[0]])[1], l = matches(head, s);
+      if (l.length && !l.some(x => changed.has(x))) missing.set(s, [...(missing.get(s) || []), f]); }
+    for (const [s, reads] of missing) e.push(`${s} was not rebuilt, but what ${name} reads for it changed:\n${reads.slice(0, 8).map(f => '  ' + f).join('\n')}${reads.length > 8 ? `\n  and ${reads.length - 8}` : ''}\n  rebuild: ${g.rebuild}${g.warning ? `\n  warning: ${g.warning}` : ''}\n  if the change does not affect the output, or rebuilding gave the same file, add this line to a commit in this PR\n    Gerado-ok: ${name}: <why>`);
   }
   return e;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const T = JSON.parse(texto('HEAD', 'pipeline/blood/origens.json')), [base] = process.argv.slice(2), e = tabela(T, 'HEAD');
-  if (base) e.push(...julga(T, base, 'HEAD'));
-  if (e.length) { console.error(e.join('\n\n') + '\n\nNão é visto: mudança só num módulo do jogo antigo que o gerador não nomeia em "pagina" (o resto do que a página carrega), ou num arquivo que esses módulos baixam e que não está em "le".'); process.exit(1); }
-  console.log(base ? `origens: nenhum arquivo gerado ficou velho em ${base}...HEAD` : `origens: a tabela confere com ${Object.keys(T.geradores).length} geradores`);
+  const T = JSON.parse(text('HEAD', 'pipeline/blood/origens.json')), [base] = process.argv.slice(2), e = checkTable(T, 'HEAD');
+  if (base) e.push(...judge(T, base, 'HEAD'));
+  if (e.length) { console.error(e.join('\n\n') + '\n\nNot detected: a change only in an old game module that the generator does not name in "page" (the rest of what the page loads), or in a file those modules download that is not in "reads".'); process.exit(1); }
+  console.log(base ? `origens: no generated file is stale in ${base}...HEAD` : `origens: the table matches ${Object.keys(T.generators).length} generators`);
 }

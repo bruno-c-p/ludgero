@@ -402,14 +402,14 @@ priv fn Lugar.face(l: Lugar, mut f: Malha, p: [f32], t: Tinta) {
 pub struct Obrando {
     pub quadra: u64, pub longe: bool, pub dados: Vec<u8>, pub ini: u64, pub j: Json, pub obra: u64, pub malha: Malha, pub cortes: Vec<u32>, pub tampas: Vec<Solido>
     pub passo: u32, pub caixa: Caixa, pub fatias: Fatias, pub partes: Vec<Pedaco>, pub repartida: Vec<Malha>, pub ini_miudos: [[u32; 3]; 2]
-    parte: u32, de: u64, v0: u32, vistos: u64, cantos: Vec<(f32, f32, u32)>, telhas: Vec<u32>
+    parte: u32, de: u64, v0: u32, vistos: u64, cantos: Vec<f32>, solids: Vec<f32>, telhas: Vec<u32>, pub caps: Vec<f32>
     pub onde: u64, pub ordem: Ordem, pub soltos: [Vec<u32>; 3], pub vaga: Vaga, pub miuda: u64
 }
 
 pub fn Obrando.comeca(quadra: u64, longe: bool, move dados: Vec<u8>) -> Obrando {
     Obrando {
         quadra, longe, dados, ini: 0, j: Json { texto: [], nos: [] }, obra: 0, malha: Malha.nova(), cortes: [], tampas: [], passo: 0, caixa: Caixa.vazia(), fatias: Fatias.vazias(), partes: [], repartida: [],
-        ini_miudos: [[0u32; 3]; 2], parte: 0, de: 0, v0: 0, vistos: 0, cantos: [], telhas: [],
+        ini_miudos: [[0u32; 3]; 2], parte: 0, de: 0, v0: 0, vistos: 0, cantos: [], solids: [], telhas: [], caps: [],
         onde: 0, ordem: Ordem.nova(), soltos: [[], [], []], vaga: Vaga {}, miuda: 0,
     }
 }
@@ -491,9 +491,13 @@ pub fn Obrando.anda(mut b: Obrando, mut tons: Tons, m: Mundo, obras: [Obra], vol
                 if !b.longe { b.telhas = telhas_de(b.malha, b.de) }
             }
             if !b.longe { paredes.cobre_com(id, teto_de(b.malha, b.telhas, s)) }
-            tampas_de(b.malha, b.cantos, s, mut b.tampas)
+            put_solid(mut b.solids, s)
             return true
         }
+    }
+    if b.solids.len() > 0 {
+        put_building(mut b.caps, b.cantos, b.solids)
+        b.solids = []
     }
     b.parte = 0
     b.cantos = []

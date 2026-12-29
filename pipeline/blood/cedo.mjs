@@ -1,16 +1,16 @@
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
-const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../game');
-const TIPO = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', css: 'text/css', jpg: 'image/jpeg' };
-const pedidos = [], srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(RAIZ, u); if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } pedidos.push(u); r.writeHead(200, { 'content-type': TIPO[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0, '127.0.0.1');
-await new Promise(ok => srv.on('listening', ok));
+const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../game');
+const MIME = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', css: 'text/css', jpg: 'image/jpeg' };
+const requests = [], server = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(ROOT, u); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } requests.push(u); r.writeHead(200, { 'content-type': MIME[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0, '127.0.0.1');
+await new Promise(ok => server.on('listening', ok));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-async function lista(modo) {
-  pedidos.length = 0; const p = await b.newPage({ viewport: { width: 160, height: 90 } }); await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?teste&mudo&sem=cedo${modo}`);
-  await p.evaluate(`(async()=>{const dorme=t=>new Promise(r=>setTimeout(r,t));while(!window.T?.jogo)await dorme(50);const T=window.T;for(const k of ['drawElementsInstanced','drawElements','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}while(T.n(50)!==1){T.quadro(.03);await dorme(10)}})()`);
-  const l = [...new Set(pedidos)]; await p.close(); return l;
+async function collect(mode) {
+  requests.length = 0; const p = await b.newPage({ viewport: { width: 160, height: 90 } }); await p.goto(`http://127.0.0.1:${server.address().port}/blood/?teste&mudo&sem=cedo${mode}`);
+  await p.evaluate(`(async()=>{const sleep=t=>new Promise(r=>setTimeout(r,t));while(!window.T?.jogo)await sleep(50);const T=window.T;for(const k of ['drawElementsInstanced','drawElements','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}while(T.n(50)!==1){T.quadro(.03);await sleep(10)}})()`);
+  const l = [...new Set(requests)]; await p.close(); return l;
 }
-const dado = u => /\.(bin|json|webp|jpg)$/.test(u) && !/^\/img\//.test(u), nome = u => u.startsWith('/blood/') ? u.slice(7) : '..' + u;
-const cel = (await lista('&toque')).filter(dado).map(nome), pc = (await lista('')).filter(dado).map(nome); await b.close(); srv.close();
-const fim = u => /arv\/q\/|^piso\//.test(u) ? 1 : /mask\.webp|fusca/.test(u) || !/\.(webp|jpg)$|frota\/|^portas\//.test(u) ? 0 : 2, ordem = l => [0, 1, 2].map(k => l.filter(u => fim(u) === k));
-const dos = ordem(cel.filter(u => pc.includes(u))), so = (l, o) => ordem(l.filter(u => !o.includes(u)));
-fs.writeFileSync(new URL('cedo.json', import.meta.url), JSON.stringify({ dos, celular: so(cel, pc), computador: so(pc, cel) }, null, 0).replaceAll('","', '",\n"') + '\n'); console.log(dos.length, 'dos dois,', cel.length - dos.length, 'só do celular,', pc.length - dos.length, 'só do computador'); process.exit(0);
+const isData = u => /\.(bin|json|webp|jpg)$/.test(u) && !/^\/img\//.test(u), toName = u => u.startsWith('/blood/') ? u.slice(7) : '..' + u;
+const phone = (await collect('&toque')).filter(isData).map(toName), pc = (await collect('')).filter(isData).map(toName); await b.close(); server.close();
+const stage = u => /arv\/q\/|^piso\//.test(u) ? 1 : /mask\.webp|fusca/.test(u) || !/\.(webp|jpg)$|frota\/|^portas\//.test(u) ? 0 : 2, byStage = l => [0, 1, 2].map(k => l.filter(u => stage(u) === k));
+const both = byStage(phone.filter(u => pc.includes(u))), only = (l, o) => byStage(l.filter(u => !o.includes(u)));
+fs.writeFileSync(new URL('cedo.json', import.meta.url), JSON.stringify({ dos: both, celular: only(phone, pc), computador: only(pc, phone) }, null, 0).replaceAll('","', '",\n"') + '\n'); console.log(both.length, 'on both,', phone.length - both.length, 'phone only,', pc.length - both.length, 'desktop only'); process.exit(0);

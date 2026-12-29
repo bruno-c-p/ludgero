@@ -1,0 +1,83 @@
+namespace jogo
+
+// The caps of a block say what hides behind its walls, and only save drawing, so they may arrive after the block is on screen.
+// A helper of the page finds them, in its own copy of this program. A job lists, for each building, how many numbers its wall
+// triangles take, how many its solids take, and then both.
+
+const SOLID: u64 = 9
+
+pub struct CapJob { id: u32, block: u64, far: bool }
+
+pub struct CapJobs { last: u32 = 0, waiting: Vec<CapJob> = [] }
+
+pub fn put_solid(mut l: Vec<f32>, s: Solido) { for v in [s.x, s.z, s.c, s.s, s.hx, s.hz, s.base, s.topo, s.r] { l.push(v) } }
+
+priv fn solid_at(d: [f32], i: u64) -> Solido { Solido { x: d[i], z: d[i + 1], c: d[i + 2], s: d[i + 3], hx: d[i + 4], hz: d[i + 5], base: d[i + 6], topo: d[i + 7], r: d[i + 8] } }
+
+pub fn put_building(mut job: Vec<f32>, walls: Vec<f32>, solids: Vec<f32>) {
+    job.push(walls.len().to_f32())
+    job.push(solids.len().to_f32())
+    job.append_copy(walls)
+    job.append_copy(solids)
+}
+
+priv fn caps_of(job: [f32]) -> Vec<Solido> {
+    let l: Vec<Solido> = []
+    let at: u64 = 0
+    while at + 2 <= job.len() {
+        let walls = at + 2
+        let solids = walls + job[at].to_u64()
+        let end = solids + job[at + 1].to_u64()
+        for k in 0..(end - solids) / SOLID { tampas_de(job[walls..solids], solid_at(job, solids + k * SOLID), mut l) }
+        at = end
+    }
+    l
+}
+
+/// Runs a job in this copy of the program, which needs no game open.
+@export("jogo_find_caps")
+pub fn find_caps(job: [f32]) needs { placa.Pagina } {
+    let out: Vec<f32> = []
+    for s in caps_of(job) { put_solid(mut out, s) }
+    placa.Pagina.caps_found(out)
+}
+
+pub fn Jogo.send_caps(mut j: Jogo) needs { placa.Pagina } {
+    let job = std.mem.take(mut j.obra[0].caps)
+    if job.len() == 0 { return }
+    let (block, far) = (j.obra[0].quadra, j.obra[0].longe)
+    // a block that left and came back only wants the caps of its latest mesh
+    let waiting: Vec<CapJob> = []
+    for w in j.cap_jobs.waiting { if w.block != block || w.far != far { waiting.push(CapJob { id: w.id, block: w.block, far: w.far }) } }
+    j.cap_jobs.last += 1
+    waiting.push(CapJob { id: j.cap_jobs.last, block, far })
+    j.cap_jobs.waiting = move waiting
+    placa.Pagina.find_caps(j.cap_jobs.last, job)
+}
+
+@export("jogo_capped")
+pub fn capped(h: u64, id: u32, d: [f32]) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        for k in 0..j.cap_jobs.waiting.len() {
+            if j.cap_jobs.waiting[k].id != id { continue }
+            let w = try { j.cap_jobs.waiting.remove(k)? } catch { _ => return }
+            let l: Vec<Solido> = []
+            for i in 0..d.len() / SOLID { l.push(solid_at(d, i * SOLID)) }
+            j.place_caps(w, move l)
+            return
+        }
+    }
+}
+
+priv fn Jogo.place_caps(mut j: Jogo, w: CapJob, move l: Vec<Solido>) {
+    for k in 0..j.obra.len() {
+        if j.obra[k].quadra == w.block && j.obra[k].longe == w.far {
+            j.obra[k].tampas = l
+            return
+        }
+    }
+    // an empty list of pieces is a block that already left
+    if w.far {
+        if j.cid.quadras[w.block].partes_longe.l.len() > 0 { j.cid.quadras[w.block].partes_longe.tampas = l }
+    } else if j.cid.quadras[w.block].partes.l.len() > 0 { j.cid.quadras[w.block].partes.tampas = l }
+}

@@ -1,3 +1,4 @@
+import { GAME } from '../../game/js/readouts.js';
 import assert from 'node:assert/strict'; import { abreJogo, le } from './base.mjs';
 export let g; export const V = (i, k) => g.e.jogo_veiculo(g.j, i, k), A = (i, k) => g.e.jogo_alguem(g.j, i, k), CAIDO = 4, CLIENTE = 8;
 export const abre = () => { g = abreJogo(); g.e.jogo_estado(g.j, 1); g.passo(); return g; };
@@ -9,4 +10,4 @@ export const naRua = (r, k, t) => { const i = k % (r.p.length / 2 - 1) * 2, [x0,
 export const lugar = s => naRua(s.um(DO_CENTRO), s.inteiro(0, 50), s.u());
 
 export const LOJA = () => { if (!g.textos[13]) anda(20); return g.textos[13].split('\n').map(l => l.split('\t')).filter(l => l[2] === '2').map(l => [+l[0], +l[1]])[0]; };
-export const pega = () => { if (g.n(60)) return; g.vai(...LOJA()); anda(30); toca(17); anda(3); g.e.jogo_escolhe(g.j, 200); anda(4); assert.ok(g.n(60), 'não pegou o pedido: o caso não prova nada'); };
+export const pega = () => { if (g.n(GAME.deliveryActive)) return; g.vai(...LOJA()); anda(30); toca(17); anda(3); g.e.jogo_escolhe(g.j, 200); anda(4); assert.ok(g.n(GAME.deliveryActive), 'não pegou o pedido: o caso não prova nada'); };

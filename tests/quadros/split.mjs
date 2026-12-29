@@ -4,26 +4,36 @@
 // --query="&light=0" opens Leve as it was before it had its own drawing, --photos=folder saves each scene and --window=1280x720 changes the size of the page.
 // Firefox has no WEBGL_multi_draw, so each piece of a mesh is one call there. --no-multidraw gives Chromium the same handicap. --slow divides the speed of Chromium's page, not of its GPU process.
 import fs from 'fs'; import http from 'http'; import { createRequire } from 'module'; import os from 'os'; import path from 'path'; import { parseArgs } from 'util';
-const { values: o } = parseArgs({ options: { browser: { type: 'string', default: 'firefox' }, slow: { type: 'string', default: '1' }, 'no-multidraw': { type: 'boolean' }, parts: { type: 'boolean' }, query: { type: 'string', default: '' }, rounds: { type: 'string', default: '3' }, frames: { type: 'string', default: '24' }, only: { type: 'string', default: '' }, photos: { type: 'string' }, window: { type: 'string', default: '1920x950' }, json: { type: 'string' }, sets: { type: 'string', default: '{"weight 1":{},"weight 2":{"weight":2},"weight 4":{"weight":4}}' } } });
+// --profile=friend is the weak laptop as its owner set it, computer is a computer with the default options and phone is a mid-range phone. --sets=knobs measures one thing at a time.
+const { values: o } = parseArgs({ options: { browser: { type: 'string', default: 'firefox' }, slow: { type: 'string', default: '1' }, 'no-multidraw': { type: 'boolean' }, parts: { type: 'boolean' }, profile: { type: 'string', default: 'friend' }, query: { type: 'string', default: '' }, rounds: { type: 'string', default: '3' }, frames: { type: 'string', default: '24' }, only: { type: 'string', default: '' }, photos: { type: 'string' }, window: { type: 'string', default: '1920x950' }, json: { type: 'string' }, sets: { type: 'string', default: '{"weight 1":{},"weight 2":{"weight":2},"weight 4":{"weight":4}}' } } });
 const playwright = createRequire('/usr/lib/node_modules/')('playwright'), ROOT = path.resolve(process.env.RAIZ || new URL('../../game', import.meta.url).pathname);
 const TYPE = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', css: 'text/css' };
 const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(ROOT, u); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': TYPE[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const SCENES = [['busy street', 60, -85, 2, 15], ['square', 41, -28, 1.4, 15], ['driving fast', 60, -37, 1.4, 15, true]].filter(s => s[0].includes(o.only));
 // The player's own settings: Leve, 50%, short and low shadows, every effect off.
-const WEAK = { q: 0, esc: 50, sombra: 0, longe: 0, sem: 31, limite: 30 };
+const PROFILES = { friend: { opt: { q: 0, esc: 50, sombra: 0, longe: 0, sem: 31, limite: 30 }, weight: 1, scale: .5 }, computer: { opt: {}, weight: 1, scale: .75 }, phone: { opt: {}, weight: 2, scale: 1, query: '&toque', page: { viewport: { width: 915, height: 412 }, deviceScaleFactor: 2.6, hasTouch: true, isMobile: true } } }, profile = PROFILES[o.profile];
+const KNOBS = {
+  'as chosen': {}, 'resolution 85%': { by: .85 }, 'resolution 72%': { by: .72 }, 'shadow map 1024': { shadow: [1024, 2] }, 'shadows to 120 m': { shadow: [0, 0] },
+  'plants near 56 m': { knobs: { 0: 9, 1: 56 } }, 'no fine grass': { knobs: { 14: 1 } }, 'building detail': { knobs: { 8: 4 } }, 'vehicle detail': { knobs: { 9: 4 } }, 'people detail': { knobs: { 10: 4 } }, 'street objects': { knobs: { 11: 4 } }, 'terrain mesh': { knobs: { 12: 4 } }, 'shadow mesh': { knobs: { 13: 4 } }, 'street surface': { knobs: { 3: .44, 4: .4, 5: .45, 6: .6 } },
+  'no bloom': { off: 1 }, 'no corner shadows': { off: 2 }, 'no light in the air': { off: 4 }, 'no motion blur': { off: 8 }, 'fewer cars and people': { quality: 0 }, 'all weights 4': { weight: 4 },
+}, sets = o.sets === 'knobs' ? KNOBS : JSON.parse(o.sets);
 
-const inPage = async ([SCENES, sets, rounds, frames, photos]) => {
+const inPage = async ([SCENES, sets, rounds, frames, photos, base]) => {
   await T.pronto();
   const { e, gl, jogo } = T, px = new Uint8Array(4), finish = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }, rest = () => new Promise(r => setTimeout(r));
   const DRAWS = ['drawArrays', 'drawElements', 'drawElementsInstanced', 'drawArraysInstanced'], VOID = Object.getOwnPropertyNames(WebGL2RenderingContext.prototype).filter(k => /^(draw|uniform|bind|vertexAttrib|enable|disable|useProgram|activeTexture|bufferData|bufferSubData|copyBuffer|clear|viewport|depth|blend|polygon|cullFace|framebuffer|tex|blit|invalidate|flush)/.test(k));
   const multi = gl.getExtension('WEBGL_multi_draw'), swap = make => { const own = VOID.filter(k => typeof gl[k] === 'function').map(k => [k, Object.hasOwn(gl, k), gl[k]]); for (const [k, , f] of own) gl[k] = make(k, f); const m = multi?.multiDrawElementsWEBGL; if (multi) multi.multiDrawElementsWEBGL = make('multi', m.bind(multi)); return () => { for (const [k, had, f] of own) if (had) gl[k] = f; else delete gl[k]; if (multi) delete multi.multiDrawElementsWEBGL; }; };
-  const DT = 1 / 30, median = l => l.sort((a, b) => a - b)[l.length >> 1], out = {}, use = s => { e.jogo_peso(jogo, s.weight || 1); e.jogo_qualidade(jogo, s.quality ?? 0); for (let k = 0; k < 16; k++) e.jogo_botao(jogo, k, s.knobs?.[k] ?? 0); e.jogo_escala(jogo, s.scale || .5); };
+  let again = () => { }; const DT = 1 / 30, median = l => l.sort((a, b) => a - b)[l.length >> 1], out = {}, use = s => {
+    e.jogo_peso(jogo, s.weight || base.weight); for (let k = 0; k < 16; k++) e.jogo_botao(jogo, k, s.knobs?.[k] ?? 0); e.jogo_escala(jogo, s.scale || base.scale * (s.by || 1));
+    const shadow = `${s.shadow || base.shadow}`, q = s.quality ?? base.quality; if (shadow !== use.shadow) e.jogo_sombra(jogo, ...(s.shadow || base.shadow)); use.shadow = shadow; e.jogo_sem_efeitos(jogo, base.off | (s.off || 0));
+    e.jogo_qualidade(jogo, q); if (q !== (use.quality ?? q)) again(); use.quality = q;
+  };
   // Milliseconds of one frame. `sent` ends when the calls are handed over, `total` when the GPU has finished them.
   const time = n => { finish(); const a = performance.now(); let sent = 0; for (let i = 0; i < n; i++) { const t = performance.now(); T.quadro(DT); sent += performance.now() - t; finish(); } return { sent: sent / n, total: (performance.now() - a) / n }; };
   for (const [name, x, z, yaw, hour, drives] of SCENES) {
     if (drives) { e.jogo_vai(jogo, T.n(11) + 1.5, T.n(12), 0, hour); for (let i = 0; i < 40; i++) { T.quadro(DT); await rest(); } e.jogo_tecla(jogo, 6, 1); e.jogo_tecla(jogo, 6, 0); for (let i = 0; i < 60; i++) T.quadro(DT); } else e.jogo_vai(jogo, x, z, yaw, hour);
-    const place = () => { if (drives) { e.jogo_poe(jogo, x, z, yaw); e.jogo_tecla(jogo, 0, 1); } }; place();
+    again = drives ? () => { } : () => { for (const at of [[900, 900], [x, z]]) { e.jogo_vai(jogo, ...at, yaw, hour); for (let i = 0; i < 30; i++) T.quadro(DT); } }; const place = () => { if (drives) { e.jogo_poe(jogo, x, z, yaw); e.jogo_tecla(jogo, 0, 1); } }; place();
     use(Object.values(sets)[0]); for (let i = 0; i < 240; i++) { T.quadro(DT); if (i % 8 === 0) { finish(); await rest(); } }
     const r = out[name] = Object.fromEntries(Object.keys(sets).map(k => [k, { sent: [], total: [] }]));
     for (let round = 0; round < rounds; round++) for (const k of round % 2 ? Object.keys(sets).reverse() : Object.keys(sets)) {
@@ -46,13 +56,13 @@ const inPage = async ([SCENES, sets, rounds, frames, photos]) => {
 };
 const slow = +o.slow, b = await playwright[o.browser].launch(o.browser === 'chromium' ? { channel: 'chromium' } : {}), load = () => os.loadavg()[0].toFixed(1), from = load(), errors = [];
 try {
-  const p = await b.newPage({ viewport: { width: +o.window.split('x')[0], height: +o.window.split('x')[1] } }); p.setDefaultTimeout(240e3); p.on('pageerror', x => errors.push(String(x).slice(0, 300)));
-  await p.addInitScript(([opt, none]) => { localStorage.gtasl_opt = JSON.stringify(opt); if (none) { const x = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { return n === 'WEBGL_multi_draw' ? null : x.call(this, n); }; } }, [WEAK, o['no-multidraw']]);
-  await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?${o.parts ? 'custo' : 'teste'}&mudo${o.query}`);
+  const p = await b.newPage(profile.page || { viewport: { width: +o.window.split('x')[0], height: +o.window.split('x')[1] } }); p.setDefaultTimeout(240e3); p.on('pageerror', x => errors.push(String(x).slice(0, 300)));
+  await p.addInitScript(([opt, none]) => { localStorage.gtasl_opt = JSON.stringify(opt); if (none) { const x = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { return n === 'WEBGL_multi_draw' ? null : x.call(this, n); }; } }, [profile.opt, o['no-multidraw']]);
+  await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?${o.parts ? 'custo' : 'teste'}&mudo${profile.query || ''}${o.query}`);
   if (o.parts) { const T = await (await p.waitForFunction(() => window.CUSTO_, null, { polling: 500, timeout: 600e3 })).jsonValue(); console.log(`${o.browser} ${b.version()} · ${os.cpus()[0].model} · canvas ${T.pontos} · ${await p.evaluate(() => window.PLACA())} · load ${from} to ${load()}`); for (const l of T.T) console.log(l.join(' | ')); process.exitCode = errors.length ? 1 : 0; } else {
   await p.waitForFunction('window.T?.jogo', null, { polling: 100 });
   if (slow > 1) await (await p.context().newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: slow });
-  const r = await p.evaluate(inPage, [SCENES, JSON.parse(o.sets), +o.rounds, +o.frames, !!o.photos]);
+  const r = await p.evaluate(inPage, [SCENES, sets, +o.rounds, +o.frames, !!o.photos, { weight: profile.weight, scale: profile.scale, quality: profile.opt.q ?? 1, off: profile.opt.sem || 0, shadow: [profile.opt.sombra === 0 ? 1024 : 0, profile.opt.longe ?? 2] }]);
   if (o.photos) { fs.mkdirSync(o.photos, { recursive: true }); for (const [scene, s] of Object.entries(r.out)) for (const [set, c] of Object.entries(s)) { fs.writeFileSync(path.join(o.photos, `${scene}-${set}.png`.replaceAll(' ', '-')), Buffer.from(c.photo.split(',')[1], 'base64')); delete c.photo; } }
   console.log(`${o.browser} ${b.version()} · ${os.cpus()[0].model} · page ${slow}x slower · ${r.gpu} · ${r.canvas} · multi-draw ${r.multi ? 'yes' : 'NO'} · provoking vertex ${r.extensions.includes('WEBGL_provoking_vertex') ? 'yes' : 'NO'} · load ${from} to ${load()} of ${os.cpus().length} cores`);
   console.log(`simulation ${r.split.simulation.toFixed(1)} ms · whole frame without GPU calls ${r.split.noGpuCalls.toFixed(1)} ms`);

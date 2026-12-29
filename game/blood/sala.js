@@ -1,5 +1,5 @@
 import { PROTO } from '../js/proto.js';
-import { cor } from './mapa.js?v=3c094c134a35';
+import { cor } from './mapa.js?v=718e6176cbe9';
 const $ = i => document.getElementById(i), PESSOAS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 0, 1, 2, 3, 4, 5];
 const NOMES = ['fusca', 'cuca', 'praca', 'matriz', 'ponte', 'sino', 'morro', 'polka', 'jeriva', 'ganso'];
 const DITADO = new RegExp(`^(${NOMES.join('|')})(\\d{4})$`);

@@ -81,6 +81,20 @@ Players join through the invite link (`?sala=fusca-4821`) or by typing the code 
 
 Only the host changes the time and the rain. The host is whoever created the room and, once they leave, whoever has been in it the longest. The server decides (`host`, in `sala.js`), ignores the message from anyone else, and tells the page in `ola`, `chega` and `tchau`.
 
+## Graphics failure recovery
+
+When the browser takes the WebGL 2 context away, everything on the GPU is lost and the page has to reload. `game/blood/recovery.js` carries the player's place and room across that reload. It has no WebGL code. Any graphics backend can call `fail({ place, room })`, so a future WebGPU backend can use it when it falls back to WebGL 2. Today the only caller is `perdeuPlaca()` in `ponte.js`.
+
+- **Place.** `ponte.js` samples the place once a second, after a good frame, because an exception in the middle of a frame leaves the engine unreadable. So the player can return to where they were up to one second before the failure. The next page returns the player to the same spot, on foot, with the same time of day and rain. A player who was in a vehicle, falling, or under a roof goes to the nearest free ground through `jogo_desbuga`.
+- **Room.** The dead page leaves the room at once. The next page tries to join it one time, only if the address still has the same room code. The player keeps their place instead of landing beside a friend. The game stays on the cover until the player presses **Jogar**, because sound, mouse capture, and full screen need a gesture.
+- **Reload limit.** The page reloads by itself at most twice in ten minutes. After that it shows **Tentar de novo**. If the browser refuses storage, nothing can count the attempts, so the button appears the first time.
+- **Expiry.** The place lasts one hour and the room ten minutes. The record is spent when the game opens. Only a reload reads it: a link, a new tab, or the back button erases it.
+- **Privacy.** The record is in `sessionStorage`, under `ludgero_recovery`. It holds the room code, which is already in the address, and never the nickname or the connection key. It is not sent anywhere, and the normal saves in `localStorage` are not touched.
+
+The vehicle, wanted level, health, and current delivery are not restored.
+
+`node --test tests/propriedades/recovery.test.mjs` checks the record. `node tests/roda.mjs "graphics recovery"` takes the context away from the real game, alone and in a room.
+
 ## Workshop
 
 Tab, the wrench button on touch screens, or "Oficina" (Workshop) in the pause menu, with the car stopped. The parts are two 32-bit numbers per car (`ka` and `kb`), which travel in the room state along with the color. An original car has both at zero and goes through no extra calculation when drawn. The bits:

@@ -39,6 +39,8 @@ test "FIS02 a mola da carroceria e estavel no maior passo que o quadro permite" 
         assert h * f.amort < 2.0
         assert h * h * k < 4.0 - 2.0 * h * f.amort
         assert f.curso > 0.0
+        let longo: f32 = 0.1
+        assert f.moto || longo * longo * f.mola * 1.25 < 4.0 - 2.0 * longo * f.amort * 1.25
     }
 }
 

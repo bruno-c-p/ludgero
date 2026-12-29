@@ -41,7 +41,28 @@ jobs:
       - name: Keep an old run from reverting production
         if: inputs.worker == 'ludgero'
         working-directory: jogo
-        run: git diff --exit-code --stat "$GITHUB_SHA" origin/main -- game servidor/src 'servidor/package*.json' servidor/wrangler.jsonc
+        run: |
+          mapfile -t published < servidor/published.txt
+          git diff --exit-code --stat "$GITHUB_SHA" origin/main -- "${published[@]}"
+      - name: See whether the commit carries jogo.wasm # commits from before generated files left git do
+        id: wasm
+        run: if [[ -f jogo/game/blood/jogo.wasm ]]; then echo "de=commit" >> "$GITHUB_OUTPUT"; else echo "de=build" >> "$GITHUB_OUTPUT"; fi
+      - name: Take the jogo.wasm that the Blood job built and tested
+        if: steps.wasm.outputs.de == 'build' && inputs.worker == 'ludgero'
+        uses: actions/download-artifact@v8
+        with: { name: jogo-wasm, path: jogo }
+      - name: Install Blood
+        if: steps.wasm.outputs.de == 'build' && inputs.worker != 'ludgero'
+        uses: ./jogo/.github/actions/blood
+        with: { folder: jogo }
+      - name: Build jogo.wasm
+        if: steps.wasm.outputs.de == 'build' && inputs.worker != 'ludgero'
+        run: jogo/pipeline/blood/compila.sh
+      - name: Fill in the hashes and check every one
+        if: steps.wasm.outputs.de == 'build'
+        run: |
+          node jogo/pipeline/blood/versao.mjs --publish
+          node jogo/provas/desenho/hashes.mjs jogo/game
       - name: Check whether this commit is already live
         if: inputs.worker != 'ludgero'
         id: antes

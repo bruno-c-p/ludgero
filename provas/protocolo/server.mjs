@@ -60,7 +60,7 @@ put('S7', bt && bt.j[4] < 100 ? 'REFUTED' : 'PROVED', 'REFUTED', `the room cuts 
 const pf = (() => { s.say(a, { t: 'e', ms: 1, p: [0, 0, 0, 0, 'idle', 0, 0, 0, 0, 0], v: [['s9-7', 'p', 0, 0, 0, 0, 0, 0, { r: 1, k: 0 }]] }); return relay(b, a, { t: 'pf', id: 's9-7', d: 90, x: 9, z: -9 }, 'pf'); })();
 put('S8', pr(pf && pf.d === 90 && pf.x === 9), 'PROVED', "'pf' with the largest fixed damage (90) and the explosion push (9) passes uncut");
 
-const m24 = relay(b, a, { t: 'm', h: 24, c: 1 }, 'm');
+const m24 = relay(a, b, { t: 'm', h: 24, c: 1 }, 'm');
 put('S9', pr(m24 && m24.h === 24), 'PROVED', 'an hour rounded to 24 still passes through the room');
 
 const smallest = '{"t":"k","por":0}'.length;

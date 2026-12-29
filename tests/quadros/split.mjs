@@ -1,0 +1,63 @@
+// Splits a frame into simulation, JavaScript, the calls sent to the GPU, and the wait for the GPU, on the settings of a weak laptop:
+//   node tests/quadros/split.mjs [--browser=firefox|chromium] [--slow=3] [--no-multidraw] [--rounds=3] [--frames=24] [--only=square] [--sets='{"a":{},"b":{"weight":4}}']
+//   node tests/quadros/split.mjs --parts [--browser=...]   what each part of the picture costs the GPU, with the game's own ?custo, about 3 minutes
+// --query="&light=0" opens Leve as it was before it had its own drawing, --photos=folder saves each scene and --window=1280x720 changes the size of the page.
+// Firefox has no WEBGL_multi_draw, so each piece of a mesh is one call there. --no-multidraw gives Chromium the same handicap. --slow divides the speed of Chromium's page, not of its GPU process.
+import fs from 'fs'; import http from 'http'; import { createRequire } from 'module'; import os from 'os'; import path from 'path'; import { parseArgs } from 'util';
+const { values: o } = parseArgs({ options: { browser: { type: 'string', default: 'firefox' }, slow: { type: 'string', default: '1' }, 'no-multidraw': { type: 'boolean' }, parts: { type: 'boolean' }, query: { type: 'string', default: '' }, rounds: { type: 'string', default: '3' }, frames: { type: 'string', default: '24' }, only: { type: 'string', default: '' }, photos: { type: 'string' }, window: { type: 'string', default: '1920x950' }, json: { type: 'string' }, sets: { type: 'string', default: '{"weight 1":{},"weight 2":{"weight":2},"weight 4":{"weight":4}}' } } });
+const playwright = createRequire('/usr/lib/node_modules/')('playwright'), ROOT = path.resolve(process.env.RAIZ || new URL('../../game', import.meta.url).pathname);
+const TYPE = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', css: 'text/css' };
+const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(ROOT, u); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': TYPE[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
+await new Promise(r => srv.listen(0, '127.0.0.1', r));
+const SCENES = [['busy street', 60, -85, 2, 15], ['square', 41, -28, 1.4, 15], ['driving fast', 60, -37, 1.4, 15, true]].filter(s => s[0].includes(o.only));
+// The player's own settings: Leve, 50%, short and low shadows, every effect off.
+const WEAK = { q: 0, esc: 50, sombra: 0, longe: 0, sem: 31, limite: 30 };
+
+const inPage = async ([SCENES, sets, rounds, frames, photos]) => {
+  await T.pronto();
+  const { e, gl, jogo } = T, px = new Uint8Array(4), finish = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }, rest = () => new Promise(r => setTimeout(r));
+  const DRAWS = ['drawArrays', 'drawElements', 'drawElementsInstanced', 'drawArraysInstanced'], VOID = Object.getOwnPropertyNames(WebGL2RenderingContext.prototype).filter(k => /^(draw|uniform|bind|vertexAttrib|enable|disable|useProgram|activeTexture|bufferData|bufferSubData|copyBuffer|clear|viewport|depth|blend|polygon|cullFace|framebuffer|tex|blit|invalidate|flush)/.test(k));
+  const multi = gl.getExtension('WEBGL_multi_draw'), swap = make => { const own = VOID.filter(k => typeof gl[k] === 'function').map(k => [k, Object.hasOwn(gl, k), gl[k]]); for (const [k, , f] of own) gl[k] = make(k, f); const m = multi?.multiDrawElementsWEBGL; if (multi) multi.multiDrawElementsWEBGL = make('multi', m.bind(multi)); return () => { for (const [k, had, f] of own) if (had) gl[k] = f; else delete gl[k]; if (multi) delete multi.multiDrawElementsWEBGL; }; };
+  const DT = 1 / 30, median = l => l.sort((a, b) => a - b)[l.length >> 1], out = {}, use = s => { e.jogo_peso(jogo, s.weight || 1); e.jogo_qualidade(jogo, s.quality ?? 0); for (let k = 0; k < 16; k++) e.jogo_botao(jogo, k, s.knobs?.[k] ?? 0); e.jogo_escala(jogo, s.scale || .5); };
+  // Milliseconds of one frame. `sent` ends when the calls are handed over, `total` when the GPU has finished them.
+  const time = n => { finish(); const a = performance.now(); let sent = 0; for (let i = 0; i < n; i++) { const t = performance.now(); T.quadro(DT); sent += performance.now() - t; finish(); } return { sent: sent / n, total: (performance.now() - a) / n }; };
+  for (const [name, x, z, yaw, hour, drives] of SCENES) {
+    if (drives) { e.jogo_vai(jogo, T.n(11) + 1.5, T.n(12), 0, hour); for (let i = 0; i < 40; i++) { T.quadro(DT); await rest(); } e.jogo_tecla(jogo, 6, 1); e.jogo_tecla(jogo, 6, 0); for (let i = 0; i < 60; i++) T.quadro(DT); } else e.jogo_vai(jogo, x, z, yaw, hour);
+    const place = () => { if (drives) { e.jogo_poe(jogo, x, z, yaw); e.jogo_tecla(jogo, 0, 1); } }; place();
+    use(Object.values(sets)[0]); for (let i = 0; i < 240; i++) { T.quadro(DT); if (i % 8 === 0) { finish(); await rest(); } }
+    const r = out[name] = Object.fromEntries(Object.keys(sets).map(k => [k, { sent: [], total: [] }]));
+    for (let round = 0; round < rounds; round++) for (const k of round % 2 ? Object.keys(sets).reverse() : Object.keys(sets)) {
+      use(sets[k]); place(); for (let i = 0; i < 20; i++) T.quadro(DT); const m = time(frames); r[k].sent.push(m.sent); r[k].total.push(m.total); await rest();
+    }
+    for (const [k, s] of Object.entries(sets)) {
+      const c = r[k]; use(s); place(); for (let i = 0; i < 20; i++) T.quadro(DT);
+      let draws = 0, calls = 0, tris = 0; const back = swap((n, f) => (...a) => { calls++; if (n === 'multi') { draws++; for (const q of a[1].subarray(0, a[6])) tris += q / 3; } else if (DRAWS.includes(n)) { draws++; tris += (n === 'drawArrays' || n === 'drawArraysInstanced' ? a[2] : a[1]) / 3 * (n === 'drawElementsInstanced' ? a[4] : n === 'drawArraysInstanced' ? a[3] : 1); } return f.apply(gl, a); });
+      for (let i = 0; i < 12; i++) T.quadro(DT); back(); Object.assign(c, { draws: Math.round(draws / 12), calls: Math.round(calls / 12), ktris: Math.round(tris / 12000), counted: T.n(1), cars: T.n(14), people: T.n(18), speed: Math.round(T.n(5)) });
+      if (photos) { for (let i = 0; i < 30; i++) T.quadro(DT); c.photo = gl.canvas.toDataURL('image/png'); }
+      c.spread = [Math.min(...c.total), Math.max(...c.total)].map(v => +v.toFixed(1)); c.sent = +median(c.sent).toFixed(1); c.total = +median(c.total).toFixed(1);
+    }
+    if (drives) { e.jogo_tecla(jogo, 0, 0); e.jogo_tecla(jogo, 6, 1); e.jogo_tecla(jogo, 6, 0); }
+  }
+  // With the GPU calls doing nothing, what is left is the game and the bridge. It breaks the picture, so it comes last.
+  const [, x, z, yaw, hour] = SCENES[0], split = {}; e.jogo_vai(jogo, x, z, yaw, hour); use(Object.values(sets)[0]); for (let i = 0; i < 120; i++) { T.quadro(DT); if (i % 8 === 0) await rest(); }
+  finish(); const n = 40; let t = performance.now(); for (let i = 0; i < n; i++) e.jogo_simula(jogo, DT); split.simulation = (performance.now() - t) / n;
+  swap(() => () => { }); t = performance.now(); for (let i = 0; i < n; i++) T.quadro(DT); split.noGpuCalls = (performance.now() - t) / n;
+  return { gpu: window.PLACA(), canvas: `${gl.canvas.width}×${gl.canvas.height}`, multi: !!multi, extensions: gl.getSupportedExtensions(), split, out };
+};
+const slow = +o.slow, b = await playwright[o.browser].launch(o.browser === 'chromium' ? { channel: 'chromium' } : {}), load = () => os.loadavg()[0].toFixed(1), from = load(), errors = [];
+try {
+  const p = await b.newPage({ viewport: { width: +o.window.split('x')[0], height: +o.window.split('x')[1] } }); p.setDefaultTimeout(240e3); p.on('pageerror', x => errors.push(String(x).slice(0, 300)));
+  await p.addInitScript(([opt, none]) => { localStorage.gtasl_opt = JSON.stringify(opt); if (none) { const x = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { return n === 'WEBGL_multi_draw' ? null : x.call(this, n); }; } }, [WEAK, o['no-multidraw']]);
+  await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?${o.parts ? 'custo' : 'teste'}&mudo${o.query}`);
+  if (o.parts) { const T = await (await p.waitForFunction(() => window.CUSTO_, null, { polling: 500, timeout: 600e3 })).jsonValue(); console.log(`${o.browser} ${b.version()} · ${os.cpus()[0].model} · canvas ${T.pontos} · ${await p.evaluate(() => window.PLACA())} · load ${from} to ${load()}`); for (const l of T.T) console.log(l.join(' | ')); process.exitCode = errors.length ? 1 : 0; } else {
+  await p.waitForFunction('window.T?.jogo', null, { polling: 100 });
+  if (slow > 1) await (await p.context().newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: slow });
+  const r = await p.evaluate(inPage, [SCENES, JSON.parse(o.sets), +o.rounds, +o.frames, !!o.photos]);
+  if (o.photos) { fs.mkdirSync(o.photos, { recursive: true }); for (const [scene, s] of Object.entries(r.out)) for (const [set, c] of Object.entries(s)) { fs.writeFileSync(path.join(o.photos, `${scene}-${set}.png`.replaceAll(' ', '-')), Buffer.from(c.photo.split(',')[1], 'base64')); delete c.photo; } }
+  console.log(`${o.browser} ${b.version()} · ${os.cpus()[0].model} · page ${slow}x slower · ${r.gpu} · ${r.canvas} · multi-draw ${r.multi ? 'yes' : 'NO'} · provoking vertex ${r.extensions.includes('WEBGL_provoking_vertex') ? 'yes' : 'NO'} · load ${from} to ${load()} of ${os.cpus().length} cores`);
+  console.log(`simulation ${r.split.simulation.toFixed(1)} ms · whole frame without GPU calls ${r.split.noGpuCalls.toFixed(1)} ms`);
+  console.table(Object.entries(r.out).flatMap(([scene, s]) => Object.entries(s).map(([set, { spread, ...c }]) => ({ scene, set, ...c, range: spread.join(' to ') }))));
+  if (o.json) { fs.mkdirSync(path.dirname(o.json), { recursive: true }); fs.writeFileSync(o.json, JSON.stringify({ ...r, load: [from, load()], errors, slow }, null, 1)); }
+  if (errors.length) { console.log('ERRORS', errors); process.exitCode = 1; }
+  }
+} finally { await b.close(); srv.close(); }

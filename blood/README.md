@@ -2,7 +2,7 @@
 
 The game, written in [Blood](https://blood-lang.org/) (0.0.20) and compiled to WebAssembly. It reads the data in `game/data` and `game/arv`, and the page uses some modules from `game/js` (sounds, menus, dialogue and vehicle specs).
 
-It opens at `/blood/`. `?medir` runs through seven scenes by itself and shows the result in a panel you can screenshot (`game/blood/medir.js`), `?tempos` shows how long each startup step took (`game/blood/tempos.js`), `?fps` shows frames per second and processor time, `?escala=0.7` fixes the resolution (on phones with a weak GPU it goes down and back up by itself, in `game/blood/resolution.js`; `?auto=0` turns that off), `?leve` uses the smaller photos that go to phones, `?solta` leaves the photos uncompressed on the GPU.
+It opens at `/blood/`. `?medir` runs through seven scenes by itself and shows the result in a panel you can screenshot (`game/blood/medir.js`), `?tempos` shows how long each startup step took (`game/blood/tempos.js`), `?fps` shows frames per second and processor time, `?escala=0.7` fixes the resolution (on computers and on phones with a weak GPU it goes down and back up by itself, in `game/blood/resolution.js`; `?auto=0` turns that off), `?leve` uses the smaller photos that go to phones, `?solta` leaves the photos uncompressed on the GPU.
 
 ## What is Blood and what is JavaScript
 
@@ -187,10 +187,10 @@ The menu has four groups: Gráficos (Graphics), Controles (Controls), Som (Sound
 
 | Option | What it changes | When it applies |
 | --- | --- | --- |
-| Leve, Médio, Bonito (`q`; light, medium, beautiful) | how many people and cars, and the sharpness of clothes. Does not touch the other options | immediately; clothes, on reload |
+| Leve, Médio, Bonito (`q`; light, medium, beautiful) | how many people and cars, and the sharpness of clothes. On a computer, Leve also opens with the drawing made for phones with a weak GPU (`LIGHT`, in `ponte.js`): short shaders, weight 4 mesh, smaller photos, no fine grass and no accumulation of frames. `?light=1` and `?light=0` choose it for any computer. Does not touch the other options | people and cars, immediately; the rest, on reload |
 | Limite de quadros (`limite`; frame limit) | skips screen frames to average 30 or 60 per second | immediately |
 | Suavização de bordas (`bordas`; anti-aliasing), phones only | 0, 2 or 4 samples. Computers accumulate frames over time and do not use samples | on reload |
-| Resolução automática (`auto`; automatic resolution) | only shown on phones with a weak GPU: below 40 frames per second, or 20 with the limit at 30, `resolution.js` lowers the scale to 85% and then 72% of the chosen one | immediately |
+| Qualidade automática (`auto`; automatic quality) | on computers and on phones with a weak GPU: below 40 frames per second, `resolution.js` lowers the scale to 85% and then 72% of the chosen one, and on computers also brings the simpler meshes closer (weights 2 and 4). With a frame limit, a computer goes down when it misses the limit by 6%, and a phone below two thirds of it. It never goes above what the player chose | immediately |
 | Qualidade das sombras (`sombra`; shadow quality) | side of the shadow map: 1024, 2048 and 3072 on computers, 1024, 1536 and 2048 on phones | immediately |
 | Distância das sombras (`longe`; shadow distance) | radius of the last cascade: 120, 220 or 380 m | immediately |
 | Efeitos (`sem`; effects) | one bit for each effect turned off, in the order of `Sem.de`, in `jogo/pintor.blood`. Phones only have bloom | immediately |

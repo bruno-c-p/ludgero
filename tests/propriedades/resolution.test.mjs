@@ -19,3 +19,22 @@ test('an interrupted trial is undone, so what follows a pause does not count as 
   let k = 1; const adapt = adaptResolution(x => k = x); for (let i = 0; i < 40 && k === 1; i++) adapt(slow, .5); assert.equal(k, STEPS[1]);
   for (let i = 0; i < after; i++) adapt(slow, .5); adapt(null); assert.equal(k, 1); adapt(null); assert.equal(k, 1);
 }));
+
+const { COMPUTER_STEPS, rateOf60 } = await importa('game/blood/resolution.js');
+/** Simulated computer with a frame limit, in ms per frame: `gpu` shrinks with the painted area and `mesh` with the weight. */
+const computer = ({ gpu, mesh, fixed, limit }, seconds) => {
+  let at = COMPUTER_STEPS[0], changes = 0; const adapt = adaptResolution(x => { at = x; changes++; }, COMPUTER_STEPS), fps = () => Math.min(limit || 60, 1000 / (gpu * at.scale ** 2 + mesh / at.weight + fixed));
+  for (let t = 0; t < seconds; t += .5) adapt(rateOf60(fps(), limit, true), .5);
+  return { at, changes, fps: fps() };
+};
+test('each computer step paints no more points and uses no finer mesh than the one before, and starts at the choice of the player', () => {
+  assert.deepEqual(COMPUTER_STEPS[0], { scale: 1, weight: 1 });
+  COMPUTER_STEPS.slice(1).forEach((s, i) => assert.ok(s.scale <= COMPUTER_STEPS[i].scale && s.weight >= COMPUTER_STEPS[i].weight));
+});
+test('a computer that holds its limit never loses anything', () => forAll(s => ({ gpu: s.entre(2, 14), mesh: s.entre(0, 5), fixed: s.entre(0, 5), limit: s.um([30, 0]) }), ({ s, ...pc }) => assert.equal(computer(pc, 300).changes, 0)));
+test('a computer that misses a limit of 30 goes down, and gets there when the steps are enough', () => forAll(s => ({ gpu: s.entre(26, 40), mesh: s.entre(12, 20), fixed: s.entre(0, 3), limit: 30 }), ({ s, ...pc }) => {
+  const lowest = COMPUTER_STEPS.at(-1), best = 1000 / (pc.gpu * lowest.scale ** 2 + pc.mesh / lowest.weight + pc.fixed), before = 1000 / (pc.gpu + pc.mesh + pc.fixed);
+  const seen = []; let at = COMPUTER_STEPS[0]; const adapt = adaptResolution(x => at = x, COMPUTER_STEPS), fps = () => Math.min(30, 1000 / (pc.gpu * at.scale ** 2 + pc.mesh / at.weight + pc.fixed));
+  for (let t = 0; t < 900; t += .5) { adapt(rateOf60(fps(), 30, true), .5); if (t > 600) seen.push(fps()); }
+  const mean = seen.reduce((a, b) => a + b) / seen.length; assert.ok(mean > before * 1.1 && (best < 30 || mean > 28), JSON.stringify({ pc, before, mean, best }));
+}));

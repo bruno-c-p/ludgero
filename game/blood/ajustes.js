@@ -25,14 +25,14 @@ export function ritmoDaTela() {
   return (t, limite) => { if (!limite) return true; if (t < vez - 2) return false; const passo = 1000 / limite; vez = Math.max(vez + passo, t + passo / 2); return true; };
 }
 
-export function ligaAjustes({ opt, bordas, amostras, presa, celular, muda }) {
+export function ligaAjustes({ opt, bordas, amostras, presa, celular, muda, reopens = () => false }) {
   const ops = document.getElementById('ops'), volta = document.getElementById('volta'), recarrega = document.getElementById('recarrega');
   const segs = [...ops.querySelectorAll('[data-op]')], chaves = [...ops.querySelectorAll('[data-efeito]')], fps = document.getElementById('verfps');
   const padrao = k => k === 'bordas' ? amostras : OPCOES[k][0], valor = k => opt[k] ?? padrao(k), nasceu = valor('bordas');
   const mostra = () => {
     for (const s of segs) for (const b of s.children) { const on = +b.dataset.v === valor(s.dataset.op); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
     for (const c of chaves) c.checked = !(opt.sem & EFEITOS[c.dataset.efeito]);
-    fps.checked = !!opt.fps; volta.hidden = FINOS.every(k => valor(k) === padrao(k)); recarrega.hidden = presa || valor('bordas') === nasceu;
+    fps.checked = !!opt.fps; volta.hidden = FINOS.every(k => valor(k) === padrao(k)); recarrega.hidden = !reopens() && (presa || valor('bordas') === nasceu);
   };
   const poe = novo => { Object.assign(opt, novo); gravaOpcoes(opt); mostra(); muda(); };
   for (const s of segs) s.onclick = v => { const b = v.target.closest('button'); if (b) poe({ [s.dataset.op]: +b.dataset.v }); };
@@ -45,5 +45,5 @@ export function ligaAjustes({ opt, bordas, amostras, presa, celular, muda }) {
   const abas = [...ops.querySelectorAll('[data-grupo]')], grupos = [...ops.querySelectorAll('.grupo')];
   const abre = k => { for (const b of abas) { b.classList.toggle('on', b.dataset.grupo === k); b.setAttribute('aria-pressed', b.dataset.grupo === k); } for (const g of grupos) g.hidden = g.id !== k; ops.querySelector('.corpo').scrollTop = 0; };
   for (const b of abas) b.onclick = () => abre(b.dataset.grupo);
-  abre('g-graficos'); mostra();
+  abre('g-graficos'); mostra(); return mostra;
 }

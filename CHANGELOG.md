@@ -2,6 +2,10 @@
 
 ## Próxima versão
 
+**Computador fraco**
+- O gráfico Leve ficou leve de verdade no computador: usa o desenho feito para celular fraco, com menos detalhe nas paredes, nas árvores e no mato. Quem já joga no Leve recebe isso ao abrir o jogo. Quem trocar em Opções precisa recarregar.
+- A resolução automática virou Qualidade automática e agora vale também no computador: se o jogo não segura o limite de quadros, ele simplifica a imagem sozinho, e volta quando sobra folga. Nunca passa do que foi escolhido em Opções, onde dá para desligar.
+
 **Pausa com abas**
 - A pausa agora é uma tela só, com abas no topo: Jogo, Sala, Opções e Ajuda. Os controles e os créditos ficam em Ajuda, separados em a pé, no veículo e drone. A hora e o dinheiro aparecem no topo.
 - Dá para usar o menu inteiro sem mouse. Setas ou WASD andam também dentro dos painéis, Q e E trocam de aba, Esc volta uma coluna e depois pro jogo, e P volta direto. No controle: direcional, LB e RB, B e Start. As dicas do rodapé mudam para o aparelho usado por último.

@@ -21,6 +21,10 @@ The command, its options, the scene names and the fields in the JSON files are i
 
 The page clock is fixed. The game uses the minute to draw which models are in traffic, and without that two sessions would have different cars.
 
+## Where the time of a frame goes
+
+`node tests/quadros/split.mjs` opens the game with the settings of a weak laptop, in Firefox by default, and separates simulation, JavaScript, calls sent to the GPU and the wait for it. It counts the real calls: Firefox has no `WEBGL_multi_draw`, so what the game counts as one draw can be several there. `--parts` shows what each part of the picture costs the GPU. The options are at the top of the file. It alternates its sets, but refuses nothing: read the load it prints before trusting a number.
+
 ## The numbers
 
 **Startup.** Milliseconds from the start of the page to each step of `?tempos`. The verdict uses only `aberto`, shown as startup. The files come from the computer itself, so a player's network time does not appear.

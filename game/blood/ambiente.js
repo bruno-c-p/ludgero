@@ -10,8 +10,12 @@ const PLACAS = [
 ];
 const acha = (lista, texto) => lista.find(([, r]) => r.test(texto))?.[0] || 'outro';
 
-/** Só devolve nomes das listas acima. `renderer` é o `nomeDaPlaca(gl)` que o jogo já leu; sem ele, a placa é 'outro'. */
-export function ambiente(renderer = '', { userAgent, maxTouchPoints, standalone } = navigator) {
+/**
+ * Só devolve nomes das listas acima. `renderer` é o `nomeDaPlaca(gl)` que o jogo já leu; sem ele, a placa é 'outro'.
+ * @param {string} [renderer]
+ * @param {{ userAgent: string, maxTouchPoints?: number, standalone?: boolean }} [browser] The server passes what it reads from the request.
+ */
+export function ambiente(renderer = '', { userAgent, maxTouchPoints = 0, standalone } = navigator) {
   const sistema = acha(SISTEMAS, userAgent);
   return {
     navegador: standalone ? 'safari' : acha(NAVEGADORES, userAgent), // aberto pela tela de início, o iPhone tira o Safari do nome

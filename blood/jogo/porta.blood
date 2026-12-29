@@ -500,7 +500,13 @@ priv fn Jogo.vai_a_pe(mut j: Jogo, a: [f32; 2], vel: f32, ultimo: bool, preso: b
         j.eu.x += j.eu.vx * dt
         j.eu.z += j.eu.vz * dt
         j.eu.y = chega(j.eu.y, j.pisa_em(j.eu.x, j.eu.z, j.eu.y), 14.0, dt)
-    } else { j.eu.anda(j.m, j.cid.paredes, j.carros, dx / d, dz / d, v, false, false, dt, mut j.perto) }
+    } else {
+        let (x, z) = (j.eu.x, j.eu.z)
+        j.eu.anda(j.m, j.cid.paredes, j.carros, dx / d, dz / d, v, false, false, dt, mut j.perto)
+        let k = std.f32.min(1.0, 5.2f32 * dt / (hip(j.eu.x - x, j.eu.z - z) + 0.0001))
+        j.eu.x = mistura(x, j.eu.x, k)
+        j.eu.z = mistura(z, j.eu.z, k)
+    }
     false
 }
 

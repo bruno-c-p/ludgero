@@ -19,7 +19,7 @@ const LIST = Object.entries(CALLS), OP = Object.fromEntries(LIST.map(([name], i)
 
 /** Packs calls into one buffer. Text and photos travel beside it, in `extras`. */
 export class Tape {
-  constructor(buffer = new ArrayBuffer(1 << 18)) { this.use(buffer); this.n = 0; this.extras = []; }
+  constructor(buffer = new ArrayBuffer(1 << 18)) { this.buffer = buffer; this.ints = new Int32Array(buffer); this.floats = new Float32Array(buffer); this.n = 0; this.extras = []; }
   use(buffer) { this.buffer = buffer; this.ints = new Int32Array(buffer); this.floats = new Float32Array(buffer); }
   room(words) { if (this.n + words <= this.ints.length) return; const old = this.ints; this.use(new ArrayBuffer(Math.max(old.length * 2, this.n + words) * 4)); this.ints.set(old.subarray(0, this.n)); }
   add(name, args) {
@@ -36,12 +36,13 @@ export class Tape {
       }
     }
   }
+  /** @param {any} a @param {number} after */
   mixed(a, after) {
     if (typeof a === 'number') { this.ints[this.n++] = NUMBER; this.ints[this.n++] = a; return; }
     if (!ArrayBuffer.isView(a)) { this.ints[this.n++] = PHOTO; this.ints[this.n++] = this.extras.push(a) - 1; return; }
     const view = VIEWS.findIndex(V => a instanceof V); if (view < 0) throw new TypeError(`cannot send ${a.constructor.name}`);
     const words = Math.ceil(a.byteLength / 4); this.room(words + 3 + after);
-    this.ints[this.n++] = BYTES | view << 4; this.ints[this.n++] = a.length; new Uint8Array(this.buffer, this.n * 4, a.byteLength).set(new Uint8Array(a.buffer, a.byteOffset, a.byteLength)); this.n += words;
+    this.ints[this.n++] = BYTES | view << 4; this.ints[this.n++] = /** @type {any} */ (a).length; new Uint8Array(this.buffer, this.n * 4, a.byteLength).set(new Uint8Array(a.buffer, a.byteOffset, a.byteLength)); this.n += words;
   }
 }
 

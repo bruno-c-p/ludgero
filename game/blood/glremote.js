@@ -3,7 +3,7 @@
 import { CALLS, Tape } from './glcalls.js?v=';
 const START_LIMIT = 15000, CRASHED = 'ludgero_render_worker_crashed', SPARE = 3, SPARE_BYTES = 1 << 22;
 
-/** `tela` is a new element when the worker failed, because a canvas handed to a worker cannot come back. */
+/** `tela` is a new element when the worker failed, because a canvas handed to a worker cannot come back. @returns {Promise<{ gl: any, tela: any, reason?: string }>} */
 export async function openRemote(tela, attributes, qs = new URLSearchParams(location.search)) {
   const refuse = reason => { console.warn('render worker not used:', reason); return { gl: null, tela, reason }; };
   if (['custo', 'partes'].some(k => qs.has(k))) return refuse('the benchmarks time the GPU from the page');
@@ -18,14 +18,14 @@ export async function openRemote(tela, attributes, qs = new URLSearchParams(loca
     });
     const canvas = tela.transferControlToOffscreen(); handed = true; worker.postMessage({ canvas, attributes }, [canvas]);
     return { gl: remote(tela, worker, await ready), tela };
-  } catch (x) {
+  } catch (/** @type {any} */ x) {
     worker?.terminate(); if (handed) { const fresh = tela.cloneNode(); tela.replaceWith(fresh); tela = fresh; }
     return refuse(x.message);
   }
 }
 
 function remote(tela, worker, { params, extensions, samples, paints, compressor }) {
-  const gl = { canvas: tela, paints, compressor, refused: [] }; for (const k in WebGL2RenderingContext) if (typeof WebGL2RenderingContext[k] === 'number') gl[k] = WebGL2RenderingContext[k];
+  const gl = /** @type {any} */ ({ canvas: tela, paints, compressor, refused: [] }); for (const k in WebGL2RenderingContext) if (typeof WebGL2RenderingContext[k] === 'number') gl[k] = WebGL2RenderingContext[k];
   let tape = new Tape(), nextId = 1, lost = false; const spare = [], waiting = new Map();
   const send = () => {
     if (!tape.n || lost) { tape.n = 0; tape.extras = []; return; }

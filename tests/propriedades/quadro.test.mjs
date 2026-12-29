@@ -1,3 +1,4 @@
+import { GAME, VEHICLE } from '../../game/js/readouts.js';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { gunzipSync } from 'node:zlib';
 import { abreJogo, le, importa, paraTodo } from './base.mjs';
 
@@ -25,16 +26,16 @@ function abre(opcoes = {}, cansa = false) {
 }
 let dirigindo;
 const passa = (g, n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) { g.e.jogo_perdoa(g.j); g.passo(dt); } };
-const movido = g => g.n(55) > 0, camera = g => [g.n(70), g.n(71), g.n(72)], longe = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const movido = g => g.n(GAME.warpedFrames) > 0, camera = g => [g.n(GAME.cameraX), g.n(GAME.cameraY), g.n(GAME.cameraZ)], longe = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const toca = (g, k) => { g.e.jogo_tecla(g.j, k, 1); g.e.jogo_tecla(g.j, k, 0); };
-const V = (g, i, k) => g.e.jogo_veiculo(g.j, i, k), meu = g => { for (let i = 0; i < g.n(14); i++) if (V(g, i, 4) === 1) return i; };
+const V = (g, i, k) => g.e.jogo_veiculo(g.j, i, k), meu = g => { for (let i = 0; i < g.n(GAME.vehicleCount); i++) if (V(g, i, VEHICLE.driver) === 1) return i; };
 const liga = g => { g.e.jogo_dobra_vezes(g.j, 1); g.e.jogo_dobra(g.j, 1); for (let i = 0; !g.e.jogo_dobra_pronta(g.j); i++) { assert.ok(i < 200, 'o quadro movido nunca ficou pronto: o caso não prova nada'); passa(g); } };
 const naEstrada = (g, m) => g.e.jogo_poe(g.j, 560.6 + .9973 * m, -314.6 - .0733 * m, 1.6442);
 function noCarro(novo = false) {
   if (dirigindo && !novo) return dirigindo;
-  const g = abre(); g.vai(g.n(11) + 1.5, g.n(12)); passa(g, 40); g.e.jogo_carro(g.j); for (let i = 0; i < 400 && g.n(7); i++) passa(g);
-  assert.equal(g.n(7), 0, 'não entrou no carro: o caso não prova nada');
-  g.e.jogo_tempo(g.j, 0, 15); for (let i = 0; i < 90 || g.n(0) !== 1; i++) { assert.ok(i < 900, 'a rodovia não ficou pronta'); naEstrada(g, 40); passa(g, 1, 1 / 45); }
+  const g = abre(); g.vai(g.n(GAME.ownCarX) + 1.5, g.n(GAME.ownCarZ)); passa(g, 40); g.e.jogo_carro(g.j); for (let i = 0; i < 400 && g.n(GAME.onFoot); i++) passa(g);
+  assert.equal(g.n(GAME.onFoot), 0, 'não entrou no carro: o caso não prova nada');
+  g.e.jogo_tempo(g.j, 0, 15); for (let i = 0; i < 90 || g.n(GAME.placeReady) !== 1; i++) { assert.ok(i < 900, 'a rodovia não ficou pronta'); naEstrada(g, 40); passa(g, 1, 1 / 45); }
   liga(g); if (!novo) dirigindo = g; return g;
 }
 const roda = (g, v, quadros, dt, cada) => { let m = 40; for (let i = -20; i < quadros; i++) { const t = dt(movido(g)); m += v * t; naEstrada(g, m); passa(g, 1, t); if (i >= 0) cada?.(i); } };
@@ -63,7 +64,7 @@ test('4c415c2f: o segundo quadro movido nunca fica a mais de 0,9 m do pintado', 
       let pintado = null; roda(g, v, 80, () => 1 / 57, () => {
         if (!movido(g)) { pintado = camera(g); return; }
         if (!pintado) return; const d = longe(camera(g), pintado);
-        if (g.n(55) === 2) { segundos++; assert.ok(d <= .92, `segundo quadro movido a ${d.toFixed(2)} m do pintado, a ${(v * 3.6).toFixed(0)} km/h: o poste sai em dobro`); }
+        if (g.n(GAME.warpedFrames) === 2) { segundos++; assert.ok(d <= .92, `segundo quadro movido a ${d.toFixed(2)} m do pintado, a ${(v * 3.6).toFixed(0)} km/h: o poste sai em dobro`); }
       });
     });
     assert.ok(segundos > 20, `só ${segundos} segundos movidos: o caso não prova nada`);
@@ -85,7 +86,7 @@ test('45364347: dirigindo depressa, a sombra de perto é pintada uma vez por qua
 });
 
 test('baeed2f1: carro que passa colado mantém o quadro inteiro por um quarto de segundo ou mais, e depois volta a mover', () => {
-  const g = noCarro(true), i = meu(g), outros = [...Array(g.n(14)).keys()].filter(k => k !== i && V(g, k, 3) < 5 && V(g, k, 4) === 0);
+  const g = noCarro(true), i = meu(g), outros = [...Array(g.n(GAME.vehicleCount)).keys()].filter(k => k !== i && V(g, k, VEHICLE.model) < 5 && V(g, k, VEHICLE.driver) === 0);
   return paraTodo(5, s => ({ k: s.um(outros), lado: s.sim() ? 1 : -1 }), ({ k, lado }) => {
     const fica = l => { naEstrada(g, 40); g.e.jogo_encosta(g.j, i, k, l); passa(g, 1, 1 / 60); };
     for (let q = 0; q < 90; q++) fica(lado);
@@ -99,11 +100,11 @@ test('baeed2f1: carro que passa colado mantém o quadro inteiro por um quarto de
 });
 
 test('be018b77: olho que pula no banco do carro pede o quadro inteiro', async () => {
-  const g = noCarro(), i = meu(g), dentro = () => Math.hypot(g.n(70) - V(g, i, 0), g.n(72) - V(g, i, 1)) < .4 && g.n(71) - V(g, i, 11) < 1.35;
+  const g = noCarro(), i = meu(g), dentro = () => Math.hypot(g.n(GAME.cameraX) - V(g, i, VEHICLE.x), g.n(GAME.cameraZ) - V(g, i, VEHICLE.z)) < .4 && g.n(GAME.cameraY) - V(g, i, VEHICLE.y) < 1.35;
   const parado = () => { naEstrada(g, 40); passa(g, 1, 1 / 60); }, troca = () => { toca(g, 16); for (let q = 0; q < 60; q++) parado(); };
   for (let t = 0; t < 6 && !dentro(); t++) troca();
   assert.ok(dentro(), 'não chegou à vista de dentro: o caso não prova nada');
-  const olho = () => [g.n(70) - V(g, i, 0), g.n(71) - V(g, i, 11), g.n(72) - V(g, i, 1)];
+  const olho = () => [g.n(GAME.cameraX) - V(g, i, VEHICLE.x), g.n(GAME.cameraY) - V(g, i, VEHICLE.y), g.n(GAME.cameraZ) - V(g, i, VEHICLE.z)];
   let pulos = 0, movidos = 0;
   try {
     await paraTodo(4, s => ({ forca: s.entre(.55, .7), vez: s.inteiro(4, 6) }), ({ forca, vez }) => {

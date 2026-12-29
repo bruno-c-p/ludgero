@@ -61,5 +61,5 @@ test('port tests go in their own run, and no run reads as the full suite to ludg
 
 test('the runner repeats a test when a file it imports changes', () => {
   const always = read('servidor/published.txt').trim().split('\n'); // in the key of every result
-  for (const t of TESTS) for (const f of dependencies({ ...t, usa: [], sala: false }, read)) if (/^(tests|pipeline)\/.*\.mjs$/.test(f) && !/^pipeline\/blood\/(contrato|versao|pacotes)\.mjs$/.test(f)) assert.ok([t.arquivo, ...(t.usa ?? []), ...always].some(d => f === d || f.startsWith(d + '/')), `${t.nome}: ${f}`);
+  for (const t of TESTS) for (const f of dependencies({ ...t, usa: [], sala: false }, read)) if (/^(tests|pipeline)\/.*\.mjs$/.test(f) && !/^pipeline\/blood\/(contrato|protocol|versao|pacotes)\.mjs$/.test(f)) assert.ok([t.arquivo, ...(t.usa ?? []), ...always].some(d => f === d || f.startsWith(d + '/')), `${t.nome}: ${f}`);
 });

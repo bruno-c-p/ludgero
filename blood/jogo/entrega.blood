@@ -56,16 +56,16 @@ pub fn Jogo.mede_entrega(j: Jogo, k: u32) -> f64 {
     let e = j.ent
     let (x, _, z) = j.onde_esta()
     (match k {
-        60 => if e.on { 1.0f32 } else { 0.0f32 }
-        61 => e.x
-        62 => e.z
-        63 => e.resta
-        64 => e.cuidado
-        65 => e.feitas.to_f32()
-        66 => j.grana.to_f32()
-        67 => e.seguidas.to_f32()
-        68 => if e.cliente != 0 { 1.0f32 } else { 0.0f32 }
-        _ => hip(x - e.x, z - e.z)
+        60 => if e.on { 1.0f32 } else { 0.0f32 } // deliveryActive: 1 during a delivery
+        61 => e.x // deliveryX
+        62 => e.z // deliveryZ
+        63 => e.resta // deliveryTimeLeft: seconds
+        64 => e.cuidado // deliveryCondition: 1 is intact
+        65 => e.feitas.to_f32() // deliveriesDone
+        66 => j.grana.to_f32() // deliveryMoney: same value as money
+        67 => e.seguidas.to_f32() // deliveryStreak
+        68 => if e.cliente != 0 { 1.0f32 } else { 0.0f32 } // customerWaiting: 1 when the customer is on the street
+        _ => hip(x - e.x, z - e.z) // 69 deliveryDistance: meters to the customer
     }).to_f64()
 }
 

@@ -1,5 +1,6 @@
 // The room's limits (docs/room-limits.md): what a modified client claims is refused, and what the game does on the worst network never is.
 // VEZES=20 plays longer sessions. VER=1 prints how close they got to each limit.
+import { GAME, VEHICLE, PERSON } from '../../game/js/readouts.js';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { abreJogo, abreSala, le, Sorte } from './base.mjs';
 
 const START = 1.79e12, { min, max, hypot, log, floor, ceil, PI } = Math, TIMES = +process.env.VEZES || 1, SEED = +process.env.SEMENTE || 1;
@@ -92,7 +93,7 @@ const ROAD = JSON.parse(le('game/blood/mundo.json')).roads.find(r => r[5] === 'E
 test('a scripted session of two real engines on the worst network: the room refuses nothing', async () => {
   const DT = 1 / 30, s = new Sorte(SEED), games = [0, 1].map(() => { const g = abreJogo(); g.e.jogo_estado(g.j, 1); g.passo(); return g; }), { sala, entra } = await abreSala(games[0].agora), count = {}, seen = {}, extreme = {}; let now = 0;
   const V = (g, i, k) => g.e.jogo_veiculo(g.j, i, k), A = (g, i, k) => g.e.jogo_alguem(g.j, i, k), key = (g, k, on) => g.e.jogo_tecla(g.j, KEY[k], +on), press = (g, k) => { key(g, k, 1); key(g, k, 0); }, add = (k, n = 1) => { count[k] = (count[k] || 0) + n; }, top = (k, v) => { extreme[k] = max(extreme[k] ?? 0, v); };
-  const cars = g => Array.from({ length: g.n(14) }, (_, i) => i), mine = g => cars(g).find(i => V(g, i, 4) === 1) ?? -1, friend = g => { for (let i = 0; i < g.n(18); i++) if (A(g, i, 9) > 0) return i; return -1; }, release = g => { for (const k in KEY) if (KEY[k] < 13) key(g, k, 0); };
+  const cars = g => Array.from({ length: g.n(GAME.vehicleCount) }, (_, i) => i), mine = g => cars(g).find(i => V(g, i, VEHICLE.driver) === 1) ?? -1, friend = g => { for (let i = 0; i < g.n(GAME.personCount); i++) if (A(g, i, PERSON.friendNumber) > 0) return i; return -1; }, release = g => { for (const k in KEY) if (KEY[k] < 13) key(g, k, 0); };
   for (const [i, g] of games.entries()) {
     g.vai(...POINTS[3], 0); g.e.jogo_rua_vazia(g.j); g.up = line(s, WORST); g.down = line(s, WORST); g.out = []; g.in = []; g.sai.length = 0; g.e.jogo_sala(g.j, 1, i, 1000 + i); g.c = entra('J' + i, { a: i });
     for (const m of g.c.msgs.splice(0)) g.recado(JSON.stringify(m)); g.e.jogo_linha(g.j, WORST.ping);
@@ -111,19 +112,19 @@ test('a scripted session of two real engines on the worst network: the room refu
   };
   const play = (seconds, act) => { for (let t = 0; t < seconds; t += DT) frame(() => act?.(t)); };
   const aim = (g, x, y, z) => { const d = g.relatos[0], v = [x - d[0], y - d[1], z - d[2]]; g.e.jogo_olha(g.j, -wrap(Math.atan2(v[0], v[2]) - Math.atan2(d[3], d[5])), -(Math.atan2(v[1], hypot(v[0], v[2])) - Math.asin(d[4]))); };
-  const face = g => { const i = friend(g); if (i < 0) return; const c = cars(g).find(k => V(g, k, 4) === 5); if (c !== undefined) g.e.jogo_mira(g.j, c, 0, -1, 0); else aim(g, A(g, i, 0), A(g, i, 2) + 1.1, A(g, i, 1)); };
+  const face = g => { const i = friend(g); if (i < 0) return; const c = cars(g).find(k => V(g, k, VEHICLE.driver) === 5); if (c !== undefined) g.e.jogo_mira(g.j, c, 0, -1, 0); else aim(g, A(g, i, PERSON.x), A(g, i, PERSON.y) + 1.1, A(g, i, PERSON.z)); };
   const wander = (g, t) => { if (floor(t / 2) !== floor((t - DT) / 2)) g.e.jogo_olha(g.j, s.entre(-2, 2), 0); key(g, 'FORWARD', t % 4 < 2.5); key(g, 'RUN', 1); };
-  const drive = (g, st, speed) => { const i = mine(g); if (i < 0) return; const x = V(g, i, 0), z = V(g, i, 1), v = V(g, i, 5); top('speed', v); for (let n = 0; n < 30 && hypot(POINTS[st.k][0] - x, POINTS[st.k][1] - z) < 8 + v * .6; n++) { if (st.k + st.d < 1 || st.k + st.d >= POINTS.length) st.d *= -1; st.k += st.d; } const e = wrap(Math.atan2(POINTS[st.k][0] - x, POINTS[st.k][1] - z) - V(g, i, 2)), want = max(6, speed * (1 - min(.8, Math.abs(e) * 1.6))); key(g, 'FORWARD', v < want); key(g, 'BACK', v > want + 3); key(g, 'LEFT', e > .05); key(g, 'RIGHT', e < -.05); };
-  const board = (g, i) => { release(g); const y = V(g, i, 2); g.e.jogo_vai(g.j, V(g, i, 0) + 1.9 * Math.cos(y), V(g, i, 1) - 1.9 * Math.sin(y), y, 15); play(.5); g.e.jogo_carro(g.j); for (let k = 0; k < 400 && g.n(7) !== 0; k++) frame(); return g.n(7) === 0; };
-  const travel = (g, x, z) => { release(g); g.e.jogo_destino(g.j, x, z, 1); g.e.jogo_ir(g.j); play(3); assert.ok(hypot(g.n(3) - x, g.n(4) - z) < 60, 'did not go: the case proves nothing'); };
+  const drive = (g, st, speed) => { const i = mine(g); if (i < 0) return; const x = V(g, i, VEHICLE.x), z = V(g, i, VEHICLE.z), v = V(g, i, VEHICLE.speed); top('speed', v); for (let n = 0; n < 30 && hypot(POINTS[st.k][0] - x, POINTS[st.k][1] - z) < 8 + v * .6; n++) { if (st.k + st.d < 1 || st.k + st.d >= POINTS.length) st.d *= -1; st.k += st.d; } const e = wrap(Math.atan2(POINTS[st.k][0] - x, POINTS[st.k][1] - z) - V(g, i, VEHICLE.heading)), want = max(6, speed * (1 - min(.8, Math.abs(e) * 1.6))); key(g, 'FORWARD', v < want); key(g, 'BACK', v > want + 3); key(g, 'LEFT', e > .05); key(g, 'RIGHT', e < -.05); };
+  const board = (g, i) => { release(g); const y = V(g, i, VEHICLE.heading); g.e.jogo_vai(g.j, V(g, i, VEHICLE.x) + 1.9 * Math.cos(y), V(g, i, VEHICLE.z) - 1.9 * Math.sin(y), y, 15); play(.5); g.e.jogo_carro(g.j); for (let k = 0; k < 400 && g.n(GAME.onFoot) !== 0; k++) frame(); return g.n(GAME.onFoot) === 0; };
+  const travel = (g, x, z) => { release(g); g.e.jogo_destino(g.j, x, z, 1); g.e.jogo_ir(g.j); play(3); assert.ok(hypot(g.n(GAME.x) - x, g.n(GAME.z) - z) < 60, 'did not go: the case proves nothing'); };
   play(6); for (let round = 0; round < TIMES; round++) {
     const [a, b] = round % 2 ? [games[1], games[0]] : games, at = s.inteiro(6, POINTS.length - 8);
     travel(a, ...POINTS[at]); travel(b, POINTS[at][0] + 4, POINTS[at][1] + 4); play(3);
     press(a, 'GUN'); key(a, 'AIM', 1); const h = count.hits || 0; play(14, t => { wander(b, t); face(a); key(a, 'FIRE', t > 1 && t % .3 < .15); }); release(a); release(b); if (count.hits === h) add('rounds without a hit');
-    press(a, 'FREE_HANDS'); play(6); travel(b, POINTS[at][0] + 2, POINTS[at][1] + 2); travel(a, POINTS[at][0], POINTS[at][1]); play(6, t => { const i = friend(a); if (i < 0) return; aim(a, A(a, i, 0), A(a, i, 2) + 1.2, A(a, i, 1)); key(a, 'FORWARD', hypot(A(a, i, 0) - a.n(3), A(a, i, 1) - a.n(4)) > 1.1); key(a, 'FIRE', t % .5 < .1); }); release(a);
-    play(5); let n = 0; const had = new Set(cars(a).map(i => V(a, i, 14))); while (!a.e.jogo_surge(a.j, 37) && n++ < 300) frame(); const num = cars(a).map(i => V(a, i, 14)).find(q => !had.has(q)), i = cars(a).find(i => V(a, i, 14) === num);
+    press(a, 'FREE_HANDS'); play(6); travel(b, POINTS[at][0] + 2, POINTS[at][1] + 2); travel(a, POINTS[at][0], POINTS[at][1]); play(6, t => { const i = friend(a); if (i < 0) return; aim(a, A(a, i, PERSON.x), A(a, i, PERSON.y) + 1.2, A(a, i, PERSON.z)); key(a, 'FORWARD', hypot(A(a, i, PERSON.x) - a.n(GAME.x), A(a, i, PERSON.z) - a.n(GAME.z)) > 1.1); key(a, 'FIRE', t % .5 < .1); }); release(a);
+    play(5); let n = 0; const had = new Set(cars(a).map(i => V(a, i, VEHICLE.id))); while (!a.e.jogo_surge(a.j, 37) && n++ < 300) frame(); const num = cars(a).map(i => V(a, i, VEHICLE.id)).find(q => !had.has(q)), i = cars(a).find(i => V(a, i, VEHICLE.id) === num);
     if (i !== undefined && board(a, i)) {
-      const st = { k: at, d: 1 }; play(20, () => drive(a, st, 45)); release(a); key(a, 'BACK', 1); play(5); release(a); a.e.jogo_carro(a.j); play(5); const nid = V(a, cars(a).find(i => V(a, i, 14) === num) ?? 0, 18), twin = cars(b).find(k => nid && V(b, k, 18) === nid); if (twin !== undefined && board(b, twin)) { add('took the friend\'s car'); play(8, () => drive(b, st, 45)); release(b); key(b, 'BACK', 1); play(4); release(b); b.e.jogo_carro(b.j); play(3); }
+      const st = { k: at, d: 1 }; play(20, () => drive(a, st, 45)); release(a); key(a, 'BACK', 1); play(5); release(a); a.e.jogo_carro(a.j); play(5); const nid = V(a, cars(a).find(i => V(a, i, VEHICLE.id) === num) ?? 0, VEHICLE.roomId), twin = cars(b).find(k => nid && V(b, k, VEHICLE.roomId) === nid); if (twin !== undefined && board(b, twin)) { add('took the friend\'s car'); play(8, () => drive(b, st, 45)); release(b); key(b, 'BACK', 1); play(4); release(b); b.e.jogo_carro(b.j); play(3); }
     }
   }
   play(20); if (process.env.VER) console.log(`engines ${(now / 60000).toFixed(1)} min`, JSON.stringify(count), JSON.stringify(extreme), 'lowest budgets', JSON.stringify(seen));

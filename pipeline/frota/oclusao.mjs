@@ -28,7 +28,7 @@ export function occlude(M, axles, stride, panels = false) {
   const scene = q => concat(q.flatMap(k => { const m = M[k.replace('_', '')]; if (!m) return []; return /^roda.$/.test(k) ? [[1, axles.xd, axles.zd], [-1, axles.xd, axles.zd], [1, axles.xt, axles.zt], [-1, axles.xt, axles.zt], ...(axles.zu === undefined ? [] : [[1, axles.xt, axles.zu], [-1, axles.xt, axles.zu]])].map(([s, x, z], i) => tri(i > 1 && M[k + 't'] || m, p => [s * (p[0] + x), p[1] + axles.r, s * p[2] + z])) : [tri(m)]; }));
   for (const k in TARGETS) {
     const m = M[k]; if (!m) continue; const [casters, D, lift, RAYS] = TARGETS[k], DIR = rayFan(RAYS), A = buildTree(scene(casters)), n = m.P.length / 3, ao = new Float32Array(n), bad = new Uint8Array(n);
-    const lookFrom = (i, side, q = m.P.subarray(i * 3, i * 3 + 3)) => {
+    const lookFrom = (i, side, q = m.P.slice(i * 3, i * 3 + 3)) => {
       let nx = m.N[i * 3] * side, ny = m.N[i * 3 + 1] * side, nz = m.N[i * 3 + 2] * side; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const s = nz < 0 ? -1 : 1, a = -1 / (s + nz), b = nx * ny * a, ux = 1 + s * nx * nx * a, uy = s * b, uz = -s * nx, vx = b, vy = s + ny * ny * a, vz = -ny;
       const x = q[0] + nx * lift, y = q[1] + ny * lift, z = q[2] + nz * lift; let o = 0, c = 0;
       for (const [p, q, w] of DIR) { const t = castRay(A, x, y, z, ux * p + vx * q + nx * w, uy * p + vy * q + ny * w, uz * p + vz * q + nz * w, D); if (t < D) { c += hitBack; o += 1 - t / D; } }
@@ -40,7 +40,7 @@ export function occlude(M, axles, stride, panels = false) {
     // A triangle broader than the rays reach has corners that say nothing about its inside: a thin trim over them would darken the whole panel. Each corner takes the mean over the quarter of the triangle next to it, at uneven points that no row of ribs can match.
     const S = new Float32Array(n), Q = new Float32Array(n);
     for (let t = 0; t < m.I.length; t += 3) {
-      const T = [0, 1, 2].map(k => m.I[t + k]), p = T.map(i => m.P.subarray(i * 3, i * 3 + 3)), e = [0, 1, 2].map(k => [0, 1, 2].map(c => p[(k + 1) % 3][c] - p[k][c])), area = Math.hypot(e[0][1] * e[1][2] - e[0][2] * e[1][1], e[0][2] * e[1][0] - e[0][0] * e[1][2], e[0][0] * e[1][1] - e[0][1] * e[1][0]);
+      const T = [0, 1, 2].map(k => m.I[t + k]), p = T.map(i => m.P.slice(i * 3, i * 3 + 3)), e = [0, 1, 2].map(k => [0, 1, 2].map(c => p[(k + 1) % 3][c] - p[k][c])), area = Math.hypot(e[0][1] * e[1][2] - e[0][2] * e[1][1], e[0][2] * e[1][0] - e[0][0] * e[1][2], e[0][0] * e[1][1] - e[0][1] * e[1][0]);
       if (area <= D * Math.max(...e.map(v => Math.hypot(...v)))) continue;
       T.forEach((i, k) => { for (const w of SPREAD) { const [a, r] = measure(i, [0, 1, 2].map(c => (p[0][c] * w[0] + p[1][c] * w[1] + p[2][c] * w[2] + p[k][c]) / 2)); if (!r) { S[i] += a * area; Q[i] += area; } } });
     }

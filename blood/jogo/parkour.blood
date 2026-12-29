@@ -1,0 +1,306 @@
+namespace jogo
+
+@derive(Copy, Eq)
+pub enum Passagem { Nenhum, Salta, Escala }
+
+/// O obstáculo visto numa linha reta: a distância até a borda, a altura de cima dela no mundo e a espessura.
+@derive(Copy)
+pub struct Borda { pub d: f32, pub topo: f32, pub fundo: f32 }
+
+/// Quem está passando por cima de alguma coisa. A trajetória inteira sai de `t`: nada nela depende de como se chegou ao quadro anterior.
+@derive(Copy)
+pub struct Travessia {
+    pub jeito: Passagem = .Nenhum
+    pub t: f32 = 0.0, dura: f32 = 1.0, x: f32 = 0.0, y: f32 = 0.0, z: f32 = 0.0, dx: f32 = 0.0, dz: f32 = 1.0
+    b: Borda = Borda { d: 0.0, topo: 0.0, fundo: 0.0 }, ate: f32 = 0.0, v: f32 = 0.0
+}
+
+const DEGRAU: f32 = 0.42
+const MURO_BAIXO: f32 = 1.1
+const MURO_FINO: f32 = 0.7
+const MURO_ALTO: f32 = 2.25
+const CORPO: f32 = 1.75
+const NADA: f32 = -9999.0
+const NAO_DA: f32 = 9999.0
+const PASSO_DO_OLHO: f32 = 0.06
+
+priv fn por_cima(w: Paredes, perto: [u32], carros: [Carrinho], x: f32, z: f32, y: f32) -> f32 {
+    let h = NADA
+    for id in perto {
+        let s = w.l[id.to_u64()]
+        if s.topo < y + 0.1 || s.base > y + 1.5 || s.empurra(x, z, 0.03).2 <= 0.0 { continue }
+        h = std.f32.max(h, if s.r > 0.0 { NAO_DA } else { s.topo })
+    }
+    for c in carros { if hip(c.x - x, c.z - z) < 6.0 && modulo(c.y - y) < 2.5 { h = std.f32.max(h, c.tampo(x, z)) } }
+    h
+}
+
+priv fn cabe(m: Mundo, w: Paredes, perto: [u32], carros: [Carrinho], x: f32, z: f32, y: f32) -> bool {
+    if w.ocupa(perto, x, z, 0.22, y + 0.3, y + CORPO) || m.pisa(x, z, y + 0.6) > y + 0.4 { return false }
+    for id in perto { if w.no_teto(id.to_u64(), x, y + 0.9, z) { return false } }
+    for c in carros { if hip(c.x - x, c.z - z) < 6.0 && c.tampo(x, z) > y + 0.3 && c.y < y + CORPO { return false } }
+    true
+}
+
+/// A primeira borda da linha que sai de (x, z) na direção (dx, dz), de `de` até `ate` metros, mais alta que `y` pelo menos um degrau.
+priv fn acha_borda(w: Paredes, perto: [u32], carros: [Carrinho], x: f32, y: f32, z: f32, dx: f32, dz: f32, de: f32, ate: f32) -> Borda {
+    let d = de
+    while d < ate {
+        let h = por_cima(w, perto, carros, x + dx * d, z + dz * d, y)
+        if h > y + DEGRAU {
+            let f = d
+            while f < d + MURO_FINO + 0.3 {
+                let q = por_cima(w, perto, carros, x + dx * f, z + dz * f, y)
+                if q < h - 0.35 { break }
+                if q > h + DEGRAU { return Borda { d, topo: NAO_DA, fundo: 0.0 } }
+                f += PASSO_DO_OLHO
+            }
+            return Borda { d, topo: h, fundo: f - d }
+        }
+        d += PASSO_DO_OLHO
+    }
+    Borda { d: ate, topo: NAO_DA, fundo: 0.0 }
+}
+
+/// Como se passa por uma borda, contando a altura a partir do chão de onde se saiu.
+priv fn Borda.jeito(b: Borda, chao: f32) -> Passagem {
+    let h = b.topo - chao
+    if h <= DEGRAU || h > MURO_ALTO { .Nenhum } else if h <= MURO_BAIXO && b.fundo < MURO_FINO { .Salta } else { .Escala }
+}
+
+/// Procura o que há na frente e, se der, começa. `pula` é o botão do pulo; sem ele só se salta mureta, e correndo.
+pub fn Pessoa.tenta_passar(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: f32, mz: f32, pula: bool, mut perto: Vec<u32>) {
+    let l = hip(mx, mz)
+    let v = hip(p.vx, p.vz)
+    let (s, c) = std.f32.sin_cos(p.yaw)
+    let (dx, dz) = if l > 0.1 { (mx / l, mz / l) } else { (s, c) }
+    if dx * s + dz * c < 0.6 || (p.no_ar && (l < 0.1 || p.vy < -4.0)) || (!pula && !p.no_ar && (v < 4.5 || l < 0.1)) { return }
+    w.perto(p.x, p.z, 3.0, mut perto)
+    let b = acha_borda(w, perto, carros, p.x, p.y, p.z, dx, dz, 0.0, if p.no_ar { 0.5 } else { std.f32.max(0.75, v * 0.2) })
+    let jeito = b.jeito(p.chao)
+    if jeito == .Nenhum || b.d < 0.12 { return }
+    if jeito == .Salta {
+        if p.no_ar { return }
+        let ate = b.d + b.fundo + 0.5
+        let (x, z) = (p.x + dx * ate, p.z + dz * ate)
+        let meio = b.d + b.fundo / 2.0
+        if !cabe(m, w, perto, carros, x, z, p.y + 0.2) || !cabe(m, w, perto, carros, p.x + dx * meio, p.z + dz * meio, b.topo) { return }
+        if !pula && m.pisa(x, z, p.y + 0.6) < p.y - 1.2 { return }
+        let r = std.f32.max(v, 2.6)
+        p.vence = Travessia { jeito, dura: std.f32.max(0.38, ate / (r * 0.8)), x: p.x, y: p.y, z: p.z, dx, dz, b, ate, v: r * 0.85 }
+        return
+    }
+    if !pula && !p.no_ar { return }
+    if p.no_ar && v < 0.2 && p.vy > 3.5 { return }
+    let (nx, nz) = p.de_frente(w, perto, carros, dx, dz, b)
+    if nx * dx + nz * dz < 0.6 { return }
+    let b = acha_borda(w, perto, carros, p.x, p.y, p.z, nx, nz, 0.0, 1.1)
+    if b.d < 0.12 || b.jeito(p.chao) != .Escala { return }
+    let ate = b.d + std.f32.min(b.fundo / 2.0, 0.35)
+    let fim = ate + 0.9
+    while ate < fim && !apoia(w, perto, carros, p.x + nx * ate, p.z + nz * ate, b.topo) { ate += PASSO_DO_OLHO }
+    if ate >= fim || !cabe(m, w, perto, carros, p.x + nx * ate, p.z + nz * ate, b.topo) || !cabe(m, w, perto, carros, p.x + nx * (b.d - 0.25), p.z + nz * (b.d - 0.25), b.topo) { return }
+    p.vence = Travessia { jeito: .Escala, dura: mistura(0.95, 1.65, limita((b.topo - p.y - 0.7) / 1.5, 0.0, 1.0)), x: p.x, y: p.y, z: p.z, dx: nx, dz: nz, b, ate }
+}
+
+/// Se o topo segura quem fica em pé ali: a borda do teto do carro, por exemplo, tem altura mas é vidro inclinado.
+priv fn apoia(w: Paredes, perto: [u32], carros: [Carrinho], x: f32, z: f32, y: f32) -> bool {
+    for id in perto {
+        let s = w.l[id.to_u64()]
+        if modulo(s.topo - y) < 0.35 && s.empurra(x, z, 0.05).2 > 0.0 { return true }
+    }
+    for c in carros { if hip(c.x - x, c.z - z) < 6.0 && c.topo_em(x, z, y + 0.1) > y - 0.35 { return true } }
+    false
+}
+
+/// A direção que entra de frente na face da borda.
+priv fn Pessoa.de_frente(p: Pessoa, w: Paredes, perto: [u32], carros: [Carrinho], dx: f32, dz: f32, b: Borda) -> (f32, f32) {
+    let (x, z) = (p.x + dx * (b.d + 0.02), p.z + dz * (b.d + 0.02))
+    let (fx, fz) = (dx, dz)
+    for id in perto {
+        let s = w.l[id.to_u64()]
+        if s.r <= 0.0 && modulo(s.topo - b.topo) < 0.01 && s.empurra(x, z, 0.03).2 > 0.0 {
+            let (nx, nz, q) = s.empurra(p.x, p.z, 3.0)
+            if q > 0.0 {
+                fx = 0.0f32 - nx
+                fz = 0.0f32 - nz
+            }
+        }
+    }
+    for c in carros {
+        if hip(c.x - x, c.z - z) > 6.0 || modulo(c.tampo(x, z) - b.topo) > 0.01 { continue }
+        let (nx, nz, q) = c.solido_em(p.y + DEGRAU).empurra(p.x, p.z, 3.0)
+        if q > 0.0 {
+            fx = 0.0f32 - nx
+            fz = 0.0f32 - nz
+        }
+    }
+    (fx, fz)
+}
+
+/// Onde os pés estão na fração `u` do caminho: quanto andou para a frente e a altura.
+priv fn Travessia.em(q: Travessia, u: f32) -> (f32, f32) {
+    if q.jeito == .Salta {
+        let meio = (q.b.d + q.b.fundo / 2.0) / q.ate
+        let alto = std.f32.max(0.22, q.b.topo - q.y - 0.62)
+        let k = if u < meio { 1.0f32 - u / meio } else { (u - meio) / (1.0f32 - meio) * 0.82 }
+        return (q.ate * u, q.y + alto * (1.0f32 - k * k))
+    }
+    let cola = std.f32.min(q.b.d, std.f32.max(0.0, q.b.d - 0.34))
+    let pendura = std.f32.max(q.y, q.b.topo - 1.85)
+    let apoiado = std.f32.max(pendura, q.b.topo - 0.85)
+    let y = mistura(q.y, pendura, suave(0.05, 0.24, u))
+    y = mistura(y, apoiado, suave(0.27, 0.62, u))
+    y = mistura(y, q.b.topo, suave(0.60, 0.88, u))
+    (mistura(cola * suave(0.0, 0.22, u), q.ate, suave(0.66, 1.0, u)), y)
+}
+
+pub fn Pessoa.segue_passando(mut p: Pessoa, dt: f32) {
+    if dt <= 0.0 { return }
+    let q = p.vence
+    q.t += dt
+    let u = std.f32.min(1.0, q.t / q.dura)
+    let (f, y) = q.em(u)
+    let (x, z) = (q.x + q.dx * f, q.z + q.dz * f)
+    p.vx = (x - p.x) / dt
+    p.vz = (z - p.z) / dt
+    p.x = x
+    p.z = z
+    p.y = y
+    p.vy = 0.0
+    p.yaw = volta(p.yaw + volta(std.f32.atan2(q.dx, q.dz) - p.yaw) * (1.0f32 - std.f32.exp(-14.0f32 * dt)))
+    p.no_ar = true
+    p.sobre = NAO
+    p.vence = q
+    if u < 1.0 { return }
+    p.vence = Travessia {}
+    let v = if q.jeito == .Salta { q.v } else { 0.6f32 }
+    p.vx = q.dx * v
+    p.vz = q.dz * v
+    p.vs = v
+    if q.jeito == .Salta { p.vy = (y - q.em(0.98).1) / (0.02 * q.dura) } else {
+        p.no_ar = false
+        p.chao = y
+    }
+}
+
+/// O que a pose precisa saber: a borda em metros do corpo (à frente, acima dos pés) e a espessura.
+pub fn Pessoa.apoio(p: Pessoa) -> (Passagem, [f32; 3]) {
+    let q = p.vence
+    (q.jeito, [q.b.d - (p.x - q.x) * q.dx - (p.z - q.z) * q.dz, q.b.topo - p.y, q.b.fundo])
+}
+
+/// O mesmo, para o amigo da sala. A rede só diz que ele está no ar: a borda sai da colisão daqui, e a altura dela em relação aos pés diz em que ponto da subida ele está.
+pub fn apoio_de_longe(m: Mundo, w: Paredes, perto: [u32], carros: [Carrinho], x: f32, y: f32, z: f32, yaw: f32) -> (Passagem, [f32; 3]) {
+    let (s, c) = std.f32.sin_cos(yaw)
+    let d: f32 = -0.75
+    while d < 1.0 {
+        let h = por_cima(w, perto, carros, x + s * d, z + c * d, y - 1.0)
+        if h < y - 0.1 || h > y + MURO_ALTO {
+            d += PASSO_DO_OLHO
+            continue
+        }
+        let f = d
+        while f < d + 1.0 && por_cima(w, perto, carros, x + s * f, z + c * f, y - 1.0) > h - 0.35 { f += PASSO_DO_OLHO }
+        let b = Borda { d, topo: h, fundo: f - d }
+        let jeito = b.jeito(m.pisa(x + s * (d - 0.4), z + c * (d - 0.4), h))
+        let q = h - y
+        if (jeito == .Salta && d + b.fundo > -0.5) || (jeito == .Escala && d < 0.6 && (d > -0.05 || q < 0.3)) { return (jeito, [d, q, b.fundo]) }
+        break
+    }
+    (.Nenhum, [0.0f32; 3])
+}
+
+priv fn pose_escala(b: [f32; 3]) -> [f32; 39] {
+    let a: [f32; 39] = [0.0f32; 39]
+    let q = b[1]
+    let pendura = suave(0.95, 1.6, q)
+    let empe = 1.0f32 - suave(0.0, 0.30, q)
+    let dobra = (1.0f32 - pendura) * (1.0f32 - empe)
+    a[1] = 0.04f32 * pendura + 0.26 * dobra
+    a[4] = 0.55f32 * dobra - 0.06 * pendura
+    a[7] = -0.38f32 * pendura - 0.34 * dobra
+    a[17] = -0.95f32 * pendura - 1.45 * dobra
+    a[19] = 1.35f32 * pendura + 1.70 * dobra
+    a[20] = 0.25
+    a[21] = -0.28f32 * pendura - 0.30 * dobra
+    a[23] = 0.65f32 * pendura + 0.80 * dobra
+    a[24] = 0.45
+    a[18] = 0.08
+    a[22] = 0.06
+    for j in 0..2u64 {
+        a[9 + j * 4] = -0.35f32 * dobra - 0.1
+        a[10 + j * 4] = 0.22
+        a[12 + j * 4] = 0.7f32 * dobra + 0.25
+        a[29 + j] = 0.1
+    }
+    a
+}
+
+priv fn pose_salta(b: [f32; 3]) -> [f32; 39] {
+    let a: [f32; 39] = [0.0f32; 39]
+    let c = b[0] + b[2] / 2.0
+    let junto = 1.0f32 - suave(0.25, 1.15, modulo(c))
+    let sai = 1.0f32 - suave(-0.55, 0.0, c)
+    a[1] = 0.16f32 + 0.20 * junto
+    a[2] = -0.62f32 * junto
+    a[6] = -0.40f32 * junto
+    a[4] = 0.20f32 + 0.15 * junto
+    a[7] = -0.25f32 - 0.12 * junto
+    a[17] = -0.55f32 - 1.05 * junto
+    a[18] = -0.18f32 * junto
+    a[19] = 0.75f32 + 0.65 * junto - 0.75 * sai
+    a[20] = 0.2
+    a[21] = 0.35f32 - 1.70 * junto
+    a[22] = 0.42f32 * junto
+    a[23] = 0.85f32 + 0.45 * junto
+    a[24] = 0.4
+    a[9] = -0.75
+    a[10] = 0.25
+    a[12] = 0.45
+    a[13] = 0.35f32 - 0.75 * junto
+    a[14] = 0.30f32 + 0.75 * junto
+    a[16] = 0.95
+    a[29] = 0.05
+    a[30] = 0.35
+    a
+}
+
+pub fn pose_passando(jeito: Passagem, b: [f32; 3]) -> [f32; 39] { if jeito == .Salta { pose_salta(b) } else { pose_escala(b) } }
+
+/// A mão espalmada para baixo, com os dedos para a frente. `s` é 1 na esquerda e -1 na direita.
+priv fn espalmada(g: Gente, av: u64, i: u64, s: f32) -> [f32; 4] { junta_giro(junta_giro(giro_no(2, s * 1.4), giro_no(0, -1.35)), g.av[av].caido_de_pe(i)) }
+
+priv fn Gente.leva_pe(g: Gente, av: u64, mut q: Vec<f32>, r: [f32; 3], coxa: u64, x: [f32; 3], joelho: [f32; 3], k: f32) {
+    if k < 0.01 { return }
+    let em = g.ate_osso(av, q, r, coxa + 2).1
+    g.dobra(av, mut q, r, coxa, [mistura(em[0], x[0], k), mistura(em[1], x[1], k), mistura(em[2], x[2], k)], joelho)
+}
+
+/// Põe as mãos na borda e os pés por cima dela.
+pub fn Gente.apoia_na_borda(g: Gente, av: u64, mut q: Vec<f32>, r: [f32; 3], jeito: Passagem, b: [f32; 3], w: f32) {
+    let c = b[0] + b[2] / 2.0
+    for l in 0..2u64 {
+        let s: f32 = if l == 0 { 1.0 } else { -1.0 }
+        let o = 8 + l * 4
+        let k = w * (if jeito == .Escala { suave(0.28, 0.55, b[1]) } else if l == 0 { 1.0f32 - suave(0.45, 0.80, modulo(c)) } else { 0.0 })
+        if k < 0.01 { continue }
+        let em = g.ate_osso(av, q, r, o + 2).1
+        let x: [f32; 3] = if jeito == .Escala { [s * 0.25, b[1] + 0.05, b[0] + 0.02] } else { [0.30, b[1] + 0.06, c] }
+        let puxa = suave(0.9, 1.5, b[1])
+        g.dobra(av, mut q, r, o, [mistura(em[0], x[0], k), mistura(em[1], x[1], k), mistura(em[2], x[2], k)], [s * 0.7, mistura(0.1, -1.0, puxa), mistura(-1.0, -0.2, puxa)])
+        let antes = g.ate_osso(av, q, r, o + 1).0
+        poe_giro(mut q, o + 2, mistura_giro(le_giro(q, o + 2), junta_giro(inverso(antes), espalmada(g, av, o + 2, s)), k))
+    }
+    if jeito == .Salta {
+        let k = w * (1.0f32 - suave(0.28, 0.62, modulo(c)))
+        g.leva_pe(av, mut q, r, 19, [-0.42, b[1] + 0.20, 0.26], [-0.3, 1.0, 0.5], k)
+        g.leva_pe(av, mut q, r, 15, [-0.16, b[1] + 0.18, -0.16], [-0.2, 0.6, 1.0], k)
+        return
+    }
+    let k = w * (1.0f32 - suave(0.55, 0.85, b[1])) * suave(0.0, 0.15, b[1])
+    g.leva_pe(av, mut q, r, 15, [0.12, b[1] + 0.10, b[0] + std.f32.min(b[2] / 2.0, 0.12)], [0.25, 0.4, 1.0], k)
+    if k < 0.01 { return }
+    let canela = g.ate_osso(av, q, r, 16).0
+    poe_giro(mut q, 17, mistura_giro(le_giro(q, 17), junta_giro(inverso(canela), g.av[av].caido_de_pe(17)), k))
+}

@@ -2,7 +2,7 @@ import { test } from 'node:test'; import assert from 'node:assert/strict'; impor
 
 const g = abreJogo(), { e, j, n } = g; e.jogo_estado(j, 1); g.vai(5, -12);
 let hora = 1000; const PAREDE = [5.08, 48.15, -11.56], ESPERA = 30, eu = () => [n(3), n(6), n(4)], longe = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
-const simula = (seg, antes = () => { }) => { for (let t = 0; t < seg - 1e-9; t += .05) { antes(); e.jogo_simula(j, .05); } }, espera = () => { hora += 100; e.jogo_idade(j, 0, hora); };
+const longe3 = (a, b) => Math.hypot(...a.map((v, k) => v - b[k])), simula = (seg, antes = () => { }) => { for (let t = 0; t < seg - 1e-9; t += .05) { antes(); e.jogo_simula(j, .05); } }, espera = () => { hora += 100; e.jogo_idade(j, 0, hora); };
 const alcance = () => { const p = eu(); let max = 0; for (let k = 0; k < 8 && max < 1.5; k++) { e.jogo_enfia(j, ...p); e.jogo_olha(j, Math.PI / 4, 0); e.jogo_anda(j, 0, 1); simula(1); e.jogo_anda(j, 0, 0); max = Math.max(max, longe(p, eu())); } return max; };
 const desbuga = () => { e.jogo_desbuga(j); return eu(); };
 function livre(onde) { // parede empurra e chão levanta quem está dentro deles: quem fica parado no lugar está fora dos dois
@@ -16,6 +16,14 @@ test('embaixo do chão, caído e no carro: fica em pé, a pé e com controle', (
   espera(); g.vai(30, 20); e.jogo_enfia(j, 30, n(6) - 30, 20); desbuga(); livre('embaixo do chão');
   espera(); e.jogo_tomba(j, 3, 2, 0); simula(.3); assert.ok(n(49) > 0, 'não caiu: o caso não prova nada'); desbuga(); livre('caído');
   espera(); vaiAoFusca(); desbuga(); livre('no carro');
+});
+test('no meio do salto da mureta e da escalada do muro, solta e não termina o movimento', () => {
+  const FRENTE = 0, CORRE = 4, PULA = 5;
+  for (const [nome, x, z, yaw, longe, teclas, de, ate] of [['salto', -23.75, -65, -2.467, 5, [FRENTE, CORRE], .15, .6], ['escalada', 43.71, -36.44, 2.372, 1, [PULA], .5, 1.5]]) {
+    const poe = () => { espera(); g.vai(x - Math.sin(yaw) * longe, z - Math.cos(yaw) * longe, yaw); simula(.5); const y = n(47); for (const k of teclas) e.jogo_tecla(j, k, 1); let q = 0; while (q++ < 100 && !(n(47) - y > de && n(47) - y < ate)) e.jogo_simula(j, 1 / 60); for (const k of teclas) e.jogo_tecla(j, k, 0); assert.ok(q < 100, `${nome}: não chegou no meio, o caso não prova nada`); return eu(); };
+    const meio = poe(); simula(.3); assert.ok(longe3(meio, eu()) > .3, `${nome}: sem desbugar o movimento não seguiu, o caso não prova nada`);
+    poe(); desbuga(); livre(nome);
+  }
 });
 test('de novo, só depois de 30 segundos de jogo', () => {
   espera(); g.vai(30, 20); desbuga(); e.jogo_enfia(j, ...PAREDE); assert.ok(longe(PAREDE, desbuga()) < .01, 'andou no intervalo');

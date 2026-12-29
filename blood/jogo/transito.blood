@@ -361,6 +361,7 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
         }
         q.pk = if vem { 0.0 } else { k }
         let andando = false
+        let falta = std.f32.max(0.0, vao) + 2.0 * (v.hz + o.hz)
         let e = l + k * larg
         for i in 0..vs.len() {
             let p = vs[i]
@@ -368,7 +369,7 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
             let x = p.x - c.x
             let z = p.z - c.z
             let f = x * s1 + z * c1
-            if f > 0.0 && f < 26.0 && modulo(x * c1 - z * s1 - e) < 1.7 && p.s * s + p.c * co < 0.0 {
+            if f > 0.0 && f < std.f32.max(26.0, falta + p.v * falta / 4.0) && modulo(x * c1 - z * s1 - e) < 1.7 && p.s * s + p.c * co < 0.0 {
                 vem = true
                 if p.v > 0.5 { andando = true }
             }

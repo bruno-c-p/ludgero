@@ -25,7 +25,7 @@ Só vale o computador; o que é de celular ficou de fora.
 | Alt anda devagar | `main.js` | Igual |
 | Clicar e arrastar gira a câmera sem prender o mouse | `main.js` | Igual |
 | Controle de videogame | `main.js`, `menu.js` | Igual no código; no Mac faltou confirmar o gatilho direito |
-| Palavras digitadas: nome do veículo, CHUVA, SOL, NOITE, SANTO, ENCRENCA | `main.js` | Igual |
+| Palavras digitadas: nome do veículo, CHUVA, SOL, NOITE, SANTO, ENCRENCA | `main.js` | Saíram: o jogo não tem mais trapaça |
 
 ## Tela do jogo
 

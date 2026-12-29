@@ -5,4 +5,4 @@ const ficha = {
   grau: { eq: .80, raspa: 1.50, cauda: [.52, -.85], sobe: 7.6, cai: 4.8, segura: 3.2 },
   pose: { punho: [.322, 1.118, .332], pe: [.150, .312, .127], senta: [1.035, -.26], tronco: .50, bb: [.29, -.06], pv: .172, mao2: [.185, 1.075, -.185], tanque: [.06, .96, -.10], chao: [.30, -.10], passa: [.76, 1.04], olho: [1.50, -.25] },
 };
-export default { ficha, moto: 1, lugares: [{ em: [0, -.01, -.385] }], rua: .08, codigo: 'MOTORIZADA', letra: 'B', som: 'dois' };
+export default { ficha, moto: 1, lugares: [{ em: [0, -.01, -.385] }], rua: .08, letra: 'B', som: 'dois' };

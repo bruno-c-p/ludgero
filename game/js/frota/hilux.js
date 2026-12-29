@@ -9,5 +9,5 @@ export default {
     idade: .45, cols: Object.values(CORES), metal: ['prata', 'chumbo', 'preto', 'bege', 'vermelho', 'azul'].map(k => CORES[k]),
   },
   lugares: [{ ...senta(.375, .51), volante: [.375, 1.195, .990, .192] }, senta(-.375, .51), ...[.36, -.36].map(x => senta(x, -.44, { quadril: .775, costas: .22, curva: .50, pe: [.10, .600, .50, 0] }))],
-  rua: .12, codigo: 'HILUX', letra: 'H', som: 'hilux',
+  rua: .12, letra: 'H', som: 'hilux',
 };

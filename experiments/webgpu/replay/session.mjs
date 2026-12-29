@@ -40,13 +40,13 @@ export async function screens() {
 }
 
 const pixel = new Uint8Array(4), finish = { webgl: () => { const { gl } = M(), was = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, was); }, webgpu: () => M().backend.queue.onSubmittedWorkDone() };
-/** Milliseconds per frame: `one` waits for the GPU after each frame, `batch` lets frames overlap and waits once per 8. `cpu` is JavaScript only. */
+/** Milliseconds per frame: `one` waits for the GPU after each frame, `batch` lets frames overlap and waits once per 8. `cpu` and `cpuBatch` are the time inside the calls in each case. */
 export async function time(which, frames) {
   const one = [], cpu = []; const b = M().backend; b.count = b.newCount();
   await finish[which](); for (let i = 0; i < frames; i++) { const t = performance.now(); M().play(which); cpu.push(performance.now() - t); await finish[which](); one.push(performance.now() - t); }
-  const batch = []; for (let i = 0; i < frames; i += 8) { const t = performance.now(); for (let k = 0; k < 8; k++) M().play(which); await finish[which](); batch.push((performance.now() - t) / 8); }
+  const batch = [], cpuBatch = []; for (let i = 0; i < frames; i += 8) { const t = performance.now(); for (let k = 0; k < 8; k++) M().play(which); cpuBatch.push((performance.now() - t) / 8); await finish[which](); batch.push((performance.now() - t) / 8); }
   const count = { ...b.count }, empty = []; for (let i = 0; i < 20; i++) { const t = performance.now(); if (which === 'webgl') { M().gl.bindFramebuffer(M().gl.FRAMEBUFFER, null); M().gl.clear(M().gl.COLOR_BUFFER_BIT); } else { M().backend.commands(); M().backend.present(); } await finish[which](); empty.push(performance.now() - t); }
-  return { one, cpu, batch, empty, count, frames: frames * 2 };
+  return { one, cpu, cpuBatch, batch, empty, count, frames: frames * 2 };
 }
 
 /** GPU time of each WebGPU pass, averaged. WebGL has no timer that can be trusted on macOS, so this only says where WebGPU spends its own time. */

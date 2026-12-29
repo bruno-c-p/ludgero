@@ -10,7 +10,7 @@ export function signTest(ratios) {
 }
 
 export function verdict(launches) {
-  return Object.fromEntries(['batch', 'one', 'cpu', 'process'].map(k => {
+  return Object.fromEntries(['batch', 'one', 'cpu', 'cpuBatch', 'process'].map(k => {
     const [webgl, webgpu] = ['webgl', 'webgpu'].map(side => launches.map(l => middle(l.times[side].map(r => r[k])))), ratios = launches.map(l => middle(l.times.webgl.map((g, i) => l.times.webgpu[i][k] / g[k]))), p = signTest(ratios);
     return [k, { webgl, webgpu, ratios, p, answer: p < .05 ? `WebGPU ${middle(ratios) < 1 ? 'lower' : 'higher'}, p=${p.toFixed(3)}` : `no clear difference, p=${p.toFixed(3)}` }];
   }));

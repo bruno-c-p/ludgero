@@ -1,6 +1,7 @@
 // Draws one real frame of the game with WebGL 2 and WebGPU and compares pictures and times. Run build-wgsl.mjs first.
-//   node experiments/webgpu/replay.mjs [--save=folder] [--rounds=6] [--frames=48] [--size=1280x720] [--scene="bairro à noite"] [--profile] [--cpu] [--dawn=toggle,toggle] [--software]
-// --profile measures each WebGPU pass. --cpu lists the functions that take the JavaScript time of the WebGPU side. --dawn turns on Dawn debug toggles, such as disable_robustness, to explain a result: never compare backends with it.
+//   node experiments/webgpu/replay.mjs [--save=folder] [--rounds=6] [--frames=48] [--size=1280x720] [--scene="bairro à noite"] [--profile] [--cpu] [--backend=file] [--dawn=toggle,toggle] [--software]
+// --profile measures each WebGPU pass. --cpu lists the functions that take the JavaScript time of the WebGPU side.
+// --backend plays another version of replay/backend.mjs, to compare the two. --dawn turns on Dawn debug toggles, such as disable_robustness, to explain a result: never compare backends with it.
 // The game is the one in this checkout. Only the copy of ponte.js that this server hands out is changed.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -10,7 +11,7 @@ import { HARDWARE, SOFTWARE, chromium, serve } from './browser.mjs';
 import { patchBridge } from './replay/bridge.mjs';
 import { PROFILES } from './shaders/capture.mjs';
 
-const HERE = import.meta.dirname, GAME = path.join(HERE, '../../game'), { values: o } = parseArgs({ options: { out: { type: 'string', default: path.join(HERE, 'out') }, save: { type: 'string', default: path.join(HERE, 'out/replay') }, rounds: { type: 'string', default: '6' }, frames: { type: 'string', default: '48' }, size: { type: 'string', default: '1280x720' }, scene: { type: 'string', default: 'bairro à noite' }, profile: { type: 'boolean' }, cpu: { type: 'boolean' }, dawn: { type: 'string' }, software: { type: 'boolean' } } });
+const HERE = import.meta.dirname, GAME = path.join(HERE, '../../game'), { values: o } = parseArgs({ options: { out: { type: 'string', default: path.join(HERE, 'out') }, save: { type: 'string', default: path.join(HERE, 'out/replay') }, rounds: { type: 'string', default: '6' }, frames: { type: 'string', default: '48' }, size: { type: 'string', default: '1280x720' }, scene: { type: 'string', default: 'bairro à noite' }, profile: { type: 'boolean' }, cpu: { type: 'boolean' }, backend: { type: 'string' }, dawn: { type: 'string' }, software: { type: 'boolean' } } });
 // the same places as tests/quadros
 const SCENES = [{ nome: 'bairro à noite', x: -123.1, z: -429.7, yaw: .88, hora: 22 }, { nome: 'praça de dia', x: 41, z: -28, yaw: 1.4, hora: 15 }, { nome: 'avenida à noite', x: 60, z: -85, yaw: 2, hora: 22 }, { nome: 'praça na chuva', x: 41, z: -28, yaw: 1.4, hora: 15, rain: true }];
 const SCENE = SCENES.find(s => s.nome === o.scene); if (!SCENE) throw new Error(`unknown scene. There are: ${SCENES.map(s => s.nome).join(', ')}`);
@@ -24,6 +25,7 @@ const browser = await chromium().launch({ channel: 'chromium', args: [...o.softw
 try {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 }), problems = [];
   await page.route('**/blood/ponte.js*', r => r.fulfill({ contentType: 'text/javascript', body: bridge })); await page.route('**/sala/', r => r.fulfill({ status: 204 }));
+  if (o.backend) await page.route('**/replay/backend.mjs', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(o.backend, 'utf8') }));
   page.on('pageerror', x => problems.push(String(x))); page.on('console', m => { if (m.type() === 'error') problems.push(m.text().slice(0, 900)); });
   await page.addInitScript(now => { const start = performance.now(); Date.now = () => now + Math.round(performance.now() - start); }, CLOCK);
   await page.goto(`${files.url}/blood/?teste&mudo&q=1&escala=1&dobra=0&solta&sem=pilha`); await page.waitForFunction('window.T', null, { timeout: 60000 }).catch(() => { throw new Error(`the game did not start: ${problems.join('\n')}`); });
@@ -40,16 +42,16 @@ try {
     const { pictures, ...s } = await call('screens'); report.screens = s; for (const [n, u] of Object.entries(pictures)) fs.writeFileSync(path.join(o.save, `${n}.png`), Buffer.from(u.split(',')[1], 'base64'));
     console.log(`same frame, final picture: ${say(s.result)}. WebGL against itself: ${say(s.noise)}`); if (stop(s)) process.exitCode = 1;
     const system = await browser.newBrowserCDPSession(), gpuTime = async () => (await system.send('SystemInfo.getProcessInfo')).processInfo.find(p => p.type === 'GPU').cpuTime * 1000, sides = { webgl: [], webgpu: [] };
-    for (let i = 0; i < +o.rounds; i++) for (const side of i % 2 ? ['webgpu', 'webgl'] : ['webgl', 'webgpu']) { const from = await gpuTime(), r = await call('time', side, +o.frames), used = await gpuTime() - from; sides[side].push({ one: middle(r.one), p95: at(r.one, .95), cpu: middle(r.cpu), cpuP95: at(r.cpu, .95), batch: middle(r.batch), empty: middle(r.empty), process: used / r.frames, count: r.count }); }
-    report.times = sides; const show = (k, f = x => x[k]) => `${k.padEnd(8)}${['webgl', 'webgpu'].map(q => { const l = sides[q].map(f); return `${ms(middle(l))} (${ms(Math.min(...l))}-${ms(Math.max(...l))})`.padEnd(22); }).join('')}`;
+    for (let i = 0; i < +o.rounds; i++) for (const side of i % 2 ? ['webgpu', 'webgl'] : ['webgl', 'webgpu']) { const from = await gpuTime(), r = await call('time', side, +o.frames), used = await gpuTime() - from; sides[side].push({ one: middle(r.one), p95: at(r.one, .95), cpu: middle(r.cpu), cpuP95: at(r.cpu, .95), cpuBatch: middle(r.cpuBatch), batch: middle(r.batch), empty: middle(r.empty), process: used / r.frames, count: r.count }); }
+    report.times = sides; const show = (k, f = x => x[k]) => `${k.padEnd(9)}${['webgl', 'webgpu'].map(q => { const l = sides[q].map(f); return `${ms(middle(l))} (${ms(Math.min(...l))}-${ms(Math.max(...l))})`.padEnd(22); }).join('')}`;
     const ratios = sides.webgl.map((g, i) => sides.webgpu[i].batch / g.batch);
-    if (+o.rounds) { console.log(`ms per frame, middle of ${o.rounds} rounds (lowest-highest)\n        WebGL                 WebGPU`); for (const k of ['one', 'p95', 'batch', 'cpu', 'process', 'empty']) console.log(show(k)); console.log(`WebGPU time over WebGL, round by round: ${ms(middle(ratios))}, slower in ${ratios.filter(r => r > 1).length} of ${ratios.length}`); console.log('WebGPU per frame:', Object.entries(sides.webgpu.at(-1).count).map(([k, v]) => `${k} ${Math.round(v / (+o.frames * 2) * 10) / 10}`).join(', ')); }
+    if (+o.rounds) { console.log(`ms per frame, middle of ${o.rounds} rounds (lowest-highest)\n        WebGL                 WebGPU`); for (const k of ['one', 'p95', 'batch', 'cpu', 'cpuBatch', 'process', 'empty']) console.log(show(k)); console.log(`WebGPU time over WebGL, round by round: ${ms(middle(ratios))}, slower in ${ratios.filter(r => r > 1).length} of ${ratios.length}`); console.log('WebGPU per frame:', Object.entries(sides.webgpu.at(-1).count).map(([k, v]) => `${k} ${Math.round(v / (+o.frames * 2) * 10) / 10}`).join(', ')); }
     if (o.profile && (report.profile = await call('profile', +o.frames))) { console.log(`GPU time of the WebGPU frame, ${ms(report.profile.sum)} ms, by how much each pass delays the end`); for (const [k, v] of report.profile.passes) if (v >= .03) console.log(`  ${ms(v)}  ${k}`); }
     if (o.cpu) {
       const cdp = await page.context().newCDPSession(page), frames = 600; await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 100 });
-      await cdp.send('Profiler.start'); await call('time', 'webgpu', frames / 2); const { profile } = await cdp.send('Profiler.stop'), self = new Map(), nodes = new Map(profile.nodes.map(n => [n.id, n]));
-      profile.samples.forEach((id, i) => { const { functionName: f, url, lineNumber } = nodes.get(id).callFrame; if (f === '(idle)' || f === '(program)') return; const key = `${f || '(anonymous)'} ${url.split('/').pop()}:${lineNumber + 1}`; self.set(key, (self.get(key) || 0) + profile.timeDeltas[i] / 1000 / frames); });
-      report.cpu = [...self].sort((a, b) => b[1] - a[1]); console.log(`JavaScript time by function, ${ms(report.cpu.reduce((n, [, v]) => n + v, 0))} ms a frame`); for (const [k, v] of report.cpu.slice(0, 24)) console.log(`  ${v.toFixed(3)}  ${k}`);
+      await cdp.send('Profiler.start'); await page.evaluate(async n => { const m = window.MIRROR; for (let i = 0; i < n; i++) { m.play('webgpu'); if (i % 8 === 7) await m.backend.queue.onSubmittedWorkDone(); } }, frames); const { profile } = await cdp.send('Profiler.stop'), self = new Map(), nodes = new Map(profile.nodes.map(n => [n.id, n]));
+      profile.samples.forEach((id, i) => { const { functionName: f, url, lineNumber } = nodes.get(id).callFrame; if (f === '(idle)') return; const key = `${f || '(anonymous)'} ${url.split('/').pop()}:${lineNumber + 1}`; self.set(key, (self.get(key) || 0) + profile.timeDeltas[i] / 1000 / frames); });
+      report.cpu = [...self].sort((a, b) => b[1] - a[1]); console.log(`Time on the page's thread by function ((program) is the browser's own code), ${ms(report.cpu.reduce((n, [, v]) => n + v, 0))} ms a frame`); for (const [k, v] of report.cpu.slice(0, 24)) console.log(`  ${v.toFixed(3)}  ${k}`);
     }
     fs.writeFileSync(path.join(o.save, 'report.json'), JSON.stringify(report, null, 1)); console.log(`saved in ${o.save}, load average ${os.loadavg()[0].toFixed(1)}`);
   }

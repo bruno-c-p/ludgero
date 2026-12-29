@@ -75,9 +75,11 @@ pipeline/blood/compila.sh   # compiles if the code changed, and writes the hashe
 
 ## Rooms
 
-Up to 6 friends in the same city, on the same server as the JavaScript game (`servidor/src/sala.js`, unchanged). `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.
+Up to 6 friends in the same city, on the same server as the JavaScript game (`servidor/src/sala.js`). `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.
 
 Players join through the invite link (`?sala=fusca-4821`) or by typing the code in "Com amigos" (With friends), without reloading; both go through the same `vai()`. The server creates a room for any name, so someone who types a code and finds nobody is taken out right away and told. The link still opens the room even when it is empty. `node tests/roda.mjs "código da sala"` checks this.
+
+Only the host changes the time and the rain. The host is whoever created the room and, once they leave, whoever has been in it the longest. The server decides (`host`, in `sala.js`), ignores the message from anyone else, and tells the page in `ola`, `chega` and `tchau`.
 
 ## Workshop
 

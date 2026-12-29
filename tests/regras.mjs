@@ -1,43 +1,43 @@
 import { spawnSync } from 'child_process'; import path from 'path'; import { fileURLToPath } from 'url';
 
-const ENFEITE = ['beira', 'bosque', 'capim', 'cidade', 'noite', 'sujeira'];
-const CHAO = { drone: 2, jogo: 4, pombos: 5, povo: 1, relato: 2, treino: 1, vacas: 3, vida: 1 };
+const DECORATION = ['beira', 'bosque', 'capim', 'cidade', 'noite', 'sujeira'];
+const GROUND_READS = { drone: 2, jogo: 4, pombos: 5, povo: 1, relato: 2, treino: 1, vacas: 3, vida: 1 };
 
-const ABERTURA = ['abertura', 'rede_ruim'];
+const STARTUP = ['abertura', 'rede_ruim'];
 
-const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), [commit, base] = process.argv.slice(2);
-const LEITURA = /(^|[^\w.])(j\.)?m\.(altura|chao)\(/;
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), [commit, base] = process.argv.slice(2);
+const READ = /(^|[^\w.])(j\.)?m\.(altura|chao)\(/;
 
-function busca(padrao, onde, arquivos) {
-  const r = spawnSync('git', ['grep', '-n', '-I', ...(onde ? [] : ['--untracked']), ...padrao, ...(onde ? [onde] : []), '--', arquivos], { cwd: RAIZ, encoding: 'utf8' });
+function search(pattern, rev, files) {
+  const r = spawnSync('git', ['grep', '-n', '-I', ...(rev ? [] : ['--untracked']), ...pattern, ...(rev ? [rev] : []), '--', files], { cwd: ROOT, encoding: 'utf8' });
   if (r.status > 1) { console.log(r.stderr.trim()); process.exit(2); }
-  return r.stdout.split('\n').filter(Boolean).map(l => { const [arquivo, linha, ...t] = (onde ? l.slice(onde.length + 1) : l).split(':'); return { arquivo, linha, texto: t.join(':') }; });
+  return r.stdout.split('\n').filter(Boolean).map(l => { const [file, line, ...t] = (rev ? l.slice(rev.length + 1) : l).split(':'); return { file, line, text: t.join(':') }; });
 }
-function leituras(onde) {
-  const por = {};
-  for (const a of busca(['-E', '(altura|chao)\\('], onde, 'blood/jogo/*.blood')) {
-    const nome = path.basename(a.arquivo, '.blood'), m = a.texto.match(LEITURA);
-    if (!m || a.texto.slice(0, m.index).includes('//') || nome === 'mundo' || ENFEITE.includes(nome)) continue;
-    (por[nome] ??= []).push(a);
+function readsPerFile(rev) {
+  const reads = {};
+  for (const a of search(['-E', '(altura|chao)\\('], rev, 'blood/jogo/*.blood')) {
+    const name = path.basename(a.file, '.blood'), m = a.text.match(READ);
+    if (!m || a.text.slice(0, m.index).includes('//') || name === 'mundo' || DECORATION.includes(name)) continue;
+    (reads[name] ??= []).push(a);
   }
-  return por;
+  return reads;
 }
 
-const erros = [], agora = leituras(commit);
-const limite = base ? Object.fromEntries(Object.entries(leituras(base)).map(([n, l]) => [n, l.length])) : CHAO;
-for (const nome of new Set([...Object.keys(agora), ...Object.keys(limite)])) {
-  const l = agora[nome] ?? [], n = limite[nome] ?? 0;
+const errors = [], current = readsPerFile(commit);
+const limits = base ? Object.fromEntries(Object.entries(readsPerFile(base)).map(([n, l]) => [n, l.length])) : GROUND_READS;
+for (const name of new Set([...Object.keys(current), ...Object.keys(limits)])) {
+  const l = current[name] ?? [], n = limits[name] ?? 0;
   if (l.length > n) {
-    erros.push(`blood/jogo/${nome}.blood: ${l.length} leituras de m.altura/m.chao, a conta em CHAO é ${n}. Para pôr ou mover coisa use Mundo.pisa(x, z, y), que vê ponte e vão: y é a altura de quem pisa mais uma folga (p.y + 0.8, c.y + 0.7), ou ALTO para o piso de cima. Leitura crua de propósito ou arquivo renomeado: mude CHAO em tests/regras.mjs, com o motivo. Se for desenho, ponha o arquivo em ENFEITE.`);
-    for (const a of l) erros.push(`  ${a.arquivo}:${a.linha}: ${a.texto.trim().slice(0, 120)}`);
-  } else if (l.length < n && !base) erros.push(`blood/jogo/${nome}.blood: ${l.length} leituras de m.altura/m.chao, a conta em CHAO é ${n}. Baixe para ${l.length} em tests/regras.mjs, para não sobrar folga.`);
+    errors.push(`blood/jogo/${name}.blood: ${l.length} reads of m.altura/m.chao, the count in GROUND_READS is ${n}. To place or move things use Mundo.pisa(x, z, y), which sees bridges and gaps: y is the height of whoever steps there plus some slack (p.y + 0.8, c.y + 0.7), or ALTO for the upper floor. Raw read on purpose, or renamed file: change GROUND_READS in tests/regras.mjs, with the reason. If it only draws, put the file in DECORATION.`);
+    for (const a of l) errors.push(`  ${a.file}:${a.line}: ${a.text.trim().slice(0, 120)}`);
+  } else if (l.length < n && !base) errors.push(`blood/jogo/${name}.blood: ${l.length} reads of m.altura/m.chao, the count in GROUND_READS is ${n}. Lower it to ${l.length} in tests/regras.mjs, so no slack is left.`);
 }
-for (const a of busca(['-F', 'pow(1.-max('], commit, 'blood/*.blood'))
-  erros.push(`${a.arquivo}:${a.linha}: pow(1.-max(...),n) pode dar valor inválido; use pow(clamp(1.-...,0.,1.),n).`);
+for (const a of search(['-F', 'pow(1.-max('], commit, 'blood/*.blood'))
+  errors.push(`${a.file}:${a.line}: pow(1.-max(...),n) can give an invalid value; use pow(clamp(1.-...,0.,1.),n).`);
 
-const testes = p => busca(p, commit, 'tests/blood/*.mjs').filter(a => !ABERTURA.includes(path.basename(a.arquivo, '.mjs'))), esperam = new Set(testes(['-F', 'T.pronto(']).map(a => a.arquivo));
-for (const a of testes(['-E', 'while ?\\(.*(T\\.n\\(9\\)|window\\.READY)'])) erros.push(`${a.arquivo}:${a.linha}: espera a abertura por conta própria; use await T.pronto(), que sabe tudo o que falta.`);
-for (const f of new Set(testes(['-F', '?teste']).map(a => a.arquivo))) if (!esperam.has(f)) erros.push(`${f}: abre o jogo com ?teste e não espera ficar pronto; chame await T.pronto() antes de mexer nele.`);
+const testsMatching = p => search(p, commit, 'tests/blood/*.mjs').filter(a => !STARTUP.includes(path.basename(a.file, '.mjs'))), waiting = new Set(testsMatching(['-F', 'T.pronto(']).map(a => a.file));
+for (const a of testsMatching(['-E', 'while ?\\(.*(T\\.n\\(9\\)|window\\.READY)'])) errors.push(`${a.file}:${a.line}: waits for startup on its own; use await T.pronto(), which knows everything still missing.`);
+for (const f of new Set(testsMatching(['-F', '?teste']).map(a => a.file))) if (!waiting.has(f)) errors.push(`${f}: opens the game with ?teste and does not wait until it is ready; call await T.pronto() before touching it.`);
 
-console.log(erros.length ? erros.join('\n') : 'Regras: nada achado.');
-process.exit(erros.length ? 1 : 0);
+console.log(errors.length ? errors.join('\n') : 'Rules: nothing found.');
+process.exit(errors.length ? 1 : 0);

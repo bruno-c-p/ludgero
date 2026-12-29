@@ -61,6 +61,7 @@
 - As paredes não somem mais em aparelho com placa de vídeo mais exigente, que recusava o programa delas.
 - O celular fraco já começa pintando a cidade um quadro sim, outro não, e uma medida azarada não desliga mais isso por minutos. O aparelho que já faz perto de 60 quadros por segundo fica com todos os quadros inteiros: um tranco solto não conta mais como lentidão.
 - No celular fraco, o carro dos outros usa uma malha mais simples a partir de 10 metros. Tocando na versão, no canto da capa, aparece também quantos quadros por segundo o jogo fez da última vez.
+- No celular fraco que não segura 40 quadros por segundo, a resolução desce sozinha até 72% da escolhida, só fica assim se render de verdade, e volta quando sobra folga. Dá para desligar em Opções > Resolução automática.
 - No celular que ainda fica lento com a ajuda do quadro dobrado, o jogo move a imagem em dois quadros para cada um pintado, em vez de um. Decide sozinho, e a resolução não muda.
 - De carro no celular fraco, com o quadro dobrado, poste e cerca não saem mais em dobro na beira da rua nem fica risco da sombra atrás do carro, e os dois quadros movidos valem até uns 90 km/h.
 - No celular fraco, os quadros saem num ritmo mais igual: o quadro que só move a imagem já faz as sombras e o retrovisor do próximo, e é nele que os pedaços novos do mapa são montados. Perto de muro e em curva a ajuda não desliga mais.

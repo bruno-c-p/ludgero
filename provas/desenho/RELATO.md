@@ -10,23 +10,23 @@ Na banca, o que vale por uma partida só é TESTED: outro caminho pode fazer dif
 
 | ID | Invariante | Onde | Veredito | Método | Evidência |
 |---|---|---|---|---|---|
-| A1 | Todo import do wasm tem função em `env` | ponte.js 193-228 / jogo.wasm | PROVED | os 77 imports lidos do .wasm | ponte_abi.mjs |
-| A2 | Cada função de `env` recebe tantos argumentos quantos o wasm passa | ponte.js env | PROVED | os 77 | ponte_abi.mjs |
-| A3 | A assinatura de cada import no wasm é a de gl.blood (lista = ponteiro + tamanho) | gl.blood 5-120 | PROVED | os 77 | ponte_abi.mjs |
-| A5 | Toda exportação chamada pelos .js existe | game/blood/*.js | PROVED | as 51 | ponte_abi.mjs |
-| A6 | Cada chamada passa tantos argumentos quantos a exportação recebe | idem | PROVED | todas as chamadas | ponte_abi.mjs |
-| A7 | Exportação com i64 na frente recebe `jogo` (BigInt) | idem | PROVED | todas | ponte_abi.mjs |
-| A8 | Nenhuma exportação é chamada só de dentro de comentário | ponte.js 229 | PROVED | todas | ponte_abi.mjs |
-| A9 | Chave de `jogo_numero` lida pela página tem braço em `mede()` | jogo.blood 523 | PROVED | as 14 | ponte_abi.mjs |
-| S1 | `WASM` de somas.js é a soma do jogo.wasm | somas.js | PROVED | conta refeita | somas.mjs |
-| S2 | As somas de `SOMAS` batem com os arquivos | somas.js | PROVED | as 3686 | somas.mjs |
-| S3 | Toda referência `?v=` em blood/*.js, *.css e index.html é a soma do arquivo | game/blood | PROVED | as 207 | somas.mjs |
-| S4 | O importmap de index.html aponta a soma de cada módulo | index.html | PROVED | as 85 | somas.mjs |
-| S5 | CEDO tem até três turnos, o que rede.js conta (`faltam = [0, 0, 0]`) | rede.js 64 | PROVED | as três listas | somas.mjs |
-| S6 | Todo arquivo de CEDO tem soma | somas.js | PROVED | todos | somas.mjs |
-| V1 | Toda vista sobre a memória do wasm é usada ou copiada antes de a chamada voltar | ponte.js env, som/painel/mapa/sala | PROVED | as 22 funções de env que olham a memória e os 4 leitores do relato, caso a caso | vistas.mjs |
-| V2 | Nenhuma função de env chama o wasm de volta | ponte.js 55 | PROVED | as 78, e o que elas chamam na hora | vistas.mjs |
-| V3 | Toda troca do estado que poupa.js guarda passa pelos métodos dele | poupa.js, aparelho.js, aperta.js | PROVED | todo `.bind(gl)` e método de textura dos .js | vistas.mjs |
+| A1 | Todo import do wasm tem função em `env` | ponte.js 193-228 / jogo.wasm | PROVED | os 77 imports lidos do .wasm | bridge_abi.mjs |
+| A2 | Cada função de `env` recebe tantos argumentos quantos o wasm passa | ponte.js env | PROVED | os 77 | bridge_abi.mjs |
+| A3 | A assinatura de cada import no wasm é a de gl.blood (lista = ponteiro + tamanho) | gl.blood 5-120 | PROVED | os 77 | bridge_abi.mjs |
+| A5 | Toda exportação chamada pelos .js existe | game/blood/*.js | PROVED | as 51 | bridge_abi.mjs |
+| A6 | Cada chamada passa tantos argumentos quantos a exportação recebe | idem | PROVED | todas as chamadas | bridge_abi.mjs |
+| A7 | Exportação com i64 na frente recebe `jogo` (BigInt) | idem | PROVED | todas | bridge_abi.mjs |
+| A8 | Nenhuma exportação é chamada só de dentro de comentário | ponte.js 229 | PROVED | todas | bridge_abi.mjs |
+| A9 | Chave de `jogo_numero` lida pela página tem braço em `mede()` | jogo.blood 523 | PROVED | as 14 | bridge_abi.mjs |
+| S1 | `WASM` de somas.js é a soma do jogo.wasm | somas.js | PROVED | conta refeita | hashes.mjs |
+| S2 | As somas de `SOMAS` batem com os arquivos | somas.js | PROVED | as 3686 | hashes.mjs |
+| S3 | Toda referência `?v=` em blood/*.js, *.css e index.html é a soma do arquivo | game/blood | PROVED | as 207 | hashes.mjs |
+| S4 | O importmap de index.html aponta a soma de cada módulo | index.html | PROVED | as 85 | hashes.mjs |
+| S5 | CEDO tem até três turnos, o que rede.js conta (`faltam = [0, 0, 0]`) | rede.js 64 | PROVED | as três listas | hashes.mjs |
+| S6 | Todo arquivo de CEDO tem soma | somas.js | PROVED | todos | hashes.mjs |
+| V1 | Toda vista sobre a memória do wasm é usada ou copiada antes de a chamada voltar | ponte.js env, som/painel/mapa/sala | PROVED | as 22 funções de env que olham a memória e os 4 leitores do relato, caso a caso | views.mjs |
+| V2 | Nenhuma função de env chama o wasm de volta | ponte.js 55 | PROVED | as 78, e o que elas chamam na hora | views.mjs |
+| V3 | Toda troca do estado que poupa.js guarda passa pelos métodos dele | poupa.js, aparelho.js, aperta.js | PROVED | todo `.bind(gl)` e método de textura dos .js | views.mjs |
 | R1 | Relato do som: 32 + 20 por carro, 10 por pessoa, 5 por acontecimento, dos dois lados | relato.blood 42 / som.js 50 | PROVED | texto dos dois lados; os 107 relatos da partida | relatos.mjs |
 | R2 | ECOS tem um tratador por acontecimento de relato.blood | som.js 37 | PROVED | os 22 | relatos.mjs |
 | R3 | Os 32 números do painel estão na mesma ordem em painel.js e em `painel()` | jogo.blood 1885 / painel.js 33 | PROVED | posição a posição | relatos.mjs |
@@ -35,23 +35,23 @@ Na banca, o que vale por uma partida só é TESTED: outro caminho pode fazer dif
 | R6 | As casas de ka/kb não se cruzam e são as que oficina.blood lê | oficina.js 5 / oficina.blood 4 | PROVED | as 16 casas, 17 leituras | relatos.mjs |
 | R7 | `jogo_parte` (x·4096 + y) volta inteiro em oficina.js | oficina.blood 497 / oficina.js 70 | PROVED | os 16 777 216 pares | relatos.mjs |
 | R8 | As chaves de `jogo_kit_de` lidas por oficina.js têm braço | oficina.blood 531 | PROVED | as 6 | relatos.mjs |
-| P0 | Todo programa começa por `#version 300 es` (as definições entram depois da 1ª linha) | ponte.js 161 | TESTED | os 109 (computador) e 89 (celular) da partida | programas.mjs |
-| P1 | Uniforme dos dois estágios tem o mesmo tipo e precisão; todo amostrador tem precisão | sombreado.blood e demais | TESTED | idem, 4 aparelhos | programas.mjs |
-| P2 | Nenhum estágio usa mais de 16 amostradores (máximo visto: 14) | idem | TESTED | idem | programas.mjs |
-| P3 | Nenhum estágio passa de 256/224 vetores de uniforme, também com as tabelas do Android | tabelas.js | TESTED | idem; o fragmento chega a **215 de 224** no celular | programas.mjs |
-| P4 | Todo nome pedido por `gl_uniforme` existe no programa (fora FOTOS e Prog) | pintor.blood 27 | TESTED | idem | programas.mjs |
-| P6 | Índice constante de lista de uniforme cabe no tamanho declarado | idem | TESTED | idem | programas.mjs |
-| P7 | Lista mandada por `uv4`/`um4` cabe no uniforme e cobre o que o programa lê | idem | TESTED | idem | programas.mjs |
-| E1 | Nenhum número de objeto usado depois de solto ou como outro tipo | ponte.js 53 | TESTED | toda chamada da partida, os dois aparelhos | estado.mjs |
-| E2 | Nenhum objeto solto duas vezes | idem | TESTED | idem | estado.mjs |
-| E3 | O que a página troca na placa (programa, VAO, alvo, janela) é religado antes de desenhar | aperta.js 95, ponte.js 110-135 | TESTED | idem, com compressão no celular | estado.mjs |
-| E4 | Nenhuma unidade com amostradores de tipos diferentes; nenhuma passa de 31 | pintor.blood 27 | TESTED | idem | estado.mjs |
-| E5 | Todo amostrador lido tem textura viva do tipo certo na unidade dele | pintor.blood (céu) | **REFUTED** | idem | estado.mjs |
-| E6 | Nenhum desenho lê a textura em que escreve | todos os passes | TESTED | idem | estado.mjs |
-| E7 | Cada uniforme é posto com o programa dele ligado | idem | TESTED | idem | estado.mjs |
-| E8 | Desenho por índices começa em múltiplo do índice; `gl_varios` recebe pares | ponte.js 187 | TESTED | idem | estado.mjs |
-| E9 | Atributo com deslocamento e passo em múltiplo do tipo, passo até 255, lugar até 15 | poupa.js | TESTED | idem | estado.mjs |
-| E10 | Nenhuma entrada de vértice inteira (a ponte só tem `vertexAttribPointer`) | ponte.js 204 | TESTED | idem | estado.mjs |
+| P0 | Todo programa começa por `#version 300 es` (as definições entram depois da 1ª linha) | ponte.js 161 | TESTED | os 109 (computador) e 89 (celular) da partida | programs.mjs |
+| P1 | Uniforme dos dois estágios tem o mesmo tipo e precisão; todo amostrador tem precisão | sombreado.blood e demais | TESTED | idem, 4 aparelhos | programs.mjs |
+| P2 | Nenhum estágio usa mais de 16 amostradores (máximo visto: 14) | idem | TESTED | idem | programs.mjs |
+| P3 | Nenhum estágio passa de 256/224 vetores de uniforme, também com as tabelas do Android | tabelas.js | TESTED | idem; o fragmento chega a **215 de 224** no celular | programs.mjs |
+| P4 | Todo nome pedido por `gl_uniforme` existe no programa (fora FOTOS e Prog) | pintor.blood 27 | TESTED | idem | programs.mjs |
+| P6 | Índice constante de lista de uniforme cabe no tamanho declarado | idem | TESTED | idem | programs.mjs |
+| P7 | Lista mandada por `uv4`/`um4` cabe no uniforme e cobre o que o programa lê | idem | TESTED | idem | programs.mjs |
+| E1 | Nenhum número de objeto usado depois de solto ou como outro tipo | ponte.js 53 | TESTED | toda chamada da partida, os dois aparelhos | state.mjs |
+| E2 | Nenhum objeto solto duas vezes | idem | TESTED | idem | state.mjs |
+| E3 | O que a página troca na placa (programa, VAO, alvo, janela) é religado antes de desenhar | aperta.js 95, ponte.js 110-135 | TESTED | idem, com compressão no celular | state.mjs |
+| E4 | Nenhuma unidade com amostradores de tipos diferentes; nenhuma passa de 31 | pintor.blood 27 | TESTED | idem | state.mjs |
+| E5 | Todo amostrador lido tem textura viva do tipo certo na unidade dele | pintor.blood (céu) | **REFUTED** | idem | state.mjs |
+| E6 | Nenhum desenho lê a textura em que escreve | todos os passes | TESTED | idem | state.mjs |
+| E7 | Cada uniforme é posto com o programa dele ligado | idem | TESTED | idem | state.mjs |
+| E8 | Desenho por índices começa em múltiplo do índice; `gl_varios` recebe pares | ponte.js 187 | TESTED | idem | state.mjs |
+| E9 | Atributo com deslocamento e passo em múltiplo do tipo, passo até 255, lugar até 15 | poupa.js | TESTED | idem | state.mjs |
+| E10 | Nenhuma entrada de vértice inteira (a ponte só tem `vertexAttribPointer`) | ponte.js 204 | TESTED | idem | state.mjs |
 
 ## REFUTED e LATENT
 
@@ -76,17 +76,17 @@ Li tudo de gl.blood, ponte.js, rede.js, ajudantes.js, aperta.js, aparelho.js, ta
 ## Como rodar
 
 ```
-node provas/desenho/ponte_abi.mjs
-node provas/desenho/somas.mjs
-node provas/desenho/vistas.mjs
+node provas/desenho/bridge_abi.mjs
+node provas/desenho/hashes.mjs
+node provas/desenho/views.mjs
 node provas/desenho/relatos.mjs
-node provas/desenho/programas.mjs computador
-node provas/desenho/programas.mjs celular
-node provas/desenho/estado.mjs computador
-node provas/desenho/estado.mjs celular
-sh provas/desenho/mutantes.sh      # cada verificação quebrada de propósito tem de cair
+node provas/desenho/programs.mjs computador
+node provas/desenho/programs.mjs celular
+node provas/desenho/state.mjs computador
+node provas/desenho/state.mjs celular
+sh provas/desenho/mutants.sh      # cada verificação quebrada de propósito tem de cair
 ```
 
-Os da banca chamam `uv run --with pillow` uma vez, para abrir `data/mask.webp`. A primeira vez baixa o Pillow. Sozinho, cada um levou de 15 a 45 s nesta máquina. Com dois rodando juntos e outros agentes na máquina, `programas.mjs computador` levou 73,8 s e `estado.mjs celular` 61,7 s, acima dos 60 s do contrato. Quase todo esse tempo é a abertura da cidade dentro do wasm.
+Os da banca chamam `uv run --with pillow` uma vez, para abrir `data/mask.webp`. A primeira vez baixa o Pillow. Sozinho, cada um levou de 15 a 45 s nesta máquina. Com dois rodando juntos e outros agentes na máquina, `programs.mjs computador` levou 73,8 s e `state.mjs celular` 61,7 s, acima dos 60 s do contrato. Quase todo esse tempo é a abertura da cidade dentro do wasm.
 
-`mutantes.sh` roda 41 mutações (de 12 a 20 min). Com `--muta`, só a verificação quebrada decide a saída: as vizinhas podem cair junto, e é certo que caiam.
+`mutants.sh` roda 41 mutações (de 12 a 20 min). Com `--muta`, só a verificação quebrada decide a saída: as vizinhas podem cair junto, e é certo que caiam.

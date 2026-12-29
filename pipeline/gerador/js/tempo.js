@@ -2,7 +2,7 @@ import { THREE, U } from './core.js'; import { G } from './veh.js';
 export const NC = 12;
 const STEP = 32, halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = i / b | 0; } return r; }, SEQUENCE = Array.from({ length: STEP }, (_, i) => [halton(i + 1, 2) - .5, halton(i + 1, 3) - .5]);
 const M = new THREE.Matrix4(), I = new THREE.Matrix4(), V = new THREE.Vector3(), list = [];
-export class Tempo {
+export class FrameTimer {
   constructor() { this.i = 0; this.j = new THREE.Vector2(); this.pv = new THREE.Matrix4(); this.ant = new THREE.Matrix4(); this.cx = Array.from({ length: NC }, () => new THREE.Matrix4()); this.ca = Array.from({ length: NC }, () => new THREE.Matrix4()); this.ce = Array.from({ length: NC }, () => new THREE.Vector4()); this.vista = this.corpo = 0; this.n = 0; this.novo = true; this.P = new THREE.Matrix4(); this.PI = new THREE.Matrix4(); this.e = new THREE.Vector3(1e9); this.onde = new WeakMap(); this.f = 0; }
   corta() { this.e.set(1e9, 0, 0); }
   antes(cam, w, h, W) {

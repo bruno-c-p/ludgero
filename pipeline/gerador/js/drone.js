@@ -1,5 +1,5 @@
-import { THREE, Geo, hex, std, clamp, lerp, damp, wrapA, sstep } from './core.js'; import { H, surf, riverY, rayBlocked } from './world.js'; import { vista, prepara } from './corpo.js'; import { G } from './veh.js'; import { fx } from './fx.js'; import { sfx, zumbido } from './audio.js'; import { ui } from './ui.js';
-export const RAIO = 300, TETO = 100;
+import { THREE, Geo, hex, std, clamp, lerp, damp, wrapA, sstep } from './core.js'; import { H, surf, riverY, rayBlocked } from './world.js'; import { lineOfSight, prepareBodies } from './corpo.js'; import { G } from './veh.js'; import { fx } from './fx.js'; import { sfx, zumbido } from './audio.js'; import { ui } from './ui.js';
+export const RANGE = 300, CEILING = 100;
 const V = new THREE.Vector3(), { sin, cos, hypot, abs, max, min, PI } = Math, r2 = v => Math.round(v * 100) / 100, MIDDLE = .34;
 const RISE = 1.55;
 
@@ -29,7 +29,7 @@ function mold() {
   const mat = std({ vertexColors: true, roughness: .42, metalness: .05, side: THREE.DoubleSide }, { key: 'drone' });
   M = { g: g.build(), pa: pa.build(), disco: disco.build(), luz: luz.build(), ctl: c.build(), mat, vento: std({ color: 0x3a3c40, roughness: .9, transparent: true, opacity: .34, depthWrite: false, side: THREE.DoubleSide }, { key: 'dronepas' }) };
 }
-export class Aparelho {
+export class DroneBody {
   constructor(sc) {
     if (!M) mold(); const g = this.g = new THREE.Group(), meshData = (a, m, s) => { const o = new THREE.Mesh(a, m); o.castShadow = !!s; o.receiveShadow = !!s; return o; }; g.rotation.order = 'YXZ'; g.visible = false; g.add(meshData(M.g, M.mat, 1)); this.pas = ENGINE.map(([x, y, z]) => { const p = meshData(M.pa, M.mat, 0); p.position.set(x, y + .022, z); g.add(p); return p; });
     this.disco = meshData(M.disco, M.vento, 0); this.disco.renderOrder = 6; this.luz = meshData(M.luz, new THREE.MeshBasicMaterial({ vertexColors: true }), 0); g.add(this.disco, this.luz); this.ctl = meshData(M.ctl, M.mat, 1); this.ctl.visible = false; sc.add(g); sc.add(this.ctl); this.sc = sc; this.f = 0; this.t = Math.random() * 9;
@@ -54,10 +54,10 @@ class Arms {
 const hand = (h, n, v) => h.bone(n).getWorldPosition(v), W = new THREE.Vector3(), FINGERS = ['R Finger01', 'R Finger11', 'R Finger21', 'R Finger31'];
 const BELLY = .034, inHand = h => { let y = -1e9; V.set(0, 0, 0); for (const n of FINGERS) { h.osso(n, W); y = max(y, W.y); V.addScaledVector(W, 1 / FINGERS.length); } V.y = y + BELLY; return V; };
 
-function free(p, dx, dy, dz) { const L = hypot(dx, dy, dz); if (L < 1e-5) return 1; const k = (L + MIDDLE) / L, a = p.x + dx * k, b = p.y + dy * k, c = p.z + dz * k, f = G.pronto(p.x, p.z) && G.pronto(a, c) ? vista(p.x, p.y, p.z, a, b, c) : rayBlocked(p.x, p.y, p.z, a, b, c); return f >= 1 ? 1 : clamp((f * (L + MIDDLE) - MIDDLE) / L); }
+function free(p, dx, dy, dz) { const L = hypot(dx, dy, dz); if (L < 1e-5) return 1; const k = (L + MIDDLE) / L, a = p.x + dx * k, b = p.y + dy * k, c = p.z + dz * k, f = G.pronto(p.x, p.z) && G.pronto(a, c) ? lineOfSight(p.x, p.y, p.z, a, b, c) : rayBlocked(p.x, p.y, p.z, a, b, c); return f >= 1 ? 1 : clamp((f * (L + MIDDLE) - MIDDLE) / L); }
 const floor = (x, z) => surf(x, z) === 6 ? max(H(x, z), riverY(x, z)) + .7 : H(x, z) + MIDDLE;
 function move(p, dt) {
-  prepara(p.x, p.z); const V0 = hypot(p.vx, p.vz) || 1; for (const q of [.5, 1]) p.y = max(p.y, floor(p.x + p.vx / V0 * q * (MIDDLE + V0 * dt), p.z + p.vz / V0 * q * (MIDDLE + V0 * dt))); let hit = 0; const dx = p.vx * dt, dy = p.vy * dt, dz = p.vz * dt;
+  prepareBodies(p.x, p.z); const V0 = hypot(p.vx, p.vz) || 1; for (const q of [.5, 1]) p.y = max(p.y, floor(p.x + p.vx / V0 * q * (MIDDLE + V0 * dt), p.z + p.vz / V0 * q * (MIDDLE + V0 * dt))); let hit = 0; const dx = p.vx * dt, dy = p.vy * dt, dz = p.vz * dt;
   if (free(p, dx, dy, dz) >= 1) { p.x += dx; p.y += dy; p.z += dz; } else for (const [e, d] of [['x', dx], ['z', dz], ['y', dy]]) { const f = free(p, e === 'x' ? d : 0, e === 'y' ? d : 0, e === 'z' ? d : 0); p[e] += d * f; if (f < 1) { const v = p['v' + e]; hit = max(hit, abs(v)); p['v' + e] = v * (abs(v) > 2 ? -.22 : 0); } }
   if (G.veg && surf(p.x, p.z) === 0) for (const t of G.veg.treesNear(p.x, p.z, 1.5)) { const X = p.x - t[0], Z = p.z - t[2], D = hypot(X, Z) || .01, R = .2 * t[4] + MIDDLE; if (D < R && p.y < t[1] + 6) { const n = (p.vx * X + p.vz * Z) / D; p.x = t[0] + X / D * R; p.z = t[2] + Z / D * R; if (n < 0) { hit = max(hit, -n); p.vx -= X / D * n * 1.2; p.vz -= Z / D * n * 1.2; } } }
   for (const v of G.cars) { const X = p.x - v.x, Z = p.z - v.z; if (v.gone || abs(X) > 9 || abs(Z) > 9) continue; const s = sin(v.yaw), c = cos(v.yaw), t = v.y + v.m.h + MIDDLE; if (p.y < t && p.y > v.y && abs(X * c - Z * s) < v.hx + .3 && abs(X * s + Z * c) < v.hz + .3) { p.y = min(t, p.y + 9 * dt); p.vy = max(p.vy, 1); } }
@@ -69,13 +69,13 @@ export const drone = {
   est: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pit: 0, rol: 0, giro: 0, k: 0, t: 0, lente: 0, voos: 0, br: new Arms(),
   get voa() { return this.est === 1 || this.est === 2; },
   init(sc) {
-    this.a = new Aparelho(sc); G.drone = this; document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: './drone.css' })); const e = this.el = document.createElement('div'); e.id = 'dr';
+    this.a = new DroneBody(sc); G.drone = this; document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: './drone.css' })); const e = this.el = document.createElement('div'); e.id = 'dr';
     e.innerHTML = '<div class="mira"><i></i><i></i><i></i><i></i></div><div class="n"><p class="so-tecla"><kbd>Espaço</kbd> sobe <kbd>Q</kbd> desce<br><kbd>Shift</kbd> mais rápido <kbd>C</kbd> câmera<br><kbd>Z</kbd> chama de volta</p><b></b><span></span></div>'; document.getElementById('hud').append(e); this.alt = e.querySelector('b'); this.lin = e.querySelector('span');
   },
   aperta() {
     const P = G.P; if (this.est === 2) return this.volta(); if (this.est === 3 && !P.car && !P.carona && !P.enter && !P.dead) { if (this.longe() > 6) { this.est = 2; this.t = 9; this.wpn = P.wpn; } return; } if (this.est) return;
     if (P.car || P.carona) return ui.toast('Desce primeiro pra soltar o drone.'); if (P.dead || P.enter || P.caido > 0 || P.lev > 0 || P.st === 'air' || P.st === 'fall') return; if (P.st === 'swim') return ui.toast('Dentro da água não dá pra soltar o drone.'); if (P.em) return ui.toast('Desce do veículo pra soltar o drone.');
-    prepara(P.x, P.z); if (vista(P.x, P.y + 1.5, P.z, P.x, P.y + 7, P.z) < 1) return ui.toast('Tem teto em cima. Solta o drone num lugar aberto.'); this.est = 1; this.t = 0; this.giro = this.k = 0; this.wpn = P.wpn; this.hp = P.hp; this.voos++; this.vx = this.vy = this.vz = this.pit = this.rol = 0;
+    prepareBodies(P.x, P.z); if (lineOfSight(P.x, P.y + 1.5, P.z, P.x, P.y + 7, P.z) < 1) return ui.toast('Tem teto em cima. Solta o drone num lugar aberto.'); this.est = 1; this.t = 0; this.giro = this.k = 0; this.wpn = P.wpn; this.hp = P.hp; this.voos++; this.vx = this.vy = this.vz = this.pit = this.rol = 0;
   },
   longe() { const P = G.P; return hypot(this.x - P.pos[0], this.z - P.pos[2]); },
   volta(put) { if (this.est === 1) { this.est = 4; this.t = 0; } else if (this.est === 2) { this.est = 3; this.t = 0; const P = G.P, I = G.I; if (!P.car) { I.yaw = Math.atan2(this.x - P.x, this.z - P.z); I.pitch = clamp(Math.atan2(this.y - P.y - 1.5, this.longe() || 1), -.12, .16); } } G.P.wpn = this.wpn || 0; if (put) ui.toast(put); },
@@ -84,7 +84,7 @@ export const drone = {
   passo(dt, I) {
     const P = G.P, h = P.h; let pose = null; if (this.est) {
       this.t += dt; const freeHand = !P.car && !P.carona && !P.enter && !P.dead && !(P.caido > 0) && !(P.lev > 0) && P.st !== 'swim';
-      if (this.voa) { if (!freeHand) this.volta(); else if (P.hp < this.hp - .5) this.volta('Tão mexendo contigo! O drone tá voltando.'); else P.wpn = 0; this.hp = P.hp; } if (this.est > 1 && this.longe() > RAIO + 150) this.fim();
+      if (this.voa) { if (!freeHand) this.volta(); else if (P.hp < this.hp - .5) this.volta('Tão mexendo contigo! O drone tá voltando.'); else P.wpn = 0; this.hp = P.hp; } if (this.est > 1 && this.longe() > RANGE + 150) this.fim();
       if (this.est === 1) { pose = this.t < .45 ? 'tira' : 'ergue'; P.yaw += wrapA(I.yaw - P.yaw) * (1 - Math.exp(-dt * 7)); this.k = sstep(.08, .45, this.t); this.giro = clamp((this.t - .7) / .7); this.presa(h); if (this.t >= RISE) { this.est = 2; this.t = 0; this.vy = 1.5; this.vx = this.vz = 0; } }
       else if (this.est === 2) { pose = 'controla'; this.pilota(dt, I); }
       else if (this.est === 3) { pose = this.retorna(dt, freeHand); }
@@ -97,7 +97,7 @@ export const drone = {
   presa(h) { const p = inHand(h); const k = this.est === 4 ? 1 - Math.exp(-this.t * 14) : 1; this.x = lerp(this.x, p.x, k); this.y = lerp(this.y, p.y, k); this.z = lerp(this.z, p.z, k); this.yaw = h.g.rotation.y; this.pit *= .8; this.rol *= .8; },
   pilota(dt, I) {
     const P = G.P, s = sin(I.yaw), c = cos(I.yaw), L = max(1, hypot(I.mx, I.mz)), v = I.run ? 20 : 11, f = I.mz / L * v, r = I.mx / L * v, k = L > 1 || I.mx || I.mz ? 1.9 : 1.6, out = this.t < .9; this.vx = damp(this.vx, s * f - c * r, k, dt); this.vz = damp(this.vz, c * f + s * r, k, dt); this.vy = damp(this.vy, out ? 1.7 : I.jump ? 6 : I.desce ? -5 : 0, 3.2, dt);
-    const X = this.x - P.x, Z = this.z - P.z, D = hypot(X, Z) || 1, outside = (this.vx * X + this.vz * Z) / D, lim = max(0, (RAIO - D) * .8); if (outside > lim) { this.vx -= X / D * (outside - lim); this.vz -= Z / D * (outside - lim); } const high = this.y - H(this.x, this.z), yieldSpeed = max(0, (TETO - high) * .9); if (this.vy > yieldSpeed) this.vy = yieldSpeed; this.fraco = D > RAIO - 40;
+    const X = this.x - P.x, Z = this.z - P.z, D = hypot(X, Z) || 1, outside = (this.vx * X + this.vz * Z) / D, lim = max(0, (RANGE - D) * .8); if (outside > lim) { this.vx -= X / D * (outside - lim); this.vz -= Z / D * (outside - lim); } const high = this.y - H(this.x, this.z), yieldSpeed = max(0, (CEILING - high) * .9); if (this.vy > yieldSpeed) this.vy = yieldSpeed; this.fraco = D > RANGE - 40;
     const b = move(this, dt); if (b > 5 && this.t - (this.tb || -9) > .4) { this.tb = this.t; fx.sparks(this.x, this.y, this.z, 3); sfx.hit(this.x, this.y, this.z, 1); G.shake = .35; } if (this.tb > this.t) this.tb = -9; this.k = 1; this.giro = 1; this.inclina(dt, I.yaw, 5);
   },
   inclina(dt, yaw, k) { this.yaw = wrapA(this.yaw + wrapA(yaw - this.yaw) * (1 - Math.exp(-dt * k))); const s = sin(this.yaw), c = cos(this.yaw), T = this.t + this.voos; this.pit = damp(this.pit, (this.vx * s + this.vz * c) * .021 + sin(T * 1.9) * .012, 5, dt); this.rol = damp(this.rol, (this.vz * s - this.vx * c) * .021 + sin(T * 2.3) * .012, 5, dt); },
@@ -115,8 +115,8 @@ export const drone = {
   },
 };
 
-export class DroneAmigo {
-  constructor() { this.a = new Aparelho(G.sc); this.br = new Arms(); Object.assign(this, { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, pit: 0, rol: 0, t: 0, est: 0, k: 0, giro: 0, voos: 0, d: null }); }
+export class FriendDrone {
+  constructor() { this.a = new DroneBody(G.sc); this.br = new Arms(); Object.assign(this, { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, pit: 0, rol: 0, t: 0, est: 0, k: 0, giro: 0, voos: 0, d: null }); }
   chega(d) { const e = d ? d[0] : 0; if (e && !this.est && e !== 1) { [, this.x, this.y, this.z, this.yaw] = d; this.k = 1; } if (!e && this.est && this.est !== 5) { this.est = 5; this.t = this.est4 ? this.t : 0; } else if (e && e !== this.est) { this.est = e; this.t = 0; } this.est4 = e === 4; this.d = d || this.d; this.em = performance.now(); }
   passo(dt, h, aPe) {
     if (!this.est) return this.br.passo(dt, h, null); this.t += dt; const e = this.est, d = this.d; let pose = null;

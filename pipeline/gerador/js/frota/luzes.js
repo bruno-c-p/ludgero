@@ -1,4 +1,4 @@
-import { THREE } from '../core.js'; import { FROTA, pecas } from './index.js';
+import { THREE } from '../core.js'; import { FROTA, piecesOf } from './index.js';
 const FRONT = [2, 8, 10, 12], REAR = [3], SEEN = new WeakMap(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
 const middle = (L, k) => { L.sort((p, q) => p[k] - q[k]); let s = L.reduce((t, p) => t + p[3], 0) / 2; for (const p of L) if ((s -= p[3]) <= 0) return p[k]; };
 function measure(g, e, motorbike, house) {
@@ -11,9 +11,9 @@ function measure(g, e, motorbike, house) {
   }
   return v[e] = L.length ? [motorbike ? 0 : middle(L, 0), middle(L, 1), middle(L, 2)] : null;
 }
-export function lente(m, e) {
+export function lensOf(m, e) {
   const k = m.g.name, ours = Object.hasOwn(FROTA, k), J = m.moto ? m.wheels[0].parent : null; let p, em = m.body;
-  if (ours) { const G = pecas(k); p = measure(G.inteiro1, e, m.moto) || measure(G.vidro1, e, m.moto); if (e > 0 && G.garfo0 && measure(G.garfo0, e, 1)) em = J; }
+  if (ours) { const G = piecesOf(k); p = measure(G.inteiro1, e, m.moto) || measure(G.vidro1, e, m.moto); if (e > 0 && G.garfo0 && measure(G.garfo0, e, 1)) em = J; }
   else if (e > 0) { em = J; p = measure(J.children.find(o => o.isMesh).geometry, e, 1, 1); } else p = measure(m.perto.children[0].geometry, e, 1, 1);
   return [p || [m.moto ? 0 : m.hx * .7, m.moto ? .8 : .7, (m.hz - .08) * e], em];
 }

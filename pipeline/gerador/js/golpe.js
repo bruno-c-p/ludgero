@@ -28,7 +28,7 @@ const RISE_F = [
   [.88, .64, -.02, .42, .40, -.35, 0, .13, 0, 0, -.22, .02, .7, -.6, .15, .5, -.3, .2, .4, 0, .2, .5, 0, .24, .5],
   [1.12, .82, .0, .22, .22, -.2, 0, .08, 0, 0, -.12, .01, .3, -.25, .12, .4, -.15, .12, .35, 0, .2, .5, 0, .24, .5],
   [1.35, .93, 0, .02, .05, 0, 0, .02, 0, 0, .02, 0, 0, 0, .1, .2, 0, .1, .2, 0, .2, .5, 0, .24, .5]];
-export const LEVANTA = 1.35; const K = new Float32Array(25);
+export const RISE_SECONDS = 1.35; const K = new Float32Array(25);
 function frame(L, t) {
   const n = L.length - 1; if (t >= L[n][0]) { for (let i = 0; i < 25; i++) K[i] = L[n][i]; return K; } let j = 0; while (j < n - 1 && t >= L[j + 1][0]) j++; const A = L[j], B = L[j + 1], P = L[j - 1], Q = L[j + 2], h = B[0] - A[0], u = clamp((t - A[0]) / h), u2 = u * u, u3 = u2 * u;
   for (let i = 1; i < 25; i++) { const d = (B[i] - A[i]) / h, e = P ? (A[i] - P[i]) / (A[0] - P[0]) : 0, f = Q ? (Q[i] - B[i]) / (Q[0] - B[0]) : 0, m = e * d > 0 ? 2 * e * d / (e + d) : 0, l = f * d > 0 ? 2 * f * d / (f + d) : 0; K[i] = (2 * u3 - 3 * u2 + 1) * A[i] + (u3 - 2 * u2 + u) * h * m + (3 * u2 - 2 * u3) * B[i] + (u3 - u2) * h * l; } return K;
@@ -37,14 +37,14 @@ function release(a, k, L, ik, m) {
   const H0 = L.h + L.a + L.b, e = H0 / .95, H = k[1] * e; a[35] = 1; a[0] = H - H0; a[32] = k[2] * e; a[1] = k[3]; a[4] = k[4]; a[7] = k[5]; a[8] = k[6]; const p = (i, z, y, f) => ik(a, i, (z - k[2]) * e, y * e + L.h * (.55 + .45 * cos(min(1.4, abs(f)))) + sin(max(0, f)) * .10 - H, f, L); p(17, k[7], k[8], k[9]); p(21, k[10], k[11], k[12]); a[18] = .10; a[22] = .13; a[27] = -max(0, k[9]) * .35; a[28] = -max(0, k[12]) * .35;
   a[9] = k[13]; a[10] = k[14]; a[12] = k[15]; a[13] = k[16]; a[14] = k[17]; a[16] = k[18]; a[29] = a[30] = .12; for (let i = 0; i < 2; i++) { m[i][0] = clamp(k[19 + i * 3]); m[i][1] = (i ? -1 : 1) * k[20 + i * 3] * e; m[i][2] = .035; m[i][3] = k[21 + i * 3] * e; }
 }
-export function poseCai(a, t, front, q, L, ik, m) { release(a, frame(front ? FRONT : BACK, t), L, ik, m); const w = sstep(.45, .95, t); a[18] += w * q * .22; a[22] += w * (1 - q) * .22; if (!front) { a[14] += w * (q - .5) * .5; a[8] *= q < .5 ? -1 : 1; } a[3] = sin(min(1, t / .6) * PI) * (q - .5) * .5; }
-export function poseLevanta(a, t, front, q, L, ik, m) { release(a, frame(front ? RISE_F : RISE_C, t), L, ik, m); const w = 1 - sstep(0, .4, t); a[18] += w * q * .22; a[22] += w * (1 - q) * .22; if (!front) { a[14] += w * (q - .5) * .5; a[8] *= q < .5 ? -1 : 1; } }
+export function poseFall(a, t, front, q, L, ik, m) { release(a, frame(front ? FRONT : BACK, t), L, ik, m); const w = sstep(.45, .95, t); a[18] += w * q * .22; a[22] += w * (1 - q) * .22; if (!front) { a[14] += w * (q - .5) * .5; a[8] *= q < .5 ? -1 : 1; } a[3] = sin(min(1, t / .6) * PI) * (q - .5) * .5; }
+export function poseRise(a, t, front, q, L, ik, m) { release(a, frame(front ? RISE_F : RISE_C, t), L, ik, m); const w = 1 - sstep(0, .4, t); a[18] += w * q * .22; a[22] += w * (1 - q) * .22; if (!front) { a[14] += w * (q - .5) * .5; a[8] *= q < .5 ? -1 : 1; } }
 
 const B = new Float32Array(39);
 function arm(a, x, z, e, cl, f) {
   const u = f - Math.floor(f); if (u < .60) { const p = u / .60, s = p * p * (3 - 2 * p); a[x] = lerp(-PI, .25, s); a[z] = .10 + sin(PI * p) * .22; a[e] = .08 + sin(PI * p) * 1.15; a[cl] = 0; } else { const p = (u - .60) / .40, s = p * p * (3 - 2 * p); a[x] = lerp(.25, PI, s); a[z] = .10 + sin(PI * p) * .55; a[e] = .08 + sin(PI * p) * 1.35; a[cl] = .30 * s; }
 }
-export function poseNada(a, f, n, T, k, L) {
+export function poseSwim(a, f, n, T, k, L) {
   const H0 = L.h + L.a + L.b;
   if (n < 1) {
     const w = T * 3.1 + k, s = sin(w), c = cos(w); a[0] = s * .022 - .02; a[1] = .20; a[4] = .10; a[7] = -.22; a[9] = a[13] = -.95 + c * .10; a[10] = .62 + s * .34; a[14] = .62 + s * .34; a[12] = a[16] = .70 - c * .16; a[33] = a[34] = s * .35; a[17] = -.62 + sin(w * .8) * .42; a[21] = -.62 - sin(w * .8) * .42; a[19] = .85 + cos(w * .8) * .40; a[23] = .85 - cos(w * .8) * .40; a[18] = a[22] = .20; a[20] = a[24] = .55; a[29] = a[30] = -.1; B.set(a);
@@ -57,7 +57,7 @@ export function poseNada(a, f, n, T, k, L) {
   }
 }
 
-export function poseBriga(a, t, leftSide, T) {
+export function poseFight(a, t, leftSide, T) {
   const goes = t >= 1 ? 0 : t < .36 ? sstep(.06, .36, t) : 1 - sstep(.44, .98, t), weapon = t >= 1 ? 0 : sin(PI * clamp(t / .16)) * (t < .16 ? 1 : 0), l = leftSide ? -1 : 1, b = sin(T * 5.2) * .02; a[4] = .16 + goes * .10 + b; a[5] = l * (goes * .62 - weapon * .22) - (1 - goes) * .10; a[7] = -.12 - goes * .06; a[8] = -a[5] * .85; a[25] = a[26] = .10;
   a[9] = -.98 + b; a[10] = .05; a[11] = -.28; a[12] = 2.05; a[13] = -.85 - b; a[14] = .05; a[15] = -.28; a[16] = 2.25; a[29] = a[30] = 1.1; const o = leftSide ? 0 : 1; a[25 + o] += goes * .16; a[9 + o * 4] += weapon * .35; return goes;
 }

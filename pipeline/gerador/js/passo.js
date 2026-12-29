@@ -1,17 +1,17 @@
 import { clamp, lerp, sstep, wrapA } from './core.js';
 const { sin, cos, sqrt, hypot, exp, PI, atan2, acos, abs, min, max } = Math, PI2 = PI * 2;
-let ground = null; export const poeChao = f => { ground = f; };
+let ground = null; export const setGround = f => { ground = f; };
 
 export const mul = (o, a, b) => { const x = a[0], y = a[1], z = a[2], w = a[3], X = b[0], Y = b[1], Z = b[2], W = b[3]; o[0] = w * X + x * W + y * Z - z * Y; o[1] = w * Y - x * Z + y * W + z * X; o[2] = w * Z + x * Y - y * X + z * W; o[3] = w * W - x * X - y * Y - z * Z; return o; };
 export const inv = (o, a) => { o[0] = -a[0]; o[1] = -a[1]; o[2] = -a[2]; o[3] = a[3]; return o; };
 export const rot = (o, q, x, y, z) => { const a = q[0], b = q[1], c = q[2], w = q[3], u = 2 * (b * z - c * y), v = 2 * (c * x - a * z), t = 2 * (a * y - b * x); o[0] = x + w * u + b * t - c * v; o[1] = y + w * v + c * u - a * t; o[2] = z + w * t + a * v - b * u; return o; };
-export const eixo = (o, x, y, z, a) => { const s = sin(a / 2); o[0] = x * s; o[1] = y * s; o[2] = z * s; o[3] = cos(a / 2); return o; };
+export const axisQuat = (o, x, y, z, a) => { const s = sin(a / 2); o[0] = x * s; o[1] = y * s; o[2] = z * s; o[3] = cos(a / 2); return o; };
 const between = (o, ax, ay, az, bx, by, bz) => { const l = 1 / sqrt((ax * ax + ay * ay + az * az) * (bx * bx + by * by + bz * bz)), x = (ay * bz - az * by) * l, y = (az * bx - ax * bz) * l, z = (ax * by - ay * bx) * l, w = 1 + (ax * bx + ay * by + az * bz) * l, n = 1 / sqrt(x * x + y * y + z * z + w * w); o[0] = x * n; o[1] = y * n; o[2] = z * n; o[3] = w * n; return o; };
 const getQuat = (o, q, i) => { i *= 4; o[0] = q[i]; o[1] = q[i + 1]; o[2] = q[i + 2]; o[3] = q[i + 3]; return o; }, letGo = (q, i, a) => { i *= 4; q[i] = a[0]; q[i + 1] = a[1]; q[i + 2] = a[2]; q[i + 3] = a[3]; };
 const v4 = () => new Float32Array(4), t0 = v4(), t1 = v4(), t2 = v4(), t3 = v4(), qm = v4(), qr = v4();
 
 const SUPPORT = .09, DUTY = .245, FR = .37, TR = -.45;
-export const DISPARA = { v: 7.2, dur: (FR - TR) / DUTY / 7.2, n: 32 };
+export const SPRINT = { v: 7.2, dur: (FR - TR) / DUTY / 7.2, n: 32 };
 const FLIGHT = [[.43, -.60, .37, 1.35], [.52, -.43, .53, 1.35], [.62, -.17, .53, 1.0], [.72, .10, .43, .60], [.83, .37, .30, .15], [.93, .49, .21, -.12], [1.02, .44, .145, -.10]];
 const herm = (a, b, ma, mb, u) => { const u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * a + (u3 - 2 * u2 + u) * ma + (3 * u2 - 2 * u3) * b + (u3 - u2) * mb; };
 const pitchApoio = u => lerp(-.06, .10, sstep(0, .25, u)) + 1.0 * sstep(.38, 1.05, u);
@@ -21,7 +21,7 @@ function footTrigger(L, p, o) {
   const a = support(L, 1, [0, 0, 0]).slice(), a_ = support(L, .97, [0, 0, 0]).slice(), b = support(L, 0, [0, 0, 0]).slice(), b_ = support(L, .03, [0, 0, 0]).slice(), K = [[SUPPORT + DUTY, ...a], ...FLIGHT, [1 + SUPPORT, ...b]]; let i = 0; while (i < K.length - 2 && p > K[i + 1][0]) i++;
   const A = K[i], B = K[i + 1], h = B[0] - A[0], u = (p - A[0]) / h; for (let k = 1; k < 4; k++) { const m = j => j === 0 ? (a[k - 1] - a_[k - 1]) / (.03 * DUTY) : j === K.length - 1 ? (b_[k - 1] - b[k - 1]) / (.03 * DUTY) : (K[j + 1][k] - K[j - 1][k]) / (K[j + 1][0] - K[j - 1][0]); o[k - 1] = herm(A[k], B[k], m(i) * h, m(i + 1) * h, u); } return o;
 }
-export function poseDispara(a, ph, L, ik) {
+export function poseSprint(a, ph, L, ik) {
   const o = [0, 0, 0], middle = SUPPORT + DUTY / 2, c = cos(PI2 * ph), bounce = cos(2 * PI2 * (ph - middle)); a.fill(0); a[35] = 1;
   a[0] = -.050 - .028 * bounce; a[1] = .13; a[3] = -.13 * c; a[4] = .17 + .02 * bounce; a[5] = .34 * c; a[2] = .045 * sin(PI2 * (ph - middle) + PI / 2); a[6] = -a[2]; a[7] = -.24 - .02 * bounce; a[8] = -.19 * c;
   const H = L.h + L.a + L.b + a[0]; for (const [i, f, ps] of [[17, 27, ph], [21, 28, ph + .5]]) { footTrigger(L, ps, o); ik(a, i, o[0], o[1] - H, o[2], L); const u = ((ps - SUPPORT) % 1 + 1) % 1; a[f] = u < DUTY * 1.15 ? -max(0, o[2]) * .85 * (1 - sstep(DUTY, DUTY * 1.15, u)) : 0; a[i + 1] = .025; }
@@ -29,7 +29,7 @@ export function poseDispara(a, ph, L, ik) {
   a[29] = a[30] = .75; a[25] = a[26] = .03; return a;
 }
 
-export function poseAr(a, vy, co, m, T) {
+export function poseAir(a, vy, co, m, T) {
   const rise = sstep(-1.5, 4.2, vy), falls = sstep(-.5, -5, vy), high = 1 - max(rise * .6, falls), F = m ? 21 : 17, B = m ? 17 : 21, bf = m ? 9 : 13, bb = m ? 13 : 9; a.fill(0);
   a[F] = lerp(-.55, -1.22, co) * (1 - falls * .55) - high * .2; a[F + 2] = lerp(.95, 1.35, co) * (1 - falls * .72) + high * .25; a[F + 3] = lerp(.35, -.12, falls);
   a[B] = lerp(lerp(-.32, -.5, high), lerp(.62, .28, high + falls * .6), co); a[B + 2] = lerp(.75, .95, co) * lerp(.35, 1, 1 - rise) * (1 - falls * .55); a[B + 3] = lerp(.75, .05, falls);
@@ -39,13 +39,13 @@ export function poseAr(a, vy, co, m, T) {
   return a;
 }
 
-export function guia(P, dx, dz, sp, ground, dt) {
+export function guideStep(P, dx, dz, sp, ground, dt) {
   const v = hypot(P.vx, P.vz); if (!ground) { P.vs = v; const k = 1 - exp(-dt * 1.6); P.vx += (dx * sp - P.vx) * k; P.vz += (dz * sp - P.vz) * k; if (sp > .1) P.yaw += wrapA(atan2(dx, dz) - P.yaw) * (1 - exp(-dt * 3)); return; }
   let target = 0; if (sp > .1) { const d = wrapA(atan2(dx, dz) - P.yaw), g = lerp(14, 7, clamp(v / 7.4)); P.yaw = wrapA(P.yaw + clamp(d * 13, -g, g) * dt); target = sp * clamp((cos(d) + .3) / 1.25, .12, 1); }
   let s = min(P.vs ?? v, v + 1.6); const a = s < target ? (s < 3 ? 17 : 7.5) : 19; s += clamp(target - s, -a * dt, a * dt); P.vs = s; const k = 1 - exp(-dt * 17); P.vx += (sin(P.yaw) * s - P.vx) * k; P.vz += (cos(P.yaw) * s - P.vz) * k;
 }
 
-export class Peso {
+export class Weight {
   constructor(h) { this.h = h; this.x = NaN; this.vx = this.vy = this.vz = 0; this.ax = this.az = 0; this.lx = this.lz = this.ux = this.uz = 0; this.dy = this.dv = 0; this.de = 0; this.giro = 0; this.ya = 0; this.baixa = 0; this.qf = null; this.pe = [0, 1].map(() => ({ on: 0, x: 0, z: 0, ya: 0, ox: 0, oz: 0, oa: 0, gh: 0, t: 0, sx: 0, sz: 0, sa: 0, lx: 0, lz: 0 })); this.longe = 1; }
   mede(dt) {
     const p = this.h.g.position, y = this.h.g.rotation.y, dx = p.x - this.x, dy = p.y - this.py, dz = p.z - this.z; this.pulou = !(dx * dx + dz * dz < 4 && abs(dy) < 3) || dt > .2; this.x = p.x; this.py = p.y; this.z = p.z; const da = wrapA(y - this.ya); this.ya = y; if (dt < .002) return;
@@ -84,12 +84,12 @@ export class Peso {
     let missing = 0, clearance = 9; for (let l = 0; l < 2; l++) { const f = P[l], p = F[l]; target(this, f, p, s); hip(A, q, r, o.pe[l], CX); const L = (p.la + p.lb) * (mode === 2 ? .996 : .992), dx = p.tx - CX[0], dz = p.tz - CX[2], hz = dx * dx + dz * dz, dy = CX[1] - p.ty; if (hz < L * L) missing = max(missing, dy - sqrt(L * L - hz)); f.tc = mode === 2 && c[l] > .3 ? (f.tc || 0) + dt : 0; if (f.tc) { const M = (p.la + p.lb) * (.9945 - .0085 * sin(PI * clamp(f.tc / .24))); clearance = min(clearance, sqrt(max(0, M * M - hz)) - dy); } } if (mode === 2 && !missing && clearance < 9) missing = -clamp(clearance, 0, .034) * (1 - .6 * sstep(2, 3.2, this.v)); this.alc = (this.alc || 0) + (min(missing, mode === 2 ? .035 : .17) - (this.alc || 0)) * (1 - exp(-dt * 20)); r[1] -= this.alc;
     for (let l = 0; l < 2; l++) leg(A, q, r, o.pe[l], F[l]);
   }
-  tomba(q, r, I) { if (abs(this.lx) + abs(this.lz) < .002) return; eixo(t0, 1, 0, 0, this.lx); eixo(t1, 0, 0, 1, -this.lz); mul(qr, t0, t1); rot(t2, qr, r[0], r[1], r[2]); r[0] = t2[0]; r[1] = t2[1]; r[2] = t2[2]; getQuat(t0, q, 0); mul(t1, qr, t0); letGo(q, 0, t1); this.torce(q, I.Neck, -this.lx * .45, this.lz * .5); }
-  torce(q, i, x, z) { getQuat(t0, q, i); eixo(t1, 0, 0, 1, x); mul(t2, t0, t1); eixo(t1, 0, 1, 0, z); mul(t3, t2, t1); letGo(q, i, t3); }
+  tomba(q, r, I) { if (abs(this.lx) + abs(this.lz) < .002) return; axisQuat(t0, 1, 0, 0, this.lx); axisQuat(t1, 0, 0, 1, -this.lz); mul(qr, t0, t1); rot(t2, qr, r[0], r[1], r[2]); r[0] = t2[0]; r[1] = t2[1]; r[2] = t2[2]; getQuat(t0, q, 0); mul(t1, qr, t0); letGo(q, 0, t1); this.torce(q, I.Neck, -this.lx * .45, this.lz * .5); }
+  torce(q, i, x, z) { getQuat(t0, q, i); axisQuat(t1, 0, 0, 1, x); mul(t2, t0, t1); axisQuat(t1, 0, 1, 0, z); mul(t3, t2, t1); letGo(q, i, t3); }
 }
 const newFoot = () => ({ q: v4(), bx: 0, by: 0, bz: 0, tx: 0, ty: 0, tz: 0, la: 0, lb: 0, k: [0, 0, 0] }), FEET = [newFoot(), newFoot()], CX = [0, 0, 0], VT = [0, 0, 0];
 let ROOT;
-export const cadeia = L => { ROOT = L; };
+export const setChain = L => { ROOT = L; };
 function base(A, q, r) { const T = A.T; getQuat(qm, q, 0); let x = r[0], y = r[1], z = r[2]; for (const b of ROOT) { rot(VT, qm, T[b * 3], T[b * 3 + 1], T[b * 3 + 2]); x += VT[0]; y += VT[1]; z += VT[2]; getQuat(t0, q, b); mul(t1, qm, t0); qm.set(t1); } CX[0] = x; CX[1] = y; CX[2] = z; }
 function hip(A, q, r, pe, o) { base(A, q, r); const T = A.T, c = pe[0] * 3; rot(VT, qm, T[c], T[c + 1], T[c + 2]); o[0] += VT[0]; o[1] += VT[1]; o[2] += VT[2]; }
 function lePe(A, q, r, pe, p) {
@@ -97,7 +97,7 @@ function lePe(A, q, r, pe, p) {
   p.k[0] = jx; p.k[1] = jy; p.k[2] = jz; getQuat(t0, q, t); mul(p.q, t2, t0); rot(VT, p.q, T[d * 3], T[d * 3 + 1], T[d * 3 + 2]); p.dx = VT[0]; p.dy = VT[1]; p.dz = VT[2]; p.bx = p.tx + VT[0]; p.by = p.ty + VT[1]; p.bz = p.tz + VT[2]; p.ax = p.tx; p.ay = p.ty; p.az = p.tz; p.q0 ||= v4(); p.q0.set(p.q);
 }
 function target(W, f, p, s) {
-  let dx = p.dx, dz = p.dz; if (abs(f.oa) > .001) { const S = sin(f.oa), C = cos(f.oa); dx = p.dx * C + p.dz * S; dz = p.dz * C - p.dx * S; eixo(t0, 0, 1, 0, f.oa); mul(p.q, t0, p.q0); } else p.q.set(p.q0); p.tx = p.bx + f.lx - dx; p.tz = p.bz + f.lz - dz; p.ty = p.ay + (f.gh + f.sobe) / s;
+  let dx = p.dx, dz = p.dz; if (abs(f.oa) > .001) { const S = sin(f.oa), C = cos(f.oa); dx = p.dx * C + p.dz * S; dz = p.dz * C - p.dx * S; axisQuat(t0, 0, 1, 0, f.oa); mul(p.q, t0, p.q0); } else p.q.set(p.q0); p.tx = p.bx + f.lx - dx; p.tz = p.bz + f.lz - dz; p.ty = p.ay + (f.gh + f.sobe) / s;
 }
 function leg(A, q, r, pe, p) {
   const [c, j, t] = pe, T = A.T; hip(A, q, r, pe, CX); const parent = qm; let dx = p.tx - CX[0], dy = p.ty - CX[1], dz = p.tz - CX[2], d = hypot(dx, dy, dz), m = (p.la + p.lb) * .997; const e = min(d, m) / d; dx *= e; dy *= e; dz *= e; d = min(d, m); const ux = dx / d, uy = dy / d, uz = dz / d, ca = clamp((p.la * p.la + d * d - p.lb * p.lb) / (2 * p.la * d), -1, 1), sa = sqrt(1 - ca * ca), g = p.k[0] * ux + p.k[1] * uy + p.k[2] * uz;

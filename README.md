@@ -135,10 +135,13 @@ node tests/blood/roubo.mjs        # stealing a car
 node tests/blood/tiro.mjs         # shooting the driver of each model, a car that stops, burns and explodes; tiro_sala.mjs is the same with two players
 node tests/blood/bebida.mjs       # buying drinks and getting drunk, by keyboard and touch, and reaching every shop on foot
 node tests/blood/buzina.mjs       # the horn of each vehicle type: notes, start and end with the key, volume and ?mudo
+node tests/blood/animal_sounds.mjs  # no bird, cricket, frog or idle cow in the background, day or night, and the other sounds still play
 node tests/blood/android.mjs      # opens as on an Android with a limited GPU, and compares with an ordinary phone
 node tests/blood/arvores.mjs      # the light phone mesh must not remove a tree, shrub or nearby part
 node tests/blood/trajes.mjs       # intact, damaged and complete car: the three programs render the same as the earlier single program
 node tests/blood/pausa.mjs        # when paused the game stops rendering, resumes when needed, and never stops in a room
+node tests/blood/slow_shaders.mjs # the page stays alive while a slow GPU builds the programs one at a time, like Firefox on Windows
+node tests/startup/measure.mjs --browser=<executable> --kind=firefox   # times the startup in a real browser: screens, WebGL calls and stalls
 node tests/blood/benchmark.mjs    # the Benchmark button in Opções, from start to finish, on a simulated phone
 node tests/blood/academia.mjs     # two players: one trains and the other sees the muscle (with `npm run dev` in servidor/)
 node tests/blood/destroi.mjs      # a car dents, the driver is thrown out and the room sees the same (with `npm run dev` in servidor/)

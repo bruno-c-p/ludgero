@@ -518,7 +518,9 @@ pub fn Jogo.novo_policial(mut j: Jogo, x: f32, z: f32, y: f32) {
     j.gente.arruma(v, lin)
     j.povo.id += 1
     let id = j.povo.id
-    j.povo.l.push(Alguem { id, lin, semente, x, y: j.m.pisa(x, z, y + 0.8), z, s: v.s, corpo: Corpo { av: v.av }, camisa: v.camisa, pele: v.pele, vida: 90.0, pm: true, faz: .Policial, espera: 1.0, tx: x, tz: z })
+    // The patrol sends away officers that are far and unseen, and may run before the first distance update
+    let (ex, _, ez) = j.onde_esta()
+    j.povo.l.push(Alguem { id, lin, semente, x, y: j.m.pisa(x, z, y + 0.8), z, s: v.s, corpo: Corpo { av: v.av }, camisa: v.camisa, pele: v.pele, vida: 90.0, pm: true, faz: .Policial, espera: 1.0, tx: x, tz: z, dist: hip(x - ex, z - ez) })
     j.eco(ORDEM, x, y + 1.6, z, id.to_f32())
 }
 

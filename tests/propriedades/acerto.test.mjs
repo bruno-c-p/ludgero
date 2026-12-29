@@ -96,3 +96,9 @@ for (const [nome, n, dano, chega, sinal] of [['cabeça', 0, 100, 60, 3], ['tronc
       const { entra } = await abreSala(), levou = entra('A'), atirou = entra('B'); atirou.diz({ ...h[0], a: levou.i }); assert.equal(levou.msgs.find(m => m.t === 'h')?.d, chega);
     } finally { g.e.jogo_sala(g.j, 0, 6, 0); g.e.jogo_tecla(g.j, MIRA, 0); }
   }));
+
+test('an officer who has just appeared next to the player does not vanish', () => { // the patrol used to take a new officer for a distant one
+  abre(); const N = 60; let gone = 0;
+  for (let k = 0; k < N; k++) { if (k % 12 === 0) lugar(); anda(60 + k % 13, 1 / 60); const id = g.e.jogo_alvo(g.j, 6, 1); assert.ok(id, 'the officer did not appear'); anda(20, 1 / 60); gone += acha(id) < 0; }
+  assert.equal(gone, 0, `${gone} of ${N} officers vanished`);
+});

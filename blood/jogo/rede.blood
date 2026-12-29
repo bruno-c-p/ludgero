@@ -35,7 +35,7 @@ pub struct Fio {
 }
 
 pub struct Sala {
-    pub on: bool, pub eu: u32, pub am: Vec<Amigo>, pub fios: Vec<Fio>, pub agora: f64
+    pub on: bool, pub eu: u32, host: u32, pub am: Vec<Amigo>, pub fios: Vec<Fio>, pub agora: f64
     sess: u64, n: u64, lat: f64, novo: bool
     ev: Vec<u8>
     sai: Vec<Vec<u8>>
@@ -49,7 +49,7 @@ pub struct Sala {
 }
 
 pub fn Sala.nova() -> Sala {
-    Sala { on: false, eu: 0, am: [], fios: [], agora: 0.0, sess: 0, n: 0, lat: 40.0, novo: true, ev: [], sai: [], foi: 0.0, viu: 0.0, eu_foi: [0.0f32; 4], eu_v: [0.0f32; 3], pose: 0, mao: 0, nid: 0, mira: 0.0, sobre: 0, a_sobre: 0, h0: -1.0, c0: 0.0, th: 0.0, morto: false, buz: false, placas: [], ax: [0.0f32; 3], av: [0.0f32; 3], at: 0.0, tirei: [], rua: 0.0, espera: 0.0, bateu: 0, bateu_em: -1.0e9, caiu_por: 0 }
+    Sala { on: false, eu: 0, host: 0, am: [], fios: [], agora: 0.0, sess: 0, n: 0, lat: 40.0, novo: true, ev: [], sai: [], foi: 0.0, viu: 0.0, eu_foi: [0.0f32; 4], eu_v: [0.0f32; 3], pose: 0, mao: 0, nid: 0, mira: 0.0, sobre: 0, a_sobre: 0, h0: -1.0, c0: 0.0, th: 0.0, morto: false, buz: false, placas: [], ax: [0.0f32; 3], av: [0.0f32; 3], at: 0.0, tirei: [], rua: 0.0, espera: 0.0, bateu: 0, bateu_em: -1.0e9, caiu_por: 0 }
 }
 
 priv fn escreve(mut v: Vec<u8>, s: [u8]) { for c in s { v.push(c) } }
@@ -483,6 +483,7 @@ priv fn ouve(mut j: Jogo, d: [u8]) {
         j.sala.on = true
         j.sala.novo = novo
         j.sala.eu = i
+        j.sala.host = m.num(m.em(0, "host")).to_u32()
         if m.conta(m.em(0, "g")) > 0 {
             j.limpa_rua(false)
             j.sala.espera = j.sala.agora + 1500.0
@@ -537,10 +538,12 @@ priv fn ouve(mut j: Jogo, d: [u8]) {
         if c != NAO && j.carros[c].longe == 0 { let _ = j.fere_motorista(c, m.f(m.em(0, "d")), m.f(m.em(0, "x")), m.f(m.em(0, "z"))) }
     } else if m.eh(t, "chega") {
         j.novo_amigo(i, m.num(m.em(0, "a")).to_u64())
+        j.sala.host = m.num(m.em(0, "host")).to_u32()
         j.sala.foi = 0.0
         for q in 0..j.sala.fios.len() { j.sala.fios[q].avisei = false }
     } else if m.eh(t, "tchau") {
         j.tchau(i)
+        j.sala.host = m.num(m.em(0, "host")).to_u32()
         for q in 0..j.vacas.l.len() { if j.vacas.l[q].longe == i + 1 { j.vacas.l[q].longe = 1 } }
         for q in 0..j.carros.len() { if j.carros[q].longe == i + 1 { j.carros[q].longe = 1 } }
     } else if m.eh(t, "n") {
@@ -1393,12 +1396,11 @@ pub fn Jogo.anda_sala(mut j: Jogo, dt: f32) {
         j.sala.ax = [meu[0], meu[1], meu[2]]
         j.sala.at = 0.0
     }
-    let chefe = true
-    for a in j.sala.am { if a.i < j.sala.eu { chefe = false } }
+    let chefe = j.sala.host == j.sala.eu
     if !chefe { j.tempo_.troca = std.f32.max(j.tempo_.troca, 60.0) }
     j.sala.th += dt
     let pulo = j.sala.h0 >= 0.0 && modulo(volta((j.hora - j.sala.h0) * 0.2617994)) > 0.02
-    if pulo || j.tempo_.alvo != j.sala.c0 || (chefe && j.sala.th > 60.0) {
+    if chefe && (pulo || j.tempo_.alvo != j.sala.c0 || j.sala.th > 60.0) {
         let v: Vec<u8> = []
         escreve(mut v, "{\"t\":\"m\",\"h\":")
         poe_n(mut v, j.hora, 3)

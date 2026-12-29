@@ -25,7 +25,7 @@ async function player(name, search = '', nick = '') {
 }
 const opened = p => p.waitForFunction('window.READY', null, { timeout: 90000, polling: 100 }), settle = p => p.waitForFunction('N(0)===1', null, { timeout: 30000, polling: 50 });
 const play = async p => { if (!await p.evaluate("document.body.classList.contains('jogando')")) await p.locator('#play').click(); await p.waitForFunction("document.body.classList.contains('jogando')"); };
-const go = async (p, x, z, yaw = 1) => { await p.evaluate(a => E.jogo_vai(J, ...a, 15), [x, z, yaw]); await settle(p); await wait(400); };
+const go = async (p, x, z, yaw = 1) => { await p.evaluate(a => E.jogo_vai(J, ...a, 15), [x, z, yaw]); await settle(p); await wait(1200); }; // longer than the second between two samples of the place
 const lose = async p => { await p.evaluate(() => { window.OLD = 1; GL.getExtension('WEBGL_lose_context').loseContext(); }); };
 const loseAndReopen = async p => { await lose(p); await p.waitForFunction('!window.OLD', null, { timeout: 15000, polling: 50 }); await opened(p); };
 const turned = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))), apart = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), record = p => p.evaluate(k => JSON.parse(sessionStorage[k] ?? 'null'), KEY), photo = (p, n) => PHOTOS && p.screenshot({ path: path.join(PHOTOS, n + '.png') });
@@ -47,10 +47,10 @@ const CASES = {
   },
   async unsafe() {
     const p = await player('unsafe'); await play(p); await go(p, 20, -45);
-    await p.evaluate(() => { const yaw = N(13); E.jogo_vai(J, N(11) + 1.9 * Math.cos(yaw), N(12) - 1.9 * Math.sin(yaw), yaw, 15); }); await settle(p); await p.evaluate('E.jogo_carro(J)'); await p.waitForFunction('N(7)===0', null, { timeout: 15000 }); await wait(300);
+    await p.evaluate(() => { const yaw = N(13); E.jogo_vai(J, N(11) + 1.9 * Math.cos(yaw), N(12) - 1.9 * Math.sin(yaw), yaw, 15); }); await settle(p); await p.evaluate('E.jogo_carro(J)'); await p.waitForFunction('N(7)===0', null, { timeout: 15000 }); await wait(1200);
     const car = await p.evaluate('me()'); await loseAndReopen(p); const a = await p.evaluate('me()'); check(a.foot === 1 && apart(car, a) < 41, 'unsafe: from a car, on foot nearby', `${apart(car, a).toFixed(1)} m`);
     await play(p); const free = async name => { const from = await p.evaluate('me()'); await wait(700); const to = await p.evaluate('me()'); check(apart(from, to) < .2 && Math.abs(from.y - to.y) < .2, `unsafe: ${name}, nothing pushes the player`); }; await free('from a car');
-    await p.evaluate(() => E.jogo_enfia(J, 30, N(6) - 30, 20)); await wait(100); await loseAndReopen(p); await play(p); await free('from under the ground');
+    await p.evaluate(() => E.jogo_enfia(J, 30, N(6) - 30, 20)); await wait(1200); await loseAndReopen(p); await play(p); await free('from under the ground');
   },
   async repeated() {
     const p = await player('repeated'); await play(p); await go(p, 20, -45); const before = await p.evaluate('me()');

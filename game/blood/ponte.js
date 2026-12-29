@@ -37,7 +37,7 @@ const PLACA = nomeDaPlaca(gl), ANDROID = /Android/i.test(navigator.userAgent) ||
 // Placa desligada pelo sistema: o Android faz isso quando falta memória ou quando a página fica atrás de outro aplicativo. Tudo o que estava nela se foi, então a página abre de novo:
 // com a tela apagada, só quando voltar; na frente de quem joga, no gráfico leve (diario.js), e na segunda vez seguida mostra onde estava e espera um toque
 let perdida = false;
-const recovery = openRecovery(() => sessionStorage, performance.getEntriesByType('navigation')[0]?.type === 'reload'); let lastPlace = null, roomToRejoin = recovery.room;
+const recovery = openRecovery(() => sessionStorage, performance.getEntriesByType('navigation')[0]?.type === 'reload'); let lastPlace = null, nextSample = 0, roomToRejoin = recovery.room;
 const perdeuPlaca = () => {
   if (perdida) return; perdida = true; morreu = 1; const atras = document.hidden; perdeu(atras); tel.perdeu(atras);
   const reloads = recovery.fail(window.READY ? { place: lastPlace, room: sala ? sala.suspend() : roomToRejoin } : undefined);
@@ -249,7 +249,7 @@ new MutationObserver(() => { if (document.body.dataset.m45 !== 'arma' || !docume
 mapa = ligaMapa({ nomes: i => sala?.nome(i) || 'amigo', solta: comando.solta, marca: (x, z) => fila.push(() => e.jogo_destino(jogo, x ?? 0, z ?? 0, x === undefined ? 0 : 1)), onde: () => { const n = k => e.jogo_numero(jogo, k), marcas = []; for (let i = 4; i < marcas_.length; i += 3) marcas.push(marcas_.slice(i, i + 3)); return { x: n(3), z: n(4), yaw: n(32), marcas, lojas }; } });
 $('mapat').firstChild.onclick = () => comando.vai(); $('mapat').lastChild.onclick = () => mapa.abre(false);
 const letras = new TextEncoder(), recado = s => fila.push(() => { const b = letras.encode(s), p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_recado(jogo, p, b.length); e.blood_free(p, b.length); });
-// An exception in the middle of a frame leaves the engine unreadable, so the place is sampled after each good frame instead of being read when the graphics fail
+// An exception in the middle of a frame leaves the engine unreadable, so the place is sampled once a second, after a good frame, instead of being read when the graphics fail
 const readPlace = () => { const n = k => e.jogo_numero(jogo, k); return { x: n(3), y: n(6), z: n(4), yaw: n(32), hour: n(29), rain: n(30), standing: n(7) === 1 && n(49) === 0 }; };
 const goTo = p => e.jogo_vai(jogo, p.x, p.z, p.yaw, p.hour), tellOnCover = t => { document.querySelector('.so-pronta').textContent = t; };
 let sentBack = false;
@@ -298,7 +298,7 @@ function quadro(dt) {
   const [W, H] = lado(); if (!window.READY || ++quadros < 5) marca();
   if (window.READY && ensaio >= 0 && qs.get('dobra') !== '0' && !TESTE) ensaiaDobra();
   const t = performance.now(); try { gasta('subir', esvazia); gasta('programa', () => e.jogo_passo(jogo, dt, W, H)); posta?.quadro(); if (T && !window.READY) { if (e.jogo_numero(jogo, 9) === 3) nota('fotos'); if (e.jogo_numero(jogo, 0) === 1) nota('cidade'); } fase = e.jogo_numero(jogo, 9); if (som) try { som.toca(dt); } catch (x) { console.warn('som desligado', x); som = null; } } catch (x) { if (gl.isContextLost()) return perdeuPlaca(); morreu = 1; falha_('O jogo parou por um defeito. Recarrega a página.'); let trap; try { const p = e.__blood_last_trap_ptr?.() >>> 0; if (p) { const v = new DataView(e.memory.buffer), q = v.getUint32(p + 8, true), n = v.getInt32(p + 12, true); trap = [v.getInt32(p, true), v.getInt32(p + 4, true)]; console.error('parou em', n > 0 && n < 500 ? str(q, n) : q, 'tipo', v.getInt32(p, true), 'expr', v.getInt32(p + 4, true)); } } finally { tel.parou(x, trap); } throw x; } custo += performance.now() - t; if (!window.READY && e.jogo_numero(jogo, 0) === 1 && (TESTE && !DEDO || gasta('aquecer', () => aquece(W, H))) && settled()) { window.READY = true; recovery.arrived(); dispensa(); nota('aberto'); if (T) T.rede = chegaram; if (T) import('./tempos.js?v=2d082dc36665').then(m => m.mostra(T)); abriu(); e.jogo_abriu(jogo); poeQ(); chegou(); if (queda) painel.toast('O jogo fechou da última vez. Abri no gráfico leve.', 6); else if (recusados.length && DEDO) painel.toast('Este aparelho recusou parte dos desenhos. Na capa, toca na versão, no canto de baixo, e manda um print.', 10); setTimeout(() => placar?.para(), 20000); if (TESTE || MEDE) { $('loading').style.display = 'none'; document.documentElement.classList.add('cidade'); painel.mostra(); } else comando.chegou(); }
-  if (window.READY && !livre_) lastPlace = readPlace();
+  if (window.READY && !livre_ && t >= nextSample) { nextSample = t + 1000; lastPlace = readPlace(); }
 }
 let lentos = 0, aliviou = false;
 function alivia(fps) {

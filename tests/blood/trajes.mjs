@@ -4,8 +4,9 @@ const s = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('
 await new Promise(r => s.on('listening', r));
 let ruins = 0; const confere = (ok, nome, mais = '') => { console.log(ok ? 'ok' : 'RUIM', nome, mais); if (!ok) ruins++; };
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
-const espia = () => { const P = WebGL2RenderingContext.prototype, ss = P.shaderSource, at = P.attachShader; P.shaderSource = function (s, t) { s.__src = t; return ss.call(this, s, t); }; P.attachShader = function (p, s) { (p.__s ||= []).push(s); (window.__progs ||= new Set()).add(p); return at.call(this, p, s); }; };
+const espia = () => { const f = window.fetch; window.baixando = window.pedidos = 0; window.fetch = (...a) => { baixando++; pedidos++; const r = f(...a); r.then(x => x.clone().blob()).catch(() => { }).finally(() => baixando--); return r; }; const P = WebGL2RenderingContext.prototype, ss = P.shaderSource, at = P.attachShader; P.shaderSource = function (s, t) { s.__src = t; return ss.call(this, s, t); }; P.attachShader = function (p, s) { (p.__s ||= []).push(s); (window.__progs ||= new Set()).add(p); return at.call(this, p, s); }; };
 // Em par(), T.quadro(-1) pinta sem o tempo andar. A sombra guardada se refaz em quadro incerto, por isso jogo_sem_guarda; e o reflexo do céu leva 14 quadros (PASSOS_CEU), por isso 20 antes das fotos.
+// T.pronto() não vê o que é pedido depois da abertura, e o detalhe de um carro só é pedido, a cada 12 quadros, quando ele está perto. No Android os programas da noite são montados um por vez. Por isso espera() quer 30 quadros seguidos sem pedido novo e sem nada baixando nem montando.
 const NA_PAGINA = `(async()=>{const G=T.gl,md=G.getExtension('WEBGL_multi_draw');window.pinta=0;window.conta=null;window.dorme=t=>new Promise(r=>setTimeout(r,t));
   const limpa=t=>{const d=new Set(),p=[],o=[];for(const l of t.split('\\n')){const x=l.trim(),vale=p.every(a=>a.v);if(x.startsWith('#ifdef'))p.push({v:d.has(x.split(/\\s+/)[1])});else if(x.startsWith('#ifndef'))p.push({v:!d.has(x.split(/\\s+/)[1])});
     else if(x.startsWith('#if'))p.push({v:!!eval(x.slice(3).replace(/defined\\((\\w+)\\)/g,(_,n)=>d.has(n)))});else if(x.startsWith('#else'))p[p.length-1].v=!p[p.length-1].v;else if(x.startsWith('#endif'))p.pop();
@@ -15,7 +16,8 @@ const NA_PAGINA = `(async()=>{const G=T.gl,md=G.getExtension('WEBGL_multi_draw')
   let agora=null;{const v=G.useProgram.bind(G);G.useProgram=p=>{agora=p;v(p)}}
   const nota=()=>{if(conta&&agora){const t=agora.__t||'outro';conta[t]=(conta[t]||0)+1}};
   for(const k of ['drawElementsInstanced','drawElements']){const v=G[k].bind(G);G[k]=(...a)=>{if(pinta){nota();v(...a)}}}if(md){const v=md.multiDrawElementsWEBGL.bind(md);md.multiDrawElementsWEBGL=(...a)=>{if(pinta){nota();v(...a)}}}
-  window.espera=async()=>{const fim=Date.now()+100000;let g=0;while(T.n(0)!==1||T.n(10)!==0){if(T.n(0)===1){g||=Date.now()+12000;if(Date.now()>g)return true}if(Date.now()>fim)return false;T.quadro(.05);await dorme(5)}return true};
+  const junto=G.getExtension('KHR_parallel_shader_compile'),montando=()=>!!junto&&[...window.__progs||[]].some(p=>G.isProgram(p)&&!G.getProgramParameter(p,junto.COMPLETION_STATUS_KHR));
+  window.espera=async()=>{await T.pronto();const fim=Date.now()+100000;let havia='';for(let i=0;i<30;i++){if(Date.now()>fim)return false;T.quadro(.05);await dorme(5);const ha=pedidos+' '+window.__progs?.size;if(window.baixando||T.n(8)!==0||ha!==havia||montando())i=-1;havia=ha}return true};
   window.V=(i,k)=>T.e.jogo_veiculo(T.jogo,i,k);window.nid=n=>{for(let i=0;i<T.n(14);i++)if(V(i,14)===n)return i;return -1};window.meu=()=>{for(let i=0;i<T.n(14);i++)if(V(i,4)===1)return i;return -1};window.anda=async s=>{for(let i=0;i<s*30;i++){T.quadro(1/30);if(i%5===0)await dorme(4)}};
   window.HORA=15;
   window.surge=async(x,z,yaw,t)=>{T.e.jogo_vai(T.jogo,x-Math.sin(yaw)*6,z-Math.cos(yaw)*6,yaw,HORA);await anda(.1);for(let k=0;k<400&&!T.e.jogo_surge(T.jogo,t);k++)await anda(.1);return V(T.n(14)-1,14)};
@@ -51,7 +53,7 @@ for (const fraco of [0, 1]) {
   await cena('batidos', u => u.inteiro > 0 && u.batido > 0 && u.completo > 0);
   confere(await p.evaluate('difere(inteira,ultima)') > 0.5, `batidos${M_}: o amassado aparece`, (await p.evaluate('difere(inteira,ultima)')).toFixed(2) + '% dos pontos mudam contra os carros inteiros');
   await p.evaluate(`(async()=>{HORA=21.5;T.e.jogo_vai(T.jogo,${em(1, -3)},${Y},HORA);await anda(.2);for(let k=0;k<400&&!T.e.jogo_traz(T.jogo,2,0,0x0F2,0x2040C0);k++)await anda(.1);T.e.jogo_vai(T.jogo,${em(0, 0)},${Y},HORA);
-    for(let i=0;i<240;i++){T.quadro(1/30);if(i%4===0)await dorme(8)}})()`);
+    for(let i=0;i<240;i++){T.quadro(1/30);if(i%4===0)await dorme(8)}await espera()})()`);
   const tn = await p.evaluate(`(()=>{const G=T.gl,l=[];for(const p of window.__progs){if(p.__t!==undefined)continue;const f=p.__s.map(s=>s.__src).find(x=>x.includes('gomo=1.;'));p.__t=!f?'outro':/^#define CACO$/m.test(f)?'completo':/^#define AMASSADO$/m.test(f)?'batido':'inteiro';if(f)l.push(p.__t)}return l})()`);
   await cena('noite-neon', u => u.inteiro > 0 && u.batido > 0 && u.completo > 0);
   const noite = await p.evaluate(`[...window.__progs].filter(p=>p.__t!=='outro'&&p.__s.some(s=>/^#define NOITE$/m.test(s.__src))).length`); confere(noite === 3, `os três da noite também foram montados${M_}`, `${noite}` + (tn.length ? `, chegaram depois: ${tn.join(' ')}` : ''));

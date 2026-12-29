@@ -504,7 +504,7 @@ pub fn encosta(h: u64, i: u32, k: u32, lado: f32) {
 
 /// Um dado do carro `i`, para conferir de fora: 0 x, 1 z, 2 direção, 3 modelo, 4 quem dirige, 5 rapidez, 6 há quanto tempo está preso, 7 piso; nas motos, 8 quanto
 /// empina, 9 quanto deita, 10 quem simula, 15 e 16 o corpo e a camisa de quem dirige (-1: ninguém à vista) 17 o sorteio que fez essa pessoa, 18 o nome dele na sala e 19 por que lado a porta abre;
-/// 26 a 28 quanto a carroceria rola, mergulha e sobe nas molas, 29 e 30 a velocidade para a frente e de lado, 31 o giro, 32 o volante, 33 há quanto tempo está no ar.
+/// 26 a 28 quanto a carroceria rola, mergulha e sobe nas molas, 29 e 30 a velocidade para a frente e de lado, 31 o giro, 32 o volante, 33 há quanto tempo está no ar, 38 e 39 a inclinação do chão sob ele e 40 a 43 a altura do chão em cada roda.
 @export("jogo_veiculo")
 pub fn veiculo(h: u64, i: u32, k: u32) -> f64 {
     std.hot.with_box_mut<Jogo, f64>(h) { j =>
@@ -544,6 +544,9 @@ pub fn veiculo(h: u64, i: u32, k: u32) -> f64 {
             32 => c.volante.to_f64()
             33 => c.ar.to_f64()
             34 => c.dano.to_f64()
+            38 => c.pitch.to_f64()
+            39 => c.roll.to_f64()
+            40 | 41 | 42 | 43 => c.q[(k - 40).to_u64()].to_f64()
             35 => if j.mots[i.to_u64()].morto(c) { 99.0 } else { j.mots[i.to_u64()].ferido.to_f64() }
             36 => j.mots[i.to_u64()].susto.to_f64()
             37 => if c.queima() { 1.0 } else if c.fogo > 0.0 { 2.0 } else { 0.0 }

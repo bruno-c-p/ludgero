@@ -10,7 +10,7 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', 
 // [name, how to get there, how far the photo without the late programs may be from the other: mean of the blocks, worst block]
 const SCENES = [
   ['start', 'T.e.jogo_vai(j,41.2,-27.8,-.84,19.05)', 2, 14], ['noon', 'T.e.jogo_vai(j,41.2,-27.8,-.84,12)', 2, 14], ['night', 'T.e.jogo_vai(j,60,-85,2,22)', 2, 14],
-  ['dented car at noon', 'T.e.jogo_vai(j,T.n(11)+4,T.n(12)+1,-1.9,12);T.e.jogo_lata(j,0,0x36db6d)', 2, 26], ['dented car at night', 'T.e.jogo_vai(j,T.n(11)+4,T.n(12)+1,-1.9,22);T.e.jogo_lata(j,0,0x36db6d)', 2, 14],
+  ['dented car at noon', 'T.e.jogo_vai(j,T.n(11)+4,T.n(12)+1,-1.9,12);T.e.jogo_lata(j,0,0x36db6d);fallen=1', 2, 26], ['dented car at night', 'T.e.jogo_vai(j,T.n(11)+4,T.n(12)+1,-1.9,22);T.e.jogo_lata(j,0,0x36db6d);fallen=1', 2, 14],
   ['rain', 'T.e.jogo_vai(j,41.2,-27.8,-.84,15);T.e.jogo_tempo(j,1,-1);wet=1', 9, 60],
 ];
 const photo = `(()=>{const c=document.getElementById('tela'),o=document.createElement('canvas');T.quadro(.0005);o.width=c.width;o.height=c.height;const g=o.getContext('2d',{willReadFrequently:true});g.drawImage(c,0,0);const d=g.getImageData(0,0,o.width,o.height).data,W=32,H=18,q=new Array(W*H*3).fill(0),n=new Array(W*H).fill(0);for(let y=0;y<o.height;y+=2)for(let x=0;x<o.width;x+=2){const k=(y*H/o.height|0)*W+(x*W/o.width|0),i=(y*o.width+x)*4;n[k]++;for(let e=0;e<3;e++)q[k*3+e]+=d[i+e]}return{q:q.map((v,i)=>v/n[i/3|0]),url:o.toDataURL('image/jpeg',.9)}})()`;
@@ -24,8 +24,8 @@ async function album(hold) {
     G.getProgramParameter = function (q, k) { return k === 0x91B1 && held.has(q) ? false : ask.call(this, q, k); };
   }, [hold, NOW]);
   await p.goto(`http://127.0.0.1:${server.address().port}/blood/?teste&mudo&q=2&escala=1`); await p.waitForFunction('window.T?.jogo', null, { timeout: 60000, polling: 50 }); await p.evaluate(`T.pronto(60000,undefined,${!hold})`); const shots = [];
-  for (const [, how] of SCENES) shots.push(await p.evaluate(`(async()=>{const nap=t=>new Promise(r=>setTimeout(r,t)),j=T.jogo;let wet=0;window.PARADO=1;T.e.jogo_estado(j,1);T.e.jogo_rua_vazia(j);${how};await T.pronto(40000,undefined,false);
-    const settle=async(n,dt=.0005)=>{for(let i=0;i<n;i++){T.quadro(dt);if(i%4===0)await nap(1)}};if(wet)await settle(150,.05);T.e.jogo_rua_vazia(j);await settle(100);while(${!hold}&&T.missing)await nap(20);await settle(120);return ${photo}})()`));
+  for (const [, how] of SCENES) shots.push(await p.evaluate(`(async()=>{const nap=t=>new Promise(r=>setTimeout(r,t)),j=T.jogo;let wet=0,fallen=0;window.PARADO=1;T.e.jogo_estado(j,1);T.e.jogo_rua_vazia(j);${how};await T.pronto(40000,undefined,false);
+    const settle=async(n,dt=.0005)=>{for(let i=0;i<n;i++){T.quadro(dt);if(i%4===0)await nap(1)}};if(wet)await settle(150,.05);if(fallen){await settle(30,.05);for(let i=0;i<1500&&T.n(150)>0;i++){T.quadro(.1);if(i%20===0)await nap(1)}}T.e.jogo_rua_vazia(j);await settle(100);while(${!hold}&&T.missing)await nap(20);await settle(120);return ${photo}})()`));
   const count = await p.evaluate('[LINKED,HELD]'); await p.close(); return { shots, count };
 }
 const [early, all] = [await album(true), await album(false)]; let bad = 0;

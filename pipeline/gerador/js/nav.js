@@ -21,8 +21,8 @@ export class Path {
   get direita() { return (this.nx ? this.nx[3] || 0 : this.feito < 9 ? this.lado || 0 : 0) > .4; }
   get volta() { return this.saiu === -1 && this.feito < 14; }
   get slow() {
-    const r = this.r, feito = this.feito, a = along(r, clamp(this.d - this.dir * 9, 0, r.len)), b = along(r, clamp(this.d + this.dir * 6, 0, r.len));
-    return Math.min(this.nx ? this.nx[2] : 1, feito < 9 ? this.saiu ?? 1 : 1, a[2] * b[2] + a[3] * b[3]);
+    const r = this.r, made = this.feito, a = along(r, clamp(this.d - this.dir * 9, 0, r.len)), b = along(r, clamp(this.d + this.dir * 6, 0, r.len));
+    return Math.min(this.nx ? this.nx[2] : 1, made < 9 ? this.saiu ?? 1 : 1, a[2] * b[2] + a[3] * b[3]);
   }
 }
 export function drive(v, tx, tz, spd, dt, agg = 0) {

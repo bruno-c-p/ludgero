@@ -1,7 +1,7 @@
 // Checks the types of the page and the server. A run fails only on errors that the base commit does not have, so there is no list of
 // old errors to keep up to date. `--all` lists every error, `--base <commit>` compares with another commit.
 import { execFileSync, spawn } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import { engineTypes } from './engine.mjs';
+import { engineTypes } from './engine.mjs'; import { messageTypes } from '../../pipeline/blood/protocol.mjs';
 
 const HERE = import.meta.dirname, ROOT = path.resolve(HERE, '../..'), TSC = path.join(HERE, 'node_modules/typescript/bin/tsc');
 const CODE = [':(glob)game/**/*.js', ':(glob)servidor/src/*.js', ':(glob)blood/jogo/*.blood', ':(glob)blood/placa/*.blood', 'game/blood/index.html'], PROJECTS = ['page', 'server'];
@@ -25,7 +25,7 @@ function prepare(rev, dir) {
     .filter(f => /^(game\/.*\.js|servidor\/src\/[^/]+\.js|blood\/(jogo|placa)\/[^/]+\.blood|game\/blood\/index\.html)$/.test(f) && (rev || fs.existsSync(path.join(ROOT, f))));
   const read = rev ? fromCommit(rev, files) : f => fs.readFileSync(path.join(ROOT, f), 'utf8'), blood = [], errors = [];
   for (const f of files) { const s = read(f); if (f.endsWith('.blood')) blood.push(s); else if (f.endsWith('.html')) moved(s, dir); else { copy(f, plain(s), dir); errors.push(...ignored(f, s)); } }
-  copy('declarations/engine.d.ts', engineTypes(blood), dir);
+  copy('declarations/engine.d.ts', engineTypes(blood), dir); copy('declarations/messages.d.ts', messageTypes(), dir);
   for (const f of fs.readdirSync(path.join(HERE, 'declarations'))) fs.copyFileSync(path.join(HERE, 'declarations', f), path.join(dir, 'declarations', f));
   for (const f of ['tsconfig.json', ...PROJECTS.map(p => `tsconfig.${p}.json`)]) fs.copyFileSync(path.join(HERE, f), path.join(dir, f));
   fs.symlinkSync(path.join(HERE, 'node_modules'), path.join(dir, 'node_modules')); return errors;

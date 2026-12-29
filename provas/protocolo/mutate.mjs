@@ -17,7 +17,7 @@ const MUTATIONS = [
   ['bits', 'B3b', O, '(c.ka & 0x7FFFF)', '(c.ka & 0xFFFFF)'],
   ['bits', 'B3c', O, 'c.kb >> 12 & 0x1FFFF', 'c.kb >> 12 & 0x1DFFF'],
   ['bits', 'B3d', O, 'v.kb & 0xFFF == 0 ||', 'v.kb & 0x7FF == 0 ||'],
-  ['bits', 'B4', 'game/blood/oficina.js', 'const CORES = [0xececec', 'const CORES = [0x1ececec'],
+  ['bits', 'B4', 'game/blood/oficina.js', 'const CORES = [[0xececec', 'const CORES = [[0x1ececec'],
   ['bits', 'B5', S, 'c[22] >>> 0, c[23] >>> 0, c[24] >>> 0]', 'c[22] >>> 1, c[23] >>> 0, c[24] >>> 0]'],
   ['server', 'S1', S, '/^[a-z0-9_-]{1,24}$/', '/^[a-z0-9_-]{1,19}$/'],
   ['server', 'S2', S, 'Math.min(3, Math.max(0, p[9] | 0))', 'Math.min(2, Math.max(0, p[9] | 0))'],

@@ -491,6 +491,7 @@ pub fn Jogo.pedala_na_praca(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: 
             let ex = ox - c.x
             let ez = oz - c.z
             if modulo(ex) > 6.0 || modulo(ez) > 6.0 { continue }
+            if k > np && j.carros[k - np - 1].num != c.num && j.carros[k - np - 1].solido().empurra(c.x + std.f32.sin(c.yaw) * (FROTA[c.tipo].hz + 0.2), c.z + std.f32.cos(c.yaw) * (FROTA[c.tipo].hz + 0.2), 0.3).2 > 0.0 { v = 0.0 }
             let f = ex * s + ez * co
             let l = ex * co - ez * s
             if f < 0.1 || f > 5.5 || modulo(l) > 1.6 { continue }

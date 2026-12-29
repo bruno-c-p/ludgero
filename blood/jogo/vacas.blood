@@ -137,7 +137,6 @@ pub fn anda_vacas(mut j: Jogo, dt: f32) {
             c.t = 4.0f32 + j.vacas.so.u() * 12.0
             c.vai = j.vacas.so.u() < 0.4
             c.rumo = j.vacas.so.u() * 6.28
-            if j.vacas.so.u() < 0.1 && hip(px - c.x, pz - c.z) < 50.0 { j.eco(MUGE, c.x, c.y + 1.0, c.z, 0.0) }
         }
         let anda: f32 = if c.corre > 0.0 { 5.0 } else if c.vai { 0.5 } else { 0.0 }
         if c.corre > 0.0 { c.rumo = std.f32.atan2(c.x - px, c.z - pz) }

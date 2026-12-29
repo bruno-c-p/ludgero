@@ -182,3 +182,24 @@ test('a caminho da porta, apertar para andar desiste de entrar, e a tecla que j�
   try { if (segura) g.e.jogo_tecla(g.j, tecla, 1); toca(ENTRA); anda(8, 1 / 60); if (!segura) g.e.jogo_tecla(g.j, tecla, 1); anda(12, 1 / 60); g.e.jogo_tecla(g.j, tecla, 0); for (let k = 0; k < 500 && aPe(); k++) anda(1, 1 / 60); } finally { g.e.jogo_tecla(g.j, tecla, 0); }
   desistiu += !segura; assert.equal(noVeiculo(num), segura, segura ? 'a tecla que já vinha apertada fez desistir' : 'entrou mesmo depois de apertar para andar'); desce();
 })).then(() => assert.ok(desistiu, 'ninguém desistiu: o caso não prova nada')));
+
+const PES = [[17, 18], [21, 22]], PE_DEITADO = 36;
+let pousos = 0, a_toda = 0;
+test('andando ou correndo, o pé pousa inteiro e a ponta não entra no chão', () => paraTodo(10, s => ({ l: lugar(s), corre: s.sim(.7) }), com(({ l, corre }) => {
+  g.vai(...l, 15); anda(20);
+  const chao = (x, z) => g.e.jogo_altura(g.j, x, z), piso = (x, z) => g.e.jogo_piso(g.j, x, z), eu = () => [g.n(3), g.n(4)], rua = piso(...eu()), alto = () => g.n(6) - chao(...eu()), alto0 = alto();
+  // Tudo é medido do chão debaixo de cada osso: o de quem joga mais o que o terreno sobe até ali. Fora do piso da rua em que começou (calçada, barranco, teto de carro) ou caído, a conta não vale.
+  const sobre = p => p[1] - g.n(6) - chao(p[0], p[2]) + chao(...eu());
+  const pes = () => PES.map(([t, p]) => { const a = osso(t), b = osso(p); return { h: sobre(b), ang: Math.atan2(sobre(a) - sobre(b), Math.hypot(a[0] - b[0], a[2] - b[2])) * 57.3, fora: piso(b[0], b[2]) !== rua || piso(...eu()) !== rua }; });
+  const no_ar = [false, false]; let espera = 0; g.e.jogo_tecla(g.j, FRENTE, 1); g.e.jogo_tecla(g.j, CORRE, +corre);
+  try {
+    for (let q = 0; q < 300; q++) {
+      anda(1, 1 / 60); const agora = pes(); if (agora.some(p => p.fora) || Math.abs(alto() - alto0) > .04 || g.n(49) > 0 || g.n(5) < (corre ? 7 : 2.9)) espera = 30; if (espera-- > 0) { no_ar.fill(false); continue; }
+      agora.forEach((p, k) => {
+        const pe = `${corre ? 'correndo' : 'andando'}, o pé ${k ? 'direito' : 'esquerdo'}`; assert.ok(p.h > -.04, `${pe} entrou ${(-p.h * 100).toFixed(0)} cm no chão`);
+        if (p.h < .035 && no_ar[k]) { pousos++; a_toda += corre; assert.ok(p.ang < PE_DEITADO + 15, `${pe} pousou na ponta, a ${p.ang.toFixed(0)} graus do chão: deitado fica a ${PE_DEITADO}`); }
+        if (p.h < .035) no_ar[k] = false; else if (p.h > .085) no_ar[k] = true;
+      });
+    }
+  } finally { g.e.jogo_tecla(g.j, FRENTE, 0); g.e.jogo_tecla(g.j, CORRE, 0); }
+})).then(() => process.env.SEMENTE || assert.ok(a_toda > 20 && pousos > a_toda + 5, `só ${pousos} passadas, ${a_toda} delas a toda: o caso não prova nada`)));

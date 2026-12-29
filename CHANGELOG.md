@@ -30,6 +30,7 @@
 
 **Versão em Blood**
 - O menu de pausa tem Desbugar, para quando o boneco fica preso: tocando de novo para confirmar, ele larga o que estiver fazendo e aparece em pé num lugar livre ali perto. Não cura nem tira a polícia, e só dá para usar de novo depois de 30 segundos de jogo.
+- Buzina nova: o carro toca duas cornetas juntas, o Fusca é mais agudo e fraco, a moto tem uma nota só e o caminhão tem corneta a ar grave. Toca enquanto a tecla está apertada, e a dos outros carros é a do veículo deles, no lugar em que eles estão.
 - Opções agora vem em quatro grupos e tem mais ajustes: limite de quadros, FPS na tela, qualidade e distância das sombras, efeitos de imagem um por um e, no celular, suavização de bordas. Quem não mexer vê o jogo como antes.
 - No computador o jogo abre baixando quase 7 MB a menos: o relevo mais fino das paredes e do chão chega logo depois de abrir.
 - O mapa carrega em pedaços em volta de quem joga: relevo, piso, mata, grama, muros e fios de longe entram e saem da memória conforme a pessoa anda. O jogo ocupa menos memória, e o mapa pode crescer sem pesar.

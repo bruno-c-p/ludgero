@@ -40,7 +40,8 @@ async function slowPhone(p, pixelMs = 32) {
   await p.addInitScript(ms => { window.PIXEL_MS = ms; window.requestAnimationFrame = f => setTimeout(() => V.tique(f), Math.max(8, 3 + PIXEL_MS * ((document.getElementById('tela')?.width || 0) / (window.FULL || 1e9)) ** 2)); }, pixelMs);
   const step = () => p.evaluate(() => document.getElementById('tela').width / FULL), play = async () => { await p.locator('#play:visible,#menu.pause #sai').click(); await p.waitForFunction("document.body.classList.contains('jogando')"); };
   return { play,
-    async start(q) { await vai(p, '?mudo&dobra=0' + q); await p.waitForFunction('window.READY', null, { polling: 200 }); await p.evaluate(() => { window.FULL = document.getElementById('tela').width; }); await play(); },
+    // A device nobody measured opens one step down, so the full size comes from opening once without the automatic quality
+    async start(q) { const open = async q => { await vai(p, '?mudo&dobra=0' + q); await p.waitForFunction('window.READY', null, { polling: 200 }); }; await open(q + '&auto=0'); const full = await p.evaluate(() => document.getElementById('tela').width); await open(q); await p.evaluate(w => { window.FULL = w; }, full); await play(); },
     reaches: (want, what) => p.waitForFunction(w => Math.abs(document.getElementById('tela').width / FULL - w) < .01, want, { polling: 50, timeout: 40e3 }).catch(async () => assert.fail(`${what}: expected ${want}, stayed at ${await step()}`)),
     async stays(want, seconds, what) { for (let i = 0; i < seconds * 4; i++) { await p.waitForTimeout(250); const s = await step(); assert.ok(Math.abs(s - want) < .01, `${what}: ${s}`); } } };
 }

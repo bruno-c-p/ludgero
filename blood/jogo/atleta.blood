@@ -46,6 +46,8 @@ pub struct Atleta {
     sac: [f32; 3] = [0.0f32; 3], vsac: [f32; 3] = [0.0f32; 3], dant: f32 = 9.0
     emp: f32 = 0.0
     salta: f32 = 0.0, passa: f32 = 0.0
+    /// How much the ground rises per meter along x and z, eased. Zero in the air.
+    slope: [f32; 2] = [0.0f32; 2]
 }
 
 priv fn sem_pose() -> Vec<f32> { Vec.filled(OSSOS * 4, 0.0) }
@@ -63,6 +65,13 @@ priv fn sob_o_pe(m: Mundo, w: Paredes, perto: [u32], x: f32, z: f32, y: f32) -> 
         if s.topo > h && s.topo < y && s.empurra(x, z, 0.05).2 > 0.0 { h = s.topo }
     }
     h
+}
+
+/// The terrain's rise per meter along x and z. Zero for whoever stands on something else: a bridge, a car, a stair.
+priv fn Atleta.ground_slope(a: Atleta, m: Mundo) -> [f32; 2] {
+    if a.firme || modulo(a.y - m.chao(a.x, a.z)) > 0.25 { return [0.0f32; 2] }
+    let (x, y, z) = m.inclina(a.x, a.z, 0.3)
+    [limita(0.0f32 - x / y, -0.5, 0.5), limita(0.0f32 - z / y, -0.5, 0.5)]
 }
 
 const BRACOS: [u64; 2] = [7, 11]
@@ -640,6 +649,7 @@ priv fn Atleta.larga(mut a: Atleta) {
     a.ux = 0.0
     a.uz = 0.0
     a.baixa = 0.0
+    a.slope = [0.0f32; 2]
 }
 
 priv fn Atleta.tomba(mut a: Atleta) {
@@ -722,7 +732,10 @@ priv fn Atleta.pesa(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32],
         a.dy += a.dv * e
     }
     a.dy = limita(a.dy, -0.30, 0.06)
-    if modulo(a.degrau) < 0.45 { a.de = limita(a.de - a.degrau, -0.22, 0.22) }
+    // Filtering the slope itself would leave the feet and the body behind the ground by speed times slope: only what the slope does not explain (curbs, steps) is eased.
+    let slope = a.ground_slope(m)
+    for i in 0..2u64 { a.slope[i] = chega(a.slope[i], slope[i], 14.0, dt) }
+    if modulo(a.degrau) < 0.45 { a.de = limita(a.de - a.degrau + (a.slope[0] * a.vx + a.slope[1] * a.vz) * dt, -0.22, 0.22) }
     a.degrau = 0.0
     a.de *= std.f32.exp(-13.0f32 * dt)
     let (sy, cy) = std.f32.sin_cos(a.ya)
@@ -742,6 +755,8 @@ priv fn Atleta.pesa(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32],
     a.rf[1] += a.dy
     let parado = modo == 1
     let desce: f32 = 0.0
+    let up: [f32; 3] = [a.slope[1] * sy - a.slope[0] * cy, 1.0, 0.0f32 - a.slope[0] * sy - a.slope[1] * cy]
+    let tilt = giro_entre([0.0, 1.0, 0.0], vez_v(up, 1.0f32 / tam_v(up)))
     for l in 0..2u64 {
         let q = a.pe[l]
         let outro = a.pe[1 - l]
@@ -838,19 +853,18 @@ priv fn Atleta.pesa(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32],
             az = wz + q.oz
         }
         let gh = if a.firme { 0.0f32 } else { limita((sob_o_pe(m, w, perto, ax, az, a.y + 0.55) - a.y) / a.s, -0.38, 0.38) }
+        let rise = (a.slope[0] * (ax - a.x) + a.slope[1] * (az - a.z)) / a.s
+        gh -= rise
         q.gh = chega(q.gh, gh, if gh > q.gh { 26.0 } else { 16.0 }, dt)
         q.sobe = sobe
         q.lx = (q.ox * cy - q.oz * sy) / a.s
         q.lz = (q.ox * sy + q.oz * cy) / a.s
-        if parado || q.preso { desce = std.f32.min(desce, q.gh) }
+        if parado || q.preso { desce = std.f32.min(desce, q.gh + rise) }
         a.pe[l] = q
-        let d = p.d
-        if modulo(q.oa) > 0.001 {
-            let r = giro_no(1, q.oa)
-            d = roda_v(r, p.d)
-            f[l].q = junta_giro(r, p.q0)
-        }
-        f[l].t = [p.b[0] + q.lx - d[0], p.a[1] + q.gh + q.sobe, p.b[2] + q.lz - d[2]]
+        let r = if modulo(q.oa) > 0.001 { junta_giro(tilt, giro_no(1, q.oa)) } else { tilt }
+        let d = roda_v(r, p.d)
+        f[l].q = junta_giro(r, p.q0)
+        f[l].t = [p.b[0] + q.lx - d[0], p.b[1] + q.gh + rise + q.sobe - d[1], p.b[2] + q.lz - d[2]]
     }
     a.baixa = chega(a.baixa, desce, 12.0, dt)
     a.rf[1] += if a.de < 0.0 { std.f32.min(a.de, a.baixa) } else { a.de + a.baixa }

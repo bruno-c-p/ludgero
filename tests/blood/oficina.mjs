@@ -11,7 +11,7 @@ async function entra(n) {
   await p.waitForSelector('#sln', { state: 'attached', timeout: 60000 }); await p.evaluate(`document.getElementById('sln').value='${n}';document.getElementById('slf').requestSubmit()`); await p.evaluate('anda(2)'); return p;
 }
 const a = await entra('Ana'), c = await entra('Beto'), junto = f => Promise.all([a, c].map(p => p.evaluate(f)));
-await a.evaluate(`(async()=>{let i=0;for(let k=0;k<T.n(14);k++)if(V(k,3)===2&&V(k,4)===0&&V(k,18)===0)i=k;T.e.jogo_vai(T.jogo,V(i,0)+1.4*Math.cos(V(i,2)),V(i,1)-1.4*Math.sin(V(i,2)),0,15);T.quadro(.03);T.e.jogo_carro(T.jogo)})()`); await junto('anda(5)');
+await a.evaluate(`(async()=>{const i=0;T.e.jogo_vai(T.jogo,V(i,0)+1.4*Math.cos(V(i,2)),V(i,1)-1.4*Math.sin(V(i,2)),0,15);T.quadro(.03);T.e.jogo_carro(T.jogo)})()`); await junto('anda(5)');
 confere(await a.evaluate('T.n(7)===0'), 'Ana dirige');
 const vidros = await a.evaluate(`(async()=>{const G=T.gl,P=WebGL2RenderingContext.prototype,novos=new Set();let em=null,n=0;G.createFramebuffer=()=>{const f=P.createFramebuffer.call(G);novos.add(f);return f};G.bindFramebuffer=(t,f)=>{em=f;P.bindFramebuffer.call(G,t,f)};G.clear=m=>{if(novos.has(em))n++;P.clear.call(G,m)};
   const troca=()=>{T.e.jogo_tecla(T.jogo,16,1);T.e.jogo_tecla(T.jogo,16,0)};for(let i=0;i<3;i++)troca();let mais=0,total=0;for(let i=0;i<600&&total<24;i++){n=0;T.quadro(1/30);mais=Math.max(mais,n);total+=n;await dorme(33)}

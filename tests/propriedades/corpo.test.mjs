@@ -18,10 +18,10 @@ const poe = (l, tipo, lado = 2.2) => { g.vai(...l, 15); assert.ok(aPe(), 'o caso
 const noVeiculo = num => !aPe() && V(acha(num), 4) === 1;
 const desce = () => { if (aPe()) return; anda(100); toca(ENTRA); for (let k = 0; k < 600 && !aPe(); k++) anda(1); anda(90); };
 const osso = b => [A(b, 120), A(b, 121), A(b, 122)];
-function segue(quadros) {
-  const r = { corpo: 0, camera: 0 }; let a, c;
+function segue(quadros, num) {
+  const r = { corpo: 0, camera: 0, bateram: false }; let a, c;
   for (let q = 0; q < quadros; q++) {
-    anda(1, 1 / 60); const o = CORPO.map(osso), cam = [g.n(70), g.n(71), g.n(72)];
+    anda(1, 1 / 60); r.bateram ||= V(acha(num), 5) > .5; const o = CORPO.map(osso), cam = [g.n(70), g.n(71), g.n(72)];
     if (a) { o.forEach((v, k) => { r.corpo = Math.max(r.corpo, dist(v, a[k])); }); r.camera = Math.max(r.camera, dist(cam, c)); } a = o; c = cam;
   }
   return r;
@@ -58,8 +58,8 @@ test('ea7e2c88: colado do lado da porta, entra sem dar a volta no carro', () => 
 
 let montou = 0;
 const naMoto = olha => com(c => {
-  const num = poe(c.l, c.tipo, 1.3); if (g.n(48) !== acha(num)) return; toca(ENTRA); const sobe = segue(200); if (!noVeiculo(num)) return; montou++;
-  anda(60); toca(ENTRA); const volta = segue(200); assert.ok(aPe(), 'não desceu da moto'); olha(sobe, volta);
+  const num = poe(c.l, c.tipo, 1.3); if (g.n(48) !== acha(num)) return; toca(ENTRA); const sobe = segue(200, num); if (!noVeiculo(num)) return; montou++;
+  anda(60); toca(ENTRA); const volta = segue(200, num); if (sobe.bateram || volta.bateram) return; assert.ok(aPe(), 'não desceu da moto'); olha(sobe, volta);
 }), moto = s => ({ l: lugar(s), tipo: s.um(MOTOS) });
 test('bf0da7c2: subindo e descendo da moto, o corpo não dá salto', () => paraTodo(5, moto, naMoto((sobe, volta) => {
   assert.ok(sobe.corpo < .15, `subindo, o corpo saltou ${sobe.corpo.toFixed(2)} m`); assert.ok(volta.corpo < .15, `descendo, o corpo saltou ${volta.corpo.toFixed(2)} m`);
@@ -147,3 +147,38 @@ test('f6033157: quem é preso acorda em chão firme, sem nada em volta segurando
   const andou = [0, 1, 2, 3].map(() => { const de = eu(); g.e.jogo_tecla(g.j, FRENTE, 1); anda(40); g.e.jogo_tecla(g.j, FRENTE, 0); anda(20); const d = dist(eu(), de); g.e.jogo_olha(g.j, Math.PI / 2, 0); return d; });
   assert.ok(Math.min(...andou) > 1, `acordou em ${x.toFixed(0)}, ${z.toFixed(0)} e andou só ${andou.map(d => d.toFixed(1))} m`);
 })).then(() => assert.ok(acordou, 'ninguém foi preso: o caso não prova nada')));
+
+const CAMINHOES = [52, 55, 58], MEIO = { 5: [.3, .9], 6: [.3, .9], 7: [.3, .9], 52: [1.22, 3.85], 55: [1.24, 4.95], 58: [1.25, 3.55] }, meio = t => MEIO[t] || [HX[t], 1.8];
+const deLonge = (tipos, carona) => s => {
+  const tipo = s.um(tipos), [hx, hz] = meio(tipo); let l, f; do { l = s.entre(-3.8, 3.8); f = s.entre(-3.8, 3.8); } while (Math.hypot(l, f) > 3.8 || Math.hypot(l, f) < 2.4 || Math.abs(l) < hx + .4 && Math.abs(f) < hz + .4);
+  return { l: lugar(s), tipo, de: [carona ? -Math.abs(l) - .8 : l, f], olha: s.entre(-3.1, 3.1), carona };
+};
+function pede({ l, tipo, de, olha, carona }) {
+  g.vai(...l, 15); assert.ok(aPe(), 'o caso anterior não desceu'); const num = surge(tipo), outro = carona && surge(2); anda(20);
+  if (carona) g.e.jogo_encosta(g.j, acha(num), acha(outro), 1); g.vai(...ao(num, ...de), olha, 15); anda(20); if (g.n(48) !== acha(num)) return 0; toca(ENTRA); return num;
+}
+let foram = 0;
+const vaiAte = com(c => {
+  const num = pede(c), [hx, hz] = meio(c.tipo); if (!num) return; let p = eu(), pes = [17, 21].map(osso), v0 = 0, andou = 0, arrasta = 0, torto = 0, tranco = 0, dentro = 9;
+  for (let q = 0; q < 600 && aPe(); q++) {
+    anda(1, 1 / 60); if (!aPe() || q > 2 && g.n(5) === 0) break;
+    for (let i = 0; i < g.n(14); i++) if (V(i, 14) !== num && V(i, 5) > .5 && dist(eu(), [V(i, 0), V(i, 1)]) < 5.5) return;
+    const n = eu(), agora = [17, 21].map(osso), v = dist(n, p) * 60, a = osso(15), b = osso(19), e = Math.hypot(a[0] - b[0], a[2] - b[2]);
+    if (v > 1 && ((n[0] - p[0]) * (b[2] - a[2]) + (n[1] - p[1]) * (a[0] - b[0])) * 60 / v / e < .5) torto += v / 60;
+    for (const k of [0, 1]) if (Math.max(agora[k][1], pes[k][1]) - g.n(6) < .125) arrasta += Math.hypot(agora[k][0] - pes[k][0], agora[k][2] - pes[k][2]);
+    const [x, z] = doCarro(num, n); dentro = Math.min(dentro, Math.max(Math.abs(x) - hx, Math.abs(z) - hz)); tranco = Math.max(tranco, v - v0); andou += v / 60; v0 = v; p = n; pes = agora;
+  }
+  foram += andou > 1;
+  assert.ok(tranco < 1, `ganhou ${tranco.toFixed(1)} m/s num quadro só, sem as pernas acompanharem`); assert.ok(torto < .1, `andou ${torto.toFixed(2)} m de lado ou de costas`);
+  assert.ok(arrasta < .3 + andou * .1, `arrastou os pés ${arrasta.toFixed(2)} m em ${andou.toFixed(1)} m`); assert.ok(dentro > .1, `passou por dentro do veículo, a ${dentro.toFixed(2)} m da lataria`);
+  for (let k = 0; k < 400 && aPe(); k++) anda(1, 1 / 60); desce();
+});
+for (const [nome, tipos, carona] of [['no carro', CARROS], ['no carro, pela porta do carona', CARROS, 1], ['na moto', MOTOS], ['no caminhão', CAMINHOES]])
+  test(`pedindo de longe para entrar ${nome}, vai a pé até lá, virado para onde anda, sem deslizar nem atravessar`, () => { foram = 0; return paraTodo(7, deLonge(tipos, carona), vaiAte).then(() => assert.ok(foram > 2, `só ${foram} foram andando: o caso não prova nada`)); });
+
+let desistiu = 0;
+test('a caminho da porta, apertar para andar desiste de entrar, e a tecla que já vinha apertada não', () => paraTodo(8, s => ({ ...deLonge([...CARROS, ...MOTOS, ...CAMINHOES])(s), tecla: s.inteiro(0, 3), segura: s.sim() }), com(c => {
+  const { segura, tecla } = c; g.vai(...c.l, 15); const num = surge(c.tipo); anda(20); g.vai(...ao(num, ...c.de), c.olha, 15); anda(20); if (g.n(48) !== acha(num)) return;
+  try { if (segura) g.e.jogo_tecla(g.j, tecla, 1); toca(ENTRA); anda(8, 1 / 60); if (!segura) g.e.jogo_tecla(g.j, tecla, 1); anda(12, 1 / 60); g.e.jogo_tecla(g.j, tecla, 0); for (let k = 0; k < 500 && aPe(); k++) anda(1, 1 / 60); } finally { g.e.jogo_tecla(g.j, tecla, 0); }
+  desistiu += !segura; assert.equal(noVeiculo(num), segura, segura ? 'a tecla que já vinha apertada fez desistir' : 'entrou mesmo depois de apertar para andar'); desce();
+})).then(() => assert.ok(desistiu, 'ninguém desistiu: o caso não prova nada')));

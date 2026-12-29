@@ -44,6 +44,8 @@ const ABERTURA: [(u32, str); 19] = [
     (14, "detalhe.bin"), (18, "mato.bin"), (19, "pele.bin"),
 ]
 const MASCARA: u32 = 6
+// The model and the material of each photo with leaves, which Pintor.folha prepares
+const LEAVES: [(u64, u64); 4] = [(0, 1), (1, 1), (2, 1), (4, 0)]
 
 pub struct Jogo {
     m: Mundo, ruas: Ruas, cid: Cidade, bosque: Bosque, alto_jeriva: f32
@@ -55,7 +57,7 @@ pub struct Jogo {
     /// a partir de quando dá para desbugar de novo, no relógio do jogo
     desbuga_de: f32 = 0.0
     pub botao: [f32; 16] = [0.0f32; 16]
-    modelos: Vec<Modelo>, frota: Vec<Carro>, de_perto: Vec<Carro>, lendo: Vec<Lendo>, capacete: Peca, miudos: Carro, relogio: u32
+    modelos: Vec<Modelo>, model_at: u64 = 0, model_photo: u64 = 0, model_sharp: u32 = 0, frota: Vec<Carro>, de_perto: Vec<Carro>, lendo: Vec<Lendo>, capacete: Peca, miudos: Carro, relogio: u32
     modo: u32, modo_carro: u32, largura: f32, pub estado: u32, gira_menu: f32, pub some_eu: bool
     olhava: f32, cabeca: [f32; 3], cabeca_v: [f32; 3], vf_antes: f32, pub ponteiros: [f32; 4], nave: (u32, u32), cabe_nave: Caixa, montes: u32, gomos: Vec<Gomo>, malha_rodas: u32, onde_rodas: [[u32; 2]; 6], malha_asas: u32, pub malha_barra: (u32, u32), pub treino: Treino, pub forma: f32, onde_asas: [[u32; 2]; 5], pub oficina: bool, pub ofi_vao: [f32; 4], pub ofi_quer: [f32; 4], pub ofi_gira: f32, pub ofi_dist: f32, capim: Capim, pub beira: Beira, pub pombos: Pombos, pub vacas: Vacas, pub soltos: Soltos, pub turnos: Turnos, tem: Vec<bool>, gente: Gente, povo: Povo, corpo: Corpo, copias_gente: Vec<f32>, buf_gente: u32, lotes_gente: Vec<LoteGente>
     fase: u32, abertos: u64, escala: f32, pronto: bool, ja_abriu: bool = false
@@ -172,13 +174,18 @@ pub fn foto(h: u64, id: u32, ok: u32) needs { placa.Gl, placa.Pagina } {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
         if j.p.awaits(id) {
             j.p.sharpen(j.vida.q == 2 && !j.p.rapido)
-            j.p.refine()
+            refine(mut j)
+            return
+        }
+        if j.model_sharp != 0 && id == model_photo_id(j) {
+            sharpen_model(mut j)
+            refine(mut j)
             return
         }
         if id >= 500 && id < 531 { j.p.guarda_material((id - 500).to_u64(), false) }
         if id >= 160 && id < 190 { j.p.guarda_corpo((id - 160).to_u64(), j.vida.q == 2 && !j.p.rapido) }
         if id == FOTO_RUA { j.ceu_visto = -999.0 }
-        if j.ja_abriu { j.p.refine() }
+        if j.ja_abriu { refine(mut j) }
     }
 }
 
@@ -1490,6 +1497,51 @@ priv fn topo_de(m: Modelo, f: Malha) -> f32 {
     y
 }
 
+// The first photo id of each model, in the order of j.modelos
+const MODEL_PHOTOS: [u32; 7] = [200, 220, 240, 260, 280, 300, 310]
+const MODEL_NAMES: [str; 7] = ["arvores", "sibipiruna", "jeriva", "igreja", "canteiro", "objetos", "mesas"]
+
+/// Asks for the next real photo: first the ones of Pintor.refine, then the ones of the models.
+priv fn refine(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
+    if j.p.refining() {
+        j.p.refine()
+        return
+    }
+    if j.model_sharp != 0 || placa.Pagina.fotos() > 0 { return }
+    while j.model_at < 7 && j.model_photo >= j.modelos[j.model_at].photos.len() {
+        j.model_at += 1
+        j.model_photo = 0
+    }
+    if j.model_at >= 7 { return }
+    let q = j.modelos[j.model_at].photos[j.model_photo]
+    let size = if j.p.rapido { "c" } else { "m" }
+    let name = MODEL_NAMES[j.model_at]
+    j.model_sharp = placa.Gl.textura()
+    placa.Pagina.pede_foto(model_photo_id(j), "../arv/photos/$size/$name${q.image}.webp", j.model_sharp, if q.kind == 1 { placa.SRGBA8 } else { placa.RGBA8 })
+}
+
+priv fn model_photo_id(j: Jogo) -> u32 { MODEL_PHOTOS[j.model_at] + j.modelos[j.model_at].photos[j.model_photo].image }
+
+priv fn sharpen_model(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
+    let k = j.model_at
+    let q = j.modelos[k].photos[j.model_photo]
+    let t = j.model_sharp
+    j.model_sharp = 0
+    j.model_photo += 1
+    if q.kind == 0 {
+        placa.Gl.apaga_tex(j.modelos[k].nor[q.material])
+        j.modelos[k].nor[q.material] = t
+    } else if q.kind == 2 {
+        placa.Gl.apaga_tex(j.modelos[k].orm[q.material])
+        j.modelos[k].orm[q.material] = t
+    } else {
+        placa.Gl.apaga_tex(j.modelos[k].cor[q.material])
+        let leaf = false
+        for (m, c) in LEAVES { if m == k && c == q.material { leaf = true } }
+        j.modelos[k].cor[q.material] = if leaf { j.p.folha(t) } else { t }
+    }
+}
+
 priv fn poe_modelo(mut j: Jogo, k: u64, d: Vec<u8>, foto: u32) needs { placa.Gl, placa.Pagina } {
     let (m, f) = le_glb(d, foto)
     if k == 2 { j.alto_jeriva = topo_de(m, f) }
@@ -1797,7 +1849,7 @@ priv fn veste(mut j: Jogo) -> bool needs { placa.Gl, placa.Pagina } {
     if j.vestido { return true }
     if !j.elenco_aqui() || placa.Pagina.fotos() > 0 || !j.p.folhagem() { return false }
     j.p.prepara()
-    for (k, q) in [(0u64, 1u64), (1, 1), (2, 1), (4, 0)] { j.modelos[k].cor[q] = j.p.folha(j.modelos[k].cor[q]) }
+    for (k, q) in LEAVES { j.modelos[k].cor[q] = j.p.folha(j.modelos[k].cor[q]) }
     j.vestido = true
     true
 }
@@ -1894,7 +1946,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
             j.pronto = true
             if !j.ja_abriu {
                 j.ja_abriu = true
-                j.p.refine()
+                refine(mut j)
                 // O mundo só anda daqui em diante: o que acontece nele não pode depender de quantos quadros a abertura levou
                 j.quadro = 0
                 // A primeira pose usa até 0,1 s para se assentar; com menos, o corpo aparece enterrado

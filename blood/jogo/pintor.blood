@@ -303,6 +303,8 @@ pub fn Pintor.refine(mut p: Pintor) needs { placa.Gl, placa.Pagina } {
     else { placa.Pagina.pede_foto(140, "../data/ground.jpg", p.sharp, placa.RGBA8) }
 }
 
+pub fn Pintor.refining(p: Pintor) -> bool { p.refined < PHOTOS }
+
 /// Whether `id` is the real photo Pintor.refine asked for.
 pub fn Pintor.awaits(p: Pintor, id: u32) -> bool {
     let k = p.refined

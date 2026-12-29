@@ -12,7 +12,7 @@ const write = (f, t) => { if (fs.existsSync(f) && read(f) === t) return; const n
 write(GAME + 'js/proto.js', protoModule(path.join(GAME, '..')));
 write(GAME + 'js/readouts.js', readoutsModule(path.join(GAME, '..')));
 for (const f of ['blood/sala.js', '../servidor/src/sala.js']) if (!/^import .*\{ [^}]*\bPROTO\b[^}]*\} from '[./]*(game\/)?js\/proto\.js'/m.test(read(GAME + f)) || /\bPROTO = /.test(read(GAME + f))) throw Error(`game/${f}: the room version comes from import { PROTO } from game/js/proto.js, not written by hand`);
-const DATA_DIRS = ['blood', 'blood/pac', 'blood/light', 'blood/piso', 'blood/chao', 'blood/detalhe', 'blood/portas', 'blood/relogios', 'arv', 'arv/c', 'arv/m', 'arv/q', 'arv/q/longe', 'data', 'data/frota', 'gente', 'gente/m', 'gente/musculo', 'mat', 'mat/m', 'mat/c', 'ceu'], SUMS = {};
+const DATA_DIRS = ['blood', 'blood/pac', 'blood/light', 'blood/piso', 'blood/chao', 'blood/detalhe', 'blood/portas', 'blood/relogios', 'arv', 'arv/c', 'arv/m', 'arv/photos/c', 'arv/photos/m', 'arv/q', 'arv/q/longe', 'data', 'data/frota', 'gente', 'gente/m', 'gente/musculo', 'mat', 'mat/m', 'mat/c', 'ceu'], SUMS = {};
 const LISTS = packs().map(l => JSON.stringify(l));
 for (const d of DATA_DIRS) SUMS[d === 'blood' ? '' : d.startsWith('blood/') ? d.slice(6) + '/' : `../${d}/`] = listFiles(d).filter(f => /\.(bin|json|webp|jpg)$/.test(f)).map(f => `${f} ${hash(`${GAME}${d}/${f}`, 8)}`).join('|');
 write(B + 'somas.js', `export const WASM = '${NO_WASM ? '' : hash(B + 'jogo.wasm')}';

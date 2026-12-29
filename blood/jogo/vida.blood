@@ -463,6 +463,10 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
         c.vista = c.lata
         if c.longe > 0 {
             j.anda_de_longe(mut c, i, dt)
+            if !FROTA[c.tipo].moto {
+                c.no_plano(FROTA[c.tipo])
+                c.suspende(FROTA[c.tipo], dt, true)
+            }
             j.carros[i] = c
             if d0 < 200.0 { j.derruba_peca(i, dt) }
             j.esfumaca(i, d0, dt)

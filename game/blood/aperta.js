@@ -58,7 +58,8 @@ export function blocosASTC(d, w, h) {
 }
 
 export let semCompressao = '';
-export function compressorDe(gl) {
+/** `tried` is what the same trial found in the worker that draws (glworker.js). */
+export function compressorDe(gl, tried) {
   const X = n => gl.getExtension(n), astc = X('WEBGL_compressed_texture_astc'), etc = X('WEBGL_compressed_texture_etc'), mesa = X('EXT_texture_compression_bptc') && X('EXT_texture_compression_rgtc'); if (!mesa && !astc) { semCompressao = 'a placa não tem ASTC'; return null; }
   const F = mesa ? { cor: 0x8E8D, reta: 0x8E8C, dois: 0x8DBD } : { cor: 0x93D0, reta: 0x93B0, dois: 0x9272 }, prog = {}; let relevoEmASTC = !mesa && !etc, naMao = false;
   const faz = corpo => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, '#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID<<1&2,gl_VertexID&2)*2.-1.,0.,1.);}'], [gl.FRAGMENT_SHADER, COMUM + corpo]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'shader'); return { p, t: gl.getUniformLocation(p, 'uT') }; };
@@ -94,9 +95,10 @@ export function compressorDe(gl) {
     const r = new Uint8Array(N * N * 4); gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, r); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindVertexArray(null); gl.deleteTexture(t); gl.deleteTexture(v); let e = 0; for (let i = 0; i < r.length; i++) if (!dois || i % 4 < 2) e += Math.abs(r[i] - d[i]); return e / (N * N * (dois ? 2 : 4));
   };
   const mede = (cor, dois) => { while (gl.getError()) if (gl.isContextLost()) return 'placa desligada'; try { const e = prova(cor, dois), x = gl.getError(); return x ? 'erro 0x' + x.toString(16) : e < 5 ? 0 : 'saiu errado, ' + e.toFixed(0); } catch (x) { while (gl.getError()) if (gl.isContextLost()) break; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); return String(x?.message || x).trim().slice(0, 120); } };
+  if (tried) { if (tried.reason) { semCompressao = tried.reason; return null; } relevoEmASTC = tried.relevoEmASTC; return Object.assign(comprime, { tipo: tried.tipo, motivo: tried.motivo }); }
   const cores = () => mede(true, false) || mede(false, false), motivos = [];
   let r = cores(); if (r && !mesa) { motivos.push('ASTC: ' + r); naMao = relevoEmASTC = true; r = cores(); }
   if (r) { motivos.push(r); semCompressao = motivos.join(' · '); console.warn('sem compressão de textura', semCompressao); return null; }
   if (!relevoEmASTC && (r = mede(false, true))) { motivos.push('relevo: ' + r); if (mesa) { semCompressao = motivos.join(' · '); console.warn('sem compressão de textura', semCompressao); return null; } relevoEmASTC = true; }
-  comprime.tipo = mesa ? 'BC' : 'ASTC' + (naMao ? ' pelo processador' : relevoEmASTC ? ' também no relevo' : ''); comprime.motivo = motivos.join(' · '); comprime.pairs = !relevoEmASTC; return comprime;
+  comprime.tipo = mesa ? 'BC' : 'ASTC' + (naMao ? ' pelo processador' : relevoEmASTC ? ' também no relevo' : ''); comprime.motivo = motivos.join(' · '); comprime.pairs = !relevoEmASTC; comprime.tried = { relevoEmASTC, naMao, tipo: comprime.tipo, motivo: comprime.motivo }; return comprime;
 }

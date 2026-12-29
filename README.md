@@ -144,6 +144,7 @@ node tests/blood/android.mjs      # opens as on an Android with a limited GPU, a
 node tests/blood/arvores.mjs      # the light phone mesh must not remove a tree, shrub or nearby part
 node tests/blood/trajes.mjs       # intact, damaged and complete car: the three programs render the same as the earlier single program
 node tests/blood/pausa.mjs        # when paused the game stops rendering, resumes when needed, and never stops in a room
+node tests/blood/lost_gpu.mjs     # an Android that loses the GPU while opening says so and reopens by itself
 node tests/blood/slow_shaders.mjs # the page stays alive while a slow GPU builds the programs one at a time, like Firefox on Windows
 node tests/startup/measure.mjs --browser=<executable> --kind=firefox   # times the startup in a real browser: screens, WebGL calls and stalls
 node tests/blood/benchmark.mjs    # the Benchmark button in Opções, from start to finish, on a simulated phone
@@ -157,6 +158,8 @@ node tests/blood/coleta.mjs       # telemetry on for everyone: first-visit notic
 node tests/blood/telemetria.mjs --jogo   # telemetry from start to finish: crashing tabs, no internet, and nothing sent in the game with collection off (with `npm ci` in servidor/)
 node --test tests/roda.teste.mjs  # roda.mjs itself: what it repeats, reuses and forgets (no browser)
 node --test tests/quadros/teste.mjs   # the calculations and refusals of the frame comparison (no browser)
+node tests/types/check.mjs        # types of the page and the server: rejects errors that main does not have (CONTRIBUTING.md, Types)
+node --test tests/types/check.test.mjs   # the type checker itself (no browser)
 node tests/regras.mjs             # rejects new reads of m.altura/m.chao in code that moves things and pow(1.-max( in shader programs; accepts a commit
 cd servidor && npm test           # room rules; npm run telemetria:teste tests the telemetry server
 ```

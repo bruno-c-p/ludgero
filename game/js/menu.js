@@ -56,7 +56,8 @@ function anda(dx, dy) {
   if (lista && dx > 0 && a.matches(LISTA)) return entra();
   const caixa = e => { const { left, top, bottom, width } = TELA.caixa(e); return { left, top, bottom, right: left + width, meio: left + width / 2 }; }, p = caixa(a), caixas = l.filter(e => e !== a && !(recuo(a) && e.closest('.col'))).map(e => [e, caixa(e)]);
   const longe = r => dy ? dy > 0 ? r.top - p.bottom : p.top - r.bottom : dx > 0 ? r.left - p.right : p.left - r.right;
-  const la = caixas.filter(([, r]) => longe(r) > -3 && (dy || r.top < p.bottom - 2 && r.bottom > p.top + 2)).sort((x, y) => longe(x[1]) - longe(y[1])), perto = la[0]?.[1];
+  const column = dy && a.closest('.corpo,.lado'), inColumn = l => { const m = l.filter(([e]) => column && column.contains(e)); return m.length ? m : l; }; // up and down leave the column only when it ends
+  const la = inColumn(caixas.filter(([, r]) => longe(r) > -3 && (dy || r.top < p.bottom - 2 && r.bottom > p.top + 2))).sort((x, y) => longe(x[1]) - longe(y[1])), perto = la[0]?.[1];
   if (!perto) return dx < 0 && recuo(a) ? foca(recuo(a)) : undefined;
   foca(dx ? la[0][0] : la.filter(([, r]) => r.top < perto.bottom - 2 && r.bottom > perto.top + 2).sort((m, n) => Math.abs(m[1].meio - p.meio) - Math.abs(n[1].meio - p.meio))[0][0]);
 }

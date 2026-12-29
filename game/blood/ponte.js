@@ -4,7 +4,7 @@ import { ligaPainel } from './painel.js?v=963f8fee1d15';
 import { ligaComando, guarda } from './comando.js?v=30646addc8f6';
 import { coleta, ligaColeta } from './coleta.js?v=dfd6fd104167';
 import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAjustes } from './ajustes.js?v=19231b5fd475';
-import { ligaSala } from './sala.js?v=878b4f7dd119';
+import { ligaSala } from './sala.js?v=7750dc49fb76';
 import { abre as abreApertado } from '../js/aperto.js';
 import { pergunta } from '../js/dialogo.js';
 import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=575e1934fdf2';
